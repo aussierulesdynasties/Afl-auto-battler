@@ -2545,12 +2545,12 @@ def square_textures():
     # slab, the bands, the mullions and the columns; the red on the mullions in the night photos is their lighting
     # colours set so the game's daylight renders them as the photo's (its shaded planter face 124,113,97; columns
     # 151,146,131): the base colours are warmer than they look, as the sky light cools them
-    panels("sq_slab", (220, 210, 182), (170, 162, 138), w=1.5, h=0.95, noise=2.0)   # PC check 28 Nov: (228,210,160) read saturated yellow in sun
+    panels("sq_slab", (214, 210, 194), (166, 162, 150), w=1.5, h=0.95, noise=2.0)   # PC check 28 Nov: (228,210,160) read saturated yellow in sun
     TILE["sq_slab"] = (6.0, 1.9)
     flat("sq_fascia", (58, 62, 68), noise=1.5)
-    flat("sq_mullion", (222, 216, 196), noise=1.0)
-    flat("sq_red", (206, 200, 182), noise=1.0)      # the mullions' face: champagne by day (red is the night lighting)
-    flat("sq_band", (226, 220, 200), noise=1.2)
+    flat("sq_mullion", (218, 216, 204), noise=1.0)
+    flat("sq_red", (204, 200, 188), noise=1.0)      # the mullions' face: champagne by day (red is the night lighting)
+    flat("sq_band", (220, 218, 206), noise=1.2)
     flat("sq_screen", (22, 24, 28), noise=1.0)
     for n in ("sq_fascia", "sq_mullion", "sq_red", "sq_screen", "sq_band"):
         TILE[n] = (4.0, 4.0)
@@ -2566,7 +2566,7 @@ def square_textures():
     # silver columns with a joint band every 1.4 m
     W, H = 64, int(2.8 * px)
     y, x = np.mgrid[0:H, 0:W] / px
-    img = np.zeros((H, W, 3)) + (234, 230, 200) + rng.normal(0, 2.0, (H, W, 1))   # champagne-silver (daytime photo); PC check: (238,228,192) read mauve in shade
+    img = np.zeros((H, W, 3)) + (230, 229, 188) + rng.normal(0, 2.0, (H, W, 1))   # champagne-silver (daytime photo); PC check: (238,228,192) read mauve in shade
     img[(y % 1.4) < 0.03] = (190, 180, 150)
     _save("sq_column", img); TILE["sq_column"] = (2.0, 2.8)
     # the numerals on columns 2 and 3: white, heavy, about 1.1 m tall, on the column's silver
@@ -2601,7 +2601,7 @@ def _square_line():
     return P, s, np.array(n), brg
 
 
-def _letter_quads(g, mat, word, origin, t, nrm, z0, h, w):
+def _letter_quads(g, mat, word, origin, t, nrm, z0, h, w, pos=None):
     """White letters as geometry, row runs of the logo's own letterforms (0.05 m cells), standing on the glass."""
     logo = np.asarray(Image.open(os.path.join(HERE, "fonts", "marvel_stadium_logo.png")).convert("RGBA"), float)
     rgb, al = logo[..., :3], logo[..., 3] / 255.0
@@ -2618,15 +2618,21 @@ def _letter_quads(g, mat, word, origin, t, nrm, z0, h, w):
             c1 = c
             while c1 < cols and m[r, c1]:
                 c1 += 1
-            a = origin + t * (c * 0.05) + nrm * 0.0
-            b = origin + t * (c1 * 0.05)
+            if pos is not None:   # along a curved front (pos: distance along the word -> point)
+                a, b = pos(c * 0.05), pos(c1 * 0.05)
+            else:
+                a = origin + t * (c * 0.05)
+                b = origin + t * (c1 * 0.05)
             g.poly(mat, [(a[0], a[1], zt - 0.05), (b[0], b[1], zt - 0.05), (b[0], b[1], zt), (a[0], a[1], zt)])
             c = c1
 
 
 def _hedge(sv, base):
     """The planters' plant height at distance sv along the front: a smooth, uneven top."""
-    return base + 0.3 * math.sin(sv * 1.3) + 0.15 * math.sin(sv * 3.1)
+    # round 18d PC check: two sines read as a row of identical mounds from above; incommensurate waves plus a little
+    # per-metre jitter give an uneven top
+    jit = (math.sin(math.floor(sv * 1.7) * 12.9898) * 43758.5453) % 1.0
+    return base + 0.22 * math.sin(sv * 0.71 + 1.3) + 0.16 * math.sin(sv * 1.93 + 0.4) + 0.1 * math.sin(sv * 4.37) + 0.12 * (jit - 0.5)
 
 
 def stadium_square(g):
@@ -2776,17 +2782,22 @@ def stadium_square(g):
     i1 = int(np.searchsorted(s, s[i3] + 1.5 + 7.2))
     a, b = at(i0, 0.05) - 0 * N[i0], at(i1, 0.05)
     t = (b - a) / np.linalg.norm(b - a)
-    a = a - N[i0] * 0.65; b = a + t * 7.2   # PC check 28 Nov: 0.25 left the fins crossing the letters
+    a = a - N[i0] * 0.85; b = a + t * 7.2   # PC checks 28 Nov: 0.25 and 0.65 left fins crossing (the front curves)
     g.poly("lm_sign_sq_marvel", [(a[0], a[1], 21.2), (b[0], b[1], 21.2), (b[0], b[1], 23.8), (a[0], a[1], 23.8)],
            [(0, 0), (7.2, 0), (7.2, 2.6), (0, 2.6)])
     nb_ = N[i0] * 0.08
     g.poly("steel_dark", [(b[0] + nb_[0], b[1] + nb_[1], 21.2), (a[0] + nb_[0], a[1] + nb_[1], 21.2),
                           (a[0] + nb_[0], a[1] + nb_[1], 23.8), (b[0] + nb_[0], b[1] + nb_[1], 23.8)])
-    j0 = int(np.searchsorted(s, s[i3] + 1.5 + 7.2 + 0.6))
-    j1 = int(np.searchsorted(s, s[i3] + 1.5 + 7.2 + 0.6 + 8.7))
-    a2, b2 = at(j0, 0.05) - N[j0] * 0.65, at(j1, 0.05) - N[j1] * 0.65
-    t2 = (b2 - a2) / np.linalg.norm(b2 - a2)
-    _letter_quads(g, "lm_sign_sq_letters", "STADIUM", a2, t2, -N[j0], 21.55, 1.9, 8.7)
+    # the letters follow the curved front 0.8 m out (round 18d PC check: on a straight chord the middle letters fell
+    # behind the fins' tops, which stand 0.34 m out)
+    def _front(sv, d):
+        k = min(max(int(np.searchsorted(s, sv)) - 1, 0), len(P) - 2)
+        f = (sv - s[k]) / max(1e-6, s[k + 1] - s[k])
+        nn = N[k] + (N[k + 1] - N[k]) * f
+        return P[k] + (P[k + 1] - P[k]) * f + nn / np.linalg.norm(nn) * d
+    s_let = s[i3] + 1.5 + 7.2 + 0.6
+    _letter_quads(g, "lm_sign_sq_letters", "STADIUM", None, None, None, 21.55, 1.9, 8.7,
+                  pos=lambda dist: _front(s_let + dist, -0.8))
     # the person's walk-in board (round 14, their words: "put another marvel sign here, even though there isnt one
     # in real life", where supporters walk in for the menu scene). Round 16b took it out without asking them, which
     # was wrong; round 18 puts it back, centred over the entrance, in the real sign's style (sign_board: the logo's
