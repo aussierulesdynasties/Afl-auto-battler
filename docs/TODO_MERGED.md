@@ -281,3 +281,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2350: 3D 1.0 plan: review issues, sprint, speccy parked, Marvel roof.
 - 202: Merged #2333: WACA scoreboard: move it out of the playing area to its real spot, with the SE light tower [hold: director sign-off on #2346].
 - 202: Merged #2353: 3D 1.0 plan: WACA scoreboard in matches, Marvel backdrop approved.
+- 202: Merged #2357: 3D 1.0 plan: faces move to FaceBuilder, speccies parked.
