@@ -427,7 +427,7 @@ def make_textures():
 
 # ---------------------------------------------------------------- mesh building
 # leaf materials: matte, soft-shaded, and lit through from behind in the game (GroundModels.gd _matte_foliage)
-FOLIAGE = ("pine_leaf", "tree_leaf")
+FOLIAGE = ("pine_leaf", "tree_leaf", "sq_hedge_leaf")
 
 
 class Geo:
@@ -2545,7 +2545,7 @@ def square_textures():
     # slab, the bands, the mullions and the columns; the red on the mullions in the night photos is their lighting
     # colours set so the game's daylight renders them as the photo's (its shaded planter face 124,113,97; columns
     # 151,146,131): the base colours are warmer than they look, as the sky light cools them
-    panels("sq_slab", (214, 210, 194), (166, 162, 150), w=1.5, h=0.95, noise=2.0)   # PC check 28 Nov: (228,210,160) read saturated yellow in sun
+    panels("sq_slab", (212, 210, 200), (166, 162, 152), w=1.5, h=0.95, noise=2.0)   # PC check 28 Nov: (228,210,160) read saturated yellow in sun; round 18f: the sunlit return still read 26% saturated (photo 7-20%)
     TILE["sq_slab"] = (6.0, 1.9)
     flat("sq_fascia", (58, 62, 68), noise=1.5)
     flat("sq_mullion", (218, 216, 204), noise=1.0)
@@ -2566,7 +2566,7 @@ def square_textures():
     # silver columns with a joint band every 1.4 m
     W, H = 64, int(2.8 * px)
     y, x = np.mgrid[0:H, 0:W] / px
-    img = np.zeros((H, W, 3)) + (230, 229, 188) + rng.normal(0, 2.0, (H, W, 1))   # champagne-silver (daytime photo); PC check: (238,228,192) read mauve in shade
+    img = np.zeros((H, W, 3)) + (220, 218, 178) + rng.normal(0, 2.0, (H, W, 1))   # champagne-silver (daytime photo); PC check: (238,228,192) read mauve in shade; round 18f: (230,229,188) read too warm in sun (176,164,138 vs the photo 153,148,132) and blue in shade
     img[(y % 1.4) < 0.03] = (190, 180, 150)
     _save("sq_column", img); TILE["sq_column"] = (2.0, 2.8)
     # the numerals on columns 2 and 3: white, heavy, about 1.1 m tall, on the column's silver
@@ -2583,6 +2583,18 @@ def square_textures():
     # the person's walk-in board over the entrance (stadium_square): 30 x 5 m, split as round 14's 13.4 : 19.2
     sign_board("lm_sign_marvel", "MARVEL", (226, 30, 38), 30.0 * 13.4 / 32.6, 5.0, 3.9)
     sign_board("lm_sign_stadium", "STADIUM", (20, 20, 22), 30.0 * 19.2 / 32.6, 5.0, 3.9)
+    # round 18f (PC check: the planters read as smooth low mounds of flat pale green): the daytime photo's planters are
+    # dense dark-green shrubs, leaf clumps with darker gaps, spilling over the lip
+    W = H = int(2.0 * px)
+    img = np.zeros((H, W, 3)) + (34, 48, 26)
+    yy, xx = np.mgrid[0:H, 0:W]
+    for _ in range(260):
+        cx, cy, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(2.0, 5.5)
+        col = np.array((44, 62, 32)) + rng.uniform(0, 1) * np.array((34, 40, 20))
+        dx = np.minimum(abs(xx - cx), W - abs(xx - cx)); dy = np.minimum(abs(yy - cy), H - abs(yy - cy))
+        w_ = np.clip(1.0 - (dx * dx + dy * dy) / (r * r), 0, 1)[..., None]
+        img = img * (1 - w_) + (col + 18 * w_ * (dy < r * 0.3)[..., None]) * w_
+    _save("sq_hedge_leaf", img + rng.normal(0, 3.0, (H, W, 1))); TILE["sq_hedge_leaf"] = (2.0, 2.0)
     flat("lm_sign_sq_letters", (250, 250, 248), noise=0.5)
     TILE["lm_sign_sq_letters"] = (4.0, 4.0)
 
@@ -2633,6 +2645,12 @@ def _hedge(sv, base):
     # per-metre jitter give an uneven top
     jit = (math.sin(math.floor(sv * 1.7) * 12.9898) * 43758.5453) % 1.0
     return base + 0.22 * math.sin(sv * 0.71 + 1.3) + 0.16 * math.sin(sv * 1.93 + 0.4) + 0.1 * math.sin(sv * 4.37) + 0.12 * (jit - 0.5)
+
+
+def _hang(sv):
+    """How far the planters' plants spill down over the lip at distance sv along the front (round 18f)."""
+    jit = (math.sin(math.floor(sv * 2.3) * 78.233) * 43758.5453) % 1.0
+    return 0.18 + 0.14 * math.sin(sv * 1.37 + 0.6) + 0.08 * math.sin(sv * 3.11) + 0.16 * jit
 
 
 def stadium_square(g):
@@ -2691,8 +2709,16 @@ def stadium_square(g):
             f0, f1 = at(i, E0 + 1.4), at(i + 1, E1 + 1.4)
             h0, h1 = at(i, E0 + 0.15), at(i + 1, E1 + 0.15)
             zt0, zt1 = Z["slab"] + 0.5 + _hedge(s[i], 0.75), Z["slab"] + 0.5 + _hedge(s[i + 1], 0.75)
-            g.poly("tree_leaf", [(h0[0], h0[1], Z["slab"] + 0.5), (h1[0], h1[1], Z["slab"] + 0.5), (h1[0], h1[1], zt1), (h0[0], h0[1], zt0)])
-            g.poly("tree_leaf", [(h0[0], h0[1], zt0), (h1[0], h1[1], zt1), (f1[0], f1[1], zt1), (f0[0], f0[1], zt0)])
+            # round 18f: a rounded top (front and back edges lower than a crest along the middle), shaded as one mass
+            m0, m1 = at(i, E0 + 0.75), at(i + 1, E1 + 0.75)
+            sp = at(i, E0 + 0.75)
+            soft = (sp[0], sp[1], Z["slab"] - 0.3)
+            g.poly("sq_hedge_leaf", [(h0[0], h0[1], Z["slab"] + 0.5), (h1[0], h1[1], Z["slab"] + 0.5), (h1[0], h1[1], zt1 - 0.18), (h0[0], h0[1], zt0 - 0.18)],
+                   [(s[i], Z["slab"] + 0.5), (s[i + 1], Z["slab"] + 0.5), (s[i + 1], zt1 - 0.18), (s[i], zt0 - 0.18)], soft=soft)
+            g.poly("sq_hedge_leaf", [(h0[0], h0[1], zt0 - 0.18), (h1[0], h1[1], zt1 - 0.18), (m1[0], m1[1], zt1), (m0[0], m0[1], zt0)],
+                   [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 0.62), (s[i], 0.62)], soft=soft)
+            g.poly("sq_hedge_leaf", [(m0[0], m0[1], zt0), (m1[0], m1[1], zt1), (f1[0], f1[1], zt1 - 0.1), (f0[0], f0[1], zt0 - 0.1)],
+                   [(s[i], 0.62), (s[i + 1], 0.62), (s[i + 1], 1.27), (s[i], 1.27)], soft=soft)
             k0, k1 = at(i, E0 + 1.7), at(i + 1, E1 + 1.7)
             g.poly("bridge_glass", [(k0[0], k0[1], Z["slab"]), (k1[0], k1[1], Z["slab"]), (k1[0], k1[1], Z["slab"] + 1.1), (k0[0], k0[1], Z["slab"] + 1.1)])
             # the LED ribbon, hung 2 m behind the columns' line between columns 2 and 3 (shown off)
@@ -2714,10 +2740,20 @@ def stadium_square(g):
             # PC check 28 Nov: a height per segment read as stepped boxes; the top now runs smoothly between samples
             p0, p1, q0, q1 = at(i, -0.35), at(i + 1, -0.35), at(i, 1.8), at(i + 1, 1.8)
             zt0, zt1 = Z["slab"] + 0.5 + _hedge(s[i], 1.15), Z["slab"] + 0.5 + _hedge(s[i + 1], 1.15)
-            zb = Z["slab"] - 0.1
-            g.poly("tree_leaf", [(p0[0], p0[1], zb), (p1[0], p1[1], zb), (p1[0], p1[1], zt1), (p0[0], p0[1], zt0)])
-            g.poly("tree_leaf", [(p0[0], p0[1], zt0), (p1[0], p1[1], zt1), (q1[0], q1[1], zt1), (q0[0], q0[1], zt0)])
-            g.poly("tree_leaf", [(q0[0], q0[1], zt0), (q1[0], q1[1], zt1), (q1[0], q1[1], Z["slab"] + 0.2), (q0[0], q0[1], Z["slab"] + 0.2)])
+            # round 18f (PC check: smooth low mounds): the plants spill unevenly down over the lip, and the top is rounded
+            # (lower at its front and back than along a crest), shaded as one mass
+            zb0, zb1 = Z["slab"] - 0.1 - _hang(s[i]), Z["slab"] - 0.1 - _hang(s[i + 1])
+            c0, c1 = at(i, 0.6), at(i + 1, 0.6)
+            sp = at(i, 0.6)
+            soft = (sp[0], sp[1], Z["slab"] - 0.4)
+            g.poly("sq_hedge_leaf", [(p0[0], p0[1], zb0), (p1[0], p1[1], zb1), (p1[0], p1[1], zt1 - 0.22), (p0[0], p0[1], zt0 - 0.22)],
+                   [(s[i], zb0), (s[i + 1], zb1), (s[i + 1], zt1 - 0.22), (s[i], zt0 - 0.22)], soft=soft)
+            g.poly("sq_hedge_leaf", [(p0[0], p0[1], zt0 - 0.22), (p1[0], p1[1], zt1 - 0.22), (c1[0], c1[1], zt1), (c0[0], c0[1], zt0)],
+                   [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 1.0), (s[i], 1.0)], soft=soft)
+            g.poly("sq_hedge_leaf", [(c0[0], c0[1], zt0), (c1[0], c1[1], zt1), (q1[0], q1[1], zt1 - 0.12), (q0[0], q0[1], zt0 - 0.12)],
+                   [(s[i], 1.0), (s[i + 1], 1.0), (s[i + 1], 2.2), (s[i], 2.2)], soft=soft)
+            g.poly("sq_hedge_leaf", [(q0[0], q0[1], zt0 - 0.12), (q1[0], q1[1], zt1 - 0.12), (q1[0], q1[1], Z["slab"] + 0.2), (q0[0], q0[1], Z["slab"] + 0.2)],
+                   [(s[i], zt0 - 0.12), (s[i + 1], zt1 - 0.12), (s[i + 1], Z["slab"] + 0.2), (s[i], Z["slab"] + 0.2)], soft=soft)
             quad_r("sq_shop", i, SQ_SHOP_D, PLAZA_Z, Z["soffit"])
     # the atrium's ends: the lower storey's glass steps back to the atrium's back wall, and the slab's lip turns in
     # at an angle from the front to the balcony (round 18b)

@@ -865,6 +865,7 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 				for gi in extra.find_children("*", "GeometryInstance3D", true, false):
 					(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_matte_foliage(extra)
+				_sign_depth(extra)
 				root.add_child(extra)
 		return
 	var noise := FastNoiseLite.new()
@@ -2842,6 +2843,26 @@ static func _matte_foliage(model: Node) -> void:
 				else:
 					own.roughness = 1.0
 					own.metallic_specular = 0.0
+				done[m] = own
+			mi.set_surface_override_material(i, done[m])
+
+
+## A landmark model's signs (tools/grounds/marvel/landmarks.py, materials lm_sign_*) always write their depth. Marvel's
+## 2024 STADIUM letters stand 1 m out from the glass fins, yet from Stadium Square's south-east corner the fins behind
+## them were drawn across the letters (PC check of round 18e; the letters wrote no depth there, whatever their
+## material, and drew under whatever came after them). With their depth written the fins stay behind.
+static func _sign_depth(model: Node) -> void:
+	var done := {}
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i) as BaseMaterial3D
+			if m == null or not m.resource_name.begins_with("lm_sign_"):
+				continue
+			if not done.has(m):
+				var own := m.duplicate() as BaseMaterial3D
+				own.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
 				done[m] = own
 			mi.set_surface_override_material(i, done[m])
 
