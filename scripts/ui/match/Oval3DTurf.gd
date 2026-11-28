@@ -64,7 +64,7 @@ var sun: DirectionalLight3D
 var fill: DirectionalLight3D
 ## The day's sun on a shut roof's top (_indoor): the roof's own lights leave GroundModels.ROOF_LAYER out, so without
 ## this its top read near black from above (the aerial orbit, PC renders of 28 Nov). oval3d_stand.gdshader adds it
-## as top_light to front faces turned up only, so the underside keeps the dark look of the 2019 roof-shut photo.
+## as top_light to the faces seen from above only, so the underside keeps the dark look of the 2019 roof-shut photo.
 var _roof_top := Vector3.ZERO
 var weather := ""
 var slot := VignetteKickoff.DAY

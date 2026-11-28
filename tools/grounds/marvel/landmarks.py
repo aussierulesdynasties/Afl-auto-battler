@@ -2545,28 +2545,28 @@ def square_textures():
     # slab, the bands, the mullions and the columns; the red on the mullions in the night photos is their lighting
     # colours set so the game's daylight renders them as the photo's (its shaded planter face 124,113,97; columns
     # 151,146,131): the base colours are warmer than they look, as the sky light cools them
-    panels("sq_slab", (228, 210, 160), (176, 160, 118), w=1.5, h=0.95, noise=2.0)
+    panels("sq_slab", (220, 210, 182), (170, 162, 138), w=1.5, h=0.95, noise=2.0)   # PC check 28 Nov: (228,210,160) read saturated yellow in sun
     TILE["sq_slab"] = (6.0, 1.9)
     flat("sq_fascia", (58, 62, 68), noise=1.5)
-    flat("sq_mullion", (226, 214, 180), noise=1.0)
-    flat("sq_red", (210, 198, 166), noise=1.0)      # the mullions' face: champagne by day (red is the night lighting)
-    flat("sq_band", (232, 220, 186), noise=1.2)
+    flat("sq_mullion", (222, 216, 196), noise=1.0)
+    flat("sq_red", (206, 200, 182), noise=1.0)      # the mullions' face: champagne by day (red is the night lighting)
+    flat("sq_band", (226, 220, 200), noise=1.2)
     flat("sq_screen", (22, 24, 28), noise=1.0)
     for n in ("sq_fascia", "sq_mullion", "sq_red", "sq_screen", "sq_band"):
         TILE[n] = (4.0, 4.0)
     # the canopy's underside over the entrance: warm champagne linear panels with a downlight line (daytime photo)
     W, H = int(4.0 * px), int(4.0 * px)
     y, x = np.mgrid[0:H, 0:W] / px
-    img = np.zeros((H, W, 3)) + (234, 204, 194) + rng.normal(0, 1.5, (H, W, 1))   # 232,210,166 and 226,208,184 rendered olive under the game light
-    img[(y % 0.5) < 0.04] = (168, 150, 128)
+    img = np.zeros((H, W, 3)) + (150, 112, 82) + rng.normal(0, 1.5, (H, W, 1))   # PC check 28 Nov: the photo's canopy underside is warm timber brown (74,58,45 in shade); the pale panels read grey-beige
+    img[(y % 0.5) < 0.04] = (108, 78, 56)
     img[((y % 2.0) > 0.95) & ((y % 2.0) < 1.05) & ((x % 1.0) < 0.12)] = (250, 246, 232)
     _save("sq_ceiling", img); TILE["sq_ceiling"] = (4.0, 4.0)
     # under the slab: the same panels in the slab's shadow (the photo by day: 39,39,38 deep under it, warm at its edge)
-    _save("sq_soffit", img * np.array((0.66, 0.56, 0.44))); TILE["sq_soffit"] = (4.0, 4.0)   # warm (x0.62 grey read purple in shade)
+    _save("sq_soffit", img * 0.85); TILE["sq_soffit"] = (4.0, 4.0)   # warm (x0.62 grey read purple in shade)
     # silver columns with a joint band every 1.4 m
     W, H = 64, int(2.8 * px)
     y, x = np.mgrid[0:H, 0:W] / px
-    img = np.zeros((H, W, 3)) + (238, 228, 192) + rng.normal(0, 2.0, (H, W, 1))   # champagne-silver (daytime photo)
+    img = np.zeros((H, W, 3)) + (234, 230, 200) + rng.normal(0, 2.0, (H, W, 1))   # champagne-silver (daytime photo); PC check: (238,228,192) read mauve in shade
     img[(y % 1.4) < 0.03] = (190, 180, 150)
     _save("sq_column", img); TILE["sq_column"] = (2.0, 2.8)
     # the numerals on columns 2 and 3: white, heavy, about 1.1 m tall, on the column's silver
@@ -2624,6 +2624,11 @@ def _letter_quads(g, mat, word, origin, t, nrm, z0, h, w):
             c = c1
 
 
+def _hedge(sv, base):
+    """The planters' plant height at distance sv along the front: a smooth, uneven top."""
+    return base + 0.3 * math.sin(sv * 1.3) + 0.15 * math.sin(sv * 3.1)
+
+
 def stadium_square(g):
     from shapely.geometry import Polygon as _P
     g.lift = 0.0
@@ -2678,18 +2683,20 @@ def stadium_square(g):
             g.poly("sq_slab", [(e0[0], e0[1], Z["soffit"]), (e1[0], e1[1], Z["soffit"]), (e1[0], e1[1], Z["slab"] + 0.5), (e0[0], e0[1], Z["slab"] + 0.5)])
             g.poly("plaza_pave", [(e0[0], e0[1], Z["slab"]), (e1[0], e1[1], Z["slab"]), (b1[0], b1[1], Z["slab"]), (a1[0], a1[1], Z["slab"])])
             f0, f1 = at(i, E0 + 1.4), at(i + 1, E1 + 1.4)
-            hh = 0.75 + 0.3 * math.sin(s[i] * 1.3) + 0.15 * math.sin(s[i] * 3.1)
             h0, h1 = at(i, E0 + 0.15), at(i + 1, E1 + 0.15)
-            zt = Z["slab"] + 0.5 + hh
-            g.poly("tree_leaf", [(h0[0], h0[1], Z["slab"] + 0.5), (h1[0], h1[1], Z["slab"] + 0.5), (h1[0], h1[1], zt), (h0[0], h0[1], zt)])
-            g.poly("tree_leaf", [(h0[0], h0[1], zt), (h1[0], h1[1], zt), (f1[0], f1[1], zt), (f0[0], f0[1], zt)])
+            zt0, zt1 = Z["slab"] + 0.5 + _hedge(s[i], 0.75), Z["slab"] + 0.5 + _hedge(s[i + 1], 0.75)
+            g.poly("tree_leaf", [(h0[0], h0[1], Z["slab"] + 0.5), (h1[0], h1[1], Z["slab"] + 0.5), (h1[0], h1[1], zt1), (h0[0], h0[1], zt0)])
+            g.poly("tree_leaf", [(h0[0], h0[1], zt0), (h1[0], h1[1], zt1), (f1[0], f1[1], zt1), (f0[0], f0[1], zt0)])
             k0, k1 = at(i, E0 + 1.7), at(i + 1, E1 + 1.7)
             g.poly("bridge_glass", [(k0[0], k0[1], Z["slab"]), (k1[0], k1[1], Z["slab"]), (k1[0], k1[1], Z["slab"] + 1.1), (k0[0], k0[1], Z["slab"] + 1.1)])
             # the LED ribbon, hung 2 m behind the columns' line between columns 2 and 3 (shown off)
             # the LED ribbon (shown off): a thin band on the balcony's lip, its middle panel raised (round 18b)
-            if abs(u[i]) < 0.93:
-                top = 13.6 if abs(u[i]) < 0.25 else Z["soffit"]
-                quad_r("sq_screen", i, (E0 + E1) / 2 - 0.06, 11.4, top)
+            if abs(u[i]) < 0.93 and abs(u[i + 1]) < 0.93:
+                # one joined strip (PC check 28 Nov: per-segment pieces left pale slivers and a ragged end)
+                r0, r1 = at(i, E0 - 0.06), at(i + 1, E1 - 0.06)
+                t0 = 13.6 if abs(u[i]) < 0.25 else Z["soffit"]
+                t1 = 13.6 if abs(u[i + 1]) < 0.25 else Z["soffit"]
+                g.poly("sq_screen", [(r0[0], r0[1], 11.4), (r1[0], r1[1], 11.4), (r1[0], r1[1], t1), (r0[0], r0[1], t0)])
         else:
             # lower storey set back, its ceiling and floor; the slab's lip, its planter and its soffit; shopfronts
             quad_r("sq_glass_lo", i, SQ_LO_D, Z["slab"], Z["band"])
@@ -2698,10 +2705,13 @@ def stadium_square(g):
             quad_r("sq_slab", i, 0.0, Z["soffit"], Z["slab"])
             quad_r("sq_slab", i, 0.0, Z["slab"], Z["slab"] + 0.5)
             # round 18c (daytime photo): the planters are thick with plants, about 1.2 m, spilling over the lip
-            hh = 1.15 + 0.3 * math.sin(s[i] * 1.3) + 0.15 * math.sin(s[i] * 3.1)
-            quad("tree_leaf", i, -0.35, Z["slab"] - 0.1, -0.35, Z["slab"] + 0.5 + hh)
-            quad("tree_leaf", i, -0.35, Z["slab"] + 0.5 + hh, 1.8, Z["slab"] + 0.5 + hh)
-            quad_r("tree_leaf", i, 1.8, Z["slab"] + 0.5 + hh, Z["slab"] + 0.2)
+            # PC check 28 Nov: a height per segment read as stepped boxes; the top now runs smoothly between samples
+            p0, p1, q0, q1 = at(i, -0.35), at(i + 1, -0.35), at(i, 1.8), at(i + 1, 1.8)
+            zt0, zt1 = Z["slab"] + 0.5 + _hedge(s[i], 1.15), Z["slab"] + 0.5 + _hedge(s[i + 1], 1.15)
+            zb = Z["slab"] - 0.1
+            g.poly("tree_leaf", [(p0[0], p0[1], zb), (p1[0], p1[1], zb), (p1[0], p1[1], zt1), (p0[0], p0[1], zt0)])
+            g.poly("tree_leaf", [(p0[0], p0[1], zt0), (p1[0], p1[1], zt1), (q1[0], q1[1], zt1), (q0[0], q0[1], zt0)])
+            g.poly("tree_leaf", [(q0[0], q0[1], zt0), (q1[0], q1[1], zt1), (q1[0], q1[1], Z["slab"] + 0.2), (q0[0], q0[1], Z["slab"] + 0.2)])
             quad_r("sq_shop", i, SQ_SHOP_D, PLAZA_Z, Z["soffit"])
     # the atrium's ends: the lower storey's glass steps back to the atrium's back wall, and the slab's lip turns in
     # at an angle from the front to the balcony (round 18b)
@@ -2766,7 +2776,7 @@ def stadium_square(g):
     i1 = int(np.searchsorted(s, s[i3] + 1.5 + 7.2))
     a, b = at(i0, 0.05) - 0 * N[i0], at(i1, 0.05)
     t = (b - a) / np.linalg.norm(b - a)
-    a = a - N[i0] * 0.25; b = a + t * 7.2
+    a = a - N[i0] * 0.65; b = a + t * 7.2   # PC check 28 Nov: 0.25 left the fins crossing the letters
     g.poly("lm_sign_sq_marvel", [(a[0], a[1], 21.2), (b[0], b[1], 21.2), (b[0], b[1], 23.8), (a[0], a[1], 23.8)],
            [(0, 0), (7.2, 0), (7.2, 2.6), (0, 2.6)])
     nb_ = N[i0] * 0.08
@@ -2774,7 +2784,7 @@ def stadium_square(g):
                           (a[0] + nb_[0], a[1] + nb_[1], 23.8), (b[0] + nb_[0], b[1] + nb_[1], 23.8)])
     j0 = int(np.searchsorted(s, s[i3] + 1.5 + 7.2 + 0.6))
     j1 = int(np.searchsorted(s, s[i3] + 1.5 + 7.2 + 0.6 + 8.7))
-    a2, b2 = at(j0, 0.05) - N[j0] * 0.25, at(j1, 0.05) - N[j1] * 0.25
+    a2, b2 = at(j0, 0.05) - N[j0] * 0.65, at(j1, 0.05) - N[j1] * 0.65
     t2 = (b2 - a2) / np.linalg.norm(b2 - a2)
     _letter_quads(g, "lm_sign_sq_letters", "STADIUM", a2, t2, -N[j0], 21.55, 1.9, 8.7)
     # the person's walk-in board (round 14, their words: "put another marvel sign here, even though there isnt one

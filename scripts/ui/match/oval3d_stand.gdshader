@@ -30,8 +30,9 @@ uniform float ref_scale = 1.0;
 // A translucent roof membrane's underside (the Gabba's PTFE, a material named "membrane_lit*"): the sun
 // shining through it, as its own light, with no grey correction (Oval3DTurf._light_stands sets it from the sun).
 uniform vec3 through = vec3(0.0);
-// A shut roof's top in daylight (Oval3DTurf._roof_top): the day's sun on front faces turned up, which the roof's
-// own lamps below leave unlit; faces turned down (its underside) take none of it.
+// A shut roof's top in daylight (Oval3DTurf._roof_top): the day's sun on the faces seen turned up (NORMAL faces the
+// camera on either side here, cull_disabled), which the roof's own lamps below leave unlit; faces seen from below
+// (its underside) take none of it.
 uniform vec3 top_light = vec3(0.0);
 
 vec3 sky_fix(float y) {
@@ -73,5 +74,5 @@ void fragment() {
 	// (Also Adelaide's big screen and its scoreboard's window frames, 2026-11-22.)
 	vec3 f = f0 + (max(vec3(1.0 - roughness_v), f0) - f0) * pow(1.0 - nv, 5.0);
 	fix += f * sky_fix(r_y) * ref_scale * (1.0 - roughness_v * 0.6);
-	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0) + a.rgb * top_light * max(n_y, 0.0) * float(FRONT_FACING);
+	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0) + a.rgb * top_light * max(n_y, 0.0);
 }
