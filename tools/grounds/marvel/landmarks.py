@@ -92,7 +92,7 @@ def solar_roof(name, px=16):
     x = (np.arange(W) + 0.5) / px
     for k in range(8):
         if k % 4 == 3:
-            img[(y >= k) & (y < k + 0.6)] = (150, 152, 150)
+            img[(y >= k) & (y < k + 0.6)] = (118, 122, 120)   # round 18c: Esri 2025 shows thin grey walkways, not white
             continue
         rows = (y >= k + 0.05) & (y < k + 0.95)
         img[np.ix_(rows, (x % 2.0) < 1.94)] = (40, 48, 64)
@@ -117,21 +117,14 @@ def stripe_roof(name, px=16):
 
 
 def mural(name, px=24):
-    """The red and white mural on the block north of the Seven fin (Google Earth c_ne, c_nw, seven_nw): a red ground
-    with large white figure shapes and a few dark lines. 6 m wide by 15 m tall, one tile."""
-    from PIL import ImageDraw
-    W, H = 6 * px, 15 * px
-    im = Image.new("RGB", (W, H), (192, 44, 46))
-    d = ImageDraw.Draw(im)
+    """The block north of the Seven fin (Google Earth c_ne, c_nw, seven_nw) carries a red and white mural, 6 m wide by
+    15 m tall. Round 18 (coordinator, from the person's "ai slop" ruling): the old texture drew random white shapes on
+    red, an invented picture. The real mural is an artist's work, and a copy needs the artist's permission, so the
+    panel is plain, in the mural's red ground as Google Earth shows it, with no pattern."""
     rng = np.random.default_rng(57)
-    for _ in range(9):
-        x, y = rng.uniform(0, W), rng.uniform(0, H)
-        r = rng.uniform(0.6, 1.8) * px
-        d.ellipse((x - r, y - r * 1.6, x + r, y + r * 1.6), fill=(236, 232, 228))
-    for _ in range(6):
-        x0, y0 = rng.uniform(0, W), rng.uniform(0, H)
-        d.line((x0, y0, x0 + rng.uniform(-2, 2) * px, y0 + rng.uniform(1, 4) * px), fill=(40, 36, 40), width=int(0.15 * px))
-    _save(name, np.asarray(im, float))
+    W, H = 6 * px, 15 * px
+    img = np.zeros((H, W, 3)) + np.array((192, 44, 46), float) + rng.normal(0, 2.0, (H, W, 1))
+    _save(name, img)
     TILE[name] = (6.0, 15.0)
 
 
@@ -197,6 +190,26 @@ def slot_wall(name, wall, slot, px=24, wid=12.0, floor=3.1, nf=8):
             img[y0:y0 + int(2.1 * px), x0:x0 + int(0.45 * px)] = slot
     _save(name, img)
     TILE[name] = (wid, nf * floor)
+
+
+def balcony_saw(name, px=24, bay=3.2, floor=3.1, nb=2, nf=4):
+    """Round 18: the La Trobe Street tower with the sawtooth balconies (OpenStreetMap 221441428, its jagged outline
+    is the balconies; Fairview's photo of 2016 after the recladding): a white frame a bay, glass behind, and each
+    balcony's white slab tipped across the bay under a grey perforated screen, so the faces read as rows of white
+    triangles. One tile is two bays by four floors."""
+    rng = np.random.default_rng(221)
+    W, H = int(nb * bay * px), int(nf * floor * px)
+    y, x = np.mgrid[0:H, 0:W] / px
+    img = np.zeros((H, W, 3)) + (58, 68, 78) + rng.normal(0, 2.5, (H, W, 1))
+    xb, yf = x % bay, y % floor
+    # the tipped slab: a white wedge from 0.15 m thick at one side of the bay to 0.9 m at the other
+    wedge = yf > floor - (0.15 + 0.75 * xb / bay)
+    img[wedge] = (228, 226, 220)
+    screen = (yf > floor - 1.25 - 0.75 * xb / bay) & ~wedge & (yf > floor - 2.0)
+    img[screen] = img[screen] * 0.4 + np.array((168, 170, 172)) * 0.6
+    img[xb < 0.35] = (236, 234, 230)
+    _save(name, img)
+    TILE[name] = (nb * bay, nf * floor)
 
 
 def solar_cells(name, px=24):
@@ -299,7 +312,7 @@ def make_textures():
     # round 12 (Google Earth obl_e close up): dark grey-navy roof covered in rows of dark solar panels with pale
     # walkways between them
     solar_roof("nab_roof")
-    flat("nab_rooflight", (86, 92, 98), noise=5.0)  # teal glass pyramids (ge12b nab_top); round 12 self-check: greyer, it read a teal block
+    flat("nab_rooflight", (44, 58, 62), noise=3.0)  # round 18c: dark teal glass strips (Esri 2025)  # teal glass pyramids (ge12b nab_top); round 12 self-check: greyer, it read a teal block
     flat("roof_garden", (92, 104, 70), noise=12.0)
     # PC check round 2: the north tip's panels rendered (88, 105, 136) against GE (60, 87, 113): greyer, darker
     # round 12 (PC check: dots, where Google Earth shows dark triangular openings): big triangles in most panels
@@ -307,7 +320,7 @@ def make_textures():
     TILE["nab_silver"] = (6.0, 5.2)
     flat("fin_white", (232, 234, 236))
     flat("corner_red", (176, 104, 88))
-    flat("nab_terra", (150, 74, 54), noise=8.0)  # the roof's folded plates: darker brick-red than the slots (PC round 11)  # copper red-brown: GE in sun (184, 113, 94); (206, 118, 90) rendered orange
+    flat("nab_terra", (140, 92, 78), noise=8.0)  # round 18c: Esri 25 Nov 2025 reads a dull pink-brown (187, 150, 136 in haze); 150,74,54 rendered orange  # the roof's folded plates: darker brick-red than the slots (PC round 11)  # copper red-brown: GE in sun (184, 113, 94); (206, 118, 90) rendered orange
     flat("roof_grey", (138, 138, 134), noise=6.0)
     flat("roof_dark", (78, 82, 88), noise=6.0)
     # Southern Cross's roof: pale weathered metal, the valleys' glazing grey-blue, the sides' louvres
@@ -404,6 +417,9 @@ def make_textures():
     gate9_textures()
     harbour_textures()
     RNG.bit_generator.state = st
+    square_textures()
+    balcony_saw("balcony_saw")
+    RNG.bit_generator.state = st     # round 18: Stadium Square's textures leave the shared noise as it was too
     for n in ("bourke_edge", "home_frame", "home_glass", "near_wall", "tree_leaf", "fin_white", "corner_red", "roof_grey", "roof_dark", "sx_glass", "podium_glass", "white_band", "steel", "rock_a", "rock_b",
               "timber", "concrete_deck", "balustrade", "slab_grey", "steel_dark", "round_glass", "bourke_glass", "seven_glass", "roof_white", "navy_wall", "pool_blue", "solar", "pavilion_glass", "gable_glass", "rail_steel"):
         TILE[n] = (4.0, 4.0)
@@ -424,14 +440,17 @@ class Geo:
         # (land.py). Heights read off Google Earth's 3D are already above sea level and keep lift 0.
         self.lift = 0.0
 
-    def poly(self, mat, pts, uvs=None, soft=None):
+    def poly(self, mat, pts, uvs=None, soft=None, axis=None):
         """`soft` (a point): the face's normals point out from it, so a crown of leaves shades as one soft mass
-        instead of face by face (round 16, the person: the trees' lighting)."""
+        instead of face by face (round 16, the person: the trees' lighting). `axis` (a plan point): normals point
+        straight out from a vertical axis there, so a column's flat sides shade as one round surface (round 18)."""
         pts = [(float(p[0]), float(p[1]), float(p[2]) + self.lift) for p in pts]
         if uvs is None:
             uvs = _auto_uv(pts)
         if soft is not None:
             self.soft.setdefault(mat, {})[len(self.parts.get(mat, []))] = (soft[0], soft[1], soft[2] + self.lift)
+        if axis is not None:
+            self.soft.setdefault(mat, {})[len(self.parts.get(mat, []))] = ("axis", float(axis[0]), float(axis[1]))
         self.parts.setdefault(mat, []).append((pts, [tuple(map(float, u)) for u in uvs]))
 
     def wall(self, mat, a, b, z0, z1, u0=0.0, mirror=False):
@@ -849,19 +868,31 @@ def nab_roof(g, rim, P, top):
             peak = np.r_[m, z + rise]
             for x0, x1 in ((a0, a1), (a1, a1 + w_dir * width), (a1 + w_dir * width, a0 + w_dir * width), (a0 + w_dir * width, a0)):
                 g.poly("nab_terra", [(*x0, z), (*x1, z), tuple(peak)])
-    folded(B + te * (0.33 * Le) + in_e * 12.5, B + te * (0.87 * Le) + in_e * 12.5, in_e, 7.0, 9)
-    folded(B + te * (0.40 * Le) + in_e * 19.5, B + te * (0.80 * Le) + in_e * 19.5, in_e, 6.5, 6)
-    # the rooflight pyramids: teal glass in staggered rows, about 4.5 m square in nab_top (20 px at 0.26 m a pixel)
-    for r in range(6):
-        for c_ in range(9):
-            f_ = 0.10 + 0.042 * c_ + 0.021 * (r % 2)
-            d_ = 15.0 + 5.5 * r
-            ctr = B + te * (f_ * Le) + in_e * d_
+    # round 18 (orbit fault "red pyramids"): Esri's imagery of 25 Nov 2025 shows the red-brown band lying nearly flat,
+    # folds shallow enough to read only as shading, so the ridges rise 0.6 m, not 2.4
+    folded(B + te * (0.33 * Le) + in_e * 12.5, B + te * (0.87 * Le) + in_e * 12.5, in_e, 7.0, 9, rise=0.6)
+    folded(B + te * (0.40 * Le) + in_e * 19.5, B + te * (0.80 * Le) + in_e * 19.5, in_e, 6.5, 6, rise=0.6)
+    # round 18c: the rooflights. Esri's imagery of 25 Nov 2025 (0.3 m) shows no pyramids here: short dark glass strips,
+    # about 7 m by 1.2 m, in staggered rows about 4 m apart, parallel to the roof's south edge (A-B). They stand as low
+    # glazed ridges, 0.5 m high. Rounds 11-12 read Google Earth's mesh as 4.4 m pyramids 2 m tall; that was wrong.
+    ts = (B - A) / np.linalg.norm(B - A)
+    ns = np.array((-ts[1], ts[0]))
+    if np.dot(ns, cen0 := (A + B + C) / 3.0 - A) < 0:
+        ns = -ns
+    for r in range(7):
+        for c_ in range(5):
+            f_ = 0.30 + 0.09 * c_ + 0.045 * (r % 2)
+            ctr = A + (B - A) * f_ + ns * (16.0 + 4.0 * r)
             if not _inside(tuple(ctr), [tuple(x) for x in inner]):
                 continue
-            sq = [ctr + (te * sx + in_e * sy) * 2.2 for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-            for i in range(4):
-                g.poly("nab_rooflight", [(*sq[i], z), (*sq[(i + 1) % 4], z), (*ctr, z + 2.0)])
+            p0, p1 = ctr - ts * 3.5, ctr + ts * 3.5
+            w0, w1 = p0 - ns * 0.6, p1 - ns * 0.6
+            v0, v1 = p0 + ns * 0.6, p1 + ns * 0.6
+            r0, r1 = np.r_[p0, z + 0.5], np.r_[p1, z + 0.5]
+            g.poly("nab_rooflight", [(*w0, z), (*w1, z), tuple(r1), tuple(r0)])
+            g.poly("nab_rooflight", [(*v1, z), (*v0, z), tuple(r0), tuple(r1)])
+            g.poly("nab_rooflight", [(*w0, z), tuple(r0), (*v0, z)])
+            g.poly("nab_rooflight", [(*v1, z), tuple(r1), (*w1, z)])
 
     # plant: six round cooling towers and a plant room, north of the middle (Google Earth's white drums)
     cen = (A + B + C) / 3.0
@@ -1917,20 +1948,76 @@ def track_strips(g, W):
     """Round 13 (PC check of round 12, obl_w/obl_s/c_ne/top: the yard read as blurry brown stripes): each track of the
     yard as its own 3.6 m strip of ballast, sleepers and rails over the map, cut every 5 m and 5 cm over the land."""
     for pts in _yard_tracks(W):
-        fine = [pts[0]]
-        for a, b in zip(pts[:-1], pts[1:]):
+        # round 18c (review: bent, sawtoothed strips): round the map's kinks (two Chaikin passes, ends kept), cut every
+        # 5 m, and join the quads on mitred corners so the strip runs on unbroken
+        sm = np.array(pts, float)
+        for _ in range(2):
+            if len(sm) < 3:
+                break
+            q_ = [sm[0]]
+            for a_, b_ in zip(sm[:-1], sm[1:]):
+                q_ += [a_ * 0.75 + b_ * 0.25, a_ * 0.25 + b_ * 0.75]
+            q_.append(sm[-1])
+            sm = np.array(q_)
+        fine = [sm[0]]
+        for a, b in zip(sm[:-1], sm[1:]):
             k = max(1, int(math.ceil(np.linalg.norm(b - a) / 5.0)))
             fine += [a + (b - a) * (i / k) for i in range(1, k + 1)]
+        fine = [f for i, f in enumerate(fine) if i == 0 or np.linalg.norm(f - fine[i - 1]) > 0.1]
+        if len(fine) < 2:
+            continue
+        # the land's highest point near each cut (at it, half way to its neighbours, and 1.8 m to each side), so the
+        # strip never dips under the ground model's bumps (they showed through as wavy edges)
+        zs = []
+        for i, f in enumerate(fine):
+            nb = [f] + [(f + fine[j]) / 2 for j in (i - 1, i + 1) if 0 <= j < len(fine)]
+            d_ = fine[min(i + 1, len(fine) - 1)] - fine[max(i - 1, 0)]
+            side = np.array([-d_[1], d_[0]]) / (np.linalg.norm(d_) or 1.0) * 1.8
+            nb += [f + side, f - side]
+            zs.append(max(float(land.z(*q)) for q in nb) + 0.06)
+        nrm = []
+        for i in range(len(fine)):
+            ds = []
+            if i > 0:
+                ds.append((fine[i] - fine[i - 1]) / np.linalg.norm(fine[i] - fine[i - 1]))
+            if i < len(fine) - 1:
+                ds.append((fine[i + 1] - fine[i]) / np.linalg.norm(fine[i + 1] - fine[i]))
+            d_ = sum(ds); d_ = d_ / (np.linalg.norm(d_) or 1.0)
+            nv = np.array([-d_[1], d_[0]])
+            cosh = max(0.5, float(np.dot(nv, np.array([-ds[0][1], ds[0][0]]))))
+            nrm.append(nv * 1.8 / cosh)
         v = 0.0
+        for i in range(len(fine) - 1):
+            a, b = fine[i], fine[i + 1]
+            L = float(np.linalg.norm(b - a))
+            na, nb = nrm[i], nrm[i + 1]
+            za, zb = zs[i], zs[i + 1]
+            g.poly("track", [(*(a - na), za), (*(a + na), za), (*(b + nb), zb), (*(b - nb), zb)][::-1],
+                   [(0.0, v), (3.6, v), (3.6, v + L), (0.0, v + L)][::-1])
+            v += L
+        zmap = {id(f): z_ for f, z_ in zip(fine, zs)}
+        # round 18 (orbit fault: "the rail yards as a flat painted plane"): the two rails stand up off the ballast,
+        # 1.435 m apart, 0.16 m tall and 0.07 m wide, in 10 m lengths (a top and an outer side each)
+        rail_pts = [fine[0]]
+        acc = 0.0
         for a, b in zip(fine[:-1], fine[1:]):
+            acc += float(np.linalg.norm(b - a))
+            if acc >= 10.0:
+                rail_pts.append(b); acc = 0.0
+        if len(rail_pts) < 2 or np.linalg.norm(rail_pts[-1] - fine[-1]) > 0.1:
+            rail_pts.append(fine[-1])
+        for a, b in zip(rail_pts[:-1], rail_pts[1:]):
             L = float(np.linalg.norm(b - a))
             if L < 0.1:
                 continue
-            n = np.array([-(b - a)[1], (b - a)[0]]) / L * 1.8
-            za, zb = float(land.z(*a)) + 0.05, float(land.z(*b)) + 0.05
-            g.poly("track", [(*(a - n), za), (*(a + n), za), (*(b + n), zb), (*(b - n), zb)][::-1],
-                   [(0.0, v), (3.6, v), (3.6, v + L), (0.0, v + L)][::-1])
-            v += L
+            t_ = (b - a) / L
+            n_ = np.array([-t_[1], t_[0]])
+            za, zb = zmap.get(id(a), float(land.z(*a)) + 0.05), zmap.get(id(b), float(land.z(*b)) + 0.05)
+            for side in (-1.0, 1.0):
+                c0, c1 = n_ * side * 0.7175, n_ * side * 0.7875
+                ia, ib, oa, ob = a + c0, b + c0, a + c1, b + c1
+                g.poly("rail_steel", [(*ia, za + 0.16), (*ib, zb + 0.16), (*ob, zb + 0.16), (*oa, za + 0.16)])
+                g.poly("rail_steel", [(*oa, za + 0.16), (*ob, zb + 0.16), (*ob, zb), (*oa, za)])
 
 
 # Trains stabled in the yard, picked in Google Earth's straight-down view (900 m up over the ground's centre, heading
@@ -1965,11 +2052,14 @@ def trains(g, W):
             continue
         L = float(np.linalg.norm(q1 - q0))
         ncar = max(1, int(round(L / 24.0)))
+        # round 18c (review: a tilted, dipping train): one level for the whole train, the land's mean under it
+        ends = [r0 + tdir * (k - ncar / 2) * 24.0 + tdir * (0.4 + 11.6 * h) for k in range(ncar) for h in (0, 1, 2)]
+        ztrain = float(np.mean([land.z(*e) for e in ends])) + 0.05 + 0.16 + 0.6
         for k in range(ncar):
             ca = r0 + tdir * (k - ncar / 2) * 24.0 + tdir * 0.4
             cb = ca + tdir * 23.2
             nn = np.array([-tdir[1], tdir[0]]) * 1.5
-            z0 = float(min(land.z(*ca), land.z(*cb))) + 0.6
+            z0 = ztrain
             ring = [tuple(ca - nn), tuple(cb - nn), tuple(cb + nn), tuple(ca + nn)]
             g.lift = 0.0
             g.prism(ring, z0, z0 + 3.6, mat, top="rail_steel")  # round 13: Google Earth top_yard: pale roofs
@@ -2167,6 +2257,13 @@ def sign_board(name, word, ground, w_m, h_m, letter_h, ppm=80):
     m[y0:y0 + ph, x0:x0 + pw] = let
     img = np.zeros((H_, W_, 3)) + np.array(ground, float)
     img += np.random.default_rng(5).normal(0, 1.5, (H_, W_, 1))
+    if word == "MARVEL":
+        # the logo's thin white line just inside the red box's edge (SVB June 2024, Grimshaw 2024 photos)
+        ins, lw = int(0.035 * H_), max(2, int(0.025 * H_))
+        fr = np.zeros((H_, W_), float)
+        fr[ins:H_ - ins, ins:W_ - ins] = 1.0
+        fr[ins + lw:H_ - ins - lw, ins + lw:W_ - ins - lw] = 0.0
+        m = np.maximum(m, fr)
     img = img * (1 - m[..., None]) + np.array((250, 250, 248)) * m[..., None]
     _save(name, img)
     TILE[name] = (w_m, h_m)
@@ -2382,6 +2479,348 @@ def plaza_deck(g):
     deck_strip(g, p, np.full(len(p), 7.0), zs, "plaza_pave", side="concrete_deck", thick=zs + 1.0)
 
 
+# ---------------------------------------------------------------- Stadium Square (round 18, Gates 2&3 and Gate 1)
+# The 2023-24 rebuild of the podium's front, from the architects' and the press's photos (Grimshaw's night photo
+# straight on, 2024; SVB's dusk photo from the south-east, June 2024; austadiums, March 2024). Esri's World Imagery
+# of 25 Nov 2025 still shows the podium's white roof, skylights and plant (r 125-146, bearings 135-183), so the
+# rebuild reclad the podium's front rather than removing it: the round-14 roof stays, and the front becomes, from
+# the plaza up: a recessed ground floor of shopfronts behind round silver columns (the two either side of the
+# entrance carry big white numerals "2" and "3"); a projecting slab clad in pale grey panels with a planter of
+# greenery along its lip; a storey of glass set back behind it; a dark band; and two tiers of glass leaning out to
+# the roof's dark fascia, its mullions edged in red. Over the entrance the slab and the lower storey are cut away in
+# an oval to a two-level atrium: a balcony with a glass balustrade and planting, round columns, glazing behind,
+# and a long LED ribbon screen hung between columns 2 and 3 (shown off: its content changes, and we do not invent
+# one). The MARVEL STADIUM letters stand on the glass just east of column 3: MARVEL white on red, STADIUM white
+# letters on the glass.
+# Heights from the straight-on photo, scaled on a passer-by (about 37 px a metre at the column line): columns 4.3 m,
+# slab 1.9 m, lower storey about 2.2 m, main glass about 7 m (twice the columns in austadiums' photo), its fascia
+# at 25.0, inside Google Earth's roof picks (23.4-25.4); the podium's roof stays at 23.5, behind the glass's head. Columns 2 and 3 are 35 m apart. The
+# entrance's centre (bearing 168) is ESTIMATED from the venue's 2025 gate map (Gates 2/3 at about 172, schematic)
+# and the plaza's open front on the 2025 imagery (150-180): no photo fixes it to a degree.
+SQ_C = 168.0                  # bearing of the entrance's centre (estimated, above)
+SQ_HALF = 17.5                # half the 35 m between columns 2 and 3
+SQ_Z = dict(soffit=12.9, slab=14.8, band=17.0, glass=17.4, roof=24.6, fascia=25.0)
+SQ_SHOP_D = 7.0               # the shopfronts' setback behind the slab's lip
+SQ_LO_D = 2.2                 # the lower storey's glass setback
+SQ_LEAN = 1.8                 # the main glass leans out: its foot is 1.8 m behind its head (svb4)
+
+
+def square_textures():
+    rng = np.random.default_rng(202)
+    px = 24
+    # main glass: clear glass over a pale lit ceiling (day: grey-blue with the sky in its top), panes 2.3 m, the
+    # three rows of panes in the 7.2 m (svb4)
+    W, H = int(4.6 * px), int(7.2 * px)
+    y, x = np.mgrid[0:H, 0:W] / px
+    t = y / 7.2
+    img = np.array((92, 112, 134), float) + (np.array((176, 194, 210)) - np.array((92, 112, 134))) * (np.clip(0.6 - t, 0, 1)[..., None] / 0.6) ** 1.3   # round 18c: lighter, as the daytime photo's sky reflections
+    img[(np.abs(y - 2.4) < 0.05) | (np.abs(y - 4.8) < 0.05)] = (52, 56, 62)
+    img[(np.abs((y % 2.4) - 0.4) < 0.03)] += 30          # the lit ceiling line seen through each tier
+    img += rng.normal(0, 2.0, (H, W, 1))
+    _save("sq_glass", img); TILE["sq_glass"] = (4.6, 7.2)
+    # lower storey and atrium glazing: darker, a floor line, mullions every 2.3 m
+    W, H = int(4.6 * px), int(3.0 * px)
+    y, x = np.mgrid[0:H, 0:W] / px
+    # round 18c (review: "office windows"): clear glass onto a lit concourse, as the 2024 photos at dusk
+    img = np.zeros((H, W, 3)) + (70, 78, 86) + rng.normal(0, 2.0, (H, W, 1))       # dark by day (photo), reflecting
+    img[(y > 0.25) & (y < 0.4)] = (170, 160, 136)          # the ceiling's lights seen through the glass
+    img[y > 2.2] *= 0.7                                     # the floor and what stands on it
+    img[(y % 3.0) < 0.12] = (150, 150, 146)
+    img[(x % 2.3) < 0.06] = (60, 64, 70)
+    _save("sq_glass_lo", img); TILE["sq_glass_lo"] = (4.6, 3.0)
+    # shopfronts: 6 m bays of dark glazing with doors, between pale stone piers, a sign band at the top
+    W, H = int(12.0 * px), int(4.3 * px)
+    y, x = np.mgrid[0:H, 0:W] / px
+    img = np.zeros((H, W, 3)) + (46, 50, 56) + rng.normal(0, 2.0, (H, W, 1))
+    img[(x % 6.0) < 0.8] = (196, 192, 184)
+    img[y < 0.7] = (112, 94, 74)                          # v runs from the top; the dark bronze sign band (daytime photo; pale grey read purple in shade)
+    img[(y > 0.7)] = img[(y > 0.7)] * 0.3 + np.array((150, 138, 118)) * 0.7     # clear shop glass, warm lit inside
+    img[(y > 0.7) & (y < 0.95)] = (236, 226, 200)          # the shops' own ceiling lights just inside the glass
+    img[(y > 3.9)] *= 0.75                                  # floor and counters darker
+    img[((x % 6.0) > 2.4) & ((x % 6.0) < 4.2) & (y > 1.6)] = (40, 42, 46)   # wide glazed doors
+    img[(((x % 6.0) % 1.5) < 0.05) & (y > 0.7)] = (176, 178, 180)        # silver frames
+    _save("sq_shop", img); TILE["sq_shop"] = (12.0, 4.3)   # round 18c: no flip (the flip put the sign band at the floor)
+    # the slab's cladding: pale silver-grey panels 1.5 x 0.95 m with dark joints
+    # round 18c: the daytime photo (bydesign.global, Stadium Square by day, 2024-25) shows champagne-silver metal for the
+    # slab, the bands, the mullions and the columns; the red on the mullions in the night photos is their lighting
+    # colours set so the game's daylight renders them as the photo's (its shaded planter face 124,113,97; columns
+    # 151,146,131): the base colours are warmer than they look, as the sky light cools them
+    panels("sq_slab", (228, 210, 160), (176, 160, 118), w=1.5, h=0.95, noise=2.0)
+    TILE["sq_slab"] = (6.0, 1.9)
+    flat("sq_fascia", (58, 62, 68), noise=1.5)
+    flat("sq_mullion", (226, 214, 180), noise=1.0)
+    flat("sq_red", (210, 198, 166), noise=1.0)      # the mullions' face: champagne by day (red is the night lighting)
+    flat("sq_band", (232, 220, 186), noise=1.2)
+    flat("sq_screen", (22, 24, 28), noise=1.0)
+    for n in ("sq_fascia", "sq_mullion", "sq_red", "sq_screen", "sq_band"):
+        TILE[n] = (4.0, 4.0)
+    # the canopy's underside over the entrance: warm champagne linear panels with a downlight line (daytime photo)
+    W, H = int(4.0 * px), int(4.0 * px)
+    y, x = np.mgrid[0:H, 0:W] / px
+    img = np.zeros((H, W, 3)) + (234, 204, 194) + rng.normal(0, 1.5, (H, W, 1))   # 232,210,166 and 226,208,184 rendered olive under the game light
+    img[(y % 0.5) < 0.04] = (168, 150, 128)
+    img[((y % 2.0) > 0.95) & ((y % 2.0) < 1.05) & ((x % 1.0) < 0.12)] = (250, 246, 232)
+    _save("sq_ceiling", img); TILE["sq_ceiling"] = (4.0, 4.0)
+    # under the slab: the same panels in the slab's shadow (the photo by day: 39,39,38 deep under it, warm at its edge)
+    _save("sq_soffit", img * np.array((0.66, 0.56, 0.44))); TILE["sq_soffit"] = (4.0, 4.0)   # warm (x0.62 grey read purple in shade)
+    # silver columns with a joint band every 1.4 m
+    W, H = 64, int(2.8 * px)
+    y, x = np.mgrid[0:H, 0:W] / px
+    img = np.zeros((H, W, 3)) + (238, 228, 192) + rng.normal(0, 2.0, (H, W, 1))   # champagne-silver (daytime photo)
+    img[(y % 1.4) < 0.03] = (190, 180, 150)
+    _save("sq_column", img); TILE["sq_column"] = (2.0, 2.8)
+    # the numerals on columns 2 and 3: white, heavy, about 1.1 m tall, on the column's silver
+    from PIL import ImageDraw, ImageFont
+    # round 18c (review: "small and grey"): the glyph fills about 1.0 m of the 1.1 m band, as in the 2024 photos
+    fnt = ImageFont.truetype(os.path.join(HERE, "..", "..", "..", "assets", "fonts", "Barlow-SemiBold.ttf"), 250)
+    for d in ("2", "3"):
+        im = Image.new("RGB", (240, 200), (238, 228, 192))
+        ImageDraw.Draw(im).text((120, 100), d, font=fnt, fill=(250, 250, 248), anchor="mm")
+        _save("lm_sign_sq_num" + d, np.asarray(im, float))      # lit, as the real ones (lm_sign: a little glow)
+        TILE["lm_sign_sq_num" + d] = (1.32, 1.1)
+    # MARVEL in its red box: the logo's own letters (sign_board), white on red
+    sign_board("lm_sign_sq_marvel", "MARVEL", (200, 32, 38), 7.2, 2.6, 2.0)
+    # the person's walk-in board over the entrance (stadium_square): 30 x 5 m, split as round 14's 13.4 : 19.2
+    sign_board("lm_sign_marvel", "MARVEL", (226, 30, 38), 30.0 * 13.4 / 32.6, 5.0, 3.9)
+    sign_board("lm_sign_stadium", "STADIUM", (20, 20, 22), 30.0 * 19.2 / 32.6, 5.0, 3.9)
+    flat("lm_sign_sq_letters", (250, 250, 248), noise=0.5)
+    TILE["lm_sign_sq_letters"] = (4.0, 4.0)
+
+
+def _square_line():
+    """The front's line: POD_OUT rounded off and sampled about every 0.6 m, with its arc length, its unit normal
+    into the podium (left of the west-to-east run) and each sample's bearing."""
+    P = _chaikin(POD_OUT, 4)
+    P, s = _resample(P, 0.6)
+    n = []
+    for i in range(len(P)):
+        a, b = P[max(0, i - 1)], P[min(len(P) - 1, i + 1)]
+        t = (b - a) / np.linalg.norm(b - a)
+        n.append(np.array((-t[1], t[0])))
+    brg = np.degrees(np.arctan2(P[:, 0], P[:, 1])) % 360
+    return P, s, np.array(n), brg
+
+
+def _letter_quads(g, mat, word, origin, t, nrm, z0, h, w):
+    """White letters as geometry, row runs of the logo's own letterforms (0.05 m cells), standing on the glass."""
+    logo = np.asarray(Image.open(os.path.join(HERE, "fonts", "marvel_stadium_logo.png")).convert("RGBA"), float)
+    rgb, al = logo[..., :3], logo[..., 3] / 255.0
+    mask = ((al > 0.5) & (rgb.max(2) < 80))[479:896, 0:1920] if word == "STADIUM" else None
+    rows, cols = int(round(h / 0.05)), int(round(w / 0.05))
+    m = np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).resize((cols, rows), Image.BILINEAR)) > 110
+    for r in range(rows):
+        zt = z0 + h - r * 0.05
+        c = 0
+        while c < cols:
+            if not m[r, c]:
+                c += 1
+                continue
+            c1 = c
+            while c1 < cols and m[r, c1]:
+                c1 += 1
+            a = origin + t * (c * 0.05) + nrm * 0.0
+            b = origin + t * (c1 * 0.05)
+            g.poly(mat, [(a[0], a[1], zt - 0.05), (b[0], b[1], zt - 0.05), (b[0], b[1], zt), (a[0], a[1], zt)])
+            c = c1
+
+
+def stadium_square(g):
+    from shapely.geometry import Polygon as _P
+    g.lift = 0.0
+    Z = SQ_Z
+    P, s, N, brg = _square_line()
+    i_c = int(np.argmin(np.abs(brg - SQ_C)))
+    sc = s[i_c]
+    u = (s - sc) / SQ_HALF
+    opening = np.abs(u) < 1.0
+    recess = np.where(opening, SQ_SHOP_D + 5.0 * np.sqrt(np.clip(1 - u * u, 0, 1)), SQ_SHOP_D)
+    # round 18b (independent review): the balcony stands well back, 4 m in at columns 2 and 3 (the slab's angled
+    # ends) to 9 m at the middle, behind the atrium's columns, as in the straight-on photo
+    lip = np.where(opening, recess - 3.0, 0.0)
+
+    def at(i, d):
+        return P[i] + N[i] * d
+
+    def quad(mat, i, d0, z0, d1, z1, uv0=0.0):
+        """A face along the front between samples i and i+1, from (d0, z0) to (d1, z1) on each; faces outward
+        (towards the plaza) when d0 >= d1 or z1 > z0 on a vertical run."""
+        a0, b0, a1, b1 = at(i, d0), at(i + 1, d0), at(i, d1), at(i + 1, d1)
+        L = float(np.linalg.norm(P[i + 1] - P[i]))
+        g.poly(mat, [(a0[0], a0[1], z0), (b0[0], b0[1], z0), (b1[0], b1[1], z1), (a1[0], a1[1], z1)],
+               [(s[i], z0), (s[i] + L, z0), (s[i] + L, z1), (s[i], z1)])
+
+    def quad_r(mat, i, d, z0, z1):
+        """A vertical face at setback d facing the plaza (the outward normal is -N)."""
+        quad(mat, i, d, z0, d, z1)
+
+    for i in range(len(P) - 1):
+        op = opening[i] and opening[i + 1]
+        # main glass, leaning out, and the roof's dark fascia over it
+        quad("sq_glass", i, SQ_LEAN, Z["glass"], 0.0, Z["roof"])
+        quad_r("sq_band", i, 0.0, Z["roof"], Z["fascia"])
+        quad("sq_band", i, 0.0, Z["fascia"], 0.5, Z["fascia"])
+        quad_r("sq_band", i, SQ_LEAN, Z["band"], Z["glass"])
+        if op:
+            # the atrium: the slab's lip curves back in an oval (8 m deep at the middle) as a balcony with its
+            # planter and a glass balustrade; ceiling at the band; glazing on the back wall on both levels
+            D0, D1 = recess[i], recess[i + 1]
+            E0, E1 = lip[i], lip[i + 1]
+            a0, b0 = at(i, SQ_LEAN), at(i + 1, SQ_LEAN)
+            a1, b1 = at(i, D0), at(i + 1, D1)
+            g.poly("sq_ceiling", [(a0[0], a0[1], Z["band"] - 1.5), (a1[0], a1[1], Z["band"] - 1.5), (b1[0], b1[1], Z["band"] - 1.5), (b0[0], b0[1], Z["band"] - 1.5)])
+            # round 18c (daytime photo): over the entrance the canopy's edge is a deep champagne band, about 1.5 m, its
+            # foot level with the planters' tops either side; its underside is the lit ceiling (above)
+            quad_r("sq_band", i, SQ_LEAN, Z["band"] - 1.5, Z["band"])
+            for z0_, z1_, m_ in ((PLAZA_Z, Z["soffit"], "sq_shop"), (Z["slab"], Z["band"], "sq_glass_lo")):
+                g.poly(m_, [(a1[0], a1[1], z0_), (b1[0], b1[1], z0_), (b1[0], b1[1], z1_), (a1[0], a1[1], z1_)],
+                       [(s[i], z0_), (s[i + 1], z0_), (s[i + 1], z1_), (s[i], z1_)])
+            e0, e1 = at(i, E0), at(i + 1, E1)
+            g.poly("sq_slab", [(e0[0], e0[1], Z["soffit"]), (e1[0], e1[1], Z["soffit"]), (e1[0], e1[1], Z["slab"] + 0.5), (e0[0], e0[1], Z["slab"] + 0.5)])
+            g.poly("plaza_pave", [(e0[0], e0[1], Z["slab"]), (e1[0], e1[1], Z["slab"]), (b1[0], b1[1], Z["slab"]), (a1[0], a1[1], Z["slab"])])
+            f0, f1 = at(i, E0 + 1.4), at(i + 1, E1 + 1.4)
+            hh = 0.75 + 0.3 * math.sin(s[i] * 1.3) + 0.15 * math.sin(s[i] * 3.1)
+            h0, h1 = at(i, E0 + 0.15), at(i + 1, E1 + 0.15)
+            zt = Z["slab"] + 0.5 + hh
+            g.poly("tree_leaf", [(h0[0], h0[1], Z["slab"] + 0.5), (h1[0], h1[1], Z["slab"] + 0.5), (h1[0], h1[1], zt), (h0[0], h0[1], zt)])
+            g.poly("tree_leaf", [(h0[0], h0[1], zt), (h1[0], h1[1], zt), (f1[0], f1[1], zt), (f0[0], f0[1], zt)])
+            k0, k1 = at(i, E0 + 1.7), at(i + 1, E1 + 1.7)
+            g.poly("bridge_glass", [(k0[0], k0[1], Z["slab"]), (k1[0], k1[1], Z["slab"]), (k1[0], k1[1], Z["slab"] + 1.1), (k0[0], k0[1], Z["slab"] + 1.1)])
+            # the LED ribbon, hung 2 m behind the columns' line between columns 2 and 3 (shown off)
+            # the LED ribbon (shown off): a thin band on the balcony's lip, its middle panel raised (round 18b)
+            if abs(u[i]) < 0.93:
+                top = 13.6 if abs(u[i]) < 0.25 else Z["soffit"]
+                quad_r("sq_screen", i, (E0 + E1) / 2 - 0.06, 11.4, top)
+        else:
+            # lower storey set back, its ceiling and floor; the slab's lip, its planter and its soffit; shopfronts
+            quad_r("sq_glass_lo", i, SQ_LO_D, Z["slab"], Z["band"])
+            quad("sq_fascia", i, SQ_LEAN, Z["band"], SQ_LO_D, Z["band"])
+            quad("plaza_pave", i, SQ_LO_D, Z["slab"], 0.0, Z["slab"])
+            quad_r("sq_slab", i, 0.0, Z["soffit"], Z["slab"])
+            quad_r("sq_slab", i, 0.0, Z["slab"], Z["slab"] + 0.5)
+            # round 18c (daytime photo): the planters are thick with plants, about 1.2 m, spilling over the lip
+            hh = 1.15 + 0.3 * math.sin(s[i] * 1.3) + 0.15 * math.sin(s[i] * 3.1)
+            quad("tree_leaf", i, -0.35, Z["slab"] - 0.1, -0.35, Z["slab"] + 0.5 + hh)
+            quad("tree_leaf", i, -0.35, Z["slab"] + 0.5 + hh, 1.8, Z["slab"] + 0.5 + hh)
+            quad_r("tree_leaf", i, 1.8, Z["slab"] + 0.5 + hh, Z["slab"] + 0.2)
+            quad_r("sq_shop", i, SQ_SHOP_D, PLAZA_Z, Z["soffit"])
+    # the atrium's ends: the lower storey's glass steps back to the atrium's back wall, and the slab's lip turns in
+    # at an angle from the front to the balcony (round 18b)
+    for k, kk in ((int(np.argmax(opening)), int(np.argmax(opening)) - 1),
+                  (len(opening) - 1 - int(np.argmax(opening[::-1])), len(opening) - int(np.argmax(opening[::-1])))):
+        a, b = at(k, SQ_LO_D), at(k, recess[k])
+        g.poly("sq_glass_lo", [(a[0], a[1], Z["slab"]), (b[0], b[1], Z["slab"]), (b[0], b[1], Z["band"]), (a[0], a[1], Z["band"])])
+        f_, l_ = at(kk, 0.0), at(k, lip[k])
+        g.poly("sq_slab", [(f_[0], f_[1], Z["soffit"]), (l_[0], l_[1], Z["soffit"]), (l_[0], l_[1], Z["slab"] + 0.5), (f_[0], f_[1], Z["slab"] + 0.5)])
+        tri_in = at(kk, SQ_LO_D)
+        g.poly("plaza_pave", [(f_[0], f_[1], Z["slab"]), (l_[0], l_[1], Z["slab"]), (tri_in[0], tri_in[1], Z["slab"])])
+    # mullions every 2.3 m on the main glass, each with a red strip on its face
+    for sm in np.arange(s[0] + 1.15, s[-1], 2.3):
+        i = min(int(np.searchsorted(s, sm)), len(P) - 2)
+        f = (sm - s[i]) / max(1e-6, s[i + 1] - s[i])
+        q = P[i] + (P[i + 1] - P[i]) * f
+        nn = N[i]; t = np.array((nn[1], -nn[0]))
+        for mat, w, dep, out in (("sq_mullion", 0.10, 0.30, 0.0), ("sq_red", 0.05, 0.02, 0.32)):
+            for zz0, zz1, d0, d1 in ((Z["glass"], Z["roof"], SQ_LEAN, 0.0),) + (((Z["slab"], Z["band"], SQ_LO_D, SQ_LO_D),) if not opening[i] and mat == "sq_mullion" else ()):
+                fa, fb = q + nn * d0 - nn * (out), q + nn * d1 - nn * (out)
+                ring0 = [fa - t * w / 2, fa + t * w / 2, fa + t * w / 2 + nn * dep * (-1), fa - t * w / 2 + nn * dep * (-1)]
+                ring1 = [fb - t * w / 2, fb + t * w / 2, fb + t * w / 2 + nn * dep * (-1), fb - t * w / 2 + nn * dep * (-1)]
+                for j in range(4):
+                    A0, B0, A1, B1 = ring0[j], ring0[(j + 1) % 4], ring1[j], ring1[(j + 1) % 4]
+                    g.poly(mat, [(A0[0], A0[1], zz0), (B0[0], B0[1], zz0), (B1[0], B1[1], zz1), (A1[0], A1[1], zz1)])
+    # the columns: round, silver, 1.5 m across, about every 13 m along the slab's lip (svb4); 2 and 3 flank the entrance
+    i2 = int(np.argmax(opening)); i3 = len(opening) - 1 - int(np.argmax(opening[::-1]))
+    cols = [(i2, "2"), (i3, "3")]
+    for sm in list(np.arange(s[i2] - 13.0, s[0] + 3.0, -13.0)) + list(np.arange(s[i3] + 13.0, s[-1] - 3.0, 13.0)):
+        cols.append((int(np.searchsorted(s, sm)), None))
+    for i, num in cols:
+        c = at(i, 1.6)
+        n_ = 16
+        ringc = cylinder_ring(c, 0.75, n_)
+        out = -N[i]
+        for j in range(n_):
+            A, B = ringc[j], ringc[(j + 1) % n_]
+            mid = (np.array(A) + np.array(B)) / 2 - c
+            front = float(np.dot(mid / np.linalg.norm(mid), out)) > 0.70
+            if num and front:
+                g.poly("sq_column", [(A[0], A[1], PLAZA_Z), (B[0], B[1], PLAZA_Z), (B[0], B[1], 11.0), (A[0], A[1], 11.0)], axis=c)
+                g.poly("sq_column", [(A[0], A[1], 12.5), (B[0], B[1], 12.5), (B[0], B[1], Z["soffit"]), (A[0], A[1], Z["soffit"])], axis=c)
+                # the numeral band: u across the front faces, so the numeral sits centred on the column's face
+                ang_a = math.atan2(A[1] - c[1], A[0] - c[0]); ang_b = math.atan2(B[1] - c[1], B[0] - c[0])
+                ao = math.atan2(out[1], out[0])
+                ua = 0.66 + ((ang_a - ao + math.pi) % (2 * math.pi) - math.pi) * 0.75
+                ub = 0.66 + ((ang_b - ao + math.pi) % (2 * math.pi) - math.pi) * 0.75
+                g.poly("lm_sign_sq_num" + num, [(A[0], A[1], 11.0), (B[0], B[1], 11.0), (B[0], B[1], 12.5), (A[0], A[1], 12.5)],
+                       [(ua, 0.0), (ub, 0.0), (ub, 1.1), (ua, 1.1)], axis=c)
+            else:
+                g.poly("sq_column", [(A[0], A[1], PLAZA_Z), (B[0], B[1], PLAZA_Z), (B[0], B[1], Z["soffit"]), (A[0], A[1], Z["soffit"])], axis=c)
+    # the atrium's inner columns, ground to ceiling, 2 m in front of the balcony's lip
+    for uu in (-0.66, -0.33, 0.0, 0.33, 0.66):
+        i = int(np.argmin(np.abs(u - uu)))
+        ci = at(i, lip[i] - 2.0)
+        rc = cylinder_ring(ci, 0.65, 16)
+        for j in range(16):
+            A, B = rc[j], rc[(j + 1) % 16]
+            g.poly("sq_column", [(A[0], A[1], PLAZA_Z), (B[0], B[1], PLAZA_Z), (B[0], B[1], Z["band"]), (A[0], A[1], Z["band"])], axis=ci)
+    # the sign on the glass, from 1.5 m east of column 3: MARVEL's red box 7.2 x 2.6 m, then STADIUM 1.9 m letters
+    i0 = int(np.searchsorted(s, s[i3] + 1.5))
+    i1 = int(np.searchsorted(s, s[i3] + 1.5 + 7.2))
+    a, b = at(i0, 0.05) - 0 * N[i0], at(i1, 0.05)
+    t = (b - a) / np.linalg.norm(b - a)
+    a = a - N[i0] * 0.25; b = a + t * 7.2
+    g.poly("lm_sign_sq_marvel", [(a[0], a[1], 21.2), (b[0], b[1], 21.2), (b[0], b[1], 23.8), (a[0], a[1], 23.8)],
+           [(0, 0), (7.2, 0), (7.2, 2.6), (0, 2.6)])
+    nb_ = N[i0] * 0.08
+    g.poly("steel_dark", [(b[0] + nb_[0], b[1] + nb_[1], 21.2), (a[0] + nb_[0], a[1] + nb_[1], 21.2),
+                          (a[0] + nb_[0], a[1] + nb_[1], 23.8), (b[0] + nb_[0], b[1] + nb_[1], 23.8)])
+    j0 = int(np.searchsorted(s, s[i3] + 1.5 + 7.2 + 0.6))
+    j1 = int(np.searchsorted(s, s[i3] + 1.5 + 7.2 + 0.6 + 8.7))
+    a2, b2 = at(j0, 0.05) - N[j0] * 0.25, at(j1, 0.05) - N[j1] * 0.25
+    t2 = (b2 - a2) / np.linalg.norm(b2 - a2)
+    _letter_quads(g, "lm_sign_sq_letters", "STADIUM", a2, t2, -N[j0], 21.55, 1.9, 8.7)
+    # the person's walk-in board (round 14, their words: "put another marvel sign here, even though there isnt one
+    # in real life", where supporters walk in for the menu scene). Round 16b took it out without asking them, which
+    # was wrong; round 18 puts it back, centred over the entrance, in the real sign's style (sign_board: the logo's
+    # own heavy upright letters; MARVEL white on red, STADIUM white on black), 0.6 m proud of the glass
+    Lb, hb = 30.0, 5.0
+    split = Lb * 13.4 / (13.4 + 19.2)
+    sa, sb_ = sc - Lb / 2, sc + Lb / 2
+    zb0 = Z["roof"] - 0.6 - hb
+    PROUD = 0.6   # in front of the mullions' red strips (0.34 m proud), so they don't cut through the letters
+
+    def at_s(sv, d):
+        i = min(max(int(np.searchsorted(s, sv)) - 1, 0), len(P) - 2)
+        f = (sv - s[i]) / max(1e-6, s[i + 1] - s[i])
+        nn = N[i] + (N[i + 1] - N[i]) * f
+        nn = nn / np.linalg.norm(nn)
+        return P[i] + (P[i + 1] - P[i]) * f + nn * d
+
+    dl = lambda z_: SQ_LEAN * (Z["roof"] - z_) / (Z["roof"] - Z["glass"]) - PROUD   # follows the glass's lean
+    for mat, ua, ub in (("lm_sign_marvel", 0.0, split), ("lm_sign_stadium", split, Lb)):
+        cuts = [sa + ua] + [v for v in s if sa + ua < v < sa + ub] + [sa + ub]
+        for v0, v1 in zip(cuts[:-1], cuts[1:]):
+            u0, u1 = v0 - sa - ua, v1 - sa - ua
+            a0, b0, a1, b1 = at_s(v0, dl(zb0)), at_s(v1, dl(zb0)), at_s(v0, dl(zb0 + hb)), at_s(v1, dl(zb0 + hb))
+            g.poly(mat, [(a0[0], a0[1], zb0), (b0[0], b0[1], zb0), (b1[0], b1[1], zb0 + hb), (a1[0], a1[1], zb0 + hb)],
+                   [(u0, 0.0), (u1, 0.0), (u1, hb), (u0, hb)])
+            c0, c1, c2, c3 = (at_s(v0, dl(zb0) + 0.1), at_s(v1, dl(zb0) + 0.1), at_s(v1, dl(zb0 + hb) + 0.1),
+                              at_s(v0, dl(zb0 + hb) + 0.1))
+            g.poly("steel_dark", [(c1[0], c1[1], zb0), (c0[0], c0[1], zb0), (c3[0], c3[1], zb0 + hb), (c2[0], c2[1], zb0 + hb)])
+            for zz in (zb0, zb0 + hb):
+                p0, p1, q0, q1 = at_s(v0, dl(zz)), at_s(v1, dl(zz)), at_s(v0, dl(zz) + PROUD), at_s(v1, dl(zz) + PROUD)
+                g.poly("steel_dark", [(p0[0], p0[1], zz), (p1[0], p1[1], zz), (q1[0], q1[1], zz), (q0[0], q0[1], zz)])
+    TILE["lm_sign_marvel"] = (split, hb); TILE["lm_sign_stadium"] = (Lb - split, hb)
+    # the west end, where the front meets the tower block: closed as the front is, ground floor to fascia
+    w0, w1 = POD_IN[-1], POD_OUT[0]
+    g.wall("sq_shop", w0, w1, PLAZA_Z, Z["soffit"])
+    g.wall("sq_slab", w0, w1, Z["soffit"], Z["slab"])
+    g.wall("sq_glass_lo", w0, w1, Z["slab"], Z["band"])
+    g.wall("sq_glass", w0, w1, Z["band"], Z["roof"])
+    g.wall("sq_band", w0, w1, Z["roof"], Z["fascia"])
+    print("Stadium Square: entrance centre", tuple(np.round(P[i_c], 1)), "columns 2/3 at bearings",
+          round(float(brg[i2]), 1), round(float(brg[i3]), 1))
+    return P
+
+
 def south_podium(g):
     """The glass podium on columns round the stadium's south end (Google Earth pod_a-d, pod_top, pk_c): a storey of
     dark reflective glass between white bands, 15-23.5 m, standing out over the plaza on slim white columns; on its
@@ -2389,41 +2828,27 @@ def south_podium(g):
     skylights and a louvred plant yard; and, on the roof edge facing the plaza, the MARVEL STADIUM board the person
     asked for (not in Google Earth: the walk-in spot for the menu scene)."""
     from shapely.geometry import Polygon as _P, Point as _Pt
+    from shapely.geometry import Polygon as _P2
     g.lift = 0.0
     zs, zg0, zg1, zr = POD_Z
-    ring = POD_OUT + POD_IN
+    # round 18: the front is Stadium Square's (stadium_square, above); the roof follows its rounded line
+    front = stadium_square(g)
+    ring = [tuple(q) for q in front] + POD_IN
     a_ = sum(ring[i][0] * ring[(i + 1) % len(ring)][1] - ring[(i + 1) % len(ring)][0] * ring[i][1] for i in range(len(ring)))
     assert a_ > 0, "podium ring must run counter-clockwise"
-    n_out = len(POD_OUT)
-    edges = [(ring[i], ring[(i + 1) % len(ring)]) for i in range(len(ring))]
-    # outer faces: the outer edge and the west end (index len-1: inner's last back to outer's first); the inner
-    # edges and the east end stand inside the stadium and its corner tower
-    vis = [i < n_out - 1 or i == len(ring) - 1 for i in range(len(ring))]
-    u = 0.0
-    for (a, b), v in zip(edges, vis):
-        if not v:
-            continue
-        g.wall("white_band", a, b, zs, zg0, u)
-        g.wall("podium_curtain", a, b, zg0, zg1, u)
-        u += g.wall("white_band", a, b, zg1, zr, u)
     g.cap("podium_roof", ring, zr)
-    g.cap("soffit", ring, zs, up=False)
-    # parapet: a white upstand 0.25 m wide along the outer edge
-    out_line = [ring[-1]] + POD_OUT
-    inner = _offset_line(out_line, 0.25)     # left of a west-to-east run along the south edge is north: inside
-    for i in range(len(out_line) - 1):
-        a, b, c, d = out_line[i], out_line[i + 1], inner[i + 1], inner[i]
-        g.wall("white_band", a, b, zr, zr + 0.8)
-        g.wall("white_band", c, d, zr, zr + 0.8)
-        g.poly("slab_grey", [(a[0], a[1], zr + 0.8), (b[0], b[1], zr + 0.8), (c[0], c[1], zr + 0.8), (d[0], d[1], zr + 0.8)])
-    # the colonnade: white round columns 2.5 m inside the edge about every 12 m, and a second row 12 m in
+    # the soffit under the slab, less the oval void in front of the atrium's balcony (its ceiling is at the band)
+    P, s, N, brg = _square_line()
+    u = (s - s[int(np.argmin(np.abs(brg - SQ_C)))]) / SQ_HALF
+    op = np.where(np.abs(u) < 1.0)[0]
+    back = [tuple(P[i] + N[i] * (SQ_SHOP_D - 3.0 + 5.0 * math.sqrt(max(0.0, 1 - u[i] ** 2)))) for i in op]
+    hole = _P([tuple(P[i]) for i in op] + back[::-1]).buffer(0)
+    sof = _P2(ring).buffer(0).difference(hole)
+    if sof.geom_type == "MultiPolygon":
+        sof = max(sof.geoms, key=lambda q: q.area)
+    g.cap("sq_soffit", ccw(list(sof.exterior.coords)[:-1]), SQ_Z["soffit"], up=False)
+    out_line = [ring[-1]] + [tuple(q) for q in front]
     P = _P(ring)
-    for off in (2.5, 12.0):
-        line = _offset_line(out_line, off)
-        pts, _ = _resample(line, 12.0)
-        for q in pts:
-            if P.buffer(-1.5).contains(_Pt(*q)):
-                column(g, q, PLAZA_Z, zs)
     # roof: four louvred plant boxes 6.3 m square to 26.4 (picks), along the inner edge
     for c in ((34.7, -122.0), (42.4, -120.0), (49.9, -117.5), (57.5, -113.7)):
         sq = _rect(c, 6.3, 6.3, math.radians(20.0))
@@ -2467,6 +2892,10 @@ def south_podium(g):
     line = _offset_line(out_line, -6.0)
     pts, _ = _resample(line, 14.0)
     for k, q in enumerate(pts[1:-1]):
+        # round 18: none in front of the entrance (Grimshaw's 2024 photo straight on shows the plaza clear for
+        # about 25 m either side of its centre; austadiums' March 2024 photo shows poles further east)
+        if abs(math.degrees(math.atan2(q[0], q[1])) % 360 - SQ_C) < 10.0:
+            continue
         column(g, q, PLAZA_Z, PLAZA_Z + 10.0, r=0.1, mat="steel", n=6)
         if k % 2:
             g.prism(_rect((q[0] + 0.5, q[1]), 0.9, 0.05, 0.0), PLAZA_Z + 6.0, PLAZA_Z + 9.6, "mast_red", top=None)
@@ -3036,8 +3465,8 @@ def build():
     mb = [(-101.5, 90.3), (-88.5, 90.3), (-88.5, 92.8), (-101.5, 92.8)]
     g.prism(mb, 0.0, 22.0, "navy_wall", top="roof_grey")
     g.prism([(-100.5, 90.6), (-91.0, 90.6), (-91.0, 92.5), (-100.5, 92.5)], 22.0, 26.0, "pale_panel", top="roof_grey")
-    g.poly("mural", [(-89.0, 92.85, 9.5), (-95.0, 92.85, 9.5), (-95.0, 92.85, 24.5), (-89.0, 92.85, 24.5)],
-           [(0.0, 0.0), (6.0, 0.0), (6.0, 15.0), (0.0, 15.0)])
+    g.poly("mural", [(-89.0, 92.82, 9.5), (-95.0, 92.82, 9.5), (-95.0, 92.82, 21.9), (-89.0, 92.82, 21.9)],
+           [(0.0, 0.0), (6.0, 0.0), (6.0, 12.4), (0.0, 12.4)])   # round 18b: below the block's top, flush
     g.lift = land.base(W["44158938"][1])
     round_office(g, W["44158938"][1], h=21.6)  # six floors in Google Earth's ge_vicpoint_b
     g.lift = land.base(W["1246185747"][1])
@@ -3063,9 +3492,13 @@ def build():
     # Round 10: Google Earth close up (ext_135) shows white panel walls with dark punched windows, not ribbons
     g.lift = land.base(W["221441428"][1])
     # round 13 (PC check of round 12, ext_180): a heavy white lattice over dark glass; Lacrosse white with slot windows
-    g.prism(W["221441428"][1], 0.0, 65.0, "lattice_white", top="roof_grey")
+    # round 18 (the person: "bizarre shit in the background", the orbit's jagged grey towers): the sawtooth one is
+    # the balcony tower in Fairview's 2016 photo, not a lattice; both stand on two storeys of black glass
+    g.prism(W["221441428"][1], 0.0, 8.0, "podium_glass", top=None)
+    g.prism(W["221441428"][1], 8.0, 65.0, "balcony_saw", top="roof_grey")
     g.lift = land.base(W["992236548"][1])
-    g.prism(W["992236548"][1], 0.0, 70.0, "slot_white", top="roof_grey")
+    g.prism(W["992236548"][1], 0.0, 8.0, "podium_glass", top=None)
+    g.prism(W["992236548"][1], 8.0, 70.0, "slot_white", top="roof_grey")
     g.lift = 0.0
     for wid in ("711957749", "711957750"):
         jetty(g, W[wid][1])
@@ -3089,26 +3522,8 @@ def build():
     piles(g, (-178.0, -108.0), t2, np.array([-t2[1], t2[0]]) * -1, 12, 9, step=2.6, gap=2.4)  # 12 storeys: from Google Earth's c_e it tops 50 m, from obl_ne well under OSM's 72 m
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
-    # round 15 (coordinator, 27 Nov): the 2023-24 Town Square frontage (Gates 2&3, south) is built complete by the gates
-    # thread in gates.glb; the round-14 podium, its sign and plant here give way to it
-    TOWN_SQ = {"column_white", "soffit", "mast_red", "podium_curtain", "white_band", "slab_grey", "steel", "steel_dark",
-               "podium_roof", "skylight", "atrium_glass", "roof_dark", "roof_grey", "plant_louvre", "fan_top",
-               "lm_sign_marvel", "lm_sign_stadium"}
-    ncut = 0
-    for mat in list(g.parts):
-        if mat not in TOWN_SQ or os.environ.get("MARVEL_GATE_CUTS", "1") != "1":   # on since gates.glb landed (round 17)
-            continue
-        keep = []
-        for pts, uvs in g.parts[mat]:
-            c = np.mean(np.array(pts, float), axis=0)
-            b = math.degrees(math.atan2(c[0], c[1])) % 360
-            if 131.5 <= b <= 186.5 and 121.0 <= math.hypot(c[0], c[1]) <= 160.0 and 8.7 <= c[2] <= 26.5:
-                ncut += 1
-                continue
-            keep.append((pts, uvs))
-        g.parts[mat] = keep
-    g.parts = {k: v for k, v in g.parts.items() if v}
-    print("Town Square cut", ncut, "faces")
+    # round 18: the round-15 Town Square cut is gone: gates.glb never built that frontage (the hole at Gates 2&3);
+    # stadium_square() builds it here
     for mat, faces in g.parts.items():
         V, F, UV = [], [], []
         for pts, uvs in faces:
@@ -3129,6 +3544,11 @@ def build():
                     fn = np.cross(P[1] - P[0], P[2] - P[0])
                     loops += [fn / (np.linalg.norm(fn) or 1.0)] * len(pts)
                     continue
+                if c[0] == "axis":
+                    for q in P:
+                        v = np.array((q[0] - c[1], q[1] - c[2], 0.0))
+                        loops.append(v / (np.linalg.norm(v) or 1.0))
+                    continue
                 for q in P:
                     v = q - np.array(c)
                     v[2] *= 1.6
@@ -3142,7 +3562,9 @@ def build():
                 ul.data[li].uv = (uv[k][0] / tu, uv[k][1] / tv)
         m = bpy.data.materials.new(mat)
         m.use_nodes = True
-        m.use_backface_culling = False
+        # round 18c (fault scan: signs read mirror-image from behind): printed boards show their print from the front
+        # only; a dark back plate (stadium_square) is what you see from behind
+        m.use_backface_culling = mat.startswith("lm_sign_")
         nt = m.node_tree
         b = nt.nodes["Principled BSDF"]
         tx = nt.nodes.new("ShaderNodeTexImage")
@@ -3153,10 +3575,18 @@ def build():
         if mat in FOLIAGE:   # round 16 (the person: "the trees look too reflective"): leaves are matte
             b.inputs["Roughness"].default_value = 1.0
             b.inputs["Specular IOR Level"].default_value = 0.0
+        if mat in ("sq_column", "sq_band", "sq_mullion", "sq_red"):   # round 18c: champagne-silver metal (daytime photo)
+            b.inputs["Metallic"].default_value = 0.45
+            b.inputs["Roughness"].default_value = 0.4
         if mat == "podium_curtain":   # round 14b: reflective, as Google Earth's dark glass
             b.inputs["Metallic"].default_value = 0.55
             b.inputs["Roughness"].default_value = 0.18
-        if mat.startswith("lm_sign"):   # round 14: the new board glows a little, like the stadium's own (build2.py, 0.25)
+        if mat == "sq_ceiling":   # round 18: Stadium Square's soffits are lit by downlights day and night (photos)
+            nt.links.new(tx.outputs["Color"], b.inputs["Emission Color"])
+            b.inputs["Emission Strength"].default_value = 0.25
+        if mat.startswith("lm_sign_sq_num"):   # round 18c: no glow; the colour would light the column's face too
+            pass
+        elif mat.startswith("lm_sign"):   # round 14: the new board glows a little, like the stadium's own (build2.py, 0.25)
             nt.links.new(tx.outputs["Color"], b.inputs["Emission Color"])
             b.inputs["Emission Strength"].default_value = 0.12   # round 14b: 0.25 read too bright against the podium
         me.materials.append(m)
