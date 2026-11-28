@@ -2,7 +2,9 @@
 SURROUNDS) meets its backdrop's near ground (bg_near_ground in <slug>_backdrop_part1.glb), two separately painted
 maps met on a hard line at the surrounds' `outer` radius.
 
-`apply` does two things, in order:
+`apply` does three things, in order:
+0. `unmapped`: past a map's street data (DATA_BOX: the MCG's and Geelong's stop short of the join) it takes the
+   backdrop's bake, which is painted from the same data.
 1. `water`: both maps are brought to Overture's open water (OpenStreetMap's) where they painted land on it: the
    surrounds map over its whole span, the backdrop's bake round the join. The MCG's map had no Yarra.
 2. The band: the surrounds map's outer JOIN_BAND m blends, in linear light, into the backdrop's own bake at the same
@@ -46,6 +48,14 @@ MAP_ORIGIN = {
     "adelaide": (-34.915489777922076, 138.59627692467532, 0.0, 0.0),  # adelaide/surrounds.py LAT0, LON0
     "gmhba": (-38.1579976, 144.3546774, 0.0, 0.0),                    # gmhba/surrounds.py S.LAT0, S.LON0
 }
+# Each map's street data (its surrounds.py BBOX or TILES, through its own model_xz): model x min, max, z min, max. Past
+# it a map paints no streets, only its ground, so the band blended the backdrop's streets into bare ground (ghost
+# roads, PC check pc1, 28 Nov). Marvel's and Adelaide's boxes reach past the join.
+DATA_BOX = {
+    "mcg": (-1007.0, 928.0, -883.0, 776.0),       # mcg/surrounds.py BBOX
+    "gmhba": (-996.0, 1017.0, -995.0, 995.0),     # gmhba/surrounds.py TILES
+}
+DATA_FADE = 40.0       # m: inside a DATA_BOX edge the map hands over to the backdrop's bake over this
 WATER_MIN = 3          # opening (m): water Overture has and a map lacks counts only past a 3 m sliver at a shore
 WATER_TOL = 18         # 8-bit: a texel within this of a map's water colour is painted water
 WATER_BAKE_OUT = 100.0  # m: the backdrop's bake is brought to Overture's water this far past the join
@@ -180,6 +190,27 @@ def _near(img, col, tol=WATER_TOL):
     return np.abs(np.asarray(img, float) - np.asarray(col, float)).max(-1) < tol
 
 
+def _apart(a, b):
+    """Two waters drawn apart: 40 levels off, or one blue and one brown (blue over red by 8 or more in one, red over blue in the
+    other: Adelaide's map paints the Torrens 58, 74, 71 and its backdrop 70, 66, 50, only 21 levels apart)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    ha, hb = a[..., 2] - a[..., 0], b[..., 2] - b[..., 0]
+    return (np.abs(a - b).max(-1) >= 40) | ((ha * hb < 0) & (np.abs(ha) >= 8) & (np.abs(hb) >= 8))
+
+
+def _unline(img, mask, col):
+    """Thin lines inside open water `mask` that stand off its colour `col`: an old shore's edge texels, left inside
+    the water when it widened to Overture's (dashed streaks on Marvel's river, pc1). They take the water's local
+    median; a broad tone in the water (a harbour drawn in a second blue) stays. Returns how many changed."""
+    from scipy.ndimage import binary_opening, median_filter
+    odd = mask & (np.abs(np.asarray(img, float) - np.asarray(col, float)).max(-1) >= 6)
+    thin = odd & ~binary_opening(odd, iterations=2)
+    if thin.any():
+        med = np.stack([median_filter(img[..., c], size=7) for c in range(3)], -1)
+        img[thin] = med[thin]
+    return int(thin.sum())
+
+
 class _Glb:
     """Just enough of a glb to swap bg_near_ground's image and move its vertices (reland.Glb refuses a file with any
     transformed mesh node, as the MCG's has)."""
@@ -290,7 +321,7 @@ def water(slug):
     past the join, so both sides meet in one colour; a map that already paints its water keeps its own. Only land
     painted on Overture's water, past a WATER_MIN m sliver, changes. The backdrop's ground under its new water is laid
     flat at the level of its other painted water."""
-    from scipy.ndimage import binary_erosion, binary_opening
+    from scipy.ndimage import binary_dilation, binary_erosion, binary_opening
     span, outer, tint = surrounds(slug)
     path = os.path.join(ROOT, "assets", "grounds", slug, "surrounds.webp")
     rec = os.path.join(ROOT, "assets", "grounds", slug, "surrounds_join.json")
@@ -328,9 +359,13 @@ def water(slug):
             mcol = own_col.round().astype(np.uint8)    # it paints its water already, in near the backdrop's colour
     own = _near(S8, mcol) | _near(S8, to_map)
     gap = binary_opening(Wm & ~own, iterations=WATER_MIN)
+    # and the slivers the opening left along it (an old shore's edge texels drew dashed lines on the new water, pc1)
+    gap = binary_dilation(gap, iterations=WATER_MIN + 1) & Wm & ~own
     if gap.any():
         S8[gap] = mcol
+        lines = _unline(S8, Wmc, mcol)
         Image.fromarray(S8).save(path, lossless=True, method=4)
+        print("%s: surrounds map: %d texels of old shore lines inside the water smoothed" % (slug, lines))
     print("%s: surrounds map: %d m2 of Overture's water painted as land now water %s (the backdrop paints it %s, "
           "%.0f%% of its open water within %d)" % (slug, int(gap.sum()), list(map(int, mcol)), list(map(int, bcol)),
                                                    100 * bshare, WATER_TOL))
@@ -348,12 +383,28 @@ def water(slug):
     gj = np.clip(np.floor(bx + n / 2).astype(int), 0, n - 1)
     bown = _near(img, bcol)
     mpp = 1.0 / (math.hypot(cu[0], cu[1]) * w)
-    bgap = binary_opening(W[gi, gj] & ring & ~bown, iterations=max(1, int(round(WATER_MIN / mpp))))
+    kb = max(1, int(round(WATER_MIN / mpp)))
+    bgap = binary_opening(W[gi, gj] & ring & ~bown, iterations=kb)
+    bgap = binary_dilation(bgap, iterations=kb + 1) & W[gi, gj] & ring & ~bown
     print("%s: backdrop bake %.0f-%.0f m: %d m2 of Overture's water painted as land now water %s" % (
         slug, outer - JOIN_BAND - 10, reach, int(bgap.sum() * mpp * mpp), list(map(int, bcol))))
-    if not bgap.any():
+    # one water colour across the join: the map's own where it paints water in a colour far from the bake's. Adelaide
+    # paints the Torrens blue and its backdrop brown, under a water mesh that stops short of the join: the brown showed
+    # as a blotch between the two (pc1). There the bake's own water takes the map's colour to WATER_BAKE_OUT - 40 m
+    # past the join, fading back to its own over the last 40 m (under the water mesh it is not seen).
+    far_col = bool(_apart(mcol, srgb8(lin(bcol) / tint)))
+    wcol = srgb8(lin(mcol) * tint) if far_col else bcol
+    recol = W[gi, gj] & ring & bown if far_col else np.zeros_like(bgap)
+    if not bgap.any() and not recol.any():
         return
-    img[bgap] = bcol
+    if recol.any():
+        f = np.clip((reach - np.hypot(bx, bz)) / 40.0, 0.0, 1.0)[recol][:, None]
+        img[recol] = srgb8(lin(img[recol]) * (1 - f) + lin(wcol) * f)
+        print("%s: backdrop bake: %d m2 of its own water near the join recoloured to the map's %s" % (
+            slug, int(recol.sum() * mpp * mpp), list(map(int, wcol))))
+    img[bgap] = wcol
+    lines = _unline(img, binary_erosion(W[gi, gj], iterations=max(1, int(round(5 / mpp)))) & ring, wcol)
+    print("%s: backdrop bake: %d texels of old shore lines inside the water smoothed" % (slug, lines))
     g.set_image(img)
     Pg = g.attr("POSITION")
     UVg = g.attr("TEXCOORD_0")
@@ -372,6 +423,36 @@ def water(slug):
         print("%s: %d ground vertices under the new water laid flat at its water's level %.2f m" % (
             slug, int(now.sum()), level))
     g.save()
+
+
+def unmapped(slug):
+    """Past its street data (DATA_BOX) a map paints bare ground: there it takes the backdrop's bake, which is painted
+    from the same map data and reaches past the join, handing over across the DATA_FADE m inside the box's edge (both
+    paint the same streets there: no shift between them, pc1's measure). A ground with no DATA_BOX is left alone."""
+    if slug not in DATA_BOX:
+        return
+    span, outer, tint = surrounds(slug)
+    path = os.path.join(ROOT, "assets", "grounds", slug, "surrounds.webp")
+    rec = os.path.join(ROOT, "assets", "grounds", slug, "surrounds_join.json")
+    if os.path.exists(rec) and json.load(open(rec)).get("written") == sha(path):
+        raise RuntimeError("%s: the band is already painted into this map; rebuild it before `unmapped`" % slug)
+    x0, x1, z0, z1 = DATA_BOX[slug]
+    P, UV, B = near_bake(slug)
+    cu, cv, _, _ = plan_fit(P, UV, outer - 50, outer + 300)
+    S8 = np.array(Image.open(path).convert("RGB"))
+    h, w = S8.shape[:2]
+    x = ((np.arange(w) + 0.5) / w - 0.5) * span
+    z = ((np.arange(h) + 0.5) / h - 0.5) * span
+    X, Z = np.meshgrid(x, z)
+    inside = np.minimum.reduce([X - x0, x1 - X, Z - z0, z1 - Z])   # m inside the box (negative past it)
+    t = np.clip(1.0 - inside / DATA_FADE, 0.0, 1.0)
+    sel = (t > 0) & (np.hypot(X, Z) < outer + 2)
+    wgt = (t[sel] * t[sel] * (3 - 2 * t[sel]))[:, None]
+    target = sample(B, cu[0] * X[sel] + cu[1] * Z[sel] + cu[2], cv[0] * X[sel] + cv[1] * Z[sel] + cv[2]) / tint
+    S8[sel] = srgb8(lin(S8[sel]) * (1 - wgt) + target * wgt)
+    Image.fromarray(S8).save(path, lossless=True, method=4)
+    print("%s: %d m2 past its street data (%s) taken from the backdrop's bake" % (
+        slug, int(((t >= 1) & sel).sum() * (span / w) ** 2), DATA_BOX[slug]))
 
 
 def ground_field(slug, size, span, gain=1.0, smooth_m=GROUND_SMOOTH):
@@ -421,6 +502,13 @@ def apply(slug):
     u = cu[0] * X[band] + cu[1] * Z[band] + cu[2]
     v = cv[0] * X[band] + cv[1] * Z[band] + cv[2]
     target = sample(B, u, v) / tint            # the backdrop's drawn colour, before this map's tint
+    # open water the bake paints apart from the map's water (_apart) keeps the map's own to the join: there the backdrop's water
+    # is a mesh over the bake (Adelaide's bake paints the Torrens brown under it; blended, a brown blotch, pc1)
+    if span / w == 1.0:
+        from scipy.ndimage import binary_dilation
+        Wt = binary_dilation(overture_water(slug, span / 2), iterations=2)[band]
+        far_col = _apart(S8[band], srgb8(target))
+        wgt = np.where((Wt & far_col)[:, None], 0.0, wgt)
     out = S.copy()
     out[band] = S[band] * (1 - wgt) + target * wgt
     O8 = S8.copy()
@@ -470,6 +558,7 @@ if __name__ == "__main__":
             rec = os.path.join(ROOT, "assets", "grounds", s, "surrounds_join.json")
             if not (os.path.exists(rec) and json.load(open(rec)).get("written") == sha(
                     os.path.join(ROOT, "assets", "grounds", s, "surrounds.webp"))):
+                unmapped(s)
                 water(s)
             apply(s)
     elif cmd == "check":
