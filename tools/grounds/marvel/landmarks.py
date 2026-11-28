@@ -2545,7 +2545,7 @@ def square_textures():
     # slab, the bands, the mullions and the columns; the red on the mullions in the night photos is their lighting
     # colours set so the game's daylight renders them as the photo's (its shaded planter face 124,113,97; columns
     # 151,146,131): the base colours are warmer than they look, as the sky light cools them
-    panels("sq_slab", (212, 210, 200), (166, 162, 152), w=1.5, h=0.95, noise=2.0)   # PC check 28 Nov: (228,210,160) read saturated yellow in sun; round 18f: the sunlit return still read 26% saturated (photo 7-20%)
+    panels("sq_slab", (212, 211, 204), (166, 163, 156), w=1.5, h=0.95, noise=2.0)   # PC check 28 Nov: (228,210,160) read saturated yellow in sun; round 18f/g: the sunlit return still read 26%, then 22% saturated (photo 7-20%)
     TILE["sq_slab"] = (6.0, 1.9)
     flat("sq_fascia", (58, 62, 68), noise=1.5)
     flat("sq_mullion", (218, 216, 204), noise=1.0)
@@ -2566,7 +2566,7 @@ def square_textures():
     # silver columns with a joint band every 1.4 m
     W, H = 64, int(2.8 * px)
     y, x = np.mgrid[0:H, 0:W] / px
-    img = np.zeros((H, W, 3)) + (220, 218, 178) + rng.normal(0, 2.0, (H, W, 1))   # champagne-silver (daytime photo); PC check: (238,228,192) read mauve in shade; round 18f: (230,229,188) read too warm in sun (176,164,138 vs the photo 153,148,132) and blue in shade
+    img = np.zeros((H, W, 3)) + (210, 207, 168) + rng.normal(0, 2.0, (H, W, 1))   # champagne-silver (daytime photo); PC check: (238,228,192) read mauve in shade; round 18f: (230,229,188) read too warm in sun (176,164,138 vs the photo 153,148,132) and blue in shade; 18f (220,218,178) still lit 170,158,133 and shade 134,126,122 (photo 136,130,112): one colour cannot meet both, this splits the difference
     img[(y % 1.4) < 0.03] = (190, 180, 150)
     _save("sq_column", img); TILE["sq_column"] = (2.0, 2.8)
     # the numerals on columns 2 and 3: white, heavy, about 1.1 m tall, on the column's silver
@@ -2586,14 +2586,14 @@ def square_textures():
     # round 18f (PC check: the planters read as smooth low mounds of flat pale green): the daytime photo's planters are
     # dense dark-green shrubs, leaf clumps with darker gaps, spilling over the lip
     W = H = int(2.0 * px)
-    img = np.zeros((H, W, 3)) + (34, 48, 26)
+    img = np.zeros((H, W, 3)) + (11, 19, 9)   # 18g (PC check 4): (34,48,26)-based clumps rendered (83,101,62), the photo (23,36,19)
     yy, xx = np.mgrid[0:H, 0:W]
     for _ in range(260):
         cx, cy, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(2.0, 5.5)
-        col = np.array((44, 62, 32)) + rng.uniform(0, 1) * np.array((34, 40, 20))
+        col = np.array((15, 27, 13)) + rng.uniform(0, 1) * np.array((14, 19, 9))
         dx = np.minimum(abs(xx - cx), W - abs(xx - cx)); dy = np.minimum(abs(yy - cy), H - abs(yy - cy))
         w_ = np.clip(1.0 - (dx * dx + dy * dy) / (r * r), 0, 1)[..., None]
-        img = img * (1 - w_) + (col + 18 * w_ * (dy < r * 0.3)[..., None]) * w_
+        img = img * (1 - w_) + (col + 6 * w_ * (dy < r * 0.3)[..., None]) * w_
     _save("sq_hedge_leaf", img + rng.normal(0, 3.0, (H, W, 1))); TILE["sq_hedge_leaf"] = (2.0, 2.0)
     flat("lm_sign_sq_letters", (250, 250, 248), noise=0.5)
     TILE["lm_sign_sq_letters"] = (4.0, 4.0)
@@ -2709,16 +2709,14 @@ def stadium_square(g):
             f0, f1 = at(i, E0 + 1.4), at(i + 1, E1 + 1.4)
             h0, h1 = at(i, E0 + 0.15), at(i + 1, E1 + 0.15)
             zt0, zt1 = Z["slab"] + 0.5 + _hedge(s[i], 0.75), Z["slab"] + 0.5 + _hedge(s[i + 1], 0.75)
-            # round 18f: a rounded top (front and back edges lower than a crest along the middle), shaded as one mass
+            # round 18f: a rounded top (front and back edges lower than a crest along the middle), shaded face by face (18g: a soft centre per 0.6 m piece streaked the face)
             m0, m1 = at(i, E0 + 0.75), at(i + 1, E1 + 0.75)
-            sp = at(i, E0 + 0.75)
-            soft = (sp[0], sp[1], Z["slab"] - 0.3)
             g.poly("sq_hedge_leaf", [(h0[0], h0[1], Z["slab"] + 0.5), (h1[0], h1[1], Z["slab"] + 0.5), (h1[0], h1[1], zt1 - 0.18), (h0[0], h0[1], zt0 - 0.18)],
-                   [(s[i], Z["slab"] + 0.5), (s[i + 1], Z["slab"] + 0.5), (s[i + 1], zt1 - 0.18), (s[i], zt0 - 0.18)], soft=soft)
+                   [(s[i], Z["slab"] + 0.5), (s[i + 1], Z["slab"] + 0.5), (s[i + 1], zt1 - 0.18), (s[i], zt0 - 0.18)])
             g.poly("sq_hedge_leaf", [(h0[0], h0[1], zt0 - 0.18), (h1[0], h1[1], zt1 - 0.18), (m1[0], m1[1], zt1), (m0[0], m0[1], zt0)],
-                   [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 0.62), (s[i], 0.62)], soft=soft)
+                   [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 0.62), (s[i], 0.62)])
             g.poly("sq_hedge_leaf", [(m0[0], m0[1], zt0), (m1[0], m1[1], zt1), (f1[0], f1[1], zt1 - 0.1), (f0[0], f0[1], zt0 - 0.1)],
-                   [(s[i], 0.62), (s[i + 1], 0.62), (s[i + 1], 1.27), (s[i], 1.27)], soft=soft)
+                   [(s[i], 0.62), (s[i + 1], 0.62), (s[i + 1], 1.27), (s[i], 1.27)])
             k0, k1 = at(i, E0 + 1.7), at(i + 1, E1 + 1.7)
             g.poly("bridge_glass", [(k0[0], k0[1], Z["slab"]), (k1[0], k1[1], Z["slab"]), (k1[0], k1[1], Z["slab"] + 1.1), (k0[0], k0[1], Z["slab"] + 1.1)])
             # the LED ribbon, hung 2 m behind the columns' line between columns 2 and 3 (shown off)
@@ -2741,19 +2739,17 @@ def stadium_square(g):
             p0, p1, q0, q1 = at(i, -0.35), at(i + 1, -0.35), at(i, 1.8), at(i + 1, 1.8)
             zt0, zt1 = Z["slab"] + 0.5 + _hedge(s[i], 1.15), Z["slab"] + 0.5 + _hedge(s[i + 1], 1.15)
             # round 18f (PC check: smooth low mounds): the plants spill unevenly down over the lip, and the top is rounded
-            # (lower at its front and back than along a crest), shaded as one mass
+            # (lower at its front and back than along a crest), shaded face by face (18g: a soft centre per 0.6 m piece streaked the face)
             zb0, zb1 = Z["slab"] - 0.1 - _hang(s[i]), Z["slab"] - 0.1 - _hang(s[i + 1])
             c0, c1 = at(i, 0.6), at(i + 1, 0.6)
-            sp = at(i, 0.6)
-            soft = (sp[0], sp[1], Z["slab"] - 0.4)
             g.poly("sq_hedge_leaf", [(p0[0], p0[1], zb0), (p1[0], p1[1], zb1), (p1[0], p1[1], zt1 - 0.22), (p0[0], p0[1], zt0 - 0.22)],
-                   [(s[i], zb0), (s[i + 1], zb1), (s[i + 1], zt1 - 0.22), (s[i], zt0 - 0.22)], soft=soft)
+                   [(s[i], zb0), (s[i + 1], zb1), (s[i + 1], zt1 - 0.22), (s[i], zt0 - 0.22)])
             g.poly("sq_hedge_leaf", [(p0[0], p0[1], zt0 - 0.22), (p1[0], p1[1], zt1 - 0.22), (c1[0], c1[1], zt1), (c0[0], c0[1], zt0)],
-                   [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 1.0), (s[i], 1.0)], soft=soft)
+                   [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 1.0), (s[i], 1.0)])
             g.poly("sq_hedge_leaf", [(c0[0], c0[1], zt0), (c1[0], c1[1], zt1), (q1[0], q1[1], zt1 - 0.12), (q0[0], q0[1], zt0 - 0.12)],
-                   [(s[i], 1.0), (s[i + 1], 1.0), (s[i + 1], 2.2), (s[i], 2.2)], soft=soft)
+                   [(s[i], 1.0), (s[i + 1], 1.0), (s[i + 1], 2.2), (s[i], 2.2)])
             g.poly("sq_hedge_leaf", [(q0[0], q0[1], zt0 - 0.12), (q1[0], q1[1], zt1 - 0.12), (q1[0], q1[1], Z["slab"] + 0.2), (q0[0], q0[1], Z["slab"] + 0.2)],
-                   [(s[i], zt0 - 0.12), (s[i + 1], zt1 - 0.12), (s[i + 1], Z["slab"] + 0.2), (s[i], Z["slab"] + 0.2)], soft=soft)
+                   [(s[i], zt0 - 0.12), (s[i + 1], zt1 - 0.12), (s[i + 1], Z["slab"] + 0.2), (s[i], Z["slab"] + 0.2)])
             quad_r("sq_shop", i, SQ_SHOP_D, PLAZA_Z, Z["soffit"])
     # the atrium's ends: the lower storey's glass steps back to the atrium's back wall, and the slab's lip turns in
     # at an angle from the front to the balcony (round 18b)

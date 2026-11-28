@@ -2848,9 +2848,9 @@ static func _matte_foliage(model: Node) -> void:
 
 
 ## A landmark model's signs (tools/grounds/marvel/landmarks.py, materials lm_sign_*) always write their depth. Marvel's
-## 2024 STADIUM letters stand 1 m out from the glass fins, yet from Stadium Square's south-east corner the fins behind
-## them were drawn across the letters (PC check of round 18e; the letters wrote no depth there, whatever their
-## material, and drew under whatever came after them). With their depth written the fins stay behind.
+## 2024 STADIUM letters stand 1 m out from the glass fins, yet from Stadium Square's south-east corner the software
+## renderer (lavapipe, round 18f) drew the fins behind them across the letters, whatever the letters' material; with
+## their depth written the fins stay behind. The PC's GPU drew them right either way.
 static func _sign_depth(model: Node) -> void:
 	var done := {}
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
