@@ -440,7 +440,7 @@ class Geo:
         # (land.py). Heights read off Google Earth's 3D are already above sea level and keep lift 0.
         self.lift = 0.0
 
-    def poly(self, mat, pts, uvs=None, soft=None, axis=None):
+    def poly(self, mat, pts, uvs=None, soft=None, axis=None, soft_pts=None):
         """`soft` (a point): the face's normals point out from it, so a crown of leaves shades as one soft mass
         instead of face by face (round 16, the person: the trees' lighting). `axis` (a plan point): normals point
         straight out from a vertical axis there, so a column's flat sides shade as one round surface (round 18)."""
@@ -451,6 +451,8 @@ class Geo:
             self.soft.setdefault(mat, {})[len(self.parts.get(mat, []))] = (soft[0], soft[1], soft[2] + self.lift)
         if axis is not None:
             self.soft.setdefault(mat, {})[len(self.parts.get(mat, []))] = ("axis", float(axis[0]), float(axis[1]))
+        if soft_pts is not None:   # a soft centre per corner (round 18h): neighbours sharing a corner share its normal
+            self.soft.setdefault(mat, {})[len(self.parts.get(mat, []))] = ("pts", [(float(q[0]), float(q[1]), float(q[2]) + self.lift) for q in soft_pts])
         self.parts.setdefault(mat, []).append((pts, [tuple(map(float, u)) for u in uvs]))
 
     def wall(self, mat, a, b, z0, z1, u0=0.0, mirror=False):
@@ -2586,11 +2588,11 @@ def square_textures():
     # round 18f (PC check: the planters read as smooth low mounds of flat pale green): the daytime photo's planters are
     # dense dark-green shrubs, leaf clumps with darker gaps, spilling over the lip
     W = H = int(2.0 * px)
-    img = np.zeros((H, W, 3)) + (16, 25, 7)   # PC check 4: (34,48,26)-based clumps rendered (83,101,62), the photo (23,36,19); 18g (11,19,9) rendered (6,18,25) near black; 18h aims between, the sky's blue fill sets a floor
+    img = np.zeros((H, W, 3)) + (10, 17, 7)   # PC check 4: (34,48,26)-based clumps rendered (83,101,62), the photo (23,36,19); 18g (11,19,9) rendered (6,18,25) near black; 18g's flat faces, not the colour, made it near black: 18h has the soft shading back and 18g's colour, a little darker
     yy, xx = np.mgrid[0:H, 0:W]
     for _ in range(260):
         cx, cy, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(2.0, 5.5)
-        col = np.array((21, 35, 10)) + rng.uniform(0, 1) * np.array((20, 24, 7))
+        col = np.array((13, 23, 10)) + rng.uniform(0, 1) * np.array((12, 17, 8))
         dx = np.minimum(abs(xx - cx), W - abs(xx - cx)); dy = np.minimum(abs(yy - cy), H - abs(yy - cy))
         w_ = np.clip(1.0 - (dx * dx + dy * dy) / (r * r), 0, 1)[..., None]
         img = img * (1 - w_) + (col + 6 * w_ * (dy < r * 0.3)[..., None]) * w_
@@ -2709,14 +2711,15 @@ def stadium_square(g):
             f0, f1 = at(i, E0 + 1.4), at(i + 1, E1 + 1.4)
             h0, h1 = at(i, E0 + 0.15), at(i + 1, E1 + 0.15)
             zt0, zt1 = Z["slab"] + 0.5 + _hedge(s[i], 0.75), Z["slab"] + 0.5 + _hedge(s[i + 1], 0.75)
-            # round 18f: a rounded top (front and back edges lower than a crest along the middle), shaded face by face (18g: a soft centre per 0.6 m piece streaked the face)
+            # round 18f: a rounded top (front and back edges lower than a crest along the middle), shaded as one mass (18h: each corner's soft centre is its own, so the pieces join without the streaks 18f's per-piece centres drew; 18g's flat faces turned the face away from the light, near black)
             m0, m1 = at(i, E0 + 0.75), at(i + 1, E1 + 0.75)
+            S0, S1 = (m0[0], m0[1], Z["slab"] - 0.3), (m1[0], m1[1], Z["slab"] - 0.3)
             g.poly("sq_hedge_leaf", [(h0[0], h0[1], Z["slab"] + 0.5), (h1[0], h1[1], Z["slab"] + 0.5), (h1[0], h1[1], zt1 - 0.18), (h0[0], h0[1], zt0 - 0.18)],
-                   [(s[i], Z["slab"] + 0.5), (s[i + 1], Z["slab"] + 0.5), (s[i + 1], zt1 - 0.18), (s[i], zt0 - 0.18)])
+                   [(s[i], Z["slab"] + 0.5), (s[i + 1], Z["slab"] + 0.5), (s[i + 1], zt1 - 0.18), (s[i], zt0 - 0.18)], soft_pts=[S0, S1, S1, S0])
             g.poly("sq_hedge_leaf", [(h0[0], h0[1], zt0 - 0.18), (h1[0], h1[1], zt1 - 0.18), (m1[0], m1[1], zt1), (m0[0], m0[1], zt0)],
-                   [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 0.62), (s[i], 0.62)])
+                   [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 0.62), (s[i], 0.62)], soft_pts=[S0, S1, S1, S0])
             g.poly("sq_hedge_leaf", [(m0[0], m0[1], zt0), (m1[0], m1[1], zt1), (f1[0], f1[1], zt1 - 0.1), (f0[0], f0[1], zt0 - 0.1)],
-                   [(s[i], 0.62), (s[i + 1], 0.62), (s[i + 1], 1.27), (s[i], 1.27)])
+                   [(s[i], 0.62), (s[i + 1], 0.62), (s[i + 1], 1.27), (s[i], 1.27)], soft_pts=[S0, S1, S1, S0])
             k0, k1 = at(i, E0 + 1.7), at(i + 1, E1 + 1.7)
             g.poly("bridge_glass", [(k0[0], k0[1], Z["slab"]), (k1[0], k1[1], Z["slab"]), (k1[0], k1[1], Z["slab"] + 1.1), (k0[0], k0[1], Z["slab"] + 1.1)])
             # the LED ribbon, hung 2 m behind the columns' line between columns 2 and 3 (shown off)
@@ -2739,17 +2742,18 @@ def stadium_square(g):
             p0, p1, q0, q1 = at(i, -0.35), at(i + 1, -0.35), at(i, 1.8), at(i + 1, 1.8)
             zt0, zt1 = Z["slab"] + 0.5 + _hedge(s[i], 1.15), Z["slab"] + 0.5 + _hedge(s[i + 1], 1.15)
             # round 18f (PC check: smooth low mounds): the plants spill unevenly down over the lip, and the top is rounded
-            # (lower at its front and back than along a crest), shaded face by face (18g: a soft centre per 0.6 m piece streaked the face)
+            # (lower at its front and back than along a crest), shaded as one mass (18h: each corner's soft centre is its own, so the pieces join without the streaks 18f's per-piece centres drew; 18g's flat faces turned the face away from the light, near black)
             zb0, zb1 = Z["slab"] - 0.1 - _hang(s[i]), Z["slab"] - 0.1 - _hang(s[i + 1])
             c0, c1 = at(i, 0.6), at(i + 1, 0.6)
+            S0, S1 = (c0[0], c0[1], Z["slab"] - 0.4), (c1[0], c1[1], Z["slab"] - 0.4)
             g.poly("sq_hedge_leaf", [(p0[0], p0[1], zb0), (p1[0], p1[1], zb1), (p1[0], p1[1], zt1 - 0.22), (p0[0], p0[1], zt0 - 0.22)],
-                   [(s[i], zb0), (s[i + 1], zb1), (s[i + 1], zt1 - 0.22), (s[i], zt0 - 0.22)])
+                   [(s[i], zb0), (s[i + 1], zb1), (s[i + 1], zt1 - 0.22), (s[i], zt0 - 0.22)], soft_pts=[S0, S1, S1, S0])
             g.poly("sq_hedge_leaf", [(p0[0], p0[1], zt0 - 0.22), (p1[0], p1[1], zt1 - 0.22), (c1[0], c1[1], zt1), (c0[0], c0[1], zt0)],
-                   [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 1.0), (s[i], 1.0)])
+                   [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 1.0), (s[i], 1.0)], soft_pts=[S0, S1, S1, S0])
             g.poly("sq_hedge_leaf", [(c0[0], c0[1], zt0), (c1[0], c1[1], zt1), (q1[0], q1[1], zt1 - 0.12), (q0[0], q0[1], zt0 - 0.12)],
-                   [(s[i], 1.0), (s[i + 1], 1.0), (s[i + 1], 2.2), (s[i], 2.2)])
+                   [(s[i], 1.0), (s[i + 1], 1.0), (s[i + 1], 2.2), (s[i], 2.2)], soft_pts=[S0, S1, S1, S0])
             g.poly("sq_hedge_leaf", [(q0[0], q0[1], zt0 - 0.12), (q1[0], q1[1], zt1 - 0.12), (q1[0], q1[1], Z["slab"] + 0.2), (q0[0], q0[1], Z["slab"] + 0.2)],
-                   [(s[i], zt0 - 0.12), (s[i + 1], zt1 - 0.12), (s[i + 1], Z["slab"] + 0.2), (s[i], Z["slab"] + 0.2)])
+                   [(s[i], zt0 - 0.12), (s[i + 1], zt1 - 0.12), (s[i + 1], Z["slab"] + 0.2), (s[i], Z["slab"] + 0.2)], soft_pts=[S0, S1, S1, S0])
             quad_r("sq_shop", i, SQ_SHOP_D, PLAZA_Z, Z["soffit"])
     # the atrium's ends: the lower storey's glass steps back to the atrium's back wall, and the slab's lip turns in
     # at an angle from the front to the balcony (round 18b)
@@ -3596,6 +3600,13 @@ def build():
                 if c is None:
                     fn = np.cross(P[1] - P[0], P[2] - P[0])
                     loops += [fn / (np.linalg.norm(fn) or 1.0)] * len(pts)
+                    continue
+                if c[0] == "pts":
+                    for q, cc in zip(P, c[1]):
+                        v = q - np.array(cc)
+                        v[2] *= 1.6
+                        v = v / (np.linalg.norm(v) or 1.0) + np.array([0.0, 0.0, 0.7])
+                        loops.append(v / np.linalg.norm(v))
                     continue
                 if c[0] == "axis":
                     for q in P:
