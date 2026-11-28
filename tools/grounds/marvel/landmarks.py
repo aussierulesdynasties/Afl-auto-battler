@@ -2586,11 +2586,11 @@ def square_textures():
     # round 18f (PC check: the planters read as smooth low mounds of flat pale green): the daytime photo's planters are
     # dense dark-green shrubs, leaf clumps with darker gaps, spilling over the lip
     W = H = int(2.0 * px)
-    img = np.zeros((H, W, 3)) + (11, 19, 9)   # 18g (PC check 4): (34,48,26)-based clumps rendered (83,101,62), the photo (23,36,19)
+    img = np.zeros((H, W, 3)) + (16, 25, 7)   # PC check 4: (34,48,26)-based clumps rendered (83,101,62), the photo (23,36,19); 18g (11,19,9) rendered (6,18,25) near black; 18h aims between, the sky's blue fill sets a floor
     yy, xx = np.mgrid[0:H, 0:W]
     for _ in range(260):
         cx, cy, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(2.0, 5.5)
-        col = np.array((15, 27, 13)) + rng.uniform(0, 1) * np.array((14, 19, 9))
+        col = np.array((21, 35, 10)) + rng.uniform(0, 1) * np.array((20, 24, 7))
         dx = np.minimum(abs(xx - cx), W - abs(xx - cx)); dy = np.minimum(abs(yy - cy), H - abs(yy - cy))
         w_ = np.clip(1.0 - (dx * dx + dy * dy) / (r * r), 0, 1)[..., None]
         img = img * (1 - w_) + (col + 6 * w_ * (dy < r * 0.3)[..., None]) * w_
