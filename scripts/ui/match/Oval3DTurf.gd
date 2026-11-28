@@ -711,6 +711,7 @@ func light_stands(model: Node) -> void:
 				own.set_shader_parameter("albedo_col", m.albedo_color)
 				own.set_shader_parameter("roughness_v", m.roughness)
 				own.set_shader_parameter("metallic_v", m.metallic)
+				own.set_shader_parameter("specular_v", m.metallic_specular)
 				own.set_shader_parameter("uv_scale", m.uv1_scale)
 				own.set_shader_parameter("uv_offset", m.uv1_offset)
 				if m.ao_enabled and m.ao_texture != null:

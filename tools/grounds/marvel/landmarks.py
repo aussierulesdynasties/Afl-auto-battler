@@ -2588,14 +2588,14 @@ def square_textures():
     # round 18f (PC check: the planters read as smooth low mounds of flat pale green): the daytime photo's planters are
     # dense dark-green shrubs, leaf clumps with darker gaps, spilling over the lip
     W = H = int(2.0 * px)
-    img = np.zeros((H, W, 3)) + (2, 4, 1)   # PC checks: 18f clumps rendered (83,101,62); 18g/18h near black (flat faces); 18i (mean 20,32,15, soft shading back) rendered (40,51,46): render/albedo about (2.0,1.6,3.1) under the sky's blue fill, so 18j's mean (12,24,5) is the photo's (23,36,19) divided by that, with darker gaps between brighter clumps (photo's spread)
+    img = np.zeros((H, W, 3)) + (6, 8, 4)   # PC checks: 18f-18j read grey-teal (31-40, 42-51, 38-46) whatever the colour: the stand shader laid the sky's sheen over the leaves (now off, specular_v). Without it, cloud renders of two albedos fitted per channel give this texture (mean about 32,39,23) for the photo's (23,36,19)
     yy, xx = np.mgrid[0:H, 0:W]
     for _ in range(140):
         cx, cy, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(2.0, 5.5)
-        col = np.array((7, 16, 3)) + rng.uniform(0, 1) * np.array((12, 20, 5))
+        col = np.array((23, 31, 17)) + rng.uniform(0, 1) * np.array((25, 26, 17))
         dx = np.minimum(abs(xx - cx), W - abs(xx - cx)); dy = np.minimum(abs(yy - cy), H - abs(yy - cy))
         w_ = np.clip(1.0 - (dx * dx + dy * dy) / (r * r), 0, 1)[..., None]
-        img = img * (1 - w_) + (col + np.array((5, 9, 2)) * w_ * (dy < r * 0.3)[..., None]) * w_
+        img = img * (1 - w_) + (col + np.array((10, 12, 6)) * w_ * (dy < r * 0.3)[..., None]) * w_
     _save("sq_hedge_leaf", img + rng.normal(0, 1.0, (H, W, 1))); TILE["sq_hedge_leaf"] = (2.0, 2.0)
     flat("lm_sign_sq_letters", (250, 250, 248), noise=0.5)
     TILE["lm_sign_sq_letters"] = (4.0, 4.0)

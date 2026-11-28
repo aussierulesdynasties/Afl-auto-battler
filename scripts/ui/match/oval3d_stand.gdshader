@@ -18,6 +18,10 @@ uniform float roughness_v = 0.85;
 uniform bool use_ao = false;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float metallic_v = 0.0;
+// The model's own specular (BaseMaterial3D.metallic_specular): leaves (GroundModels._leaf_look) take 0, so the sky's
+// sheen does not lie over them as a grey-blue felt (Marvel's planters, round 18j: halving their colour moved the
+// render 2-5 levels, the rest was the sky's reflection). Others keep the renderer's 0.5.
+uniform float specular_v = 0.5;
 uniform vec3 uv_scale = vec3(1.0);
 uniform vec3 uv_offset = vec3(0.0);
 uniform vec3 amb_down = vec3(0.0);
@@ -59,6 +63,7 @@ void fragment() {
 		AO = ao;
 	}
 	METALLIC = metallic_v;
+	SPECULAR = specular_v;
 	vec3 v = normalize(-VERTEX);
 	float n_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float r_y = (INV_VIEW_MATRIX * vec4(reflect(-v, NORMAL), 0.0)).y;
