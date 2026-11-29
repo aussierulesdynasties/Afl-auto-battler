@@ -945,8 +945,10 @@ func _test_unicorn() -> void:
 	var er: Dictionary = Traits.SYNERGIES["engine_room"]["needs"]
 	var bulls := []
 	for i in range(int(er["bull"]) - 1):
-		# Bronze bulls (Football DNA's ramp): one short of the count is under its start.
-		bulls.append({"id": "B%d" % i, "role": "MID", "gm": 250, "attr": {"contested_ball": 60}})
+		# Gold bulls (3 points each, FootballDNA.POINTS): one short of the count
+		# is under the ramp's start (Traits.part_level), and the Unicorn's
+		# WILD_POINTS take it past.
+		bulls.append({"id": "B%d" % i, "role": "MID", "gm": 250, "attr": {"contested_ball": 80}})
 	_check(not Traits.active(bulls).has("engine_room"), "One contested bull short is not an Engine room")
 	var with_u := Traits.active(bulls + [u])
 	_check(with_u.has("engine_room"), "A Unicorn fills the missing bull (%s)" % str(with_u))

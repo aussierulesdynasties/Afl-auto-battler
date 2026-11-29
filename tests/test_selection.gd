@@ -253,7 +253,9 @@ func _test_complete_synergy_reentry() -> void:
 		Ovr.to(p, 70 if in23.has(str(p["id"])) else 40)
 		var attr: Dictionary = p.get("attr", {})
 		attr["contested_marking"] = Traits.SMALL_MAX_CM - 5
-		attr["forward_craft"] = 40   # a crumber is read from forward craft (Traits)
+		# A crumber is read from forward craft (FootballDNA: Bronze from 37), so
+		# 30 keeps the rest of the forwards off it and he is the side's only one.
+		attr["forward_craft"] = 30
 		p["attr"] = attr
 	var crumber: Dictionary = GameState.list_player(str(side["FWD"][0]))
 	Ovr.to(crumber, 50)

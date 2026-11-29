@@ -97,6 +97,15 @@ const DEFS := {
 
 ## key -> label, the line it needs ("" = the whole 18), the traits needed,
 ## the match effect, and the same in football words ("about", "does").
+## Match-weighted re-solve (sign-off Part 6.3, director 2026-11-29): with the
+## x2.5 ramp, a synergy's size is main's times F = main's average level over the
+## 18 picked sides / the level now, capped at 1.0 (as FootballDNA.FULL). Running
+## machine 0.333 / 0.641 = 0.52 (tiring 0.50 -> 0.74, runner 0.87 -> 0.93),
+## then tiring 0.80 so interchanges reach the director's 28-30 (0.74 gave
+## 26.2 a side over 1,000 paired matches against main's 28.5);
+## Supply line 0.167 / 0.352 = 0.47 (1.22 -> 1.10). The rest are on no more
+## often than on main (Intercept wall: on nowhere on main, 0.006 now), so keep
+## their size.
 const SYNERGIES := {
 	"engine_room": {"label": "Engine room", "line": "", "needs": {"bull": 4}, "power": 0.145, "power2": 1.80,
 			"text": "+13% stoppage wins, and each clearance gains 80% more ground.",
@@ -110,11 +119,11 @@ const SYNERGIES := {
 	"lockdown_unit": {"label": "Lockdown unit", "line": "", "needs": {"lockdown": 3}, "power": 1.16,
 			"text": "+16% pressure on the opposition.",
 			"about": "Three stoppers who squeeze the opposition all over the ground.", "does": "Puts more pressure on the ball."},
-	"supply_line": {"label": "Supply line", "line": "", "needs": {"ball_magnet": 3, "playmaker": 1}, "power": 1.22,
-			"text": "+20% metres gained per disposal.",
+	"supply_line": {"label": "Supply line", "line": "", "needs": {"ball_magnet": 3, "playmaker": 1}, "power": 1.10,
+			"text": "+10% metres gained per disposal.",
 			"about": "Ball-users feeding a playmaker going forward.", "does": "Gains more ground with every disposal."},
-	"running_machine": {"label": "Running machine", "line": "", "needs": {"engine": 3}, "power": 0.50, "power2": 0.87,
-			"text": "The whole side tires 50% slower, and a runner who takes it unopposed is tackled or hurried 13% less often.",
+	"running_machine": {"label": "Running machine", "line": "", "needs": {"engine": 3}, "power": 0.80, "power2": 0.93,
+			"text": "The whole side tires 20% slower, and a runner who takes it unopposed is tackled or hurried 7% less often.",
 			"about": "A side of endurance runners.", "does": "Tires more slowly and finds the spare runner."},
 }
 ## The five-trait cap, said wherever a synergy's needs are (bug bash 5): a
@@ -436,8 +445,14 @@ const WILD_POINTS := 2
 const MIN_HOLDERS := 2
 
 
+## Points a synergy part needs, times the approved ramp (director, #2344,
+## 2026-11-29: "Raise synergy point thresholds by x2.5", so switching one on
+## fully is a list-building choice, not every club's default).
+const SYNERGY_POINTS_MULT := 2.5
+
+
 static func part_level(points: float, need: int) -> float:
-	var full := float(maxi(4, 2 * need))
+	var full := float(maxi(4, 2 * need)) * SYNERGY_POINTS_MULT
 	var start := full / 2.0 if need >= 3 else 0.0
 	return clampf((points - start) / (full - start), 0.0, 1.0)
 
@@ -566,7 +581,12 @@ static func requirement_text(key: String) -> String:
 		bits.append("%d %s" % [n, name])
 	var line := str(s["line"])
 	var where := "in the %s" % str(LINE_NAMES.get(line, line)) if line != "" else "on the ground"
-	return "Requires %s %s." % [" and ".join(bits), where]
+	# The points behind it (part_level): each holder brings his tier's points.
+	var pts: PackedStringArray = []
+	for t in s["needs"]:
+		var full := roundi(float(maxi(4, 2 * int(s["needs"][t]))) * SYNERGY_POINTS_MULT)
+		pts.append("%d points of %s" % [full, label(str(t))] if pts.is_empty() else "%d of %s" % [full, label(str(t))])
+	return "Requires %s %s. Full at %s (Bronze 1 to Legend 5)." % [" and ".join(bits), where, " and ".join(pts)]
 
 
 ## Who in a side carries each trait a synergy needs, in its line:

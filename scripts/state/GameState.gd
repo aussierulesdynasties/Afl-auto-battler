@@ -13688,8 +13688,9 @@ func complete_synergy(key: String, side: Dictionary) -> Dictionary:
 	var brought := {}
 	for _guard in range(8):
 		var ground := _ground_for(work)
-		if Traits.active(ground).has(key):
-			break
+		# Complete means every part its requirement names (Traits.requirement_text),
+		# not just switched on: on the x2.5 ramp one holder a part already
+		# switches a synergy partly on (director, #2344, 2026-11-29).
 		var row := {}
 		for r in Traits.progress(ground):
 			if str(r["key"]) == key:

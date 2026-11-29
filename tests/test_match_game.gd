@@ -1761,15 +1761,20 @@ func _test_traits() -> void:
 	_check(not near.is_empty() and str(near[0]["key"]) == "sharpshooter" and int(near[0]["gap"]) == 3,
 			"Training shows how close a player is to a Football DNA (%s)" % str(near))
 	# Synergies ramp with the holders' tiers (Traits.levels): Engine room needs
-	# four bulls, full at 8 points, nothing at 4; two Golds (6) run it at half.
+	# four bulls; on the x2.5 ramp (director, 2026-11-29) it is full at 20
+	# points and nothing at 10. Five Hall of Famers (20) run it in full, five
+	# Golds (15) at half.
 	var need_bulls := int((Traits.SYNERGIES["engine_room"]["needs"] as Dictionary)["bull"])
+	var full_pts := float(maxi(4, 2 * need_bulls)) * Traits.SYNERGY_POINTS_MULT
 	var ground := []
-	for i in need_bulls:
-		ground.append(_vet("b%d" % i, "MID", {"contested_ball": 90 - i}, 250))
+	for i in ceili(full_pts / float(FootballDNA.points(FootballDNA.HALL_OF_FAME))):
+		ground.append(_vet("b%d" % i, "MID", {"contested_ball": 95 - i}, 250))
 	_check(Traits.active(ground).has("engine_room") and is_equal_approx(float(Traits.levels(ground)["engine_room"]), 1.0),
 			"Enough contested bulls switch on the engine room in full")
-	var golds := [_vet("g1", "MID", {"contested_ball": 80}, 150), _vet("g2", "MID", {"contested_ball": 80}, 150)]
-	_check(is_equal_approx(float(Traits.levels(golds).get("engine_room", 0.0)), 0.5), "Two Gold bulls run it at half (%s)" % str(Traits.levels(golds)))
+	var golds := []
+	for i in 5:
+		golds.append(_vet("g%d" % i, "MID", {"contested_ball": 80}, 150))
+	_check(is_equal_approx(float(Traits.levels(golds).get("engine_room", 0.0)), 0.5), "Five Gold bulls run it at half (%s)" % str(Traits.levels(golds)))
 	_check(not Traits.active([ground[0]]).has("engine_room"), "One star never switches it on alone")
 	var rows := Traits.progress(ground.slice(0, need_bulls - 1))
 	var er := {}
