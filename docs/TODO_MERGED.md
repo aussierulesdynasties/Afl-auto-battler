@@ -291,3 +291,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2373: Legacy grounds: measured stand heights for every Legacy ground.
 - 217: Merged #2367: Fix the five nightly test failures (Back button, contracts, Legacy players, match game, match playback).
 - 202: Merged #2376: 3D 1.0 plan: nightly fixes merged, Marvel round 19 pack, Legacy stand heights.
+- 202: Merged #2378: 3D 1.0 plan: Google Earth cleared by the director.
