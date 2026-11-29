@@ -92,7 +92,7 @@ func _test_defender_leads_the_back_zone() -> void:
 
 ## Two general defenders, one a ball user (carry, kicking and handballing 90,
 ## intercept 30) and one a spoiler (the reverse): in the back zone the ball
-## goes to the ball user by his ball use squared, as the engine reads it
+## goes to the ball user by his ball use to the pick power (CARRY_PICK_POW), as the engine reads it
 ## (about 4 to 1 on the general defender's scale); the old intercept pick
 ## sent it the other way. Both play the same position, so the engine scale
 ## is the same for each (a key defender's carry tops out lower).
@@ -114,15 +114,22 @@ func _test_back_carrier_follows_ball_use() -> void:
 	spoiler["attr"]["reading_play"] = 90.0
 	user["apos"] = "Gen. Defender"
 	spoiler["apos"] = "Gen. Defender"
-	var bu_user := pow(sim._ball_use(user), 2.0)
-	var expected := bu_user / (bu_user + pow(sim._ball_use(spoiler), 2.0))
+	# No Football DNA on either (no career games, no curated list), so the
+	# pick is ball use alone: an Accumulator reaches more of the ball.
+	for q in [user, spoiler]:
+		q["dna_curated"] = {}
+		q["gm"] = 0
+		q.erase("career")
+	# The engine weighs ball use to CARRY_PICK_POW (1.5), not squared.
+	var bu_user := pow(sim._ball_use(user), MatchSim.CARRY_PICK_POW)
+	var expected := bu_user / (bu_user + pow(sim._ball_use(spoiler), MatchSim.CARRY_PICK_POW))
 	var to_user := 0
 	for i in range(DRAWS):
 		if str(sim.pick_carrier(0, -50.0, [user, spoiler])["id"]) == str(user["id"]):
 			to_user += 1
 	var share := float(to_user) / DRAWS
 	_check(share > 0.7 and absf(share - expected) < 0.05,
-			"the back-zone ball goes to the ball user, not the spoiler (%.1f%%, ball use squared gives %.1f%%)"
+			"the back-zone ball goes to the ball user, not the spoiler (%.1f%%, ball use to the pick power gives %.1f%%)"
 			% [100 * share, 100 * expected])
 	_check(is_equal_approx(sim._ball_use(user), 0.58 * sim._a(user, "work_rate") + 0.42 * sim._a(user, "kicking")),
 			"ball use is kick_in_taker's carry/kicking blend")

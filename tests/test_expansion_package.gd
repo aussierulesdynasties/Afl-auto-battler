@@ -544,6 +544,10 @@ func _test_who_a_rival_keeps() -> void:
 				if str(d.get("role", "")) != role and str(d.get("role2", "")) != role:
 					d["role2"] = role
 				if str(d.get("role", "")) == role or str(d.get("role2", "")) == role:
+					# His durability too: worth counts it once (Contracts.durability_factor,
+					# ratings decision 3), and a fragile prospect 6 better can still trail him.
+					var da: Dictionary = d["attr"]
+					da["durability"] = maxi(int(da.get("durability", 75)), int((p["attr"] as Dictionary).get("durability", 75)))
 					Ovr.to(d, maxi(int(Ovr.of(d)), int(Ovr.of(p)) + 6))
 					d["potential"] = maxi(int(d.get("potential", 0)), maxi(int(Ovr.of(d)), int(p.get("potential", 0)) + 6))
 		elif case.begins_with("cap"):
