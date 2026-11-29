@@ -168,9 +168,29 @@ def far_bridge_reach(slug, root=reland.ROOT):
     return float(reland.Glb(path).J["asset"].get("extras", {}).get("reach", 0.0))
 
 
-def dedupe_bridges(glbs, reach, check=False):
-    """Leave out every part of the backdrop's bridges (bg_bridges) whose middle lies within `reach`: the ground's own
-    bridges_far.glb draws them there (Marvel: the scene's came out of its reduction as wedges of single triangles)."""
+def far_decks(slug, root=reland.ROOT):
+    """The plan of the ground's own far bridges' decks (bridges_far.glb's upward faces), or None."""
+    path = os.path.join(root, "assets", "grounds", slug, "bridges_far.glb")
+    if not os.path.exists(path) or '"bridges_far.glb"' not in _block(slug):
+        return None
+    G = reland.Glb(path)
+    tris = []
+    for m in G.J["meshes"]:
+        for pr in m["primitives"]:
+            P = G.read(pr["attributes"]["POSITION"])
+            I = G.read(pr["indices"]).reshape(-1, 3)
+            T = P[I]
+            n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+            up = n[:, 1] > 0.7 * np.linalg.norm(n, axis=1)
+            tris += [Polygon(t[:, [0, 2]]) for t in T[up]]
+    tris = [t.buffer(0) for t in tris if t.area > 1e-3]
+    return unary_union(tris) if tris else None
+
+
+def dedupe_bridges(glbs, reach, check=False, decks=None):
+    """Leave out every part of the backdrop's bridges (bg_bridges) whose middle lies within `reach`, or which lies
+    OVERLAP under `decks` (the ground's own far bridges, built whole past `reach`): the ground's own bridges_far.glb
+    draws them there (Marvel: the scene's came out of its reduction as wedges of single triangles)."""
     report = []
     if reach <= 0:
         return report
@@ -186,8 +206,15 @@ def dedupe_bridges(glbs, reach, check=False):
             d = []
             for c in range(n):
                 T = I[lab == c]
-                if len(T) and np.hypot(*P[np.unique(T)][:, [0, 2]].mean(0)) <= reach:
+                if not len(T):
+                    continue
+                V = P[np.unique(T)][:, [0, 2]]
+                if np.hypot(*V.mean(0)) <= reach:
                     d.append(c)
+                elif decks is not None:
+                    h = MultiPoint(V.astype(float)).convex_hull
+                    if h.area > 1.0 and h.intersection(decks).area >= OVERLAP * h.area:
+                        d.append(c)
             if not d:
                 continue
             name, pa, ia = G.prims[pi]
@@ -237,7 +264,7 @@ def main():
         files = sorted(glob.glob(os.path.join(reland.ROOT, "assets", "grounds", slug, "%s_backdrop_part*.glb" % slug)))
     ring = ring_buildings(slug)
     glbs = [reland.Glb(f) for f in files]
-    report = dedupe(glbs, ring, check) + dedupe_bridges(glbs, far_bridge_reach(slug), check)
+    report = dedupe(glbs, ring, check) + dedupe_bridges(glbs, far_bridge_reach(slug), check, far_decks(slug))
     for path, name, n, kept in report:
         print("%s %-34s %s %d parts (%d kept)" % (os.path.basename(path), name, "would leave out" if check else "left out", n, kept))
     print("%s: %d ring buildings, %d parts %s" % (slug, len(ring), sum(r[2] for r in report),

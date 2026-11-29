@@ -55,6 +55,9 @@ BALLAST, PAVING, LINE = (0.13, 0.115, 0.1), (0.3, 0.29, 0.27), (0.6, 0.6, 0.58)
 LAND = reland.Land("marvel")
 
 
+OVERRUN = 150.0   # m a deck runs past R_MAX, to its next node at most
+
+
 def xz(lat, lon):
     return (lon - LON0) * KX, -(lat - LAT0) * KY
 
@@ -144,15 +147,22 @@ class Mesh:
         """A flat quad a b c d, its front the side from which a b c d run clockwise (seen from above, with y up and z
         south, the way they are listed below); it is written counter-clockwise, glTF's front."""
         a, b, c, d = a, d, c, b
-        n = np.cross(np.subtract(b, a), np.subtract(d, a))
+        n = np.cross(np.subtract(c, a), np.subtract(d, b))   # the diagonals: the quad's facing even when it is bent
         ln = np.linalg.norm(n)
         if ln < 1e-9:
             return
         n = n / ln
-        k = len(self.P)
-        self.P += [a, b, c, d]
-        self.N += [n] * 4
-        self.I += [k, k + 1, k + 2, k, k + 2, k + 3]
+        for t in ((a, b, c), (a, c, d)):
+            # a triangle facing against the quad is the inside of a tight bend folding over itself: it is left out,
+            # since a normal against its winding lights it from behind (review 29 Nov: 30 such at the far ring)
+            tn = np.cross(np.subtract(t[1], t[0]), np.subtract(t[2], t[0]))
+            tl = np.linalg.norm(tn)
+            if tl < 1e-9 or np.dot(tn, n) <= 0:
+                continue
+            k = len(self.P)
+            self.P += list(t)
+            self.N += [tn / tl] * 3
+            self.I += [k, k + 1, k + 2]
 
     def box(self, centre, ax, length, wid, y0, y1):
         ax = np.array([ax[0], 0.0, ax[1]])
@@ -322,8 +332,11 @@ def main():
         w = width(t, k)
         # roads and railways are built whole (a viaduct that crosses into the ring would otherwise end in the air); the
         # footbridges, paths and lanes only from R_MIN out: the stadium's own footbridges and decks are its models'
+        # outwards they stop OVERRUN m past R_MAX, where the scene's own bridges take over (they were built whole, out
+        # to 2,255 m, review 29 Nov)
         near = k not in LINED and k not in ("rail", "tram", "light_rail")
-        for i0, i1 in runs([done.contains(Point(p)) or (near and math.hypot(*p) < R_MIN) for p in pts]):
+        for i0, i1 in runs([done.contains(Point(p)) or (near and math.hypot(*p) < R_MIN)
+                            or math.hypot(*p) > R_MAX + OVERRUN for p in pts]):
             piers += lay(M, k, t, pts[i0:i1 + 1], ys[i0:i1 + 1], w)
     write_glb(os.path.abspath(OUT), M)
     print("wrote %s: %d bridge ways, %d pier rows, %d triangles" % (

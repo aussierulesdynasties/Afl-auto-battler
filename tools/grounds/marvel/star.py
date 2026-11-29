@@ -43,7 +43,7 @@ AXLE_V = 7.5                # the legs meet the axle here
 STAR_IN = 0.56              # the star's inner vertices, as a share of R_IN
 FEET = [(41.0, 27.0), (0.0, 27.0), (-45.0, 27.0)]   # (along the wheel, out from it) m, each side
 WHITE = (0.72, 0.71, 0.66)  # painted steel (linear)
-GLASS = (0.16, 0.19, 0.19)  # tinted glass: reads grey-green against the sky in the photos
+GLASS = (0.3, 0.34, 0.34)   # tinted glass: reads light grey-green, silvery, against the sky in the photos
 LAND = reland.Land("marvel")
 
 
@@ -120,7 +120,7 @@ def build():
         return hub + u * (r * math.sin(ang)) + up * (r * math.cos(ang)) + v * a
 
     steel = Mesh(WHITE, 0.55)
-    glass = Mesh(GLASS, 0.1, 0.35)
+    glass = Mesh(GLASS, 0.1, 0.5)
     cabw = Mesh(WHITE, 0.45)
     # the rim: four rings and the bracing between them
     da = 2 * math.pi / N_RIM
