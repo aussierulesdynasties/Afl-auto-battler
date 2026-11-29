@@ -54,3 +54,16 @@ Stand and roof heights, light towers (model guesses 35 m). Google Earth 3D here 
 700 m eye) but its mesh is dated 3/8/2022, before the redevelopment: it shows the old west stand at about 4 m
 above the turf, so none of its heights apply to the 2025-26 ground and none are used. The new grandstand's
 heights need photos or newer 3D data.
+
+## Fence refit (2026-11-28)
+
+The model's fence follows `measure/fence_line_enu.json`: the 2024-25 turf trace, corrected on the kit's satellite
+mosaic (`tools/grounds/legacy/retrace_mosaic.py hands measure/turf_2024_2025_enu.json measure/fence_line_enu.json
+green 0-250 335-360`). The PC's rebuild check found the Google Earth trace 2-4 m out behind the east benches
+(bearings 100-160), so those points were moved in to the grass edge; elsewhere the two agree within about 1 m. The
+west side (250-335) stays on the Google Earth trace: on the mosaic it is under the stand's shadow.
+`tools/grounds/legacy/fence_fourier.py hands measure/fence_line_enu.json 6 --write` then fits it (+0.3 m to the rail
+line, Blacktown's offset) as a K=6 Fourier fence (0.40 m rms to the line). The closest ellipse, now the plan's
+`fence`, is 188.4 x 148.2 m, long axis 57.3 deg from east, centre (-0.88, -0.70), 1.46 m rms off the curve (the oval
+is not symmetric end to end). The old ellipse ran from 6.0 m inside the edge to 2.3 m outside. Every stand front and
+tower clears the new fence by 3.4 m or more. Checked by eye on zoomed mosaic boards at 12 bearings.

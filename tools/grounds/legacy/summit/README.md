@@ -36,3 +36,16 @@ turf, which cannot be right, and its axis is about 10° off the goals. It needs 
 
 The grey fence or path ring outside the turf (the brightness search was not consistent between dates),
 stand and tower heights.
+
+## Fence refit (2026-11-28)
+
+The model's fence follows `measure/fence_line_enu.json`: the 2024-26 turf trace, corrected on the kit's satellite
+mosaic (`tools/grounds/legacy/retrace_mosaic.py summit measure/turf_2024_2026_enu.json measure/fence_line_enu.json
+grey 150-30 --clip -3,0.5`). From the south round the west to the north (bearings 150-30) the Google Earth trace ran
+on the outer side of the 2 m grey path; it is moved in to the path's inner edge, the grass edge (1-2.3 m). Elsewhere it
+already sat there. Coaches' boxes on the path at bearings 270-310 are dropped from the trace by the clip.
+`tools/grounds/legacy/fence_fourier.py summit measure/fence_line_enu.json 6 --write` fits it (+0.3 m to the rail line,
+Blacktown's offset) as a K=6 Fourier fence (0.25 m rms). The closest ellipse, now the plan's `fence`, is 173.0 x
+144.4 m, long axis 73.9 deg from east, centre (-2.47, -1.71), 0.31 m rms off the curve. The old ellipse ran up to
+2.6 m inside the edge. Every building and tower clears the new fence by 3.1 m or more. Checked by eye on zoomed mosaic
+boards at 12 bearings.
