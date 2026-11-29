@@ -2542,6 +2542,9 @@ SQ_Z = dict(soffit=12.9, slab=14.8, band=17.0, glass=17.4, roof=24.6, fascia=25.
 SQ_SHOP_D = 7.0               # the shopfronts' setback behind the slab's lip
 SQ_LO_D = 2.2                 # the lower storey's glass setback
 SQ_LEAN = 1.8                 # the main glass leans out: its foot is 1.8 m behind its head (svb4)
+# D6: the mullions' spacing, measured on the 2024-25 day photo with the 7.2 m MARVEL box as the scale: about six bays
+# from the box's west end to STADIUM's east end (16.5 m), so 2.8 m (was svb4's 2.3, seven bays there)
+SQ_BAY = 2.8
 
 
 def square_textures():
@@ -2553,20 +2556,22 @@ def square_textures():
     y, x = np.mgrid[0:H, 0:W] / px
     t = y / 7.2
     img = np.array((92, 112, 134), float) + (np.array((176, 194, 210)) - np.array((92, 112, 134))) * (np.clip(0.6 - t, 0, 1)[..., None] / 0.6) ** 1.3   # round 18c: lighter, as the daytime photo's sky reflections
-    img[(np.abs(y - 2.4) < 0.05) | (np.abs(y - 4.8) < 0.05)] = (52, 56, 62)
+    # D6: the 2024-25 day photo shows full-height panes; the joints at 2.4 and 4.8 m barely show (were dark bars)
+    jt = (np.abs(y - 2.4) < 0.04) | (np.abs(y - 4.8) < 0.04)
+    img[jt] = img[jt] * 0.85 + np.array((150, 154, 158)) * 0.15
     img[(np.abs((y % 2.4) - 0.4) < 0.03)] += 30          # the lit ceiling line seen through each tier
     img += rng.normal(0, 2.0, (H, W, 1))
     _save("sq_glass", img); TILE["sq_glass"] = (4.6, 7.2)
     # lower storey and atrium glazing: darker, a floor line, mullions every 2.3 m
-    W, H = int(4.6 * px), int(3.0 * px)
+    W, H = int(2 * SQ_BAY * px), int(3.0 * px)
     y, x = np.mgrid[0:H, 0:W] / px
     # round 18c (review: "office windows"): clear glass onto a lit concourse, as the 2024 photos at dusk
     img = np.zeros((H, W, 3)) + (70, 78, 86) + rng.normal(0, 2.0, (H, W, 1))       # dark by day (photo), reflecting
     img[(y > 0.25) & (y < 0.4)] = (170, 160, 136)          # the ceiling's lights seen through the glass
     img[y > 2.2] *= 0.7                                     # the floor and what stands on it
     img[(y % 3.0) < 0.12] = (150, 150, 146)
-    img[(x % 2.3) < 0.06] = (60, 64, 70)
-    _save("sq_glass_lo", img); TILE["sq_glass_lo"] = (4.6, 3.0)
+    img[(x % SQ_BAY) < 0.06] = (60, 64, 70)
+    _save("sq_glass_lo", img); TILE["sq_glass_lo"] = (2 * SQ_BAY, 3.0)
     # shopfronts: 6 m bays of dark glazing with doors, between pale stone piers, a sign band at the top
     W, H = int(12.0 * px), int(4.3 * px)
     y, x = np.mgrid[0:H, 0:W] / px
@@ -2655,7 +2660,7 @@ def square_textures():
     # and blue about 0.27, its frame 115,45,39; ours read 0.90/0.14 and then 0.71/0.16 (too pure), frame 98,13,17.
     # Letters fill the box's height as in the photo.
     sign_board("lm_sign_sq_marvel", "MARVEL", (166, 94, 88), 7.2, 2.6, 2.3, margin=0.45, frame=(140, 68, 62), letters=False)
-    flat("lm_sign_sq_side", (118, 32, 32), noise=1.0); TILE["lm_sign_sq_side"] = (4.0, 4.0)       # the box's sides
+    flat("lm_sign_sq_side", (128, 56, 52), noise=1.0); TILE["lm_sign_sq_side"] = (4.0, 4.0)       # the box's sides
     flat("lm_sign_sq_lside", (222, 214, 210), noise=1.0); TILE["lm_sign_sq_lside"] = (4.0, 4.0)   # letters' sides
     # round 18f (PC check: the planters read as smooth low mounds of flat pale green): the daytime photo's planters are
     # dense dark-green shrubs, leaf clumps with darker gaps, spilling over the lip
@@ -2692,45 +2697,59 @@ def _square_line():
 SOLID_UV = [(1.0, 1.0), (1.2, 1.0), (1.2, 1.2), (1.0, 1.2)]
 
 
-def _letter_quads(g, mat, word, origin, t, nrm, z0, h, w, pos=None, depth=0.0, side=None, back=None, cell=0.05):
-    """White letters as geometry, row runs of the logo's own letterforms (`cell` m cells), standing on the glass.
-    With `depth` (pos only) each letter is solid: its sides run `depth` m back towards the glass in `side`
-    (PC check 29 Nov: the real letters are standing 3D letters, ours were flat); `back(dist, d)` gives the point
-    `d` further back."""
+def _letter_solid(g, mat, word, z0, h, w, pos, depth, side, back):
+    """D6 (PC check 3, 29 Nov): solid letters from the logo's own outlines, traced and lightly simplified, so their sides
+    are smooth slopes; the row-of-cells letters showed a grey staircase down every slanted side and specks at the
+    joins. `pos(dist)` gives the face's point `dist` m along the word, `back(dist, d)` the point `d` m further back."""
+    import cv2
+    import shapely
+    from shapely.geometry import Polygon, Point
     logo = np.asarray(Image.open(os.path.join(HERE, "fonts", "marvel_stadium_logo.png")).convert("RGBA"), float)
     rgb, al = logo[..., :3], logo[..., 3] / 255.0
     if word == "STADIUM":
         mask = ((al > 0.5) & (rgb.max(2) < 80))[479:896, 0:1920]
     else:
         mask = ((al > 0.5) & (rgb.min(2) > 200))[36:379, 484:1437]
-    rows, cols = int(round(h / cell)), int(round(w / cell))
-    m = np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).resize((cols, rows), Image.BILINEAR)) > 110
-    for r in range(rows):
-        zt = z0 + h - r * cell
-        c = 0
-        while c < cols:
-            if not m[r, c]:
-                c += 1
-                continue
-            c1 = c
-            while c1 < cols and m[r, c1]:
-                c1 += 1
-            if pos is not None:   # along a curved front (pos: distance along the word -> point)
-                a, b = pos(c * cell), pos(c1 * cell)
-            else:
-                a = origin + t * (c * cell)
-                b = origin + t * (c1 * cell)
-            g.poly(mat, [(a[0], a[1], zt - cell), (b[0], b[1], zt - cell), (b[0], b[1], zt), (a[0], a[1], zt)])
-            if depth > 0.0 and pos is not None:
-                ka, kb = back(c * cell, depth), back(c1 * cell, depth)
-                # the run's two ends, and its top or bottom where the letter ends above or below
-                g.poly(side, [(ka[0], ka[1], zt - cell), (a[0], a[1], zt - cell), (a[0], a[1], zt), (ka[0], ka[1], zt)], SOLID_UV)
-                g.poly(side, [(b[0], b[1], zt - cell), (kb[0], kb[1], zt - cell), (kb[0], kb[1], zt), (b[0], b[1], zt)], SOLID_UV)
-                if r == 0 or not m[r - 1, c:c1].all():
-                    g.poly(side, [(a[0], a[1], zt), (b[0], b[1], zt), (kb[0], kb[1], zt), (ka[0], ka[1], zt)], SOLID_UV)
-                if r == rows - 1 or not m[r + 1, c:c1].all():
-                    g.poly(side, [(ka[0], ka[1], zt - cell), (kb[0], kb[1], zt - cell), (b[0], b[1], zt - cell), (a[0], a[1], zt - cell)], SOLID_UV)
-            c = c1
+    mh, mw_ = mask.shape
+    sx, sy = w / mw_, h / mh
+    cs, hier = cv2.findContours((mask * 255).astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    rings = [cv2.approxPolyDP(c, 0.8, True)[:, 0, :].astype(float) for c in cs]
+    def uz(q):
+        return (q[0] * sx, z0 + h - q[1] * sy)
+    def p3(u, zz, d=0.0):
+        q = pos(u) if d == 0.0 else back(u, d)
+        return (q[0], q[1], zz)
+    UV3 = SOLID_UV[:3]
+    for i, c in enumerate(rings):
+        if hier[0][i][3] != -1 or len(c) < 3:
+            continue   # holes are taken with their outline
+        holes = [[uz(q) for q in rings[j]] for j in range(len(rings)) if hier[0][j][3] == i and len(rings[j]) >= 3]
+        poly = Polygon([uz(q) for q in c], holes).buffer(0)
+        polys = list(poly.geoms) if poly.geom_type == "MultiPolygon" else [poly]
+        for pg in polys:
+            for tri in shapely.constrained_delaunay_triangles(pg).geoms:
+                t3 = list(tri.exterior.coords)[:3]
+                if (t3[1][0] - t3[0][0]) * (t3[2][1] - t3[0][1]) - (t3[1][1] - t3[0][1]) * (t3[2][0] - t3[0][0]) < 0:
+                    t3 = t3[::-1]   # counter-clockwise in (along, up): faces out, as the board's quads
+                g.poly(mat, [p3(u, zz) for u, zz in t3], UV3)
+            for ring in [pg.exterior] + list(pg.interiors):
+                pts = list(ring.coords)[:-1]
+                for k in range(len(pts)):
+                    (u0, zz0), (u1, zz1) = pts[k], pts[(k + 1) % len(pts)]
+                    eu, ez = u1 - u0, zz1 - zz0
+                    L = math.hypot(eu, ez)
+                    if L < 1e-6:
+                        continue
+                    nu, nz = ez / L, -eu / L                 # right of the edge, in (along, up)
+                    mu, mz = (u0 + u1) / 2, (zz0 + zz1) / 2
+                    if pg.contains(Point(mu + nu * 0.002, mz + nz * 0.002)):
+                        nu, nz = -nu, -nz
+                    A, B = p3(u0, zz0), p3(u1, zz1)
+                    Ab, Bb = p3(u0, zz0, depth), p3(u1, zz1, depth)
+                    o = np.array(p3(mu + nu * 0.01, mz + nz * 0.01)) - np.array(p3(mu, mz))
+                    nrm = np.cross(np.array(B) - np.array(A), np.array(Ab) - np.array(A))
+                    quad = [A, B, Bb, Ab] if float(np.dot(nrm, o)) > 0 else [B, A, Ab, Bb]
+                    g.poly(side, quad, SOLID_UV)
 
 
 def _hedge(sv, base):
@@ -2869,13 +2888,14 @@ def stadium_square(g):
         g.poly("sq_slab", [(f_[0], f_[1], Z["soffit"]), (l_[0], l_[1], Z["soffit"]), (l_[0], l_[1], Z["slab"] + 0.5), (f_[0], f_[1], Z["slab"] + 0.5)])
         tri_in = at(kk, SQ_LO_D)
         g.poly("plaza_pave", [(f_[0], f_[1], Z["slab"]), (l_[0], l_[1], Z["slab"]), (tri_in[0], tri_in[1], Z["slab"])])
-    # mullions every 2.3 m on the main glass, each with a red strip on its face
-    for sm in np.arange(s[0] + 1.15, s[-1], 2.3):
+    # mullions every SQ_BAY on the main glass, each with a strip on its face; D6: the photo's mullions are broad silver
+    # frames (about 0.2 m face), not thin poles
+    for sm in np.arange(s[0] + SQ_BAY / 2, s[-1], SQ_BAY):
         i = min(int(np.searchsorted(s, sm)), len(P) - 2)
         f = (sm - s[i]) / max(1e-6, s[i + 1] - s[i])
         q = P[i] + (P[i + 1] - P[i]) * f
         nn = N[i]; t = np.array((nn[1], -nn[0]))
-        for mat, w, dep, out in (("sq_mullion", 0.10, 0.30, 0.0), ("sq_red", 0.05, 0.02, 0.32)):
+        for mat, w, dep, out in (("sq_mullion", 0.20, 0.30, 0.0), ("sq_red", 0.14, 0.02, 0.32)):
             for zz0, zz1, d0, d1 in ((Z["glass"], Z["roof"], SQ_LEAN, 0.0),) + (((Z["slab"], Z["band"], SQ_LO_D, SQ_LO_D),) if not opening[i] and mat == "sq_mullion" else ()):
                 fa, fb = q + nn * d0 - nn * (out), q + nn * d1 - nn * (out)
                 ring0 = [fa - t * w / 2, fa + t * w / 2, fa + t * w / 2 + nn * dep * (-1), fa - t * w / 2 + nn * dep * (-1)]
@@ -2944,16 +2964,20 @@ def stadium_square(g):
     # PC check 29 Nov: the real box is a deep red box, not a panel; its sides run 0.15 m back
     bd = N[i0] * 0.15   # 0.3 m met the leaning mullions behind it (grey dashes along the lip)
     a2, b2 = a + bd, b + bd
-    for (p0, p1) in ((a2, a), (b, b2)):
+    # D6: the faces run 1 cm past the front (an overlap, not a shared edge), and the box is closed behind, so a hair
+    # crack never shows what is behind it
+    ov = -N[i0] * 0.01
+    af, bf = a + ov, b + ov
+    for (p0, p1) in ((a2, af), (bf, b2)):
         g.poly("lm_sign_sq_side", [(p0[0], p0[1], 21.2), (p1[0], p1[1], 21.2), (p1[0], p1[1], 23.8), (p0[0], p0[1], 23.8)], SOLID_UV)
-    g.poly("lm_sign_sq_side", [(a[0], a[1], 23.8), (b[0], b[1], 23.8), (b2[0], b2[1], 23.8), (a2[0], a2[1], 23.8)], SOLID_UV)
-    g.poly("lm_sign_sq_side", [(a2[0], a2[1], 21.2), (b2[0], b2[1], 21.2), (b[0], b[1], 21.2), (a[0], a[1], 21.2)], SOLID_UV)
+    g.poly("lm_sign_sq_side", [(af[0], af[1], 23.8), (bf[0], bf[1], 23.8), (b2[0], b2[1], 23.8), (a2[0], a2[1], 23.8)], SOLID_UV)
+    g.poly("lm_sign_sq_side", [(a2[0], a2[1], 21.2), (b2[0], b2[1], 21.2), (bf[0], bf[1], 21.2), (af[0], af[1], 21.2)], SOLID_UV)
+    g.poly("lm_sign_sq_side", [(a2[0], a2[1], 21.2), (b2[0], b2[1], 21.2), (b2[0], b2[1], 23.8), (a2[0], a2[1], 23.8)], SOLID_UV)   # seen from in front, inside the box
     # its white letters stand 0.1 m proud of the red face, over the same letters on the board
     mw = 2.3 * 953 / 343
     la = a + t * (7.2 - mw) / 2 - N[i0] * 0.1
-    _letter_quads(g, "lm_sign_sq_letters", "MARVEL", None, None, None, 21.2 + (2.6 - 2.3) / 2, 2.3, mw,
-                  pos=lambda dist: la + t * dist, depth=0.1, side="lm_sign_sq_lside",
-                  back=lambda dist, d: la + t * dist + N[i0] * d, cell=0.0125)
+    _letter_solid(g, "lm_sign_sq_letters", "MARVEL", 21.2 + (2.6 - 2.3) / 2, 2.3, mw,
+                  lambda dist: la + t * dist, 0.1, "lm_sign_sq_lside", lambda dist, d: la + t * dist + N[i0] * d)
     # the letters follow the curved front 0.8 m out (round 18d PC check: on a straight chord the middle letters fell
     # behind the fins' tops, which stand 0.34 m out)
     def _front(sv, d):
@@ -2962,9 +2986,15 @@ def stadium_square(g):
         nn = N[k] + (N[k + 1] - N[k]) * f
         return P[k] + (P[k + 1] - P[k]) * f + nn / np.linalg.norm(nn) * d
     s_let = s[i3] + 1.5 + 7.2 + 0.6
-    _letter_quads(g, "lm_sign_sq_letters", "STADIUM", None, None, None, 21.55, 1.9, 8.7,
-                  pos=lambda dist: _front(s_let + dist, -0.8), depth=0.2, side="lm_sign_sq_lside",
-                  back=lambda dist, d: _front(s_let + dist, -0.8 + d))
+    _letter_solid(g, "lm_sign_sq_letters", "STADIUM", 21.55, 1.9, 8.7,
+                  lambda dist: _front(s_let + dist, -0.8), 0.2, "lm_sign_sq_lside", lambda dist, d: _front(s_let + dist, -0.8 + d))
+    # D6: the letters stand on a silver rail along their foot (2024-25 day photo: a thin bar shows under and between them)
+    for k_ in range(15):
+        sa, sb = s_let - 0.1 + 8.9 * k_ / 15, s_let - 0.1 + 8.9 * (k_ + 1) / 15
+        fa, fb, ka, kb = _front(sa, -0.6), _front(sb, -0.6), _front(sa, -0.48), _front(sb, -0.48)
+        g.poly("sq_mullion", [(fa[0], fa[1], 21.43), (fb[0], fb[1], 21.43), (fb[0], fb[1], 21.58), (fa[0], fa[1], 21.58)])
+        g.poly("sq_mullion", [(ka[0], ka[1], 21.43), (kb[0], kb[1], 21.43), (fb[0], fb[1], 21.43), (fa[0], fa[1], 21.43)])
+        g.poly("sq_mullion", [(fa[0], fa[1], 21.58), (fb[0], fb[1], 21.58), (kb[0], kb[1], 21.58), (ka[0], ka[1], 21.58)])
     # No walk-in board here (person, 29 Nov: "remove the sign"; "i never asked for it to go where you put it"). The
     # 27 Nov ask was a board for a menu shot posed somewhere else; real photos show only the high sign. Do not restore.
     def at_s(sv, d):
