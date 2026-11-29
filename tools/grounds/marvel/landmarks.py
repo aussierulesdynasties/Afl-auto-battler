@@ -373,9 +373,11 @@ def make_textures():
     # navy glass in the white grid
     flat("home_glass", (112, 120, 128), noise=3.0)  # round 13b: (96, 112, 130) still read bluer than Google Earth obl_w
     flat("near_wall", (200, 202, 200))
-    panels("plaza_red", (186, 128, 112), (164, 116, 102), w=1.2, h=0.6, noise=8.0)
+    panels("plaza_red", (158, 126, 120), (142, 114, 108), w=1.2, h=0.6, noise=4.0)   # round 19 PC check: (186,128,112) rendered salmon (228,148,120, sat 47%) against Google Earth (179,128,118) and the AIA 2025 photo f3104 (157,139,139)
     TILE["plaza_red"] = (4.8, 2.4)
-    flat("tree_leaf", (70, 88, 52), noise=10.0)
+    # round 19 (review: close up the leaves read as rainbow speckle, and a little yellow): the grain is one value for all
+    # three channels, so it reads as light and shade among the leaves, not as colour
+    _save("tree_leaf", np.zeros((32, 32, 3)) + (64, 86, 50) + RNG.normal(0, 9.0, (32, 32, 1)))
     # 720 Bourke's slab edges (round 11, PC check: far too pale, mottled): off-white over a mid-grey balustrade, low
     # contrast, so the sub-pixel bands at range average to Google Earth's grey instead of a moire of white on dark
     # round 12 (PC check of round 11): white wavy bands, crisp (the grey of round 11 lost them)
@@ -2629,6 +2631,7 @@ def square_textures():
     ImageDraw.Draw(im).text((2.2 * ppm, 0.25 * ppm), "TICKET BOX", font=ImageFont.truetype(fc, int(0.36 * ppm)), fill=(250, 250, 248), anchor="mm")
     _save("lm_sign_sq_tbtext", np.asarray(im, float)); TILE["lm_sign_sq_tbtext"] = (4.4, 0.5)
     flat("g1_tb_dark", (30, 32, 36), noise=1.0); TILE["g1_tb_dark"] = (4.0, 4.0)
+    panels("g1_facet", (222, 222, 216), (176, 176, 172), w=2.4, h=2.6, noise=3.0); TILE["g1_facet"] = (4.8, 2.6)   # f3104: pale silver panels about 2.4 m wide
     flat("g1_drum", (226, 228, 216), noise=1.0); TILE["g1_drum"] = (4.0, 4.0)   # the vent drums by Gate 1 (f3104: 178,181,170 at dusk)
     flat("g1_screen", (16, 18, 22), noise=0.5); TILE["g1_screen"] = (4.0, 4.0)
     # the west end's cladding: tall pale champagne panels with fine joints (f3104), and the beige stone of its ground floor
@@ -2791,8 +2794,17 @@ def stadium_square(g):
             quad_r("sq_glass_lo", i, SQ_LO_D, Z["slab"], Z["band"])
             quad("sq_fascia", i, SQ_LEAN, Z["band"], SQ_LO_D, Z["band"])
             quad("plaza_pave", i, SQ_LO_D, Z["slab"], 0.0, Z["slab"])
-            quad_r("sq_slab", i, 0.0, Z["soffit"], Z["slab"])
-            quad_r("sq_slab", i, 0.0, Z["slab"], Z["slab"] + 0.5)
+            if s[i] < S_PLANT - 0.3:
+                # round 19 (pro/f3104, review): over Gate 1 the slab's edge is a band of pale silver panels canted out
+                # at the foot, catching the light from below, not a vertical slab face; both windings so it shows
+                # whichever way the samples run
+                for d0_, z0_, d1_, z1_ in ((1.0, Z["slab"] + 0.5, 0.0, Z["soffit"]), (0.0, Z["soffit"], 1.0, Z["slab"] + 0.5)):
+                    a0_, b0_, a1_, b1_ = at(i, d0_), at(i + 1, d0_), at(i, d1_), at(i + 1, d1_)
+                    g.poly("g1_facet", [(a0_[0], a0_[1], z0_), (b0_[0], b0_[1], z0_), (b1_[0], b1_[1], z1_), (a1_[0], a1_[1], z1_)],
+                           [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 2.6), (s[i], 2.6)])
+            else:
+                quad_r("sq_slab", i, 0.0, Z["soffit"], Z["slab"])
+                quad_r("sq_slab", i, 0.0, Z["slab"], Z["slab"] + 0.5)
             if s[i] >= S_PLANT - 0.3:
                 # round 18c (daytime photo): the planters are thick with plants, about 1.2 m, spilling over the lip
                 # PC check 28 Nov: a height per segment read as stepped boxes; the top now runs smoothly between samples
@@ -3744,7 +3756,7 @@ def build():
         if mat in FOLIAGE:   # round 16 (the person: "the trees look too reflective"): leaves are matte
             b.inputs["Roughness"].default_value = 1.0
             b.inputs["Specular IOR Level"].default_value = 0.0
-        if mat in ("sq_column", "sq_band", "sq_mullion", "sq_red"):   # round 18c: champagne-silver metal (daytime photo)
+        if mat in ("sq_column", "sq_band", "sq_mullion", "sq_red", "g1_facet"):   # round 18c: champagne-silver metal (daytime photo)
             b.inputs["Metallic"].default_value = 0.45
             b.inputs["Roughness"].default_value = 0.4
         if mat == "podium_curtain":   # round 14b: reflective, as Google Earth's dark glass
