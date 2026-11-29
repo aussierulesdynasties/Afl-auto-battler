@@ -25,7 +25,7 @@ no reviews), and the MetaHuman footballer is not yet in a match on main.
 
 Review packs and the director's reviews (via Gemini) live in GitHub issues titled `[Review] <topic>` (from 28 Nov: #2341 faces, #2342 speccy, #2343 Optus shade, #2344 ratings, #2345 Marvel, #2346 Legacy grounds, #2347 backdrop, #2348 event cards, #2349 running); the latest `## Director Review` comment on each is the ruling.
 
-**Open question for the director (29 Nov): Google data.** A licence brief on #2346 reads Google's terms as ruling out building 3D models or traced lines from Google Earth or Google's satellite tiles, which most grounds so far were checked against (item 2 above). It recommends moving to open data (state LiDAR, government aerials, openly licensed photos), replacing the 6 shipped boundary lines and 5 ground sizes first, then re-measuring each ground on its turn. The Google tools runs have stopped and no Map Tiles key was made. Until the director decides, item 2 stands as written.
+**Google Earth is cleared and in use** for checking grounds against the real thing (director, 29 Nov 09:11Z, logged in DECISIONS.md).
 
 How this page relates to the others: [3D_VIEW_PLAN.md](3D_VIEW_PLAN.md) stays the plan and its
 rulings; this page is the release checklist built from it; `docs/TODO.md` rows 197, 198, 201, 202,
@@ -241,6 +241,7 @@ and the smoothing buffers.
 - 2026-11-27 early: the momentum line over the 3D picture is thinner and dimmer, as the director asked (#2219). No row changes state.
 - 2026-11-27 morning: the 3D match stages a rushed behind as the defender running it back and knocking it over with the presser chasing, and a free kick with the man on the mark on the spot and the taker kicking over him (#2225). A rebound's gatherer comes in at his gather's pace (#2251). No row changes state.
 - 2026-11-27 midday: the code for Marvel round 13 (#2216), Bellerive round 7 (#2218) and Norwood's Google Earth gaps (#2214) merged (a ground counts only once its models are published and pinned in tools/ground_assets.lock; these three were being published at 13:00 UTC), measurements for the 19 Legacy grounds (#2217), era surroundings for six Legacy grounds (#2232, WIP) and in-match injuries (#2227, WIP) on main. Every loose-ball pick-up comes in at pick-up pace (#2254).
+- 2026-11-29 12:25: Google Earth cleared by the director; open question removed.
 - 2026-11-29 12:05: nightly fixes merged (#2367), all 22 long suites green on the proving run; Marvel round 19 review pack posted, models held for sign-off; Legacy stand heights page merged (#2373), no models changed.
 - 2026-11-29 09:05: Google data licence question raised for the director (#2346); Marvel round 19 (Gates 1, 4, 5, 9) in draft PR #2369, field-size choice with the director; nightly fixes in PR #2367, long suites green on the branch; faces proof test runs end to end but strand hair too heavy for a phone.
 - 2026-11-29 06:05: Marvel round 18 approved, merged and in matches (#2355); director: Marvel 100% next, then MCG, then Optus; Hands and Summit fences merged (#2356); hair moved to a 10-15 style library; nightly failures fixed, PR to come.
