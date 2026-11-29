@@ -2251,7 +2251,7 @@ POD_IN = [(92.0, -86.0), (80.8, -87.4), (73.4, -92.6), (66.0, -97.2), (58.2, -10
 POD_Z = (15.0, 15.6, 23.0, 23.5)   # soffit, glass from, glass to (white band above), roof (picks 26-28 above sea level)
 
 
-def sign_board(name, word, ground, w_m, h_m, letter_h, ppm=80):
+def sign_board(name, word, ground, w_m, h_m, letter_h, ppm=80, margin=1.2, frame=None, letters=True):
     """A lettered board in the stadium's own lettering: round 16 (the person: "no italics no slim letters", "lazy"),
     the letters are the venue's logo's (fonts/marvel_stadium_logo.png, as retint.sign_panels), white, upright, at the
     logo's own proportions, centred on red or black; read the right way round from in front (no mirroring: the
@@ -2264,17 +2264,25 @@ def sign_board(name, word, ground, w_m, h_m, letter_h, ppm=80):
         mask = ((al > 0.5) & (rgb.max(2) < 80))[479:896, 0:1920]
     W_, H_ = int(w_m * ppm), int(h_m * ppm)
     lw_m = letter_h * mask.shape[1] / mask.shape[0]
-    if lw_m > w_m - 1.2:
-        letter_h *= (w_m - 1.2) / lw_m
-        lw_m = w_m - 1.2
+    if lw_m > w_m - margin:
+        letter_h *= (w_m - margin) / lw_m
+        lw_m = w_m - margin
     pw, ph = int(lw_m * ppm), int(letter_h * ppm)
     let = np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).resize((pw, ph), Image.LANCZOS), float) / 255.0
     m = np.zeros((H_, W_), float)
     x0, y0 = (W_ - pw) // 2, (H_ - ph) // 2
-    m[y0:y0 + ph, x0:x0 + pw] = let
+    if letters:   # (off where the letters are solid geometry in front of the board)
+        m[y0:y0 + ph, x0:x0 + pw] = let
     img = np.zeros((H_, W_, 3)) + np.array(ground, float)
     img += np.random.default_rng(5).normal(0, 1.5, (H_, W_, 1))
-    if word == "MARVEL":
+    if word == "MARVEL" and frame is not None:
+        # PC check 29 Nov against the 2024-25 day photo: the real box has a darker red frame round its edge and no
+        # white line; its letters fill nearly its whole height
+        fw = int(0.07 * H_)
+        edge = np.ones((H_, W_), bool)
+        edge[fw:H_ - fw, fw:W_ - fw] = False
+        img[edge] = np.array(frame, float)
+    elif word == "MARVEL":
         # the logo's thin white line just inside the red box's edge (SVB June 2024, Grimshaw 2024 photos)
         ins, lw = int(0.035 * H_), max(2, int(0.025 * H_))
         fr = np.zeros((H_, W_), float)
@@ -2478,8 +2486,11 @@ def plaza_deck(g):
     Google Earth's top-down view)."""
     from shapely.geometry import Polygon as _P, LineString as _L
     from shapely.ops import unary_union as _U
-    plaza = [(-14.0, -132.0), (-14.0, -152.0), (24.0, -154.0), (26.0, -161.0), (48.0, -160.0), (72.0, -158.0),
-             (80.0, -165.0), (86.0, -152.0), (100.0, -143.0), (112.0, -136.0), (110.0, -120.0), (114.9, -96.4), (96.1, -80.7), (92.0, -86.0), (100.0, -112.0)]
+    # 29 Nov (the person: "whats this chasm here ... people would fall and die"): Esri 2025 from above shows the
+    # square's paving running on south of the old edge (26-80, -158..-165) to the planter and the low block's
+    # diagonal front; the model left a 7 m hole down to the land there. The edge now follows that front.
+    plaza = [(-14.0, -132.0), (-14.0, -152.0), (24.0, -154.0), (26.0, -161.0), (30.0, -180.0), (45.0, -174.0),
+             (58.0, -178.0), (80.0, -172.0), (80.0, -165.0), (86.0, -152.0), (100.0, -143.0), (112.0, -136.0), (110.0, -120.0), (114.9, -96.4), (96.1, -80.7), (92.0, -86.0), (100.0, -112.0)]
     P = _U([_P(plaza), _P(POD_OUT + POD_IN).buffer(0)])
     if P.geom_type == "MultiPolygon":
         P = max(P.geoms, key=lambda q: q.area)
@@ -2640,10 +2651,12 @@ def square_textures():
     panels("g1_clad", (214, 212, 202), (176, 174, 166), w=1.5, h=3.3, noise=1.5)   # round 19 PC check: read warm (152,144,125, sat 17%) against f3104 (166,163,148, sat 11%); TILE["g1_clad"] = (6.0, 6.6)
     panels("g1_stone", (204, 188, 164), (182, 166, 142), w=1.2, h=0.6, noise=2.0); TILE["g1_stone"] = (4.8, 2.4)
     # MARVEL in its red box: the logo's own letters (sign_board), white on red
-    sign_board("lm_sign_sq_marvel", "MARVEL", (200, 32, 38), 7.2, 2.6, 2.0)
-    # the person's walk-in board over the entrance (stadium_square): 30 x 5 m, split as round 14's 13.4 : 19.2
-    sign_board("lm_sign_marvel", "MARVEL", (226, 30, 38), 30.0 * 13.4 / 32.6, 5.0, 3.9)
-    sign_board("lm_sign_stadium", "STADIUM", (20, 20, 22), 30.0 * 19.2 / 32.6, 5.0, 3.9)
+    # PC checks 29 Nov (archive round19/pc_final, pc_final2): the photo's red reads 0.67 of the white letters with green
+    # and blue about 0.27, its frame 115,45,39; ours read 0.90/0.14 and then 0.71/0.16 (too pure), frame 98,13,17.
+    # Letters fill the box's height as in the photo.
+    sign_board("lm_sign_sq_marvel", "MARVEL", (166, 94, 88), 7.2, 2.6, 2.3, margin=0.45, frame=(140, 68, 62), letters=False)
+    flat("lm_sign_sq_side", (118, 32, 32), noise=1.0); TILE["lm_sign_sq_side"] = (4.0, 4.0)       # the box's sides
+    flat("lm_sign_sq_lside", (222, 214, 210), noise=1.0); TILE["lm_sign_sq_lside"] = (4.0, 4.0)   # letters' sides
     # round 18f (PC check: the planters read as smooth low mounds of flat pale green): the daytime photo's planters are
     # dense dark-green shrubs, leaf clumps with darker gaps, spilling over the lip
     W = H = int(2.0 * px)
@@ -2674,15 +2687,26 @@ def _square_line():
     return P, s, np.array(n), brg
 
 
-def _letter_quads(g, mat, word, origin, t, nrm, z0, h, w, pos=None):
-    """White letters as geometry, row runs of the logo's own letterforms (0.05 m cells), standing on the glass."""
+# a flat material's sides and lips sample one spot in its tile: without UVs their planar ones crossed the tile's
+# repeat and picked up the sheet's neighbours (PC check 29 Nov: grey dashes along the MARVEL box's lip)
+SOLID_UV = [(1.0, 1.0), (1.2, 1.0), (1.2, 1.2), (1.0, 1.2)]
+
+
+def _letter_quads(g, mat, word, origin, t, nrm, z0, h, w, pos=None, depth=0.0, side=None, back=None, cell=0.05):
+    """White letters as geometry, row runs of the logo's own letterforms (`cell` m cells), standing on the glass.
+    With `depth` (pos only) each letter is solid: its sides run `depth` m back towards the glass in `side`
+    (PC check 29 Nov: the real letters are standing 3D letters, ours were flat); `back(dist, d)` gives the point
+    `d` further back."""
     logo = np.asarray(Image.open(os.path.join(HERE, "fonts", "marvel_stadium_logo.png")).convert("RGBA"), float)
     rgb, al = logo[..., :3], logo[..., 3] / 255.0
-    mask = ((al > 0.5) & (rgb.max(2) < 80))[479:896, 0:1920] if word == "STADIUM" else None
-    rows, cols = int(round(h / 0.05)), int(round(w / 0.05))
+    if word == "STADIUM":
+        mask = ((al > 0.5) & (rgb.max(2) < 80))[479:896, 0:1920]
+    else:
+        mask = ((al > 0.5) & (rgb.min(2) > 200))[36:379, 484:1437]
+    rows, cols = int(round(h / cell)), int(round(w / cell))
     m = np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).resize((cols, rows), Image.BILINEAR)) > 110
     for r in range(rows):
-        zt = z0 + h - r * 0.05
+        zt = z0 + h - r * cell
         c = 0
         while c < cols:
             if not m[r, c]:
@@ -2692,11 +2716,20 @@ def _letter_quads(g, mat, word, origin, t, nrm, z0, h, w, pos=None):
             while c1 < cols and m[r, c1]:
                 c1 += 1
             if pos is not None:   # along a curved front (pos: distance along the word -> point)
-                a, b = pos(c * 0.05), pos(c1 * 0.05)
+                a, b = pos(c * cell), pos(c1 * cell)
             else:
-                a = origin + t * (c * 0.05)
-                b = origin + t * (c1 * 0.05)
-            g.poly(mat, [(a[0], a[1], zt - 0.05), (b[0], b[1], zt - 0.05), (b[0], b[1], zt), (a[0], a[1], zt)])
+                a = origin + t * (c * cell)
+                b = origin + t * (c1 * cell)
+            g.poly(mat, [(a[0], a[1], zt - cell), (b[0], b[1], zt - cell), (b[0], b[1], zt), (a[0], a[1], zt)])
+            if depth > 0.0 and pos is not None:
+                ka, kb = back(c * cell, depth), back(c1 * cell, depth)
+                # the run's two ends, and its top or bottom where the letter ends above or below
+                g.poly(side, [(ka[0], ka[1], zt - cell), (a[0], a[1], zt - cell), (a[0], a[1], zt), (ka[0], ka[1], zt)], SOLID_UV)
+                g.poly(side, [(b[0], b[1], zt - cell), (kb[0], kb[1], zt - cell), (kb[0], kb[1], zt), (b[0], b[1], zt)], SOLID_UV)
+                if r == 0 or not m[r - 1, c:c1].all():
+                    g.poly(side, [(a[0], a[1], zt), (b[0], b[1], zt), (kb[0], kb[1], zt), (ka[0], ka[1], zt)], SOLID_UV)
+                if r == rows - 1 or not m[r + 1, c:c1].all():
+                    g.poly(side, [(ka[0], ka[1], zt - cell), (kb[0], kb[1], zt - cell), (b[0], b[1], zt - cell), (a[0], a[1], zt - cell)], SOLID_UV)
             c = c1
 
 
@@ -2908,6 +2941,19 @@ def stadium_square(g):
     nb_ = N[i0] * 0.08
     g.poly("steel_dark", [(b[0] + nb_[0], b[1] + nb_[1], 21.2), (a[0] + nb_[0], a[1] + nb_[1], 21.2),
                           (a[0] + nb_[0], a[1] + nb_[1], 23.8), (b[0] + nb_[0], b[1] + nb_[1], 23.8)])
+    # PC check 29 Nov: the real box is a deep red box, not a panel; its sides run 0.15 m back
+    bd = N[i0] * 0.15   # 0.3 m met the leaning mullions behind it (grey dashes along the lip)
+    a2, b2 = a + bd, b + bd
+    for (p0, p1) in ((a2, a), (b, b2)):
+        g.poly("lm_sign_sq_side", [(p0[0], p0[1], 21.2), (p1[0], p1[1], 21.2), (p1[0], p1[1], 23.8), (p0[0], p0[1], 23.8)], SOLID_UV)
+    g.poly("lm_sign_sq_side", [(a[0], a[1], 23.8), (b[0], b[1], 23.8), (b2[0], b2[1], 23.8), (a2[0], a2[1], 23.8)], SOLID_UV)
+    g.poly("lm_sign_sq_side", [(a2[0], a2[1], 21.2), (b2[0], b2[1], 21.2), (b[0], b[1], 21.2), (a[0], a[1], 21.2)], SOLID_UV)
+    # its white letters stand 0.1 m proud of the red face, over the same letters on the board
+    mw = 2.3 * 953 / 343
+    la = a + t * (7.2 - mw) / 2 - N[i0] * 0.1
+    _letter_quads(g, "lm_sign_sq_letters", "MARVEL", None, None, None, 21.2 + (2.6 - 2.3) / 2, 2.3, mw,
+                  pos=lambda dist: la + t * dist, depth=0.1, side="lm_sign_sq_lside",
+                  back=lambda dist, d: la + t * dist + N[i0] * d, cell=0.0125)
     # the letters follow the curved front 0.8 m out (round 18d PC check: on a straight chord the middle letters fell
     # behind the fins' tops, which stand 0.34 m out)
     def _front(sv, d):
@@ -2917,17 +2963,10 @@ def stadium_square(g):
         return P[k] + (P[k + 1] - P[k]) * f + nn / np.linalg.norm(nn) * d
     s_let = s[i3] + 1.5 + 7.2 + 0.6
     _letter_quads(g, "lm_sign_sq_letters", "STADIUM", None, None, None, 21.55, 1.9, 8.7,
-                  pos=lambda dist: _front(s_let + dist, -0.8))
-    # the person's walk-in board (round 14, their words: "put another marvel sign here, even though there isnt one
-    # in real life", where supporters walk in for the menu scene). Round 16b took it out without asking them, which
-    # was wrong; round 18 puts it back, centred over the entrance, in the real sign's style (sign_board: the logo's
-    # own heavy upright letters; MARVEL white on red, STADIUM white on black), 0.6 m proud of the glass
-    Lb, hb = 30.0, 5.0
-    split = Lb * 13.4 / (13.4 + 19.2)
-    sa, sb_ = sc - Lb / 2, sc + Lb / 2
-    zb0 = Z["roof"] - 0.6 - hb
-    PROUD = 0.6   # in front of the mullions' red strips (0.34 m proud), so they don't cut through the letters
-
+                  pos=lambda dist: _front(s_let + dist, -0.8), depth=0.2, side="lm_sign_sq_lside",
+                  back=lambda dist, d: _front(s_let + dist, -0.8 + d))
+    # No walk-in board here (person, 29 Nov: "remove the sign"; "i never asked for it to go where you put it"). The
+    # 27 Nov ask was a board for a menu shot posed somewhere else; real photos show only the high sign. Do not restore.
     def at_s(sv, d):
         i = min(max(int(np.searchsorted(s, sv)) - 1, 0), len(P) - 2)
         f = (sv - s[i]) / max(1e-6, s[i + 1] - s[i])
@@ -2935,21 +2974,6 @@ def stadium_square(g):
         nn = nn / np.linalg.norm(nn)
         return P[i] + (P[i + 1] - P[i]) * f + nn * d
 
-    dl = lambda z_: SQ_LEAN * (Z["roof"] - z_) / (Z["roof"] - Z["glass"]) - PROUD   # follows the glass's lean
-    for mat, ua, ub in (("lm_sign_marvel", 0.0, split), ("lm_sign_stadium", split, Lb)):
-        cuts = [sa + ua] + [v for v in s if sa + ua < v < sa + ub] + [sa + ub]
-        for v0, v1 in zip(cuts[:-1], cuts[1:]):
-            u0, u1 = v0 - sa - ua, v1 - sa - ua
-            a0, b0, a1, b1 = at_s(v0, dl(zb0)), at_s(v1, dl(zb0)), at_s(v0, dl(zb0 + hb)), at_s(v1, dl(zb0 + hb))
-            g.poly(mat, [(a0[0], a0[1], zb0), (b0[0], b0[1], zb0), (b1[0], b1[1], zb0 + hb), (a1[0], a1[1], zb0 + hb)],
-                   [(u0, 0.0), (u1, 0.0), (u1, hb), (u0, hb)])
-            c0, c1, c2, c3 = (at_s(v0, dl(zb0) + 0.1), at_s(v1, dl(zb0) + 0.1), at_s(v1, dl(zb0 + hb) + 0.1),
-                              at_s(v0, dl(zb0 + hb) + 0.1))
-            g.poly("steel_dark", [(c1[0], c1[1], zb0), (c0[0], c0[1], zb0), (c3[0], c3[1], zb0 + hb), (c2[0], c2[1], zb0 + hb)])
-            for zz in (zb0, zb0 + hb):
-                p0, p1, q0, q1 = at_s(v0, dl(zz)), at_s(v1, dl(zz)), at_s(v0, dl(zz) + PROUD), at_s(v1, dl(zz) + PROUD)
-                g.poly("steel_dark", [(p0[0], p0[1], zz), (p1[0], p1[1], zz), (q1[0], q1[1], zz), (q0[0], q0[1], zz)])
-    TILE["lm_sign_marvel"] = (split, hb); TILE["lm_sign_stadium"] = (Lb - split, hb)
     # round 19: the "GATE 1" panel on the shopfront wall between the ticket-box and guest-services columns (pro/f3104),
     # over the doors, its top at the soffit's lit band
     sg1 = s[i2] - 17.0
@@ -4204,6 +4228,10 @@ def build():
         sc.collection.objects.link(ob)
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format="GLB", export_apply=True)
     print("wrote", os.path.abspath(OUT), {k: len(v) for k, v in g.parts.items()})
+    # one draw per look, not per material (tools/grounds/atlas_glb.py; the outside audit of 2026-11-28)
+    import subprocess
+    subprocess.run(["python3", os.path.join(HERE, "..", "atlas_glb.py"), os.path.abspath(OUT), os.path.abspath(OUT)],
+                   check=True)
 
 
 if __name__ == "__main__":

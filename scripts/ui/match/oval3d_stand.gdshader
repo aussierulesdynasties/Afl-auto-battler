@@ -22,6 +22,12 @@ uniform float metallic_v = 0.0;
 // sheen does not lie over them as a grey-blue felt (Marvel's planters, round 18j: halving their colour moved the
 // render 2-5 levels, the rest was the sky's reflection). Others keep the renderer's 0.5.
 uniform float specular_v = 0.5;
+// A sheet of many materials' images (tools/grounds/atlas_glb.py): UV2.x picks the tile ((tile + 0.5) / 256), UV2.y is 1
+// where the tile repeats. atlas_rect is each tile's place on the sheet; atlas_avg its mean colour (linear) and, in w, the
+// deepest mip that stays inside its border, past which the tile fades to its mean as its own mips would.
+uniform bool atlas = false;
+uniform vec4 atlas_rect[128];
+uniform vec4 atlas_avg[128];
 uniform vec3 uv_scale = vec3(1.0);
 uniform vec3 uv_offset = vec3(0.0);
 uniform vec3 amb_down = vec3(0.0);
@@ -50,12 +56,33 @@ vec3 sky_fix(float y) {
 	return mix(amb_high, amb_up, (y - 0.5) * 2.0);
 }
 
+vec4 sheet(vec2 uv, vec2 pick) {
+	int k = clamp(int(pick.x * 256.0), 0, 127);
+	vec4 r = atlas_rect[k];
+	vec4 info = atlas_avg[k];
+	vec2 g = pick.y > 0.5 ? fract(uv) : clamp(uv, 0.0, 1.0);
+	vec2 size = vec2(textureSize(albedo_tex, 0));
+	vec2 dx = dFdx(uv) * r.zw;
+	vec2 dy = dFdy(uv) * r.zw;
+	float lod = log2(max(max(length(dx * size), length(dy * size)), 1e-6));
+	float over = max(lod - info.w, 0.0);
+	float shrink = exp2(-over);
+	vec4 c = textureGrad(albedo_tex, r.xy + g * r.zw, dx * shrink, dy * shrink);
+	c.rgb = mix(c.rgb, info.rgb, smoothstep(0.0, 2.0, over));
+	return c;
+}
+
 void fragment() {
-	vec4 a = texture(albedo_tex, UV * uv_scale.xy + uv_offset.xy) * albedo_col;
+	vec4 a = (atlas ? sheet(UV, UV2) : texture(albedo_tex, UV * uv_scale.xy + uv_offset.xy)) * albedo_col;
 	if (use_vcol) {
 		a.rgb *= COLOR.rgb;
 	}
-	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), grey_out);
+	// A shut roof seen from above it (the aerial orbit: the trusses stand over the roof sheet) is outdoors: none of the
+	// indoor greying or shade, and the day's sun on every face that sees the sky (round 19 orbit: shaded as from below,
+	// the trusses read near-black from the helicopter, where the 27 Nov film and the photos show them pale steel).
+	float wy = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+	float above = step(0.001, grey_out) * step(wy + 2.0, CAMERA_POSITION_WORLD.y);
+	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), grey_out * (1.0 - above));
 	ALBEDO = a.rgb;
 	ROUGHNESS = roughness_v;
 	float ao = use_ao ? texture(ao_tex, UV * uv_scale.xy + uv_offset.xy).r : 1.0;
@@ -79,5 +106,7 @@ void fragment() {
 	// (Also Adelaide's big screen and its scoreboard's window frames, 2026-11-22.)
 	vec3 f = f0 + (max(vec3(1.0 - roughness_v), f0) - f0) * pow(1.0 - nv, 5.0);
 	fix += f * sky_fix(r_y) * ref_scale * (1.0 - roughness_v * 0.6);
-	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0) + a.rgb * top_light * max(n_y, 0.0);
+	fix *= 1.0 - above;
+	float top = mix(max(n_y, 0.0), clamp(0.35 + 0.65 * n_y, 0.0, 1.0), above);
+	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0) + a.rgb * top_light * top;
 }

@@ -220,7 +220,10 @@ def _stage1():
     for (ba, ia, oa), (bb, ib, ob) in zip(edges, edges[1:]):
         mid = (ba + bb) / 2
         mat = "deck_band" if any(abs(mid - c) < 0.05 for c in bands) and (bb - ba) < 0.5 else "deck_concrete"
-        face(mat, [(*ia, DECK_Z), (*oa, DECK_Z), (*ob, DECK_Z), (*ib, DECK_Z)], UP,
+        # The bands' straight edges cross the concrete's radial ones, so the two overlap in places: a band sits 2 cm
+        # proud, or the two fight for the pixel (round 19 check: dark lines and a striped smear across the deck).
+        zd = DECK_Z + (0.02 if mat == "deck_band" else 0.0)
+        face(mat, [(*ia, zd), (*oa, zd), (*ob, zd), (*ib, zd)], UP,
              [(ia[0], ia[1]), (oa[0], oa[1]), (ob[0], ob[1]), (ib[0], ib[1])])
 
     # round 19 (AIA 2025 f3107 and f3108, Esri 2025 from above): a dark grey asphalt path about 4 m wide runs along the
@@ -1722,6 +1725,9 @@ def _stage2(pkl):
     os.makedirs(os.path.dirname(data["out"]), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(data["out"]), export_format="GLB", export_apply=True)
     print("wrote", data["out"], {k: len(v) for k, v in data["parts"].items()}, len(data["text"]), "lettering")
+    # one draw per look, not per material (tools/grounds/atlas_glb.py; the outside audit of 2026-11-28)
+    subprocess.run(["python3", os.path.join(ROOT, "tools", "grounds", "atlas_glb.py"), os.path.abspath(data["out"]),
+                    os.path.abspath(data["out"])], check=True)
 
 
 if __name__ == "__main__":

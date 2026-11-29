@@ -17,6 +17,11 @@ smallest order whose fit is within ORDER_SLACK of the best order up to MAX_ORDER
 is never filled with a wiggle). Its error is measured as each traced point's distance to the curve,
 not along the ray.
 
+A ground whose line cannot be traced (Marvel: the shut roof hides it from above) but whose real size is known
+plays on the published size instead (PUBLISHED): an ellipse of that size centred and turned as the model's
+measured fence (GroundModels.FIT), its goal lines MatchMotion.GOAL_IN inside the ends, the fence the FIT
+ellipse. This keeps the model unstretched where the fence less FENCE would give the wrong field.
+
 Output: data/ground_boundaries.json, read by GroundModels.shape_for. Run: python3 tools/grounds/boundary/fit_boundary.py
 """
 import glob
@@ -48,6 +53,47 @@ def fit_angles():
         vals = [float(v) for v in m.group(2).split(",")]
         out[m.group(1)] = vals[3]
     return out
+
+
+# Grounds played on their published size, not a trace: slug -> (length, width, why).
+PUBLISHED = {
+    "marvel": (159.5, 128.8, "Not traced: the shut roof hides the painted line from above, so no aerial shows it. "
+               "Director's pick 29 Nov 2026: play Marvel on its real 159.5 x 128.8 m field, not the 168.9 x 139.9 m "
+               "that the fence less 6 m gave."),
+}
+GOAL_IN = 86.3 - 85.0   # MatchMotion.GOAL_IN: the goal lines this far inside an untraced ground's ends
+ELLIPSE_ORDER = 12      # an ellipse's radius to well under a millimetre
+
+
+def fit_rows():
+    """GroundModels.FIT's whole row per slug: [x, z, y, degrees, fence half-length, fence half-width]."""
+    src = open(os.path.join(ROOT, "scripts", "ui", "match", "GroundModels.gd"), encoding="utf-8").read()
+    block = src[src.index("const FIT := {"):]
+    block = block[:block.index("\n}")]
+    return {m.group(1): [float(v) for v in m.group(2).split(",")]
+            for m in re.finditer(r'"(\w+)":\s*\[([^\]]+)\]', block)}
+
+
+def ellipse(a, b):
+    """The Fourier radius of the ellipse with half-axes a (along x) and b, and its rms and worst error (m)."""
+    t = np.linspace(0.0, 2.0 * math.pi, 4000, endpoint=False)
+    r = 1.0 / np.sqrt(np.cos(t) ** 2 / a ** 2 + np.sin(t) ** 2 / b ** 2)
+    A = design(t, ELLIPSE_ORDER)
+    c = np.linalg.lstsq(A, r, rcond=None)[0]
+    c[2::2] = 0.0   # symmetric: no sine terms
+    e = A @ c - r
+    return [round(float(v), 4) for v in c], round(float(np.sqrt((e ** 2).mean())), 4), round(float(abs(e).max()), 4)
+
+
+def published(slug, size, why, row):
+    coef, rms, worst = ellipse(size[0] / 2.0, size[1] / 2.0)
+    fcoef, frms, fworst = ellipse(row[4], row[5])
+    return {"frame": [row[0], row[1], row[3]], "goal_x": round(size[0] / 2.0 - GOAL_IN, 4), "boundary": coef,
+            "boundary_fit": {"order": ELLIPSE_ORDER, "rms_m": rms, "max_m": worst},
+            "fence": fcoef, "fence_fit": {"order": ELLIPSE_ORDER, "rms_m": frms, "max_m": fworst},
+            "source": why + " The line is that size as an ellipse, centred and turned as the model's measured fence "
+                      "(GroundModels.FIT %s); the goal lines %.1f m inside its ends as on every untraced ground; the "
+                      "fence is the model's fence ellipse (%.2f x %.2f m half-axes)." % (slug, GOAL_IN, row[4], row[5])}
 
 
 def design(t, order):
@@ -189,6 +235,12 @@ def main():
                       "ends vs goal lines %s" % (slug, 2 * goal_x, order, stats["rms_m"], stats["p95_m"], stats["max_m"],
                                                  stats["n"], entry["boundary_fit"]["largest_gap_deg"],
                                                  entry["ends_vs_goal_lines_m"]))
+    rows = fit_rows()
+    for slug, (length, width, why) in PUBLISHED.items():
+        if slug in out:
+            sys.exit("%s is traced and in PUBLISHED: take it out of PUBLISHED" % slug)
+        out[slug] = published(slug, (length, width), why, rows[slug])
+        report.append("%-10s published size %.1f x %.1f m (not traced)" % (slug, length, width))
     doc = {"_about": "Each traced ground's boundary line as the match plays it (tools/grounds/boundary/fit_boundary.py). "
                      "frame: [x, z, degrees] in the model's glb metres: the goals' midpoint and the line through them. "
                      "boundary/fence: r(t) = a0 + sum(a_k cos kt + b_k sin kt) about that midpoint, t from the +x goal "
