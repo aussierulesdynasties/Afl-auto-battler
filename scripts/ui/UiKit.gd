@@ -1964,9 +1964,7 @@ static func dna_label(p: Dictionary, key: String) -> String:
 ## The ink for a player's DNA line: BAD for a weakness, LEGEND_INK for a
 ## Legend, else `plain`.
 static func dna_ink(p: Dictionary, key: String, plain: Color) -> Color:
-	if Traits.is_bad(key):
-		return BAD
-	return LEGEND_INK if Traits.tier(p, key) >= FootballDNA.LEGEND else plain
+	return BAD if Traits.is_bad(key) else (LEGEND_INK if Traits.tier(p, key) >= FootballDNA.LEGEND else plain)
 
 
 ## A player's Football DNA as quiet words ("Ball magnet  Big-game player"), Hothead

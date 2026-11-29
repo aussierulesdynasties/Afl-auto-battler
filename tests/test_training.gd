@@ -1015,10 +1015,17 @@ func _test_pass_margin_tightened() -> void:
 	for q in GameState.my_list:
 		for j in GameState.learnable_jobs(q):
 			var at := Rating.spot_position(Rating.apos_of(q), str(GameState.LEARN_JOBS[j]["role"]))
-			# Not a line he already plays (decision 3: his headline is the best of them).
-			if Rating.second_lines(q).has(str(GameState.LEARN_JOBS[j]["role"])):
+			# Not a line he already plays, his own or a second (decision 3: his
+			# headline is the best of them, so his rating there is his own).
+			var jrole := str(GameState.LEARN_JOBS[j]["role"])
+			if Rating.second_lines(q).has(jrole) or Rating.natural_lines(Rating.apos_of(q)).has(jrole):
 				continue
-			if cand.is_empty() and at != Rating.apos_of(q):
+			# And one whose rating there can sit 3 below his own: a midfielder's
+			# forward line holds Mid-Forward, which rates as he does.
+			var trial: Dictionary = q.duplicate(true)
+			_gap_to(trial, jrole, 3)
+			if cand.is_empty() and at != Rating.apos_of(q) \
+					and int(Rating.ovr(trial, 0)) - GameState.rating_as(trial, jrole) == 3:
 				cand = q
 				job = str(j)
 		if not cand.is_empty():

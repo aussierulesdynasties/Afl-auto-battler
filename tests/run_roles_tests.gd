@@ -219,7 +219,13 @@ func _test_selection_tests() -> void:
 				"Back closes the synergy guide first")
 		await _settle()
 	# Complete synergy: one tap switches it on, says who came in, and can be
-	# undone (director, 2026-10-07).
+	# undone (director, 2026-10-07). With Football DNA a list's best side has
+	# most synergies on already, so leave one out first: swap the holders of
+	# one of its parts for players off the side, and the guide can complete it.
+	if _drop_a_synergy():
+		ui.queue_free()
+		await _settle()
+		ui = await _open()
 	(ui.find_child("SynergyRules", true, false) as Button).emit_signal("pressed")
 	await _settle()
 	# Which synergies the list can complete follows its Football DNA, so the
@@ -234,8 +240,16 @@ func _test_selection_tests() -> void:
 			done_label = str(Traits.SYNERGIES[key]["label"])
 		if blocked == null:
 			blocked = ui.find_child("CompleteWhy_" + str(key), true, false)
+	var n_on := 0
+	var n_btn := 0
+	for key in Traits.SYNERGIES:
+		var cb2: Button = ui.find_child("Complete_" + str(key), true, false)
+		if cb2 != null:
+			n_btn += 1
+			n_on += 0 if cb2.disabled else 1
 	_check(complete != null and blocked != null,
-			"The guide offers Complete where the list can, and says why where it can't")
+			"The guide offers Complete where the list can, and says why where it can't (%d of %d can, guide open %s)" % [
+			n_on, n_btn, str(ui.find_child("SynergyGuide", true, false) != null)])
 	if complete == null:
 		ui.call("handle_back")
 		await _settle()
@@ -1968,3 +1982,36 @@ func _top_three_fault(card: Node, p: Dictionary, profile) -> String:
 		if after != null and after.is_visible_in_tree() and after.get_global_rect().position.y < last_end - 0.5:
 			return "%s: %s sits over the top three" % [who, after.name]
 	return ""
+
+
+## Leaves one of the side's synergies out: the holders of one part swapped
+## for list players who aren't in the side and don't hold it. True if done.
+func _drop_a_synergy() -> bool:
+	var side: Dictionary = _state.current_side()
+	var in_side := {}
+	for k in side:
+		for id in side[k]:
+			in_side[str(id)] = true
+	for key in Traits.active(_state.my_squad().ground):
+		for c in Traits.carriers(str(key), _state.my_squad().ground):
+			var spare: Array = []
+			for q in _state.my_list:
+				if not in_side.has(str(q["id"])) and Traits.tier(q, str(c[0])) == 0 \
+						and int(q.get("injury_weeks", 0)) == 0:
+					spare.append(q)
+			if spare.size() < (c[1] as Array).size():
+				continue
+			var work: Dictionary = side.duplicate(true)
+			var i := 0
+			for q in c[1]:
+				for k in work:
+					var at: int = (work[k] as Array).find(str(q["id"]))
+					if at >= 0:
+						work[k][at] = str(spare[i]["id"])
+				i += 1
+			_state.set_selection(work)
+			if not Traits.active(_state.my_squad().ground).has(key) \
+					and str(_state.complete_synergy(str(key), _state.current_side())["problem"]) == "":
+				return true
+			_state.set_selection(side)
+	return false
