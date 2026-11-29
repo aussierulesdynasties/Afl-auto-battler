@@ -126,6 +126,8 @@ func _test_marvel_draws() -> void:
 	var surfaces := 0
 	var sheets := 0
 	var turf_script: Script = load("res://scripts/ui/match/Oval3DTurf.gd")
+	# The stadium and its close surrounds (the audit's 260); the 1-1.6 km ring (far_buildings 17, bridges_far 5,
+	# star 5, the ground circle's own budget, #2359) is counted apart.
 	for f in ["marvel.glb", "landmarks.glb", "gates.glb", "bridges.glb"]:
 		var model := GroundModels.load_glb(GroundModels.DIR + "marvel/" + f)
 		_check(model != null, "Marvel's %s loads" % f)
