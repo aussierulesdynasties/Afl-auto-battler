@@ -2085,11 +2085,13 @@ def street_banners(g, line, h, step=10.0):
         tt = (pts[i + 1] - pts[i]) / np.linalg.norm(pts[i + 1] - pts[i])
         g.lift = 0.0
         z0, z1 = h, h + 8.0       # round 17b: h is the plaza's own height (absolute), not over the land
-        g.prism(cylinder_ring(tuple(c), 0.09, 10), z0, z1, "steel_dark", top=None)
-        g.prism(cylinder_ring(tuple(c), 0.2, 10), z1, z1 + 0.5, "lamp_head", top="steel_dark", bottom="steel_dark")
+        # round 19 (Grimshaw 2024 and AIA 2025 photos of the east deck): the poles are dark charcoal, as the 2024 photo
+        # above says; they had been drawn in the light galvanised steel_dark
+        g.prism(cylinder_ring(tuple(c), 0.09, 10), z0, z1, "tram_pole", top=None)
+        g.prism(cylinder_ring(tuple(c), 0.2, 10), z1, z1 + 0.5, "lamp_head", top="tram_pole", bottom="tram_pole")
         # the arm and the banner, hung along the road (its faces to the traffic both ways)
         b0, b1 = c + tt * 0.12, c + tt * 1.02
-        g.poly("steel_dark", [(*b0, z1 - 0.9), (*b1, z1 - 0.9), (*b1, z1 - 0.84), (*b0, z1 - 0.84)])
+        g.poly("tram_pole", [(*b0, z1 - 0.9), (*b1, z1 - 0.9), (*b1, z1 - 0.84), (*b0, z1 - 0.84)])
         zt, zb_, zs = z1 - 0.95, z1 - 4.55, z1 - 4.25
         # round 17e (cloud render from the deck: STADIUM read backwards): the two faces had shared one plane, so the back
         # of one (mirrored) could win the depth test; each now stands 1 cm out on its own side

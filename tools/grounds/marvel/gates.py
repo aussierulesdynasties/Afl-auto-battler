@@ -1538,12 +1538,13 @@ def _stage1():
                     TEXT.append(("5", "Barlow-SemiBold.ttf", 1.2, (float(c_[0]), float(c_[1]), Z(2.9)),
                                  (float(o[0]), float(o[1])), 0.08, "g5_frame_silver"))
 
-    # the revolving drum: on the north box's lobby line by its south end (AIA 2025: right of the second column,
-    # about 4 m tall and 5 m across); half of it inside the lobby
+    # the revolving drum: on the north box's lobby line at its south end, by the gate (AIA 2025: the ticket windows
+    # and stone band run up to it, the curved grey podium and the dark entry recess are beside it, the same podium
+    # Grimshaw's photo shows between the gate and this box); about 4 m tall and 5 m across, half inside the lobby
     lob_s = list(_Poly(lean5(BOX5["eastB_s"])).buffer(-4.0, join_style=2).exterior.coords)[:-1]
     for a, b, d_, o, L_, a_uv, b_uv, *_ in out_edges(lob_s):
         if abs(a_uv[1] - b_uv[1]) < 0.01:            # the long face, along u
-            c_ = a + d_ * 3.2 if a_uv[0] < b_uv[0] else a + d_ * (L_ - 3.2)   # by the north end
+            c_ = a + d_ * (L_ - 3.2) if a_uv[0] < b_uv[0] else a + d_ * 3.2   # by the south end
             cylinder("g5_drum_glass", c_, 2.5, 0.0, 4.0, n_=32, u_len=2 * math.pi * 2.5, cap=False)
             cylinder("g5_frame_silver", c_, 2.55, 4.0, 4.35, n_=32)
             break
@@ -1578,34 +1579,31 @@ def _stage1():
     ang0 = math.atan2(*(X5(1.0, 0.0)[::-1]))
     cylinder("g5_podium", pod_c, 2.4, 0.0, 5.0, n_=20, a0=ang0, a1=ang0 + math.pi)
 
-    # the painted rings on the east deck: pale outlines of rounded shapes, 1 to 4 m across (Esri World Imagery
-    # 2025, read off a 0.125 m grid by eye: centre, half widths in image pixels; image x 70 to 200 m, y 110 down to
-    # -90 m, 8 px a metre, its origin 2.32, 0.64 m off this frame's). Paint, so drawn as flat strips on the deck.
-    # The cluster north of the north boxes and the faint ones are left out (not read yet).
-    RINGS_PX = [(395.0, 416.7, 8, 8), (400.0, 455.0, 11, 14), (368.3, 458.3, 5, 6), (365.0, 483.3, 4, 6),
-                (459.3, 470.7, 5, 7), (456.7, 490.7, 3, 3), (469.0, 491.7, 3.5, 3.5), (461.7, 511.7, 6.5, 7.5),
-                (448.3, 538.3, 7, 6), (471.7, 532.3, 3.5, 3.5), (500.0, 625.0, 6, 6), (493.3, 648.3, 6.5, 6.5),
-                (511.0, 675.7, 9, 14), (539.3, 695.0, 5, 6), (541.7, 733.3, 5, 6), (505.0, 756.0, 6, 6),
-                (529.3, 763.3, 6.5, 6), (520.7, 745.0, 3, 3), (511.7, 808.3, 8, 13), (289.3, 214.0, 6, 7),
-                (303.3, 187.7, 5, 5.5), (280.0, 193.3, 3, 3), (312.3, 205.0, 4, 4), (285.0, 233.3, 3, 4),
-                (293.3, 251.7, 5, 6), (295.0, 235.0, 3, 3)]
+    # the painted rings on the east deck: pale outlines of blob shapes, 1 to 4 m across (Esri World Imagery 2025). Each
+    # ring's centre was placed by eye on the image, then its outline traced along 36 rays to the brightest paint
+    # (fit/deck_rings.json, the paint line's centre in this frame). Paint, so drawn as 0.3 m flat strips on the deck.
     flat("g5_ring_paint", (222, 222, 216), 2.0)
+    RINGS = json.load(open(os.path.join(HERE, "fit", "deck_rings.json")))["rings"]
     _lobbies = [_Poly(X5(*p_) for p_ in _Poly(lean5(q)).buffer(-4.0, join_style=2).exterior.coords) for q in BOX5.values()]
     _lobbies.append(_Poly([X5(*p_) for p_ in HALL5]).buffer(-3.0))
     n_rings = 0
-    for px_, py_, rx_, ry_ in RINGS_PX:
-        cx_, cy_ = 70.0 + px_ / 8.0 - 2.32, 110.0 - py_ / 8.0 - 0.64
-        ax_, ay_ = rx_ / 8.0, ry_ / 8.0
-        if any(lb.contains(_Pt(cx_, cy_)) for lb in _lobbies):
+    for ring in RINGS:
+        P_ = np.array(ring, float)
+        c_ = P_.mean(0)
+        if any(lb.contains(_Pt(*c_)) for lb in _lobbies):
             continue
         n_rings += 1
-        th = np.linspace(0, 2 * math.pi, 33)
-        for i in range(32):
-            q_ = []
-            for t_, k_ in ((th[i], 0.0), (th[i + 1], 0.0), (th[i + 1], -0.3), (th[i], -0.3)):
-                q_.append((cx_ + (ax_ + k_) * math.cos(t_), cy_ + (ay_ + k_) * math.sin(t_), Z(0.015)))
-            face("g5_ring_paint", q_, UP)
-    print("Gate 5 deck rings:", n_rings, "of", len(RINGS_PX))
+        n_ = len(P_)
+        nrm = []
+        for i_ in range(n_):
+            t_ = P_[(i_ + 1) % n_] - P_[i_ - 1]
+            o_ = np.array([t_[1], -t_[0]]) / np.linalg.norm(t_)
+            nrm.append(o_ if np.dot(o_, P_[i_] - c_) > 0 else -o_)
+        for i_ in range(n_):
+            k_ = (i_ + 1) % n_
+            q_ = [P_[i_] + nrm[i_] * 0.15, P_[k_] + nrm[k_] * 0.15, P_[k_] - nrm[k_] * 0.15, P_[i_] - nrm[i_] * 0.15]
+            face("g5_ring_paint", [(*p_, Z(0.015)) for p_ in q_], UP)
+    print("Gate 5 deck rings:", n_rings, "of", len(RINGS))
 
     # ------------------------------------------------------------ hand over to Blender
     data = {"parts": g.parts, "tile": TILE, "text": TEXT, "tex": TEX, "out": OUT, "nrm": NRM}
