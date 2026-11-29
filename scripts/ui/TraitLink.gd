@@ -1,6 +1,6 @@
 class_name TraitLink
 extends RefCounted
-## One way for a trait's or line synergy's name to explain itself (director,
+## One way for a Football DNA's or line synergy's name to explain itself (director,
 ## 2026-10-19: "can we hover on traits and it shows us their effects?"). On a
 ## computer, hovering the name shows its effect; on every device, tapping it opens
 ## a small sheet with what it does in exact terms and what earns it (a synergy:
@@ -48,6 +48,8 @@ static func earn_text(key: String) -> String:
 	if key == "wet_weather":
 		return "Earned with Contested ball %d and kicking and handballing together %d or better." % [
 				int(Traits.WET_WEATHER["contested_ball"]), int(Traits.WET_WEATHER["disposal"])]
+	if FootballDNA.CURATED.has(key) or FootballDNA.FLAVOUR.has(key):
+		return CURATED_TEXT
 	var d: Dictionary = Traits.DEFS.get(key, {})
 	if d.is_empty():
 		return ""
@@ -64,11 +66,44 @@ static func earn_text(key: String) -> String:
 		if bool(d.get("own_role", false)):
 			who += " by trade"
 	var small := " Only for a small player (Marking under 52)." if bool(d.get("small", false)) else ""
+	var dna: Dictionary = FootballDNA.LINES.get(key, {})
+	if not dna.is_empty():
+		var lines: Array = dna["lines"]
+		return "%s%s.%s Bronze at %s, Silver %s, Gold %s, Hall of Fame %s. %s %s" % [
+				_dna_stat(str(dna["stat"]), stat), who, small, _num(lines[3]), _num(lines[2]),
+				_num(lines[1]), _num(lines[0]), GAMES_TEXT, CAP_TEXT]
 	return "Earned at %s %d or better%s.%s %s" % [stat, int(d["min"]), who, small, CAP_TEXT]
 
 
-## The five-trait cap, on every earned trait's sheet (director, 2026-11-12).
-const CAP_TEXT := "A player carries up to five traits, the five cleared by the most: this one is lost when the stat drops below the line, or when a sixth trait clears its line by more."
+## What a DNA's line reads, in football words.
+static func _dna_stat(stat: String, label: String) -> String:
+	match stat:
+		"ruck_mobility":
+			return "Contested ball, work rate and marking together"
+		"gorilla":
+			return "Contested marking and strength together"
+		"leading":
+			return "Marking and forward craft together"
+		"possessions":
+			return "Possessions a game over a season of 8 games or more"
+		"line_breaking":
+			return "Metres gained a game, plus 40 for each bounce, over a season of 8 games or more"
+		"rebound50s":
+			return "Rebound 50s a game over a season of 8 games or more"
+	return label
+
+
+static func _num(v) -> String:
+	var f := float(v)
+	return str(int(f)) if is_equal_approx(f, roundf(f)) else "%.1f" % f
+
+
+## Career games cap every tier (director, #2344 sign-off, 2026-11-29).
+const GAMES_TEXT := "Career games cap the tier: Bronze needs 25, Silver 50, Gold 100, Hall of Fame 200, and Legend 300 games at the Hall of Fame line."
+## The five-DNA cap, on every earned sheet (director, 2026-11-12; Football DNA 2026-11-29).
+const CAP_TEXT := "A player carries five Football DNA at most: his list ones first, then the highest tiers."
+## Curated Football DNA: born with it, or earned over seasons.
+const CURATED_TEXT := "Born with it or earned over seasons. It climbs a tier after a strong season and can slip after 30."
 
 
 ## The sheet's words, top to bottom: [title, kind, effect, rule lines...].
@@ -83,7 +118,7 @@ static func sheet_lines(key: String) -> Array:
 		out.append(Traits.SYNERGY_CAP_NOTE)
 	else:
 		# A weakness says so in words, not in BAD alone.
-		out.append("Weakness" if Traits.is_bad(key) else "Trait")
+		out.append("Weakness" if Traits.is_bad(key) else "Football DNA")
 		out.append(Traits.text(key))
 		var e := earn_text(key)
 		if e != "":

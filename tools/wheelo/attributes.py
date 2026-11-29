@@ -94,8 +94,10 @@ ATTRS = ["speed", "endurance", "strength", "work_rate",
 # and Work Rate are worked out on their own below.
 RECIPES = {
     # Director 2026-11-27: "Use the 40/30/30 blend (TOG%, uncontested
-    # possessions, pressure acts)"; re-scaled in rate().
-    "endurance": [("TimeOnGround", 40), ("uncontested_poss", 30), ("PressureActs", 30)],
+    # possessions, pressure acts)"; pressure acts taken out 2026-11-29 (master
+    # sign-off, #2344: "pressure acts are counted once (pressure only)").
+    # Re-scaled in rate().
+    "endurance": [("TimeOnGround", 40), ("uncontested_poss", 30)],
     "kicking": [("KickingEfficiency", 50), ("KickMetresGainedPerKick", 50)],
     "handballing": [("HandballEfficiency", 60), ("HandballMetresGained", 40)],
     "marking": [("uncontested_marks", 100)],
@@ -126,10 +128,28 @@ METRICS = {
     # Work Rate and the speed bump.
     "Bounces": "count", "io50": "count", "uncontested_poss": "count",
 }
+# Goalkicking's lean to the position average (director, 2026-11-28, ratings
+# fix 3: "SHRINK_SHOTS 14 -> 60"): 25 lucky shots no longer read 94. Only the
+# attributes use it; model.SHRINK_SHOTS (the old ratings and the draftee
+# ranges) is unchanged.
+ATTR_SHRINK_SHOTS = 60.0
 SAMPLE = {"ContestOffensiveWinPercentage": ("_off_n", M.SHRINK_CONTESTS),
-          "def_win": ("_def_n", M.SHRINK_CONTESTS), "shot_quality": ("_shots", M.SHRINK_SHOTS)}
+          "def_win": ("_def_n", M.SHRINK_CONTESTS), "shot_quality": ("_shots", ATTR_SHRINK_SHOTS)}
+# Fix 3's second half: goalkicking and disposal efficiency are two seasons (goalkicking per shot),
+# the rated season twice and the one before once, where he played both
+# (Wheelo seasons only).
+TWO_SEASON = ["shot_quality", "KickingEfficiency", "HandballEfficiency"]
+# Fix 4a (director, 2026-11-28): for a player under 188 cm, forward craft is
+# goals 70, marks inside 50 20, marks on the lead 10; goalkicking stays
+# accuracy only.
+SMALL_CM = 188.0
+SMALL_FORWARD_CRAFT = [("Goals_Avg", 70), ("MarksInside50", 20), ("MarksOnLead", 10)]
+# Second lines the director set by hand (2026-11-28): club, first, last -> line.
+SECOND_LINE_SET = {("MEL", "Koltyn", "Tholstrup"): "MID"}
 
-WORK_RATE = [("PressureActs", 30), ("Bounces", 25), ("io50", 25), ("uncontested_poss", 20)]
+# Pressure acts out (director 2026-11-29, master sign-off #2344): they count
+# once, in Pressure.
+WORK_RATE = [("Bounces", 25), ("io50", 25), ("uncontested_poss", 20)]
 
 SPEED_LO_KMH, SPEED_LO = 32.5, 70.0
 SPEED_HI_KMH, SPEED_HI = 36.0, 98.0
@@ -193,6 +213,7 @@ class Season:
         self.rows = W.seasons().get(year, [])
         self.matcher = W.Matcher(year)        # also sets row["club"]
         self.m = {id(r): inputs(r) for r in self.rows}
+        self.by_pid = {r["PlayerId"]: self.m[id(r)] for r in self.rows if r.get("PlayerId")}
         self._scale([(self.m[id(r)], r["pos"]) for r in self.rows if (r.get("Matches") or 0) >= M.NORM_GAMES])
         self.club_games = defaultdict(float)
         for r in self.rows:
@@ -477,6 +498,32 @@ def blend(s: Season, m: dict, pos: str, recipe) -> float | None:
     return sum(x * w for x, w in got) / tw if got else None
 
 
+def two_seasons(year: int, pid, m: dict) -> dict:
+    """His metrics with TWO_SEASON blended 2:1 with the season before, where
+    he has a value in both (Wheelo seasons only). The shots add up, so the
+    lean to the average weighs both seasons' shots."""
+    if pid is None or year - 1 < W.FIRST or year > W.LAST:
+        return m
+    prev = season(year - 1).by_pid.get(pid)
+    if not prev:
+        return m
+    out = dict(m)
+    for k in TWO_SEASON:
+        a, b = m.get(k), prev.get(k)
+        if a is None or b is None:
+            continue
+        if k == "shot_quality":
+            # Per shot, the rated season's shots counting twice: 25 shots
+            # this year do not outweigh 76 the year before.
+            na, nb = 2.0 * (m.get("_shots") or 0.0), prev.get("_shots") or 0.0
+            if na + nb > 0:
+                out[k] = (a * na + b * nb) / (na + nb)
+                out["_shots"] = (m.get("_shots") or 0.0) + nb
+        else:
+            out[k] = (2.0 * a + b) / 3.0
+    return out
+
+
 def least_squares(X, y):
     """Normal equations, Gauss-Jordan (a handful of columns)."""
     n = len(X[0])
@@ -674,7 +721,12 @@ def rate(players, missed, data_season: int, ref: dict | None = None):
         s = season(year)
         m, pos = got["m"], got["pos"] or nearest_position(year, r)
         h, kg = _f(body.get("height_cm")), _f(body.get("weight_kg"))
+        m = two_seasons(year, got.get("id"), m)
         a01 = {k: blend(s, m, pos, rec) for k, rec in s.RECIPES.items()}
+        if year >= W.FIRST and h and h < SMALL_CM:
+            fc = blend(s, m, pos, SMALL_FORWARD_CRAFT)
+            if fc is not None:
+                a01["forward_craft"] = fc
         for key, metric in (("_cp", s.CP), ("_bo", s.BOUNCES), ("_pa", s.PRESSURE_ACTS)):
             a01[key] = s.unit(m, pos, metric) if s.keeps(metric) else UNKEPT
         a01["_wr"] = blend(s, m, pos, s.WORK_RATE)
@@ -683,7 +735,8 @@ def rate(players, missed, data_season: int, ref: dict | None = None):
         nm = W.norm(r["first"] + r["last"])
         rows.append({"r": r, "row": got.get("row"), "year": year, "pos": pos, "h": h, "kg": kg, "a01": a01,
                      "games": got["games"],
-                     "line2": second_line(got["id"], pos, data_season) if year >= W.FIRST else "",
+                     "line2": SECOND_LINE_SET.get((r["club"], r["first"], r["last"]))
+                     or (second_line(got["id"], pos, data_season) if year >= W.FIRST else ""),
                      "kmh": gps.get((nm, r["club"])) or gps.get(nm),
                      "sprint": sprint.get((nm, r["club"])) or sprint.get(nm)})
     wr_measured = any(p["a01"]["_wr"] is not None for p in rows)

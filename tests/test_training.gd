@@ -664,7 +664,7 @@ func _test_training_news() -> void:
 	var q: Dictionary = GameState.my_list[0]
 	GameState.last_training_report = {"auto": {"rises": [], "traits": [], "lost": [[str(q["id"]), "engine"]], "at_pot": []}}
 	var lost_line := GameState.training_summary_line()
-	_check(lost_line.contains("lost Engine") and lost_line.contains("five traits"),
+	_check(lost_line.contains("lost Engine") and lost_line.contains("five Football DNA"),
 			"A trait lost to the five-trait cap is announced (%s)" % lost_line)
 
 
@@ -945,7 +945,8 @@ func _test_unicorn() -> void:
 	var er: Dictionary = Traits.SYNERGIES["engine_room"]["needs"]
 	var bulls := []
 	for i in range(int(er["bull"]) - 1):
-		bulls.append({"id": "B%d" % i, "role": "MID", "attr": {"contested_ball": 99}})
+		# Bronze bulls (Football DNA's ramp): one short of the count is under its start.
+		bulls.append({"id": "B%d" % i, "role": "MID", "gm": 250, "attr": {"contested_ball": 60}})
 	_check(not Traits.active(bulls).has("engine_room"), "One contested bull short is not an Engine room")
 	var with_u := Traits.active(bulls + [u])
 	_check(with_u.has("engine_room"), "A Unicorn fills the missing bull (%s)" % str(with_u))
@@ -954,16 +955,20 @@ func _test_unicorn() -> void:
 	var ts: Dictionary = Traits.SYNERGIES["tall_small"]["needs"]
 	var fwds := []
 	for i in range(int(ts["aerial"])):
-		fwds.append({"id": "A%d" % i, "role": "FWD", "attr": {"contested_marking": 99}})
+		fwds.append({"id": "A%d" % i, "role": "FWD", "gm": 250, "attr": {"contested_marking": 99}})
 	for i in range(int(ts["crumber"]) - 1):
-		fwds.append({"id": "C%d" % i, "role": "FWD", "attr": {"forward_craft": 99, "contested_marking": Traits.SMALL_MAX_CM - 8}})
+		fwds.append({"id": "C%d" % i, "role": "FWD", "gm": 250, "attr": {"forward_craft": 38, "contested_marking": Traits.SMALL_MAX_CM - 8}})
 	var u_mid := u.duplicate(true)
 	u_mid["id"] = "U2"
-	_check(not Traits.active(fwds + [u_mid]).has("tall_small"), "A Unicorn in the midfield cannot fill a forward-line synergy")
+	# One Bronze crumber short already runs it partly (the ramp): the Unicorn
+	# lifts it only playing forward.
+	var lv0 := float(Traits.levels(fwds).get("tall_small", 0.0))
+	_check(is_equal_approx(float(Traits.levels(fwds + [u_mid]).get("tall_small", 0.0)), lv0),
+			"A Unicorn in the midfield cannot fill a forward-line synergy")
 	var u_fwd := u.duplicate(true)
 	u_fwd["role"] = "FWD"
 	u_fwd["own_role"] = "MID"
-	_check(Traits.active(fwds + [u_fwd]).has("tall_small"), "Playing forward, he can")
+	_check(float(Traits.levels(fwds + [u_fwd]).get("tall_small", 0.0)) > lv0, "Playing forward, he can")
 
 
 ## Rival clubs learn positions too, up to PROJECT_MAX at once, by the same
@@ -1010,6 +1015,9 @@ func _test_pass_margin_tightened() -> void:
 	for q in GameState.my_list:
 		for j in GameState.learnable_jobs(q):
 			var at := Rating.spot_position(Rating.apos_of(q), str(GameState.LEARN_JOBS[j]["role"]))
+			# Not a line he already plays (decision 3: his headline is the best of them).
+			if Rating.second_lines(q).has(str(GameState.LEARN_JOBS[j]["role"])):
+				continue
 			if cand.is_empty() and at != Rating.apos_of(q):
 				cand = q
 				job = str(j)

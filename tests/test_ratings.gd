@@ -76,42 +76,39 @@ func _test_weights() -> void:
 
 
 ## The weights are shares: every attribute at 60 is a weighted sum of 60 at
-## every position, which the stretch reads as 72.
+## every position, which the scale reads at that position.
 func _test_flat_reads_flat() -> void:
 	for x in [30, 60, 90]:
 		for apos in Rating.POSITIONS:
 			_check(is_equal_approx(Rating.raw_of(_flat(x), apos), float(x))
-					and Rating.of_attrs(_flat(x), apos) == int(round(Rating.stretch(float(x)))),
+					and Rating.of_attrs(_flat(x), apos) == int(round(Rating.stretch(float(x), apos))),
 					"a flat %d is a weighted sum of %d as a %s, OVR %d" % [x, x, apos, Rating.of_attrs(_flat(x), apos)])
 
 
-## The director's stretch (2026-11-26): replacement level 53 reads 62, a solid
-## regular 60 reads 72, a star 67 reads 80-82, a generational superstar 72
-## reads 89-92; never down, and the same curve run backwards.
+## The scale (director, master sign-off on #2344, 2026-11-29): one shared
+## slope K, each position on its own average MU. A position's average regular
+## reads 70 everywhere, ten weighted points more read 81.5 everywhere, never
+## down, and the same line run backwards, within 25-99.
 func _test_stretch() -> void:
-	_check(Rating.of_attrs(_flat(53), "Midfielder") == 62, "a weighted sum of 53 reads 62 (%d)" % Rating.of_attrs(_flat(53), "Midfielder"))
-	_check(Rating.of_attrs(_flat(60), "Midfielder") == 72, "60 reads 72 (%d)" % Rating.of_attrs(_flat(60), "Midfielder"))
-	var star := Rating.of_attrs(_flat(67), "Midfielder")
-	_check(star >= 80 and star <= 82, "67 reads a star's 80-82 (%d)" % star)
-	var great := Rating.of_attrs(_flat(72), "Midfielder")
-	_check(great >= 89 and great <= 92, "72 reads a generational 89-92 (%d)" % great)
-	_check(int(round(Rating.stretch(63.5))) == 77, "the worked example: 63.5 reads 77 (%.1f)" % Rating.stretch(63.5))
-	var past := Rating.of_attrs(_flat(76), "Midfielder")
-	_check(past >= 90 and past <= 93, "past a generational sum the climb flattens: 76 reads %d" % past)
-	_check(int(round(Rating.stretch(86.8))) == 99, "the best season on record (86.8) reads 99 (%.1f)" % Rating.stretch(86.8))
+	_check(is_equal_approx(Rating.K, 1.15), "the shared slope is 1.15 (%.2f)" % Rating.K)
+	for apos in Rating.POSITIONS:
+		var mu := float(Rating.MU[apos])
+		_check(is_equal_approx(Rating.stretch(mu, apos), 70.0), "a %s's average regular reads 70" % apos)
+		_check(is_equal_approx(Rating.stretch(mu + 10.0, apos), 81.5), "a %s ten weighted points above average reads 81.5" % apos)
+		_check(is_equal_approx(Rating.stretch(mu + 20.0, apos), 93.0), "a %s twenty above reads 93 (Gawn's 2026)" % apos)
 	var up := true
 	var back := true
 	var last := -1.0
 	for i in range(100, 990):
 		var raw := float(i) / 10.0
-		var o := Rating.stretch(raw)
+		var o := Rating.stretch(raw, "Ruck")
 		up = up and o >= last
 		last = o
-		if o > 1.0 and o < 99.0:
-			back = back and absf(Rating.unstretch(o) - raw) < 0.001
-	_check(up, "the stretch never reads a bigger sum lower")
+		if o > Rating.OVR_MIN and o < Rating.OVR_MAX:
+			back = back and absf(Rating.unstretch(o, "Ruck") - raw) < 0.001
+	_check(up, "the scale never reads a bigger sum lower")
 	_check(back, "unstretch runs it backwards")
-	_check(Rating.stretch(1.0) == 1.0 and Rating.stretch(99.0) == 99.0, "it stays within 1-99")
+	_check(Rating.stretch(1.0, "Midfielder") == 25.0 and Rating.stretch(99.0, "Midfielder") == 99.0, "it stays within 25-99")
 
 
 ## Raising an attribute lifts a position by its weight, and leaves a position
@@ -125,7 +122,7 @@ func _test_weighted_only() -> void:
 			var a := _flat(50)
 			a[k] = 90
 			var got := Rating.of_attrs(a, apos)
-			var want := int(round(Rating.stretch(50.0 + 40.0 * float(w.get(k, 0)) / 100.0)))
+			var want := int(round(Rating.stretch(50.0 + 40.0 * float(w.get(k, 0)) / 100.0, apos)))
 			if got != want:
 				_check(false, "%s at 90 makes a %s %d, want %d" % [k, apos, got, want])
 			elif w.has(k):
@@ -246,14 +243,18 @@ func _test_dual_roles() -> void:
 	_check(str(wright.get("apos", "")) == "Ruck" and str(wright.get("role2", "")) == "FWD",
 			"Peter Wright is a ruck with a second line forward")
 	_check(Rating.line_cut(wright, "FWD") == 0.0, "no cut for him up forward (%.2f)" % Rating.line_cut(wright, "FWD"))
-	_check(Rating.at_line(wright, "FWD") == Rating.of_attrs(wright["attr"], "Key Forward"),
-			"up forward he counts as a key forward (%d)" % Rating.at_line(wright, "FWD"))
-	_check(int(Rating.ovr(wright)) == Rating.of_attrs(wright["attr"], "Key Forward")
+	# Decision 3: in a learned line he counts as the line's position he rates
+	# best at. On the locked scale (each position on its own average) that is
+	# the forward line's best for him, whichever forward position it is.
+	var fwd := Rating.best_in_line(wright["attr"], "FWD")
+	_check(Rating.at_line(wright, "FWD") == fwd and fwd >= Rating.of_attrs(wright["attr"], "Key Forward"),
+			"up forward he counts as the forward line's best for him (%d)" % Rating.at_line(wright, "FWD"))
+	_check(int(Rating.ovr(wright)) == fwd
 			and int(Rating.ovr(wright)) > Rating.of_attrs(wright["attr"], "Ruck"),
-			"his headline OVR is his key forward OVR (%d), not his ruck OVR (%d)" % [
+			"his headline OVR is his forward OVR (%d), not his ruck OVR (%d)" % [
 					int(Rating.ovr(wright)), Rating.of_attrs(wright["attr"], "Ruck")])
 	var card := PlayerSheet.line_ratings_text(wright)
-	_check(card == "Forward %d, Ruck %d." % [Rating.of_attrs(wright["attr"], "Key Forward"), Rating.of_attrs(wright["attr"], "Ruck")],
+	_check(card == "Forward %d, Ruck %d." % [fwd, Rating.of_attrs(wright["attr"], "Ruck")],
 			"his card shows both lines, best first (%s)" % card)
 	_check(str(jackson.get("role2", "")) == "FWD",
 			"Luke Jackson's goals (%s in %s games) make him a ruck-forward" % [jackson.get("gl"), jackson.get("gm")])
@@ -307,8 +308,8 @@ func _test_team_strength_reads_the_cut() -> void:
 func _test_work_rate_in_match() -> void:
 	# Measured first, before the sides below change their players. The neutral
 	# point is the picked sides' average, not the list's (issue #2344): the 18
-	# clubs' auto-picked 18 average 41.9 before the day's tiredness, 41.35 as the
-	# match reads them.
+	# clubs' auto-picked 18 average 39.8 before the day's tiredness since pressure acts
+	# were counted once (2026-11-29; 41.9 before).
 	var total := 0.0
 	var count := 0
 	for code in GameDB.club_order:

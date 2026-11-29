@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cepl5t7fa476x"
+
+[deps]
+
+files=["res://data/football_dna_curated.first.translation", "res://data/football_dna_curated.last.translation", "res://data/football_dna_curated.dna.translation", "res://data/football_dna_curated.tier.translation", "res://data/football_dna_curated.note.translation"]
+
+source_file="res://data/football_dna_curated.csv"
+dest_files=["res://data/football_dna_curated.first.translation", "res://data/football_dna_curated.last.translation", "res://data/football_dna_curated.dna.translation", "res://data/football_dna_curated.tier.translation", "res://data/football_dna_curated.note.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

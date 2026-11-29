@@ -2,7 +2,7 @@ class_name Rating
 extends RefCounted
 ## A player's OVR, read through one door (Director Bible 4.2.30a,
 ## docs/RATING_REBUILD.md §3): "Make OVR Strictly a Read-Only Derived Output".
-## OVR at a position = the stretch (STRETCH) of Σ weight × attribute ÷ 100,
+## OVR at a position = 70 + K × (Σ weight × attribute ÷ 100 - MU[position]),
 ## rounded, his AFL position's weights unless a position is named. Worked out
 ## whenever it is read, never saved, never fed back into anything that sets an
 ## attribute.
@@ -15,25 +15,17 @@ extends RefCounted
 const POSITIONS := ["Key Defender", "Gen. Defender", "Midfielder", "Mid-Forward", "Gen. Forward",
 		"Key Forward", "Ruck"]
 
-## §3, the starting weights (each position sums to 100). Durability weighs 0
-## (priced in Worth); Work Rate has none until step 8 measures the weights.
+## The locked weights (director, #2344: weights B with the re-checked forward
+## weights, signed off 2026-11-29). Each position sums to 100. Durability
+## weighs 0 (priced in Worth).
 const WEIGHTS := {
-	"Key Defender": {"speed": 5, "endurance": 4, "strength": 10, "kicking": 8, "handballing": 3, "marking": 5,
-			"contested_marking": 15, "one_on_one": 25, "reading_play": 15, "pressure": 5, "discipline": 5},
-	"Gen. Defender": {"speed": 10, "endurance": 6, "kicking": 15, "handballing": 7, "marking": 10,
-			"contested_marking": 5, "one_on_one": 12, "vision": 4, "reading_play": 18, "pressure": 8,
-			"discipline": 5},
-	"Midfielder": {"speed": 6, "endurance": 10, "strength": 6, "kicking": 12, "handballing": 12, "marking": 4,
-			"contested_ball": 22, "goalkicking": 3, "vision": 10, "pressure": 12, "discipline": 3},
-	"Mid-Forward": {"speed": 8, "endurance": 5, "kicking": 10, "handballing": 6, "marking": 6,
-			"contested_ball": 12, "goalkicking": 12, "vision": 12, "pressure": 12, "forward_craft": 14,
-			"discipline": 3},
-	"Gen. Forward": {"speed": 10, "endurance": 4, "kicking": 5, "marking": 10, "contested_marking": 5,
-			"goalkicking": 18, "vision": 10, "pressure": 14, "forward_craft": 20, "discipline": 4},
-	"Key Forward": {"endurance": 4, "strength": 10, "kicking": 5, "marking": 10, "contested_marking": 25,
-			"goalkicking": 20, "pressure": 4, "forward_craft": 18, "discipline": 4},
-	"Ruck": {"endurance": 8, "strength": 12, "handballing": 5, "contested_marking": 10, "contested_ball": 15,
-			"ruck": 40, "pressure": 5, "discipline": 5},
+	"Key Defender": {"one_on_one": 17, "reading_play": 17, "speed": 11, "handballing": 10, "contested_marking": 10, "strength": 8, "kicking": 8, "marking": 8, "pressure": 5, "discipline": 4, "endurance": 2},
+	"Gen. Defender": {"reading_play": 21, "speed": 14, "pressure": 11, "kicking": 11, "one_on_one": 7, "handballing": 7, "discipline": 6, "marking": 6, "vision": 6, "work_rate": 5, "contested_marking": 3, "endurance": 3},
+	"Midfielder": {"contested_ball": 21, "handballing": 12, "pressure": 12, "kicking": 11, "speed": 8, "marking": 7, "endurance": 7, "vision": 6, "work_rate": 5, "discipline": 4, "goalkicking": 4, "strength": 3},
+	"Mid-Forward": {"forward_craft": 18, "pressure": 12, "vision": 11, "contested_ball": 10, "kicking": 10, "speed": 10, "goalkicking": 9, "work_rate": 6, "marking": 5, "handballing": 4, "discipline": 3, "endurance": 2},
+	"Gen. Forward": {"forward_craft": 18, "pressure": 18, "goalkicking": 13, "marking": 9, "speed": 9, "contested_marking": 8, "kicking": 8, "vision": 7, "work_rate": 5, "discipline": 3, "endurance": 2},
+	"Key Forward": {"contested_marking": 25, "forward_craft": 22, "goalkicking": 21, "marking": 12, "discipline": 6, "kicking": 5, "strength": 5, "endurance": 2, "pressure": 2},
+	"Ruck": {"ruck": 44, "work_rate": 13, "strength": 11, "contested_ball": 8, "pressure": 7, "discipline": 6, "contested_marking": 5, "endurance": 4, "handballing": 2}
 }
 
 ## Out of position (§2, director 2026-11-25): the share taken off his
@@ -159,25 +151,25 @@ static func at(p: Dictionary, apos: String) -> int:
 	return of_attrs(p.get("attr", {}), apos)
 
 
-## The stretch (director 2026-11-26, question box): "Keep the 17 attributes
-## untouched on the 1-99 scale, and apply a clean monotonic stretch curve
-## inside Rating.ovr() when computing the derived OVR number". [weighted sum,
-## OVR] points, a straight line between each pair and the end segments' slopes
-## past the ends, within 1-99: replacement level 53 reads 62, a solid AFL
-## regular 60 reads 72, a star or All-Australian 67 reads 81, a generational
-## superstar (2025 Bontempelli) "~72+ raw" reads 89-92: from 72 the climb
-## flattens to the best season on record (Jonathan Brown 2006, 86.8), 99.
-## Example: a weighted sum of 63.5 reads 72 + 3.5 x 9 / 7 = 76.5, OVR 77;
-## Wayne Carey's 1999 (82.3) reads 90 + 10.3 x 0.6 = 96.2, OVR 96.
-const STRETCH := [[53.0, 62.0], [60.0, 72.0], [67.0, 81.0], [72.0, 90.0], [87.0, 99.0]]
+## The OVR scale (director, master sign-off on #2344, 2026-11-29): one shared
+## league slope, each position on its own average. OVR = 70 + K x (weighted
+## sum - MU[position]), rounded, within 25-99. MU is the mean weighted sum of
+## that position's 2026 regulars (8+ games) on the locked weights; a position's
+## average regular reads 70 and every position climbs at the same rate.
+## Example: Max Gawn's Ruck sum of 74.4 reads 70 + 1.15 x 20.0 = 93.
+const K := 1.15
+const MU := {"Key Defender": 59.9539, "Gen. Defender": 55.9041, "Midfielder": 54.9042, "Mid-Forward": 49.8573,
+		"Gen. Forward": 48.9361, "Key Forward": 59.5533, "Ruck": 54.3793}
+const OVR_MIN := 25.0
+const OVR_MAX := 99.0
 
 
 ## The OVR these attributes make at `apos`.
 static func of_attrs(a: Dictionary, apos: String) -> int:
-	return int(round(stretch(raw_of(a, apos))))
+	return int(round(stretch(raw_of(a, apos), apos)))
 
 
-## The weighted sum the stretch reads: Σ weight × attribute ÷ 100.
+## The weighted sum the scale reads: Σ weight × attribute ÷ 100.
 static func raw_of(a: Dictionary, apos: String) -> float:
 	var w: Dictionary = WEIGHTS.get(apos, WEIGHTS["Midfielder"])
 	var total := 0.0
@@ -186,37 +178,19 @@ static func raw_of(a: Dictionary, apos: String) -> float:
 	return total / 100.0
 
 
-## The OVR (unrounded) a weighted sum reads.
-static func stretch(raw: float) -> float:
-	var i := _segment(raw, 0)
-	var a: Array = STRETCH[i]
-	return clampf(float(a[1]) + (raw - float(a[0])) * _rise(i), 1.0, 99.0)
+## The OVR (unrounded) a weighted sum reads at `apos`.
+static func stretch(raw: float, apos := "Midfielder") -> float:
+	return clampf(70.0 + K * (raw - float(MU.get(apos, MU["Midfielder"]))), OVR_MIN, OVR_MAX)
 
 
-## The weighted sum that reads `ovr` (the stretch run backwards).
-static func unstretch(ovr: float) -> float:
-	var i := _segment(ovr, 1)
-	var a: Array = STRETCH[i]
-	return float(a[0]) + (ovr - float(a[1])) / _rise(i)
+## The weighted sum at `apos` that reads `ovr` (the scale run backwards).
+static func unstretch(ovr: float, apos := "Midfielder") -> float:
+	return float(MU.get(apos, MU["Midfielder"])) + (ovr - 70.0) / K
 
 
-## OVR a weighted point is worth at this weighted sum: 1.43 below a solid
-## regular, 1.29 up to a star, 1.8 up to a generational one, 0.6 past him.
-static func slope(raw: float) -> float:
-	return _rise(_segment(raw, 0))
-
-
-static func _segment(x: float, col: int) -> int:
-	var i := 0
-	while i < STRETCH.size() - 2 and x > float(STRETCH[i + 1][col]):
-		i += 1
-	return i
-
-
-static func _rise(i: int) -> float:
-	var a: Array = STRETCH[i]
-	var b: Array = STRETCH[i + 1]
-	return (float(b[1]) - float(a[1])) / (float(b[0]) - float(a[0]))
+## OVR a weighted point is worth: K at every level and position.
+static func slope(_raw := 0.0) -> float:
+	return K
 
 
 ## These attributes moved evenly, whole points, every one but Discipline

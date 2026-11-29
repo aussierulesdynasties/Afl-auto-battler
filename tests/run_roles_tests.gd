@@ -167,7 +167,7 @@ func _test_selection_tests() -> void:
 	var lock := func(n: int) -> Array:
 		var out := []
 		for i in range(n):
-			out.append({"id": "lk%d" % i, "role": "MID", "attr": {"pressure": Traits.DEFS["lockdown"]["min"] + 5, "discipline": 50}})
+			out.append({"id": "lk%d" % i, "role": "MID", "gm": 250, "attr": {"pressure": Traits.DEFS["lockdown"]["min"] + 5, "discipline": 50}})
 		return out
 	_check(Traits.short_text(lock.call(2)) == "Lockdown unit: 1 lockdown player short.",
 			"One traited player missing says which synergy and what it's short: %s" % Traits.short_text(lock.call(2)))
@@ -178,7 +178,7 @@ func _test_selection_tests() -> void:
 			"Two or more short says nothing")
 	var guide_copy := ""
 	for t in load("res://scripts/ui/StatGuide.gd").TOPICS:
-		if str(t[0]) == "Traits and synergies":
+		if str(t[0]) == "Football DNA and synergies":
 			guide_copy = str(t[1])
 	_check(guide_copy.contains("when one is a player short") and guide_copy.contains(Traits.short_text(lock.call(2)).trim_suffix(".")),
 			"The Stat Guide says what Selection shows, in the same words")
@@ -219,17 +219,30 @@ func _test_selection_tests() -> void:
 				"Back closes the synergy guide first")
 		await _settle()
 	# Complete synergy: one tap switches it on, says who came in, and can be
-	# undone (director, 2026-10-07). Melbourne can complete its Supply line.
+	# undone (director, 2026-10-07).
 	(ui.find_child("SynergyRules", true, false) as Button).emit_signal("pressed")
 	await _settle()
-	var complete: Button = ui.find_child("Complete_supply_line", true, false)
-	var blocked: Node = ui.find_child("CompleteWhy_engine_room", true, false)
-	_check(complete != null and not complete.disabled and blocked != null,
+	# Which synergies the list can complete follows its Football DNA, so the
+	# first one it can complete is used, and any one it can't.
+	var complete: Button = null
+	var blocked: Node = null
+	var done_label := ""
+	for key in Traits.SYNERGIES:
+		var cb: Button = ui.find_child("Complete_" + str(key), true, false)
+		if complete == null and cb != null and not cb.disabled:
+			complete = cb
+			done_label = str(Traits.SYNERGIES[key]["label"])
+		if blocked == null:
+			blocked = ui.find_child("CompleteWhy_" + str(key), true, false)
+	_check(complete != null and blocked != null,
 			"The guide offers Complete where the list can, and says why where it can't")
+	if complete == null:
+		ui.call("handle_back")
+		await _settle()
 	if complete != null:
 		complete.emit_signal("pressed")
 		await _settle()
-		_check(_screen_text(ui).contains("Supply line on:") and ui.find_child("UndoPick", true, false) != null,
+		_check(_screen_text(ui).contains("%s on:" % done_label) and ui.find_child("UndoPick", true, false) != null,
 				"Completing it changes the side, says who came in, and offers Undo")
 		(ui.find_child("UndoPick", true, false) as Button).emit_signal("pressed")
 		await _settle()

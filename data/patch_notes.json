@@ -9,7 +9,7 @@
 		"Build your own game plan on the Coaching screen: pick one strength and one cost, and name it.",
 		"Full time tells you what each of your calls led to.",
 		"Every draftee shows a real AFL player he plays like.",
-		"Players can earn up to five traits.",
+		"Players can earn up to five Football DNA.",
 		"The papers' pre-season ladder has a line on every club, and your practice match can move you a place or two.",
 		"Your press interview comes before the draft, in the press room."
 	],
@@ -45,10 +45,10 @@
 	],
 	"1.0.20": [
 		"Player ratings are rebuilt from real match stats: 16 skills, each judged against the player's own position.",
-		"Every start rates players on their last three seasons, and traits such as Crumber and Hothead follow the new ratings.",
+		"Every start rates players on their last three seasons, and Football DNA such as Crumber, and Hothead, follow the new ratings.",
 		"The 3D match view has real turf, with blades of grass and mown stripes that change with the weather and the time of day.",
 		"Defenders chip the ball around their own 50, forwards tackle more inside theirs, and players run around each other, never through.",
-		"Synergies follow the 18 on the ground, every trait does what its card says, and each game plan has a plan that beats it.",
+		"Synergies follow the 18 on the ground, every Football DNA does what its card says, and each game plan has a plan that beats it.",
 		"Real-lists starts open with that year's off-season, and in Legacy you pick who goes after the Fitzroy merger."
 	],
 	"1.0.21": [

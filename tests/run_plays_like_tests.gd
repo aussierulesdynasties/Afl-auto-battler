@@ -106,7 +106,7 @@ func _run() -> void:
 
 ## A player with every rated attribute at `base`, then `bumps` added.
 func _man(id: String, role: String, cm: float, pot: int, bumps := {}, base := 45) -> Dictionary:
-	# 45 everywhere reads about OVR 51 (Rating.stretch), under every ceiling these tests give.
+	# 45 everywhere reads about OVR 59 as a Midfielder (Rating.stretch), under every ceiling these tests give.
 	var a := {}
 	for key in Pr.ATTR_KEYS:
 		a[key] = base + int(bumps.get(key, 0))

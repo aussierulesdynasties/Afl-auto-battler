@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://yrsr1jnrdyb3"
+
+[deps]
+
+files=["res://data/football_dna_2026.first.translation", "res://data/football_dna_2026.last.translation", "res://data/football_dna_2026.games.translation", "res://data/football_dna_2026.possessions.translation", "res://data/football_dna_2026.metres.translation", "res://data/football_dna_2026.bounces.translation", "res://data/football_dna_2026.rebound50s.translation"]
+
+source_file="res://data/football_dna_2026.csv"
+dest_files=["res://data/football_dna_2026.first.translation", "res://data/football_dna_2026.last.translation", "res://data/football_dna_2026.games.translation", "res://data/football_dna_2026.possessions.translation", "res://data/football_dna_2026.metres.translation", "res://data/football_dna_2026.bounces.translation", "res://data/football_dna_2026.rebound50s.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

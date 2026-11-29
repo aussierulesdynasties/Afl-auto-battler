@@ -215,8 +215,8 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	top_attributes_block(v, p, false, UiKit.BODY, UiKit.SMALL)
 	for t in Traits.of(p):
-		var tl := UiKit.lbl("%s. %s" % [UiKit.trait_label(str(t)), Traits.scout(str(t))], UiKit.SMALL,
-				UiKit.BAD if Traits.is_bad(str(t)) else UiKit.TEXT)
+		var tl := UiKit.lbl("%s. %s" % [UiKit.dna_label(p, str(t)), Traits.scout(str(t))], UiKit.SMALL,
+				UiKit.dna_ink(p, str(t), UiKit.TEXT))
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tl.name = "Trait_" + str(t)
 		TraitLink.tappable(tl, str(t))

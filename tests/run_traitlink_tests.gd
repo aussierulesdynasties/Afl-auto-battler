@@ -92,7 +92,7 @@ func _test_words() -> void:
 	_check(_tl.earn_text("hothead").contains(str(Traits.DEFS["hothead"]["max"])), "Hothead says its line")
 	_check(_tl.earn_text("wet_weather").contains(str(Traits.WET_WEATHER["contested_ball"])), "Wet-weather says its line")
 	# Bug bash 5: an earned trait's sheet says a player carries up to five.
-	_check(_tl.earn_text("bull").contains("up to five") and not _tl.earn_text("hothead").contains("up to five"),
+	_check(_tl.earn_text("bull").contains("five Football DNA at most") and not _tl.earn_text("hothead").contains("five Football DNA"),
 			"An earned trait's sheet names the five-trait cap; a weakness's does not")
 
 

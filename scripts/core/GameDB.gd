@@ -142,6 +142,8 @@ var draftees := []         # the shipped draft class, projections applied
 ## project), by age and list type; their position is estimated from height.
 ## Not in the League redraft pool.
 var list_additions := []
+## Curated Football DNA rows no listed player took (the data check reports them).
+var dna_unmatched := []
 var LIST_ADDITIONS_CSV := "res://data/list_additions_2026.csv"
 ## Senior numbers for the additions who have played AFL before (built by
 ## tools/build_addition_stats.py from AFL Tables, season in the "src" column):
@@ -286,6 +288,13 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	# them too; a row that matched nobody in either list is reported.
 	_apply_potential_overrides(list_additions)
 	override_unmatched = _report_unmatched_overrides()
+	# Football DNA (director, #2344 sign-off, 2026-11-29): the curated lists and
+	# each player's 2026 production numbers, for the 2026 start only.
+	dna_unmatched = []
+	if DATA_SEASON == FootballDNA.DATA_SEASON:
+		for p in players + list_additions:
+			FootballDNA.stamp_real(p, DATA_SEASON)
+		dna_unmatched = FootballDNA.unmatched_curated(players + list_additions)
 	departures = _load_departures()
 	club_moves = _load_club_moves()
 	mark_unicorns(players + draftees)

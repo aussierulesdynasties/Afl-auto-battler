@@ -1685,7 +1685,7 @@ func scouted_copy(p: Dictionary) -> Dictionary:
 	var view := user_view(p)
 	if not bool(view["scouted"]) or not p.has("attr"):
 		return p
-	var shift := Rating.unstretch(float(int(view["overall_mid"]))) - Rating.unstretch(float(int(Rating.ovr(p, 50))))
+	var shift := Rating.unstretch(float(int(view["overall_mid"])), Rating.apos_of(p)) - Rating.unstretch(float(int(Rating.ovr(p, 50))), Rating.apos_of(p))
 	var c := p.duplicate(true)
 	var attr: Dictionary = c["attr"]
 	for k in attr.keys():

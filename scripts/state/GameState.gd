@@ -7918,7 +7918,7 @@ func training_unlock_line() -> String:
 	for t in auto.get("traits", []):
 		bits.append("%s unlocked %s." % [_short_name(str(t[0])), Traits.label(str(t[1]))])
 	for t in auto.get("lost", []):
-		bits.append("%s lost %s: five traits is the most a player carries." % [
+		bits.append("%s lost %s: five Football DNA is the most a player carries." % [
 				_short_name(str(t[0])), Traits.label(str(t[1]))])
 	var at_pot: Array = auto.get("at_pot", [])
 	if at_pot.size() == 1:
@@ -8182,6 +8182,13 @@ func _close_season_awards() -> void:
 			players[str(p["id"])] = p
 	# Before the off-season releases anyone, so a delisted player keeps it.
 	Career.close_season(players, season_tally, season_year, season_stats, season_stats_from)
+	# Football DNA's offseason (director, #2344 sign-off Part 4): production
+	# from this season's own numbers, curated climbing and slipping.
+	var leaders := {}
+	for code in captaincy:
+		for id in Captaincy.ids(captaincy[code]):
+			leaders[str(id)] = true
+	FootballDNA.offseason_update(players, season_stats, season_tally, season_year, leaders)
 	# Your staff as the season ended, for the season wrap; the off-season
 	# itself opens at the close's end (below).
 	offseason_staff = Coaches.staff(coaches, my_club) if not coaches.is_empty() else {}
@@ -14265,8 +14272,17 @@ func focus_trait(p: Dictionary, stat: String) -> Dictionary:
 	var roles := [str(p.get("role", "")), str(p.get("role2", ""))]
 	for key in Traits.DEFS:
 		var d: Dictionary = Traits.DEFS[key]
-		if d.has("max") or str(d["stat"]) != stat or have.has(key):
+		if d.has("max") or str(d["stat"]) != stat:
 			continue
+		if have.has(key):
+			# Held: the next tier's line, Bronze to Hall of Fame (Football DNA).
+			var held := Traits.tier(p, str(key))
+			var dna: Dictionary = FootballDNA.LINES.get(key, {})
+			if dna.is_empty() or held <= 0 or held >= FootballDNA.HALL_OF_FAME:
+				continue
+			var line := int(ceil(float((dna["lines"] as Array)[FootballDNA.HALL_OF_FAME - held - 1])))
+			return {"key": key, "min": line, "gap": maxi(0, line - int(attr.get(stat, 0))), "crowded": false,
+					"tier": FootballDNA.tier_name(held + 1)}
 		if not Traits.role_can_earn(p, str(key), roles):
 			continue
 		if bool(d.get("small", false)) and int(attr.get("contested_marking", 0)) >= Traits.SMALL_MAX_CM:
@@ -16678,6 +16694,10 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 		card["age"] = float(p.get("age", 0.0))
 		card["year"] = season_year
 		card["club"] = str(p.get("club", ""))
+		# A Basketball background passes to a son (Football DNA, #2344).
+		var hoops := FootballDNA.curated_tier(p, "basketball")
+		if hoops > 0:
+			card["basketball"] = hoops
 		departed_names[gone_id] = card
 	if coaches.is_empty():
 		return

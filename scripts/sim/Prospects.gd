@@ -173,15 +173,15 @@ static func baseline(t: Dictionary) -> Dictionary:
 ## A type's attributes for the prospect ranked `rank` at `apos`: the baseline
 ## moved evenly, every attribute but Discipline, to his pick's level, then
 ## each attribute ± SPREAD of its own range, drawn on its own, within 1-99.
-## Example: pick 10's level 55 is a weighted sum of 48.1 (Rating.unstretch);
-## a Wing whose baseline sums to 46.0 there, Discipline carrying 4 of the 100
-## weight, moves every other attribute up 2.1 / 0.96 = 2.2; his Kicking then
+## Example: pick 10's level 55 is a Midfielder weighted sum of 41.9 (Rating.unstretch);
+## a Wing whose baseline sums to 40.0 there, Discipline carrying 4 of the 100
+## weight, moves every other attribute up 1.9 / 0.96 = 2.0; his Kicking then
 ## lands anywhere in ±8.6 of that.
 static func attrs_for(t: Dictionary, rank: int, apos: String, rng: RandomNumberGenerator) -> Dictionary:
 	var a := baseline(t)
 	var w: Dictionary = Rating.WEIGHTS.get(apos, Rating.WEIGHTS["Midfielder"])
 	var moved := 1.0 - float(w.get("discipline", 0)) / 100.0
-	var lift := (Rating.unstretch(pick_level(rank)) - Rating.raw_of(a, apos)) / moved
+	var lift := (Rating.unstretch(pick_level(rank), apos) - Rating.raw_of(a, apos)) / moved
 	var ranges: Dictionary = t.get("ranges", {})
 	for key in ATTR_KEYS:
 		var r: Array = ranges.get(key, [50.0, 50.0])
@@ -473,6 +473,7 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 				rucks += 1
 	_maybe_unicorn(out, year, career_seed)
 	roll_fine_wine(out, "class-%d-%d" % [year, career_seed])
+	FootballDNA.roll_innate(out, "class-%d-%d" % [year, career_seed])
 	GameDB.assign_aliases(out)
 	InternationalProspects.apply(out, year)
 	return out

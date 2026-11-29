@@ -158,8 +158,13 @@ static func plays_role(p: Dictionary, role: String) -> bool:
 static func salary_value(overall: int) -> int:
 	# Annual salary the market pays for a rating: it rises smoothly between
 	# these points (no cliff for one rating point), from the senior minimum.
-	var points := [[40, 155000], [50, 255000], [58, 335000], [64, 415000],
-			[70, 515000], [79, 740000], [85, 875000], [90, 1030000], [99, 1250000]]
+	# Moved with the locked OVR scale (#2344 sign-off, 2026-11-29: every
+	# position on its own average, slope 1.15), which reads the league 4.6
+	# higher on average: each point keeps its league rank (was 40, 50, 58, 64,
+	# 70, 79; the top three hold), so the league's payroll stays where it was
+	# (2026 lists: $346m against $355m before; $411m unmoved).
+	var points := [[45, 155000], [58, 255000], [65, 335000], [69, 415000],
+			[74, 515000], [80, 740000], [85, 875000], [90, 1030000], [99, 1250000]]
 	if overall <= int(points[0][0]):
 		return int(points[0][1])
 	for i in range(1, points.size()):
