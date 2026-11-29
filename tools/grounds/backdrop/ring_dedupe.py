@@ -48,13 +48,23 @@ def _block(slug):
 
 
 def ring_buildings(slug, root=reland.ROOT):
-    """The outlines the ring draws, as GroundModels._add_buildings reads buildings.bin and decides."""
+    """The outlines the ring draws, as GroundModels._add_buildings reads buildings.bin and decides; and, where the
+    ground draws a far_buildings.glb (Marvel, tools/grounds/marvel/far_buildings.py), every outline of its
+    far_buildings.bin."""
+    out = []
+    far = os.path.join(root, "assets", "grounds", slug, "far_buildings.bin")
+    if os.path.exists(far) and '"far_buildings.glb"' in _block(slug):
+        out += _outlines(far, float("inf"))
     path = os.path.join(root, "assets", "grounds", slug, "buildings.bin")
     if not os.path.exists(path):
-        return []
+        return out
     reach = reland.surrounds_outer(slug)[0]
     if '"building_style": "towers"' in _block(slug):
         reach = float("inf")   # _add_towers draws every one
+    return out + _outlines(path, reach)
+
+
+def _outlines(path, reach):
     buf = np.fromfile(path, "<f4")
     out, i = [], 0
     while i + 1 < len(buf):

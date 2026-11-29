@@ -227,7 +227,9 @@ const SURROUNDS := {
 			# No `tint`: its 0.84 is in the map (surrounds.py MAP_GAIN), so the land is drawn as the backdrop's is (#2347)
 			# bridges_far.glb: the bridges and viaducts from the ring out to 1,650 m (tools/grounds/marvel/far_bridges.py, #2347)
 			# star.glb: the Melbourne Star wheel, built to photos and aerials (tools/grounds/marvel/star.py, #2347)
-			"models": ["bridges.glb", "bridges_far.glb", "star.glb", "landmarks.glb", "gates.glb"],
+			# far_buildings.glb: the background's misshapen buildings 1 to 1.65 km out, redrawn from their mapped outlines
+			# (tools/grounds/marvel/far_buildings.py, #2347)
+			"models": ["bridges.glb", "bridges_far.glb", "far_buildings.glb", "star.glb", "landmarks.glb", "gates.glb"],
 			"building_tint": Color.WHITE, "building_style": "towers",
 			# Round 12: the real land (terrain.bin, tools/grounds/marvel/land.py) right up to `inner`. The model's own
 			# pad follows the same land, from 0.9 m under the old street by the harbour to 4.4 m over it on the east.

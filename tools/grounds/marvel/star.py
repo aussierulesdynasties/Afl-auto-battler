@@ -50,16 +50,25 @@ LAND = reland.Land("marvel")
 class Mesh:
     def __init__(self, rgb, rough, metal=0.0):
         self.rgb, self.rough, self.metal, self.P, self.N, self.I = rgb, rough, metal, [], [], []
+        self.C = []   # optional per-vertex colours (linear); when given, every vertex has one
+        self.UV = []  # optional texture coordinates, with `image` (PNG bytes, tiled)
+        self.image = None
 
-    def tri(self, a, b, c, n):
-        """A triangle facing n (written counter-clockwise seen from n's side)."""
+    def tri(self, a, b, c, n, col=None, uv=None):
+        """A triangle facing n (written counter-clockwise seen from n's side), optionally in its own colour."""
         a, b, c = map(np.asarray, (a, b, c))
         if np.dot(np.cross(b - a, c - a), n) < 0:
             b, c = c, b
+            if uv is not None:
+                uv = [uv[0], uv[2], uv[1]]
+        if uv is not None:
+            self.UV += list(uv)
         k = len(self.P)
         self.P += [a, b, c]
         self.N += [n] * 3
         self.I += [k, k + 1, k + 2]
+        if col is not None:
+            self.C += [col] * 3
 
     def quad(self, a, b, c, d, out):
         """A flat quad a b c d (in order round it), facing away from the point `out` is measured from."""
@@ -204,15 +213,18 @@ def build():
     return {"star_steel": steel, "star_glass": glass, "star_cabin": cabw}, g
 
 
-def write_glb(path, meshes):
-    J = {"asset": {"version": "2.0", "generator": "tools/grounds/marvel/star.py"}, "scenes": [{"nodes": []}],
+def write_glb(path, meshes, generator="tools/grounds/marvel/star.py"):
+    J = {"asset": {"version": "2.0", "generator": generator}, "scenes": [{"nodes": []}],
          "nodes": [], "meshes": [], "materials": [], "accessors": [], "bufferViews": [], "buffers": []}
     body = bytearray()
+    images = {}
 
     def view(b, target):
         while len(body) % 4:
             body.append(0)
-        J["bufferViews"].append({"buffer": 0, "byteOffset": len(body), "byteLength": len(b), "target": target})
+        J["bufferViews"].append({"buffer": 0, "byteOffset": len(body), "byteLength": len(b)})
+        if target:
+            J["bufferViews"][-1]["target"] = target
         body.extend(b)
         return len(J["bufferViews"]) - 1
 
@@ -223,16 +235,34 @@ def write_glb(path, meshes):
         N = np.asarray(m.N, "<f4")
         I = np.asarray(m.I, "<u4")
         acc = []
-        for arr, kind_, tgt in ((P, "VEC3", 34962), (N, "VEC3", 34962), (I, "SCALAR", 34963)):
+        arrs = [(P, "VEC3", 34962), (N, "VEC3", 34962), (I, "SCALAR", 34963)]
+        if m.C:
+            arrs.append((np.asarray(m.C, "<f4"), "VEC3", 34962))
+        if m.UV:
+            arrs.append((np.asarray(m.UV, "<f4"), "VEC2", 34962))
+        for arr, kind_, tgt in arrs:
             a = {"bufferView": view(arr.tobytes(), tgt), "componentType": 5125 if arr.dtype == np.uint32 else 5126,
                  "count": int(len(arr)), "type": kind_}
             if kind_ == "VEC3" and arr is P:
                 a["min"], a["max"] = P.min(0).tolist(), P.max(0).tolist()
             J["accessors"].append(a)
             acc.append(len(J["accessors"]) - 1)
-        J["materials"].append({"name": name, "pbrMetallicRoughness": {"baseColorFactor": [*m.rgb, 1.0],
-                                                                        "metallicFactor": m.metal, "roughnessFactor": m.rough}})
-        J["meshes"].append({"name": name, "primitives": [{"attributes": {"POSITION": acc[0], "NORMAL": acc[1]},
+        attrs = {"POSITION": acc[0], "NORMAL": acc[1]}
+        if m.C:
+            attrs["COLOR_0"] = acc[3]
+        if m.UV:
+            attrs["TEXCOORD_0"] = acc[-1]
+        pbr = {"baseColorFactor": [*m.rgb, 1.0], "metallicFactor": m.metal, "roughnessFactor": m.rough}
+        if m.image is not None:
+            key = hash(m.image)
+            if key not in images:
+                J.setdefault("images", []).append({"bufferView": view(m.image, None), "mimeType": "image/png"})
+                J.setdefault("samplers", [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}])
+                J.setdefault("textures", []).append({"sampler": 0, "source": len(J["images"]) - 1})
+                images[key] = len(J["textures"]) - 1
+            pbr["baseColorTexture"] = {"index": images[key]}
+        J["materials"].append({"name": name, "pbrMetallicRoughness": pbr})
+        J["meshes"].append({"name": name, "primitives": [{"attributes": attrs,
                                                            "indices": acc[2], "material": len(J["materials"]) - 1}]})
         J["nodes"].append({"name": name, "mesh": len(J["meshes"]) - 1})
         J["scenes"][0]["nodes"].append(len(J["nodes"]) - 1)

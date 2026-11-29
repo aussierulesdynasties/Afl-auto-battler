@@ -59,7 +59,11 @@ into the horizon's colour. Check a ground from the broadcast cameras and from ou
 Where a ground's own ring (GroundModels.SURROUNDS, `outer`) meets its backdrop, run in this order, once each, from the
 lock's files: `reland.py <slug>` (the backdrop onto terrain.bin), `ring_dedupe.py <slug>` (each building the ring draws
 leaves the backdrop, so none is drawn twice across the circle), `join_band.py apply <slug>` (the map's blend across the
-seam). `join_band.py check <slug>` and `ring_dedupe.py <slug> --check` measure what is left.
+seam; it ends with `edge`, which puts the backdrop's vertices on the circle onto the ring's land and the bake's own
+mapping). `join_band.py check <slug>` and `ring_dedupe.py <slug> --check` measure what is left. Marvel adds, before
+`ring_dedupe.py`: `tools/grounds/marvel/far_buildings.py` (the misshapen buildings 1-1.65 km out redrawn from their
+mapped outlines: far_buildings.glb and .bin), `far_bridges.py` (bridges_far.glb) and `star.py` (the Melbourne Star).
+Note: `tools/run_tests.sh` re-fetches the lock's ground assets when they differ, over any candidate files: keep a copy.
 
 ## Past the backdrop: the horizon (`horizon/`)
 
