@@ -94,7 +94,7 @@ const FIT := {
 	"barossa": [0.163, 0.467, 0.0, 72.716, 86.139, 65.766],
 	# The other first drafts (#1930) are built round their fence: centre at the origin, floor 0.
 	# Jiangwan is a running-track stadium; its boundary was placed by judgement.
-	"sky": [0.0, 0.0, 0.0, -77.7, 81.66, 63.74],
+	"sky": [0.67, -0.22, -0.05, -78.8, 83.35, 64.92],
 	"jiangwan": [0.0, 0.0, 0.0, 63.0, 84.0, 63.0],
 	# Hands Oval and Summit Park: rebuilt round fences refitted to the grass edge traced on the 2026
 	# mosaic (tools/grounds/legacy/<slug>/measure/fence_line_enu.json). Hands: the largest ellipse inside

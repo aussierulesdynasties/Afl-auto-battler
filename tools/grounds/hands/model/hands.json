@@ -16,17 +16,17 @@
    "name": "grandstand",
    "kind": "straight",
    "a": [
-    -53.22,
-    69.08
+    -44.31,
+    70.5
    ],
    "b": [
-    -81.62,
-    16.48
+    -83.29,
+    7.65
    ],
-   "depth": 9,
+   "depth": 16.3,
    "z_seat": [
-    0.8,
-    6.2
+    1.5,
+    8.5
    ],
    "mats": {
     "front": "conc_wall",
@@ -36,13 +36,14 @@
     "seat_hands"
    ],
    "roof": {
-    "z_front": 9.5,
-    "z_back": 10.5,
-    "over_front": -6.0,
-    "over_back": 8.7,
-    "posts": 8.0,
-    "front_posts": false,
-    "mat": "roof_white"
+    "z_front": 13.6,
+    "z_back": 14.6,
+    "over_front": 1.0,
+    "over_back": 10.7,
+    "over_end": 0.5,
+    "posts": 0,
+    "mat": "roof_white",
+    "fascia_h": 1.2
    }
   },
   {
@@ -116,7 +117,7 @@
     -1.31,
     90.5
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -125,10 +126,10 @@
   },
   {
    "xy": [
-    -63.41,
-    49.62
+    -80.5,
+    52.4
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -140,7 +141,7 @@
     84.0,
     31.6
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -152,7 +153,7 @@
     67.36,
     -43.68
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -164,7 +165,7 @@
     2.8,
     -91.0
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -176,7 +177,7 @@
     -106.0,
     -42.7
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -189,7 +190,7 @@
   "path": "gravel_pale",
   "outside": "ground_dry"
  },
- "_note": "Hands Oval (Bunbury, WA), first draft. Plan traced on Google satellite tiles (work/sat.png, 2026); heights estimated, not measured. Stadium only: no turf, posts, nets, signs, lettering or crowd.",
+ "_note": "Hands Oval (Bunbury, WA), first draft. Plan traced on Google satellite tiles (work/sat.png, 2026); heights estimated, not measured (see the 29 Nov note below for what is now measured). Stadium only: no turf, posts, nets, signs, lettering or crowd. 29 Nov 2026 (Legacy heights): grandstand rebuilt as the 2025 stand. Roof footprint 75 x 28 m traced on the 30 Oct 2025 aerial (corners corrected for lean; legacy/hands/measure/grandstand_2025.json), 14.6 m at the back (south-west corner's shadow, legacy/hands/measure/shadow_2025.py), 13.6 m at the front (assumed). Cantilevered roof on a back block; seat rake depth and heights estimated from the July 2025 drone photo. Light towers 41.6 m (the north-east tower's shadow; the other five assumed the same). The tower behind the grandstand moved to (-80.5, 52.4): its pole is visible standing up through the back of the roof on the 30 Oct 2025 aerial and the July 2025 drone photo.",
  "fence_mat": "pickets",
  "fence_cap": "paint_white",
  "step": 0.5,
@@ -199,23 +200,23 @@
    {
     "p": [
      [
-      -61.38,
-      73.55
+      -57.9,
+      79.52
      ],
      [
-      -68.98,
-      77.65
+      -97.4,
+      15.82
      ],
      [
-      -97.38,
-      25.05
+      -106.76,
+      21.62
      ],
      [
-      -89.78,
-      20.95
+      -67.26,
+      85.32
      ]
     ],
-    "h": 8.0,
+    "h": 13.8,
     "mat": "clad_hands",
     "top": "roof_white"
    },
