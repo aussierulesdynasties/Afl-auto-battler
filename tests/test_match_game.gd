@@ -1988,9 +1988,13 @@ func _test_ruck_integrity() -> void:
 		if str(sq.ground[i]["role"]) == "FWD":
 			fj = i
 			break
-	sq.ground[fj]["role2"] = "RUCK"
-	sq.ground[fj]["attr"]["ruck"] = 70
-	sq.ground[fj]["attr"]["strength"] = 70   # the contest reads Ruck and Strength
+	# The squad holds GameDB's own player dictionaries: put him back afterwards, or
+	# the whole-match count below (and every later test) plays a ruck-forward he isn't.
+	var fwd: Dictionary = sq.ground[fj]
+	var was_fwd := [fwd.has("role2"), fwd.get("role2", ""), fwd["attr"]["ruck"], fwd["attr"]["strength"]]
+	fwd["role2"] = "RUCK"
+	fwd["attr"]["ruck"] = 70
+	fwd["attr"]["strength"] = 70   # the contest reads Ruck and Strength
 	var bj := -1
 	for i in range(sq.bench.size()):
 		if not Ratings.plays_role(sq.bench[i], "RUCK"):
@@ -2009,6 +2013,12 @@ func _test_ruck_integrity() -> void:
 	_check(float(st.get(backup_id, {}).get("hitouts", 0.0)) > 0.0
 			and float(st.get(str(ruckman["id"]), {}).get("hitouts", 0.0)) == 0.0,
 			"Hit-outs go to the player who took them, not the rested ruck")
+	if bool(was_fwd[0]):
+		fwd["role2"] = was_fwd[1]
+	else:
+		fwd.erase("role2")
+	fwd["attr"]["ruck"] = was_fwd[2]
+	fwd["attr"]["strength"] = was_fwd[3]
 	# No ruck on the list at all: the best ruckman available goes up.
 	var list: Array = []
 	for p in GameDB.club_list("GEE"):
@@ -2028,7 +2038,10 @@ func _test_ruck_integrity() -> void:
 	_check(in_ruck != null and float(in_ruck["attr"]["ruck"]) == best_ruck
 			and (backups.is_empty() or Ratings.backup_ruck(in_ruck)),
 			"With no ruckman listed, the best backup key forward goes into the ruck (%d backups)" % backups.size())
-	# Over whole matches, hit-outs go to ruckmen (before: half of them did not).
+	# Over whole matches, hit-outs go to ruckmen (before: half of them did not). A
+	# backup key forward going up while the one ruck rests is a ruckman here
+	# (Ratings.backup_ruck, director 2026-11-26: "make 1 ruckman the required rule /
+	# but we need to allow key forwards to ruck in substitute").
 	var tot := 0.0
 	var off := 0.0
 	for i in range(30):
@@ -2038,7 +2051,7 @@ func _test_ruck_integrity() -> void:
 				var h := float(res["players"].get(str(r["id"]), {}).get("hitouts", 0.0))
 				var p = GameDB.player_by_id(str(r["id"]))
 				tot += h
-				if not Ratings.plays_role(p, "RUCK") and float(p["attr"]["ruck"]) < 50.0:
+				if not Ratings.plays_role(p, "RUCK") and not Ratings.backup_ruck(p) and float(p["attr"]["ruck"]) < 50.0:
 					off += h
 	_check(off / tot < 0.15, "Hit-outs mostly go to ruckmen (%.0f%% to others)" % (100.0 * off / tot))
 

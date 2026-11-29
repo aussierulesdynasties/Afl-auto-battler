@@ -516,7 +516,7 @@ static func _make_room(gs, code: String, picks: Array, draft_ahead := true, keep
 	var over := RookieList.draft_size(list) + held - RookieList.senior_spots()
 	if over <= 0:
 		return
-	var state_league := list.filter(func(p): return str(p["id"]).begins_with("FND_"))
+	var state_league := list.filter(func(p): return str(p["id"]).begins_with("FND_") and not RookieList.is_rookie(p))
 	# A real player (a Legacy foundation) makes way last.
 	state_league.sort_custom(func(a, b):
 		var ra := str(a.get("real_name", "")) != ""
@@ -538,6 +538,15 @@ static func _make_room(gs, code: String, picks: Array, draft_ahead := true, keep
 	for p in state_league.slice(0, over):
 		if playing:
 			gs._release(code, p, false, false)
+			continue
+		# A real one (a Legacy foundation man, on the club's real first list) keeps his place
+		# on its rookie list while it has a Category A spot, as a senior spot's overflow:
+		# sent into the draft, Jack Hutchins (Gold Coast 2011, 191 cm, OVR 45) was passed
+		# over twice and aged out of the pool, never listed (nightly 46196543763; director
+		# 2026-11-13: "make sure that no players are missing or prematurely axed").
+		if str(p.get("real_name", "")) != "" and RookieList.in_force() \
+				and RookieList.add_block(list, "A", "", [p]) == "":
+			p["rookie_list"] = "A"
 			continue
 		list.erase(p)
 		if str(p.get("real_name", "")) == "":
@@ -599,14 +608,17 @@ static func seat_guests(gs, draft: Draft) -> void:
 		if not has_package(gs, code):
 			continue
 		var list: Array = list_of(gs, code)
+		# Its senior list, as every other club is seen (GameState._draft_sees_list): a real
+		# foundation man kept on its rookie list (_make_room) frees a senior spot for a pick.
+		var seniors := RookieList.seniors(list)
 		var counts := {"RUCK": 0, "MID": 0, "DEF": 0, "FWD": 0}
 		var pairs := []
-		for p in list:
+		for p in seniors:
 			var r := str(p["role"])
 			if counts.has(r):
 				counts[r] = int(counts[r]) + 1
 			pairs.append([r, str(p.get("role2", ""))])
-		draft.add_guest(code, list.size(), counts, pairs)
+		draft.add_guest(code, RookieList.draft_size(list), counts, pairs)
 
 
 ## A pick that must be traded for a senior player. The club offers it round
