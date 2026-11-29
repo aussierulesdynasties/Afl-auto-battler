@@ -1,0 +1,68 @@
+{
+ "what": "Hands Oval 2025 grandstand roof corners and the tower behind it, picked on the 30 Oct 2025 Google Earth aerial (hist_05, straight down, 0.3062 m a pixel; reference only, not committed)",
+ "px_to_model": "x = (px - 997.375) * 0.3062 - 0.8, y = -(py - 998.625) * 0.3062 + 0.45 (oval fit centre, registered on the turf outline in fence_line_enu.json)",
+ "lean_px_per_m": [
+  0.649,
+  -1.37
+ ],
+ "lean_from": "north-east tower: base (1261, 900), head (1288, 843), 41.6 m (shadow_2025.py)",
+ "roof_corners_px_at_roof": {
+  "N": [
+   790,
+   704
+  ],
+  "E": [
+   868,
+   751
+  ],
+  "S": [
+   739,
+   959
+  ],
+  "W": [
+   659,
+   910
+  ]
+ },
+ "roof_height_for_lean_m": 14.0,
+ "roof_footprint_model_m": {
+  "N": [
+   -67.1,
+   84.8
+  ],
+  "E": [
+   -43.2,
+   70.4
+  ],
+  "S": [
+   -82.7,
+   6.7
+  ],
+  "W": [
+   -107.2,
+   21.7
+  ]
+ },
+ "tower_behind_stand": {
+  "pole_image_px": [
+   [
+    744,
+    808
+   ],
+   [
+    766,
+    766
+   ]
+  ],
+  "base_px": [
+   737,
+   829
+  ],
+  "model_m": [
+   -80.5,
+   52.4
+  ],
+  "how": "the pole is seen leaning up through the back of the roof; its line runs parallel to the lean and its top sits 41.6 m of lean from the base"
+ },
+ "check": "independent review overlay on hist_05 matched the roof outline; the shadow_2025.py south-west roof pick is 2-3 m west of this outline's corner"
+}

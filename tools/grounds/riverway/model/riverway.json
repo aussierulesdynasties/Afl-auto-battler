@@ -1,5 +1,5 @@
 {
- "_note": "Riverway Stadium (Townsville), Andrew 'Roy' Symonds Grandstand, 2024. Plan from the Esri z19 tile (sat/esri_025.png); heights fitted to Google Earth 2024 views (ge/). Stadium only: stops at the outer path ring; no turf, posts, nets, ads, marquees or crowd. 2026-11-30 (Legacy heights, Google Earth 3D readings legacy/riverway/measure/ge3d/r.json and a 1.5 m grid over the stair tower): roof lowered 1 m to 10.2 m at the front and 12.4 m at the back (GE 10-11 at 81-96 m, 12 at 98-105 m); the stair tower is 13.5 m (GE 13-14), not 16, and sits 6.5 m further north and 2.5 m further west, its roof units moved with it.",
+ "_note": "Riverway Stadium (Townsville), Andrew 'Roy' Symonds Grandstand, 2024. Plan from the Esri z19 tile (sat/esri_025.png); heights fitted to Google Earth 2024 views (ge/). Stadium only: stops at the outer path ring; no turf, posts, nets, ads, marquees or crowd. 29 Nov 2026 (Legacy heights, Google Earth 3D readings legacy/riverway/measure/ge3d/r.json and a 1.5 m grid over the stair tower): roof lowered 1 m to 10.2 m at the front and 12.4 m at the back (GE 10-11 at 81-96 m, 12 at 98-105 m); the stair tower is 13.5 m (GE 13-14), not 16, and is centred on the 13-14 m readings of that grid (-97.7, -26.6), its roof units moved with it. Open: the Google Earth roof readings put the whole stand about 3 m further from the field than this plan (traced on the Esri tile); not moved, since the two sources' registration hasn't been checked against each other.",
  "fence_h": 1.1,
  "fence_gaps": [
   [
@@ -617,8 +617,8 @@
   "boxes": [
    {
     "c": [
-     -98.5,
-     -23.0
+     -97.7,
+     -26.6
     ],
     "L": 11.0,
     "W": 10.0,
@@ -665,8 +665,8 @@
    },
    {
     "c": [
-     -101.0,
-     -26.5
+     -100.2,
+     -30.1
     ],
     "L": 1.0,
     "W": 0.8,
@@ -678,8 +678,8 @@
    },
    {
     "c": [
-     -101.0,
-     -24.2
+     -100.2,
+     -27.8
     ],
     "L": 1.0,
     "W": 0.8,
@@ -691,8 +691,8 @@
    },
    {
     "c": [
-     -101.0,
-     -21.9
+     -100.2,
+     -25.5
     ],
     "L": 1.0,
     "W": 0.8,
@@ -704,8 +704,8 @@
    },
    {
     "c": [
-     -101.0,
-     -19.6
+     -100.2,
+     -23.2
     ],
     "L": 1.0,
     "W": 0.8,
@@ -717,8 +717,8 @@
    },
    {
     "c": [
-     -98.8,
-     -26.5
+     -98.0,
+     -30.1
     ],
     "L": 1.0,
     "W": 0.8,
@@ -730,8 +730,8 @@
    },
    {
     "c": [
-     -98.8,
-     -24.2
+     -98.0,
+     -27.8
     ],
     "L": 1.0,
     "W": 0.8,
@@ -743,8 +743,8 @@
    },
    {
     "c": [
-     -98.8,
-     -21.9
+     -98.0,
+     -25.5
     ],
     "L": 1.0,
     "W": 0.8,
@@ -756,8 +756,8 @@
    },
    {
     "c": [
-     -98.8,
-     -19.6
+     -98.0,
+     -23.2
     ],
     "L": 1.0,
     "W": 0.8,
@@ -769,8 +769,8 @@
    },
    {
     "c": [
-     -96.6,
-     -26.5
+     -95.8,
+     -30.1
     ],
     "L": 1.0,
     "W": 0.8,
@@ -782,8 +782,8 @@
    },
    {
     "c": [
-     -96.6,
-     -24.2
+     -95.8,
+     -27.8
     ],
     "L": 1.0,
     "W": 0.8,
@@ -795,8 +795,8 @@
    },
    {
     "c": [
-     -96.6,
-     -21.9
+     -95.8,
+     -25.5
     ],
     "L": 1.0,
     "W": 0.8,
@@ -808,8 +808,8 @@
    },
    {
     "c": [
-     -96.6,
-     -19.6
+     -95.8,
+     -23.2
     ],
     "L": 1.0,
     "W": 0.8,
