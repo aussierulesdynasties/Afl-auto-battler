@@ -1971,6 +1971,10 @@ func _test_backup_ruck() -> void:
 	for i in range(sq.ground.size()):
 		var g: Dictionary = sq.ground[i]
 		g["own_role"] = "MID" if str(g["role"]) == "RUCK" else str(g["role"])
+		# A listed ruck's natural line is the ruck (Rating.natural_lines), so
+		# he is listed as a midfielder too, or he would still be a ruckman.
+		if str(g.get("apos", "")) == "Ruck":
+			g["apos"] = "Midfielder"
 		g["role2"] = ""
 		g["learned"] = []
 		g["unicorn"] = false
