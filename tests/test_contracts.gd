@@ -2404,6 +2404,9 @@ func _night_rival_deals(seed: int) -> int:
 ## buyer does, not by the consensus. Each rival deal's bar (the seller's want
 ## plus the margin) is the seller's own-board read taken just before the deal.
 func _test_night_seller_reads_own_board() -> void:
+	# The seeds below are this test's own: hand back the ones it came in with, or every
+	# test after it plays a different league than it did before this test was added.
+	var came_in := [GameState.replay_seed, GameState.career_seed]
 	var acc := {"deals": 0, "own": 0, "differs": 0}
 	var tried := []
 	for seed in [3, 5, 6]:
@@ -2451,6 +2454,8 @@ func _test_night_seller_reads_own_board() -> void:
 					d.user_pass()
 			else:
 				d.auto_until_user_turn()
+	GameState.replay_seed = int(came_in[0])
+	GameState.career_seed = int(came_in[1])
 	print("contracts: rival deals judged on the seller's own board = %d of %d (seeds %s)" % [int(acc["own"]), int(acc["deals"]), str(tried)])
 	_check(int(acc["deals"]) > 0, "Rivals trade picks with each other on draft night (%d deals, seeds %s)" % [int(acc["deals"]), str(tried)])
 	_check(int(acc["own"]) == int(acc["deals"]),
@@ -2835,8 +2840,8 @@ func _test_trade_requests() -> void:
 	var met := GameState.offseason_log.filter(func(e): return e.has("request"))
 	var met_ok := true
 	for e in met:
-		# Every request kind GameState.trade_requests holds (home, games,
-		# unsettled), and a story request (GameState._story_trade).
+		# Home, a game, unsettled (a faction or an ambition, TradeRequests.unsettled)
+		# or a Legacy story move (LegacyRollover.canon_requests).
 		met_ok = met_ok and str(e["request"]) in ["home", "games", "unsettled", "story"]
 	_check(met_ok, "Trades that met a request say so (%d)" % met.size())
 	# His club lets him go for less, and only to a club he named.
@@ -3022,6 +3027,9 @@ static func _nth_next(list: Array, n: int) -> float:
 
 
 func _test_trade_market() -> void:
+	# On the suite's own seed, whatever earlier tests left (nightly 46085214206: left on
+	# seed 3 by _test_night_seller_reads_own_board, the counter fixture found no counter).
+	GameState.replay_seed = SUITE_SEED
 	_new_season()
 	_to_offseason()
 	var me := GameState.my_club

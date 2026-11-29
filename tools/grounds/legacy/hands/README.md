@@ -48,12 +48,24 @@ The model's fence lies 1.6 m inside the measured turf at the south end, which ca
 is 2.5° off. The fence needs refitting to the measured outline plus the fence offset once the fence line is
 confirmed.
 
-## Not measured yet
+## Heights (2026-11-29)
 
-Stand and roof heights, light towers (model guesses 35 m). Google Earth 3D here was probed (2,664 points,
-700 m eye) but its mesh is dated 3/8/2022, before the redevelopment: it shows the old west stand at about 4 m
-above the turf, so none of its heights apply to the 2025-26 ground and none are used. The new grandstand's
-heights need photos or newer 3D data.
+Google Earth 3D here was probed (2,664 points, 700 m eye) but its mesh is dated 3/8/2022, before the
+redevelopment: it shows the old west stand at about 4 m above the turf, so none of its heights apply to the
+2025-26 ground and none are used. The heights below come from shadows in the 30 Oct 2025 Google Earth aerial
+(`measure/shadow_2025.py`, picks read off gridded 5x crops):
+
+| What | Result | How |
+| --- | --- | --- |
+| Sun | azimuth 45.6 deg, elevation 63.7 deg | the north-east tower's shadow on the turf, date and azimuth |
+| North-east light tower | **41.6 m** (39.8-43.5 m for a 3 px error in where its base is) | its head's shadow on the turf |
+| Image lean | 0.46 m a metre of height, toward the north-north-east (the south tower's head agrees in direction) | the same tower's head against its base |
+| New grandstand roof, south-west corner | **14.6 m** above the paving south of the stand (14.0-15.3 m) | the corner against its shadow on the paving, along the sun-minus-lean line (the pick sits 1.3 m off that line) |
+
+Against the model: the grandstand roof is 9.5-10.5 m there, about **4-5 m too low**, and the towers carry no height
+(the old note said 35 m; the north-east one measures about 42 m). The paving's height against the turf is not
+measured (likely within 1 m). Still to do: the roof's front edge over the seats and the pavilion's height, which
+need a second date or a photo, since the morning sun puts their shadows on the roof and the seats.
 
 ## Fence refit (2026-11-28)
 

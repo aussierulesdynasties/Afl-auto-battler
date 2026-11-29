@@ -553,6 +553,10 @@ const FREE_PLAY_ON := 4.0
 ## seconds (a man 50 m off: about 5 s at a footballer's top speed).
 const CHASE_REACH := 1.6
 const CHASE_MAX := 6.0
+## A carrier run down from goal side carries it on toward the tackler at most this far
+## (metres), then props for him: a long run in (46 m, seed 1 RIC v SYD k682) let him jog
+## 16 m on, and the turnover was drawn 16.9 m from its logged spot.
+const CHASE_CARRY_MAX := 8.0
 
 
 ## About how many director seconds set-up `p` (the current phase) has left, by _done's own test:
@@ -2364,7 +2368,12 @@ func _keep_off_ball(from: Array = [], h := 0.0) -> void:
 			if w2.length() > 0.001:
 				out = w2.normalized()
 				side = out.orthogonal() if out.orthogonal().dot(side) >= 0.0 else -out.orthogonal()
-		t["vel"] = (side + out * 0.1).normalized() * v.length()
+		# He builds pace round it as his own run would (MatchMotion.ACCEL, up to his top): held
+		# at the pace he came in with, a man whose line ran straight through the ball, his back
+		# to the fence, edged round it at 0.4 m/s for over a second, stood beside it (seed 42,
+		# 1498 s).
+		var pace := minf(v.length() + MatchMotion.ACCEL * h, maxf(v.length(), float(t["top"])))
+		t["vel"] = (side + out * 0.1).normalized() * pace
 		t["pos"] = to
 
 
@@ -3129,7 +3138,7 @@ func _enter(p: Dictionary) -> void:
 					# waiting: he carries it on toward goal, into the tackle, at a jog (at a run he
 					# changed the scraps after it enough to cross a loose ball upright: suite match).
 					var into := (ahead.normalized() + (tpos - (vt["pos"] as Vector2)).normalized()).normalized()
-					MatchMotion.set_goal(vt, (vt["pos"] as Vector2) + into * 30.0, 0.35, true)
+					MatchMotion.set_goal(vt, (vt["pos"] as Vector2) + into * CHASE_CARRY_MAX, 0.35, true)
 				else:
 					MatchMotion.set_goal(vt, vt["pos"], 0.2, true)
 			MatchMotion.set_goal(tk0, vt["pos"], 1.0, true)
