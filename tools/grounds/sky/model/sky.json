@@ -1765,6 +1765,16 @@
    "pw": 2.4,
    "ph": 3.0
   },
+  "roof_soffit": {
+   "_why": "2009 and 2017 inside photos (HEIGHTS.md): the roof underside is pale, not the kit's dark grey",
+   "kind": "deck",
+   "col": [
+    206,
+    208,
+    204
+   ],
+   "grime": 10
+  },
   "roof_sky": {
    "kind": "deck",
    "col": [
