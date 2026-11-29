@@ -373,6 +373,8 @@ const MATERIAL_FIX := {
 const PREGAME_VIEW := {
 	"adelaide": [163.4, 30.0, -91.8, 245.0, -8.0],
 	"mcg": [208.2, 56.3, 83.9, 305.0, -13.0],
+	# Stadium Square under the MARVEL STADIUM sign, at a fan's eye height (director's pick, 29 Nov 2026: Camera 1)
+	"marvel": [179.1, 5.1, -2.7, 250.7, 10.1],
 }
 
 
@@ -452,7 +454,10 @@ const SEAT_COLOURS := {
 	"seat_mcg_sage": Color(0.50, 0.58, 0.56),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
-	"seat_marvel_mred": Color8(196, 28, 36), "seat_marvel_mwhite": Color8(232, 232, 228),
+	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
+	# roof shut, photos read red 1.2-1.4x the grey with green and blue at about half, saturation 0.65; 196,28,36 rendered
+	# 2.05x and 0.30 (PC check 29 Nov, archive round19/seat_red). This red renders as the photos read.
+	"seat_marvel_mred": Color8(134, 48, 47), "seat_marvel_mwhite": Color8(232, 232, 228),
 	# The front of the lower tier from the Members' round to the north: green (a photo sphere on the ground).
 	"seat_mcg_green": Color(0.46, 0.70, 0.58),
 	"seat_green": Color(0.314, 0.549, 0.455), "seat_teal": Color(0.384, 0.620, 0.541),

@@ -23,6 +23,7 @@ func _run() -> void:
 	await process_frame
 	_t("_test_made_up_ground")
 	await _t("_test_marvel")
+	_t("_test_marvel_draws")
 	print(Ran.line("Orbit", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -112,6 +113,44 @@ func _test_marvel() -> void:
 		worst = minf(worst, eye.y - o.highest_near(eye.x, eye.z, Oval3DOrbit.CLEAR_R))
 	_check(worst >= Oval3DOrbit.CLEARANCE - 0.5, "Over Docklands the camera clears every tower by its path (%.1f m)" % worst)
 	world.queue_free()
+
+
+## Marvel's four models come in few meshes (the outside audit of 2026-11-28: 260, to be under 80;
+## tools/grounds/atlas_glb.py), and every sheet of many materials hands the stand shader its tiles: each
+## corner's tile pick names a tile the sheet has.
+func _test_marvel_draws() -> void:
+	if GroundModels.files("marvel").is_empty():
+		print("SKIP: Marvel's model is not on this machine (tools/ground_assets.sh fetch)")
+		_check(true, "skipped")
+		return
+	var surfaces := 0
+	var sheets := 0
+	var turf_script: Script = load("res://scripts/ui/match/Oval3DTurf.gd")
+	for f in ["marvel.glb", "landmarks.glb", "gates.glb", "bridges.glb"]:
+		var model := GroundModels.load_glb(GroundModels.DIR + "marvel/" + f)
+		_check(model != null, "Marvel's %s loads" % f)
+		if model == null:
+			continue
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				surfaces += 1
+				var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+				if m == null or not m.has_meta("extras") or not (m.get_meta("extras") as Dictionary).has("atlas"):
+					continue
+				sheets += 1
+				var own := ShaderMaterial.new()
+				turf_script.call("_atlas", own, m)
+				var n: int = (m.get_meta("extras")["atlas"]["rects"] as Array).size()
+				_check(own.get_shader_parameter("atlas") == true and n >= 2 and n <= 128,
+						"%s's sheet %s hands the shader its %d tiles" % [f, m.resource_name, n])
+				var picks: PackedVector2Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV2]
+				var worst := 0
+				for p in picks:
+					worst = maxi(worst, int(p.x * 256.0))
+				_check(picks.size() > 0 and worst < n, "%s's sheet %s: every corner picks one of its tiles" % [f, m.resource_name])
+		model.free()
+	_check(surfaces < 80, "Marvel's models draw in %d meshes (under 80)" % surfaces)
+	_check(sheets >= 3, "Marvel's small images are on shared sheets (%d)" % sheets)
 
 
 func _check(condition: bool, message: String) -> void:

@@ -22,6 +22,8 @@ func _run() -> void:
 		var p := sz.split("x")
 		size = Vector2i(int(p[0]), int(p[1]))
 	root.size = size
+	if OS.get_environment("GROUND_LOOK_NOLOD") != "":
+		root.mesh_lod_threshold = 0.0
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	OS.low_processor_usage_mode = false
 	var g := ""

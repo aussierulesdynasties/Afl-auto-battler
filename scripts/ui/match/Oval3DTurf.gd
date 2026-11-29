@@ -717,10 +717,33 @@ func light_stands(model: Node) -> void:
 				if m.ao_enabled and m.ao_texture != null:
 					own.set_shader_parameter("use_ao", true)
 					own.set_shader_parameter("ao_tex", m.ao_texture)
+				_atlas(own, m)
 				seen[key] = own
 				_stand_mats.append(own)
 			mi.set_surface_override_material(i, seen[key])
 	_light_stands()
+
+
+## A sheet of many materials (tools/grounds/atlas_glb.py, its glTF extras "atlas"): the stand shader reads each
+## tile's place and mean colour from it.
+static func _atlas(own: ShaderMaterial, m: BaseMaterial3D) -> void:
+	if not m.has_meta("extras"):
+		return
+	var ex = m.get_meta("extras")
+	if not (ex is Dictionary) or not (ex as Dictionary).has("atlas"):
+		return
+	var at: Dictionary = ex["atlas"]
+	var rects := PackedVector4Array()
+	var avgs := PackedVector4Array()
+	for r: Array in at.get("rects", []):
+		rects.append(Vector4(r[0], r[1], r[2], r[3]))
+	for c: Array in at.get("avg", []):
+		avgs.append(Vector4(c[0], c[1], c[2], c[3]))
+	rects.resize(128)
+	avgs.resize(128)
+	own.set_shader_parameter("atlas", true)
+	own.set_shader_parameter("atlas_rect", rects)
+	own.set_shader_parameter("atlas_avg", avgs)
 
 
 func _light_stands() -> void:

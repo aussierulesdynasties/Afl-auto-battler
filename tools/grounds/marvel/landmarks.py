@@ -2478,8 +2478,11 @@ def plaza_deck(g):
     Google Earth's top-down view)."""
     from shapely.geometry import Polygon as _P, LineString as _L
     from shapely.ops import unary_union as _U
-    plaza = [(-14.0, -132.0), (-14.0, -152.0), (24.0, -154.0), (26.0, -161.0), (48.0, -160.0), (72.0, -158.0),
-             (80.0, -165.0), (86.0, -152.0), (100.0, -143.0), (112.0, -136.0), (110.0, -120.0), (114.9, -96.4), (96.1, -80.7), (92.0, -86.0), (100.0, -112.0)]
+    # 29 Nov (the person: "whats this chasm here ... people would fall and die"): Esri 2025 from above shows the
+    # square's paving running on south of the old edge (26-80, -158..-165) to the planter and the low block's
+    # diagonal front; the model left a 7 m hole down to the land there. The edge now follows that front.
+    plaza = [(-14.0, -132.0), (-14.0, -152.0), (24.0, -154.0), (26.0, -161.0), (30.0, -180.0), (45.0, -174.0),
+             (58.0, -178.0), (80.0, -172.0), (80.0, -165.0), (86.0, -152.0), (100.0, -143.0), (112.0, -136.0), (110.0, -120.0), (114.9, -96.4), (96.1, -80.7), (92.0, -86.0), (100.0, -112.0)]
     P = _U([_P(plaza), _P(POD_OUT + POD_IN).buffer(0)])
     if P.geom_type == "MultiPolygon":
         P = max(P.geoms, key=lambda q: q.area)
@@ -2641,9 +2644,6 @@ def square_textures():
     panels("g1_stone", (204, 188, 164), (182, 166, 142), w=1.2, h=0.6, noise=2.0); TILE["g1_stone"] = (4.8, 2.4)
     # MARVEL in its red box: the logo's own letters (sign_board), white on red
     sign_board("lm_sign_sq_marvel", "MARVEL", (200, 32, 38), 7.2, 2.6, 2.0)
-    # the person's walk-in board over the entrance (stadium_square): 30 x 5 m, split as round 14's 13.4 : 19.2
-    sign_board("lm_sign_marvel", "MARVEL", (226, 30, 38), 30.0 * 13.4 / 32.6, 5.0, 3.9)
-    sign_board("lm_sign_stadium", "STADIUM", (20, 20, 22), 30.0 * 19.2 / 32.6, 5.0, 3.9)
     # round 18f (PC check: the planters read as smooth low mounds of flat pale green): the daytime photo's planters are
     # dense dark-green shrubs, leaf clumps with darker gaps, spilling over the lip
     W = H = int(2.0 * px)
@@ -2918,16 +2918,8 @@ def stadium_square(g):
     s_let = s[i3] + 1.5 + 7.2 + 0.6
     _letter_quads(g, "lm_sign_sq_letters", "STADIUM", None, None, None, 21.55, 1.9, 8.7,
                   pos=lambda dist: _front(s_let + dist, -0.8))
-    # the person's walk-in board (round 14, their words: "put another marvel sign here, even though there isnt one
-    # in real life", where supporters walk in for the menu scene). Round 16b took it out without asking them, which
-    # was wrong; round 18 puts it back, centred over the entrance, in the real sign's style (sign_board: the logo's
-    # own heavy upright letters; MARVEL white on red, STADIUM white on black), 0.6 m proud of the glass
-    Lb, hb = 30.0, 5.0
-    split = Lb * 13.4 / (13.4 + 19.2)
-    sa, sb_ = sc - Lb / 2, sc + Lb / 2
-    zb0 = Z["roof"] - 0.6 - hb
-    PROUD = 0.6   # in front of the mullions' red strips (0.34 m proud), so they don't cut through the letters
-
+    # No walk-in board here (person, 29 Nov: "remove the sign"; "i never asked for it to go where you put it"). The
+    # 27 Nov ask was a board for a menu shot posed somewhere else; real photos show only the high sign. Do not restore.
     def at_s(sv, d):
         i = min(max(int(np.searchsorted(s, sv)) - 1, 0), len(P) - 2)
         f = (sv - s[i]) / max(1e-6, s[i + 1] - s[i])
@@ -2935,21 +2927,6 @@ def stadium_square(g):
         nn = nn / np.linalg.norm(nn)
         return P[i] + (P[i + 1] - P[i]) * f + nn * d
 
-    dl = lambda z_: SQ_LEAN * (Z["roof"] - z_) / (Z["roof"] - Z["glass"]) - PROUD   # follows the glass's lean
-    for mat, ua, ub in (("lm_sign_marvel", 0.0, split), ("lm_sign_stadium", split, Lb)):
-        cuts = [sa + ua] + [v for v in s if sa + ua < v < sa + ub] + [sa + ub]
-        for v0, v1 in zip(cuts[:-1], cuts[1:]):
-            u0, u1 = v0 - sa - ua, v1 - sa - ua
-            a0, b0, a1, b1 = at_s(v0, dl(zb0)), at_s(v1, dl(zb0)), at_s(v0, dl(zb0 + hb)), at_s(v1, dl(zb0 + hb))
-            g.poly(mat, [(a0[0], a0[1], zb0), (b0[0], b0[1], zb0), (b1[0], b1[1], zb0 + hb), (a1[0], a1[1], zb0 + hb)],
-                   [(u0, 0.0), (u1, 0.0), (u1, hb), (u0, hb)])
-            c0, c1, c2, c3 = (at_s(v0, dl(zb0) + 0.1), at_s(v1, dl(zb0) + 0.1), at_s(v1, dl(zb0 + hb) + 0.1),
-                              at_s(v0, dl(zb0 + hb) + 0.1))
-            g.poly("steel_dark", [(c1[0], c1[1], zb0), (c0[0], c0[1], zb0), (c3[0], c3[1], zb0 + hb), (c2[0], c2[1], zb0 + hb)])
-            for zz in (zb0, zb0 + hb):
-                p0, p1, q0, q1 = at_s(v0, dl(zz)), at_s(v1, dl(zz)), at_s(v0, dl(zz) + PROUD), at_s(v1, dl(zz) + PROUD)
-                g.poly("steel_dark", [(p0[0], p0[1], zz), (p1[0], p1[1], zz), (q1[0], q1[1], zz), (q0[0], q0[1], zz)])
-    TILE["lm_sign_marvel"] = (split, hb); TILE["lm_sign_stadium"] = (Lb - split, hb)
     # round 19: the "GATE 1" panel on the shopfront wall between the ticket-box and guest-services columns (pro/f3104),
     # over the doors, its top at the soffit's lit band
     sg1 = s[i2] - 17.0
@@ -4204,6 +4181,10 @@ def build():
         sc.collection.objects.link(ob)
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format="GLB", export_apply=True)
     print("wrote", os.path.abspath(OUT), {k: len(v) for k, v in g.parts.items()})
+    # one draw per look, not per material (tools/grounds/atlas_glb.py; the outside audit of 2026-11-28)
+    import subprocess
+    subprocess.run(["python3", os.path.join(HERE, "..", "atlas_glb.py"), os.path.abspath(OUT), os.path.abspath(OUT)],
+                   check=True)
 
 
 if __name__ == "__main__":
