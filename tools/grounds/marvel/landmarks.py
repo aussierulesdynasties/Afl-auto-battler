@@ -415,6 +415,7 @@ def make_textures():
     st = RNG.bit_generator.state      # round 14: the new textures leave the shared noise as it was for the rest
     south_textures()
     gate9_textures()
+    gate4_textures()
     harbour_textures()
     RNG.bit_generator.state = st
     square_textures()
@@ -3137,6 +3138,50 @@ def bourke_footbridge(g):
         column(g, p[i], float(land.z(*p[i])) - 0.5, zs[i] - 0.6, r=0.35, mat="concrete_deck")
 
 
+# ---------------------------------------------------------------- Gate 4 (south-east, by NAB, round 19)
+# Position: OpenStreetMap's Gate 4 node (112.3, -57.2) on the east concourse (deck 8.6) between the stadium's navy
+# south-east block and NAB. The Walk of Legends photo of July 2026 (archive round19 gate_refs, ph/g4a; look-only) shows
+# the navy cladding running down to the walk, and on it a dark slate wall sign: the small MARVEL STADIUM mark over
+# "Gate" in white (the number is hidden behind people; the map and OSM give 4), in the house style of the Gate 7 sign
+# (Barlow, mixed case). Its size is scaled on the people in front (about 1.3 x 0.9 m, 2.2-3.1 m up); the plaques of
+# the Walk of Legends in the paving are left out (one is seen; how many and where is not known).
+G4_P = np.array([108.65, -57.2])     # on the navy strip's outer face (parts2 fill1_e_0) at the OSM node's latitude
+G4_N = np.array([0.866, -0.5])       # outward, square to that face
+G4_T = np.array([0.5, 0.866])        # along the face, to the right seen from outside
+
+
+def gate4_textures():
+    from PIL import ImageDraw, ImageFont
+    ppm = 120
+    fb = os.path.join(HERE, "..", "..", "..", "assets", "fonts", "Barlow-SemiBold.ttf")
+    fc = os.path.join(HERE, "..", "..", "..", "assets", "fonts", "BarlowCondensed-Bold.ttf")
+    im = Image.new("RGB", (int(1.3 * ppm), int(0.9 * ppm)), (58, 62, 70))
+    dr = ImageDraw.Draw(im)
+    # the small mark: MARVEL white on a red box over STADIUM in white
+    cx = 0.65 * ppm
+    dr.rectangle([cx - 0.17 * ppm, 0.08 * ppm, cx + 0.17 * ppm, 0.17 * ppm], fill=(200, 30, 38))
+    dr.text((cx, 0.125 * ppm), "MARVEL", font=ImageFont.truetype(fc, int(0.08 * ppm)), fill=(250, 250, 248), anchor="mm")
+    dr.text((cx, 0.215 * ppm), "STADIUM", font=ImageFont.truetype(fc, int(0.07 * ppm)), fill=(236, 236, 236), anchor="mm")
+    dr.text((cx, 0.55 * ppm), "Gate 4", font=ImageFont.truetype(fb, int(0.34 * ppm)), fill=(232, 234, 236), anchor="mm")
+    _save("lm_sign_g4", np.asarray(im, float)); TILE["lm_sign_g4"] = (1.3, 0.9)
+    flat("g4_sign_edge", (88, 92, 100), noise=1.0); TILE["g4_sign_edge"] = (4.0, 4.0)
+
+
+def gate4(g):
+    g.lift = 0.0
+    z0, z1, w, dep = DECK_Z + 2.2, DECK_Z + 3.1, 1.3, 0.12
+    a = G4_P - G4_T * w / 2 + G4_N * dep
+    b = G4_P + G4_T * w / 2 + G4_N * dep
+    g.poly("lm_sign_g4", [(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)],
+           [(0.0, 0.0), (w, 0.0), (w, 0.9), (0.0, 0.9)])
+    a0, b0 = a - G4_N * dep, b - G4_N * dep
+    for p, q in ((a0, a), (b, b0)):
+        g.poly("g4_sign_edge", [(p[0], p[1], z0), (q[0], q[1], z0), (q[0], q[1], z1), (p[0], p[1], z1)])
+    g.poly("g4_sign_edge", [(a0[0], a0[1], z1), (a[0], a[1], z1), (b[0], b[1], z1), (b0[0], b0[1], z1)])
+    g.poly("g4_sign_edge", [(a[0], a[1], z0), (a0[0], a0[1], z0), (b0[0], b0[1], z0), (b[0], b[1], z0)])
+
+
+
 # ---------------------------------------------------------------- Gate 9 (harbour side, south-west)
 # Built from two Google Street View trekker photos of June 2019 (project files g9_trek2019_a/b; reference only, the
 # signage is 2019's and not checked as current): a tall navy-clad stair tower with a big glazed panel showing the
@@ -3541,6 +3586,7 @@ def build():
     south_podium(g)
     bourke_footbridge(g)
     gate9(g)
+    gate4(g)
     norfolk_pines(g)
     west_deck_dressing(g)
     sunset_plaza(g)

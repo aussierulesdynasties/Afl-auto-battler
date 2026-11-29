@@ -1531,12 +1531,17 @@ def _stage1():
                 face("g5_soffit_lit", [(*p, Z(7.3) - 0.02) for p in sq], (0.0, 0.0, -1.0))
         # the column numbers: a raised silver 5 on the columns either side of the gate (Grimshaw 2024 and the
         # second photo); positions as parts2's columns, the numeral facing the deck
+        # round 19 (AIA 2025 pro/f3107 from the south): only the column nearest the gate on each side carries it;
+        # the box's other columns are plain
         if nm in ("eastB_s", "eastD"):
+            cand = []
             for a, b, d_, o, L_, *_ in out_edges(f5):
                 for t_ in np.arange(3.0, L_ - 1.0, 7.5):
                     c_ = a + d_ * t_ - o * 0.6 + o * (0.5 + 0.04)
-                    TEXT.append(("5", "Barlow-SemiBold.ttf", 1.2, (float(c_[0]), float(c_[1]), Z(2.9)),
-                                 (float(o[0]), float(o[1])), 0.08, "g5_frame_silver"))
+                    cand.append((float(np.hypot(c_[0] - 108.0, c_[1] - 39.0)), c_, o))
+            _, c_, o = min(cand, key=lambda k: k[0])
+            TEXT.append(("5", "Barlow-SemiBold.ttf", 1.2, (float(c_[0]), float(c_[1]), Z(2.9)),
+                         (float(o[0]), float(o[1])), 0.08, "g5_frame_silver"))
 
     # the revolving drum: on the north box's lobby line at its south end, by the gate (AIA 2025: the ticket windows
     # and stone band run up to it, the curved grey podium and the dark entry recess are beside it, the same podium
