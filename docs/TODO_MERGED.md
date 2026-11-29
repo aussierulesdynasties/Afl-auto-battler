@@ -301,3 +301,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2388: Marvel finish: 306 meshes to 75, real field size, pre-game shot, Stadium Square fixes.
 - 202: Merged #2392: Legacy Sky Stadium: pale roof underside.
 - 202: Merged #2394: 3D 1.0 plan: Marvel finish merged, ground-map join merged.
+- 200: Merged #2372: Ratings lock, Football DNA and synergies x2.5 (director sign-off on #2344).
