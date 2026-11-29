@@ -1441,6 +1441,7 @@ def _stage1():
     flat("g5_podium", (150, 156, 154), 3.0)        # the curved grey cladding at the entry (Grimshaw 2024)
     flat("g5_frame_silver", (206, 210, 214), 2.0)
     flat("g5_soffit_lit", (250, 246, 236), 1.0)
+    flat("g5_shop_dark", (40, 46, 54), 4.0)           # the shopfront glass under the stone band (AIA 2025)
     flat("g5_planter_leaf", (62, 84, 44), 6.0)      # the terrace planters over the stone band (Grimshaw 2024)
 
     def drum_glass(px=120):
@@ -1515,6 +1516,7 @@ def _stage1():
 
 
     # ------------------------------------------------------------ Gate 5 geometry
+    G5_PIERS = []
     for nm, q in BOX5.items():
         f5 = lean5(q)
         lobby = list(_Poly(f5).buffer(-4.0, join_style=2).exterior.coords)[:-1]
@@ -1522,6 +1524,12 @@ def _stage1():
         # glazing (Grimshaw 2024, the box by the gate): parapet 0.3 thick on the shopfront line, planters behind it
         for a, b, d_, o, L_, *_ in out_edges(lobby):
             band("g5_stone", a, b, o, -0.05, 0.25, 3.5, 4.8)
+            # under the band (AIA 2025 f3107 at dusk, f3108 by day): dark shopfront glass between beige stone piers,
+            # not the open blue glazing; piers about 1 m wide every 3.75 m (half the column pitch, estimated from
+            # f3107's two shop bays per column bay)
+            band("g5_shop_dark", a, b, o, 0.0, 0.03, 0.0, 3.5)
+            for t_ in np.arange(0.5, L_ - 0.4, 3.75):
+                G5_PIERS.append((a + d_ * t_, d_, o))
             band("g5_planter_leaf", a + d_ * 0.3, b - d_ * 0.3, o, -1.0, -0.05, 4.8, 5.35)
         # downlights in the overhang's soffit (AIA 2025): one every 3.75 m, 2 m in from the box's edge
         for a, b, d_, o, L_, *_ in out_edges(f5):
@@ -1553,6 +1561,11 @@ def _stage1():
             cylinder("g5_drum_glass", c_, 2.5, 0.0, 4.0, n_=32, u_len=2 * math.pi * 2.5, cap=False)
             cylinder("g5_frame_silver", c_, 2.55, 4.0, 4.35, n_=32)
             break
+    drum_c = c_
+    for p_, d_, o in G5_PIERS:
+        if float(np.hypot(*(p_ - drum_c))) < 3.4:      # the drum stands in that bay
+            continue
+        band("g5_stone", p_ - d_ * 0.5, p_ + d_ * 0.5, o, 0.03, 0.28, 0.0, 3.5)
 
     # the hall's entry: the blue band on the glass line, 3.2 to 4.6 m up, then the dark GATE 5 panel at its
     # north end; heights scaled on the columns (7.3 m) in the Grimshaw photo
