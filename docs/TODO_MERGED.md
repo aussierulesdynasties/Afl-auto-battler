@@ -285,3 +285,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2360: 3D 1.0 plan: Marvel round 18 final candidate, ground-map join.
 - 202: Merged #2362: 3D 1.0 plan: nightly long suites read.
 - 202: Merged #2356: Hands Oval and Summit Park: boundary fences moved onto the real grass edge.
+- 202: Merged #2355: Marvel round 18: Stadium Square front, shut roof top in daylight, sign depth.
