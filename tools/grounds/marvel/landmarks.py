@@ -2651,11 +2651,12 @@ def square_textures():
     panels("g1_clad", (214, 212, 202), (176, 174, 166), w=1.5, h=3.3, noise=1.5)   # round 19 PC check: read warm (152,144,125, sat 17%) against f3104 (166,163,148, sat 11%); TILE["g1_clad"] = (6.0, 6.6)
     panels("g1_stone", (204, 188, 164), (182, 166, 142), w=1.2, h=0.6, noise=2.0); TILE["g1_stone"] = (4.8, 2.4)
     # MARVEL in its red box: the logo's own letters (sign_board), white on red
-    # PC check 29 Nov (archive round19/pc_final): the photo's red reads 0.67 of the white letters with green and blue
-    # about 0.27; ours read 0.90 and 0.14 (too bright, too pure). Letters fill the box's height as in the photo.
-    sign_board("lm_sign_sq_marvel", "MARVEL", (176, 58, 56), 7.2, 2.6, 2.3, margin=0.45, frame=(122, 34, 34), letters=False)
+    # PC checks 29 Nov (archive round19/pc_final, pc_final2): the photo's red reads 0.67 of the white letters with green
+    # and blue about 0.27, its frame 115,45,39; ours read 0.90/0.14 and then 0.71/0.16 (too pure), frame 98,13,17.
+    # Letters fill the box's height as in the photo.
+    sign_board("lm_sign_sq_marvel", "MARVEL", (166, 94, 88), 7.2, 2.6, 2.3, margin=0.45, frame=(140, 68, 62), letters=False)
     flat("lm_sign_sq_side", (118, 32, 32), noise=1.0); TILE["lm_sign_sq_side"] = (4.0, 4.0)       # the box's sides
-    flat("lm_sign_sq_lside", (168, 170, 172), noise=1.0); TILE["lm_sign_sq_lside"] = (4.0, 4.0)   # letters' sides
+    flat("lm_sign_sq_lside", (222, 214, 210), noise=1.0); TILE["lm_sign_sq_lside"] = (4.0, 4.0)   # letters' sides
     # round 18f (PC check: the planters read as smooth low mounds of flat pale green): the daytime photo's planters are
     # dense dark-green shrubs, leaf clumps with darker gaps, spilling over the lip
     W = H = int(2.0 * px)
@@ -2684,6 +2685,11 @@ def _square_line():
         n.append(np.array((-t[1], t[0])))
     brg = np.degrees(np.arctan2(P[:, 0], P[:, 1])) % 360
     return P, s, np.array(n), brg
+
+
+# a flat material's sides and lips sample one spot in its tile: without UVs their planar ones crossed the tile's
+# repeat and picked up the sheet's neighbours (PC check 29 Nov: grey dashes along the MARVEL box's lip)
+SOLID_UV = [(1.0, 1.0), (1.2, 1.0), (1.2, 1.2), (1.0, 1.2)]
 
 
 def _letter_quads(g, mat, word, origin, t, nrm, z0, h, w, pos=None, depth=0.0, side=None, back=None, cell=0.05):
@@ -2718,12 +2724,12 @@ def _letter_quads(g, mat, word, origin, t, nrm, z0, h, w, pos=None, depth=0.0, s
             if depth > 0.0 and pos is not None:
                 ka, kb = back(c * cell, depth), back(c1 * cell, depth)
                 # the run's two ends, and its top or bottom where the letter ends above or below
-                g.poly(side, [(ka[0], ka[1], zt - cell), (a[0], a[1], zt - cell), (a[0], a[1], zt), (ka[0], ka[1], zt)])
-                g.poly(side, [(b[0], b[1], zt - cell), (kb[0], kb[1], zt - cell), (kb[0], kb[1], zt), (b[0], b[1], zt)])
+                g.poly(side, [(ka[0], ka[1], zt - cell), (a[0], a[1], zt - cell), (a[0], a[1], zt), (ka[0], ka[1], zt)], SOLID_UV)
+                g.poly(side, [(b[0], b[1], zt - cell), (kb[0], kb[1], zt - cell), (kb[0], kb[1], zt), (b[0], b[1], zt)], SOLID_UV)
                 if r == 0 or not m[r - 1, c:c1].all():
-                    g.poly(side, [(a[0], a[1], zt), (b[0], b[1], zt), (kb[0], kb[1], zt), (ka[0], ka[1], zt)])
+                    g.poly(side, [(a[0], a[1], zt), (b[0], b[1], zt), (kb[0], kb[1], zt), (ka[0], ka[1], zt)], SOLID_UV)
                 if r == rows - 1 or not m[r + 1, c:c1].all():
-                    g.poly(side, [(ka[0], ka[1], zt - cell), (kb[0], kb[1], zt - cell), (b[0], b[1], zt - cell), (a[0], a[1], zt - cell)])
+                    g.poly(side, [(ka[0], ka[1], zt - cell), (kb[0], kb[1], zt - cell), (b[0], b[1], zt - cell), (a[0], a[1], zt - cell)], SOLID_UV)
             c = c1
 
 
@@ -2935,19 +2941,19 @@ def stadium_square(g):
     nb_ = N[i0] * 0.08
     g.poly("steel_dark", [(b[0] + nb_[0], b[1] + nb_[1], 21.2), (a[0] + nb_[0], a[1] + nb_[1], 21.2),
                           (a[0] + nb_[0], a[1] + nb_[1], 23.8), (b[0] + nb_[0], b[1] + nb_[1], 23.8)])
-    # PC check 29 Nov: the real box is a deep red box, not a panel; its sides run 0.3 m back
-    bd = N[i0] * 0.3
+    # PC check 29 Nov: the real box is a deep red box, not a panel; its sides run 0.15 m back
+    bd = N[i0] * 0.15   # 0.3 m met the leaning mullions behind it (grey dashes along the lip)
     a2, b2 = a + bd, b + bd
     for (p0, p1) in ((a2, a), (b, b2)):
-        g.poly("lm_sign_sq_side", [(p0[0], p0[1], 21.2), (p1[0], p1[1], 21.2), (p1[0], p1[1], 23.8), (p0[0], p0[1], 23.8)])
-    g.poly("lm_sign_sq_side", [(a[0], a[1], 23.8), (b[0], b[1], 23.8), (b2[0], b2[1], 23.8), (a2[0], a2[1], 23.8)])
-    g.poly("lm_sign_sq_side", [(a2[0], a2[1], 21.2), (b2[0], b2[1], 21.2), (b[0], b[1], 21.2), (a[0], a[1], 21.2)])
+        g.poly("lm_sign_sq_side", [(p0[0], p0[1], 21.2), (p1[0], p1[1], 21.2), (p1[0], p1[1], 23.8), (p0[0], p0[1], 23.8)], SOLID_UV)
+    g.poly("lm_sign_sq_side", [(a[0], a[1], 23.8), (b[0], b[1], 23.8), (b2[0], b2[1], 23.8), (a2[0], a2[1], 23.8)], SOLID_UV)
+    g.poly("lm_sign_sq_side", [(a2[0], a2[1], 21.2), (b2[0], b2[1], 21.2), (b[0], b[1], 21.2), (a[0], a[1], 21.2)], SOLID_UV)
     # its white letters stand 0.1 m proud of the red face, over the same letters on the board
     mw = 2.3 * 953 / 343
     la = a + t * (7.2 - mw) / 2 - N[i0] * 0.1
     _letter_quads(g, "lm_sign_sq_letters", "MARVEL", None, None, None, 21.2 + (2.6 - 2.3) / 2, 2.3, mw,
                   pos=lambda dist: la + t * dist, depth=0.1, side="lm_sign_sq_lside",
-                  back=lambda dist, d: la + t * dist + N[i0] * d, cell=0.025)
+                  back=lambda dist, d: la + t * dist + N[i0] * d, cell=0.0125)
     # the letters follow the curved front 0.8 m out (round 18d PC check: on a straight chord the middle letters fell
     # behind the fins' tops, which stand 0.34 m out)
     def _front(sv, d):
