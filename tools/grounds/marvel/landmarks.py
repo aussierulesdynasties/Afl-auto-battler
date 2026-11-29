@@ -3330,6 +3330,75 @@ def gates68_textures():
         dr.text((cx, 0.55 * ppm), "Gate " + num, font=ImageFont.truetype(fb, int(0.34 * ppm)), fill=(232, 234, 236), anchor="mm")
         _save("lm_sign_g" + num, np.asarray(im, float)); TILE["lm_sign_g" + num] = (1.3, 0.9)
 
+    # round 19b (the person, 29 Nov: no photo newer than 2019 shows these doors, so "simply copy the others"): the door
+    # openings copy Gate 7's Nov 2026 doors (gates.py, vid2026 frames): grilled leaves 0.7 m wide and 2.3 m tall in
+    # charcoal frames with rails at 0.80 and 1.55 m, two tiers of black louvre panels above, and the dark grey sign band
+    # (+2.30 to +3.00) with its red top stripe, "Gate N" in Barlow SemiBold between two down arrows and the club's
+    # MARVEL STADIUM box at its end. Landmarks has no alpha clip, so the mesh is drawn over the dark interior.
+    px = 200
+    W_, H_ = int(1.4 * px), int(2.3 * px)
+    im = Image.new("RGB", (W_, H_), (34, 35, 37))
+    dr = ImageDraw.Draw(im)
+    col = (18, 18, 20)
+    for x in range(0, W_, int(0.05 * px)):
+        dr.line([(x, 0), (x, H_)], fill=(52, 53, 56), width=2)
+    for y in range(0, H_, int(0.05 * px)):
+        dr.line([(0, y), (W_, y)], fill=(52, 53, 56), width=2)
+    f = int(0.05 * px)
+    for x0 in (0, W_ // 2):
+        dr.rectangle([x0, 0, x0 + W_ // 2 - 1, H_ - 1], outline=col, width=f)
+    for zr in (0.80, 1.55):
+        ym = H_ - int(zr * px)
+        dr.rectangle([0, ym - f // 2, W_, ym + f // 2], fill=col)
+    _save("g68_door", np.asarray(im, float)); TILE["g68_door"] = (1.4, 2.3)
+    px = 120
+    im = Image.new("RGB", (int(1.4 * px), int(0.73 * px)), (30, 31, 33))
+    dr = ImageDraw.Draw(im)
+    for y in np.arange(0.06, 0.73 - 0.04, 0.05):
+        dr.line([(0.04 * px, y * px), ((1.4 - 0.04) * px, y * px)], fill=(52, 54, 57), width=2)
+    dr.rectangle([0, 0, 1.4 * px - 1, 0.73 * px - 1], outline=(16, 16, 17), width=int(0.04 * px))
+    _save("g68_louvre_blk", np.asarray(im, float)); TILE["g68_louvre_blk"] = (1.4, 0.73)
+    px = 200
+    for num in ("6", "8"):
+        L = 7.0
+        im = Image.new("RGB", (int(L * px), int(0.70 * px)), (80, 82, 88))
+        dr = ImageDraw.Draw(im)
+        dr.rectangle([0, 0, L * px, int(0.08 * px)], fill=(204, 52, 58))
+        dr.text((3.0 * px, 0.40 * px), "Gate " + num, font=ImageFont.truetype(fb, int(0.42 * px)), fill=(246, 246, 244), anchor="mm")
+        for ax in (1.8, 4.2):
+            x_ = ax * px; y0, y1, w_ = 0.22 * px, 0.60 * px, max(3, int(0.035 * px))
+            dr.line([(x_, y0), (x_, y1 - w_)], fill=(246, 246, 244), width=w_)
+            hw = (y1 - y0) * 0.32
+            dr.line([(x_ - hw, y1 - hw), (x_, y1)], fill=(246, 246, 244), width=w_)
+            dr.line([(x_ + hw, y1 - hw), (x_, y1)], fill=(246, 246, 244), width=w_)
+        sw_ = int(1.00 * px); sx_ = int(L * px) - sw_ - int(0.08 * px)
+        mw, mh = int(0.80 * px), int(0.30 * px); mx, my = sx_ - mw - int(0.06 * px), int(0.28 * px)
+        dr.rectangle([mx, my, mx + mw, my + mh], fill=(196, 30, 38))
+        dr.text((mx + mw / 2, my + mh / 2), "MARVEL", font=ImageFont.truetype(fc, int(0.27 * px)), fill=(246, 246, 244), anchor="mm")
+        dr.text((sx_ + sw_ / 2, my + mh / 2), "STADIUM", font=ImageFont.truetype(fc, int(0.27 * px)), fill=(246, 246, 244), anchor="mm")
+        _save("g68_band" + num, np.asarray(im, float)); TILE["g68_band" + num] = (L, 0.70)
+    flat("g68_band_grey", (80, 82, 88), noise=1.0); TILE["g68_band_grey"] = (4.0, 4.0)
+
+
+def _g68_doors(g, a, b, n, top, num=None):
+    """Gate 7's doors across the opening a-b (on the wall plane, outward n): grilled leaves to 2.30, the sign band
+    2.30-3.00 (lettered and centred when num is given, plain grey otherwise), black louvres from 3.00 to top."""
+    DZ = G68_DZ
+    _g68_face(g, "g68_door", a, b, n, DZ, DZ + 2.30)
+    _g68_face(g, "g68_band_grey", a, b, n, DZ + 2.30, DZ + 3.00)
+    if top > DZ + 3.0:
+        _g68_face(g, "g68_louvre_blk", a, b, n, DZ + 3.00, top)
+    if num:
+        a_, b_ = np.array(a, float), np.array(b, float)
+        L = float(np.linalg.norm(b_ - a_)); t = (b_ - a_) / L
+        c = (a_ + b_) / 2
+        w = min(7.0, L - 0.2)
+        p, q = c - t * w / 2 + n * 0.03, c + t * w / 2 + n * 0.03
+        if np.dot(np.array([(q - p)[1], -(q - p)[0]]), n) < 0:
+            p, q = q, p
+        g.poly("g68_band" + num, [(p[0], p[1], DZ + 2.30), (q[0], q[1], DZ + 2.30), (q[0], q[1], DZ + 3.00), (p[0], p[1], DZ + 3.00)],
+               [((7.0 - w) / 2, 0.0), ((7.0 + w) / 2, 0.0), ((7.0 + w) / 2, 0.70), ((7.0 - w) / 2, 0.70)])
+
 
 def _g68_frontage(g, W, roofs, depth=12.0):
     """Navy blocks standing on the deck along the frontage polyline W (plan points, wall bases), roofs[i] (model z)
@@ -3407,7 +3476,7 @@ def gate6(g):
     n = ns[4]
     B5, B6 = W5 - n * 1.8, W6 - n * 1.8
     g.prism([tuple(B5), tuple(B6), tuple(B6 - n * 10.0), tuple(B5 - n * 10.0)], DZ - 0.5, _g68z(30), "g68_navy", top="roof_grey")
-    _g68_face(g, "g68_grille", B5, B6, n, DZ, DZ + 4.5)
+    _g68_doors(g, B5, B6, n, DZ + 4.5)
     _g68_face(g, "g68_dark_glass", B5, B6, n, DZ + 4.5, _g68z(19))
     for p, q in ((W5, B5), (B6, W6)):
         g.wall("g68_navy", tuple(p), tuple(q), DZ - 0.5, _g68z(30)); g.wall("g68_navy", tuple(q), tuple(p), DZ - 0.5, _g68z(30))
@@ -3415,7 +3484,7 @@ def gate6(g):
     # the light screen block W6-W7: mesh grille gates under a steel canopy 5 m up (C1-C2, 14 m), 2.4 m deep on three
     # tie rods from 4 m above it, a pale vertical-fin screen from the canopy to the roof
     n = ns[5]
-    _g68_face(g, "g68_grille", W6, W7, n, DZ, _g68z(16))
+    _g68_doors(g, W6, W7, n, _g68z(16), num="6")
     _g68_face(g, "g68_fins", W6, W7, n, _g68z(16) + 0.3, _g68z(28) - 0.6)
     C1, C2 = P(-37.815453, 144.948192), P(-37.815372, 144.948069)
     # the canopy's ends on the face line (C1, C2 project onto W6-W7)
@@ -3431,7 +3500,6 @@ def gate6(g):
     d0, d1 = W7 + t * 3.2, W7 + t * 5.8
     _g68_face(g, "g68_timber", d0 - t * 0.35, d1 + t * 0.35, n, DZ, DZ + 3.95, off=0.05)
     _g68_face(g, "g68_recess", d0, d1, n, DZ, DZ + 3.6, off=0.07)
-    _g68_sign(g, "6", W7 + t * 1.6, n, DZ + 2.6)
     # the three vent drums on the deck, 2 m tall (13 m), white as Gate 1's
     for la, lo in ((-37.815394, 144.948431), (-37.815364, 144.948375), (-37.815333, 144.948319)):
         g.prism(cylinder_ring(tuple(P(la, lo)), 1.4, 28), DZ, _g68z(13), "g1_drum", top="g1_drum")
@@ -3464,20 +3532,15 @@ def gate8(g):
         return (q[0], q[1], z)
     g.poly("g68_seven_red", [_7(0, z7 + 12 * k7 - 2.4 * k7), _7(9, z7 + 12 * k7 - 2.4 * k7), _7(9, zt), _7(0, zt)])
     g.poly("g68_seven_red", [_7(2.6, z7), _7(5.2, z7), _7(9, z7 + 9.6 * k7), _7(6.4, z7 + 9.6 * k7)])
-    # the door bay W2-W3 (5.2 m): back face 1.5 m in, a navy block over it to block L's roof; in it the small glass porch
-    # (2019: about 3.6 m wide, doors 2.6 m, a fascia to 3.4 m) out to the face line, and a timber door beside it
+    # the door bay W2-W3 (5.2 m): back face 1.5 m in, a navy block over it to block L's roof; Gate 7 style doors in it
     n = ns[1]
     t = (W3 - W2) / np.linalg.norm(W3 - W2)
     B2, B3 = W2 - n * 1.5, W3 - n * 1.5
     g.prism([tuple(B2), tuple(B3), tuple(B3 - n * 10.0), tuple(B2 - n * 10.0)], DZ - 0.5, _g68z(30), "g68_navy", top="roof_grey")
     for p, q in ((W2, B2), (B3, W3)):
         g.wall("g68_navy", tuple(p), tuple(q), DZ - 0.5, _g68z(30)); g.wall("g68_navy", tuple(q), tuple(p), DZ - 0.5, _g68z(30))
-    p0, p1 = B2 + t * 0.4, B2 + t * 4.0
-    g.prism([tuple(p0), tuple(p1), tuple(p1 + n * 1.5), tuple(p0 + n * 1.5)], DZ, DZ + 2.6, "g68_glass", top=False)   # clear glass in pale frames
-    g.prism([tuple(p0 - t * 0.1), tuple(p1 + t * 0.1), tuple(p1 + t * 0.1 + n * 1.6), tuple(p0 - t * 0.1 + n * 1.6)],
-            DZ + 2.6, DZ + 3.4, "g68_slate", top="g68_slate", bottom="g68_slate")
-    _g68_sign(g, "8", _lerp(p0, p1, 0.5) + n * 1.6, n, DZ + 2.55)
-    _g68_face(g, "g68_timber", B2 + t * 4.1, B2 + t * 5.1, n, DZ, DZ + 3.2)   # 2019: a timber-boarded door as wide as a person is tall
+    # round 19b: the 2019 porch is replaced by Gate 7's doors, the sign band carrying "Gate 8" (the person: copy the others)
+    _g68_doors(g, B2, B3, n, DZ + 4.5, num="8")
     # the glazed block between the tower and the skylight block, set back 4 m: navy returns to it, mesh grilles under a
     # steel canopy 4 m up (15 m), glass in pale frames above to its roof at 33 m
     g.prism([tuple(W4), tuple(G1), tuple(G2), tuple(W5), tuple(W5 - ns[4] * 12.0), tuple(W4 - ns[2] * 12.0)],
@@ -3485,7 +3548,7 @@ def gate8(g):
     n = np.array([(G2 - G1)[1], -(G2 - G1)[0]]); n /= np.linalg.norm(n)
     if np.dot(n, (G1 + G2) / 2) < 0:
         n = -n
-    _g68_face(g, "g68_grille", G1, G2, n, DZ, _g68z(15))
+    _g68_doors(g, G1, G2, n, _g68z(15))
     _g68_face(g, "g68_glass", G1, G2, n, _g68z(15) + 0.3, _g68z(33) - 0.8)
     _g68_slab(g, "g68_steel", G1, G2, n, _g68z(15) - 0.25, _g68z(15), 0.0, 2.4)
     for k in (0.12, 0.5, 0.88):
@@ -3494,7 +3557,7 @@ def gate8(g):
     # the skylight block: (2019 canopy view) a big opening, grilles below a ledge and dark glazing above
     n = ns[4]
     a, b = _lerp(W5, W6, 0.12), _lerp(W5, W6, 0.88)
-    _g68_face(g, "g68_grille", a, b, n, DZ, DZ + 4.2)
+    _g68_doors(g, a, b, n, DZ + 4.2)
     _g68_face(g, "g68_dark_glass", a, b, n, DZ + 5.0, DZ + 10.0)
     # the louvre block: two panels side by side, 1 m off the deck to 24 m (L1 to L2, 24.2 m)
     n = ns[5]
