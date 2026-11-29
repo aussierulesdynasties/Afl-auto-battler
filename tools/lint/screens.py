@@ -95,7 +95,6 @@ COLOUR_CUES = {
     "OptionsSheet.gd": [["UiKit.BAD if bad", "the status line in words", 1]],
     "PlayerSheet.gd": [
         ["weeks > 0", "Out for N weeks", 1],
-        ["Traits.is_bad(str(t))", "the weakness mark", 1],
         ["return UiKit.GOOD", "the rating's number", 1],
         ["return UiKit.BAD", "the rating's number", 1],
         ["ink = UiKit.GOOD", "the ambition's status says He got it in words", 1],
@@ -118,7 +117,7 @@ COLOUR_CUES = {
     "TraitLink.gd": [["Traits.is_bad(key)", "the sheet says Weakness", 1]],
     "UiKit.gd": [
         ["BAD if danger", "the button's words", 1],
-        ["BAD if Traits.is_bad(t)", "the weakness mark", 1],
+        ["BAD if Traits.is_bad(key)", "the weakness mark (dna_label)", 1],
         ["func margin_colour(", "callers write Won by / Lost by", 1],
         ["GOOD if win else BAD", "callers write Won by / Lost by", 1]],
     "WeekPreview.gd": [

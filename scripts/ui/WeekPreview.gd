@@ -483,7 +483,7 @@ func show_synergies() -> void:
 	_overlay.name = "SynergyGuide"
 	var v: VBoxContainer = box["body"]
 	v.add_child(UiKit.lbl("Synergies", UiKit.H1, UiKit.TEXT, true))
-	v.add_child(para("Players' traits combine when the right mix is on the ground together. A synergy is on while its players are out there: one going to the bench, or off hurt, switches it off until that player is back. " + Traits.SYNERGY_CAP_NOTE, 13, UiKit.MUTED))
+	v.add_child(para("Players' Football DNA combines when the right mix is on the ground together. A synergy is on while its players are out there: one going to the bench, or off hurt, switches it off until that player is back. " + Traits.SYNERGY_CAP_NOTE, 13, UiKit.MUTED))
 	var active := {}
 	for r in Traits.progress(GameState.my_squad().ground):
 		active[str(r["key"])] = bool(r["active"])

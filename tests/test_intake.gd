@@ -156,7 +156,7 @@ func _in_type_envelope(p: Dictionary, t: Dictionary) -> bool:
 	var base := Prospects.baseline(t)
 	var w: Dictionary = Rating.WEIGHTS.get(apos, Rating.WEIGHTS["Midfielder"])
 	var moved := 1.0 - float(w.get("discipline", 0)) / 100.0
-	var lift := (Rating.unstretch(Prospects.pick_level(int(p.get("draft_rank", 0)))) - Rating.raw_of(base, apos)) / moved
+	var lift := (Rating.unstretch(Prospects.pick_level(int(p.get("draft_rank", 0))), apos) - Rating.raw_of(base, apos)) / moved
 	var shift := float(p.get("class_shift", 0.0))
 	var a: Dictionary = p["attr"]
 	for key in Prospects.ATTR_KEYS:

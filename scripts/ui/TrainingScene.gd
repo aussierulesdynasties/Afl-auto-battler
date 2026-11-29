@@ -1943,9 +1943,11 @@ func _focus_trait_line(v: Control, p: Dictionary, stat: String) -> void:
 		return
 	var key := str(ft["key"])
 	var gap := int(ft["gap"])
-	var text := "%s at %d %s: %s." % [Traits.label(key), int(ft["min"]),
+	var named := Traits.label(key) + (", %s" % str(ft["tier"]) if ft.has("tier") else "")
+	var text := "%s at %d %s: %s." % [named, int(ft["min"]),
 			GameState.train_stat_label(stat).to_lower(),
-			"past the line, but five traits is the most a player carries" if gap == 0 else "%d to go" % gap]
+			("%d to go" % gap) if gap > 0 else ("past the line, his career games hold the tier back" if ft.has("tier")
+			else "past the line, but five Football DNA is the most a player carries")]
 	var l := UiKit.lbl(text, 13, UiKit.EMPH, true)
 	l.name = "StatFocusTrait"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

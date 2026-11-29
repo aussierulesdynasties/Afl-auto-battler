@@ -675,6 +675,9 @@ func _test_offseason_flow() -> void:
 	var my_best: Dictionary = sorted_mine[sorted_mine.size() - 1]
 	var their_weak: Dictionary = {}
 	for p in GameState.season.lists[rival]:
+		# A player who has asked out goes only to a club he named (_wont_go).
+		if GameState.trade_requests.has(str(p["id"])):
+			continue
 		if their_weak.is_empty() or int(Ovr.of(p)) < int(Ovr.of(their_weak)):
 			their_weak = p
 	GameState.set_selection(GameState.current_side())
@@ -1984,9 +1987,14 @@ func _test_trade_packages_and_needs() -> void:
 	_check(pair > solo * 1.4, "Two starters at separate weak spots both count (%.2f v %.2f alone)" % [pair, solo])
 	# A promising young forward line that is weak now - and has shown it:
 	# an unseen ceiling is only half banked (TradeValue.proven).
+	# Everyone who can be picked forward (a Mid-Forward too), so the forward
+	# line really is the kids'.
 	var kids := base.map(func(q): return _with(q, {"overall": 61, "potential": 86, "age": 20.0,
-			"career": {"games": 60}}) if str(q["role"]) == "FWD" else q)
-	var vet := _with(base.filter(func(q): return str(q["role"]) == "FWD")[0], {"id": "t_vetfwd",  "potential": 72, "age": 27.0, "role2": "", "overall": 72})
+			"career": {"games": 60}}) if Traits.plays(q, "FWD") else q)
+	# A general forward, so the forward line is his only one (a Mid-Forward
+	# would count in the midfield too).
+	var vet := _with(base.filter(func(q): return str(q["role"]) == "FWD")[0], {"id": "t_vetfwd",  "potential": 72, "age": 27.0, "role2": "", "overall": 72,
+			"apos": "Gen. Forward"})
 	var now_bars := TradeValue.selection_bars(kids)
 	var proj_bars := TradeValue.selection_bars(kids, true)
 	var c_ctx := {"phase": "contending", "bars": now_bars, "proj": proj_bars}
@@ -1996,7 +2004,7 @@ func _test_trade_packages_and_needs() -> void:
 	_check(TradeValue.fit(vet, now_bars) >= 1.2, "Weak forwards now: an established forward is a big upgrade this season")
 	_check(TradeValue.cover(vet, proj_bars) < 1.0 and float(vc["total"]) > float(vr["total"]) * 1.2,
 			"A contender values him for now; a rebuilder sees its young forwards coming (%.2f v %.2f)" % [float(vc["total"]), float(vr["total"])])
-	_check(TradeValue.future_rating(kids.filter(func(q): return str(q["role"]) == "FWD")[0]) < 86.0 - 5.0,
+	_check(TradeValue.future_rating(kids.filter(func(q): return Traits.plays(q, "FWD"))[0]) < 86.0 - 5.0,
 			"A prospect is projected part of the way to his potential, not all of it")
 
 
@@ -2014,6 +2022,8 @@ func _test_phase_cache() -> void:
 	_to_offseason()
 	_check(_phases_fresh(), "Phases match a fresh calculation after the season")
 	var rival := "COL"
+	# A player who has asked out goes only to a club he named (_wont_go).
+	GameState.trade_requests.clear()
 	var their_weak: Dictionary = {}
 	for p in GameState.season.lists[rival]:
 		if their_weak.is_empty() or int(Ovr.of(p)) < int(Ovr.of(their_weak)):
@@ -2616,7 +2626,9 @@ func _test_future_picks() -> void:
 			spread += 1
 	_check(spread >= 5, "A future pick spreads over several possible spots (%d)" % spread)
 
-	# Trade your next-year first; it can't be traded again.
+	# Trade your next-year first; it can't be traded again. (A player who has
+	# asked out goes only to a club he named: none here.)
+	GameState.trade_requests.clear()
 	var rival := "COL"
 	var my_future := GameState.pick_id(next, 1, me)
 	var sorted_mine := GameState.my_list.duplicate()
@@ -2663,13 +2675,25 @@ func _test_future_picks() -> void:
 	_check(not GameState.pick_asset(GameState.pick_id(next + 2, 1, me)).is_empty()
 			and GameState.pick_asset(GameState.pick_id(next + 3, 1, me)).is_empty(),
 			"The next two years open for trading; the one after doesn't")
+	# Rival clubs may trade it among themselves before the draft: whoever holds
+	# it when the draft opens uses it.
+	holder = str(GameState.pick_asset(GameState.pick_id(next, 1, me)).get("owner", holder))
 	_check(GameState.begin_intake_draft(), "Next year's draft opens")
 	d = GameState.draft
 	var at := -1
 	for k in range(d.pick_sequence.size()):
 		if str(d.pick_origin[k]) == me and int(d.pick_rounds[k]) == 1 and d.comp_at(k).is_empty():
 			at = k
-	_check(at >= 0 and str(d.pick_sequence[at]) == holder, "At that draft the pick is %s's, who held it" % holder)
+	# As above, a draft-night deal before our turn may pass it on: then the
+	# deals show it going out from the club that held it.
+	var now_from := holder
+	var night := ""
+	for nt in d.night_trades:
+		if str(nt["seller"]) == now_from and (nt["in"] as Array).has(GameState.pick_id(next, 1, me)):
+			now_from = str(nt["buyer"])
+			night += " " + str(nt.get("text", ""))
+	_check(at >= 0 and str(d.pick_sequence[at]) == now_from, "At that draft the pick is %s's, who held it (at %d: %s;%s)" % [
+			holder, at, str(d.pick_sequence[at]) if at >= 0 else "none", night])
 
 
 ## Players and picks on both sides: the order you add them changes nothing,
@@ -2926,10 +2950,16 @@ func _test_ask_price() -> void:
 		for rival in GameDB.active_clubs(GameState.season_year):
 			if str(rival) == club or dealt >= 2:
 				continue
-			var line22 := _nth_next(GameState.my_list, 21)
+			# An upgrade walks into your best 19 next season: by rank, not a
+			# fixed three points over your 22nd, since the locked scale (k 1.15,
+			# own position centres) packs a list's depth closer than before
+			# (league 22nd to 26th: 66.8 to 64.8, was 60.4 to 57.2), so
+			# "22nd + 3" now means a 16th-best player. On the old scale it was
+			# about the 19th.
+			var line19 := _nth_next(GameState.my_list, 18)
 			var line26 := _nth_next(GameState.my_list, 25)
 			var ups: Array = (GameState.season.lists[rival] as Array).filter(func(q):
-				return _next_overall(q) >= line22 + 3.0 and float(q.get("age", 30.0)) <= 30.0)
+				return _next_overall(q) >= line19 and float(q.get("age", 30.0)) <= 30.0)
 			ups.sort_custom(func(a, b): return _next_overall(a) > _next_overall(b))
 			for q in ups:
 				var before := str(GameState.my_list.map(func(x): return x["id"])) + str(GameState.trade_offers.size())
@@ -3604,7 +3634,9 @@ func _test_trade_cap_counts_dead_cap() -> void:
 					best = [a, b, rise]
 		return best
 	# Yours: you take on more salary than you send, inside your room. Dead cap
-	# that leaves you 1,000 short of the rise is what says no.
+	# that leaves you 1,000 short of the rise is what says no. (A player who
+	# has asked out goes only to a club he named: none here.)
+	GameState.trade_requests.clear()
 	var room := GameState.cap_room()
 	var s1: Array = swap.call(me, "COL", room)
 	_check(s1.size() == 3, "A swap that adds salary inside your room exists (room %d)" % room)

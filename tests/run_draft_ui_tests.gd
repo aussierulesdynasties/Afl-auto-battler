@@ -1654,11 +1654,20 @@ func _sign_waits_for_the_draft(ui: Control) -> void:
 	# (Draft.start_for_user), so the Combine's best may already be gone: his
 	# sheet says where he went and has no Sign. The first one still there.
 	var row: BaseButton = null
-	for c in ui.find_children("Prospect_*", "BaseButton", true, false):
-		if (c as BaseButton).is_visible_in_tree() \
-				and not _state.draft.has(str(c.name).trim_prefix("Prospect_")):
-			row = c
+	# The day's best in each test may all be gone; then a test's full results.
+	for attempt in 2:
+		for c in ui.find_children("Prospect_*", "BaseButton", true, false):
+			if (c as BaseButton).is_visible_in_tree() \
+					and not _state.draft.has(str(c.name).trim_prefix("Prospect_")):
+				row = c
+				break
+		if row != null or attempt == 1:
 			break
+		var all_btn := ui.find_child("AllResults_sprint", true, false) as BaseButton
+		if all_btn == null:
+			break
+		all_btn.emit_signal("pressed")
+		await _settle()
 	_check(why == "" and row != null, "The Combine opens in the off-season with its prospects (%s)" % why)
 	if row == null:
 		return

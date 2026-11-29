@@ -26,7 +26,10 @@ const SUITE_SEED := 1990
 ## The Endurance blend (director 2026-11-27: time on ground 40, uncontested possessions 30,
 ## pressure acts 30) redrew every player's Endurance, so the load, the real-lists print and
 ## the seeded season moved again.
-const GOLDEN_LOAD := "8c6085e5773cdd69bdb538843d5fd22a"  # moved with Canberra's name and colours (the Owls), the real 2026 draft, the rating rebuild, then the Endurance blend
+## The ratings lock and Football DNA (director sign-off 2026-11-29, #2344) redrew
+## every OVR, pay point and curated Football DNA, so the load, the real-lists print
+## and the seeded season moved again (Linux from the branch's CI run 46251228532).
+const GOLDEN_LOAD := "81fddd33283040df73f7edc30fa5e7f2"  # moved with Canberra's name and colours (the Owls), the real 2026 draft, the rating rebuild, the Endurance blend, then the ratings lock
 ## It moved again with row 199 (2026-11-15): the off-season before the
 ## opening draft closes with the rivals signing free agents, so the lists differ;
 ## the level ladder going A-Z by club (#1633) then changed the order the clubs
@@ -38,7 +41,7 @@ const GOLDEN_LOAD := "8c6085e5773cdd69bdb538843d5fd22a"  # moved with Canberra's
 ## who the rivals sign before the opening draft. The real 2026 draft order
 ## (2026-11-27: each club opens with the picks it really held, traded and
 ## compensation picks included) changes who each club takes.
-const GOLDEN_REAL := "f296dbb3d23ae50b504e38990f1e2655"
+const GOLDEN_REAL := "384da4d5c971a7021b9552b5dacd18ba"
 ## A played match's floating point differs between Windows and Linux builds of
 ## Godot, so the season has one fingerprint per platform; each was taken on
 ## main before the change (Linux: run_on_github run 43024085570). Removing
@@ -78,7 +81,8 @@ const TEAM_BOOKKEEPING_PREFIXES := ["d50_end_"]
 ## #2211 (a faster match engine) and #2230 (tail check) on top. Windows from a local
 ## run on the merged branch, Linux from its CI run.
 ## The centre-four first carrier (director, 2026-11-27) redrew it: Windows from a local run, Linux from run_on_github run 45968956250.
-const GOLDEN_SEASON := {"Windows": "9ed92c83f41cd9184d6e8b9910fccc14", "Linux": "8f143755f42ae35955a46526204643bf"}
+## The ratings lock and Football DNA redrew it again, and the x2.5 synergy ramp (director 2026-11-29): Linux from a local run; Windows not yet retaken.
+const GOLDEN_SEASON := {"Windows": "9ed92c83f41cd9184d6e8b9910fccc14", "Linux": "bfa930473fbecbe7f0c554aa5d3ce830"}
 
 ## A small league standing in for a legacy set until the 1990 files ship:
 ## 42 real players re-dated to a 1989 data season, a 1990 first season, and

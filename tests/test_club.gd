@@ -523,7 +523,17 @@ func _test_event_decisions() -> void:
 	_check(ClubLife.extension_wanted(star, {}), "A star out of contract asks to extend")
 	var good: Dictionary = star.duplicate(true)   # deep: OVR is read from his attr dict
 	Ovr.to(good, ClubLife.EXTENSION_MIN_OVR - 4)
-	_check(not ClubLife.extension_wanted(good, {}), "A good player below star level waits for the off-season")
+	# His headline is his best line (decision 3): bring down what only his
+	# other positions weigh, so no line of his reads star level.
+	var own_w: Dictionary = Rating.WEIGHTS[Rating.apos_of(good)]
+	for _i in 99:
+		if int(Rating.ovr(good, 0)) < ClubLife.EXTENSION_MIN_OVR:
+			break
+		for k in (good["attr"] as Dictionary).keys():
+			if not own_w.has(k):
+				good["attr"][k] = maxi(1, int(good["attr"][k]) - 1)
+	_check(int(Rating.ovr(good, 0)) < ClubLife.EXTENSION_MIN_OVR and not ClubLife.extension_wanted(good, {}),
+			"A good player below star level waits for the off-season (headline %d)" % int(Rating.ovr(good, 0)))
 	_check(not ClubLife.extension_wanted(star, {"extension|someone_else": true}),
 			"Only one star asks to extend early in a season")
 	_check(bool(ClubStories.player_fact(GameState, star, false, {}, 1, 999999999)["extension_ok"])

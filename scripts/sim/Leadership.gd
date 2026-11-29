@@ -52,6 +52,8 @@ const TENURE_MAX := 8.0
 const BASE := 30.0
 ## Spread for an invented player, either way.
 const SPREAD := 7
+## Each point of Leadership Football DNA (Bronze 1 to Legend 5).
+const DNA_PER_POINT := 3.0
 
 static var _roles: Dictionary = {}
 static var _loaded := false
@@ -204,9 +206,12 @@ static func of(p: Dictionary) -> int:
 		v += float(ROLE_BONUS[r])
 	if not is_real(p):
 		v += float(abs(str(p.get("id", "")).hash()) % (2 * SPREAD + 1) - SPREAD)
+	# Leadership Football DNA feeds the captaincy (director, #2344 sign-off,
+	# 2026-11-29): DNA_PER_POINT for each of its tier's points.
+	v += DNA_PER_POINT * float(FootballDNA.points(FootballDNA.curated_tier(p, "leadership")))
 	return clampi(int(round(v)), FLOOR, CEILING)
 
 
 ## One line for the profile's drill-down: what the number is made of.
 static func basis_text() -> String:
-	return "Built on experience, years at the club and captaincy."
+	return "Built on experience, years at the club, captaincy and Leadership DNA."

@@ -173,15 +173,15 @@ static func baseline(t: Dictionary) -> Dictionary:
 ## A type's attributes for the prospect ranked `rank` at `apos`: the baseline
 ## moved evenly, every attribute but Discipline, to his pick's level, then
 ## each attribute ± SPREAD of its own range, drawn on its own, within 1-99.
-## Example: pick 10's level 55 is a weighted sum of 48.1 (Rating.unstretch);
-## a Wing whose baseline sums to 46.0 there, Discipline carrying 4 of the 100
-## weight, moves every other attribute up 2.1 / 0.96 = 2.2; his Kicking then
+## Example: pick 10's level 55 is a Midfielder weighted sum of 41.9 (Rating.unstretch);
+## a Wing whose baseline sums to 40.0 there, Discipline carrying 4 of the 100
+## weight, moves every other attribute up 1.9 / 0.96 = 2.0; his Kicking then
 ## lands anywhere in ±8.6 of that.
 static func attrs_for(t: Dictionary, rank: int, apos: String, rng: RandomNumberGenerator) -> Dictionary:
 	var a := baseline(t)
 	var w: Dictionary = Rating.WEIGHTS.get(apos, Rating.WEIGHTS["Midfielder"])
 	var moved := 1.0 - float(w.get("discipline", 0)) / 100.0
-	var lift := (Rating.unstretch(pick_level(rank)) - Rating.raw_of(a, apos)) / moved
+	var lift := (Rating.unstretch(pick_level(rank), apos) - Rating.raw_of(a, apos)) / moved
 	var ranges: Dictionary = t.get("ranges", {})
 	for key in ATTR_KEYS:
 		var r: Array = ranges.get(key, [50.0, 50.0])
@@ -413,6 +413,7 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 			"DEF": height = float(rng.randi_range(182, 198))
 			_: height = float(rng.randi_range(173, 192))
 		p["height_cm"] = height
+		_plausible_secondary(p)
 		var over_age := rng.randf() < 0.15
 		var birth_year := year - (19 if over_age else 18)
 		var m := rng.randi_range(1, 12)
@@ -472,6 +473,7 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 				rucks += 1
 	_maybe_unicorn(out, year, career_seed)
 	roll_fine_wine(out, "class-%d-%d" % [year, career_seed])
+	FootballDNA.roll_innate(out, "class-%d-%d" % [year, career_seed])
 	GameDB.assign_aliases(out)
 	InternationalProspects.apply(out, year)
 	return out
@@ -685,7 +687,7 @@ static func _shape_custom(p: Dictionary, spec: Dictionary) -> void:
 	for t in spec.get("weaknesses", []):
 		var k: String = CUSTOM_TRAITS[str(t)]
 		a[k] = float(a[k]) - CUSTOM_TRAIT_PUSH
-	p["attr"] = Rating.shift_to(a, Rating.apos_of(p), float(Rating.ovr(p)))
+	p["attr"] = Rating.shift_to(a, Rating.apos_of(p), float(Rating.ovr_at_own(p, 0)))
 	p["potential"] = maxi(int(p.get("potential", Rating.ovr(p))), int(Rating.ovr(p)))
 
 
@@ -760,6 +762,7 @@ static func generate_expansion_list(code: String, year: int, size := 36, salt :=
 			"DEF": height = float(rng.randi_range(182, 198))
 			_: height = float(rng.randi_range(173, 192))
 		p["height_cm"] = height
+		_plausible_secondary(p)
 		var band := rng.randf()
 		var birth_year: int
 		if band < 0.45:
@@ -896,6 +899,29 @@ static func _mature_entry(p: Dictionary) -> void:
 		p["draft_league"] = str(club[1])
 	if age > Potential.MAX_PROSPECT_AGE:
 		p["draft_rank"] = 0
+
+
+## A generated player's second line, kept to pairs the real list has (director
+## review 2026-11-28, issue #2344: hybrids "only on plausible hybrid archetypes").
+## The draw in `_generated_secondary` is by line, before his height is known; once
+## his AFL position is set, a pair no real player of that position has is moved to
+## the one real players of it do: a key defender's Midfield becomes Forward, a
+## general forward's Ruck becomes Defence, a key forward's Midfield becomes Ruck
+## (197 cm and up) or Defence. No extra random draw, so the stream is unchanged.
+static func _plausible_secondary(p: Dictionary) -> void:
+	var r2 := str(p.get("role2", ""))
+	if r2 == "":
+		return
+	match Rating.apos_of(p):
+		"Key Defender":
+			if r2 == "MID":
+				p["role2"] = "FWD"
+		"Gen. Forward":
+			if r2 == "RUCK":
+				p["role2"] = "DEF"
+		"Key Forward":
+			if r2 == "MID":
+				p["role2"] = "RUCK" if float(p.get("height_cm", 0.0)) >= 197.0 else "DEF"
 
 
 static func _generated_secondary(role: String, rng: RandomNumberGenerator) -> String:

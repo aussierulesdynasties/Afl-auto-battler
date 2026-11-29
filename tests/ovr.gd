@@ -29,7 +29,7 @@ static func to(d: Dictionary, n: float) -> Dictionary:
 	var apos := Rating.apos_of(d)
 	var weights: Dictionary = Rating.WEIGHTS[apos]
 	for _i in 8:
-		var gap := int(round(Rating.unstretch(want) - Rating.raw_of(a, apos)))
+		var gap := int(round(Rating.unstretch(want, apos) - Rating.raw_of(a, apos)))
 		if gap == 0:
 			break
 		for k in weights:

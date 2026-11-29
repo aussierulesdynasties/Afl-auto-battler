@@ -359,7 +359,7 @@ static func _filter_row(host: Control) -> Control:
 	for code in GameState.season.lists:
 		clubs.append([str(code), GameDB.club_name(str(code))])
 	var roles := [["", "All roles"]]
-	var traits := [["", "All traits"]]
+	var traits := [["", "All Football DNA"]]
 	var seen_roles := {}
 	var seen_traits := {}
 	for p in _index().values():

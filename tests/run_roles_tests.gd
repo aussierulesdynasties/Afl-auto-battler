@@ -63,7 +63,10 @@ func _run() -> void:
 func _test_selection_tests() -> void:
 	var db = root.get_node("GameDB")
 	_state.reset()
-	_state.start_season("COL", db.club_list("COL"))
+	# Melbourne: its auto-picked side can complete Supply line (Collingwood's
+	# already has it on since every Mid-Forward can be picked forward, director
+	# 2026-11-28).
+	_state.start_season("MEL", db.club_list("MEL"))
 	# A PC window: the side and the week are both in view (a phone's two pages
 	# are tested in run_selection_pages_tests.gd).
 	root.size = Vector2i(1280, 720)
@@ -164,7 +167,7 @@ func _test_selection_tests() -> void:
 	var lock := func(n: int) -> Array:
 		var out := []
 		for i in range(n):
-			out.append({"id": "lk%d" % i, "role": "MID", "attr": {"pressure": Traits.DEFS["lockdown"]["min"] + 5, "discipline": 50}})
+			out.append({"id": "lk%d" % i, "role": "MID", "gm": 250, "attr": {"pressure": Traits.DEFS["lockdown"]["min"] + 5, "discipline": 50}})
 		return out
 	_check(Traits.short_text(lock.call(2)) == "Lockdown unit: 1 lockdown player short.",
 			"One traited player missing says which synergy and what it's short: %s" % Traits.short_text(lock.call(2)))
@@ -175,7 +178,7 @@ func _test_selection_tests() -> void:
 			"Two or more short says nothing")
 	var guide_copy := ""
 	for t in load("res://scripts/ui/StatGuide.gd").TOPICS:
-		if str(t[0]) == "Traits and synergies":
+		if str(t[0]) == "Football DNA and synergies":
 			guide_copy = str(t[1])
 	_check(guide_copy.contains("when one is a player short") and guide_copy.contains(Traits.short_text(lock.call(2)).trim_suffix(".")),
 			"The Stat Guide says what Selection shows, in the same words")
@@ -216,18 +219,44 @@ func _test_selection_tests() -> void:
 				"Back closes the synergy guide first")
 		await _settle()
 	# Complete synergy: one tap switches it on, says who came in, and can be
-	# undone (director, 2026-10-07). Collingwood can complete its Supply line
-	# (on the rebuilt ratings its list no longer holds three stoppers).
+	# undone (director, 2026-10-07). With Football DNA a list's best side has
+	# most synergies on already, so leave one out first: swap the holders of
+	# one of its parts for players off the side, and the guide can complete it.
+	if _drop_a_synergy():
+		ui.queue_free()
+		await _settle()
+		ui = await _open()
 	(ui.find_child("SynergyRules", true, false) as Button).emit_signal("pressed")
 	await _settle()
-	var complete: Button = ui.find_child("Complete_supply_line", true, false)
-	var blocked: Node = ui.find_child("CompleteWhy_engine_room", true, false)
-	_check(complete != null and not complete.disabled and blocked != null,
-			"The guide offers Complete where the list can, and says why where it can't")
+	# Which synergies the list can complete follows its Football DNA, so the
+	# first one it can complete is used, and any one it can't.
+	var complete: Button = null
+	var blocked: Node = null
+	var done_label := ""
+	for key in Traits.SYNERGIES:
+		var cb: Button = ui.find_child("Complete_" + str(key), true, false)
+		if complete == null and cb != null and not cb.disabled:
+			complete = cb
+			done_label = str(Traits.SYNERGIES[key]["label"])
+		if blocked == null:
+			blocked = ui.find_child("CompleteWhy_" + str(key), true, false)
+	var n_on := 0
+	var n_btn := 0
+	for key in Traits.SYNERGIES:
+		var cb2: Button = ui.find_child("Complete_" + str(key), true, false)
+		if cb2 != null:
+			n_btn += 1
+			n_on += 0 if cb2.disabled else 1
+	_check(complete != null and blocked != null,
+			"The guide offers Complete where the list can, and says why where it can't (%d of %d can, guide open %s)" % [
+			n_on, n_btn, str(ui.find_child("SynergyGuide", true, false) != null)])
+	if complete == null:
+		ui.call("handle_back")
+		await _settle()
 	if complete != null:
 		complete.emit_signal("pressed")
 		await _settle()
-		_check(_screen_text(ui).contains("Supply line on:") and ui.find_child("UndoPick", true, false) != null,
+		_check(_screen_text(ui).contains("%s on:" % done_label) and ui.find_child("UndoPick", true, false) != null,
 				"Completing it changes the side, says who came in, and offers Undo")
 		(ui.find_child("UndoPick", true, false) as Button).emit_signal("pressed")
 		await _settle()
@@ -1953,3 +1982,36 @@ func _top_three_fault(card: Node, p: Dictionary, profile) -> String:
 		if after != null and after.is_visible_in_tree() and after.get_global_rect().position.y < last_end - 0.5:
 			return "%s: %s sits over the top three" % [who, after.name]
 	return ""
+
+
+## Leaves one of the side's synergies out: the holders of one part swapped
+## for list players who aren't in the side and don't hold it. True if done.
+func _drop_a_synergy() -> bool:
+	var side: Dictionary = _state.current_side()
+	var in_side := {}
+	for k in side:
+		for id in side[k]:
+			in_side[str(id)] = true
+	for key in Traits.active(_state.my_squad().ground):
+		for c in Traits.carriers(str(key), _state.my_squad().ground):
+			var spare: Array = []
+			for q in _state.my_list:
+				if not in_side.has(str(q["id"])) and Traits.tier(q, str(c[0])) == 0 \
+						and int(q.get("injury_weeks", 0)) == 0:
+					spare.append(q)
+			if spare.size() < (c[1] as Array).size():
+				continue
+			var work: Dictionary = side.duplicate(true)
+			var i := 0
+			for q in c[1]:
+				for k in work:
+					var at: int = (work[k] as Array).find(str(q["id"]))
+					if at >= 0:
+						work[k][at] = str(spare[i]["id"])
+				i += 1
+			_state.set_selection(work)
+			if not Traits.active(_state.my_squad().ground).has(key) \
+					and str(_state.complete_synergy(str(key), _state.current_side())["problem"]) == "":
+				return true
+			_state.set_selection(side)
+	return false

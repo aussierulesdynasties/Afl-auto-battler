@@ -125,9 +125,17 @@ static func is_wing(p: Dictionary) -> bool:
 ## A tagger: a midfielder whose game is stopping others - elite pressure
 ## that clearly outweighs both his ball-winning and his running. A star
 ## ball-winner who can also tackle is an inside midfielder, not a tagger.
+##
+## A real or generated player carries his curated Football DNA (dna_curated):
+## then he is a Tagger only if he holds the Tagger DNA (director, #2344
+## sign-off Part 3, 2026-11-29), whatever his own position, as long as he is
+## playing on the ball. A player built without it (a test's) keeps the
+## pressure rule.
 static func is_tagger(p: Dictionary) -> bool:
 	if str(p.get("role", "")) != "MID" or not p.has("attr"):
 		return false
+	if p.has("dna_curated") or p.has("traits_fixed"):
+		return Traits.tier(p, "tagger") > 0
 	var mid_view := p.duplicate()
 	mid_view["role"] = "MID"
 	var press := PlayerProfile.percentile(mid_view, "pressure", true)
@@ -142,12 +150,17 @@ static func is_tagger(p: Dictionary) -> bool:
 static func tag_keep(p: Dictionary, legs: float) -> float:
 	var fresh := TAG_LOOSEST
 	if not p.is_empty() and p.has("attr"):
+		var mid_view := p.duplicate()
+		mid_view["role"] = "MID"
+		fresh = lerpf(TAG_LOOSEST, TAG_TIGHTEST_PLAIN, PlayerProfile.percentile(mid_view, "pressure", true))
 		if is_tagger(p):
-			fresh = TAG_WITH_TAGGER
-		else:
-			var mid_view := p.duplicate()
-			mid_view["role"] = "MID"
-			fresh = lerpf(TAG_LOOSEST, TAG_TIGHTEST_PLAIN, PlayerProfile.percentile(mid_view, "pressure", true))
+			# A Tagger's grip grows with his tier: a Hall of Famer holds his
+			# man to TAG_WITH_TAGGER as before, a Bronze a quarter of the way
+			# there from the tightest plain tagger (never looser than his
+			# own pressure gives him).
+			var t := Traits.tier(p, "tagger")
+			var sh := 1.0 if t <= 0 else FootballDNA.share(t)
+			fresh = minf(fresh, TAG_TIGHTEST_PLAIN - (TAG_TIGHTEST_PLAIN - TAG_WITH_TAGGER) * sh)
 	return fresh + TAG_TIRED * (1.0 - clampf(legs / 100.0, 0.0, 1.0))
 
 

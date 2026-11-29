@@ -200,12 +200,16 @@ func _test_summer_fall() -> void:
 	old["id"] = "falls"
 	old["career_last"] = 2035.0
 	old["season_gains"] = {k: 3}
-	var ov := int(Ovr.of(old))
+	# His own position's OVR: the fall sets that one (a hybrid's headline can
+	# move a point more or less).
+	var ov := int(Rating.ovr_at_own(old))
 	Growth.summer(old, 2035)
-	var first := ov - int(Ovr.of(old))
-	var ov2 := int(Ovr.of(old))
+	var first := ov - int(Rating.ovr_at_own(old))
+	# The game clears the season's gains each summer (GameState).
+	old.erase("season_gains")
+	var ov2 := int(Rating.ovr_at_own(old))
 	Growth.summer(old, 2036)
-	var second := ov2 - int(Ovr.of(old))
+	var second := ov2 - int(Rating.ovr_at_own(old))
 	_check(first >= 2 and second == 3, "From his last season he falls: the season's gains and 2, then 3 (%d, %d)" % [first, second])
 	var before: Dictionary = (_real("Jordan Dawson") as Dictionary).duplicate(true)
 	before["id"] = "not_yet"
@@ -288,8 +292,14 @@ func _test_age_curves() -> void:
 ## RATING_REBUILD §4: a breakout adds 4 to 6 to the three attributes his
 ## position weighs most, and he keeps it.
 func _test_breakouts() -> void:
-	_check(Growth.top_weighted("Midfielder") == ["contested_ball", "kicking", "handballing"],
-			"A midfielder's breakout goes to Contested ball, Kicking and Handballing (%s)" % str(Growth.top_weighted("Midfielder")))
+	var top: Array = Growth.top_weighted("Midfielder")
+	var w: Dictionary = Rating.WEIGHTS["Midfielder"]
+	var heaviest := top.size() == 3
+	for k in w:
+		if not top.has(k) and top.size() == 3 and int(w[k]) > int(w[top[2]]):
+			heaviest = false
+	_check(heaviest and top[0] == "contested_ball",
+			"A midfielder's breakout goes to the three attributes his position weighs most (%s)" % str(top))
 	var found := false
 	var shape_ok := false
 	for year in range(2030, 2080):
@@ -297,7 +307,7 @@ func _test_breakouts() -> void:
 		p["id"] = "breaks_%d" % year
 		p["apos"] = "Midfielder"
 		for key in p["attr"]:
-			p["attr"][key] = 57      # reads about OVR 68, inside the breakout band
+			p["attr"][key] = 57      # reads about OVR 72, inside the breakout band
 		var was: Dictionary = (p["attr"] as Dictionary).duplicate()
 		if Growth.breakouts("AAA", [p], year).is_empty():
 			continue
@@ -306,7 +316,7 @@ func _test_breakouts() -> void:
 		shape_ok = jump >= 4 and jump <= 6 and (p["breakouts"] as Array).size() == 1
 		for key in Attributes.KEYS:
 			var moved := int(p["attr"][key]) - int(was[key])
-			if moved != (jump if key in ["contested_ball", "kicking", "handballing"] else 0):
+			if moved != (jump if key in top else 0):
 				shape_ok = false
 		break
 	_check(found and shape_ok, "A breakout adds the same 4 to 6 to those three and nothing else")

@@ -28,7 +28,7 @@ static func listed_entries(players: Array, age_shift: float) -> Array:
 		out.append({"id": str(p.get("id", "")), "age": float(p.get("age", 0.0)) + age_shift,
 				"club": str(p.get("club", "")), "retired": false,
 				"generic": str(p.get("generic_name", p.get("name", ""))),
-				"real": _real_last(p)})
+				"real": _real_last(p), "basketball": FootballDNA.curated_tier(p, "basketball")})
 	return out
 
 
@@ -41,7 +41,8 @@ static func retired_entries(cards: Dictionary, year: int) -> Array:
 			continue
 		out.append({"id": str(id), "age": float(c["age"]) + float(year - int(c.get("year", year))),
 				"club": str(c.get("club", "")), "retired": true,
-				"generic": str(c.get("generic_name", "")), "real": _real_last(c)})
+				"generic": str(c.get("generic_name", "")), "real": _real_last(c),
+				"basketball": int(c.get("basketball", 0))})
 	return out
 
 
@@ -104,5 +105,9 @@ static func assign(cls: Array, year: int, career_seed: int, entries: Array) -> i
 			p["name"] = p["generic_name"]
 		if str(other["real"]) != "":
 			p["family_real_last"] = str(other["real"])
+		# A father's Basketball background passes to his son (Football DNA,
+		# director #2344 sign-off: "inherited by his father-son children").
+		if relation == "son of" and int(other.get("basketball", 0)) > 0:
+			FootballDNA.give(p, "basketball", int(other["basketball"]), false)
 		made += 1
 	return made

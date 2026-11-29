@@ -48,6 +48,9 @@ static var HEAD := Color("e8cf9c")
 static var GOOD := Color("8cc49a")        # a genuinely good state, never decoration
 static var BAD := Color("e38b73")
 static var ACCENT := Color("c8412b")      # the primary action, and nothing else
+## A Legend's Football DNA, in text only (director, #2344 sign-off, 2026-11-29:
+## "a restrained Legend ink"): a pale violet no state or action uses.
+const LEGEND_INK := Color("cdb8e6")
 
 
 ## The dark palette, as boot and every capture tool start from, on your
@@ -1952,7 +1955,19 @@ static func trait_label(key: String) -> String:
 	return (WEAKNESS_MARK if Traits.is_bad(key) else "") + Traits.label(key)
 
 
-## A player's traits as quiet words ("Ball magnet  Big-game player"), Hothead
+## A Football DNA as a player's lists show it, with its tier: "Lockdown, Gold"
+## (a weakness keeps its mark and has no tier).
+static func dna_label(p: Dictionary, key: String) -> String:
+	return trait_label(key) if Traits.is_bad(key) else Traits.label_with_tier(p, key)
+
+
+## The ink for a player's DNA line: BAD for a weakness, LEGEND_INK for a
+## Legend, else `plain`.
+static func dna_ink(p: Dictionary, key: String, plain: Color) -> Color:
+	return BAD if Traits.is_bad(key) else (LEGEND_INK if Traits.tier(p, key) >= FootballDNA.LEGEND else plain)
+
+
+## A player's Football DNA as quiet words ("Ball magnet  Big-game player"), Hothead
 ## in BAD with its mark, wrapping onto a second line when he carries many.
 ## Empty when he has none. Hover or tap says what each one does
 ## (TraitLink).
@@ -1962,7 +1977,7 @@ static func trait_chips(p: Dictionary) -> HFlowContainer:
 	h.add_theme_constant_override("v_separation", Space.SLIM)
 	h.name = "Traits"
 	for t in Traits.of(p):
-		var l := line(trait_label(t), SMALL, BAD if Traits.is_bad(t) else MUTED)
+		var l := line(dna_label(p, str(t)), SMALL, dna_ink(p, str(t), MUTED))
 		TraitLink.tappable(l, str(t))
 		h.add_child(l)
 	return h
