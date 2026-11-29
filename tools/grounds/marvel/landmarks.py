@@ -373,9 +373,11 @@ def make_textures():
     # navy glass in the white grid
     flat("home_glass", (112, 120, 128), noise=3.0)  # round 13b: (96, 112, 130) still read bluer than Google Earth obl_w
     flat("near_wall", (200, 202, 200))
-    panels("plaza_red", (186, 128, 112), (164, 116, 102), w=1.2, h=0.6, noise=8.0)
+    panels("plaza_red", (158, 126, 120), (142, 114, 108), w=1.2, h=0.6, noise=4.0)   # round 19 PC check: (186,128,112) rendered salmon (228,148,120, sat 47%) against Google Earth (179,128,118) and the AIA 2025 photo f3104 (157,139,139)
     TILE["plaza_red"] = (4.8, 2.4)
-    flat("tree_leaf", (70, 88, 52), noise=10.0)
+    # round 19 (review: close up the leaves read as rainbow speckle, and a little yellow): the grain is one value for all
+    # three channels, so it reads as light and shade among the leaves, not as colour
+    _save("tree_leaf", np.zeros((32, 32, 3)) + (64, 86, 50) + RNG.normal(0, 9.0, (32, 32, 1)))
     # 720 Bourke's slab edges (round 11, PC check: far too pale, mottled): off-white over a mid-grey balustrade, low
     # contrast, so the sub-pixel bands at range average to Google Earth's grey instead of a moire of white on dark
     # round 12 (PC check of round 11): white wavy bands, crisp (the grey of round 11 lost them)
@@ -415,6 +417,9 @@ def make_textures():
     st = RNG.bit_generator.state      # round 14: the new textures leave the shared noise as it was for the rest
     south_textures()
     gate9_textures()
+    gate4_textures()
+    sw_steps_textures()
+    gates68_textures()
     harbour_textures()
     RNG.bit_generator.state = st
     square_textures()
@@ -1549,6 +1554,14 @@ def near_buildings(g, W):
                 banded(g, ring, base, top, 3.6, 0.9, 2.9, 0.0, wall, glass, top=r_, parapet=0.0)
             else:
                 g.prism(ring, base, top, wall, top=r_)
+            if deck:
+                # round 19 (AIA 2025 photos pro/f3103 and f3104, Esri 2025): along Stadium Square's front the paving is
+                # pale concrete for about 9 m out; the red starts beyond it. The red deck is capped pale there.
+                from shapely.geometry import Polygon as _Pd, LineString as _Ld
+                band = _Pd(ring).buffer(0).intersection(_Ld(POD_OUT).buffer(9.0))
+                for gm in getattr(band, "geoms", [band]):
+                    if gm.geom_type == "Polygon" and gm.area > 1.0:
+                        g.cap("plaza_pave", ccw(list(gm.exterior.coords)[:-1]), top + 0.02)
             # roof plant on the offices (Google Earth ext_000: white plant boxes and ducts on light grey roofs)
             if not deck and top > 20.0 and len(ring) >= 4 and sid in (10757, 16888, 3046):
                 rr = np.array(ring); c0 = rr.mean(0); ext = rr.max(0) - rr.min(0)
@@ -2085,11 +2098,13 @@ def street_banners(g, line, h, step=10.0):
         tt = (pts[i + 1] - pts[i]) / np.linalg.norm(pts[i + 1] - pts[i])
         g.lift = 0.0
         z0, z1 = h, h + 8.0       # round 17b: h is the plaza's own height (absolute), not over the land
-        g.prism(cylinder_ring(tuple(c), 0.09, 10), z0, z1, "steel_dark", top=None)
-        g.prism(cylinder_ring(tuple(c), 0.2, 10), z1, z1 + 0.5, "lamp_head", top="steel_dark", bottom="steel_dark")
+        # round 19 (Grimshaw 2024 and AIA 2025 photos of the east deck): the poles are dark charcoal, as the 2024 photo
+        # above says; they had been drawn in the light galvanised steel_dark
+        g.prism(cylinder_ring(tuple(c), 0.09, 10), z0, z1, "tram_pole", top=None)
+        g.prism(cylinder_ring(tuple(c), 0.2, 10), z1, z1 + 0.5, "lamp_head", top="tram_pole", bottom="tram_pole")
         # the arm and the banner, hung along the road (its faces to the traffic both ways)
         b0, b1 = c + tt * 0.12, c + tt * 1.02
-        g.poly("steel_dark", [(*b0, z1 - 0.9), (*b1, z1 - 0.9), (*b1, z1 - 0.84), (*b0, z1 - 0.84)])
+        g.poly("tram_pole", [(*b0, z1 - 0.9), (*b1, z1 - 0.9), (*b1, z1 - 0.84), (*b0, z1 - 0.84)])
         zt, zb_, zs = z1 - 0.95, z1 - 4.55, z1 - 4.25
         # round 17e (cloud render from the deck: STADIUM read backwards): the two faces had shared one plane, so the back
         # of one (mirrored) could win the depth test; each now stands 1 cm out on its own side
@@ -2474,6 +2489,17 @@ def plaza_deck(g):
         a, b = ring[i], ring[(i + 1) % len(ring)]
         g.wall("concrete_deck", a, b, -1.0, PLAZA_Z)
     g.cap("plaza_pave", ring, PLAZA_Z)
+    # round 19 (AIA 2025 pro/f3104 at Gate 1, Esri 2025 from above): west of Gate 1 the deck carries on at plaza level
+    # (the photo's paving runs flat from the ticket box past the vent drum), grey concrete, to a kerb line running
+    # south-east; the model had the land 7 m below here. Its edge traced on Esri; three pale vent drums stand on it,
+    # 2.8 m across (Esri) and 2.9 m tall (the photo, against the people beside the nearest)
+    G1_DECK = [(-44.5, -144.7), (-13.3, -152.2), (-8.0, -152.0), (-8.6, -122.0), (-30.0, -122.0), (-47.0, -131.0)]
+    gd = ccw(G1_DECK)
+    for i in range(len(gd)):
+        g.wall("concrete_deck", gd[i], gd[(i + 1) % len(gd)], -1.0, PLAZA_Z)
+    g.cap("concrete_deck", gd, PLAZA_Z + 0.01)
+    for c in ((-38.7, -141.7), (-32.3, -144.0), (-20.9, -147.3)):
+        g.prism(cylinder_ring(c, 1.4, 28), PLAZA_Z, PLAZA_Z + 2.9, "g1_drum", top="g1_drum")
     # the walk to the footbridge: 14 m of the mapped 25 (the rest runs under the buildings either side)
     walk = [(81.0, -139.8), (120.0, -134.7), (177.2, -127.3), (202.6, -123.5), (206.6, -122.9), (213.8, -125.3)]
     p, s = _resample(walk, 6.0)
@@ -2568,18 +2594,51 @@ def square_textures():
     # silver columns with a joint band every 1.4 m
     W, H = 64, int(2.8 * px)
     y, x = np.mgrid[0:H, 0:W] / px
-    img = np.zeros((H, W, 3)) + (210, 207, 168) + rng.normal(0, 2.0, (H, W, 1))   # champagne-silver (daytime photo); PC check: (238,228,192) read mauve in shade; round 18f: (230,229,188) read too warm in sun (176,164,138 vs the photo 153,148,132) and blue in shade; 18f (220,218,178) still lit 170,158,133 and shade 134,126,122 (photo 136,130,112): one colour cannot meet both, this splits the difference
-    img[(y % 1.4) < 0.03] = (190, 180, 150)
+    img = np.zeros((H, W, 3)) + (224, 222, 206) + rng.normal(0, 2.0, (H, W, 1))   # round 19 PC check: (210,207,168) rendered olive (144,137,105, sat 27%) against the AIA 2025 photo f3104 (169,166,154, sat 9%); champagne-silver (daytime photo); PC check: (238,228,192) read mauve in shade; round 18f: (230,229,188) read too warm in sun (176,164,138 vs the photo 153,148,132) and blue in shade; 18f (220,218,178) still lit 170,158,133 and shade 134,126,122 (photo 136,130,112): one colour cannot meet both, this splits the difference
+    img[(y % 1.4) < 0.03] = (196, 192, 176)
     _save("sq_column", img); TILE["sq_column"] = (2.0, 2.8)
     # the numerals on columns 2 and 3: white, heavy, about 1.1 m tall, on the column's silver
     from PIL import ImageDraw, ImageFont
     # round 18c (review: "small and grey"): the glyph fills about 1.0 m of the 1.1 m band, as in the 2024 photos
     fnt = ImageFont.truetype(os.path.join(HERE, "..", "..", "..", "assets", "fonts", "Barlow-SemiBold.ttf"), 250)
-    for d in ("2", "3"):
+    for d in ("1", "2", "3"):
         im = Image.new("RGB", (240, 200), (238, 228, 192))
         ImageDraw.Draw(im).text((120, 100), d, font=fnt, fill=(250, 250, 248), anchor="mm")
         _save("lm_sign_sq_num" + d, np.asarray(im, float))      # lit, as the real ones (lm_sign: a little glow)
         TILE["lm_sign_sq_num" + d] = (1.32, 1.1)
+    # round 19 (Gate 1, the AIA 2025 photo pro/f3104 by Peter Bennetts, look-only): the red LED "GATE 1" panel over the
+    # doors, white condensed capitals (BarlowCondensed-Bold, the nearest open face to the photo's) left, two glowing
+    # chevrons right; about 3.6 x 0.9 m against the 2.6 m doors under it
+    fc = os.path.join(HERE, "..", "..", "..", "assets", "fonts", "BarlowCondensed-Bold.ttf")
+    ppm = 100
+    im = Image.new("RGB", (int(3.6 * ppm), int(0.9 * ppm)), (196, 26, 36))
+    dr = ImageDraw.Draw(im)
+    dr.text((0.22 * ppm, 0.45 * ppm), "GATE 1", font=ImageFont.truetype(fc, int(0.78 * ppm)), fill=(250, 250, 248), anchor="lm")
+    for k, col in enumerate(((236, 96, 84), (250, 170, 150))):
+        x0 = (2.55 + 0.32 * k) * ppm
+        dr.polygon([(x0, 0.1 * ppm), (x0 + 0.16 * ppm, 0.1 * ppm), (x0 + 0.42 * ppm, 0.45 * ppm), (x0 + 0.16 * ppm, 0.8 * ppm),
+                    (x0, 0.8 * ppm), (x0 + 0.26 * ppm, 0.45 * ppm)], fill=col)
+    _save("lm_sign_sq_gate1", np.asarray(im, float)); TILE["lm_sign_sq_gate1"] = (3.6, 0.9)
+    # the column signs west of Gate 1 (pro/f3104): white capitals running down the column's face, two words side by side
+    for key, words in (("tb", ("TICKET", "BOX")), ("gs", ("GUEST", "SERVICES"))):
+        im = Image.new("RGB", (int(2.0 * ppm), int(1.32 * ppm)), (238, 228, 192))
+        dr = ImageDraw.Draw(im)
+        for j, w_ in enumerate(words):
+            dr.text((1.0 * ppm, (0.50 + 0.30 * j) * ppm), w_, font=ImageFont.truetype(fc, int(0.26 * ppm)), fill=(250, 250, 248), anchor="mm")
+        im = im.rotate(-90, expand=True)      # read top to bottom, as on the columns
+        _save("lm_sign_sq_" + key, np.asarray(im, float)); TILE["lm_sign_sq_" + key] = (1.32, 2.0)
+    # the ticket box on the west end: "TICKET BOX" in white on the dark glazing, three screens over it (shown off: their
+    # content changes)
+    im = Image.new("RGB", (int(4.4 * ppm), int(0.5 * ppm)), (30, 32, 36))
+    ImageDraw.Draw(im).text((2.2 * ppm, 0.25 * ppm), "TICKET BOX", font=ImageFont.truetype(fc, int(0.36 * ppm)), fill=(250, 250, 248), anchor="mm")
+    _save("lm_sign_sq_tbtext", np.asarray(im, float)); TILE["lm_sign_sq_tbtext"] = (4.4, 0.5)
+    flat("g1_tb_dark", (30, 32, 36), noise=1.0); TILE["g1_tb_dark"] = (4.0, 4.0)
+    panels("g1_facet", (222, 222, 216), (176, 176, 172), w=2.4, h=2.6, noise=3.0); TILE["g1_facet"] = (4.8, 2.6)   # f3104: pale silver panels about 2.4 m wide
+    flat("g1_drum", (226, 228, 216), noise=1.0); TILE["g1_drum"] = (4.0, 4.0)   # the vent drums by Gate 1 (f3104: 178,181,170 at dusk)
+    flat("g1_screen", (16, 18, 22), noise=0.5); TILE["g1_screen"] = (4.0, 4.0)
+    # the west end's cladding: tall pale champagne panels with fine joints (f3104), and the beige stone of its ground floor
+    panels("g1_clad", (214, 212, 202), (176, 174, 166), w=1.5, h=3.3, noise=1.5)   # round 19 PC check: read warm (152,144,125, sat 17%) against f3104 (166,163,148, sat 11%); TILE["g1_clad"] = (6.0, 6.6)
+    panels("g1_stone", (204, 188, 164), (182, 166, 142), w=1.2, h=0.6, noise=2.0); TILE["g1_stone"] = (4.8, 2.4)
     # MARVEL in its red box: the logo's own letters (sign_board), white on red
     sign_board("lm_sign_sq_marvel", "MARVEL", (200, 32, 38), 7.2, 2.6, 2.0)
     # the person's walk-in board over the entrance (stadium_square): 30 x 5 m, split as round 14's 13.4 : 19.2
@@ -2668,6 +2727,8 @@ def stadium_square(g):
     # round 18b (independent review): the balcony stands well back, 4 m in at columns 2 and 3 (the slab's angled
     # ends) to 9 m at the middle, behind the atrium's columns, as in the straight-on photo
     lip = np.where(opening, recess - 3.0, 0.0)
+    # round 19 (pro/f3104): west of column 1 the slab's lip carries no planter (a plain faceted band over Gate 1)
+    S_PLANT = s[int(np.argmax(opening))] - 7.5
 
     def at(i, d):
         return P[i] + N[i] * d
@@ -2735,25 +2796,35 @@ def stadium_square(g):
             quad_r("sq_glass_lo", i, SQ_LO_D, Z["slab"], Z["band"])
             quad("sq_fascia", i, SQ_LEAN, Z["band"], SQ_LO_D, Z["band"])
             quad("plaza_pave", i, SQ_LO_D, Z["slab"], 0.0, Z["slab"])
-            quad_r("sq_slab", i, 0.0, Z["soffit"], Z["slab"])
-            quad_r("sq_slab", i, 0.0, Z["slab"], Z["slab"] + 0.5)
-            # round 18c (daytime photo): the planters are thick with plants, about 1.2 m, spilling over the lip
-            # PC check 28 Nov: a height per segment read as stepped boxes; the top now runs smoothly between samples
-            p0, p1, q0, q1 = at(i, -0.35), at(i + 1, -0.35), at(i, 1.8), at(i + 1, 1.8)
-            zt0, zt1 = Z["slab"] + 0.5 + _hedge(s[i], 1.15), Z["slab"] + 0.5 + _hedge(s[i + 1], 1.15)
-            # round 18f (PC check: smooth low mounds): the plants spill unevenly down over the lip, and the top is rounded
-            # (lower at its front and back than along a crest), shaded as one mass (18h: each corner's soft centre is its own, so the pieces join without the streaks 18f's per-piece centres drew; 18g's flat faces turned the face away from the light, near black)
-            zb0, zb1 = Z["slab"] - 0.1 - _hang(s[i]), Z["slab"] - 0.1 - _hang(s[i + 1])
-            c0, c1 = at(i, 0.6), at(i + 1, 0.6)
-            S0, S1 = (c0[0], c0[1], Z["slab"] - 0.4), (c1[0], c1[1], Z["slab"] - 0.4)
-            g.poly("sq_hedge_leaf", [(p0[0], p0[1], zb0), (p1[0], p1[1], zb1), (p1[0], p1[1], zt1 - 0.22), (p0[0], p0[1], zt0 - 0.22)],
-                   [(s[i], zb0), (s[i + 1], zb1), (s[i + 1], zt1 - 0.22), (s[i], zt0 - 0.22)], soft_pts=[S0, S1, S1, S0])
-            g.poly("sq_hedge_leaf", [(p0[0], p0[1], zt0 - 0.22), (p1[0], p1[1], zt1 - 0.22), (c1[0], c1[1], zt1), (c0[0], c0[1], zt0)],
-                   [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 1.0), (s[i], 1.0)], soft_pts=[S0, S1, S1, S0])
-            g.poly("sq_hedge_leaf", [(c0[0], c0[1], zt0), (c1[0], c1[1], zt1), (q1[0], q1[1], zt1 - 0.12), (q0[0], q0[1], zt0 - 0.12)],
-                   [(s[i], 1.0), (s[i + 1], 1.0), (s[i + 1], 2.2), (s[i], 2.2)], soft_pts=[S0, S1, S1, S0])
-            g.poly("sq_hedge_leaf", [(q0[0], q0[1], zt0 - 0.12), (q1[0], q1[1], zt1 - 0.12), (q1[0], q1[1], Z["slab"] + 0.2), (q0[0], q0[1], Z["slab"] + 0.2)],
-                   [(s[i], zt0 - 0.12), (s[i + 1], zt1 - 0.12), (s[i + 1], Z["slab"] + 0.2), (s[i], Z["slab"] + 0.2)], soft_pts=[S0, S1, S1, S0])
+            if s[i] < S_PLANT - 0.3:
+                # round 19 (pro/f3104, review): over Gate 1 the slab's edge is a band of pale silver panels canted out
+                # at the foot, catching the light from below, not a vertical slab face; both windings so it shows
+                # whichever way the samples run
+                for d0_, z0_, d1_, z1_ in ((1.0, Z["slab"] + 0.5, 0.0, Z["soffit"]), (0.0, Z["soffit"], 1.0, Z["slab"] + 0.5)):
+                    a0_, b0_, a1_, b1_ = at(i, d0_), at(i + 1, d0_), at(i, d1_), at(i + 1, d1_)
+                    g.poly("g1_facet", [(a0_[0], a0_[1], z0_), (b0_[0], b0_[1], z0_), (b1_[0], b1_[1], z1_), (a1_[0], a1_[1], z1_)],
+                           [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 2.6), (s[i], 2.6)])
+            else:
+                quad_r("sq_slab", i, 0.0, Z["soffit"], Z["slab"])
+                quad_r("sq_slab", i, 0.0, Z["slab"], Z["slab"] + 0.5)
+            if s[i] >= S_PLANT - 0.3:
+                # round 18c (daytime photo): the planters are thick with plants, about 1.2 m, spilling over the lip
+                # PC check 28 Nov: a height per segment read as stepped boxes; the top now runs smoothly between samples
+                p0, p1, q0, q1 = at(i, -0.35), at(i + 1, -0.35), at(i, 1.8), at(i + 1, 1.8)
+                zt0, zt1 = Z["slab"] + 0.5 + _hedge(s[i], 1.15), Z["slab"] + 0.5 + _hedge(s[i + 1], 1.15)
+                # round 18f (PC check: smooth low mounds): the plants spill unevenly down over the lip, and the top is rounded
+                # (lower at its front and back than along a crest), shaded as one mass (18h: each corner's soft centre is its own, so the pieces join without the streaks 18f's per-piece centres drew; 18g's flat faces turned the face away from the light, near black)
+                zb0, zb1 = Z["slab"] - 0.1 - _hang(s[i]), Z["slab"] - 0.1 - _hang(s[i + 1])
+                c0, c1 = at(i, 0.6), at(i + 1, 0.6)
+                S0, S1 = (c0[0], c0[1], Z["slab"] - 0.4), (c1[0], c1[1], Z["slab"] - 0.4)
+                g.poly("sq_hedge_leaf", [(p0[0], p0[1], zb0), (p1[0], p1[1], zb1), (p1[0], p1[1], zt1 - 0.22), (p0[0], p0[1], zt0 - 0.22)],
+                       [(s[i], zb0), (s[i + 1], zb1), (s[i + 1], zt1 - 0.22), (s[i], zt0 - 0.22)], soft_pts=[S0, S1, S1, S0])
+                g.poly("sq_hedge_leaf", [(p0[0], p0[1], zt0 - 0.22), (p1[0], p1[1], zt1 - 0.22), (c1[0], c1[1], zt1), (c0[0], c0[1], zt0)],
+                       [(s[i], 0.0), (s[i + 1], 0.0), (s[i + 1], 1.0), (s[i], 1.0)], soft_pts=[S0, S1, S1, S0])
+                g.poly("sq_hedge_leaf", [(c0[0], c0[1], zt0), (c1[0], c1[1], zt1), (q1[0], q1[1], zt1 - 0.12), (q0[0], q0[1], zt0 - 0.12)],
+                       [(s[i], 1.0), (s[i + 1], 1.0), (s[i + 1], 2.2), (s[i], 2.2)], soft_pts=[S0, S1, S1, S0])
+                g.poly("sq_hedge_leaf", [(q0[0], q0[1], zt0 - 0.12), (q1[0], q1[1], zt1 - 0.12), (q1[0], q1[1], Z["slab"] + 0.2), (q0[0], q0[1], Z["slab"] + 0.2)],
+                       [(s[i], zt0 - 0.12), (s[i + 1], zt1 - 0.12), (s[i + 1], Z["slab"] + 0.2), (s[i], Z["slab"] + 0.2)], soft_pts=[S0, S1, S1, S0])
             quad_r("sq_shop", i, SQ_SHOP_D, PLAZA_Z, Z["soffit"])
     # the atrium's ends: the lower storey's glass steps back to the atrium's back wall, and the slab's lip turns in
     # at an angle from the front to the balcony (round 18b)
@@ -2782,7 +2853,15 @@ def stadium_square(g):
     # the columns: round, silver, 1.5 m across, about every 13 m along the slab's lip (svb4); 2 and 3 flank the entrance
     i2 = int(np.argmax(opening)); i3 = len(opening) - 1 - int(np.argmax(opening[::-1]))
     cols = [(i2, "2"), (i3, "3")]
-    for sm in list(np.arange(s[i2] - 13.0, s[0] + 3.0, -13.0)) + list(np.arange(s[i3] + 13.0, s[-1] - 3.0, 13.0)):
+    # round 19 (Gate 1, pro/f3104): west of column 2 the photo shows column 1, a "GUEST SERVICES" column and a "TICKET BOX"
+    # column before the west end, closer than svb4's 13 m further east: 7.5 m apart (an estimate: the photo is oblique
+    # and the front only runs about 22 m west of column 2)
+    G1_COLS = [(7.5, "1"), (15.0, "gs"), (21.0, "tb")]
+    for dk, lab in G1_COLS:
+        sm = max(s[i2] - dk, s[0] + 1.2)
+        cols.append((int(np.searchsorted(s, sm)), lab))
+    print("Gate 1 columns at", [round(float(s[i2] - dk), 1) for dk, _ in G1_COLS], "front from", round(float(s[0]), 1), "col 2", round(float(s[i2]), 1))
+    for sm in list(np.arange(s[i3] + 13.0, s[-1] - 3.0, 13.0)):
         cols.append((int(np.searchsorted(s, sm)), None))
     for i, num in cols:
         c = at(i, 1.6)
@@ -2794,15 +2873,20 @@ def stadium_square(g):
             mid = (np.array(A) + np.array(B)) / 2 - c
             front = float(np.dot(mid / np.linalg.norm(mid), out)) > 0.70
             if num and front:
-                g.poly("sq_column", [(A[0], A[1], PLAZA_Z), (B[0], B[1], PLAZA_Z), (B[0], B[1], 11.0), (A[0], A[1], 11.0)], axis=c)
-                g.poly("sq_column", [(A[0], A[1], 12.5), (B[0], B[1], 12.5), (B[0], B[1], Z["soffit"]), (A[0], A[1], Z["soffit"])], axis=c)
+                zl, zh = (11.0, 12.5) if num in ("1", "2", "3") else (10.6, 12.6)
+                g.poly("sq_column", [(A[0], A[1], PLAZA_Z), (B[0], B[1], PLAZA_Z), (B[0], B[1], zl), (A[0], A[1], zl)], axis=c)
+                g.poly("sq_column", [(A[0], A[1], zh), (B[0], B[1], zh), (B[0], B[1], Z["soffit"]), (A[0], A[1], Z["soffit"])], axis=c)
                 # the numeral band: u across the front faces, so the numeral sits centred on the column's face
                 ang_a = math.atan2(A[1] - c[1], A[0] - c[0]); ang_b = math.atan2(B[1] - c[1], B[0] - c[0])
                 ao = math.atan2(out[1], out[0])
                 ua = 0.66 + ((ang_a - ao + math.pi) % (2 * math.pi) - math.pi) * 0.75
                 ub = 0.66 + ((ang_b - ao + math.pi) % (2 * math.pi) - math.pi) * 0.75
-                g.poly("lm_sign_sq_num" + num, [(A[0], A[1], 11.0), (B[0], B[1], 11.0), (B[0], B[1], 12.5), (A[0], A[1], 12.5)],
-                       [(ua, 0.0), (ub, 0.0), (ub, 1.1), (ua, 1.1)], axis=c)
+                if num in ("1", "2", "3"):
+                    g.poly("lm_sign_sq_num" + num, [(A[0], A[1], 11.0), (B[0], B[1], 11.0), (B[0], B[1], 12.5), (A[0], A[1], 12.5)],
+                           [(ua, 0.0), (ub, 0.0), (ub, 1.1), (ua, 1.1)], axis=c)
+                else:
+                    g.poly("lm_sign_sq_" + num, [(A[0], A[1], zl), (B[0], B[1], zl), (B[0], B[1], zh), (A[0], A[1], zh)],
+                           [(ua, 0.0), (ub, 0.0), (ub, 2.0), (ua, 2.0)], axis=c)
             else:
                 g.poly("sq_column", [(A[0], A[1], PLAZA_Z), (B[0], B[1], PLAZA_Z), (B[0], B[1], Z["soffit"]), (A[0], A[1], Z["soffit"])], axis=c)
     # the atrium's inner columns, ground to ceiling, 2 m in front of the balcony's lip
@@ -2866,13 +2950,37 @@ def stadium_square(g):
                 p0, p1, q0, q1 = at_s(v0, dl(zz)), at_s(v1, dl(zz)), at_s(v0, dl(zz) + PROUD), at_s(v1, dl(zz) + PROUD)
                 g.poly("steel_dark", [(p0[0], p0[1], zz), (p1[0], p1[1], zz), (q1[0], q1[1], zz), (q0[0], q0[1], zz)])
     TILE["lm_sign_marvel"] = (split, hb); TILE["lm_sign_stadium"] = (Lb - split, hb)
-    # the west end, where the front meets the tower block: closed as the front is, ground floor to fascia
+    # round 19: the "GATE 1" panel on the shopfront wall between the ticket-box and guest-services columns (pro/f3104),
+    # over the doors, its top at the soffit's lit band
+    sg1 = s[i2] - 17.0
+    a0, b0 = at_s(sg1 - 1.8, SQ_SHOP_D - 0.12), at_s(sg1 + 1.8, SQ_SHOP_D - 0.12)
+    g.poly("lm_sign_sq_gate1", [(a0[0], a0[1], PLAZA_Z + 2.75), (b0[0], b0[1], PLAZA_Z + 2.75), (b0[0], b0[1], PLAZA_Z + 3.65),
+                                (a0[0], a0[1], PLAZA_Z + 3.65)], [(0.0, 0.0), (3.6, 0.0), (3.6, 0.9), (0.0, 0.9)])
+    # the west end (round 19, pro/f3104): not glass but a solid end clad in tall pale champagne panels, leaning out to the
+    # roof as the glass does, over a ground floor of beige stone set back under a lit soffit, with the ticket box's dark
+    # glazing (TICKET BOX in white, three screens over it) at its south end. It replaces round 18's glass and shops here.
     w0, w1 = POD_IN[-1], POD_OUT[0]
-    g.wall("sq_shop", w0, w1, PLAZA_Z, Z["soffit"])
-    g.wall("sq_slab", w0, w1, Z["soffit"], Z["slab"])
-    g.wall("sq_glass_lo", w0, w1, Z["slab"], Z["band"])
-    g.wall("sq_glass", w0, w1, Z["band"], Z["roof"])
-    g.wall("sq_band", w0, w1, Z["roof"], Z["fascia"])
+    tw_ = np.array(w1) - np.array(w0); Lw = float(np.linalg.norm(tw_)); tw_ /= Lw
+    nw_ = np.array((tw_[1], -tw_[0]))          # outward (west)
+    W = lambda sv, d: np.array(w0) + tw_ * sv - nw_ * d   # d: inward from the end's line
+    SET = 1.6
+    g.wall("g1_stone", tuple(W(0.0, SET)), tuple(W(Lw, SET)), PLAZA_Z, Z["soffit"])
+    a_, b_ = W(0.0, 0.0), W(Lw, 0.0); c_, d_ = W(Lw, SET), W(0.0, SET)
+    g.poly("sq_soffit", [(a_[0], a_[1], Z["soffit"]), (d_[0], d_[1], Z["soffit"]), (c_[0], c_[1], Z["soffit"]), (b_[0], b_[1], Z["soffit"])])
+    # the ticket box: 4.4 m of dark glazing from 1.8 m in from the south corner, 0.05 m proud of the stone
+    t0, t1 = Lw - 6.2, Lw - 1.8
+    pa, pb = W(t0, SET - 0.05), W(t1, SET - 0.05)
+    g.poly("g1_tb_dark", [(pa[0], pa[1], PLAZA_Z), (pb[0], pb[1], PLAZA_Z), (pb[0], pb[1], PLAZA_Z + 3.9), (pa[0], pa[1], PLAZA_Z + 3.9)])
+    pa, pb = W(t0, SET - 0.08), W(t1, SET - 0.08)
+    g.poly("lm_sign_sq_tbtext", [(pa[0], pa[1], PLAZA_Z + 2.2), (pb[0], pb[1], PLAZA_Z + 2.2), (pb[0], pb[1], PLAZA_Z + 2.7), (pa[0], pa[1], PLAZA_Z + 2.7)],
+           [(0.0, 0.0), (4.4, 0.0), (4.4, 0.5), (0.0, 0.5)])
+    for k in range(3):
+        q0, q1 = W(t0 + 0.35 + 1.3 * k, SET - 0.1), W(t0 + 0.35 + 1.3 * k + 1.15, SET - 0.1)
+        g.poly("g1_screen", [(q0[0], q0[1], PLAZA_Z + 3.0), (q1[0], q1[1], PLAZA_Z + 3.0), (q1[0], q1[1], PLAZA_Z + 3.65), (q0[0], q0[1], PLAZA_Z + 3.65)])
+    # the clad end, from the soffit up, leaning out SQ_LEAN to the fascia
+    fa, fb = W(0.0, SQ_LEAN), W(Lw, SQ_LEAN)
+    g.poly("g1_clad", [(fa[0], fa[1], Z["soffit"]), (fb[0], fb[1], Z["soffit"]), (b_[0], b_[1], Z["fascia"]), (a_[0], a_[1], Z["fascia"])],
+           [(0.0, Z["soffit"]), (Lw, Z["soffit"]), (Lw, Z["fascia"]), (0.0, Z["fascia"])])
     print("Stadium Square: entrance centre", tuple(np.round(P[i_c], 1)), "columns 2/3 at bearings",
           round(float(brg[i2]), 1), round(float(brg[i3]), 1))
     return P
@@ -2953,6 +3061,8 @@ def south_podium(g):
         # about 25 m either side of its centre; austadiums' March 2024 photo shows poles further east)
         if abs(math.degrees(math.atan2(q[0], q[1])) % 360 - SQ_C) < 10.0:
             continue
+        if q[0] < 8.0:
+            continue   # round 19: pro/f3104 shows the forecourt west of column 1 (Gate 1) clear of poles
         column(g, q, PLAZA_Z, PLAZA_Z + 10.0, r=0.1, mat="steel", n=6)
         if k % 2:
             g.prism(_rect((q[0] + 0.5, q[1]), 0.9, 0.05, 0.0), PLAZA_Z + 6.0, PLAZA_Z + 9.6, "mast_red", top=None)
@@ -3054,6 +3164,446 @@ def bourke_footbridge(g):
         column(g, p[i], float(land.z(*p[i])) - 0.5, zs[i] - 0.6, r=0.35, mat="concrete_deck")
 
 
+# ---------------------------------------------------------------- Gate 4 (south-east, by NAB, round 19)
+# Position: OpenStreetMap's Gate 4 node (112.3, -57.2) on the east concourse (deck 8.6) between the stadium's navy
+# south-east block and NAB. The Walk of Legends photo of July 2026 (archive round19 gate_refs, ph/g4a; look-only) shows
+# the navy cladding running down to the walk, and on it a dark slate wall sign: the small MARVEL STADIUM mark over
+# "Gate" in white (the number is hidden behind people; the map and OSM give 4), in the house style of the Gate 7 sign
+# (Barlow, mixed case). Its size is scaled on the people in front (about 1.3 x 0.9 m, 2.2-3.1 m up); the plaques of
+# the Walk of Legends in the paving are left out (one is seen; how many and where is not known).
+G4_P = np.array([108.65, -57.2])     # on the navy strip's outer face (parts2 fill1_e_0) at the OSM node's latitude
+G4_N = np.array([0.866, -0.5])       # outward, square to that face
+G4_T = np.array([0.5, 0.866])        # along the face, to the right seen from outside
+
+
+
+# ---------------------------------------------------------------- the South-West Steps (round 19)
+def _llxy(lat, lon):
+    """Lat/lon to the landmark frame (x east, y north), as the gates' OSM nodes."""
+    LA0, LO0 = -37.816495302702705, 144.9475565216216
+    return ((lon - LO0) * 111320.0 * math.cos(math.radians(LA0)) - 2.32, (lat - LA0) * 110574.0 - 0.64)
+
+
+def sw_steps_textures():
+    flat("sws_tread", (150, 150, 146), noise=2.0); TILE["sws_tread"] = (4.0, 4.0)     # plain grey concrete treads
+    flat("sws_wall", (214, 218, 226), noise=1.5); TILE["sws_wall"] = (4.0, 4.0)       # the side walls, painted white by Nov 2025
+    flat("sws_rail", (40, 42, 46), noise=1.0); TILE["sws_rail"] = (4.0, 4.0)          # dark steel tube handrails
+
+
+def sw_steps(g):
+    """Marvel's South-West Steps from Harbour Esplanade up to the deck by Gate 9: a street flight rising SSE, one big
+    landing, an upper flight rising NNW to the deck, white walls, grey concrete treads, dark tube rails. Corners read
+    off Google Earth's Jan 2026 3D mesh, top-down (archive gate_refs/extra/swsteps_points.md, +-0.5 m); heights from its
+    readout in whole metres above sea level (street 2, landing 6, deck 10), mapped onto the model's street and deck."""
+    g.lift = 0.0
+    P = lambda la, lo: np.array(_llxy(la, lo))
+    foot = P(-37.817344, 144.946219)
+    zs = float(land.z(*foot))
+    Z = lambda asl: zs + (asl - 2.0) * (PLAZA_Z - zs) / 8.0
+
+    def flight(a0, b0, a1, b1, z0, z1, rails=(True, True)):
+        """Steps from edge a0-b0 (at z0) up to edge a1-b1 (at z1): treads, risers, and the solid mass under them."""
+        n = max(1, int(round((z1 - z0) / 0.165)))
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            p0, q0 = a0 + (a1 - a0) * t0, b0 + (b1 - b0) * t0
+            p1, q1 = a0 + (a1 - a0) * t1, b0 + (b1 - b0) * t1
+            zr = z0 + (z1 - z0) * (k + 1) / n
+            zb = z0 + (z1 - z0) * k / n
+            # both windings: which way a flight's corners run (left or right of its rise) differs between flights
+            for m_, f_ in (("sws_tread", [(p0[0], p0[1], zb), (q0[0], q0[1], zb), (q0[0], q0[1], zr), (p0[0], p0[1], zr)]),
+                           ("sws_tread", [(p0[0], p0[1], zr), (q0[0], q0[1], zr), (q1[0], q1[1], zr), (p1[0], p1[1], zr)])):
+                g.poly(m_, f_); g.poly(m_, f_[::-1])
+            # the flight's sides: white stringer walls down to the ground under each step
+            for e0, e1 in ((p0, p1), (q1, q0)):
+                f_ = [(e0[0], e0[1], zs - 0.5), (e1[0], e1[1], zs - 0.5), (e1[0], e1[1], zr), (e0[0], e0[1], zr)]
+                g.poly("sws_wall", f_); g.poly("sws_wall", f_[::-1])
+        for side, on in ((0, rails[0]), (1, rails[1])):
+            if not on:
+                continue
+            e0, e1 = (a0, a1) if side == 0 else (b0, b1)
+            d = (b0 - a0) / np.linalg.norm(b0 - a0) * (0.15 if side == 0 else -0.15)
+            r0 = (e0[0] + d[0], e0[1] + d[1], z0 + 0.95)
+            r1 = (e1[0] + d[0], e1[1] + d[1], z1 + 0.95)
+            strut(g, "sws_rail", r0, r1, 0.05)
+
+    # the street flight, rising SSE (6 m reading at its top: the landing)
+    flight(foot, P(-37.817339, 144.946269), P(-37.817419, 144.946253), P(-37.817408, 144.946314), zs, Z(6.0))
+    # the landing at 6 m
+    L = [P(-37.817419, 144.946253), P(-37.817483, 144.946281), P(-37.817458, 144.946403), P(-37.817386, 144.946417),
+         P(-37.817403, 144.946386)]
+    Lr = ccw([tuple(q) for q in L])
+    g.prism(Lr, zs - 0.5, Z(6.0), "sws_wall", top="sws_tread")
+    # the raised box on its south edge, 1 m (planter or bench: the mesh cannot tell, so a plain white block)
+    Bx = [P(-37.817469, 144.946306), P(-37.817447, 144.946386), P(-37.817478, 144.946389), P(-37.817489, 144.946308)]
+    g.prism(ccw([tuple(q) for q in Bx]), Z(6.0), Z(6.0) + 1.0, "sws_wall", top="sws_wall")
+    # the upper flight, rising NNW from the landing to the deck at 10 m
+    flight(P(-37.817403, 144.946325), P(-37.817400, 144.946369), P(-37.817319, 144.946292), P(-37.817317, 144.946347),
+           Z(6.0), Z(10.0))
+    # the tall wall between the flights, to the deck
+    T = [P(-37.817339, 144.946269), P(-37.817408, 144.946314), P(-37.817403, 144.946325), P(-37.817319, 144.946292)]
+    g.prism(ccw([tuple(q) for q in T]), zs - 0.5, Z(10.5), "sws_wall", top="sws_wall")
+    # the white outer wall along the street flight's west side and the landing's south edge, 0.25 thick, its top
+    # rising with the flight to a 1 m parapet over the landing (7 m)
+    Wl = [P(-37.817347, 144.946211), P(-37.817375, 144.946219), P(-37.817403, 144.946228), P(-37.817425, 144.946244),
+          P(-37.817456, 144.946256), P(-37.817489, 144.946269), P(-37.817492, 144.946294), P(-37.817458, 144.946403)]
+    tops = [Z(2.0) + 0.9, Z(3.5) + 0.9, Z(5.0) + 0.9, Z(6.0) + 1.0, Z(7.0), Z(7.0), Z(7.0), Z(7.0)]
+    for i in range(len(Wl) - 1):
+        a_, b_ = Wl[i], Wl[i + 1]
+        g.poly("sws_wall", [(a_[0], a_[1], zs - 0.5), (b_[0], b_[1], zs - 0.5), (b_[0], b_[1], tops[i + 1]), (a_[0], a_[1], tops[i])])
+        g.poly("sws_wall", [(b_[0], b_[1], zs - 0.5), (a_[0], a_[1], zs - 0.5), (a_[0], a_[1], tops[i]), (b_[0], b_[1], tops[i + 1])])
+        n_ = np.array([b_[1] - a_[1], a_[0] - b_[0]]); n_ = n_ / np.linalg.norm(n_) * 0.25
+        f_ = [(a_[0], a_[1], tops[i]), (b_[0], b_[1], tops[i + 1]), (b_[0] + n_[0], b_[1] + n_[1], tops[i + 1]), (a_[0] + n_[0], a_[1] + n_[1], tops[i])]
+        g.poly("sws_wall", f_); g.poly("sws_wall", f_[::-1])
+    print("SW Steps: street", round(zs, 2), "landing", round(Z(6.0), 2), "deck", round(Z(10.0), 2), "foot", tuple(np.round(foot, 1)))
+
+
+# ---------------------------------------------------------------- Gates 6 and 8 (round 19)
+# The person's pick (29 Nov): the 2019 structure, with today's plain number signs. Shape and heights from Google Earth's
+# Jan 2026 3D mesh (archive round19/gate_refs/gate6/g6_points.md, gate8/g8_points.md: wall bases on the deck, roof
+# tops, louvre corners, canopy, drums; +-1 m); the look from Google Street View of June 2019, the newest street views
+# (gate6/g6_sv_2019-06_*, gate8/g8_sv_2019-06_*): navy panel cladding, big grey louvre screens, a steel canopy on tie
+# rods over mesh grille gates, a pale vertical-fin screen above it, a timber-lined doorway, and at Gate 8 a small glass
+# porch whose 2019 purple Medallion Club fascia is now a plain slate fascia carrying the Gate 4 style number panel.
+# Google Earth reads the deck at 11 m above sea level at both gates; the model's deck there is 8.6, so z = ASL - 2.4.
+# Left out (cannot be traced or checked as current): Block A's small louvre
+# and door, the small print on the number panels, the extra low vents on the Gate 8 deck.
+G68_DZ = 8.6
+
+
+def _g68z(asl):
+    return float(asl) - 2.4
+
+
+def gates68_textures():
+    from PIL import ImageDraw, ImageFont
+    # navy panel cladding: 2019 street view, sunlit (61, 98, 149) and (68, 90, 122), shaded (40, 54, 84)
+    panels("g68_navy", (78, 80, 110), (64, 66, 92), w=3.0, h=3.0, noise=2.0)   # PC check 3: (44, 58, 92) rendered (17, 39, 71), far deeper than the photos' shaded navy (40, 54, 84)
+    TILE["g68_navy"] = (12.0, 12.0)
+    flat("g68_seven_red", (178, 20, 25), noise=1.0); TILE["g68_seven_red"] = (4.0, 4.0)   # the 7's red, as before (seven_red)
+    # the big louvre screens: grey horizontal blades in a dark frame grid about 2.5 m by 3 m (Google Earth 2026)
+    px = 24
+    W_, H_ = int(5.0 * px), int(6.0 * px)
+    img = np.zeros((H_, W_, 3)) + (132, 134, 136)   # PC check 3: rendered (66, 76, 86) against 2019's grey (86, 86, 85)
+    y = (np.arange(H_) + 0.5) / px
+    x = (np.arange(W_) + 0.5) / px
+    img[(y % 0.2) < 0.07, :] = (88, 90, 94)
+    img[:, (x % 2.5) < 0.12] = (36, 42, 56)
+    img[(y % 3.0) < 0.12, :] = (36, 42, 56)
+    _save("g68_louvre", img); TILE["g68_louvre"] = (5.0, 6.0)
+    # mesh grille gates in dark steel frames (2019 street view, Gates 6 and 8): grey mesh, frames 1.8 m apart, a rail at 1.2 m
+    W_, H_ = int(3.6 * px), int(4.2 * px)
+    img = np.zeros((H_, W_, 3)) + (70, 70, 66)
+    x = (np.arange(W_) + 0.5) / px; y = (np.arange(H_) + 0.5) / px
+    img[(np.add.outer((y * 9).astype(int), (x * 9).astype(int)) % 2) == 0] += 10
+    img[:, (x % 1.8) < 0.1] = (30, 30, 30)
+    img[((y % 4.2) < 0.1) | (np.abs(y - 3.0) < 0.06), :] = (30, 30, 30)
+    _save("g68_grille", img); TILE["g68_grille"] = (3.6, 4.2)
+    # the pale vertical-fin screen over the Gate 6 canopy (2019: fins read (112, 118, 127) in shade)
+    W_ = int(1.2 * px)
+    img = np.zeros((32, W_, 3)) + (176, 180, 186)
+    img[:, ((np.arange(W_) + 0.5) / px % 0.3) < 0.1] = (128, 132, 140)
+    _save("g68_fins", img); TILE["g68_fins"] = (1.2, 32 / px)
+    # dark glazing in slim frames (upper door bay, the skylight block's openings, the porch)
+    curtain("g68_dark_glass", (40, 46, 56), (70, 74, 80), bay=1.8, floor=3.0, noise=3.0)
+    TILE["g68_dark_glass"] = (7.2, 6.0)
+    # Gate 8's tall glazed block: glass in pale frames (2019 canopy view)
+    curtain("g68_glass", (78, 90, 104), (196, 200, 204), bay=1.8, floor=3.0, noise=5.0)
+    TILE["g68_glass"] = (7.2, 6.0)
+    flat("g68_steel", (60, 64, 70), noise=1.5); TILE["g68_steel"] = (4.0, 4.0)       # canopy, rods, frames
+    flat("g68_slate", (58, 62, 70), noise=1.0); TILE["g68_slate"] = (4.0, 4.0)       # porch fascia, as the Gate 4 panel
+    flat("g68_recess", (34, 36, 40), noise=2.0); TILE["g68_recess"] = (4.0, 4.0)     # doorways in shadow
+    n = 96
+    img = np.zeros((n, n, 3)) + np.array((132, 88, 54), float)    # timber reveal / door: 2019 reads (118, 77, 46)
+    img[:, (np.arange(n) % 12) < 1] = (96, 62, 36)
+    _save("g68_timber", img); TILE["g68_timber"] = (1.0, 1.0)
+    ppm = 120
+    fb = os.path.join(HERE, "..", "..", "..", "assets", "fonts", "Barlow-SemiBold.ttf")
+    fc = os.path.join(HERE, "..", "..", "..", "assets", "fonts", "BarlowCondensed-Bold.ttf")
+    for num in ("6", "8"):
+        im = Image.new("RGB", (int(1.3 * ppm), int(0.9 * ppm)), (58, 62, 70))
+        dr = ImageDraw.Draw(im)
+        cx = 0.65 * ppm
+        dr.rectangle([cx - 0.17 * ppm, 0.08 * ppm, cx + 0.17 * ppm, 0.17 * ppm], fill=(200, 30, 38))
+        dr.text((cx, 0.125 * ppm), "MARVEL", font=ImageFont.truetype(fc, int(0.08 * ppm)), fill=(250, 250, 248), anchor="mm")
+        dr.text((cx, 0.215 * ppm), "STADIUM", font=ImageFont.truetype(fc, int(0.07 * ppm)), fill=(236, 236, 236), anchor="mm")
+        dr.text((cx, 0.55 * ppm), "Gate " + num, font=ImageFont.truetype(fb, int(0.34 * ppm)), fill=(232, 234, 236), anchor="mm")
+        _save("lm_sign_g" + num, np.asarray(im, float)); TILE["lm_sign_g" + num] = (1.3, 0.9)
+
+    # round 19b (the person, 29 Nov: no photo newer than 2019 shows these doors, so "simply copy the others"): the door
+    # openings copy Gate 7's Nov 2026 doors (gates.py, vid2026 frames): grilled leaves 0.7 m wide and 2.3 m tall in
+    # charcoal frames with rails at 0.80 and 1.55 m, two tiers of black louvre panels above, and the dark grey sign band
+    # (+2.30 to +3.00) with its red top stripe, "Gate N" in Barlow SemiBold between two down arrows and the club's
+    # MARVEL STADIUM box at its end. Landmarks has no alpha clip, so the mesh is drawn over the dark interior.
+    px = 200
+    W_, H_ = int(1.4 * px), int(2.3 * px)
+    im = Image.new("RGB", (W_, H_), (34, 35, 37))
+    dr = ImageDraw.Draw(im)
+    col = (18, 18, 20)
+    for x in range(0, W_, int(0.05 * px)):
+        dr.line([(x, 0), (x, H_)], fill=(52, 53, 56), width=2)
+    for y in range(0, H_, int(0.05 * px)):
+        dr.line([(0, y), (W_, y)], fill=(52, 53, 56), width=2)
+    f = int(0.05 * px)
+    for x0 in (0, W_ // 2):
+        dr.rectangle([x0, 0, x0 + W_ // 2 - 1, H_ - 1], outline=col, width=f)
+    for zr in (0.80, 1.55):
+        ym = H_ - int(zr * px)
+        dr.rectangle([0, ym - f // 2, W_, ym + f // 2], fill=col)
+    _save("g68_door", np.asarray(im, float)); TILE["g68_door"] = (1.4, 2.3)
+    px = 120
+    im = Image.new("RGB", (int(1.4 * px), int(0.73 * px)), (30, 31, 33))
+    dr = ImageDraw.Draw(im)
+    for y in np.arange(0.06, 0.73 - 0.04, 0.05):
+        dr.line([(0.04 * px, y * px), ((1.4 - 0.04) * px, y * px)], fill=(52, 54, 57), width=2)
+    dr.rectangle([0, 0, 1.4 * px - 1, 0.73 * px - 1], outline=(16, 16, 17), width=int(0.04 * px))
+    _save("g68_louvre_blk", np.asarray(im, float)); TILE["g68_louvre_blk"] = (1.4, 0.73)
+    px = 200
+    for num in ("6", "8"):
+        L = 7.0
+        im = Image.new("RGB", (int(L * px), int(0.70 * px)), (80, 82, 88))
+        dr = ImageDraw.Draw(im)
+        dr.rectangle([0, 0, L * px, int(0.08 * px)], fill=(204, 52, 58))
+        dr.text((3.0 * px, 0.40 * px), "Gate " + num, font=ImageFont.truetype(fb, int(0.42 * px)), fill=(246, 246, 244), anchor="mm")
+        for ax in (1.8, 4.2):
+            x_ = ax * px; y0, y1, w_ = 0.22 * px, 0.60 * px, max(3, int(0.035 * px))
+            dr.line([(x_, y0), (x_, y1 - w_)], fill=(246, 246, 244), width=w_)
+            hw = (y1 - y0) * 0.32
+            dr.line([(x_ - hw, y1 - hw), (x_, y1)], fill=(246, 246, 244), width=w_)
+            dr.line([(x_ + hw, y1 - hw), (x_, y1)], fill=(246, 246, 244), width=w_)
+        sw_ = int(1.00 * px); sx_ = int(L * px) - sw_ - int(0.08 * px)
+        mw, mh = int(0.80 * px), int(0.30 * px); mx, my = sx_ - mw - int(0.06 * px), int(0.28 * px)
+        dr.rectangle([mx, my, mx + mw, my + mh], fill=(196, 30, 38))
+        dr.text((mx + mw / 2, my + mh / 2), "MARVEL", font=ImageFont.truetype(fc, int(0.27 * px)), fill=(246, 246, 244), anchor="mm")
+        dr.text((sx_ + sw_ / 2, my + mh / 2), "STADIUM", font=ImageFont.truetype(fc, int(0.27 * px)), fill=(246, 246, 244), anchor="mm")
+        _save("g68_band" + num, np.asarray(im, float)); TILE["g68_band" + num] = (L, 0.70)
+    flat("g68_band_grey", (80, 82, 88), noise=1.0); TILE["g68_band_grey"] = (4.0, 4.0)
+
+
+def _g68_doors(g, a, b, n, top, num=None):
+    """Gate 7's doors across the opening a-b (on the wall plane, outward n): grilled leaves to 2.30, the sign band
+    2.30-3.00 (lettered and centred when num is given, plain grey otherwise), black louvres from 3.00 to top."""
+    DZ = G68_DZ
+    _g68_face(g, "g68_door", a, b, n, DZ, DZ + 2.30)
+    _g68_face(g, "g68_band_grey", a, b, n, DZ + 2.30, DZ + 3.00)
+    if top > DZ + 3.0:
+        _g68_face(g, "g68_louvre_blk", a, b, n, DZ + 3.00, top)
+    if num:
+        a_, b_ = np.array(a, float), np.array(b, float)
+        L = float(np.linalg.norm(b_ - a_)); t = (b_ - a_) / L
+        c = (a_ + b_) / 2
+        w = min(7.0, L - 0.2)
+        p, q = c - t * w / 2 + n * 0.03, c + t * w / 2 + n * 0.03
+        if np.dot(np.array([(q - p)[1], -(q - p)[0]]), n) < 0:
+            p, q = q, p
+        g.poly("g68_band" + num, [(p[0], p[1], DZ + 2.30), (q[0], q[1], DZ + 2.30), (q[0], q[1], DZ + 3.00), (p[0], p[1], DZ + 3.00)],
+               [((7.0 - w) / 2, 0.0), ((7.0 + w) / 2, 0.0), ((7.0 + w) / 2, 0.70), ((7.0 - w) / 2, 0.70)])
+
+
+def _g68_frontage(g, W, roofs, depth=12.0):
+    """Navy blocks standing on the deck along the frontage polyline W (plan points, wall bases), roofs[i] (model z)
+    for the face W[i]-W[i+1]; each block runs `depth` back into the stadium, its back corners mitred so neighbouring
+    blocks share them (no slivers between roofs). Returns the outward normals of the faces."""
+    W = [np.array(p, float) for p in W]
+    ns = []
+    for a, b in zip(W[:-1], W[1:]):
+        d = (b - a) / np.linalg.norm(b - a)
+        n = np.array([d[1], -d[0]])
+        if np.dot(n, (a + b) / 2) < 0:
+            n = -n
+        ns.append(n)
+    vn = [ns[0]] + [(ns[i - 1] + ns[i]) / np.linalg.norm(ns[i - 1] + ns[i]) for i in range(1, len(ns))] + [ns[-1]]
+    for i, z1 in enumerate(roofs):
+        if z1 is None:
+            continue
+        ring = [tuple(W[i]), tuple(W[i + 1]), tuple(W[i + 1] - vn[i + 1] * depth), tuple(W[i] - vn[i] * depth)]
+        g.prism(ring, G68_DZ - 0.5, z1, "g68_navy", top="roof_grey")
+    return ns
+
+
+def _g68_face(g, mat, a, b, n, z0, z1, off=0.04):
+    """A face on the wall plane through a-b, `off` proud of it along the outward normal n, facing out."""
+    a, b = np.array(a, float) + n * off, np.array(b, float) + n * off
+    d = b - a
+    if np.dot(np.array([d[1], -d[0]]), n) < 0:
+        a, b = b, a
+    g.wall(mat, tuple(a), tuple(b), z0, z1)
+
+
+def _g68_slab(g, mat, a, b, n, z0, z1, out0, out1):
+    """A box along a-b from out0 to out1 in front of the wall plane (out along n), z0..z1."""
+    a, b = np.array(a, float), np.array(b, float)
+    g.prism([tuple(a + n * out0), tuple(b + n * out0), tuple(b + n * out1), tuple(a + n * out1)], z0, z1, mat, top=mat, bottom=mat)
+
+
+def _g68_sign(g, num, c, n, z0):
+    """The Gate 4 style number panel, 1.3 by 0.9 m, its centre c on the wall plane, 0.12 m proud."""
+    c = np.array(c, float)
+    t = np.array([-n[1], n[0]])
+    z1 = z0 + 0.9
+    a, b = c - t * 0.65 + n * 0.12, c + t * 0.65 + n * 0.12
+    if np.dot(np.array([(b - a)[1], -(b - a)[0]]), n) < 0:
+        a, b = b, a
+    g.poly("lm_sign_g" + num, [(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)],
+           [(0.0, 0.0), (1.3, 0.0), (1.3, 0.9), (0.0, 0.9)])
+    a0, b0 = a - n * 0.12, b - n * 0.12
+    for p, q in ((a0, a), (b, b0)):
+        g.poly("g4_sign_edge", [(p[0], p[1], z0), (q[0], q[1], z0), (q[0], q[1], z1), (p[0], p[1], z1)])
+    g.poly("g4_sign_edge", [(a0[0], a0[1], z1), (a[0], a[1], z1), (b[0], b[1], z1), (b0[0], b0[1], z1)])
+
+
+def _lerp(a, b, t):
+    return np.array(a, float) + (np.array(b, float) - np.array(a, float)) * t
+
+
+def gate6(g):
+    g.lift = 0.0
+    P = lambda la, lo: np.array(_llxy(la, lo))
+    W1, W2, W3, W4 = P(-37.815722, 144.948667), P(-37.815633, 144.948558), P(-37.815564, 144.948436), P(-37.815486, 144.948311)
+    W5, W6, W7, W8 = P(-37.815467, 144.948275), P(-37.815439, 144.948208), P(-37.815375, 144.948061), P(-37.815339, 144.947958)
+    DZ = G68_DZ
+    # block A 29, louvre wall 26 (both halves), pillar 30, door bay (built below), light screen block 28, navy column 29
+    ns = _g68_frontage(g, [W1, W2, W3, W4, W5, W6, W7, W8], [_g68z(29), _g68z(26), _g68z(26), _g68z(30), None, _g68z(28), _g68z(29)])
+    # the louvre screens, 1 m off the deck: panel 1 (12.6 m) to 24 m, panel 2 (11.1 m) to 25.5 m
+    # (the panel corners read up to 1 m inside the wall-base line, so their ends are projected onto the face)
+    for (a_, b_), (w0, w1), n_, top in ((((-37.815631, 144.948553), (-37.815564, 144.948436)), (W2, W3), ns[1], 24),
+                                        (((-37.815553, 144.948414), (-37.815494, 144.948311)), (W3, W4), ns[2], 25.5)):
+        t_ = (w1 - w0) / np.linalg.norm(w1 - w0)
+        pa, pb = w0 + t_ * np.dot(P(*a_) - w0, t_), w0 + t_ * np.dot(P(*b_) - w0, t_)
+        _g68_face(g, "g68_louvre", pa, pb, n_, DZ + 1.0, _g68z(top))
+    # the door bay W5-W6: its back 1.8 m in (the floor points D1, D2), grilles to 4.5 m and dark glazing to the head at
+    # 19 m (8 m up), a navy lintel on the face line from the head to the pillar's roof, a narrow navy pier on its NW side
+    n = ns[4]
+    B5, B6 = W5 - n * 1.8, W6 - n * 1.8
+    g.prism([tuple(B5), tuple(B6), tuple(B6 - n * 10.0), tuple(B5 - n * 10.0)], DZ - 0.5, _g68z(30), "g68_navy", top="roof_grey")
+    _g68_doors(g, B5, B6, n, DZ + 4.5)
+    _g68_face(g, "g68_dark_glass", B5, B6, n, DZ + 4.5, _g68z(19))
+    for p, q in ((W5, B5), (B6, W6)):
+        g.wall("g68_navy", tuple(p), tuple(q), DZ - 0.5, _g68z(30)); g.wall("g68_navy", tuple(q), tuple(p), DZ - 0.5, _g68z(30))
+    _g68_slab(g, "g68_navy", W5, W6, n, _g68z(19), _g68z(30), -1.8, 0.0)
+    # the light screen block W6-W7: mesh grille gates under a steel canopy 5 m up (C1-C2, 14 m), 2.4 m deep on three
+    # tie rods from 4 m above it, a pale vertical-fin screen from the canopy to the roof
+    n = ns[5]
+    _g68_doors(g, W6, W7, n, _g68z(16), num="6")
+    _g68_face(g, "g68_fins", W6, W7, n, _g68z(16) + 0.3, _g68z(28) - 0.6)
+    C1, C2 = P(-37.815453, 144.948192), P(-37.815372, 144.948069)
+    # the canopy's ends on the face line (C1, C2 project onto W6-W7)
+    t = (W7 - W6) / np.linalg.norm(W7 - W6)
+    c1, c2 = W6 + t * np.dot(C1 - W6, t), W6 + t * np.dot(C2 - W6, t)
+    _g68_slab(g, "g68_steel", c1, c2, n, _g68z(16) - 0.25, _g68z(16), 0.0, 2.4)
+    for k in (0.12, 0.5, 0.88):
+        q = _lerp(c1, c2, k)
+        strut(g, "g68_steel", (q[0] + n[0] * 2.3, q[1] + n[1] * 2.3, _g68z(16)), (q[0], q[1], _g68z(16) + 4.0), 0.06)
+    # the navy column W7-W8: a timber-lined doorway (2019: about 2.6 m wide, 3.6 m tall) with the number panel beside it
+    n = ns[6]
+    t = (W8 - W7) / np.linalg.norm(W8 - W7)
+    d0, d1 = W7 + t * 3.2, W7 + t * 5.8
+    _g68_face(g, "g68_timber", d0 - t * 0.35, d1 + t * 0.35, n, DZ, DZ + 3.95, off=0.05)
+    _g68_face(g, "g68_recess", d0, d1, n, DZ, DZ + 3.6, off=0.07)
+    # the three vent drums on the deck, 2 m tall (13 m), white as Gate 1's
+    for la, lo in ((-37.815394, 144.948431), (-37.815364, 144.948375), (-37.815333, 144.948319)):
+        g.prism(cylinder_ring(tuple(P(la, lo)), 1.4, 28), DZ, _g68z(13), "g1_drum", top="g1_drum")
+    print("Gate 6: frontage", round(float(np.linalg.norm(W8 - W1)), 1), "m, deck", DZ)
+
+
+def gate8(g):
+    g.lift = 0.0
+    P = lambda la, lo: np.array(_llxy(la, lo))
+    W1, W2, W3, W4 = P(-37.815614, 144.946456), P(-37.815753, 144.946364), P(-37.815794, 144.946331), P(-37.815850, 144.946328)
+    G1, G2 = P(-37.815878, 144.946375), P(-37.815986, 144.946303)
+    W5, W6, W7, W8 = P(-37.815997, 144.946275), P(-37.816092, 144.946250), P(-37.816331, 144.946175), P(-37.816442, 144.946164)
+    DZ = G68_DZ
+    # block L 30, door bay (below), Seven tower 36, glazed block G1-G2 (below), skylight block
+    # 30, louvre block 25, block S 29
+    ns = _g68_frontage(g, [W1, W2, W3, W4, W5, W6, W7, W8],
+                       [_g68z(30), None, _g68z(36), None, _g68z(30), _g68z(25), _g68z(29)])
+    # the red 7 high on the Seven tower's west face (Google Earth 2026 and the 2019 views; the old model had it on a fin
+    # 5-8 m further back, parts2 SEVEN_OLD): a top bar and a slanting stem, 0.8 of the 6 m face wide, its top 1.5 m
+    # under the roof, the proportions kept from rounds 11-12
+    n = ns[2]
+    tr = np.array([-n[1], n[0]])
+    k7 = 0.8 * float(np.linalg.norm(W4 - W3)) / 9.0
+    mid = (W3 + W4) / 2 + n * 0.06
+    o = mid - tr * 4.5 * k7
+    zt = _g68z(36) - 1.5
+    z7 = zt - 12 * k7
+    def _7(sx, z):
+        q = o + tr * sx * k7
+        return (q[0], q[1], z)
+    g.poly("g68_seven_red", [_7(0, z7 + 12 * k7 - 2.4 * k7), _7(9, z7 + 12 * k7 - 2.4 * k7), _7(9, zt), _7(0, zt)])
+    g.poly("g68_seven_red", [_7(2.6, z7), _7(5.2, z7), _7(9, z7 + 9.6 * k7), _7(6.4, z7 + 9.6 * k7)])
+    # the door bay W2-W3 (5.2 m): back face 1.5 m in, a navy block over it to block L's roof; Gate 7 style doors in it
+    n = ns[1]
+    t = (W3 - W2) / np.linalg.norm(W3 - W2)
+    B2, B3 = W2 - n * 1.5, W3 - n * 1.5
+    g.prism([tuple(B2), tuple(B3), tuple(B3 - n * 10.0), tuple(B2 - n * 10.0)], DZ - 0.5, _g68z(30), "g68_navy", top="roof_grey")
+    for p, q in ((W2, B2), (B3, W3)):
+        g.wall("g68_navy", tuple(p), tuple(q), DZ - 0.5, _g68z(30)); g.wall("g68_navy", tuple(q), tuple(p), DZ - 0.5, _g68z(30))
+    # round 19b: the 2019 porch is replaced by Gate 7's doors, the sign band carrying "Gate 8" (the person: copy the others)
+    _g68_doors(g, B2, B3, n, DZ + 4.5, num="8")
+    # the glazed block between the tower and the skylight block, set back 4 m: navy returns to it, mesh grilles under a
+    # steel canopy 4 m up (15 m), glass in pale frames above to its roof at 33 m
+    g.prism([tuple(W4), tuple(G1), tuple(G2), tuple(W5), tuple(W5 - ns[4] * 12.0), tuple(W4 - ns[2] * 12.0)],
+            DZ - 0.5, _g68z(33), "g68_navy", top="roof_grey")
+    n = np.array([(G2 - G1)[1], -(G2 - G1)[0]]); n /= np.linalg.norm(n)
+    if np.dot(n, (G1 + G2) / 2) < 0:
+        n = -n
+    _g68_doors(g, G1, G2, n, _g68z(15))
+    _g68_face(g, "g68_glass", G1, G2, n, _g68z(15) + 0.3, _g68z(33) - 0.8)
+    _g68_slab(g, "g68_steel", G1, G2, n, _g68z(15) - 0.25, _g68z(15), 0.0, 2.4)
+    for k in (0.12, 0.5, 0.88):
+        q = _lerp(G1, G2, k)
+        strut(g, "g68_steel", (q[0] + n[0] * 2.3, q[1] + n[1] * 2.3, _g68z(15)), (q[0], q[1], _g68z(15) + 4.0), 0.06)
+    # the skylight block: (2019 canopy view) a big opening, grilles below a ledge and dark glazing above
+    n = ns[4]
+    a, b = _lerp(W5, W6, 0.12), _lerp(W5, W6, 0.88)
+    _g68_doors(g, a, b, n, DZ + 4.2)
+    _g68_face(g, "g68_dark_glass", a, b, n, DZ + 5.0, DZ + 10.0)
+    # the louvre block: two panels side by side, 1 m off the deck to 24 m (L1 to L2, 24.2 m)
+    n = ns[5]
+    L1, L2 = P(-37.816072, 144.946247), P(-37.816286, 144.946194)
+    t = (W7 - W6) / np.linalg.norm(W7 - W6)
+    l1, l2 = W6 + t * np.dot(L1 - W6, t), W6 + t * np.dot(L2 - W6, t)
+    m = _lerp(l1, l2, 0.5)
+    _g68_face(g, "g68_louvre", l1, m - t * 0.3, n, DZ + 1.0, _g68z(24))
+    _g68_face(g, "g68_louvre", m + t * 0.3, l2, n, DZ + 1.0, _g68z(24))
+    for la, lo in ((-37.815653, 144.946286), (-37.815750, 144.946217)):
+        g.prism(cylinder_ring(tuple(P(la, lo)), 1.4, 28), DZ, _g68z(13), "g1_drum", top="g1_drum")
+    print("Gate 8: frontage", round(float(np.linalg.norm(W8 - W1)), 1), "m, deck", DZ)
+
+
+def gate4_textures():
+    from PIL import ImageDraw, ImageFont
+    ppm = 120
+    fb = os.path.join(HERE, "..", "..", "..", "assets", "fonts", "Barlow-SemiBold.ttf")
+    fc = os.path.join(HERE, "..", "..", "..", "assets", "fonts", "BarlowCondensed-Bold.ttf")
+    im = Image.new("RGB", (int(1.3 * ppm), int(0.9 * ppm)), (58, 62, 70))
+    dr = ImageDraw.Draw(im)
+    # the small mark: MARVEL white on a red box over STADIUM in white
+    cx = 0.65 * ppm
+    dr.rectangle([cx - 0.17 * ppm, 0.08 * ppm, cx + 0.17 * ppm, 0.17 * ppm], fill=(200, 30, 38))
+    dr.text((cx, 0.125 * ppm), "MARVEL", font=ImageFont.truetype(fc, int(0.08 * ppm)), fill=(250, 250, 248), anchor="mm")
+    dr.text((cx, 0.215 * ppm), "STADIUM", font=ImageFont.truetype(fc, int(0.07 * ppm)), fill=(236, 236, 236), anchor="mm")
+    dr.text((cx, 0.55 * ppm), "Gate 4", font=ImageFont.truetype(fb, int(0.34 * ppm)), fill=(232, 234, 236), anchor="mm")
+    _save("lm_sign_g4", np.asarray(im, float)); TILE["lm_sign_g4"] = (1.3, 0.9)
+    flat("g4_sign_edge", (88, 92, 100), noise=1.0); TILE["g4_sign_edge"] = (4.0, 4.0)
+
+
+def gate4(g):
+    g.lift = 0.0
+    z0, z1, w, dep = DECK_Z + 2.2, DECK_Z + 3.1, 1.3, 0.12
+    a = G4_P - G4_T * w / 2 + G4_N * dep
+    b = G4_P + G4_T * w / 2 + G4_N * dep
+    g.poly("lm_sign_g4", [(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)],
+           [(0.0, 0.0), (w, 0.0), (w, 0.9), (0.0, 0.9)])
+    a0, b0 = a - G4_N * dep, b - G4_N * dep
+    for p, q in ((a0, a), (b, b0)):
+        g.poly("g4_sign_edge", [(p[0], p[1], z0), (q[0], q[1], z0), (q[0], q[1], z1), (p[0], p[1], z1)])
+    g.poly("g4_sign_edge", [(a0[0], a0[1], z1), (a[0], a[1], z1), (b[0], b[1], z1), (b0[0], b0[1], z1)])
+    g.poly("g4_sign_edge", [(a[0], a[1], z0), (a0[0], a0[1], z0), (b0[0], b0[1], z0), (b[0], b[1], z0)])
+
+
+
 # ---------------------------------------------------------------- Gate 9 (harbour side, south-west)
 # Built from two Google Street View trekker photos of June 2019 (project files g9_trek2019_a/b; reference only, the
 # signage is 2019's and not checked as current): a tall navy-clad stair tower with a big glazed panel showing the
@@ -3088,11 +3638,15 @@ def _g9face(g, mat, s0, s1, d, z0, z1, uv=None):
 
 
 def gate9_textures():
-    panels("g9_navy", (58, 66, 96), (40, 46, 70), w=3.0, h=2.4, noise=3.0)
+    # round 19: Google Street View of Nov 2025 from Harbour Esplanade (archive round19/gate_refs/gate9, g9_02 and g9_03)
+    # shows this block reclad in light grey panels with its big glazed panel in a pale frame; the 2019 navy, the purple
+    # fascia, the "Gate 9" box sign, the navy floor, the picket fence and the ticket booth are not there now and come out.
+    # The name stays so the round-16 notes still point here.
+    panels("g9_navy", (204, 206, 206), (176, 178, 180), w=3.0, h=2.4, noise=2.0)
     TILE["g9_navy"] = (12.0, 9.6)
     flat("g9_navy_floor", (40, 54, 110), noise=2.0)
     flat("g9_picket", (236, 236, 232), noise=1.0)
-    flat("g9_mullion", (34, 40, 56), noise=1.0)
+    flat("g9_mullion", (150, 154, 158), noise=1.0)
     flat("g9_cavity", (24, 28, 38), noise=2.0)
     flat("g9_stair", (150, 152, 154), noise=3.0)
     flat("g9_strip", (104, 106, 110), noise=3.0)
@@ -3140,9 +3694,6 @@ def gate9(g):
         da, db = 7.0 + 5 * a0, 7.0 + 5 * a1
         P = [_g9(sa, da), _g9(sb, db), _g9(sb, db + 1.0), _g9(sa, da + 1.0)]
         g.poly("g9_strip", [(p[0], p[1], float(land.z(*p)) - z0 + 0.05) for p in P])
-    # the navy floor patch the fence stands on
-    P = [_g9(-18.5, DF), _g9(-3.5, DF), _g9(-3.5, 11.0), _g9(-18.5, 11.0)]
-    g.poly("g9_navy_floor", [(p[0], p[1], float(land.z(*p)) - z0 + 0.06) for p in P])
 
     # the navy block west of the tower: a lower level with the vestibule, louvres at 5.3-6.8 m (photo a)
     _g9box(g, -19.0, -14.0, D0, DF, -1.0, 14.0, "g9_navy")
@@ -3154,17 +3705,9 @@ def gate9(g):
     # the vestibule: glass with the triangle graphic set 2 m back, a soffit over it, the fascia on the front
     _g9face(g, "g9_vest_glass", -12.6, -4.9, DF - 2.0, 0.0, 2.55, [(0, 0), (7.7, 0), (7.7, 2.55), (0, 2.55)])
     _g9box(g, -12.6, -4.9, D0, DF - 2.0, 2.55, 3.1, "g9_navy", top=None)
-    _g9face(g, "g9_fascia", -12.6, -4.9, DF + 0.03, 2.55, 3.1, [(0, 0), (7.7, 0), (7.7, 0.55), (0, 0.55)])
+    _g9face(g, "g9_navy", -12.6, -4.9, DF + 0.03, 2.55, 3.1)
     P = [_g9(-12.6, DF - 2.0), _g9(-4.9, DF - 2.0), _g9(-4.9, DF), _g9(-12.6, DF)]
     g.poly("soffit", [(p[0], p[1], 2.55) for p in P[::-1]])
-    # timber-boarded doors either side of the vestibule
-    _g9face(g, "g9_timber", -14.0 + 0.1, -12.6 - 0.1, DF + 0.03, 0.0, 2.6)
-    _g9face(g, "g9_timber", -4.9 + 0.1, -3.5 - 0.1, DF + 0.03, 0.0, 2.6)
-    # the Gate 9 box sign on a short arm, over the vestibule's middle
-    sc = -8.9
-    strut(g, "g9_mullion", (*_g9(sc, DF), 4.3), (*_g9(sc, DF + 0.55), 4.3), 0.12)
-    _g9box(g, sc - 0.7, sc + 0.7, DF + 0.55, DF + 0.95, 3.4, 5.0, "g9_navy", top="g9_navy", bottom="g9_navy")
-    _g9face(g, "g9_sign", sc - 0.7, sc + 0.7, DF + 0.96, 3.4, 5.0, [(0, 0), (1.4, 0), (1.4, 1.6), (0, 1.6)])
 
     # the stair tower: navy piers and head round a 6.3 m glazed panel; the stairs zig-zag up behind the glazing
     S0, S1, GS0, GS1 = 0.5, 10.0, 1.7, 8.0
@@ -3211,35 +3754,6 @@ def gate9(g):
         # handrail on the flight's open side
         s_from, s_to = (LA, LB) if k % 2 == 0 else (LB, LA)
         strut(g, "g9_mullion", (*_g9(s_from, dd[1] - 0.05), zl + 1.0), (*_g9(s_to, dd[1] - 0.05), zl + rise + 1.0), 0.06)
-
-    # the white picket fence in front of the vestibule, with a gap where people walk in (photo a)
-    DFe = 9.0
-    for sa, sb in ((-18.0, -9.6), (-8.2, -4.2)):
-        for s_ in np.arange(sa, sb - 0.05, 0.16):
-            zb = float(land.z(*_g9(s_, DFe))) - z0
-            _g9box(g, s_, s_ + 0.08, DFe - 0.015, DFe + 0.015, zb, zb + 1.0, "g9_picket", top="g9_picket")
-        for s_ in np.arange(sa, sb + 0.01, 2.4 if sb - sa > 3 else sb - sa):
-            zb = float(land.z(*_g9(s_, DFe))) - z0
-            _g9box(g, s_ - 0.05, s_ + 0.05, DFe - 0.05, DFe + 0.05, zb, zb + 1.12, "g9_picket", top="g9_picket")
-        for zr in (0.25, 0.8):
-            zb = float(land.z(*_g9(sa, DFe))) - z0
-            strut(g, "g9_picket", (*_g9(sa, DFe - 0.04), zb + zr), (*_g9(sb, DFe - 0.04), zb + zr), 0.08)
-
-    # photo b: a ticket booth with a white triangle pattern against the stadium further south-east, and queue posts
-    # with navy "MARVEL STADIUM" tape running out from it. Its place along the wall is an estimate from photo b.
-    bs = 14.0
-    zb = float(land.z(*_g9(bs, 12.0))) - z0
-    _g9box(g, bs, bs + 3.0, 10.0, 11.6, zb - 0.5, zb + 2.6, "g9_booth", top="roof_grey")
-    for i in range(5):
-        for row in (0, 1):
-            p_ = _g9(bs - 1.0 - 2.2 * i, 11.0 + 1.4 * row)
-            zp = float(land.z(*p_)) - z0
-            g.prism(cylinder_ring(p_, 0.03, 6), zp, zp + 0.95, "steel_dark", top="steel_dark")
-            g.prism(cylinder_ring(p_, 0.17, 10), zp, zp + 0.04, "steel_dark", top="steel_dark")
-            if i < 4:
-                q_ = _g9(bs - 1.0 - 2.2 * (i + 1), 11.0 + 1.4 * row)
-                a, b = p_, q_
-                g.poly("g9_tape", [(a[0], a[1], zp + 0.85), (b[0], b[1], zp + 0.85), (b[0], b[1], zp + 0.9), (a[0], a[1], zp + 0.9)])
     g.lift = 0.0
 
 
@@ -3494,6 +4008,10 @@ def build():
     south_podium(g)
     bourke_footbridge(g)
     gate9(g)
+    gate4(g)
+    sw_steps(g)
+    gate6(g)
+    gate8(g)
     norfolk_pines(g)
     west_deck_dressing(g)
     sunset_plaza(g)
@@ -3551,8 +4069,36 @@ def build():
     # round 13 (PC check of round 12, ext_180): a heavy white lattice over dark glass; Lacrosse white with slot windows
     # round 18 (the person: "bizarre shit in the background", the orbit's jagged grey towers): the sawtooth one is
     # the balcony tower in Fairview's 2016 photo, not a lattice; both stand on two storeys of black glass
-    g.prism(W["221441428"][1], 0.0, 8.0, "podium_glass", top=None)
-    g.prism(W["221441428"][1], 8.0, 65.0, "balcony_saw", top="roof_grey")
+    # round 19 (Google Earth 3D, Jan 2026 mesh, elevation readout: street 10-11 m, podium roof 21-23, main roof 74-75, the
+    # south end one floor lower at 71, the roof's plant screen to about 77; archive gate_refs/extra/latrobe_ge_*): a
+    # podium of 11.5 m, the tower to 64 m above the street with its south end 3.5 m lower, and a louvred plant screen
+    # set in on the roof
+    from shapely.geometry import Polygon as _Plt, box as _blt
+    from shapely import affinity as _aff
+    ring_lt = W["221441428"][1]
+    Plt = _Plt(ring_lt).buffer(0)
+    mrr = list(Plt.minimum_rotated_rectangle.exterior.coords)[:4]
+    e0 = np.subtract(mrr[1], mrr[0]); e1 = np.subtract(mrr[2], mrr[1])
+    ax_ = e0 if np.linalg.norm(e0) > np.linalg.norm(e1) else e1
+    ax_ = ax_ / np.linalg.norm(ax_)
+    if ax_[1] > 0:
+        ax_ = -ax_                       # pointing south
+    proj = [float(np.dot(q, ax_)) for q in ring_lt]
+    cut = max(proj) - 12.0               # the south 12 m of the tower is the lower part
+    far = 500.0
+    nrm = np.array([-ax_[1], ax_[0]])
+    c0 = ax_ * cut
+    south = _Plt([tuple(c0 + nrm * far), tuple(c0 - nrm * far), tuple(c0 - nrm * far + ax_ * far), tuple(c0 + nrm * far + ax_ * far)])
+    g.prism(ring_lt, 0.0, 11.5, "podium_glass", top=None)
+    for part, ztop in ((Plt.difference(south), 64.0), (Plt.intersection(south), 60.5)):
+        geoms = getattr(part, "geoms", [part])
+        for gm in geoms:
+            if gm.geom_type == "Polygon" and gm.area > 4.0:
+                g.prism(list(gm.exterior.coords)[:-1], 11.5, ztop, "balcony_saw", top="roof_grey")
+    plant = Plt.difference(south).buffer(-6.0, join_style=2)
+    for gm in getattr(plant, "geoms", [plant]):
+        if gm.geom_type == "Polygon" and gm.area > 4.0:
+            g.prism(list(gm.exterior.coords)[:-1], 64.0, 66.5, "louvre_grey", top=None)
     g.lift = land.base(W["992236548"][1])
     g.prism(W["992236548"][1], 0.0, 8.0, "podium_glass", top=None)
     g.prism(W["992236548"][1], 8.0, 70.0, "slot_white", top="roof_grey")
@@ -3639,7 +4185,7 @@ def build():
         if mat in FOLIAGE:   # round 16 (the person: "the trees look too reflective"): leaves are matte
             b.inputs["Roughness"].default_value = 1.0
             b.inputs["Specular IOR Level"].default_value = 0.0
-        if mat in ("sq_column", "sq_band", "sq_mullion", "sq_red"):   # round 18c: champagne-silver metal (daytime photo)
+        if mat in ("sq_column", "sq_band", "sq_mullion", "sq_red", "g1_facet"):   # round 18c: champagne-silver metal (daytime photo)
             b.inputs["Metallic"].default_value = 0.45
             b.inputs["Roughness"].default_value = 0.4
         if mat == "podium_curtain":   # round 14b: reflective, as Google Earth's dark glass
