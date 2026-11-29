@@ -212,8 +212,9 @@ def dedupe_bridges(glbs, reach, check=False, decks=None):
                 if np.hypot(*V.mean(0)) <= reach:
                     d.append(c)
                 elif decks is not None:
-                    h = MultiPoint(V.astype(float)).convex_hull
-                    if h.area > 1.0 and h.intersection(decks).area >= OVERLAP * h.area:
+                    # a sliver (a railing, an edge strip) has next to no plan area: half a metre round it measures it
+                    h = MultiPoint(V.astype(float)).convex_hull.buffer(0.5)
+                    if h.intersection(decks).area >= OVERLAP * h.area:
                         d.append(c)
             if not d:
                 continue

@@ -252,6 +252,12 @@ def clean(added, all_osm, have=()):
         if cut:
             p = p.difference(unary_union(cut).buffer(0.01))
         g = roof_garden(p, tiles)   # its own roof, so it takes its own (green) measured colour
+        if g is not None:
+            # kept 4 m inside the outline, so the building's own walls go all round it; a building mostly green is
+            # trees over a low roof, not a roof garden (review 29 Nov: a 1,200 m2 green slab with no walls)
+            g = g.intersection(p.buffer(-4.0))
+            if g.is_empty or g.area < GREEN_PATCH or g.area > 0.5 * p.area:
+                g = None
         parts = [(p, False)] if g is None else [(p.difference(g), False), (p.intersection(g), True)]
         for piece, green in [(q, gr) for part, gr in parts for q in (part.geoms if hasattr(part, "geoms") else [part])]:
             if piece.geom_type == "Polygon" and piece.area >= 40:
@@ -357,7 +363,7 @@ def build(added):
     out = {"far_walls_%d" % i: m for i, m in enumerate(walls)}
     out.update({"far_roofs_%d" % j: m for j, m in enumerate(roofs)})
     if garden_tris:   # the planting keeps its measured colour (area-weighted mean of the gardens), matte
-        Cg = np.average([c for _, c, _ in garden_tris], 0, [p.area for p, _, _ in garden_tris])
+        Cg = np.average([c for _, c, _ in garden_tris], 0, [p.area for p, _, _ in garden_tris]) * bal
         m = star.Mesh(tuple(float(min(1.0, v)) for v in Cg), 0.95)   # plain: a roof texture tiles a grid on it (PC check 7)
         for p, _, top in garden_tris:
             for t in shapely.constrained_delaunay_triangles(p).geoms:
