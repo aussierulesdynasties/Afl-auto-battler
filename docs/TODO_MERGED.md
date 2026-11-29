@@ -293,3 +293,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2376: 3D 1.0 plan: nightly fixes merged, Marvel round 19 pack, Legacy stand heights.
 - 202: Merged #2378: 3D 1.0 plan: Google Earth cleared by the director.
 - 202: Merged #2369: Marvel round 19: all gates (1, 4, 5, 6, 8, 9), South-West Steps, La Trobe tower; models published.
+- 202: Merged #2381: 3D match view: remove the Tripo head lookup.
