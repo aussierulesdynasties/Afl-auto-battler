@@ -3186,7 +3186,7 @@ def _llxy(lat, lon):
 
 def sw_steps_textures():
     flat("sws_tread", (150, 150, 146), noise=2.0); TILE["sws_tread"] = (4.0, 4.0)     # plain grey concrete treads
-    flat("sws_wall", (226, 226, 222), noise=1.5); TILE["sws_wall"] = (4.0, 4.0)       # the side walls, painted white by Nov 2025
+    flat("sws_wall", (214, 218, 226), noise=1.5); TILE["sws_wall"] = (4.0, 4.0)       # the side walls, painted white by Nov 2025
     flat("sws_rail", (40, 42, 46), noise=1.0); TILE["sws_rail"] = (4.0, 4.0)          # dark steel tube handrails
 
 
@@ -3278,16 +3278,16 @@ def _g68z(asl):
 def gates68_textures():
     from PIL import ImageDraw, ImageFont
     # navy panel cladding: 2019 street view, sunlit (61, 98, 149) and (68, 90, 122), shaded (40, 54, 84)
-    panels("g68_navy", (44, 58, 92), (36, 47, 74), w=3.0, h=3.0, noise=2.0)
+    panels("g68_navy", (78, 80, 110), (64, 66, 92), w=3.0, h=3.0, noise=2.0)   # PC check 3: (44, 58, 92) rendered (17, 39, 71), far deeper than the photos' shaded navy (40, 54, 84)
     TILE["g68_navy"] = (12.0, 12.0)
     flat("g68_seven_red", (178, 20, 25), noise=1.0); TILE["g68_seven_red"] = (4.0, 4.0)   # the 7's red, as before (seven_red)
     # the big louvre screens: grey horizontal blades in a dark frame grid about 2.5 m by 3 m (Google Earth 2026)
     px = 24
     W_, H_ = int(5.0 * px), int(6.0 * px)
-    img = np.zeros((H_, W_, 3)) + (112, 118, 126)
+    img = np.zeros((H_, W_, 3)) + (132, 134, 136)   # PC check 3: rendered (66, 76, 86) against 2019's grey (86, 86, 85)
     y = (np.arange(H_) + 0.5) / px
     x = (np.arange(W_) + 0.5) / px
-    img[(y % 0.2) < 0.07, :] = (70, 76, 86)
+    img[(y % 0.2) < 0.07, :] = (88, 90, 94)
     img[:, (x % 2.5) < 0.12] = (36, 42, 56)
     img[(y % 3.0) < 0.12, :] = (36, 42, 56)
     _save("g68_louvre", img); TILE["g68_louvre"] = (5.0, 6.0)
