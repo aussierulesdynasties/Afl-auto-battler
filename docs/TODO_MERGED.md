@@ -281,3 +281,17 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2350: 3D 1.0 plan: review issues, sprint, speccy parked, Marvel roof.
 - 202: Merged #2333: WACA scoreboard: move it out of the playing area to its real spot, with the SE light tower [hold: director sign-off on #2346].
 - 202: Merged #2353: 3D 1.0 plan: WACA scoreboard in matches, Marvel backdrop approved.
+- 202: Merged #2357: 3D 1.0 plan: faces move to FaceBuilder, speccies parked.
+- 202: Merged #2360: 3D 1.0 plan: Marvel round 18 final candidate, ground-map join.
+- 202: Merged #2362: 3D 1.0 plan: nightly long suites read.
+- 202: Merged #2356: Hands Oval and Summit Park: boundary fences moved onto the real grass edge.
+- 202: Merged #2355: Marvel round 18: Stadium Square front, shut roof top in daylight, sign depth.
+- 202: Merged #2365: 3D 1.0 plan: Marvel round 18 in matches, Hands/Summit fences, hair style library.
+- 202: Merged #2370: 3D 1.0 plan: Google data question, Marvel round 19, nightly fixes, faces proof test.
+- 202: Merged #2373: Legacy grounds: measured stand heights for every Legacy ground.
+- 217: Merged #2367: Fix the five nightly test failures (Back button, contracts, Legacy players, match game, match playback).
+- 202: Merged #2376: 3D 1.0 plan: nightly fixes merged, Marvel round 19 pack, Legacy stand heights.
+- 202: Merged #2378: 3D 1.0 plan: Google Earth cleared by the director.
+- 202: Merged #2369: Marvel round 19: all gates (1, 4, 5, 6, 8, 9), South-West Steps, La Trobe tower; models published.
+- 202: Merged #2381: 3D match view: remove the Tripo head lookup.
+- 202: Merged #2383: 3D 1.0 plan: Marvel all gates in matches, backdrop rebuilt, Tripo heads removed.

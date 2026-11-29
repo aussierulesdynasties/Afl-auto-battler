@@ -104,6 +104,17 @@ func _click(c: Control) -> String:
 		if sc == null or sc.modulate.a >= 0.99:
 			break
 		await process_frame
+	# A player scrolls to a control below the fold before clicking it, as a finger
+	# does (tests/tap.gd): the trade view's Change club sits under the offers and the
+	# requests that name your club, past the bottom of a 1280x720 window (nightly
+	# 46085214206: 11 offers put it at y 1007).
+	var p := c.get_parent()
+	while p != null:
+		if p is ScrollContainer:
+			(p as ScrollContainer).ensure_control_visible(c)
+			await process_frame
+			break
+		p = p.get_parent()
 	var at: Vector2 = c.get_screen_transform() * (c.size * 0.5)
 	if not Rect2(Vector2.ZERO, Vector2(c.get_window().size)).has_point(at):
 		return "%s is off the screen" % c.name
@@ -760,10 +771,10 @@ func _test_rest() -> void:
 		await _open_view("offseason", ["Tab_trade"])
 		var scene4 := current_scene
 		var depth4: int = (_router.stack as Array).size()
-		await _click_named(scene4, "TradeClub")
+		var clicked: String = await _click_named(scene4, "TradeClub")
 		await _settle(8)
 		var chooser: bool = bool(scene4.get("_choosing_club"))
-		_check(chooser, "trade: the club chooser opens (%s)" % way)
+		_check(chooser, "trade: the club chooser opens (%s%s)" % [way, "" if clicked == "" else "; " + clicked])
 		if not chooser:
 			_table.append("trade: club chooser | %s | did not open" % way)
 			continue

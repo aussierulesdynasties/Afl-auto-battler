@@ -453,6 +453,13 @@ static func _give(t: Dictionary) -> float:
 	return 0.0 if t.has("cap") else 1.0
 
 
+## Whether a man who gives way may be bumped aside by one who keeps his line (hold_apart):
+## on his feet and on the run (over WALK), not down, standing or in the air.
+static func _bumped_aside(t: Dictionary, give: float) -> bool:
+	return give > 0.0 and float(t.get("down", 0.0)) <= 0.0 and float(t.get("air", 0.0)) <= 0.0 \
+			and (t["vel"] as Vector2).length() > WALK
+
+
 ## Set each token's "avoid" (an acceleration, read by step) from the
 ## time-to-collision power law (Karamouzas, Skinner and Guy 2014; their
 ## reference force, with m = 2): the sooner two bodies on their present
@@ -553,7 +560,9 @@ static func keep_off(tokens: Array, from: Array, spots: PackedVector2Array, lyin
 ## other give back the part of their moves that closed it (each in proportion
 ## to how much of the closing was his), so neither passes through the other.
 ## Only the closing part goes: a runner slides round the man in his way. Moves
-## only shrink, so the SPRINT and WALK limits still hold. Bodies already
+## only shrink, so the SPRINT and WALK limits still hold, except that a runner
+## crossing a man who keeps his line is bumped aside (under BODY); limit_step
+## still holds every move to a sprint step. Bodies already
 ## inside BODY that are not closing are left to separate. `from` holds each
 ## token's position before the step; pairs in `meant` (ids) may close to TOUCH.
 static func hold_apart(tokens: Array, from: Array, meant: Dictionary = {}) -> void:
@@ -596,6 +605,18 @@ static func hold_apart(tokens: Array, from: Array, meant: Dictionary = {}) -> vo
 				var take_j := minf(back * gj / maxf(gi + gj, 0.00001), in_j)
 				var take_i := minf(back - take_j, in_i)
 				take_j = minf(back - take_i, in_j)
+				# A man who keeps his line (going down for the ball) is not checked by a man
+				# running across him: the runner is bumped aside the rest (under BODY - l). Left to
+				# the keeper, brushing a man running across him at the ball took his whole closing
+				# speed in a frame and he went down for it from a stop (nightly 46196543763, seed
+				# 42, 2609 s: 4.6 to 1.1 m/s). Never a man down or standing (a tackled man, the man
+				# on the mark): he is not shoved along the turf.
+				if give[i] == 0.0 and take_i > 0.0 and _bumped_aside(tokens[j], give[j]):
+					take_j += take_i
+					take_i = 0.0
+				elif give[j] == 0.0 and take_j > 0.0 and _bumped_aside(tokens[i], give[i]):
+					take_i += take_j
+					take_j = 0.0
 				in_i = take_i
 				in_j = take_j
 				p1 -= u * take_i

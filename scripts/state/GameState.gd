@@ -11863,7 +11863,7 @@ func _trade_ban_breaks(buyer: String, seller: String, pkg: Array, got: Array) ->
 
 
 ## A trade between two rival clubs: done, logged and in the news. `why`: the
-## request it met ("home", "games") or "".
+## request it met ("home", "games", "unsettled", "story") or "".
 func _log_ai_trade(buyer: String, seller: String, target: Dictionary, pkg: Array, why: String) -> void:
 	# Where each club stood when it dealt: a phase ranks a list against the
 	# league's, so earlier trades can move it.

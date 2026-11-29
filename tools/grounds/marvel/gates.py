@@ -73,6 +73,7 @@ def _stage1():
         save(name, img, (tile, tile))
 
     concrete_panels("deck_concrete")
+    save("deck_asphalt", np.zeros((32, 32, 3)) + (98, 98, 96) + rng.normal(0, 4.0, (32, 32, 1)), (4.0, 4.0))  # grey grain, no colour speckle;        # the east path along the deck edge (f3108 samples 133,132,125 in shade-lit daylight; the sun here renders ~25% brighter)
     flat("deck_band", (62, 62, 64), 4.0)              # the dark radial bands set in the deck (charcoal granite)
     concrete_panels("parapet_concrete", tile=6.0, panel=6.0, base=(170, 167, 160))
     flat("retaining", (150, 147, 140), 5.0)           # the sheer wall from the deck down to the street
@@ -220,6 +221,15 @@ def _stage1():
         mid = (ba + bb) / 2
         mat = "deck_band" if any(abs(mid - c) < 0.05 for c in bands) and (bb - ba) < 0.5 else "deck_concrete"
         face(mat, [(*ia, DECK_Z), (*oa, DECK_Z), (*ob, DECK_Z), (*ib, DECK_Z)], UP,
+             [(ia[0], ia[1]), (oa[0], oa[1]), (ob[0], ob[1]), (ib[0], ib[1])])
+
+    # round 19 (AIA 2025 f3107 and f3108, Esri 2025 from above): a dark grey asphalt path about 4 m wide runs along the
+    # deck's outer edge on the east side, by Gate 5; the beige pavers stop at it
+    ASPH = [b for b in samples if 50.0 <= (b % 360) <= 120.0]
+    for ba, bb in zip(ASPH, ASPH[1:]):
+        oa, ob = pt(ba, r_out(ba)), pt(bb, r_out(bb))
+        ia, ib = pt(ba, r_out(ba) - 4.0), pt(bb, r_out(bb) - 4.0)
+        face("deck_asphalt", [(*ia, DECK_Z + 0.015), (*oa, DECK_Z + 0.015), (*ob, DECK_Z + 0.015), (*ib, DECK_Z + 0.015)], UP,
              [(ia[0], ia[1]), (oa[0], oa[1]), (ob[0], ob[1]), (ib[0], ib[1])])
 
     # ------------------------------------------------------------ north steps (OpenStreetMap 1507403842 + 1509700089)
@@ -1361,6 +1371,267 @@ def _stage1():
         P = [A_ - pn * tp_ / 2, B_ - pn * tp_ / 2, B_ + pn * tp_ / 2, A_ + pn * tp_ / 2]
         steel(P, [on] * 4, [(per, 0.0), (per + dl, 0.0), (per + dl, tp_), (per, tp_)])
         per += dl
+
+    # ================================================================ Gate 5 (east deck, round 19)
+    # References: Grimshaw 2024 photo of Gate 5 (the hall's entry from the deck, the north box on the right) and the
+    # Australian Institute of Architects 2025 awards photo of the east deck under the north boxes, looking south.
+    # The boxes, their columns, soffits and the hall are marvel.glb's (mv2 parts2.py office_box, eastC_hall); this
+    # adds what stands in front of them at deck level. Shapes are given in parts2's stadium frame (u south+, v west+)
+    # and turned into this frame here; the boxes' plan is their roof outline moved by the satellite lean at 28.2 m.
+    from shapely.geometry import Polygon as _Poly, Point as _Pt
+
+    def X5(uu, vv):
+        return np.array([0.33632 * uu - 0.94175 * vv, -0.94175 * uu - 0.33632 * vv])
+
+    E5_Z1 = DECK_Z + 7.3 + 0.45 + 11.85            # the boxes' top (parts2 E_Z1)
+
+    def lean5(q):
+        return [(uu + 0.1738 * E5_Z1, vv + 0.0805 * E5_Z1) for uu, vv in q]
+
+    BOX5 = {"eastB_n": [(-55.0, -107.0), (-55.0, -125.0), (-40.0, -125.0), (-40.0, -107.0)],
+            "eastB_s": [(-40.0, -107.0), (-40.0, -131.0), (-21.0, -131.0), (-21.0, -107.0)],
+            "eastD": [(10.0, -107.0), (10.0, -131.3), (47.5, -124.6), (47.5, -107.0)]}
+
+    def out_edges(poly_uv):
+        """The plan's edges that face the deck (not the one along the stadium wall), as (a, b, along, out) in
+        this frame, out pointing away from the polygon."""
+        P_ = _Poly(poly_uv)
+        res = []
+        n_ = len(poly_uv)
+        for i in range(n_):
+            a_uv, b_uv = np.array(poly_uv[i]), np.array(poly_uv[(i + 1) % n_])
+            if a_uv[1] > -112.0 and b_uv[1] > -112.0:
+                continue
+            L_ = float(np.linalg.norm(b_uv - a_uv))
+            d_uv = (b_uv - a_uv) / L_
+            o_uv = np.array([d_uv[1], -d_uv[0]])
+            if P_.contains(_Pt(*(0.5 * (a_uv + b_uv) + o_uv * 0.5))):
+                o_uv = -o_uv
+            a, b = X5(*a_uv), X5(*b_uv)
+            res.append((a, b, (b - a) / L_, X5(*o_uv) / np.linalg.norm(X5(*o_uv)), L_, a_uv, b_uv, d_uv, o_uv))
+        return res
+
+    def band(mat, a, b, o, d0, d1, h0, h1, uv_len=None):
+        """A slab along a-b standing d0 to d1 out from that line, heights h0-h1 above the deck: front, top, ends."""
+        A0, B0, A1, B1 = a + o * d0, b + o * d0, a + o * d1, b + o * d1
+        L_ = float(np.linalg.norm(b - a))
+        face(mat, [(*A1, Z(h0)), (*B1, Z(h0)), (*B1, Z(h1)), (*A1, Z(h1))], (o[0], o[1], 0.0),
+             [(0, h0), (L_, h0), (L_, h1), (0, h1)] if uv_len is None else [(0, 0), (uv_len, 0), (uv_len, h1 - h0), (0, h1 - h0)])
+        face(mat, [(*A0, Z(h1)), (*B0, Z(h1)), (*B1, Z(h1)), (*A1, Z(h1))], UP)
+        face(mat, [(*A0, Z(h0)), (*B0, Z(h0)), (*B1, Z(h0)), (*A1, Z(h0))], (0.0, 0.0, -1.0))
+        t_ = (b - a) / L_
+        face(mat, [(*A0, Z(h0)), (*A1, Z(h0)), (*A1, Z(h1)), (*A0, Z(h1))], (-t_[0], -t_[1], 0.0))
+        face(mat, [(*B0, Z(h0)), (*B1, Z(h0)), (*B1, Z(h1)), (*B0, Z(h1))], (t_[0], t_[1], 0.0))
+
+    def cylinder(mat, c, r, h0, h1, n_=24, u_len=None, cap=True, a0=0.0, a1=2 * math.pi):
+        """An upright cylinder (or an arc of one, a0 to a1) on plan centre c; its texture wraps once round
+        (u_len metres), heights h0-h1 above the deck."""
+        full = abs(a1 - a0 - 2 * math.pi) < 1e-6
+        angs = np.linspace(a0, a1, n_ + 1)
+        circ = r * (a1 - a0)
+        k = (u_len / circ) if u_len else 1.0
+        for i in range(n_):
+            p = c + r * np.array([math.cos(angs[i]), math.sin(angs[i])])
+            q = c + r * np.array([math.cos(angs[i + 1]), math.sin(angs[i + 1])])
+            m_ = (p + q) / 2 - c
+            s0, s1 = r * (angs[i] - a0) * k, r * (angs[i + 1] - a0) * k
+            face(mat, [(*p, Z(h0)), (*q, Z(h0)), (*q, Z(h1)), (*p, Z(h1))], (m_[0], m_[1], 0.0),
+                 [(s0, 0.0), (s1, 0.0), (s1, h1 - h0), (s0, h1 - h0)])   # the texture starts at the foot
+        if cap:
+            ring = [c + r * np.array([math.cos(a_), math.sin(a_)]) for a_ in angs[:-1 if full else None]]
+            if not full:
+                ring.append(np.array(c))
+            face(mat, [(*p, Z(h1)) for p in ring], UP)
+
+    # ------------------------------------------------------------ Gate 5 textures
+    G5_BLUE = (0, 112, 200)        # the wayfinding band (Grimshaw 2024, sampled)
+    G5_DARK = (44, 52, 58)         # the GATE 5 panel and the column label
+    G5_PALE = (226, 230, 232)
+    save("g5_stone", np.zeros((64, 64, 3)) + (196, 188, 170) + rng.normal(0, 4.0, (64, 64, 3)), (2.0, 2.0))
+    flat("g5_podium", (150, 156, 154), 3.0)        # the curved grey cladding at the entry (Grimshaw 2024)
+    flat("g5_frame_silver", (206, 210, 214), 2.0)
+    flat("g5_soffit_lit", (250, 246, 236), 1.0)
+    flat("g5_shop_dark", (40, 46, 54), 4.0)           # the shopfront glass under the stone band (AIA 2025)
+    flat("g5_planter_leaf", (62, 84, 44), 6.0)      # the terrace planters over the stone band (Grimshaw 2024)
+
+    def drum_glass(px=120):
+        """The revolving drum under the north boxes (AIA 2025): dark glass in silver frames, a mullion every
+        1.25 m round and five rows of panes."""
+        W_, H_ = int(1.25 * px), int(4.0 * px)
+        im = np.zeros((H_, W_, 3)) + (74, 82, 88)    # dark grey glass with the sky in it (AIA 2025), not navy
+        fw = int(0.045 * px)
+        im[:, :fw] = (176, 180, 184)
+        for k_ in range(6):
+            y_ = int(k_ * 4.0 / 5 * px)
+            im[max(0, y_ - fw // 2):y_ + fw // 2 + 1] = (176, 180, 184)
+        save("g5_drum_glass", im, (1.25, 4.0))
+
+    drum_glass()
+
+    HALL5 = lean5([(-21.0, -107.0), (-21.0, -122.0), (-13.0, -124.5), (-5.5, -125.2), (2.0, -124.5), (10.0, -122.0),
+                   (10.0, -107.0)])
+    HALL_E = [e for e in out_edges(HALL5) if abs(e[5][0] - e[6][0]) > 0.01]   # the bowed front (not the sides
+    # against the boxes), south (u +) to north
+    HALL_E = sorted(HALL_E, key=lambda e: -max(e[5][0], e[6][0]))
+    hall_len = sum(e[4] for e in HALL_E)
+
+    def g5_band(px=200):
+        """The blue band along the hall's front over the entry, between a GATE 5 panel at each end. Grimshaw
+        2024 shows "<- Southern Cross Station" starting just past the south panel (the way to the station is the
+        Bourke Street bridge, south), and a second photo "Cross Station <-" ending just short of the north one.
+        So the wording sits at both ends; the middle of the band is out of frame in both and is left plain blue
+        (not verified)."""
+        W_, H_ = int(hall_len * px), int(1.4 * px)
+        im = Image.new("RGB", (W_, H_), G5_BLUE)
+        dr = ImageDraw.Draw(im)
+        f_ = font("Barlow-SemiBold.ttf", 0.62 * px)
+        txt = "Southern Cross Station"
+        tw = dr.textlength(txt, font=f_)
+        aw, gap = int(0.75 * px), int(0.3 * px)
+        y_, lw = H_ // 2, max(3, int(0.07 * px))
+
+        def arrow(x0):                               # points left, x0 its tip
+            dr.line([(x0, y_), (x0 + aw, y_)], fill=WHITE, width=lw)
+            dr.line([(x0, y_), (x0 + int(0.28 * px), y_ - int(0.26 * px))], fill=WHITE, width=lw)
+            dr.line([(x0, y_), (x0 + int(0.28 * px), y_ + int(0.26 * px))], fill=WHITE, width=lw)
+
+        for x0 in (int(1.6 * px), W_ - int(1.6 * px) - 2 * aw - 2 * gap - int(tw)):
+            arrow(x0)
+            dr.text((x0 + aw + gap, y_), txt, font=f_, fill=WHITE, anchor="lm")
+            arrow(x0 + aw + 2 * gap + int(tw))
+        save_pil("g5_band", im, (hall_len, 1.4))
+
+    g5_band()
+
+    def g5_panel(name, sideways, px=200):
+        """A dark GATE 5 panel at an end of the band: GATE over a large 5 (south end, Grimshaw 2024), or GATE
+        set sideways above the 5 (north end, the second photo)."""
+        W_, H_ = int(1.1 * px), int(2.1 * px)
+        im = Image.new("RGB", (W_, H_), G5_DARK)
+        dr = ImageDraw.Draw(im)
+        if sideways:
+            g_ = Image.new("RGBA", (int(0.9 * px), int(0.34 * px)), (0, 0, 0, 0))
+            ImageDraw.Draw(g_).text((g_.width / 2, g_.height / 2), "GATE", font=font("Barlow-SemiBold.ttf", 0.28 * px),
+                                    fill=WHITE + (255,), anchor="mm")
+            g_ = g_.rotate(-90, expand=True)
+            im.paste(g_, (int((W_ - g_.width) / 2), int(0.15 * px)), g_)
+        else:
+            dr.text((W_ / 2, int(0.42 * px)), "GATE", font=font("Barlow-SemiBold.ttf", 0.30 * px), fill=WHITE,
+                    anchor="mm")
+        dr.text((W_ / 2, int(1.45 * px)), "5", font=font("Barlow-SemiBold.ttf", 1.0 * px), fill=WHITE, anchor="mm")
+        save_pil(name, im, (1.1, 2.1))
+
+    g5_panel("g5_panel_s", False)
+    g5_panel("g5_panel_n", True)
+
+
+    # ------------------------------------------------------------ Gate 5 geometry
+    G5_PIERS = []
+    for nm, q in BOX5.items():
+        f5 = lean5(q)
+        lobby = list(_Poly(f5).buffer(-4.0, join_style=2).exterior.coords)[:-1]
+        # the stone band, 3.5 to 4.8 m up (AIA 2025), is the parapet of a planted terrace in front of the upper
+        # glazing (Grimshaw 2024, the box by the gate): parapet 0.3 thick on the shopfront line, planters behind it
+        for a, b, d_, o, L_, *_ in out_edges(lobby):
+            band("g5_stone", a, b, o, -0.05, 0.25, 3.5, 4.8)
+            # under the band (AIA 2025 f3107 at dusk, f3108 by day): dark shopfront glass between beige stone piers,
+            # not the open blue glazing; piers about 1 m wide every 3.75 m (half the column pitch, estimated from
+            # f3107's two shop bays per column bay)
+            band("g5_shop_dark", a, b, o, 0.0, 0.03, 0.0, 3.5)
+            for t_ in np.arange(0.5, L_ - 0.4, 3.75):
+                G5_PIERS.append((a + d_ * t_, d_, o))
+            band("g5_planter_leaf", a + d_ * 0.3, b - d_ * 0.3, o, -1.0, -0.05, 4.8, 5.35)
+        # downlights in the overhang's soffit (AIA 2025): one every 3.75 m, 2 m in from the box's edge
+        for a, b, d_, o, L_, *_ in out_edges(f5):
+            for t_ in np.arange(1.9, L_ - 1.0, 3.75):
+                c_ = a + d_ * t_ - o * 2.0
+                sq = [c_ + 0.12 * (d_ * math.cos(k_ * math.pi / 4) + o * math.sin(k_ * math.pi / 4)) for k_ in range(8)]
+                face("g5_soffit_lit", [(*p, Z(7.3) - 0.02) for p in sq], (0.0, 0.0, -1.0))
+        # the column numbers: a raised silver 5 on the columns either side of the gate (Grimshaw 2024 and the
+        # second photo); positions as parts2's columns, the numeral facing the deck
+        # round 19 (AIA 2025 pro/f3107 from the south): only the column nearest the gate on each side carries it;
+        # the box's other columns are plain
+        if nm in ("eastB_s", "eastD"):
+            cand = []
+            for a, b, d_, o, L_, *_ in out_edges(f5):
+                for t_ in np.arange(3.0, L_ - 1.0, 7.5):
+                    c_ = a + d_ * t_ - o * 0.6 + o * (0.5 + 0.04)
+                    cand.append((float(np.hypot(c_[0] - 108.0, c_[1] - 39.0)), c_, o))
+            _, c_, o = min(cand, key=lambda k: k[0])
+            TEXT.append(("5", "Barlow-SemiBold.ttf", 1.2, (float(c_[0]), float(c_[1]), Z(2.9)),
+                         (float(o[0]), float(o[1])), 0.08, "g5_frame_silver"))
+
+    # the revolving drum: on the north box's lobby line at its south end, by the gate (AIA 2025: the ticket windows
+    # and stone band run up to it, the curved grey podium and the dark entry recess are beside it, the same podium
+    # Grimshaw's photo shows between the gate and this box); about 4 m tall and 5 m across, half inside the lobby
+    lob_s = list(_Poly(lean5(BOX5["eastB_s"])).buffer(-4.0, join_style=2).exterior.coords)[:-1]
+    for a, b, d_, o, L_, a_uv, b_uv, *_ in out_edges(lob_s):
+        if abs(a_uv[1] - b_uv[1]) < 0.01:            # the long face, along u
+            c_ = a + d_ * (L_ - 3.2) if a_uv[0] < b_uv[0] else a + d_ * 3.2   # by the south end
+            cylinder("g5_drum_glass", c_, 2.5, 0.0, 4.0, n_=32, u_len=2 * math.pi * 2.5, cap=False)
+            cylinder("g5_frame_silver", c_, 2.55, 4.0, 4.35, n_=32)
+            break
+    drum_c = c_
+    for p_, d_, o in G5_PIERS:
+        if float(np.hypot(*(p_ - drum_c))) < 3.4:      # the drum stands in that bay
+            continue
+        band("g5_stone", p_ - d_ * 0.5, p_ + d_ * 0.5, o, 0.03, 0.28, 0.0, 3.5)
+
+    # the hall's entry: the blue band on the glass line, 3.2 to 4.6 m up, then the dark GATE 5 panel at its
+    # north end; heights scaled on the columns (7.3 m) in the Grimshaw photo
+    s_ = 0.0
+    for a, b, d_, o, L_, *_ in HALL_E:
+        # HALL_E runs south to north; the band's texture reads left (south) to right from the deck
+        A_, B_ = (a, b) if np.dot(b - a, X5(-1.0, 0.0)) > 0 else (b, a)
+        A1, B1 = A_ + o * 0.3, B_ + o * 0.3
+        face("g5_band", [(*A1, Z(3.2)), (*B1, Z(3.2)), (*B1, Z(4.6)), (*A1, Z(4.6))], (o[0], o[1], 0.0),
+             [(s_, 0), (s_ + L_, 0), (s_ + L_, 1.4), (s_, 1.4)])
+        face("g5_band", [(*A_, Z(3.2)), (*B_, Z(3.2)), (*B1, Z(3.2)), (*A1, Z(3.2))], (0.0, 0.0, -1.0),
+             [(0, 0)] * 4)
+        face("g5_band", [(*A_, Z(4.6)), (*B_, Z(4.6)), (*B1, Z(4.6)), (*A1, Z(4.6))], UP, [(0, 0)] * 4)
+        s_ += L_
+    north = HALL_E[-1]
+    nb = north[0] if north[5][0] < north[6][0] else north[1]   # the north end of the front
+    tdir = north[2] if np.dot(north[2], X5(-1.0, 0.0)) > 0 else -north[2]
+    on = north[3]
+    south = HALL_E[0]
+    sb = south[0] if south[5][0] > south[6][0] else south[1]   # the south end of the front
+    sdir = south[2] if np.dot(south[2], X5(-1.0, 0.0)) > 0 else -south[2]   # northwards along it
+    for nm_, end_, td_, o_ in (("g5_panel_n", nb, -tdir, north[3]), ("g5_panel_s", sb, sdir, south[3])):
+        pc = end_ + td_ * 0.65 + o_ * 0.36
+        P1, P2 = pc - tdir * 0.55, pc + tdir * 0.55          # south edge first: reads left to right from the deck
+        face(nm_, [(*P1, Z(2.5)), (*P2, Z(2.5)), (*P2, Z(4.6)), (*P1, Z(4.6))], (o_[0], o_[1], 0.0),
+             [(0, 0), (1.1, 0), (1.1, 2.1), (0, 2.1)])
+    # the curved grey podium between the gate and the north box (Grimshaw 2024): a half round 5 m tall
+    pod_c = X5(*lean5([(-23.2, -119.0)])[0])
+    ang0 = math.atan2(*(X5(1.0, 0.0)[::-1]))
+    cylinder("g5_podium", pod_c, 2.4, 0.0, 5.0, n_=20, a0=ang0, a1=ang0 + math.pi)
+
+    # the painted rings on the east deck: pale outlines of blob shapes, 1 to 4 m across (Esri World Imagery 2025). Each
+    # ring's centre was placed by eye on the image, then its outline traced along 36 rays to the brightest paint
+    # (fit/deck_rings.json, the paint line's centre in this frame). Paint, so drawn as 0.3 m flat strips on the deck.
+    flat("g5_ring_paint", (222, 222, 216), 2.0)
+    RINGS = json.load(open(os.path.join(HERE, "fit", "deck_rings.json")))["rings"]
+    _lobbies = [_Poly(X5(*p_) for p_ in _Poly(lean5(q)).buffer(-4.0, join_style=2).exterior.coords) for q in BOX5.values()]
+    _lobbies.append(_Poly([X5(*p_) for p_ in HALL5]).buffer(-3.0))
+    n_rings = 0
+    for ring in RINGS:
+        P_ = np.array(ring, float)
+        c_ = P_.mean(0)
+        if any(lb.contains(_Pt(*c_)) for lb in _lobbies):
+            continue
+        n_rings += 1
+        n_ = len(P_)
+        nrm = []
+        for i_ in range(n_):
+            t_ = P_[(i_ + 1) % n_] - P_[i_ - 1]
+            o_ = np.array([t_[1], -t_[0]]) / np.linalg.norm(t_)
+            nrm.append(o_ if np.dot(o_, P_[i_] - c_) > 0 else -o_)
+        for i_ in range(n_):
+            k_ = (i_ + 1) % n_
+            q_ = [P_[i_] + nrm[i_] * 0.15, P_[k_] + nrm[k_] * 0.15, P_[k_] - nrm[k_] * 0.15, P_[i_] - nrm[i_] * 0.15]
+            face("g5_ring_paint", [(*p_, Z(0.015)) for p_ in q_], UP)
+    print("Gate 5 deck rings:", n_rings, "of", len(RINGS))
 
     # ------------------------------------------------------------ hand over to Blender
     data = {"parts": g.parts, "tile": TILE, "text": TEXT, "tex": TEX, "out": OUT, "nrm": NRM}
