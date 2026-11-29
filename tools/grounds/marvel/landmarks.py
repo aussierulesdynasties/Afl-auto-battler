@@ -2485,6 +2485,17 @@ def plaza_deck(g):
         a, b = ring[i], ring[(i + 1) % len(ring)]
         g.wall("concrete_deck", a, b, -1.0, PLAZA_Z)
     g.cap("plaza_pave", ring, PLAZA_Z)
+    # round 19 (AIA 2025 pro/f3104 at Gate 1, Esri 2025 from above): west of Gate 1 the deck carries on at plaza level
+    # (the photo's paving runs flat from the ticket box past the vent drum), grey concrete, to a kerb line running
+    # south-east; the model had the land 7 m below here. Its edge traced on Esri; three pale vent drums stand on it,
+    # 2.8 m across (Esri) and 2.9 m tall (the photo, against the people beside the nearest)
+    G1_DECK = [(-44.5, -144.7), (-13.3, -152.2), (-8.0, -152.0), (-8.6, -122.0), (-30.0, -122.0), (-47.0, -131.0)]
+    gd = ccw(G1_DECK)
+    for i in range(len(gd)):
+        g.wall("concrete_deck", gd[i], gd[(i + 1) % len(gd)], -1.0, PLAZA_Z)
+    g.cap("concrete_deck", gd, PLAZA_Z + 0.01)
+    for c in ((-38.7, -141.7), (-32.3, -144.0), (-20.9, -147.3)):
+        g.prism(cylinder_ring(c, 1.4, 28), PLAZA_Z, PLAZA_Z + 2.9, "g1_drum", top="g1_drum")
     # the walk to the footbridge: 14 m of the mapped 25 (the rest runs under the buildings either side)
     walk = [(81.0, -139.8), (120.0, -134.7), (177.2, -127.3), (202.6, -123.5), (206.6, -122.9), (213.8, -125.3)]
     p, s = _resample(walk, 6.0)
@@ -2579,8 +2590,8 @@ def square_textures():
     # silver columns with a joint band every 1.4 m
     W, H = 64, int(2.8 * px)
     y, x = np.mgrid[0:H, 0:W] / px
-    img = np.zeros((H, W, 3)) + (210, 207, 168) + rng.normal(0, 2.0, (H, W, 1))   # champagne-silver (daytime photo); PC check: (238,228,192) read mauve in shade; round 18f: (230,229,188) read too warm in sun (176,164,138 vs the photo 153,148,132) and blue in shade; 18f (220,218,178) still lit 170,158,133 and shade 134,126,122 (photo 136,130,112): one colour cannot meet both, this splits the difference
-    img[(y % 1.4) < 0.03] = (190, 180, 150)
+    img = np.zeros((H, W, 3)) + (224, 222, 206) + rng.normal(0, 2.0, (H, W, 1))   # round 19 PC check: (210,207,168) rendered olive (144,137,105, sat 27%) against the AIA 2025 photo f3104 (169,166,154, sat 9%); champagne-silver (daytime photo); PC check: (238,228,192) read mauve in shade; round 18f: (230,229,188) read too warm in sun (176,164,138 vs the photo 153,148,132) and blue in shade; 18f (220,218,178) still lit 170,158,133 and shade 134,126,122 (photo 136,130,112): one colour cannot meet both, this splits the difference
+    img[(y % 1.4) < 0.03] = (196, 192, 176)
     _save("sq_column", img); TILE["sq_column"] = (2.0, 2.8)
     # the numerals on columns 2 and 3: white, heavy, about 1.1 m tall, on the column's silver
     from PIL import ImageDraw, ImageFont
@@ -2618,9 +2629,10 @@ def square_textures():
     ImageDraw.Draw(im).text((2.2 * ppm, 0.25 * ppm), "TICKET BOX", font=ImageFont.truetype(fc, int(0.36 * ppm)), fill=(250, 250, 248), anchor="mm")
     _save("lm_sign_sq_tbtext", np.asarray(im, float)); TILE["lm_sign_sq_tbtext"] = (4.4, 0.5)
     flat("g1_tb_dark", (30, 32, 36), noise=1.0); TILE["g1_tb_dark"] = (4.0, 4.0)
+    flat("g1_drum", (226, 228, 216), noise=1.0); TILE["g1_drum"] = (4.0, 4.0)   # the vent drums by Gate 1 (f3104: 178,181,170 at dusk)
     flat("g1_screen", (16, 18, 22), noise=0.5); TILE["g1_screen"] = (4.0, 4.0)
     # the west end's cladding: tall pale champagne panels with fine joints (f3104), and the beige stone of its ground floor
-    panels("g1_clad", (212, 206, 192), (172, 166, 154), w=1.5, h=3.3, noise=1.5); TILE["g1_clad"] = (6.0, 6.6)
+    panels("g1_clad", (214, 212, 202), (176, 174, 166), w=1.5, h=3.3, noise=1.5)   # round 19 PC check: read warm (152,144,125, sat 17%) against f3104 (166,163,148, sat 11%); TILE["g1_clad"] = (6.0, 6.6)
     panels("g1_stone", (204, 188, 164), (182, 166, 142), w=1.2, h=0.6, noise=2.0); TILE["g1_stone"] = (4.8, 2.4)
     # MARVEL in its red box: the logo's own letters (sign_board), white on red
     sign_board("lm_sign_sq_marvel", "MARVEL", (200, 32, 38), 7.2, 2.6, 2.0)
