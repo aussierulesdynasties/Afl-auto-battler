@@ -299,3 +299,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2386: 3D 1.0 plan: Legacy stand fixes, join and backdrop for sign-off, faces hair plan.
 - 202: Merged #2389: Legacy grounds: Sky seats all gold, Riverway roof's open back.
 - 202: Merged #2388: Marvel finish: 306 meshes to 75, real field size, pre-game shot, Stadium Square fixes.
+- 202: Merged #2392: Legacy Sky Stadium: pale roof underside.
