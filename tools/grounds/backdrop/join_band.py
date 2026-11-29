@@ -32,11 +32,17 @@ import sys
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import reland  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 JOIN_BAND = 60.0       # m: the surrounds map's outer band painted toward the backdrop's bake
 JOIN_EDGE = 1.5        # m: `check` samples each map this far its own side of the join
 JOIN_WINDOW = 15.0     # m: half-length of arc each `check` sample averages
 JOIN_MAX_STEP = 0.03   # `check`: the median summed linear step allowed at the join
+JOIN_MAX_P90 = 0.12    # `check`: and its 90th percentile (independent review, 29 Nov: the median alone let bad spots by)
+EDGE_MAX_UV = 0.5      # m: `check`: a join vertex's bake mapping off the ground's own fit at most
+EDGE_MAX_DY = 0.05     # m: `check`: a join vertex off the ring's land at most
 GROUND_CELL = 6.0      # m: `ground_field` averages the bake over cells this size first
 # Where each ground's surrounds map has its 0, 0 (the model's), as its own surrounds.py lays it: lat, lon, and the
 # model's 0, 0 east and north of that point in metres (KX = 111320 cos lat, KY = 110574, as they use). Checked by
@@ -59,6 +65,7 @@ DATA_FADE = 40.0       # m: inside a DATA_BOX edge the map hands over to the bac
 WATER_MIN = 3          # opening (m): water Overture has and a map lacks counts only past a 3 m sliver at a shore
 WATER_TOL = 18         # 8-bit: a texel within this of a map's water colour is painted water
 WATER_BAKE_OUT = 100.0  # m: the backdrop's bake is brought to Overture's water this far past the join
+EDGE_M = 2.0           # m: `edge` takes the backdrop's ground vertices this close past the join
 GROUND_SMOOTH = 30.0   # m: then takes the median over this, so a road or a roof drops out
 
 
@@ -417,7 +424,7 @@ def water(slug):
     vi = np.clip(np.floor(Pg[:, 2] + n / 2).astype(int), 0, n - 1)
     vj = np.clip(np.floor(Pg[:, 0] + n / 2).astype(int), 0, n - 1)
     was = bown[r_, c] & W[vi, vj] & (np.hypot(Pg[:, 0], Pg[:, 2]) > outer)
-    now = bgap[r_, c]
+    now = bgap[r_, c] & (np.hypot(Pg[:, 0], Pg[:, 2]) > outer + 3 * EDGE_M)   # the join stays on the ring's land
     if was.sum() > 20 and now.any():
         level = float(np.median(Pg[was, 1]))
         now &= Pg[:, 1] > level
@@ -430,6 +437,29 @@ def water(slug):
         print("%s: %d ground vertices under the new water laid flat at its water's level %.2f m" % (
             slug, int(now.sum()), level))
     g.save()
+
+
+def edge(slug):
+    """Bring the backdrop's ground vertices on the join (within EDGE_M of `outer`) onto the ring's land and onto the
+    bake's own mapping. The cut at the circle had moved them in without their UVs: they sampled the bake a median
+    6-12 m (p90 18-34 m) further in than the vertices just outside, so roads and kerbs bent at the join (independent
+    review, 29 Nov); and `water` had lowered some below the ring's land (Marvel 1.2 m, Adelaide 2.7 m steps). Both are
+    set from what the rest of the ground agrees on, so running it again changes nothing."""
+    span, outer, tint = surrounds(slug)
+    P, UV, B = near_bake(slug)
+    cu, cv, _, _ = plan_fit(P, UV, outer + EDGE_M, outer + 300)   # from the vertices off the join only
+    g = _Glb(os.path.join(ROOT, "assets", "grounds", slug, slug + "_backdrop_part1.glb"))
+    Pg, UVg = g.attr("POSITION"), g.attr("TEXCOORD_0")
+    e = np.hypot(Pg[:, 0], Pg[:, 2]) < outer + EDGE_M
+    UVg[e, 0] = cu[0] * Pg[e, 0] + cu[1] * Pg[e, 2] + cu[2]
+    UVg[e, 1] = cv[0] * Pg[e, 0] + cv[1] * Pg[e, 2] + cv[2]
+    land = reland.Land(slug).height(Pg[e, 0], Pg[e, 2])
+    moved = np.abs(Pg[e, 1] - land) > 0.02
+    Pg[np.flatnonzero(e)[moved], 1] = land[moved]
+    g.set_attr("TEXCOORD_0", UVg)
+    g.set_attr("POSITION", Pg)
+    g.save()
+    print("%s: %d join vertices mapped to the bake's fit, %d set onto the ring's land" % (slug, int(e.sum()), int(moved.sum())))
 
 
 def unmapped(slug):
@@ -553,6 +583,19 @@ def check(slug, path=None):
         steps.append(float(np.abs(si - bo).sum()))
         ratios.append(float(bo.mean() / max(si.mean(), 1e-4)))
     med = float(np.median(steps))
+    p90 = float(np.percentile(steps, 90))
+    # the backdrop's join vertices: on the ring's land, and sampling the bake where the rest of its ground does
+    g = _Glb(os.path.join(ROOT, "assets", "grounds", slug, slug + "_backdrop_part1.glb"))
+    Pg, UVg = g.attr("POSITION"), g.attr("TEXCOORD_0")
+    e = np.hypot(Pg[:, 0], Pg[:, 2]) < outer + EDGE_M
+    fu, fv, _, _ = plan_fit(P, UV, outer + EDGE_M, outer + 300)
+    uv_off = np.hypot(UVg[e, 0] - (fu[0] * Pg[e, 0] + fu[1] * Pg[e, 2] + fu[2]),
+                      UVg[e, 1] - (fv[0] * Pg[e, 0] + fv[1] * Pg[e, 2] + fv[2])) / math.hypot(fu[0], fu[1])
+    dy = np.abs(Pg[e, 1] - reland.Land(slug).height(Pg[e, 0], Pg[e, 2]))
+    print("%s: join vertices %d: bake mapping off by %.2f m at most, %.2f m at most off the ring's land" % (
+        slug, int(e.sum()), float(uv_off.max(initial=0)), float(dy.max(initial=0))))
+    if p90 > JOIN_MAX_P90 or uv_off.max(initial=0) > EDGE_MAX_UV or dy.max(initial=0) > EDGE_MAX_DY:
+        med = max(med, JOIN_MAX_STEP + 1.0)   # fails the gate
     print("%s: step at the join %.3f median (p90 %.3f), outer/inner brightness %.3f median (p10 %.3f, p90 %.3f)" % (
         slug, med, np.percentile(steps, 90), np.median(ratios), np.percentile(ratios, 10), np.percentile(ratios, 90)))
     return med
@@ -568,6 +611,7 @@ if __name__ == "__main__":
                 unmapped(s)
                 water(s)
             apply(s)
+            edge(s)
     elif cmd == "check":
         before = os.environ.get("JOIN_BEFORE")   # a folder holding <slug>/surrounds.webp as it was
         if before:

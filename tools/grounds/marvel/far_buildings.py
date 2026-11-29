@@ -31,7 +31,7 @@ import reland  # noqa: E402
 
 ASSETS = os.path.join(HERE, "..", "..", "..", "assets", "grounds", "marvel")
 R_MIN, R_MAX = 1000.0, 1650.0
-MATCH = 0.6
+MATCH = 0.85   # the map outline is the measured one: a plan that covers under 85% of it is redrawn (29 Nov: 0.6 let wedges by)
 LEVEL = 3.4
 
 
