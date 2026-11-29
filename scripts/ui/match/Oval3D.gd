@@ -950,8 +950,6 @@ func _dress(p: Dictionary, t: Dictionary) -> void:
 	var who = GameDB.player_by_id(pid) if pid != "" else null
 	p["foot"] = str((who as Dictionary).get("foot", "R")) if who is Dictionary else "R"
 	look(p, GameDB.figure_look(who) if who != null else StoppageVignette.UMPIRE_LOOK)
-	# His own Tripo head, where the director made one (rule 2.99): the MetaHuman head comes off.
-	_head(p, pid)
 	# His real height and weight, and a face of his own (Oval3DBuild; row 202, 2d).
 	Oval3DBuild.apply(p, player_glb, who if who is Dictionary else {}, pid)
 
@@ -2517,81 +2515,16 @@ static func _nearest_arm(p: Vector3, arms: Array) -> Vector3:
 	return best
 
 
-## The real players' Tripo heads (rule 2.99): <player id>.glb, cut and fitted onto the body's neck
-## socket by tools/oval3d/heads/fit_head.py, in the body's rest space. Director 2026-11-17: "have a
-## body with a neck socket and put sockets on all our heads".
-const HEADS_DIR := "res://assets/oval3d/heads/"
+## Nothing in the game puts a head on the socket now (director 2026-11-29: the Tripo heads are not
+## used; the per-player head lookup is gone). These socket helpers stay for later face work.
 ## The socket: one of the body's own edge loops round the neck, just above the guernsey collar
 ## (tools/oval3d/heads/socket.py). The body keeps everything below it; each head's cut edge sits on it.
 const SOCKET_JSON := "res://assets/oval3d/heads/socket.json"
-## Per head: {"skin": "#rrggbb"}, his skin under the back of his neck (fit_head.py prints it): the
-## body's skin, and the colour his neck's bottom 2 cm blends to.
-const HEADS_JSON := "res://assets/oval3d/heads/heads.json"
 const HEAD_SHADER := preload("res://scripts/ui/match/oval3d_head.gdshader")
 static var _headless := {}
-static var _heads_info = null
 static var _socket := {}
 static var _socket_heads := {}
 static var _skin_maps := {}
-
-
-## Put his own head on figure p if there is one; otherwise leave the MetaHuman head.
-func _head(p: Dictionary, pid: String) -> void:
-	if p.get("head_node") is Node:
-		(p["head_node"] as Node).free()
-	p.erase("head_node")
-	var path := HEADS_DIR + pid + ".glb"
-	var has_head := pid != "" and ResourceLoader.exists(path) and not socket().is_empty()
-	var body: MeshInstance3D = null
-	for mi in (p["node"] as Node3D).find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		if not m.has_meta("kit"):
-			continue
-		if not m.has_meta("full_mesh"):
-			m.set_meta("full_mesh", m.mesh)
-		if body == null or m.mesh.get_surface_count() > body.mesh.get_surface_count():
-			body = m
-		var want: Mesh = _without_head(m.get_meta("full_mesh")) if has_head else m.get_meta("full_mesh")
-		if m.mesh != want:
-			var over := []
-			for s in range(m.get_surface_override_material_count()):
-				over.append(m.get_surface_override_material(s))
-			var shapes := []
-			for k in range(m.get_blend_shape_count()):
-				shapes.append(m.get_blend_shape_value(k))
-			m.mesh = want
-			for s in range(over.size()):
-				m.set_surface_override_material(s, over[s])
-			for k in range(shapes.size()):
-				m.set_blend_shape_value(k, shapes[k])
-	if not has_head or body == null:
-		return
-	if p.get("hair_node") is Node:
-		(p["hair_node"] as Node).free()
-	p.erase("hair_node")
-	if _heads_info == null:
-		_heads_info = JSON.parse_string(FileAccess.get_file_as_string(HEADS_JSON)) if FileAccess.file_exists(HEADS_JSON) else {}
-		if not _heads_info is Dictionary:
-			_heads_info = {}
-	var skin := str((_heads_info as Dictionary).get(pid, {}).get("skin", ""))
-	for mi in (p["node"] as Node3D).find_children("*", "MeshInstance3D", true, false):
-		if (mi as MeshInstance3D).has_meta("kit"):
-			(mi as GeometryInstance3D).set_instance_shader_parameter("scalp", SCALP["bald"])
-			if skin != "":
-				(mi as GeometryInstance3D).set_instance_shader_parameter("skin", Color(skin))
-	# His head is skinned to the body's own skeleton: his neck bends with the body's neck bones and its
-	# bottom band carries the body's build morphs (Oval3DBuild sets them by name), so it stays on the
-	# socket whatever his height, weight or the turn of his head.
-	var head := MeshInstance3D.new()
-	head.name = "Head"
-	head.mesh = socket_head(path, body.get_meta("full_mesh"))
-	head.transform = body.transform
-	head.skin = body.skin
-	body.get_parent().add_child(head)
-	head.skeleton = head.get_path_to(body.get_node(body.skeleton))
-	if skin != "":
-		head.set_instance_shader_parameter("skin", Color(skin))
-	p["head_node"] = head
 
 
 ## The socket ring (socket.json): "ring" its points in order round the neck, "centre" the middle of
@@ -2636,7 +2569,7 @@ static func _socket_y(v: Vector3) -> float:
 	return lerpf(_socket["y"][at[0]], _socket["y"][at[1]], at[2])
 
 
-## His head (HEADS_DIR glb) as a mesh skinned to the body's skeleton, once per head and body: every
+## A head (a glb in assets/oval3d/heads/) as a mesh skinned to the body's skeleton, once per head and body: every
 ## point takes the bone weights of the body's nearest skin point (the MetaHuman's own head and neck,
 ## so his neck bends as theirs did), and his neck's bottom band (the vertex colour's red, fit_head.py:
 ## 1 on the socket, 0 from 2 cm up) carries the body's build morphs as the socket's points move.
