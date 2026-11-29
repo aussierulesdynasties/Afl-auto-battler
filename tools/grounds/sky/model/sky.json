@@ -943,21 +943,7 @@
     "bowl": "steel_dark"
    },
    "row_cols": [
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_gold",
-    "seat_sky_grey"
+    "seat_sky_gold"
    ],
    "seat_depth": 27.0
   }
@@ -1747,7 +1733,7 @@
   "path": "asphalt",
   "outside": "asphalt"
  },
- "_note": "Sky Stadium (Wellington, NZ), first draft. Roof edges traced on Google satellite tiles (work/sat.png, 2026, kit/edges.py fitted to ellipses); seat rake, tier and roof heights estimated, not measured. One continuous bowl under a ring roof. Stadium only: no turf, posts, nets, signs, lettering or crowd. 29 Nov 2026 (Legacy heights): fence refitted to the LINZ 2013-14 DSM field edge (K=8, legacy/sky/measure/fence_lidar_enu.json); roof 20.6 m at its inner edge to 22.2 m at the back (DSM: inner 19.2-21.6, peak 22.8, outer 20.1-22.6); four roof masts at the centre of each mast's light head in the DSM (legacy/sky/measure/towers_lidar.json; heights 49.9-51.6 m), standing on the roof (z_base 21.4). Roof inner and outer edges from the same DSM (first and last point 15 m above the field on each 2 deg ray, a robust K=8 Fourier curve through each so stray hits on the bridge and concourse are dropped). Seats stop 27 m back at 16.8 m up (about 34,500 capacity with the boxes); the ring of corporate boxes above them (dark glazing up to the roof) is from the 2009 and 2017 inside panoramas, an estimate.",
+ "_note": "Sky Stadium (Wellington, NZ), first draft. Roof edges traced on Google satellite tiles (work/sat.png, 2026, kit/edges.py fitted to ellipses); seat rake, tier and roof heights estimated, not measured. One continuous bowl under a ring roof. Stadium only: no turf, posts, nets, signs, lettering or crowd. 29 Nov 2026 (Legacy heights): fence refitted to the LINZ 2013-14 DSM field edge (K=8, legacy/sky/measure/fence_lidar_enu.json); roof 20.6 m at its inner edge to 22.2 m at the back (DSM: inner 19.2-21.6, peak 22.8, outer 20.1-22.6); four roof masts at the centre of each mast's light head in the DSM (legacy/sky/measure/towers_lidar.json; heights 49.9-51.6 m), standing on the roof (z_base 21.4). Roof inner and outer edges from the same DSM (first and last point 15 m above the field on each 2 deg ray, a robust K=8 Fourier curve through each so stray hits on the bridge and concourse are dropped). Seats stop 27 m back at 16.8 m up (about 34,500 capacity with the boxes); the ring of corporate boxes above them (dark glazing up to the roof) is from the 2009 and 2017 inside panoramas, an estimate. All seat rows gold, as every seat in the January 2017 inside panorama is.",
  "fence_mat": "conc_fence",
  "fence_cap": "conc_wall",
  "step": 1.0,
