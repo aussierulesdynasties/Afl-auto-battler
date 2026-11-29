@@ -54,6 +54,13 @@ walls and roofs), none receiving shadows (past the shadow map's reach that reads
 into the horizon's colour. Check a ground from the broadcast cameras and from outside with
 `tools/visual/capture_backdrop.gd`.
 
+## The 1,024 m circle (#2347)
+
+Where a ground's own ring (GroundModels.SURROUNDS, `outer`) meets its backdrop, run in this order, once each, from the
+lock's files: `reland.py <slug>` (the backdrop onto terrain.bin), `ring_dedupe.py <slug>` (each building the ring draws
+leaves the backdrop, so none is drawn twice across the circle), `join_band.py apply <slug>` (the map's blend across the
+seam). `join_band.py check <slug>` and `ring_dedupe.py <slug> --check` measure what is left.
+
 ## Past the backdrop: the horizon (`horizon/`)
 
 A backdrop ends at its ±1.5 km square. `horizon/horizon.py` builds `<slug>_horizon.glb`: the real land and water out

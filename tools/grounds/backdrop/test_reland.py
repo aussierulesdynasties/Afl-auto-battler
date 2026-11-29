@@ -241,6 +241,50 @@ def test_seat_far_edge():
     check(np.allclose(V[2:], F[2:]), "seat_far_edge: the far terrain away from the edge stays")
 
 
+def _box(x0, z0, w, h, top=None):
+    """A box's walls (4 quads, no top) or, with top, its flat roof at that height: (P, I)."""
+    if top is not None:
+        P = np.array([[x0, top, z0], [x0 + w, top, z0], [x0 + w, top, z0 + w], [x0, top, z0 + w]], float)
+        return P, np.array([[0, 1, 2], [0, 2, 3]])
+    c = [(x0, z0), (x0 + w, z0), (x0 + w, z0 + w), (x0, z0 + w)]
+    P, I = [], []
+    for k in range(4):
+        (ax, az), (bx, bz) = c[k], c[(k + 1) % 4]
+        n = len(P)
+        P += [[ax, 0, az], [bx, 0, bz], [bx, h, bz], [ax, h, az]]
+        I += [[n, n + 1, n + 2], [n, n + 2, n + 3]]
+    return np.array(P, float), np.array(I)
+
+
+def test_ring_dedupe():
+    # two buildings in one walls mesh and their roofs in one roof mesh; the ring draws the first (its outline 2 m off)
+    import ring_dedupe
+    from shapely.geometry import Polygon
+    wa, ia = _box(0, 0, 20, 10)
+    wb, ib = _box(100, 0, 20, 10)
+    ra, ja = _box(0, 0, 20, 0, top=10)
+    rb, jb = _box(100, 0, 20, 0, top=10)
+    W = {"name": "bg_bld_block_brick", "P": np.r_[wa, wb], "I": np.r_[ia, ib + len(wa)]}
+    R = {"name": "bg_roof_block_brick_big", "P": np.r_[ra, rb], "I": np.r_[ja, jb + len(ra)]}
+    T = {"name": "bg_trees_joined_s08", "P": wa + [0, 0, 0.0], "I": ia}   # not a building: stays though it overlaps
+    ring = [Polygon([(2, 2), (22, 2), (22, 22), (2, 22)])]
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "t.glb")
+        _write_glb(p, [W, R, T])
+        g = reland.Glb(p)
+        rep = ring_dedupe.dedupe([g], ring)
+        g.save()
+        g = reland.Glb(p)
+        left = {name: g.read(i).reshape(-1, 3) for name, a, i in g.prims}
+        pos = {name: g.read(a) for name, a, i in g.prims}
+        again = ring_dedupe.dedupe([g], ring, check=True)
+    check(len(left["bg_bld_block_brick"]) == len(ib), "ring_dedupe: the doubled building's walls leave, the other's stay")
+    check((pos["bg_bld_block_brick"][np.unique(left["bg_bld_block_brick"])][:, 0] >= 100).all(), "ring_dedupe: it is the one the ring draws that leaves")
+    check(len(left["bg_roof_block_brick_big"]) == len(jb), "ring_dedupe: its roof leaves with it")
+    check(len(left["bg_trees_joined_s08"]) == len(ia), "ring_dedupe: trees are not buildings")
+    check(sum(r[2] for r in rep) == 2 and not again, "ring_dedupe: two parts out, and a second run finds nothing")
+
+
 if __name__ == "__main__":
     test_mesh_surface()
     test_compact()
@@ -249,4 +293,5 @@ if __name__ == "__main__":
     test_near_water()
     test_fill_pits()
     test_seat_far_edge()
+    test_ring_dedupe()
     sys.exit(1 if check.failed else 0)
