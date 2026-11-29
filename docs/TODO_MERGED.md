@@ -289,3 +289,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2365: 3D 1.0 plan: Marvel round 18 in matches, Hands/Summit fences, hair style library.
 - 202: Merged #2370: 3D 1.0 plan: Google data question, Marvel round 19, nightly fixes, faces proof test.
 - 202: Merged #2373: Legacy grounds: measured stand heights for every Legacy ground.
+- 217: Merged #2367: Fix the five nightly test failures (Back button, contracts, Legacy players, match game, match playback).
