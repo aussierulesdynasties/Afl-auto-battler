@@ -58,7 +58,6 @@ CACHE = os.path.expanduser("~/.cache/ard-esri")
 LAND = reland.Land("marvel")
 GARDENS = set()        # the roof gardens' outlines (wkb), drawn as planting, not sheeting, with no walls of their own
 PARENT = {}            # a split building's pieces (wkb) -> its whole outline, which sets their one roof height
-GARDEN_TEX = "roof_membrane"   # a flat matte roof texture for under the planting colour
 
 
 def read_bin(path):
@@ -359,8 +358,7 @@ def build(added):
     out.update({"far_roofs_%d" % j: m for j, m in enumerate(roofs)})
     if garden_tris:   # the planting keeps its measured colour (area-weighted mean of the gardens), matte
         Cg = np.average([c for _, c, _ in garden_tris], 0, [p.area for p, _, _ in garden_tris])
-        m = star.Mesh(tuple(float(min(1.0, v / ROOF_MEAN)) for v in Cg), 0.95)
-        m.image = texture(GARDEN_TEX, ROOF_MEAN)
+        m = star.Mesh(tuple(float(min(1.0, v)) for v in Cg), 0.95)   # plain: a roof texture tiles a grid on it (PC check 7)
         for p, _, top in garden_tris:
             for t in shapely.constrained_delaunay_triangles(p).geoms:
                 q = [np.array([x, top, z]) for x, z in np.asarray(t.exterior.coords, float)[:3]]
