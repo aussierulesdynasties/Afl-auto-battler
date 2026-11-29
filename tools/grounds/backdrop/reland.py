@@ -24,12 +24,15 @@ What it does, in place, to every backdrop part (positions only; nothing is added
 - open water (bg_water) moves as one flat sheet to the ring's water level (the LiDAR's water surface), and the
   land and anything the scene stood below its water keep their depth under it; a sheet that is only scattered
   pieces (more than SCATTERED) leaves the scene, as the ground's texture already paints that water.
+- the far terrain's edge is laid under the near ground's outer edge (seat_far_edge), so no sky shows between them;
+- false pits in terrain.bin (a hole the source dug under a taken-out building, PIT_DEPTH) are read as the land round
+  them, so nothing on them drops into the hole.
 - the flat overlays (roads, lines, kerbs, paving, rails) are then laid on the near ground's own triangles
   (lay_overlays), and any overlay lying on the painted water, not on a deck, is left out.
 Run it once on the scene's own export, then `tools/ground_assets.sh publish`. It is not to be run twice: the old
 land it reads the second time is the new land read across its corners, not the measured land under them, and things
 move by up to a few metres (measured 2026-11-28). On a backdrop already relanded, `reland.py <slug> --overlays-only
-[glbs]` lays its overlays again and nothing else; the water's tone is never applied twice (tone_painted_water), and
+[glbs]` lays its overlays again and nothing else (`--far-edge-only` its far terrain's edge, seat_far_edge); the water's tone is never applied twice (tone_painted_water), and
 the image it replaces leaves the file (Glb.compact).
 """
 import json
@@ -52,6 +55,8 @@ FAR, WATER = "bg_far_terrain", "bg_water"
 # A building's foot stays at most this far under the lowest land along it (the old scene sank some 3 to 5 m into
 # its bumps, which took that much off their measured height).
 SINK_MAX = 0.3
+# The far terrain's inner edge is tucked this far (m) in under the near ground's edge (seat_far_edge).
+FAR_TUCK = 5.0
 # A water sheet in more separate pieces than this is only scattered fragments over the painted water: left out.
 SCATTERED = 100
 # A ground's painted water brought to this colour (sRGB, on average), so the harbour draws in one colour with the
@@ -92,6 +97,27 @@ def surrounds_outer(slug):
     return outer, reach, drop
 
 
+# The source data's false pits: a cell this far (m) under the median land round it (PIT_SPAN m a side) is a hole the
+# data dug where a building was taken out, not land. The MCG's coarse grid has one 64 m deep under the Arts Centre's
+# spire: the spire went 60 m down into it with its ground, and the background's edge 12 m over the ring's (pc2,
+# #2347). Real dips this deep and this narrow (the Yarra's banks at Yarra Bend are 10-15 m) are left as they are.
+PIT_DEPTH = 15.0
+PIT_SPAN = 220.0
+
+
+def fill_pits(h, step):
+    """An int16 centimetre grid with its false pits (PIT_DEPTH) raised to the median land round them."""
+    from scipy.ndimage import median_filter
+    k = int(PIT_SPAN / step) | 1
+    med = median_filter(h.astype(np.float64), size=k, mode="nearest")
+    pit = h < med - PIT_DEPTH * 100
+    if not pit.any():
+        return h
+    out = h.copy()
+    out[pit] = np.round(med[pit]).astype(h.dtype)
+    return out
+
+
 class Land:
     """GroundTerrain.gd in Python: terrain.bin's fine and coarse grids, y in the model's frame."""
 
@@ -103,6 +129,8 @@ class Land:
         self.coarse = (float(head[3]), float(head[4]), nc, np.frombuffer(b, "<i2", nc * nc, 32 + 2 * nf * nf).reshape(nc, nc))
         f = fit(slug)
         self.cx, self.cz, self.floor = f[0], f[1], f[2]
+        self.fine = self.fine[:3] + (fill_pits(self.fine[3], self.fine[1]),)
+        self.coarse = self.coarse[:3] + (fill_pits(self.coarse[3], self.coarse[1]),)
 
     @staticmethod
     def _sample(g, e, n):
@@ -132,9 +160,13 @@ class Glb:
         bl = struct.unpack("<I", raw[20 + jl:24 + jl])[0]
         self.head, self.bin = raw[:20 + jl + 8], bytearray(raw[28 + jl:28 + jl + bl])
         self.tail = raw[28 + jl + bl:]
+        moved = {}
         for n in self.J["nodes"]:
-            if "mesh" in n and any(k in n for k in ("matrix", "translation", "rotation", "scale")):
+            if "mesh" in n and any(k in n for k in ("matrix", "rotation", "scale")):
                 raise RuntimeError("%s: a mesh node with a transform" % path)
+            if "mesh" in n and "translation" in n:
+                # a node only moved (the MCG's river banks, 5 cm up): the move goes into its vertices
+                moved[n["mesh"]] = np.array(n.pop("translation"), np.float32)
         self.name_of = {n["mesh"]: n.get("name", "") for n in self.J["nodes"] if "mesh" in n}
         seen = {}
         self.prims = []   # (mesh name, position accessor, indices accessor)
@@ -145,6 +177,9 @@ class Glb:
                     raise RuntimeError("%s: position accessor shared by two meshes" % path)
                 seen[a] = mi
                 self.prims.append((self.name_of.get(mi, m.get("name", "")), a, p.get("indices")))
+        for mi, t in moved.items():
+            for p in self.J["meshes"][mi]["primitives"]:
+                self.write_pos(p["attributes"]["POSITION"], self.read(p["attributes"]["POSITION"]) + t)
 
     def read(self, ai):
         a = self.J["accessors"][ai]
@@ -473,6 +508,62 @@ def lay_overlays(glbs, level):
     return out
 
 
+def seat_far_edge(glbs):
+    """Lay the far terrain's inner edge under the near ground's outer edge. The far terrain meets the near ground's
+    square in a handful of vertices (15 round the MCG's 3 km square, up to 2.7 km apart), while the near ground's edge
+    follows the land every few metres: where the far edge's straight line ran over the near edge, the sky showed
+    through the gap between them (the MCG's orbit, 2026-11-29). Each far edge vertex is lowered, never raised, to
+    a metre under the lowest near edge along its two edges, so the line between any two lies under the near
+    ground all along (the far land just past it is hidden behind the near edge). Returns the vertices lowered."""
+    near = [(g, a, ia) for g in glbs for name, a, ia in g.prims if name.startswith("bg_near_ground") and ia is not None]
+    far = [(g, a, ia) for g in glbs for name, a, ia in g.prims if name == FAR and ia is not None]
+    if not near or not far:
+        return 0
+
+    def edge(P, I):
+        E = np.sort(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), 1)
+        u, c = np.unique(E, axis=0, return_counts=True)
+        return u[c == 1]
+
+    pts = []
+    for g, a, ia in near:
+        P = g.read(a).astype(np.float64)
+        E = edge(P, g.read(ia).reshape(-1, 3).astype(np.int64))
+        pts.append(P[np.unique(E)])
+    N = np.vstack(pts)
+    lowered = 0
+    for g, a, ia in far:
+        P = g.read(a).astype(np.float64)
+        E = edge(P, g.read(ia).reshape(-1, 3).astype(np.int64))
+        # the far terrain's edges that run along the near ground's edge: their midpoint within 15 m of its vertices (up to
+        # 19 m apart round the MCG's square)
+        from scipy.spatial import cKDTree
+        tree = cKDTree(N[:, [0, 2]])
+        mid = (P[E[:, 0]][:, [0, 2]] + P[E[:, 1]][:, [0, 2]]) / 2
+        E = E[tree.query(mid)[0] < 15.0]
+        low = {}
+        for i, j in E:
+            q0, q1 = P[i][[0, 2]], P[j][[0, 2]]
+            n = max(2, int(np.hypot(*(q1 - q0)) / 2.0))
+            t = np.linspace(0, 1, n)[:, None]
+            k = sorted(set().union(*tree.query_ball_point(q0 + (q1 - q0) * t, 5.0)))   # every near edge point along it
+            m = float(N[k, 1].min()) if k else np.inf
+            for v in (i, j):
+                low[v] = min(low.get(v, np.inf), m)
+        for v, m in low.items():
+            if not np.isfinite(m):
+                continue
+            # and FAR_TUCK m in under the near ground, so the two overlap: meeting edge to edge on the same line, a
+            # hairline of sky still showed along the join from low down (2026-11-29)
+            q = P[v, [0, 2]]
+            P[v, [0, 2]] = q - FAR_TUCK * q / max(np.hypot(*q), 1e-6)
+            if P[v, 1] > m - 1.0:
+                P[v, 1] = m - 1.0
+                lowered += 1
+        g.write_pos(a, P.astype(np.float32))
+    return lowered
+
+
 def components(P, I):
     """Connected parts of a triangle mesh (vertices welded at 5 cm): a label per triangle."""
     key = np.round(P * 20).astype(np.int64)
@@ -493,13 +584,20 @@ def is_ground(name):
 def main():
     args = sys.argv[1:]
     overlays_only = "--overlays-only" in args
-    args = [a for a in args if a != "--overlays-only"]
+    far_edge_only = "--far-edge-only" in args
+    args = [a for a in args if a not in ("--overlays-only", "--far-edge-only")]
     slug = args[0]
     paths = args[1:] or sorted(
         os.path.join(ROOT, "assets", "grounds", slug, f) for f in os.listdir(os.path.join(ROOT, "assets", "grounds", slug))
         if f.startswith(slug + "_backdrop_part") and f.endswith(".glb"))
-    land = Land(slug)
     glbs = [Glb(p) for p in paths]
+    if far_edge_only:
+        # a backdrop relanded before seat_far_edge: only lay its far terrain's edge under the near ground
+        print("far terrain edge vertices laid under the near ground's edge: %d" % seat_far_edge(glbs))
+        for g in glbs:
+            g.save()
+        return
+    land = Land(slug)
     if overlays_only:
         # a backdrop already relanded: only lay its overlays again (lay_overlays) at its water's level
         wat = [g.read(a) for g in glbs for name, a, _ in g.prims if name == WATER]
@@ -637,7 +735,16 @@ def main():
     for g in glbs:
         for name, a, ia in g.prims:
             P = g.read(a).astype(np.float64)
-            if name == FAR or is_ground(name):
+            if name == FAR:
+                # the far terrain is the old land itself: each vertex goes to the new land under it. Read through
+                # old() its square inner edge took the near ground's slivers along that edge instead (the old land
+                # 7.6 m where the vertex stood at 36 m): one vertex south of the MCG rose 15 m over the near
+                # ground's edge and the sky showed under it (2026-11-29).
+                inside = np.maximum(np.abs(P[:, 0] - land.cx), np.abs(P[:, 2] - land.cz)) < reach - 20
+                d = np.where(inside, land.height(P[:, 0], P[:, 2]) - P[:, 1], far_shift)
+                d = np.where(under_water(P[:, 0], P[:, 2], P[:, 1]), wat_shift, d)
+                kind = "land"
+            elif is_ground(name):
                 d = np.where(under_water(P[:, 0], P[:, 2], old(P[:, 0], P[:, 2])), wat_shift, shift(P[:, 0], P[:, 2]))
                 kind = "land"
             elif name == WATER:
@@ -667,6 +774,7 @@ def main():
         flat = sum(flatten_painted_water(g, wat_old + wat_shift) for g in glbs)
         print("ground vertices on painted water laid flat at its level: %d" % flat)
     laid = lay_overlays(glbs, (wat_old + wat_shift) if wat else None)
+    print("far terrain edge vertices laid under the near ground's edge: %d" % seat_far_edge(glbs))
     for name, (n_laid, n_deck, n_gone) in sorted(laid.items()):
         print("%-16s %7d vertices laid on the ground, %6d on decks left, %5d triangles on open water left out" % (
             name, n_laid, n_deck, n_gone))
