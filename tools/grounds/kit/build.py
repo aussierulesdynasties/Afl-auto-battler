@@ -430,7 +430,8 @@ def straight(S, mb, mr):
         oriented(mr, [(x, y, z - th) for x, y, z in Q], 'roof_soffit', -up)
         for (pa, pb) in ((0, 1), (1, 2), (2, 3), (3, 0)):
             a3, b3 = np.array(Q[pa]), np.array(Q[pb]); c3 = (a3 + b3) / 2; o_ = c3 - np.mean(Q, 0); o_[2] = 0
-            oriented(mr, [tuple(a3), tuple(b3), tuple(b3 - (0, 0, th + 0.25)), tuple(a3 - (0, 0, th + 0.25))], 'fascia', o_)
+            fh = R.get('fascia_h', th + 0.25)   # depth of the roof's edge band
+            oriented(mr, [tuple(a3), tuple(b3), tuple(b3 - (0, 0, fh)), tuple(a3 - (0, 0, fh))], 'fascia', o_)
         sp = R.get('posts', 6.0)
         if sp:
             for s_ in np.linspace(0, L, max(2, int(round(L / sp)) + 1)):
