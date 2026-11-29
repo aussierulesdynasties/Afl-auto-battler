@@ -73,6 +73,7 @@ def _stage1():
         save(name, img, (tile, tile))
 
     concrete_panels("deck_concrete")
+    save("deck_asphalt", np.zeros((32, 32, 3)) + (98, 98, 96) + rng.normal(0, 4.0, (32, 32, 1)), (4.0, 4.0))  # grey grain, no colour speckle;        # the east path along the deck edge (f3108 samples 133,132,125 in shade-lit daylight; the sun here renders ~25% brighter)
     flat("deck_band", (62, 62, 64), 4.0)              # the dark radial bands set in the deck (charcoal granite)
     concrete_panels("parapet_concrete", tile=6.0, panel=6.0, base=(170, 167, 160))
     flat("retaining", (150, 147, 140), 5.0)           # the sheer wall from the deck down to the street
@@ -220,6 +221,15 @@ def _stage1():
         mid = (ba + bb) / 2
         mat = "deck_band" if any(abs(mid - c) < 0.05 for c in bands) and (bb - ba) < 0.5 else "deck_concrete"
         face(mat, [(*ia, DECK_Z), (*oa, DECK_Z), (*ob, DECK_Z), (*ib, DECK_Z)], UP,
+             [(ia[0], ia[1]), (oa[0], oa[1]), (ob[0], ob[1]), (ib[0], ib[1])])
+
+    # round 19 (AIA 2025 f3107 and f3108, Esri 2025 from above): a dark grey asphalt path about 4 m wide runs along the
+    # deck's outer edge on the east side, by Gate 5; the beige pavers stop at it
+    ASPH = [b for b in samples if 50.0 <= (b % 360) <= 120.0]
+    for ba, bb in zip(ASPH, ASPH[1:]):
+        oa, ob = pt(ba, r_out(ba)), pt(bb, r_out(bb))
+        ia, ib = pt(ba, r_out(ba) - 4.0), pt(bb, r_out(bb) - 4.0)
+        face("deck_asphalt", [(*ia, DECK_Z + 0.015), (*oa, DECK_Z + 0.015), (*ob, DECK_Z + 0.015), (*ib, DECK_Z + 0.015)], UP,
              [(ia[0], ia[1]), (oa[0], oa[1]), (ob[0], ob[1]), (ib[0], ib[1])])
 
     # ------------------------------------------------------------ north steps (OpenStreetMap 1507403842 + 1509700089)
