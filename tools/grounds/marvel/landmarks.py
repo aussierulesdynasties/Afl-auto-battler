@@ -3668,8 +3668,36 @@ def build():
     # round 13 (PC check of round 12, ext_180): a heavy white lattice over dark glass; Lacrosse white with slot windows
     # round 18 (the person: "bizarre shit in the background", the orbit's jagged grey towers): the sawtooth one is
     # the balcony tower in Fairview's 2016 photo, not a lattice; both stand on two storeys of black glass
-    g.prism(W["221441428"][1], 0.0, 8.0, "podium_glass", top=None)
-    g.prism(W["221441428"][1], 8.0, 65.0, "balcony_saw", top="roof_grey")
+    # round 19 (Google Earth 3D, Jan 2026 mesh, elevation readout: street 10-11 m, podium roof 21-23, main roof 74-75, the
+    # south end one floor lower at 71, the roof's plant screen to about 77; archive gate_refs/extra/latrobe_ge_*): a
+    # podium of 11.5 m, the tower to 64 m above the street with its south end 3.5 m lower, and a louvred plant screen
+    # set in on the roof
+    from shapely.geometry import Polygon as _Plt, box as _blt
+    from shapely import affinity as _aff
+    ring_lt = W["221441428"][1]
+    Plt = _Plt(ring_lt).buffer(0)
+    mrr = list(Plt.minimum_rotated_rectangle.exterior.coords)[:4]
+    e0 = np.subtract(mrr[1], mrr[0]); e1 = np.subtract(mrr[2], mrr[1])
+    ax_ = e0 if np.linalg.norm(e0) > np.linalg.norm(e1) else e1
+    ax_ = ax_ / np.linalg.norm(ax_)
+    if ax_[1] > 0:
+        ax_ = -ax_                       # pointing south
+    proj = [float(np.dot(q, ax_)) for q in ring_lt]
+    cut = max(proj) - 12.0               # the south 12 m of the tower is the lower part
+    far = 500.0
+    nrm = np.array([-ax_[1], ax_[0]])
+    c0 = ax_ * cut
+    south = _Plt([tuple(c0 + nrm * far), tuple(c0 - nrm * far), tuple(c0 - nrm * far + ax_ * far), tuple(c0 + nrm * far + ax_ * far)])
+    g.prism(ring_lt, 0.0, 11.5, "podium_glass", top=None)
+    for part, ztop in ((Plt.difference(south), 64.0), (Plt.intersection(south), 60.5)):
+        geoms = getattr(part, "geoms", [part])
+        for gm in geoms:
+            if gm.geom_type == "Polygon" and gm.area > 4.0:
+                g.prism(list(gm.exterior.coords)[:-1], 11.5, ztop, "balcony_saw", top="roof_grey")
+    plant = Plt.difference(south).buffer(-6.0, join_style=2)
+    for gm in getattr(plant, "geoms", [plant]):
+        if gm.geom_type == "Polygon" and gm.area > 4.0:
+            g.prism(list(gm.exterior.coords)[:-1], 64.0, 66.5, "louvre_grey", top=None)
     g.lift = land.base(W["992236548"][1])
     g.prism(W["992236548"][1], 0.0, 8.0, "podium_glass", top=None)
     g.prism(W["992236548"][1], 8.0, 70.0, "slot_white", top="roof_grey")
