@@ -18,6 +18,10 @@ uniform float roughness_v = 0.85;
 uniform bool use_ao = false;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float metallic_v = 0.0;
+// The model's own specular (BaseMaterial3D.metallic_specular): leaves (GroundModels._leaf_look) take 0, so the sky's
+// sheen does not lie over them as a grey-blue felt (Marvel's planters, round 18j: halving their colour moved the
+// render 2-5 levels, the rest was the sky's reflection). Others keep the renderer's 0.5.
+uniform float specular_v = 0.5;
 uniform vec3 uv_scale = vec3(1.0);
 uniform vec3 uv_offset = vec3(0.0);
 uniform vec3 amb_down = vec3(0.0);
@@ -30,6 +34,10 @@ uniform float ref_scale = 1.0;
 // A translucent roof membrane's underside (the Gabba's PTFE, a material named "membrane_lit*"): the sun
 // shining through it, as its own light, with no grey correction (Oval3DTurf._light_stands sets it from the sun).
 uniform vec3 through = vec3(0.0);
+// A shut roof's top in daylight (Oval3DTurf._roof_top): the day's sun on the faces seen turned up (NORMAL faces the
+// camera on either side here, cull_disabled), which the roof's own lamps below leave unlit; faces seen from below
+// (its underside) take none of it.
+uniform vec3 top_light = vec3(0.0);
 
 vec3 sky_fix(float y) {
 	if (y < -0.5) {
@@ -55,6 +63,7 @@ void fragment() {
 		AO = ao;
 	}
 	METALLIC = metallic_v;
+	SPECULAR = specular_v;
 	vec3 v = normalize(-VERTEX);
 	float n_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float r_y = (INV_VIEW_MATRIX * vec4(reflect(-v, NORMAL), 0.0)).y;
@@ -70,5 +79,5 @@ void fragment() {
 	// (Also Adelaide's big screen and its scoreboard's window frames, 2026-11-22.)
 	vec3 f = f0 + (max(vec3(1.0 - roughness_v), f0) - f0) * pow(1.0 - nv, 5.0);
 	fix += f * sky_fix(r_y) * ref_scale * (1.0 - roughness_v * 0.6);
-	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0);
+	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0) + a.rgb * top_light * max(n_y, 0.0);
 }

@@ -92,14 +92,19 @@ const FIT := {
 	# Barossa Park: the fence ellipse fitted to the grass edge traced on the 2026 mosaic (rms 0.31 m,
 	# tools/grounds/barossa/plan.py FENCE).
 	"barossa": [0.163, 0.467, 0.0, 72.716, 86.139, 65.766],
-	# The other first drafts (#1930) are built round their fence: centre at the origin (Summit
-	# 2 m off), floor 0. Jiangwan is a running-track stadium; its boundary was placed by judgement.
+	# The other first drafts (#1930) are built round their fence: centre at the origin, floor 0.
+	# Jiangwan is a running-track stadium; its boundary was placed by judgement.
 	"sky": [0.0, 0.0, 0.0, -77.7, 81.66, 63.74],
 	"jiangwan": [0.0, 0.0, 0.0, 63.0, 84.0, 63.0],
-	"hands": [0.0, 0.0, 0.0, -61.7, 92.51, 78.09],
+	# Hands Oval and Summit Park: rebuilt round fences refitted to the grass edge traced on the 2026
+	# mosaic (tools/grounds/legacy/<slug>/measure/fence_line_enu.json). Hands: the largest ellipse inside
+	# its egg-shaped fence (fence_fourier on the measured grass edge), so the boundary never crosses the
+	# fence; the gap is 0-5.2 m, median 2.1 m.
+	"hands": [-1.04, 0.76, -0.05, -58.6, 92.68, 71.45],
 	# Blacktown: the ellipse closest to its traced fence curve (tools/grounds/blacktown, 2026-11-22).
 	"blacktown": [-4.86, -2.37, 0.0, 78.5, 85.15, 74.82],
-	"summit": [-1.9, 0.75, 0.0, -83.5, 86.34, 76.17],
+	# Summit Park (see Hands above): fit_fence's ellipse through the built fence, which is near an ellipse (0.29 m rms).
+	"summit": [-2.47, 1.71, -0.05, -73.9, 86.5, 72.17],
 	"macpoint": [0.0, 0.0, 0.0, 35.0, 85.0, 72.0],
 	# Adelaide Oval's model (#1856) exported for the game by tools/grounds/adelaide/export.py, and the
 	# Gabba's model (tools/grounds/gabba), measured the same way.
@@ -865,6 +870,7 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 				for gi in extra.find_children("*", "GeometryInstance3D", true, false):
 					(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_matte_foliage(extra)
+				_sign_depth(extra)
 				root.add_child(extra)
 		return
 	var noise := FastNoiseLite.new()
@@ -2842,6 +2848,26 @@ static func _matte_foliage(model: Node) -> void:
 				else:
 					own.roughness = 1.0
 					own.metallic_specular = 0.0
+				done[m] = own
+			mi.set_surface_override_material(i, done[m])
+
+
+## A landmark model's signs (tools/grounds/marvel/landmarks.py, materials lm_sign_*) always write their depth. Marvel's
+## 2024 STADIUM letters stand 1 m out from the glass fins, yet from Stadium Square's south-east corner the software
+## renderer (lavapipe, round 18f) drew the fins behind them across the letters, whatever the letters' material; with
+## their depth written the fins stay behind. The PC's GPU drew them right either way.
+static func _sign_depth(model: Node) -> void:
+	var done := {}
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i) as BaseMaterial3D
+			if m == null or not m.resource_name.begins_with("lm_sign_"):
+				continue
+			if not done.has(m):
+				var own := m.duplicate() as BaseMaterial3D
+				own.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
 				done[m] = own
 			mi.set_surface_override_material(i, done[m])
 
