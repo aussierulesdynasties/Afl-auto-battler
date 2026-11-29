@@ -62,6 +62,10 @@ var _applied := false
 var env: Environment
 var sun: DirectionalLight3D
 var fill: DirectionalLight3D
+## The day's sun on a shut roof's top (_indoor): the roof's own lights leave GroundModels.ROOF_LAYER out, so without
+## this its top read near black from above (the aerial orbit, PC renders of 28 Nov). oval3d_stand.gdshader adds it
+## as top_light to the faces seen from above only, so the underside keeps the dark look of the 2019 roof-shut photo.
+var _roof_top := Vector3.ZERO
 var weather := ""
 var slot := VignetteKickoff.DAY
 var _wear: Image
@@ -200,6 +204,7 @@ func apply(p_weather: String, p_slot: String) -> void:
 	weather = p_weather
 	slot = p_slot if p_slot in VignetteKickoff.SLOTS else VignetteKickoff.NIGHT
 	_applied = true
+	_roof_top = Vector3.ZERO
 	var indoor := roof_on()
 	# No rain falls under a shut roof (the condition still counts in the match; only its look stays outside).
 	var wet := weather == VignetteWeather.WET and not indoor
@@ -530,6 +535,8 @@ const INDOOR_STRIPES := 0.04
 
 
 func _indoor() -> void:
+	if sun.visible and slot != VignetteKickoff.NIGHT:
+		_roof_top = Vector3(sun.light_color.r, sun.light_color.g, sun.light_color.b) * sun.light_energy
 	if env.sky == null:
 		_sky_light(false)
 	fill.visible = true
@@ -704,6 +711,7 @@ func light_stands(model: Node) -> void:
 				own.set_shader_parameter("albedo_col", m.albedo_color)
 				own.set_shader_parameter("roughness_v", m.roughness)
 				own.set_shader_parameter("metallic_v", m.metallic)
+				own.set_shader_parameter("specular_v", m.metallic_specular)
 				own.set_shader_parameter("uv_scale", m.uv1_scale)
 				own.set_shader_parameter("uv_offset", m.uv1_offset)
 				if m.ao_enabled and m.ao_texture != null:
@@ -740,6 +748,7 @@ func _light_stands() -> void:
 	for m in _stand_mats:
 		var own_amb: Array = roof_amb if m.has_meta("roof") and not roof_amb.is_empty() else amb
 		m.set_shader_parameter("grey_out", INDOOR_ROOF_GREY if m.has_meta("roof") and not roof_amb.is_empty() else 0.0)
+		m.set_shader_parameter("top_light", _roof_top if m.has_meta("roof") and not roof_amb.is_empty() else Vector3.ZERO)
 		for k in AMB_KEYS.size():
 			m.set_shader_parameter(AMB_KEYS[k], own_amb[k])
 		var sky_lit := env.ambient_light_source == Environment.AMBIENT_SOURCE_SKY
