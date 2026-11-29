@@ -603,6 +603,8 @@ def check(slug, path=None):
 
 if __name__ == "__main__":
     cmd, slugs = sys.argv[1], sys.argv[2:]
+    if not slugs:   # a bare "check" used to pass having checked nothing
+        raise SystemExit("name the grounds, e.g. check marvel mcg adelaide gmhba")
     if cmd == "apply":
         for s in slugs:
             rec = os.path.join(ROOT, "assets", "grounds", s, "surrounds_join.json")
