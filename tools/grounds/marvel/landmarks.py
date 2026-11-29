@@ -3473,11 +3473,11 @@ def gate8(g):
     for p, q in ((W2, B2), (B3, W3)):
         g.wall("g68_navy", tuple(p), tuple(q), DZ - 0.5, _g68z(30)); g.wall("g68_navy", tuple(q), tuple(p), DZ - 0.5, _g68z(30))
     p0, p1 = B2 + t * 0.4, B2 + t * 4.0
-    g.prism([tuple(p0), tuple(p1), tuple(p1 + n * 1.5), tuple(p0 + n * 1.5)], DZ, DZ + 2.6, "g68_dark_glass", top=False)
+    g.prism([tuple(p0), tuple(p1), tuple(p1 + n * 1.5), tuple(p0 + n * 1.5)], DZ, DZ + 2.6, "g68_glass", top=False)   # clear glass in pale frames
     g.prism([tuple(p0 - t * 0.1), tuple(p1 + t * 0.1), tuple(p1 + t * 0.1 + n * 1.6), tuple(p0 - t * 0.1 + n * 1.6)],
             DZ + 2.6, DZ + 3.4, "g68_slate", top="g68_slate", bottom="g68_slate")
     _g68_sign(g, "8", _lerp(p0, p1, 0.5) + n * 1.6, n, DZ + 2.55)
-    _g68_face(g, "g68_timber", B2 + t * 4.3, B2 + t * 5.0, n, DZ, DZ + 3.2)
+    _g68_face(g, "g68_timber", B2 + t * 4.1, B2 + t * 5.1, n, DZ, DZ + 3.2)   # 2019: a timber-boarded door as wide as a person is tall
     # the glazed block between the tower and the skylight block, set back 4 m: navy returns to it, mesh grilles under a
     # steel canopy 4 m up (15 m), glass in pale frames above to its roof at 33 m
     g.prism([tuple(W4), tuple(G1), tuple(G2), tuple(W5), tuple(W5 - ns[4] * 12.0), tuple(W4 - ns[2] * 12.0)],
