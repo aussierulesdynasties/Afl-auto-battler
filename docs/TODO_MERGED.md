@@ -283,3 +283,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2353: 3D 1.0 plan: WACA scoreboard in matches, Marvel backdrop approved.
 - 202: Merged #2357: 3D 1.0 plan: faces move to FaceBuilder, speccies parked.
 - 202: Merged #2360: 3D 1.0 plan: Marvel round 18 final candidate, ground-map join.
+- 202: Merged #2362: 3D 1.0 plan: nightly long suites read.
