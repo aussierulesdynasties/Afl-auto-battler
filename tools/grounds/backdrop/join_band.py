@@ -410,10 +410,17 @@ def water(slug):
     UVg = g.attr("TEXCOORD_0")
     c = np.clip((UVg[:, 0] * w).astype(int), 0, w - 1)
     r_ = np.clip((UVg[:, 1] * h).astype(int), 0, h - 1)
-    was = bown[r_, c] & (np.hypot(Pg[:, 0], Pg[:, 2]) > outer)
+    # the level of the water it already paints: its painted-water vertices on Overture's water only. The MCG's bake
+    # paints the Yarra narrower than Overture's, and its other dark texels near the water's colour (roads, shade) sit
+    # far up the banks: their median (17 m) raised the new water into dark spikes over the river (pc2). Too few such
+    # vertices and the ground keeps its terrain; the new water only ever lowers a vertex, never lifts it.
+    vi = np.clip(np.floor(Pg[:, 2] + n / 2).astype(int), 0, n - 1)
+    vj = np.clip(np.floor(Pg[:, 0] + n / 2).astype(int), 0, n - 1)
+    was = bown[r_, c] & W[vi, vj] & (np.hypot(Pg[:, 0], Pg[:, 2]) > outer)
     now = bgap[r_, c]
     if was.sum() > 20 and now.any():
         level = float(np.median(Pg[was, 1]))
+        now &= Pg[:, 1] > level
         Pg[now, 1] = level
         g.set_attr("POSITION", Pg)
         if "NORMAL" in g.pr["attributes"]:
