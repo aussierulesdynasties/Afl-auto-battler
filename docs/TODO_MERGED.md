@@ -295,3 +295,5 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2369: Marvel round 19: all gates (1, 4, 5, 6, 8, 9), South-West Steps, La Trobe tower; models published.
 - 202: Merged #2381: 3D match view: remove the Tripo head lookup.
 - 202: Merged #2383: 3D 1.0 plan: Marvel all gates in matches, backdrop rebuilt, Tripo heads removed.
+- 202: Merged #2385: Legacy grounds: fix Sky, Hands and Riverway stand heights.
+- 202: Merged #2386: 3D 1.0 plan: Legacy stand fixes, join and backdrop for sign-off, faces hair plan.
