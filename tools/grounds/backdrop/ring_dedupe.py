@@ -14,7 +14,9 @@ the file when OVERLAP of its outline (its convex hull in plan) lies in the build
 moved. The ring's buildings are the measured ones near the ground: where the two maps disagree the ring's is kept.
 A big backdrop block
 that only partly holds a smaller ring building (Marvel's Docklands blocks past 1,024 m) stays: leaving it out would
-leave a hole, and the smaller one stands mostly inside it. Running it again finds nothing more to leave out. `--check` only reports what it would leave out.
+leave a hole, and the smaller one stands mostly inside it. Where the ground draws its own bridges past the
+circle (a bridges_far.glb in its SURROUNDS "models": Marvel, tools/grounds/marvel/far_bridges.py) the backdrop's bridges
+within that file's reach leave too (dedupe_bridges). Running it again finds nothing more to leave out. `--check` only reports what it would leave out.
 """
 import glob
 import os
@@ -148,6 +150,75 @@ def dedupe(glbs, ring, check=False):
     return report
 
 
+def far_bridge_reach(slug, root=reland.ROOT):
+    """The reach (m) of the ground's own far bridges (a bridges_far.glb in SURROUNDS "models", its asset extras), or 0."""
+    path = os.path.join(root, "assets", "grounds", slug, "bridges_far.glb")
+    if not os.path.exists(path) or '"bridges_far.glb"' not in _block(slug):
+        return 0.0
+    return float(reland.Glb(path).J["asset"].get("extras", {}).get("reach", 0.0))
+
+
+def dedupe_bridges(glbs, reach, check=False):
+    """Leave out every part of the backdrop's bridges (bg_bridges) whose middle lies within `reach`: the ground's own
+    bridges_far.glb draws them there (Marvel: the scene's came out of its reduction as wedges of single triangles)."""
+    report = []
+    if reach <= 0:
+        return report
+    for G in glbs:
+        for pi, (name, pa, ia) in enumerate(G.prims):
+            if not name.startswith("bg_bridges") or ia is None:
+                continue
+            P = G.read(pa)
+            I = G.read(ia).reshape(-1, 3)
+            if not len(I):
+                continue
+            n, lab = reland.components(P, I)
+            d = []
+            for c in range(n):
+                T = I[lab == c]
+                if len(T) and np.hypot(*P[np.unique(T)][:, [0, 2]].mean(0)) <= reach:
+                    d.append(c)
+            if not d:
+                continue
+            name, pa, ia = G.prims[pi]
+            report.append((G.path, name, len(d), n - len(d)))
+            if check:
+                continue
+            keep = ~np.isin(lab, d)
+            a = G.J["accessors"][ia]
+            v = G.J["bufferViews"][a["bufferView"]]
+            off = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+            b = np.ascontiguousarray(I[keep].ravel(), reland.CT[a["componentType"]]).tobytes()
+            G.bin[off:off + len(b)] = b
+            a["count"] = int(keep.sum()) * 3
+            a.pop("min", None)
+            a.pop("max", None)
+    return report
+
+
+def prune(G):
+    """Take every primitive left with no triangles out of its mesh, and every mesh left with none out of the file (its
+    node stays, empty): glTF allows no empty accessor (Godot refuses the whole file) and no mesh without primitives."""
+    J = G.J
+    gone = 0
+    for m in J["meshes"]:
+        keep = [pr for pr in m["primitives"] if "indices" not in pr or J["accessors"][pr["indices"]]["count"] > 0]
+        gone += len(m["primitives"]) - len(keep)
+        m["primitives"] = keep
+    live = [i for i, m in enumerate(J["meshes"]) if m["primitives"]]
+    remap = {old: new for new, old in enumerate(live)}
+    J["meshes"] = [J["meshes"][i] for i in live]
+    for n in J["nodes"]:
+        if "mesh" in n:
+            if n["mesh"] in remap:
+                n["mesh"] = remap[n["mesh"]]
+            else:
+                del n["mesh"]
+    used = {pr["attributes"]["POSITION"] for m in J["meshes"] for pr in m["primitives"]}
+    G.prims = [p for p in G.prims if p[1] in used]
+    return gone
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     check = "--check" in sys.argv
@@ -156,7 +227,7 @@ def main():
         files = sorted(glob.glob(os.path.join(reland.ROOT, "assets", "grounds", slug, "%s_backdrop_part*.glb" % slug)))
     ring = ring_buildings(slug)
     glbs = [reland.Glb(f) for f in files]
-    report = dedupe(glbs, ring, check)
+    report = dedupe(glbs, ring, check) + dedupe_bridges(glbs, far_bridge_reach(slug), check)
     for path, name, n, kept in report:
         print("%s %-34s %s %d parts (%d kept)" % (os.path.basename(path), name, "would leave out" if check else "left out", n, kept))
     print("%s: %d ring buildings, %d parts %s" % (slug, len(ring), sum(r[2] for r in report),
@@ -165,6 +236,7 @@ def main():
         touched = {r[0] for r in report}
         for G in glbs:
             if G.path in touched:
+                prune(G)
                 G.save()
 
 

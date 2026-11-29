@@ -285,6 +285,26 @@ def test_ring_dedupe():
     check(sum(r[2] for r in rep) == 2 and not again, "ring_dedupe: two parts out, and a second run finds nothing")
 
 
+
+def test_ring_dedupe_empty_mesh():
+    # a mesh all of whose parts are doubled leaves the file whole: no empty accessor (Godot refuses the file), no empty mesh
+    import ring_dedupe
+    from shapely.geometry import Polygon
+    wa, ia = _box(0, 0, 20, 10)
+    wb, ib = _box(100, 0, 20, 10)
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "t.glb")
+        _write_glb(p, [{"name": "bg_bld_block_brick", "P": wa, "I": ia}, {"name": "bg_bld_house", "P": wb, "I": ib}])
+        g = reland.Glb(p)
+        ring_dedupe.dedupe([g], [Polygon([(0, 0), (20, 0), (20, 20), (0, 20)])])
+        ring_dedupe.prune(g)
+        g.save()
+        g = reland.Glb(p)
+    check([n for n, _, _ in g.prims] == ["bg_bld_house"], "ring_dedupe: a mesh left with nothing leaves the file")
+    check(min(a["count"] for a in g.J["accessors"]) > 0 and all(m["primitives"] for m in g.J["meshes"]),
+          "ring_dedupe: no empty accessor or mesh is written")
+
+
 if __name__ == "__main__":
     test_mesh_surface()
     test_compact()
@@ -294,4 +314,5 @@ if __name__ == "__main__":
     test_fill_pits()
     test_seat_far_edge()
     test_ring_dedupe()
+    test_ring_dedupe_empty_mesh()
     sys.exit(1 if check.failed else 0)
