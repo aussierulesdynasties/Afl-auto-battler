@@ -418,6 +418,7 @@ def make_textures():
     south_textures()
     gate9_textures()
     gate4_textures()
+    sw_steps_textures()
     harbour_textures()
     RNG.bit_generator.state = st
     square_textures()
@@ -3174,6 +3175,87 @@ G4_N = np.array([0.866, -0.5])       # outward, square to that face
 G4_T = np.array([0.5, 0.866])        # along the face, to the right seen from outside
 
 
+
+# ---------------------------------------------------------------- the South-West Steps (round 19)
+def _llxy(lat, lon):
+    """Lat/lon to the landmark frame (x east, y north), as the gates' OSM nodes."""
+    LA0, LO0 = -37.816495302702705, 144.9475565216216
+    return ((lon - LO0) * 111320.0 * math.cos(math.radians(LA0)) - 2.32, (lat - LA0) * 110574.0 - 0.64)
+
+
+def sw_steps_textures():
+    flat("sws_tread", (150, 150, 146), noise=2.0); TILE["sws_tread"] = (4.0, 4.0)     # plain grey concrete treads
+    flat("sws_wall", (226, 226, 222), noise=1.5); TILE["sws_wall"] = (4.0, 4.0)       # the side walls, painted white by Nov 2025
+    flat("sws_rail", (40, 42, 46), noise=1.0); TILE["sws_rail"] = (4.0, 4.0)          # dark steel tube handrails
+
+
+def sw_steps(g):
+    """Marvel's South-West Steps from Harbour Esplanade up to the deck by Gate 9: a street flight rising SSE, one big
+    landing, an upper flight rising NNW to the deck, white walls, grey concrete treads, dark tube rails. Corners read
+    off Google Earth's Jan 2026 3D mesh, top-down (archive gate_refs/extra/swsteps_points.md, +-0.5 m); heights from its
+    readout in whole metres above sea level (street 2, landing 6, deck 10), mapped onto the model's street and deck."""
+    g.lift = 0.0
+    P = lambda la, lo: np.array(_llxy(la, lo))
+    foot = P(-37.817344, 144.946219)
+    zs = float(land.z(*foot))
+    Z = lambda asl: zs + (asl - 2.0) * (PLAZA_Z - zs) / 8.0
+
+    def flight(a0, b0, a1, b1, z0, z1, rails=(True, True)):
+        """Steps from edge a0-b0 (at z0) up to edge a1-b1 (at z1): treads, risers, and the solid mass under them."""
+        n = max(1, int(round((z1 - z0) / 0.165)))
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            p0, q0 = a0 + (a1 - a0) * t0, b0 + (b1 - b0) * t0
+            p1, q1 = a0 + (a1 - a0) * t1, b0 + (b1 - b0) * t1
+            zr = z0 + (z1 - z0) * (k + 1) / n
+            zb = z0 + (z1 - z0) * k / n
+            # both windings: which way a flight's corners run (left or right of its rise) differs between flights
+            for m_, f_ in (("sws_tread", [(p0[0], p0[1], zb), (q0[0], q0[1], zb), (q0[0], q0[1], zr), (p0[0], p0[1], zr)]),
+                           ("sws_tread", [(p0[0], p0[1], zr), (q0[0], q0[1], zr), (q1[0], q1[1], zr), (p1[0], p1[1], zr)])):
+                g.poly(m_, f_); g.poly(m_, f_[::-1])
+            # the flight's sides: white stringer walls down to the ground under each step
+            for e0, e1 in ((p0, p1), (q1, q0)):
+                f_ = [(e0[0], e0[1], zs - 0.5), (e1[0], e1[1], zs - 0.5), (e1[0], e1[1], zr), (e0[0], e0[1], zr)]
+                g.poly("sws_wall", f_); g.poly("sws_wall", f_[::-1])
+        for side, on in ((0, rails[0]), (1, rails[1])):
+            if not on:
+                continue
+            e0, e1 = (a0, a1) if side == 0 else (b0, b1)
+            d = (b0 - a0) / np.linalg.norm(b0 - a0) * (0.15 if side == 0 else -0.15)
+            r0 = (e0[0] + d[0], e0[1] + d[1], z0 + 0.95)
+            r1 = (e1[0] + d[0], e1[1] + d[1], z1 + 0.95)
+            strut(g, "sws_rail", r0, r1, 0.05)
+
+    # the street flight, rising SSE (6 m reading at its top: the landing)
+    flight(foot, P(-37.817339, 144.946269), P(-37.817419, 144.946253), P(-37.817408, 144.946314), zs, Z(6.0))
+    # the landing at 6 m
+    L = [P(-37.817419, 144.946253), P(-37.817483, 144.946281), P(-37.817458, 144.946403), P(-37.817386, 144.946417),
+         P(-37.817403, 144.946386)]
+    Lr = ccw([tuple(q) for q in L])
+    g.prism(Lr, zs - 0.5, Z(6.0), "sws_wall", top="sws_tread")
+    # the raised box on its south edge, 1 m (planter or bench: the mesh cannot tell, so a plain white block)
+    Bx = [P(-37.817469, 144.946306), P(-37.817447, 144.946386), P(-37.817478, 144.946389), P(-37.817489, 144.946308)]
+    g.prism(ccw([tuple(q) for q in Bx]), Z(6.0), Z(6.0) + 1.0, "sws_wall", top="sws_wall")
+    # the upper flight, rising NNW from the landing to the deck at 10 m
+    flight(P(-37.817403, 144.946325), P(-37.817400, 144.946369), P(-37.817319, 144.946292), P(-37.817317, 144.946347),
+           Z(6.0), Z(10.0))
+    # the tall wall between the flights, to the deck
+    T = [P(-37.817339, 144.946269), P(-37.817408, 144.946314), P(-37.817403, 144.946325), P(-37.817319, 144.946292)]
+    g.prism(ccw([tuple(q) for q in T]), zs - 0.5, Z(10.5), "sws_wall", top="sws_wall")
+    # the white outer wall along the street flight's west side and the landing's south edge, 0.25 thick, its top
+    # rising with the flight to a 1 m parapet over the landing (7 m)
+    Wl = [P(-37.817347, 144.946211), P(-37.817375, 144.946219), P(-37.817403, 144.946228), P(-37.817425, 144.946244),
+          P(-37.817456, 144.946256), P(-37.817489, 144.946269), P(-37.817492, 144.946294), P(-37.817458, 144.946403)]
+    tops = [Z(2.0) + 0.9, Z(3.5) + 0.9, Z(5.0) + 0.9, Z(6.0) + 1.0, Z(7.0), Z(7.0), Z(7.0), Z(7.0)]
+    for i in range(len(Wl) - 1):
+        a_, b_ = Wl[i], Wl[i + 1]
+        g.poly("sws_wall", [(a_[0], a_[1], zs - 0.5), (b_[0], b_[1], zs - 0.5), (b_[0], b_[1], tops[i + 1]), (a_[0], a_[1], tops[i])])
+        g.poly("sws_wall", [(b_[0], b_[1], zs - 0.5), (a_[0], a_[1], zs - 0.5), (a_[0], a_[1], tops[i]), (b_[0], b_[1], tops[i + 1])])
+        n_ = np.array([b_[1] - a_[1], a_[0] - b_[0]]); n_ = n_ / np.linalg.norm(n_) * 0.25
+        f_ = [(a_[0], a_[1], tops[i]), (b_[0], b_[1], tops[i + 1]), (b_[0] + n_[0], b_[1] + n_[1], tops[i + 1]), (a_[0] + n_[0], a_[1] + n_[1], tops[i])]
+        g.poly("sws_wall", f_); g.poly("sws_wall", f_[::-1])
+    print("SW Steps: street", round(zs, 2), "landing", round(Z(6.0), 2), "deck", round(Z(10.0), 2), "foot", tuple(np.round(foot, 1)))
+
 def gate4_textures():
     from PIL import ImageDraw, ImageFont
     ppm = 120
@@ -3611,6 +3693,7 @@ def build():
     bourke_footbridge(g)
     gate9(g)
     gate4(g)
+    sw_steps(g)
     norfolk_pines(g)
     west_deck_dressing(g)
     sunset_plaza(g)
