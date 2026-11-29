@@ -36,8 +36,8 @@
     "seat_hands"
    ],
    "roof": {
-    "z_front": 9.5,
-    "z_back": 10.5,
+    "z_front": 13.6,
+    "z_back": 14.6,
     "over_front": -6.0,
     "over_back": 8.7,
     "posts": 8.0,
@@ -116,7 +116,7 @@
     -1.31,
     90.5
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -128,7 +128,7 @@
     -63.41,
     49.62
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -140,7 +140,7 @@
     84.0,
     31.6
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -152,7 +152,7 @@
     67.36,
     -43.68
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -164,7 +164,7 @@
     2.8,
     -91.0
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -176,7 +176,7 @@
     -106.0,
     -42.7
    ],
-   "top": 35.0,
+   "top": 41.6,
    "head_h": 3.0,
    "head_w": 5.0,
    "r_base": 0.45,
@@ -189,7 +189,7 @@
   "path": "gravel_pale",
   "outside": "ground_dry"
  },
- "_note": "Hands Oval (Bunbury, WA), first draft. Plan traced on Google satellite tiles (work/sat.png, 2026); heights estimated, not measured. Stadium only: no turf, posts, nets, signs, lettering or crowd.",
+ "_note": "Hands Oval (Bunbury, WA), first draft. Plan traced on Google satellite tiles (work/sat.png, 2026); heights estimated, not measured. Stadium only: no turf, posts, nets, signs, lettering or crowd. 2026-11-30 (Legacy heights): grandstand roof raised to 14.6 m at the back (south-west corner measured from its shadow on the 30 Oct 2025 aerial, legacy/hands/measure/shadow_2025.py; the front keeps the old 1 m fall, not measured); light towers 41.6 m (the north-east tower's shadow; the other three assumed the same).",
  "fence_mat": "pickets",
  "fence_cap": "paint_white",
  "step": 0.5,

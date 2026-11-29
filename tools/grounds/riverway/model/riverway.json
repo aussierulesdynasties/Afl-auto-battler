@@ -1,5 +1,5 @@
 {
- "_note": "Riverway Stadium (Townsville), Andrew 'Roy' Symonds Grandstand, 2024. Plan from the Esri z19 tile (sat/esri_025.png); heights fitted to Google Earth 2024 views (ge/). Stadium only: stops at the outer path ring; no turf, posts, nets, ads, marquees or crowd.",
+ "_note": "Riverway Stadium (Townsville), Andrew 'Roy' Symonds Grandstand, 2024. Plan from the Esri z19 tile (sat/esri_025.png); heights fitted to Google Earth 2024 views (ge/). Stadium only: stops at the outer path ring; no turf, posts, nets, ads, marquees or crowd. 2026-11-30 (Legacy heights, Google Earth 3D readings legacy/riverway/measure/ge3d/r.json and a 1.5 m grid over the stair tower): roof lowered 1 m to 10.2 m at the front and 12.4 m at the back (GE 10-11 at 81-96 m, 12 at 98-105 m); the stair tower is 13.5 m (GE 13-14), not 16, and sits 6.5 m further north and 2.5 m further west, its roof units moved with it.",
  "fence_h": 1.1,
  "fence_gaps": [
   [
@@ -533,8 +533,8 @@
     6.6
    ],
    "z_roof": [
-    11.2,
-    13.4
+    10.2,
+    12.4
    ],
    "back_in": 1.0,
    "mats": {
@@ -617,12 +617,12 @@
   "boxes": [
    {
     "c": [
-     -96.0,
-     -29.5
+     -98.5,
+     -23.0
     ],
     "L": 11.0,
     "W": 10.0,
-    "h": 16.0,
+    "h": 13.5,
     "a": 90,
     "mat": "tower_panel",
     "z0": 0.0,
@@ -665,158 +665,158 @@
    },
    {
     "c": [
-     -98.5,
-     -33.0
+     -101.0,
+     -26.5
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {
     "c": [
-     -98.5,
-     -30.7
+     -101.0,
+     -24.2
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {
     "c": [
-     -98.5,
-     -28.4
+     -101.0,
+     -21.9
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {
     "c": [
-     -98.5,
-     -26.1
+     -101.0,
+     -19.6
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {
     "c": [
-     -96.3,
-     -33.0
+     -98.8,
+     -26.5
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {
     "c": [
-     -96.3,
-     -30.7
+     -98.8,
+     -24.2
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {
     "c": [
-     -96.3,
-     -28.4
+     -98.8,
+     -21.9
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {
     "c": [
-     -96.3,
-     -26.1
+     -98.8,
+     -19.6
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {
     "c": [
-     -94.1,
-     -33.0
+     -96.6,
+     -26.5
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {
     "c": [
-     -94.1,
-     -30.7
+     -96.6,
+     -24.2
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {
     "c": [
-     -94.1,
-     -28.4
+     -96.6,
+     -21.9
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {
     "c": [
-     -94.1,
-     -26.1
+     -96.6,
+     -19.6
     ],
     "L": 1.0,
     "W": 0.8,
     "h": 0.9,
     "a": 90,
     "mat": "paint_white",
-    "z0": 16.0,
+    "z0": 13.5,
     "top": "paint_white"
    },
    {

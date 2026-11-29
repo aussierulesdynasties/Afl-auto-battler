@@ -579,11 +579,11 @@ def concourse(col):
 
 def tower(mb, T):
     x, y = T['xy']; zt = T['top']; hh = T.get('head_h', 6.0); w = T.get('head_w', 7.0); zb = zt - hh
-    n = 12; r0, r1 = T.get('r_base', 0.9), T.get('r_top', 0.45)
+    n = 12; r0, r1 = T.get('r_base', 0.9), T.get('r_top', 0.45); z0 = T.get('z_base', 0.0)   # z_base: a mast standing on a roof
     for k in range(n):
         a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
         p = lambda a, r, z: (x + r * math.cos(a), y + r * math.sin(a), z)
-        oriented(mb, [p(a0, r0, 0), p(a1, r0, 0), p(a1, r1, zb + 1), p(a0, r1, zb + 1)], 'steel_galv',
+        oriented(mb, [p(a0, r0, z0), p(a1, r0, z0), p(a1, r1, zb + 1), p(a0, r1, zb + 1)], 'steel_galv',
                  np.array([math.cos(0.5 * (a0 + a1)), math.sin(0.5 * (a0 + a1)), 0]))
     f = np.array([-x, -y, 0.0]); f /= np.linalg.norm(f); s = np.array([-f[1], f[0], 0.0])
     tl = math.radians(T.get('tilt', 15)); up = np.array([0, 0, 1.0]) * math.cos(tl) - f * math.sin(tl); nr = np.cross(s, up)
