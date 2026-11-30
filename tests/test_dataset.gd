@@ -81,8 +81,9 @@ const TEAM_BOOKKEEPING_PREFIXES := ["d50_end_"]
 ## #2211 (a faster match engine) and #2230 (tail check) on top. Windows from a local
 ## run on the merged branch, Linux from its CI run.
 ## The centre-four first carrier (director, 2026-11-27) redrew it: Windows from a local run, Linux from run_on_github run 45968956250.
-## The ratings lock and Football DNA redrew it again, and the x2.5 synergy ramp (director 2026-11-29): Linux from a local run; Windows not yet retaken.
-const GOLDEN_SEASON := {"Windows": "9ed92c83f41cd9184d6e8b9910fccc14", "Linux": "bfa930473fbecbe7f0c554aa5d3ce830"}
+## The ratings lock and Football DNA redrew it again, and the x2.5 synergy ramp (director 2026-11-29): Linux from a local run;
+## Windows from a local run of Godot 4.7.2 on main at 196187c3 (2026-11-30, same value twice).
+const GOLDEN_SEASON := {"Windows": "a4032be2d515eaa6904ce7640aa90ed5", "Linux": "bfa930473fbecbe7f0c554aa5d3ce830"}
 
 ## A small league standing in for a legacy set until the 1990 files ship:
 ## 42 real players re-dated to a 1989 data season, a 1990 first season, and
