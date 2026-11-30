@@ -51,10 +51,10 @@ func _t(test: String, args := []) -> Variant:
 	return await Ran.one(self, test, args)
 
 
-func _career(club := CLUB) -> void:
+func _career(club := CLUB, seed := SUITE_SEED) -> void:
 	GameState.reset()
-	GameState.career_seed = SUITE_SEED
-	GameState.replay_seed = SUITE_SEED
+	GameState.career_seed = seed
+	GameState.replay_seed = seed
 	GameState.start_season(club, GameDB.club_list(club))
 	GameState.open_preseason()
 
@@ -558,9 +558,19 @@ func _test_practice_nudge() -> void:
 			and PreSeason.practice_move_line(0, 30, 1, "Carlton", 0) == "Holds its place after a 30-point practice win; Carlton sit just ahead",
 			"A club that held its place is never told its place was taken: the line names the club beside it and that club's own result")
 	# In a career: every club's practice margin is kept, and the ladder printed is the nudged one.
-	_career("MEL")
-	_to_papers()
-	var margins: Dictionary = GameState.preseason.get("practice_margins", {})
+	# The first of a few seeded careers in which some practice result earned a move
+	# (the 1 Dec 2026 ratings play the suite's own seed's practice round within 21
+	# points everywhere, which moves nobody and so proves nothing).
+	var margins: Dictionary = {}
+	for i in range(4):
+		_career("MEL", SUITE_SEED + i)
+		_to_papers()
+		margins = GameState.preseason.get("practice_margins", {})
+		var earned := false
+		for code in margins:
+			earned = earned or PreSeason.practice_shift(int(margins[code])) != 0
+		if earned:
+			break
 	var rec: Dictionary = GameState.papers_record()
 	var played := margins.size()
 	_check(played >= GameState.season.clubs.size() - 1 and margins.has("MEL"),
