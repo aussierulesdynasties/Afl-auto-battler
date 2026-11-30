@@ -2556,9 +2556,8 @@ def square_textures():
     y, x = np.mgrid[0:H, 0:W] / px
     t = y / 7.2
     img = np.array((92, 112, 134), float) + (np.array((176, 194, 210)) - np.array((92, 112, 134))) * (np.clip(0.6 - t, 0, 1)[..., None] / 0.6) ** 1.3   # round 18c: lighter, as the daytime photo's sky reflections
-    # D6: the 2024-25 day photo shows full-height panes; the joints at 2.4 and 4.8 m barely show (were dark bars)
-    jt = (np.abs(y - 2.4) < 0.04) | (np.abs(y - 4.8) < 0.04)
-    img[jt] = img[jt] * 0.65 + np.array((200, 202, 202)) * 0.35   # PC check 4: read as a dark line where the photo's is silver
+    # D6: the 2024-25 day photo shows full-height panes with no joints across them (were dark bars, then pale lines
+    # in PC check 5)
     img[(np.abs((y % 2.4) - 0.4) < 0.03)] += 30          # the lit ceiling line seen through each tier
     img += rng.normal(0, 2.0, (H, W, 1))
     _save("sq_glass", img); TILE["sq_glass"] = (4.6, 7.2)
@@ -2661,7 +2660,7 @@ def square_textures():
     # Letters fill the box's height as in the photo.
     sign_board("lm_sign_sq_marvel", "MARVEL", (166, 77, 72), 7.2, 2.6, 2.3, margin=0.45, frame=(140, 68, 62), letters=False)
     flat("lm_sign_sq_side", (128, 56, 52), noise=1.0); TILE["lm_sign_sq_side"] = (4.0, 4.0)       # the box's sides
-    flat("lm_sign_sq_lside", (222, 214, 210), noise=1.0); TILE["lm_sign_sq_lside"] = (4.0, 4.0)   # letters' sides
+    flat("lm_sign_sq_lside", (176, 172, 168), noise=1.0); TILE["lm_sign_sq_lside"] = (4.0, 4.0)   # letters' sides: the photo's returns read grey (PC check 5: near-white returns showed as pale slivers)
     # PC check 4: the photo's STADIUM letters are silver with deep, shaded returns
     flat("lm_sign_sq_sside", (128, 130, 130), noise=1.0); TILE["lm_sign_sq_sside"] = (4.0, 4.0)
     # round 18f (PC check: the planters read as smooth low mounds of flat pale green): the daytime photo's planters are
@@ -2997,7 +2996,8 @@ def stadium_square(g):
         sa, sb = s_let - 0.1 + 8.9 * k_ / 15, s_let - 0.1 + 8.9 * (k_ + 1) / 15
         fa, fb, ka, kb = _front(sa, -0.55), _front(sb, -0.55), _front(sa, -0.43), _front(sb, -0.43)
         g.poly("sq_mullion", [(fa[0], fa[1], 21.43), (fb[0], fb[1], 21.43), (fb[0], fb[1], 21.58), (fa[0], fa[1], 21.58)])
-        g.poly("sq_mullion", [(ka[0], ka[1], 21.43), (kb[0], kb[1], 21.43), (fb[0], fb[1], 21.43), (fa[0], fa[1], 21.43)])
+        # its underside bevelled up to the back (PC check 5: a flat underside rendered near black, the photo's is grey)
+        g.poly("sq_mullion", [(ka[0], ka[1], 21.55), (kb[0], kb[1], 21.55), (fb[0], fb[1], 21.43), (fa[0], fa[1], 21.43)])
         g.poly("sq_mullion", [(fa[0], fa[1], 21.58), (fb[0], fb[1], 21.58), (kb[0], kb[1], 21.58), (ka[0], ka[1], 21.58)])
     # No walk-in board here (person, 29 Nov: "remove the sign"; "i never asked for it to go where you put it"). The
     # 27 Nov ask was a board for a menu shot posed somewhere else; real photos show only the high sign. Do not restore.
@@ -3056,10 +3056,15 @@ def south_podium(g):
     zs, zg0, zg1, zr = POD_Z
     # round 18: the front is Stadium Square's (stadium_square, above); the roof follows its rounded line
     front = stadium_square(g)
+    # PC check 5: on the front line the roof's edge stood 0.3 m out through the leaning glass at 23.5 m and showed as
+    # a dark bar across it (the photo's glass runs clear to the fascia); the roof stops 0.5 m behind the front instead
+    P_, s_, N_, b_ = _square_line()
+    roof_front = [tuple(np.asarray(q) + N_[min(int(np.argmin(np.linalg.norm(P_ - np.asarray(q), axis=1))), len(N_) - 1)] * 0.5)
+                  for q in front]   # 0.5 m: under the top band (0.5 m deep), behind the glass (0.28 m in at 23.5 m)
     ring = [tuple(q) for q in front] + POD_IN
     a_ = sum(ring[i][0] * ring[(i + 1) % len(ring)][1] - ring[(i + 1) % len(ring)][0] * ring[i][1] for i in range(len(ring)))
     assert a_ > 0, "podium ring must run counter-clockwise"
-    g.cap("podium_roof", ring, zr)
+    g.cap("podium_roof", roof_front + POD_IN, zr)
     # the soffit under the slab, less the oval void in front of the atrium's balcony (its ceiling is at the band)
     P, s, N, brg = _square_line()
     u = (s - s[int(np.argmin(np.abs(brg - SQ_C)))]) / SQ_HALF
