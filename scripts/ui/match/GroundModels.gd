@@ -222,6 +222,11 @@ const SURROUNDS := {
 			"gums": "barossa_gums.glb", "far_land": "barossa_far.glb", "far": 16000.0},
 	"mcg": {"y": -0.03, "inner": 140.0, "colour": Color(0.45, 0.55, 0.27),
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			# gates.glb (tools/grounds/mcg/gates.py): the seven public gates, built to the 2022-26 photos
+			"models": ["gates.glb"],
+			# The ring lies on the real land: gates.glb's plazas follow it too, from the walls out (the model's own
+			# flat plaza, hidden in BACKDROP_HIDES, was 1.2-2 m under the real concourse and 5 m over the land south-west)
+			"follow_land": true,
 			"outer": 1024.0},   # the background scene takes over from 1,024 m (reduce.py inner=1024)
 	# Marvel Stadium in Docklands: Victoria Harbour, the Southern Cross rail yards, the streets and towers
 	# round it from OpenStreetMap (tools/grounds/marvel/surrounds.py), and the Bolte Bridge's towers and
@@ -2460,7 +2465,7 @@ static func backdrop(slug: String, base := "") -> Node3D:
 const BACKDROP_HIDES := {"adelaide": ["ao_ground"], "barossa": ["concourse"], "sky": ["concourse"],
 	"jiangwan": ["concourse"], "hands": ["concourse"], "blacktown": ["concourse_far"], "summit": ["concourse"],
 	"macpoint": ["concourse"], "waca": ["land", "road", "brick"], "bruce": ["g_ground"], "north_hobart": ["ground"],
-	"traeger": ["ground_dirt"]}
+	"traeger": ["ground_dirt"], "mcg": ["plaza"]}
 
 ## The backdrop's parts a horizon draws instead (tools/grounds/backdrop/horizon): the Blender scene's far terrain.
 const HORIZON_REPLACES := ["bg_far_terrain"]
