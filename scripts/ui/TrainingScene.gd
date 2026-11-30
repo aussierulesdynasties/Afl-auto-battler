@@ -693,7 +693,9 @@ func _pc_player(page: bool) -> Control:
 				var g := dev.find_child(g_name, true, false) as GridContainer
 				if g != null:
 					_pc_sheet(g, across, GameState.plan_for(p), {})
-	var hint := _trait_hint(p, true)
+	# The nearest Football DNA is a development note: the stats sheet takes
+	# every line of a small window without it.
+	var hint := null if stats else _trait_hint(p, true)
 	if hint != null:
 		foot.add_child(hint)
 	var res_line := _reserves_line(duty)

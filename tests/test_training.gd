@@ -624,6 +624,9 @@ func _test_old_plans_migrate() -> void:
 			nobody_manual = false
 	_check(nobody_manual, "Nobody loads on Manual")
 	f2["season_start_ov"] = int(Ovr.of(f2))
+	# Three 95s can read OVR 99 on the 1 Dec 2026 scale, where gains stop at
+	# potential: no ceiling here, so only the plan decides what he buys.
+	f2["potential"] = 0
 	var xp_before := int(f2["xp"])
 	GameState.apply_plan_to(f2)
 	_check(int(f2["xp"]) < xp_before, "His banked XP is spent under the new plan")

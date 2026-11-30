@@ -82,8 +82,11 @@ const DEFS := {
 			"text": "First to the ball more often straight off his ruckman's tap.",
 			"scout": "Reads the ruckman's tap."},
 	"leadership": {"label": "Leadership", "stat": "", "roles": [], "kind": "curated",
-			"text": "Lifts in his own contests in big games and last quarters.",
+			"text": "Lifts in his own contests in last quarters.",
 			"scout": "A leader who lifts when it matters."},
+	"big_game": {"label": "Big Game", "stat": "", "roles": [], "kind": "curated",
+			"text": "Lifts all match in big games: finals, his club's first game of the season, rivalry and marquee games, Gather Round and must-win games.",
+			"scout": "Made for the big stage."},
 	"torpedo": {"label": "Torpedo specialist", "stat": "", "roles": [], "kind": "curated",
 			"text": "Long bombs: extra ground on his long kicks, but less certain where they land.",
 			"scout": "Can roll a torpedo a long way."},
@@ -620,7 +623,7 @@ static func with_effect(key: String) -> String:
 	return "%s (%s)" % [label(key), does.trim_suffix(".").to_lower()]
 
 
-const PLURALS := {"lockdown": "Lockdown players", "leadership": "leaders", "time_and_space": "Time and space players",
+const PLURALS := {"lockdown": "Lockdown players", "leadership": "leaders", "big_game": "big-game players", "time_and_space": "Time and space players",
 		"evasion": "Evasion players", "stoppage_craft": "Stoppage Craft players", "basketball": "Basketball background players"}
 
 

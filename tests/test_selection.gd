@@ -706,8 +706,8 @@ func _test_merit_second_position() -> void:
 	# He has learned to play forward, and has a forward's best skills there: what
 	# the forward line's positions weigh and a defender's rating does not
 	# (goalkicking, forward craft) is 99. His rating at his own position is
-	# unchanged; his headline OVR is now his forward one (director 2026-11-28,
-	# decision 3), so without the merit pass he plays his own line, and only the
+	# unchanged and so is his headline OVR (his own position's, director 1 Dec
+	# 2026), so without the merit pass he plays his own line, and only the
 	# merit pass moves him forward. A midfielder would not do: a Mid-Forward's
 	# forward rating is his own.
 	spare["role2"] = "FWD"
@@ -723,9 +723,9 @@ func _test_merit_second_position() -> void:
 			for q in list:
 				if str(q["id"]) == str(g["id"]):
 					weakest = minf(weakest, Ratings.line_rating(q, "FWD"))
-	_check(int(Rating.ovr_at_own(spare)) == own_before and int(Ovr.of(spare)) == int(Ratings.line_rating(spare, "FWD"))
+	_check(int(Rating.ovr_at_own(spare)) == own_before and int(Ovr.of(spare)) == own_before
 			and Ratings.line_rating(spare, "FWD") > weakest,
-			"(setup) his own-position rating is unchanged (%d), his headline is his forward one (%d) and he rates above the weakest forward there (%.0f v %.0f)" % [
+			"(setup) his own-position rating is unchanged (%d), his headline is his own one (%d, director 1 Dec 2026) and he rates above the weakest forward there (%.0f v %.0f)" % [
 				int(Rating.ovr_at_own(spare)), int(Ovr.of(spare)), Ratings.line_rating(spare, "FWD"), weakest])
 	Ratings.merit_lines = false
 	var before := Ratings.select_22(list)

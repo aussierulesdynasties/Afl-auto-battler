@@ -307,12 +307,12 @@ func _test_breakouts() -> void:
 		p["id"] = "breaks_%d" % year
 		p["apos"] = "Midfielder"
 		for key in p["attr"]:
-			p["attr"][key] = 57      # reads about OVR 72, inside the breakout band
+			p["attr"][key] = 54      # reads about OVR 72, inside the breakout band
 		var was: Dictionary = (p["attr"] as Dictionary).duplicate()
 		if Growth.breakouts("AAA", [p], year).is_empty():
 			continue
 		found = true
-		var jump := int(p["attr"]["contested_ball"]) - 57
+		var jump := int(p["attr"]["contested_ball"]) - 54
 		shape_ok = jump >= 4 and jump <= 6 and (p["breakouts"] as Array).size() == 1
 		for key in Attributes.KEYS:
 			var moved := int(p["attr"][key]) - int(was[key])

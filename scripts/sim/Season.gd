@@ -723,6 +723,7 @@ func match_sim(home_code: String, away_code: String, match_seed: int,
 	CoachEffects.apply(away)
 	var sim := MatchSim.new(home, away, match_seed)
 	sim.finals_mode = is_final
+	sim.big_game = big_games(home_code, away_code, is_final)
 	# A weather_day (row 160) carries the forecast's odds and the day's turn;
 	# a bare condition holds all match.
 	sim.set_day(weather)
@@ -735,6 +736,79 @@ func match_sim(home_code: String, away_code: String, match_seed: int,
 		if plan != "":
 			sim.set_tactics(side, {"gameplan": plan})
 	return sim
+
+
+## Whether the current game is a big game for each side, [home, away]
+## (director, 1 Dec 2026, #2344): "1. finals 2. opening game of the season 3.
+## rival games 4. marquee games incl. gather round 5. any must win game".
+## A home-and-away game is read at round_index (the round being played).
+func big_games(home_code: String, away_code: String, is_final := false) -> Array:
+	if is_final:
+		return [true, true]
+	if round_index < 0 or round_index >= fixture.size():
+		return [false, false]
+	var both := Rivalries.are_rivals(home_code, away_code) or round_index == gather_round() \
+			or _first_marquee(home_code, away_code)
+	var out := []
+	for code in [home_code, away_code]:
+		var other := away_code if code == home_code else home_code
+		out.append(both or _first_game_of(code) == round_index or must_win(code, other))
+	return out
+
+
+## The first round of this season's fixture `code` plays in.
+func _first_game_of(code: String) -> int:
+	for ri in range(fixture.size()):
+		for m in fixture[ri]:
+			if str(m.get("home", "")) == code or str(m.get("away", "")) == code:
+				return ri
+	return -1
+
+
+## A marquee game (MarqueeGames), the pair's first meeting of the season.
+func _first_marquee(home_code: String, away_code: String) -> bool:
+	if MarqueeGames.tradition(home_code, away_code, year).is_empty():
+		return false
+	for ri in range(round_index):
+		for m in fixture[ri]:
+			var h := str(m.get("home", ""))
+			var a := str(m.get("away", ""))
+			if (h == home_code and a == away_code) or (h == away_code and a == home_code):
+				return false
+	return true
+
+
+## Rounds from the end of the home-and-away season in which a game can be a
+## must-win (director, 1 Dec 2026: "the last 3 rounds").
+const MUST_WIN_ROUNDS := 3
+
+
+## A must-win game for `code` (director, 1 Dec 2026, #2344): in the last
+## MUST_WIN_ROUNDS rounds, a loss leaves him no way into the finals (the
+## top finalists(), wildcard included) and a win keeps him alive. Read on
+## points alone: a club level on points is counted as one he can still pass.
+func must_win(code: String, _them := "") -> bool:
+	if not ladder.has(code) or round_index < fixture.size() - MUST_WIN_ROUNDS:
+		return false
+	var left := 0
+	for ri in range(round_index, fixture.size()):
+		for m in fixture[ri]:
+			if str(m.get("home", "")) == code or str(m.get("away", "")) == code:
+				left += 1
+	if left <= 0:
+		return false
+	var pts := int((ladder[code] as Dictionary).get("pts", 0))
+	return _clubs_above(code, pts + 4 * (left - 1)) >= finalists() \
+			and _clubs_above(code, pts + 4 * left) < finalists()
+
+
+## Clubs other than `code` already on more than `pts` points.
+func _clubs_above(code: String, pts: int) -> int:
+	var n := 0
+	for c in ladder:
+		if str(c) != code and int((ladder[c] as Dictionary).get("pts", 0)) > pts:
+			n += 1
+	return n
 
 
 ## Run matches side by side on background threads and wait for them all.

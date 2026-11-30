@@ -1666,10 +1666,11 @@ static func story_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 	var side := int(ev.get("side", 0))
 	var score: Array = ev.get("score", [0, 0])
 	var line_kind := ""
-	# A Leadership player's goal when he lifts: once a match for each side.
-	if kind == "goal" and str(ev.get("trait", "")) == "leadership" and not mem.has("big|%d" % side):
+	# A leader's goal in the last quarter, or a Big Game player's in a big
+	# game: once a match for each side.
+	if kind == "goal" and str(ev.get("trait", "")) in ["leadership", "big_game"] and not mem.has("big|%d" % side):
 		mem["big|%d" % side] = true
-		return "%s lifts when it matters." % who
+		return ("%s lives for the big stage." if str(ev["trait"]) == "big_game" else "%s lifts when it matters.") % who
 	# A goal from an intercept that takes the lead or levels it.
 	if kind == "goal" and ev.has("from_id") and str(ev["from_id"]) != str(ev.get("player_id", "")):
 		var before := int(score[side]) - 6

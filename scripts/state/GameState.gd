@@ -3867,6 +3867,7 @@ func _build_pending_sim() -> void:
 	CoachEffects.apply(away)
 	pending_sim = MatchSim.new(home, away, int(_pending_build["seed"]))
 	pending_sim.finals_mode = bool(_pending_build["finals"])
+	pending_sim.big_game = season.big_games(h, a, bool(_pending_build["finals"]))
 	pending_sim.extra_time_allowed = bool(_pending_build.get("extra_time", true))
 	pending_sim.set_day(_pending_build["weather"])
 	pending_sim.season_year = season.year

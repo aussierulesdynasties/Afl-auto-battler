@@ -60,6 +60,7 @@ sys.path.insert(0, HERE)
 
 import wheelo as W  # noqa: E402
 import model as M  # noqa: E402
+XMAX = M.XMAX
 
 sys.path.insert(0, os.path.join(ROOT, "tools", "legacy_1990s"))
 import build_start as B  # noqa: E402
@@ -97,15 +98,15 @@ RECIPES = {
     # possessions, pressure acts)"; pressure acts taken out 2026-11-29 (master
     # sign-off, #2344: "pressure acts are counted once (pressure only)").
     # Re-scaled in rate().
-    "endurance": [("TimeOnGround", 40), ("uncontested_poss", 30)],
+    "endurance": [("TimeOnGround", 85), ("uncontested_poss", 15)],
     "kicking": [("KickingEfficiency", 50), ("KickMetresGainedPerKick", 50)],
     "handballing": [("HandballEfficiency", 60), ("HandballMetresGained", 40)],
-    "marking": [("uncontested_marks", 100)],
+    "marking": [("key_marks", 50), ("ContestedMarks", 25), ("uncontested_marks", 25)],
     "contested_marking": [("ContestedMarks", 50), ("ContestOffensiveWinPercentage", 50)],
     "one_on_one": [("def_win", 50), ("Spoils", 30), ("OnePercenters", 20)],
     "contested_ball": [("ContestedPossessions", 30), ("GroundBallGets", 20), ("TotalClearances", 35),
                        ("ContestedPossessionRate", 15)],
-    "goalkicking": [("shot_quality", 100)],
+    "goalkicking": [("shot_quality", 50), ("Goals_Avg", 50)],
     "ruck": [("Hitouts", 35), ("HitoutsToAdvantage", 30), ("HitoutsWinPercentage", 20), ("TotalClearances", 15)],
     "vision": [("GoalAssists", 40), ("ScoreInvolvements", 25), ("ScoreLaunches", 15), ("Inside50s", 20)],
     "reading_play": [("Intercepts", 100)],
@@ -117,7 +118,7 @@ RECIPES = {
 # "inv" is less-is-better. The sample each shrinks over: games unless named.
 METRICS = {
     "TimeOnGround": "rate", "KickingEfficiency": "rate", "KickMetresGainedPerKick": "rate",
-    "HandballEfficiency": "rate", "HandballMetresGained": "count", "uncontested_marks": "count",
+    "HandballEfficiency": "rate", "HandballMetresGained": "count", "uncontested_marks": "count", "key_marks": "count",
     "ContestedMarks": "count", "ContestOffensiveWinPercentage": "rate", "def_win": "rate",
     "Spoils": "count", "OnePercenters": "count", "ContestedPossessions": "count", "GroundBallGets": "count",
     "TotalClearances": "count", "ContestedPossessionRate": "rate", "shot_quality": "rate",
@@ -149,7 +150,7 @@ SECOND_LINE_SET = {("MEL", "Koltyn", "Tholstrup"): "MID"}
 
 # Pressure acts out (director 2026-11-29, master sign-off #2344): they count
 # once, in Pressure.
-WORK_RATE = [("Bounces", 25), ("io50", 25), ("uncontested_poss", 20)]
+WORK_RATE = [("Bounces", 10), ("io50", 40)]
 
 SPEED_LO_KMH, SPEED_LO = 32.5, 70.0
 SPEED_HI_KMH, SPEED_HI = 36.0, 98.0
@@ -176,6 +177,8 @@ def inputs(r: dict) -> dict:
     m["games"] = g
     mk, cm = r.get("Marks"), r.get("ContestedMarks")
     m["uncontested_marks"] = None if mk is None or cm is None else max(0.0, mk - cm)
+    km = [r.get(x) for x in ("InterceptMarks", "MarksOnLead", "MarksInside50")]
+    m["key_marks"] = None if all(x is None for x in km) else sum(x or 0.0 for x in km)
     # A one-on-one percentage with no contests, or a hit-out win rate with
     # no hit-outs, says nothing: left out.
     off_n = (r.get("ContestOffensiveOneOnOnes") or 0.0) * g
@@ -270,7 +273,7 @@ class Season:
             x = v / hi if hi > 0 else 0.0
         else:
             x = (v - lo) / (hi - lo) if hi > lo else 0.5
-        x = max(0.0, min(1.0, x))
+        x = max(0.0, min(XMAX, x))
         return 1.0 - x if mode.endswith("inv") else x
 
 
@@ -767,6 +770,14 @@ def rate(players, missed, data_season: int, ref: dict | None = None):
     # reach 95–99 Endurance instead of capping out around 80". The 2nd and 98th
     # are over the start's players with 12+ games whose season kept a stat of
     # the blend; a value taken from 2026's averages is on that scale already.
+    _pm = defaultdict(list)
+    for p in rows:
+        if p["games"] >= M.NORM_GAMES and "endurance" not in p.get("filled", []):
+            _pm[p["pos"]].append(p["a01"]["endurance"])
+    _pm = {q: sum(v) / len(v) for q, v in _pm.items() if v}
+    for p in rows:
+        if "endurance" not in p.get("never", []) and p["pos"] in _pm:
+            p["a01"]["endurance"] = p["a01"]["endurance"] - _pm[p["pos"]]
     base = sorted(p["a01"]["endurance"] for p in rows
                   if p["games"] >= M.NORM_GAMES and "endurance" not in p.get("filled", []))
     if len(base) > 1:
@@ -774,7 +785,7 @@ def rate(players, missed, data_season: int, ref: dict | None = None):
         if ehi > elo:
             for p in rows:
                 if "endurance" not in p.get("never", []):
-                    p["a01"]["endurance"] = max(0.0, min(1.0, (p["a01"]["endurance"] - elo) / (ehi - elo)))
+                    p["a01"]["endurance"] = max(0.0, min(XMAX, (p["a01"]["endurance"] - elo) / (ehi - elo)))
     # Strength: weight for his height against the list's line, and contested
     # possessions where the season kept them.
     body = [p for p in rows if p["h"] and p["kg"]]
@@ -788,7 +799,7 @@ def rate(players, missed, data_season: int, ref: dict | None = None):
     for p in rows:
         parts = [] if p["a01"]["_cp"] is UNKEPT else [p["a01"]["_cp"]]
         if "w4h_kg" in p:
-            parts.append(max(0.0, min(1.0, (p["w4h_kg"] - rlo) / (rhi - rlo))))
+            parts.append(max(0.0, min(XMAX, (p["w4h_kg"] - rlo) / (rhi - rlo))))
         p["a01"]["strength"] = sum(parts) / len(parts) if parts else None
     fill("strength")
     # Work Rate: against what his position, height and weight usually
@@ -816,7 +827,7 @@ def rate(players, missed, data_season: int, ref: dict | None = None):
         rs = sorted(p["wr_res"] for p in base)
         wlo, whi = M._pct(rs, 0.02), M._pct(rs, 0.98)
         for p in rows:
-            p["a01"]["work_rate"] = max(0.0, min(1.0, (p["wr_res"] - wlo) / (whi - wlo)))
+            p["a01"]["work_rate"] = max(0.0, min(XMAX, (p["wr_res"] - wlo) / (whi - wlo)))
     else:
         for p in rows:
             p["a01"]["work_rate"] = None

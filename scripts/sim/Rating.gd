@@ -249,12 +249,19 @@ static func cut(_from_apos: String, _to_apos: String) -> float:
 
 
 ## The position a player of `own` counts as in a spot of `line`: the line's
-## closest to his own along ORDER ("The line decides"); a ruck, or a ruck
-## spot, his own line's first. An unknown line: his own.
+## closest to his own ("The line decides"): a key defender up forward is a key
+## forward and the other way round, a key player in the midfield a
+## Midfielder, anyone else the line's nearest along ORDER; a ruck, the line's
+## first. An unknown line: his own.
 static func spot_position(own: String, line: String) -> String:
 	var options: Array = LINE_POSITIONS.get(line, [])
 	if options.is_empty() or options.has(own):
 		return own
+	if own in ["Key Defender", "Key Forward"]:
+		match line:
+			"MID": return "Midfielder"
+			"FWD": return "Key Forward"
+			"DEF": return "Key Defender"
 	var i := ORDER.find(own)
 	var best := str(options[0])
 	if i < 0:
