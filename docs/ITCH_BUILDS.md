@@ -2,6 +2,8 @@
 
 Moved out of `docs/TODO.md` (2026-11-05) so it no longer loads into every session. Rows named here still live in `docs/TODO.md`.
 
+**Version renumber (director, 2026-11-30).** "i pushed a 1.0 release extremely prematurely, id like to revert to a 0.1.1 format". He chose to carry on from 0.1.12: every old build 1.0.x is now 0.1.(x+13), so 1.0.0 is 0.1.13, 1.0.22 is 0.1.35 and 1.0.23 is 0.1.36; the next build is 0.1.37. Older lines in this repo (this file, DIRECTOR_BIBLE, TODO, 3D_1_0_RELEASE) keep the 1.0.x numbers as written; read them through this mapping. The Android version code is now 20000 + major*10000 + minor*100 + patch (his choice, "Add 20000"), so 0.1.37 is 20137, above 1.0.23's 10023, and phones update over the top.
+
 
 The itch page runs the browser build of main as of the last upload (threaded browser build with SharedArrayBuffer on; live on 2026-11-27: 1.0.21, uploaded 24 Nov). There are no feature switches (director 2026-11-06, #1074): everything merged to main goes into the next build. A build is worth uploading only when a player can see a difference: the listed rows are merged, CI is green and the web build ran. Sessions push with butler and post a short devlog in football words (docs/ITCH_UPLOAD.md). He says when (2026-11-09, which ends the 2026-11-06 standing permission): no upload, version bump or devlog without his word, and a devlog with every upload. At least three changes a player can see, or one big one.
 

@@ -25,7 +25,7 @@ A channel named `windows` or `android` gets its platform tag on itch by itself. 
 
 The html5 channel can also take the Web build workflow's artifact: on GitHub, Actions, "Web build" (it builds main every night, and runs by hand on any branch), download `aussie-rules-dynasties-web` and unzip it once, so `index.html` is at the top next to `index.js`, `index.pck`, `index.wasm` and the two texture packs, `index.textures_pc.pck` and `index.textures_phone.pck`. A browser downloads only the pack its graphics draw with (`tools/web_texture_packs.py`, which both exports use). itch takes 200 MB a file and 500 MB in all; the workflow's summary shows every file against those limits.
 
-**Version number.** The version comes from `project.godot` `config/version` (the menu and Settings read it, and the Android and Windows exports use it); nothing else holds a copy, and `tools/check_version.py` fails CI if one appears. The butler `--userversion` is `<version>-<sha7>` (for example `0.1.13-60a1bd4`).
+**Version number.** The version comes from `project.godot` `config/version` (the menu and Settings read it, and the Android and Windows exports use it); nothing else holds a copy, and `tools/check_version.py` fails CI if one appears. The butler `--userversion` is `<version>-<sha7>` (for example `0.1.37-205c64a`).
 
 **Patch notes in the game.** The version-bump PR also adds the new version's lines to `data/patch_notes.json` (the menu shows them once per version; the `save_release` suite fails a bump without them). Same rules as the devlog below.
 
@@ -88,7 +88,7 @@ Send back: phone model, browser (Chrome or Safari) and what felt wrong.
 Testers send the director four things, by whatever channel he chooses (a message, an email, a form;
 nothing about how to reach him is stored in the game or the repo):
 
-1. **Build**: the small grey line at the bottom of the main menu, for example "Build 0.1.13 (a1b2c3d)".
+1. **Build**: the small grey line at the bottom of the main menu, for example "Build 0.1.37 (a1b2c3d)".
    Settings shows the same line as the version. It says exactly which upload they played.
 2. **Device and browser**: for example "Pixel 8, Chrome" or "iPhone 14, Safari" or "Windows, Edge".
 3. **What happened**: what they tapped, what they expected, what they saw. A screenshot helps.
