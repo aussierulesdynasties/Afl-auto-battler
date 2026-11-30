@@ -1108,8 +1108,10 @@ func _test_facts_without_options() -> void:
 	# Coast, sits mid-table in every line, so the Bulldogs (v Adelaide) stand in.
 	# On the rebuilt ratings (2026-11-26) Fremantle's, Collingwood, has no
 	# defender who reads the ball well enough to play loose and no top-ten
-	# player, so no fact names anyone: Geelong (v Melbourne) stands in.
-	for club in ["GEE", "WBD"]:
+	# player, so no fact names anyone: Geelong (v Melbourne) stands in. On the
+	# step 6.2 ratings (2026-12-01) Adelaide sits mid-table in every line with
+	# no top-ten player, so no fact at all: Carlton (v Port Adelaide) stands in.
+	for club in ["GEE", "CAR"]:
 		_reset()
 		_state.set_setting("seen_weekly_loop_intro", true)
 		_state.start_season(club, db.club_list(club))
