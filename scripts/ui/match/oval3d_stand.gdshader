@@ -134,7 +134,7 @@ void fragment() {
 		float fw = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
 		vec3 sky_w = mix(refl_horizon.rgb, refl_zenith.rgb, smoothstep(0.0, refl_curve, max(r_y, 0.0)));
 		sky_w = mix(sky_w, refl_cloud.rgb, refl_cover * 0.6 * smoothstep(0.0, 0.15, r_y));
-		EMISSION += sky_w * refl_energy * fw * wet_up * 0.8;
+		EMISSION += sky_w * refl_energy * fw * wet_up * 0.35;   // 0.8 read as a pale frosted film on the PC (pc3)
 	}
 	if (glass) {
 		float fr = 0.05 + 0.95 * pow(1.0 - nv, 5.0);

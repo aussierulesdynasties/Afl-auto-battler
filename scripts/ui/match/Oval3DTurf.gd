@@ -672,10 +672,44 @@ func _stadium_shadows() -> void:
 
 ## Is the ground's roof shut (GroundModels.ROOFS)? Its look is then the roof's lights (_indoor).
 func roof_on() -> bool:
-	if ground == "" or oval == null or not GroundModels.ROOFS.has(ground):
+	if ground == "" or oval == null or not GroundModels.ROOFS.has(ground) or outside_view:
 		return false
 	var gr := oval.find_child("Ground", true, false)
 	return gr != null and GroundModels.roof_shut(gr, ground)
+
+
+## The camera is outside a shut roof (the pre-game square, the helicopter): it sees the stadium under the real sky, so
+## the look is the open sky's, with the stadium's own shadows on the square, and the shut roof stands in the sun. Inside
+## it the roof's lamps light the bowl (_indoor); the two are never in one shot. The PC checks of 2026-11-30 (archive
+## marvel/lighting/pc1-pc3) showed the indoor look leaking outside (a tan square, a dark facade, no stadium shadow)
+## however the outside was relit, so the look now follows where the camera stands.
+var outside_view := false
+var _roof_box := AABB()
+
+
+func _check_view() -> void:
+	if ground == "" or oval == null or not GroundModels.ROOFS.has(ground) or not _applied:
+		return
+	var cam: Camera3D = oval.get("camera")
+	var gr := oval.find_child("Ground", true, false)
+	if cam == null or gr == null:
+		return
+	if _roof_box.size == Vector3.ZERO:
+		var first := true
+		for n in gr.find_children(str(GroundModels.ROOFS[ground]["shut"]) + "*", "", true, false):
+			for v: VisualInstance3D in n.find_children("*", "VisualInstance3D", true, false) + ([n] if n is VisualInstance3D else []):
+				var b: AABB = v.global_transform * v.get_aabb()
+				_roof_box = b if first else _roof_box.merge(b)
+				first = false
+		if first:
+			return
+	var p := cam.global_position
+	var inside := p.x > _roof_box.position.x and p.x < _roof_box.end.x and p.z > _roof_box.position.z \
+			and p.z < _roof_box.end.z and p.y < _roof_box.end.y
+	var out := not inside and GroundModels.roof_shut(gr, ground)
+	if out != outside_view:
+		outside_view = out
+		roof_changed()
 
 
 ## The roof was opened or shut (GroundModels.set_roof): the look again for the roof as it now is.
@@ -1136,6 +1170,7 @@ func _cloud_noise() -> NoiseTexture2D:
 
 func _process(dt: float) -> void:
 	_since += dt
+	_check_view()
 	_follow_blades()
 	var moved := false
 	for group in [oval.get("players"), oval.get("umpires")]:
