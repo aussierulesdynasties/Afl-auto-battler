@@ -604,6 +604,9 @@ func _indoor() -> void:
 ## overhead (the night's sky light and the bowl's spill do the rest). Otherwise the one sun lights both.
 const STREET_LIGHT := Color(1.0, 0.95, 0.88)   # the square's white LED poles (2024-25 night photos read white)
 const STREET_ENERGY := 0.18
+## The share of its light the outside keeps on a wet night, so the rain's open-up (EXPOSURE_WET) leaves it a little
+## darker than a clear night, not brighter.
+const WET_NIGHT_OUTSIDE := 0.85
 var outdoor: DirectionalLight3D
 
 
@@ -631,6 +634,10 @@ func _outdoor(day_sun: Dictionary) -> void:
 		var m := maxf(c.r, maxf(c.g, c.b))
 		outdoor.light_color = c / m
 		outdoor.light_energy = STREET_ENERGY * m
+		# a wet night's look opens up for the turf (EXPOSURE_WET); the street outside is no brighter for the rain
+		# (PC check pc5: the square in rain at night drew brighter than on a clear night, mean 49 against 42)
+		if weather == VignetteWeather.WET:
+			outdoor.light_energy *= WET_NIGHT_OUTSIDE
 		outdoor.shadow_enabled = false
 
 
@@ -999,6 +1006,13 @@ func _light_stands() -> void:
 		var c := env.ambient_light_color * env.ambient_light_energy
 		var off := Vector3(c.r * NIGHT_ROOF_TINT.x, c.g * NIGHT_ROOF_TINT.y, c.b * NIGHT_ROOF_TINT.z) - Vector3(c.r, c.g, c.b)
 		night_roof = [amb[0], amb[1], amb[2] + off, amb[3] + off, amb[4] + off]
+	# the outside under a wet night's open-up keeps the clear night's fill (the street light does the same, _outdoor)
+	var wet_night: Array = []
+	if _lamps and slot == VignetteKickoff.NIGHT and weather == VignetteWeather.WET and roof_amb.is_empty() \
+			and env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR:
+		var cw := env.ambient_light_color * env.ambient_light_energy * (1.0 - WET_NIGHT_OUTSIDE)
+		for k in amb.size():
+			wet_night.append(amb[k] - Vector3(cw.r, cw.g, cw.b))
 	for m in _stand_mats:
 		var own_amb: Array = roof_amb if m.has_meta("roof") and not roof_amb.is_empty() else amb
 		if m.has_meta("outside") and not out_amb.is_empty():
@@ -1008,6 +1022,8 @@ func _light_stands() -> void:
 		# the lamps off it read olive)
 		if m.has_meta("roof") and roof_amb.is_empty() and _lamps and slot == VignetteKickoff.NIGHT:
 			own_amb = night_roof
+		elif m.has_meta("outside") and wet_night.size() > 0:
+			own_amb = wet_night
 		m.set_shader_parameter("grey_out", INDOOR_ROOF_GREY if m.has_meta("roof") and not roof_amb.is_empty() else 0.0)
 		m.set_shader_parameter("top_light", _roof_top if m.has_meta("roof") and not roof_amb.is_empty() else Vector3.ZERO)
 		for k in AMB_KEYS.size():
