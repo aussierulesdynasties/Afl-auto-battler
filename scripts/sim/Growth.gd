@@ -102,7 +102,7 @@ static func xp_per_point(p: Dictionary) -> float:
 	var games := float(p.get("gm", 18.0))
 	var best := 0.0
 	var w := Rating.shares(p)
-	var lift := Rating.slope(Rating.raw_of(a, Rating.apos_of(p)))
+	var lift := Rating.slope(Rating.raw_of(a, Rating.apos_of(p)), Rating.apos_of(p))
 	for k in w:
 		if not a.has(k) or int(a[k]) >= 99:
 			continue

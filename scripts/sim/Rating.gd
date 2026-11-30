@@ -9,50 +9,51 @@ extends RefCounted
 ## Only player dictionaries come here. A snapshot that keeps an "overall" of
 ## its own (a match roster row, a draft read, a retirement or medical summary,
 ## a pick in the draft history) reads its own key.
-## Also the out-of-position cut (§2), which the match applies to Technical and
-## Footy IQ attributes. Kept free of every autoload.
+## Kept free of every autoload.
 
-const POSITIONS := ["Key Defender", "Gen. Defender", "Midfielder", "Mid-Forward", "Gen. Forward",
-		"Key Forward", "Ruck"]
+const POSITIONS := ["Key Defender", "Gen. Defender", "Midfielder", "Mid-Forward", "Forward-Mid",
+		"Gen. Forward", "Key Forward", "Ruck"]
 
-## The locked weights (director, #2344: weights B with the re-checked forward
-## weights, signed off 2026-11-29). Each position sums to 100. Durability
-## weighs 0 (priced in Worth).
+## The role weights (director, #2344, 1 Dec 2026: his per-weight notes,
+## recalculated; docs/RATING_REBUILD.md). Each position sums to 100.
+## Durability weighs 0 (priced in Worth). The two dual roles are blends
+## (BLENDS): a Mid-Forward (Mid/Fwd) is rated 70% as a Midfielder and 30% as
+## a Gen. Forward, a Forward-Mid (Fwd/Mid) the other way round (director, 1
+## Dec: "70/30"); their rows here are those blends, for the readers that
+## want one set of weights (Growth, the card's key attributes).
 const WEIGHTS := {
-	"Key Defender": {"one_on_one": 17, "reading_play": 17, "speed": 11, "handballing": 10, "contested_marking": 10, "strength": 8, "kicking": 8, "marking": 8, "pressure": 5, "discipline": 4, "endurance": 2},
-	"Gen. Defender": {"reading_play": 21, "speed": 14, "pressure": 11, "kicking": 11, "one_on_one": 7, "handballing": 7, "discipline": 6, "marking": 6, "vision": 6, "work_rate": 5, "contested_marking": 3, "endurance": 3},
-	"Midfielder": {"contested_ball": 21, "handballing": 12, "pressure": 12, "kicking": 11, "speed": 8, "marking": 7, "endurance": 7, "vision": 6, "work_rate": 5, "discipline": 4, "goalkicking": 4, "strength": 3},
-	"Mid-Forward": {"forward_craft": 18, "pressure": 12, "vision": 11, "contested_ball": 10, "kicking": 10, "speed": 10, "goalkicking": 9, "work_rate": 6, "marking": 5, "handballing": 4, "discipline": 3, "endurance": 2},
+	"Key Defender": {"one_on_one": 17, "reading_play": 17, "kicking": 11, "marking": 11, "strength": 11, "contested_marking": 10, "handballing": 8, "speed": 8, "pressure": 3, "discipline": 2, "endurance": 2},
+	"Gen. Defender": {"reading_play": 22, "pressure": 14, "one_on_one": 12, "kicking": 11, "marking": 10, "work_rate": 8, "speed": 6, "handballing": 5, "discipline": 4, "vision": 4, "contested_marking": 2, "endurance": 2},
+	"Midfielder": {"contested_ball": 24, "kicking": 14, "handballing": 11, "pressure": 11, "work_rate": 11, "speed": 8, "endurance": 7, "marking": 4, "strength": 3, "vision": 3, "discipline": 2, "goalkicking": 2},
+	"Mid-Forward": {"contested_ball": 16.8, "pressure": 13.1, "kicking": 12.2, "work_rate": 9.2, "speed": 8.3, "handballing": 7.7, "endurance": 5.5, "marking": 5.5, "forward_craft": 5.4, "goalkicking": 5.3, "vision": 4.2, "contested_marking": 2.4, "discipline": 2.3, "strength": 2.1},
+	"Forward-Mid": {"pressure": 15.9, "forward_craft": 12.6, "kicking": 9.8, "goalkicking": 9.7, "speed": 8.7, "marking": 7.5, "contested_ball": 7.2, "work_rate": 6.8, "vision": 5.8, "contested_marking": 5.6, "endurance": 3.5, "handballing": 3.3, "discipline": 2.7, "strength": 0.9},
 	"Gen. Forward": {"forward_craft": 18, "pressure": 18, "goalkicking": 13, "marking": 9, "speed": 9, "contested_marking": 8, "kicking": 8, "vision": 7, "work_rate": 5, "discipline": 3, "endurance": 2},
-	"Key Forward": {"contested_marking": 25, "forward_craft": 22, "goalkicking": 21, "marking": 12, "discipline": 6, "kicking": 5, "strength": 5, "endurance": 2, "pressure": 2},
-	"Ruck": {"ruck": 44, "work_rate": 13, "strength": 11, "contested_ball": 8, "pressure": 7, "discipline": 6, "contested_marking": 5, "endurance": 4, "handballing": 2}
+	"Key Forward": {"forward_craft": 25, "contested_marking": 22, "goalkicking": 22, "marking": 13, "strength": 8, "kicking": 5, "discipline": 2, "endurance": 2, "pressure": 1},
+	"Ruck": {"ruck": 29, "contested_ball": 15, "contested_marking": 10, "work_rate": 10, "handballing": 6, "kicking": 6, "vision": 6, "endurance": 5, "marking": 5, "pressure": 4, "strength": 4}
 }
 
-## Out of position (§2, director 2026-11-25): the share taken off his
-## Technical and Footy IQ attributes while he plays at another AFL position.
-## 5% a step along KD, GD, Mid, Mid-Fwd, Gen Fwd, KF; into or out of the ruck
-## 25%; KD to KF or KF to KD (swingman) 10%; KD or KF moved to Mid 20%.
-## Rows are where he is from, columns where he plays (POSITIONS order).
-const OUT_OF_POSITION := {
-	"Key Defender": [0, 5, 20, 15, 20, 10, 25],
-	"Gen. Defender": [5, 0, 5, 10, 15, 20, 25],
-	"Midfielder": [10, 5, 0, 5, 10, 15, 25],
-	"Mid-Forward": [15, 10, 5, 0, 5, 10, 25],
-	"Gen. Forward": [20, 15, 10, 5, 0, 5, 25],
-	"Key Forward": [10, 20, 20, 10, 5, 0, 25],
-	"Ruck": [25, 25, 25, 25, 25, 25, 0],
-}
+## The dual roles: [main position, second position]. His OVR is
+## BLEND_MAIN of his OVR at the first and the rest of his OVR at the second.
+const BLENDS := {"Mid-Forward": ["Midfielder", "Gen. Forward"], "Forward-Mid": ["Gen. Forward", "Midfielder"]}
+const BLEND_MAIN := 0.7
+
+## No out-of-position cut (director ruling on #2344, 30 Nov 2026: OVR and play
+## are attribute-driven, no out-of-position tax). A player in another line
+## plays with his own attributes. The order is only used to find the closest
+## position of a line (spot_position).
+const ORDER := ["Key Defender", "Gen. Defender", "Midfielder", "Mid-Forward", "Forward-Mid",
+		"Gen. Forward", "Key Forward"]
 
 ## His line is his AFL position's (§2, Lines).
 const LINE_OF := {"Key Defender": "DEF", "Gen. Defender": "DEF", "Midfielder": "MID", "Mid-Forward": "MID",
-		"Gen. Forward": "FWD", "Key Forward": "FWD", "Ruck": "RUCK"}
+		"Forward-Mid": "FWD", "Gen. Forward": "FWD", "Key Forward": "FWD", "Ruck": "RUCK"}
 
 ## The positions a spot in each line can count as (director 2026-11-25,
 ## question box: "The line decides"): whichever is closest to his own.
 const LINE_POSITIONS := {
 	"DEF": ["Key Defender", "Gen. Defender"],
-	"MID": ["Midfielder", "Mid-Forward"],
-	"FWD": ["Mid-Forward", "Gen. Forward", "Key Forward"],
+	"MID": ["Midfielder", "Mid-Forward", "Forward-Mid"],
+	"FWD": ["Mid-Forward", "Forward-Mid", "Gen. Forward", "Key Forward"],
 	"RUCK": ["Ruck"],
 }
 
@@ -61,24 +62,15 @@ const LINE_POSITIONS := {
 const KEY_POS_CM := 191.0
 
 
-## His headline OVR, or `fallback` when he has no attributes: the best of
-## his OVR at his AFL position and his OVR in each second or learned line
-## (director 2026-11-28, decision 3: "best OVR across his eligible (apos /
-## role2 / learned) positions only (never an unplayed line)"). A Unicorn's
-## extra lines are not among them. Selection still rates him at the slot
-## (at_line). Example: Peter Wright, Ruck 47 with a second line forward,
-## reads 64, his Key Forward OVR.
+## His headline OVR, or `fallback` when he has no attributes: his OVR at his
+## AFL position (his role), the number the director's list signs off (#2344,
+## 1 Dec 2026). His OVR in a second or learned line is on his card
+## (line_ovrs) and is what selection reads there (at_line).
 static func ovr(p: Dictionary, fallback: Variant = null) -> Variant:
 	var a: Dictionary = p.get("attr", {})
 	if a.is_empty():
 		return fallback
-	var own := apos_of(p)
-	var best := of_attrs(a, own)
-	if str(p.get("role2", "")) == "" and (p.get("learned", []) as Array).is_empty():
-		return best
-	for line in second_lines(p):
-		best = maxi(best, best_in_line(a, str(line)))
-	return best
+	return of_attrs(a, apos_of(p))
 
 
 ## His OVR at his own AFL position only (the position of record), or
@@ -151,21 +143,27 @@ static func at(p: Dictionary, apos: String) -> int:
 	return of_attrs(p.get("attr", {}), apos)
 
 
-## The OVR scale (director, master sign-off on #2344, 2026-11-29): one shared
-## league slope, each position on its own average. OVR = 70 + K x (weighted
-## sum - MU[position]), rounded, within 25-99. MU is the mean weighted sum of
-## that position's 2026 regulars (8+ games) on the locked weights; a position's
-## average regular reads 70 and every position climbs at the same rate.
-## Example: Max Gawn's Ruck sum of 74.4 reads 70 + 1.15 x 20.0 = 93.
+## The OVR scale (director, master sign-off on #2344, 2026-11-29; weights and
+## averages re-set 1 Dec 2026): one shared league slope, each position on its
+## own average. OVR = 70 + K x FACTOR x (weighted sum - MU[position]),
+## rounded, within 25-99. MU is the mean weighted sum of that position's 2026
+## regulars on these weights; a position's average regular reads 70. A Key
+## Forward climbs at 0.80 of the slope (director, 30 Nov: key forwards were
+## over-rated). A dual role (BLENDS) reads the blend of his two OVRs.
+## Example: Max Gawn's Ruck sum of 66.3 reads 70 + 1.15 x 17.4 = 90.
 const K := 1.15
-const MU := {"Key Defender": 59.9539, "Gen. Defender": 55.9041, "Midfielder": 54.9042, "Mid-Forward": 49.8573,
-		"Gen. Forward": 48.9361, "Key Forward": 59.5533, "Ruck": 54.3793}
+const MU := {"Key Defender": 55.9478, "Gen. Defender": 48.3399, "Midfielder": 51.5208, "Mid-Forward": 49.7534,
+		"Forward-Mid": 47.3968, "Gen. Forward": 45.6293, "Key Forward": 60.8762, "Ruck": 48.907}
+const FACTOR := {"Key Forward": 0.8}
 const OVR_MIN := 25.0
 const OVR_MAX := 99.0
 
 
 ## The OVR these attributes make at `apos`.
 static func of_attrs(a: Dictionary, apos: String) -> int:
+	if BLENDS.has(apos):
+		var pair: Array = BLENDS[apos]
+		return int(round(BLEND_MAIN * of_attrs(a, str(pair[0])) + (1.0 - BLEND_MAIN) * of_attrs(a, str(pair[1]))))
 	return int(round(stretch(raw_of(a, apos), apos)))
 
 
@@ -180,17 +178,17 @@ static func raw_of(a: Dictionary, apos: String) -> float:
 
 ## The OVR (unrounded) a weighted sum reads at `apos`.
 static func stretch(raw: float, apos := "Midfielder") -> float:
-	return clampf(70.0 + K * (raw - float(MU.get(apos, MU["Midfielder"]))), OVR_MIN, OVR_MAX)
+	return clampf(70.0 + slope(raw, apos) * (raw - float(MU.get(apos, MU["Midfielder"]))), OVR_MIN, OVR_MAX)
 
 
 ## The weighted sum at `apos` that reads `ovr` (the scale run backwards).
 static func unstretch(ovr: float, apos := "Midfielder") -> float:
-	return float(MU.get(apos, MU["Midfielder"])) + (ovr - 70.0) / K
+	return float(MU.get(apos, MU["Midfielder"])) + (ovr - 70.0) / slope(0.0, apos)
 
 
-## OVR a weighted point is worth: K at every level and position.
-static func slope(_raw := 0.0) -> float:
-	return K
+## OVR a weighted point is worth at `apos`: K, times its FACTOR.
+static func slope(_raw := 0.0, apos := "Midfielder") -> float:
+	return K * float(FACTOR.get(apos, 1.0))
 
 
 ## These attributes moved evenly, whole points, every one but Discipline
@@ -244,41 +242,33 @@ static func apos_of(p: Dictionary) -> String:
 	return "Midfielder"
 
 
-## The out-of-position cut, 0..0.25, for a player of `from_apos` playing at
-## `to_apos`.
-static func cut(from_apos: String, to_apos: String) -> float:
-	var row = OUT_OF_POSITION.get(from_apos)
-	var i := POSITIONS.find(to_apos)
-	if row == null or i < 0:
-		return 0.0
-	return float(row[i]) / 100.0
+## The out-of-position cut: none (ORDER: no out-of-position tax). Kept so
+## the readers that ask stay simple.
+static func cut(_from_apos: String, _to_apos: String) -> float:
+	return 0.0
 
 
 ## The position a player of `own` counts as in a spot of `line`: the line's
-## closest to his own ("The line decides"), except that a key defender or
-## key forward anywhere in the midfield is a Midfielder (director
-## 2026-11-25, question box: "20%, as you ruled"). An unknown line: his own.
+## closest to his own along ORDER ("The line decides"); a ruck, or a ruck
+## spot, his own line's first. An unknown line: his own.
 static func spot_position(own: String, line: String) -> String:
 	var options: Array = LINE_POSITIONS.get(line, [])
 	if options.is_empty() or options.has(own):
 		return own
-	if line == "MID" and own in ["Key Defender", "Key Forward"]:
-		return "Midfielder"
+	var i := ORDER.find(own)
 	var best := str(options[0])
+	if i < 0:
+		return best
 	for o in options:
-		if cut(own, str(o)) < cut(own, best):
+		var j := ORDER.find(str(o))
+		if j >= 0 and absi(j - i) < absi(ORDER.find(best) - i):
 			best = str(o)
 	return best
 
 
-## The cut he plays under in a spot of `line` (the match-day copy's "role"):
-## none in his position's lines, his second line or a learned one (decision
-## 2), else his own position's cut to the spot.
-static func line_cut(p: Dictionary, line: String) -> float:
-	if uncut_lines(p).has(line):
-		return 0.0
-	var own := apos_of(p)
-	return cut(own, spot_position(own, line))
+## The cut he plays under in a spot of `line`: none (ORDER).
+static func line_cut(_p: Dictionary, _line: String) -> float:
+	return 0.0
 
 
 ## His position's weights as shares of 1: each attribute's part of his OVR.
@@ -298,24 +288,15 @@ static func line_weighs(line: String, key: String) -> bool:
 	return false
 
 
-## His OVR in a spot of `line`: the position the spot counts as
-## (spot_position), with his Technical and Footy IQ attributes at (1 - cut)
-## (blueprint: AI selection uses "OVR at the slot"; out of position cuts those
-## two groups only). In his own line, his OVR there; in a second or learned
-## line, his best OVR at the line's positions with no cut (decision 2).
+## His OVR in a spot of `line`: in a second or learned line, his best OVR at
+## the line's positions; otherwise his OVR at the position the spot counts as
+## (spot_position), with no out-of-position cut (blueprint: AI selection uses
+## "OVR at the slot").
 static func at_line(p: Dictionary, line: String) -> int:
 	var a: Dictionary = p.get("attr", {})
 	if second_lines(p).has(line):
 		return best_in_line(a, line)
-	var own := apos_of(p)
-	var spot := spot_position(own, line)
-	var c := cut(own, spot)
-	if c <= 0.0:
-		return of_attrs(a, spot)
-	var played := a.duplicate()
-	for k in Attributes.TECHNICAL + Attributes.FOOTY_IQ:
-		played[k] = float(a.get(k, 0)) * (1.0 - c)
-	return of_attrs(played, spot)
+	return of_attrs(a, spot_position(apos_of(p), line))
 
 
 ## His line, from his AFL position.

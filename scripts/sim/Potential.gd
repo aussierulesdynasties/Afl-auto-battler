@@ -212,7 +212,7 @@ static func outlook(p: Dictionary, years: int) -> Array:
 		var raw := 0.0
 		for k in w:
 			raw += float(w[k]) * Growth.season_change(str(k), age, fine) / 100.0
-		var d := raw * Rating.slope(Rating.unstretch(r))
+		var d := raw * Rating.slope(Rating.unstretch(r, Rating.apos_of(p)), Rating.apos_of(p))
 		if d > 0.0 and r >= pot:
 			d = 0.0
 		var g := 0.0
