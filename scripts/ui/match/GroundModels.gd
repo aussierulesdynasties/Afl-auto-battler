@@ -422,6 +422,10 @@ const ROOFS := {"marvel": {"shut": "roofshut", "open": "roofopen",
 ## (PC check of round 17b: lit by the key light through the roof they read tan with bright white trusses, where
 ## the 2019 roof-shut photo shows a dark charcoal underside with only the lamp banks bright).
 const ROOF_LAYER := 1 << 17
+## The visual layer of what stands outside a ground whose roof moves (ROOFS): its gates, the buildings, bridges and
+## land round it, its background scene. The lamps that light the bowl (a shut roof's, an open roof's rim lamps at
+## night) leave it out, and it keeps the day's sun, or a street's dim light at night (Oval3DTurf._outdoor).
+const OUTSIDE_LAYER := 1 << 16
 
 ## Models that carry their colours on the vertices (glTF COLOR_0) under a tiling detail texture.
 ## Godot's glTF reader keeps the colours but does not paint with them, so the loader turns that on.
@@ -712,6 +716,7 @@ static func instantiate(slug: String, base := "") -> Node3D:
 	slice_big_meshes(root, SLICE_AT.get(slug, [SLICE_OVER, SLICES]))
 	var fit: Array = FIT.get(slug, [0.0, 0.0])
 	_add_seats(root, dir, Vector2(float(fit[0]), float(fit[1])))
+	var inside := root.get_child_count()
 	if ROOFS.has(slug):
 		for pre: String in ROOFS[slug].get("under", []):
 			for n in root.find_children(pre + "*", "VisualInstance3D", true, false):
@@ -728,7 +733,20 @@ static func instantiate(slug: String, base := "") -> Node3D:
 		for n: String in BACKDROP_HIDES.get(slug, []):   # the model's own ground, where the scene's takes over
 			for mi in root.find_children(n + "*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).visible = false
+	if ROOFS.has(slug):
+		var kids := root.get_children()
+		for i in range(inside, kids.size()):
+			_mark_outside(kids[i])
 	return root
+
+
+## `n` and everything under it stand outside the bowl (OUTSIDE_LAYER).
+static func _mark_outside(n: Node) -> void:
+	n.set_meta("outside", true)
+	if n is VisualInstance3D:
+		n.layers = (n.layers & ~1) | OUTSIDE_LAYER
+	for c in n.get_children():
+		_mark_outside(c)
 
 
 ## A ring of parkland round the model (SURROUNDS): grass with a broad mottle, unlit by
@@ -2359,11 +2377,19 @@ static func set_roof(root: Node, slug: String, shut: bool) -> void:
 			n.visible = not shut
 	# Under the shut roof no sun reaches the ground: the roof's lights light it evenly, so nothing of
 	# the stadium throws a sun shadow on the field or the stands. Open, its shadows come back.
+	stadium_shadows(root, not shut)
+
+
+## Does the stadium on `root` throw shadows? Off under lamps that ring the bowl (a shut roof's, or an open roof's rim
+## lamps at night): lit from every side, no stand or roof shades the field. On, as built, under the sun.
+static func stadium_shadows(root: Node, on: bool) -> void:
 	for n in root.find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D
+		if g.has_meta("outside"):
+			continue
 		if not g.has_meta("roof_cast"):
 			g.set_meta("roof_cast", g.cast_shadow)
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if shut else g.get_meta("roof_cast")
+		g.cast_shadow = g.get_meta("roof_cast") if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Is ground `slug`'s roof shut on `root`?

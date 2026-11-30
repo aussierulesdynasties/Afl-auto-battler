@@ -90,7 +90,7 @@ static func time_from(now) -> String:
 		return NIGHT
 	if word.contains("twi") or word.contains("dusk"):
 		return TWILIGHT
-	if word.contains("day") or word.contains("afternoon") or word.contains("arvo"):
+	if word.contains("day") or word.contains("afternoon") or word.contains("arvo") or word.contains("morning"):
 		return DAY
 	return NIGHT
 

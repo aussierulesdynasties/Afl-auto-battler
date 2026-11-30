@@ -381,11 +381,11 @@ func _setup_3d() -> void:
 	_tv = load(BROADCAST_SCRIPT).new(_oval3d)
 	# The turf and light for the day, as the flat oval and the vignettes draw it.
 	_sun = null
-	if time_override != "":
+	if time_override != "" and not time_override in VignetteKickoff.DAY_TIMES:
 		_oval3d.turf.apply(weather, time_of_day(weather))
 	else:
 		# The real sun over the ground from the bounce (plan 2a.4): the light moves with the clock.
-		_sun = load(SUN_CLOCK_SCRIPT).for_match(_oval3d.ground, str(result.get("label", "")), time_of_day(weather))
+		_sun = load(SUN_CLOCK_SCRIPT).for_match(_oval3d.ground, str(result.get("label", "")), hour_of_day(weather))
 		_oval3d.turf.follow_clock(weather, _sun)
 	_make_paint_3d()
 	_oval3d.set_ends(end_sign(period))
@@ -2722,7 +2722,15 @@ var time_override := ""
 var _sun = null  # an Oval3DSunClock
 
 func time_of_day(weather := "") -> String:
-	return time_override if time_override != "" else OvalStadium.time_of_day(weather)
+	return OvalStadium.time_from(time_override) if time_override != "" else OvalStadium.time_of_day(weather)
+
+
+## The match's time of day for its sun (VignetteKickoff.TIMES): a day match is morning, early or mid afternoon.
+func hour_of_day(weather := "") -> String:
+	if time_override in VignetteKickoff.TIMES:
+		return time_override
+	var tod := time_of_day(weather)
+	return VignetteKickoff.now_time(weather) if tod == VignetteKickoff.DAY and time_override == "" else tod
 
 
 ## Which way the breeze blows along the ground as it is drawn now, +1 or -1 on the

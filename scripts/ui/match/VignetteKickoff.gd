@@ -15,6 +15,16 @@ const DAY := "day"
 const TWILIGHT := "twilight"
 const NIGHT := "night"
 const SLOTS := [DAY, TWILIGHT, NIGHT]
+## The director's five times of day (2026-11-30: "morning, early afternoon, mid afternoon, dusk/twilight, night" at
+## every ground). A day match is one of the first three, as often as each ground's day games really start then
+## (kickoff_by_venue.json "day_times"); the light is the day look under the sun of that hour (Oval3DSunClock.KICKOFF).
+const MORNING := "morning"
+const EARLY_AFTERNOON := "early_afternoon"
+const MID_AFTERNOON := "mid_afternoon"
+const DAY_TIMES := [MORNING, EARLY_AFTERNOON, MID_AFTERNOON]
+const TIMES := [MORNING, EARLY_AFTERNOON, MID_AFTERNOON, TWILIGHT, NIGHT]
+## Capture tools and tests only: draw this time of day ("" = the match's); it sets the slot too.
+static var forced_time := ""
 
 ## Capture tools and tests only: draw this slot instead of the match's ("" = the match's).
 static var forced_slot := ""
@@ -96,8 +106,50 @@ static func use_match(res: Dictionary, ground := "") -> void:
 	key = key_of(seed_n, label, home, away)
 
 
+## The slot a time of day is drawn in: the three day times are day.
+static func slot_of_time(t: String) -> String:
+	return DAY if t in DAY_TIMES else (t if t in SLOTS else NIGHT)
+
+
+## A match's time of day: its slot, and for a day match which part of the day, by the ground's own split of its day
+## games (else the league's). Same match, same time, from its own generator.
+static func time_of(ground: String, weather: String, match_key: int, match_label := "") -> String:
+	var s := slot(ground, weather, match_key, match_label)
+	if s != DAY:
+		return s
+	var d := data()
+	var share := shares(ground)
+	var split: Dictionary = share.get("day_times", (d.get("default", {}) as Dictionary).get("day_times", {}))
+	var total := 0.0
+	for t in DAY_TIMES:
+		total += float(split.get(t, 0.0))
+	if total <= 0.0:
+		return EARLY_AFTERNOON
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([match_key, "day_time"])
+	var roll := rng.randf() * total
+	for t in DAY_TIMES:
+		roll -= float(split.get(t, 0.0))
+		if roll < 0.0:
+			return t
+	return MID_AFTERNOON
+
+
+## The time of day to draw now: the forced one, else the match's, else night.
+static func now_time(weather: String) -> String:
+	if forced_time != "":
+		return forced_time
+	if forced_slot != "":
+		return EARLY_AFTERNOON if forced_slot == DAY else forced_slot
+	if not has_match:
+		return NIGHT
+	return time_of(venue, weather, key, label)
+
+
 ## The slot to draw now, in this weather: the forced one, else the match's, else night.
 static func now(weather: String) -> String:
+	if forced_time != "":
+		return slot_of_time(forced_time)
 	if forced_slot != "":
 		return forced_slot
 	if not has_match:

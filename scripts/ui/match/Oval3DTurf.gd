@@ -102,6 +102,10 @@ func _init(p_oval: Node3D, p_mat: ShaderMaterial, p_env: Environment, p_sun: Dir
 	tower = DirectionalLight3D.new()
 	tower.shadow_enabled = false
 	tower.visible = false
+	outdoor = DirectionalLight3D.new()
+	outdoor.name = "Outdoor"
+	outdoor.light_cull_mask = GroundModels.OUTSIDE_LAYER
+	outdoor.visible = false
 	_wear = Image.create(WEAR_W, WEAR_H, false, Image.FORMAT_RGBA8)
 	_thin.resize(WEAR_W * WEAR_H)
 	_churn.resize(WEAR_W * WEAR_H)
@@ -117,6 +121,7 @@ func _init(p_oval: Node3D, p_mat: ShaderMaterial, p_env: Environment, p_sun: Dir
 func _ready() -> void:
 	oval.add_child(fill)
 	oval.add_child(tower)
+	oval.add_child(outdoor)
 	_make_blades()
 
 
@@ -205,6 +210,11 @@ func apply(p_weather: String, p_slot: String) -> void:
 	slot = p_slot if p_slot in VignetteKickoff.SLOTS else VignetteKickoff.NIGHT
 	_applied = true
 	_roof_top = Vector3.ZERO
+	# A rainy day shuts a roof that moves (director, 2026-11-30: "on a rainy day the marvel roof is always shut").
+	if weather == VignetteWeather.WET and ground != "" and oval != null and GroundModels.ROOFS.has(ground):
+		var gr := oval.find_child("Ground", true, false)
+		if gr != null and not GroundModels.roof_shut(gr, ground):
+			GroundModels.set_roof(gr, ground, true)
 	var indoor := roof_on()
 	# No rain falls under a shut roof (the condition still counts in the match; only its look stays outside).
 	var wet := weather == VignetteWeather.WET and not indoor
@@ -274,11 +284,18 @@ func apply(p_weather: String, p_slot: String) -> void:
 		_sky_light(hot)
 		if slot == VignetteKickoff.TWILIGHT:
 			_late_game()
-		if wet:
+		# rain outside a shut roof still clouds the sky over the square (the roof keeps only the bowl dry)
+		if weather == VignetteWeather.WET:
 			_cloud_light()
 	_set_towers(TOWERS_ON.get(slot, 0.0))
+	# Lamps that ring the bowl light it: a shut roof's at any hour, and at night the same lamps on the rim of an open
+	# roof (Marvel: its lights hang on the roof's inner edge, there are no towers), under the night sky.
+	_lamps = indoor or (slot == VignetteKickoff.NIGHT and GroundModels.ROOFS.has(ground))
+	var day_sun := _light(sun) if slot != VignetteKickoff.NIGHT else {}
 	if indoor:
 		_indoor()
+	_outdoor(day_sun)
+	_stadium_shadows()
 	# The exposure, set by the brightness of open grass (rule 2.81): each look's grass near a fine
 	# day's, as a broadcast camera opens up in poorer light.
 	var exposure: float = EXPOSURE[VignetteKickoff.DAY if indoor else slot]
@@ -344,7 +361,7 @@ const HAZE_DENSITY := 3.0e-5
 
 
 func _haze() -> void:
-	if weather == VignetteWeather.WET:
+	if weather == VignetteWeather.WET and not roof_on():   # under a shut roof no rain's grey is drawn (apply's wet)
 		return
 	var sm: ShaderMaterial = env.sky.sky_material if env.sky != null else null
 	if sm == null or env.background_mode != Environment.BG_SKY:
@@ -401,7 +418,7 @@ func _tone_to_film() -> void:
 	var adj := env.adjustment_enabled
 	film.set_shader_parameter("grade", Vector3(env.adjustment_brightness if adj else 1.0,
 			env.adjustment_contrast if adj else 1.0, env.adjustment_saturation if adj else 1.0))
-	film.set_shader_parameter("balance", BALANCE.get(slot, Vector3.ONE))
+	_balance()
 	film.set_shader_parameter("broadcast", broadcast)
 	_sky_tint()
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
@@ -413,6 +430,14 @@ func _tone_to_film() -> void:
 ## and blue gains on the drawn light, found by tools/visual/capture_tv_colour.gd calibrate so a grey
 ## card lying on the open turf comes out grey. The sky light, the grass's bounce and the towers
 ## otherwise leave the whole picture blue-green (grass near (2, 49, 4), the card (21, 55, 57)).
+## Under a shut roof the camera is balanced for the roof's lamps, the same at any hour: the day's balance, as every
+## approved shut-roof check was drawn (apply at the day slot). Following the clock left it on the night's warm balance
+## (red x1.23), which cast the bowl and the square outside peach (2026-11-30).
+func _balance() -> void:
+	if film != null:
+		film.set_shader_parameter("balance", BALANCE.get(VignetteKickoff.DAY if roof_on() else slot, Vector3.ONE))
+
+
 const BALANCE := {"day": Vector3(0.948, 1.0, 1.052), "twilight": Vector3(0.926, 1.0, 0.978), "night": Vector3(1.229, 1.0, 0.931)}
 ## How bright the turf is drawn once its colour is read right (oval3d_ground.gdshader's
 ## true_colour): the grass's colour was turned to linear twice, which made it near black-green;
@@ -438,7 +463,10 @@ func _sky_tint() -> void:
 
 ## AgX exposure for each time of day, and the factor a wet day adds (measured with
 ## tools/visual/capture_turf3d.gd: open grass in each look against the fine day's).
-const EXPOSURE := {"day": 1.0, "twilight": 2.81, "night": 1.91}
+## The late game's 2.81 was read off grass in the stands' shade on the far wing (at its 22 degree sun a stand shades
+## about 25 m of it); in the open it blew the sunlit stands, and the squares outside, to white (Marvel, 2026-11-30, at
+## mid afternoon and dusk). It now opens up as the day look does for the same sun (OPEN_UP "day" at 22 degrees).
+const EXPOSURE := {"day": 1.0, "twilight": 1.5, "night": 1.91}
 const EXPOSURE_BROADCAST := {"night": 0.72}
 ## The towers' light on a wet day or twilight, lit early under the cloud (the night's are 1.6 and 0.5).
 const WET_DAY_TOWERS := 0.35
@@ -538,7 +566,13 @@ func _indoor() -> void:
 	if sun.visible and slot != VignetteKickoff.NIGHT:
 		_roof_top = Vector3(sun.light_color.r, sun.light_color.g, sun.light_color.b) * sun.light_energy
 	if env.sky == null:
+		# the lamps' look reads the sky's light (_light_stands), but at night the dark backdrop stays behind the roof
+		var bg_mode := env.background_mode
+		var bg := env.background_color
 		_sky_light(false)
+		if slot == VignetteKickoff.NIGHT:
+			env.background_mode = bg_mode
+			env.background_color = bg
 	fill.visible = true
 	fill.rotation_degrees = Vector3(-60.0, -20.0, 0.0)
 	fill.light_color = INDOOR_LIGHT
@@ -556,6 +590,64 @@ func _indoor() -> void:
 	sun.light_cull_mask = 0xFFFFF & ~GroundModels.ROOF_LAYER
 	fill.light_cull_mask = 0xFFFFF & ~GroundModels.ROOF_LAYER
 	_set_towers(0.0)
+
+
+## Outside a ground whose roof moves (GroundModels.OUTSIDE_LAYER) while lamps light the bowl (_lamps): the lamps
+## leave it, and it keeps the day's own sun under a shut roof by day, or by night a street's dim warm light from
+## overhead (the night's sky light and the bowl's spill do the rest). Otherwise the one sun lights both.
+const STREET_LIGHT := Color(1.0, 0.95, 0.88)   # the square's white LED poles (2024-25 night photos read white)
+const STREET_ENERGY := 0.18
+var outdoor: DirectionalLight3D
+
+
+func _outdoor(day_sun: Dictionary) -> void:
+	sun.light_cull_mask = (sun.light_cull_mask & ~GroundModels.OUTSIDE_LAYER) if _lamps else (sun.light_cull_mask | GroundModels.OUTSIDE_LAYER)
+	fill.light_cull_mask = (fill.light_cull_mask & ~GroundModels.OUTSIDE_LAYER) if _lamps else (fill.light_cull_mask | GroundModels.OUTSIDE_LAYER)
+	outdoor.visible = _lamps and oval != null and GroundModels.ROOFS.has(ground)
+	if not outdoor.visible:
+		return
+	if not day_sun.is_empty():
+		_set_light(outdoor, day_sun, 1.0)
+		outdoor.shadow_enabled = true
+	else:
+		outdoor.rotation_degrees = Vector3(-70.0, 30.0, 0.0)
+		# white as the photos read it through whichever balance the camera has (the night's warm one, roof open,
+		# turned the square orange-brown, 2026-11-30)
+		var bal: Vector3 = BALANCE.get(VignetteKickoff.DAY if roof_on() else slot, Vector3.ONE)
+		var w: Vector3 = BALANCE[VignetteKickoff.DAY] / bal
+		var c := Color(STREET_LIGHT.r * w.x, STREET_LIGHT.g * w.y, STREET_LIGHT.b * w.z)
+		var m := maxf(c.r, maxf(c.g, c.b))
+		outdoor.light_color = c / m
+		outdoor.light_energy = STREET_ENERGY * m
+		outdoor.shadow_enabled = false
+
+
+## Under the shut roof, the look outside for the hour: its sky behind, and the outside's own light (_outdoor).
+func _outside_look(now: Dictionary) -> void:
+	outdoor.visible = bool(now.get("out_on", false))
+	if outdoor.visible:
+		_set_light(outdoor, now["out"], 1.0)
+		outdoor.shadow_enabled = bool(now.get("out_shadow", false))
+	if (now["sky"] as Dictionary).is_empty() or int(now["env"]["background_mode"]) == Environment.BG_COLOR:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = now["env"]["background_color"]
+	elif env.sky != null:
+		env.background_mode = Environment.BG_SKY
+		_set_sky(now["sky"])
+	_balance()
+	_glass_sky()
+
+
+## Lamps all round (_lamps): the stadium throws no shadow. Under the sun its shadows are back.
+var _lamps := false
+
+
+func _stadium_shadows() -> void:
+	if ground == "" or oval == null or not GroundModels.ROOFS.has(ground):
+		return
+	var gr := oval.find_child("Ground", true, false)
+	if gr != null:
+		GroundModels.stadium_shadows(gr, not _lamps)
 
 
 ## Is the ground's roof shut (GroundModels.ROOFS)? Its look is then the roof's lights (_indoor).
@@ -699,11 +791,14 @@ func light_stands(model: Node) -> void:
 				continue
 			# the roof (GroundModels.ROOF_LAYER) gets its own copy: under the shut roof it is shaded apart (_light_stands)
 			var roof := mi.layers == GroundModels.ROOF_LAYER
-			var key: Array = [m, roof]
+			var outside := mi.has_meta("outside")   # outside a roof that moves (GroundModels.OUTSIDE_LAYER)
+			var key: Array = [m, roof, outside]
 			if not seen.has(key):
 				var own := ShaderMaterial.new()
 				if roof:
 					own.set_meta("roof", true)
+				if outside:
+					own.set_meta("outside", true)
 				own.shader = STAND_SHADER
 				own.resource_name = m.resource_name    # its name still tells what it is (a screen's face)
 				own.set_shader_parameter("albedo_tex", m.albedo_texture)
@@ -718,6 +813,12 @@ func light_stands(model: Node) -> void:
 					own.set_shader_parameter("use_ao", true)
 					own.set_shader_parameter("ao_tex", m.ao_texture)
 				_atlas(own, m)
+				# glass: by its name, or a sheet of glass (tools/grounds/marvel/landmarks.py packs its glass at roughness
+				# 0.35, the only look at that roughness; atlas_glb.py sheets by look)
+				if "glass" in m.resource_name.to_lower() or (own.get_shader_parameter("atlas") == true
+						and absf(m.roughness - 0.35) < 0.005):
+					own.set_shader_parameter("glass", true)
+					own.set_meta("glass", true)
 				seen[key] = own
 				_stand_mats.append(own)
 			mi.set_surface_override_material(i, seen[key])
@@ -746,11 +847,55 @@ static func _atlas(own: ShaderMaterial, m: BaseMaterial3D) -> void:
 	own.set_shader_parameter("atlas_avg", avgs)
 
 
+## What the glass mirrors (oval3d_stand.gdshader `glass`): the sky as it is drawn now, or the night's dark.
+func _glass_sky() -> void:
+	var z := Color(0.02, 0.025, 0.04)
+	var h := z
+	var cloud := z
+	var cover := 0.0
+	var e := 1.0
+	var curve := 0.7
+	if env.sky != null and env.background_mode == Environment.BG_SKY and env.sky.sky_material is ShaderMaterial:
+		var sm := env.sky.sky_material as ShaderMaterial
+		var sz = _sky_param(sm, "seen_zenith")
+		var sh = _sky_param(sm, "seen_horizon")
+		var pz = _sky_param(sm, "zenith")
+		var ph = _sky_param(sm, "horizon")
+		var pc = _sky_param(sm, "cloud_lit")
+		z = sz if sz is Color and (sz as Color).a > 0.0 else (pz if pz is Color else z)
+		h = sh if sh is Color and (sh as Color).a > 0.0 else (ph if ph is Color else h)
+		cloud = pc if pc is Color else h
+		cover = _num(_sky_param(sm, "cover"), 0.0)
+		e = _num(_sky_param(sm, "energy"), 1.0) * _num(_sky_param(sm, "view"), 1.0)
+		curve = _num(_sky_param(sm, "sky_curve"), 0.7)
+	elif env.background_mode == Environment.BG_COLOR:
+		z = env.background_color
+		h = env.background_color
+		cloud = env.background_color
+	var ground := Color(h.r, h.g, h.b).lerp(Color(0.45, 0.44, 0.42), 0.6) * 0.45
+	for m in _stand_mats:
+		if not m.has_meta("glass"):
+			continue
+		m.set_shader_parameter("refl_zenith", z)
+		m.set_shader_parameter("refl_horizon", h)
+		m.set_shader_parameter("refl_ground", ground)
+		m.set_shader_parameter("refl_cloud", cloud)
+		m.set_shader_parameter("refl_cover", cover)
+		m.set_shader_parameter("refl_energy", e)
+		m.set_shader_parameter("refl_curve", curve)
+
+
+static func _num(v: Variant, d: float) -> float:
+	return float(v) if v is float or v is int else d
+
+
 func _light_stands() -> void:
+	_glass_sky()
 	if _stand_mats.is_empty():
 		return
 	var amb: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 	var roof_amb: Array = []
+	var out_amb: Array = []
 	if env.ambient_light_source == Environment.AMBIENT_SOURCE_SKY and env.sky != null:
 		var sm: ShaderMaterial = env.sky.sky_material
 		var e := env.ambient_light_energy * env.ambient_light_sky_contribution
@@ -767,9 +912,20 @@ func _light_stands() -> void:
 		for k in amb.size():
 			amb[k] = -a * INDOOR_SHADE[k]
 			roof_amb[k] = -a * INDOOR_ROOF_SHADE[k]
+		# Outside, the roof shuts nothing out: the sky's own light there in place of the lamps' even fill (the day's
+		# ambient, as the look under the open sky gives it).
+		if env.sky != null and env.sky.sky_material is ShaderMaterial and slot != VignetteKickoff.NIGHT:
+			var og := stand_light(env.sky.sky_material, DAY_AMBIENT, STAND_GREEN)
+			for k in amb.size():
+				out_amb.append(og[k] - a)
+		elif slot == VignetteKickoff.NIGHT:
+			for k in amb.size():
+				out_amb.append(-a * 0.75)   # night outside: a quarter of the lamps' fill, the street lights do the rest
 	var e_amb := env.ambient_light_energy * env.ambient_light_sky_contribution
 	for m in _stand_mats:
 		var own_amb: Array = roof_amb if m.has_meta("roof") and not roof_amb.is_empty() else amb
+		if m.has_meta("outside") and not out_amb.is_empty():
+			own_amb = out_amb
 		m.set_shader_parameter("grey_out", INDOOR_ROOF_GREY if m.has_meta("roof") and not roof_amb.is_empty() else 0.0)
 		m.set_shader_parameter("top_light", _roof_top if m.has_meta("roof") and not roof_amb.is_empty() else Vector3.ZERO)
 		for k in AMB_KEYS.size():
@@ -1110,7 +1266,9 @@ func set_hour(h: float) -> void:
 	if clock == null or absf(h - hour) < 1.0 / 60.0:
 		return
 	if roof_on():
-		hour = h    # the roof's lights do not move with the sun (_indoor)
+		hour = h    # the roof's lights do not move with the sun (_indoor); outside, the hour's sky and light do
+		var wr := look_weights(clock.sun_altitude(h), not _looks.has(VignetteKickoff.NIGHT))
+		_outside_look(_looks[wr[0]] if float(wr[2]) < 0.5 else _looks[wr[1]])
 		return
 	hour = h
 	var alt := clock.sun_altitude(h)
@@ -1138,7 +1296,8 @@ static func look_weights(alt: float, no_night := false) -> Array:
 ## What one look sets, read back after apply().
 func _snap() -> Dictionary:
 	var s := {"turf": {}, "env": {}, "shade": _shade, "exposure": _exposure, "towers": _tower_level,
-			"sun_on": sun.visible, "sun_shadow": sun.shadow_enabled,
+			"sun_on": sun.visible, "sun_shadow": sun.shadow_enabled, "lamps": _lamps, "cull": sun.light_cull_mask,
+			"out_on": outdoor.visible, "out": _light(outdoor), "out_shadow": outdoor.shadow_enabled,
 			"sun": _light(sun), "fill": _light(fill), "fill_on": fill.visible}
 	for k in TURF_KEYS:
 		s["turf"][k] = mat.get_shader_parameter(k)
@@ -1226,6 +1385,19 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 	_copy_look()
 	_stand_shade(a["shade"] if t < 0.5 else b["shade"])
 	var exposure: float = lerpf(a["exposure"], b["exposure"], t)
+	var now: Dictionary = a if t < 0.5 else b
+	# The look being drawn is now's: the camera's white balance (BALANCE) and anything else keyed on the slot follow
+	# it. It stayed at the last look follow_clock set up, the night's, so every day game took the night's warm
+	# balance (red x1.23) and its pale faces burnt out orange-white (2026-11-30, Marvel's square at every hour).
+	slot = str(now.get("slot", slot))
+	_lamps = bool(now.get("lamps", false))
+	_stadium_shadows()
+	sun.light_cull_mask = int(now.get("cull", 0xFFFFF))
+	fill.light_cull_mask = sun.light_cull_mask
+	outdoor.visible = bool(now.get("out_on", false))
+	if outdoor.visible:
+		_set_light(outdoor, now["out"], 1.0)
+		outdoor.shadow_enabled = bool(now.get("out_shadow", false))
 	tower.visible = false
 	sun.visible = true
 	_set_towers(lerpf(float(a.get("towers", 0.0)), float(b.get("towers", 0.0)), t))
@@ -1284,6 +1456,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 	env.tonemap_exposure = exposure
 	_tone_to_film()
 	_haze()
+	_glass_sky()
 
 
 ## The sun of a day look, at the real sun's height (kept between SUN_LOW and SUN_HIGH) and
@@ -1310,6 +1483,7 @@ const OPEN_UP := {
 	"day": [2.49, 2.29, 2.07, 1.84, 1.63, 1.41, 1.22, 1.06, 0.98, 0.90],
 	"twilight": [1.63, 1.50, 1.38, 1.22, 1.08, 0.96, 0.82, 0.72, 0.67, 0.63],
 }
+const OPEN_SHARE := 0.4
 ## Capture tools may force the factor (forced_open >= 0), to measure the curve.
 static var forced_open := -1.0
 
@@ -1321,11 +1495,17 @@ static func open_up(slot_name: String, alt: float) -> float:
 	if ks.is_empty():
 		return 1.0
 	var a := clampf(alt, OPEN_ALTS[0], OPEN_ALTS[-1])
+	var k: float = ks[-1]
 	for i in range(OPEN_ALTS.size() - 1):
 		if a <= OPEN_ALTS[i + 1]:
 			var f := (a - float(OPEN_ALTS[i])) / (float(OPEN_ALTS[i + 1]) - float(OPEN_ALTS[i]))
-			return lerpf(ks[i], ks[i + 1], f)
-	return ks[-1]
+			k = lerpf(ks[i], ks[i + 1], f)
+			break
+	# Opened up the whole way, a low sun's grass came back to noon's but every face turned to the sun (the stands, a
+	# square's paving) went far past it and burnt out (director, 2026-11-30: "insanely bright", "hurts to look at").
+	# A broadcast camera reads the whole picture, not the grass: it opens up OPEN_SHARE of the way (in stops), so the
+	# grass reads a little darker under a low sun, as it is, and the sunlit faces hold.
+	return pow(k, OPEN_SHARE)
 
 
 ## The sun's height of a light, in radians.

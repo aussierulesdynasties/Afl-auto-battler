@@ -44,6 +44,20 @@ uniform vec3 through = vec3(0.0);
 // camera on either side here, cull_disabled), which the roof's own lamps below leave unlit; faces seen from below
 // (its underside) take none of it.
 uniform vec3 top_light = vec3(0.0);
+// Glass (a material named *glass*, or a sheet of glass, Oval3DTurf.light_stands): it mirrors the sky it faces, as
+// the seen sky draws it (Oval3DTurf._glass_sky: its zenith and horizon, the clouds' share, the ground below), by
+// Fresnel: little face-on, most of it at a glancing angle; what is behind the pane (its texture) shows through the
+// rest. Its own sky, not the renderer's light map: a shut roof hides the sky from the bowl but not from the glass
+// outside, and the light map's sky is the light's, not the one seen (Marvel's Stadium Square, 2026-11-30: the
+// photo's glass is pale with the sky's reflections where ours read flat dark navy).
+uniform bool glass = false;
+uniform vec4 refl_zenith : source_color = vec4(0.22, 0.43, 0.78, 1.0);
+uniform vec4 refl_horizon : source_color = vec4(0.68, 0.78, 0.88, 1.0);
+uniform vec4 refl_ground : source_color = vec4(0.3, 0.3, 0.28, 1.0);
+uniform vec4 refl_cloud : source_color = vec4(1.0);
+uniform float refl_cover = 0.0;
+uniform float refl_energy = 1.0;
+uniform float refl_curve = 0.7;
 
 vec3 sky_fix(float y) {
 	if (y < -0.5) {
@@ -109,4 +123,13 @@ void fragment() {
 	fix *= 1.0 - above;
 	float top = mix(max(n_y, 0.0), clamp(0.35 + 0.65 * n_y, 0.0, 1.0), above);
 	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0) + a.rgb * top_light * top;
+	if (glass) {
+		float fr = 0.05 + 0.95 * pow(1.0 - nv, 5.0);
+		vec3 sky_c = mix(refl_horizon.rgb, refl_zenith.rgb, smoothstep(0.0, refl_curve, max(r_y, 0.0)));
+		sky_c = mix(sky_c, refl_cloud.rgb, refl_cover * 0.6 * smoothstep(0.0, 0.15, r_y));
+		vec3 seen = mix(refl_ground.rgb, sky_c, smoothstep(-0.03, 0.03, r_y));
+		ALBEDO *= 1.0 - fr;
+		EMISSION = EMISSION * (1.0 - fr) + seen * refl_energy * fr;
+		SPECULAR = 0.0;
+	}
 }
