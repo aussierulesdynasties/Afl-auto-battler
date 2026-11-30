@@ -209,6 +209,7 @@ func apply(p_weather: String, p_slot: String) -> void:
 	weather = p_weather
 	slot = p_slot if p_slot in VignetteKickoff.SLOTS else VignetteKickoff.NIGHT
 	_applied = true
+	_outside_lit = false
 	_roof_top = Vector3.ZERO
 	# A rainy day shuts a roof that moves (director, 2026-11-30: "on a rainy day the marvel roof is always shut").
 	if weather == VignetteWeather.WET and ground != "" and oval != null and GroundModels.ROOFS.has(ground):
@@ -626,19 +627,35 @@ func _outdoor(day_sun: Dictionary) -> void:
 
 
 ## Under the shut roof, the look outside for the hour: its sky behind, and the outside's own light (_outdoor).
+## The PC check of 2026-11-30 (archive marvel/lighting/pc2) traced the shut roof's tan square and black facade here:
+## following the clock left `slot` and the stands' light on the night's look (built last), and this path never set them
+## back, so outside took a quarter of the lamps' warm fill and no sky. The look's slot and the stands' light now follow
+## the hour, and the outside's sun stands where the clock puts it (it stood at the look's own 52 degrees).
 func _outside_look(now: Dictionary) -> void:
+	var s := str(now.get("slot", slot))
 	outdoor.visible = bool(now.get("out_on", false))
 	if outdoor.visible:
 		_set_light(outdoor, now["out"], 1.0)
 		outdoor.shadow_enabled = bool(now.get("out_shadow", false))
+		if s != VignetteKickoff.NIGHT and weather != VignetteWeather.WET and clock != null:
+			outdoor.basis = clock.basis_at(hour, clampf(clock.sun_altitude(hour), SUN_LOW, SUN_HIGH))
 	if (now["sky"] as Dictionary).is_empty() or int(now["env"]["background_mode"]) == Environment.BG_COLOR:
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = now["env"]["background_color"]
 	elif env.sky != null:
 		env.background_mode = Environment.BG_SKY
 		_set_sky(now["sky"])
+	if outdoor.visible and s != VignetteKickoff.NIGHT and clock != null:
+		_golden(clock.sun_altitude(hour), outdoor)
+	if s != slot or not _outside_lit:
+		slot = s
+		_outside_lit = true
+		_light_stands()
 	_balance()
 	_glass_sky()
+
+
+var _outside_lit := false
 
 
 ## Lamps all round (_lamps): the stadium throws no shadow. Under the sun its shadows are back.
@@ -880,7 +897,9 @@ func _glass_sky() -> void:
 	var raining := weather == VignetteWeather.WET
 	var shut := roof_on()
 	for m in _stand_mats:
-		var w := 1.0 if raining and (not shut or m.has_meta("outside")) and not m.has_meta("roof") else 0.0
+		# leaves shed the rain: no film of water on a hedge or a crown (it read as snow on the square's planters)
+		var leafy := m.resource_name.to_lower().contains("leaf") or m.resource_name.to_lower().contains("pine")
+		var w := 1.0 if raining and (not shut or m.has_meta("outside")) and not m.has_meta("roof") and not leafy else 0.0
 		m.set_shader_parameter("wet", w)
 		if not m.has_meta("glass") and w == 0.0:
 			continue
@@ -1484,14 +1503,16 @@ const GOLDEN_HORIZON := Color(0.98, 0.74, 0.52)
 const GOLDEN_CLOUD := Color(1.0, 0.78, 0.6)
 
 
-func _golden(alt: float) -> void:
+func _golden(alt: float, l: DirectionalLight3D = null) -> void:
+	if l == null:
+		l = sun
 	if weather == VignetteWeather.WET or alt < -900.0:
 		return
 	var g := clampf((GOLDEN_FROM - alt) / (GOLDEN_FROM - GOLDEN_LOW), 0.0, 1.0)
 	g = g * g * (3.0 - 2.0 * g)
 	if g <= 0.0:
 		return
-	sun.light_color = sun.light_color.lerp(GOLDEN_SUN, 0.85 * g)
+	l.light_color = l.light_color.lerp(GOLDEN_SUN, 0.85 * g)
 	if _live_mat == null:
 		return
 	_live_mat.set_shader_parameter("glow_energy", 1.4 * g)
