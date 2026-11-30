@@ -62,18 +62,6 @@ uniform float refl_cover = 0.0;
 uniform float refl_energy = 1.0;
 uniform float refl_curve = 0.7;
 
-// Rain pools where paving dips: a soft value noise over the ground's own metres picks the puddles.
-float hash2(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 vec3 sky_fix(float y) {
 	if (y < -0.5) {
 		return mix(amb_low, amb_down, (-y - 0.5) * 2.0);
@@ -114,12 +102,7 @@ void fragment() {
 	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), grey_out * (1.0 - above));
 	float wn_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float wet_up = wet * smoothstep(0.5, 0.95, wn_y);
-	float puddle = 0.0;
-	if (wet_up > 0.0) {
-		vec2 wxz = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
-		puddle = wet_up * smoothstep(0.6, 0.68, 0.65 * vnoise(wxz / 2.6) + 0.35 * vnoise(wxz / 0.8));
-	}
-	a.rgb *= mix(1.0, 0.35, wet_up) * mix(1.0, 0.3, puddle) * mix(1.0, 0.85, wet * (1.0 - smoothstep(0.5, 0.95, abs(wn_y))));
+	a.rgb *= mix(1.0, 0.35, wet_up) * mix(1.0, 0.85, wet * (1.0 - smoothstep(0.5, 0.95, abs(wn_y))));
 	ALBEDO = a.rgb;
 	ROUGHNESS = roughness_v;
 	float ao = use_ao ? texture(ao_tex, UV * uv_scale.xy + uv_offset.xy).r : 1.0;
@@ -151,8 +134,10 @@ void fragment() {
 		float fw = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
 		vec3 sky_w = mix(refl_horizon.rgb, refl_zenith.rgb, smoothstep(0.0, refl_curve, max(r_y, 0.0)));
 		sky_w = mix(sky_w, refl_cloud.rgb, refl_cover * 0.6 * smoothstep(0.0, 0.15, r_y));
-		// a thin film dulls the sky (0.8 read as a pale frosted film on the PC, pc3); a puddle mirrors it
-		EMISSION += sky_w * refl_energy * fw * wet_up * mix(0.35, 1.5, puddle);
+		// low over the ground the mirrored ray meets the buildings round a square, not the sky: the film mirrors their dark
+		// (the sky to the horizon read as pale frost from the square, PC checks pc4-pc6); from above it shows the sky
+		sky_w = mix(refl_ground.rgb, sky_w, smoothstep(0.15, 0.5, r_y));
+		EMISSION += sky_w * refl_energy * fw * wet_up * 0.35;   // 0.8 read as a pale frosted film on the PC (pc3)
 	}
 	if (glass) {
 		float fr = 0.05 + 0.95 * pow(1.0 - nv, 5.0);
