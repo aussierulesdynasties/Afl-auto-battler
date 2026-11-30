@@ -301,7 +301,9 @@ func apply(p_weather: String, p_slot: String) -> void:
 	# day's, as a broadcast camera opens up in poorer light.
 	var exposure: float = EXPOSURE[VignetteKickoff.DAY if indoor else slot]
 	if wet:
-		exposure *= EXPOSURE_WET[slot]
+		# a wet night opens up for the turf under the towers; seen from outside a shut roof (the turf hidden) the night
+		# in rain is the clear night's, a little darker (PC checks pc5-pc7: the square and the city drew brighter in rain)
+		exposure *= WET_NIGHT_OUTSIDE if outside_view and slot == VignetteKickoff.NIGHT else EXPOSURE_WET[slot]
 	# The broadcast colour's turf is lighter under the towers than by day; brought back to a
 	# fine day's open grass, as the rule above asks.
 	exposure *= lerpf(1.0, float(EXPOSURE_BROADCAST.get(slot, 1.0)), broadcast)
@@ -477,6 +479,10 @@ const WET_DAY_TOWERS := 0.35
 ## Rain at dusk is the same cloud as rain by day with less light behind it: its look opens up by no more than a wet
 ## day's (PC check pc4, 2026-12-01: at 1.25 on twilight's 1.5 the wet dusk drew brighter than a wet early afternoon,
 ## frame mean 106 against 93).
+## A wet night's exposure against a clear night's, for a camera outside a shut roof.
+const WET_NIGHT_OUTSIDE := 1.35
+## How far a wet day's picture falls as the sun behind the cloud sinks to SUN_LOW (from its height at about 1 pm).
+const WET_LOW_SUN := 0.88
 const EXPOSURE_WET := {"day": 1.25, "twilight": 0.75, "night": 1.84}
 
 
@@ -604,9 +610,6 @@ func _indoor() -> void:
 ## overhead (the night's sky light and the bowl's spill do the rest). Otherwise the one sun lights both.
 const STREET_LIGHT := Color(1.0, 0.95, 0.88)   # the square's white LED poles (2024-25 night photos read white)
 const STREET_ENERGY := 0.18
-## The share of its light the outside keeps on a wet night, so the rain's open-up (EXPOSURE_WET) leaves it a little
-## darker than a clear night, not brighter.
-const WET_NIGHT_OUTSIDE := 0.85
 var outdoor: DirectionalLight3D
 
 
@@ -634,10 +637,6 @@ func _outdoor(day_sun: Dictionary) -> void:
 		var m := maxf(c.r, maxf(c.g, c.b))
 		outdoor.light_color = c / m
 		outdoor.light_energy = STREET_ENERGY * m
-		# a wet night's look opens up for the turf (EXPOSURE_WET); the street outside is no brighter for the rain
-		# (PC check pc5: the square in rain at night drew brighter than on a clear night, mean 49 against 42)
-		if weather == VignetteWeather.WET:
-			outdoor.light_energy *= WET_NIGHT_OUTSIDE
 		outdoor.shadow_enabled = false
 
 
@@ -1006,13 +1005,6 @@ func _light_stands() -> void:
 		var c := env.ambient_light_color * env.ambient_light_energy
 		var off := Vector3(c.r * NIGHT_ROOF_TINT.x, c.g * NIGHT_ROOF_TINT.y, c.b * NIGHT_ROOF_TINT.z) - Vector3(c.r, c.g, c.b)
 		night_roof = [amb[0], amb[1], amb[2] + off, amb[3] + off, amb[4] + off]
-	# the outside under a wet night's open-up keeps the clear night's fill (the street light does the same, _outdoor)
-	var wet_night: Array = []
-	if _lamps and slot == VignetteKickoff.NIGHT and weather == VignetteWeather.WET and roof_amb.is_empty() \
-			and env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR:
-		var cw := env.ambient_light_color * env.ambient_light_energy * (1.0 - WET_NIGHT_OUTSIDE)
-		for k in amb.size():
-			wet_night.append(amb[k] - Vector3(cw.r, cw.g, cw.b))
 	for m in _stand_mats:
 		var own_amb: Array = roof_amb if m.has_meta("roof") and not roof_amb.is_empty() else amb
 		if m.has_meta("outside") and not out_amb.is_empty():
@@ -1022,8 +1014,6 @@ func _light_stands() -> void:
 		# the lamps off it read olive)
 		if m.has_meta("roof") and roof_amb.is_empty() and _lamps and slot == VignetteKickoff.NIGHT:
 			own_amb = night_roof
-		elif m.has_meta("outside") and wet_night.size() > 0:
-			own_amb = wet_night
 		m.set_shader_parameter("grey_out", INDOOR_ROOF_GREY if m.has_meta("roof") and not roof_amb.is_empty() else 0.0)
 		m.set_shader_parameter("top_light", _roof_top if m.has_meta("roof") and not roof_amb.is_empty() else Vector3.ZERO)
 		for k in AMB_KEYS.size():
@@ -1556,6 +1546,10 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 			var view = _live_mat.get_shader_parameter("view")
 			if view != null:
 				_live_mat.set_shader_parameter("view", float(view) / k)
+		elif a["slot"] == VignetteKickoff.DAY:
+			# under the cloud the light still follows the sun's height: rain at a 3:15 start is a little darker than at
+			# 1:15 (PC check pc6 found the two the same), the camera opening up for part of it
+			exposure *= lerpf(WET_LOW_SUN, 1.0, smoothstep(SUN_LOW, 28.0, alt))
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.adjustment_enabled = true
 	env.tonemap_exposure = exposure
