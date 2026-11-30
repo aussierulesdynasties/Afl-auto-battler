@@ -1,11 +1,11 @@
 {
-	"1.0.14": [
+	"0.1.27": [
 		"Every call on match day shows what you gain, what it costs and the odds.",
 		"League news covers every match of the round.",
 		"A Tribunal verdict shows whether your challenge won, the ban before and after, and what it cost you.",
 		"Each player's sheet tells the story of his career."
 	],
-	"1.0.15": [
+	"0.1.28": [
 		"Build your own game plan on the Coaching screen: pick one strength and one cost, and name it.",
 		"Full time tells you what each of your calls led to.",
 		"Every draftee shows a real AFL player he plays like.",
@@ -13,7 +13,7 @@
 		"The papers' pre-season ladder has a line on every club, and your practice match can move you a place or two.",
 		"Your press interview comes before the draft, in the press room."
 	],
-	"1.0.16": [
+	"0.1.29": [
 		"Fixed: a sacked coach who takes a new job now runs his new club from the day he signs, not the club that sacked him.",
 		"Match day has a new look: weather, night games, tighter call scenes with both sides in place, and a bench drawer you tap open.",
 		"Team selection marks the players in the worst and best form, and players left out now play reserves games.",
@@ -21,7 +21,7 @@
 		"The hub tells you the week your fitness plan can change.",
 		"Fixed: the press no longer says the board hears excuses after a win."
 	],
-	"1.0.17": [
+	"0.1.30": [
 		"Legacy: start in 1990, 2000, 2010 or 2020 with that year's real league, or in 2028 with Tasmania or 2030 with Canberra.",
 		"Seasons roll over as the real league did, with real careers in the drafts and money in each season's dollars.",
 		"The weather can turn at a break, and the match plays on in the new conditions.",
@@ -29,13 +29,13 @@
 		"Team selection and the player sheet show fatigue, morale and form as numbers.",
 		"Fixed: a pick trade shows before its pick, and a coach who changes clubs leaves the old club's off-season alone."
 	],
-	"1.0.18": [
+	"0.1.31": [
 		"After each round, Training leads with how many players rose and names every one with his new rating.",
 		"The footballers in match-day scenes have softer light and shade, with a soft shadow at their feet.",
 		"Draft night, the pre-season, contracts, trades, event cards, the press and the menus now speak like a senior coach.",
 		"The off-season passes more quickly."
 	],
-	"1.0.19": [
+	"0.1.32": [
 		"Club Forge comes with every start, Legacy included, and a new Forge club hires its first staff before Round 1.",
 		"Every club has its own deck of events.",
 		"Legacy careers use real retirements, real positions and heights, and each era's pay for its list size.",
@@ -43,7 +43,7 @@
 		"Fixed: the tag card counts the touches of the player you tagged, not a set number.",
 		"Clearer news, press, story-card and player-sheet copy, a ladder you can sort on a phone, and bigger touch targets."
 	],
-	"1.0.20": [
+	"0.1.33": [
 		"Player ratings are rebuilt from real match stats: 16 skills, each judged against the player's own position.",
 		"Every start rates players on their last three seasons, and Football DNA such as Crumber, and Hothead, follow the new ratings.",
 		"The 3D match view has real turf, with blades of grass and mown stripes that change with the weather and the time of day.",
@@ -51,7 +51,7 @@
 		"Synergies follow the 18 on the ground, every Football DNA does what its card says, and each game plan has a plan that beats it.",
 		"Real-lists starts open with that year's off-season, and in Legacy you pick who goes after the Fitzroy merger."
 	],
-	"1.0.21": [
+	"0.1.34": [
 		"At each break, sit down with one player; at half-time give the speech, which can lift him for the next quarter or backfire.",
 		"Pre-season brings player meetings, a fitness plan and team-bonding cards, and players grow from games and training.",
 		"Kicks go further with shorter chains, closer to real AFL, and match day has a real AFL siren and crowd.",
@@ -59,7 +59,7 @@
 		"When a young player's real career is ending, a card lets you ask him to retire, delist him or give him one more year.",
 		"Legacy starts rate honoured players nearer their real best, and the finals show each era's real system."
 	],
-	"1.0.22": [
+	"0.1.35": [
 		"Player ratings are rebuilt on 18 skills, and a player's rating now comes straight from them, with a new card to match.",
 		"Every player has a temperament, and mates, rivals, mentors and family, and his opinion of you rises and fades with your calls.",
 		"Promises you keep or break move your Respect and Authority, and every club has a council with its own agendas.",
@@ -67,12 +67,16 @@
 		"The menus take on your club's colours, and the game loads and answers more quickly.",
 		"Fixed: rushed behinds at the real rate, a ruck on every list, no freeze after a draft pick, and saves keep honoured ratings."
 	],
-	"1.0.23": [
+	"0.1.36": [
 		"Every player's rating, pay and Football DNA is redrawn from his record, on one scale for every position.",
 		"Football DNA comes in five tiers, Bronze to Legend, rising and falling each off-season, five at most a player.",
 		"Synergies take two and a half times the points to switch on, and each rule shows the points it needs.",
 		"A real-lists start before the draft uses the real 2026 draft order, traded and compensation picks included.",
 		"Event cards: each choice's cost follows from it, and a loss that stings now hurts morale in any match.",
 		"Fixed: an expansion club making room on its list no longer drops real players from the game."
+	],
+	"0.1.37": [
+		"The version numbers start again from 0.1, since the game is still early: this build follows 1.0.23, now 0.1.36.",
+		"Nothing in your career changes, and every career you already have keeps loading."
 	]
 }

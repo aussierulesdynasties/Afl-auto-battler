@@ -1,7 +1,7 @@
-"""Bump the patch number of the build: 0.1.13 -> 0.1.14.
+"""Bump the patch number of the build: 0.1.37 -> 0.1.38.
 
 Edits project.godot config/version and keeps the Android version code in export_presets.cfg
-level with the version (major*10000 + minor*100 + patch, so it only rises). Run it in its own one-line PR before each ship, then
+level with the version (20000 + major*10000 + minor*100 + patch, so it only rises). Run it in its own one-line PR before each ship, then
 tools/check_version.py confirms nothing else holds a copy.
 
     python3 -I tools/bump_version.py [repo root]
@@ -12,9 +12,12 @@ import sys
 
 
 def version_code(version):
-    """Android version code for major.minor.patch: 1.0.0 -> 10000. Rises with every bump."""
+    """Android version code for major.minor.patch: 0.1.37 -> 20137, 1.0.0 -> 30000. Rises with every bump.
+
+    The 20000 keeps every code above the old 1.0.x builds (1.0.23 was 10023), so phones install over the top
+    after the director renumbered 1.0.x to 0.1.x (2026-11-30). It is permanent: removing it would go backwards."""
     major, minor, patch = (int(x) for x in version.split("."))
-    return major * 10000 + minor * 100 + patch
+    return 20000 + major * 10000 + minor * 100 + patch
 
 
 def bump(project_text, presets_text):
