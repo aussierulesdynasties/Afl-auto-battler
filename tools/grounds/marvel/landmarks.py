@@ -2558,7 +2558,7 @@ def square_textures():
     img = np.array((92, 112, 134), float) + (np.array((176, 194, 210)) - np.array((92, 112, 134))) * (np.clip(0.6 - t, 0, 1)[..., None] / 0.6) ** 1.3   # round 18c: lighter, as the daytime photo's sky reflections
     # D6: the 2024-25 day photo shows full-height panes with no joints across them (were dark bars, then pale lines
     # in PC check 5)
-    img[(np.abs((y % 2.4) - 0.4) < 0.03)] += 30          # the lit ceiling line seen through each tier
+    # (no straight lit-ceiling lines: PC check 6 found them crossing the glass where the photo shows none)
     img += rng.normal(0, 2.0, (H, W, 1))
     _save("sq_glass", img); TILE["sq_glass"] = (4.6, 7.2)
     # lower storey and atrium glazing: darker, a floor line, mullions every 2.3 m
