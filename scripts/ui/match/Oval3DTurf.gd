@@ -232,7 +232,7 @@ func apply(p_weather: String, p_slot: String) -> void:
 		# green, darker. So the dry colour, a shade darker and greyer (measured: without the grey, soaked turf under
 		# lights goes neon once the sheen is kept to the puddles).
 		var dry: Array = VignetteWeather.grass("", VignetteGround.GRASS, turf_slot)
-		var grey := 0.2 if turf_slot == VignetteKickoff.DAY else 0.3
+		var grey := 0.08 if turf_slot == VignetteKickoff.DAY else 0.3
 		g = dry.map(func(c: Color) -> Color:
 			var l := c.get_luminance()
 			return c.lerp(Color(l, l, l), grey) * 0.95)
@@ -470,7 +470,10 @@ const EXPOSURE := {"day": 1.0, "twilight": 1.5, "night": 1.91}
 const EXPOSURE_BROADCAST := {"night": 0.72}
 ## The towers' light on a wet day or twilight, lit early under the cloud (the night's are 1.6 and 0.5).
 const WET_DAY_TOWERS := 0.35
-const EXPOSURE_WET := {"day": 1.83, "twilight": 1.83, "night": 1.84}
+## The PC check of 2026-11-30 found wet turf drawn paler and brighter than a fine day's (MCG, Adelaide: open grass 100,
+## 126, 49 wet against 66, 95, 23 fine): soaked grass under cloud reads a little darker and as green, so the day looks
+## open up less and the greying is lighter.
+const EXPOSURE_WET := {"day": 1.25, "twilight": 1.25, "night": 1.84}
 
 
 ## Night: the towers, high and cool white from behind the far wing, a weaker set from the other
@@ -873,8 +876,13 @@ func _glass_sky() -> void:
 		h = env.background_color
 		cloud = env.background_color
 	var ground := Color(h.r, h.g, h.b).lerp(Color(0.45, 0.44, 0.42), 0.6) * 0.45
+	# rain on the surfaces out in it: outside a shut roof, or everywhere under an open sky (the sheen reads this same sky)
+	var raining := weather == VignetteWeather.WET
+	var shut := roof_on()
 	for m in _stand_mats:
-		if not m.has_meta("glass"):
+		var w := 1.0 if raining and (not shut or m.has_meta("outside")) and not m.has_meta("roof") else 0.0
+		m.set_shader_parameter("wet", w)
+		if not m.has_meta("glass") and w == 0.0:
 			continue
 		m.set_shader_parameter("refl_zenith", z)
 		m.set_shader_parameter("refl_horizon", h)
@@ -1400,7 +1408,12 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 		outdoor.shadow_enabled = bool(now.get("out_shadow", false))
 	tower.visible = false
 	sun.visible = true
-	_set_towers(lerpf(float(a.get("towers", 0.0)), float(b.get("towers", 0.0)), t))
+	# The towers come on as the light goes in the afternoon, not as a morning sun climbs through the same height (the PC
+	# check of 2026-11-30: the MCG's lights burning at a 9:30 start but off at 1:15)
+	var lit := lerpf(float(a.get("towers", 0.0)), float(b.get("towers", 0.0)), t)
+	if clock != null and hour < 12.0 and not night and not night_b:
+		lit = 0.0
+	_set_towers(lit)
 	if night:
 		# The night look itself (rule 2.82).
 		for k in ENV_KEYS:
@@ -1438,6 +1451,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 			tower.visible = true
 			fill.visible = true
 			_set_light(fill, b["fill"], t)
+		_golden(alt)
 	if not night:
 		# Rule 2.81 holds as the sun moves: the camera opens up as a lower sun lights the open
 		# grass less than the look's own sun did (and stops down for a higher one).
@@ -1457,6 +1471,37 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 	_tone_to_film()
 	_haze()
 	_glass_sky()
+
+
+## The golden hour (the director, 2026-11-30: "morning, early afternoon, mid afternoon, dusk/twilight, night"; the PC
+## check that day found dusk drawn as plain day). As the real sun drops under GOLDEN_FROM degrees its light goes warm
+## and orange, a sunset's glow grows round it, the horizon warms and the clouds take the light from below. Under a
+## full cloud deck (rain) there is no low sun to see.
+const GOLDEN_FROM := 14.0
+const GOLDEN_LOW := 1.0
+const GOLDEN_SUN := Color(1.0, 0.7, 0.45)
+const GOLDEN_HORIZON := Color(0.98, 0.74, 0.52)
+const GOLDEN_CLOUD := Color(1.0, 0.78, 0.6)
+
+
+func _golden(alt: float) -> void:
+	if weather == VignetteWeather.WET or alt < -900.0:
+		return
+	var g := clampf((GOLDEN_FROM - alt) / (GOLDEN_FROM - GOLDEN_LOW), 0.0, 1.0)
+	g = g * g * (3.0 - 2.0 * g)
+	if g <= 0.0:
+		return
+	sun.light_color = sun.light_color.lerp(GOLDEN_SUN, 0.85 * g)
+	if _live_mat == null:
+		return
+	_live_mat.set_shader_parameter("glow_energy", 1.4 * g)
+	for k in ["horizon", "seen_horizon"]:
+		var c = _live_mat.get_shader_parameter(k)
+		if c is Color and (k == "horizon" or (c as Color).a > 0.0):
+			_live_mat.set_shader_parameter(k, Color((c as Color).lerp(GOLDEN_HORIZON, 0.6 * g), (c as Color).a))
+	var cl = _live_mat.get_shader_parameter("cloud_lit")
+	if cl is Color:
+		_live_mat.set_shader_parameter("cloud_lit", (cl as Color).lerp(GOLDEN_CLOUD, 0.7 * g))
 
 
 ## The sun of a day look, at the real sun's height (kept between SUN_LOW and SUN_HIGH) and

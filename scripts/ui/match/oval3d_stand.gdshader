@@ -50,6 +50,9 @@ uniform vec3 top_light = vec3(0.0);
 // rest. Its own sky, not the renderer's light map: a shut roof hides the sky from the bowl but not from the glass
 // outside, and the light map's sky is the light's, not the one seen (Marvel's Stadium Square, 2026-11-30: the
 // photo's glass is pale with the sky's reflections where ours read flat dark navy).
+// Rain on it (Oval3DTurf._light_stands: 1 out in the rain, 0 dry or under a shut roof). Soaked paving and roofs go a good
+// deal darker and mirror the sky in a thin film; walls darken a little where the rain runs down them.
+uniform float wet = 0.0;
 uniform bool glass = false;
 uniform vec4 refl_zenith : source_color = vec4(0.22, 0.43, 0.78, 1.0);
 uniform vec4 refl_horizon : source_color = vec4(0.68, 0.78, 0.88, 1.0);
@@ -97,6 +100,9 @@ void fragment() {
 	float wy = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
 	float above = step(0.001, grey_out) * step(wy + 2.0, CAMERA_POSITION_WORLD.y);
 	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), grey_out * (1.0 - above));
+	float wn_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	float wet_up = wet * smoothstep(0.5, 0.95, wn_y);
+	a.rgb *= mix(1.0, 0.55, wet_up) * mix(1.0, 0.85, wet * (1.0 - smoothstep(0.5, 0.95, abs(wn_y))));
 	ALBEDO = a.rgb;
 	ROUGHNESS = roughness_v;
 	float ao = use_ao ? texture(ao_tex, UV * uv_scale.xy + uv_offset.xy).r : 1.0;
@@ -123,6 +129,13 @@ void fragment() {
 	fix *= 1.0 - above;
 	float top = mix(max(n_y, 0.0), clamp(0.35 + 0.65 * n_y, 0.0, 1.0), above);
 	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0) + a.rgb * top_light * top;
+	if (wet_up > 0.0) {
+		// the film of water: the sky it faces, by Schlick's share (water's 0.02 head-on)
+		float fw = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+		vec3 sky_w = mix(refl_horizon.rgb, refl_zenith.rgb, smoothstep(0.0, refl_curve, max(r_y, 0.0)));
+		sky_w = mix(sky_w, refl_cloud.rgb, refl_cover * 0.6 * smoothstep(0.0, 0.15, r_y));
+		EMISSION += sky_w * refl_energy * fw * wet_up * 0.8;
+	}
 	if (glass) {
 		float fr = 0.05 + 0.95 * pow(1.0 - nv, 5.0);
 		vec3 sky_c = mix(refl_horizon.rgb, refl_zenith.rgb, smoothstep(0.0, refl_curve, max(r_y, 0.0)));
