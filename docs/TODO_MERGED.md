@@ -304,3 +304,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 200: Merged #2372: Ratings lock, Football DNA and synergies x2.5 (director sign-off on #2344).
 - 202: Merged #2398: 3D 1.0 plan: Marvel leftovers being fixed before the MCG.
 - 200: Merged #2401: Dataset: retake the Windows seeded-season fingerprint after the ratings lock.
+- 202: Merged #2405: 3D 1.0 plan: Marvel leftovers posted for sign-off.
