@@ -72,7 +72,7 @@ def tex_paving(px=24, tile=12.0, step=0.6):
     """The plazas (Gates 1, 2, 3, 5, 7 photos): pale grey concrete pavers, faint joints, a little staining."""
     n = int(tile * px)
     y, x = np.mgrid[0:n, 0:n] / px
-    a = noisy(n, n, (186, 183, 176), 3.0)
+    a = noisy(n, n, (212, 203, 194), 3.0)     # PC check 2: (186,183,176) read dark and green-teal under the open sky light
     cell = np.floor(x / step) + 53 * np.floor(y / (step * 2))
     a += ((np.sin(cell * 78.233) * 43758.5453 % 1.0)[..., None] - 0.5) * 6.0
     a[((x % step) < 0.02) | ((y % (step * 2)) < 0.02)] -= 18

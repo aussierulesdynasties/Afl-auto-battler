@@ -344,8 +344,8 @@ const MATERIAL_FIX := {
 		"tier_fascia": {"albedo_color": Color(2.2, 2.2, 2.1)},
 		# PC GPU check against the 2022-26 photos (2026-11-30): the six light towers are painted white, they rendered
 		# grey; the stair towers are raw grey precast (Gates 4, 5, 7), they rendered near white.
-		"paint_white": {"albedo_color": Color(1.3, 1.3, 1.3)},
-		"fac_stair": {"albedo_color": Color(0.82, 0.82, 0.82)},
+		"paint_white": {"albedo_color": Color(1.8, 1.8, 1.8)},
+		"fac_stair": {"albedo_color": Color(0.92, 0.88, 0.82)},
 	},
 	# Optus (2026-11-21, against Google Earth): the white PTFE roof is matte; built at roughness 0.6 it
 	# took the sky's blue from every angle. The bronze fins (tools/grounds/optus/bronze.py) carry the slate
