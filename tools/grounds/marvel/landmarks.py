@@ -2558,7 +2558,7 @@ def square_textures():
     img = np.array((92, 112, 134), float) + (np.array((176, 194, 210)) - np.array((92, 112, 134))) * (np.clip(0.6 - t, 0, 1)[..., None] / 0.6) ** 1.3   # round 18c: lighter, as the daytime photo's sky reflections
     # D6: the 2024-25 day photo shows full-height panes; the joints at 2.4 and 4.8 m barely show (were dark bars)
     jt = (np.abs(y - 2.4) < 0.04) | (np.abs(y - 4.8) < 0.04)
-    img[jt] = img[jt] * 0.85 + np.array((150, 154, 158)) * 0.15
+    img[jt] = img[jt] * 0.65 + np.array((200, 202, 202)) * 0.35   # PC check 4: read as a dark line where the photo's is silver
     img[(np.abs((y % 2.4) - 0.4) < 0.03)] += 30          # the lit ceiling line seen through each tier
     img += rng.normal(0, 2.0, (H, W, 1))
     _save("sq_glass", img); TILE["sq_glass"] = (4.6, 7.2)
@@ -2659,9 +2659,11 @@ def square_textures():
     # PC checks 29 Nov (archive round19/pc_final, pc_final2): the photo's red reads 0.67 of the white letters with green
     # and blue about 0.27, its frame 115,45,39; ours read 0.90/0.14 and then 0.71/0.16 (too pure), frame 98,13,17.
     # Letters fill the box's height as in the photo.
-    sign_board("lm_sign_sq_marvel", "MARVEL", (166, 94, 88), 7.2, 2.6, 2.3, margin=0.45, frame=(140, 68, 62), letters=False)
+    sign_board("lm_sign_sq_marvel", "MARVEL", (166, 77, 72), 7.2, 2.6, 2.3, margin=0.45, frame=(140, 68, 62), letters=False)
     flat("lm_sign_sq_side", (128, 56, 52), noise=1.0); TILE["lm_sign_sq_side"] = (4.0, 4.0)       # the box's sides
     flat("lm_sign_sq_lside", (222, 214, 210), noise=1.0); TILE["lm_sign_sq_lside"] = (4.0, 4.0)   # letters' sides
+    # PC check 4: the photo's STADIUM letters are silver with deep, shaded returns
+    flat("lm_sign_sq_sside", (128, 130, 130), noise=1.0); TILE["lm_sign_sq_sside"] = (4.0, 4.0)
     # round 18f (PC check: the planters read as smooth low mounds of flat pale green): the daytime photo's planters are
     # dense dark-green shrubs, leaf clumps with darker gaps, spilling over the lip
     W = H = int(2.0 * px)
@@ -2712,8 +2714,10 @@ def _letter_solid(g, mat, word, z0, h, w, pos, depth, side, back):
         mask = ((al > 0.5) & (rgb.min(2) > 200))[36:379, 484:1437]
     mh, mw_ = mask.shape
     sx, sy = w / mw_, h / mh
-    cs, hier = cv2.findContours((mask * 255).astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
-    rings = [cv2.approxPolyDP(c, 0.8, True)[:, 0, :].astype(float) for c in cs]
+    # PC check 4: the raw mask's aliased steps left short pale side faces on slanted strokes; smooth it first
+    sm = cv2.GaussianBlur((mask * 255).astype(np.uint8), (0, 0), 2.0) > 127
+    cs, hier = cv2.findContours((sm * 255).astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    rings = [cv2.approxPolyDP(c, 1.5, True)[:, 0, :].astype(float) for c in cs]
     def uz(q):
         return (q[0] * sx, z0 + h - q[1] * sy)
     def p3(u, zz, d=0.0):
@@ -2889,13 +2893,13 @@ def stadium_square(g):
         tri_in = at(kk, SQ_LO_D)
         g.poly("plaza_pave", [(f_[0], f_[1], Z["slab"]), (l_[0], l_[1], Z["slab"]), (tri_in[0], tri_in[1], Z["slab"])])
     # mullions every SQ_BAY on the main glass, each with a strip on its face; D6: the photo's mullions are broad silver
-    # frames (about 0.2 m face), not thin poles
+    # frames, not thin poles (PC check 4: 0.2 m faces read 1.5x the photo's, so 0.13 m)
     for sm in np.arange(s[0] + SQ_BAY / 2, s[-1], SQ_BAY):
         i = min(int(np.searchsorted(s, sm)), len(P) - 2)
         f = (sm - s[i]) / max(1e-6, s[i + 1] - s[i])
         q = P[i] + (P[i + 1] - P[i]) * f
         nn = N[i]; t = np.array((nn[1], -nn[0]))
-        for mat, w, dep, out in (("sq_mullion", 0.20, 0.30, 0.0), ("sq_red", 0.14, 0.02, 0.32)):
+        for mat, w, dep, out in (("sq_mullion", 0.13, 0.30, 0.0), ("sq_red", 0.09, 0.02, 0.32)):
             for zz0, zz1, d0, d1 in ((Z["glass"], Z["roof"], SQ_LEAN, 0.0),) + (((Z["slab"], Z["band"], SQ_LO_D, SQ_LO_D),) if not opening[i] and mat == "sq_mullion" else ()):
                 fa, fb = q + nn * d0 - nn * (out), q + nn * d1 - nn * (out)
                 ring0 = [fa - t * w / 2, fa + t * w / 2, fa + t * w / 2 + nn * dep * (-1), fa - t * w / 2 + nn * dep * (-1)]
@@ -2987,11 +2991,11 @@ def stadium_square(g):
         return P[k] + (P[k + 1] - P[k]) * f + nn / np.linalg.norm(nn) * d
     s_let = s[i3] + 1.5 + 7.2 + 0.6
     _letter_solid(g, "lm_sign_sq_letters", "STADIUM", 21.55, 1.9, 8.7,
-                  lambda dist: _front(s_let + dist, -0.8), 0.2, "lm_sign_sq_lside", lambda dist, d: _front(s_let + dist, -0.8 + d))
+                  lambda dist: _front(s_let + dist, -0.8), 0.25, "lm_sign_sq_sside", lambda dist, d: _front(s_let + dist, -0.8 + d))
     # D6: the letters stand on a silver rail along their foot (2024-25 day photo: a thin bar shows under and between them)
     for k_ in range(15):
         sa, sb = s_let - 0.1 + 8.9 * k_ / 15, s_let - 0.1 + 8.9 * (k_ + 1) / 15
-        fa, fb, ka, kb = _front(sa, -0.6), _front(sb, -0.6), _front(sa, -0.48), _front(sb, -0.48)
+        fa, fb, ka, kb = _front(sa, -0.55), _front(sb, -0.55), _front(sa, -0.43), _front(sb, -0.43)
         g.poly("sq_mullion", [(fa[0], fa[1], 21.43), (fb[0], fb[1], 21.43), (fb[0], fb[1], 21.58), (fa[0], fa[1], 21.58)])
         g.poly("sq_mullion", [(ka[0], ka[1], 21.43), (kb[0], kb[1], 21.43), (fb[0], fb[1], 21.43), (fa[0], fa[1], 21.43)])
         g.poly("sq_mullion", [(fa[0], fa[1], 21.58), (fb[0], fb[1], 21.58), (kb[0], kb[1], 21.58), (ka[0], ka[1], 21.58)])
