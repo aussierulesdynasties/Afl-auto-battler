@@ -66,5 +66,13 @@
 		"Contracts, Staff, Coaching, Selection, Training, the draft room and the press are laid out for a PC window.",
 		"The menus take on your club's colours, and the game loads and answers more quickly.",
 		"Fixed: rushed behinds at the real rate, a ruck on every list, no freeze after a draft pick, and saves keep honoured ratings."
+	],
+	"1.0.23": [
+		"Every player's rating, pay and Football DNA is redrawn from his record, on one scale for every position.",
+		"Football DNA comes in five tiers, Bronze to Legend, rising and falling each off-season, five at most a player.",
+		"Synergies take two and a half times the points to switch on, and each rule shows the points it needs.",
+		"A real-lists start before the draft uses the real 2026 draft order, traded and compensation picks included.",
+		"Event cards: each choice's cost follows from it, and a loss that stings now hurts morale in any match.",
+		"Fixed: an expansion club making room on its list no longer drops real players from the game."
 	]
 }
