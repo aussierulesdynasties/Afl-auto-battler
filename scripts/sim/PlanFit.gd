@@ -33,12 +33,14 @@ const NEEDS := {
 ## had every plan's average fit at 1.13-1.22): 1.0 fit is an average list for
 ## that plan. tests/test_plan_know.gd holds the league's mean fit near 1.0.
 ## Re-measured on the rebuilt attributes with Endurance's ratings of 2026-11-27
-## (#2240 moved endurance, so OVR, so who makes each side).
+## (#2240 moved endurance, so OVR, so who makes each side). Re-measured on the
+## step 6.2 attributes (2026-12-01, #2344): the old anchors put every plan's
+## average fit at 0.60-0.83. Mean and spread (population) of the 18 sides.
 const LEAGUE := {
-	"attacking": [59.0, 6.1],
-	"defensive": [68.1, 2.1],
-	"contest": [69.8, 4.4],
-	"controlled": [57.1, 2.1],
+	"attacking": [55.7, 5.3],
+	"defensive": [64.3, 3.0],
+	"contest": [64.8, 4.4],
+	"controlled": [53.9, 2.0],
 }
 ## How far one spread from the league moves a plan's upside, and its limits:
 ## the best-suited list gets about half as much again, the worst about half.

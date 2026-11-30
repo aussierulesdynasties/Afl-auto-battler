@@ -161,7 +161,14 @@ func _test_intake_by_taps() -> void:
 	_check(comp_rows.any(func(l): return str((l as Label).text).contains("Compensation for losing Sam Example")),
 			"The draft order shows a compensation pick as compensation, with the player it replaces")
 	var want_via := "From %s, for %s, %d trade period" % [_db.club_name("CAR"), paid_name, first_year]
-	var via_node: Control = ui.find_child("ViaPick", true, false)
+	# A rival's own trade may put another bought pick ahead of it in the order
+	# (step 6.2 ratings): find the fixture's line among them.
+	var via_node: Control = null
+	for c in ui.find_children("ViaPick", "Control", true, false):
+		if via_node == null or _line_text(c) == want_via:
+			via_node = c
+			if _line_text(c) == want_via:
+				break
 	_check(via_node != null and _line_text(via_node) == want_via,
 			"The draft order says where a bought pick came from: %s" % (_line_text(via_node) if via_node else "-"))
 	_check(via_node is RichTextLabel and str((via_node as RichTextLabel).text).contains("[color=#"),
