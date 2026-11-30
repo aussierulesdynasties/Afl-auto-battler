@@ -26,7 +26,7 @@ OUT = os.path.join(ROOT, "assets", "grounds", "mcg", "trusses.bin")
 # The south and east roofs' frames (Great Southern / Shane Warne Stand) are painted teal-blue: every recent photo from
 # the ground shows it (Gate 7 and Gate 4 2025-26, the south plaza 2025-07-23; sampled lit 20,110,140, overcast 38,75,96).
 # Google Earth's mesh washes them out to pale grey, which is what these were first built to (fault list 2026-11-30).
-STEEL = (0.11, 0.39, 0.49)
+STEEL = (0.06, 0.27, 0.42)     # PC GPU check: (0.11, 0.39, 0.49) rendered teal, hue 195; the photos' steel blue is hue 207
 PALE = (0.84, 0.83, 0.80)      # the north stands' stays: pale tubes, as the masts they hang from (Gate 3 photo)
 NODE = STEEL                   # the plate at each boom's tip: the frame's own paint, not a separate blue box
 MAST_W = 2.0                   # lattice section, m a side

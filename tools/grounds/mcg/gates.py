@@ -207,7 +207,10 @@ class Geo:
         self.parts = {}       # name -> [verts, uvs, faces]
 
     def mat(self, name, image_tile, rough=0.9, metal=0.0):
-        self.mats[name] = (image_tile[0], image_tile[1], rough, metal)
+        # Never under 0.85, as the model's own facades and glass (mcg.glb): on the stand shader (Oval3DTurf.light_stands)
+        # a glossy face mirrors the sky's light with the grass's green taken out, and the doors, steel and bands read
+        # purple on the PC's GPU (check 2026-11-30, archive pc_gates1). The glazing's look is in its texture.
+        self.mats[name] = (image_tile[0], image_tile[1], max(rough, 0.85), metal)
 
     def quad(self, m, p, uv=None, out=None):
         """p: 4 world points (x east, y north, z up) in order round the quad; `out` is the way it faces (glTF
@@ -511,7 +514,7 @@ def build():
     # ---- Gate 1, W H Ponsford Stand (Flickr 2025-05-15; Alamy 2022-04-16)
     f = F[1]
     doors(f, -15.0, 15.0, 0.05)
-    band(f, "g1_wom", -15.0, 15.0, 0.06, 3.0, 4.3, [("WOMINJEKA", 7.5), ("WOMINJEKA", 22.5)], DARK_GREEN,
+    band(f, "g1_wom", -15.0, 15.0, 0.06, 3.0, 4.3, [("WOMINJEKA", 2.6), ("WOMINJEKA", 15.0), ("WOMINJEKA", 27.4)], DARK_GREEN,
          (240, 240, 236), "Montserrat.ttf", 0.62, wght=600)
     box(g, f, "concrete_pale", -15.0, 15.0, 0.0, 0.07, 4.3, 4.6, faces="f")            # head over the band
     box(g, f, "soffit", -16.5, 16.5, 0.0, 7.0, 4.6, 4.85, faces="d", mtop="soffit")     # canopy underside
@@ -565,7 +568,9 @@ def build():
     doors(f, -13.0, 13.0, rec)
     band(f, "g3_wom", -13.0, 13.0, rec + 0.05, 3.0, 4.2, [("WOMINJEKA", 6.5), ("WOMINJEKA", 19.5)], DARK_GREEN,
          (240, 240, 236), "Montserrat.ttf", 0.55, wght=600)
-    band(f, "g3_name", -5.5, 5.5, 0.08, 4.9, 5.7, [("OLYMPIC STAND 2006", 5.5)], (228, 230, 230), (64, 68, 72),
+    box(g, f, "soffit", -13.5, 13.5, 0.0, 3.1, 5.0, 5.2, faces="d")                   # the canopy under the galleries
+    box(g, f, "concrete_pale", -13.5, 13.5, 0.0, 3.1, 5.2, 6.4, faces="flt")
+    band(f, "g3_name", -5.5, 5.5, 3.12, 5.1, 5.9, [("OLYMPIC STAND 2006", 5.5)], (228, 230, 230), (64, 68, 72),
          "Montserrat.ttf", 0.4, wght=500, track=0.04)
     for a in (-6.0, 0.0, 6.0):
         cylinder(g, f, "pillar_plain", a, -1.6, 0.45, 0.0, 6.0)
@@ -575,7 +580,7 @@ def build():
         box(g, f, "grating", -13.5, 13.5, 0.0, 3.0, z, z + 0.18, faces="ftd", mside="steel")
         tube(g, f, "steel", (-13.5, 3.0, z + 1.05), (13.5, 3.0, z + 1.05), r=0.05)
     for a in np.arange(-13.5, 13.51, 4.5):
-        tube(g, f, "steel", (a, 3.0, 5.0), (a, 3.0, 20.2), r=0.16)
+        tube(g, f, "steel", (a, 3.0, 6.4), (a, 3.0, 20.2), r=0.16)
     for a0 in np.arange(-13.5, 13.4, 4.5):
         for z0, z1 in zip(decks[:-1], decks[1:]):
             tube(g, f, "steel", (a0, 3.05, z0), (a0 + 4.5, 3.05, z1), r=0.06)

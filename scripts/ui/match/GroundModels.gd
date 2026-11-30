@@ -223,7 +223,7 @@ const SURROUNDS := {
 	"mcg": {"y": -0.03, "inner": 140.0, "colour": Color(0.45, 0.55, 0.27),
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
 			# gates.glb (tools/grounds/mcg/gates.py): the seven public gates, built to the 2022-26 photos
-			"models": ["gates.glb"],
+			"models": ["gates.glb"], "open_parts": ["gate_paving", "gate_grass_bank", "gate_step"],
 			# The ring lies on the real land: gates.glb's plazas follow it too, from the walls out (the model's own
 			# flat plaza, hidden in BACKDROP_HIDES, was 1.2-2 m under the real concourse and 5 m over the land south-west)
 			"follow_land": true,
@@ -342,6 +342,10 @@ const MATERIAL_FIX := {
 		# The front of each tier: Street View and a photo sphere on the ground show a pale concrete
 		# parapet over a thin dark ribbon, not the near-black band the texture paints.
 		"tier_fascia": {"albedo_color": Color(2.2, 2.2, 2.1)},
+		# PC GPU check against the 2022-26 photos (2026-11-30): the six light towers are painted white, they rendered
+		# grey; the stair towers are raw grey precast (Gates 4, 5, 7), they rendered near white.
+		"paint_white": {"albedo_color": Color(1.3, 1.3, 1.3)},
+		"fac_stair": {"albedo_color": Color(0.82, 0.82, 0.82)},
 	},
 	# Optus (2026-11-21, against Google Earth): the white PTFE roof is matte; built at roughness 0.6 it
 	# took the sky's blue from every angle. The bronze fins (tools/grounds/optus/bronze.py) carry the slate
@@ -889,6 +893,9 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 					(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_matte_foliage(extra)
 				_sign_depth(extra)
+				# `open_parts`: a model's ground (the MCG's plazas, banks and steps in gates.glb) lies in the open and
+				# takes the sky's own light, as the ring does; on the stand shader the paving read 40 levels dark.
+				_open_ground(extra, s.get("open_parts", []))
 				root.add_child(extra)
 		return
 	var noise := FastNoiseLite.new()
