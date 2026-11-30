@@ -474,7 +474,10 @@ const WET_DAY_TOWERS := 0.35
 ## The PC check of 2026-11-30 found wet turf drawn paler and brighter than a fine day's (MCG, Adelaide: open grass 100,
 ## 126, 49 wet against 66, 95, 23 fine): soaked grass under cloud reads a little darker and as green, so the day looks
 ## open up less and the greying is lighter.
-const EXPOSURE_WET := {"day": 1.25, "twilight": 1.25, "night": 1.84}
+## Rain at dusk is the same cloud as rain by day with less light behind it: its look opens up by no more than a wet
+## day's (PC check pc4, 2026-12-01: at 1.25 on twilight's 1.5 the wet dusk drew brighter than a wet early afternoon,
+## frame mean 106 against 93).
+const EXPOSURE_WET := {"day": 1.25, "twilight": 0.75, "night": 1.84}
 
 
 ## Night: the towers, high and cool white from behind the far wing, a weaker set from the other
@@ -607,6 +610,11 @@ var outdoor: DirectionalLight3D
 func _outdoor(day_sun: Dictionary) -> void:
 	sun.light_cull_mask = (sun.light_cull_mask & ~GroundModels.OUTSIDE_LAYER) if _lamps else (sun.light_cull_mask | GroundModels.OUTSIDE_LAYER)
 	fill.light_cull_mask = (fill.light_cull_mask & ~GroundModels.OUTSIDE_LAYER) if _lamps else (fill.light_cull_mask | GroundModels.OUTSIDE_LAYER)
+	# the rim lamps of an open roof at night hang under its edge and shine down: the roof's top takes none of their
+	# light (PC check pc4: it glowed cream-white over the dark city from the air)
+	if _lamps:
+		sun.light_cull_mask &= ~GroundModels.ROOF_LAYER
+		fill.light_cull_mask &= ~GroundModels.ROOF_LAYER
 	outdoor.visible = _lamps and oval != null and GroundModels.ROOFS.has(ground)
 	if not outdoor.visible:
 		return
@@ -827,6 +835,9 @@ const STAND_SHADER := preload("res://scripts/ui/match/oval3d_stand.gdshader")
 ## Share of the sun a translucent roof membrane passes to its underside (a PTFE sheet passes about 10-15%;
 ## tuned by eye against the Gabba's 2019 photo sphere).
 const MEMBRANE_THROUGH := 0.45
+## The share of the night's fill an open roof's top keeps, in red, green and blue: measured to a neutral grey through
+## the night's camera (lavapipe, 2026-12-01: the fill as it is read olive (50, 55, 43); this reads (50, 50, 50)).
+const NIGHT_ROOF_TINT := Vector3(1.0, 0.95, 1.07)
 const AMB_KEYS := ["amb_down", "amb_low", "amb_level", "amb_high", "amb_up"]
 var _stand_mats: Array[ShaderMaterial] = []
 
@@ -983,10 +994,20 @@ func _light_stands() -> void:
 			for k in amb.size():
 				out_amb.append(-a * 0.75)   # night outside: a quarter of the lamps' fill, the street lights do the rest
 	var e_amb := env.ambient_light_energy * env.ambient_light_sky_contribution
+	var night_roof: Array = amb.duplicate()
+	if env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR:
+		var c := env.ambient_light_color * env.ambient_light_energy
+		var off := Vector3(c.r * NIGHT_ROOF_TINT.x, c.g * NIGHT_ROOF_TINT.y, c.b * NIGHT_ROOF_TINT.z) - Vector3(c.r, c.g, c.b)
+		night_roof = [amb[0], amb[1], amb[2] + off, amb[3] + off, amb[4] + off]
 	for m in _stand_mats:
 		var own_amb: Array = roof_amb if m.has_meta("roof") and not roof_amb.is_empty() else amb
 		if m.has_meta("outside") and not out_amb.is_empty():
 			own_amb = out_amb
+		# an open roof's top at night, unlit by its rim lamps (_outdoor): it faces the night sky, not the grass, so the
+		# night fill's green bounce comes off it, leaving a neutral dim grey (PC check pc4 found it cream-white; with
+		# the lamps off it read olive)
+		if m.has_meta("roof") and roof_amb.is_empty() and _lamps and slot == VignetteKickoff.NIGHT:
+			own_amb = night_roof
 		m.set_shader_parameter("grey_out", INDOOR_ROOF_GREY if m.has_meta("roof") and not roof_amb.is_empty() else 0.0)
 		m.set_shader_parameter("top_light", _roof_top if m.has_meta("roof") and not roof_amb.is_empty() else Vector3.ZERO)
 		for k in AMB_KEYS.size():

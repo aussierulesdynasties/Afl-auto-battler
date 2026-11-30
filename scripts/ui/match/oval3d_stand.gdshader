@@ -102,7 +102,7 @@ void fragment() {
 	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), grey_out * (1.0 - above));
 	float wn_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float wet_up = wet * smoothstep(0.5, 0.95, wn_y);
-	a.rgb *= mix(1.0, 0.55, wet_up) * mix(1.0, 0.85, wet * (1.0 - smoothstep(0.5, 0.95, abs(wn_y))));
+	a.rgb *= mix(1.0, 0.42, wet_up) * mix(1.0, 0.85, wet * (1.0 - smoothstep(0.5, 0.95, abs(wn_y))));
 	ALBEDO = a.rgb;
 	ROUGHNESS = roughness_v;
 	float ao = use_ao ? texture(ao_tex, UV * uv_scale.xy + uv_offset.xy).r : 1.0;
