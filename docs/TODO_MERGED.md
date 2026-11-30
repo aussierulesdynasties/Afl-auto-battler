@@ -306,3 +306,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 200: Merged #2401: Dataset: retake the Windows seeded-season fingerprint after the ratings lock.
 - 202: Merged #2405: 3D 1.0 plan: Marvel leftovers posted for sign-off.
 - 202: Merged #2400: Marvel sign and glass leftovers: no hairline gaps, smooth letters, the photo's frames.
+- 202: Merged #2410: 3D 1.0 release plan: Marvel leftovers merged, MCG under way.
