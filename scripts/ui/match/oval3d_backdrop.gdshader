@@ -28,9 +28,10 @@ void fragment() {
 		// cells along each wall's own face, so an angled wall's windows stay square
 		float along = dot(wpos.xz, normalize(vec2(-wn.z, wn.x) + vec2(1e-4)));
 		vec2 c = floor(vec2(along, wpos.y) / vec2(3.0, 3.4));
-		float on = step(0.62, hash(c + vec2(3.1, 7.7)));
-		vec3 col = mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(0.55, hash(c + vec2(1.7, 0.3))));
+		// dusk (pc14): a few offices on, each fully lit and most of them warm
+		float on = step(1.0 - 0.38 * min(oval_night * 1.6, 1.0), hash(c + vec2(3.1, 7.7)));
+		vec3 col = mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(mix(1.0, 0.55, oval_night * oval_night), hash(c + vec2(1.7, 0.3))));
 		float wall = 1.0 - smoothstep(0.3, 0.7, abs(wn.y));   // walls, not roofs
-		EMISSION = col * on * step(0.5, t.a) * oval_night * WINDOW_GLOW * wall;
+		EMISSION = col * on * step(0.5, t.a) * sqrt(oval_night) * WINDOW_GLOW * wall;
 	}
 }

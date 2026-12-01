@@ -426,6 +426,16 @@ def make_textures():
     square_textures()
     balcony_saw("balcony_saw")
     RNG.bit_generator.state = st     # round 18: Stadium Square's textures leave the shared noise as it was too
+    st = RNG.bit_generator.state     # 1 Dec: the navy block's face (navy_block_face) leaves the shared noise as it was
+    flat("navy_base", (34, 42, 58), noise=3.0)        # the darker band along the foot of the navy block (2019 street view)
+    flat("pipe_grey", (150, 154, 158), noise=2.0)     # its downpipe
+    flat("wall_coil", (62, 128, 44), noise=3.0)       # the green wall coil: the Gate 7 pieces' paint (gates.py coil_paint)
+    flat("steel_dark_tree", (98, 88, 78), noise=4.0)  # "Cow Up a Tree": the bare tree, grey-brown bronze (2014 street views)
+    flat("cow_black", (24, 24, 26), noise=2.0)
+    flat("cow_white", (214, 214, 208), noise=2.0)
+    RNG.bit_generator.state = st
+    for n in ("navy_base", "pipe_grey", "wall_coil", "steel_dark_tree", "cow_black", "cow_white"):
+        TILE[n] = (4.0, 4.0)
     for n in ("bourke_edge", "home_frame", "home_glass", "near_wall", "tree_leaf", "fin_white", "corner_red", "roof_grey", "roof_dark", "sx_glass", "podium_glass", "white_band", "steel", "rock_a", "rock_b",
               "timber", "concrete_deck", "balustrade", "slab_grey", "steel_dark", "round_glass", "bourke_glass", "seven_glass", "roof_white", "navy_wall", "pool_blue", "solar", "pavilion_glass", "gable_glass", "rail_steel"):
         TILE[n] = (4.0, 4.0)
@@ -931,6 +941,107 @@ def polyline_length(pl):
     return float(sum(np.linalg.norm(np.array(pl[i + 1]) - np.array(pl[i])) for i in range(len(pl) - 1)))
 
 
+def navy_block_face(g):
+    """The navy face west of Gate 7 (Gate 8's block L, gates68 below: its face from (-88.48, 91.22) to (-99.1, 96.81),
+    looking north-north-east over the forecourt deck at 8.6, 19 m to its roof), from the person's 2019 street view
+    (marvel-complete/refs/gate7_navy/sv2019_navy_face.png, 1 Dec: "who cares, 2019 is recent enough"). No mural on it:
+    a darker band along its foot with a dark glazed door at its east end, a tall slot window above the door, a downpipe,
+    a wall lamp, and the green wall coil, six rings on a stem hooked over at the top. Positions along the face scaled
+    off the photo at 23 px per metre across its 12 m from its east end (u), heights as shares of the 19 m face."""
+    A, B = np.array([-88.48, 91.22]), np.array([-99.1, 96.81])
+    L = float(np.linalg.norm(B - A))
+    t = (B - A) / L
+    n = np.array([t[1], -t[0]])                                         # outward, to the right of A->B
+    D = 8.6
+    def q(u, d=0.0):
+        return A + t * u + n * d
+    def face(mat, u0, u1, z0, z1, d):
+        g.wall(mat, tuple(q(u0, d)), tuple(q(u1, d)), D + z0, D + z1)
+    face("navy_base", 0.0, 0.95, 0.0, 2.9, 0.02)
+    face("navy_base", 3.8, L, 0.0, 2.9, 0.02)
+    face("dark_glass", 0.95, 3.8, 0.0, 2.7, 0.03)                      # the glazed door
+    face("navy_base", 0.95, 3.8, 2.7, 2.9, 0.02)
+    for k in (1, 2):                                                    # the door's two mullions
+        p = q(0.95 + 2.85 * k / 3, 0.07)
+        strut(g, "steel_dark", (p[0], p[1], D), (p[0], p[1], D + 2.7), 0.08)
+    face("dark_glass", 3.2, 4.0, 3.2, 16.5, 0.03)                       # the slot window
+    for k in range(9):
+        z = D + 3.2 + 13.3 * k / 8
+        a_, b_ = q(3.2, 0.06), q(4.0, 0.06)
+        strut(g, "steel_dark", (a_[0], a_[1], z), (b_[0], b_[1], z), 0.07)
+    p = q(5.4, 0.14)
+    strut(g, "pipe_grey", (p[0], p[1], D), (p[0], p[1], D + 17.9), 0.16)                     # the downpipe
+    g.prism([tuple(q(7.0)), tuple(q(8.1)), tuple(q(8.1, 0.45)), tuple(q(7.0, 0.45))], D + 16.0, D + 16.4, "navy_base",
+            top="navy_base", bottom=True)                               # the wall lamp, dark as the photo's
+    # the coil: six rings 2.0 m across, 0.8 m apart, round a stem 1.1 m off the wall (cloud side by side: 2.3 m rings
+    # 0.95 apart of a 0.42 m tube read heavier than the photo's thin open coil); the stem rises from the top
+    # ring, bends over toward the east and ends pointing down (the photo's hook)
+    c = q(3.6, 1.1)
+    pts = []
+    for i in range(6 * 20 + 1):
+        a_ = i / 20 * 2 * math.pi
+        pts.append((c[0] + 1.0 * math.cos(a_), c[1] + 1.0 * math.sin(a_), D + 12.2 + 0.8 * i / 20))
+    for u, z in ((2.75, 17.6), (2.75, 18.1), (3.0, 18.5), (3.5, 18.6), (4.0, 18.4), (4.2, 18.0)):
+        p = q(u, 1.1)
+        pts.append((p[0], p[1], D + z))
+    for a_, b_ in zip(pts[:-1], pts[1:]):
+        strut(g, "wall_coil", a_, b_, 0.3)
+    p0, p1 = q(3.6, 0.0), q(3.6, 1.1)
+    strut(g, "steel_dark", (p0[0], p0[1], D + 14.0), (p1[0], p1[1], D + 14.0), 0.12)    # its bracket to the wall
+
+
+def pink_plaza(g):
+    """The pink-paved plaza on the water off Harbour Esplanade (OPEN_ITEMS B6), between the two pile fields
+    pink_plaza_south and pink_plaza_north (fit/piles.json): a square of pink paving jutting into the harbour, flat at
+    the promenade's level with a sheer edge to the water, and on it John Kelly's "Cow Up a Tree": a black and white cow
+    upside down in a bare tree, on a round raised lawn in a concrete kerb, with round concrete planters and timber
+    benches (the person's 2014 street views, marvel-complete/refs/pink_plaza; the satellite's square and dark sculpture,
+    board 11). The 2014 white tent was an event marquee and is left out. Outline from the cloud top view of the land
+    there (x -290 to -262, y 121.5 to 147.5)."""
+    Z = -0.6
+    ring = [(-290.0, 121.5), (-262.0, 121.5), (-262.0, 147.5), (-290.0, 147.5)]
+    g.prism(ring, WATER_Z - 0.5, Z, "concrete_deck", top="plaza_red")
+    c = np.array([-277.0, 134.0])
+    # the lawn mound: a kerb ring 0.45 m high, 9 m across, grass on top
+    g.prism(cylinder_ring(c, 4.5, 28), Z, Z + 0.45, "concrete_deck", top="verge_grass")
+    # the tree: a bare dark trunk with five limbs
+    TRUNK = "steel_dark_tree"
+    z0 = Z + 0.45
+    strut(g, TRUNK, (c[0], c[1], z0), (c[0] + 0.2, c[1], z0 + 3.2), 0.45)
+    limbs = [((0.2, 0.0, 3.2), (-1.6, 0.6, 5.8)), ((0.2, 0.0, 3.2), (1.9, 0.9, 6.2)), ((0.2, 0.0, 3.2), (0.6, -1.8, 5.9)),
+             ((0.2, 0.0, 2.6), (-1.4, -1.0, 4.6)), ((0.2, 0.0, 3.2), (0.4, 1.6, 6.8))]
+    for a_, b_ in limbs:
+        A_ = (c[0] + a_[0], c[1] + a_[1], z0 + a_[2])
+        B_ = (c[0] + b_[0], c[1] + b_[1], z0 + b_[2])
+        strut(g, TRUNK, A_, B_, 0.24)
+        tip = (B_[0] + (B_[0] - A_[0]) * 0.35, B_[1] + (B_[1] - A_[1]) * 0.35, B_[2] + (B_[2] - A_[2]) * 0.25)
+        strut(g, TRUNK, B_, tip, 0.12)
+    # the cow, upside down in the fork about 4.5 m up: body, head hanging, legs in the air
+    cz = z0 + 4.3
+    def box(mat, x0, x1, y0, y1, za, zb):
+        g.prism([(c[0] + x0, c[1] + y0), (c[0] + x1, c[1] + y0), (c[0] + x1, c[1] + y1), (c[0] + x0, c[1] + y1)], za, zb,
+                mat, top=mat, bottom=True)
+    box("cow_black", -1.3, 1.1, 0.35, 1.45, cz, cz + 1.1)              # the body, against the trunk's far side
+    box("cow_white", -0.7, 0.1, 0.33, 1.47, cz - 0.01, cz + 1.11)      # its white patches
+    box("cow_white", 0.5, 1.12, 0.33, 0.9, cz + 0.3, cz + 0.95)
+    box("cow_black", 1.05, 1.75, 0.6, 1.2, cz - 0.45, cz + 0.3)        # the head, hanging below
+    for lx in (-1.15, 0.8):
+        for ly in (0.45, 1.15):
+            box("cow_black" if lx < 0 else "cow_white", lx, lx + 0.2, ly, ly + 0.2, cz + 1.1, cz + 2.0)  # legs up
+    # a few more twigs, so the crown reads as a dead tree's, not a hand's
+    for k in range(8):
+        a_ = k * 0.785 + 0.3
+        A_ = (c[0] + 0.2 + 0.6 * math.cos(a_), c[1] + 0.6 * math.sin(a_), z0 + 3.6 + 0.3 * (k % 3))
+        B_ = (c[0] + 0.2 + 2.4 * math.cos(a_), c[1] + 2.4 * math.sin(a_), z0 + 5.0 + 0.6 * (k % 3))
+        strut(g, TRUNK, A_, B_, 0.1)
+    # round concrete planters with low shrubs, and timber benches, toward the water side
+    for q in ((-285.5, 125.5), (-285.5, 143.0), (-268.0, 125.0), (-268.0, 143.5)):
+        g.prism(cylinder_ring(q, 0.9, 16), Z, Z + 0.6, "concrete_deck", top="verge_grass")
+        tree(g, q, Z + 0.6, 1.1, 0.7)
+    for (x0, y0, x1, y1) in ((-286.5, 131.0, -285.7, 134.0), (-286.5, 136.0, -285.7, 139.0), (-271.0, 127.2, -268.0, 128.0)):
+        g.prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], Z, Z + 0.45, "timber", top="timber")
+
+
 def strut(g, mat, a, b, r):
     """A square-section strut from a to b, r wide."""
     a, b = np.array(a, float), np.array(b, float)
@@ -1105,6 +1216,23 @@ WATER_Z = -2.6
 def jetty(g, ring, z=0.5):
     """A floating jetty or pontoon from its OpenStreetMap outline: a concrete deck with its edge."""
     g.prism(ring, WATER_Z - 0.3 - g.lift, WATER_Z + z - g.lift, "concrete_deck", top="concrete_deck")
+
+
+def pontoons(g, ring, z=0.5):
+    """A marina's walkway with its finger pontoons, one OpenStreetMap outline: its deep notches between the fingers
+    are cut into triangles that keep to the outline (one many-sided face folds across the water)."""
+    from shapely import constrained_delaunay_triangles
+    from shapely.geometry import Polygon as _P
+    ring = [tuple(q) for q in ring]
+    if ring[0] == ring[-1]:
+        ring = ring[:-1]
+    ring = ccw(ring)
+    z0, z1 = WATER_Z - 0.3 - g.lift, WATER_Z + z - g.lift
+    u = 0.0
+    for i in range(len(ring)):
+        u += g.wall("concrete_deck", ring[i], ring[(i + 1) % len(ring)], z0, z1, u)
+    for tri in constrained_delaunay_triangles(_P(ring)).geoms:
+        g.cap("concrete_deck", ccw(list(tri.exterior.coords)[:-1]), z1)
 
 
 def balconies(g, ring, z0, z1, floor, depth, wave=0.0, seed=0, glass="tower_glass", roof="roof_grey"):
@@ -4098,11 +4226,9 @@ def build():
     # against the north end of the Seven fin with a pale box on top; its north wall carries a red and white mural.
     # The mural's position and heights were picked in Google Earth from two views (c_ne and c_nw agree): a north-facing
     # wall at 92.8 m north, from 94.5 to 90 m west of the centre, 10-25 m up.
-    mb = [(-101.5, 90.3), (-88.5, 90.3), (-88.5, 92.8), (-101.5, 92.8)]
-    g.prism(mb, 0.0, 22.0, "navy_wall", top="roof_grey")
-    g.prism([(-100.5, 90.6), (-91.0, 90.6), (-91.0, 92.5), (-100.5, 92.5)], 22.0, 26.0, "pale_panel", top="roof_grey")
-    g.poly("mural", [(-89.0, 92.82, 9.5), (-95.0, 92.82, 9.5), (-95.0, 92.82, 21.9), (-89.0, 92.82, 21.9)],
-           [(0.0, 0.0), (6.0, 0.0), (6.0, 12.4), (0.0, 12.4)])   # round 18b: below the block's top, flush
+    # 1 Dec: that block is Gate 8's block L (gates68, built from the 2019 street views); the Google Earth stand-in left
+    # here stood 1.6 m proud of its face. Its face is dressed from the person's 2019 view instead (navy_block_face).
+    navy_block_face(g)
     g.lift = land.base(W["44158938"][1])
     round_office(g, W["44158938"][1], h=21.6)  # six floors in Google Earth's ge_vicpoint_b
     g.lift = land.base(W["1246185747"][1])
@@ -4167,6 +4293,11 @@ def build():
     for wid in ("711957749", "711957750"):
         jetty(g, W[wid][1])
         gangway(g, W[wid][1], [(-198.1, -34.0), (-223.8, -42.3), (-220.1, -53.6), (-206.7, -92.3), (-202.4, -104.2)])
+    # NewQuay Marina's walkway and finger pontoons, and the jetty off its south-west corner (OpenStreetMap, from
+    # nearmap; they match the Esri z19 image to about a metre). Open water in round 19 (board 11). The boats moored
+    # there change from day to day and are not placed.
+    for wid in ("111589995", "111589993"):
+        pontoons(g, W[wid][1])
     gantries(g, W)
     g.lift = land.base(W["33261083"][1])
     southern_cross(g, W["33261083"][1])
@@ -4182,6 +4313,7 @@ def build():
     # north harbour plaza, each pile where the satellite shows its cap (fit/piles_from_sat.py, Esri z19; round 19 set
     # only the ferry plaza's two fields, by hand, the north one 25 m too far north)
     g.lift = 0.0
+    pink_plaza(g)
     fields = json.load(open(os.path.join(HERE, "fit", "piles.json")))
     for f in sorted(fields):
         for k, c in enumerate(fields[f]):

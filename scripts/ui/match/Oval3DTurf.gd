@@ -943,8 +943,8 @@ func light_stands(model: Node) -> void:
 						and absf(m.roughness - 0.35) < 0.005):
 					own.set_shader_parameter("glass", true)
 					own.set_meta("glass", true)
-					own.set_shader_parameter("lit_windows", windows)
-					own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
+				own.set_shader_parameter("lit_windows", windows)
+				own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
 				seen[key] = own
 				_stand_mats.append(own)
 			mi.set_surface_override_material(i, seen[key])

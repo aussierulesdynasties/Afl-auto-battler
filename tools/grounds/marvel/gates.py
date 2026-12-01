@@ -109,7 +109,9 @@ def _stage1():
     # ------------------------------------------------------------ deck outline
     # Outer edge read off the polar unwraps (aerial/pe.jpg, pn.jpg, the deck's parapet line): bearing -> r.
     OUTER = [(280, 148), (290, 148), (300, 150), (310, 150), (320, 152), (330, 155), (340, 158), (350, 160),
-             (360, 158.5), (370, 156), (380, 150), (420, 150), (450, 151), (455, 152), (475, 146), (490, 146)]
+             (360, 158.5), (370, 156), (380, 150), (420, 150), (450, 151), (455, 152), (462, 152), (475, 156), (490, 156)]
+    # 1 Dec 2026: past Gate 4 the deck runs on level to NAB's glass (deck_abut.json 105-131; the person's 2019 street
+    # view down the walk), where it had stopped 2-7 m short over a 5 m drop behind a parapet
 
     ABUT = {float(k): v for k, v in json.load(open(os.path.join(HERE, "fit", "deck_abut.json")))["r"].items()}
 
