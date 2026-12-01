@@ -3,6 +3,9 @@ extends SceneTree
 ## true-bearing model), for side-by-sides with Google Earth. Built as a match builds it.
 ##   godot --path . --rendering-method mobile --script tools/visual/ground_look.gd -- OUTDIR SLUG NAME:px,py,pz,tx,ty,tz[,fov] ...
 ## GROUND_LOOK_SIZE=WxH sets the frame (default 1280x720). Looks only.
+## GROUND_LOOK_LIGHTS="time/weather[/open|shut];..." draws every camera in each light, NAME_time_weather[_roof].png: a
+## time of day (VignetteKickoff.TIMES) under the real sun over the ground in round 12, a weather (perfect, wet, windy,
+## hot) and, at a ground whose roof moves, the roof open or shut.
 
 
 func _initialize() -> void:
@@ -49,6 +52,25 @@ func _run() -> void:
 	cam.near = 0.1
 	for i in 30:
 		await process_frame
+	var lights: Array = [""]
+	if OS.get_environment("GROUND_LOOK_LIGHTS") != "":
+		lights = Array(OS.get_environment("GROUND_LOOK_LIGHTS").split(";", false))
+	for light in lights:
+		var tag := ""
+		if light != "":
+			var l := str(light).split("/")
+			var gr: Node = oval.get_node_or_null("Ground")
+			if l.size() > 2 and gr != null and GroundModels.ROOFS.has(slug):
+				GroundModels.set_roof(gr, slug, l[2] == "shut")
+			oval.turf.follow_clock(l[1], Oval3DSunClock.for_match(g, "Round 12", l[0]))
+			tag = "_" + "_".join(l)
+			for i in 20:
+				await process_frame
+		await _shoot(args, fit, cam, out, tag)
+	quit(0)
+
+
+func _shoot(args: PackedStringArray, fit: Transform3D, cam: Camera3D, out: String, tag: String) -> void:
 	for spec in args.slice(2):
 		var parts := str(spec).split(":")
 		var v := parts[1].split_floats(",")
@@ -60,6 +82,5 @@ func _run() -> void:
 		cam.fov = v[6] if v.size() > 6 else 60.0
 		for i in 10:
 			await process_frame
-		root.get_viewport().get_texture().get_image().save_png(out.path_join("%s.png" % parts[0]))
-		print("saved ", parts[0])
-	quit(0)
+		root.get_viewport().get_texture().get_image().save_png(out.path_join("%s%s.png" % [parts[0], tag]))
+		print("saved ", parts[0], tag)

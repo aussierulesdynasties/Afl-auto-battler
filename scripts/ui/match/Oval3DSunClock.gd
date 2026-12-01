@@ -9,7 +9,11 @@ extends RefCounted
 
 ## Local kick-off hours for each slot, as the AFL fixtures them (the slots themselves:
 ## tools/visual/build_kickoff_shares.py, day before 16:00, twilight to 17:59, night after).
-const KICKOFF := {"day": 13.75, "twilight": 16.583, "night": 19.5}
+const KICKOFF := {"day": 13.75, "twilight": 16.583, "night": 19.5,
+		# The director's five times of day (2026-11-30), VignetteKickoff.TIMES: the AFL's usual starts (13:15, 15:15,
+		# 16:35, 19:30; data/raw/fixtures_2026.json) and a morning game at 9:30 (the fixture's earliest is 12:00; at
+		# 11:00 a winter sun already stands within a degree of 13:15's, 27.6 against 28.9 at Marvel in round 12).
+		"morning": 9.5, "early_afternoon": 13.25, "mid_afternoon": 15.25}
 ## Real minutes from the bounce to the start of each quarter (30-minute quarters, a six-minute
 ## break at quarter and three-quarter time, twenty at half time), and a quarter's real length.
 const QUARTER_STARTS := [0.0, 36.0, 86.0, 122.0]
@@ -32,7 +36,8 @@ var axis := 90.0        # compass bearing of the ground's +x end (data/ground_pl
 
 
 ## The sun clock for a match: its ground, its round's label ("Round 7", "Grand Final") and its
-## slot (VignetteKickoff day, twilight or night).
+## slot (VignetteKickoff day, twilight or night) or its time of day (VignetteKickoff.TIMES: morning, early_afternoon,
+## mid_afternoon, twilight, night).
 static func for_match(ground: String, round_label: String, slot: String) -> Oval3DSunClock:
 	var c := Oval3DSunClock.new()
 	var p := place(ground)

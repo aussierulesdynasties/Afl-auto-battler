@@ -23,8 +23,12 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."
 GLB = os.path.join(ROOT, "assets", "grounds", "mcg", "mcg.glb")
 OUT = os.path.join(ROOT, "assets", "grounds", "mcg", "trusses.bin")
 
-STEEL = (0.84, 0.83, 0.80)     # Google Earth: pale grey, a little blue
-NODE = (0.42, 0.62, 0.82)      # the light box at each boom's tip
+# The south and east roofs' frames (Great Southern / Shane Warne Stand) are painted teal-blue: every recent photo from
+# the ground shows it (Gate 7 and Gate 4 2025-26, the south plaza 2025-07-23; sampled lit 20,110,140, overcast 38,75,96).
+# Google Earth's mesh washes them out to pale grey, which is what these were first built to (fault list 2026-11-30).
+STEEL = (0.05, 0.22, 0.34)     # PC GPU check: (0.11, 0.39, 0.49) rendered teal, hue 195; the photos' steel blue is hue 207; check 2: hue right, 20% too bright
+PALE = (0.84, 0.83, 0.80)      # the north stands' stays: pale tubes, as the masts they hang from (Gate 3 photo)
+NODE = STEEL                   # the plate at each boom's tip: the frame's own paint, not a separate blue box
 MAST_W = 2.0                   # lattice section, m a side
 BOOM_W = 1.6
 CHORD = 0.22
@@ -146,7 +150,7 @@ def north_stays(masts, roof):
             if not near.any():
                 continue
             k = np.where(near)[0][np.argmin(rr[near])]
-            box(top - np.array([0.0, 0.6, 0.0]), R[k], 0.32, STEEL)
+            box(top - np.array([0.0, 0.6, 0.0]), R[k], 0.32, PALE)
             n += 1
     return n
 
@@ -172,9 +176,9 @@ def main():
         lattice(head, front, BOOM_W)
         # The back stay: from the mast's head down and out to the stand's back wall.
         lattice(head, foot + out * 7.0 - np.array([0.0, 3.0, 0.0]), BOOM_W * 0.8)
-        # The blue light box at the boom's tip, seen from above as a blue dash at each frame.
+        # The plate at the boom's tip, seen from above as a dash at each frame.
         d = (head - front) / np.linalg.norm(head - front)
-        box(front - d * 0.5 + np.array([0, 0.9, 0]), front + d * 3.5 + np.array([0, 0.9, 0]), 1.5, NODE)
+        box(front - d * 0.3 + np.array([0, 0.6, 0]), front + d * 1.2 + np.array([0, 0.6, 0]), 0.9, NODE)
     masts = np.concatenate([t for name, mat, t in meshes if name == "masts"])
     roof = np.concatenate([t for name, mat, t in meshes if name == "roof"])
     print("north stays", north_stays(masts, roof))

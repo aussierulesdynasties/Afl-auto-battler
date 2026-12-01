@@ -14,6 +14,7 @@ footprints (LANDMARK_WAYS) out of buildings.bin.
 Map data (c) OpenStreetMap contributors, ODbL. Looks only.
 """
 import glob
+import json
 import math
 import os
 import sys
@@ -1056,23 +1057,20 @@ def rocks(g, shore, water, width=6.5, seed=5):
                 g.poly(mat, [(*base[m], zl), (*base[(m + 1) % k], zl), tip])
 
 
-def piles(g, start, along, out, rows, per_row, step=2.8, gap=3.0, h=1.1):
-    """Rows of old timber piles standing out of the water off the plaza (Google Earth ge_ferry_b)."""
-    start, along, out = np.array(start, float), np.array(along, float), np.array(out, float)
-    for r in range(rows):
-        for k in range(per_row):
-            c = start + along * r * step + out * (1.5 + k * gap)
-            # round 15: the land data runs on flat over the harbour with the water painted on it (about 1 m up, see
-            # rocks()), which had buried every pile; they now stand from it, 1.1-1.9 m proud
-            zw = float(land.z(*c)) - g.lift
-            ph = h + 0.8 * ((k * 7 + r * 3) % 5) / 4.0
-            g.prism(cylinder_ring(c, 0.28, 6), zw - 0.5, zw + ph, "timber", top="timber")
-            # round 15 (the person's photos 1 and 2, Commons 2023): each pile wears a white conical cap
-            zc = zw + ph
-            cr = cylinder_ring(c, 0.34, 8)
-            g.prism(cr, zc - 0.25, zc, "pile_cap", top=None)
-            for m in range(8):
-                g.poly("pile_cap", [(*cr[m], zc), (*cr[(m + 1) % 8], zc), (c[0], c[1], zc + 0.32)])
+def pile(g, c, k, h=1.1):
+    """One old timber pile standing out of the water, k its number in its field (heights vary 1.1-1.9 m)."""
+    c = np.array(c, float)
+    # round 15: the land data runs on flat over the harbour with the water painted on it (about 1 m up, see
+    # rocks()), which had buried every pile; they now stand from it, 1.1-1.9 m proud
+    zw = float(land.z(*c)) - g.lift
+    ph = h + 0.8 * ((k * 7) % 5) / 4.0
+    g.prism(cylinder_ring(c, 0.28, 6), zw - 0.5, zw + ph, "timber", top="timber")
+    # round 15 (the person's photos 1 and 2, Commons 2023): each pile wears a white conical cap
+    zc = zw + ph
+    cr = cylinder_ring(c, 0.34, 8)
+    g.prism(cr, zc - 0.25, zc, "pile_cap", top=None)
+    for m in range(8):
+        g.poly("pile_cap", [(*cr[m], zc), (*cr[(m + 1) % 8], zc), (c[0], c[1], zc + 0.32)])
 
 
 def gangway(g, ring, edge):
@@ -4180,12 +4178,14 @@ def build():
     # round 17c (PC check of 17b: by the red harbour plaza a field of grey pyramids that read as a broken mesh): the
     # band south of the plaza is gone. The land data runs on flat over the water there (rocks()), so armour stood
     # proud on a floor, where the harbour's edge is the promenade's timber deck over the water
-    # pile rows either side of the plaza, square to the shore
-    t = np.array([-198.1 + 254.2, -34.0 - 128.7]); t /= np.linalg.norm(t)
+    # the pile fields off Harbour Esplanade: either side of the ferry plaza, and either side of the pink-paved plaza up to the
+    # north harbour plaza, each pile where the satellite shows its cap (fit/piles_from_sat.py, Esri z19; round 19 set
+    # only the ferry plaza's two fields, by hand, the north one 25 m too far north)
     g.lift = 0.0
-    piles(g, (-206.0, -12.0), -t, np.array([-t[1], t[0]]) * -1, 22, 9, step=2.6, gap=2.4)
-    t2 = np.array([-157.4 + 176.7, -152.8 + 95.2]); t2 /= np.linalg.norm(t2)
-    piles(g, (-178.0, -108.0), t2, np.array([-t2[1], t2[0]]) * -1, 12, 9, step=2.6, gap=2.4)  # 12 storeys: from Google Earth's c_e it tops 50 m, from obl_ne well under OSM's 72 m
+    fields = json.load(open(os.path.join(HERE, "fit", "piles.json")))
+    for f in sorted(fields):
+        for k, c in enumerate(fields[f]):
+            pile(g, c, k)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     # round 18: the round-15 Town Square cut is gone: gates.glb never built that frontage (the hole at Gates 2&3);

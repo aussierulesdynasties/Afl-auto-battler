@@ -222,6 +222,11 @@ const SURROUNDS := {
 			"gums": "barossa_gums.glb", "far_land": "barossa_far.glb", "far": 16000.0},
 	"mcg": {"y": -0.03, "inner": 140.0, "colour": Color(0.45, 0.55, 0.27),
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			# gates.glb (tools/grounds/mcg/gates.py): the seven public gates, built to the 2022-26 photos
+			"models": ["gates.glb"], "open_parts": ["gate_paving", "gate_grass_bank", "gate_step"],
+			# The ring lies on the real land: gates.glb's plazas follow it too, from the walls out (the model's own
+			# flat plaza, hidden in BACKDROP_HIDES, was 1.2-2 m under the real concourse and 5 m over the land south-west)
+			"follow_land": true,
 			"outer": 1024.0},   # the background scene takes over from 1,024 m (reduce.py inner=1024)
 	# Marvel Stadium in Docklands: Victoria Harbour, the Southern Cross rail yards, the streets and towers
 	# round it from OpenStreetMap (tools/grounds/marvel/surrounds.py), and the Bolte Bridge's towers and
@@ -337,6 +342,10 @@ const MATERIAL_FIX := {
 		# The front of each tier: Street View and a photo sphere on the ground show a pale concrete
 		# parapet over a thin dark ribbon, not the near-black band the texture paints.
 		"tier_fascia": {"albedo_color": Color(2.2, 2.2, 2.1)},
+		# PC GPU check against the 2022-26 photos (2026-11-30): the six light towers are painted white, they rendered
+		# grey; the stair towers are raw grey precast (Gates 4, 5, 7), they rendered near white.
+		"paint_white": {"albedo_color": Color(1.8, 1.8, 1.8)},
+		"fac_stair": {"albedo_color": Color(0.92, 0.88, 0.82)},
 	},
 	# Optus (2026-11-21, against Google Earth): the white PTFE roof is matte; built at roughness 0.6 it
 	# took the sky's blue from every angle. The bronze fins (tools/grounds/optus/bronze.py) carry the slate
@@ -413,6 +422,10 @@ const ROOFS := {"marvel": {"shut": "roofshut", "open": "roofopen",
 ## (PC check of round 17b: lit by the key light through the roof they read tan with bright white trusses, where
 ## the 2019 roof-shut photo shows a dark charcoal underside with only the lamp banks bright).
 const ROOF_LAYER := 1 << 17
+## The visual layer of what stands outside a ground whose roof moves (ROOFS): its gates, the buildings, bridges and
+## land round it, its background scene. The lamps that light the bowl (a shut roof's, an open roof's rim lamps at
+## night) leave it out, and it keeps the day's sun, or a street's dim light at night (Oval3DTurf._outdoor).
+const OUTSIDE_LAYER := 1 << 16
 
 ## Models that carry their colours on the vertices (glTF COLOR_0) under a tiling detail texture.
 ## Godot's glTF reader keeps the colours but does not paint with them, so the loader turns that on.
@@ -703,6 +716,7 @@ static func instantiate(slug: String, base := "") -> Node3D:
 	slice_big_meshes(root, SLICE_AT.get(slug, [SLICE_OVER, SLICES]))
 	var fit: Array = FIT.get(slug, [0.0, 0.0])
 	_add_seats(root, dir, Vector2(float(fit[0]), float(fit[1])))
+	var inside := root.get_child_count()
 	if ROOFS.has(slug):
 		for pre: String in ROOFS[slug].get("under", []):
 			for n in root.find_children(pre + "*", "VisualInstance3D", true, false):
@@ -719,7 +733,20 @@ static func instantiate(slug: String, base := "") -> Node3D:
 		for n: String in BACKDROP_HIDES.get(slug, []):   # the model's own ground, where the scene's takes over
 			for mi in root.find_children(n + "*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).visible = false
+	if ROOFS.has(slug):
+		var kids := root.get_children()
+		for i in range(inside, kids.size()):
+			_mark_outside(kids[i])
 	return root
+
+
+## `n` and everything under it stand outside the bowl (OUTSIDE_LAYER).
+static func _mark_outside(n: Node) -> void:
+	n.set_meta("outside", true)
+	if n is VisualInstance3D:
+		n.layers = (n.layers & ~1) | OUTSIDE_LAYER
+	for c in n.get_children():
+		_mark_outside(c)
 
 
 ## A ring of parkland round the model (SURROUNDS): grass with a broad mottle, unlit by
@@ -884,6 +911,9 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 					(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_matte_foliage(extra)
 				_sign_depth(extra)
+				# `open_parts`: a model's ground (the MCG's plazas, banks and steps in gates.glb) lies in the open and
+				# takes the sky's own light, as the ring does; on the stand shader the paving read 40 levels dark.
+				_open_ground(extra, s.get("open_parts", []))
 				root.add_child(extra)
 		return
 	var noise := FastNoiseLite.new()
@@ -2347,11 +2377,19 @@ static func set_roof(root: Node, slug: String, shut: bool) -> void:
 			n.visible = not shut
 	# Under the shut roof no sun reaches the ground: the roof's lights light it evenly, so nothing of
 	# the stadium throws a sun shadow on the field or the stands. Open, its shadows come back.
+	stadium_shadows(root, not shut)
+
+
+## Does the stadium on `root` throw shadows? Off under lamps that ring the bowl (a shut roof's, or an open roof's rim
+## lamps at night): lit from every side, no stand or roof shades the field. On, as built, under the sun.
+static func stadium_shadows(root: Node, on: bool) -> void:
 	for n in root.find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D
+		if g.has_meta("outside"):
+			continue
 		if not g.has_meta("roof_cast"):
 			g.set_meta("roof_cast", g.cast_shadow)
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if shut else g.get_meta("roof_cast")
+		g.cast_shadow = g.get_meta("roof_cast") if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Is ground `slug`'s roof shut on `root`?
@@ -2460,7 +2498,7 @@ static func backdrop(slug: String, base := "") -> Node3D:
 const BACKDROP_HIDES := {"adelaide": ["ao_ground"], "barossa": ["concourse"], "sky": ["concourse"],
 	"jiangwan": ["concourse"], "hands": ["concourse"], "blacktown": ["concourse_far"], "summit": ["concourse"],
 	"macpoint": ["concourse"], "waca": ["land", "road", "brick"], "bruce": ["g_ground"], "north_hobart": ["ground"],
-	"traeger": ["ground_dirt"]}
+	"traeger": ["ground_dirt"], "mcg": ["plaza"]}
 
 ## The backdrop's parts a horizon draws instead (tools/grounds/backdrop/horizon): the Blender scene's far terrain.
 const HORIZON_REPLACES := ["bg_far_terrain"]
