@@ -35,6 +35,8 @@ uniform float sky_curve = 0.7;      // how high the horizon colour reaches (sin 
 // some out, so turf in shade stays green rather than going teal under a deep blue sky.
 uniform float light_tint = 1.0;
 uniform float disc = 20.0;          // the sun's disc brightness
+#include "res://scripts/ui/match/oval3d_city_glow.gdshaderinc"
+
 uniform sampler2D clouds_tex : filter_linear_mipmap, repeat_enable;  // seamless cloud noise           // the seen sky's brightness, set for the camera's exposure
 
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -87,6 +89,7 @@ void sky() {
 			c += LIGHT0_COLOR * smoothstep(0.99985, 0.99995, sd) * disc;
 		}
 		c *= view;
+		c += city_glow(EYEDIR);   // the city's light coming up as the sun goes (0 by day)
 	}
 	COLOR = c * energy;
 	// A dither of about one step of the Mobile renderer's 10-bit scene buffer, per colour, so a
