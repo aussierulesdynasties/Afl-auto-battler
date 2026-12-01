@@ -25,8 +25,8 @@ photo's design as a picture. Run from a work folder holding `ref/CODE_front.png`
 
 Done for all 18 clubs and Tasmania (cuts in assets/oval3d/cuts/<CODE>.res, loaded by
 Oval3D.club_body for the MetaHuman body). Sydney and the Western Bulldogs have their own fixes in
-club_fixes/syd_*.py and wbd_*.py. The match view still draws the MPFB placeholder body, so the cuts
-show only where a capture or view loads player_mh.glb.
+club_fixes/syd_*.py and wbd_*.py. The match view draws the MetaHuman body (player_mh.glb) in every match, so every match shows
+the cuts.
 
 ## Flat pattern (director 2026-11-19, "Yes, all clubs"; done for NTH and STK)
 

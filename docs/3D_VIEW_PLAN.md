@@ -17,7 +17,7 @@ From 2026-11-14 to 11-16 the 3D oval grew one detail at a time: boots, hair, tur
 leads, spills). Of the 43 clips baked into the game, only run, stand, carry and six tackle pairs play
 in a match. Meanwhile nobody had checked the two things that matter first: does the team move like
 real football, and does it change when the coach changes the plan? The body every clip is made for
-was never chosen either (our MPFB average body, with a MetaHuman body mocked beside it).
+was never chosen either (it is now MetaHuman, Director Bible 2.85).
 
 ## The freeze (from 2026-11-16)
 
@@ -27,7 +27,7 @@ was never chosen either (our MPFB average body, with a MetaHuman body mocked bes
   takes is paused (he chose "Pause it").
 - **No one-incident choreography patches.** A fault seen in a film goes on the gap list (step 1) and is
   fixed as part of the system it belongs to.
-- What exists stays in the game as a placeholder: the MPFB body, the mocap run, stand and carry loops
+- What exists stays in the game as a placeholder: the mocap run, stand and carry loops
   (#1689, approved), the tackle pairs, kits, hair, boots and turf. None of it is the settled look.
 
 ## Step 1. The football proof (code only; runs beside step 2)
@@ -137,7 +137,7 @@ painted seats (today), instanced cards of baked figures (impostors), animated lo
 a mix by distance. Cheer squads, banners and reactions to goals are part of the choice. Chosen 2026-11-17: a mix, 3D people within 55 m of the camera and cards beyond (rule 2.92).
 
 **2d. The players' look.** After 2a: the world's light decides how a body reads.
-1. **The body.** Our MPFB average body, the MetaHuman body, or another source; how many builds
+1. **The body.** MetaHuman (chosen 2026-11-17, Director Bible 2.85); how many builds
    (heights, frames); how heads and faces vary. Shown in a match, from the broadcast camera and close.
 2. **The look.** How realistic: skin, kit cloth, boots and hair detail at the distances the game is seen.
 

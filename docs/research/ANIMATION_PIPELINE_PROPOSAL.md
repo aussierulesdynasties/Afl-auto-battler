@@ -1,5 +1,8 @@
 # Animation pipeline proposal: the two animation briefs on our sprite pipeline
 
+> **Out of date (2026-12-01):** the 3D players are MetaHuman (Director Bible 2.85). The old body this study names is retired; never build on it.
+
+
 **Status:** research and proposal only. No game code changes. Written by the art agent, 2026-10-07, at the
 director's choice "Art adapts them to our pipeline". The lead builds the match-event contract (brief
 sections 9-10) from this after the Stats patch and the mid-season draft.

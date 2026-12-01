@@ -41,10 +41,10 @@ needs, **C** ceremony, reactions and the 3D scenes. Counts are estimates to plan
 
 | Item | Needed for | Have | Source | Order |
 |---|---|---|---|---|
-| The body, with 2-3 builds (key position, midfielder, small) | every player | MPFB average (placeholder) | MetaHuman (2.85) | A |
+| The body, with 2-3 builds (key position, midfielder, small) | every player | old placeholder body (retired) | MetaHuman (2.85) | A |
 | Heads and faces that vary | "they look like clones" | one head | MetaHuman (2.85) | B |
 | Hair | identity | 31 styles (rule 2.77, passed) | kept; refit to the chosen head | A |
-| Guernseys, shorts, socks, 18+ clubs and clash | every match | passed on MPFB (2.75) | refit to the chosen body | A |
+| Guernseys, shorts, socks, 18+ clubs and clash | every match | passed on the old body (2.75) | refit to the chosen body | A |
 | Boots | every player | one boot | refit | A |
 | Umpires: field (passed, 2.75), boundary, goal (coat, hat, flags) | stoppages, scores | field umpire | refit; boundary and goal umpire kits made | A field, B the rest |
 | The ball (Sherrin) | every touch | ball mesh | kept | A |
@@ -59,7 +59,7 @@ needs, **C** ceremony, reactions and the 3D scenes. Counts are estimates to plan
 | Backpedal and side-step loops | none | Rokoko | A |
 | Starts, stops, plant-and-turn 90 and 180 at walk, jog and run | stand turns 45-180 (16 clips) | Rokoko for the running turns | A |
 | Sidestep a man at pace | 12 avoid clips (GASP) | Rokoko | B |
-| Bounce on the run | run_bounce_01 | kept on MPFB, else re-made | B |
+| Bounce on the run | run_bounce_01 | re-made on the MetaHuman body | B |
 
 ### The ball: actions and their failures
 
@@ -133,16 +133,16 @@ Each is a scene on the same bodies and stadium. Order C, after full-match covera
 
 ## The 123 clips we have
 
-| Group | Clips | If MPFB stays | If another body |
-|---|---|---|---|
-| AFL actions (kicks, marks, gathers, handball, ruck, bumps, spoil, bounce, umpire bounce) | 29 | keep the ones he passed; re-make the rest to the checks above | re-target from the same takes, redo the contact pass |
-| Tackle pairs (GASP) | 12 | placeholder until re-made from Rokoko pair takes | re-made from Rokoko pair takes |
-| Stand idles, breaks and turns (GASP) | 36 | placeholder until re-made | re-made |
-| Sidesteps, bench, gestures, get-ups (GASP) | 31 | placeholder until re-made | re-made |
-| Held poses: injured, on the ground, rolling (GASP) | 14 | placeholder until re-made (order C) | re-made |
-| Placeholder loops in the game (jog, idle, carry; #1689) | 3 | keep | re-target from his takes |
+| Group | Clips | Plan (MetaHuman body) |
+|---|---|---|
+| AFL actions (kicks, marks, gathers, handball, ruck, bumps, spoil, bounce, umpire bounce) | 29 | re-target from the same takes, redo the contact pass |
+| Tackle pairs (GASP) | 12 | re-made from Rokoko pair takes |
+| Stand idles, breaks and turns (GASP) | 36 | re-made |
+| Sidesteps, bench, gestures, get-ups (GASP) | 31 | re-made |
+| Held poses: injured, on the ground, rolling (GASP) | 14 | re-made |
+| Placeholder loops in the game (jog, idle, carry; #1689) | 3 | re-target from his takes |
 
-The body is MetaHuman (2.85), so the "If another body" column applies. Cut today: nothing. A clip no sim event calls stays out of the game build until its row needs it.
+The body is MetaHuman (2.85). Cut today: nothing. A clip no sim event calls stays out of the game build until its row needs it.
 
 ## The licence question
 
@@ -162,8 +162,7 @@ Using them outside Unreal at all is outside that licence, so they are placeholde
 | Quaternius Universal Animation Library 1 and 2 ([1](https://quaternius.com/packs/universalanimationlibrary.html), [2](https://quaternius.com/packs/universalanimationlibrary2.html)) | CC0; Godot listed | Standard free, Pro $9.99 |
 | Tomasi Studios football mocap ([RenderHub](https://www.renderhub.com/tomasi-studios/18-football-motion-capture-animations-for-blender3d)) | Extended Use: "computer/web/mobile games" allowed ([terms](https://www.renderhub.com/info/3d-content-licensing)) | $15.50 |
 
-The bodies (2d's choice) are licensed for us too. Our MPFB average body: MakeHuman's core assets are CC0, "no restrictions" and no credit needed
-([licence page](https://static.makehumancommunity.org/about/license.html)). The MetaHuman body:
+The body (2d's choice) is licensed for us too. The MetaHuman body:
 Epic's [licence page](https://www.metahuman.com/license?lang=en-US), read 2026-11-17, says "MetaHumans can be used
 with any engine or creative software"; outside Unreal they are Non-Engine Products, so a Godot game pays no royalty;
 free under US$1M a year in revenue, an Unreal seat licence above it; never used to train AI. The raw MetaHuman files may leave our hands only inside a built game, so they live in a private

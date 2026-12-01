@@ -1,5 +1,8 @@
 # Aussie Rules Dynasties: state-of-the-game audit (read-only, 2026-10-18)
 
+> **Out of date (2026-12-01):** the 3D players are MetaHuman (Director Bible 2.85). The old body this study names is retired; never build on it.
+
+
 Repo `C:\Users\DANTE\Documents\GitHub\Afl-auto-battler`, branch `sim-the-week-and-scroll-fixes` (main + one unmerged commit `e517d1d9`). Godot 4.7 / GDScript, ~70,500 lines of script (`wc -l scripts/**`). Live build: itch :html5 `0.1.0-24aeb49` (`../agent-handoffs/lead.md`). `project.godot config/version="0.1.0"`. Every claim below cites a path; "not inspected" means I did not open the code. Maturity: 0 missing, 1 stub, 2 works but rough, 3 polished.
 
 Reading method: CLAUDE.md, `docs/DESIGN_BIBLE.md`, `docs/ROADMAP.md`, `docs/roadmap/open-requirements.md`, ch. 26/27 (27 lives only on branch `origin/claude/roadmap-playtest-2026-10-14`, PR #748, not on main), `docs/GENRE_ENJOYMENT_RESEARCH.md` §5-7, `docs/VISUAL_STYLE_GUIDE.md`, `docs/research/VISUAL_AUDIT_2026-10-10.md`, `docs/research/PC_UI_AUDIT_2026-10-10.md`, `docs/superpowers/plans/2026-10-18-release-1-0.md`, header comments of ~90 scripts, `git log` since 2026-10-11, `gh pr list`.
