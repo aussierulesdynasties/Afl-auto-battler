@@ -444,7 +444,7 @@ func _balance() -> void:
 		film.set_shader_parameter("balance", BALANCE.get(VignetteKickoff.DAY if roof_on() else slot, Vector3.ONE))
 
 
-const BALANCE := {"day": Vector3(0.948, 1.0, 1.052), "twilight": Vector3(0.926, 1.0, 0.978), "night": Vector3(1.229, 1.0, 0.931)}
+const BALANCE := {"day": Vector3(0.948, 1.0, 1.052), "twilight": Vector3(0.95, 1.0, 1.06), "night": Vector3(1.229, 1.0, 0.931)}
 ## How bright the turf is drawn once its colour is read right (oval3d_ground.gdshader's
 ## true_colour): the grass's colour was turned to linear twice, which made it near black-green;
 ## read once it is several times lighter, and this brings open grass to a broadcast's brightness.
@@ -635,7 +635,7 @@ func _outdoor(day_sun: Dictionary) -> void:
 		# white as the photos read it through whichever balance the camera has (the night's warm one, roof open,
 		# turned the square orange-brown, 2026-11-30)
 		var bal: Vector3 = BALANCE.get(VignetteKickoff.DAY if roof_on() else slot, Vector3.ONE)
-		var w: Vector3 = BALANCE[VignetteKickoff.DAY] / bal
+		var w: Vector3 = Vector3.ONE / bal   # neutral white through the camera (the day balance left the paving cyan, pc9)
 		var c := Color(STREET_LIGHT.r * w.x, STREET_LIGHT.g * w.y, STREET_LIGHT.b * w.z)
 		var m := maxf(c.r, maxf(c.g, c.b))
 		outdoor.light_color = c / m
@@ -1012,10 +1012,10 @@ func _light_stands() -> void:
 		var own_amb: Array = roof_amb if m.has_meta("roof") and not roof_amb.is_empty() else amb
 		if m.has_meta("outside") and not out_amb.is_empty():
 			own_amb = out_amb
-		# an open roof's top at night, unlit by its rim lamps (_outdoor): it faces the night sky, not the grass, so the
-		# night fill's green bounce comes off it, leaving a neutral dim grey (PC check pc4 found it cream-white; with
-		# the lamps off it read olive)
-		if m.has_meta("roof") and roof_amb.is_empty() and _lamps and slot == VignetteKickoff.NIGHT:
+		# an open roof's top at night, unlit by its rim lamps (_outdoor), and the streets outside: they face the night
+		# sky, not the grass, so the night fill's green bounce comes off them, leaving a neutral dim grey (PC check pc4
+		# found the roof cream-white, with the lamps off it read olive; pc8 found the square's paving teal in rain)
+		if (m.has_meta("roof") or m.has_meta("outside")) and roof_amb.is_empty() and _lamps and slot == VignetteKickoff.NIGHT:
 			own_amb = night_roof
 		m.set_shader_parameter("grey_out", INDOOR_ROOF_GREY if m.has_meta("roof") and not roof_amb.is_empty() else 0.0)
 		m.set_shader_parameter("top_light", _roof_top if m.has_meta("roof") and not roof_amb.is_empty() else Vector3.ZERO)
@@ -1572,7 +1572,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 ## full cloud deck (rain) there is no low sun to see.
 const GOLDEN_FROM := 14.0
 ## How far the picture falls at GOLDEN_LOW against a sun at GOLDEN_FROM and over.
-const DUSK_DIM := 0.8
+const DUSK_DIM := 0.62
 const GOLDEN_LOW := 1.0
 const GOLDEN_SUN := Color(1.0, 0.7, 0.45)
 const GOLDEN_HORIZON := Color(0.98, 0.74, 0.52)
