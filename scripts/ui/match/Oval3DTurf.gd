@@ -219,13 +219,16 @@ func apply(p_weather: String, p_slot: String) -> void:
 	var indoor := roof_on()
 	# No rain falls under a shut roof (the condition still counts in the match; only its look stays outside).
 	var wet := weather == VignetteWeather.WET and not indoor
-	var hot := weather == VignetteWeather.HOT
+	var hot := weather == VignetteWeather.HOT and not indoor
+	# the turf under a shut roof is the fine day's whatever the weather outside: no rain on it, no sun to bleach it, no
+	# wind (PC check pc8: the shut bowl's grass went dark in rain and pale and blotchy in heat under the same lamps)
+	var turf_w := "" if indoor else weather
 	var d := VignetteKickoff.daylight(slot)
 	# Under a ground's own towers the grass is lit as brightly as by day (a broadcast's turf is the
 	# same green at night), so it takes the day's colours; the old night light kept the darker set.
 	# Under a shut roof the roof's lights do the same at any hour.
 	var turf_slot := VignetteKickoff.DAY if (slot == VignetteKickoff.NIGHT and _towers() != null) or indoor else slot
-	var g: Array = VignetteWeather.grass(weather, VignetteGround.GRASS, turf_slot)
+	var g: Array = VignetteWeather.grass(turf_w, VignetteGround.GRASS, turf_slot)
 	if wet:
 		# The flat views darken wet turf to show the wet; here the sheen shows it, so the
 		# colour goes half as dark (fully, the lit ground reads near black).
@@ -239,13 +242,13 @@ func apply(p_weather: String, p_slot: String) -> void:
 			return c.lerp(Color(l, l, l), grey) * 0.95)
 	mat.set_shader_parameter("grass_a", g[0] * _tint)
 	mat.set_shader_parameter("grass_b", g[1] * _tint)
-	var apron: Color = VignetteWeather.grass(weather, [VignetteGround.APRON], turf_slot)[0]
+	var apron: Color = VignetteWeather.grass(turf_w, [VignetteGround.APRON], turf_slot)[0]
 	mat.set_shader_parameter("apron_col", apron * _tint)
 	var worn: Color = VignetteGround.WORN[1]
 	mat.set_shader_parameter("worn_col", VignetteWeather.daylit(Color(worn.r, worn.g, worn.b), turf_slot))
 	mat.set_shader_parameter("wet", 1.0 if wet else 0.0)
 	mat.set_shader_parameter("hot", 1.0 if hot else 0.0)
-	mat.set_shader_parameter("wind", VignetteWeather.wind(weather))
+	mat.set_shader_parameter("wind", VignetteWeather.wind(turf_w))
 	mat.set_shader_parameter("wind_dir", Vector2(1.0, 0.25).normalized())
 	# Under lights the stripes stand out more than in flat daylight.
 	mat.set_shader_parameter("stripe_amount", lerpf(0.24, 0.16, d))
@@ -1338,7 +1341,9 @@ func follow_clock(p_weather: String, p_clock: Oval3DSunClock) -> void:
 	clock = p_clock
 	_looks.clear()
 	for s in VignetteKickoff.SLOTS:
-		if s == VignetteKickoff.NIGHT and p_weather == VignetteWeather.HOT:
+		# (under a shut roof the night's look is built for a hot day too: the bowl keeps the look the last one built
+		# leaves at every hour, and without it a hot day's bowl took the late game's, pale and yellow, PC check pc8)
+		if s == VignetteKickoff.NIGHT and p_weather == VignetteWeather.HOT and not roof_on():
 			continue
 		if s != VignetteKickoff.NIGHT:
 			env.ambient_light_energy = DAY_AMBIENT
@@ -1546,6 +1551,9 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 			var view = _live_mat.get_shader_parameter("view")
 			if view != null:
 				_live_mat.set_shader_parameter("view", float(view) / k)
+			# dusk is dusk: as the sun nears the horizon the picture falls, the camera no longer opening up all the way
+			# (PC check pc8: the square at 4:35 drew as bright as at 1:15, frame mean 124.5 against 124.0)
+			exposure *= lerpf(DUSK_DIM, 1.0, smoothstep(GOLDEN_LOW, GOLDEN_FROM, alt))
 		elif a["slot"] == VignetteKickoff.DAY:
 			# under the cloud the light still follows the sun's height: rain at a 3:15 start is a little darker than at
 			# 1:15 (PC check pc6 found the two the same), the camera opening up for part of it
@@ -1563,6 +1571,8 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 ## and orange, a sunset's glow grows round it, the horizon warms and the clouds take the light from below. Under a
 ## full cloud deck (rain) there is no low sun to see.
 const GOLDEN_FROM := 14.0
+## How far the picture falls at GOLDEN_LOW against a sun at GOLDEN_FROM and over.
+const DUSK_DIM := 0.8
 const GOLDEN_LOW := 1.0
 const GOLDEN_SUN := Color(1.0, 0.7, 0.45)
 const GOLDEN_HORIZON := Color(0.98, 0.74, 0.52)
