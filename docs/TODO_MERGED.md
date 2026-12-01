@@ -318,3 +318,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2433: 3D 1.0 release plan: collars cleaned, Marvel surroundings in review.
 - 218: Merged #2436: TODO: row 218, the 3D guernsey faults and the four-step plan.
 - 202: Merged #2432: Marvel: dusk windows, dark towers, navy wall by Gate 7, Gate 4 walk, pink plaza, NewQuay marina.
+- 202: Merged #2445: 3D 1.0 release plan: Marvel surroundings merged, guernsey faults, one ball.
