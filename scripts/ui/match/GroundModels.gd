@@ -115,6 +115,9 @@ const FIT := {
 	"mars": [-5.4, 5.43, 0.0, -58.1, 84.07, 69.23],
 }
 
+## The surrounds' models that are office blocks (their glass lights some windows at night).
+const WINDOWED := ["landmarks", "far_buildings"]
+
 ## The land round a model that ends at its own street (in the model's metres): the ring from
 ## `inner` (under the model's paving) out past the horizon, at `y` just under its street, so the
 ## stadium does not stand on an island in an empty world. The MCG stands in Yarra Park: `map` is
@@ -716,6 +719,7 @@ static func instantiate(slug: String, base := "") -> Node3D:
 	slice_big_meshes(root, SLICE_AT.get(slug, [SLICE_OVER, SLICES]))
 	var fit: Array = FIT.get(slug, [0.0, 0.0])
 	_add_seats(root, dir, Vector2(float(fit[0]), float(fit[1])))
+	_split_shell(root, slug)
 	var inside := root.get_child_count()
 	if ROOFS.has(slug):
 		for pre: String in ROOFS[slug].get("under", []):
@@ -914,6 +918,11 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 				# `open_parts`: a model's ground (the MCG's plazas, banks and steps in gates.glb) lies in the open and
 				# takes the sky's own light, as the ring does; on the stand shader the paving read 40 levels dark.
 				_open_ground(extra, s.get("open_parts", []))
+				# the city's office blocks light some windows at night (Oval3DTurf lit_windows); a gate, bridge or
+				# wheel has no offices behind its glass
+				if extra.name in WINDOWED:
+					for gi in extra.find_children("*", "GeometryInstance3D", true, false):
+						gi.set_meta("windows", true)
 				root.add_child(extra)
 		return
 	var noise := FastNoiseLite.new()
@@ -2106,8 +2115,16 @@ const TOWER_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
 uniform vec4 tint : source_color = vec4(1.0);
+// After dark (Oval3DTurf sets it, 0 by day .. 1 at night): a share of the windows lit, warm and cool white.
+global uniform float oval_night;
+const float WINDOW_GLOW = 0.55;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+vec3 lit_window(vec2 c) {
+	float on = step(0.62, hash(c + vec2(3.1, 7.7)));
+	return on * mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(0.55, hash(c + vec2(1.7, 0.3))));
+}
 
 void fragment() {
 	// The palette is written as sRGB colours (Color8); vertex colours reach the shader unconverted, so
@@ -2135,6 +2152,10 @@ void fragment() {
 		// the far city's glass towers lost the sky in them and read as near-black slabs (the horizon's orbit, 2026-11-27).
 		ROUGHNESS = mix(0.42, mix(0.3, 0.8, frame), fade);
 		SPECULAR = 0.6;
+		if (oval_night > 0.0) {
+			float wall = 1.0 - smoothstep(0.3, 0.7, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));   // walls, not roofs
+			EMISSION = mix(vec3(0.09, 0.08, 0.06), lit_window(floor(cell)) * (1.0 - frame), fade) * oval_night * WINDOW_GLOW * wall;
+		}
 	} else {
 		vec2 cell = vec2(UV.x / 3.0, UV.y / 3.4);
 		vec2 f = fract(cell);
@@ -2147,6 +2168,10 @@ void fragment() {
 		vec3 avg = mix(base, vec3(0.06, 0.08, 0.1), 0.36);
 		ALBEDO = mix(avg, detail, fade);
 		ROUGHNESS = 0.9;
+		if (oval_night > 0.0) {
+			float wall = 1.0 - smoothstep(0.3, 0.7, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));   // walls, not roofs
+			EMISSION = mix(vec3(0.05, 0.045, 0.035), lit_window(floor(cell)) * win * 0.55, fade) * oval_night * WINDOW_GLOW * wall;
+		}
 	}
 }
 """
@@ -2295,10 +2320,119 @@ static func slice_big_meshes(root: Node, at := [SLICE_OVER, SLICES]) -> void:
 		mi.queue_free()
 
 
+## A roofed ground's outer walls, in a mesh of their own that stands outside the bowl (OUTSIDE_LAYER): the rim lamps
+## of an open roof hang under its edge and shine into the bowl, so they light none of the facade round the concourses,
+## which takes the street's light as the gates and the buildings do (PC check pc12: Marvel's whole outer shell lit
+## cream-white at night from the air, as bright as the bowl). `mesh`: the model's mesh holding them; a face is the
+## shell's when it stands more than `from` metres from the middle of the field and looks outward, when it stands past
+## the back row of seats (SHELL_BEHIND metres behind it, by bearing), or when it looks up from beyond the edge of the
+## fixed roof (`roof`, its outline by bearing): the concourse decks and podium roofs. Marvel's outer walls are
+## two-sided with their normals turned in (an in-game check of 1 Dec: hiding the split-off faces left them standing), so
+## their way can't be read: `walls` names the materials found only on the outer walls (none within 98 m of the middle,
+## counted on the loaded model), and all their faces go to the shell.
+const SHELL := {"marvel": {"mesh": "merged", "from": 95.0, "roof": "slab_roof",
+		"walls": ["bowlband", "bowlglass", "white", "base", "bluepanel", "podiumpanel", "slate", "upperwall", "curtain",
+				"fcglass", "shopglass", "officeglass", "paleglass", "lobbydark", "tank", "gutter"]}}
+const SHELL_OUTWARD := 0.35
+const SHELL_BINS := 72
+const SHELL_BEHIND := 3.0
+
+
+static func _split_shell(root: Node3D, slug: String) -> void:
+	if not SHELL.has(slug):
+		return
+	var from := float(SHELL[slug]["from"])
+	# the fixed roof's reach by bearing (0 where it has none: there only outward faces count)
+	var reach := PackedFloat32Array()
+	reach.resize(SHELL_BINS)
+	reach.fill(1e9)
+	for rm: MeshInstance3D in root.find_children(str(SHELL[slug].get("roof", "")) + "*", "MeshInstance3D", true, false):
+		if rm.mesh == null:
+			continue
+		var rx := root.transform * _to_root(root, rm)
+		for si in range(rm.mesh.get_surface_count()):
+			for v: Vector3 in rm.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				var w := rx * v
+				var b := int(fposmod(atan2(w.z, w.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
+				var d := Vector2(w.x, w.z).length()
+				reach[b] = d if reach[b] > 1e8 else maxf(reach[b], d)
+	# the back row of seats by bearing (the seats' instances, _add_seats)
+	var rows := PackedFloat32Array()
+	rows.resize(SHELL_BINS)
+	rows.fill(1e9)
+	for mm: MultiMeshInstance3D in root.find_children("*", "MultiMeshInstance3D", true, false):
+		if mm.multimesh == null:
+			continue
+		var mx := root.transform * _to_root(root, mm)
+		for i in range(mm.multimesh.instance_count):
+			var w := mx * mm.multimesh.get_instance_transform(i).origin
+			var b := int(fposmod(atan2(w.z, w.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
+			var d := Vector2(w.x, w.z).length()
+			rows[b] = d if rows[b] > 1e8 else maxf(rows[b], d)
+	for mi: MeshInstance3D in root.find_children(str(SHELL[slug]["mesh"]) + "*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.has_meta("outside"):
+			continue
+		var xf := root.transform * _to_root(root, mi)   # the field's frame (fit_transform)
+		var walls := PackedByteArray()
+		walls.resize(mi.mesh.get_surface_count())
+		for si in range(walls.size()):
+			var sm := mi.get_active_material(si)
+			walls[si] = 1 if sm != null and sm.resource_name in SHELL[slug].get("walls", []) else 0
+		var side := func(arr: Array, t: int, si: int) -> int:
+			if walls[si] == 1:
+				return 1
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ns = arr[Mesh.ARRAY_NORMAL]
+			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var c: Vector3 = xf * ((vs[ix[t]] + vs[ix[t + 1]] + vs[ix[t + 2]]) / 3.0)
+			var r := Vector2(c.x, c.z)
+			if r.length() < from:
+				return 0
+			var b := int(fposmod(atan2(c.z, c.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
+			if r.length() > rows[b] + SHELL_BEHIND:
+				return 1
+			var n: Vector3
+			if ns != null and (ns as PackedVector3Array).size() == vs.size():
+				n = ns[ix[t]] + ns[ix[t + 1]] + ns[ix[t + 2]]
+			else:
+				n = (vs[ix[t + 2]] - vs[ix[t]]).cross(vs[ix[t + 1]] - vs[ix[t]])
+			n = (xf.basis * n).normalized()
+			if n.dot(Vector3(r.x, 0.0, r.y).normalized()) > SHELL_OUTWARD:
+				return 1
+			return 1 if n.y > 0.5 and r.length() > reach[b] + 2.0 else 0
+		var pieces := _slices(mi.mesh, mi, 2, side)
+		if (pieces[1] as ArrayMesh).get_surface_count() == 0:
+			continue
+		var shell := MeshInstance3D.new()
+		shell.name = str(mi.name) + "_shell"
+		shell.mesh = pieces[1]
+		shell.transform = mi.transform
+		shell.material_override = mi.material_override
+		shell.cast_shadow = mi.cast_shadow
+		shell.set_meta("outside", true)
+		shell.layers = (shell.layers & ~1) | OUTSIDE_LAYER
+		mi.get_parent().add_child(shell)
+		mi.mesh = pieces[0]
+		for i in range(mi.get_surface_override_material_count()):
+			mi.set_surface_override_material(i, null)   # each piece's surfaces carry their own (_slices)
+
+
+## `n`'s transform from `root` (the two not yet in a tree).
+static func _to_root(root: Node, n: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var p: Node = n
+	while p != null and p != root:
+		if p is Node3D:
+			t = (p as Node3D).transform * t
+		p = p.get_parent()
+	return t
+
+
 ## The mesh's triangles sorted into SLICES meshes by the bearing of each triangle's first corner
 ## from the middle of the mesh's box; each piece keeps only the corners it uses. With `src_mi`, each
-## surface keeps that instance's override (MATERIAL_FIX), not only the mesh's own material.
-static func _slices(mesh: Mesh, src_mi: MeshInstance3D = null, count := SLICES) -> Array:
+## surface keeps that instance's override (MATERIAL_FIX), not only the mesh's own material. With `bin`
+## (surface arrays, the triangle's first index, the surface -> piece), the pieces are its, empty ones kept in their places.
+static func _slices(mesh: Mesh, src_mi: MeshInstance3D = null, count := SLICES, bin := Callable()) -> Array:
 	var mid := mesh.get_aabb().get_center()
 	var meshes := []
 	for k in range(count):
@@ -2314,9 +2448,11 @@ static func _slices(mesh: Mesh, src_mi: MeshInstance3D = null, count := SLICES) 
 		var per := []
 		for k in range(count):
 			per.append(PackedInt32Array())
+		arr[Mesh.ARRAY_INDEX] = idx
 		for t in range(0, idx.size() - 2, 3):
 			var v := verts[idx[t]]
-			var k := int(fposmod(atan2(v.z - mid.z, v.x - mid.x), TAU) / TAU * count) % count
+			var k := int(bin.call(arr, t, si)) if bin.is_valid() else \
+					int(fposmod(atan2(v.z - mid.z, v.x - mid.x), TAU) / TAU * count) % count
 			per[k].append(idx[t])
 			per[k].append(idx[t + 1])
 			per[k].append(idx[t + 2])
@@ -2352,6 +2488,8 @@ static func _slices(mesh: Mesh, src_mi: MeshInstance3D = null, count := SLICES) 
 			var am: ArrayMesh = meshes[k]
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 			am.surface_set_material(am.get_surface_count() - 1, mat)
+	if bin.is_valid():
+		return meshes
 	return meshes.filter(func(m: ArrayMesh) -> bool: return m.get_surface_count() > 0)
 
 

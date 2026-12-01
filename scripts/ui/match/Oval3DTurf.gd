@@ -332,6 +332,41 @@ var rain: Oval3DRain
 ## What oval_wet was last set to (1 wet kit, 0 dry): the renderer's own copy can't be read back
 ## at run time outside the editor (a headless run reads nothing).
 var wet_kit := 0.0
+const CITY_GLOW := preload("res://scripts/ui/match/oval3d_city_glow.gdshader")
+## How much city lights a ground's night sky (1 in town): Barossa Park stands among the vineyards.
+const CITY_GLOW_AT := {"barossa": 0.25}
+var _glow: MeshInstance3D
+
+
+## The city's windows after dark (the backdrop and far towers' oval_night): lit as the sun goes under, in full by
+## the night look (PC checks pc8-pc12: the towers round the ground stood black at night, no window lit). With them the
+## city's glow comes up over the horizon (oval3d_city_glow.gdshader; pc12: the night sky stood flat black).
+func _windows(k: float) -> void:
+	RenderingServer.global_shader_parameter_set("oval_night", k)
+	RenderingServer.global_shader_parameter_set("oval_city", float(CITY_GLOW_AT.get(ground, 1.0)))
+	if _glow == null and k > 0.0 and oval != null:
+		var sphere := SphereMesh.new()
+		sphere.radius = 1.0
+		sphere.height = 2.0
+		sphere.radial_segments = 24
+		sphere.rings = 12
+		var m := ShaderMaterial.new()
+		m.shader = CITY_GLOW
+		_glow = MeshInstance3D.new()
+		_glow.name = "CityGlow"
+		_glow.mesh = sphere
+		_glow.material_override = m
+		_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_glow.custom_aabb = AABB(Vector3.ONE * -1e6, Vector3.ONE * 2e6)   # drawn round the camera, wherever it is
+		oval.add_child(_glow)
+	if _glow != null and env != null:
+		# while the sky is drawn it carries the glow itself (oval3d_sky.gdshader)
+		_glow.visible = k > 0.0 and env.background_mode == Environment.BG_COLOR
+		(_glow.material_override as ShaderMaterial).set_shader_parameter("backdrop", env.background_color)
+
+
+static func windows_at(alt: float) -> float:
+	return 1.0 - smoothstep(-4.0, 6.0, alt)
 
 
 ## A wet day beyond the turf and sky (rule 2.83): rain falls on screen and the far stands grey in
@@ -341,6 +376,7 @@ var wet_kit := 0.0
 func _wet_world(wet: bool) -> void:
 	wet_kit = 1.0 if wet else 0.0
 	RenderingServer.global_shader_parameter_set("oval_wet", wet_kit)
+	_windows(1.0 if slot == VignetteKickoff.NIGHT else 0.0)
 	Oval3DRain.haze(env, wet)
 	if not wet and oval.get("_far_view") == true:   # dry again: the surroundings' haze, not none
 		oval.call("_backdrop_haze")
@@ -668,6 +704,8 @@ func _outside_look(now: Dictionary) -> void:
 		_set_sky(now["sky"])
 	if outdoor.visible and s != VignetteKickoff.NIGHT and clock != null:
 		_golden(clock.sun_altitude(hour), outdoor)
+	if clock != null:
+		_windows(windows_at(clock.sun_altitude(hour)))
 	if s != slot or not _outside_lit:
 		slot = s
 		_outside_lit = true
@@ -853,6 +891,10 @@ const MEMBRANE_THROUGH := 0.45
 const NIGHT_ROOF_TINT := Vector3(1.0, 0.95, 1.07)
 const AMB_KEYS := ["amb_down", "amb_low", "amb_level", "amb_high", "amb_up"]
 var _stand_mats: Array[ShaderMaterial] = []
+## Where the city's office windows start (metres from the centre): inside it the landmark models hold the stadium's own
+## front (Marvel's Stadium Square glass, tools/grounds/marvel/landmarks.py: its two glass sheets reach 159 m from the
+## middle of the field, measured on the loaded model), which is no office.
+const WINDOWS_FROM := {"marvel": 162.0}
 
 
 ## Gives a ground model's surfaces the stands' light (called once the model is built). Surfaces the
@@ -870,7 +912,8 @@ func light_stands(model: Node) -> void:
 			# the roof (GroundModels.ROOF_LAYER) gets its own copy: under the shut roof it is shaded apart (_light_stands)
 			var roof := mi.layers == GroundModels.ROOF_LAYER
 			var outside := mi.has_meta("outside")   # outside a roof that moves (GroundModels.OUTSIDE_LAYER)
-			var key: Array = [m, roof, outside]
+			var windows := outside and mi.has_meta("windows")   # an office block's glass (GroundModels.WINDOWED)
+			var key: Array = [m, roof, outside, windows]
 			if not seen.has(key):
 				var own := ShaderMaterial.new()
 				if roof:
@@ -897,6 +940,8 @@ func light_stands(model: Node) -> void:
 						and absf(m.roughness - 0.35) < 0.005):
 					own.set_shader_parameter("glass", true)
 					own.set_meta("glass", true)
+					own.set_shader_parameter("lit_windows", windows)
+					own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
 				seen[key] = own
 				_stand_mats.append(own)
 			mi.set_surface_override_material(i, seen[key])
@@ -1589,6 +1634,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 	_tone_to_film()
 	_haze()
 	_glass_sky()
+	_windows(windows_at(alt))
 
 
 ## The golden hour (the director, 2026-11-30: "morning, early afternoon, mid afternoon, dusk/twilight, night"; the PC

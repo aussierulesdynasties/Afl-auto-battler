@@ -66,6 +66,14 @@ oval_wet={
 "type": "float",
 "value": 0.0
 }
+oval_night={
+"type": "float",
+"value": 0.0
+}
+oval_city={
+"type": "float",
+"value": 1.0
+}
 
 [rendering]
 

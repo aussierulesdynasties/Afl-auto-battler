@@ -54,6 +54,11 @@ uniform vec3 top_light = vec3(0.0);
 // deal darker and mirror the sky in a thin film; walls darken a little where the rain runs down them.
 uniform float wet = 0.0;
 uniform bool glass = false;
+// Glass outside a ground whose roof moves (Oval3DTurf.light_stands, its "outside" meta): the city's offices and flats,
+// whose windows light after dark (oval_night, 0 by day .. 1 at night).
+uniform bool lit_windows = false;
+uniform float windows_from = 0.0;   // no office windows inside this many metres of the centre (the stadium's own glass)
+global uniform float oval_night;
 uniform vec4 refl_zenith : source_color = vec4(0.22, 0.43, 0.78, 1.0);
 uniform vec4 refl_horizon : source_color = vec4(0.68, 0.78, 0.88, 1.0);
 uniform vec4 refl_ground : source_color = vec4(0.3, 0.3, 0.28, 1.0);
@@ -147,5 +152,18 @@ void fragment() {
 		ALBEDO *= 1.0 - fr;
 		EMISSION = EMISSION * (1.0 - fr) + seen * refl_energy * fr;
 		SPECULAR = 0.0;
+		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		if (lit_windows && oval_night > 0.0 && length(wp.xz) > windows_from) {
+			// the offices and flats round the ground after dark: a share of their windows lit, warm and cool white
+			vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+			// cells run along each wall's own face, so a wall at any angle gets square windows, not slanted ones
+			float along = dot(wp.xz, normalize(vec2(-wn.z, wn.x) + vec2(1e-4)));
+			vec2 c = floor(vec2(along, wp.y) / vec2(3.0, 3.4));
+			float on = step(0.62, fract(sin(dot(c + vec2(3.1, 7.7), vec2(12.9898, 78.233))) * 43758.5453));
+			vec3 col = mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0),
+					step(0.55, fract(sin(dot(c + vec2(1.7, 0.3), vec2(12.9898, 78.233))) * 43758.5453)));
+			float wall = 1.0 - smoothstep(0.3, 0.7, abs(n_y));
+			EMISSION += col * on * wall * oval_night * 0.55;
+		}
 	}
 }
