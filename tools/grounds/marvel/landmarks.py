@@ -981,7 +981,8 @@ def navy_block_face(g):
     for i in range(6 * 20 + 1):
         a_ = i / 20 * 2 * math.pi
         pts.append((c[0] + 1.0 * math.cos(a_), c[1] + 1.0 * math.sin(a_), D + 12.2 + 0.8 * i / 20))
-    for u, z in ((2.75, 17.6), (2.75, 18.1), (3.0, 18.5), (3.5, 18.6), (4.0, 18.4), (4.2, 18.0)):
+    # pc15: its top stood over the roof edge seen from the deck; the photo keeps it just under
+    for u, z in ((2.75, 17.2), (2.75, 17.5), (3.0, 17.8), (3.5, 17.9), (4.0, 17.7), (4.2, 17.3)):
         p = q(u, 1.1)
         pts.append((p[0], p[1], D + z))
     for a_, b_ in zip(pts[:-1], pts[1:]):

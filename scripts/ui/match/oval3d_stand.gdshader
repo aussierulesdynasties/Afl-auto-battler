@@ -173,7 +173,9 @@ void fragment() {
 		// tile: tools/grounds/marvel/landmarks.py facade_tex, a floor high and about 6 m along)
 		float pane = 1.0;
 		if (!glass) {
-			pane = 1.0 - smoothstep(0.12, 0.22, max(a.r, max(a.g, a.b)));
+			// only up among a tower's floors (pc15: a dark prop at street level, the cow, a bench's side, a tree's crown,
+			// lit up whole as a window): 22 m is above the square's tallest crown and its sculptures
+			pane = (1.0 - smoothstep(0.12, 0.22, max(a.r, max(a.g, a.b)))) * step(22.0, wp.y);
 			c = floor(UV);
 		}
 		float on = step(1.0 - 0.38 * min(oval_night * 1.6, 1.0), fract(sin(dot(c + vec2(3.1, 7.7), vec2(12.9898, 78.233))) * 43758.5453));
