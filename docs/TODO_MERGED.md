@@ -309,3 +309,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2410: 3D 1.0 release plan: Marvel leftovers merged, MCG under way.
 - 202: Merged #2413: 3D 1.0 release plan: MCG gates and plazas up for review.
 - 202: Merged #2412: MCG gates and plazas, and lighting for every time of day and weather (Marvel first).
+- 202: Merged #2417: 3D 1.0 release plan: MCG gates merged, light for every time of day.
