@@ -885,7 +885,8 @@ func _next_real(k: int) -> int:
 ## is the scoring chain's own (MatchSim logs the error that ended it at the centre, where
 ## no free is paid) and the centre bounce still follows it (seed 2031 GEE v FRE k928: drawn
 ## as the bounce itself, its man took the centreman's spot and the clearance winner, sent to
-## the fumbler's spot 69 m away, left the ball lying 6 s at the centre).
+## the fumbler's spot 69 m away, left the ball lying 6 s at the centre). MatchSim no longer
+## logs one (row 217, 2026-12-02); kept for replays saved before that.
 func _prev_play(k: int) -> int:
 	var pk := _prev_real(k)
 	if pk >= 0 and str((events[pk] as Dictionary).get("kind", "")) == "clanger":
@@ -955,10 +956,13 @@ func _possession_phases(k: int) -> Array:
 					# the mark, Weddle ran on past Clark, who gave the free away, 1.5 m off him (seed
 					# 20 ev 258). The free is still paid where it was logged (the 3 m release check).
 					var back := _behind_mark(a, loc, kick["aim"])
+					# Near the boundary he goes back over the line to keep his line, as a player may
+					# (director 2026-12-02, row 217: seed 31 k1226 was slid along it, 36 degrees off).
 					tail[tail.size() - 1] = {"t": "hold", "who": a, "carry": back, "run": true,
-							"stand": mm, "mark": loc,
+							"stand": mm, "mark": loc, "over_line": not MatchMotion.inside_oval(back, 2.0),
 							"max": loc.distance_to(back) / float(tokens[a]["top"]) * 1.6 + 0.5}
-					kick["carry"] = back + (loc - back).normalized() * MARK_RUN_IN
+					kick["carry"] = back + (loc - back).normalized() * minf(MARK_RUN_IN, loc.distance_to(back) * 0.5)
+					kick["over_line"] = not MatchMotion.inside_oval(kick["carry"], 2.0)
 					kick["stand"] = mm
 					kick["mark"] = loc
 					tail.append(kick)
@@ -1802,12 +1806,19 @@ func _mark_man(kicker: int, mark: Vector2) -> int:
 
 
 ## Where he takes a free's kick from: MARK_BACK behind the mark, on the line from where his
-## kick is going through the mark (away from his goal when that is the mark itself).
+## kick is going through the mark (away from his goal when that is the mark itself). Over the
+## boundary line when that is where it is, at most MARK_PAST_LINE past it; with less room he
+## stops short on the same line (director 2026-12-02: never slid along the line, off his kick).
+const MARK_PAST_LINE := 4.0
 func _behind_mark(kicker: int, mark: Vector2, aim: Vector2) -> Vector2:
 	var away := mark - aim
 	if away.length() < MARK_BACK:
 		away = mark - Vector2(MatchMotion.GOAL_X * _dir(int(tokens[kicker]["side"])), 0.0)
-	return MatchMotion.clamp_to_oval(mark + away.normalized() * MARK_BACK, 1.0)
+	var dir := away.normalized()
+	var back := MARK_BACK
+	while back > 0.0 and not MatchMotion.inside_oval(mark + dir * back, -MARK_PAST_LINE):
+		back -= 0.1
+	return mark + dir * maxf(back, 0.0)
 
 
 ## Who takes the free a possession beat restarts from: the man the free
@@ -3095,6 +3106,20 @@ func _enter(p: Dictionary) -> void:
 			var who3 := int(p.get("who", -1))
 			if who3 >= 0:
 				var t3: Dictionary = tokens[who3]
+				if int(p.get("stand", -1)) >= 0 and str(p.get("how", "")) == "kick":
+					# He lines up on the line from where his kick is going back through the mark: the
+					# spot it goes to can be worked out again after the beat was planned (seed 20: the
+					# ball left 30 degrees off the line over the man on the mark). Worked out before
+					# he is sent there, over the boundary line when that is where it is (row 217).
+					var nk := _next_real(int(_beat.get("k", -1)))
+					if nk >= 0:
+						var aim := _kick_to(nk, p["mark"])
+						if aim.distance_to(p["mark"]) >= MARK_BACK:
+							var mk: Vector2 = p["mark"]
+							var b := _behind_mark(who3, mk, aim)
+							p["aim"] = aim
+							p["carry"] = b + (mk - b).normalized() * minf(MARK_RUN_IN, mk.distance_to(b) * 0.5)
+							p["over_line"] = not MatchMotion.inside_oval(p["carry"], 2.0)
 				var carry: Vector2 = p.get("carry", Vector2.INF)
 				var goal: Vector2 = t3["pos"]
 				if p.get("back", false):
@@ -3114,22 +3139,11 @@ func _enter(p: Dictionary) -> void:
 						p["max"] = (t3["pos"] as Vector2).distance_to(goal) / float(t3["top"]) * 1.6 + 0.5
 						if p.has("chase_to"):
 							p["chase_to"] = Vector2((p["chase_to"] as Vector2).x, goal.y)
-				MatchMotion.set_goal(t3, goal, 0.8, true, bool(p.get("past_line", false)))
+				MatchMotion.set_goal(t3, goal, 0.8, true, bool(p.get("past_line", false)) or bool(p.get("over_line", false)))
 				_busy[who3] = true
 				if p.has("chaser"):
 					MatchMotion.set_goal(tokens[int(p["chaser"])], p["chase_to"], 1.0, true, true)
 					_busy[int(p["chaser"])] = true
-				if int(p.get("stand", -1)) >= 0 and str(p.get("how", "")) == "kick":
-					# He lines up on the line from where his kick is going back through the mark: the
-					# spot it goes to can be worked out again after the beat was planned (seed 20: the
-					# ball left 30 degrees off the line over the man on the mark).
-					var nk := _next_real(int(_beat.get("k", -1)))
-					if nk >= 0:
-						var aim := _kick_to(nk, p["mark"])
-						if aim.distance_to(p["mark"]) >= MARK_BACK:
-							p["aim"] = aim
-							p["carry"] = MatchMotion.clamp_to_oval((p["mark"] as Vector2)
-									+ ((p["mark"] as Vector2) - aim).normalized() * (MARK_BACK - MARK_RUN_IN), 1.0)
 				if int(p.get("stand", -1)) >= 0:
 					# The man on the mark comes to it and stands on it (standing men face the ball).
 					MatchMotion.set_goal(tokens[int(p["stand"])], p["mark"], 0.8, true)
