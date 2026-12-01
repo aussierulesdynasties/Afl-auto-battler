@@ -85,9 +85,9 @@ const TEAM_BOOKKEEPING_PREFIXES := ["d50_end_"]
 ## The centre-four first carrier (director, 2026-11-27) redrew it: Windows from a local run, Linux from run_on_github run 45968956250.
 ## The ratings lock and Football DNA redrew it again, and the x2.5 synergy ramp (director 2026-11-29): Linux from a local run;
 ## Windows from a local run of Godot 4.7.2 on main at 196187c3 (2026-11-30, same value twice).
-## Ratings step 6.2 (and its re-measured game-plan anchors) redrew it: Linux from its CI run; Windows still
-## to retake on the PC (the value below is from before step 6.2).
-const GOLDEN_SEASON := {"Windows": "a4032be2d515eaa6904ce7640aa90ed5", "Linux": "c8e0b6dabd2bd8b1bc7d561cf938b8bc"}
+## Ratings step 6.2 (and its re-measured game-plan anchors) redrew it: Linux from its CI run; Windows
+## from a local run of Godot 4.7.2 on main at a38548cc (2026-12-01, same value twice).
+const GOLDEN_SEASON := {"Windows": "082aba98f5ccf2b9b81820219553c065", "Linux": "c8e0b6dabd2bd8b1bc7d561cf938b8bc"}
 
 ## A small league standing in for a legacy set until the 1990 files ship:
 ## 42 real players re-dated to a 1989 data season, a 1990 first season, and
