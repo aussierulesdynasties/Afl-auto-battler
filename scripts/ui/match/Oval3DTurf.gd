@@ -277,6 +277,10 @@ func apply(p_weather: String, p_slot: String) -> void:
 	sun.shadow_enabled = true
 	sun.light_cull_mask = 0xFFFFF
 	fill.light_cull_mask = 0xFFFFF
+	# the clock's lamp light (_write) is off until the clock sets it: left on from an open roof's dusk, it lit the shut
+	# bowl (PC check pc11)
+	tower.visible = false
+	tower.light_cull_mask = 0xFFFFF
 	sun.light_angular_distance = 0.0
 	sun.directional_shadow_max_distance = 160.0
 	_stand_shade(false)
@@ -1518,7 +1522,9 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 		var day_sun := _sun_up(a["sun"], b["sun"] if not night_b else a["sun"], t if not night_b else 0.0, alt)
 		# a roof's rim lamps come on for a twilight game as the sun goes down, lighting the bowl alone (PC check pc10: the
 		# open bowl at dusk drew darker than at night)
-		var rim := GroundModels.ROOFS.has(ground) and not roof_on() and _looks.has(VignetteKickoff.NIGHT)
+		var gr := oval.find_child("Ground", true, false) if oval != null else null
+		var rim := GroundModels.ROOFS.has(ground) and gr != null and not GroundModels.roof_shut(gr, ground) \
+				and _looks.has(VignetteKickoff.NIGHT)
 		var rim_t := TWILIGHT_LAMPS * (1.0 - smoothstep(2.0, GOLDEN_FROM, alt)) if rim else 0.0
 		var bowl_only := 0xFFFFF & ~GroundModels.OUTSIDE_LAYER & ~GroundModels.ROOF_LAYER
 		if not night_b:
