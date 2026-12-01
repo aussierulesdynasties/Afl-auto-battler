@@ -20,7 +20,7 @@ private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same 
 
 Their `.import` files stay here (Godot's import settings only). Measurements we took from the body
 (`player_mh_builds.json` joint offsets, `heads/socket.json` neck ring) are numbers, not Epic's art, and
-stay public. The Tripo heads, MPFB body and crew, hair, guernsey art and turf are not Epic's
+stay public. The Tripo heads, the retired placeholder body and crew, hair, guernsey art and turf are not Epic's
 (`tools/epic_guard_allow.txt` says where each came from).
 
 ## Working with them

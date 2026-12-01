@@ -284,7 +284,7 @@ with us. His opinion of you: 31 out of 100."
 ## 7. Art: the figures, the ground, the occasions
 
 ### 7.1 Figures
-- Pre-rendered from the MPFB base body through the pipeline repo; recoloured per club and
+- Finished pre-rendered sheets from the pipeline repo (the 3D players are MetaHuman); recoloured per club and
   player by `figure.gdshader`; numbers printed by the shader; hair as overlays. Code never edits
   a sheet or `VignetteFigures.gd`.
 - Render resolution is 2x the drawn size on a 1x canvas (200 px per metre); scenes draw at the
@@ -326,7 +326,7 @@ with us. His opinion of you: 31 out of 100."
 ## 8. Licences and provenance
 
 - Fonts: SIL OFL or owned (ARD Signwriter), licence file beside the font.
-- Figures: MPFB base (CC0), our renders. Props: our Blender files, Tripo on a paid plan (owned,
+- Figures: MetaHuman (Epic licence, private repo, docs/EPIC_ASSETS.md); the 2D sheets are our renders. Props: our Blender files, Tripo on a paid plan (owned,
   private), rendered only; Hunyuan3D as geometry reference. Motion: owned footage, CMU, Tripo
   presets as reference.
 - Banned: non-commercial models (Qwen-Image 2.1, Anima, GVHMR, free DeepMotion, QuickMagic,
@@ -338,7 +338,7 @@ with us. His opinion of you: 31 out of 100."
 
 | Tool | Allowed | Not allowed |
 |---|---|---|
-| Blender + MPFB (pipeline repo) | every shipped figure, prop render, plate, honour | nothing |
+| Blender (pipeline repo) | every shipped figure, prop render, plate, honour | nothing |
 | Tripo (Studio, director's Chrome; API when credits exist) | sculpted props, venue impressions, locomotion reference; one at a time, private | player bodies as a shortcut past motion, text-to-motion for ball skills, shipping a mesh |
 | ComfyUI / SDXL (local) | concept boards, texture tiles to be repainted, mood references | figure frames, anything shipped |
 | Hunyuan3D (local) | geometry reference for props | shipped meshes |
