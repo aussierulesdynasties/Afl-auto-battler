@@ -1516,9 +1516,24 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 		var sky_b: Dictionary = b["sky"] if not night_b else _nightfall(a["sky"], b["env"]["background_color"])
 		_set_sky(_mix_all(a["sky"], sky_b, t))
 		var day_sun := _sun_up(a["sun"], b["sun"] if not night_b else a["sun"], t if not night_b else 0.0, alt)
+		# a roof's rim lamps come on for a twilight game as the sun goes down, lighting the bowl alone (PC check pc10: the
+		# open bowl at dusk drew darker than at night)
+		var rim := GroundModels.ROOFS.has(ground) and not roof_on() and _looks.has(VignetteKickoff.NIGHT)
+		var rim_t := TWILIGHT_LAMPS * (1.0 - smoothstep(2.0, GOLDEN_FROM, alt)) if rim else 0.0
+		var bowl_only := 0xFFFFF & ~GroundModels.OUTSIDE_LAYER & ~GroundModels.ROOF_LAYER
 		if not night_b:
 			_set_light(sun, day_sun, 1.0)
 			fill.visible = false
+			tower.light_cull_mask = 0xFFFFF
+			if rim_t > 0.0:
+				var nl: Dictionary = _looks[VignetteKickoff.NIGHT]
+				tower.visible = true
+				tower.shadow_enabled = false
+				_set_light(tower, nl["sun"], rim_t)
+				tower.light_cull_mask = bowl_only
+				fill.visible = true
+				_set_light(fill, nl["fill"], rim_t)
+				fill.light_cull_mask = bowl_only
 		else:
 			# The sun going and the towers coming on: the night's ambient light takes over from the
 			# sky's, and the stronger of the sun and the main towers keeps the shadow.
@@ -1526,9 +1541,10 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 			env.ambient_light_color = b["env"]["ambient_light_color"]
 			env.ambient_light_energy = lerpf(float(a["env"]["ambient_light_energy"]), float(b["env"]["ambient_light_energy"]), t)
 			var up := clampf((alt + 0.5) / 2.5, 0.0, 1.0) * (1.0 - t)
+			var lamp_t := maxf(t, rim_t)
 			if t < 0.5:
 				_set_light(sun, day_sun, up)
-				_set_light(tower, b["sun"], t)
+				_set_light(tower, b["sun"], lamp_t)
 			else:
 				_set_light(sun, b["sun"], t)
 				_set_light(tower, day_sun, up)
@@ -1536,7 +1552,10 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 			tower.shadow_enabled = false
 			tower.visible = true
 			fill.visible = true
-			_set_light(fill, b["fill"], t)
+			_set_light(fill, b["fill"], lamp_t)
+			if rim:
+				fill.light_cull_mask = bowl_only
+			tower.light_cull_mask = bowl_only if rim and t < 0.5 else 0xFFFFF
 		_golden(alt)
 	if not night:
 		# Rule 2.81 holds as the sun moves: the camera opens up as a lower sun lights the open
@@ -1554,7 +1573,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 			# dusk is dusk: as the sun nears the horizon the picture falls, the camera no longer opening up all the way
 			# (PC check pc8: the square at 4:35 drew as bright as at 1:15, frame mean 124.5 against 124.0)
 			exposure *= lerpf(DUSK_DIM, 1.0, smoothstep(GOLDEN_LOW, GOLDEN_FROM, alt))
-		elif a["slot"] == VignetteKickoff.DAY:
+		else:
 			# under the cloud the light still follows the sun's height: rain at a 3:15 start is a little darker than at
 			# 1:15 (PC check pc6 found the two the same), the camera opening up for part of it
 			exposure *= lerpf(WET_LOW_SUN, 1.0, smoothstep(SUN_LOW, 28.0, alt))
@@ -1571,6 +1590,9 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 ## and orange, a sunset's glow grows round it, the horizon warms and the clouds take the light from below. Under a
 ## full cloud deck (rain) there is no low sun to see.
 const GOLDEN_FROM := 14.0
+## How far up a roof's rim lamps are as the sun reaches the horizon (they come up from GOLDEN_FROM degrees, and reach
+## full as the night look takes over).
+const TWILIGHT_LAMPS := 0.3
 ## How far the picture falls at GOLDEN_LOW against a sun at GOLDEN_FROM and over.
 const DUSK_DIM := 0.62
 const GOLDEN_LOW := 1.0
