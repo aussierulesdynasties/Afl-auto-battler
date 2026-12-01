@@ -44,7 +44,8 @@ class Rules(unittest.TestCase):
             for e in history:
                 f.write(json.dumps(e) + "\n")
         r = subprocess.run([sys.executable, "-I", HOOK, mode], input=json.dumps({**data, "transcript_path": t}),
-                           capture_output=True, text=True)
+                           capture_output=True, text=True,
+                           env={**os.environ, "RULE_GUARD_PROJECT_FILES": self.dir})
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stderr, "", "hook errored")
         return json.loads(r.stdout) if r.stdout.strip() else None
@@ -160,22 +161,10 @@ class Rules(unittest.TestCase):
 
     def test_card_after_linked_md_allowed(self):
         md = self.file("plan.md", "# plan")
-        # the linked .md must sit under /mnt/project-files; skip where that folder is absent
-        if not os.path.isdir("/mnt/project-files"):
-            self.skipTest("no /mnt/project-files here")
-        real = "/mnt/project-files/hooks-test/plan_rule_guard_test.md"
-        os.makedirs(os.path.dirname(real), exist_ok=True)
-        with open(real, "w") as f:
-            f.write("# plan\n")
-        try:
-            hist = [tool_use(POST, {"text": f"Review note: [plan]({real})"})]
-            out = self.run_hook("pretool", {"tool_name": "mcp__hearthbot__request_decision",
-                                            "tool_input": {"question": "Pick one"}}, hist)
-            self.assertIsNone(out)
-        finally:
-            os.remove(real)
-            os.rmdir(os.path.dirname(real))
-        del md
+        hist = [tool_use(POST, {"text": f"Review note: [plan]({md})"})]
+        out = self.run_hook("pretool", {"tool_name": "mcp__hearthbot__request_decision",
+                                        "tool_input": {"question": "Pick one"}}, hist)
+        self.assertIsNone(out)
 
     # 7. long runs need the person's go
     def test_full_suite_without_go_refused(self):

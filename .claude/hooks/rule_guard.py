@@ -57,6 +57,7 @@ def is_card(tool):
     own = tool.rsplit("__", 1)[-1]
     return tool.startswith("mcp__") and "decision" in own and own.startswith(("request", "ask", "post"))
 LONG_SECONDS = 300
+PROJECT_FILES = os.environ.get("RULE_GUARD_PROJECT_FILES", "/mnt/project-files").rstrip("/")
 TAG = "(.claude/hooks/rule_guard.py)"
 
 NEGATION = re.compile(r"\b(not|never|no|nothing|until|unless|once|if|when|before|whether|can't|cannot|"
@@ -310,8 +311,9 @@ def pretool(data):
         for n, i in calls:
             if msg_field(n):
                 body = (i.get("text") or i.get("message") or "") + json.dumps(i.get("attached_outputs") or [])
-                mds |= {p for p in re.findall(r"/mnt/project-files/[^\s)\]\"'<>,]+\.md", body) if os.path.exists(p)}
-        if not mds and os.path.isdir("/mnt/project-files"):
+                mds |= {p for p in re.findall(re.escape(PROJECT_FILES) + r"/[^\s)\]\"'<>,]+\.md", body)
+                        if os.path.exists(p)}
+        if not mds and os.path.isdir(PROJECT_FILES):
             deny("No request without an .md: before a decision card, write the self-contained review .md "
                  "for the outside reviewer (Gemini) in /mnt/project-files/, have it reviewed, and link it "
                  "to the person in a message. Then post the card. " + TAG)
