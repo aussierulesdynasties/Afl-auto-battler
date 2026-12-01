@@ -100,7 +100,14 @@ func place() -> void:
 
 ## Rain haze: depth fog that starts 40 m from the camera and thickens to the far stands, so the
 ## men stay clear and only the distance greys (cheap on a phone). The prototype's values.
-static func haze(env: Environment, on: bool) -> void:
+## The haze's own grey follows the light: a neutral overcast grey by day (it leaned blue, and
+## the day read cold), sinking to a dim warm grey after dark (pc14: a fixed day grey lifted the
+## night stands into a pale wash). night is the windows' own 0..1 (Oval3DTurf._windows).
+static func haze_colour(night: float) -> Color:
+	return Color(0.15, 0.151, 0.153).lerp(Color(0.035, 0.031, 0.027), clampf(night, 0.0, 1.0))
+
+
+static func haze(env: Environment, on: bool, night := 0.0) -> void:
 	env.fog_enabled = on
 	if not on:
 		return
@@ -109,7 +116,7 @@ static func haze(env: Environment, on: bool) -> void:
 	env.fog_depth_begin = 40.0
 	env.fog_depth_end = 280.0
 	env.fog_depth_curve = 1.0
-	env.fog_light_color = Color(0.15, 0.15 * 1.02, 0.15 * 1.06)
+	env.fog_light_color = haze_colour(night)
 	env.fog_light_energy = 1.0
 	env.fog_sun_scatter = 0.0
 	env.fog_aerial_perspective = 0.0

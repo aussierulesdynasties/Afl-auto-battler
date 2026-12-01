@@ -348,6 +348,8 @@ func _windows(k: float) -> void:
 		_night_k = k
 		if env != null and not _stand_mats.is_empty():
 			_glass_sky()
+		if env != null and wet_kit > 0.5 and env.fog_enabled:
+			env.fog_light_color = Oval3DRain.haze_colour(k)
 	RenderingServer.global_shader_parameter_set("oval_city", float(CITY_GLOW_AT.get(ground, 1.0)))
 	if _glow == null and k > 0.0 and oval != null:
 		var sphere := SphereMesh.new()
@@ -382,7 +384,7 @@ func _wet_world(wet: bool) -> void:
 	wet_kit = 1.0 if wet else 0.0
 	RenderingServer.global_shader_parameter_set("oval_wet", wet_kit)
 	_windows(1.0 if slot == VignetteKickoff.NIGHT else 0.0)
-	Oval3DRain.haze(env, wet)
+	Oval3DRain.haze(env, wet, maxf(_night_k, 0.0))
 	if not wet and oval.get("_far_view") == true:   # dry again: the surroundings' haze, not none
 		oval.call("_backdrop_haze")
 	var level := str(oval.get("quality")) if oval.get("quality") != null else ""
@@ -587,11 +589,13 @@ func _night(wet: bool) -> void:
 	fill.rotation_degrees = Vector3(-58.0, -30.0, 0.0)
 	fill.light_color = Color(0.92, 0.95, 1.0)
 	fill.light_energy = 0.5
-	env.ambient_light_color = Color(0.4, 0.46, 0.4)
+	# near neutral (pc14, Marvel: a green-leaning fill tinted the facades green after dark, and the
+	# rain's blue on the main light turned the wet paving teal)
+	env.ambient_light_color = Color(0.43, 0.43, 0.41)
 	env.ambient_light_energy = 0.35
 	if wet:
 		sun.light_energy *= 0.85
-		sun.light_color = sun.light_color.lerp(Color(0.85, 0.9, 1.0), 0.5)
+		sun.light_color = sun.light_color.lerp(Color(0.93, 0.95, 1.0), 0.4)
 		env.ambient_light_energy *= 1.1
 	if _towers() != null:
 		_tower_night(wet)
