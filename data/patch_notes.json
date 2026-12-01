@@ -78,5 +78,13 @@
 	"0.1.37": [
 		"The version numbers start again from 0.1, since the game is still early: this build follows 1.0.23, now 0.1.36.",
 		"Nothing in your career changes, and every career you already have keeps loading."
+	],
+	"0.1.38": [
+		"Every player's ratings have been rebuilt, and each one matches the signed-off list.",
+		"Players who split their time now rate 70% in their main role and 30% in the second.",
+		"Forward-Mid is a new position, for forwards who push up into the middle.",
+		"Players no longer lose rating points for playing out of position.",
+		"Big Game is a new Football DNA that lifts a player in finals, rivalries and must-win games.",
+		"Leadership now lifts the side in last quarters only."
 	]
 }
