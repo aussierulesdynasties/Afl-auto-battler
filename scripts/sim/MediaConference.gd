@@ -860,13 +860,25 @@ static func record_line(rec: Dictionary) -> String:
 ## under every answer. `fx` is effects() (the base answer when empty); `ctx`
 ## {"journalist", "verdict", "name", "standing", "facts"}.
 static func odds_line(kind: String, chance_a: int, fx: Dictionary = {}, ctx: Dictionary = {}) -> String:
+	var o := odds_parts(kind, chance_a, fx, ctx)
+	var parts: PackedStringArray = [_outcome(chance_a, str(o["a"]), ""), _outcome(100 - chance_a, str(o["b"]), "")]
+	parts.append_array(o["rest"])
+	return SEP.join(parts)
+
+
+## odds_line in its pieces, for the split bar under an answer (row 167, director
+## 2026-11-12: "odds as split bars"): {"chance": A's odds, "a" and "b": each
+## outcome's words and sizes without its odds ("resolve tightens, morale +1%"),
+## "rest": what moves either way, the twists and his warming or cooling}.
+static func odds_parts(kind: String, chance_a: int, fx: Dictionary = {}, ctx: Dictionary = {}) -> Dictionary:
 	if fx.is_empty():
 		fx = effects(kind, ctx)
 	var a: Dictionary = fx["a"]
 	var b: Dictionary = fx["b"]
 	var full := bool(fx.get("full", false))
-	var parts: PackedStringArray = [_outcome(chance_a, str(a["odds"]), _sizes(a, b, full)),
-			_outcome(100 - chance_a, str(b["odds"]), _sizes(b, a, full))]
+	var sa := _sizes(a, b, full)
+	var sb := _sizes(b, a, full)
+	var parts: PackedStringArray = []
 	if str(fx["both"]) != "":
 		parts.append(str(fx["both"]))
 	var journalist := str(ctx.get("journalist", ""))
@@ -885,7 +897,9 @@ static func odds_line(kind: String, chance_a: int, fx: Dictionary = {}, ctx: Dic
 		parts.append(LIKES % [first_name(journalist), STANDING_ODDS])
 	elif move < 0:
 		parts.append(DISLIKES % [first_name(journalist), STANDING_ODDS])
-	return SEP.join(parts)
+	return {"chance": chance_a, "rest": parts,
+			"a": str(a["odds"]) if sa == "" else "%s, %s" % [a["odds"], sa],
+			"b": str(b["odds"]) if sb == "" else "%s, %s" % [b["odds"], sb]}
 
 
 ## Said once on the gate, above the answers: how long a press move lasts, and

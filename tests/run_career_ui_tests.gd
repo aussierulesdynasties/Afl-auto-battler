@@ -1706,6 +1706,7 @@ func _run() -> void:
 	await _t("_test_season_awards")
 	await _t("_test_back_arrow_taps")
 	await _t("_test_finals_card_taps")
+	_t("_test_finals_cards_stand_big")
 	await _t("_test_event_sheet")
 	await _t("_test_tribunal_verdict")
 	await _t("_test_event_sheet_flows")
@@ -2539,19 +2540,45 @@ func _test_menu_and_career() -> void:
 	var back_mark: Label = kid_card.find_child("EventGainMark_0_0", true, false) if kid_card != null else null
 	var cost_mark: Label = kid_card.find_child("EventCostMark_0_1", true, false) if kid_card != null else null
 	var rest_btn: Button = kid_card.find_child("Event_1", true, false) if kid_card != null else null
-	var same_style := true
-	for l in [back_gain, back_cost, rest_gain, rest_cost]:
-		if l == null or _line_size(l) < 14 or _line_ink(l) != _line_ink(back_gain) or _line_ink(l).a < 0.99:
-			same_style = false
+	# Gain and Cost as chips (row 167, director 2026-11-12: "icon and number,
+	# sentence on tap"): each chip a thumb-high button with its icon, its
+	# sentence under the choice and hidden until tapped.
+	var chip_said := {0: [], 1: []}
+	var chips_ok := true
+	var chip_size := -1
+	for ch in [0, 1]:
+		for k in range(12):
+			var chip: Button = kid_card.find_child("EventChip_0_%d_%d" % [ch, k], true, false) if kid_card != null else null
+			var sent: Control = kid_card.find_child("EventChipText_0_%d_%d" % [ch, k], true, false) if kid_card != null else null
+			if chip == null:
+				break
+			if chip_size < 0:
+				chip_size = chip.get_theme_font_size("font_size")
+			chips_ok = chips_ok and chip.icon != null and chip.size.y >= 44.0 and chip.get_theme_font_size("font_size") == chip_size 					and sent != null and not sent.visible and _line_ink(sent).a >= 0.99 and _line_size(sent) >= 14
+			(chip_said[ch] as Array).append(_line_text(sent) if sent != null else "")
+	var back_said := " | ".join(chip_said[0])
+	var rest_said := " | ".join(chip_said[1])
 	_check(kid_card != null and kid_card.find_child("EventStakes_0", true, false) == null
 			and back_mark != null and back_mark.text == "Gain:" and cost_mark != null and cost_mark.text == "Cost:"
-			and cost_mark.get_theme_font("font") != _line_font(rest_cost) and cost_mark.get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").label_ink()
-			and back_gain != null and back_cost != null and _line_text(back_cost).contains("promise breaks")
-			and rest_gain != null and rest_cost != null and _line_text(rest_cost).contains(" opinion of you down") and not _line_text(rest_cost).begins_with("His ")
-			and _line_text(rest_cost).contains("re-sign with us") and not _line_text(rest_cost).contains("{name_s}")
-			and same_style and rest_btn != null and rest_cost.get_global_rect().position.y >= rest_gain.get_global_rect().end.y - 1.0
+			and cost_mark.get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").label_ink()
+			and back_gain != null and back_cost != null and back_said.contains("promise breaks")
+			and rest_gain != null and rest_cost != null and rest_said.contains(" opinion of you down") and not rest_said.begins_with("His ")
+			and rest_said.contains("re-sign with us") and not rest_said.contains("{name_s}")
+			and chips_ok and (chip_said[0] as Array).size() >= 2 and (chip_said[1] as Array).size() >= 2
+			and rest_btn != null and rest_cost.get_global_rect().position.y >= rest_gain.get_global_rect().end.y - 1.0
 			and rest_gain.get_global_rect().position.y >= rest_btn.get_global_rect().end.y - 1.0,
-			"Each answer says its gains then its costs under its own button, in the same full-strength text (%s / %s)" % [_line_text(back_cost), _line_text(rest_cost)])
+			"Each answer shows its gains then its costs as chips under its own button, each with its sentence (%s / %s)" % [back_said, rest_said])
+	# A real tap on a chip opens its sentence under the choice; a second closes it.
+	var first_cost: Button = rest_cost.get_child(0) as Button if rest_cost != null and rest_cost.get_child_count() > 0 else null
+	var ck := str(first_cost.name).get_slice("_", 3) if first_cost != null else "-"
+	var its: Control = kid_card.find_child("EventChipText_0_1_%s" % ck, true, false) if kid_card != null else null
+	var chip_tap: String = await Tap.tap(first_cost) if first_cost != null else "missing"
+	await _settle()
+	var chip_opened := its != null and its.is_visible_in_tree() and its.get_global_rect().position.y >= rest_cost.get_global_rect().end.y - 1.0 			and not bool(_state.week_events[0].get("resolved", false))
+	var chip_tap2: String = await Tap.tap(first_cost) if first_cost != null else "missing"
+	await _settle()
+	_check(chip_tap == "" and chip_opened and chip_tap2 == "" and not its.is_visible_in_tree(),
+			"A real tap on a Cost chip shows its sentence under the choice without answering; a second tap hides it (%s / %s)" % [chip_tap, chip_tap2])
 	var first_btn: Button = kid_card.find_child("Event_0", true, false) if kid_card != null else null
 	_check(first_btn != null and rest_btn != null and back_gain != null and back_cost != null
 			and rest_btn.get_global_rect().position.y - back_cost.get_global_rect().end.y
@@ -3974,6 +4001,46 @@ func _ask_price_tap_in_offseason() -> void:
 ## The finals cards on a phone: a club on its week off (no match, so no Play match) is shown the
 ## week-off card and a finger on "Rest them" answers it; in the semi week the same card has a third
 ## choice, and a finger on it answers it too; a Grand Final card with the rule under "See the rule".
+## Row 167 (director 2026-11-12: "finals and Grand Final cards look big"): a
+## card dealt in a finals week stands bigger and Grand Final week's biggest, the
+## week's name over the title, unless the title already names it.
+func _test_finals_cards_stand_big() -> void:
+	_state.reset()
+	_state.career_seed = 4402
+	_state.replay_seed = 4402
+	_state.start_season("FRE", _db.club_list("FRE"))
+	# By path, not by class name: EventCardView reaches the autoloads (tools/lint/autoload_reach.py).
+	var ECV = load("res://scripts/ui/EventCardView.gd")
+	var kit = load("res://scripts/ui/UiKit.gd")
+	var sizes := []
+	for wk in [0, 1, 4, 5]:
+		sizes.append(ECV.size_of({"facts": {"finals_week": wk}}))
+	_check(sizes == [0, 1, 1, 2], "Home and away cards stand normal, finals weeks big, Grand Final week biggest (%s)" % str(sizes))
+	_check(ECV.stage_name({"facts": {"finals_week": 5}}) == "Grand Final",
+			"Grand Final week's card names its week")
+	var e: Dictionary = _state.story_card("gf_week", {})
+	_check(not e.is_empty(), "The Grand Final week card deals for this career")
+	if e.is_empty():
+		return
+	(e["facts"] as Dictionary)["finals_week"] = 5
+	var built := []
+	for title in [str(e.get("title", "")), "The last week of it"]:
+		var one := e.duplicate(true)
+		one["title"] = title
+		_state.week_events = [one]
+		var card: Control = ECV.build(0, true, func(): pass, func(_r): pass)
+		root.add_child(card)
+		var stage: Label = card.find_child("EventStage_0", true, false)
+		var head: Control = card.find_child("EventTitle_0", true, false)
+		built.append([title, stage.text if stage != null else "", head.get_theme_font_size("font_size") if head != null else 0])
+		card.queue_free()
+	_check(str(built[0][0]).contains("Grand Final") and str(built[0][1]) == "",
+			"A title that names the week goes without the week's line over it (%s)" % str(built[0]))
+	_check(str(built[1][1]) == "Grand Final" and int(built[1][2]) == int(kit.HERO) and int(built[0][2]) == int(kit.HERO),
+			"Any other Grand Final week title has the week's name over it, both in the biggest type (%s)" % str(built[1]))
+	_state.week_events = []
+
+
 func _test_finals_card_taps() -> void:
 	_state.reset()
 	_state.career_seed = 4401

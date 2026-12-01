@@ -145,6 +145,9 @@ decorative dividers, any control whose only job is to look like a control.
 Navigation icons are allowed (director, 2026-11-04): one icon with its word on each button of the
 hub's navigation row. They are AI-assisted candidates; the session checks them itself and the director approves
 or rejects each set.
+Event-card stake chips are allowed (director, 2026-11-12, row 167): "Gain and Cost as chips (icon
+and number, sentence on tap)". Only on an event card's Gain and Cost rows; the ban above stands everywhere else.
+The press odds bar is a genuine split of the odds, like the match screen's team-stats split bars (Bible 2.106).
 
 ## 4. Screen templates
 

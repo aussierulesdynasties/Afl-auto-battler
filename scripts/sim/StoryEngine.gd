@@ -1020,6 +1020,236 @@ static func stakes_lines(effects: Array, facts: Dictionary) -> PackedStringArray
 	return out
 
 
+## The same stakes as chips (row 167, director 2026-11-12: "Gain and Cost as
+## chips (icon and number, sentence on tap)"). One chip for each thing a choice
+## moves: {kind, what, fig, when, text}. `what` is what it moves (its icon),
+## `fig` its size as a signed figure, `when` the condition it happens on ("" when
+## it always does), `text` its own sentence in stakes_lines' words. Notes first,
+## then gains, then costs; two morale moves for one group are one chip, with
+## their total.
+static func stakes_chips(effects: Array, facts: Dictionary) -> Array:
+	var notes := []
+	var gains := []
+	var costs := []
+	var morale_at := {}
+	for e in effects:
+		for c0 in _chips_of(e, facts, ""):
+			var c: Dictionary = c0
+			var into: Array = notes if c["kind"] == "note" else (gains if c["kind"] == "gain" else costs)
+			if c.has("who"):
+				var mk := "%s|%s" % [c["kind"], c["who"]]
+				if morale_at.has(mk):
+					var was: Dictionary = morale_at[mk]
+					was["d"] = int(was["d"]) + int(c["d"])
+					was["fig"] = _signed(int(was["d"]), "%")
+					was["text"] = fill(_morale_words(int(was["d"]), str(was["who"])), facts)
+					continue
+				morale_at[mk] = c
+			var dup := false
+			for o in into:
+				if str(o["text"]) == str(c["text"]) and str(o["what"]) == str(c["what"]):
+					dup = true
+			if not dup:
+				into.append(c)
+	var out := notes + gains + costs
+	for c in out:
+		c["text"] = _named_one(str(c["text"]), facts)
+		c.erase("who")
+		c.erase("d")
+	return out
+
+
+## The chips one effect makes, `when` the condition it sits under (a roll's
+## odds, the captain being listened to).
+static func _chips_of(e: Dictionary, facts: Dictionary, when: String) -> Array:
+	var op := str(e.get("op", ""))
+	if bool(e.get("quiet", false)):
+		return []
+	var worded := str(e.get("line", "")) != ""
+	if op == "odds" and not worded:
+		var rolled := []
+		var hit := int(e.get("chance", 0))
+		for side in [["hit", hit], ["miss", 100 - hit]]:
+			for ne in e.get(str(side[0]), []):
+				for c in _chips_of(ne, facts, _and_when(when, "%s chance" % _pct(int(side[1])))):
+					c["text"] = "%s chance: %s" % [_pct(int(side[1])), c["text"]]
+					c.erase("who")
+					rolled.append(c)
+		return rolled
+	if op == "delegate" and not worded:
+		var held := [{"kind": "note", "what": "captain", "fig": "", "when": "", "text": fill(_standing_words(facts), facts)}]
+		for pair in [["held", "If the group listens, ", "if they listen"], ["failed", "If it doesn't, ", "if they don't"]]:
+			for ne in e.get(str(pair[0]), []):
+				for c in _chips_of(ne, facts, _and_when(when, str(pair[2]))):
+					c["text"] = str(pair[1]) + _lower_first(str(c["text"]))
+					c.erase("who")
+					held.append(c)
+		return held
+	var parts := _effect_parts(e, facts)
+	var specs := [] if worded else _chip_specs(e, facts)
+	var out := []
+	if parts.is_empty():
+		return out
+	# A sentence that states two figures (heavy legs: short of fresh and the injury
+	# risk) has a chip for each; the extra chip taps to the same sentence.
+	for i in range(maxi(parts.size(), specs.size())):
+		var p: Array = parts[mini(i, parts.size() - 1)]
+		var text := fill(str(p[1]), facts)
+		var sp: Array = specs[i] if i < specs.size() else _chip_guess(text)
+		var c := {"kind": str(p[0]), "what": str(sp[0]), "fig": str(sp[1]), "text": text,
+				"when": _and_when(when, str(sp[2]) if sp.size() > 2 else "")}
+		if i < parts.size() and p.size() > 3 and when == "":
+			c["who"] = str(p[2])
+			c["d"] = int(p[3])
+		out.append(c)
+	return out
+
+
+## The legs chip of a sore player: how far short of fresh he starts.
+static func _sore_legs() -> String:
+	return _signed(-(100 - roundi(ClubLife.SORE_LEGS)), "%")
+
+
+static func _and_when(a: String, b: String) -> String:
+	return b if a == "" else (a if b == "" else "%s, %s" % [a, b])
+
+
+## [what, figure(, when)] for each part _effect_parts gives an effect, in its
+## order. An op not named here is read from its sentence (_chip_guess).
+static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
+	var op := str(e.get("op", ""))
+	var d := effect_d(e, facts)
+	var who := str(e.get("who", "subject"))
+	match op:
+		"council":
+			var v := int(round(float(Opinion.def(str(e.get("do", ""))).get("v", 0))))
+			return [["loyalty", _signed(v, "")]]
+		"standing":
+			var out := []
+			if int(e.get("r", 0)) != 0:
+				out.append(["respect", _signed(int(e["r"]), "")])
+			if int(e.get("a", 0)) != 0:
+				out.append(["authority", _signed(int(e["a"]), "")])
+			return out
+		"morale":
+			return [["morale", _signed(d, "%")]]
+		"board":
+			return [["board", _signed(d, "%")]]
+		"culture":
+			return [["culture", _signed(d, "%")]]
+		"trust":
+			if GROUP_TRUST.has(who):
+				return [["opinion", _signed(Trust.opinion_move(0, d), "")]]
+			var o := Trust.opinion_move(int(facts.get("trust", 0)), d)
+			return [["opinion", _signed(o, "") if o != 0 else ("+" if d > 0 else "−") + "<1"]]
+		"xp":
+			return [["development", _signed(d, "")]]
+		"forgo_xp":
+			return [["development", _signed(-d, "")]]
+		"fresh":
+			return [["injury", _signed(-roundi((1.0 - ClubLife.FRESH_RISK) * 100.0), "%")]]
+		"rest":
+			# The risk he is spared, as a drop (a chip's sign carries the direction):
+			# "playing, he would carry about a 3% chance" is injury −3%.
+			var spared := _first_pct(fill("{sore_pct}" if str(e.get("spares", "")) == "sore" else "{injury_pct}", facts)) if facts.has("injury_pct") else ""
+			return [["injury", "−" + spared if spared != "" else ""], ["games", _games(1)]]
+		"sore":
+			var chance := str(facts.get("sore_one_pct", "")) if who == "one" else _sore_chance(facts)
+			return [["injury", _first_pct(fill(chance, facts))], ["legs", _sore_legs()]]
+		"rush_back":
+			if int(facts.get("pre_week", 0)) > 0:
+				return []
+			return [["games", ""], ["injury", _first_pct(fill(_sore_chance(facts), facts))], ["legs", _sore_legs()]]
+		"heavy_legs":
+			return [["legs", _signed(-(100 - HEAVY_LEGS_START), "%")],
+					["injury", _signed(roundi((ClubLife.HEAVY_RISK - 1.0) * 100.0), "%")]]
+		"expects_game":
+			return [["promise", _games(1)]]
+		"start_backing", "back_kid":
+			return [["morale", _signed(Backing.THRILL, "%")], ["promise", _games(Backing.RUN_GAMES)]]
+		"promise_win":
+			return [["board", _signed(PROMISE_WIN_UP, "%"), "if we win"], ["board", _signed(-PROMISE_WIN_DOWN, "%"), "if we lose or draw"]]
+		"slow_start":
+			return [["slow", _pct(int(e.get("chance", 0)))]]
+		"loss_sting":
+			return [["morale", _signed(-absi(int(e.get("d", 0))), "%"), "%s chance if we lose" % _pct(int(e.get("chance", 0)))]]
+		"role_trial":
+			return [["role", _games(int(e.get("weeks", 3)))], ["role", _games(int(e.get("weeks", 3)))]]
+		# The development talk: the promise is games in his new spot; the honest
+		# "it's for depth" answer owes none.
+		"dev_promise":
+			return [["promise", _games(GameState.DEV_PROMISE_GAMES)]]
+		"no_promise":
+			return [["promise", _games(0)]]
+		"open_price":
+			return [["money", _signed(-EARLY_PREMIUM_PCT, "%")]]
+		"bond_seed":
+			return [["bond", _signed(int(e.get("n", 1)), "")]]
+	return []
+
+
+## A chip read from its own sentence, for an effect _chip_specs does not name:
+## what the sentence is about, and the first size it gives.
+static func _chip_guess(text: String) -> Array:
+	var low := text.to_lower()
+	var what := "other"
+	for pair in [["promise", "promise"], ["expects", "promise"], ["re-sign", "contract"], ["signs on", "contract"],
+			["stays for", "contract"], ["a season against our cap", "money"], ["premium", "money"], ["locked in", "money"],
+			["become", "bond"], ["armband", "captain"], ["plays as a", "role"], ["usual spot", "role"],
+			["on the record", "record"], ["running", "running"], ["game plan", "drill"], ["joins", "leaves"],
+			["traded", "leaves"], ["pick", "pick"], ["morale", "morale"], ["opinion of you", "opinion"],
+			["loyalty", "loyalty"], ["board confidence", "board"], ["development points", "development"],
+			["togetherness", "together"], ["respect", "respect"], ["authority", "authority"], ["club culture", "culture"],
+			["injur", "injury"], ["hurt", "injury"], ["fresh", "legs"], ["slowly", "slow"], ["round 1", "games"],
+			["group", "together"]]:
+		if low.contains(str(pair[0])):
+			what = str(pair[1])
+			break
+	var rx := RegEx.create_from_string("\\b(up|down|falls|rises|drops|gets|loses)\\s+(?:about\\s+|up to\\s+)?(\\d+)(%?)")
+	var m := rx.search(low)
+	if m != null:
+		var sign := "+" if m.get_string(1) in ["up", "rises", "gets"] else "−"
+		return [what, sign + m.get_string(2) + m.get_string(3)]
+	var pc := _first_pct(text)
+	if pc != "":
+		return [what, pc]
+	var cash := RegEx.create_from_string("\\$\\d[\\d.,]*[km]?").search(low)
+	if cash != null:
+		return [what, cash.get_string()]
+	var count := RegEx.create_from_string("\\b(\\d+|one|two|three|four|five|six)\\s+(?:more\\s+)?(game|week|season)s?\\b(\\s+less)?").search(low)
+	if count != null:
+		var w := count.get_string(1)
+		var n := int(w) if w.is_valid_int() else ["one", "two", "three", "four", "five", "six"].find(w) + 1
+		return [what, "%s%d %s%s" % ["−" if count.get_string(3) != "" else "", n, count.get_string(2), "" if n == 1 else "s"]]
+	# A sum of money ("$705k a season against our cap"), else the sentence's
+	# one figure ("25 closer to its final word", "after pick 27").
+	var money := RegEx.create_from_string("\\$\\d[\\d.,]*[km]?").search(text)
+	if money != null:
+		return [what, money.get_string()]
+	var bare := RegEx.create_from_string("\\b\\d+\\b").search(text)
+	if bare != null:
+		return [what, bare.get_string()]
+	return [what, ""]
+
+
+static func _signed(n: int, unit: String) -> String:
+	return "%s%d%s" % ["+" if n >= 0 else "−", absi(n), unit]
+
+
+static func _games(n: int) -> String:
+	return "%d game%s" % [n, "" if n == 1 else "s"]
+
+
+static func _first_pct(s: String) -> String:
+	var m := RegEx.create_from_string("(\\d+)%").search(s)
+	return "" if m == null else m.get_string(1) + "%"
+
+
+## One chip's sentence stands alone, so it names him before it says "he".
+static func _named_one(s: String, facts: Dictionary) -> String:
+	return _named(PackedStringArray([s]), facts)[0]
+
+
 ## A block of lines says who it is about before it says "he" (director,
 ## 2026-11-11: "arbitrarily calling players He ... is a bug"): the first line
 ## that opens with "He" or "His" opens with his first name instead. A block

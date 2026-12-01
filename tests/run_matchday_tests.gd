@@ -2902,25 +2902,58 @@ func _test_press_effects_shown(db) -> void:
 	if hub.find_child("MediaConference", true, false) == null:
 		hub.call("_show_media_conference")
 		await _settle()
+	var PS = load("res://scripts/ui/PressScene.gd")
 	var shown := opts.size() == 3
 	for i in range(opts.size()):
-		var line: Label = hub.find_child("MediaAnswerLine_%d" % i, true, false)
 		var kind: String = MC.kind_of(opts[i], i)
 		var c: int = _state.press_chance(i)
-		var text := "" if line == null else line.text
-		shown = shown and line != null and line.is_visible_in_tree() and text == _state.press_odds_line(i) 				and text.contains("%d%% " % c) and text.contains("%d%% " % (100 - c))
+		var parts: Dictionary = _state.press_odds_parts(i)
+		# Odds as a split bar (row 167): each side's figure at its end, the bar
+		# split at the first side's share.
+		var fig_a: Control = hub.find_child("MediaAnswerOdds_%dFig_a" % i, true, false)
+		var fig_b: Control = hub.find_child("MediaAnswerOdds_%dFig_b" % i, true, false)
+		var side_a: Control = hub.find_child("MediaAnswerOdds_%dBar" % i, true, false)
+		side_a = side_a.find_child("Side_a", false, false) if side_a != null else null
+		var way_a: Control = hub.find_child("MediaAnswerWay_%d_a" % i, true, false)
+		var way_b: Control = hub.find_child("MediaAnswerWay_%d_b" % i, true, false)
+		var line: Control = hub.find_child("MediaAnswerLine_%d" % i, true, false)
+		var rest: String = MC.SEP.join(parts.get("rest", PackedStringArray()))
+		var text := "" if line == null else _plain(line)
+		shown = shown and int(parts.get("chance", -1)) == c and fig_a != null and fig_a.is_visible_in_tree()
+		shown = shown and _plain(fig_a) == "%d%%" % c and fig_b != null and _plain(fig_b) == "%d%%" % (100 - c)
+		shown = shown and side_a != null and is_equal_approx(side_a.anchor_right, c / 100.0)
+		shown = shown and way_a != null and _plain(way_a) == PS.keep_figures(str(parts["a"]))
+		shown = shown and way_b != null and _plain(way_b) == PS.keep_figures(str(parts["b"]))
+		shown = shown and (rest == "" or (line != null and line.is_visible_in_tree() and text == rest))
+		# The same words the one-line odds always gave, in their pieces.
+		shown = shown and _state.press_odds_line(i).begins_with("%d%% %s" % [c, str(parts["a"])])
 		# The Muckraker's twist is on the gate (director 2026-11-06).
 		if kind == "criticise":
-			shown = shown and text.contains("Gary's headline: 10% less likely") 					and not text.contains("The Siren gets read upstairs") and not text.contains(MC.FADE_NOTE)
-	_check(shown, "Every press answer shows both ways it can land, with the odds and the sizes")
+			shown = shown and text.contains("Gary's headline: 10% less likely") \
+					and not text.contains("The Siren gets read upstairs") and not text.contains(MC.FADE_NOTE)
+	_check(shown, "Every press answer shows its odds as a split bar, both ways it can land at its ends, and the sizes")
+	# The rules paragraph is behind a tap (row 167).
 	var rules: Label = hub.find_child("MediaRules", true, false)
-	_check(rules != null and rules.is_visible_in_tree() and rules.text == MC.rules_line(str(_state.media_conference.get("journalist", ""))),
-			"How long the moves last is said once on the gate, above the answers (%s)" % ("missing" if rules == null else rules.text))
+	var see: Button = hub.find_child("MediaRulesTap", true, false)
+	var hidden_first: bool = rules != null and not rules.is_visible_in_tree() and see != null and see.text == PS.RULES_SEE
+	# The tap sits at the end of his pinned opinion line.
+	hidden_first = hidden_first and see.get_parent() != null and str(see.get_parent().name) == "MediaStandingRow"
+	var opened: String = await Tap.tap(see) if see != null else "missing"
+	await _settle()
+	_check(hidden_first and opened == "" and rules.is_visible_in_tree() and see.text == PS.RULES_HIDE
+			and rules.text == MC.rules_line(str(_state.media_conference.get("journalist", ""))),
+			"The rules are hidden on the gate until a real tap on See the rules shows them (%s)" % ("missing" if rules == null else opened))
+	var shut: String = await Tap.tap(see) if see != null else "missing"
+	await _settle()
+	_check(shut == "" and not rules.is_visible_in_tree() and see.text == PS.RULES_SEE,
+			"A second real tap hides the rules again (%s)" % shut)
 	var c0: int = _state.press_chance(0)
 	var landed := "a" if MC.roll(_state.career_seed, _state.season_year, int(_state.media_conference.get("round", 0)),
 			str(_state.media_conference.get("key", "")), 0) <= c0 else "b"
 	var fx: Dictionary = MC.effects("criticise", _state.press_context(0))
 	var out: Dictionary = fx[landed]
+	var jn := str(_state.media_conference.get("journalist", ""))
+	var v_before: int = _state.press_standing(jn)
 	var answer: Button = hub.find_child("MediaAnswer_0", true, false)
 	var tapped: String = await Tap.tap(answer) if answer != null else "missing"
 	await _settle()
@@ -2929,6 +2962,24 @@ func _test_press_effects_shown(db) -> void:
 			and int(who["morale"]) == 50 + int(out["morale"]) and after != null and after.is_visible_in_tree()
 			and after.text == str(load("res://scripts/ui/PressScene.gd").outcome_parts(MC.after_line("criticise", landed, fx))[0]) and int(out["board"]) == 1,
 			"A real tap on the first answer applies the outcome the press stream drew, and the sheet after says how it landed (%s, %s)" % [tapped, landed])
+	# The result's meter (row 167): the odds it was answered on, the side that
+	# happened filled, the other left empty.
+	var meter: Control = hub.find_child("MediaOutcomeMeter", true, false)
+	var other := "b" if landed == "a" else "a"
+	var fill_l: ColorRect = meter.find_child("Side_" + landed, true, false).get_node("Fill") if meter != null else null
+	var fill_o: ColorRect = meter.find_child("Side_" + other, true, false).get_node("Fill") if meter != null else null
+	var fa: Control = hub.find_child("MediaOutcomeMeterFig_a", true, false)
+	var fb: Control = hub.find_child("MediaOutcomeMeterFig_b", true, false)
+	_check(meter != null and meter.is_visible_in_tree() and fa != null and _plain(fa) == "%d%%" % c0
+			and fb != null and _plain(fb) == "%d%%" % (100 - c0) and fill_l != null and fill_l.anchor_right > 0.0
+			and fill_o != null and fill_o.anchor_right == 0.0
+			and hub.find_child("MediaOutcomeChance", true, false) == null,
+			"The result shows the odds as a meter, the side that happened filled (%s)" % landed)
+	# The pinned line says how he stands with you now, not before the answer.
+	var sw_now: Label = hub.find_child("MediaStandingWord", true, false)
+	var v_now: int = _state.press_standing(jn)
+	_check(sw_now != null and v_now != v_before and sw_now.text == PS.OPINION % MC.standing_word(v_now),
+			"After the answer the pinned line says how he stands with you now (%d to %d: %s)" % [v_before, v_now, "missing" if sw_now == null else sw_now.text])
 	var done: Button = hub.find_child("MediaOutcomeDone", true, false)
 	var closed: String = await Tap.tap(done) if done != null else "missing"
 	await _settle()
@@ -3020,12 +3071,12 @@ func _test_press_scene_taps() -> void:
 		var tapped: String = await Tap.tap(answer) if answer != null else "missing"
 		await _settle()
 		var head: Label = press.find_child("MediaOutcomeLine", true, false)
-		var chance: Label = press.find_child("MediaOutcomeChance", true, false)
+		var meter: Control = press.find_child("MediaOutcomeMeter", true, false)
 		var said: Control = press.find_child("MediaSaid", true, false)
 		var named_only := i != 3 or (int(named.get("press_lift", 0)) != 0 and not other.has("press_lift"))
 		_check(tapped == "" and press.name == "PressScene" and not _state.media_conference_pending()
 				and where != null and where.text == "Round 8 · v Carlton"
-				and head != null and head.is_visible_in_tree() and chance != null and chance.text.ends_with("% chance.")
+				and head != null and head.is_visible_in_tree() and meter != null and meter.is_visible_in_tree()
 				and said != null and said.is_visible_in_tree() and press.find_child("MediaAnswer_0", true, false) == null
 				and press.find_child("MediaTopSkip", true, false).disabled and named_only,
 				"A real tap on answer %d lands it in the press screen, with its odds and only what it moves (%s; %s)" % [i, tapped, label])
