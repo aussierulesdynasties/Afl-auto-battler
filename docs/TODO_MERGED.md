@@ -311,3 +311,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2412: MCG gates and plazas, and lighting for every time of day and weather (Marvel first).
 - 202: Merged #2417: 3D 1.0 release plan: MCG gates merged, light for every time of day.
 - 202: Merged #2418: Night lighting: lit office windows, the city's glow, and Marvel's rim lamps kept off its outer walls.
+- 202: Merged #2421: Night lighting fixes from the PC check: shut bowl steady at every hour, rain sky, dusk windows.
