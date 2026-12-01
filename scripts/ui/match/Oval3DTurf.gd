@@ -336,6 +336,7 @@ const CITY_GLOW := preload("res://scripts/ui/match/oval3d_city_glow.gdshader")
 ## How much city lights a ground's night sky (1 in town): Barossa Park stands among the vineyards.
 const CITY_GLOW_AT := {"barossa": 0.25}
 var _glow: MeshInstance3D
+var _night_k := -1.0   # the last oval_night set (_windows): the wet film mirrors the city's glow by it
 
 
 ## The city's windows after dark (the backdrop and far towers' oval_night): lit as the sun goes under, in full by
@@ -343,6 +344,10 @@ var _glow: MeshInstance3D
 ## city's glow comes up over the horizon (oval3d_city_glow.gdshader; pc12: the night sky stood flat black).
 func _windows(k: float) -> void:
 	RenderingServer.global_shader_parameter_set("oval_night", k)
+	if absf(k - _night_k) > 0.01:
+		_night_k = k
+		if env != null and not _stand_mats.is_empty():
+			_glass_sky()
 	RenderingServer.global_shader_parameter_set("oval_city", float(CITY_GLOW_AT.get(ground, 1.0)))
 	if _glow == null and k > 0.0 and oval != null:
 		var sphere := SphereMesh.new()
@@ -925,6 +930,7 @@ func light_stands(model: Node) -> void:
 				own.shader = STAND_SHADER
 				own.resource_name = m.resource_name    # its name still tells what it is (a screen's face)
 				own.set_shader_parameter("faces", faces)
+				own.set_shader_parameter("soffit", m.resource_name.to_lower().contains("soffit"))
 				own.set_shader_parameter("albedo_tex", m.albedo_texture)
 				own.set_shader_parameter("use_vcol", m.vertex_color_use_as_albedo)
 				own.set_shader_parameter("albedo_col", m.albedo_color)
@@ -998,6 +1004,16 @@ func _glass_sky() -> void:
 		z = env.background_color
 		h = env.background_color
 		cloud = env.background_color
+	# after dark the wet paving and the glass mirror the city's glow under the cloud, as the sky shows it
+	# (oval3d_city_glow.gdshaderinc): pc14's wet night paving read teal, mirroring a navy zenith the sky no longer shows
+	if _night_k > 0.0:
+		var wet_k := 1.0 if weather == VignetteWeather.WET else 0.0
+		var city := float(CITY_GLOW_AT.get(self.ground, 1.0)) * _night_k
+		var low := Color(0.03, 0.03, 0.026).lerp(Color(0.045, 0.04, 0.029), wet_k) * city
+		var high := Color(0.003, 0.004, 0.007).lerp(Color(0.016, 0.014, 0.0095), wet_k) * city
+		h = Color(h.r + low.r, h.g + low.g, h.b + low.b)
+		z = Color(z.r + high.r, z.g + high.g, z.b + high.b)
+		cloud = Color(cloud.r + low.r, cloud.g + low.g, cloud.b + low.b)
 	var ground := Color(h.r, h.g, h.b).lerp(Color(0.45, 0.44, 0.42), 0.6) * 0.45
 	# rain on the surfaces out in it: outside a shut roof, or everywhere under an open sky (the sheen reads this same sky)
 	var raining := weather == VignetteWeather.WET

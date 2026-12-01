@@ -13,6 +13,9 @@ uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_m
 uniform bool use_vcol = false;   // the model paints with its vertex colours (Adelaide)
 uniform vec4 albedo_col : source_color = vec4(1.0);
 uniform float grey_out = 0.0;   // takes this share of the colour toward grey (a shut roof over its own lamps)
+// a roof's olive underside (soffit) seen from above it, as a sliver along the rails: grey, as the roof's steel reads
+// (C2, the cloud's air view of the shut roof: an olive band along each rail)
+uniform bool soffit = false;
 uniform float roughness_v = 0.85;
 // The model's occlusion map, when it has one (glTF occlusion, red): it dims the sky's light and not the sun's.
 uniform bool use_ao = false;
@@ -108,7 +111,8 @@ void fragment() {
 	// the trusses read near-black from the helicopter, where the 27 Nov film and the photos show them pale steel).
 	float wy = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
 	float above = step(0.001, grey_out) * step(wy + 2.0, CAMERA_POSITION_WORLD.y);
-	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), grey_out * (1.0 - above));
+	float seen_over = step(wy + 2.0, CAMERA_POSITION_WORLD.y);
+	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), soffit ? max(grey_out, 0.85 * seen_over) : grey_out * (1.0 - above));
 	float wn_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float wet_up = wet * smoothstep(0.5, 0.95, wn_y);
 	a.rgb *= mix(1.0, 0.35, wet_up) * mix(1.0, 0.85, wet * (1.0 - smoothstep(0.5, 0.95, abs(wn_y))));
