@@ -19,6 +19,11 @@ photo's design as a picture. Run from a work folder holding `ref/CODE_front.png`
 
 3. Put the design into the atlas cell (outside the outline each pixel takes its nearest clean
    inside pixel, so no edge streaks): `python fillcell.py ESS 4 kits_today.png`
+   Then `python refill.py kits_today.png kits_today.png ESS`: the 3D jumper reaches a few dots past the
+   photo's outline, so outside the photo each row carries its edge colour straight out (sides, armholes),
+   each column its top colour straight up (shoulders) and its hem colour down. Stripes then run on
+   straight instead of splitting on a slant. It also holds three picture repairs (Collingwood's collar
+   notch, the Bulldogs' back bands at the front's rows, West Coast's armhole sliver on the back).
 
 4. Capture (`tools/visual/capture_guernseys3d.gd -- OUT ESS [rest|idle]`) and board it:
    `python board.py ESS OUT board_ESS.png` (photo | model | 50% overlay, front and back).
