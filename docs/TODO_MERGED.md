@@ -314,3 +314,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2421: Night lighting fixes from the PC check: shut bowl steady at every hour, rain sky, dusk windows.
 - 200: Merged #2415: Ratings rebuild step 6.2: new ratings, dual roles, POT and Football DNA lists, Big Game.
 - 202: Merged #2426: 3D 1.0 release plan: night lighting follow-ups.
+- 200: Merged #2424: Dataset test: Windows season print on the step 6.2 ratings.
