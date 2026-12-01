@@ -709,6 +709,8 @@ func _init(home: Squad, away: Squad, seed: int = 0) -> void:
 		_fam_cut.merge(TeamFamiliarity.side_cuts(named))
 		for plan in PlanFit.LEAGUE:
 			(plan_fit[side] as Dictionary)[plan] = PlanFit.fit((squads[side] as Squad).ground, plan)
+		for q in (squads[side] as Squad).ground + (squads[side] as Squad).bench:
+			_side_of_id[str(q["id"])] = side
 		for p in (squads[side] as Squad).ground:
 			energy_caps[str(p["id"])] = Workload.energy_cap(p)
 			energy[str(p["id"])] = _start_energy(p)
@@ -1282,6 +1284,13 @@ var _broke_press := -1
 ## Morale from the coach's Philosophical archetype, as match form by player id
 ## (10 morale points = 1%, like ClubLife.form), and the dice for his extra injuries.
 var _arch_form := {}
+## Each named player's side by id, for a lift that is one side's (big_game).
+var _side_of_id := {}
+## Whether this is a big game for each side (Season.big_games, director 1 Dec
+## 2026, #2344): a final, the club's first home-and-away game, a rivalry, a
+## marquee game or Gather Round, or a must-win game. A Big Game player lifts
+## all match in it.
+var big_game := [false, false]
 var arch_rng := RandomNumberGenerator.new()
 ## Each side's coach archetype levers (Archetypes.levers, from Squad.arch, row 119).
 var arch := [{}, {}]
@@ -2883,8 +2892,10 @@ const REPEAT_PRESS := 0.30
 const LINK_UP := 0.30
 ## Pressure acts counted once (director, #2344 sign-off, 2026-11-29) took them
 ## out of Work Rate: the picked sides' 18 now average 39.8 before the day's
-## tiredness (was 41.9), so the anchor moved the same 2.1 from 41.4.
-const WORK_RATE_LEAGUE := 39.3
+## tiredness (was 41.9), so the anchor moved the same 2.1 from 41.4. The 1 Dec
+## 2026 attributes (#2344, step 6.2) put the picked sides at 37.2: the anchor
+## moved the same 2.6.
+const WORK_RATE_LEAGUE := 36.7
 func _work_press(side: int, opp: int, zone: int, touches: int, got: String) -> float:
 	var m := 1.0
 	if touches > 1:
@@ -5978,9 +5989,12 @@ func fit(p: Dictionary) -> float:
 	if hit != null and hit[0] == e:
 		return hit[1]
 	var f := FIT_BASE + FIT_SLOPE * e / 100.0
-	# Leadership lifts him in the last quarter and in finals.
-	if current_quarter >= 4 or finals_mode:
+	# Leadership lifts him in the last quarter (director, 1 Dec 2026: finals
+	# moved to Big Game); Big Game all match in a big game or a final.
+	if current_quarter >= 4:
 		f += LEADERSHIP_LIFT * _ds(p, "leadership")
+	if finals_mode or bool(big_game[int(_side_of_id.get(id, 0))]):
+		f += BIG_GAME_LIFT * _ds(p, "big_game")
 	f += ClubLife.form(p) + float(_arch_form.get(id, 0.0)) + float(_talk_lift.get(id, 0.0))
 	f -= float(_fam_cut.get(id, 0.0))
 	_fit_cache[id] = [e, f]
@@ -5988,15 +6002,17 @@ func fit(p: Dictionary) -> float:
 
 
 ## The trait that played a part in the goal just logged, for the feed: a
-## Crumber's goal off the deck, a Big-game player's goal when he lifts (the
-## last quarter, a final). Presentation only.
+## Crumber's goal off the deck, a leader's goal in the last quarter, a Big
+## Game player's goal in a big game. Presentation only.
 func _trait_note(p) -> void:
 	if p == null:
 		return
 	var ev: Dictionary = events[events.size() - 1]
 	if bool(ev.get("crumb", false)) and _trait(p, "crumber"):
 		ev["trait"] = "crumber"
-	elif (current_quarter >= 4 or finals_mode) and _trait(p, "leadership"):
+	elif (finals_mode or bool(big_game[int(_side_of_id.get(str(p.get("id", "")), 0))])) and _trait(p, "big_game"):
+		ev["trait"] = "big_game"
+	elif current_quarter >= 4 and _trait(p, "leadership"):
 		ev["trait"] = "leadership"
 
 
@@ -6132,6 +6148,9 @@ const LEADING_EDGE := 0.05
 ## Leadership: his lift in the last quarter and in finals (today's Big-game
 ## size).
 const LEADERSHIP_LIFT := 0.05
+## Big Game's lift to fit for the whole of a big game, at Hall of Fame times
+## his tier's share (director, 1 Dec 2026: "+5%", the size of Leadership's).
+const BIG_GAME_LIFT := 0.05
 
 
 func _time_and_space(c) -> float:

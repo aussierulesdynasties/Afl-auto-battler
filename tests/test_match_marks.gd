@@ -27,8 +27,9 @@ const FAINT_LEAST := 0.08
 ## turnovers, stoppages and called ball-ups to test each rule frame by frame,
 ## and no more (director 2026-11-14: "shrink the tests"). Under the director's
 ## ratings (row 200) seed 42's first 80 events hold two turnovers from a full
-## corridor; 100 holds the three the fade check needs.
-const CORRIDOR_EVENTS := 100
+## corridor; 100 holds the three the fade check needs. On the step 6.2
+## ratings (2026-12-01) its first 100 hold none, and 160 hold enough.
+const CORRIDOR_EVENTS := 160
 ## Under the D50 chip play seed 42's first 200 events hold six ball-ups and none called from a
 ## held ball; 300 takes in the tackles that are (events 244, 259, 276).
 const CONTEST_EVENTS := 300
@@ -775,7 +776,13 @@ func _test_player_marks_long_press(res: Dictionary) -> void:
 	var drawer: BenchDrawer = pv.bench_drawer()
 	var bench_rows := drawer.rows()
 	_check(bench_rows.size() == 10 and drawer.tab().visible, "the bench's tab is on the view, ten players behind it (%d)" % bench_rows.size())
-	var bpid := str(bench_rows[0]["pid"]) if not bench_rows.is_empty() else ""
+	# A bench row for someone else: the first row can be the man under the
+	# finger, out on the ground this minute (step 6.2 ratings, seed 42).
+	var bpid := ""
+	for row in bench_rows:
+		if str(row["pid"]) != pid:
+			bpid = str(row["pid"])
+			break
 	_check(tr >= 13.5, "a disc is half as big again as the old 18 px (radius %.1f px)" % tr)
 	_check(PitchView.number_size(tr) >= 14, "the jumper number grows with the disc (%d px)" % PitchView.number_size(tr))
 	pv.set_marks({pid: {"mark": PlayerMarks.TIRED, "words": "Tired: running on empty"},

@@ -44,30 +44,32 @@ const MIN_SEASON_GAMES := 8
 ## Skill and production DNA: what it reads, who can hold it ("roles": lines,
 ## [] any; "apos": one AFL position) and its lines [Hall of Fame, Gold,
 ## Silver, Bronze], set on the 2026 lists (tools: football_dna.py for the
-## numbers; the lines in the PR's pack).
+## numbers; the lines in the PR's pack). Skill lines re-set on the 1 Dec 2026
+## attributes (#2344, step 6.2) so the top 2%, 6%, 14% and 25% of the players
+## who can hold each kind clear them, as before.
 const LINES := {
 	"ball_magnet": {"kind": "production", "stat": "possessions", "roles": ["MID", "DEF", "FWD"], "lines": [27.77, 24.32, 21.25, 18.39]},
 	"line_breaker": {"kind": "production", "stat": "line_breaking", "roles": ["MID", "DEF", "FWD"], "lines": [599.1, 485.2, 408.6, 342.9]},
 	"rebounder": {"kind": "production", "stat": "rebound50s", "roles": ["DEF"], "lines": [6.19, 5.17, 4.4, 3.75]},
-	"bull": {"kind": "skill", "stat": "contested_ball", "roles": ["MID", "RUCK"], "lines": [88.0, 75.0, 67.0, 58.0]},
-	"tap_ruck": {"kind": "skill", "stat": "ruck", "roles": ["RUCK"], "lines": [86.0, 82.0, 77.0, 72.0]},
-	"mobile_ruck": {"kind": "skill", "stat": "ruck_mobility", "roles": ["RUCK"], "lines": [56.33, 49.67, 45.33, 41.33]},
-	"aerial": {"kind": "skill", "stat": "contested_marking", "roles": ["FWD"], "lines": [76.0, 64.0, 52.0, 42.0]},
-	"gorilla": {"kind": "skill", "stat": "gorilla", "apos": "Key Forward", "lines": [76.0, 66.5, 59.0, 53.5]},
-	"leading_forward": {"kind": "skill", "stat": "leading", "roles": ["FWD"], "lines": [74.0, 66.5, 57.0, 51.0]},
-	"crumber": {"kind": "skill", "stat": "forward_craft", "roles": ["FWD"], "small": true, "lines": [55.0, 50.0, 42.0, 37.0]},
-	"sharpshooter": {"kind": "skill", "stat": "goalkicking", "roles": [], "lines": [97.0, 85.0, 73.0, 62.0]},
-	"playmaker": {"kind": "skill", "stat": "vision", "roles": [], "lines": [77.0, 65.0, 57.0, 50.0]},
-	"interceptor": {"kind": "skill", "stat": "reading_play", "roles": ["DEF"], "lines": [99.0, 85.0, 78.0, 70.0]},
-	"backline_enforcer": {"kind": "skill", "stat": "one_on_one", "apos": "Key Defender", "lines": [97.0, 91.0, 87.0, 81.0]},
-	"lockdown": {"kind": "skill", "stat": "pressure", "roles": ["DEF", "MID"], "lines": [92.0, 80.0, 70.0, 61.0]},
-	"def_forward": {"kind": "skill", "stat": "pressure", "roles": ["FWD"], "own_role": true, "lines": [73.0, 65.0, 59.0, 54.0]},
-	"engine": {"kind": "skill", "stat": "endurance", "roles": [], "lines": [94.0, 85.0, 74.0, 64.0]},
-	"time_and_space": {"kind": "skill", "stat": "disposal", "roles": [], "lines": [68.92, 64.84, 60.48, 55.4]},
+	"bull": {"kind": "skill", "stat": "contested_ball", "roles": ["MID", "RUCK"], "lines": [84.0, 73.0, 64.0, 56.0]},
+	"tap_ruck": {"kind": "skill", "stat": "ruck", "roles": ["RUCK"], "lines": [79.0, 77.0, 76.0, 67.0]},
+	"mobile_ruck": {"kind": "skill", "stat": "ruck_mobility", "roles": ["RUCK"], "lines": [58.67, 58.0, 52.33, 46.67]},
+	"aerial": {"kind": "skill", "stat": "contested_marking", "roles": ["FWD"], "lines": [71.0, 61.0, 50.0, 39.0]},
+	"gorilla": {"kind": "skill", "stat": "gorilla", "apos": "Key Forward", "lines": [68.5, 63.5, 57.0, 51.5]},
+	"leading_forward": {"kind": "skill", "stat": "leading", "roles": ["FWD"], "lines": [89.5, 78.5, 67.5, 59.0]},
+	"crumber": {"kind": "skill", "stat": "forward_craft", "roles": ["FWD"], "small": true, "lines": [51.0, 45.0, 39.0, 35.0]},
+	"sharpshooter": {"kind": "skill", "stat": "goalkicking", "roles": [], "lines": [82.0, 69.0, 59.0, 48.0]},
+	"playmaker": {"kind": "skill", "stat": "vision", "roles": [], "lines": [74.0, 63.0, 54.0, 48.0]},
+	"interceptor": {"kind": "skill", "stat": "reading_play", "roles": ["DEF"], "lines": [93.0, 83.0, 73.0, 66.0]},
+	"backline_enforcer": {"kind": "skill", "stat": "one_on_one", "apos": "Key Defender", "lines": [92.0, 87.0, 83.0, 77.0]},
+	"lockdown": {"kind": "skill", "stat": "pressure", "roles": ["DEF", "MID"], "lines": [88.0, 77.0, 69.0, 59.0]},
+	"def_forward": {"kind": "skill", "stat": "pressure", "roles": ["FWD"], "own_role": true, "lines": [75.0, 61.0, 57.0, 52.0]},
+	"engine": {"kind": "skill", "stat": "endurance", "roles": [], "lines": [87.0, 80.0, 70.0, 61.0]},
+	"time_and_space": {"kind": "skill", "stat": "disposal", "roles": [], "lines": [66.72, 60.6, 56.72, 51.76]},
 }
 ## Curated DNA: on the director's lists, or rolled rarely for a generated
 ## player (Prospects); they climb with good seasons (offseason_update).
-const CURATED := ["tagger", "evasion", "stoppage_craft", "leadership", "torpedo"]
+const CURATED := ["tagger", "evasion", "stoppage_craft", "leadership", "big_game", "torpedo"]
 ## Flavour on top of the five: no slot, inherited by a son.
 const FLAVOUR := ["basketball"]
 ## A small forward for Crumber marks below this contested (Traits.SMALL_MAX_CM).
@@ -112,6 +114,7 @@ const FULL := {
 	"evasion": 1.000,
 	"gorilla": 1.000,
 	"interceptor": 0.821,
+	"big_game": 1.000,
 	"leadership": 1.000,
 	"leading_forward": 1.000,
 	"line_breaker": 1.000,
@@ -249,6 +252,11 @@ static func of(p: Dictionary) -> Array:
 		if t == HALL_OF_FAME and cap >= LEGEND:
 			t = LEGEND
 		t = mini(t, cap)
+		# A director's list row on a skill or production kind is a floor
+		# (#2344, 1 Dec 2026: Jeremy Cameron's Sharpshooter, Miers' Playmaker).
+		if cur.has(key) and int((cur[key] as Dictionary).get("tier", 0)) > t:
+			t = int((cur[key] as Dictionary).get("tier", 0))
+			rt = [t, 9.0]
 		if t > 0:
 			rest.append([key, t, float(rt[1])])
 	rest.sort_custom(func(a, b): return int(a[1]) > int(b[1]) or (int(a[1]) == int(b[1]) and float(a[2]) > float(b[2])))
@@ -391,7 +399,7 @@ static func give(p: Dictionary, key: String, tier: int, fixed: bool) -> void:
 ## "Evasion, Stoppage Craft and Torpedo are rare innate"; Tagger and
 ## Leadership are mostly earned, Basketball innate or inherited). The chance
 ## per kind; its own dice, so nothing else in the class moves.
-const INNATE := {"tagger": 0.006, "evasion": 0.012, "stoppage_craft": 0.012, "leadership": 0.004,
+const INNATE := {"tagger": 0.006, "evasion": 0.012, "stoppage_craft": 0.012, "leadership": 0.004, "big_game": 0.004,
 		"torpedo": 0.006, "basketball": 0.004}
 ## The tier of a rolled one, Bronze to Hall of Fame (8/16/32/44 from the top,
 ## the curated lists' own shape).
@@ -486,6 +494,8 @@ static func offseason_update(players: Dictionary, book: Dictionary, tally: Dicti
 				good = strong or (leader and games >= CLIMB_GAMES) or (finals and games >= CLIMB_GAMES)
 			elif key == "tagger":
 				good = tagging
+			elif key == "big_game":
+				good = strong and finals
 			var now := was
 			if was == 0:
 				# Earned in a career: Leadership after seasons leading with a

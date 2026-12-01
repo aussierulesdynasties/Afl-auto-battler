@@ -1236,7 +1236,7 @@ func _apply_attributes(list: Array) -> Array:
 
 ## Second lines from how he plays (director 2026-11-28, decision 1: "Keep CD
 ## prior-season lines as the base, plus: all Mid-Forward players
-## automatically get FWD as role2; Rucks with meaningful forward output get
+## automatically get FWD as role2 [a Forward-Mid, MID]; Rucks with meaningful forward output get
 ## FWD; Key Forwards with meaningful ruck work (hitouts) get RUCK"), for a
 ## player Champion Data gave no second line. Read from his season's row
 ## (gm, gl, ho), at least HYBRID_GAMES games.
@@ -1251,6 +1251,8 @@ static func played_line2(p: Dictionary) -> String:
 	var apos := str(p.get("apos", ""))
 	if apos == "Mid-Forward":
 		return "FWD"
+	if apos == "Forward-Mid":
+		return "MID"
 	var gm := float(p.get("gm", 0.0))
 	if gm < HYBRID_GAMES:
 		return ""

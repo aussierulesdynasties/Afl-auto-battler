@@ -2,9 +2,9 @@ extends RefCounted
 ## The overall rating is read from the attributes and nothing else (Director
 ## Bible 4.2.30a, docs/RATING_REBUILD.md §2-§3): each position's weights add to
 ## 100, a flat 60 reads 60 everywhere, an attribute moves only the positions
-## that weigh it, out of position takes the director's share off Technical and
-## Footy IQ only, selection and pay read the same derived number, and a save
-## never carries an OVR of its own. Run through tests/run_ratings_tests.gd.
+## that weigh it, there is no out-of-position cut (ruling on #2344, 30 Nov
+## 2026), selection and pay read the same derived number, and a save never
+## carries an OVR of its own. Run through tests/run_ratings_tests.gd.
 
 var failures: Array[String] = []
 var checks := 0
@@ -52,6 +52,15 @@ func _t(test: String, args := []) -> Variant:
 	return await Ran.one(self, test, args)
 
 
+## The OVR `a` makes at `apos` read from the scale: a dual role, the blend of
+## its two positions' (Rating.BLENDS).
+func _scale(a: Dictionary, apos: String) -> int:
+	if Rating.BLENDS.has(apos):
+		var pair: Array = Rating.BLENDS[apos]
+		return int(round(Rating.BLEND_MAIN * _scale(a, str(pair[0])) + (1.0 - Rating.BLEND_MAIN) * _scale(a, str(pair[1]))))
+	return int(round(Rating.stretch(Rating.raw_of(a, apos), apos)))
+
+
 ## Every attribute at `x`.
 func _flat(x: int) -> Dictionary:
 	var a := {}
@@ -60,17 +69,18 @@ func _flat(x: int) -> Dictionary:
 	return a
 
 
-## Seven positions, each weighting real attributes, each adding to 100.
+## Eight positions (the two dual roles blends of two), each weighting real
+## attributes, each adding to 100.
 func _test_weights() -> void:
-	_check(Rating.POSITIONS.size() == 7, "seven AFL positions (%d)" % Rating.POSITIONS.size())
+	_check(Rating.POSITIONS.size() == 8, "eight AFL positions (%d)" % Rating.POSITIONS.size())
 	for apos in Rating.POSITIONS:
 		var w: Dictionary = Rating.WEIGHTS.get(apos, {})
-		var total := 0
+		var total := 0.0
 		var known := true
 		for k in w:
-			total += int(w[k])
+			total += float(w[k])
 			known = known and Attributes.KEYS.has(k)
-		_check(total == 100, "%s's weights add to 100 (%d)" % [apos, total])
+		_check(absf(total - 100.0) < 0.01, "%s's weights add to 100 (%.1f)" % [apos, total])
 		_check(known, "%s weighs only the 18 attributes" % apos)
 		_check(not w.has("durability"), "%s gives Durability no share of OVR (it is priced in Worth)" % apos)
 
@@ -81,21 +91,23 @@ func _test_flat_reads_flat() -> void:
 	for x in [30, 60, 90]:
 		for apos in Rating.POSITIONS:
 			_check(is_equal_approx(Rating.raw_of(_flat(x), apos), float(x))
-					and Rating.of_attrs(_flat(x), apos) == int(round(Rating.stretch(float(x), apos))),
+					and Rating.of_attrs(_flat(x), apos) == _scale(_flat(x), apos),
 					"a flat %d is a weighted sum of %d as a %s, OVR %d" % [x, x, apos, Rating.of_attrs(_flat(x), apos)])
 
 
 ## The scale (director, master sign-off on #2344, 2026-11-29): one shared
 ## slope K, each position on its own average MU. A position's average regular
-## reads 70 everywhere, ten weighted points more read 81.5 everywhere, never
-## down, and the same line run backwards, within 25-99.
+## reads 70 everywhere, ten weighted points more read 81.5 (a Key Forward at
+## 0.80 of the slope, 79.2), never down, and the same line run backwards,
+## within 25-99.
 func _test_stretch() -> void:
 	_check(is_equal_approx(Rating.K, 1.15), "the shared slope is 1.15 (%.2f)" % Rating.K)
 	for apos in Rating.POSITIONS:
 		var mu := float(Rating.MU[apos])
 		_check(is_equal_approx(Rating.stretch(mu, apos), 70.0), "a %s's average regular reads 70" % apos)
-		_check(is_equal_approx(Rating.stretch(mu + 10.0, apos), 81.5), "a %s ten weighted points above average reads 81.5" % apos)
-		_check(is_equal_approx(Rating.stretch(mu + 20.0, apos), 93.0), "a %s twenty above reads 93 (Gawn's 2026)" % apos)
+		var k := 0.8 if apos == "Key Forward" else 1.0
+		_check(is_equal_approx(Rating.stretch(mu + 10.0, apos), 70.0 + 11.5 * k), "a %s ten weighted points above average reads %.1f" % [apos, 70.0 + 11.5 * k])
+		_check(is_equal_approx(Rating.stretch(mu + 20.0, apos), 70.0 + 23.0 * k), "a %s twenty above reads %.1f" % [apos, 70.0 + 23.0 * k])
 	var up := true
 	var back := true
 	var last := -1.0
@@ -122,7 +134,7 @@ func _test_weighted_only() -> void:
 			var a := _flat(50)
 			a[k] = 90
 			var got := Rating.of_attrs(a, apos)
-			var want := int(round(Rating.stretch(50.0 + 40.0 * float(w.get(k, 0)) / 100.0, apos)))
+			var want := _scale(a, apos)
 			if got != want:
 				_check(false, "%s at 90 makes a %s %d, want %d" % [k, apos, got, want])
 			elif w.has(k):
@@ -155,14 +167,10 @@ func _test_derived_not_stored() -> void:
 	for p in players:
 		if (p as Dictionary).has("overall"):
 			stored += 1
-		var best := Rating.of_attrs(p["attr"], Rating.apos_of(p))
-		for line in Rating.second_lines(p):
-			for apos in Rating.LINE_POSITIONS[line]:
-				best = maxi(best, Rating.of_attrs(p["attr"], apos))
-		if int(Rating.ovr(p)) != best:
+		if int(Rating.ovr(p)) != Rating.of_attrs(p["attr"], Rating.apos_of(p)):
 			wrong += 1
 	_check(stored == 0, "no real player carries a stored OVR (%d do)" % stored)
-	_check(wrong == 0, "every real player's OVR is his attributes at his best eligible position (%d differ)" % wrong)
+	_check(wrong == 0, "every real player's OVR is his attributes at his own position (%d differ)" % wrong)
 	var p: Dictionary = (players[0] as Dictionary).duplicate(true)
 	var right := int(Rating.ovr(p))
 	p["overall"] = 99
@@ -170,49 +178,27 @@ func _test_derived_not_stored() -> void:
 	_check(Rating.ovr({}) == null and Rating.ovr({}, 40) == 40, "no attributes reads the fallback")
 
 
-## The director's out-of-position shares (2026-11-25): 5% a step, Ruck 25%,
-## key defender to key forward 10%, a key player into the midfield 20%; taken
-## off Technical and Footy IQ only.
+## No out-of-position cut (ruling on #2344, 30 Nov 2026): in another line he
+## is rated at the spot's position with his own attributes, and the match
+## plays them as they are.
 func _test_out_of_position() -> void:
-	_check(is_equal_approx(Rating.cut("Gen. Defender", "Midfielder"), 0.05), "one step along the ground costs 5%")
-	_check(is_equal_approx(Rating.cut("Gen. Defender", "Gen. Forward"), 0.15), "three steps cost 15%")
-	_check(is_equal_approx(Rating.cut("Key Defender", "Key Forward"), 0.10)
-			and is_equal_approx(Rating.cut("Key Forward", "Key Defender"), 0.10), "a swingman costs 10% either way")
-	_check(is_equal_approx(Rating.cut("Key Defender", "Midfielder"), 0.20)
-			and is_equal_approx(Rating.cut("Key Forward", "Midfielder"), 0.20), "a key player in the midfield costs 20%")
-	var rucks := true
-	for apos in Rating.POSITIONS:
-		if apos != "Ruck":
-			rucks = rucks and is_equal_approx(Rating.cut(apos, "Ruck"), 0.25) and is_equal_approx(Rating.cut("Ruck", apos), 0.25)
-	_check(rucks, "into or out of the ruck costs 25%")
-	_check(is_equal_approx(Rating.cut("Midfielder", "Midfielder"), 0.0), "his own position costs nothing")
-	# A Key Defender with 80 in everything, in the midfield: Technical and Footy
-	# IQ at 64, Physical and Mental untouched, rated as a Midfielder.
+	var none := true
+	for a in Rating.POSITIONS:
+		for b in Rating.POSITIONS:
+			none = none and Rating.cut(a, b) == 0.0
+	_check(none, "no position costs anything anywhere")
 	var kd := {"apos": "Key Defender", "attr": _flat(80)}
-	var a := _flat(80)
-	for k in Attributes.TECHNICAL + Attributes.FOOTY_IQ:
-		a[k] = 64
-	_check(Rating.at_line(kd, "MID") == Rating.of_attrs(a, "Midfielder"),
-			"a key defender in the midfield is rated a Midfielder with his skills 20%% down (%d, want %d)" % [
-					Rating.at_line(kd, "MID"), Rating.of_attrs(a, "Midfielder")])
+	_check(Rating.at_line(kd, "MID") == Rating.of_attrs(_flat(80), "Midfielder"),
+			"a key defender in the midfield is rated a Midfielder on his own attributes (%d)" % Rating.at_line(kd, "MID"))
 	_check(Rating.at_line(kd, "DEF") == Rating.ovr(kd), "in his own line he reads his own OVR (%d)" % Rating.at_line(kd, "DEF"))
 	_check(Rating.spot_position("Key Defender", "FWD") == "Key Forward", "a key defender up forward plays key forward (the closest)")
-	var phys := {"apos": "Midfielder", "attr": _flat(0)}
-	for k in Attributes.PHYSICAL:
-		phys["attr"][k] = 80
-	var fwd := Rating.spot_position("Midfielder", "FWD")
-	_check(Rating.at_line(phys, "FWD") == Rating.of_attrs(phys["attr"], fwd),
-			"Physical attributes carry to another line untouched (%d, want %d as a %s)" % [
-					Rating.at_line(phys, "FWD"), Rating.of_attrs(phys["attr"], fwd), fwd])
+	_check(Rating.spot_position("Gen. Defender", "FWD") == "Mid-Forward", "a general defender up forward plays the nearest forward spot")
 
 
-## The match plays the same cut (mandate 2: the same 80 Kicking kicks the same
-## for everyone, changed only by live state and out of position): a key
-## defender picked in the midfield kicks 20% down and runs as fast as ever.
+## The match plays no cut either (mandate 2: the same 80 Kicking kicks the
+## same for everyone, changed only by live state): a key defender picked in
+## the midfield kicks and runs as he does at home.
 func _test_match_reads_the_cut() -> void:
-	var cut_keys: Array = Attributes.TECHNICAL + Attributes.FOOTY_IQ + ["disposal"]
-	_check(Attributes.CUT_BY_POSITION.size() == cut_keys.size() and cut_keys.all(func(k): return Attributes.CUT_BY_POSITION.has(k)),
-			"the match cuts what OVR cuts: Technical, Footy IQ and ball use (%d keys)" % Attributes.CUT_BY_POSITION.size())
 	var sim := MatchSim.new(Squad.new("GEE", GameDB.club_list("GEE"), true, "GEE"),
 			Squad.new("COL", GameDB.club_list("COL"), false, "COL"), SUITE_SEED)
 	var home := {"id": "cut_home", "apos": "Key Defender", "role": "DEF", "attr": _flat(80)}
@@ -221,18 +207,15 @@ func _test_match_reads_the_cut() -> void:
 	away["role"] = "MID"
 	var kick: float = sim._a(away, "kicking") / sim._a(home, "kicking")
 	var run: float = sim._a(away, "speed") / sim._a(home, "speed")
-	_check(is_equal_approx(kick, 0.80), "his kicking plays 20%% down in the midfield (x%.2f)" % kick)
+	_check(is_equal_approx(kick, 1.0), "his kicking plays the same in the midfield (x%.2f)" % kick)
 	_check(is_equal_approx(run, 1.0), "his speed plays the same (x%.2f)" % run)
-	var mid := {"id": "cut_mid", "apos": "Midfielder", "role": "MID", "attr": _flat(80)}
-	_check(is_equal_approx(sim._a(mid, "kicking"), sim._a(home, "kicking")),
-			"the same 80 Kicking kicks the same for a midfielder and a key defender in their own spots")
 
 
-## Dual roles (director 2026-11-28, decisions 1-3): a Mid-Forward plays
-## forward; a ruck who kicks goals and a key forward who rucks get the other
-## line; no cut in a second or learned line, where he counts as the line's
-## position he rates best at; his headline OVR is the best of them; an
-## unlearned line still takes the cut.
+## Dual roles (director 2026-11-28, decisions 1-2; 1 Dec 2026): a
+## Mid-Forward plays forward too; a ruck who kicks goals and a key forward who
+## rucks get the other line; in a second or learned line he counts as the
+## line's position he rates best at; his headline OVR is his own position's
+## (director, 1 Dec 2026), and his card shows each line.
 func _test_dual_roles() -> void:
 	var by := {}
 	for p in GameDB.players:
@@ -240,21 +223,14 @@ func _test_dual_roles() -> void:
 	var wright: Dictionary = by.get("ESS_20", {})
 	var jackson: Dictionary = by.get("FRE_9", {})
 	var thilthorpe: Dictionary = by.get("ADE_7", {})
-	_check(str(wright.get("apos", "")) == "Ruck" and str(wright.get("role2", "")) == "FWD",
-			"Peter Wright is a ruck with a second line forward")
-	_check(Rating.line_cut(wright, "FWD") == 0.0, "no cut for him up forward (%.2f)" % Rating.line_cut(wright, "FWD"))
-	# Decision 3: in a learned line he counts as the line's position he rates
-	# best at. On the locked scale (each position on its own average) that is
-	# the forward line's best for him, whichever forward position it is.
-	var fwd := Rating.best_in_line(wright["attr"], "FWD")
-	_check(Rating.at_line(wright, "FWD") == fwd and fwd >= Rating.of_attrs(wright["attr"], "Key Forward"),
-			"up forward he counts as the forward line's best for him (%d)" % Rating.at_line(wright, "FWD"))
-	_check(int(Rating.ovr(wright)) == fwd
-			and int(Rating.ovr(wright)) > Rating.of_attrs(wright["attr"], "Ruck"),
-			"his headline OVR is his forward OVR (%d), not his ruck OVR (%d)" % [
-					int(Rating.ovr(wright)), Rating.of_attrs(wright["attr"], "Ruck")])
+	_check(str(wright.get("apos", "")) == "Key Forward" and str(wright.get("role2", "")) == "RUCK",
+			"Peter Wright is a key forward with a second line in the ruck (director, 1 Dec)")
+	var kf := Rating.of_attrs(wright["attr"], "Key Forward")
+	var ruck := Rating.best_in_line(wright["attr"], "RUCK")
+	_check(Rating.at_line(wright, "RUCK") == ruck, "in the ruck he counts as a ruck (%d)" % Rating.at_line(wright, "RUCK"))
+	_check(int(Rating.ovr(wright)) == kf, "his headline OVR is his key forward OVR (%d)" % int(Rating.ovr(wright)))
 	var card := PlayerSheet.line_ratings_text(wright)
-	_check(card == "Forward %d, Ruck %d." % [fwd, Rating.of_attrs(wright["attr"], "Ruck")],
+	_check(card == "Forward %d, Ruck %d." % [kf, ruck] or card == "Ruck %d, Forward %d." % [ruck, kf],
 			"his card shows both lines, best first (%s)" % card)
 	_check(str(jackson.get("role2", "")) == "FWD",
 			"Luke Jackson's goals (%s in %s games) make him a ruck-forward" % [jackson.get("gl"), jackson.get("gm")])
@@ -263,43 +239,35 @@ func _test_dual_roles() -> void:
 	var mf := 0
 	var mf_fwd := 0
 	for p in GameDB.players:
-		if str(p.get("apos", "")) == "Mid-Forward":
+		if str(p.get("apos", "")) in ["Mid-Forward", "Forward-Mid"]:
 			mf += 1
-			if Ratings.positions(p).has("FWD") and Ratings.plays_role(p, "FWD") and Traits.plays(p, "FWD") \
-					and Rating.line_cut(p, "FWD") == 0.0:
+			if Ratings.positions(p).has("FWD") and Ratings.positions(p).has("MID") and Traits.plays(p, "FWD"):
 				mf_fwd += 1
-	_check(mf > 30 and mf_fwd == mf, "every Mid-Forward can be picked forward with no cut (%d of %d)" % [mf_fwd, mf])
-	# A Midfielder who learned the back line: no cut there, rated his best back
-	# position; the forward line he never learned still takes the cut.
+	_check(mf > 30 and mf_fwd == mf, "every Mid/Fwd and Fwd/Mid can be picked in the midfield and forward (%d of %d)" % [mf_fwd, mf])
 	var mid := {"id": "learn_mid", "apos": "Midfielder", "role": "MID", "learned": ["DEF"], "attr": _flat(70)}
 	mid["attr"]["reading_play"] = 90
-	_check(Rating.line_cut(mid, "DEF") == 0.0, "a learned line takes no cut")
 	_check(Rating.at_line(mid, "DEF") == maxi(Rating.of_attrs(mid["attr"], "Key Defender"), Rating.of_attrs(mid["attr"], "Gen. Defender")),
 			"in a learned line he counts as the line's position he rates best at")
-	_check(is_equal_approx(Rating.line_cut(mid, "FWD"), Rating.cut("Midfielder", Rating.spot_position("Midfielder", "FWD"))),
-			"a line he never learned still takes the cut (%.2f)" % Rating.line_cut(mid, "FWD"))
 	_check(GameState.rating_as(mid, "FWD") == Rating.best_in_line(mid["attr"], "FWD"),
-			"learning a line is judged without the cut (%d)" % GameState.rating_as(mid, "FWD"))
-	# The match reads the same: no cut in his second line.
-	var sim := MatchSim.new(Squad.new("GEE", GameDB.club_list("GEE"), true, "GEE"),
-			Squad.new("COL", GameDB.club_list("COL"), false, "COL"), SUITE_SEED)
-	var w_fwd: Dictionary = wright.duplicate()
-	w_fwd["role"] = "FWD"
-	w_fwd["own_role"] = "RUCK"
-	_check(is_equal_approx(sim._a_fresh(w_fwd, "goalkicking"), float(wright["attr"]["goalkicking"])),
-			"Peter Wright kicks for goal at his own %d up forward (%.1f)" % [wright["attr"]["goalkicking"], sim._a_fresh(w_fwd, "goalkicking")])
+			"learning a line is judged at the line's best (%d)" % GameState.rating_as(mid, "FWD"))
+	# The blend: a Mid-Forward is 70% Midfielder and 30% Gen. Forward.
+	var a := _flat(60)
+	a["contested_ball"] = 90
+	_check(Rating.of_attrs(a, "Mid-Forward") == int(round(0.7 * Rating.of_attrs(a, "Midfielder") + 0.3 * Rating.of_attrs(a, "Gen. Forward"))),
+			"a Mid/Fwd reads 70%% his Midfielder OVR and 30%% his Gen. Forward OVR (%d)" % Rating.of_attrs(a, "Mid-Forward"))
+	_check(Rating.of_attrs(a, "Forward-Mid") == int(round(0.7 * Rating.of_attrs(a, "Gen. Forward") + 0.3 * Rating.of_attrs(a, "Midfielder"))),
+			"a Fwd/Mid reads 70%% his Gen. Forward OVR and 30%% his Midfielder OVR (%d)" % Rating.of_attrs(a, "Forward-Mid"))
 
 
-## Team strength reads the out-of-position cut the match plays (plan step 1):
-## a key defender in the midfield adds less contested ball than his raw 80.
+## Team strength reads no cut: a key defender in the midfield adds his full
+## contested ball.
 func _test_team_strength_reads_the_cut() -> void:
 	var kd := {"id": "ts_kd", "apos": "Key Defender", "role": "MID", "attr": _flat(80)}
 	var mid := {"id": "ts_mid", "apos": "Midfielder", "role": "MID", "attr": _flat(80)}
 	var v_kd := Squad._mean([kd], "contested_ball")
 	var v_mid := Squad._mean([mid], "contested_ball")
-	_check(is_equal_approx(v_kd, 64.0) and is_equal_approx(v_mid, 80.0),
-			"a key defender's 80 contested ball counts 64 in the midfield, a midfielder's 80 (%.1f, %.1f)" % [v_kd, v_mid])
-	_check(is_equal_approx(Squad._mean([kd], "speed"), 80.0), "his speed counts in full")
+	_check(is_equal_approx(v_kd, 80.0) and is_equal_approx(v_mid, 80.0),
+			"a key defender's 80 contested ball counts 80 in the midfield, as a midfielder's (%.1f, %.1f)" % [v_kd, v_mid])
 
 
 ## Work Rate plays (plan step 2): a hard-running side presses a chain's

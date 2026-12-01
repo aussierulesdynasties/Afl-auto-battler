@@ -15,15 +15,16 @@ const SUITE_SEED := 2027
 
 ## tests/season_golden.gd's digest of the game's league, recorded from the
 ## code before season rules (commit 6e3e96a8). Any change is a change to the
-## 2026 fixture or finals. The played seasons depend on the ratings data.
+## 2026 fixture or finals. The played seasons depend on the ratings data (last
+## redrawn by ratings step 6.2, from its CI run).
 const GOLDEN := {
 	"fixture:1": "88379d64dfcfdf22f88fcc1bbcc1bab4",
 	"fixture:2": "15aab1f43b8c605b37bc9eef32c73406",
 	"fixture:3": "928bc55d620e04e745cf7adb88b56ae8",
 	"fixture:2027": "57bffb38d600d4036767ef691d623a80",
 	"fixture:90210": "1734a8fcc9068e3e444e293a25f944b4",
-	"played:2027": "d349253be745ed74aea392aa1a8b7c04",
-	"played:7": "0c99231e107bec7eee6fcb69fa4d0b17",
+	"played:2027": "495a51eaa954656b484eec39dcb2e707",
+	"played:7": "6dbbcfe427ffdd400949f341838a1b0b",
 }
 
 const Golden := preload("res://tests/season_golden.gd")
