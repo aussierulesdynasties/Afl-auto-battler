@@ -333,12 +333,20 @@ class TheRealTablesParse(unittest.TestCase):
 
 
 class TheClaudeHooksHold(unittest.TestCase):
-    """.claude/hooks/pr_guard.py (the PR-rule hooks) passes its own tests; CI's lint job runs this file."""
+    """.claude/hooks/pr_guard.py (the PR-rule hooks) and rule_guard.py (the director's message rules) pass
+    their own tests; CI's lint job runs this file."""
 
     def test_pr_guard(self):
         import subprocess
         import sys
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, ".claude/hooks/test_pr_guard.py")],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_rule_guard(self):
+        import subprocess
+        import sys
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, ".claude/hooks/test_rule_guard.py")],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 

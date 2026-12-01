@@ -73,6 +73,11 @@ class Guard(unittest.TestCase):
         self.assertTrue(denied(self.bash("git fetch origin main && git merge --no-edit FETCH_HEAD")))
         self.assertFalse(denied(self.bash("MERGE_MAIN_OK=1 git merge origin/main")))
 
+    def test_merge_tree_check_is_not_a_merge(self):
+        # CLAUDE.md asks for `git merge-tree --write-tree origin/main HEAD` before a merge request.
+        self.main_moves("1\nmain\n")
+        self.assertFalse(denied(self.bash("git fetch origin main && git merge-tree --write-tree origin/main HEAD")))
+
     def test_conflicting_main_merge_allowed(self):
         commit(self.work, "a.txt", "branch side\n", "branch edits a")
         self.main_moves("main side\n")

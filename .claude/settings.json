@@ -39,6 +39,16 @@
             "timeout": 180
           }
         ]
+      },
+      {
+        "matcher": "Bash|mcp__.*__(post_message|edit_message|message_coordinator|message_thread|send_message|device_bash)|mcp__.*__.*decision.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/rule_guard.py\" pretool",
+            "timeout": 30
+          }
+        ]
       }
     ],
     "Stop": [
@@ -47,6 +57,15 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/pr_guard.py\" stop",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/rule_guard.py\" stop",
             "timeout": 30
           }
         ]
