@@ -320,3 +320,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 202: Merged #2432: Marvel: dusk windows, dark towers, navy wall by Gate 7, Gate 4 walk, pink plaza, NewQuay marina.
 - 202: Merged #2445: 3D 1.0 release plan: Marvel surroundings merged, guernsey faults, one ball.
 - 167: Merged #2447: Row 167 look: Gain and Cost chips, big finals cards, press split bars and two-stage press.
+- 217: Merged #2448: Row 217: no clanger after a goal; free kicks keep their line at the boundary.
