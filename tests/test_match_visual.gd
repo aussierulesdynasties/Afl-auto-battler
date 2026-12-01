@@ -4098,6 +4098,8 @@ func _test_three_d_cameras(res: Dictionary) -> void:
 			continue
 		if not tv._inc.is_empty() and tv.shot == "main":
 			continue  # close on a tackle that stopped play (_test_tackle_cuts)
+		if not tv._hurt.is_empty() and tv.shot == "main":
+			continue  # close on a man down hurt (INJURY_WIDTH; director 2026-12-02, row 217)
 		if tv.shot != last:
 			if tv.shot == "goals":
 				cuts += 1

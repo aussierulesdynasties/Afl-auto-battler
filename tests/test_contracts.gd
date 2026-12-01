@@ -3183,6 +3183,9 @@ func _test_trade_market() -> void:
 				"Accepting an offer makes the trade (%s)" % str(acc["reason"]))
 
 	# Counters: refused on value, the one change that gets it done.
+	# A player who has asked out goes only to a club he named (_wont_go): none here,
+	# so the walk tests counters, not trade requests (their own test: _test_trade_requests).
+	GameState.trade_requests.clear()
 	var rival := "COL"
 	# Retirees can't be traded: leave them out of both sides.
 	var theirs := (GameState.season.lists[rival] as Array).filter(func(q): return not GameState.retiring_now(q))

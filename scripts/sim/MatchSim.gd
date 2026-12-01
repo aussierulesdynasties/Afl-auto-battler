@@ -5675,7 +5675,9 @@ func _play_one_chain(T: Dictionary) -> void:
 		fp = 0.0
 	# A ball-up called in play (a tackle held, a contest locked up) is how the
 	# chain ended: no end-of-chain error turns it into a turnover or a free.
-	if ["boundary", "free", "loose"].has(outcome) or _prev_locked:
+	# A goal ends the chain too: the ball is dead and the centre bounce follows, so
+	# nobody gives away a clanger after it (director, 2026-12-02, row 217).
+	if ["boundary", "free", "loose", "score"].has(outcome) or _prev_locked:
 		_after_chain()
 		return
 
