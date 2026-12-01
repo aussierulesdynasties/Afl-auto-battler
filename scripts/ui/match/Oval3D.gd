@@ -1837,7 +1837,8 @@ static func _kit_edges(m: Mesh) -> Mesh:
 	var hem: Dictionary = loops[0]
 	var rest := loops.slice(1)
 	rest.sort_custom(func(a, b): return absf(a["mid"].x) < absf(b["mid"].x))
-	var neck: Dictionary = rest[0]
+	# The neck drawn again with its shoulder corners rounded (_edge_loop's round_sides).
+	var neck: Dictionary = _edge_loop(rest[0]["ids"], pts, true)
 	var arms := rest.slice(1)
 	var level := -INF
 	var hem_top := -INF
@@ -1872,11 +1873,13 @@ static func _kit_edges(m: Mesh) -> Mesh:
 	for i in range(gv.size()):
 		if gv[i].y > low - 0.06 and _inside(gv[i], neck).y < SKIN_REACH + 0.02:
 			lend.append(i)
-	# The guernsey's own cut edge round the neck and armholes (not the hem): the shader fades the cloth
-	# to the skin over the last pixel before it, measured on the mesh itself (CUSTOM2.y: 0 on it, 1 off it).
+	# The guernsey's own cut edge round the armholes (not the hem): the shader fades the cloth to the
+	# skin over the last pixel before it, measured on the mesh itself (CUSTOM2.y: 0 on it, 1 off it).
+	# Not round the neck: the skin in the neck's notches wears the guernsey up to the drawn line, so a
+	# fade there drew pale triangles and a pale hairline inside the collar (2026-12-01).
 	var cut := {}
 	for v in nbr:
-		if pts[v].y > low - 0.01:
+		if pts[v].y > low - 0.01 and _nearest_arm(pts[v], arms).y < _inside(pts[v], neck).y:
 			cut[v] = true
 	var mid := _depth_middle(gv)
 	# The points from i0 to i1 (_in_blocks measures a surface in blocks side by side).
@@ -2452,7 +2455,10 @@ static func _smooth_hem(ga: Array, bsa: Array, gi: PackedInt32Array, wid: Packed
 ## One open edge of the guernsey (ids: welded corners in order round it): its raw points, the
 ## loop smoothed, each smoothed point's direction into the cloth, "deep", how far the deepest
 ## notch reaches inside the smoothed loop, and "out", how far the farthest one reaches outside.
-static func _edge_loop(ids: PackedInt32Array, pts: PackedVector3Array) -> Dictionary:
+## round_sides (the neck): the loop's two sides, where it turns over each shoulder, are rounded
+## further, so the line bends there over about 4 cm instead of an elbow in 1 cm; its front and
+## back are left as they are (director, 2026-12-01).
+static func _edge_loop(ids: PackedInt32Array, pts: PackedVector3Array, round_sides := false) -> Dictionary:
 	var n := ids.size()
 	var raw := PackedVector3Array()
 	var mid := Vector3.ZERO
@@ -2465,6 +2471,25 @@ static func _edge_loop(ids: PackedInt32Array, pts: PackedVector3Array) -> Dictio
 			var t := sm.duplicate()
 			for i in range(n):
 				t[i] = sm[i] + f * (0.5 * (sm[(i - 1 + n) % n] + sm[(i + 1) % n]) - sm[i])
+			sm = t
+	if round_sides:
+		# Evenly spaced first (every 2.5 mm), so the rounding reaches as far wherever the cut's
+		# corners bunch up; then 72 passes over the top of the loop only (where it crosses the
+		# shoulders: within 3 cm of its highest point, faded out by 5 cm, so the front's dip is left
+		# alone): each moves a point halfway to its neighbours' middle, which spreads a bend over
+		# about 4 cm. A straight run stays where it is.
+		sm = _even_loop(sm, 0.0025)
+		n = sm.size()
+		var top := -INF
+		for q in sm:
+			top = maxf(top, q.y)
+		var wt := PackedFloat32Array()
+		for q in sm:
+			wt.append(0.5 * smoothstep(top - 0.05, top - 0.03, q.y))
+		for it in range(72):
+			var t := sm.duplicate()
+			for i in range(n):
+				t[i] = sm[i] + wt[i] * (0.5 * (sm[(i - 1 + n) % n] + sm[(i + 1) % n]) - sm[i])
 			sm = t
 	# Into the cloth: from the smoothed point towards the middle of the cloth within 4 cm, square
 	# to the edge.
@@ -2486,6 +2511,31 @@ static func _edge_loop(ids: PackedInt32Array, pts: PackedVector3Array) -> Dictio
 		l["deep"] = maxf(float(l["deep"]), d)
 		l["out"] = maxf(float(l["out"]), -d)
 	return l
+
+
+## A closed loop resampled at even steps of `step` metres along it.
+static func _even_loop(l: PackedVector3Array, step: float) -> PackedVector3Array:
+	var n := l.size()
+	var total := 0.0
+	for i in range(n):
+		total += l[i].distance_to(l[(i + 1) % n])
+	var k := maxi(8, int(round(total / step)))
+	var gap := total / k
+	var out := PackedVector3Array([l[0]])
+	var i := 0
+	var into := 0.0
+	var want := gap
+	while out.size() < k:
+		var a := l[i % n]
+		var b := l[(i + 1) % n]
+		var s := a.distance_to(b)
+		if into + s >= want:
+			out.append(a.lerp(b, (want - into) / maxf(s, 1e-9)))
+			want += gap
+		else:
+			into += s
+			i += 1
+	return out
 
 
 ## Point p against an edge loop (_edge_loop): x metres inside its drawn edge (negative outside),
