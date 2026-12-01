@@ -2324,15 +2324,21 @@ static func slice_big_meshes(root: Node, at := [SLICE_OVER, SLICES]) -> void:
 ## of an open roof hang under its edge and shine into the bowl, so they light none of the facade round the concourses,
 ## which takes the street's light as the gates and the buildings do (PC check pc12: Marvel's whole outer shell lit
 ## cream-white at night from the air, as bright as the bowl). `mesh`: the model's mesh holding them; a face is the
-## shell's when it stands more than `from` metres from the middle of the field and looks outward, when it stands past
-## the back row of seats (SHELL_BEHIND metres behind it, by bearing), or when it looks up from beyond the edge of the
-## fixed roof (`roof`, its outline by bearing): the concourse decks and podium roofs. Marvel's outer walls are
+## shell's when it stands more than `from` metres from the middle of the field and looks outward, when it stands behind
+## and below the back row of seats (SHELL_BEHIND metres behind it, by bearing: under the stands), or when it looks up
+## from beyond the edge of the fixed roof (`roof`, its outline by bearing): the concourse decks and podium roofs. Marvel's outer walls are
 ## two-sided with their normals turned in (an in-game check of 1 Dec: hiding the split-off faces left them standing), so
 ## their way can't be read: `walls` names the materials found only on the outer walls (none within 98 m of the middle,
-## counted on the loaded model), and all their faces go to the shell.
+## counted on the loaded model), and all their faces go to the shell. Not `upperwall`, `bowlband` or `bowlglass`: they
+## are the bands and glass inside the bowl between the top tier and the roof (facing the field, seen from the stands
+## camera), which took the outside's sun under the shut roof and lost the rim lamps (PC check pc13), nor what stands
+## behind the back row but above it, which caught the same bands. Those two are single sheets seen from both sides (the
+## glass and its band face the field from inside and the street from outside: pc13 and the cloud check after it), so
+## they are drawn twice (`both`): lit by the lamps from inside the bowl and by the street from outside.
 const SHELL := {"marvel": {"mesh": "merged", "from": 95.0, "roof": "slab_roof",
-		"walls": ["bowlband", "bowlglass", "white", "base", "bluepanel", "podiumpanel", "slate", "upperwall", "curtain",
-				"fcglass", "shopglass", "officeglass", "paleglass", "lobbydark", "tank", "gutter"]}}
+		"walls": ["white", "base", "bluepanel", "podiumpanel", "slate", "curtain",
+				"fcglass", "shopglass", "officeglass", "paleglass", "lobbydark", "tank", "gutter"],
+		"both": ["bowlband", "bowlglass"]}}
 const SHELL_OUTWARD := 0.35
 const SHELL_BINS := 72
 const SHELL_BEHIND := 3.0
@@ -2356,10 +2362,12 @@ static func _split_shell(root: Node3D, slug: String) -> void:
 				var b := int(fposmod(atan2(w.z, w.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
 				var d := Vector2(w.x, w.z).length()
 				reach[b] = d if reach[b] > 1e8 else maxf(reach[b], d)
-	# the back row of seats by bearing (the seats' instances, _add_seats)
+	# the back row of seats by bearing, and its height (the seats' instances, _add_seats)
 	var rows := PackedFloat32Array()
 	rows.resize(SHELL_BINS)
 	rows.fill(1e9)
+	var rows_y := PackedFloat32Array()
+	rows_y.resize(SHELL_BINS)
 	for mm: MultiMeshInstance3D in root.find_children("*", "MultiMeshInstance3D", true, false):
 		if mm.multimesh == null:
 			continue
@@ -2368,7 +2376,9 @@ static func _split_shell(root: Node3D, slug: String) -> void:
 			var w := mx * mm.multimesh.get_instance_transform(i).origin
 			var b := int(fposmod(atan2(w.z, w.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
 			var d := Vector2(w.x, w.z).length()
-			rows[b] = d if rows[b] > 1e8 else maxf(rows[b], d)
+			if rows[b] > 1e8 or d > rows[b]:
+				rows[b] = d
+				rows_y[b] = w.y
 	for mi: MeshInstance3D in root.find_children(str(SHELL[slug]["mesh"]) + "*", "MeshInstance3D", true, false):
 		if mi.mesh == null or mi.has_meta("outside"):
 			continue
@@ -2377,10 +2387,16 @@ static func _split_shell(root: Node3D, slug: String) -> void:
 		walls.resize(mi.mesh.get_surface_count())
 		for si in range(walls.size()):
 			var sm := mi.get_active_material(si)
-			walls[si] = 1 if sm != null and sm.resource_name in SHELL[slug].get("walls", []) else 0
+			walls[si] = 0
+			if sm != null and sm.resource_name in SHELL[slug].get("walls", []):
+				walls[si] = 1
+			elif sm != null and sm.resource_name in SHELL[slug].get("both", []):
+				walls[si] = 2
 		var side := func(arr: Array, t: int, si: int) -> int:
 			if walls[si] == 1:
 				return 1
+			if walls[si] == 2:
+				return 2
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var ns = arr[Mesh.ARRAY_NORMAL]
 			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
@@ -2389,8 +2405,8 @@ static func _split_shell(root: Node3D, slug: String) -> void:
 			if r.length() < from:
 				return 0
 			var b := int(fposmod(atan2(c.z, c.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
-			if r.length() > rows[b] + SHELL_BEHIND:
-				return 1
+			if r.length() > rows[b] + SHELL_BEHIND and c.y < rows_y[b] - 1.0:
+				return 1   # behind and below the back row: under the stands, out of the bowl
 			var n: Vector3
 			if ns != null and (ns as PackedVector3Array).size() == vs.size():
 				n = ns[ix[t]] + ns[ix[t + 1]] + ns[ix[t + 2]]
@@ -2399,10 +2415,20 @@ static func _split_shell(root: Node3D, slug: String) -> void:
 			n = (xf.basis * n).normalized()
 			if n.dot(Vector3(r.x, 0.0, r.y).normalized()) > SHELL_OUTWARD:
 				return 1
-			return 1 if n.y > 0.5 and r.length() > reach[b] + 2.0 else 0
-		var pieces := _slices(mi.mesh, mi, 2, side)
+			return 1 if absf(n.y) > 0.5 and r.length() > reach[b] + 2.0 else 0   # either way: some decks face down in the model
+		var pieces := _slices(mi.mesh, mi, 3, side)
 		if (pieces[1] as ArrayMesh).get_surface_count() == 0:
 			continue
+		# a band seen from both sides goes in both: the bowl's copy drawn only from inside, the shell's from outside
+		var faces := {}
+		var two: ArrayMesh = pieces[2]
+		for si in range(two.get_surface_count()):
+			for k in [0, 1]:
+				var am: ArrayMesh = pieces[k]
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, two.surface_get_arrays(si))
+				am.surface_set_material(am.get_surface_count() - 1, two.surface_get_material(si))
+			if two.surface_get_material(si) != null:
+				faces[two.surface_get_material(si).resource_name] = true
 		var shell := MeshInstance3D.new()
 		shell.name = str(mi.name) + "_shell"
 		shell.mesh = pieces[1]
@@ -2410,6 +2436,8 @@ static func _split_shell(root: Node3D, slug: String) -> void:
 		shell.material_override = mi.material_override
 		shell.cast_shadow = mi.cast_shadow
 		shell.set_meta("outside", true)
+		shell.set_meta("faces", faces.keys().reduce(func(d: Dictionary, n) -> Dictionary: d[n] = 2; return d, {}))
+		mi.set_meta("faces", faces.keys().reduce(func(d: Dictionary, n) -> Dictionary: d[n] = 1; return d, {}))
 		shell.layers = (shell.layers & ~1) | OUTSIDE_LAYER
 		mi.get_parent().add_child(shell)
 		mi.mesh = pieces[0]

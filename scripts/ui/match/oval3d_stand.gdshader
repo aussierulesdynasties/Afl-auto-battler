@@ -57,6 +57,7 @@ uniform bool glass = false;
 // Glass outside a ground whose roof moves (Oval3DTurf.light_stands, its "outside" meta): the city's offices and flats,
 // whose windows light after dark (oval_night, 0 by day .. 1 at night).
 uniform bool lit_windows = false;
+uniform int faces = 0;   // a sheet drawn twice (GroundModels.SHELL "both"): 1 its front face only, 2 its back only
 uniform float windows_from = 0.0;   // no office windows inside this many metres of the centre (the stadium's own glass)
 global uniform float oval_night;
 uniform vec4 refl_zenith : source_color = vec4(0.22, 0.43, 0.78, 1.0);
@@ -95,6 +96,9 @@ vec4 sheet(vec2 uv, vec2 pick) {
 }
 
 void fragment() {
+	if ((faces == 1 && !FRONT_FACING) || (faces == 2 && FRONT_FACING)) {
+		discard;
+	}
 	vec4 a = (atlas ? sheet(UV, UV2) : texture(albedo_tex, UV * uv_scale.xy + uv_offset.xy)) * albedo_col;
 	if (use_vcol) {
 		a.rgb *= COLOR.rgb;

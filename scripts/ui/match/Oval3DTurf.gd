@@ -366,7 +366,7 @@ func _windows(k: float) -> void:
 
 
 static func windows_at(alt: float) -> float:
-	return 1.0 - smoothstep(-4.0, 6.0, alt)
+	return 1.0 - smoothstep(-4.0, 10.0, alt)   # pc13: none lit at the dusk game, when offices show
 
 
 ## A wet day beyond the turf and sky (rule 2.83): rain falls on screen and the far stands grey in
@@ -913,7 +913,9 @@ func light_stands(model: Node) -> void:
 			var roof := mi.layers == GroundModels.ROOF_LAYER
 			var outside := mi.has_meta("outside")   # outside a roof that moves (GroundModels.OUTSIDE_LAYER)
 			var windows := outside and mi.has_meta("windows")   # an office block's glass (GroundModels.WINDOWED)
-			var key: Array = [m, roof, outside, windows]
+			# a sheet drawn twice, inside and out (GroundModels.SHELL "both"): 1 its inside face only, 2 its outside
+			var faces := int((mi.get_meta("faces", {}) as Dictionary).get(m.resource_name, 0))
+			var key: Array = [m, roof, outside, windows, faces]
 			if not seen.has(key):
 				var own := ShaderMaterial.new()
 				if roof:
@@ -922,6 +924,7 @@ func light_stands(model: Node) -> void:
 					own.set_meta("outside", true)
 				own.shader = STAND_SHADER
 				own.resource_name = m.resource_name    # its name still tells what it is (a screen's face)
+				own.set_shader_parameter("faces", faces)
 				own.set_shader_parameter("albedo_tex", m.albedo_texture)
 				own.set_shader_parameter("use_vcol", m.vertex_color_use_as_albedo)
 				own.set_shader_parameter("albedo_col", m.albedo_color)

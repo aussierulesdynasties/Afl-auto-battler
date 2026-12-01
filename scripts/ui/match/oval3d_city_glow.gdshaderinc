@@ -11,7 +11,7 @@ vec3 city_glow(vec3 dir) {
 	// grey-brown, brightest low. Near neutral as drawn: the night's white balance (Oval3DTurf.BALANCE) warms it.
 	float h = max(dir.y, 0.0);
 	float spread = mix(0.14, 0.35, oval_wet);
-	vec3 low = mix(vec3(0.03, 0.03, 0.03), vec3(0.045, 0.04, 0.035), oval_wet);
-	vec3 high = mix(vec3(0.003, 0.004, 0.007), vec3(0.016, 0.014, 0.012), oval_wet);
+	vec3 low = mix(vec3(0.03, 0.03, 0.026), vec3(0.045, 0.04, 0.029), oval_wet);
+	vec3 high = mix(vec3(0.003, 0.004, 0.007), vec3(0.016, 0.014, 0.0095), oval_wet);
 	return mix(high, low, exp(-h / spread)) * oval_night * oval_city;
 }
