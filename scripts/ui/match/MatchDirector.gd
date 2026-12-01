@@ -881,9 +881,23 @@ func _next_real(k: int) -> int:
 ## it, matching MatchSim's restarts: a goal or a quarter break -> centre
 ## bounce, a behind -> kick-in from the goal square, a logged "ballup" ->
 ## ball-up where play stopped.
+## The event play restarts from before `k`: _prev_real, but a clanger logged after a goal
+## is the scoring chain's own (MatchSim logs the error that ended it at the centre, where
+## no free is paid) and the centre bounce still follows it (seed 2031 GEE v FRE k928: drawn
+## as the bounce itself, its man took the centreman's spot and the clearance winner, sent to
+## the fumbler's spot 69 m away, left the ball lying 6 s at the centre).
+func _prev_play(k: int) -> int:
+	var pk := _prev_real(k)
+	if pk >= 0 and str((events[pk] as Dictionary).get("kind", "")) == "clanger":
+		var ppk := _prev_real(pk)
+		if ppk >= 0 and str((events[ppk] as Dictionary).get("kind", "")) == "goal":
+			return ppk
+	return pk
+
+
 func _restart(k: int) -> String:
 	var ev: Dictionary = events[k]
-	var pk := _prev_real(k)
+	var pk := _prev_play(k)
 	var pkind := "" if pk < 0 else str((events[pk] as Dictionary).get("kind", ""))
 	match pkind:
 		"", "goal", "quarter":
@@ -1108,7 +1122,7 @@ func catch_due(who: int) -> Dictionary:
 
 
 func _centre_phases(k: int, a: int, loc: Vector2) -> Array:
-	var pk := _prev_real(k)
+	var pk := _prev_play(k)
 	var after_goal := pk >= 0 and str((events[pk] as Dictionary).get("kind", "")) == "goal"
 	var layout := {}
 	for t in tokens:
@@ -1864,6 +1878,11 @@ func _clanger_phases(k: int) -> Array:
 	var e := _actor_id(ev)
 	var loc := _loc(k)
 	var out := []
+	var gk := _prev_real(k)
+	if gk >= 0 and str((events[gk] as Dictionary).get("kind", "")) == "goal":
+		# The scoring chain's own error, logged after its goal: the centre bounce is the
+		# next possession's (_prev_play).
+		return [{"t": "emit", "log": true}]
 	match _restart(k):
 		"centre":
 			out = _centre_phases(k, e, loc)
