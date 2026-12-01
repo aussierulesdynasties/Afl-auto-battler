@@ -24,6 +24,9 @@ const FADE_BOTH := "Morale wears off over %d round%s, the board over %d."
 ## The rules paragraph's tap, shut and open (row 167).
 const RULES_SEE := "See the rules"
 const RULES_HIDE := "Hide the rules"
+## A PC window shorter than this (960 x 540) sets the answers a size smaller and
+## takes the phone's two stages.
+const SHORT_PC := 600.0
 ## The split bar: its height, the gap between its two sides, a side's ink on the
 ## gate, and the empty track a side shows after the answer when it did not land.
 const ODDS_H := 12.0
@@ -38,6 +41,13 @@ var _top_skip: Button
 var _sheet: ScrollContainer
 var _answered := false
 var _journalist := ""
+## A phone with the room (director's pick 2026-12-02, "A: room, then Answer"):
+## the room, "Answer" under the question, what "Answer" brings on (the answers
+## and Skip), and whether they are up.
+var _room_stage: Control
+var _answer_go: Button
+var _answer_parts: Array = []
+var _on_answers := false
 
 
 ## This screen laid over `host` (full size, not routed); `closed` fires when it
@@ -89,24 +99,31 @@ func _build() -> void:
 			w.name = "MediaWhere"
 			w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_root.add_child(w)
-		var page := UiKit.vbox(UiKit.Space.LOOSE)
-		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_sheet = UiKit.scroll(page)
-		_root.add_child(_sheet)
-		_column = UiKit.vbox(UiKit.Space.OPEN)
-		_column.name = "MediaAnswers"
-		_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# A short strip of the room on a phone, so the question and the first
-		# answer sit above the fold.
 		if GameState.vignettes_on():
-			var stage := Control.new()
-			stage.name = "MediaConferenceStage"
-			stage.custom_minimum_size = Vector2(0, minf(180.0, vh * 0.24))
-			stage.clip_contents = true
-			page.add_child(stage)
-			scene = MediaConferenceVignette.open(stage, GameState.my_club)
-		page.add_child(_column)
+			scene = _phone_room()
+		else:
+			_column = UiKit.vbox(UiKit.Space.OPEN)
+			_column.name = "MediaAnswers"
+			_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_sheet = UiKit.scroll(_column)
+			_root.add_child(_sheet)
 	var shown := _question(wide)
+	if _room_stage != null:
+		# The room's stage shows the question and "Answer"; the answers and Skip
+		# wait for it.
+		var waits := func(it): return str(it.name).begins_with("MediaAnswerGroup_") or it.name in ["MediaAnswerGrid", "MediaSkip"]
+		_answer_parts = shown.filter(waits)
+		shown = shown.filter(func(it): return not _answer_parts.has(it))
+		for it in _answer_parts:
+			(it as Control).visible = false
+		_answer_go = UiKit.btn("Answer", UiKit.BODY, true)
+		_answer_go.name = "MediaAnswerGo"
+		_answer_go.custom_minimum_size = Vector2(160 if wide else 0, 48)
+		if wide:
+			_answer_go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_answer_go.pressed.connect(_show_answers.bind(true))
+		_column.add_child(_answer_go)
+		shown.append(_answer_go)
 	for it in shown:
 		(it as Control).visible = scene == null
 	if scene != null:
@@ -131,6 +148,10 @@ func _wide_room() -> MediaConferenceVignette:
 		# The room is drawn down to the foot of the screen, with the interview's
 		# close-up camera, and shown through the band: the camera holds his head
 		# and the desk in the band (scene_bottom), the rest is clipped.
+		# A short window (director's pick 2026-12-02, "A: room, then Answer"): the
+		# phone's two stages, so the band keeps the coach and the desk.
+		if UiKit.view_height(self) < SHORT_PC:
+			_room_stage = stage
 		var room := Control.new()
 		room.name = "MediaConferenceRoom"
 		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -155,8 +176,51 @@ func _wide_room() -> MediaConferenceVignette:
 	return scene
 
 
-## The page under the band as tall as it needs (up to the window less the bar
-## and the journalist's pinned line).
+## A phone (director's pick 2026-12-02, "A: room, then Answer"; ruling 41: a
+## screen that would scroll is split into stages): first the room, as big as
+## the page leaves it and framed close as the PC band is, with the question and
+## "Answer" under it; "Answer" puts the room away for the question and the
+## answers. The answer's result comes back to the room. Returns the room.
+func _phone_room() -> MediaConferenceVignette:
+	var stage := Control.new()
+	stage.name = "MediaConferenceStage"
+	stage.clip_contents = true
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_root.add_child(stage)
+	_room_stage = stage
+	var scene := MediaConferenceVignette.open(stage, GameState.my_club)
+	scene.figure_cap = InterviewScene.FIGURE_CAP
+	stage.resized.connect(func():
+		if stage.size.y > 8.0:
+			scene.scene_bottom = stage.size.y)
+	_column = UiKit.vbox(UiKit.Space.OPEN)
+	_column.name = "MediaAnswers"
+	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sheet = UiKit.scroll(_column)
+	_sheet.size_flags_vertical = Control.SIZE_FILL
+	_root.add_child(_sheet)
+	_root.resized.connect(_fit_wide)
+	_column.minimum_size_changed.connect(_fit_wide)
+	return scene
+
+
+## The second stage on a phone or a short PC window (the question and the
+## answers, the room put away), or back to the room.
+func _show_answers(on: bool) -> void:
+	if _room_stage == null or _answered:
+		return
+	_on_answers = on
+	_room_stage.visible = not on
+	_answer_go.visible = not on
+	for it in _answer_parts:
+		if is_instance_valid(it):
+			(it as Control).visible = on
+	_sheet.scroll_vertical = 0
+	_fit_wide.call_deferred()
+
+
+## The page under the room as tall as it needs (up to the window less the bar
+## and the journalist's pinned line); the room takes the rest.
 func _fit_wide() -> void:
 	if not is_instance_valid(_sheet) or _root.get_child_count() < 2:
 		return
@@ -214,15 +278,16 @@ static func where_text(conf: Dictionary) -> String:
 ## ready.
 func _question(wide: bool) -> Array:
 	# A short PC window (960 x 540) sets the answers a size smaller.
-	var short := wide and UiKit.view_height(self) < 600.0
+	var short := wide and UiKit.view_height(self) < SHORT_PC
 	# Who asks stays pinned on screen while the answers scroll (row 167,
 	# director 2026-11-12: "the asking journalist pinned on screen"): his line
 	# sits outside the scrolling page, above it.
 	var pin := UiKit.vbox(UiKit.Space.THIN)
 	pin.name = "MediaJournalistPin"
 	_root.add_child(pin)
-	_root.move_child(pin, _sheet.get_index())
-	if wide:
+	# On a phone over the room, on a PC under the band.
+	_root.move_child(pin, (_room_stage if _room_stage != null and not wide else _sheet).get_index())
+	if wide or _room_stage != null:
 		pin.visibility_changed.connect(_fit_wide)
 	var prompt := UiKit.vbox(UiKit.Space.CLOSE)
 	prompt.name = "MediaPrompt"
@@ -309,7 +374,7 @@ func _question(wide: bool) -> Array:
 		see.size_flags_horizontal = Control.SIZE_SHRINK_END
 		standing_row.add_child(see)
 		pin.add_child(rules)
-		if wide:
+		if wide or _room_stage != null:
 			pin.minimum_size_changed.connect(_fit_wide, CONNECT_DEFERRED)
 	else:
 		see.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -485,6 +550,12 @@ func _answer(i: int) -> void:
 	if landed.is_empty():
 		_leave()
 		return
+	if _room_stage != null:
+		# On a phone or a short PC window the result lands back in the room
+		# (ruling 3.52).
+		_room_stage.visible = true
+		_on_answers = false
+		_sheet.scroll_vertical = 0
 	if _top_skip != null and is_instance_valid(_top_skip):
 		# Gone once answered, its space kept so the title stays centred.
 		_top_skip.disabled = true
@@ -585,8 +656,13 @@ static func press_outcome_rows(landed: Dictionary, sizes: String) -> Array:
 	return rows
 
 
-## Back skips the question (as Skip does) or, once answered, leaves.
+## Back steps from the answers back to the room on a phone or a short PC
+## window, as the game's other screens step out of an inner view first;
+## otherwise it skips the question (as Skip does) or, once answered, leaves.
 func handle_back() -> bool:
+	if _on_answers and not _answered:
+		_show_answers(false)
+		return true
 	if not _answered:
 		GameState.skip_media_conference()
 	_leave()

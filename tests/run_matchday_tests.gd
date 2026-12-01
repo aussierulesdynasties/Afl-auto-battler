@@ -98,6 +98,8 @@ func _run() -> void:
 		await _t("_test_preview_pc", [sz])
 		await _t("_test_press_pc", [sz])
 		await _t("_test_interview_pc", [sz])
+	# A phone with the room on: the room first, then the answers (row 167).
+	await _t("_test_press_phone_stages")
 	_t("_test_appearance")
 	# Battery: nothing is redrawn unless it changes, and never above 60 fps.
 	_t("_test_battery")
@@ -5005,6 +5007,10 @@ func _test_preview_pc(sz: Vector2i) -> void:
 ## effects, where and when at the right of the journalist's line, Skip sized to
 ## its word, all on screen and nothing scrolling. A real tap on an answer lands
 ## it; its Continue is sized to its word and a real tap on it returns to the hub.
+## A short window (960 x 540; director's pick 2026-12-02, "A: room, then
+## Answer") shows the room, the question and "Answer" first, as a phone does: a
+## real tap on "Answer" shows the answers, Back goes back to the room, and the
+## result lands in the room.
 func _test_press_pc(sz: Vector2i) -> void:
 	var MC = load("res://scripts/sim/MediaConference.gd")
 	var db = root.get_node("GameDB")
@@ -5044,6 +5050,26 @@ func _test_press_pc(sz: Vector2i) -> void:
 			and view.encloses(room.get_global_rect().grow(-0.5)),
 			"PC %s: the room is a band across the window, framed inside it (%s, %s)" % [tag,
 			str(stage.get_global_rect()) if stage != null else "-", str(room.get_global_rect()) if room != null else "-"])
+	var go: Button = press.find_child("MediaAnswerGo", true, false)
+	if sz.y < 600:
+		var a0: Button = press.find_child("MediaAnswer_0", true, false)
+		_check(stage != null and stage.size.y >= 250.0 and go != null and go.is_visible_in_tree()
+				and view.encloses(go.get_global_rect()) and go.size.x < 300.0 and a0 != null and not a0.is_visible_in_tree(),
+				"PC %s: a short window shows the room (%.0f px), the question and Answer first, no answers yet" % [tag,
+				stage.size.y if stage != null else 0.0])
+		var tapped: String = await Tap.tap(go) if go != null else "missing"
+		await _settle()
+		router.handle_back(true)
+		await _settle()
+		_check(tapped == "" and router.current() == "press" and stage.is_visible_in_tree() and go.is_visible_in_tree()
+				and _state.media_conference_pending(),
+				"PC %s: a real tap on Answer, then Back, goes back to the room (%s)" % [tag, tapped])
+		tapped = await Tap.tap(go)
+		await _settle()
+		_check(tapped == "" and not stage.is_visible_in_tree() and not go.is_visible_in_tree(),
+				"PC %s: a real tap on Answer puts the room away for the answers (%s)" % [tag, tapped])
+	else:
+		_check(go == null, "PC %s: a tall window shows the room, the question and the answers together" % tag)
 	var grid: GridContainer = press.find_child("MediaAnswerGrid", true, false)
 	var answers: Array = []
 	for i in range(4):
@@ -5071,8 +5097,9 @@ func _test_press_pc(sz: Vector2i) -> void:
 	await _settle()
 	var head: Control = press.find_child("MediaOutcomeLine", true, false)
 	var done: Button = press.find_child("MediaOutcomeDone", true, false)
-	_check(why == "" and head != null and head.is_visible_in_tree() and not _state.media_conference_pending(),
-			"PC %s: a real tap on an answer lands it (%s)" % [tag, why])
+	_check(why == "" and head != null and head.is_visible_in_tree() and not _state.media_conference_pending()
+			and stage.is_visible_in_tree(),
+			"PC %s: a real tap on an answer lands it, in the room (%s)" % [tag, why])
 	_check(done != null and done.size.x < 300.0 and view.encloses(done.get_global_rect())
 			and done.get_global_rect().end.x > view.size.x * 0.9,
 			"PC %s: Continue is sized to its word, at the right and on screen (%s)" % [tag, str(done.get_global_rect()) if done != null else "-"])
@@ -5080,6 +5107,98 @@ func _test_press_pc(sz: Vector2i) -> void:
 	await _settle()
 	await _settle()
 	_check(why == "" and router.current() == "hub", "PC %s: a real tap on Continue returns to the hub (%s)" % [tag, why])
+	_state.set_vignettes_on(false)
+	_state.media_conference = {}
+	root.size = size_before
+
+
+## A phone's press conference with the room on (row 167, director's pick
+## 2026-12-02, "A: room, then Answer"): first the room, filling the page, with
+## the question and "Answer" under it and no answers; a real tap on "Answer"
+## puts the room away for the question and the four answers, nothing
+## scrolling; Android Back goes back to the room; a real tap on an answer lands
+## it back in the room, and Continue returns to the hub.
+func _test_press_phone_stages() -> void:
+	var MC = load("res://scripts/sim/MediaConference.gd")
+	var db = root.get_node("GameDB")
+	var router = root.get_node("Router")
+	_state.reset()
+	_state.replay_seed = SUITE_SEED
+	_state.start_season("COL", db.club_list("COL"))
+	_state.set_setting("seen_weekly_loop_intro", true)
+	_state.tutorials = false
+	_state.set_vignettes_on(true)
+	var size_before := root.size
+	root.size = Vector2i(390, 844)
+	var named: Dictionary = _state.my_list[3]
+	_state.media_conference = MC.pick({"club": "COL", "opponent_name": "Carlton", "round": 8, "year": _state.season_year,
+			"result": {"home": "COL", "away": "CAR", "score": [55, 101]},
+			"named": {"heavy_loss": {"id": str(named["id"]), "name": str(db.player_display_name(named))}}}, {})
+	_state.media_conference["opp"] = "Carlton"
+	router.stack = []
+	router.go("hub")
+	await _settle()
+	await _settle()
+	var press: Node = current_scene
+	_check(press != null and press.name == "PressScene", "Phone: the press conference opens")
+	if press == null or press.name != "PressScene":
+		_state.set_vignettes_on(false)
+		_state.media_conference = {}
+		root.size = size_before
+		return
+	# The coach sits, then the question shows (MediaConferenceVignette.SIT_END, 1.45 s).
+	for f in range(120):
+		await process_frame
+	var view := Rect2(Vector2.ZERO, Vector2(root.size))
+	var stage: Control = press.find_child("MediaConferenceStage", true, false)
+	var q: Control = press.find_child("MediaQuestion", true, false)
+	var go: Button = press.find_child("MediaAnswerGo", true, false)
+	var a0: Button = press.find_child("MediaAnswer_0", true, false)
+	var pin: Control = press.find_child("MediaJournalistPin", true, false)
+	_check(stage != null and stage.is_visible_in_tree() and stage.size.y >= 400.0 and q != null and q.is_visible_in_tree()
+			and pin != null and pin.get_global_rect().end.y <= stage.get_global_rect().position.y + 0.5
+			and q.get_global_rect().position.y >= stage.get_global_rect().end.y - 0.5
+			and go != null and go.is_visible_in_tree() and view.encloses(go.get_global_rect())
+			and a0 != null and not a0.is_visible_in_tree() and not press.find_child("MediaSkip", true, false).is_visible_in_tree(),
+			"Phone: the room comes first, filling the page, his line over it, the question and Answer under it, no answers yet (%s)"
+			% (str(stage.size) if stage != null else "-"))
+	var column: Control = press.find_child("MediaAnswers", true, false)
+	var sheet: ScrollContainer = column.get_parent() as ScrollContainer if column != null else null
+	_check(sheet != null and column.get_combined_minimum_size().y <= sheet.size.y + 0.5,
+			"Phone: the room's stage fits, nothing scrolls (%.0f in %.0f)" % [
+			column.get_combined_minimum_size().y if column != null else 0.0, sheet.size.y if sheet != null else 0.0])
+	var why: String = await Tap.tap(go) if go != null else "missing"
+	await _settle()
+	var answers: Array = []
+	for i in range(4):
+		var a: Button = press.find_child("MediaAnswer_%d" % i, true, false)
+		if a != null and a.is_visible_in_tree() and view.encloses(a.get_global_rect()):
+			answers.append(a)
+	var skip: Control = press.find_child("MediaSkip", true, false)
+	_check(why == "" and not stage.is_visible_in_tree() and not go.is_visible_in_tree() and q.is_visible_in_tree()
+			and answers.size() == 4 and skip != null and skip.is_visible_in_tree() and view.encloses(skip.get_global_rect())
+			and _state.media_conference_pending(),
+			"Phone: a real tap on Answer puts the room away for the question and the four answers, on screen (%s, %d)" % [why, answers.size()])
+	_check(column.get_combined_minimum_size().y <= sheet.size.y + 0.5,
+			"Phone: the answers fit, nothing scrolls (%.0f in %.0f)" % [column.get_combined_minimum_size().y, sheet.size.y])
+	router.handle_back(true)
+	await _settle()
+	_check(router.current() == "press" and stage.is_visible_in_tree() and go.is_visible_in_tree()
+			and not answers[0].is_visible_in_tree() and _state.media_conference_pending(),
+			"Phone: Back from the answers goes back to the room, the question still to answer")
+	why = await Tap.tap(go)
+	await _settle()
+	why += await Tap.tap(answers[0])
+	await _settle()
+	var head: Control = press.find_child("MediaOutcomeLine", true, false)
+	var done: Button = press.find_child("MediaOutcomeDone", true, false)
+	_check(why == "" and head != null and head.is_visible_in_tree() and stage.is_visible_in_tree()
+			and not _state.media_conference_pending() and done != null and view.encloses(done.get_global_rect()),
+			"Phone: a real tap on an answer lands it back in the room, Continue on screen (%s)" % why)
+	why = await Tap.tap(done) if done != null else "missing"
+	await _settle()
+	await _settle()
+	_check(why == "" and router.current() == "hub", "Phone: a real tap on Continue returns to the hub (%s)" % why)
 	_state.set_vignettes_on(false)
 	_state.media_conference = {}
 	root.size = size_before

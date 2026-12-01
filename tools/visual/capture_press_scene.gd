@@ -5,7 +5,9 @@ extends SceneTree
 ## player), DIR/press_rules_open.png (its rules tapped open),
 ## DIR/press_stats_gate.png (a close game, the record read on the gate)
 ## and DIR/press_result.png (the Muckraker answered). Vignettes on, so the room
-## shows; each gate is saved once the question is up. Seeded; never touches a real save.
+## shows; each gate is saved once the question is up. On a phone the gate is
+## the room's stage, and "Answer" leads on to DIR/press_muckraker_answers.png
+## and DIR/press_stats_answers.png. Seeded; never touches a real save.
 
 
 func _initialize() -> void:
@@ -28,6 +30,17 @@ func _question_up() -> bool:
 	return false
 
 
+## A phone's "Answer" pressed (the room's stage to the answers); false where
+## there is none (a PC, or the room off).
+func _to_answers() -> bool:
+	var go: Button = root.find_child("MediaAnswerGo", true, false)
+	if go == null or not go.is_visible_in_tree():
+		return false
+	go.emit_signal("pressed")
+	await _frames(20)
+	return true
+
+
 func _shot(path: String) -> void:
 	root.get_viewport().get_texture().get_image().save_png(path)
 	print("wrote ", path)
@@ -46,6 +59,10 @@ func _fit_report(what: String) -> void:
 	var shows := (sc as ScrollContainer).size.y
 	print("%s: page %d tall, %d shows: %s" % [what, int(page.size.y), int(shows),
 			"fits" if page.size.y <= shows + 0.5 else "scrolls %d" % int(page.size.y - shows)])
+	# The screen's own pieces (bar, room band, pinned line, page), so the band's
+	# height shows.
+	for c in sc.get_parent().get_children():
+		print("  screen %s %d%s" % [c.name, int((c as Control).size.y), "" if (c as Control).visible else " (hidden)"])
 	for c in page.get_children():
 		print("  %s %d" % [c.name, int((c as Control).size.y)])
 	for c in col.get_children():
@@ -117,6 +134,9 @@ func _run() -> void:
 		_shot(out.path_join("press_rules_open.png"))
 		see.emit_signal("pressed")
 		await _frames(10)
+	if await _to_answers():
+		_shot(out.path_join("press_muckraker_answers.png"))
+		_fit_report("muckraker answers")
 	# The answer that names him, scrolled into view, then answered for the result screen.
 	var ans: Button = root.find_child("MediaAnswer_3", true, false)
 	if ans == null:
@@ -131,7 +151,8 @@ func _run() -> void:
 	await _frames(20)
 	_shot(out.path_join("press_muckraker_named.png"))
 	ans.emit_signal("pressed")
-	await _frames(30)
+	# The room comes back on a phone and its camera settles.
+	await _frames(60)
 	if root.find_child("MediaOutcomeLine", true, false) == null:
 		push_error("capture_press_scene: the result did not show")
 		quit(1)
@@ -156,5 +177,7 @@ func _run() -> void:
 		quit(1)
 		return
 	_shot(out.path_join("press_stats_gate.png"))
+	if await _to_answers():
+		_shot(out.path_join("press_stats_answers.png"))
 	state.media_conference = {}
 	quit(0)

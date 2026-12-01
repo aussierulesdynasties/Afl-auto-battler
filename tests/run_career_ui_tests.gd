@@ -4016,6 +4016,22 @@ func _test_finals_cards_stand_big() -> void:
 	for wk in [0, 1, 4, 5]:
 		sizes.append(ECV.size_of({"facts": {"finals_week": wk}}))
 	_check(sizes == [0, 1, 1, 2], "Home and away cards stand normal, finals weeks big, Grand Final week biggest (%s)" % str(sizes))
+	# The "Made the finals" card stands big (director 2026-12-02: "Big"), with no week line.
+	_check(ECV.size_of({"tid": "finals_in", "facts": {"finals_week": 0}}) == 1,
+			"The card that puts you in the finals stands as a finals card")
+	var fin: Dictionary = _state.story_card("finals_in", {})
+	_check(not fin.is_empty() and ECV.size_of(fin) == 1, "The dealt \"We're in\" card stands big")
+	if not fin.is_empty():
+		_state.week_events = [fin]
+		var fcard: Control = ECV.build(0, true, func(): pass, func(_r): pass)
+		root.add_child(fcard)
+		var fhead: Control = fcard.find_child("EventTitle_0", true, false)
+		_check(fcard.find_child("EventStage_0", true, false) == null,
+				"It names no finals week: it is dealt before the finals start")
+		_check(fhead != null and fhead.get_theme_font_size("font_size") == int(kit.RATING),
+				"Its title is in the finals cards' big type")
+		fcard.queue_free()
+		_state.week_events = []
 	_check(ECV.stage_name({"facts": {"finals_week": 5}}) == "Grand Final",
 			"Grand Final week's card names its week")
 	var e: Dictionary = _state.story_card("gf_week", {})

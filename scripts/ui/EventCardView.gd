@@ -21,7 +21,9 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 	# that already names the week ("Grand Final week") goes without it: one
 	# thing says it.
 	var big := size_of(e)
-	if big > 0 and not str(e.get("title", "")).to_lower().contains(stage_name(e).to_lower()):
+	# A big card dealt before the finals ("We're in") has no week to name.
+	var in_finals := int((e.get("facts", {}) as Dictionary).get("finals_week", 0)) >= 1
+	if big > 0 and in_finals and not str(e.get("title", "")).to_lower().contains(stage_name(e).to_lower()):
 		var stage := UiKit.line(stage_name(e), UiKit.NAME if big == 2 else UiKit.SECONDARY, UiKit.label_ink(), true)
 		stage.name = "EventStage_%d" % index
 		v.add_child(stage)
@@ -298,10 +300,14 @@ static func stake_chip(c: Dictionary) -> Button:
 
 
 ## How big a card stands: 0 a card of the home and away season, 1 one dealt in a
-## finals week, 2 one dealt in Grand Final week (its facts' finals_week, the
-## wildcard series' count: ClubStories.finals_stage).
+## finals week or the one that puts you in them, 2 one dealt in Grand Final week
+## (its facts' finals_week, the wildcard series' count: ClubStories.finals_stage).
 static func size_of(e: Dictionary) -> int:
 	var wk := int((e.get("facts", {}) as Dictionary).get("finals_week", 0))
+	# The week you clinch a finals spot stands as a finals card (director 2026-12-02:
+	# the "Made the finals" card, "Big").
+	if wk == 0 and str(e.get("tid", "")) == "finals_in":
+		return 1
 	return 2 if wk == 5 else (1 if wk >= 1 and wk <= 4 else 0)
 
 
