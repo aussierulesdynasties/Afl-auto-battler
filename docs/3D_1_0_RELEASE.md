@@ -167,6 +167,7 @@ The MCG of each era for Legacy matches: research and measurements on main (#2052
 | Graphics levels in Settings | On main (#1953) | | |
 | Pre-game shot per ground | The banner scene opens on a per-ground shot (#2285). The first 11 high drone-style angles were rejected (28 Nov): each ground's real gates are built first, then a fan's-eye shot at a real gate with supporters in view. Marvel's gates are all built and published (#2369, 29 Nov); the director picked the Stadium Square view under the MARVEL STADIUM sign (29 Nov); the square's paving gap was filled and an unreal second sign board removed first. The game has no supporters outside the ground yet (the crowd bodies only sit or cheer) | |
 | Aerial orbit round each ground | A steady helicopter circle that never passes through anything; Marvel first (#2288). "Before" laps of all 11 grounds filmed with a fault list each (27 Nov, checked by eye only); each ground is filmed again with a side-by-side once its fixes land (the orbit thread closed on 28 Nov; each ground's own thread now owns its after lap) | Make Marvel Stadium look real |
+| Week's hero art in the hub, orbit while the match loads | Director's vision, 1 Dec 2026 ([3D_VIEW_PLAN.md](3D_VIEW_PLAN.md), "The week's hero art and the match-load orbit"): each ground's pre-game camera is the hub's hero art all week; Play match hands the screen to the stadium, the camera pulls out and orbits while the match loads. Not built: the hub shows the match poster and no 3D; the orbit runs only in the inspector and the filming tool | **Nobody** (not assigned) |
 
 ## Release gates (across all four)
 
@@ -241,6 +242,7 @@ and the smoothing buffers.
 - 2026-11-27 early: the momentum line over the 3D picture is thinner and dimmer, as the director asked (#2219). No row changes state.
 - 2026-11-27 morning: the 3D match stages a rushed behind as the defender running it back and knocking it over with the presser chasing, and a free kick with the man on the mark on the spot and the taker kicking over him (#2225). A rebound's gatherer comes in at his gather's pace (#2251). No row changes state.
 - 2026-11-27 midday: the code for Marvel round 13 (#2216), Bellerive round 7 (#2218) and Norwood's Google Earth gaps (#2214) merged (a ground counts only once its models are published and pinned in tools/ground_assets.lock; these three were being published at 13:00 UTC), measurements for the 19 Legacy grounds (#2217), era surroundings for six Legacy grounds (#2232, WIP) and in-match injuries (#2227, WIP) on main. Every loose-ball pick-up comes in at pick-up pace (#2254).
+- 2026-12-01 07:00: the director's vision recorded: the pre-game camera is the week's hero art in the hub, and the aerial orbit plays while the match loads (3D_VIEW_PLAN.md). Docs only; nothing built.
 - 2026-12-01 06:05: night lighting follow-ups merged (#2418, #2421): office windows, city glow, shut bowl steady, rain sky.
 - 2026-12-01 03:05: MCG gates and plazas merged and in matches, with light for every time of day and weather at every ground (#2412).
 - 2026-11-30 15:05: MCG gates and plazas first pass up for the director's review (#2412).
