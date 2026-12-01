@@ -1,6 +1,6 @@
 extends SceneTree
 ## The finals and Grand Final cards on the hub, one image each, at phone size. Needs a real renderer:
-##   godot --path . --script tools/visual/capture_finals_cards.gd -- --out /tmp/finals --club FRE [--only id,id]
+##   godot --path . --script tools/visual/capture_finals_cards.gd -- --out /tmp/finals --club FRE [--only id,id] [--size 1920x1080]
 ## Writes <out>_<card id>[_wk3].png. Each card is built from the facts the game would give it in that
 ## week (a finals game is fabricated: the ladder, the bracket and the honour roll are set, nothing else).
 const Ovr := preload("res://tests/ovr.gd")
@@ -86,6 +86,9 @@ func _run() -> void:
 			club = str(a[i + 1])
 		if str(a[i]) == "--only":
 			only = str(a[i + 1]).split(",")
+		if str(a[i]) == "--size":
+			W = int(str(a[i + 1]).split("x")[0])
+			H = int(str(a[i + 1]).split("x")[1])
 	await process_frame
 	CS = load("res://scripts/state/ClubStories.gd")
 	SD = load("res://scripts/sim/StoryDeck.gd")
@@ -99,6 +102,13 @@ func _run() -> void:
 	DisplayServer.window_set_size(Vector2i(W, H))
 	root.size = Vector2i(W, H)
 	for i in range(3):
+		await process_frame
+	# A PC window is laid out at its desktop density, as the game does (capture_story_card).
+	var layout = root.get_node("ScreenLayout")
+	layout.ui_scale = 1.0 / maxf(1.0, layout.desktop_density(Vector2(root.size), DisplayServer.screen_get_scale(),
+			DisplayServer.screen_get_dpi() if OS.get_name() == "Windows" else 0))
+	layout._update_scale()
+	for i in range(10):
 		await process_frame
 	var shots := [
 		# id, a player-picker, facts over the club, facts over the player, name suffix, week to set
@@ -178,10 +188,12 @@ func _run() -> void:
 			card["facts"]["injury_weeks"] = 2
 		state.media_conference = {}
 		state.week_events = [card]
-		root.get_node("Router").go("hub")
-		for i in range(8):
+		# The hub as the story capture builds it: Router.go leaves current_scene empty here.
+		var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
+		root.add_child(hub)
+		for i in range(90):
 			await process_frame
-		var node: Control = root.get_tree().current_scene.find_child("WeekEvent", true, false)
+		var node: Control = hub.find_child("WeekEvent", true, false)
 		var sc := node.get_parent() if node != null else null
 		var chain := []
 		while sc != null and not (sc is ScrollContainer):
@@ -204,4 +216,7 @@ func _run() -> void:
 		if p.has("injury_weeks"):
 			p["injury_weeks"] = 0
 			p.erase("injury_kind")
+		hub.queue_free()
+		for i in range(2):
+			await process_frame
 	quit(0)

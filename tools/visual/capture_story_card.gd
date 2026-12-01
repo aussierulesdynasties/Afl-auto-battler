@@ -124,6 +124,24 @@ func _run() -> void:
 		await _show_card(scene)
 		await _frames(30)
 		root.get_viewport().get_texture().get_image().save_png("%s_%s_card.png" % [out, tid])
+		# Row 167: the first choice's last chip (its Cost) tapped open, its sentence
+		# under the chips, then shut again.
+		# The card on screen is the hub's sheet over the list (EventSheet), a second
+		# copy of the one in the list under it: tap the sheet's.
+		var host: Node = scene.find_child("EventSheet", true, false)
+		if host == null:
+			host = scene
+		var last: Button = null
+		for k in range(12):
+			var c: Button = host.find_child("EventChip_0_%d_%d" % [CHOICE, k], true, false)
+			if c != null:
+				last = c
+		if last != null:
+			last.emit_signal("pressed")
+			await _frames(20)
+			root.get_viewport().get_texture().get_image().save_png("%s_%s_chip.png" % [out, tid])
+			last.emit_signal("pressed")
+			await _frames(5)
 		var whoid := str(who.get("id", ""))
 		if str(tid) == "media_papers_again" and whoid != "":
 			print("ROLE before: home ", who.get("role", ""), " line ", gs._line_of(gs.current_side(), whoid), " trial ", gs.role_trial)

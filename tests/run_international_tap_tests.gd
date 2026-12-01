@@ -72,6 +72,17 @@ func _texts(n: Node, out: Array) -> void:
 		_texts(c, out)
 
 
+## The words on a row of stake chips, " · " between them.
+func _chip_words(flow: Node) -> String:
+	if flow == null:
+		return ""
+	var out := PackedStringArray()
+	for c in flow.get_children():
+		if c is Button:
+			out.append((c as Button).text)
+	return " · ".join(out)
+
+
 func _text_of(n: Node) -> String:
 	var out := []
 	if n != null and is_instance_valid(n):
@@ -201,18 +212,19 @@ func _test_his_card_answered_by_a_tap() -> void:
 		var gain: Control = shown.find_child("EventGain_%d_%d" % [index, i], true, false)
 		var cost: Control = shown.find_child("EventCost_%d_%d" % [index, i], true, false)
 		if b == null or b.size.y < THUMB or b.size.x < THUMB or gain == null or cost == null \
-				or _text_of(gain) == "" or _text_of(cost) == "" \
+				or gain.get_child_count() == 0 or cost.get_child_count() == 0 \
 				or shown.find_child("EventGainMark_%d_%d" % [index, i], true, false) == null \
 				or shown.find_child("EventCostMark_%d_%d" % [index, i], true, false) == null:
 			small.append("%d: %s" % [i, str(b.size) if b != null else "no button"])
 	_check(options.size() >= 2 and small.is_empty(),
-			"Each answer is thumb-sized and says its Gain and its Cost (%s)" % " | ".join(PackedStringArray(small)))
+			"Each answer is thumb-sized and shows its Gain and its Cost chips (%s)" % " | ".join(PackedStringArray(small)))
 
 	# A finger's tap on the first answer, where it sits on the screen.
 	var pick := 0
 	var answer: Button = shown.find_child("Event_%d" % pick, true, false)
-	var gain_line := _text_of(shown.find_child("EventGain_%d_%d" % [index, pick], true, false))
-	var cost_line := _text_of(shown.find_child("EventCost_%d_%d" % [index, pick], true, false))
+	# Gain and Cost are chips (row 167): what each says is its button's words.
+	var gain_line := _chip_words(shown.find_child("EventGain_%d_%d" % [index, pick], true, false))
+	var cost_line := _chip_words(shown.find_child("EventCost_%d_%d" % [index, pick], true, false))
 	var answer_tap: String = (await Tap.tap(answer)) if answer != null else "missing"
 	await _settle()
 	_check(answer_tap == "" and bool(card.get("resolved", false)) and int(card.get("choice", -1)) == pick,

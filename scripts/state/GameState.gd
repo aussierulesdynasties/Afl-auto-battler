@@ -15793,6 +15793,17 @@ func press_odds_line(option: int) -> String:
 	return MediaConference.odds_line(kind, press_chance(option), MediaConference.effects(kind, ctx), ctx)
 
 
+## The same in its pieces, for the split bar (MediaConference.odds_parts); {}
+## when there is no such answer.
+func press_odds_parts(option: int) -> Dictionary:
+	var opts: Array = media_conference.get("options", [])
+	if option < 0 or option >= opts.size():
+		return {}
+	var kind := MediaConference.kind_of(opts[option], option)
+	var ctx := press_context(option)
+	return MediaConference.odds_parts(kind, press_chance(option), MediaConference.effects(kind, ctx), ctx)
+
+
 ## The question as asked: his lead-in, then the question.
 func press_question_text() -> String:
 	var lead := str(media_conference.get("lead", ""))
