@@ -45,7 +45,7 @@ PUSH_GAP_MIN = 20
 GIT_TIMEOUT = 120
 
 PUSH_RE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?push\b")
-MERGE_RE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(merge|pull)\b([^;&|\n]*)")
+MERGE_RE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(merge|pull)(?![-\w])([^;&|\n]*)")
 GH_MERGE_RE = re.compile(r"\bgh\s+pr\s+merge\s+#?(\d+)")
 WATCH_TOOLS = {
     "mcp__claude-code-remote__subscribe_pr_activity",
