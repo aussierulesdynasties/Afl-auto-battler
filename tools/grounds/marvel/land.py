@@ -92,7 +92,21 @@ def newquay_water():
     sys.path.insert(0, HERE)
     import landmarks
     from shapely.geometry import Point, Polygon
-    water = Polygon(landmarks.osm_ways()["23368547"][1]).buffer(0)
+    W = landmarks.osm_ways()
+    water = Polygon(W["23368547"][1]).buffer(0)
+    # never under a building (its foot stands on the land under it, land.base): cells within 6 m of one keep their height
+    from shapely.ops import unary_union
+    near = []
+    for tags, ring in W.values():
+        if isinstance(tags, dict) and tags.get("building") and len(ring) >= 3:
+            try:
+                P = Polygon(ring).buffer(0)
+            except Exception:
+                continue
+            c = P.centroid
+            if -600 < c.x < -300 and 30 < c.y < 300:
+                near.append(P.buffer(6.0))
+    keep = unary_union(near) if near else None
     b = open(BIN, "rb").read()
     fh, fs, nf = struct.unpack("<3f", b[:12])
     nf = int(nf)
@@ -104,7 +118,11 @@ def newquay_water():
             continue
         for i in range(nf):
             x = -fh + i * fs
-            if -560.0 <= x <= -330.0 and FLOOR_Z + h[j, i] / 100.0 > -2.4 and water.contains(Point(x, y)):
+            # pc15: the 5 m band behind the line goes too, under landmarks.quay_edge's paved strip, so the grid's
+            # slope from land to water never shows as stair-steps past the quay wall
+            if -560.0 <= x <= (-330.0 if water.contains(Point(x, y)) else -296.0) and FLOOR_Z + h[j, i] / 100.0 > -2.4 and (water.contains(Point(x, y))
+                                                                               or (water.distance(Point(x, y)) < 5.0
+                                                                                   and not (keep and keep.contains(Point(x, y))))):
                 h[j, i] = int(round((-2.6 - FLOOR_Z) * 100))
                 n += 1
     open(BIN, "wb").write(b[:32] + h.tobytes() + b[32 + 2 * nf * nf:])

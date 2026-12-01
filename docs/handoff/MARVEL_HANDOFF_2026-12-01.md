@@ -1,4 +1,6 @@
-# Marvel Stadium handoff (1 Dec 2026, 20:30 AEDT)
+# Marvel Stadium handoff (1 Dec 2026, updated 21:00 AEDT)
+
+Latest: the person plans to archive the project ("get everything finished, dont start new tasks"). Final state is OPEN_ITEMS.md section G. pc16 (archive .claude/review/marvel/lighting/pc16/, commit b8e516a) checked head 4e4f7838a; the last push (night fill halfway, neutral overcast, NewQuay quay wall, side-on cow, assets pin 9077d072) is not PC-checked: run pc17 first.
 
 For the next Claude account picking up "Finish Marvel Stadium completely" cold. Read this, then
 `OPEN_ITEMS.md` (the to-do, sections A-F) and `LIGHTING_REVIEW.md` in this folder.
@@ -54,7 +56,7 @@ For the next Claude account picking up "Finish Marvel Stadium completely" cold. 
   open/shut, wet, hot x cameras air, bowl, cam1, plus a city camera and the new spots), measure, push frames and a
   README to the archive under `.claude/review/marvel/lighting/pcNN/`, then delete the clone and clear the lock.
   NEVER touch `Documents\GitHub\Afl-auto-battler` (a 5 Nov copy with 170 unsaved edits) or tide-of-orcs.
-- The to-do and references live in the project files folder `marvel-complete/` (OPEN_ITEMS.md, LIGHTING_REVIEW.md, refs/).
+- The to-do and references live in the project files folder `marvel-complete/` (OPEN_ITEMS.md copied here as MARVEL_OPEN_ITEMS.md, LIGHTING_REVIEW.md, refs/).
 - Latest PC check: **pc15** (1 Dec 19:55-20:08 AEDT, head 07930d9e7): archive commit 07c5efd0, folder
   `.claude/review/marvel/lighting/pc15/` (48 grid frames, 3 city, 21 spots, pc14-vs-pc15 board, 11 zooms).
   Next check is pc16, on the pushed head, to verify the 22 m window fix, the hook, haze and night fill.

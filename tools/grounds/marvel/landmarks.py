@@ -433,8 +433,10 @@ def make_textures():
     flat("steel_dark_tree", (98, 88, 78), noise=4.0)  # "Cow Up a Tree": the bare tree, grey-brown bronze (2014 street views)
     flat("cow_black", (24, 24, 26), noise=2.0)
     flat("cow_white", (214, 214, 208), noise=2.0)
+    flat("quay_paving", (132, 135, 126), noise=4.0)
+    flat("log_bench", (132, 124, 112), noise=2.5)     # the pink plaza's benches: grey weathered logs (2014 street views)   # quay_edge's strip: the promenade's grey as drawn round it (pc15)
     RNG.bit_generator.state = st
-    for n in ("navy_base", "pipe_grey", "wall_coil", "steel_dark_tree", "cow_black", "cow_white"):
+    for n in ("navy_base", "pipe_grey", "wall_coil", "steel_dark_tree", "cow_black", "cow_white", "quay_paving", "log_bench"):
         TILE[n] = (4.0, 4.0)
     for n in ("bourke_edge", "home_frame", "home_glass", "near_wall", "tree_leaf", "fin_white", "corner_red", "roof_grey", "roof_dark", "sx_glass", "podium_glass", "white_band", "steel", "rock_a", "rock_b",
               "timber", "concrete_deck", "balustrade", "slab_grey", "steel_dark", "round_glass", "bourke_glass", "seven_glass", "roof_white", "navy_wall", "pool_blue", "solar", "pavilion_glass", "gable_glass", "rail_steel"):
@@ -1017,18 +1019,29 @@ def pink_plaza(g):
         strut(g, TRUNK, A_, B_, 0.24)
         tip = (B_[0] + (B_[0] - A_[0]) * 0.35, B_[1] + (B_[1] - A_[1]) * 0.35, B_[2] + (B_[2] - A_[2]) * 0.25)
         strut(g, TRUNK, B_, tip, 0.12)
-    # the cow, upside down in the fork about 4.5 m up: body, head hanging, legs in the air
-    cz = z0 + 4.3
+    # the cow, upside down in the fork, belly to the sky and legs up (refs/pink_plaza/person_2.png: the body about as long as
+    # the limbs that hold it, lying across the fork, the trunk below its middle). White with big black blotches; pc15 read
+    # the first, smaller black cow off to one side as a black block
+    cz = z0 + 3.5
     def box(mat, x0, x1, y0, y1, za, zb):
+        # laid out along +x, turned to run north-south with its head to the south: the photo, looking east from the
+        # promenade, sees the cow side-on (a cloud check from there saw the first layout end-on, a white box)
+        x0, x1, y0, y1 = y0, y1, -x1, -x0
         g.prism([(c[0] + x0, c[1] + y0), (c[0] + x1, c[1] + y0), (c[0] + x1, c[1] + y1), (c[0] + x0, c[1] + y1)], za, zb,
                 mat, top=mat, bottom=True)
-    box("cow_black", -1.3, 1.1, 0.35, 1.45, cz, cz + 1.1)              # the body, against the trunk's far side
-    box("cow_white", -0.7, 0.1, 0.33, 1.47, cz - 0.01, cz + 1.11)      # its white patches
-    box("cow_white", 0.5, 1.12, 0.33, 0.9, cz + 0.3, cz + 0.95)
-    box("cow_black", 1.05, 1.75, 0.6, 1.2, cz - 0.45, cz + 0.3)        # the head, hanging below
-    for lx in (-1.15, 0.8):
-        for ly in (0.45, 1.15):
-            box("cow_black" if lx < 0 else "cow_white", lx, lx + 0.2, ly, ly + 0.2, cz + 1.1, cz + 2.0)  # legs up
+    box("cow_white", -1.2, 1.5, -0.6, 0.65, cz, cz + 1.25)             # the body
+    for (x0, x1, y0, y1, za, zb) in ((-0.95, -0.2, -0.62, 0.67, cz + 0.2, cz + 0.85),    # blotches round the barrel
+                                     (0.25, 0.95, -0.62, 0.67, cz + 0.55, cz + 1.27),
+                                     (-0.3, 0.3, -0.62, 0.1, cz - 0.02, cz + 0.45),
+                                     (0.9, 1.52, 0.1, 0.67, cz - 0.02, cz + 0.6),
+                                     (-1.22, -0.7, -0.3, 0.4, cz + 0.7, cz + 1.27)):
+        box("cow_black", x0, x1, y0, y1, za, zb)
+    box("cow_white", 1.45, 2.2, -0.3, 0.35, cz - 0.55, cz + 0.35)      # the head, hanging over the end
+    box("cow_black", 1.6, 2.22, -0.32, 0.37, cz - 0.15, cz + 0.37)     # its black poll and ears
+    for lx in (-1.05, 1.1):
+        for ly in (-0.5, 0.35):
+            box("cow_white", lx, lx + 0.22, ly, ly + 0.22, cz + 1.25, cz + 2.3)   # legs up
+            box("cow_black", lx - 0.01, lx + 0.23, ly - 0.01, ly + 0.23, cz + 2.12, cz + 2.3)  # hooves
     # a few more twigs, so the crown reads as a dead tree's, not a hand's
     for k in range(8):
         a_ = k * 0.785 + 0.3
@@ -1040,7 +1053,7 @@ def pink_plaza(g):
         g.prism(cylinder_ring(q, 0.9, 16), Z, Z + 0.6, "concrete_deck", top="verge_grass")
         tree(g, q, Z + 0.6, 1.1, 0.7)
     for (x0, y0, x1, y1) in ((-286.5, 131.0, -285.7, 134.0), (-286.5, 136.0, -285.7, 139.0), (-271.0, 127.2, -268.0, 128.0)):
-        g.prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], Z, Z + 0.45, "timber", top="timber")
+        g.prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], Z, Z + 0.45, "log_bench", top="log_bench")   # weathered grey logs
 
 
 def strut(g, mat, a, b, r):
@@ -1217,6 +1230,47 @@ WATER_Z = -2.6
 def jetty(g, ring, z=0.5):
     """A floating jetty or pontoon from its OpenStreetMap outline: a concrete deck with its edge."""
     g.prism(ring, WATER_Z - 0.3 - g.lift, WATER_Z + z - g.lift, "concrete_deck", top="concrete_deck")
+
+
+def quay_edge(g, ring, box, width=10.0, back=12.0):
+    """pc15 (1 Dec): along NewQuay the land met the water in 5 m stair-steps (the terrain grid, its cells lowered to the
+    water by land.newquay_water) and stopped about 5.5 m short of the marina's walkway. A quay wall on OpenStreetMap's
+    water line (way 23368547) from under the water to the land, and a paved strip `width` m inland at the land's height
+    `back` m in (land.newquay_water lowers the 5 m band behind the line, so the strip hides the grid's slope)."""
+    from shapely.geometry import Point as _Pt, Polygon as _P
+    water = _P(ring).buffer(0)
+    x0, x1, y0, y1 = box
+    pts = [np.array(q, float) for q in ring]
+    u = 0.0
+    for i in range(len(pts)):
+        a, b = pts[i], pts[(i + 1) % len(pts)]
+        if not all(x0 <= q[0] <= x1 and y0 <= q[1] <= y1 for q in (a, b)):
+            continue
+        t = b - a
+        L = float(np.linalg.norm(t))
+        if L < 0.05:
+            continue
+        t /= L
+        n = np.array([-t[1], t[0]])
+        m = (a + b) / 2
+        if water.contains(_Pt(*(m + n * 0.5))):
+            n = -n                                  # n points inland
+        # the strip lies a little over the highest land under it (pc16 cloud check: level with the land 12 m in, most of
+        # it was buried where the grid's cells by the line still stood high)
+        za = max(float(land.z(*(a + n * d))) for d in (0.0, 2.5, 5.0, 7.5, 10.0, back)) + 0.06 - g.lift
+        zb = max(float(land.z(*(b + n * d))) for d in (0.0, 2.5, 5.0, 7.5, 10.0, back)) + 0.06 - g.lift
+        zw = WATER_Z - 0.5 - g.lift
+        # the wall faces the water: a quad faces the right of its run, so wind it from b to a when inland is the right
+        q0, q1 = (b, a) if (t[0] * n[1] - t[1] * n[0]) < 0 else (a, b)
+        z0, z1 = (zb, za) if (t[0] * n[1] - t[1] * n[0]) < 0 else (za, zb)
+        g.poly("concrete_deck", [(*q0, zw), (*q1, zw), (*q1, z1), (*q0, z0)])
+        ai, bi = a + n * width, b + n * width
+        # pc16 cloud check: wound by the side test alone, half the strip faced down and was culled; up by its normal
+        quad = [(*a, za), (*b, zb), (*bi, zb), (*ai, za)]
+        if (t[0] * n[1] - t[1] * n[0]) < 0:
+            quad = quad[::-1]
+        g.poly("quay_paving", quad)
+        u += L
 
 
 def pontoons(g, ring, z=0.5):
@@ -4299,6 +4353,7 @@ def build():
     # there change from day to day and are not placed.
     for wid in ("111589995", "111589993"):
         pontoons(g, W[wid][1])
+    quay_edge(g, W["23368547"][1], (-560.0, -296.0, 60.0, 260.0))
     gantries(g, W)
     g.lift = land.base(W["33261083"][1])
     southern_cross(g, W["33261083"][1])

@@ -589,9 +589,10 @@ func _night(wet: bool) -> void:
 	fill.rotation_degrees = Vector3(-58.0, -30.0, 0.0)
 	fill.light_color = Color(0.92, 0.95, 1.0)
 	fill.light_energy = 0.5
-	# near neutral (pc14, Marvel: a green-leaning fill tinted the facades green after dark, and the
-	# rain's blue on the main light turned the wet paving teal)
-	env.ambient_light_color = Color(0.43, 0.43, 0.41)
+	# pc14 (Marvel): the old green fill (0.4, 0.46, 0.4) leaned the facades green after dark (+3); pc16: a neutral one
+	# (0.43, 0.43, 0.41) swung grey concrete and the shut roof mauve through the night's warm balance (hue ~300, sat
+	# 0.18). Halfway between, and the rain's blue on the main light kept small (the wet paving read teal)
+	env.ambient_light_color = Color(0.415, 0.445, 0.405)
 	env.ambient_light_energy = 0.35
 	if wet:
 		sun.light_energy *= 0.85
@@ -1189,20 +1190,22 @@ static func _code_default(code: String, key: String) -> Variant:
 func _cloud_light() -> void:
 	var sm: ShaderMaterial = env.sky.sky_material
 	sm.set_shader_parameter("energy", 1.4)
-	sm.set_shader_parameter("zenith", Color(0.55, 0.57, 0.6))
-	sm.set_shader_parameter("horizon", Color(0.66, 0.67, 0.69))
+	# a grey overcast, not a blue one: the day's camera balance already cools the picture (pc16: the wet early afternoon
+	# from the air read a flat bluish slate, 61,73,83, sat 0.26)
+	sm.set_shader_parameter("zenith", Color(0.565, 0.57, 0.575))
+	sm.set_shader_parameter("horizon", Color(0.67, 0.67, 0.67))
 	sm.set_shader_parameter("bowl", Color(0.16, 0.16, 0.17))
 	sm.set_shader_parameter("grass", Color(0.14, 0.2, 0.1))
 	sm.set_shader_parameter("glow_energy", 0.0)
 	sm.set_shader_parameter("stars", 0.0)
 	sun.light_energy = 0.45
-	sun.light_color = Color(0.95, 0.97, 1.0)
+	sun.light_color = Color(0.98, 0.98, 0.99)
 	sun.light_angular_distance = 12.0
 	sun.basis = Basis.looking_at(Vector3(0.2, -1.0, 0.35).normalized(), Vector3.UP)
 	sun.directional_shadow_max_distance = 160.0
 	_stand_shade(false)
 	env.adjustment_color_correction = null
-	_sky_look({"cover": 1.0, "cloud_size": 1.6, "cloud_lit": Color(0.64, 0.66, 0.69), "cloud_dark": Color(0.4, 0.42, 0.45),
+	_sky_look({"cover": 1.0, "cloud_size": 1.6, "cloud_lit": Color(0.655, 0.66, 0.665), "cloud_dark": Color(0.415, 0.42, 0.425),
 			"cloud_sun": 0.15, "target": 0.5})
 
 
