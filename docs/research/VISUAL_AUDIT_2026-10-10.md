@@ -1,5 +1,8 @@
 # Visual audit: how Aussie Rules Dynasties looks today, and the plan to make it beautiful
 
+> **Out of date (2026-12-01):** the 3D players are MetaHuman (Director Bible 2.85). The old body this study names is retired; never build on it.
+
+
 Lead agent, 2026-10-10, on main `d6aabcc0`. Director's brief: a brutally honest audit of UI, art,
 colour and readability; simplicity of numbers (real football facts over simulation maths); snappy
 navigation without over-designed functionality; stat-heavy screens that are beautiful, not

@@ -1,5 +1,8 @@
 # Figure pipeline review: is MPFB right for us? (2026-10-10)
 
+> **Out of date (2026-12-01):** the 3D players are MetaHuman (Director Bible 2.85). The old body this study names is retired; never build on it.
+
+
 Director: "rigorously investigate whether MPFB is right for our project, so far it's proven to create
 some pretty bizarre animations and aberrations", then the modular idea: player skeletons wearing
 generated parts (jumpers, haircuts, faces, accessories, scars and tattoos, heights and builds), "a

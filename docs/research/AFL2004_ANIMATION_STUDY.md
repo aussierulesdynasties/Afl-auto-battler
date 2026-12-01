@@ -1,5 +1,8 @@
 # A 3D animation plan for the match, learnt from AFL Live 2004
 
+> **Out of date (2026-12-01):** the 3D players are MetaHuman (Director Bible 2.85). The old body this study names is retired; never build on it.
+
+
 _Proposal of 2026-11-14, not a ruling. Director: "i dont want to use their anims, i want you to learn
 how they did it though, so we can improve it"; then "im thinking of completely overhauling the visual
 elements of the game ... how could we use these learnings to produce great animation for a full 3D
