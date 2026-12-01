@@ -336,6 +336,7 @@ const CITY_GLOW := preload("res://scripts/ui/match/oval3d_city_glow.gdshader")
 ## How much city lights a ground's night sky (1 in town): Barossa Park stands among the vineyards.
 const CITY_GLOW_AT := {"barossa": 0.25}
 var _glow: MeshInstance3D
+var _night_k := -1.0   # the last oval_night set (_windows): the wet film mirrors the city's glow by it
 
 
 ## The city's windows after dark (the backdrop and far towers' oval_night): lit as the sun goes under, in full by
@@ -343,6 +344,12 @@ var _glow: MeshInstance3D
 ## city's glow comes up over the horizon (oval3d_city_glow.gdshader; pc12: the night sky stood flat black).
 func _windows(k: float) -> void:
 	RenderingServer.global_shader_parameter_set("oval_night", k)
+	if absf(k - _night_k) > 0.01:
+		_night_k = k
+		if env != null and not _stand_mats.is_empty():
+			_glass_sky()
+		if env != null and wet_kit > 0.5 and env.fog_enabled:
+			env.fog_light_color = Oval3DRain.haze_colour(k)
 	RenderingServer.global_shader_parameter_set("oval_city", float(CITY_GLOW_AT.get(ground, 1.0)))
 	if _glow == null and k > 0.0 and oval != null:
 		var sphere := SphereMesh.new()
@@ -377,7 +384,7 @@ func _wet_world(wet: bool) -> void:
 	wet_kit = 1.0 if wet else 0.0
 	RenderingServer.global_shader_parameter_set("oval_wet", wet_kit)
 	_windows(1.0 if slot == VignetteKickoff.NIGHT else 0.0)
-	Oval3DRain.haze(env, wet)
+	Oval3DRain.haze(env, wet, maxf(_night_k, 0.0))
 	if not wet and oval.get("_far_view") == true:   # dry again: the surroundings' haze, not none
 		oval.call("_backdrop_haze")
 	var level := str(oval.get("quality")) if oval.get("quality") != null else ""
@@ -582,11 +589,14 @@ func _night(wet: bool) -> void:
 	fill.rotation_degrees = Vector3(-58.0, -30.0, 0.0)
 	fill.light_color = Color(0.92, 0.95, 1.0)
 	fill.light_energy = 0.5
-	env.ambient_light_color = Color(0.4, 0.46, 0.4)
+	# pc14 (Marvel): the old green fill (0.4, 0.46, 0.4) leaned the facades green after dark (+3); pc16: a neutral one
+	# (0.43, 0.43, 0.41) swung grey concrete and the shut roof mauve through the night's warm balance (hue ~300, sat
+	# 0.18). Halfway between, and the rain's blue on the main light kept small (the wet paving read teal)
+	env.ambient_light_color = Color(0.415, 0.445, 0.405)
 	env.ambient_light_energy = 0.35
 	if wet:
 		sun.light_energy *= 0.85
-		sun.light_color = sun.light_color.lerp(Color(0.85, 0.9, 1.0), 0.5)
+		sun.light_color = sun.light_color.lerp(Color(0.93, 0.95, 1.0), 0.4)
 		env.ambient_light_energy *= 1.1
 	if _towers() != null:
 		_tower_night(wet)
@@ -925,6 +935,7 @@ func light_stands(model: Node) -> void:
 				own.shader = STAND_SHADER
 				own.resource_name = m.resource_name    # its name still tells what it is (a screen's face)
 				own.set_shader_parameter("faces", faces)
+				own.set_shader_parameter("soffit", m.resource_name.to_lower().contains("soffit"))
 				own.set_shader_parameter("albedo_tex", m.albedo_texture)
 				own.set_shader_parameter("use_vcol", m.vertex_color_use_as_albedo)
 				own.set_shader_parameter("albedo_col", m.albedo_color)
@@ -943,8 +954,8 @@ func light_stands(model: Node) -> void:
 						and absf(m.roughness - 0.35) < 0.005):
 					own.set_shader_parameter("glass", true)
 					own.set_meta("glass", true)
-					own.set_shader_parameter("lit_windows", windows)
-					own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
+				own.set_shader_parameter("lit_windows", windows)
+				own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
 				seen[key] = own
 				_stand_mats.append(own)
 			mi.set_surface_override_material(i, seen[key])
@@ -998,6 +1009,16 @@ func _glass_sky() -> void:
 		z = env.background_color
 		h = env.background_color
 		cloud = env.background_color
+	# after dark the wet paving and the glass mirror the city's glow under the cloud, as the sky shows it
+	# (oval3d_city_glow.gdshaderinc): pc14's wet night paving read teal, mirroring a navy zenith the sky no longer shows
+	if _night_k > 0.0:
+		var wet_k := 1.0 if weather == VignetteWeather.WET else 0.0
+		var city := float(CITY_GLOW_AT.get(self.ground, 1.0)) * _night_k
+		var low := Color(0.03, 0.03, 0.026).lerp(Color(0.045, 0.04, 0.029), wet_k) * city
+		var high := Color(0.003, 0.004, 0.007).lerp(Color(0.016, 0.014, 0.0095), wet_k) * city
+		h = Color(h.r + low.r, h.g + low.g, h.b + low.b)
+		z = Color(z.r + high.r, z.g + high.g, z.b + high.b)
+		cloud = Color(cloud.r + low.r, cloud.g + low.g, cloud.b + low.b)
 	var ground := Color(h.r, h.g, h.b).lerp(Color(0.45, 0.44, 0.42), 0.6) * 0.45
 	# rain on the surfaces out in it: outside a shut roof, or everywhere under an open sky (the sheen reads this same sky)
 	var raining := weather == VignetteWeather.WET
@@ -1169,20 +1190,22 @@ static func _code_default(code: String, key: String) -> Variant:
 func _cloud_light() -> void:
 	var sm: ShaderMaterial = env.sky.sky_material
 	sm.set_shader_parameter("energy", 1.4)
-	sm.set_shader_parameter("zenith", Color(0.55, 0.57, 0.6))
-	sm.set_shader_parameter("horizon", Color(0.66, 0.67, 0.69))
+	# a grey overcast, not a blue one: the day's camera balance already cools the picture (pc16: the wet early afternoon
+	# from the air read a flat bluish slate, 61,73,83, sat 0.26)
+	sm.set_shader_parameter("zenith", Color(0.565, 0.57, 0.575))
+	sm.set_shader_parameter("horizon", Color(0.67, 0.67, 0.67))
 	sm.set_shader_parameter("bowl", Color(0.16, 0.16, 0.17))
 	sm.set_shader_parameter("grass", Color(0.14, 0.2, 0.1))
 	sm.set_shader_parameter("glow_energy", 0.0)
 	sm.set_shader_parameter("stars", 0.0)
 	sun.light_energy = 0.45
-	sun.light_color = Color(0.95, 0.97, 1.0)
+	sun.light_color = Color(0.98, 0.98, 0.99)
 	sun.light_angular_distance = 12.0
 	sun.basis = Basis.looking_at(Vector3(0.2, -1.0, 0.35).normalized(), Vector3.UP)
 	sun.directional_shadow_max_distance = 160.0
 	_stand_shade(false)
 	env.adjustment_color_correction = null
-	_sky_look({"cover": 1.0, "cloud_size": 1.6, "cloud_lit": Color(0.64, 0.66, 0.69), "cloud_dark": Color(0.4, 0.42, 0.45),
+	_sky_look({"cover": 1.0, "cloud_size": 1.6, "cloud_lit": Color(0.655, 0.66, 0.665), "cloud_dark": Color(0.415, 0.42, 0.425),
 			"cloud_sun": 0.15, "target": 0.5})
 
 

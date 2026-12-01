@@ -2121,9 +2121,10 @@ const float WINDOW_GLOW = 0.55;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
+// dusk (pc14): a few offices on, each fully lit and most of them warm; by night 38%, warm and cool white
 vec3 lit_window(vec2 c) {
-	float on = step(0.62, hash(c + vec2(3.1, 7.7)));
-	return on * mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(0.55, hash(c + vec2(1.7, 0.3))));
+	float on = step(1.0 - 0.38 * min(oval_night * 1.6, 1.0), hash(c + vec2(3.1, 7.7)));
+	return on * sqrt(oval_night) * mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(mix(1.0, 0.55, oval_night * oval_night), hash(c + vec2(1.7, 0.3))));
 }
 
 void fragment() {
@@ -2154,7 +2155,7 @@ void fragment() {
 		SPECULAR = 0.6;
 		if (oval_night > 0.0) {
 			float wall = 1.0 - smoothstep(0.3, 0.7, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));   // walls, not roofs
-			EMISSION = mix(vec3(0.09, 0.08, 0.06), lit_window(floor(cell)) * (1.0 - frame), fade) * oval_night * WINDOW_GLOW * wall;
+			EMISSION = mix(vec3(0.09, 0.08, 0.06) * oval_night, lit_window(floor(cell)) * (1.0 - frame), fade) * WINDOW_GLOW * wall;
 		}
 	} else {
 		vec2 cell = vec2(UV.x / 3.0, UV.y / 3.4);
@@ -2170,7 +2171,7 @@ void fragment() {
 		ROUGHNESS = 0.9;
 		if (oval_night > 0.0) {
 			float wall = 1.0 - smoothstep(0.3, 0.7, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));   // walls, not roofs
-			EMISSION = mix(vec3(0.05, 0.045, 0.035), lit_window(floor(cell)) * win * 0.55, fade) * oval_night * WINDOW_GLOW * wall;
+			EMISSION = mix(vec3(0.05, 0.045, 0.035) * oval_night, lit_window(floor(cell)) * win * 0.55, fade) * WINDOW_GLOW * wall;
 		}
 	}
 }

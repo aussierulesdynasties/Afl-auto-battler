@@ -13,6 +13,9 @@ uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_m
 uniform bool use_vcol = false;   // the model paints with its vertex colours (Adelaide)
 uniform vec4 albedo_col : source_color = vec4(1.0);
 uniform float grey_out = 0.0;   // takes this share of the colour toward grey (a shut roof over its own lamps)
+// a roof's olive underside (soffit) seen from above it, as a sliver along the rails: grey, as the roof's steel reads
+// (C2, the cloud's air view of the shut roof: an olive band along each rail)
+uniform bool soffit = false;
 uniform float roughness_v = 0.85;
 // The model's occlusion map, when it has one (glTF occlusion, red): it dims the sky's light and not the sun's.
 uniform bool use_ao = false;
@@ -108,7 +111,8 @@ void fragment() {
 	// the trusses read near-black from the helicopter, where the 27 Nov film and the photos show them pale steel).
 	float wy = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
 	float above = step(0.001, grey_out) * step(wy + 2.0, CAMERA_POSITION_WORLD.y);
-	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), grey_out * (1.0 - above));
+	float seen_over = step(wy + 2.0, CAMERA_POSITION_WORLD.y);
+	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), soffit ? max(grey_out, 0.85 * seen_over) : grey_out * (1.0 - above));
 	float wn_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float wet_up = wet * smoothstep(0.5, 0.95, wn_y);
 	a.rgb *= mix(1.0, 0.35, wet_up) * mix(1.0, 0.85, wet * (1.0 - smoothstep(0.5, 0.95, abs(wn_y))));
@@ -156,18 +160,29 @@ void fragment() {
 		ALBEDO *= 1.0 - fr;
 		EMISSION = EMISSION * (1.0 - fr) + seen * refl_energy * fr;
 		SPECULAR = 0.0;
-		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-		if (lit_windows && oval_night > 0.0 && length(wp.xz) > windows_from) {
-			// the offices and flats round the ground after dark: a share of their windows lit, warm and cool white
-			vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-			// cells run along each wall's own face, so a wall at any angle gets square windows, not slanted ones
-			float along = dot(wp.xz, normalize(vec2(-wn.z, wn.x) + vec2(1e-4)));
-			vec2 c = floor(vec2(along, wp.y) / vec2(3.0, 3.4));
-			float on = step(0.62, fract(sin(dot(c + vec2(3.1, 7.7), vec2(12.9898, 78.233))) * 43758.5453));
-			vec3 col = mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0),
-					step(0.55, fract(sin(dot(c + vec2(1.7, 0.3), vec2(12.9898, 78.233))) * 43758.5453)));
-			float wall = 1.0 - smoothstep(0.3, 0.7, abs(n_y));
-			EMISSION += col * on * wall * oval_night * 0.55;
+	}
+	vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (lit_windows && oval_night > 0.0 && length(wp.xz) > windows_from) {
+		// the offices and flats round the ground after dark: a share of their windows lit, warm and cool white
+		vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		// cells run along each wall's own face, so a wall at any angle gets square windows, not slanted ones
+		float along = dot(wp.xz, normalize(vec2(-wn.z, wn.x) + vec2(1e-4)));
+		vec2 c = floor(vec2(along, wp.y) / vec2(3.0, 3.4));
+		// a glass wall is all window; a tower drawn in render with its glass painted dark (pc14: the cream tower by the
+		// square and one more stood black all night) lights only its dark glass, one floor's bay at a time (its texture's
+		// tile: tools/grounds/marvel/landmarks.py facade_tex, a floor high and about 6 m along)
+		float pane = 1.0;
+		if (!glass) {
+			// only up among a tower's floors (pc15: a dark prop at street level, the cow, a bench's side, a tree's crown,
+			// lit up whole as a window): 22 m is above the square's tallest crown and its sculptures
+			pane = (1.0 - smoothstep(0.12, 0.22, max(a.r, max(a.g, a.b)))) * step(22.0, wp.y);
+			c = floor(UV);
 		}
+		float on = step(1.0 - 0.38 * min(oval_night * 1.6, 1.0), fract(sin(dot(c + vec2(3.1, 7.7), vec2(12.9898, 78.233))) * 43758.5453));
+		// dusk (pc14): a few offices on, each fully lit and most of them warm, not every window half lit in pale patches
+		vec3 col = mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0),
+				step(mix(1.0, 0.55, oval_night * oval_night), fract(sin(dot(c + vec2(1.7, 0.3), vec2(12.9898, 78.233))) * 43758.5453)));
+		float wall = 1.0 - smoothstep(0.3, 0.7, abs(n_y));
+		EMISSION += col * on * pane * wall * sqrt(oval_night) * 0.55;
 	}
 }
