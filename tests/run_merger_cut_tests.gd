@@ -14,6 +14,9 @@ const Ovr := preload("res://tests/ovr.gd")
 ## Classes are reached through load() and autoload nodes (a --script runner
 ## compiles before the autoloads exist).
 
+## The screens' controls, by name, in one place (tests/screens).
+const MergerCut := preload("res://tests/screens/merger_cut.gd")
+
 var _gs: Node
 var _db: Node
 var _router: Node
@@ -175,9 +178,12 @@ func _scene_named(n: String, frames := 900) -> Node:
 	return null
 
 
-func _row_button(scene: Node, id: String, which: String) -> Button:
-	var row := scene.find_child("MergerRow_" + id, true, false)
-	return row.find_child(which, true, false) as Button if row != null else null
+## Delist on a player's row, or Keep (`keep`).
+func _row_button(scene: Node, id: String, keep := false) -> Button:
+	var row := MergerCut.row(self, id, scene, true)
+	if row == null:
+		return null
+	return (MergerCut.keep_button(self, row, true) if keep else MergerCut.delist_button(self, row, true)) as Button
 
 
 ## Scrolled into view first, as a thumb would, then a real tap.
@@ -208,31 +214,31 @@ func _test_screen_taps() -> void:
 	_check(scene != null, "The hub opens the merger screen while the list is over (scene %s)" % str(current_scene.name if current_scene else null))
 	if scene == null:
 		return
-	var fig := scene.find_child("LeftFigure", true, false) as Label
+	var fig := MergerCut.left_figure(self, scene, true) as Label
 	_check(fig != null and fig.text == str(n), "The figure says %d still to pick (%s)" % [n, fig.text if fig else "none"])
-	var held_row := scene.find_child("MergerRow_" + str(held["id"]), true, false)
-	_check(held_row != null and held_row.find_child("ReleaseHeld", true, false) != null and held_row.find_child("Delist", true, false) == null,
+	var held_row := MergerCut.row(self, str(held["id"]), scene, true)
+	_check(held_row != null and MergerCut.release_held(self, held_row, true) != null and MergerCut.delist_button(self, held_row, true) == null,
 			"A player talked round to play on shows why and has no Delist")
-	var from := scene.find_child("MergerRow_" + str(list.filter(func(q): return str(q.get("merged_from", "")) == "FIT")[0]["id"]), true, false)
-	_check(from != null and (from.find_child("From", true, false) as Label).text.begins_with("From "), "A Fitzroy player's row says which side he came from")
+	var from := MergerCut.row(self, str(list.filter(func(q): return str(q.get("merged_from", "")) == "FIT")[0]["id"]), scene, true)
+	_check(from != null and (MergerCut.came_from(self, from, true) as Label).text.begins_with("From "), "A Fitzroy player's row says which side he came from")
 	var going := list.slice(0, n).map(func(q): return str(q["id"]))
 	for id in going:
-		var why: String = await _tap(_row_button(scene, id, "Delist"))
+		var why: String = await _tap(_row_button(scene, id))
 		_check(why == "", "A real tap on Delist for %s lands (%s)" % [id, why])
-	var marked := scene.find_child("MergerRow_" + str(going[0]), true, false)
-	_check(marked != null and marked.find_child("DelistGain", true, false) != null and marked.find_child("DelistCost", true, false) != null,
+	var marked := MergerCut.row(self, str(going[0]), scene, true)
+	_check(marked != null and MergerCut.delist_gain(self, marked, true) != null and MergerCut.delist_cost(self, marked, true) != null,
 			"A marked row states the gain and the cost")
-	var spare := _row_button(scene, str(list[n]["id"]), "Delist")
+	var spare := _row_button(scene, str(list[n]["id"]))
 	_check(spare != null and spare.disabled, "With %d picked, every other Delist is off" % n)
-	var confirm := scene.find_child("ConfirmCut", true, false) as Button
+	var confirm := MergerCut.confirm_button(self, scene, true) as Button
 	_check(confirm != null and not confirm.disabled and confirm.text == "Delist %d players" % n, "Confirm reads Delist %d players (%s)" % [n, confirm.text if confirm else "none"])
-	var why_keep: String = await _tap(_row_button(scene, str(going[0]), "Keep"))
-	confirm = scene.find_child("ConfirmCut", true, false) as Button
+	var why_keep: String = await _tap(_row_button(scene, str(going[0]), true))
+	confirm = MergerCut.confirm_button(self, scene, true) as Button
 	_check(why_keep == "" and confirm.disabled and confirm.text == "Pick 1 more", "Keep takes one back off (%s, %s)" % [why_keep, confirm.text])
-	_check(not _row_button(scene, str(list[n]["id"]), "Delist").disabled, "And the other Delists come back on")
-	await _tap(_row_button(scene, str(going[0]), "Delist"))
+	_check(not _row_button(scene, str(list[n]["id"])).disabled, "And the other Delists come back on")
+	await _tap(_row_button(scene, str(going[0])))
 	_check(_gs.merger_cut_due, "Nothing is delisted before Confirm")
-	var why_go: String = await _tap(scene.find_child("ConfirmCut", true, false) as Button)
+	var why_go: String = await _tap(MergerCut.confirm_button(self, scene, true) as Button)
 	_check(why_go == "" and not _gs.merger_cut_due and _fits(), "A real tap on Confirm delists them and the list fits (%s)" % why_go)
 	for id in going:
 		_check(_gs.free_agents.any(func(q): return str(q["id"]) == id and str(q.get("released_by", "")) == "BRL"), "%s is a free agent" % id)
@@ -319,16 +325,16 @@ func _test_list_cut_screen_taps() -> void:
 		return
 	var titled := scene.find_children("*", "Label", true, false).any(func(l): return (l as Label).text == "List cut")
 	_check(titled, "Its title is List cut")
-	var lead := scene.find_child("MergerLead", true, false)
+	var lead := MergerCut.lead(self, scene, true)
 	var want := "A club can list 42 senior players in 1994, and we have %d.\nThe ones we delist are free to sign with any club." % have
 	_check(lead != null and str(lead.get("text")) == want, "Its lead: %s (%s)" % [want, str(lead.get("text")) if lead else "none"])
 	var list := _list().duplicate()
 	list.sort_custom(func(a, b): return int(a.get("overall", 0)) < int(b.get("overall", 0)))
 	var going := list.slice(0, n).map(func(q): return str(q["id"]))
 	for id in going:
-		var why: String = await _tap(_row_button(scene, id, "Delist"))
+		var why: String = await _tap(_row_button(scene, id))
 		_check(why == "", "A real tap on Delist for %s lands (%s)" % [id, why])
-	var why_go: String = await _tap(scene.find_child("ConfirmCut", true, false) as Button)
+	var why_go: String = await _tap(MergerCut.confirm_button(self, scene, true) as Button)
 	_check(why_go == "" and not _gs.merger_cut_due and _fits(), "A real tap on Confirm delists them and the list fits (%s)" % why_go)
 	for i in range(900):
 		if current_scene != null and str(current_scene.name) != "MergerCutScene":
@@ -356,8 +362,8 @@ func _test_merger_pc(sz: Vector2i) -> void:
 		return
 	await _settle(6)
 	var view := Rect2(Vector2.ZERO, Vector2(root.size))
-	var cols: Control = scene.find_child("MergerColumns", true, false)
-	var room: Control = scene.find_child("MergerRoom", true, false)
+	var cols: Control = MergerCut.columns(self, scene, true)
+	var room: Control = MergerCut.room(self, scene, true)
 	var columns: Array = cols.get_children().filter(func(c): return str(c.name).begins_with("MergerColumn_")) if cols != null else []
 	var want := 3 if sz.x >= 1000 else 2
 	_check(columns.size() == want, "PC %s: the list runs in %d columns (%d)" % [tag, want, columns.size()])
@@ -366,8 +372,8 @@ func _test_merger_pc(sz: Vector2i) -> void:
 	var page: Control = room.get_parent().get_parent().get_parent() if room != null else null
 	_check(page != null and page.get_combined_minimum_size().y <= view.size.y,
 			"PC %s: the page fits the window, nothing scrolls (%.0f in %.0f)" % [tag, page.get_combined_minimum_size().y if page != null else 0.0, view.size.y])
-	var pages := scene.find_child("MergerPages", true, false)
-	var shown: Array = cols.find_children("MergerRow_*", "Button", true, false) if cols != null else []
+	var pages := MergerCut.pages(self, scene, true)
+	var shown: Array = MergerCut.rows(self, cols) if cols != null else []
 	if want == 3:
 		_check(pages == null and shown.size() == listed.size(), "PC %s: all %d players on one page (%d)" % [tag, listed.size(), shown.size()])
 	else:
@@ -375,19 +381,19 @@ func _test_merger_pc(sz: Vector2i) -> void:
 				"PC %s: the list splits into two pages (%d of %d shown)" % [tag, shown.size(), listed.size()])
 	_check(not shown.is_empty() and shown.all(func(b): return view.encloses((b as Control).get_global_rect()) and (b as Control).size.y <= 44.5),
 			"PC %s: every row is one line and on screen" % tag)
-	var card: Control = scene.find_child("MergerCard", true, false)
+	var card: Control = MergerCut.card(self, scene, true)
 	_check(card != null and room != null and card.get_global_rect().position.x > room.get_global_rect().end.x and view.encloses(card.get_global_rect()),
 			"PC %s: the card sits beside the list, on screen" % tag)
 	if want == 2 and pages != null and pages.get_child_count() == 2:
 		var first_ids: Array = shown.map(func(r): return str(r.name))
 		var why_p: String = await _tap(pages.get_child(1) as Button)
-		var now: Array = scene.find_children("MergerRow_*", "Button", true, false)
+		var now: Array = MergerCut.rows(self, scene)
 		_check(why_p == "" and not now.is_empty() and now.all(func(r): return not first_ids.has(str(r.name)))
 				and first_ids.size() + now.size() == listed.size(),
 				"PC %s: a real tap on the second page shows the other %d players (%s)" % [tag, now.size(), why_p])
-		var back := scene.find_child("MergerPages", true, false)
+		var back := MergerCut.pages(self, scene, true)
 		why_p = await _tap(back.get_child(0) as Button if back != null else null)
-		_check(why_p == "" and scene.find_children("MergerRow_*", "Button", true, false).size() == first_ids.size(),
+		_check(why_p == "" and MergerCut.rows(self, scene).size() == first_ids.size(),
 				"PC %s: ...and the first page brings them back" % tag)
 	# The lowest n, picked as a coach would: find him (turning the page if he is
 	# on the other one), click his row, then Delist on his card.
@@ -396,29 +402,29 @@ func _test_merger_pc(sz: Vector2i) -> void:
 	var going := list.filter(func(q): return kinds.has(str(q.get("rookie_list", ""))) \
 			and int(q.get("play_on", 0)) != int(_gs.season_year)).slice(0, n).map(func(q): return str(q["id"]))
 	for id in going:
-		var row := scene.find_child("MergerRow_" + id, true, false) as Button
+		var row := MergerCut.row(self, id, scene, true) as Button
 		if row == null:
 			# A page tap rebuilds the screen, so find each page button afresh by name.
-			var turn := scene.find_child("MergerPages", true, false)
+			var turn := MergerCut.pages(self, scene, true)
 			var names: Array = (turn.get_children() if turn != null else []).map(func(c): return str(c.name))
 			for nm in names:
-				if scene.find_child("MergerRow_" + id, true, false) == null:
+				if MergerCut.row(self, id, scene, true) == null:
 					await _tap(scene.find_child(nm, true, false) as Button)
-			row = scene.find_child("MergerRow_" + id, true, false) as Button
+			row = MergerCut.row(self, id, scene, true) as Button
 		var why: String = await _tap(row)
-		var name_on := scene.find_child("CardName", true, false) as Label
+		var name_on := MergerCut.card_name(self, scene, true) as Label
 		_check(why == "" and name_on != null and name_on.text == _db.player_display_name(_player(id)),
 				"PC %s: a real tap on %s's row puts him on the card (%s)" % [tag, id, why])
-		var act := (scene.find_child("MergerCard", true, false) as Node).find_child("Delist", true, false) as Button
+		var act := MergerCut.delist_button(self, MergerCut.card(self, scene, true), true) as Button
 		why = await _tap(act)
 		_check(why == "", "PC %s: a real tap on the card's Delist for %s lands (%s)" % [tag, id, why])
-		var crossed := scene.find_child("MergerRow_" + id, true, false)
-		_check(crossed != null and crossed.find_child("CrossedOff", true, false) != null,
+		var crossed := MergerCut.row(self, id, scene, true)
+		_check(crossed != null and MergerCut.crossed_off(self, crossed, true) != null,
 				"PC %s: %s's row is crossed off once he is marked" % [tag, id])
-	var marked := scene.find_child("MergerCard", true, false)
-	_check(marked != null and marked.find_child("DelistGain", true, false) != null and marked.find_child("DelistCost", true, false) != null
-			and marked.find_child("Keep", true, false) != null, "PC %s: the card states the gain and the cost, then Keep" % tag)
-	var confirm := scene.find_child("ConfirmCut", true, false) as Button
+	var marked := MergerCut.card(self, scene, true)
+	_check(marked != null and MergerCut.delist_gain(self, marked, true) != null and MergerCut.delist_cost(self, marked, true) != null
+			and MergerCut.keep_button(self, marked, true) != null, "PC %s: the card states the gain and the cost, then Keep" % tag)
+	var confirm := MergerCut.confirm_button(self, scene, true) as Button
 	var at: Rect2 = confirm.get_global_rect() if confirm != null else Rect2()
 	_check(confirm != null and not confirm.disabled and confirm.text == "Delist %d players" % n and at.size.x < 400.0
 			and view.encloses(at) and at.end.x > view.size.x * 0.9,

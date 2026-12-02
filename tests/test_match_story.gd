@@ -5,6 +5,9 @@ extends RefCounted
 ## number in the result, records persist across save and load, an old save
 ## loads.
 
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _tree: SceneTree
 var checks := 0
 var failures: Array[String] = []
@@ -139,7 +142,7 @@ func _review() -> Node:
 	GameState.review_requested = true
 	Router.go("match")
 	await _settle(10)
-	return _tree.current_scene.find_child("FullTime", true, false)
+	return Match.full_time(_tree, _tree.current_scene, true)
 
 
 ## A hand-made result: the clutch goal and the clearances count toward the hero.
@@ -328,16 +331,16 @@ func _test_summary(size: Vector2i) -> void:
 	_round_one()
 	var ft := await _review()
 	_check(ft != null, "%s: full time opens" % tag)
-	var box: Control = ft.find_child("MatchStory", true, false) if ft != null else null
-	_check(box != null and box.is_visible_in_tree(), "%s: the Summary shows the match story" % tag)
+	var box: Control = Match.match_story(_tree, ft, true) if ft != null else null
+	_check(box != null and box.is_visible_in_tree, "%s: the Summary shows the match story" % tag)
 	if box == null:
 		return
 	var rec := GameState.last_match_story()
-	var hl: Label = box.find_child("MatchHero", true, false)
+	var hl: Label = Match.match_hero(_tree, box, true)
 	_check(hl != null and hl.text == str(rec["hero_name"]), "%s: the hero is named" % tag)
-	var why: Node = box.find_child("WhyReasons", true, false)
+	var why: Node = Match.why_reasons(_tree, box, true)
 	_check(why != null and why.get_child_count() == (rec["reasons"] as Array).size(), "%s: the reasons are listed" % tag)
-	var factors: Control = ft.find_child("MatchFactors", true, false)
+	var factors: Control = Match.match_factors(_tree, ft, true)
 	_check(factors != null, "%s: How it went is built" % tag)
 	if factors != null and factors.visible:
 		_check(box.get_global_rect().position.y < factors.get_global_rect().position.y,
@@ -346,7 +349,7 @@ func _test_summary(size: Vector2i) -> void:
 	_check(r.position.x >= -0.5 and r.end.x <= size.x + 0.5, "%s: the story fits the screen" % tag)
 	# Our calls (row 144): a row per MatchStory.calls row, then the final margin.
 	var c := MatchStory.calls(GameState.last_match, _side(GameState.last_match))
-	var grid: GridContainer = box.find_child("CallsStory", true, false)
+	var grid: GridContainer = Match.calls_story(_tree, box, true)
 	_check(not c.is_empty() and grid != null, "%s: the story shows our calls" % tag)
 	if grid != null and not c.is_empty():
 		_check(grid.get_child_count() == 2 * ((c["rows"] as Array).size() + 1),
@@ -555,7 +558,7 @@ func _test_factors_never_repeat() -> void:
 func _summary_sentences(ft: Node) -> Array:
 	var out := []
 	for l in ft.find_children("*", "Label", true, false):
-		if not (l as Label).is_visible_in_tree():
+		if not (l as Label).is_visible_in_tree:
 			continue
 		for line in str(l.text).split("\n", false):
 			for part in line.split(". ", false):
@@ -592,7 +595,7 @@ func _check_once(r: Dictionary, tag: String) -> void:
 	_check(twice.is_empty(), "%s: no sentence twice on full time (%s)" % [tag, str(twice.slice(0, 2))])
 	var me := _side(r)
 	var st := MatchStory.build(r, me)
-	var factors: Control = ft.find_child("MatchFactors", true, false)
+	var factors: Control = Match.match_factors(_tree, ft, true)
 	var ftext := _labels_text(factors)
 	var tp := str(st["turning_point"])
 	_check(tp == "" or not ftext.contains(tp), "%s: the turning point is not said again under How it went" % tag)
@@ -625,8 +628,9 @@ func _check_once(r: Dictionary, tag: String) -> void:
 	for side in [0, 1]:
 		for p in MatchNotes.standouts_by_votes(r, side, 3, votes):
 			rows[str(p["id"])] = str(p["line"])
-	for pair in [["MatchHeroLine", st["hero"]], ["MatchMyBest", MatchStory.my_best(r, me) if int(st["margin"]) < 0 else {}]]:
-		var node := ft.find_child(str(pair[0]), true, false)
+	for pair in [[Match.match_hero_line(_tree, ft, true), st["hero"]],
+			[Match.match_my_best(_tree, ft, true), MatchStory.my_best(r, me) if int(st["margin"]) < 0 else {}]]:
+		var node: Node = pair[0]
 		var who: Dictionary = pair[1]
 		if node == null or who.is_empty() or not rows.has(str(who["id"])):
 			continue
@@ -634,13 +638,13 @@ func _check_once(r: Dictionary, tag: String) -> void:
 			_check(not str(node.text).to_lower().contains(bit.to_lower()),
 					"%s: %s does not repeat %s from Best players (%s)" % [tag, str(pair[0]), bit, str(node.text)])
 	# The coaching notes do not say a reason again in other words.
-	var notes := _labels_text(ft.find_child("ReportNotes", true, false))
+	var notes := _labels_text(Match.report_notes(_tree, ft, true))
 	var topics := CoachReport.told_topics()
 	for reason in st["reasons"]:
 		var topic := str(topics.get(str(reason["stat"]), ""))
 		_check(topic == "" or not notes.contains(topic),
 				"%s: the coaching notes do not repeat the %s reason (%s)" % [tag, str(reason["stat"]), notes.strip_edges()])
-	var head: Control = ft.find_child("HowItWentHead", true, false)
+	var head: Control = Match.how_it_went_head(_tree, ft, true)
 	_check(factors != null and head != null, "%s: How it went is built" % tag)
 	if factors != null and head != null:
 		var empty := factors.get_child_count() == 0
@@ -717,8 +721,8 @@ func _test_no_repeats(size: Vector2i) -> void:
 		(GameState.milestone_log["log"] as Array).append({"who": "player", "kind": "debut", "value": 1, "id": id,
 				"name": nm, "text": "%s made his debut." % nm, "match": mk})
 	var ft := await _review()
-	var said := _labels_text(ft.find_child("MilestoneLine", true, false) if ft != null else null) \
-			+ _labels_text(ft.find_child("PayoffLines", true, false) if ft != null else null)
+	var said := _labels_text(Match.milestone_line(_tree, ft, true) if ft != null else null) \
+			+ _labels_text(Match.payoff_lines(_tree, ft, true) if ft != null else null)
 	_check(not said.contains("made his debut"), "%s: the debut is said in the fuller words (%s)" % [tag, said])
 	for i in range(names.size()):
 		var goals := int((last["players"].get(ids[i], {}) as Dictionary).get("goals", 0))
@@ -1094,8 +1098,8 @@ func _test_calls_every_quarter_screen() -> void:
 	var res := _calls_every_quarter_result()
 	GameState.last_match = res
 	var ft := await _review()
-	var box: Node = ft.find_child("FullTimeCalls", true, false) if ft != null else null
-	_check(box != null and (box as Control).is_visible_in_tree(), "calls: the Summary shows Your calls")
+	var box: Node = Match.full_time_calls(_tree, ft, true) if ft != null else null
+	_check(box != null and (box as Control).is_visible_in_tree, "calls: the Summary shows Your calls")
 	# A line naming a player is a RichTextLabel; its words ride as "plain".
 	var text := ""
 	if box != null:

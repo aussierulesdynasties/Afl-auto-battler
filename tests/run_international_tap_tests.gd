@@ -12,6 +12,10 @@ const PHONE := Vector2i(390, 844)
 ## Touch targets are thumb-sized: 48 px tall at least.
 const THUMB := 48.0
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var _state: Node
 var _router: Node
 var _db: Node
@@ -57,9 +61,6 @@ func _run() -> void:
 		print("  FAIL: " + f)
 	quit(1 if not _failures.is_empty() else 0)
 
-
-func _find(n: String) -> Node:
-	return current_scene.find_child(n, true, false)
 
 
 ## Every word a control shows, plain (a name in club ink is rich text).
@@ -186,16 +187,16 @@ func _test_his_card_answered_by_a_tap() -> void:
 	_router.stack = ["main"]
 	_router.go("hub")
 	await _settle()
-	var sheet: Control = _find("EventSheet")
+	var sheet: Control = Hub.event_sheet(self, null, true)
 	var hops := 0
-	while sheet != null and hops < 6 and not _text_of(sheet.find_child("SheetEvent", true, false)).contains(str(card.get("title", "-"))):
+	while sheet != null and hops < 6 and not _text_of(Hub.sheet_event(self, sheet, true)).contains(str(card.get("title", "-"))):
 		hops += 1
-		var later: Button = sheet.find_child("EventLater", true, false)
+		var later: Button = Hub.event_later(self, sheet, true)
 		if later == null or await Tap.tap(later) != "":
 			break
 		await _settle()
-		sheet = _find("EventSheet")
-	var shown: Control = sheet.find_child("SheetEvent", true, false) if sheet != null else null
+		sheet = Hub.event_sheet(self, null, true)
+	var shown: Control = Hub.sheet_event(self, sheet, true) if sheet != null else null
 	var card_text := _text_of(shown)
 	_check(Vector2i(root.size) == PHONE and shown != null and card_text.contains(str(card.get("title", "-")))
 			and card_text.contains(str(card.get("text", "-"))),
@@ -208,23 +209,23 @@ func _test_his_card_answered_by_a_tap() -> void:
 	var options: Array = card.get("options", [])
 	var small := []
 	for i in range(options.size()):
-		var b: Button = shown.find_child("Event_%d" % i, true, false)
-		var gain: Control = shown.find_child("EventGain_%d_%d" % [index, i], true, false)
-		var cost: Control = shown.find_child("EventCost_%d_%d" % [index, i], true, false)
+		var b: Button = Sheets.event_choice(self, i, shown, true)
+		var gain: Control = Sheets.event_gain(self, index, i, shown, true)
+		var cost: Control = Sheets.event_cost(self, index, i, shown, true)
 		if b == null or b.size.y < THUMB or b.size.x < THUMB or gain == null or cost == null \
 				or gain.get_child_count() == 0 or cost.get_child_count() == 0 \
-				or shown.find_child("EventGainMark_%d_%d" % [index, i], true, false) == null \
-				or shown.find_child("EventCostMark_%d_%d" % [index, i], true, false) == null:
+				or Sheets.event_gain_mark(self, index, i, shown, true) == null \
+				or Sheets.event_cost_mark(self, index, i, shown, true) == null:
 			small.append("%d: %s" % [i, str(b.size) if b != null else "no button"])
 	_check(options.size() >= 2 and small.is_empty(),
 			"Each answer is thumb-sized and shows its Gain and its Cost chips (%s)" % " | ".join(PackedStringArray(small)))
 
 	# A finger's tap on the first answer, where it sits on the screen.
 	var pick := 0
-	var answer: Button = shown.find_child("Event_%d" % pick, true, false)
+	var answer: Button = Sheets.event_choice(self, pick, shown, true)
 	# Gain and Cost are chips (row 167): what each says is its button's words.
-	var gain_line := _chip_words(shown.find_child("EventGain_%d_%d" % [index, pick], true, false))
-	var cost_line := _chip_words(shown.find_child("EventCost_%d_%d" % [index, pick], true, false))
+	var gain_line := _chip_words(Sheets.event_gain(self, index, pick, shown, true))
+	var cost_line := _chip_words(Sheets.event_cost(self, index, pick, shown, true))
 	var answer_tap: String = (await Tap.tap(answer)) if answer != null else "missing"
 	await _settle()
 	_check(answer_tap == "" and bool(card.get("resolved", false)) and int(card.get("choice", -1)) == pick,
@@ -232,14 +233,14 @@ func _test_his_card_answered_by_a_tap() -> void:
 	print("INTL tap: Gain: %s / Consequence: %s / result: %s" % [gain_line, cost_line, card.get("outcome", "")])
 
 	# What happened shows in the sheet, on the screen, and Done closes it.
-	sheet = _find("EventSheet")
-	var out: Control = sheet.find_child("EventOutcome_%d" % index, true, false) if sheet != null else null
+	sheet = Hub.event_sheet(self, null, true)
+	var out: Control = Sheets.event_outcome(self, index, sheet, true) if sheet != null else null
 	var outcome := str(card.get("outcome", ""))
 	_check(out != null and outcome != "" and not outcome.contains("{") and _text_of(out) == outcome and _on_screen(out),
 			"The result of the answer shows on the screen: %s" % outcome)
-	var done: Button = sheet.find_child("EventDone", true, false) if sheet != null else null
-	_check(done != null and done.size.y >= THUMB and sheet.find_child("EventLater", true, false) == null,
+	var done: Button = Hub.event_done(self, sheet, true) if sheet != null else null
+	_check(done != null and done.size.y >= THUMB and Hub.event_later(self, sheet, true) == null,
 			"Done is the one way on from an answered card")
 	var done_tap: String = (await Tap.tap(done)) if done != null else "missing"
 	await _settle()
-	_check(done_tap == "" and not _text_of(_find("EventSheet")).contains(str(card.get("title", "-"))), "A real tap on Done closes his card (%s)" % done_tap)
+	_check(done_tap == "" and not _text_of(Hub.event_sheet(self, null, true)).contains(str(card.get("title", "-"))), "A real tap on Done closes his card (%s)" % done_tap)

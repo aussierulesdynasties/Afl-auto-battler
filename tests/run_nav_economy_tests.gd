@@ -11,6 +11,9 @@ extends SceneTree
 ##   no words run past the screen's edge.
 
 const Tap := preload("res://tests/tap.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Hub := preload("res://tests/screens/hub.gd")
+const Coaching := preload("res://tests/screens/coaching.gd")
 const Ran := preload("res://tests/functions_ran.gd")
 const SUITE_SEED := 2031
 const CLUB := "MEL"
@@ -411,7 +414,7 @@ func _word_label(scene: Node) -> Array:
 func _rule_sheet() -> Control:
 	var s := current_scene.find_child(FW.SHEET_NAME, true, false) as Control
 	if s == null:
-		s = current_scene.find_child("TraitInfo", true, false) as Control
+		s = Sheets.trait_info(self, null, true) as Control
 	if s != null and s.is_queued_for_deletion():
 		return null
 	return s
@@ -440,10 +443,10 @@ func _test_long_press_label() -> void:
 	var sheet := _rule_sheet()
 	_check(sheet != null and sheet.is_visible_in_tree(), "%s on %s: holding it opens its rule" % [hit[2], on])
 	if sheet != null and sheet.name == FW.SHEET_NAME:
-		var title := sheet.find_child("WordTitle_0", true, false) as Label
+		var title := Sheets.word_title(self, 0, sheet, true) as Label
 		_check(title != null and title.text == str(FW.entries()[hit[2]]["title"]), "the sheet is %s's (%s)" % [hit[2], title.text if title else "none"])
-		_check(sheet.find_child("WordRule_0_0", true, false) != null, "the sheet says the rule")
-		_check(sheet.find_child("WordClose", true, false) != null, "the sheet has Close")
+		_check(Sheets.word_rule(self, 0, 0, sheet, true) != null, "the sheet says the rule")
+		_check(Sheets.word_close(self, sheet, true) != null, "the sheet has Close")
 	_router.handle_back()
 	await _settle(4)
 	_check(_rule_sheet() == null, "Back closes the rule")
@@ -532,7 +535,7 @@ func _test_search_finds() -> void:
 
 
 func _search_sheet() -> Control:
-	var s := current_scene.find_child("HubSearch", true, false) as Control
+	var s := Hub.search_sheet(self, null, true) as Control
 	return null if s == null or s.is_queued_for_deletion() else s
 
 
@@ -544,65 +547,65 @@ func _test_search_taps() -> void:
 	_gs.set_text_size("standard")
 	_gs.shortlist = []
 	await _hub()
-	var why: String = await Tap.tap(current_scene.find_child("HubSearchOpen", true, false))
+	var why: String = await Tap.tap(Hub.search_button(self, null, true))
 	_check(why == "", "the tap on Search lands (%s)" % why)
 	await _settle(4)
 	var sheet := _search_sheet()
 	_check(sheet != null and sheet.is_visible_in_tree(), "Search opens one sheet from the hub")
 	if sheet == null:
 		return
-	_check(sheet.find_child("ShortlistEmpty", true, false) != null, "an empty shortlist says how to fill it")
+	_check(Hub.shortlist_empty(self, sheet, true) != null, "an empty shortlist says how to fill it")
 	var p: Dictionary = _gs.season.lists["SYD"][2]
 	var id := str(p["id"])
-	var field := sheet.find_child("SearchField", true, false) as LineEdit
+	var field := Hub.search_field(self, sheet, true) as LineEdit
 	field.text = root.get_node("GameDB").player_display_name(p)
 	field.text_changed.emit(field.text)
 	await _settle(3)
-	var row := sheet.find_child("Result_" + id, true, false) as Button
+	var row := Hub.search_result(self, id, sheet, true) as Button
 	_check(row != null, "typing his name lists %s" % field.text)
 	if row == null:
 		return
 	# Seen, not just built: the name is drawn on one line across the row.
-	var nm := row.find_child("Name", true, false) as Label
+	var nm := Hub.result_name(self, row, true) as Label
 	_check(nm != null and nm.size.x >= 120.0 and nm.size.y <= row.size.y and row.size.x >= 240.0,
 			"his row shows his name on one line (name %s, row %s)" % [str(nm.size) if nm else "none", str(row.size)])
 	why = await Tap.tap(row)
 	_check(why == "", "the tap on his name lands (%s)" % why)
 	await _settle(4)
-	var prof := current_scene.find_child("PlayerProfile", true, false) as Control
+	var prof := Sheets.profile(self, null, true) as Control
 	_check(prof != null and prof.is_visible_in_tree(), "a tap on a name opens his profile")
 	_router.handle_back()
 	await _settle(4)
 	_check(_search_sheet() != null and _router.current() == "hub", "Back closes the profile and keeps the search")
-	row = _search_sheet().find_child("Result_" + id, true, false) as Button
+	row = Hub.search_result(self, id, _search_sheet(), true) as Button
 	why = await Tap.hold_at(row, row.size * 0.5, WP.HOLD_SECONDS + 0.2)
 	await _settle(4)
 	_check(why == "" and _gs.shortlist.has(id), "holding his name puts him on the shortlist (%s)" % why)
-	_check(current_scene.find_child("PlayerProfile", true, false) == null, "the hold opens no profile")
+	_check(Sheets.profile(self, null, true) == null, "the hold opens no profile")
 	_check(current_scene.find_child(FW.SHEET_NAME, true, false) == null, "the hold opens no word rule")
-	var kept := row.find_child("Kept", true, false) as Label
+	var kept := Hub.result_kept(self, row, true) as Label
 	_check(kept != null and kept.visible, "his row says Kept")
 	field.text = ""
 	field.text_changed.emit("")
 	await _settle(3)
-	row = _search_sheet().find_child("Result_" + id, true, false) as Button
+	row = Hub.search_result(self, id, _search_sheet(), true) as Button
 	_check(row != null, "the empty field shows the shortlist with him on it")
 	# A club is kept the same way, and its row opens the club's page.
 	field.text = "Fremantle"
 	field.text_changed.emit(field.text)
 	await _settle(3)
-	var club := _search_sheet().find_child("Result_club_FRE", true, false) as Button
+	var club := Hub.search_result(self, "club_FRE", _search_sheet(), true) as Button
 	_check(club != null, "typing a club lists it")
 	if club != null:
 		why = await Tap.tap(club)
 		await _settle(4)
-		_check(why == "" and current_scene.find_child("ClubPage", true, false) != null, "a tap on a club opens its page (%s)" % why)
+		_check(why == "" and Sheets.club_page(self, null, true) != null, "a tap on a club opens its page (%s)" % why)
 		_router.handle_back()
 		await _settle(4)
 	field.text = ""
 	field.text_changed.emit("")
 	await _settle(3)
-	row = _search_sheet().find_child("Result_" + id, true, false) as Button
+	row = Hub.search_result(self, id, _search_sheet(), true) as Button
 	if row != null:
 		why = await Tap.hold_at(row, row.size * 0.5, WP.HOLD_SECONDS + 0.2)
 		await _settle(4)
@@ -632,23 +635,23 @@ func _test_sim_orders() -> void:
 	_check(_gs.sim_order("youth") == "form" and _gs.sim_order("questions") == "usual" and _gs.sim_order("press") == "me",
 			"the lines start on what Sim the week has always done")
 	await _hub()
-	var why: String = await Tap.tap(current_scene.find_child("HubCoaching", true, false))
+	var why: String = await Tap.tap(Hub.coaching_button(self, null, true))
 	await _settle(10)
-	var open := current_scene.find_child("SimOrdersOpen", true, false) as Button
+	var open := Coaching.sim_orders_open_button(self, null, true) as Button
 	_check(why == "" and open != null, "Coaching has the standing orders (%s)" % why)
 	if open == null:
 		return
 	why = await Tap.tap(open)
 	await _settle(4)
-	var sheet := current_scene.find_child("SimOrders", true, false) as Control
+	var sheet := Coaching.sim_orders(self, null, true) as Control
 	_check(why == "" and sheet != null and sheet.is_visible_in_tree(), "Set the lines opens the sheet (%s)" % why)
 	if sheet == null:
 		return
 	for k in ["youth", "questions", "press"]:
-		_check(sheet.find_child("SimOrderOptions_" + k, true, false) != null, "the sheet has the %s line" % k)
-	why = await Tap.tap(sheet.find_child("SimOrder_questions_ask", true, false))
+		_check(Coaching.sim_order_options(self, k, sheet, true) != null, "the sheet has the %s line" % k)
+	why = await Tap.tap(Coaching.sim_order(self, "questions", "ask", sheet, true))
 	await _settle(2)
-	var why2: String = await Tap.tap(sheet.find_child("SimOrder_press_assistant", true, false))
+	var why2: String = await Tap.tap(Coaching.sim_order(self, "press", "assistant", sheet, true))
 	await _settle(2)
 	_check(why == "" and why2 == "" and _gs.sim_order("questions") == "ask" and _gs.sim_order("press") == "assistant",
 			"a tap sets a line (%s, %s)" % [why, why2])
@@ -656,8 +659,8 @@ func _test_sim_orders() -> void:
 	_check(str((saved.get("sim_orders", {}) as Dictionary).get("questions", "")) == "ask", "the lines are saved with the career")
 	_router.handle_back()
 	await _settle(6)
-	_check(current_scene.find_child("SimOrders", true, false) == null and _router.current() == "coaching", "Back closes the sheet")
-	var line := current_scene.find_child("SimOrderLine_1", true, false) as Label
+	_check(Coaching.sim_orders(self, null, true) == null and _router.current() == "coaching", "Back closes the sheet")
+	var line := Coaching.sim_order_line(self, 1, null, true) as Label
 	_check(line != null and line.text.contains("Ask me"), "Coaching says the line as set (%s)" % (line.text if line else "none"))
 	# Followed: a waiting card stops Sim the week, and nothing is played.
 	var card: Dictionary = _gs.story_card("training_extra_session")
@@ -666,13 +669,13 @@ func _test_sim_orders() -> void:
 	_gs.week_events = [card]
 	await _hub()
 	var before: int = _gs.season.round_index
-	var sim := current_scene.find_child("SimRound", true, false) as Button
+	var sim := Hub.sim_button(self, null, true) as Button
 	_check(sim != null, "the hub has Sim the week")
 	if sim != null:
 		why = await Tap.tap(sim)
 		await _settle(6)
 		_check(why == "" and _gs.season.round_index == before, "Sim the week stops for the card: no round played (%s)" % why)
-		var stop := current_scene.find_child("SimStopped", true, false) as Control
+		var stop := Hub.sim_stopped(self, null, true) as Control
 		_check(stop != null and stop.is_visible_in_tree(), "the card opens and says why the week waits")
 	_router.handle_back()
 	await _settle(4)

@@ -7,6 +7,9 @@ extends RefCounted
 const Tap := preload("res://tests/tap.gd")
 const Ran := preload("res://tests/functions_ran.gd")
 
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var tree: SceneTree
 var root: Window
@@ -130,7 +133,7 @@ func _test_the_card_on_a_phone(vignettes: bool) -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	(m.find_child("StartQuarter", true, false) as Button).emit_signal("pressed")
+	(Match.start_button(_tree(), m, true) as Button).emit_signal("pressed")
 	await _settle()
 	m.get("_pitch").pause()
 	var sim: MatchSim = _state.pending_sim
@@ -149,12 +152,12 @@ func _test_the_card_on_a_phone(vignettes: bool) -> void:
 			"MatchSim asks the two-move call (%s)" % tag)
 	m.call("_show_moment")
 	await _settle()
-	var card = m.find_child("MomentCard", true, false)
+	var card = Match.moment_card(_tree(), m, true)
 	_check(card != null, "The call card opens (%s)" % tag)
 	if card == null:
 		m.queue_free()
 		return
-	var vig = m.find_child("StoppageVignette", true, false)
+	var vig = Match.stoppage_vignette(_tree(), m, true)
 	if vignettes:
 		# The intended art loaded, not a fallback: the figure sheets at their contract size,
 		# the players dressed in both clubs' guernseys, both sides at the ball-up.
@@ -168,7 +171,7 @@ func _test_the_card_on_a_phone(vignettes: bool) -> void:
 			await tree.process_frame
 	else:
 		_check(vig == null, "Vignettes off: no scene")
-	var buttons := card.find_children("Moment_*", "Button", true, false)
+	var buttons := Match.moment_answers(_tree(), card)
 	_check(buttons.size() == 2, "Exactly two moves to tap (%d)" % buttons.size())
 	# The heading is drawn by the scene when there is one, else it is on the card.
 	var text := _text(card) + (str(vig.title) if vig != null else "")
@@ -209,3 +212,8 @@ func _text(node: Node) -> String:
 		elif n is RichTextLabel:
 			out += (n as RichTextLabel).get_parsed_text() + "\n"
 	return out
+
+
+## The scene tree the screens' getters look in.
+func _tree() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree

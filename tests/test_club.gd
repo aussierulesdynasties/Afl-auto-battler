@@ -3,6 +3,9 @@ const Ovr := preload("res://tests/ovr.gd")
 ## The board, morale and the weekly event card. Run through
 ## tests/run_club_tests.gd.
 
+## The screens' controls, by name, in one place (tests/screens).
+const Coaching := preload("res://tests/screens/coaching.gd")
+
 var failures: Array[String] = []
 var checks := 0
 
@@ -2432,7 +2435,7 @@ func _test_board_goal_said_aloud() -> void:
 	# The Coaching board says it aloud, under the goal.
 	var cs = load("res://scripts/ui/CoachingScene.gd").new()
 	var panel: Control = cs._board()
-	var why: Label = panel.find_child("BoardGoalWhy", true, false) if panel != null else null
+	var why: Label = Coaching.board_goal_why(_tree(), panel, true) if panel != null else null
 	_check(why != null and why.text == GameState.board_goal_reason() and why.text.contains("on paper"),
 			"The Coaching board shows where the list ranks (%s)" % (why.text if why != null else "missing"))
 	if panel != null:
@@ -2476,3 +2479,8 @@ func _test_promised_game_named_side() -> void:
 	GameState.week_events = []
 	_advance_mine()
 	_check(GameState.last_side.has(str(kid["id"])), "...and he plays that game")
+
+
+## The scene tree the screens' getters look in.
+func _tree() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree

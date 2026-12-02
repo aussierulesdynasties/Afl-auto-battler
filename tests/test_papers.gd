@@ -9,6 +9,9 @@ const Ovr := preload("res://tests/ovr.gd")
 
 const Tap := preload("res://tests/tap.gd")
 
+## The screens' controls, by name, in one place (tests/screens).
+const PreSeasonScreen := preload("res://tests/screens/preseason.gd")
+
 var failures: Array[String] = []
 var checks := 0
 
@@ -875,29 +878,29 @@ func _test_screen() -> void:
 	Router.go("hub")
 	await _frames(tree, 8)
 	var scene := tree.current_scene as Control
-	_check(scene != null and scene.name == "PreSeasonScene" and _label(scene, "PreSeasonHero") == "The papers",
+	_check(scene != null and scene.name == "PreSeasonScene" and _label(scene, PreSeasonScreen.hero(tree, scene, true)) == "The papers",
 			"With the papers waiting, the game opens on the papers")
-	_check(scene.find_child("PapersTitle", true, false) != null and _label(scene, "PapersTitle").contains("13th"),
+	_check(PreSeasonScreen.papers_title(tree, scene, true) != null and _label(scene, PreSeasonScreen.papers_title(tree, scene, true)).contains("13th"),
 			"The story's headline is on the page")
-	var rows := scene.find_children("PapersRow_*", "HBoxContainer", true, false)
+	var rows := PreSeasonScreen.papers_rows(tree, scene, true)
 	_check(rows.size() == GameState.season.clubs.size(), "The ladder lists every club")
 	var all := true
 	for i in range(3):
-		all = all and scene.find_child("Papers_%d" % i, true, false) != null \
-				and scene.find_child("PapersGain_%d" % i, true, false) != null \
-				and scene.find_child("PapersCost_%d" % i, true, false) != null
+		all = all and PreSeasonScreen.papers_answer(tree, i, scene, true) != null \
+				and PreSeasonScreen.papers_gain(tree, i, scene, true) != null \
+				and PreSeasonScreen.papers_cost(tree, i, scene, true) != null
 	_check(all, "Each of the three answers shows a Gain line and a Cost line")
-	_check(scene.find_child("PapersSilence", true, false) != null and _label(scene, "PapersSilence").contains("Say nothing"),
+	_check(PreSeasonScreen.papers_silence(tree, scene, true) != null and _label(scene, PreSeasonScreen.papers_silence(tree, scene, true)).contains("Say nothing"),
 			"Saying nothing says what it costs")
 	var board0 := GameState.board_confidence()
-	_check(await _tap(scene.find_child("Papers_2", true, false), "Talk the club up"),
+	_check(await _tap(PreSeasonScreen.papers_answer(tree, 2, scene, true), "Talk the club up"),
 			"A finger's tap answers the papers")
 	_check(int(GameState.papers_record()["claim"]) > 0 and GameState.board_confidence() > board0,
 			"...and the answer lands")
 	scene = tree.current_scene as Control
-	_check(scene.find_child("Papers_0", true, false) == null and _label(scene, "PapersResult").begins_with("You tell the press"),
+	_check(PreSeasonScreen.papers_answer(tree, 0, scene, true) == null and _label(scene, PreSeasonScreen.papers_result(tree, scene, true)).begins_with("You tell the press"),
 			"Once answered, the buttons give way to what you said")
-	_check(await _tap(scene.find_child("PreSeasonGo", true, false), "On to Round 1"),
+	_check(await _tap(PreSeasonScreen.go_button(tree, scene, true), "On to Round 1"),
 			"A finger's tap goes on to Round 1")
 	await _frames(tree, 6)
 	_check(not GameState.preseason_active() and Router.current() == "hub", "...and the hub is next")
@@ -909,7 +912,7 @@ func _test_screen() -> void:
 	await _frames(tree, 8)
 	scene = tree.current_scene as Control
 	var who: Dictionary = GameState.list_player(str(GameState.papers_record()["pid"]))
-	var head := scene.find_child("PapersTitle", true, false) as Control
+	var head := PreSeasonScreen.papers_title(tree, scene, true) as Control
 	_check(head is RichTextLabel and NameInk.plain(head).contains(GameDB.player_display_name(who))
 			and (head as RichTextLabel).text.contains("[color="),
 			"The breakout's name in the headline is in his club's colour (%s: %s)" % [
@@ -922,10 +925,10 @@ func _test_screen() -> void:
 	Router.go("hub")
 	await _frames(tree, 8)
 	scene = tree.current_scene as Control
-	_check(scene.find_child("PapersTitle", true, false) != null and scene.find_child("PapersLadder", true, false) != null,
+	_check(PreSeasonScreen.papers_title(tree, scene, true) != null and PreSeasonScreen.papers_ladder(tree, scene, true) != null,
 			"A wide screen shows the story and the ladder together")
-	var last_row := scene.find_child("PapersRow_17", true, false) as Control
-	var foot := scene.find_child("PreSeasonGo", true, false) as Control
+	var last_row := PreSeasonScreen.papers_row(tree, 17, scene, true) as Control
+	var foot := PreSeasonScreen.go_button(tree, scene, true) as Control
 	_check(last_row != null and foot != null and last_row.get_global_rect().end.y <= foot.global_position.y,
 			"On a PC all 18 clubs of the ladder are in view above the footer, no scrolling")
 	# Every club's power-ranking blurb, whole, on a phone and on a PC of either
@@ -947,12 +950,12 @@ func _test_screen() -> void:
 			var what := "%s at %dx%d" % [club, size.x, size.y]
 			var order: Array = GameState.papers_record().get("order", [])
 			var blurbs := GameState.papers_blurbs()
-			var page := scene.find_child("PreSeasonPage", true, false) as Control
+			var page := PreSeasonScreen.page(tree, scene, true) as Control
 			var view := (page.get_parent() as Control).get_global_rect()
 			var missing: Array = []
 			var hidden: Array = []
 			for i in range(order.size()):
-				var note := scene.find_child("PapersBlurb_%d" % i, true, false) as Label
+				var note := PreSeasonScreen.papers_blurb(tree, i, scene, true) as Label
 				var want := str(blurbs.get(str(order[i]), ""))
 				if note == null or want == "" or note.text != want or note.clip_text or note.max_lines_visible >= 0:
 					missing.append(str(order[i]))
@@ -974,7 +977,7 @@ func _test_screen() -> void:
 			_check(page.get_global_rect().end.y <= view.end.y + slack,
 					"On a PC the papers page fits the window (within %d px at 1280x720), %s (page ends %d, window %d)"
 					% [int(slack), what, int(page.get_global_rect().end.y), int(view.end.y)])
-			var cols := scene.find_child("PapersLadderColumns", true, false) as Control
+			var cols := PreSeasonScreen.papers_ladder_columns(tree, scene, true) as Control
 			var widths_ok := cols != null and cols.get_child_count() == 3
 			for c in (cols.get_children() if cols != null else []):
 				widths_ok = widths_ok and (c as Control).get_child_count() > 0 and (c as Control).size.x >= 180.0
@@ -996,6 +999,6 @@ func _tap(b: Control, what: String) -> bool:
 	return why == ""
 
 
-func _label(scene: Node, node_name: String) -> String:
-	var l := scene.find_child(node_name, true, false) as Control if scene != null else null
+func _label(scene: Node, c: Control) -> String:
+	var l := c if scene != null else null
 	return NameInk.plain(l) if l != null else ""

@@ -5,6 +5,9 @@ const Ovr := preload("res://tests/ovr.gd")
 ## still shared, so the next round plays out identically either way.
 ## Run through tests/run_save_tests.gd (which points saves at a test file).
 
+## The screens' controls, by name, in one place (tests/screens).
+const MainMenu := preload("res://tests/screens/main_menu.gd")
+
 var failures: Array[String] = []
 var checks := 0
 
@@ -687,9 +690,9 @@ func _test_unreadable_save_says_why() -> void:
 	var main: Control = load("res://scenes/Main.tscn").instantiate()
 	var tree := Engine.get_main_loop() as SceneTree
 	tree.root.add_child(main)   # _ready builds the menu
-	var line := main.find_child("SaveProblem", true, false) as Label
+	var line := MainMenu.save_problem(tree, true, main) as Label
 	_check(line != null and line.visible and line.text == why, "The main menu shows it")
-	_check(main.find_child("ContinueCareer", true, false) == null, "...with no Continue to a save that will not open")
+	_check(MainMenu.continue_button(tree, true, main) == null, "...with no Continue to a save that will not open")
 	tree.root.remove_child(main)
 	main.free()
 	GameState.delete_saved_career()

@@ -8,6 +8,10 @@ extends SceneTree
 const Tap := preload("res://tests/tap.gd")
 const BENJI_ID := "D2026_50"
 
+## The screens' controls, by name, in one place (tests/screens).
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var _state: Node
 var _rel
 var _sheet_script
@@ -138,7 +142,7 @@ func _test_relations() -> void:
 	# The profile: line shown, and a real tap on the relative opens his own profile.
 	var sheet: Control = _sheet_script.open(host, benji)
 	await _settle()
-	var tie: Control = sheet.find_child("FamilyTie_0", true, false)
+	var tie: Control = Sheets.profile_family_tie(self, 0, sheet, true)
 	_check(tie != null, "Benji's profile has the relative as a button")
 	if tie != null:
 		var why: String = await Tap.tap(tie)
@@ -151,7 +155,7 @@ func _test_relations() -> void:
 	await _settle()
 	var plain: Control = _sheet_script.open(host, nobody)
 	await _settle()
-	_check(plain.find_child("FamilyTies", true, false) == null, "No family line on a profile without a tie")
+	_check(Sheets.profile_family_ties(self, plain, true) == null, "No family line on a profile without a tie")
 	plain.queue_free()
 
 	# The draft card, under the Ranked line.
@@ -164,8 +168,8 @@ func _test_relations() -> void:
 	await _settle()
 	ui.call("_open_player", BENJI_ID)
 	await _settle()
-	var card: Control = ui.find_child("PlayerDetail", true, false)
-	var ft: Control = card.find_child("FamilyTies", true, false) if card != null else null
+	var card: Control = DraftBoard.detail(self, ui, true)
+	var ft: Control = DraftBoard.detail_family_ties(self, card, true) if card != null else null
 	_check(ft != null, "Benji's draft card has the family line")
 	if ft != null:
 		var body := ft.get_parent()
@@ -180,8 +184,8 @@ func _test_relations() -> void:
 	await _settle()
 	ui.call("_open_player", str(_state.draft.pool[0]["id"]))
 	await _settle()
-	var card1: Control = ui.find_child("PlayerDetail", true, false)
-	_check(card1 != null and card1.find_child("FamilyTies", true, false) == null,
+	var card1: Control = DraftBoard.detail(self, ui, true)
+	_check(card1 != null and DraftBoard.detail_family_ties(self, card1, true) == null,
 			"A draft card with no tie has no family line")
 
 	# Inside a career: a prospect still in the draft pool keeps his note, and a

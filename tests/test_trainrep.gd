@@ -11,6 +11,10 @@ var checks := 0
 var failures: Array[String] = []
 
 const Tap := preload("res://tests/tap.gd")
+const Training := preload("res://tests/screens/training.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Press := preload("res://tests/screens/press.gd")
+const Hub := preload("res://tests/screens/hub.gd")
 const SUITE_SEED := 2027
 const SIZES := [Vector2i(390, 844), Vector2i(1280, 720)]
 
@@ -285,44 +289,44 @@ func _test_taps(size: Vector2i) -> void:
 	_rounds(1)
 	GameState.skip_media_conference()
 	var hub := await _hub()
-	_check(hub.find_child("TrainingReportCard", true, false) == null, "%s: no report line on the hub" % tag)
-	var sheet := hub.find_child("TrainingReportSheet", true, false)
+	_check(Hub.training_report_card(_tree, hub, true) == null, "%s: no report line on the hub" % tag)
+	var sheet := Training.report(_tree, hub, true)
 	_check(sheet != null, "%s: the new report opens over the hub" % tag)
 	if sheet == null:
 		return
 	_check(not TrainingReport.hub_due(GameState), "%s: it counts as read once it opens" % tag)
 	var risers: Array = GameState.training_report["risers"]
 	var rid := str(risers[0]["id"]) if not risers.is_empty() else ""
-	var name_b: Control = sheet.find_child("Name_" + rid, true, false) if rid != "" else null
+	var name_b: Control = Training.report_name(_tree, rid, sheet, true) if rid != "" else null
 	_check(name_b != null, "%s: the top riser is on the sheet" % tag)
 	if name_b != null:
 		_check(_on_screen(name_b, size), "%s: his name is on screen" % tag)
 		_check(await Tap.tap(name_b) == "", "%s: a finger taps his name" % tag)
 		await _settle(4)
-		_check(hub.find_child("PlayerProfile", true, false) != null, "%s: his profile opens" % tag)
+		_check(Sheets.profile(_tree, hub, true) != null, "%s: his profile opens" % tag)
 		Router.handle_back()
 		await _settle(3)
-		_check(hub.find_child("PlayerProfile", true, false) == null, "%s: Back closes the profile" % tag)
-		_check(hub.find_child("TrainingReportSheet", true, false) != null, "%s: and leaves the report" % tag)
-	var close: Control = hub.find_child("TrainingReportClose", true, false)
+		_check(Sheets.profile(_tree, hub, true) == null, "%s: Back closes the profile" % tag)
+		_check(Training.report(_tree, hub, true) != null, "%s: and leaves the report" % tag)
+	var close: Control = Training.report_close_button(_tree, hub, true)
 	_check(close != null and _on_screen(close, size), "%s: Close is on screen" % tag)
 	_check(await Tap.tap(close) == "", "%s: a finger taps Close" % tag)
 	await _settle(3)
-	_check(hub.find_child("TrainingReportSheet", true, false) == null, "%s: Close closes it" % tag)
+	_check(Training.report(_tree, hub, true) == null, "%s: Close closes it" % tag)
 	await _settle(6)
-	_check(hub.find_child("TrainingReportSheet", true, false) == null, "%s: it does not open again this visit" % tag)
+	_check(Training.report(_tree, hub, true) == null, "%s: it does not open again this visit" % tag)
 	hub = await _hub()
-	_check(hub.find_child("TrainingReportSheet", true, false) == null, "%s: nor on the next visit" % tag)
+	_check(Training.report(_tree, hub, true) == null, "%s: nor on the next visit" % tag)
 	# Android Back on an unread one.
 	GameState.training_report["dismissed"] = false
 	hub = await _hub()
-	_check(hub.find_child("TrainingReportSheet", true, false) != null, "%s: an unread report opens" % tag)
+	_check(Training.report(_tree, hub, true) != null, "%s: an unread report opens" % tag)
 	Router.handle_back()
 	await _settle(3)
-	_check(hub.find_child("TrainingReportSheet", true, false) == null and _tree.current_scene == hub, "%s: Android Back closes the report and stays on the hub" % tag)
+	_check(Training.report(_tree, hub, true) == null and _tree.current_scene == hub, "%s: Android Back closes the report and stays on the hub" % tag)
 	GameState.training_report["dismissed"] = false
 	hub = await _hub()
-	sheet = hub.find_child("TrainingReportSheet", true, false)
+	sheet = Training.report(_tree, hub, true)
 	var rt := TrainingReport.retrain_list(GameState, GameState.training_report)
 	var entries: Array = rt["entries"]
 	_check(not entries.is_empty(), "%s: somebody can retrain" % tag)
@@ -331,26 +335,26 @@ func _test_taps(size: Vector2i) -> void:
 		var id0 := str(entries[0]["id"])
 		var key0 := str(entries[0]["keys"][0])
 		var word0 := str(entries[0]["jobs"][0])
-		var row: Control = sheet.find_child("Retrain_" + id0, true, false)
+		var row: Control = Training.report_retrain(_tree, id0, sheet, true)
 		# Director, 2026-11-12: "i cant find the button to retrain them". Each
 		# position he could learn is a button on the report, worded as the
 		# choice it leads to.
-		var nb: Control = row.find_child("Name_" + id0, true, false) if row != null else null
-		var rb: Button = row.find_child("LearnGo_" + key0, true, false) as Button if row != null else null
+		var nb: Control = Training.report_name(_tree, id0, row, true) if row != null else null
+		var rb: Button = Training.report_learn(_tree, key0, row, true) as Button if row != null else null
 		_check(rb != null, "%s: the report has a Learn button beside the player who can learn a position" % tag)
 		_check(rb == null or rb.text.begins_with("Learn " + word0), "%s: it reads \"Learn %s\"" % [tag, word0])
 		_check(rb == null or rb.size.y >= 44, "%s: it is a thumb tall" % tag)
 		var all_have := true
 		for e in entries:
-			var er: Node = sheet.find_child("Retrain_" + str(e["id"]), true, false)
+			var er: Node = Training.report_retrain(_tree, str(e["id"]), sheet, true)
 			for k in e["keys"]:
-				if er == null or er.find_child("LearnGo_" + str(k), true, false) == null:
+				if er == null or Training.report_learn(_tree, str(k), er, true) == null:
 					all_have = false
 		_check(all_have, "%s: every player the report names has a Learn button for every position it names" % tag)
 		if nb != null:
 			_check(await Tap.tap(nb) == "", "%s: a finger taps his name" % tag)
 			await _settle(4)
-			_check(hub.find_child("PlayerProfile", true, false) != null, "%s: his name opens his profile, as every name on the report does" % tag)
+			_check(Sheets.profile(_tree, hub, true) != null, "%s: his name opens his profile, as every name on the report does" % tag)
 			Router.handle_back()
 			await _settle(3)
 		if rb != null:
@@ -360,17 +364,17 @@ func _test_taps(size: Vector2i) -> void:
 			await _settle(6)
 			var tr := _tree.current_scene
 			_check(Router.current() == "training", "%s: it opens Training" % tag)
-			var grid: Node = tr.find_child("PlayerLearn", true, false)
+			var grid: Node = Training.learn_picker(_tree, tr, true)
 			_check(grid != null, "%s: on his new-position choices" % tag)
 			var learn_b: Button = grid.find_child("PlayerLearn_" + GameState.LEARN_PREFIX + key0, false, false) as Button if grid != null else null
 			# On a PC the choices are a stat sheet (row 171): the words sit in the
 			# row's SheetWords line and the button itself has no text.
 			var shown_w := ""
 			if learn_b != null:
-				var sw := learn_b.find_child("SheetWords", true, false) as Label
+				var sw := Training.sheet_words(_tree, learn_b, true) as Label
 				shown_w = sw.text if sw != null else learn_b.text
 			_check(shown_w == "Learn " + word0, "%s: his \"Learn %s\" choice is there (reads \"%s\")" % [tag, word0, shown_w])
-			var cost: Control = tr.find_child("LearnCost", true, false)
+			var cost: Control = Training.learn_cost(_tree, tr, true)
 			_check(cost != null, "%s: what learning costs is said before the tap" % tag)
 			if learn_b != null:
 				var r := learn_b.get_global_rect()
@@ -383,20 +387,20 @@ func _test_taps(size: Vector2i) -> void:
 	if Router.current() != "training":
 		Router.go("training")
 		await _settle(8)
-	var link := _tree.current_scene.find_child("TrainingReportLink", true, false)
+	var link := Training.report_link(_tree, null, true)
 	if link == null:
 		Router.handle_back()
 		await _settle(6)
-		link = _tree.current_scene.find_child("TrainingReportLink", true, false)
+		link = Training.report_link(_tree, null, true)
 	_check(link != null, "%s: Training keeps the read report" % tag)
 	if link != null:
 		_check(_on_screen(link, size), "%s: its line is on screen" % tag)
 		_check(await Tap.tap(link) == "", "%s: a finger taps the line" % tag)
 		await _settle(4)
-		_check(_tree.current_scene.find_child("TrainingReportSheet", true, false) != null, "%s: the line opens the report" % tag)
+		_check(Training.report(_tree, null, true) != null, "%s: the line opens the report" % tag)
 		Router.handle_back()
 		await _settle(3)
-		_check(_tree.current_scene.find_child("TrainingReportSheet", true, false) == null, "%s: Back closes it in Training" % tag)
+		_check(Training.report(_tree, null, true) == null, "%s: Back closes it in Training" % tag)
 
 
 ## The club already runs its two projects: the report still names who could
@@ -424,24 +428,24 @@ func _test_retrain_full(size: Vector2i) -> void:
 		return
 	GameState.training_report["dismissed"] = false
 	var hub := await _hub()
-	var sheet := hub.find_child("TrainingReportSheet", true, false)
-	_check(sheet != null and sheet.find_child("ReportRetrainFull", true, false) != null, "%s: the report says two are already learning" % tag)
+	var sheet := Training.report(_tree, hub, true)
+	_check(sheet != null and Training.report_retrain_full(_tree, sheet, true) != null, "%s: the report says two are already learning" % tag)
 	if sheet == null:
 		return
 	var id0 := str(entries[0]["id"])
-	var rb: Control = sheet.find_child("LearnGo_" + str(entries[0]["keys"][0]), true, false)
-	var row: Node = sheet.find_child("Retrain_" + id0, true, false)
+	var rb: Control = Training.report_learn(_tree, str(entries[0]["keys"][0]), sheet, true)
+	var row: Node = Training.report_retrain(_tree, id0, sheet, true)
 	if row != null:
-		rb = row.find_child("LearnGo_" + str(entries[0]["keys"][0]), true, false)
+		rb = Training.report_learn(_tree, str(entries[0]["keys"][0]), row, true)
 	_check(rb != null and await Tap.tap(rb) == "", "%s: a finger taps his Learn button" % tag)
 	for i in range(60):
 		await _tree.process_frame
 	await _settle(6)
 	var tr := _tree.current_scene
 	_check(Router.current() == "training", "%s: it opens Training" % tag)
-	var full: Label = tr.find_child("LearnFull", true, false) as Label
+	var full: Label = Training.learn_full(_tree, tr, true) as Label
 	_check(full != null, "%s: his page says why he cannot start yet" % tag)
-	_check(tr.find_child("PlayerLearn", true, false) == null, "%s: and offers no choice it would refuse" % tag)
+	_check(Training.learn_picker(_tree, tr, true) == null, "%s: and offers no choice it would refuse" % tag)
 	if full != null:
 		var named := 0
 		for q in GameState.my_list:
@@ -460,8 +464,8 @@ func _test_after_results(size: Vector2i) -> void:
 	_skip_rounds(3)
 	GameState.skip_media_conference()
 	var hub := await _hub()
-	_check(hub.find_child("TrainingReportSheet", true, false) == null, "%s: no report before round 4" % tag)
-	var sim: Control = hub.find_child("SimRound", true, false)
+	_check(Training.report(_tree, hub, true) == null, "%s: no report before round 4" % tag)
+	var sim: Control = Hub.sim_button(_tree, hub, true)
 	_check(sim != null, "%s: Sim the week is there" % tag)
 	if sim == null:
 		return
@@ -470,19 +474,19 @@ func _test_after_results(size: Vector2i) -> void:
 	await _settle(2)
 	_check(await Tap.tap(sim) == "", "%s: a finger taps Sim the week" % tag)
 	await _settle(4)
-	var go: Control = hub.find_child("SimConfirmGo", true, false)
+	var go: Control = Hub.sim_confirm_go(_tree, hub, true)
 	if go != null:
 		_check(await Tap.tap(go) == "", "%s: a finger confirms the sim" % tag)
 	for i in range(40):
 		await _tree.process_frame
 	_check(not GameState.training_report.is_empty(), "%s: the round lands the report" % tag)
-	_check(hub.find_child("RoundResults", true, false) != null, "%s: the round's results open" % tag)
-	_check(hub.find_child("TrainingReportSheet", true, false) == null, "%s: the report waits behind them" % tag)
+	_check(Hub.round_results(_tree, hub, true) != null, "%s: the round's results open" % tag)
+	_check(Training.report(_tree, hub, true) == null, "%s: the report waits behind them" % tag)
 	GameState.skip_media_conference()
-	_check(await Tap.tap(hub.find_child("ResultsContinue", true, false)) == "", "%s: a finger taps Continue" % tag)
+	_check(await Tap.tap(Hub.results_continue(_tree, hub, true)) == "", "%s: a finger taps Continue" % tag)
 	await _settle(6)
-	_check(hub.find_child("RoundResults", true, false) == null, "%s: the results close" % tag)
-	_check(hub.find_child("TrainingReportSheet", true, false) != null, "%s: then the report opens" % tag)
+	_check(Hub.round_results(_tree, hub, true) == null, "%s: the results close" % tag)
+	_check(Training.report(_tree, hub, true) != null, "%s: then the report opens" % tag)
 
 
 ## A new club card and a new report in the same visit: the card first, the
@@ -495,17 +499,17 @@ func _test_after_event_card(size: Vector2i) -> void:
 	GameState.event_sheets = true
 	GameState.week_events = [GameState.story_card("members_open_training")]
 	var hub := await _hub()
-	_check(hub.find_child("EventSheet", true, false) != null, "%s: the new card opens first" % tag)
-	_check(hub.find_child("TrainingReportSheet", true, false) == null, "%s: the report waits behind it" % tag)
+	_check(Hub.event_sheet(_tree, hub, true) != null, "%s: the new card opens first" % tag)
+	_check(Training.report(_tree, hub, true) == null, "%s: the report waits behind it" % tag)
 	_check(TrainingReport.hub_due(GameState), "%s: and is still unread" % tag)
-	var later: Control = hub.find_child("EventLater", true, false)
+	var later: Control = Hub.event_later(_tree, hub, true)
 	_check(later != null, "%s: the card offers Later" % tag)
 	if later == null:
 		return
 	_check(await Tap.tap(later) == "", "%s: a finger taps Later" % tag)
 	await _settle(4)
-	_check(hub.find_child("EventSheet", true, false) == null, "%s: the card closes" % tag)
-	_check(hub.find_child("TrainingReportSheet", true, false) != null, "%s: then the report opens" % tag)
+	_check(Hub.event_sheet(_tree, hub, true) == null, "%s: the card closes" % tag)
+	_check(Training.report(_tree, hub, true) != null, "%s: then the report opens" % tag)
 
 
 ## Android Back on the round's results: the report still opens after them.
@@ -515,7 +519,7 @@ func _test_after_results_back(size: Vector2i) -> void:
 	_skip_rounds(3)
 	GameState.skip_media_conference()
 	var hub := await _hub()
-	var sim: Control = hub.find_child("SimRound", true, false)
+	var sim: Control = Hub.sim_button(_tree, hub, true)
 	_check(sim != null, "%s: Sim the week is there" % tag)
 	if sim == null:
 		return
@@ -524,19 +528,19 @@ func _test_after_results_back(size: Vector2i) -> void:
 	await _settle(2)
 	_check(await Tap.tap(sim) == "", "%s: a finger taps Sim the week" % tag)
 	await _settle(4)
-	var go: Control = hub.find_child("SimConfirmGo", true, false)
+	var go: Control = Hub.sim_confirm_go(_tree, hub, true)
 	if go != null:
 		_check(await Tap.tap(go) == "", "%s: a finger confirms the sim" % tag)
 	for i in range(40):
 		await _tree.process_frame
-	_check(hub.find_child("RoundResults", true, false) != null, "%s: the round's results open" % tag)
-	_check(hub.find_child("TrainingReportSheet", true, false) == null, "%s: the report waits behind them" % tag)
+	_check(Hub.round_results(_tree, hub, true) != null, "%s: the round's results open" % tag)
+	_check(Training.report(_tree, hub, true) == null, "%s: the report waits behind them" % tag)
 	GameState.skip_media_conference()
 	Router.handle_back()
 	await _settle(6)
 	_check(_tree.current_scene == hub, "%s: Back stays on the hub" % tag)
-	_check(hub.find_child("RoundResults", true, false) == null, "%s: Back closes the results" % tag)
-	_check(hub.find_child("TrainingReportSheet", true, false) != null, "%s: then the report opens" % tag)
+	_check(Hub.round_results(_tree, hub, true) == null, "%s: Back closes the results" % tag)
+	_check(Training.report(_tree, hub, true) != null, "%s: then the report opens" % tag)
 
 
 ## The usual way a report lands: a match played, then the press conference on
@@ -552,9 +556,9 @@ func _test_after_press(size: Vector2i) -> void:
 	var scene := await _hub()
 	await _settle(30)
 	scene = _tree.current_scene
-	_check(scene.find_child("MediaConference", true, false) != null or scene.name == "MediaConference", "%s: the press conference comes first (%s)" % [tag, scene.name])
+	_check(Press.conference(_tree, scene, true) != null or scene.name == "MediaConference", "%s: the press conference comes first (%s)" % [tag, scene.name])
 	_check(TrainingReport.hub_due(GameState), "%s: the report is still unread" % tag)
-	var skip: Control = scene.find_child("MediaTopSkip", true, false)
+	var skip: Control = Press.top_skip(_tree, scene, true)
 	_check(skip != null, "%s: Skip is there" % tag)
 	if skip == null:
 		return
@@ -564,12 +568,12 @@ func _test_after_press(size: Vector2i) -> void:
 	await _settle(10)
 	var hub := _tree.current_scene
 	_check(Router.current() == "hub", "%s: back on the hub (%s)" % [tag, Router.current()])
-	var sheet := hub.find_child("TrainingReportSheet", true, false)
+	var sheet := Training.report(_tree, hub, true)
 	_check(sheet != null, "%s: then the report opens" % tag)
 	if sheet != null:
-		_check(await Tap.tap(hub.find_child("TrainingReportClose", true, false)) == "", "%s: a finger taps Close" % tag)
+		_check(await Tap.tap(Training.report_close_button(_tree, hub, true)) == "", "%s: a finger taps Close" % tag)
 		await _settle(3)
-		_check(hub.find_child("TrainingReportSheet", true, false) == null, "%s: Close closes it" % tag)
+		_check(Training.report(_tree, hub, true) == null, "%s: Close closes it" % tag)
 
 
 ## A sit-down in the same visit: the sit-down first, the report after Done.
@@ -580,15 +584,15 @@ func _test_after_sit_down(size: Vector2i) -> void:
 	GameState.skip_media_conference()
 	GameState.backing_talk = {"player_id": str(GameState.my_list[0]["id"]), "title": "Sit-down", "lines": ["He took it well."]}
 	var hub := await _hub()
-	_check(hub.find_child("BackingTalk", true, false) != null, "%s: the sit-down opens first" % tag)
-	_check(hub.find_child("TrainingReportSheet", true, false) == null, "%s: the report waits behind it" % tag)
-	var done: Control = hub.find_child("BackingTalkDone", true, false)
+	_check(Hub.backing_talk(_tree, hub, true) != null, "%s: the sit-down opens first" % tag)
+	_check(Training.report(_tree, hub, true) == null, "%s: the report waits behind it" % tag)
+	var done: Control = Hub.backing_talk_done(_tree, hub, true)
 	if done == null:
 		return
 	_check(await Tap.tap(done) == "", "%s: a finger taps Done" % tag)
 	await _settle(4)
-	_check(hub.find_child("BackingTalk", true, false) == null, "%s: the sit-down closes" % tag)
-	_check(hub.find_child("TrainingReportSheet", true, false) != null, "%s: then the report opens" % tag)
+	_check(Hub.backing_talk(_tree, hub, true) == null, "%s: the sit-down closes" % tag)
+	_check(Training.report(_tree, hub, true) != null, "%s: then the report opens" % tag)
 
 
 ## The carnival in the same visit: the carnival first, the report after Done.
@@ -600,12 +604,12 @@ func _test_after_carnival(size: Vector2i) -> void:
 	GameState.midseason = {"year": GameState.season_year, "carnival_seen": false,
 			"carnival": [{"name": "Riley Bowman", "pos": "midfielder", "state": "Vic Metro"}]}
 	var hub := await _hub()
-	_check(hub.find_child("CarnivalWeek", true, false) != null, "%s: the carnival opens first" % tag)
-	_check(hub.find_child("TrainingReportSheet", true, false) == null, "%s: the report waits behind it" % tag)
-	var done: Control = hub.find_child("CarnivalDone", true, false)
+	_check(Hub.carnival_week(_tree, hub, true) != null, "%s: the carnival opens first" % tag)
+	_check(Training.report(_tree, hub, true) == null, "%s: the report waits behind it" % tag)
+	var done: Control = Hub.carnival_done(_tree, hub, true)
 	if done == null:
 		return
 	_check(await Tap.tap(done) == "", "%s: a finger taps Done" % tag)
 	await _settle(4)
-	_check(hub.find_child("CarnivalWeek", true, false) == null, "%s: the carnival closes" % tag)
-	_check(hub.find_child("TrainingReportSheet", true, false) != null, "%s: then the report opens" % tag)
+	_check(Hub.carnival_week(_tree, hub, true) == null, "%s: the carnival closes" % tag)
+	_check(Training.report(_tree, hub, true) != null, "%s: then the report opens" % tag)

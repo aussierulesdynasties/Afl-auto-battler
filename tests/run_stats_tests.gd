@@ -4,6 +4,9 @@ const Ovr := preload("res://tests/ovr.gd")
 ## Season stats (the Stats patch, ROADMAP §1.11): the hub's Season stats
 ## button, every section, and the numbers behind them.
 const Tap := preload("res://tests/tap.gd")
+const Stats := preload("res://tests/screens/stats.gd")
+const HubScreen := preload("res://tests/screens/hub.gd")
+const Review := preload("res://tests/screens/season_review.gd")
 const SUITE_SEED := 2031
 
 var _state: Node
@@ -119,20 +122,20 @@ func _test_intro() -> void:
 	var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 	root.add_child(s)
 	await _settle()
-	var intro: Node = s.find_child("SeasonStatsIntro", true, false)
-	var ok: Button = s.find_child("SeasonStatsIntroOk", true, false)
+	var intro: Node = Stats.intro(self, s, true)
+	var ok: Button = Stats.intro_ok(self, s, true)
 	_check(intro != null and ok != null, "The first visit to Season stats explains it")
 	if ok != null:
 		_check((await Tap.tap(ok)) == "", "Got it takes a tap")
 		await _settle()
-	_check(s.find_child("SeasonStatsIntro", true, false) == null
+	_check(Stats.intro(self, s, true) == null
 			and bool(_state.get_setting("seen_season_stats_intro", false)), "...and closes it for good")
 	s.queue_free()
 	await _settle()
 	var again: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 	root.add_child(again)
 	await _settle()
-	_check(again.find_child("SeasonStatsIntro", true, false) == null, "The next visit goes straight to the stats")
+	_check(Stats.intro(self, again, true) == null, "The next visit goes straight to the stats")
 	again.queue_free()
 	await _settle()
 
@@ -144,8 +147,8 @@ func _test_hub_button() -> void:
 	var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	var b: Button = hub.find_child("SeasonStats", true, false)
-	_check(b != null and hub.find_child("FullLadder", true, false) == null,
+	var b: Button = HubScreen.season_stats(self, hub, true)
+	_check(b != null and HubScreen.full_ladder(self, hub, true) == null,
 			"The hub offers Season stats in place of Full ladder")
 	# Row 84 (T3.Q13, T9.Q29): the hub's nav bar has no Ladder entry.
 	var navs := []
@@ -184,8 +187,7 @@ func _test_ladder_only_in_season_stats(sz: Vector2i) -> void:
 	root.add_child(hub)
 	await _settle()
 	var navs := 0
-	for name in ["HubFooter", "HubFooterWide"]:
-		var row: Node = hub.find_child(name, true, false)
+	for row: Node in [HubScreen.footer(self, hub, true), HubScreen.footer_wide(self, hub, true)]:
 		if row == null:
 			continue
 		for b in row.find_children("*", "Button", true, false):
@@ -193,7 +195,7 @@ func _test_ladder_only_in_season_stats(sz: Vector2i) -> void:
 			_check(not (b as Button).text.to_lower().contains("ladder"),
 					"The hub nav row has no Ladder button (%s: %s)" % [tag, (b as Button).text])
 	_check(navs > 0, "The hub nav row is there to check (%s)" % tag)
-	var link: Button = hub.find_child("SeasonStats", true, false)
+	var link: Button = HubScreen.season_stats(self, hub, true)
 	_check(link != null, "The hub's Ladder heading is there (%s)" % tag)
 	if link != null:
 		var got := await Tap.tap(link)
@@ -203,16 +205,16 @@ func _test_ladder_only_in_season_stats(sz: Vector2i) -> void:
 	_check(s != null and s.scene_file_path == "res://scenes/StatsHubScene.tscn",
 			"The tap opens Season stats (%s)" % tag)
 	if s != null and s.scene_file_path == "res://scenes/StatsHubScene.tscn":
-		var tab: Button = s.find_child("Section_ladder", true, false)
+		var tab: Button = Stats.section_tab(self, "ladder", s, true)
 		_check(tab != null, "Season stats has a Ladder tab (%s)" % tag)
 		if tab != null:
 			var got2 := await Tap.tap(tab)
 			_check(got2 == "", "The Ladder tab takes a real tap (%s: %s)" % [tag, got2])
 			await _settle()
-			tab = s.find_child("Section_ladder", true, false)
+			tab = Stats.section_tab(self, "ladder", s, true)
 			var sb := tab.get_theme_stylebox("normal") as StyleBoxFlat if tab != null else null
 			_check(sb != null and sb.border_width_bottom == 2, "The Ladder tab is the selected one (%s)" % tag)
-			_check(s.find_child("LadderHeader", true, false) != null,
+			_check(Stats.ladder_header(self, s, true) != null,
 					"The ladder shows in Season stats (%s)" % tag)
 	# Leave the tree as it was: no stray Season stats, stack, section or size.
 	if is_instance_valid(hub):
@@ -240,17 +242,17 @@ func _test_ratings_section(sz: Vector2i) -> void:
 	var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 	root.add_child(s)
 	await _settle()
-	var tab: Button = s.find_child("Section_ratings", true, false)
+	var tab: Button = Stats.section_tab(self, "ratings", s, true)
 	_check(tab != null and tab.text == "Ratings" and (await Tap.tap(tab)) == "", "The Ratings tab takes a tap (%s)" % tag)
 	await _settle()
-	var sec: Node = s.find_child("StatsRatings", true, false)
+	var sec: Node = Stats.section(self, "ratings", s, true)
 	_check(sec != null, "Ratings opens (%s)" % tag)
 	if sec == null:
 		s.queue_free()
 		await _settle()
 		return
 	# The list opens with its first rows and adds the rest a batch a frame.
-	var list_node: Node = s.find_child("RatingsList", true, false)
+	var list_node: Node = Stats.ratings_list(self, s, true)
 	var waited := 0
 	while list_node != null and not bool(list_node.get_meta("filled", true)) and waited < 120:
 		await process_frame
@@ -277,7 +279,7 @@ func _test_ratings_section(sz: Vector2i) -> void:
 			club = str(e.get("club", ""))
 		var cg := int((_state.season.ladder.get(club, {}) as Dictionary).get("p", 0))
 		want.append({"id": str(id), "per": total / float(g), "total": total, "q": g * 2 >= cg, "club": club})
-	var rows := s.find_children("RatingRow_*", "Button", true, false)
+	var rows := Stats.rating_rows(self, s, true)
 	_check(rows.size() == want.size() and rows.size() > 100,
 			"Every player who has played is listed (%s: %d of %d)" % [tag, rows.size(), want.size()])
 	var by_id := {}
@@ -307,14 +309,14 @@ func _test_ratings_section(sz: Vector2i) -> void:
 			if float(w["per"]) > last + 0.0001:
 				order_ok = false
 			last = float(w["per"])
-		var pg: Label = r.find_child("PerGame", true, false)
+		var pg: Label = Stats.per_game(self, r, true)
 		if pg == null or pg.text != "%.1f" % float(w["per"]):
 			figs_ok = false
 	_check(order_ok and q_n > 0, "Ranked players first, best rating a game first; the rest after them (%s: %d ranked, %d not)" % [tag, q_n, unq_n])
 	_check(figs_ok, "Each row's figure is his rating points over his games (%s)" % tag)
-	_check(unq_n == 0 or s.find_child("RatingsUnranked", true, false) != null,
+	_check(unq_n == 0 or Stats.ratings_unranked(self, s, true) != null,
 			"The players short of half their club's games sit under their own line (%s)" % tag)
-	var first_rank: Label = rows[0].find_child("Rank", true, false) if not rows.is_empty() else null
+	var first_rank: Label = Stats.rank(self, rows[0], true) if not rows.is_empty() else null
 	_check(first_rank != null and first_rank.text == "1", "The top row is ranked 1 (%s)" % tag)
 	# Your club's rows carry its colour; nobody else's does.
 	var mine_ok := true
@@ -330,11 +332,11 @@ func _test_ratings_section(sz: Vector2i) -> void:
 	_check(mine_ok and mine_n > 0, "Your club's players are highlighted, and only they are (%s: %d)" % [tag, mine_n])
 	# Nothing cut off: the rule line wraps on screen, every label of the first
 	# rows sits inside the screen, and the figures fit their cells.
-	var rule: Label = s.find_child("RatingsRule", true, false)
+	var rule: Label = Stats.ratings_rule(self, s, true)
 	_check(rule != null and rule.get_global_rect().end.x <= sz.x + 1 and rule.get_line_count() >= 1
 			and rule.get_visible_line_count() == rule.get_line_count(), "The ranking rule is said in full at the top (%s)" % tag)
-	var intro: Control = s.find_child("RatingsIntro", true, false)
-	var first_row: Control = s.find_child("RatingsList", true, false)
+	var intro: Control = Stats.ratings_intro(self, s, true)
+	var first_row: Control = Stats.ratings_list(self, s, true)
 	var heading_x: float = (intro.get_child(0).get_child(0) as Control).get_global_rect().position.x if intro != null else -1.0
 	_check(intro != null and first_row != null and heading_x >= (sec as Control).get_global_rect().position.x + 8.0 and heading_x >= 8.0,
 			"The Ratings heading starts inside the page, not on its edge (%s)" % tag)
@@ -346,7 +348,7 @@ func _test_ratings_section(sz: Vector2i) -> void:
 		for l in (r as Node).find_children("*", "Label", true, false):
 			if l.get_global_rect().end.x > sz.x + 1 or l.get_global_rect().position.x < -1:
 				off.append(str(l.name))
-		var pg: Label = (r as Node).find_child("PerGame", true, false)
+		var pg: Label = Stats.per_game(self, (r as Node), true)
 		if pg != null and not _label_fits(pg):
 			off.append("PerGame")
 	_check(off.is_empty(), "Nothing on the Ratings rows is cut off (%s: %s)" % [tag, str(off)])
@@ -354,17 +356,17 @@ func _test_ratings_section(sz: Vector2i) -> void:
 	var club_bad := []
 	for r in rows:
 		var w: Dictionary = by_id.get(str(r.name).trim_prefix("RatingRow_"), {})
-		var cl: Label = (r as Node).find_child("Club", true, false)
+		var cl: Label = Stats.club_label(self, (r as Node), true)
 		var want_club := str(root.get_node("GameDB").club_short(str(w.get("club", ""))))
-		var sl: Label = (r as Node).find_child("Season", true, false)
-		if cl == null or not cl.text.begins_with(want_club) or not _label_fits(cl) or (r as Node).find_child("ClubMark", true, false) == null 				or sl == null or not _label_fits(sl):
+		var sl: Label = Stats.season_label(self, (r as Node), true)
+		if cl == null or not cl.text.begins_with(want_club) or not _label_fits(cl) or Stats.club_mark(self, (r as Node), true) == null 				or sl == null or not _label_fits(sl):
 			club_bad.append(str(r.name))
 	_check(club_bad.is_empty(), "Every row names the player's club in full, with its guernsey, and his games and total in full (%s: %d bad, %s)" % [tag, club_bad.size(), str(club_bad.slice(0, 3))])
 	# A real tap on a row opens his season.
 	if not rows.is_empty():
 		var got: String = await Tap.tap(rows[0])
 		await _settle()
-		_check(got == "" and s.find_child("PlayerStatsSheet", true, false) != null, "A tap on a player opens his season (%s: %s)" % [tag, got])
+		_check(got == "" and Stats.player_sheet(self, s, true) != null, "A tap on a player opens his season (%s: %s)" % [tag, got])
 	s.queue_free()
 	Hub.current = "ladder"
 	await _settle()
@@ -380,23 +382,23 @@ func _test_sections() -> void:
 		if sz.x < 900:
 			var all_in := true
 			for key in ["ladder", "players", "ratings", "awards", "fixture", "coach"]:
-				var tb: Control = s.find_child("Section_" + key, true, false)
+				var tb: Control = Stats.section_tab(self, key, s, true)
 				if tb == null or tb.get_global_rect().end.x > sz.x + 1 or tb.get_global_rect().position.x < -1:
 					all_in = false
-			_check(all_in and s.find_child("SectionStrip", true, false) == null,
+			_check(all_in and Stats.section_strip(self, s, true) == null,
 					"Six short tabs fit one row on a phone, none cut and no sideways scroll (%dx%d)" % [sz.x, sz.y])
-			_check(s.find_child("Section_players", true, false).text == "Players",
+			_check(Stats.section_tab(self, "players", s, true).text == "Players",
 					"...with short names: Players (%dx%d)" % [sz.x, sz.y])
-		_check(s.find_child("Section_trophies", true, false) == null,
+		_check(Stats.section_tab(self, "trophies", s, true) == null,
 				"The trophies are on the club's page now, not a Season stats tab (%dx%d)" % [sz.x, sz.y])
 		for key in ["ladder", "players", "ratings", "awards", "fixture", "coach"]:
-			var t: Button = s.find_child("Section_" + key, true, false)
+			var t: Button = Stats.section_tab(self, key, s, true)
 			_check(t != null, "Season stats has a %s section (%dx%d)" % [key, sz.x, sz.y])
 			if t == null:
 				continue
 			_check((await Tap.tap(t)) == "", "The %s tab takes a tap (%dx%d)" % [key, sz.x, sz.y])
 			await _settle()
-			var body: Node = s.find_child("SectionBody", true, false)
+			var body: Node = Stats.section_body(self, s, true)
 			_check(body != null and body.get_child_count() == 1, "The %s section builds (%dx%d)" % [key, sz.x, sz.y])
 		s.queue_free()
 		await _settle()
@@ -412,18 +414,17 @@ func _test_players_section() -> void:
 	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
 		var tag := "%dx%d" % [sz.x, sz.y]
 		var wide: bool = sz.x >= 900
-		var list_name := "PlayersTable" if wide else "PlayersBoard"
 		root.size = sz
 		SP.reset_view()
 		Hub.current = "players"
 		var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 		root.add_child(s)
 		await _settle()
-		var table: Node = s.find_child(list_name, true, false)
-		var rows := s.find_children("PlayerRow_*", "Button", true, false)
+		var table: Node = Stats.players_table(self, s, true) if wide else Stats.players_board(self, s, true)
+		var rows := Stats.player_rows(self, s, true)
 		_check(table != null and rows.size() == mini(SP.PAGE, (SP.rows() as Array).size()),
 				"Players lists the competition's players, a page at a time (%s, %d rows)" % [tag, rows.size()])
-		_check((s.find_child("PlayersTable", true, false) == null) == (not wide),
+		_check((Stats.players_table(self, s, true) == null) == (not wide),
 				"A phone shows the leaderboard, a wide screen the table (%s)" % tag)
 		# The list is the season book, most disposals first.
 		var cells := _column(s, "disposals")
@@ -431,16 +432,16 @@ func _test_players_section() -> void:
 		var top: Dictionary = SP.sorted_rows()[0]
 		_check(not cells.is_empty() and int(cells[0]) == int(_SB.total(_state.season_stats[top["id"]], "disposals")),
 				"The top row's disposals are his season total (%s)" % tag)
-		var pick: Button = s.find_child("StatPick", true, false)
+		var pick: Button = Stats.stat_pick(self, s, true)
 		_check(pick != null and pick.text == "Disposals", "The stat is chosen by its name (%s: %s)" % [tag, pick.text if pick else "-"])
 		# The stats open as a sheet that scrolls under a finger, with Player
 		# rating in it; a real tap on it ranks by it and closes the sheet.
 		_check(pick != null and (await Tap.tap(pick)) == "", "The stat picker takes a tap (%s)" % tag)
 		await _settle()
-		var stat_sheet: Control = s.find_child("StatSheet", true, false)
+		var stat_sheet: Control = Stats.stat_sheet(self, s, true)
 		var in_scroll := false
-		var pr: Button = stat_sheet.find_child("Stat_rating", true, false) if stat_sheet else null
-		var last_stat: Button = stat_sheet.find_child("Stat_clangers", true, false) if stat_sheet else null
+		var pr: Button = Stats.stat(self, "rating", stat_sheet, true) if stat_sheet else null
+		var last_stat: Button = Stats.stat(self, "clangers", stat_sheet, true) if stat_sheet else null
 		var above: Node = last_stat
 		var sc: ScrollContainer = null
 		while above != null and above != stat_sheet:
@@ -477,16 +478,16 @@ func _test_players_section() -> void:
 			Input.flush_buffered_events()
 			await _settle()
 			moved = sc.scroll_vertical > 0
-			_check(moved and s.find_child("StatSheet", true, false) != null and SP._sort == "disposals",
+			_check(moved and Stats.stat_sheet(self, s, true) != null and SP._sort == "disposals",
 					"A finger's drag scrolls the stat list without picking a stat (%s: %d)" % [tag, sc.scroll_vertical])
 		else:
 			_check(sc != null and wide, "Only a wide screen fits the stat list without scrolling (%s)" % tag)
 		_check(pr != null and (await Tap.tap(pr)) == "", "Player rating takes a tap (%s)" % tag)
 		await _settle()
-		pick = s.find_child("StatPick", true, false)
+		pick = Stats.stat_pick(self, s, true)
 		var by_rating: Array = SP.sorted_rows()
 		# Ranked by Player rating, the list opens on Per game (director, 2026-10-11).
-		var mode_row: Node = s.find_child("StatMode", true, false)
+		var mode_row: Node = Stats.stat_modes(self, s, true)
 		_check(SP._per_game and mode_row != null and mode_row.has_meta("current")
 				and str((mode_row.get_meta("current") as Node).name) == "StatMode_per_game",
 				"Ranked by Player rating, the list opens on Per game (%s)" % tag)
@@ -494,7 +495,7 @@ func _test_players_section() -> void:
 		var points: Dictionary = load("res://scripts/ui/match/MatchNotes.gd").RATING_POINTS
 		for k in points:
 			want += float(points[k]) * float((by_rating[0]["s"] as Dictionary).get(k, 0.0))
-		_check(s.find_child("StatSheet", true, false) == null and pick != null and pick.text == "Player rating"
+		_check(Stats.stat_sheet(self, s, true) == null and pick != null and pick.text == "Player rating"
 				and by_rating.size() > 1 and is_equal_approx(SP.value(by_rating[0], "rating", false), maxf(0.0, want))
 				and SP.value(by_rating[0], "rating", true) >= SP.value(by_rating[1], "rating", true)
 				and SP.value(by_rating[0], "rating", false) > 0.0,
@@ -505,14 +506,14 @@ func _test_players_section() -> void:
 		await _settle()
 		if wide:
 			# Words in the headings, and a real tap on one reverses it.
-			var head: Button = s.find_child("Sort_disposals", true, false)
-			_check(head != null and head.text.begins_with("Disposals") and s.find_child("Sort_efficiency", true, false).text.begins_with("Disposal efficiency")
-					and s.find_child("Sort_kh", true, false) == null,
+			var head: Button = Stats.sort(self, "disposals", s, true)
+			_check(head != null and head.text.begins_with("Disposals") and Stats.sort(self, "efficiency", s, true).text.begins_with("Disposal efficiency")
+					and Stats.sort(self, "kh", s, true) == null,
 					"The table's headings are words, not codes (%s)" % tag)
 			# Each group's name spans its own columns, from the first to the last.
-			var span: Control = s.find_child("PlayersGroup_Disposals", true, false)
-			var first: Control = s.find_child("Sort_disposals", true, false)
-			var last: Control = s.find_child("Sort_efficiency", true, false)
+			var span: Control = Stats.players_group(self, "Disposals", s, true)
+			var first: Control = Stats.sort(self, "disposals", s, true)
+			var last: Control = Stats.sort(self, "efficiency", s, true)
 			_check(span != null and first != null and last != null
 					and absf(span.global_position.x - first.global_position.x) <= 1.0
 					and absf(span.get_global_rect().end.x - last.get_global_rect().end.x) <= 1.0,
@@ -523,40 +524,40 @@ func _test_players_section() -> void:
 			_check(_ascending(cells), "A second tap sorts fewest first (%s)" % tag)
 		else:
 			# His full name, never cut, with his club and games under it.
-			var first_row: Node = s.find_children("PlayerRow_*", "Button", true, false)[0]
-			var nm: Label = first_row.find_child("Name", true, false)
+			var first_row: Node = Stats.player_rows(self, s, true)[0]
+			var nm: Label = Stats.name_label(self, first_row, true)
 			_check(nm != null and nm.text == str(top["name"]) and nm.get_line_count() <= 2,
 					"A row shows the player's full name (%s: %s)" % [tag, nm.text if nm else "-"])
-			var meta := _text(first_row.find_child("Meta", true, false))
+			var meta := _text(Stats.meta(self, first_row, true))
 			_check(meta.contains(str(top["club"])) and meta.contains("game"), "...with his club and games under it (%s: %s)" % [tag, meta])
-			_check(_text(first_row.find_child("Under", true, false)).ends_with("a game"),
+			_check(_text(Stats.under_line(self, first_row, true)).ends_with("a game"),
 					"...and the figure a game under his total (%s)" % tag)
 		# Per game: one toggle, by finger.
-		var pg: Button = s.find_child("StatMode_per_game", true, false)
+		var pg: Button = Stats.stat_mode(self, "per_game", s, true)
 		_check(pg != null and (await Tap.tap(pg)) == "", "Per game takes a tap (%s)" % tag)
 		await _settle()
-		var one: Node = s.find_child("Cell_disposals", true, false)
+		var one: Node = Stats.cell(self, s, "disposals", true)
 		_check(one != null and str(one.text).contains("."), "Per game shows a figure a game (%s: %s)" % [tag, one.text if one else "-"])
-		pg = s.find_child("StatMode_per_game", true, false)
-		var tot: Node = s.find_child("StatMode_total", true, false)
+		pg = Stats.stat_mode(self, "per_game", s, true)
+		var tot: Node = Stats.stat_mode(self, "total", s, true)
 		_check(tot != null and pg != null and tot.get_parent() == pg.get_parent() and str(pg.get_parent().name) == "StatMode",
 				"Totals and per game are one line of words (%s)" % tag)
 		_check(tot != null and (await Tap.tap(tot)) == "", "Totals takes a tap back (%s)" % tag)
 		await _settle()
-		var back: Node = s.find_child("Cell_disposals", true, false)
+		var back: Node = Stats.cell(self, s, "disposals", true)
 		_check(back != null and not str(back.text).contains("."), "Totals shows whole numbers again (%s: %s)" % [tag, back.text if back else "-"])
-		pg = s.find_child("StatMode_per_game", true, false)
+		pg = Stats.stat_mode(self, "per_game", s, true)
 		await Tap.tap(pg)
 		await _settle()
 		# A rate: only those with enough shots rank, and the list says so.
 		SP.pick_stat("accuracy")
 		s.call("refresh")
 		await _settle()
-		_check(s.find_child("PlayersQualify", true, false) != null, "A rate says who it ranks (%s)" % tag)
+		_check(Stats.players_qualify(self, s, true) != null, "A rate says who it ranks (%s)" % tag)
 		_check(SP.qualify_noun("accuracy", 1) == "shot" and SP.qualify_noun("accuracy", 2) == "shots",
 				"One shot is a shot, not 'shots' (%s)" % tag)
 		if wide:
-			_check(s.find_child("Sort_goals", true, false) != null, "The table shows the rate's group (%s)" % tag)
+			_check(Stats.sort(self, "goals", s, true) != null, "The table shows the rate's group (%s)" % tag)
 		var ranked: Array = SP.sorted_rows()
 		var seen_unqualified := false
 		var order_ok := true
@@ -568,16 +569,16 @@ func _test_players_section() -> void:
 				order_ok = false
 		_check(order_ok, "Players without enough shots come after those ranked by accuracy (%s)" % tag)
 		# Filters: a sheet, by finger; Done closes it.
-		var fb: Button = s.find_child("FiltersToggle", true, false)
+		var fb: Button = Stats.filters_toggle(self, s, true)
 		_check(fb != null and (await Tap.tap(fb)) == "", "Filters takes a tap (%s)" % tag)
 		await _settle()
-		var fsheet: Node = s.find_child("FiltersSheet", true, false)
-		_check(fsheet != null and fsheet.find_child("Filter_club", true, false) != null
-				and fsheet.find_child("Filter_games", true, false) != null, "Filters open as a sheet (%s)" % tag)
-		var done: Button = s.find_child("FiltersDone", true, false)
+		var fsheet: Node = Stats.filters_sheet(self, s, true)
+		_check(fsheet != null and Stats.filter(self, "club", fsheet, true) != null
+				and Stats.filter(self, "games", fsheet, true) != null, "Filters open as a sheet (%s)" % tag)
+		var done: Button = Stats.filters_done(self, s, true)
 		_check(done != null and (await Tap.tap(done)) == "", "Done takes a tap (%s)" % tag)
 		await _settle()
-		_check(s.find_child("FiltersSheet", true, false) == null, "...and closes the sheet (%s)" % tag)
+		_check(Stats.filters_sheet(self, s, true) == null, "...and closes the sheet (%s)" % tag)
 		# One club, then reset.
 		SP.set_filter("club", "COL")
 		s.call("refresh")
@@ -586,11 +587,11 @@ func _test_players_section() -> void:
 		for r in SP.rows():
 			if str(r["club"]) != "COL":
 				clubs_ok = false
-		_check(clubs_ok and s.find_child("ActiveFilters", true, false) != null, "A club filter shows that club only, and says so (%s)" % tag)
-		var reset: Button = s.find_child("FiltersReset", true, false)
+		_check(clubs_ok and Stats.active_filters(self, s, true) != null, "A club filter shows that club only, and says so (%s)" % tag)
+		var reset: Button = Stats.filters_reset(self, s, true)
 		_check(reset != null and (await Tap.tap(reset)) == "", "Reset takes a tap (%s)" % tag)
 		await _settle()
-		_check(s.find_child("ActiveFilters", true, false) == null, "Reset clears the filters (%s)" % tag)
+		_check(Stats.active_filters(self, s, true) == null, "Reset clears the filters (%s)" % tag)
 		# Every listed player includes those yet to play, shown as nothing.
 		var played_count: int = (SP.rows() as Array).size()
 		SP.set_filter("games", "0")
@@ -615,11 +616,11 @@ func _test_players_section() -> void:
 		# Show more keeps the player's place (director bug report: a real tap on it
 		# sent the list back to the top): the rows he was reading stay in view,
 		# the next page comes in under them.
-		var more: Button = s.find_child("PlayersMore", true, false)
-		var sc0: ScrollContainer = s.find_child("StatsScroll", true, false)
+		var more: Button = Stats.players_more(self, s, true)
+		var sc0: ScrollContainer = Stats.scroll(self, s, true)
 		_check(more != null and sc0 != null, "The list has a Show more button under it (%s)" % tag)
 		if more != null and sc0 != null:
-			var shown_before := s.find_children("PlayerRow_*", "Button", true, false).size()
+			var shown_before := Stats.player_rows(self, s, true).size()
 			sc0.ensure_control_visible(more)
 			await _settle()
 			var before := sc0.scroll_vertical
@@ -627,14 +628,14 @@ func _test_players_section() -> void:
 			_check((await Tap.tap(more)) == "", "Show more takes a tap (%s)" % tag)
 			for i in range(12):
 				await process_frame
-			var sc1: ScrollContainer = s.find_child("StatsScroll", true, false)
+			var sc1: ScrollContainer = Stats.scroll(self, s, true)
 			var after := sc1.scroll_vertical if sc1 != null else -1
-			var shown_after := s.find_children("PlayerRow_*", "Button", true, false).size()
+			var shown_after := Stats.player_rows(self, s, true).size()
 			_check(shown_after > shown_before, "Show more adds rows (%s: %d -> %d)" % [tag, shown_before, shown_after])
 			_check(after > 0 and absi(after - before) <= 2,
 					"Show more keeps the list where it was, not back at the top (%s: %d -> %d)" % [tag, before, after])
 			# The first new row is below the ones on show, not above the view.
-			var rows_now := s.find_children("PlayerRow_*", "Button", true, false)
+			var rows_now := Stats.player_rows(self, s, true)
 			if sc1 != null and rows_now.size() > shown_before:
 				var first_new: Control = rows_now[shown_before]
 				_check(first_new.get_global_rect().position.y >= sc1.get_global_rect().position.y,
@@ -643,16 +644,16 @@ func _test_players_section() -> void:
 			s.call("refresh")
 			await _settle()
 		# A player's season and career, then back.
-		var first: Button = s.find_children("PlayerRow_*", "Button", true, false)[0]
+		var first: Button = Stats.player_rows(self, s, true)[0]
 		_check((await Tap.tap(first)) == "", "A player's row takes a tap (%s)" % tag)
 		await _settle()
-		var sheet: Node = s.find_child("PlayerStatsSheet", true, false)
-		_check(sheet != null and sheet.find_child("PlayerSeasonGrid", true, false) != null
-				and sheet.find_child("PlayerCareer", true, false) != null,
+		var sheet: Node = Stats.player_sheet(self, s, true)
+		_check(sheet != null and Stats.player_season_grid(self, sheet, true) != null
+				and Stats.player_career(self, sheet, true) != null,
 				"The tap opens his season and his career (%s)" % tag)
 		_check(s.call("handle_back") == true, "Back closes his sheet (%s)" % tag)
 		await _settle()
-		_check(s.find_child("PlayerStatsSheet", true, false) == null and s.find_child(list_name, true, false) != null,
+		_check(Stats.player_sheet(self, s, true) == null and (Stats.players_table(self, s, true) if wide else Stats.players_board(self, s, true)) != null,
 				"...and leaves the list as it was (%s)" % tag)
 		s.queue_free()
 		await _settle()
@@ -660,8 +661,8 @@ func _test_players_section() -> void:
 
 func _column(s: Node, key: String) -> Array:
 	var out := []
-	for row in s.find_children("PlayerRow_*", "Button", true, false):
-		var c: Node = row.find_child("Cell_" + key, true, false)
+	for row in Stats.player_rows(self, s, true):
+		var c: Node = Stats.cell(self, row, key, true)
 		if c != null and str(c.text) != "–":
 			out.append(float(str(c.text).trim_suffix("%")))
 	return out
@@ -840,9 +841,9 @@ func _test_fixture(sz: Vector2i) -> void:
 	root.add_child(s)
 	await _settle()
 	var next_round := "Round %d" % (season.round_index + 1)
-	var picker: Button = s.find_child("RoundPicker", true, false)
+	var picker: Button = Stats.round_picker(self, s, true)
 	_check(picker != null and picker.text == next_round, "The fixture opens on the round to play (%s: %s)" % [tag, picker.text if picker else "-"])
-	var rows: Array = s.find_children("Match_*", "Button", true, false)
+	var rows: Array = Stats.matches(self, s, true)
 	_check(rows.size() == (season.fixture[season.round_index] as Array).size() and not rows.is_empty(),
 			"Every match of the round is a row (%s)" % tag)
 	var upcoming := true
@@ -859,9 +860,9 @@ func _test_fixture(sz: Vector2i) -> void:
 		for r in rows:
 			widest = maxf(widest, r.size.x)
 		_check(widest <= 430.0, "On a wide screen a match row is compact, not a bar across the window (%s: %d)" % [tag, int(widest)])
-		var nav_w: float = s.find_child("NextRound", true, false).get_global_rect().end.x - s.find_child("PrevRound", true, false).get_global_rect().position.x
+		var nav_w: float = Stats.next_round(self, s, true).get_global_rect().end.x - Stats.prev_round(self, s, true).get_global_rect().position.x
 		_check(nav_w <= 560.0, "Previous, round and Next are a compact group (%s: %d)" % [tag, int(nav_w)])
-	var byes: Node = s.find_child("ByeLine", true, false)
+	var byes: Node = Stats.bye_line(self, s, true)
 	_check(byes == null or _text(byes).begins_with("Bye: "), "A round with byes names the clubs (%s)" % tag)
 	_fits(s, sz, "the next round", tag)
 
@@ -880,12 +881,12 @@ func _test_fixture(sz: Vector2i) -> void:
 	_check(bold_mine and not bold_other, "Your club's match stands out by weight (%s)" % tag)
 
 	# Previous, by finger: the round before, played, with both scores.
-	var why: String = await Tap.tap(s.find_child("PrevRound", true, false))
+	var why: String = await Tap.tap(Stats.prev_round(self, s, true))
 	await _settle()
 	_check(why == "", "A finger takes Previous (%s: %s)" % [tag, why])
-	picker = s.find_child("RoundPicker", true, false)
+	picker = Stats.round_picker(self, s, true)
 	_check(picker.text == "Round %d" % season.round_index, "Previous goes to the round before (%s)" % tag)
-	rows = s.find_children("Match_*", "Button", true, false)
+	rows = Stats.matches(self, s, true)
 	var played := not rows.is_empty()
 	for r in rows:
 		played = played and bool(r.get_meta("done")) and not _text(r).contains("Upcoming") and _text(r).contains("(") 				and _text(r).contains(season.home_ground(str(season.fixture[season.round_index - 1][r.get_index()]["home"])))
@@ -895,24 +896,24 @@ func _test_fixture(sz: Vector2i) -> void:
 	# A played match opens its box score; Back closes it, and the next Back is the screen's.
 	var why2: String = await Tap.tap(rows[0])
 	await _settle()
-	var sheet: Node = s.find_child("FixtureSheet", true, false)
-	_check(why2 == "" and sheet != null and sheet.find_child("MatchBox", true, false) != null,
+	var sheet: Node = Stats.fixture_sheet(self, s, true)
+	_check(why2 == "" and sheet != null and Stats.match_box(self, sheet, true) != null,
 			"A finger on a played match opens it (%s: %s)" % [tag, why2])
 	if sheet != null:
-		var q: Node = sheet.find_child("QuarterStrip", true, false)
+		var q: Node = Stats.quarter_strip(self, sheet, true)
 		var res: Dictionary = season.results[season.round_index - 1][0]
 		_check(q != null and _text(q).contains("%d.%d" % [int(res["q_goals"][0][0]), int(res["q_behinds"][0][0])]),
 				"The box score has the quarters (%s)" % tag)
-		_check(not sheet.find_children("BoxPlayer_*", "Button", true, false).is_empty()
-				and sheet.find_child("HeadToHead", true, false) != null and sheet.find_child("NotKept", true, false) == null,
+		_check(not Stats.box_players(self, sheet, true).is_empty()
+				and Stats.head_to_head(self, sheet, true) != null and Stats.not_kept(self, sheet, true) == null,
 				"A match with its players kept shows them, and the team numbers head to head (%s)" % tag)
-		var box = sheet.find_child("BoxScore", true, false)
+		var box = Stats.box_score(self, sheet, true)
 		_check(box != null and not (box.get("_scores") as Array).is_empty(),
 				"The worm has the match's goals and behinds (%s)" % tag)
 		_fits(sheet, sz, "the box score", tag)
 	var backed: bool = s.call("handle_back")
 	await _settle()
-	_check(backed and s.find_child("FixtureSheet", true, false) == null, "Back closes the sheet first (%s)" % tag)
+	_check(backed and Stats.fixture_sheet(self, s, true) == null, "Back closes the sheet first (%s)" % tag)
 	_check(s.call("handle_back") == false, "...and the next Back is the screen's own (%s)" % tag)
 
 	# What a save keeps is the score by quarter, nothing more: say so.
@@ -921,29 +922,29 @@ func _test_fixture(sz: Vector2i) -> void:
 	season.results[at] = load("res://scripts/state/CareerSave.gd").slim_results(kept)
 	s.call("refresh")
 	await _settle()
-	rows = s.find_children("Match_*", "Button", true, false)
+	rows = Stats.matches(self, s, true)
 	var why3: String = await Tap.tap(rows[0])
 	await _settle()
-	var slim_box = s.find_child("BoxScore", true, false)
-	_check(why3 == "" and s.find_child("NotKept", true, false) != null and s.find_child("QuarterStrip", true, false) != null
+	var slim_box = Stats.box_score(self, s, true)
+	_check(why3 == "" and Stats.not_kept(self, s, true) != null and Stats.quarter_strip(self, s, true) != null
 			and slim_box != null and not (slim_box.get("_scores") as Array).is_empty(),
 			"A match kept only as a score still shows its quarters and worm, and says the rest was not kept (%s)" % tag)
-	var close: Button = s.find_child("CloseSheet", true, false)
+	var close: Button = Stats.close_sheet_button(self, s, true)
 	await Tap.tap(close)
 	await _settle()
 	season.results[at] = kept
-	_check(s.find_child("FixtureSheet", true, false) == null, "Close closes the sheet (%s)" % tag)
+	_check(Stats.fixture_sheet(self, s, true) == null, "Close closes the sheet (%s)" % tag)
 
 	# Next, back to the round to play; an upcoming match opens its preview.
-	await Tap.tap(s.find_child("NextRound", true, false))
+	await Tap.tap(Stats.next_round(self, s, true))
 	await _settle()
-	picker = s.find_child("RoundPicker", true, false)
+	picker = Stats.round_picker(self, s, true)
 	_check(picker.text == next_round, "Next goes to the round to play (%s)" % tag)
-	rows = s.find_children("Match_*", "Button", true, false)
+	rows = Stats.matches(self, s, true)
 	var why4: String = await Tap.tap(rows[0])
 	await _settle()
-	sheet = s.find_child("FixtureSheet", true, false)
-	var pv: Node = sheet.find_child("PreviewBox", true, false) if sheet != null else null
+	sheet = Stats.fixture_sheet(self, s, true)
+	var pv: Node = Stats.preview_box(self, sheet, true) if sheet != null else null
 	_check(why4 == "" and pv != null, "A finger on an upcoming match opens its preview (%s: %s)" % [tag, why4])
 	if pv != null:
 		var pt := _text(pv)
@@ -960,15 +961,15 @@ func _test_fixture(sz: Vector2i) -> void:
 	await _settle()
 
 	# The round picker: a finger on a round takes you there.
-	var why5: String = await Tap.tap(s.find_child("RoundPicker", true, false))
+	var why5: String = await Tap.tap(Stats.round_picker(self, s, true))
 	await _settle()
-	sheet = s.find_child("FixtureSheet", true, false)
-	_check(why5 == "" and sheet != null and sheet.find_children("RoundPick_*", "Button", true, false).size() == _rounds(),
+	sheet = Stats.fixture_sheet(self, s, true)
+	_check(why5 == "" and sheet != null and Stats.round_picks(self, sheet, true).size() == _rounds(),
 			"The picker offers every round (%s)" % tag)
 	_fits(sheet, sz, "the picker", tag)
-	var why6: String = await Tap.tap(s.find_child("RoundPick_0", true, false))
+	var why6: String = await Tap.tap(Stats.round_pick(self, 0, s, true))
 	await _settle()
-	_check(why6 == "" and s.find_child("FixtureSheet", true, false) == null and s.find_child("RoundPicker", true, false).text == "Round 1",
+	_check(why6 == "" and Stats.fixture_sheet(self, s, true) == null and Stats.round_picker(self, s, true).text == "Round 1",
 			"A finger on round 1 goes there and closes the picker (%s: %s)" % [tag, why6])
 # ---------------------------------------------------------------------------
 # Awards
@@ -1084,7 +1085,7 @@ func _test_ladder(sz: Vector2i) -> void:
 
 	# Phone columns, and the wide screen's extra ones.
 	var heads := []
-	for b in s.find_child("LadderHeader", true, false).get_children():
+	for b in Stats.ladder_header(self, s, true).get_children():
 		heads.append(str(b.name))
 	# On a phone every head is a title: the "Sort by" row above the table sorts
 	# (director 2026-11-15, "Sort-by row").
@@ -1094,7 +1095,7 @@ func _test_ladder(sz: Vector2i) -> void:
 	else:
 		_check(heads.slice(0, 8).size() == 8 and heads.has("Sort_pf") and heads.has("Sort_home") and heads.has("Sort_away"),
 				"A wide screen adds points for and against, home and away (%s: %s)" % [tag, str(heads)])
-		var row_text := _text(s.find_child("Club_" + mine, true, false))
+		var row_text := _text(Stats.club_row(self, mine, s, true))
 		_check(season.club_results(mine).size() == 0 or row_text.contains("".join(PackedStringArray((season.club_results(mine) as Array).slice(-5)))),
 				"...and the last five results as letters (%s)" % tag)
 
@@ -1103,7 +1104,7 @@ func _test_ladder(sz: Vector2i) -> void:
 	# where each is a button, thumb wide too.
 	var short_heads := []
 	var header_w := 0.0
-	for b in s.find_child("LadderHeader", true, false).get_children():
+	for b in Stats.ladder_header(self, s, true).get_children():
 		if not b is Button:
 			continue
 		if (b as Control).size.y < 44.0 or (sz.x >= 900 and (b as Control).size.x < 44.0):
@@ -1112,7 +1113,7 @@ func _test_ladder(sz: Vector2i) -> void:
 	_check(short_heads.is_empty(), "Ladder sort headers are at least 44 px %s (%s: short %s)" % [
 			"tall" if sz.x < 900 else "each way", tag, str(short_heads)])
 	var short_rows := []
-	for b in s.find_children("Club_*", "Button", true, false):
+	for b in Stats.club_rows(self, s, true):
 		if (b as Control).size.y < (44.0 if sz.x < 900 else 32.0):
 			short_rows.append("%s %.0f" % [b.name, (b as Control).size.y])
 	_check(short_rows.is_empty() and not _row_codes(s).is_empty(), "Ladder rows are %s px tall (%s: short %s)" % ["at least 44" if sz.x < 900 else "at least 32", tag, str(short_rows.slice(0, 3))])
@@ -1121,26 +1122,26 @@ func _test_ladder(sz: Vector2i) -> void:
 		# The phone's sort is a "Sort by" row of every column's word, two lines,
 		# each word a thumb's target (44 px each way) inside the screen; the
 		# header's titles are not buttons.
-		var row: Control = s.find_child("SortBy", true, false)
+		var row: Control = Stats.sort_line(self, s, true)
 		var words := []
 		var narrow := []
 		if row != null:
-			for b in row.find_children("Sort_*", "Button", true, false):
+			for b in Stats.sorts(self, row, true):
 				words.append(str(b.name).trim_prefix("Sort_"))
 				var r := (b as Control).get_global_rect()
 				if r.size.x < 44.0 or r.size.y < 44.0 or r.end.x > sz.x or not _button_text_fits(b as Button):
 					narrow.append("%s %.0fx%.0f" % [b.name, r.size.x, r.size.y])
-		var head_buttons := s.find_child("LadderHeader", true, false).find_children("*", "Button", true, false)
+		var head_buttons := Stats.ladder_header(self, s, true).find_children("*", "Button", true, false)
 		_check(row != null and words == ["pos", "p", "w", "l", "d", "pct", "pts", "club", "rating"]
 				and row.get_child_count() == 2 and head_buttons.is_empty(),
 				"A phone sorts by a two-line \"Sort by\" row of # P W L D %% Pts Club Rating (%s: %s)" % [tag, str(words)])
 		_check(narrow.is_empty(), "Every sort word on a phone is whole and at least 44 x 44 px (%s: %s)" % [tag, str(narrow)])
-		_check(row != null and _bold_button(s.find_child("Sort_pos", true, false), bold_font)
-				and not _bold_button(s.find_child("Sort_w", true, false), bold_font),
+		_check(row != null and _bold_button(Stats.sort(self, "pos", s, true), bold_font)
+				and not _bold_button(Stats.sort(self, "w", s, true), bold_font),
 				"The true order shows as \"#\" in bold (%s)" % tag)
 	else:
 		# On a PC the "#" header, the way back to the true order, is at least thumb-wide too.
-		var pos_btn: Control = s.find_child("Sort_pos", true, false)
+		var pos_btn: Control = Stats.sort(self, "pos", s, true)
 		_check(pos_btn != null and pos_btn.size.x >= 44.0, "The # sort header is at least 44 px wide (%s: %.0f)" % [tag, pos_btn.size.x if pos_btn != null else 0.0])
 		var pos_pc: String = await Tap.tap(pos_btn)
 		_check(pos_pc == "", "A real tap on the # header reaches it (%s: %s)" % [tag, pos_pc])
@@ -1153,7 +1154,7 @@ func _test_ladder(sz: Vector2i) -> void:
 	# window, each with its words whole (row 149: the 100 to 140 px band is retired).
 	if sz.x >= 900:
 		for n in ["Filter_all", "Filter_top10", "Filter_near"]:
-			var tb: Button = s.find_child(n, true, false)
+			var tb: Button = Stats.filter(self, n.trim_prefix("Filter_"), s, true)
 			_check(tb != null and _button_text_fits(tb) and tb.size.x < sz.x * 0.5,
 					"%s shows its words whole and is not a bar across the window (%s: %.0f px)" % [n, tag, tb.size.x if tb != null else -1.0])
 
@@ -1161,38 +1162,38 @@ func _test_ladder(sz: Vector2i) -> void:
 	var other: String = true_order[0] if true_order[0] != mine else true_order[1]
 	var mine_name := mine if sz.x < 900 else str(db.club_short(mine))
 	var other_name := other if sz.x < 900 else str(db.club_short(other))
-	_check(_label_bold(s.find_child("Club_" + mine, true, false), mine_name, bold_font)
-			and not _label_bold(s.find_child("Club_" + other, true, false), other_name, bold_font),
+	_check(_label_bold(Stats.club_row(self, mine, s, true), mine_name, bold_font)
+			and not _label_bold(Stats.club_row(self, other, s, true), other_name, bold_font),
 			"Your club is in bold, another is not (%s)" % tag)
 
 	# Sort by wins, by finger (a phone's "Sort by" word, a PC's column head);
 	# again to reverse; Ladder order to restore.
 	var sk := "w"
 	var sname := "W"
-	var why: String = await Tap.tap(s.find_child("Sort_" + sk, true, false))
+	var why: String = await Tap.tap(Stats.sort(self, sk, s, true))
 	await _settle()
 	_check(why == "", "A finger on %s sorts (%s: %s)" % [sname, tag, why])
 	var wins := _by(s, season, sk)
 	_check(_non_increasing(wins), "%s sorts most first (%s: %s)" % [sname, tag, str(wins)])
-	var said := _text(s.find_child("ActiveState", true, false))
+	var said := _text(Stats.active_state(self, s, true))
 	_check(said.begins_with("Sorted by %s, highest first" % sname), "The sort is named, as a sentence (%s: %s)" % [tag, said])
-	_check(s.find_child("LadderOrder", true, false) == null, "One way back, Reset: no second Ladder order button (%s)" % tag)
+	_check(Stats.ladder_order(self, s, true) == null, "One way back, Reset: no second Ladder order button (%s)" % tag)
 	if sz.x < 900:
-		var hw: Label = s.find_child("Head_w", true, false)
-		_check(_bold_button(s.find_child("Sort_w", true, false), bold_font) and not _bold_button(s.find_child("Sort_pos", true, false), bold_font)
+		var hw: Label = Stats.head(self, "w", s, true)
+		_check(_bold_button(Stats.sort(self, "w", s, true), bold_font) and not _bold_button(Stats.sort(self, "pos", s, true), bold_font)
 				and hw != null and hw.get_theme_font("font") == bold_font,
 				"The sorted word and its column's title turn bold (%s)" % tag)
-	await Tap.tap(s.find_child("Sort_" + sk, true, false))
+	await Tap.tap(Stats.sort(self, sk, s, true))
 	await _settle()
 	wins = _by(s, season, sk)
 	_check(_non_decreasing(wins), "A second tap reverses it (%s: %s)" % [tag, str(wins)])
 	_header_aligns(s, tag + " sorted")
-	await Tap.tap(s.find_child("Sort_pos", true, false))
+	await Tap.tap(Stats.sort(self, "pos", s, true))
 	await _settle()
-	_check(_row_codes(s) == true_order and s.find_child("ActiveState", true, false) == null,
+	_check(_row_codes(s) == true_order and Stats.active_state(self, s, true) == null,
 			"The # word restores the true order (%s)" % tag)
 	if true:
-		_check((await Tap.tap(s.find_child("Sort_club", true, false))) == "", "A finger on Club sorts (%s)" % tag)
+		_check((await Tap.tap(Stats.sort(self, "club", s, true))) == "", "A finger on Club sorts (%s)" % tag)
 		await _settle()
 		var names := []
 		for c in _row_codes(s):
@@ -1200,10 +1201,10 @@ func _test_ladder(sz: Vector2i) -> void:
 		var az := names.duplicate()
 		az.sort()
 		_check(names == az, "The club column sorts A to Z first (%s)" % tag)
-		_check(_text(s.find_child("ActiveState", true, false)).contains("Club, A–Z first"), "The club sort reads A–Z, not fewest first (%s)" % tag)
+		_check(_text(Stats.active_state(self, s, true)).contains("Club, A–Z first"), "The club sort reads A–Z, not fewest first (%s)" % tag)
 
 	# Filters, by finger: Top 10, Near us, and Reset.
-	await Tap.tap(s.find_child("Filter_top10", true, false))
+	await Tap.tap(Stats.filter(self, "top10", s, true))
 	await _settle()
 	var top8 := _row_codes(s)
 	var expect8 := []
@@ -1212,8 +1213,8 @@ func _test_ladder(sz: Vector2i) -> void:
 	top8.sort()
 	expect8.sort()
 	_check(top8 == expect8, "Top 10 shows every finals club (%s)" % tag)
-	_check(_text(s.find_child("ActiveState", true, false)).contains("Top %d" % load("res://scripts/sim/Season.gd").FINALISTS), "The active filter is shown (%s)" % tag)
-	await Tap.tap(s.find_child("Filter_near", true, false))
+	_check(_text(Stats.active_state(self, s, true)).contains("Top %d" % load("res://scripts/sim/Season.gd").FINALISTS), "The active filter is shown (%s)" % tag)
+	await Tap.tap(Stats.filter(self, "near", s, true))
 	await _settle()
 	var near := _row_codes(s)
 	var at := true_order.find(mine)
@@ -1223,34 +1224,34 @@ func _test_ladder(sz: Vector2i) -> void:
 	near.sort()
 	expect_near.sort()
 	_check(near == expect_near and near.has(mine), "Near us is two places either side of our club (%s)" % tag)
-	await Tap.tap(s.find_child("ResetLadder", true, false))
+	await Tap.tap(Stats.reset_button(self, s, true))
 	await _settle()
-	_check(_row_codes(s) == true_order and s.find_child("ResetLadder", true, false) == null,
+	_check(_row_codes(s) == true_order and Stats.reset_button(self, s, true) == null,
 			"Reset puts back every club in ladder order (%s)" % tag)
 
 	# Team stats: a leaderboard, one fact at a time, a game.
-	await Tap.tap(s.find_child("View_team", true, false))
+	await Tap.tap(Stats.view(self, "team", s, true))
 	await _settle()
 	var t: Dictionary = _state.season_team.get(mine, {})
 	var games := int(t.get("games", 0))
 	_check(games > 0, "(setup) your club has games to average (%s)" % tag)
-	_check(s.find_child("TeamBoard", true, false) != null and s.find_child("TeamStat", true, false) != null
-			and s.find_child("Filter_top10", true, false) == null,
+	_check(Stats.team_board(self, s, true) != null and Stats.team_stat(self, s, true) != null
+			and Stats.filter(self, "top10", s, true) == null,
 			"Team stats is a leaderboard with its own picker (%s)" % tag)
-	var mine_row: Node = s.find_child("Club_" + mine, true, false)
-	var club_nm: Label = mine_row.find_child("Name", true, false) if mine_row else null
+	var mine_row: Node = Stats.club_row(self, mine, s, true)
+	var club_nm: Label = Stats.name_label(self, mine_row, true) if mine_row else null
 	_check(club_nm != null and club_nm.text == str(db.club_name(mine)), "Each club by its name (%s: %s)" % [tag, club_nm.text if club_nm else "-"])
 	var want_pf: String = ladder.team_text(float(t["for"]) / float(games), "for")
-	_check(_text(mine_row.find_child("Figure", true, false)) == want_pf,
+	_check(_text(Stats.figure(self, mine_row, true)) == want_pf,
 			"Points for is a game over games played, whole: %s (%s)" % [want_pf, tag])
-	var others := _text(mine_row.find_child("Others", true, false))
+	var others := _text(Stats.others(self, mine_row, true))
 	_check(others.contains("inside 50s") and others.contains("goals"),
 			"...with the view's other two facts beside it (%s: %s)" % [tag, others])
 	var figs := []
 	for c in _row_codes(s):
-		figs.append(float(_text(s.find_child("Club_" + c, true, false).find_child("Figure", true, false))))
+		figs.append(float(_text(Stats.figure(self, Stats.club_row(self, c, s, true), true))))
 	_check(_non_increasing(figs), "Ranked on points for, most first (%s)" % tag)
-	var first_bar: Node = s.find_child("Club_" + str(_row_codes(s)[0]), true, false).find_child("Bar", true, false)
+	var first_bar: Node = Stats.bar(self, Stats.club_row(self, str(_row_codes(s)[0]), s, true), true)
 	_check(first_bar != null and is_equal_approx(float(first_bar.get_meta("share")), 1.0),
 			"The league's best fills the bar (%s)" % tag)
 	var whole_rx := RegEx.new()
@@ -1261,14 +1262,14 @@ func _test_ladder(sz: Vector2i) -> void:
 	await _settle()
 	figs = []
 	for c in _row_codes(s):
-		figs.append(float(_text(s.find_child("Club_" + c, true, false).find_child("Figure", true, false))))
+		figs.append(float(_text(Stats.figure(self, Stats.club_row(self, c, s, true), true))))
 	_check(_non_decreasing(figs), "Points against ranks the fewest first (%s)" % tag)
 	ladder.pick_team_fact("goals")
 	s.call("refresh")
 	await _settle()
 	var tenth_rx := RegEx.new()
 	tenth_rx.compile("^[0-9]+[.][0-9]$")
-	_check(tenth_rx.search(_text(s.find_child("Club_" + mine, true, false).find_child("Figure", true, false))) != null,
+	_check(tenth_rx.search(_text(Stats.figure(self, Stats.club_row(self, mine, s, true), true))) != null,
 			"Goals a game keep their tenth (%s)" % tag)
 	_fits(s, sz, "team stats", tag)
 	# No word or figure is cut short, runs out of its row or into its neighbour,
@@ -1277,40 +1278,40 @@ func _test_ladder(sz: Vector2i) -> void:
 	_table_text_whole(s, "team stats", tag)
 	var on_bar := []
 	for c in _row_codes(s):
-		var row: Node = s.find_child("Club_" + c, true, false)
-		var bar: Control = row.find_child("Bar", true, false)
-		var fig: Label = row.find_child("Figure", true, false)
+		var row: Node = Stats.club_row(self, c, s, true)
+		var bar: Control = Stats.bar(self, row, true)
+		var fig: Label = Stats.figure(self, row, true)
 		if _ink_rect(fig).position.x < bar.get_global_rect().end.x - 0.5:
 			on_bar.append("%s %s" % [c, fig.text])
 	_check(on_bar.is_empty() and not _row_codes(s).is_empty(),
 			"Every team stats figure is clear of its bar (%s: %s)" % [tag, str(on_bar.slice(0, 4))])
 	ladder.pick_team_fact("for")
-	await Tap.tap(s.find_child("View_ladder", true, false))
+	await Tap.tap(Stats.view(self, "ladder", s, true))
 	await _settle()
 
 	# A club opens its side, read-only; Back returns to the table as it was.
-	await Tap.tap(s.find_child("Sort_pts", true, false))
+	await Tap.tap(Stats.sort(self, "pts", s, true))
 	await _settle()
-	await Tap.tap(s.find_child("Filter_top10", true, false))
+	await Tap.tap(Stats.filter(self, "top10", s, true))
 	await _settle()
 	var before := _row_codes(s)
 	var tapped: String = before[1] if before[0] == mine else before[0]
-	var why2: String = await Tap.tap(s.find_child("Club_" + tapped, true, false))
+	var why2: String = await Tap.tap(Stats.club_row(self, tapped, s, true))
 	await _settle()
 	# A club's name opens its page (rulings no. 113); the page leads to the side.
-	var page: Node = s.find_child("ClubPage", true, false)
+	var page: Node = Stats.club_page(self, s, true)
 	_check(why2 == "" and page != null and str(page.get_meta("club_code", "")) == tapped,
 			"A finger on a club opens its page (%s: %s)" % [tag, why2])
-	var why3: String = await Tap.tap(page.find_child("SideOnGround", true, false)) if page != null else "no page"
+	var why3: String = await Tap.tap(Stats.side_on_ground(self, page, true)) if page != null else "no page"
 	await _settle()
-	var side: Node = s.find_child("ClubSide", true, false)
-	_check(why3 == "" and side != null and side.find_child("TeamBuilder", true, false) != null,
+	var side: Node = Stats.club_side(self, s, true)
+	_check(why3 == "" and side != null and Stats.side_builder(self, side, true) != null,
 			"The page's button opens the side on the ground (%s: %s)" % [tag, why3])
 	if side != null:
-		var builder: Node = side.find_child("TeamBuilder", true, false)
+		var builder: Node = Stats.side_builder(self, side, true)
 		_check(bool(builder.get("_read_only")), "The side is read-only (%s)" % tag)
 		var named: bool = not (season.selections.get(tapped, {}) as Dictionary).is_empty()
-		var note := _text(side.find_child("SideNote", true, false)).strip_edges()
+		var note := _text(Stats.side_note(self, side, true)).strip_edges()
 		_check(note == ("Side named for this round" if named else "Projected side: picked on match day"),
 				"The side says whether it is projected (%s: %s)" % [tag, note])
 		_fits(side, sz, "a club's side", tag)
@@ -1327,7 +1328,7 @@ func _test_ladder(sz: Vector2i) -> void:
 		# "Playmak…" was cut).
 		var spill := []
 		var cut := []
-		for card in builder.find_child("NotSelected", true, false).get_children():
+		for card in Stats.not_selected(self, builder, true).get_children():
 			if not card is Button:
 				continue
 			var box: Rect2 = (card as Control).get_global_rect().grow(0.5)
@@ -1339,7 +1340,7 @@ func _test_ladder(sz: Vector2i) -> void:
 				var name_y: float = (card.find_children("*", "Label", true, false)[0] as Control).get_global_rect().position.y
 				if absf(name_y - top_y - 8.0) > 1.0:
 					cut.append("%s name %.0f px in" % [card.name, name_y - top_y])
-			var third: Label = card.find_child("Third", true, false)
+			var third: Label = Stats.third_line(self, card, true)
 			if third != null and sz.x >= 900 and third.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING:
 				cut.append(str(card.name))
 		_check(spill.is_empty(), "Every list card holds its own words and rating (%s: %s)" % [tag, str(spill.slice(0, 3))])
@@ -1348,20 +1349,20 @@ func _test_ladder(sz: Vector2i) -> void:
 		var list: Array = _state.opponent_side(tapped)["list"]
 		builder.emit_signal("inspect", str(list[0]["id"]))
 		await _settle()
-		_check(s.find_child("PlayerProfile", true, false) != null and s.find_child("ClubSide", true, false) != null,
+		_check(Stats.player_profile(self, s, true) != null and Stats.club_side(self, s, true) != null,
 				"A player opens over the side (%s)" % tag)
 		_check(s.call("handle_back") == true, "Back closes the profile (%s)" % tag)
 		await _settle()
-		_check(s.find_child("PlayerProfile", true, false) == null and s.find_child("ClubSide", true, false) != null,
+		_check(Stats.player_profile(self, s, true) == null and Stats.club_side(self, s, true) != null,
 				"...and leaves the side (%s)" % tag)
 	_check(s.call("handle_back") == true, "Back closes the side (%s)" % tag)
 	await _settle()
-	_check(s.find_child("ClubSide", true, false) == null and s.find_child("ClubPage", true, false) != null,
+	_check(Stats.club_side(self, s, true) == null and Stats.club_page(self, s, true) != null,
 			"...and leaves the club's page (%s)" % tag)
 	_check(s.call("handle_back") == true, "Back closes the club's page (%s)" % tag)
 	await _settle()
-	_check(s.find_child("ClubPage", true, false) == null and _row_codes(s) == before
-			and _text(s.find_child("ActiveState", true, false)).contains("orted by Pts"),
+	_check(Stats.club_page(self, s, true) == null and _row_codes(s) == before
+			and _text(Stats.active_state(self, s, true)).contains("orted by Pts"),
 			"Back returns to the ladder as it was, sort and filter kept (%s)" % tag)
 	s.queue_free()
 	await _settle()
@@ -1371,13 +1372,13 @@ func _test_ladder(sz: Vector2i) -> void:
 ## column off): every header's right edge (the club's left edge) is within 2 px
 ## of the same column's cell in every row.
 func _header_aligns(s: Node, tag: String) -> void:
-	var header: Control = s.find_child("LadderHeader", true, false)
+	var header: Control = Stats.ladder_header(self, s, true)
 	_check(header != null, "The ladder has a header row (%s)" % tag)
 	if header == null:
 		return
 	var heads: Array = header.get_children()
 	var off := []
-	for b in s.find_children("Club_*", "Button", true, false):
+	for b in Stats.club_rows(self, s, true):
 		var cells: Array = (b as Control).get_child(0).get_children()
 		if cells.size() != heads.size():
 			off.append("%s has %d cells for %d headers" % [b.name, cells.size(), heads.size()])
@@ -1390,7 +1391,7 @@ func _header_aligns(s: Node, tag: String) -> void:
 			var cx: float = c.get_global_rect().position.x if club else c.get_global_rect().end.x
 			if absf(hx - cx) > 2.0:
 				off.append("%s %s %.0f vs %.0f" % [b.name, h.name, hx, cx])
-	var body: Control = s.find_child("Club_*", true, false)
+	var body: Control = Stats.first_club_row(self, s, true)
 	if body != null:
 		var rw: float = (body as Control).get_child(0).size.x
 		_check(absf(rw - header.size.x) <= 2.0, "A ladder row is as wide as its header (%s: %.0f vs %.0f)" % [tag, rw, header.size.x])
@@ -1402,8 +1403,8 @@ func _header_aligns(s: Node, tag: String) -> void:
 ## layout may move): no header or cell is cut short or runs out of its row, and
 ## no two pieces of text in a row run into each other.
 func _table_text_whole(s: Node, what: String, tag: String, guernsey_only := false) -> void:
-	var table: Control = s.find_child("LadderTable", true, false)
-	var rows: Array = s.find_children("Club_*", "Button", true, false)
+	var table: Control = Stats.ladder_table(self, s, true)
+	var rows: Array = Stats.club_rows(self, s, true)
 	_check(table != null and not rows.is_empty(), "The %s table has rows to read (%s)" % [what, tag])
 	if table == null:
 		return
@@ -1423,7 +1424,7 @@ func _table_text_whole(s: Node, what: String, tag: String, guernsey_only := fals
 				bare.append(code)
 		_check(bare.is_empty(), "Every %s row shows its club's guernsey whole (%s: %s)" % [what, tag, str(bare.slice(0, 4))])
 	var cut: Array = _cut_text(table, codes)
-	var header: Node = s.find_child("LadderHeader", true, false)
+	var header: Node = Stats.ladder_header(self, s, true)
 	if header != null:
 		cut.append_array(_cut_text(header))
 		for h in header.get_children():
@@ -1596,9 +1597,9 @@ func _test_whole_text_checks_bite() -> void:
 ## row banded in PANEL, numbers and their headers right-aligned, the position
 ## muted, a zero muted, the sort key's header bold.
 func _table_recipe(s: Node, tag: String, with_pos: bool) -> void:
-	var table: Control = s.find_child("LadderTable", true, false)
+	var table: Control = Stats.ladder_table(self, s, true)
 	_check(table.get_parent().name == "StatsLadder", "The table sits in no panel or card (%s)" % tag)
-	var rows := s.find_children("Club_*", "Button", true, false)
+	var rows := Stats.club_rows(self, s, true)
 	# Row heights: a thumb-sized least is checked in _test_ladder; the exact
 	# 32 and 44 px are retired (row 149).
 	_check(not rows.is_empty(), "The table has rows (%s)" % tag)
@@ -1631,7 +1632,7 @@ func _table_recipe(s: Node, tag: String, with_pos: bool) -> void:
 	_check(right, "Numbers are right-aligned (%s)" % tag)
 	_check(zero_muted, "A zero is muted (%s)" % tag)
 	var head_right := true
-	for h in s.find_child("LadderHeader", true, false).get_children():
+	for h in Stats.ladder_header(self, s, true).get_children():
 		if str(h.name) in ["Sort_club", "Head_club"]:
 			continue
 		if h is Button and (h as Button).alignment != HORIZONTAL_ALIGNMENT_RIGHT:
@@ -1716,7 +1717,7 @@ func _test_team_rating(sz: Vector2i) -> void:
 	var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 	root.add_child(s)
 	await _settle()
-	var head: Button = s.find_child("Sort_rating", true, false)
+	var head: Button = Stats.sort(self, "rating", s, true)
 	_check(head != null and head.text == "Rating", "The ladder has a Rating column (%s)" % tag)
 	if head != null:
 		_check((await Tap.tap(head)) == "", "Rating takes a tap (%s)" % tag)
@@ -1725,9 +1726,9 @@ func _test_team_rating(sz: Vector2i) -> void:
 		for c in _row_codes(s):
 			vals.append(float(_state.club_strength(c)))
 		_check(_non_increasing(vals), "...and ranks the clubs by their best side, best first (%s)" % tag)
-		await Tap.tap(s.find_child("Sort_pos", true, false))
+		await Tap.tap(Stats.sort(self, "pos", s, true))
 		await _settle()
-	_check(s.find_child("Sort_window", true, false) == null and _text(s.find_child("LadderTable", true, false)).find("Contender") < 0,
+	_check(Stats.sort(self, "window", s, true) == null and _text(Stats.ladder_table(self, s, true)).find("Contender") < 0,
 			"The ladder keeps one compact column; the category is a tap away (%s)" % tag)
 	# Nothing cut off, with the longest club names on show.
 	var longest := ""
@@ -1736,7 +1737,7 @@ func _test_team_rating(sz: Vector2i) -> void:
 			longest = c
 	var off := []
 	for c in _row_codes(s):
-		var row: Node = s.find_child("Club_" + c, true, false)
+		var row: Node = Stats.club_row(self, c, s, true)
 		for l in row.find_children("*", "Label", true, false):
 			if l.is_visible_in_tree() and (l.get_global_rect().end.x > sz.x + 1 or l.get_global_rect().position.x < -1):
 				off.append("%s/%s" % [c, l.name])
@@ -1745,21 +1746,21 @@ func _test_team_rating(sz: Vector2i) -> void:
 		if last is Label and not _label_fits(last):
 			off.append(c + "/last")
 	_check(off.is_empty(), "No ladder cell runs off the screen, the Rating column included (%s: %s)" % [tag, str(off)])
-	var long_row: Node = s.find_child("Club_" + longest, true, false)
+	var long_row: Node = Stats.club_row(self, longest, s, true)
 	var shown := ""
 	for l in long_row.find_children("*", "Label", true, false):
 		if str(l.text).length() > shown.length():
 			shown = str(l.text)
 	_check(shown.length() >= 3, "The longest club name still reads (%s: %s)" % [tag, shown])
 	# A tap on a club says its list in full.
-	var mine_row: Button = s.find_child("Club_" + _state.my_club, true, false)
+	var mine_row: Button = Stats.club_row(self, _state.my_club, s, true)
 	_check((await Tap.tap(mine_row)) == "", "A club takes a tap (%s)" % tag)
 	await _settle()
-	var club_page: Node = s.find_child("ClubPage", true, false)
-	_check(club_page != null and (await Tap.tap(club_page.find_child("SideOnGround", true, false))) == "",
+	var club_page: Node = Stats.club_page(self, s, true)
+	_check(club_page != null and (await Tap.tap(Stats.side_on_ground(self, club_page, true))) == "",
 			"Its page leads to its side (%s)" % tag)
 	await _settle()
-	var outlook: Label = s.find_child("TeamOutlook", true, false)
+	var outlook: Label = Stats.team_outlook(self, s, true)
 	_check(outlook != null and outlook.text == str(_state.team_outlook(_state.my_club)["line"])
 			and outlook.text.contains(". On this list, ") and outlook.text.ends_with(" in three years."), "Its side says its list in full (%s: %s)" % [tag, outlook.text if outlook else "-"])
 	s.queue_free()
@@ -1769,7 +1770,7 @@ func _test_team_rating(sz: Vector2i) -> void:
 ## The clubs in the table, top to bottom.
 func _row_codes(s: Node) -> Array:
 	var out := []
-	for b in s.find_children("Club_*", "Button", true, false):
+	for b in Stats.club_rows(self, s, true):
 		out.append(str(b.name).trim_prefix("Club_"))
 	return out
 
@@ -1933,13 +1934,13 @@ func _test_fixture_finals() -> void:
 	var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 	root.add_child(s)
 	await _settle()
-	var picker: Button = s.find_child("RoundPicker", true, false)
+	var picker: Button = Stats.round_picker(self, s, true)
 	_check(picker != null and picker.text == "Wildcard finals", "It opens on the finals week to play (%s)" % (picker.text if picker else "-"))
-	var rows: Array = s.find_children("Match_*", "Button", true, false)
+	var rows: Array = Stats.matches(self, s, true)
 	_check(rows.size() == 2 and not bool(rows[0].get_meta("done")), "The wildcard finals are two matches to come")
-	var why: String = await Tap.tap(s.find_child("RoundPicker", true, false))
+	var why: String = await Tap.tap(Stats.round_picker(self, s, true))
 	await _settle()
-	var f: Button = s.find_child("RoundPick_%d" % _rounds(), true, false)
+	var f: Button = Stats.round_pick(self, _rounds(), s, true)
 	_check(why == "" and f != null and f.text == "Wildcard finals", "The picker lists the finals under the rounds")
 	s.call("handle_back")
 	s.queue_free()
@@ -2052,13 +2053,13 @@ func _rounds() -> int:
 ## Before a ball is bounced: every race says so, nothing is projected.
 func _test_awards_early() -> void:
 	var s := await _open_awards(Vector2i(390, 844))
-	_check(s.find_child("AwardsProvisional", true, false) != null, "Awards before Round 1 are labelled provisional")
-	var none: Label = s.find_child("ColemanEmpty", true, false)
+	_check(Stats.awards_provisional(self, s, true) != null, "Awards before Round 1 are labelled provisional")
+	var none: Label = Stats.race_empty(self, Stats.COLEMAN, s, true)
 	_check(none != null and none.text == "No goals kicked yet.", "The Coleman race before a goal says so")
-	_check(s.find_child("Coleman_1", true, false) == null, "No Coleman leader before a goal")
-	_check(s.find_child("CoachesAwardEmpty", true, false) != null, "The Coaches Award before a vote says so")
-	_check(s.find_child("AATeam", true, false) == null, "No projected All-Australian team before Round 1")
-	_check(s.find_child("BrownlowSealed", true, false) != null, "The Brownlow is sealed before Round 1")
+	_check(Stats.race_leader(self, Stats.COLEMAN, 1, s, true) == null, "No Coleman leader before a goal")
+	_check(Stats.race_empty(self, Stats.COACHES_AWARD, s, true) != null, "The Coaches Award before a vote says so")
+	_check(Stats.aa_team(self, s, true) == null, "No projected All-Australian team before Round 1")
+	_check(Stats.brownlow_sealed(self, s, true) != null, "The Brownlow is sealed before Round 1")
 	await _close(s)
 
 
@@ -2070,30 +2071,30 @@ func _test_awards_races() -> void:
 	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
 		var s := await _open_awards(sz)
 		var tag := "%dx%d" % [sz.x, sz.y]
-		var prov: Label = s.find_child("AwardsProvisional", true, false)
+		var prov: Label = Stats.awards_provisional(self, s, true)
 		_check(prov != null and prov.text.contains("After Round 4") and prov.text.contains("Nothing here is awarded"),
 				"The races are labelled provisional (%s)" % tag)
-		_check(s.find_child("AwardsHonours", true, false) == null, "No honours before they are awarded (%s)" % tag)
-		var sealed: Node = s.find_child("BrownlowSealed", true, false)
+		_check(Stats.awards_honours(self, s, true) == null, "No honours before they are awarded (%s)" % tag)
+		var sealed: Node = Stats.brownlow_sealed(self, s, true)
 		_check(sealed != null and sealed.find_children("*", "Button", true, false).is_empty(),
 				"The Brownlow stays sealed: no names, no counts (%s)" % tag)
-		var proj: Label = s.find_child("AAProjected", true, false)
+		var proj: Label = Stats.aa_projected(self, s, true)
 		_check(proj != null and proj.text.begins_with("Projected") and proj.text.contains("2 or more games"),
 				"The All-Australian team is labelled projected, with its games line (%s)" % tag)
-		_check(s.find_child("AANamed", true, false) == null, "The projected team is never called named (%s)" % tag)
+		_check(Stats.aa_named(self, s, true) == null, "The projected team is never called named (%s)" % tag)
 		# A finger on the Coleman leader opens his profile; Back shuts it first.
-		var lead: Button = s.find_child("Coleman_1", true, false)
+		var lead: Button = Stats.race_leader(self, Stats.COLEMAN, 1, s, true)
 		_check(lead != null, "The Coleman race has a leader (%s)" % tag)
 		if lead != null:
 			_check((await Tap.tap(lead)) == "", "The Coleman leader takes a tap (%s)" % tag)
 			await _settle()
-			_check(s.find_child("PlayerProfile", true, false) != null, "The tap opens his profile (%s)" % tag)
+			_check(Stats.player_profile(self, s, true) != null, "The tap opens his profile (%s)" % tag)
 			_check(s.call("handle_back"), "Back closes the profile first (%s)" % tag)
 			await _settle()
-			_check(s.find_child("PlayerProfile", true, false) == null and not s.call("handle_back"),
+			_check(Stats.player_profile(self, s, true) == null and not s.call("handle_back"),
 					"The profile is gone, and the next Back leaves (%s)" % tag)
 		# The projected team on the oval: 18 spots and five on the bench, filled.
-		var team: Node = s.find_child("AATeam", true, false)
+		var team: Node = Stats.aa_team(self, s, true)
 		if team != null:
 			var agap: Array = pitch_gap(team)
 			print("PITCHGAP aa %s %.1f %s" % [tag, float(agap[0]), str(agap[1])])
@@ -2104,18 +2105,18 @@ func _test_awards_races() -> void:
 			_check(float(agap[0]) >= 8.0, "No two names on the All-Australian oval come within 8 px (%s: %.1f px, %s)" % [tag, float(agap[0]), str(agap[1])])
 		var spots := []
 		if team != null:
-			for c in team.find_children("*Spot_*", "Button", true, false):
+			for c in Stats.spots(self, team, true):
 				if str(c.get_meta("id", "")) != "":
 					spots.append(c)
 		_check(spots.size() == 23, "The projected team fills 23 spots on the oval (%s: %d)" % [tag, spots.size()])
-		_check(team != null and team.find_child("BuilderSearch", true, false) == null
-				and team.find_child("NotSelected", true, false) == null, "The team shows just the oval (%s)" % tag)
-		var ruck: Button = team.find_child("Spot_RUCK", true, false) if team != null else null
+		_check(team != null and Stats.builder_search(self, team, true) == null
+				and Stats.not_selected(self, team, true) == null, "The team shows just the oval (%s)" % tag)
+		var ruck: Button = Stats.spot(self, "RUCK", team, true) if team != null else null
 		_check(ruck != null, "The projected team has a ruckman (%s)" % tag)
 		if ruck != null:
 			_check((await Tap.tap(ruck)) == "", "The All-Australian ruckman takes a tap (%s)" % tag)
 			await _settle()
-			_check(s.find_child("PlayerProfile", true, false) != null, "The tap opens the ruckman's profile (%s)" % tag)
+			_check(Stats.player_profile(self, s, true) != null, "The tap opens the ruckman's profile (%s)" % tag)
 			s.call("handle_back")
 			await _settle()
 		await _close(s)
@@ -2147,7 +2148,7 @@ const AWARDS_SNAPSHOT := "res://tests/fixtures/awards_round4_snapshot.txt"
 
 func _awards_snapshot(s: Control, tag: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	var sec: Node = s.find_child("StatsAwards", true, false)
+	var sec: Node = Stats.section(self, "awards", s, true)
 	if sec == null:
 		return out
 	for b in sec.find_children("*", "Button", true, false):
@@ -2202,7 +2203,7 @@ func _test_awards_open_fast() -> void:
 	var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 	root.add_child(s)
 	await _settle()
-	var tab: Button = s.find_child("Section_awards", true, false)
+	var tab: Button = Stats.section_tab(self, "awards", s, true)
 	_check(tab != null, "Season stats has its Awards tab")
 	if tab == null:
 		await _close(s)
@@ -2214,7 +2215,7 @@ func _test_awards_open_fast() -> void:
 	var team: Node = null
 	for i in range(30):
 		await process_frame
-		team = s.find_child("AATeam", true, false)
+		team = Stats.aa_team(self, s, true)
 		if team != null:
 			break
 	await process_frame
@@ -2240,10 +2241,10 @@ func _test_awards_ties() -> void:
 	var s := await _open_awards(Vector2i(390, 844))
 	var ranks := []
 	for i in range(1, 6):
-		var b: Node = s.find_child("Coleman_%d" % i, true, false)
+		var b: Node = Stats.race_leader(self, Stats.COLEMAN, i, s, true)
 		ranks.append(_rank(b) if b != null else "-")
 	_check(ranks == ["1", "2", "2", "2", "-"], "Level goals share a rank and a tie across the cut isn't split (%s)" % str(ranks))
-	var more: Label = s.find_child("ColemanMore", true, false)
+	var more: Label = Stats.race_more(self, Stats.COLEMAN, s, true)
 	_check(more != null and more.text == "10 more on 2 goals.", "The tie at the cut is summed up (%s)" % (more.text if more else "none"))
 	await _close(s)
 	# Twelve level on one goal: the leaders are shown, the rest counted.
@@ -2252,8 +2253,8 @@ func _test_awards_ties() -> void:
 		tally[ids[i]] = _row(1)
 	_state.season_tally = tally
 	s = await _open_awards(Vector2i(390, 844))
-	var b10: Node = s.find_child("Coleman_10", true, false)
-	more = s.find_child("ColemanMore", true, false)
+	var b10: Node = Stats.race_leader(self, Stats.COLEMAN, 10, s, true)
+	more = Stats.race_more(self, Stats.COLEMAN, s, true)
 	_check(b10 != null and _rank(b10) == "1" and more != null and more.text == "2 more on 1 goal.",
 			"Twelve level leaders: ten shown at rank 1, two counted (%s)" % (more.text if more else "none"))
 	await _close(s)
@@ -2313,7 +2314,7 @@ func _test_rising_star_saves() -> void:
 	_check(_state.save_career() and _state.load_career(), "The career saves and loads")
 	_check(JSON.stringify(_state.rising_star_noms) == before, "The Rising Star nominations survive a save and load")
 	var s := await _open_awards(Vector2i(390, 844))
-	_check(s.find_child("RisingStar_4", true, false) != null and s.find_child("RisingStarUnrecorded", true, false) == null,
+	_check(Stats.rising_star(self, 4, s, true) != null and Stats.rising_star_unrecorded(self, s, true) == null,
 			"The nominations show by round, with no unrecorded rounds")
 	await _close(s)
 	var state: Dictionary = _cs.read(_state.save_path)
@@ -2324,9 +2325,9 @@ func _test_rising_star_saves() -> void:
 	_check(int(_state.rising_star_noms["from"]) == 5 and (_state.rising_star_noms["rounds"] as Array).is_empty(),
 			"An older save invents no nominations for the rounds played")
 	s = await _open_awards(Vector2i(390, 844))
-	var gap: Label = s.find_child("RisingStarUnrecorded", true, false)
+	var gap: Label = Stats.rising_star_unrecorded(self, s, true)
 	_check(gap != null and gap.text == "Nominations from Rounds 1 to 4 weren't recorded in this save."
-			and s.find_child("RisingStar_1", true, false) == null, "An older save says plainly which rounds weren't recorded")
+			and Stats.rising_star(self, 1, s, true) == null, "An older save says plainly which rounds weren't recorded")
 	await _close(s)
 	_state.advance()
 	var noms: Array = _state.rising_star_noms["rounds"]
@@ -2341,24 +2342,24 @@ func _test_awards_awarded() -> void:
 	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
 		var s := await _open_awards(sz)
 		var tag := "%dx%d" % [sz.x, sz.y]
-		var awarded: Label = s.find_child("AwardsAwarded", true, false)
-		_check(s.find_child("AwardsHonours", true, false) != null and awarded != null and awarded.text.begins_with("Awarded"),
+		var awarded: Label = Stats.awards_awarded(self, s, true)
+		_check(Stats.awards_honours(self, s, true) != null and awarded != null and awarded.text.begins_with("Awarded"),
 				"Presented awards are labelled awarded (%s)" % tag)
-		_check(s.find_child("AwardsProvisional", true, false) == null and s.find_child("AAProjected", true, false) == null,
+		_check(Stats.awards_provisional(self, s, true) == null and Stats.aa_projected(self, s, true) == null,
 				"Nothing presented is called provisional or projected (%s)" % tag)
-		_check(s.find_child("AANamed", true, false) != null, "The All-Australian team is the one named (%s)" % tag)
-		var medal: Button = s.find_child("Honour_BrownlowMedal", true, false)
-		var fig: Label = medal.find_child("Figure", true, false) if medal != null else null
+		_check(Stats.aa_named(self, s, true) != null, "The All-Australian team is the one named (%s)" % tag)
+		var medal: Button = Stats.honour(self, "BrownlowMedal", s, true)
+		var fig: Label = Stats.figure(self, medal, true) if medal != null else null
 		_check(fig != null and (fig.text.ends_with(" votes") or fig.text.ends_with(" vote")),
 				"The medallist's count carries its unit (%s: %s)" % [tag, fig.text if fig else "none"])
-		var name_l: Label = medal.find_child("Name", true, false) if medal != null else null
-		var club_l: Label = medal.find_child("Club", true, false) if medal != null else null
+		var name_l: Label = Stats.name_label(self, medal, true) if medal != null else null
+		var club_l: Label = Stats.club_label(self, medal, true) if medal != null else null
 		_check(name_l != null and club_l != null and _label_fits(name_l),
 				"The medallist's name fits in full, beside the count (%s, club %s)"
 				% [tag, "under the name" if club_l != null and name_l != null and name_l.get_parent() == club_l.get_parent() else "beside it"])
 		_check(medal != null and (await Tap.tap(medal)) == "", "The Brownlow medallist takes a tap (%s)" % tag)
 		await _settle()
-		_check(s.find_child("PlayerProfile", true, false) != null, "The tap opens the medallist's profile (%s)" % tag)
+		_check(Stats.player_profile(self, s, true) != null, "The tap opens the medallist's profile (%s)" % tag)
 		await _close(s)
 	_state.season_awards = {}
 
@@ -2492,14 +2493,14 @@ func _test_finals_cell() -> void:
 func _test_trophies_early() -> void:
 	var year: int = _state.season_year
 	var s := await _open_trophies(Vector2i(390, 844))
-	var none: Label = s.find_child("NoPremierships", true, false)
+	var none: Label = Stats.no_premierships(self, s, true)
 	_check(none != null and none.text == "No premierships yet.", "An empty trophy room says so: no premierships yet")
-	_check(s.find_child("NoPlayerHonours", true, false) != null, "No player honours yet, said plainly")
-	_check(s.find_child("AwardFilter", true, false) == null, "With nothing won there is nothing to filter")
-	var intro: Label = s.find_child("TrophiesTenure", true, false)
+	_check(Stats.no_player_honours(self, s, true) != null, "No player honours yet, said plainly")
+	_check(Stats.award_filter(self, s, true) == null, "With nothing won there is nothing to filter")
+	var intro: Label = Stats.trophies_tenure(self, s, true)
 	_check(intro != null and intro.text == "Your time at %s: 1 season, from %d." % [root.get_node("GameDB").club_name("COL"), year],
 			"The tenure line counts the season in progress (%s)" % (intro.text if intro else "none"))
-	var now: Node = s.find_child("Season_%d" % year, true, false)
+	var now: Node = Stats.season_row(self, year, s, true)
 	var at := "Round %d of %d" % [maxi(1, _state.season.round_index), _state.season.fixture.size()]
 	_check(now != null and _row_text(now).contains(at), "This season is in the table, at %s (%s)" % [at, _row_text(now) if now else "none"])
 	_check(now != null and _finish(now) != "", "Mid-season it gives where you sit (%s)" % (_finish(now) if now else "none"))
@@ -2511,7 +2512,7 @@ func _test_trophies_early() -> void:
 ## ladder to sit on yet.
 func _test_trophies_unplayed() -> void:
 	var s := await _open_trophies(Vector2i(390, 844))
-	var now: Node = s.find_child("Season_%d" % _state.season_year, true, false)
+	var now: Node = Stats.season_row(self, _state.season_year, s, true)
 	_check(now != null and _finish(now) == "" and _row_text(now).contains("0-0-0"),
 			"Before a game, this season's row gives no finish (%s)" % (_row_text(now) if now else "none"))
 	s.queue_free()
@@ -2577,48 +2578,48 @@ func _test_trophies() -> void:
 	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
 		s = await _open_trophies(sz)
 		var tag := "%dx%d" % [sz.x, sz.y]
-		var hist_title: Label = s.find_child("HistoryTitle", true, false)
-		var hist_list: Label = s.find_child("HistoryYears", true, false)
-		var yours: Label = s.find_child("YourPremierships", true, false)
+		var hist_title: Label = Stats.history_title(self, s, true)
+		var hist_list: Label = Stats.history_years(self, s, true)
+		var yours: Label = Stats.your_premierships(self, s, true)
 		_check(hist_title != null and hist_title.text == "Before you: 15 premierships"
 				and hist_list != null and hist_list.text == ", ".join(hist_years.map(func(y): return str(y))),
 				"The club's history reads from the file: a count, then every year (%s)" % tag)
-		var fz: Label = s.find_child("HistoryAsYears_Fitzroy", true, false)
-		var fzt: Label = s.find_child("HistoryAs_Fitzroy", true, false)
+		var fz: Label = Stats.history_as_years(self, "Fitzroy", s, true)
+		var fzt: Label = Stats.history_as(self, "Fitzroy", s, true)
 		_check(fz != null and fz.text == "1898, 1899" and fzt != null and fzt.text == "Fitzroy: 2 premierships",
 				"Flags carried from a merged club read under its name, apart from the club's own (%s)" % tag)
 		_check(hist_list != null and hist_list.get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").MUTED
 				and hist_list.autowrap_mode != TextServer.AUTOWRAP_OFF and hist_list.get_combined_minimum_size().x < 380.0,
 				"The history is the quiet colour and wraps rather than widening the screen (%s)" % tag)
 		_check(hist_list != null and yours != null and hist_list.is_visible_in_tree()
-				and s.find_child("ClubHistory", true, false).get_index() < yours.get_index()
-				and yours.get_index() < s.find_child("ClubShelf", true, false).get_index(),
+				and Stats.club_history(self, s, true).get_index() < yours.get_index()
+				and yours.get_index() < Stats.club_shelf(self, s, true).get_index(),
 				"History comes first, then 'Your premierships' with your own flags apart from it (%s)" % tag)
-		_check(yours != null and s.find_children("Club_premiership_*", "Button", true, false).size() == 1
-				and s.find_child("ClubHistory", true, false).find_child("Club_premiership_%d" % year, true, false) == null,
+		_check(yours != null and Stats.premiership_flags(self, s, true).size() == 1
+				and Stats.club_flag(self, "premiership", year, Stats.club_history(self, s, true), true) == null,
 				"Your flag is on the shelf, not among the history years (%s)" % tag)
 		# The same room at this size: your seasons, the shelves and the sheets.
-		intro = s.find_child("TrophiesTenure", true, false)
+		intro = Stats.trophies_tenure(self, s, true)
 		_check(intro != null and intro.text.ends_with("2 seasons, from %d." % (year - 1)),
 				"Only seasons at your club count (%s: %s)" % [tag, intro.text if intro else "none"])
-		var flag: Button = s.find_child("Club_premiership_%d" % year, true, false)
-		_check(flag != null and s.find_child("Club_minor_premiership_%d" % year, true, false) != null,
+		var flag: Button = Stats.club_flag(self, "premiership", year, s, true)
+		_check(flag != null and Stats.club_flag(self, "minor_premiership", year, s, true) != null,
 				"The premiership and minor premiership are on the shelf (%s)" % tag)
-		_check(s.find_child("Club_premiership_%d" % (year - 2), true, false) == null
-				and s.find_child("NoPremierships", true, false) == null,
+		_check(Stats.club_flag(self, "premiership", year - 2, s, true) == null
+				and Stats.no_premierships(self, s, true) == null,
 				"A flag from before your time isn't yours (%s)" % tag)
-		_check(flag != null and (flag.find_child("Honour_premiership_cup", true, false) != null
-				or flag.find_child("StandIn_premiership_cup", true, false) != null),
+		_check(flag != null and (Stats.honour(self, "premiership_cup", flag, true) != null
+				or Stats.honour_stand_in(self, "premiership_cup", flag, true) != null),
 				"The cup shows: its art, or its name standing in (%s)" % tag)
 		# By player: his name, then all his honours under it.
 		var groups := []
-		for g in s.find_children("PlayerGroup_*", "", true, false):
+		for g in Stats.player_groups(self, s, true):
 			var hon := []
-			var gs: Node = g.find_child("PlayerShelf", true, false)
+			var gs: Node = Stats.player_shelf(self, g, true)
 			for b in gs.get_children() if gs != null else []:
-				hon.append("%s %s" % [(b.find_child("Top", true, false) as Label).text,
-						(b.find_child("Bottom", true, false) as Label).text])
-			var who: Label = g.find_child("PlayerName", true, false)
+				hon.append("%s %s" % [(Stats.honour_top(self, b, true) as Label).text,
+						(Stats.honour_bottom(self, b, true) as Label).text])
+			var who: Label = Stats.group_player_name(self, g, true)
 			groups.append([str(g.name).trim_prefix("PlayerGroup_"), who.text if who else "", hon])
 		_check(groups.size() == 2 and groups[0][0] == ids[0] and groups[1][0] == ids[2],
 				"Your players' honours by player, the most decorated first, none from elsewhere (%s: %s)" % [tag, str(groups)])
@@ -2627,25 +2628,25 @@ func _test_trophies() -> void:
 				"Each player's honours sit under him, newest first (%s)" % tag)
 		_check(groups.size() == 2 and groups[0][1] == str(_state.award_name({"id": ids[0]})),
 				"Each group is headed by the player's name (%s)" % tag)
-		var gap: Label = s.find_child("AAUnrecorded", true, false)
+		var gap: Label = Stats.aa_unrecorded(self, s, true)
 		_check(gap != null and gap.text == "All-Australian selections weren't kept for %d in this save." % (year - 1),
 				"An older season's missing All-Australians are said plainly (%s)" % tag)
-		var rec: Label = s.find_child("RecordUnrecorded", true, false)
-		_check(rec != null and rec.text.contains(str(year - 1)) and s.find_child("FinalsUnrecorded", true, false) == null,
+		var rec: Label = Stats.record_unrecorded(self, s, true)
+		_check(rec != null and rec.text.contains(str(year - 1)) and Stats.finals_unrecorded(self, s, true) == null,
 				"A missing record is said plainly; a known Grand Final needs no such line (%s)" % tag)
-		var row: Node = s.find_child("Season_%d" % year, true, false)
+		var row: Node = Stats.season_row(self, year, s, true)
 		_check(row != null and _row_text(row).contains("Premiers") and _row_text(row).contains("1st"),
 				"Your premiership season reads 1st and Premiers (%s)" % tag)
-		var old_row: Node = s.find_child("Season_%d" % (year - 1), true, false)
+		var old_row: Node = Stats.season_row(self, year - 1, s, true)
 		_check(old_row != null and _row_text(old_row).contains("Runners-up"), "The older season reads Runners-up (%s)" % tag)
 		# Everything fits the screen across.
 		var fits := true
-		for c in s.find_child("ClubTrophies", true, false).find_children("*", "Control", true, false):
+		for c in Stats.trophies(self, s, true).find_children("*", "Control", true, false):
 			if (c as Control).is_visible_in_tree() and (c as Control).get_global_rect().end.x > sz.x + 1:
 				fits = false
 		_check(fits, "The trophy room fits across the screen (%s)" % tag)
-		var mine: Node = s.find_child("PlayerGroup_" + str(ids[0]), true, false)
-		var shelf: Node = mine.find_child("PlayerShelf", true, false) if mine != null else null
+		var mine: Node = Stats.player_group(self, str(ids[0]), s, true)
+		var shelf: Node = Stats.player_shelf(self, mine, true) if mine != null else null
 		var rows := {}
 		for b in shelf.get_children() if shelf != null else []:
 			rows[int((b as Control).position.y)] = true
@@ -2654,8 +2655,8 @@ func _test_trophies() -> void:
 		if flag != null:
 			_check((await Tap.tap(flag)) == "", "The premiership takes a tap (%s)" % tag)
 			await _settle()
-			var sheet: Node = s.find_child("ClubHonourSheet", true, false)
-			var title: Label = sheet.find_child("SheetTitle", true, false) if sheet != null else null
+			var sheet: Node = Stats.honour_sheet(self, s, true)
+			var title: Label = Stats.sheet_title(self, sheet, true) if sheet != null else null
 			_check(title != null and title.text == "Premiers %d" % year, "Its sheet opens on the premiership (%s)" % tag)
 			var inside := sheet != null
 			if sheet != null:
@@ -2665,16 +2666,16 @@ func _test_trophies() -> void:
 			_check(inside, "The cup and flag fit the sheet across the screen (%s)" % tag)
 			_check(s.call("handle_back"), "Back closes the sheet first (%s)" % tag)
 			await _settle()
-			_check(s.find_child("ClubHonourSheet", true, false) == null and s.call("handle_back"),
+			_check(Stats.honour_sheet(self, s, true) == null and s.call("handle_back"),
 					"The sheet is gone, and the next Back closes the trophies (%s)" % tag)
 			await _settle()
-			_check(s.find_child("ClubTrophiesSheet", true, false) == null and not s.call("handle_back"),
+			_check(Stats.trophies_sheet(self, s, true) == null and not s.call("handle_back"),
 					"The trophies are gone, and the next Back leaves (%s)" % tag)
-		var medal: Button = s.find_child("Honour_brownlow_%d" % year, true, false)
+		var medal: Button = Stats.honour(self, "brownlow_%d" % year, s, true)
 		if medal != null:
 			_check((await Tap.tap(medal)) == "", "The Brownlow takes a tap (%s)" % tag)
 			await _settle()
-			var line: Label = s.find_child("SheetLine_1", true, false)
+			var line: Label = Stats.sheet_line(self, 1, s, true)
 			_check(line != null and line.text == "31 votes.", "The sheet gives the count with its unit (%s)" % tag)
 			s.call("handle_back")
 			await _settle()
@@ -2696,13 +2697,13 @@ func _test_trophies() -> void:
 	# History cases: nothing on file shows nothing; confirmed none says so; a new club has none.
 	ClubHistory.use({})
 	s = await _open_trophies(Vector2i(390, 844))
-	_check(s.find_child("ClubHistory", true, false) == null and s.find_child("YourPremierships", true, false) == null,
+	_check(Stats.club_history(self, s, true) == null and Stats.your_premierships(self, s, true) == null,
 			"A club the file does not cover shows no history row (nothing guessed)")
 	s.queue_free()
 	await _settle()
 	ClubHistory.use({"COL": {"years": [], "comps": {}, "none": true}})
 	s = await _open_trophies(Vector2i(390, 844))
-	var no_hist: Label = s.find_child("HistoryNone", true, false)
+	var no_hist: Label = Stats.history_none(self, s, true)
 	_check(no_hist != null and no_hist.text == "No premierships yet.", "A club confirmed to have none says so plainly")
 	s.queue_free()
 	await _settle()
@@ -2719,7 +2720,7 @@ func _test_trophies() -> void:
 	ClubHistory.use({"COL": {"years": hist_years, "comps": {}, "none": false}})
 	# The filter: the kinds won, one at a time; your seasons stay.
 	s = await _open_trophies(Vector2i(390, 844))
-	var opt: OptionButton = s.find_child("AwardFilter", true, false)
+	var opt: OptionButton = Stats.award_filter(self, s, true)
 	var listed := []
 	for i in range(opt.item_count if opt != null else 0):
 		listed.append(opt.get_item_text(i))
@@ -2730,20 +2731,20 @@ func _test_trophies() -> void:
 	if opt != null:
 		opt.get_popup().hide()
 	await _pick_filter(s, 3)
-	_check(s.find_child("ClubHonours", true, false) == null and s.find_children("PlayerGroup_*", "", true, false).size() == 1
-			and s.find_child("Honour_brownlow_%d" % year, true, false) != null
-			and s.find_child("Honour_my_bf_%d" % (year - 1), true, false) == null,
+	_check(Stats.club_honours(self, s, true) == null and Stats.player_groups(self, s, true).size() == 1
+			and Stats.honour(self, "brownlow_%d" % year, s, true) != null
+			and Stats.honour(self, "my_bf_%d" % (year - 1), s, true) == null,
 			"Brownlow Medal shows the Brownlow alone, under its winner")
-	_check(s.find_child("Tenure", true, false) != null, "Your seasons stay, whatever the filter")
+	_check(Stats.tenure(self, s, true) != null, "Your seasons stay, whatever the filter")
 	await _pick_filter(s, 1)
-	_check(s.find_child("PlayerHonours", true, false) == null and s.find_child("Club_premiership_%d" % year, true, false) != null
-			and s.find_child("Club_minor_premiership_%d" % year, true, false) == null,
+	_check(Stats.player_honours(self, s, true) == null and Stats.club_flag(self, "premiership", year, s, true) != null
+			and Stats.club_flag(self, "minor_premiership", year, s, true) == null,
 			"Premierships shows the flags alone")
-	_check(s.find_child("ClubHistory", true, false) != null, "Premierships keeps the club's history with the flags")
+	_check(Stats.club_history(self, s, true) != null, "Premierships keeps the club's history with the flags")
 	await _pick_filter(s, 2)
-	_check(s.find_child("ClubHistory", true, false) == null, "Minor premierships leaves the history out")
+	_check(Stats.club_history(self, s, true) == null, "Minor premierships leaves the history out")
 	await _pick_filter(s, 0)
-	_check(s.find_child("ClubHonours", true, false) != null and s.find_child("PlayerHonours", true, false) != null,
+	_check(Stats.club_honours(self, s, true) != null and Stats.player_honours(self, s, true) != null,
 			"All honours brings everything back")
 	s.queue_free()
 	await _settle()
@@ -2752,7 +2753,7 @@ func _test_trophies() -> void:
 	_check(_state.save_career() and _state.load_career(), "The career saves and loads")
 	_check(JSON.stringify(_state.honour_roll) == before, "The honour roll, new keys and all, survives a save and load")
 	s = await _open_trophies(Vector2i(390, 844))
-	_check(s.find_child("Club_premiership_%d" % year, true, false) != null, "The premiership is still on the shelf after loading")
+	_check(Stats.club_flag(self, "premiership", year, s, true) != null, "The premiership is still on the shelf after loading")
 	s.queue_free()
 	ClubHistory.reload()
 	await _settle()
@@ -2760,7 +2761,7 @@ func _test_trophies() -> void:
 
 ## Choose the filter's option i, as its list would.
 func _pick_filter(s: Node, i: int) -> void:
-	var opt: OptionButton = s.find_child("AwardFilter", true, false)
+	var opt: OptionButton = Stats.award_filter(self, s, true)
 	if opt == null:
 		return
 	opt.select(i)
@@ -2808,10 +2809,10 @@ func _test_readability_b1() -> void:
 		var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 		root.add_child(s)
 		await _settle()
-		await Tap.tap(s.find_child("PrevRound", true, false))
+		await Tap.tap(Stats.prev_round(self, s, true))
 		await _settle()
 		var marked := 0
-		var rows := s.find_children("Match_*", "Button", true, false)
+		var rows := Stats.matches(self, s, true)
 		for r in rows:
 			var sb := (r as Button).get_theme_stylebox("normal") as StyleBoxFlat
 			if sb != null and sb.border_width_left == 4:
@@ -2822,14 +2823,14 @@ func _test_readability_b1() -> void:
 		_check(_clipped(s).is_empty(), "No fixture text is clipped (%s: %s)" % [tag, str(_clipped(s).slice(0, 3))])
 		_check(not rows.is_empty() and (await Tap.tap(rows[0])) == "", "A fixture row takes a real tap (%s)" % tag)
 		await _settle()
-		_check(s.find_child("FixtureSheet", true, false) != null, "The tap opens the match (%s)" % tag)
+		_check(Stats.fixture_sheet(self, s, true) != null, "The tap opens the match (%s)" % tag)
 		await _close(s)
 		s = await _open_awards(sz)
 		_check(_clipped(s).is_empty(), "No awards text is clipped (%s: %s)" % [tag, str(_clipped(s).slice(0, 3))])
 		await _close(s)
 		s = await _open_trophies(sz)
 		_check(_clipped(s).is_empty(), "No trophy room text is clipped (%s: %s)" % [tag, str(_clipped(s).slice(0, 3))])
-		var head: Label = s.find_child("Title", true, false)
+		var head: Label = Stats.heading(self, s, true)
 		_check(head != null and head.get_theme_color("font_color") == load("res://scripts/ui/stats/StatsSide.gd").mine_ink(),
 				"A trophy room section heading carries your colour where it reads (%s)" % tag)
 		await _close(s)
@@ -2839,13 +2840,13 @@ func _test_readability_b1() -> void:
 		var rv: Control = load("res://scenes/SeasonReviewScene.tscn").instantiate()
 		root.add_child(rv)
 		await _settle()
-		var next: Button = rv.find_child("AwardsNext", true, false)
+		var next: Button = Review.awards_next(self, rv, true)
 		_check(next != null and (await Tap.tap(next)) == "", "Reveal results takes a real tap")
 		await _settle()
-		var skip: Button = rv.find_child("AwardsSkip", true, false)
+		var skip: Button = Review.awards_skip_button(self, rv, true)
 		_check(skip != null and (await Tap.tap(skip)) == "", "Skip to season review takes a real tap")
 		await _settle()
-		_check(rv.find_child("SeasonAwards", true, false) == null, "The awards night closes on Skip")
+		_check(Review.awards_night(self, rv, true) == null, "The awards night closes on Skip")
 		_check(_clipped(rv).is_empty(), "No season review text is clipped: %s" % str(_clipped(rv).slice(0, 3)))
 		rv.queue_free()
 		await _settle()

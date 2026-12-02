@@ -50,22 +50,22 @@ static func tiles(t: SceneTree, under: Node = null) -> Array:
 	return out
 
 
-static func tile(t: SceneTree, code: String, under: Node = null) -> Control:
-	return S.find(t, "Choose_" + code, under)
+static func tile(t: SceneTree, code: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Choose_" + code, under, hidden)
 
 
 ## "Start with <club> in <year>?": the sheet a tile of a club not yet in the
 ## league opens (Tasmania, Canberra, a Forge-made club joining later).
-static func wait_sheet(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "WaitForClub", under)
+static func wait_sheet(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "WaitForClub", under, hidden)
 
 
-static func wait_back_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "WaitBack", under)
+static func wait_back_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "WaitBack", under, hidden)
 
 
-static func wait_go_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "WaitGo", under)
+static func wait_go_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "WaitGo", under, hidden)
 
 
 ## Back on the wait sheet (it closes; Choose your club stays).

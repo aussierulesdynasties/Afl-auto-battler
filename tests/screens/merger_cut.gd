@@ -11,19 +11,19 @@ static func is_up(t: SceneTree) -> bool:
 
 
 ## The lead line and the count of players left to cut.
-static func lead(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "MergerLead", under)
+static func lead(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "MergerLead", under, hidden)
 
 
-static func left_figure(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "LeftFigure", under)
+static func left_figure(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "LeftFigure", under, hidden)
 
 
 # --- The rows ----------------------------------------------------------------
 
 ## A player's row by id, and every row (Buttons, hidden ones too).
-static func row(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "MergerRow_" + id, under)
+static func row(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "MergerRow_" + id, under, hidden)
 
 
 static func rows(t: SceneTree, under: Node = null) -> Array:
@@ -34,36 +34,36 @@ static func rows(t: SceneTree, under: Node = null) -> Array:
 ## On a row or the card (pass it as `under`): Delist, Keep, Release (a held
 ## player), the side he came from, his name, the cross through a cut man,
 ## and the gain and the cost of cutting him.
-static func delist_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "Delist", under)
+static func delist_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Delist", under, hidden)
 
 
-static func keep_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "Keep", under)
+static func keep_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Keep", under, hidden)
 
 
-static func release_held(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ReleaseHeld", under)
+static func release_held(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ReleaseHeld", under, hidden)
 
 
-static func came_from(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "From", under)
+static func came_from(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "From", under, hidden)
 
 
 static func player_name(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "PlayerName_*", under)
 
 
-static func crossed_off(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CrossedOff", under)
+static func crossed_off(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CrossedOff", under, hidden)
 
 
-static func delist_gain(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "DelistGain", under)
+static func delist_gain(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "DelistGain", under, hidden)
 
 
-static func delist_cost(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "DelistCost", under)
+static func delist_cost(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "DelistCost", under, hidden)
 
 
 ## Mark player `id` to go (Delist on his row), or take him back (Keep).
@@ -83,12 +83,12 @@ static func keep(t: SceneTree, id: String) -> String:
 
 # --- The PC room: columns, pages and the card ------------------------------
 
-static func room(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "MergerRoom", under)
+static func room(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "MergerRoom", under, hidden)
 
 
-static func columns(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "MergerColumns", under)
+static func columns(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "MergerColumns", under, hidden)
 
 
 static func column(t: SceneTree, i: int, under: Node = null) -> Control:
@@ -96,8 +96,8 @@ static func column(t: SceneTree, i: int, under: Node = null) -> Control:
 
 
 ## The page buttons, and the button for page `key`.
-static func pages(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "MergerPages", under)
+static func pages(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "MergerPages", under, hidden)
 
 
 static func page_button(t: SceneTree, key: String, under: Node = null) -> Control:
@@ -109,18 +109,18 @@ static func turn_page(t: SceneTree, key: String) -> String:
 
 
 ## The card for the man picked, and his name on it.
-static func card(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "MergerCard", under)
+static func card(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "MergerCard", under, hidden)
 
 
-static func card_name(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CardName", under)
+static func card_name(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CardName", under, hidden)
 
 
 # --- Confirm -----------------------------------------------------------------
 
-static func confirm_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ConfirmCut", under)
+static func confirm_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ConfirmCut", under, hidden)
 
 
 ## Confirm the cut (delists the marked men) and wait to leave the screen.

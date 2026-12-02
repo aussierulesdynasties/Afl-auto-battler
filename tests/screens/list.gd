@@ -8,8 +8,8 @@ const S := preload("res://tests/screens/screen.gd")
 
 
 ## Phone tabs: "shape" (Team shape) or "full" (Full list).
-static func tab(t: SceneTree, key: String, under: Node = null) -> Control:
-	return S.find(t, "ListTabShape" if key == "shape" else "ListTabFull", under)
+static func tab(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ListTabShape" if key == "shape" else "ListTabFull", under, hidden)
 
 
 ## A tap on a phone tab, then a few frames.
@@ -18,12 +18,12 @@ static func show_tab(t: SceneTree, key: String, under: Node = null) -> String:
 
 
 ## PC stages: the strip, and a stage by key ("best" or "full").
-static func stages(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ListStages", under)
+static func stages(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ListStages", under, hidden)
 
 
-static func stage(t: SceneTree, key: String, under: Node = null) -> Control:
-	return S.find(t, "Stage_" + key, under)
+static func stage(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Stage_" + key, under, hidden)
 
 
 static func show_stage(t: SceneTree, key: String, under: Node = null) -> String:
@@ -39,8 +39,8 @@ static func full_stage(t: SceneTree, under: Node = null) -> Control:
 
 
 ## The Full list's columns (PC), and one by index.
-static func full_columns(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "FullColumns", under)
+static func full_columns(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "FullColumns", under, hidden)
 
 
 static func full_column(t: SceneTree, index: int, under: Node = null) -> Control:
@@ -52,8 +52,8 @@ static func shape_page(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "ShapePage", under)
 
 
-static func shape_scroll(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ShapeScroll", under)
+static func shape_scroll(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ShapeScroll", under, hidden)
 
 
 static func list_page(t: SceneTree, under: Node = null) -> Control:
@@ -61,41 +61,41 @@ static func list_page(t: SceneTree, under: Node = null) -> Control:
 
 
 ## The Best 22 board, and its oval.
-static func best22_board(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "Best22Board", under)
+static func best22_board(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Best22Board", under, hidden)
 
 
-static func best22_oval(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "Best22Oval", under)
+static func best22_oval(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Best22Oval", under, hidden)
 
 
 ## How we stack up: the facts block and the line standings.
-static func facts(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ListFacts", under)
+static func facts(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ListFacts", under, hidden)
 
 
-static func line_standing(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "LineStanding", under)
+static func line_standing(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "LineStanding", under, hidden)
 
 
 ## The rows box, every player's row, and one player's row.
-static func rows_box(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ListRows", under)
+static func rows_box(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ListRows", under, hidden)
 
 
-static func rows(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "Row_*", under)
+static func rows(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Row_*", under, hidden)
 
 
-static func row(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "Row_" + id, under)
+static func row(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Row_" + id, under, hidden)
 
 
 ## A part of a row (pass the row as `under`): "RowIdentity", "RowOvr",
 ## "RowPot", "RowStatus", "RowInfo", "RowFamiliarity", "RowConcussions",
 ## "RowUntouchable", "Guernsey".
-static func row_part(t: SceneTree, part: String, under: Node = null) -> Control:
-	return S.find(t, part, under)
+static func row_part(t: SceneTree, part: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, part, under, hidden)
 
 
 ## Every guernsey number on show.
@@ -109,37 +109,37 @@ static func role_head(t: SceneTree, role: String, under: Node = null) -> Control
 
 
 ## The senior list, rookie list and category B heads, and their lines.
-static func senior_head(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "SeniorListHead", under)
+static func senior_head(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SeniorListHead", under, hidden)
 
 
-static func rookie_head(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "RookieListHead", under)
+static func rookie_head(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "RookieListHead", under, hidden)
 
 
-static func rookie_none(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "RookieListNone", under)
+static func rookie_none(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "RookieListNone", under, hidden)
 
 
-static func cat_b_head(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CatBListHead", under)
+static func cat_b_head(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CatBListHead", under, hidden)
 
 
-static func cat_b_why(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CatBListWhy", under)
+static func cat_b_why(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CatBListWhy", under, hidden)
 
 
 ## The Captaincy link (and its chevron), and the Scouting list link.
-static func captaincy_link(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CaptaincyOpen", under)
+static func captaincy_link(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CaptaincyOpen", under, hidden)
 
 
 static func captaincy_chevron(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "CaptaincyChevron", under)
 
 
-static func scouting_link(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ScoutingOpen", under)
+static func scouting_link(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ScoutingOpen", under, hidden)
 
 
 ## Captaincy: a tap on its link, then a few frames (the sheet opens over the list).
@@ -162,13 +162,18 @@ static func open_player(t: SceneTree, id: String, under: Node = null) -> String:
 
 ## An action on the player's sheet opened from his row: "Untouchable" or
 ## "Upgrade" (to the senior list).
-static func sheet_action(t: SceneTree, action: String, under: Node = null) -> Control:
-	return S.find(t, action, under)
+static func sheet_action(t: SceneTree, action: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, action, under, hidden)
 
 
 static func tap_sheet_action(t: SceneTree, action: String, under: Node = null) -> String:
 	return await S.tap(t, action, under)
 
 
-static func _all(t: SceneTree, pattern: String, under: Node) -> Array:
-	return S.find_all(t, pattern, under)
+static func _all(t: SceneTree, pattern: String, under: Node, hidden := false) -> Array:
+	return S.find_all(t, pattern, under, "Control", hidden)
+
+
+## Every row's name-and-position label.
+static func identities(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return S.find_all(t, "RowIdentity", under, "Label", hidden)

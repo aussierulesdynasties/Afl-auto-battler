@@ -7,6 +7,9 @@ extends SceneTree
 
 const Tap := preload("res://tests/tap.gd")
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+
 var _state: Node
 var _router: Node
 var _db: Node
@@ -214,13 +217,13 @@ func _test_page() -> void:
 			old_on_front += 1
 	_check(old_lines >= 1 and old_on_front == 0, "An older round's story is only under Earlier (%d lines, %d on the front)" % [old_lines, old_on_front])
 	_check(blob.contains("Your club"), "Your own item is marked as yours")
-	_check(body.find_child("LeadStory", true, false) != null and body.find_child("SecondaryStories", true, false) != null, "Lead and secondary stories are there")
+	_check(Hub.lead_story(self, body, true) != null and Hub.secondary_stories(self, body, true) != null, "Lead and secondary stories are there")
 	var firsts := 0
 	for t in texts:
 		if str(t).contains("first AFL goal"):
 			firsts += 1
 	_check(firsts == 0, "No 'first AFL goal' line repeats on the page")
-	var head: Control = body.find_child("Headline", true, false)
+	var head: Control = Hub.headline(self, body, true)
 	_check(head != null and head.get_theme_color("font_color") != _ui.TEXT, "The lead headline is in the club's colour")
 	body.queue_free()
 
@@ -276,8 +279,8 @@ func _test_hub(size: Vector2i, wide: bool) -> void:
 	_router.go("hub")
 	await _settle(10)
 	var hub: Node = current_scene
-	var card: Control = hub.find_child("NewsCard", true, false)
-	var lad: Control = hub.find_child("LadderSection", true, false)
+	var card: Control = Hub.news_card(self, hub, true)
+	var lad: Control = Hub.ladder_section(self, hub, true)
 	_check(card != null and lad != null, "%s: the hub has the news card and the ladder" % tag)
 	if card == null or lad == null:
 		return
@@ -292,19 +295,19 @@ func _test_hub(size: Vector2i, wide: bool) -> void:
 	_texts(card, texts)
 	var blob := "\n".join(texts)
 	_check(blob.contains("Shannon Neale") and blob.contains("bags nine"), "%s: the card leads with the round's big story" % tag)
-	var more: Button = hub.find_child("NewsMore", true, false)
+	var more: Button = Hub.news_more(self, hub, true)
 	var why: String = await Tap.tap(more) if more != null else "missing"
 	await _settle(8)
-	_check(why == "" and hub.find_child("NewsFeed", true, false) != null, "%s: a real tap on the card opens the front page (%s)" % [tag, why])
-	var feed: Control = hub.find_child("NewsFeed", true, false)
+	_check(why == "" and Hub.news_feed(self, hub, true) != null, "%s: a real tap on the card opens the front page (%s)" % [tag, why])
+	var feed: Control = Hub.news_feed(self, hub, true)
 	if feed != null:
-		var top := feed.find_child("LeadStory", true, false)
+		var top := Hub.lead_story(self, feed, true)
 		_check(top != null and Rect2(Vector2.ZERO, Vector2(size)).encloses(top.get_global_rect()), "%s: the lead story is on screen" % tag)
-		var date: Label = feed.find_child("Dateline", true, false)
+		var date: Label = Hub.dateline(self, feed, true)
 		var want := "%d  %s" % [int(_state.season_year), _state.season.round_name(_state.season.round_index)]
 		_check(date != null and date.text == want, "%s: the page is dated by the hub's week, '%s' (got '%s', pre-season %s)"
 				% [tag, want, date.text if date != null else "missing", str(_state.preseason_active())])
-		var card_date: Label = card.find_child("Dateline", true, false)
+		var card_date: Label = Hub.dateline(self, card, true)
 		_check(card_date != null and card_date.text == want, "%s: the card is dated by the hub's week too" % tag)
 		var close: Button = null
 		for b in feed.find_children("*", "Button", true, false):
@@ -312,4 +315,4 @@ func _test_hub(size: Vector2i, wide: bool) -> void:
 				close = b
 		var closed: String = await Tap.tap(close) if close != null else "missing"
 		await _settle(4)
-		_check(closed == "" and hub.find_child("NewsFeed", true, false) == null, "%s: Close closes it" % tag)
+		_check(closed == "" and Hub.news_feed(self, hub, true) == null, "%s: Close closes it" % tag)

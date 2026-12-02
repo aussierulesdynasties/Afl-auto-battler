@@ -51,8 +51,8 @@ static func _into_view(c: Control) -> void:
 
 # --- The setup form: getters ----------------------------------------------------
 
-static func setup_form(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "NewCareerSetup", under)
+static func setup_form(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "NewCareerSetup", under, hidden)
 
 
 static func setup_title(t: SceneTree, under: Node = null) -> Control:
@@ -60,12 +60,12 @@ static func setup_title(t: SceneTree, under: Node = null) -> Control:
 
 
 ## The form's year line ("Starts in 2026") and how it was got.
-static func setup_year(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "SetupYear", under)
+static func setup_year(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SetupYear", under, hidden)
 
 
-static func setup_year_note(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "SetupYearNote", under)
+static func setup_year_note(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SetupYearNote", under, hidden)
 
 
 ## The year step: its box, its scroll, every year button, and one year's.
@@ -73,8 +73,8 @@ static func starts(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "Starts", under)
 
 
-static func starts_scroll(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "StartsScroll", under)
+static func starts_scroll(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "StartsScroll", under, hidden)
 
 
 static func years(t: SceneTree, under: Node = null) -> Array:
@@ -88,40 +88,40 @@ static func years(t: SceneTree, under: Node = null) -> Array:
 	return out
 
 
-static func year(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "StartYear_" + id, under)
+static func year(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "StartYear_" + id, under, hidden)
 
 
 ## A choice row's option and its note, by the row's prefix: "StartMode",
 ## "Challenge", "Goal", "BoardPatience", "RivalRecruiting", "Tutorials",
 ## "Controversies", "Supplements", "Canberra", "Prospect", "ForgedClub".
 ## e.g. option(t, "Challenge", "rebuild") is Challenge_rebuild.
-static func option(t: SceneTree, prefix: String, key: String, under: Node = null) -> Control:
-	return S.find(t, "%s_%s" % [prefix, key], under)
+static func option(t: SceneTree, prefix: String, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "%s_%s" % [prefix, key], under, hidden)
 
 
-static func option_note(t: SceneTree, prefix: String, under: Node = null) -> Control:
-	return S.find(t, prefix + "Note", under)
+static func option_note(t: SceneTree, prefix: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, prefix + "Note", under, hidden)
 
 
 ## The Forge-made club's row ("Bring <club>" / "Not this time").
-static func forged_row(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgedClub", under)
+static func forged_row(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgedClub", under, hidden)
 
 
-static func start_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "StartCareer", under)
+static func start_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "StartCareer", under, hidden)
 
 
 ## "Start a new career?" (a saved career will be replaced): its Start button.
-static func confirm_overwrite_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ConfirmNewCareer", under)
+static func confirm_overwrite_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ConfirmNewCareer", under, hidden)
 
 
 ## "Your first season is <year>": the warning before seasons play out without
 ## you (a club joining later), and its Back and Start buttons.
-static func sim_ahead_sheet(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "SimAheadWarning", under)
+static func sim_ahead_sheet(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SimAheadWarning", under, hidden)
 
 
 static func sim_ahead_back_button(t: SceneTree, under: Node = null) -> Control:
@@ -166,3 +166,8 @@ static func sim_ahead_confirm(t: SceneTree, limit := 6000) -> String:
 	if why != "":
 		return why
 	return "" if await S.at(t, "draft", limit) else "the sim-ahead start did not reach the draft (at %s)" % S.router(t).current()
+
+
+## The draft-timing row (shown only where a start has a choice of draft).
+static func draft_timing(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "DraftTiming", under, hidden)

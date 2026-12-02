@@ -18,69 +18,69 @@ const Tap := preload("res://tests/tap.gd")
 
 ## Every visible, not-leaving control under `under` (or the scene) whose name
 ## matches `pattern`, of class `cls`.
-static func _all(t: SceneTree, pattern: String, under: Node = null, cls := "Control") -> Array:
-	return S.find_all(t, pattern, under, cls)
+static func _all(t: SceneTree, pattern: String, under: Node = null, cls := "Control", hidden := false) -> Array:
+	return S.find_all(t, pattern, under, cls, hidden)
 
 
 # --- the screen and its columns ----------------------------------------------
 
 ## The team builder (TeamBuilder), the oval and list together.
-static func builder(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "TeamBuilder", under)
+static func builder(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "TeamBuilder", under, hidden)
 
 
-static func scroll(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "SelectionScroll", under)
+static func scroll(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SelectionScroll", under, hidden)
 
 
 ## The side page (the oval column).
-static func side_page(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "SidePage", under)
+static func side_page(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SidePage", under, hidden)
 
 
-static func week_page(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "WeekPage", under)
+static func week_page(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "WeekPage", under, hidden)
 
 
-static func week_column(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "WeekColumn", under)
+static func week_column(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "WeekColumn", under, hidden)
 
 
-static func week_scroll(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "WeekScroll", under)
+static func week_scroll(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "WeekScroll", under, hidden)
 
 
-static func not_picked_column(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "NotPickedColumn", under)
+static func not_picked_column(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "NotPickedColumn", under, hidden)
 
 
 ## The players-not-picked stage (a short PC: Our side | Not picked).
-static func not_picked_stage(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "NotPickedStage", under)
+static func not_picked_stage(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "NotPickedStage", under, hidden)
 
 
 ## A stage tab: "side" (Our side) or "rest" (Not picked), from the bar on the
 ## side's column (SelectionStages_*).
-static func stage_tab(t: SceneTree, key: String, under: Node = null) -> Control:
-	return S.find(t, "SelectionStages_" + key, under)
+static func stage_tab(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SelectionStages_" + key, under, hidden)
 
 
-static func stage_note(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "StageNote", under)
+static func stage_note(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "StageNote", under, hidden)
 
 
-static func bench_host(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "BenchHost", under)
+static func bench_host(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BenchHost", under, hidden)
 
 
 ## Our team | their team (OvalView); its buttons are OvalView_mine and
 ## OvalView_<their key>.
-static func oval_view(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "OvalView", under)
+static func oval_view(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "OvalView", under, hidden)
 
 
-static func oval_view_mine(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "OvalView_mine", under)
+static func oval_view_mine(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "OvalView_mine", under, hidden)
 
 
 ## The view button that is not ours (their side), or null.
@@ -94,117 +94,117 @@ static func oval_view_theirs(t: SceneTree, under: Node = null) -> Control:
 	return null
 
 
-static func opp_projected(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "OppProjected", under)
+static func opp_projected(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "OppProjected", under, hidden)
 
 
-static func read_only_hint(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ReadOnlyHint", under)
+static func read_only_hint(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ReadOnlyHint", under, hidden)
 
 
-static func back_to_match_day_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "BackToMatchDay", under)
+static func back_to_match_day_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BackToMatchDay", under, hidden)
 
 
 # --- the oval, the bench, the interchange --------------------------------------
 
 ## A position's card on the oval: "C", "WL", "RUCK", "FF", "FB"...
-static func spot(t: SceneTree, pos: String, under: Node = null) -> Control:
-	return S.find(t, "Spot_" + pos, under)
+static func spot(t: SceneTree, pos: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Spot_" + pos, under, hidden)
 
 
 ## Every card on the oval (Spot_*).
-static func spots(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "Spot_*", under, "Button")
+static func spots(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Spot_*", under, "Button", hidden)
 
 
 ## The bench's card `i` (BenchSpot_<i>, 0-based).
-static func bench_spot(t: SceneTree, i: int, under: Node = null) -> Control:
-	return S.find(t, "BenchSpot_%d" % i, under)
+static func bench_spot(t: SceneTree, i: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BenchSpot_%d" % i, under, hidden)
 
 
-static func bench_spots(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "BenchSpot_*", under, "Button")
+static func bench_spots(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "BenchSpot_*", under, "Button", hidden)
 
 
-static func bench(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "Bench", under)
+static func bench(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Bench", under, hidden)
 
 
-static func field(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "BuilderField", under)
+static func field(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BuilderField", under, hidden)
 
 
-static func pitch(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "Pitch", under)
+static func pitch(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Pitch", under, hidden)
 
 
-static func interchange_row(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "InterchangeRow", under)
+static func interchange_row(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "InterchangeRow", under, hidden)
 
 
-static func interchange_word(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "InterchangeWord", under)
+static func interchange_word(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "InterchangeWord", under, hidden)
 
 
-static func controls_row(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "BuilderControls", under)
+static func controls_row(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BuilderControls", under, hidden)
 
 
-static func hint(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "BuilderHint", under)
+static func hint(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BuilderHint", under, hidden)
 
 
-static func remembered(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "BuilderRemembered", under)
+static func remembered(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BuilderRemembered", under, hidden)
 
 
-static func condition_key(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ConditionKey", under)
+static func condition_key(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ConditionKey", under, hidden)
 
 
-static func auto_pick_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "AutoPick", under)
+static func auto_pick_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "AutoPick", under, hidden)
 
 
-static func save_best_23_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "SaveBest23", under)
+static func save_best_23_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SaveBest23", under, hidden)
 
 
-static func undo_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "UndoPick", under)
+static func undo_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "UndoPick", under, hidden)
 
 
-static func confirm_side_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ConfirmSide", under)
+static func confirm_side_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ConfirmSide", under, hidden)
 
 
 # --- the list of players not picked --------------------------------------------
 
 ## The grid of players not picked (NotSelected).
-static func not_selected(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "NotSelected", under)
+static func not_selected(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "NotSelected", under, hidden)
 
 
-static func not_selected_scroll(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "NotSelectedScroll", under)
+static func not_selected_scroll(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "NotSelectedScroll", under, hidden)
 
 
 static func search(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "BuilderSearch", under)
 
 
-static func list_slot(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ListSlot", under)
+static func list_slot(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ListSlot", under, hidden)
 
 
 ## The phone's list sheet and the handle that pulls it up.
-static func list_sheet(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ListSheet", under)
+static func list_sheet(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ListSheet", under, hidden)
 
 
-static func list_pull(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ListPull", under)
+static func list_pull(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ListPull", under, hidden)
 
 
 ## A player's card on the builder (Card_<id>), field or list.
@@ -223,32 +223,32 @@ static func card_name(t: SceneTree, id: String, under: Node = null) -> Control:
 	return S.find(t, "Name_" + id, under)
 
 
-static func card_names(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "Name_*", under, "Label")
+static func card_names(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Name_*", under, "Label", hidden)
 
 
-static func card_pot(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "Pot_" + id, under)
+static func card_pot(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Pot_" + id, under, hidden)
 
 
-static func card_pots(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "Pot_*", under)
+static func card_pots(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Pot_*", under, "", hidden)
 
 
-static func card_sub(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "Sub_" + id, under)
+static func card_sub(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Sub_" + id, under, hidden)
 
 
-static func card_subs(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "Sub_*", under)
+static func card_subs(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Sub_*", under, "", hidden)
 
 
-static func card_trial(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "Trial_" + id, under)
+static func card_trial(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Trial_" + id, under, hidden)
 
 
-static func card_readiness(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "Readiness_" + id, under)
+static func card_readiness(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Readiness_" + id, under, hidden)
 
 
 ## A card's third line (Third), under `card_node`.
@@ -257,146 +257,146 @@ static func card_third(t: SceneTree, card_node: Node) -> Control:
 
 
 ## The fitted name on a card (NameFit), under `card_node`.
-static func card_name_fit(t: SceneTree, card_node: Node) -> Control:
-	return S.find(t, "NameFit", card_node)
+static func card_name_fit(t: SceneTree, card_node: Node, hidden := false) -> Control:
+	return S.find(t, "NameFit", card_node, hidden)
 
 
-static func form_colds(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "Form_*", under, "Label")
+static func form_colds(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Form_*", under, "Label", hidden)
 
 
-static func form_hots(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "FormHot_*", under, "Label")
+static func form_hots(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "FormHot_*", under, "Label", hidden)
 
 
 # --- the picked player's bar -----------------------------------------------------
 
-static func picked_bar(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "PickedBar", under)
+static func picked_bar(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "PickedBar", under, hidden)
 
 
-static func picked_profile_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "PickedProfile", under)
+static func picked_profile_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "PickedProfile", under, hidden)
 
 
-static func picked_cancel_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "PickedCancel", under)
+static func picked_cancel_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "PickedCancel", under, hidden)
 
 
 ## On the picked player's profile (PlayerProfile over selection): "Back him
 ## for a run of games" (BackRun) and its detail line (Detail_BackRun).
-static func back_run(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "BackRun", under)
+static func back_run(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BackRun", under, hidden)
 
 
-static func back_run_detail(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "Detail_BackRun", under)
+static func back_run_detail(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Detail_BackRun", under, hidden)
 
 
 ## Dropping a picked player: the preview of what it costs, his opinion, and
 ## each man who would take it badly (DropFallout_<id>).
-static func drop_preview(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "DropPreview", under)
+static func drop_preview(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "DropPreview", under, hidden)
 
 
-static func drop_opinion(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "DropOpinion", under)
+static func drop_opinion(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "DropOpinion", under, hidden)
 
 
-static func drop_fallouts(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "DropFallout_*", under)
+static func drop_fallouts(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "DropFallout_*", under, "Control", hidden)
 
 
 # --- chemistry -------------------------------------------------------------------
 
 ## The chemistry meter (a button) and its parts: ChemistryFill, ChemistryFigure.
-static func chemistry_meter(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ChemistryMeter", under)
+static func chemistry_meter(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ChemistryMeter", under, hidden)
 
 
-static func chemistry_fill(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ChemistryFill", under)
+static func chemistry_fill(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ChemistryFill", under, hidden)
 
 
-static func chemistry_figure(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ChemistryFigure", under)
+static func chemistry_figure(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ChemistryFigure", under, hidden)
 
 
 ## The sheet the meter opens, and its parts by their names (ChemistryPoints,
 ## ChemistryPips, ChemistryMen, ChemistryDraftees, ChemistryFade,
 ## ChemistryNobody, ChemistryClose).
-static func chemistry_sheet(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ChemistrySheet", under)
+static func chemistry_sheet(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ChemistrySheet", under, hidden)
 
 
-static func chemistry_part(t: SceneTree, part: String, under: Node = null) -> Control:
-	return S.find(t, "Chemistry" + part, under)
+static func chemistry_part(t: SceneTree, part: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Chemistry" + part, under, hidden)
 
 
 # --- the Captaincy sheet (opened from My list) ------------------------------------
 
-static func captaincy_sheet(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CaptaincySheet", under)
+static func captaincy_sheet(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CaptaincySheet", under, hidden)
 
 
 ## The sheet's parts: How (CaptaincyHow), Spots (CaptaincySpots), Confirm
 ## (CaptaincyConfirm), ConfirmWhy, WhyNot, Close, Costs.
-static func captaincy_part(t: SceneTree, part: String, under: Node = null) -> Control:
-	return S.find(t, "Captaincy" + part, under)
+static func captaincy_part(t: SceneTree, part: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Captaincy" + part, under, hidden)
 
 
 ## A leadership spot on the sheet (CaptaincySlot_<i>).
-static func captaincy_slot(t: SceneTree, i: int, under: Node = null) -> Control:
-	return S.find(t, "CaptaincySlot_%d" % i, under)
+static func captaincy_slot(t: SceneTree, i: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CaptaincySlot_%d" % i, under, hidden)
 
 
-static func captaincy_rules(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CaptaincyRules", under)
+static func captaincy_rules(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CaptaincyRules", under, hidden)
 
 
-static func captaincy_rules_close(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "RulesClose", under)
+static func captaincy_rules_close(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "RulesClose", under, hidden)
 
 
 ## The player picker a slot opens, its rows (Pick_<id>) and its Back.
-static func captaincy_picker(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CaptaincyPicker", under)
+static func captaincy_picker(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CaptaincyPicker", under, hidden)
 
 
 static func captaincy_pick_row(t: SceneTree, id: String, under: Node = null) -> Control:
 	return S.find(t, "Pick_" + id, under)
 
 
-static func captaincy_pick_rows(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "Pick_*", under, "Button")
+static func captaincy_pick_rows(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Pick_*", under, "Button", hidden)
 
 
-static func captaincy_picker_back(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "PickerBack", under)
+static func captaincy_picker_back(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "PickerBack", under, hidden)
 
 
 ## The culture section on the Captaincy sheet (CaptaincyCulture) and its parts:
 ## CultureTitle, CultureTradeOff, CultureReasons.
-static func culture(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CaptaincyCulture", under)
+static func culture(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CaptaincyCulture", under, hidden)
 
 
-static func culture_part(t: SceneTree, part: String, under: Node = null) -> Control:
-	return S.find(t, "Culture" + part, under)
+static func culture_part(t: SceneTree, part: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Culture" + part, under, hidden)
 
 
 ## A culture strand's row (Strand_<id>) and its parts under it: StrandIcon,
 ## StrandEffect, StrandWords, StrandMoves.
-static func strand(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "Strand_" + id, under)
+static func strand(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Strand_" + id, under, hidden)
 
 
-static func strand_part(t: SceneTree, part: String, row: Node) -> Control:
-	return S.find(t, "Strand" + part, row)
+static func strand_part(t: SceneTree, part: String, row: Node, hidden := false) -> Control:
+	return S.find(t, "Strand" + part, row, hidden)
 
 
-static func strand_icons(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "StrandIcon", under, "TextureRect")
+static func strand_icons(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "StrandIcon", under, "TextureRect", hidden)
 
 
 # --- what the coach does ----------------------------------------------------------
@@ -493,3 +493,106 @@ static func pick_captaincy(t: SceneTree, id: String, under: Node = null) -> Stri
 
 static func confirm_captaincy(t: SceneTree, under: Node = null) -> String:
 	return await S.tap(t, "CaptaincyConfirm", under)
+
+
+## Old Selection-screen parts a test proves stay gone (the matchup and plan
+## buttons, the plan line, the footnote, the hint, the old pages and week row).
+static func my_selection(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "MySelection", under, hidden)
+
+
+static func change_matchup(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ChangeMatchup", under, hidden)
+
+
+static func change_plan(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ChangePlan", under, hidden)
+
+
+static func plan_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "PlanLine", under, hidden)
+
+
+static func set_later(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SetLater", under, hidden)
+
+
+static func selection_hint(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SelectionHint", under, hidden)
+
+
+static func selection_page(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SelectionPage_" + key, under, hidden)
+
+
+static func week_row(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "WeekRow", under, hidden)
+
+
+## The Synergies button, its short line and the guide it opens.
+static func synergy_rules_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SynergyRules", under, hidden)
+
+
+static func synergy_short(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SynergyShort", under, hidden)
+
+
+static func synergy_guide(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SynergyGuide", under, hidden)
+
+
+## One synergy's row in the guide, and its "requires" and carriers lines.
+static func synergy_row(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Synergy_" + key, under, hidden)
+
+
+static func synergy_requires(t: SceneTree, row: Node, hidden := false) -> Control:
+	return S.find(t, "Requires", row, hidden)
+
+
+static func synergy_carriers(t: SceneTree, row: Node, hidden := false) -> Control:
+	return S.find(t, "Carriers", row, hidden)
+
+
+## A synergy's Complete button, and the line saying why it can't be completed.
+static func complete_button(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Complete_" + key, under, hidden)
+
+
+static func complete_why(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CompleteWhy_" + key, under, hidden)
+
+
+## The team-changes line (ins and outs since last week).
+static func team_changes(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "TeamChanges", under, hidden)
+
+
+## The line saying the club is backing a kid's run (by his id).
+static func backing_line(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Backing_" + id, under, hidden)
+
+
+## A picked player's condition strip on his tile (by his id).
+static func condition_strip(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Condition_" + id, under, hidden)
+
+
+## On the drop preview: the Respect line and the Authority line.
+static func drop_respect(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "DropRespect", under, hidden)
+
+
+static func drop_authority(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "DropAuthority", under, hidden)
+
+
+## A card's condition figure: `word` is Fatigue, Morale or Form (<word>_<id>).
+static func condition_value(t: SceneTree, word: String, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "%s_%s" % [word, id], under, hidden)
+
+
+## Every picked player's condition strip (Condition_*), any class.
+static func condition_strips(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Condition_*", under, "", hidden)

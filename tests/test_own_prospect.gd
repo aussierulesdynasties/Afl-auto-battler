@@ -3,6 +3,10 @@ extends RefCounted
 ## enters the first National Draft and his story is told (OwnProspect).
 ## Run through tests/run_own_prospect_tests.gd.
 
+## The screens' controls, by name, in one place (tests/screens).
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var failures: Array[String] = []
 var checks := 0
 
@@ -424,20 +428,20 @@ func _test_marks_on_screen() -> void:
 	tree.root.add_child(ui)
 	await _settle(tree)
 	# A real-lists start opens its off-season before the draft (row 199).
-	var start = ui.find_child("FirstOffseasonStart", true, false)
+	var start = DraftBoard.first_offseason_start_button(tree, ui, true)
 	_check(start != null, "The off-season comes before the draft")
 	if start != null:
 		await Tap.tap(start)
 		await _settle(tree)
-	var done = ui.find_child("MeetingDone", true, false)
+	var done = DraftBoard.meeting_done_button(tree, ui, true)
 	if done != null:
 		await Tap.tap(done)
 		await _settle(tree)
 	ui.set("_search", "McNeil")
 	ui.call("_refresh_board", true)
 	await _settle(tree)
-	var mark: Label = ui.find_child("Own_" + id, true, false)
-	var inspect: Button = ui.find_child("Inspect_" + id, true, false)
+	var mark: Label = DraftBoard.own_line(tree, id, ui, true)
+	var inspect: Button = DraftBoard.inspect_button(tree, id, ui, true)
 	_check(inspect != null, "His row is on the board when searched")
 	_check(mark != null and mark.text == OwnProspect.TAG and mark.is_visible_in_tree(),
 			"His draft row says %s" % OwnProspect.TAG)
@@ -445,12 +449,12 @@ func _test_marks_on_screen() -> void:
 		var why: String = await Tap.tap(inspect)
 		_check(why == "", "A finger's tap on his row reaches it (%s)" % why)
 		await _settle(tree)
-		_check(ui.find_child("PlayerDetail", true, false) != null, "The tap opens his details")
+		_check(DraftBoard.detail(tree, ui, true) != null, "The tap opens his details")
 	ui.queue_free()
 	await _settle(tree)
 	var box := VBoxContainer.new()
 	PlayerSheet._identity(box, _own(GameState))
-	var line: Label = box.find_child("ProfileCreatedByYou", true, false)
+	var line: Label = Sheets.profile_created_by_you(tree, box, true)
 	_check(line != null and line.text == "Created by you at the start of this career.",
 			"His profile says he is the player you created")
 	box.free()

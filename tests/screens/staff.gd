@@ -11,70 +11,70 @@ const S := preload("res://tests/screens/screen.gd")
 
 ## Every visible, not-leaving control under `under` (or the scene) whose name
 ## matches `pattern`, of class `cls`.
-static func _all(t: SceneTree, pattern: String, under: Node = null, cls := "Control") -> Array:
-	return S.find_all(t, pattern, under, cls)
+static func _all(t: SceneTree, pattern: String, under: Node = null, cls := "Control", hidden := false) -> Array:
+	return S.find_all(t, pattern, under, cls, hidden)
 
 
 # --- the staff -----------------------------------------------------------------
 
 ## A job's row (a phone) or card (a PC): StaffRow_<job>.
-static func row(t: SceneTree, job: String, under: Node = null) -> Control:
-	return S.find(t, "StaffRow_" + job, under)
+static func row(t: SceneTree, job: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "StaffRow_" + job, under, hidden)
 
 
-static func all_rows(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "StaffRow_*", under)
+static func all_rows(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "StaffRow_*", under, "Control", hidden)
 
 
 ## The PC's grid of cards (StaffGrid); a phone has none.
-static func grid(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "StaffGrid", under)
+static func grid(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "StaffGrid", under, hidden)
 
 
 ## A coach's grades on his PC card (Grades_<job>).
-static func grades(t: SceneTree, job: String, under: Node = null) -> Control:
-	return S.find(t, "Grades_" + job, under)
+static func grades(t: SceneTree, job: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Grades_" + job, under, hidden)
 
 
-static func all_grades(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "Grades_*", under)
+static func all_grades(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Grades_*", under, "Control", hidden)
 
 
 ## A row's contract line (ContractEnds_<job>), promise (Promise_<job>),
 ## Re-sign (Resign_<job>) and Release (Release_<job>).
-static func contract_ends(t: SceneTree, job: String, under: Node = null) -> Control:
-	return S.find(t, "ContractEnds_" + job, under)
+static func contract_ends(t: SceneTree, job: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ContractEnds_" + job, under, hidden)
 
 
-static func promise(t: SceneTree, job: String, under: Node = null) -> Control:
-	return S.find(t, "Promise_" + job, under)
+static func promise(t: SceneTree, job: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Promise_" + job, under, hidden)
 
 
-static func resign_button(t: SceneTree, job: String, under: Node = null) -> Control:
-	return S.find(t, "Resign_" + job, under)
+static func resign_button(t: SceneTree, job: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Resign_" + job, under, hidden)
 
 
-static func resign_buttons(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "Resign_*", under, "Button")
+static func resign_buttons(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return S.find_all(t, "Resign_*", under, "Button", hidden)
 
 
-static func release_button(t: SceneTree, job: String, under: Node = null) -> Control:
-	return S.find(t, "Release_" + job, under)
+static func release_button(t: SceneTree, job: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Release_" + job, under, hidden)
 
 
-static func other_clubs_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "OtherClubs", under)
+static func other_clubs_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "OtherClubs", under, hidden)
 
 
 ## Another club on the Other clubs picker (StaffClubPick_<code>).
-static func club_pick(t: SceneTree, code: String, under: Node = null) -> Control:
-	return S.find(t, "StaffClubPick_" + code, under)
+static func club_pick(t: SceneTree, code: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "StaffClubPick_" + code, under, hidden)
 
 
 # --- a coach's profile (CoachSheet) ----------------------------------------------
 
-static func profile(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CoachProfile", under)
+static func profile(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CoachProfile", under, hidden)
 
 
 ## A part of the profile: "CoachSkills", "CoachCareer", "CoachFit", "CoachWhere".
@@ -85,35 +85,35 @@ static func profile_part(t: SceneTree, part: String, under: Node = null) -> Cont
 # --- hiring --------------------------------------------------------------------------
 
 ## The first-staff step of a new club (FirstStaff).
-static func first_staff(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "FirstStaff", under)
+static func first_staff(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "FirstStaff", under, hidden)
 
 
 ## An open job (Vacancy_<job>), its "See the shortlist" (Shortlist_<job>) and
 ## Auto-fill (AutoFill_<job>).
-static func vacancy(t: SceneTree, job: String, under: Node = null) -> Control:
-	return S.find(t, "Vacancy_" + job, under)
+static func vacancy(t: SceneTree, job: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Vacancy_" + job, under, hidden)
 
 
-static func shortlist_button(t: SceneTree, job: String, under: Node = null) -> Control:
-	return S.find(t, "Shortlist_" + job, under)
+static func shortlist_button(t: SceneTree, job: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Shortlist_" + job, under, hidden)
 
 
-static func auto_fill_button(t: SceneTree, job: String, under: Node = null) -> Control:
-	return S.find(t, "AutoFill_" + job, under)
+static func auto_fill_button(t: SceneTree, job: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "AutoFill_" + job, under, hidden)
 
 
 ## Candidate `i` on a job's shortlist (Candidate_<job>_<i>) and his Appoint.
-static func candidate(t: SceneTree, job: String, i: int, under: Node = null) -> Control:
-	return S.find(t, "Candidate_%s_%d" % [job, i], under)
+static func candidate(t: SceneTree, job: String, i: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Candidate_%s_%d" % [job, i], under, hidden)
 
 
-static func candidates(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "Candidate_*", under)
+static func candidates(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Candidate_*", under, "Control", hidden)
 
 
-static func appoint_button(t: SceneTree, job: String, i: int, under: Node = null) -> Control:
-	return S.find(t, "Appoint_%s_%d" % [job, i], under)
+static func appoint_button(t: SceneTree, job: String, i: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Appoint_%s_%d" % [job, i], under, hidden)
 
 
 # --- what the coach does ---------------------------------------------------------------

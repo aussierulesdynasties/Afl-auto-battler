@@ -13,6 +13,9 @@ const Tap := preload("res://tests/tap.gd")
 const SUITE_SEED := 2027
 const CAREER_ROUNDS := 3
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+
 var _state: Node
 var _router: Node
 var _db: Node
@@ -464,10 +467,10 @@ func _test_phone(size: Vector2i) -> void:
 	_router.go("hub")
 	await _settle(10)
 	var hub: Node = current_scene
-	var more: Button = hub.find_child("NewsMore", true, false)
+	var more: Button = Hub.news_more(self, hub, true)
 	var why: String = await Tap.tap(more) if more != null else "missing"
 	await _settle(8)
-	var feed: Control = hub.find_child("NewsFeed", true, false)
+	var feed: Control = Hub.news_feed(self, hub, true)
 	_check(why == "" and feed != null, "%s: a real tap on the news card opens the front page (%s)" % [tag, why])
 	if feed == null:
 		return
@@ -478,7 +481,7 @@ func _test_phone(size: Vector2i) -> void:
 	_check(blob.contains(str(st["headline"])), "%s: the story's headline is on the front page" % tag)
 	for b in st["beats"]:
 		_check(blob.contains(str(b)), "%s: the beat \"%s\" is on the front page" % [tag, b])
-	var lead := feed.find_child("LeadStory", true, false) as Control
+	var lead := Hub.lead_story(self, feed, true) as Control
 	_check(lead != null and Rect2(Vector2.ZERO, Vector2(size)).encloses(lead.get_global_rect()),
 			"%s: the lead story fits on screen" % tag)
 

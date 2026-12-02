@@ -7,12 +7,12 @@ const S := preload("res://tests/screens/screen.gd")
 
 # --- Home: your player and your club -----------------------------------------
 
-static func create_player_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgeCreatePlayer", under)
+static func create_player_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeCreatePlayer", under, hidden)
 
 
-static func create_club_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgeCreateClub", under)
+static func create_club_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeCreateClub", under, hidden)
 
 
 ## Create (or edit) a player / a club: opens its form.
@@ -25,19 +25,19 @@ static func open_club_form(t: SceneTree, under: Node = null) -> String:
 
 
 ## The saved player's name on his card; the saved club's title on its card.
-static func player_name(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgePlayerName", under)
+static func player_name(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgePlayerName", under, hidden)
 
 
-static func club_title(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgeClubTitle", under)
+static func club_title(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeClubTitle", under, hidden)
 
 
 # --- The player form ---------------------------------------------------------
 
 ## The 3D footballer (PlayerPreview), front and back.
-static func player_preview(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgePlayerPreview", under)
+static func player_preview(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgePlayerPreview", under, hidden)
 
 
 static func first_name_field(t: SceneTree, under: Node = null) -> Control:
@@ -66,8 +66,8 @@ static func strength(t: SceneTree, key: String, under: Node = null) -> Control:
 	return S.find(t, "ForgeStrength_" + key, under)
 
 
-static func weakness(t: SceneTree, key: String, under: Node = null) -> Control:
-	return S.find(t, "ForgeWeakness_" + key, under)
+static func weakness(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeWeakness_" + key, under, hidden)
 
 
 ## Preferred foot: "R" or "L".
@@ -89,12 +89,12 @@ static func hair_colour(t: SceneTree, i: int, under: Node = null) -> Control:
 
 
 ## The line that says Save needs a weakness first.
-static func need_weakness(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgeNeedWeakness", under)
+static func need_weakness(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeNeedWeakness", under, hidden)
 
 
-static func save_player_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgeSavePlayer", under)
+static func save_player_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeSavePlayer", under, hidden)
 
 
 static func save_player(t: SceneTree, under: Node = null) -> String:
@@ -102,8 +102,8 @@ static func save_player(t: SceneTree, under: Node = null) -> String:
 
 
 ## Why a save was refused (either form).
-static func problem(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgeProblem", under)
+static func problem(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeProblem", under, hidden)
 
 
 # --- The club form -----------------------------------------------------------
@@ -113,25 +113,25 @@ static func place(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "ForgePlace", under)
 
 
-static func club_name_field(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgeClubName", under)
+static func club_name_field(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeClubName", under, hidden)
 
 
 static func club_nickname_field(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "ForgeClubNickname", under)
 
 
-static func club_code_field(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgeClubCode", under)
+static func club_code_field(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeClubCode", under, hidden)
 
 
 ## The guernsey preview, and the club's name on it.
-static func preview(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgePreview", under)
+static func preview(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgePreview", under, hidden)
 
 
-static func preview_name(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgePreviewName", under)
+static func preview_name(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgePreviewName", under, hidden)
 
 
 ## A guernsey design ("hoops" ...).
@@ -140,17 +140,17 @@ static func design(t: SceneTree, key: String, under: Node = null) -> Control:
 
 
 ## The colour palette, a colour on it ("bottle", "green" ...).
-static func palette(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgePalette", under)
+static func palette(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgePalette", under, hidden)
 
 
-static func colour(t: SceneTree, key: String, under: Node = null) -> Control:
-	return S.find(t, "ForgeColour_" + key, under)
+static func colour(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeColour_" + key, under, hidden)
 
 
 ## A part of the guernsey to paint: "body", "pattern", "trim".
-static func part(t: SceneTree, key: String, under: Node = null) -> Control:
-	return S.find(t, "ForgePart_" + key, under)
+static func part(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgePart_" + key, under, hidden)
 
 
 ## Pick a colour, then tap the part to paint it.
@@ -163,16 +163,16 @@ static func paint(t: SceneTree, colour_key: String, part_key: String, under: Nod
 
 ## The colour slots and guernsey/pattern rows, gone since 2026-10-07 (you paint
 ## the guernsey): a test proves they stay gone.
-static func colour_slot(t: SceneTree, key: String, under: Node = null) -> Control:
-	return S.find(t, "ForgeSlot_" + key, under)
+static func colour_slot(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeSlot_" + key, under, hidden)
 
 
-static func base_row(t: SceneTree, key: String, under: Node = null) -> Control:
-	return S.find(t, "ForgeBase_" + key, under)
+static func base_row(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeBase_" + key, under, hidden)
 
 
-static func save_club_button(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ForgeSaveClub", under)
+static func save_club_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeSaveClub", under, hidden)
 
 
 static func save_club(t: SceneTree, under: Node = null) -> String:

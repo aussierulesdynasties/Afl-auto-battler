@@ -18,6 +18,14 @@ const WEEK := [["selection", "res://scenes/SelectionScene.tscn"], ["coaching", "
 		["training", "res://scenes/TrainingScene.tscn"], ["list", "res://scenes/ListScene.tscn"],
 		["staff", "res://scenes/StaffScene.tscn"], ["season_stats", "res://scenes/StatsHubScene.tscn"]]
 
+## The screens' controls, by name, in one place (tests/screens).
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
+const Hub := preload("res://tests/screens/hub.gd")
+const Interview := preload("res://tests/screens/interview.gd")
+const Offseason := preload("res://tests/screens/offseason.gd")
+const SeasonReview := preload("res://tests/screens/season_review.gd")
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var _router: Node
 var _db: Node
@@ -203,7 +211,7 @@ func _initial_draft(mode: String, interview := false) -> void:
 func _interview_press_room(iv: Control) -> void:
 	var SV = load("res://scripts/ui/match/StoppageVignette.gd")
 	var VF = load("res://scripts/ui/match/VignetteFigures.gd")
-	var stage: Control = iv.find_child("InterviewStage", true, false)
+	var stage: Control = Interview.stage(self, true, iv)
 	_check(stage != null and stage.is_visible_in_tree(), "Appointment interview: the press room is on the screen")
 	if stage == null:
 		return
@@ -236,27 +244,27 @@ func _interview_press_room(iv: Control) -> void:
 			"Appointment interview: the coach is drawn at or under the sheet's own size (%.2f screen units per sheet pixel)" % room.call("figure_scale"))
 	var named_size := stage.size
 	var named_box: Rect2 = room.call("scene_box")
-	var name_go: Control = iv.find_child("InterviewStart", true, false)
-	var name_field: Control = iv.find_child("CoachName", true, false)
+	var name_go: Control = Interview.face_the_press(self, iv, true)
+	var name_field: Control = Interview.coach_name_field(self, iv, true)
 	if name_go != null and name_field != null:
 		var under := name_go.get_global_rect().position.y - name_field.get_global_rect().end.y
 		_check(under < 40.0, "Appointment interview: Face the press sits right under the name field (%d px)" % under)
-	var field: LineEdit = iv.find_child("CoachName", true, false)
+	var field: LineEdit = Interview.coach_name_field(self, iv, true)
 	if field != null:
 		field.text = "Pat Reid"
 		field.text_changed.emit(field.text)
 		await _settle()
-		var why: String = await Tap.tap(iv.find_child("InterviewStart", true, false))
+		var why: String = await Tap.tap(Interview.face_the_press(self, iv, true))
 		_check(why == "", "Appointment interview: Face the press takes a finger's tap (%s)" % why)
 		await _settle()
-	var answer: Control = iv.find_child("InterviewAnswer0", true, false)
+	var answer: Control = Interview.answer_button(self, 0, true, iv)
 	_check(answer != null, "Appointment interview: the first question is up")
 	if answer == null:
 		return
 	await _settle()
 	# The room takes the height the question leaves: the last answer sits near the
 	# foot of the screen, not above an empty block.
-	var last: Control = iv.find_child("InterviewAnswer3", true, false)
+	var last: Control = Interview.answer_button(self, 3, true, iv)
 	var gap := float(root.size.y) - last.get_global_rect().end.y
 	_check(stage.size.y > 180.0 and gap < 140.0,
 			"Appointment interview: no empty block under the answers (room %d px high, %d px under the last answer)" % [stage.size.y, gap])
@@ -362,14 +370,14 @@ func _test_walk_first_postseason() -> void:
 	var hub := await _hub(mode, "Hub, the Grand Final over")
 	_check(_tips(hub).has("PostseasonIntro"), "The finals over, the postseason tip opens")
 	await _close_tips(hub)
-	_walk(mode, "After Got it, the week's asks follow: %s" % ("yes" if hub.find_child("WeekActions", true, false) != null else "no"))
+	_walk(mode, "After Got it, the week's asks follow: %s" % ("yes" if Hub.week_actions(self, hub, true) != null else "no"))
 	await _gone(hub)
 	var review: Control = load("res://scenes/SeasonReviewScene.tscn").instantiate()
 	root.add_child(review)
 	await _settle()
-	var night := review.find_child("AwardsSkip", true, false) as Button
+	var night := SeasonReview.awards_skip_button(self, review, true) as Button
 	if night == null:
-		night = review.find_child("AwardsNext", true, false) as Button
+		night = SeasonReview.awards_next(self, review, true) as Button
 	_walk(mode, "Season review, first screen: %s" % ("awards night" if night != null else
 			", ".join(_tips(review).map(func(t): return _tip_title(review, t)))))
 	var guard_night := 0
@@ -377,9 +385,9 @@ func _test_walk_first_postseason() -> void:
 		guard_night += 1
 		await Tap.tap(night)
 		await _settle()
-		night = review.find_child("AwardsSkip", true, false) as Button
+		night = SeasonReview.awards_skip_button(self, review, true) as Button
 		if night == null:
-			night = review.find_child("AwardsNext", true, false) as Button
+			night = SeasonReview.awards_next(self, review, true) as Button
 	var after_night := _tips(review)
 	_walk(mode, "Season review, after awards night: %s" % (", ".join(after_night.map(func(t): return _tip_title(review, t))) if not after_night.is_empty() else "no tip"))
 	_check(after_night.has("SeasonReviewIntro"), "The Season review tip follows awards night")
@@ -395,18 +403,18 @@ func _test_walk_first_postseason() -> void:
 	await _settle()
 	_walk(mode, "Trades & Contracts: %s" % ", ".join(_tips(s).map(func(t): return _tip_title(s, t))))
 	await _close_tips(s)
-	var talk: Button = s.find_child("Negotiate", true, false)
+	var talk: Button = Offseason.negotiate_button(self, "", s, true)
 	if talk != null:
 		await Tap.tap(talk)
 		await _settle()
 	_walk(mode, "Talk contract (own player): %s" % ", ".join(_tips(s).map(func(t): return _tip_title(s, t))))
 	_check(_tips(s).has("ContractsIntro"), "Talks open the contract tip")
 	await _close_tips(s)
-	var cancel: Button = s.find_child("CancelTalks", true, false)
+	var cancel: Button = Offseason.cancel_talks_button(self, s, true)
 	if cancel != null:
 		_check((await Tap.tap(cancel)) == "", "Cancel closes the talks")
 		await _settle()
-	var tab: Button = s.find_child("Tab_trade", true, false)
+	var tab: Button = Offseason.tab(self, "trade", s, true)
 	var tapped := "no Trade tab"
 	if tab != null:
 		tapped = await Tap.tap(tab)
@@ -424,8 +432,8 @@ func _test_walk_first_postseason() -> void:
 	await _settle()
 	var first := _tips(ui)
 	_walk(mode, "National Draft, first screen: %s%s" % [", ".join(first.map(func(t): return _tip_title(ui, t))) if not first.is_empty() else "no tip",
-			" (the recruiting panel meets first)" if ui.find_child("MeetingDone", true, false) != null else ""])
-	var meet: Button = ui.find_child("MeetingDone", true, false)
+			" (the recruiting panel meets first)" if DraftBoard.meeting_done_button(self, ui, true) != null else ""])
+	var meet: Button = DraftBoard.meeting_done_button(self, ui, true)
 	if meet != null:
 		await Tap.tap(meet)
 		await _settle()
@@ -438,7 +446,7 @@ func _test_walk_first_postseason() -> void:
 		d.auto_until_user_turn()
 	ui.call("_refresh")
 	await _settle()
-	var trade: Button = ui.find_child("TradePicks", true, false)
+	var trade: Button = DraftBoard.trade_picks_button(self, ui, true)
 	if trade != null:
 		await Tap.tap(trade)
 		await _settle()
@@ -468,13 +476,13 @@ func _test_walk_early_elimination() -> void:
 		await _past_ceremony(hub)
 		if _tips(hub).has("PostseasonIntro"):
 			early = true
-		var go: Button = hub.find_child("ResultsContinue", true, false)
+		var go: Button = Hub.results_continue(self, hub, true)
 		if not _state.season.is_season_over() and go != null:
 			go.pressed.emit()
 			await _settle()
 	_walk(mode, "Finals played on from the hub for %d weeks; tip before the Grand Final's results: %s" % [weeks, "yes" if early else "no"])
 	_check(not early, "No postseason tip while the finals are still on")
-	var last: Button = hub.find_child("ResultsContinue", true, false)
+	var last: Button = Hub.results_continue(self, hub, true)
 	if last != null:
 		await Tap.tap(last)
 		await _settle()
@@ -519,14 +527,14 @@ func _test_walk_skip() -> void:
 	var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	var skip: Button = hub.find_child("SkipOnboarding", true, false)
+	var skip: Button = Hub.skip_onboarding_button(self, hub, true)
 	_check(skip != null, "The first hub's tip has Skip")
 	if skip != null:
 		_check((await Tap.tap(skip)) == "", "Skip takes a finger's tap")
 		await _settle()
 	_walk(mode, "Skip on the hub's tip: closed %s, week's buttons there %s" % [
-			"yes" if _tips(hub).is_empty() else "no", "yes" if hub.find_child("WeekActions", true, false) != null else "no"])
-	_check(hub.find_child("WeekActions", true, false) != null, "After Skip the week's buttons are there")
+			"yes" if _tips(hub).is_empty() else "no", "yes" if Hub.week_actions(self, hub, true) != null else "no"])
+	_check(Hub.week_actions(self, hub, true) != null, "After Skip the week's buttons are there")
 	await _gone(hub)
 	var sel := await _visit(mode, "Selection after Skip", "res://scenes/SelectionScene.tscn")
 	_walk(mode, "Skip covers the hub's tip only; other screens keep theirs: %s" % ("yes" if not sel.is_empty() else "no"))
@@ -574,7 +582,7 @@ func _past_ceremony(hub: Node) -> void:
 	var cer: Variant = hub.get("_ceremony")
 	if cer == null or not is_instance_valid(cer):
 		return
-	var cont: Control = (cer as Node).find_child("CeremonyContinue", true, false)
+	var cont: Control = Match.ceremony_continue(self, cer as Node, true)
 	var why: String = await Tap.tap(cont) if cont != null else "no Continue"
 	await _settle()
 	_check(why == "", "The Grand Final's flag ceremony comes first, and its Continue takes a finger's tap (%s)" % why)

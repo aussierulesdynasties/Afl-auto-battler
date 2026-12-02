@@ -16,8 +16,8 @@ static func empty_note(t: SceneTree, under: Node = null) -> Control:
 
 
 ## The coach's card: the card, its flags, its line, and your goal on it.
-static func coach_record(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CoachRecord", under)
+static func coach_record(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CoachRecord", under, hidden)
 
 
 static func coach_flags(t: SceneTree, under: Node = null) -> Control:
@@ -28,19 +28,19 @@ static func coach_line(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "CoachLine", under)
 
 
-static func coach_goal(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CoachGoal", under)
+static func coach_goal(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CoachGoal", under, hidden)
 
 
 ## A season's page (the annual's card for that year).
-static func season_card(t: SceneTree, year: int, under: Node = null) -> Control:
-	return S.find(t, "AlmanacSeason_%d" % year, under)
+static func season_card(t: SceneTree, year: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "AlmanacSeason_%d" % year, under, hidden)
 
 
 ## On a season's card (pass the card as `under`): the story, the leading
 ## goalkicker, the best and fairest, the goal met.
-static func story(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "StoryOfTheSeason", under)
+static func story(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "StoryOfTheSeason", under, hidden)
 
 
 ## Every story of the season drawn (any node, find_children order).
@@ -49,16 +49,16 @@ static func stories(t: SceneTree, under: Node = null) -> Array:
 	return from.find_children("StoryOfTheSeason", "", true, false) if from != null else []
 
 
-static func goalkicker(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "Goalkicker", under)
+static func goalkicker(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Goalkicker", under, hidden)
 
 
-static func best_and_fairest(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "BestAndFairest", under)
+static func best_and_fairest(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BestAndFairest", under, hidden)
 
 
-static func challenge_met(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ChallengeMet", under)
+static func challenge_met(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ChallengeMet", under, hidden)
 
 
 static func season_line(t: SceneTree, under: Node = null) -> Control:
@@ -70,18 +70,18 @@ static func partial_note(t: SceneTree, under: Node = null) -> Control:
 
 
 ## The club records card and its club picker (an OptionButton).
-static func club_records(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ClubRecords", under)
+static func club_records(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ClubRecords", under, hidden)
 
 
-static func club_records_pick(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ClubRecordsPick", under)
+static func club_records_pick(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ClubRecordsPick", under, hidden)
 
 
 ## The legends card, and a legend's row by id.
-static func legends_card(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "LegendsCard", under)
+static func legends_card(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "LegendsCard", under, hidden)
 
 
-static func legend_row(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "LegendRow_" + id, under)
+static func legend_row(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "LegendRow_" + id, under, hidden)

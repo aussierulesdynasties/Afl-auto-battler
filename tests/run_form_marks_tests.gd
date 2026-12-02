@@ -12,6 +12,10 @@ const Tap := preload("res://tests/tap.gd")
 const Ran := preload("res://tests/functions_ran.gd")
 const SUITE_SEED := 5127
 
+## The screens' controls, by name, in one place (tests/screens).
+const Selection := preload("res://tests/screens/selection.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var _checks := 0
 var _failures: Array = []
 var _gs: Node
@@ -245,8 +249,8 @@ func _test_selection_marks_taps() -> void:
 	_router.go("selection")
 	await _settle(10)
 	var scene: Node = current_scene
-	var colds: Array = scene.find_children("Form_*", "Label", true, false).filter(func(l): return l.has_meta("form_cold"))
-	var hots: Array = scene.find_children("FormHot_*", "Label", true, false)
+	var colds: Array = Selection.form_colds(self, scene, true).filter(func(l): return l.has_meta("form_cold"))
+	var hots: Array = Selection.form_hots(self, scene, true)
 	var cold_ids := colds.map(func(l): return str(l.name).trim_prefix("Form_"))
 	var hot_ids := hots.map(func(l): return str(l.name).trim_prefix("FormHot_"))
 	cold_ids.sort()
@@ -257,7 +261,7 @@ func _test_selection_marks_taps() -> void:
 	want_hot.sort()
 	_check(cold_ids == want_cold, "The oval marks the three coldest (%s, want %s)" % [str(cold_ids), str(want_cold)])
 	_check(hot_ids == want_hot, "The players not picked mark the three hottest in the twos (%s, want %s)" % [str(hot_ids), str(want_hot)])
-	var grid: Node = scene.find_child("NotSelected", true, false)
+	var grid: Node = Selection.not_selected(self, scene, true)
 	var lead := []
 	for c in (grid.get_children() if grid != null else []):
 		if lead.size() < hot_ids.size():
@@ -270,7 +274,7 @@ func _test_selection_marks_taps() -> void:
 				and not low.contains("swap"), "A mark is a fact: %s" % (l as Label).text)
 	var uk = load("res://scripts/ui/UiKit.gd")
 	var sizes := {}
-	for t in scene.find_children("Spot_*", "Button", true, false):
+	for t in Selection.spots(self, scene, true):
 		sizes[str((t as Control).size.round())] = true
 	_check(sizes.size() == 1, "A red Form figure adds no line: every card on the oval one size (%s)" % str(sizes.keys()))
 	for l in colds:
@@ -289,11 +293,11 @@ func _test_selection_marks_taps() -> void:
 	var why: String = await Tap.tap(tile)
 	await _settle()
 	_check(why == "", "A real tap reaches the marked tile (%s)" % why)
-	var prof: Button = current_scene.find_child("PickedProfile", true, false)
+	var prof: Button = Selection.picked_profile_button(self, null, true)
 	why = (await Tap.tap(prof)) if prof != null else "missing"
 	await _settle()
 	_check(why == "", "A real tap on Profile opens him (%s)" % why)
-	var form_l: Label = current_scene.find_child("ProfileForm", true, false)
+	var form_l: Label = Sheets.profile_form(self, null, true)
 	var r: Dictionary = expect["cold"][cid]
 	_check(form_l != null and form_l.is_visible_in_tree()
 			and form_l.text.contains("%d a game over his last 3 games" % int(r["recent"]))
@@ -304,6 +308,6 @@ func _test_selection_marks_taps() -> void:
 	if hid != "":
 		current_scene.call("_open_profile", hid)
 		await _settle()
-		var hl: Label = current_scene.find_child("ProfileForm", true, false)
+		var hl: Label = Sheets.profile_form(self, null, true)
 		_check(hl != null and hl.text.contains("Reserves: ") and hl.text.contains("Latest: "),
 				"A reserve's profile gives his twos games (%s)" % (hl.text if hl else "-"))

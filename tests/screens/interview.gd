@@ -40,8 +40,8 @@ static func start_button(t: SceneTree) -> Control:
 
 
 ## The press room scene behind the questions.
-static func stage(t: SceneTree) -> Control:
-	return S.find(t, "InterviewStage")
+static func stage(t: SceneTree, hidden := false, under: Node = null) -> Control:
+	return S.find(t, "InterviewStage", under, hidden)
 
 
 static func room_view(t: SceneTree) -> Control:
@@ -58,13 +58,13 @@ static func byline(t: SceneTree) -> Control:
 	return S.find(t, "InterviewByline")
 
 
-static func question(t: SceneTree) -> Control:
-	return S.find(t, "InterviewQuestion")
+static func question(t: SceneTree, hidden := false) -> Control:
+	return S.find(t, "InterviewQuestion", null, hidden)
 
 
 ## Answer `a` (from 0) to the question on screen.
-static func answer_button(t: SceneTree, a: int) -> Control:
-	return S.find(t, "InterviewAnswer%d" % a)
+static func answer_button(t: SceneTree, a: int, hidden := false, under: Node = null) -> Control:
+	return S.find(t, "InterviewAnswer%d" % a, under, hidden)
 
 
 ## The coach the answers made, by archetype set key; "" = the one shown.
@@ -72,8 +72,8 @@ static func archetype(t: SceneTree, set_key := "") -> Control:
 	return S.find(t, "Archetype_" + (set_key if set_key != "" else "*"))
 
 
-static func done_button(t: SceneTree) -> Control:
-	return S.find(t, "InterviewDone")
+static func done_button(t: SceneTree, hidden := false) -> Control:
+	return S.find(t, "InterviewDone", null, hidden)
 
 
 ## Start (after the name).
@@ -92,3 +92,12 @@ static func done(t: SceneTree) -> String:
 	if why != "":
 		return why
 	return "" if await S.off(t, "interview") else "Done did not leave the interview"
+
+
+## The name field and Face the press, in a scene a suite built itself (`under`).
+static func coach_name_field(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CoachName", under, hidden)
+
+
+static func face_the_press(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "InterviewStart", under, hidden)

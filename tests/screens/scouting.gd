@@ -7,8 +7,8 @@ const S := preload("res://tests/screens/screen.gd")
 
 
 ## "Nobody yet" when the list is empty.
-static func empty_line(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ScoutListEmpty", under)
+static func empty_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ScoutListEmpty", under, hidden)
 
 
 ## "The next draft class is not out yet" when there is no class to scout.
@@ -34,31 +34,31 @@ static func scroll(t: SceneTree, under: Node = null) -> Control:
 
 
 ## A prospect's row on your scouting list, and his row in the class.
-static func listed_row(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "ScoutRow_" + id, under)
+static func listed_row(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ScoutRow_" + id, under, hidden)
 
 
-static func class_row(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "ClassRow_" + id, under)
+static func class_row(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ClassRow_" + id, under, hidden)
 
 
 ## Every Add button in the class (one per prospect not on the list).
-static func add_buttons(t: SceneTree, under: Node = null) -> Array:
-	return _all(t, "ClassAdd_*", under)
+static func add_buttons(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return S.find_all(t, "ClassAdd_*", under, "Control", hidden)
 
 
 ## A prospect's Add (in the class) and Remove (on the list) buttons.
-static func add_button(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "ClassAdd_" + id, under)
+static func add_button(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ClassAdd_" + id, under, hidden)
 
 
-static func remove_button(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "ScoutRemove_" + id, under)
+static func remove_button(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ScoutRemove_" + id, under, hidden)
 
 
 ## How the read of a listed prospect moved since he went on.
-static func change_line(t: SceneTree, id: String, under: Node = null) -> Control:
-	return S.find(t, "ScoutChange_" + id, under)
+static func change_line(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ScoutChange_" + id, under, hidden)
 
 
 ## Add: a tap on the prospect's Add, then a few frames.

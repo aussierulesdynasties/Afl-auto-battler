@@ -3,6 +3,10 @@ extends SceneTree
 ## Run a headless editor import first on a fresh clone to register global classes.
 
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -60,10 +64,10 @@ func _tap_career_end_card() -> String:
 	var sheet: Node = await _sheet()
 	if sheet == null:
 		return "The end-of-career card does not open on the hub (scene %s)" % str(current_scene)
-	var why: String = await Tap.tap(sheet.find_child("Event_0", true, false))
+	var why: String = await Tap.tap(Sheets.event_choice(self, 0, sheet, true))
 	for i in range(4):
 		await process_frame
-	var done: Button = sheet.find_child("EventDone", true, false)
+	var done: Button = Hub.event_done(self, sheet, true)
 	if why != "" or done == null:
 		return "A real tap on Ask him to retire did not answer the card (tap: %s)" % why
 	why = await Tap.tap(done)
@@ -72,7 +76,7 @@ func _tap_career_end_card() -> String:
 	sheet = await _sheet()
 	if sheet == null or gs.week_events.size() < 2:
 		return "After he refused, the second card did not open (%d cards, tap: %s)" % [gs.week_events.size(), why]
-	why = await Tap.tap(sheet.find_child("Event_0", true, false))
+	why = await Tap.tap(Sheets.event_choice(self, 0, sheet, true))
 	for i in range(4):
 		await process_frame
 	var talk: Dictionary = p.get("end_talk", {})
@@ -86,7 +90,7 @@ func _sheet() -> Node:
 	for i in range(900):
 		await process_frame
 		if current_scene != null:
-			var s: Node = current_scene.find_child("EventSheet", true, false)
+			var s: Node = Hub.event_sheet(self, null, true)
 			if s != null:
 				for j in range(10):
 					await process_frame

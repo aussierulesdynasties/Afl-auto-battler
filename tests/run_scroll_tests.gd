@@ -8,6 +8,11 @@ extends SceneTree
 ## button. After the thumb is let go the page must stay where it was, have
 ## followed the pointer on the way, and not have been rebuilt.
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+const Selection := preload("res://tests/screens/selection.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var _state: Node
 var _router: Node
 var _db: Node
@@ -158,9 +163,9 @@ func _screen(key: String, size: Vector2i) -> void:
 		# the not-picked list scrolls, inside its own area.
 		for f in found:
 			_check((f as Node).name == "NotSelectedScroll", "selection %dx%d: only the not-picked list scrolls, not %s" % [size.x, size.y, (f as Node).name])
-		_check(not (scene.find_child("SelectionScroll", true, false) as ScrollContainer).get_v_scroll_bar().visible,
+		_check(not (Selection.scroll(self, scene, true) as ScrollContainer).get_v_scroll_bar().visible,
 				"selection %dx%d: the side page shows no scroll bar" % [size.x, size.y])
-		_check(scene.find_child("WeekScroll", true, false) == null or not (scene.find_child("WeekScroll", true, false) as ScrollContainer).get_v_scroll_bar().visible,
+		_check(Selection.week_scroll(self, scene, true) == null or not (Selection.week_scroll(self, scene, true) as ScrollContainer).get_v_scroll_bar().visible,
 				"selection %dx%d: the week shows no scroll bar" % [size.x, size.y])
 	var tag := "%s %dx%d" % [key, size.x, size.y]
 	if found.is_empty():
@@ -453,7 +458,7 @@ func _test_hub_fold() -> void:
 		_router.go("hub")
 		await _settle(40)
 		# A card that opened over the hub is its own test; this one reads the page.
-		var sheet: Node = current_scene.find_child("EventSheet", true, false)
+		var sheet: Node = Hub.event_sheet(self, null, true)
 		if sheet != null:
 			sheet.free()
 		await _settle(3)
@@ -550,12 +555,12 @@ func _test_hub_round1(size: Vector2i) -> void:
 	var bar := sc.get_v_scroll_bar()
 	# The week's opponent line before a game: last year's finish or nothing,
 	# never "no games yet" or a form.
-	var opp: Label = hub.find_child("OppFormLine", true, false)
+	var opp: Label = Hub.opp_form_line(self, hub, true)
 	_check(opp != null and opp.text.contains("finished") and opp.text.ends_with("last year"),
 			"%s: the opponent line gives last year's finish (%s)" % [tag, opp.text if opp else "-"])
 	_check(opp == null or (not opp.text.contains("no games yet") and not opp.text.contains("Form")
 			and not opp.text.contains("on the ladder")), "%s: no ladder spot or form before a game (%s)" % [tag, opp.text if opp else "-"])
-	var ev: Control = hub.find_child("WeekEvent", true, false)
+	var ev: Control = Sheets.event_card(self, 0, hub, true)
 	_check(ev != null, "%s: the card is on the hub" % tag)
 	if ev != null:
 		var view := sc.get_global_rect()
@@ -568,7 +573,7 @@ func _test_hub_round1(size: Vector2i) -> void:
 		var r := ev.get_global_rect()
 		_check(view.grow(1).encloses(r), "%s: the card is fully inside the page once scrolled to (%s in %s)" % [tag, r, view])
 		# A real tap on its second answer, where the finger lands.
-		var b: Control = ev.find_child("Event_1", true, false)
+		var b: Control = Sheets.event_choice(self, 1, ev, true)
 		_check(b != null and view.encloses(b.get_global_rect()), "%s: the answer is inside the page" % tag)
 		if b != null:
 			var at := b.get_global_rect().get_center()
@@ -589,7 +594,7 @@ func _test_hub_round1(size: Vector2i) -> void:
 	bar = sc.get_v_scroll_bar()
 	sc.scroll_vertical = int(bar.max_value)
 	await _settle(4)
-	var lad: Control = hub.find_child("LadderSection", true, false)
+	var lad: Control = Hub.ladder_section(self, hub, true)
 	_check(lad != null, "%s: the ladder is on the hub" % tag)
 	if lad != null:
 		var last_row: Control = null
@@ -607,7 +612,7 @@ func _test_hub_round1(size: Vector2i) -> void:
 			# opponent, so on the fixture), the end of the page is past the
 			# ladder. The row must still be reachable: scroll it into view.
 			var view2 := sc.get_global_rect()
-			var cols: Control = hub.find_child("HubColumns", true, false)
+			var cols: Control = Hub.columns(self, hub, true)
 			var side_by_side := cols != null and cols.is_ancestor_of(lad)
 			if side_by_side and not view2.grow(1).encloses(last_row.get_global_rect()):
 				sc.ensure_control_visible(last_row)
