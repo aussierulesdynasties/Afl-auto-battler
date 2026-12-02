@@ -155,7 +155,7 @@ Some inputs affect who wins or is selected rather than adding a distinct tactica
 
 The following **14 recipes are proposed ARD staging/behaviour designs**, informed by the cited football sources. Coordinates, timing and role thresholds need local prototyping; they are not measured tracking data or universal AFL formations. Each should work automatically during ordinary play. Use existing decision gates where appropriate, rather than making the user approve every possession.
 
-The accompanying `[AFL tactical shape examples](AFL_TACTICAL_SHAPE_EXAMPLES.png)` illustrates six contrasts: attacking/defensive centre support, a switch outlet, forward press, deep flood and accountability for a named spare. These are local extracts, not complete team formations.
+The accompanying [AFL tactical shape examples](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/AFL_TACTICAL_SHAPE_EXAMPLES.png) illustrates six contrasts: attacking/defensive centre support, a switch outlet, forward press, deep flood and accountability for a named spare. These are local extracts, not complete team formations.
 
 ### 1. Balanced centre extraction
 

@@ -6,7 +6,7 @@
 Director: "rigorously investigate whether MPFB is right for our project, so far it's proven to create
 some pretty bizarre animations and aberrations", then the modular idea: player skeletons wearing
 generated parts (jumpers, haircuts, faces, accessories, scars and tattoos, heights and builds), "a
-makeup bag to create hundreds of unique players". Evidence: ANIMATION_PIPELINE_PROPOSAL.md (§4, §7),
+makeup bag to create hundreds of unique players". Evidence: docs/archive/research/ANIMATION_PIPELINE_PROPOSAL.md (§4, §7),
 art-qa-critic learnings, ART's style board (agent-handoffs/art/style/, 2026-10-10), the web sources below.
 
 ## Verdict

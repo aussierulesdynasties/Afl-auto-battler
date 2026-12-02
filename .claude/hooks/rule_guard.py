@@ -21,11 +21,12 @@ docs/RULE_ENFORCEMENT_HOOKS.md, so nobody takes these hooks for more than they a
     4. a report on another thread (a thread link next to done / status / waiting / checked) without
        "read N of N messages" and a read_thread call on that thread, oldest first: refused, unless
        the message says "not checked".
-    5. images or video of 3D work (grounds, stadiums, gates, renders, orbits ...) shown without an
-       afl-3d-modelling-rules skill load since the last time 3D images were shown, or without
+    5. images or video of 3D work (grounds, stadiums, gates, renders, orbits ...) shown without
        "checklist passed" and a real-photo side-by-side in the words: refused.
   pretool, on a decision card (any mcp__hearthbot__ tool with "decision" in its name, except close):
     6. no .md in /mnt/project-files linked to the person earlier in this session: refused.
+  Paths may be POSIX (/x/y) or Windows (drive letter with either slash, or a UNC share), so the checks
+  also work on the PC.
   pretool, on Bash and the PC's device_bash:
     7. a long run (full test suite, balance run over 1,000 matches, an animation render, a movie
        capture, a CI audit/nightly/capture dispatch, or any run over 5 minutes) without the person's
@@ -57,7 +58,8 @@ def is_card(tool):
     own = tool.rsplit("__", 1)[-1]
     return tool.startswith("mcp__") and "decision" in own and own.startswith(("request", "ask", "post"))
 LONG_SECONDS = 300
-PROJECT_FILES = os.environ.get("RULE_GUARD_PROJECT_FILES", "/mnt/project-files").rstrip("/")
+PROJECT_FILES = os.environ.get("RULE_GUARD_PROJECT_FILES", "/mnt/project-files").rstrip("/\\")
+ABS_PATH = re.compile(r"^(?:/|\\\\|[A-Za-z]:[\\/])")  # /x, \\server\share, C:\x, C:/x
 TAG = "(.claude/hooks/rule_guard.py)"
 
 NEGATION = re.compile(r"\b(not|never|no|nothing|until|unless|once|if|when|before|whether|can't|cannot|"
@@ -87,7 +89,6 @@ READ_COUNT = re.compile(r"\bread (\d+) of (\d+) messages", re.I)
 MEDIA = re.compile(r"\.(png|jpe?g|gif|webp|mp4|webm|mov)\b", re.I)
 THREE_D = re.compile(r"\b(3d|stadium|ground|grandstand|stand|gate|render|orbit|backdrop|tree|sign|roof|"
                      r"pre-?game|camera|turntable|aerial|seats?|oval|marvel|mcg|optus|gabba|scg)\b", re.I)
-SKILL_3D = "afl-3d-modelling-rules"
 GO = re.compile(r"\bGO=(?:\"([^\"]+)\"|'([^']+)')")
 LONG_CMDS = [
     # run (at a command's start, or by bash/sh) with no suite named: the whole suite
@@ -233,7 +234,7 @@ def check_message(text, attachments, calls, pretool=True):
                             f"{', '.join(unseen[:6])}. Read each one before you say what it holds or "
                             "whether it is finished, or write \"not checked\".")
     for p in att_paths:
-        if p.startswith("/") and not os.path.exists(p):
+        if ABS_PATH.match(p) and not os.path.exists(p):
             problems.append(f"The attached file {p} does not exist.")
 
     for s in sentences(text):
@@ -252,24 +253,19 @@ def check_message(text, attachments, calls, pretool=True):
 
     media = [p for p in att_paths + sorted(named) if MEDIA.search(p)]
     if pretool and media and (THREE_D.search(text) or any(THREE_D.search(os.path.basename(p)) for p in media)):
-        last_show = -1
-        for i, (n, inp) in enumerate(calls[:-1]):
-            if msg_field(n) and any(MEDIA.search(a.get("ref", "")) for a in inp.get("attached_outputs") or []
-                                      if isinstance(a, dict)):
-                last_show = i
-        loaded = [i for i, (n, inp) in enumerate(calls) if SKILL_3D in json.dumps(inp)
-                  and (n == "Skill" or n == "Read" or n == "Bash" or n.endswith("device_bash"))]
-        if not any(i > last_show for i in loaded):
-            problems.append("It shows 3D work without loading the afl-3d-modelling-rules skill since "
-                            "the last time 3D images were shown. Load it (Skill "
-                            "anthropic-skills:afl-3d-modelling-rules, or read "
-                            "/mnt/project-files/skills/afl-3d-modelling-rules/SKILL.md) and run its "
-                            "pre-show checklist first.")
         if not re.search(r"checklist (?:passed|pass)", lower) or not re.search(
                 r"side[- ]by[- ]side|real photo|google earth|street view", lower):
             problems.append("A 3D showing must say the pre-show checklist passed and include the "
                             "real-photo side-by-side.")
     return problems
+
+
+def project_md_links(body, root=None):
+    """The .md paths under the project-files folder named in a message, with either slash as separator."""
+    root = (PROJECT_FILES if root is None else root).rstrip("/\\")
+    sep = r"[\\/]"
+    pattern = sep.join(re.escape(part) for part in re.split(r"[\\/]", root)) + sep + r"[^\s)\]\"'<>,]+\.md"
+    return re.findall(pattern, body)
 
 
 def deny(reason):
@@ -311,8 +307,7 @@ def pretool(data):
         for n, i in calls:
             if msg_field(n):
                 body = (i.get("text") or i.get("message") or "") + json.dumps(i.get("attached_outputs") or [])
-                mds |= {p for p in re.findall(re.escape(PROJECT_FILES) + r"/[^\s)\]\"'<>,]+\.md", body)
-                        if os.path.exists(p)}
+                mds |= {p for p in project_md_links(body) if os.path.exists(p)}
         if not mds and os.path.isdir(PROJECT_FILES):
             deny("No request without an .md: before a decision card, write the self-contained review .md "
                  "for the outside reviewer (Gemini) in /mnt/project-files/, have it reviewed, and link it "

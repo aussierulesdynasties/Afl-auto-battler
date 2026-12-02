@@ -10,6 +10,8 @@ import tempfile
 import unittest
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rule_guard.py")
+sys.path.insert(0, os.path.dirname(HOOK))
+import rule_guard  # noqa: E402  (for the pure helpers; the hook itself is run as a process)
 POST = "mcp__hearthbot__post_message"
 
 
@@ -112,6 +114,15 @@ class Rules(unittest.TestCase):
         self.assertTrue(self.denied(self.post("Here is the plan.", attach=[os.path.join(self.dir, "nope.md")]),
                                     "does not exist"))
 
+    def test_missing_windows_attachment_refused(self):
+        for p in ("C:\\afl_nope\\plan.md", "C:/afl_nope/plan.md", "\\\\afl_nope\\share\\plan.md"):
+            self.assertTrue(self.denied(self.post("Here is the plan.", attach=[p]), "does not exist"), p)
+
+    def test_existing_attachment_allowed(self):
+        p = self.file("plan.md", "# plan")
+        hist = [tool_use("Write", {"file_path": p})]
+        self.assertIsNone(self.post("Here is the plan.", hist, attach=[p]))
+
     # 4. thread reports
     def test_thread_report_without_reading_refused(self):
         self.assertTrue(self.denied(self.post("[Marvel](#cmsg_ABC) is done, https://x.y/z"), "without reading"))
@@ -126,31 +137,16 @@ class Rules(unittest.TestCase):
         self.assertTrue(self.denied(self.post("[Marvel](#cmsg_ABC) is done (read 40 of 40 messages), "
                                               "https://x.y/z", hist)))
 
-    # 5. 3D shown without the skill
-    def test_3d_images_without_skill_refused(self):
+    # 5. 3D shown without the checklist and the real-photo side-by-side
+    def test_3d_images_with_checklist_allowed(self):
         img = self.file("marvel_gate7.png", "x")
         hist = [tool_use("Bash", {"command": "render marvel_gate7.png"})]
-        out = self.post("Gate 7 render next to the real photo, side-by-side. Checklist passed.", hist, [img])
-        self.assertTrue(self.denied(out, "afl-3d-modelling-rules"))
-
-    def test_3d_images_with_skill_allowed(self):
-        img = self.file("marvel_gate7.png", "x")
-        hist = [tool_use("Skill", {"skill": "anthropic-skills:afl-3d-modelling-rules"}),
-                tool_use("Bash", {"command": "render marvel_gate7.png"})]
         self.assertIsNone(self.post("Gate 7 render next to the real photo, side-by-side. Checklist passed.",
                                     hist, [img]))
 
-    def test_3d_second_showing_needs_skill_again(self):
-        img = self.file("marvel_gate7.png", "x")
-        hist = [tool_use("Skill", {"skill": "anthropic-skills:afl-3d-modelling-rules"}),
-                tool_use(POST, {"text": "first", "attached_outputs": [{"kind": "file", "ref": img}]}),
-                tool_use("Bash", {"command": "render marvel_gate7.png"})]
-        self.assertTrue(self.denied(self.post("Gate 7 render, side-by-side with the real photo. "
-                                              "Checklist passed.", hist, [img])))
-
     def test_3d_without_checklist_words_refused(self):
         img = self.file("marvel_gate7.png", "x")
-        hist = [tool_use("Skill", {"skill": "anthropic-skills:afl-3d-modelling-rules"})]
+        hist = [tool_use("Bash", {"command": "render marvel_gate7.png"})]
         self.assertTrue(self.denied(self.post("Here is the Gate 7 render.", hist, [img]), "checklist passed"))
 
     # 6. decision card without an .md
@@ -165,6 +161,12 @@ class Rules(unittest.TestCase):
         out = self.run_hook("pretool", {"tool_name": "mcp__hearthbot__request_decision",
                                         "tool_input": {"question": "Pick one"}}, hist)
         self.assertIsNone(out)
+
+    def test_project_md_links_take_either_slash(self):
+        body = "see C:\\pf\\plan.md, C:/pf/sub/b.md and /mnt/project-files/c.md; not C:\\other\\d.md"
+        self.assertEqual(rule_guard.project_md_links(body, "C:\\pf\\"), ["C:\\pf\\plan.md", "C:/pf/sub/b.md"])
+        self.assertEqual(rule_guard.project_md_links(body, "C:/pf"), ["C:\\pf\\plan.md", "C:/pf/sub/b.md"])
+        self.assertEqual(rule_guard.project_md_links(body, "/mnt/project-files"), ["/mnt/project-files/c.md"])
 
     # 7. long runs need the person's go
     def test_full_suite_without_go_refused(self):

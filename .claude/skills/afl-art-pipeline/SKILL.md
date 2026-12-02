@@ -35,8 +35,8 @@ style is a question for the director, not a rebuild.
 ASTC 4x4 on Android, BPTC on desktop. `figures_design` stays **lossless**,
 because compressed, its hoops go wavy and the numbers shred. **Never ETC2**
 (plain VRAM Compressed on Android): the stripes break into blocks. The set was
-about 19.5 MB of GPU memory at #284's 2048 x 3168. Growth past that needs the
-a measurement and the director's phone check. A code PR never
+about 19.5 MB of GPU memory at #284's 2048 x 3168. Growth past that needs a
+measurement and the director's phone check. A code PR never
 changes a figure sheet's `.import`.
 
 ## Build-time checks (pack_sprites.py)

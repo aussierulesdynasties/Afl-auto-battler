@@ -194,7 +194,7 @@ static func wet_weather(p: Dictionary) -> bool:
 ##
 ## The odds match the rate real draftees reached the same mark (director's
 ## choice): 54 of the 2,789 who joined a list at 21 or younger (1991 on, born by
-## 1990, played or not), 1 in 52 (docs/FINE_WINE_EVIDENCE.md). A drafted one's
+## 1990, played or not), 1 in 52 (docs/archive/FINE_WINE_EVIDENCE.md). A drafted one's
 ## career length is rolled from the real Fine Wine careers (Growth.career_last);
 ## retirement reads FINE_WINE_YEARS (Prospects.should_retire).
 const FINE_WINE_FROM_AGE := 32

@@ -1,7 +1,8 @@
 # Adelaide Oval in the game (row 202 2b)
 
-The model is the one merged in #1856 (`.claude/review/adelaide`: `tools/gen.py` writes `model/*.ply`, the Blender
-proofs paint it with the procedural shaders in `tools/shade.py`). Those shaders only exist in Blender, so the game
+The model is the one merged in #1856 (`.claude/review/adelaide`: `.claude/review/adelaide/tools/gen.py` writes `model/*.ply`, the Blender
+proofs paint it with the procedural shaders in `.claude/review/adelaide/tools/shade.py`; `.claude/review/`
+is in the private archive repo, not here). Those shaders only exist in Blender, so the game
 gets its own version:
 
 1. `python3 tools/grounds/adelaide/paint.py`: each material kind's pattern (concrete panels, membrane seams, steel

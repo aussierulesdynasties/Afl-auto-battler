@@ -207,7 +207,8 @@ the words of his that it comes from._
 - No landscape mode on phones; PC keeps its wide layout. (2026-11-05: "Drop
   landscape")
 - No light theme for now: parked, not ruled out. (2026-10-13: "i dont want to
-  waste time on it")
+  waste time on it") Removed 2026-11-26 (director: "please remove 'light mode'
+  from the game").
 
 ## Open questions for the director
 

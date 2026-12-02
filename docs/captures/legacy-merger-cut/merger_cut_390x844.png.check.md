@@ -1,4 +1,4 @@
-# merger_cut_390x844.png: self-check
+# [merger_cut_390x844.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/legacy-merger-cut/merger_cut_390x844.png): self-check
 
 The merger screen as it opens: Brisbane at the 1997 rollover, 50 seniors for 42 spots, dark theme, 390x844.
 
@@ -16,4 +16,4 @@ The merger screen as it opens: Brisbane at the 1997 rollover, 50 seniors for 42 
 - Row dividers and scroll bar: PASS - a thin line between rows, scroll bar at the right edge, no overlap with the buttons.
 
 ## Seams
-- Row edge, side label and button: PASS - docs/captures/legacy-merger-cut/merger_cut_390x844_seam_row.png
+- Row edge, side label and button: PASS - [merger_cut_390x844_seam_row.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/legacy-merger-cut/merger_cut_390x844_seam_row.png)

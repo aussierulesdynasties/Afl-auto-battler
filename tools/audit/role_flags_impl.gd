@@ -1,5 +1,5 @@
 extends RefCounted
-## Role audit (docs/research/ROLE_AUDIT_2026-10-14.md): one CSV row per player
+## Role audit (docs/archive/research/ROLE_AUDIT_2026-10-14.md): one CSV row per player
 ## on every 2027 list - listed position, the game's first position and
 ## identity, and the per-game numbers the identity should agree with. Reads;
 ## changes nothing. No arguments. Rows start with "ROW,".

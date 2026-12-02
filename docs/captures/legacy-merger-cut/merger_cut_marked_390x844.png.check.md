@@ -1,4 +1,4 @@
-# merger_cut_marked_390x844.png: self-check
+# [merger_cut_marked_390x844.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/legacy-merger-cut/merger_cut_marked_390x844.png): self-check
 
 The same screen with 7 of 8 picked (the lowest rated), scrolled to them; dark theme, 390x844.
 
@@ -15,4 +15,4 @@ The same screen with 7 of 8 picked (the lowest rated), scrolled to them; dark th
 - Scroll bar: PASS - near the bottom of the track, clear of the buttons.
 
 ## Seams
-- Marked row with gain and cost lines: PASS - docs/captures/legacy-merger-cut/merger_cut_marked_390x844_seam_stakes.png
+- Marked row with gain and cost lines: PASS - [merger_cut_marked_390x844_seam_stakes.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/legacy-merger-cut/merger_cut_marked_390x844_seam_stakes.png)

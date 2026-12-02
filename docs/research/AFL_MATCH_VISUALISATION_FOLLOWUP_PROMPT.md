@@ -1,4 +1,4 @@
-Read `docs/research/AFL_MATCH_VISUALISATION_AND_TACTICS_RESEARCH.md` and the accompanying `docs/research/AFL_TACTICAL_SHAPE_EXAMPLES.png` on main. They are research and proposed designs, not instructions to accept every recommendation or implement everything at once.
+Read `docs/research/AFL_MATCH_VISUALISATION_AND_TACTICS_RESEARCH.md` and the accompanying [AFL_TACTICAL_SHAPE_EXAMPLES.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/AFL_TACTICAL_SHAPE_EXAMPLES.png) on main. They are research and proposed designs, not instructions to accept every recommendation or implement everything at once.
 
 Assess them against the current game, `docs/MATCH_VIEW.md` and the existing ARD-M8-003 roadmap item. The inspected source snapshot was d2ec68f, so recheck the code and any subsequent work. Preserve existing information and coordinate with the other agents' current ownership.
 
