@@ -51,6 +51,8 @@ until triaged.
 | F-039 | Nine values in scripts/ui are declared and read nowhere | Low | ui | open | intake:document-codebase |
 | F-040 | A member's comment sits above a different member (27 places in scripts/ui and scripts/ui/stats) | Low | ui | open | intake:document-codebase |
 | F-041 | StatsLadder's row-height comment says a narrow row is 40 px; it is 44 | Low | ui/stats | open | intake:document-codebase |
+| F-042 | The project.godot header says the game targets iOS; there is no iOS export preset | Low | config | open | intake:document-file-tree |
+| F-043 | icon.svg.import has no icon.svg, and DESIGN.md section 6 still lists icon.svg in a layout that covers a small part of the tree | Low | docs | open | intake:document-file-tree |
 
 ## Open questions
 
@@ -468,6 +470,26 @@ until triaged.
 - **Recommendation:** The owner decides; one option is to reword the comment to 44. The document-codebase pass added a `## Note: ... (F-041)` line.
 - **Surfaced in:** [scripts/ui/stats/StatsLadder.gd](../scripts/ui/stats/StatsLadder.gd)
 - **Tests:** none: comment drift; evidence: `grep -n "(F-041)" scripts/ui/stats/*.gd`
+
+### F-042 The project.godot header says the game targets iOS; there is no iOS export preset
+- **Severity:** Low (config). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `project.godot`, `export_presets.cfg`
+- **What:** The comment at the top of project.godot says the project "Targets desktop (Windows/macOS/Linux) and mobile (Android/iOS)". export_presets.cfg has five presets: Android, Windows Desktop, Web, Android 3D probe and Android with 3D. None is for iOS, macOS or Linux.
+- **Impact:** A reader planning a release from the header expects an iOS, macOS or Linux build that the project cannot export as configured.
+- **Recommendation:** The owner decides whether to reword the header to the platforms the presets cover or to add the missing presets.
+- **Surfaced in:** [architecture/file-tree.md](architecture/file-tree.md)
+- **Tests:** none: a config comment, nothing to run; evidence: `grep -n "platform=" export_presets.cfg`
+
+### F-043 icon.svg.import has no icon.svg, and DESIGN.md section 6 still lists icon.svg in a layout that covers a small part of the tree
+- **Severity:** Low (docs). Row: Low, dead code and drift; no adjustment
+- **Status:** open
+- **Location:** `icon.svg.import`, `docs/DESIGN.md`
+- **What:** Commit 7efb2e632 deleted icon.svg and left its import file behind. Nothing references icon.svg; the app icon is `assets/ui/app_icon/app_icon_512.png` (`config/icon` in project.godot). docs/DESIGN.md section 6 ("Repository layout") still lists icon.svg. The same section names 3 of the 32 CSVs in data/ and 24 of the 301 scripts under scripts/, with no scripts/ui/match beyond two files, no scripts/ui/stats, assets/, addons/ or tests/.
+- **Impact:** The orphan sidecar is clutter. A reader who takes DESIGN.md section 6 as the map of the repo misses most of it.
+- **Recommendation:** The owner decides whether to delete icon.svg.import and whether to trim DESIGN.md section 6 to a pointer to docs/architecture/file-tree.md.
+- **Surfaced in:** [architecture/file-tree.md](architecture/file-tree.md)
+- **Tests:** none: a stray file and doc drift, nothing to run; evidence: `git log --diff-filter=D --oneline -- icon.svg`
 
 ## Test coverage
 
