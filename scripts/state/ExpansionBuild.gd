@@ -483,9 +483,10 @@ static func _sign(gs, code: String, p: Dictionary, salary: int, years: int) -> v
 static func draft_picks(gs, n_clubs: int, pool_size: int) -> Array:
 	var comps := []
 	var rounds := clampi(ceili(float(pool_size) / float(maxi(1, n_clubs))), 1, 4)
+	var by_club := _year_picks(gs, int(gs.season_year), n_clubs, rounds)
 	for code in building(gs):
 		ensure_foundation(gs, code)
-		var picks: Array = Expansion.first_draft_picks(code, n_clubs, rounds)
+		var picks: Array = by_club[code]
 		for pick in Expansion.MUST_TRADE_PICKS:
 			forced_trade(gs, code, picks, int(pick))
 		_make_room(gs, code, picks)
@@ -493,16 +494,42 @@ static func draft_picks(gs, n_clubs: int, pool_size: int) -> Array:
 	# As a building club's first picks: its lowest state-league signings make
 	# way so every pick fits, yours included, or a full list passes them all.
 	for code in waiting_picks_clubs(gs, int(gs.season_year)):
-		var picks: Array = Expansion.first_draft_picks(code, n_clubs, rounds)
+		var picks: Array = by_club[code]
 		_make_room(gs, code, picks)
 		comps.append_array(picks)
 	for code in later_draft_clubs(gs, int(gs.season_year)):
-		var picks: Array = Expansion.later_draft_picks(code)
-		forced_trade(gs, code, picks, Expansion.LATER_MUST_TRADE_PICK)
+		var picks: Array = by_club[code]
+		# The pick it must trade is its first extra pick, wherever a new club's
+		# first draft moved it (Expansion.share_draft).
+		var must := Expansion.LATER_MUST_TRADE_PICK
+		for e in picks:
+			if int(e.get("given", -1)) == must:
+				must = int(e["pick"])
+		forced_trade(gs, code, picks, must, Expansion.LATER_MUST_TRADE_PICK)
 		if code != str(gs.my_club):
 			_make_room(gs, code, picks)
 		comps.append_array(picks)
 	return comps
+
+
+## Every new club's extra picks in the draft after `year`'s season, by club:
+## first drafts (building, waiting) and later drafts numbered together, so a
+## club in its first draft keeps its numbers (Expansion.share_draft). Each
+## later-draft entry remembers the number it was given ("given").
+static func _year_picks(gs, year: int, n: int, rounds: int) -> Dictionary:
+	var out := {}
+	var first := []
+	var later := []
+	for code in building(gs) + waiting_picks_clubs(gs, year):
+		out[code] = Expansion.first_draft_picks(code, n, rounds)
+		first.append_array(out[code])
+	for code in later_draft_clubs(gs, year):
+		out[code] = Expansion.later_draft_picks(code)
+		for e in out[code]:
+			e["given"] = int(e["pick"])
+		later.append_array(out[code])
+	Expansion.share_draft(first, later)
+	return out
 
 
 ## The club's lowest-rated state-league signings make way, so every pick it
@@ -581,16 +608,9 @@ static func picks_ahead(gs, year: int, regular: int, n: int) -> int:
 		return 0
 	var ahead := 0
 	if year == int(gs.season_year):
-		for code in building(gs):
-			for e in Expansion.first_draft_picks(code, n, 4):
-				if int(e["after"]) < regular:
-					ahead += 1
-		for code in later_draft_clubs(gs, year):
-			for e in Expansion.later_draft_picks(code):
-				if int(e["after"]) < regular:
-					ahead += 1
-		for code in waiting_picks_clubs(gs, year):
-			for e in Expansion.first_draft_picks(code, n, 4):
+		var by_club := _year_picks(gs, year, n, 4)
+		for code in by_club:
+			for e in by_club[code]:
 				if int(e["after"]) < regular:
 					ahead += 1
 	elif year == int(gs.season_year) + 1:
@@ -625,7 +645,10 @@ static func seat_guests(gs, draft: Draft) -> void:
 ## the league; each rival puts up the senior player it would
 ## give for that pick by its own valuation (the one it uses in every trade),
 ## and the new club takes the best of them. Never with your club yet.
-static func forced_trade(gs, code: String, picks: Array, pick_no: int) -> void:
+## `given`: the number the pick was given before another new club's first draft
+## moved it (Expansion.share_draft), so a save that traded it under that number
+## never trades it twice.
+static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 0) -> void:
 	var st := state(gs, code)
 	# A save from before these rules made its one trade already.
 	if bool(st.get("traded", false)) and int(gs.season_year) < GameDB.enter_year(code):
@@ -633,7 +656,8 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int) -> void:
 	var done_key := "%d:%d" % [int(gs.season_year), pick_no]
 	if not st.has("traded_picks"):
 		st["traded_picks"] = []
-	if (st["traded_picks"] as Array).has(done_key):
+	if (st["traded_picks"] as Array).has(done_key) \
+			or (given > 0 and (st["traded_picks"] as Array).has("%d:%d" % [int(gs.season_year), given])):
 		return
 	var entry := {}
 	for e in picks:

@@ -97,17 +97,17 @@ func _run() -> void:
 	layout._update_scale()
 
 	print("CAPTURE stage 1")
-	# 1. New career: Real 2026 lists, then Yes to Canberra.
+	# 1. New career: the 2030 Canberra start, then Choose your club (Yes on
+	# today's league no longer plays ahead: director, 2026-12-02, "A: always 2030").
 	_fresh(2027)
 	var menu: Control = load("res://scenes/Main.tscn").instantiate()
 	root.add_child(menu)
 	for i in range(10):
 		await process_frame
 	menu.call("_on_new_career")
-	menu.call("_on_pick_year", "2026")  # past the year step (row 142 L2)
+	menu.call("_on_pick_year", "2030")
 	await process_frame
-	await _press(menu, "StartMode_real")
-	await _press(menu, "Canberra_yes")
+	await _press(menu, "StartCareer")
 	print("CAPTURE warning shown: ", menu.find_child("SimAheadWarning", true, false) != null)
 	await _shot("warning")
 	menu.queue_free()

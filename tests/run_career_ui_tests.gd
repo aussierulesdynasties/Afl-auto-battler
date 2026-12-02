@@ -1716,7 +1716,7 @@ func _run() -> void:
 	await _t("_test_new_career_forged_row_every_start")
 	await _t("_test_forge_on_every_start")
 	await _t("_test_new_career_challenge_taps")
-	await _t("_test_canberra_2030_warning")
+	await _t("_test_canberra_keeps_your_start")
 	await _t("_test_after_draft_taps")
 	await _t("_test_every_start_reaches_interview")
 	await _t("_test_year_step_taps")
@@ -4577,12 +4577,13 @@ func _test_new_career_canberra_choice() -> void:
 	_router.stack = []
 
 
-## Canberra on the real lists starts the career in 2030 (director, 2026-11-10:
-## "if you click YES to canberra joining, you should be warned that the game
-## will sim to 2030"). A real tap on Yes opens the warning; Back takes Canberra
-## out again; Start in 2030 keeps it. A setup that comes back to the 2030 start
-## after the warning was read is warned again at Choose your club.
-func _test_canberra_2030_warning() -> void:
+## Canberra is asked on every start and Yes never moves your first season
+## (director, 2026-12-02: "i want canberra to be optional for EVERY era",
+## answered "A: always 2030"). By real taps: Yes on today's real lists opens no
+## warning and Choose your club starts the career at once, Canberra due in
+## 2030; on 1990, Yes says when they join and the career keeps them for 2030,
+## and No leaves them out.
+func _test_canberra_keeps_your_start() -> void:
 	_state.delete_saved_career()
 	_state.reset()
 	_router.stack = []
@@ -4591,54 +4592,55 @@ func _test_canberra_2030_warning() -> void:
 	await Tap.tap(current_scene.find_child("NewCareer", true, false))
 	await _settle()
 	await _pick_year()
-	# A League redraft with Canberra is no 2030 start: no warning.
-	var t0: String = await Tap.tap(current_scene.find_child("Canberra_yes", true, false))
-	await _settle()
-	_check(t0 == "" and current_scene.find_child("SimAheadWarning", true, false) == null
-			and bool(current_scene.get("_pick_canberra")),
-			"Yes on a League redraft takes Canberra in with no 2030 warning (%s)" % t0)
-	await Tap.tap(current_scene.find_child("Canberra_no", true, false))
-	await _settle()
 	await Tap.tap(current_scene.find_child("StartMode_real", true, false))
 	await _settle()
 	var t1: String = await Tap.tap(current_scene.find_child("Canberra_yes", true, false))
 	await _settle()
-	var sheet := current_scene.find_child("SimAheadWarning", true, false)
-	var said := _all_text(sheet) if sheet != null else ""
-	_check(t1 == "" and sheet != null and said.contains("Your first season is 2030")
-			and said.contains("2027 to 2029 play out without you") and said.contains("face the press"),
-			"Yes on the real lists warns that 2027 to 2029 play out without you (%s): %s" % [t1, said])
-	var t2: String = await Tap.tap(current_scene.find_child("SimAheadBack", true, false))
+	var said := _all_text(current_scene.get("_canberra_row") as Node)
+	_check(t1 == "" and current_scene.find_child("SimAheadWarning", true, false) == null
+			and bool(current_scene.get("_pick_canberra")) and said.contains("You start in 2027")
+			and said.contains("Canberra join in 2030") and not said.contains("without you"),
+			"Yes on the real lists keeps the 2027 start, with no warning (%s): %s" % [t1, said])
+	var t2: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
+	for i in range(900):
+		if _router.current() == "draft" and not bool(root.get_node("ScreenTransition").busy):
+			break
+		await process_frame
 	await _settle()
-	_check(t2 == "" and current_scene.find_child("SimAheadWarning", true, false) == null
-			and not bool(current_scene.get("_pick_canberra")) and _router.current() == "main",
-			"Back closes the warning and Canberra stay out (%s)" % t2)
-	# Yes again, confirmed: the pick holds and nothing starts yet.
-	await Tap.tap(current_scene.find_child("Canberra_yes", true, false))
-	await _settle()
-	var t3: String = await Tap.tap(current_scene.find_child("SimAheadConfirm", true, false))
-	await _settle()
-	_check(t3 == "" and current_scene.find_child("SimAheadWarning", true, false) == null
-			and bool(current_scene.get("_pick_canberra")) and bool(current_scene.get("_sim_ahead_ok"))
-			and _router.current() == "main" and _state.season == null,
-			"Start in 2030 keeps Canberra in and starts nothing until Choose your club (%s)" % t3)
-	# The start changed and came back: Choose your club warns again; Back stops it.
-	await Tap.tap(current_scene.find_child("StartMode_redraft", true, false))
-	await _settle()
-	await Tap.tap(current_scene.find_child("StartMode_real", true, false))
-	await _settle()
-	var t4: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
-	await _settle()
-	# Kept as a bool: Back frees the sheet, and a freed node compares equal to null.
-	var again: bool = current_scene.find_child("SimAheadWarning", true, false) != null
-	var t5: String = "no sheet"
-	if again:
-		t5 = await Tap.tap(current_scene.find_child("SimAheadBack", true, false))
-	await _settle()
-	_check(t4 == "" and again and t5 == "" and _state.season == null and _router.current() == "main"
-			and not bool(current_scene.get("_pick_canberra")),
-			"Back from the warning at Choose your club starts no career (%s %s; sheet %s, season %s, route %s, Canberra %s)" % [
-				t4, t5, again, _state.season != null, _router.current(), current_scene.get("_pick_canberra")])
+	_check(t2 == "" and _router.current() == "draft" and not bool(_state.sim_ahead)
+			and bool(_state.canberra_on) and _db.enter_year("CANB") == 2030 and int(_state.season_year) < 2028,
+			"Choose your club starts the real-lists career at once, Canberra due in 2030 (tap %s, at %s, sim ahead %s, Canberra %s %d, year %d)" % [
+				t2, _router.current(), _state.sim_ahead, _state.canberra_on, _db.enter_year("CANB"), _state.season_year])
+	for pick_it in [true, false]:
+		_state.delete_saved_career()
+		_state.reset()
+		_router.stack = []
+		_router.go("main")
+		await _settle()
+		await Tap.tap(current_scene.find_child("NewCareer", true, false))
+		await _settle()
+		await _pick_year("1990")
+		var t3: String = await Tap.tap(current_scene.find_child("Canberra_yes" if pick_it else "Canberra_no", true, false))
+		await _settle()
+		var line := _all_text(current_scene.get("_canberra_row") as Node)
+		var t4: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
+		for i in range(900):
+			if _router.current() == "draft" and not bool(root.get_node("ScreenTransition").busy):
+				break
+			await process_frame
+		await _settle()
+		var due: int = _db.enter_year("CANB")
+		if pick_it:
+			_check(t3 == "" and t4 == "" and line.contains("You start in 1990") and line.contains("Canberra join in 2030, your 41st season")
+					and _router.current() == "draft" and not bool(_state.sim_ahead) and bool(_state.canberra_on) and due == 2030,
+					"Yes on 1990 starts in 1990 and keeps Canberra for 2030, the 41st season (tap %s %s, at %s, Canberra %s %d): %s" % [
+						t3, t4, _router.current(), _state.canberra_on, due, line])
+		else:
+			_check(t3 == "" and t4 == "" and line.contains("Canberra never join")
+					and _router.current() == "draft" and not bool(_state.canberra_on) and due > 2100,
+					"No on 1990 leaves Canberra out of the career (tap %s %s, at %s, Canberra %s %d): %s" % [
+						t3, t4, _router.current(), _state.canberra_on, due, line])
+	_state.delete_saved_career()
 	_state.reset()
 	_router.stack = []
 
@@ -4653,7 +4655,7 @@ func _all_text(n: Node) -> String:
 ## "interview should happen in every game mode"), its answers scored as in any
 ## start. Each start is set on New career and begun as Choose your club begins
 ## it; the club is taken by a real tap, and the interview comes before the
-## first pick (director, 2026-11-11: "its meant to go before the draft"). The 2030 start (Canberra on the real lists) and Tasmania's 2028
+## first pick (director, 2026-11-11: "its meant to go before the draft"). The 2030 Canberra start and Tasmania's 2028
 ## start load a shipped history, which used to bring its own coach with it.
 func _test_every_start_reaches_interview() -> void:
 	var seed_was: int = _state.replay_seed
@@ -4663,7 +4665,8 @@ func _test_every_start_reaches_interview() -> void:
 		["League redraft with Canberra", "redraft", "none", true, false],
 		["Real 2026 lists", "real", "none", false, false],
 		["Real 2026 lists, Tasmania in 2028", "real", "none", false, true],
-		["Real 2026 lists with Canberra, 2030", "real", "none", true, false],
+		["Real 2026 lists with Canberra", "real", "none", true, false],
+		["The 2030 Canberra start", "real", "none", true, false, "2030"],
 		["Rebuild", "real", "rebuild", false, false],
 		["Rebuild with Canberra", "real", "rebuild", true, false],
 		["Youth only", "redraft", "youth", false, false],
@@ -4674,7 +4677,7 @@ func _test_every_start_reaches_interview() -> void:
 	var picks := [1, 0, 2, 1, 3, 0, 1]
 	for st in starts:
 		var label := str(st[0])
-		var history: bool = (bool(st[3]) and str(st[1]) == "real" and str(st[2]) != "rebuild") or bool(st[4])
+		var history: bool = bool(st[4]) or (st.size() > 5 and str(st[5]) == "2030")
 		# The shipped histories serve an unseeded career only (begin_from_history).
 		_state.replay_seed = 0 if history else seed_was
 		_state.delete_saved_career()
@@ -4771,7 +4774,7 @@ func _test_every_start_reaches_interview() -> void:
 				break
 			await process_frame
 		await _settle()
-		if st.size() > 5 and str(st[1]) == "real":
+		if st.size() > 5 and str(st[5]) == "1990" and str(st[1]) == "real":
 			# A past season on its real lists has no draft before it: its
 			# off-season (row 199) comes first, and its Start starts the season.
 			cont += await _past_first_offseason()
@@ -6410,8 +6413,8 @@ func _test_year_step_taps() -> void:
 			and start_row != null and start_row.is_visible_in_tree() and str(menu.get("_pick_start")) == "real"
 			and real_btn != null and real_btn.text == "Real 1990 lists"
 			and challenge_row != null and not challenge_row.is_visible_in_tree()
-			and canberra_row != null and not canberra_row.is_visible_in_tree(),
-			"1990 is set up on its real lists by default, without today's challenge or Canberra (tap %s, %s)" % [t2, said.text if said != null else "no year line"])
+			and canberra_row != null and canberra_row.is_visible_in_tree() and not bool(menu.get("_pick_canberra")),
+			"1990 is set up on its real lists by default, without today's challenge, and asks Canberra at No (tap %s, %s)" % [t2, said.text if said != null else "no year line"])
 	# A League redraft of 1990 by a real tap (director 2026-11-13), and back.
 	var t_rd: String = await Tap.tap(menu.find_child("StartMode_redraft", true, false))
 	await _settle()
@@ -6517,9 +6520,9 @@ func _test_year_step_new_clubs() -> void:
 			and note.text.contains("Tasmania") and go != null and go.text == "Take Tasmania"
 			and not (menu.get("_start_row") as Control).is_visible_in_tree()
 			and not (menu.get("_challenge_row") as Control).is_visible_in_tree()
-			and not (menu.get("_canberra_row") as Control).is_visible_in_tree()
+			and (menu.get("_canberra_row") as Control).is_visible_in_tree()
 			and str(menu.get("_pick_start")) == "real" and not bool(menu.get("_pick_canberra")),
-			"2028 is the Tasmania start on the real lists, said in one line (tap %s: %s / %s)" % [
+			"2028 is the Tasmania start on the real lists, said in one line, Canberra asked at No (tap %s: %s / %s)" % [
 				t1, said.text if said != null else "no year", note.text if note != null else "no note"])
 	var t2: String = await Tap.tap(go)
 	await _settle()
@@ -6543,8 +6546,9 @@ func _test_year_step_new_clubs() -> void:
 	go = menu.find_child("StartCareer", true, false) as Button
 	_check(t4 == "" and said != null and said.text == "Starting in 2030" and note != null
 			and note.text.contains("2027 to 2029 play out without you") and note.text.contains("Canberra included")
-			and go != null and go.text == "Choose your club" and bool(menu.get("_pick_canberra")),
-			"2030 is Canberra's start: three seasons without you, then any club (tap %s: %s)" % [
+			and go != null and go.text == "Choose your club" and bool(menu.get("_pick_canberra"))
+			and not (menu.get("_canberra_row") as Control).is_visible_in_tree(),
+			"2030 is Canberra's start, with no Canberra question: three seasons without you, then any club (tap %s: %s)" % [
 				t4, note.text if note != null else "no note"])
 	# Today's league again: Canberra is asked afresh, not carried over.
 	_router.handle_back(false)
@@ -6587,6 +6591,10 @@ func _test_year_step_new_clubs() -> void:
 	await Tap.tap(current_scene.find_child("NewCareer", true, false))
 	await _settle()
 	await _pick_year("2028")
+	# Canberra Yes by a real tap (director, 2026-12-02: optional on every start):
+	# the shipped history was played with Canberra out, and the Yes must hold.
+	var t_cb: String = await Tap.tap(current_scene.find_child("Canberra_yes", true, false))
+	await _settle()
 	await Tap.tap(current_scene.find_child("StartCareer", true, false))
 	await _settle()
 	var t7: String = await Tap.tap(current_scene.find_child("SimAheadConfirm", true, false))
@@ -6595,10 +6603,11 @@ func _test_year_step_new_clubs() -> void:
 			break
 		await process_frame
 	await _settle()
-	_check(t7 == "" and _state.my_club == "TAS" and _state.season_year == 2027 and _state.club_yet_to_play()
-			and _router.current() in ["draft", "interview"],
-			"Start in 2028 plays 2027 without you and hands you Tasmania at the 2027 draft (tap %s, %s, %d, at %s)" % [
-				t7, _state.my_club, _state.season_year, _router.current()])
+	_check(t_cb == "" and t7 == "" and _state.my_club == "TAS" and _state.season_year == 2027 and _state.club_yet_to_play()
+			and _router.current() in ["draft", "interview"]
+			and bool(_state.canberra_on) and _db.enter_year("CANB") == 2030,
+			"Start in 2028 with Canberra plays 2027 without you, hands you Tasmania at the 2027 draft and keeps Canberra for 2030 (tap %s %s, %s, %d, at %s, Canberra %s %d)" % [
+				t_cb, t7, _state.my_club, _state.season_year, _router.current(), _state.canberra_on, _db.enter_year("CANB")])
 	# Seven starts (2000, 2010 and 2020 added as stand-ins) on a phone: the
 	# starts scroll, and the last is reached and started by a real tap.
 	_state.delete_saved_career()

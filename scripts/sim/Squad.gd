@@ -93,6 +93,19 @@ func _init(p_name: String, p_list: Array, p_home := false, p_code := "",
 	_aggregate()
 
 
+## A side's strength from its named 22 alone ({"ground", "bench"}, as
+## Ratings.select_22 gives it): no selection is made, so nobody is left out
+## for an injury, suspension or rest. Where a club stands in its cycle ranks
+## lists this way (GameState._standings; director 2026-12-02: injured,
+## suspended and rested men count as fit).
+static func strength_of_side(side: Dictionary) -> float:
+	var sq := Squad.new("", [])
+	sq.ground = side.get("ground", [])
+	sq.bench = side.get("bench", [])
+	sq._aggregate()
+	return sq.strength()
+
+
 ## The substitute: the best available player not already named, rated as
 ## selection rates him (overall and his workload), then id; [] when none.
 static func pick_sub(list_players: Array, named: Array) -> Array:
