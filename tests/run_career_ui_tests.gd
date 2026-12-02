@@ -22,7 +22,9 @@ const SUITE_SEED := 2027
 ## again 3 Dec 2026 when career_ui took 406 s and career_ui_2 538 s). Each part is a
 ## run of the old one-suite order, after the same setup, and starts on the seed its
 ## first function met there (2027 is SUITE_SEED), so every function plays the careers
-## it always has. [name, args] calls a function at one size.
+## it always has. "size" is the window that first function met there when it was not
+## the 1280x720 default (part 3 came after _test_finals_card_taps left a phone's).
+## [name, args] calls a function at one size.
 const DELETE_SAVE := "(delete the saved career)"
 const LATER_PARTS := [
 	# 2: season awards, Back, finals cards, event cards, then new careers to the interview.
@@ -33,7 +35,7 @@ const LATER_PARTS := [
 		"_test_forge_on_every_start", "_test_new_career_challenge_taps", "_test_canberra_keeps_your_start",
 		"_test_after_draft_taps", "_test_every_start_reaches_interview"]},
 	# 3: the year step, PC and phone layouts, contracts, restoring a save, topping up the list.
-	{"seed": 4403, "tests": ["_test_year_step_taps", "_test_year_step_new_clubs",
+	{"seed": 4403, "size": Vector2i(390, 844), "tests": ["_test_year_step_taps", "_test_year_step_new_clubs",
 		"_test_pc_hub_and_list_layout", ["_test_hub_ladder_fills_right", [Vector2i(2560, 1440)]],
 		["_test_hub_ladder_fills_right", [Vector2i(1920, 1080)]],
 		["_test_hub_ladder_fills_right", [Vector2i(1280, 720)]], "_test_list_shape_fits_phones",
@@ -1699,6 +1701,8 @@ func _run() -> void:
 		_state.set_setting("seen_weekly_loop_intro", true)
 		var row: Dictionary = LATER_PARTS[_part() - 2]
 		_state.replay_seed = row["seed"]
+		if row.has("size"):
+			root.size = row["size"]
 		for step in row["tests"]:
 			if step is Array:
 				await _t(step[0], step[1])
