@@ -38,6 +38,10 @@ func _run() -> void:
 	# Return visits: the first-visit intros (FirstVisitIntro.gd) have their own suite.
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		_state.set_setting("seen_%s_intro" % key, true)
+	# The draft-night stage shows its vignette: switched on here, since a suite
+	# run before this one in the same shard may have left it off in the shared
+	# settings file (crowd, matchday and others turn it off).
+	_state.set_vignettes_on(true)
 	_state.replay_seed = SUITE_SEED
 	_db = root.get_node("GameDB")
 	_state.reset()
