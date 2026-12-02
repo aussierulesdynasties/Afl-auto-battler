@@ -31,8 +31,9 @@ const DISPOSALS := ["handball", "kick", "mark"]
 ## was eased in at pick-up pace and never reached it, and the ball lay loose 6.2 s with nobody on
 ## it (picture_truth, tick 4208).
 const GATHERS := ["handball", "kick", "mark", "rebound", "inside50", "goal", "behind"]
-## Off-the-ball entries: an interchange, a coach's call, a player going off hurt.
-const META := ["sub", "moment", "injury"]
+## Off-the-ball entries: an interchange, a coach's call, a player going off hurt, a positional
+## switch (the midfield pillar moved in from another line, MatchSim._pillar_switch).
+const META := ["sub", "moment", "injury", "switch"]
 ## In-match injuries (row 202 2e). MatchSim hurts a man at a minute of its own and logs it as
 ## his interchange ("sub", or the substitute coming on) and then the "injury". On TV he goes down
 ## in the last contest he was in, the play goes on around him, his trainers come out to him and
@@ -270,7 +271,17 @@ static func _starting_roster(roster: Array, log: Array) -> Array:
 			roles.append(str(p.get("role", "MID")))
 		for i in range(log.size() - 1, -1, -1):
 			var ev: Dictionary = log[i]
-			if str(ev.get("kind", "")) != "sub" or int(ev.get("side", -1)) != side:
+			if int(ev.get("side", -1)) != side:
+				continue
+			# A positional switch traded two men's slots: trade them back.
+			if str(ev.get("kind", "")) == "switch":
+				var a := on.find(int(ev.get("num", -1)))
+				var b := on.find(int(ev.get("other_num", -1)))
+				if a >= 0 and b >= 0:
+					on[a] = int(ev.get("other_num", -1))
+					on[b] = int(ev.get("num", -1))
+				continue
+			if str(ev.get("kind", "")) != "sub":
 				continue
 			var at := on.find(int(ev.get("num", -1)))
 			if at >= 0:
@@ -786,7 +797,7 @@ func _start_beat(k: int) -> void:
 	if kind == "ballup":
 		_pin_ballup(k)
 	match kind:
-		"sub", "final", "injury":
+		"sub", "final", "injury", "switch":
 			_phases = [{"t": "emit"}]
 		"moment":
 			_phases = [{"t": "emit"}, {"t": "wait", "dur": 0.5, "ease": true}]
@@ -3592,6 +3603,8 @@ func _emit(p: Dictionary) -> void:
 	var kind := str(ev.get("kind", ""))
 	if kind == "sub":
 		_sub(ev)
+	elif kind == "switch":
+		_switch(ev)
 	var a := _actor_id(ev)
 	if a >= 0 and not META.has(kind):
 		actor = a
@@ -3809,6 +3822,32 @@ func _sub(ev: Dictionary) -> void:
 		t["pid"] = on_id
 		t["surname"] = _surname(on_id, str(t["name"]))
 	ids[int(t["num"])] = id
+	_assign()
+
+
+## A positional switch (MatchSim._pillar_switch): the two men trade spots. Each keeps his
+## own figure, number and habits and runs to his new line; the spots (role, slot, home
+## base and the slot's direct opponent) change hands.
+func _switch(ev: Dictionary) -> void:
+	var side := int(ev.get("side", -1))
+	if side < 0 or side > 1:
+		return
+	var ids: Dictionary = _ids[side]
+	var a_num := int(ev.get("num", -1))
+	var b_num := int(ev.get("other_num", -1))
+	if not ids.has(a_num) or not ids.has(b_num):
+		return
+	var ta: Dictionary = tokens[int(ids[a_num])]
+	var tb: Dictionary = tokens[int(ids[b_num])]
+	for key in ["role", "slot", "base", "slot_match"]:
+		var keep = ta.get(key)
+		ta[key] = tb.get(key)
+		tb[key] = keep
+	# The men opposite the two slots now face the man in them.
+	for t in [ta, tb]:
+		var o := int(t.get("slot_match", -1))
+		if o >= 0:
+			tokens[o]["slot_match"] = int(t["id"])
 	_assign()
 
 
@@ -5274,6 +5313,8 @@ func flush() -> Array:
 	for ev in out:
 		if str((ev as Dictionary).get("kind", "")) == "sub":
 			_sub(ev)
+		elif str((ev as Dictionary).get("kind", "")) == "switch":
+			_switch(ev)
 	emitted = events.size()
 	cursor = events.size()
 	_beat = {}
@@ -5284,7 +5325,7 @@ func flush() -> Array:
 	var last := Vector2.ZERO
 	for i in range(events.size() - 1, -1, -1):
 		var ev2: Dictionary = events[i]
-		if not ["quarter", "final", "sub", "moment", "injury"].has(str(ev2.get("kind", ""))):
+		if not ["quarter", "final", "sub", "moment", "injury", "switch"].has(str(ev2.get("kind", ""))):
 			last = Vector2(_fp_x(ev2), 0.0)
 			break
 	ball["mode"] = "dead"

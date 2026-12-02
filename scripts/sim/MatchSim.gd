@@ -60,6 +60,12 @@ var duels := [{}, {}]
 ## Defender given licence to leave his man and hunt aerial balls behind play.
 ## This is a role/assignment, not an extra player.
 var interceptor := ["", ""]
+## The defender who took the loose man's job when the loose man moved into the
+## midfield (_pillar_switch). He keeps it at the assistant's breaks, under his usual
+## bar and after the old loose man is back in defence (director, 2026-12-02: "Best
+## defender, no bar", "Keeps it while Ginbey's up", "Bazzo keeps it"), until the
+## assistant pulls his loose man to chase the game or he leaves defence. "" = none.
+var _stand_in := ["", ""]
 var interceptor_changes: Array = []
 ## His intercepts the moment he was sent loose, per side ({"id", "n"}): the
 ## "since the call" tally at the break. A record only.
@@ -1118,7 +1124,13 @@ func _assistant_calls(side: int) -> void:
 	t.merge(call, true)
 	set_tactics(side, t)
 	if not bool(own["interceptor"]):
-		set_interceptor(side, _assistant_interceptor(side), true)
+		var pick := _assistant_interceptor(side)
+		var keep := str(_stand_in[side])
+		if keep != "" and not _pulls_loose(side) and keep == str(interceptor[side]) 				and _role_in_side(side, keep) == "DEF":
+			pick = keep
+		else:
+			_stand_in[side] = ""
+		set_interceptor(side, pick, true)
 	var d: Dictionary = duels[side]
 	var held := {}
 	# The loose man stays loose, whoever named him.
@@ -1127,6 +1139,24 @@ func _assistant_calls(side: int) -> void:
 	for fid in d.keys():
 		if _beaten(side, str(fid)):
 			_rematch(side, str(fid), held)
+
+
+## A player's line while he is on the ground or the bench; "" = not in the side now.
+func _role_in_side(side: int, id: String) -> String:
+	var sq: Squad = squads[side]
+	for p in sq.ground + sq.bench:
+		if str(p["id"]) == id:
+			return str(p.get("role", ""))
+	return ""
+
+
+## Who takes the loose man's job when he moves into the midfield: the best
+## interceptor left in defence, whatever his score (director, 2026-12-02: "Best
+## defender takes it", "Best defender, no bar"). "" = no defender on the ground.
+func loose_stand_in(side: int) -> String:
+	var backs := (squads[side] as Squad).ground.filter(func(p): return str(p.get("role", "")) == "DEF")
+	var best := Matchups.interceptor_candidates(backs)
+	return str(best[0]["id"]) if not best.is_empty() else ""
 
 
 ## The loose defender a rival coach would use (_ai_interceptor).
@@ -1147,10 +1177,78 @@ func set_tactics(side: int, t: Dictionary) -> void:
 		(tactics[side] as Dictionary).erase(key + "_set")
 	if t.has("interceptor_id"):
 		set_interceptor(side, str(t.get("interceptor_id", "")), current_quarter > 1 or _q_active)
+	if str(t.get("focus_mid_swap", "")) != "":
+		_pillar_switch(side, current_quarter > 1 or _q_active)
 	# A tag needs its man still in the match, and a midfielder.
 	var tag := str(t.get("tag_id", ""))
 	if tag != "" and not tag_target_ok(1 - side, tag):
 		_drop_tag(side, tag)
+
+
+## The midfield pillar from another line (director, 2026-12-02: "Yes, move him in";
+## who takes his spot: "You choose him"). A man on the ground up forward or down back
+## who also plays midfield moves into the midfield, and the midfielder the coach chose
+## (focus_mid_swap, no ruck) takes his spot. No dice are drawn. Before the first bounce
+## it is the opening line-up; in the match it is a positional switch in the feed. The
+## call is spent once made. Match-ups stay as an interchange leaves them: a forward
+## rotated into another line plays there until he is back.
+func _pillar_switch(side: int, during: bool) -> bool:
+	var t: Dictionary = tactics[side]
+	var pid := str(t.get("focus_mid", ""))
+	var oid := str(t.get("focus_mid_swap", ""))
+	t.erase("focus_mid_swap")
+	if pid == "" or oid == "":
+		return false
+	var sq: Squad = squads[side]
+	var pi := -1
+	var oi := -1
+	for i in range(sq.ground.size()):
+		var id := str((sq.ground[i] as Dictionary)["id"])
+		if id == pid:
+			pi = i
+		elif id == oid:
+			oi = i
+	if pi < 0 or oi < 0:
+		return false
+	var pillar: Dictionary = sq.ground[pi]
+	var other: Dictionary = sq.ground[oi]
+	var from := str(pillar["role"])
+	if not ["FWD", "DEF"].has(from) or not Traits.plays(pillar, "MID"):
+		return false
+	if str(other["role"]) != "MID" or Traits.plays(other, "RUCK"):
+		return false
+	var now_mid := Ratings._for_slot(pillar, "MID")
+	var now_out := Ratings._for_slot(other, from)
+	# He takes the midfielder's place in the midfield: a wing stays a wing.
+	now_mid.erase("line")
+	if other.has("line"):
+		now_mid["line"] = other["line"]
+	now_out.erase("line")
+	sq.ground[pi] = now_mid
+	sq.ground[oi] = now_out
+	# The loose man moved into the midfield: the best defender left takes his job at
+	# once, the coach's call staying the coach's (director, 2026-12-02: "Best defender
+	# takes it", "At the switch").
+	if str(interceptor[side]) == pid:
+		var own := bool((_own[side] as Dictionary)["interceptor"])
+		var by := loose_stand_in(side)
+		set_interceptor(side, by, during)
+		(_own[side] as Dictionary)["interceptor"] = own
+		_stand_in[side] = "" if own else by
+	if during:
+		var pname := GameDB.player_display_name(now_mid)
+		var oname := GameDB.player_display_name(now_out)
+		events.append({
+			"q": current_quarter, "min": current_minute, "kind": "switch", "side": side, "fp": fp,
+			"player_id": pid, "other_id": oid, "name": pname, "other_name": oname,
+			"num": int(now_mid.get("num", 0)), "other_num": int(now_out.get("num", 0)),
+			"club": _side_club(side, now_mid),
+			"text": "Positional switch: %s to the midfield, %s %s" % [pname, oname,
+					"forward" if from == "FWD" else "back"],
+		})
+	_recheck_tags()
+	_refresh_synergies(side, during)
+	return true
 
 
 ## Gameplan trade-offs. Every plan gives something up, and the main three
@@ -2377,7 +2475,7 @@ func _credit_general_loose(side: int, target: Dictionary, defender: Dictionary, 
 ## change in the defending side's chance of coming away with the ball (an
 ## intercept mark, or half the spills), as at a stoppage.
 func _credit_aerial_loose(def_side: int, fp: float, receiver: Dictionary) -> void:
-	var loose := str(interceptor[def_side])
+	var loose := str(_roaming_interceptor(def_side).get("id", ""))
 	var zone := _aerial_zone(def_side, fp)
 	if loose == "" or zone == "forward":
 		return
@@ -3074,7 +3172,9 @@ func _aerial_defender(def_side: int, fp: float):
 	var zone := _aerial_zone(def_side, fp)
 	var roles: Dictionary = AERIAL_ROLES[zone]
 	var group: Array = (squads[def_side] as Squad).ground
-	var loose := str(interceptor[def_side])
+	# The loose man reads it only while he plays in the back line (a positional
+	# switch can put him in the midfield and keep him on the ground).
+	var loose := str(_roaming_interceptor(def_side).get("id", ""))
 	var weights := []
 	for p in group:
 		var w := float(roles.get(str(p["role"]), 0.0)) * pow(maxf(1.0, _a(p, "reading_play")), AERIAL_READ)
@@ -8166,13 +8266,18 @@ static func _find(group: Array, id: String) -> Dictionary:
 ## interceptor, unless he is chasing the game late and wants every man on a
 ## forward. "" for none.
 func _ai_interceptor(side: int, ground: Array) -> String:
+	var spare := Matchups.best_interceptor(_loose_pool(side, ground))
+	if spare.is_empty() or _pulls_loose(side):
+		return ""
+	return str(spare["id"])
+
+
+## Far enough behind, late enough, that the coach pulls his loose man to chase.
+func _pulls_loose(side: int) -> bool:
 	var react := react_margin(float((squads[side] as Squad).tactics_read))
 	var margin := score(side) - score(1 - side)
 	var st := _style(side)
-	var spare := Matchups.best_interceptor(_loose_pool(side, ground))
-	if spare.is_empty() or (margin <= -react * float(st["loose"]) and current_quarter >= int(st["loose_q"])):
-		return ""
-	return str(spare["id"])
+	return margin <= -react * float(st["loose"]) and current_quarter >= int(st["loose_q"])
 
 
 ## A rival senior coach's match-day tendency (director, 2026-10-11; bounded

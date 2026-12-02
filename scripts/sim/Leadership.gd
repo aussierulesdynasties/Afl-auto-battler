@@ -28,7 +28,8 @@ static var path := PATH
 ## A deputy vice-captain is one of the two vice-captains a club names.
 const ROLE_ALIASES := {"vice_captain": "vice", "deputy_vice_captain": "vice"}
 const FLOOR := 22
-const CEILING := 96
+## The same 1-99 scale as every rating (director, 2026-12-02: "99, like every rating").
+const CEILING := 99
 ## Role bonus, best role only (they never stack).
 const ROLE_BONUS := {"captain": 16, "vice": 11, "group": 7}
 const ROLE_WORDS := {"captain": "Captain", "vice": "Vice-captain", "group": "Leadership group"}

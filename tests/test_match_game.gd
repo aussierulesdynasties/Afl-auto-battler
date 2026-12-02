@@ -87,6 +87,8 @@ func run() -> void:
 	_t("_test_play_through_out_of_position")
 	_t("_test_play_through_mid_not_ruck")
 	_t("_test_play_through_mid_stands_in_midfield")
+	_t("_test_pillar_switch_at_a_break")
+	_t("_test_assistant_loose_man_moved_up")
 	_t("_test_view_slots_stand_in_their_zone")
 	_t("_test_tag_hold")
 	_t("_test_tag_own_touches")
@@ -1275,12 +1277,15 @@ func _ranked(sim: MatchSim, role: String) -> Array:
 ## are LOCKDOWN_MID times as likely to be goals. Before, only the forward-50 defender (a
 ## defender) could ever be the Lockdown on a shot.
 func _test_lockdown_midfielder() -> void:
+	# Just under the Bronze line, read from the lines so a re-set can't stale it
+	# (step 6.2 moved Bronze from 61 to 59 and made 60 a Lockdown).
+	var below := int((FootballDNA.LINES["lockdown"]["lines"] as Array)[3]) - 1
 	var lock := _lockdown_sim(80)
-	var none := _lockdown_sim(60)
+	var none := _lockdown_sim(below)
 	var minder: Dictionary = lock.squads[1].ground.filter(func(p): return str(p["role"]) == "MID")[0]
 	_check(lock._trait(minder, "lockdown")
 			and not none._trait(none.squads[1].ground.filter(func(p): return str(p["role"]) == "MID")[0], "lockdown"),
-			"Pressure 80 makes a midfielder a Lockdown, 60 does not")
+			"Pressure 80 makes a midfielder a Lockdown, %d does not" % below)
 	var fwd := _fake("lk_fwd", "FWD", {"pressure": 95})
 	_check(not Traits.of(fwd).has("lockdown"), "A forward cannot be a Lockdown, however hard he presses")
 	var best_lock: Dictionary = _ranked(lock, "MID")[0]
@@ -1724,7 +1729,8 @@ func _test_traits() -> void:
 	_check(not Traits.of(shooter).has("sharpshooter"), "Under 25 career games, none")
 	shooter["gm"] = 320
 	_check(Traits.tier(shooter, "sharpshooter") == FootballDNA.LEGEND, "300 games at the Hall of Fame line is a Legend")
-	var gold := _vet("t1b", "FWD", {"goalkicking": 86}, 320)
+	# On the Gold line itself (read from the lines: step 6.2 re-set them).
+	var gold := _vet("t1b", "FWD", {"goalkicking": int((FootballDNA.LINES["sharpshooter"]["lines"] as Array)[1])}, 320)
 	_check(Traits.tier(gold, "sharpshooter") == FootballDNA.GOLD, "300 games never lift a Gold line: games cap, they never grant")
 	_check(Traits.label_with_tier(gold, "sharpshooter") == "Sharpshooter, Gold", "The card writes the tier in words")
 	var hot := _vet("t2", "MID", {"contested_ball": 95, "discipline": 10}, 250)
@@ -1756,10 +1762,25 @@ func _test_traits() -> void:
 	var namesake := _fake("FORGE_1", "DEF", {"contested_ball": 36, "kicking": 74, "handballing": 74})
 	namesake["real_name"] = "Lachie Whitfield"
 	_check(not Traits.of(namesake).has("wet_weather"), "A created player with the same name does not")
-	var close := _vet("t3", "FWD", {"goalkicking": 59}, 250)
+	# Three short of the Bronze line (read from the lines).
+	# Training's "N to go" reads each kind's "min": it is the Bronze line, the same
+	# number matches use (director, 2026-12-02: "Use the current lines").
+	var drift := []
+	for k in Traits.DEFS:
+		if FootballDNA.LINES.has(k) and (Traits.DEFS[k] as Dictionary).has("min") 				and not is_equal_approx(float(Traits.DEFS[k]["min"]), float((FootballDNA.LINES[k]["lines"] as Array)[3])):
+			drift.append("%s %s v %s" % [k, Traits.DEFS[k]["min"], (FootballDNA.LINES[k]["lines"] as Array)[3]])
+	_check(drift.is_empty(), "Every Football DNA's Bronze line in Training matches the line matches use (%s)" % ", ".join(PackedStringArray(drift)))
+	var close := _vet("t3", "FWD", {"goalkicking": int((FootballDNA.LINES["sharpshooter"]["lines"] as Array)[3]) - 3}, 250)
 	var near: Array = Traits.near(close)
-	_check(not near.is_empty() and str(near[0]["key"]) == "sharpshooter" and int(near[0]["gap"]) == 3,
+	# His other stats are the fixture's defaults, so another DNA can sit nearer
+	# (Time and space, 2 to go on the current lines): Sharpshooter is found by name.
+	var sharp := near.filter(func(n): return str(n["key"]) == "sharpshooter")
+	_check(sharp.size() == 1 and int(sharp[0]["gap"]) == 3,
 			"Training shows how close a player is to a Football DNA (%s)" % str(near))
+	var in_order := true
+	for i in range(1, near.size()):
+		in_order = in_order and int(near[i - 1]["gap"]) <= int(near[i]["gap"])
+	_check(in_order, "Training lists the nearest first (%s)" % str(near))
 	# Synergies ramp with the holders' tiers (Traits.levels): Engine room needs
 	# four bulls; on the x2.5 ramp (director, 2026-11-29) it is full at 20
 	# points and nothing at 10. Five Hall of Famers (20) run it in full, five
@@ -3623,6 +3644,150 @@ func _test_play_through_mid_not_ruck() -> void:
 ## matches. Wherever the sim has him on the ground he is a midfielder, and the
 ## picture keeps his disc in a midfield spot, off the goal square, through the
 ## quarter he first comes back on in.
+## The midfield pillar moved in at a break (director, 2026-12-02: "Yes, move him in",
+## "You choose him"): a forward who also plays midfield goes into the midfield and the
+## midfielder the coach tapped goes forward; the feed says it, and the picture moves each
+## man's own figure to his new line and walks the switch back for the opening line-up.
+## A loose man moved into the midfield as the pillar (director, 2026-12-02: "Best
+## defender takes it", "Best defender, no bar", "At the switch", "Bazzo keeps it"): the
+## best interceptor left in defence takes the job at the switch, even under the
+## assistant's usual bar, and keeps it at the breaks, Ginbey back or not, until the
+## assistant pulls his loose man to chase. A coach's own call stays his.
+func _test_assistant_loose_man_moved_up() -> void:
+	for own in [false, true]:
+		var sim := _sim(6102, "WCE", "FRE")
+		var gid := ""
+		var swap := ""
+		for p in (sim.squads[0] as Squad).ground:
+			if str(p.get("real_name", "")) == "Reuben Ginbey":
+				gid = str(p["id"])
+			elif swap == "" and str(p["role"]) == "MID" and not Traits.plays(p, "RUCK"):
+				swap = str(p["id"])
+		_check(gid != "" and swap != "", "(setup) Ginbey and a midfielder are on West Coast's ground")
+		if gid == "" or swap == "":
+			return
+		var who := "the coach's" if own else "the assistant's"
+		if own:
+			sim.coach_interceptor(0, gid)
+		else:
+			sim.set_interceptor(0, gid, false)
+		_check(str(sim.interceptor[0]) == gid and bool(sim._own[0]["interceptor"]) == own,
+				"(setup) Ginbey is %s loose man" % who)
+		var t: Dictionary = (sim.tactics[0] as Dictionary).duplicate()
+		t["focus_mid"] = gid
+		t["focus_mid_swap"] = swap
+		sim.set_tactics(0, t)
+		var bid := str(sim.interceptor[0])
+		var best := Matchups.best_interceptor((sim.squads[0] as Squad).ground.filter(func(p): return str(p["role"]) == "DEF"))
+		_check(bid != "" and bid != gid and bid == sim.loose_stand_in(0) and best.is_empty(),
+				"At the switch the best defender left takes %s loose man's job, under the usual bar (%s)" % [who, bid])
+		_check(bool(sim._own[0]["interceptor"]) == own, "The job stays %s call" % who)
+		if own:
+			continue
+		sim._assistant_calls(0)
+		_check(str(sim.interceptor[0]) == bid, "At the next break the stand-in keeps the job (%s)" % str(sim.interceptor[0]))
+		# Ginbey back in defence: the stand-in still keeps it.
+		(sim._ground_player(0, gid) as Dictionary)["role"] = "DEF"
+		sim._assistant_calls(0)
+		_check(str(sim.interceptor[0]) == bid, "With Ginbey back in defence the stand-in keeps it (%s)" % str(sim.interceptor[0]))
+		# Far behind late: the assistant pulls his loose man to chase, as he always would.
+		sim.current_quarter = 4
+		(sim.team_stats[1] as Dictionary)["goals"] = float((sim.team_stats[1] as Dictionary).get("goals", 0.0)) + 10.0
+		_check(sim._pulls_loose(0), "(setup) West Coast are far enough behind late to chase")
+		sim._assistant_calls(0)
+		_check(str(sim.interceptor[0]) == "" and str(sim._stand_in[0]) == "",
+				"Chasing the game, the assistant pulls the stand-in as he would any loose man")
+
+
+func _test_pillar_switch_at_a_break() -> void:
+	var pid := ""
+	for p in GameDB.club_list("MEL"):
+		if str(p.get("real_name", "")) == "Kysaiah Pickett":
+			pid = str(p["id"])
+	_check(pid != "", "Kysaiah Pickett is on Melbourne's list")
+	if pid == "":
+		return
+	var sim := _sim(6101, "MEL", "FRE")
+	sim.moment_side = -1
+	var at_q2 := -1
+	var swap := ""
+	var swap_num := -1
+	var p_num := -1
+	while sim.current_quarter <= 4:
+		if sim.current_quarter == 2 and at_q2 < 0:
+			at_q2 = (sim.events as Array).size()
+			var me = sim._ground_player(0, pid)
+			_check(me != null and str(me["role"]) == "FWD", "Pickett is on the ground up forward at quarter time")
+			for p in (sim.squads[0] as Squad).ground:
+				if str(p["role"]) == "MID" and not Traits.plays(p, "RUCK"):
+					swap = str(p["id"])
+					swap_num = int(p["num"])
+					break
+			p_num = int(me["num"]) if me != null else -1
+			sim.set_tactics(0, {"gameplan": "balanced", "focus_mid": pid, "focus_mid_swap": swap})
+			var now = sim._ground_player(0, pid)
+			var went = sim._ground_player(0, swap)
+			_check(now != null and str(now["role"]) == "MID" and went != null and str(went["role"]) == "FWD",
+					"At quarter time Pickett goes into the midfield and the midfielder tapped goes forward")
+			var sw: Array = (sim.events as Array).filter(func(e): return str(e.get("kind", "")) == "switch")
+			_check(sw.size() == 1 and int(sw[0]["num"]) == p_num and int(sw[0]["other_num"]) == swap_num,
+					"The switch is logged once, with both men's numbers")
+			if sw.size() == 1:
+				var line := MatchNotes.feed_line(sw[0], "MEL", "FRE")
+				_check(str(line.get("text", "")).begins_with("Positional switch (") and str(line.get("text", "")).contains("to the midfield")
+						and str(line.get("text", "")).ends_with("forward"), "The feed calls the switch: %s" % str(line.get("text", "")))
+		sim.begin_quarter()
+		var total: int = sim._q_count
+		for k in range(total):
+			sim._q_count = k + 1
+			while not sim.continue_quarter():
+				sim.resolve_moment(int(sim.pending_moment.get("default", 0)))
+		sim._q_count = total
+		sim.end_quarter()
+	var res := sim.result()
+	res["home"] = "MEL"
+	res["away"] = "FRE"
+	res["label"] = "Round 1"
+	var all: Array = res["events"]
+	# The opening line-up: the switch walked back.
+	var start: Array = MatchDirector._starting_roster(res["roster"], all)
+	var roles := {}
+	for p in start[0]:
+		roles[str(p["id"])] = str(p["role"])
+	_check(str(roles.get(pid, "")) == "FWD" and str(roles.get(swap, "")) == "MID",
+			"The opening line-up has Pickett forward and the midfielder in the midfield (%s, %s)"
+			% [str(roles.get(pid, "")), str(roles.get(swap, ""))])
+	# The picture through quarter time and the switch: each man keeps his own
+	# figure and takes the other's spot.
+	var cut := at_q2
+	while cut < all.size() and str((all[cut] as Dictionary).get("kind", "")) != "switch":
+		cut += 1
+	# The picture is given the line-up just after the switch (what came later walked
+	# back) and walks its own log back to quarter time, as the match screen does.
+	res["roster"] = MatchDirector._starting_roster(res["roster"], all.slice(cut + 1))
+	var d := MatchDirector.new()
+	d.setup(res, all.slice(at_q2, cut + 1))
+	var before := {}
+	for t in d.tokens:
+		if int(t["side"]) == 0:
+			before[str(t["pid"])] = str(t["role"])
+	d.flush()
+	var after := {}
+	for t in d.tokens:
+		if int(t["side"]) == 0:
+			after[str(t["pid"])] = str(t["role"])
+	var crossed := []
+	for t in d.tokens:
+		var o := int(t.get("slot_match", -1))
+		if o >= 0 and int((d.tokens[o] as Dictionary).get("slot_match", -1)) != int(t["id"]):
+			crossed.append(str(t["pid"]))
+	_check(crossed.is_empty(), "After the switch every slot's opposite faces him back (%s)" % str(crossed))
+	_check(str(before.get(pid, "")) == "FWD" and str(after.get(pid, "")) == "MID"
+			and str(before.get(swap, "")) == "MID" and str(after.get(swap, "")) == "FWD",
+			"On the oval Pickett's own figure moves into the midfield and the midfielder's goes forward (%s>%s, %s>%s)"
+			% [str(before.get(pid, "")), str(after.get(pid, "")), str(before.get(swap, "")), str(after.get(swap, ""))])
+
+
 func _test_play_through_mid_stands_in_midfield() -> void:
 	var pid := ""
 	for p in GameDB.club_list("MEL"):
@@ -3635,10 +3800,23 @@ func _test_play_through_mid_stands_in_midfield() -> void:
 	for seed in [6101, 6102, 6103]:
 		var sim := _sim(seed, "MEL", "FRE")
 		sim.moment_side = -1
+		# Pickett is a forward who also plays midfield (#2415): picked as the midfield
+		# pillar, he moves into the midfield and the midfielder the coach taps goes
+		# forward (director, 2026-12-02: "Yes, move him in", "You choose him").
+		var swap := ""
+		for p in (sim.squads[0] as Squad).ground:
+			if str(p["role"]) == "MID" and not Traits.plays(p, "RUCK"):
+				swap = str(p["id"])
+				break
+		sim.set_tactics(0, {"gameplan": "balanced", "focus_mid": pid, "focus_mid_swap": swap})
 		var on = sim._ground_player(0, pid)
 		_check(on != null and MatchSim.FOCUS_SLOT_ROLES["focus_mid"].has(str(on["role"])),
 				"Seed %d: Pickett starts in the midfield" % seed)
-		sim.set_tactics(0, {"gameplan": "balanced", "focus_mid": pid})
+		var went = sim._ground_player(0, swap)
+		_check(went != null and str(went["role"]) == "FWD", "Seed %d: the midfielder tapped goes forward" % seed)
+		_check(not (sim.events as Array).any(func(e): return str(e.get("kind", "")) == "switch"),
+				"Seed %d: before the first bounce the switch is the line-up, not a feed line" % seed)
+		_check(not (sim.tactics[0] as Dictionary).has("focus_mid_swap"), "Seed %d: the switch is made once" % seed)
 		var chains := 0
 		var wrong := 0
 		var where := ""
@@ -5570,13 +5748,17 @@ func _test_synergies_follow_the_ground() -> void:
 	var sim := _sim(77)
 	var sq: Squad = sim.squads[0]
 	var key := "lockdown_unit"
-	var need := int((Traits.SYNERGIES[key]["needs"] as Dictionary)["lockdown"])
-	# Give the side enough stoppers (a back or midfielder at top pressure).
+	# Give the side enough stoppers (a back or midfielder at top pressure) until
+	# the unit is on: carriers alone are not enough, as low tiers can sit below
+	# its ramp (step 6.2: three carriers at 7 points, unit off).
 	for p in sq.ground:
-		if Traits.carriers(key, sq.ground)[0][1].size() >= need:
+		if Traits.active(sq.ground).has(key):
 			break
 		if ["DEF", "MID"].has(str(p["role"])) and not Traits.of(p).has("lockdown"):
 			(p["attr"] as Dictionary)["pressure"] = 99
+	# The match keeps each man's DNA by id and role (a match never changes his
+	# attributes); this test does, so it forgets what the match kept.
+	sim._syn_tiers.clear()
 	sim._refresh_synergies(0, false)
 	var on_now := (sim.synergies[0] as Array).has(key)
 	_check(on_now, "Enough stoppers on the ground switch on the Lockdown unit")
@@ -5602,7 +5784,9 @@ func _test_synergies_follow_the_ground() -> void:
 	sub_ev["substitute"] = true
 	sub_ev["for_injury"] = true
 	var said := str(MatchNotes.feed_line(sub_ev, "GEE", "COL").get("text", ""))
-	_check(said.contains("Lockdown unit off (") and said.contains(" on for "), "The substitute's switch is called: %s" % said)
+	# He may carry more than one synergy off with him: the line lists each.
+	_check(said.contains("Lockdown unit off") and said.contains(" off (") and said.contains(" on for "),
+			"The substitute's switch is called: %s" % said)
 	_check(sim.rng.state == state, "Following the 18 draws no random numbers")
 	var forced := _sim(77)
 	forced.synergy_forced[0]["engine_room"] = true

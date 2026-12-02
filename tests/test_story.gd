@@ -1742,11 +1742,17 @@ func _test_leadership() -> void:
 	veteran["career"]["games"] = 300
 	veteran["age"] = 31.0
 	_check(Leadership.of(veteran) > Leadership.of(twin), "More games and years raise it")
+	# A captain whose rating without the role, plus the bonus, stays under the
+	# ceiling, so the clamp can't hide the bonus (since Leadership DNA counts,
+	# #2372, Bontempelli reaches it: 90 + 16 clamps to 99).
 	var real_cap: Dictionary = {}
 	for p in everyone:
 		if Leadership.role_2026(p) == "captain":
-			real_cap = p
-			break
+			var plain := (p as Dictionary).duplicate(true)
+			plain["real_name"] = "Not A Captain"
+			if Leadership.of(plain) + int(Leadership.ROLE_BONUS["captain"]) <= Leadership.CEILING:
+				real_cap = p
+				break
 	_check(not real_cap.is_empty(), "A real captain is found in the pool")
 	if not real_cap.is_empty():
 		var same := (real_cap as Dictionary).duplicate(true)
