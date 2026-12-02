@@ -28,6 +28,10 @@ until triaged.
 | F-016 | DIRECTOR_BIBLE.md links to files that are no longer in the repo | Low | docs | open | intake:existing-docs |
 | F-017 | DIRECTOR_BIBLE.md cites removed or renamed code symbols as current | Low | docs | open | intake:existing-docs |
 | F-018 | DESIGN_BIBLE.md says the weather system is not designed; weather already drives the match engine | Low | docs | open | intake:existing-docs |
+| F-019 | A GameDB comment calls the 2026 draft class the "top 50 plus six"; the class file has 77 rows, and Godot attaches the comment to UNICORNS | Low | core | open | intake:document-codebase |
+| F-020 | Banners._milestone_key's comment omits its "club" result | Low | core | open | intake:document-codebase |
+| F-021 | ComebackTelling.ORDINALS is never read | Low | core | open | intake:document-codebase |
+| F-022 | LeagueStories: the comment for _goals sits above _pt_adj, so Godot attaches it to _pt_adj | Low | core | open | intake:document-codebase |
 
 ## Open questions
 
@@ -215,6 +219,46 @@ until triaged.
 - **Recommendation:** The director decides whether the current weather rule answers his question; the bible changes only with his consent.
 - **Surfaced in:** [intake-existing-docs.md](intake-existing-docs.md)
 - **Tests:** none: doc drift, no test can express a wrong sentence in a doc; evidence: `grep -n "CONDITIONS\|WEATHER_RATES" scripts/sim/Weather.gd scripts/sim/MatchSim.gd`
+
+### F-019 A GameDB comment calls the 2026 draft class the "top 50 plus six"; the class file has 77 rows, and Godot attaches the comment to UNICORNS
+- **Severity:** Low (core). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `scripts/core/GameDB.gd::UNICORNS`
+- **What:** The `##` block above UNICORNS opens with four lines about data/draftees_2026.csv, "Rookie Me Central August-2026 top 50 plus six names it missed" (56 players). The file has 77 player rows, which `scripts/core/GameDB.gd::_load_draftees` loads in full. Because the block sits directly above UNICORNS, Godot's documentation shows those four lines as part of UNICORNS's description. Related to F-010 (DESIGN.md's 56).
+- **Impact:** A reader of the comment or the generated docs expects a 56-man class and finds the draft text on the wrong member.
+- **Recommendation:** The owner decides; one option is to move the four lines above _load_draftees and give the current count. The document-codebase pass added a note under the block rather than changing it.
+- **Surfaced in:** [scripts/core/GameDB.gd](../scripts/core/GameDB.gd)
+- **Tests:** none: comment drift, no test can express a wrong sentence in a comment; evidence: `tail -n +2 data/draftees_2026.csv | wc -l; grep -n "top 50 plus six" scripts/core/GameDB.gd`
+
+### F-020 Banners._milestone_key's comment omits its "club" result
+- **Severity:** Low (core). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `scripts/core/Banners.gd::_milestone_key`
+- **What:** The comment says the function returns "debut", "farewell", a round milestone or "". The code also returns "club" when the milestone is games at this club (ms["club"] true), and checks that first.
+- **Impact:** A reader adding banner text for a club milestone would not learn its key from the comment.
+- **Recommendation:** The owner decides; one option is to add "club" to the comment. The document-codebase pass added a note under it.
+- **Surfaced in:** [scripts/core/Banners.gd](../scripts/core/Banners.gd)
+- **Tests:** none: comment drift, no test can express a wrong sentence in a comment; evidence: `grep -n -A8 "func _milestone_key" scripts/core/Banners.gd`
+
+### F-021 ComebackTelling.ORDINALS is never read
+- **Severity:** Low (core). Row: Low, dead code; no adjustment
+- **Status:** open
+- **Location:** `scripts/core/ComebackTelling.gd::ORDINALS`
+- **What:** The constant lists the quarter words "first" to "fourth", but nothing in scripts/, tests/ or tools/ reads it; `scripts/core/ComebackTelling.gd::_quarter_word` holds its own list, with "last" for the fourth.
+- **Impact:** A change to ORDINALS would have no effect, and the two lists can drift apart.
+- **Recommendation:** The owner decides whether to remove it or have _quarter_word read it.
+- **Surfaced in:** [scripts/core/ComebackTelling.gd](../scripts/core/ComebackTelling.gd)
+- **Tests:** none: dead code, nothing to run; evidence: `grep -rn "ORDINALS" scripts tests tools`
+
+### F-022 LeagueStories: the comment for _goals sits above _pt_adj, so Godot attaches it to _pt_adj
+- **Severity:** Low (core). Row: Low, inconsistency; no adjustment
+- **Status:** open
+- **Location:** `scripts/core/LeagueStories.gd::_pt_adj`
+- **What:** The line `## "one goal", "seven goals"` describes `_goals` but sits directly above `_pt_adj`'s own comment, so Godot's documentation shows it as the first line of _pt_adj's description; _goals had no comment.
+- **Impact:** The generated docs describe _pt_adj with an example of a different function.
+- **Recommendation:** The owner decides; one option is to move the line above _goals. The document-codebase pass added a note above _pt_adj and a comment on _goals.
+- **Surfaced in:** [scripts/core/LeagueStories.gd](../scripts/core/LeagueStories.gd)
+- **Tests:** none: comment placement, no test can express it; evidence: `grep -n -B2 "func _pt_adj" scripts/core/LeagueStories.gd`
 
 ## Test coverage
 

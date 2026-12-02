@@ -6,12 +6,14 @@ extends RefCounted
 ## nothing here touches the simulation. Real players only: a generated player
 ## has no sourced family: his comes from FamilyTies.
 
+## The sourced family ties file.
 const PATH := "res://data/player_relations.csv"
 ## What the same row says from the other person's side.
 const REVERSE := {
 	"brother": "brother", "twin brother": "twin brother", "cousin": "cousin",
 	"son of": "father of", "grandson of": "grandfather of", "nephew of": "uncle of",
 }
+## How each relation opens the bio line ("Brother of").
 const PHRASE := {
 	"brother": "Brother of", "twin brother": "Twin brother of", "cousin": "Cousin of",
 	"son of": "Son of", "grandson of": "Grandson of", "nephew of": "Nephew of",
@@ -22,11 +24,14 @@ static var _by_key := {}
 static var _loaded := false
 
 
+## The lookup key for a person: lower-case first and last name with
+## apostrophes removed, and the date of birth, joined by "|".
 static func key(first: String, last: String, dob: String) -> String:
 	return "%s|%s|%s" % [first.strip_edges().to_lower().replace("'", ""),
 			last.strip_edges().to_lower().replace("'", ""), dob.strip_edges()]
 
 
+## key() for a player Dictionary (its "first", "last" and "dob").
 static func _player_key(p: Dictionary) -> String:
 	return key(str(p.get("first", "")), str(p.get("last", "")), str(p.get("dob", "")))
 
@@ -43,6 +48,9 @@ static func set_rows_for_test(rows) -> void:
 		_loaded = false
 
 
+## Reads PATH once per session and indexes it. A file that will not open
+## leaves no ties. Rows shorter than the header or with a blank first cell
+## are skipped.
 static func _load() -> void:
 	if _loaded:
 		return
@@ -63,6 +71,9 @@ static func _load() -> void:
 	_index(rows)
 
 
+## Files each row's tie under the player it is about and, when the other
+## person's date of birth is known, the reversed tie under him too (with no
+## games count). A relation REVERSE does not know is skipped.
 static func _index(rows: Array) -> void:
 	for r in rows:
 		var rel := str(r.get("relation", ""))
@@ -80,6 +91,7 @@ static func _index(rows: Array) -> void:
 					"club": str(r.get("club", "")), "games": 0})
 
 
+## Appends `tie` to the ties kept under key `k`.
 static func _add(k: String, tie: Dictionary) -> void:
 	if not _by_key.has(k):
 		_by_key[k] = []
@@ -135,6 +147,10 @@ static func ties(p: Dictionary) -> Array:
 	return out
 
 
+## The file's ties for real player `p`, in the shape ties() returns. A
+## relative found in the game is named as the game shows him, with his club,
+## "teammate" when he is at p's club, or "<year> draft prospect". One not
+## found keeps the file's club, with "former" set when it is an AFL club.
 static func _sourced_ties(p: Dictionary) -> Array:
 	var out: Array = []
 	_load()
@@ -193,6 +209,8 @@ static func line(p: Dictionary) -> String:
 # Generated families: p["family"] on the draftee, and the other side found by
 # scanning (nothing is stored on the older man).
 # ---------------------------------------------------------------------------
+## How the older man's side of a generated tie reads (only these two relations
+## are said back).
 const REVERSE_PHRASE := {"brother": "Brother of", "son of": "Father of"}
 
 
@@ -220,6 +238,9 @@ static func _everyone() -> Array:
 	return out
 
 
+## The generated family ties of `p`: his own p["family"] entries (a relative
+## no longer in the game is kept by name, at a former club), then every player
+## whose family names p as a brother or son, said back from p's side.
 static func _generated_ties(p: Dictionary) -> Array:
 	var out: Array = []
 	var id := str(p.get("id", ""))
@@ -255,6 +276,9 @@ static func _generated_ties(p: Dictionary) -> Array:
 	return out
 
 
+## Sets a found relative's club or note on `tie`: "<year> draft prospect" for
+## a prospect, otherwise his club, or "teammate" (club cleared) when it is
+## `my_club`.
 static func _place(tie: Dictionary, o: Dictionary, my_club: String) -> void:
 	if bool(o["prospect"]):
 		tie["note"] = "%d draft prospect" % int(o["p"].get("draft_year", 2026))

@@ -6,6 +6,7 @@ extends RefCounted
 ## Uneven counts are deliberate. A club can have several genuine rivals;
 ## this is not a pairing system and marquee fixtures are a separate concept.
 
+## The fixed rivalries: [club code, club code, name]. A pair matches either way round.
 const ESTABLISHED := [
 	["COL", "CAR", "Collingwood–Carlton"],
 	["ADE", "PAD", "The Showdown"],
@@ -23,6 +24,8 @@ const ESTABLISHED := [
 ]
 
 
+## The fixed rivalry between `a` and `b`, either way round:
+## {"clubs": [code, code], "name"}, or {} when they have none.
 static func established(a: String, b: String) -> Dictionary:
 	for row in ESTABLISHED:
 		if (str(row[0]) == a and str(row[1]) == b) or (str(row[0]) == b and str(row[1]) == a):
@@ -30,10 +33,12 @@ static func established(a: String, b: String) -> Dictionary:
 	return {}
 
 
+## True when `a` and `b` are a fixed rivalry. Shared history is not counted here.
 static func are_rivals(a: String, b: String) -> bool:
 	return not established(a, b).is_empty()
 
 
+## The fixed rivalry's name, or "" for a pair that has none.
 static func label(a: String, b: String) -> String:
 	return str(established(a, b).get("name", ""))
 
@@ -41,9 +46,13 @@ static func label(a: String, b: String) -> String:
 ## Dynamic rivalry history is stored by canonical club-pair key.
 ## score is deliberately internal; UI exposes words and the football reasons.
 const BREWING := 8
+## The history score at which a pair counts as rivals.
 const RIVALS := 15
+## The widest margin, in points, that counts as close.
 const CLOSE_MARGIN := 12
 
+## The store key for a pair: both codes sorted and joined by "|", so either
+## order gives the same key.
 static func pair_key(a: String, b: String) -> String:
 	var pair := [a, b]
 	pair.sort()
@@ -115,10 +124,13 @@ static func age(store: Dictionary, year: int) -> void:
 			rec["score"] = maxi(0, int(rec.get("score", 0)) - (gap - 2))
 
 
+## The pair's history record in `store` (built by record_match), or {}.
 static func dynamic(store: Dictionary, a: String, b: String) -> Dictionary:
 	return store.get(pair_key(a, b), {})
 
 
+## The pair's standing: "established" for a fixed rivalry, else "rivals" at
+## RIVALS points or more, "brewing" at BREWING or more, otherwise "".
 static func state(store: Dictionary, a: String, b: String) -> String:
 	if not established(a, b).is_empty():
 		return "established"
@@ -130,6 +142,9 @@ static func state(store: Dictionary, a: String, b: String) -> String:
 	return ""
 
 
+## One line about the pair: a fixed rivalry's name; for rivals, how many finals
+## meetings and close games built it (a close final counts once, as a final),
+## or "" when both are none; a set line for a brewing rivalry; "" otherwise.
 static func context(store: Dictionary, a: String, b: String) -> String:
 	var fixed := established(a, b)
 	if not fixed.is_empty():

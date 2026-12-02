@@ -22,13 +22,21 @@ extends RefCounted
 ## The break-by-break claims need every quarter's score to add up to the final
 ## score (extra time doesn't), or they are not made.
 
+## Points down at a break that make a win a comeback (or a loss a fight back).
 const COMEBACK := 24
+## Points up at a break that make a narrow win "made it interesting".
 const BLOWN := 30
+## The widest winning margin "made it interesting" (and losing margin "fought back") allows.
 const CLOSE_WIN := 12
+## The widest margin that counts as close, win or loss.
 const CLOSE := 6
+## Points up at a break for a loss to be headed "Led by".
 const LED := 18
+## The most goals after quarter-time for a loss to be headed "Held to".
 const HELD := 2
+## The goal counts up to HELD, as words.
 const NUMBERS := ["no", "one", "two"]
+## The three breaks, in order, as a headline names them.
 const BREAKS := ["quarter time", "half-time", "three-quarter time"]
 
 
@@ -116,6 +124,7 @@ static func _break_leads(res: Dictionary, me: int) -> Array:
 	return out
 
 
+## True when `a` and `b` are a rivalry pair in data/banners.json, either way round.
 static func is_rivalry(a: String, b: String) -> bool:
 	for r in (Banners.data().get("rivalry", []) as Array):
 		var pair: Array = (r as Dictionary).get("pair", [])
