@@ -32,6 +32,10 @@ until triaged.
 | F-020 | Banners._milestone_key's comment omits its "club" result | Low | core | open | intake:document-codebase |
 | F-021 | ComebackTelling.ORDINALS is never read | Low | core | open | intake:document-codebase |
 | F-022 | LeagueStories: the comment for _goals sits above _pt_adj, so Godot attaches it to _pt_adj | Low | core | open | intake:document-codebase |
+| F-023 | GameState: the header's lines about real names attach to new_career_setup_requested | Low | state | open | intake:document-codebase |
+| F-024 | GameState: the vignettes setting's comment sits above screen_size | Low | state | open | intake:document-codebase |
+| F-025 | GameState: autosave's comment sits above the saves_written counter | Low | state | open | intake:document-codebase |
+| F-026 | GameState: banner_context's comment sits above BANNER_FINALS and omits two of its keys | Low | state | open | intake:document-codebase |
 
 ## Open questions
 
@@ -259,6 +263,46 @@ until triaged.
 - **Recommendation:** The owner decides; one option is to move the line above _goals. The document-codebase pass added a note above _pt_adj and a comment on _goals.
 - **Surfaced in:** [scripts/core/LeagueStories.gd](../scripts/core/LeagueStories.gd)
 - **Tests:** none: comment placement, no test can express it; evidence: `grep -n -B2 "func _pt_adj" scripts/core/LeagueStories.gd`
+
+### F-023 GameState: the header's lines about real names attach to new_career_setup_requested
+- **Severity:** Low (state). Row: Low, inconsistency; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::new_career_setup_requested`
+- **What:** Three `##` lines near the top of the file ("Every real player is shown under his AFL name ... An old settings file's display/real_names is ignored.") sit directly above the flag's own comment, with no blank line between, so Godot's documentation shows them as the first part of new_career_setup_requested's description. They describe how players are named (see `scripts/state/RealNamesSwap.gd`), not the flag.
+- **Impact:** The generated docs describe a navigation flag with a naming rule, and the naming rule has no home of its own.
+- **Recommendation:** The owner decides; one option is to move the three lines into the file's header block. The document-codebase pass added a note above the flag.
+- **Surfaced in:** [scripts/state/GameState.gd](../scripts/state/GameState.gd)
+- **Tests:** none: comment placement, no test can express it; evidence: `sed -n 8,13p scripts/state/GameState.gd`
+
+### F-024 GameState: the vignettes setting's comment sits above screen_size
+- **Severity:** Low (state). Row: Low, inconsistency; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::screen_size`
+- **What:** The comment "Vignettes (ROADMAP §1.11): the match-day scenes ... On by default." sits directly above `func screen_size`, so Godot attaches it to screen_size, which returns the saved screen size. The setting it describes is `scripts/state/GameState.gd::vignettes_on`, which had no comment.
+- **Impact:** The generated docs describe screen_size as the vignettes switch.
+- **Recommendation:** The owner decides; one option is to move the comment above vignettes_on. The document-codebase pass added a note above screen_size and a comment on vignettes_on.
+- **Surfaced in:** [scripts/state/GameState.gd](../scripts/state/GameState.gd)
+- **Tests:** none: comment placement, no test can express it; evidence: `grep -n -B5 "func screen_size" scripts/state/GameState.gd`
+
+### F-025 GameState: autosave's comment sits above the saves_written counter
+- **Severity:** Low (state). Row: Low, inconsistency; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::saves_written`
+- **What:** The lines "Save if there is a career and no live match is half played ... the last save (from before the match) is the consistent one to keep." describe `scripts/state/GameState.gd::autosave`, but they sit directly above the counter's own comment ("Full saves written this run"), so Godot attaches both to saves_written; autosave, further down, had no comment.
+- **Impact:** The generated docs give a counter the save rule and give autosave nothing.
+- **Recommendation:** The owner decides; one option is to move the three lines above autosave. The document-codebase pass added a note above saves_written and a comment on autosave.
+- **Surfaced in:** [scripts/state/GameState.gd](../scripts/state/GameState.gd)
+- **Tests:** none: comment placement, no test can express it; evidence: `grep -n -B5 "^var saves_written" scripts/state/GameState.gd`
+
+### F-026 GameState: banner_context's comment sits above BANNER_FINALS and omits two of its keys
+- **Severity:** Low (state). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::banner_context`
+- **What:** The comment "The run-through banner's occasion for a match ... {home, away, us, round, marquee, final, must_win, spoon, first_game, premiers, milestone, year, seed}" sits directly above `const BANNER_FINALS`, so Godot attaches it to the constant, and banner_context had no comment. The function's result also carries "flags" (your premiership years, at your own home games) and "weather", which the list leaves out.
+- **Impact:** A reader of the generated docs finds the banner's occasion on a lookup table, and a reader of the comment misses two keys the banner scene can read.
+- **Recommendation:** The owner decides; one option is to move the comment above banner_context and add the two keys. The document-codebase pass added a note above BANNER_FINALS and a comment on banner_context.
+- **Surfaced in:** [scripts/state/GameState.gd](../scripts/state/GameState.gd)
+- **Tests:** none: comment drift, no test can express a wrong sentence in a comment; evidence: `grep -n -A30 "func banner_context" scripts/state/GameState.gd`
 
 ## Test coverage
 

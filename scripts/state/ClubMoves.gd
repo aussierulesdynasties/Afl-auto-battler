@@ -35,6 +35,13 @@ const OFFERS := 3
 # ---------------------------------------------------------------------------
 # The season's close: is he leaving?
 # ---------------------------------------------------------------------------
+## The season's close for the coach: a flag earns one reprieve. Sacked with no
+## move: _sacked. Otherwise the assistant may leave, and with no rival taking
+## him a rival board may write (_rival_letter). Poached ("taking" set): the
+## club's arcs close, st["move"] is set, a sacking on the way out goes on his
+## record without spending a reprieve, the news says he leaves, and unless the
+## move waits for the club to join (is_joining) he moves now and the off-season
+## opens at his new club (gs.open_offseason).
 static func season_close(gs) -> void:
 	if not ClubArcs.on(gs) or gs.season == null:
 		return
@@ -106,6 +113,7 @@ static func _sacked(gs, st: Dictionary) -> void:
 	gs.add_news(ClubArcs.NEWS_KIND, "Sacked by %s. %s have a senior job open." % [club, _and_list(names)])
 
 
+## `names` joined as "A, B and C".
 static func _and_list(names: PackedStringArray) -> String:
 	if names.size() <= 1:
 		return "".join(names)
@@ -180,6 +188,7 @@ static func retire_coach(gs) -> void:
 	gs.add_news(ClubArcs.NEWS_KIND, "You have retired from coaching after %s." % record_summary(gs))
 
 
+## True once the coach has retired (his record's "retired" year is set).
 static func retired(gs) -> bool:
 	return (gs.coach_arcs is Dictionary) and not gs.coach_arcs.is_empty() and int(ClubArcs._st(gs)["coach"]["retired"]) > 0
 
@@ -230,6 +239,7 @@ static func record(gs) -> Dictionary:
 	return out
 
 
+## "1 game" or "3 games": `n` with the right word.
 static func _plural(n: int, one: String, many: String) -> String:
 	return "%d %s" % [n, one if n == 1 else many]
 
@@ -570,6 +580,13 @@ static func _assistant_leaves(gs, st: Dictionary) -> void:
 # ---------------------------------------------------------------------------
 # The rollover: the move
 # ---------------------------------------------------------------------------
+## Carries out a decided move (an unanswered letter is settled as a no first).
+## The new club's senior coach makes way: he, or the assistant who won the job,
+## takes the old club's chair. The coach's record closes the old club and opens
+## the new one; gs.my_club becomes the new club with a fresh board (its history
+## kept) and the honour board changes club. Staff vacancies, approaches, trade
+## requests, the week's events and the board's press lift are cleared, and the
+## news names the new job (plus the reprieve line after a sacking). Clears st["move"].
 static func apply_move(gs) -> void:
 	if not ClubArcs.on(gs):
 		return
@@ -633,6 +650,7 @@ static func apply_move(gs) -> void:
 		gs.add_news(ClubArcs.NEWS_KIND, reprieve_line(gs))
 
 
+## The senior coach on staff at club `code`, or {}.
 static func _senior_coach(gs, code: String) -> Dictionary:
 	for cid in gs.coaches:
 		var c: Dictionary = gs.coaches[cid]
@@ -641,6 +659,7 @@ static func _senior_coach(gs, code: String) -> Dictionary:
 	return {}
 
 
+## A whole number from 0 to n - 1, the same every time for this career and `key`.
 static func _roll(gs, key: String, n: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("clubmove|%d|%s" % [int(gs.career_seed), key])
@@ -783,6 +802,7 @@ static func record_reunion(gs, st: Dictionary) -> void:
 		flags["won" if mine > theirs else ("drew" if mine == theirs else "lost")] = gs.story_week()
 
 
+## The year the coach's last spell at club `code` began, or 0 if he never coached there.
 static func _club_since(st: Dictionary, code: String) -> int:
 	var since := 0
 	for h in st["coach"]["clubs"]:
@@ -791,6 +811,7 @@ static func _club_since(st: Dictionary, code: String) -> int:
 	return since
 
 
+## True when the coach's record has a spell at club `code`.
 static func _coached_at(st: Dictionary, code: String) -> bool:
 	for h in st["coach"]["clubs"]:
 		if str(h.get("code", "")) == code:
