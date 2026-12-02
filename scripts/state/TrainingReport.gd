@@ -13,12 +13,18 @@ extends RefCounted
 ##     {"year", "from", "to", "label", "risers", "fallers", "reserves",
 ##      "new_retrain", "dismissed"}
 
+## Rounds in a training block: a report every this many rounds.
 const BLOCK := 4
+## The most improvers a report names.
 const MAX_RISERS := 8
+## The most players a report says went backwards.
 const MAX_FALLERS := 5
+## The most stats a report lists for one player.
 const MAX_STATS := 4
 
 
+## Starts a block when there is none this season: snapshots every listed
+## player's rating, training stats and open positions into gs.training_block.
 static func before_game(gs) -> void:
 	if gs.season == null or gs.my_list.is_empty():
 		return
@@ -32,6 +38,7 @@ static func before_game(gs) -> void:
 			"players": players, "res": {}}
 
 
+## One player's snapshot: rating, each training stat rounded, and the positions he could learn.
 static func _snap(gs, p: Dictionary) -> Dictionary:
 	var attr := {}
 	for row in GameState.TRAIN_STATS:
@@ -39,6 +46,9 @@ static func _snap(gs, p: Dictionary) -> Dictionary:
 	return {"ovr": int(Rating.ovr(p, 0)), "attr": attr, "jobs": gs.open_jobs(p)}
 
 
+## After a game: adds this week's reserves development to the block, and after
+## every BLOCK-th regular round marks the block due for a report (unless that
+## round's report exists).
 static func after_game(gs) -> void:
 	var b: Dictionary = gs.training_block
 	if b.is_empty() or gs.season == null:
@@ -133,6 +143,7 @@ static func hub_due(gs) -> bool:
 	return not r.is_empty() and not bool(r.get("dismissed", false))
 
 
+## Marks the latest report dismissed and the save dirty.
 static func dismiss(gs) -> void:
 	if not gs.training_report.is_empty():
 		gs.training_report["dismissed"] = true

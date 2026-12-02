@@ -6,6 +6,7 @@ extends RefCounted
 ## serves every club. tools/histories/regen.sh makes them from the current sim;
 ## tests/run_premade_history_tests.gd fails when the save format or lists move.
 
+## Where the history files are kept.
 const DIR := "res://data/histories/"
 ## Histories for each start. A new career takes one at random.
 const COUNT := 2
@@ -14,9 +15,11 @@ const COUNT := 2
 const STARTS := [2030, 2028]
 ## What feeds the years besides the code: a change here is a stale history.
 const LIST_FILES := ["data/*.csv", "data/international_prospects.json"]
+## The code that plays the years: a change here is a stale history too.
 const SIM_CODE := ["scripts/sim/*.gd", "scripts/state/*.gd", "scripts/core/*.gd"]
 
 
+## The path of history `n` for a career whose first season is `first_season`.
 static func path_for(first_season: int, n: int) -> String:
 	return "%s%d_real_%d.hist" % [DIR, first_season, n]
 
@@ -61,6 +64,7 @@ static func _autoload(n: String) -> Node:
 	return (Engine.get_main_loop() as SceneTree).root.get_node(n)
 
 
+## GameState's CAREER_VERSION, read from the autoload.
 static func _career_version() -> int:
 	return _autoload("GameState").CAREER_VERSION
 
@@ -81,6 +85,8 @@ static func files_stamp(patterns: Array) -> String:
 	return ctx.finish().hex_encode()
 
 
+## What a history was made from: the save and career versions, the lists stamp,
+## and the stamps of LIST_FILES and SIM_CODE.
 static func stamps() -> Dictionary:
 	return {"save_version": CareerSave.VERSION, "career_version": _career_version(),
 			"list_stamp": list_stamp(), "list_files": files_stamp(LIST_FILES),
