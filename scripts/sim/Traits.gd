@@ -461,14 +461,23 @@ static func part_level(points: float, need: int) -> float:
 
 
 ## {synergy: level 0-1} for a side's on-ground players.
-static func levels(ground: Array) -> Dictionary:
+## `cache`: a match's own {"id|role": tiers} (MatchSim), as a man's DNA changes in a
+## match only with his role; with no cache, or a man with no id, worked out afresh.
+static func levels(ground: Array, cache: Variant = null) -> Dictionary:
 	var wild := wildcards(ground)
 	var out := {}
 	# Each man's DNA worked out once per call, not once per synergy need (row 217: the
 	# check ran FootballDNA.of ~168 times a call, 2.4x slower seasons since #2372).
 	var tiers := []
 	for p in ground:
-		tiers.append(_tiers_first(p))
+		var id := str(p.get("id", ""))
+		if id == "" or cache == null:
+			tiers.append(_tiers_first(p))
+			continue
+		var ck := "%s|%s" % [id, str(p.get("role", ""))]
+		if not cache.has(ck):
+			cache[ck] = _tiers_first(p)
+		tiers.append(cache[ck])
 	for key in SYNERGIES:
 		var s: Dictionary = SYNERGIES[key]
 		var line := str(s["line"])

@@ -195,7 +195,8 @@ static func lines_of(p: Dictionary) -> Array:
 	return out
 
 
-static func can_hold(p: Dictionary, key: String) -> bool:
+## `plines`: his lines_of, when the caller has them already (of() works them out once).
+static func can_hold(p: Dictionary, key: String, plines: Variant = null) -> bool:
 	var d: Dictionary = LINES.get(key, {})
 	if d.is_empty():
 		return false
@@ -206,7 +207,7 @@ static func can_hold(p: Dictionary, key: String) -> bool:
 		return true
 	if bool(d.get("own_role", false)):
 		return roles.has(str(p.get("own_role", p.get("role", ""))))
-	for r in lines_of(p):
+	for r in (lines_of(p) if plines == null else plines):
 		if roles.has(r):
 			return true
 	return false
@@ -214,8 +215,8 @@ static func can_hold(p: Dictionary, key: String) -> bool:
 
 ## [tier before the games gate, how far past that tier's line in units of
 ## the Bronze-to-Hall of Fame gap] for a skill or production DNA.
-static func raw_tier(p: Dictionary, key: String) -> Array:
-	if not can_hold(p, key):
+static func raw_tier(p: Dictionary, key: String, plines: Variant = null) -> Array:
+	if not can_hold(p, key, plines):
 		return [0, 0.0]
 	var d: Dictionary = LINES[key]
 	if bool(d.get("small", false)) and int((p.get("attr", {}) as Dictionary).get("contested_marking", 0)) >= SMALL_MAX_CM:
@@ -246,8 +247,10 @@ static func of(p: Dictionary) -> Array:
 			if t > 0:
 				picked.append([key, t, 9.0])
 	var rest := []
+	# His lines once, not once per kind (row 217: 18 rebuilds a call).
+	var plines := lines_of(p)
 	for key in LINES:
-		var rt := raw_tier(p, key)
+		var rt := raw_tier(p, key, plines)
 		var t := int(rt[0])
 		if t == HALL_OF_FAME and cap >= LEGEND:
 			t = LEGEND
