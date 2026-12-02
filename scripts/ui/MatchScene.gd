@@ -1512,7 +1512,7 @@ func _show_coach_box() -> void:
 	var tag_rows: Array = []
 	for mark in ["Gain:", "Consequence:"]:
 		var row := UiKit.hbox(UiKit.Space.CLOSE)
-		row.name = "Tag" + mark.trim_suffix(":")
+		row.name = "TagGain" if mark == "Gain:" else "TagCost"  # node names keep "Cost"
 		var mk := UiKit.lbl(mark, UiKit.NOTE, UiKit.label_ink(), true)
 		mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		mk.autowrap_mode = TextServer.AUTOWRAP_OFF
