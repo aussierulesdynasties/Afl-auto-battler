@@ -972,7 +972,7 @@ func _choice(title: String, prefix: String, options: Array, current: String,
 		row.add_child(b)
 		buttons[key] = b
 	paint.call()
-	# Another row may move this one's pick (Rebuild needs Real 2026 lists).
+	# Another row may move this one's pick (Rebuild needs Real 2027 lists).
 	v.set_meta("select", func(k):
 		state["key"] = k
 		paint.call())

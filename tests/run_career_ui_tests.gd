@@ -4942,7 +4942,7 @@ func _open_start(id: String) -> String:
 
 ## The Forge club comes into every start (director, 2026-11-15: "EVERY mode
 ## needs to be able to host our forge creations"): a League redraft drafts its
-## list; Real 2026 lists and Rebuild bring it in as a new club on the new-club
+## list; Real 2027 lists and Rebuild bring it in as a new club on the new-club
 ## package (TODO row 172), and the line says so.
 func _test_new_career_forged_row_every_start() -> void:
 	_state.delete_saved_career()
@@ -4968,7 +4968,7 @@ func _test_new_career_forged_row_every_start() -> void:
 	await _settle()
 	_check(row.is_visible_in_tree() and note.text.begins_with("It joins as a new club")
 			and note.text.contains("outside the salary cap") and bool(current_scene.get("_pick_club")),
-			"Real 2026 lists keep the Your club row: a new club on the new-club package (%s)" % note.text)
+			"Real 2027 lists keep the Your club row: a new club on the new-club package (%s)" % note.text)
 	await Tap.tap(current_scene.find_child("Challenge_rebuild", true, false))
 	await _settle()
 	_check(row.is_visible_in_tree() and note.text.ends_with("You coach against it."),
@@ -6522,7 +6522,7 @@ func _test_year_step_new_clubs() -> void:
 			and cards["2028"].get_index() < cards["2030"].get_index() and cards["2030"].get_index() < cards["1990"].get_index()
 			and _all_text(cards["2028"]).contains("Tasmania join") and _all_text(cards["2030"]).contains("Canberra join"),
 			"The year step offers 2028 (Tasmania) and 2030 (Canberra) after today's league, each a thumb-sized card")
-	# 2028 by a real tap: Tasmania's start, set up on the real 2026 lists.
+	# 2028 by a real tap: Tasmania's start, set up on the real 2027 lists.
 	var t1: String = await _pick_year("2028")
 	var menu := current_scene
 	var said := menu.find_child("SetupYear", true, false) as Label

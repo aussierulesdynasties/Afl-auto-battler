@@ -2622,14 +2622,14 @@ func _all_names(names: Array) -> String:
 
 
 # ---------------------------------------------------------------------------
-# Real 2026 lists with Canberra: 2027-2029 played without you
+# The Canberra start: 2027-2029 played without you from the real 2027 lists
 # ---------------------------------------------------------------------------
 ## The first season you coach in a real-lists career with Canberra (director,
 ## 2026-11-08): Canberra's 2030 entry with its build, and every club,
 ## Tasmania and Canberra included, open to you.
 const SIM_AHEAD_TO := 2030
 ## Your first season while the years are played without you: 2030, or 2028 when
-## you take Tasmania from the real 2026 lists (director, 2026-11-09).
+## you take Tasmania from the real 2027 lists (director, 2026-11-09).
 var sim_ahead_to := SIM_AHEAD_TO
 ## The challenge you set up, held back until you choose your club.
 var _sim_ahead_challenge := {}
