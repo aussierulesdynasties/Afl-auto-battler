@@ -1275,12 +1275,15 @@ func _ranked(sim: MatchSim, role: String) -> Array:
 ## are LOCKDOWN_MID times as likely to be goals. Before, only the forward-50 defender (a
 ## defender) could ever be the Lockdown on a shot.
 func _test_lockdown_midfielder() -> void:
+	# Just under the Bronze line, read from the lines so a re-set can't stale it
+	# (step 6.2 moved Bronze from 61 to 59 and made 60 a Lockdown).
+	var below := int((FootballDNA.LINES["lockdown"]["lines"] as Array)[3]) - 1
 	var lock := _lockdown_sim(80)
-	var none := _lockdown_sim(60)
+	var none := _lockdown_sim(below)
 	var minder: Dictionary = lock.squads[1].ground.filter(func(p): return str(p["role"]) == "MID")[0]
 	_check(lock._trait(minder, "lockdown")
 			and not none._trait(none.squads[1].ground.filter(func(p): return str(p["role"]) == "MID")[0], "lockdown"),
-			"Pressure 80 makes a midfielder a Lockdown, 60 does not")
+			"Pressure 80 makes a midfielder a Lockdown, %d does not" % below)
 	var fwd := _fake("lk_fwd", "FWD", {"pressure": 95})
 	_check(not Traits.of(fwd).has("lockdown"), "A forward cannot be a Lockdown, however hard he presses")
 	var best_lock: Dictionary = _ranked(lock, "MID")[0]
@@ -1724,7 +1727,8 @@ func _test_traits() -> void:
 	_check(not Traits.of(shooter).has("sharpshooter"), "Under 25 career games, none")
 	shooter["gm"] = 320
 	_check(Traits.tier(shooter, "sharpshooter") == FootballDNA.LEGEND, "300 games at the Hall of Fame line is a Legend")
-	var gold := _vet("t1b", "FWD", {"goalkicking": 86}, 320)
+	# On the Gold line itself (read from the lines: step 6.2 re-set them).
+	var gold := _vet("t1b", "FWD", {"goalkicking": int((FootballDNA.LINES["sharpshooter"]["lines"] as Array)[1])}, 320)
 	_check(Traits.tier(gold, "sharpshooter") == FootballDNA.GOLD, "300 games never lift a Gold line: games cap, they never grant")
 	_check(Traits.label_with_tier(gold, "sharpshooter") == "Sharpshooter, Gold", "The card writes the tier in words")
 	var hot := _vet("t2", "MID", {"contested_ball": 95, "discipline": 10}, 250)
@@ -1756,10 +1760,25 @@ func _test_traits() -> void:
 	var namesake := _fake("FORGE_1", "DEF", {"contested_ball": 36, "kicking": 74, "handballing": 74})
 	namesake["real_name"] = "Lachie Whitfield"
 	_check(not Traits.of(namesake).has("wet_weather"), "A created player with the same name does not")
-	var close := _vet("t3", "FWD", {"goalkicking": 59}, 250)
+	# Three short of the Bronze line (read from the lines).
+	# Training's "N to go" reads each kind's "min": it is the Bronze line, the same
+	# number matches use (director, 2026-12-02: "Use the current lines").
+	var drift := []
+	for k in Traits.DEFS:
+		if FootballDNA.LINES.has(k) and (Traits.DEFS[k] as Dictionary).has("min") 				and not is_equal_approx(float(Traits.DEFS[k]["min"]), float((FootballDNA.LINES[k]["lines"] as Array)[3])):
+			drift.append("%s %s v %s" % [k, Traits.DEFS[k]["min"], (FootballDNA.LINES[k]["lines"] as Array)[3]])
+	_check(drift.is_empty(), "Every Football DNA's Bronze line in Training matches the line matches use (%s)" % ", ".join(PackedStringArray(drift)))
+	var close := _vet("t3", "FWD", {"goalkicking": int((FootballDNA.LINES["sharpshooter"]["lines"] as Array)[3]) - 3}, 250)
 	var near: Array = Traits.near(close)
-	_check(not near.is_empty() and str(near[0]["key"]) == "sharpshooter" and int(near[0]["gap"]) == 3,
+	# His other stats are the fixture's defaults, so another DNA can sit nearer
+	# (Time and space, 2 to go on the current lines): Sharpshooter is found by name.
+	var sharp := near.filter(func(n): return str(n["key"]) == "sharpshooter")
+	_check(sharp.size() == 1 and int(sharp[0]["gap"]) == 3,
 			"Training shows how close a player is to a Football DNA (%s)" % str(near))
+	var in_order := true
+	for i in range(1, near.size()):
+		in_order = in_order and int(near[i - 1]["gap"]) <= int(near[i]["gap"])
+	_check(in_order, "Training lists the nearest first (%s)" % str(near))
 	# Synergies ramp with the holders' tiers (Traits.levels): Engine room needs
 	# four bulls; on the x2.5 ramp (director, 2026-11-29) it is full at 20
 	# points and nothing at 10. Five Hall of Famers (20) run it in full, five
@@ -5570,13 +5589,17 @@ func _test_synergies_follow_the_ground() -> void:
 	var sim := _sim(77)
 	var sq: Squad = sim.squads[0]
 	var key := "lockdown_unit"
-	var need := int((Traits.SYNERGIES[key]["needs"] as Dictionary)["lockdown"])
-	# Give the side enough stoppers (a back or midfielder at top pressure).
+	# Give the side enough stoppers (a back or midfielder at top pressure) until
+	# the unit is on: carriers alone are not enough, as low tiers can sit below
+	# its ramp (step 6.2: three carriers at 7 points, unit off).
 	for p in sq.ground:
-		if Traits.carriers(key, sq.ground)[0][1].size() >= need:
+		if Traits.active(sq.ground).has(key):
 			break
 		if ["DEF", "MID"].has(str(p["role"])) and not Traits.of(p).has("lockdown"):
 			(p["attr"] as Dictionary)["pressure"] = 99
+	# The match keeps each man's DNA by id and role (a match never changes his
+	# attributes); this test does, so it forgets what the match kept.
+	sim._syn_tiers.clear()
 	sim._refresh_synergies(0, false)
 	var on_now := (sim.synergies[0] as Array).has(key)
 	_check(on_now, "Enough stoppers on the ground switch on the Lockdown unit")
@@ -5602,7 +5625,9 @@ func _test_synergies_follow_the_ground() -> void:
 	sub_ev["substitute"] = true
 	sub_ev["for_injury"] = true
 	var said := str(MatchNotes.feed_line(sub_ev, "GEE", "COL").get("text", ""))
-	_check(said.contains("Lockdown unit off (") and said.contains(" on for "), "The substitute's switch is called: %s" % said)
+	# He may carry more than one synergy off with him: the line lists each.
+	_check(said.contains("Lockdown unit off") and said.contains(" off (") and said.contains(" on for "),
+			"The substitute's switch is called: %s" % said)
 	_check(sim.rng.state == state, "Following the 18 draws no random numbers")
 	var forced := _sim(77)
 	forced.synergy_forced[0]["engine_room"] = true
