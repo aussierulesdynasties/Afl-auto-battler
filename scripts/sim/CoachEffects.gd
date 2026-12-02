@@ -19,14 +19,17 @@ static func level(v: float) -> float:
 	return clampf((v - 70.0) / 20.0, -0.75, 1.0)
 
 
+## The skill and fit a vacant job counts as.
 const VACANT := 58.0
 
 
+## The skill key of the coach in job; VACANT when the job is empty.
 static func _skill(staff: Dictionary, job: String, key: String) -> float:
 	var c: Dictionary = staff.get(job, {})
 	return float((c.get("skills", {}) as Dictionary).get(key, VACANT)) if not c.is_empty() else VACANT
 
 
+## The fit of the coach in job; VACANT when the job is empty.
 static func _fit(staff: Dictionary, job: String) -> float:
 	var c: Dictionary = staff.get(job, {})
 	return Coaches.role_fit(c, job) if not c.is_empty() else VACANT
@@ -45,15 +48,23 @@ static func line_job(p: Dictionary) -> String:
 # ---------------------------------------------------------------------------
 # Teaching
 # ---------------------------------------------------------------------------
+## Development from his line coach at full level.
 const TEACH_LINE := 0.06     # his line coach, by fit for the job
+## Development from the development coach for kids and reserves at full level.
 const TEACH_DEV := 0.05      # the development coach, for kids and the reserves
+## Development from the development coach for older players at full level.
 const TEACH_DEV_OTHER := 0.02
+## Development from the senior assistant at full level.
 const TEACH_SA := 0.02       # the senior assistant, a little for everyone
+## The lowest total development change.
 const TEACH_MIN := -0.05
+## The highest total development change.
 const TEACH_MAX := 0.10
+## The oldest a player counts as a kid.
 const YOUNG := 22.0
 ## The grade words' cut-offs (Coaches.GRADES); a test holds them equal.
 const GOOD_CUT := 68.0
+## Where Strong starts.
 const STRONG_CUT := 78.0
 
 ## A teacher's XP level follows his grade word (4.Q1): Fair (under 68) takes
@@ -83,6 +94,7 @@ static func teach_step(_staff: Dictionary, _p: Dictionary) -> int:
 # ---------------------------------------------------------------------------
 # Tactics
 # ---------------------------------------------------------------------------
+## Game-plan execution at full tactics level.
 const EXEC_RANGE := 0.25     # a plan's upside scaled 0.81 .. 1.25
 
 ## The club's tactical brain: the senior coach and his assistant. At your
@@ -106,6 +118,7 @@ static func tactics(staff: Dictionary, mine: bool) -> Dictionary:
 static var table := {}
 
 
+## Builds every club's coaching effects row from its staff; an AI club's senior coach's style is fixed on his record, and the Philosophical archetype is kept for your club and any club with a senior coach.
 static func set_table(coaches: Dictionary, clubs: Array, my_club: String) -> void:
 	table = {}
 	var by := staffs(coaches)
@@ -173,6 +186,7 @@ static func arch_of(code: String) -> Array:
 	return [strat, str(t.get("arch_p", ""))]
 
 
+## The club's effects row, or empty.
 static func for_club(code: String) -> Dictionary:
 	return table.get(code, {})
 
@@ -233,6 +247,7 @@ static func staffs(coaches: Dictionary) -> Dictionary:
 # ---------------------------------------------------------------------------
 # Man-management
 # ---------------------------------------------------------------------------
+## The most a manager softens a left-out player's morale loss.
 const SOFTEN_MAX := 0.40
 
 ## How much of the morale a left-out player loses is spared: 0 .. 0.40. A
@@ -252,6 +267,7 @@ static func softened(loss: int, s: float) -> int:
 # ---------------------------------------------------------------------------
 ## The skill an average coach has: Good, adding nothing (level 0).
 const AVERAGE := 70.0
+## Who each line coach teaches.
 const LINE_GROUP := {"MID": "midfielders and rucks", "FWD": "forwards", "DEF": "defenders"}
 
 
@@ -328,5 +344,6 @@ static func _soften_delta(share: float, manage: int) -> float:
 	return SOFTEN_MAX * (clampf((mine - 65.0) / 25.0, 0.0, 1.0) - clampf((avg - 65.0) / 25.0, 0.0, 1.0))
 
 
+## v as a whole percentage.
 static func _pct(v: float) -> int:
 	return int(round(v * 100.0))

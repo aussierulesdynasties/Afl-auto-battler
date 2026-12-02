@@ -35,14 +35,19 @@ extends RefCounted
 ## well-respected club stays quiet (climate).
 ## Card options may name the seat whose voice pitches them (pitched_by).
 
+## The factions file.
 const PATH := "res://data/relations/factions.json"
+## The states a faction moves through.
 const STATES := ["forming", "demanding", "ultimatum"]
+## The coach's answers to a demand.
 const ANSWERS := ["meet", "refuse", "split"]
+## The factions store key for when each kind last ended at each club.
 const PAST := "_past"
 
 static var _cfg: Dictionary = {}
 
 
+## The factions file's data, read once; empty when unreadable.
 static func cfg() -> Dictionary:
 	if _cfg.is_empty():
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -50,18 +55,22 @@ static func cfg() -> Dictionary:
 	return _cfg
 
 
+## Forgets the loaded data, so the next read loads the file again.
 static func reload() -> void:
 	_cfg = {}
 
 
+## The settings of faction kind k, or empty.
 static func kind_cfg(k: String) -> Dictionary:
 	return (cfg().get("kinds", {}) as Dictionary).get(k, {})
 
 
+## The faction kinds in order.
 static func kinds() -> Array:
 	return cfg().get("order", [])
 
 
+## A number from the file's settings; 0 when unset.
 static func num(key: String) -> int:
 	return int(cfg().get(key, 0))
 
@@ -316,6 +325,7 @@ static func round_tick(gs, club: String, players: Array, mine: bool, games_of: D
 	return out
 
 
+## The group of kind k, or empty.
 static func _group(groups: Array, k: String) -> Dictionary:
 	for f in groups:
 		if str(f["k"]) == k:
@@ -337,6 +347,7 @@ static func _pick_leader(ids: Array, by_id: Dictionary) -> String:
 	return best
 
 
+## The club's record of when each faction kind ended, made when missing.
 static func _past(gs, club: String) -> Dictionary:
 	if not (gs.factions.get(PAST) is Dictionary):
 		gs.factions[PAST] = {}
@@ -345,6 +356,7 @@ static func _past(gs, club: String) -> Dictionary:
 	return gs.factions[PAST][club]
 
 
+## Records the week the club's faction of kind k ended.
 static func _ended(gs, club: String, k: String, week: int) -> void:
 	_past(gs, club)[k] = week
 
@@ -424,6 +436,7 @@ static func ai_answer(gs, club: String, f: Dictionary) -> String:
 	return "refuse" if a > r and not bool(f.get("refused", false)) else "meet"
 
 
+## The reason line for an opinion move, by how the faction ended: met, refused, split, or gave up.
 static func why_line(f: Dictionary, key: String) -> String:
 	var who := str(kind_cfg(str(f["k"])).get("group_word", "a group of players"))
 	match key:
@@ -436,6 +449,7 @@ static func why_line(f: Dictionary, key: String) -> String:
 	return "%s gave up on you" % who.capitalize()
 
 
+## The club's players by id; empty without a season or list.
 static func _players(gs, club: String) -> Dictionary:
 	var out := {}
 	if gs.season == null or not gs.season.lists.has(club):

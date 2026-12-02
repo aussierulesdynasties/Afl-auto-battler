@@ -4,13 +4,19 @@ extends RefCounted
 ## the career applies it once per completed week, then everyone recovers.
 ## No random rolls and no changes to injuries or permanent player ratings.
 
+## The highest load.
 const MAX_LOAD := 100.0
+## The load from which he is "Carrying a load".
 const CARRYING := 20.0
+## The load from which he "Needs a break".
 const NEEDS_BREAK := 45.0
+## The share of his load carried into the next week.
 const WEEK_CARRY := 0.75
+## Load added per point of match effort.
 const EFFORT_LOAD := 0.16
 
 
+## His load, within 0 and MAX_LOAD.
 static func value(p: Dictionary) -> float:
 	return clampf(float(p.get("workload", 0.0)), 0.0, MAX_LOAD)
 
@@ -41,6 +47,7 @@ static func selection_factor(p: Dictionary) -> float:
 	return 0.75 + 0.25 * energy_cap(p) / 100.0
 
 
+## His load in words: "Needs a break", "Carrying a load" or "Fresh".
 static func label(p: Dictionary) -> String:
 	if value(p) >= NEEDS_BREAK:
 		return "Needs a break"
@@ -49,6 +56,7 @@ static func label(p: Dictionary) -> String:
 	return "Fresh"
 
 
+## His load as a short explanation of what it means and what helps.
 static func description(p: Dictionary) -> String:
 	if value(p) >= NEEDS_BREAK:
 		return "Needs a break. Recent games are still in his legs, even after a spell on the bench. A week out of seniors helps him recover."
@@ -57,6 +65,7 @@ static func description(p: Dictionary) -> String:
 	return "Fresh. Ready for his usual game time."
 
 
+## Load he sheds each week: more with higher endurance, less for each year past 29 (up to 8).
 static func recovery(p: Dictionary) -> float:
 	# Endurance: how fast he recovers his legs (RATING_REBUILD §2). 10.0 when this
 	# read the old Durability, which averaged 20 points higher (2026 lists); 12.0
@@ -92,6 +101,7 @@ static func advance_week(lists: Dictionary, results: Array, week: String,
 			p["workload_week"] = week
 
 
+## Clears every player's load on every list.
 static func reset(lists: Dictionary) -> void:
 	for code in lists:
 		for p in lists[code]:

@@ -15,6 +15,7 @@ extends RefCounted
 ##  - Everyone else keeps the identity his attributes give him (inside
 ##    midfielder, key forward, ...), from the same vocabulary Training uses.
 
+## The most wings named.
 const WING_SLOTS := 2
 ## A MID whose running game outweighs his ball-winning by this much (both
 ## as a share of 2026 midfielders) reads as a wing.
@@ -22,17 +23,21 @@ const WING_MARGIN := 0.12
 ## ...or a MID who wins fewer clearances than this a game, with less than this
 ## share of his ball contested (on a season of at least WING_STAT_GAMES).
 const WING_CLEARANCES := 2.0
+## The contested share below which he can be a wing.
 const WING_CONTESTED_SHARE := 0.42
+## The games of stats needed before they are read.
 const WING_STAT_GAMES := 6.0
 ## ...but never a midfielder who is one of the league's ball-winners: this many
 ## clearances or contested possessions a game (season of WING_STAT_GAMES or
 ## more) makes him an inside midfielder however much he runs (Gulden,
 ## Callaghan, Holmes, Dawson, Merrett read as wings on percentile gaps).
 const WING_NEVER_CLEARANCES := 3.5
+## Contested possessions a game from which he is never a wing.
 const WING_NEVER_CONTESTED := 8.0
 ## How much more of the transition ball a wing gets, and how much less of
 ## the stoppage ball (MatchSim.pick_carrier / _stoppage).
 const WING_TRANSITION := 1.6
+## The share of the stoppage ball a wing gets.
 const WING_STOPPAGE := 0.4
 ## The tagged player's chance to carry the ball, as a multiplier, on fresh legs
 ## (tag_keep; row 120).
@@ -40,7 +45,9 @@ const WING_STOPPAGE := 0.4
 ## job, from his own Pressure: TAG_LOOSEST for the lowest-pressure midfielder up
 ## to TAG_TIGHTEST_PLAIN for the highest, so the median man is about 58%.
 const TAG_WITH_TAGGER := 0.42
+## The hold on the lowest-pressure midfielder.
 const TAG_LOOSEST := 0.66
+## The hold on the highest-pressure midfielder without a tagger.
 const TAG_TIGHTEST_PLAIN := 0.50
 ## What a tagger's legs add to that, all of it on empty: 0.13 x (1 - legs / 100).
 const TAG_TIRED := 0.13
@@ -66,6 +73,7 @@ const TAG_TOUCHES := [[0.42, 19.48], [0.50, 21.03], [0.58, 22.37], [0.66, 23.53]
 ## lower in Disposal and 12.3 lower in Work Rate than they did in Carry (150
 ## matches, 2026-11-26), so it is 6.96 and the usual man still gets his touches.
 const USUAL_TOUCHES_FIT := [6.96, 0.168, 0.116, 1.29]
+## The fewest usual touches.
 const USUAL_TOUCHES_MIN := 8.0
 ## and what a tag takes off him: about the same count of touches whoever he is,
 ## not the same share (400 paired matches an arm, a different midfielder tagged
@@ -73,12 +81,14 @@ const USUAL_TOUCHES_MIN := 8.0
 ## times what the busiest man lost at that hold, a wing 1.26 times, his running
 ## ball being the ball the tag takes).
 const TAG_LOSS_INSIDE := 1.09
+## The touches a wing loses, against the busiest man's.
 const TAG_LOSS_WING := 1.26
 ## A tag never takes more than this share of a quiet man's touches.
 const TAG_KEEP_FLOOR := 0.4
 ## A tagger's pressure, as a share of 2026 midfielders, and how far it must
 ## outrun his contested ball.
 const TAGGER_PRESSURE := 0.70
+## How far his pressure percentile must outrun the higher of his contested ball and running percentiles.
 const TAGGER_MARGIN := 0.20
 
 
@@ -94,6 +104,7 @@ static func centre_fit(p: Dictionary) -> float:
 	return 0.75 * float(a.get("contested_ball", 0)) + 0.25 * Attributes.disposal_of(a, 0.0)
 
 
+## Whether he is a midfielder by role or can play there.
 static func is_mid(p: Dictionary) -> bool:
 	return str(p.get("role", "")) == "MID" or Traits.plays(p, "MID")
 
@@ -189,6 +200,7 @@ static func tag_touches(p: Dictionary, legs: float, target: Dictionary = {}) -> 
 	return maxf(usual * TAG_KEEP_FLOOR, usual - loss)
 
 
+## The touches at a tag multiplier, read in a straight line between the TAG_TOUCHES rows and held at the ends.
 static func touches_at(multiplier: float) -> float:
 	var rows: Array = TAG_TOUCHES
 	if multiplier <= float(rows[0][0]):
@@ -228,9 +240,11 @@ static func label(p: Dictionary) -> String:
 ## to have the centre half post (under six) has only the goal-square post.
 ## Everyone else keeps the order he came in. Only the auto-pick lays a line
 ## out this way; a coach's own placement is never re-shuffled.
+## Note: most of the lines above describe key_post_order() below; this is the line size past which a second key post is placed (F-028).
 const SECOND_POST := 5
 
 
+## The line's players with its key posts placed (see the comment above SECOND_POST): key players first, then the tallest, then OVR. Lines other than DEF and FWD come back unchanged.
 static func key_post_order(players: Array, line: String) -> Array:
 	if players.is_empty() or not (line in ["DEF", "FWD"]):
 		return players.duplicate()
@@ -313,6 +327,7 @@ static func mark_wings(ground: Array, named: Array = []) -> void:
 		p["line"] = "WING"
 
 
+## Whether he is set to play on a wing.
 static func on_wing(p: Dictionary) -> bool:
 	return str(p.get("line", "")) == "WING"
 

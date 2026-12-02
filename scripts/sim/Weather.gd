@@ -18,14 +18,23 @@ extends RefCounted
 ##    matches, about 70% of them in March and April (the Heat Policy, ABC).
 ## The cut-offs are fitted in tools/balance/weather_cutoffs.py.
 
+## The four conditions, in order.
 const CONDITIONS := ["perfect", "wet", "windy", "hot"]
+## Each condition as the screens name it.
 const LABELS := {"perfect": "Perfect day", "wet": "Wet", "windy": "Windy", "hot": "Hot"}
+## The data file of monthly means per venue.
 const DATA_PATH := "res://data/weather_by_venue.json"
+## The months of the season, March to September, as the data file keys them.
 const MONTHS := ["Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep"]
+## Scales the share of rainy days into the wet chance (see the comment at the top).
 const WET_K := 0.52
+## The mean 3 pm wind, in km/h, where the windy cut-off sits.
 const WIND_CUT := 21.6      # km/h, mean 3 pm wind
+## The mean maximum, in degrees C, where the hot cut-off sits.
 const HOT_CUT := 31.0       # C, mean maximum
+## How soft the wind and heat cut-offs are.
 const SOFT := 3.0           # width of both soft cut-offs
+## The highest windy chance a venue's month can have.
 const WIND_CAP := 0.35
 ## A created club's ground has no station of its own: the state's AFL venue
 ## stands in for its climate.
@@ -36,6 +45,7 @@ const STATE_VENUE := {"VIC": "MCG", "SA": "Adelaide Oval", "WA": "Optus Stadium"
 static var _data := {}
 
 
+## The venue weather data, read once and kept; no venues and no roofed grounds when the file cannot be read.
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
@@ -51,6 +61,7 @@ static func month_of_round(round_i: int, finals := false) -> int:
 	return clampi(int(floor((float(round_i) + 2.0) * 7.0 / 30.4)), 0, 5)
 
 
+## Whether a venue is a roofed ground.
 static func roofed(venue: String) -> bool:
 	return (data().get("roofed", []) as Array).has(venue)
 
@@ -73,6 +84,7 @@ static func chances(venue: String, m: int, state := "") -> Dictionary:
 	return {"wet": wet, "windy": windy, "hot": hot}
 
 
+## A soft step from 0 to 1, a half at x = 0, its width set by SOFT.
 static func _soft(x: float) -> float:
 	return 1.0 / (1.0 + exp(-x / SOFT))
 
@@ -106,12 +118,14 @@ static func condition(venue: String, m: int, key: int, state := "") -> String:
 ## 1,144 wet, 918 windy and 272 hot windows). TURN_TO: where those turned to.
 ## A roofed ground never turns.
 const TURN_CHANCE := {"perfect": 0.04, "wet": 0.31, "windy": 0.36, "hot": 0.37}
+## Where a turning day turns to, by how it started (see the comment above TURN_CHANCE).
 const TURN_TO := {
 	"perfect": {"wet": 0.68, "windy": 0.29, "hot": 0.03},
 	"wet": {"perfect": 0.81, "windy": 0.17, "hot": 0.02},
 	"windy": {"perfect": 0.70, "wet": 0.25, "hot": 0.05},
 	"hot": {"perfect": 0.88, "windy": 0.06, "wet": 0.06},
 }
+## Each break by quarter, as the news and the report name it.
 const BREAKS := {1: "quarter time", 2: "half time", 3: "three-quarter time"}
 
 
@@ -172,6 +186,7 @@ const PERFECT_NEWS := {
 }
 
 
+## The news line when the day turns to `to` after quarter `after`; a fine-up after a wet, windy or hot start has its own line.
 static func turn_news(after: int, to: String, start := "") -> String:
 	var line := str(TURN_NEWS.get(to, ""))
 	if to == "perfect" and PERFECT_NEWS.has(start):
@@ -194,6 +209,7 @@ const PERFECT_REPORT := {
 }
 
 
+## The match report line for a day that turned: how it started, when it turned and what it turned to.
 static func turn_report_line(start: String, after: int, to: String) -> String:
 	var when := str(TURN_REPORT.get(to, "The weather turned at %s"))
 	var what := "a dry ball from there, easier to mark." if to == "perfect" \
@@ -205,7 +221,9 @@ static func turn_report_line(start: String, after: int, to: String) -> String:
 			when % str(BREAKS.get(after, "a break")), what]
 
 
+## Each start in the report's words ("It started wet").
 const STARTED := {"perfect": "fine", "wet": "wet", "windy": "windy", "hot": "hot"}
+## Each report line's opening words, cut when the line is reused for a turn.
 const REPORT_LEAD := {"wet": "A wet day: ", "windy": "A windy day: ", "hot": "A hot day: "}
 
 
@@ -217,9 +235,11 @@ const REPORT := {
 }
 
 
+## The match report's line for a condition; "" on a perfect day.
 static func report_line(condition_id: String) -> String:
 	return str(REPORT.get(condition_id, ""))
 
 
+## A condition's label; Perfect day for an unknown one.
 static func label(condition_id: String) -> String:
 	return str(LABELS.get(condition_id, LABELS["perfect"]))

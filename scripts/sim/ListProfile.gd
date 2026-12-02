@@ -11,7 +11,9 @@ extends RefCounted
 ## Aerial power is the side's best marks; Finishing is the best forwards'
 ## kicking for goal and marking up forward. Pure rules on match-day sides.
 
+## The six strengths, in the order they are shown.
 const DIMS := ["contest", "control", "running", "pressure", "aerial", "finishing"]
+## Each strength's name on screen.
 const LABEL := {"contest": "Contest", "control": "Control", "running": "Running power",
 		"pressure": "Pressure", "aerial": "Aerial power", "finishing": "Finishing"}
 ## What each strength is, for the player who asks.
@@ -26,22 +28,31 @@ const MEANS := {
 ## Where the words fall, as a share of the league from the top.
 ## Elite is the top three of eighteen (rank 2 is 0.111, rank 3 is 0.167; T8.Q2).
 const ELITE := 0.15
+## The share of the league from the top under which a strength reads Strong (see the comment above ELITE).
 const STRONG := 0.44
+## The share of the league from the top under which a strength reads Average; past it, Weak (see the comment above ELITE).
 const AVERAGE := 0.72
+## How many of the side's best marks count for Aerial power.
 const MARKERS := 6
+## How disposal and discipline weigh in a player's Control.
 const CONTROL_W := {"disposal": 0.65, "discipline": 0.35}
+## How many of the side's best finishers count for Finishing.
 const FINISHERS := 5
+## How forward craft, goalkicking and contested marking weigh in a player's Finishing.
 const FINISH_W := {"forward_craft": 0.5, "goalkicking": 0.3, "contested_marking": 0.2}
 
 
+## One of his attributes; 0 when he has none.
 static func _a(p: Dictionary, key: String) -> float:
 	return Attributes.value(p.get("attr", {}), key, 0.0)
 
 
+## His Control: disposal and discipline, weighted by CONTROL_W.
 static func _control(p: Dictionary) -> float:
 	return CONTROL_W["disposal"] * _a(p, "disposal") + CONTROL_W["discipline"] * _a(p, "discipline")
 
 
+## His Finishing: forward craft, goalkicking and contested marking, weighted by FINISH_W.
 static func _finish(p: Dictionary) -> float:
 	var v := 0.0
 	for k in FINISH_W:

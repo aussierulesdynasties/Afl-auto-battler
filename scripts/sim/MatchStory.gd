@@ -9,11 +9,13 @@ extends RefCounted
 ## A goal is clutch when it is kicked 20 minutes or more into the last quarter
 ## with the margin within two goals before it.
 const CLUTCH_FROM := 20
+## The largest margin, before the goal, that still makes it clutch.
 const CLUTCH_MARGIN := 12
 ## Hero points on top of the match rating (MatchNotes.rating): a clutch goal,
 ## and a clearance (the engine's contested-ball stat: it keeps no separate
 ## contested-possession count).
 const CLUTCH_POINTS := 10
+## Points for each clearance.
 const CLEARANCE_POINTS := 1
 ## Gaps worth a reason, smallest first in the order they are tried.
 const EDGES := [
@@ -22,6 +24,7 @@ const EDGES := [
 	["tackles", 8, "tackles"],
 	["marks", 10, "marks"],
 ]
+## The most reasons given.
 const MAX_REASONS := 3
 ## A close game: decided by two goals or less.
 const CLOSE := 12
@@ -588,6 +591,7 @@ static func calls_from(rows: Dictionary, names: Dictionary, margin: int) -> Dict
 	return {"rows": out, "margin": margin}
 
 
+## One umpiring call row: its kind, cause, name and points, with the text "<name>: N points our way." or "<name>: cost us N points.".
 static func _call_row(kind: String, cause: String, name: String, pts: int) -> Dictionary:
 	var n := absi(pts)
 	var worth := ("%d point%s our way" if pts > 0 else "cost us %d point%s") % [n, "" if n == 1 else "s"]

@@ -53,6 +53,7 @@ static func may_ask(p: Dictionary, w: int) -> bool:
 	return StoryEngine.played_between(int(p["back_asked"]), w) >= ASK_GAP
 
 
+## His backing records, oldest first; empty when he has none.
 static func ledger(p: Dictionary) -> Array:
 	var l = p.get("backed", [])
 	return l if l is Array else []
@@ -69,6 +70,7 @@ static func current(p: Dictionary) -> Dictionary:
 	return last if str(last.get("state", "")) == "active" else {}
 
 
+## Whether he has a backing still running.
 static func is_active(p: Dictionary) -> bool:
 	return not current(p).is_empty()
 
@@ -135,6 +137,7 @@ const KPI := {
 	"key_back": {"stats": ["spoils", "marks"], "good": {"spoils": 5.0, "marks": 6.0}, "quiet": {"spoils": 2.0, "marks": 3.0}},
 	"def": {"stats": ["disposals", "rebounds"], "good": {"disposals": 18.0, "rebounds": 4.0}, "quiet": {"disposals": 11.0, "rebounds": 1.5}},
 }
+## The plural word for each stat a backing can be judged on.
 const KPI_LABEL := {"goals": "goals", "marks": "marks", "tackles": "tackles", "disposals": "disposals",
 		"clearances": "clearances", "inside50": "inside 50s", "hitouts": "hit-outs", "spoils": "spoils",
 		"rebounds": "rebound 50s"}

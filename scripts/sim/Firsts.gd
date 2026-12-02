@@ -15,6 +15,7 @@ extends RefCounted
 const MAX_LINES := 3
 
 
+## The player's recorded first of this kind, or {}.
 static func get_one(p: Dictionary, key: String) -> Dictionary:
 	var all = p.get("firsts")
 	if all is Dictionary and (all as Dictionary).get(key) is Dictionary:
@@ -22,6 +23,7 @@ static func get_one(p: Dictionary, key: String) -> Dictionary:
 	return {}
 
 
+## Whether the player has a recorded first of this kind.
 static func has(p: Dictionary, key: String) -> bool:
 	return not get_one(p, key).is_empty()
 

@@ -36,6 +36,13 @@ until triaged.
 | F-024 | GameState: the vignettes setting's comment sits above screen_size | Low | state | open | intake:document-codebase |
 | F-025 | GameState: autosave's comment sits above the saves_written counter | Low | state | open | intake:document-codebase |
 | F-026 | GameState: banner_context's comment sits above BANNER_FINALS and omits two of its keys | Low | state | open | intake:document-codebase |
+| F-027 | Matchup: standing's comment sits above STANDING_LINES, and line_standings' comment opens with a line about _standing_word | Low | sim | open | intake:document-codebase |
+| F-028 | A function's comment sits above the constant or variable declared just before it (13 places in scripts/sim) | Low | sim | open | intake:document-codebase |
+| F-029 | Four constants in scripts/sim are declared and read nowhere | Low | sim | open | intake:document-codebase |
+| F-030 | Captaincy: LONG_INJURY_WEEKS's comment sits above strip_chance | Low | sim | open | intake:document-codebase |
+| F-031 | Contracts.offer_score: the comment's fourth line is a fragment and never names the `amb` term | Low | sim | open | intake:document-codebase |
+| F-032 | A member's comment lines sit above a different member (10 places in scripts/sim) | Low | sim | open | intake:document-codebase |
+| F-033 | Draft: INTAKE_COVERED's comment says it weighs every covered position; only a third ruck reads it | Low | sim | open | intake:document-codebase |
 
 ## Open questions
 
@@ -303,6 +310,76 @@ until triaged.
 - **Recommendation:** The owner decides; one option is to move the comment above banner_context and add the two keys. The document-codebase pass added a note above BANNER_FINALS and a comment on banner_context.
 - **Surfaced in:** [scripts/state/GameState.gd](../scripts/state/GameState.gd)
 - **Tests:** none: comment drift, no test can express a wrong sentence in a comment; evidence: `grep -n -A30 "func banner_context" scripts/state/GameState.gd`
+
+### F-027 Matchup: standing's comment sits above STANDING_LINES, and line_standings' comment opens with a line about _standing_word
+- **Severity:** Low (sim). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `scripts/sim/Matchup.gd::standing` (also `::STANDING_LINES`, `::line_standings`, `::_standing_word`)
+- **What:** The comment "Where `code`'s lines rank in the league, in words ..." sits directly above `const STANDING_LINES`, so Godot attaches it to the constant, not to standing() below it. The comment above line_standings opens with "A league rank (1 = best of n) in the standing words.", which describes _standing_word further down.
+- **Impact:** A reader of the generated docs finds standing()'s description on a lookup table and a stray line on line_standings.
+- **Recommendation:** The owner decides; one option is to move each line above the member it describes. The document-codebase pass added notes above STANDING_LINES and line_standings and comments on standing and _standing_word.
+- **Surfaced in:** [scripts/sim/Matchup.gd](../scripts/sim/Matchup.gd)
+- **Tests:** none: comment drift, no test can express a misplaced comment; evidence: `grep -n -B5 "const STANDING_LINES\|static func line_standings" scripts/sim/Matchup.gd`
+
+### F-028 A function's comment sits above the constant or variable declared just before it (13 places in scripts/sim)
+- **Severity:** Low (sim). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `scripts/sim/Combine.gd::MEASURES` (measured); `scripts/sim/Potential.gd::OUTLOOK_GAMES` (outlook); `scripts/sim/Roles.gd::SECOND_POST` (key_post_order); `scripts/sim/Prospects.gd::FINE_WINE_RECORD_BORN` (roll_fine_wine); `scripts/sim/ClubLife.gd::MATCH_MORALE_WIN` (morale_after_match); `scripts/sim/CoachReport.gd::READ_STATS` (glance); `scripts/sim/StoryEngine.gd::GAIN_MARK` (stakes_lines); `scripts/sim/MatchSim.gd::TAGGER_COST` (_tag_drag), `::CARD_KEYS` (card_line), `::RUCK_FREE_SHARE` (_chain_free_cause), `::HB_ROLL` (_tv), `::CLANGER_TURNOVER_ENDS` (clanger_why), `::RUCK_WEIGHT` (_ruck_tap)
+- **What:** In each place the comment that describes a function sits above a constant declared just before the function, so Godot attaches it to the constant, and the function has no comment of its own.
+- **Impact:** A reader of the generated docs finds a function's description on a constant, and the function looks undocumented.
+- **Recommendation:** The owner decides; one option is to move each comment down to its function. The document-codebase pass added a note above each constant and a comment on each function that points back to the moved text.
+- **Surfaced in:** [scripts/sim/MatchSim.gd](../scripts/sim/MatchSim.gd) and the other files named in Location
+- **Tests:** none: comment drift, no test can express a misplaced comment; evidence: `grep -n -A3 "const TAGGER_COST\|const CARD_KEYS\|const RUCK_FREE_SHARE\|const HB_ROLL\|const CLANGER_TURNOVER_ENDS\|const RUCK_WEIGHT" scripts/sim/MatchSim.gd`
+
+### F-029 Four constants in scripts/sim are declared and read nowhere
+- **Severity:** Low (sim). Row: Low, dead code; no adjustment
+- **Status:** open
+- **Location:** `scripts/sim/Leadership.gd::SEASON`, `scripts/sim/PreSeason.gd::PAPER_KINDS`, `scripts/sim/ClubLife.gd::TALK_CASES`, `scripts/sim/Bonds.gd::KINDS`
+- **What:** Nothing in scripts, tests or tools reads any of the four constants.
+- **Impact:** A reader may take a constant for the list the code works from when the code uses its own literals.
+- **Recommendation:** The owner decides; one option is to remove them or read them where the literals are. The document-codebase pass added a note on each.
+- **Surfaced in:** [scripts/sim/Bonds.gd](../scripts/sim/Bonds.gd) and the other files named in Location
+- **Tests:** none: dead code, nothing to call; evidence: `git grep -n -w "TALK_CASES\|PAPER_KINDS" -- scripts tests tools` (and the same for `Leadership.SEASON` and `Bonds.KINDS`)
+
+### F-030 Captaincy: LONG_INJURY_WEEKS's comment sits above strip_chance
+- **Severity:** Low (sim). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `scripts/sim/Captaincy.gd::LONG_INJURY_WEEKS` (also `::strip_chance`)
+- **What:** "A rival captain out this long with injury stands down." is the first line of the comment above `static var strip_chance`, so Godot attaches it to strip_chance; LONG_INJURY_WEEKS, the next line down, has no comment.
+- **Impact:** The generated docs describe the weekly strip chance as an injury length.
+- **Recommendation:** The owner decides; one option is to move the line above LONG_INJURY_WEEKS. The document-codebase pass added a note above strip_chance and a comment on LONG_INJURY_WEEKS.
+- **Surfaced in:** [scripts/sim/Captaincy.gd](../scripts/sim/Captaincy.gd)
+- **Tests:** none: comment drift; evidence: `grep -n -B3 "static var strip_chance" scripts/sim/Captaincy.gd`
+
+### F-031 Contracts.offer_score: the comment's fourth line is a fragment and never names the `amb` term
+- **Severity:** Low (sim). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `scripts/sim/Contracts.gd::offer_score`
+- **What:** The comment's fourth line, "that finished high last year (`finish_t`: 0 premiers, 1 wooden spoon).", starts mid-sentence, and the comment does not mention the offer's `amb` value that the score adds.
+- **Impact:** A reader cannot tell from the comment what the club-finish term is or that the ambition term exists.
+- **Recommendation:** The owner decides; one option is to restore the missing words. The document-codebase pass added a note above offer_score.
+- **Surfaced in:** [scripts/sim/Contracts.gd](../scripts/sim/Contracts.gd)
+- **Tests:** none: comment drift; evidence: `grep -n -B6 "static func offer_score" scripts/sim/Contracts.gd`
+
+### F-032 A member's comment lines sit above a different member (10 places in scripts/sim)
+- **Severity:** Low (sim). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `scripts/sim/StoryEngine.gd::_standing_words` (_delegate_words); `scripts/sim/MediaConference.gd::STORY_KEYS` (LOSING_RUN_AT, WINNING_RUN_AT); `scripts/sim/CoachMarket.gd::assistant_stance` (release); `scripts/sim/MatchSim.gd::_minder_others` (_minder_pick_shift), `::_deck_memo` (_deck_ev), `::D50_TACKLE_RETAIN` (D50_CHIP, D50_CHIP_MARK), `::carry_log` (KICK_RANGE_BASE, kick_range), `::_general_mark_chance` (_general_aerial_contest), `::synergy_forced` (_refresh_synergies), `::_synergies_played` (_synergy_share)
+- **What:** In each place, lines that describe the member in brackets sit in the comment Godot attaches to the member named first. In the last case, _synergies_played's comment says it gives the share of chains each synergy was on; that share is returned by _synergy_share.
+- **Impact:** A reader of the generated docs finds a description on the wrong member.
+- **Recommendation:** The owner decides; one option is to move each line to its member. The document-codebase pass added a note above each named member and a comment on each bracketed one.
+- **Surfaced in:** [scripts/sim/MatchSim.gd](../scripts/sim/MatchSim.gd) and the other files named in Location
+- **Tests:** none: comment drift; evidence: `grep -n -B7 "^var _minder_others\|^var _deck_memo\|^var synergy_forced\|^var carry_log" scripts/sim/MatchSim.gd`
+
+### F-033 Draft: INTAKE_COVERED's comment says it weighs every covered position; only a third ruck reads it
+- **Severity:** Low (sim). Row: Low, inconsistency; no adjustment
+- **Status:** open
+- **Location:** `scripts/sim/Draft.gd::INTAKE_COVERED`
+- **What:** The comment above INTAKE_COVERED (0.92) says a prospect at a position the club already covers is worth this share. _need_weight uses _intake_covered, which returns AI_INTAKE_COVERED (0.97) for covered positions; INTAKE_COVERED is read only by _intake_ruck_need and _need_by_count, for a third ruck.
+- **Impact:** A reader tuning the draft's position needs from the comment would change a value that does not move most covered picks.
+- **Recommendation:** The owner decides; one option is to reword the comment or use one value. The document-codebase pass added a note above INTAKE_COVERED.
+- **Surfaced in:** [scripts/sim/Draft.gd](../scripts/sim/Draft.gd)
+- **Tests:** none: comment drift; tests/test_draft.gd and tests/test_intake.gd read both values; evidence: `grep -n "INTAKE_COVERED\|_intake_covered" scripts/sim/Draft.gd`
 
 ## Test coverage
 

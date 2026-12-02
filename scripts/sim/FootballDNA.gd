@@ -24,11 +24,17 @@ extends RefCounted
 ## for production DNA) and p["dna_curated"] ({key: tier}). Kept free of the
 ## autoloads.
 
+## The tier names, 0 none to Legend.
 const TIERS := ["", "Bronze", "Silver", "Gold", "Hall of Fame", "Legend"]
+## Tier numbers.
 const BRONZE := 1
+## Silver.
 const SILVER := 2
+## Gold.
 const GOLD := 3
+## Hall of Fame.
 const HALL_OF_FAME := 4
+## Legend, the top tier.
 const LEGEND := 5
 ## The share of a kind's full effect at each tier (Legend still under the
 ## one-event cap, MatchSim.DNA_EVENT_CAP).
@@ -37,6 +43,7 @@ const SHARE := [0.0, 0.25, 0.5, 0.75, 1.0, 1.15]
 const POINTS := [0, 1, 2, 3, 4, 5]
 ## Career games each tier needs.
 const GAMES := [0, 25, 50, 100, 200, 300]
+## The most DNA a player shows.
 const MAX := 5
 ## Production DNA needs this many games in the season it reads.
 const MIN_SEASON_GAMES := 8
@@ -74,7 +81,9 @@ const CURATED := ["tagger", "evasion", "stoppage_craft", "leadership", "big_game
 const FLAVOUR := ["basketball"]
 ## A small forward for Crumber marks below this contested (Traits.SMALL_MAX_CM).
 const SMALL_MAX_CM := 22
+## The curated DNA file.
 const CURATED_CSV := "res://data/football_dna_curated.csv"
+## The 2026 production stats file.
 const STATS_CSV := "res://data/football_dna_2026.csv"
 ## The season the curated lists and STATS_CSV describe.
 const DATA_SEASON := 2026
@@ -85,14 +94,17 @@ static var _stats_rows := {}
 static var _loaded := false
 
 
+## The name of tier t.
 static func tier_name(t: int) -> String:
 	return str(TIERS[clampi(t, 0, LEGEND)])
 
 
+## The share of tier t.
 static func share(t: int) -> float:
 	return float(SHARE[clampi(t, 0, LEGEND)])
 
 
+## The points of tier t.
 static func points(t: int) -> int:
 	return int(POINTS[clampi(t, 0, LEGEND)])
 
@@ -130,6 +142,7 @@ const FULL := {
 }
 
 
+## The full value of key; 1.0 when unset.
 static func full(key: String) -> float:
 	return float(FULL.get(key, 1.0))
 
@@ -281,6 +294,7 @@ static func tiers_of(p: Dictionary) -> Dictionary:
 	return out
 
 
+## His tier of key; 0 when he lacks it.
 static func tier(p: Dictionary, key: String) -> int:
 	for g in of(p):
 		if str(g[0]) == key:
@@ -307,10 +321,12 @@ static func season_stats(p: Dictionary) -> Dictionary:
 	return s
 
 
+## A lookup key from club and name.
 static func _key(club: String, first: String, last: String) -> String:
 	return "%s|%s|%s" % [club, first, last]
 
 
+## Reads the curated DNA and the production stats files once, by club and name.
 static func _load() -> void:
 	if _loaded:
 		return
@@ -329,6 +345,7 @@ static func _load() -> void:
 				"rebound50s": float(row["rebound50s"])}
 
 
+## The file's rows as maps by header; none when it is missing.
 static func _read_csv(path: String) -> Array:
 	var out := []
 	if not FileAccess.file_exists(path):
@@ -409,6 +426,7 @@ const INNATE := {"tagger": 0.006, "evasion": 0.012, "stoppage_craft": 0.012, "le
 const ROLL_SPLIT := [0.44, 0.32, 0.16, 0.08]
 
 
+## Rolls each generated player in the class once per innate kind, at its INNATE chance, with the tier from ROLL_SPLIT; curated players are left alone. Seeded by salt.
 static func roll_innate(cls: Array, salt: String) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(["football-dna", salt])
@@ -443,6 +461,7 @@ const DECLINE_AGE := 30.0
 ## Seasons as captain or vice-captain, with a final played, that earn
 ## Leadership; tagging seasons running that earn Tagger.
 const LEAD_SEASONS := 2
+## Tagging seasons running that earn Tagger.
 const TAG_SEASONS := 2
 
 
