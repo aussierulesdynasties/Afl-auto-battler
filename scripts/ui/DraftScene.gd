@@ -269,7 +269,7 @@ func _show_club_select() -> void:
 				"2027 to 2029 played  /  the %d National Draft, then %d" % [
 					GameState.season_year, GameState.season_year + 1]))
 		_root.add_child(UiKit.lbl(
-				"Every club's own staff ran it from the real 2026 lists. Tasmania joined in 2028. Canberra are building their first list for 2030. Take any club from this draft. Canberra keep their new-club picks. Your first season is 2030.",
+				"Every club's own staff ran it from the real 2027 lists. Tasmania joined in 2028. Canberra are building their first list for 2030. Take any club from this draft. Canberra keep their new-club picks. Your first season is 2030.",
 				16, UiKit.MUTED))
 	elif past:
 		_root.add_child(_header("Choose your club",
@@ -279,13 +279,13 @@ func _show_club_select() -> void:
 				16, UiKit.MUTED))
 	elif rebuild:
 		_root.add_child(_header("Choose your rebuild",
-				"Real 2026 lists  /  the 2026 National Draft, then 2027"))
+				"Real 2027 lists  /  the 2027 season"))
 		_root.add_child(UiKit.lbl(Challenge.choice_line(GameState), 16, UiKit.MUTED))
 	elif real:
 		_root.add_child(_header("Choose your club",
-				"Real 2026 lists  /  the 2026 National Draft, then 2027"))
+				"Real 2027 lists  /  the 2027 season"))
 		_root.add_child(UiKit.lbl(
-				"Every club starts with its real list, less those who retired or were delisted after 2026. The delisted are free agents. The 2026 National Draft comes first, the bottom club picking first. Then the 2027 season starts.",
+				"Every club starts with its real 2027 list: the 2026 National Draft is done, each draftee at the club that picked him. Those who retired or were delisted after 2026 are gone; the delisted are free agents. The 2027 pre-season starts next.",
 				16, UiKit.MUTED))
 	else:
 		_root.add_child(_header("Choose your club",
@@ -450,12 +450,15 @@ func _on_club_chosen(code: String) -> void:
 
 
 ## A past season (Legacy mode, TODO row 142 L2) has no National Draft before
-## it: its lists already hold that year's draftees. Once your club is taken (and
-## the press met), the season starts; an empty board is never shown. True when
-## it moved on.
+## it: its lists already hold that year's draftees. Nor have the real 2027
+## lists: the real 2026 draft is on them (GameState.real_after_draft). Once your
+## club is taken (and the press met), the season starts; an empty board is
+## never shown. True when it moved on.
 func _season_without_draft() -> bool:
-	if not GameState.opening_draft or GameState.dataset == Datasets.DEFAULT \
-			or _draft.user_club == "" or not GameDB.draftees.is_empty():
+	if not GameState.opening_draft or _draft.user_club == "":
+		return false
+	var legacy := GameState.dataset != Datasets.DEFAULT and GameDB.draftees.is_empty()
+	if not legacy and not GameState.real_after_draft:
 		return false
 	# Its off-season comes first (row 199): the season starts when it closes.
 	if GameState.first_offseason == 1:

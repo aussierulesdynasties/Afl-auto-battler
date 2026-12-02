@@ -31,21 +31,16 @@ var _canberra_row: VBoxContainer
 ## without him (the Tasmania 2028 and Canberra 2030 starts).
 var _sim_ahead_ok := false
 ## Your Club Forge club's row, and the line that replaces it when the start
-## cannot take a created club (real 2026 lists, Rebuild).
+## cannot take a created club (real 2027 lists, Rebuild).
 var _forged_row: VBoxContainer
 var _setup_tight := false
-## How the next career starts (ARD-M5-016): "redraft" or "real" (real 2026 lists).
+## How the next career starts (ARD-M5-016): "redraft" or "real" (the real lists).
 var _pick_start := "redraft"
 ## A challenge start (row 114, Challenge.gd): "none", "youth", "rebuild" or
 ## "goal"; the goal itself starts unpicked (no recommended goal).
 var _pick_challenge := "none"
 var _pick_goal := ""
 var _start_row: VBoxContainer
-## Real 2026 lists before or after the real 2026 National Draft (the person,
-## 2026-11-21: "Both, chosen at New career"): false = you run your club
-## through the draft, true = every real pick is already on his club.
-var _pick_after_draft := false
-var _draft_row: VBoxContainer
 var _challenge_row: VBoxContainer
 var _goal_row: VBoxContainer
 var _start_btn: Button
@@ -665,7 +660,7 @@ func _show_setup() -> void:
 		form.add_child(how)
 	var first := int(Datasets.get_set(_pick_dataset).get("start_year", 2027))
 	_start_row = _choice("Start", "StartMode",
-			[["redraft", "League redraft"], ["real", "Real %d lists" % (first if _past_start() else 2026)]],
+			[["redraft", "League redraft"], ["real", "Real %d lists" % first]],
 			_pick_start,
 			func(k): return (_real_start_line() if k == "real"
 					else "The whole league re-drafts from one player pool before %d, in a random snake order.%s" % [
@@ -675,16 +670,6 @@ func _show_setup() -> void:
 	(_start_row.get_node("StartModeNote") as Label).visible = _past_start()
 	_start_row.visible = _pick_future == 0
 	form.add_child(_start_row)
-	# Today's real lists: before the real 2026 National Draft, or after it.
-	_draft_row = _choice("2026 draft", "DraftTiming",
-			[["before", "Before the draft"], ["after", "After the draft"]],
-			"after" if _pick_after_draft else "before",
-			func(k): return (_after_draft_line() if k == "after"
-					else "The lists stand as they were before the draft. You run your club through the 2026 National Draft, with every real draftee in the pool."),
-			func(k): _pick_after_draft = k == "after")
-	_draft_row.name = "DraftTiming"
-	_draft_row.visible = _shows_draft_row()
-	form.add_child(_draft_row)
 	# A challenge start (ruling 115): one rule, said here before you begin.
 	_challenge_row = _choice("Challenge", "Challenge",
 			[["none", "None"], ["youth", "Youth only"], ["rebuild", "Rebuild"], ["goal", "Your goal"]],
@@ -792,12 +777,10 @@ const GOAL_BUTTONS := {"flag_homegrown": "Home-grown flag", "coach_300": "300 ga
 
 
 ## Rebuild takes over the bottom club of the real 2026 ladder, so it needs
-## Real 2026 lists: choosing a League redraft drops it.
+## the real lists: choosing a League redraft drops it.
 func _on_pick_start(k: String) -> void:
 	_pick_start = k
 	_sim_ahead_ok = false
-	if is_instance_valid(_draft_row):
-		_draft_row.visible = _shows_draft_row()
 	if k != "real" and _pick_challenge == "rebuild":
 		_pick_challenge = "none"
 		(_challenge_row.get_meta("select") as Callable).call("none")
@@ -812,8 +795,6 @@ func _on_pick_challenge(k: String) -> void:
 	if k == "rebuild" and _pick_start != "real":
 		_pick_start = "real"
 		(_start_row.get_meta("select") as Callable).call("real")
-	if is_instance_valid(_draft_row):
-		_draft_row.visible = _shows_draft_row()
 	if is_instance_valid(_goal_row):
 		_goal_row.visible = k == "goal"
 	_show_forged_row()
@@ -895,32 +876,21 @@ func _canberra_line(k: String) -> String:
 	return "You start in 2027, or take Tasmania and start in 2028, when they join. The league stays at %d clubs." % (n + 1) + fixed
 
 
-## The before-or-after-the-draft row: today's real lists only, while the data
-## holds the real draft.
-func _shows_draft_row() -> bool:
-	return _today_start() and _pick_start == "real" and not GameDB.national_draft.is_empty()
-
-
-## "After the draft" in one line, with the count of the real picks.
-func _after_draft_line() -> String:
-	return "All %d players taken in the real 2026 National Draft start on the club that picked them. The opening draft is left with the prospects nobody took." % GameDB.national_draft.size()
-
-
 ## The real-lists start in one line. Canberra's Yes never moves it (director,
 ## 2026-12-02, "A: always 2030").
 func _real_start_line() -> String:
 	if _past_start():
 		return "Every club keeps its real %d list.%s" % [
 			int(Datasets.get_set(_pick_dataset).get("start_year", 0)), _past_coach_line()]
-	return "Every club keeps its real end-of-2026 list. You run your club through the 2026 National Draft, then play 2027; or take Tasmania and start in 2028."
+	return "Every club starts on its real 2027 list, with its picks from the real 2026 National Draft. You start in the 2027 pre-season, or take Tasmania and start in 2028."
 
 
 ## A new club's start in one line: what plays without you, and what is yours.
 func _future_line() -> String:
 	if _future_club() == "TAS":
-		return "Every club keeps its real end-of-2026 list. %d plays out without you; you take over %s at the %d National Draft and build their first list." % [
+		return "Every club starts on its real 2027 list. %d plays out without you; you take over %s at the %d National Draft and build their first list." % [
 			_pick_future - 1, GameDB.club_name("TAS"), _pick_future - 1]
-	return "Every club keeps its real end-of-2026 list. %d to %d play out without you; then you choose any of the %d clubs, %s included, and start in %d." % [
+	return "Every club starts on its real 2027 list. %d to %d play out without you; then you choose any of the %d clubs, %s included, and start in %d." % [
 		_today_first(), _pick_future - 1, 20 + (1 if _forged_joins() else 0), GameDB.club_name("CANB"), _pick_future]
 
 
@@ -1002,7 +972,7 @@ func _choice(title: String, prefix: String, options: Array, current: String,
 		row.add_child(b)
 		buttons[key] = b
 	paint.call()
-	# Another row may move this one's pick (Rebuild needs Real 2026 lists).
+	# Another row may move this one's pick (Rebuild needs Real 2027 lists).
 	v.set_meta("select", func(k):
 		state["key"] = k
 		paint.call())
@@ -1075,7 +1045,13 @@ func _start_new_career() -> void:
 	# save replaces it: backing out of Choose your club must not cost the player
 	# the career they had (reset() clears memory only).
 	GameState.reset(_pick_dataset)
-	GameState.real_after_draft = _pick_after_draft and _shows_draft_row()
+	# Today's real lists are the real 2027 lists: the real 2026 National Draft
+	# is placed and the career starts in the 2027 pre-season, with no draft
+	# after it (director, 2026-12-02: "there should be no draft AFTER the draft /
+	# just begin pre season with real life lists"). The Tasmania and Canberra
+	# starts play their years without you from the same lists.
+	GameState.real_after_draft = not _past_start() and (_pick_start == "real" or _pick_challenge == "rebuild") \
+			and not GameDB.national_draft.is_empty()
 	if _past_start():
 		# A past season: its clubs on their real lists, or a League redraft of
 		# its clubs, straight to Choose your club. Canberra join in 2030 on Yes
@@ -1198,7 +1174,7 @@ func _play_years_without_you() -> void:
 
 
 ## The Tasmania start from the year step (director 2026-11-09, "Yes, start
-## 2028"): the real 2026 lists, the year before Tasmania join played under the
+## 2028"): the real 2027 lists, the year before Tasmania join played under the
 ## cover, then Tasmania are yours at their first National Draft, as when you
 ## take them on Choose your club (DraftScene._wait_for_club).
 func _play_until_club(code: String) -> void:

@@ -343,14 +343,9 @@ static func open_draft(gs, order: Array) -> void:
 		return
 	if int(gs.rookie_draft.get("year", 0)) == gs.season_year:
 		return
-	# No rookie list yet (a Legacy season before 1997): no Rookie Draft, and
-	# the record says so, done, so nothing waits on it.
+	# No rookie list yet (a Legacy season before 1997): no Rookie Draft.
 	if not in_force():
-		gs.rookie_draft = {"year": gs.season_year, "order": [], "next": 0, "round": 1,
-				"passed": {}, "picks": [], "upgrades": [], "done": true}
-		gs.relisted_unpicked()
-		# Lists are lodged now: a club short of the minimum fills it.
-		gs._fill_short_lists()
+		lodge_without_draft(gs)
 		return
 	var clubs := []
 	for code in order:
@@ -381,6 +376,16 @@ static func waiting(gs) -> bool:
 	var order: Array = rec.get("order", [])
 	var i := int(rec.get("next", 0))
 	return i < order.size() and str(order[i]) == gs.my_club
+
+
+## A season with no Rookie Draft (no rookie list yet, or the real 2027 lists,
+## whose Rookie Draft is history): the record says so, done, so nothing waits
+## on it, and the lists are lodged now: a club short of the minimum fills it.
+static func lodge_without_draft(gs) -> void:
+	gs.rookie_draft = {"year": gs.season_year, "order": [], "next": 0, "round": 1,
+			"passed": {}, "picks": [], "upgrades": [], "done": true}
+	gs.relisted_unpicked()
+	gs._fill_short_lists()
 
 
 ## The round your pick is in (0 when nothing waits).
