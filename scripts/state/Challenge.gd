@@ -2,7 +2,7 @@ class_name Challenge
 extends RefCounted
 ## Challenge starts (TODO row 114, Director Bible ruling 115): a career can
 ## begin with one constraint, said up front at New career, beside League
-## redraft and Real 2026 lists.
+## redraft and Real 2027 lists.
 ##   Youth only - no trades for, or signings of, players over 24.
 ##   Rebuild    - the bottom club of the real 2026 ladder, its three best gone.
 ##   Your goal  - a goal the coach sets himself; the club annual marks the
@@ -54,7 +54,7 @@ static func rule_line(k: String) -> String:
 		"rebuild":
 			var bottom := bottom_club(GameDB.active_clubs(GameDB.START_YEAR))
 			var who := GameDB.club_name(bottom) if bottom != "" else "the club that finished last"
-			return "Rebuild: you take over %s, last in 2026, and its three best players walk out before you start. Or take a club joining the league and build it from nothing. Real 2026 lists only." % who
+			return "Rebuild: you take over %s, last in 2026, and its three best players walk out before you start. Or take a club joining the league and build it from nothing. Real 2027 lists only." % who
 		"goal":
 			return "Your goal: pick one. Nothing changes in the game; the club annual marks the season you reach it."
 	return "A normal career, with no extra rule."

@@ -21,6 +21,9 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	gs.reset()
 	var stamps := PremadeHistory.stamps()
+	# The years without you start from the real 2027 lists, as a new career's
+	# Tasmania and Canberra starts do (Main._start_new_career).
+	gs.real_after_draft = true
 	if first == gs.SIM_AHEAD_TO:
 		gs.set_canberra(true)
 		gs.begin_sim_ahead()
