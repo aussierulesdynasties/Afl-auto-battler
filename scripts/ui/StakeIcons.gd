@@ -1,6 +1,6 @@
 class_name StakeIcons
 extends RefCounted
-## The icon on a Gain or Cost chip (row 167, director 2026-11-12: "Gain and Cost
+## The icon on a Gain or Consequence chip (row 167, director 2026-11-12: "Gain and Cost
 ## as chips (icon and number, sentence on tap)"): one line icon for each thing a
 ## choice moves, drawn as a texture in the ink it is shown in.
 
@@ -31,6 +31,10 @@ const LUCIDE := {
 	"signature": '<path d="m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284" /> <path d="M3 21h18" />',
 	"log-out": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /> <polyline points="16 17 21 12 16 7" /> <line x1="21" x2="9" y1="12" y2="12" />',
 	"ticket": '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" />',
+	"frown": '<circle cx="12" cy="12" r="10" /> <path d="M16 16s-1.5-2-4-2-4 2-4 2" /> <line x1="9" x2="9.01" y1="9" y2="9" /> <line x1="15" x2="15.01" y1="9" y2="9" />',
+	"thumbs-down": '<path d="M17 14V2" /> <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />',
+	"trending-down": '<polyline points="22 17 13.5 8.5 8.5 13.5 2 7" /> <polyline points="16 17 22 17 22 11" />',
+	"hourglass": '<path d="M5 22h14" /> <path d="M5 2h14" /> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />',
 	"dices": '<rect width="12" height="12" x="2" y="10" rx="2" ry="2" /> <path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" /> <path d="M6 18h.01" /> <path d="M10 14h.01" /> <path d="M15 6h.01" /> <path d="M18 9h.01" />',
 }
 
@@ -60,21 +64,28 @@ const OF := {
 	"contract": "signature",
 	"leaves": "log-out",
 	"pick": "ticket",
+	# A minus figure's icon points down; slow recovery is an hourglass.
+	"morale-": "frown",
+	"opinion-": "thumbs-down",
+	"loyalty-": "thumbs-down",
+	"development-": "trending-down",
+	"slow~": "hourglass",
 	"other": "dices",
 }
 
 static var _made := {}
 
 
-## The icon for what a chip is about, `px` units square, in `ink`. Drawn at three
+## The icon for what a chip is about, `px` units square, in `ink`, its line
+## `stroke` of 24. Drawn at three
 ## times its size so it stays sharp when a PC window scales the screen up.
-static func texture(what: String, px: int, ink: Color) -> Texture2D:
+static func texture(what: String, px: int, ink: Color, stroke := 2.0) -> Texture2D:
 	var name := str(OF.get(what, OF["other"]))
-	var key := "%s|%d|%s" % [name, px, ink.to_html(true)]
+	var key := "%s|%d|%s|%.2f" % [name, px, ink.to_html(true), stroke]
 	if _made.has(key):
 		return _made[key]
-	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#%s" stroke-opacity="%.3f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % [
-			ink.to_html(false), ink.a, str(LUCIDE[name])]
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#%s" stroke-opacity="%.3f" stroke-width="%.2f" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % [
+			ink.to_html(false), ink.a, stroke, str(LUCIDE[name])]
 	var img := Image.new()
 	if img.load_svg_from_string(svg, float(px) * 3.0 / 24.0) != OK:
 		return null

@@ -2559,15 +2559,16 @@ func _test_menu_and_career() -> void:
 	var back_said := " | ".join(chip_said[0])
 	var rest_said := " | ".join(chip_said[1])
 	_check(kid_card != null and kid_card.find_child("EventStakes_0", true, false) == null
-			and back_mark != null and back_mark.text == "Gain:" and cost_mark != null and cost_mark.text == "Consequence:"
+			and back_mark != null and back_mark.text == "Gain" and cost_mark != null and cost_mark.text == "Consequence"
 			and cost_mark.get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").label_ink()
 			and back_gain != null and back_cost != null and back_said.contains("promise breaks")
 			and rest_gain != null and rest_cost != null and rest_said.contains(" opinion of you down") and not rest_said.begins_with("His ")
 			and rest_said.contains("re-sign with us") and not rest_said.contains("{name_s}")
 			and chips_ok and (chip_said[0] as Array).size() >= 2 and (chip_said[1] as Array).size() >= 2
-			and rest_btn != null and rest_cost.get_global_rect().position.y >= rest_gain.get_global_rect().end.y - 1.0
+			and rest_btn != null and rest_cost.get_global_rect().position.x >= rest_gain.get_global_rect().end.x
+			and absf(rest_cost.get_global_rect().position.y - rest_gain.get_global_rect().position.y) <= 1.0
 			and rest_gain.get_global_rect().position.y >= rest_btn.get_global_rect().end.y - 1.0,
-			"Each answer shows its gains then its costs as chips under its own button, each with its sentence (%s / %s)" % [back_said, rest_said])
+			"Each answer shows its gains, and its consequences beside them, as chips under its own button, each with its sentence (%s / %s)" % [back_said, rest_said])
 	# A real tap on a chip opens its sentence under the choice; a second closes it.
 	var first_cost: Button = rest_cost.get_child(0) as Button if rest_cost != null and rest_cost.get_child_count() > 0 else null
 	var ck := str(first_cost.name).get_slice("_", 3) if first_cost != null else "-"
@@ -2581,7 +2582,7 @@ func _test_menu_and_career() -> void:
 			"A real tap on a Cost chip shows its sentence under the choice without answering; a second tap hides it (%s / %s)" % [chip_tap, chip_tap2])
 	var first_btn: Button = kid_card.find_child("Event_0", true, false) if kid_card != null else null
 	_check(first_btn != null and rest_btn != null and back_gain != null and back_cost != null
-			and rest_btn.get_global_rect().position.y - back_cost.get_global_rect().end.y
+			and rest_btn.get_global_rect().position.y - maxf(back_cost.get_global_rect().end.y, back_gain.get_global_rect().end.y)
 			> back_gain.get_global_rect().position.y - first_btn.get_global_rect().end.y + 4.0,
 			"The gap to the next button is larger than the gap from a button to its own lines")
 	var cost_tap: String = await Tap.tap(rest_btn) if rest_btn != null else "missing"

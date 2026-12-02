@@ -690,7 +690,7 @@ func _open_event_sheet(index: int, why := "") -> void:
 	if _sheet_under != null:
 		_sheet_under.visible = false
 	# A finals card's sheet is wider, Grand Final week's widest (row 167: they look big).
-	var box := UiKit.modal_box(self, [520.0, 600.0, 680.0][EventCardView.size_of(GameState.week_events[index])], 0.0)
+	var box := UiKit.modal_box(self, [680.0, 760.0, 840.0][EventCardView.size_of(GameState.week_events[index])], 0.0)
 	_event_overlay = box["overlay"]
 	_event_overlay.name = "EventSheet"
 	var v: VBoxContainer = box["body"]
