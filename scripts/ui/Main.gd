@@ -27,11 +27,11 @@ var _pick_supplements := true
 ## Canberra joins (in 2030).
 var _pick_canberra := false
 var _canberra_row: VBoxContainer
-## The coach has read and confirmed the 2030 warning for this setup (Canberra
-## on the real lists plays 2027-2029 without you, director 2026-11-10).
+## The coach has read and confirmed the warning for a start that plays years
+## without him (the Tasmania 2028 and Canberra 2030 starts).
 var _sim_ahead_ok := false
 ## Your Club Forge club's row, and the line that replaces it when the start
-## cannot take a created club (real 2026 lists, Rebuild).
+## cannot take a created club (real 2027 lists, Rebuild).
 var _forged_row: VBoxContainer
 var _setup_tight := false
 ## How the next career starts (ARD-M5-016): "redraft" or "real" (the real lists).
@@ -1174,7 +1174,7 @@ func _play_years_without_you() -> void:
 
 
 ## The Tasmania start from the year step (director 2026-11-09, "Yes, start
-## 2028"): the real 2026 lists, the year before Tasmania join played under the
+## 2028"): the real 2027 lists, the year before Tasmania join played under the
 ## cover, then Tasmania are yours at their first National Draft, as when you
 ## take them on Choose your club (DraftScene._wait_for_club).
 func _play_until_club(code: String) -> void:
