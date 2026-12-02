@@ -4773,7 +4773,7 @@ func _test_every_start_reaches_interview() -> void:
 				break
 			await process_frame
 		await _settle()
-		if st.size() > 5 and str(st[1]) == "real":
+		if st.size() > 5 and str(st[5]) == "1990" and str(st[1]) == "real":
 			# A past season on its real lists has no draft before it: its
 			# off-season (row 199) comes first, and its Start starts the season.
 			cont += await _past_first_offseason()
