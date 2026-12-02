@@ -2,6 +2,11 @@ extends RefCounted
 const Ovr := preload("res://tests/ovr.gd")
 
 const Tap := preload("res://tests/tap.gd")
+## The screens' controls, by name, in one place (tests/screens).
+const Offseason := preload("res://tests/screens/offseason.gd")
+const Selection := preload("res://tests/screens/selection.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var failures: Array[String] = []
 var checks := 0
 
@@ -496,7 +501,7 @@ func _test_ui() -> void:
 	for i in range(4):
 		await tree.process_frame
 	# Selection shows his load as a number (row 183), red at Needs a break; the words are the tooltip.
-	var readiness := screen.find_child("Fatigue_" + str(p["id"]), true, false) as Label
+	var readiness := Selection.condition_value(tree, "Fatigue", str(p["id"]), screen, true) as Label
 	_check(readiness != null and readiness.text == "60", "Selection shows the player's fatigue as a number")
 	_check(readiness != null and readiness.get_theme_color("font_color") == UiKit.BAD,
 			"A player who needs a break shows it in the bad colour")
@@ -504,7 +509,7 @@ func _test_ui() -> void:
 	var sheet := PlayerSheet.open(screen, p)
 	for i in range(4):
 		await tree.process_frame
-	var explanation := sheet.find_child("ProfileReadiness", true, false) as Label
+	var explanation := Sheets.profile_readiness(tree, sheet, true) as Label
 	_check(explanation != null and explanation.text.contains("week out of seniors"),
 			"The profile explains how the coach can help a tired player recover")
 	sheet.queue_free()
@@ -519,14 +524,14 @@ func _test_ui() -> void:
 	tree.root.add_child(tb)
 	for i in range(3):
 		await tree.process_frame
-	_check(tb.find_child("Readiness_" + str(rp["id"]), true, false) == null,
+	_check(Selection.card_readiness(tree, str(rp["id"]), tb, true) == null,
 			"A rival's card never shows his load")
 	var rsheet := PlayerSheet.open(screen, rp)
 	for i in range(3):
 		await tree.process_frame
-	_check(rsheet.find_child("ProfileReadiness", true, false) == null,
+	_check(Sheets.profile_readiness(tree, rsheet, true) == null,
 			"A rival's profile never shows his load")
-	var rstate := rsheet.find_child("ProfileState", true, false) as Label
+	var rstate := Sheets.profile_state(tree, rsheet, true) as Label
 	_check(rstate != null and not rstate.text.contains("Mood"), "A rival's profile never shows his mood")
 	var plan_leak := false
 	for lb in rsheet.find_children("*", "Label", true, false):
@@ -549,17 +554,17 @@ func _test_ui() -> void:
 	tree.root.add_child(offseason)
 	for i in range(4):
 		await tree.process_frame
-	var budget_tab := offseason.find_child("Tab_budget", true, false) as Button
+	var budget_tab := Offseason.tab(tree, "budget", offseason, true) as Button
 	_check(budget_tab != null, "The off-season exposes the annual Budget tab")
 	if budget_tab != null:
 		await _press(budget_tab, "the Budget tab")
 		for i in range(4):
 			await tree.process_frame
-	var budget_summary := offseason.find_child("BudgetSummary", true, false) as Label
-	var benefit := offseason.find_child("BudgetBenefit_recruiting", true, false) as Label
-	var next_benefit := offseason.find_child("BudgetNext_recruiting", true, false) as Label
-	var lower := offseason.find_child("BudgetLower_recruiting", true, false) as Button
-	var raise := offseason.find_child("BudgetRaise_recruiting", true, false) as Button
+	var budget_summary := Offseason.budget_summary(tree, offseason, true) as Label
+	var benefit := Offseason.budget_benefit(tree, "recruiting", offseason, true) as Label
+	var next_benefit := Offseason.budget_next(tree, "recruiting", offseason, true) as Label
+	var lower := Offseason.budget_lower_button(tree, "recruiting", offseason, true) as Button
+	var raise := Offseason.budget_raise_button(tree, "recruiting", offseason, true) as Button
 	_check(budget_summary != null and budget_summary.text.contains("$9.0m spent")
 			and budget_summary.text.contains("$1.5m left"),
 			"The Budget tab states exactly how much is allocated and what is left of the $10.5m")
@@ -571,34 +576,34 @@ func _test_ui() -> void:
 			and lower.custom_minimum_size.y >= 44 and raise.custom_minimum_size.y >= 44,
 			"Budget choices wrap cleanly and keep phone-sized touch targets")
 	# Row 99: the one spend line. A finger lowers Recruiting, then raises High performance.
-	_check(offseason.find_child("Budget_football", true, false) == null
-			and offseason.find_child("Budget_high_performance", true, false) != null,
+	_check(Offseason.budget_card(tree, "football", offseason, true) == null
+			and Offseason.budget_card(tree, "high_performance", offseason, true) != null,
 			"The Budget tab has one High performance line and no Football department")
 	if lower != null:
 		await _press(lower, "Lower Recruiting")
 		for i in range(4):
 			await tree.process_frame
-	var hp_raise := offseason.find_child("BudgetRaise_high_performance", true, false) as Button
+	var hp_raise := Offseason.budget_raise_button(tree, "high_performance", offseason, true) as Button
 	_check(hp_raise != null and not hp_raise.disabled, "With Recruiting cut, High performance can be raised")
 	if hp_raise != null:
 		await _press(hp_raise, "Raise High performance")
 		for i in range(4):
 			await tree.process_frame
-	var hp_benefit := offseason.find_child("BudgetBenefit_high_performance", true, false) as Label
+	var hp_benefit := Offseason.budget_benefit(tree, "high_performance", offseason, true) as Label
 	_check(GameState.department_budget_level("high_performance") == 2
 			and hp_benefit != null and hp_benefit.text.contains("gives 5% more of what it is built for"),
 			"Tapped to Strong, High performance states the game plan's edge it now carries")
 	# The director's $10.5m: with Recruiting at Minimal, a finger lifts
 	# Development to Strong too, and the budget is full.
-	var dev_raise := offseason.find_child("BudgetRaise_development", true, false) as Button
+	var dev_raise := Offseason.budget_raise_button(tree, "development", offseason, true) as Button
 	_check(dev_raise != null and not dev_raise.disabled,
 			"With $1.5m left, Development can be raised as well")
 	if dev_raise != null:
 		await _press(dev_raise, "Raise Development")
 		for i in range(4):
 			await tree.process_frame
-	budget_summary = offseason.find_child("BudgetSummary", true, false) as Label
-	hp_raise = offseason.find_child("BudgetRaise_high_performance", true, false) as Button
+	budget_summary = Offseason.budget_summary(tree, offseason, true) as Label
+	hp_raise = Offseason.budget_raise_button(tree, "high_performance", offseason, true) as Button
 	_check(GameState.department_budget_level("development") == 2
 			and GameState.department_budget_level("recruiting") == 0
 			and budget_summary != null and budget_summary.text.contains("$10.5m spent")

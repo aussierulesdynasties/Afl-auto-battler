@@ -8,6 +8,10 @@ extends RefCounted
 const Tap := preload("res://tests/tap.gd")
 const Press := preload("res://tests/preseason_press.gd")
 
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+const PreSeasonScreen := preload("res://tests/screens/preseason.gd")
+
 var failures: Array[String] = []
 var checks := 0
 
@@ -511,27 +515,27 @@ func _test_screens() -> void:
 	_to_week()
 	var scene: Control = await _open(tree)
 	_check(scene != null and scene.name == "PreSeasonScene", "The pre-season opens on the week")
-	_check(scene.find_child("DrillPicker", true, false) == null, "The drill choice stays out of the way until the week is on drilling")
-	var pick := scene.find_child("ActionTap_drill", true, false) as Control
+	_check(PreSeasonScreen.drill_picker(tree, scene, true) == null, "The drill choice stays out of the way until the week is on drilling")
+	var pick := PreSeasonScreen.action(tree, "drill", scene, true) as Control
 	await _into_view(tree, pick)
 	_check(await _tap(pick, "Game plan drilling"), "A finger sets the week to Game plan drilling")
 	await _frames(tree, 4)
-	_check(str(GameState.preseason_next().get("a", "")) == "drill" and scene.find_child("DrillPicker", true, false) != null,
+	_check(str(GameState.preseason_next().get("a", "")) == "drill" and PreSeasonScreen.drill_picker(tree, scene, true) != null,
 			"...and the drill choice appears")
-	_check(_label(scene, "ActionGain_drill").begins_with("A week on attack corridor, known high now."),
-			"...the gain says what it drills: " + _label(scene, "ActionGain_drill"))
-	_check(_label(scene, "ActionCost_drill") == "No running or bonding this week.", "...and the cost, the week's other jobs")
-	var contest := scene.find_child("Drill_contest", true, false) as Button
+	_check(_label(scene, PreSeasonScreen.action_gain(tree, "drill", scene, true)).begins_with("A week on attack corridor, known high now."),
+			"...the gain says what it drills: " + _label(scene, PreSeasonScreen.action_gain(tree, "drill", scene, true)))
+	_check(_label(scene, PreSeasonScreen.action_cost(tree, "drill", scene, true)) == "No running or bonding this week.", "...and the cost, the week's other jobs")
+	var contest := PreSeasonScreen.drill(tree, "contest", scene, true) as Button
 	_check(contest != null and contest.text == "Win Contest\nmedium", "Each plan says how well the side knows it")
-	_check((scene.find_child("Drill_attacking", true, false) as Button).text == "Attack Corridor\nhigh",
+	_check((PreSeasonScreen.drill(tree, "attacking", scene, true) as Button).text == "Attack Corridor\nhigh",
 			"The plan you play has high fluency, and a week on it can add nothing")
 	await _into_view(tree, contest)
 	_check(await _tap(contest, "Win Contest to drill"), "A finger picks Win Contest to drill")
 	await _frames(tree, 4)
 	_check(GameState.preseason_drills() == ["contest"], "...which is the week's plan")
-	contest = scene.find_child("Drill_contest", true, false) as Button
+	contest = PreSeasonScreen.drill(tree, "contest", scene, true) as Button
 	_check(contest.text == "Win Contest\nmedium\nRd 1: 50% to high", "One week goes half a step, and the button says so: " + contest.text)
-	var other := scene.find_child("Drill_controlled", true, false) as Button
+	var other := PreSeasonScreen.drill(tree, "controlled", scene, true) as Button
 	await _into_view(tree, other)
 	_check(await _tap(other, "another plan"), "A finger picks another plan")
 	await _frames(tree, 4)
@@ -558,15 +562,15 @@ func _test_screens() -> void:
 	Router.go("match")
 	await _frames(tree, 40)
 	var match_scene := tree.current_scene as Control
-	var note := match_scene.find_child("PlanKnown", true, false) as Label if match_scene != null else null
-	var pick_stars := match_scene.find_child("PlanPicker_contest", true, false) as Button if match_scene != null else null
+	var note := Match.plan_known(tree, match_scene, true) as Label if match_scene != null else null
+	var pick_stars := Match.plan_choice(tree, "contest", match_scene, true) as Button if match_scene != null else null
 	_check(note != null and pick_stars != null, "The break has the plan call and a line for how well the side knows it")
 	if note != null and pick_stars != null:
 		_check(note.text == "Plan fluency: high", "...on the plan the side opens on: " + note.text)
 		_check(await _tap(pick_stars, "Win Contest at the break"), "A finger picks another plan")
 		_check(note.text == "Plan fluency: low" and note.visible and note.get_theme_color("font_color") == UiKit.TEXT,
 				"...and the line follows it, at full strength: " + note.text)
-		await _tap(match_scene.find_child("PlanPicker_defensive", true, false) as Button, "High Press at the break")
+		await _tap(Match.plan_choice(tree, "defensive", match_scene, true) as Button, "High Press at the break")
 		_check(note.text == "Plan fluency: medium", "...in the same three words: " + note.text)
 
 
@@ -682,38 +686,38 @@ func _test_group_screen() -> void:
 	GameState.set_preseason_drills(["attacking"])
 	var scene: Control = await _open(tree)
 	_check(scene != null and scene.name == "PreSeasonScene", "The pre-season opens")
-	var whole := scene.find_child("DrillFor_ALL", true, false) as Button
-	var fwd := scene.find_child("DrillFor_FWD", true, false) as Button
+	var whole := PreSeasonScreen.drill_for(tree, "ALL", scene, true) as Button
+	var fwd := PreSeasonScreen.drill_for(tree, "FWD", scene, true) as Button
 	_check(whole != null and fwd != null and bool(whole.get_meta("chosen", false)),
 			"A drilling week's drills show the whole side until the coach picks a group")
-	_check(_label(scene, "DrillSplit").begins_with("Every group drills the same"), "...and the line under the tabs says so")
-	var gaps := _tab_gaps(scene.find_child("DrillFor", true, false) as Control)
+	_check(_label(scene, PreSeasonScreen.drill_split(tree, scene, true)).begins_with("Every group drills the same"), "...and the line under the tabs says so")
+	var gaps := _tab_gaps(PreSeasonScreen.drill_tabs(tree, scene, true) as Control)
 	_check(gaps.size() == 4 and gaps.min() >= 8.0 and gaps.max() <= gaps.min() * 2.0,
 			"The five group names sit evenly apart on a phone, never run together: gaps %s" % [gaps])
 	var narrowest := 999.0
-	for t in (scene.find_child("DrillFor", true, false) as Control).get_children():
+	for t in (PreSeasonScreen.drill_tabs(tree, scene, true) as Control).get_children():
 		narrowest = minf(narrowest, (t as Control).size.x)
 	_check(narrowest >= 36.0, "...and each is a thumb wide at least (narrowest %.0f)" % narrowest)
 	await _into_view(tree, fwd)
 	_check(await _tap(fwd, "Forwards"), "A finger picks the forwards")
 	await _frames(tree, 4)
-	fwd = scene.find_child("DrillFor_FWD", true, false) as Button
-	_check(bool(fwd.get_meta("chosen", false)) and _label(scene, "DrillSplit").begins_with("The forwards: "),
-			"...the forwards' tab is on and the line says how many: " + _label(scene, "DrillSplit"))
-	var contest := scene.find_child("Drill_contest", true, false) as Button
+	fwd = PreSeasonScreen.drill_for(tree, "FWD", scene, true) as Button
+	_check(bool(fwd.get_meta("chosen", false)) and _label(scene, PreSeasonScreen.drill_split(tree, scene, true)).begins_with("The forwards: "),
+			"...the forwards' tab is on and the line says how many: " + _label(scene, PreSeasonScreen.drill_split(tree, scene, true)))
+	var contest := PreSeasonScreen.drill(tree, "contest", scene, true) as Button
 	await _into_view(tree, contest)
 	_check(await _tap(contest, "Contest for the forwards"), "A finger sets the forwards on Win Contest")
 	await _frames(tree, 4)
 	_check(GameState.preseason_drills("FWD") == ["contest"] and GameState.preseason_drills("MID") == ["attacking"]
 			and GameState.preseason_drills() == ["attacking"],
 			"...which reaches the forwards alone")
-	whole = scene.find_child("DrillFor_ALL", true, false) as Button
+	whole = PreSeasonScreen.drill_for(tree, "ALL", scene, true) as Button
 	await _into_view(tree, whole)
 	_check(await _tap(whole, "All"), "A finger goes back to All, the whole side")
 	await _frames(tree, 4)
-	contest = scene.find_child("Drill_contest", true, false) as Button
-	_check(not bool(contest.get_meta("chosen", false)) and "Forwards: Win Contest" in _label(scene, "DrillSplit"),
-			"...which marks no plan and names the split: " + _label(scene, "DrillSplit"))
+	contest = PreSeasonScreen.drill(tree, "contest", scene, true) as Button
+	_check(not bool(contest.get_meta("chosen", false)) and "Forwards: Win Contest" in _label(scene, PreSeasonScreen.drill_split(tree, scene, true)),
+			"...which marks no plan and names the split: " + _label(scene, PreSeasonScreen.drill_split(tree, scene, true)))
 	_check(_fits(scene, 360.0), "...and nothing runs off a phone's width")
 
 
@@ -854,20 +858,20 @@ func _test_part_screen() -> void:
 	GameState.plan_known[CLUB]["defensive"] = 0.5
 	_to_week()
 	var scene: Control = await _open(tree)
-	var pick := scene.find_child("ActionTap_drill", true, false) as Control
+	var pick := PreSeasonScreen.action(tree, "drill", scene, true) as Control
 	await _into_view(tree, pick)
 	_check(await _tap(pick, "Game plan drilling"), "A finger sets the week to Game plan drilling")
 	await _frames(tree, 4)
-	var contest := scene.find_child("Drill_contest", true, false) as Button
+	var contest := PreSeasonScreen.drill(tree, "contest", scene, true) as Button
 	_check(contest.text == "Win Contest\nmedium", "Before any drilling a plan says where it stands: " + contest.text.replace("\n", " / "))
-	_check((scene.find_child("Drill_defensive", true, false) as Button).text == "High Press\n50% to medium",
+	_check((PreSeasonScreen.drill(tree, "defensive", scene, true) as Button).text == "High Press\n50% to medium",
 			"...and one part way says how far along")
 	var h0: float = contest.size.y
 	await _into_view(tree, contest)
 	_check(await _tap(contest, "Win Contest to drill"), "A finger sets the week on Win Contest")
 	await _frames(tree, 4)
 	_check(GameState.preseason_drills() == ["contest"], "...one plan on one week")
-	contest = scene.find_child("Drill_contest", true, false) as Button
+	contest = PreSeasonScreen.drill(tree, "contest", scene, true) as Button
 	_check(contest.text == "Win Contest\nmedium\nRd 1: 50% to high", "The button says how far along the week leaves it: " + contest.text.replace("\n", " / "))
 	_check(contest.size.y == h0, "...on a button that keeps its height (%.0f, %.0f)" % [h0, contest.size.y])
 	# Every line fits a button, at its own font, and three lines fit its height.
@@ -948,8 +952,8 @@ func _open(tree: SceneTree) -> Control:
 	return tree.current_scene as Control
 
 
-func _label(scene: Node, node_name: String) -> String:
-	var l := scene.find_child(node_name, true, false) as Label if scene != null else null
+func _label(scene: Node, c: Control) -> String:
+	var l := c as Label if scene != null else null
 	return l.text if l != null else ""
 
 

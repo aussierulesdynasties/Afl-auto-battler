@@ -22,6 +22,10 @@ const LONG := [
 	"The club's 17th premiership, its first since 1990, ending the longest wait in its history.",
 ]
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var _db: Node
 var _uk: Object
@@ -187,7 +191,7 @@ func _facts_for(premier: String, callouts: Array = LONG) -> Dictionary:
 
 
 func _ceremony(n: Node) -> Control:
-	return n.find_child("PremiershipCeremony", true, false) as Control
+	return Match.ceremony(self, n, true) as Control
 
 
 func _alpha_chain(n: Node) -> float:
@@ -485,7 +489,7 @@ func _test_tap_elsewhere() -> void:
 	_check(is_instance_valid(c.get("_streamers")), "At 4.1 s the streamers are falling")
 	why = await Tap.tap_at(c, Vector2(c.size.x / 2.0, 60.0), true)
 	await _settle()
-	_check(why == "" and c.get("_streamers") == null and c.find_child("PremiershipStreamers", true, false) == null,
+	_check(why == "" and c.get("_streamers") == null and Hub.premiership_streamers(self, c, true).is_empty(),
 			"A tap stops the streamers (%s)" % why)
 	(b["host"] as Node).queue_free()
 	await _settle()
@@ -503,7 +507,7 @@ func _test_continue_taps() -> void:
 			scene.queue_free()
 			await _settle()
 			continue
-		var ft: Control = scene.find_child("FullTime", true, false)
+		var ft: Control = Match.full_time(self, scene, true)
 		_check(ft != null and not ft.visible, "Full time waits under it, hidden")
 		if when > 0.0:
 			await _wait(when)
@@ -514,7 +518,7 @@ func _test_continue_taps() -> void:
 			_check(mid, "At 3.85 s the stamp's flash is on (%.2f)" % float(c.get("_flash_a")))
 		elif when < 0.0:
 			_check(bool(c.get("at_rest")), "At 6.6 s it is at the final frame")
-		var why: String = await Tap.tap(c.find_child("CeremonyContinue", true, false))
+		var why: String = await Tap.tap(Match.ceremony_continue(self, c, true))
 		await _settle()
 		# Sounds from here on are full time's (the ceremony's own tags are pc_).
 		var h0: int = (_feel.heard as Array).size()
@@ -530,7 +534,7 @@ func _test_continue_taps() -> void:
 		var after: Array = (_feel.heard as Array).slice(h0)
 		_check(_feel.moved.has("ft_still") and loud.is_empty() and not after.has("land"),
 				"...still: no slam, flash, shake or sting (%s, heard after %s)" % [str(_feel.moved), str(after)])
-		var v: Control = scene.find_child("Verdict", true, false)
+		var v: Control = Match.verdict(self, scene, true)
 		_check(v != null and is_equal_approx(_alpha_chain(v), 1.0) and is_equal_approx(v.scale.x, 1.0), "...the verdict there at once")
 		scene.queue_free()
 		await _settle()
@@ -543,7 +547,7 @@ func _test_back() -> void:
 	var took: bool = scene.call("handle_back")
 	await _settle()
 	_check(took and _ceremony(scene) == null and _feel.moved.has("pc_leave"), "Back on the match leaves the ceremony")
-	var ft: Control = scene.find_child("FullTime", true, false)
+	var ft: Control = Match.full_time(self, scene, true)
 	_check(ft != null and ft.is_visible_in_tree() and scene.is_inside_tree(), "...onto full time, on the match")
 	var beat: Array = []
 	for v in ["_score_home", "_score_away"]:
@@ -591,14 +595,14 @@ func _test_cup_before_farewell() -> void:
 	var scene := _open_match(res, fw)
 	await _settle()
 	var c := _ceremony(scene)
-	_check(c != null and root.find_child("FarewellVignette", true, false) == null, "The cup comes first; the farewell waits")
+	_check(c != null and Match.farewell(self, true) == null, "The cup comes first; the farewell waits")
 	if c == null:
 		scene.queue_free()
 		await _settle()
 		return
-	var why: String = await Tap.tap(c.find_child("CeremonyContinue", true, false))
+	var why: String = await Tap.tap(Match.ceremony_continue(self, c, true))
 	await _settle()
-	var fv := root.find_child("FarewellVignette", true, false)
+	var fv := Match.farewell(self, true)
 	_check(why == "" and fv != null and not _feel.moved.has("ft_still"), "Continue: the legend's farewell, full time still waiting (%s)" % why)
 	if fv != null:
 		fv.call("finish_now")
@@ -608,7 +612,7 @@ func _test_cup_before_farewell() -> void:
 			"...then full time, still (%s)" % str(order))
 	scene.queue_free()
 	await _settle()
-	var left := root.find_child("Farewell", true, false)
+	var left := Match.farewell_layer(self)
 	if left != null:
 		left.queue_free()
 	await _settle()
@@ -627,7 +631,7 @@ func _test_other_club_flag() -> void:
 		var cols: Array = _db.club_colours(opp)
 		_check(mat.get_shader_parameter("col_a") == cols[0] and mat.get_shader_parameter("col_b") == cols[1],
 				"...in %s's colours" % opp)
-		var club: Label = c.find_child("CeremonyClub", true, false)
+		var club: Label = Match.ceremony_club(self, c, true)
 		_check(club != null and club.text == _db.club_name(opp), "...with their name (%s)" % (club.text if club != null else "missing"))
 		_check(_feel.moved.has("pc_sweep") and _feel.moved.has("pc_settle"), "...played in full (%s)" % str(_feel.moved))
 	scene.queue_free()
@@ -645,15 +649,15 @@ func _test_hub_sim_path() -> void:
 	hub.call("_after_sim")
 	await _settle()
 	var c := _ceremony(hub)
-	_check(c != null and (c.get("heard") as Array).has("siren") and hub.find_child("RoundResults", true, false) == null,
+	_check(c != null and (c.get("heard") as Array).has("siren") and Hub.round_results(self, hub, true) == null,
 			"The hub's Grand Final: the ceremony first, with the siren (%s)" % (str(c.get("heard")) if c != null else "none"))
 	if c != null:
-		var why: String = await Tap.tap(c.find_child("CeremonyContinue", true, false))
+		var why: String = await Tap.tap(Match.ceremony_continue(self, c, true))
 		await _settle()
-		_check(why == "" and _ceremony(hub) == null and hub.find_child("RoundResults", true, false) != null,
+		_check(why == "" and _ceremony(hub) == null and Hub.round_results(self, hub, true) != null,
 				"...then Continue opens the week's results (%s)" % why)
 	# Back leaves it the same way.
-	var rr := hub.find_child("RoundResults", true, false)
+	var rr := Hub.round_results(self, hub, true)
 	if rr != null:
 		rr.queue_free()
 		await _settle()
@@ -661,7 +665,7 @@ func _test_hub_sim_path() -> void:
 	await _settle()
 	var took: bool = hub.call("handle_back")
 	await _settle()
-	_check(took and _ceremony(hub) == null and hub.find_child("RoundResults", true, false) != null, "Back on the hub's ceremony opens the results")
+	_check(took and _ceremony(hub) == null and Hub.round_results(self, hub, true) != null, "Back on the hub's ceremony opens the results")
 	hub.queue_free()
 	await _settle()
 
@@ -670,7 +674,7 @@ func _test_hub_sim_path() -> void:
 func _test_gf_draw_none() -> void:
 	var scene := _open_match(_gf([10, 5], [10, 5], {"replay_due": true}))
 	await _wait(1.2)
-	var ft: Control = scene.find_child("FullTime", true, false)
+	var ft: Control = Match.full_time(self, scene, true)
 	var played := false
 	for tag in _feel.moved:
 		if str(tag).begins_with("ft_") and str(tag) != "ft_still":

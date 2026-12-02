@@ -6,6 +6,11 @@ const Ovr := preload("res://tests/ovr.gd")
 ## a captaincy vacancy, backing a young player, a captaincy review, read from
 ## real state; one per week, kept through save/load; on in every career.
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+const List := preload("res://tests/screens/list.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var _state: Node
 var _router: Node
 var _db: Node
@@ -329,7 +334,7 @@ func _test_hub_row() -> void:
 	_router.go("hub")
 	for i in range(8):
 		await process_frame
-	var bc := current_scene.find_child("BigCall", true, false)
+	var bc := Hub.big_call(self, null, true)
 	_check(bc != null, "The Hub shows the big call row")
 	if bc != null:
 		_check(str((bc as Button).tooltip_text) == str(WC.big_call(_state).get("text", "")),
@@ -339,15 +344,15 @@ func _test_hub_row() -> void:
 		for it in WC.items(_state):
 			if not bool(it["done"]):
 				open_jobs += 1
-		var head := current_scene.find_child("WeekJobsHead", true, false) as Label
+		var head := Hub.week_jobs_head(self, null, true) as Label
 		_check(WC.left(_state) == open_jobs + 1 and head != null and head.text.ends_with("%d to do" % (open_jobs + 1)),
 				"The Hub counts the open big call with the jobs (%s)" % (head.text if head != null else "no head"))
 		# A real finger on the call reaches its screen (row 51).
 		var route := str(WC.big_call(_state).get("route", ""))
 		var size := root.size
 		root.size = Vector2i(390, 844)
-		await Tap.steady(current_scene.find_child("BigCall", true, false) as Control)
-		var why: String = await Tap.tap(current_scene.find_child("BigCall", true, false) as Control)
+		await Tap.steady(Hub.big_call(self, null, true) as Control)
+		var why: String = await Tap.tap(Hub.big_call(self, null, true) as Control)
 		for i in range(8):
 			await process_frame
 		_check(why == "" and route != "" and _router.current() == route, "Phone: a tap on the big call opens its screen (%s)" % why)
@@ -422,8 +427,8 @@ func _test_promise_shows_on_list() -> void:
 		_router.go("hub")
 		for i in range(8):
 			await process_frame
-		var sheet := current_scene.find_child("EventSheet", true, false)
-		var btn := sheet.find_child("Event_%d" % pick, true, false) as Control if sheet != null else null
+		var sheet := Hub.event_sheet(self, null, true)
+		var btn := Sheets.event_choice(self, pick, sheet, true) as Control if sheet != null and pick >= 0 else null
 		await Tap.steady(btn)
 		var why: String = (await Tap.tap(btn)) if btn != null else "no answer button"
 		for i in range(4):
@@ -431,7 +436,7 @@ func _test_promise_shows_on_list() -> void:
 		_router.go("list")
 		for i in range(8):
 			await process_frame
-		var board := current_scene.find_child("Best22Board", true, false)
+		var board := List.best22_board(self, null, true)
 		var on := false
 		if board != null:
 			var shown: Dictionary = board.get("_side")

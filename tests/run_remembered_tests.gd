@@ -10,6 +10,10 @@ const Tap := preload("res://tests/tap.gd")
 const Ran := preload("res://tests/functions_ran.gd")
 const SUITE_SEED := 7741
 
+## The screens' controls, by name, in one place (tests/screens).
+const Selection := preload("res://tests/screens/selection.gd")
+const Stats := preload("res://tests/screens/stats.gd")
+
 var _checks := 0
 var _failures: Array = []
 var _gs: Node
@@ -181,7 +185,7 @@ func _test_selection_drop_taps() -> void:
 	await _settle()
 	var ui: Node = current_scene
 	var ins := []
-	for c in ui.find_child("NotSelected", true, false).get_children():
+	for c in Selection.not_selected(self, ui, true).get_children():
 		if c is Button and load("res://scripts/sim/Ratings.gd").available(_gs.list_player(str(c.get_meta("id")))):
 			ins.append(str(c.get_meta("id")))
 	_check(ins.size() >= 2, "Two players off the side to bring in (%d)" % ins.size())
@@ -196,8 +200,8 @@ func _test_selection_drop_taps() -> void:
 	var why_b: String = await Tap.tap(_grid_card(ui, ins[0]))
 	await _settle()
 	ui = current_scene
-	var mem := ui.find_child("BuilderRemembered", true, false) as Label
-	var hint := ui.find_child("BuilderHint", true, false) as Label
+	var mem := Selection.remembered(self, ui, true) as Label
+	var hint := Selection.hint(self, ui, true) as Label
 	_check(why_a == "" and why_b == "" and not (_gs.my_selection()["FWD"] as Array).has(star_id),
 			"Two taps leave him out (%s, %s)" % [why_a, why_b])
 	_check(hint != null and hint.text.ends_with("comes in for %s." % star_name),
@@ -216,7 +220,7 @@ func _test_selection_drop_taps() -> void:
 	await _pull_up(current_scene)
 	await Tap.tap(_grid_card(current_scene, ins[1]))
 	await _settle()
-	_check(current_scene.find_child("BuilderRemembered", true, false) == null,
+	_check(Selection.remembered(self, null, true) == null,
 			"Nothing remembered about the man left out: no line")
 	# Two men on the field swapping places drop no one.
 	var a := _spot_of(current_scene, str(_gs.current_side()["DEF"][0]))
@@ -226,14 +230,14 @@ func _test_selection_drop_taps() -> void:
 	# The first tap rebuilds the oval: find the second man again.
 	await Tap.tap(_spot_of(current_scene, b_id))
 	await _settle()
-	_check(current_scene.find_child("BuilderRemembered", true, false) == null,
+	_check(Selection.remembered(self, null, true) == null,
 			"A swap on the field leaves no one out: no line")
 	_router.handle_back(true)
 	await _settle()
 
 
 func _spot_of(ui: Node, id: String) -> Control:
-	for c in ui.find_children("Spot_*", "Button", true, false) + ui.find_children("BenchSpot_*", "Button", true, false):
+	for c in Selection.spots(self, ui, true) + Selection.bench_spots(self, ui, true):
 		if str(c.get_meta("id", "")) == id:
 			return c
 	return null
@@ -241,16 +245,16 @@ func _spot_of(ui: Node, id: String) -> Control:
 
 ## A real tap on the phone list's pull, unless it is already up. "" when done.
 func _pull_up(ui: Node) -> String:
-	var tb: Node = ui.find_child("TeamBuilder", true, false)
+	var tb: Node = Selection.builder(self, ui, true)
 	if tb == null or tb.is_raised():
 		return ""
-	var why: String = await Tap.tap(ui.find_child("ListPull", true, false))
-	await Tap.steady(ui.find_child("ListSheet", true, false))
+	var why: String = await Tap.tap(Selection.list_pull(self, ui, true))
+	await Tap.steady(Selection.list_sheet(self, ui, true))
 	return why
 
 
 func _grid_card(ui: Node, id: String) -> Control:
-	for c in ui.find_child("NotSelected", true, false).get_children():
+	for c in Selection.not_selected(self, ui, true).get_children():
 		if str(c.get_meta("id", "")) == id:
 			return c
 	return null
@@ -268,10 +272,10 @@ func _test_coach_ledger_empty() -> void:
 	var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 	root.add_child(s)
 	await _settle()
-	_check(s.find_child("CoachRecordEmpty", true, false) != null, "No season finished: the record says when it starts")
-	_check(s.find_child("DrafteesEmpty", true, false) != null and s.find_child("Draftees", true, false) == null,
+	_check(Stats.coach_record_empty(self, s, true) != null, "No season finished: the record says when it starts")
+	_check(Stats.draftees_empty(self, s, true) != null and Stats.draftees(self, s, true) == null,
 			"No draftee honoured yet: an honest line, no rows")
-	_check(s.find_child("VerdictsEmpty", true, false) != null, "No verdict yet: the board's first comes at season's end")
+	_check(Stats.verdicts_empty(self, s, true) != null, "No verdict yet: the board's first comes at season's end")
 	s.queue_free()
 	await _settle()
 
@@ -281,13 +285,13 @@ func _open_coach() -> Control:
 	var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 	root.add_child(s)
 	await _settle()
-	var tab := s.find_child("Section_coach", true, false) as Control
+	var tab := Stats.section_tab(self, "coach", s, true) as Control
 	# Measured before the tap: the tap rebuilds the row.
 	var end := tab.get_global_rect().end.x if tab != null else 9999.0
-	_check(end <= 391.0 and s.find_child("SectionStrip", true, false) == null,
+	_check(end <= 391.0 and Stats.section_strip(self, s, true) == null,
 			"Six tabs share one row on a phone, Coach whole (ends at %.1f)" % end)
 	await _settle(20)
-	tab = s.find_child("Section_coach", true, false) as Control
+	tab = Stats.section_tab(self, "coach", s, true) as Control
 	var before := "win %s, tab %s, valid %s" % [str(root.size), str(tab.get_global_rect()) if tab != null else "-",
 			str(is_instance_valid(tab))]
 	var why: String = await Tap.tap(tab) if tab != null else "no Coach tab"
@@ -296,7 +300,7 @@ func _open_coach() -> Control:
 		var hov := root.gui_get_hovered_control()
 		why += "; %s; hovered %s; dragging %s; tab now valid %s" % [before, hov.get_path() if hov != null else "none",
 				str(root.gui_is_dragging()), str(is_instance_valid(tab))]
-	_check(why == "" and s.find_child("StatsCoach", true, false) != null, "A finger on Coach opens the ledger (%s)" % why)
+	_check(why == "" and Stats.section(self, "coach", s, true) != null, "A finger on Coach opens the ledger (%s)" % why)
 	return s
 
 
@@ -338,38 +342,38 @@ func _test_coach_ledger_taps() -> void:
 	]
 	root.size = Vector2i(390, 844)
 	var s := await _open_coach()
-	var rows: Array = s.find_child("Draftees", true, false).get_children() if s.find_child("Draftees", true, false) != null else []
+	var rows: Array = Stats.draftees(self, s, true).get_children() if Stats.draftees(self, s, true) != null else []
 	var names: Array = rows.map(func(r): return str(r.name))
 	_check(names == ["Draftee_" + a_id, "Draftee_gone_1"],
 			"Only your draftees, the latest honour first; not the club's earlier pick or a player drafted elsewhere (%s)" % str(names))
 	if rows.size() == 2:
-		var won := (rows[0].find_child("Honours", true, false) as Label).text
-		var how := (rows[0].find_child("Drafted", true, false) as Label).text
+		var won := (Stats.draftee_honours(self, rows[0], true) as Label).text
+		var how := (Stats.draftee_drafted(self, rows[0], true) as Label).text
 		var medal: String = load("res://scripts/core/BestAndFairest.gd").award_name("MEL")
 		_check(won == "%s %d  ·  All-Australian %d" % [medal, year - 1, year - 2],
 				"His honours with their years (%s)" % won)
 		_check(how == "Pick 7, %d national draft." % (year - 3), "How you drafted him (%s)" % how)
-		var gone_name := (rows[1].find_child("Name", true, false) as Label).text
+		var gone_name := (Stats.name_label(self, rows[1], true) as Label).text
 		_check(gone_name == "Sam Kelly" and not (rows[1] is Button),
 				"A draftee who has left the game stays, by the name he left with, with no profile to open (%s)" % gone_name)
 		for r in rows:
 			_check((r as Control).get_global_rect().end.x <= 390.5, "%s fits a phone" % r.name)
 		var why: String = await Tap.tap(rows[0])
 		await _settle()
-		_check(why == "" and s.find_child("PlayerProfile", true, false) != null,
+		_check(why == "" and Stats.player_profile(self, s, true) != null,
 				"A finger on a draftee opens his profile (%s)" % why)
 		s.handle_back()
 		await _settle()
-	var v: Node = s.find_child("Verdicts", true, false)
+	var v: Node = Stats.verdicts(self, s, true)
 	var years: Array = v.get_children().map(func(r): return str(r.name)) if v != null else []
 	_check(years == ["Verdict_%d" % (year - 1), "Verdict_%d" % (year - 2), "Verdict_%d" % (year - 3)],
 			"The board's verdict for every season, newest first (%s)" % str(years))
 	if v != null and v.get_child_count() == 3:
 		var top: Node = v.get_child(0)
-		_check((top.find_child("Said", true, false) as Label).text == "The board is delighted."
-				and (top.find_child("Goal", true, false) as Label).text == "Finish in the top four: finished 1st, goal met.",
+		_check((Stats.verdict_said(self, top, true) as Label).text == "The board is delighted."
+				and (Stats.verdict_goal(self, top, true) as Label).text == "Finish in the top four: finished 1st, goal met.",
 				"Each verdict says what the board said and the goal it judged")
-	var rec := s.find_child("CoachRecordLine", true, false) as Label
+	var rec := Stats.coach_record_line(self, s, true) as Label
 	_check(rec != null and rec.text.replace("\u00a0", " ") == "3 seasons  ·  43-26-0  ·  finals once  ·  1 premiership",
 			"Your record in one line (%s)" % (rec.text if rec != null else "none"))
 	s.queue_free()

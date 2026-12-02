@@ -5,6 +5,9 @@ extends SceneTree
 ## the panel splits only when those facts pull different ways, and the match
 ## preview shows it under the line against line, readable on a narrow phone.
 
+## The screens' controls, by name, in one place (tests/screens).
+const MatchPreview := preload("res://tests/screens/match_preview.gd")
+
 var _state: Node
 var _checks := 0
 var _failures: Array[String] = []
@@ -120,15 +123,15 @@ func _test_preview_shows_tips(size: Vector2i) -> void:
 	for i in range(8):
 		await process_frame
 	var pv: Node = current_scene
-	var box: Control = pv.find_child("Tips", true, false) if pv != null else null
+	var box: Control = MatchPreview.tips(self, pv, true) if pv != null else null
 	_check(box != null, "The match preview shows the tips at %s" % str(size))
 	if box == null:
 		return
-	var h2h: Control = pv.find_child("HeadToHead", true, false)
+	var h2h: Control = MatchPreview.head_to_head(self, pv, true)
 	_check(h2h != null and h2h.get_parent() == box.get_parent() and box.get_index() > h2h.get_index(),
 			"The tips sit under the line against line, on the same page")
 	var m: Dictionary = load("res://scripts/ui/MatchKickoff.gd").upcoming_match()
-	var rows := box.find_children("Tip_*", "Control", true, false)
+	var rows := MatchPreview.tip_rows(self, box)
 	_check(rows.size() == 5, "Five tips (%d)" % rows.size())
 	var count := {}
 	var page_w := float(size.x)
@@ -136,7 +139,7 @@ func _test_preview_shows_tips(size: Vector2i) -> void:
 		var pick := str(r.get_meta("pick"))
 		count[pick] = int(count.get(pick, 0)) + 1
 		_check(pick == str(m["home"]) or pick == str(m["away"]), "Each tip is one of the two clubs")
-		var said: Label = r.find_child("TipPick", true, false)
+		var said: Label = MatchPreview.tip_pick(self, r, true)
 		_check(said != null and said.text == "%s by %d" % [db.club_short(pick), int(r.get_meta("margin"))],
 				"The pick reads like a tipping panel: %s" % (said.text if said != null else "none"))
 		var rect: Rect2 = (r as Control).get_global_rect()
@@ -144,7 +147,7 @@ func _test_preview_shows_tips(size: Vector2i) -> void:
 		if said != null:
 			_check(said.get_global_rect().end.x <= page_w + 0.5 and said.get_line_count() == 1,
 					"The pick stays on one line inside the screen")
-	var head: Label = box.find_child("TipsHeadline", true, false)
+	var head: Label = MatchPreview.tips_headline(self, box, true)
 	var top := ""
 	for c in count:
 		if top == "" or int(count[c]) > int(count[top]):

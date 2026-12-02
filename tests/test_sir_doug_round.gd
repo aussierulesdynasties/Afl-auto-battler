@@ -9,6 +9,10 @@ extends RefCounted
 const SEED := 7501
 const CLUB := "ESS"
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+const Stats := preload("res://tests/screens/stats.gd")
+
 var failures: Array[String] = []
 var checks := 0
 var root: Window
@@ -225,10 +229,10 @@ func _test_fixture_page() -> void:
 	var fix = load("res://scripts/ui/stats/StatsFixture.gd")
 	load("res://scripts/ui/StatsHubScene.gd").current = "fixture"
 	var s: Control = await _open_fixture(fix, r)
-	var picker: Button = s.find_child("RoundPicker", true, false)
+	var picker: Button = Stats.round_picker(_tree, s, true)
 	_check(picker != null and picker.text == "Round 11", "The fixture is on Round 11 (%s)" % (picker.text if picker else "-"))
-	var name_l: Label = s.find_child("SirDougRoundName", true, false)
-	var blurb: Label = s.find_child("SirDougRoundBlurb", true, false)
+	var name_l: Label = Stats.sir_doug_name(_tree, s, true)
+	var blurb: Label = Stats.sir_doug_blurb(_tree, s, true)
 	_check(name_l != null and name_l.text == "Sir Doug Nicholls Round", "Round 11's fixture page names the round")
 	_check(blurb != null and blurb.text.contains("Aboriginal and Torres Strait Islander"), "...with its one factual line")
 	_check(name_l != null and blurb != null and _inside(name_l, 390) and _inside(blurb, 390)
@@ -237,7 +241,7 @@ func _test_fixture_page() -> void:
 	await _settle()
 	# Round 4: nothing.
 	s = await _open_fixture(fix, 3)
-	_check(s.find_child("SirDougRoundName", true, false) == null and not _labels(s).contains("Sir Doug"),
+	_check(Stats.sir_doug_name(_tree, s, true) == null and not _labels(s).contains("Sir Doug"),
 			"Round 4's page says nothing about it")
 	s.queue_free()
 	await _settle()
@@ -251,7 +255,7 @@ func _test_fixture_page() -> void:
 		resting = [str(m["home"]), str(m["away"])]
 	_check(resting.size() == 2, "Two clubs rest in Round 11 (%s)" % str(resting))
 	s = await _open_fixture(fix, r + 1)
-	var late: Label = s.find_child("SirDougAfterBye", true, false)
+	var late: Label = Stats.sir_doug_after_bye(_tree, s, true)
 	_check(late != null and late.text.begins_with("Sir Doug Nicholls Round after the bye: ") and late.get_line_count() == 1
 			and late.text.contains(GameDB.club_short(str(resting[0]))) and late.text.contains(GameDB.club_short(str(resting[1])))
 			and late.text.contains(" and "),
@@ -269,9 +273,9 @@ func _test_hub_card() -> void:
 	var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	var name_l: Label = hub.find_child("SirDougContext", true, false)
+	var name_l: Label = Hub.sir_doug_context(_tree, hub, true)
 	_check(name_l != null and name_l.text == "Sir Doug Nicholls Round", "Your match card names the round in its week")
-	_check(hub.find_child("SirDougBlurb", true, false) == null and not _labels(hub).contains("Yorta Yorta"),
+	_check(Hub.sir_doug_blurb(_tree, hub, true) == null and not _labels(hub).contains("Yorta Yorta"),
 			"...by name only (the factual line is on the fixture page)")
 	_check(name_l != null and _inside(name_l, 390), "It fits a 390-wide phone")
 	hub.queue_free()
@@ -287,7 +291,7 @@ func _test_hub_card() -> void:
 		hub = load("res://scenes/HubScene.tscn").instantiate()
 		root.add_child(hub)
 		await _settle()
-		_check(hub.find_child("SirDougContext", true, false) == null, "Round 4's card says nothing about it")
+		_check(Hub.sir_doug_context(_tree, hub, true) == null, "Round 4's card says nothing about it")
 		hub.queue_free()
 		await _settle()
 		return
@@ -307,6 +311,6 @@ func _test_hub_card() -> void:
 	hub = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	_check(hub.find_child("SirDougContext", true, false) == null, "Your Round 12 card does not name the round a second week")
+	_check(Hub.sir_doug_context(_tree, hub, true) == null, "Your Round 12 card does not name the round a second week")
 	hub.queue_free()
 	await _settle()

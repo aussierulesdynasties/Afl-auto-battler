@@ -31,6 +31,12 @@ const SIZES := [
 ## A PC's browser has no phone keyboard: a shorter window is a shorter window.
 const PC_WEB := Vector2i(1280, 720)
 
+## The screens' controls, by name, in one place (tests/screens).
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
+const Forge := preload("res://tests/screens/forge.gd")
+const Selection := preload("res://tests/screens/selection.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var _state: Node
 var _router: Node
 var _db: Node
@@ -208,7 +214,7 @@ func _test_draft(row: Array) -> void:
 	await _settle()
 	ui.call("_select_tab", "pool")
 	await _settle()
-	var finder := func(): return ui.find_child("PlayerSearch", true, false)
+	var finder := func(): return DraftBoard.search(self, ui, true)
 	var field: LineEdit = finder.call()
 	_check(field != null and field.is_visible_in_tree(), "%s: Search players is on the pool" % label)
 	if field == null:
@@ -275,7 +281,7 @@ func _fresh_career() -> void:
 
 
 func _open_club_form() -> void:
-	var b: Button = current_scene.find_child("ForgeCreateClub", true, false)
+	var b: Button = Forge.create_club_button(self, null, true)
 	if b != null:
 		await Tap.tap(b)
 		await _settle()
@@ -284,10 +290,10 @@ func _open_club_form() -> void:
 ## On a phone Team selection's list rests as one line (director, 2026-11-25):
 ## a real tap on its pull brings the search field up with the cards.
 func _pull_list_up() -> void:
-	var pull: Control = current_scene.find_child("ListPull", true, false)
+	var pull: Control = Selection.list_pull(self, null, true)
 	if pull != null and pull.is_visible_in_tree():
 		await Tap.tap(pull)
-		await Tap.steady(current_scene.find_child("ListSheet", true, false))
+		await Tap.steady(Selection.list_sheet(self, null, true))
 
 
 ## A player of your own, his profile, and "Add a nickname".
@@ -304,7 +310,7 @@ func _open_nickname() -> void:
 		return
 	sheet.open(current_scene, p)
 	await _settle()
-	var edit: Button = current_scene.find_child("NicknameEdit", true, false)
+	var edit: Button = Sheets.nickname_edit(self, null, true)
 	if edit != null:
 		await Tap.tap(edit)
 		await _settle()
@@ -335,8 +341,8 @@ func _test_nickname_line(label: String, phone: bool, size: Vector2i) -> void:
 	_state.set_player_nickname(str(p["id"]), "Jeffo")
 	load("res://scripts/ui/PlayerSheet.gd").open(current_scene, p)
 	await _settle()
-	var nl: Label = current_scene.find_child("NicknameText", true, false)
-	var edit: Button = current_scene.find_child("NicknameEdit", true, false)
+	var nl: Label = Sheets.nickname_text(self, null, true)
+	var edit: Button = Sheets.nickname_edit(self, null, true)
 	_check(nl != null and edit != null, "%s nickname: the nickname and its Change button are there" % label)
 	if nl == null or edit == null:
 		return
@@ -345,7 +351,7 @@ func _test_nickname_line(label: String, phone: bool, size: Vector2i) -> void:
 	_check(edit.size.y < 70.0 and edit.size.y >= line, "%s nickname: Change stays button-sized (%.0f high)" % [label, edit.size.y])
 	await Tap.tap(edit)
 	await _settle()
-	var field: LineEdit = current_scene.find_child("NicknameField", true, false)
+	var field: LineEdit = Sheets.nickname_field(self, null, true)
 	_check(field != null and field.visible, "%s nickname: a real tap on Change opens the field" % label)
 	_check(nl.size.y < line * 2.0, "%s nickname: still one line with the field open (%.0f high)" % [label, nl.size.y])
 	_check(edit.text == "Save" and edit.size.y < 70.0, "%s nickname: Save stays button-sized" % label)
@@ -354,16 +360,16 @@ func _test_nickname_line(label: String, phone: bool, size: Vector2i) -> void:
 	await _settle()
 	_check(nl.text == "\"Jeff\"" and not field.visible, "%s nickname: Save keeps the new nickname" % label)
 	# From no nickname, the one you add shows on the profile at once.
-	var old_sheet := current_scene.find_child("PlayerProfile", true, false)
+	var old_sheet := Sheets.profile(self, null, true)
 	if old_sheet != null:
 		old_sheet.queue_free()
 	await _settle()
 	_state.set_player_nickname(str(p["id"]), "")
 	load("res://scripts/ui/PlayerSheet.gd").open(current_scene, p)
 	await _settle()
-	var add: Button = current_scene.find_child("NicknameEdit", true, false)
-	var f2: LineEdit = current_scene.find_child("NicknameField", true, false)
-	var none_yet: Label = current_scene.find_child("NicknameText", true, false)
+	var add: Button = Sheets.nickname_edit(self, null, true)
+	var f2: LineEdit = Sheets.nickname_field(self, null, true)
+	var none_yet: Label = Sheets.nickname_text(self, null, true)
 	_check(add != null and f2 != null and add.text == "Add a nickname" and (none_yet == null or not none_yet.is_visible_in_tree()),
 			"%s nickname: with none, Add a nickname and no empty line" % label)
 	if add == null or f2 == null:
@@ -373,7 +379,7 @@ func _test_nickname_line(label: String, phone: bool, size: Vector2i) -> void:
 	f2.text = "Jeffo"
 	await Tap.tap(add)
 	await _settle()
-	var shown: Label = current_scene.find_child("NicknameText", true, false)
+	var shown: Label = Sheets.nickname_text(self, null, true)
 	_check(shown != null and shown.is_visible_in_tree() and shown.text == "\"Jeffo\"" and add.text == "Change",
 			"%s nickname: one added from none shows on the profile (%s)" % [label, shown.text if shown != null else "no line"])
 

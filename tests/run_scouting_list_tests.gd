@@ -8,6 +8,10 @@ const Ovr := preload("res://tests/ovr.gd")
 const Tap := preload("res://tests/tap.gd")
 const Ran := preload("res://tests/functions_ran.gd")
 
+## The screens' controls, by name, in one place (tests/screens).
+const List := preload("res://tests/screens/list.gd")
+const Scouting := preload("res://tests/screens/scouting.gd")
+
 var _state: Node
 var SL
 var DS
@@ -145,7 +149,7 @@ func _test_screen_real_taps() -> void:
 	var ls: Control = load("res://scenes/ListScene.tscn").instantiate()
 	root.add_child(ls)
 	await _settle()
-	var open := ls.find_child("ScoutingOpen", true, false) as Button
+	var open := List.scouting_link(self, ls, true) as Button
 	_check(open != null and open.size.y >= 44, "My list has a thumb-sized way to the scouting list")
 	if open == null:
 		return
@@ -161,9 +165,9 @@ func _test_screen_real_taps() -> void:
 	var sc: Control = load("res://scenes/ScoutingScene.tscn").instantiate()
 	root.add_child(sc)
 	await _settle()
-	_check(sc.find_child("ScoutListEmpty", true, false) != null, "An empty list says so")
+	_check(Scouting.empty_line(self, sc, true) != null, "An empty list says so")
 	var id := str(_class()[0]["id"])
-	var add := sc.find_child("ClassAdd_" + id, true, false) as Button
+	var add := Scouting.add_button(self, id, sc, true) as Button
 	_check(add != null and add.size.y >= 44, "Each prospect in the class has a thumb-sized Add")
 	if add == null:
 		return
@@ -171,11 +175,11 @@ func _test_screen_real_taps() -> void:
 	_check(missed == "", "Add takes a finger: %s" % missed)
 	await _settle()
 	_check(SL.has(_state, id), "A real tap puts him on the list")
-	_check(sc.find_child("ScoutRow_" + id, true, false) != null, "He shows on your list")
-	_check(sc.find_child("ClassRow_" + id, true, false) == null, "And no longer in the class below")
-	var change := sc.find_child("ScoutChange_" + id, true, false) as Label
+	_check(Scouting.listed_row(self, id, sc, true) != null, "He shows on your list")
+	_check(Scouting.class_row(self, id, sc, true) == null, "And no longer in the class below")
+	var change := Scouting.change_line(self, id, sc, true) as Label
 	_check(change != null and change.text.contains("Listed before Round 1"), "His row says when he was listed")
-	var rem := sc.find_child("ScoutRemove_" + id, true, false) as Button
+	var rem := Scouting.remove_button(self, id, sc, true) as Button
 	_check(rem != null, "A listed prospect has Remove")
 	if rem == null:
 		return
@@ -183,7 +187,7 @@ func _test_screen_real_taps() -> void:
 	_check(missed == "", "Remove takes a finger: %s" % missed)
 	await _settle()
 	_check(not SL.has(_state, id), "A real tap takes him off")
-	_check(sc.find_child("ClassRow_" + id, true, false) != null, "He is back in the class")
+	_check(Scouting.class_row(self, id, sc, true) != null, "He is back in the class")
 	_check(_no_bad_words(sc), "No best, target or should on the screen")
 
 

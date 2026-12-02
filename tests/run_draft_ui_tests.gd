@@ -6,6 +6,11 @@ const Ovr := preload("res://tests/ovr.gd")
 ## Seeded by design: the Draft is built with an explicit seed (12345).
 
 const Tap := preload("res://tests/tap.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Offseason := preload("res://tests/screens/offseason.gd")
+const MainMenu := preload("res://tests/screens/main_menu.gd")
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
+const ClubPick := preload("res://tests/screens/club_pick.gd")
 const VIEWPORTS := [
 	Vector2i(390, 844), Vector2i(844, 390), Vector2i(320, 568),
 	Vector2i(360, 800), Vector2i(430, 932), Vector2i(420, 860), Vector2i(360, 740), Vector2i(768, 1024),
@@ -164,8 +169,8 @@ func _test_board() -> void:
 	ui.call("_on_pick", defender)
 	_check(_state.draft.role_counts()["DEF"] == 1, "Pick updates the user's position count")
 	_check(_state.draft.position_needs()["DEF"] == 5, "Pick updates position needs")
-	var player_row: Control = ui.find_child("Player_*", true, false)
-	var pick_button: Control = ui.find_child("Pick_*", true, false)
+	var player_row: Control = DraftBoard.player_row(self, "*", ui, true)
+	var pick_button: Control = DraftBoard.pick_button(self, "*", ui, true)
 	_check(player_row.mouse_filter == Control.MOUSE_FILTER_PASS,
 			"Player rows pass drags to the scroll container")
 	_check(pick_button.mouse_filter == Control.MOUSE_FILTER_PASS,
@@ -207,7 +212,7 @@ func _test_board() -> void:
 	await _settle()
 	_check(ui.get("_search") == "", "Clear filters resets search")
 	_check(ui.get("_role") == "", "Clear filters resets position")
-	var finish: Button = ui.find_child("StartSeason", true, false)
+	var finish: Button = DraftBoard.start_season_button(self, ui, true)
 	_check(finish.disabled, "Season cannot start before a valid draft is complete")
 	await _t("_test_side_shape", [ui])
 	await _t("_test_pick_keeps_scroll", [ui])
@@ -242,8 +247,8 @@ func _test_start_season_footer() -> void:
 	d.budget = d.spent() - 1000
 	ui.call("_refresh")
 	await _settle()
-	var footer: Label = ui.find_child("UpcomingPicks", true, false)
-	var fin: Button = ui.find_child("StartSeason", true, false)
+	var footer: Label = DraftBoard.upcoming_picks(self, ui, true)
+	var fin: Button = DraftBoard.start_season_button(self, ui, true)
 	_check(not d.is_valid() and fin.disabled, "Setup: over the cap, Start season is off")
 	_check(footer.text.contains("over the salary cap") and not footer.text.contains("ready"),
 			"An invalid list says why: " + footer.text.replace("\n", " / "))
@@ -258,7 +263,7 @@ func _test_start_season_footer() -> void:
 	ui.call("_select_tab", "squad")
 	await _settle()
 	var rel: Button = null
-	for n in ui.find_children("Release_*", "Button", true, false):
+	for n in DraftBoard.release_buttons(self, ui, true):
 		rel = n
 		break
 	_check(rel != null, "A refused list offers Release on My list")
@@ -268,7 +273,7 @@ func _test_start_season_footer() -> void:
 	await _settle()
 	_check(rel_why == "" and d.count() == count_before - 1 and not d.is_finished() and d.is_user_turn() and d.spent() <= d.budget,
 			"A tap on Release returns him to the pool and reopens your pick, under the cap (%s)" % rel_why)
-	_check(fin.disabled and not ui.find_child("UpcomingPicks", true, false).text.contains("over the salary cap"),
+	_check(fin.disabled and not DraftBoard.upcoming_picks(self, ui, true).text.contains("over the salary cap"),
 			"Start season stays off until the list is whole, and the cap reason is gone")
 	d.budget += 1000
 	_check(d.invalid_reason() == "You have %d of %d players." % [d.target_size - 1, d.target_size],
@@ -287,8 +292,8 @@ func _test_start_season_footer() -> void:
 		ui.call("_on_pick", back)
 	ui.call("_select_tab", "pool")
 	await _settle()
-	footer = ui.find_child("UpcomingPicks", true, false)
-	fin = ui.find_child("StartSeason", true, false)
+	footer = DraftBoard.upcoming_picks(self, ui, true)
+	fin = DraftBoard.start_season_button(self, ui, true)
 	var short_def := int((d.position_status()["DEF"] as Dictionary)["short"])
 	_check(d.is_finished() and d.is_valid() and short_def > 0,
 			"Setup: a full list within the cap with no defenders (short %d)" % short_def)
@@ -306,8 +311,8 @@ func _test_start_season_footer() -> void:
 	# Every position covered: ready, and it starts.
 	ui = await _finished_draft(true)
 	d = _state.draft
-	footer = ui.find_child("UpcomingPicks", true, false)
-	fin = ui.find_child("StartSeason", true, false)
+	footer = DraftBoard.upcoming_picks(self, ui, true)
+	fin = DraftBoard.start_season_button(self, ui, true)
 	_check(d.short_positions() == "" and d.is_valid(), "Setup: a list with every position covered")
 	_check(footer.text.begins_with("Our list is ready."), "A covered list says it is ready: " + footer.text.replace("\n", " / "))
 	why = await Tap.tap(fin)
@@ -337,7 +342,7 @@ func _test_search_keyboard() -> void:
 	await _settle()
 	ui.call("_select_tab", "pool")
 	await _settle()
-	var field: LineEdit = ui.find_child("PlayerSearch", true, false)
+	var field: LineEdit = DraftBoard.search(self, ui, true)
 	_check(field != null and field.is_visible_in_tree(), "Search players is on the pool")
 	if field == null:
 		return
@@ -366,7 +371,7 @@ func _test_search_keyboard() -> void:
 	for cycle in range(3):
 		root.size = Vector2i(390, 464)
 		await _settle()
-		_check(ui.find_child("PlayerSearch", true, false) == field and is_instance_valid(field),
+		_check(DraftBoard.search(self, ui, true) == field and is_instance_valid(field),
 				"Keyboard up %d: the search field is the same node" % cycle)
 		_check(is_instance_valid(field) and field.has_focus() and field.text == "van",
 				"Keyboard up %d: focus and text kept" % cycle)
@@ -374,10 +379,10 @@ func _test_search_keyboard() -> void:
 				"Keyboard up %d: layout mode did not flip" % cycle)
 		root.size = Vector2i(390, 844)
 		await _settle()
-		_check(is_instance_valid(field) and ui.find_child("PlayerSearch", true, false) == field and field.has_focus(),
+		_check(is_instance_valid(field) and DraftBoard.search(self, ui, true) == field and field.has_focus(),
 				"Keyboard down %d: same field, still focused" % cycle)
 	# Tap elsewhere: focus leaves, and the screen then follows the window.
-	field = ui.find_child("PlayerSearch", true, false)
+	field = DraftBoard.search(self, ui, true)
 	field.release_focus()
 	await _settle()
 	_check(not field.has_focus(), "Focus leaves the field")
@@ -516,7 +521,7 @@ func _test_intake_combine() -> void:
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var sort: OptionButton = ui.find_child("SortPlayers", true, false)
+	var sort: OptionButton = DraftBoard.sort_picker(self, ui, true)
 	_check(sort != null and sort.get_item_text(0) == "Best scouted"
 			and sort.get_item_text(1) == "Highest upside",
 			"National Draft sorting is phrased as scouting, not hidden truth")
@@ -524,28 +529,28 @@ func _test_intake_combine() -> void:
 	var p: Dictionary = _state.draft.board("", "", "", "overall", true)[0]
 	ui.call("_open_player", str(p["id"]))
 	await _settle()
-	var combine: Label = ui.find_child("CombineHeading", true, false)
+	var combine: Label = DraftBoard.combine_heading(self, ui, true)
 	_check(combine != null and combine.text == "What the scouts saw", "Prospect inspection includes the scouts' Combine read")
-	_check(ui.find_children("Tested_*", "", true, false).size() in [1, 4],
+	_check(DraftBoard.tested_lines(self, ui, true).size() in [1, 4],
 			"...after his Combine results (all four tests, or a line saying he missed testing)")
-	_check(ui.find_children("Combine_*", "", true, false).size() == 4,
+	_check(DraftBoard.combine_reads(self, ui, true).size() == 4,
 			"The Combine stays compact at four scouting reads")
-	var ovr: Control = ui.find_child("DetailOVR", true, false)
-	var pot: Control = ui.find_child("DetailPOT", true, false)
+	var ovr: Control = DraftBoard.detail_ovr(self, ui, true)
+	var pot: Control = DraftBoard.detail_pot(self, ui, true)
 	_check(ovr != null and pot != null
 			and (ovr.get_child(0) as Label).text.contains("-")
 			and (pot.get_child(0) as Label).text.contains("-"),
 			"Prospect OVR and POT are shown as scouting ranges")
-	_check(ui.find_child("DetailAllRatings", true, false) == null
-			and ui.find_child("DetailAttributes", true, false) == null,
+	_check(DraftBoard.detail_all_ratings(self, ui, true) == null
+			and DraftBoard.detail_attributes(self, ui, true) == null,
 			"A prospect cannot reveal the hidden exact attribute sheet")
-	var prod: Label = ui.find_child("DetailProduction", true, false)
+	var prod: Label = DraftBoard.detail_production(self, ui, true)
 	_check(prod != null and prod.text != "", "Junior production remains beside Combine evidence")
-	var note: Label = ui.find_child("CombineNote", true, false)
+	var note: Label = DraftBoard.combine_note(self, ui, true)
 	_check(note != null and note.text.contains("Junior football still counts"),
 			"The screen says testing is one part of the scouts' read, and junior football still counts")
-	var act: Button = ui.find_child("DetailDraft", true, false)
-	var close: Button = ui.find_child("DetailClose", true, false)
+	var act: Button = DraftBoard.detail_draft_button(self, ui, true)
+	var close: Button = DraftBoard.detail_close_button(self, ui, true)
 	var view := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1)
 	_check(act != null and close != null and act.size.y >= 44 and close.size.y >= 44
 			and view.encloses(act.get_global_rect()) and view.encloses(close.get_global_rect()),
@@ -556,7 +561,7 @@ func _test_intake_combine() -> void:
 	ui.call("_select_tab", "picks")
 	await _settle()
 	var picked_entry: Dictionary = _state.draft.pick_details(str(p["id"]))
-	var hist: Control = ui.find_child("HistoryPick_%d" % int(picked_entry["pick"]), true, false)
+	var hist: Control = DraftBoard.history_pick(self, int(picked_entry["pick"]), ui, true)
 	_check(hist != null and hist.tooltip_text.contains("Scouted") and not hist.tooltip_text.contains("$"),
 			"Pick history keeps the selected prospect inside the scouting view")
 	ui.call("_select_tab", "squad")
@@ -616,8 +621,8 @@ func _test_combine_pool() -> void:
 			break
 	ui.call("_open_player", first_id)
 	await _settle()
-	_check(ui.find_children("Tested_*", "", true, false).size() == 4, "A tested prospect's sheet shows all four results")
-	_check(ui.find_child("CombineOpen", true, false) == null and ui.find_child("CombineRow", true, false) == null,
+	_check(DraftBoard.tested_lines(self, ui, true).size() == 4, "A tested prospect's sheet shows all four results")
+	_check(DraftBoard.combine_open_button(self, ui, true) == null and DraftBoard.combine_sort_row(self, ui, true) == null,
 			"The pool has no Combine sort: his results live on his sheet")
 	ui.queue_free()
 	await _settle()
@@ -628,7 +633,7 @@ func _test_combine_pool() -> void:
 func _test_side_shape(ui: Control) -> void:
 	ui.call("_select_tab", "squad")
 	await _settle()
-	_check(_state.draft.count() >= 8 or ui.find_child("SideShape", true, false) == null,
+	_check(_state.draft.count() >= 8 or DraftBoard.side_shape(self, ui, true) == null,
 			"No comparison while the side is too thin to compare")
 	var guard := 0
 	while _state.draft.count() < 8 and guard < 40:
@@ -640,7 +645,7 @@ func _test_side_shape(ui: Control) -> void:
 	ui.call("_refresh")
 	ui.call("_select_tab", "squad")
 	await _settle()
-	var shape: Node = ui.find_child("SideShape", true, false)
+	var shape: Node = DraftBoard.side_shape(self, ui, true)
 	_check(shape != null and shape.get_child_count() == 5,
 			"My list shows the side so far against the league, line by line")
 	if shape != null:
@@ -661,7 +666,7 @@ func _test_projected_row(ui: Control) -> void:
 	ui.set("_role", "MID")
 	ui.call("_show_board")
 	await _settle()
-	var row: Node = ui.find_child("Inspect_" + str(p["id"]), true, false)
+	var row: Node = DraftBoard.inspect_button(self, str(p["id"]), ui, true)
 	var texts := []
 	if row != null:
 		_collect_texts(row, texts)
@@ -696,24 +701,24 @@ func _test_inspect(ui: Control) -> void:
 	var p: Dictionary = rows[0]
 	var before := _snapshot(ui)
 	var picked_before: int = draft.picked.size()
-	var inspect: Button = ui.find_child("Inspect_" + str(p["id"]), true, false)
+	var inspect: Button = DraftBoard.inspect_button(self, str(p["id"]), ui, true)
 	_check(inspect != null and inspect.mouse_filter == Control.MOUSE_FILTER_PASS,
 			"Each board row has an inspect target that still lets the list scroll")
 	inspect.emit_signal("pressed")
 	await _settle()
-	var detail: Control = ui.find_child("PlayerDetail", true, false)
+	var detail: Control = DraftBoard.detail(self, ui, true)
 	_check(detail != null, "Tapping a player row opens his details")
-	var name_l: Label = ui.find_child("DetailName", true, false)
+	var name_l: Label = DraftBoard.detail_name(self, ui, true)
 	_check(name_l != null and name_l.text == _db.player_display_name(p), "The details are that player's")
 	_check(_snapshot(ui) == before and draft.picked.size() == picked_before,
 			"Opening details drafts nobody and leaves filters, cap and order alone")
 	# Identity, ratings and production.
 	var profile = load("res://scripts/sim/PlayerProfile.gd")
-	var type_l: Label = ui.find_child("DetailType", true, false)
+	var type_l: Label = DraftBoard.detail_type(self, ui, true)
 	_check(type_l != null and type_l.text == profile.player_type(p) and type_l.text != "",
 			"An established player shows his type (%s)" % (type_l.text if type_l else "-"))
-	var ovr: Control = ui.find_child("DetailOVR", true, false)
-	var pot: Control = ui.find_child("DetailPOT", true, false)
+	var ovr: Control = DraftBoard.detail_ovr(self, ui, true)
+	var pot: Control = DraftBoard.detail_pot(self, ui, true)
 	# Undrafted in the League Draft: your recruiters' read, as a range.
 	var read: Dictionary = draft.user_view(p)
 	_check(ovr != null and bool(read["scouted"])
@@ -721,11 +726,11 @@ func _test_inspect(ui: Control) -> void:
 			and (ovr.get_child(1) as Label).text == "OVR"
 			and pot != null and (pot.get_child(0) as Label).text.contains(str(int(read["potential"][0]))),
 			"His OVR and POT are your recruiters' read")
-	var prod: Label = ui.find_child("DetailProduction", true, false)
+	var prod: Label = DraftBoard.detail_production(self, ui, true)
 	_check(prod != null and prod.text == str(profile.production(p)["line"]) and prod.text.contains("disposals"),
 			"His real season production is shown (%s)" % (prod.text if prod else "-"))
-	var top := ui.find_children("TopAttr_*", "", true, false)
-	_check(ui.find_child("TopAttributesHead", true, false) != null and not top.is_empty() and top.size() <= 3,
+	var top := Sheets.top_attrs(self, ui, true)
+	_check(Sheets.top_attributes_head(self, ui, true) != null and not top.is_empty() and top.size() <= 3,
 			"His top attributes are listed, three at most (%d)" % top.size())
 	# Durability is one of the director's 16 skills (row 200), so it may be one
 	# of his top three; the full sheet is what stays folded.
@@ -755,7 +760,7 @@ func _test_inspect(ui: Control) -> void:
 		await _settle()
 		var all_there := true
 		for t in load("res://scripts/sim/Traits.gd").of(with_trait):
-			var tl: Label = ui.find_child("Trait_" + str(t), true, false)
+			var tl: Label = DraftBoard.detail_trait(self, str(t), ui, true)
 			if tl == null or tl.text.strip_edges() == "":
 				all_there = false
 		_check(all_there, "Each of his traits is shown and explained in football terms")
@@ -772,9 +777,9 @@ func _test_inspect(ui: Control) -> void:
 			"Rotating with details open keeps them, and the draft, intact")
 	# Full ratings on a portrait phone: readable rows, not one letter a line.
 	var shell_before: Vector2 = (ui.get("_detail") as Control).get_child(0).size
-	ui.find_child("DetailAllRatings", true, false).emit_signal("pressed")
+	DraftBoard.detail_all_ratings(self, ui, true).emit_signal("pressed")
 	await _settle()
-	var attrs: Node = ui.find_child("DetailAttributes", true, false)
+	var attrs: Node = DraftBoard.detail_attributes(self, ui, true)
 	# Four groups, each a heading over its rows (RATING_REBUILD Phase 8).
 	var attr_rows := 0
 	var heads := 0
@@ -789,13 +794,13 @@ func _test_inspect(ui: Control) -> void:
 			if (l as Label).size.y > 30.0 or (l as Label).size.x < 20.0:
 				readable = false
 	_check(readable, "Full ratings lists every attribute on one readable line each")
-	ui.find_child("DetailAllRatings", true, false).emit_signal("pressed")
+	DraftBoard.detail_all_ratings(self, ui, true).emit_signal("pressed")
 	await _settle()
-	_check(is_instance_valid(ui.get("_detail")) and ui.find_child("DetailAttributes", true, false) == null
+	_check(is_instance_valid(ui.get("_detail")) and DraftBoard.detail_attributes(self, ui, true) == null
 			and (ui.get("_detail") as Control).get_child(0).size == shell_before,
 			"Hiding them again leaves the details as they were")
-	var act: Button = ui.find_child("DetailDraft", true, false)
-	var close: Button = ui.find_child("DetailClose", true, false)
+	var act: Button = DraftBoard.detail_draft_button(self, ui, true)
+	var close: Button = DraftBoard.detail_close_button(self, ui, true)
 	var view := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1)
 	_check(act != null and close != null and act.size.y >= 44 and close.size.y >= 44
 			and view.encloses(act.get_global_rect()) and view.encloses(close.get_global_rect()),
@@ -810,9 +815,9 @@ func _test_inspect(ui: Control) -> void:
 	# He stays inspectable, but cannot be picked again.
 	ui.call("_open_player", str(p["id"]))
 	await _settle()
-	var status: Label = ui.find_child("DetailStatus", true, false)
+	var status: Label = DraftBoard.detail_status(self, ui, true)
 	_check(status != null and status.text.begins_with("On our list"), "A player you drafted says so")
-	_check(ui.find_child("DetailDraft", true, false) == null, "A drafted player has no Draft button")
+	_check(DraftBoard.detail_draft_button(self, ui, true) == null, "A drafted player has no Draft button")
 	ui.call("_close_player")
 	var rival := {}
 	for entry in draft.pick_history:
@@ -821,22 +826,22 @@ func _test_inspect(ui: Control) -> void:
 			break
 	ui.call("_open_player", str(rival["player_id"]))
 	await _settle()
-	status = ui.find_child("DetailStatus", true, false)
-	var blocked: Label = ui.find_child("DetailBlocked", true, false)
+	status = DraftBoard.detail_status(self, ui, true)
+	var blocked: Label = DraftBoard.detail_blocked(self, ui, true)
 	_check(status != null and status.text == "Pick %d, %s" % [int(rival["pick"]), _db.club_name(str(rival["club"]))],
 			"A rival's pick stays inspectable and shows who took him (%s)" % (status.text if status else "-"))
-	_check(blocked == null and ui.find_child("DetailDraft", true, false) == null,
+	_check(blocked == null and DraftBoard.detail_draft_button(self, ui, true) == null,
 			"...and cannot be drafted again, without repeating where he went")
 	ui.call("_close_player")
 	# The history opens the same details.
 	ui.call("_select_tab", "picks")
 	await _settle()
-	var hist: Button = ui.find_child("HistoryInspect_%d" % int(rival["pick"]), true, false)
+	var hist: Button = DraftBoard.history_inspect(self, int(rival["pick"]), ui, true)
 	_check(hist != null, "Pick history rows can be tapped")
 	if hist != null:
 		hist.emit_signal("pressed")
 		await _settle()
-		var hn: Label = ui.find_child("DetailName", true, false)
+		var hn: Label = DraftBoard.detail_name(self, ui, true)
 		_check(hn != null and hn.text == _db.player_display_name_by_id(str(rival["player_id"]), ""),
 				"Tapping a pick opens that player")
 		ui.call("_close_player")
@@ -852,8 +857,8 @@ func _test_inspect(ui: Control) -> void:
 			break
 	ui.call("_open_player", str(dear["id"]))
 	await _settle()
-	blocked = ui.find_child("DetailBlocked", true, false)
-	act = ui.find_child("DetailDraft", true, false)
+	blocked = DraftBoard.detail_blocked(self, ui, true)
+	act = DraftBoard.detail_draft_button(self, ui, true)
 	_check(blocked != null and blocked.text.contains("salary cap") and act != null and act.disabled,
 			"Out of cap: the Draft button is off and the reason is given")
 	ui.call("_close_player")
@@ -870,7 +875,7 @@ func _test_inspect(ui: Control) -> void:
 			break
 	ui.call("_open_player", str(free["id"]))
 	await _settle()
-	blocked = ui.find_child("DetailBlocked", true, false)
+	blocked = DraftBoard.detail_blocked(self, ui, true)
 	_check(blocked != null and blocked.text.begins_with("Not your pick"), "Between your picks, the details say so")
 	ui.call("_close_player")
 	draft.pick_index = idx
@@ -903,7 +908,7 @@ func _test_inspect(ui: Control) -> void:
 			break
 	ui.call("_open_player", str(non_ruck["id"]))
 	await _settle()
-	blocked = ui.find_child("DetailBlocked", true, false)
+	blocked = DraftBoard.detail_blocked(self, ui, true)
 	_check(blocked != null and blocked.text.contains("every list needs one"), "The ruck rule is given as the reason (%s)" % (blocked.text if blocked else "-"))
 	ui.call("_close_player")
 	draft.club_lists[draft.user_club] = saved
@@ -936,8 +941,8 @@ func _test_pool_controls(ui: Control) -> void:
 	for gone in ["MoreFilters", "OriginClubFilter", "CareerStageFilter", "StyleFilter", "TraitFilter",
 			"AvailableOnly", "CombineOpen", "CombineRow"]:
 		_check(ui.find_child(gone, true, false) == null, "The draft pool has no %s control" % gone)
-	var search: Control = ui.find_child("PlayerSearch", true, false)
-	var sort: OptionButton = ui.find_child("SortPlayers", true, false)
+	var search: Control = DraftBoard.search(self, ui, true)
+	var sort: OptionButton = DraftBoard.sort_picker(self, ui, true)
 	_check(search != null and sort != null and sort.is_visible_in_tree() and sort.get_parent() == search.get_parent(),
 			"Sort sits beside search, always visible")
 	ui.set("_search", "")
@@ -970,8 +975,8 @@ func _test_pool_row(ui: Control) -> void:
 	await _settle()
 	# The row: his age on the facts line, how he plays on its own line, and
 	# both fit a phone.
-	var row: Control = ui.find_child("Player_*", true, false)
-	var kind: Label = row.find_child("Kind_*", true, false) if row != null else null
+	var row: Control = DraftBoard.player_row(self, "*", ui, true)
+	var kind: Label = DraftBoard.kind_line(self, "*", row, true) if row != null else null
 	var texts := []
 	_collect_texts(row, texts)
 	_check(kind != null and kind.text != "" and " ".join(texts).contains(" yo · "),
@@ -984,7 +989,7 @@ func _test_pool_row(ui: Control) -> void:
 	for l in (row.find_children("*", "Label", true, false) if row != null else []):
 		if str((l as Label).text).contains(" yo · "):
 			facts = l
-	var insp: Control = row.find_child("Inspect_*", true, false) if row != null else null
+	var insp: Control = DraftBoard.inspect_button(self, "*", row, true) if row != null else null
 	_check(facts != null and facts.text.contains("$") and facts.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING
 			and facts.get_global_rect().end.x <= float(root.size.x) + 1.0
 			and insp != null and facts.get_global_rect().end.y <= insp.get_global_rect().end.y + 1.0,
@@ -1002,13 +1007,13 @@ func _test_position_filters(ui: Control) -> void:
 	root.size = Vector2i(420, 860)
 	ui.call("_select_tab", "pool")
 	await _settle()
-	var pool: Control = ui.find_child("DraftPool", true, false)
+	var pool: Control = DraftBoard.pool(self, ui, true)
 	for role in ["DEF", "MID", "RUCK", "FWD"]:
-		_check(ui.find_children("Position_" + role, "Button", true, false).size() == 1,
+		_check(DraftBoard.position_filter_list(self, role, ui, true).size() == 1,
 				"One %s card, not two position rows" % role)
-		_check(ui.find_children("Filter_" + role, "Button", true, false).is_empty(),
+		_check(DraftBoard.role_filter_tabs(self, role, ui, true).is_empty(),
 				"No separate %s filter tab" % role)
-		var card: Button = ui.find_child("Position_" + role, true, false)
+		var card: Button = DraftBoard.position_filter(self, role, ui, true)
 		_check(pool.is_ancestor_of(card), "The %s card sits in the draft pool" % role)
 		var words := ""
 		for l in card.find_children("*", "Label", true, false):
@@ -1016,8 +1021,8 @@ func _test_position_filters(ui: Control) -> void:
 		var one_state := ["short ", "need ", "light ", "covered"].filter(func(w): return words.contains(w)).size() == 1
 		_check(words.contains(role + " ") and one_state and not words.contains("can play"),
 				"The %s card shows the count and one state (%s)" % [role, words])
-	var all: Button = ui.find_child("Filter_ALL", true, false)
-	var mid: Button = ui.find_child("Position_MID", true, false)
+	var all: Button = DraftBoard.all_filter(self, ui, true)
+	var mid: Button = DraftBoard.position_filter(self, "MID", ui, true)
 	_check(all != null and all.size.x < mid.size.x, "All is compact beside the position cards")
 	ui.call("_set_role", "")
 	mid.emit_signal("pressed")
@@ -1032,7 +1037,7 @@ func _test_position_filters(ui: Control) -> void:
 	mid.emit_signal("pressed")
 	await _settle()
 	_check(ui.get("_role") == "", "Tapping the chosen card again shows everyone")
-	ui.find_child("Position_FWD", true, false).emit_signal("pressed")
+	DraftBoard.position_filter(self, "FWD", ui, true).emit_signal("pressed")
 	await _settle()
 	all.emit_signal("pressed")
 	await _settle()
@@ -1045,7 +1050,7 @@ func _test_position_filters(ui: Control) -> void:
 	ui.call("_select_tab", "pool")
 	ui.call("_set_role", "MID")
 	await _settle()
-	var all_phone: Button = ui.find_child("Filter_ALL", true, false)
+	var all_phone: Button = DraftBoard.all_filter(self, ui, true)
 	_check(all_phone != null and all_phone.size.x >= 44.0 and all_phone.size.y >= 44.0,
 			"All is at least 44 x 44 px on a phone (%s)" % (str(all_phone.size) if all_phone != null else "missing"))
 	var all_why: String = await Tap.tap(all_phone)
@@ -1064,7 +1069,7 @@ func _check_layout(ui: Control, label: String) -> void:
 		var node: Control = ui.find_child(node_name, true, false)
 		if node != null and node.is_visible_in_tree():
 			_check(viewport.grow(1).encloses(node.get_global_rect()), label + ": " + node_name + " fits")
-	for card in ui.find_children("Position_*", "Button", true, false):
+	for card in DraftBoard.position_filter_buttons(self, ui, true):
 		for text in card.find_children("*", "Label", true, false):
 			_check(card.get_global_rect().grow(1).encloses(text.get_global_rect()),
 					label + ": position text stays inside its card")
@@ -1090,7 +1095,7 @@ func _test_pick_keeps_scroll(ui: Control) -> void:
 	await _settle()
 	var view: Rect2 = sc.get_global_rect()
 	var pick: Button = null
-	for b in ui.find_children("Pick_*", "Button", true, false):
+	for b in DraftBoard.pick_buttons(self, ui, true):
 		var r: Rect2 = (b as Control).get_global_rect()
 		if not (b as Button).disabled and r.position.y > view.position.y + 20 and r.end.y < view.end.y - 20:
 			pick = b
@@ -1162,9 +1167,9 @@ func _test_stage() -> void:
 			root.add_child(ui)
 			ui.call("_on_club_chosen", club)
 			await _settle()
-			var stage: Control = ui.find_child("DraftStage", true, false)
-			var hung: Control = stage.find_child("DraftGuernsey", true, false) if stage != null else null
-			var marker: Control = hung.find_child("ClubMarker", true, false) if hung != null else null
+			var stage: Control = DraftBoard.stage(self, ui, true)
+			var hung: Control = DraftBoard.guernsey(self, stage, true) if stage != null else null
+			var marker: Control = DraftBoard.club_marker(self, hung, true) if hung != null else null
 			# The PC layout's clock is one line (row 171, board A), its guernsey sized to the line.
 			var want := 24.0 if bool(ui.get("_pc")) else (64.0 if sz.x >= 760 else 53.0)
 			_check(marker != null and marker.size.x >= want and is_equal_approx(marker.size.x, marker.size.y),
@@ -1175,7 +1180,7 @@ func _test_stage() -> void:
 				continue
 			_check(stage.find_children("*", "TextureRect", true, false).is_empty() and hung.get_child_count() == 1,
 					"%s: the guernsey is on its own: no hanger and no lectern" % tag)
-			var crest = hung.find_child("ClubMarker", true, false)
+			var crest = DraftBoard.club_marker(self, hung, true)
 			var on_clock := str(_state.draft.current_club())
 			var kit_cols: Dictionary = _db.club_guernsey(on_clock)
 			_check(crest != null and str(crest.code) == on_clock and (crest.primary as Color).is_equal_approx(kit_cols["base"])
@@ -1204,7 +1209,7 @@ func _test_stage() -> void:
 						and lab.get_theme_font("font").get_multiline_string_size(lab.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lab.get_theme_font_size("font_size")).x > lab.size.x + 0.5:
 					whole = false
 			_check(whole and quiet, "%s: the guernsey sits on the live board, takes no tap, and the words beside it are whole" % tag)
-			var back: Button = ui.find_child("BackToMenu", true, false)
+			var back: Button = DraftBoard.back_to_menu_button(self, ui, true)
 			if not bool(ui.get("_pc")):
 				_check(back != null and back.size.x >= 44.0 and back.size.y >= 44.0, "%s: the back button is still a thumb wide and tall" % tag)
 			else:
@@ -1214,8 +1219,8 @@ func _test_stage() -> void:
 					back.pressed.disconnect(c["callable"])
 				var why: String = await Tap.tap(back)
 				_check(why == "", "%s: a real tap still reaches the back button beside the title (%s)" % [tag, why])
-				var status: Label = ui.find_child("DraftStatus", true, false)
-				var cap: Label = ui.find_child("SalaryCap", true, false)
+				var status: Label = DraftBoard.status(self, ui, true)
+				var cap: Label = DraftBoard.salary_cap(self, ui, true)
 				_check(status != null and status.text != "" and cap != null and cap.text.contains("Cap left"),
 						"%s: who is on the clock and the cap left are said on the board" % tag)
 			ui.queue_free()
@@ -1228,8 +1233,8 @@ func _test_stage() -> void:
 	root.add_child(plain)
 	plain.call("_on_club_chosen", "FRE")
 	await _settle()
-	var plain_stage: Control = plain.find_child("DraftStage", true, false)
-	_check(plain_stage != null and plain_stage.find_child("ClubMarker", true, false) != null
+	var plain_stage: Control = DraftBoard.stage(self, plain, true)
+	_check(plain_stage != null and DraftBoard.club_marker(self, plain_stage, true) != null
 			and not ResourceLoader.exists("res://assets/ui/models/hanger.png"),
 			"The guernsey needs no picture file, and the hanger's picture is gone from the game")
 	plain.queue_free()
@@ -1264,8 +1269,8 @@ func _test_take_tasmania() -> void:
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var col: Button = ui.find_child("Choose_COL", true, false)
-	var tile: Button = ui.find_child("Choose_TAS", true, false)
+	var col: Button = ClubPick.tile(self, "COL", ui, true)
+	var tile: Button = ClubPick.tile(self, "TAS", ui, true)
 	_check(col != null and tile != null, "The 2026 club choice shows the eighteen and Tasmania")
 	if tile == null:
 		ui.queue_free()
@@ -1280,21 +1285,21 @@ func _test_take_tasmania() -> void:
 	_check(pick.contains("From 2028"), "The card says when they start (%s)" % pick)
 	var why: String = await Tap.tap(tile)
 	await _settle()
-	var sheet: Node = ui.find_child("WaitForClub", true, false)
+	var sheet: Node = ClubPick.wait_sheet(self, ui, true)
 	_check(why == "" and sheet != null and _state.season_year == 2026 and not _state.sim_ahead,
 			"A finger on it opens the sheet and plays nothing (%s)" % why)
-	why = await Tap.tap(ui.find_child("WaitBack", true, false))
+	why = await Tap.tap(ClubPick.wait_back_button(self, ui, true))
 	await _settle()
-	_check(why == "" and ui.find_child("WaitForClub", true, false) == null and not _state.sim_ahead,
+	_check(why == "" and ClubPick.wait_sheet(self, ui, true) == null and not _state.sim_ahead,
 			"Back closes it and you can still choose (%s)" % why)
 	why = await Tap.tap(tile)
 	await _settle()
 	_check(ui.handle_back() and not _state.sim_ahead, "Android Back closes the sheet, not the club choice")
 	await _settle()
-	_check(ui.find_child("WaitForClub", true, false) == null, "The sheet is gone and the clubs are still up")
+	_check(ClubPick.wait_sheet(self, ui, true) == null, "The sheet is gone and the clubs are still up")
 	why = await Tap.tap(tile)
 	await _settle()
-	why += await Tap.tap(ui.find_child("WaitGo", true, false))
+	why += await Tap.tap(ClubPick.wait_go_button(self, ui, true))
 	var guard := 0
 	var skipped := false
 	while _state.my_club != "TAS" and guard < 20000:
@@ -1312,12 +1317,12 @@ func _test_take_tasmania() -> void:
 	_check(why == "" and _state.my_club == "TAS" and _state.season_year == 2027 and _state.draft.intake_mode
 			and _state.draft.user_club == "TAS" and not _state.sim_ahead,
 			"A finger on Take Tasmania plays 2027 and Tasmania are yours at the 2027 draft (%s, %s, %d)" % [why, _state.my_club, _state.season_year])
-	_check(current_scene != null and current_scene.find_child("Choose_COL", true, false) == null,
+	_check(current_scene != null and ClubPick.tile(self, "COL", null, true) == null,
 			"The draft board is up, not the club choice")
 	var router: Node = root.get_node("Router")
 	router.go("main")
 	await _settle()
-	var cont: Button = current_scene.find_child("ResumeCareer", true, false)
+	var cont: Button = MainMenu.resume_button(self, true)
 	_check(cont != null, "The title offers Continue")
 	if cont != null:
 		why = await Tap.tap(cont)
@@ -1351,17 +1356,17 @@ func _test_league_draft_stays_instant() -> void:
 	await _settle()
 	var draft = _state.draft
 	var at: int = draft.pick_history.size()
-	var pick_me: Button = ui.find_child("PickForMe", true, false)
+	var pick_me: Button = DraftBoard.pick_for_me_button(self, ui, true)
 	if pick_me != null:
 		var why: String = await Tap.tap(pick_me)
 		_check(why == "", "A finger's tap reaches Pick for me in the League Draft (%s)" % why)
 		if why != "":
 			pick_me.emit_signal("pressed")
 	await _settle()
-	var status: Label = ui.find_child("DraftStatus", true, false)
+	var status: Label = DraftBoard.status(self, ui, true)
 	var want: String = "Draft complete" if draft.is_finished() else "Pick %d: %s" % [draft.pick_index + 1, _db.club_name(draft.current_club())]
 	_check(pick_me != null and draft.pick_history.size() > at + 1, "League Draft: Pick for me makes the pick and the rivals follow")
-	_check(ui.find_child("DraftNightStage", true, false) == null and not ui.call("replaying")
+	_check(DraftBoard.night_stage(self, ui, true) == null and not ui.call("replaying")
 			and status != null and status.text == want,
 			"League Draft: no stage and no replay, the board lands at once (%s)" % (status.text if status else "-"))
 	feel.test_motion = false
@@ -1386,10 +1391,10 @@ func _test_rival_why() -> void:
 	root.add_child(ui)
 	ui.call("_on_club_chosen", "FRE")
 	await _settle()
-	_check(ui.find_child("RivalWhyLine", true, false) == null, "No reason line before you have opened anyone")
+	_check(DraftBoard.rival_why_line(self, ui, true) == null, "No reason line before you have opened anyone")
 	var rows: Array = _state.draft.board("", "", "", "overall", true)
 	var wanted: Dictionary = rows[0]
-	var inspect: Button = ui.find_child("Inspect_" + str(wanted["id"]), true, false)
+	var inspect: Button = DraftBoard.inspect_button(self, str(wanted["id"]), ui, true)
 	var why_tap: String = await Tap.tap(inspect)
 	await _settle()
 	_check(why_tap == "" and _state.draft.wanted().has(str(wanted["id"])),
@@ -1398,7 +1403,7 @@ func _test_rival_why() -> void:
 	await _settle()
 	ui.call("_on_pick", rows[1])
 	await _settle()
-	var line: Control = ui.find_child("RivalWhyLine", true, false)
+	var line: Control = DraftBoard.rival_why_line(self, ui, true)
 	var plain := str(line.get_meta("plain", "")) if line != null and line.has_meta("plain") else ""
 	var rival_named := false
 	for c in _state.draft.clubs:
@@ -1485,7 +1490,7 @@ func _test_draft_fit() -> void:
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var lines := ui.find_children("Fit_*", "Label", true, false)
+	var lines := DraftBoard.fit_marks(self, ui, true)
 	var shown_ok := not lines.is_empty()
 	for l in lines:
 		var parts := str(l.name).split("_")
@@ -1503,15 +1508,15 @@ func _test_draft_fit() -> void:
 	_check(ds_lines <= 6, "No more than six Defence and System marks on the board")
 	var target := ""
 	for pid in marked:
-		if (marked[pid] as Array).size() >= 1 and ui.find_child("Inspect_" + str(pid), true, false) != null:
+		if (marked[pid] as Array).size() >= 1 and DraftBoard.inspect_button(self, str(pid), ui, true) != null:
 			target = str(pid)
 			break
-	var inspect: Button = ui.find_child("Inspect_" + target, true, false)
+	var inspect: Button = DraftBoard.inspect_button(self, target, ui, true)
 	var why: String = await Tap.tap(inspect)
 	await _settle()
 	var sheet_ok := why == ""
 	for m in marked.get(target, []):
-		var fl: Label = ui.find_child("DetailFit_" + str(m["arch"]), true, false)
+		var fl: Label = DraftBoard.detail_fit(self, str(m["arch"]), ui, true)
 		sheet_ok = sheet_ok and fl != null and fl.is_visible_in_tree() and fl.text == str(m["text"])
 	_check(sheet_ok, "A real tap on a marked prospect opens his sheet with his marks (%s)" % why)
 	ui.call("_close_player")
@@ -1522,7 +1527,7 @@ func _test_draft_fit() -> void:
 	ui = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var after := ui.find_children("Fit_*", "Label", true, false)
+	var after := DraftBoard.fit_marks(self, ui, true)
 	var follows := not after.is_empty()
 	for l in after:
 		follows = follows and (str(l.name).ends_with("_CC") or str(l.name).ends_with("_GAMB"))
@@ -1548,16 +1553,16 @@ func _test_first_offseason() -> void:
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var tile: Button = ui.find_child("Choose_GEE", true, false)
+	var tile: Button = ClubPick.tile(self, "GEE", ui, true)
 	var scroll: ScrollContainer = _scroll_of(tile) if tile != null else null
 	if scroll != null:
 		scroll.ensure_control_visible(tile)
 	await _settle()
 	var why: String = await Tap.tap(tile)
 	await _settle()
-	var gate: Node = ui.find_child("FirstOffseason", true, false)
+	var gate: Node = DraftBoard.first_offseason(self, ui, true)
 	_check(why == "" and _state.my_club == "GEE" and gate != null and _state.first_offseason == 1
-			and _state.offseason_open() and ui.find_child("DraftWorkspace", true, false) == null,
+			and _state.offseason_open() and DraftBoard.workspace(self, ui, true) == null,
 			"A finger on Geelong opens the 2026 off-season before the draft (%s)" % why)
 	# Bug bash batch F (P1-9; director 2026-11-25, "Greyed, red line"): before
 	# Start the draft, a Combine prospect's Sign is greyed under the red line,
@@ -1581,7 +1586,7 @@ func _test_first_offseason() -> void:
 	var offer: Dictionary = _state.sign_free_agent(str(_state.free_agents[0]["id"]), 1) 			if not _state.free_agents.is_empty() else {}
 	_check(not offer.is_empty() and not str(offer.get("reason", "")).begins_with("Free agency is only open"),
 			"Free agency hears your offer before the draft (%s)" % str(offer))
-	why = await Tap.tap(ui.find_child("FirstOffseasonTrades", true, false))
+	why = await Tap.tap(DraftBoard.first_offseason_trades_button(self, ui, true))
 	await _settle()
 	_check(why == "" and _state.first_offseason == 1 and current_scene != null
 			and str(current_scene.scene_file_path).ends_with("OffseasonScene.tscn"),
@@ -1591,7 +1596,7 @@ func _test_first_offseason() -> void:
 	var draft_ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(draft_ui)
 	await _settle()
-	var start: Node = draft_ui.find_child("FirstOffseasonStart", true, false)
+	var start: Node = DraftBoard.first_offseason_start_button(self, draft_ui, true)
 	_check(start != null and (start as Button).text == "Start the draft",
 			"Back at the draft, the off-season's screen is still up")
 	# Bug bash batch F (M-5; director 2026-11-25, "Football line"): closing the
@@ -1624,8 +1629,8 @@ func _test_first_offseason() -> void:
 			if fa_ids.has(str(p["id"])):
 				signed += 1
 	_check(why == "" and _state.first_offseason == 2 and _state.season == null
-			and not _state.offseason_open() and draft_ui.find_child("FirstOffseason", true, false) == null
-			and draft_ui.find_child("DraftWorkspace", true, false) != null,
+			and not _state.offseason_open() and DraftBoard.first_offseason(self, draft_ui, true) == null
+			and DraftBoard.workspace(self, draft_ui, true) != null,
 			"Start the draft closes the off-season and shows the board (%s)" % why)
 	_check(signed > 0, "Clubs signed free agents in the window (%d)" % signed)
 	var short := 0
@@ -1643,7 +1648,7 @@ func _test_first_offseason() -> void:
 func _sign_waits_for_the_draft(ui: Control) -> void:
 	var picks_before: int = _state.draft.count()
 	var at_before := int(_state.draft.pick_index)
-	var why: String = await Tap.tap(ui.find_child("CombineEntry", true, false))
+	var why: String = await Tap.tap(DraftBoard.combine_button(self, ui, true))
 	await _settle()
 	for n in ["CombineIntroOk"]:
 		var ok := ui.find_child(n, true, false) as BaseButton
@@ -1656,14 +1661,14 @@ func _sign_waits_for_the_draft(ui: Control) -> void:
 	var row: BaseButton = null
 	# The day's best in each test may all be gone; then a test's full results.
 	for attempt in 2:
-		for c in ui.find_children("Prospect_*", "BaseButton", true, false):
+		for c in DraftBoard.combine_prospects(self, ui, true):
 			if (c as BaseButton).is_visible_in_tree() \
 					and not _state.draft.has(str(c.name).trim_prefix("Prospect_")):
 				row = c
 				break
 		if row != null or attempt == 1:
 			break
-		var all_btn := ui.find_child("AllResults_sprint", true, false) as BaseButton
+		var all_btn := DraftBoard.combine_all_results(self, "sprint", ui, true) as BaseButton
 		if all_btn == null:
 			break
 		all_btn.emit_signal("pressed")
@@ -1673,8 +1678,8 @@ func _sign_waits_for_the_draft(ui: Control) -> void:
 		return
 	why = await Tap.tap(row)
 	await _settle()
-	var sign: Button = ui.find_child("DetailDraft", true, false)
-	var line: Label = ui.find_child("DetailBlocked", true, false)
+	var sign: Button = DraftBoard.detail_draft_button(self, ui, true)
+	var line: Label = DraftBoard.detail_blocked(self, ui, true)
 	_check(why == "" and sign != null and sign.is_visible_in_tree() and sign.disabled,
 			"A finger on a prospect opens his sheet with Sign there but greyed (%s)" % why)
 	_check(line != null and line.is_visible_in_tree()
@@ -1689,7 +1694,7 @@ func _sign_waits_for_the_draft(ui: Control) -> void:
 				and _state.first_offseason == 1,
 				"A finger on the greyed Sign picks nobody and the draft has not moved (%d picks, pick %d)" % [
 				_state.draft.count(), int(_state.draft.pick_index)])
-	var close: Button = ui.find_child("DetailClose", true, false)
+	var close: Button = DraftBoard.detail_close_button(self, ui, true)
 	if close != null:
 		await Tap.tap(close)
 		await _settle()
@@ -1771,7 +1776,7 @@ func _test_forge_signings_cost_picks() -> void:
 	if int(plan["open"]) > 0 and fa_id != "":
 		off.call("_open_talks", fa_id, true)
 		await _settle()
-		var cost := off.find_child("FaPickCost", true, false) as Label
+		var cost := Offseason.fa_pick_cost(self, off, true) as Label
 		var want := "Signing him means pick %d passes too." % int((plan["picks"] as Array)[int(plan["open"]) - 1])
 		_check(cost != null and cost.text == want and cost.is_visible_in_tree(),
 				"The offer sheet warns: %s (wanted %s)" % [cost.text if cost != null else "no line", want])
@@ -1781,10 +1786,10 @@ func _test_forge_signings_cost_picks() -> void:
 	ui.call("_end_first_offseason")
 	await _settle()
 	# The recruiters' meeting opens the draft: Done, as a coach would.
-	var done := ui.find_child("MeetingDone", true, false) as Button
+	var done := DraftBoard.meeting_done_button(self, ui, true) as Button
 	var met: String = await Tap.tap(done) if done != null else ""
 	await _settle()
-	_check(met == "" and ui.find_child("DraftMeeting", true, false) == null,
+	_check(met == "" and DraftBoard.meeting(self, ui, true) == null,
 			"Done closes the recruiters' meeting (%s)" % met)
 	d = _state.draft
 	var guard := 0
@@ -1808,29 +1813,29 @@ func _test_forge_signings_cost_picks() -> void:
 	# picks above ran on the draft itself: refresh as the screen does after one.
 	ui.call("_refresh")
 	await _settle()
-	var tab := ui.find_child("Tab_picks", true, false) as Button
+	var tab := DraftBoard.tab(self, "picks", ui, true) as Button
 	var why: String = await Tap.tap(tab) if tab != null else "no Picks tab"
 	await _settle()
 	var called: int = d.pick_history.size() + d.passed_picks.size()
-	tab = ui.find_child("Tab_picks", true, false) as Button   # the tabs are rebuilt on a tap
+	tab = DraftBoard.tab(self, "picks", ui, true) as Button   # the tabs are rebuilt on a tap
 	_check(why == "" and tab != null and tab.text.contains("(%d)" % called),
 			"The Picks tab counts the passes too: %s, %d called (%s)" % [tab.text if tab != null else "-", called, why])
 	var mine_rows := 0
 	for n in passing:
-		var row := ui.find_child("HistoryPassWhy_%d" % int(n), true, false) as Label
+		var row := DraftBoard.history_pass_why(self, int(n), ui, true) as Label
 		if row != null and row.text == "passed: list full":
 			mine_rows += 1
 	# The log pages its rows: the newest come first, so look at every page.
-	var more := ui.find_child("EarlierPicks", true, false)
+	var more := DraftBoard.earlier_picks(self, ui, true)
 	while more != null and mine_rows < passing.size():
 		(more as Button).emit_signal("pressed")
 		await _settle()
 		mine_rows = 0
 		for n in passing:
-			var row := ui.find_child("HistoryPassWhy_%d" % int(n), true, false) as Label
+			var row := DraftBoard.history_pass_why(self, int(n), ui, true) as Label
 			if row != null and row.text == "passed: list full":
 				mine_rows += 1
-		more = ui.find_child("EarlierPicks", true, false)
+		more = DraftBoard.earlier_picks(self, ui, true)
 	_check(mine_rows == passing.size(),
 			"Each of Darwin's passed picks has its row: %d of %d" % [mine_rows, passing.size()])
 	ui.queue_free()
@@ -1857,7 +1862,7 @@ func _test_pick_keeps_rows() -> void:
 		before[str(c.name)] = c.get_instance_id()
 	var pick: Button = null
 	for c in box.get_children():
-		var b := c.find_child("Pick_*", true, false) as Button
+		var b := DraftBoard.pick_button(self, "*", c, true) as Button
 		if b != null and not b.disabled:
 			pick = b
 			break
@@ -1876,7 +1881,7 @@ func _test_pick_keeps_rows() -> void:
 		if before.get(str(row.name), 0) == row.get_instance_id():
 			kept += 1
 			var fresh: Control = ui.call("_player_row", p)
-			var a := row.find_child("Pick_*", true, false) as Button
+			var a := DraftBoard.pick_button(self, "*", row, true) as Button
 			var f := fresh.find_child("Pick_*", true, false) as Button
 			buttons_right = buttons_right and a.text == f.text and a.disabled == f.disabled \
 					and a.tooltip_text == f.tooltip_text and row.tooltip_text == fresh.tooltip_text \
@@ -1887,7 +1892,7 @@ func _test_pick_keeps_rows() -> void:
 	_check(kept > 0 and kept < shown.size(),
 			"A pick keeps the rows still on the board and builds the new ones (%d of %d kept)" % [kept, shown.size()])
 	_check(buttons_right, "A kept row's pick button reads as a freshly built row's would")
-	var tab: Button = ui.find_child("Tab_picks", true, false)
+	var tab: Button = DraftBoard.tab(self, "picks", ui, true)
 	why = await Tap.tap(tab) if tab != null else "no Picks tab"
 	_check(why == "", "A finger's tap reaches the Picks tab (%s)" % why)
 	await _settle()
@@ -1944,7 +1949,7 @@ func _test_rivals_land_a_few_a_frame() -> void:
 	for c in box.get_children():
 		if c.has_meta("pick") and (c as CanvasItem).visible:
 			waiting = waiting and (c.get_meta("pick") as Button).disabled
-	var pick_me: Button = ui.find_child("PickForMe", true, false)
+	var pick_me: Button = DraftBoard.pick_for_me_button(self, ui, true)
 	_check(ui.call("rivals_running") and made < 10 and waiting and pick_me != null and pick_me.disabled,
 			"The tap returns with the rivals still to pick and every button on Wait (%d picks made)" % made)
 	twin.pick(player)
@@ -2013,7 +2018,7 @@ func _test_pc(sz: Vector2i) -> void:
 		var b: Button = ui.find_child(node_name, true, false)
 		_check(b.size.x < 260.0, "%s: %s is sized to its words (%d wide)" % [tag, node_name, int(b.size.x)])
 	var box = ui.get("_board_box")
-	var rows: Array = ui.find_children("Player_*", "PanelContainer", true, false).filter(
+	var rows: Array = DraftBoard.player_rows(self, ui, true).filter(
 			func(r): return (r as Control).is_visible_in_tree())
 	_check(rows.size() >= 8 and rows.size() == int(box.shown),
 			"%s: a page holds %d one-line rows (pager says %d)" % [tag, rows.size(), int(box.shown)])
@@ -2023,30 +2028,30 @@ func _test_pc(sz: Vector2i) -> void:
 		_check(absf((r as Control).size.y - 26.0) < 1.5, "%s: %s is one 26-unit line" % [tag, r.name])
 	# A real tap on the third row puts him on the card.
 	var id := str(rows[2].name).substr(7)
-	var why: String = await Tap.tap(rows[2].find_child("Inspect_*", true, false))
+	var why: String = await Tap.tap(DraftBoard.inspect_button(self, "*", rows[2], true))
 	await _settle()
 	_check(why == "" and str(ui.get("_pc_sel")) == id, "%s: a real tap on a row puts him on the card (%s)" % [tag, why])
-	_check(ui.find_child("Pick_" + id, true, false) != null, tag + ": the card's button is his")
+	_check(DraftBoard.pick_button(self, id, ui, true) != null, tag + ": the card's button is his")
 	# Next, then Previous, with real taps.
 	var first_page := int(box.shown)
-	why = await Tap.tap(ui.find_child("PoolNext", true, false))
+	why = await Tap.tap(DraftBoard.pool_next(self, ui, true))
 	await _settle()
 	_check(why == "" and int(box.first) == first_page, "%s: Next shows the next page (first %d, %s)" % [tag, int(box.first), why])
 	_check(str(ui.get("_pc_sel")) != id, tag + ": the card follows the page")
 	_check(str(ui.get("_board_info").text).contains("%d-" % (first_page + 1)),
 			"%s: the pager line says where we are (%s)" % [tag, ui.get("_board_info").text])
-	why = await Tap.tap(ui.find_child("PoolPrev", true, false))
+	why = await Tap.tap(DraftBoard.pool_prev(self, ui, true))
 	await _settle()
 	_check(why == "" and int(box.first) == 0, "%s: Previous goes back (%s)" % [tag, why])
 	# His sheet, then the card's button drafts him.
-	why = await Tap.tap(ui.find_child("HisSheet", true, false))
+	why = await Tap.tap(DraftBoard.his_sheet_link(self, ui, true))
 	await _settle()
 	_check(why == "" and is_instance_valid(ui.get("_detail")), "%s: His sheet opens his sheet (%s)" % [tag, why])
 	if is_instance_valid(ui.get("_detail")):
 		ui.call("_close_player")
 		await _settle()
 	var sel := str(ui.get("_pc_sel"))
-	var pick: Button = ui.find_child("Pick_" + sel, true, false)
+	var pick: Button = DraftBoard.pick_button(self, sel, ui, true)
 	_check(pick != null and not pick.disabled, "%s: the card's button can draft him (%s)" % [tag, pick.text if pick else "none"])
 	var count_before: int = _state.draft.count()
 	if pick != null and not pick.disabled:
@@ -2058,22 +2063,22 @@ func _test_pc(sz: Vector2i) -> void:
 	await _settle()
 	if bool(ui.get("_pc_small")):
 		# 960: the picks so far are their own stage, two columns across the width.
-		why = await Tap.tap(ui.find_child("Tab_picks", true, false))
+		why = await Tap.tap(DraftBoard.tab(self, "picks", ui, true))
 		await _settle()
 		var pool: Control = ui.get("_pool_panel")
 		var log_box = ui.get("_history_box")
 		_check(why == "" and not pool.is_visible_in_tree() and (log_box as Control).is_visible_in_tree(),
 				"%s: The picks so far is a stage of its own (%s)" % [tag, why])
 		_check(int(log_box.columns) == 2, tag + ": the picks so far run in two columns")
-		why = await Tap.tap(ui.find_child("Tab_pool", true, false))
+		why = await Tap.tap(DraftBoard.tab(self, "pool", ui, true))
 		await _settle()
 		_check(why == "" and pool.is_visible_in_tree(), "%s: Draft pool comes back (%s)" % [tag, why])
-		var latest := ui.find_children("LatestPick_*", "", true, false)
+		var latest := DraftBoard.latest_pick_rows(self, ui, true)
 		_check(not latest.is_empty(), "%s: the latest picks sit under the card (%d)" % [tag, latest.size()])
 		ui.call("_select_tab", "picks")
 		await _settle()
 	var log_rows = ui.get("_history_box")
-	var more: Button = ui.find_child("LogMore", true, false)
+	var more: Button = DraftBoard.log_more_button(self, ui, true)
 	var logged := int(ui.get("_history_total"))
 	_check(logged > 0, "%s: the log has the night's picks (%d)" % [tag, logged])
 	if more != null and more.is_visible_in_tree():

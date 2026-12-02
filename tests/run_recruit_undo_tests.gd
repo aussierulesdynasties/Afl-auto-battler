@@ -14,6 +14,9 @@ const Ran := preload("res://tests/functions_ran.gd")
 ## Every season here starts from a fixed seed (C15), never the clock.
 const SUITE_SEED := 2027
 
+## The screens' controls, by name, in one place (tests/screens).
+const Offseason := preload("res://tests/screens/offseason.gd")
+
 var _state: Node
 var _db: Node
 var _contracts: GDScript
@@ -312,13 +315,13 @@ func _test_undo_by_a_finger() -> void:
 	var scene: Control = load("res://scenes/OffseasonScene.tscn").instantiate()
 	root.add_child(scene)
 	await _settle()
-	_check(scene.find_child("UndoAction", true, false) == null, "No Undo before anything is done")
+	_check(Offseason.undo_button(self, scene, true) == null, "No Undo before anything is done")
 	_state.release_player(id)
 	scene.set("_notice", "%s released." % _db.player_display_name(p))
 	scene.call("_build")
 	await _settle()
-	var b := scene.find_child("UndoAction", true, false) as Button
-	var said := scene.find_child("UndoLastText", true, false)
+	var b := Offseason.undo_button(self, scene, true) as Button
+	var said := Offseason.undo_text(self, scene, true)
 	_check(b != null and said != null, "Undo shows after a delisting")
 	if b == null:
 		scene.queue_free()
@@ -334,16 +337,16 @@ func _test_undo_by_a_finger() -> void:
 	await _settle()
 	_check(_state.list_player(id) == p and _diff(before, _world()).is_empty(),
 			"The tap puts him back on your list exactly as before (%s)" % str(_diff(before, _world())))
-	var notice := scene.find_child("OffseasonNotice", true, false)
+	var notice := Offseason.notice(self, scene, true)
 	var told := _text(notice) if notice != null else "none"
 	_check(told.begins_with("Delisting undone:"), "The notice says the delisting is undone (%s)" % told)
-	_check(scene.find_child("UndoAction", true, false) == null, "Undo is gone once used")
+	_check(Offseason.undo_button(self, scene, true) == null, "Undo is gone once used")
 	# With no notice naming him (another tab), the row says what it undoes.
 	_state.release_player(id)
 	scene.set("_notice", "")
 	scene.call("_build")
 	await _settle()
-	said = scene.find_child("UndoLastText", true, false)
+	said = Offseason.undo_text(self, scene, true)
 	var own := _text(said) if said != null else "none"
 	_check(own.begins_with("We delisted ") and own.contains(_db.player_display_name(p)),
 			"On its own the row names the delisting it undoes (%s)" % own)
@@ -357,7 +360,7 @@ func _test_undo_by_a_finger() -> void:
 		scene.set("_notice", "")
 		scene.call("_build")
 		await _settle()
-		var ub := scene.find_child("UndoAction", true, false) as Button
+		var ub := Offseason.undo_button(self, scene, true) as Button
 		var why2 := "no Undo"
 		if ub != null:
 			why2 = await Tap.tap(ub)

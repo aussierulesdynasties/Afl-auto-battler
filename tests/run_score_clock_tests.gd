@@ -16,6 +16,9 @@ const Tap := preload("res://tests/tap.gd")
 const SUITE_SEED := 2027
 const PHONE := Vector2i(390, 844)
 
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var _checks := 0
 var _failures: Array[String] = []
@@ -67,29 +70,29 @@ func _test_score_and_clock_stay() -> void:
 	var guard := 0
 	while not bool(m.get("_fulltime_shown")) and guard < 60000:
 		guard += 1
-		var box: Node = m.find_child("CoachBox", true, false)
+		var box: Node = Match.coach_box(self, m, true)
 		if box != null:
 			var name := str(breaks[mini(at_break, breaks.size() - 1)])
 			_assert_shown(m, "the break, " + name)
 			# The stats view, opened from the break.
-			var stats: Button = box.find_child("BreakStats", true, false)
+			var stats: Button = Match.break_stats(self, box, true)
 			if stats != null and stats.is_visible_in_tree():
 				await _open_stats(m, stats, name)
 			# A call's sheet over the break (Best so far, from quarter time),
 			# and the stats view from its links.
-			var best: Button = box.find_child("BestSoFarOpen", true, false)
+			var best: Button = Match.best_so_far_open(self, box, true)
 			if best != null and best.is_visible_in_tree():
 				best.emit_signal("pressed")
 				await _settle()
-				var sheet: Node = m.find_child("CallSheet_best", true, false)
+				var sheet: Node = Match.call_sheet(self, "best", m, true)
 				_check(sheet != null, "Best so far opens at %s" % name)
 				_assert_shown(m, "Best so far at " + name)
-				stats = sheet.find_child("BreakStats", true, false) if sheet != null else null
+				stats = Match.break_stats(self, sheet, true) if sheet != null else null
 				if stats != null and stats.is_visible_in_tree():
 					await _open_stats(m, stats, name)
 				m.call("handle_back")
 				await _settle()
-			var start: Button = box.find_child("StartQuarter", true, false)
+			var start: Button = Match.start_button(self, box, true)
 			_check(start != null, "The break at %s can be left" % name)
 			if start == null:
 				break
@@ -99,16 +102,16 @@ func _test_score_and_clock_stay() -> void:
 			if at_break == 1:
 				_assert_shown(m, "live play")
 			continue
-		var card: Node = m.find_child("MomentCard", true, false)
+		var card: Node = Match.moment_card(self, m, true)
 		if card != null:
 			var scene := card.has_meta("scene")
-			var pick: Button = card.find_child("Moment_0", true, false)
+			var pick: Button = Match.moment_answer(self, 0, card, true)
 			if pick != null and not pick.disabled and pick.is_visible_in_tree():
 				_assert_shown(m, "a coach's call (%s)" % ("over its scene" if scene else "card"))
 				pick.emit_signal("pressed")
 				await _settle()
 				continue
-		var replay: Node = m.find_child("BroadcastVignetteOverlay", true, false)
+		var replay: Node = Match.broadcast_overlay(self, m, true)
 		if replay != null:
 			# Two frames in, the replay is drawing; then it is cut short.
 			await process_frame
@@ -124,7 +127,7 @@ func _test_score_and_clock_stay() -> void:
 	_check(bool(m.get("_fulltime_shown")), "The match reaches full time")
 	await _settle()
 	_assert_shown(m, "full time")
-	var tab: Button = m.find_child("ReviewTab_stats", true, false)
+	var tab: Button = Match.review_tab(self, "stats", m, true)
 	_check(tab != null, "Full time has a Stats tab")
 	if tab != null:
 		tab.emit_signal("pressed")
@@ -175,7 +178,7 @@ func _test_stoppage_clock_and_covered_controls(sz: Vector2i) -> void:
 	root.add_child(m)
 	await _settle()
 	var sim = _state.pending_sim
-	var controls: Control = m.find_child("MatchControls", true, false)
+	var controls: Control = Match.match_controls(self, m, true)
 	_check(controls != null, "The match has its play and skip buttons (%s)" % tag)
 	if controls == null:
 		m.queue_free()
@@ -184,7 +187,7 @@ func _test_stoppage_clock_and_covered_controls(sz: Vector2i) -> void:
 	var taps := 0
 	for q in range(1, 5):
 		var at := "%s, %s" % [STOPPAGE_NAMES[q - 1], tag]
-		var box: Node = m.find_child("CoachBox", true, false)
+		var box: Node = Match.coach_box(self, m, true)
 		_check(box != null and sim.current_quarter == q, "The break is up (%s)" % at)
 		if box == null:
 			break
@@ -193,7 +196,7 @@ func _test_stoppage_clock_and_covered_controls(sz: Vector2i) -> void:
 		if q == 3:
 			m.call("_show_break_stats")
 			await _settle()
-			var sheet: Node = m.find_child("BreakStatsSheet", true, false)
+			var sheet: Node = Match.break_stats_sheet(self, m, true)
 			_check(sheet != null, "Match stats opens (%s)" % at)
 			_check_clock(m, STOPPAGES[q - 1], "match stats, " + at)
 			taps += await _check_dead_controls(m, controls, "match stats, " + at)
@@ -201,9 +204,9 @@ func _test_stoppage_clock_and_covered_controls(sz: Vector2i) -> void:
 				_check_player_rows(sheet, "match stats, " + at)
 			m.call("handle_back")
 			await _settle()
-		var why: String = await Tap.tap(m.find_child("StartQuarter", true, false))
+		var why: String = await Tap.tap(Match.start_button(self, m, true))
 		await _settle()
-		_check(why == "" and m.find_child("CoachBox", true, false) == null, "A real tap on Start starts the quarter (%s: %s)" % [at, why])
+		_check(why == "" and Match.coach_box(self, m, true) == null, "A real tap on Start starts the quarter (%s: %s)" % [at, why])
 		var clock: Label = m.get("_clock")
 		_check(clock.text.begins_with("Q") and clock.text.ends_with("'"),
 				"With the ball in play the clock counts minutes (after %s: '%s')" % [at, clock.text])
@@ -221,7 +224,7 @@ func _test_stoppage_clock_and_covered_controls(sz: Vector2i) -> void:
 		_check(is_equal_approx(controls.modulate.a, 1.0) and live.is_empty(),
 				"With no sheet up the play and skip buttons are drawn and take taps (after %s: alpha %.2f, dead %s)" % [
 				at, controls.modulate.a, str(live)])
-		var skip: Button = m.find_child("SkipToBreak", true, false)
+		var skip: Button = Match.skip_to_break_button(self, m, true)
 		if q == 4:
 			skip = null
 			for b in controls.find_children("*", "Button", true, false):
@@ -232,16 +235,16 @@ func _test_stoppage_clock_and_covered_controls(sz: Vector2i) -> void:
 			await _settle()
 		_check(why == "", "A real tap on %s works while the ball is in play (after %s: %s)" % [
 				skip.text if skip != null else "the skip button", at, why])
-	_check(bool(m.get("_fulltime_shown")) and m.find_child("FullTime", true, false) != null, "The match reaches full time (%s)" % tag)
+	_check(bool(m.get("_fulltime_shown")) and Match.full_time(self, m, true) != null, "The match reaches full time (%s)" % tag)
 	_check_clock(m, ["Full time"], "full time, " + tag)
 	taps += await _check_dead_controls(m, controls, "full time, " + tag)
 	# Where a tall sheet's own buttons sit over every one of them (a phone's opening
 	# break) there is no such spot to tap; across the match there are many.
 	_check(taps >= 8, "Covered buttons were tapped where they sit (%s: %d real taps)" % [tag, taps])
-	var tab: Button = m.find_child("ReviewTab_stats", true, false)
+	var tab: Button = Match.review_tab(self, "stats", m, true)
 	var why_tab: String = await Tap.tap(tab)
 	await _settle()
-	var ft: Node = m.find_child("FullTime", true, false)
+	var ft: Node = Match.full_time(self, m, true)
 	_check(why_tab == "" and ft != null, "A real tap opens full time's Stats tab (%s: %s)" % [tag, why_tab])
 	if ft != null:
 		_check_player_rows(ft, "full time Stats, " + tag)
@@ -332,7 +335,7 @@ func _sheet_button_at(m: Control, point: Vector2) -> bool:
 ## The stats' player rows: his name, his figure and the Profile tap each keep
 ## their own room, and the tap stays inside its row.
 func _check_player_rows(sheet: Node, at: String) -> void:
-	var rows := sheet.find_children("BoxPlayer_*", "Button", true, false)
+	var rows := Match.box_players(self, sheet)
 	var seen := 0
 	var bad := []
 	for r in rows:
@@ -368,7 +371,7 @@ func _check_player_rows(sheet: Node, at: String) -> void:
 func _open_stats(m: Control, stats: Button, name: String) -> void:
 	stats.emit_signal("pressed")
 	await _settle()
-	_check(m.find_child("BreakStatsSheet", true, false) != null, "Match stats opens at %s" % name)
+	_check(Match.break_stats_sheet(self, m, true) != null, "Match stats opens at %s" % name)
 	_assert_shown(m, "match stats at " + name)
 	m.call("handle_back")
 	await _settle()

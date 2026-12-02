@@ -9,6 +9,9 @@ extends SceneTree
 const Tap := preload("res://tests/tap.gd")
 const SUITE_SEED := 2027
 
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var _checks := 0
 var _failures: Array[String] = []
@@ -72,13 +75,13 @@ func _test_old_calls_load_and_rotations_are_automatic() -> void:
 	root.add_child(m)
 	await _settle()
 	m.set("_last_tactics", {"main_ruck": anyone, "focus_mid": anyone, "focus_fwd": anyone, "focus_id": anyone, "rotation": "stars"})
-	var box: Node = m.find_child("CoachBox", true, false)
+	var box: Node = Match.coach_box(self, m, true)
 	for gone in ["MainRuckPicker", "RotationPicker", "InterceptorPicker", "SpareMinderPicker"]:
 		_check(m.find_child(gone, true, false) == null, "No %s at the break any more" % gone)
 	for slot in ["focus_mid", "focus_fwd", "focus_def"]:
-		_check(m.find_child("FocusPicker_" + slot, true, false) != null, "A Play through picker for %s at the break" % slot)
-	_check(m.find_child("DefenceSetupPicker", true, false) != null, "One Defensive set-up call in its place")
-	var gw: String = await Tap.tap(box.find_child("StartQuarter", true, false))
+		_check(Match.focus_picker(self, slot, m, true) != null, "A Play through picker for %s at the break" % slot)
+	_check(Match.defence_picker(self, m, true) != null, "One Defensive set-up call in its place")
+	var gw: String = await Tap.tap(Match.start_button(self, box, true))
 	await _settle()
 	var t: Dictionary = sim.tactics[me]
 	_check(gw == "" and not t.has("main_ruck") and not t.has("rotation"),

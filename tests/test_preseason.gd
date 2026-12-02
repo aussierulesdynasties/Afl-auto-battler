@@ -6,6 +6,9 @@ const Ovr := preload("res://tests/ovr.gd")
 ## old and new, and the screens by real taps. Every season here is seeded.
 
 const Tap := preload("res://tests/tap.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const PreSeasonScreen := preload("res://tests/screens/preseason.gd")
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
 const BalanceGate := preload("res://tests/balance_gate.gd")
 const Press := preload("res://tests/preseason_press.gd")
 
@@ -510,7 +513,7 @@ func _test_screens() -> void:
 			and _label(scene, "PreSeasonHero") == "Player meetings",
 			"With a pre-season running, the game opens on the player meetings")
 	_check(_fits(scene, 390.0), "Nothing on the meetings runs off a phone's screen")
-	_check(scene.find_child("PreSeasonTraining", true, false) == null,
+	_check(PreSeasonScreen.training_link(tree, scene, true) == null,
 			"The meetings have no Training button: they set the focus themselves")
 	# Open a player's meeting and set his focus by taps.
 	var p: Dictionary = {}
@@ -519,25 +522,25 @@ func _test_screens() -> void:
 			p = q
 	var pid := str(p["id"])
 	var key := str(GameState.focus_options(p)[1])
-	var row_tap := scene.find_child("MeetTap_" + pid, true, false) as Control
+	var row_tap := PreSeasonScreen.meet_tap(tree, pid, scene, true) as Control
 	await _into_view(tree, row_tap)
 	_check(await _tap(row_tap, "a player's meeting"), "A finger's tap opens a player's meeting")
 	await _frames(tree, 4)
-	var pick := scene.find_child("MeetFocus_" + key, true, false) as Control
+	var pick := PreSeasonScreen.meet_focus(tree, key, scene, true) as Control
 	await _into_view(tree, pick)
 	_check(await _tap(pick, "a stat focus"), "A finger's tap picks his stat focus")
 	await _frames(tree, 4)
 	_check(GameState.stat_focus(p) != key or not GameState.focus_locked(p),
 			"The pick is a draft until the meetings are done")
-	_check(scene.find_child("MeetSheet", true, false) != null,
+	_check(PreSeasonScreen.meet_sheet(tree, scene, true) != null,
 			"His meeting opens in a panel over the page")
-	_check(await _tap(scene.find_child("MeetClose", true, false), "Close"), "A finger's tap closes his meeting")
+	_check(await _tap(PreSeasonScreen.meet_close(tree, scene, true), "Close"), "A finger's tap closes his meeting")
 	await _frames(tree, 4)
 	var said := _label(scene, "MeetSaid_" + pid)
-	_check(scene.find_child("MeetSheet", true, false) == null and scene.find_child("PreSeasonMeetings", true, false) != null
+	_check(PreSeasonScreen.meet_sheet(tree, scene, true) == null and PreSeasonScreen.meetings(tree, scene, true) != null
 			and said == GameState.train_stat_label(key).to_lower(),
 			"Closing it leaves the four lines, his row showing the focus picked (%s)" % said)
-	_check(await _tap(scene.find_child("PreSeasonGo", true, false), "Meetings done"), "A finger's tap finishes the meetings")
+	_check(await _tap(PreSeasonScreen.go_button(tree, scene, true), "Meetings done"), "A finger's tap finishes the meetings")
 	await _frames(tree, 6)
 	scene = tree.current_scene as Control
 	_check(GameState.stat_focus(p) == key and GameState.focus_locked(p) and GameState.preseason_stop() == "plan",
@@ -548,48 +551,48 @@ func _test_screens() -> void:
 			and _label(scene, "PlanRuns_develop") == "2 weeks of running. 5 weeks free for drilling or bonding."
 			and _fits(scene, 390.0),
 			"Each plan says the running it books and the weeks it leaves free (%s)" % _label(scene, "PlanRuns_peak"))
-	var dev := scene.find_child("Plan_develop", true, false) as Control
+	var dev := PreSeasonScreen.plan(tree, "develop", scene, true) as Control
 	await _into_view(tree, dev)
 	_check(await _tap(dev, "Develop"), "A finger's tap picks Develop")
 	await _frames(tree, 4)
-	_check(await _tap(scene.find_child("PreSeasonGo", true, false), "Start training"), "A finger's tap starts training")
+	_check(await _tap(PreSeasonScreen.go_button(tree, scene, true), "Start training"), "A finger's tap starts training")
 	await _frames(tree, 6)
 	scene = tree.current_scene as Control
 	_check(GameState.fitness_plan(CLUB) == "develop" and int(GameState.preseason_entry()["need"]) == 2
 			and GameState.preseason_stop() == "week",
 			"Develop is the season's plan, booking two weeks of running")
 	# Week 1.
-	var go := scene.find_child("PreSeasonGo", true, false) as Button
+	var go := PreSeasonScreen.go_button(tree, scene, true) as Button
 	_check(_label(scene, "PreSeasonHero") == "Week 1 of 8" and go != null and go.disabled
 			and _label(scene, "ActionGain_run") != "" and _label(scene, "ActionCost_bond") != ""
 			and _fits(scene, 390.0),
 			"Week 1 lists the three actions with a Gain and a Cost, and waits for one")
-	_check(await _tap(scene.find_child("ActionTap_drill", true, false), "Game plan drilling"),
+	_check(await _tap(PreSeasonScreen.action(tree, "drill", scene, true), "Game plan drilling"),
 			"A finger's tap picks Game plan drilling")
 	await _frames(tree, 4)
 	scene = tree.current_scene as Control
-	_check(scene.find_child("DrillPicker", true, false) != null and not (scene.find_child("PreSeasonGo", true, false) as Button).disabled
+	_check(PreSeasonScreen.drill_picker(tree, scene, true) != null and not (PreSeasonScreen.go_button(tree, scene, true) as Button).disabled
 			and str(GameState.preseason_next().get("a", "")) == "drill",
 			"Drilling shows the plans to drill, and the week can train")
-	await _tap(scene.find_child("PreSeasonGo", true, false), "Train week 1")
+	await _tap(PreSeasonScreen.go_button(tree, scene, true), "Train week 1")
 	await _frames(tree, 6)
 	scene = tree.current_scene as Control
 	_check(GameState.preseason_week() == 1 and str(_acts()[0]["a"]) == "drill" and _label(scene, "PreSeasonHero") == "Week 2 of 8",
 			"A finger's tap trains week 1 as picked")
 	for i in range(2):
-		await _tap(scene.find_child("ActionTap_run", true, false), "Running")
+		await _tap(PreSeasonScreen.action(tree, "run", scene, true), "Running")
 		await _frames(tree, 4)
-		await _tap(scene.find_child("PreSeasonGo", true, false), "Train the week")
+		await _tap(PreSeasonScreen.go_button(tree, scene, true), "Train the week")
 		await _frames(tree, 6)
 		scene = tree.current_scene as Control
-	_check(GameState.preseason_stop() == "trial" and scene.find_child("TrialStopwatch", true, false) != null
-			and scene.find_child("PreSeasonSummer", true, false) != null,
+	_check(GameState.preseason_stop() == "trial" and PreSeasonScreen.trial_stopwatch(tree, scene, true) != null
+			and PreSeasonScreen.summer(tree, scene, true) != null,
 			"After week 3 the time trial shows, with the summer so far")
-	await _tap(scene.find_child("PreSeasonGo", true, false), "Back to training")
+	await _tap(PreSeasonScreen.go_button(tree, scene, true), "Back to training")
 	await _frames(tree, 6)
 	scene = tree.current_scene as Control
 	_check(GameState.preseason_stop() == "week" and _label(scene, "ActionClosed_run") == "Our booked running is done. No extra running."
-			and scene.find_child("ActionTap_run", true, false) == null,
+			and PreSeasonScreen.action(tree, "run", scene, true) == null,
 			"With the two weeks run, Running says why it is closed and cannot be tapped")
 	# Android Back leaves for the main menu with the career saved.
 	Router.handle_back()
@@ -634,14 +637,14 @@ func _test_meeting_focus() -> void:
 	_check(on.size() == heavy.size() and heavy.all(func(k): return on.has(k)) and desc,
 			"A midfielder is rated on what his position weighs most, heaviest first (%s)" % str(on))
 	var scene: Control = await _open(tree)
-	var row_tap := scene.find_child("MeetTap_" + pid, true, false) as Control
+	var row_tap := PreSeasonScreen.meet_tap(tree, pid, scene, true) as Control
 	await _into_view(tree, row_tap)
 	_check(await _tap(row_tap, "a midfielder's meeting"), "A finger's tap opens a midfielder's meeting on a PC")
 	await _frames(tree, 6)
 	var bold_ok := true
 	var seen := 0
 	for key in GameState.focus_options(p):
-		var b := scene.find_child("MeetFocus_" + str(key), true, false) as Button
+		var b := PreSeasonScreen.meet_focus(tree, str(key), scene, true) as Button
 		if b == null:
 			bold_ok = false
 			continue
@@ -657,38 +660,38 @@ func _test_meeting_focus() -> void:
 	_check(bold_ok and seen >= 6 and _label(scene, "MeetFocusRated").contains("midfielder"),
 			"The stats his position is rated on are bold TEXT, the rest regular MUTED, with the key line (%s)"
 			% _label(scene, "MeetFocusRated"))
-	var choices := scene.find_child("MeetChoices", true, false) as Control
-	var profile := scene.find_child("MeetProfile", true, false) as Control
-	var grid := scene.find_child("MeetFocus", true, false) as Control
-	var sheet := scene.find_child("MeetSheet", true, false) as Control
+	var choices := PreSeasonScreen.meet_choices(tree, scene, true) as Control
+	var profile := PreSeasonScreen.meet_profile(tree, scene, true) as Control
+	var grid := PreSeasonScreen.meet_focus_grid(tree, scene, true) as Control
+	var sheet := PreSeasonScreen.meet_sheet(tree, scene, true) as Control
 	var mid := 800.0
-	if sheet != null and sheet.find_child("MeetChoices", true, false) != null:
+	if sheet != null and PreSeasonScreen.meet_choices(tree, sheet, true) != null:
 		var shell := (choices.get_parent() as Control)
 		mid = shell.get_global_rect().get_center().x
 	_check(choices != null and profile != null and grid != null and sheet != null
 			and grid.get_global_rect().end.x <= mid + 0.5
 			and profile.get_global_rect().position.x >= mid - 0.5
 			and profile.get_global_rect().end.x <= 1600.0 + 0.5
-			and profile.find_child("ProfileName", true, false) != null
-			and profile.find_child("ProfileAttributes", true, false) != null,
+			and Sheets.profile_name(tree, profile, true) != null
+			and Sheets.profile_attributes(tree, profile, true) != null,
 			"On a 1600x900 window his meeting opens over the page, the stat buttons on its left half and his profile on the right (%s / %s)"
 			% [str(grid.get_global_rect()) if grid != null else "-", str(profile.get_global_rect()) if profile != null else "-"])
 	_check(_fits(scene, 1600.0), "Nothing on the PC meeting runs off the window")
-	_check(await _tap(scene.find_child("MeetClose", true, false), "Close"), "A finger's tap closes his meeting on a PC")
+	_check(await _tap(PreSeasonScreen.meet_close(tree, scene, true), "Close"), "A finger's tap closes his meeting on a PC")
 	await _frames(tree, 4)
-	_check(scene.find_child("MeetSheet", true, false) == null and _one_page(scene)
-			and scene.find_child("MeetLine_RUCK", true, false) != null
-			and (scene.find_child("MeetLine_MID", true, false) as Control).get_global_rect().position.y
-				== (scene.find_child("MeetLine_RUCK", true, false) as Control).get_global_rect().position.y,
+	_check(PreSeasonScreen.meet_sheet(tree, scene, true) == null and _one_page(scene)
+			and PreSeasonScreen.meet_line(tree, "RUCK", scene, true) != null
+			and (PreSeasonScreen.meet_line(tree, "MID", scene, true) as Control).get_global_rect().position.y
+				== (PreSeasonScreen.meet_line(tree, "RUCK", scene, true) as Control).get_global_rect().position.y,
 			"On a PC the four lines sit side by side on one page")
-	await _tap(scene.find_child("MeetTap_" + pid, true, false), "a midfielder's meeting")
+	await _tap(PreSeasonScreen.meet_tap(tree, pid, scene, true), "a midfielder's meeting")
 	await _frames(tree, 4)
 	# A phone: one column, no profile beside, still bold.
 	tree.root.size = Vector2i(390, 844)
 	await _frames(tree, 6)
 	scene = tree.current_scene as Control
-	var phone_b := scene.find_child("MeetFocus_contested_ball", true, false) as Button
-	_check(scene.find_child("MeetProfile", true, false) == null and phone_b != null
+	var phone_b := PreSeasonScreen.meet_focus(tree, "contested_ball", scene, true) as Button
+	_check(PreSeasonScreen.meet_profile(tree, scene, true) == null and phone_b != null
 			and phone_b.get_theme_font("font") == UiKit.BOLD and _fits(scene, 390.0),
 			"On a phone the meeting stays one column, the rated stats still bold, nothing cut")
 	Router.stack = []
@@ -737,58 +740,58 @@ func _test_meeting_group() -> void:
 	if key == "":
 		return
 	var scene: Control = await _open(tree)
-	var all_mid := scene.find_child("MeetAll_" + g, true, false) as Control
+	var all_mid := PreSeasonScreen.meet_all(tree, g, scene, true) as Control
 	await _into_view(tree, all_mid)
 	_check(await _tap(all_mid, "All"), "A finger's tap ticks a whole line")
 	await _frames(tree, 4)
-	var tick := scene.find_child("MeetTick_" + str(d["id"]), true, false) as Control
+	var tick := PreSeasonScreen.meet_tick(tree, str(d["id"]), scene, true) as Control
 	await _into_view(tree, tick)
 	_check(await _tap(tick, "a defender's tick"), "A finger's tap ticks a player from another line")
 	await _frames(tree, 4)
-	var go := scene.find_child("PreSeasonGo", true, false) as Button
+	var go := PreSeasonScreen.go_button(tree, scene, true) as Button
 	_check(go != null and go.text == "Set stat focus for %d" % (mids.size() + 1)
-			and scene.find_child("MeetClearTicks", true, false) != null,
+			and PreSeasonScreen.meet_clear_ticks(tree, scene, true) != null,
 			"The way on sets the focus for the ticked players (%s)" % (go.text if go != null else "-"))
 	_check(await _tap(go, "Set stat focus"), "A finger's tap opens the stat focus for the ticked players")
 	await _frames(tree, 4)
-	var pick := scene.find_child("MeetGroupFocus_" + key, true, false) as Control
+	var pick := PreSeasonScreen.meet_group_focus(tree, key, scene, true) as Control
 	_check(pick != null and await _tap(pick, "a stat focus for all"), "A finger's tap picks one stat for them all")
 	await _frames(tree, 4)
 	var skip := _label(scene, "MeetGroupSkip")
-	var set_it := scene.find_child("MeetGroupSet", true, false) as Button
+	var set_it := PreSeasonScreen.meet_group_set(tree, scene, true) as Button
 	_check(skip.contains(GameDB.card_surname(d)) and set_it != null and not set_it.disabled,
 			"The player who can't train it is named before it is set (%s)" % skip)
 	_check(await _tap(set_it, "Set"), "A finger's tap sets it")
 	await _frames(tree, 6)
-	var ok := scene.find_child("MeetGroupSheet", true, false) == null
+	var ok := PreSeasonScreen.meet_group_sheet(tree, scene, true) == null
 	for m in mids:
 		if GameState.project_job(m) == "":
 			ok = ok and _label(scene, "MeetSaid_" + str(m["id"])) == GameState.train_stat_label(key).to_lower()
 	_check(ok and _label(scene, "MeetSaid_" + str(d["id"])) != GameState.train_stat_label(key).to_lower(),
 			"Every player in the line shows the focus; the other keeps his own")
-	go = scene.find_child("PreSeasonGo", true, false) as Button
+	go = PreSeasonScreen.go_button(tree, scene, true) as Button
 	_check(go.text == "Meetings done", "With the ticks spent, the way on is Meetings done again")
 	# Every line at once, then cleared.
-	var every := scene.find_child("MeetAllLines", true, false) as Control
+	var every := PreSeasonScreen.meet_all_lines(tree, scene, true) as Control
 	await _into_view(tree, every)
 	_check(await _tap(every, "Select every line"), "A finger's tap ticks every line")
 	await _frames(tree, 4)
-	go = scene.find_child("PreSeasonGo", true, false) as Button
+	go = PreSeasonScreen.go_button(tree, scene, true) as Button
 	_check(go.text == "Set stat focus for %d" % GameState.my_list.size(),
 			"Every player on the list is ticked (%s)" % go.text)
-	_check(await _tap(scene.find_child("MeetClearTicks", true, false), "Clear"), "A finger's tap clears the ticks")
+	_check(await _tap(PreSeasonScreen.meet_clear_ticks(tree, scene, true), "Clear"), "A finger's tap clears the ticks")
 	await _frames(tree, 4)
-	go = scene.find_child("PreSeasonGo", true, false) as Button
+	go = PreSeasonScreen.go_button(tree, scene, true) as Button
 	_check(go.text == "Meetings done", "Clear leaves nobody ticked")
 	# His profile from his meeting on a phone.
-	var tap := scene.find_child("MeetTap_" + str(d["id"]), true, false) as Control
+	var tap := PreSeasonScreen.meet_tap(tree, str(d["id"]), scene, true) as Control
 	await _into_view(tree, tap)
 	await _tap(tap, "a defender's meeting")
 	await _frames(tree, 4)
-	var prof := scene.find_child("MeetProfileOpen", true, false) as Control
+	var prof := PreSeasonScreen.meet_profile_open(tree, scene, true) as Control
 	_check(prof != null and await _tap(prof, "Profile"), "A finger's tap on Profile in his meeting")
 	await _frames(tree, 4)
-	_check(scene.find_child("PlayerProfile", true, false) != null, "His profile opens from his meeting on a phone")
+	_check(Sheets.profile(tree, scene, true) != null, "His profile opens from his meeting on a phone")
 	Router.stack = []
 
 
@@ -829,10 +832,10 @@ func _test_story_stop() -> void:
 	var scene: Control = await _open(tree)
 	_check(scene != null and scene.name == "PreSeasonScene" and _label(scene, "PreSeasonHero") == "Team bonding, week 1",
 			"A career saved at a card stop opens on that stop, saying which week it is")
-	var first_choice := scene.find_child("Event_0", true, false) as Button
-	_check(first_choice != null and scene.find_child("PreSeasonCards", true, false) != null,
+	var first_choice := Sheets.event_choice(tree, 0, scene, true) as Button
+	_check(first_choice != null and PreSeasonScreen.cards(tree, scene, true) != null,
 			"The card is on the pre-season screen with its answers")
-	_check(scene.find_child("EventGain_0_0", true, false) != null, "...and its small choice shows its Gain line")
+	_check(Sheets.event_gain(tree, 0, 0, scene, true) != null, "...and its small choice shows its Gain line")
 	_check(_fits(scene, 390.0), "Nothing on the card stop runs off a phone's screen")
 	var id := str(GameState.week_events[0]["tid"])
 	_check(await _tap(first_choice, "the card's first answer"), "A finger's tap answers the card")
@@ -840,8 +843,8 @@ func _test_story_stop() -> void:
 			and str(GameState.week_events[0].get("tid", "")) == id,
 			"...and the answer is recorded")
 	var scene2 := tree.current_scene as Control
-	_check(scene2.find_child("Event_0", true, false) == null, "...and the card then shows what happened, not its buttons")
-	var go := scene2.find_child("PreSeasonGo", true, false) as Button
+	_check(Sheets.event_choice(tree, 0, scene2, true) == null, "...and the card then shows what happened, not its buttons")
+	var go := PreSeasonScreen.go_button(tree, scene2, true) as Button
 	_check(await _tap(go, "the way on from the card"), "A finger's tap presses on from the card")
 	await _frames(tree, 4)
 	_check(GameState.preseason_stop() == "week" and not bool(GameState.preseason.get("story_pending", false)),
@@ -885,7 +888,7 @@ func _test_draft_card() -> void:
 	await _frames(tree, 8)
 	draft_scene.call("_open_player", seen_id)
 	await _frames(tree, 4)
-	var card_line := draft_scene.find_child("SeenPreSeason", true, false) as Label
+	var card_line := DraftBoard.seen_preseason(tree, draft_scene, true) as Label
 	var seen_p: Dictionary = {}
 	for q in GameState.draftee_pool:
 		if str(q["id"]) == seen_id:
@@ -900,7 +903,7 @@ func _test_draft_card() -> void:
 	await _frames(tree, 8)
 	draft_scene.call("_open_player", unseen_id)
 	await _frames(tree, 4)
-	_check(unseen_id != "" and draft_scene.find_child("SeenPreSeason", true, false) == null,
+	_check(unseen_id != "" and DraftBoard.seen_preseason(tree, draft_scene, true) == null,
 			"A prospect he did not see has no such line")
 	draft_scene.queue_free()
 	await _frames(tree, 3)
@@ -934,8 +937,8 @@ func _label(scene: Node, node_name: String) -> String:
 
 ## The meetings need no scroll: the page's scroll container holds them whole.
 func _one_page(scene: Control) -> bool:
-	var page := scene.find_child("PreSeasonPage", true, false) as Control
-	var lines := scene.find_child("PreSeasonMeetings", true, false) as Control
+	var page := PreSeasonScreen.page(scene.get_tree(), scene, true) as Control
+	var lines := PreSeasonScreen.meetings(scene.get_tree(), scene, true) as Control
 	if page == null or lines == null:
 		return false
 	var sc := page.get_parent() as ScrollContainer

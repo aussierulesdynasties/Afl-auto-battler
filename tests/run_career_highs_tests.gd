@@ -8,6 +8,9 @@ extends SceneTree
 
 const Ran := preload("res://tests/functions_ran.gd")
 const SUITE_SEED := 2121
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var _CH: GDScript
 var _MN: GDScript
@@ -324,7 +327,7 @@ func _test_match_screen() -> void:
 	root.add_child(m)
 	await _settle()
 	_check((m.get("_duel_mem").get("career_high", {}) as Dictionary).has(pid), "The screen is told")
-	var feed: Node = m.find_child("Feed", true, false)
+	var feed: Node = Match.feed(self, m, true)
 	var lines := func() -> Array:
 		var out := []
 		for c in feed.get_children():

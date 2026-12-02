@@ -5,6 +5,9 @@ extends RefCounted
 ## the record for every player in the premade histories, the same story every
 ## time and across a save and reload, and the sheet and Brownlow night show it.
 
+## The screens' controls, by name, in one place (tests/screens).
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var _tree: SceneTree
 var checks := 0
 var failures: Array[String] = []
@@ -339,18 +342,18 @@ func _test_sheet_shows_it_once() -> void:
 	host.size = Vector2(390, 844)
 	var sheet := PlayerSheet.open(host, p)
 	await _settle()
-	var story: Label = sheet.find_child("CareerStory", true, false)
+	var story: Label = Sheets.career_story(_tree, sheet, true)
 	_check(story != null and story.text.contains("27 votes"), "The sheet tells his story")
 	if story != null:
 		_check(story.text.contains("to us at pick 41") or story.text.begins_with("We took"), "The pick is ours: %s" % story.text)
 		_check(story.text.contains("From pick 41, he won the %d Brownlow with 27 votes." % (GameState.season_year - 1)),
 				"Told from his pick: %s" % story.text)
 	var repeated := false
-	for n in sheet.find_children("CareerFact_*", "Label", true, false):
+	for n in Sheets.career_facts(_tree, sheet, true):
 		if (n as Label).text.begins_with("Brownlow Medal") and (n as Label).text.contains(str(GameState.season_year - 1)):
 			repeated = true
 	_check(not repeated, "The Brownlow the story tells is not listed again under it")
-	var box: Control = sheet.find_child("CareerStoryBox", true, false)
+	var box: Control = Sheets.career_story_box(_tree, sheet, true)
 	_check(box != null and box.get_global_rect().end.x <= 390.5, "The story fits a portrait phone")
 	host.queue_free()
 	await _settle()

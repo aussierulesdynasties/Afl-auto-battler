@@ -9,6 +9,10 @@ extends SceneTree
 const Tap := preload("res://tests/tap.gd")
 const SUITE_SEED := 2027
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+const Training := preload("res://tests/screens/training.gd")
+
 var _checks := 0
 var _failures: Array = []
 var _gs: Node
@@ -104,14 +108,14 @@ func _test_training(club: String, sz: Vector2i) -> void:
 	var wide := sz.x >= 760
 	# Phone: a row opens the plan first.
 	if not wide:
-		var row: Button = scene.find_child("Trainee_" + str(a["id"]), true, false)
+		var row: Button = Training.trainee(self, str(a["id"]), scene, true)
 		_check(row != null, "%s: the first player has a row" % tag)
 		if row != null:
 			var why: String = await Tap.tap(row)
 			await _settle()
 			_check(why == "" and bool(scene.get("_showing_detail")), "%s: a row still selects him (%s)" % [tag, why])
 	var selected := str(scene.get("_selected"))
-	var header: Button = scene.find_child("PlayerNameLink", true, false)
+	var header: Button = Training.player_name_link(self, scene, true)
 	_check(header != null, "%s: the plan's name header is a tap" % tag)
 	if header != null:
 		_check(header.size.y >= 44.0, "%s: the name header is thumb tall (%d)" % [tag, int(header.size.y)])
@@ -133,7 +137,7 @@ func _test_training(club: String, sz: Vector2i) -> void:
 		await _settle()
 	# The week's news: a real tap on a name.
 	var news: Node = null
-	var rises_box := scene.find_child("TrainingRises", true, false)
+	var rises_box := Training.rises(self, scene, true)
 	if rises_box != null and rises_box.get_child_count() > 0:
 		# Each riser is a row (row V5): his name leads it.
 		news = rises_box.get_child(0).find_children("*", "RichTextLabel", true, false).front() \
@@ -262,7 +266,7 @@ func _test_hub_tribunal(sz: Vector2i) -> void:
 	root.add_child(scene)
 	current_scene = scene
 	await _settle()
-	var line := scene.find_child("TribunalLine", true, false)
+	var line := Hub.tribunal_line(self, scene, true)
 	_check(line is RichTextLabel, "%s: the tribunal case names the player as a tap" % tag)
 	if line is RichTextLabel:
 		var opened := await _tap_scan(line, scene)

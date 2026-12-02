@@ -5,6 +5,10 @@ extends RefCounted
 
 const Tap := preload("res://tests/tap.gd")
 
+## The screens' controls, by name, in one place (tests/screens).
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Training := preload("res://tests/screens/training.gd")
+
 var failures: Array[String] = []
 var checks := 0
 
@@ -448,36 +452,36 @@ func _test_screens() -> void:
 	var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
 	tree.root.add_child(hub)
 	await _frames(tree, 6)
-	var line := hub.find_child("SeasonPlanLine", true, false) as Button
-	var words := hub.find_child("SeasonPlanWords", true, false) as Label
+	var line := Sheets.season_plan_line(tree, hub, true) as Button
+	var words := Sheets.season_plan_words(tree, hub, true) as Label
 	_check(line != null and words != null and words.text == "Steady, no peak planned",
 			"The hub says where the legs are at in words")
-	_check(line != null and (hub.find_child("SeasonPlanSub", true, false) as Label).text.to_lower().contains("set it before round 1"),
+	_check(line != null and (Sheets.season_plan_sub(tree, hub, true) as Label).text.to_lower().contains("set it before round 1"),
 			"In the pre-season the hub line says the plan is yours to set")
 	_check(await _tap(line, "the season plan line"), "A finger's tap on the line opens the plan")
 	await _frames(tree, 4)
-	var sheet := hub.find_child("SeasonPlanSheet", true, false)
-	_check(sheet != null and sheet.find_child("SeasonLineChart", true, false) != null
-			and sheet.find_child("SeasonPlans", true, false).get_child_count() == 4,
+	var sheet := Sheets.season_plan(tree, hub, true)
+	_check(sheet != null and Sheets.season_line_chart(tree, sheet, true) != null
+			and Sheets.season_plans(tree, sheet, true).get_child_count() == 4,
 			"The sheet shows the season line and all four plans")
-	var confirm := sheet.find_child("SeasonPlanConfirm", true, false) as Button if sheet != null else null
+	var confirm := Sheets.season_plan_confirm(tree, sheet, true) as Button if sheet != null else null
 	_check(confirm != null and confirm.disabled, "Confirm waits until you pick a different plan")
-	var peak := sheet.find_child("Plan_peak", true, false) as Button if sheet != null else null
+	var peak := Training.season_plan(tree, "peak", sheet, true) as Button if sheet != null else null
 	_check(await _tap(peak, "Peak for September"), "A finger's tap picks Peak for September")
 	await _frames(tree, 3)
-	confirm = sheet.find_child("SeasonPlanConfirm", true, false) as Button
-	var shown := sheet.find_child("SeasonPlanSheetWords", true, false) as Label
+	confirm = Sheets.season_plan_confirm(tree, sheet, true) as Button
+	var shown := Sheets.season_plan_sheet_words(tree, sheet, true) as Label
 	_check(confirm != null and not confirm.disabled and GameState.fitness_plan("GEE") == "steady"
 			and shown != null and shown.text.begins_with("Building, peak due in"),
 			"The choice shows its season line before it is confirmed; nothing is saved yet")
 	_check(await _tap(confirm, "Confirm"), "A finger's tap confirms the plan")
 	await _frames(tree, 3)
 	_check(GameState.fitness_plan("GEE") == "peak", "Confirm sets your season plan")
-	var close := sheet.find_child("SeasonPlanClose", true, false) as Button
+	var close := Sheets.season_plan_close(tree, sheet, true) as Button
 	_check(await _tap(close, "Close"), "A finger's tap closes the sheet")
 	await _frames(tree, 4)
-	words = hub.find_child("SeasonPlanWords", true, false) as Label
-	_check(hub.find_child("SeasonPlanSheet", true, false) == null
+	words = Sheets.season_plan_words(tree, hub, true) as Label
+	_check(Sheets.season_plan(tree, hub, true) == null
 			and words != null and words.text.begins_with("Building, peak due in"),
 			"Back on the hub the line has the new plan")
 	hub.queue_free()
@@ -493,21 +497,21 @@ func _test_screens() -> void:
 	tree.root.add_child(host)
 	var locked := SeasonPlanSheet.open(host)
 	await _frames(tree, 4)
-	_check(locked.find_child("Plan_steady", true, false) == null
-			and locked.find_child("SeasonPlanConfirm", true, false) == null
-			and locked.find_child("PlanRow_develop", true, false) != null,
+	_check(Training.season_plan(tree, "steady", locked, true) == null
+			and Sheets.season_plan_confirm(tree, locked, true) == null
+			and Training.season_plan_row(tree, "develop", locked, true) != null,
 			"Locked, the plans stay on view but nothing can be picked")
 	var lvl: int = GameState.fitness_hp_level("GEE")
-	var peak_e := locked.find_child("PlanEffect_peak", true, false) as Label
-	var dept_l := locked.find_child("SeasonPlanDepartment", true, false) as Label
-	var dev_e := locked.find_child("PlanEffect_develop", true, false) as Label
+	var peak_e := Training.season_plan_effect(tree, "peak", locked, true) as Label
+	var dept_l := Sheets.season_plan_department(tree, locked, true) as Label
+	var dev_e := Training.season_plan_effect(tree, "develop", locked, true) as Label
 	_check(dev_e != null and dev_e.text == Conditioning.plan_effect("develop", lvl)
 			and dev_e.text.contains(Conditioning.rotation_lines()[1]),
 			"The sheet shows the rotations Develop and manage sets")
 	_check(peak_e != null and peak_e.text == Conditioning.plan_effect("peak", lvl)
 			and dept_l != null and dept_l.text == Conditioning.department_line(lvl),
 			"The sheet shows each plan's upside, downside and odds at your department's level")
-	var note := locked.find_child("SeasonPlanNote", true, false) as Label
+	var note := Sheets.season_plan_note(tree, locked, true) as Label
 	_check(note != null and note.text.contains("You can change it again at"),
 			"Locked, the sheet says when the next chance comes")
 	host.queue_free()
@@ -517,14 +521,14 @@ func _test_screens() -> void:
 	var training: Control = load("res://scenes/TrainingScene.tscn").instantiate()
 	tree.root.add_child(training)
 	await _frames(tree, 6)
-	var tline := training.find_child("SeasonPlanLine", true, false) as Button
-	_check(tline != null and (training.find_child("SeasonPlanWords", true, false) as Label).text.begins_with("Building"),
+	var tline := Training.season_plan_line(tree, training, true) as Button
+	_check(tline != null and (Training.season_plan_words(tree, training, true) as Label).text.begins_with("Building"),
 			"Training says the same, in the same words")
 	_check(await _tap(tline, "the season plan line on Training"), "A finger's tap opens the plan from Training")
 	await _frames(tree, 4)
-	_check(training.find_child("SeasonPlanSheet", true, false) != null, "Training opens the plan sheet")
+	_check(Training.season_plan_sheet(tree, training, true) != null, "Training opens the plan sheet")
 	var backed: bool = training.call("handle_back")
-	var gone := training.find_child("SeasonPlanSheet", true, false)
+	var gone := Training.season_plan_sheet(tree, training, true)
 	_check(backed and (gone == null or gone.is_queued_for_deletion()),
 			"Back closes the plan sheet before leaving Training")
 	training.queue_free()
