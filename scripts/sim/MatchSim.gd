@@ -1541,7 +1541,36 @@ func _tag_share(side: int) -> float:
 	var t = tagger_of(side)
 	if t == null:
 		return Roles.TAG_LOOSEST
-	return Roles.tag_keep(t, float(energy.get(str(t["id"]), 100.0)))
+	return _tag_keep(t, float(energy.get(str(t["id"]), 100.0)))
+
+
+## Roles.tag_keep, his fresh hold kept for the match (row 217 speed: the
+## assistant's tag order is asked on every possession). Kept by what it reads,
+## so a man whose Pressure, role or Tagger DNA changes is worked out again.
+## A man with no id or no curated DNA (a test's) is worked out every time.
+var _tag_fresh := {}
+
+
+func _tag_keep(p: Dictionary, legs: float) -> float:
+	return _tag_fresh_of(p) + Roles.TAG_TIRED * (1.0 - clampf(legs / 100.0, 0.0, 1.0))
+
+
+func _tag_fresh_of(p: Dictionary) -> float:
+	var id := str(p.get("id", ""))
+	var dc = p.get("dna_curated")
+	if id == "" or not (dc is Dictionary) or p.has("traits_fixed"):
+		return Roles.tag_fresh(p)
+	var tc = (dc as Dictionary).get("tagger", {})
+	if not (tc is Dictionary):
+		return Roles.tag_fresh(p)
+	var ck := "%s|%s|%s|%d|%s|%s|%d" % [id, str(p.get("role", "")), str((p.get("attr", {}) as Dictionary).get("pressure", "")),
+			int((tc as Dictionary).get("tier", 0)), str((tc as Dictionary).get("fixed", false)), str(p.has("attr")),
+			FootballDNA.career_games(p)]
+	var v = _tag_fresh.get(ck)
+	if v == null:
+		v = Roles.tag_fresh(p)
+		_tag_fresh[ck] = v
+	return float(v)
 
 
 # ---------------------------------------------------------------------------
@@ -8366,13 +8395,14 @@ func tagger_of(side: int):
 		for p in ground:
 			if str(p["id"]) == want and midfielder_on_ground(p):
 				return p
-	return tagger_for(ground)
+	return tagger_for(ground, _tag_keep)
 
 
 ## Who goes to the player a side tags, before the bounce: the first of
 ## tag_order on starting legs. null with no midfielder on the ground.
-static func tagger_for(ground: Array):
-	var order := tag_order(ground)
+## `keep` stands in for Roles.tag_keep (a match's kept one, _tag_keep).
+static func tagger_for(ground: Array, keep := Callable()):
+	var order := tag_order(ground, {}, keep)
 	return null if order.is_empty() else order[0]
 
 
@@ -8380,6 +8410,12 @@ static func tagger_for(ground: Array):
 ## side's midfield contest from his ratings (as _mid_value: disposal, and
 ## contested ball unless he plays on a wing).
 static func tag_give_up(p: Dictionary, ground: Array) -> float:
+	var n := _mid_counts(ground)
+	return _give_up_of(p, n[0], n[1])
+
+
+## [midfielders, centre midfielders (not on a wing)] on `ground`.
+static func _mid_counts(ground: Array) -> Array:
 	var n_mids := 0
 	var n_centre := 0
 	for q in ground:
@@ -8387,6 +8423,10 @@ static func tag_give_up(p: Dictionary, ground: Array) -> float:
 			n_mids += 1
 			if not Roles.on_wing(q):
 				n_centre += 1
+	return [n_mids, n_centre]
+
+
+static func _give_up_of(p: Dictionary, n_mids: int, n_centre: int) -> float:
 	var a: Dictionary = p.get("attr", {})
 	var v := 0.25 * Attributes.disposal_of(a, 0.0) / float(maxi(1, n_mids))
 	if not Roles.on_wing(p):
@@ -8398,13 +8438,15 @@ static func tag_give_up(p: Dictionary, ground: Array) -> float:
 ## to a tag: the tightest hold first (Roles.tag_keep, on `legs` by id, else his
 ## starting legs), then the least given up of his own game. The assistant
 ## and the AI send the first; the break screen lists them in this order.
-static func tag_order(ground: Array, legs: Dictionary = {}) -> Array:
+static func tag_order(ground: Array, legs: Dictionary = {}, keep := Callable()) -> Array:
 	var rows := []
+	var n := _mid_counts(ground)
 	for p in ground:
 		if not midfielder_on_ground(p):
 			continue
 		var e := float(legs.get(str(p["id"]), _start_energy(p)))
-		rows.append([Roles.tag_keep(p, e), tag_give_up(p, ground), str(p["id"]), p])
+		var hold: float = keep.call(p, e) if keep.is_valid() else Roles.tag_keep(p, e)
+		rows.append([hold, _give_up_of(p, int(n[0]), int(n[1])), str(p["id"]), p])
 	rows.sort_custom(func(a, b):
 		if not is_equal_approx(float(a[0]), float(b[0])):
 			return float(a[0]) < float(b[0])

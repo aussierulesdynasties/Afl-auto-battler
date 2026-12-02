@@ -148,6 +148,12 @@ static func is_tagger(p: Dictionary) -> bool:
 ## of 100; director, 2026-10-11: it comes from the tagger's Pressure and his
 ## legs). Every tagger takes something off him, and a Tagger the most (row 120).
 static func tag_keep(p: Dictionary, legs: float) -> float:
+	return tag_fresh(p) + TAG_TIRED * (1.0 - clampf(legs / 100.0, 0.0, 1.0))
+
+
+## tag_keep on fresh legs: what his Pressure and his Tagger DNA give him before
+## his legs come into it. A match keeps it for each man (MatchSim._tag_keep).
+static func tag_fresh(p: Dictionary) -> float:
 	var fresh := TAG_LOOSEST
 	if not p.is_empty() and p.has("attr"):
 		var mid_view := p.duplicate()
@@ -161,7 +167,7 @@ static func tag_keep(p: Dictionary, legs: float) -> float:
 			var t := Traits.tier(p, "tagger")
 			var sh := 1.0 if t <= 0 else FootballDNA.share(t)
 			fresh = minf(fresh, TAG_TIGHTEST_PLAIN - (TAG_TIGHTEST_PLAIN - TAG_WITH_TAGGER) * sh)
-	return fresh + TAG_TIRED * (1.0 - clampf(legs / 100.0, 0.0, 1.0))
+	return fresh
 
 
 ## `target`'s disposals a match with nobody on him (USUAL_TOUCHES_FIT); the
