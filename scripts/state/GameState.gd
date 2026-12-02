@@ -216,10 +216,12 @@ var canberra_on := true
 ## clubs in the redraft as equals); a new redraft keeps the data years
 ## (director, 2026-11-12: "Join in 2028"). Saved only when set.
 var expansion_from := 0
-## Real 2026 lists with Canberra (director, 2026-11-08): 2027-2029 are played
-## without you, every club run by its own staff, and you choose your club at
-## the 2029 National Draft. True from the start of the career until that
-## choice; the club choice then reads it (opening_draft is the 2026 one).
+## The Canberra start from the year step (and the Tasmania start's year without
+## you): the years before it are played without you, every club run by its own
+## staff, and you choose your club at the National Draft before your first
+## season. Canberra's Yes on any other start no longer plays years ahead
+## (director, 2026-12-02, "A: always 2030"). True from the start of the career
+## until that choice; the club choice then reads it.
 var sim_ahead := false
 ## Offers rival clubs have made you this off-season: [{"club", "give" (their
 ## player and pick ids), "take" (yours), "status": "open", "accepted",
@@ -934,8 +936,13 @@ func begin_from_history(first_season: int) -> bool:
 	var interview_was := interview_due
 	var coach_was := coach_name
 	var arch_was := coach_arch
+	# Canberra's Yes or No is this career's too (director, 2026-12-02: Canberra
+	# is optional on every start): the Tasmania start's history was played with
+	# Canberra out, and they do not touch the league before 2029.
+	var canberra_was := canberra_on
 	if not _restore_career(state):
 		return false
+	set_canberra(canberra_was)
 	GameDB.pristine = false   # a career's data from here on: the next reset() reloads
 	board_patience = board_was
 	rival_recruiting = rivals_was
@@ -2628,8 +2635,8 @@ func _hold_years_without_you(first_season: int) -> void:
 ## can take by waiting for them (director, 2026-11-09: picking Tasmania plays
 ## 2027 without you and starts you in 2028). On the 2026 National Draft's club
 ## choice only. Canberra (2030) is here only under a Rebuild, which keeps its
-## 2027 start with Canberra on; any other real-lists start with Canberra plays
-## 2027-2029 without you first (row T5.Q25).
+## 2027 start with Canberra on; on any other start Canberra are coached from
+## the 2030 start on the year step (director, 2026-12-02, "A: always 2030").
 func waiting_clubs() -> Array:
 	if not opening_draft or my_club != "" or sim_ahead:
 		return []

@@ -162,6 +162,49 @@ static func later_draft_picks(code: String) -> Array:
 	return out
 
 
+## Two new clubs' extra picks in one draft (director, 2026-12-02: "Canberra
+## keeps its picks"): the club in its first draft (`first`, from
+## first_draft_picks) gets exactly its numbers, and each of the other club's
+## extra picks (`later`, from later_draft_picks) takes the next pick still free
+## after its number. Canberra 1, 3, 5, 7, 9, 11, 13 with Tasmania's 5 and 9:
+## Tasmania 6 and 10. Each entry's "after" and "pick" are set in place; one
+## club alone keeps the numbers it was given. Two first drafts in one draft
+## are left as they are.
+static func share_draft(first: Array, later: Array) -> void:
+	if first.is_empty() or later.is_empty():
+		return
+	var taken := {}
+	for e in first:
+		if int(e["round"]) == 1:
+			if taken.has(int(e["pick"])):
+				return
+			taken[int(e["pick"])] = true
+	var moving := later.filter(func(e): return int(e["round"]) == 1)
+	moving.sort_custom(func(a, b): return int(a["pick"]) < int(b["pick"]))
+	for e in moving:
+		var n := int(e["pick"])
+		while taken.has(n):
+			n += 1
+		taken[n] = true
+		e["pick"] = n
+	# A first-round extra pick sits after the ordinary picks its number leaves.
+	var round_one: Array = first.filter(func(e): return int(e["round"]) == 1) + moving
+	for e in round_one:
+		var before := 0
+		for o in round_one:
+			if int(o["pick"]) < int(e["pick"]):
+				before += 1
+		e["after"] = int(e["pick"]) - 1 - before
+	# A later round's extra pick keeps its place; its number counts every extra pick ahead of it.
+	for e in first + later:
+		if int(e["round"]) > 1:
+			var ahead := 0
+			for o in first + later:
+				if int(o["after"]) < int(e["after"]) or (int(o["after"]) == int(e["after"]) and int(o["round"]) < int(e["round"])):
+					ahead += 1
+			e["pick"] = int(e["after"]) + ahead + 1
+
+
 static func _entry(code: String, after: int, rnd: int, pick: int) -> Dictionary:
 	return {"club": code, "origin": code, "after": after, "round": rnd, "pick": pick,
 			"concession": true, "value": 99.0}
