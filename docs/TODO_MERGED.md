@@ -326,3 +326,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 217: Merged #2457: Row 217: match_visual measures the main camera; the MCG ring on real land.
 - 217: Merged #2460: Row 217: a club's stance ranks its whole list, injured men counted fit.
 - 217: Merged #2461: Row 217: Bellerive's far trees set crown by crown, no buffer copy.
+- 217: Merged #2466: Row 217: stale fixtures, leadership cap 99, midfield pillar from another line.
