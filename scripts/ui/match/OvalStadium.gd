@@ -19,27 +19,41 @@ extends RefCounted
 ## deeper (data/grounds.json); from above they are drawn to the depth the live
 ## view has beside the ground, about 28 m at a phone's corners.
 const FENCE := 2.0
+## The front tier, metres out from the boundary line: from, to.
 const LOWER := [3.0, 9.0]
+## The fascia along the top tier's front, metres out: from, to.
 const FASCIA := [9.0, 10.2]
+## The top tier, metres out: from, to.
 const UPPER := [10.2, 16.0]
+## The roof's edge, metres out: from, to. Its inner edge carries the roof lights.
 const ROOF := [16.0, 19.5]
+## How far out (m) the flags stand: on the roof.
 const FLAG_OUT := 17.6
+## How far out (m) the light towers stand, beyond the roof.
 const TOWER_OUT := 24.5
 ## Where round the ground the towers and the flags stand, as an angle from the
 ## goal-to-goal line (degrees), mirrored into each corner: the corners are the
 ## part of the stand a phone and a PC both show.
 const TOWER_AT := 40.0
+## The three flags in each corner, as angles from the goal-to-goal line (degrees).
 const FLAGS_AT := [33.0, 40.0, 47.0]
+## How many pieces the ring is built from, all the way round.
 const SEGMENTS := 192
 ## The crowd: SEAT_TILES copies of the seats texture round the ground (about a
 ## metre a seat), ROWS_LOWER and ROWS_UPPER rows of it up each tier.
 const SEAT_TILES := 8
+## Rows of the seats texture up the front tier.
 const ROWS_LOWER := 6
+## Rows of the seats texture up the top tier, from row 14 of it.
 const ROWS_UPPER := 6
+## The width (m) of each mown stripe.
 const STRIPE_M := 12.0
 
+## The night look, and the one used when the kick-off says nothing known.
 const NIGHT := "night"
+## The dusk look.
 const TWILIGHT := "twilight"
+## The daylight look.
 const DAY := "day"
 
 ## Beyond the roof, by time of day: the dark outside a lit ground, dusk, daylight
@@ -50,19 +64,32 @@ const OUTSIDE := {NIGHT: Color(0.035, 0.035, 0.045), TWILIGHT: Color(0.13, 0.10,
 const STAND_LIGHT := {NIGHT: Color(0.74, 0.74, 0.80), TWILIGHT: Color(0.88, 0.78, 0.78), DAY: Color(1.0, 1.0, 1.0)}
 ## The turf by time of day, over the weather's colours.
 ## How strongly the towers show: their glow and their pools of light.
+## Note: the line above it, "The turf by time of day, over the weather's colours.", names no member here; the turf's colours come from grass() (F-036).
 const LAMPS := {NIGHT: 1.0, TWILIGHT: 0.6, DAY: 0.0}
 
+## What the stands were last built for (the clubs' colours, the venue and the ground's size); a change rebuilds them.
 var _key := ""
+## The stands' untextured parts.
 var _flat: ArrayMesh = null         # roof, fascia, walkway: vertex colours
+## The front tier's seats mesh.
 var _lower: ArrayMesh = null        # the front tier's crowd
+## The top tier's seats mesh.
 var _upper: ArrayMesh = null        # the top tier's crowd
+## The lights mesh, drawn faded by LAMPS.
 var _lamps: ArrayMesh = null        # roof lights, tower banks and their glow
+## The towers' pools of light; null when the ground has no towers.
 var _pools: ArrayMesh = null        # the towers' pools of light
+## The light mesh over the turf, rebuilt with the turf.
 var _lit: ArrayMesh = null          # the light over the turf (PitchView's own texture)
+## The grass, stripes and worn patches as one mesh.
 var _turf: ArrayMesh = null
+## What the turf was last built for (weather, time of day and the ground's size).
 var _turf_key := ""
+## The shrunk seats texture for the stands.
 var _seats: Texture2D = null
+## The shrunk hill texture for the front tier, or null when the ground has no hill.
 var _hill: Texture2D = null
+## Where each flag stands and whether it is in the home club's colours.
 var _flags: Array = []              # [{at, home}], ground metres
 
 static var _small := {}
@@ -136,6 +163,7 @@ func draw_stands(ci: CanvasItem, view: Rect2, c: Vector2, s: float, colours: Arr
 ## set here as `ends`). An ellipse is the same either way; a traced ground is not, so it is drawn mirrored
 ## too, the stands and turf round the very line the players are kept inside.
 var ends := 1.0
+## The sign for the view's x scale: `ends` on a traced ground, else 1.
 func _mirror() -> float:
 	return ends if MatchMotion.shaped() else 1.0
 
@@ -189,16 +217,20 @@ func flag_spots() -> Array:
 	return _flags
 
 
+## The first colour of a side's colours, or a grey when it has none.
 static func _first(colours: Array, side: int) -> Color:
 	if side < colours.size() and not (colours[side] as Array).is_empty():
 		return (colours[side] as Array)[0]
 	return Color(0.3, 0.3, 0.32)
 
 
+## The point `out` metres beyond the boundary line at angle `ang` (MatchMotion.ring_point).
 static func _ring_point(out: float, ang: float) -> Vector2:
 	return MatchMotion.ring_point(ang, out)
 
 
+## Builds the stands' meshes, the textures and the flags' spots, unless they are already built for these colours, this venue and this ground's size.
+## Reads the ground's spec from VignetteGround (applying the venue first if it is empty): seat colour, hill, roof colour and kind, towers.
 func _build(colours: Array) -> void:
 	var spec: Dictionary = VignetteGround.spec
 	if spec.is_empty():
@@ -304,6 +336,7 @@ static func _small_seats(colours: Array, seed: int, seat: Color) -> Texture2D:
 	return tex
 
 
+## The round, soft-edged texture each pool of light is drawn with, made once (64 by 64).
 static func _pool_texture() -> Texture2D:
 	if _pool_tex == null:
 		var g := Gradient.new()
@@ -345,6 +378,7 @@ static func _turf_mesh(cols: Array) -> ArrayMesh:
 	return b.mesh()
 
 
+## The field filled white with the light texture laid over it, for PitchView's light.
 static func _lit_mesh() -> ArrayMesh:
 	var b := Build.new()
 	b.field(96, Color.WHITE, true)
@@ -354,10 +388,14 @@ static func _lit_mesh() -> ArrayMesh:
 ## Triangles gathered into one mesh: positions in ground metres, a colour and
 ## (for the textured ones) a place on the texture at every corner.
 class Build:
+	## Each triangle corner's position, ground metres.
 	var pts := PackedVector2Array()
+	## Each corner's colour.
 	var cols := PackedColorArray()
+	## Each corner's place on the texture.
 	var uvs := PackedVector2Array()
 
+	## Adds one triangle in one colour, with an optional place on the texture at each corner.
 	func tri(a: Vector2, b: Vector2, c: Vector2, col: Color, ua := Vector2.ZERO, ub := Vector2.ZERO, uc := Vector2.ZERO) -> void:
 		pts.append(a)
 		pts.append(b)
@@ -390,16 +428,19 @@ class Build:
 		for k in [1, 2, 4]:      # band()'s corners on the outer edge
 			cols[from + k] = clear
 
+	## A square of side 2 x `half` metres round `c`, in one colour.
 	func quad(c: Vector2, half: float, col: Color) -> void:
 		tri(c + Vector2(-half, -half), c + Vector2(half, -half), c + Vector2(half, half), col)
 		tri(c + Vector2(-half, -half), c + Vector2(half, half), c + Vector2(-half, half), col)
 
+	## A white square of side 2 x `half` metres round `c`, the whole texture laid over it.
 	func tex_quad(c: Vector2, half: float) -> void:
 		tri(c + Vector2(-half, -half), c + Vector2(half, -half), c + Vector2(half, half), Color.WHITE,
 				Vector2(0, 0), Vector2(1, 0), Vector2(1, 1))
 		tri(c + Vector2(-half, -half), c + Vector2(half, half), c + Vector2(-half, half), Color.WHITE,
 				Vector2(0, 0), Vector2(1, 1), Vector2(0, 1))
 
+	## A filled circle of radius `r`, in 20 pieces.
 	func disc(c: Vector2, r: float, col: Color) -> void:
 		ellipse(c, r, r, 20, col)
 
@@ -449,6 +490,7 @@ class Build:
 			tri(Vector2(xa, ya0), Vector2(xb, yb0), Vector2(xb, yb), col)
 			tri(Vector2(xa, ya0), Vector2(xb, yb), Vector2(xa, ya), col)
 
+	## The triangles as one mesh (empty when there are none).
 	func mesh() -> ArrayMesh:
 		var m := ArrayMesh.new()
 		if pts.is_empty():

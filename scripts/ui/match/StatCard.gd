@@ -7,12 +7,19 @@ extends VBoxContainer
 ## two highest of his role's numbers. It comes up for the man who kicked each goal,
 ## either side's, as the TV coverage names a goal kicker. It takes no tap.
 
+## Real seconds a card stays up.
 const SHOW_S := 5.0        # real seconds a card stays up, at any match speed
+## Seconds the card takes to fade in.
 const FADE_IN := 0.2
+## Seconds the card takes to fade out.
 const FADE_OUT := 0.35
+## The name's font size, fixed.
 const NAME_FS := 16
+## The numbers' font size, fixed.
 const NUM_FS := 18
+## The club's and the stat words' font size, fixed.
 const WORD_FS := 13
+## The numbers strip's colour.
 const DARK := Color(0.07, 0.08, 0.09, 0.9)
 
 ## Each role's numbers after disposals (rule 2.95), in the order a tie is settled.
@@ -25,6 +32,7 @@ const ROLE_SETS := {
 }
 ## What fills a card whose role numbers are still nought, in this order.
 const FILL := ["goals", "marks", "tackles", "score_involvements", "contested_possessions", "inside50"]
+## Each stat's words for one and for more.
 const WORDS := {
 	"goals": ["goal", "goals"], "score_involvements": ["score involvement", "score involvements"],
 	"marks": ["mark", "marks"], "tackles": ["tackle", "tackles"],
@@ -35,6 +43,7 @@ const WORDS := {
 	"spoils": ["spoil", "spoils"], "hitouts": ["hitout", "hitouts"],
 }
 
+## The fade in, hold and fade out, while it runs.
 var _tween: Tween
 
 
@@ -81,6 +90,8 @@ static func text_of(who: String, club: String, card: Dictionary) -> String:
 	return "%s, %s: %s" % [who, club, "   ".join(parts)]
 
 
+## Builds the card for player who of club code: his name and club on the club's colour, then card's
+## numbers with their words on a dark strip. Gives itself; it takes no tap.
 func setup(who: String, code: String, card: Dictionary) -> StatCard:
 	name = "StatCard"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

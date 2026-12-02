@@ -19,7 +19,9 @@ signal progress(slug: String, done: int, total: int)
 ## ok: the ground's model is in the game now; why: what went wrong, in words for the screen
 signal finished(slug: String, ok: bool, why: String)
 
+## The build's list of ground packs.
 const MANIFEST := "res://ground_packs.json"
+## Where fetched packs are kept.
 const DIR := "user://grounds/"
 ## The Web keeps its packs in the browser's storage, which the page holds in memory as it starts:
 ## at most this many bytes of packs stay there (the newest kept), so a career that has been to
@@ -29,8 +31,11 @@ const WEB_KEEP_BYTES := 160 * 1000 * 1000
 static var _manifest = null
 static var _loaded := {}
 
+## The download under way, or null.
 var _http: HTTPRequest
+## The ground being fetched.
 var _slug := ""
+## The partial download's path, removed if it fails; "" once done.
 var _part := ""
 
 
@@ -45,6 +50,7 @@ static func manifest() -> Dictionary:
 	return _manifest
 
 
+## The manifest's entry for a ground's pack, or {}.
 static func entry(slug: String) -> Dictionary:
 	var packs = manifest().get("packs", {})
 	return packs.get(slug, {}) if packs is Dictionary else {}
@@ -83,6 +89,8 @@ static func missing() -> PackedStringArray:
 	return out
 
 
+## Loads the pack at path without replacing any of the build's files. Fails, with an error logged, when the
+## pack will not load or holds no model for the ground; on success notes it loaded and registers its uids.
 static func _load(slug: String, path: String) -> bool:
 	# replace_files false: a pack only ever adds its ground; it never stands over the build's files.
 	if not ProjectSettings.load_resource_pack(path, false):
@@ -180,6 +188,7 @@ func fetch(slug: String) -> void:
 		_fail("The download could not start (%s)." % error_string(err))
 
 
+## Stops the download and removes its partial file.
 func cancel() -> void:
 	if _http != null:
 		_http.cancel_request()
@@ -189,12 +198,15 @@ func cancel() -> void:
 		DirAccess.remove_absolute(_part)
 
 
+## Emits progress while a download runs.
 func _process(_dt: float) -> void:
 	if _http != null:
 		var total := int(entry(_slug).get("bytes", _http.get_body_size()))
 		progress.emit(_slug, _http.get_downloaded_bytes(), total)
 
 
+## Checks the finished download's size and sha256, moves it into place and loads it, then emits finished.
+## A failed request, a write error, a damaged file or one that will not load emits finished with why.
 func _done(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	_http.queue_free()
 	_http = null
@@ -223,6 +235,7 @@ func _done(result: int, code: int, _headers: PackedStringArray, body: PackedByte
 	finished.emit(_slug, true, "")
 
 
+## Removes the partial file and emits finished with why.
 func _fail(why: String) -> void:
 	if _part != "":
 		DirAccess.remove_absolute(_part)
