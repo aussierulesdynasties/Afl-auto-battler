@@ -1,14 +1,21 @@
 extends SceneTree
 ## The finals and Grand Final cards on the hub, one image each, at phone size. Needs a real renderer:
-##   godot --path . --script tools/visual/capture_finals_cards.gd -- --out /tmp/finals --club FRE [--only id,id] [--size 1920x1080]
-## Writes <out>_<card id>[_wk3].png. Each card is built from the facts the game would give it in that
-## week (a finals game is fabricated: the ladder, the bracket and the honour roll are set, nothing else).
-const Ovr := preload("res://tests/ovr.gd")
+##   godot --path . --script tools/visual/capture_finals_cards.gd -- --out /tmp/finals --club FRE \
+##       [--only id,id] [--size 1920x1080] [--seed 21] [--tries 6]
+## Real game screens (director, 2026-12-02: "to avoid this confusion, make it a rule you have to use
+## real game screens in all look sheets"; tools/visual/real_deal.gd). A seeded career plays its
+## season through to the Grand Final. Each week the hub would show, a card the deck's own rules
+## would deal is filmed, about the player they pick (the game's own copy when it dealt it that
+## week). Nothing is set by hand: not the ladder, the bracket, the honour roll or a player's facts.
+## A card this season never deals is tried in the next seed's career (up to --tries); one never
+## dealt is reported, not faked.
+## Writes <out>_<card id>_<r22 or fw3>_<club>.png (rN: round N; fwN: finals week N, 5 the Grand Final).
 
-var CS = null
-var SD = null
-var SE = null
-var CAP = null
+const IDS := ["finals_in", "finals_gone", "finals_last_season", "finals_first_final", "finals_week_off",
+		"finals_second_chance", "finals_fitness_test", "finals_family_tickets", "finals_club_greats",
+		"finals_captain_last_word", "gf_the_opponent", "gf_last_game", "gf_debut_year",
+		"gf_racing_the_clock", "gf_milestone", "gf_week"]
+
 var W := 390
 var H := 844
 
@@ -26,79 +33,77 @@ func _shot(path: String) -> void:
 	print("wrote ", path)
 
 
-func _finals_game(state, db, club: String, seed: int, rank: int, regular := false) -> void:
+## A new seeded career for `club`, at the start of its first season.
+func _career(state, db, club: String, seed: int) -> void:
+	seed(seed)
 	state.reset()
 	state.set_setting("seen_weekly_loop_intro", true)
+	state.set_setting("seen_training_intro", true)
+	state.set_setting("seen_season_stats_intro", true)
 	state.career_seed = seed
 	state.replay_seed = seed
 	state.start_season(club, db.club_list(club))
-	var sea = state.season
-	var codes: Array = sea.ladder.keys()
-	codes.sort()
-	codes.erase(club)
-	codes.insert(rank, club)
-	for i in range(codes.size()):
-		var row: Dictionary = sea.ladder[codes[i]]
-		row["w"] = 20 - i
-		row["l"] = 4 + i
-		row["d"] = 0
-		row["p"] = 24
-		row["pf"] = 2400 - i * 20
-		row["pa"] = 2000
-	sea.recalc_ladder()
-	if regular:
-		sea.round_index = 21   # round 22 of the home and away: a regular-season card on a regular-season hub
-		return
-	sea.round_index = sea.fixture.size()
-	sea.start_finals()
 
 
-## The card as the hub would build it for these facts.
-func _card(state, id: String, p: Dictionary, over: Dictionary, subj_over: Dictionary) -> Dictionary:
-	var ctx: Dictionary = CS.context(state)
-	var club: Dictionary = (ctx["club"] as Dictionary).duplicate()
-	club.merge(over, true)
-	var t: Dictionary = SD.by_id(SD.all(), id)
-	var subj := {"kind": "club"}
-	if str((t["subject"] as Dictionary).get("kind", "")) == "player":
-		subj = {}
-		for f in ctx["players"]:
-			if str(f["id"]) == str(p["id"]):
-				subj = (f as Dictionary).duplicate()
-		subj.merge(subj_over, true)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	print("DEBUG3 ", id, " t empty ", t.is_empty(), " subj keys ", subj.size(), " p id ", p.get("id", "-"), " players ", (ctx["players"] as Array).size())
-	var built: Dictionary = SE.build(SD.all(), t, subj, club, rng, state.story_week())
-	print("DEBUG3 built keys ", built.keys())
-	return built
+## Where the season stands: "r22" in the home and away, "fw3" in the finals.
+func _when(state) -> String:
+	if state.season.is_regular_done():
+		return "fw%d" % int(state.season.finals.get("week", 0))
+	return "r%d" % load("res://scripts/state/ClubStories.gd").week_in_season(state)
+
+
+## The hub showing `card` as this week's event. The week's own events come back afterwards, so
+## the career plays on as the game dealt it.
+func _film(state, card: Dictionary, path: String) -> void:
+	var own: Array = state.week_events
+	var conference: Dictionary = state.media_conference
+	state.media_conference = {}
+	state.week_events = [card]
+	var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
+	root.add_child(hub)
+	for i in range(90):
+		await process_frame
+	var node: Control = hub.find_child("WeekEvent", true, false)
+	var sc := node.get_parent() if node != null else null
+	while sc != null and not (sc is ScrollContainer):
+		sc = sc.get_parent()
+	if sc != null:
+		(sc as ScrollContainer).ensure_control_visible(node)
+		for i in range(6):
+			await process_frame
+	await _shot(path)
+	hub.queue_free()
+	for i in range(2):
+		await process_frame
+	state.week_events = own
+	state.media_conference = conference
 
 
 func _run() -> void:
 	var out := "/tmp/finals"
 	var club := "FRE"
 	var only := []
+	var seed := 21
+	var tries := 6
 	var a := OS.get_cmdline_user_args()
 	for i in range(a.size() - 1):
-		if str(a[i]) == "--out":
-			out = str(a[i + 1])
-		if str(a[i]) == "--club":
-			club = str(a[i + 1])
-		if str(a[i]) == "--only":
-			only = str(a[i + 1]).split(",")
-		if str(a[i]) == "--size":
-			W = int(str(a[i + 1]).split("x")[0])
-			H = int(str(a[i + 1]).split("x")[1])
+		match str(a[i]):
+			"--out": out = str(a[i + 1])
+			"--club": club = str(a[i + 1])
+			"--only": only = Array(str(a[i + 1]).split(","))
+			"--seed": seed = int(a[i + 1])
+			"--tries": tries = int(a[i + 1])
+			"--size":
+				W = int(str(a[i + 1]).split("x")[0])
+				H = int(str(a[i + 1]).split("x")[1])
 	await process_frame
-	CS = load("res://scripts/state/ClubStories.gd")
-	SD = load("res://scripts/sim/StoryDeck.gd")
-	SE = load("res://scripts/sim/StoryEngine.gd")
-	CAP = load("res://scripts/sim/Captaincy.gd")
+	var Real = load("res://tools/visual/real_deal.gd")
 	var state = root.get_node("GameState")
 	var db = root.get_node("GameDB")
 	state.autosave_enabled = false
 	state.save_path = "user://capture_finals.save"
 	state.settings_path = "user://capture_finals_settings.cfg"
+	load("res://scripts/sim/StoryDeck.gd").reload()
 	DisplayServer.window_set_size(Vector2i(W, H))
 	root.size = Vector2i(W, H)
 	for i in range(3):
@@ -110,113 +115,40 @@ func _run() -> void:
 	layout._update_scale()
 	for i in range(10):
 		await process_frame
-	var shots := [
-		# id, a player-picker, facts over the club, facts over the player, name suffix, week to set
-		["finals_in", "", {"finals_math": "in", "finals_week": 0}, {}, "", 0],
-		["finals_gone", "kid", {"finals_math": "out", "finals_week": 0}, {}, "", 0],
-		["finals_last_season", "vet", {}, {"last_season": true}, "", 2],
-		["finals_first_final", "kid", {}, {}, "", 2],
-		["finals_week_off", "", {"finals_bye": true}, {}, "", 1],
-		["finals_week_off", "", {"finals_bye": true, "finals_week": 3}, {}, "_wk3", 3],
-		["finals_second_chance", "captain", {"finals_week": 3, "lost_last_final": true}, {"delegate_holds": true}, "", 3],
-		["finals_second_chance", "captain", {"finals_week": 3, "lost_last_final": true}, {"delegate_holds": false}, "_wouldnt", 3],
-		["finals_fitness_test", "star", {}, {}, "", 2],
-		["finals_family_tickets", "", {}, {}, "", 2],
-		["finals_club_greats", "", {}, {}, "", 2],
-		["finals_captain_last_word", "captain", {}, {"delegate_holds": true}, "", 2],
-		["gf_the_opponent", "", {"finals_week": 5}, {}, "", 5],
-		["gf_the_opponent", "", {"finals_week": 5}, {}, "_plain", 5],
-		["gf_last_game", "captain", {"finals_week": 5}, {"told_players": true}, "", 5],
-		["gf_debut_year", "kid", {"finals_week": 5}, {}, "", 5],
-		["gf_racing_the_clock", "star", {"finals_week": 5}, {}, "", 5],
-		["gf_milestone", "vet", {"finals_week": 5}, {"milestone_next": 200}, "", 5],
-		["gf_week", "", {"finals_week": 5}, {}, "", 5],
-	]
-	for sh in shots:
-		var id := str(sh[0])
-		if not only.is_empty() and not only.has(id):
-			continue
-		var wk := int(sh[5])
-		_finals_game(state, db, club, 21, 0, wk == 0)
-		var sea = state.season
-		if wk >= 2:
-			sea.finals["week"] = wk
-			sea.finals["weeks"] = []
-			for k in range(wk - 1):
-				(sea.finals["weeks"] as Array).append([])
-			if wk == 3:
-				sea.finals["slots"] = {"W_QF1": club} if bool((sh[2] as Dictionary).get("finals_bye", false)) else {"L_QF1": club}
-			elif wk == 5:
-				var rival := "ESS" if club != "ESS" else "COL"
-				sea.finals["slots"] = {"W_PF1": club, "W_PF2": rival}
-				# The history is the save's own: a real honour roll, so the card reads what the game would say.
-				state.honour_roll = []
-				if id == "gf_the_opponent" and str(sh[4]) == "":
-					state.honour_roll = [{"year": state.season_year - 2, "premier": rival, "runner_up": club},
-							{"year": state.season_year - 1, "premier": club, "runner_up": rival}]
-			elif wk >= 4:
-				sea.finals["slots"] = {}
-		var rec: Dictionary = state.captaincy_record(club)
-		var by_fit: Array = state.my_list.duplicate()
-		by_fit.sort_custom(func(x, y): return int(Ovr.of(x)) > int(Ovr.of(y)))
-		var p: Dictionary = {}
-		match str(sh[1]):
-			"captain":
-				for q in state.my_list:
-					if CAP.role_of(rec, str(q["id"])) == "captain":
-						p = q
-			"star":
-				p = by_fit[0]
-			"vet":
-				p = by_fit[3]
-				p["career"] = {"games": 199, "goals": 40, "stints": [[club, 2017, 2026, 199, 40]], "through": 2026, "unknown": []}
-				if id == "finals_last_season":
-					p["career"]["games"] = 250
-			"kid":
-				var youngest: Dictionary = by_fit[10]
-				for q in by_fit:
-					if float(q["age"]) < float(youngest["age"]) and int(Ovr.of(q)) > 55:
-						youngest = q
-				p = youngest
-		if id == "gf_racing_the_clock":
-			p["injury_weeks"] = 2
-			p["injury_kind"] = "hamstring"
-		var card := _card(state, id, p, sh[2], sh[3])
-		if id == "finals_week_off" and wk == 3:
-			card = _card(state, id, p, {"finals_bye": true, "finals_week": 3}, {})
-		if id == "gf_racing_the_clock":
-			card["facts"]["injury_weeks"] = 2
-		state.media_conference = {}
-		state.week_events = [card]
-		# The hub as the story capture builds it: Router.go leaves current_scene empty here.
-		var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
-		root.add_child(hub)
-		for i in range(90):
-			await process_frame
-		var node: Control = hub.find_child("WeekEvent", true, false)
-		var sc := node.get_parent() if node != null else null
-		var chain := []
-		while sc != null and not (sc is ScrollContainer):
-			chain.append(sc.name)
-			sc = sc.get_parent()
-		print("DEBUG ", id, " node ", node != null, " rect ", node.get_global_rect() if node != null else "-", " visible ", node.is_visible_in_tree() if node != null else "-",
-				" modulate ", node.modulate if node != null else "-", " children ", node.get_child_count() if node != null else 0, " chain ", chain,
-				" sc ", (sc as Control).get_global_rect() if sc != null else "-", " scroll ", (sc as ScrollContainer).scroll_vertical if sc != null else "-")
-		var texts := []
-		if node != null:
-			for l in node.find_children("*", "Label", true, false):
-				texts.append(str((l as Label).text).left(40) + "|" + str((l as Label).size))
-		print("DEBUG2 card resolved ", card.get("resolved", "-"), " title ", str(card.get("title", "")).left(40), " events ", state.week_events.size(),
-				" first ", str((state.week_events[0] as Dictionary).get("title", "")).left(40) if state.week_events.size() > 0 else "-", " labels ", texts)
-		if sc != null and node != null:
-			(sc as ScrollContainer).ensure_control_visible(node)
-			for i in range(6):
-				await process_frame
-		await _shot("%s_%s%s_%s.png" % [out, id, str(sh[4]), club])
-		if p.has("injury_weeks"):
-			p["injury_weeks"] = 0
-			p.erase("injury_kind")
-		hub.queue_free()
-		for i in range(2):
-			await process_frame
+	var left: Array = IDS.duplicate() if only.is_empty() else only.duplicate()
+	for t in range(tries):
+		if left.is_empty():
+			break
+		_career(state, db, club, seed + t)
+		print("career %s, seed %d: looking for %s" % [club, seed + t, ", ".join(left)])
+		for week in range(40):
+			var sea = state.season
+			if sea == null or sea.is_season_over():
+				break
+			# Out of the finals race: the game deals this club no more finals cards this season.
+			if sea.is_regular_done() and not ["alive", "bye"].has(state.my_finals_status()):
+				print("  %s out of the finals at %s" % [club, _when(state)])
+				break
+			for id in left.duplicate():
+				var got: Dictionary = Real.subject(state, str(id))
+				if got.is_empty():
+					continue
+				var card := {}
+				for e in state.week_events:
+					if str((e as Dictionary).get("tid", "")) == str(id):
+						card = e
+				if card.is_empty():
+					card = Real.card(state, str(id), got)
+				if card.is_empty():
+					continue
+				var who: Dictionary = state.list_player(str(got["id"])) if got.has("id") else {}
+				print("  dealt %s at %s to %s" % [id, _when(state), db.player_display_name(who) if not who.is_empty() else "the club"])
+				await _film(state, card, "%s_%s_%s_%s.png" % [out, id, _when(state), club])
+				left.erase(id)
+			if left.is_empty():
+				break
+			state.advance()
+	for id in left:
+		push_error("capture_finals_cards: the game never dealt %s to %s in %d seasons from seed %d (try another --seed or --club)" \
+				% [id, club, tries, seed])
 	quit(0)
