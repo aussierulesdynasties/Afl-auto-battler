@@ -68,7 +68,7 @@ static func _log_time(test: String, ms: int) -> void:
 ## functions join the count, and their uncalled ones fail here unless the
 ## sub-suite printed its own line (which failed them already). `elsewhere`
 ## names the functions another runner calls (a suite split in two, such as
-## career_ui and career_ui_2 to _4): they are neither counted nor failed here.
+## career_ui and career_ui_2 to _7): they are neither counted nor failed here.
 static func line(label: String, suite: Object, also: Array = [], elsewhere: Array = []) -> String:
 	var ran := 0
 	var defined := 0

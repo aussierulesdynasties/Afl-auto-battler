@@ -17,21 +17,42 @@ var _failures: Array[String] = []
 ## Every season in this suite starts from a fixed seed (C15), never the clock.
 const SUITE_SEED := 2027
 
-## The slower half runs as three suites of its own (tests/run_career_ui_2_tests.gd,
-## _3 and _4), so a full CI run isn't held up by one long shard (test suite audit,
-## 26 Nov; split again 3 Dec 2026 when career_ui_2 took 538 s). Each function here
-## starts its own career; a part runs its functions in this order after the setup.
+## Parts 2 to 7 run as suites of their own (tests/run_career_ui_2_tests.gd to _7),
+## so a full CI run isn't held up by one long shard (test suite audit, 26 Nov; split
+## again 3 Dec 2026 when career_ui took 406 s and career_ui_2 538 s). Each part is a
+## run of the old one-suite order, after the same setup, and starts on the seed its
+## first function met there (2027 is SUITE_SEED), so every function plays the careers
+## it always has. [name, args] calls a function at one size.
+const DELETE_SAVE := "(delete the saved career)"
 const LATER_PARTS := [
-	# 2: event cards, the sacked coach's offers, the season review, skipping's ask, the list.
-	["_test_event_sheet_fits_every_card", "_test_sacked_job_choice_taps",
-		"_test_season_review_keeps_the_save", "_test_sim_asks_only_before_your_match",
-		"_test_list_tabs_kept", "_test_names_fit"],
-	# 3: the rival board's letter, holding skip, skipping the home-and-away season.
-	["_test_rival_letter_taps", "_test_skip_long_press", "_test_skip_hold_wide",
-		"_test_skip_home_away", "_test_remembered"],
-	# 4: skipping a season, the kids and the orders; the list problem and asking around.
-	["_test_skip_season", "_test_skip_home_away_kids", "_test_skip_orders",
-		"_test_list_problem_and_ask_around", "_test_ask_around_red_club_ink", "_test_ask_price_tap"],
+	# 2: season awards, Back, finals cards, event cards, then new careers to the interview.
+	{"seed": 2027, "tests": ["_test_season_awards", "_test_back_arrow_taps", "_test_finals_card_taps",
+		"_test_finals_cards_stand_big", "_test_event_sheet", "_test_tribunal_verdict",
+		"_test_event_sheet_flows", DELETE_SAVE, "_test_new_career_keeps_the_save",
+		"_test_new_career_canberra_choice", "_test_new_career_forged_row_every_start",
+		"_test_forge_on_every_start", "_test_new_career_challenge_taps", "_test_canberra_keeps_your_start",
+		"_test_after_draft_taps", "_test_every_start_reaches_interview"]},
+	# 3: the year step, PC and phone layouts, contracts, restoring a save, topping up the list.
+	{"seed": 4403, "tests": ["_test_year_step_taps", "_test_year_step_new_clubs",
+		"_test_pc_hub_and_list_layout", ["_test_hub_ladder_fills_right", [Vector2i(2560, 1440)]],
+		["_test_hub_ladder_fills_right", [Vector2i(1920, 1080)]],
+		["_test_hub_ladder_fills_right", [Vector2i(1280, 720)]], "_test_list_shape_fits_phones",
+		["_test_list_words_fit", [Vector2i(390, 844)]], ["_test_list_words_fit", [Vector2i(1280, 720)]],
+		["_test_contracts_pc", [Vector2i(1280, 720)]], ["_test_contracts_pc", [Vector2i(960, 540)]],
+		["_test_contracts_pc", [Vector2i(390, 844)]], "_test_restore_earlier_save_tap",
+		"_test_top_up_sheet_taps"]},
+	# 4: every event card fits, the sacked coach's offers, the season review.
+	{"seed": 2027, "tests": ["_test_event_sheet_fits_every_card", "_test_sacked_job_choice_taps",
+		"_test_season_review_keeps_the_save"]},
+	# 5: the rival board's letter, the ask before a sim, holding skip, skipping a season.
+	{"seed": 4403, "tests": ["_test_rival_letter_taps", "_test_sim_asks_only_before_your_match",
+		"_test_skip_long_press", "_test_skip_hold_wide", "_test_skip_season"]},
+	# 6: skipping the home-and-away season, with and without the kids.
+	{"seed": 5511, "tests": ["_test_skip_home_away", "_test_skip_home_away_kids"]},
+	# 7: skip orders, the list tabs, remembered players, the list problem and asking around.
+	{"seed": 5512, "tests": ["_test_skip_orders", "_test_list_tabs_kept", "_test_remembered",
+		"_test_list_problem_and_ask_around", "_test_ask_around_red_club_ink", "_test_ask_price_tap",
+		"_test_names_fit"]},
 ]
 
 
@@ -1676,9 +1697,16 @@ func _run() -> void:
 		# Part one's walk through a new career reads the weekly-loop intro; these
 		# flows start from a career already under way.
 		_state.set_setting("seen_weekly_loop_intro", true)
-		var mine: Array = LATER_PARTS[_part() - 2]
-		for test in mine:
-			await _t(test)
+		var row: Dictionary = LATER_PARTS[_part() - 2]
+		_state.replay_seed = row["seed"]
+		for step in row["tests"]:
+			if step is Array:
+				await _t(step[0], step[1])
+			elif step == DELETE_SAVE:
+				_state.delete_saved_career()
+			else:
+				await _t(step)
+		var mine := _names(row)
 		_finish("Career UI part %d" % _part(), _defined_here().filter(func(t): return not mine.has(t)))
 		return
 	_t("_test_press_rolls")
@@ -1698,41 +1726,23 @@ func _run() -> void:
 	await _t("_test_report_a_problem")
 
 	await _t("_test_menu_and_career")
-	await _t("_test_season_awards")
-	await _t("_test_back_arrow_taps")
-	await _t("_test_finals_card_taps")
-	_t("_test_finals_cards_stand_big")
-	await _t("_test_event_sheet")
-	await _t("_test_tribunal_verdict")
-	await _t("_test_event_sheet_flows")
-	_state.delete_saved_career()
-	await _t("_test_new_career_keeps_the_save")
-	await _t("_test_new_career_canberra_choice")
-	await _t("_test_new_career_forged_row_every_start")
-	await _t("_test_forge_on_every_start")
-	await _t("_test_new_career_challenge_taps")
-	await _t("_test_canberra_keeps_your_start")
-	await _t("_test_after_draft_taps")
-	await _t("_test_every_start_reaches_interview")
-	await _t("_test_year_step_taps")
-	await _t("_test_year_step_new_clubs")
-	await _t("_test_pc_hub_and_list_layout")
-	for sz in [Vector2i(2560, 1440), Vector2i(1920, 1080), Vector2i(1280, 720)]:
-		await _t("_test_hub_ladder_fills_right", [sz])
-	await _t("_test_list_shape_fits_phones")
-	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
-		await _t("_test_list_words_fit", [sz])
-	for sz in [Vector2i(1280, 720), Vector2i(960, 540), Vector2i(390, 844)]:
-		await _t("_test_contracts_pc", [sz])
-	await _t("_test_restore_earlier_save_tap")
-	await _t("_test_top_up_sheet_taps")
 	var later := []
-	for part in LATER_PARTS:
-		later.append_array(part)
+	for row in LATER_PARTS:
+		later.append_array(_names(row))
 	_finish("Career UI", later)
 
 
-## The summary line, leaving out the functions the other half runs.
+## The functions a LATER_PARTS row calls, each once.
+func _names(row: Dictionary) -> Array:
+	var names := []
+	for step in row["tests"]:
+		var name: String = step[0] if step is Array else step
+		if name != DELETE_SAVE and not names.has(name):
+			names.append(name)
+	return names
+
+
+## The summary line, leaving out the functions the other parts run.
 func _finish(label: String, elsewhere: Array) -> void:
 	print(Ran.line(label, self, [], elsewhere))
 	_state.replay_seed = 0
@@ -1743,7 +1753,7 @@ func _defined_here() -> Array:
 	return Ran.defined_tests(self)
 
 
-## 1 here; tests/run_career_ui_2_tests.gd, _3 and _4 return their part and run only
+## 1 here; tests/run_career_ui_2_tests.gd to _7 return their part and run only
 ## that part's LATER_PARTS row.
 func _part() -> int:
 	return 1

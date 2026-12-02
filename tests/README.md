@@ -94,7 +94,7 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `coach_market` | Coach moves, hiring, sackings, retirements, assistant contracts |
 | `coach_pathway` | Retired players becoming coaches, and the record they carry |
 | `coach_effects` | What coaching does: teaching, tactics, man-management |
-| `career_ui` | Main menu and save flow, Back, the Hub, Training, selection and trade screens, at 320, 360 and 430 wide |
+| `career_ui` | Main menu and save flow, Back, the Hub, Training, selection and trade screens, at 320, 360 and 430 wide (part 1; parts 2-7 are `career_ui_2` to `_7`) |
 | `full_route` | The whole route end to end by real taps through the screen wrappers: main menu, New career on the Real 2027 lists, a club, the press interview, the pre-season simmed to Round 1, Play match, the preview, Skip to full time, Continue, and back on the hub with Round 1 on the ladder and Round 2 ready |
 | `ui_motion` | Menu motion: tokens, hardened helpers, sheet_in, fill_bar, the result sheet on a win and a loss, Reduced motion, real taps during the rise and a land |
 | `premiership` | Row 170, the premiership ceremony (Full goosebumps): who gets one and what it says, its beats in order and its time to the final frame, the final frame for all 18 clubs and for a Club Forge club at the Forge's longest name (premiers or beaten) at standard and largest text, a tap jumping to the final frame, real taps on Continue, Back, Reduced motion, shake off, the cup before a farewell, full time still after it, another club's flag, the hub's sim path |
@@ -166,9 +166,12 @@ More suites, A to Z (one line each from the suite's header comment):
 | `calls` | The match calls: old calls (main ruck, play-through, rotation) load cleanly and are ignored |
 | `career_highs` | Career highs (CareerHighs.gd): a new best said once in the news and once in the match feed |
 | `career_tale` | A player's career story (CareerTale.gd): pinned stories, nothing for a thin career, every number traced |
-| `career_ui_2` | Career UI part 2 (LATER_PARTS row 2 of run_career_ui_tests.gd): event cards, the sacked coach's offers, the season review, the list tabs |
-| `career_ui_3` | Career UI part 3 (LATER_PARTS row 3): the rival board's letter, holding skip, skipping the home-and-away season |
-| `career_ui_4` | Career UI part 4 (LATER_PARTS row 4): skipping a season, the kids and the orders, the list problem and asking around |
+| `career_ui_2` | Career UI part 2 (LATER_PARTS row 2 of run_career_ui_tests.gd): season awards, Back, finals cards, event cards, then new careers to the interview |
+| `career_ui_3` | Career UI part 3 (LATER_PARTS row 3 of run_career_ui_tests.gd): the year step, PC and phone layouts, contracts, restoring a save, topping up the list |
+| `career_ui_4` | Career UI part 4 (LATER_PARTS row 4 of run_career_ui_tests.gd): every event card fits, the sacked coach's offers, the season review |
+| `career_ui_5` | Career UI part 5 (LATER_PARTS row 5 of run_career_ui_tests.gd): the rival board's letter, the ask before a sim, holding skip, skipping a season |
+| `career_ui_6` | Career UI part 6 (LATER_PARTS row 6 of run_career_ui_tests.gd): skipping the home-and-away season, with and without the kids |
+| `career_ui_7` | Career UI part 7 (LATER_PARTS row 7 of run_career_ui_tests.gd): skip orders, the list tabs, remembered players, the list problem and asking around |
 | `clublink` | The club honour board and every club's page |
 | `club_decks` | Each club's own deck of event cards: about 25 a club, each valid, a gain and a cost on every choice |
 | `coach_of_year` | Coach of the Year (CoachOfYear.gd): given when the home-and-away season ends, never changed by finals |
