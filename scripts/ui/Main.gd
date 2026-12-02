@@ -888,9 +888,9 @@ func _real_start_line() -> String:
 ## A new club's start in one line: what plays without you, and what is yours.
 func _future_line() -> String:
 	if _future_club() == "TAS":
-		return "Every club keeps its real end-of-2026 list. %d plays out without you; you take over %s at the %d National Draft and build their first list." % [
+		return "Every club starts on its real 2027 list. %d plays out without you; you take over %s at the %d National Draft and build their first list." % [
 			_pick_future - 1, GameDB.club_name("TAS"), _pick_future - 1]
-	return "Every club keeps its real end-of-2026 list. %d to %d play out without you; then you choose any of the %d clubs, %s included, and start in %d." % [
+	return "Every club starts on its real 2027 list. %d to %d play out without you; then you choose any of the %d clubs, %s included, and start in %d." % [
 		_today_first(), _pick_future - 1, 20 + (1 if _forged_joins() else 0), GameDB.club_name("CANB"), _pick_future]
 
 

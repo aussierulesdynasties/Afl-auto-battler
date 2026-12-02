@@ -18,8 +18,8 @@ var custom_prospect_id := ""
 ## he was, his games and goals, which beats are already in the news.
 var custom_prospect_story := {}
 ## How this career began (ARD-M5-016): "redraft" (the League Draft) or "real"
-## (every club keeps its real end-of-2026 list and the 2026 National Draft is
-## run before 2027). Older saves have no field and are redrafts.
+## (every club starts on its real 2027 list, with its picks from the real 2026
+## National Draft). Older saves have no field and are redrafts.
 var start_mode := "redraft"
 ## The real league this career started from (Datasets, Legacy mode row 142):
 ## GameDB holds this set while the career runs. reset(dataset) chooses it; the
@@ -2133,12 +2133,15 @@ func create_club(spec: Dictionary) -> String:
 	return ""
 
 
-## A real-lists career (ARD-M5-016): every founding club keeps its real
-## end-of-2026 list, and the real 2026 draft class goes through the 2026
-## National Draft before the first season, 2027. No 2026 season is simulated:
-## the draft runs in 2026, in reverse order of the real 2026 ladder, and the
-## season starts once it is done (finish_intake_draft). You choose your club
-## on the draft screen. League redraft (begin_draft) is unchanged.
+## A real-lists career (ARD-M5-016): every founding club starts on its real
+## 2027 list. The 2026 list decisions, trades and free agency are applied, and
+## with real_after_draft (every start from today's lists, director 2026-12-02:
+## "just begin pre season with real life lists") the real 2026 National Draft
+## picks are placed with the clubs that took them: the opening draft is done
+## before it opens, and the season starts once your club is taken
+## (finish_intake_draft). A save begun before that ruling, without
+## real_after_draft, still runs the 2026 draft. League redraft (begin_draft)
+## is unchanged.
 func begin_real_lists() -> void:
 	start_mode = "real"
 	opening_draft = true
@@ -11292,7 +11295,10 @@ func _standings() -> Dictionary:
 	var ranks := []
 	for code in season.lists:
 		if GameDB.active_clubs(season_year).has(code):
-			ranks.append([str(code), Squad.new(str(code), season.lists[code], true, str(code)).strength()])
+			# Its whole list, everyone counted fit: the best 22 list planning sees
+			# (TradeValue.side_of), so an injury at season's end does not turn a
+			# premier into a seller (director 2026-12-02, "Count them fit").
+			ranks.append([str(code), Squad.strength_of_side(TradeValue.side_of(season.lists[code]))])
 	ranks.sort_custom(func(a, b): return float(a[1]) > float(b[1]))
 	for k in range(ranks.size()):
 		all[str(ranks[k][0])][1] = float(k) / float(maxi(1, ranks.size() - 1))
