@@ -683,7 +683,7 @@ func _test_answers() -> void:
 			var cost := false
 			for l in lines:
 				gain = gain or l.begins_with("Gain: ")
-				cost = cost or l.begins_with("Cost: ")
+				cost = cost or l.begins_with("Consequence: ")
 				sized = sized and _sized(l)
 			every = every and gain and cost
 		_check(every, "%s: every answer says what it gains and what it costs" % kind)
@@ -717,7 +717,7 @@ func _test_answers() -> void:
 			"A story is answered once")
 	var cost_line := ""
 	for l in _lines(card, 2):
-		if l.begins_with("Cost: "):
+		if l.begins_with("Consequence: "):
 			cost_line = l
 	var reck := StoryDeck.by_id(StoryDeck.all(), "media_papers_reckoning")
 	var reck_board := []

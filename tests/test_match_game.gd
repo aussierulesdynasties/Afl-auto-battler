@@ -3045,9 +3045,9 @@ func _test_hot_player_moment() -> void:
 	_check(str(tag_o["gain"]).begins_with("Gain: ") and str(tag_o["gain"]).contains("usually gets %d touches" % usual)
 			and str(tag_o["gain"]).contains("on him, about %d," % want) and str(leave_o["cost"]).contains("his usual %d touches" % usual),
 			"The tag call says his touches, usual and with this man on him (%d: %s)" % [want, tag_o["gain"]])
-	_check(str(tag_o["cost"]).begins_with("Cost: ") and str(tag_o["cost"]).contains(GateOdds.tag_gives()),
+	_check(str(tag_o["cost"]).begins_with("Consequence: ") and str(tag_o["cost"]).contains(GateOdds.tag_gives()),
 			"The tag call sizes what the man who goes gives up (%s)" % tag_o["cost"])
-	_check(str(leave_o["gain"]).begins_with("Gain: ") and str(leave_o["cost"]).begins_with("Cost: "),
+	_check(str(leave_o["gain"]).begins_with("Gain: ") and str(leave_o["cost"]).begins_with("Consequence: "),
 			"Leaving him has its gain and its cost too")
 	# A tag already on another of theirs: saying tag moves it, so the card says the
 	# hold it costs and what leaving it keeps, and the answer still moves the tag.
@@ -3071,7 +3071,7 @@ func _test_hot_player_moment() -> void:
 	_check(str(mv.get("kind", "")) == "hot" and str(mv["options"][0]["label"]) == "Move %s onto him" % who
 			and str(mv["options"][1]["label"]) == "Leave the tag on %s" % other_name,
 			"With a tag already on, the call is to move it or leave it (%s / %s)" % [mv["options"][0]["label"], mv["options"][1]["label"]])
-	_check(str(mv["options"][0]["cost"]) == "Cost: " + GateOdds.TAG_MOVE_COST % [other_name, other_usual]
+	_check(str(mv["options"][0]["cost"]) == "Consequence: " + GateOdds.TAG_MOVE_COST % [other_name, other_usual]
 			and not str(mv["options"][0]["cost"]).contains(GateOdds.tag_gives()),
 			"Moving the tag costs the hold on the other man, not a second share of the tagger's game (%s)" % mv["options"][0]["cost"])
 	_check(str(mv["options"][1]["gain"]) == "Gain: %s stays on %s, who is held to about %d touches" % [who, other_name, held]
@@ -3861,7 +3861,7 @@ func _test_ballup_two() -> void:
 	var said_good := true
 	var ranked := false
 	for o in opts:
-		said_good = said_good and str(o["gain"]).begins_with("Gain: ") and str(o["cost"]).begins_with("Cost: ") 				and str(o["gain"]).contains("%") and (str(o["gain"]).contains("minutes") or str(o["gain"]).contains("siren"))
+		said_good = said_good and str(o["gain"]).begins_with("Gain: ") and str(o["cost"]).begins_with("Consequence: ") 				and str(o["gain"]).contains("%") and (str(o["gain"]).contains("minutes") or str(o["gain"]).contains("siren"))
 		for w in ["best", "better choice", "recommend", "safer"]:
 			ranked = ranked or (str(o["gain"]) + str(o["cost"]) + str(o["label"])).to_lower().contains(w)
 	_check(said_good, "Each choice has an upside, a downside, a size and a length")
@@ -5472,7 +5472,7 @@ func _test_every_call_two_sided() -> void:
 			var g := str((o as Dictionary).get("gain", ""))
 			var c := str((o as Dictionary).get("cost", ""))
 			var what := "%s call, %s" % [kind, str(o.get("label", o.get("key", "")))]
-			_check(g.begins_with("Gain: ") and c.begins_with("Cost: "), "The %s states a Gain and a Cost (%s / %s)" % [what, g, c])
+			_check(g.begins_with("Gain: ") and c.begins_with("Consequence: "), "The %s states a Gain and a Cost (%s / %s)" % [what, g, c])
 			_check(str(o.get("key", "")) == "none" or sized.search(g + c) != null, "The %s gives a size or odds (%s / %s)" % [what, g, c])
 			_check(verdict.search(g + c + str(o.get("detail", ""))) == null, "The %s never says which is better" % what)
 	for seed in range(900, 920):

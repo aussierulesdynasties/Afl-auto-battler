@@ -364,7 +364,7 @@ func _stories(state: Node, mine: Dictionary) -> void:
 			bad.append("%s: unfilled" % t["id"])
 		for o in card["options"]:
 			var d := " ".join(StoryEngine.stakes_lines(o["effects"], card["facts"]))
-			if not (d.contains("Gain: ") and d.contains("Cost: ")) or d.contains("{"):
+			if not (d.contains("Gain: ") and d.contains("Consequence: ")) or d.contains("{"):
 				bad.append("%s/%s: %s" % [t["id"], o["key"], d])
 	_check(bad.is_empty(), "Every choice shows a Gain and a Cost, filled in: %s" % " | ".join(PackedStringArray(bad)))
 	var played := 0

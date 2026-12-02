@@ -1599,7 +1599,7 @@ static func team_colour() -> Color:
 ## black-and-white club (club_is_black) washes in its black lifted to a
 ## neutral grey, never the accent's red-brown (director 2026-11-07, "fix now").
 ## The ink a label takes when it owns the controls or the line beside it (STYLE-03,
-## row 6.34): a call's heading over its choices, a "Gain:" / "Cost:" marker. Your
+## row 6.34): a call's heading over its choices, a "Gain:" / "Consequence:" marker. Your
 ## club's readable ink; plain TEXT for a club with no hue or before a club exists.
 ## Club red is fine here (director, 2026-11-04).
 static func label_ink() -> Color:
@@ -2436,7 +2436,13 @@ static func _ladder_label(text: String, w: int, col: Color, fs: int, bold: bool,
 	return l
 
 
-## A gate's "Gain: ..." or "Cost: ..." line as a row (the card-stakes pattern):
+## How wide a bold marker is at a text size, so a "Gain" column lines up with
+## a "Consequence" one beside the same lines.
+static func mark_w(text: String, fs := SECONDARY) -> float:
+	return ceilf(BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px(fs)).x)
+
+
+## A gate's "Gain: ..." or "Consequence: ..." line as a row (the card-stakes pattern):
 ## the marker bold in the label ink, the sentence beside it in body text. The
 ## row is named `node_name`; its sentence label is "Text".
 static func stake_row(line: String, node_name: String) -> Control:

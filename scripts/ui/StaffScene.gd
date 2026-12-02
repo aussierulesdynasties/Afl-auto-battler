@@ -448,7 +448,7 @@ func _candidate_row(job: String, c: Dictionary, i: int) -> Control:
 	var k := 0
 	for side in ["gain", "cost"]:
 		for line in lines[side]:
-			info.add_child(UiKit.stake_row("%s: %s" % ["Gain" if side == "gain" else "Cost", str(line)],
+			info.add_child(UiKit.stake_row("%s: %s" % ["Gain" if side == "gain" else "Consequence", str(line)],
 					"Stake_%s_%d_%d" % [job, i, k]))
 			k += 1
 	var pick := UiKit.btn("Appoint", 14)

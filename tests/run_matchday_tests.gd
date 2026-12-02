@@ -710,7 +710,7 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 		var gc: Array = load("res://scripts/sim/GateOdds.gd").pep_texts(k, _state.pending_sim.fire_up_contest(int(m.get("_my_side"))))
 		_check(note != null and note.is_visible_in_tree() and note.find_child("PepGain", true, false) != null
 				and note.find_child("PepCost", true, false) != null
-				and _flat(_text(note)) == _flat("Gain: %s\nCost: %s" % [MS._break_line(str(gc[0])), MS._break_line(str(gc[1]))]),
+				and _flat(_text(note)) == _flat("Gain: %s\nConsequence: %s" % [MS._break_line(str(gc[0])), MS._break_line(str(gc[1]))]),
 				"The %s pep talk shows its own gain and cost (%s: %s)" % [k, tag, _text(note) if note else "-"])
 		pep_seen[_flat(_text(note)) if note != null else ""] = true
 	_check(pep_seen.size() == 4, "Each pep talk has its own words (%s)" % tag)
@@ -731,7 +731,7 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 	var usual_n := RegEx.create_from_string("usual \\d+ touches")
 	var no_tag_ok := func() -> bool:
 		var t := _plain(tn)
-		return t.begins_with("Gain: our midfielders play their own game") and t.contains("\nCost: ") 				and usual_n.search(t) != null and tn.find_child("TagGain", true, false) != null 				and tn.find_child("TagCost", true, false) != null
+		return t.begins_with("Gain: our midfielders play their own game") and t.contains("\nConsequence: ") 				and usual_n.search(t) != null and tn.find_child("TagGain", true, false) != null 				and tn.find_child("TagCost", true, false) != null
 	_check(tn != null and none != null and no_tag_ok.call(), "With no tag, the tag call says its gain and its cost (%s: %s)" % [tag, _plain(tn) if tn else "-"])
 	var named: Button = null
 	for b in m.find_child("TagPicker", true, false).find_children("TagPickerGrid_*", "Button", true, false):
@@ -744,7 +744,7 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 		await _settle()
 		var usual: int = usual_of.call(str(named.name).trim_prefix("TagPickerGrid_"))
 		_check(tw == "" and _plain(tn).contains("usually gets %d touches" % usual) and _plain(tn).contains("on him, about ")
-				and _plain(tn).contains("\nCost: ") and _plain(tn).contains(str(load("res://scripts/sim/GateOdds.gd").tag_gives())),
+				and _plain(tn).contains("\nConsequence: ") and _plain(tn).contains(str(load("res://scripts/sim/GateOdds.gd").tag_gives())),
 				"A real tap on a player sizes the tag: his touches, and what the tagger gives up (%s: %s)" % [tag, _plain(tn)])
 		var tw2: String = await _tap_call(m, m.find_child("TagPickerGrid_", true, false))
 		await _settle()
@@ -2141,7 +2141,7 @@ func _test_ballup_two_scene() -> void:
 	var costs := 0
 	for l in card.find_children("*", "Label", true, false):
 		gains += 1 if (l as Label).text.begins_with("Gain:") else 0
-		costs += 1 if (l as Label).text.begins_with("Cost:") else 0
+		costs += 1 if (l as Label).text.begins_with("Consequence:") else 0
 	_check(gains == 2 and costs == 2, "Each choice says its gain and its cost (%d, %d)" % [gains, costs])
 	var low := _text(card).to_lower()
 	_check(not low.contains("play it straight") and not low.contains("recommend") and not low.contains("best"),

@@ -1,7 +1,7 @@
 class_name EventCardView
 extends RefCounted
 ## One story card as the coach answers it: title, text, a button per choice with
-## its Gain and Cost lines under it, "See the rule" where a rule exists, and the
+## its Gain and Consequence lines under it, "See the rule" where a rule exists, and the
 ## outcome once answered. Shared by the hub (the week's cards) and the
 ## pre-season stops. `rebuild` redraws the host after an answer; `show_rule`
 ## opens the rule sheet. `bare`: the card without its own panel, its title
@@ -143,10 +143,11 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 
 
 ## What one choice does, under its button (row 167, director 2026-11-12: "Gain and
-## Cost as chips (icon and number, sentence on tap)"): a plain note first, then a
-## row of Gain chips and a row of Cost chips, each chip what it moves and by how
-## much, then "See the rule" where a rule exists. Same look, same weight on every
-## choice. Null when the choice has nothing to show.
+## Cost as chips (icon and number, sentence on tap)"): a plain note first, then
+## Gain on the left and Consequence on the right, a hairline between (director
+## 2026-12-02: "Side by side, C"), each chip what it moves and by how much, then
+## "See the rule" where a rule exists. Same look, same weight on every choice.
+## Null when the choice has nothing to show.
 static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, names: Dictionary, show_rule: Callable, card: Control) -> Control:
 	var chips := StoryEngine.stakes_chips(o.get("effects", []), e.get("facts", {}))
 	var rule_text := str(o.get("rule", ""))
@@ -157,6 +158,7 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 	var said := []
 	var taps := []
 	var last_row: Control = null
+	var cols: HBoxContainer = null
 	for kind in ["note", "gain", "cost"]:
 		var mine := chips.filter(func(c): return str(c["kind"]) == kind)
 		if mine.is_empty():
@@ -169,20 +171,22 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 				nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				block.add_child(nl)
 			continue
-		# The marker is bold in your club's ink (STYLE-03), level with the chips' first row.
-		var item := UiKit.hbox(UiKit.Space.CLOSE)
-		var mk := UiKit.lbl("%s:" % Kind, UiKit.SECONDARY, UiKit.label_ink(), true)
+		# The column's heading, bold in your club's ink (STYLE-03), over its chips. No
+		# gap under it: a 44-unit chip already leaves air above its tag, and a gap
+		# here makes the tallest card (Homesick) scroll on a phone.
+		var item := UiKit.vbox(0)
+		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var mk := UiKit.lbl("Consequence" if kind == "cost" else Kind, UiKit.SECONDARY, UiKit.label_ink(), true)
 		mk.name = "Event%sMark_%d_%d" % [Kind, index, i]
-		mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		mk.autowrap_mode = TextServer.AUTOWRAP_OFF
-		mk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		mk.custom_minimum_size = Vector2(40, CHIP_H)
 		item.add_child(mk)
 		var flow := HFlowContainer.new()
 		flow.name = "Event%s_%d_%d" % [Kind, index, i]
 		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		flow.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
-		flow.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+		# Rows of chips touch: each 44-unit target draws a 32-unit tag, so the
+		# tags still stand 12 apart.
+		flow.add_theme_constant_override("v_separation", 0)
 		item.add_child(flow)
 		for c in mine:
 			var chip := stake_chip(c)
@@ -194,8 +198,27 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			sl.visible = false
 			said.append(sl)
-		block.add_child(item)
-		last_row = item
+		# Gain on the left, Consequence on the right, a hairline between.
+		if cols == null:
+			cols = UiKit.hbox(UiKit.Space.PAD)
+			cols.name = "EventCols_%d_%d" % [index, i]
+			block.add_child(cols)
+			var gain_col := VBoxContainer.new()
+			gain_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cols.add_child(gain_col)
+			var line := ColorRect.new()
+			line.color = Color(UiKit.MUTED, 0.35)
+			line.custom_minimum_size = Vector2(1, 0)
+			cols.add_child(line)
+			var cost_col := VBoxContainer.new()
+			cost_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cols.add_child(cost_col)
+		cols.get_child(0 if kind == "gain" else 2).add_child(item)
+		last_row = cols
+	# A chip too long for its column wraps its words, as the choices above do.
+	if cols != null:
+		var fit := func(): _fit_chips(taps)
+		cols.resized.connect(func(): fit.call_deferred())
 	# A chip's sentence opens in a bubble over the card, under its choice's chips,
 	# so opening it never makes the card taller (no scroll, ruling 41). One open
 	# at a time: a tap opens its chip's, a second tap on the same chip closes it.
@@ -205,8 +228,7 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 		bubble.top_level = true
 		bubble.z_index = 10
 		bubble.visible = false
-		# A shadow under it: it lies over the card, not in it. It wears the open
-		# chip's outline (2 px TEXT), so the two read as one thing.
+		# A shadow under it: it lies over the card, not in it. A 2 px TEXT outline.
 		var sb := UiKit.style(UiKit.SURFACE, UiKit.Space.PAD, UiKit.RADIUS, UiKit.TEXT)
 		sb.set_border_width_all(2)
 		sb.shadow_color = Color(0, 0, 0, 0.75)
@@ -224,7 +246,7 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 		var show_said := func(k: int) -> void:
 			for j in range(said.size()):
 				(said[j] as Control).visible = j == k
-				UiKit.paint_choice(taps[j], j == k, true)
+				_paint_chip(taps[j], j == k)
 			bubble.visible = k >= 0
 			if k >= 0:
 				_float_under(bubble, taps[k], last_row, card)
@@ -271,15 +293,45 @@ static func _float_under(bubble: Control, chip: Control, under: Control, card: C
 		bubble.global_position.y = maxf(UiKit.Space.PAD, chip.get_global_rect().position.y - bubble.size.y - UiKit.Space.THIN)
 
 
+## A chip stands on one line where its column has room for it. Where the column
+## has less (the largest text on a phone: "−3% · 15% chance if we lose" needs
+## 235 of a 193 px column), it takes the column's width and wraps its words onto
+## a second line, as a choice's button does, so the card never runs past the
+## screen's edge. Runs each time the chips' row is laid out again.
+static func _fit_chips(chips: Array) -> void:
+	for c in chips:
+		var b := c as Button
+		if not is_instance_valid(b) or not b.is_inside_tree() or b.text == "":
+			continue
+		if not b.has_meta("one_line"):
+			b.set_meta("one_line", b.get_combined_minimum_size().x)
+		# The page may already run past the screen because of this chip: that much
+		# of the column's width is not really there. The scene itself keeps the
+		# window's width; it is a container inside it that grows past the edge.
+		var edge := 0.0
+		var up: Node = b.get_parent()
+		while up is Control:
+			edge = maxf(edge, (up as Control).get_global_rect().end.x)
+			up = up.get_parent()
+		var over := maxf(0.0, edge - UiKit.view_width(b))
+		var room := (b.get_parent() as Control).size.x - over
+		var fits := room >= float(b.get_meta("one_line"))
+		b.autowrap_mode = TextServer.AUTOWRAP_OFF if fits else TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size.x = CHIP_H if fits else maxf(CHIP_H, floorf(room))
+
+
 ## A chip's height: a thumb's target (guide §1, 44 units).
 const CHIP_H := 44.0
-## A chip icon's size against SECONDARY text.
-const CHIP_ICON := 18
+## A chip icon's size against SECONDARY text, and its line.
+const CHIP_ICON := 21
+const CHIP_STROKE := 2.3
 
 
 ## One stake as a chip (StoryEngine.stakes_chips): its icon, then its figure and
 ## any condition ("+8% · if we win"); a stake with no figure is its icon alone.
-## Outlined like any option you can tap; the open one wears the chosen outline.
+## A tinted tag (director 2026-12-02: "Tinted tag, B"): the icon in GOOD for a
+## Gain and BAD for a Consequence, a minus figure's icon pointing down, the
+## figure bold in TEXT.
 static func stake_chip(c: Dictionary) -> Button:
 	var words := str(c.get("fig", ""))
 	var when := str(c.get("when", ""))
@@ -287,16 +339,53 @@ static func stake_chip(c: Dictionary) -> Button:
 		words = when if words == "" else "%s · %s" % [words, when]
 	var b := UiKit.btn(words, UiKit.SECONDARY)
 	b.custom_minimum_size = Vector2(CHIP_H, CHIP_H)
-	b.icon = StakeIcons.texture(str(c.get("what", "other")), UiKit.px(CHIP_ICON), UiKit.TEXT)
+	var ink := UiKit.GOOD if str(c.get("kind", "gain")) == "gain" else UiKit.BAD
+	var what := str(c.get("what", "other"))
+	var fig := str(c.get("fig", ""))
+	if (fig.begins_with("-") or fig.begins_with("−")) and StakeIcons.OF.has(what + "-"):
+		what += "-"
+	elif what == "slow":
+		what = "slow~"
+	b.icon = StakeIcons.texture(what, UiKit.px(CHIP_ICON), ink, CHIP_STROKE)
 	b.add_theme_constant_override("icon_max_width", UiKit.px(CHIP_ICON))
 	b.add_theme_constant_override("h_separation", UiKit.Space.TIGHT)
+	b.add_theme_font_override("font", UiKit.BOLD)
+	for s in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(s, UiKit.TEXT)
 	if words == "":
 		# An icon alone sits in the middle of its square.
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.set_meta("what", str(c.get("what", "")))
-	UiKit.paint_choice(b, false, true)
+	b.set_meta("ink", ink)
+	UiKit.feel(b, "tick")
+	_paint_chip(b, false)
 	return b
+
+
+## A chip's tag: its ink at 20% (32% open) on a 32-unit tag inside its 44-unit
+## target, the open one outlined 2 px in its ink. The outline is drawn on the
+## tag, so opening a chip never moves its row.
+static func _paint_chip(b: Button, on: bool) -> void:
+	var ink: Color = b.get_meta("ink", UiKit.TEXT)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(ink, 0.32 if on else 0.20)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 10
+	# The tag stands 6 units inside the target, top and bottom; its words keep 4
+	# more clear of the tag's edge. One line stays in its 44-unit target (its
+	# words and these margins come to less); a chip that wraps its words grows
+	# tall enough for its tag to hold every line.
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	sb.expand_margin_top = -6
+	sb.expand_margin_bottom = -6
+	if on:
+		sb.set_border_width_all(2)
+		sb.border_color = ink
+	for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		b.add_theme_stylebox_override(s, sb)
 
 
 ## How big a card stands: 0 a card of the home and away season, 1 one dealt in a

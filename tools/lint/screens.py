@@ -40,6 +40,7 @@ COLOUR_CUES = {
     "BenchDrawer.gd": [["UiKit.BAD if mark == PlayerMarks.HURT", "the line under the name says Injured: ... or Tired: ..., beside his mark", 1]],
     "PreSeasonScene.gd": [["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1]],
     "CaptaincySheet.gd": [["UiKit.BAD if off_bad", "the reason he can't lead, in words", 1]],
+    "EventCardView.gd": [["UiKit.GOOD if str(c.get(\"kind\", \"gain\")) == \"gain\" else UiKit.BAD", "the chip sits under its column's word, Gain or Consequence, and its tip says it in words", 1]],
     "ClubPage.gd": [["UiKit.GOOD if us > them", "Won / Lost / Drew", 1]],
     "FullTimeMotion.gd": [["margin_colour(up)", "the ladder line says Up / Down in words", 1]],
     "MergerCutScene.gd": [

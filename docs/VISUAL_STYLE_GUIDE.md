@@ -146,7 +146,7 @@ Navigation icons are allowed (director, 2026-11-04): one icon with its word on e
 hub's navigation row. They are AI-assisted candidates; the session checks them itself and the director approves
 or rejects each set.
 Event-card stake chips are allowed (director, 2026-11-12, row 167): "Gain and Cost as chips (icon
-and number, sentence on tap)". Only on an event card's Gain and Cost rows; the ban above stands everywhere else.
+and number, sentence on tap)"; the Cost row is now Consequence, 2026-12-02). Only on an event card's Gain and Consequence rows; the ban above stands everywhere else.
 The press odds bar is a genuine split of the odds, like the match screen's team-stats split bars (Bible 2.106).
 
 ## 4. Screen templates
@@ -227,7 +227,8 @@ line is signed by a staff member.
 - **Buttons.** 1 to 4 words, a verb naming the outcome, the same words the body uses ("Stack the
   centre bounce", never a second name).
 - **Headers.** 1 to 4 words, a noun or a place, no verb, no full stop.
-- **Gates.** `Gain: <one effect, one number>` and `Cost: <one effect, one number>`, one unit per
+- **Gates.** `Gain: <one effect, one number>` and `Consequence: <one effect, one number>` (director 2026-12-02:
+  "change the word 'cost' to 'consequence'"), one unit per
   line; a second effect goes on its own line. "We" is the subject where one is needed ("We win
   18% more centre clearances").
 - **Numbers.** OVR, POT and the opinion score stay as numbers (director, 2026-11-10); a 0-100
