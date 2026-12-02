@@ -398,6 +398,10 @@ func add_compensation(comps: Array) -> void:
 	sorted.sort_custom(func(a, b):
 		if int(a["after"]) != int(b["after"]):
 			return int(a["after"]) < int(b["after"])
+		# New clubs' extra picks in one spot run in their numbers (Expansion.share_draft).
+		if bool(a.get("concession", false)) and bool(b.get("concession", false)) \
+				and int(a.get("pick", 0)) != int(b.get("pick", 0)):
+			return int(a.get("pick", 0)) < int(b.get("pick", 0))
 		if float(a.get("value", 0.0)) != float(b.get("value", 0.0)):
 			return float(a.get("value", 0.0)) > float(b.get("value", 0.0))
 		return draft_order.find(str(a["club"])) < draft_order.find(str(b["club"])))

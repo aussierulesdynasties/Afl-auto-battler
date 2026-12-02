@@ -40,7 +40,7 @@ func _run() -> void:
 	await _frames(2)
 	for st in [["League redraft", "redraft", "none", false],
 			["Real 2026 lists", "real", "none", false],
-			["Real lists + Canberra", "real", "none", true],
+			["The 2030 Canberra start", "real", "none", true],
 			["Rebuild", "real", "rebuild", false]]:
 		var mode := str(st[0])
 		state.reset()
@@ -51,7 +51,7 @@ func _run() -> void:
 		await _wait_route("main")
 		var menu = current_scene
 		menu._on_new_career()
-		menu._on_pick_year("2026")  # past the year step (row 142 L2)
+		menu._on_pick_year("2030" if bool(st[3]) else "2026")  # past the year step (row 142 L2)
 		menu.set("_pick_start", str(st[1]))
 		menu.set("_pick_challenge", str(st[2]))
 		menu.set("_pick_canberra", bool(st[3]))

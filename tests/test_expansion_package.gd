@@ -22,6 +22,7 @@ func run() -> void:
 	_t("_test_rules")
 	_t("_test_canberra_choice")
 	_t("_test_draft_seats")
+	_t("_test_two_packages_one_draft")
 	_t("_test_build_and_entry")
 	_t("_test_second_year_and_end")
 	_t("_test_your_player_is_approached")
@@ -251,6 +252,51 @@ func _test_draft_seats() -> void:
 	_check(d.pick_limit("TAS") == 5, "Tasmania has five picks to make: three early ones and two later (%d)" % d.pick_limit("TAS"))
 	_run_plain(d)
 	_check(d.count_for("TAS") >= 5, "Tasmania makes its picks (%d)" % d.count_for("TAS"))
+
+
+## Two new clubs' extra picks in one draft (director, 2026-12-02: "Canberra
+## keeps its picks"): the end-2029 draft, Canberra's first and Tasmania's
+## second. Canberra gets exactly 1, 3, 5, 7, 9, 11, 13; Tasmania's 5 and 9
+## each take the next free pick, 6 and 10.
+func _test_two_packages_one_draft() -> void:
+	var alone: Array = Expansion.later_draft_picks("TAS")
+	Expansion.share_draft([], alone)
+	_check(int(alone[0]["pick"]) == 5 and int(alone[1]["pick"]) == 9 and int(alone[0]["after"]) == 4 and int(alone[1]["after"]) == 7,
+			"One club alone keeps its numbers")
+	var clubs := GameDB.active_clubs(2028)
+	_check(clubs.size() == 19 and clubs.has("TAS"), "Tasmania plays in the 2029 draft's order (%d clubs)" % clubs.size())
+	var pool := []
+	for i in range(80):
+		pool.append(Ovr.to({"id": "T%02d" % i,  "potential": 80, "role": ["MID", "DEF", "FWD", "RUCK"][i % 4],
+				"role2": "", "age": 18.0, "value": 3, "name": "T%02d" % i, "club": ""}, 70 - i / 2))
+	var d := Draft.build_intake(pool, clubs.duplicate(), clubs.duplicate(), 7, {}, {}, {})
+	d.add_guest("CANB", 30, {"RUCK": 3, "MID": 10, "DEF": 9, "FWD": 8}, [])
+	var first: Array = Expansion.first_draft_picks("CANB", clubs.size(), d.target_size)
+	var later: Array = Expansion.later_draft_picks("TAS")
+	Expansion.share_draft(first, later)
+	var numbers := []
+	for e in first:
+		if int(e["round"]) == 1:
+			numbers.append(int(e["pick"]))
+	_check(numbers == [1, 3, 5, 7, 9, 11, 13], "Canberra keeps 1, 3, 5, 7, 9, 11, 13 (%s)" % str(numbers))
+	_check(int(later[0]["pick"]) == 6 and int(later[1]["pick"]) == 10, "Tasmania's 5 and 9 become 6 and 10 (%d, %d)" % [int(later[0]["pick"]), int(later[1]["pick"])])
+	d.add_compensation(first + later)
+	var where := {"CANB": [], "TAS": []}
+	for i in range(16):
+		var c := str(d.pick_sequence[i])
+		if where.has(c) and (d.pick_origin[i] == c or str(d.pick_origin[i]) == ""):
+			(where[c] as Array).append(i + 1)
+	_check(where["CANB"] == [1, 3, 5, 7, 9, 11, 13], "In the draft Canberra picks 1, 3, 5, 7, 9, 11, 13 (%s)" % str(where["CANB"]))
+	_check(where["TAS"] == [6, 10], "In the draft Tasmania picks 6 and 10 (%s)" % str(where["TAS"]))
+	var others := []
+	for i in range(16):
+		if not where["CANB"].has(i + 1) and not where["TAS"].has(i + 1):
+			others.append(str(d.pick_sequence[i]))
+	_check(others.slice(0, 4) == [str(clubs[0]), str(clubs[1]), str(clubs[2]), str(clubs[3])],
+			"The other clubs pick 2, 4, 8 and 12 in their order (%s)" % str(others.slice(0, 4)))
+	var r2 := first.filter(func(e): return int(e["round"]) == 2)
+	_check(not r2.is_empty() and str(d.pick_sequence[int(r2[0]["pick"]) - 1]) == "CANB",
+			"Canberra's round-two pick is numbered where it falls (%d)" % (int(r2[0]["pick"]) if not r2.is_empty() else -1))
 
 
 func _run_plain(d: Draft) -> void:

@@ -27,8 +27,8 @@ var _pick_supplements := true
 ## Canberra joins (in 2030).
 var _pick_canberra := false
 var _canberra_row: VBoxContainer
-## The coach has read and confirmed the 2030 warning for this setup (Canberra
-## on the real lists plays 2027-2029 without you, director 2026-11-10).
+## The coach has read and confirmed the warning for a start that plays years
+## without him (the Tasmania 2028 and Canberra 2030 starts).
 var _sim_ahead_ok := false
 ## Your Club Forge club's row, and the line that replaces it when the start
 ## cannot take a created club (real 2026 lists, Rebuild).
@@ -452,6 +452,16 @@ func _today_start() -> bool:
 	return not _past_start() and _pick_future == 0
 
 
+## The new club a start waits for: "TAS" on the Tasmania start, "CANB" on the
+## Canberra start, "" on every other start. Canberra's Yes/No does not change
+## which start this is (director, 2026-12-02: Canberra is optional on every start).
+func _future_club() -> String:
+	for id in FUTURE_STARTS:
+		if _pick_future > 0 and _start_year_of(str(id)) == _pick_future:
+			return str(FUTURE_STARTS[id])
+	return ""
+
+
 ## The first season the coach plays for a year step id.
 func _start_year_of(id: String) -> int:
 	if FUTURE_STARTS.has(id):
@@ -565,10 +575,12 @@ func _on_pick_year(id: String) -> void:
 	_sim_ahead_ok = false
 	if FUTURE_STARTS.has(id):
 		# Today's real lists, played on until the new club joins: Tasmania in
-		# 2028 without Canberra (director 2026-11-09, "Yes, start 2028"),
-		# Canberra in 2030. A challenge belongs to the 2027 start; your Club
-		# Forge prospect comes on every start (director 2026-11-15: "EVERY mode
-		# needs to be able to host our forge creations").
+		# 2028 (director 2026-11-09, "Yes, start 2028"), Canberra in 2030. The
+		# Tasmania start asks Canberra like every start, No until you say Yes
+		# (director 2026-12-02: "i want canberra to be optional for EVERY era").
+		# A challenge belongs to the 2027 start; your Club Forge prospect comes
+		# on every start (director 2026-11-15: "EVERY mode needs to be able to
+		# host our forge creations").
 		_pick_dataset = Datasets.DEFAULT
 		_pick_future = _start_year_of(id)
 		_pick_start = "real"
@@ -585,9 +597,10 @@ func _on_pick_year(id: String) -> void:
 	_pick_dataset = id
 	if _past_start():
 		# A past season starts on its real lists, or a League redraft of its
-		# clubs (director 2026-11-13); a challenge and Canberra belong to
-		# today's league. Your Club Forge club and prospect come on every start
-		# (director 2026-11-15).
+		# clubs (director 2026-11-13); a challenge belongs to today's league.
+		# Canberra is asked here too, No until you say Yes, and join in 2030
+		# (director 2026-12-02, "A: always 2030"). Your Club Forge club and
+		# prospect come on every start (director 2026-11-15).
 		_pick_start = "real"
 		_pick_challenge = "none"
 		_pick_goal = ""
@@ -716,18 +729,18 @@ func _show_setup() -> void:
 					else "The saga never happens: no 2013 penalties and no 2016 bans, whatever Controversies is set to."),
 			func(k): _pick_supplements = k == "on"))
 	# Canberra, the second new club: a choice made once, here (director,
-	# 2026-10-14), asked as a question (2026-11-08). What Yes and No mean
-	# depends on the start (_canberra_line).
+	# 2026-10-14), asked as a question (2026-11-08), on every start (2026-12-02:
+	# "i want canberra to be optional for EVERY era"). Yes brings them in in
+	# 2030 and never moves your first season ("A: always 2030"). The Canberra
+	# start is theirs, so it does not ask. The lines are in _canberra_line.
 	_canberra_row = _choice("Canberra joins?", "Canberra", [["yes", "Yes"], ["no", "No"]],
 			"yes" if _pick_canberra else "no",
 			func(k): return _canberra_line(str(k)),
 			func(k):
 				_pick_canberra = k == "yes"
-				_repaint_canberra()
-				if _pick_canberra and _plays_years_without_you() and not _sim_ahead_ok:
-					_open_sim_ahead_sheet(false))
+				_repaint_canberra())
 	_canberra_row.name = "Canberra"
-	_canberra_row.visible = _today_start()
+	_canberra_row.visible = _future_club() != "CANB"
 	form.add_child(_canberra_row)
 	# Your Club Forge player, if you made one: he enters this career's first
 	# National Draft like any other prospect, on every start (director
@@ -756,7 +769,7 @@ func _show_setup() -> void:
 		form.add_child(_forged_row)
 	# The button sits under the scrolling choices, always on screen: with the two
 	# dials the setup is taller than a phone, and the button was below the fold.
-	var start := UiKit.btn("Take %s" % GameDB.club_name("TAS") if _pick_future > 0 and not _pick_canberra
+	var start := UiKit.btn("Take %s" % GameDB.club_name("TAS") if _future_club() == "TAS"
 			else "Choose your club", UiKit.H2, true)
 	start.name = "StartCareer"
 	start.custom_minimum_size = Vector2(_column_width(440.0), 52)
@@ -819,7 +832,7 @@ func _forged_line() -> String:
 	var pool := Contracts.money(Contracts.indexed_money_2027(Expansion.SIGN_ON_POOL, year))
 	var most := Contracts.money(Contracts.indexed_money_2027(Expansion.SIGN_ON_SEASON_MAX, year))
 	var tail := " Choose it as your club next, or coach against it."
-	if _pick_challenge == "rebuild" or (_pick_future > 0 and not _pick_canberra):
+	if _pick_challenge == "rebuild" or _future_club() == "TAS":
 		tail = " You coach against it."
 	# A past season has no draft before it: the picks wait a year (ExpansionBuild).
 	var when := "after its first season" if _past_start() else "before it"
@@ -850,13 +863,25 @@ func _forged_joins() -> bool:
 	return _pick_club and not GameState.forge_club().is_empty()
 
 
-## The Canberra question's rule, for the start picked: a redraft is the 2027
-## clubs only, Tasmania joining in 2028 and Canberra on Yes in 2030 (director,
-## 2026-11-12: "Join in 2028"); the real lists with Canberra play 2027-2029
-## without you and start in 2030; Rebuild keeps its 2027 start.
+## The Canberra question's rule, for the start picked (director, 2026-12-02:
+## "i want canberra to be optional for EVERY era", answered "A: always 2030"):
+## on Yes Canberra join in 2030 and build their first list as a new club, and
+## your first season stays the one you picked; on No they never join. A
+## redraft is the 2027 clubs only, Tasmania joining in 2028 (director,
+## 2026-11-12: "Join in 2028").
 func _canberra_line(k: String) -> String:
 	var fixed := " It cannot be changed once the career starts."
 	var n := 18 + (1 if _forged_joins() else 0)
+	if _past_start():
+		var first := _first_season()
+		if k == "yes":
+			return ("You start in %d. Canberra join in 2030, your %s season, and build their first list as a new club." % [
+					first, GameState.ordinal(2030 - first + 1)]) + fixed
+		return ("You start in %d. Canberra never join." % first) + fixed
+	if _future_club() == "TAS":
+		if k == "yes":
+			return ("You take Tasmania in 2028. Canberra join in 2030 and build their first list as a new club: %d clubs from 2030." % (n + 2)) + fixed
+		return ("You take Tasmania in 2028. Canberra never join: the league stays at %d clubs." % (n + 1)) + fixed
 	if _pick_start != "real" and _pick_challenge != "rebuild":
 		if k == "yes":
 			return ("%d clubs draft in the 2027 League redraft. Tasmania join in 2028 and Canberra in 2030, each building their first list as a new club: %d clubs from 2030. To coach a new club, pick its start year." % [n, n + 2]) + fixed
@@ -866,7 +891,7 @@ func _canberra_line(k: String) -> String:
 			return "Rebuild starts in 2027, or take Tasmania (2028) or Canberra (2030) and build from nothing. %d clubs from 2030." % (n + 2) + fixed
 		return "Rebuild starts in 2027, or take Tasmania (2028) and build from nothing. The league stays at %d clubs." % (n + 1) + fixed
 	if k == "yes":
-		return ("2027 to 2029 play out without you, every club run by its own staff: Tasmania join in 2028 and Canberra build their first list. You then choose any of the %d clubs and start in 2030. Take Canberra and you build their list with the same new-club picks and cap room a rival coach gets." % (n + 2)) + fixed
+		return ("You start in 2027, or take Tasmania and start in 2028, when they join. Canberra join in 2030 and build their first list as a new club: %d clubs from 2030. To coach Canberra, pick the 2030 start." % (n + 2)) + fixed
 	return "You start in 2027, or take Tasmania and start in 2028, when they join. The league stays at %d clubs." % (n + 1) + fixed
 
 
@@ -881,22 +906,20 @@ func _after_draft_line() -> String:
 	return "All %d players taken in the real 2026 National Draft start on the club that picked them. The opening draft is left with the prospects nobody took." % GameDB.national_draft.size()
 
 
-## The real-lists start: with Canberra (and no Rebuild) the career starts in
-## 2030, after three seasons played without you.
+## The real-lists start in one line. Canberra's Yes never moves it (director,
+## 2026-12-02, "A: always 2030").
 func _real_start_line() -> String:
 	if _past_start():
 		return "Every club keeps its real %d list.%s" % [
 			int(Datasets.get_set(_pick_dataset).get("start_year", 0)), _past_coach_line()]
-	if _pick_canberra and _pick_challenge != "rebuild":
-		return "Every club keeps its real end-of-2026 list. The league plays 2027 to 2029 without you; then you choose your club and start in 2030."
 	return "Every club keeps its real end-of-2026 list. You run your club through the 2026 National Draft, then play 2027; or take Tasmania and start in 2028."
 
 
 ## A new club's start in one line: what plays without you, and what is yours.
 func _future_line() -> String:
-	if not _pick_canberra:
-		return "Every club keeps its real end-of-2026 list. %d plays out without you; you take over %s at the %d National Draft and build their first list. The league stays at %d clubs." % [
-			_pick_future - 1, GameDB.club_name("TAS"), _pick_future - 1, 19 + (1 if _forged_joins() else 0)]
+	if _future_club() == "TAS":
+		return "Every club keeps its real end-of-2026 list. %d plays out without you; you take over %s at the %d National Draft and build their first list." % [
+			_pick_future - 1, GameDB.club_name("TAS"), _pick_future - 1]
 	return "Every club keeps its real end-of-2026 list. %d to %d play out without you; then you choose any of the %d clubs, %s included, and start in %d." % [
 		_today_first(), _pick_future - 1, 20 + (1 if _forged_joins() else 0), GameDB.club_name("CANB"), _pick_future]
 
@@ -917,8 +940,6 @@ func _past_coach_line() -> String:
 func _repaint_canberra() -> void:
 	if is_instance_valid(_canberra_row):
 		(_canberra_row.get_meta("select") as Callable).call("yes" if _pick_canberra else "no")
-	if is_instance_valid(_start_row):
-		(_start_row.get_meta("select") as Callable).call(_pick_start)
 
 
 ## Choose your club waits for the data, and for a goal when you set one.
@@ -1033,8 +1054,8 @@ func _close_setup() -> void:
 
 
 func _on_start() -> void:
-	# Canberra on the real lists: the 2030 warning first, if the coach has not
-	# confirmed it for this setup (the start may have changed since Yes).
+	# A new club's start: the warning that years play out without you first,
+	# if the coach has not confirmed it for this setup.
 	if _plays_years_without_you() and not _sim_ahead_ok:
 		_open_sim_ahead_sheet(true)
 		return
@@ -1057,8 +1078,9 @@ func _start_new_career() -> void:
 	GameState.real_after_draft = _pick_after_draft and _shows_draft_row()
 	if _past_start():
 		# A past season: its clubs on their real lists, or a League redraft of
-		# its clubs, straight to Choose your club.
-		GameState.set_canberra(false)
+		# its clubs, straight to Choose your club. Canberra join in 2030 on Yes
+		# (director, 2026-12-02, "A: always 2030").
+		GameState.set_canberra(_pick_canberra)
 		GameState.interview_due = true
 		GameState.challenge = {}
 		_bring_forged()
@@ -1071,7 +1093,7 @@ func _start_new_career() -> void:
 	GameState.set_canberra(_pick_canberra)
 	# A new career opens with the appointment interview (row 119).
 	GameState.interview_due = true
-	if _pick_future > 0 and not _pick_canberra:
+	if _future_club() == "TAS":
 		# The Tasmania start: 2027 without you, then Tasmania are yours.
 		GameState.challenge = {}
 		_bring_forged()
@@ -1106,21 +1128,19 @@ func _bring_forged() -> void:
 			GameState.add_custom_prospect(forged)
 
 
-## This setup starts in 2030 (real 2026 lists with Canberra, and no Rebuild),
-## or is the 2028 Tasmania start.
+## A new club's start from the year step (Tasmania 2028, Canberra 2030): the
+## years before it play out without you. Canberra's Yes on any other start
+## never moves your first season (director, 2026-12-02, "A: always 2030").
 func _plays_years_without_you() -> bool:
-	if _pick_future > 0:
-		return true
-	return not _past_start() and _pick_start == "real" and _pick_canberra and _pick_challenge != "rebuild"
+	return _pick_future > 0
 
 
-## The warning before a 2030 start commits (director, 2026-11-10: "if you click
-## YES to canberra joining, you should be warned that the game will sim to
-## 2030"). Back takes Canberra out again; the other button keeps it, and from
-## the Choose your club button it starts the career at once.
+## The warning before a new club's start commits (director, 2026-11-10: "you
+## should be warned that the game will sim to 2030"). Back closes it; the
+## other button starts the career.
 func _open_sim_ahead_sheet(from_start: bool) -> void:
 	_close_confirm()
-	var tas := _pick_future > 0 and not _pick_canberra
+	var tas := _future_club() == "TAS"
 	var first := _pick_future if tas else GameState.SIM_AHEAD_TO
 	var box := UiKit.modal_box(self, 460.0, 0.0)
 	_confirm_overlay = box["overlay"]
@@ -1153,19 +1173,14 @@ func _open_sim_ahead_sheet(from_start: bool) -> void:
 			_on_start())
 
 
-## Back on the 2030 warning: Canberra stay out, and the setup is as it was.
-## On a new club's start from the year step, Back only closes the warning.
+## Back on the warning: the setup is as it was.
 func _cancel_sim_ahead() -> void:
 	_close_confirm()
-	if _pick_future > 0:
-		return
-	_pick_canberra = false
-	_repaint_canberra()
 
 
-## Real 2026 lists with Canberra (director, 2026-11-08): 2027 to 2029 play out
-## under the cover, a line for each round, then Choose your club opens at the
-## 2029 National Draft.
+## The Canberra start from the year step: 2027 to 2029 play out under the
+## cover, a line for each round, then Choose your club opens at the 2029
+## National Draft.
 func _play_years_without_you() -> void:
 	ScreenTransition.run("Playing 2027 to 2029...", func():
 		await ScreenTransition.drawn()
