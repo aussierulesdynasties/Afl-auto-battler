@@ -10,13 +10,18 @@ extends RefCounted
 const ROW_H := 60.0
 ## How far in a row's words start from its edge (_row offsets its content by this).
 const ROW_INSET := 8
+## The rank column's width.
 const RANK_W := 30.0
+## The rating column's width.
 const FIG_W := 72.0
 ## Rows built with the section, then rows added each frame after it.
 const FIRST := 40
+## Rows added each frame after the first.
 const BATCH := 25
 
 
+## The Ratings page: the heading and rule, then every player, ranked ones
+## first; the first rows at once and the rest a batch a frame.
 static func build(host: Control) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "StatsRatings"
@@ -68,6 +73,7 @@ static func build(host: Control) -> Control:
 	return v
 
 
+## Adds rows from `from` to `to`, with the line where the ranked players end.
 static func _add_items(host: Control, body: Control, items: Array, from: int, to: int, wide: bool) -> void:
 	for i in range(from, mini(to, items.size())):
 		var it: Dictionary = items[i]
@@ -218,6 +224,7 @@ static func _row(host: Control, row: Dictionary, rank: int, wide: bool) -> Contr
 	return b
 
 
+## A clipped cell of a fixed width.
 static func _cell(text: String, w: float, col: Color, fs: int, align: int, bold := false) -> Label:
 	var l := UiKit.line(text, fs, col, bold)
 	l.custom_minimum_size.x = w

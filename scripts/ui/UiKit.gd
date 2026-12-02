@@ -10,8 +10,11 @@ extends RefCounted
 ##    for the game after old ground scoreboards): Regular and Bold for reading,
 ##    the Display cut, with its painted drop shade, for scores and headings.
 
+## The regular sign-writer face, for reading.
 const FONT := preload("res://assets/fonts/ARDSignwriter-Regular.ttf")
+## The bold sign-writer face.
 const BOLD := preload("res://assets/fonts/ARDSignwriter-Bold.ttf")
+## The display cut, for scores, figures and headings.
 const DISPLAY := preload("res://assets/fonts/ARDSignwriter-Display.ttf")
 ## The sign-writer's drop shade under display type: down and right, as a share
 ## of the font size (the drawn shade layer sits at +30, -30 per 1000).
@@ -33,6 +36,7 @@ static var PANEL_ALT := Color("24221e")   # step 3: a surface on a surface - spa
 ## on PANEL alike. Flat: no edge, no shadow (the raised tile of 8-10 October is
 ## gone; audit §3.1).
 static var SURFACE := Color("2a2823")
+## The names of the five surfaces, lowest step first.
 const ELEVATION := ["INK", "BG", "PANEL", "PANEL_ALT", "SURFACE"]
 static var LINE := Color("363229")        # rules and outlines
 static var TEXT := Color("f1eee6")
@@ -80,11 +84,16 @@ static func apply_palette() -> void:
 const CLUB_GROUND := 0.9
 ## AFL navy, the ground when no club is yours and no career is saved: 071124.
 const NAVY_HUE := 262.0 / 360.0
+## AFL navy's saturation on the ground.
 const NAVY_SAT := 0.6
 ## The club whose shade the ground wears now ("" for AFL navy).
 static var ground_club := ""
 
 
+## Note: its description sits above CLUB_GROUND (F-040).
+## Puts the surfaces and rules back to their base colours, then gives them the
+## hue of your club (or of the saved career's club, else AFL navy), each keeping
+## its lightness, and sets the window's clear colour to the page.
 static func shade_ground() -> void:
 	INK = Color("0d0c0b")
 	BG = Color("121110")
@@ -132,16 +141,19 @@ static func elevation() -> Array:
 ## what the role renders at. Larger and Largest follow Android's own font-size
 ## steps (1.15 and 1.3).
 const TEXT_SIZES := [["standard", "Standard"], ["larger", "Larger"], ["largest", "Largest"]]
+## How much each text size setting grows the words.
 const TEXT_SCALE := {"standard": 1.0, "larger": 1.15, "largest": 1.3}
 static var text_scale := 1.0
 static var _text_size := "standard"
 
 
+## Sets the text size by key (Standard when the key is unknown) and its scale.
 static func apply_text_size(key: String) -> void:
 	_text_size = key if TEXT_SCALE.has(key) else "standard"
 	text_scale = float(TEXT_SCALE[_text_size])
 
 
+## The text size key in use.
 static func text_size() -> String:
 	return _text_size
 
@@ -173,6 +185,7 @@ static func contrast(a: Color, b: Color) -> float:
 	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
 
 
+## A colour's relative luminance, as the contrast ratio uses it.
 static func _relative_luminance(c: Color) -> float:
 	var ch := func(v: float) -> float:
 		return v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4)
@@ -200,6 +213,9 @@ static func club_vivid(code: String, surface := AUTO_COLOUR) -> Color:
 	return best if best.a > 0.0 else score_colour(code, surface)
 
 
+## Note: its description sits above club_vivid, run into that function's doc (F-040).
+## A club's colour for a live score on `surface` (a panel by default): its
+## third, second or first colour, the first that reads at 4.5:1, else TEXT.
 static func score_colour(code: String, surface := AUTO_COLOUR) -> Color:
 	if surface == AUTO_COLOUR:
 		surface = PANEL
@@ -221,6 +237,11 @@ static func score_colour(code: String, surface := AUTO_COLOUR) -> Color:
 ## reads plain white here, never its black lightened to a grey (director
 ## 2026-11-07, "white"); its headings are a black tag instead (club_title).
 const CODE_MIN_SAT := 0.25
+## Note: its description sits above CODE_MIN_SAT (F-040).
+## A club's line under a name on `surfaces` (a panel by default): TEXT for a
+## black and white club; else its most saturated real colour that reads at
+## 4.5:1 on every surface, else its most saturated colour that is not white,
+## lightened keeping its hue until it reads.
 static func club_code_colour(code: String, surfaces: Array = []) -> Color:
 	if surfaces.is_empty():
 		surfaces = [PANEL]
@@ -326,9 +347,13 @@ static func min_contrast(c: Color, surfaces: Array) -> float:
 
 ## Type scale for a phone. Pick from these before inventing a size.
 const H1 := 24      # screen title / the one big fact on a screen
+## A section heading's size.
 const H2 := 18      # section heading
+## Body text's size.
 const BODY := 15
+## Secondary lines' size.
 const SMALL := 13   # secondary lines
+## Stamps and fine print; it renders at MIN_TEXT.
 const TINY := 11    # stamps and fine print only; renders at MIN_TEXT (13)
 
 ## Type roles (STYLE-02 prep): what a piece of text is, at today's sizes
@@ -338,16 +363,27 @@ const TINY := 11    # stamps and fine print only; renders at MIN_TEXT (13)
 ## written as numbers on screens are off this scale (14, 17, 12, 20...) - for
 ## the typeface pass to place, not guessed at here.
 const TITLE := H1           # a screen's title, the one big fact
+## A section heading (H2).
 const HEADING := H2         # a section heading
+## A name leading a row, and button text.
 const NAME := 16            # a player or club name leading a row; button text
+## The line under a name.
 const SECONDARY := 14       # the line under it (14, not 13: the sign face thins out under 14)
+## Stamps and fine print, at the readability floor.
 const FINE := 13            # stamps and fine print (13 px is the readability floor, screen lint rule)
+## A note under a call in the match's panes.
 const NOTE := SECONDARY     # a note under a call in the match's panes: read mid-match, so above the floor (6.Q18)
+## A rating as a figure, in the display face.
 const RATING := 30          # a rating as a figure (DISPLAY)
+## A match score as a figure, in the display face.
 const SCORE := 24           # a match score as a figure (DISPLAY)
+## A score in a list row, in the display face.
 const NUMBER := 22          # a score in a list row (DISPLAY)
+## The one figure a screen is about.
 const HERO := 44            # the one figure a screen is about (your ladder position)
+## A bare glyph button's size.
 const GLYPH := 26           # a bare glyph button ("‹")
+## The width of the role tag column in a player row.
 const ROLE_COL := 72        # the role tag column in a player row (fits "RUCK/MID")
 ## Every size a screen may use. tests/run_career_ui_tests.gd fails a literal size
 ## outside this set (docs/VISUAL_STYLE_GUIDE.md §2.3).
@@ -361,38 +397,63 @@ const SIZES := [TINY, 12, FINE, SMALL, SECONDARY, BODY, NAME, H2, 20, NUMBER, H1
 
 ## Spacing and corners.
 const GAP := 8          # between rows
+## The space between sections.
 const SECTION := 18     # between sections
+## The corner radius of panels and buttons; nothing is rounder.
 const RADIUS := 6       # panels and buttons; nothing rounder
 
 ## Every spacing the screens use, by name, so a screen can't drift off the set
 ## (director, 2026-11-25: "A: name the sizes in use"). GAP and SECTION above are
 ## two of them; 0 stays 0. Smallest to largest:
 class Space:
+	## Minus 2 units: draws two lines together.
 	const TUCK := -2     # draws two lines together
+	## 1 unit.
 	const HAIR := 1
+	## 2 units.
 	const SLIM := 2
+	## 3 units.
 	const THIN := 3
+	## 4 units.
 	const TIGHT := 4
+	## 5 units.
 	const SNUG := 5
+	## 6 units.
 	const CLOSE := 6
+	## 7 units.
 	const NEAT := 7
 	# 8 is GAP
+	## 9 units.
 	const EASY := 9
+	## 10 units.
 	const ROOM := 10
+	## 12 units.
 	const PAD := 12
+	## 14 units.
 	const LOOSE := 14
+	## 15 units.
 	const OPEN := 15
+	## 16 units.
 	const COLUMN := 16
 	# 18 is SECTION
+	## 20 units.
 	const WIDE := 20
+	## 22 units.
 	const WIDER := 22
+	## 24 units.
 	const GUTTER := 24
+	## 28 units.
 	const SPREAD := 28
+	## 32 units.
 	const BROAD := 32
+	## 40 units.
 	const APART := 40
 
+## Each position's full word ("Midfield").
 const ROLE_LABEL := {"RUCK": "Ruck", "MID": "Midfield", "DEF": "Defence", "FWD": "Forward"}
+## Each position's three-letter tag.
 const ROLE_SHORT := {"RUCK": "RUC", "MID": "MID", "DEF": "DEF", "FWD": "FWD"}
+## Each position's colour on its role tag.
 const ROLE_COLOUR := {
 	"DEF": Color("8db9c0"), "MID": Color("9bc69d"),
 	"RUCK": Color("d8c176"), "FWD": Color("dfaa94"),
@@ -406,6 +467,7 @@ static func view_width(node: Node) -> float:
 	return vp.get_visible_rect().size.x if vp != null else 1280.0
 
 
+## The visible height of the node's viewport, 720 with no viewport.
 static func view_height(node: Node) -> float:
 	var vp := node.get_viewport()
 	return vp.get_visible_rect().size.y if vp != null else 720.0
@@ -431,17 +493,20 @@ static func keyboard_resize(node: Node, built_width := -1.0) -> bool:
 	return layout != null and bool(layout.keyboard_up)
 
 
+## Anchors `c` to fill its parent and returns it.
 static func full_rect(c: Control) -> Control:
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	return c
 
 
+## A column with `sep` between its children.
 static func vbox(sep := GAP) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", sep)
 	return v
 
 
+## A row with `sep` between its children.
 static func hbox(sep := GAP) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", sep)
@@ -452,10 +517,15 @@ static func hbox(sep := GAP) -> HBoxContainer:
 ## fast way down a long one, so its touch area is a finger wide (the engine's
 ## own rail is 8 units).
 const SCROLL_RAIL := 20       # the touch area, in units
+## The width of the thumb you see.
 const SCROLL_THUMB := 6       # the line you see inside it
+## The thumb's width under the pointer or while held.
 const SCROLL_THUMB_HOT := 10  # the same line, fatter, under the pointer or held
+## The thumb's shortest length, a fingertip.
 const SCROLL_THUMB_MIN := 48  # never shorter than a fingertip
 
+## Wraps `child` in a scroll that moves up and down only, with the wide thumb
+## rail, a 12 unit deadzone, and buttons that let a swipe reach the scroll.
 static func scroll(child: Control) -> ScrollContainer:
 	var s := ScrollContainer.new()
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -511,6 +581,7 @@ static func edge_fade(sc: ScrollContainer, _tint := Color(0, 0, 0, 0), _h := 28.
 	return holder
 
 
+## The height of the clear strip under a scrolling body, where "Scroll for more" shows.
 const SCROLL_END_GAP := 24   # clear strip under a scrolling body, in units
 
 
@@ -533,6 +604,7 @@ static func _let_drags_through(s: ScrollContainer) -> void:
 			tree.node_added.disconnect(pass_on))
 
 
+## Lets every button already under `node` pass a drag on to the scroll.
 static func _pass_buttons(node: Node) -> void:
 	for c in node.get_children():
 		if c is BaseButton and (c as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
@@ -596,12 +668,15 @@ static func scroll_places(root: Node) -> Array:
 	return places
 
 
+## Puts each scroll under `root` back at its place from scroll_places, in order.
 static func restore_places(root: Node, places: Array) -> void:
 	var scrolls := _vertical_scrolls(root)
 	for i in range(mini(scrolls.size(), places.size())):
 		restore_scroll(scrolls[i], int(places[i]))
 
 
+## Every scroll under `node` that moves up and down, in tree order, skipping
+## rows clear() has left hidden for a frame.
 static func _vertical_scrolls(node: Node) -> Array:
 	var out := []
 	# clear() keeps the row under the pointer a frame longer, hidden: not a page.
@@ -627,6 +702,7 @@ static func style_scrollbar(bar: ScrollBar) -> void:
 	bar.add_theme_stylebox_override("grabber_pressed", _thumb(TEXT, SCROLL_THUMB_HOT))
 
 
+## The thumb's look in `colour` and `width`, hugging the rail's right edge.
 static func _thumb(colour: Color, width := SCROLL_THUMB) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = colour
@@ -638,6 +714,8 @@ static func _thumb(colour: Color, width := SCROLL_THUMB) -> StyleBoxFlat:
 	return sb
 
 
+## A flat box in `bg` with `pad` inside, corners no rounder than RADIUS and a
+## 1 unit border in `border` (LINE by default).
 static func style(bg: Color, pad := Space.PAD, radius := RADIUS, border := AUTO_COLOUR) -> StyleBoxFlat:
 	if border == AUTO_COLOUR:
 		border = LINE
@@ -837,6 +915,10 @@ static func _lift_on(colour: Color, surface: Color) -> Color:
 	return TEXT
 
 
+## A club's readable ink on `surface` (a panel by default): its hand-picked ink
+## from CLUB_INKS lifted until it reads; else its colour in INK_SLOT's slot (the
+## other slot when `which` is 1), lightened on a dark surface or darkened on a
+## light one until it reads at 4.5:1. TEXT when none does.
 static func _ink(code: String, which: int, surface) -> Color:
 	if CLUB_INKS.has(code):
 		var picked := Color(str((CLUB_INKS[code] as Array)[which]))
@@ -888,6 +970,7 @@ static func colour_distance(a: Color, b: Color) -> float:
 	return _lab(a).distance_to(_lab(b))
 
 
+## A colour in CIE Lab.
 static func _lab(c: Color) -> Vector3:
 	var r := _lin(c.r)
 	var g := _lin(c.g)
@@ -901,10 +984,12 @@ static func _lab(c: Color) -> Vector3:
 	return Vector3(116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz))
 
 
+## A colour channel made linear.
 static func _lin(v: float) -> float:
 	return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
 
 
+## The Lab curve applied to one value.
 static func _lab_f(t: float) -> float:
 	return pow(t, 1.0 / 3.0) if t > 0.008856 else 7.787 * t + 16.0 / 116.0
 
@@ -1007,10 +1092,12 @@ static func emphasis(text: String, fs := NAME) -> Label:
 	return ellipsis(text, fs, TEXT, true)
 
 
+## The line under a name: full TEXT at `fs`, cut with an ellipsis.
 static func detail(text: String, fs := SECONDARY) -> Label:
 	return ellipsis(text, fs, TEXT)
 
 
+## An empty control `px` tall.
 static func spacer(px := Space.CLOSE) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(0, px)
@@ -1046,6 +1133,8 @@ static func drop(child: Node) -> void:
 	_drop(child, under)
 
 
+## Takes `child` out of its container and frees it. The one under the pointer
+## (`under`) is renamed, hidden at the end of the frame and freed instead.
 static func _drop(child: Node, under: Control) -> void:
 	if under != null and child is CanvasItem and (child == under or child.is_ancestor_of(under)):
 		child.name = "Leaving_%d" % child.get_instance_id()
@@ -1057,6 +1146,7 @@ static func _drop(child: Node, under: Control) -> void:
 	child.queue_free()
 
 
+## A wrapping label in `color` (TEXT by default), bold or regular, at the text size.
 static func lbl(text: String, fs := 16, color := AUTO_COLOUR, bold := false) -> Label:
 	if color == AUTO_COLOUR:
 		color = TEXT
@@ -1093,6 +1183,8 @@ static func line(text: String, fs := 16, color := AUTO_COLOUR, bold := false) ->
 	return l
 
 
+## A one-line label that fills its row and ends in an ellipsis when cut; the
+## full text shows on hover.
 static func ellipsis(text: String, fs := 16, color := AUTO_COLOUR, bold := false) -> Label:
 	if color == AUTO_COLOUR:
 		color = TEXT
@@ -1104,6 +1196,8 @@ static func ellipsis(text: String, fs := 16, color := AUTO_COLOUR, bold := false
 	return l
 
 
+## A heading in the display face and the heading colour, with its drop shade,
+## no larger than 30.
 static func heading(text: String, fs := H1) -> Label:
 	var l := lbl(text, mini(fs, 30), HEAD, true)
 	l.add_theme_font_override("font", DISPLAY)
@@ -1111,6 +1205,7 @@ static func heading(text: String, fs := H1) -> Label:
 	return l
 
 
+## A centred 30 size heading.
 static func title(text: String) -> Label:
 	var l := heading(text, 30)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1150,20 +1245,32 @@ class Motion:
 	const STAGGER := 0.04        ## s per row
 	const LAND_FROM := 1.22      ## the one overshoot: Verdict, the cup
 	const DUR_LAND_FADE := 0.12  ## land(hidden): the fade up as it lands
+	## How long a pressed button takes to shrink.
 	const PRESS_IN := 0.05
+	## How long it stays shrunk.
 	const PRESS_HOLD := 0.08
+	## How long it takes to spring back.
 	const PRESS_OUT := 0.12
+	## How far it shrinks.
 	const PRESS_SCALE := 0.96
 	## Ease in: entering, player-triggered. Settle: counts and bars. Out:
 	## leaving. Pulse: attention. Stamp: land only. Never linear.
 	const TRANS_IN := Tween.TRANS_CUBIC
+	## The ease that goes with TRANS_IN.
 	const EASE_IN := Tween.EASE_OUT
+	## The curve for counts and bars.
 	const TRANS_SETTLE := Tween.TRANS_QUART
+	## The ease that goes with TRANS_SETTLE.
 	const EASE_SETTLE := Tween.EASE_OUT
+	## The curve for leaving.
 	const TRANS_OUT := Tween.TRANS_CUBIC
+	## The ease that goes with TRANS_OUT.
 	const EASE_OUT := Tween.EASE_IN
+	## The curve for drawing attention.
 	const TRANS_PULSE := Tween.TRANS_SINE
+	## The curve for land, with its overshoot.
 	const TRANS_STAMP := Tween.TRANS_BACK
+	## The ease that goes with TRANS_STAMP.
 	const EASE_STAMP := Tween.EASE_OUT
 
 
@@ -1422,6 +1529,7 @@ static func feel(b: BaseButton, kind: String) -> void:
 	b.pressed.connect(func() -> void: Feel.press(str(b.get_meta("feel", "soft"))))
 
 
+## Shrinks a pressed button a little and springs it back, when motion is on.
 static func _press_in(b: Control) -> void:
 	if not motion_on() or not is_instance_valid(b):
 		return
@@ -1441,6 +1549,7 @@ static func shade(l: Label, fs: int) -> void:
 	l.add_theme_constant_override("shadow_offset_y", off)
 
 
+## A centred muted line at 15.
 static func subtitle(text: String) -> Label:
 	var l := lbl(text, 15, MUTED)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1514,6 +1623,7 @@ static func focus_ring() -> StyleBoxFlat:
 ## outline sits between LINE and MUTED so it shows on the page without
 ## shouting; the well hides a club wash behind the words.
 static var OUTLINE := Color("6a645a")
+## How opaque the page colour in the well is.
 const OUTLINE_WELL := 0.72
 
 
@@ -1538,6 +1648,7 @@ static func nav_bar(row: Control) -> PanelContainer:
 	return bar
 
 
+## A word on the hub's foot: no surface at rest, the quiet surface while pressed.
 static func nav_word(b: Button) -> void:
 	var flat := style(Color.TRANSPARENT, Space.TIGHT, 0)
 	flat.set_border_width_all(0)
@@ -1571,6 +1682,7 @@ static func _choice_box(on: bool) -> StyleBoxFlat:
 static var club_override := ""
 
 
+## Your club's code, or club_override when you have none yet.
 static func my_club() -> String:
 	var gs = Engine.get_main_loop().root.get_node_or_null("GameState") if Engine.get_main_loop() is SceneTree else null
 	var club := str(gs.my_club) if gs != null else ""
@@ -1609,6 +1721,8 @@ static func label_ink() -> Color:
 	return club_ink(club)
 
 
+## Note: its description sits above label_ink, run into that function's doc (F-040).
+## Your club's wash: its black lifted to a grey for a black and white club, else team_colour.
 static func team_wash() -> Color:
 	var club := my_club()
 	if club != "" and GameDB.clubs.has(club) and club_is_black(club):
@@ -1622,6 +1736,9 @@ static func team_wash() -> Color:
 ## 2026-11-08, "Grey buttons too").
 ## Either way it passes through primary_fill, so it shows on the page.
 const BLACK_CLUB_BUTTON_LUM := 0.38
+## Note: its description sits above BLACK_CLUB_BUTTON_LUM (F-040).
+## Your club's primary button fill: a black and white club's black lifted to a
+## mid grey, else team_colour, both through primary_fill.
 static func team_button() -> Color:
 	var club := my_club()
 	if club != "" and GameDB.clubs.has(club) and club_is_black(club):
@@ -1633,7 +1750,9 @@ static func team_button() -> Color:
 ## against the page and a panel, so the button's shape shows (Carlton's navy
 ## was 1.4:1 on the page), and 4.5:1 under its label.
 const FILL_FLOOR := 3.0
+## The contrast a primary button's label must reach on its fill.
 const LABEL_FLOOR := 4.5
+## The near-black label on a light fill.
 const _LABEL_DARK := Color("161512")
 
 
@@ -1716,6 +1835,7 @@ static func ink_on(bg: Color) -> Color:
 	return Color("161512") if bg.get_luminance() > 0.6 else Color.WHITE
 
 
+## A button with the secondary look, or the primary one when `primary`.
 static func btn(text: String, fs := 16, primary := false) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -1906,6 +2026,7 @@ static func paint_choice(b: Button, on: bool, strong := false) -> void:
 	feel(b, "tick")
 
 
+## A drop-down that fills its row, its text cut with an ellipsis and its menu at the name size.
 static func option() -> OptionButton:
 	var b := OptionButton.new()
 	style_button(b, 14)
@@ -1918,6 +2039,7 @@ static func option() -> OptionButton:
 	return b
 
 
+## A search box a thumb tall on the darkest surface, with a clear button.
 static func search_field(text: String, placeholder := "Search players...") -> LineEdit:
 	var field := LineEdit.new()
 	field.text = text
@@ -1936,6 +2058,7 @@ static func search_field(text: String, placeholder := "Search players...") -> Li
 	return field
 
 
+## A small bold tag on `colour`, its text in whatever reads on it.
 static func chip(text: String, colour: Color) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -2000,10 +2123,12 @@ static func role_chip(role: String) -> PanelContainer:
 	return p
 
 
+## The position tag for player `p`.
 static func role_chip_for(p: Dictionary) -> PanelContainer:
 	return role_chip(Ratings.role_tag(p))
 
 
+## Near-black on a light colour, else white.
 static func readable_on(bg: Color) -> Color:
 	var lum := 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b
 	return Color(0.08, 0.08, 0.1) if lum > 0.55 else Color(1, 1, 1)
@@ -2096,6 +2221,8 @@ static func colour_marker(cols: Array, size := 22.0, design := "plain", code := 
 	return GuernseyCrest.make(p, s, a, design, code, size)
 
 
+## A club's guernsey and short name (its code when `compact`); `shrink` lets
+## the name be cut to fit.
 static func club_badge(code: String, fs := 14, compact := false, shrink := false) -> HBoxContainer:
 	var h := hbox(Space.CLOSE)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2110,10 +2237,12 @@ static func club_badge(code: String, fs := 14, compact := false, shrink := false
 	return h
 
 
+## A score as goals.behinds (total).
 static func scoreline(goals: int, behinds: int) -> String:
 	return "%d.%d (%d)" % [goals, behinds, goals * 6 + behinds]
 
 
+## GOOD for a win, BAD otherwise.
 static func margin_colour(win: bool) -> Color:
 	return GOOD if win else BAD
 
@@ -2295,6 +2424,7 @@ static func close_on_outside_tap(box: Dictionary, on_close := Callable()) -> voi
 		down[0] = false)
 
 
+## Sets `margin` to `pad` plus the screen's safe insets on each side.
 static func apply_insets(margin: MarginContainer, pad := 12) -> void:
 	var safe := ScreenLayout.safe_insets()
 	margin.add_theme_constant_override("margin_left", pad + ceili(safe.x))
@@ -2338,11 +2468,16 @@ static func ladder_table(rows: Array, mine: String, width: float, limit := 0,
 	return v
 
 
+## The widest a fixed club column on the ladder may be.
 const LADDER_CLUB_W := 155.0
 ## Where a club's name starts in its badge: the crest's 20 px and the 6 px gap.
 const LADDER_NAME_INSET := 26
 
 
+## The ladder's columns for `width`: position and club always, then played,
+## won, lost and drawn (or W-L when narrower), points for and against when
+## `full` on a wide view, percentage from 460 wide, and points. Widths grow
+## with the text size.
 static func ladder_specs(width: float, full: bool) -> Array:
 	var specs: Array = [
 		{"key": "pos", "title": "#", "w": 26},
@@ -2373,6 +2508,7 @@ static func ladder_specs(width: float, full: bool) -> Array:
 	return specs
 
 
+## The ladder's header row, the club heading set over the names, not the crests.
 static func _ladder_header(specs: Array) -> HBoxContainer:
 	var h := hbox(Space.TIGHT)
 	for spec in specs:
@@ -2396,6 +2532,7 @@ static func _ladder_header(specs: Array) -> HBoxContainer:
 	return h
 
 
+## One club's ladder row, in TEXT for your club and muted for the rest.
 static func _ladder_data_row(r: Dictionary, pos: int, specs: Array, mine: String) -> HBoxContainer:
 	var h := hbox(Space.TIGHT)
 	var is_mine: bool = str(r["code"]) == mine
@@ -2423,6 +2560,7 @@ static func _ladder_data_row(r: Dictionary, pos: int, specs: Array, mine: String
 	return h
 
 
+## A ladder cell: filling and left-aligned when `expand`, else `w` wide and right-aligned.
 static func _ladder_label(text: String, w: int, col: Color, fs: int, bold: bool,
 		expand: bool) -> Label:
 	var l := ellipsis(text, fs, col, bold) if expand else line(text, fs, col, bold)

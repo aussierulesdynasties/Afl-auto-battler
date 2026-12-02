@@ -17,9 +17,13 @@ extends RefCounted
 ## only seasons played in this save, so nothing from before your time is ever
 ## credited. What an older save didn't record is said plainly, never filled in.
 
+## An honour's art size on a shelf (px).
 const SHELF_ART := 96.0
+## The largest an honour's art is drawn on its sheet (px).
 const SHEET_ART := 280.0
+## The honour sheet's widest (px).
 const SHEET_MAX_W := 480.0
+## The seasons table's width on a wide screen (px).
 const TABLE_W := 600.0
 ## Rows: one line, no rules between them; every other row on a faint band
 ## (the hub's shared row style).
@@ -41,6 +45,7 @@ const PLAYER_HONOURS := [
 ]
 ## Kept for your club alone: its best and fairest and its All-Australians.
 const MINE_ONLY := ["my_bf", "all_australian", "minor_premiership"]
+## A final's name by the first two letters of its tag.
 const FINALS := {"WC": "Wildcard round", "QF": "Qualifying final", "EF": "Elimination final",
 		"SF": "Semi final", "PF": "Preliminary final", "GF": "Grand Final"}
 ## Every kind of honour, in the filter's order: its key and its name.
@@ -56,6 +61,7 @@ const AWARD_KINDS := [
 	["coaches_award", "Coaches Award"],
 	["my_bf", "Best and fairest"],
 ]
+## The honour kinds the club holds, not a player.
 const CLUB_KINDS := ["premiership", "minor_premiership"]
 
 ## The one kind of honour the room shows (director, 2026-10-08: a long save's
@@ -211,6 +217,8 @@ static func progress(season, club: String) -> String:
 # ---------------------------------------------------------------------------
 # Club honours
 # ---------------------------------------------------------------------------
+## The club honours section: flags from before the career, then its premierships (and, for your
+## club, minor premierships) in this save, newest first, as a shelf.
 static func _club_honours(host: Control, seasons: Array, club: String, first: int) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "ClubHonours"
@@ -301,6 +309,7 @@ static func _history(club: String, before: String) -> Control:
 	return v
 
 
+## A club honour on the shelf (the cup and flag for a premiership), which opens its sheet.
 static func _club_item(host: Control, it: Dictionary) -> Button:
 	var club := str(it["club"])
 	var year := int(it["year"])
@@ -415,6 +424,8 @@ static func by_player(items: Array) -> Array:
 	return out
 
 
+## The players' honours section: each player's honours on a shelf, and the seasons whose
+## All-Australians were not kept.
 static func _player_honours(host: Control, seasons: Array, club: String) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "PlayerHonours"
@@ -455,6 +466,8 @@ static func _player_honours(host: Control, seasons: Array, club: String) -> Cont
 # ---------------------------------------------------------------------------
 # Your seasons
 # ---------------------------------------------------------------------------
+## Your seasons as a table (season, finish, record, finals), the season in progress first, with
+## the win-loss totals and the seasons whose records were not kept.
 static func _tenure_table(wide: bool, seasons: Array, in_progress: bool) -> Control:
 	var v := UiKit.vbox(0)
 	v.name = "Tenure"
@@ -562,6 +575,7 @@ static func _tenure_row(cols: Array, head: bool, band := false, row_h := ROW_H, 
 # ---------------------------------------------------------------------------
 # Shelves and sheets
 # ---------------------------------------------------------------------------
+## A flow container for honours, named node.
 static func _shelf(node: String) -> HFlowContainer:
 	var f := HFlowContainer.new()
 	f.name = node
@@ -613,6 +627,7 @@ static func _item(art: Control, top: String, bottom: String, wrap_top := false) 
 	return b
 
 
+## Opens a club honour's sheet: its art, title and what the season held.
 static func _open_club(host: Control, it: Dictionary) -> void:
 	var year := int(it["year"])
 	var e: Dictionary = it["entry"]
@@ -644,6 +659,7 @@ static func _open_club(host: Control, it: Dictionary) -> void:
 	_sheet(host, "ClubHonourSheet", art, title, lines)
 
 
+## Opens a player honour's sheet: its art, his name and the year, and the award's count.
 static func _open_player(host: Control, it: Dictionary) -> void:
 	var art := HonoursArt.view(str(it["art"]), minf(SHEET_ART, _sheet_w(host)), str(it["club"]),
 			int(it["year"]), str(it["name"]))
@@ -659,6 +675,7 @@ static func _sheet_w(host: Control) -> float:
 	return minf(SHEET_MAX_W, UiKit.view_width(host) - 24.0) - 40.0
 
 
+## Opens a modal sheet over host with the art, title and lines and Close.
 static func _sheet(host: Control, node: String, art: Control, title: String, lines: Array) -> void:
 	var box := UiKit.modal_box(host, SHEET_MAX_W, 0.0)
 	var overlay: Control = box["overlay"]
@@ -708,12 +725,14 @@ static func _years(years: Array) -> String:
 	return ", ".join(s.slice(0, s.size() - 1)) + " and " + s[s.size() - 1]
 
 
+## A small word-wrapped label.
 static func _para(text: String, colour := UiKit.MUTED) -> Label:
 	var l := UiKit.lbl(text, UiKit.SMALL, colour)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 
+## Makes n and every control under it ignore the mouse.
 static func _ignore_mouse(n: Node) -> void:
 	if n is Control:
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE

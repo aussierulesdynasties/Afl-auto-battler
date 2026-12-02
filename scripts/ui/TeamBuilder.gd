@@ -8,7 +8,9 @@ extends BoxContainer
 ## synergies follow (`changed`). A player who can't play (injured, suspended)
 ## can't be put in the side; the screen says why.
 
+## Sent with the move's note whenever the side changes.
 signal changed(note: String)
+## Sent with a player's id to open his profile.
 signal inspect(id: String)
 ## A player was tapped or clicked (a screen that shows the list as its own stage goes back to the oval).
 signal tapped
@@ -20,6 +22,7 @@ const SPOTS := {
 	"DEF": ["FB", "HBFL", "HBFR", "BPL", "BPR", "CB"],
 	"FWD": ["FF", "HFFL", "HFFR", "FPL", "FPR", "HFF"],
 }
+## The side's lines, the bench last.
 const LINES := ["RUCK", "MID", "WING", "DEF", "FWD", "BENCH"]
 ## The spine keeps SPINE's spacing, as the Pick screen's oval does: pulling
 ## the centre half-back and half-forward in to 0.42 left Howes and Pickett
@@ -43,24 +46,37 @@ const COMPACT := {
 	"FPL": Vector2(0.69, -0.45), "FPR": Vector2(0.69, 0.45),
 	"FF": Vector2(0.96, 0.0),
 }
+## Note: its description sits above PHONE_MIDS (F-040).
+## The spine's spots, spread wider than the formation view's.
 const SPINE := {"CB": Vector2(-0.50, 0.0), "C": Vector2(-0.18, 0.0), "RUCK": Vector2(0.16, 0.0),
 		"HFF": Vector2(0.48, 0.0)}
+## The position filters for the players not picked.
 const ROLE_TABS := [["", "All"], ["DEF", "DEF"], ["MID", "MID"], ["RUCK", "RUCK"], ["FWD", "FWD"]]
 
+## The side being edited, line by line.
 var _side := {}
+## The player picked for a swap, or "".
 var _picked := ""
+## The position filter, "" for all.
 var _role := ""
+## The name search.
 var _search := ""
+## True on a wide screen.
 var _wide := false
+## The oval the side's cards sit on.
 var _pitch: Control
+## Each spot's place on the oval.
 var _spot_at := {}        # spot key -> Vector2 (FormationView.SLOTS "at")
 ## The pitch size the cards were last laid out for, and a layout waiting for
 ## the end of the frame (_queue_place).
 var _placed_for := Vector2(-1, -1)
+## True while a card layout waits for the end of the frame.
 var _place_queued := false
 ## The cards' positions and sizes while _place_spots moves them.
 var _pos := PackedVector2Array()
+## The cards' sizes while they are laid out.
 var _sz := PackedVector2Array()
+## The oval, inset, that the cards are kept inside.
 var _ground := Rect2()
 ## Card layouts run, all builders together (the tests count one per open).
 static var layouts := 0
@@ -68,22 +84,30 @@ static var layouts := 0
 ## down its middle; otherwise it runs up the screen, as on a phone, with the
 ## narrower cards and the midfield spread across (_place_spots).
 const ACROSS_MIN_W := 560.0
+## True when the ground runs across, left to right.
 var _across := false
+## The players not picked.
 var _grid: GridContainer
 ## The interchange's cards, the line under it (the tap hint, the move just
 ## made or the player picked) and the role filter's buttons: a tap changes
 ## these in place (_refresh) rather than building the whole builder again.
 var _bench: GridContainer
+## The line under the interchange.
 var _note_box: VBoxContainer
 ## A picked player's line, or a swap's note, moved up into the filter row's
 ## place on a pull-up phone list: dropped when the note changes (_fill_note).
 var _note_lifted: Control = null
+## The position filter's buttons.
 var _role_tabs: Array = []
+## The name search field.
 var _search_field: LineEdit
 ## Another club's side to look at, not edit (the opposition view): taps open
 ## a profile, nothing moves, and the oval is mirrored - they kick the other way.
 var _list: Array = []
+## Note: its description sits above _list (F-040).
+## True when the side is only looked at.
 var _read_only := false
+## True when the side is another club's, so his load and mood stay hidden.
 var _rival := false
 ## Just the oval and the interchange, the right way round: a team that isn't
 ## anyone's opponent (the projected All-Australian team). Set before setup().
@@ -98,6 +122,7 @@ var start_note := ""
 ## What the club remembers about the player the last move left out (P-37,
 ## Remembered.drop_line), said on its own line under the note; "" for none.
 var memory_note := ""
+## Added to the tap hint.
 var hint_extra := ""
 ## Where the players not picked go when the screen has a column for them (a
 ## PC's Team selection puts them under the week); null keeps them under the
@@ -112,8 +137,11 @@ var bench_host: Control = null
 ## A PC's players not picked as one-line rows, down then across in as many
 ## columns as their box needs, at most three (director's board, Batch 5).
 var list_rows := false
+## A one-line row's height.
 const LIST_ROW_H := 26.0
+## How many columns the one-line rows take.
 var _row_cols := 1
+## How many one-line rows there are.
 var _rows_n := 0
 ## Where the line under the filter goes up to while the list is out of
 ## sight (a PC's Our side stage): the picked player's line and the note
@@ -123,30 +151,48 @@ var note_lift_host: Control = null
 ## its top edge and it rises over the bottom half of the oval; a tap on the
 ## oval, or picking a player, drops it back. Set before setup().
 var pull_up := false
+## True while the phone list is pulled up.
 var _raised := false
 # A swap's note is on show in the filter row's place on a phone, until
 # the next tap on a player (director, 2026-11-25).
+## True while a swap's note shows in the filter row's place.
 var _note_up := false
+## How far the list is pulled up (px).
 var _lift := 0.0
+## The space the pull-up list sits in.
 var _slot: Control = null
 ## A phone narrower than 390 (at the text size Settings asks for): the key
 ## line and the interchange go up with the list and the ground is drawn
 ## wider than the screen, so all 18 cards sit inside the line (director,
 ## 2026-11-25, option C).
 var _narrow := false
+## The phone width under which the narrow layout is used.
 const NARROW_W := 390.0
+## How much wider than the screen the narrow layout draws the ground.
 const NARROW_GROUND := 1.2
+## The gap between parts in the narrow layout.
 const NARROW_SEP := 4
+## The pull-up list's panel.
 var _sheet: PanelContainer = null
+## The pull-up list's top edge.
 var _pull: Control = null
+## Where a pull began (y).
 var _pull_from := 0.0
+## The lift when the pull began.
 var _pull_lift := 0.0
+## True while the top edge is held.
 var _pulling := false
+## True once a pull has moved beyond a tap.
 var _pull_moved := false
+## The top edge's touch strip height.
 const PULL_H := 44.0      # the top edge's touch strip, a thumb high: the gap above the list and PULL_REACH more above it
+## How far above the grip the touch strip reaches.
 const PULL_REACH := 20.0
+## The room above the list for its grip.
 const PULL_ABOVE := 18.0
+## How far a press may move and still be a tap.
 const PULL_SLOP := 8.0    # a press that moves less than this is a tap
+## How far the list's panel reaches past its sides and foot.
 const SHEET_PAD := 12.0
 ## Controls that act on the side, set beside the "Interchange" word.
 var interchange_actions: Control = null
@@ -162,6 +208,8 @@ var condition := false
 var _marks := {"cold": {}, "hot": {}}
 
 
+## Takes the side (and another club's list to look at), fills every line, spreads the spine and
+## builds.
 func setup(side: Dictionary, wide: bool, list: Array = [], read_only := false) -> void:
 	_list = list if not list.is_empty() else GameState.my_list
 	_read_only = read_only
@@ -182,14 +230,17 @@ func setup(side: Dictionary, wide: bool, list: Array = [], read_only := false) -
 	_build()
 
 
+## A copy of the side.
 func side() -> Dictionary:
 	return _side.duplicate(true)
 
 
+## The player picked for a swap, or "".
 func picked() -> String:
 	return _picked
 
 
+## Builds the oval with its cards, the interchange and its actions, and the players not picked.
 func _build() -> void:
 	# The screen's own actions outlive a rebuild: take them out before the clear.
 	if interchange_actions != null and interchange_actions.get_parent() != null:
@@ -580,6 +631,7 @@ func _wrap_actions_if_wide(irow: HBoxContainer, field: Control) -> void:
 	field.move_child(arow, irow.get_index() + 1)
 
 
+## True while the list is pulled up.
 func is_raised() -> bool:
 	return _raised
 
@@ -603,6 +655,7 @@ func _keep_lift() -> void:
 		_set_lift(lift_full() if _raised else 0.0)
 
 
+## Pulls the list up by v px, showing its panel once it is up.
 func _set_lift(v: float) -> void:
 	if not is_instance_valid(_sheet) or not is_instance_valid(_pull):
 		return
@@ -628,6 +681,8 @@ func _draw_pull() -> void:
 	_pull.draw_style_box(sb, Rect2((_pull.size.x - w) * 0.5, PULL_REACH + PULL_ABOVE - 9.0, w, 4.0))
 
 
+## The top edge: a tap raises or drops the list; a drag moves it, and letting go carries it on
+## the way it was going.
 func _on_pull(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		if ev.pressed:
@@ -652,6 +707,8 @@ func _on_pull(ev: InputEvent) -> void:
 		_pull.accept_event()
 
 
+## Fills the players not picked: the three in best form in the twos first, then by OVR, keeping
+## cards that would be built the same.
 func _fill_grid() -> void:
 	if not is_instance_valid(_grid):
 		return
@@ -857,6 +914,7 @@ func _bench_spots() -> int:
 	return maxi(Ratings.bench(), (_side["BENCH"] as Array).size())
 
 
+## The card for interchange spot i.
 func _bench_card(i: int) -> Button:
 	var bc := _card(_id_at("BENCH:%d" % i), true, "BENCH:%d" % i)
 	bc.name = "BenchSpot_%d" % i
@@ -1247,6 +1305,7 @@ static func drag_preview(name: String) -> Label:
 	return l
 
 
+## The player with this id from the list, or an empty one.
 func _player(id: String) -> Dictionary:
 	for p in _list:
 		if str(p["id"]) == id:
@@ -1268,6 +1327,7 @@ func _trial_short(id: String) -> String:
 	return "%s · %d left" % [str(GameState.role_trial.get("role", "")), int(GameState.role_trial.get("left", 0))]
 
 
+## Why a player cannot play: injured, suspended or banned.
 func _why_out(p: Dictionary) -> String:
 	if int(p.get("injury_weeks", 0)) > 0:
 		return "Injured, %d wk" % int(p["injury_weeks"])
@@ -1301,6 +1361,7 @@ func _tap(id: String, place: String) -> void:
 	_swap(a, id, place)
 
 
+## A player's line and place in the side, or empty when he is out of it.
 func _where(id: String) -> Array:
 	for line in LINES:
 		var i := (_side[line] as Array).find(id)
@@ -1378,10 +1439,14 @@ static func drop_memory(p: Dictionary) -> String:
 			GameState.my_club, GameState.with_us(p), GameState.LEARN_JOBS)
 
 
+## The ground's turf colour.
 const TURF := Color(0.118, 0.333, 0.133)
+## The mown bands' colour.
 const TURF_LIGHT := Color(0.133, 0.365, 0.149)
 
 
+## Lays the cards out on the oval once per size: each at its spot, one size, then spread apart
+## and kept inside the boundary line.
 func _place_spots() -> void:
 	_place_queued = false
 	# A pitch with no width yet (built, not yet sorted into its screen) has
@@ -1458,6 +1523,7 @@ func _place_spots() -> void:
 	_pitch.queue_redraw()
 
 
+## True on a stacked phone list narrower than NARROW_W.
 func _wants_narrow() -> bool:
 	return stacked and not _wide and pull_up and rest_host == null and bench_host == null \
 			and not field_only and is_inside_tree() and UiKit.view_width(self) < UiKit.px(NARROW_W)
@@ -1509,6 +1575,7 @@ func _ease_on_ground(r: Rect2) -> void:
 					break
 
 
+## How many of card k's corners are over the boundary line.
 func _corners_off(k: int) -> int:
 	var c := _ground.get_center()
 	var half := _ground.size * 0.5
@@ -1522,6 +1589,7 @@ func _corners_off(k: int) -> int:
 	return n
 
 
+## True when card k keeps its gap from every other card.
 func _clear_of(k: int) -> bool:
 	var rk := Rect2(_pos[k], _sz[k]).grow(TOKEN_GAP * 0.5)
 	for o in range(_pos.size()):
@@ -1623,6 +1691,8 @@ func _spread_tokens(r: Rect2, ground: bool) -> bool:
 	return false
 
 
+## Draws the ground: turf with mown bands, the boundary, the centre square and circle, and the
+## fifty-metre arcs.
 func _draw_pitch() -> void:
 	# Not boring (director, 2026-10-08): the ground itself, mown turf and white
 	# lines, as on your list's formation, not a faint outline.
@@ -1676,6 +1746,7 @@ func _draw_pitch() -> void:
 			_pitch.draw_polyline(arc, line, 1.4, true)
 
 
+## Lets touches pass through n and everything under it.
 func _ignore_mouse(n: Node) -> void:
 	if n is Control:
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE

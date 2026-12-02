@@ -5,6 +5,7 @@ extends RefCounted
 ## coaching career. No numbers: skills show as grades. Read-only.
 
 
+## Opens coach c's profile over host and returns its overlay; on_close runs when it shuts.
 static func open(host: Control, c: Dictionary, on_close: Callable = Callable()) -> Control:
 	var box := UiKit.modal_box(host, 520.0, 640.0)
 	var overlay: Control = box["overlay"]
@@ -148,6 +149,7 @@ static func _wrapped(text: String) -> Label:
 	return l
 
 
+## A row of the profile: the label, then its value in muted text.
 static func _row(label: String, value: String) -> Control:
 	var row := UiKit.hbox(UiKit.GAP)
 	var l := UiKit.lbl(label, UiKit.BODY, UiKit.TEXT)

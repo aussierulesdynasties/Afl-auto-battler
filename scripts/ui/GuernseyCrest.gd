@@ -6,12 +6,17 @@ extends Control
 ## guernsey_crest). A sleeveless AFL guernsey, never a T-shirt. All points are
 ## in a 100 x 100 box, y down, scaled by size / 100.
 
+## The guernsey's body colour.
 var primary := Color.WHITE
+## The pattern colour.
 var secondary := Color.DIM_GRAY
+## The trim colour.
 var accent := Color.GOLD
 ## A design's third pattern colour (only Fremantle's anchor has one: its red).
 var third := Color.GOLD
+## The pattern's name, one of BADGE_DESIGNS.
 var design := "plain"
+## The club code on the chest ("" for none).
 var code := ""
 ## A Legacy season's real guernsey: its cell in GameDB's kit atlas (-1: the design).
 var kit_cell := -1
@@ -21,8 +26,11 @@ static var _shapes := {}
 ## (ard-asset-pipeline tools/guernsey_badges.py). The shapes below still say which part a
 ## click lands on, and the designs sheet is drawn from the same shapes.
 const BADGE_SHADER := preload("res://assets/ui/badge/badge.gdshader")
+## The guernsey render drawn under the shader.
 const BADGE_LIGHT := preload("res://assets/ui/badge/badge_light.png")
+## The mask of the render's body, pattern and trim parts.
 const BADGE_PARTS := preload("res://assets/ui/badge/badge_parts.png")
+## The sheet of pattern designs, in BADGE_DESIGNS order.
 const BADGE_DESIGN_SHEET := preload("res://assets/ui/badge/badge_designs.png")
 ## The designs sheet's cells, in order (the coach's suit has none).
 const BADGE_DESIGNS := ["plain", "stripes", "hoops", "sash", "yoke", "band", "chevrons", "panels", "chevron",
@@ -30,10 +38,13 @@ const BADGE_DESIGNS := ["plain", "stripes", "hoops", "sash", "yoke", "band", "ch
 		# Designs clubs wore in earlier seasons (Legacy mode), the figures' own shapes.
 		"anchor", "power97", "eagles00", "swans90", "giants12", "saints97", "lions10",
 		"dogs90", "dogs97", "crows06"]
+## The shader material, made on the first draw.
 var _mat: ShaderMaterial
+## The child that draws the code over the guernsey.
 var _letters := Control.new()
 
 
+## Adds the code's child, which ignores touches.
 func _init() -> void:
 	# The code goes on top, outside the guernsey's shader.
 	_letters.name = "Code"
@@ -46,6 +57,7 @@ func _init() -> void:
 var highlight := ""
 
 
+## A guernsey of these colours, design and code at this size, which ignores touches.
 static func make(p: Color, s: Color, a: Color, p_design := "plain", p_code := "", size := 22.0) -> GuernseyCrest:
 	var c := GuernseyCrest.new()
 	c.primary = p
@@ -63,6 +75,7 @@ static func make(p: Color, s: Color, a: Color, p_design := "plain", p_code := ""
 
 # --- the shapes, built once ----------------------------------------------
 
+## n points along a quadratic curve from p0 to p1, bent toward c, without p0.
 static func _quad(p0: Vector2, c: Vector2, p1: Vector2, n := 8) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in range(1, n + 1):
@@ -71,6 +84,7 @@ static func _quad(p0: Vector2, c: Vector2, p1: Vector2, n := 8) -> PackedVector2
 	return out
 
 
+## n + 1 points along an elliptical arc from angle a0 to a1.
 static func _arc(cx: float, cy: float, rx: float, ry: float, a0: float, a1: float, n := 12) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in range(n + 1):
@@ -79,10 +93,12 @@ static func _arc(cx: float, cy: float, rx: float, ry: float, a0: float, a1: floa
 	return out
 
 
+## A rectangle's four corners.
 static func _rect(x0: float, y0: float, x1: float, y1: float) -> PackedVector2Array:
 	return PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)])
 
 
+## The shape mirrored across x = 50, in reverse order.
 static func _mirror(shape: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in range(shape.size() - 1, -1, -1):
@@ -96,6 +112,8 @@ static func _vband(top: float, depth: float, slope := 0.9) -> PackedVector2Array
 			Vector2(100, top - 50 * slope + depth), Vector2(50, top + depth), Vector2(0, top - 50 * slope + depth)])
 
 
+## The guernsey's outlines in the 100 x 100 box (body, neck, arms, inside and each design's
+## patterns clipped to the body), built once.
 static func shapes() -> Dictionary:
 	if not _shapes.is_empty():
 		return _shapes
@@ -169,6 +187,7 @@ static func shapes() -> Dictionary:
 	return _shapes
 
 
+## The points times u.
 static func _scaled(pts: PackedVector2Array, u: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(pts.size())
@@ -190,6 +209,7 @@ static func code_colour(p: Color, s: Color, a: Color) -> Color:
 	return best
 
 
+## Sets the shader's colours, design, kit and lit part, draws the render and redraws the code.
 func _draw() -> void:
 	var sz := minf(size.x, size.y)
 	if sz <= 0.0:
@@ -215,6 +235,7 @@ func _draw() -> void:
 	_letters.queue_redraw()
 
 
+## Draws the code on the chest, outlined in the body colour; nothing under 32 px.
 func _draw_code() -> void:
 	var sz := minf(size.x, size.y)
 	# Under 32 px the code doesn't read: the guernsey alone.

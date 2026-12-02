@@ -6,9 +6,11 @@ extends RefCounted
 ## on each season. Everything is read from what the career recorded
 ## (CoachLedger); nothing is estimated, and an empty part says so plainly.
 
+## The least height of a drafted player's row: a thumb's target.
 const ROW_H_PHONE := 44
 
 
+## The Coach page: your record, the players you drafted, and the board's verdicts.
 static func build(host: Control) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "StatsCoach"
@@ -45,6 +47,8 @@ static func _record(v: Control) -> void:
 	CoachSheet.add_coty(v, GameState.my_coach_of_year_years(), GameState.coach_of_year_reasons(""))
 
 
+## The players you drafted who won the best and fairest or made the
+## All-Australian team, or a line saying there are none yet.
 static func _draftees(host: Control, v: Control) -> void:
 	_title(v, "Players you drafted")
 	var rows := CoachLedger.draftees(GameState.honour_roll, StatsAwards._find, GameState.my_club,
@@ -123,6 +127,8 @@ static func _draftee_row(host: Control, r: Dictionary, band: bool) -> Control:
 	return box
 
 
+## The board's verdict on each season: the year and club, what it said, and
+## the goal it set; or a line saying the first comes at season's end.
 static func _board(host: Control, v: Control) -> void:
 	_title(v, "The board's verdict")
 	var rows := CoachLedger.verdicts(GameState.board, GameState.honour_roll, GameState.my_club,
@@ -184,6 +190,7 @@ static func _years(ys: Array) -> String:
 	return ", ".join(runs)
 
 
+## A section heading with space above it.
 static func _title(v: Control, text: String) -> void:
 	var air := Control.new()
 	air.custom_minimum_size.y = 12
@@ -192,6 +199,7 @@ static func _title(v: Control, text: String) -> void:
 	v.add_child(StatsSide.heading(text))
 
 
+## A wrapping paragraph with a node name.
 static func _para(text: String, node_name: String) -> Label:
 	var l := UiKit.lbl(text, UiKit.SECONDARY, UiKit.TEXT)
 	l.name = node_name
@@ -199,6 +207,7 @@ static func _para(text: String, node_name: String) -> Label:
 	return l
 
 
+## Makes a node and everything under it ignore taps.
 static func _ignore_mouse(n: Node) -> void:
 	if n is Control:
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE

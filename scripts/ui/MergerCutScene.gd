@@ -7,15 +7,21 @@ extends Control
 ## fits; a career that reaches Round 1 without it has the club delist the rest
 ## by that rule (GameState._merger_cut_by_club).
 
+## The page's column.
 var _root: VBoxContainer
+## The ids you marked to go.
 var _going: Array = []   # ids you marked to go
+## Why the last confirm failed ("" for none).
 var _notice := ""
 # A PC (UI batch 5, the director's board A): the man on the card and the
 # list's page on a narrow window.
+## The player whose card shows on a wide screen.
 var _sel := ""
+## The list's page on a narrow wide-screen window.
 var _page := 0
 
 
+## Back to the main menu with no season; otherwise builds the page over your club's backdrop.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.season == null:
@@ -35,10 +41,12 @@ func _ready() -> void:
 	_build()
 
 
+## Your list for this season.
 func _list() -> Array:
 	return GameState.season.lists.get(GameState.my_club, GameState.my_list)
 
 
+## The player on your list with this id, or {}.
 func _player(id: String) -> Dictionary:
 	for p in _list():
 		if str(p["id"]) == id:
@@ -55,6 +63,8 @@ func _picked(kind: String) -> int:
 	return n
 
 
+## Builds the page: on a wide screen the board; otherwise the count to go, the lead, any notice,
+## each list kind's rows best first, and the footer.
 func _build() -> void:
 	if not is_inside_tree():
 		return
@@ -115,6 +125,7 @@ func _hero(fig_size := UiKit.HERO, top := UiKit.NAME, low := UiKit.SECONDARY) ->
 	return h
 
 
+## The lead: why players must go (the merger, or the season's spots) and what happens to them.
 func _lead(needs: Dictionary) -> Control:
 	var list := _list()
 	var text := ""
@@ -215,6 +226,7 @@ func _row(p: Dictionary, full: bool) -> Control:
 # columns across (two on a narrow window, a page at a time), and the picked
 # man's card beside them with his gain, his cost and Delist. Nothing scrolls.
 
+## True on a wide or tall screen.
 func _wide() -> bool:
 	return ScreenLayout.roomy(UiKit.view_width(self), UiKit.view_height(self))
 
@@ -224,6 +236,7 @@ func _narrow() -> bool:
 	return UiKit.view_width(self) < 1000.0
 
 
+## A list kind's heading with how many are still to go.
 func _heading(kind: String, needs: Dictionary) -> Label:
 	var head := UiKit.lbl(("Senior list" if kind == "" else "Category A rookies") + "  (%d to go)" % maxi(0, int(needs[kind]) - _picked(kind)),
 			UiKit.H2, UiKit.EMPH, true)
@@ -233,6 +246,8 @@ func _heading(kind: String, needs: Dictionary) -> Label:
 	return head
 
 
+## The wide-screen board: the count and lead across the top, the list in paged columns, and the
+## picked man's card.
 func _build_pc(needs: Dictionary) -> void:
 	var narrow := _narrow()
 	var kinds := needs.keys()
@@ -407,6 +422,7 @@ func _page_buttons(opts: Array, at: int) -> HBoxContainer:
 	return row
 
 
+## A one-pixel vertical rule.
 func _vrule() -> ColorRect:
 	var r := ColorRect.new()
 	r.color = UiKit.LINE
@@ -420,6 +436,7 @@ func _side(p: Dictionary) -> String:
 	return str(p.get("merged_from", GameState.my_club))
 
 
+## The name of the club the player came from.
 func _side_name(p: Dictionary) -> String:
 	return GameDB.club_name(_side(p))
 
@@ -596,6 +613,7 @@ func _pad_sides(b: Button) -> void:
 			b.add_theme_stylebox_override(state, sb)
 
 
+## Delists the marked players and goes to the hub after a save; on a refusal shows why.
 func _confirm() -> void:
 	var out := GameState.merger_delist(_going)
 	if not bool(out["ok"]):
@@ -606,6 +624,7 @@ func _confirm() -> void:
 	Router.replace("hub")
 
 
+## A word-wrapped label.
 func _para(text: String, size: int, colour: Color) -> Label:
 	var l := UiKit.lbl(text, size, colour)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

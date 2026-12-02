@@ -13,20 +13,27 @@ extends Control
 ## recommended. The hub sends the coach here while a pre-season is running and
 ## takes him back when Round 1 is next.
 
+## The view width (px) from which the PC layout shows.
 const WIDE := 900.0
 ## A primary button's fill must stand off the page by at least this much, or
 ## the club's readable ink carries it (Fremantle's purple on the dark page).
 const FILL_MIN_CONTRAST := 2.0
 
+## The page's column.
 var _root: VBoxContainer
+## The settings sheet while it is open.
 var _settings: Control
+## The stop shown at the last build.
 var _last_stop := ""
 # The results already shown this visit (the practice match, the time trial,
 # the papers' ladder): each fades in the first time it is built, not on a
 # rebuild after a tap.
+## Each result already shown this visit.
 var _shown := {}
 
 
+## Leaves for the menu or the hub when no pre-season runs; else builds the page over the club
+## backdrop and opens a waiting Rookie Draft pick or top-up sheet.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.season == null:
@@ -53,15 +60,19 @@ func _ready() -> void:
 	FirstVisitIntro.show_if_due.call_deferred(self, "preseason")
 
 
+## Rebuilds on a resize, unless only a phone keyboard changed the height.
 func _on_resize() -> void:
 	if is_inside_tree() and GameState.preseason_active() and not UiKit.keyboard_resize(self):
 		_build()
 
 
+## True on a wide view.
 func _wide() -> bool:
 	return UiKit.view_width(self) >= WIDE
 
 
+## Builds the page for the current stop: the header, the stop's section and the actions, keeping
+## the scroll place on a rebuild of the same stop.
 func _build() -> void:
 	var stop: String = GameState.preseason_stop()
 	# A rebuild after a tap keeps the page where the thumb left it; a new stop
@@ -244,9 +255,11 @@ func _hang_watch(stop: String, who: HBoxContainer, height: float) -> void:
 ## stands beside: on a phone the club's row and the big line (56), on a wide
 ## screen the one row the header is (40).
 const WATCH := 56.0
+## The stopwatch's size (px) on a wide screen.
 const WATCH_WIDE := 40.0
 
 
+## The stop's heading.
 func _hero(stop: String) -> String:
 	match stop:
 		"meetings":
@@ -264,6 +277,7 @@ func _hero(stop: String) -> String:
 	return "Week %d of %d" % [mini(PreSeason.weeks(), GameState.preseason_week() + 1), PreSeason.weeks()]
 
 
+## The line under the stop's heading.
 func _hero_sub(stop: String) -> String:
 	match stop:
 		"meetings":
@@ -563,8 +577,11 @@ func _match_report(rep: Dictionary, prefix: String, pool: Array) -> Control:
 # ---------------------------------------------------------------------------
 # The practice match: the club you play, your side and plan, who to trial
 # ---------------------------------------------------------------------------
+## The line that counts the prospects trialled.
 var _trial_count: Label
+## The line that says what the trials cost.
 var _trial_cost: Label
+## Each prospect's trial button by id.
 var _trial_rows := {}       # prospect id -> Button
 
 
@@ -669,6 +686,7 @@ func _practice_setup() -> Control:
 	return v
 
 
+## Repaints the trial buttons, the count and the cost line.
 func _refresh_trial() -> void:
 	var invites: Array = GameState.practice_invites()
 	for id in _trial_rows:
@@ -709,6 +727,7 @@ func _story_cards() -> Control:
 	return v
 
 
+## A 2 px rule in the club's ink.
 func _club_rule() -> Control:
 	var r := ColorRect.new()
 	r.color = UiKit.club_ink(GameState.my_club)
@@ -726,6 +745,7 @@ func _report_head(text: String) -> Control:
 	return v
 
 
+## A section heading.
 func _section_head(text: String) -> Label:
 	return UiKit.lbl(text, UiKit.HEADING, UiKit.TEXT, true)
 
@@ -736,12 +756,18 @@ func _section_head(text: String) -> Label:
 # change starts at the practice match. The focus picks are locked in together
 # at "Meetings done"; a position change is set at its tap, as on Training.
 # ---------------------------------------------------------------------------
+## The player whose meeting is open, or "".
 var _meet_open := ""        # the player whose meeting is open, or ""
+## Each player's stat focus picked this meeting, set at Meetings done.
 var _focus_draft := {}      # player id -> the stat focus picked this meeting
+## The players ticked for one stat focus together.
 var _meet_sel := {}         # player id -> true: ticked for one stat focus together
+## Each player's own plan before a position change was set here.
 var _plan_before := {}      # player id -> his own plan before a position change was set here
 
 
+## The meetings: the list by line, each with an All tick and its players by rating; four across
+## on a PC, two by two on a phone.
 func _meetings_section() -> Control:
 	# The whole list on one page, by line (director, 2026-11-24: "it should be
 	# grouped together to fit on 1 page"; he picked "B Four lines"). A PC has the
@@ -802,6 +828,8 @@ func _meetings_section() -> Control:
 var _meet_big := false   # a PC with lines of 13 or fewer: the bigger type
 
 
+## Note: its description sits above _meet_big (F-040).
+## A player's meeting row.
 func _meeting_row(p: Dictionary, wide: bool) -> Control:
 	var pid := str(p["id"])
 	var open := _meet_open == pid
@@ -910,11 +938,14 @@ func _tick_button(node_name: String, word: String, on: bool, on_press: Callable)
 
 ## The box itself: an outline, filled in the club's ink with a tick when on.
 class TickBox extends Control:
+	## True when ticked.
 	var on := false
 
+	## Sets the box's size.
 	func _init() -> void:
 		custom_minimum_size = Vector2(20, 20)
 
+	## Draws the outline, or the filled box and its tick.
 	func _draw() -> void:
 		var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
 		if on:
@@ -925,6 +956,7 @@ class TickBox extends Control:
 			draw_rect(r, UiKit.MUTED, false, 2.0)
 
 
+## True when every id is ticked, and there is one.
 func _all_ticked(ids: Array) -> bool:
 	for id in ids:
 		if not _meet_sel.has(str(id)):
@@ -932,6 +964,7 @@ func _all_ticked(ids: Array) -> bool:
 	return not ids.is_empty()
 
 
+## Ticks or unticks every id and rebuilds.
 func _tick_many(ids: Array, on: bool) -> void:
 	for id in ids:
 		if on:
@@ -947,15 +980,19 @@ func _tick_many(ids: Array, on: bool) -> void:
 # for mixed lines "All stats, skip some": a player who can't train the stat
 # keeps his own, and the panel names him first).
 # ---------------------------------------------------------------------------
+## The group focus sheet's parts while it is open.
 var _group_box := {}
+## The stat picked on the group sheet, or "".
 var _group_pick := ""
 
 
+## True while the group focus sheet is open.
 func _group_sheet_open() -> bool:
 	return not _group_box.is_empty() and is_instance_valid(_group_box["overlay"]) \
 			and not (_group_box["overlay"] as Control).is_queued_for_deletion()
 
 
+## Closes the group focus sheet and clears its pick.
 func _close_group() -> void:
 	if _group_sheet_open():
 		(_group_box["overlay"] as Control).queue_free()
@@ -970,6 +1007,7 @@ func _can_take(p: Dictionary, key: String) -> bool:
 			and GameState.focus_options(p).has(key)
 
 
+## The ticked players, in list order.
 func _selected_players() -> Array:
 	var out := []
 	for p in GameState.my_list:
@@ -978,6 +1016,7 @@ func _selected_players() -> Array:
 	return out
 
 
+## Opens the stat focus sheet for the ticked players, with Cancel and Set.
 func _open_group_focus() -> void:
 	_close_group()
 	var picked := _selected_players()
@@ -1006,6 +1045,8 @@ func _open_group_focus() -> void:
 	_fill_group_sheet()
 
 
+## Fills the group sheet: each stat with how many can take it, Set for the takers, and who keeps
+## his own focus.
 func _fill_group_sheet() -> void:
 	var picked := _selected_players()
 	var body: VBoxContainer = _group_box["body"]
@@ -1053,6 +1094,7 @@ func _fill_group_sheet() -> void:
 		body.add_child(skip)
 
 
+## Gives the picked stat to every ticked player who can take it, then clears the ticks.
 func _on_group_set() -> void:
 	if _group_pick == "":
 		return
@@ -1083,14 +1125,17 @@ func _meeting_word(p: Dictionary) -> String:
 # The open meeting sits in a panel over the page; closing it (Close, a tap
 # outside, Android Back) leaves the four lines as they were.
 # ---------------------------------------------------------------------------
+## The meeting sheet's parts while it is open.
 var _meet_box := {}
 
 
+## True while a meeting sheet is open.
 func _meet_sheet_open() -> bool:
 	return not _meet_box.is_empty() and is_instance_valid(_meet_box["overlay"]) \
 			and not (_meet_box["overlay"] as Control).is_queued_for_deletion()
 
 
+## Closes the meeting sheet and rebuilds the list.
 func _close_meeting() -> void:
 	if _meet_sheet_open():
 		(_meet_box["overlay"] as Control).queue_free()
@@ -1162,6 +1207,7 @@ func _meeting_words(p: Dictionary) -> String:
 
 ## What a man of each line is called in a sentence ("his rating as a midfielder").
 const LINE_NOUN := {"RUCK": "ruck", "MID": "midfielder", "DEF": "defender", "FWD": "forward"}
+## Small counts as words.
 const COUNT_WORD := ["none", "one", "two", "three", "four", "five", "six"]
 
 
@@ -1192,6 +1238,7 @@ func _meeting(p: Dictionary) -> Control:
 	return cols
 
 
+## The stat focus choices for the season (or why he has none), then the position to learn.
 func _meeting_choices(p: Dictionary) -> VBoxContainer:
 	var pid := str(p["id"])
 	var v := UiKit.vbox(UiKit.GAP)
@@ -1288,6 +1335,7 @@ func _meeting_learn(p: Dictionary) -> Control:
 	return v
 
 
+## Locks in the focus picks, ends the meetings, saves and rebuilds.
 func _on_meetings_done() -> void:
 	for pid in _focus_draft:
 		GameState.set_stat_focus(str(pid), str(_focus_draft[pid]))
@@ -1304,9 +1352,11 @@ func _on_meetings_done() -> void:
 # season beyond, and books its own weeks of running (Peak 5, Fast 4, Steady 3,
 # Develop 2). The weeks it leaves free are for drilling or bonding.
 # ---------------------------------------------------------------------------
+## The plan picked and not yet set, or "".
 var _plan_draft := ""
 
 
+## The plans to pick from, with a note when the flag celebrations cost a week.
 func _plan_section() -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "PreSeasonPlans"
@@ -1371,6 +1421,7 @@ func _plan_option(key: String, on: bool, level: int) -> Control:
 	return row
 
 
+## Sets the plan picked, saves and rebuilds.
 func _on_plan_set() -> void:
 	var plan := _plan_draft if _plan_draft != "" else GameState.fitness_plan(GameState.my_club)
 	if GameState.set_preseason_plan(plan):
@@ -1384,7 +1435,9 @@ func _on_plan_set() -> void:
 # (the only one once the weeks left are only enough for it; never again once
 # it is done), Game plan drilling, or Team bonding (one card from the deck).
 # ---------------------------------------------------------------------------
+## Each action's short word for the summer strip.
 const ACTION_SHORT := {"run": "Run", "drill": "Drill", "bond": "Bond"}
+## The position group the drill picker shows, or "" for the whole side.
 var _drill_group_sel := ""   # the position group the drill picker shows, or "" for the whole side
 
 
@@ -1450,6 +1503,7 @@ func _week_cells(cells: Array, current: int, papers: bool) -> Control:
 	return h
 
 
+## The week: the summer strip, the actions to pick from, and the drill picker when drilling.
 func _week_section() -> Control:
 	var v := UiKit.vbox(UiKit.Space.ROOM)
 	v.name = "PreSeasonWeek"
@@ -1653,12 +1707,14 @@ static func _paint_group_tab(b: Button, active: bool) -> void:
 	b.set_meta("chosen", active)
 
 
+## The names joined with commas and a final "and".
 static func _and_list(names: Array) -> String:
 	if names.size() <= 1:
 		return "".join(names)
 	return "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
 
 
+## Paints a button picked or not.
 func _paint_choice(b: Button, on: bool) -> void:
 	# The kit's choice look (STYLE-01): the rest outlined, the chosen one 2 px TEXT.
 	var sb := UiKit._choice_box(on)
@@ -1852,15 +1908,18 @@ func _actions(stop: String) -> Control:
 	return v
 
 
+## Moves the pre-season on.
 func _on_go() -> void:
 	_after(GameState.preseason_advance())
 
 
+## Opens the practice match to coach.
 func _on_coach_practice() -> void:
 	if GameState.prepare_practice_match():
 		Router.go("match")
 
 
+## Plays the practice match without you, saves and rebuilds.
 func _on_sim_practice() -> void:
 	GameState.sim_practice_match()
 	GameState.autosave()
@@ -1914,6 +1973,7 @@ func _on_sim() -> void:
 		_after("done"))
 
 
+## Back to the hub when the pre-season is done, else rebuilds.
 func _after(at: String) -> void:
 	if at == "done" or not GameState.preseason_active():
 		Router.replace("hub")

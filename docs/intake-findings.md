@@ -48,6 +48,9 @@ until triaged.
 | F-036 | A comment block opens with or holds lines about a different member (21 places in scripts/ui/match) | Low | ui/match | open | intake:document-codebase |
 | F-037 | Nine values in scripts/ui/match are set or declared and read nowhere | Low | ui/match | open | intake:document-codebase |
 | F-038 | Six owner comments in scripts/ui/match say something the code does not do | Low | ui/match | open | intake:document-codebase |
+| F-039 | Nine values in scripts/ui are declared and read nowhere | Low | ui | open | intake:document-codebase |
+| F-040 | A member's comment sits above a different member (27 places in scripts/ui and scripts/ui/stats) | Low | ui | open | intake:document-codebase |
+| F-041 | StatsLadder's row-height comment says a narrow row is 40 px; it is 44 | Low | ui/stats | open | intake:document-codebase |
 
 ## Open questions
 
@@ -435,6 +438,36 @@ until triaged.
 - **Recommendation:** The owner decides; one option is to reword each comment. The document-codebase pass added a `## Note: ... (F-038)` line at each.
 - **Surfaced in:** [scripts/ui/match/Oval3D.gd](../scripts/ui/match/Oval3D.gd) and the other files named in Location
 - **Tests:** none: comment drift; evidence: `grep -n "(F-038)" scripts/ui/match/*.gd`
+
+### F-039 Nine values in scripts/ui are declared and read nowhere
+- **Severity:** Low (ui). Row: Low, dead code; no adjustment
+- **Status:** open
+- **Location:** `scripts/ui/ClubBackdrop.gd::GOLD_EDGE`, `scripts/ui/SeasonReviewScene.gd::_awards_reveal`, `scripts/ui/AwardsCountView.gd::year`, `scripts/ui/SelectionScene.gd::_line_cache`, `scripts/ui/TrainingScene.gd::ROLES`, `scripts/ui/TrainingScene.gd::ROLE_TABS`, `scripts/ui/PitchView.gd::GOAL_LINE_M`, `scripts/ui/MatchScene.gd::BEST_ROW_GAP_PC`
+- **What:** GOLD_EDGE is never read; the shader's own edge uniform defaults to 6.0 and is never set. _awards_reveal and _line_cache are never read or written after they are declared. SeasonAwards sets AwardsCountView.year, and nothing reads it. TrainingScene.ROLES is never read. Only the first item of each ROLE_TABS pair is read; the tab words come from GRID_TAB_NAMES. PitchView never reads its GOAL_LINE_M (FormationView has its own copy). MatchScene never reads BEST_ROW_GAP_PC.
+- **Impact:** A reader who changes one of these values sees no change on screen.
+- **Recommendation:** The owner decides; one option is to delete each unused value, or wire it in where it was meant to apply. The document-codebase pass added a `## Note: ... (F-039)` line at each.
+- **Surfaced in:** [scripts/ui/TrainingScene.gd](../scripts/ui/TrainingScene.gd) and the other files named in Location
+- **Tests:** none: dead code; evidence: `grep -n "(F-039)" scripts/ui/*.gd`
+
+### F-040 A member's comment sits above a different member (27 places in scripts/ui and scripts/ui/stats)
+- **Severity:** Low (ui). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `scripts/ui/DraftScene.gd::_detail_id`, `::_side_shape`, `::_row_line`; `scripts/ui/FinalsBracket.gd::_premiers`; `scripts/ui/HubScene.gd::FINALS_WORDS`, `::_upcoming_match`; `scripts/ui/MatchScene.gd::_res`, `::_banner_first`, `::_show_coach_box`, `::_break_line`, `::_plan_row`, `::_call_block`, `::_farewell_for`; `scripts/ui/OffseasonScene.gd::_compact_actions`; `scripts/ui/PitchView.gd::_cue_turnover`, `::caption_origin`, `::_light_texture`; `scripts/ui/PreSeasonScene.gd::_meeting_row`; `scripts/ui/SeasonReviewScene.gd::_start_intake_draft`; `scripts/ui/TeamBuilder.gd::SPINE`, `::_read_only`; `scripts/ui/UiKit.gd::shade_ground`, `::score_colour`, `::club_code_colour`, `::team_wash`, `::team_button`; `scripts/ui/stats/StatsLadder.gd::CLUB_NAME_INSET`
+- **What:** Each member's description sits above a neighbouring member, usually the one declared just before it, and sometimes runs into that member's own description. Examples: FinalsBracket._premiers' description sits above HERO_CUP_NARROW; UiKit.team_button's sits above BLACK_CLUB_BUTTON_LUM; the first two lines above HubScene.FINALS_WORDS describe the play button; the doc above PitchView._light_tex starts with paint_kit's description; the comment above StatsLadder.CLUB_NAME_INSET describes the Rating column. Each `## Note` line names where the description actually sits.
+- **Impact:** A reader takes the wrong member's description for the one below it.
+- **Recommendation:** The owner decides; one option is to move each description back above its member. The document-codebase pass added a `## Note: ... (F-040)` line at each and gave each member its own `##` description.
+- **Surfaced in:** [scripts/ui/UiKit.gd](../scripts/ui/UiKit.gd) and the other files named in Location
+- **Tests:** none: comment drift; evidence: `grep -n "(F-040)" scripts/ui/*.gd scripts/ui/stats/*.gd`
+
+### F-041 StatsLadder's row-height comment says a narrow row is 40 px; it is 44
+- **Severity:** Low (ui/stats). Row: Low, inconsistency; no adjustment
+- **Status:** open
+- **Location:** `scripts/ui/stats/StatsLadder.gd::ROW_H`
+- **What:** The owner comment by ROW_H says a narrow-screen row is 40 px; ROW_H_NARROW, declared just below, is 44.
+- **Impact:** A reader sizing the ladder from the comment expects shorter rows than the phone shows.
+- **Recommendation:** The owner decides; one option is to reword the comment to 44. The document-codebase pass added a `## Note: ... (F-041)` line.
+- **Surfaced in:** [scripts/ui/stats/StatsLadder.gd](../scripts/ui/stats/StatsLadder.gd)
+- **Tests:** none: comment drift; evidence: `grep -n "(F-041)" scripts/ui/stats/*.gd`
 
 ## Test coverage
 

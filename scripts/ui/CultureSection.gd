@@ -12,6 +12,7 @@ extends RefCounted
 const TRADE_OFF_LINE := "Culture tilts your list: how quickly legs recover, how much ball the group wins at stoppages and how players take a missed game, who stays and joins, and how fast young players come on. Let standards slip or the group split and it costs you."
 ## The strand emblems: a square this size, tinted this far towards the club's colour.
 const ICON := 48.0
+## How far the strand emblems are tinted toward the club's colour.
 const ICON_TINT := 0.55
 ## Where the emblems live: <id>.png per strand (a test points this elsewhere).
 static var icon_dir := "res://assets/ui/culture"
@@ -21,6 +22,7 @@ static func _gs():
 	return Engine.get_main_loop().root.get_node("GameState")
 
 
+## The club's short name.
 static func _short(club: String) -> String:
 	return str(Engine.get_main_loop().root.get_node("GameDB").club_short(club))
 
@@ -127,6 +129,7 @@ static func _lift(c: Color, ratio := 3.0) -> Color:
 	return c
 
 
+## A thin rule in a lifted shade of col, h pixels high, that takes no taps.
 static func _rule(col: Color, h := 2) -> ColorRect:
 	var r := ColorRect.new()
 	r.color = _lift(col)
@@ -181,6 +184,7 @@ static func _what_it_does(d: Dictionary, parent: Control) -> void:
 
 # --- the section ---------------------------------------------------------
 
+## The row for strand d: its emblem, its name and its words.
 static func _strand_row(d: Dictionary, club: String, ink: Color, wide: bool) -> HBoxContainer:
 	var row := UiKit.hbox(UiKit.Space.LOOSE)
 	row.name = "Strand_" + str(d["id"])
@@ -212,6 +216,7 @@ static func _strand_row(d: Dictionary, club: String, ink: Color, wide: bool) -> 
 	return row
 
 
+## Every culture event of the strands in data, one row each, newest year first.
 static func _dated_list(data: Array, ink: Color, lead: Color) -> VBoxContainer:
 	var items := []
 	for d in data:
