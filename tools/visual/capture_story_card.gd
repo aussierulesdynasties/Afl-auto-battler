@@ -78,6 +78,10 @@ func _run() -> void:
 		# card, this week or a later one, to the player its own rules pick. One it never deals in
 		# this career is not filmed.
 		var got: Dictionary = Real.until_dealt(gs, str(tid), WEEKS)
+		# The weeks it played may leave a press conference waiting, which the hub
+		# shows over the card: the coach skips it first (its Skip button).
+		if gs.media_conference_pending():
+			gs.skip_media_conference()
 		if got.is_empty():
 			push_error("capture_story_card: the game does not deal %s in this career within %d weeks (try another --seed or --club)" % [tid, WEEKS])
 			continue
