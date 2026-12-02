@@ -328,8 +328,8 @@ Dark mode remains the main review target. The appendix is a record for future ma
 ## Deliverables and traceability
 
 - [Source ledger and access limitations](AFL_UI_STYLE_SOURCE_LEDGER.md)
-- [Dark contact sheet](AFL_UI_CURRENT_DARK_CONTACT_SHEET.png) — twelve 390-wide states
-- [Light contact sheet](AFL_UI_CURRENT_LIGHT_CONTACT_SHEET.png) — secondary appendix evidence
+- [Dark contact sheet](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/AFL_UI_CURRENT_DARK_CONTACT_SHEET.png) — twelve 390-wide states
+- [Light contact sheet](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/AFL_UI_CURRENT_LIGHT_CONTACT_SHEET.png) — secondary appendix evidence
 - [Exact colour calculations](AFL_UI_STYLE_CONTRAST_CALCULATIONS.json)
 - `afl-ui-style-evidence/` — selected Training capture and capture manifest. All 74 original PNGs and the disposable capture harness remain in the local audit archive; the two contact sheets are included here. The manifest distinguishes local-only evidence from published files.
 

@@ -179,7 +179,7 @@ Dropped during checking because they already exist: father-son and NGA pre-draft
 **C-PC-22. A fun floor beside the realism floor.** Run the dynasty bot (a competent coach, not a perfect one) through 20 seasons on many seeds and report how often it reaches finals within five seasons and wins a flag within fifteen. The calibration suite says the league looks like the AFL; this says a good coach can win in it.
 - Bible intent: "Perfect coaching with a weaker list maximises your chances but guarantees nothing"; the defining moment must be reachable.
 - Evidence: Golden Lap balance "swings from struggling to dominating" [critic] https://traxion.gg/golden-lap-review-a-different-take-on-f1-management-from-the-art-of-rally-devs/ ; OOTP 26 AI "too easy to exploit" so humans win 100+ games [player] https://forums.ootpdevelopments.com/showthread.php?p=5218294 ; Motorsport Manager "addictive and relaxing in equal measure" [critic] https://www.cgmagonline.com/review/game/motorsport-manager-pc-review/
-- Exists today: 0 flags in 35 autopilot seasons (`docs/DIFFICULTY_EVIDENCE_2026-10-05.md`, autopilot does not coach); `flags_impl.gd` measures parity, `tools/balance/dynasty.gd` manages a list ("full" policy in `trades_impl.gd`); no managed-career win-rate audit.
+- Exists today: 0 flags in 35 autopilot seasons (`docs/archive/DIFFICULTY_EVIDENCE_2026-10-05.md`, autopilot does not coach); `flags_impl.gd` measures parity, `tools/balance/dynasty.gd` manages a list ("full" policy in `trades_impl.gd`); no managed-career win-rate audit.
 - Size: M (audit on runners, `afl-audit-runs`). Tier suggestion: B. Feeds P-20's dial sizes.
 - Does not: declare balance done.
 - Conflicts: "Balance is the director's to call": the numbers go to him.

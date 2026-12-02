@@ -13,7 +13,7 @@ extends RefCounted
 ## at or above the weakest player it picks at his position. Being merely above
 ## the low-OVR retirement floor is not enough. Measured: about 7 a season
 ## league-wide, one for a club about every other season
-## (docs/RETIREMENT_EVIDENCE_2026-10-06.md).
+## (docs/archive/RETIREMENT_EVIDENCE_2026-10-06.md).
 const HEALTHY_RULE := "best 23, at or above his position's bar"
 
 ## Recorded injuries across this season and last that tell him it is time.

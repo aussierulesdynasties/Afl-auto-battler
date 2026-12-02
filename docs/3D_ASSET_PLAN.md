@@ -1,6 +1,6 @@
 # The 3D view: asset and animation plan
 
-_Step 3 of [the 3D view plan](3D_VIEW_PLAN.md) (TODO row 203, Director Bible 2.78). Written 2026-11-16, ahead of
+_Step 3 of [the 3D view plan](3D_VIEW_PLAN.md) (TODO row 203, done #1707; Director Bible 2.78). Written 2026-11-16, ahead of
 step 2's body choice, on the director's word: "may as well make the /plan now". Where an answer depends on the
 body (row 202, 2d), it says so; nothing here is made until that body is chosen. Chosen 2026-11-17: MetaHuman (rule 2.85)._
 

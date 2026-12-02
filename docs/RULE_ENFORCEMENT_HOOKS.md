@@ -3,10 +3,13 @@
 Director's order, 1 Dec 2026: enforce the standing rules with Claude Code hooks, not promises. This
 page says plainly which rules a hook really enforces, so nobody claims more coverage than exists.
 
-Files: `.claude/hooks/rule_guard.py` (the checks), `.claude/hooks/test_rule_guard.py` (38 tests, run
+Files: `.claude/hooks/rule_guard.py` (the checks), `.claude/hooks/test_rule_guard.py` (run
 by CI's lint job through `tools/lint/test_lint.py`), `.claude/settings.json` (repo sessions),
 `.claude/hooks/cloud_user_settings.json` (project threads, see "Where the hooks run").
-The older PR hooks in `.claude/hooks/pr_guard.py` are unchanged.
+The older PR hooks are in `.claude/hooks/pr_guard.py` (tests: `test_pr_guard.py`); since 1 Dec
+it no longer reads `git merge-tree` as a merge of main. Its cancel guard refuses cancelling any
+workflow's push run on main, not only Tests runs. Its start hook (Godot, gdlint and the
+`tools/hooks` pre-push hook) runs only in cloud sessions (`CLAUDE_CODE_REMOTE=true`).
 
 ## What a hook can and cannot do
 
@@ -24,8 +27,8 @@ check below tests the words of a message against the session's own record.
 | No claim of a result without evidence | A message stating a result (done, fixed, works, passed, merged, verified, installed, live) with no link, file:line, project file path, attachment, commit sha or test count: refused. |
 | Verify before stating what a file holds | A file named in a message that this session never opened, searched, ran or wrote: refused, unless the message says "not checked". An attached file that does not exist: refused. |
 | Reading a thread means the whole thread | A message reporting on another thread (a thread link next to done / status / waiting / checked / says) without "read N of N messages" (N equal) and a `read_thread` call on that thread with order oldest_first: refused, unless it says "not checked". |
-| 3D work loads afl-3d-modelling-rules before showing | Images or video of 3D work (stadium, ground, gate, render, orbit, backdrop ...) sent without a load of the skill since the last time 3D images were shown, or without "checklist passed" and a real-photo side-by-side in the words: refused. |
-| No request without an .md | A decision card when no .md in `/mnt/project-files/` has been linked to the person in this session: refused. |
+| 3D work is checked before showing | Images or video of 3D work (stadium, ground, gate, render, orbit, backdrop ...) sent without "checklist passed" and a real-photo side-by-side in the words: refused. |
+| No request without an .md | A decision card when no .md in `/mnt/project-files/` (or the folder in `RULE_GUARD_PROJECT_FILES`) has been linked to the person in this session: refused. When that folder does not exist (the desktop, unless the variable is set) the check does nothing. |
 | No long test or render without the person's go | The full suite, a balance run over 1,000 matches, an animation render, a movie capture, a long CI dispatch (audit, nightly, capture, ground-shots, fault-scan), an export build, or a Godot/Blender/render run allowed over 5 minutes: refused unless the command starts with `GO="<the person's exact words>"` and those words are in a message the person wrote in this session. Applies on the PC's `device_bash` too. |
 | Plain-text replies (PC terminal, Remote Control) | The Stop hook runs the done, evidence, file and thread checks on the final reply and sends Claude back once to correct it. |
 
@@ -40,8 +43,8 @@ Messages checked: `post_message`, `edit_message`, `message_coordinator`, `messag
   that every line was read. A partial read passes.
 - **Whether the open-items list is complete.** It reads the list it is shown. Items never written
   down, or a done claim that names no list and no leftovers, pass.
-- **Whether a render looks right**, matches the real photo, or the skill's checklist was really
-  followed. It checks the skill was loaded and the words say so.
+- **Whether a render looks right**, matches the real photo, or the checklist was really
+  followed. It checks the words say so.
 - **Whether the person's words were a go for that run.** It checks the quoted words are theirs, not
   what they meant. Quoting unrelated words of theirs passes.
 - **Wording it does not know.** Pattern matching misses a claim phrased in words it has no pattern
@@ -85,5 +88,7 @@ Messages checked: `post_message`, `edit_message`, `message_coordinator`, `messag
 ## Relation to CLAUDE.md
 
 CLAUDE.md says to run the touched suites (`tools/run_tests.sh <suite>`) before pushing. One suite
-runs freely. The whole suite (`tools/run_tests.sh` with no suite) needs the person's go, from the
+runs freely in the foreground with a Bash timeout of 5 minutes or less; any Godot, Blender,
+run_tests, balance.sh or comfy command run in the background, or given a longer timeout, needs the
+go too. The whole suite (`tools/run_tests.sh` with no suite) needs the person's go, from the
 project rule "no test or render run longer than a few minutes without the person's go".

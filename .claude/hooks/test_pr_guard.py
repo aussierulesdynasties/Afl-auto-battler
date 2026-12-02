@@ -140,19 +140,45 @@ class Guard(unittest.TestCase):
                              ("Bash", {"command": "git push"})])
         self.assertEqual(run("stop", {"transcript_path": t})["decision"], "block")
 
+    def test_stop_after_desktop_pr_monitor_allowed(self):
+        t = self.transcript([("Bash", {"command": "git push"}),
+                             ("mcp__ccd_pr__set_monitor", {"pr": 1})])
+        self.assertIsNone(run("stop", {"transcript_path": t}))
+        t = self.transcript([("Bash", {"command": "git push"})])
+        self.assertIn("mcp__ccd_pr__set_monitor", run("stop", {"transcript_path": t})["reason"])
+
     def test_stop_without_push_allowed(self):
         t = self.transcript([("Bash", {"command": "git status"})])
         self.assertIsNone(run("stop", {"transcript_path": t}))
 
+    def install_gh(self, folder, answers):
+        """Put a fake gh on PATH: a Python script that prints the answer for the first pattern
+        matching `gh api <path>` (fnmatch, in order) and exits 1 when none does. A sh wrapper runs it
+        on POSIX, a gh.cmd on Windows, so the test needs no real gh and no network on either."""
+        d = os.path.join(self.tmp.name, folder)
+        os.makedirs(d, exist_ok=True)
+        script = os.path.join(d, "gh_fake.py")
+        with open(script, "w") as f:
+            f.write("import fnmatch, sys\n"
+                    f"ANSWERS = {answers!r}\n"
+                    "path = sys.argv[2] if len(sys.argv) > 2 else ''\n"
+                    "for pat, out in ANSWERS:\n"
+                    "    if fnmatch.fnmatchcase(path, pat):\n"
+                    "        print(out)\n"
+                    "        sys.exit(0)\n"
+                    "sys.exit(1)\n")
+        if os.name == "nt":
+            with open(os.path.join(d, "gh.cmd"), "w") as f:
+                f.write(f'@"{sys.executable}" "{script}" %*\n')
+        else:
+            with open(os.path.join(d, "gh"), "w") as f:
+                f.write(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n')
+            os.chmod(os.path.join(d, "gh"), 0o755)
+        return {"PATH": d + os.pathsep + os.environ["PATH"]}
+
     def fake_gh(self):
         """A gh on PATH that answers run 1 as a main push, run 2 as a PR run, and fails on others."""
-        d = os.path.join(self.tmp.name, "bin")
-        os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, "gh"), "w") as f:
-            f.write('#!/bin/sh\ncase "$2" in\n  */runs/1) echo "push main";;\n'
-                    '  */runs/2) echo "pull_request claude/x";;\n  *) exit 1;;\nesac\n')
-        os.chmod(os.path.join(d, "gh"), 0o755)
-        return {"PATH": d + os.pathsep + os.environ["PATH"]}
+        return self.install_gh("bin", [("*/runs/1", "push main"), ("*/runs/2", "pull_request claude/x")])
 
     def cancel(self, command=None, run_id=None):
         if command is not None:
@@ -176,15 +202,10 @@ class Guard(unittest.TestCase):
                                           "tool_input": {"method": "rerun_failed_jobs", "run_id": 1}}))
 
     def gh_for_workflow_pr(self, runs):
-        d = os.path.join(self.tmp.name, "bin2")
-        os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, "gh"), "w") as f:
-            f.write('#!/bin/sh\ncase "$2" in\n'
-                    '  */pulls/8) echo \'{"head": {"sha": "abc"}, "labels": []}\';;\n'
-                    '  */pulls/8/files*) echo \'[{"filename": ".github/workflows/x.yml", "status": "modified"}]\';;\n'
-                    f'  */runs*) echo \'{{"total_count": {runs}}}\';;\n  *) exit 1;;\nesac\n')
-        os.chmod(os.path.join(d, "gh"), 0o755)
-        return {"PATH": d + os.pathsep + os.environ["PATH"]}
+        return self.install_gh(f"bin_runs{runs}", [
+            ("*/pulls/8", '{"head": {"sha": "abc"}, "labels": []}'),
+            ("*/pulls/8/files*", '[{"filename": ".github/workflows/x.yml", "status": "modified"}]'),
+            ("*/runs*", f'{{"total_count": {runs}}}')])
 
     def test_merge_of_unrun_workflow_change_refused(self):
         self.pr_head(8)

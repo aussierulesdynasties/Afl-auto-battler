@@ -47,15 +47,30 @@ static func now_rating(p: Dictionary) -> float:
 	return r - 1.0 * maxf(0.0, float(p.get("age", 25.0)) - 30.0)
 
 
-## What he could become: part of the gap to his potential, the younger the
-## more of it (none from 24 and a half), less the same ageing decline. A
+## What he could become: the rating the game's own development rule
+## (Potential.outlook, at expected values, no breakouts) takes him to by
+## GROWTH_TO_AGE, of which a club counts GROWTH_COUNTED of the gain, less the
+## same ageing decline (Trade E "Rule, 60%", Director Bible item 36). A
 ## ceiling nobody has seen yet is not banked: with no senior games only half
 ## of that share counts, all of it once he has played PROVEN_GAMES.
+const GROWTH_TO_AGE := 28.0
+const GROWTH_COUNTED := 0.6
+
+
 static func future_rating(p: Dictionary) -> float:
 	var ovr := rating(p)
-	var pot := maxf(ovr, float(p.get("potential", ovr)))
-	var youth := clampf((24.5 - float(p.get("age", 25.0))) / 5.0, 0.0, 1.0)
-	return ovr + (pot - ovr) * 0.6 * youth * proven(p) - 1.0 * maxf(0.0, float(p.get("age", 25.0)) - 30.0)
+	var age := float(p.get("age", 25.0))
+	return ovr + projected_gain(p, ovr) * GROWTH_COUNTED * proven(p) - 1.0 * maxf(0.0, age - 30.0)
+
+
+## The rise from `from` to his projected rating at GROWTH_TO_AGE (none from
+## then on).
+static func projected_gain(p: Dictionary, from: float) -> float:
+	var seasons := int(ceil(GROWTH_TO_AGE - float(p.get("age", 25.0))))
+	if seasons <= 0:
+		return 0.0
+	var path: Array = Potential.outlook(p, seasons + 1)
+	return maxf(0.0, float((path.back() as Array)[0]) - from)
 
 
 const PROVEN_GAMES := 50.0

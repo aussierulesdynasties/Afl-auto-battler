@@ -30,40 +30,40 @@ with, and what happens to it is the football.
 
 | | File | What to read |
 |---|---|---|
-| The log is the truth (stated) | `scripts/ui/PitchView.gd:5-10` | "MatchSim produces a deterministic event log up front; this view replays it ... the view decides how an event looks, never whether it happens" |
-| The director never touches the sim (stated) | `scripts/ui/match/MatchDirector.gd:1-16` | "MatchSim decides everything that happens ... It never reads or changes MatchSim, never writes to an event" |
-| MatchSim plays the football | `scripts/sim/MatchSim.gd:3841` `play_chain()`; `:5261` `run()`; `:5272` `run_quarter()` | Chains of possession decided by ratings and dice, written to `events` (e.g. `:1580`, `:6781`, `:6806`) |
-| The match screen runs the sim ahead of the picture | `scripts/ui/MatchScene.gd:171` (`GameState.pending_sim.result()`), `:1079` (`sim.run_quarter()` then `_append_new_events()`) | A quarter (or up to the next coaching moment) is simulated, then handed to the view |
-| The sim is built | `scripts/state/GameState.gd:3868` `MatchSim.new(...)`; also `scripts/sim/Season.gd:724` for matches nobody watches | |
-| The view takes the log | `scripts/ui/PitchView.gd:267` `setup()`, `:819` `play()`; `:53` its `MatchDirector` | |
-| The director's ball | `scripts/ui/match/MatchDirector.gd:125` `var ball`, `:241` its start, `:3872` `_update_ball()` | Modes held / flight / carry / loose / dead |
-| The director bends its ball to the log | `MatchDirector.gd:1961` `_rest_spot()` (a loose ball goes to MatchSim's `loose_to` and no further; comment at `:2240-2246`), `:2551` `_ball_rest()`, `:3609` `_log_arrival()` (records where the ball was against the logged spot) | |
-| The 3D ball is drawn from the director's | `scripts/ui/match/Oval3D.gd:245-258` and `:287-288` (`director.ball["pos"]`, `director.ball["h"]`), `:428` `_roll_ball()`, `:477` `_hold_ball()` | Oval3D draws; it holds no ball of its own |
+| The log is the truth (stated) | `scripts/ui/PitchView.gd` (class header comment) | "MatchSim produces a deterministic event log up front; this view replays it ... the view decides how an event looks, never whether it happens" |
+| The director never touches the sim (stated) | `scripts/ui/match/MatchDirector.gd` (class header comment) | "MatchSim decides everything that happens ... It never reads or changes MatchSim, never writes to an event" |
+| MatchSim plays the football | `scripts/sim/MatchSim.gd` `play_chain()`, `run()`, `run_quarter()` | Chains of possession decided by ratings and dice, written to `events` (the `events.append` calls throughout MatchSim) |
+| The match screen runs the sim ahead of the picture | `scripts/ui/MatchScene.gd` `_ready()` (`GameState.pending_sim.result()`), `_on_skip_to_break()` and `_simulate_remaining()` (`sim.run_quarter()` then `_append_new_events()`) | A quarter (or up to the next coaching moment) is simulated, then handed to the view |
+| The sim is built | `scripts/state/GameState.gd` `_build_pending_sim()` (`MatchSim.new(...)`); also `scripts/sim/Season.gd` `match_sim()` for matches nobody watches | |
+| The view takes the log | `scripts/ui/PitchView.gd` `setup()`, `play()`; its `var director` (a `MatchDirector`) | |
+| The director's ball | `scripts/ui/match/MatchDirector.gd` `var ball`, set in `setup()`, moved by `_update_ball()` | Modes held / flight / carry / loose / dead |
+| The director bends its ball to the log | `MatchDirector.gd` `_rest_spot()` (a loose ball goes to MatchSim's `loose_to` and no further; see the comment above `SCRAP_MEN`), `_ball_rest()`, `_log_arrival()` (records where the ball was against the logged spot) | |
+| The 3D ball is drawn from the director's | `scripts/ui/match/Oval3D.gd` `sync()` (`director.ball["pos"]`, `director.ball["h"]`), `_roll_ball()`, `_hold_ball()` | Oval3D draws; it holds no ball of its own |
 
 ## The CI checks that fail when the two balls disagree
 
 All in the `match_visual` suite (`tests/run_match_visual_tests.gd` runs `tests/test_match_visual.gd`;
-PR shard 10 in `tools/ci_shards.txt:26`, and the long seeded runs in `.github/workflows/nightly.yml:47-95`).
+PR shard 10 in `tools/ci_shards.txt`, and the long seeded runs in the `match_visual` matrix entry of `.github/workflows/nightly.yml`).
 
-1. **"The ball is at the logged spot when the event is released"** - `tests/test_match_visual.gd:230-231`.
+1. **"The ball is at the logged spot when the event is released"** - `tests/test_match_visual.gd` `_full_playback()`.
    At least 99% of releases must have the 3D ball within 3 m (up the ground) of MatchSim's `fp`.
-   Measured from `MatchDirector.arrivals` (`MatchDirector.gd:3629`).
-2. **"No release far from the logged spot (worst ... m)"** - `tests/test_match_visual.gd:232`.
+   Measured from `MatchDirector.arrivals` (filled by `_log_arrival()`).
+2. **"No release far from the logged spot (worst ... m)"** - `tests/test_match_visual.gd` `_full_playback()`.
    No release more than 15 m from MatchSim's spot.
-3. **"No release far from the logged spot on seeds 1-3 either"** - `tests/test_match_visual.gd:1239`
-   (the tail check, `_test_tail_seeds`, `:1216-1240`; worst release from `_worst_release`, `:1248`).
+3. **"No release far from the logged spot on seeds 1-3 either"** - `tests/test_match_visual.gd`
+   `_test_tail_seeds()` (worst release from `_worst_release()`).
    This is the one that has gone red: on 29 Nov a chase run-in carried a man 30 m and a release
    landed 16.9 m from its logged spot (fixed by capping the run-in at 8 m, PR #2367, "Fix the five
    nightly test failures", merged 29 Nov 2026 10:49 pm AEDT).
 4. **"A ball knocked loose rolls to where MatchSim says it comes to rest, and no further"** -
-   `tests/test_match_visual.gd:4558` (the measuring loop at `:4472-4483`, against `_rest_spot()`
+   `tests/test_match_visual.gd` `_test_contacts()` (its measuring loop checks against `_rest_spot()`
    within 0.3 m). Added by PR #1838, "Loose ball: MatchSim decides where it comes to rest, and the
    replay plays exactly that".
-5. **"Every goal and behind is released at the goal line"** - `tests/test_match_visual.gd:233-239`.
+5. **"Every goal and behind is released at the goal line"** - `tests/test_match_visual.gd` `_full_playback()`.
 6. **"Playback reaches the end of the log" / "All N events released" / "Events are released in log
-   order"** - `tests/test_match_visual.gd:207-215`, also run per ground at `:186-198`.
+   order"** - `tests/test_match_visual.gd` `_full_playback()`, also run per ground by `_test_full_playback()`.
 
-Related pins on the same idea: `tests/test_match_marks.gd:677` ("the view stops at the end of the
+Related pins on the same idea: `tests/test_match_marks.gd` `_test_moves_nobody()` ("the view stops at the end of the
 log; so does the match alone"), and `tests/picture_truth.gd` with `tests/test_picture_truth.gd`
 (the ball held, flying or loose, never hanging; these check the picture is physical, not that it
 matches the log, so they stay useful with one ball).
@@ -92,7 +92,7 @@ being football.
   project files) first.
 - Read the Design Bible sections on match day and the visual sim, and search
   `docs/DIRECTOR_BIBLE.md` (2.2-2.9, 2.78). Rulings there that say the view must "marry up to the
-  match sim" (quoted at `MatchDirector.gd:2241`, 17 Nov) point the other way; this 1 Dec order is
+  match sim" (quoted in `MatchDirector.gd` above `_rest_spot()` and `SCRAP_MEN`, 17 Nov) point the other way; this 1 Dec order is
   the newer word: the match comes from the ball, not the ball from the match. Report any other
   conflict you find.
 - This is a match-engine change: plan it, show the plan, then build it.

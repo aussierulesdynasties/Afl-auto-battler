@@ -1,4 +1,4 @@
-# Check: umpires_3d.png
+# Check: [umpires_3d.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/oval3d_umpires/umpires_3d.png)
 ## Objects
 - field umpire (wing view, by the arc): PASS - lime top, black shorts, jogging behind the play, feet on the turf
 - boundary umpire (wing view, far fence): PASS - on the boundary line, upright
@@ -10,6 +10,6 @@
 - players: PASS - unchanged; guernseys and rings as in the approved build
 - ball: PASS - held in the carrier's hands in the close shot, not hovering
 ## Seams
-- top to shorts at the waist: PASS - C:/Users/DANTE/Documents/GitHub/Afl-auto-battler/.claude/worktrees/game-visuals-feasibility-a3eeac/docs/captures/oval3d_umpires/crop_z4.png
-- sock band to boot: PASS - C:/Users/DANTE/Documents/GitHub/Afl-auto-battler/.claude/worktrees/game-visuals-feasibility-a3eeac/docs/captures/oval3d_umpires/crop_z2.png
-- umpire to turf contact (shadow): PASS - C:/Users/DANTE/Documents/GitHub/Afl-auto-battler/.claude/worktrees/game-visuals-feasibility-a3eeac/docs/captures/oval3d_umpires/crop_z3.png
+- top to shorts at the waist: PASS - [crop_z4.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/oval3d_umpires/crop_z4.png)
+- sock band to boot: PASS - [crop_z2.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/oval3d_umpires/crop_z2.png)
+- umpire to turf contact (shadow): PASS - [crop_z3.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/oval3d_umpires/crop_z3.png)

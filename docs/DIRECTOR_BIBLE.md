@@ -26,10 +26,10 @@
 4. **The coach prepares, does not puppet.** The player builds the list, picks the side and sets plans and calls, then watches footballers play it out. Agency is a core pillar: active participation, not a spreadsheet. (1.14, 1.19.)
 5. **One football authority.** MatchSim decides what happens; watched and simmed matches derive from the same simulation, the view decides how an event looks and never whether it happens, and stats come from real events. The AI obeys the same rules as the human and is never psychic. (Chapters 2 and 8.)
 6. **Only the coach and the weather touch the sim.** What the coach says or decides can affect the sim; how the club looks or sounds never does; weather alone is the exception. Flavour work has zero gameplay effect. (1.29, 1.37.)
-7. **Readable at a glance, phone first.** Readability is the second pillar: portrait Android is the reference, sections feel distinct, allegiance is obvious through club colour and bold, no number vomit, no UI vomit, no hover-only information. (Chapters 1 and 3.)
+7. **Readable at a glance, phone first.** Readability is the fourth pillar (the design bible's order since 2026-11-12): portrait Android is the reference, sections feel distinct, allegiance is obvious through club colour and bold, no number vomit, no UI vomit, no hover-only information. (Chapters 1 and 3.)
 8. **Real AFL, in real AFL words.** Natural footy language, authentic grounds, rules and numbers close to real AFL, art that never breaks AFL conventions. Balance is checked by audits and settled only by his playtest. (Chapters 6 and 8.)
 9. **Restraint, and nothing sacred.** Prefer the simplest thing that creates the football fantasy; every feature must pass the feature test against the bible's intents; any system can be cut if the game improves, but only he cuts. No microtransactions. (1.2, 1.3, 1.11, 1.31, 1.32.)
-10. **He decides; Claude executes, proves and pushes back.** No roles, art goes through critic agents before it reaches him, no spend without his written yes, every PR auto-merges on green, and every turn ends in a true state. A roadmap is context, not authorisation. (Chapters 1 and 7.)
+10. **He decides; Claude executes, proves and pushes back.** No roles, art goes through critic agents before it reaches him [Superseded 2026-11-05: never spawn critic agents; all visual work goes to the director], no spend without his written yes, every PR auto-merges on green, and every turn ends in a true state. A roadmap is context, not authorisation. (Chapters 1 and 7.)
 
 
 ---
@@ -66,7 +66,7 @@ How to read this chapter: each rule carries its date and a source tag. Text in q
 18. **Reason for the bible.** [2026-10-09, brainstorm#The idea] "I am happy with progress so far but lets get a consistent vision so development can continue with renewed focus and clear goals."
 19. **Core pillar: player agency.** [2026-10-09, DESIGN_BIBLE; the 2026-11-03 ranking in 1.1 puts agency third, after story and a deep simulator; restated 2026-11-12 with his consent ("Add story, reorder"): agency is now the design bible's third pillar, after story and a deep simulator; see 1.Q10] It separates the game from simulators that "lean toward the uninteractive side". Not a spreadsheet simulator; setup and observation are fine, but active participation too.
 20. **Who the game is for.** [2026-10-09, DESIGN_BIBLE] A player who plays most matches and sims the odd one. Playing hands-off is the gamer's call and the gamer's risk.
-21. **Second pillar: readability.** [2026-10-13, DESIGN_BIBLE#The second pillar] "Readability and intuitive interfaces are a core pillar of this project, paramount to its success. It is a challenge for an information-heavy game, but it is what we have to aspire to." It applies to the entire game: sections feel distinct (club colours and strategic bold, never all one colour), a player's allegiance is obvious, no text becomes overlooked.
+21. **The readability pillar (fourth since 2026-11-12; second when written).** [2026-10-13, DESIGN_BIBLE#The fourth pillar: readability and intuitive interfaces] "Readability and intuitive interfaces are a core pillar of this project, paramount to its success. It is a challenge for an information-heavy game, but it is what we have to aspire to." It applies to the entire game: sections feel distinct (club colours and strategic bold, never all one colour), a player's allegiance is obvious, no text becomes overlooked.
 22. **One ethos.** [2026-10-09, DESIGN_BIBLE#The principles] The player knows the risk, the risk is theirs to take, and results are explained clearly and objectively.
 23. **Principle 1.** [2026-10-09] The risk belongs to the player. The game does not soften a failure or take the decision away.
 24. **Principle 2.** [2026-10-09] Decisions move the odds, never the certainty. "In AFL you can never take a result for granted." Perfect coaching with a weaker list maximises chances but guarantees nothing; a poor team can knock off an unprepared opponent.
@@ -91,7 +91,7 @@ How to read this chapter: each rule carries its date and a source tag. Text in q
 
 41. **He decides.** [2026-10-29 and 2026-10-09, ~/.claude/CLAUDE.md; CLAUDE.md] "Designed by a person, developed with AI, never designed by AI." "I decide; you execute, prove, and push back when something conflicts with the vision." He supplies vision, taste, AFL knowledge, priorities and final judgement.
 42. **No roles.** [2026-10-29] No lead, keyer, rigger or bot. Each session is a plain Claude session that does the whole job and reports to him.
-43. **Art QA.** [2026-11-03, overrides the old no-critics rule] Before any UI or art capture reaches him, spawn independent critic agents, fix every flaw, repeat until clean; any doubt is a fail. Once clean, every image, board, pose, capture or clip comes to him. He names what is wrong; Claude works out each fix and does it.
+43. **Art QA.** [Superseded 2026-11-05: never spawn critic agents; all visual work goes to the director] [2026-11-03, overrides the old no-critics rule] Before any UI or art capture reaches him, spawn independent critic agents, fix every flaw, repeat until clean; any doubt is a fail. Once clean, every image, board, pose, capture or clip comes to him. He names what is wrong; Claude works out each fix and does it.
 44. **A roadmap is context, not authorisation.** [2026-10-07, ten cross-project rules; CLAUDE.md] Do not start a roadmap item, branch or PR until it is explicitly assigned. When done: stop, report, recommend the next step, wait. The ten cross-project rules also state: every system must change what the player sees, decides or remembers (seeded on/off player-effect fixture before merging); proof before done; the sim is the authority, presentation yields; nothing scales until a vertical slice proves the core loop; art via contracts, not prompts; licence first (Qwen-Image 2.1 and Anima are non-commercial and must not ship); capped documents (roadmap 600 lines, status 150, decisions 400, handoffs 120); at most four live worktrees; no idle-monitoring crons; ask the director properly.
 45. **Do not add rules in his name.** [2026-10-13, memory/written-rules-may-be-claudes-not-his; memory note, unverified: quote not found in any transcript or roadmap row supplied] A rule in CLAUDE.md or the style guide is his only if it carries his words or a dated "director" attribution. If an unattributed rule conflicts with his ask, ask once to reword. Never add a rule to a must-read doc as if he said it; quote and date him.
 46. **One consolidated Bible.** [2026-11-03, user_11437ec9_c01] "there should be lots of documents in the repo or local that incldude transcripts of interviews with me, or things ive asked to add to roadmap, decisiosn ive made, read them all, dont skim anything, create one Bible we will work off of". The existing docs/DESIGN_BIBLE.md must not be overwritten without his consent.
@@ -456,7 +456,7 @@ Source tags: DB = DESIGN_BIBLE; RM26/27/28/29/30/32 = roadmap chapters 26, 27, 2
 10. Do you approve the merged Defensive set-up break wording, and the Turnover caption, shake and Bring the heat look checks?
 11. Coaches' votes (5-4-3-2-1): shall B6 be assigned?
 12. ANSWERED 2026-11-12 ("Yes, every card"): every decision card gets a vignette. Vignette coverage: shall every decision card get a vignette now, given only the centre ball-up has one?
-13. ANSWERED 2026-11-12: yes, a custom game plan (1 strength, 1 cost) in the base game; see "Custom game plan" at the end. Own game plan builder (Q18): decide after drilling is played; do you want it in the base game?
+13. [Superseded 2026-11-15: custom game plans removed, a stretch goal for later (TODO row 158)] ANSWERED 2026-11-12: yes, a custom game plan (1 strength, 1 cost) in the base game; see "Custom game plan" at the end. Own game plan builder (Q18): decide after drilling is played; do you want it in the base game?
 14. Solo versus dual ruck as a prep choice tied to player traits (M4 director addition): confirm it remains wanted and its status.
 15. Does the Through stars plan need a cost line (Rulings Q7: wait for #850 or add a legs cost now)?
 16. Lever truth: shall the loose man be accepted as an honest trade, given a decisive edge, or measured against the AI?
@@ -474,7 +474,7 @@ Precedence: a later director decision beats an earlier one. The 2026-11-03 story
 
 ## 3.A The pillars of interface
 
-1. Readability and intuitive interfaces are the second pillar. "readability and intuitive interfaces are a core pillar of this project, paramount to its success. Its a challenge for an info heavy game, but its what we have to aspire for". Judge any screen, brief or critic verdict by it. [2026-10-13, memory/club-colour-and-bold-everywhere; DESIGN_BIBLE second pillar; memory note, unverified against a transcript timestamp or roadmap row]
+1. Readability and intuitive interfaces are the fourth pillar (the second when this was written; reordered 2026-11-12, rule 1.Q10). "readability and intuitive interfaces are a core pillar of this project, paramount to its success. Its a challenge for an info heavy game, but its what we have to aspire for". Judge any screen, brief or critic verdict by it. [2026-10-13, memory/club-colour-and-bold-everywhere; DESIGN_BIBLE second pillar; memory note, unverified against a transcript timestamp or roadmap row]
 2. Every screen: sections feel distinct, a player's allegiance is obvious, no text is overlooked. "looks good but all the text being the same colour harms readability, we need club colours and strategic use of BOLD to help sections feel distinct, players allegiance obvious, and make sure no text becomes overlooked". "this logic needs to apply to the entire game". [2026-10-13, memory/club-colour-and-bold-everywhere]
 3. Applying it: each section distinguishable by weight, size or colour; a player's or club's side obvious without reading the name (contrast-safe club colour); nothing the coach needs left in uniform grey; check before tabling a screen. Club colour is never mistaken for GOOD/BAD or the primary action. Every name in running text is in club ink (UiKit.club_ink, never club_name_colour). [2026-10-13, register/CLAUDE.md; release-1-0 plan Global Constraints]
 4. Club-coloured player names: "player names need colours to indicate what team they belong to, aka 'Josh Worrel is roaming the backline', 'Tom Stewart is your spare' ... tint the names in club colours". Hub names and card titles too ("Lachie Jaques is pushing for games"): "i feel like even this text should colour player names ... otherwise it just looks inconsistent". He asked repeatedly ("ive told you to build it countless times over the past few days and you keep overlooking it"): a high-priority fix is owned end to end the same turn (CI, merge, itch push, devlog). Built as NameInk (#743, #751). Adelaide's name colour is exactly FFC83A (Crows gold, #771), protected by test. [2026-10-14, roadmap/27 A1; memory; TEST_SUITE_AUDIT]
@@ -586,7 +586,7 @@ Precedence: a later director decision beats an earlier one. The 2026-11-03 story
 10. Separate Auto-pick and My selection submenus and card grids -> one team viewer (#499/#500/#505). LadderScene -> Season stats (#593).
 11. Forge slot form with two colour bars and "guernsey colour" labels -> tap the jumper part; main/pattern/trim colour(s) (#498).
 12. Barlow small-size pairing and faint club tint for selection -> ARD Signwriter, ink with 2 px outline (#584).
-13. Light theme work (STYLE-08) -> parked 2026-10-13.
+13. Light theme work (STYLE-08) -> parked 2026-10-13. (Superseded 2026-11-26: light mode removed, see 3.C.)
 13a. Screen setting Portrait / Landscape / Follow the phone (#847, 2026-10-25) -> portrait only on phones, "Drop landscape" (2026-11-05).
 14. Restraint rules that were Claude's invention ("Ordinary labels are TEXT or MUTED", "Surfaces carry no colour"; "gradients, glows" on the avoid list) -> overridden by his 2026-10-13 ruling and "Not boring".
 15. "Answer it before the bounce" line and #804 option rows -> removed 2026-10-19.
@@ -1175,7 +1175,7 @@ Where a record carries no date the tag says "undated". Every quoted phrase is th
    aberrations are the agent's to catch. Faults that must never reach him: skin showing through a jumper, broken
    anatomy, a bizarre animation, a ball that hovers or moves independently of the player using it, a ground that breaks
    AFL conventions (field dimensions, markings). (2026-10-09; DESIGN_BIBLE, brainstorm, CLAUDE.md)
-5. **Art QA with critic agents (current).** "Art QA (2026-11-03, overrides the old no-critics rule): before any UI or art
+5. **Art QA with critic agents (current).** [Superseded 2026-11-05: never spawn critic agents; all visual work goes to the director] "Art QA (2026-11-03, overrides the old no-critics rule): before any UI or art
    capture reaches me, spawn independent critic agents, fix every flaw they find, repeat until clean; any doubt = fail.
    Once clean, every image, board, pose, capture or clip comes to me. I name what is wrong; you work out each fix (exact,
    measurable) and do it." (2026-11-03; ~/.claude/CLAUDE.md)
@@ -1238,7 +1238,7 @@ Where a record carries no date the tag says "undated". Every quoted phrase is th
     as atmosphere, big type and motion (scoreboard face, count-ups, reveals), the 2.5D art and textures of the ground.
     Deliberate decoration (turf, chalk, crowd motifs, club-tinted surfaces) is allowed, never at the cost of
     readability. (2026-10-08; CLAUDE.md) See Open question 1 on how this sits with rule 6.25.
-23. **Dark theme only.** "im also happy to abandon 'light mode' for now, i dont want to waste time on it". Dark Android
+23. **Dark theme only.** (Light mode removed 2026-11-26, see 3.C.) "im also happy to abandon 'light mode' for now, i dont want to waste time on it". Dark Android
     portrait is the primary target for builds, captures and tests. No light-only fixes, captures or tests until he says
     otherwise; the code stays and is not deleted unless he asks. (2026-10-13; CLAUDE.md, ch. 26 s11)
 24. **Colour tokens.** BG #121110, PANEL #1b1a17 (no border, RADIUS corners), PANEL_ALT #24221e (rare), INK #0d0c0b,
@@ -1250,7 +1250,7 @@ Where a record carries no date the tag says "undated". Every quoted phrase is th
     panels have no border; rules 6.1 px LINE; no drop shadows, top-edge highlights, glows, glassmorphism or gradients
     except the club wash; thumb targets at least 44 px; scrollbar rail 20 px with a 6 px thumb growing to 10 px.
     (undated; style guide 2.4)
-26. **Allegiance and sections (second pillar).** Wherever a player or club appears his side is obvious at a glance (club
+26. **Allegiance and sections (readability pillar).** Wherever a player or club appears his side is obvious at a glance (club
     colour as rule, bar, tint or heading ink; a guernsey marker for dark-colour clubs). Sections are set apart by weight,
     size and club colour, not spacing alone. A screen whose text is all one colour and weight fails review. A club colour
     that fails contrast is never used as ink; a red club's colour is never placed where it could read as BAD or the
@@ -1531,7 +1531,7 @@ The design bible (docs/DESIGN_BIBLE.md) carries no release, CI, spend or team te
 
 1. **Bible first.** Read the design bible in full at every session start, before the roadmap, and judge every feature with its feature test. Found 2026-10-11 after a lead worked two days without reading it. (2026-10-11; memory/design-bible-is-the-top-doc.md)
 2. **Nobody edits the bible without the director.** Teammates and agents propose; they never edit it, never declare balance settled, art approved or a feature accepted. Plan approval granted inside an agent team is not a director gate. "Nobody edits the bible. Teammates propose, under "For the director"." (2026-10-29; docs/agents/AGENT_TEAMS.md#Ground rules)
-3. **A roadmap is context, not authorisation.** Do not start a roadmap item, branch, PR or follow-up until it is explicitly assigned. When an assigned task is done: stop, report, recommend the next step, wait. A plan that disagrees with the bible loses to the bible. "This plan is context, not authorisation (CLAUDE.md). Nothing in it starts until the director assigns it. Phase 0 ends with his rulings". (2026-10-09, restated 2026-10-18; repo CLAUDE.md#Project philosophy; docs/superpowers/plans/2026-10-18-release-1-0.md#Authority)
+3. **A roadmap is context, not authorisation.** Do not start a roadmap item, branch, PR or follow-up until it is explicitly assigned. When an assigned task is done: stop, report, recommend the next step, wait. A plan that disagrees with the bible loses to the bible. "This plan is context, not authorisation (CLAUDE.md). Nothing in it starts until the director assigns it. Phase 0 ends with his rulings". (2026-10-09, restated 2026-10-18; repo CLAUDE.md#Project philosophy; docs/archive/superpowers/plans/2026-10-18-release-1-0.md#Authority)
 4. **Rulings on proposals are not assignments.** A yes to a proposal or theme bundle authorises the list; nothing starts until he assigns it. (2026-10-18; roadmap/28#intro; PASS2#How-to-decide)
 5. **Within assigned work, do not ask permission.** "do both now, stop asking my permission to do work": do not ask which of two assigned tasks to do first; questions are for design, taste and spend. Stop for him only on a genuine unresolved player-experience or design decision, a failed or ambiguous balance gate, destructive data or save risk, unexplained failing tests, unclear conflict resolution, or a task that has grown well past its intent. Dependency order is not an approval gate. (2026-10-09; 2026-09-28; memory/no-permission-for-work.md; roadmap/01#standing-development-authority)
 6. **Standing instruction from the 2026-10-05 directive.** "You do not need to ask me for permission to investigate, implement, test, document, or open the PR. Only stop for my input if you reach a genuine design decision that materially changes balance and cannot be resolved from the roadmap/guardrails." (2026-10-05; session directive)
@@ -1640,12 +1640,12 @@ The design bible (docs/DESIGN_BIBLE.md) carries no release, CI, spend or team te
 
 ### 7.E Cuts and scope exclusions
 
-99. **Cut audit procedure.** The audit marks every screen and control DECISION, CLICK or NOISE and frequency W, S, C or R. "Nothing here is cut; the director decides." 158 rows (46 decision, 112 click) at C:/Users/DANTE/Documents/GitHub/afl_cut_audit.md. Director picks cuts. (2026-11-03; docs/research/CUT_AUDIT_2026-11-03.md#header; handoffs/scratch-2026-11-02)
+99. **Cut audit procedure.** The audit marks every screen and control DECISION, CLICK or NOISE and frequency W, S, C or R. "Nothing here is cut; the director decides." 158 rows (46 decision, 112 click) at C:/Users/DANTE/Documents/GitHub/afl_cut_audit.md. Director picks cuts. (2026-11-03; docs/archive/research/CUT_AUDIT_2026-11-03.md#header; handoffs/scratch-2026-11-02)
 100. **Cut and shipped 2026-11-03.** Candidate 1 merge intra-club and practice match into one pre-season match; 2 merge "Play through" into Game plan (it is the Through stars plan; reversed 2026-11-07, three picks back, Through stars removed, key match-ups cut, rules 2.61 and 2.61a); 3 fold Defensive forward and Loose interceptor into one Defensive set-up call; 4 cut Main ruck call (kept in Selection via Dual ruck); 5 rotations automatic (MatchSim.auto_rotation) from season plan and fitness, both sides. (2026-11-03; CUT_AUDIT#Top 15 1-5; roadmap/32; #874)
 101. **Cut and approved 2026-11-03.** "cut (CUT_AUDIT row 11)": "Play to Grand Final" and the long-press play-ahead menu. "Sim the week" is the only fast path, one round at a time, finals included, UI-only; fewer ways to skip the story. Candidate 9: collapse the draft filters (11) to role, sort and search. The remaining candidates are undecided. (2026-11-03; roadmap/32#8; CUT_AUDIT#9, #11)
 102. **"Sim the week" naming.** Renamed from "Play round" (e517d1d9). Sim Round confirmation and "Don't ask again" stay. (2026-11-03; roadmap/12#Simulation Controls)
 103. **Skip-to-end-of-season is gone.** The 2026-10-07 complaint ("Skip to end of season" taking up to five minutes) is moot because the feature is cut; round simulation stays measured (Sim round about 0.6 s). (2026-11-03; roadmap/04-m1; 32 row 8)
-104. **Excluded from the register.** RC-001 tactical practice preview and RC-002 saved match are EXCLUDED; RC-003 to RC-007 are accepted extending existing owners. Light mode is parked ("im also happy to abandon 'light mode' for now, i dont want to waste time on it"): no new light-theme work, captures or tests until he says otherwise. Trade E is dropped; 3D tools are out of use. Three.js is not a runtime migration. (2026-10-05; 2026-10-13; 2026-11-03; roadmap/9.2; repo CLAUDE.md; handoffs/scratch-2026-11-02-683516.md; roadmap/01#art-agent-resource-shelf)
+104. **Excluded from the register.** RC-001 tactical practice preview and RC-002 saved match are EXCLUDED; RC-003 to RC-007 are accepted extending existing owners. Light mode is parked ("im also happy to abandon 'light mode' for now, i dont want to waste time on it"): no new light-theme work, captures or tests until he says otherwise (superseded 2026-11-26: light mode removed, see 3.C). Trade E is dropped; 3D tools are out of use. Three.js is not a runtime migration. (2026-10-05; 2026-10-13; 2026-11-03; roadmap/9.2; repo CLAUDE.md; handoffs/scratch-2026-11-02-683516.md; roadmap/01#art-agent-resource-shelf)
 105. **Out of scope for the first 1.x scope freeze (proposed).** AFLW, personality types (D2), Club Forge plan builder (R41), live-3D vignettes (R38), cloud save sync, Play Store, Coach of the Year, club museum, legends wall, long-save wishlist, own game plan (R40; superseded 2026-11-12: the custom game plan is built, see "Custom game plan" at the end). Stated as the recommended Release Map; his ruling on each line is pending. (2026-10-18; plan Release Map)
 106. **Stats beat decoration.** Audit priorities (2026-09-29): foundational = named match-ups, personnel-based calls, story feed; then traits and synergies, draft info, With us history, form and momentum, numbers out. Wait: tactical vignettes (M8-007), weather and grounds and marquee games, captaincy, deeper trades and free agency, reserves depth, visual oval selection, more stats. Leave alone: draft economics and AI parity, event stats, ladder and finals, awards, coach market and pathway, visual style, head-to-head preview, synergy guide, contracts depth. (2026-09-29; docs/DESIGN_AUDIT.md#5)
 107. **No-op repair before invention.** Dead code removed (MatchSim.counter_to and COUNTERS, average_energy, Matchup.STANDING_WORDS, Draft.pick_number_in_round, is_complete_size, ai_lists, Squad.best_on_ground). (2026-09-29; docs/SYSTEM_REALITY_AUDIT.md#loose ends)
@@ -1685,7 +1685,7 @@ The design bible (docs/DESIGN_BIBLE.md) carries no release, CI, spend or team te
 
 133. **Verification.** Real taps prove a UI flow (a tap at the control's position, not only emit_signal("pressed")); new or changed touch flows get at least one real-tap check. A capture or test of a vignette or figure proves the intended sheet or atlas loaded, not a fallback. After two similar failed fixes of one problem, stop patching and gather different evidence (a capture, trace or measurement). Adopted into CLAUDE.md via #433. (2026-10-06; repo CLAUDE.md#Verification; roadmap/19-9-1)
 134. **Proof for every visual change.** Before and after at phone 390 (and 360), PC 1920x1080 and 4K, dark first; 2x crops and a clip; right art loaded proven; real tap on touch flows; run tools/run_screen_lint.sh and fix every FIX line (taps under 44 px, text under 13 px, duplicated fact, contrast under 4.5:1); tests for no literal font sizes and no truncated names; one decision per question, recommended option first, labelled images in the same turn. Hold content constant when comparing treatments; no pixel-exact tests encoding subjective taste. (undated; VISUAL_STYLE_GUIDE#10; roadmap/23-9-5)
-135. **Art QA: critics first, then the director.** "Art QA (2026-11-03, overrides the old no-critics rule): before any UI or art capture reaches me, spawn independent critic agents, fix every flaw they find, repeat until clean; any doubt = fail. Once clean, every image, board, pose, capture or clip comes to me." Looks need motion clips for motion; "youre disobeying your Memory by not automatically showing me these images, clearly labelled, and actioning my response". (2026-11-03; ~/.claude/CLAUDE.md; 2026-10-06 c9dce4bf)
+135. **Art QA: critics first, then the director.** [Superseded 2026-11-05: never spawn critic agents; all visual work goes to the director] "Art QA (2026-11-03, overrides the old no-critics rule): before any UI or art capture reaches me, spawn independent critic agents, fix every flaw they find, repeat until clean; any doubt = fail. Once clean, every image, board, pose, capture or clip comes to me." Looks need motion clips for motion; "youre disobeying your Memory by not automatically showing me these images, clearly labelled, and actioning my response". (2026-11-03; ~/.claude/CLAUDE.md; 2026-10-06 c9dce4bf)
 136. **Captures without Collingwood; art checked before he sees it.** Art is inspected by the session before any capture goes to him; showing broken work is a failure, not a draft. (2026-10-19; agent-handoffs/lead.md#HIS RULES; ~/.claude/CLAUDE.md)
 137. **Art and animation: copy, don't invent.** For humanoid or creature motion use a proven source (Mixamo clip, reference video) and copy it exactly; look at every frame from the game angle and the front before showing him. (2026-10-31; ~/.claude/CLAUDE.md)
 138. **Tripo, 3D and similar budgets for art checks.** Art role caps, one Blender job at a time, never commit The MCG.glb. (2026-10-12; agent-handoffs/art.md#Role)
@@ -1730,7 +1730,7 @@ D18. 2026-10-10 decisions: web build synchronised across Android, PC and web (#6
 D19. 2026-10-12 "extend the cap to 10,000 credits", "no rush, whatever works best": replaced by the 15,000 pool (rule 7.109). 2026-10-10 "Use Tripo whenever you want without asking me tonight." The spend then was about 195 credits (MCG crowd), 260 (press and awards seated people), then the player slice ~300 raised to ~1000.
 D20. 2026-10-15 project pause (no merges or itch pushes until he resumes; 23 open PRs #636 to #774): ended by the 2026-10-18 "Yes, ship it", "Phase 3 starts now" and "i want 1.0 live tonight" orders.
 D21. 2026-10-25 "Yes, merge #848 and #847 when CI is green"; #847 merged bec3a4ed; "cant ci go faster?" led to the touched-suites gate (#849), itself replaced by the 2026-11-04 fast gate (rule 7.118).
-D22. 2026-11-03 docs bug bash PR #883 (34 files, TRADE_E_HANDOFF deleted per director; answers applied a88fd5bd: CLAUDE.md checklist exception, 3D tools out of use, Trade E dropped); bug report asked for (bugs and severity and file:line, fixed or PR, skipped, design questions); #880 (12 fixes) came from it.
+D22. 2026-11-03 docs bug bash PR #883 (34 files, TRADE_E_HANDOFF deleted per director; answers applied a88fd5bd: CLAUDE.md checklist exception, 3D tools out of use, Trade E dropped [Note 2026-12-02: the director chose to build "Rule, 60%"; a separate session is building it]); bug report asked for (bugs and severity and file:line, fixed or PR, skipped, design questions); #880 (12 fixes) came from it.
 D23. 2026-11-03 "multiple at once": several tasks in parallel (Row 37 AI draft audit and Row 42 believable comebacks); Row 37 was already DONE (#862, #869). "there is a roadmap... update it" led to the register reconcile (PR #895, auto-merge on).
 D24. 2026-11-03 register reconcile outcome: rows 2 and 4 dropped as cuts (#874); Row 37 DONE; Row 46 DONE (#848); new rows 48 to 60 for built-but-off switches (coach_arcs, match_story, almanac, weekly_checklist, others) and director-chapter items (coaches' votes B6, under-18 carnival P-52, P-48, P-50, public demo page P-23, save export and import, two difficulty dials, banners and music originals, press trigger-rate audit). He has not yet played the off switches.
 D25. 2026-10-05 and 2026-10-06 phone playtest chain: three P1s (free shader polish; textures, artefacts and anti-aliasing; frame rate, loading and battery); "all in order" for the order tactical timeline #445, match-day weather #449 and #473, intercepts by zone #462; P0 ARD-M5-001 "18+5" merged under standing authority (#314).
@@ -1842,7 +1842,7 @@ Source tags: BIBLE = docs/DESIGN_BIBLE.md; CLAUDE = project CLAUDE.md; DESIGN = 
 8. **Balance assessment template.** Each balance-gated task states hypothesis, control, variant, sample (seeded, mirrored or randomised), primary and side-effect metrics (scoring, margins, positional stats, strong-vs-weak, comebacks, concentration, injuries, development), and an acceptance reading of absent, too weak, plausible, too strong or unstable. Never change several tuning constants at once. (undated, ROADMAP-15#6)
 9. **Proof comes from outcomes, not storage.** Features that change play use their own dice stream (run_rng, mark_rng); bookkeeping uses stat_rng or none; byte-identical seeded results are verified; calibration within 0.07 tolerance is re-measured per role against real AFL 2026 (afl_role_rates.json) with paired seeded audits on GitHub audit.yml. A stat extra must use stat_rng so seeded results do not change. (2026-10-06 and 2026-10-07, SESSION c02, c07; ROADMAP-04/05)
 10. **Proof practices.** Touch flows are proven with real taps (tests/tap.gd); assert the actual art used; for audio, machines check loading, clipping, levels and pause, and how music sounds is the director's to judge by ear and is never reported as "sounds fine"; change evidence after repeated failure; never the clock in a test (set GameState.replay_seed); say what was not exercised. (2026-10-06, ROADMAP-01#proof-practices; CLAUDE#Verification)
-11. **Named-player corrections are evidence, not the model.** Spot-checks (Toby Greene in the low 80s) are calibration checks for the broader model, not manual buffs, and there is no patch list of famous names. Fix the classifier or the measurement, not the name. The director's own named corrections live in Ratings.ATTR_ADJUSTMENTS (Langford 1.15, Bowey 1.036, Rozee 1.10) and data/ovr_overrides.csv; test suites run without those rows except the ratings suite. (2026-09-28 to 2026-10-01, ROADMAP-08#ARD-M5-009, M5-010; undated, sim_harness/run_tests)
+11. **Named-player corrections are evidence, not the model.** Spot-checks (Toby Greene in the low 80s) are calibration checks for the broader model, not manual buffs, and there is no patch list of famous names. Fix the classifier or the measurement, not the name. The director's own named corrections live in Ratings.ATTR_ADJUSTMENTS (Langford 1.15, Bowey 1.036, Rozee 1.10) and data/ovr_overrides.csv [Superseded by rule 4.2.30a: both are deleted, see 4.S #19]; test suites run without those rows except the ratings suite. (2026-09-28 to 2026-10-01, ROADMAP-08#ARD-M5-009, M5-010; undated, sim_harness/run_tests)
 
 ## 8.B Evidence standard
 
@@ -1895,7 +1895,7 @@ Source tags: BIBLE = docs/DESIGN_BIBLE.md; CLAUDE = project CLAUDE.md; DESIGN = 
 49. **Director's playtest corrections of 2026-10-14 (A23, A24, A25, A27, A28).** These are his instructions and stand.
     - A23, "buff kozzy pickett, his potential should be 90": dozens of hand-set potentials in data/potential_overrides.csv (#750), including Harvey Langford 90, Wanganeen-Milera 90, Bontempelli 95/95, Gulden 90, Uwland 90, Lalor 91, Dawson 90/91, Rankine 90, Hayden Young 90, Caleb Serong 87, Murphy Reid 86, Ben King 85/85, Bolton 85/85, Dunkley 85/85, McCluggage 85/85, Rozee 83, Fletcher 83, Ashcroft 83, Will Day 82, Wardlaw 81, Tholstrup 80, Daniel Turner 80, Sam Taylor 80, Dempsey 80, Humphrey 80, Kako 80, Zac Bailey 80/80, Wilmot 88, Jordan Clark 88/88, Windsor 78, Bergman 78, Weightman 77, Ginbey 76/86, Chandler 75, Ginnivan 75, Nic Martin 75/80, Voss 79/82, Gibcus 72, English 71/71, McReery 70, de Koning 70, Conway 70, Lachie Jones 70, Jai Serong 70, Smillie 70, Neal-Bullen 70/70, Butts 70/70, Rayner 70, Duursma 70/95, Dudley 62/75.
     - A24, "Tom Green gws is incorrectly labelled a small defender, he needs to be audited vigorously because he is one of the competitions elite inside mids": Green becomes an inside midfielder (small defender capped at 186 cm, 94 to 59); open item 21 (Miers forward, Uwland not key, Langford wing) fixed; then a full role audit of every player against real 2025 data (#756, #764).
-    - A25, "Blicavs should be 65 ovr"; "Tom Stewart incorrectly labelled small defender, should be 85 ovr": hand-set OVR table data/ovr_overrides.csv (attributes scaled to target, profile kept): Blicavs 65, Stewart 85, English 71, Bontempelli 95, Ben King 85, Dawson 90, Neal-Bullen 70, Butts 70, Bolton 85, Voss 79, Clark 88, Dudley 62, Duursma 70, Ginbey 76, Merrett 89, Nic Martin 75, Harris Andrews 87, Bailey 80, Dunkley 85, McCluggage 85. Also "buff daniel rioli 10%" and "nerf JVR 10%" (OVR and POT, the lead's reading). Overrides must reach list-addition players (#761).
+    - [Superseded by rule 4.2.30a: the hand-set OVR table is deleted, see 4.S #19] A25, "Blicavs should be 65 ovr"; "Tom Stewart incorrectly labelled small defender, should be 85 ovr": hand-set OVR table data/ovr_overrides.csv (attributes scaled to target, profile kept): Blicavs 65, Stewart 85, English 71, Bontempelli 95, Ben King 85, Dawson 90, Neal-Bullen 70, Butts 70, Bolton 85, Voss 79, Clark 88, Dudley 62, Duursma 70, Ginbey 76, Merrett 89, Nic Martin 75, Harris Andrews 87, Bailey 80, Dunkley 85, McCluggage 85. Also "buff daniel rioli 10%" and "nerf JVR 10%" (OVR and POT, the lead's reading). Overrides must reach list-addition players (#761).
     - A27, "there are 3 duursma bros": add the Willem-Xavier brother pair to data/player_relations.csv; check other families with 3+ siblings (#750).
     - A28 (the lead's audit from the Green comment): established players added to lists late (Green, Josh Kelly, Taylor Adams) were rated as draft prospects. Rule: rate every list addition on senior games from the real record (#769, 54 additions rated on the latest AFL season 2021-25; Green 54 to 86).
     - The 2026-10-18 audit still lists about 60 named OVR/POT corrections as open (PR #761 OVR overrides, #750 potentials); the records do not confirm implementation status.
@@ -2014,7 +2014,7 @@ Precedence used here: a later director decision wins; the 2026-11-03 story-first
 2. **"Ratings reflect reality" is not a separate third goal.** The director placed it inside the balance work, which is still settling. [2026-10-09, brainstorm#Rejected and why]
 3. **Balance is never declared done by an agent.** It is settled only when testing shows numbers similar to real AFL and the director's own playtest passes. No balance target has been chosen; the candidates (skill share about 60-75%, stronger side wins about 62-68%, 60+ margins around 12-15%) are proposals only. P-79 and P-80 report; balance stays his. [2026-09-25, docs/LEAGUE_BALANCE.md#Reading the baseline; 2026-10-18, roadmap/29#Rules]
 4. **Excluded outright:** any light theme, monetisation, and a cosmetic that touches the sim. [2026-10-18, GENRE.md#What-this-report-does-not-propose, Claude's note restating director and bible]
-5. **Light mode is parked.** Director, 2026-10-13: "im also happy to abandon 'light mode' for now, i dont want to waste time on it". No new light-theme work, captures or tests until he says otherwise; the code stays. [2026-10-13, project CLAUDE.md]
+5. **Light mode is parked.** (Superseded 2026-11-26: light mode removed, see 3.C.) Director, 2026-10-13: "im also happy to abandon 'light mode' for now, i dont want to waste time on it". No new light-theme work, captures or tests until he says otherwise; the code stays. [2026-10-13, project CLAUDE.md]
 6. **Re-declined in pass 2 (in the forms that avoid the decline):** a 3D match view (superseded 2026-11-14, rule 2.74) (2D reads shape better; goals covered by the 2.5D vignette), spoken commentary (licensed voices turn "monotonous"), and more story cards before the cadence audit (repetition, not count, is the failure). [2026-10-18, GENRE.md#What-this-report-does-not-propose; PASS2.md#section-2, Claude's note]
 7. **Director decision, 2026-10-05: EXCLUDED.** ARD-RC-001, the optional engine-backed tactical practice preview: do not implement or prototype; existing live-match clarity and structural coaching stay under original owners. [2026-10-05, docs/GENRE_ENJOYMENT_RESEARCH.md#7 RC-001; also AUDIT.md#Already-proposed]
 8. **Director decision: EXCLUDED.** ARD-RC-002, a saved match worth remembering (bookmark or archive of a match report). Ordinary reports and history remain accepted. [2026-10-05, GENRE_ENJOYMENT_RESEARCH.md#7 RC-002]
@@ -2032,7 +2032,7 @@ Precedence used here: a later director decision wins; the 2026-11-03 story-first
 20. **Nobody edits the bible without the director.** Each change needs his explicit consent for that change; agents propose, never make. [2026-10-09, DESIGN_BIBLE#What this document is]
 21. **Decision gates state upside, downside, size and odds in percentages.** Director, 2026-10-18: "I still want the football language, but I also want full transparency behind each decision and the impact it will have"; "the decision should still be relatively opaque and both options carrying positives and negatives". [2026-10-18, roadmap/30#27 for "in percentages" ("B: percentages"); DESIGN_BIBLE principle 4 says only "the size and the odds"]
 22. **Press answers are a dice roll based on logic (bible rule).** The same comment can lift or drop morale or board standing; this wins over the "no fake choices" guardrail in roadmap 09-07 and over ARD-M6-008's "direction the copy promises". Bible decisions are recorded above guardrails as TODO, unassigned; built behaviour is unchanged. See Open for the code mismatch. [2026-10-09, BIBLE_AUDIT#Changed in this PR row 2; roadmap/09-07]
-23. **Roles are removed; Art QA critics are in.** Director CLAUDE.md, 2026-10-29: no lead, keyer, rigger or bot; 2026-11-03: independent critic agents before any art capture reaches him. Roadmap W3 and style-guide role wording are stale against this. [2026-10-29 / 2026-11-03]
+23. **Roles are removed; Art QA critics are in.** [Superseded 2026-11-05: never spawn critic agents; all visual work goes to the director] Director CLAUDE.md, 2026-10-29: no lead, keyer, rigger or bot; 2026-11-03: independent critic agents before any art capture reaches him. Roadmap W3 and style-guide role wording are stale against this. [2026-10-29 / 2026-11-03]
 24. **"Running a check" is not a state.** The director's 2026-10-31 rule bans the phrase; roadmap W3's agent-state list is stale. [2026-10-06 W3 vs 2026-10-31]
 25. **Copy not authorised without review.** No clubroom surface exists; reports, clubroom notices and headlines are not authorised without copy review. Humour limits were answered 2026-10-09. [2026-10-07, 21-9-3#FL-001]
 26. **Create-a-club drafts in the League Draft like every club, with no separate concession package.** Director decision 2026-10-06, stated twice in roadmap 10-05; the stale Create-a-club bullet promising "an expansion-list establishment package comparable in opportunity to the other expansion clubs, with balance measured rather than guaranteed dominance" is wrong and needs correcting. [2026-10-06, roadmap/10-05]
@@ -2151,88 +2151,88 @@ Every source named in the chapters' records files (the `source:` field of each r
 
 | Path | What it contributed |
 |---|---|
-| `docs/roadmap/00-aussie-rules-dynasties-canonical-execution-roadmap.md` | Aussie Rules Dynasties — Canonical Execution Roadmap Feeds chapters: 1 (1). |
-| `docs/roadmap/01-0-how-to-use-this-roadmap.md` | 0. How to Use This Roadmap Feeds chapters: 1 (13), 2 (2), 3 (1), 4 (1), 5 (3), 6 (4), 7 (24), 8 (3), 9 (2). |
-| `docs/roadmap/02-00-1-global-engineering-guardrails.md` | 1. Global Engineering Guardrails Feeds chapters: 2 (2), 8 (3). |
-| `docs/roadmap/02-01-1-5-save-compatibility.md` | 1.5 Save compatibility Feeds chapters: 3 (3), 6 (3), 7 (2). |
-| `docs/roadmap/02-02-1-8-australian-football-language.md` | 1.8 Australian football language Feeds chapters: 3 (1), 8 (2). |
-| `docs/roadmap/02-03-00-1-11-current-playtest-gate-match-flow-and-decision-clari.md` | 1.11 Current playtest gate — match flow and decision clarity Feeds chapters: 3 (1). |
-| `docs/roadmap/02-03-01-press-conference-repetition-and-journalist-personalities.md` | Press-conference repetition and journalist personalities — PC playtest (2026-10-07) Feeds chapters: 5 (3). |
-| `docs/roadmap/02-03-02-press-conference-vignette-preserve-the-scene-refine-its-.md` | Press-conference vignette: preserve the scene, refine its framing — PC playtest (2026-10-07) Feeds chapters: 2 (1), 6 (2). |
-| `docs/roadmap/02-03-03-best-players-panel-friendly-opposition-visual-identifica.md` | Best players panel: friendly/opposition visual identification — PC playtest (2026-10-07) Feeds chapters: 2 (3). |
-| `docs/roadmap/02-03-04-late-game-centre-ball-up-decision-repeats-pc-playtest-bu.md` | Late-game centre ball-up decision repeats — PC playtest bug/requirement (2026-10-07) Feeds chapters: 2 (2), 3 (1). |
-| `docs/roadmap/02-03-05-vignette-visual-polish-and-centre-ball-up-framing-pc-pla.md` | Vignette visual polish and centre ball-up framing — PC playtest (2026-10-07) Feeds chapters: 2 (1), 6 (3). |
-| `docs/roadmap/02-03-06-visual-simulation-flow-disposal-clarity-possession-and-n.md` | Visual simulation: flow, disposal clarity, possession and number uniqueness — PC playtest (2026-10-07) Feeds chapters: 2 (3), 3 (2), 4 (1). |
-| `docs/roadmap/02-03-07-replace-rework-halftime-report-full-stats-at-every-quart.md` | Replace/rework halftime report; full stats at every quarter break — PC playtest (2026-10-07) Feeds chapters: 2 (1), 3 (1). |
-| `docs/roadmap/02-03-08-rework-opposition-goal-run-decision-around-concrete-defe.md` | Rework opposition goal-run decision around concrete defensive actions — PC playtest (2026-10-07) Feeds chapters: 2 (2). |
-| `docs/roadmap/02-03-09-every-in-match-decision-requires-a-vignette-global-toggl.md` | Every in-match decision requires a vignette; global toggle — PC playtest requirement (2026-10-07) Feeds chapters: 2 (1), 3 (1). |
-| `docs/roadmap/02-03-10-neutral-styling-for-tactical-observations-in-the-match-f.md` | Neutral styling for tactical observations in the match feed — PC playtest (2026-10-07) Feeds chapters: 3 (2). |
-| `docs/roadmap/02-03-11-streamline-the-live-key-matchup-block-pc-playtest-ui-req.md` | Streamline the live key-matchup block — PC playtest UI request (2026-10-07) Feeds chapters: 2 (1), 3 (1). |
-| `docs/roadmap/02-03-12-ruckman-incorrectly-chosen-as-fallback-tagger-pc-playtes.md` | Ruckman incorrectly chosen as fallback tagger — PC playtest correctness bug (2026-10-07) Feeds chapters: 2 (1). |
-| `docs/roadmap/02-03-13-what-your-calls-did-clear-matchup-outcome-and-evidence-p.md` | “What your calls did”: clear matchup outcome and evidence — PC playtest (2026-10-07) Feeds chapters: 2 (1), 3 (1). |
-| `docs/roadmap/02-03-14-haptics-and-restrained-screen-shake-director-request-202.md` | Haptics and restrained screen shake — director request (2026-10-07) Feeds chapters: 6 (1). |
-| `docs/roadmap/02-03-15-live-match-plan-summary-clipped-pc-playtest-readability-.md` | Live-match plan summary clipped — PC playtest readability bug (2026-10-07) Feeds chapters: 3 (1), 6 (1). |
-| `docs/roadmap/02-03-16-pc-playtest-context-and-coaching-controls-director-comme.md` | PC playtest context and coaching controls — director comments (2026-10-07) Feeds chapters: 2 (4), 3 (8), 4 (2), 7 (1). |
-| `docs/roadmap/02-03-17-season-stats-hub-stats-menu-patch-director-authorised-hi.md` | Season stats hub / Stats menu patch — director-authorised highest priority (2026-10-07) Feeds chapters: 2 (1), 3 (6), 4 (2), 5 (3), 8 (2). |
-| `docs/roadmap/02-03-18-team-pitch-becomes-the-primary-interactive-team-builder-.md` | Team pitch becomes the primary interactive team builder — director requirement (2026-10-07) Feeds chapters: 2 (1), 3 (12), 4 (5), 8 (1). |
-| `docs/roadmap/02-03-19-club-forge-usability-repair-highest-director-priority-re.md` | Club Forge usability repair — highest director priority, ready to playtest ASAP Feeds chapters: 6 (2), 7 (3). |
-| `docs/roadmap/02-03-20-observed-failures.md` | Observed failures Feeds chapters: 2 (3), 3 (1), 5 (3), 6 (3), 7 (1), 8 (5). |
-| `docs/roadmap/02-03-21-2026-09-30-full-season-phone-playtest-handoff.md` | 2026-09-30 full-season phone playtest handoff Feeds chapters: 1 (1), 7 (1). |
-| `docs/roadmap/02-04-1-12-p0-gate-system-reality-audit-does-the-mechanic-actu.md` | 1.12 P0 gate — System Reality Audit: does the mechanic actually work? Feeds chapters: 7 (1), 8 (3). |
-| `docs/roadmap/03-2-roadmap-execution-order.md` | 2. Roadmap Execution Order Feeds chapters: 7 (1). |
-| `docs/roadmap/04-m1-correctness-low-risk-ux.md` | M1 — Correctness & Low-Risk UX Feeds chapters: 1 (1), 2 (5), 3 (3), 4 (5), 5 (1), 7 (2), 8 (4), 9 (1). |
-| `docs/roadmap/05-m2-match-event-stat-foundation.md` | M2 — Match Event & Stat Foundation Feeds chapters: 2 (1), 8 (10). |
-| `docs/roadmap/06-m3-afl-rules-match-authenticity.md` | M3 — AFL Rules & Match Authenticity Feeds chapters: 2 (8), 5 (1), 8 (3). |
-| `docs/roadmap/07-m4-tactical-matchday-layer.md` | M4 — Tactical Matchday Layer Feeds chapters: 2 (22), 3 (5), 4 (3), 5 (1), 7 (1). |
-| `docs/roadmap/08-m5-selection-roles-development.md` | M5 — Selection, Roles & Development Feeds chapters: 2 (11), 3 (5), 4 (13), 5 (3), 6 (1), 7 (2), 8 (6). |
-| `docs/roadmap/09-00-m6-coaching-board-list-management.md` | M6 — Coaching, Board & List Management Feeds chapters: 3 (1). |
-| `docs/roadmap/09-01-ard-m6-002-coaching-staff-gameplay.md` | ARD-M6-002 — Coaching staff gameplay Feeds chapters: 5 (6), 7 (1). |
-| `docs/roadmap/09-02-ard-m6-003-board-confidence.md` | ARD-M6-003 — Board Confidence Feeds chapters: 5 (3), 8 (1). |
-| `docs/roadmap/09-03-ard-m6-004-contracts-trades-free-agency.md` | ARD-M6-004 — Contracts / trades / free agency Feeds chapters: 3 (2), 4 (9), 7 (2). |
-| `docs/roadmap/09-04-ard-m6-005-options-settings.md` | ARD-M6-005 — Options / settings Feeds chapters: 3 (2), 6 (1). |
-| `docs/roadmap/09-05-ard-m6-006-league-relative-list-profile.md` | ARD-M6-006 — League-relative List Profile Feeds chapters: 3 (1). |
-| `docs/roadmap/09-06-ard-m6-007-off-season-wrap-and-new-season-launch.md` | ARD-M6-007 — Off-season wrap and new-season launch Feeds chapters: 3 (1). |
-| `docs/roadmap/09-07-ard-m6-008-post-match-media-conference.md` | ARD-M6-008 — Post-match media conference Feeds chapters: 5 (3), 8 (1), 9 (1). |
-| `docs/roadmap/10-00-m7-competition-identity-long-careers.md` | M7 — Competition Identity & Long Careers Feeds chapters: 2 (1), 5 (6). |
-| `docs/roadmap/10-01-ard-m7-003-player-milestones.md` | ARD-M7-003 — Player milestones Feeds chapters: 5 (3). |
-| `docs/roadmap/10-02-ard-m7-004-captaincy-leadership.md` | ARD-M7-004 — Captaincy / leadership Feeds chapters: 2 (1), 4 (3), 5 (7), 8 (1). |
-| `docs/roadmap/10-03-ard-m7-005-history-records-leaders-recognition.md` | ARD-M7-005 — History, records, leaders & recognition Feeds chapters: 3 (2), 5 (11), 6 (1), 8 (1), 9 (1). |
-| `docs/roadmap/10-04-ard-m7-006-weather.md` | ARD-M7-006 — Weather Feeds chapters: 2 (2), 3 (2), 4 (4), 5 (3), 7 (2), 8 (3). |
-| `docs/roadmap/10-05-ard-m7-009-expansion-clubs-canberra-toggle-club-forge.md` | ARD-M7-009 — Expansion clubs, Canberra toggle & Club Forge Feeds chapters: 2 (1), 3 (3), 4 (16), 5 (2), 6 (11), 7 (1), 8 (1), 9 (1). |
-| `docs/roadmap/10-06-ard-m7-010-sir-doug-nicholls-round-indigenous-guernsey-l.md` | ARD-M7-010 — Sir Doug Nicholls Round & Indigenous guernsey library Feeds chapters: 2 (1), 5 (3), 6 (3), 7 (1), 8 (1). |
-| `docs/roadmap/10-07-ard-m7-011-afl-knowledge-layer-fun-facts-records-player-.md` | ARD-M7-011 — AFL knowledge layer: fun facts, records & player stories Feeds chapters: 3 (1), 5 (5), 8 (1), 9 (1). |
-| `docs/roadmap/11-00-m8-presentation-identity-release-quality.md` | M8 — Presentation, Identity & Release Quality Feeds chapters: 6 (1), 7 (1). |
-| `docs/roadmap/11-01-ard-m8-003-match-visualisation-authenticity-pass.md` | ARD-M8-003 — Match visualisation authenticity pass Feeds chapters: 2 (8), 3 (2), 6 (1), 7 (1). |
-| `docs/roadmap/11-02-ard-m8-004-main-menu-onboarding.md` | ARD-M8-004 — Main menu / onboarding Feeds chapters: 3 (11). |
-| `docs/roadmap/11-03-ard-m8-005-long-career-qa.md` | ARD-M8-005 — Long-career QA Feeds chapters: 8 (2). |
-| `docs/roadmap/11-04-ard-m8-006-release-polish.md` | ARD-M8-006 — Release polish Feeds chapters: 2 (10), 6 (17), 7 (2), 9 (1). |
-| `docs/roadmap/11-05-ard-m8-008-cross-platform-app-identity-and-icon-redesign.md` | ARD-M8-008 — Cross-platform app identity and icon redesign Feeds chapters: 6 (3). |
-| `docs/roadmap/11-06-ard-m8-009-plausible-fictional-player-names.md` | ARD-M8-009 — Plausible fictional player names Feeds chapters: 4 (1). |
-| `docs/roadmap/11-07-ard-m8-010-web-build-and-three-platform-parity.md` | ARD-M8-010 — Web build and three-platform parity Feeds chapters: 7 (1), 9 (1). |
-| `docs/roadmap/11-08-ard-m8-011-home-ground-dimensions-and-appearance.md` | ARD-M8-011 — Home ground dimensions and appearance in the visual simulation Feeds chapters: 6 (2), 9 (1). |
-| `docs/roadmap/12-3-cross-cutting-systems-that-must-stay-consolidated.md` | 3. Cross-Cutting Systems That Must Stay Consolidated Feeds chapters: 7 (1). |
-| `docs/roadmap/13-4-verified-known-current-state-notes.md` | 4. Verified / Known Current-State Notes Feeds chapters: 7 (1). |
-| `docs/roadmap/14-5-standard-validation-matrix.md` | 5. Standard Validation Matrix Feeds chapters: 7 (1). |
-| `docs/roadmap/15-6-balance-assessment-template.md` | 6. Balance Assessment Template Feeds chapters: 8 (1). |
-| `docs/roadmap/16-7-claude-task-prompt-template.md` | 7. Claude Task Prompt Template Feeds chapters: 7 (1). |
-| `docs/roadmap/17-8-night-shift-autonomous-batch-rules.md` | 8. Night-Shift / Autonomous Batch Rules Feeds chapters: 7 (1). |
-| `docs/roadmap/18-9-duplicate-merge-map.md` | 9. Duplicate / Merge Map Feeds chapters: 4 (2), 7 (1), 9 (2). |
-| `docs/roadmap/19-9-1-post-italy-phone-playtest-findings-2026-10-04.md` | 9.1 Post-Italy / phone playtest findings — 2026-10-04 Feeds chapters: 1 (2), 2 (14), 3 (12), 4 (22), 6 (8), 7 (3), 8 (12). |
-| `docs/roadmap/20-9-2-research-candidates-awaiting-director-selection.md` | 9.2 Research candidates — awaiting director selection Feeds chapters: 5 (1), 9 (1). |
-| `docs/roadmap/21-9-3-approved-flavour-and-culture-work-director-decisions.md` | 9.3 Approved flavour and culture work — director decisions, 2026-10-06 Feeds chapters: 1 (2), 3 (9), 5 (14), 6 (6), 7 (8), 8 (2), 9 (2). |
-| `docs/roadmap/22-9-4-approved-rpg-refinements-director-interview-2026-10-.md` | 9.4 Approved RPG refinements — director interview, 2026-10-06 Feeds chapters: 1 (1), 3 (1), 4 (8), 5 (17), 7 (2), 8 (1). |
-| `docs/roadmap/23-9-5-approved-visual-styling-work-director-interview-2026.md` | 9.5 Approved visual styling work — director interview, 2026-10-06 Feeds chapters: 3 (4), 6 (11), 7 (3). |
-| `docs/roadmap/24-10-roadmap-maintenance-log.md` | 10. Roadmap Maintenance Log Feeds chapters: 1 (6), 2 (7), 3 (3), 4 (12), 5 (8), 6 (11), 7 (15), 8 (3), 9 (1). |
-| `docs/roadmap/25-story-decisions.md` | Club-life stories: director decisions Feeds chapters: 5 (5). |
-| `docs/roadmap/25-stretch-goals.md` | Stretch Goals Feeds chapters: 5 (3), 9 (2). |
-| `docs/roadmap/26-director-decisions-2026-10-13.md` | Director decisions, 2026-10-13 Feeds chapters: 2 (5), 3 (2), 4 (6), 5 (10), 6 (2), 7 (5), 8 (2). |
-| `docs/roadmap/27-director-playtest-2026-10-14.md` | Cited source. Feeds chapters: 2 (9), 3 (14), 4 (4), 5 (4), 6 (6), 7 (5), 8 (5), 9 (1). |
-| `docs/roadmap/28-director-decisions-2026-10-18.md` | Director decisions, 2026-10-18 Feeds chapters: 2 (1), 5 (1), 7 (4), 9 (1). |
-| `docs/roadmap/29-director-decisions-2026-10-18-pass2.md` | Director decisions, 2026-10-18 (proposals pass 2) Feeds chapters: 2 (3), 3 (2), 4 (3), 5 (4), 7 (2), 8 (1), 9 (1). |
-| `docs/roadmap/30-director-decisions-2026-10-18-morning.md` | Cited source. Feeds chapters: 1 (4), 2 (3), 3 (9), 4 (5), 5 (8), 6 (2), 7 (22), 8 (2), 9 (1). |
-| `docs/roadmap/31-director-decisions-2026-10-25.md` | Cited source. Feeds chapters: 3 (1), 4 (6), 7 (1). |
-| `docs/roadmap/32-director-decisions-2026-11-03.md` | Cited source. Feeds chapters: 1 (2), 2 (8), 3 (3), 4 (7), 5 (9), 6 (4), 7 (2), 8 (2). |
-| `docs/roadmap/open-requirements.md` | Open requirements register Feeds chapters: 2 (15), 3 (8), 4 (7), 5 (11), 6 (9), 7 (8), 8 (3), 9 (1). |
+| `docs/roadmap/00-aussie-rules-dynasties-canonical-execution-roadmap.md` | Aussie Rules Dynasties — Canonical Execution Roadmap Feeds chapters: 1 (1). (file removed) |
+| `docs/roadmap/01-0-how-to-use-this-roadmap.md` | 0. How to Use This Roadmap Feeds chapters: 1 (13), 2 (2), 3 (1), 4 (1), 5 (3), 6 (4), 7 (24), 8 (3), 9 (2). (file removed) |
+| `docs/roadmap/02-00-1-global-engineering-guardrails.md` | 1. Global Engineering Guardrails Feeds chapters: 2 (2), 8 (3). (file removed) |
+| `docs/roadmap/02-01-1-5-save-compatibility.md` | 1.5 Save compatibility Feeds chapters: 3 (3), 6 (3), 7 (2). (file removed) |
+| `docs/roadmap/02-02-1-8-australian-football-language.md` | 1.8 Australian football language Feeds chapters: 3 (1), 8 (2). (file removed) |
+| `docs/roadmap/02-03-00-1-11-current-playtest-gate-match-flow-and-decision-clari.md` | 1.11 Current playtest gate — match flow and decision clarity Feeds chapters: 3 (1). (file removed) |
+| `docs/roadmap/02-03-01-press-conference-repetition-and-journalist-personalities.md` | Press-conference repetition and journalist personalities — PC playtest (2026-10-07) Feeds chapters: 5 (3). (file removed) |
+| `docs/roadmap/02-03-02-press-conference-vignette-preserve-the-scene-refine-its-.md` | Press-conference vignette: preserve the scene, refine its framing — PC playtest (2026-10-07) Feeds chapters: 2 (1), 6 (2). (file removed) |
+| `docs/roadmap/02-03-03-best-players-panel-friendly-opposition-visual-identifica.md` | Best players panel: friendly/opposition visual identification — PC playtest (2026-10-07) Feeds chapters: 2 (3). (file removed) |
+| `docs/roadmap/02-03-04-late-game-centre-ball-up-decision-repeats-pc-playtest-bu.md` | Late-game centre ball-up decision repeats — PC playtest bug/requirement (2026-10-07) Feeds chapters: 2 (2), 3 (1). (file removed) |
+| `docs/roadmap/02-03-05-vignette-visual-polish-and-centre-ball-up-framing-pc-pla.md` | Vignette visual polish and centre ball-up framing — PC playtest (2026-10-07) Feeds chapters: 2 (1), 6 (3). (file removed) |
+| `docs/roadmap/02-03-06-visual-simulation-flow-disposal-clarity-possession-and-n.md` | Visual simulation: flow, disposal clarity, possession and number uniqueness — PC playtest (2026-10-07) Feeds chapters: 2 (3), 3 (2), 4 (1). (file removed) |
+| `docs/roadmap/02-03-07-replace-rework-halftime-report-full-stats-at-every-quart.md` | Replace/rework halftime report; full stats at every quarter break — PC playtest (2026-10-07) Feeds chapters: 2 (1), 3 (1). (file removed) |
+| `docs/roadmap/02-03-08-rework-opposition-goal-run-decision-around-concrete-defe.md` | Rework opposition goal-run decision around concrete defensive actions — PC playtest (2026-10-07) Feeds chapters: 2 (2). (file removed) |
+| `docs/roadmap/02-03-09-every-in-match-decision-requires-a-vignette-global-toggl.md` | Every in-match decision requires a vignette; global toggle — PC playtest requirement (2026-10-07) Feeds chapters: 2 (1), 3 (1). (file removed) |
+| `docs/roadmap/02-03-10-neutral-styling-for-tactical-observations-in-the-match-f.md` | Neutral styling for tactical observations in the match feed — PC playtest (2026-10-07) Feeds chapters: 3 (2). (file removed) |
+| `docs/roadmap/02-03-11-streamline-the-live-key-matchup-block-pc-playtest-ui-req.md` | Streamline the live key-matchup block — PC playtest UI request (2026-10-07) Feeds chapters: 2 (1), 3 (1). (file removed) |
+| `docs/roadmap/02-03-12-ruckman-incorrectly-chosen-as-fallback-tagger-pc-playtes.md` | Ruckman incorrectly chosen as fallback tagger — PC playtest correctness bug (2026-10-07) Feeds chapters: 2 (1). (file removed) |
+| `docs/roadmap/02-03-13-what-your-calls-did-clear-matchup-outcome-and-evidence-p.md` | “What your calls did”: clear matchup outcome and evidence — PC playtest (2026-10-07) Feeds chapters: 2 (1), 3 (1). (file removed) |
+| `docs/roadmap/02-03-14-haptics-and-restrained-screen-shake-director-request-202.md` | Haptics and restrained screen shake — director request (2026-10-07) Feeds chapters: 6 (1). (file removed) |
+| `docs/roadmap/02-03-15-live-match-plan-summary-clipped-pc-playtest-readability-.md` | Live-match plan summary clipped — PC playtest readability bug (2026-10-07) Feeds chapters: 3 (1), 6 (1). (file removed) |
+| `docs/roadmap/02-03-16-pc-playtest-context-and-coaching-controls-director-comme.md` | PC playtest context and coaching controls — director comments (2026-10-07) Feeds chapters: 2 (4), 3 (8), 4 (2), 7 (1). (file removed) |
+| `docs/roadmap/02-03-17-season-stats-hub-stats-menu-patch-director-authorised-hi.md` | Season stats hub / Stats menu patch — director-authorised highest priority (2026-10-07) Feeds chapters: 2 (1), 3 (6), 4 (2), 5 (3), 8 (2). (file removed) |
+| `docs/roadmap/02-03-18-team-pitch-becomes-the-primary-interactive-team-builder-.md` | Team pitch becomes the primary interactive team builder — director requirement (2026-10-07) Feeds chapters: 2 (1), 3 (12), 4 (5), 8 (1). (file removed) |
+| `docs/roadmap/02-03-19-club-forge-usability-repair-highest-director-priority-re.md` | Club Forge usability repair — highest director priority, ready to playtest ASAP Feeds chapters: 6 (2), 7 (3). (file removed) |
+| `docs/roadmap/02-03-20-observed-failures.md` | Observed failures Feeds chapters: 2 (3), 3 (1), 5 (3), 6 (3), 7 (1), 8 (5). (file removed) |
+| `docs/roadmap/02-03-21-2026-09-30-full-season-phone-playtest-handoff.md` | 2026-09-30 full-season phone playtest handoff Feeds chapters: 1 (1), 7 (1). (file removed) |
+| `docs/roadmap/02-04-1-12-p0-gate-system-reality-audit-does-the-mechanic-actu.md` | 1.12 P0 gate — System Reality Audit: does the mechanic actually work? Feeds chapters: 7 (1), 8 (3). (file removed) |
+| `docs/roadmap/03-2-roadmap-execution-order.md` | 2. Roadmap Execution Order Feeds chapters: 7 (1). (file removed) |
+| `docs/roadmap/04-m1-correctness-low-risk-ux.md` | M1 — Correctness & Low-Risk UX Feeds chapters: 1 (1), 2 (5), 3 (3), 4 (5), 5 (1), 7 (2), 8 (4), 9 (1). (file removed) |
+| `docs/roadmap/05-m2-match-event-stat-foundation.md` | M2 — Match Event & Stat Foundation Feeds chapters: 2 (1), 8 (10). (file removed) |
+| `docs/roadmap/06-m3-afl-rules-match-authenticity.md` | M3 — AFL Rules & Match Authenticity Feeds chapters: 2 (8), 5 (1), 8 (3). (file removed) |
+| `docs/roadmap/07-m4-tactical-matchday-layer.md` | M4 — Tactical Matchday Layer Feeds chapters: 2 (22), 3 (5), 4 (3), 5 (1), 7 (1). (file removed) |
+| `docs/roadmap/08-m5-selection-roles-development.md` | M5 — Selection, Roles & Development Feeds chapters: 2 (11), 3 (5), 4 (13), 5 (3), 6 (1), 7 (2), 8 (6). (file removed) |
+| `docs/roadmap/09-00-m6-coaching-board-list-management.md` | M6 — Coaching, Board & List Management Feeds chapters: 3 (1). (file removed) |
+| `docs/roadmap/09-01-ard-m6-002-coaching-staff-gameplay.md` | ARD-M6-002 — Coaching staff gameplay Feeds chapters: 5 (6), 7 (1). (file removed) |
+| `docs/roadmap/09-02-ard-m6-003-board-confidence.md` | ARD-M6-003 — Board Confidence Feeds chapters: 5 (3), 8 (1). (file removed) |
+| `docs/roadmap/09-03-ard-m6-004-contracts-trades-free-agency.md` | ARD-M6-004 — Contracts / trades / free agency Feeds chapters: 3 (2), 4 (9), 7 (2). (file removed) |
+| `docs/roadmap/09-04-ard-m6-005-options-settings.md` | ARD-M6-005 — Options / settings Feeds chapters: 3 (2), 6 (1). (file removed) |
+| `docs/roadmap/09-05-ard-m6-006-league-relative-list-profile.md` | ARD-M6-006 — League-relative List Profile Feeds chapters: 3 (1). (file removed) |
+| `docs/roadmap/09-06-ard-m6-007-off-season-wrap-and-new-season-launch.md` | ARD-M6-007 — Off-season wrap and new-season launch Feeds chapters: 3 (1). (file removed) |
+| `docs/roadmap/09-07-ard-m6-008-post-match-media-conference.md` | ARD-M6-008 — Post-match media conference Feeds chapters: 5 (3), 8 (1), 9 (1). (file removed) |
+| `docs/roadmap/10-00-m7-competition-identity-long-careers.md` | M7 — Competition Identity & Long Careers Feeds chapters: 2 (1), 5 (6). (file removed) |
+| `docs/roadmap/10-01-ard-m7-003-player-milestones.md` | ARD-M7-003 — Player milestones Feeds chapters: 5 (3). (file removed) |
+| `docs/roadmap/10-02-ard-m7-004-captaincy-leadership.md` | ARD-M7-004 — Captaincy / leadership Feeds chapters: 2 (1), 4 (3), 5 (7), 8 (1). (file removed) |
+| `docs/roadmap/10-03-ard-m7-005-history-records-leaders-recognition.md` | ARD-M7-005 — History, records, leaders & recognition Feeds chapters: 3 (2), 5 (11), 6 (1), 8 (1), 9 (1). (file removed) |
+| `docs/roadmap/10-04-ard-m7-006-weather.md` | ARD-M7-006 — Weather Feeds chapters: 2 (2), 3 (2), 4 (4), 5 (3), 7 (2), 8 (3). (file removed) |
+| `docs/roadmap/10-05-ard-m7-009-expansion-clubs-canberra-toggle-club-forge.md` | ARD-M7-009 — Expansion clubs, Canberra toggle & Club Forge Feeds chapters: 2 (1), 3 (3), 4 (16), 5 (2), 6 (11), 7 (1), 8 (1), 9 (1). (file removed) |
+| `docs/roadmap/10-06-ard-m7-010-sir-doug-nicholls-round-indigenous-guernsey-l.md` | ARD-M7-010 — Sir Doug Nicholls Round & Indigenous guernsey library Feeds chapters: 2 (1), 5 (3), 6 (3), 7 (1), 8 (1). (file removed) |
+| `docs/roadmap/10-07-ard-m7-011-afl-knowledge-layer-fun-facts-records-player-.md` | ARD-M7-011 — AFL knowledge layer: fun facts, records & player stories Feeds chapters: 3 (1), 5 (5), 8 (1), 9 (1). (file removed) |
+| `docs/roadmap/11-00-m8-presentation-identity-release-quality.md` | M8 — Presentation, Identity & Release Quality Feeds chapters: 6 (1), 7 (1). (file removed) |
+| `docs/roadmap/11-01-ard-m8-003-match-visualisation-authenticity-pass.md` | ARD-M8-003 — Match visualisation authenticity pass Feeds chapters: 2 (8), 3 (2), 6 (1), 7 (1). (file removed) |
+| `docs/roadmap/11-02-ard-m8-004-main-menu-onboarding.md` | ARD-M8-004 — Main menu / onboarding Feeds chapters: 3 (11). (file removed) |
+| `docs/roadmap/11-03-ard-m8-005-long-career-qa.md` | ARD-M8-005 — Long-career QA Feeds chapters: 8 (2). (file removed) |
+| `docs/roadmap/11-04-ard-m8-006-release-polish.md` | ARD-M8-006 — Release polish Feeds chapters: 2 (10), 6 (17), 7 (2), 9 (1). (file removed) |
+| `docs/roadmap/11-05-ard-m8-008-cross-platform-app-identity-and-icon-redesign.md` | ARD-M8-008 — Cross-platform app identity and icon redesign Feeds chapters: 6 (3). (file removed) |
+| `docs/roadmap/11-06-ard-m8-009-plausible-fictional-player-names.md` | ARD-M8-009 — Plausible fictional player names Feeds chapters: 4 (1). (file removed) |
+| `docs/roadmap/11-07-ard-m8-010-web-build-and-three-platform-parity.md` | ARD-M8-010 — Web build and three-platform parity Feeds chapters: 7 (1), 9 (1). (file removed) |
+| `docs/roadmap/11-08-ard-m8-011-home-ground-dimensions-and-appearance.md` | ARD-M8-011 — Home ground dimensions and appearance in the visual simulation Feeds chapters: 6 (2), 9 (1). (file removed) |
+| `docs/roadmap/12-3-cross-cutting-systems-that-must-stay-consolidated.md` | 3. Cross-Cutting Systems That Must Stay Consolidated Feeds chapters: 7 (1). (file removed) |
+| `docs/roadmap/13-4-verified-known-current-state-notes.md` | 4. Verified / Known Current-State Notes Feeds chapters: 7 (1). (file removed) |
+| `docs/roadmap/14-5-standard-validation-matrix.md` | 5. Standard Validation Matrix Feeds chapters: 7 (1). (file removed) |
+| `docs/roadmap/15-6-balance-assessment-template.md` | 6. Balance Assessment Template Feeds chapters: 8 (1). (file removed) |
+| `docs/roadmap/16-7-claude-task-prompt-template.md` | 7. Claude Task Prompt Template Feeds chapters: 7 (1). (file removed) |
+| `docs/roadmap/17-8-night-shift-autonomous-batch-rules.md` | 8. Night-Shift / Autonomous Batch Rules Feeds chapters: 7 (1). (file removed) |
+| `docs/roadmap/18-9-duplicate-merge-map.md` | 9. Duplicate / Merge Map Feeds chapters: 4 (2), 7 (1), 9 (2). (file removed) |
+| `docs/roadmap/19-9-1-post-italy-phone-playtest-findings-2026-10-04.md` | 9.1 Post-Italy / phone playtest findings — 2026-10-04 Feeds chapters: 1 (2), 2 (14), 3 (12), 4 (22), 6 (8), 7 (3), 8 (12). (file removed) |
+| `docs/roadmap/20-9-2-research-candidates-awaiting-director-selection.md` | 9.2 Research candidates — awaiting director selection Feeds chapters: 5 (1), 9 (1). (file removed) |
+| `docs/roadmap/21-9-3-approved-flavour-and-culture-work-director-decisions.md` | 9.3 Approved flavour and culture work — director decisions, 2026-10-06 Feeds chapters: 1 (2), 3 (9), 5 (14), 6 (6), 7 (8), 8 (2), 9 (2). (file removed) |
+| `docs/roadmap/22-9-4-approved-rpg-refinements-director-interview-2026-10-.md` | 9.4 Approved RPG refinements — director interview, 2026-10-06 Feeds chapters: 1 (1), 3 (1), 4 (8), 5 (17), 7 (2), 8 (1). (file removed) |
+| `docs/roadmap/23-9-5-approved-visual-styling-work-director-interview-2026.md` | 9.5 Approved visual styling work — director interview, 2026-10-06 Feeds chapters: 3 (4), 6 (11), 7 (3). (file removed) |
+| `docs/roadmap/24-10-roadmap-maintenance-log.md` | 10. Roadmap Maintenance Log Feeds chapters: 1 (6), 2 (7), 3 (3), 4 (12), 5 (8), 6 (11), 7 (15), 8 (3), 9 (1). (file removed) |
+| `docs/roadmap/25-story-decisions.md` | Club-life stories: director decisions Feeds chapters: 5 (5). (file removed) |
+| `docs/roadmap/25-stretch-goals.md` | Stretch Goals Feeds chapters: 5 (3), 9 (2). (file removed) |
+| `docs/roadmap/26-director-decisions-2026-10-13.md` | Director decisions, 2026-10-13 Feeds chapters: 2 (5), 3 (2), 4 (6), 5 (10), 6 (2), 7 (5), 8 (2). (file removed) |
+| `docs/roadmap/27-director-playtest-2026-10-14.md` | Cited source. Feeds chapters: 2 (9), 3 (14), 4 (4), 5 (4), 6 (6), 7 (5), 8 (5), 9 (1). (file removed) |
+| `docs/roadmap/28-director-decisions-2026-10-18.md` | Director decisions, 2026-10-18 Feeds chapters: 2 (1), 5 (1), 7 (4), 9 (1). (file removed) |
+| `docs/roadmap/29-director-decisions-2026-10-18-pass2.md` | Director decisions, 2026-10-18 (proposals pass 2) Feeds chapters: 2 (3), 3 (2), 4 (3), 5 (4), 7 (2), 8 (1), 9 (1). (file removed) |
+| `docs/roadmap/30-director-decisions-2026-10-18-morning.md` | Cited source. Feeds chapters: 1 (4), 2 (3), 3 (9), 4 (5), 5 (8), 6 (2), 7 (22), 8 (2), 9 (1). (file removed) |
+| `docs/roadmap/31-director-decisions-2026-10-25.md` | Cited source. Feeds chapters: 3 (1), 4 (6), 7 (1). (file removed) |
+| `docs/roadmap/32-director-decisions-2026-11-03.md` | Cited source. Feeds chapters: 1 (2), 2 (8), 3 (3), 4 (7), 5 (9), 6 (4), 7 (2), 8 (2). (file removed) |
+| `docs/roadmap/open-requirements.md` | Open requirements register Feeds chapters: 2 (15), 3 (8), 4 (7), 5 (11), 6 (9), 7 (8), 8 (3), 9 (1). (file removed) |
 
 ### Design documents and working rules
 
@@ -2241,34 +2241,34 @@ Every source named in the chapters' records files (the `source:` field of each r
 | `CLAUDE.md` | Project working rules (repo CLAUDE.md). Feeds chapters: 3 (2), 6 (4), 7 (1). |
 | `CLAUDE.md (project, register copy)` | Project working rules: bible-first, readability pillar, UI and writing rules, verification, flavour and styling assignments. Feeds chapters: 1 (6), 3 (10), 5 (1), 6 (7), 7 (4), 8 (2). |
 | `README.md` | Cited source. Feeds chapters: 1 (1). |
-| `docs/BIBLE_AUDIT_2026-10-09.md` | Design documents audited against the design bible (2026-10-09) Feeds chapters: 2 (1), 7 (1), 8 (1), 9 (9). |
-| `docs/COLEMAN_AUDIT_2026-10-06.md` | Coleman and goalkicker plausibility (2026-10-06) Feeds chapters: 8 (1). |
+| `docs/archive/BIBLE_AUDIT_2026-10-09.md` | Design documents audited against the design bible (2026-10-09) Feeds chapters: 2 (1), 7 (1), 8 (1), 9 (9). |
+| `docs/archive/COLEMAN_AUDIT_2026-10-06.md` | Coleman and goalkicker plausibility (2026-10-06) Feeds chapters: 8 (1). |
 | `docs/COMPETITIVE_BALANCE.md` | Competitive balance (2026-10-04) Feeds chapters: 2 (3), 4 (10), 5 (1), 8 (8), 9 (1). |
 | `docs/DESIGN.md` | AFL Auto-Battler — Design Feeds chapters: 1 (3), 2 (7), 3 (5), 4 (12), 5 (5), 6 (2), 7 (2), 8 (11), 9 (4). |
 | `docs/DESIGN_AUDIT.md` | Aussie Rules Dynasties — Design Audit against the Roadmap Philosophy Feeds chapters: 1 (4), 2 (5), 4 (2), 7 (1), 8 (3), 9 (2). |
 | `docs/DESIGN_BIBLE.md` | The current design bible: vision, the two pillars, principles 1 to 5, what can affect the sim, the feature test. Feeds chapters: 1 (19), 2 (5), 3 (1), 5 (4), 6 (2), 8 (1), 9 (3). |
-| `docs/DIFFICULTY_EVIDENCE_2026-10-05.md` | Difficulty evidence — 2026-10-05 Feeds chapters: 8 (2). |
-| `docs/DIFFICULTY_RERUN_2026-10-06.md` | Difficulty evidence rerun after #228 (2026-10-06) Feeds chapters: 8 (1). |
-| `docs/DRAFT_EDGE_EVIDENCE_2026-10-06.md` | League Draft edge: rival read error after the recruiter read (2026-10-06) Feeds chapters: 4 (1). |
+| `docs/archive/DIFFICULTY_EVIDENCE_2026-10-05.md` | Difficulty evidence — 2026-10-05 Feeds chapters: 8 (2). |
+| `docs/archive/DIFFICULTY_RERUN_2026-10-06.md` | Difficulty evidence rerun after #228 (2026-10-06) Feeds chapters: 8 (1). |
+| `docs/archive/DRAFT_EDGE_EVIDENCE_2026-10-06.md` | League Draft edge: rival read error after the recruiter read (2026-10-06) Feeds chapters: 4 (1). |
 | `docs/DRAFT_EVALUATION.md` | Club-specific player evaluation in the career draft Feeds chapters: 4 (2). |
-| `docs/EXTREME_MARGINS_2026-10-06.md` | Extreme margins: how often, and what compounds them (2026-10-06) Feeds chapters: 8 (1). |
-| `docs/FIXTURE_SIZES_NOTE.md` | Fixture sizes: 18, 19, 20 and 21 clubs Feeds chapters: 4 (1). |
+| `docs/archive/EXTREME_MARGINS_2026-10-06.md` | Extreme margins: how often, and what compounds them (2026-10-06) Feeds chapters: 8 (1). |
+| `docs/archive/FIXTURE_SIZES_NOTE.md` | Fixture sizes: 18, 19, 20 and 21 clubs Feeds chapters: 4 (1). |
 | `docs/FLAGS_EVIDENCE_2026-10-06.md` | Where flags come from, against real AFL (2026-10-06) Feeds chapters: 4 (3), 8 (1). |
-| `docs/FREE_KICKS_2026-10-06.md` | Free kicks against real AFL (ARD-M3-007, 2026-10-06) Feeds chapters: 8 (1). |
+| `docs/archive/FREE_KICKS_2026-10-06.md` | Free kicks against real AFL (ARD-M3-007, 2026-10-06) Feeds chapters: 8 (1). |
 | `docs/GENRE_ENJOYMENT_RESEARCH.md` | Genre enjoyment research — Aussie Rules Dynasties Feeds chapters: 1 (5), 2 (5), 3 (6), 4 (7), 5 (11), 7 (7), 8 (6), 9 (2). |
 | `docs/ITCH_UPLOAD.md` | Putting a private test build on itch.io Feeds chapters: 7 (2). |
 | `docs/KEY_MATCHUPS_AUDIT_2026-10-06.md` | Key forward v key defender (2026-10-06) Feeds chapters: 8 (1). |
 | `docs/LEAGUE_BALANCE.md` | League competitive balance: measurement Feeds chapters: 7 (1), 8 (3), 9 (1). |
-| `docs/LEVERS_EVIDENCE_2026-10-05.md` | Active-play levers — 2026-10-05 Feeds chapters: 8 (1). |
-| `docs/MANAGED_VS_AUTOPILOT_2026-10-06.md` | Managed lists against autopilot, on today's main (2026-10-06) Feeds chapters: 8 (1). |
+| `docs/archive/LEVERS_EVIDENCE_2026-10-05.md` | Active-play levers — 2026-10-05 Feeds chapters: 8 (1). |
+| `docs/archive/MANAGED_VS_AUTOPILOT_2026-10-06.md` | Managed lists against autopilot, on today's main (2026-10-06) Feeds chapters: 8 (1). |
 | `docs/MATCH_VIEW.md` | The live match view Feeds chapters: 2 (14), 7 (1). |
-| `docs/OVR_ECONOMY_2026-10-06.md` | Career-stage OVR economy: evidence (2026-10-06) Feeds chapters: 4 (1). |
-| `docs/RETIREMENT_EVIDENCE_2026-10-06.md` | Retirements: who retires, and who a coach could persuade (2026-10-06) Feeds chapters: 4 (1). |
-| `docs/ROADMAP.md` | Roadmap index Feeds chapters: 7 (2). |
-| `docs/RUCK_MID_DISPOSALS_2026-10-06.md` | Where rucks' and midfielders' disposals go (18 + 5), 2026-10-06 Feeds chapters: 2 (1). |
-| `docs/STYLE_COMPONENT_INVENTORY_2026-10-06.md` | Dark-slice component inventory (STYLE-01/02/03 prep, 2026-10-06) Feeds chapters: 3 (1). |
+| `docs/archive/OVR_ECONOMY_2026-10-06.md` | Career-stage OVR economy: evidence (2026-10-06) Feeds chapters: 4 (1). |
+| `docs/archive/RETIREMENT_EVIDENCE_2026-10-06.md` | Retirements: who retires, and who a coach could persuade (2026-10-06) Feeds chapters: 4 (1). |
+| `docs/ROADMAP.md` | Roadmap index Feeds chapters: 7 (2). (file removed) |
+| `docs/archive/RUCK_MID_DISPOSALS_2026-10-06.md` | Where rucks' and midfielders' disposals go (18 + 5), 2026-10-06 Feeds chapters: 2 (1). |
+| `docs/archive/STYLE_COMPONENT_INVENTORY_2026-10-06.md` | Dark-slice component inventory (STYLE-01/02/03 prep, 2026-10-06) Feeds chapters: 3 (1). |
 | `docs/SYSTEM_REALITY_AUDIT.md` | System Reality Audit Feeds chapters: 2 (14), 3 (1), 4 (1), 7 (3). |
-| `docs/TIRED_CALL_AUDIT_2026-10-05.md` | The tired-star call, end to end — 2026-10-05 Feeds chapters: 2 (1). |
+| `docs/archive/TIRED_CALL_AUDIT_2026-10-05.md` | The tired-star call, end to end — 2026-10-05 Feeds chapters: 2 (1). |
 | `docs/VISUAL_STYLE_GUIDE.md` | Visual style guide: the look of Aussie Rules Dynasties Feeds chapters: 1 (1), 2 (1), 3 (6), 5 (1), 6 (17), 7 (4), 9 (3). |
 | `~/.claude/CLAUDE.md (global director instructions)` | Global standing instructions: no roles, art QA, spend, merging, states, ETAs, handoffs. Feeds chapters: 1 (2), 6 (3), 7 (13). |
 
@@ -2278,9 +2278,9 @@ Every source named in the chapters' records files (the `source:` field of each r
 |---|---|
 | `docs/agents/AGENT_TEAMS.md` | Agent teams (Claude Code) Feeds chapters: 6 (1), 7 (7). |
 | `docs/agents/AGENT_TEAMS.md ground rule 3` | Cited source. Feeds chapters: 1 (1). |
-| `docs/agents/STATUS.md` | Agent status board Feeds chapters: 7 (7). |
+| `docs/agents/STATUS.md` | Agent status board Feeds chapters: 7 (7). (file removed) |
 | `docs/brainstorms/2026-10-09-design-bible.md` | The 2026-10-09 interview that produced the bible: the defining moment, the core pillar, who the game is for. Feeds chapters: 1 (23), 2 (7), 3 (2), 5 (6), 6 (4), 7 (1), 8 (2), 9 (8). |
-| `docs/handoff/TRADE_E_HANDOFF.md` | Trade E (long-save trade audit): handoff, 2026-10-05 Feeds chapters: 4 (3), 7 (1), 8 (1), 9 (1). |
+| `docs/handoff/TRADE_E_HANDOFF.md` (file removed) | Trade E (long-save trade audit): handoff, 2026-10-05 Feeds chapters: 4 (3), 7 (1), 8 (1), 9 (1). |
 | `docs/research/AFL_AGENCY_AND_TEAM_BUILDING_RESEARCH.md` | Football choices that stay interesting — agency and team building Feeds chapters: 1 (1), 4 (1). |
 | `docs/research/AFL_FLAVOUR_AND_CULTURE_RESEARCH.md` | AFL flavour and Australian culture research Feeds chapters: 5 (1), 6 (2). |
 | `docs/research/AFL_FLAVOUR_FL001_COPY_AUDIT.md` | FL-001 copy audit: engine terms and software prose in player-facing strings (2026-10-06) Feeds chapters: 3 (1). |
@@ -2293,26 +2293,26 @@ Every source named in the chapters' records files (the `source:` field of each r
 | `docs/research/AFL_TATTOO_REFERENCES.md` | AFL tattoo references and implementation notes Feeds chapters: 6 (2). |
 | `docs/research/AFL_UI_STYLE_AUDIT_AND_RESEARCH.md` | Aussie Rules Dynasties — dark-mode visual style audit and sports-sim research Feeds chapters: 3 (1), 6 (3). |
 | `docs/research/AI_DRAFT_AUDIT_2026-11-03.md` | Cited source. Feeds chapters: 4 (1). |
-| `docs/research/ANIMATION_PIPELINE_PROPOSAL.md` | Animation pipeline proposal: the two animation briefs on our sprite pipeline Feeds chapters: 6 (1). |
+| `docs/archive/research/ANIMATION_PIPELINE_PROPOSAL.md` | Animation pipeline proposal: the two animation briefs on our sprite pipeline Feeds chapters: 6 (1). |
 | `docs/research/COACH_ARC_CATALOGUE_2026-11-03.md` | Cited source. Feeds chapters: 5 (1). |
-| `docs/research/CUT_AUDIT_2026-11-03.md` | Cited source. Feeds chapters: 1 (2), 3 (2), 5 (1), 7 (3), 9 (1). |
+| `docs/archive/research/CUT_AUDIT_2026-11-03.md` | Cited source. Feeds chapters: 1 (2), 3 (2), 5 (1), 7 (3), 9 (1). |
 | `docs/research/DECISION_TRANSPARENCY_AUDIT_2026-10-18.md` | Cited source. Feeds chapters: 2 (1), 3 (11), 4 (2), 5 (2), 8 (1), 9 (1). |
 | `docs/research/DECISION_TRANSPARENCY_RULINGS_2026-11-03.md` | Cited source. Feeds chapters: 2 (1), 3 (7), 4 (3), 5 (4), 7 (2). |
 | `docs/research/FIGURE_PIPELINE_REVIEW_2026-10-10.md` | Figure pipeline review: is MPFB right for us? (2026-10-10) Feeds chapters: 6 (1). |
 | `docs/research/INDIGENOUS_GUERNSEY_AUDIT.md` | Sir Doug Nicholls Round guernseys: design audit and cultural guardrails Feeds chapters: 6 (1). |
 | `docs/research/INTERCEPT_EVIDENCE.md` | Intercept possessions by position: what the public record says (2026-10-06) Feeds chapters: 2 (1). |
-| `docs/research/LEVER_TRUTH_AUDIT.md` | Lever-truth audit (WIP, paused 2026-10-09 for ARD-M5-016) Feeds chapters: 2 (2). |
+| `docs/archive/research/LEVER_TRUTH_AUDIT.md` | Lever-truth audit (WIP, paused 2026-10-09 for ARD-M5-016) Feeds chapters: 2 (2). |
 | `docs/research/LIST_CHURN_AUDIT_2026-10-18.md` | Cited source. Feeds chapters: 4 (1). |
 | `docs/research/MATCH_SHAPE_AUDIT_2026-10-10.md` | Match shape audit: turnovers, contests and how chains start (2026-10-10) Feeds chapters: 2 (1). |
 | `docs/research/PC_UI_AUDIT_2026-10-10.md` | PC UI audit, 2026-10-10 Feeds chapters: 3 (2). |
-| `docs/research/ROLE_AUDIT_2026-10-14.md` | Role audit, 2026-10-14 Feeds chapters: 4 (1). |
+| `docs/archive/research/ROLE_AUDIT_2026-10-14.md` | Role audit, 2026-10-14 Feeds chapters: 4 (1). |
 | `docs/research/RPG006_STAFF_IDENTITY_AUDIT.md` | RPG-006 audit: what a coaching staff's character does today Feeds chapters: 5 (1). |
 | `docs/research/RPG_G1_INTERRUPTION_AUDIT.md` | G1 audit: how often the game asks the coach for something Feeds chapters: 5 (1). |
 | `docs/research/SEASON_FITNESS_AUDIT.md` | Season fitness audit (2026-10-11) Feeds chapters: 2 (1). |
-| `docs/research/SPORTS_MANAGEMENT_GENRE_COMPARISON_2026-10-18.md` | Genre comparison report with the director's decisions on it (2026-10-18). Feeds chapters: 2 (3), 5 (1), 6 (1), 7 (4), 8 (2), 9 (3). |
+| `docs/archive/research/SPORTS_MANAGEMENT_GENRE_COMPARISON_2026-10-18.md` | Genre comparison report with the director's decisions on it (2026-10-18). Feeds chapters: 2 (3), 5 (1), 6 (1), 7 (4), 8 (2), 9 (3). |
 | `docs/research/SPORTS_MANAGEMENT_PROPOSALS_PASS_2_2026-10-18.md` | Pass 2 proposals P-xx and the director's decisions on them. Feeds chapters: 2 (2), 3 (2), 4 (4), 5 (6), 6 (3), 7 (8), 8 (1), 9 (2). |
 | `docs/research/SYNERGY_UI_SURFACES.md` | Where the UI shows synergies and traits today Feeds chapters: 3 (1). |
-| `docs/research/TEST_SUITE_AUDIT_2026-10-18.md` | Test suite audit, 2026-10-18 Feeds chapters: 3 (2), 7 (2). |
+| `docs/archive/research/TEST_SUITE_AUDIT_2026-10-18.md` | Test suite audit, 2026-10-18 Feeds chapters: 3 (2), 7 (2). |
 | `docs/research/VISUAL_AUDIT_2026-10-10.md` | Visual audit: how Aussie Rules Dynasties looks today, and the plan to make it beautiful Feeds chapters: 3 (2), 4 (1), 6 (3), 7 (1). |
 | `docs/research/WEATHER_EVIDENCE.md` | How weather changes AFL football: evidence and conclusions (2026-10-06) Feeds chapters: 2 (1). |
 | `docs/research/draft_strategy_audit_2026-10-12.md` | Draft strategy audit: do AI clubs that build from scratch end up weaker than the real 2026 lists? Feeds chapters: 4 (1). |
@@ -2323,7 +2323,7 @@ Every source named in the chapters' records files (the `source:` field of each r
 | `docs/research/genre_evidence_2026-10-18/pass2_candidates_pc.md` | Pass 2 PC-genre candidates (C-PC-xx). Feeds chapters: 1 (2), 3 (7), 4 (5), 5 (9), 6 (3), 7 (4), 8 (4), 9 (4). |
 | `docs/research/genre_evidence_2026-10-18/player_sentiment_pc.md` | Player sentiment on PC/console sports management and coach sims (FM, OOTP, Motorsport Manager, PCM, FHM, ZenGM Feeds chapters: 2 (2), 5 (2), 8 (1), 9 (1). |
 | `docs/research/genre_evidence_2026-10-18/professional_polish_benchmarks.md` | Professional polish benchmarks for sports management / coach sims Feeds chapters: 3 (2), 6 (2). |
-| `docs/superpowers/plans/2026-10-18-release-1-0.md` | Aussie Rules Dynasties 1.0 Release Plan Feeds chapters: 1 (3), 2 (4), 3 (13), 4 (1), 5 (1), 6 (5), 7 (24), 8 (4), 9 (1). |
+| `docs/archive/superpowers/plans/2026-10-18-release-1-0.md` | Aussie Rules Dynasties 1.0 Release Plan Feeds chapters: 1 (3), 2 (4), 3 (13), 4 (1), 5 (1), 6 (5), 7 (24), 8 (4), 9 (1). |
 
 ### Memory notes, handoffs and backlog
 
@@ -2442,12 +2442,12 @@ Every open question from chapters 1 to 9 is collected here once. Each carries it
 4. Is polish goal 1 (player agency fine-tuning in matchups and rotation changes, "easily measurable") still open as written under the story-first order? Where do polish goals live, and do morale, board and press relationships exist in the sim? [1:9, 9:36]
 5. ANSWERED 2026-11-12 ("Add story, reorder"): the design bible's pillars now follow the 2026-11-03 order: story, a deep simulator, then approachable play with agency. Which wording on the game's ranking stands: ROADMAP 0.2 "game first, simulation second", the project description "equal importance", or the bible's agency pillar? (Note the 2026-11-03 order: story generator, deep simulator, approachable game.) [9:10]
 6. Is the README and DESIGN.md "auto-battler" framing still right, given the bible's active participation? [9:9]
-7. Which stands: ROADMAP 0.1 standing authority to pick up ready items and merge, or CLAUDE.md "a roadmap entry is not authorisation"? [9:8]
+7. Answered: 7.3 (and 7.S18: "A roadmap is context, not authorisation" replaced standing authority; the roadmap files are since removed). Which stands: ROADMAP 0.1 standing authority to pick up ready items and merge, or CLAUDE.md "a roadmap entry is not authorisation"? [9:8]
 8. Playtest gate 1.12 "Can I feel my decisions?" (proposed by the audit): adopt it, with pass defined as naming a decision that changed a visible contest over three matches, telling each match's story in three sentences including a player battle, and explaining a loss as personnel, opposition, decision or luck? [9:28]
 9. Which of the audit's ten biggest gaps goes first (coaching not visibly reacted to, match view identity, CareerSave.VERSION mismatch silently dropping a career, onboarding, pre-season behind a switch, clone figures, others)? Which goes first: the execution queue (ROADMAP 0.4.1 Season stats patch) or the visual sim reacting to coaching (ARD-M8-003 with M4-001/002/004)? How tightly is the visual sim tied to what the match sim did? [9:6, 9:7, 9:30]
 10. Which of P-01 to P-11 (beyond the 1.0 plan place), P-16, P-19, P-21, P-22 and P-24 does the director select? [9:31]
 11. May the "Sim the week" and ladder wording, and the pre-timeskip, press-dice and balance sign-off items recorded unassigned after the bible audit, be assigned? Which items in the director-question batch remain (#309 player form, #449, others)? [9:38, 9:39]
-12. Is the "Sim to finals" button (ARD-M1-007) gone with the "Play to Grand Final" cut, and should it be removed from the register? [7:17]
+12. Answered: 7.101 (and 7.S19: the "Sim to finals" button was cut with "Play to Grand Final" on 2026-11-03). Is the "Sim to finals" button (ARD-M1-007) gone with the "Play to Grand Final" cut, and should it be removed from the register? [7:17]
 
 ### D2. Release 1.0 and 1.1, platforms, price, licensing
 
@@ -2510,7 +2510,7 @@ Every open question from chapters 1 to 9 is collected here once. Each carries it
 58. ANSWERED 2026-11-10 (moves only): Flood behind the ball and Push numbers forward. Late-game centre ball-up: reduce to two mechanically distinct choices, and which? Is the centre ball-up scene on PC acceptable, and does the umpire's held ball no longer float? [2:9, 6:6]
 59. Coaches' votes (5-4-3-2-1): shall B6 be assigned? [2:11]
 60. PART ANSWERED 2026-11-12 ("Yes, every card"): every decision card gets a vignette; the live-speed window question stays open. Vignette coverage: shall every decision card get a vignette now (only the centre ball-up has one)? A live-speed window against "every decision needs a vignette" (C-MG-31): which wins? [2:12, 3:12]
-61. ANSWERED 2026-11-12 for the base game: a custom game plan, 1 strength and 1 cost (see "Custom game plan" at the end); the Club Forge builder stays unassigned. Own game plan builder (Q18) and the Club Forge plan builder: decide after drilling is played; do you want game-plan creation in the base game, a full builder for the Club Forge, or neither (stretch 1.x)? [2:13, 5:22]
+61. [Superseded 2026-11-15: custom game plans removed, a stretch goal for later (TODO row 158)] ANSWERED 2026-11-12 for the base game: a custom game plan, 1 strength and 1 cost (see "Custom game plan" at the end); the Club Forge builder stays unassigned. Own game plan builder (Q18) and the Club Forge plan builder: decide after drilling is played; do you want game-plan creation in the base game, a full builder for the Club Forge, or neither (stretch 1.x)? [2:13, 5:22]
 62. Solo versus dual ruck as a prep choice tied to player traits (M4 director addition): confirm it remains wanted and its status. Should any of the Ruck King / Extra Midfielder / Unicorn references become traits? Also deferred: tap vs mobile ruck, swingman, tall vs small defenders, unicorns. Wing marking travels with the player, not the position: change the rule? [2:14, 4:24, 9:27]
 63. Season fitness plan (Develop and manage costs -1.26 a game): may it stay as is for non-contenders? [2:17]
 64. Fixture shape and Pass 2 Q1/Q2 skips (P-30, P-35): confirm the skipped items stay skipped? [2:18]
@@ -2631,7 +2631,7 @@ Every open question from chapters 1 to 9 is collected here once. Each carries it
 - **A Forge club on real lists joins at once (2026-11-15).** Asked whether it joins a year later (after a season without you, as the Tasmania start does) or at once, he ruled: "option 2 with a stimulus package of increased salary to sign more free agents". On every real-lists start the Forge club plays the first season with every other club, on the new-club package: its state-league signings, the new club's extra early picks in the opening National Draft, and the sign-on money outside the salary cap, which also covers the free agents it signs. No approach year. The free-agent money is the Forge club's only: Tasmania and Canberra keep theirs for the rivals' players they sign in their approach year ("why? their situations are different"). Asked whether the free agents share the sign-on money its first-season signings of rivals' players use (in Legacy 2020 those used all of it), he ruled "Separate pool": the free agents have their own pool on the same terms ($5m, $3m at most in one season, then the taper) on top. Asked whether every club gets a free-agent window before season 1, he ruled "yes, should be the full off season". Which starts: "Real lists only": every real-lists start (Legacy included) opens its own off-season after the real moves and before the opening National Draft; a League redraft builds every list in its draft and has none (row 199).
 - **Canberra on every start (2026-12-02).** "i want canberra to be optional for EVERY era / the main consideration for this will be how it impacts drafts, if multiple clubs including Canberra are recieving draft packages at the same time then it will break the draft". Asked when Canberra join on a start other than their own, he chose "A: always 2030": every start on the year step (each Legacy season, today's league, the Tasmania start) asks "Canberra joins?"; Yes brings them in 2030 and you still start in the year you picked (a 1990 start meets them in your 41st season), No keeps them out for good. Today's real lists with Canberra no longer play 2027 to 2029 without you; this overrules that part of the earlier Canberra start and its warning. To coach Canberra, pick the 2030 start. Asked what happens when two new clubs' packages land in one draft (under A only the end-2029 draft: Canberra's first draft and Tasmania's later picks), he chose "Canberra keeps its picks": Canberra take exactly 1, 3, 5, 7, 9, 11 and 13, and Tasmania's later extra picks move to the next free pick (5 becomes 6, 9 becomes 10).
 - **Real 2027 lists (2026-12-02).** Shown the start step with its "After the draft" / "Before the draft" row: "i also want to remove this, and have this game mode just start with the 2027 lists, like it suggests it would", then "only league redraft and "real 2027 list" / 2026 is history, we can skip it", and, told "After the draft" still opened a draft of the leftovers: "this is confusing. there should be no draft AFTER the draft / just begin pre season with real life lists". The start offers two modes, "League redraft" and "Real 2027 lists". Real 2027 lists places the real 2026 National Draft with each club and starts the 2027 pre-season: no first off-season, no draft of the leftovers, no opening Rookie Draft. Prospects the real draft passed over stay in the draft pool for later drafts; a Forge prospect enters the 2027 class. The Tasmania (2028) and Canberra (2030) starts play their years without you from the same lists. This keeps the inherited start of ruling 92 (real end-of-2026 lists, the 2026 National Draft, first season 2027) and removes the timing row.
-- **Custom game plan (2026-11-12).** The game-plan traits are removed: "the 'game plan traits' are also not at all what I wanted when I prompted you. What you've implemented is a second gameplan, essentially, that stacks on top of the first one. Thats not what I asked for: I asked for a custom gameplan feature, where the player can create their own unique gameplan that impacts real stats in the matches. By picking from a list of unique positives and negatives from a list. I want you to remove the current implementation and reconfigure it around what I actually asked for." It is a plan of its own, chosen like any other plan, and neutral: "the game plan must not be able to directly counter another gameplan though. it must be more neutral like 'balanced' or more aptly, 'win contest'". It never counters another plan and no plan counters it. Asked how many picks, he chose "1 strength, 1 cost": the coach picks one strength and one cost from a list, each moving real match stats. Every club can run one (rival clubs build their own), and no pairing is better on the scoreboard. Supersedes the open "own game plan" questions (Q18, R40, 2.55). (TODO rows 158 and Custom plan)
+- **Custom game plan (2026-11-12).** [Superseded 2026-11-15: custom game plans removed, a stretch goal for later (TODO row 158)] The game-plan traits are removed: "the 'game plan traits' are also not at all what I wanted when I prompted you. What you've implemented is a second gameplan, essentially, that stacks on top of the first one. Thats not what I asked for: I asked for a custom gameplan feature, where the player can create their own unique gameplan that impacts real stats in the matches. By picking from a list of unique positives and negatives from a list. I want you to remove the current implementation and reconfigure it around what I actually asked for." It is a plan of its own, chosen like any other plan, and neutral: "the game plan must not be able to directly counter another gameplan though. it must be more neutral like 'balanced' or more aptly, 'win contest'". It never counters another plan and no plan counters it. Asked how many picks, he chose "1 strength, 1 cost": the coach picks one strength and one cost from a list, each moving real match stats. Every club can run one (rival clubs build their own), and no pairing is better on the scoreboard. Supersedes the open "own game plan" questions (Q18, R40, 2.55). (TODO rows 158 and Custom plan)
 - **Sim speed (2026-11-12).** Asked how to win back sim time, he chose "Speed up the engine"; on drift, "Inside AFL bands": an engine speed-up may shift stats only while every stat stays IN or NEAR the real AFL bands on `tools/balance.sh match 1000` paired. (TODO row 159; 8.Q20)
 - **Weather can change at a break (2026-11-12).** "Yes, at a break": weather may change at most once a match, announced at a break, and the forecast states the odds. Overrules the earlier "Not yet" (P-36). (TODO row 160; 2.Q1)
 - **Feed colours (2026-11-12).** He answered "not sure, you choose"; his 2026-11-10 ruling "your club's colour, not blue" (D6 74) stands; the question was asked again in error. Build: our goals in our club's colour (his 2026-11-10 ruling, not blue), goals against red, everything else grey. (TODO row 161; 3.Q8)

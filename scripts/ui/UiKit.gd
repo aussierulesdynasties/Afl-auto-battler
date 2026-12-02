@@ -2344,15 +2344,13 @@ const LADDER_NAME_INSET := 26
 
 
 static func ladder_specs(width: float, full: bool) -> Array:
+	# The club column stops at a name's width and the figures follow it, instead
+	# of the record sitting a screen away from its club (director, 2026-10-14),
+	# on a phone too (director, 2026-12-03: phones held to the 160 px row gap).
 	var specs: Array = [
 		{"key": "pos", "title": "#", "w": 26},
-		{"key": "club", "title": "Club", "expand": true},
+		{"key": "club", "title": "Club", "w": int(LADDER_CLUB_W), "left": true},
 	]
-	# Room to spare: the club column stops at a name's width and the figures follow
-	# it, instead of the record sitting a screen away from its club (director,
-	# 2026-10-14).
-	if width > 420.0:
-		specs[1] = {"key": "club", "title": "Club", "w": int(LADDER_CLUB_W), "left": true}
 	if width >= 640.0:
 		specs.append({"key": "p", "title": "P", "w": 28})
 		specs.append({"key": "w", "title": "W", "w": 28})

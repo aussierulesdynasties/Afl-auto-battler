@@ -70,7 +70,7 @@ ARD need not simulate every real tagging variant. M4-003 owns the attacking cost
 
 ### The current tired-star audit is a caution, not a completed solution
 
-At the repository checkpoint, [the tired-call audit](../TIRED_CALL_AUDIT_2026-10-05.md) is merged through [PR #230](https://github.com/gabebartolo-spec/Afl-auto-battler/pull/230). It reports 288 paired matches, with the gate firing in 252. Rest and Keep have similar sampled outputs because both paths can rotate and return the star. The break repeats the choice instead of explaining what followed; wording also needs attention.
+At the repository checkpoint, [the tired-call audit](../archive/TIRED_CALL_AUDIT_2026-10-05.md) is merged through [PR #230](https://github.com/gabebartolo-spec/Afl-auto-battler/pull/230). It reports 288 paired matches, with the gate firing in 252. Rest and Keep have similar sampled outputs because both paths can rotate and return the star. The break repeats the choice instead of explaining what followed; wording also needs attention.
 
 This is published project evidence, not a simulation run performed by this research. It does not prove the effect is zero in every circumstance. Nor does it establish enjoyment. The director has selected a meaningful Rest/Keep trade-off; measured behaviour and phone validation remain necessary. This records the director's chosen direction without inventing balance coefficients.
 

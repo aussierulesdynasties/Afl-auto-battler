@@ -1,6 +1,8 @@
 # Marvel Stadium: every open item (29 Nov 2026, updated 1 Dec 21:00 AEDT; project being archived by the person)
 
-Handoff for the next account: HANDOFF_2026-12-01.md in this folder.
+Handoff for the next account: [MARVEL_HANDOFF_2026-12-01.md](MARVEL_HANDOFF_2026-12-01.md) in this folder.
+
+Not in this repo: LIGHTING_REVIEW.md, refs/, gate_refs/, fit/piles_from_sat.py and the boards named below live in the project files folder `marvel-complete/`; review frames (pcNN, archive round19/...) live in the private review archive.
 
 Sources: 3D 1.0 release plan (Marvel row), round 18 NOTES "Still open", the outside audit (audits/stadium_fault_audit_2026-11-28.md), DECISIONS.md, the Stadium DONE List (no faults written there yet), Marvel memory notes. Round 18 is merged and published (main f17bb2730).
 
@@ -52,7 +54,7 @@ Sources: 3D 1.0 release plan (Marvel row), round 18 NOTES "Still open", the outs
 
 | D6 update | 30 Nov, PR #2400 (PC checks 4-6, archive round19/pc_final4-6) | DONE: lip and fascia-seam dashes (cause: Godot's 16-bit vertex compression on km-wide atlas surfaces; compression off for landmarks and gates), underside 103,33,31, red ratio 0.68/0.26/0.25 vs photo 0.67/0.28/0.26, frames 2.8 m / 0.13 m, STADIUM rail and grey returns, the dark bar across the glass (podium roof edge poking through the leaning glass), straight lines across the glass removed. LEFT: the glass is flat dark blue where the photo's reflects the sky and the curved balconies inside (needs a reflection treatment, not a texture tweak); grey returns on the M's slanted strokes read as short stepped slivers at a 12 degree zoom (real 3D returns, aliased); 14 single-pixel dark specks on the fascia's top edge on the mobile renderer only |
 
-## E. Lighting (added 1 Dec; full detail in LIGHTING_REVIEW.md "Still open")
+## E. Lighting (added 1 Dec; full detail in LIGHTING_REVIEW.md "Still open", in the project files folder `marvel-complete/`, not in this repo)
 | # | Item | State |
 |---|------|-------|
 | E1 | Wet paving: true mirror reflections of columns, glass and signs | Open: needs a cheap mirror pass on the Mobile renderer |

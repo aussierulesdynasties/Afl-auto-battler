@@ -37,6 +37,7 @@ Every check fails open: if git or the network errors, the tool call goes ahead.
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -51,6 +52,7 @@ WATCH_TOOLS = {
     "mcp__claude-code-remote__subscribe_pr_activity",
     "mcp__claude-code-remote__send_later",
     "mcp__claude-code-remote__create_trigger",
+    "mcp__ccd_pr__set_monitor",  # the desktop app's PR monitor, for local sessions
     "ScheduleWakeup",
     "CronCreate",
     "Monitor",
@@ -59,6 +61,17 @@ WATCH_BASH_RE = re.compile(r"\bgh\s+(run\s+watch|pr\s+checks\b[^\n]*--watch)")
 MERGED_TOOLS = {"mcp__github__merge_pull_request"}
 CANCEL_RE = re.compile(r"\bgh\s+run\s+cancel\s+(\d+)|actions/runs/(\d+)/(?:force-)?cancel\b")
 REPO = "aussierulesdynasties/Afl-auto-battler"
+
+
+def gh(*args, timeout=30):
+    """Run gh. Found by full path, so a gh.cmd/.bat on a Windows PATH works too (CreateProcess finds
+    only .exe); a batch file gets every argument quoted, because cmd.exe splits an unquoted & and the
+    api paths carry ?a=1&b=2."""
+    exe = shutil.which("gh") or "gh"
+    cmd = [exe, *args]
+    if exe.lower().endswith((".cmd", ".bat")):
+        cmd = " ".join('"' + a.replace('"', '""') + '"' for a in cmd)
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
 
 
 def git(cwd, *args, timeout=GIT_TIMEOUT):
@@ -86,7 +99,7 @@ def merge_conflicts(cwd, base, head):
 
 def gh_json(path):
     try:
-        r = subprocess.run(["gh", "api", path], capture_output=True, text=True, timeout=30)
+        r = gh("api", path)
         return json.loads(r.stdout) if r.returncode == 0 else None
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return None
@@ -210,8 +223,7 @@ def check_push(cwd, command):
 def run_event(run_id, repo):
     """(event, head_branch) of an Actions run, or None when gh can't read it."""
     try:
-        r = subprocess.run(["gh", "api", f"repos/{repo}/actions/runs/{run_id}", "--jq",
-                            '.event + " " + .head_branch'], capture_output=True, text=True, timeout=30)
+        r = gh("api", f"repos/{repo}/actions/runs/{run_id}", "--jq", '.event + " " + .head_branch')
     except (OSError, subprocess.TimeoutExpired):
         return None
     parts = r.stdout.split()
@@ -306,8 +318,9 @@ def stop(data):
     print(json.dumps({"decision": "block", "reason":
         "You pushed, and nothing will wake you when CI finishes, so a red run would sit unnoticed "
         "until the director asks. Before ending the turn: subscribe to the PR's activity "
-        "(mcp__claude-code-remote__subscribe_pr_activity, load it with ToolSearch), or schedule a "
-        "check-in, or watch the run (`gh pr checks <n> --watch`). If the push has no PR and no CI, "
+        "(cloud: mcp__claude-code-remote__subscribe_pr_activity; desktop app: mcp__ccd_pr__set_monitor; "
+        "load it with ToolSearch), or schedule a check-in, or watch the run "
+        "(`gh pr checks <n> --watch`). If the push has no PR and no CI, "
         "say so and end the turn. (.claude/hooks/pr_guard.py)"}))
 
 

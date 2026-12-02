@@ -12,7 +12,7 @@ Three channels, one version for all. The page is free.
 
 ```bash
 python3 -I tools/bump_version.py      # its own PR, merged first
-tools/export_builds.sh windows android web
+GO="<the director's exact words>" tools/export_builds.sh windows android web   # the rule_guard hook refuses it without his go
 V="$(cat builds/version.txt)"   # <version>-<sha7>, written by the export
 B=~/tools/butler/butler.exe
 $B push builds/web     aussierulesdynasties/aussie-rules-dynasties:html5   --userversion "$V"
@@ -49,8 +49,8 @@ The project already exists. These are what its Edit page should show:
 
 ## 4. Testers
 
-- Open the link, press Run game, wait for the loading bar (the first load downloads about 25 MB;
-  later visits are cached).
+- Open the link, press Run game, wait for the loading bar (the first load downloads the whole game:
+  the Web build workflow's summary shows each file's size; later visits are cached).
 - Saves live in the browser (IndexedDB): they survive a refresh and a closed tab, but only on the
   same browser and device, and clearing site data erases them. Private/incognito windows lose them
   when closed. Tell testers.
@@ -74,7 +74,7 @@ For the director, since iOS Safari and real-device speed are the two things nobo
 5. Play a live match: tap Ball it up, watch the oval, use a quarter-time break. Is it smooth, or
    does it stutter? Tell us the phone model if it does.
 6. Is there sound after your first tap? (iOS needs that first tap; check the silent switch too.)
-7. Turn the phone sideways and back. The layout should change with it and keep your place.
+7. Turn the phone sideways and back. The game plays portrait only: it should stay upright and keep your place.
 8. Use the phone's Back (Android gesture or browser Back). It should take you one screen back in
    the game and never leave the page. (Leaving the game from the main menu is the browser's own
    tab or home button.)

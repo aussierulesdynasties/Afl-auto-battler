@@ -2297,7 +2297,7 @@ func _marking_free(side: int, attacker, defender) -> Dictionary:
 
 ## The free that ends a chain on a clanger used to be one generic "General
 ## infringement". Its rate is unchanged; what it was for now follows where the
-## chain was (ARD-M3-007, docs/FREE_KICKS_2026-10-06.md):
+## chain was (ARD-M3-007, docs/archive/FREE_KICKS_2026-10-06.md):
 ##  - a chain that began at a ball-up: often the ruck contest itself - one ruck
 ##    held or blocked the other, paid at the stoppage, ruck to ruck;
 ##  - the ball in the receiving side's forward 50: often a forward held or

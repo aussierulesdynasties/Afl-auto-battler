@@ -124,8 +124,8 @@ while taking about two thirds of the edge away.
 - Drafted leagues: 16 × 3 seasons, all-AI (seeds 101–116) and board (201–216).
 - Career first seasons: 8 each.
 
-Before is [league_balance_baseline.md](league_balance_baseline.md). After is
-[league_balance_after_club_eval.md](league_balance_after_club_eval.md).
+Before is [league_balance_baseline.md](archive/league_balance_baseline.md). After is
+[league_balance_after_club_eval.md](archive/league_balance_after_club_eval.md).
 
 | Measure | All-AI before | All-AI after | Board (human) before | Board after | Board, AI clubs only before → after | Target |
 |---|---|---|---|---|---|---|

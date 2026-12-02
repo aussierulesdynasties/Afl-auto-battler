@@ -4,7 +4,8 @@ const Ovr := preload("res://tests/ovr.gd")
 ## is inactive before its entry year (no fixtures, ladder, draft or selection
 ## presence) and a normal active club from it - including odd-club fixtures,
 ## the generated debut list, season transitions and saves.
-## Run through tests/run_expansion_tests.gd.
+## Run through tests/run_expansion_tests.gd, run_expansion_2_tests.gd and
+## run_expansion_3_tests.gd: one part each.
 
 var failures: Array[String] = []
 var checks := 0
@@ -13,35 +14,39 @@ var checks := 0
 ## league each run.
 const SUITE_SEED := 2027
 
+## The suite runs as three suites of about 150 s on CI, not one of 455 s that
+## no shard could hold (CI audit, 2 Dec 2026). Each part runs its functions in
+## this order, from the same seeded start; the 2027-2030 career's steps stay
+## together in part one because each starts where the last one left it.
+const PARTS := [
+	# 1: the entry rules, the fixture builder and one career from 2027 to 2030.
+	["_test_entry_gates", "_test_fair_fixture", "_test_return_spacing", "_test_saved_fixture_kept",
+		"_test_2026_baseline", "_test_rollover_to_2028", "_test_2028_season_runs",
+		"_test_rollover_to_2030", "_test_save_load_across_expansion", "_test_expansion_ceilings",
+		"_test_expansion_entry_history", "_test_club_count_defaults"],
+	# 2: real 2026 lists played without you to 2030, then on into 2031.
+	["_test_real_lists_play_to_2030"],
+	# 3: a created club, League redrafts, and Tasmania taken in 2028.
+	["_test_created_club_rules", "_test_created_club_career", "_test_redraft_new_clubs_join_later",
+		"_test_redraft_tasmania_2028", "_test_redraft_entry_saved", "_test_real_lists_tasmania_2028"],
+]
 
-func run() -> void:
+
+func run(part := 1) -> void:
 	failures.clear()
 	checks = 0
 	GameState.replay_seed = SUITE_SEED
 	GameDB.reload()
-	_t("_test_entry_gates")
-	_t("_test_fair_fixture")
-	_t("_test_return_spacing")
-	_t("_test_saved_fixture_kept")
-	_t("_test_2026_baseline")
-	_t("_test_rollover_to_2028")
-	_t("_test_2028_season_runs")
-	_t("_test_rollover_to_2030")
-	_t("_test_save_load_across_expansion")
-	_t("_test_expansion_ceilings")
-	_t("_test_expansion_entry_history")
-	_t("_test_created_club_rules")
-	_t("_test_created_club_career")
-	_t("_test_club_count_defaults")
-	_t("_test_redraft_new_clubs_join_later")
-	_t("_test_redraft_tasmania_2028")
-	_t("_test_redraft_entry_saved")
-	_t("_test_real_lists_play_to_2030")
-	_t("_test_real_lists_tasmania_2028")
+	for test in PARTS[part - 1]:
+		_t(test)
 	GameState.reset()
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
-	print(Ran.line("Expansion", self))
+	var elsewhere := []
+	for i in PARTS.size():
+		if i != part - 1:
+			elsewhere.append_array(PARTS[i])
+	print(Ran.line("Expansion" if part == 1 else "Expansion part %d" % part, self, [], elsewhere))
 
 
 func _check(condition: bool, message: String) -> void:

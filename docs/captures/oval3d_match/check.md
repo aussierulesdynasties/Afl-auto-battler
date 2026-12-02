@@ -14,9 +14,9 @@ Captured with tools/visual/capture_match3d.gd: a 1080x2400 window, Fremantle v G
 - ground lines: PASS - the boundary, 50 m arcs, centre square and goal squares are white and unbroken
 
 ## Seams
-- carrier, ball between the hands, legs clear of the ring: PASS - C:/Users/DANTE/Documents/GitHub/Afl-auto-battler/.claude/worktrees/game-visuals-feasibility-a3eeac/docs/captures/oval3d_match/crop_pack.png
-- goal end from the high camera: PASS - C:/Users/DANTE/Documents/GitHub/Afl-auto-battler/.claude/worktrees/game-visuals-feasibility-a3eeac/docs/captures/oval3d_match/crop_goal_end.png
-- two players at game size, guernsey numbers and shorts: PASS - C:/Users/DANTE/Documents/GitHub/Afl-auto-battler/.claude/worktrees/game-visuals-feasibility-a3eeac/docs/captures/oval3d_match/crop_pair.png
+- carrier, ball between the hands, legs clear of the ring: PASS - [crop_pack.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/oval3d_match/crop_pack.png)
+- goal end from the high camera: PASS - [crop_goal_end.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/oval3d_match/crop_goal_end.png)
+- two players at game size, guernsey numbers and shorts: PASS - [crop_pair.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/oval3d_match/crop_pair.png)
 
 ## Not in the 3D view yet
 The flat oval's overlays are missing from the 3D view: the caption over a scorer, the press zones, the marks on the ground, the role labels, and the long-press tips. The match plays the same either way.

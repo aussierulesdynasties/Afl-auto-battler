@@ -1,4 +1,4 @@
-# boots_close.png self-check (row 197, real boots on the 3D footballer)
+# [boots_close.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/oval3d_boots/boots_close.png) self-check (row 197, real boots on the 3D footballer)
 
 ## Objects
 - boots: PASS - a black low-cut boot on every foot, toes and heel closed, no bare foot or toes showing

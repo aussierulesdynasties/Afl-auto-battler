@@ -12,17 +12,17 @@
 # balance, league_balance and calibration are planned last because most pull
 # requests skip them.
 # --- plan ---
-# From main run 45912003397 (2026-11-27), 147 suites, by tools/plan_ci_shards.py --shards 12.
-# Pull-request suite seconds per shard: 638 643 643 638 642 642 638 642 642 638 638 637
-1: career_ui_2 legacy_2010_long promises scroll tipping international text_size traitlink scouting_list balance
-2: career_ui rookie_list save_release match_marks club_decks injuries player_condition awards_count league_news back_carries family player_looks
-3: expansion medical_panel contracts matchday_breaks onboarding_walk legacy_start_2020 big_call chronology legacy_lore gather_round kick_range state_leagues_data
-4: crowd coach_of_year draft_ui legacy_2020_long relations_ui finals merger_cut weekly_checklist real_fixture premiership set_shots calibration
-5: club intake dataset legacy_2000_long preseason premade_history selection draft midseason_draft assets remembered mid_intercepts attributes
-6: picture_truth achievements intake_ui first_visit_intro match_motion workload ui_motion match_flow coaches career_highs key_duels nameink contrast
-7: matchup almanac nav_economy era_rules list_turnover story_culture clublink pressure coach_effects state_leagues_gamedb archetypes newsfront
-8: expansion_package match_story load_flair era_money match_game roles ai league_stories milestones ground_seats coach_pathway temperament international_dealt
-9: papers legacy_2010 recruit_undo coach_arcs matchday break_talks coach_market rival_read team_familiarity year_events combine_screen era_football international_tap
-10: practice score_clock trainrep career match_visual own_prospect league fitness sir_doug_round calls planpane ratings
-11: decision_scenes season_rules stats form_marks legacy_rollover story plays_like predraft_card namelink goal_run_moves potential weather_look
-12: rowgap training plan_know back_nav legacy_players save awards keyboard legacy_2000 career_tale second_tier bonds league_balance
+# From main run 46885406900 (2026-12-03), 155 suites, by tools/plan_ci_shards.py --shards 12.
+# Pull-request suite seconds per shard: 911 911 906 911 907 906 907 906 906 907 907 906
+1: career_ui_2 ai roles legacy_rollover selection chronology goal_run_moves ground_seats gather_round scouting_list international_dealt
+2: career_ui rookie_list dataset plays_like legacy_2010_long story league_news relations_wiring coach_effects nameink bonds contrast
+3: club nav_economy first_visit_intro form_marks pressure legacy_players tipping big_call coaches planpane remembered council league_balance
+4: match_story picture_truth season_rules load_flair draft legacy_2020_long story_culture midseason_draft rival_read back_carries archetypes coach_pathway player_looks
+5: matchup recruit_undo stats draft_ui break_talks contracts match_visual fitness text_size namelink second_tier mid_intercepts orbit
+6: crowd papers legacy_2010 plan_know match_marks merger_cut matchday international weekly_checklist sir_doug_round premiership state_leagues_gamedb set_shots balance
+7: expansion_package factions achievements workload premade_history finals matchday_breaks predraft_card keyboard awards_count traitlink family newsfront
+8: intake ambitions expansion_2 expansion awards league preseason legacy_2000 promises team_familiarity calls temperament state_leagues_data calibration
+9: era_rules intake_ui practice onboarding_walk scroll back_nav list_turnover save_release real_fixture career_tale combine_screen potential attributes
+10: decision_scenes coach_of_year era_money trainrep injuries career match_game league_stories assets year_events legacy_lore era_football ratings
+11: training rowgap medical_panel own_prospect legacy_start_2020 legacy_2000_long save player_condition coach_market career_highs opinion key_duels weather_look
+12: almanac expansion_3 club_decks score_clock ui_motion coach_arcs match_motion clublink match_flow milestones relations_ui international_tap kick_range

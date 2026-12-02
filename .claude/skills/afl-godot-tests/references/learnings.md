@@ -5,7 +5,7 @@ problem, a recurring failure whose fix was verified (test, capture or green CI a
 change that measurably saved time. Each entry: `## YYYY-MM-DD · topic`, then **Finding**,
 **Evidence** (PR, commit, run id or capture path) and **Lesson**. No hunches or untested ideas.
 If a finding contradicts SKILL.md, correct SKILL.md instead of appending; mark an entry "promoted"
-once it is in SKILL.md. General lessons belong in the general skill in ~/.claude/skills too.
+once it is in SKILL.md. General lessons belong in the claude-kit repo.
 
 ## 2026-10-18 · a test runner that names a class reaching an autoload hangs the suite to the 900 s timeout
 **Finding:** three PRs in one night went red the same way. A test script referred to a class by its `class_name`
@@ -29,7 +29,7 @@ lucky run"), and the truncations that did happen were caught by the script-error
 2026-10-18 #810 (+33) and #806 (+51) both counted the same 31 checks: main went red at 7,870 against a
 7,901 floor and every open PR failed until hotfix #822. A floor also cannot be set "from the test code"
 in a loop suite (156 call sites in `test_draft.gd` make 7,901 checks).
-**Evidence:** test suite audit 2026-10-18 section 4 (`docs/research/TEST_SUITE_AUDIT_2026-10-18.md`,
+**Evidence:** test suite audit 2026-10-18 section 4 (`docs/archive/research/TEST_SUITE_AUDIT_2026-10-18.md`,
 approved by the director); the replacement, branch `claude/function-count-not-floors`: every suite calls
 its tests through `tests/functions_ran.gd`, and `tools/test_run_tests.sh` proves a fixture with an
 uncalled `_test_x` and one with a check-less test both fail by name.

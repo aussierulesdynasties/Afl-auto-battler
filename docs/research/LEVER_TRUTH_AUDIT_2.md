@@ -1,6 +1,6 @@
 # Lever-truth audit, part 2: contracts, trades, the draft and scouting
 
-ROADMAP §0.4.1 item 2: every gameplay lever must work and its copy must tell the truth. Part 1 (training, plans, tags, projects) is `LEVER_TRUTH_AUDIT.md`. This part covers the off-season levers. **Findings only: nothing here changes a rule.**
+ROADMAP §0.4.1 item 2: every gameplay lever must work and its copy must tell the truth. Part 1 (training, plans, tags, projects) is `docs/archive/research/LEVER_TRUTH_AUDIT.md`. This part covers the off-season levers. **Findings only: nothing here changes a rule.**
 
 ## Method
 
