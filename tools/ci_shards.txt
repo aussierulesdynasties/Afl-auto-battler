@@ -12,17 +12,17 @@
 # balance, league_balance and calibration are planned last because most pull
 # requests skip them.
 # --- plan ---
-# From main run 46914116215 (2026-12-03), 161 suites, by tools/plan_ci_shards.py --shards 12.
-# Pull-request suite seconds per shard: 1058 1057 1052 1052 1053 1052 1052 1053 1053 1052 1053 1057
-1: expansion_package legacy_2010 achievements merger_cut career legacy_rollover pressure rival_read milestones text_size archetypes contrast ratings
-2: club career_ui_5 legacy_start_2020 plan_know awards legacy_2010_long story roles weekly_checklist sir_doug_round potential relations_ui council state_leagues_data
-3: era_money rookie_list expansion_2 ambitions premade_history legacy_2000_long matchday predraft_card career_tale big_call career_highs gather_round attributes league_balance
-4: intake_ui medical_panel trainrep dataset scroll ui_motion matchday_breaks real_fixture match_flow coaches full_route orbit international_dealt balance
-5: intake picture_truth coach_of_year own_prospect international contracts match_visual player_condition assets promises temperament coach_pathway family
-6: decision_scenes career_ui_3 crowd plays_like stats coach_arcs list_turnover chronology league_stories ground_seats traitlink mid_intercepts kick_range calibration
-7: expansion load_flair practice almanac ai break_talks legacy_2020_long story_culture coach_market opinion planpane era_football scouting_list
-8: match_story career_ui_4 workload career_ui_6 injuries draft preseason fitness team_familiarity midseason_draft key_duels combine_screen international_tap
-9: recruit_undo first_visit_intro club_decks papers onboarding_walk save_release match_game league_news keyboard calls back_carries legacy_lore state_leagues_gamedb
-10: career_ui_7 career_ui season_rules nav_economy form_marks match_marks save selection namelink awards_count goal_run_moves remembered set_shots
-11: matchup training rowgap league draft_ui clublink match_motion legacy_2000 tipping coach_effects second_tier newsfront weather_look
-12: era_rules expansion_3 career_ui_2 factions score_clock back_nav legacy_players finals relations_wiring year_events nameink premiership bonds player_looks
+# From main run 46914116215 (2026-12-03), 163 suites, by tools/plan_ci_shards.py --shards 12.
+# Pull-request suite seconds per shard: 1054 1054 1054 1054 1058 1058 1057 1052 1053 1052 1052 1057
+1: club career_ui_5 legacy_start_2020 ambitions premade_history legacy_2000_long save selection rival_read year_events potential legacy_lore family
+2: era_money rookie_list expansion_2 papers international contracts preseason fitness relations_wiring sir_doug_round planpane coach_pathway international_tap
+3: intake_ui expansion_package_3 workload league score_clock career legacy_2020_long story_culture league_stories big_call text_size remembered state_leagues_gamedb
+4: intake medical_panel legacy_2010 career_ui_6 onboarding_walk coach_arcs list_turnover chronology match_flow promises key_duels newsfront weather_look
+5: decision_scenes picture_truth trainrep expansion_package_2 merger_cut clublink match_game league_news roles milestones temperament combine_screen bonds player_looks
+6: expansion career_ui_3 season_rules nav_economy stats break_talks legacy_players finals assets coaches career_highs era_football contrast ratings
+7: match_story load_flair rowgap plays_like draft_ui match_marks matchday_breaks real_fixture namelink midseason_draft full_route gather_round council state_leagues_data
+8: recruit_undo expansion_package practice almanac ai draft match_visual player_condition career_tale coach_market traitlink orbit kick_range league_balance
+9: career_ui_7 career_ui_4 coach_of_year own_prospect scroll save_release legacy_rollover pressure team_familiarity awards_count goal_run_moves mid_intercepts archetypes
+10: matchup first_visit_intro club_decks dataset form_marks ui_motion match_motion legacy_2000 tipping calls back_carries premiership scouting_list balance
+11: era_rules career_ui career_ui_2 factions plan_know awards matchday predraft_card keyboard opinion nameink second_tier set_shots calibration
+12: expansion_3 training crowd achievements injuries back_nav legacy_2010_long story weekly_checklist ground_seats coach_effects relations_ui attributes international_dealt
