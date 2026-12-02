@@ -110,27 +110,52 @@ func _test_no_one_in_range_falls_back() -> void:
 ## (Season.match_sim) are both a MatchSim; given the same state and seed the
 ## one kick_receiver gives the same receiver, and whole matches play the same.
 func _test_paths_pick_the_same_receiver() -> void:
-	var watched := _sim("BRL", "ESS", 77)
-	var simmed := _sim("BRL", "ESS", 77)
+	GameState.replay_seed = 77
+	GameState.reset()
+	GameState.start_season("BRL", GameDB.club_list("BRL"))
+	_check(GameState.prepare_interactive_match(), "a watched match is prepared")
+	if GameState.pending_sim == null:
+		return
+	var pair := _both_paths()
+	var watched: MatchSim = pair[0]
+	var simmed: MatchSim = pair[1]
 	var k := _kicker(watched, "MID", 65.0)
+	_check(not k.is_empty(), "the watched side has a midfielder on the ground")
 	for i in range(200):
 		var fp := -60.0 + float(i % 12) * 10.0
 		var a = watched.kick_receiver(0, fp, fp + 15.0, k)
 		var b = simmed.kick_receiver(0, fp, fp + 15.0, k)
-		_check(str(a["id"]) == str(b["id"]), "paths differ at pick %d" % i)
+		_check(a != null and b != null and str(a["id"]) == str(b["id"]), "paths differ at pick %d" % i)
 		if failures.size() > 0:
 			return
-	var ra := _sim("BRL", "ESS", 78).run()
-	var rb := _sim("BRL", "ESS", 78).run()
+	pair = _both_paths()
+	var ra: Dictionary = (pair[0] as MatchSim).run()
+	var rb: Dictionary = (pair[1] as MatchSim).run()
 	var ea: Array = ra["events"]
 	var eb: Array = rb["events"]
-	_check(ea.size() == eb.size(), "same seed, different event counts")
+	_check(ea.size() > 0 and ea.size() == eb.size(), "watched and Season paths play different event counts (%d v %d)" % [ea.size(), eb.size()])
 	var same := true
 	for i in range(mini(ea.size(), eb.size())):
 		if str(ea[i].get("player_id", "")) != str(eb[i].get("player_id", "")):
 			same = false
 			break
-	_check(same, "same seed, different actors")
+	_check(same, "watched and Season paths play different actors from the same seed")
+
+
+## The watched match as GameState builds it (_build_pending_sim) and the same
+## fixture, seed, home ground, weather and your game plan through Season.match_sim.
+func _both_paths() -> Array:
+	GameState._build_pending_sim()
+	var watched: MatchSim = GameState.pending_sim
+	var build: Dictionary = GameState._pending_build
+	var simmed: MatchSim = GameState.season.match_sim(str(GameState.pending_match["home"]),
+			str(GameState.pending_match["away"]), int(build["seed"]), build["at_home"],
+			bool(build["finals"]), build["weather"])
+	simmed.extra_time_allowed = watched.extra_time_allowed
+	simmed.moment_side = watched.moment_side
+	simmed.always_offer_bounce = watched.always_offer_bounce
+	simmed.set_tactics(watched.moment_side, {"gameplan": GameState.club_plan})
+	return [watched, simmed]
 
 
 ## Realistic AFL scores; prints the average.

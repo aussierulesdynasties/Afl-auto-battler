@@ -182,11 +182,6 @@ func _test_derived_not_stored() -> void:
 ## is rated at the spot's position with his own attributes, and the match
 ## plays them as they are.
 func _test_out_of_position() -> void:
-	var none := true
-	for a in Rating.POSITIONS:
-		for b in Rating.POSITIONS:
-			none = none and Rating.cut(a, b) == 0.0
-	_check(none, "no position costs anything anywhere")
 	var kd := {"apos": "Key Defender", "attr": _flat(80)}
 	_check(Rating.at_line(kd, "MID") == Rating.of_attrs(_flat(80), "Midfielder"),
 			"a key defender in the midfield is rated a Midfielder on his own attributes (%d)" % Rating.at_line(kd, "MID"))

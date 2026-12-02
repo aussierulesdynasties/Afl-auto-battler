@@ -72,7 +72,9 @@ func _run() -> void:
 ## Every trait and synergy has a name that can be tapped and words that explain it.
 func _test_words() -> void:
 	var all: Dictionary = _tl.names()
-	var want := Traits.DEFS.size() + Traits.SYNERGIES.size() + Traits.EARNED.size() + 1
+	# Counted by hand in Traits.gd: 26 traits (DEFS), 6 synergies, 2 earned (Unicorn,
+	# Fine Wine) and the wet-weather player.
+	var want := 35
 	_check(all.size() == want, "every trait and synergy is a tappable name (%d of %d)" % [all.size(), want])
 	for shown in all:
 		var key := str(all[shown])

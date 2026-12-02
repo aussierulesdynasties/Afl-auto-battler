@@ -97,6 +97,10 @@ func _test_closer_set_shot_converts_more() -> void:
 	sim.shot_rng.seed = 4242
 	var picked := {}
 	var exact := true
+	# By hand: at the reference shot (goal_p = SET_REF) a band's chance is its
+	# own AFL rate (acc * SET_REF / SET_REF), at its own distance.
+	var want_goal := {"close": 0.85, "front": 0.71, "angle": 0.54, "pocket": 0.605, "long": 0.33}
+	var want_metres := {"close": 25.0, "front": 35.0, "angle": 45.0, "pocket": 15.0, "long": 55.0}
 	for i in range(4000):
 		var split: Dictionary = sim._set_shot_split(MatchSim.SET_REF, 0.2)
 		var band: Dictionary = split["band"]
@@ -104,8 +108,8 @@ func _test_closer_set_shot_converts_more() -> void:
 			continue
 		var key := str(band["key"])
 		picked[key] = int(picked.get(key, 0)) + 1
-		exact = exact and is_equal_approx(float(split["goal"]), float(by[key])) \
-				and is_equal_approx(float(band["metres"]), float(metres[key]))
+		exact = exact and is_equal_approx(float(split["goal"]), float(want_goal.get(key, -1.0))) \
+				and is_equal_approx(float(band["metres"]), float(want_metres.get(key, -1.0)))
 	_check(picked.size() == MatchSim.SET_BANDS_ON.size(), "Every band is kicked from (%s)" % str(picked))
 	_check(exact, "A set shot from a band is rolled at that band's chance and distance")
 

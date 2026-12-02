@@ -3322,6 +3322,11 @@ func _test_trade_market() -> void:
 	var lines: Array = GameState.season_wrap.get("trades", [])
 	var told := lines.any(func(l): return str(l).begins_with("You turned down"))
 	_check(told and lines.size() >= 1 + deals.size(), "The pre-season wrap tells the trade period: %s" % str(lines))
+	var wrap_ok := true
+	for row in (GameState.season_wrap.get("ins", []) as Array) + (GameState.season_wrap.get("outs", []) as Array):
+		wrap_ok = wrap_ok and not str(row["id"]).begins_with("pick:")
+	_check(wrap_ok and (GameState.season_wrap.get("outs", []) as Array).size() > 0,
+			"The pre-season wrap lists the players who came and went, not the picks")
 
 
 ## Where a pick came from (P-46): every pick the club holds says how it was
@@ -3572,11 +3577,6 @@ func _offers_genuine(offers: Array, prospects: Dictionary) -> bool:
 				priced = float(bid[1])
 		ok = ok and priced > 0.0 and priced <= most
 	return ok
-	var wrap_ok := true
-	for row in (GameState.season_wrap.get("ins", []) as Array) + (GameState.season_wrap.get("outs", []) as Array):
-		wrap_ok = wrap_ok and not str(row["id"]).begins_with("pick:")
-	_check(wrap_ok and (GameState.season_wrap.get("outs", []) as Array).size() > 0,
-			"The pre-season wrap lists the players who came and went, not the picks")
 
 
 ## Money a player reads is compact AFL money ($970k, $1.12m), never a raw

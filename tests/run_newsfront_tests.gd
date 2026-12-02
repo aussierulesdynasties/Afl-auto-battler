@@ -247,14 +247,14 @@ func _test_page() -> void:
 		if (lb as Label).text.contains(melp) and (lb as Label).text.contains("suspended"):
 			mro_row = lb
 	# A lead sits on its club's tinted panel, where the red is lifted to read (row 109).
-	var in_lead := false
-	var up: Node = mro_row
-	while up != null and up != b2:
-		in_lead = in_lead or up.name == "Lead"
-		up = up.get_parent()
-	var mel_red: Color = _ui.club_ink("MEL", _nf._wash("MEL")) if in_lead else _ui.club_ink("MEL")
-	_check(mro_row != null and mro_row.get_theme_color("font_color") == mel_red
-			and mel_red != _ui.TEXT, "A red club's player is in the club's red, not plain white")
+	# Lifting keeps the ink's hue (UiKit._lift_on). Melbourne's picked ink is #F03C4A
+	# (UiKit.CLUB_INKS): r 240, g 60, b 74, so its hue is 360 - (74 - 60) / (240 - 60) x 60
+	# = 355.33 degrees, saturation 180 / 240 = 0.75; a lift on either surface takes at
+	# most a few 0.02 steps off that, so it stays above the 0.45 a red reads at
+	# (UiKit.club_name_colour), whether the row is in the lead or not.
+	var mel_ink: Color = mro_row.get_theme_color("font_color") if mro_row != null else _ui.TEXT
+	_check(mro_row != null and absf(mel_ink.h * 360.0 - 355.33) < 0.5 and mel_ink.s > 0.45
+			and mel_ink != _ui.TEXT, "A red club's player is in the club's red, not plain white (hue %.2f, sat %.2f)" % [mel_ink.h * 360.0, mel_ink.s])
 	b2.queue_free()
 
 

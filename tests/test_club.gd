@@ -907,8 +907,10 @@ func _test_team_form() -> void:
 	_check(res == ["W", "L", "D", "W", "L", "W"], "GEE's own results, in order (%s)" % str(res))
 	_check(res.size() == 6, "Six rounds give six results (%d)" % res.size())
 	var info := GameState.club_form_info("GEE")
-	_check(is_equal_approx(float(info["value"]), ClubLife.team_form(res))
-			and str(info["last"]) == "".join(res.slice(1)), "The hub shows the last five and the form they give")
+	# By hand (ClubLife.FORM_WEIGHTS 0.30, 0.25, 0.20, 0.15, 0.10, newest first):
+	# W +0.30, L -0.25, W +0.20, D 0, L -0.10 = 0.15; the last five are L D W L W.
+	_check(is_equal_approx(float(info["value"]), 0.15)
+			and str(info["last"]) == "LDWLW", "The hub shows the last five and the form they give (%.2f, %s)" % [float(info["value"]), str(info["last"])])
 	_check(GameState.form_line(info).begins_with("Form: " + str(info["label"])), "Form line reads Form: <label>")
 	var before := GameState.season.club_form("GEE")
 	GameState.save_career()

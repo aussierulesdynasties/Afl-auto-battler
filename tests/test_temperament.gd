@@ -186,7 +186,21 @@ func _test_saved() -> void:
 	var want := {}
 	for p in _league():
 		want[str(p["id"])] = (p["temperament"] as Array).duplicate()
-	_check(GameState.save_career() and GameState.load_career(), "The career saves and loads")
+	_check(GameState.save_career(), "The career saves")
+	# The file itself, before any load: a missing temperament is rolled again
+	# from his id, so only the save on disk shows whether it was kept.
+	var saved: Dictionary = CareerSave.read(GameState.save_path)
+	var lists: Dictionary = (saved.get("season", {}) as Dictionary).get("lists", {})
+	var in_file := 0
+	var on_disk := 0
+	for code in lists:
+		for p in lists[code]:
+			on_disk += 1
+			if p is Dictionary and want.get(str(p.get("id"))) == (p as Dictionary).get("temperament"):
+				in_file += 1
+	_check(on_disk == want.size() and in_file == want.size(),
+			"Every player's temperaments are written in the save file (%d of %d, %d on disk)" % [in_file, want.size(), on_disk])
+	_check(GameState.load_career(), "The career loads")
 	var same := 0
 	for p in _league():
 		if want.get(str(p["id"])) == p.get("temperament"):

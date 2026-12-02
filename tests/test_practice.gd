@@ -390,11 +390,18 @@ func _test_ai_clubs() -> void:
 	var pr: Dictionary = GameState.preseason_practice()
 	_check(GameState.season.round_index == 0 and GameState.season_log.is_empty(),
 			"...and none of it is on the ladder")
+	# 16 AI sides have played (every club but FRE and WCE). A side's listed men carry
+	# half a match's injury odds (PreSeason practice_injury_rate 0.5) of about one new
+	# injury a game (the injuries suite's rate, 0.35 to 1.3): at least about 2.8
+	# expected over 16 sides, so none at all would mean they are not recorded.
 	var hurt := 0
+	var rows_ok := true
 	for inj in GameState.preseason_injuries():
 		if str(inj.get("how", "")) == "practice":
 			hurt += 1
-	_check(hurt >= 0, "AI clubs' practice injuries are recorded the way match injuries are")
+			rows_ok = (rows_ok and not (str(inj.get("club", "")) in [CLUB, "WCE"])
+					and int(inj.get("weeks", 0)) >= 1 and str(inj.get("kind", "")) != "")
+	_check(hurt >= 1 and rows_ok, "AI clubs' practice injuries are recorded the way match injuries are (%d)" % hurt)
 	_check(str(pr.get("opponent", "")) == "WCE", "Your pairing is waiting for you, not played")
 
 

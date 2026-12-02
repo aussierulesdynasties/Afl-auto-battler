@@ -111,7 +111,10 @@ func _test_needs() -> void:
 	var from_fit := list.filter(func(q): return str(q.get("merged_from", "")) == "FIT").size()
 	_check(from_fit == LegacyRollover.LIONS_TAKE, "The merger brings Fitzroy's best %d across (%d)" % [LegacyRollover.LIONS_TAKE, from_fit])
 	var needs: Dictionary = _gs.merger_cut_needs()
-	_check(int(needs.get("", 0)) == RookieList.senior_count(list) - RookieList.senior_spots() and int(needs.get("", 0)) > 0,
+	# By hand: the 1990 Bears list (no rookies yet) is trimmed to 1997's 42
+	# senior spots (list minimum 38 does not bind, nobody is retiring yet), then
+	# Fitzroy's best 8 join as seniors: 50 - 42 = 8 to go, and no Category A cut.
+	_check(int(needs.get("", 0)) == 8 and not needs.has("A"),
 			"Seniors to go = over the era's spots (%s, %d of %d)" % [str(needs), RookieList.senior_count(list), RookieList.senior_spots()])
 	_check(_gs.merger_cut_left() == int(needs.get("", 0)) + int(needs.get("A", 0)), "merger_cut_left sums the needs")
 	_gs.merger_cut_due = false

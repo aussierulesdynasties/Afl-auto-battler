@@ -907,8 +907,8 @@ func _test_impact_and_ai() -> void:
 	_check(credited_ok, "A gameplan's effect is measured in expected points (every match)")
 	_check(owner_ok, "Gameplan points go to the side that runs the plan")
 	var lines := CoachReport.impact_lines(imp, [{}, {}], 0)
-	_check(not lines.is_empty() and str(lines[0]["label"]).begins_with("Our")
-			or str(lines[0]["label"]).begins_with("Their"), "The readout names what the points came from")
+	_check(not lines.is_empty() and (str(lines[0]["label"]).begins_with("Our")
+			or str(lines[0]["label"]).begins_with("Their")),"The readout names what the points came from")
 	# The rival coach plays its usual game, reacts to the scoreboard, and
 	# counters the plan you ran when the counter costs it little.
 	var live := _sim(901)
@@ -1148,13 +1148,15 @@ func _test_bash5_traits() -> void:
 	var plain := sim._usage_mult(p, false)
 	var magnet := sim._usage_mult(p, false, MatchSim.BALL_MAGNET)
 	_check(magnet > plain * 1.2, "A Ball magnet's usage curve fades later (%.3f vs %.3f)" % [magnet, plain])
-	# Tap ruck: 5% more of the hit-outs, relative.
-	var r0 := [(sim.squads[0] as Squad).ground[1]]
-	var r1 := [(sim.squads[1] as Squad).ground[1]]
+	# Tap ruck: 5% more of the hit-outs, relative. Two identical rucks split the
+	# taps 50/50; a Tap ruck handed the trait holds it at Hall of Fame (full
+	# size 1.0), so he wins 0.5 x 1.05 = 0.525 of them.
+	var r0 := [_fake("tr_ruck_a", "RUCK", {"ruck": 60})]
+	var r1 := [_fake("tr_ruck_b", "RUCK", {"ruck": 60})]
 	var even := sim._tap_share([r0, r1])
 	sim._traits[str(r0[0]["id"])] = ["tap_ruck"]
 	var king := sim._tap_share([r0, r1])
-	_check(is_equal_approx(king, minf(even * MatchSim.RUCK_KING, 0.9)),
+	_check(is_equal_approx(even, 0.5) and is_equal_approx(king, 0.525),
 			"A Tap ruck wins 5%% more of the taps, relative (%.3f from %.3f)" % [king, even])
 	sim._traits[str(r1[0]["id"])] = ["tap_ruck"]
 	_check(is_equal_approx(sim._tap_share([r0, r1]), even), "Two Tap rucks cancel out")
@@ -1171,7 +1173,9 @@ func _test_bash5_traits() -> void:
 		if not fwd.is_empty() and not dfd.is_empty():
 			var before := sim._lockdown_on(0, fwd)
 			sim._traits[str(dfd["id"])] = ["lockdown"]
-			_check(is_equal_approx(sim._lockdown_on(0, fwd), 1.0 - (1.0 - MatchSim.LOCKDOWN) * FootballDNA.full("lockdown")) and before == 1.0,
+			# Handed the trait he holds it at Hall of Fame (share 1.0), full size
+			# 0.785: 1 - (1 - 0.96) x 1.0 x 0.785 = 1 - 0.0314 = 0.9686.
+			_check(is_equal_approx(sim._lockdown_on(0, fwd), 0.9686) and before == 1.0,
 					"A Lockdown defender covers its forward's shots from anywhere, not only the contest it stands in")
 			sim._traits[str(dfd["id"])] = []
 	# Contested bull: each bull in the midfield or ruck swings the stoppage
@@ -1295,7 +1299,10 @@ func _test_lockdown_midfielder() -> void:
 	var p_lock := lock.shot_chance(0, best_lock, true, false)
 	var p_none := none.shot_chance(0, best_none, true, false)
 	# 20% at Hall of Fame, his tier's share of it (FootballDNA.full holds it).
-	_check(is_equal_approx(p_lock, p_none * (1.0 - (1.0 - MatchSim.LOCKDOWN_MID) * lock._ds(minder, "lockdown"))) and p_lock < p_none,
+	# Pressure 80 clears Gold (77) not Hall of Fame (88); Nick Daicos has 95
+	# career games to 2025 + 23 this season = 118, past Gold's 100-game gate.
+	# Gold share 0.75 x full 0.785 = 0.58875; 1 - 0.20 x 0.58875 = 0.88225.
+	_check(is_equal_approx(p_lock, p_none * 0.88225) and p_lock < p_none,
 			"The minded midfielder's shots are less likely to be goals, by his tier (%.4f v %.4f)" % [p_lock, p_none])
 	# Only his opponent: their other midfielders and their forwards shoot as before.
 	var second_lock: Dictionary = _ranked(lock, "MID")[1]
@@ -1494,17 +1501,15 @@ func _test_wet_weather_play() -> void:
 	wet.weather = "wet"
 	var scaled := true
 	var picked := 0
+	# An ordinary kick (goal chance 0.34, the bands' reference) converts at each
+	# band's dry rate (0.85, 0.71, 0.54, 0.605, 0.33); the wet's 0.975 of each:
+	var wet_goal := {"close": 0.82875, "front": 0.69225, "angle": 0.5265, "pocket": 0.589875, "long": 0.32175}
 	for k in range(400):
-		var gp := 0.25 + 0.5 * float(k % 10) / 10.0
-		var split: Dictionary = wet._set_shot_split(gp, 0.3)
+		var split: Dictionary = wet._set_shot_split(0.34, 0.3)
 		if (split["band"] as Dictionary).is_empty():
 			continue
 		picked += 1
-		var hit := false
-		for b in MatchSim.set_bands(gp):
-			if is_equal_approx(float(split["goal"]), clampf(float(b["goal"]) * sa, 0.03, 0.97)):
-				hit = true
-		if not hit:
+		if not is_equal_approx(float(split["goal"]), float(wet_goal.get(str(split["band"]["key"]), -1.0))):
 			scaled = false
 	_check(picked > 0 and scaled, "Every wet set shot is %.3f as likely to go through (%d shots)" % [sa, picked])
 	_check(is_equal_approx(wet._set_goal(0.6), 0.6 * sa) and is_equal_approx(dry._set_goal(0.6), 0.6),
@@ -4891,14 +4896,14 @@ func _test_set_shot_bands() -> void:
 	# With the set-shot share the game plays (SET_SHARE_ON), the set shots
 	# alone can carry more than the mark's old expected goals: the rest of the
 	# marks then play on at nothing, and the mark is worth what the bands say.
-	var want_g := 0.0
-	var want_b := 0.0
-	for b in MatchSim.set_bands(goal_p):
-		want_g += float(b["share"]) * float(b["goal"])
-		want_b += float(b["share"]) * float(b["behind"])
-	var share := sim.set_share()
-	want_g = share * want_g + (1.0 - share) * maxf(0.0, (goal_p - share * want_g) / (1.0 - share))
-	want_b = share * want_b + (1.0 - share) * maxf(0.0, (behind_p - share * want_b) / (1.0 - share))
+	# By hand: each band's goal is acc x 0.36 / 0.34; share-weighted acc is
+	# 0.2x0.85 + 0.25x0.71 + 0.3x0.54 + 0.15x0.605 + 0.1x0.33 = 0.63325, so the
+	# bands' goal is 0.63325 x 36/34 = 0.6705 and 0.57 of marks carry 0.382185,
+	# more than 0.36: the rest play on at nothing. Behinds: the bands' is
+	# 0.7 x (1 - 0.6705) = 0.23065, 0.57 of it 0.131471, under 0.17, so the rest
+	# make it up and the mark keeps its 0.17.
+	var want_g := 0.382185
+	var want_b := 0.17
 	_check(e_goal / n >= goal_p - 0.01 and absf(e_goal / n - want_g) < 0.01,
 			"A mark's expected goals never fall, and are what the bands say (%.3f v %.3f, was %.3f)" % [e_goal / n, want_g, goal_p])
 	_check(absf(e_behind / n - want_b) < 0.01, "...and its expected behinds (%.3f v %.3f)" % [e_behind / n, want_b])

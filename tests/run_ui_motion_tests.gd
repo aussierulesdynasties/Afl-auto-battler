@@ -241,7 +241,8 @@ func _test_helpers_hardened() -> void:
 	_feel.clear()
 	host.add_child(l)
 	_uk.land(l)
-	_check(l.size.x < 1.0 or l.size.x >= 1.0, "land on a fresh label does not fail")
+	_check(l.size.x < 1.0 and l.pivot_offset == Vector2.ZERO,
+			"land is called before layout and sets no pivot yet (size %s, pivot %s)" % [str(l.size), str(l.pivot_offset)])
 	await _settle(4)
 	_check(l.pivot_offset.x >= 150.0, "land's pivot is set after layout (x %s of %s)" % [str(l.pivot_offset.x), str(l.size.x)])
 	_check(_feel.moved == ["land"], "land leaves a tag (%s)" % str(_feel.moved))

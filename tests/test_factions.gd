@@ -355,4 +355,6 @@ func _test_a_season_played() -> void:
 	print("Factions season: %d groups formed across the league, %d reached a demand, %d weeks your club had one" % [
 			formed.size(), pushing.size(), mine])
 	_check(s.round_index >= s.regular_rounds(), "The season plays through with factions on")
+	_check(formed.size() >= 1, "At least one group forms across the league in a season (%d)" % formed.size())
+	_check(pushing.size() >= 1, "At least one group reaches a demand in a season (%d)" % pushing.size())
 	_check(formed.size() <= 18 * 4, "Not every club is at war with its coach (%d groups)" % formed.size())

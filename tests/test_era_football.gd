@@ -113,18 +113,29 @@ func _test_campaign_by_season() -> void:
 	var lists := Golden.lists(codes)
 	var keys := ["tackles", "handballs", "kicks", "disposals", "hitouts"]
 	var tot := {}
+	# Each year's rates worked out by hand: today's rate (Ratings.T, or Ratings.FLOW
+	# where it replaces the key) times that year's row of data/legacy/era_football.csv;
+	# 2027 has no row, so today's rates. E.g. 1990 chains: 255 x 0.742 = 189.21.
+	var today := {"chains_per_game": 255.0, "handball_share": 0.44, "mark_share_of_kicks": 0.24,
+			"pressure_base": 0.16, "inside50_goal": 0.255, "inside50_behind": 0.175,
+			"hitouts_per_stoppage": 0.78, "clanger_is_free": 0.43}
+	var by_year := {
+		1990: {"chains_per_game": 189.21, "handball_share": 0.352, "mark_share_of_kicks": 0.13656,
+				"pressure_base": 0.08512, "inside50_goal": 0.24735, "inside50_behind": 0.219975,
+				"hitouts_per_stoppage": 0.57096, "clanger_is_free": 0.86},
+		2010: {"chains_per_game": 269.79, "handball_share": 0.4708, "mark_share_of_kicks": 0.26544,
+				"pressure_base": 0.184, "inside50_goal": 0.26673, "inside50_behind": 0.184275,
+				"hitouts_per_stoppage": 0.74334, "clanger_is_free": 0.40936},
+		2027: today,
+	}
 	for y in [1990, 2010, 2027]:
 		var s := Season.new(codes, lists, 3, y)
 		var sim: MatchSim = s.match_sim(str(codes[0]), str(codes[1]), 1)
 		_check(sim.season_year == y, "A %d season's match is played in %d" % [y, sim.season_year])
-		var want := EraFootball.rates_for(y)
-		var base := Ratings.T.duplicate()
-		for k in Ratings.FLOW:
-			base[k] = Ratings.FLOW[k]
 		for k in EraFootball.KEYS:
-			var expect := float(base[k]) * float(want.get(k, 1.0))
+			var expect := float(by_year[y][k])
 			_check(is_equal_approx(float(sim._rates()[k]), expect),
-					"%d: %s is today's x%.3f" % [y, k, float(want.get(k, 1.0))])
+					"%d: %s is %.5f, today's x%.3f (%.5f)" % [y, k, expect, expect / float(today[k]), float(sim._rates()[k])])
 		tot[y] = _round_totals(s, keys)
 	_check(tot[1990]["tackles"] < 0.7 * tot[2027]["tackles"],
 			"1990 tackles far less than today (%d against %d a round)" % [tot[1990]["tackles"], tot[2027]["tackles"]])
