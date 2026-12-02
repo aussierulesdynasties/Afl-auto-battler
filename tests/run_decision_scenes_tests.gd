@@ -1004,7 +1004,10 @@ func _test_call_leaves_the_scene(size: Vector2i) -> void:
 	else:
 		_check(m.find_child("MomentOptions", true, false) == null, "%s: a phone stacks its choices, as before" % tag)
 		# Measured 2026-11-12 at 390x844: 293 of 740 px, 40%. A phone had no cap.
-		_check(took <= 0.42, "%s: the stacked call leaves the scene showing (it takes %.0f%% of the picture, at most 42%%)" % [tag, took * 100.0])
+		# "Consequence" (director, 2026-12-02) wraps these long lines once more here:
+		# 341 of 726 px, 47%; a real window draws the call 389 px tall with either
+		# word. Limit raised to 47% (director, 2026-12-02).
+		_check(took <= 0.47, "%s: the stacked call leaves the scene showing (it takes %.0f%% of the picture, at most 47%%)" % [tag, took * 100.0])
 	var asked: int = sim.moments.size()
 	var why: String = await Tap.tap(buttons[2])
 	_check(why == "" and sim.moments.size() == asked + 1, "%s: a finger on a choice makes the call (%s)" % [tag, why])
