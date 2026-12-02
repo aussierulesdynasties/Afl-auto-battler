@@ -166,7 +166,9 @@ More suites, A to Z (one line each from the suite's header comment):
 | `calls` | The match calls: old calls (main ruck, play-through, rotation) load cleanly and are ignored |
 | `career_highs` | Career highs (CareerHighs.gd): a new best said once in the news and once in the match feed |
 | `career_tale` | A player's career story (CareerTale.gd): pinned stories, nothing for a thin career, every number traced |
-| `career_ui_2` | The second half of the career UI suite (the PART_TWO functions of run_career_ui_tests.gd) |
+| `career_ui_2` | Career UI part 2 (LATER_PARTS row 2 of run_career_ui_tests.gd): event cards, the sacked coach's offers, the season review, the list tabs |
+| `career_ui_3` | Career UI part 3 (LATER_PARTS row 3): the rival board's letter, holding skip, skipping the home-and-away season |
+| `career_ui_4` | Career UI part 4 (LATER_PARTS row 4): skipping a season, the kids and the orders, the list problem and asking around |
 | `clublink` | The club honour board and every club's page |
 | `club_decks` | Each club's own deck of event cards: about 25 a club, each valid, a gain and a cost on every choice |
 | `coach_of_year` | Coach of the Year (CoachOfYear.gd): given when the home-and-away season ends, never changed by finals |

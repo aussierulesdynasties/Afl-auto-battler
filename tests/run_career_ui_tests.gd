@@ -17,27 +17,21 @@ var _failures: Array[String] = []
 ## Every season in this suite starts from a fixed seed (C15), never the clock.
 const SUITE_SEED := 2027
 
-## The slower half runs as its own suite (tests/run_career_ui_2_tests.gd), so a
-## full CI run isn't held up by one 700 s shard (test suite audit, 26 Nov). Each
-## function here starts its own career; they run in this order after the setup.
-const PART_TWO := [
-	"_test_event_sheet_fits_every_card",
-	"_test_sacked_job_choice_taps",
-	"_test_season_review_keeps_the_save",
-	"_test_rival_letter_taps",
-	"_test_sim_asks_only_before_your_match",
-	"_test_skip_long_press",
-	"_test_skip_hold_wide",
-	"_test_skip_season",
-	"_test_skip_home_away",
-	"_test_skip_home_away_kids",
-	"_test_skip_orders",
-	"_test_list_tabs_kept",
-	"_test_remembered",
-	"_test_list_problem_and_ask_around",
-	"_test_ask_around_red_club_ink",
-	"_test_ask_price_tap",
-	"_test_names_fit",
+## The slower half runs as three suites of its own (tests/run_career_ui_2_tests.gd,
+## _3 and _4), so a full CI run isn't held up by one long shard (test suite audit,
+## 26 Nov; split again 3 Dec 2026 when career_ui_2 took 538 s). Each function here
+## starts its own career; a part runs its functions in this order after the setup.
+const LATER_PARTS := [
+	# 2: event cards, the sacked coach's offers, the season review, skipping's ask, the list.
+	["_test_event_sheet_fits_every_card", "_test_sacked_job_choice_taps",
+		"_test_season_review_keeps_the_save", "_test_sim_asks_only_before_your_match",
+		"_test_list_tabs_kept", "_test_names_fit"],
+	# 3: the rival board's letter, holding skip, skipping the home-and-away season.
+	["_test_rival_letter_taps", "_test_skip_long_press", "_test_skip_hold_wide",
+		"_test_skip_home_away", "_test_remembered"],
+	# 4: skipping a season, the kids and the orders; the list problem and asking around.
+	["_test_skip_season", "_test_skip_home_away_kids", "_test_skip_orders",
+		"_test_list_problem_and_ask_around", "_test_ask_around_red_club_ink", "_test_ask_price_tap"],
 ]
 
 
@@ -1657,13 +1651,13 @@ func _test_old_sound_levels_carry_over() -> void:
 
 
 func _run() -> void:
-	if not _part_two():
+	if _part() == 1:
 		_t("_test_rivalry_catalogue")
 	await process_frame
 	_state = root.get_node("GameState")
 	_router = root.get_node("Router")
 	_db = root.get_node("GameDB")
-	if not _part_two():
+	if _part() == 1:
 		_t("_test_history_records_are_stored_facts")
 		await _t("_test_sheets_fit_their_content")
 		_t("_test_player_goal_milestones")
@@ -1678,13 +1672,14 @@ func _run() -> void:
 	# Return visits: the first-visit intros (FirstVisitIntro.gd) have their own suite.
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		_state.set_setting("seen_%s_intro" % key, true)
-	if _part_two():
+	if _part() > 1:
 		# Part one's walk through a new career reads the weekly-loop intro; these
 		# flows start from a career already under way.
 		_state.set_setting("seen_weekly_loop_intro", true)
-		for test in PART_TWO:
+		var mine: Array = LATER_PARTS[_part() - 2]
+		for test in mine:
 			await _t(test)
-		_finish("Career UI part two", _defined_here().filter(func(t): return not PART_TWO.has(t)))
+		_finish("Career UI part %d" % _part(), _defined_here().filter(func(t): return not mine.has(t)))
 		return
 	_t("_test_press_rolls")
 	_t("_test_press_caps_and_fade")
@@ -1731,7 +1726,10 @@ func _run() -> void:
 		await _t("_test_contracts_pc", [sz])
 	await _t("_test_restore_earlier_save_tap")
 	await _t("_test_top_up_sheet_taps")
-	_finish("Career UI", PART_TWO)
+	var later := []
+	for part in LATER_PARTS:
+		later.append_array(part)
+	_finish("Career UI", later)
 
 
 ## The summary line, leaving out the functions the other half runs.
@@ -1745,9 +1743,10 @@ func _defined_here() -> Array:
 	return Ran.defined_tests(self)
 
 
-## tests/run_career_ui_2_tests.gd says true: it runs PART_TWO and nothing else.
-func _part_two() -> bool:
-	return false
+## 1 here; tests/run_career_ui_2_tests.gd, _3 and _4 return their part and run only
+## that part's LATER_PARTS row.
+func _part() -> int:
+	return 1
 
 
 ## The menu, a new career and the screens a coach meets, in order (the checks written in _run).
