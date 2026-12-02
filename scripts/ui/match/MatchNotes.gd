@@ -11,7 +11,7 @@ extends RefCounted
 ## Event kinds the feed shows. Everything else (marks, kicks, tackles,
 ## entries, rebounds, clangers, interchanges) plays on the oval only; the
 ## substitute coming on (a "sub" event flagged "substitute") is called too.
-const FEED_KINDS := ["goal", "behind", "quarter", "final", "moment"]
+const FEED_KINDS := ["goal", "behind", "quarter", "final", "moment", "switch"]
 
 ## A quarter edge worth saying out loud.
 const CLEARANCE_EDGE := 4
@@ -104,6 +104,10 @@ static func feed_line(ev: Dictionary, home: String, away: String) -> Dictionary:
 			return {"text": "Behind: %s (%s)" % [by, GameDB.club_short(club)], "tier": "play"}
 		"moment":
 			return {"text": _call_words(str(ev.get("text", ""))), "tier": "play"}
+		"switch":
+			# The midfield pillar moved in from another line (MatchSim._pillar_switch).
+			return {"text": "Positional switch (%s): %s" % [GameDB.club_short(club),
+					str(ev.get("text", "")).trim_prefix("Positional switch: ")], "tier": "play"}
 		"final":
 			var extra := str(ev.get("text", "")).contains("extra time")
 			var res := _result_words(home, away, score)
@@ -319,7 +323,7 @@ static func call_lines(timeline: Array, event_index: int, ev: Dictionary, state:
 		return out
 	var changed: Array = state["changed"]
 	var in_break := bool(state["break"])  # the break's calls are not said yet
-	var first_after_break := in_break and kind != "sub" and kind != "injury"
+	var first_after_break := in_break and kind != "sub" and kind != "injury" and kind != "switch"
 	while int(state["i"]) < timeline.size() 			and int((timeline[int(state["i"])] as Dictionary).get("at", 0)) <= event_index:
 		var e: Dictionary = timeline[int(state["i"])]
 		state["i"] = int(state["i"]) + 1

@@ -70,6 +70,8 @@ func _run() -> void:
 	for club in ["COL", "GWS", "STK"]:
 		await _t("_test_pc_break_worst_case", [club])
 	await _t("_test_tag_not_saved")
+	await _t("_test_pillar_swap_tap")
+	await _t("_test_loose_man_moved_to_midfield")
 	await _t("_test_bounce_close_up")
 	await _t("_test_ballup_two_scene")
 	await _t("_test_hot_tag_tap")
@@ -1729,6 +1731,137 @@ func _test_loose_interceptor(sz: Vector2i) -> void:
 
 ## A live match is not saved: a career saved and loaded mid-match comes back
 ## with no match and no tag, so no stale target can survive a load.
+## The midfield pillar from another line (director, 2026-12-02: "Yes, move him in",
+## "You choose him"), with real taps: Pickett (a forward who also plays midfield)
+## picked as the pillar at quarter time asks who goes forward; the note says the
+## call waits until a midfielder is tapped; Start makes the switch.
+func _test_pillar_swap_tap() -> void:
+	var db = root.get_node("GameDB")
+	_state.reset()
+	_state.replay_seed = SUITE_SEED
+	_state.start_season("MEL", db.club_list("MEL"))
+	root.size = Vector2i(390, 844)
+	_check(_state.prepare_interactive_match(), "A live match is prepared for the pillar switch")
+	var sim = _state.pending_sim
+	var me := int(sim.moment_side)
+	sim.run_quarter()
+	var pid := ""
+	for p in (sim.squads[me] as Object).ground:
+		if str(p.get("real_name", "")) == "Kysaiah Pickett":
+			pid = str(p["id"])
+	_check(pid != "" and str(sim._on_ground(me, pid)["role"]) == "FWD", "(setup) Pickett is on the ground up forward at quarter time")
+	if pid == "":
+		return
+	var t: Dictionary = (sim.tactics[me] as Dictionary).duplicate()
+	t["focus_mid"] = pid
+	sim.set_tactics(me, t)
+	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
+	root.add_child(m)
+	await _settle()
+	var swap_box: Control = m.find_child("FocusSwap", true, false)
+	await _open_call_of(m, swap_box)
+	var note: Label = m.find_child("FocusNote_focus_mid", true, false)
+	_check(swap_box != null and swap_box.is_visible_in_tree() and _text(swap_box).contains("Who goes forward?"),
+			"Pickett as the midfield pillar asks who goes forward")
+	_check(note != null and note.is_visible_in_tree(), "Until a midfielder is tapped the note says the call waits")
+	var pick: Button = null
+	if swap_box != null:
+		for b in swap_box.find_children("FocusSwapPickerGrid_*", "Button", true, false):
+			if str(b.name) != "FocusSwapPickerGrid_" and pick == null:
+				pick = b
+	_check(pick != null, "The question offers a midfielder")
+	if pick == null:
+		m.queue_free()
+		await _settle()
+		return
+	var oid := str(pick.name).trim_prefix("FocusSwapPickerGrid_")
+	var why: String = await Tap.tap(pick)
+	await _settle()
+	_check(why == "" and note != null and not note.is_visible_in_tree(),
+			"A finger's tap names the midfielder and the waits note goes (%s)" % why)
+	# Done closes the call's sheet; Start is on the break under it.
+	var done: Node = m.find_child("CallDone", true, false)
+	if done != null and (done as Control).is_visible_in_tree():
+		await Tap.tap(done)
+		await _settle()
+	var start: Button = m.find_child("StartQuarter", true, false)
+	var why_s: String = (await Tap.tap(start)) if start != null else "no Start"
+	await _settle()
+	# The quarter may be under way by now (rotations), so the log says who moved.
+	var sw: Array = (sim.events as Array).filter(func(e): return str(e.get("kind", "")) == "switch")
+	_check(why_s == "" and sw.size() == 1 and str(sw[0].get("player_id", "")) == pid and str(sw[0].get("other_id", "")) == oid
+			and str(sw[0].get("text", "")).contains("to the midfield") and str(sw[0].get("text", "")).ends_with("forward"),
+			"Start makes the switch: Pickett into the midfield, the midfielder tapped forward (%s: %s)"
+			% [why_s, str(sw[0].get("text", "")) if sw.size() == 1 else "%d switches" % sw.size()])
+	m.queue_free()
+	await _settle()
+
+
+## A loose man moved into the midfield as the pillar (director, 2026-12-02: "Best
+## defender takes it", "At the switch", "Bazzo keeps it"): West Coast's Reuben Ginbey,
+## loose and a midfielder too. The best interceptor left in defence takes the job at
+## once, still the coach's call; at the next break the sheet names him, not Ginbey, and
+## a real tap on Start keeps him loose; Ginbey in the midfield gets no loose man's lift.
+func _test_loose_man_moved_to_midfield() -> void:
+	var db = root.get_node("GameDB")
+	_state.reset()
+	_state.replay_seed = SUITE_SEED
+	_state.start_season("WCE", db.club_list("WCE"))
+	root.size = Vector2i(390, 844)
+	_check(_state.prepare_interactive_match(), "A live match is prepared for the loose man moved")
+	var sim = _state.pending_sim
+	var me := int(sim.moment_side)
+	var gid := ""
+	for p in (sim.squads[me] as Object).ground:
+		if str(p.get("real_name", "")) == "Reuben Ginbey":
+			gid = str(p["id"])
+	if gid == "":
+		_check(false, "(setup) Ginbey is in West Coast's side")
+		return
+	# Named loose by the coach himself, so the assistant doesn't re-pick at the breaks.
+	sim.coach_interceptor(me, gid)
+	_check(str(sim.interceptor[me]) == gid, "(setup) Ginbey is West Coast's loose man, the coach's call")
+	var swap := ""
+	for p in (sim.squads[me] as Object).ground:
+		if str(p["role"]) == "MID" and not load("res://scripts/sim/Traits.gd").plays(p, "RUCK"):
+			swap = str(p["id"])
+			break
+	var t: Dictionary = (sim.tactics[me] as Dictionary).duplicate()
+	t["focus_mid"] = gid
+	t["focus_mid_swap"] = swap
+	sim.set_tactics(me, t)
+	var bid := str(sim.interceptor[me])
+	_check(str(sim._on_ground(me, gid).get("role", "")) == "MID" and bid != gid
+			and str(sim._roaming_interceptor(me).get("id", "")) == bid,
+			"Ginbey in the midfield plays no loose man's role: the loose man is %s from the first bounce" % db.player_display_name_by_id(bid, "nobody"))
+	_check(db.player_display_name_by_id(bid, "") == "Rhett Bazzo" and bid == sim.loose_stand_in(me)
+			and bool(sim._own[me]["interceptor"]),
+			"The best interceptor left in defence (Bazzo, under the assistant's usual bar) takes it, still the coach's call")
+	sim.run_quarter()
+	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
+	root.add_child(m)
+	await _settle()
+	var dnote: Label = m.find_child("DefenceNote", true, false)
+	var said := dnote.text if dnote != null else ""
+	_check(not said.contains("Ginbey") and said.contains(db.player_display_name_by_id(bid, "?")),
+			"Quarter time names the best defender as loose, not Ginbey (%s)" % said)
+	var start: Button = m.find_child("StartQuarter", true, false)
+	await _open_call_of(m, start)
+	var why: String = (await Tap.tap(start)) if start != null else "no Start"
+	await _settle()
+	_check(why == "" and str(sim.interceptor[me]) == bid, "Start keeps him the loose man (%s: %s)" % [why, str(sim.interceptor[me])])
+	var bar: Control = m.find_child("SetupLine", true, false)
+	var shown: String = (bar as RichTextLabel).get_parsed_text() if bar is RichTextLabel else (str(bar.get("text")) if bar != null else "")
+	var surname: String = db.player_display_name_by_id(bid, "?").split(" ")[-1]
+	var named := false
+	for bit in shown.split("·"):
+		named = named or (bit.contains(surname) and bit.contains("loose behind the ball"))
+	_check(named,
+			"The set-up bar names him loose (%s)" % shown)
+	m.queue_free()
+	await _settle()
+
+
 func _test_tag_not_saved() -> void:
 	var db = root.get_node("GameDB")
 	_state.reset()

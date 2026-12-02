@@ -1191,7 +1191,7 @@ func _track_quarter(ev: Dictionary) -> void:
 		if _flip_pending:
 			_change_ends()
 		_flip_pending = true
-	elif _flip_pending and not ["final", "sub", "moment", "injury"].has(kind):
+	elif _flip_pending and not ["final", "sub", "moment", "injury", "switch"].has(kind):
 		_change_ends()
 
 

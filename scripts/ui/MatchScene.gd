@@ -1398,6 +1398,9 @@ func _show_coach_box() -> void:
 		"interceptor_id": str(sim.interceptor[_my_side]),
 		"minder_id": str((sim.tactics[_my_side] as Dictionary).get("spare_minder_id", "")) 				if bool((sim.tactics[_my_side] as Dictionary).get("spare_accountable", false)) else "",
 		"focus_mid": str((sim.tactics[_my_side] as Dictionary).get("focus_mid", _last_tactics.get("focus_mid", ""))),
+		# Who goes to the pillar's spot when he moves into the midfield: the coach's tap,
+		# each break (the switch is made once, MatchSim._pillar_switch).
+		"focus_mid_swap": "",
 		"focus_fwd": str((sim.tactics[_my_side] as Dictionary).get("focus_fwd", _last_tactics.get("focus_fwd", ""))),
 		"focus_def": str((sim.tactics[_my_side] as Dictionary).get("focus_def", _last_tactics.get("focus_def", ""))),
 		# Before the bounce, a talk you set before Change the side is kept.
@@ -1637,9 +1640,38 @@ func _show_coach_box() -> void:
 	# replace match-ups"): in three columns under the quarter just played, so
 	# no column stands half empty (director, 2026-10-10).
 	var mine := _roster_side(_my_side)
+	# The midfield pillar from another line (director, 2026-12-02: "Yes, move him in"):
+	# a forward or back on the ground who also plays midfield is offered, and the coach
+	# taps the midfielder who takes his spot ("You choose him"). The question shows
+	# only while the man picked is on the ground out of the midfield.
+	var swap_box := UiKit.vbox(0)
+	swap_box.name = "FocusSwap"
+	swap_box.visible = false
+	var mid_sync: Array = [Callable()]
+	var sync_swap := func(pid: String) -> void:
+		UiKit.clear(swap_box)
+		var from := str(_focus_player(pid).get("role", ""))
+		var on := pid != "" and _on_my_ground(pid) and ["FWD", "DEF"].has(from)
+		swap_box.visible = on
+		if not on:
+			calls["focus_mid_swap"] = ""
+			return
+		var pool := mine.filter(func(r): return _pillar_swap_ok(pid, str(r["id"])))
+		if not pool.any(func(r): return str(r["id"]) == str(calls["focus_mid_swap"])):
+			calls["focus_mid_swap"] = ""
+		var ask := "Who goes forward?" if from == "FWD" else "Who goes back?"
+		var who := _player_choice("FocusSwapPicker", "Nobody", pool, _in_the_game(pool, quick if quick > 0 else 3),
+				calls, "focus_mid_swap", ask, func(_id: String) -> void:
+					if (mid_sync[0] as Callable).is_valid():
+						(mid_sync[0] as Callable).call(str(calls["focus_mid"])))
+		swap_box.add_child(_call_block(ask, who))
 	for slot in MatchNotes.FOCUS_ORDER:
-		var fits := mine.filter(func(r): return (MatchSim.FOCUS_SLOT_ROLES[slot] as Array).has(
-				str(_focus_player(str(r["id"])).get("role", r.get("role", "")))))
+		var fits := mine.filter(func(r):
+			var live := _focus_player(str(r["id"]))
+			var role := str(live.get("role", r.get("role", "")))
+			if (MatchSim.FOCUS_SLOT_ROLES[slot] as Array).has(role):
+				return true
+			return slot == "focus_mid" and ["FWD", "DEF"].has(role) and Traits.plays(live, "MID"))
 		var note := UiKit.lbl("", UiKit.NOTE, UiKit.MUTED)
 		note.name = "FocusNote_" + slot
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1647,10 +1679,15 @@ func _show_coach_box() -> void:
 		var gc_rows := UiKit.vbox(UiKit.Space.SLIM)
 		gc_rows.name = "FocusGainCost_" + slot
 		var sync := func(id: String) -> void:
+			if slot == "focus_mid" and id != str(swap_box.get_meta("pillar", "")):
+				swap_box.set_meta("pillar", id)
+				sync_swap.call(id)
+			var swap := str(calls["focus_mid_swap"]) if slot == "focus_mid" else ""
 			note.text = _focus_note_text(slot, id)
 			# Gain / Cost below says what the pick does; the note stays only
-			# when the call waits (he is benched or out of the spot).
-			note.visible = _focus_waits(slot, id)
+			# when the call waits (he is benched or out of the spot, and no
+			# midfielder is named to swap with him).
+			note.visible = _focus_waits(slot, id, swap)
 			_gain_cost_rows(gc_rows, GateOdds.focus_texts(slot,
 					GameDB.player_display_name_by_id(id, "our player") if id != "" else ""), "Focus")
 		var text: Array = MatchNotes.FOCUS_SLOT_TEXT[slot]
@@ -1660,6 +1697,9 @@ func _show_coach_box() -> void:
 		sync.call(str(calls[slot]))
 		block.add_child(note)
 		block.add_child(gc_rows)
+		if slot == "focus_mid":
+			mid_sync[0] = sync
+			block.add_child(swap_box)
 		(rep if rep != v else col_a).add_child(block)
 
 	# Defensive set-up (director, 2026-11-03: Defensive forward and Loose
@@ -1725,7 +1765,7 @@ func _show_coach_box() -> void:
 	def_block.add_child(def_rows)
 	# From quarter time on: how your loose man and your forward on theirs are going.
 	var loose_now := str(sim.interceptor[_my_side])
-	if q > 1 and loose_now != "":
+	if q > 1 and loose_now != "" and _in_defence(sim, loose_now):
 		var tally := _say(MatchNotes.loose_tally_line(GameDB.player_display_name_by_id(loose_now, "Our loose man"),
 				maxi(0, sim.intercepts_since_call(_my_side))), UiKit.NOTE, UiKit.TEXT)
 		tally.name = "LooseTally"
@@ -1803,6 +1843,7 @@ func _show_coach_box() -> void:
 		return {
 			"gameplan": str(calls["gameplan"]),
 			"focus_mid": str(calls["focus_mid"]),
+			"focus_mid_swap": str(calls["focus_mid_swap"]) if _pillar_swap_ok(str(calls["focus_mid"]), str(calls["focus_mid_swap"])) else "",
 			"focus_fwd": str(calls["focus_fwd"]),
 			"focus_def": str(calls["focus_def"]),
 			"tag_id": str(calls["tag_id"]),
@@ -3805,8 +3846,10 @@ func _focus_text(id: String) -> String:
 
 ## Under a Play through control: his job and what it does for him; the
 ## general description with nobody picked; that it waits while he is off the spot.
-func _focus_waits(slot: String, id: String) -> bool:
+func _focus_waits(slot: String, id: String, swap := "") -> bool:
 	if id == "":
+		return false
+	if slot == "focus_mid" and _pillar_swap_ok(id, swap):
 		return false
 	var sim: MatchSim = GameState.pending_sim
 	if sim == null:
@@ -3815,6 +3858,33 @@ func _focus_waits(slot: String, id: String) -> bool:
 		if str(p["id"]) == id:
 			return not (MatchSim.FOCUS_SLOT_ROLES[slot] as Array).has(str(p["role"]))
 	return true
+
+
+## Ours, on the ground or the bench, in the back line: who can play loose
+## (MatchSim.set_interceptor's own test).
+func _in_defence(sim: MatchSim, id: String) -> bool:
+	for p in (sim.squads[_my_side] as Squad).ground + (sim.squads[_my_side] as Squad).bench:
+		if str(p["id"]) == id:
+			return str(p.get("role", "")) == "DEF"
+	return false
+
+
+## On our ground now.
+func _on_my_ground(id: String) -> bool:
+	var sim: MatchSim = GameState.pending_sim
+	if sim == null:
+		return false
+	return not sim._on_ground(_my_side, id).is_empty()
+
+
+## The switch MatchSim._pillar_switch makes: the pillar on the ground up forward or
+## down back and able to play midfield, the other on the ground in the midfield, no ruck.
+func _pillar_swap_ok(pid: String, oid: String) -> bool:
+	if pid == "" or oid == "" or pid == oid or not _on_my_ground(pid) or not _on_my_ground(oid):
+		return false
+	var pillar := _focus_player(pid)
+	var other := _focus_player(oid)
+	return ["FWD", "DEF"].has(str(pillar.get("role", ""))) and Traits.plays(pillar, "MID") 			and str(other.get("role", "")) == "MID" and not Traits.plays(other, "RUCK")
 
 
 func _focus_note_text(slot: String, id: String) -> String:
@@ -3848,8 +3918,11 @@ func _show_setup(t: Dictionary) -> void:
 	var legacy := str(t.get("focus_id", ""))
 	if legacy != "":
 		bits.append(_focus_text(legacy))
-	var intercept_id := str(t.get("interceptor_id", ""))
-	if intercept_id != "":
+	var sim_loose = GameState.pending_sim
+	# The sim's own: a loose man moved into the midfield at Start has already handed
+	# the job on (MatchSim._pillar_switch), while the calls still name him.
+	var intercept_id := str(sim_loose.interceptor[_my_side]) if sim_loose != null else str(t.get("interceptor_id", ""))
+	if intercept_id != "" and (sim_loose == null or _in_defence(sim_loose, intercept_id)):
 		bits.append(GameDB.player_display_name_by_id(intercept_id, "our defender") + " loose behind the ball")
 	if bool(t.get("spare_accountable", false)):
 		# Whoever is on him now: the named forward, or his stand-in if he's off.
