@@ -2603,21 +2603,51 @@ func _test_ground_terrain() -> void:
 	var mland := GroundTerrain.load_for("res://assets/grounds/mcg/", GroundModels.FIT["mcg"])
 	var s: Dictionary = GroundModels.SURROUNDS["mcg"]
 	var off := 0.0
-	var above := 0.0
 	var count := 0
+	# The MCG's plazas lie on the real concourse, 1.2-2 m over the model's own street (#2412, follow_land),
+	# so its ring lies on the real land all the way in to the model, with no bank down to the street
+	# (director, 2026-12-02: "Keep real land").
+	_check(bool(s.get("follow_land", false)), "The MCG's ring follows the real land in to the model")
 	if ring != null and mland != null:
 		var v: PackedVector3Array = ring.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		for p in v:
 			var r := Vector2(p.x, p.z).length()
-			if r > float(s["inner"]) + GroundModels.LAND_BANK + 1.0 and r < 900.0:
+			if r < 900.0:
 				off = maxf(off, absf(p.y - (mland.height(p.x, p.z) - 0.03)))
 				count += 1
-			if r < float(s["inner"]) + 0.5:
-				above = maxf(above, p.y - float(s["y"]))
 	_check(ring != null and mland != null and count > 1000 and off < 0.01,
-			"The MCG's Yarra Park ring lies on the real land (%d points, worst %.3f m)" % [count, off])
-	_check(above <= 0.001, "Where it meets the model the ring is never above the MCG's street (%.3f)" % above)
+			"The MCG's Yarra Park ring lies on the real land, from the model out (%d points, worst %.3f m)"
+			% [count, off])
 	mcg.free()
+	# A ground whose ring banks (no follow_land): where it meets the model the ring is never above the
+	# model's street, though the real land there stands higher. Bellerive's land is 2.3 m over its street
+	# at the ring's inner edge, so the bank is really tested. Its ring alone, built as the ground builds it
+	# (its 13,000 trees and the houses are not what this measures).
+	var bdir := "res://assets/grounds/bellerive/"
+	var bland := GroundTerrain.load_for(bdir, GroundModels.FIT["bellerive"])
+	var bs: Dictionary = GroundModels.SURROUNDS["bellerive"]
+	var bring_only := bs.duplicate()
+	for k in ["trees", "gum_trees", "buildings"]:
+		bring_only.erase(k)
+	var bel := Node3D.new()
+	GroundModels._add_surrounds(bel, bring_only, bdir, GroundModels.FIT["bellerive"], bland)
+	var bring: MeshInstance3D = bel.get_node_or_null("Surrounds")
+	var above := 0.0
+	var rise := 0.0
+	var edge := 0
+	if bring != null and bland != null:
+		var bv: PackedVector3Array = bring.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for p in bv:
+			if Vector2(p.x, p.z).length() < float(bs["inner"]) + 0.5:
+				above = maxf(above, p.y - float(bs["y"]))
+				rise = maxf(rise, bland.height(p.x, p.z) - 0.03 - float(bs["y"]))
+				edge += 1
+	_check(not bool(bs.get("follow_land", false)) and edge > 100 and rise > 1.0,
+			"Bellerive's ring banks, and its land at the ring's edge is over its street (%d points, %.2f m)"
+			% [edge, rise])
+	_check(bring != null and bland != null and above <= 0.001,
+			"Where it meets the model the ring is never above Bellerive's street (%.3f)" % above)
+	bel.free()
 	# Norwood's ring starts on the venue's own edge (63-100 m round): every spoke has the same rings, so each
 	# triangle joins neighbouring rings. Spokes with different ring counts once joined near rings to far ones,
 	# a fan of spikes over the turf from straight above (2026-11-26).
@@ -3936,6 +3966,19 @@ func _test_three_d_view(res: Dictionary) -> void:
 			"The 3D oval releases the feed as the flat oval does (%d vs %d)" % [seen.size(), flat_seen.size()])
 	_check_turf3d(oval)
 	_check_crowd3d(oval)
+	# The body size below is the main camera's: play on until the picture is back on it, off a ruckman's
+	# close-up at a ball-up (rule 2.103), a tackle, an injury, the goals camera or a replay.
+	var tv: Oval3DBroadcast = pv._tv
+	var wait := 0
+	while wait < 600 and pv.playing and (tv.shot != "main" or tv._close_who >= 0
+			or not tv._inc.is_empty() or not tv._hurt.is_empty() or tv.on_replay()):
+		pv.skip_replay()
+		pv._process(1.0 / 60.0)
+		wait += 1
+	_check(tv.shot == "main" and tv._close_who < 0 and tv._inc.is_empty()
+			and tv._hurt.is_empty() and not tv.on_replay(),
+			"The 3D view is back on the main camera within %d frames (shot %s, close-up %d)"
+			% [wait, tv.shot, tv._close_who])
 	# The ground paint lies on the 3D turf, under the bodies: the ring round the man on the ball.
 	pv.director.actor = 0
 	pv._paint_ground_3d()
