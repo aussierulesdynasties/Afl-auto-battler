@@ -1066,14 +1066,24 @@ func _test_retirement_talk() -> void:
 	sore["injury_kind"] = "hamstring"
 	Ovr.to(fringe, 40)
 	sore["contract_years"] = 1
-	# A rival veteran out of contract and retiring: not for free agency.
+	# A rival veteran out of contract and retiring: not for free agency. He is his
+	# club's best fit non-ruck (so in its best 23 and over his position's bar:
+	# healthy), 37 with no real last season and no Fine Wine (so the ageing rule
+	# retires him at 38), and he has played no games this season.
 	var rival_vet := {}
 	for code in GameState.season.lists:
 		if str(code) != GameState.my_club:
-			rival_vet = (GameState.season.lists[code] as Array)[0]
+			for p in GameState.season.lists[code]:
+				if str(p.get("role", "")) == "RUCK" or Traits.fine_wine(p):
+					continue
+				if rival_vet.is_empty() or int(Rating.ovr(p, 0)) > int(Rating.ovr(rival_vet, 0)):
+					rival_vet = p
 			break
 	rival_vet["age"] = 37.0
 	rival_vet["contract_years"] = 1
+	rival_vet["injury_weeks"] = 0
+	rival_vet.erase("real_last")
+	rival_vet.erase("rehab")
 	var season: Season = GameState.season
 	season.round_index = season.fixture.size()
 	GameState.open_offseason()
@@ -1127,7 +1137,11 @@ func _test_retirement_talk() -> void:
 		for p in GameState.season.lists[code]:
 			if int((p.get("retire_talk", {}) as Dictionary).get("year", 0)) == year:
 				rival_asked += 1
-	_check(rival_asked >= 0, "Rival clubs' healthy veterans are asked too (%d)" % rival_asked)
+	# The rival veteran above is healthy and retiring, so his club asks him; with no
+	# games this season he says no (Retirement.MIN_GAMES) and still retires.
+	var vet_talk: Dictionary = rival_vet.get("retire_talk", {})
+	_check(rival_asked >= 1 and int(vet_talk.get("year", 0)) == year and not bool(vet_talk.get("stays", true)),
+			"Rival clubs' healthy veterans are asked too (%d; his answer %s)" % [rival_asked, str(vet_talk)])
 	_check(not GameState.free_agents.has(rival_vet), "A retiring veteran is not put on the free-agent market")
 	var expiring_shown := Contracts.expiring(GameState.my_list).filter(func(q): return not GameState.retiring_now(q))
 	_check(not expiring_shown.has(sore), "A retiring player is not up for a contract")
