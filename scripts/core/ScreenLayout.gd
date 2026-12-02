@@ -2,11 +2,13 @@ extends Node
 ## Keep UI units device-independent, without stretching a 1280px desktop
 ## canvas onto a portrait phone. Rotation changes the layout, not the text size.
 
+## True while _update_scale runs, so a resize it causes does not run it again.
 var _updating := false
 ## The player's screen size choice on a desktop (Options > Screen size): the
 ## whole interface this much bigger, for a big screen seen from across the
 ## room (director, 2026-10-08: the game on a 4K TV). 1.0 is Standard.
 var ui_scale := 1.0
+## The desktop screen size choices: [key, name shown, ui_scale].
 const SCREEN_SIZES := [["standard", "Standard", 1.0], ["large", "Large", 1.25], ["tv", "TV", 1.6]]
 ## The desktop canvas the UI is laid out for (project.godot's viewport). A
 ## bigger window or screen shows the game bigger, not emptier (STYLE-07).
@@ -25,6 +27,7 @@ const TITLE := "Aussie Rules Dynasties"
 var keyboard_up := false
 ## The scale and pixel width of the last resize that was not a phone keyboard.
 var _kept_density := 0.0
+## The pixel width of that last resize (0 before the first).
 var _kept_width := 0
 
 
@@ -35,6 +38,8 @@ func typing() -> bool:
 	return owner is LineEdit or owner is TextEdit
 
 
+## Sizes the first window on a scaled Windows display, rescales on every window
+## resize and now, and sets the window title (not in a headless run).
 func _ready() -> void:
 	_fit_first_window()
 	get_window().size_changed.connect(_update_scale)
@@ -43,6 +48,12 @@ func _ready() -> void:
 		get_window().title = TITLE
 
 
+## Sets the window's canvas size in UI units from its size in pixels. The
+## density comes from the browser (web_density), a phone's DPI divided by 160
+## (at least 1), or the desktop rule (desktop_density) times ui_scale. It is capped so
+## the shorter side is never under 320 units, and held at its last value while
+## a touch device's keyboard is up (keyboard_up). Does nothing while the window
+## has no size.
 func _update_scale() -> void:
 	if _updating:
 		return
@@ -214,6 +225,8 @@ static func is_lock_gesture(event: InputEvent) -> bool:
 var page_lock_done := false
 ## Every script sent for the page lock, for a test to read.
 var page_lock_sent: Array[String] = []
+## The frame of the last page lock request, so one tap's touch and its copied
+## click send it only once.
 var _page_lock_frame := -1
 
 
@@ -222,6 +235,10 @@ const PAGE_HELD_JS := """(function(){var d=document,e=d.documentElement;
 return !!(d.fullscreenElement||d.webkitFullscreenElement)||!(e.requestFullscreen||e.webkitRequestFullscreen);})()"""
 
 
+## Asks the browser for page fullscreen and the portrait lock
+## (PAGE_FULLSCREEN_JS), at most once a frame, and records the script in
+## page_lock_sent. On the web nothing is sent when the page is already held
+## (PAGE_HELD_JS). Off the web nothing is sent and page_lock_done is set.
 func _hold_page_portrait() -> void:
 	# One tap arrives twice (the touch, and the mouse click made from it).
 	var frame := Engine.get_process_frames()
@@ -326,6 +343,8 @@ static func desktop_for(features: Array) -> bool:
 	return not (features.has("android") or features.has("ios") or features.has("web"))
 
 
+## Applies a SCREEN_SIZES choice by its key and rescales at once. An unknown
+## key gives Standard (1.0). Does not save the choice.
 func set_screen_size(key: String) -> void:
 	ui_scale = 1.0
 	for row in SCREEN_SIZES:
@@ -348,6 +367,9 @@ static func start_mode(cfg: ConfigFile) -> int:
 	return wanted_mode(bool(cfg.get_value("ui", "fullscreen", true)))
 
 
+## Puts a desktop window in fullscreen or maximised (wanted_mode). Does nothing
+## headless, off a desktop, or in a tool run started with --script or -s.
+## Does not save the choice.
 func set_fullscreen(on: bool) -> void:
 	if DisplayServer.get_name() == "headless" or not is_desktop():
 		return

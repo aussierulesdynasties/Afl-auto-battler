@@ -11,6 +11,7 @@ extends RefCounted
 ## that era has none of (no list additions in 1990, no overrides), never an
 ## error; only the players file is required.
 
+## The dataset a career starts from unless another is chosen: the 2026 data.
 const DEFAULT := "2026"
 
 ## Keys every row may carry, each a res:// path or left out:
@@ -46,6 +47,10 @@ const STATE_LEAGUES_KEY := "state_leagues"
 ## leagues; a row with a state_leagues folder never reads it.
 const SECOND_TIER_KEY := "second_tier"
 
+## Every shipped dataset by id. A row holds data_season, start_year and
+## start_date, then a path for each file key it has (FILE_KEYS) and the
+## STATE_LEAGUES_KEY or SECOND_TIER_KEY folder. The 2026 row also names
+## "indigenous" and "national_draft", which FILE_KEYS does not list.
 const _TABLE := {
 	# The 2020 start: lists rated on 2019, built by
 	# tools/legacy_1990s/build_start_2020.py (TODO row 142). 2020 plays its
@@ -161,9 +166,12 @@ static func file(id: String, key: String) -> String:
 	return str(get_set(id).get(key, ""))
 
 
+## Adds a dataset row under `id` for this session (tests). It hides a shipped
+## row with the same id until remove() is called.
 static func add(id: String, row: Dictionary) -> void:
 	_added[id] = row
 
 
+## Forgets a row added with add(); a shipped row is never removed.
 static func remove(id: String) -> void:
 	_added.erase(id)

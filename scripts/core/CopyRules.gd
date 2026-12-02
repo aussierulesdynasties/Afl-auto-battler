@@ -23,11 +23,15 @@ const WORDS := [
 ## Characters that never reach visible text: a raw meter ("/100": write "%d out of 100"),
 ## a code separator or name ("|", "_"), and "!" outside the broadcaster's feed.
 const MARKS := ["/100", "|", "_"]
+## The exclamation mark: banned everywhere but the broadcaster's feed.
 const SHOUT := "!"
 
 static var _re: RegEx
 
 
+## One case-blind pattern for every entry in WORDS, built on first use and
+## kept. A word matches only whole (no letter either side); a space in an
+## entry matches any run of spaces.
 static func _words_re() -> RegEx:
 	if _re == null:
 		var alts: Array = []

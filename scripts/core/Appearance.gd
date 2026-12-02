@@ -15,8 +15,12 @@ extends RefCounted
 ## Six skin tones, lightest to deepest (1-6 in the data; 0-5 here).
 const SKIN := [Color("#f6d8c2"), Color("#e2ad85"), Color("#b97e52"), Color("#8c5633"),
 		Color("#5f361f"), Color("#3a2215")]
+## The hair colour names the curated file uses, in HAIR's order (GameDB turns
+## a name into its index).
 const HAIR_KEYS := ["black", "dark_brown", "brown", "light_brown", "blond", "red"]
+## The one neutral look for a real player not curated yet: tone 2, dark brown hair.
 const UNCURATED := {"skin": 2, "hair": 1}
+## Six hair colours, in HAIR_KEYS order.
 const HAIR := [Color("#241b16"), Color("#40291f"), Color("#563621"), Color("#86603a"),
 		Color("#c19a5b"), Color("#8a3b1d")]
 
@@ -46,15 +50,20 @@ static func generated(id: String, skin_mix: Array = DEFAULT_SKIN_MIX) -> Diction
 ## wet): seeded from his id alone, on its own stream, so nothing else about his look
 ## changes. Presentation only.
 const SLEEVES_SHARE := 0.15
+## The share of players in long sleeves in the wet.
 const SLEEVES_SHARE_WET := 0.25
 
 
+## Whether the player with id `id` wears long sleeves, in the wet when `wet`.
+## The same answer every time for the same id and weather.
 static func long_sleeves(id: String, wet := false) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("appearance-sleeves|" + id)
 	return rng.randf() < (SLEEVES_SHARE_WET if wet else SLEEVES_SHARE)
 
 
+## The index a roll in [0, 1) lands on when `weights` are laid end to end.
+## The weights need not add up to anything; the last index catches rounding.
 static func _pick(roll: float, weights: Array) -> int:
 	var total := 0.0
 	for w in weights:
@@ -74,6 +83,8 @@ static func _pick(roll: float, weights: Array) -> int:
 # is read by the sim. Dominant foot, number and nickname are not looks and
 # live on the player.
 # ---------------------------------------------------------------------------
+## Every hair style id a look may hold. Ids are stored in saves, so new ones
+## go at the end and none is removed.
 const HAIR_STYLES := ["bald", "buzz", "short_crop", "crew", "swept_back", "mullet", "curly_short",
 		"afro", "long", "tied_back", "dreadlocks",
 		# The 3D oval's downloaded cuts (director 2026-11-15, "all"): added at the end, ids are saves.
@@ -85,10 +96,14 @@ const HAIR_STYLES := ["bald", "buzz", "short_crop", "crew", "swept_back", "mulle
 const HAIR_RETIRED := {"textured_short": "crew", "spiked": "short_spikes", "twists": "short_spikes",
 		"high_top": "short_spikes", "short_quiff": "quiff", "messy_medium": "shaggy", "curly_medium": "shaggy",
 		"fringe": "surfer", "wavy": "surfer", "mullet_long": "long", "side_part": "slicked_side"}
+## Every facial hair id a look may hold.
 const BEARDS := ["clean", "stubble_light", "stubble_heavy", "moustache", "short_beard",
 		"full_beard", "goatee", "beard_moustache"]
+## The boot styles.
 const BOOTS := ["classic", "modern"]
+## The sock lengths.
 const SOCKS := ["tall", "short"]
+## Where a tattoo may sit (l and r: left and right).
 const TATTOO_PLACES := ["forearm_l", "forearm_r", "upper_arm_l", "upper_arm_r", "calf_l", "calf_r", "hand_r"]
 ## None / light / heavy for bandaging.
 const LEVELS := 3
@@ -104,6 +119,7 @@ const BASE_LOOK := {"hair_style": "short_crop", "beard": "clean", "beard_colour"
 const HAIR_STYLE_MIX := {"bald": 4.0, "buzz": 12.0, "short_crop": 22.0, "crew": 22.0, "slicked_side": 6.0,
 		"shaggy": 11.0, "swept_back": 5.0, "mullet": 6.0, "curly_short": 5.0, "afro": 1.5, "long": 4.0,
 		"tied_back": 1.5}
+## How often generated players have each facial hair style (relative weights).
 const BEARD_MIX := {"clean": 46.0, "stubble_light": 18.0, "stubble_heavy": 12.0, "moustache": 4.0,
 		"short_beard": 9.0, "full_beard": 5.0, "goatee": 2.0, "beard_moustache": 4.0}
 
@@ -201,6 +217,7 @@ static func _variety(id: String) -> Dictionary:
 	return out
 
 
+## The key of `mix` a roll in [0, 1) lands on, its values used as weights (see _pick).
 static func _pick_key(roll: float, mix: Dictionary) -> String:
 	var keys := mix.keys()
 	var weights := []

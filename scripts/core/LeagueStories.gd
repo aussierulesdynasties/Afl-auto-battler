@@ -26,6 +26,7 @@ extends RefCounted
 ## round_stories() returns [{kind, angle, club, headline, beats, weight, key, id}],
 ## biggest first. GameState files each as a "league_story" news item.
 
+## The league news phrase bank.
 const FILE := "res://data/tales/league.json"
 ## At most this many stories in a round, so the feed is never flooded.
 const MAX_STORIES := 4
@@ -34,6 +35,7 @@ const HUGE := 60
 ## Injury stories: out this many weeks or more, and a player of this overall or
 ## better (GameState's own floor for injury news, NEWS_MIN_OVR).
 const INJURY_WEEKS := 4
+## The overall rating a hurt player needs for an injury story.
 const INJURY_OVR := 72
 ## A close game's lead changes are worth a line from this many.
 const CHANGES := 4
@@ -43,10 +45,14 @@ const TURN_GOALS := 2
 const KICKER_GOALS := 4
 ## A thrashed side's goals are worth a line at this many or fewer.
 const HELD_GOALS := 6
+## The three breaks, in order, as a story names them.
 const BREAKS := ["quarter time", "half-time", "three-quarter time"]
+## The four quarters as words, for when an injury happened.
 const QUARTERS := ["first", "second", "third", "last"]
+## Numbers from nought to twelve as words; _word uses digits past them.
 const WORDS := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
 		"eleven", "twelve"]
+## Ladder places as words up to tenth, then as "11th" to "20th".
 const PLACES := ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
 		"tenth", "11th", "12th", "13th", "14th", "15th", "16th", "17th", "18th", "19th", "20th"]
 ## The finals places when the season doesn't say (the top ten, with the
@@ -140,6 +146,12 @@ static func text(st: Dictionary) -> String:
 # ---------------------------------------------------------------------------
 # A match
 # ---------------------------------------------------------------------------
+## One match's story, or {} when it has none worth telling. The angle is the
+## first that is true, in order: blown or comeback (the winner trailed by
+## Headlines.COMEBACK or more; blown from Headlines.BLOWN), held_on, huge, then
+## close. A draw is always a close story. A headline matching the one over your
+## own result is passed over. `before` and `after` are the ladder before and
+## after the round, for the ladder beat.
 static func _match_story(res: Dictionary, ctx: Dictionary, before: Array, after: Array) -> Dictionary:
 	var s: Array = res.get("score", [0, 0])
 	if s.size() < 2:
@@ -246,6 +258,7 @@ static func _match_story(res: Dictionary, ctx: Dictionary, before: Array, after:
 	return {}
 
 
+## Builds a story Dictionary in the shape round_stories returns, dropping empty beats.
 static func _story(angle: String, club: String, headline: String, beats: Array, weight: int, key: String,
 		id := "") -> Dictionary:
 	return {"kind": "league_story", "angle": angle, "club": club, "headline": headline,
@@ -427,6 +440,10 @@ static func _ladder_before(ladder: Dictionary, results: Array) -> Array:
 # ---------------------------------------------------------------------------
 # An injury
 # ---------------------------------------------------------------------------
+## An injury story, or {} when the player is out for under INJURY_WEEKS, is
+## not found through ctx["player"], or is rated under INJURY_OVR. It says who,
+## what and how long, then the match he was hurt in (and the quarter, when
+## the result kept it). Weighted 40 plus three a week.
 static func _injury_story(inj: Dictionary, results: Array, ctx: Dictionary) -> Dictionary:
 	var id := str(inj.get("id", ""))
 	var weeks := int(inj.get("weeks", 0))
@@ -470,10 +487,13 @@ static func _injury_story(inj: Dictionary, results: Array, ctx: Dictionary) -> D
 # ---------------------------------------------------------------------------
 # Words
 # ---------------------------------------------------------------------------
+## A club's short name (GameDB.club_short).
 static func _nick(code: String) -> String:
 	return GameDB.club_short(code)
 
 
+## The name the game shows for player `id`, found through ctx["player"], or
+## "" when the id is empty or not found.
 static func _name(ctx: Dictionary, id: String) -> String:
 	if id == "":
 		return ""
@@ -482,6 +502,7 @@ static func _name(ctx: Dictionary, id: String) -> String:
 	return "" if p.is_empty() else GameDB.player_display_name(p)
 
 
+## `n` as a word from WORDS, or in digits outside nought to twelve.
 static func _word(n: int) -> String:
 	return WORDS[n] if n >= 0 and n < WORDS.size() else str(n)
 
@@ -493,6 +514,7 @@ static func _pts(n: int) -> String:
 
 ## "one goal", "seven goals"
 ## "32-point", the form before a noun ("a 32-point lead").
+## Note: the first line above describes _goals, not this function (F-022).
 static func _pt_adj(n: int) -> String:
 	return "%d-point" % n
 
@@ -512,6 +534,7 @@ static func an(n: int) -> String:
 	return _an(n)
 
 
+## "one goal", "seven goals": the count in words up to twelve.
 static func _goals(n: int) -> String:
 	return "%s goal%s" % [_word(n), "" if n == 1 else "s"]
 
@@ -521,6 +544,7 @@ static func _weeks(n: int) -> String:
 	return "%s week%s" % [_word(n), "" if n == 1 else "s"]
 
 
+## `s` with its first letter in upper case.
 static func _cap(s: String) -> String:
 	return s.substr(0, 1).to_upper() + s.substr(1)
 
@@ -529,15 +553,22 @@ static func _cap(s: String) -> String:
 ## career seed, the match and the angle, so a round always reads the same; a
 ## phrase that would repeat your own match's headline is passed over.
 class _Say:
+	## The round's context (see context()).
 	var ctx: Dictionary
+	## The story's own key, part of every phrase's hash.
 	var key: String
+	## A lower-case headline no phrase may contain ("" for none).
 	var avoid: String
 
+	## A picker for one story: context `c`, story key `k`, headline to avoid `a`.
 	func _init(c: Dictionary, k: String, a: String) -> void:
 		ctx = c
 		key = k
 		avoid = a
 
+	## A phrase for `angle` with `slots` filled in and its first letter capital.
+	## Starts at a phrase chosen by hash and takes the first one that does not
+	## contain `avoid`. "" when the angle has no phrases or every phrase contains it.
 	func line(angle: String, slots: Dictionary) -> String:
 		var def: Dictionary = LeagueStories.bank().get(angle, {})
 		var phrases: Array = def.get("news", [])

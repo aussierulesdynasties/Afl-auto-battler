@@ -16,10 +16,14 @@ extends Node
 ## Today's start is the 2026 data and a 2027 first season. The names keep the
 ## upper case they had as constants, so every reader stays as it was.
 var dataset_id := Datasets.DEFAULT
+## The season the dataset's numbers come from (2026 today).
 var DATA_SEASON := 2026
+## The first playable season (2027 today).
 var START_YEAR := 2027
+## The day the first playable season starts ("YYYY-MM-DD"); age_at_start counts to it.
 var START_DATE := "2027-03-01"
 
+## The clubs file: one row per club, with its colours, ground and entry year.
 const CLUBS_CSV := "res://data/clubs.csv"
 ## The dataset's files (Datasets.FILE_KEYS), set by reload(); "" is a file the
 ## era has none of. The player pool: the data season's stats plus bio fields
@@ -27,14 +31,18 @@ const CLUBS_CSV := "res://data/clubs.csv"
 ## data/players_2026.csv (stats only) is the Python tools' source and is not
 ## read by the game.
 var PLAYERS_ENRICHED_CSV := "res://data/players_enriched_2026.csv"
+## The draft class file (_load_draftees); "" for an era with none.
 var DRAFTEES_CSV := "res://data/draftees_2026.csv"
+## The hand-set potentials file (_apply_potential_overrides).
 var POTENTIAL_CSV := "res://data/potential_overrides.csv"
 ## The season's coaching staff and captains (Datasets keys coaches, leadership).
 var COACHES_CSV := "res://data/coaches_2026.csv"
+## The season's captains and leadership groups (Leadership.use).
 var LEADERSHIP_CSV := "res://data/leadership_2026.csv"
 ## Which POT override rows (file|club|first|last) found their player, and the
 ## rows that found nobody in the players or the list additions.
 var override_hits := {}
+## The POT rows that found nobody, as "<file>: club|first|last" (_report_unmatched_overrides).
 var override_unmatched: Array = []
 ## Draft pedigree and rated past seasons, built by tools/build_history.py.
 var HISTORY_CSV := "res://data/player_history_2026.csv"
@@ -85,6 +93,7 @@ const FICTIONAL_FIRST_NAMES := [
 	"Quinn", "Hayden", "Tobias", "Spencer", "Archer", "Joseph", "Jordy", "Carter", "Lincoln", "Austin", "Jeremy", "Travis",
 	"Darius", "Marley", "Tahj", "Jarrod",
 ]
+## The fictional surnames, walked in step with FICTIONAL_FIRST_NAMES.
 const FICTIONAL_LAST_NAMES := [
 	"Anderson", "Baker", "Bennett", "Brooks", "Brown", "Campbell", "Carter", "Clarke", "Collins", "Cook",
 	"Cooper", "Davies", "Dixon", "Edwards", "Evans", "Fisher", "Fletcher", "Foster", "Graham", "Grant",
@@ -126,14 +135,19 @@ const FICTIONAL_LAST_NAMES := [
 	"Whelan", "Ahmed", "Ali", "Hassan", "Hussein", "Karimi", "Omar", "Rahimi", "Sultani", "Yusuf",
 	"Barakat", "Coulter", "Dunstan", "Mabey", "Penhall", "Treloar", "Whitehead",
 ]
+## The fixed seed the name lists are shuffled with (the surnames use it plus one).
 const FICTIONAL_NAME_SEED := 260922
 
+## Every AFL club row by code, past clubs included (_load_clubs).
 var clubs := {}            # code -> {code,name,short,primary,secondary,accent,ground}
 ## CLUB_ORDER plus a career's created club (Club Forge), in order. Anything that
 ## walks every club walks this, so a created club is never missed.
 var club_order: Array = CLUB_ORDER.duplicate()
+## Every listed player of the data season.
 var players := []          # Array of player dictionaries, ratings derived
+## The players by club code, one entry for every club in club_order.
 var players_by_club := {}  # code -> Array of player dictionaries
+## The dataset's draft class (_load_draftees).
 var draftees := []         # the shipped draft class, projections applied
 ## Players registered on 2026 lists who played no senior game in 2026
 ## (data/list_additions_2026.csv, sourced club by club): they complete each
@@ -144,6 +158,7 @@ var draftees := []         # the shipped draft class, projections applied
 var list_additions := []
 ## Curated Football DNA rows no listed player took (the data check reports them).
 var dna_unmatched := []
+## The list additions file (list_additions).
 var LIST_ADDITIONS_CSV := "res://data/list_additions_2026.csv"
 ## Senior numbers for the additions who have played AFL before (built by
 ## tools/build_addition_stats.py from AFL Tables, season in the "src" column):
@@ -166,6 +181,7 @@ var LIST_TYPES_CSV := "res://data/list_types_2026.csv"
 ## "first|last|dob" (lower case) to the kind ("retired", "delisted",
 ## "rookie_delisted", "catb_delisted").
 var departures := {}
+## The departures file (departures).
 var DEPARTURES_CSV := "res://data/departures_2026.csv"
 ## Who changed club in the 2026 trade period and free agency, after the 2026
 ## season and before the National Draft: the key "first|last|dob" (lower case)
@@ -174,6 +190,7 @@ var DEPARTURES_CSV := "res://data/departures_2026.csv"
 ## played; a real-lists career moves these players when it opens
 ## (GameState.begin_real_lists).
 var club_moves := {}
+## The trade and free agency moves file (club_moves).
 var CLUB_MOVES_CSV := "res://data/club_moves_2026.csv"
 ## The real 2026 National Draft (19-20 November 2026), every selection in pick
 ## order: {"pick", "first", "last", "dob", "club", "kind", ...} as the rows of
@@ -181,15 +198,22 @@ var CLUB_MOVES_CSV := "res://data/club_moves_2026.csv"
 ## man on the club that took him (GameState.begin_real_lists); the draft
 ## class's unranked rows are rated from their pick (_load_draftees).
 var national_draft := []
+## The National Draft file (national_draft); "" for a dataset with none.
 var NATIONAL_DRAFT_CSV := "res://data/national_draft_2026.csv"
+## Each national_draft row under every key _national_match_keys gives it.
 var _national_keys := {}
+## Draft classes made during a career (register_draftees), kept in the save.
 var late_draftees := []    # generated future classes registered at runtime
 ## The launch lists at their peak and the other 2012-2026 seasons, for "Plays like"
 ## (PlaysLike.build_pool, add_past_seasons): the lists taken at
 ## load, before a career ages anyone, so the comparison never moves.
 var plays_like_pool := []
+## The curated looks from APPEARANCE_CSV (_load_appearance).
 var appearance := {}       # "first|last|dob" -> {skin, hair, status, club}: curated looks
+## How often a generated player gets each skin tone: the curated looks' own
+## counts once there are MIX_FROM of them, otherwise Appearance.DEFAULT_SKIN_MIX.
 var skin_mix: Array = Appearance.DEFAULT_SKIN_MIX
+## True when the last reload found players. The main menu checks it.
 var loaded := false
 ## True from a reload until a career takes the data (GameState.reset() clears it):
 ## a career mutates the player dicts in place, so only an untouched load is reused.
@@ -198,8 +222,11 @@ var pristine := false
 ## Fictional alias cursor shared by the season pool, the draft class and every
 ## generated intake, so no two displayed players ever collide on an alias.
 var _alias_candidates: Array = []
+## The next place in _alias_candidates the AFL cursor hands out.
 var _alias_next := 0
+## Every real name seen by assign_aliases (name -> true): never handed out as an alias.
 var _real_names := {}
+## The aliases given to state league men.
 var _state_aliases := {}   # alias -> true: labels given to state league men
 
 ## The state leagues (TODO row 128): the VFL, SANFL and WAFL of the data season,
@@ -209,16 +236,24 @@ var _state_aliases := {}   # alias -> true: labels given to state league men
 ## alias. club(), club_name(), club_short() and club_colours() also answer for
 ## a state code.
 var STATE_LEAGUES_DIR := ""
+## The state leagues, in load order.
 const STATE_LEAGUE_IDS := ["VFL", "SANFL", "WAFL"]
 ## The 2026 League stat columns a state file may carry; a league that does not
 ## record one leaves it blank, and the man's stat_cols lists only those it has.
 const STATE_STAT_KEYS := ["gm", "gl", "bh", "di", "ki", "hb", "mk", "tk", "ho", "cl", "if50", "rb", "cm",
 		"ff", "fa"]
+## Whole-number columns a state man's row may carry (reserves, colts and
+## career games before 2026); a blank or bad cell reads 0.
 const STATE_INT_KEYS := ["res_gm", "res_gl", "colts_gm", "colts_gl", "career_gm_pre2026"]
+## The loaded state leagues by id (see the block above STATE_LEAGUES_DIR).
 var state_leagues := {}          # id -> leagues.csv row, numbers typed
+## The state league clubs by code.
 var state_clubs := {}            # code -> club row: league, kind, afl_club, colours as Color
+## The state league men on no AFL list.
 var state_players := []          # state-only men; AFL-listed men are in state_links, not here
+## The state_players rows by state club code.
 var state_players_by_club := {}  # code -> Array of state_players rows
+## The AFL-listed men who also played for a state club.
 var state_links := []            # afl_links rows: an AFL id and the state club he also played for
 
 
@@ -230,6 +265,7 @@ func age_at_start(dob: String, age_in_data: float) -> float:
 	return age_in_data + 1.0
 
 
+## Loads the default dataset when the autoload starts.
 func _ready() -> void:
 	reload()
 
@@ -360,14 +396,18 @@ func club(code: String) -> Dictionary:
 	return clubs.get(code, state_clubs.get(code, {}))
 
 
+## A club's full name (AFL or state), or the code itself when unknown.
 func club_name(code: String) -> String:
 	return str(club(code).get("name", code))
 
 
+## A club's short name (AFL or state), or the code itself when unknown.
 func club_short(code: String) -> String:
 	return str(club(code).get("short", code))
 
 
+## A club's [primary, secondary, accent] colours, with white, dim grey and gold
+## for any it lacks.
 func club_colours(code: String) -> Array:
 	var c: Dictionary = club(code)
 	return [c.get("primary", Color.WHITE), c.get("secondary", Color.DIM_GRAY),
@@ -461,6 +501,7 @@ func club_guernsey(code: String) -> Dictionary:
 	return out
 
 
+## The listed players of club `code` ([] for none).
 func club_list(code: String) -> Array:
 	return players_by_club.get(code, [])
 
@@ -484,6 +525,8 @@ func ladder_of(season: int) -> Array:
 	return out
 
 
+## The ladder rows for `season` from one file, in ladder order. A file with a
+## "year" column keeps only that season's rows. [] when the file is missing.
 func _read_ladder(path: String, season: int) -> Array:
 	var out := []
 	if not FileAccess.file_exists(path):
@@ -508,6 +551,8 @@ func _read_ladder(path: String, season: int) -> Array:
 	return out
 
 
+## The player with id `id` among the players, the draft class and the late
+## draftees, or null.
 func player_by_id(id: String):
 	for p in players:
 		if p["id"] == id:
@@ -553,6 +598,9 @@ func player_display_name(player: Dictionary) -> String:
 	return "Player"
 
 
+## The shown name of the player with id `id`. A player not in GameDB is looked
+## up in the career's lists (GameState.season_player_name); `fallback` when
+## neither finds him.
 func player_display_name_by_id(id: String, fallback := "") -> String:
 	var player = player_by_id(id)
 	if player != null:
@@ -600,6 +648,7 @@ func player_search_text(player: Dictionary) -> String:
 		str(player.get("real_name", ""))]
 
 
+## The shown name in lower case, for sorting.
 func player_sort_name(player: Dictionary) -> String:
 	return player_display_name(player).to_lower()
 
@@ -625,6 +674,8 @@ func all_draftees_sorted() -> Array:
 ## The Unicorns at the start of a career, picked by the director
 ## (2026-10-08): real players and the 2026 draft class, by their own names.
 ## Traits.is_unicorn reads the flag this sets.
+## Note: the first four lines above describe the draft class file (see
+## _load_draftees), not this list, and that file has 77 rows, not 56 (F-019).
 const UNICORNS := ["Luke Jackson", "Sam Darcy", "Mark Blicavs", "Xavier Ladbrook"]
 
 
@@ -640,6 +691,11 @@ func mark_unicorns(list: Array) -> void:
 			p["unicorn"] = true
 
 
+## The draft class from DRAFTEES_CSV, each man rated by Prospects.project and
+## given an alias. [] when the dataset names no file or the file is missing
+## (a warning). Ids are "D<season>_<rank>". A man the pre-draft rankings
+## missed (data_src "afl-draft-nov26") takes his National Draft pick as his
+## rank and is marked unranked.
 func _load_draftees() -> Array:
 	if DRAFTEES_CSV == "":
 		return []   # an era whose classes the draft years load, not the dataset
@@ -721,6 +777,10 @@ func _load_draftees() -> Array:
 	return out
 
 
+## The list additions from LIST_ADDITIONS_CSV, ids "L<season>_<club>_<n>". A
+## man with a senior season in the addition stats file is rated on it, like a
+## listed player; everyone else is rated as a prospect (_rate_as_prospect).
+## [] when the file is missing.
 func _load_list_additions() -> Array:
 	var out := []
 	if not FileAccess.file_exists(LIST_ADDITIONS_CSV):
@@ -915,6 +975,7 @@ func _apply_list_types(list: Array) -> void:
 			push_warning("GameDB: %s names %s, who is not in the players file." % [LIST_TYPES_CSV, key])
 
 
+## DEPARTURES_CSV read into the departures shape ({} when the file is missing).
 func _load_departures() -> Dictionary:
 	var out := {}
 	if not FileAccess.file_exists(DEPARTURES_CSV):
@@ -941,6 +1002,8 @@ func departure_kind(p: Dictionary) -> String:
 	return str(departures.get(_look_key(p), ""))
 
 
+## CLUB_MOVES_CSV read into the club_moves shape, with "list" as well
+## ({} when the file is missing).
 func _load_club_moves() -> Dictionary:
 	var out := {}
 	if not FileAccess.file_exists(CLUB_MOVES_CSV):
@@ -963,6 +1026,8 @@ func _load_club_moves() -> Dictionary:
 	return out
 
 
+## NATIONAL_DRAFT_CSV's rows in pick order, "pick" as a number, and fills
+## _national_keys. [] when the dataset names no file or it is missing.
 func _load_national_draft() -> Array:
 	var out := []
 	_national_keys = {}
@@ -1014,18 +1079,21 @@ func club_move(p: Dictionary) -> Dictionary:
 	return club_moves.get(_look_key(p), {})
 
 
+## The cell under column `key`, or "" when the file has no such column.
 func _cell_str(cells: Array, idx: Dictionary, key: String) -> String:
 	if not idx.has(key):
 		return ""
 	return str(cells[idx[key]])
 
 
+## The cell under column `key` as a whole number, or 0 when blank or missing.
 func _cell_int(cells: Array, idx: Dictionary, key: String) -> int:
 	if not idx.has(key) or str(cells[idx[key]]) == "":
 		return 0
 	return int(str(cells[idx[key]]))
 
 
+## The cell under column `key` as a number, or 0.0 when blank or missing.
 func _cell_float(cells: Array, idx: Dictionary, key: String) -> float:
 	if not idx.has(key) or str(cells[idx[key]]) == "":
 		return 0.0
@@ -1033,6 +1101,7 @@ func _cell_float(cells: Array, idx: Dictionary, key: String) -> float:
 
 
 
+## How many players in `list` play each line (RUCK, MID, DEF, FWD).
 func count_by_role(list: Array) -> Dictionary:
 	var out := {"RUCK": 0, "MID": 0, "DEF": 0, "FWD": 0}
 	for p in list:
@@ -1200,6 +1269,7 @@ func _load_appearance() -> void:
 var _attributes := {}
 
 
+## ATTRIBUTES_CSV's rows keyed "club|first|last" ({} when there is none).
 func _load_attributes() -> Dictionary:
 	var out := {}
 	if ATTRIBUTES_CSV == "" or not FileAccess.file_exists(ATTRIBUTES_CSV):
@@ -1245,8 +1315,11 @@ func _apply_attributes(list: Array) -> Array:
 ## KF_RUCK_HITOUTS: hitouts a game, about a sixth of a first ruck's (the 2026
 ## median ruck with 5+ games had 21.3).
 const HYBRID_GAMES := 5.0
+## Goals a game that give a ruck FWD as his second line (see above).
 const RUCK_FWD_GOALS := 0.75
+## Hitouts a game that give a key forward RUCK as his second line (see above).
 const KF_RUCK_HITOUTS := 3.5
+## The second line from how `p` plays (see the block above HYBRID_GAMES), or "".
 static func played_line2(p: Dictionary) -> String:
 	var apos := str(p.get("apos", ""))
 	if apos == "Mid-Forward":
@@ -1263,6 +1336,8 @@ static func played_line2(p: Dictionary) -> String:
 	return ""
 
 
+## A CSV file's non-blank lines, each split on commas (no quoted fields).
+## A missing or unreadable file is an error and gives [].
 func _read_rows(path: String) -> Array:
 	if not FileAccess.file_exists(path):
 		push_error("GameDB: missing data file %s" % path)
@@ -1281,6 +1356,8 @@ func _read_rows(path: String) -> Array:
 	return rows
 
 
+## The clubs from CLUBS_CSV, plus the past clubs it does not already have.
+## {} when CLUBS_CSV gives none.
 func _load_clubs() -> Dictionary:
 	var out := _load_club_rows(CLUBS_CSV)
 	if out.is_empty():
@@ -1292,6 +1369,8 @@ func _load_clubs() -> Dictionary:
 	return out
 
 
+## One clubs file by code, colours turned into Color and "enter" into a number
+## (kept again as "enter_data").
 func _load_club_rows(path: String) -> Dictionary:
 	var rows := _read_rows(path)
 	var out := {}
@@ -1417,21 +1496,30 @@ const CLUB_CODE_ALIASES := {"BRB": "BRL", "FOO": "WBD"}
 const PAST_CLUBS := {"FIT": "FRE"}
 ## The fields a year's row may set.
 const ERA_FIELDS := ["name", "short", "primary", "secondary", "accent", "guernsey", "ground"]
+## The ERA_FIELDS that are colours, read as hex.
 const COLOUR_FIELDS := ["primary", "secondary", "accent"]
 
 ## Every club's real home guernsey season by season to 2025, each a picture in the kit atlas
 ## (tools/kits/kit_atlas.py draws both from tools/kits/kits.txt). 2026 on is clubs.csv's own.
 const KITS_CSV := "res://data/legacy/kits.csv"
+## The picture of every season guernsey KITS_CSV names.
 const KIT_ATLAS := "res://assets/vignette/kits_atlas.png"
 ## The atlas's cells a row, and each side's pixels (as kit_atlas.py draws them).
 const KIT_PER_ROW := 12
+## Each atlas cell's side in pixels (see KIT_PER_ROW).
 const KIT_SIDE := 80
+## Each club's season guernseys from KITS_CSV.
 var _kits := {}           # code -> Array of {from, to, cell, guernsey}
+## KIT_ATLAS once loaded (kit_atlas).
 var _kit_tex: Texture2D = null
 
+## Each club's year rows (data/legacy/clubs_by_year.csv).
 var _club_years := {}     # code -> Array of {from, to, field: value} rows, oldest first
+## Each club's own clubs.csv look.
 var _club_base := {}      # code -> the clubs.csv values of ERA_FIELDS
+## Each ground's names over the years.
 var _ground_names := {}   # ground key -> Array of {from, to, name}, oldest first
+## The ground key for any id or name a ground has had.
 var _ground_keys := {}    # any id or name a ground has had -> its key
 ## The year the clubs' names and colours are shown for (apply_era).
 var era_year := 0
@@ -1547,6 +1635,9 @@ func _as_worn(code: String, year: int, look: Dictionary) -> bool:
 	return true
 
 
+## How `code` looks in `year`: its clubs.csv look with that year's row laid
+## over it, held at its era_pins year and with any colour_shades on top.
+## {} for a club with no clubs.csv look.
 func _era_look(code: String, year: int) -> Dictionary:
 	var out: Dictionary = (_club_base.get(code, {}) as Dictionary).duplicate()
 	if out.is_empty():
@@ -1577,18 +1668,25 @@ func season_kit(code: String, year: int) -> Dictionary:
 ## both from tools/kits/kits_today.txt): code -> {cell, collar, collar_cm, armholes, armholes_cm, shorts},
 ## a binding's colour Color(0, 0, 0, 0) where the guernsey has none.
 const KITS_TODAY_CSV := "res://data/kits_today.csv"
+## The picture of every current home guernsey.
 const KITS_TODAY_ATLAS := "res://assets/oval3d/kits_today.png"
+## The current guernsey atlas's cells a row.
 const KITS_TODAY_PER_ROW := 4
+## KITS_TODAY_CSV once read (_today_kits); null before.
 var _kits_today = null
+## KITS_TODAY_ATLAS once loaded (kits_today_atlas).
 var _kits_today_tex: Texture2D = null
 
 
+## Every club's current home guernsey by code, read on first use.
 func _today_kits() -> Dictionary:
 	if _kits_today == null:
 		_kits_today = _read_kits(KITS_TODAY_CSV)
 	return _kits_today
 
 
+## A guernsey file by club code: its cell, and its colour and size fields, a
+## blank colour read as Color(0, 0, 0, 0). {} when the file is missing.
 func _read_kits(path: String) -> Dictionary:
 	var out := {}
 	if FileAccess.file_exists(path):
@@ -1605,8 +1703,11 @@ func _read_kits(path: String) -> Dictionary:
 ## its home cut (tools/kits/guernsey3d/clash): data/kits_clash.csv, same fields as kits_today and the
 ## same cells, in its own atlas. A club with none (Sydney) is missing.
 const KITS_CLASH_CSV := "res://data/kits_clash.csv"
+## The picture of every clash guernsey.
 const KITS_CLASH_ATLAS := "res://assets/oval3d/kits_clash.png"
+## KITS_CLASH_CSV once read (club_clash_kit); null before.
 var _kits_clash = null
+## KITS_CLASH_ATLAS once loaded (kits_clash_atlas).
 var _kits_clash_tex: Texture2D = null
 
 
@@ -1621,6 +1722,7 @@ func club_clash_kit(code: String) -> Dictionary:
 	return k
 
 
+## The clash guernsey atlas (loaded once; null when the file is missing).
 func kits_clash_atlas() -> Texture2D:
 	if _kits_clash_tex == null and ResourceLoader.exists(KITS_CLASH_ATLAS):
 		_kits_clash_tex = load(KITS_CLASH_ATLAS)
@@ -1634,6 +1736,8 @@ func kits_today_atlas() -> Texture2D:
 	return _kits_today_tex
 
 
+## The current guernsey atlas's cells a row and rows, worked out from its size
+## (one row when the atlas is missing).
 func kits_today_grid() -> Vector2i:
 	var t := kits_today_atlas()
 	return Vector2i(KITS_TODAY_PER_ROW, maxi(1, int(t.get_height()) * KITS_TODAY_PER_ROW * 2 / int(t.get_width())) if t != null else 1)
@@ -1765,6 +1869,9 @@ func _read_dicts(path: String) -> Array:
 # ---------------------------------------------------------------------------
 # State leagues (TODO row 128)
 # ---------------------------------------------------------------------------
+## Loads the state leagues from STATE_LEAGUES_DIR: the leagues, their clubs,
+## their men (with aliases) and the AFL links. A dataset with no folder gets
+## its second tier for START_YEAR instead (apply_second_tier).
 func _load_state_leagues() -> void:
 	state_leagues = {}
 	state_clubs = {}
@@ -1867,10 +1974,15 @@ func state_side_of(afl_code: String) -> String:
 ## dataset with a state_leagues folder (2026) never reads it, so a 2026
 ## career is exactly as before.
 var second_tier := SecondTier.new()
+## The season whose second tier is laid over the state leagues (0 for none).
 var second_tier_year := 0     # the season whose shape is laid over the state leagues
+## The 2026 state club rows by code (_today_state_row), read on first use.
 var _today_state_rows := {}   # code -> 2026 state club row (colours for sides that live on)
 
 
+## Replaces the state leagues and clubs with the second tier's shape in `year`,
+## with no men. Does nothing for a dataset with a state_leagues folder or with
+## no second tier.
 func apply_second_tier(year: int) -> void:
 	if second_tier.is_empty() or STATE_LEAGUES_DIR != "":
 		return
@@ -1919,6 +2031,7 @@ func _era_side(s: Dictionary, year: int) -> Dictionary:
 	return row
 
 
+## The 2026 state club row for `code`, colours as Color ({} for none).
 func _today_state_row(code: String) -> Dictionary:
 	if _today_state_rows.is_empty():
 		var dir := str(Datasets.file(Datasets.DEFAULT, Datasets.STATE_LEAGUES_KEY))
@@ -1932,10 +2045,12 @@ func _today_state_row(code: String) -> Dictionary:
 	return _today_state_rows.get(code, {})
 
 
+## The men of state club `code` ([] for none).
 func state_list(code: String) -> Array:
 	return state_players_by_club.get(code, [])
 
 
+## Gives every player in `list` an alias (assign_aliases).
 func _assign_fictional_names(list: Array) -> void:
 	assign_aliases(list)
 
@@ -1997,6 +2112,8 @@ static func alias_is_double(label: String) -> bool:
 	return parts.size() >= 2 and str(parts[0]).to_lower() == str(parts[parts.size() - 1]).to_lower()
 
 
+## The alias at place `idx`: from the shuffled pool, or past its end an
+## overflow alias.
 func _alias_at(idx: int) -> String:
 	return str(_alias_candidates[idx]) if idx < _alias_candidates.size() \
 			else _overflow_alias(idx - _alias_candidates.size())
@@ -2021,6 +2138,8 @@ func _overflow_alias(n: int) -> String:
 	return label
 
 
+## Builds the shuffled alias pool once: both name lists shuffled and walked in
+## step, one name a pair.
 func _ensure_alias_pool() -> void:
 	if not _alias_candidates.is_empty():
 		return
@@ -2032,6 +2151,7 @@ func _ensure_alias_pool() -> void:
 	_alias_candidates = candidates
 
 
+## A copy of `words` shuffled with a fixed `seed`, the same every run.
 static func _shuffled(words: Array, seed: int) -> Array:
 	var out := words.duplicate()
 	var rng := RandomNumberGenerator.new()
@@ -2132,6 +2252,8 @@ func _apply_history(list: Array) -> void:
 			p["career"] = Career.from_source("?")
 
 
+## Reads HISTORY_CSV onto the players by club and number: draft pick, drafting
+## club, real peak and last season, rated seasons, and each row's career.
 func _apply_history_rows(list: Array) -> void:
 	if not FileAccess.file_exists(HISTORY_CSV):
 		return
@@ -2257,6 +2379,7 @@ func _apply_potential_overrides(list: Array) -> void:
 			Potential.set_override(p, int(text)))
 
 
+## `s` as a Color: a Color as it is, anything else read as an HTML colour.
 func _hex(s) -> Color:
 	if s is Color:
 		return s

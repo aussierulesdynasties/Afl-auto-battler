@@ -5,13 +5,19 @@ extends RefCounted
 ## Music, crowd and button sounds still play on their own buses under Master
 ## so code can find them, but the player no longer sets them one by one.
 
+## The music's bus name.
 const MUSIC := "Music"
+## The crowd's bus name.
 const CROWD := "Crowd"
+## The bus name for button sounds and stings.
 const INTERFACE := "Interface"   # button sounds and stings (Feel)
+## Full volume in percent: what valid() gives for a value that is not a
+## number, and the level kept behind Mute when an old file had everything off.
 const DEFAULT_VOLUME := 100      # percent
 ## The old per-sound levels (FL-004), read only to carry an old settings
 ## file over: "quiet" was -10 dB, about 32% of full.
 const OLD_KEYS := ["music_level", "crowd_level", "button_sounds"]
+## The old "quiet" level in decibels (quiet_percent turns it into 30%).
 const OLD_QUIET_DB := -10.0
 
 

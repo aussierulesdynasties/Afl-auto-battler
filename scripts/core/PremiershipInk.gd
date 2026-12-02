@@ -19,6 +19,7 @@ extends RefCounted
 ## rate lives. Director, 2026-11-10 (Q16): about 1 in 5.
 const SHARE := 0.2
 
+## The player field that holds the choice: false, or the Array of years.
 const KEY := "flag_ink"
 
 

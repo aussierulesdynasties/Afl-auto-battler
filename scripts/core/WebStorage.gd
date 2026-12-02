@@ -5,14 +5,17 @@ extends RefCounted
 ## When the browser refuses, the menu says so once. Web only: on every other platform
 ## nothing is asked and nothing is shown. Presentation only - never read by the sim.
 
+## The one line the menu shows when the browser refuses to keep the save.
 const REFUSED_LINE := "Your browser may clear this save when space is short."
 ## Settings keys (GameState.get_setting / set_setting).
 const ASKED_KEY := "storage_asked"
+## Set once the refused line has been shown, so it never shows again.
 const SHOWN_KEY := "storage_notice_shown"
 ## The browser's answers: "granted", "refused", "unsupported", or "pending" while it decides.
 const PENDING := "pending"
 
 
+## True when the game runs in a browser.
 static func on_web() -> bool:
 	return OS.has_feature("web")
 
@@ -45,6 +48,8 @@ static func ask() -> void:
 			+ "}catch(e){window.__aflPersist='unsupported';}})();", true)
 
 
+## The browser's answer to ask(): "granted", "refused", "unsupported", or
+## "pending" while it decides. "" before ask() has run, and always "" off the web.
 static func answer() -> String:
 	if not on_web():
 		return ""

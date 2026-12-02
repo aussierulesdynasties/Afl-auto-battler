@@ -2,6 +2,7 @@ extends Node
 ## Router (autoload) - scene navigation with a back stack, so the back button
 ## works the same on desktop and mobile.
 
+## Every screen go() can open, by key. A key not listed here is taken as a scene path.
 const SCENES := {
 	"main": "res://scenes/Main.tscn",
 	"draft": "res://scenes/DraftScene.tscn",
@@ -41,17 +42,25 @@ const LINES := {
 ## A screen load still going after this long shows ScreenTransition.LOADING.
 const SLOW_MS := 150
 
+## The screen keys opened so far, oldest first; the last is the current one.
 var stack: Array = []
 ## Tests: load the next screen as a browser build does.
 var test_main_thread_load := false
 ## Tests: screens loaded straight away on the main thread, and whether the
 ## cover's line was on screen when the last one started.
 var direct_loads := 0
+## Tests: whether the cover's line was on screen when the last direct load started.
 var direct_load_under_line := false
 ## Tests: let warm() start its background load in a headless run.
 var test_warm := false
 
 
+## Opens the screen `key` (a SCENES key or a scene path) and pushes it on the
+## stack. With the screen cover on, the save and the swap happen under it
+## (_covered_swap); otherwise the save and swap happen at once and the screen
+## eases in. A path that does not exist is reported with push_error and nothing
+## changes. The key is pushed before the swap, so a swap that fails later still
+## leaves it on the stack.
 func go(key: String) -> void:
 	var path := str(SCENES.get(key, key))
 	if not ResourceLoader.exists(path):
@@ -139,6 +148,9 @@ func _covered_swap(key: String, path: String, wipe: Node) -> void:
 	MusicManager.set_context(key)
 
 
+## Saves if anything is unsaved, changes to the scene at `path` and tells
+## MusicManager. A failed change is reported with push_error, and the music
+## and the ease-in are skipped. Eases the new screen in when `ease_in`.
 func _swap(key: String, path: String, ease_in: bool) -> void:
 	# Every screen change is a safe point to save (GameState skips it while a
 	# live match is half played). With the wipe on, this runs under full
@@ -187,6 +199,8 @@ func replace(key: String) -> void:
 	go(key)
 
 
+## Steps back one screen: drops the current entry and opens the one below it.
+## Does nothing with one screen or none on the stack.
 func back() -> void:
 	if stack.size() <= 1:
 		return
@@ -197,10 +211,12 @@ func back() -> void:
 	go(str(stack.pop_back()))
 
 
+## The current screen's key, or "" with an empty stack.
 func current() -> String:
 	return str(stack[stack.size() - 1]) if not stack.is_empty() else ""
 
 
+## True when there is a screen below the current one.
 func can_go_back() -> bool:
 	return stack.size() > 1
 
@@ -208,9 +224,12 @@ func can_go_back() -> bool:
 # ---------------------------------------------------------------------------
 # Back button (Android back gesture, Escape on desktop)
 # ---------------------------------------------------------------------------
+## The browser's Back callback, held here so it is not freed (_hook_browser_back).
 var _web_back = null    # keeps the browser callback alive
 
 
+## Adds the long-press word help (WordPress) under the autoload, and on the
+## web takes over the browser's Back.
 func _ready() -> void:
 	# Long-press a football word for its rule (row T3.R43, P-61), on every screen.
 	var words := WordPress.new()
@@ -231,11 +250,13 @@ func _hook_browser_back() -> void:
 			+ "if(window.__aflBack){window.__aflBack();}});")
 
 
+## The OS back request (Android's back gesture) goes to handle_back as an OS press.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		handle_back(true)
 
 
+## Escape (ui_cancel) steps back, never quits, once nothing else has used the key.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()

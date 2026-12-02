@@ -13,6 +13,7 @@ extends CanvasLayer
 ## the cover is up no tap, click or key reaches the game, so a second tap on
 ## Sim the week cannot start a second week.
 
+## The dot sweep shader the cover is drawn with.
 const SHADER := preload("res://assets/shaders/transition.gdshader")
 ## Each way: cover, then reveal. The brief's 0.25-0.35 s band.
 const DUR := 0.28
@@ -24,22 +25,29 @@ const LOADING := "Loading..."
 ## While blocking work runs the cover is drawn by hand no more often than this
 ## (keep_moving): about 12 frames a second, which costs the work only the draw.
 const PUMP_MS := 80
+## The moving picture beside the cover's line (scripts/ui/LoadFlair.gd).
 const FLAIR := preload("res://scripts/ui/LoadFlair.gd")
 
 ## Tests: put the cover up in a headless run (still, as with Reduced motion).
 static var test_cover := false
 
+## Where the cover is: IDLE (none), COVERING (dots sweeping in), HELD (full
+## cover, work running), REVEALING (dots sweeping away).
 enum Phase { IDLE, COVERING, HELD, REVEALING }
 
 ## The dots have gone: the new screen is in full view (UiKit.count_up and
 ## reveal start here, so an arriving screen's motion is seen).
 signal cleared
 
+## True from the start of a cover until the dots have gone. While it is true
+## every input is swallowed, Router.handle_back does nothing and run() ignores
+## a new call, unless the dots are already sweeping away.
 var busy := false
 ## How many lines were drawn on the cover; tests read it.
 var lines_shown := 0
 ## Frames keep_moving drew by hand and the time they took; tests read them.
 var pumped_frames := 0
+## The time keep_moving spent drawing those frames, in microseconds.
 var pumped_us := 0
 ## False draws no frames by hand, for measuring a wait without them.
 var pump_on := true
@@ -48,21 +56,37 @@ var drawn_count := 0
 ## The process frame the line went up in, and the nodes a screen added under
 ## it (each a chance to draw a frame by hand); tests read them.
 var line_frame := -1
+## How many nodes were added while the line was up (each one a keep_moving call).
 var node_beats := 0
+## The cover's current Phase.
 var _phase := Phase.IDLE
+## The full-screen rectangle the dots are drawn on; it also blocks taps while up.
 var _rect: ColorRect
+## The cover's one line of text.
 var _label: Label
+## The moving picture drawn with the line (a FLAIR instance).
 var _flair: Control
+## When keep_moving (or drawn) last drew a frame, in milliseconds since start.
 var _last_pump_ms := 0
+## True while keep_moving draws, so a draw cannot start another inside it.
 var _pumping := false
+## The shader material on _rect.
 var _mat: ShaderMaterial
+## The running sweep, killed when a new cover starts.
 var _tween: Tween
+## The work waiting for full cover (empty when none). A newer cover() call replaces it.
 var _swap := Callable()
+## The line to show before _swap runs ("" for none).
 var _text := ""
+## The sweep's gradient for covering (see _ramp).
 var _ramp_in: GradientTexture2D
+## The reversed gradient for the reveal.
 var _ramp_out: GradientTexture2D
 
 
+## Builds the cover: the shader material, the hidden dot rectangle, the flair
+## and the hidden line, on layer 128 so it sits over every screen. It keeps
+## running while the game is paused and refits on every resize.
 func _ready() -> void:
 	layer = 128
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -228,6 +252,9 @@ func drawn() -> void:
 	drawn_count += 1
 
 
+## Puts the cover up and starts blocking taps. With motion the dots sweep in
+## (from wherever a reveal had reached) and _hold runs at the end; with
+## Reduced motion _hold runs at once.
 func _start() -> void:
 	busy = true
 	_phase = Phase.COVERING
@@ -283,6 +310,8 @@ func _hold() -> void:
 	_tween.tween_callback(_done)
 
 
+## The cover is gone: hides it and the line, lets taps through again, clears
+## busy and emits cleared.
 func _done() -> void:
 	_phase = Phase.IDLE
 	_rect.visible = false
@@ -293,6 +322,8 @@ func _done() -> void:
 	cleared.emit()
 
 
+## Hides the line and the flair, and stops the keep_moving calls from
+## Season.wait_hook and from added nodes.
 func _hide_line() -> void:
 	_label.visible = false
 	_flair.call("close")
@@ -301,11 +332,13 @@ func _hide_line() -> void:
 		get_tree().node_added.disconnect(_on_node_added)
 
 
+## A node was added under the line: counts it and gives keep_moving a chance to draw.
 func _on_node_added(_node: Node) -> void:
 	node_beats += 1
 	keep_moving()
 
 
+## How much of the screen the dots cover, 0 (none) to 1 (all).
 func _set_factor(f: float) -> void:
 	_mat.set_shader_parameter("factor", f)
 

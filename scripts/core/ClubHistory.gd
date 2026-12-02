@@ -16,6 +16,7 @@ extends RefCounted
 ## than guess. Clubs that were never in the league before the career
 ## (Tasmania, Canberra, a Club Forge club) have none by definition.
 
+## The premierships file (the header above gives its columns).
 const PATH := "res://data/club_premierships.csv"
 
 static var _rows = null
@@ -39,6 +40,12 @@ static func table() -> Dictionary:
 	return _rows
 
 
+## Reads the file at `path` into the shape table() describes. Returns {} when
+## the file is missing or will not open. Skips blank lines, the header and
+## rows with no code. A row with an `as` label goes under "also", a row with
+## a year goes under "years" and "comps", and a row with no year sets "none"
+## (even when the club has years too). Years are sorted oldest first and kept
+## once each. Lines are split on every comma, with no quoting.
 static func _parse(path: String) -> Dictionary:
 	var out := {}
 	if not FileAccess.file_exists(path):

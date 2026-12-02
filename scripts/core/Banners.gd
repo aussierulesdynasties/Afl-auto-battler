@@ -17,15 +17,20 @@ extends RefCounted
 ## Eve and Dreamtime only ever get their own texts - they honour the day and
 ## taunt no one.
 
+## The banner texts, by occasion.
 const PATH := "res://data/banners.json"
+## The placeholders a banner text may hold; fill() replaces each one.
 const PLACEHOLDERS := ["{us}", "{them}", "{player}", "{display_name}", "{games}", "{year}"]
 ## Marquee games whose banner is always the day's own, whatever else applies.
 const RESPECTFUL := ["ANZAC Day", "ANZAC Eve", "Dreamtime at the 'G"]
+## The games counts that earn a milestone banner.
 const MILESTONES := [50, 100, 150, 200, 250, 300, 350]
 
 static var _data := {}
 
 
+## The parsed file, read once and kept. {} when the file is missing or is not
+## a JSON object; an empty result is read again on the next call.
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -93,6 +98,10 @@ static func pick(ctx: Dictionary) -> String:
 	return fill(text, ctx)
 
 
+## `text` with each placeholder replaced from `ctx`: {us} and {them} by the
+## clubs' short names (GameDB.club_short), {player} by the milestone's
+## "player", {display_name} by its "name" (else "player"), {games} and
+## {year}. A placeholder with nothing to fill becomes "".
 static func fill(text: String, ctx: Dictionary) -> String:
 	var home := str(ctx.get("home", ""))
 	var away := str(ctx.get("away", ""))
@@ -105,6 +114,7 @@ static func fill(text: String, ctx: Dictionary) -> String:
 			.replace("{year}", str(ctx.get("year", "")))
 
 
+## The texts of the marquee entry named `name` in `d`, or [] when none matches.
 static func _marquee(d: Dictionary, name: String) -> Array:
 	for m in d.get("marquee", []):
 		if str((m as Dictionary).get("name", "")) == name:
@@ -113,6 +123,7 @@ static func _marquee(d: Dictionary, name: String) -> Array:
 
 
 ## "debut", "farewell", or a round milestone ("50" ... "350"); "" otherwise.
+## Note: it also returns "club" when ms["club"] is true, before any of those (F-020).
 static func _milestone_key(ms) -> String:
 	if not (ms is Dictionary) or (ms as Dictionary).is_empty():
 		return ""
