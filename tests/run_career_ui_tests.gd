@@ -2559,7 +2559,7 @@ func _test_menu_and_career() -> void:
 	var back_said := " | ".join(chip_said[0])
 	var rest_said := " | ".join(chip_said[1])
 	_check(kid_card != null and kid_card.find_child("EventStakes_0", true, false) == null
-			and back_mark != null and back_mark.text == "Gain:" and cost_mark != null and cost_mark.text == "Cost:"
+			and back_mark != null and back_mark.text == "Gain:" and cost_mark != null and cost_mark.text == "Consequence:"
 			and cost_mark.get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").label_ink()
 			and back_gain != null and back_cost != null and back_said.contains("promise breaks")
 			and rest_gain != null and rest_cost != null and rest_said.contains(" opinion of you down") and not rest_said.begins_with("His ")

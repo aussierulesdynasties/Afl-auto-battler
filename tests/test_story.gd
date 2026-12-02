@@ -397,7 +397,7 @@ func _stakes_problems(effects: Array, lines: PackedStringArray) -> Array:
 		if l.begins_with("Gain: "):
 			gain_line = l
 			order.append("gain")
-		elif l.begins_with("Cost: "):
+		elif l.begins_with("Consequence: "):
 			cost_line = l
 			order.append("cost")
 		elif l.begins_with("As it stands the group"):
@@ -468,10 +468,10 @@ func _test_choice_stakes_are_stated() -> void:
 	_check(_stakes_problems(heavy, good).is_empty(), "The check passes the true lines for a gain and a cost")
 	_check(not _stakes_problems(heavy, PackedStringArray([good[1]])).is_empty(), "The check catches a gain left out")
 	_check(not _stakes_problems(heavy, PackedStringArray([good[0]])).is_empty(), "The check catches a cost left out")
-	_check(not _stakes_problems(heavy, PackedStringArray(["Gain: Heavy legs on game day.", "Cost: Some extra development."])).is_empty(), "The check catches a gain and a cost on the wrong lines")
+	_check(not _stakes_problems(heavy, PackedStringArray(["Gain: Heavy legs on game day.", "Consequence: Some extra development."])).is_empty(), "The check catches a gain and a cost on the wrong lines")
 	_check(not _stakes_problems([{"op": "morale", "d": -5}], PackedStringArray([])).is_empty(), "The check catches a morale drop with no line")
-	_check(not _stakes_problems([{"op": "morale", "d": 5}], PackedStringArray(["Gain: His morale goes up.", "Cost: He misses this week's game."])).is_empty(), "The check catches a cost the effects lack")
-	_check(not _stakes_problems([{"op": "sore"}], PackedStringArray(["Cost: He breaks down: {sore_odds} chance."])).is_empty(), "The check catches an unfilled brace")
+	_check(not _stakes_problems([{"op": "morale", "d": 5}], PackedStringArray(["Gain: His morale goes up.", "Consequence: He misses this week's game."])).is_empty(), "The check catches a cost the effects lack")
+	_check(not _stakes_problems([{"op": "sore"}], PackedStringArray(["Consequence: He breaks down: {sore_odds} chance."])).is_empty(), "The check catches an unfilled brace")
 	_check(not _stakes_problems([{"op": "flag"}], PackedStringArray(["Gain: His morale goes up."])).is_empty(), "The check catches a line on a choice that does nothing")
 	_check(not _stakes_problems(heavy, PackedStringArray([good[1], good[0]])).is_empty(), "The check catches costs before gains")
 	# Every effect line names the thing that moves; no mood word stands in for it.

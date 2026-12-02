@@ -229,7 +229,7 @@ func _test_his_card_answered_by_a_tap() -> void:
 	await _settle()
 	_check(answer_tap == "" and bool(card.get("resolved", false)) and int(card.get("choice", -1)) == pick,
 			"A real tap on \"%s\" answers the card (%s)" % [str((options[pick] as Dictionary).get("label", "")), answer_tap])
-	print("INTL tap: Gain: %s / Cost: %s / result: %s" % [gain_line, cost_line, card.get("outcome", "")])
+	print("INTL tap: Gain: %s / Consequence: %s / result: %s" % [gain_line, cost_line, card.get("outcome", "")])
 
 	# What happened shows in the sheet, on the screen, and Done closes it.
 	sheet = _find("EventSheet")

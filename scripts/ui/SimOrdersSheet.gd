@@ -100,12 +100,12 @@ static func _option(q: String, o: Dictionary, group: Control) -> Control:
 	name_l.name = "OptionName"
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(name_l)
-	for part in [["Gain", "gain"], ["Cost", "cost"]]:
+	for part in [["Gain", "gain", "Gain"], ["Cost", "cost", "Consequence"]]:
 		var row := UiKit.hbox(UiKit.Space.CLOSE)
 		row.name = "Option" + str(part[0])
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tag := UiKit.lbl(str(part[0]), UiKit.SECONDARY, UiKit.MUTED, true)
-		tag.custom_minimum_size.x = 38
+		var tag := UiKit.lbl(str(part[2]), UiKit.SECONDARY, UiKit.MUTED, true)
+		tag.custom_minimum_size.x = UiKit.mark_w("Consequence")
 		tag.autowrap_mode = TextServer.AUTOWRAP_OFF
 		tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var words := UiKit.lbl(str(o[part[1]]), UiKit.SECONDARY, UiKit.TEXT)

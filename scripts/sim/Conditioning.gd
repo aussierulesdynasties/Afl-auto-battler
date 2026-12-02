@@ -312,22 +312,22 @@ static func late_cost(plan: String, w: int, _bye_w: int) -> String:
 ## high-performance level, so the words cannot drift from the rules. The
 ## templates carry no figure of their own (tests/test_fitness.gd checks).
 const PLAN_UP_PEAK := "Gain: at its best in %s the side tires %s slower, has %s fewer soft-tissue injuries and up to %s more in the legs."
-const PLAN_DOWN_PEAK := "Cost: building through to %s it tires %s faster, has %s less in the legs and %s more soft-tissue injuries."
+const PLAN_DOWN_PEAK := "Consequence: building through to %s it tires %s faster, has %s less in the legs and %s more soft-tissue injuries."
 const PLAN_UP_FAST := "Gain: at its best in %s the side tires %s slower and has %s fewer soft-tissue injuries."
-const PLAN_DOWN_FAST := "Cost: from %s on, and through September, it tires up to %s faster, has up to %s less in the legs and up to %s more soft-tissue injuries."
+const PLAN_DOWN_FAST := "Consequence: from %s on, and through September, it tires up to %s faster, has up to %s less in the legs and up to %s more soft-tissue injuries."
 const PLAN_ODDS := "The peak lands within %d weeks of plan about %s of the time; otherwise it comes early or late."
 const PLAN_ODDS_SURE := "The peak lands within %d weeks of plan every season."
 const PLAN_UP_STEADY := "Gain: the same legs every week, with no heavy weeks and no extra soft-tissue risk."
-const PLAN_DOWN_STEADY := "Cost: no peak, so the side is no fresher in September than in March."
+const PLAN_DOWN_STEADY := "Consequence: no peak, so the side is no fresher in September than in March."
 const PLAN_UP_DEVELOP := "Gain: players %d and under earn %s more development. %s fewer soft-tissue injuries all year."
-const PLAN_DOWN_DEVELOP := "Cost: all year the side tires %s faster and has %s less in the legs."
+const PLAN_DOWN_DEVELOP := "Consequence: all year the side tires %s faster and has %s less in the legs."
 ## Develop and manage also sets the match-day rotations (MatchSim.auto_rotation
 ## puts the club on "hard", every other plan on "normal"): the legs each
 ## player rests at, from MatchSim.ROTATION_POLICIES, and the two days the
 ## plan does not decide them (T1.R26 M4; the rotation call itself was cut,
 ## director 2026-11-03, so this plan is where the coach still sets them).
 const PLAN_ROTATE_GAIN := "Gain: in a match our players rest once their legs drop to %s, not %s, so the side on the ground is fresher."
-const PLAN_ROTATE_COST := "Cost: our best players (OVR %d and up) rest at %s, not %s, so they play less of the match."
+const PLAN_ROTATE_COST := "Consequence: our best players (OVR %d and up) rest at %s, not %s, so they play less of the match."
 const PLAN_ROTATE_DAYS := "A hot day rests every plan at these marks. A last quarter within %d points keeps every plan's best on down to %s."
 
 

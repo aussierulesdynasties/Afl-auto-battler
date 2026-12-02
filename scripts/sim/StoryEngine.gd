@@ -966,7 +966,7 @@ static func describe(c: Dictionary, facts: Dictionary) -> String:
 ## change nothing the coach feels (a flag, a note) show nothing; no lines at all
 ## when a choice does nothing mechanical.
 const GAIN_MARK := "Gain: "
-const COST_MARK := "Cost: "
+const COST_MARK := "Consequence: "
 ## What the lines quote, from the rules they describe (tests/test_story.gd pins
 ## each against the rule's own constant, so a retune cannot leave a line behind).
 ## A full senior game's development (GameState.XP_SENIOR_GAME).

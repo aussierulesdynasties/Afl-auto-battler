@@ -1435,7 +1435,7 @@ func _show_coach_box() -> void:
 		# At a break the weather turns at, the plans are sized for the new one (row 160).
 		var sized := GateOdds.plan_texts_for(sim.squads[_my_side], key, sim.weather_ahead())
 		plan_note.add_child(_plan_row("Gain:", _break_line(str(sized[0])), "PlanGain"))
-		plan_note.add_child(_plan_row("Cost:", _break_line(str(sized[1])), "PlanCost"))
+		plan_note.add_child(_plan_row("Consequence:", _break_line(str(sized[1])), "PlanCost"))
 		if d.has("beats"):
 			var beats := UiKit.lbl(str(d["beats"]), UiKit.SECONDARY, UiKit.TEXT)
 			beats.name = "PlanBeats"
@@ -1510,7 +1510,7 @@ func _show_coach_box() -> void:
 	var tag_note := UiKit.vbox(UiKit.Space.SLIM)
 	tag_note.name = "TagNote"
 	var tag_rows: Array = []
-	for mark in ["Gain:", "Cost:"]:
+	for mark in ["Gain:", "Consequence:"]:
 		var row := UiKit.hbox(UiKit.Space.CLOSE)
 		row.name = "Tag" + mark.trim_suffix(":")
 		var mk := UiKit.lbl(mark, UiKit.NOTE, UiKit.label_ink(), true)
@@ -1760,7 +1760,7 @@ func _show_coach_box() -> void:
 		var psim: MatchSim = GameState.pending_sim
 		var sized := GateOdds.pep_texts(key, psim.fire_up_contest(_my_side) if psim != null else MatchSim.PEP_FIRE_CONTEST)
 		pep_note.add_child(_plan_row("Gain:", _break_line(str(sized[0])), "PepGain"))
-		pep_note.add_child(_plan_row("Cost:", _break_line(str(sized[1])), "PepCost"))
+		pep_note.add_child(_plan_row("Consequence:", _break_line(str(sized[1])), "PepCost"))
 	# Four talks: a two-column grid of their full names, which fits a 360 phone
 	# and the PC column alike (one row of four ran off a phone).
 	var pep := _choice_grid("PepPicker", PEP_TALKS, calls, "pep", 2, sync_pep)
@@ -2813,14 +2813,14 @@ static func _break_line(text: String) -> String:
 	return " · ".join(parts)
 
 
-## A "Gain:" / "Cost:" style row: the marker bold, the sentence beside it, both
+## A "Gain:" / "Consequence:" style row: the marker bold, the sentence beside it, both
 ## in full ink (the card-stakes pattern).
-## Fill `box` with a call's "Gain:" and "Cost:" rows ([gain, cost], unlabelled),
+## Fill `box` with a call's "Gain:" and "Consequence:" rows ([gain, cost], unlabelled),
 ## the plan's look: the label in the label ink, the line in body text.
 func _gain_cost_rows(box: Control, gc: Array, prefix: String) -> void:
 	UiKit.clear(box)
 	box.add_child(_plan_row("Gain:", _break_line(str(gc[0])), prefix + "Gain"))
-	box.add_child(_plan_row("Cost:", _break_line(str(gc[1])), prefix + "Cost"))
+	box.add_child(_plan_row("Consequence:", _break_line(str(gc[1])), prefix + "Cost"))
 
 
 func _plan_row(mark: String, text: String, node_name: String, traits := false, size := UiKit.SECONDARY) -> Control:
@@ -3226,7 +3226,7 @@ func _show_bounce_moment(m: Dictionary) -> void:
 ## (GateOdds; "gain" and "cost" on the option), or its one line of words.
 func _moment_lines(to: Container, o: Dictionary) -> void:
 	if o.has("gain"):
-		# The break's look: "Gain:" and "Cost:" in the label ink, the line in body
+		# The break's look: "Gain:" and "Consequence:" in the label ink, the line in body
 		# text, at the card's small size so the men stay in view above it.
 		# Its two lines held tight together, one block under its button.
 		var pair := UiKit.vbox(0)

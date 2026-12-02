@@ -60,7 +60,7 @@ static func _build(host: Control, box: Dictionary, state: Dictionary, done: Call
 		if not bool(pv["ok"]):
 			pass  # the reason sits right above Confirm, once
 		elif (pv["lines"] as Array).is_empty():
-			var free := UiKit.lbl("No cost.", UiKit.BODY, UiKit.TEXT)
+			var free := UiKit.lbl("No consequence.", UiKit.BODY, UiKit.TEXT)
 			free.name = "CaptaincyNoCost"
 			notes.add_child(free)
 		else:

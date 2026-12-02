@@ -956,7 +956,7 @@ func _test_call_leaves_the_scene(size: Vector2i) -> void:
 	var call := _moment(sim, me, "set_shot")
 	for o in call["options"]:
 		o["gain"] = "Gain: about 12% more of his shots from here are goals this quarter"
-		o["cost"] = "Cost: about 8% more of their next kick-ins reach the centre square"
+		o["cost"] = "Consequence: about 8% more of their next kick-ins reach the centre square"
 	call["text"] = "He has marked 40 out on a slight angle. Where does he go from here?"
 	sim.pending_moment = call
 	m.call("_show_moment")

@@ -344,7 +344,7 @@ func _papers_story() -> Control:
 				mark = "Gain:"
 				kind = "Gain"
 			elif line.begins_with(StoryEngine.COST_MARK):
-				mark = "Cost:"
+				mark = "Consequence:"
 				kind = "Cost"
 			var cl := NameInk.label(line.substr(mark.length()).strip_edges() if mark != "" else line, names, UiKit.SECONDARY, UiKit.TEXT)
 			cl.name = "Papers%s_%d" % [kind, i]
@@ -356,7 +356,7 @@ func _papers_story() -> Control:
 			mk.name = "Papers%sMark_%d" % [kind, i]
 			mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			mk.autowrap_mode = TextServer.AUTOWRAP_OFF
-			mk.custom_minimum_size = Vector2(40, 0)
+			mk.custom_minimum_size = Vector2(UiKit.mark_w("Consequence:"), 0)
 			item.add_child(mk)
 			cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			item.add_child(cl)
@@ -624,7 +624,7 @@ func _practice_setup() -> Control:
 	guests.add_child(_section_head("Prospects to trial"))
 	var gain := _stake(guests, "Gain:", "PracticeGain")
 	gain.text = "His draft card gets a line on how he went against a senior side. Our recruiters' read of his rating gets %d%% tighter. He cannot be hurt." % roundi((1.0 - float(PreSeason.tune("seen_uncertainty"))) * 100.0)
-	_trial_cost = _stake(guests, "Cost:", "PracticeCost")
+	_trial_cost = _stake(guests, "Consequence:", "PracticeCost")
 	_trial_count = UiKit.lbl("", UiKit.BODY, UiKit.TEXT, true)
 	_trial_count.name = "PracticeCount"
 	# The spots you leave empty your recruiters fill when the match is played;
@@ -1487,7 +1487,7 @@ func _action_option(a: String, on: bool, open: bool) -> Control:
 	var words := _action_words(a)
 	var gain := _stake(v, "Gain:", "ActionGain_" + a)
 	gain.text = str(words[0])
-	var cost := _stake(v, "Cost:", "ActionCost_" + a)
+	var cost := _stake(v, "Consequence:", "ActionCost_" + a)
 	cost.text = str(words[1])
 	for c in v.get_children():
 		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1525,7 +1525,7 @@ func _action_words(a: String) -> Array:
 					CoachReport.plan_label(plan).to_lower(), now],
 					"No running or bonding this week." if GameState.preseason_run_left() > 0 else "No bonding this week."]
 		"bond":
-			return ["One card from the bonding deck. Each card has a small sure gain, or a bigger gain with a cost.",
+			return ["One card from the bonding deck. Each card has a small sure gain, or a bigger gain with a consequence.",
 					"No running or drilling this week." if GameState.preseason_run_left() > 0 else "No drilling this week."]
 	return ["", ""]
 
@@ -1670,14 +1670,14 @@ func _paint_choice(b: Button, on: bool) -> void:
 	b.set_meta("chosen", on)
 
 
-## A "Gain:" or "Cost:" line: the marker bold, the sentence regular, both at
+## A "Gain:" or "Consequence:" line: the marker bold, the sentence regular, both at
 ## full strength (the card-stakes pattern).
 func _stake(into: VBoxContainer, mark: String, node_name: String) -> Label:
 	var item := UiKit.hbox(UiKit.Space.CLOSE)
 	var mk := UiKit.lbl(mark, UiKit.SECONDARY, UiKit.label_ink(), true)
 	mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	mk.autowrap_mode = TextServer.AUTOWRAP_OFF
-	mk.custom_minimum_size = Vector2(40, 0)
+	mk.custom_minimum_size = Vector2(UiKit.mark_w("Consequence:"), 0)
 	item.add_child(mk)
 	var l := UiKit.lbl("", UiKit.SECONDARY, UiKit.TEXT)
 	l.name = node_name

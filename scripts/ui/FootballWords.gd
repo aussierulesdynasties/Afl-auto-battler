@@ -41,7 +41,7 @@ static func entries() -> Dictionary:
 		if part.has("gain"):
 			lines.append("Gain: " + str(part["gain"]))
 		if part.has("cost"):
-			lines.append("Cost: " + str(part["cost"]))
+			lines.append("Consequence: " + str(part["cost"]))
 		if part.has("beats"):
 			lines.append(str(part["beats"]))
 		out[str(CoachReport.PLAN_NAMES[k])] = {"title": str(CoachReport.PLAN_NAMES[k]), "kind": "Game plan", "lines": lines, "trait": ""}

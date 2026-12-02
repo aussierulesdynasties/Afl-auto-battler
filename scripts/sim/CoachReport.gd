@@ -161,7 +161,7 @@ static func plan_summary(key: String, sq: Squad = null, weather_key := "perfect"
 		if d.has("gain"):
 			out.append("Gain: " + str(d["gain"]))
 		if d.has("cost"):
-			out.append("Cost: " + str(d["cost"]))
+			out.append("Consequence: " + str(d["cost"]))
 	if d.has("beats"):
 		out.append(str(d["beats"]))
 	return sep.join(out)

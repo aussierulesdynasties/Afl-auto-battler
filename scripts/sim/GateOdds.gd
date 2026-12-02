@@ -9,7 +9,7 @@ extends RefCounted
 ## option is better.
 
 const GAIN := "Gain: %s"
-const COST := "Cost: %s"
+const COST := "Consequence: %s"
 
 # The game plans (M1, director 2026-11-10: "Gain for this list today", the
 # written figure beside it). Templates hold no number of their own.
@@ -29,7 +29,7 @@ const PLAN_COST := {
 	"controlled": "our kicks gain %s less ground\nToo slow to punish an Attack Corridor or Win Contest on the rebound",
 }
 const PLAN_SUITS := "\n(%s for a list that suits it)"
-const BALANCED_GAIN := "nothing for them to exploit\nNo plan cost"
+const BALANCED_GAIN := "nothing for them to exploit\nNo consequence from a plan"
 const BALANCED_COST := "no edge from the plan at either end"
 
 # The pep talk (M3), for the quarter it is given.
@@ -265,7 +265,7 @@ static func plan_texts(plan: String, up := 1.0, down := 1.0, best_up := -1.0) ->
 	return [g, str(PLAN_COST[plan]) % _pcts(today[1])]
 
 
-## The same as "Gain: ..." and "Cost: ..." lines.
+## The same as "Gain: ..." and "Consequence: ..." lines.
 static func plan_lines(plan: String, up := 1.0, down := 1.0) -> Array:
 	var t := plan_texts(plan, up, down)
 	return [gain(str(t[0])), cost(str(t[1]))]

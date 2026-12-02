@@ -245,7 +245,7 @@ func _test_tribunal_challenge() -> void:
 	# and the cost of losing it.
 	var gate: Array = GameState.tribunal_gate(pending[0])
 	_check(str(gate[0]) == "Gain: 34% chance he's cleared: no suspension, and Brownlow-eligible again"
-			and str(gate[1]) == "Cost: if it fails (66%), the board's confidence drops 5%",
+			and str(gate[1]) == "Consequence: if it fails (66%), the board's confidence drops 5%",
 			"The Tribunal case says its odds and what losing costs (%s / %s)" % gate)
 	GameState.board["confidence"] = 60
 	var win := GameState.challenge_mro(cleared_id)

@@ -1391,12 +1391,12 @@ func _skip_option(q: String, o: Dictionary, group: Control) -> Control:
 	var name_l := UiKit.lbl(str(o["label"]), UiKit.NAME, UiKit.TEXT, true)
 	name_l.name = "OptionName"
 	col.add_child(name_l)
-	for part in [["Gain", "gain"], ["Cost", "cost"]]:
+	for part in [["Gain", "gain", "Gain"], ["Cost", "cost", "Consequence"]]:
 		var row := UiKit.hbox(UiKit.Space.CLOSE)
 		row.name = "Option" + str(part[0])
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tag := UiKit.lbl(str(part[0]), UiKit.SECONDARY, UiKit.MUTED, true)
-		tag.custom_minimum_size.x = 38
+		var tag := UiKit.lbl(str(part[2]), UiKit.SECONDARY, UiKit.MUTED, true)
+		tag.custom_minimum_size.x = UiKit.mark_w("Consequence")
 		tag.autowrap_mode = TextServer.AUTOWRAP_OFF
 		tag.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -1715,7 +1715,7 @@ func _close_tribunal_verdict() -> void:
 	_tribunal_overlay = null
 
 
-## "Gain:" or "Cost:" in label ink, then the line wrapping beside it.
+## "Gain:" or "Consequence:" in label ink, then the line wrapping beside it.
 func _stake_row(line: String, node_name: String) -> Control:
 	var cut := line.find(": ")
 	var item := UiKit.hbox(UiKit.Space.CLOSE)

@@ -8757,7 +8757,7 @@ static func tribunal_gate(row: Dictionary) -> Array:
 		cleared = ("no %s fine" % TribunalFines.money(int(row["fine"]))) if int(row.get("fine", 0)) > 0 else "no fine"
 	return [
 		"Gain: %d%% chance he's cleared: %s, and Brownlow-eligible again" % [pct, cleared],
-		"Cost: if it fails (%d%%), the board's confidence drops %d%%" % [100 - pct, TRIBUNAL_BOARD_COST],
+		"Consequence: if it fails (%d%%), the board's confidence drops %d%%" % [100 - pct, TRIBUNAL_BOARD_COST],
 	]
 
 
@@ -17128,7 +17128,7 @@ const STYLE_PART_OF := {
 ## same trade-offs as CoachReport.PLAN_PARTS, from their side). What it
 ## costs their legs follows it (RivalRead.legs_clause).
 const THEIR_PLAN := {
-	"balanced": "they play it straight, with no plan's extra edge and none of its costs.",
+	"balanced": "they play it straight, with no plan's extra edge and none of its consequences.",
 	"attacking": "they run it through the corridor for ground and better shots, and turn it over more.",
 	"defensive": "they press high, so they win it back in their half, but there is space behind them when you get through.",
 	"contest": "they put numbers at the stoppages to win the clearances, and the ball moves slower.",

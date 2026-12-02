@@ -1,7 +1,7 @@
 class_name EventCardView
 extends RefCounted
 ## One story card as the coach answers it: title, text, a button per choice with
-## its Gain and Cost lines under it, "See the rule" where a rule exists, and the
+## its Gain and Consequence lines under it, "See the rule" where a rule exists, and the
 ## outcome once answered. Shared by the hub (the week's cards) and the
 ## pre-season stops. `rebuild` redraws the host after an answer; `show_rule`
 ## opens the rule sheet. `bare`: the card without its own panel, its title
@@ -171,12 +171,12 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 			continue
 		# The marker is bold in your club's ink (STYLE-03), level with the chips' first row.
 		var item := UiKit.hbox(UiKit.Space.CLOSE)
-		var mk := UiKit.lbl("%s:" % Kind, UiKit.SECONDARY, UiKit.label_ink(), true)
+		var mk := UiKit.lbl("%s:" % ("Consequence" if kind == "cost" else Kind), UiKit.SECONDARY, UiKit.label_ink(), true)
 		mk.name = "Event%sMark_%d_%d" % [Kind, index, i]
 		mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		mk.autowrap_mode = TextServer.AUTOWRAP_OFF
 		mk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		mk.custom_minimum_size = Vector2(40, CHIP_H)
+		mk.custom_minimum_size = Vector2(UiKit.mark_w("Consequence:"), CHIP_H)
 		item.add_child(mk)
 		var flow := HFlowContainer.new()
 		flow.name = "Event%s_%d_%d" % [Kind, index, i]
