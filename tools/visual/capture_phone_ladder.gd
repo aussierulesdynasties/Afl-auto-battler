@@ -67,11 +67,22 @@ func _open(key: String) -> void:
 			break
 		await process_frame
 	await _frames(120)
-	# A week's event card is answered later, as a player reading the ladder would.
-	for b in root.find_children("*", "Button", true, false):
-		if (b as Button).text == "Later" and (b as Button).is_visible_in_tree():
-			(b as Button).emit_signal("pressed")
-	await _frames(90)
+	# Each of the week's card sheets is answered later, as a player reading the
+	# ladder would; a new sheet can open after the last one closes.
+	for n in range(10):
+		var later: Button = null
+		for b in root.find_children("EventLater", "Button", true, false):
+			if (b as Button).is_visible_in_tree():
+				later = b
+		if later == null:
+			await _frames(60)
+			if root.find_children("EventLater", "Button", true, false).is_empty():
+				break
+			continue
+		later.emit_signal("pressed")
+		print("CAPTURE: card sheet answered Later")
+		await _frames(60)
+	await _frames(60)
 	print("CAPTURE: on %s" % current_scene.name)
 
 
