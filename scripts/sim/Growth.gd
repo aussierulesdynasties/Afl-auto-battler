@@ -18,8 +18,11 @@ extends RefCounted
 ## [potential, games to reach it from a draft rating of 60]. 85 and up: 150.
 ## Between two rows the games fill in a straight line (72 -> 110).
 const PACE := [[65, 65], [70, 100], [75, 125], [80, 140], [85, 150]]
+## The draft rating the games are counted from.
 const DRAFT_BASE := 60.0
+## The share of growth from matches.
 const MATCH_SHARE := 2.0 / 3.0
+## The share of growth from training.
 const TRAIN_SHARE := 1.0 / 3.0
 ## A VFL (reserves) game is half a senior game's match XP.
 const VFL_SHARE := 0.5
@@ -34,14 +37,19 @@ const FALL := [2, 3]
 ## A season he missed this many games injured takes a quarter of a season off
 ## his career.
 const INJURY_GAMES := 10
+## The share of a season taken off.
 const INJURY_CUT := 0.25
 ## Breakouts: about half a player a club a season, a mid-tier player (rated
 ## 60 to 75, any age), +4 to +6 that he keeps on each of the three attributes
 ## his position weighs most (RATING_REBUILD §4).
 const BREAKOUTS_PER_CLUB := 0.5
+## The lowest OVR for a breakout.
 const BREAKOUT_MIN := 60
+## The highest OVR for a breakout.
 const BREAKOUT_MAX := 75
+## The jump's range on each attribute.
 const BREAKOUT_JUMP := [4, 6]
+## The attributes that jump.
 const BREAKOUT_ATTRS := 3
 
 ## The age curves: each attribute's average move from one season to the next
@@ -53,6 +61,7 @@ const CURVES_CSV := "res://data/age_curves.csv"
 ## 31, -1 a season from 32. Their growth before that is XP's.
 ##   [first age, change a season], latest first.
 const SPEED_CURVE := [[31, -3.0], [27, -1.5]]
+## Strength's change a season by age.
 const STRENGTH_CURVE := [[32, -1.0]]
 
 ## {attribute: {age: change a season}}.
@@ -61,10 +70,12 @@ static var _curves := {}
 ## Careers to roll from (data/legacy/classes.csv): drafts in these years,
 ## all finished.
 const CAREER_FROM := 1990
+## The last draft year rolled from.
 const CAREER_TO := 2008
 ## Similar peak: within this of his potential, wider while fewer than
 ## CAREER_MIN careers match.
 const CAREER_NEAR := 3
+## The fewest matching careers before the window stops widening.
 const CAREER_MIN := 10
 ## The last season the real-player data runs to: a real_last at or past it
 ## means he was still playing, so his length is rolled.
@@ -156,6 +167,7 @@ static var _careers: Array = []
 static var _fine_wine_keys := {}
 
 
+## Reads the finished careers drafted in CAREER_FROM to CAREER_TO from the classes file once, and the Fine Wine players once.
 static func _load_careers() -> void:
 	if not _careers.is_empty():
 		return
@@ -392,6 +404,7 @@ static func age_change(key: String, age: int) -> float:
 	return float((_load_curves().get(key, {}) as Dictionary).get(age, 0.0))
 
 
+## The change for age from a [first age, change] curve, latest first; 0 before every step.
 static func _stepped(curve: Array, age: int) -> float:
 	for step in curve:
 		if age >= int(step[0]):
@@ -399,6 +412,7 @@ static func _stepped(curve: Array, age: int) -> float:
 	return 0.0
 
 
+## Reads the age curves once: each attribute's change and sample size by age; then pools the oldest ages.
 static func _load_curves() -> Dictionary:
 	if not _curves.is_empty():
 		return _curves
@@ -434,6 +448,7 @@ static func _load_curves() -> Dictionary:
 ## 2 +20.5) reads -1.28 a season at 35 and on.
 const AGE_POOL_FROM := 34
 static var _curve_n := {}
+## Sets every age past AGE_POOL_FROM (to 45) to the sample-weighted mean change from AGE_POOL_FROM on, never above 0.
 static func _pool_old_ages() -> void:
 	for key in _curves:
 		var c: Dictionary = _curves[key]

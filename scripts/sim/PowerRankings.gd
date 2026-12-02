@@ -176,6 +176,7 @@ static func blurb(code: String, f: Dictionary, used: Dictionary) -> String:
 	return lead
 
 
+## The fill-in words for a club's ranking line from its facts: names, line words, last place as an ordinal, margins.
 static func _values(f: Dictionary) -> Dictionary:
 	var line: Dictionary = f.get("line", {})
 	var weak: Dictionary = f.get("weak", {})
@@ -278,10 +279,12 @@ static func _take(pool: Dictionary, angle: String, code: String, used: Dictionar
 	return ""
 
 
+## s with its first letter in capitals.
 static func _cap(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1) if s != "" else s
 
 
+## n with its ordinal suffix ("1st", "12th", "23rd").
 static func ordinal(n: int) -> String:
 	var suffix := "th"
 	if n % 100 < 11 or n % 100 > 13:

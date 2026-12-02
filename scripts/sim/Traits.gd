@@ -149,6 +149,7 @@ const EARNED := {
 			"scout": "Gets better with age.",
 			"earn": "Born with it, not trained: every real player with 60 or more games in seasons aged 32 or older, and about 1 draftee in 52."},
 }
+## The lines a Unicorn can play.
 const UNICORN_LINES := ["FWD", "MID", "DEF"]
 
 ## The wet-weather player (ARD-M4-016, the director's call): a contested
@@ -161,6 +162,7 @@ const WET_WEATHER := {"label": "Wet-weather player", "contested_ball": 51, "disp
 ## Measured to land the copy's 10% more of the ball in the wet (bug bash 5
 ## audit: 1.10 gave +7.4% disposals).
 const WET_BALL := 1.135
+## A Wet-weather player's clanger rate in the wet, against an ordinary player's.
 const WET_CLANGERS := 0.80
 
 
@@ -173,6 +175,7 @@ const WET_CLANGERS := 0.80
 const WET_NAMED := {"GWS_6": "Lachie Whitfield", "GEE_35": "Patrick Dangerfield"}
 
 
+## Whether he is a Wet-weather player: named in WET_NAMED, or contested ball and disposal both at WET_WEATHER's marks.
 static func wet_weather(p: Dictionary) -> bool:
 	if str(WET_NAMED.get(str(p.get("id", "")), "-")) == str(p.get("real_name", "")):
 		return true
@@ -198,12 +201,15 @@ static func wet_weather(p: Dictionary) -> bool:
 ## career length is rolled from the real Fine Wine careers (Growth.career_last);
 ## retirement reads FINE_WINE_YEARS (Prospects.should_retire).
 const FINE_WINE_FROM_AGE := 32
+## Games from FINE_WINE_FROM_AGE that give a real player Fine Wine.
 const FINE_WINE_GAMES := 60
+## A draftee's chance of Fine Wine.
 const FINE_WINE_DRAFTEE_ODDS := 1.0 / 52.0
 ## His decline runs this many years behind his age, and every retirement age.
 const FINE_WINE_YEARS := 3.0
 ## A yearly loss, once it starts, is this share of a normal one.
 const FINE_WINE_SLOPE := 0.7
+## The real Fine Wine players file.
 const FINE_WINE_CSV := "res://data/fine_wine.csv"
 static var _fine_wine_real := {}
 static var _fine_wine_loaded := false
@@ -226,6 +232,7 @@ static func fine_wine(p: Dictionary) -> bool:
 	return _fine_wine_real.has("%s|%s" % [real, dob])
 
 
+## Reads the Fine Wine players file once into "first last|dob" keys. A missing file logs an error.
 static func _load_fine_wine() -> void:
 	_fine_wine_loaded = true
 	_fine_wine_real = {}
@@ -269,19 +276,23 @@ const MAX_GOOD := 5
 const SMALL_MAX_CM := 22
 ## Good traits that come on top of the five.
 const ON_TOP := ["unicorn", "wet_weather", "fine_wine"]
+## Each line's name.
 const LINE_NAMES := {"RUCK": "ruck", "MID": "midfield", "DEF": "defence", "FWD": "forward line"}
 
 
+## The definition of key among the traits, earned traits and synergies; Wet weather's own.
 static func _def(key: String) -> Dictionary:
 	if key == "wet_weather":
 		return WET_WEATHER
 	return DEFS.get(key, EARNED.get(key, SYNERGIES.get(key, {})))
 
 
+## The trait's label; the key when it has none.
 static func label(key: String) -> String:
 	return str(_def(key).get("label", key))
 
 
+## The trait's description.
 static func text(key: String) -> String:
 	return str(_def(key).get("text", ""))
 
@@ -337,6 +348,7 @@ static func stat_of(p: Dictionary, stat: String) -> int:
 	return 0 if v == null else int(v)
 
 
+## Whether key is a bad trait (one with a "max").
 static func is_bad(key: String) -> bool:
 	return (DEFS.get(key, {}) as Dictionary).has("max")
 
@@ -418,6 +430,7 @@ static func role_can_earn(p: Dictionary, key: String, roles: Array) -> bool:
 	return false
 
 
+## Whether he has trait key.
 static func has(p: Dictionary, key: String) -> bool:
 	return of(p).has(key)
 
@@ -445,6 +458,7 @@ static func _counts(ground: Array) -> Dictionary:
 ## Example: Lockdown unit (3 Lockdowns) is full at 6 points, nothing at 3:
 ## one Hall of Famer (4) runs it at a third, two Golds (6) in full.
 const WILD_POINTS := 2
+## The fewest holders a synergy needs.
 const MIN_HOLDERS := 2
 
 
@@ -454,6 +468,7 @@ const MIN_HOLDERS := 2
 const SYNERGY_POINTS_MULT := 2.5
 
 
+## How far a synergy needing need holders runs on points: from 0 at the start (half the full points when need is 3 or more, else none) to 1 at full.
 static func part_level(points: float, need: int) -> float:
 	var full := float(maxi(4, 2 * need)) * SYNERGY_POINTS_MULT
 	var start := full / 2.0 if need >= 3 else 0.0
@@ -536,6 +551,7 @@ static func power_at(key: String, level: float) -> float:
 	return 1.0 + (power(key) - 1.0) * level
 
 
+## The synergy's second power at level.
 static func power2_at(key: String, level: float) -> float:
 	return 1.0 + (power2(key) - 1.0) * level
 
@@ -573,6 +589,7 @@ static func wildcards(ground: Array) -> Dictionary:
 	return out
 
 
+## 1 when the wild slot for key holds trait t, else 0.
 static func _filled(wild: Dictionary, key: String, t: String) -> int:
 	return 1 if wild.has(key) and str(wild[key][0]) == t else 0
 
@@ -652,6 +669,7 @@ static func with_effect(key: String) -> String:
 	return "%s (%s)" % [label(key), does.trim_suffix(".").to_lower()]
 
 
+## The plural words for a trait's holders.
 const PLURALS := {"lockdown": "Lockdown players", "leadership": "leaders", "big_game": "big-game players", "time_and_space": "Time and space players",
 		"evasion": "Evasion players", "stoppage_craft": "Stoppage Craft players", "basketball": "Basketball background players"}
 

@@ -13,6 +13,7 @@ extends RefCounted
 ## as the Combine report (DraftScouting), narrowed by your recruiting budget
 ## and by seeing him in your pre-season match.
 
+## How many of the closest reads are marked.
 const MARKED := 6
 
 ## What each archetype values: attribute weights (Strategic weights are

@@ -17,10 +17,13 @@ const TESTS := [
 	["leap", "Running vertical jump", "cm", false, "Spring: getting up in a marking contest or at a ruck contest."],
 	["kick", "Kicking test", "/ 30", false, "Clean, accurate kicking over set distances while tired."],
 ]
+## The share of a class that misses testing.
 const MISSED := 0.07          # share of a class that misses testing (injury, illness)
+## The spread of one day's form on each test, in the test's own units.
 const DAY_SD := {"sprint": 0.025, "trial": 6.0, "leap": 2.5, "kick": 1.1}
 
 
+## The TESTS row for key, or empty.
 static func test(key: String) -> Array:
 	for t in TESTS:
 		if str(t[0]) == key:
@@ -56,9 +59,11 @@ static func result(p: Dictionary, key: String, seed: int) -> float:
 ## ability's 0-100 scale (the inverse of result(), so the day's form is in
 ## it): "move" from the sprint, "repeat" from the time trial, "aerial" from
 ## the leap. -1 when he did not test.
+## Note: the four lines above describe measured() below; this map gives the test each ability is read from (F-028).
 const MEASURES := {"move": "sprint", "repeat": "trial", "aerial": "leap"}
 
 
+## His result on the test for ability turned back into that ability's 0-100 scale; -1 when he did not test (see the comment above MEASURES).
 static func measured(p: Dictionary, ability: String, seed: int) -> float:
 	var r := result(p, str(MEASURES.get(ability, "")), seed)
 	if r < 0.0:
@@ -141,6 +146,7 @@ static func field(pool: Array, key: String, seed: int) -> Array:
 	return out
 
 
+## The seeded key for one of his combine rolls.
 static func _key(p: Dictionary, seed: int, suffix: String) -> String:
 	return "combine|%d|%s|%s" % [seed, str(p.get("id", "")), suffix]
 

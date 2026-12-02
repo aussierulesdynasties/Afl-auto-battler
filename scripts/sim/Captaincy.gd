@@ -20,12 +20,19 @@ extends RefCounted
 ##   - taking the armband off mid-season costs him, one change a season.
 ## There is no suggested captain anywhere: the list shows Leadership plainly.
 
+## The most leaders a club names: captain and vice-captains.
 const MAX_LEADERS := 3
+## The age from which a senior man minds being passed over.
 const SENIOR_AGE := 28
+## The games from which a senior man minds being passed over.
 const SENIOR_GAMES := 150
+## Morale lost by a senior man passed over.
 const PASSED_MORALE := -3
+## Trust lost by a senior man passed over.
 const PASSED_TRUST := -2
+## Morale lost by a leader stripped of his role.
 const STRIPPED_MORALE := -6
+## Trust lost by a leader stripped of his role.
 const STRIPPED_TRUST := -4
 ## Captains you may take the armband off after round 1 in a season.
 const MID_SEASON_CHANGES := 1
@@ -33,17 +40,23 @@ const MID_SEASON_CHANGES := 1
 const AI_STRIP_CHANCE := 0.0025
 ## A rival captain out this long with injury stands down.
 ## A tunable so a test can force the roll.
+## Note: the first line above, about a rival captain's injury, describes LONG_INJURY_WEEKS below, not this chance (F-030).
 static var strip_chance := AI_STRIP_CHANCE
+## Weeks out injured after which a rival captain stands down (see the comment above strip_chance).
 const LONG_INJURY_WEEKS := 10
+## The most log entries kept.
 const LOG_KEEP := 8
 
+## Each role's name.
 const ROLE_WORDS := {"captain": "Captain", "vice": "Vice-captain"}
 
 
+## A new captaincy record from year: no leaders named and no changes.
 static func fresh(year: int) -> Dictionary:
 	return {"slots": [], "since": year, "changes": {}, "passed": {}, "log": []}
 
 
+## The named leaders' slots.
 static func slots(rec: Dictionary) -> Array:
 	return rec.get("slots", []) if rec.get("slots") is Array else []
 
@@ -57,10 +70,12 @@ static func ids(rec: Dictionary, role := "") -> Array:
 	return out
 
 
+## Whether id holds a leadership slot.
 static func is_named(rec: Dictionary, id: String) -> bool:
 	return ids(rec).has(id)
 
 
+## The role id holds; empty for none.
 static func role_of(rec: Dictionary, id: String) -> String:
 	for s in slots(rec):
 		if str((s as Dictionary).get("id", "")) == id:
@@ -73,6 +88,7 @@ static func role_word(rec: Dictionary, id: String) -> String:
 	return str(ROLE_WORDS.get(role_of(rec, id), ""))
 
 
+## Sort order: higher Leadership first, then more games, then id.
 static func _before(a: Dictionary, b: Dictionary) -> bool:
 	var la := Leadership.of(a)
 	var lb := Leadership.of(b)
@@ -179,10 +195,12 @@ static func prune(rec: Dictionary, roster: Array) -> Array:
 	return gone
 
 
+## Mid-season changes made in year.
 static func changes_used(rec: Dictionary, year: int) -> int:
 	return int((rec.get("changes", {}) as Dictionary).get(str(year), 0))
 
 
+## Adds a line to the log, dropping the oldest past LOG_KEEP.
 static func add_log(rec: Dictionary, year: int, when: String, text: String) -> void:
 	var log: Array = rec.get("log", [])
 	log.append({"y": year, "w": when, "text": text})

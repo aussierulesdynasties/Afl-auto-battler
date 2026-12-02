@@ -28,9 +28,13 @@ extends RefCounted
 ## milestone, "c0": contract years when set}. Nothing here reaches MatchSim:
 ## only opinion, Respect and (through opinion) morale drift, as at every club.
 
+## The ambitions file.
 const PATH := "res://data/relations/ambitions.json"
+## The player key his ambition is kept under.
 const KEY := "ambition"
+## The states an ambition can be in.
 const STATES := ["active", "met", "soured", "lapsed"]
+## The goals an ambition can set.
 const GOALS := ["games", "milestone", "wins", "leader", "contract"]
 ## The career games milestones an ambition can chase (AFL convention).
 const MILESTONES := [50, 100, 150, 200, 250, 300, 350, 400]
@@ -38,6 +42,7 @@ const MILESTONES := [50, 100, 150, 200, 250, 300, 350, 400]
 static var _cfg: Dictionary = {}
 
 
+## The ambitions file's data, read once; empty when unreadable.
 static func cfg() -> Dictionary:
 	if _cfg.is_empty():
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -45,14 +50,17 @@ static func cfg() -> Dictionary:
 	return _cfg
 
 
+## Forgets the loaded data, so the next read loads the file again.
 static func reload() -> void:
 	_cfg = {}
 
 
+## The settings of ambition kind k, or empty.
 static func kind_cfg(k: String) -> Dictionary:
 	return (cfg().get("kinds", {}) as Dictionary).get(k, {})
 
 
+## The ambition kinds in order.
 static func kinds() -> Array:
 	return cfg().get("order", [])
 
@@ -106,6 +114,7 @@ static func of(p: Dictionary, year: int) -> Dictionary:
 	return a
 
 
+## Whether his ambition for year is still active.
 static func active(p: Dictionary, year: int) -> bool:
 	return str(of(p, year).get("state", "")) == "active"
 

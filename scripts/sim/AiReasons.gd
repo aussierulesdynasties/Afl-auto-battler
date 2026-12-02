@@ -7,6 +7,7 @@ extends RefCounted
 ## data/ai_reasons.json. The sentences hold no values, percentages or hidden
 ## ratings.
 
+## The reasons file.
 const PATH := "res://data/ai_reasons.json"
 
 static var _data := {}
@@ -15,6 +16,7 @@ static var _data := {}
 static var enabled := true
 
 
+## The reasons by code, read from the file once. An unreadable file gives an empty set.
 static func reasons() -> Dictionary:
 	if _data.is_empty():
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -22,6 +24,7 @@ static func reasons() -> Dictionary:
 	return _data
 
 
+## Whether a reason exists for code.
 static func has(code: String) -> bool:
 	return reasons().has(code)
 
