@@ -1,14 +1,17 @@
 extends SceneTree
 ## One story card on the hub (data/stories), on a phone, for the director's
 ## look: the card as it asks, then after its first answer. Seeded; never
-## touches a real save.
+## touches a real save. The game deals each card (tools/visual/real_deal.gd): the save
+## plays on a week at a time (up to --weeks, 26) until the deck's own rules would deal it,
+## and it is about the player they pick. Nothing is forced onto a player.
 ##   godot --path . --script tools/visual/capture_story_card.gd -- --out PREFIX \
-##       [--cards training_kid_pushing,health_pulled_up_sore] [--club COL] [--seed 2031] [--size 390x844] [--choice 0]
+##       [--cards training_kid_pushing,health_pulled_up_sore] [--club COL] [--seed 2031] [--size 390x844] [--choice 0] [--weeks 26]
 ## Writes <prefix>_<card>_card.png and <prefix>_<card>_answered<choice>.png for each card.
 
 var W := 390
 var H := 844
 var CHOICE := 0
+var WEEKS := 26
 
 
 func _initialize() -> void:
@@ -33,6 +36,7 @@ func _run() -> void:
 			"--club": club = str(cli[i + 1])
 			"--seed": seed = int(cli[i + 1])
 			"--choice": CHOICE = int(cli[i + 1])
+			"--weeks": WEEKS = int(cli[i + 1])
 			"--size":
 				var wh := str(cli[i + 1]).split("x")
 				W = int(wh[0])
@@ -67,56 +71,22 @@ func _run() -> void:
 	for i in range(10):
 		await process_frame
 	print("canvas ", root.get_visible_rect().size)
+	var Real = load("res://tools/visual/real_deal.gd")
 	for tid in ids.split(","):
 		gs.media_conference = {}
-		# A player card is about a player who fits it: the youngest for a kid's
-		# card, else a senior player; a club card is about nobody.
-		var Deck = load("res://scripts/sim/StoryDeck.gd")
-		var t: Dictionary = Deck.by_id(Deck.all(), str(tid))
-		var who := {}
-		if str((t.get("subject", {}) as Dictionary).get("kind", "club")) != "club":
-			who = gs.my_list[0]
-			if str(tid).begins_with("captain_"):
-				var crec: Dictionary = gs.captaincy_record(gs.my_club)
-				for q in gs.my_list:
-					if Captaincy.role_of(crec, str(q["id"])) == "captain":
-						who = q
-				gs.losing_streak = 3
-				gs.season_log = gs.season_log
-			# The papers go after the poorest recent form among the fit players picked, as the game does.
-			if str(tid) == "media_in_the_papers":
-				var low := 99999.0
-				var side: Dictionary = gs.current_side()
-				for q in gs.my_list:
-					var last: Array = (gs.form_log.get(str(q["id"]), {}) as Dictionary).get("last", [])
-					var picked := false
-					for k in side:
-						if k != "BENCH" and (side[k] as Array).has(str(q["id"])):
-							picked = true
-					if last.size() < 3 or not picked or int(q.get("injury_weeks", 0)) > 0:
-						continue
-					var avg := 0.0
-					for x in last:
-						avg += float(x)
-					avg /= float(last.size())
-					if avg < low:
-						low = avg
-						who = q
-			for q in gs.my_list:
-				if str(tid).contains("kid") and float(q.get("age", 30.0)) < float(who.get("age", 30.0)):
-					who = q
-			# A role card is about a player who has a second position.
-			if str(tid) == "media_papers_again":
-				for q in gs.my_list:
-					if load("res://scripts/state/ClubStories.gd").trial_role(q) != "":
-						who = q
-						break
-		if str(tid).begins_with("intl_"):
-			who = _international_for(gs, db, t)
-		var e: Dictionary = gs.story_card(str(tid), who)
+		# Real game screens (director, 2026-12-02; tools/visual/real_deal.gd): the game deals the
+		# card, this week or a later one, to the player its own rules pick. One it never deals in
+		# this career is not filmed.
+		var got: Dictionary = Real.until_dealt(gs, str(tid), WEEKS)
+		if got.is_empty():
+			push_error("capture_story_card: the game does not deal %s in this career within %d weeks (try another --seed or --club)" % [tid, WEEKS])
+			continue
+		var who: Dictionary = gs.list_player(str(got["id"])) if got.has("id") else {}
+		var e: Dictionary = Real.card(gs, str(tid), got)
 		if e.is_empty():
 			push_error("capture_story_card: no card %s for this career" % tid)
 			continue
+		print("dealt %s in week %d to %s" % [tid, load("res://scripts/state/ClubStories.gd").week_in_season(gs), db.player_display_name(who) if not who.is_empty() else "the club"])
 		gs.week_events = [e]
 		var scene: Control = load("res://scenes/HubScene.tscn").instantiate()
 		root.add_child(scene)
@@ -170,23 +140,3 @@ func _show_card(scene: Control) -> void:
 		(n as ScrollContainer).ensure_control_visible(card)
 	await _frames(40)
 
-
-## An international prospect of the card's country, signed to your list (one drafted last year),
-## for the international beats (data/stories/international.json).
-func _international_for(gs, db, t: Dictionary) -> Dictionary:
-	var region := str(((t.get("subject", {}) as Dictionary).get("where", {}) as Dictionary).get("intl_region", ""))
-	var IP = load("res://scripts/sim/InternationalProspects.gd")
-	for y in range(2027, 2090):
-		for q in load("res://scripts/sim/Prospects.gd").generate_class(y, 2027):
-			if q.has("intl") and (region == "" or IP.region(q) == region):
-				q["id"] = "D2027_X%d" % y
-				q["draft_year"] = 2027
-				q["drafted_year"] = int(gs.season_year) - 1
-				q["drafted_type"] = "national"
-				q["xp"] = 0
-				q["xp_games"] = 0
-				load("res://scripts/sim/Contracts.gd").draftee_deal(q, int(gs.season_year) + 1)
-				db.register_draftees([q])
-				gs._join(gs.my_club, q)
-				return q
-	return {}
