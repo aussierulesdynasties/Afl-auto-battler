@@ -355,9 +355,6 @@ func _phone_scorers(sheet: Node, tag: String) -> void:
 
 
 func _audit(scene: Node, tag: String) -> void:
-	# A phone's row is as wide as the phone: only a screen with room is held to it.
-	if root.size.x < 900:
-		return
 	var worst := 0.0
 	var where := ""
 	for h in scene.find_children("*", "BoxContainer", true, false):
