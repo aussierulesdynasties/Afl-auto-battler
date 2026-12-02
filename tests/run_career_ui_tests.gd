@@ -4662,9 +4662,9 @@ func _test_every_start_reaches_interview() -> void:
 	var starts := [
 		["League redraft", "redraft", "none", false, false],
 		["League redraft with Canberra", "redraft", "none", true, false],
-		["Real 2026 lists", "real", "none", false, false],
-		["Real 2026 lists, Tasmania in 2028", "real", "none", false, true],
-		["Real 2026 lists with Canberra", "real", "none", true, false],
+		["Real 2027 lists", "real", "none", false, false],
+		["Real 2027 lists, Tasmania in 2028", "real", "none", false, true],
+		["Real 2027 lists with Canberra", "real", "none", true, false],
 		["The 2030 Canberra start", "real", "none", true, false, "2030"],
 		["Rebuild", "real", "rebuild", false, false],
 		["Rebuild with Canberra", "real", "rebuild", true, false],
@@ -4773,12 +4773,15 @@ func _test_every_start_reaches_interview() -> void:
 				break
 			await process_frame
 		await _settle()
-		if st.size() > 5 and str(st[1]) == "real":
+		if str(st[1]) == "real" and not bool(st[4]) and (st.size() <= 5 or str(st[5]) == "1990"):
 			# A past season on its real lists has no draft before it: its
 			# off-season (row 199) comes first, and its Start starts the season.
+			# Today's real 2027 lists have neither (director, 2026-12-02: "just
+			# begin pre season with real life lists").
+			var first := 1990 if st.size() > 5 else 2027
 			cont += await _past_first_offseason()
-			_check(cont == "" and _router.current() in ["hub", "preseason"] and _state.season != null and _state.season_year == 1990,
-					"%s: Continue starts the 1990 season, no empty draft board (tap %s, at %s)" % [label, cont, _router.current()])
+			_check(cont == "" and _router.current() in ["hub", "preseason"] and _state.season != null and _state.season_year == first,
+					"%s: Continue starts the %d season, no empty draft board (tap %s, at %s)" % [label, first, cont, _router.current()])
 			continue
 		_check(cont == "" and _router.current() == "draft" and str(current_scene.get("_phase")) == "board",
 				"%s: Continue goes back to the draft board (tap %s, at %s, phase %s)" % [
@@ -4975,9 +4978,10 @@ func _test_new_career_forged_row_every_start() -> void:
 	_router.stack = []
 
 
-## Real 2026 lists after the real draft (the person, 2026-11-21: "Both,
-## chosen at New career"), by real taps: the row shows on the real lists only,
-## and After the draft opens with Cochrane already at Port Adelaide.
+## The real 2027 lists, by real taps (director, 2026-12-02: "only league
+## redraft and "real 2027 list" / 2026 is history, we can skip it"): the start
+## row offers the two, with no before-or-after-the-draft row, and Real 2027
+## lists opens with the real 2026 picks on their clubs, Cochrane at Port Adelaide.
 func _test_after_draft_taps() -> void:
 	_state.delete_saved_career()
 	_state.reset()
@@ -4987,16 +4991,15 @@ func _test_after_draft_taps() -> void:
 	await Tap.tap(current_scene.find_child("NewCareer", true, false))
 	await _settle()
 	await _pick_year()
-	var row := current_scene.find_child("DraftTiming", true, false) as Control
-	await Tap.tap(current_scene.find_child("StartMode_redraft", true, false))
+	var real := current_scene.find_child("StartMode_real", true, false) as Button
+	var labels := []
+	for id in ["redraft", "real"]:
+		var b := current_scene.find_child("StartMode_" + id, true, false) as Button
+		labels.append(b.text if b != null else "missing")
+	_check(current_scene.find_child("DraftTiming", true, false) == null and labels == ["League redraft", "Real 2027 lists"],
+			"The start row is League redraft or Real 2027 lists, with no before-or-after-the-draft row (%s)" % str(labels))
+	var t1: String = await Tap.tap(real)
 	await _settle()
-	_check(row != null and not row.is_visible_in_tree(), "A League redraft has no before-or-after-the-draft row")
-	await Tap.tap(current_scene.find_child("StartMode_real", true, false))
-	await _settle()
-	_check(row != null and row.is_visible_in_tree(), "Real 2026 lists show the before-or-after-the-draft row")
-	var t1: String = await Tap.tap(current_scene.find_child("DraftTiming_after", true, false))
-	await _settle()
-	_check(t1 == "" and bool(current_scene.get("_pick_after_draft")), "After the draft takes a real tap (%s)" % t1)
 	var t2: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
 	await _settle()
 	var at := ""
@@ -5004,8 +5007,9 @@ func _test_after_draft_taps() -> void:
 		for q in _state.league_lists[code]:
 			if str(q.get("real_name", "")) == "Dougie Cochrane":
 				at = str(code)
-	_check(t2 == "" and _state.real_after_draft and _state.opening_draft and at == "PAD",
-			"After the draft opens with the real picks on their clubs: Cochrane at %s (%s)" % [at, t2])
+	_check(t1 + t2 == "" and _state.real_after_draft and _state.opening_draft and at == "PAD"
+			and _state.draft != null and _state.draft.is_finished(),
+			"Real 2027 lists open with the real picks on their clubs and no draft left: Cochrane at %s (%s)" % [at, t1 + t2])
 	_state.real_after_draft = false
 	_state.reset()
 	_router.stack = []
@@ -5013,8 +5017,9 @@ func _test_after_draft_taps() -> void:
 
 ## Row 114: the challenge starts on New career, by real taps. Your goal holds
 ## Start until a goal is picked (none is chosen for you); Rebuild switches the
-## start to the real 2026 lists and starts at the bottom club, its three best
-## gone, with the rule stated on the draft board.
+## start to the real 2027 lists and starts at the bottom club, its three best
+## gone to rival clubs or free agency, with the rule stated in the news as the
+## 2027 pre-season opens.
 func _test_new_career_challenge_taps() -> void:
 	# By path: a runner naming a class whose load chain reaches an autoload
 	# does not compile before the autoloads exist.
@@ -5051,7 +5056,7 @@ func _test_new_career_challenge_taps() -> void:
 	var t4: String = await Tap.tap(current_scene.find_child("Challenge_rebuild", true, false))
 	await _settle()
 	_check(t4 == "" and str(current_scene.get("_pick_start")) == "real",
-			"Rebuild switches the start to the real 2026 lists (%s, %s)" % [t4, str(current_scene.get("_pick_start"))])
+			"Rebuild switches the start to the real 2027 lists (%s, %s)" % [t4, str(current_scene.get("_pick_start"))])
 	var t5: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
 	await _settle()
 	await _settle()
@@ -5069,19 +5074,26 @@ func _test_new_career_challenge_taps() -> void:
 	var club := str(ch.get("club", ""))
 	_check(t5 == "" and str(ch.get("kind", "")) == "rebuild" and club == "ESS" and _state.my_club == club and gone.size() == 3,
 			"Start on Rebuild takes over the bottom club with three gone (%s %s %s)" % [t5, club, str(_state.my_club)])
+	# The real 2027 lists go straight to the pre-season: the three have signed
+	# with rival clubs for 2027, or are still free agents.
+	var lists: Dictionary = _state.season.lists if _state.season != null else _state.league_lists
 	var listed := {}
-	for q in _state.league_lists.get(club, []):
+	for q in lists.get(club, []):
 		listed[str(q["id"])] = true
 	var freed := {}
 	for q in _state.free_agents:
 		freed[str(q["id"])] = q
+	for code in lists:
+		if str(code) != club:
+			for q in lists[code]:
+				freed[str(q["id"])] = q
 	var all_gone := true
 	for g in gone:
 		if listed.has(str(g["id"])) or not freed.has(str(g["id"])):
 			all_gone = false
-	_check(all_gone, "The three are off the list and in free agency")
+	_check(all_gone, "The three are off the list, at rival clubs or in free agency")
 	var best_left := 0
-	for q in _state.league_lists.get(club, []):
+	for q in lists.get(club, []):
 		best_left = maxi(best_left, int(Ovr.of(q, 0)))
 	var worst_gone := 999
 	for g in gone:
@@ -5090,8 +5102,10 @@ func _test_new_career_challenge_taps() -> void:
 	var back: Dictionary = freed.get(str(gone[0]["id"]), {}) if not gone.is_empty() else {}
 	_check(not back.is_empty() and CH.block_reason(_state, back).begins_with("Rebuild:"),
 			"You can never sign one of them back")
-	_check(_router.current() == "draft" and current_scene.find_child("ChallengeRule", true, false) != null,
-			"The draft board states the Rebuild (at %s)" % _router.current())
+	var stated := (_state.news as Array).any(func(n): return str(n.get("text", "")) == CH.stated_line(_state))
+	_check(_router.current() in ["hub", "preseason"] and _state.season_year == 2027 and stated,
+			"The 2027 pre-season opens with the Rebuild stated in the news (at %s, %d, stated %s)" % [
+				_router.current(), _state.season_year, stated])
 	_state.reset()
 	_router.stack = []
 

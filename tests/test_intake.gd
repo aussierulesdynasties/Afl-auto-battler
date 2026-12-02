@@ -1516,9 +1516,11 @@ func _test_real_lists_start() -> void:
 ## 2012 to 2026 ("they arent based on players pre-2012", "every other year"), and each
 ## copied skill is moved by its own roll of up to 5% ("10% different ... to give a
 ## fingerprint", then "5%").
-## "After the draft" (the person, 2026-11-21): every man taken at the real
-## 2026 National Draft opens on the club that took him, with his real pick,
-## and the opening draft is left with the prospects nobody took.
+## The real 2027 lists (director, 2026-12-02: "there should be no draft AFTER
+## the draft / just begin pre season with real life lists"): every man taken at
+## the real 2026 National Draft opens on the club that took him, with his real
+## pick; the prospects nobody took are passed over, and the career starts in
+## the 2027 pre-season with no draft, no Rookie Draft and no 2026 off-season.
 func _test_real_lists_after_draft() -> void:
 	_check(GameDB.national_draft.size() == 65, "The real 2026 National Draft is loaded: 65 picks (%d)" % GameDB.national_draft.size())
 	var missing := []
@@ -1551,9 +1553,12 @@ func _test_real_lists_after_draft() -> void:
 				wrong.append("%s %s at %s pick %d" % [row["first"], row["last"], code, int(q.get("drafted_pick", 0))])
 	_check(placed == 65 and picks_seen.size() == 65 and wrong.is_empty(),
 			"All 65 real picks open on the club that took them, once, with their pick (%d placed, wrong: %s)" % [placed, str(wrong)])
-	var left_drafted := GameState.draft.pool.filter(func(q): return not GameDB.national_pick(q).is_empty())
-	_check(left_drafted.is_empty() and GameState.free_agents.all(func(q): return GameDB.national_pick(q).is_empty()),
-			"No real draftee is left in the opening draft's pool or among the free agents")
+	_check(GameState.draft.pool.is_empty() and GameState.draft.is_finished()
+			and GameState.free_agents.all(func(q): return GameDB.national_pick(q).is_empty()),
+			"No draft after the draft: the opening draft's pool is empty and no real draftee is a free agent (%d left)" % GameState.draft.pool.size())
+	var passed := GameState.draftee_pool.filter(func(q): return int(q.get("draft_year", 0)) == 2026)
+	_check(passed.size() > 0 and passed.all(func(q): return GameDB.national_pick(q).is_empty()),
+			"The 2026 prospects nobody took are passed over, in the pool for a later draft (%d)" % passed.size())
 	var who := {}
 	for code in GameState.league_lists:
 		for q in GameState.league_lists[code] as Array:
@@ -1572,9 +1577,25 @@ func _test_real_lists_after_draft() -> void:
 			seen[n] = true
 	_check(nums_ok, "Every list still has one guernsey number per player")
 	GameState.choose_real_club("MEL")
-	_check(GameState.my_club == "MEL" and GameState.draft.user_club == "MEL" and GameState.save_career()
-			and GameState.load_career() and GameState.real_after_draft,
-			"An after-the-draft career saves and resumes with the choice kept")
+	_check(GameState.my_club == "MEL" and GameState.draft.user_club == "MEL" and GameState.first_offseason == 0
+			and GameState.save_career() and GameState.load_career() and GameState.real_after_draft,
+			"A real 2027 lists career has no 2026 off-season, and saves and resumes with the choice kept")
+	# The club taken: straight to the 2027 pre-season on the lists as they stand.
+	var started: bool = GameState.finish_intake_draft()
+	var rd: Dictionary = GameState.rookie_draft
+	var short := []
+	var lo := 999
+	var hi := 0
+	for code in (GameState.season.lists if GameState.season != null else {}):
+		var n := (GameState.season.lists[code] as Array).size()
+		lo = mini(lo, n)
+		hi = maxi(hi, n)
+		if n < Contracts.min_list():
+			short.append("%s %d" % [code, n])
+	_check(started and not GameState.opening_draft and GameState.season_year == 2027 and GameState.season != null
+			and bool(rd.get("done", false)) and (rd.get("picks", []) as Array).is_empty() and short.is_empty(),
+			"The 2027 pre-season starts with no Rookie Draft, every list at least %d (lists %d to %d, short: %s)" % [
+				Contracts.min_list(), lo, hi, str(short)])
 	GameState.real_after_draft = false
 	GameState.replay_seed = 0
 
@@ -1843,7 +1864,7 @@ func _test_draft_checks_the_cap() -> void:
 
 
 ## The person, 2026-11-27 ("Why pick 19? That's not the draft pick Melbourne
-## held going into this draft"): a real-lists start "Before the draft" runs the
+## held going into this draft"): a career saved "Before the draft" runs the
 ## opening 2026 National Draft in its real order, each club with the picks it
 ## really held (traded and compensation picks included), and a pick a club used
 ## to match a bid on its own academy or father-son man comes up as made.

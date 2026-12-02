@@ -450,12 +450,15 @@ func _on_club_chosen(code: String) -> void:
 
 
 ## A past season (Legacy mode, TODO row 142 L2) has no National Draft before
-## it: its lists already hold that year's draftees. Once your club is taken (and
-## the press met), the season starts; an empty board is never shown. True when
-## it moved on.
+## it: its lists already hold that year's draftees. Nor have the real 2027
+## lists: the real 2026 draft is on them (GameState.real_after_draft). Once your
+## club is taken (and the press met), the season starts; an empty board is
+## never shown. True when it moved on.
 func _season_without_draft() -> bool:
-	if not GameState.opening_draft or GameState.dataset == Datasets.DEFAULT \
-			or _draft.user_club == "" or not GameDB.draftees.is_empty():
+	if not GameState.opening_draft or _draft.user_club == "":
+		return false
+	var legacy := GameState.dataset != Datasets.DEFAULT and GameDB.draftees.is_empty()
+	if not legacy and not GameState.real_after_draft:
 		return false
 	# Its off-season comes first (row 199): the season starts when it closes.
 	if GameState.first_offseason == 1:

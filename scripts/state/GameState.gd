@@ -30,10 +30,13 @@ var dataset := Datasets.DEFAULT
 var challenge := {}
 ## The 2026 National Draft of a real-lists career is under way (no season yet).
 var opening_draft := false
-## A real-lists career that starts after the real 2026 National Draft (the
-## person, 2026-11-21: "Both, chosen at New career"): every man drafted on 19
-## and 20 November 2026 starts on the club that took him, and the opening draft
-## is left with the prospects nobody took. Set before begin_real_lists.
+## Today's real lists are the real 2027 lists (director, 2026-12-02: "there
+## should be no draft AFTER the draft / just begin pre season with real life
+## lists"): every man drafted on 19 and 20 November 2026 starts on the club
+## that took him, the prospects nobody took are passed over, and the career
+## starts in the 2027 pre-season with no draft before it. Set before
+## begin_real_lists. A save made under the old "After the draft" start keeps
+## the leftover draft it was in (its draft pool still holds them).
 var real_after_draft := false
 ## Your dual-ruck call (ARD-M5-001): off until you make it, kept across
 ## seasons; copied into each season's selection for your club (_sync_dual).
@@ -2194,12 +2197,15 @@ func begin_real_lists() -> void:
 		challenge["club"] = Challenge.bottom_club(active)
 		challenge["gone"] = []
 	intake_assignments = []
-	# The real 2026 class, and the career's own prospect if it has one.
+	# The real 2026 class, and the career's own prospect if it has one. On
+	# the real 2027 lists the 2026 draft is done: he is in the 2027 class,
+	# drafted at the first season's end (add_custom_prospect).
 	var cls: Array = _career_copies(GameDB.draftees)
 	Prospects.roll_fine_wine(cls, "real-class-%d" % career_seed)   # 1 in 52, as a generated class
-	for q in draftee_pool:
-		if str(q.get("id", "")) == custom_prospect_id and custom_prospect_id != "":
-			cls.append(q)
+	if not real_after_draft:
+		for q in draftee_pool:
+			if str(q.get("id", "")) == custom_prospect_id and custom_prospect_id != "":
+				cls.append(q)
 	var open_pool := []
 	# The real picks a matched bid used: that man is on his club's list
 	# already, so his pick comes up in the opening draft as made.
@@ -2219,9 +2225,16 @@ func begin_real_lists() -> void:
 						"role": Ratings.role_tag(p), "overall": int(Rating.ovr(p))}
 		else:
 			open_pool.append(p)
-	draftee_pool = draftee_pool.filter(func(q): return str(q.get("id", "")) != custom_prospect_id)
 	if real_after_draft:
-		open_pool = _place_real_draft(open_pool)
+		# The real 2027 lists (director, 2026-12-02: "there should be no draft
+		# AFTER the draft / just begin pre season with real life lists"): every
+		# real 2026 pick is on the club that made it, and the prospects nobody
+		# took are passed over, in the pool for a later draft or a pre-season
+		# signing (_fill_short_lists), as any man passed over at a draft.
+		draftee_pool.append_array(_place_real_draft(open_pool))
+		open_pool = []
+	else:
+		draftee_pool = draftee_pool.filter(func(q): return str(q.get("id", "")) != custom_prospect_id)
 	# Your Club Forge club plays the first season as a new club, on the
 	# new-club package: state-league signings, a guest's seat at this draft
 	# holding the extra picks, and sign-on money (TODO row 172).
@@ -2260,16 +2273,19 @@ func begin_real_lists() -> void:
 	draft.senior_cap = RookieList.senior_spots()
 	_draft_sees_44()
 	draft.user_max_age = Challenge.max_age(self)
-	OwnProspect.check(self)
+	# The real 2027 lists' own prospect is in the 2027 class: his news waits
+	# for the 2027 pre-season (finish_intake_draft), not this 2026 draft.
+	if not real_after_draft:
+		OwnProspect.check(self)
 	mark_dirty()
 
 
-## "After the draft": every selection of the real 2026 National Draft
+## The real 2027 lists: every selection of the real 2026 National Draft
 ## (GameDB.national_draft) on the club that made it, in pick order, with his
 ## real pick. A prospect comes out of `pool`; a delisted man redrafted
 ## (Mitch Knevitt, Jamarra Ugle-Hagan) comes off the free agents; a man the
 ## lists already hold where he was redrafted stays. Returns what is left of
-## the pool: the prospects nobody took, for the opening draft.
+## the pool: the prospects nobody took.
 func _place_real_draft(pool: Array) -> Array:
 	var left := pool.duplicate()
 	for row in GameDB.national_draft:
@@ -2455,8 +2471,12 @@ func choose_real_club(code: String) -> void:
 	if no_spot_line != "":
 		add_news("draft", no_spot_line)
 	if rebuild:
-		add_news("challenge", "%s The 2026 National Draft is next." % Challenge.stated_line(self))
-	open_first_offseason()
+		add_news("challenge", Challenge.stated_line(self) if real_after_draft
+				else "%s The 2026 National Draft is next." % Challenge.stated_line(self))
+	# The real 2027 lists start in the pre-season: the 2026 off-season is
+	# history too (DraftScene._season_without_draft).
+	if not real_after_draft:
+		open_first_offseason()
 	mark_dirty()
 
 
@@ -2683,8 +2703,9 @@ func sim_ahead_step() -> String:
 	if not sim_ahead or my_club != "" or choosing_club():
 		return ""
 	if draft != null and draft.intake_mode:
-		# The career's first off-season runs without you too (row 199).
-		if first_offseason == 0:
+		# The career's first off-season runs without you too (row 199). The
+		# real 2027 lists have it behind them: the 2026 off-season is history.
+		if first_offseason == 0 and not real_after_draft:
 			open_first_offseason()
 			close_first_offseason()
 			return "The %d off-season..." % season_year
@@ -3010,7 +3031,8 @@ func finish_intake_draft() -> bool:
 				_wrap_picks.append([id, int(entry.get("pick", 0))])
 			arr.append(p)
 			drafted_draftees[id] = code
-	OwnProspect.check(self, season_year)
+	if not (opening_draft and real_after_draft):
+		OwnProspect.check(self, season_year)
 	# Your picks that passed for a full list go in the draft-night news.
 	var passed_line: String = draft.user_passed_line()
 	if passed_line != "":
@@ -3037,8 +3059,14 @@ func finish_intake_draft() -> bool:
 		# Rebuild: the players who walked out sign with rival clubs for 2027.
 		Challenge.place_gone(self)
 		open_preseason(false)   # saved once, below
-		# The Rookie Draft follows the opening National Draft too, in its order.
-		RookieList.open_draft(self, opening_order(GameDB.active_clubs(season_year)))
+		if real_after_draft:
+			# The real 2027 lists: the 2026 Rookie Draft is history too. The
+			# lists are lodged as they stand.
+			RookieList.lodge_without_draft(self)
+			OwnProspect.check(self)
+		else:
+			# The Rookie Draft follows the opening National Draft too, in its order.
+			RookieList.open_draft(self, opening_order(GameDB.active_clubs(season_year)))
 		autosave()
 		return true
 	# The Rookie Draft follows in the same order (RookieList).
@@ -3370,7 +3398,10 @@ func _fill_short_lists() -> void:
 		var short := Contracts.min_list() - list.size()
 		if short <= 0:
 			continue
-		var pool := free_agents.filter(func(q): return not bool(q.get("retired", false)))
+		# Your club never signs back a player the challenge bars (Rebuild's
+		# three), as on any signing of yours.
+		var pool := free_agents.filter(func(q): return not bool(q.get("retired", false))
+				and (str(code) != my_club or Challenge.block_reason(self, q) == ""))
 		pool.sort_custom(func(a, b):
 			if int(Rating.ovr(a, 0)) != int(Rating.ovr(b, 0)):
 				return int(Rating.ovr(a, 0)) > int(Rating.ovr(b, 0))
