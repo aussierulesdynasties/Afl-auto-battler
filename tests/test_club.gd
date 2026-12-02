@@ -14,50 +14,49 @@ var checks := 0
 const SUITE_SEED := 2027
 
 
-func run() -> void:
+## The suite runs as three suites of about 110 s on CI, not one of 330 s (CI
+## audit, 2 Dec 2026). Each part runs its functions in this order from the same
+## seeded start; every function that needs a season starts its own.
+const PARTS := [
+	# 1: the season, its end card, availability and the weekly events.
+	[
+		"_test_rules", "_test_season_flow", "_test_season_end_card_for_non_finalist",
+		"_test_unavailable_not_left_out", "_test_events",
+	],
+	# 2: backing a player, promised games and talks.
+	[
+		"_test_backing_rules", "_test_backing_flow", "_test_backing_card_guard", "_test_backing_named_side",
+		"_test_backing_ask_closes_when_picked", "_test_run_offer_only_out_of_side",
+		"_test_backing_suspended_named_side", "_test_promised_game_named_side", "_test_promise_no_room",
+		"_test_auto_pick_keeps_promised", "_test_promise_keeps_trial_player",
+		"_test_pushing_for_games_needs_no_games", "_test_fact_talks", "_test_backing_lasts_the_season",
+	],
+	# 3: firsts, the board, team form and the Coaching hub.
+	[
+		"_test_firsts_rules", "_test_firsts_flow", "_test_firsts_goals", "_test_first_goal_candidates",
+		"_test_first_goal_any_player_once", "_test_sacking", "_test_board_patience", "_test_board_warning_line",
+		"_test_team_form", "_test_board_confidence", "_test_coaching_hub", "_test_how_we_play_reads",
+		"_test_how_we_play_quiet", "_test_how_we_play_unlocks_on_the_third_game",
+		"_test_goal_follows_rank_by_clubs", "_test_board_goal_said_aloud",
+	],
+]
+
+
+func run(part := 1) -> void:
 	failures.clear()
 	checks = 0
 	GameState.replay_seed = SUITE_SEED
 	# These fixtures (Geelong's second ruck off the 18, a club's 21st man) are about the rules, not
 	GameDB.reload()
-	_t("_test_rules")
-	_t("_test_season_flow")
-	_t("_test_season_end_card_for_non_finalist")
-	_t("_test_unavailable_not_left_out")
-	_t("_test_events")
-	_t("_test_backing_rules")
-	_t("_test_backing_flow")
-	_t("_test_backing_card_guard")
-	_t("_test_backing_named_side")
-	_t("_test_backing_ask_closes_when_picked")
-	_t("_test_run_offer_only_out_of_side")
-	_t("_test_backing_suspended_named_side")
-	_t("_test_promised_game_named_side")
-	_t("_test_promise_no_room")
-	_t("_test_auto_pick_keeps_promised")
-	_t("_test_promise_keeps_trial_player")
-	_t("_test_pushing_for_games_needs_no_games")
-	_t("_test_fact_talks")
-	_t("_test_backing_lasts_the_season")
-	_t("_test_firsts_rules")
-	_t("_test_firsts_flow")
-	_t("_test_firsts_goals")
-	_t("_test_first_goal_candidates")
-	_t("_test_first_goal_any_player_once")
-	_t("_test_sacking")
-	_t("_test_board_patience")
-	_t("_test_board_warning_line")
-	_t("_test_team_form")
-	_t("_test_board_confidence")
-	_t("_test_coaching_hub")
-	_t("_test_how_we_play_reads")
-	_t("_test_how_we_play_quiet")
-	_t("_test_how_we_play_unlocks_on_the_third_game")
-	_t("_test_goal_follows_rank_by_clubs")
-	_t("_test_board_goal_said_aloud")
+	for test in PARTS[part - 1]:
+		_t(test)
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
-	print(Ran.line("Club", self))
+	var elsewhere := []
+	for i in PARTS.size():
+		if i != part - 1:
+			elsewhere.append_array(PARTS[i])
+	print(Ran.line("Club" if part == 1 else "Club part %d" % part, self, [], elsewhere))
 
 
 ## A sit-down card from the deck about `p`, opening on `case` with the facts
