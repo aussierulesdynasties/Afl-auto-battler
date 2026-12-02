@@ -5,6 +5,7 @@ extends RefCounted
 ## career is, the screen and the last twenty lines of the match feed. It is
 ## only copied to the clipboard; nothing is ever sent from the game.
 
+## The most match feed lines the report keeps.
 const FEED_LINES := 20
 
 ## The feed lines of the match watched most recently, oldest first (at most
@@ -29,6 +30,7 @@ static func note_feed(text: String) -> void:
 		_feed.pop_front()
 
 
+## A copy of the kept feed lines, oldest first.
 static func feed() -> Array:
 	return _feed.duplicate()
 
@@ -59,6 +61,8 @@ static func copy(screen: String) -> String:
 	return t
 
 
+## Where the career is, from the save summary (GameState._save_meta): the year
+## and the stage, as "2027, <stage>". "no career" without one.
 static func _where() -> String:
 	if not GameState.has_career():
 		return "no career"

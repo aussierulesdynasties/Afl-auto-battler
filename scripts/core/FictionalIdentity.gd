@@ -10,11 +10,15 @@ extends RefCounted
 ## The nickname reuses Club Forge's p["nickname"] (M7-008): set on the player,
 ## it wins - "" means none - so a user can change or remove it at no cost.
 
+## The nicknames and interests file.
 const PATH := "res://data/fictional_identity.json"
 
 static var _data := {}
 
 
+## The parsed file, read once and kept. When it is missing or not a JSON
+## object, an empty stand-in ({"nicknames": {}, "interests": []}) is kept
+## instead, so no generated player gets either.
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -69,6 +73,10 @@ static var _fav_sourced := {}
 static var _fav_loaded := false
 
 
+## The sourced favourite clubs, read once from FAV_PATH: a key of lower-case
+## first name, last name (apostrophes removed) and date of birth, joined by
+## "|", to a club code. Rows shorter than the header, or with a blank first
+## cell, are skipped. A missing file gives {} for the rest of the session.
 static func _sourced() -> Dictionary:
 	if _fav_loaded:
 		return _fav_sourced

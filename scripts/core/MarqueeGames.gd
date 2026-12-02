@@ -10,6 +10,9 @@ extends RefCounted
 ## 2010, ANZAC Eve 2016, King's Birthday Eve 2025. "name" is the tradition's
 ## key (banners.json); title() is what the season calls it.
 
+## One entry per tradition: "home" and "away" club codes (tradition() matches
+## the pair either way round), "name", "from", and for a renamed one "older"
+## with "older_to", the last season it went by the old name.
 const TRADITIONS := [
 	{"home": "ESS", "away": "COL", "name": "ANZAC Day", "from": 1995},
 	{"home": "RIC", "away": "MEL", "name": "ANZAC Eve", "from": 2016},
