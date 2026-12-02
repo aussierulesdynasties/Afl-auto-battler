@@ -46,6 +46,8 @@ or that makes no check (an empty loop, an early return), fails by name, and
 count. There is no shared count file: a PR that adds a test edits only its own
 suite. (This replaced the check floors on 2026-10-18, test suite audit section 4.)
 
+**Screen wrappers.** `tests/screens/` holds one file per screen with its buttons by name (`main_menu.gd`, `new_career.gd`, `club_pick.gd`, `interview.gd`, `preseason.gd`, `hub.gd`, `match_preview.gd`, `match.gd`, `press.gd`; the shared waits and taps in `screen.gd`). A suite preloads the screen and says what the coach does: `await MainMenu.new_career(self)` taps New career and returns "" when the tap landed, as `Tap.tap` does. A renamed button is fixed once, in its screen's file. The route screens came first (director, 2026-12-02); other screens join as suites move over.
+
 **Taps and seeds.** A test that stands for a player's tap uses `tests/tap.gd` (`await Tap.tap(button)` returns "" when the tap reached it). It sends a touch at the button's place on screen, so a covering sheet or an off-screen button fails. A test that starts a season sets `GameState.replay_seed` first: a clock seed makes a different match every run (ROADMAP §0.4a, proof practices). Every suite that starts a season or draft sets `SUITE_SEED` (a `const` in the suite, 2027) as `GameState.replay_seed` in `run()` and resets it to 0 before the summary line (C15). A suite already deterministic another way (explicit `MatchSim` or `Draft` seeds) says so in one line, `## Seeded by design: <why>`; `tools/check_suite_seeds.sh` runs with the dataset checks and fails, naming the suite, if a suite has neither. If a seeded suite fails, fix the code or report it to the suite's owner, do not edit the check to pass.
 
 ### Which suite covers what
@@ -87,6 +89,7 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `coach_pathway` | Retired players becoming coaches, and the record they carry |
 | `coach_effects` | What coaching does: teaching, tactics, man-management |
 | `career_ui` | Main menu and save flow, Back, the Hub, Training, selection and trade screens, at 320, 360 and 430 wide |
+| `full_route` | The whole route end to end by real taps through the screen wrappers: main menu, New career on the Real 2027 lists, a club, the press interview, the pre-season simmed to Round 1, Play match, the preview, Skip to full time, Continue, and back on the hub with Round 1 on the ladder and Round 2 ready |
 | `ui_motion` | Menu motion: tokens, hardened helpers, sheet_in, fill_bar, the result sheet on a win and a loss, Reduced motion, real taps during the rise and a land |
 | `premiership` | Row 170, the premiership ceremony (Full goosebumps): who gets one and what it says, its beats in order and its time to the final frame, the final frame for all 18 clubs and for a Club Forge club at the Forge's longest name (premiers or beaten) at standard and largest text, a tap jumping to the final frame, real taps on Continue, Back, Reduced motion, shake off, the cup before a farewell, full time still after it, another club's flag, the hub's sim path |
 | `potential` | Potential (POT) rules, rehab years, draft pedigree |
