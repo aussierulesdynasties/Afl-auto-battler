@@ -1,10 +1,10 @@
 extends "res://tests/run_career_ui_tests.gd"
 ## godot --headless --path . --script tests/run_career_ui_2_tests.gd
-## The second half of the career UI suite: the PART_TWO functions of
-## tests/run_career_ui_tests.gd (event cards, the sacked coach's and rival
-## board's offers, skipping ahead, the list screen), after the same setup.
-## Seeded by design: it inherits SUITE_SEED and the replay_seed setup from that runner.
+## Part 2 of the career UI suite: LATER_PARTS row 2 of tests/run_career_ui_tests.gd
+## (season awards, Back, finals cards, event cards, then new careers to the
+## interview), after the same setup.
+## Seeded by design: it inherits SUITE_SEED, and the part's start seed, from that runner.
 
 
-func _part_two() -> bool:
-	return true
+func _part() -> int:
+	return 2

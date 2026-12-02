@@ -12,17 +12,17 @@
 # balance, league_balance and calibration are planned last because most pull
 # requests skip them.
 # --- plan ---
-# From main run 46885406900 (2026-12-03), 155 suites, by tools/plan_ci_shards.py --shards 12.
-# Pull-request suite seconds per shard: 911 911 906 911 907 906 907 906 906 907 907 906
-1: career_ui_2 ai roles legacy_rollover selection chronology goal_run_moves ground_seats gather_round scouting_list international_dealt
-2: career_ui rookie_list dataset plays_like legacy_2010_long story league_news relations_wiring coach_effects nameink bonds contrast
-3: club nav_economy first_visit_intro form_marks pressure legacy_players tipping big_call coaches planpane remembered council league_balance
-4: match_story picture_truth season_rules load_flair draft legacy_2020_long story_culture midseason_draft rival_read back_carries archetypes coach_pathway player_looks
-5: matchup recruit_undo stats draft_ui break_talks contracts match_visual fitness text_size namelink second_tier mid_intercepts orbit
-6: crowd papers legacy_2010 plan_know match_marks merger_cut matchday international weekly_checklist sir_doug_round premiership state_leagues_gamedb set_shots balance
-7: expansion_package factions achievements workload premade_history finals matchday_breaks predraft_card keyboard awards_count traitlink family newsfront
-8: intake ambitions expansion_2 expansion awards league preseason legacy_2000 promises team_familiarity calls temperament state_leagues_data calibration
-9: era_rules intake_ui practice onboarding_walk scroll back_nav list_turnover save_release real_fixture career_tale combine_screen potential attributes
-10: decision_scenes coach_of_year era_money trainrep injuries career match_game league_stories assets year_events legacy_lore era_football ratings
-11: training rowgap medical_panel own_prospect legacy_start_2020 legacy_2000_long save player_condition coach_market career_highs opinion key_duels weather_look
-12: almanac expansion_3 club_decks score_clock ui_motion coach_arcs match_motion clublink match_flow milestones relations_ui international_tap kick_range
+# From main run 46914116215 (2026-12-03), 161 suites, by tools/plan_ci_shards.py --shards 12.
+# Pull-request suite seconds per shard: 1058 1057 1052 1052 1053 1052 1052 1053 1053 1052 1053 1057
+1: expansion_package legacy_2010 achievements merger_cut career legacy_rollover pressure rival_read milestones text_size archetypes contrast ratings
+2: club career_ui_5 legacy_start_2020 plan_know awards legacy_2010_long story roles weekly_checklist sir_doug_round potential relations_ui council state_leagues_data
+3: era_money rookie_list expansion_2 ambitions premade_history legacy_2000_long matchday predraft_card career_tale big_call career_highs gather_round attributes league_balance
+4: intake_ui medical_panel trainrep dataset scroll ui_motion matchday_breaks real_fixture match_flow coaches full_route orbit international_dealt balance
+5: intake picture_truth coach_of_year own_prospect international contracts match_visual player_condition assets promises temperament coach_pathway family
+6: decision_scenes career_ui_3 crowd plays_like stats coach_arcs list_turnover chronology league_stories ground_seats traitlink mid_intercepts kick_range calibration
+7: expansion load_flair practice almanac ai break_talks legacy_2020_long story_culture coach_market opinion planpane era_football scouting_list
+8: match_story career_ui_4 workload career_ui_6 injuries draft preseason fitness team_familiarity midseason_draft key_duels combine_screen international_tap
+9: recruit_undo first_visit_intro club_decks papers onboarding_walk save_release match_game league_news keyboard calls back_carries legacy_lore state_leagues_gamedb
+10: career_ui_7 career_ui season_rules nav_economy form_marks match_marks save selection namelink awards_count goal_run_moves remembered set_shots
+11: matchup training rowgap league draft_ui clublink match_motion legacy_2000 tipping coach_effects second_tier newsfront weather_look
+12: era_rules expansion_3 career_ui_2 factions score_clock back_nav legacy_players finals relations_wiring year_events nameink premiership bonds player_looks
