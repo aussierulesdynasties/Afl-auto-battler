@@ -22,7 +22,7 @@ static func pick_start(t: SceneTree, key: String) -> String:
 	var b := S.find(t, "StartMode_" + key)
 	if b == null:
 		return "no StartMode_%s" % key
-	_into_view(t, b)
+	_into_view(b)
 	await S.settle(t)
 	return await S.tap(t, "StartMode_" + key)
 
@@ -32,7 +32,7 @@ static func start(t: SceneTree) -> String:
 	var b := S.find(t, "StartCareer")
 	if b == null:
 		return "no StartCareer"
-	_into_view(t, b)
+	_into_view(b)
 	await S.settle(t)
 	var why := await S.tap(t, "StartCareer")
 	if why != "":
@@ -41,7 +41,7 @@ static func start(t: SceneTree) -> String:
 
 
 ## Scroll the form so a finger can reach `c`.
-static func _into_view(t: SceneTree, c: Control) -> void:
+static func _into_view(c: Control) -> void:
 	var p := c.get_parent()
 	while p != null and not (p is ScrollContainer):
 		p = p.get_parent()
