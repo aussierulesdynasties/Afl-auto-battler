@@ -20,3 +20,368 @@ static func sim_to_round_one(t: SceneTree) -> String:
 		await t.process_frame
 	await S.settle(t)
 	return "" if S.router(t).current() == "hub" else "the pre-season did not reach the hub (at %s)" % S.router(t).current()
+
+
+# --- The page: its heading, footer and Sim to Round 1 ------------------------
+# Every getter takes `under` last: the node to look in (the screen by default).
+
+static func page(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonPage", under)
+
+
+## The stop's heading ("Player meetings", "Week 1 of 8", "The papers" ...).
+static func hero(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonHero", under)
+
+
+## The footer's way on (Meetings done, Start training, Train the week ...).
+static func go_button(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonGo", under)
+
+
+static func go_on(t: SceneTree, under: Node = null) -> String:
+	return await S.tap(t, "PreSeasonGo", under)
+
+
+static func actions_footer(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonActions", under)
+
+
+## The Training link, gone from the pre-season: a test proves it stays gone.
+static func training_link(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonTraining", under)
+
+
+static func sim_button(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonSim", under)
+
+
+## The sheet that asks before simming: the sheet, why, Go, Cancel.
+static func sim_confirm(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonSimConfirm", under)
+
+
+static func sim_why(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonSimWhy", under)
+
+
+static func sim_go(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonSimGo", under)
+
+
+static func sim_cancel(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonSimCancel", under)
+
+
+## The summer stopwatch's week, the summer recap, the bonding cards.
+static func trial_stopwatch(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "TrialStopwatch", under)
+
+
+static func summer(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonSummer", under)
+
+
+static func cards(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonCards", under)
+
+
+# --- Player meetings ---------------------------------------------------------
+
+static func meetings(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PreSeasonMeetings", under)
+
+
+## A line's column ("RUCK", "MID" ...), its All tick, and Tick all lines.
+static func meet_line(t: SceneTree, line: String, under: Node = null) -> Control:
+	return S.find(t, "MeetLine_" + line, under)
+
+
+static func meet_all(t: SceneTree, line: String, under: Node = null) -> Control:
+	return S.find(t, "MeetAll_" + line, under)
+
+
+static func meet_all_lines(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetAllLines", under)
+
+
+## A player's row: the tap that opens his meeting, his tick, what he said.
+static func meet_tap(t: SceneTree, pid: String, under: Node = null) -> Control:
+	return S.find(t, "MeetTap_" + pid, under)
+
+
+static func meet_tick(t: SceneTree, pid: String, under: Node = null) -> Control:
+	return S.find(t, "MeetTick_" + pid, under)
+
+
+static func meet_said(t: SceneTree, pid: String, under: Node = null) -> Control:
+	return S.find(t, "MeetSaid_" + pid, under)
+
+
+## Open a player's meeting.
+static func meet(t: SceneTree, pid: String, under: Node = null) -> String:
+	return await S.tap(t, "MeetTap_" + pid, under)
+
+
+## The meeting sheet: the sheet, Close, his choices and profile, Profile (phone).
+static func meet_sheet(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetSheet", under)
+
+
+static func meet_close(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetClose", under)
+
+
+static func close_meeting(t: SceneTree, under: Node = null) -> String:
+	return await S.tap(t, "MeetClose", under)
+
+
+static func meet_choices(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetChoices", under)
+
+
+static func meet_profile(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetProfile", under)
+
+
+static func meet_profile_open(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetProfileOpen", under)
+
+
+## His stat focus: the grid, a focus on it ("contested_ball" ...), the rated line.
+static func meet_focus_grid(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetFocus", under)
+
+
+static func meet_focus(t: SceneTree, key: String, under: Node = null) -> Control:
+	return S.find(t, "MeetFocus_" + key, under)
+
+
+static func meet_focus_rated(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetFocusRated", under)
+
+
+## Ticked players together: Clear, the group sheet, a focus on it, Skip, Set.
+static func meet_clear_ticks(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetClearTicks", under)
+
+
+static func meet_group_sheet(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetGroupSheet", under)
+
+
+static func meet_group_focus(t: SceneTree, key: String, under: Node = null) -> Control:
+	return S.find(t, "MeetGroupFocus_" + key, under)
+
+
+static func meet_group_skip(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetGroupSkip", under)
+
+
+static func meet_group_set(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "MeetGroupSet", under)
+
+
+# --- The season fitness plan -------------------------------------------------
+
+## A plan ("peak", "develop", "steady" ...), and the running it books.
+static func plan(t: SceneTree, key: String, under: Node = null) -> Control:
+	return S.find(t, "Plan_" + key, under)
+
+
+static func plan_runs(t: SceneTree, key: String, under: Node = null) -> Control:
+	return S.find(t, "PlanRuns_" + key, under)
+
+
+static func pick_plan(t: SceneTree, key: String, under: Node = null) -> String:
+	return await S.tap(t, "Plan_" + key, under)
+
+
+# --- The training weeks ------------------------------------------------------
+
+## A week's action ("run", "drill", "bond"): its tap, gain, consequence, and the
+## line when it is closed.
+static func action(t: SceneTree, a: String, under: Node = null) -> Control:
+	return S.find(t, "ActionTap_" + a, under)
+
+
+static func action_gain(t: SceneTree, a: String, under: Node = null) -> Control:
+	return S.find(t, "ActionGain_" + a, under)
+
+
+static func action_cost(t: SceneTree, a: String, under: Node = null) -> Control:
+	return S.find(t, "ActionCost_" + a, under)
+
+
+static func action_closed(t: SceneTree, a: String, under: Node = null) -> Control:
+	return S.find(t, "ActionClosed_" + a, under)
+
+
+static func pick_action(t: SceneTree, a: String, under: Node = null) -> String:
+	return await S.tap(t, "ActionTap_" + a, under)
+
+
+## Drilling: the picker, a game plan to drill ("contest" ...), the group tabs
+## (row, and a tab: "ALL" for every group, "FWD" ...), the line under them.
+static func drill_picker(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "DrillPicker", under)
+
+
+static func drill(t: SceneTree, key: String, under: Node = null) -> Control:
+	return S.find(t, "Drill_" + key, under)
+
+
+static func drill_tabs(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "DrillFor", under)
+
+
+static func drill_for(t: SceneTree, group: String, under: Node = null) -> Control:
+	return S.find(t, "DrillFor_" + group, under)
+
+
+static func drill_split(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "DrillSplit", under)
+
+
+# --- The practice match ------------------------------------------------------
+
+static func practice_home(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PracticeHome", under)
+
+
+static func practice_away(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PracticeAway", under)
+
+
+static func practice_risk(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PracticeRisk", under)
+
+
+static func practice_plan(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PracticePlan", under)
+
+
+## Its links: Selection, Game plan.
+static func practice_selection(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PracticeSelection", under)
+
+
+static func practice_plan_go(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PracticePlanGo", under)
+
+
+## The prospects to trial: the count, gain, consequence, fill, one prospect.
+static func practice_count(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PracticeCount", under)
+
+
+static func practice_gain(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PracticeGain", under)
+
+
+static func practice_cost(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PracticeCost", under)
+
+
+static func practice_fill(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PracticeFill", under)
+
+
+static func trial(t: SceneTree, id: String, under: Node = null) -> Control:
+	return S.find(t, "Trial_" + id, under)
+
+
+static func trial_prospect(t: SceneTree, id: String, under: Node = null) -> String:
+	return await S.tap(t, "Trial_" + id, under)
+
+
+## The intra-club setup, gone from the practice match: a test proves it.
+static func intra_setup(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "IntraSetup", under)
+
+
+static func practice_sim_button(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PracticeSim", under)
+
+
+static func sim_practice(t: SceneTree, under: Node = null) -> String:
+	return await S.tap(t, "PracticeSim", under)
+
+
+## The played practice match's report: side `i`'s name (0 = home), who stood
+## out, and a seen prospect's name and line.
+static func practice_side(t: SceneTree, i: int, under: Node = null) -> Control:
+	return S.find(t, "PracticeSide_%d" % i, under)
+
+
+static func practice_stood(t: SceneTree, i: int, under: Node = null) -> Control:
+	return S.find(t, "PracticeStood_%d" % i, under)
+
+
+static func practice_seen(t: SceneTree, i: int, under: Node = null) -> Control:
+	return S.find(t, "PracticeSeen_%d" % i, under)
+
+
+static func practice_seen_line(t: SceneTree, i: int, under: Node = null) -> Control:
+	return S.find(t, "PracticeSeenLine_%d" % i, under)
+
+
+# --- The papers --------------------------------------------------------------
+
+static func papers_title(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PapersTitle", under)
+
+
+## An answer to the press (0 first), its gain and consequence; Say nothing;
+## what you said.
+static func papers_answer(t: SceneTree, i: int, under: Node = null) -> Control:
+	return S.find(t, "Papers_%d" % i, under)
+
+
+static func papers_gain(t: SceneTree, i: int, under: Node = null) -> Control:
+	return S.find(t, "PapersGain_%d" % i, under)
+
+
+static func papers_cost(t: SceneTree, i: int, under: Node = null) -> Control:
+	return S.find(t, "PapersCost_%d" % i, under)
+
+
+static func answer_papers(t: SceneTree, i: int, under: Node = null) -> String:
+	return await S.tap(t, "Papers_%d" % i, under)
+
+
+static func papers_silence(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PapersSilence", under)
+
+
+static func papers_result(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PapersResult", under)
+
+
+## The papers' tipped ladder: the ladder, its columns, a row (0 = top), every
+## row, a club's blurb.
+static func papers_ladder(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PapersLadder", under)
+
+
+static func papers_ladder_columns(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "PapersLadderColumns", under)
+
+
+static func papers_row(t: SceneTree, i: int, under: Node = null) -> Control:
+	return S.find(t, "PapersRow_%d" % i, under)
+
+
+static func papers_rows(t: SceneTree, under: Node = null) -> Array:
+	var from: Node = under if under != null else t.current_scene
+	var out := []
+	if from == null:
+		return out
+	for c in from.find_children("PapersRow_*", "HBoxContainer", true, false):
+		if not c.is_queued_for_deletion() and (c as Control).is_visible_in_tree():
+			out.append(c)
+	return out
+
+
+static func papers_blurb(t: SceneTree, i: int, under: Node = null) -> Control:
+	return S.find(t, "PapersBlurb_%d" % i, under)

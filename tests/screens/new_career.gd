@@ -47,3 +47,122 @@ static func _into_view(c: Control) -> void:
 		p = p.get_parent()
 	if p != null:
 		(p as ScrollContainer).ensure_control_visible(c)
+
+
+# --- The setup form: getters ----------------------------------------------------
+
+static func setup_form(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "NewCareerSetup", under)
+
+
+static func setup_title(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "SetupTitle", under)
+
+
+## The form's year line ("Starts in 2026") and how it was got.
+static func setup_year(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "SetupYear", under)
+
+
+static func setup_year_note(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "SetupYearNote", under)
+
+
+## The year step: its box, its scroll, every year button, and one year's.
+static func starts(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "Starts", under)
+
+
+static func starts_scroll(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "StartsScroll", under)
+
+
+static func years(t: SceneTree, under: Node = null) -> Array:
+	var from: Node = under if under != null else t.current_scene
+	var out := []
+	if from == null:
+		return out
+	for c in from.find_children("StartYear_*", "Control", true, false):
+		if not c.is_queued_for_deletion() and (c as Control).is_visible_in_tree():
+			out.append(c)
+	return out
+
+
+static func year(t: SceneTree, id: String, under: Node = null) -> Control:
+	return S.find(t, "StartYear_" + id, under)
+
+
+## A choice row's option and its note, by the row's prefix: "StartMode",
+## "Challenge", "Goal", "BoardPatience", "RivalRecruiting", "Tutorials",
+## "Controversies", "Supplements", "Canberra", "Prospect", "ForgedClub".
+## e.g. option(t, "Challenge", "rebuild") is Challenge_rebuild.
+static func option(t: SceneTree, prefix: String, key: String, under: Node = null) -> Control:
+	return S.find(t, "%s_%s" % [prefix, key], under)
+
+
+static func option_note(t: SceneTree, prefix: String, under: Node = null) -> Control:
+	return S.find(t, prefix + "Note", under)
+
+
+## The Forge-made club's row ("Bring <club>" / "Not this time").
+static func forged_row(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "ForgedClub", under)
+
+
+static func start_button(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "StartCareer", under)
+
+
+## "Start a new career?" (a saved career will be replaced): its Start button.
+static func confirm_overwrite_button(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "ConfirmNewCareer", under)
+
+
+## "Your first season is <year>": the warning before seasons play out without
+## you (a club joining later), and its Back and Start buttons.
+static func sim_ahead_sheet(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "SimAheadWarning", under)
+
+
+static func sim_ahead_back_button(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "SimAheadBack", under)
+
+
+static func sim_ahead_confirm_button(t: SceneTree, under: Node = null) -> Control:
+	return S.find(t, "SimAheadConfirm", under)
+
+
+# --- The setup form: verbs ------------------------------------------------------
+
+## A tap on a choice row's option (scrolled into reach first), e.g.
+## pick_option(t, "Challenge", "rebuild"), pick_option(t, "ForgedClub", "in").
+static func pick_option(t: SceneTree, prefix: String, key: String) -> String:
+	var what := "%s_%s" % [prefix, key]
+	var b := S.find(t, what)
+	if b == null:
+		return "no " + what
+	_into_view(b)
+	await S.settle(t)
+	return await S.tap(t, what)
+
+
+## Start on the "Start a new career?" sheet, then wait for the draft.
+static func confirm_overwrite(t: SceneTree) -> String:
+	var why := await S.tap(t, "ConfirmNewCareer")
+	if why != "":
+		return why
+	return "" if await S.at(t, "draft") else "Start new career did not reach the draft (at %s)" % S.router(t).current()
+
+
+## Back on the sim-ahead warning (it closes; the form stays).
+static func sim_ahead_back(t: SceneTree) -> String:
+	return await S.tap(t, "SimAheadBack")
+
+
+## Start on the sim-ahead warning: the seasons play out, then the draft
+## (Choose your club). Waits up to `limit` frames.
+static func sim_ahead_confirm(t: SceneTree, limit := 6000) -> String:
+	var why := await S.tap(t, "SimAheadConfirm")
+	if why != "":
+		return why
+	return "" if await S.at(t, "draft", limit) else "the sim-ahead start did not reach the draft (at %s)" % S.router(t).current()
