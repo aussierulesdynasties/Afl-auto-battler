@@ -3784,7 +3784,11 @@ func _current_plan(sim: MatchSim) -> String:
 func _simulate_next_quarter(t: Dictionary) -> void:
 	_last_tactics = t.duplicate()
 	_apply_quarter_tactics(t)
-	_show_setup(t)
+	# The loose man as the sim has him now: one moved into the midfield at Start has
+	# already handed the job on (MatchSim._pillar_switch), while the calls still name him.
+	var shown := t.duplicate()
+	shown["interceptor_id"] = str(GameState.pending_sim.interceptor[_my_side])
+	_show_setup(shown)
 	_set_clock_word("")
 	GameState.pending_sim.begin_quarter()
 	_advance_segment()
@@ -3918,10 +3922,8 @@ func _show_setup(t: Dictionary) -> void:
 	var legacy := str(t.get("focus_id", ""))
 	if legacy != "":
 		bits.append(_focus_text(legacy))
+	var intercept_id := str(t.get("interceptor_id", ""))
 	var sim_loose = GameState.pending_sim
-	# The sim's own: a loose man moved into the midfield at Start has already handed
-	# the job on (MatchSim._pillar_switch), while the calls still name him.
-	var intercept_id := str(sim_loose.interceptor[_my_side]) if sim_loose != null else str(t.get("interceptor_id", ""))
 	if intercept_id != "" and (sim_loose == null or _in_defence(sim_loose, intercept_id)):
 		bits.append(GameDB.player_display_name_by_id(intercept_id, "our defender") + " loose behind the ball")
 	if bool(t.get("spare_accountable", false)):
