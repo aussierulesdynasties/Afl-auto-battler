@@ -4,9 +4,13 @@ extends RefCounted
 ## was made by CI, the short commit (CI writes build_info.txt; a build from the
 ## editor has none and shows only the version).
 
+## The file CI writes with the short commit; an editor build has none.
 const FILE := "res://build_info.txt"
 
 
+## The version from project.godot, followed by the text of FILE in brackets
+## when FILE exists and is not blank ("1.4.0 (abc1234)"). Just the version
+## otherwise, and "" when project.godot sets none.
 static func label() -> String:
 	var v := str(ProjectSettings.get_setting("application/config/version", ""))
 	if FileAccess.file_exists(FILE):

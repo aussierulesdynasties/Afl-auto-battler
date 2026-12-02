@@ -1266,8 +1266,9 @@ static func land(c: Control, delay := 0.0, sound := true, hidden := false) -> vo
 			if hid:
 				c.modulate.a = 1.0
 			return
-		# The pivot reads the size, so it waits for the first layout.
-		if c.size.x < 1.0 and c.is_inside_tree():
+		# The pivot reads the size, so it waits for the first layout. A wrapping
+		# label waits in its container at 1 px wide, not 0.
+		if c.size.x <= 1.0 and c.is_inside_tree():
 			await c.get_tree().process_frame
 			if not is_instance_valid(c):
 				return

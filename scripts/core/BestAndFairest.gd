@@ -7,12 +7,16 @@ extends RefCounted
 ## only: the award is voted and stored as it always was, nothing here is read
 ## by the match.
 
+## The award names, by club code.
 const PATH := "res://data/bf_medals.json"
+## The award's name at a club with no entry in the file.
 const DEFAULT := "Best and fairest"
 
 static var _data := {}
 
 
+## The parsed file, read once and kept. {} when the file is missing or is not
+## a JSON object; an empty result is read again on the next call.
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -20,6 +24,7 @@ static func data() -> Dictionary:
 	return _data
 
 
+## The file's "clubs" object: club code to its entry ("name" is the award).
 static func _clubs() -> Dictionary:
 	return data().get("clubs", {})
 
