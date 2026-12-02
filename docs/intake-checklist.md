@@ -19,7 +19,8 @@ the evidence on the lines right below the item.
   - 2026-12-03 folder PRs: the sim PR was built on main after the row 217 match-speed change (#2480) and adds 3 more doc comments for the MatchSim functions that change brought (`_tag_keep`, `_tag_fresh_of`, `_give_up_of`): 1,667 lines in the PR against 1,659 here. Full suite at this boundary: each folder PR's CI on GitHub (owner ruling), not a local run.
 - [x] `intake:document-file-tree`
   - 2026-12-03: file-tree written: docs/architecture/file-tree.md. Godot 4.7, convention-based layout; 13 top-level areas annotated, the 20 Router keys mapped to their scenes and scripts (all 20 keys checked against Router.SCENES by this session), 7 autoloads, placement table, config files, gotchas. Scope confirmed by the owner ("Yes, as planned"). Paths checked against git ls-files. guard docs-check: 90 rows, unchanged from the baseline, none in intake files. Findings: F-042, F-043. Re-rated: none. Skills: fullstack-dev-skills:spec-miner, fullstack-dev-skills:code-documenter, game-dev:godot. human-voice: by hand.
-- [ ] `intake:document-data-model`
+- [x] `intake:document-data-model`
+  - 2026-12-03: docs/architecture/data-model.md written (stores, ER diagram, 11 entities with Flags column, 147 saved career keys reconciled by script (count rechecked by this session), player key groups, datasets table with owner-doc links). Owner rulings: core fields in full, the rest grouped by owning script; datasets as one summary table linking owner docs. This session added the two-way related: link with file-tree.md. guard docs-check unchanged at 90 baseline rows, none for the doc. Findings: F-044, F-045. Re-rated: none. Skills: fullstack-dev-skills:spec-miner, fullstack-dev-skills:code-documenter, fullstack-dev-skills:architecture-designer, game-dev:godot. human-voice: by hand.
 - [ ] `intake:document-integrations`
 - [ ] `intake:document-api`
 - [ ] `intake:document-user-model`

@@ -53,6 +53,8 @@ until triaged.
 | F-041 | StatsLadder's row-height comment says a narrow row is 40 px; it is 44 | Low | ui/stats | open | intake:document-codebase |
 | F-042 | The project.godot header says the game targets iOS; there is no iOS export preset | Low | config | open | intake:document-file-tree |
 | F-043 | icon.svg.import has no icon.svg, and DESIGN.md section 6 still lists icon.svg in a layout that covers a small part of the tree | Low | docs | open | intake:document-file-tree |
+| F-044 | LegacyRollover marks a foundation rookie with rookie_list true; the rookie list rules and two readers expect "A" or "B" | Low | state | open | intake:document-data-model |
+| F-045 | GameState.training_report's comment says it is saved only when set; _save_state always writes it | Low | state | open | intake:document-data-model |
 
 ## Open questions
 
@@ -490,6 +492,26 @@ until triaged.
 - **Recommendation:** The owner decides whether to delete icon.svg.import and whether to trim DESIGN.md section 6 to a pointer to docs/architecture/file-tree.md.
 - **Surfaced in:** [architecture/file-tree.md](architecture/file-tree.md)
 - **Tests:** none: a stray file and doc drift, nothing to run; evidence: `git log --diff-filter=D --oneline -- icon.svg`
+
+### F-044 LegacyRollover marks a foundation rookie with rookie_list true; the rookie list rules and two readers expect "A" or "B"
+- **Severity:** Low (state). Row: Low, type drift and inconsistency; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/LegacyRollover.gd::_new_player`, `scripts/state/RookieList.gd::is_rookie`, `scripts/state/GameState.gd::_least_worth`, `scripts/ui/MergerCutScene.gd`
+- **What:** RookieList's header says a rookie carries `p["rookie_list"]` "A" (Category A) or "B" (Category B), and every other writer sets one of those strings (RookieList, MidseasonDraft, ExpansionBuild). `LegacyRollover._new_player` sets `p["rookie_list"] = true` for a Legacy foundation player whose list is "rookie". `RookieList.is_rookie` and `cat_a_count` still count him as a Category A rookie (`str(true)` is "true", not "" or "B"), but `GameState._least_worth(list, "A")` and MergerCutScene compare the value with "A" and skip him.
+- **Impact:** In a Legacy career, a rival that must delist a Category A rookie never picks a foundation rookie stored as `true`, and the merger cut screen would not list him under Category A. Today's 2026 start never runs this code.
+- **Recommendation:** Set "A" in `LegacyRollover._new_player`, as the other writers do, and lift a saved `true` to "A" on load.
+- **Surfaced in:** [architecture/data-model.md](architecture/data-model.md)
+- **Tests:** none yet: a testing item adds one; evidence: `grep -rn "rookie_list.. = " scripts`
+
+### F-045 GameState.training_report's comment says it is saved only when set; _save_state always writes it
+- **Severity:** Low (state). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::training_report`, `scripts/state/GameState.gd::_save_state`
+- **What:** The comment on `training_report` reads "Saved only when set". `_save_state` writes `state["training_report"]` (and `training_block`) on every save, empty or not. Keys that really are saved only when set (`coach_arch`, `plan_known`, `rival_plans`) sit behind an `if not ...is_empty()` check.
+- **Impact:** A reader who trusts the comment expects an older save without the key to be the normal case and may skip its default. Loading is unaffected: `_restore_career` reads it with a `{}` default.
+- **Recommendation:** Reword the comment to "Saved" or move the write behind an emptiness check like its neighbours.
+- **Surfaced in:** [architecture/data-model.md](architecture/data-model.md)
+- **Tests:** none: comment drift; evidence: `grep -n "training_report" scripts/state/GameState.gd`
 
 ## Test coverage
 

@@ -8,7 +8,8 @@ sources:
   - scripts/core/Router.gd
   - scripts/core/Datasets.gd
   - tools/list_suites.sh
-related: []
+related:
+  - architecture/data-model.md
 ---
 # File Tree
 
