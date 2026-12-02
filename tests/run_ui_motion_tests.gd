@@ -235,13 +235,19 @@ func _test_helpers_hardened() -> void:
 	_check(n.text == "80 pts", "count_up twice ends on the true figure (%s)" % n.text)
 	_check(_feel.moved == ["count_up", "count_up"], "count_up leaves a tag (%s)" % str(_feel.moved))
 	# land on a label with no layout yet: the pivot is set once it has a size.
+	# A row 200 wide lays its label out on its next sort, a frame later, so
+	# the label is still 0 wide when land is called (as on a fresh screen).
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(200, 40)
+	host.add_child(row)
+	await _settle(2)
 	var l: Label = _uk.lbl("Won by 23", 30, _uk.TEXT, true)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.custom_minimum_size = Vector2(200, 40)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_feel.clear()
-	host.add_child(l)
+	row.add_child(l)
 	_uk.land(l)
-	_check(l.size.x < 1.0 and l.pivot_offset == Vector2.ZERO,
+	_check(l.size.x <= 1.0 and l.pivot_offset == Vector2.ZERO,
 			"land is called before layout and sets no pivot yet (size %s, pivot %s)" % [str(l.size), str(l.pivot_offset)])
 	await _settle(4)
 	_check(l.pivot_offset.x >= 150.0, "land's pivot is set after layout (x %s of %s)" % [str(l.pivot_offset.x), str(l.size.x)])

@@ -129,7 +129,7 @@ func _test_paths_pick_the_same_receiver() -> void:
 		if failures.size() > 0:
 			return
 	pair = _both_paths()
-	var ra: Dictionary = (pair[0] as MatchSim).run()
+	var ra: Dictionary = _watch(pair[0])
 	var rb: Dictionary = (pair[1] as MatchSim).run()
 	var ea: Array = ra["events"]
 	var eb: Array = rb["events"]
@@ -156,6 +156,20 @@ func _both_paths() -> Array:
 	simmed.always_offer_bounce = watched.always_offer_bounce
 	simmed.set_tactics(watched.moment_side, {"gameplan": GameState.club_plan})
 	return [watched, simmed]
+
+
+## The watched match played as the match screen plays it: before each quarter
+## both clubs rotate on their own fitness plan, read where the screen reads it
+## (MatchScene._apply_quarter_tactics, GameState.fitness_plan).
+func _watch(sim: MatchSim) -> Dictionary:
+	var codes := [str((sim.squads[0] as Squad).code), str((sim.squads[1] as Squad).code)]
+	while sim.current_quarter <= 4:
+		for side in range(2):
+			sim.set_rotation_policy(side, sim.auto_rotation(side, GameState.fitness_plan(codes[side])))
+		sim.run_quarter()
+	if sim.needs_extra_time():
+		sim.run_extra_time()
+	return sim.result()
 
 
 ## Realistic AFL scores; prints the average.
