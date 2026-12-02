@@ -1,6 +1,6 @@
 # Second pass: 57 more proposals from the genre research
 
-_For the director, 2026-10-18, after he said of [the first report](SPORTS_MANAGEMENT_GENRE_COMPARISON_2026-10-18.md): "im interested in more proposals from the research i dont feel like we got everything we could out of it". Two miners re-read the evidence folder (`genre_evidence_2026-10-18/`): `pass2_candidates_pc.md` (C-PC-01..34) and `pass2_candidates_mobile_genre.md` (C-MG-01..31). This document merges, dedupes, ranks and presents them. Decisions 1-6 of 2026-10-18 ([roadmap ch. 28](../roadmap/28-director-decisions-2026-10-18.md)) are made and not re-asked. Labels: [player] [dev] [critic] [aggregate] [mechanic] [director]. A source the first report already links is cited by name only; a source new to this pass carries its URL. GENRE §n is `docs/GENRE_ENJOYMENT_RESEARCH.md`. Size S under a day, M a few days, L a week or more. Tier A professional baseline (folds into the 1.0 plan per decision 1), B makes the fun land, C later. Nothing here is assigned; nothing here edits the bible._
+_For the director, 2026-10-18, after he said of [the first report](../archive/research/SPORTS_MANAGEMENT_GENRE_COMPARISON_2026-10-18.md): "im interested in more proposals from the research i dont feel like we got everything we could out of it". Two miners re-read the evidence folder (`genre_evidence_2026-10-18/`): `pass2_candidates_pc.md` (C-PC-01..34) and `pass2_candidates_mobile_genre.md` (C-MG-01..31). This document merges, dedupes, ranks and presents them. Decisions 1-6 of 2026-10-18 ([roadmap ch. 28](../roadmap/28-director-decisions-2026-10-18.md)) are made and not re-asked. Labels: [player] [dev] [critic] [aggregate] [mechanic] [director]. A source the first report already links is cited by name only; a source new to this pass carries its URL. GENRE §n is `docs/GENRE_ENJOYMENT_RESEARCH.md`. Size S under a day, M a few days, L a week or more. Tier A professional baseline (folds into the 1.0 plan per decision 1), B makes the fun land, C later. Nothing here is assigned; nothing here edits the bible._
 
 ## Summary
 
@@ -469,7 +469,7 @@ Five repo findings the director should know before deciding. First, `scripts/sim
 **P-80. A fun floor beside the realism floor.** Run the dynasty bot (a competent coach, not a perfect one) through 20 seasons on many seeds and report how often it reaches finals within five seasons and wins a flag within fifteen. The calibration suite says the league looks like the AFL; this says a good coach can win in it. From C-PC-22.
 - Bible intent: "Perfect coaching with a weaker list maximises your chances but guarantees nothing"; the defining moment must be reachable.
 - Evidence: Golden Lap balance "swings from struggling to dominating" [critic, Traxion].
-- Exists today: 0 flags in 35 autopilot seasons (`docs/DIFFICULTY_EVIDENCE_2026-10-05.md`; autopilot does not coach); `flags_impl.gd`, `tools/balance/dynasty.gd`; no managed-career win-rate audit.
+- Exists today: 0 flags in 35 autopilot seasons (`docs/archive/DIFFICULTY_EVIDENCE_2026-10-05.md`; autopilot does not coach); `flags_impl.gd`, `tools/balance/dynasty.gd`; no managed-career win-rate audit.
 - Size: M (runners). Tier: B. Feeds the sizes of P-20's dials (decided).
 - Does not: declare balance done.
 - Conflicts: "Balance is the director's to call": the numbers go to him.

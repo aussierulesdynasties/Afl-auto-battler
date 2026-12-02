@@ -21,18 +21,18 @@ Fresh captures of every screen were taken on this PC with the project's Mobile r
 
 | Sheet | What it shows |
 |---|---|
-| [ui_phone_contact_sheet.png](visual_audit_2026-10-10/ui_phone_contact_sheet.png) | A hub, B selection, C training, D list shape, E coaching, F settings, G off-season, H draft, I player stats, J team stats, K box score, L coach break |
-| [vignette_centre_bounce.png](visual_audit_2026-10-10/vignette_centre_bounce.png) | the stoppage scene at six beats, to the call |
-| [vignette_prematch.png](visual_audit_2026-10-10/vignette_prematch.png) | warm-up, huddle, banner |
-| [vignette_broadcast.png](visual_audit_2026-10-10/vignette_broadcast.png) | the six close-up kinds at six beats |
-| [vignette_press_awards.png](visual_audit_2026-10-10/vignette_press_awards.png) | press conference, award walk-on |
-| [figures_2x_crops.png](visual_audit_2026-10-10/figures_2x_crops.png) | the figures at 2x: huddle, stoppage freeze, set shot |
-| [match_view_live.png](visual_audit_2026-10-10/match_view_live.png) | the live match view, twelve frames |
-| [pc_1920x1080.png](visual_audit_2026-10-10/pc_1920x1080.png) | main menu, new career, hub, list on a PC window |
+| [ui_phone_contact_sheet.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/visual_audit_2026-10-10/ui_phone_contact_sheet.png) | A hub, B selection, C training, D list shape, E coaching, F settings, G off-season, H draft, I player stats, J team stats, K box score, L coach break |
+| [vignette_centre_bounce.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/visual_audit_2026-10-10/vignette_centre_bounce.png) | the stoppage scene at six beats, to the call |
+| [vignette_prematch.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/visual_audit_2026-10-10/vignette_prematch.png) | warm-up, huddle, banner |
+| [vignette_broadcast.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/visual_audit_2026-10-10/vignette_broadcast.png) | the six close-up kinds at six beats |
+| [vignette_press_awards.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/visual_audit_2026-10-10/vignette_press_awards.png) | press conference, award walk-on |
+| [figures_2x_crops.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/visual_audit_2026-10-10/figures_2x_crops.png) | the figures at 2x: huddle, stoppage freeze, set shot |
+| [match_view_live.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/visual_audit_2026-10-10/match_view_live.png) | the live match view, twelve frames |
+| [pc_1920x1080.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/visual_audit_2026-10-10/pc_1920x1080.png) | main menu, new career, hub, list on a PC window |
 
 Earlier evidence this audit leans on: the 6 October style audit
 ([AFL_UI_STYLE_AUDIT_AND_RESEARCH.md](AFL_UI_STYLE_AUDIT_AND_RESEARCH.md)), the art agent's
-measured animation proposal ([ANIMATION_PIPELINE_PROPOSAL.md](ANIMATION_PIPELINE_PROPOSAL.md)),
+measured animation proposal ([ANIMATION_PIPELINE_PROPOSAL.md](../archive/research/ANIMATION_PIPELINE_PROPOSAL.md)),
 the [performance baseline](PERF_BASELINE.md), the pipeline repo's `docs/tripo_research.md`, and
 today's PC captures in the lead's handoff folder.
 

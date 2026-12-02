@@ -76,12 +76,18 @@ question. Our face fit reads player photos, not MetaHuman files.
 
 ## The old copies in git history
 
-Moving the files out stops new copies; every commit since #1722 (2026-11-16) still holds them, and
-anyone can download them from those commits. The director chose to purge them (2026-11-23). It
+**Done 2026-11-26** (main was `6939384` after it; docs/HANDOFF_github_ci.md section 2): the history
+rewrite removed the Epic/MetaHuman files from every branch, together with the old ground models. A full
+mirror from before is in the private repo `aussierulesdynasties/afl-review-archive`. Steps 4 and 5
+below were not done: the GitHub Support request was dropped (the director: don't raise it), and the
+lint job still runs `tools/check_epic_files.py` without `--commits`. The steps are kept as the record
+and for a future purge.
+
+The director chose the purge on 2026-11-23: every commit since #1722 (2026-11-16) held the files. It
 rewrites history and force-pushes main and every branch, which cannot be undone.
 
-1. **Freeze.** Every Claude thread and PC worktree pushes its work (or saves a patch); the merge queue
-   is emptied; nobody pushes until step 6.
+1. **Freeze.** Every Claude thread and PC worktree pushes its work (or saves a patch); nobody pushes
+   until step 6.
 2. **Rewrite:** `tools/epic_purge.sh rewrite WORKDIR` (needs `pip install git-filter-repo`). It clones
    every branch (not GitHub's `refs/pull/*`), strips the blob ids in `tools/epic_blobs.txt` (47 today)
    plus any other version of a pinned file, or of a file in `cuts/` or `skin/`, found on any branch at

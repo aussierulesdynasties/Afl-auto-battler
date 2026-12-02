@@ -5,14 +5,18 @@ everything CI runs (import, every suite below, the dataset check and the
 intake harness), with a pass/fail table at the end:
 
 ```sh
-GODOT=/path/to/godot tools/run_tests.sh          # everything
 GODOT=/path/to/godot tools/run_tests.sh ai save  # just some suites
 tools/run_tests.sh --verbose ai                  # every step and suite line (default: failures and one summary line)
+GO="<the director's exact words>" GODOT=/path/to/godot tools/run_tests.sh  # everything
 ```
+
+The full run needs the director's go: the `rule_guard.py` hook refuses it, and any suite run in the
+background or with a Bash timeout over 5 minutes, without `GO="<his words>"` (docs/RULE_ENFORCEMENT_HOOKS.md).
 
 GitHub Actions (`.github/workflows/tests.yml`) runs the same script on every
 pull request and every push to `main`, with Godot 4.7.2 downloaded and cached.
-A suite that hangs is stopped after 15 minutes (`SUITE_TIMEOUT`) and fails the
+A suite that hangs is stopped after 15 minutes (`SUITE_TIMEOUT`; 50 minutes for a suite in
+`tools/ci_long_suites.txt`) and fails the
 run; a failing run uploads the logs as an artifact.
 
 CI runs the suites as twelve parallel shards. `tools/ci_shards.txt` says which suites each
@@ -146,6 +150,85 @@ By area:
 - Anything stored on a player or a club: `save` as well, so an old career still loads.
 - Coaches and staff: `coaches`, `coach_market`, `coach_pathway`, `coach_effects`.
 
+More suites, A to Z (one line each from the suite's header comment):
+
+| Suite | Covers |
+|---|---|
+| `almanac` | The club almanac: a season's page written from the real results, kept across save and load, older saves |
+| `archetypes` | The coach's two archetypes (Archetypes.gd): the interview's totals and tie rule, drift, match levers, saves |
+| `awards_count` | Awards night's Brownlow count on a phone in portrait: a round at a tap, live, Watch, Pause, Skip |
+| `back_nav` | Back on every screen, opened the way a player gets to it |
+| `big_call` | The Hub's weekly "one big call": which beat, press item or approach comes first |
+| `bonds` | Player bonds: seeded by one rule at every club, both sides of a tie, the cap, the fallout of a drop, trade or delisting |
+| `break_talks` | Quarter-break talks (BreakTalks): the dice rules, the sit-down and half-time speech, rival clubs |
+| `calls` | The match calls: old calls (main ruck, play-through, rotation) load cleanly and are ignored |
+| `career_highs` | Career highs (CareerHighs.gd): a new best said once in the news and once in the match feed |
+| `career_tale` | A player's career story (CareerTale.gd): pinned stories, nothing for a thin career, every number traced |
+| `career_ui_2` | The second half of the career UI suite (the PART_TWO functions of run_career_ui_tests.gd) |
+| `clublink` | The club honour board and every club's page |
+| `club_decks` | Each club's own deck of event cards: about 25 a club, each valid, a gain and a cost on every choice |
+| `coach_of_year` | Coach of the Year (CoachOfYear.gd): given when the home-and-away season ends, never changed by finals |
+| `combine_screen` | The Combine screen: reached by real taps from the draft room, each test's class best first, search |
+| `contrast` | The elevation scale and the automatic contrast test (club colours on buttons) |
+| `council` | The Council (Council.gd): eight seats at every club, agendas, loyalty, signed pitches |
+| `crowd` | The crowd knows the score: one seeded match watched to full time on the real match screen |
+| `era_football` | Each season's football by era (Legacy L5): era rows, 2026 unchanged, 1990 and 2010 seasons play their own year |
+| `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |
+| `family` | Family ties in the bio (data/player_relations.csv): the profile and draft card lines, both directions |
+| `first_visit_intro` | First-visit intros on the main screens: each opens once, "Got it" closes it, tips off opens none |
+| `form_marks` | Form marks on Team selection: the three worst- and best-form players in the side |
+| `goal_run_moves` | A run of goals against you offers two football moves, each with gain and cost, neither called better |
+| `ground_seats` | Every ground's instanced seats keep the shared seat rule (tools/grounds/seat_rule.gd) |
+| `international_dealt` | An international's own story cards can come up in his first season |
+| `international_tap` | An international player's story card on a phone, by real taps |
+| `kick_range` | Kick range: the receiver is within the kicker's reach on every match path |
+| `legacy_2000` | The 2000 Legacy start: real 2000 lists rated on 1999, coaches, captains, a seeded career |
+| `legacy_2000_long` | Nightly: a seeded 2000 Geelong career rolls past 2027 (Gold Coast 2011, GWS 2012), no end year |
+| `legacy_2010` | The 2010 Legacy start: a real club and list rated on 2009, its real coach, the season played |
+| `legacy_2010_long` | Nightly: a seeded 2010 Carlton career rolls past 2027 (Tasmania 2028), no end year |
+| `legacy_lore` | Each past season true to its era: ground names of that season and the like |
+| `legacy_players` | No real player goes missing or is axed early in a Legacy career |
+| `legacy_rollover` | Legacy rollovers (LegacyRollover): a seeded 1990 Fitzroy career drafts the real class and rolls into 1991 |
+| `list_turnover` | Every list turns over, the coach's included, over ten seasons on today's and the 1990 lists |
+| `matchday_breaks` | Every break fits its sheet: three pairings at a PC and a phone size, each break of the match |
+| `match_flow` | Match flow: stoppages come from locked contests, shorter and more numerous chains |
+| `match_marks` | The oval marks the call: corridor shade and contest ring in the side's colour, under the players |
+| `match_motion` | How the live match moves at phone size: motion limits and the coach's calls against Balanced |
+| `medical_panel` | The concussion medical panel: five concussions in five years forces a medical retirement check |
+| `merger_cut` | After the Fitzroy merger you pick who goes from a list over the era's spots |
+| `midseason_draft` | The under-18 carnival week and the mid-season rookie draft (MidseasonDraft), across save and load |
+| `milestones` | Milestone games (Milestones.gd): found at the right game, recorded once, kept by a save |
+| `newsfront` | League news as a front page: a lead story, secondary stories and grouped briefs |
+| `onboarding_walk` | Onboarding walked on genuinely fresh saves with full onboarding on |
+| `orbit` | The aerial orbit round a ground (Oval3DOrbit.gd), measured on a made-up ground |
+| `papers` | The pre-season papers: the predicted ladder, the one story they ask you and the three answers |
+| `picture_truth` | The picture and the truth never disagree: one seeded match through the real match screen on a phone |
+| `planpane` | The break's Game plan, Pep talk and Rotations panes |
+| `plan_know` | Plan familiarity (PreSeason.gd): drilling a plan moves it up a step, the off-season fade |
+| `player_condition` | Fatigue, morale and form shown as numbers on team selection |
+| `player_looks` | Player looks: hair styles and the face overlay, so players don't look like clones |
+| `practice` | The pre-season practice match (PreSeason.gd): pairings, sides, what it leaves behind, AI clubs, saves |
+| `premade_history` | Pre-made histories: every shipped file fresh against the save format and real lists, plays on and reloads |
+| `promises` | Promises.gd: every promise through one door, the coach's record, Respect and Authority for every club |
+| `relations_ui` | The relationship overhaul's Phase 1 screens (RelationsView): temperament, opinion, bonds |
+| `remembered` | People remembered: the selection drop says what the club remembers about the player left out |
+| `rival_read` | The rival coach read (RivalRead.gd): the Assistant's report and break sheet match what his calls do |
+| `rowgap` | A number sits next to the name it belongs to |
+| `save_release` | Release engineering for saves: a frozen fixture for every save version written |
+| `score_clock` | The score and the clock never leave the match screen on an upright phone |
+| `scouting_list` | The scouting list: add and remove, the cap, a listed prospect's read narrowing faster |
+| `scroll` | Scrolling never fights the player (no sticky bar or jump back up) |
+| `second_tier` | The real second tier by season (Legacy L7, SecondTier); a 2026 career unchanged |
+| `stats` | Season stats: the hub's button, every section and the numbers behind them |
+| `story_culture` | Nightly: Melbourne's season with culture's effects on and off, four seeds each, plus the growth arm |
+| `team_familiarity` | Team familiarity: the 2026-11-09 rulings as numbers, every way onto a list, every club, the save, the screens |
+| `temperament` | Player temperaments (Temperament.gd): the data file, one or two per player that never clash, stable |
+| `text_size` | Text size (Standard, Larger, Largest) through UiKit.px, kept in the settings file |
+| `tipping` | The papers' tipping panel (Tipping.gd): every tip from the match's facts |
+| `traitlink` | A trait's name explains itself: hover tooltip, a real touch on a phone |
+| `weekly_checklist` | The Hub's weekly checklist (WeekChecklist.gd): jobs read from real state, ticked when done |
+| `year_events` | The league's real year events 1990-2026 (Legacy L10): valid story cards fired in their real seasons |
+
 To run suites one at a time, from the repository root:
 
 ```sh
@@ -166,7 +249,7 @@ godot --headless --path . --script tests/run_ai_tests.gd
 godot --headless --path . --script tests/run_training_tests.gd
 ```
 
-The intake suites cover the 2026 draft-class file (56 prospects: unique ids/
+The intake suites cover the 2026 draft-class file (77 prospects: unique ids/
 ranks/aliases, role validity, projection band, ruck cover, valid tied-club
 tags), the projection maths (rank taper, date maths, idempotent re-projection),
 the reversed-ladder intake flow (one order every round, truncation when the pool runs
@@ -218,7 +301,7 @@ plays rounds to check rivals with room to grow train after games, never past pot
 and never with your players' XP.
 
 The training suite checks the Position plan trains most of the list after a
-game (a ruck only ruck stats), Manual banks XP, a single-stat focus touches
+game (a ruck only ruck stats), Manual is no longer a plan (cut 2026-11-03), a single-stat focus touches
 only that stat, switching a player's or the club plan spends banked XP at
 once, a player's own plan beats the club plan, plans survive a save, and every
 stat has a full guide entry. A player takes one stat
@@ -261,7 +344,7 @@ Python/JavaScript reimplementation.
 ### Adding a suite
 
 1. Write `tests/test_<name>.gd` and a runner `tests/run_<name>_tests.gd` (copy a small one such as `run_league_tests.gd`, which points saves and settings at test files). Copy `_check` and the two-line `_t` with it, call each test as `_t("_test_x")`, and end `run()` with `print(Ran.line("<Name>", self))`.
-2. Add a row to the table above.
+2. Add a row to the A to Z table above.
 
 That is all: `tools/run_tests.sh` and CI find the runner by its name. `python3 tools/ci_shards.py` shows which shard CI will run it in.
 
@@ -318,7 +401,8 @@ size, panel/footer bounds, ≥44-unit touch targets, position counts, every filt
 surviving resize, no-results recovery, disabled premature season starts and
 reopening without replaying AI selections.
 
-The two suites also ran in a Godot **4.7.2 web runtime** during this update:
+The two suites also ran in a Godot **4.7.2 web runtime** during the draft UI rebuild (2026-09-22;
+figures from then, not re-run since):
 **4,203 model checks** and **1,076 UI checks**, zero failures. Browser automation
 added **352 checks**, including actual touch taps to choose a club and sign a
 player, opening rival picks, keyboard-controlled dropdowns, rotation with

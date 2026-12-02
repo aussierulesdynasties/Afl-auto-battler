@@ -1,6 +1,6 @@
 ---
 name: afl-handoff
-description: Writing and starting from the AFL handoff - the one file per worktree in ~/.claude/handoffs/ that lets a fresh session (on either Claude account) continue without the old transcript. Use it when a substantial task is done or you switch to unrelated work, when your context is getting long, before the director restarts or clears a session, and at the start of every session.
+description: Writing and starting from the AFL handoff, the one file per worktree in ~/.claude/handoffs/ that lets a fresh session on either account continue. Use it at a task boundary, when context is getting long, before a restart or clear, and when starting from a handoff.
 ---
 
 # Handoffs (W1)
@@ -29,7 +29,7 @@ Task, Where things are, Unfinished, Next, Open questions, Gotchas.
   worktree path, what's left and what it waits on (CI, a W7 review, the
   director's look); running Actions run ids and local PIDs and what to do with
   their results.
-- **Open questions:** the director's decisions not yet in the roadmap, in his
+- **Open questions:** the director's decisions not yet in `docs/DIRECTOR_BIBLE.md`, in his
   words where it matters. Ask him anything that waits on him directly; never
   leave "awaits his yes" in the file.
 - **Next:** your next items in order, so a fresh session doesn't sit idle.
@@ -40,8 +40,8 @@ Task, Where things are, Unfinished, Next, Open questions, Gotchas.
 
 Read, in this order:
 1. the handoff;
-2. CLAUDE.md (it loads the bible, the roadmap index and open requirements);
-3. only the roadmap sections your open work names, by offset rather than whole.
+2. CLAUDE.md (the bibles are read on demand, not at start);
+3. only the `docs/TODO.md` rows your open work names.
 
 Then check that each PR in the handoff still matches GitHub (merged? red?),
 and carry on from Next.

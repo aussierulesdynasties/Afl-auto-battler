@@ -54,7 +54,7 @@ From the sim's own conversion rates, flags per season by ladder finish are:
 1st 34%, 2nd 27%, 3rd 16%, 4th 12%, 5th 8%, and 6th–10th about 2% between them.
 
 - **Today:** a club that works contracts and free agency averages about
-  6th–7th on the ladder ([managed vs autopilot](MANAGED_VS_AUTOPILOT_2026-10-06.md)).
+  6th–7th on the ladder ([managed vs autopilot](archive/MANAGED_VS_AUTOPILOT_2026-10-06.md)).
   That's worth roughly 2–3% a season, or one flag in 30–40 seasons, as
   measured (0–3 in 40).
 - **To reach one flag in 8–10 seasons** (10–12% a season), a well-run club has
@@ -100,7 +100,7 @@ and each one would be measured with the same harness before it ships.
      roughly 1.4 player trades per club a year.
    - **The sim:** the trading bot completes about 0.1 a season, down from
      0.6 before #224's discount and #228's trade fixes
-     ([managed v autopilot](MANAGED_VS_AUTOPILOT_2026-10-06.md)).
+     ([managed v autopilot](archive/MANAGED_VS_AUTOPILOT_2026-10-06.md)).
    - **The effect on flags:** at 0.6 trades a season, full management won 11
      flags in 40 seasons. Now it wins 3.
    - **The change:** the AI accepts fair deals often enough that a club

@@ -1,25 +1,38 @@
 # League competitive balance: measurement
 
-How competitive is the league a career actually plays? A career does not
-start from the real 2026 club lists: every club re-drafts the 669-player pool
-in the career draft. This document describes the measurement harness for that
-league and records the baseline it produced. **It is measurement only** - no
-rating, rule or constant was changed to produce it.
+How competitive is the league a career plays? A new career picks its start on
+the setup screen (`Main.gd`, the "Start" row): **League redraft** (the default:
+every club re-drafts one player pool in a random snake order,
+`GameState.begin_draft`) or **Real 2027 lists** (`GameState.begin_real_lists`:
+every club starts on its real list, with the 2026 list decisions, trades, free
+agency and the real 2026 National Draft picks applied, and the career opens in
+the 2027 pre-season with no draft; #1636, #1979, #2465).
 
-The baseline below predates club-specific draft evaluation. For the same
-harness re-run after that change, see
-[league_balance_after_club_eval.md](league_balance_after_club_eval.md) and
+This harness measures the **League redraft** start: its `drafted` and `career`
+sources run the career draft. Its `real` source is only a reference league: each
+club's list as the dataset loads it (`GameDB.club_list`), without the
+real-lists start's list decisions, trades, free agency or draft picks, so it is
+not the Real 2027 lists start a career plays. Nothing here measures that start.
+
+This document describes the harness and records the baseline it produced.
+**It is measurement only** - no rating, rule or constant was changed to
+produce it.
+
+The baseline below (2026-09-25) predates club-specific draft evaluation and the
+rating rebuild (#2239), so its numbers are historical. For the same harness
+re-run after club-specific evaluation, see
+[league_balance_after_club_eval.md](archive/league_balance_after_club_eval.md) and
 [DRAFT_EVALUATION.md](DRAFT_EVALUATION.md). Pass `--policy ai` explicitly for
 all-AI shards: the default is `board`.
 
 The full generated baseline (every table) is
-[`docs/league_balance_baseline.md`](league_balance_baseline.md).
+[`docs/archive/league_balance_baseline.md`](archive/league_balance_baseline.md).
 
 ## Tooling
 
 | File | Role |
 |---|---|
-| `tools/balance/league_balance.gd` | Library. Drafts, plays and measures through the shipped code: `Draft`, `Squad`, `Season` → `MatchSim`, `GameState`, `Prospects._shift_player`. No football is simulated here. |
+| `tools/balance/league_balance.gd` | Library. Drafts, plays and measures through the shipped code: `Draft`, `Squad`, `Season` → `MatchSim`, `GameState`; the sensitivity shift is its own `_shift_player` (every attribute moved by k). No football is simulated here. |
 | `tools/balance/league_balance_report.gd` | CLI. Runs seeded shards to JSON, and merges shards into a markdown report. |
 | `tools/balance/draft_variant.gd`, `draft_experiment.gd`, `draft_experiment_report.py` | The draft-compression experiment: one draft mechanism changed at a time, in the tooling only. See [DRAFT_COMPRESSION.md](DRAFT_COMPRESSION.md). |
 | `tests/test_league_balance.gd` | CI smoke suite (`league_balance` in `tools/run_tests.sh`, ~1 min). Checks the harness is reproducible and still exercises the real code; asserts **no** balance target. |
@@ -30,7 +43,7 @@ The full generated baseline (every table) is
 |---|---|---|---|
 | `drafted` | Real career draft: rivals pick with the game's AI; your club picks by `--policy` | `Season.play_round` / finals (the path `Sim Round` uses) | nothing (no injuries, training, morale) |
 | `career` | same | `GameState.start_season` + `GameState.advance()` for every round and final | everything a normal first season does: injuries, rival and your in-season training (default plans), morale, weekly events, board |
-| `real` | none - the real 2026 club lists | as `drafted` | nothing |
+| `real` | none - each club's list as loaded (`GameDB.club_list`), not the Real 2027 lists start | as `drafted` | nothing |
 | `sensitivity` | as `drafted` | one club v every other, home and away | - |
 
 **Your club's picks (`--policy`).** In the real game you make your own picks.

@@ -1,5 +1,7 @@
 # The live match view
 
+_This covers the 2D oval. The 3D view (`scripts/ui/match/Oval3D*.gd`) replaces it; its plan is [3D_VIEW_PLAN.md](3D_VIEW_PLAN.md)._
+
 `MatchSim` plays the whole match before the oval moves. Its event log is the
 truth: who had the ball, how far up the ground (`fp`, metres, side 0 attacking
 +x, goal lines at +-85) and what they did. The match view never changes that.

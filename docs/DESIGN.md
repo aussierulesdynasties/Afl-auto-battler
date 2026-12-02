@@ -1,11 +1,11 @@
 # AFL Auto-Battler — Design
 
 An auto-battler where the "battles" are simulated AFL matches. The current
-opening League Draft builds **40-player lists** from 669 appearance-based
-2026 players plus 56 researched 2026 prospects. The first playable season
-is **2027**: a 24-round home-and-away season and wildcard finals on an
-animated oval. The accepted inherited-list alternative is specified below;
-it is not implemented by this documentation revision.
+opening League Draft builds **44-player lists** (`Ratings.LIST_SIZE`) from
+669 appearance-based 2026 players plus 56 researched 2026 prospects. The
+first playable season is **2027**: a 24-round home-and-away season and
+wildcard finals on an animated oval. Inheriting the real 2026 lists has
+shipped too, as the Real lists start (#569, #1172).
 
 Built for **Godot 4.7** (GDScript), targeting **PC and mobile**.
 
@@ -17,21 +17,18 @@ The [design bible](DESIGN_BIBLE.md) is the ultimate truth for what this game is 
 
 The director's priorities are a legible visual simulation, creative team construction, consistent decades-long saves, evolving individual roles and meaningful coaching during matches and seasons. A match-triggered decision must connect actual evidence to a feasible choice, applied state and observable consequences; success can be positive, negative or inconclusive. Presentation, events, statistics and histories must agree. Preserve uncertainty, transparent rules, AI parity, natural football language and Android-first layouts; no best-move recommendations or psychic opponents.
 
-**Zero microtransactions; commercialisation is outside the objective.** Football contracts/caps are simulated resources. Director-selected RC-003–007 now extend existing owners; RC-001/002 are excluded. See roadmap §9.2 for scope and gates.
+**Zero microtransactions; commercialisation is outside the objective.** Football contracts/caps are simulated resources. Director-selected RC-003–007 now extend existing owners; RC-001/002 are excluded. See Director Bible rule 7.104 for scope.
 
 **Visual direction:** extremely clean, readable and bespoke; preserve the established flat editorial identity, typography, alignment and restrained club colours. AFCM is a list-management/friction reference, expressly not a visual aspiration. Beauty must support actual football and decisions without hiding necessary comparisons. The [visual research](research/AFL_VISUAL_DESIGN_RESEARCH.md), [agency research](research/AFL_AGENCY_AND_TEAM_BUILDING_RESEARCH.md) and [career research](research/AFL_LONG_CAREER_STORY_RESEARCH.md) refine existing owners; the [evidence ledger](research/AFL_RESEARCH_EVIDENCE_LEDGER.md) records 129 new sources and their limits. No new visual framework or gameplay/save change is implied.
 
 Crusader Kings informs persistent identities and inspectable historical context across generations, with restrained complexity. Esoteric Ebb informs simple, characterful questions with logical answer feedback. Refine existing match gates, media and history first; these references do not introduce a new relationship or dialogue framework.
 
-### Accepted future start option — not implemented by this revision
+### Real lists start (shipped)
 
-[ARD-M5-016](roadmap/08-m5-selection-roles-development.md#ard-m5-016--inherited-list-career-2026-national-draft-start) adds **Inherit 2026 lists** beside **League redraft**. Inherited mode retains complete end-of-season 2026 registered lists for all 18 founding clubs before subsequent offseason changes, including zero-appearance players; it opens preparation for the 2026 National Draft and plays its first season in 2027.
-
-Use sourced snapshot pick ownership and the researched prospect cohort with the existing simplified draft framework. Full academy/father-son bidding reform is separate. Show pre-draft list-space decisions; never silently cut players or add fictional fillers. Record roster completeness, source dates and missing-player rating bases; simulated contracts remain estimates.
-
-Use a dedicated opening-draft handoff: current ages already refer to 2027, so this start must not simulate a completed 2026 season or repeat ageing, development, retirement or imported career history. Persist the mode/opening checkpoint, preserve older-save/redraft behaviour and normal later seasons/expansion. The complete acceptance and Android/save tests live in M5-016.
-
-The existing data/engine sections below describe implemented foundations; they are not a completeness claim for the future inherited-roster snapshot.
+The inherited-list start shipped as the Real lists start (#569, #1172): every
+club's registered 2026 list and the 2026 National Draft, then 2027. What is
+left of it (the real 2026 draft picks) closed as TODO row 113 (#1979, #2308;
+docs/TODO_MERGED.md).
 
 ---
 
@@ -79,8 +76,11 @@ Columns: `rank,first,last,pos,pos2,pos_detail,height_cm,dob,state,team,league,`
 50, plus six notable names it missed); `pos`/`pos2` are the engine's four
 roles; `u18_*` are per-game averages at the level quoted in the scouting
 notes (Talent League / SANFL / WAFL); `tied_club` + `tied_type` mark
-father-son/NGA prospects. These players have no AFL season line, so they skip
-`Ratings.derive_all` and use the projection in `Prospects.gd` instead.
+father-son/NGA prospects. These players have no AFL season to rate, so
+`Prospects.project` builds their attributes instead: his type's rookie
+baseline moved to his rank's pick level (`Prospects.pick_level`,
+`PICK_LEVEL`), then each attribute varied on its own (`Prospects.attrs_for`;
+RATING_REBUILD.md §4).
 
 ### Attribution
 Player statistics are factual season data compiled from AFL Tables, a long-running
@@ -123,77 +123,13 @@ product presentation choice, not legal advice or a licensing determination.
 
 ## 2. Ratings — turning season stats into game attributes
 
-Every player is reduced to 1–99 attributes plus a **role** and a **salary value**.
-
-### Sample-size shrinkage
-Raw per-game rates are shrunk toward the *average player's* rate so a 2-game
-sample can't produce a 99-rated freak:
-
-```
-rate = (season_total + K * league_player_rate) / (games + K),   K = 5
-```
-
-The shrink target must be the **per-player** league rate (`tools/sim_harness.py:
-player_league_rates`), *not* the per-team-game rate. Shrinking an individual
-toward a whole team's output (364 disposals/game) inflates fringe players above
-Nick Daicos — this was a real bug caught by the harness.
-
-### Normalisation
-Each rate maps to 0..1 by capped linear scaling against the **98th percentile**
-of the pool. Percentile *rank* is deliberately avoided: most stats are zero for
-the majority of players (hit-outs, bounces, marks inside 50), so a rank hands a
-high score to a zero. Brownlow votes use a cap of 1.0 (the true max) because
-exact ordering at the very top matters — a record 47 votes must beat 36.
-
-### Attributes
-`disposal`, `contested`, `marking`, `pressure`, `intercept`, `carry`,
-`goalkicking`, `accuracy`, `creating`, `ruck`, `discipline`, `durability`, `star`
-— each a weighted blend of normalised rates.
-
-### Role
-Computed, not hand-tagged:
-
-* **RUCK** — only if `hitouts/game >= 7`; otherwise ineligible.
-* **FWD** — goals, marks inside 50, goal assists.
-* **MID** — disposals, contested possessions, clearances.
-* **DEF** — rebound 50s, one percenters, marks, low goals.
-
-Highest score wins. Across the harvested pool this yields ~2 rucks per club,
-which matches reality.
-
-A second role is added only when the season numbers clear a gate, not from a
-ratio of the two scores (that flags most of the pool). Examples the gates catch:
-Heeney, Bontempelli, Nick Daicos, Rankine and Pickett as MID/FWD; Greene as
-FWD/MID; Sicily, Blakey and Josh Daicos as DEF/MID. Butters (5 goals) and Cripps
-stay MID. DEF/FWD is allowed by the same gates, but the 2026 pool did not
-produce one — it is not invented. The tag is `MID/FWD`.
-A listed forward or defender (`real_pos`) is his listed line first
-(`Ratings.listed_primary`; director 2026-11-06, T8.Q11, row 91), whatever one
-season's numbers read; only a ruck reading, gated on real hit-out volume,
-stands. One who also gets plenty of the ball keeps MID second through the
-gates above (Reid, Macdonald, Richards read FWD/MID). Listed midfielders,
-rucks and unlisted players keep the numbers' reading. `Ratings.listed_secondary`
-(a midfielder on the numbers keeps his listed line second) now only matters
-for players the listing does not lead. Match-day selection
-fills each slot from primary players first, then from the secondary. The
-on-ground copy's `role` is the slot, so the oval still groups them; `list_tag`
-keeps the natural tag for the list screen. Draft filters and the ruck rule
-treat either role as cover. Position totals stay primary-only, so they still
-sum to the list size.
-
-Two classifier misreads are corrected by hand (`Ratings.ROLE_CORRECTIONS`:
-Maurice Rioli and Cody Weightman, listed and played as forwards).
-
-**Listed positions lead (row 91, 2026-11-06).** The broad classifier is
-biased to MID (its role scores are not on one scale: MID rewards disposals,
-contested ball and clearances every busy player racks up). Measured on the
-2026 pool before this row, the earlier listing rule had already brought it
-down to 6 listed forwards reading MID and 2 reading DEF (the "85 forwards and
-21 defenders" of September predates that rule); row 91 moves those 8 and
-changes their 8 OVRs (largest -5). Forward median OVR 56 against midfield 58.
-The FWD core still undervalues pressure forwards (pressure is not in it).
-`tools/audit/listed_positions_impl.gd` dumps every player's listing, first
-position and OVR to compare two checkouts.
+The stats-to-ratings model that stood here (shrinkage, 98th-percentile
+normalisation, 13 attributes, role cores, `overall` and `value`, the position
+stretch, rank-taper prospects) was torn down by the rating rebuild (Director
+Bible rule 4.2.30a, 2026-11-25): 18 attributes on one league-wide 1-99 scale,
+positional OVR derived from them, and draftees at their pick's level. The
+model, its teardown list and its phases are in
+[RATING_REBUILD.md](RATING_REBUILD.md); git history keeps the old text.
 
 ### Match-day roles (`scripts/sim/Roles.gd`)
 Only jobs the engine rewards:
@@ -232,115 +168,11 @@ ruck attribute and contested ball reach a ruck's game), swingman (any player
 already plays anywhere; `role2` covers genuine dual-position players), tall vs
 small defenders, unicorns.
 
-### Overall & salary
-`overall` = 0.70 × role core + 0.22 × `star` (Brownlow signal) + 0.08 ×
-`durability`, put on one position scale, shrunk toward 40 for low-game
-players, then stretched (`scale_overall`) so the best 2026 players land near
-90 while the middle of the pool stays in the 50s. `value` (1–10) is the draft
-salary-cap cost, banded off the overall.
-
-**Role core** (`Ratings.ROLE_WEIGHTS`) is what the match engine rewards a
-player in that role for, not what a stats sheet does:
-
-| Role | Core |
-|---|---|
-| MID | contested 0.55, carry 0.14, disposal 0.13, pressure 0.10, goalkicking 0.04, accuracy 0.04 |
-| DEF | intercept 0.40, pressure 0.35, carry 0.15, contested 0.10 |
-| FWD | goalkicking 0.30, pressure 0.20, marking 0.15, accuracy 0.15, creating 0.12, carry 0.08 |
-| RUCK | ruck 0.90, contested 0.10 |
-
-The weights come from measuring the engine: one attribute lifted by 20 for
-every player in a role on one side of a GEE v COL match (neutral venue,
-2,500 matches each; baseline GEE +20.6), and the change in margin recorded.
-Re-measured after zonal pressure (forwards press the defensive half,
-rushed disposals, pressure acts). A difference under ~1 point is noise.
-
-| Role | +20 is worth (points of margin) | Worth ~0 |
-|---|---|---|
-| MID (5) | contested +12.9, pressure +6.7, carry +4.1, disposal +3.1, accuracy +2.9 | goalkicking (+0.9), marking, creating |
-| DEF (6) | pressure +5.6, intercept +5.4, carry +4.5, contested +1.8 | disposal (+1.2), marking |
-| FWD (6) | goalkicking +4.3, pressure +3.1, accuracy +2.4, marking +2.2, creating +1.9, carry +1.0 | disposal, contested |
-| RUCK (1) | ruck +4.7 | contested, pressure |
-
-The forward core follows the measurement: a forward who presses and sets
-up goals is now rated for it, so pressure small forwards rise (Greene 72 to
-79, Curtis 68 to 75) and key forwards who neither tackle nor create ease
-back (McKay 72 to 66, Georgiades 82 to 76). The midfield core takes a
-smaller pressure share than measured (0.10) so it stays a stoppage rating
-first. The defensive and ruck cores are unchanged: the measurement would
-lift carry for defenders, but that reflects where the engine lets
-defenders carry rather than a football case for rating rebounders above
-key defenders.
-
-The old core gave a ruck 30% disposal and 20% intercept, a defender 26%
-disposal and a forward 30% disposal - none of which the engine uses for
-those roles - so drafting and selecting on OVR chased the wrong players.
-
-**Position scale** (`Ratings.position_stretch`). Each position's raw blend is
-mapped piecewise-linearly at its 10th, 50th and 98th percentiles (2026, 12+
-games) onto fixed targets - the positions' spreads as they were - and one for
-one outside that band. Medians stay level with the midfield median, the
-elite of every position reaches the high 80s (the defender and ruck 98th
-percentile sits 85% of the way to the midfield one; forwards match the
-midfield, below), and the low tail stays clear of the retirement floor.
-
-*Forward ceiling (ARD-M5-010).* Margin per OVR point, measured by putting a
-median and a 98th-percentile player of each position in place of a side's
-weakest selected player (600 matches each, same seeds): forward 63 to 87
-+8.7 points (0.36 a point), ruck 62 to 89 +7.5 (0.28), defender 63 to 86
-+3.7 (0.16), mid 62 to 89 +4.0 (0.15). An elite forward is worth at least
-what an elite mid is, so the forwards' 85% concession undersold them: the
-forward 98th-percentile target is now the midfield one (78.04). Forward
-medians do not move; the top end does (Greene 79 to 82, Cameron 77 to 79,
-the best forward 88 to 92). The ruck result points the same way but is left
-as it is: 46 players, and no play problem reported.
-
-**Saves.** OVR is derived data. `GameState._recompute_ratings()` rebuilds
-every player's `overall` and `value` from his attributes on load, and moves
-his POT and season-start mark by the same amount, so a save from an older
-formula never keeps stale ratings. `data/player_history_2026.csv` (the past
-seasons POT reads) is rebuilt with `python3 tools/build_history.py --offline`
-whenever the formula changes.
-
-**Validation.** On the same selected 22s, the new rating predicts season wins
-better than the old in every league tested (drafted leagues, AI clubs:
-r 0.35 → 0.46; real 2026 lists: r(OVR, `Squad.strength`) 0.80 → 0.87), and
-the "a 3+ OVR favourite wins 47%" drafted-league anomaly is gone (55%).
-Spearman of OVR with 2026 Brownlow votes (5+ votes) rises from 0.46 to 0.51;
-Daicos (47 votes) rates highest.
-
 ### Prospect projections (no AFL stats)
 
-Draft-class players arrive with a target overall from a rank taper (consensus
-#1 → low 70s, back of the draft → high 40s), shaped by reported U18
-production, height and age. A role template sets the attribute *shape*; a
-bisection then shifts every attribute uniformly until `rate_overall` lands on
-the target, so prospects are expressed in exactly the same units as real
-players and feed the same engine. `Ratings.effective_games()` carries the
-"sample" override: projections skip the small-sample confidence shrink, and a
-player who has completed a simulated season keeps a full-season sample so a
-fringe 2026 games count cannot suppress them forever.
-
-**Class quality.** Generated future classes (never the real 2026 class) get a
-quality tier, rolled once per career and draft year from `career_seed` (a
-random number saved with the career) and the year, so a reload never re-rolls
-a class and two careers need not share their superdrafts
-(`Prospects.class_tier`). Tiers and their rates: weak 10%, below average 20%,
-normal 50%, strong 17%, superdraft 3% (about one a generation in a 30-40 year
-career). A tier moves three things, all tapering from pick 1 to nothing by
-rank 30 (`Prospects.CLASS_TIERS`): the draft-night rating of the top end
-(super +4.5, strong +2, weak -3), the depth a little (super +2, weak -1.5),
-and the extra POT room of the best prospects (super +9, strong +3, weak -3).
-The prospects themselves - who they are, their positions, their own rolls -
-are seeded by the year alone, so busts, role spread and ordinary late picks
-stay. Measured over 400 generated years and in 28-year rollovers with one
-class forced to each tier: a super class produces about six players who peak
-at 80+ where a normal one produces none to two, with a top 20 peaking about
-4 points higher; league mean OVR stays at 60.4 either way (re-anchoring), and
-twenty years on the league's count of 80+ players is the same whatever that
-class was - a cohort advantage, not inflation. The tier of every generated
-class is recorded in `class_tiers` for a future draft-history view; the game
-does not announce it.
+Draftees and generated classes: [RATING_REBUILD.md](RATING_REBUILD.md) §4
+(`Prospects.PICK_LEVEL`). Generated classes still roll a quality tier per
+career and year (`Prospects.class_tier`).
 
 ---
 
@@ -413,8 +245,11 @@ kicks 1.00, handballs 1.01, marks 1.02, inside 50s 1.00, score 0.94. Behinds
 
 > `tools/sim_harness.py` is **not shipped game code**. Its match half (a Python
 > mirror of `scripts/sim/MatchSim.gd`) is stale since 2026-10-08 and is not
-> maintained; `Ratings.T` is the source of truth. Its ratings half stays a live
-> mirror of `Ratings.gd` (`build_history.py` and `render_preview.py` import it).
+> maintained; `Ratings.T` is the source of truth. Its ratings half
+> (`derive_ratings`, `rate_overall`) is the old stats-to-ratings model the
+> rating rebuild tore down, no longer a mirror of the game (RATING_REBUILD.md
+> §1 lists it for deletion); `build_history.py` and `render_preview.py` still
+> import it.
 
 ### Matchday screen
 The live match answers five questions at a glance: the score, the clock, who
@@ -750,46 +585,97 @@ table, shot conversion, every best and quiet player with his numbers and
   `GameDB.active_clubs(year)` rather than the all-time club list, so a new club
   (Tasmania 2028, Canberra 2030) is inactive before its year and fully active
   from it. Its debut list is generated at the rollover into its first season
-  (`Prospects.generate_expansion_list`), aged and renormalised like any other.
+  (`Prospects.generate_expansion_list`, a list aged across the full range,
+  not just a rookie class), and from then on it ages, drafts and trains like
+  any other.
 * **List management** — the Best 23 screen draws the selected 18 on an oval in
   match-day shape (full back through full forward) with the five interchange
   players in a bay underneath. Tap a guernsey for the rating.
-* **Training** — after every game, every player on your list gains XP. Named
-  players and strong games earn more (a full senior game is 37 XP: squad 4 +
-  selected 6 + on the ground 3 + performance up to 24, and most senior
-  players hit the cap). A fit player left out of the 22 plays in the
-  reserves in the background and earns `RESERVES_XP_SHARE` (0.5) of a full
-  senior game, 19 XP. There is no reserves match, fixture, stats or
-  selection. Injured and rested/suspended players (`Ratings.available`) get
-  only the squad share of 4. Every club is paid on the same scale; your
-  club's figures are scaled by the difficulty's XP multiplier.
-  **Plans** (`GameState.TRAIN_PLANS`) spend that XP after every game, and
-  each is a kind of footballer, not a stat recipe:
-  - *Position plan* (default; rival clubs use it too) trains the role core
-    OVR is built from, `Ratings.ROLE_WEIGHTS`.
-  - Archetypes, offered only to players of that role (or second role):
-    Inside midfielder (contested, disposal), Wing (carry,
-    disposal, creating), Key defender (intercept, pressure), Rebounding
-    defender (carry, intercept), Key forward (marking, goalkicking,
-    accuracy), Small forward (goalkicking, accuracy, carry, creating - never
-    marking, so he can stay a Crumber), Ruck (ruck, contested). A
-    dual-role player gets both roles' archetypes; his Position plan trains
-    his first role and the picker says which ("Position plan (ruck)").
+* **Training** — every week, every player on every list earns XP and his
+  plan spends it straight away on attribute points (`GameState._grant_xp`,
+  `GameState.apply_train_plans`; rival clubs through
+  `GameState._train_rivals`, by the same rules). Difficulty never changes how
+  players develop.
+  - *How much.* A week is two-thirds match XP and one-third training XP
+    (`Growth.MATCH_SHARE`, `Growth.TRAIN_SHARE`). It is sized so a player who
+    plays every ordinary senior game climbs from a draft rating of 60 to his
+    potential on a set pace: POT 65 in 65 games, 70 in 100, 75 in 125, 80 in
+    140, 85 and up in 150 (`Growth.PACE`, `Growth.points_per_game`); XP is
+    priced in OVR points (`Growth.xp_per_point`), so the pace holds for every
+    position. How good his game was scales the match share: squad 4 +
+    selected 6 + on the ground 3 + performance up to 24 (`GameState._xp_amount`),
+    against an ordinary game of 37 (`Growth.ORDINARY_GAME_XP`, which 81% of
+    games reach in a seeded season audit).
+  - *Who.* A fit player left out of the 22 plays in the reserves in the
+    background: half a senior game's match XP (`Growth.VFL_SHARE`, 0.5) plus
+    his training. There is no reserves fixture or selection; Training shows
+    a reserves game line and rating for display only (`ReservesForm`), and
+    nothing else moves. An injured or rested player earns nothing; a
+    suspended one still trains.
+  - *His club.* The XP is multiplied by his coaches (`CoachEffects.xp_mult`),
+    the fitness plan (`Conditioning.xp_mult`), a Father Figure for the
+    young, the club's culture, and, for your young players only, your
+    development department (`GameState._club_mult`).
+  - *Spending.* Match XP always goes into what his position's OVR is read
+    with (`Rating.shares`); training XP goes into his plan, or all of it into
+    his stat focus if he has one (`GameState.apply_plan_to`,
+    `GameState._spend_banks`). Each point goes to the best weight per XP, so
+    spending spreads as the cheap attributes climb. A point costs more the
+    higher the attribute: (8 + 0.40 × the attribute) × his experience (0.70 +
+    games ÷ 40, within 0.70-1.20) × `TRAIN_COST_SCALE` (1.25), at least 10
+    (`Growth.cost`); the scale only sets the size of an XP point, the pace
+    sets how fast he grows. Gains stop once his OVR reaches his POT
+    (`GameState._buy`); the rest stays banked.
+  - *Age.* Apart from XP, every attribute but Discipline and Work Rate moves
+    a little each round along his age curve (`Growth.age_round`, from
+    `data/age_curves.csv`; Speed and Strength on `Growth.SPEED_CURVE` and
+    `STRENGTH_CURVE`); a rise waits while his OVR is at his POT.
+  **Plans** (`GameState.TRAIN_PLANS`) are kinds of footballer, not stat
+  recipes:
+  - *By position* (default; rival clubs use it too) trains what his OVR is
+    read with at his AFL position (`Rating.WEIGHTS`).
+  - Archetypes, offered only to players of that role (or second role), with
+    the weights each spends on: Inside midfielder (contested ball 3,
+    handballing 1), Wing (work rate 3, kicking 2, vision 1), Key defender
+    (reading the play 3, pressure 2), Small defender (work rate 3, reading the
+    play 2), Key forward (contested marking 3, forward craft 3, goalkicking 1),
+    Small forward (forward craft 3, goalkicking 2, work rate 1, vision 1 -
+    never contested marking, so he stays small enough to crumb), Ruck (ruck 3,
+    contested ball 1). A dual-role player gets both roles' archetypes; his By
+    position plan trains his first role and the picker says which ("By
+    position (ruck)", `TrainingScene._plan_picker`).
+  - *Learn to play* a position: `PROJECT_WEEKS` (8) weeks in which both his
+    XP banks split a quarter each to the top two attributes of his own job
+    and the new one (`GameState._learn_split`); he can be picked there if his
+    rating there ends within `PROJECT_PASS` (2) of his own. A second position
+    takes POT 70, a third POT 88 (`PROJECT_POT`).
   - *Manual* (hand-spending XP) was cut 2026-11-03: old saves on Manual load
-    on the plan closest to how the player is built (`GameState._closest_plan`).
-  Every plan attribute must be in the role's core or behind a trait the
-  role can earn (`GameState.stat_useful_for_role`; tested). The old Star
-  power plan and the single-stat focuses are gone (saves
-  fall back to Position plan), as is the club-wide plan picker (a club plan
-  could train forwards' skills into defenders). A point costs
-  `TRAIN_COST_SCALE` (1.25) × the base price, so now that no XP is wasted a
-  season's development stays where it was.
-  The Training list shows each player's OVR, focus and development state
-  ("Developing", "Near his ceiling", "At his ceiling");
-  the player view leads with his development focus and what it means on the
-  field, with stats and hand training behind one button. After a game the
-  results say what training changed (OVR rises, traits unlocked, potential
-  reached), not how many stat points were bought.
+    on the plan closest to how the player is built (`GameState._closest_plan`;
+    an archetype must beat By position by 3 points).
+  **Stat focus** (row 97, director 2026-11-06: "one stat focus per player
+  per season, drills do the rest"): one attribute his role uses
+  (`GameState.focus_options`), locked for the season, takes all his training
+  XP; his match XP still goes into his position. An old save's single-stat
+  plan becomes his stat focus (`GameState._migrate_focus`).
+  Every plan and focus attribute must do something for the role: a weight
+  at a position of his line (`Rating.line_weighs`), a trait the role can
+  earn, Durability or Work Rate (`GameState.stat_useful_for_role`; checked
+  in `tests/test_training.gd`). The old Star power plan is gone (saves fall
+  back to By position), as is the club-wide plan picker (a club plan could
+  train forwards' skills into defenders; `set_default_plan` is always By
+  position).
+  The Training list's cards show each player's OVR (marked when it rose
+  last game) and a status line: an injury, else where he was last week
+  (Bench, Reserves, Omitted) with his development state or his plan
+  (`TrainingScene._card_status`). The development state is "Developing" (3
+  or more under his POT), "Near his potential", "At his potential", "Beyond
+  his potential" or "Rehab year" (`GameState.development_state`). The player
+  view leads with his OVR and development state, then his development focus
+  and what it means on the field, then his stat focus; the potential and
+  every attribute sit behind one Stats button
+  (`TrainingScene` player detail). After a game the results say what training changed
+  (OVR rises, traits gained or pushed out by the five-trait cap, potential
+  reached), not how many points were bought.
 * **National draft (end of season)** — `GameState.begin_intake_draft()`.
   Father-son/NGA prospects (`tied_club` in the CSV) land at their clubs first;
   the open pool is then drafted over `ceil(pool/18)` snake rounds (max 4) in
@@ -806,22 +692,33 @@ table, shot conversion, every best and quiet player with his numbers and
 * **Inspecting a player before a pick** — on both draft boards, tapping a
   player (or a pick in the history) opens his details; only the Draft / Sign
   button at the foot of them, or the row's own draft button, picks him.
-  The details are read-only (`scripts/sim/PlayerProfile.gd`): OVR (projected
-  for prospects) and POT with a development word, cap cost or rookie
-  contract, his type (the Training archetype his attributes fit best), up to
-  three strengths graded Elite / Strong / Good against 2026 players of his
-  role - only attributes carrying at least 10% of the role's OVR core
-  (`Ratings.ROLE_WEIGHTS`) count - one weakness if he is in the bottom
-  quarter of his role at something that matters, his traits explained, and
-  a few per-game numbers from his real season (or his U18 / state-league
-  season, ranking, pathway and scouting note for a prospect). The full
-  ratings sit behind a button. `Draft.pick_block_reason` says why a player
+  The details are read-only (`DraftScene._open_player`, words from
+  `scripts/sim/PlayerProfile.gd`): OVR (projected for prospects) and POT,
+  exact for your own picks and otherwise your scouts' range
+  (`Draft.user_view`), with his development state; his type (`Roles.label`:
+  Tagger, Wing or Inside midfielder for a midfielder, otherwise the Training
+  archetype his attributes fit best, `PlayerProfile.player_type`); his top
+  three attributes, whatever their level, with their ratings (a draft
+  prospect's graded Elite / Strong / Good against players of his role in
+  the loaded league instead, `PlayerSheet.top_attributes_block`); a "Needs
+  work" line when he is in the bottom quarter of his role at an
+  attribute carrying a fifth or more of his OVR (`PlayerProfile.weakness`);
+  his traits explained; and a few per-game numbers from his real season (or
+  his U18 / state-league season, ranking, pathway and scouting note for a
+  prospect, `PlayerProfile.production`). Everything below the OVR read is as
+  your scouts see him (`Draft.scouted_copy`). His price rides on the Draft
+  button. The full ratings sit behind a button, except for a National Draft
+  prospect. `Draft.pick_block_reason` says why a player
   cannot be picked (taken, not your turn, cap, ruck rule, list full).
   Back closes the details before leaving the draft.
 * **Rollover** — `finish_intake_draft()` merges each club's intakes into its
   list (rookie jumper numbers assigned from 41 up), ages every player by a
-  year, applies the development bands (young grow, old decline), retires the
-  oldest/lowest-rated (floor: 32 per club), adds the next year's generated
+  year, runs the summer (`Growth.summer`: a rehab year's bounce, and once
+  his rolled career length is up he loses the season's gains and falls 2, 3,
+  2, 3 a season) and the breakouts (`Growth.breakouts`: about half a player a
+  club, rated 60-75, +4 to +6 on his three most weighted attributes), retires
+  players (`Prospects.should_retire`, at most `MAX_RETIRE_PER_CLUB` (8) a
+  club; never one under 22 for his rating), adds the next year's generated
   intake class (`Prospects.generate_class`), and builds a fresh 24-round
   season. `GameDB.reload()` on career reset restores the pristine starting data
   because mid-career mutations are in place. Undrafted prospects carry into
@@ -832,7 +729,8 @@ table, shot conversion, every best and quiet player with his numbers and
 ## 5. Platform
 
 Godot 4.7, `mobile` renderer, `canvas_items` stretch with `expand` aspect and
-unrestricted sensor orientation (`DisplayServer.SCREEN_SENSOR`, value 6).
+portrait orientation (`window/handheld/orientation=1`; `ScreenLayout` sets
+`DisplayServer.SCREEN_PORTRAIT`; no landscape on phones, director 2026-11-05).
 `ScreenLayout` updates the logical viewport from the actual window size and
 pixel density on resize; it never scales a desktop-width canvas down to a
 portrait phone. The hub is one scrolling page led by this week - the
@@ -863,8 +761,9 @@ position with your count and what you still need; tapping a card filters the
 pool (again, or All, shows everyone). There is no second position row above it.
 The main actions, tabs and position counters have ≥44 UI-unit touch targets.
 
-The shared kit uses dark green panels, warm off-white text, terracotta actions,
-position-specific colours and bundled Barlow typography. Keyboard focus remains
+The shared kit's colours, type and sizes are the tokens in
+[VISUAL_STYLE_GUIDE.md](VISUAL_STYLE_GUIDE.md) §2 (UiKit.gd owns them; dark is
+the only appearance since 2026-11-26). Keyboard focus remains
 visible and labels distinguish needs from covered positions without relying
 on colour alone.
 
@@ -877,7 +776,7 @@ and makes responsive layout straightforward.
 ## 6. Repository layout
 
 ```
-project.godot          Godot 4.7 project (PC + mobile), four autoloads
+project.godot          Godot 4.7 project (PC + mobile), seven autoloads (WebPacks, ScreenLayout, GameDB, GameState, MusicManager, ScreenTransition, Router)
 icon.svg
 data/
   players_2026.csv     real 2026 player season stats - 669 players, 18 clubs
@@ -886,11 +785,12 @@ data/
   *.csv.import         pins Godot's csv importer to "Keep File"
 scripts/
   core/
-    GameDB.gd          autoload; loads both CSVs, derives ratings, indexes by club
+    GameDB.gd          autoload; loads both CSVs and the attributes (attributes_2026.csv), indexes by club
     Router.gd          autoload; scene stack with go / back / replace
     ScreenLayout.gd    autoload; logical viewport density and safe-area insets
   sim/
-    Ratings.gd         season stats -> 13 attributes, role, overall, salary value
+    Rating.gd          positional OVR read from the 18 attributes (docs/RATING_REBUILD.md)
+    Ratings.gd         match tunables (T), squad selection, salary curve
     Squad.gd           44-player list -> best 18 + bench -> team strengths
     MatchSim.gd        the match engine, plus the event log the oval replays
     CoachReport.gd     half-time assistant report (form + opposition gameplans)
@@ -926,12 +826,12 @@ tools/
 | Area | State |
 |---|---|
 | Real 2026 dataset | Done — 669 players, all 18 clubs, 220/220 aggregate checks pass |
-| Ratings model | Done, validated against the Brownlow order |
+| Ratings model | Rebuilt 2026-11 (docs/RATING_REBUILD.md; calibration and balance left, TODO row 200) |
 | Match engine | Done — disposals on the 2026 total; behinds and rebound 50s a little low |
 | Godot port of engine | Done — `scripts/sim/` is the engine; the Python harness's match half is stale since 2026-10-08 |
 | Draft / season / ladder / finals | Done — `Draft.gd`, `Season.gd`, `GameState.gd` |
 | 2026 draft class + end-of-season intake | Done — `data/draftees_2026.csv`, `Prospects.gd`, `Draft` intake mode, career rollover |
-| Animated oval + UI | Done — all seven screens build their trees in code |
+| Animated oval + UI | Done — every screen builds its tree in code (20 thin `.tscn` wrappers in `scenes/`) |
 
 ### Note on testing
 
@@ -939,6 +839,6 @@ The draft UI and model were exercised in Godot 4.7.2's actual web renderer, not
 an HTML recreation. Regression scripts under `tests/` check every logged
 selection, snake order, ownership, cap/list invariants, position needs, all four
 draft tabs and rotation across ten viewports. Browser touch tests additionally
-cover signing, filters, resume and the season handoff. Native mobile sensor
-rotation, software keyboards and notches still require device checks; see
+cover signing, filters, resume and the season handoff. Native mobile software
+keyboards and notches still require device checks; see
 `tests/README.md`.
