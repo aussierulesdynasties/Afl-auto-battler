@@ -11253,7 +11253,10 @@ func _standings() -> Dictionary:
 	var ranks := []
 	for code in season.lists:
 		if GameDB.active_clubs(season_year).has(code):
-			ranks.append([str(code), Squad.new(str(code), season.lists[code], true, str(code)).strength()])
+			# Its whole list, everyone counted fit: the best 22 list planning sees
+			# (TradeValue.side_of), so an injury at season's end does not turn a
+			# premier into a seller (director 2026-12-02, "Count them fit").
+			ranks.append([str(code), Squad.strength_of_side(TradeValue.side_of(season.lists[code]))])
 	ranks.sort_custom(func(a, b): return float(a[1]) > float(b[1]))
 	for k in range(ranks.size()):
 		all[str(ranks[k][0])][1] = float(k) / float(maxi(1, ranks.size() - 1))
