@@ -215,6 +215,10 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 			cols.add_child(cost_col)
 		cols.get_child(0 if kind == "gain" else 2).add_child(item)
 		last_row = cols
+	# A chip too long for its column wraps its words, as the choices above do.
+	if cols != null:
+		var fit := func(): _fit_chips(taps)
+		cols.resized.connect(func(): fit.call_deferred())
 	# A chip's sentence opens in a bubble over the card, under its choice's chips,
 	# so opening it never makes the card taller (no scroll, ruling 41). One open
 	# at a time: a tap opens its chip's, a second tap on the same chip closes it.
@@ -289,6 +293,33 @@ static func _float_under(bubble: Control, chip: Control, under: Control, card: C
 		bubble.global_position.y = maxf(UiKit.Space.PAD, chip.get_global_rect().position.y - bubble.size.y - UiKit.Space.THIN)
 
 
+## A chip stands on one line where its column has room for it. Where the column
+## has less (the largest text on a phone: "−3% · 15% chance if we lose" needs
+## 235 of a 193 px column), it takes the column's width and wraps its words onto
+## a second line, as a choice's button does, so the card never runs past the
+## screen's edge. Runs each time the chips' row is laid out again.
+static func _fit_chips(chips: Array) -> void:
+	for c in chips:
+		var b := c as Button
+		if not is_instance_valid(b) or not b.is_inside_tree() or b.text == "":
+			continue
+		if not b.has_meta("one_line"):
+			b.set_meta("one_line", b.get_combined_minimum_size().x)
+		# The page may already run past the screen because of this chip: that much
+		# of the column's width is not really there. The scene itself keeps the
+		# window's width; it is a container inside it that grows past the edge.
+		var edge := 0.0
+		var up: Node = b.get_parent()
+		while up is Control:
+			edge = maxf(edge, (up as Control).get_global_rect().end.x)
+			up = up.get_parent()
+		var over := maxf(0.0, edge - UiKit.view_width(b))
+		var room := (b.get_parent() as Control).size.x - over
+		var fits := room >= float(b.get_meta("one_line"))
+		b.autowrap_mode = TextServer.AUTOWRAP_OFF if fits else TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size.x = CHIP_H if fits else maxf(CHIP_H, floorf(room))
+
+
 ## A chip's height: a thumb's target (guide §1, 44 units).
 const CHIP_H := 44.0
 ## A chip icon's size against SECONDARY text, and its line.
@@ -342,8 +373,12 @@ static func _paint_chip(b: Button, on: bool) -> void:
 	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 10
-	sb.content_margin_top = 0
-	sb.content_margin_bottom = 0
+	# The tag stands 6 units inside the target, top and bottom; its words keep 4
+	# more clear of the tag's edge. One line stays in its 44-unit target (its
+	# words and these margins come to less); a chip that wraps its words grows
+	# tall enough for its tag to hold every line.
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
 	sb.expand_margin_top = -6
 	sb.expand_margin_bottom = -6
 	if on:

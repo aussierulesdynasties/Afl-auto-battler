@@ -6,12 +6,14 @@ extends SceneTree
 ## and it is about the player they pick. Nothing is forced onto a player.
 ##   godot --path . --script tools/visual/capture_story_card.gd -- --out PREFIX \
 ##       [--cards training_kid_pushing,health_pulled_up_sore] [--club COL] [--seed 2031] [--size 390x844] [--choice 0] [--weeks 26]
+##       [--text-size standard|largest]
 ## Writes <prefix>_<card>_card.png and <prefix>_<card>_answered<choice>.png for each card.
 
 var W := 390
 var H := 844
 var CHOICE := 0
 var WEEKS := 26
+var TEXT := "standard"
 
 
 func _initialize() -> void:
@@ -37,6 +39,7 @@ func _run() -> void:
 			"--seed": seed = int(cli[i + 1])
 			"--choice": CHOICE = int(cli[i + 1])
 			"--weeks": WEEKS = int(cli[i + 1])
+			"--text-size": TEXT = str(cli[i + 1])
 			"--size":
 				var wh := str(cli[i + 1]).split("x")
 				W = int(wh[0])
@@ -54,6 +57,7 @@ func _run() -> void:
 	gs.set_setting("seen_training_intro", true)
 	gs.set_setting("seen_season_stats_intro", true)
 	gs.set_setting("seen_weekly_loop_intro", true)
+	gs.set_text_size(TEXT)  # the Options text size a player picks
 	load("res://scripts/sim/StoryDeck.gd").reload()
 	gs.start_season(club, db.club_list(club))
 	for i in range(3):
