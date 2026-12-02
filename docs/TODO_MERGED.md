@@ -323,3 +323,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 217: Merged #2448: Row 217: no clanger after a goal; free kicks keep their line at the boundary.
 - 217: Merged #2452: DNA: lines once per build, synergy check remembers each man per match (row 217 speed, step 2).
 - 217: Merged #2454: Fixtures: seeded 2026 season after no clanger after a goal (row 217, main red).
+- 217: Merged #2457: Row 217: match_visual measures the main camera; the MCG ring on real land.
