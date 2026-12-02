@@ -204,14 +204,15 @@ static func interceptor_score(p: Dictionary) -> float:
 
 ## Defenders who can be used loose, best football fit first.
 static func interceptor_candidates(ground: Array) -> Array:
-	var out := defenders(ground)
-	out.sort_custom(func(a, b):
-		var sa := interceptor_score(a)
-		var sb := interceptor_score(b)
-		if not is_equal_approx(sa, sb):
-			return sa > sb
-		return str(a.get("id", "")) < str(b.get("id", "")))
-	return out
+	# Each man's score once, not once per comparison (row 217 speed).
+	var rows := []
+	for p in defenders(ground):
+		rows.append([interceptor_score(p), str(p.get("id", "")), p])
+	rows.sort_custom(func(a, b):
+		if not is_equal_approx(float(a[0]), float(b[0])):
+			return float(a[0]) > float(b[0])
+		return str(a[1]) < str(b[1]))
+	return rows.map(func(r): return r[2])
 
 
 ## Empty when the side has nobody credible enough to justify sacrificing a
@@ -229,16 +230,17 @@ static func best_interceptor(ground: Array, minimum := -1.0) -> Dictionary:
 ## Forwards who can be sent to an opposition loose defender: Defensive
 ## forwards first, then by Pressure (the one stat the job runs on).
 static func minder_candidates(ground: Array) -> Array:
-	var out := ground.filter(func(p): return str(p.get("role", "")) == "FWD")
-	out.sort_custom(func(a, b):
-		var da := Traits.has(a, "def_forward")
-		var db := Traits.has(b, "def_forward")
-		if da != db:
-			return da
-		if int(_a(a, "pressure")) != int(_a(b, "pressure")):
-			return _a(a, "pressure") > _a(b, "pressure")
-		return str(a.get("id", "")) < str(b.get("id", "")))
-	return out
+	var rows := []
+	for p in ground:
+		if str(p.get("role", "")) == "FWD":
+			rows.append([Traits.has(p, "def_forward"), _a(p, "pressure"), str(p.get("id", "")), p])
+	rows.sort_custom(func(a, b):
+		if bool(a[0]) != bool(b[0]):
+			return bool(a[0])
+		if int(a[1]) != int(b[1]):
+			return a[1] > b[1]
+		return str(a[2]) < str(b[2]))
+	return rows.map(func(r): return r[3])
 
 
 ## A player in a coach's words for a match-up: "Key defender, 196 cm".
