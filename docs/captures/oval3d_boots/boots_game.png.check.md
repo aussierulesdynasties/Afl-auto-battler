@@ -1,4 +1,4 @@
-# boots_game.png self-check (row 197, real boots from the match camera's height)
+# [boots_game.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/oval3d_boots/boots_game.png) self-check (row 197, real boots from the match camera's height)
 
 ## Objects
 - boots: PASS - every player has two black boots, readable as boots under the socks

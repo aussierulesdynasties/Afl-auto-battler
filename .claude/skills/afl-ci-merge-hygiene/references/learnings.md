@@ -67,7 +67,8 @@ The floor-delta path also ran (floors retired 2026-10-18; see afl-godot-tests).
 **Evidence:** #525; main runs efa9e508 (success), 37871766333 (5d9dd0a9) and 37871822739 (5e43b1e6)
 in progress together, neither cancelled.
 **Lesson:** after a burst of merges, read each main sha's own run; a missing verdict is now a
-real gap, not a cancellation.
+real gap, not a cancellation. (Superseded 2026-11-26: main pushes share one `main-push` group
+again, one run at a time keeping only the newest waiting push; see SKILL.md "What CI runs".)
 
 ## 2026-10-09 · a new data CSV needs a "keep" import file
 **Finding:** #546 added `data/player_favourite_club.csv` with no `.import`. All test shards were

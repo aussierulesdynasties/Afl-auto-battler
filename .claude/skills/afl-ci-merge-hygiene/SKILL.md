@@ -1,48 +1,52 @@
 ---
 name: afl-ci-merge-hygiene
-description: How to avoid red CI, cancelled runs and merge conflicts in the AFL auto-battler repo, and what to do the moment one happens - a triage tree built from every failed Tests run of 2026-10-06 to 10-08. Use it before pushing or syncing any branch, when merging origin/main into a branch, when editing tools/ci_shards.txt or the roadmap, when a Tests run is red or cancelled, when two PRs fail the same check, and when you take over from the other Claude account. Extends the general github-hygiene skill (~/.claude/skills) with this repo's files and history; general lessons go there.
+description: What this repo's CI runs (PR, main push, nightly) and how to keep it green - pushing, syncing with main, conflicts, and a triage tree for a red or cancelled Tests run. Use it before pushing or merging origin/main into a branch, when a Tests run is red or cancelled, when two PRs fail the same check, or when PRs conflict.
 ---
 
 # CI and merge hygiene (AFL auto-battler)
 
-Built from 150 Tests runs (85 green, 22 red, 41 cancelled). Update the
-"Seen so far" table whenever you meet a new cause - that is how this skill stays
-true. This repo copy is the only one; the general rules it builds on are in the
-`github-hygiene` skill (`~/.claude/skills`, both Claude accounts).
+Built from 150 Tests runs (85 green, 22 red, 41 cancelled) and kept current since. Update the
+"Seen so far" table whenever you meet a new cause - that is how this skill stays true. General
+lessons belong in the claude-kit repo.
+
+## What CI runs (tests.yml, nightly.yml, tools/select_suites.py)
+
+- `tests.yml`: `plan` and `lint` (tools/lint, ~1 min) -> twelve `shard` jobs (`tools/ci_shards.py`
+  lays out `tools/ci_shards.txt` plus any suite added since the last re-plan) -> `extras` (dataset,
+  export, harness) -> `test`, the required aggregate, which posts last. While shards run, "no
+  `test` result yet" is normal.
+- **A pull request runs only the suites `tools/select_suites.py` traces to its changed files, plus
+  the smoke set (chronology, career_ui, ratings).** A file it cannot trace (data/, project.godot,
+  the harness, tests.yml) runs everything. `calibration` runs only when `scripts/sim/` or `data/`
+  changed. Drafts run nothing; docs-only changes skip the game tests.
+- **Long suites never run on a PR or a main push**: the suites in `tools/ci_long_suites.txt`
+  (matchday, career, save, story, preseason, balance, league_balance ...) run in `nightly.yml` at
+  03:00 Melbourne. A green PR has not run them; dispatch `nightly.yml --ref <branch>` (a long CI
+  run: it needs the director's go, `GO="<the director's exact words>"`) when your change reaches them.
+- **A push to main runs the full wall** (minus the long suites), unless `tools/ci_same_tree.sh`
+  finds the tree already tested on its PR.
+- **Concurrency (2026-11-26, "Tests only, web build nightly")**: a newer push to a PR cancels its
+  older run. Pushes to main share one group, `main-push`, never cancelled in progress: one main run
+  at a time, and only the newest waiting push is kept, so one main run may cover two or three merges.
+- Check floors are retired (2026-10-18, Director Bible 7.120): nothing in CI reads a check count.
 
 ## Before you push
 
-1. **Never push while your CI runs.** A push cancels the run (concurrency
-   group per ref) and throws away ~8 minutes. A docs-only commit on a PR whose
-   shards are running cancels them too (#522: a roadmap-only push cancelled the
-   code run). Batch edits, push once. Check `gh run list --branch <b> --limit 2`.
-1a. **Never edit `docs/TODO.md` in a PR.** Write `Closes row N` / `Closes rows 22, 27`
-   on its own line in the PR body; `roadmap_close.yml` deletes the row on main after the
-   merge, so parallel PRs no longer conflict there. CI fails a PR that touches the file
-   unless it carries the label `roadmap`; labels don't start a run, so after adding it
-   re-run the failed jobs (`gh run rerun <id> --failed`). Keep a `roadmap` PR to list
-   edits only, never mixed with code: that part is convention, CI does not check it.
-   Ids stop at the first word that isn't one ("Closes row 54 for the ruck" closes 54).
-   Every PR body must name its row (director 2026-11-14, after 25 merges left the list
-   behind): `Closes row N` (finished), `Part of row N` (progress: after the merge the row
-   gains "Merged #PR: title.") or `No row: <why>`. The plan job fails a body with none, or
-   with an id no row has; edit the body and re-run the failed jobs.
-2. **After `git merge origin/main`, run the suites main just brought in**, not
-   only yours. A merge of two green branches can be red: set-share (#484) + the
-   Stats patch (#509) were each green, the merge failed `stats`
-   ("running bounce ... runs say 2"). Look at `git diff ORIG_HEAD --stat` for
-   `tests/run_*_tests.gd` and for scripts your branch also edits.
-3. **Adding or removing a suite?** Nothing to register since 2026-10-19: the
-   runner file is the suite, and CI places a new one on the lightest shard
-   (`tools/ci_shards.py`). The hand-kept lists it replaced failed the `plan` job
-   on five stats-* branches in a row. Re-plan weekly (`tools/plan_ci_shards.py`).
-4. **Seed anything that plays a match, draft or season** (`GameState.replay_seed`
-   or `SUITE_SEED`). Clock-seeded checks pass or fail on the opponent drawn.
-5. **Stage files by name**; drop line-ending-only `*.import` changes. Commit the
-   `.uid` of every `.gd` you add.
-6. Art/sheet changes: the `assets` suite compares the club-design sheet to the
-   figures. Regenerate the sheet from the same pipeline commit as the figures
-   in the same push (#522: sheet and figures out of step failed `assets`).
+1. **Never push while your CI runs.** A push cancels the PR's run and throws away its work. A
+   docs-only commit on a PR whose shards are running cancels them too (#522). Batch edits, push
+   once. Check `gh run list --branch <b> --limit 2`. (pr_guard refuses a second push within 20 min:
+   `PUSH_AGAIN_OK=1` once the earlier run has finished or failed.)
+2. **Run `tools/prepush.sh`** (the lint and plan checks CI runs, ~40 s, no Godot; it names the
+   suites CI will pick), then those suites locally (afl-godot-tests).
+3. **After a merge of `origin/main`, run the suites main just brought in**, not only yours. A merge
+   of two green branches can be red: set-share (#484) + the Stats patch (#509) were each green, the
+   merge failed `stats`. Look at `git diff ORIG_HEAD --stat` for `tests/run_*_tests.gd` and for
+   scripts your branch also edits.
+4. Work list rows (`Closes row N`, never editing `docs/TODO.md`): afl-team-pr, PR body.
+5. Seeds, staging by name, `.import` churn, new suites: afl-godot-tests.
+6. Art/sheet changes: the `assets` suite compares the club-design sheet to the figures. Regenerate
+   the sheet from the same pipeline commit as the figures in the same push (#522).
+7. Iterate as a draft PR (drafts run no game suites); mark it ready before the push you want tested.
 
 ## Merge conflicts
 
@@ -54,25 +58,18 @@ true. This repo copy is the only one; the general rules it builds on are in the
   pairs): `tests/test_dataset.gd`, `tests/test_season_rules.gd` and
   `tests/fixtures/awards_round4_snapshot.txt` hold hashes every sim change rewrites. The PR that
   lands second re-runs those suites on the merged tree and takes the new hashes; never pick a side.
-- **The shared check-floor file was in almost every conflict** (stats-hub, stats-book,
-  set-share, kick-fix). The check floors are gone (2026-10-18, test suite audit
-  section 4): a suite now counts its own test functions in its own file, so two PRs
-  never share a count file. See `afl-godot-tests`.
-- ROADMAP/docs: keep both sides. `StatsHubScene.gd`, `MatchSim.gd`, capture tools
-  are the other hot files; a PR touching them says so in its [MERGE NOTE].
+- Docs: keep both sides. `StatsHubScene.gd`, `MatchSim.gd`, capture tools are the other hot
+  files; a PR touching them says so in its [MERGE NOTE].
 - **Merge `origin/main` into a branch only when GitHub reports a conflict**
   (`gh pr view <n> --json mergeStateStatus` says `DIRTY`) or the branch needs code that
   exists only on main (2026-11-12). Pull-request CI already tests the merge of your branch
   with current main, so a clean sync proves nothing new: it re-ran ~40 min of CI per push,
   and half of the 54 clean syncs of 2026-11-10/11 turned a green branch red with main's own
-  breakage. When main's breakage is fixed, re-run your check (`gh run rerun <id> --failed`);
-  do not merge main to pick the fix up.
-- Before every push run `tools/prepush.sh` (the lint and plan checks CI runs, ~40 s, no
-  Godot; it names the suites CI will pick), then those suites through the test slot.
-- Iterate as a draft PR (drafts skip the game suites); mark it ready once.
-- Only the branch owner pushes to the branch. Another session sends the
-  owner the exact conflict list and resolution, or does it in the owner's
-  worktree only if the owner has said so.
+  breakage. pr_guard refuses a clean merge of main; when the branch needs main's code, use
+  `MERGE_MAIN_OK=1 git merge origin/main`. When main's breakage is fixed, re-run your check
+  (`gh run rerun <id> --failed`); do not merge main to pick the fix up.
+- **Another session's PR** (CLAUDE.md rule 2): a red or conflicting PR is fixed at once by
+  whoever sees it, even one another session drives. Merge their pushes in, never force-push.
 
 ## When a run is red - triage in this order
 
@@ -84,14 +81,13 @@ true. This repo copy is the only one; the general rules it builds on are in the
 3. **Cancelled?** Look at the job list: no steps = never started; or a newer
    push superseded it. Not a test result. Rerun only if nothing newer exists.
 4. **Fails on your branch only?** Reproduce on `origin/main` in a scratch
-   worktree, same suite, isolated `APPDATA`. If main is green, it is your
-   change or the merge (see Before you push 2).
+   worktree, same suite, isolated `APPDATA` (afl-godot-tests). If main is green, it is your
+   change or the merge (see Before you push 3).
 5. **Passes on rerun?** Flaky = unpinned randomness. Fix the seed; a rerun is
    not a fix. Record it below.
 6. **Two similar failed fixes** -> stop; get new evidence (diff of the sheet,
    the exact numbers, last green sha) before a third push.
-7. Tell the branch owner: branch, sha, run id, suite and check, whether main
-   fails too, who acts next. One message, no acknowledgements.
+7. Fix it yourself and push the fix, on any session's PR (CLAUDE.md rule 2); report the merge.
 
 ## Seen so far
 
@@ -104,33 +100,18 @@ true. This repo copy is the only one; the general rules it builds on are in the
 | Merge of two green PRs red | set-share + Stats patch (`stats` bounce count) | run the suites main brought in |
 | Sheet and figures out of step (inferred from the fix commit) | kit-sleeves-v2 `assets` | regenerate together |
 | UI check at two sizes (cause not yet investigated) | stats-book "players kept" 1280x720 + 390x844 | run the suite at both sizes locally |
-| Push cancels running CI | 41 cancelled; 20 are `main` | one push per CI cycle; see proposals |
-| Data/ratings change reshuffles seeded line-ups | #530 rating lift: match_game, selection, training, potential | full suite before pushing; measure with/without before touching a check |
+| Push cancels running CI | 41 cancelled; 20 are `main` | one push per CI cycle |
+| Data/ratings change reshuffles seeded line-ups | #530 rating lift: match_game, selection, training, potential | full suite before pushing (with the director's go, `GO="..."`); measure with/without before touching a check |
 | Bot-opened close PR's Tests run held at `action_required`; required `test` never reports | #1060-#1113 BLOCKED for a day (2026-11-06) | roadmap_close.yml approves the held run; by hand: `gh api -X POST repos/<repo>/actions/runs/<id>/approve` |
 | New `data/*.csv` without a `keep` import | #546: `dataset and harness checks` (check_export_data.sh) | commit `<file>.csv.import` with `importer="keep"`; a local Godot import can write `csv_translation`, so open the file and check |
 
-## CI changes made (director yes, 2026-10-08, PR claude/ci-floors-and-main-runs)
-
-- Pushes to `main` each get their own concurrency group and are never cancelled;
-  PR runs still cancel when superseded.
-- Floors: retired 2026-10-18 (test suite audit section 4). There is no shared
-  floor file or delta folder any more; a suite fails when one of its own
-  `_test_*` functions never ran or made no check.
-
 ## Handing over to the other Claude account
 
-The accounts never run at once and share `~/.claude` (skills, handoffs).
-Before ending a turn after changes:
-1. Rewrite `~/.claude/handoffs/<project path>.md` (hook-enforced, at most 80 lines; afl-handoff).
-2. It must let a cold session act in five minutes: open PRs with sha and run id,
-   what each waits on (CI, W7, director look), worktree paths, the CI/merge
-   queue in order, and decisions made.
-3. Verify claims against GitHub right before writing (`gh pr list`,
-   `gh run list`): a handoff naming a merged PR as open wastes the next hour.
-4. Anything the next session must not repeat goes in "Seen so far", not only
-   in the handoff.
+The handoff file: afl-handoff. Verify claims against GitHub right before writing it (`gh pr list`,
+`gh run list`): a handoff naming a merged PR as open wastes the next hour. Anything the next session
+must not repeat goes in "Seen so far", not only in the handoff.
 
 ## Learnings
 
 Proven findings live in `references/learnings.md`. Read it before using this skill; add to it
-only what proved effective, with evidence (see the global rule in ~/.claude/CLAUDE.md).
+only what proved effective, with evidence.

@@ -449,7 +449,10 @@ jobs:
             /*
             !/.claude/review/
 
+      # Only shards that run a suite in tools/ci_needs_3d.txt fetch the files (tools/ci_shards.py
+      # sets matrix.epic). Fetching takes ~1.8 min a job, and the other suites never read them.
       - name: Epic/MetaHuman files (private repo, docs/EPIC_ASSETS.md)
+        if: matrix.epic
         uses: ./.github/actions/epic-assets
         with:
           token: ${{ secrets.EPIC_ASSETS_TOKEN || secrets.MERGE_TOKEN }}
@@ -567,11 +570,7 @@ jobs:
             /*
             !/.claude/review/
 
-      - name: Epic/MetaHuman files (private repo, docs/EPIC_ASSETS.md)
-        uses: ./.github/actions/epic-assets
-        with:
-          token: ${{ secrets.EPIC_ASSETS_TOKEN || secrets.MERGE_TOKEN }}
-
+      # No Epic/MetaHuman fetch here: these checks passed without the files (run 46876482372).
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

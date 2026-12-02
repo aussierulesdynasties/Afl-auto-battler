@@ -35,7 +35,9 @@ example and getting his OK in the question box.
 
 ## Step 1: make the Tripo head (Chrome, his account)
 
-Read Usage History (click the credit balance) before and after. About 130 credits a head.
+Read Usage History (click the credit balance) before and after. About 130 credits a head. Tripo spend on AFL comes
+out of the director's 15,000-credit pool (docs/DIRECTOR_BIBLE.md item 7.109): no per-head ask, but add each head's
+credits to the running tally in the handoff and decision log, and come back to him only when the pool nears 15,000.
 1. Image panel -> More Templates -> **Head Extraction**, upload his portrait (the real photo, never a text prompt),
    Generate Image (free).
 2. Hover the result -> cube icon = **multi-view** (free) -> **Multi-View to 3D**.
@@ -52,6 +54,14 @@ bash D:/AflMH/Scripts/make_head.sh <name> <player id> D:/AflMH/Heads/<name>_head
 
 Run it in the background (about 5 minutes). Back up `assets/oval3d/heads/<pid>.glb` and `heads.json` first: it
 overwrites them. Logs and times go to `D:/AflMH/Work/<name>/` (`times.txt`, `1_clean.log` ... `7_look.log`).
+
+The head it writes (`assets/oval3d/heads/<pid>.glb` and `<pid>_<pid>_tex.jpg`) is a conformed MetaHuman head, so it
+never goes in this public repo (CLAUDE.md, docs/EPIC_ASSETS.md). To land a new or remade head, publish it to the
+private repo and commit only the pin and the ignore line (the script adds the paths to `assets/oval3d/.gitignore`):
+```
+bash tools/epic_assets.sh publish "Row 202 2d: <name> head" assets/oval3d/heads/<pid>.glb assets/oval3d/heads/<pid>_<pid>_tex.jpg
+git add tools/epic_assets.lock assets/oval3d/.gitignore
+```
 
 What each step does, and the line you must read:
 
@@ -78,7 +88,9 @@ What each step does, and the line you must read:
 ## Step 4: in game, then the film
 
 0. Director: "always use upto date assets and lighting/shaders, otherwise we are iterating in the dark". Before every
-   film: `git fetch` and merge origin/main into the branch (guernseys, grounds, lighting), keeping the local TEMP edits.
+   film: `git fetch` and merge origin/main into the branch (guernseys, grounds, lighting), keeping the local TEMP edits:
+   `MERGE_MAIN_OK=1 git merge origin/main` (pr_guard refuses a clean merge of main without it; the film needs main's
+   assets).
    Then `bash tools/epic_assets.sh fetch`: the crowd bodies and injury clips live in the private repo since 28 Nov
    (#2321), so a merge of main deletes them and the crowd fails to draw ("No crowd is drawn" in the log).
 1. `godot --headless --path . --import` after every head rebuild and every merge. Without it Godot films the OLD import of the glb.
@@ -88,7 +100,9 @@ What each step does, and the line you must read:
    OUT=<scratchpad>/<film>; mkdir -p $OUT
    FOLLOW=<pid> GPU_SLOT_OWNER=heads-<name> bash C:/kt/gpu_slot.sh $G --path . --script tools/visual/capture_builds3d.gd -- $OUT match heads > $OUT/log.txt 2>&1
    ```
-   The log must say `FOLLOW <pid>` and `SHOT ... done`.
+   The log must say `FOLLOW <pid>` and `SHOT ... done`. Run in the foreground within 5 minutes; a background or
+   longer Godot run needs the director's go, as `GO="<the director's exact words>"` at the start of the command
+   (rule_guard, docs/RULE_ENFORCEMENT_HOOKS.md).
 3. Make the mp4 with `bash D:/AflMH/Scripts/mkmp4.sh <film dir> <out.mp4>` (three views side by side, 30 fps, real speed).
 4. Look at every frame yourself, running and standing still: does the head belong to the body, any line at the
    jaw or neck, hair reads as hair, nothing floating or clipping. Fix the class of fault and refilm before sending.
@@ -105,7 +119,8 @@ Director: "add a final step which will improve the Skill with new learnings". Be
    number (add this head's numbers beside Chandler's when they help the next session judge a log).
 4. Keep it current-state only: replace stale lines, never append a diary. Only proven lessons, never a new rule or
    fix the director hasn't OK'd.
-5. Commit the Skill on its own (`Row 202 2d: afl-head-pipeline skill, <what you learnt>`) and push.
+5. Commit the Skill on its own branch (`Row 202 2d: afl-head-pipeline skill, <what you learnt>`), push, open its PR
+   and turn on auto-merge (afl-team-pr).
 
 ## Known faults and where they come from
 
@@ -125,5 +140,6 @@ Director: "add a final step which will improve the Skill with new learnings". Be
 
 ## Never commit
 
-Media, `.import` noise, stray `.uid`, the handoff, `wrap_head.py`, the TEMP edits (`capture_builds3d.gd`
+The head files `assets/oval3d/heads/<pid>.glb` and `<pid>_<pid>_tex.jpg` (MetaHuman-derived: publish them with
+`tools/epic_assets.sh publish`, Step 2), media, `.import` noise, stray `.uid`, the handoff, `wrap_head.py`, the TEMP edits (`capture_builds3d.gd`
 FOLLOW/CLIP/SUN_ANGLE/SHADOW_DIST, `Oval3D.gd` HEAD_SSS) or a TEMP `socket.json`. Python edits use `newline=''`.

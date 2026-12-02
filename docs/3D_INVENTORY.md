@@ -9,7 +9,7 @@ No background scene is in a match yet.
 
 Big files that git cannot hold (scene_bg.glb, scene.blend, over 100 MB) are copied to
 `C:/Users/DANTE/Documents/AFL3D_archive/<ground>_bg/` on the PC (6.8 GB). Each `.claude/review/<ground>_bg/`
-folder has a `MANIFEST.txt` with the md5 of every big file left behind. Session notes: [handoffs/](handoffs/README.md).
+folder has a `MANIFEST.txt` with the md5 of every big file left behind. Session notes: [handoffs/](archive/handoffs/README.md).
 
 **`.claude/review/` moved out of this repo on 2026-11-26.** Every path below under `.claude/review/` is now in the
 private repo `aussierulesdynasties/afl-review-archive`, at the same path: clone it and copy (or link) its
@@ -72,7 +72,7 @@ private repo `aussierulesdynasties/afl-review-archive`, at the same path: clone 
 - Background scenes for 8 grounds lived only in session scratchpads; now copied to `.claude/review/<g>_bg` (this PR) and the archive folder.
 - MCG model textures: `tools/grounds/mcg/model/tex` is git-ignored, and `build.py` / `ship_mcg.py` need it to rebuild
   `mcg.glb`. The full set (141 files, 126,555,198 bytes: hand-painted PNGs plus tiles.json, wallcols.json,
-  winspans.json) is in `C:/Users/DANTE/Documents/AFL3D_archive/mcg_tex/`; copy it into `model/tex` before a build.
+  winspans.json) is in `C:/Users/DANTE/Documents/AFL3D_archive/mcg_tex/` (private archive, this PC only); copy it into `model/tex` before a build.
 - Texture work in progress (Adelaide es2, GMHBA tex2, Optus roof 11 and h50 build): `.claude/review/texture_wip`.
 - Stadium lead gate boards: `.claude/review/stadium_lead_gates`.
 - Player heads WIP: PR #1967. Large local data stays on the PC: `D:/AflMH` and the session scratchpad (21.6 GB).

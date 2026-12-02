@@ -33,8 +33,8 @@ the Selection screen.
 Captured offscreen at 390 wide, dark mode, a fresh Melbourne career in 2027 (Lockdown unit
 is on). The synergy line sits in the auto-pick panel with the Synergies button beside it.
 
-![Selection, dark, 390](synergy_ui/dark_selection.png)
+![Selection, dark, 390](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/synergy_ui/dark_selection.png)
 
 The Synergies sheet (the button opened):
 
-![Synergy sheet, dark, 390](synergy_ui/dark_guide.png)
+![Synergy sheet, dark, 390](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/synergy_ui/dark_guide.png)

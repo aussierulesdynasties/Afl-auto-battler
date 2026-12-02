@@ -3,7 +3,7 @@ import pathlib
 import tempfile
 import unittest
 
-from ci_shards import ROOT, discover, selected_layout
+from ci_shards import ROOT, _entry, discover, needs_3d, selected_layout
 from select_suites import SMOKE, select
 
 
@@ -163,6 +163,31 @@ class RealRepoTests(unittest.TestCase):
         self.assertIn('if [ "${{ github.event_name }}" = workflow_dispatch ]; then files="$PRETEND"', text)
         self.assertIn('if [ -n "$files" ]; then', text)
         self.assertIn("needs.plan.outputs.partial != 'true'", text)  # a partial run never lets main skip its shards
+
+    def test_every_listed_3d_suite_exists(self):
+        self.assertTrue(needs_3d() <= set(discover()), needs_3d() - set(discover()))
+
+
+class EpicFlagTests(unittest.TestCase):
+    """Only a shard that runs a suite in tools/ci_needs_3d.txt fetches the private 3D files."""
+
+    def test_a_shard_is_flagged_only_when_it_holds_a_listed_suite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/ci_needs_3d.txt").write_text("# comment line\norbit  # skips without the model\n")
+            self.assertEqual(needs_3d(root), {"orbit"})
+            self.assertTrue(_entry("1", ["draft", "orbit"], root)["epic"])
+            self.assertFalse(_entry("2", ["draft", "scroll"], root)["epic"])
+
+    def test_no_list_means_no_shard_fetches(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(needs_3d(pathlib.Path(tmp)), set())
+            self.assertFalse(_entry("1", ["orbit"], pathlib.Path(tmp))["epic"])
+
+    def test_the_workflow_fetches_only_on_flagged_shards(self):
+        text = (ROOT / ".github/workflows/tests.yml").read_text()
+        self.assertIn("if: matrix.epic", text)
 
 
 if __name__ == "__main__":

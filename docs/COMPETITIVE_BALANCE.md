@@ -1,5 +1,7 @@
 # Competitive balance (2026-10-04)
 
+_Snapshot of 2026-10-04: historical, not a work list. Open work is in docs/TODO.md; the design bible wins where this disagrees._
+
 The phone playtest (ROADMAP 9.1) won three premierships in a row while barely
 touching training or list management. The first pass (§1-6) asked **why**
 before changing any number, then fixed the one cause the evidence pinned
@@ -428,7 +430,7 @@ together on the scouted board (8 seeds, 18 clubs), 0-4 put a human drafting
 off his board about 12th of 18 by list strength (14th for a looser drafter),
 against about 8th with #222 alone. The director kept 1-5; the 0-4 variant
 stays in the draft experiment as tooling. Evidence:
-[DRAFT_EDGE_EVIDENCE_2026-10-06.md](DRAFT_EDGE_EVIDENCE_2026-10-06.md).
+[DRAFT_EDGE_EVIDENCE_2026-10-06.md](archive/DRAFT_EDGE_EVIDENCE_2026-10-06.md).
 
 ## 11. Trades (changed)
 

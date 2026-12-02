@@ -1,9 +1,10 @@
 # Marvel Stadium handoff (1 Dec 2026, updated 21:00 AEDT)
 
-Latest: the person plans to archive the project ("get everything finished, dont start new tasks"). Final state is OPEN_ITEMS.md section G. pc16 (archive .claude/review/marvel/lighting/pc16/, commit b8e516a) checked head 4e4f7838a; the last push (night fill halfway, neutral overcast, NewQuay quay wall, side-on cow, assets pin 9077d072) is not PC-checked: run pc17 first.
+Latest: the person plans to archive the project ("get everything finished, dont start new tasks"). Final state is [MARVEL_OPEN_ITEMS.md](MARVEL_OPEN_ITEMS.md) section G. pc16 (archive .claude/review/marvel/lighting/pc16/, commit b8e516a) checked head 4e4f7838a; the last push (night fill halfway, neutral overcast, NewQuay quay wall, side-on cow, assets pin 9077d072) is not PC-checked: run pc17 first.
 
 For the next Claude account picking up "Finish Marvel Stadium completely" cold. Read this, then
-`OPEN_ITEMS.md` (the to-do, sections A-F) and `LIGHTING_REVIEW.md` in this folder.
+[MARVEL_OPEN_ITEMS.md](MARVEL_OPEN_ITEMS.md) in this folder (the to-do, sections A-G), and `LIGHTING_REVIEW.md`
+in the project files folder `marvel-complete/` (not in this repo).
 
 ## 1. The person's orders and rules (in force)
 
@@ -61,7 +62,7 @@ For the next Claude account picking up "Finish Marvel Stadium completely" cold. 
   `.claude/review/marvel/lighting/pc15/` (48 grid frames, 3 city, 21 spots, pc14-vs-pc15 board, 11 zooms).
   Next check is pc16, on the pushed head, to verify the 22 m window fix, the hook, haze and night fill.
 
-## 4. Open items with the exact next step (full table in OPEN_ITEMS.md)
+## 4. Open items with the exact next step (full table in MARVEL_OPEN_ITEMS.md)
 
 1. **pc16** on the new head: confirm the cow/bench/tree no longer light at dusk/night (fault A), hook under the
    roof edge, wet air views, night facades not green.
@@ -89,7 +90,7 @@ For the next Claude account picking up "Finish Marvel Stadium completely" cold. 
     refs/gate5); **F3** navy face lamp unlit at night (check the photo).
 12. **D2** whole-ground PC colour check, then **before/after boards** for the person, then D5 (their sign-off).
 
-## 5. The person's references (all in `refs/` here)
+## 5. The person's references (all in `refs/` in the project files folder `marvel-complete/`, not in this repo)
 
 - `gate7_navy/sv2019_navy_face.png`, `sv2019_jun_gate7_spiral_mural.png`: the navy face west of Gate 7 (Gate 8's
   block L), coil hook top just under the roof edge.
