@@ -461,9 +461,23 @@ static func part_level(points: float, need: int) -> float:
 
 
 ## {synergy: level 0-1} for a side's on-ground players.
-static func levels(ground: Array) -> Dictionary:
+## `cache`: a match's own {"id|role": tiers} (MatchSim), as a man's DNA changes in a
+## match only with his role; with no cache, or a man with no id, worked out afresh.
+static func levels(ground: Array, cache: Variant = null) -> Dictionary:
 	var wild := wildcards(ground)
 	var out := {}
+	# Each man's DNA worked out once per call, not once per synergy need (row 217: the
+	# check ran FootballDNA.of ~168 times a call, 2.4x slower seasons since #2372).
+	var tiers := []
+	for p in ground:
+		var id := str(p.get("id", ""))
+		if id == "" or cache == null:
+			tiers.append(_tiers_first(p))
+			continue
+		var ck := "%s|%s" % [id, str(p.get("role", ""))]
+		if not cache.has(ck):
+			cache[ck] = _tiers_first(p)
+		tiers.append(cache[ck])
 	for key in SYNERGIES:
 		var s: Dictionary = SYNERGIES[key]
 		var line := str(s["line"])
@@ -471,10 +485,11 @@ static func levels(ground: Array) -> Dictionary:
 		var holders := {}
 		for t in s["needs"]:
 			var pts := 0.0
-			for p in ground:
+			for i in ground.size():
+				var p: Dictionary = ground[i]
 				if line != "" and str(p.get("role", "")) != line:
 					continue
-				var tr := tier(p, str(t))
+				var tr := int((tiers[i] as Dictionary).get(str(t), 0))
 				if tr > 0:
 					pts += float(FootballDNA.points(tr))
 					holders[str(p.get("id", str(holders.size())))] = true
@@ -486,6 +501,20 @@ static func levels(ground: Array) -> Dictionary:
 			level = 0.0
 		if level > 0.0:
 			out[key] = level
+	return out
+
+
+## {key: tier} as tier() reads each key: an audit's fixed traits at Hall of Fame, else
+## the first entry of FootballDNA.of for that key (FootballDNA.tier; tiers_of keeps the last).
+static func _tiers_first(p: Dictionary) -> Dictionary:
+	var out := {}
+	if p.has("traits_fixed"):
+		for k in p["traits_fixed"]:
+			out[str(k)] = FootballDNA.HALL_OF_FAME
+		return out
+	for g in FootballDNA.of(p):
+		if not out.has(str(g[0])):
+			out[str(g[0])] = int(g[1])
 	return out
 
 

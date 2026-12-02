@@ -6835,8 +6835,12 @@ var synergy_chains := [{}, {}]
 var _q4_legs := [[0.0, 0], [0.0, 0]]
 
 
+## Each man's DNA tiers this match, by "id|role" (Traits.levels; row 217 speed).
+var _syn_tiers := {}
+
+
 func _refresh_synergies(side: int, feed := true) -> void:
-	var lv := Traits.levels((squads[side] as Squad).ground)
+	var lv := Traits.levels((squads[side] as Squad).ground, _syn_tiers)
 	var now := []
 	for key in Traits.SYNERGIES:
 		if lv.has(key):
