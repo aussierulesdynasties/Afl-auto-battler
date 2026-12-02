@@ -12,17 +12,17 @@
 # balance, league_balance and calibration are planned last because most pull
 # requests skip them.
 # --- plan ---
-# From main run 46866965288 (2026-12-02), 155 suites, by tools/plan_ci_shards.py --shards 12.
-# Pull-request suite seconds per shard: 887 887 885 887 886 887 886 885 885 885 886 884
-1: career_ui_2 ai career matchday legacy_start_2020 awards_count coach_effects legacy_lore newsfront era_football
-2: career_ui stats break_talks ui_motion match_visual clublink league_news promises namelink year_events state_leagues_gamedb mid_intercepts
-3: club intake_ui first_visit_intro awards back_nav match_game plays_like midseason_draft text_size back_carries goal_run_moves remembered state_leagues_data league_balance
-4: matchup papers own_prospect form_marks merger_cut match_motion league_stories international chronology coaches relations_ui family ratings
-5: decision_scenes medical_panel score_clock expansion_2 pressure list_turnover selection rival_read assets relations_wiring nameink international_tap attributes
-6: expansion_package season_rules load_flair plan_know premade_history coach_arcs matchday_breaks legacy_2000 career_highs real_fixture key_duels bonds orbit
-7: match_story rowgap era_money coach_of_year draft contracts preseason save_release fitness ground_seats combine_screen potential scouting_list
-8: era_rules ambitions crowd onboarding_walk injuries legacy_2000_long save league player_condition calls gather_round kick_range contrast balance
-9: training recruit_undo nav_economy expansion_3 dataset legacy_2010_long story coach_market team_familiarity sir_doug_round second_tier temperament international_dealt
-10: almanac factions intake workload scroll legacy_players tipping roles weekly_checklist opinion career_tale traitlink set_shots
-11: club_decks achievements picture_truth rookie_list expansion legacy_2020_long story_culture keyboard match_flow premiership planpane coach_pathway council
-12: legacy_2010 practice trainrep draft_ui finals legacy_rollover match_marks predraft_card big_call milestones archetypes weather_look player_looks calibration
+# From main run 46885406900 (2026-12-03), 155 suites, by tools/plan_ci_shards.py --shards 12.
+# Pull-request suite seconds per shard: 911 911 906 911 907 906 907 906 906 907 907 906
+1: career_ui_2 ai roles legacy_rollover selection chronology goal_run_moves ground_seats gather_round scouting_list international_dealt
+2: career_ui rookie_list dataset plays_like legacy_2010_long story league_news relations_wiring coach_effects nameink bonds contrast
+3: club nav_economy first_visit_intro form_marks pressure legacy_players tipping big_call coaches planpane remembered council league_balance
+4: match_story picture_truth season_rules load_flair draft legacy_2020_long story_culture midseason_draft rival_read back_carries archetypes coach_pathway player_looks
+5: matchup recruit_undo stats draft_ui break_talks contracts match_visual fitness text_size namelink second_tier mid_intercepts orbit
+6: crowd papers legacy_2010 plan_know match_marks merger_cut matchday international weekly_checklist sir_doug_round premiership state_leagues_gamedb set_shots balance
+7: expansion_package factions achievements workload premade_history finals matchday_breaks predraft_card keyboard awards_count traitlink family newsfront
+8: intake ambitions expansion_2 expansion awards league preseason legacy_2000 promises team_familiarity calls temperament state_leagues_data calibration
+9: era_rules intake_ui practice onboarding_walk scroll back_nav list_turnover save_release real_fixture career_tale combine_screen potential attributes
+10: decision_scenes coach_of_year era_money trainrep injuries career match_game league_stories assets year_events legacy_lore era_football ratings
+11: training rowgap medical_panel own_prospect legacy_start_2020 legacy_2000_long save player_condition coach_market career_highs opinion key_duels weather_look
+12: almanac expansion_3 club_decks score_clock ui_motion coach_arcs match_motion clublink match_flow milestones relations_ui international_tap kick_range
