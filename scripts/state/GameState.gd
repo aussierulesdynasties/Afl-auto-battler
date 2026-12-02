@@ -3400,8 +3400,9 @@ func _fill_short_lists() -> void:
 			continue
 		# Your club never signs back a player the challenge bars (Rebuild's
 		# three), as on any signing of yours.
-		var pool := free_agents.filter(func(q): return not bool(q.get("retired", false))
-				and (str(code) != my_club or Challenge.block_reason(self, q) == ""))
+		var pool := free_agents.filter(func(q):
+				return (not bool(q.get("retired", false))
+						and (str(code) != my_club or Challenge.block_reason(self, q) == "")))
 		pool.sort_custom(func(a, b):
 			if int(Rating.ovr(a, 0)) != int(Rating.ovr(b, 0)):
 				return int(Rating.ovr(a, 0)) > int(Rating.ovr(b, 0))
