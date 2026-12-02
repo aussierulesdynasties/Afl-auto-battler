@@ -87,7 +87,9 @@ const TEAM_BOOKKEEPING_PREFIXES := ["d50_end_"]
 ## Windows from a local run of Godot 4.7.2 on main at 196187c3 (2026-11-30, same value twice).
 ## Ratings step 6.2 (and its re-measured game-plan anchors) redrew it: Linux from its CI run; Windows
 ## from a local run of Godot 4.7.2 on main at a38548cc (2026-12-01, same value twice).
-const GOLDEN_SEASON := {"Windows": "082aba98f5ccf2b9b81820219553c065", "Linux": "c8e0b6dabd2bd8b1bc7d561cf938b8bc"}
+## No clanger after a goal (row 217, #2448) redrew it: Linux from main's CI run 46707200942; Windows from a
+## local run of Godot 4.7.2 on main at 38bc80d7 (2026-12-02).
+const GOLDEN_SEASON := {"Windows": "bf147abb8c18fb7977b2a85362d10018", "Linux": "835861a753ef97249c373ec8bfd1526d"}
 
 ## A small league standing in for a legacy set until the 1990 files ship:
 ## 42 real players re-dated to a 1989 data season, a 1990 first season, and
