@@ -1219,6 +1219,8 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 		if not blocks.has(key):
 			blocks[key] = []
 		blocks[key].append(i)
+	# One far crown mesh shared by every block.
+	var far_mesh: ArrayMesh = _canopy_far_mesh() if lod else null
 	for key: Vector2i in blocks:
 		var ids: Array = blocks[key]
 		var leaves := MultiMesh.new()
@@ -1230,6 +1232,17 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 		stems.transform_format = MultiMesh.TRANSFORM_3D
 		stems.mesh = trunk
 		stems.instance_count = ids.size()
+		# A ground whose trees fill Google Earth's canopy crown by crown (Bellerive: 13,000) draws a block
+		# whose middle is past TREE_NEAR m in one ball a crown and no trunks, about a sixth of the triangles.
+		# Each far crown is set with its near one: a MultiMesh's buffer reads back empty without a GPU
+		# (headless tests), so it is never copied.
+		var far: MultiMesh = null
+		if lod:
+			far = MultiMesh.new()
+			far.transform_format = MultiMesh.TRANSFORM_3D
+			far.use_colors = true
+			far.mesh = far_mesh
+			far.instance_count = ids.size()
 		for j in ids.size():
 			var i: int = ids[j]
 			var h: float = buf[i + 2 + o]
@@ -1242,14 +1255,16 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 			var crown := h - r * (0.75 if gum else 1.1)
 			var squash := 0.7 if gum else 0.85
 			var shade: float = buf[i + 4 + o]
+			var leaf_xf := Transform3D()
+			var leaf_rgb := Color.WHITE
 			if shade >= 2.0:
 				# A pine or cypress (shade 2 and up, from a ground's measured canopy heights): one tall dark
 				# column from low on the trunk to the top, not a ball on a stick.
 				shade -= 2.0
 				var half := h * 0.42
 				crown = h - half * 0.95
-				leaves.set_instance_transform(j, Transform3D(turn.scaled(Vector3(r, half, r)), at + Vector3(0, crown, 0)))
-				leaves.set_instance_color(j, Color(0.62, 0.72, 0.62) * (0.85 + 0.3 * fposmod(shade * 7.3, 1.0)))
+				leaf_xf = Transform3D(turn.scaled(Vector3(r, half, r)), at + Vector3(0, crown, 0))
+				leaf_rgb = Color(0.62, 0.72, 0.62) * (0.85 + 0.3 * fposmod(shade * 7.3, 1.0))
 			else:
 				var half := r * squash
 				# A tree listed more than four times as tall as its crown is wide (Harbour Esplanade's
@@ -1260,20 +1275,17 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 				if deep:
 					half = maxf(half, 0.5 * (h - clampf(0.25 * h, 2.0, 4.0)))
 					crown = h - half
-				leaves.set_instance_transform(j, Transform3D(turn.scaled(Vector3(r, half, r)), at + Vector3(0, crown, 0)))
+				leaf_xf = Transform3D(turn.scaled(Vector3(r, half, r)), at + Vector3(0, crown, 0))
 				# Eucalypt grey-green to elm green, a little lighter or darker tree to tree.
-				leaves.set_instance_color(j, Color(0.92, 0.95, 0.9).lerp(Color(1.1, 1.08, 0.95), shade) * (0.85 + 0.3 * fposmod(shade * 7.3, 1.0)))
+				leaf_rgb = Color(0.92, 0.95, 0.9).lerp(Color(1.1, 1.08, 0.95), shade) * (0.85 + 0.3 * fposmod(shade * 7.3, 1.0))
+			leaves.set_instance_transform(j, leaf_xf)
+			leaves.set_instance_color(j, leaf_rgb)
+			if far != null:
+				far.set_instance_transform(j, leaf_xf)
+				far.set_instance_color(j, leaf_rgb)
 			stems.set_instance_transform(j, Transform3D(Basis().scaled(Vector3(h, crown, h)), at + Vector3(0, crown * 0.5, 0)))
 		var sets := [[leaves, leaf, "Trees", 0.0, 0.0], [stems, bark, "Trunks", 0.0, 0.0]]
 		if lod:
-			# A ground whose trees fill Google Earth's canopy crown by crown (Bellerive: 13,000) draws a block
-			# whose middle is past TREE_NEAR m in one ball a crown and no trunks, about a sixth of the triangles.
-			var far := MultiMesh.new()
-			far.transform_format = MultiMesh.TRANSFORM_3D
-			far.use_colors = true
-			far.mesh = _canopy_far_mesh()
-			far.instance_count = ids.size()
-			far.buffer = leaves.buffer
 			sets = [[leaves, leaf, "Trees", 0.0, TREE_NEAR], [stems, bark, "Trunks", 0.0, TREE_NEAR],
 					[far, leaf, "TreesFar", TREE_NEAR, 0.0]]
 		for tree_set: Array in sets:
