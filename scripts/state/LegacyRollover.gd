@@ -10,8 +10,11 @@ extends RefCounted
 ## tools/legacy_1990s/build_rollovers.py; entry_attributes.csv, the
 ## established foundation players' 18 attributes, by tools/wheelo/attributes.py.
 
+## Each year's real draft class.
 const CLASSES_CSV := "res://data/legacy/classes.csv"
+## Each new club's real foundation list, by club and year.
 const ENTRY_CSV := "res://data/legacy/entry_lists.csv"
+## The established foundation players' 18 attributes.
 const ENTRY_ATTRIBUTES_CSV := "res://data/legacy/entry_attributes.csv"
 
 ## The Fitzroy merger (director 2026-11-11): "it always happens unless you are
@@ -19,6 +22,7 @@ const ENTRY_ATTRIBUTES_CSV := "res://data/legacy/entry_attributes.csv"
 ## (with a slim chance of the merge going ahead no matter what) / if youre
 ## struggling though, no choice, the merge happens whether you want it to or not".
 const MERGED := "FIT"
+## The club Fitzroy merge into (the Brisbane Bears, later the Lions).
 const MERGED_INTO := "BRL"
 ## Talks open at the start of this season; the merger is settled after it.
 const TALKS_YEAR := 1996
@@ -40,6 +44,8 @@ static func on() -> bool:
 	return GameDB.DATA_SEASON < int(Datasets.get_set(Datasets.DEFAULT).get("data_season", 2026))
 
 
+## Reads the classes, the entry lists and their attributes once, and notes for
+## each man the last off-season a real list took him (_note_later).
 static func _load() -> void:
 	if not _classes.is_empty():
 		return
@@ -66,6 +72,8 @@ static func _load() -> void:
 			_note_later(r, int(str(r.get("year", "0"))) - 1)
 
 
+## Keeps the latest off-season `off` a real list took the man in row `r`, by
+## "first last|dob". A row without a full date of birth is skipped.
 static func _note_later(r: Dictionary, off: int) -> void:
 	var dob := str(r.get("dob", ""))
 	if dob.length() < 10:
@@ -332,6 +340,7 @@ static func _new_player(code: String, year: int, n: int, r: Dictionary) -> Dicti
 # ---------------------------------------------------------------------------
 # Fitzroy and the Brisbane Bears
 # ---------------------------------------------------------------------------
+## gs.legacy made a Dictionary if it is not one, with its "finals" record.
 static func _st(gs) -> Dictionary:
 	if not (gs.legacy is Dictionary):
 		gs.legacy = {}
@@ -566,6 +575,7 @@ static func restore(gs) -> void:
 # ---------------------------------------------------------------------------
 # Fitzroy play on: the Bears' coach picks the name (director, 2026-11-13)
 # ---------------------------------------------------------------------------
+## The Bears or Lions card's id.
 const BRAND_TID := "legacy_brand"
 
 
@@ -613,6 +623,7 @@ static func answered(gs, card: Dictionary, choice: int) -> void:
 # ---------------------------------------------------------------------------
 ## The most a colour is reshaded, in value (0-1) each way.
 const SHADE_MAX := 0.2
+## How much each reshade step moves a colour's value (see separate_colours).
 const SHADE_STEP := 0.02
 
 
@@ -647,6 +658,8 @@ static func kit_gap() -> float:
 			PitchView.with_trim(MERGED_INTO, GameDB.club_guernsey(MERGED_INTO)))
 
 
+## The first three of `cols` as primary, secondary and accent with their value
+## moved by `by` (kept between 0 and 1); hue and saturation unchanged.
 static func _shaded(cols: Array, by: float) -> Dictionary:
 	var out := {}
 	var keys := ["primary", "secondary", "accent"]
@@ -656,6 +669,7 @@ static func _shaded(cols: Array, by: float) -> Dictionary:
 	return out
 
 
+## `names` joined as "A, B and C".
 static func _and(names: Array) -> String:
 	if names.size() <= 1:
 		return "".join(names)
@@ -712,11 +726,15 @@ const CANON := [
 	{"id": "rioli_home", "kind": "retire", "first": "Cyril", "last": "Rioli", "dob": "1989-07-14", "year": 2019,
 		"pitch": "retiring early to go home to Darwin, to family"},
 ]
+## A story breaks from this round of the season before it (the round index, counted from 0).
 const CANON_ROUND := 18
+## The canon story card's id.
 const CANON_TID := "legacy_canon"
 ## Try to keep him: the chance he stays, and what a move's keeping deal costs.
 const KEEP_PCT := 50
+## How much more than his asking price the keeping deal pays, in percent.
 const KEEP_RAISE_PCT := 50
+## The keeping deal's length in seasons.
 const KEEP_YEARS := 4
 ## Keeping a trade story fails: the chance he insists on his real club
 ## ("Half the time").
@@ -728,6 +746,7 @@ const STATE_WORDS := {
 	"NSW": ["New South Wales", "New South Wales"], "TAS": ["Tasmania", "Tasmanian"]}
 
 
+## The CANON entry with id `id`, or {}.
 static func canon(id: String) -> Dictionary:
 	for m in CANON:
 		if str(m["id"]) == id:
@@ -735,6 +754,7 @@ static func canon(id: String) -> Dictionary:
 	return {}
 
 
+## The canon stories' record in gs.legacy, created empty the first time.
 static func _canon_st(gs) -> Dictionary:
 	var st := _st(gs)
 	if not st.has("canon"):
@@ -751,6 +771,7 @@ static func canon_find(gs, m: Dictionary) -> Dictionary:
 	return {}
 
 
+## True when `p` is the story's man: same real name, and the same date of birth when `p` has one.
 static func _is_him(m: Dictionary, p: Dictionary) -> bool:
 	if str(p.get("real_name", "")) != "%s %s" % [str(m["first"]), str(m["last"])]:
 		return false
@@ -773,6 +794,7 @@ static func keep_fits(gs, club: String, p: Dictionary) -> bool:
 	return keep_salary(p) + Contracts.payroll(rest) <= int(gs._keep_cap(club, list))
 
 
+## Puts `p` on the keeping deal: keep_salary for KEEP_YEARS seasons.
 static func _keep_deal(p: Dictionary) -> void:
 	p["salary"] = keep_salary(p)
 	p["contract_years"] = KEEP_YEARS
@@ -799,6 +821,7 @@ static func _keep_rolls(gs, m: Dictionary, e: Dictionary) -> void:
 
 
 # --- What he asks for ---------------------------------------------------------
+## The state of the club the story's man went to (TradeRequests.CLUB_STATES), or "".
 static func _asked_state(m: Dictionary) -> String:
 	return str(TradeRequests.CLUB_STATES.get(str(m["to"]), ""))
 
@@ -853,6 +876,7 @@ static func _insist_club(gs, m: Dictionary, from: String) -> String:
 	return to
 
 
+## What the story's man asks for, in words ("a trade to Victoria").
 static func _ask_words(m: Dictionary) -> String:
 	match str(m.get("asks", "")):
 		"state":
@@ -864,6 +888,7 @@ static func _ask_words(m: Dictionary) -> String:
 	return "a trade"
 
 
+## The clubs his request points to, in words ("the Victorian clubs").
 static func _clubs_words(m: Dictionary) -> String:
 	match str(m.get("asks", "")):
 		"state":
@@ -875,6 +900,7 @@ static func _clubs_words(m: Dictionary) -> String:
 	return "the other clubs"
 
 
+## `s` with its first letter in upper case.
 static func _cap(s: String) -> String:
 	return s.substr(0, 1).to_upper() + s.substr(1)
 

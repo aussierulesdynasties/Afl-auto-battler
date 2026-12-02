@@ -20,11 +20,14 @@ extends RefCounted
 ##    form like anyone's.
 ## Left unanswered, he is let go as before (_real_delistings, _fa_close_plan).
 
+## The first card's id: ask him to retire, delist him or re-sign him.
 const TID := "career_end"
+## The second card's id, dealt when he refuses to retire: delist him or re-sign him.
 const TID_AFTER := "career_end_refused"
 ## Points the rest of the list's morale drops when he is asked to retire and
 ## agrees, and when he is delisted.
 const RETIRE_MORALE := -2
+## Points the rest of the list's morale drops when he is delisted (see RETIRE_MORALE).
 const DELIST_MORALE := -4
 
 
@@ -62,6 +65,7 @@ static func week(gs) -> void:
 		gs.week_events.append(card(gs, p))
 
 
+## The player's shown name.
 static func _who(p: Dictionary) -> String:
 	return GameDB.player_display_name(p)
 
@@ -84,10 +88,13 @@ static func _seasons_left(p: Dictionary) -> int:
 	return maxi(0, int(p.get("real_end_years", p.get("contract_years", 1))) - 1)
 
 
+## The dead money a delisting leaves: his salary times the seasons left after
+## this one times ListStings.RELEASE_DEAD_SHARE, rounded.
 static func _dead(p: Dictionary) -> int:
 	return int(round(float(p.get("salary", 0)) * _seasons_left(p) * ListStings.RELEASE_DEAD_SHARE))
 
 
+## The "Re-sign him for a year" option, with his asking price in its rule. No effects listed.
 static func _resign_option(p: Dictionary) -> Dictionary:
 	var who := _who(p)
 	return {"label": "Re-sign him for a year", "effects": [],
@@ -96,6 +103,7 @@ static func _resign_option(p: Dictionary) -> Dictionary:
 		"result": ""}
 
 
+## The "Delist him" option, its rule from _delist_rule. No effects listed.
 static func _delist_option(p: Dictionary) -> Dictionary:
 	return {"label": "Delist him", "effects": [], "rule": _delist_rule(p), "result": ""}
 
@@ -189,6 +197,7 @@ static func answered(gs, c: Dictionary, choice: int) -> String:
 	return ""
 
 
+## Adds `d` to the morale of everyone on your list except `p` (ClubLife.add_morale).
 static func _list_morale(gs, p: Dictionary, d: int) -> void:
 	for q in gs.my_list:
 		if q != p:

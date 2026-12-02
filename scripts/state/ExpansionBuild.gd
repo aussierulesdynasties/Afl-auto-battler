@@ -91,10 +91,14 @@ static func waiting_picks_clubs(gs, year: int) -> Array:
 	return out
 
 
+## True when club `code`'s first picks were put back a year (its "first_picks_in" is set).
 static func _picks_waited(gs, code: String) -> bool:
 	return int((gs.expansion.get(code, {}) as Dictionary).get("first_picks_in", 0)) > 0
 
 
+## "TAS" when `p` is a Tasmanian who falls to the Tasmanian academy this year:
+## from the draft the year before the club enters, for Expansion.ACADEMY_DRAFTS
+## drafts, after the first only while the club has its package. "" otherwise.
 static func academy_club(gs, p: Dictionary) -> String:
 	if str(p.get("state", "")) != "TAS":
 		return ""
@@ -105,10 +109,12 @@ static func academy_club(gs, p: Dictionary) -> String:
 	return "TAS" if has_package(gs, "TAS") or year == first - 1 else ""
 
 
+## True when club `code` has the expansion package and its concessions apply.
 static func has_package(gs, code: String) -> bool:
 	return bool((gs.expansion.get(code, {}) as Dictionary).get("package", false)) and concessions(code)
 
 
+## Club `code`'s expansion record in gs.expansion, created empty the first time it is asked for.
 static func state(gs, code: String) -> Dictionary:
 	if not gs.expansion.has(code):
 		gs.expansion[code] = {"package": concessions(code), "list": [], "approached": [], "targets": [],
@@ -159,6 +165,7 @@ static func week(gs) -> void:
 			approach(gs, code, true)
 
 
+## True when the record shows approaches made in `year`.
 static func _approached(st: Dictionary, year: int) -> bool:
 	for y in st.get("approached", []):
 		if int(y) == year:
@@ -211,6 +218,7 @@ static func approach(gs, code: String, include_coach: bool) -> void:
 	gs.mark_dirty()
 
 
+## Sort order for targets: higher rating first, then younger, then by id.
 static func _better(a: Dictionary, b: Dictionary) -> bool:
 	if int(Rating.ovr(a)) != int(Rating.ovr(b)):
 		return int(Rating.ovr(a)) > int(Rating.ovr(b))
@@ -257,6 +265,9 @@ static func leaves_if_matched(gs, p: Dictionary, club: String, bars: Dictionary)
 	return Contracts.prefers(p, there, here)
 
 
+## True when `p` could be signed away: out of contract after this season, not
+## re-signed, under Expansion.TARGET_MAX_AGE, not retiring, and not delisted by
+## his real club this year.
 static func _available(gs, p: Dictionary) -> bool:
 	return int(p.get("contract_years", 1)) <= 1 and not bool(p.get("resigned", false)) \
 			and float(p.get("age", 25.0)) < Expansion.TARGET_MAX_AGE and not gs.retiring_now(p) \
@@ -408,6 +419,12 @@ static func resolve(gs) -> void:
 	gs.mark_dirty()
 
 
+## Settles one approach `t` for club `code`. He stays when he is gone,
+## unavailable, his club's list is at the minimum, the signings or senior spots
+## are full, his club would keep him, or he would be depth at the new club. A
+## story's man always goes. Otherwise he joins: off his club's list, compensation
+## marked, the release and signing logged, the departure recorded, signed on his
+## terms, and news filed for your club's man or a good one. Sets t["status"].
 static func _settle(gs, code: String, st: Dictionary, t: Dictionary) -> void:
 	var club := str(t["club"])
 	var list: Array = gs.season.lists.get(club, [])
@@ -796,6 +813,7 @@ static func _signing_salaries(gs, code: String, fa := false) -> int:
 	return total
 
 
+## True for a created club (Club Forge).
 static func _forged(code: String) -> bool:
 	return bool((GameDB.clubs.get(code, {}) as Dictionary).get("custom", false))
 
@@ -857,6 +875,8 @@ static func relief(gs, code: String) -> int:
 	return next + (_relief_in(gs, code, year + 1, true) if _forged(code) else 0)
 
 
+## Club `code`'s sign-on money relief for `year` (free agency's when `fa`): the
+## saved figure, or for a save without one, worked out (none in its first two seasons).
 static func _season_relief(gs, code: String, year: int, fa: bool) -> int:
 	var paid: Dictionary = gs.expansion[code].get("fa_relief" if fa else "relief", {})
 	if not paid.has(str(year)):

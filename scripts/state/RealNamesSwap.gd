@@ -44,6 +44,8 @@ static func names_in(v, pool: Array = []) -> Dictionary:
 	return out
 
 
+## Walks saved data: notes every player's alias and real name (_note) and marks
+## the names already owned, an invented chairman's or journalist's included.
 static func _collect(v, found: Dictionary, taken: Dictionary, seen: Dictionary) -> void:
 	if v is Dictionary:
 		if v.has("generic_name"):
@@ -64,6 +66,10 @@ static func _collect(v, found: Dictionary, taken: Dictionary, seen: Dictionary) 
 				_collect(x, found, taken, seen)
 
 
+## Notes one player: his id as seen, his real name as taken, and his alias to
+## swap to it. A generated relative of a real player takes the family's real
+## surname; another generated player keeps his name. An alias that maps to two
+## real names maps to "" (not swapped).
 static func _note(p: Dictionary, found: Dictionary, taken: Dictionary, seen: Dictionary) -> void:
 	var alias := str(p.get("generic_name", "")).strip_edges()
 	var real := str(p.get("real_name", "")).strip_edges()
@@ -84,6 +90,7 @@ static func _note(p: Dictionary, found: Dictionary, taken: Dictionary, seen: Dic
 	found[alias] = real if str(found.get(alias, real)) == real else ""
 
 
+## The alias to real name pairs grouped by the alias's first word.
 static func _by_first(names: Dictionary) -> Dictionary:
 	var by := {}
 	for alias in names:
@@ -94,12 +101,15 @@ static func _by_first(names: Dictionary) -> Dictionary:
 	return by
 
 
+## A RegEx that finds each capitalised word, where a name could start.
 static func _finder() -> RegEx:
 	var re := RegEx.new()
 	re.compile("\\p{Lu}[\\p{L}'’-]*")
 	return re
 
 
+## Swaps aliases for real names in every string through `v`, in place, leaving
+## a player's own generic_name and name alone. Returns how many strings changed.
 static func _walk(v, by: Dictionary, re: RegEx) -> int:
 	var n := 0
 	if v is Dictionary:
@@ -138,6 +148,7 @@ static func _walk(v, by: Dictionary, re: RegEx) -> int:
 	return n
 
 
+## swap() on every string in `a`.
 static func _swap_all(a: PackedStringArray, by: Dictionary, re: RegEx) -> PackedStringArray:
 	var out := PackedStringArray()
 	for s in a:
@@ -171,5 +182,6 @@ static func swap(s: String, by: Dictionary, re: RegEx) -> String:
 	return out + s.substr(at)
 
 
+## True for a letter (A to Z, a to z, or any code point from 192 up).
 static func _is_letter(c: int) -> bool:
 	return (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c >= 192

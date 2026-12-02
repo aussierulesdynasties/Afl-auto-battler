@@ -6,13 +6,16 @@ extends RefCounted
 ## returns at once and writes nothing.
 ## `gs` is GameState; its state lives in gs.coach_arcs.
 
+## The news kind every arc line is filed under.
 const NEWS_KIND := "coach_arc"
 
 
+## True when the career has a club (arcs need one).
 static func on(gs) -> bool:
 	return str(gs.my_club) != ""
 
 
+## gs.coach_arcs made a Dictionary if it is not one, with every part CoachArcs needs (CoachArcs.ensure).
 static func _st(gs) -> Dictionary:
 	if not (gs.coach_arcs is Dictionary):
 		gs.coach_arcs = {}
@@ -22,6 +25,10 @@ static func _st(gs) -> Dictionary:
 # ---------------------------------------------------------------------------
 # The season's start: the coach's record, endings, season triggers
 # ---------------------------------------------------------------------------
+## The season's start for the arcs: counts last season into the coach's
+## record, refreshes the people, resets the year's counts, ends any arc whose
+## ending is due (an arc that runs on files its season line as news), then
+## starts the arcs whose season triggers hold. Writes gs.coach_arcs and adds news.
 static func season_start(gs) -> void:
 	if not on(gs) or gs.season == null:
 		return
@@ -89,6 +96,8 @@ static func _people(gs, st: Dictionary) -> void:
 		people["journalist"] = writer if writer != "" else _gen_name(int(gs.career_seed), "journalist")
 
 
+## A made-up full name for a role (`what`), the same every time for the same
+## seed and role: a coach first name and a fictional surname.
 static func _gen_name(seed: int, what: String) -> String:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("arcname|%d|%s" % [seed, what])
@@ -99,6 +108,11 @@ static func _gen_name(seed: int, what: String) -> String:
 # ---------------------------------------------------------------------------
 # The week: endings for players who left, weekly triggers, one due beat
 # ---------------------------------------------------------------------------
+## The week for the arcs: ends player arcs whose player has gone, records a
+## reunion, starts at most one new arc (none in the season a coach moved or
+## while a move is pending, none in the rollover's first pick), then puts the
+## one due arc beat on the Hub, keeping at most one deck card beside it in
+## gs.week_events.
 static func week(gs) -> void:
 	if not on(gs) or gs.season == null:
 		return
@@ -136,6 +150,8 @@ static func week(gs) -> void:
 	gs.week_events.append(card)
 
 
+## The first due arc beat as a card, active arcs taken from the longest since
+## their last beat. A skipped beat is logged. {} when none is due.
 static func _due_card(gs, st: Dictionary, defs: Array, ctx: Dictionary) -> Dictionary:
 	var w: int = gs.story_week()
 	var year := int(gs.season_year)
@@ -161,6 +177,9 @@ static func _due_card(gs, st: Dictionary, defs: Array, ctx: Dictionary) -> Dicti
 	return {}
 
 
+## Builds the card for arc beat `b`, seeded by the career, year, week and beat.
+## Its subject is the arc's player, a player chosen by the beat's own rule, or
+## the club. {} when the beat needs a player and none fits.
 static func _build(gs, st: Dictionary, def: Dictionary, rec: Dictionary, b: Dictionary, ctx: Dictionary, w: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("arc|%d|%d|%d|%s" % [int(ctx["seed"]), int(ctx["year"]), int(ctx["week"]), str(b["id"])])
@@ -183,6 +202,7 @@ static func _build(gs, st: Dictionary, def: Dictionary, rec: Dictionary, b: Dict
 	return card
 
 
+## The context's facts for the arc's player (rec["who"]), or {} when he is not in it.
 static func _subject_facts(ctx: Dictionary, rec: Dictionary) -> Dictionary:
 	for p in ctx["players"]:
 		if str(p["id"]) == str(rec.get("who", "")):
@@ -254,6 +274,9 @@ static func _rollover_pick(gs, st: Dictionary) -> bool:
 # ---------------------------------------------------------------------------
 # Triggers, from real game state
 # ---------------------------------------------------------------------------
+## Starts each arc that may start and whose trigger holds, logging it and
+## filing its first line as news. During the season at most one starts a week;
+## at the season's start every one that holds starts.
 static func _try_starts(gs, st: Dictionary, defs: Array, ctx: Dictionary, season_start: bool) -> void:
 	var year := int(gs.season_year)
 	for def in defs:
@@ -379,11 +402,13 @@ static func _old_club_mem(gs, st: Dictionary, code: String) -> Dictionary:
 			"former": ClubMoves.former_player(gs, st, code)}
 
 
+## A trigger hit for player `p`: his id and the names and games the arc remembers.
 static func _player_hit(p: Dictionary) -> Dictionary:
 	return {"who": str(p["id"]), "mem": {"name": GameDB.player_display_name(p), "first": str(p.get("first", "")),
 			"games": int(p.get("games", 0))}}
 
 
+## The shown name of the person with id `id`, listed or departed, or "his father" when neither is known.
 static func _person_name(gs, id: String) -> String:
 	var p: Dictionary = gs._find_player(id)
 	if not p.is_empty():
@@ -456,6 +481,9 @@ static func answered(gs, card: Dictionary, choice: int) -> void:
 		_end(gs, st, def, rec, ending, _label(gs))
 
 
+## Counts an answered card into this year's counts: a board card refused (left
+## unanswered with a cost, or answered with a board loss) adds a refusal, a
+## media card answered adds a statement.
 static func _count(st: Dictionary, card: Dictionary, choice: int) -> void:
 	var opts: Array = card.get("options", [])
 	var cat := str(card.get("category", ""))
@@ -471,6 +499,9 @@ static func _count(st: Dictionary, card: Dictionary, choice: int) -> void:
 		st["counts"]["statements"] = int(st["counts"].get("statements", 0)) + 1
 
 
+## Ends an arc: files its ending line as news and in the arc log, sets or moves
+## the board's confidence when the ending says so, records a reunion's year at
+## the old club, and closes the arc (CoachArcs.finish).
 static func _end(gs, st: Dictionary, def: Dictionary, rec: Dictionary, ending: String, label: String) -> void:
 	var e: Dictionary = (def.get("endings", {}) as Dictionary).get(ending, {})
 	var facts := _facts(gs, st, rec, {"club": GameDB.club_name(gs.my_club), "opp": ""})
@@ -493,6 +524,7 @@ static func _end(gs, st: Dictionary, def: Dictionary, rec: Dictionary, ending: S
 	CoachArcs.finish(st, str(def["id"]), ending, int(gs.season_year))
 
 
+## The week's label for the arc log: "Finals", "Pre-season" or "R<week>".
 static func _label(gs) -> String:
 	var ph := ClubStories.phase(gs)
 	var wk := ClubStories.week_in_season(gs)
