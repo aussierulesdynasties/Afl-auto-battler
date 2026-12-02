@@ -325,3 +325,4 @@ What has landed toward each open row of docs/TODO.md and docs/TODO_RULINGS.md, o
 - 217: Merged #2454: Fixtures: seeded 2026 season after no clanger after a goal (row 217, main red).
 - 217: Merged #2457: Row 217: match_visual measures the main camera; the MCG ring on real land.
 - 217: Merged #2460: Row 217: a club's stance ranks its whole list, injured men counted fit.
+- 217: Merged #2461: Row 217: Bellerive's far trees set crown by crown, no buffer copy.
