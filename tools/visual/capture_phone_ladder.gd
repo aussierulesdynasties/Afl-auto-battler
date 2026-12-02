@@ -59,12 +59,20 @@ func _open(key: String) -> void:
 	await _frames(8)
 	if key != "hub":
 		_router.go(key)
-	for i in range(90):
-		var sc := current_scene as CanvasItem
-		if sc == null or sc.modulate.a >= 0.99:
+	# The screen itself, not the one before it or the loading card: wait for its
+	# scene, then for the wipe and the fade to finish.
+	var want := "HubScene" if key == "hub" else "SeasonReviewScene"
+	for i in range(1200):
+		if current_scene != null and current_scene.name == want and (current_scene as CanvasItem).modulate.a >= 0.99:
 			break
 		await process_frame
-	await _frames(12)
+	await _frames(120)
+	# A week's event card is answered later, as a player reading the ladder would.
+	for b in root.find_children("*", "Button", true, false):
+		if (b as Button).text == "Later" and (b as Button).is_visible_in_tree():
+			(b as Button).emit_signal("pressed")
+	await _frames(90)
+	print("CAPTURE: on %s" % current_scene.name)
 
 
 ## Scrolls the page until the ladder's "W-L" heading is on screen, near the top.
