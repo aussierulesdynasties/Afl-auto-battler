@@ -40,6 +40,7 @@ func run() -> void:
 	_t("_test_trade_value")
 	_t("_test_trade_packages_and_needs")
 	_t("_test_phase_cache")
+	_t("_test_phase_counts_the_injured_fit")
 	_t("_test_trade_picks")
 	_t("_test_future_picks")
 	_t("_test_draft_night_trades")
@@ -2054,6 +2055,45 @@ func _test_phase_cache() -> void:
 	_check(same, "A save and load doesn't change any club's phase")
 	GameState.start_next_season()
 	_check(_phases_fresh(), "After the rollover (ageing and development) the phases match a fresh calculation")
+
+
+## Where a rival club stands in its cycle ranks its whole list, everyone
+## counted fit: a premier whose best side is hurt at season's end is not ranked as a
+## seller (director 2026-12-02, "Count them fit"; the 2010 Geelong that traded
+## Matthew Scarlett with Joel Corey out for six weeks). Its match-day strength
+## still loses the injured men.
+func _test_phase_counts_the_injured_fit() -> void:
+	_new_season()
+	var all := GameState._standings()
+	var top := ""
+	for code in all:
+		if str(code) != GameState.my_club and (top == "" or float(all[code][1]) < float(all[top][1])):
+			top = str(code)
+	var rank := float(all[top][1])
+	var strong := GameState.club_strength(top)
+	# The side holds copies of the players (Ratings._for_slot): injure the men
+	# on the list itself.
+	var side: Dictionary = TradeValue.side_of(GameState.season.lists[top])
+	var ids := {}
+	for q in (side["ground"] as Array) + (side["bench"] as Array):
+		ids[str(q["id"])] = true
+	var hurt := []
+	for q in GameState.season.lists[top]:
+		if ids.has(str(q["id"])):
+			hurt.append(q)
+	for p in hurt:
+		p["injury_weeks"] = 6
+	GameState._standings_cache = {}
+	GameState._phase_cache = {}
+	var after := float(GameState._standings()[top][1])
+	var weak := GameState.club_strength(top)
+	for p in hurt:
+		p["injury_weeks"] = 0
+	GameState._standings_cache = {}
+	GameState._phase_cache = {}
+	_check(hurt.size() >= 22 and after == rank,
+			"With its whole best side injured, %s's list still ranks where it did (%.2f, %.2f)" % [top, rank, after])
+	_check(weak < strong, "Its match-day strength loses the injured men (%.1f -> %.1f)" % [strong, weak])
 
 
 ## Draft picks as trade assets: who owns them, what they're worth to whom,
