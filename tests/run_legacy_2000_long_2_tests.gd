@@ -2,6 +2,7 @@ extends SceneTree
 ## godot --headless --path . --script tests/run_legacy_2000_long_2_tests.gd
 ## Part 2 of the 2000 career: loads the 2014 save part 1 (legacy_2000_long) wrote,
 ## so run that suite first (tests/test_legacy_2000_long.gd).
+## Seeded by design: it plays on the career part 1 began with SUITE_SEED 2000.
 ## Run a headless editor import first on a fresh clone to register global classes.
 
 
