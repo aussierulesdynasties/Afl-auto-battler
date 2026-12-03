@@ -58,6 +58,8 @@ until triaged.
 | F-046 | Eight workflows fall back to the admin MERGE_TOKEN for the asset fetch, which only needs to read one private repo | Low | ci | open | intake:document-integrations |
 | F-047 | Three workflows install PyPI packages with no versions pinned | Low | ci | open | intake:document-integrations |
 | F-048 | Oval3D.socket_head reads a HEAD_SSS environment variable marked "TEMP test" that a handoff said never to commit; nothing calls the function | Low | ui/match | open | intake:document-api |
+| F-049 | The Hub's sacked card says "Two seasons short of the board's goals"; the sack follows board confidence, and the default board takes three poor seasons | Low | ui | open | intake:document-user-model |
+| F-050 | DIRECTOR_BIBLE.md rules 5.2.22 and 5.2.24 describe a sacked card with no job offers and coach arcs behind a switch that is off; neither holds | Low | docs | open | intake:document-user-model |
 
 ## Open questions
 
@@ -545,6 +547,26 @@ until triaged.
 - **Recommendation:** Remove the environment read (keep the 0.0 default), or remove `socket_head` if the socket-head approach is parked.
 - **Surfaced in:** [architecture/api-reference.md](architecture/api-reference.md)
 - **Tests:** none: dead code, nothing runs it; evidence: `git grep -n "socket_head\|HEAD_SSS"`
+
+### F-049 The Hub's sacked card says "Two seasons short of the board's goals"; the sack follows board confidence, and the default board takes three poor seasons
+- **Severity:** Low (ui). Row: Low, wrong behavior that stores nothing (a wrong line of text); no adjustment
+- **Status:** open
+- **Location:** `scripts/ui/HubScene.gd::_sacked_card`
+- **What:** The card's reason line is fixed: "Two seasons short of the board's goals. Your time at <club> is over." The sacking comes from `scripts/sim/ClubLife.gd::season_end`. A season is poor when the board's confidence ends under the dial step's `poor_season_below`, and missing the goal is not the test ("The sack rides on confidence, not the goal", its comment). The step comes from `scripts/state/GameState.gd::difficulty_rules` through `scripts/sim/DifficultyDials.gd::step`. In `data/difficulty_dials.json`, `board_patience` has `patient` (the default) with `poor_seasons_before_warning` 2, and `fair` and `ruthless` with 1. So Patient warns on the second poor season and sacks on the third. Fair and Ruthless warn on the first and sack on the second. The count is cleared only by a season that meets the goal, so the poor seasons need not be back to back.
+- **Impact:** A sacked coach on the default board is told he fell two seasons short when it took three, and is told it was about goals when confidence decided it. The dial's own text ("the third the sack") and the card disagree.
+- **Recommendation:** Build the line from the board's history and the dial step (the poor seasons it took, and that confidence decides), or drop the count.
+- **Surfaced in:** [domain/user-model.md](domain/user-model.md)
+- **Tests:** none yet: a testing item adds one; evidence: `grep -n "Two seasons short" scripts/ui/HubScene.gd` and `grep -n "poor_seasons_before_warning" data/difficulty_dials.json`
+
+### F-050 DIRECTOR_BIBLE.md rules 5.2.22 and 5.2.24 describe a sacked card with no job offers and coach arcs behind a switch that is off; neither holds
+- **Severity:** Low (docs). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `docs/DIRECTOR_BIBLE.md`
+- **What:** Rule 5.2.22 says "Today HubScene._sacked_card() only offers Season review and Main menu". The card now lists the clubs with a job open, each with Take the job, and a Retire from coaching button (`scripts/ui/HubScene.gd::_job_offers`). Rule 5.2.24 says coach arcs "are built behind the coach_arcs switch ... off until the director plays a career". No such switch exists. `scripts/state/ClubArcs.gd::on` returns true for any career with a club, so arcs, sackings with offers and club moves run in every career. The switch came in with #867 ("switch coach_arcs, off") and is gone from `scripts/` and `tests/`.
+- **Impact:** A reader of the rulings expects sacking to end with only a menu, and coach arcs to be off in the shipped game. Both are wrong for the build.
+- **Recommendation:** The director decides; one option is a dated note on each rule saying what shipped.
+- **Surfaced in:** [domain/user-model.md](domain/user-model.md)
+- **Tests:** none: doc drift, no test can express a wrong sentence in a doc; evidence: `git grep -niE "arcs_on|coach_arcs switch" -- scripts tests` and `grep -n "static func on" scripts/state/ClubArcs.gd`
 
 ## Test coverage
 

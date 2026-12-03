@@ -21,6 +21,7 @@ related:
   - architecture/file-tree.md
   - architecture/data-model.md
   - architecture/external-integrations.md
+  - domain/user-model.md
 ---
 # API Reference
 
