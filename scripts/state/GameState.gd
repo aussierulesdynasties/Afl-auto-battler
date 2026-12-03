@@ -10404,15 +10404,21 @@ func _open_market(players: Array) -> void:
 	for code in GameDB.active_clubs(season_year):
 		if code != my_club and season.lists.has(code) and RookieList.senior_spot_free(season.lists[code]):
 			clubs.append(code)
-	# A rival's own out-of-contract player keeps its offer while he listens.
+	# A rival's own out-of-contract player keeps its offer while he listens -
+	# unless the club has since traded for better men and he would no longer get
+	# a game there: then it withdraws it, as no club offers a man it won't pick
+	# (director 2026-12-03, row 217: "Withdraw it").
 	for p in players:
 		# Only an offer made this off-season: an older save can carry one from
 		# a club that has since let him go.
 		var home := str(p.get("home_offer", "")) if int(p.get("home_offer_year", -1)) == season_year else ""
 		if home != "" and season.lists.has(home) and _offer_of(p, home).is_empty():
+			var home_role := fa_role(p, home)
+			if home_role == "depth":
+				continue
 			var term := int(Contracts.wants(p)["years"])
 			_add_offer(p, home, {"salary": Contracts.lowest(p, term) - culture_resign_discount(home, p, term), "years": term},
-					fa_role(p, home), _finish_t(home))
+					home_role, _finish_t(home))
 	# Every club picks its targets, those that finished lowest first, and no
 	# more than TARGET_CAP clubs chase one player: the rest move to their next
 	# choice, so the whole market gets looked at, not only its top few.
