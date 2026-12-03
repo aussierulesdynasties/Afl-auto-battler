@@ -18,6 +18,7 @@ const PRE_MATCH_SECONDS := 3.8
 static var busy := false
 
 
+## Clears busy.
 static func reset() -> void:
 	busy = false
 
@@ -127,6 +128,7 @@ static func wind_end_for(sim, at_home: bool) -> int:
 	return 1 if int(sim.breeze_side) == (0 if at_home else 1) else -1
 
 
+## Goes to the match screen, replacing the current one when replace is true.
 static func _go(replace: bool) -> void:
 	if replace:
 		Router.replace("match")

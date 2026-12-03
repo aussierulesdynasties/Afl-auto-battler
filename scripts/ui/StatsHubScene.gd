@@ -6,6 +6,7 @@ extends Control
 ## row, one section at a time; each section is its own builder
 ## (scripts/ui/stats/), handed this scene as its host.
 
+## The sections as [key, tab title], in tab order.
 const SECTIONS := [
 	["ladder", "Ladder"], ["players", "Players"], ["ratings", "Ratings"], ["awards", "Awards"],
 	["fixture", "Fixture"], ["coach", "Coach"],
@@ -14,7 +15,9 @@ const SECTIONS := [
 ## bio, a team's field view) brings you back.
 static var current := "ladder"
 
+## The page's column: top bar, hero, tabs and the section.
 var _root: VBoxContainer
+## The scrolled column the current section sits in.
 var _body: VBoxContainer
 ## The sheets over a section (a match's box score, a club's side and a player
 ## opened from it), the last on top.
@@ -24,6 +27,8 @@ var _sheets: Array = []
 var _settled := false
 
 
+## Back to the main menu with no season; otherwise builds the page over your club's backdrop
+## and shows the first-visit intro when due.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.season == null:
@@ -45,6 +50,7 @@ func _ready() -> void:
 		_show_intro.call_deferred()
 
 
+## Rebuilds the page for the new size, keeping the scroll places (not for a keyboard resize).
 func _on_resize() -> void:
 	if is_inside_tree() and GameState.season != null and not UiKit.keyboard_resize(self):
 		var places := UiKit.scroll_places(_root)
@@ -59,6 +65,7 @@ const SECTION_W := {"ladder": 880.0, "players": 1240.0, "ratings": 720.0, "award
 		"fixture": 1240.0, "coach": 720.0}
 
 
+## The page's width inside its margins, at least 240.
 func _full_width() -> float:
 	return maxf(240.0, UiKit.view_width(self) - 28.0)
 
@@ -77,6 +84,8 @@ func wide() -> bool:
 	return ScreenLayout.wide_view(_full_width(), 0.0, 900.0, false)
 
 
+## Builds the page: top bar, hero, the section tabs (tightened or scrolling on a phone) and
+## the current section, centred on a wide screen.
 func _build() -> void:
 	UiKit.clear(_root)
 	_root.add_child(UiKit.top_bar("Season stats", true))
@@ -188,6 +197,7 @@ func arriving() -> bool:
 	return not _settled
 
 
+## The section key's builder output, handed this scene (an empty control for an unknown key).
 func _section(key: String) -> Control:
 	match key:
 		"ladder":
@@ -215,6 +225,7 @@ func refresh(keep_place := false) -> void:
 		_build.call_deferred()
 
 
+## Rebuilds the page and puts back the scroll places.
 func _rebuild_in_place(places: Array) -> void:
 	_build()
 	UiKit.restore_places(_root, places)
@@ -251,6 +262,7 @@ func open_sheet(sheet: Control) -> void:
 	_sheets.append(sheet)
 
 
+## Closes the top open sheet; false when none was open.
 func close_sheet() -> bool:
 	while not _sheets.is_empty():
 		var top = _sheets.pop_back()  # untyped: a freed sheet must not error here

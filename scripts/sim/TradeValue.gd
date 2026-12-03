@@ -13,6 +13,7 @@ extends RefCounted
 ## ordinary players never add up to a star, and a package of several players
 ## counts its lesser pieces for less (`package`).
 
+## The phases of a club's cycle.
 const PHASES := ["rebuilding", "building", "contending"]
 ## Weight on [now, future] by phase.
 const WEIGHTS := {"rebuilding": [0.35, 1.0], "building": [0.8, 0.7], "contending": [1.0, 0.45]}
@@ -54,9 +55,11 @@ static func now_rating(p: Dictionary) -> float:
 ## ceiling nobody has seen yet is not banked: with no senior games only half
 ## of that share counts, all of it once he has played PROVEN_GAMES.
 const GROWTH_TO_AGE := 28.0
+## The share of his projected gain counted.
 const GROWTH_COUNTED := 0.6
 
 
+## His rating now plus the counted share of his projected gain, less a point for each year past 30.
 static func future_rating(p: Dictionary) -> float:
 	var ovr := rating(p)
 	var age := float(p.get("age", 25.0))
@@ -73,6 +76,7 @@ static func projected_gain(p: Dictionary, from: float) -> float:
 	return maxf(0.0, float((path.back() as Array)[0]) - from)
 
 
+## Senior games after which all the counted gain is banked.
 const PROVEN_GAMES := 50.0
 
 
@@ -154,6 +158,7 @@ static func side_of(list: Array) -> Dictionary:
 	return _side_memo[side_k]
 
 
+## A memo key for a list: each player's id and rating.
 static func _side_key(list: Array) -> String:
 	var key := PackedStringArray()
 	for q in list:
@@ -168,16 +173,19 @@ static func remembering() -> bool:
 	return _bars_memo_on
 
 
+## Turns the bars memo on or off, clearing it.
 static func remember_bars(on: bool) -> void:
 	_bars_memo_on = on
 	_bars_memo.clear()
 	_side_memo.clear()
 
 
+## The bars of the list's best 22.
 static func _selection_bars(list: Array, projected: bool) -> Dictionary:
 	return _bars_of(Ratings.select_22(list), projected)
 
 
+## The lowest rating at each role on the ground and on the bench (0 for an empty bench), counting each build.
 static func _bars_of(side: Dictionary, projected: bool) -> Dictionary:
 	bars_built += 1
 	var bars := {}
@@ -191,6 +199,7 @@ static func _bars_of(side: Dictionary, projected: bool) -> Dictionary:
 	return bars
 
 
+## His rating, or the higher of it and his future rating when projected.
 static func _bar_rating(q: Dictionary, projected: bool) -> int:
 	if not projected:
 		return roundi(rating(q))
@@ -301,6 +310,7 @@ static func pick_value(positions: Array, prospects: Array, phase: String, years_
 	return keep * _pick_value(positions, prospects, phase)
 
 
+## The weighted value of the picks at positions: each the average value of the prospects from three places before to one after it. Picks past the class count nothing.
 static func _pick_value(positions: Array, prospects: Array, phase: String) -> float:
 	var total := 0.0
 	var weight := 0.0

@@ -21,10 +21,13 @@ const ROW_H_PHONE := 44
 const ROUND_W := 80.0
 ## Row geometry, shared by the tables and the fit test for the honours.
 const LEAD_W := 104.0
+## A row's club column width.
 const CLUB_W := 72.0
+## The gap between a row's columns.
 const GAP := 8.0
 ## What the hub's always-kept scroll bar takes from content_width on a phone.
 const BAR_GUTTER := 16.0
+## The text size of a row's figure.
 const FIGURE_SIZE := 17
 ## The All-Australian slots on the oval (Awards.AA_SLOTS): the five
 ## midfielders fill the centre square first, then the wings.
@@ -32,6 +35,10 @@ const AA_SPOTS := {"RUCK": ["RUCK"], "MID": ["MID", "MID", "MID", "WING", "WING"
 		"DEF": ["DEF"], "FWD": ["FWD"], "BENCH": ["BENCH"]}
 
 
+## The Awards page: once the awards are presented, the honours, the
+## All-Australian team and the Rising Star; before then the Coleman and
+## Coaches Award races, the sealed Brownlow, the Rising Star and the
+## All-Australian team as it stands.
 static func build(host: Control) -> Control:
 	var season: Season = GameState.season
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
@@ -227,6 +234,8 @@ static func _aa(host: Control, team: Array, awarded: bool, min_games: int) -> Co
 	return v
 
 
+## The All-Australian team as a list of names and lines, when it cannot be
+## placed on the oval.
 static func _aa_names(host: Control, v: Control, team: Array) -> Control:
 	var lines := {"RUCK": "Ruck", "MID": "Midfield", "DEF": "Defence", "FWD": "Forward", "BENCH": "Interchange"}
 	for i in range(team.size()):
@@ -405,16 +414,19 @@ static func _text_w(text: String, size: int, bold: bool) -> float:
 	return (UiKit.BOLD if bold else UiKit.FONT).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(size)).x
 
 
+## The first row, or {} when there are none.
 static func _first(rows: Array) -> Dictionary:
 	return rows[0] if not rows.is_empty() else {}
 
 
+## A small, muted, wrapping paragraph.
 static func _para(text: String) -> Label:
 	var l := UiKit.lbl(text, UiKit.SMALL, UiKit.MUTED)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 
+## Makes a node and everything under it ignore taps.
 static func _ignore_mouse(n: Node) -> void:
 	if n is Control:
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -8,44 +8,72 @@ extends RefCounted
 ## Positions are in the banner's own frame (x along the paper, y up, z toward the ground side).
 ## Looks only. Drawn as one cell per instance of a MultiMesh (draw()).
 
+## Cells across.
 const NX := 48                 # cells across (0.375 m)
+## Cells down.
 const NY := 18                 # cells down (0.36 m)
+## Steps a frame by default.
 const SUBSTEPS := 2            # per frame (Graphics: Low, 1)
+## Passes over the links a step.
 const ITERATIONS := 4
+## How much speed a point keeps each 1/60 s.
 const DAMP := 0.955            # per 1/60 s: crepe is all drag (about 4 m/s falling at most)
+## Gravity (m/s squared).
 const GRAVITY := Vector3(0.0, -9.8, 0.0)
 ## A link tears stretched past this (each its own, between the two: a ragged line); far from
 ## any man, only past TEAR_FREE (the paper's own weight never pulls it apart).
 const TEAR := Vector2(1.14, 1.34)
+## The stretch past which a link tears with no man near.
 const TEAR_FREE := 2.2
+## How near (m) a man must be to tear a link.
 const NEAR := 1.6              # m: a man this near a link can tear it
 ## A runner, to the paper: a post this wide from the grass to his head, his chest ahead of it.
 const BODY_R := 0.5
+## The height (m) of a runner's head.
 const BODY_TOP := 2.05
 
+## The paper's width (m).
 var w := 18.0
+## The paper's bottom edge (m).
 var low := 0.5
+## The paper's top edge at the rope (m).
 var top := 7.0
+## The paper's points now.
 var p := PackedVector3Array()   # points, (NX + 1) a row, rows from the bottom
+## The points a step ago.
 var q := PackedVector3Array()   # last step's points (Verlet)
+## 1 for a point held fixed, one a point.
 var pinned := PackedByteArray()
+## A link's rest length across.
 var h_rest := 0.0
+## A link's rest length down.
 var v_rest := 0.0
+## 1 for each torn link across.
 var h_cut := PackedByteArray()  # link (i, j)-(i + 1, j): j * NX + i
+## 1 for each torn link down.
 var v_cut := PackedByteArray()  # link (i, j)-(i, j + 1): j * (NX + 1) + i
+## Each link across's own tearing stretch, within TEAR.
 var h_tear := PackedFloat32Array()
+## Each link down's own tearing stretch, within TEAR.
 var v_tear := PackedFloat32Array()
+## Steps a frame (1 on Graphics: Low).
 var substeps := SUBSTEPS
+## How many links are torn.
 var torn := 0                   # links torn so far
 ## The rips running through the paper: [{x (a cell column), j (row reached), to (last row),
 ## at (s: when it starts), rate (rows a second), across ([column from, to, row]: then along
 ## a row under the rope)}].
 var rips: Array = []
+## Note: read nowhere (F-037).
 var _t := 0.0
+## The paper's random numbers, seeded once.
 var _rng := RandomNumberGenerator.new()
+## The multimesh's data, refilled each draw.
 var _buf := PackedFloat32Array()
 
 
+## Builds a w by (top - low) sheet of points at rest, held fixed along the rope, at both poles and along the
+## bottom from held_from out to each end, each link with its own tearing stretch, from seed.
 func _init(p_w: float, p_low: float, p_top: float, held_from: float, seed: int) -> void:
 	w = p_w
 	low = p_low
@@ -87,6 +115,7 @@ func rip(x: float, at: float, share: float, split := false) -> void:
 	rips.append(r)
 
 
+## Runs each started rip up the sheet at its rate, cutting a wandering line, then along a row under the rope.
 func _run_rips(t: float) -> void:
 	for r in rips:
 		if t < float(r["at"]):
@@ -114,6 +143,7 @@ func _run_rips(t: float) -> void:
 						_cut_v(i2, row + (1 if (i2 * 7) % 5 == 0 else 0))
 
 
+## Tears the link across at (i, j), once.
 func _cut_h(i: int, j: int) -> void:
 	var e := j * NX + i
 	if h_cut[e] == 0:
@@ -121,6 +151,7 @@ func _cut_h(i: int, j: int) -> void:
 		torn += 1
 
 
+## Tears the link down at (i, j), once; nothing outside the sheet.
 func _cut_v(i: int, j: int) -> void:
 	if j < 0 or j >= NY:
 		return
@@ -130,6 +161,7 @@ func _cut_v(i: int, j: int) -> void:
 		torn += 1
 
 
+## The index of point (i, j).
 func idx(i: int, j: int) -> int:
 	return j * (NX + 1) + i
 
@@ -149,6 +181,7 @@ func step(dt: float, men: Array, t: float) -> void:
 			_links(men)
 
 
+## Moves every free point on (Verlet) by its speed, gravity and a light gusting breeze.
 func _integrate(h: float, t: float) -> void:
 	var damp := pow(DAMP, h * 60.0)
 	var g := GRAVITY * h * h
@@ -195,6 +228,7 @@ func _push(men: Array) -> void:
 			p[k] = at
 
 
+## True when any man is near point a.
 func _near(men: Array, a: Vector3) -> bool:
 	for m in men:
 		var c: Vector3 = m[0]
@@ -203,6 +237,7 @@ func _near(men: Array, a: Vector3) -> bool:
 	return false
 
 
+## Pulls every whole link back towards its rest length.
 func _links(men: Array) -> void:
 	var nx1 := NX + 1
 	for j in range(NY + 1):
@@ -219,6 +254,8 @@ func _links(men: Array) -> void:
 			_solve(j * nx1 + i, (j + 1) * nx1 + i, v_rest, e, false, men)
 
 
+## Pulls the link between points a and b back to rest; tears it instead when stretched past TEAR_FREE, or past its
+## own limit with a man near.
 func _solve(a: int, b: int, rest: float, e: int, across: bool, men: Array) -> void:
 	var pa := p[a]
 	var pb := p[b]
@@ -244,6 +281,7 @@ func _solve(a: int, b: int, rest: float, e: int, across: bool, men: Array) -> vo
 	p[b] = pb - fix * wb
 
 
+## True when all four links round cell (i, j) are whole.
 func _cell_whole(i: int, j: int) -> bool:
 	return h_cut[j * NX + i] == 0 and h_cut[(j + 1) * NX + i] == 0 \
 			and v_cut[j * (NX + 1) + i] == 0 and v_cut[j * (NX + 1) + i + 1] == 0

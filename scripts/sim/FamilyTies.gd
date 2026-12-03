@@ -11,12 +11,17 @@ extends RefCounted
 ##
 ## Rates are the director's to call; these are proposals (see the PR body).
 const SON_RATE := 0.03
+## The chance a draftee is a past player's brother.
 const BROTHER_RATE := 0.04
 ## A son drafted at 18 needs a father who is at least about 36.
 const FATHER_MIN_AGE := 36.0
+## The oldest a father may be.
 const FATHER_MAX_AGE := 56.0
+## The fewest years a father must be older than the son.
 const FATHER_MIN_GAP := 17.0
+## The youngest a brother may be.
 const BROTHER_MIN_AGE := 18.0
+## The most years apart brothers may be.
 const BROTHER_MAX_GAP := 10.0
 
 
@@ -46,6 +51,7 @@ static func retired_entries(cards: Dictionary, year: int) -> Array:
 	return out
 
 
+## His real surname: the "last" field, else the second word of his real name; empty for a player with no real name.
 static func _real_last(p: Dictionary) -> String:
 	if str(p.get("real_name", "")).strip_edges() == "":
 		return ""
@@ -55,6 +61,7 @@ static func _real_last(p: Dictionary) -> String:
 	return str(p["real_name"]).strip_edges().get_slice(" ", 1)
 
 
+## The last word of a name of two words or more, else empty.
 static func _surname(label: String) -> String:
 	var bits := label.strip_edges().split(" ", false)
 	return bits[bits.size() - 1] if bits.size() > 1 else ""

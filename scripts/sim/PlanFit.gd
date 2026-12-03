@@ -45,13 +45,16 @@ const LEAGUE := {
 ## How far one spread from the league moves a plan's upside, and its limits:
 ## the best-suited list gets about half as much again, the worst about half.
 const PER_SPREAD := 0.32
+## The lowest plan upside multiplier.
 const FIT_MIN := 0.45
+## The highest plan upside multiplier.
 const FIT_MAX := 1.55
 ## An AI club runs a plan as its usual game only when its list clearly suits
 ## it (this many spreads above the league); otherwise it plays it straight.
 const STANDING_EDGE := 0.4
 
 
+## The weighted sum of his attributes by weights.
 static func _value(p: Dictionary, weights: Dictionary) -> float:
 	var a: Dictionary = p.get("attr", {})
 	var v := 0.0

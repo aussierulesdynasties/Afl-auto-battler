@@ -33,12 +33,17 @@ extends RefCounted
 ##   counts  this season's counters: year, refusals, statements
 ##   log     [[year, week label, arc id, line]], oldest first
 
+## The arcs file.
 const FILE := "res://data/arcs/coach_arcs.json"
 ## Active arcs at once, and arc beats a week (one beat beside the deck's cards).
 const MAX_ACTIVE := 3
+## Weeks between an arc's beats when the arc sets none.
 const DEFAULT_GAP := 3
+## Weeks waited past the gap before a beat is skipped, when the arc sets none.
 const DEFAULT_SKIP := 30
+## The most log lines kept.
 const LOG_KEEP := 400
+## The arc kinds.
 const KINDS := ["club", "player"]
 ## Facts an arc's text may name beyond the deck's own (ClubArcs.arc_facts).
 const ARC_FACTS := ["chairman", "journalist", "rival_club", "father", "seasons_coached",
@@ -53,12 +58,14 @@ const CLOSE_FACTS := ["sacked", "warned", "premiers", "met", "board", "here", "m
 static var _cache: Array = []
 
 
+## Every arc, read from the file once.
 static func all() -> Array:
 	if _cache.is_empty():
 		_cache = load_file(FILE)
 	return _cache
 
 
+## The arcs in the file at path; none when it is missing or not a list.
 static func load_file(path: String) -> Array:
 	if not FileAccess.file_exists(path):
 		return []
@@ -66,6 +73,7 @@ static func load_file(path: String) -> Array:
 	return (parsed as Array).filter(func(a): return a is Dictionary) if parsed is Array else []
 
 
+## The arc with id in defs, or empty.
 static func by_id(defs: Array, id: String) -> Dictionary:
 	for d in defs:
 		if str(d.get("id", "")) == id:
@@ -73,6 +81,7 @@ static func by_id(defs: Array, id: String) -> Dictionary:
 	return {}
 
 
+## A new arcs store: the coach's record at zero, no arcs active or done, and an empty log.
 static func new_state() -> Dictionary:
 	return {"coach": {"seasons": 0, "games": 0, "flags": 0, "last_flag": 0, "start": 0, "seen": 0, "coached": {},
 			"club": "", "clubs": [], "sackings": 0, "moved": {}, "reprieves": 1, "retired": 0},
@@ -128,6 +137,7 @@ static func can_start(def: Dictionary, st: Dictionary, year: int) -> bool:
 	return cd > 0 and year - int(st["done"][id].get("year", 0)) >= cd
 
 
+## Starts the arc: records it as active from this week, with who it is about and what it remembers.
 static func start(st: Dictionary, def: Dictionary, year: int, w: int, who: String, mem: Dictionary) -> Dictionary:
 	var rec := {"id": str(def["id"]), "start": year, "start_w": w, "beat": 0, "last_w": w, "last_year": year, "wait_from": w,
 			"who": who, "mem": mem.duplicate(), "flags": {}}
@@ -223,12 +233,14 @@ static func closing(def: Dictionary, rec: Dictionary, facts: Dictionary, year: i
 	return "faded" if expired else ""
 
 
+## Ends the arc with its ending, counting how often it has run.
 static func finish(st: Dictionary, id: String, ending: String, year: int) -> void:
 	var times := int((st["done"].get(id, {}) as Dictionary).get("times", 0)) + 1
 	st["done"][id] = {"ending": ending, "year": year, "times": times}
 	st["active"].erase(id)
 
 
+## Adds a line to the log, dropping the oldest past LOG_KEEP.
 static func log_line(st: Dictionary, year: int, label: String, id: String, line: String) -> void:
 	(st["log"] as Array).append([year, label, id, line])
 	while (st["log"] as Array).size() > LOG_KEEP:
@@ -331,6 +343,7 @@ static func _untokened(card: Dictionary) -> Dictionary:
 	return JSON.parse_string(s)
 
 
+## Errors for each {fact} in s that the arc cannot fill (club facts, arc facts, and player facts for a player arc).
 static func _text(where: String, s: String, player: bool) -> Array:
 	var errs := []
 	var re := RegEx.create_from_string("\\{([a-z_]+)\\}")
@@ -341,6 +354,7 @@ static func _text(where: String, s: String, player: bool) -> Array:
 	return errs
 
 
+## Whether condition key k reads a known fact, with or without a "_min", "_max" or "_every" suffix; arc flags always count.
 static func _known(k: String, facts: Array) -> bool:
 	if k == "arc_flag" or k == "no_arc_flag":
 		return true

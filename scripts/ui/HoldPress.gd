@@ -20,20 +20,30 @@ const CUE_AFTER := 0.12
 ## A finger that travels this far is a drag or a scroll, not a hold.
 const SLOP := 12.0
 
+## The button this hold is on.
 var _button: Button
+## The button's own pressed callables, called on a tap.
 var _taps: Array = []
+## Called when the hold completes.
 var _on_hold: Callable
+## The button's words while held.
 var _hold_text := ""
+## The button's words before the hold changed them ("" when unchanged).
 var _text_was := ""
+## True while a press is held.
 var _down := false
+## Where the press went down.
 var _at := Vector2.ZERO
 ## Seconds held, counted by frames (the same clock as the engine's timers).
 var _held := 0.0
+## True when the next pressed is not a tap (the hold acted, was let go after its cue, or dragged).
 var _fired := false
 ## How full the cue is, 0 to 1 (tests and captures read it).
 var progress := 0.0
 
 
+## Puts a hold on button b: takes over its pressed connections as the tap and calls on_hold
+## after a full hold.
 static func attach(b: Button, hold_text: String, on_hold: Callable) -> HoldPress:
 	var h := HoldPress.new()
 	h.name = "HoldCue"
@@ -59,10 +69,13 @@ func hold_text() -> String:
 	return _hold_text
 
 
+## True while a press is held.
 func holding() -> bool:
 	return _down
 
 
+## Starts the hold on a left press; on the lift or a drag past SLOP stops it, marking the
+## lift as no tap when the cue had shown.
 func _on_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var mb := e as InputEventMouseButton
@@ -91,10 +104,12 @@ func _on_input(e: InputEvent) -> void:
 			_stop()
 
 
+## Clears the no-tap flag.
 func _clear_fired() -> void:
 	_fired = false
 
 
+## Counts the hold: after CUE_AFTER shows the hold's words and the fill, and at SECONDS acts.
 func _process(delta: float) -> void:
 	if not _down:
 		return
@@ -118,9 +133,11 @@ func _process(delta: float) -> void:
 ## The hold's words in full on a half-width phone button: a size or two
 ## smaller while held, never below FIT_MIN, rather than cut off.
 const FIT_MIN := 12
+## The button's font size override before the fit (0 for none).
 var _size_was := 0
 
 
+## Shrinks the button's font size, not below FIT_MIN, until the hold's words fit.
 func _fit_text() -> void:
 	var font: Font = _button.get_theme_font("font")
 	var fs: int = _button.get_theme_font_size("font_size")
@@ -134,6 +151,7 @@ func _fit_text() -> void:
 		UiKit.set_font_size(_button, n, "font_size", true)
 
 
+## Ends the hold: clears the fill and puts back the button's words and font size.
 func _stop() -> void:
 	_down = false
 	set_process(false)
@@ -158,6 +176,7 @@ func _on_pressed() -> void:
 		(cb as Callable).call()
 
 
+## Draws the fill to progress, with a solid edge along the bottom.
 func _draw() -> void:
 	if progress <= 0.0:
 		return

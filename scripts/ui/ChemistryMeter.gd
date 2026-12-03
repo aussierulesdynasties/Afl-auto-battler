@@ -6,16 +6,25 @@ extends RefCounted
 ## take time to gel"; "when we can explain info visually rather than with copy, its
 ## better"). The trait line combinations stay apart. The sim doesn't read any of this.
 
+## Width of the name column in the sheet's rows (px).
 const NAME_W := 110.0
+## Width of the percentage column (px).
 const PCT_W := 44.0
+## Width of the "Off his footy" column (px).
 const OFF_W := 84.0
+## A pip's diameter in the count row (px).
 const PIP := 22.0
+## The space between pips (px).
 const PIP_GAP := 8.0
+## The fade chart's height (px).
 const FADE_H := 112.0
+## A man's row height (px).
 const ROW_H := 30.0
 ## A bar tall enough to carry its figure, and the least fill the figure fits inside.
 const FIGURE_H := 22.0
+## The space between the figure and the fill's end (px).
 const FIGURE_PAD := 6.0
+## The least fill share that carries its figure inside; below it the figure stands on the track.
 const FIGURE_INSIDE := 0.3
 
 
@@ -63,6 +72,8 @@ static func percent(share: float) -> int:
 	return clampi(int(floor(share * 100.0 + 0.0001)), 0, 100)
 
 
+## Writes the percentage on fill's figure label, inside the fill's end in ink that reads on it,
+## or just past the end on the track for a short fill.
 static func _set_figure(fill: Control, share: float) -> void:
 	var fig: Label = fill.get_node_or_null("ChemistryFigure") if fill != null else null
 	if fig == null:
@@ -95,10 +106,12 @@ static func familiarity_row(p: Dictionary, colour: Color) -> Control:
 	return row
 
 
+## Your club's ink colour.
 static func _ink() -> Color:
 	return UiKit.club_ink(GameState.my_club)
 
 
+## Your side's chemistry, 0 to 1.
 static func _share() -> float:
 	return TeamFamiliarity.chemistry(GameState.familiarity_side())
 
@@ -218,6 +231,7 @@ static func open(host: Control, on_close := Callable()) -> Control:
 	return overlay
 
 
+## A row with text as a heading in the club's name colour.
 static func _head(text: String, ink: Color) -> HBoxContainer:
 	var row := UiKit.hbox(UiKit.GAP)
 	var l := UiKit.line(text, UiKit.NAME, UiKit.club_name_colour(ink), true)
@@ -283,6 +297,7 @@ static func _fade(step: int, ink: Color) -> Control:
 	return chart
 
 
+## The column headings over the men's rows: chemistry and "Off his footy".
 static func _columns() -> Control:
 	var row := UiKit.hbox(UiKit.GAP)
 	var fam := UiKit.line("Chemistry, up 5% a game", UiKit.SECONDARY, UiKit.TEXT)
@@ -295,6 +310,7 @@ static func _columns() -> Control:
 	return row
 
 
+## A man's row: his name, his chemistry bar and the rest of the row's columns.
 static func _man_row(p: Dictionary, ink: Color) -> Control:
 	var row := UiKit.hbox(UiKit.GAP)
 	row.name = "ChemistryMan_" + str(p["id"])

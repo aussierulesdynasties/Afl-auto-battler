@@ -6,14 +6,20 @@ extends Control
 ## Other clubs' staffs are one tap away. After the season your open jobs
 ## show a shortlist (appoint or auto-fill) and assistants can be released.
 
+## The page's column.
 var _root: VBoxContainer
+## The club whose staff is showing.
 var _club := ""
+## The open coach profile.
 var _sheet: Control
+## True while the other clubs' list is open.
 var _others_open := false
 ## The open job whose shortlist is showing: one at a time, senior first.
 var _open_job := ""
 
 
+## Back to the main menu with no season; otherwise shows your club's staff over its backdrop,
+## rebuilds on resize and shows the first-visit intro when due.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.season == null:
@@ -36,6 +42,8 @@ func _ready() -> void:
 	FirstVisitIntro.show_if_due.call_deferred(self, "staff")
 
 
+## Builds the page: the club's heading, each coaching job (you, an open job's shortlist, the
+## coach or vacant), the two council seats, as cards on a wide screen, then the other clubs.
 func _build() -> void:
 	if not is_inside_tree():
 		return
@@ -220,6 +228,7 @@ func _grades(c: Dictionary, job: String) -> Control:
 	return g
 
 
+## A row of a muted label and its value.
 func _grade_row(label: String, value: String) -> Control:
 	var row := UiKit.hbox(UiKit.GAP)
 	var l := UiKit.lbl(label, UiKit.SMALL, UiKit.MUTED)
@@ -296,6 +305,8 @@ func _you_row(framed := false) -> Control:
 	return v
 
 
+## A coach's row, a flat button that opens his profile; releasable adds Release, and Re-sign
+## when his term is up.
 func _coach_row(job: String, c: Dictionary, releasable := false) -> Control:
 	var b := Button.new()
 	b.name = "StaffRow_" + job
@@ -378,6 +389,8 @@ func _coach_row(job: String, c: Dictionary, releasable := false) -> Control:
 	return h
 
 
+## A coach's line about your promise to him, or the promises you broke and what they cost your
+## offers; null for neither.
 func _word_line(c: Dictionary) -> Label:
 	var mine := GameState.my_club
 	if CoachMarket.holds_promise(c, mine):
@@ -424,6 +437,8 @@ func _vacancy_card(job: String, vac: Dictionary) -> Control:
 	return _padded(v)
 
 
+## A shortlisted coach's row: his name (opens his profile), his facts, what he gains and costs
+## in the job, and Appoint.
 func _candidate_row(job: String, c: Dictionary, i: int) -> Control:
 	var h := UiKit.hbox(UiKit.GAP)
 	h.name = "Candidate_%s_%d" % [job, i]
@@ -496,6 +511,7 @@ func _vacancy_row(job: String) -> Control:
 	return _padded(h)
 
 
+## The job's title ("coach" added except for the senior coach and senior assistant).
 func _job_title(job: String) -> String:
 	var label := str(Coaches.JOB_LABEL[job])
 	return label if job == "SC" or job == "SA" else label + " coach"
@@ -510,6 +526,8 @@ const OFFICE_ABOUT := {
 }
 
 
+## A council seat's row: its title, the holder and his loyalty when he is yours, and his lines;
+## on a wide screen with what the seat does.
 func _office_row(m: Dictionary, mine: bool) -> Control:
 	var job := str(m["job"])
 	var wide := ScreenLayout.roomy(UiKit.view_width(self), UiKit.view_height(self))
@@ -601,6 +619,7 @@ func _ink(code: String) -> Color:
 	return col
 
 
+## c with a little space above and below.
 func _padded(c: Control) -> Control:
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_top", UiKit.Space.CLOSE)

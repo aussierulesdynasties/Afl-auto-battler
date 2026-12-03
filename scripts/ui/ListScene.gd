@@ -4,20 +4,29 @@ extends Control
 ## Tap a player for his profile: role, state, development, strengths,
 ## season and the attributes behind his rating.
 
+## The page's column.
 var _root: VBoxContainer
+## Your squad as selected.
 var _squad: Squad = null
+## The pane on show on a phone ("shape" or "list").
 var _pane := "shape"
+## The open profile or captaincy sheet.
 var _profile: Control
 ## A phone's built panes by key ("shape", "list"): a tab tap shows the other
 ## pane, building it the first time, and never rebuilds.
 var _panes := {}
+## Whether the page was last built for a phone.
 var _built_narrow := false
+## The view width the page was last built for.
 var _built_width := 0.0
+## The view height the page was last built for.
 var _built_height := 0.0
 ## A PC's stage on show: "best" (Best 23) or "full" (Full list).
 var _stage := "best"
 
 
+## Back to the main menu with no club or list; otherwise builds the page over your club's
+## backdrop, rebuilds only when a resize changes the layout, and shows the first-visit intro.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.my_club == "" or GameState.my_list.is_empty():
@@ -51,6 +60,7 @@ func _ready() -> void:
 	FirstVisitIntro.show_if_due.call_deferred(self, "list")
 
 
+## True under 760 px wide (a phone's layout).
 func _narrow() -> bool:
 	return UiKit.view_width(self) < 760.0
 
@@ -334,6 +344,8 @@ func _show_pane() -> void:
 		(_panes[k] as Control).visible = k == key
 
 
+## A phone's pane: the standing and count lines, Captaincy and scouting links, the two tabs,
+## then the shape or the full list.
 func _build_pane() -> Control:
 	var pane_root: Control
 
@@ -414,6 +426,7 @@ func _build_pane() -> Control:
 	return pane_root
 
 
+## The Best 23 panel: on a phone the team board, otherwise the oval.
 func _shape_panel() -> Control:
 	# On a phone the page's scroll rail takes 20 px of the width; the panel's
 	# padding gives some of it back so the cards keep their full names (the
@@ -452,6 +465,7 @@ func _shape_panel() -> Control:
 	return left
 
 
+## The Full list panel: the senior list, the rookie list and Category B rookies, by role.
 func _full_list_panel() -> Control:
 	var right := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -687,6 +701,7 @@ func _open_profile(id: String) -> void:
 	_profile = PlayerSheet.open(self, p, func(): _profile = null, actions)
 
 
+## Opens the captaincy sheet, marks it done for the week and rebuilds when it closes.
 func _open_captaincy() -> void:
 	_close_profile()
 	WeekChecklist.mark(GameState, "captaincy")
@@ -695,6 +710,7 @@ func _open_captaincy() -> void:
 		_build())
 
 
+## Closes the open sheet, if any.
 func _close_profile() -> void:
 	if _profile != null and is_instance_valid(_profile):
 		_profile.queue_free()
@@ -713,6 +729,7 @@ func handle_back() -> bool:
 	return false
 
 
+## How many attribute columns fit: 1 under 520 px, 2 under 1000, else 3.
 func _attr_columns() -> int:
 	var w := UiKit.view_width(self)
 	if w < 520.0:

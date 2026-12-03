@@ -6,6 +6,7 @@ extends RefCounted
 ## kept with the career. Opened from Coaching and from the Sim the week
 ## question. Look-up and set-up only; the orders act when the week is simmed.
 
+## The sheet's node name.
 const SHEET_NAME := "SimOrders"
 
 
@@ -122,6 +123,7 @@ static func _option(q: String, o: Dictionary, group: Control) -> Control:
 	return wrap
 
 
+## Marks the order set for question q among group's buttons.
 static func _paint(group: Control, q: String) -> void:
 	for n in group.find_children("SimOrder_*", "Button", true, false):
 		UiKit.set_selected(n as Button, str((n as Button).get_meta("key", "")) == GameState.sim_order(q))

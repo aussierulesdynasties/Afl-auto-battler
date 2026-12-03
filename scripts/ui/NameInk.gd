@@ -54,6 +54,8 @@ static func from_lists(season_lists: Dictionary, codes := []) -> Dictionary:
 	return _index(lists)
 
 
+## Every player's full name, and his surname when it is long and not a common word, to his club
+## and id, across lists; names two players share are left out, and the clubs are added.
 static func _index(lists: Array) -> Dictionary:
 	var out := {}
 	var clash := {}
@@ -196,6 +198,7 @@ static func _edge(text: String, at: int, before: bool) -> bool:
 	return not _letter(text.unicode_at(at))
 
 
+## True for a letter (including accented ones) or a digit, by character code.
 static func _letter(ch: int) -> bool:
 	return (ch >= 65 and ch <= 90) or (ch >= 97 and ch <= 122) or ch >= 192 or (ch >= 48 and ch <= 57)
 
@@ -246,6 +249,7 @@ static func _by_first_word(index: Dictionary) -> Dictionary:
 	return by_word
 
 
+## t with its square brackets escaped for BBCode.
 static func _escape(t: String) -> String:
 	var out := ""
 	for ch in t:
@@ -299,6 +303,7 @@ static func rich(fs := UiKit.BODY, color := UiKit.AUTO_COLOUR, bold := false, wr
 const NO_LINKS := "name_links_off"
 
 
+## Wires the names in r as links, unless r sits inside a button or a container marked NO_LINKS.
 static func _link_names(r: RichTextLabel) -> void:
 	var n := r.get_parent()
 	while n != null:

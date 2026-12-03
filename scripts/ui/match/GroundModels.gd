@@ -10,11 +10,13 @@ extends RefCounted
 ## triangles, seats_<colour>.bin a row-major 3x4 transform per seat, in the model's own metres.
 ## Seat legs drawn the same way (leg_tmpl.bin, legs_<colour>.bin) are part of the stand: nobody sits on them.
 
+## Where every ground's model folder lives.
 const DIR := "res://assets/grounds/"
 ## How far the fence stands outside the boundary line (Oval3D.FENCE).
 const FENCE := 6.0
 ## A model mesh bigger than SLICE_OVER triangles is cut into SLICES pieces round the bowl (slice_big_meshes).
 const SLICE_OVER := 200000
+## How many pieces a big mesh is cut into round the bowl.
 const SLICES := 32
 ## Grounds whose model is cut at a smaller size, and into how many pieces: [triangles over, pieces].
 ## The Gabba's 130,000-triangle bowl, drawn whole, cost more triangles than its 12 pieces cost draw
@@ -395,6 +397,7 @@ const PREGAME_VIEW := {
 }
 
 
+## True when ground slug has a set pre-match camera view.
 static func has_pregame_view(slug: String) -> bool:
 	return PREGAME_VIEW.has(slug)
 
@@ -439,11 +442,17 @@ const SEATS_NO_SHADOW := ["bellerive"]
 ## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
 ## A shader here is a path, loaded where a ground first uses it: as a preload it loaded
 ## at every launch, because the main menu's flat oval names this class (bug bash M-12).
+## Note: the first line above describes SEAT_FAR below; the other two describe this path and the two after it (F-036).
 const SEAT_FAR_SHADER := "res://scripts/ui/match/seat_far.gdshader"
+## The near seats' shader, for a ground in SEAT_FAR.
 const SEAT_NEAR_SHADER := "res://scripts/ui/match/seat_near.gdshader"
+## The surrounds' ground shader.
 const SURROUNDS_SHADER := "res://scripts/ui/match/surrounds_ground.gdshader"
+## Grounds whose seats turn into far rows between SEAT_FAR_FROM and SEAT_FAR_TO m.
 const SEAT_FAR := ["bellerive"]
+## Where (m) the seats start turning into far rows.
 const SEAT_FAR_FROM := 40.0
+## Where (m) only the far rows are left.
 const SEAT_FAR_TO := 70.0
 
 ## Each seat colour as the model paints it (the mean of its seat texture; sRGB).
@@ -958,9 +967,11 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 ## Past `outer` the ring goes on this far (m) and this much lower (m), under the background scene's edge: the scene's
 ## ground was cut on the same circle in straight steps, and from the aerial orbit the sky showed through the slivers
 ## between (Marvel's harbour, 2026-11-27).
+## Note: the lines above, to "(or on it throughout, `follow`).", describe _ring_mesh() below; the last three describe this constant (F-035).
 const RING_SKIRT := [4.0, 0.6]
 
 
+## The ring mesh described above RING_SKIRT; with `land` its normals are worked out from the faces.
 static func _ring_mesh(radii: Callable, n: int, y: float, span: float,
 		relief := PackedFloat32Array(), land: GroundTerrain = null, inner := 0.0, follow := false,
 		skirt_from := INF) -> ArrayMesh:
@@ -1143,13 +1154,16 @@ const RINGS := [0.0, 250.0, 400.0, 600.0, 850.0, 1100.0]
 ## On real land: a ring every LAND_STEP m for the first 300 m (the data's own 5 m), 15 m to 900 m
 ## and 50 m past it; the ring banks from the model's street up to the real land over LAND_BANK m.
 const LAND_STEP := 5.0
+## How far (m) a ring on real land banks from the model's street up to the land.
 const LAND_BANK := 20.0
 
 
 ## Land with `relief`: RELIEF_SIDES spokes and a ring every RELIEF_RING m (twice that past 600 m) out to
 ## RELIEF_REACH, so the ground follows the land's rise and fall to within its grid (about 15 m at 600 m).
 const RELIEF_SIDES := 256
+## The gap (m) between rings on land with relief (twice this past 600 m).
 const RELIEF_RING := 10.0
+## How far out (m) the rings follow the relief.
 const RELIEF_REACH := 1100.0
 
 
@@ -1457,6 +1471,7 @@ static func _add_buildings(root: Node3D, buf: PackedFloat32Array, y0: float, wal
 	_add_geo(root, near_plain, "BuildingsNearPlain", tint, "facade_plain").visible = false
 
 
+## An empty set of triangles to build in: vertices, normals and colours.
 static func _geo() -> Dictionary:
 	return {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()}
 
@@ -1473,6 +1488,7 @@ static func _tri(g: Dictionary, a: Vector3, b: Vector3, c: Vector3, nrm: Vector3
 		g["c"].append(col)
 
 
+## Adds the four-sided face a, b, c, d to g as two triangles facing nrm, in colour col.
 static func _quad(g: Dictionary, a: Vector3, b: Vector3, c: Vector3, d: Vector3, nrm: Vector3, col: Color) -> void:
 	_tri(g, a, b, c, nrm, col)
 	_tri(g, a, c, d, nrm, col)
@@ -1486,6 +1502,8 @@ static func _outward(foot: PackedVector2Array) -> float:
 	return 1.0 if ccw > 0.0 else -1.0
 
 
+## Adds a plain block to g: walls round foot from y up h metres (shaded a little by which way they face) and a flat
+## roof on top.
 static func _plain_building(g: Dictionary, foot: PackedVector2Array, y: float, h: float, wall: Color,
 		roof: Color) -> void:
 	var n := foot.size()
@@ -1502,11 +1520,17 @@ static func _plain_building(g: Dictionary, foot: PackedVector2Array, y: float, h
 				Vector3(foot[tri[k + 2]].x, y + h, foot[tri[k + 2]].y), Vector3.UP, roof)
 
 
+## A storey's height (m).
 const FLOOR_H := 3.3      # a storey
+## The wall (m) under each window band.
 const SILL := 1.0         # wall below each window band
+## How deep (m) the glass sits behind the wall.
 const RECESS := 0.35      # how deep the glass sits behind the wall
+## The wall (m) kept at each end of a window band.
 const PIER := 0.9         # wall kept at each end of a wall's window band
+## The windows' glass colour.
 const GLASS := Color(0.2, 0.24, 0.29)
+## The window frames' colour.
 const MULLION := Color(0.3, 0.31, 0.33)
 
 
@@ -1584,6 +1608,7 @@ static func _facade(g: Dictionary, foot: PackedVector2Array, y: float, h: float,
 				Vector3(foot[tri[k + 2]].x, y + h, foot[tri[k + 2]].y), Vector3.UP, roof)
 
 
+## Adds only the walls of a plain block to g, as _plain_building does.
 static func _plain_walls(g: Dictionary, foot: PackedVector2Array, y: float, h: float, wall: Color) -> void:
 	var sgn := _outward(foot)
 	for k in foot.size():
@@ -1594,6 +1619,7 @@ static func _plain_walls(g: Dictionary, foot: PackedVector2Array, y: float, h: f
 				out, wall * (0.92 + 0.08 * absf(out.x)))
 
 
+## The footprint's area, square metres.
 static func _area(foot: PackedVector2Array) -> float:
 	var s := 0.0
 	for k in foot.size():
@@ -1658,6 +1684,8 @@ static func _rect_hip_roof(g: Dictionary, rect: Dictionary, z_eave: float, z_rid
 	_tri(g, E.call(c01), E.call(c00), Rg.call(p0), nside.call(-u), col * 0.96)
 
 
+## Adds g's triangles to root as one mesh named name, in vertex colours tinted by tint, unshadowed and lit as the
+## open ground, with meta set when given. An empty g gives an empty node, not added.
 static func _add_geo(root: Node3D, g: Dictionary, name: String, tint: Color, meta: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = name
@@ -1706,10 +1734,13 @@ static func _front(v: PackedVector3Array, nrm: PackedVector3Array, col: PackedCo
 ## HOUSE_DETAIL_R of the ground windows stood on the walls as frames with a dark pane, modelled, so the
 ## houses read as houses from the stands' upper rows and the blimp. Past that a window is under a pixel.
 const HOUSE_EAVE := 0.45
+## How far (m) from the ground houses get their windows modelled.
 const HOUSE_DETAIL_R := 450.0
 ## house_detail.bin flags (tools/grounds/bellerive/houses_traced.py).
 const HOUSE_WINDOWS := 1
+## The flag for a flat roof's parapet.
 const HOUSE_PARAPET := 2
+## The flag for solar panels on the roof.
 const HOUSE_SOLAR := 4
 
 
@@ -1912,6 +1943,8 @@ static func _solar_panels(foot: PackedVector2Array, top: float, pitch: int, v: P
 			_front(v, nrm, col, p00, p11, p01, n, panel)
 
 
+## Adds a hipped roof over foot at the eave's height: its ridge along the footprint's longest edge, every edge
+## sloping up to it.
 static func _hip_roof(foot: PackedVector2Array, eave: float, roof: Color, v: PackedVector3Array,
 		nrm: PackedVector3Array, col: PackedColorArray) -> void:
 	var c := Vector2.ZERO
@@ -1970,6 +2003,7 @@ static func _hip_roof(foot: PackedVector2Array, eave: float, roof: Color, v: Pac
 ## OPEN_ID0): Marvel's is MPavilion 2015, whose petals are white translucent fibreglass on white stalks (the architects'
 ## and Dezeen's photographs, 2015), drawn off-white so it is not read as a lit sheet.
 const OPEN_STRUCTURE_ID := 90000
+## The open structures' off-white.
 const OPEN_STRUCTURE_COLOUR := Color8(226, 228, 224)
 
 
@@ -2123,6 +2157,7 @@ static func _tower_shader() -> Shader:
 	return _tower_sh
 
 
+## The towers' shader code (see _tower_shader).
 const TOWER_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
@@ -2275,6 +2310,7 @@ static func _gum_canopy_mesh() -> ArrayMesh:
 	return mesh
 
 
+## A tree's canopy: three lumpy lobes of a sphere, unit size.
 static func _canopy_mesh() -> ArrayMesh:
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
@@ -2352,11 +2388,16 @@ const SHELL := {"marvel": {"mesh": "merged", "from": 95.0, "roof": "slab_roof",
 		"walls": ["white", "base", "bluepanel", "podiumpanel", "slate", "curtain",
 				"fcglass", "shopglass", "officeglass", "paleglass", "lobbydark", "tank", "gutter"],
 		"both": ["bowlband", "bowlglass"]}}
+## How far a face must look outward to count as the shell's.
 const SHELL_OUTWARD := 0.35
+## How many bearings the roof's reach and the back rows are kept by.
 const SHELL_BINS := 72
+## How far (m) behind the back row of seats a face must stand to be under the stands.
 const SHELL_BEHIND := 3.0
 
 
+## Moves the outer shell's faces (by SHELL's rules for ground slug) out of the model's mesh into a mesh of their
+## own outside the bowl. Does nothing for a ground not in SHELL.
 static func _split_shell(root: Node3D, slug: String) -> void:
 	if not SHELL.has(slug):
 		return
@@ -2613,26 +2654,33 @@ const HORIZON_RANGE := [66000.0, 60000.0, 0.4]
 const BACKDROP_HAZE_CURVE := 0.8
 
 
+## How far (m) the camera sees at ground slug: HORIZON_RANGE's with a horizon, otherwise the ground's own or
+## BACKDROP_FAR.
 static func backdrop_far(slug: String, base := "") -> float:
 	if has_horizon(slug, base):
 		return HORIZON_RANGE[0]
 	return float(BACKDROP_RANGE[slug][0]) if BACKDROP_RANGE.has(slug) else float(BACKDROP_FAR_AT.get(slug, BACKDROP_FAR))
 
 
+## Where (m) the haze has taken everything at ground slug: HORIZON_RANGE's with a horizon, otherwise the ground's
+## own or default_to.
 static func backdrop_haze(slug: String, default_to: float, base := "") -> float:
 	if has_horizon(slug, base):
 		return HORIZON_RANGE[1]
 	return float(BACKDROP_RANGE[slug][1]) if BACKDROP_RANGE.has(slug) else default_to
 
 
+## The depth haze's curve at ground slug.
 static func backdrop_haze_curve(slug: String, base := "") -> float:
 	return HORIZON_RANGE[2] if has_horizon(slug, base) else BACKDROP_HAZE_CURVE
 
 
+## The path of ground slug's horizon model.
 static func horizon_path(slug: String, base := "") -> String:
 	return (base if base != "" else DIR + slug + "/") + slug + "_horizon.glb"
 
 
+## True when ground slug has a horizon model.
 static func has_horizon(slug: String, base := "") -> bool:
 	var p := horizon_path(slug, base)
 	return ResourceLoader.exists(p) or FileAccess.file_exists(p)
@@ -2684,7 +2732,9 @@ const HORIZON_REPLACES := ["bg_far_terrain"]
 
 ## Paths, loaded where used (see SEAT_FAR_SHADER).
 const BACKDROP_SHADER := "res://scripts/ui/match/oval3d_backdrop.gdshader"
+## The backdrop's leaves' shader.
 const BACKDROP_LEAF_SHADER := "res://scripts/ui/match/oval3d_backdrop_leaf.gdshader"
+## The backdrop's terrain shader.
 const TERRAIN_SHADER := "res://scripts/ui/match/oval3d_terrain.gdshader"
 
 
@@ -2783,6 +2833,7 @@ static func _backdrop_materials(model: Node, plain := "") -> void:
 					mat.albedo_color = Color(0.5, 0.6, 0.4)
 
 
+## True when ground slug has backdrop files.
 static func has_backdrop(slug: String, base := "") -> bool:
 	return not files(slug + "_backdrop", base if base != "" else DIR + slug + "/").is_empty()
 
@@ -2823,6 +2874,7 @@ static func seat_points(slug: String, base := "") -> PackedVector3Array:
 	return pts
 
 
+## A seat (or leg) mesh from the float32 triangles in the file at path.
 static func _seat_mesh(path: String) -> Mesh:
 	var tmpl := FileAccess.get_file_as_bytes(path).to_float32_array()
 	var st := SurfaceTool.new()
@@ -2846,6 +2898,8 @@ static func _is_sheet(seat: Mesh) -> bool:
 	return area > 0.0 and sum.length() > 0.3 * area
 
 
+## Adds the folder's seats to root: each colour's seats drawn as its template many times (its own template when
+## there is one; far rows too at a SEAT_FAR ground), then the legs the same way.
 static func _add_seats(root: Node3D, dir: String, mid: Vector2) -> void:
 	var shared: Mesh = null
 	if FileAccess.file_exists(dir + "seat_tmpl.bin"):
@@ -2946,6 +3000,8 @@ static func _seat_far_mesh() -> Mesh:
 	return st.commit()
 
 
+## The far rows' material for a seat colour: a small painted tile of the seat, the gap between seats and the
+## row's edge, faded in between SEAT_FAR_FROM and SEAT_FAR_TO.
 static func _seat_far_material(colour: String) -> ShaderMaterial:
 	var c: Color = SEAT_COLOURS.get(colour, Color.GRAY)
 	var tread := Color8(198, 200, 198)       # the stepped rows' concrete (tools/grounds/bellerive/model/paint.py)
@@ -2974,6 +3030,7 @@ static func _seat_far_material(colour: String) -> ShaderMaterial:
 
 ## MATERIAL_FIX: each named material on `model` gets its own copy with the listed values.
 ## One PARTS entry: its mesh added to the model, the nodes it replaces taken out.
+## Note: the first line above describes _fix_materials() below; the second is this function's (F-036).
 static func _add_part(model: Node, dir: String, part: Dictionary) -> void:
 	if not FileAccess.file_exists(dir + str(part["mesh"])):
 		return
@@ -3034,6 +3091,7 @@ static func _plain_alpha(model: Node) -> void:
 const OPEN_GROUND := {"bellerive": ["nets_ground", "forecourt"]}
 
 
+## Marks the model's meshes named in names as open ground: no shadows cast or taken, and fully rough.
 static func _open_ground(model: Node, names: Array) -> void:
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null or not names.any(func(n: String) -> bool: return str(mi.name).begins_with(n)):
@@ -3102,6 +3160,7 @@ static func _sign_depth(model: Node) -> void:
 			mi.set_surface_override_material(i, done[m])
 
 
+## Gives each material named in fixes its own copy with the listed values (MATERIAL_FIX).
 static func _fix_materials(model: Node, fixes: Dictionary) -> void:
 	var done := {}
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):

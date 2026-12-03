@@ -17,10 +17,12 @@ extends RefCounted
 ## the Muckraker quotes it to you after the next heavy loss that season, once
 ## for each time you said it (`quoted` on the memory).
 
+## Rounds a question waits before it can be asked again (the young side waits YOUNG_SIDE_COOLDOWN).
 const COOLDOWN_ROUNDS := 3
 ## Players this young in your side, this many of them, and the Philosopher asks.
 ## "21 or younger" counts a player until his 22nd birthday (is_young).
 const YOUNG_AGE := 21.0
+## How many young players in your side bring the Philosopher's question (see the comment above YOUNG_AGE).
 const YOUNG_SIDE := 5
 ## She writes the long piece, so she asks less often than the others: about one
 ## conference in six (director 2026-11-07; tools/audit/press_impl.gd measures it).
@@ -28,6 +30,7 @@ const YOUNG_SIDE_COOLDOWN := 7
 ## A gap this wide in inside 50s or clearances is worth a Stats Geek question.
 const STAT_GAP := 8
 
+## The five journalists by type: name, outlet, and whether she is a woman.
 const JOURNALISTS := {
 	"muckraker": {"name": "Gary Haddon", "outlet": "The Siren"},
 	"sycophant": {"name": "Trish Lomax", "outlet": "Footy Tonight", "her": true},
@@ -55,16 +58,22 @@ const BREAKS := ["quarter time", "half-time", "three-quarter time"]
 const TURN_GAP := 18
 ## Ladder places apart for an upset, asked from this round on.
 const UPSET_GAP := 8
+## The first round an upset is asked about (see the comment above UPSET_GAP).
 const UPSET_FROM_ROUND := 6
 ## A run asked about at this length, then every second game.
 ## The day's other stories, held back the round after any conference.
+## Note: the first line above is about LOSING_RUN_AT and WINNING_RUN_AT below; the second describes this list (F-032).
 const STORY_KEYS := ["comeback", "blown_lead", "milestone", "debut", "upset_loss", "upset_win",
 		"losing_run", "winning_run", "wayward"]
+## Rounds after any conference before a story of the day can be asked.
 const STORY_GAP := 2
+## The losing run first asked about, then every second loss after it.
 const LOSING_RUN_AT := 3
+## The winning run first asked about, then every second win after it.
 const WINNING_RUN_AT := 4
 
 
+## This match's press conference question, or none: it lists every question the match's facts allow (a final first), then asks the first one off its cooldown, with stories of the day held back the round after any conference.
 static func pick(ctx: Dictionary, recent: Dictionary) -> Dictionary:
 	var res: Dictionary = ctx.get("result", {})
 	if res.is_empty():
@@ -436,11 +445,13 @@ static func _close_question(res: Dictionary, side: int, margin: int, opp: String
 ## questions' order: criticise the players, talk the method, back them, and on
 ## some questions a fourth answer about one named player (director 2026-11-06).
 const KINDS := ["criticise", "method", "back"]
+## The fourth answers, about one named player.
 const NAMED_KINDS := ["back_named", "criticise_named"]
 
 ## Caps. Every press move fades (FADE_ROUNDS). Sizes and stacking stay inside
 ## these; none is tied to what the match itself moved.
 const LIST_CAP := 2
+## The most a named player's morale move can reach either way (see the comment above LIST_CAP).
 const NAMED_CAP := 3
 ## The board (director 2026-11-07): a press answer can move the board's view
 ## further than the match result moved it (a win moves it +2 or +3,
@@ -521,7 +532,9 @@ const PERSONA := {
 ## moves outcome "a" of every answer to him by this much. Only your answers
 ## move it; it never fades with time (director 2026-11-17).
 const STANDING_MIN := -2
+## The highest standing with a journalist (see the comment above STANDING_MIN).
 const STANDING_MAX := 2
+## How far each step of standing moves an answer's odds, in percent (see the comment above STANDING_MIN).
 const STANDING_ODDS := 5
 ## His opinion of you, one word per step (director 2026-11-07: "it should
 ## read opinion of you: neutral"; he chose the five words).
@@ -540,26 +553,33 @@ const LEAD_INS := {
 ## The Stats Geek's record check (ruling 5.48): a claim the record contradicts
 ## costs you, one it supports lands harder. Under this many games, neutral.
 const RECORD_MIN_GAMES := 4
+## How far the record check moves the odds, in percent (see the comment above RECORD_MIN_GAMES).
 const RECORD_ODDS := 10
+## The record check's verdict in a sentence.
 const RECORD_CLAUSE := {"supported": "The record backs this.", "contradicted": "The record says otherwise.",
 		"neutral": "The record doesn't settle it.", "early": "Too early for the record to say."}
 ## The same, as a reason on the gate: "Record backs it: 10% more likely".
 const RECORD_REASON := {"supported": "Record backs it", "contradicted": "Record says otherwise"}
+## The note added when the board reads the Stats Geek's outlet.
 const RECORD_BOARD_NOTE := "the board reads Ladder Watch"
 
 ## The group's (or the named player's) morale against the settled line moves
 ## the odds by half a point per point, at most this far either way.
 const MORALE_WEIGHT := 0.5
+## The most morale moves the odds either way (see the comment above MORALE_WEIGHT).
 const MORALE_CAP := 10.0
 ## Odds are shown in steps of five, never a sure thing.
 const ODDS_STEP := 5
+## The lowest odds an outcome is shown at.
 const ODDS_MIN := 20
+## The highest odds an outcome is shown at.
 const ODDS_MAX := 80
 ## How many rounds each point of a press move lasts (director 2026-11-07,
 ## "Fade every 2nd round"): a player's morale move fades a point every second
 ## round (+1 lasts 2 rounds, -2 lasts 4), whoever asked (director 2026-11-07:
 ## no journalist slows it); the board's fades a point a round.
 const FADE_ROUNDS := 2
+## Rounds each point of a board move lasts (see the comment above FADE_ROUNDS).
 const BOARD_FADE_ROUNDS := 1
 
 ## The gate's templates: no digits here, every number comes from the tables.
@@ -567,16 +587,27 @@ const BOARD_FADE_ROUNDS := 1
 ## tightens, morale +1% · 60% hung out to dry, morale -2% · Board +1% either
 ## way · Gary's headline: 10% less likely · Gary warms to you: +5% next time".
 const ODDS_TEMPLATE := "%d%% %s, %s · %d%% %s, %s"
+## What joins the parts of an answer's line.
 const SEP := " · "
+## A move that is the same for both outcomes.
 const EITHER_WAY := "%s either way"
+## The group's morale move on the gate.
 const MORALE_SIZE := "morale %+d%%"
+## A named player's morale move on the gate.
 const HIS_SIZE := "his morale %+d%%"
+## The board move on the gate.
 const BOARD_SIZE := "board %+d%%"
+## A named player's opinion move on the gate.
 const OPINION_SIZE := "his opinion of you %+d"
+## The board part when the answer does not move the board.
 const NO_BOARD := "board unchanged"
+## The list's morale move after the answer.
 const AFTER_MORALE := "morale %+d%% across the list"
+## A player's morale move after the answer, by name.
 const AFTER_HIS := "%s's morale %+d%%"
+## The named player's morale move after the answer.
 const AFTER_HIS_NAMED := "his morale %+d%%"
+## The board confidence move after the answer.
 const AFTER_BOARD := "board confidence %+d%%"
 ## A named player's opinion of you after the answer, out of 100.
 const AFTER_OPINION := "%s's opinion of you: %d → %d out of 100."
@@ -586,6 +617,7 @@ const REASON := "%s: %d%% %s likely"
 const FADE_NOTE := "Morale moves wear off a point every second round, board moves a point a round."
 ## Your standing with him moves: what that does to his later questions.
 const LIKES := "%s warms to you: +%d%% next time"
+## What a cooler standing does to his later questions (see the comment above LIKES).
 const DISLIKES := "%s cools on you: -%d%% next time"
 
 
@@ -618,6 +650,7 @@ static func after_win(mc: Dictionary) -> bool:
 	return WIN_KEYS.has(str(mc.get("key", "")))
 
 
+## Whether an answer is a fourth answer about one named player.
 static func is_named(kind: String) -> bool:
 	return NAMED_KINDS.has(kind)
 
@@ -789,10 +822,12 @@ static func lead_in(journalist: String, v: int) -> String:
 	return ""
 
 
+## A journalist's first name.
 static func first_name(journalist: String) -> String:
 	return str(JOURNALISTS.get(journalist, {}).get("name", "")).get_slice(" ", 0)
 
 
+## Whether a journalist is a woman.
 static func is_woman(journalist: String) -> bool:
 	return bool(JOURNALISTS.get(journalist, {}).get("her", false))
 
@@ -1062,6 +1097,7 @@ static func _shared_size(a: Dictionary, b: Dictionary) -> String:
 	return ", ".join(bits)
 
 
+## `s` with its first letter in capitals; "" stays "".
 static func _cap_first(s: String) -> String:
 	return s.substr(0, 1).to_upper() + s.substr(1) if s != "" else s
 
@@ -1071,6 +1107,7 @@ static func _a_an(n: int) -> String:
 	return "An" if str(n).begins_with("8") or n == 11 or n == 18 else "A"
 
 
+## A number with its ordinal ending: 1st, 2nd, 3rd, 11th, 21st.
 static func _ordinal(n: int) -> String:
 	var suffix := "th"
 	if n % 100 < 11 or n % 100 > 13:
@@ -1081,6 +1118,7 @@ static func _ordinal(n: int) -> String:
 	return "%d%s" % [n, suffix]
 
 
+## Builds one question: its key, the written version's id, round, words and journalist, and the three answers (criticise, method, back) plus a fourth about a named player when one is given.
 static func _q(key: String, journalist: String, question: String, round_no: int, accountable: String,
 		tactical: String, protective: String, named: Dictionary = {}, version := 0) -> Dictionary:
 	var opts := [

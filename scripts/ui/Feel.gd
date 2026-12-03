@@ -11,6 +11,7 @@ extends RefCounted
 ## and the one Volume on the Master bus (row 98).
 ## Sounds: assets/audio/feel/, made by tools/audio/build_feel.py.
 
+## The folder the feel sounds load from.
 const DIR := "res://assets/audio/feel/"
 ## kind -> [file, volume dB]. Modest: under the music, never over the crowd.
 const SOUNDS := {
@@ -49,6 +50,7 @@ static var moved: Array = []
 static var _streams := {}
 
 
+## Empties the records of what was heard, felt and moved.
 static func clear() -> void:
 	heard.clear()
 	felt.clear()
@@ -72,6 +74,7 @@ static func audible() -> bool:
 	return master < 0 or not (AudioServer.is_bus_mute(master) or AudioServer.get_bus_volume_db(master) <= -79.0)
 
 
+## Plays the sound for kind, unless it has none or the game is muted.
 static func sound(kind: String) -> void:
 	if not SOUNDS.has(kind):
 		return
@@ -90,6 +93,7 @@ static func sound(kind: String) -> void:
 	p.play()
 
 
+## Buzzes the phone for kind, when haptics are on and it has a buzz; records its length in felt.
 static func buzz(kind: String) -> void:
 	if not haptics or not BUZZ.has(kind) or not phone():
 		return
@@ -99,6 +103,7 @@ static func buzz(kind: String) -> void:
 		Input.vibrate_handheld(ms, float(BUZZ[kind][1]))
 
 
+## The sound in file, loaded once and kept.
 static func _stream(file: String) -> AudioStream:
 	if not _streams.has(file):
 		_streams[file] = load(DIR + file) as AudioStream

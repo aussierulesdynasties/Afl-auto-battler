@@ -54,6 +54,7 @@ const FAR_POINTS := 2.0
 ## Each point an attribute sits above the prospect's own average adds this much
 ## to that attribute's weight in the gap.
 const STRENGTH_WEIGHT := 0.3
+## The words shown before the matched player's name.
 const LABEL := "Plays like: "
 ## How many prospects of one draft class can carry the same real player's name
 ## (director, 2026-11-27, "Once per class": without it the new Endurance named one
@@ -141,6 +142,7 @@ const SEASONS_CSV := "res://data/league_seasons.csv"
 static var _rows := []
 
 
+## The rated AFL seasons from the seasons file, read once: year, id, name, club, position, height and attributes. A missing file gives none.
 static func _seasons() -> Array:
 	if not _rows.is_empty():
 		return _rows
@@ -438,6 +440,7 @@ static func _facts(p: Dictionary) -> int:
 			(p.get("attr", {}) as Dictionary).hash()].hash()
 
 
+## The most matches kept before the memo is cleared.
 const MEMO_MAX := 20000
 static var _memo := {}
 static var _memo_pool: Array = []

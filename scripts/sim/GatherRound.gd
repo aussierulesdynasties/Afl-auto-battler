@@ -21,9 +21,11 @@ extends RefCounted
 ## Derived from the season seed and the saved fixture: nothing is saved, and an
 ## old save gets its Gather Round from the same rule.
 
+## The round's name as shown on the fixture and the round label.
 const NAME := "Gather Round"
 ## The host city and its grounds (the Adelaide grounds of the AFL's Gather Rounds).
 const HOST_STATE := "SA"
+## The host city's grounds, one per Gather Round game in turn.
 const VENUES := [
 	{"ground": "Adelaide Oval", "share": 5},
 	{"ground": "Norwood Oval", "share": 2},
@@ -31,6 +33,7 @@ const VENUES := [
 ]
 ## 0-based rounds it may fall in (Rounds 3 to 7), before the mid-season byes.
 const FIRST := 2
+## The last 0-based round it may fall in.
 const LAST := 6
 
 

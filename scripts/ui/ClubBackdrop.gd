@@ -16,20 +16,30 @@ extends Control
 ## only"): full colour down to STOP_Y - STOP_FADE, faded out by STOP_Y, the
 ## plain page below. The turf bands stop there too.
 const STOP_Y := 64.0
+## How far above STOP_Y the stripes start to fade (px).
 const STOP_FADE := 16.0
+## The share of the stripe colour mixed into the page colour at the foot.
 const FOOT_MIX := 0.30        # how much of the stripe is left at the foot of the page
+## The brightest relative luminance a stripe may have.
 const TOP_LUM := 0.034        # brightest a stripe may be (relative luminance): MUTED >= 4.5
+## How long the stripes take to slide in (s).
 const SLIDE_SECS := 0.6       # the stripes sweep in from off-screen, eased out
+## Note: nothing reads this; the shader's own edge uniform defaults to 6.0 and is never set (F-039).
 const GOLD_EDGE := 6.0        # a yellow club's stripes are full-brightness gold this far down from the top, above any text
 
 ## Set by a capture tool to record the stripes' slide value at every update.
 static var trace := false
 static var trail: Array = []
 
+## A stripe's width, used to push the stripes off screen before the slide.
 const SW := 150.0             # a stripe's width across the page
+## The drift's starting speed (px a second).
 const DRIFT_PX_PER_SEC := 8.0 # the slow drift after the slide: this fast at first, easing to a stop
+## How long the drift takes to ease to a stop (s).
 const DRIFT_SECS := 12.0      # (so 48 px in all; a stripe is 150 px wide)
 
+## The stripes' shader: two club colours fading to the foot, a gold top edge for a yellow club,
+## faded out by stop_y.
 const SHADER := """
 shader_type canvas_item;
 // Antialiased guernsey stripes, so they move by fractions of a pixel. Two
@@ -78,20 +88,27 @@ void fragment() {
 }
 """
 
+## The club whose colours make the stripes ("" for none).
 var _club := ""
+## How far the slide has come, 0 to 1; setting it moves the stripes.
 var _settle := 1.0:        # 0 arriving -> 1 at rest: the slide (live())
 	set(v):
 		_settle = v
 		_sync()
+## How far the drift has carried the stripes (px); setting it moves them.
 var _drift := 0.0:         # px the slow drift has carried the stripes
 	set(v):
 		_drift = v
 		_sync()
+## The club colours as given, one for each stripe colour.
 var _raw: Array = []       # the club colours as they are, under the stripes (the gold edge)
+## The rect the stripe shader draws on (null with no club).
 var _stripes: ColorRect = null
+## True while the turf bands are still rolling in with the slide.
 var _rolling := false
 
 
+## Fills the parent, ignores touches and, for a club, adds the stripes with their colours; returns self.
 func setup(club: String) -> ClubBackdrop:
 	_club = club
 	name = "ClubBackdrop"
@@ -127,6 +144,7 @@ func setup(club: String) -> ClubBackdrop:
 	return self
 
 
+## Redraws the page and moves the stripes to the new size.
 func _resized() -> void:
 	queue_redraw()
 	_sync()
@@ -183,6 +201,7 @@ func _at(t: float) -> void:
 		trail.append(snappedf(_settle, 0.001))
 
 
+## Draws the page colour and the mown-turf bands above STOP_Y, rolled by the slide.
 func _draw() -> void:
 	var w := size.x
 	var h := minf(size.y, STOP_Y)
@@ -249,6 +268,7 @@ static func _from_oklab(v: Vector3) -> Color:
 	return Color(out[0], out[1], out[2])
 
 
+## The colour's relative luminance (WCAG).
 static func _rel_lum(c: Color) -> float:
 	var ch := func(v: float) -> float:
 		return v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4)
@@ -311,6 +331,7 @@ static func stripe_top(c: Color) -> Color:
 	return UiKit.BG.lightened(0.04)
 
 
+## True for a bright gold or yellow (by OKLab hue, chroma and lightness).
 static func _is_gold(c: Color) -> bool:
 	var lab := _to_oklab(c)
 	var chroma := Vector2(lab.y, lab.z).length()

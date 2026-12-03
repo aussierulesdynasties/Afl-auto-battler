@@ -43,6 +43,7 @@ const W_TOP4 := 0.5
 const W_BOTTOM_TO_TOP := 6.0
 ## A winning run this long or longer, into the finals.
 const STREAK_LONG := 10
+## Score for a winning run of STREAK_LONG or more into the finals.
 const W_STREAK := 6.0
 ## Each win the run goes past STREAK_LONG.
 const W_STREAK_EXTRA := 0.3

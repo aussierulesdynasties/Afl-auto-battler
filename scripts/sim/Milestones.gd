@@ -16,17 +16,22 @@ extends RefCounted
 ## Recording and showing are always on (director, 2026-11-03: milestone games
 ## are live, no switch): the Hub card, the news front preview, the full-time line.
 
+## A player's milestone games.
 const PLAYER_GAMES := [50, 100, 150, 200, 250, 300]
+## A player's milestone career goals.
 const PLAYER_GOALS := [100, 200, 300]
+## The coach's milestone games.
 const COACH_GAMES := [50, 100, 150, 200, 250, 300]
 ## How close a goals milestone must be to show as "within reach" this week.
 const GOALS_NEAR := 3
 
 
+## Whether milestones are shown: always.
 static func shown() -> bool:
 	return true
 
 
+## A new milestone store: the coach's games, wins and finals at 0 and nothing logged.
 static func empty() -> Dictionary:
 	return {"coach": {"games": 0, "wins": 0, "finals": 0}, "log": [], "seen": {}, "last_match": "", "told": {}}
 
@@ -80,10 +85,12 @@ static func normalise(v, gs) -> Dictionary:
 	return out
 
 
+## A key for one match: year, label, home and away.
 static func match_key(year: int, res: Dictionary) -> String:
 	return "%d|%s|%s|%s" % [year, str(res.get("label", "")), str(res.get("home", "")), str(res.get("away", ""))]
 
 
+## Your side in the match: 0 home, 1 away, -1 when you are not in it.
 static func _my_side(gs, res: Dictionary) -> int:
 	if gs.my_club == "":
 		return -1
@@ -94,6 +101,7 @@ static func _my_side(gs, res: Dictionary) -> int:
 	return -1
 
 
+## Whether side won the match.
 static func _won(res: Dictionary, side: int) -> bool:
 	var s: Array = res.get("score", [0, 0])
 	return s.size() == 2 and int(s[side]) > int(s[1 - side])
@@ -138,10 +146,12 @@ static func _entries(gs, res: Dictionary, played: bool, coach: Dictionary) -> Ar
 	return out
 
 
+## One milestone entry.
 static func _e(who: String, kind: String, value: int, id: String, name: String, text: String) -> Dictionary:
 	return {"who": who, "kind": kind, "value": value, "id": id, "name": name, "text": text}
 
 
+## The entry's key: who, id, kind and value.
 static func _key(e: Dictionary) -> String:
 	return "%s|%s|%s|%d" % [e["who"], e["id"], e["kind"], int(e["value"])]
 

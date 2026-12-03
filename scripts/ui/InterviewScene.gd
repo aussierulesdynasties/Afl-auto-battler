@@ -25,24 +25,34 @@ const SHEET_W := 900.0
 ## A page this much shorter than the last does not move the room's camera.
 const SHEET_SLACK := 48.0
 
+## The current page's column, inside the scroll.
 var _root: VBoxContainer
 ## Outside the scroll: the page's one action never sits half under the fold.
 var _foot: VBoxContainer
+## The sheet's column: the page's scroll and the foot.
 var _frame: VBoxContainer
+## The scroll the page sits in.
 var _scroll: ScrollContainer
 ## The press room (MediaConferenceVignette, the same room as every press
 ## conference), behind the pages. Its size is the screen's, never the page's, and
 ## it stays through every page, so the coach walks in and sits down once.
 var _stage: Control
+## The press conference room drawn behind the pages.
 var _room: MediaConferenceVignette
+## True on a wide or tall screen.
 var _wide := false
 ## The sheet height the room is framed to, and the screen size it was for.
 var _sheet_shown := -1.0
+## The sheet's size when the room was last framed.
 var _sheet_for := Vector2.ZERO
+## The answer picked for each question so far, by index.
 var _picks := []
+## The coach's name.
 var _name := ""
 
 
+## Leaves when no interview is due; otherwise builds the room and the sheet, then asks his
+## name, or the first question when he has one.
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -136,6 +146,7 @@ func _ready() -> void:
 		_question()
 
 
+## Removes and frees the page's and the foot's children.
 func _clear() -> void:
 	# Out of the tree now, so the next page's nodes keep their names.
 	for box in [_root, _foot]:
@@ -173,12 +184,14 @@ func _fit() -> void:
 	_room.scene_bottom = frame_h - sheet + FADE_H * 0.5
 
 
+## Adds a word-wrapped title to the page.
 func _title(text: String) -> void:
 	var t := UiKit.heading(text, UiKit.TITLE)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_root.add_child(t)
 
 
+## The first page: the club wants to announce its new coach; asks his name.
 func _name_page() -> void:
 	_clear()
 	_title("%s want to announce their new senior coach" % GameDB.club_name(GameState.coach_club()))
@@ -202,6 +215,8 @@ func _name_page() -> void:
 	_fit()
 
 
+## The next question with the journalist's byline and the answers to pick, or the reveal after
+## the last.
 func _question() -> void:
 	_clear()
 	var i := _picks.size()
@@ -259,6 +274,8 @@ func _beaten() -> String:
 	return "a long list of names"
 
 
+## Finishes the interview and names his two archetypes, each with its upside and cost, then
+## Continue.
 func _reveal() -> void:
 	var arch := GameState.finish_interview(_picks)
 	_title("The kind of coach you are")
@@ -289,6 +306,7 @@ func _leave() -> void:
 		Router.replace("hub" if GameState.season != null else "main")
 
 
+## A word-wrapped body label.
 func _line(text: String, colour: Color) -> Label:
 	var l := UiKit.lbl(text, UiKit.BODY, colour)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

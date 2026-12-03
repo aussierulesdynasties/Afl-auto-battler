@@ -5,6 +5,7 @@ extends RefCounted
 ## picker; desktop and Android use the system's file dialog. Only the bytes
 ## cross: GameState decides what they mean.
 
+## The file dialog's filter: career backups.
 const FILTER := "*.ardsave ; Career backup"
 ## The browser picker's answer: base64 bytes, "cancel", or "" while open.
 const WEB_KEY := "__aflImport"
@@ -45,6 +46,7 @@ static func pick_from_device(host: Control, got: Callable) -> void:
 	dlg.popup_centered_ratio(0.8)
 
 
+## A native file dialog on the file system in this mode, filtered to backups and added to host.
 static func _dialog(host: Control, mode: FileDialog.FileMode) -> FileDialog:
 	var dlg := FileDialog.new()
 	dlg.file_mode = mode

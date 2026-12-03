@@ -15,6 +15,7 @@ extends RefCounted
 ## How a player is rated is untouched: each season's players are rated against
 ## their own season (L1), so the era's level of the game lives here only.
 
+## The era football file, one row per season.
 const PATH := "res://data/legacy/era_football.csv"
 ## The rates an era row may move (Ratings.T keys). Anything else in the file is
 ## a note column.
@@ -68,6 +69,7 @@ static func years() -> Array:
 	return out
 
 
+## Reads the era football file once, under the lock, keeping each season's known columns.
 static func _load() -> void:
 	_lock.lock()
 	if not _loaded:

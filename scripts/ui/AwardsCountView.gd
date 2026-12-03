@@ -25,12 +25,17 @@ const BOARD_ROWS := 10
 const ROW_H := 32
 ## The Brownlow's: the name over the club.
 const ROW_H_STACK := 46
+## The rank column's width (px).
 const RANK_W := 34.0
+## The total column's width (px).
 const TOTAL_W := 30.0
+## The latest gain column's width (px).
 const GAIN_W := 30.0
 ## A game's votes: the points, right-aligned so the names line up.
 const POINTS_W := 12.0
+## The honour's art height on the opening card (px).
 const ART_H := 120.0
+## The Rising Star's art height at the break (px).
 const BREAK_ART_H := 96.0
 
 ## "votes" (the Brownlow) or "bf" (your club's best and fairest).
@@ -39,10 +44,13 @@ var kind := "votes"
 var steps: Array = []
 ## Steps read in full, and games read of the next.
 var rounds := 0
+## Games read of the next step.
 var matches := 0
 ## The Rising Star is presented after this many rounds (-1: no break).
 var break_after := -1
+## True while the Rising Star break is up.
 var at_break := false
+## True once the Rising Star break has been shown.
 var break_seen := false
 ## Read on by itself (Watch) or a round a tap.
 var live := false
@@ -57,22 +65,31 @@ var order: Array = []
 ## id -> his Brownlow eligibility as stored with the season's awards; a player
 ## not in them falls back to his flag in the lists.
 var eligible := {}
+## The count's title.
 var title := ""
+## The line under the title.
 var subtitle := ""
 ## The honour's picture on the opening card (HonoursArt id), and its lines.
 var art := ""
+## Note: SeasonAwards sets this, and nothing reads it (F-039).
+## The awards' season.
 var year := 0
+## The opening card's lines.
 var opening: Array = []
 ## The Rising Star ({id, club}) and the round he was nominated in.
 var rising: Dictionary = {}
+## The round the Rising Star was nominated in (0: not said).
 var rising_round := 0
 
+## The page's column, rebuilt by render.
 var _page: VBoxContainer
+## The one-shot timer that reads the next game live.
 var _clock: Timer
 ## id -> total on the board last drawn, so a total counts up from there.
 var _shown := {}
 
 
+## Builds the page's column and the clock that calls _tick.
 func _init() -> void:
 	add_theme_constant_override("separation", 0)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -164,6 +181,7 @@ func skip_all() -> void:
 	_changed()
 
 
+## Live only: reads the next item, stops at the end, redraws and waits for the next.
 func _tick() -> void:
 	if not live:
 		return
@@ -186,6 +204,7 @@ func _wait() -> float:
 	return GAME_PACE
 
 
+## True when the count has just reached the Rising Star break and it has not shown.
 func _break_due() -> bool:
 	return break_after > 0 and not break_seen and not at_break and rounds == break_after and matches == 0
 
@@ -207,6 +226,7 @@ func _item() -> void:
 		matches = 0
 
 
+## Moves to the next round's start, or into or out of the break.
 func _to_boundary() -> void:
 	if at_break:
 		at_break = false
@@ -219,6 +239,7 @@ func _to_boundary() -> void:
 		matches = 0
 
 
+## Redraws the page and emits moved.
 func _changed() -> void:
 	render()
 	moved.emit()
@@ -227,6 +248,8 @@ func _changed() -> void:
 # ---------------------------------------------------------------------------
 # The page.
 
+## Rebuilds the page: the title, then the break card, the opening card, or the round, its latest
+## game, the board and earlier games.
 func render() -> void:
 	UiKit.clear(_page)
 	var head := UiKit.heading(title, UiKit.TITLE)
@@ -259,6 +282,7 @@ func render() -> void:
 	_shown = now
 
 
+## The opening card: the honour's art and its lines.
 func _opening_card() -> void:
 	var holder := CenterContainer.new()
 	holder.name = "CountArt"
@@ -530,6 +554,7 @@ static func _short(label: String) -> String:
 	return label.get_slice(" · ", 0)
 
 
+## An empty control h px tall that ignores the mouse.
 static func _gap(h: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size.y = h
@@ -537,6 +562,7 @@ static func _gap(h: float) -> Control:
 	return c
 
 
+## A word-wrapped label.
 static func _words(text: String, colour: Color, font_size := UiKit.BODY, bold := false) -> Label:
 	var label := UiKit.lbl(text, font_size, colour, bold)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

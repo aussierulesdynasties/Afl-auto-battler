@@ -11,17 +11,25 @@ extends RefCounted
 ##   - A hot day is never a night game.
 ##   - A ground with its roof closed keeps its lights: it is drawn lit whatever the hour.
 
+## The day slot.
 const DAY := "day"
+## The twilight slot, also a time of day.
 const TWILIGHT := "twilight"
+## The night slot, also a time of day.
 const NIGHT := "night"
+## The three slots, in the order of a ground's weights.
 const SLOTS := [DAY, TWILIGHT, NIGHT]
 ## The director's five times of day (2026-11-30: "morning, early afternoon, mid afternoon, dusk/twilight, night" at
 ## every ground). A day match is one of the first three, as often as each ground's day games really start then
 ## (kickoff_by_venue.json "day_times"); the light is the day look under the sun of that hour (Oval3DSunClock.KICKOFF).
 const MORNING := "morning"
+## The early afternoon time of day.
 const EARLY_AFTERNOON := "early_afternoon"
+## The mid afternoon time of day.
 const MID_AFTERNOON := "mid_afternoon"
+## The three times of day a day match can be.
 const DAY_TIMES := [MORNING, EARLY_AFTERNOON, MID_AFTERNOON]
+## The five times of day, earliest first.
 const TIMES := [MORNING, EARLY_AFTERNOON, MID_AFTERNOON, TWILIGHT, NIGHT]
 ## Capture tools and tests only: draw this time of day ("" = the match's); it sets the slot too.
 static var forced_time := ""
@@ -43,6 +51,8 @@ static var shown := NIGHT
 static var _data := {}
 
 
+## The kickoff shares by ground, read once from data/kickoff_by_venue.json. A missing or unreadable file gives
+## every ground night games only.
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var f := FileAccess.open("res://data/kickoff_by_venue.json", FileAccess.READ)

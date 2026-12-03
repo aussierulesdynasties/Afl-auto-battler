@@ -31,24 +31,29 @@ extends RefCounted
 ## Effects move the odds of a season, never its certainty: each is a small tilt
 ## on a lever the game already has.
 
+## The strands, as [key, name].
 const STRANDS := [["standards", "Standards"], ["together", "Togetherness"], ["ambition", "Ambition"]]
 ## The most one moment moves a strand, either way.
 const STEP_MAX := 6
 ## Run lengths that move Togetherness (once, on the game that reaches them).
 const LOSING_RUNS := [4, 8]
+## Run lengths that move it up.
 const WINNING_RUNS := [5, 10]
 ## Season-end thresholds.
 ## Every club in the finals, wildcard round included: equals Season.FINALISTS
 ## (test_story pins it). A literal, because naming Season here pulls GameDB
 ## into suites that run without autoloads (roles).
 const FINALS_PLACES := 10
+## The bottom places that count as a bad season.
 const BOTTOM_PLACES := 4
 ## Age and discipline are read against the league at season close, so a strand
 ## moves for the clubs that stand out and the league as a whole never drifts.
 const AGE_GAP := 1.0
+## Discipline this far from the league moves a strand.
 const DISCIPLINE_GAP := 2.5
 ## New faces from other clubs at the rollover, against the league median.
 const FACES_ABOVE := 4.0
+## New faces this far below the median move a strand.
 const FACES_BELOW := 3.0
 
 ## Bands, highest first: [floor, key, words on the club's page, news phrase].
@@ -77,14 +82,17 @@ const BANDS := {
 }
 
 
+## The relation key of a club's strand.
 static func key(club: String, strand: String) -> String:
 	return "k:%s:%s" % [club, strand]
 
 
+## The club's strand value.
 static func value(rel: Dictionary, club: String, strand: String) -> int:
 	return Trust.value(rel, key(club, strand))
 
 
+## The strand's band that t reaches; the last band otherwise.
 static func _band(strand: String, t: int) -> Array:
 	var bands: Array = BANDS[strand]
 	for b in bands:
@@ -93,6 +101,7 @@ static func _band(strand: String, t: int) -> Array:
 	return bands[bands.size() - 1]
 
 
+## The key of the strand's band at t.
 static func band_key(strand: String, t: int) -> String:
 	return str(_band(strand, t)[1])
 
@@ -171,6 +180,7 @@ static func _same_run(prev: Dictionary, r: Dictionary, run: int) -> bool:
 	return b == 0 and (a == 0 or a >= LATE_ROUND)
 
 
+## The round number of a "Round N" label; 0 otherwise.
 static func _round_of(when: String) -> int:
 	return int(when.trim_prefix("Round ")) if when.begins_with("Round ") else 0
 
@@ -262,6 +272,7 @@ static func group_text(strand_label: String, g: Dictionary) -> String:
 	return line
 
 
+## Years joined with commas and "and".
 static func _years_text(years: Array) -> String:
 	var ys := PackedStringArray()
 	for y in years:
@@ -271,6 +282,7 @@ static func _years_text(years: Array) -> String:
 	return ", ".join(ys.slice(0, ys.size() - 1)) + " and " + ys[ys.size() - 1]
 
 
+## The years once each, in order.
 static func _distinct_sorted(years: Array) -> Array:
 	var seen := {}
 	var out := []
@@ -282,10 +294,12 @@ static func _distinct_sorted(years: Array) -> Array:
 	return out
 
 
+## The culture effects file.
 const EFFECTS_PATH := "res://data/culture_effects.json"
 static var _effects := {}
 
 
+## The culture effects, read once; empty when unreadable.
 static func effects() -> Dictionary:
 	if _effects.is_empty():
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS_PATH))
@@ -457,6 +471,7 @@ static func new_faces_step(n: int, median: float) -> Array:
 	return []
 
 
+## n as a word from "no" to "ten", else as digits.
 static func _count(n: int) -> String:
 	var small := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 	return small[n] if n >= 0 and n < small.size() else str(n)

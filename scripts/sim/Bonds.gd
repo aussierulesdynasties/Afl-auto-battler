@@ -23,12 +23,18 @@ extends RefCounted
 ## man at his position, the club's named leaders, a teammate competing for his
 ## spot, sourced family). Nothing off-field is invented about anyone.
 
+## The data file of tie settings (the cap per player, and each kind's label and count per club).
 const PATH := "res://data/relations/bonds.json"
+## The version written into the saved state.
 const VERSION := 1
+## The six kinds of tie. Not read anywhere in scripts, tests or tools (F-029).
 const KINDS := ["mate", "rival", "mentor", "protege", "ally", "family"]
+## What each kind is from the other man's side (a mentor's protege, a mate's mate).
 const MIRROR := {"mate": "mate", "rival": "rival", "mentor": "protege", "protege": "mentor",
 		"ally": "ally", "family": "family"}
+## The calls on one player that fallout() answers.
 const ACTIONS := ["drop", "trade", "delist", "back"]
+## Each call as it opens a reason ("You dropped").
 const VERB := {"drop": "You dropped", "trade": "You traded", "delist": "You delisted", "back": "You backed"}
 ## What a kind reads as in a reason, from his side: "his close mate".
 const WHAT := {"mate": "close mate", "rival": "rival for the spot", "mentor": "mentor",
@@ -42,18 +48,25 @@ const FAMILY_WORD := {
 
 ## Who qualifies for which tie.
 const MENTOR_MIN_AGE := 27.0
+## The least leadership a mentor needs.
 const MENTOR_MIN_LEADERSHIP := 55
+## The oldest a protege can be when the tie is made.
 const PROTEGE_MAX_AGE := 21.0
 ## A protege this old has grown up: the tie becomes a mateship.
 const PROTEGE_GRADUATES_AT := 25.0
+## The widest age gap, in years, between two close mates.
 const MATE_MAX_AGE_GAP := 3.0
+## The widest OVR gap between two rivals for the spot.
 const RIVAL_MAX_OVR_GAP := 4
+## The widest age gap, in years, between two rivals for the spot.
 const RIVAL_MAX_AGE_GAP := 6.0
+## The strongest a tie can be.
 const STRENGTH_MAX := 3
 
 static var _cfg := {}
 
 
+## The tie settings from the data file, read once and kept; a cap of 4 and no kinds when the file cannot be read.
 static func cfg() -> Dictionary:
 	if _cfg.is_empty():
 		var f := FileAccess.open(PATH, FileAccess.READ)
@@ -62,14 +75,17 @@ static func cfg() -> Dictionary:
 	return _cfg
 
 
+## One kind's settings; empty when there are none.
 static func kind_cfg(kind: String) -> Dictionary:
 	return (cfg().get("kinds", {}) as Dictionary).get(kind, {})
 
 
+## A kind's label; the kind itself, capitalised, when it has none.
 static func label(kind: String) -> String:
 	return str(kind_cfg(kind).get("label", kind.capitalize()))
 
 
+## The most ties a player can hold, family not counted.
 static func cap() -> int:
 	return int(cfg().get("per_player_cap", 4))
 
@@ -94,10 +110,12 @@ static func of(state: Dictionary, id: String) -> Dictionary:
 	return ((state.get("by", {}) as Dictionary).get(id, {}) as Dictionary)
 
 
+## What b is to a; "" when they have no tie.
 static func kind(state: Dictionary, a: String, b: String) -> String:
 	return str((of(state, a).get(b, {}) as Dictionary).get("k", ""))
 
 
+## How many ties he holds, family left out unless with_family is set.
 static func count(state: Dictionary, id: String, with_family := false) -> int:
 	var n := 0
 	for o in of(state, id):
@@ -127,6 +145,7 @@ static func form(state: Dictionary, a: String, b: String, k: String, s: int, yea
 	return true
 
 
+## Removes the tie between a and b on both sides, dropping a man's entry when he has no ties left.
 static func sever(state: Dictionary, a: String, b: String) -> void:
 	var by: Dictionary = state["by"]
 	for pair in [[a, b], [b, a]]:
@@ -189,6 +208,7 @@ static func refresh(state: Dictionary, lists: Dictionary, year: int, career_seed
 	return added
 
 
+## Ages the ties by `seasons`: a tie between men now at different clubs weakens by one a season and ends at nothing; a protege who reaches PROTEGE_GRADUATES_AT becomes a close mate. Family ties never change.
 static func _age(state: Dictionary, club_of: Dictionary, by_id: Dictionary, seasons: int) -> void:
 	var by: Dictionary = state["by"]
 	var ids: Array = by.keys()
@@ -218,6 +238,7 @@ static func _age(state: Dictionary, club_of: Dictionary, by_id: Dictionary, seas
 					form(state, str(a), str(b), "mate", int(e["s"]), int(e["y"]))
 
 
+## Ties family: sourced pairs among real players from PlayerRelations, then generated pairs from each player's family list. Returns how many ties were added.
 static func _family(state: Dictionary, by_id: Dictionary, year: int) -> int:
 	var added := 0
 	# Sourced family: data/player_relations.csv, real players only.
@@ -268,14 +289,17 @@ static func _club_pairs(state: Dictionary, ids: Dictionary, k: String) -> int:
 	return n if k == "mentor" or k == "protege" else n / 2
 
 
+## Whether he has room for another tie under the cap.
 static func _room(state: Dictionary, id: String) -> bool:
 	return count(state, id) < cap()
 
 
+## Whether two different men with no tie yet both have room for one.
 static func _free(state: Dictionary, a: String, b: String) -> bool:
 	return a != b and not of(state, a).has(b) and _room(state, a) and _room(state, b)
 
 
+## Fills one club's ties up to each kind's count per club: leadership allies (the named leaders, or the three most followed men), mentors for young men, close mates of an age, then rivals for the spot. Returns how many ties were added.
 static func _seed_club(state: Dictionary, roster: Array, rng: RandomNumberGenerator, year: int, leader_ids: Array) -> int:
 	var ids := {}
 	for p in roster:
@@ -371,6 +395,7 @@ static func _seed_club(state: Dictionary, roster: Array, rng: RandomNumberGenera
 	return added
 
 
+## Whether he already holds a tie of this kind.
 static func _has_kind(state: Dictionary, id: String, k: String) -> bool:
 	for o in of(state, id):
 		if str(of(state, id)[o]["k"]) == k:
@@ -378,6 +403,7 @@ static func _has_kind(state: Dictionary, id: String, k: String) -> bool:
 	return false
 
 
+## Shuffles an array in place with the given random stream.
 static func _shuffle(arr: Array, rng: RandomNumberGenerator) -> void:
 	for i in range(arr.size() - 1, 0, -1):
 		var j := rng.randi() % (i + 1)
@@ -386,6 +412,7 @@ static func _shuffle(arr: Array, rng: RandomNumberGenerator) -> void:
 		arr[j] = t
 
 
+## Picks an index at random, each one as likely as its weight.
 static func _weighted(weights: Array, rng: RandomNumberGenerator) -> int:
 	var total := 0.0
 	for w in weights:
@@ -419,6 +446,7 @@ static func ties(state: Dictionary, id: String, club_of: Dictionary = {}) -> Arr
 	return out
 
 
+## What a tie reads as in a reason: the family word for family, otherwise the kind's words.
 static func _what(e: Dictionary) -> String:
 	if str(e["k"]) == "family" and str(e.get("rel", "")) != "":
 		return str(e["rel"])

@@ -14,6 +14,7 @@ extends RefCounted
 ##  - anything else: `open(from, code)`.
 ## Look-up only; no effect on the game.
 
+## The start of a club link's url, before the club code.
 const SCHEME := "club:"
 
 
