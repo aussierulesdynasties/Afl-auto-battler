@@ -6,6 +6,14 @@ const Ovr := preload("res://tests/ovr.gd")
 ## as "what happened, then your calls", and Back closing a report first.
 
 const Tap := preload("res://tests/tap.gd")
+const Hub := preload("res://tests/screens/hub.gd")
+const Interview := preload("res://tests/screens/interview.gd")
+const Match := preload("res://tests/screens/match.gd")
+const MatchPreview := preload("res://tests/screens/match_preview.gd")
+const Press := preload("res://tests/screens/press.gd")
+const SeasonReview := preload("res://tests/screens/season_review.gd")
+const Selection := preload("res://tests/screens/selection.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
 const SUITE_SEED := 2027
 
 var _state: Node
@@ -70,6 +78,8 @@ func _run() -> void:
 	for club in ["COL", "GWS", "STK"]:
 		await _t("_test_pc_break_worst_case", [club])
 	await _t("_test_tag_not_saved")
+	await _t("_test_pillar_swap_tap")
+	await _t("_test_loose_man_moved_to_midfield")
 	await _t("_test_bounce_close_up")
 	await _t("_test_ballup_two_scene")
 	await _t("_test_hot_tag_tap")
@@ -98,6 +108,8 @@ func _run() -> void:
 		await _t("_test_preview_pc", [sz])
 		await _t("_test_press_pc", [sz])
 		await _t("_test_interview_pc", [sz])
+	# A phone with the room on: the room first, then the answers (row 167).
+	await _t("_test_press_phone_stages")
 	_t("_test_appearance")
 	# Battery: nothing is redrawn unless it changes, and never above 60 fps.
 	_t("_test_battery")
@@ -129,21 +141,21 @@ func _test_plan_at_first_bounce() -> void:
 		var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 		root.add_child(m)
 		await _settle()
-		var box: Node = m.find_child("CoachBox", true, false)
+		var box: Node = Match.coach_box(self, m, true)
 		_check(box != null, "The pre-bounce box opens (plan %s)" % chosen)
 		if box == null:
 			m.queue_free()
 			continue
-		var shown: Button = box.find_child("PlanPicker_" + chosen, true, false)
+		var shown: Button = Match.plan_choice(self, chosen, box, true)
 		_check(shown != null and shown.get_theme_stylebox("normal").border_width_left == 2,
 				"The pre-bounce box shows the plan you took in (%s)" % chosen)
 		if change != "":
-			var other: Button = box.find_child("PlanPicker_" + change, true, false)
+			var other: Button = Match.plan_choice(self, change, box, true)
 			_check(other != null, "Another plan can be picked before the bounce (%s)" % change)
 			if other != null:
 				other.emit_signal("pressed")
 				await _settle()
-		var start: Button = box.find_child("StartQuarter", true, false)
+		var start: Button = Match.start_button(self, box, true)
 		start.emit_signal("pressed")
 		await _settle()
 		var sim = _state.pending_sim
@@ -222,23 +234,23 @@ func _test_phone_match(sz: Vector2i) -> void:
 	var viewport := Rect2(Vector2.ZERO, Vector2(sz))
 
 	# Before the bounce: the calls, no report.
-	var box: Node = m.find_child("CoachBox", true, false)
+	var box: Node = Match.coach_box(self, m, true)
 	_check(box != null, "The match opens on your calls (%s)" % tag)
 	var text := _text(box)
 	for n in ["PlanPicker", "TagPicker", "PepPicker", "LegsView", "TagNote"]:
 		_check(box.find_child(n, true, false) != null, "The coach box keeps %s (%s)" % [n, tag])
 	_check(not text.to_lower().contains("recommend") and not text.to_lower().contains("should"),
 			"The coach box never advises (%s)" % tag)
-	var start: Button = box.find_child("StartQuarter", true, false)
+	var start: Button = Match.start_button(self, box, true)
 	_check(start != null and start.size.y >= 44, "Starting is one thumb-sized tap (%s)" % tag)
 
 	# The calls are taps, not dropdowns.
 	_check(box.find_children("*", "OptionButton", true, false).is_empty(), "No dropdowns at the break (%s)" % tag)
 	# Tag: a few players first, "Other player..." for the rest of their side.
-	var tag_box: Node = box.find_child("TagPicker", true, false)
-	var tag_choices := tag_box.find_children("TagPickerGrid_*", "Button", true, false)
+	var tag_box: Node = Match.tag_picker(self, box, true)
+	var tag_choices := Match.tag_choices(self, tag_box)
 	_check(tag_choices.size() >= 3 and tag_choices.size() <= 6, "Tag shows a few players, not a wall (%d, %s)" % [tag_choices.size(), tag])
-	var tag_other: Button = tag_box.find_child("TagPickerOther", true, false)
+	var tag_other: Button = Match.tag_other(self, tag_box, true)
 	# A tag is a midfield job, offered on their listed midfielders only: each
 	# is a name here or behind "Other midfielder...", which is not drawn when
 	# every one of them is already a name.
@@ -251,21 +263,21 @@ func _test_phone_match(sz: Vector2i) -> void:
 	if tag_other != null:
 		tag_other.emit_signal("pressed")
 		await _settle()
-		var sheet: Node = m.find_child("PlayerSheet", true, false)
-		_check(sheet != null and sheet.find_children("Sheet_*", "Button", true, false).size() == opp_side.size() - named,
+		var sheet: Node = Match.player_sheet(self, m, true)
+		_check(sheet != null and Match.sheet_buttons(self, sheet).size() == opp_side.size() - named,
 				"The list behind it has their other listed midfielders, each once (%s)" % tag)
 		var backed: bool = m.call("handle_back")
 		await _settle()
-		_check(backed and m.find_child("PlayerSheet", true, false) == null
-				and m.find_child("CoachBox", true, false) != null, "Back closes the list and keeps the break (%s)" % tag)
+		_check(backed and Match.player_sheet(self, m, true) == null
+				and Match.coach_box(self, m, true) != null, "Back closes the list and keeps the break (%s)" % tag)
 		tag_other.emit_signal("pressed")
 		await _settle()
-		sheet = m.find_child("PlayerSheet", true, false)
-		var last: Button = sheet.find_children("Sheet_*", "Button", true, false).back()
+		sheet = Match.player_sheet(self, m, true)
+		var last: Button = Match.sheet_buttons(self, sheet).back()
 		var picked_id := str(last.name).trim_prefix("Sheet_")
 		last.emit_signal("pressed")
 		await _settle()
-		_check(box.find_child("TagPickerGrid_" + picked_id, true, false) != null,
+		_check(Match.tag_choice(self, picked_id, box, true) != null,
 				"A player picked from the list joins the choices (%s)" % tag)
 	var small_calls := []
 	for b in box.find_children("*", "Button", true, false):
@@ -274,12 +286,12 @@ func _test_phone_match(sz: Vector2i) -> void:
 	_check(small_calls.is_empty(), "Every call is thumb-sized (%s: %s)" % [tag, str(small_calls)])
 	start.emit_signal("pressed")
 	await _settle()
-	_check(m.find_child("CoachBox", true, false) == null, "The box closes and play starts (%s)" % tag)
-	var setup: Control = m.find_child("SetupLine", true, false)
+	_check(Match.coach_box(self, m, true) == null, "The box closes and play starts (%s)" % tag)
+	var setup: Control = Match.setup_line(self, m, true)
 	_check(setup != null and setup.visible and _plain(setup).contains("tagging "),
 			"The live screen says your gameplan and who you are tagging (%s: %s)" % [tag, _plain(setup) if setup else "-"])
-	var clock: Label = m.find_child("Clock", true, false)
-	var lead: Label = m.find_child("LeadLine", true, false)
+	var clock: Label = Match.clock(self, m, true)
+	var lead: Label = Match.lead_line(self, m, true)
 	_check(clock != null and clock.text.begins_with("Q1") and viewport.encloses(clock.get_global_rect()),
 			"The clock is on screen (%s)" % tag)
 	_check(lead != null and lead.text == "Scores level", "Who leads, before a score: level (%s)" % tag)
@@ -291,20 +303,20 @@ func _test_phone_match(sz: Vector2i) -> void:
 	# Drive playback in fixed steps, not wall-clock frames, so a slow runner
 	# plays the same quarter (long frames release the same events: see
 	# test_match_visual).
-	while m.find_child("CoachBox", true, false) == null and guard < 4000:
+	while Match.coach_box(self, m, true) == null and guard < 4000:
 		if pitch.playing:
 			pitch._process(0.25)
 		await process_frame
 		guard += 1
-		var card = m.find_child("MomentCard", true, false)
+		var card = Match.moment_card(self, m, true)
 		if card != null:
-			var pick: Button = card.find_child("Moment_0", true, false)
+			var pick: Button = Match.moment_answer(self, 0, card, true)
 			if pick != null:
 				pick.emit_signal("pressed")
 			await _settle()
-	box = m.find_child("CoachBox", true, false)
+	box = Match.coach_box(self, m, true)
 	_check(box != null, "Quarter time opens the break (%s)" % tag)
-	var feed: Node = m.find_child("Feed", true, false)
+	var feed: Node = Match.feed(self, m, true)
 	var feed_text := _text(feed)
 	_check(not feed_text.contains(" def ") and not feed_text.contains("defeated"),
 			"No result words in the live feed (%s)" % tag)
@@ -325,44 +337,44 @@ func _test_phone_match(sz: Vector2i) -> void:
 
 	# The break: the score, what happened, then the calls.
 	# A phone leaves the score to the scoreboard above the sheet (director, 2026-11-26, pick A).
-	_check((box.find_child("BreakScore", true, false) != null) == bool(m.call("_wide_break"))
-			and box.find_child("QuarterFacts", true, false) != null,
+	_check((Match.break_score(self, box, true) != null) == bool(m.call("_wide_break"))
+			and Match.quarter_facts(self, box, true) != null,
 			"Quarter time says what happened, and the score beside the title on a wide screen only (%s)" % tag)
-	var facts: Node = box.find_child("QuarterFacts", true, false)
+	var facts: Node = Match.quarter_facts(self, box, true)
 	_check(facts != null and facts.get_child_count() <= 3,
 			"What happened in the quarter is three things at most (%s)" % tag)
 	var bt := _text(box)
 	_check(not bt.contains(" def ") and not bt.contains("defeated"), "The break shows no result words (%s)" % tag)
-	_check(bt.contains("Tag on ") and box.find_child("CallsDid", true, false) != null,
+	_check(bt.contains("Tag on ") and Match.calls_did(self, box, true) != null,
 			"The break says what your calls did, your tag among them (%s)" % tag)
-	var dn: Node = box.find_child("CallsDidNote", true, false)
+	var dn: Node = Match.calls_did_note(self, box, true)
 	_check(dn != null and _plain(dn) == load("res://scripts/ui/match/MatchNotes.gd").CALLS_DID_NOTE,
 			"What our calls did says what its numbers are (%s)" % tag)
-	var qh: Label = box.find_child("QuarterHeading", true, false)
+	var qh: Label = Match.quarter_heading(self, box, true)
 	_check(qh != null and qh.text == "First quarter" and not bt.contains("What's happening"),
 			"Quarter time leads with the quarter just played, by name (%s)" % tag)
 	# One line a call from quarter time on: each call's row is in view, its
 	# choices one tap behind it (the pickers are still on the break).
 	var rows_seen := true
 	for rk in ["plan", "tag", "pep"]:
-		var call_row: Control = box.find_child("CallRow_" + rk, true, false)
+		var call_row: Control = Match.call_row(self, rk, box, true)
 		rows_seen = rows_seen and call_row != null and call_row.is_visible_in_tree()
-	_check(box.find_child("MoreCallsToggle", true, false) == null and rows_seen
-			and box.find_child("PlanPicker", true, false) != null and box.find_child("TagPicker", true, false) != null
-			and box.find_child("PepPicker", true, false) != null and box.find_child("RotationPicker", true, false) == null,
+	_check(Match.more_calls_toggle(self, box, true) == null and rows_seen
+			and Match.plan_picker(self, box, true) != null and Match.tag_picker(self, box, true) != null
+			and Match.pep_picker(self, box, true) != null and Match.rotation_picker(self, box, true) == null,
 			"Every call is in view at the break, with no More calls button (%s)" % tag)
-	_check((box.find_child("BreakColumns", true, false) != null) == bool(m.call("_wide_break")),
+	_check((Match.break_columns(self, box, true) != null) == bool(m.call("_wide_break")),
 			"A wide PC window lays the break out in columns; a phone keeps one (%s)" % tag)
 	# Play through (director, 2026-11-07: back, in the slot Key match-ups had):
 	# a finger picks the midfield pillar, and the note under it says what the
 	# pick does or that it waits.
-	var fp: Node = box.find_child("FocusPicker_focus_mid", true, false)
-	_check(fp != null and box.find_child("FocusPicker_focus_fwd", true, false) != null
-			and box.find_child("FocusPicker_focus_def", true, false) != null,
+	var fp: Node = Match.focus_picker(self, "focus_mid", box, true)
+	_check(fp != null and Match.focus_picker(self, "focus_fwd", box, true) != null
+			and Match.focus_picker(self, "focus_def", box, true) != null,
 			"The break offers the three play-through picks (%s)" % tag)
 	var fbtn: Button = null
 	if fp != null:
-		for b2 in fp.find_children("FocusPicker_focus_midGrid_*", "Button", true, false):
+		for b2 in Match.focus_choices(self, "focus_mid", fp):
 			if str(b2.name) != "FocusPicker_focus_midGrid_" and fbtn == null:
 				fbtn = b2
 	# Required: without a player to pick the checks below would be skipped.
@@ -378,7 +390,7 @@ func _test_phone_match(sz: Vector2i) -> void:
 		m.add_child(cover)
 		await _settle()
 		# On a phone the call opens as its own sheet, outside the coach box.
-		var fnote: Label = m.find_child("FocusNote_focus_mid", true, false)
+		var fnote: Label = Match.focus_note(self, "focus_mid", m, true)
 		var note_was := fnote.text if fnote != null else ""
 		var blocked: String = await Tap.tap(fbtn)
 		_check(blocked != "" and fnote != null and fnote.text == note_was,
@@ -406,51 +418,51 @@ func _test_phone_match(sz: Vector2i) -> void:
 	# Get to half time without watching: play out each segment at once, the
 	# way the pitch does when a quarter is skipped (frame counts vary by box).
 	guard = 0
-	while not (sim.current_quarter >= 3 and m.find_child("CoachBox", true, false) != null) and guard < 40:
+	while not (sim.current_quarter >= 3 and Match.coach_box(self, m, true) != null) and guard < 40:
 		guard += 1
-		var sb = m.find_child("StartQuarter", true, false)
+		var sb = Match.start_button(self, m, true)
 		if sb != null:
 			sb.emit_signal("pressed")
 			await _settle()
-		var card = m.find_child("MomentCard", true, false)
+		var card = Match.moment_card(self, m, true)
 		if card != null:
-			var pick: Button = card.find_child("Moment_0", true, false)
+			var pick: Button = Match.moment_answer(self, 0, card, true)
 			if pick != null:
 				pick.emit_signal("pressed")
 			await _settle()
-		if m.find_child("CoachBox", true, false) == null and m.find_child("MomentCard", true, false) == null:
+		if Match.coach_box(self, m, true) == null and Match.moment_card(self, m, true) == null:
 			pitch.skip_to_end()
 			await _settle()
 	await _settle()
-	box = m.find_child("CoachBox", true, false)
+	box = Match.coach_box(self, m, true)
 	# From quarter time on the break is one line a call: on a phone the match
 	# stats sit with Best so far, one tap from the break.
-	var best_open_h: Button = box.find_child("BestSoFarOpen", true, false) if box != null else null
+	var best_open_h: Button = Match.best_so_far_open(self, box, true) if box != null else null
 	if best_open_h != null:
 		_check((await Tap.tap(best_open_h)) == "", "Best so far opens from the half-time break with a real tap (%s)" % tag)
 		await _settle()
-	var stats_b: Button = m.find_child("BreakStats", true, false) if box != null else null
-	_check(stats_b != null and box.find_child("HalfTimeReport", true, false) == null,
+	var stats_b: Button = Match.break_stats(self, m, true) if box != null else null
+	_check(stats_b != null and Match.half_time_report(self, box, true) == null,
 			"Half time offers the match stats, not a prose report (%s)" % tag)
 	if stats_b != null:
 		_check((await Tap.tap(stats_b)) == "", "The Match stats button takes a tap (%s)" % tag)
 		await _settle()
-		var sheet: Node = m.find_child("BreakStatsSheet", true, false)
-		var bs: Node = sheet.find_child("BreakBoxScore", true, false) if sheet != null else null
+		var sheet: Node = Match.break_stats_sheet(self, m, true)
+		var bs: Node = Match.break_box_score(self, sheet, true) if sheet != null else null
 		var bs_text := _text(bs) if bs != null else ""
 		_check(bs != null and bs_text.contains("Q2") and not bs_text.contains("Q3")
-				and bs.find_child("Worm", true, false) != null,
+				and Match.worm(self, bs, true) != null,
 				"The box score shows the quarters played so far, and the worm (%s)" % tag)
 		# A finger on a quarter's column says that quarter (director, 2026-10-08).
-		var q1: Button = bs.find_child("BoxQuarter_1", true, false) if bs != null else null
-		var says: Label = bs.find_child("WormSays", true, false) if bs != null else null
+		var q1: Button = Match.box_quarter(self, 1, bs, true) if bs != null else null
+		var says: Label = Match.worm_says(self, bs, true) if bs != null else null
 		var why_q: String = (await Tap.tap(q1)) if q1 != null else "no Q1 column"
 		await _settle()
 		_check(why_q == "" and says != null and says.text.begins_with("Q1:"),
 				"A finger on Q1 says the first quarter (%s: %s)" % [tag, why_q if why_q != "" else (says.text if says else "-")])
 		# One tap arrives as a touch and an emulated click in the same frame;
 		# the pick must stay picked, not toggle on then off.
-		var worm = bs.find_child("Worm", true, false) if bs != null else null
+		var worm = Match.worm(self, bs, true) if bs != null else null
 		if worm != null:
 			bs._pick = {}
 			var touch := InputEventScreenTouch.new()
@@ -464,8 +476,8 @@ func _test_phone_match(sz: Vector2i) -> void:
 			worm._gui_input(click)
 		_check(worm != null and bs._pick.has("q"),
 				"One tap delivered as touch and click picks the quarter once (%s)" % tag)
-		var team_t: Node = sheet.find_child("TeamStats", true, false) if sheet != null else null
-		_check(team_t != null and team_t.find_child("TeamRow_disposals", true, false) != null,
+		var team_t: Node = Match.team_stats(self, sheet, true) if sheet != null else null
+		_check(team_t != null and Match.team_row(self, "disposals", team_t, true) != null,
 				"Team stats open first, both clubs side by side (%s)" % tag)
 		# Laid out for the phone from the first look, not only after a
 		# quarter is picked (director's playtest, 2026-10-08).
@@ -480,27 +492,27 @@ func _test_phone_match(sz: Vector2i) -> void:
 				and first_spill == "", "The stats open laid out for this screen (%s%s)"
 				% [tag, (": " + first_spill) if first_spill != "" else ""])
 		var so_far := 0
-		var mine_d: Node = team_t.find_child("TeamRow_disposals", true, false) if team_t != null else null
+		var mine_d: Node = Match.team_row(self, "disposals", team_t, true) if team_t != null else null
 		if mine_d != null:
 			so_far = int(str((mine_d.get_child(0) as Label).text))
-		var q2: Button = sheet.find_child("StatsScope_2", true, false) if sheet != null else null
-		_check(q2 != null and sheet.find_child("StatsScope_3", true, false) == null,
+		var q2: Button = Match.stats_scope(self, 2, sheet, true) if sheet != null else null
+		_check(q2 != null and Match.stats_scope(self, 3, sheet, true) == null,
 				"Each quarter played can be seen on its own, no more (%s)" % tag)
 		if q2 != null:
 			q2.emit_signal("pressed")
 			await _settle()
-			var q_d: Node = sheet.find_child("TeamRow_disposals", true, false)
+			var q_d: Node = Match.team_row(self, "disposals", sheet, true)
 			var in_q := int(str((q_d.get_child(0) as Label).text)) if q_d != null else -1
 			_check(in_q > 0 and in_q < so_far, "The second quarter alone is less than the match so far (%d of %d, %s)" % [in_q, so_far, tag])
-		var players_tab: Button = sheet.find_child("StatsView_players", true, false) if sheet != null else null
+		var players_tab: Button = Match.stats_view(self, "players", sheet, true) if sheet != null else null
 		if players_tab != null:
 			players_tab.emit_signal("pressed")
 			await _settle()
-		var ptable: Node = sheet.find_child("PlayerStats", true, false) if sheet != null else null
+		var ptable: Node = Match.player_stats(self, sheet, true) if sheet != null else null
 		var roster_h: Array = m.get("_res")["roster"]
-		_check(ptable != null and ptable.find_children("PlayerRow_*", "Button", true, false).size()
+		_check(ptable != null and Match.player_row_buttons(self, ptable).size()
 				== (roster_h[m.get("_my_side")] as Array).size(), "Player stats list every one of yours at the break (%s)" % tag)
-		_check(ptable != null and ptable.find_child("StatsKey", true, false) != null,
+		_check(ptable != null and Match.stats_key(self, ptable, true) != null,
 				"A key spells out the column headings (%s)" % tag)
 		var spill := ""
 		for c in sheet.find_children("*", "Control", true, false):
@@ -510,9 +522,9 @@ func _test_phone_match(sz: Vector2i) -> void:
 		_check(spill == "", "The stats fit the screen (%s%s)" % [tag, (": " + spill) if spill != "" else ""])
 		_check(m.call("handle_back") == true, "Back is handled on the stats (%s)" % tag)
 		await _settle()
-		_check(m.find_child("BreakStatsSheet", true, false) == null and m.find_child("CoachBox", true, false) != null,
+		_check(Match.break_stats_sheet(self, m, true) == null and Match.coach_box(self, m, true) != null,
 				"Back closes the stats and keeps the break (%s)" % tag)
-	_check(m.call("handle_back") == true and m.find_child("CoachBox", true, false) != null,
+	_check(m.call("handle_back") == true and Match.coach_box(self, m, true) != null,
 			"Back cannot abandon a live match (%s)" % tag)
 
 	# Full time: the result word belongs here.
@@ -521,16 +533,16 @@ func _test_phone_match(sz: Vector2i) -> void:
 		await process_frame
 	# A milestone farewell plays over full time and holds until Continue
 	# (director, 2026-11-26): the coach closes it with a tap, as a phone would.
-	var fw: Node = root.find_child("FarewellVignette", true, false)
+	var fw: Node = Match.farewell(self, true)
 	if fw != null and fw.call("is_open"):
-		var fw_go := root.find_child("FarewellContinue", true, false) as Control
+		var fw_go := Match.farewell_continue(self, true)
 		_check(fw_go != null and (await Tap.tap(fw_go)) == "", "Continue on the farewell takes a real tap (%s)" % tag)
 		await _settle()
 		_check(not is_instance_valid(fw) or not fw.call("is_open"), "Continue closes the farewell over full time (%s)" % tag)
-	var ft_box: Node = m.find_child("FullTime", true, false)
+	var ft_box: Node = Match.full_time(self, m, true)
 	var ft := _text(ft_box)
 	_check(ft_box != null and ft.contains("Full time"), "Full time is unmistakable (%s)" % tag)
-	var verdict: Label = ft_box.find_child("Verdict", true, false) if ft_box != null else null
+	var verdict: Label = Match.verdict(self, ft_box, true) if ft_box != null else null
 	_check(verdict != null and (verdict.text.begins_with("Won by") or verdict.text.begins_with("Lost by")
 			or verdict.text == "Draw"), "Full time leads with the result (%s: %s)" % [tag, verdict.text if verdict else "-"])
 	for n in ["MatchFactors", "BestPlayers", "KeyStats", "FinalScore_0", "FinalScore_1", "StandoutVotes"]:
@@ -541,8 +553,8 @@ func _test_phone_match(sz: Vector2i) -> void:
 		var ft_votes: Dictionary = load("res://scripts/ui/match/MatchNotes.gd").coaches_votes(m.get("_res"))
 		var vote_bad := []
 		for id in ft_votes:
-			var vrow: Node = ft_box.find_child("BestRow_%s" % str(id), true, false)
-			var vl: Label = vrow.find_child("StandoutVotes", true, false) if vrow != null else null
+			var vrow: Node = Match.best_row(self, str(id), ft_box, true)
+			var vl: Label = Match.standout_votes(self, vrow, true) if vrow != null else null
 			var n_v := int(ft_votes[id])
 			if vl == null or not vl.visible or vl.text != "%d vote%s" % [n_v, "" if n_v == 1 else "s"]:
 				vote_bad.append("%s %s" % [str(id), vl.text if vl != null else "missing"])
@@ -550,14 +562,14 @@ func _test_phone_match(sz: Vector2i) -> void:
 				"Full time lists all %d players the coaches voted for, each with his votes (%s: %s)" % [ft_votes.size(), tag, str(vote_bad)])
 		# One ranked list across both clubs, most votes first, each name in its
 		# club's colour beside its club's bar (director, 2026-11-08).
-		var best: Node = ft_box.find_child("BestPlayers", true, false)
+		var best: Node = Match.best_players(self, ft_box, true)
 		var rank_bad := []
 		var last := 99
 		var pair: Array = load("res://scripts/ui/UiKit.gd").club_ink_pair(str(m.get("_res")["home"]), str(m.get("_res")["away"]))
 		var uk2 = load("res://scripts/ui/UiKit.gd")
 		var ranked := 0
 		for wrap in (best.get_children() if best != null else []):
-			var row: Node = (wrap as Node).find_child("BestRow_*", true, false)
+			var row: Node = Match.best_row(self, "*", wrap, true)
 			if row == null:
 				continue
 			ranked += 1
@@ -567,13 +579,13 @@ func _test_phone_match(sz: Vector2i) -> void:
 				rank_bad.append("%s (%d) after %d" % [id, nv, last])
 			last = nv
 			var side := int(row.get_meta("side", -1))
-			var bar: ColorRect = (wrap as Node).find_child("ClubBar", true, false)
+			var bar: ColorRect = Match.club_bar(self, wrap, true)
 			if side < 0 or bar == null or bar.color != pair[side]:
 				rank_bad.append("%s bar" % id)
-			var nm: Label = row.find_child("StandoutName", true, false)
+			var nm: Label = Match.standout_name(self, row, true)
 			if nm == null or uk2.contrast(nm.get_theme_color("font_color"), uk2.BG) < 4.5:
 				rank_bad.append("%s name ink" % id)
-		_check(best != null and best.find_child("BestSide_0", true, false) == null and ranked == ft_votes.size() and rank_bad.is_empty(),
+		_check(best != null and Match.best_side(self, 0, best, true) == null and ranked == ft_votes.size() and rank_bad.is_empty(),
 				"Full time's votes are one ranked list across both clubs, club colour on each name (%s: %d rows, %s)" % [tag, ranked, str(rank_bad)])
 	_check(RegEx.create_from_string("\\bpts\\b").search(ft) == null and not ft.contains("Expected points")
 			and not ft.contains("Possession chains"),
@@ -582,50 +594,50 @@ func _test_phone_match(sz: Vector2i) -> void:
 	# One review, two tabs, one way out: the Summary is the one report.
 	for n in ["ReviewTab_summary", "ReviewTab_stats", "FullTimeContinue"]:
 		_check(ft_box != null and ft_box.find_child(n, true, false) != null, "Full time has %s (%s)" % [n, tag])
-	_check(ft_box != null and ft_box.find_child("ReviewTab_report", true, false) == null
+	_check(ft_box != null and Match.review_tab(self, "report", ft_box, true) == null
 			and not ft.contains("Second-half notes") and not ft.contains("Match read"),
 			"One coaching report, not a summary plus a report (%s)" % tag)
-	var stats_btn: Button = ft_box.find_child("ReviewTab_stats", true, false) if ft_box != null else null
+	var stats_btn: Button = Match.review_tab(self, "stats", ft_box, true) if ft_box != null else null
 	_check(stats_btn != null and stats_btn.size.y >= 44, "Match stats is one tap away (%s)" % tag)
 	if stats_btn != null:
 		stats_btn.emit_signal("pressed")
 		await _settle()
-		var ms: Node = m.find_child("MatchStats", true, false)
-		_check(ms != null and ms.find_child("BoxScore", true, false) != null and ms.find_child("TeamStats", true, false) != null
-				and ms.find_child("StatsView_players", true, false) != null,
+		var ms: Node = Match.match_stats(self, m, true)
+		_check(ms != null and Match.box_score(self, ms, true) != null and Match.team_stats(self, ms, true) != null
+				and Match.stats_view(self, "players", ms, true) != null,
 				"Match stats holds the full numbers: team stats, players a tab away (%s)" % tag)
-		var ptab: Button = ms.find_child("StatsView_players", true, false) if ms != null else null
+		var ptab: Button = Match.stats_view(self, "players", ms, true) if ms != null else null
 		if ptab != null:
 			ptab.emit_signal("pressed")
 			await _settle()
-		var table: Node = ms.find_child("PlayerStats", true, false) if ms != null else null
+		var table: Node = Match.player_stats(self, ms, true) if ms != null else null
 		var roster: Array = m.get("_res")["roster"]
 		var my_side: int = m.get("_my_side")
-		_check(table != null and table.find_children("PlayerRow_*", "Button", true, false).size()
+		_check(table != null and Match.player_row_buttons(self, table).size()
 				== (roster[my_side] as Array).size(), "Every player of yours has a row (%s)" % tag)
 		if table != null:
-			var other: Button = table.find_child("StatsTab_%d" % (1 - my_side), true, false)
+			var other: Button = Match.stats_tab(self, (1 - my_side), table, true)
 			other.emit_signal("pressed")
 			await _settle()
-			_check(table.find_children("PlayerRow_*", "Button", true, false).size()
+			_check(Match.player_row_buttons(self, table).size()
 					== (roster[1 - my_side] as Array).size(), "...and so does every opponent (%s)" % tag)
-			var sort_d: Button = table.find_child("Sort_disposals", true, false)
+			var sort_d: Button = Match.sort_by(self, "disposals", table, true)
 			sort_d.emit_signal("pressed")
 			await _settle()
 			var cells := []
-			for row in table.find_children("PlayerRow_*", "Button", true, false):
-				var labels := row.find_children("*", "Label", true, false)
+			for row in Match.player_row_buttons(self, table):
+				var labels: Array = row.find_children("*", "Label", true, false)
 				cells.append(int(str(labels[2].text)))
 			var sorted_ok := true
 			for i in range(1, cells.size()):
 				if int(cells[i]) > int(cells[i - 1]):
 					sorted_ok = false
 			_check(sorted_ok and not cells.is_empty(), "A column header sorts the table (%s)" % tag)
-			var first_row: Button = table.find_children("PlayerRow_*", "Button", true, false)[0]
+			var first_row: Button = Match.player_row_buttons(self, table)[0]
 			first_row.emit_signal("pressed")
 			await _settle()
-			_check(table.find_child("PlayerDetail", true, false) != null, "A tap opens the rest of his line (%s)" % tag)
-			var more = table.find_child("PlayerDetail", true, false)
+			_check(Match.player_detail(self, table, true) != null, "A tap opens the rest of his line (%s)" % tag)
+			var more = Match.player_detail(self, table, true)
 			_check(more != null and str(more.text).contains(" gained") and str(more.text).contains("disposal efficiency"),
 					"His line includes metres gained and disposal efficiency (%s)" % tag)
 			var one_rx := RegEx.create_from_string("(^|, )1 [a-z' -]*s(,|$)")
@@ -638,7 +650,7 @@ func _test_phone_match(sz: Vector2i) -> void:
 					and table.detail_words("inside 50s", 1) == "inside 50",
 					"A count of one reads singular: 1 behind, 1 hit-out to advantage (%s)" % tag)
 			var fits := true
-			for row in table.find_children("PlayerRow_*", "Button", true, false):
+			for row in Match.player_row_buttons(self, table):
 				if row.is_visible_in_tree() and row.get_global_rect().end.x > sz.x + 1:
 					fits = false
 			_check(fits, "The player table fits the phone (%s)" % tag)
@@ -646,7 +658,7 @@ func _test_phone_match(sz: Vector2i) -> void:
 				"Stats opens in the same review, not a new layer (%s)" % tag)
 		_check(m.call("handle_back") == true, "Back on Stats is handled (%s)" % tag)
 		await _settle()
-		_check(m.find_child("MatchStats", true, false) == null and m.find_child("BestPlayers", true, false) != null,
+		_check(Match.match_stats(self, m, true) == null and Match.best_players(self, m, true) != null,
 				"...and returns to Summary (%s)" % tag)
 		_check(m.call("handle_back") == false, "Back on Summary leaves as full time always has (%s)" % tag)
 	m.queue_free()
@@ -666,7 +678,7 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	var box: Node = m.find_child("CoachBox", true, false)
+	var box: Node = Match.coach_box(self, m, true)
 	_check(box != null, "The coaching words are checked on the break (%s)" % tag)
 	if box == null:
 		m.queue_free()
@@ -674,7 +686,7 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 	# PC is not a big phone (director, 2026-10-11): at 1280x720 every call
 	# and its heading is in view before the bounce, nothing scrolls.
 	if bool(m.call("_wide_break")) and sz.x >= 1200 and sz.y >= 700:
-		var bc: Control = m.find_child("BreakColumns", true, false)
+		var bc: Control = Match.break_columns(self, m, true)
 		var bsc: ScrollContainer = null
 		var up: Node = bc
 		while up != null and bsc == null:
@@ -684,7 +696,7 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 		var need := (bsc.get_child(0) as Control).get_combined_minimum_size().y if bsc != null else INF
 		_check(need <= room + 1.0, "The PC break fits the window without scrolling (%.0f of %.0f, %s)" % [need, room, tag])
 	var pep_btn: Button = null
-	var pep_grid: Node = m.find_child("PepPicker", true, false)
+	var pep_grid: Node = Match.pep_picker(self, m, true)
 	if pep_grid != null:
 		for c in pep_grid.find_children("*", "Button", true, false):
 			pep_btn = c
@@ -692,35 +704,35 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 	_check(why == "" and _tap_steps.size() <= 1 and not _tap_steps.has("back"),
 			"A finger reaches a call through its row: one tap on the row at most, then the choice (%s: %s, steps %s)" % [tag, why, str(_tap_steps)])
 	await _settle()
-	var legs_text := _text(m.find_child("LegsView", true, false))
+	var legs_text := _text(Match.legs_view(self, m, true))
 
 	# Pep talk: all four choices, Composed included, explain themselves.
 	var pep_seen := {}
 	for k in ["steady", "fire_up", "calm", "heat"]:
-		var b: Button = m.find_child("PepPicker_" + k, true, false)
+		var b: Button = Match.pep_choice(self, k, m, true)
 		var w: String = await _tap_call(m, b)
 		_check(w == "", "A finger picks the %s pep talk (%s: %s)" % [k, tag, w])
 		await _settle()
-		var note: Control = m.find_child("PepNote", true, false)
+		var note: Control = Match.pep_note(self, m, true)
 		# Gain and Cost, sized (M3, director 2026-11-10), replaced the old words;
 		# each reads as one line, its parts joined with " · " (copy voice, #1614).
 		var MS = load("res://scripts/ui/MatchScene.gd")
 		var gc: Array = load("res://scripts/sim/GateOdds.gd").pep_texts(k, _state.pending_sim.fire_up_contest(int(m.get("_my_side"))))
-		_check(note != null and note.is_visible_in_tree() and note.find_child("PepGain", true, false) != null
-				and note.find_child("PepCost", true, false) != null
-				and _flat(_text(note)) == _flat("Gain: %s\nCost: %s" % [MS._break_line(str(gc[0])), MS._break_line(str(gc[1]))]),
+		_check(note != null and note.is_visible_in_tree() and Match.pep_gain(self, note, true) != null
+				and Match.pep_cost(self, note, true) != null
+				and _flat(_text(note)) == _flat("Gain: %s\nConsequence: %s" % [MS._break_line(str(gc[0])), MS._break_line(str(gc[1]))]),
 				"The %s pep talk shows its own gain and cost (%s: %s)" % [k, tag, _text(note) if note else "-"])
 		pep_seen[_flat(_text(note)) if note != null else ""] = true
 	_check(pep_seen.size() == 4, "Each pep talk has its own words (%s)" % tag)
-	var composed: Button = m.find_child("PepPicker_steady", true, false)
+	var composed: Button = Match.pep_choice(self, "steady", m, true)
 	await _tap_call(m, composed)
 	await _settle()
-	var pn: Control = m.find_child("PepNote", true, false)
+	var pn: Control = Match.pep_note(self, m, true)
 	_check(pn != null and _flat(_text(pn)).contains("no extra wear on the legs"), "Back on Composed, its words return (%s)" % tag)
 
 	# Tag: "No tag" says so; a name brings the tagger line back.
-	var tn: Control = m.find_child("TagNote", true, false)
-	var none: Button = m.find_child("TagPickerGrid_", true, false)
+	var tn: Control = Match.tag_note(self, m, true)
+	var none: Button = Match.tag_choice(self, "", m, true)
 	# The call's Gain / Cost rows (director 2026-11-10, "Gain / Cost everywhere"):
 	# No tag has its own gain and its own cost, the touches inside the line.
 	# Each man's own usual touches (row 178), as the sim has him today.
@@ -729,10 +741,10 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 	var usual_n := RegEx.create_from_string("usual \\d+ touches")
 	var no_tag_ok := func() -> bool:
 		var t := _plain(tn)
-		return t.begins_with("Gain: our midfielders play their own game") and t.contains("\nCost: ") 				and usual_n.search(t) != null and tn.find_child("TagGain", true, false) != null 				and tn.find_child("TagCost", true, false) != null
+		return t.begins_with("Gain: our midfielders play their own game") and t.contains("\nConsequence: ") 				and usual_n.search(t) != null and Match.tag_gain(self, tn, true) != null 				and Match.tag_cost(self, tn, true) != null
 	_check(tn != null and none != null and no_tag_ok.call(), "With no tag, the tag call says its gain and its cost (%s: %s)" % [tag, _plain(tn) if tn else "-"])
 	var named: Button = null
-	for b in m.find_child("TagPicker", true, false).find_children("TagPickerGrid_*", "Button", true, false):
+	for b in Match.tag_choices(self, Match.tag_picker(self, m, true)):
 		if str(b.name) != "TagPickerGrid_":
 			named = b
 			break
@@ -742,29 +754,29 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 		await _settle()
 		var usual: int = usual_of.call(str(named.name).trim_prefix("TagPickerGrid_"))
 		_check(tw == "" and _plain(tn).contains("usually gets %d touches" % usual) and _plain(tn).contains("on him, about ")
-				and _plain(tn).contains("\nCost: ") and _plain(tn).contains(str(load("res://scripts/sim/GateOdds.gd").tag_gives())),
+				and _plain(tn).contains("\nConsequence: ") and _plain(tn).contains(str(load("res://scripts/sim/GateOdds.gd").tag_gives())),
 				"A real tap on a player sizes the tag: his touches, and what the tagger gives up (%s: %s)" % [tag, _plain(tn)])
-		var tw2: String = await _tap_call(m, m.find_child("TagPickerGrid_", true, false))
+		var tw2: String = await _tap_call(m, Match.tag_choice(self, "", m, true))
 		await _settle()
 		_check(tw2 == "" and no_tag_ok.call(), "Back to no tag, its own gain and cost return (%s: %s)" % [tag, _plain(tn)])
 		await _tap_call(m, named)
 		await _settle()
 		# Who tags: your assistant's man first, another midfielder a real tap away.
-		var who_box: Node = m.find_child("TaggerPicker", true, false)
+		var who_box: Node = Match.tagger_picker(self, m, true)
 		var mine_btn: Button = null
 		if who_box != null:
-			for b in who_box.find_children("TaggerPickerGrid_*", "Button", true, false):
+			for b in Match.tagger_choices(self, who_box):
 				if str(b.name) != "TaggerPickerGrid_":
 					mine_btn = b
 					break
 		_check(who_box != null and mine_btn != null, "You are offered who goes to the tag (%s)" % tag)
 		# A phone keeps the cards one tap from the Tag call (Who tags, Change).
-		var who_change: Button = m.find_child("WhoTagsChange", true, false)
+		var who_change: Button = Match.who_tags_change(self, m, true)
 		if who_change != null:
 			var wc: String = await _tap_call(m, who_change)
 			await _settle()
-			_check(wc == "" and m.find_child("CallSheet_who", true, false) != null, "Change opens who tags with a real tap (%s: %s)" % [tag, wc])
-		var dflt: Button = who_box.find_child("TaggerPickerGrid_", true, false) if who_box != null else null
+			_check(wc == "" and Match.call_sheet(self, "who", m, true) != null, "Change opens who tags with a real tap (%s: %s)" % [tag, wc])
+		var dflt: Button = Match.tagger_choice(self, "", who_box, true) if who_box != null else null
 		# The card's words are kept on the button (its labels are children); the
 		# trade is his season Player rating, never his disposals (director, 2026-10-13);
 		# their man's hold is in his touches, usual and tagged (row 120).
@@ -777,16 +789,16 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 				"Your assistant's tagger shows what he gives up, like the others, marked as the pick (%s: %s)" % [tag, words.call(dflt).replace("\n", " / ") if dflt else "-"])
 		# Name bold on top, two labelled facts, their man's touches on a line of
 		# their own, the pick a quiet label on his card, your club's rule.
-		var cards: Array = who_box.find_children("Card_TaggerPickerGrid_*", "Control", true, false) if who_box != null else []
+		var cards: Array = Match.tagger_cards(self, who_box) if who_box != null else []
 		var shaped := not cards.is_empty()
 		for cd in cards:
-			shaped = shaped and cd.find_child("CardName", true, false) != null and cd.find_child("ClubRule", true, false) != null 					and (cd.find_child("CardFacts", true, false) as Container).get_child_count() >= 2 and cd.find_child("CardHolds", true, false) != null
+			shaped = shaped and Match.card_name(self, cd, true) != null and Match.club_rule(self, cd, true) != null 					and (Match.card_facts(self, cd, true) as Container).get_child_count() >= 2 and Match.card_holds(self, cd, true) != null
 		_check(shaped, "Each Who tags card is a name, its labelled facts, their man's touches and your club's rule (%s)" % tag)
 		# Row 120: the touches line once pushed every card past a phone's edge.
 		var wide_cards := cards.filter(func(cd): return (cd as Control).get_global_rect().end.x > float(sz.x) + 1.0)
 		_check(wide_cards.is_empty(), "Every Who tags card fits the screen's width (%s: %d over)" % [tag, wide_cards.size()])
-		_check(dflt != null and dflt.get_parent().find_child("CardPick", true, false) != null
-				and cards.filter(func(cd): return cd.find_child("CardPick", true, false) != null).size() == 1,
+		_check(dflt != null and Match.card_pick(self, dflt.get_parent(), true) != null
+				and cards.filter(func(cd): return Match.card_pick(self, cd, true) != null).size() == 1,
 				"Only your assistant's pick carries the pick label (%s)" % tag)
 		if cards.size() >= 2:
 			# One man to a row, the column's full width, so no fact wraps a
@@ -796,7 +808,7 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 					"The Who tags cards are one man to a row (%s)" % tag)
 			var tall := []
 			for cd in cards:
-				for f in (cd as Node).find_child("CardFacts", true, false).get_children():
+				for f in Match.card_facts(self, cd, true).get_children():
 					for l in (f as Node).get_children():
 						if l is Label and (l as Label).get_line_count() > 1:
 							tall.append((l as Label).text)
@@ -816,13 +828,13 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 			var ww: String = await _tap_call(m, mine_btn)
 			await _settle()
 			_check(ww == "" and _plain(tn).containsn("with %s on him" % mine_name), "The midfielder you tap is the one who goes (%s: %s; tapped %s)" % [tag, _plain(tn), mine_name])
-			var wd: String = await _tap_call(m, who_box.find_child("TaggerPickerGrid_", true, false))
+			var wd: String = await _tap_call(m, Match.tagger_choice(self, "", who_box, true))
 			await _settle()
 			_check(wd == "" and not _plain(tn).containsn("with %s on him" % mine_name), "Back to your assistant's man (%s: %s; was %s)" % [tag, _plain(tn), mine_name])
 
 	# Start with a tag: the plan line names every call, in full, and nothing
 	# it sits above is pushed off the screen.
-	var go: Button = m.find_child("StartQuarter", true, false)
+	var go: Button = Match.start_button(self, m, true)
 	var gw: String = await _tap_call(m, go)
 	_check(gw == "", "A finger starts the quarter (%s: %s)" % [tag, gw])
 	await _settle()
@@ -841,7 +853,7 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 			"interceptor_id": longest.call(defs), "spare_accountable": false}
 	m.call("_show_setup", calls)
 	await _settle()
-	var line: Control = m.find_child("SetupLine", true, false)
+	var line: Control = Match.setup_line(self, m, true)
 	var full := "Our plan: High Press  ·  tagging %s  ·  %s loose behind the ball" % [
 			db.player_display_name_by_id(str(calls["tag_id"]), ""), db.player_display_name_by_id(str(calls["interceptor_id"]), "")]
 	_check(line != null and line.visible and _plain(line) == full, "The plan line names every call (%s)" % tag)
@@ -893,7 +905,7 @@ func _test_tag_targets(sz: Vector2i) -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	var box: Node = m.find_child("CoachBox", true, false)
+	var box: Node = Match.coach_box(self, m, true)
 	_check(box != null, "The break opens for the tag targets (%s)" % tag)
 	if box == null:
 		m.queue_free()
@@ -903,16 +915,16 @@ func _test_tag_targets(sz: Vector2i) -> void:
 		if sim.tag_target_ok(1 - me, str(p["id"])):
 			eligible[str(p["id"])] = true
 	_check(eligible.size() >= 3 and not eligible.has(ruck_id), "Only midfielders are eligible, their ruck in a midfield slot is not (%s)" % tag)
-	var tag_box: Node = m.find_child("TagPicker", true, false)
+	var tag_box: Node = Match.tag_picker(self, m, true)
 	var wrong := []
-	for b in tag_box.find_children("TagPickerGrid_*", "Button", true, false):
+	for b in Match.tag_choices(self, tag_box):
 		var id := str(b.name).trim_prefix("TagPickerGrid_")
 		if id != "" and not eligible.has(id):
 			wrong.append(id)
 	_check(wrong.is_empty(), "The suggestions are all midfielders (%s: %s)" % [tag, str(wrong)])
-	var other: Button = tag_box.find_child("TagPickerOther", true, false)
+	var other: Button = Match.tag_other(self, tag_box, true)
 	var named_ids := {}
-	for b in tag_box.find_children("TagPickerGrid_*", "Button", true, false):
+	for b in Match.tag_choices(self, tag_box):
 		if str(b.name) != "TagPickerGrid_":
 			named_ids[str(b.name).trim_prefix("TagPickerGrid_")] = true
 	var listed_ids := {}
@@ -926,8 +938,8 @@ func _test_tag_targets(sz: Vector2i) -> void:
 		var why: String = await _tap_call(m, other)
 		_check(why == "" and other.text == "Other player…", "A finger opens Other midfielder (%s: %s %s)" % [tag, other.text, why])
 		await _settle()
-		var sheet: Node = m.find_child("PlayerSheet", true, false)
-		var rows: Array = sheet.find_children("Sheet_*", "Button", true, false) if sheet != null else []
+		var sheet: Node = Match.player_sheet(self, m, true)
+		var rows: Array = Match.sheet_buttons(self, sheet) if sheet != null else []
 		var bad := []
 		for b in rows:
 			var rid := str(b.name).trim_prefix("Sheet_")
@@ -935,20 +947,20 @@ func _test_tag_targets(sz: Vector2i) -> void:
 				bad.append(rid)
 		_check(not rows.is_empty() and bad.is_empty() and rows.size() == listed_ids.size() - named_ids.size(),
 				"The list is their other listed midfielders and nobody else (%s: %d of %d, off: %s)" % [tag, rows.size(), listed_ids.size() - named_ids.size(), str(bad)])
-		_check(sheet != null and sheet.find_child("Sheet_" + ruck_id, true, false) == null, "Their ruck is not on the list (%s)" % tag)
+		_check(sheet != null and Match.sheet_row(self, ruck_id, sheet, true) == null, "Their ruck is not on the list (%s)" % tag)
 		pick = rows.back() if not rows.is_empty() else null
 	else:
 		# Every listed midfielder is already a name: no button, pick a name.
-		_check(tag_box.find_child("TagPickerGrid_" + ruck_id, true, false) == null, "Their ruck is not among the names (%s)" % tag)
-		for b in tag_box.find_children("TagPickerGrid_*", "Button", true, false):
+		_check(Match.tag_choice(self, ruck_id, tag_box, true) == null, "Their ruck is not among the names (%s)" % tag)
+		for b in Match.tag_choices(self, tag_box):
 			if str(b.name) != "TagPickerGrid_":
 				pick = b
 	var picked := str(pick.name).trim_prefix("Sheet_").trim_prefix("TagPickerGrid_") if pick != null else ""
 	var pw: String = await _tap_call(m, pick)
 	await _settle()
-	_check(pw == "" and m.find_child("TagPickerGrid_" + picked, true, false) != null,
+	_check(pw == "" and Match.tag_choice(self, picked, m, true) != null,
 			"A finger picks a midfielder from the list (%s: %s)" % [tag, pw])
-	var go: Button = m.find_child("StartQuarter", true, false)
+	var go: Button = Match.start_button(self, m, true)
 	var q0 := int(sim.current_quarter)
 	var gw: String = await _tap_call(m, go)
 	await _settle()
@@ -992,15 +1004,15 @@ func _test_best_so_far(sz: Vector2i) -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	var box: Node = m.find_child("CoachBox", true, false)
-	var block: Node = box.find_child("BestSoFar", true, false) if box != null else null
+	var box: Node = Match.coach_box(self, m, true)
+	var block: Node = Match.best_so_far(self, box, true) if box != null else null
 	_check(block != null, "The break shows Best so far (%s)" % tag)
 	if block == null:
 		m.queue_free()
 		await _settle()
 		return
 	# On a phone it is one tap from the break, in its own sheet (one line a call).
-	var best_open: Button = box.find_child("BestSoFarOpen", true, false)
+	var best_open: Button = Match.best_so_far_open(self, box, true)
 	if best_open != null:
 		_check((await Tap.tap(best_open)) == "" and (block as Control).is_visible_in_tree(),
 				"On a phone Best so far opens from the break with a real tap (%s)" % tag)
@@ -1014,36 +1026,36 @@ func _test_best_so_far(sz: Vector2i) -> void:
 	var bad := []
 	var found := 0
 	for r in want:
-		var row: Node = block.find_child("BestRow_%s" % str(r["id"]), true, false)
+		var row: Node = Match.best_row(self, str(r["id"]), block, true)
 		if row == null:
 			# A PC break drops the third of each side when it will not fit 720 high.
 			if not sz.x >= 900:
 				bad.append("missing " + str(r["id"]))
 			continue
 		found += 1
-		var votes_l: Label = row.find_child("StandoutVotes", true, false)
+		var votes_l: Label = Match.standout_votes(self, row, true)
 		if votes_l != null and votes_l.visible:
 			bad.append("%s shows votes at a break (%s)" % [str(r["id"]), votes_l.text])
-		var line_l: Label = row.find_child("StandoutLine", true, false)
+		var line_l: Label = Match.standout_line(self, row, true)
 		if line_l == null or line_l.text != str(r["line"]):
 			bad.append("%s line %s v %s" % [str(r["id"]), line_l.text if line_l else "-", str(r["line"])])
-		if row.find_child("StandoutRating", true, false) != null:
+		if Match.standout_rating(self, row, true) != null:
 			bad.append("%s still shows a rating" % str(r["id"]))
 	_check((found == want.size() or sz.x >= 900) and bad.is_empty(), "Best so far lists the best of each side with the match's own ratings (%s: %s)" % [tag, str(bad)])
 	# Each side under its own club name, even numbers each; on a phone the
 	# block sits below the controls, so the next quarter's choices are never
 	# pushed under the pinned Start button.
-	_check(block.find_child("BestClub_%d" % me, true, false) != null and block.find_child("BestClub_%d" % (1 - me), true, false) != null
+	_check(Match.best_club(self, me, block, true) != null and Match.best_club(self, (1 - me), block, true) != null
 			and found > 0, "Best so far has a heading per club and lists its best (%s: %d rows)" % [tag, found])
-	for r in block.find_children("StandoutVotes", "Label", true, false):
+	for r in Match.standout_votes_labels(self, block):
 		_check((r as Label).text != "–", "No row shows a dash for votes (%s)" % tag)
 	# Every touch target in the sheet is a full 48 px bar.
 	for nm in ["BestSoFarAll", "BreakStats"]:
 		var lk: Control = m.find_child(nm, true, false)
 		if lk != null and sz.x < 900 and lk.is_visible_in_tree():
 			_check(lk.size.y >= 47.5, "%s is at least 48 px tall (%s: %.0f)" % [nm, tag, lk.size.y])
-	_check(block.find_children("RatingHeading", "Label", true, false).is_empty(), "Best so far carries no rating column (%s)" % tag)
-	_check(block.find_children("VotesHeading", "Label", true, false).is_empty(), "Best so far gives no coaches' votes: they come at full time (%s)" % tag)
+	_check(Match.rating_headings(self, block).is_empty(), "Best so far carries no rating column (%s)" % tag)
+	_check(Match.votes_headings(self, block).is_empty(), "Best so far gives no coaches' votes: they come at full time (%s)" % tag)
 	var pair_inks: Array = load("res://scripts/ui/UiKit.gd").club_ink_pair(str(res["home"]), str(res["away"]))
 	# Allegiance: each side has its club-colour bar; its name and ratings are in
 	# the club's readable colour (4.5:1 on the break) or plain text, never a
@@ -1052,8 +1064,8 @@ func _test_best_so_far(sz: Vector2i) -> void:
 	var ally_bad := []
 	for side in [me, 1 - me]:
 		var code := str(res["home"] if side == 0 else res["away"])
-		var bar: Node = block.find_child("BestSide_%d" % side, true, false).find_child("ClubBar", true, false)
-		var nm: Label = block.find_child("BestClub_%d" % side, true, false)
+		var bar: Node = Match.club_bar(self, Match.best_side(self, side, block, true), true)
+		var nm: Label = Match.best_club(self, side, block, true)
 		if bar == null or nm == null:
 			ally_bad.append("side %d missing bar/name" % side)
 			continue
@@ -1066,10 +1078,10 @@ func _test_best_so_far(sz: Vector2i) -> void:
 			ally_bad.append("%s name is not the club's name colour" % code)
 		if uk.contrast(ink, uk.BG) < 4.5:
 			ally_bad.append("%s name contrast %.1f" % [code, uk.contrast(ink, uk.BG)])
-		for rl in (bar.get_parent() as Node).find_children("StandoutVotes", "Label", true, false):
+		for rl in Match.standout_votes_labels(self, bar.get_parent()):
 			if (rl as Label).get_theme_color("font_color") != uk.TEXT:
 				ally_bad.append("%s votes are not plain bold text" % code)
-		for sl in (bar.get_parent() as Node).find_children("StandoutLine", "Label", true, false):
+		for sl in Match.standout_line_labels(self, bar.get_parent()):
 			var wash: Color = uk.PANEL.lerp(pair_inks[side], 0.3)
 			if (sl as Label).get_theme_font_size("font_size") < 14:
 				ally_bad.append("%s subline under 14 px" % code)
@@ -1090,15 +1102,15 @@ func _test_best_so_far(sz: Vector2i) -> void:
 		if w > l.size.x + 1.0 and l.autowrap_mode == TextServer.AUTOWRAP_OFF:
 			clipped.append("%s (%.0f > %.0f)" % [l.text, w, l.size.x])
 	_check(clipped.is_empty(), "Best so far clips no text (%s: %s)" % [tag, str(clipped)])
-	var plan_pick: Node = box.find_child("PlanPicker", true, false)
+	var plan_pick: Node = Match.plan_picker(self, box, true)
 	if sz.x < 900 and plan_pick != null and best_open == null:
 		_check((plan_pick as Control).global_position.y < (block as Control).global_position.y,
 				"On a phone Best so far sits below the gameplan choices (%s)" % tag)
-	var all_b: Control = m.find_child("BestSoFarAll", true, false)
+	var all_b: Control = Match.best_so_far_all(self, m, true)
 	_check(all_b != null and (await Tap.tap(all_b)) == "", "All player stats takes a real tap (%s)" % tag)
 	await _settle()
-	var sheet: Node = m.find_child("BreakStatsSheet", true, false)
-	_check(sheet != null and sheet.find_child("PlayerStats", true, false) != null,
+	var sheet: Node = Match.break_stats_sheet(self, m, true)
+	_check(sheet != null and Match.player_stats(self, sheet, true) != null,
 			"...and opens the full player table (%s)" % tag)
 	m.queue_free()
 	await _settle()
@@ -1138,7 +1150,7 @@ func _test_one_line_break(sz: Vector2i) -> void:
 	root.add_child(m)
 	await _settle()
 	await _settle()
-	var box: Control = m.find_child("CoachBox", true, false)
+	var box: Control = Match.coach_box(self, m, true)
 	_check(box != null and box.has_meta("one_line"), "Half time is the one-line break (%s)" % tag)
 	if box == null:
 		m.queue_free()
@@ -1146,7 +1158,7 @@ func _test_one_line_break(sz: Vector2i) -> void:
 		return
 	var pc := bool(m.call("_wide_break"))
 	var keys: Array = []
-	for r in box.find_children("CallRow_*", "Button", true, false):
+	for r in Match.call_rows(self, box):
 		keys.append(str(r.name).trim_prefix("CallRow_"))
 	# Every decision the break had is still a row: none is lost.
 	var want := ["plan", "pep", "tag", "pt", "def"]
@@ -1160,30 +1172,30 @@ func _test_one_line_break(sz: Vector2i) -> void:
 			"sit": "SitBlock"}
 	var orphan := []
 	for k in keys:
-		var body: Node = m.find_child("CallBody_" + str(k), true, false)
+		var body: Node = Match.call_body(self, str(k), m, true)
 		if body == null or body.find_child(str(controls.get(k, "")), true, false) == null:
 			orphan.append(k)
 	for slot in ["focus_mid", "focus_def"]:
-		var pt_body: Node = m.find_child("CallBody_pt", true, false)
-		if pt_body == null or pt_body.find_child("FocusPicker_" + slot, true, false) == null:
+		var pt_body: Node = Match.call_body(self, "pt", m, true)
+		if pt_body == null or Match.focus_picker(self, slot, pt_body, true) == null:
 			orphan.append(slot)
 	_check(orphan.is_empty(), "Every call keeps its own choices behind its row (%s; without %s)" % [tag, str(orphan)])
 	# A row says its answer now.
-	var plan_row: Button = box.find_child("CallRow_plan", true, false)
+	var plan_row: Button = Match.call_row(self, "plan", box, true)
 	var plan_label := ""
 	for g in ((m.get_script() as Script).get_script_constant_map()["GAMEPLANS"] as Array):
 		if str(g[0]) == str(m.call("_current_plan", sim)):
 			plan_label = str(g[1])
 	_check(plan_row != null and _plain(plan_row.get_meta("answer")) == plan_label and plan_label != "",
 			"The Game plan row says the plan in force (%s: %s)" % [tag, plan_label])
-	var tag_row: Button = box.find_child("CallRow_tag", true, false)
+	var tag_row: Button = Match.call_row(self, "tag", box, true)
 	_check(tag_row != null and _plain(tag_row.get_meta("answer")) == "No tag"
 			and not (tag_row.get_meta("changed") as Label).visible, "The Tag row says No tag, and is not marked changed (%s)" % tag)
 	# The break fits the screen: nothing to scroll for.
 	var fit := _break_fit(box)
 	_check(fit[0] <= fit[1] + 1.0, "The break fits the screen without scrolling (%s: %.0f of %.0f)" % [tag, fit[0], fit[1]])
 	var small := []
-	for r in box.find_children("CallRow_*", "Button", true, false):
+	for r in Match.call_rows(self, box):
 		if (r as Button).size.y < 43.5:
 			small.append(str(r.name))
 	_check(small.is_empty(), "Every call row is thumb-sized (%s: %s)" % [tag, str(small)])
@@ -1193,27 +1205,27 @@ func _test_one_line_break(sz: Vector2i) -> void:
 	var overflow := []
 	var kept := true
 	for k in keys:
-		var row: Button = box.find_child("CallRow_" + str(k), true, false)
+		var row: Button = Match.call_row(self, str(k), box, true)
 		var why: String = await Tap.tap(row)
 		await _settle()
 		if why != "":
 			deaf.append("%s (%s)" % [k, why])
 			continue
-		var body: Control = m.find_child("CallBody_" + str(k), true, false)
+		var body: Control = Match.call_body(self, str(k), m, true)
 		if pc:
-			var pane: Node = box.find_child("CallPane", true, false)
+			var pane: Node = Match.call_pane(self, box, true)
 			if pane == null or str(pane.get_meta("call", "")) != str(k) or body == null or not body.is_visible_in_tree():
 				unopened.append(k)
 			var f := _break_fit(box)
 			if f[0] > f[1] + 1.0:
 				overflow.append("%s %.0f of %.0f" % [k, f[0], f[1]])
 		else:
-			var sheet: Node = m.find_child("CallSheet_" + str(k), true, false)
+			var sheet: Node = Match.call_sheet(self, str(k), m, true)
 			if sheet == null or body == null or not sheet.is_ancestor_of(body) or not body.is_visible_in_tree():
 				unopened.append(k)
 			kept = kept and m.call("handle_back") == true
 			await _settle()
-			if m.find_child("CallSheet_" + str(k), true, false) != null or m.find_child("CoachBox", true, false) == null:
+			if Match.call_sheet(self, str(k), m, true) != null or Match.coach_box(self, m, true) == null:
 				kept = false
 	_check(deaf.is_empty(), "Every call row takes a real tap (%s: %s)" % [tag, str(deaf)])
 	_check(unopened.is_empty(), "Every row opens its own call (%s: %s)" % [tag, str(unopened)])
@@ -1228,11 +1240,11 @@ func _test_one_line_break(sz: Vector2i) -> void:
 	await _settle()
 	# Loaded, not named: the autoloads are not there when this script compiles.
 	var rt = load("res://scripts/sim/Ratings.gd")
-	var tp: Node = m.find_child("TagPicker", true, false)
+	var tp: Node = Match.tag_picker(self, m, true)
 	var names: Array = []
 	var not_listed := []
 	var pick: Button = null
-	for b in (tp.find_children("TagPickerGrid_*", "Button", true, false) if tp != null else []):
+	for b in (Match.tag_choices(self, tp) if tp != null else []):
 		var id := str(b.name).trim_prefix("TagPickerGrid_")
 		if id == "":
 			continue
@@ -1250,7 +1262,7 @@ func _test_one_line_break(sz: Vector2i) -> void:
 		for p in (sim.squads[1 - me] as Object).ground:
 			if sim.tag_target_ok(1 - me, str(p["id"])) and not rt.positions(p).has("MID"):
 				through.append(str(p["id"]))
-		var offered := through.filter(func(id): return tp.find_child("TagPickerGrid_" + str(id), true, false) != null)
+		var offered := through.filter(func(id): return Match.tag_choice(self, str(id), tp, true) != null)
 		# Nobody who cannot play midfield is offered (with the new reading of "can
 		# play midfield" there may be no such man on the ground at all).
 		_check(offered.is_empty(),
@@ -1262,16 +1274,16 @@ func _test_one_line_break(sz: Vector2i) -> void:
 		for r in (m.call("_roster_side", 1 - me) as Array):
 			if bool(m.call("_taggable_now", sim, r)) and bool(m.call("_can_play_midfield", sim, r)):
 				listed_n += 1
-		var other: Button = tp.find_child("TagPickerOther", true, false)
+		var other: Button = Match.tag_other(self, tp, true)
 		if other != null:
 			var w_other: String = await Tap.tap(other)
 			await _settle()
-			var psheet: Node = m.find_child("PlayerSheet", true, false)
-			var rest: Array = psheet.find_children("Sheet_*", "Button", true, false) if psheet != null else []
+			var psheet: Node = Match.player_sheet(self, m, true)
+			var rest: Array = Match.sheet_buttons(self, psheet) if psheet != null else []
 			var stray := []
 			for b in rest:
 				var rid := str(b.name).trim_prefix("Sheet_")
-				if through.has(rid) or tp.find_child("TagPickerGrid_" + rid, true, false) != null:
+				if through.has(rid) or Match.tag_choice(self, rid, tp, true) != null:
 					stray.append(rid)
 			_check(w_other == "" and other.text == "Other player…" and stray.is_empty() and rest.size() == listed_n - names.size(),
 					"Other midfielder lists only their listed midfielders not already named (%s: %d listed, %d named, %d behind, off %s%s)"
@@ -1299,19 +1311,19 @@ func _test_one_line_break(sz: Vector2i) -> void:
 		if seen < 2 or outlined != 1:
 			grey.append("%s: %d choices, %d outlined" % [grid_name, seen, outlined])
 	_check(grey.is_empty(), "Game plan, Tag and Loose interceptor choices all read at body strength, only the chosen one outlined (%s: %s)" % [tag, str(grey)])
-	var other_tagger: Button = m.find_child("TaggerPickerOther", true, false)
+	var other_tagger: Button = Match.tagger_other(self, m, true)
 	_check(other_tagger == null or other_tagger.text == "Other tagger…",
 			"Who tags names its own list Other tagger (%s: %s)" % [tag, other_tagger.text if other_tagger != null else "-"])
-	var who: Control = m.find_child("WhoTagsLine", true, false) as Control
-	var has_who := m.find_child("TaggerPicker", true, false) != null
+	var who: Control = Match.who_tags_line(self, m, true) as Control
+	var has_who := Match.tagger_picker(self, m, true) != null
 	if has_who and pick != null:
 		_check(who != null and who.is_visible_in_tree(), "Who tags is in the Tag call before a tag is picked (%s)" % tag)
-		var scope: Node = box if pc else m.find_child("CallSheet_tag", true, false)
+		var scope: Node = box if pc else Match.call_sheet(self, "tag", m, true)
 		var before := _visible_buttons(scope)
 		# On a phone the sheet is centred, and a tag note that wraps to a second
 		# line below Who tags re-centres the whole sheet: measure Who tags from
 		# the sheet's own title, so only a move inside the sheet counts.
-		var top: Control = null if pc or scope == null else scope.find_child("CallSheetTitle", true, false) as Control
+		var top: Control = null if pc or scope == null else Match.call_sheet_title(self, scope, true) as Control
 		var who_y := (who.global_position.y - (top.global_position.y if top != null else 0.0)) if who != null else -1.0
 		var w_pick: String = await Tap.tap(pick)
 		await _settle()
@@ -1324,10 +1336,10 @@ func _test_one_line_break(sz: Vector2i) -> void:
 		# Who tags: choose another man with a real tap.
 		var other_card: Button = null
 		if true:
-			var w_change: String = await Tap.tap(m.find_child("WhoTagsChange", true, false))
+			var w_change: String = await Tap.tap(Match.who_tags_change(self, m, true))
 			await _settle()
-			_check(w_change == "" and m.find_child("CallSheet_who", true, false) != null, "Change opens who tags as its own sheet (%s%s)" % [tag, (": " + w_change) if w_change != "" else ""])
-		for b in m.find_child("TaggerPicker", true, false).find_children("TaggerPickerGrid_*", "Button", true, false):
+			_check(w_change == "" and Match.call_sheet(self, "who", m, true) != null, "Change opens who tags as its own sheet (%s%s)" % [tag, (": " + w_change) if w_change != "" else ""])
+		for b in Match.tagger_choices(self, Match.tagger_picker(self, m, true)):
 			if str(b.name) != "TaggerPickerGrid_" and other_card == null:
 				other_card = b
 		var w_card: String = await Tap.tap(other_card)
@@ -1335,16 +1347,16 @@ func _test_one_line_break(sz: Vector2i) -> void:
 		var tagger_id := str(other_card.name).trim_prefix("TaggerPickerGrid_") if other_card != null else ""
 		_check(m.call("handle_back") == true, "Back is handled on who tags (%s)" % tag)
 		await _settle()
-		_check(m.find_child("CallSheet_who", true, false) == null and (pc or m.find_child("CallSheet_tag", true, false) != null)
-				and m.find_child("CoachBox", true, false) != null,
+		_check(Match.call_sheet(self, "who", m, true) == null and (pc or Match.call_sheet(self, "tag", m, true) != null)
+				and Match.coach_box(self, m, true) != null,
 				"Back closes who tags and keeps the Tag call (%s)" % tag)
-		var who_name: Label = m.find_child("WhoTagsName", true, false)
+		var who_name: Label = Match.who_tags_name(self, m, true)
 		_check(who_name != null and who_name.is_visible_in_tree() and who_name.text == db.player_display_name_by_id(tagger_id, "?"),
 				"The Tag call names the man you chose (%s: %s)" % [tag, who_name.text if who_name != null else "-"])
 		if not pc:
-			var w_done: String = await Tap.tap(m.find_child("CallSheet_tag", true, false).find_child("CallDone", true, false))
+			var w_done: String = await Tap.tap(Match.call_done_button(self, Match.call_sheet(self, "tag", m, true), true))
 			await _settle()
-			_check(w_done == "" and m.find_child("CallSheet_tag", true, false) == null, "Done closes the Tag sheet (%s%s)" % [tag, (": " + w_done) if w_done != "" else ""])
+			_check(w_done == "" and Match.call_sheet(self, "tag", m, true) == null, "Done closes the Tag sheet (%s%s)" % [tag, (": " + w_done) if w_done != "" else ""])
 		var said := _plain(tag_row.get_meta("answer"))
 		var surname: String = db.player_display_name_by_id(picked_id, "?").get_slice(" ", 1)
 		_check(w_card == "" and said.contains(surname) and said.contains(", by ") and (tag_row.get_meta("changed") as Label).visible,
@@ -1353,16 +1365,16 @@ func _test_one_line_break(sz: Vector2i) -> void:
 		await Tap.tap(plan_row)
 		await _settle()
 		var new_plan := "contest" if str(m.call("_current_plan", sim)) != "contest" else "balanced"
-		var w_plan: String = await Tap.tap(m.find_child("PlanPicker_" + new_plan, true, false))
+		var w_plan: String = await Tap.tap(Match.plan_choice(self, new_plan, m, true))
 		await _settle()
 		if not pc:
-			await Tap.tap(m.find_child("CallSheet_plan", true, false).find_child("CallDone", true, false))
+			await Tap.tap(Match.call_done_button(self, Match.call_sheet(self, "plan", m, true), true))
 			await _settle()
 		_check(w_plan == "" and (plan_row.get_meta("changed") as Label).visible, "A plan picked behind its row marks the row changed (%s%s)" % [tag, (": " + w_plan) if w_plan != "" else ""])
-		var w_start: String = await Tap.tap(m.find_child("StartQuarter", true, false))
+		var w_start: String = await Tap.tap(Match.start_button(self, m, true))
 		await _settle()
 		var t: Dictionary = sim.tactics[me]
-		_check(w_start == "" and m.find_child("CoachBox", true, false) == null, "Start quarter takes a real tap and closes the break (%s%s)" % [tag, (": " + w_start) if w_start != "" else ""])
+		_check(w_start == "" and Match.coach_box(self, m, true) == null, "Start quarter takes a real tap and closes the break (%s%s)" % [tag, (": " + w_start) if w_start != "" else ""])
 		# A tag ends with its man if he goes off hurt or stops being a midfielder.
 		var tag_ended := false
 		for d in sim.tag_drops:
@@ -1426,7 +1438,7 @@ func _tap_call(m: Node, c: Control) -> String:
 	_tap_steps = []
 	if c == null or not is_instance_valid(c):
 		return "missing"
-	var box: Node = m.find_child("CoachBox", true, false)
+	var box: Node = Match.coach_box(self, m, true)
 	var body: Node = null
 	var holder: Node = null
 	var up: Node = c
@@ -1436,8 +1448,8 @@ func _tap_call(m: Node, c: Control) -> String:
 		if holder == null and str(up.name).begins_with("CallSheet_"):
 			holder = up
 		up = up.get_parent()
-	var who: Node = m.find_child("TaggerPicker", true, false)
-	var change: Button = m.find_child("WhoTagsChange", true, false)
+	var who: Node = Match.tagger_picker(self, m, true)
+	var change: Button = Match.who_tags_change(self, m, true)
 	if who != null and who.is_ancestor_of(c) and not c.is_visible_in_tree() and change != null:
 		var w_change: String = await _tap_call(m, change)
 		await _settle()
@@ -1445,7 +1457,7 @@ func _tap_call(m: Node, c: Control) -> String:
 		return ("Change: " + w_change) if w_change != "" else await Tap.tap(c)
 	if holder != null or (box != null and box.is_ancestor_of(c)):
 		for i in range(4):
-			var sheets: Array = m.find_children("CallSheet_*", "", true, false).filter(
+			var sheets: Array = Match.call_sheets(self, m).filter(
 					func(n): return not (n as Node).is_queued_for_deletion())
 			if sheets.is_empty() or sheets.back() == holder:
 				break
@@ -1453,7 +1465,7 @@ func _tap_call(m: Node, c: Control) -> String:
 			_tap_steps.append("back")
 			await _settle()
 	if body != null and not c.is_visible_in_tree():
-		var row: Button = m.find_child("CallRow_" + str(body.name).trim_prefix("CallBody_"), true, false)
+		var row: Button = Match.call_row(self, str(body.name).trim_prefix("CallBody_"), m, true)
 		var w_row: String = await Tap.tap(row)
 		_tap_steps.append("row")
 		await _settle()
@@ -1470,7 +1482,7 @@ func _open_call_of(m: Node, c: Node) -> void:
 		up = up.get_parent()
 	if up == null or (up as Control).is_visible_in_tree():
 		return
-	var row: Button = m.find_child("CallRow_" + str(up.name).trim_prefix("CallBody_"), true, false)
+	var row: Button = Match.call_row(self, str(up.name).trim_prefix("CallBody_"), m, true)
 	if row != null:
 		await Tap.tap(row)
 		await _settle()
@@ -1585,21 +1597,21 @@ func _test_pc_break_worst_case(club := "COL") -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	var box: Node = m.find_child("CoachBox", true, false)
-	_check(box != null and box.find_child("LooseTally", true, false) != null, "(setup) your loose man's tally is on the break")
-	_check(box != null and box.find_child("BestSoFar", true, false) != null, "Best so far is on the fullest PC break (%s)" % club)
+	var box: Node = Match.coach_box(self, m, true)
+	_check(box != null and Match.loose_tally(self, box, true) != null, "(setup) your loose man's tally is on the break")
+	_check(box != null and Match.best_so_far(self, box, true) != null, "Best so far is on the fullest PC break (%s)" % club)
 	# One line a call (director, 2026-10-14): the quarter and Best so far, the
 	# rows, and the chosen call beside them. Whichever call is open, the sheet
 	# fits 1280x720 with room to spare and never changes height.
 	await _settle()
-	var bc: Control = box.find_child("BreakColumns", true, false) if box != null else null
-	_check(bc != null and box.has_meta("one_line") and box.find_child("DefenceSetupPicker_cover", true, false) != null,
+	var bc: Control = Match.break_columns(self, box, true) if box != null else null
+	_check(bc != null and box.has_meta("one_line") and Match.defence_choice(self, "cover", box, true) != null,
 			"Quarter time on a PC is the one-line break, with their loose man to cover (%s)" % club)
 	var worst := 0.0
 	var room := 0.0
 	var tall := []
 	var heights := {}
-	for r in (box.find_children("CallRow_*", "Button", true, false) if box != null else []):
+	for r in (Match.call_rows(self, box) if box != null else []):
 		var w_row: String = await Tap.tap(r)
 		await _settle()
 		var f := _break_fit(box)
@@ -1617,27 +1629,27 @@ func _test_pc_break_worst_case(club := "COL") -> void:
 	# less the sheet's margin, edge and footer; it was 608 across the whole window).
 	# Measured 2026-11-12, every switch on: Collingwood 473, GWS 463, St Kilda 490.
 	_check(absf(most - 604.0) < 1.0 and worst <= 604.0 - 6.0, "...with at least 6 px to spare (%s: %.0f of 604; the sheet gives %.0f)" % [club, worst, most])
-	var page_now: Control = box.find_child("BreakPage", true, false) if box != null else null
+	var page_now: Control = Match.break_page(self, box, true) if box != null else null
 	if page_now != null:
 		print("PC PAGE %s quarter and legs column %.0f high, %.0f wide" % [club, page_now.get_combined_minimum_size().y, page_now.size.x])
 	_check(heights.size() == 1, "Choosing another call never changes the sheet's height (%s: %s)" % [club, str(heights.keys())])
 	# The synergies line is a fact for the game plan: it sits in that call.
-	var syn: Node = box.find_child("SynergyBlock", true, false) if box != null else null
-	var plan_body: Node = box.find_child("CallBody_plan", true, false) if box != null else null
+	var syn: Node = Match.synergy_block(self, box, true) if box != null else null
+	var plan_body: Node = Match.call_body(self, "plan", box, true) if box != null else null
 	_check(syn == null or (plan_body != null and plan_body.is_ancestor_of(syn)),
 			"The synergies line sits with the game plan it informs (%s)" % club)
 	# The legs line stays beside the quarter it describes; Best so far is one
 	# real tap from the quarter's heading, and opens over the oval like the break.
-	var legs: Control = box.find_child("LegsView", true, false) if box != null else null
-	var page: Node = box.find_child("BreakPage", true, false) if box != null else null
-	var best_open: Button = box.find_child("BestSoFarOpen", true, false) if box != null else null
+	var legs: Control = Match.legs_view(self, box, true) if box != null else null
+	var page: Node = Match.break_page(self, box, true) if box != null else null
+	var best_open: Button = Match.best_so_far_open(self, box, true) if box != null else null
 	_check(legs != null and page != null and page.is_ancestor_of(legs) and legs.is_visible_in_tree()
 			and best_open != null and best_open.is_visible_in_tree(),
 			"The legs line and the way to Best so far sit with the quarter, in view (%s)" % club)
 	var w_best: String = await Tap.tap(best_open)
 	await _settle()
-	var best_sheet: Control = m.find_child("CallSheet_best", true, false)
-	var best_blk: Control = best_sheet.find_child("BestSoFar", true, false) if best_sheet != null else null
+	var best_sheet: Control = Match.call_sheet(self, "best", m, true)
+	var best_blk: Control = Match.best_so_far(self, best_sheet, true) if best_sheet != null else null
 	var oval: Rect2 = (m.get("_pitch") as Control).get_global_rect()
 	_check(w_best == "" and best_blk != null and best_blk.is_visible_in_tree()
 			and best_sheet.get_global_rect().grow(2.0).encloses(oval) and oval.grow(2.0).encloses(best_sheet.get_global_rect()),
@@ -1648,11 +1660,11 @@ func _test_pc_break_worst_case(club := "COL") -> void:
 			best_blk.size.x if best_blk != null else -1.0, worst, most])
 	_check(m.call("handle_back") == true, "Back closes Best so far (%s)" % club)
 	await _settle()
-	_check(m.find_child("CallSheet_best", true, false) == null and m.find_child("CoachBox", true, false) != null,
+	_check(Match.call_sheet(self, "best", m, true) == null and Match.coach_box(self, m, true) != null,
 			"...and keeps the break (%s)" % club)
-	var stats: Button = box.find_child("BreakStats", true, false) if box != null else null
+	var stats: Button = Match.break_stats(self, box, true) if box != null else null
 	var w: String = await Tap.tap(stats)
-	_check(w == "" and m.find_child("BreakStatsSheet", true, false) != null, "Match stats opens from the actions row with a real tap (%s)" % w)
+	_check(w == "" and Match.break_stats_sheet(self, m, true) != null, "Match stats opens from the actions row with a real tap (%s)" % w)
 	m.queue_free()
 	await _settle()
 ## Defensive set-up (director, 2026-11-03: Defensive forward and Loose
@@ -1677,17 +1689,17 @@ func _test_loose_interceptor(sz: Vector2i) -> void:
 		var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 		root.add_child(m)
 		await _settle()
-		var box: Node = m.find_child("CoachBox", true, false)
-		var block: Node = box.find_child("DefenceBlock", true, false) if box != null else null
+		var box: Node = Match.coach_box(self, m, true)
+		var block: Node = Match.defence_block(self, box, true) if box != null else null
 		_check(block != null, "Quarter time shows the Defensive set-up call (%s, named %s)" % [tag, named])
 		if block == null:
 			m.queue_free()
 			await _settle()
 			continue
 		await _open_call_of(m, block)
-		var ask: Label = block.find_child("DefenceQuestion", true, false)
+		var ask: Label = Match.defence_question(self, block, true)
 		_check(ask != null and ask.text == notes.defence_question(), "The call asks how you set up behind the ball (%s)" % tag)
-		var tally: Control = block.find_child("LooseTally", true, false)
+		var tally: Control = Match.loose_tally(self, block, true)
 		var id := str(sim.interceptor[me])
 		if not named:
 			_check(id == "" and tally == null, "With no loose man there is no intercepts line (%s: %s)" % [tag, id])
@@ -1696,20 +1708,20 @@ func _test_loose_interceptor(sz: Vector2i) -> void:
 			var who: String = db.player_display_name_by_id(id, "")
 			_check(tally != null and _plain(tally) == notes.loose_tally_line(who, n),
 					"The line says his intercepts since the call, %d (%s: %s)" % [n, tag, _plain(tally) if tally else "-"])
-		var note: Label = block.find_child("DefenceNote", true, false)
-		var man_b: Button = block.find_child("DefenceSetupPicker_man", true, false)
+		var note: Label = Match.defence_note(self, block, true)
+		var man_b: Button = Match.defence_choice(self, "man", block, true)
 		var w: String = await Tap.tap(man_b)
 		await _settle()
 		_check(w == "" and note != null and note.text == notes.defence_setup_line("man", "", "", ""),
 				"Man on man: every defender on his man (%s: %s)" % [tag, w])
-		var loose_b: Button = block.find_child("DefenceSetupPicker_loose", true, false)
+		var loose_b: Button = Match.defence_choice(self, "loose", block, true)
 		_check(loose_b != null, "A loose defender is on offer (%s)" % tag)
 		if loose_b != null:
 			await _open_call_of(m, block)
 			var lw: String = await Tap.tap(loose_b)
 			await _settle()
 			_check(lw == "", "The loose shape takes a real tap (%s: %s)" % [tag, lw])
-			var done: Node = m.find_child("CallDone", true, false)
+			var done: Node = Match.call_done_button(self, m, true)
 			if done != null and (done as Control).is_visible_in_tree():
 				await Tap.tap(done)
 				await _settle()
@@ -1717,7 +1729,7 @@ func _test_loose_interceptor(sz: Vector2i) -> void:
 			# The man a coach would pick is read from the ground at the break: the
 			# quarter Start plays can interchange him off before the check.
 			var want := id if named else str((Mu.interceptor_candidates((sim.squads[me].ground as Array).filter(func(p): return str(p["role"]) == "DEF"))[0] as Dictionary)["id"])
-			var gw: String = await Tap.tap(box.find_child("StartQuarter", true, false))
+			var gw: String = await Tap.tap(Match.start_button(self, box, true))
 			await _settle()
 			_check(gw == "" and str(sim.interceptor[me]) == want,
 					"Start sends the loose man a coach would pick (%s: %s v %s)" % [tag, str(sim.interceptor[me]), want])
@@ -1727,6 +1739,137 @@ func _test_loose_interceptor(sz: Vector2i) -> void:
 
 ## A live match is not saved: a career saved and loaded mid-match comes back
 ## with no match and no tag, so no stale target can survive a load.
+## The midfield pillar from another line (director, 2026-12-02: "Yes, move him in",
+## "You choose him"), with real taps: Pickett (a forward who also plays midfield)
+## picked as the pillar at quarter time asks who goes forward; the note says the
+## call waits until a midfielder is tapped; Start makes the switch.
+func _test_pillar_swap_tap() -> void:
+	var db = root.get_node("GameDB")
+	_state.reset()
+	_state.replay_seed = SUITE_SEED
+	_state.start_season("MEL", db.club_list("MEL"))
+	root.size = Vector2i(390, 844)
+	_check(_state.prepare_interactive_match(), "A live match is prepared for the pillar switch")
+	var sim = _state.pending_sim
+	var me := int(sim.moment_side)
+	sim.run_quarter()
+	var pid := ""
+	for p in (sim.squads[me] as Object).ground:
+		if str(p.get("real_name", "")) == "Kysaiah Pickett":
+			pid = str(p["id"])
+	_check(pid != "" and str(sim._on_ground(me, pid)["role"]) == "FWD", "(setup) Pickett is on the ground up forward at quarter time")
+	if pid == "":
+		return
+	var t: Dictionary = (sim.tactics[me] as Dictionary).duplicate()
+	t["focus_mid"] = pid
+	sim.set_tactics(me, t)
+	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
+	root.add_child(m)
+	await _settle()
+	var swap_box: Control = Match.focus_swap(self, m, true)
+	await _open_call_of(m, swap_box)
+	var note: Label = Match.focus_note(self, "focus_mid", m, true)
+	_check(swap_box != null and swap_box.is_visible_in_tree() and _text(swap_box).contains("Who goes forward?"),
+			"Pickett as the midfield pillar asks who goes forward")
+	_check(note != null and note.is_visible_in_tree(), "Until a midfielder is tapped the note says the call waits")
+	var pick: Button = null
+	if swap_box != null:
+		for b in Match.focus_swap_choices(self, swap_box):
+			if str(b.name) != "FocusSwapPickerGrid_" and pick == null:
+				pick = b
+	_check(pick != null, "The question offers a midfielder")
+	if pick == null:
+		m.queue_free()
+		await _settle()
+		return
+	var oid := str(pick.name).trim_prefix("FocusSwapPickerGrid_")
+	var why: String = await Tap.tap(pick)
+	await _settle()
+	_check(why == "" and note != null and not note.is_visible_in_tree(),
+			"A finger's tap names the midfielder and the waits note goes (%s)" % why)
+	# Done closes the call's sheet; Start is on the break under it.
+	var done: Node = Match.call_done_button(self, m, true)
+	if done != null and (done as Control).is_visible_in_tree():
+		await Tap.tap(done)
+		await _settle()
+	var start: Button = Match.start_button(self, m, true)
+	var why_s: String = (await Tap.tap(start)) if start != null else "no Start"
+	await _settle()
+	# The quarter may be under way by now (rotations), so the log says who moved.
+	var sw: Array = (sim.events as Array).filter(func(e): return str(e.get("kind", "")) == "switch")
+	_check(why_s == "" and sw.size() == 1 and str(sw[0].get("player_id", "")) == pid and str(sw[0].get("other_id", "")) == oid
+			and str(sw[0].get("text", "")).contains("to the midfield") and str(sw[0].get("text", "")).ends_with("forward"),
+			"Start makes the switch: Pickett into the midfield, the midfielder tapped forward (%s: %s)"
+			% [why_s, str(sw[0].get("text", "")) if sw.size() == 1 else "%d switches" % sw.size()])
+	m.queue_free()
+	await _settle()
+
+
+## A loose man moved into the midfield as the pillar (director, 2026-12-02: "Best
+## defender takes it", "At the switch", "Bazzo keeps it"): West Coast's Reuben Ginbey,
+## loose and a midfielder too. The best interceptor left in defence takes the job at
+## once, still the coach's call; at the next break the sheet names him, not Ginbey, and
+## a real tap on Start keeps him loose; Ginbey in the midfield gets no loose man's lift.
+func _test_loose_man_moved_to_midfield() -> void:
+	var db = root.get_node("GameDB")
+	_state.reset()
+	_state.replay_seed = SUITE_SEED
+	_state.start_season("WCE", db.club_list("WCE"))
+	root.size = Vector2i(390, 844)
+	_check(_state.prepare_interactive_match(), "A live match is prepared for the loose man moved")
+	var sim = _state.pending_sim
+	var me := int(sim.moment_side)
+	var gid := ""
+	for p in (sim.squads[me] as Object).ground:
+		if str(p.get("real_name", "")) == "Reuben Ginbey":
+			gid = str(p["id"])
+	if gid == "":
+		_check(false, "(setup) Ginbey is in West Coast's side")
+		return
+	# Named loose by the coach himself, so the assistant doesn't re-pick at the breaks.
+	sim.coach_interceptor(me, gid)
+	_check(str(sim.interceptor[me]) == gid, "(setup) Ginbey is West Coast's loose man, the coach's call")
+	var swap := ""
+	for p in (sim.squads[me] as Object).ground:
+		if str(p["role"]) == "MID" and not load("res://scripts/sim/Traits.gd").plays(p, "RUCK"):
+			swap = str(p["id"])
+			break
+	var t: Dictionary = (sim.tactics[me] as Dictionary).duplicate()
+	t["focus_mid"] = gid
+	t["focus_mid_swap"] = swap
+	sim.set_tactics(me, t)
+	var bid := str(sim.interceptor[me])
+	_check(str(sim._on_ground(me, gid).get("role", "")) == "MID" and bid != gid
+			and str(sim._roaming_interceptor(me).get("id", "")) == bid,
+			"Ginbey in the midfield plays no loose man's role: the loose man is %s from the first bounce" % db.player_display_name_by_id(bid, "nobody"))
+	_check(db.player_display_name_by_id(bid, "") == "Rhett Bazzo" and bid == sim.loose_stand_in(me)
+			and bool(sim._own[me]["interceptor"]),
+			"The best interceptor left in defence (Bazzo, under the assistant's usual bar) takes it, still the coach's call")
+	sim.run_quarter()
+	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
+	root.add_child(m)
+	await _settle()
+	var dnote: Label = Match.defence_note(self, m, true)
+	var said := dnote.text if dnote != null else ""
+	_check(not said.contains("Ginbey") and said.contains(db.player_display_name_by_id(bid, "?")),
+			"Quarter time names the best defender as loose, not Ginbey (%s)" % said)
+	var start: Button = Match.start_button(self, m, true)
+	await _open_call_of(m, start)
+	var why: String = (await Tap.tap(start)) if start != null else "no Start"
+	await _settle()
+	_check(why == "" and str(sim.interceptor[me]) == bid, "Start keeps him the loose man (%s: %s)" % [why, str(sim.interceptor[me])])
+	var bar: Control = Match.setup_line(self, m, true)
+	var shown: String = (bar as RichTextLabel).get_parsed_text() if bar is RichTextLabel else (str(bar.get("text")) if bar != null else "")
+	var surname: String = db.player_display_name_by_id(bid, "?").split(" ")[-1]
+	var named := false
+	for bit in shown.split("·"):
+		named = named or (bit.contains(surname) and bit.contains("loose behind the ball"))
+	_check(named,
+			"The set-up bar names him loose (%s)" % shown)
+	m.queue_free()
+	await _settle()
+
+
 func _test_tag_not_saved() -> void:
 	var db = root.get_node("GameDB")
 	_state.reset()
@@ -1779,10 +1922,10 @@ func _test_df_how_its_going(sz: Vector2i) -> void:
 		var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 		root.add_child(m)
 		await _settle()
-		var row: Button = m.find_child("CallRow_def", true, false)
+		var row: Button = Match.call_row(self, "def", m, true)
 		var why: String = await Tap.tap(row)
 		await _settle()
-		var how: Node = m.find_child("DfHowItsGoing", true, false)
+		var how: Node = Match.how_its_going(self, m, true)
 		if q_done == 0:
 			_check(how == null, "No How it's going before the first bounce (%s)" % tag)
 		else:
@@ -1817,17 +1960,17 @@ func _test_minder_cards(sz: Vector2i) -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	var box: Node = m.find_child("CoachBox", true, false)
-	var block: Node = box.find_child("DefenceBlock", true, false) if box != null else null
-	_check(block != null and box.find_child("MinderBlock", true, false) == null and box.find_child("LooseBlock", true, false) == null,
+	var box: Node = Match.coach_box(self, m, true)
+	var block: Node = Match.defence_block(self, box, true) if box != null else null
+	_check(block != null and Match.minder_block(self, box, true) == null and Match.loose_block(self, box, true) == null,
 			"One Defensive set-up block, no separate defensive forward or loose interceptor (%s)" % tag)
 	if block == null:
 		m.queue_free()
 		await _settle()
 		return
 	await _open_call_of(m, block)
-	var cover: Button = block.find_child("DefenceSetupPicker_cover", true, false)
-	_check(cover != null and block.find_child("DefenceSetupPicker_both", true, false) != null,
+	var cover: Button = Match.defence_choice(self, "cover", block, true)
+	_check(cover != null and Match.defence_choice(self, "both", block, true) != null,
 			"With their loose man up, the cover shapes are offered (%s)" % tag)
 	if cover == null:
 		m.queue_free()
@@ -1836,7 +1979,7 @@ func _test_minder_cards(sz: Vector2i) -> void:
 	var why: String = await _tap_call(m, cover)
 	await _settle()
 	var fwd: Dictionary = Mu.minder_candidates((sim.squads[me] as Object).ground)[0]
-	var note: Label = block.find_child("DefenceNote", true, false)
+	var note: Label = Match.defence_note(self, block, true)
 	_check(why == "" and note != null and note.text.contains(db.player_display_name(fwd)) and note.text.contains(db.player_display_name(spare)),
 			"Cover names the forward sent and their loose man (%s: %s)" % [tag, note.text if note else "-"])
 	var bad := []
@@ -1844,7 +1987,7 @@ func _test_minder_cards(sz: Vector2i) -> void:
 		if l.is_visible_in_tree() and l.size.y + 1.0 < l.get_combined_minimum_size().y:
 			bad.append(l.text)
 	_check(bad.is_empty(), "No line of the call is cut off (%s: %s)" % [tag, str(bad)])
-	await _tap_call(m, box.find_child("StartQuarter", true, false))
+	await _tap_call(m, Match.start_button(self, box, true))
 	await _settle()
 	var tactics: Dictionary = sim.tactics[me]
 	_check(bool(tactics.get("spare_accountable", false)) and str(tactics.get("spare_minder_id", "")) == str(fwd["id"])
@@ -1879,7 +2022,7 @@ func _test_bounce_close_up() -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	var start: Button = m.find_child("StartQuarter", true, false)
+	var start: Button = Match.start_button(self, m, true)
 	start.emit_signal("pressed")
 	await _settle()
 	var pitch = m.get("_pitch")
@@ -1912,8 +2055,8 @@ func _test_bounce_close_up() -> void:
 			"MatchSim asks the late centre-bounce call (%s)" % str(sim.pending_moment.get("kind", "-")))
 	m.call("_show_moment")
 	await _settle()
-	var card = m.find_child("MomentCard", true, false)
-	var vig = m.find_child("StoppageVignette", true, false)
+	var card = Match.moment_card(self, m, true)
+	var vig = Match.stoppage_vignette(self, m, true)
 	_check(card != null and vig != null, "The call opens on the close-up of the bounce")
 	if card == null or vig == null:
 		m.queue_free()
@@ -2034,7 +2177,7 @@ func _test_bounce_close_up() -> void:
 	_check(float(vig.get("_t")) > 0.0 and (vig.call("_pos", tokens[0]) as Vector2).distance_to(before) > 0.1,
 			"The players move into the set-up before the freeze")
 	# It plays in, then freezes for the call; no tap makes the call early.
-	var b0: Button = card.find_child("Moment_0", true, false)
+	var b0: Button = Match.moment_answer(self, 0, card, true)
 	_check(not vig.is_frozen() and b0 != null and b0.disabled, "The call waits for the bounce")
 	vig.finish_now()
 	await _settle()
@@ -2043,7 +2186,7 @@ func _test_bounce_close_up() -> void:
 	# (director's PC playtest, 2026-10-07: the filled first button read as
 	# the best call).
 	var looks := {}
-	for b in card.find_children("Moment_*", "Button", true, false):
+	for b in Match.moment_answers(self, card):
 		var sb := (b as Button).get_theme_stylebox("normal")
 		looks[str(sb.bg_color) if sb is StyleBoxFlat else "other"] = true
 	_check(looks.size() == 1, "Every choice stands equal, none filled as the recommended one (%s)" % str(looks.keys()))
@@ -2059,14 +2202,14 @@ func _test_bounce_close_up() -> void:
 	await _settle()
 	_check(is_equal_approx(float(vig.get("_t")), t0), "The scene holds still while the call is up")
 	var off := []
-	for b in card.find_children("Moment_*", "Button", true, false):
+	for b in Match.moment_answers(self, card):
 		if not viewport.encloses((b as Button).get_global_rect()) or (b as Button).size.y < 44:
 			off.append(b.name)
 	_check(off.is_empty(), "Every option is on screen and thumb-sized (%s)" % str(off))
 	# The call is MatchSim's; then straight back to the match view.
 	var asked: int = sim.moments.size()
 	# Two choices, no "play it straight": the first is Flood behind the ball.
-	var flood: Button = card.find_child("Moment_0", true, false)
+	var flood: Button = Match.moment_answer(self, 0, card, true)
 	flood.emit_signal("pressed")
 	_check(sim.moments.size() == asked + 1 and str((sim.moments[-1] as Dictionary).get("kind", "")) == "bounce",
 			"MatchSim takes the call")
@@ -2089,7 +2232,7 @@ func _test_ballup_two_scene() -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	(m.find_child("StartQuarter", true, false) as Button).emit_signal("pressed")
+	(Match.start_button(self, m, true) as Button).emit_signal("pressed")
 	await _settle()
 	m.get("_pitch").pause()
 	var sim = _state.pending_sim
@@ -2116,8 +2259,8 @@ func _test_ballup_two_scene() -> void:
 			"MatchSim asks the late centre-bounce call (%s)" % str(sim.pending_moment.get("kind", "-")))
 	m.call("_show_moment")
 	await _settle()
-	var card = m.find_child("MomentCard", true, false)
-	var vig = m.find_child("StoppageVignette", true, false)
+	var card = Match.moment_card(self, m, true)
+	var vig = Match.stoppage_vignette(self, m, true)
 	_check(card != null and vig != null, "The two-choice call opens on the close-up (art loaded, not a fallback)")
 	if card == null or vig == null:
 		m.queue_free()
@@ -2126,10 +2269,10 @@ func _test_ballup_two_scene() -> void:
 	await _settle()
 	for i in range(30):
 		await process_frame      # the call slides up (0.3 s)
-	var btns := card.find_children("Moment_*", "Button", true, false)
-	_check(btns.size() == 2 and card.find_child("Moment_2", true, false) == null, "Two choices on the card (%d)" % btns.size())
-	_check((card.find_child("Moment_0", true, false) as Button).text == "Flood behind the ball"
-			and (card.find_child("Moment_1", true, false) as Button).text == "Push numbers forward",
+	var btns := Match.moment_answers(self, card)
+	_check(btns.size() == 2 and Match.moment_answer(self, 2, card, true) == null, "Two choices on the card (%d)" % btns.size())
+	_check((Match.moment_answer(self, 0, card, true) as Button).text == "Flood behind the ball"
+			and (Match.moment_answer(self, 1, card, true) as Button).text == "Push numbers forward",
 			"The two moves are Flood behind the ball and Push numbers forward (row 151)")
 	var pct_lines := 0
 	for l in card.find_children("*", "Label", true, false):
@@ -2139,14 +2282,14 @@ func _test_ballup_two_scene() -> void:
 	var costs := 0
 	for l in card.find_children("*", "Label", true, false):
 		gains += 1 if (l as Label).text.begins_with("Gain:") else 0
-		costs += 1 if (l as Label).text.begins_with("Cost:") else 0
+		costs += 1 if (l as Label).text.begins_with("Consequence:") else 0
 	_check(gains == 2 and costs == 2, "Each choice says its gain and its cost (%d, %d)" % [gains, costs])
 	var low := _text(card).to_lower()
 	_check(not low.contains("play it straight") and not low.contains("recommend") and not low.contains("best"),
 			"No third option and no advice (%s)" % _text(card))
 	var asked: int = sim.moments.size()
 	var played_from: int = sim.timeline.size()
-	var why: String = await Tap.tap(card.find_child("Moment_1", true, false))
+	var why: String = await Tap.tap(Match.moment_answer(self, 1, card, true))
 	_check(why == "", "A real tap on Push numbers forward reaches it (%s)" % why)
 	# The tap plays on at once (MatchScene._advance_segment) to the next call or the
 	# break, and the break ends every call (MatchSim.end_quarter), so bursts may be
@@ -2173,7 +2316,7 @@ func _test_hot_tag_tap() -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	(m.find_child("StartQuarter", true, false) as Button).emit_signal("pressed")
+	(Match.start_button(self, m, true) as Button).emit_signal("pressed")
 	await _settle()
 	m.get("_pitch").pause()
 	var sim = _state.pending_sim
@@ -2199,18 +2342,18 @@ func _test_hot_tag_tap() -> void:
 	var who: String = root.get_node("GameDB").player_display_name(sim.tagger_of(me))
 	m.call("_show_moment")
 	await _settle()
-	var card = m.find_child("MomentCard", true, false)
+	var card = Match.moment_card(self, m, true)
 	_check(card != null, "The tag call opens")
 	if card == null:
 		m.queue_free()
 		return
-	var vig = card.find_child("DecisionVignette", true, false)
+	var vig = Match.decision_vignette(self, card, true)
 	if vig != null:
 		vig.finish_now()
 		await _settle()
 	for i in range(30):
 		await process_frame      # the call slides up (0.3 s)
-	var b0: Button = card.find_child("Moment_0", true, false)
+	var b0: Button = Match.moment_answer(self, 0, card, true)
 	_check(b0 != null and b0.text == "Tag him with %s" % who, "The first answer names the man who goes (%s)" % (b0.text if b0 else "-"))
 	var low := _text(card)
 	_check(low.contains("usually gets %d touches" % roundi(float(load("res://scripts/sim/Roles.gd").usual_touches(hot)))) and low.contains(str(load("res://scripts/sim/GateOdds.gd").tag_gives())),
@@ -2238,7 +2381,7 @@ func _test_playtest_bounce_scene() -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	m.find_child("StartQuarter", true, false).emit_signal("pressed")
+	Match.start_button(self, m, true).emit_signal("pressed")
 	await _settle()
 	m.get("_pitch").pause()
 	var sim = _state.pending_sim
@@ -2262,7 +2405,7 @@ func _test_playtest_bounce_scene() -> void:
 			"With it, the centre-bounce call comes anyway, outside the quarter's calls")
 	m.call("_show_moment")
 	await _settle()
-	_check(m.find_child("StoppageVignette", true, false) != null, "The playtest call opens the centre-bounce scene")
+	_check(Match.stoppage_vignette(self, m, true) != null, "The playtest call opens the centre-bounce scene")
 	m.queue_free()
 	await _settle()
 	_state.set_bounce_scene_every_match(false)
@@ -2285,16 +2428,16 @@ func _test_rings_on_the_oval() -> void:
 	var sim = _state.pending_sim
 	var me := int(m.get("_my_side"))
 	_check(pitch.rings.is_empty(), "No one is ringed before you have made a call")
-	var box: Node = m.find_child("CoachBox", true, false)
+	var box: Node = Match.coach_box(self, m, true)
 	var focus_id := _first_pick(box, "FocusPicker_focus_midGrid_")
 	var tag_id := _first_pick(box, "TagPickerGrid_")
 	_check(focus_id != "" and tag_id != "", "A play-through and a tag are on offer")
 	if focus_id == "" or tag_id == "":
 		m.queue_free()
 		return
-	box.find_child("FocusPicker_focus_midGrid_" + focus_id, true, false).emit_signal("pressed")
-	box.find_child("TagPickerGrid_" + tag_id, true, false).emit_signal("pressed")
-	box.find_child("StartQuarter", true, false).emit_signal("pressed")
+	Match.focus_picker(self, "focus_midGrid_" + focus_id, box, true).emit_signal("pressed")
+	Match.tag_choice(self, tag_id, box, true).emit_signal("pressed")
+	Match.start_button(self, box, true).emit_signal("pressed")
 	await _settle()
 	_check(pitch.ringed(focus_id), "The player you play through is ringed from the bounce")
 	# The sim has played the stretch ahead of the oval: legs it has spent by the
@@ -2380,7 +2523,7 @@ func _test_feed_colours() -> void:
 	root.add_child(m)
 	await _settle()
 	var me := int(m.get("_my_side"))
-	var feed: Node = m.find_child("Feed", true, false)
+	var feed: Node = Match.feed(self, m, true)
 	var head_col := func(row: Node) -> Color:
 		var h: Control = row.get_child(1).get_child(0)
 		return h.get_theme_color("default_color") if h is RichTextLabel else h.get_theme_color("font_color")
@@ -2439,7 +2582,7 @@ func _test_first_goal_line() -> void:
 		if opp_ids.has(id):
 			only_mine = false
 	_check(told.has(pid) and only_mine, "The screen is told whose first goal it could be, and only yours")
-	var feed: Node = m.find_child("Feed", true, false)
+	var feed: Node = Match.feed(self, m, true)
 	var said := func() -> Array:
 		var out := []
 		for c in feed.get_children():
@@ -2479,20 +2622,20 @@ func _test_momentum_meter() -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	var box = m.find_child("CoachBox", true, false)
-	var start: Button = box.find_child("StartQuarter", true, false) if box != null else null
+	var box = Match.coach_box(self, m, true)
+	var start: Button = Match.start_button(self, box, true) if box != null else null
 	if start != null:
 		start.emit_signal("pressed")
 	await _settle()
 	var res: Dictionary = m.get("_res")
-	var bar: Button = m.find_child("MomentumBar", true, false)
-	var word: Label = m.find_child("MomentumWord", true, false)
+	var bar: Button = Match.momentum_bar(self, m, true)
+	var word: Label = Match.momentum_word(self, m, true)
 	_check(bar != null and _text(bar).contains("Momentum") and word != null, "The meter is labelled Momentum")
 	_check(bar != null and bar.size.y >= 44.0, "The momentum bar is a thumb's target on a phone, 44 px high (%.0f)" % (bar.size.y if bar != null else 0.0))
 	m.call("_track_momentum", {"mom": 0.0})
 	_check(word != null and word.text == "Even", "Level, it says Even (%s)" % (word.text if word else "-"))
 	await _settle()
-	var note: Label = m.find_child("MomentumNote", true, false)
+	var note: Label = Match.momentum_note(self, m, true)
 	var pitch: Control = m.get("_pitch")
 	var ground_before: Rect2 = pitch.get_global_rect() if pitch != null else Rect2()
 	_check(note != null and note.modulate.a == 0.0 and not bool(_state.get_setting("seen_momentum_intro", false)),
@@ -2510,16 +2653,16 @@ func _test_momentum_meter() -> void:
 	_check(word.text == "%s on top" % db.club_short(str(res["away"])), "Away on top is named (%s)" % word.text)
 	var why: String = await Tap.tap(bar)
 	await _settle()
-	_check(why == "" and m.find_child("MomentumInfo", true, false) != null
-			and _text(m.find_child("MomentumInfo", true, false)).contains("halves at every break"),
+	_check(why == "" and Match.momentum_info(self, m, true) != null
+			and _text(Match.momentum_info(self, m, true)).contains("halves at every break"),
 			"A finger on the meter explains it (%s)" % why)
 	_check(m.call("handle_back") == true, "Back is handled on the explanation")
 	await _settle()
-	_check(m.find_child("MomentumInfo", true, false) == null, "Back closes it")
+	_check(Match.momentum_info(self, m, true) == null, "Back closes it")
 	# Row 78: the sheet says what a runaway does.
 	why = await Tap.tap(bar)
 	await _settle()
-	var info_on: Node = m.find_child("MomentumInfo", true, false)
+	var info_on: Node = Match.momentum_info(self, m, true)
 	_check(why == "" and info_on != null and _text(info_on).contains("run away with it")
 			and not _text(info_on).contains("a small edge"),
 			"The meter's sheet explains a runaway (%s)" % why)
@@ -2533,7 +2676,7 @@ func _test_momentum_meter() -> void:
 	root.add_child(m2)
 	await _settle()
 	m2.call("_track_momentum", {"mom": 0.6})
-	var note2: Label = m2.find_child("MomentumNote", true, false)
+	var note2: Label = Match.momentum_note(self, m2, true)
 	_check(note2 != null and not note2.visible, "The next match does not say it again, nor keeps its room")
 	m2.queue_free()
 	await _settle()
@@ -2562,7 +2705,7 @@ func _test_banner_3d() -> void:
 	var banner: Node = pitch.find_child("Banner", true, false) if pitch != null else null
 	_check(pitch != null and bool(pitch.call("banner_running")) and banner != null,
 			"The side runs through the banner on the 3D ground first")
-	_check(m.find_child("CoachBox", true, false) == null, "The pre-match calls wait for the run-through")
+	_check(Match.coach_box(self, m, true) == null, "The pre-match calls wait for the run-through")
 	var face = banner.get("_mat") if banner != null else null
 	_check(banner != null and face != null and want != "", "The banner carries this match's words (%s)" % want.replace("\n", " / "))
 	# A ground with the director's pre-game shot (GroundModels.PREGAME_VIEW) opens on it, at the
@@ -2597,7 +2740,7 @@ func _test_banner_3d() -> void:
 				% [torn, whole, Oval3DBannerCloth.NY])
 	var why: String = await Tap.tap_at(pitch, pitch.size * 0.5, false)
 	await _settle()
-	_check(why == "" and not bool(pitch.call("banner_running")) and m.find_child("CoachBox", true, false) != null,
+	_check(why == "" and not bool(pitch.call("banner_running")) and Match.coach_box(self, m, true) != null,
 			"A tap on the picture ends it and the calls open (%s)" % why)
 	m.queue_free()
 	await _settle()
@@ -2606,7 +2749,7 @@ func _test_banner_3d() -> void:
 	root.add_child(m2)
 	await _settle()
 	var pitch2: Control = m2.get("_pitch")
-	_check(pitch2 != null and not bool(pitch2.call("banner_running")) and m2.find_child("CoachBox", true, false) != null,
+	_check(pitch2 != null and not bool(pitch2.call("banner_running")) and Match.coach_box(self, m2, true) != null,
 			"The same match again: straight to the calls")
 	m2.queue_free()
 	await _settle()
@@ -2631,15 +2774,15 @@ func _test_score_bug() -> void:
 	root.add_child(m)
 	await _settle()
 	# Past the pre-match calls, which open over the picture.
-	var box = m.find_child("CoachBox", true, false)
-	var start: Button = box.find_child("StartQuarter", true, false) if box != null else null
+	var box = Match.coach_box(self, m, true)
+	var start: Button = Match.start_button(self, box, true) if box != null else null
 	if start != null:
 		start.emit_signal("pressed")
 	await _settle()
 	var pitch: Control = m.get("_pitch")
 	var board: Control = m.get("_board")
-	var bug: Control = m.find_child("ScoreBug", true, false)
-	var line: Button = m.find_child("MomentumLine", true, false)
+	var bug: Control = Match.score_bug(self, m, true)
+	var line: Button = Match.momentum_line(self, m, true)
 	_check(pitch != null and bool(pitch.get("three_d")), "The match plays in 3D")
 	_check(board != null and not board.is_visible_in_tree(), "The scoreboard panel is gone")
 	_check(bug != null and bug.is_visible_in_tree() and pitch.get_global_rect().encloses(bug.get_global_rect()),
@@ -2654,7 +2797,7 @@ func _test_score_bug() -> void:
 	var away_pts: Label = bug.get("_away_score") if bug != null else null
 	_check(home_pts != null and home_pts.text == "20" and away_pts.text == "10",
 			"The bug shows points (%s - %s)" % [home_pts.text if home_pts else "-", away_pts.text if away_pts else "-"])
-	var meter: Control = line.find_child("MomentumMeter", true, false) if line != null else null
+	var meter: Control = Match.momentum_meter(self, line, true) if line != null else null
 	m.call("_track_momentum", {"mom": 0.6})
 	_check(meter != null and is_equal_approx(float(meter.get("_v")), float(m.get("_momentum"))),
 			"The line follows momentum")
@@ -2669,11 +2812,11 @@ func _test_score_bug() -> void:
 			"card": {"role": "MID", "disposals": 18, "effective_disposals": 16, "clearances": 5,
 			"contested_possessions": 11, "tackles": 3, "inside50": 2, "goals": 1}})
 	await _settle()
-	var card: Control = pitch.find_child("StatCard", true, false) if pitch != null else null
+	var card: Control = Match.stat_card(self, pitch, true) if pitch != null else null
 	_check(card != null and card.is_visible_in_tree() and pitch.get_global_rect().encloses(card.get_global_rect())
 			and card.get_global_rect().end.y <= bug.get_global_rect().position.y,
 			"The goal kicker's card sits on the picture, over the bug")
-	var nums: Node = card.find_child("Numbers", true, false) if card != null else null
+	var nums: Node = Match.stat_card_numbers(self, card, true) if card != null else null
 	var said := ""
 	if nums != null:
 		for l: Label in nums.find_children("*", "Label", true, false):
@@ -2682,11 +2825,11 @@ func _test_score_bug() -> void:
 			"The card reads disposals at their efficiency, then the role's highest (%s)" % said)
 	var why: String = await Tap.tap(line)
 	await _settle()
-	var info: Node = m.find_child("MomentumInfo", true, false)
+	var info: Node = Match.momentum_info(self, m, true)
 	_check(why == "" and info != null, "A finger on the line explains momentum (%s)" % why)
 	m.call("handle_back")
 	await _settle()
-	var drawer = pitch.find_child("BenchDrawer", true, false) if pitch != null else null
+	var drawer = Match.bench_drawer(self, pitch, true) if pitch != null else null
 	var tab: Button = drawer.call("tab") if drawer != null else null
 	why = await Tap.tap(tab)
 	await _settle()
@@ -2703,7 +2846,7 @@ func _test_score_bug() -> void:
 	root.add_child(m2)
 	await _settle()
 	var board2: Control = m2.get("_board")
-	_check(board2 != null and board2.is_visible_in_tree() and m2.find_child("ScoreBug", true, false) == null,
+	_check(board2 != null and board2.is_visible_in_tree() and Match.score_bug(self, m2, true) == null,
 			"Without 3D the scoreboard panel stays")
 	m2.queue_free()
 	await _settle()
@@ -2899,40 +3042,91 @@ func _test_press_effects_shown(db) -> void:
 	var hub = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	if hub.find_child("MediaConference", true, false) == null:
+	if Press.conference(self, hub, true) == null:
 		hub.call("_show_media_conference")
 		await _settle()
+	var PS = load("res://scripts/ui/PressScene.gd")
 	var shown := opts.size() == 3
 	for i in range(opts.size()):
-		var line: Label = hub.find_child("MediaAnswerLine_%d" % i, true, false)
 		var kind: String = MC.kind_of(opts[i], i)
 		var c: int = _state.press_chance(i)
-		var text := "" if line == null else line.text
-		shown = shown and line != null and line.is_visible_in_tree() and text == _state.press_odds_line(i) 				and text.contains("%d%% " % c) and text.contains("%d%% " % (100 - c))
+		var parts: Dictionary = _state.press_odds_parts(i)
+		# Odds as a split bar (row 167): each side's figure at its end, the bar
+		# split at the first side's share.
+		var fig_a: Control = Press.answer_odds_figure(self, i, "a", hub, true)
+		var fig_b: Control = Press.answer_odds_figure(self, i, "b", hub, true)
+		var side_a: Control = Press.answer_odds_bar(self, i, hub, true)
+		side_a = side_a.find_child("Side_a", false, false) if side_a != null else null
+		var way_a: Control = Press.answer_way(self, i, "a", hub, true)
+		var way_b: Control = Press.answer_way(self, i, "b", hub, true)
+		var line: Control = Press.answer_line(self, i, hub, true)
+		var rest: String = MC.SEP.join(parts.get("rest", PackedStringArray()))
+		var text := "" if line == null else _plain(line)
+		shown = shown and int(parts.get("chance", -1)) == c and fig_a != null and fig_a.is_visible_in_tree()
+		shown = shown and _plain(fig_a) == "%d%%" % c and fig_b != null and _plain(fig_b) == "%d%%" % (100 - c)
+		shown = shown and side_a != null and is_equal_approx(side_a.anchor_right, c / 100.0)
+		shown = shown and way_a != null and _plain(way_a) == PS.keep_figures(str(parts["a"]))
+		shown = shown and way_b != null and _plain(way_b) == PS.keep_figures(str(parts["b"]))
+		shown = shown and (rest == "" or (line != null and line.is_visible_in_tree() and text == rest))
+		# The same words the one-line odds always gave, in their pieces.
+		shown = shown and _state.press_odds_line(i).begins_with("%d%% %s" % [c, str(parts["a"])])
 		# The Muckraker's twist is on the gate (director 2026-11-06).
 		if kind == "criticise":
-			shown = shown and text.contains("Gary's headline: 10% less likely") 					and not text.contains("The Siren gets read upstairs") and not text.contains(MC.FADE_NOTE)
-	_check(shown, "Every press answer shows both ways it can land, with the odds and the sizes")
-	var rules: Label = hub.find_child("MediaRules", true, false)
-	_check(rules != null and rules.is_visible_in_tree() and rules.text == MC.rules_line(str(_state.media_conference.get("journalist", ""))),
-			"How long the moves last is said once on the gate, above the answers (%s)" % ("missing" if rules == null else rules.text))
+			shown = shown and text.contains("Gary's headline: 10% less likely") \
+					and not text.contains("The Siren gets read upstairs") and not text.contains(MC.FADE_NOTE)
+	_check(shown, "Every press answer shows its odds as a split bar, both ways it can land at its ends, and the sizes")
+	# The rules paragraph is behind a tap (row 167).
+	var rules: Label = Press.rules(self, hub, true)
+	var see: Button = Press.rules_tap(self, hub, true)
+	var hidden_first: bool = rules != null and not rules.is_visible_in_tree() and see != null and see.text == PS.RULES_SEE
+	# The tap sits at the end of his pinned opinion line.
+	hidden_first = hidden_first and see.get_parent() != null and str(see.get_parent().name) == "MediaStandingRow"
+	var opened: String = await Tap.tap(see) if see != null else "missing"
+	await _settle()
+	_check(hidden_first and opened == "" and rules.is_visible_in_tree() and see.text == PS.RULES_HIDE
+			and rules.text == MC.rules_line(str(_state.media_conference.get("journalist", ""))),
+			"The rules are hidden on the gate until a real tap on See the rules shows them (%s)" % ("missing" if rules == null else opened))
+	var shut: String = await Tap.tap(see) if see != null else "missing"
+	await _settle()
+	_check(shut == "" and not rules.is_visible_in_tree() and see.text == PS.RULES_SEE,
+			"A second real tap hides the rules again (%s)" % shut)
 	var c0: int = _state.press_chance(0)
 	var landed := "a" if MC.roll(_state.career_seed, _state.season_year, int(_state.media_conference.get("round", 0)),
 			str(_state.media_conference.get("key", "")), 0) <= c0 else "b"
 	var fx: Dictionary = MC.effects("criticise", _state.press_context(0))
 	var out: Dictionary = fx[landed]
-	var answer: Button = hub.find_child("MediaAnswer_0", true, false)
+	var jn := str(_state.media_conference.get("journalist", ""))
+	var v_before: int = _state.press_standing(jn)
+	var answer: Button = Press.answer_button(self, 0, hub, true)
 	var tapped: String = await Tap.tap(answer) if answer != null else "missing"
 	await _settle()
-	var after: Label = hub.find_child("MediaOutcomeLine", true, false)
+	var after: Label = Press.outcome_line(self, hub, true)
 	_check(tapped == "" and _state.board_confidence() == 50 + int(out["board"])
 			and int(who["morale"]) == 50 + int(out["morale"]) and after != null and after.is_visible_in_tree()
 			and after.text == str(load("res://scripts/ui/PressScene.gd").outcome_parts(MC.after_line("criticise", landed, fx))[0]) and int(out["board"]) == 1,
 			"A real tap on the first answer applies the outcome the press stream drew, and the sheet after says how it landed (%s, %s)" % [tapped, landed])
-	var done: Button = hub.find_child("MediaOutcomeDone", true, false)
+	# The result's meter (row 167): the odds it was answered on, the side that
+	# happened filled, the other left empty.
+	var meter: Control = Press.outcome_meter(self, hub, true)
+	var other := "b" if landed == "a" else "a"
+	var fill_l: ColorRect = Press.outcome_meter_fill(self, landed, meter) if meter != null else null
+	var fill_o: ColorRect = Press.outcome_meter_fill(self, other, meter) if meter != null else null
+	var fa: Control = Press.outcome_meter_figure(self, "a", hub, true)
+	var fb: Control = Press.outcome_meter_figure(self, "b", hub, true)
+	_check(meter != null and meter.is_visible_in_tree() and fa != null and _plain(fa) == "%d%%" % c0
+			and fb != null and _plain(fb) == "%d%%" % (100 - c0) and fill_l != null and fill_l.anchor_right > 0.0
+			and fill_o != null and fill_o.anchor_right == 0.0
+			and Press.outcome_chance(self, hub, true) == null,
+			"The result shows the odds as a meter, the side that happened filled (%s)" % landed)
+	# The pinned line says how he stands with you now, not before the answer.
+	var sw_now: Label = Press.standing_word(self, hub, true)
+	var v_now: int = _state.press_standing(jn)
+	_check(sw_now != null and v_now != v_before and sw_now.text == PS.OPINION % MC.standing_word(v_now),
+			"After the answer the pinned line says how he stands with you now (%d to %d: %s)" % [v_before, v_now, "missing" if sw_now == null else sw_now.text])
+	var done: Button = Press.outcome_done(self, hub, true)
 	var closed: String = await Tap.tap(done) if done != null else "missing"
 	await _settle()
-	_check(closed == "" and hub.find_child("MediaOutcome", true, false) == null,
+	_check(closed == "" and Press.outcome(self, hub, true) == null,
 			"A real tap on Done closes the press outcome (%s)" % closed)
 	if is_instance_valid(hub):
 		hub.queue_free()
@@ -2953,21 +3147,21 @@ func _test_press_scene_routed() -> void:
 	await _settle()
 	var press: Node = current_scene
 	_check(press != null and press.name == "PressScene" and router.current() == "press"
-			and press.find_child("MediaQuestion", true, false) != null,
+			and Press.question(self, press, true) != null,
 			"A pending question opens the press conference as its own screen (%s, %s)" % [press.name if press else "-", router.current()])
-	var answer: Button = press.find_child("MediaAnswer_0", true, false) if press != null else null
+	var answer: Button = Press.answer_button(self, 0, press, true) if press != null else null
 	var tapped: String = await Tap.tap(answer) if answer != null else "missing"
 	await _settle()
-	var line: Label = current_scene.find_child("MediaOutcomeLine", true, false)
+	var line: Label = Press.outcome_line(self, current_scene, true)
 	_check(tapped == "" and current_scene == press and line != null and line.is_visible_in_tree()
 			and not _state.media_conference_pending(),
 			"A real tap answers and the result shows in the press screen (%s)" % tapped)
-	var done: Button = current_scene.find_child("MediaOutcomeDone", true, false)
+	var done: Button = Press.outcome_done(self, current_scene, true)
 	var closed: String = await Tap.tap(done) if done != null else "missing"
 	await _settle()
 	await _settle()
 	_check(closed == "" and router.current() == "hub" and current_scene != null and current_scene.name == "HubScene"
-			and current_scene.find_child("MediaConference", true, false) == null,
+			and Press.conference(self, current_scene, true) == null,
 			"A real tap on Done returns to the hub (%s, %s)" % [closed, router.current()])
 	_state.media_conference = {}
 
@@ -3015,22 +3209,22 @@ func _test_press_scene_taps() -> void:
 					_state.career_seed = sd
 					break
 		var label := str((_state.media_conference.get("options", [])[i] as Dictionary).get("label", ""))
-		var where: Label = press.find_child("MediaWhere", true, false)
-		var answer: Button = press.find_child("MediaAnswer_%d" % i, true, false)
+		var where: Label = Press.where(self, press, true)
+		var answer: Button = Press.answer_button(self, i, press, true)
 		var tapped: String = await Tap.tap(answer) if answer != null else "missing"
 		await _settle()
-		var head: Label = press.find_child("MediaOutcomeLine", true, false)
-		var chance: Label = press.find_child("MediaOutcomeChance", true, false)
-		var said: Control = press.find_child("MediaSaid", true, false)
+		var head: Label = Press.outcome_line(self, press, true)
+		var meter: Control = Press.outcome_meter(self, press, true)
+		var said: Control = Press.said(self, press, true)
 		var named_only := i != 3 or (int(named.get("press_lift", 0)) != 0 and not other.has("press_lift"))
 		_check(tapped == "" and press.name == "PressScene" and not _state.media_conference_pending()
 				and where != null and where.text == "Round 8 · v Carlton"
-				and head != null and head.is_visible_in_tree() and chance != null and chance.text.ends_with("% chance.")
-				and said != null and said.is_visible_in_tree() and press.find_child("MediaAnswer_0", true, false) == null
-				and press.find_child("MediaTopSkip", true, false).disabled and named_only,
+				and head != null and head.is_visible_in_tree() and meter != null and meter.is_visible_in_tree()
+				and said != null and said.is_visible_in_tree() and Press.answer_button(self, 0, press, true) == null
+				and Press.top_skip(self, press, true).disabled and named_only,
 				"A real tap on answer %d lands it in the press screen, with its odds and only what it moves (%s; %s)" % [i, tapped, label])
 		if i == 3:
-			var op: Label = press.find_child("MediaOutcomeOpinion", true, false)
+			var op: Label = Press.outcome_opinion(self, press, true)
 			var want := "%s's opinion of you: 50 → %d out of 100" % [str(root.get_node("GameDB").player_display_name(named)),
 					50 - int(MC.CALLOUT_OPINION_DROP)]
 			_check(op != null and op.is_visible_in_tree() and op.text == want,
@@ -3038,7 +3232,7 @@ func _test_press_scene_taps() -> void:
 			_state.relations.erase(Trust.player_key(str(named["id"])))
 			_state.media_memory.erase("callouts")
 			_state.career_seed = seed_was
-		var done: Button = press.find_child("MediaOutcomeDone", true, false)
+		var done: Button = Press.outcome_done(self, press, true)
 		var closed: String = await Tap.tap(done) if done != null else "missing"
 		await _settle()
 		await _settle()
@@ -3049,15 +3243,15 @@ func _test_press_scene_taps() -> void:
 			"result": {"home": "COL", "away": "CAR", "score": [80, 83],
 			"team": [{"inside50": 54, "clearances": 36}, {"inside50": 41, "clearances": 38}]}}, {})
 	var gp: Node = await open.call(geek)
-	var rec: Label = gp.find_child("MediaRecord", true, false)
-	var jn: Label = gp.find_child("MediaJournalist", true, false)
-	var g1: Button = gp.find_child("MediaAnswer_1", true, false)
+	var rec: Label = Press.record(self, gp, true)
+	var jn: Label = Press.journalist(self, gp, true)
+	var g1: Button = Press.answer_button(self, 1, gp, true)
 	_check(rec != null and rec.is_visible_in_tree() and jn != null and jn.text == "Dev Mehta"
-			and gp.find_child("MediaAnswer_3", true, false) == null,
+			and Press.answer_button(self, 3, gp, true) == null,
 			"The Stats Geek's gate shows who asks and the record line, with three answers")
 	var gt: String = await Tap.tap(g1) if g1 != null else "missing"
 	await _settle()
-	_check(gt == "" and gp.find_child("MediaOutcomeLine", true, false) != null,
+	_check(gt == "" and Press.outcome_line(self, gp, true) != null,
 			"A real tap answers the Stats Geek in the room (%s)" % gt)
 	router.handle_back(true)
 	await _settle()
@@ -3111,20 +3305,20 @@ func _test_match_day_setup() -> void:
 	var ms: Node = current_scene
 	_check(ms != null and ms.name == "MatchScene" and _state.match_day_setup_open(),
 			"Play match opens the match-day setup, nothing bounced yet")
-	var side: Control = ms.find_child("ChangeSide", true, false) if ms != null else null
-	var start: Control = ms.find_child("StartQuarter", true, false) if ms != null else null
+	var side: Control = Match.change_side(self, ms, true) if ms != null else null
+	var start: Control = Match.start_button(self, ms, true) if ms != null else null
 	_check(side != null and start != null and (start as Button).text == "Start",
 			"The setup has Change the side and Start (%s)" % ((start as Button).text if start else "-"))
 	# The side is its own row above the calls, and the whole pre-match is one
 	# phone screen (director, 2026-11-12: "one screen, tap to change").
-	var side_row: Node = ms.find_child("SideRow", true, false) if ms != null else null
-	var calls_head: Control = ms.find_child("CallsHeading", true, false) if ms != null else null
+	var side_row: Node = Match.side_row(self, ms, true) if ms != null else null
+	var calls_head: Control = Match.calls_heading(self, ms, true) if ms != null else null
 	_check(side != null and side_row != null and side_row.is_ancestor_of(side) and calls_head != null
 			and side.get_global_rect().end.y <= calls_head.get_global_rect().position.y + 1.0
 			and side.has_meta("answer") and _plain(side.get_meta("answer")) == "Change the side"
 			and side.size.y >= 43.5,
 			"Change the side is its own thumb-sized row above your calls (%s)" % (_plain(side.get_meta("answer")) if side != null and side.has_meta("answer") else "-"))
-	var setup_fit := _break_fit(ms.find_child("CoachBox", true, false))
+	var setup_fit := _break_fit(Match.coach_box(self, ms, true))
 	_check(setup_fit[0] <= setup_fit[1] + 1.0 and start != null
 			and Rect2(Vector2.ZERO, Vector2(390, 844)).encloses(start.get_global_rect()),
 			"The whole pre-match fits one phone screen at 390x844, Start in view, nothing scrolls (%.0f of %.0f)" % [setup_fit[0], setup_fit[1]])
@@ -3139,7 +3333,7 @@ func _test_match_day_setup() -> void:
 	if sel != null:
 		sel.call("_build")
 		await _settle()
-	var back: Control = sel.find_child("BackToMatchDay", true, false) if sel != null else null
+	var back: Control = Selection.back_to_match_day_button(self, sel, true) if sel != null else null
 	why = await Tap.tap(back)
 	await _settle()
 	ms = current_scene
@@ -3149,17 +3343,17 @@ func _test_match_day_setup() -> void:
 	_check(why == "" and ms != null and ms.name == "MatchScene" and not ids.has(dropped)
 			and _state.match_day_setup_open(),
 			"Back to match day: the setup again, with the new side (%s)" % why)
-	start = ms.find_child("StartQuarter", true, false) if ms != null else null
+	start = Match.start_button(self, ms, true) if ms != null else null
 	why = await Tap.tap(start)
 	await _settle()
-	_check(why == "" and not _state.match_day_setup_open() and ms.find_child("ChangeSide", true, false) == null,
+	_check(why == "" and not _state.match_day_setup_open() and Match.change_side(self, ms, true) == null,
 			"Start bounces the ball and the side is no longer open (%s)" % why)
 	# The hub's Team is the same screen.
 	router.stack = ["hub"]
 	router.go("selection")
 	await _settle()
 	_check(current_scene != null and current_scene.name == "SelectionScene"
-			and current_scene.find_child("BackToMatchDay", true, false) == null,
+			and Selection.back_to_match_day_button(self, current_scene, true) == null,
 			"Team from the hub is the same Team selection, with no match-day way back")
 	if current_scene != null:
 		current_scene.queue_free()
@@ -3192,7 +3386,7 @@ func _test_match_preview() -> void:
 		router.go("hub")
 		await _settle()
 		var hub: Node = current_scene
-		var play: Button = hub.find_child("PlayMatch", true, false) if hub != null else null
+		var play: Button = Hub.play_button(self, hub, true) if hub != null else null
 		if play == null:
 			return "no Play match"
 		var why: String = await Tap.tap(play)
@@ -3203,19 +3397,19 @@ func _test_match_preview() -> void:
 	_check(why == "" and pv != null and pv.name == "MatchPreviewScene" and _state.pending_sim == null
 			and router.current() == "preview",
 			"A real tap on Play match opens the match preview, nothing set up yet (%s)" % why)
-	var cont: Button = pv.find_child("PreviewContinue", true, false) if pv != null else null
+	var cont: Button = MatchPreview.continue_button(self, pv, true) if pv != null else null
 	var view := Rect2(Vector2.ZERO, Vector2(root.size))
-	_check(pv != null and pv.find_child("WeekPage", true, false) != null
-			and pv.find_child("WeekHeading", true, false) != null
-			and pv.find_child("WeekClubs", true, false) != null and pv.find_child("KeyMatchups", true, false) == null
-			and pv.find_child("HeadToHead", true, false) != null
-			and pv.find_child("SynergyLine", true, false) != null,
+	_check(pv != null and MatchPreview.week_page(self, pv, true) != null
+			and MatchPreview.week_heading(self, pv, true) != null
+			and MatchPreview.week_clubs(self, pv, true) != null and MatchPreview.key_matchups(self, pv, true) == null
+			and Match.head_to_head(self, pv, true) != null
+			and MatchPreview.synergy_line(self, pv, true) != null,
 			"The preview holds the week: the round, you and them, line against line, synergies")
 	_check(cont != null and cont.size.y >= 56.0 and cont.size.x >= 300.0
 			and view.encloses(cont.get_global_rect()),
 			"Continue is thumb-sized, across the page and on screen (%s)" % (str(cont.get_global_rect()) if cont else "-"))
 	# Back (the top bar's, a real tap): the hub, nothing started.
-	var back: Control = pv.find_child("TopBarBack", true, false) if pv != null else null
+	var back: Control = MatchPreview.back_button(self, pv, true) if pv != null else null
 	why = await Tap.tap(back)
 	await _settle()
 	_check(why == "" and current_scene != null and current_scene.name == "HubScene" and _state.pending_sim == null
@@ -3231,12 +3425,12 @@ func _test_match_preview() -> void:
 			"Android Back returns to the hub with nothing started")
 	# Continue: the match-day setup, the preview off the back stack.
 	why = await open_preview.call()
-	cont = current_scene.find_child("PreviewContinue", true, false) if current_scene != null else null
+	cont = MatchPreview.continue_button(self, current_scene, true) if current_scene != null else null
 	why = await Tap.tap(cont)
 	await _settle()
 	var ms: Node = current_scene
 	_check(why == "" and ms != null and ms.name == "MatchScene" and _state.match_day_setup_open()
-			and ms.find_child("StartQuarter", true, false) != null,
+			and Match.start_button(self, ms, true) != null,
 			"A real tap on Continue opens the match-day setup, nothing bounced yet (%s)" % why)
 	_check(router.stack == ["hub", "match"], "The preview is not left under the match: %s" % str(router.stack))
 	if ms != null:
@@ -3273,14 +3467,14 @@ func _test_side_keeps_calls() -> void:
 	var plan := "attacking" if _state.club_plan != "attacking" else "contest"
 	await _tap_named(ms, "PlanPicker_" + plan, taps)
 	await _tap_named(ms, "PepPicker_fire_up", taps)
-	var tag := _first_pick(ms.find_child("TagPicker", true, false), "TagPickerGrid_")
+	var tag := _first_pick(Match.tag_picker(self, ms, true), "TagPickerGrid_")
 	await _tap_named(ms, "TagPickerGrid_" + tag, taps)
-	var tagger := _first_pick(ms.find_child("TaggerPicker", true, false), "TaggerPickerGrid_")
+	var tagger := _first_pick(Match.tagger_picker(self, ms, true), "TaggerPickerGrid_")
 	await _tap_named(ms, "TaggerPickerGrid_" + tagger, taps)
 	var def_was := ""
 	var def_key := ""
 	for k in ["both", "man", "loose", "cover"]:
-		if ms.find_child("DefenceSetupPicker_" + k, true, false) == null:
+		if Match.defence_choice(self, k, ms, true) == null:
 			continue
 		if _is_chosen(ms, "DefenceSetupPicker_" + k):
 			def_was = k
@@ -3289,9 +3483,9 @@ func _test_side_keeps_calls() -> void:
 	await _tap_named(ms, "DefenceSetupPicker_" + def_key, taps)
 	# A forward to play through, who isn't the tagger.
 	var picked := ""
-	var fp: Node = ms.find_child("FocusPicker_focus_fwd", true, false)
+	var fp: Node = Match.focus_picker(self, "focus_fwd", ms, true)
 	if fp != null:
-		for b in fp.find_children("FocusPicker_focus_fwdGrid_*", "Button", true, false):
+		for b in Match.focus_choices(self, "focus_fwd", fp):
 			var id := str(b.name).trim_prefix("FocusPicker_focus_fwdGrid_")
 			if picked == "" and id != "" and id != tagger:
 				picked = id
@@ -3402,8 +3596,8 @@ func _test_vignettes_setting() -> void:
 		host.size = Vector2(sz)
 		var sheet: Control = options.open(host, true)
 		await _settle()
-		var on: Button = sheet.find_child("SettingsVignettes_on", true, false)
-		var off: Button = sheet.find_child("SettingsVignettes_off", true, false)
+		var on: Button = Sheets.setting(self, "Vignettes", "on", sheet, true)
+		var off: Button = Sheets.setting(self, "Vignettes", "off", sheet, true)
 		_check(on != null and off != null and _text(sheet).contains("Vignettes"),
 				"Settings has a Vignettes On/Off row (%s)" % tag)
 		if off != null:
@@ -3413,24 +3607,24 @@ func _test_vignettes_setting() -> void:
 		# Battery saver: a real tap caps drawing at 30 frames a second, and Off
 		# puts it back to 60.
 		if tag == "390x844":
-			var saver: Button = sheet.find_child("SettingsBatterySaver_on", true, false)
+			var saver: Button = Sheets.setting(self, "BatterySaver", "on", sheet, true)
 			var tapped: String = await Tap.tap(saver) if saver != null else "missing"
 			await _settle()
 			_check(tapped == "" and _state.battery_saver() and Engine.max_fps == _state.FPS_SAVER,
 					"Battery saver On caps drawing at 30 a second (%s, %d)" % [tapped, Engine.max_fps])
-			var normal: Button = sheet.find_child("SettingsBatterySaver_off", true, false)
+			var normal: Button = Sheets.setting(self, "BatterySaver", "off", sheet, true)
 			tapped = await Tap.tap(normal) if normal != null else "missing"
 			await _settle()
 			_check(tapped == "" and not _state.battery_saver() and Engine.max_fps == _state.FPS_NORMAL,
 					"Battery saver Off puts it back to 60 (%s)" % tapped)
 			# Graphics: a real tap on Low keeps it for the next 3D match; High is the look as built.
 			_check(_state.graphics_quality() == Oval3DQuality.HIGH, "Graphics starts at High")
-			var low: Button = sheet.find_child("SettingsGraphics_low", true, false)
+			var low: Button = Sheets.setting(self, "Graphics", "low", sheet, true)
 			tapped = await Tap.tap(low) if low != null else "missing"
 			await _settle()
 			_check(tapped == "" and _state.graphics_quality() == Oval3DQuality.LOW,
 					"Graphics Low takes a real tap (%s)" % tapped)
-			var high: Button = sheet.find_child("SettingsGraphics_high", true, false)
+			var high: Button = Sheets.setting(self, "Graphics", "high", sheet, true)
 			tapped = await Tap.tap(high) if high != null else "missing"
 			await _settle()
 			_check(tapped == "" and _state.graphics_quality() == Oval3DQuality.HIGH,
@@ -3449,14 +3643,14 @@ func _test_vignettes_setting() -> void:
 		host.size = Vector2(sz)
 		sheet = options.open(host, true)
 		await _settle()
-		on = sheet.find_child("SettingsVignettes_on", true, false)
+		on = Sheets.setting(self, "Vignettes", "on", sheet, true)
 		if on != null:
 			_check((await Tap.tap(on)) == "", "Vignettes On takes a real tap (%s)" % tag)
 			await _settle()
 			_check(_state.vignettes_on(), "On turns them back on (%s)" % tag)
 		# Screen size, on a desktop: a finger on TV makes the game bigger.
-		var tv: Button = sheet.find_child("SettingsScreenSize_tv", true, false)
-		_check(tv != null and sheet.find_child("SettingsFullscreen_on", true, false) != null,
+		var tv: Button = Sheets.setting(self, "ScreenSize", "tv", sheet, true)
+		_check(tv != null and Sheets.setting(self, "Fullscreen", "on", sheet, true) != null,
 				"Settings has Screen size and Full screen on a desktop (%s)" % tag)
 		if tv != null:
 			_check((await Tap.tap(tv)) == "", "TV takes a real tap (%s)" % tag)
@@ -3468,7 +3662,7 @@ func _test_vignettes_setting() -> void:
 		# Phone is portrait only (director, 2026-11-05: "Drop landscape"): no
 		# Screen row on a desktop or a phone, and an older saved landscape loads
 		# as portrait.
-		_check(sheet.find_child("SettingsOrientation_portrait", true, false) == null,
+		_check(Sheets.setting(self, "Orientation", "portrait", sheet, true) == null,
 				"A desktop has no Screen orientation row (%s)" % tag)
 		load("res://scripts/core/ScreenLayout.gd").force_web_phone = true
 		host.queue_free()
@@ -3478,9 +3672,9 @@ func _test_vignettes_setting() -> void:
 		host.size = Vector2(sz)
 		sheet = options.open(host, true)
 		await _settle()
-		_check(sheet.find_child("SettingsOrientation_landscape", true, false) == null
-				and sheet.find_child("SettingsOrientation_auto", true, false) == null
-				and sheet.find_child("SettingsOrientation_portrait", true, false) == null,
+		_check(Sheets.setting(self, "Orientation", "landscape", sheet, true) == null
+				and Sheets.setting(self, "Orientation", "auto", sheet, true) == null
+				and Sheets.setting(self, "Orientation", "portrait", sheet, true) == null,
 				"A phone's Settings has no Screen row: portrait only (%s)" % tag)
 		for old in ["landscape", "auto", "junk"]:
 			_state.set_setting("screen_orientation", old)
@@ -3726,13 +3920,13 @@ func _test_vignettes_off_match() -> void:
 	hub = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	if hub.find_child("MediaConference", true, false) == null:
+	if Press.conference(self, hub, true) == null:
 		hub.call("_show_media_conference")
 		await _settle()
-	var q: Label = hub.find_child("MediaQuestion", true, false)
-	var answer: Button = hub.find_child("MediaAnswer_0", true, false)
+	var q: Label = Press.question(self, hub, true)
+	var answer: Button = Press.answer_button(self, 0, hub, true)
 	_check(q != null and q.is_visible_in_tree() and answer != null and answer.is_visible_in_tree()
-			and hub.find_child("MediaConferenceStage", true, false) == null and seen[0] == 0,
+			and Press.stage(self, hub, true) == null and seen[0] == 0,
 			"The press conference asks straight away, without its stage")
 	hub.queue_free()
 	_state.media_conference = {}
@@ -3748,12 +3942,12 @@ func _test_vignettes_off_match() -> void:
 	hub = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	_check(hub.find_child("BackingTalk", true, false) != null and hub.find_child("MediaConference", true, false) == null,
+	_check(Hub.backing_talk(self, hub, true) != null and Press.conference(self, hub, true) == null,
 			"A sit-down is the week's one ask: the press does not stack on it")
-	var done: Button = hub.find_child("BackingTalkDone", true, false)
+	var done: Button = Hub.backing_talk_done(self, hub, true)
 	var tapped: String = await Tap.tap(done) if done != null else "missing"
 	await _settle()
-	_check(tapped == "" and hub.find_child("BackingTalk", true, false) == null and not _state.backing_talk_pending(),
+	_check(tapped == "" and Hub.backing_talk(self, hub, true) == null and not _state.backing_talk_pending(),
 			"Done closes the sit-down with a real tap (%s)" % tapped)
 	hub.queue_free()
 	_state.media_conference = {}
@@ -3770,9 +3964,9 @@ func _test_vignettes_off_match() -> void:
 	stage.size = Vector2(390, 844)
 	var awards: Control = load("res://scripts/ui/SeasonAwards.gd").open(stage)
 	await _settle()
-	(awards.find_child("AwardsNext", true, false) as Button).emit_signal("pressed")
+	(SeasonReview.awards_next(self, awards, true) as Button).emit_signal("pressed")
 	await _settle()
-	_check(awards.find_child("AwardWinner", true, false) == null and seen[0] == 0
+	_check(SeasonReview.award_winner(self, awards, true) == null and seen[0] == 0
 			and _text(awards).contains(_state.award_name({"id": ids[0]})),
 			"The Brownlow winner is named, without the stage")
 	stage.queue_free()
@@ -3812,24 +4006,24 @@ func _drive_match(vignettes: bool) -> Dictionary:
 	var guard := 0
 	while not bool(m.get("_fulltime_shown")) and guard < 60000:
 		guard += 1
-		var box = m.find_child("CoachBox", true, false)
+		var box = Match.coach_box(self, m, true)
 		if box != null:
-			var start: Button = box.find_child("StartQuarter", true, false)
+			var start: Button = Match.start_button(self, box, true)
 			if start != null:
 				start.emit_signal("pressed")
 			await _settle()
 			continue
-		var card = m.find_child("MomentCard", true, false)
+		var card = Match.moment_card(self, m, true)
 		if card != null:
 			if not card.has_meta("counted"):
 				card.set_meta("counted", true)
 				offered += 1
-			var pick: Button = card.find_child("Moment_0", true, false)
+			var pick: Button = Match.moment_answer(self, 0, card, true)
 			if pick != null and not pick.disabled and pick.is_visible_in_tree():
 				var kind := str(_state.pending_sim.pending_moment.get("kind", ""))
 				kinds.append(kind)
 				if kind == "bounce" and not vignettes:
-					bounce_facts = card.find_child("BounceFact", true, false) != null
+					bounce_facts = Match.bounce_fact(self, card, true) != null
 				pick.emit_signal("pressed")
 				chosen += 1
 				await _settle()
@@ -3870,16 +4064,16 @@ func _test_match_way_poster() -> void:
 		var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
 		root.add_child(hub)
 		await _settle()
-		var grid: Control = hub.find_child("MatchWay", true, false)
-		var skip: Button = hub.find_child("MatchWay_skip", true, false)
-		var watch: Button = hub.find_child("MatchWay_watch", true, false)
-		var play: Button = hub.find_child("PlayMatch", true, false)
+		var grid: Control = Hub.match_way(self, hub, true)
+		var skip: Button = Hub.match_way_choice(self, "skip", hub, true)
+		var watch: Button = Hub.match_way_choice(self, "watch", hub, true)
+		var play: Button = Hub.play_button(self, hub, true)
 		var named_km := false
 		for c in hub.find_children("*", "Control", true, false):
 			if (c is Button or c is Label) and str(c.get("text")).to_lower().contains("key moments"):
 				named_km = true
 		_check(watch != null and skip != null and grid != null and grid.get_child_count() == 2
-				and hub.find_child("MatchWay_key", true, false) == null and not named_km
+				and Hub.match_way_choice(self, "key", hub, true) == null and not named_km
 				and _chosen(watch) and not _chosen(skip) and play != null and play.text == "Play match",
 				"%dx%d: the poster offers Watch and Skip only, Watch chosen for a new coach, no Key moments anywhere" % [sz.x, sz.y])
 		var row_ok := watch != null and skip != null and grid != null
@@ -3915,8 +4109,8 @@ func _test_match_way_poster() -> void:
 	var hub2: Control = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub2)
 	await _settle()
-	var skip2: Button = hub2.find_child("MatchWay_skip", true, false)
-	var play2: Button = hub2.find_child("PlayMatch", true, false)
+	var skip2: Button = Hub.match_way_choice(self, "skip", hub2, true)
+	var play2: Button = Hub.play_button(self, hub2, true)
 	_check(skip2 != null and _chosen(skip2) and play2 != null and play2.text == "Skip to full time",
 			"The way chosen last comes up chosen on the next visit, the main button in its words")
 	var tapped2: String = await Tap.tap(play2) if play2 != null else "missing"
@@ -3926,7 +4120,7 @@ func _test_match_way_poster() -> void:
 		await process_frame
 		if current_scene != null and current_scene.name == "MatchScene":
 			m = current_scene
-			saw_box = saw_box or m.find_child("CoachBox", true, false) != null
+			saw_box = saw_box or Match.coach_box(self, m, true) != null
 			if bool(m.get("_fulltime_shown")):
 				break
 	_check(tapped2 == "" and m != null, "A real tap on Skip to full time opens your match (%s)" % tapped2)
@@ -3963,11 +4157,11 @@ func _watch_path_check(tag: String, tap_watch := true) -> void:
 	router.go("hub")
 	await _settle()
 	var hub: Node = current_scene
-	var watch: Button = hub.find_child("MatchWay_watch", true, false) if hub != null else null
+	var watch: Button = Hub.match_way_choice(self, "watch", hub, true) if hub != null else null
 	var why := ""
 	if tap_watch:
 		why = await Tap.tap(watch) if watch != null else "missing"
-	var play: Button = hub.find_child("PlayMatch", true, false) if hub != null else null
+	var play: Button = Hub.play_button(self, hub, true) if hub != null else null
 	_check(why == "" and watch != null and _chosen(watch) and _state.match_way() == "watch"
 			and play != null and play.text == "Play match",
 			"%s: Watch is chosen and the main button says Play match (%s)" % [tag, why])
@@ -3976,12 +4170,12 @@ func _watch_path_check(tag: String, tap_watch := true) -> void:
 	var pv: Node = current_scene
 	_check(why == "" and pv != null and pv.name == "MatchPreviewScene",
 			"%s: a real tap on Play match opens the match preview (%s, %s)" % [tag, why, str(pv.name) if pv != null else "none"])
-	var cont: Button = pv.find_child("PreviewContinue", true, false) if pv != null else null
+	var cont: Button = MatchPreview.continue_button(self, pv, true) if pv != null else null
 	why = await Tap.tap(cont) if cont != null else "missing"
 	await _settle()
 	var m: Node = current_scene
 	var on_match := m != null and m.name == "MatchScene"
-	_check(why == "" and on_match and _state.match_way_live == "watch" and m.find_child("CoachBox", true, false) != null
+	_check(why == "" and on_match and _state.match_way_live == "watch" and Match.coach_box(self, m, true) != null
 			and not bool(m.get("_fulltime_shown")),
 			"%s: a real tap on Continue opens your match watched, the pre-bounce box up (%s, live %s)" % [
 				tag, why, _state.match_way_live])
@@ -4039,11 +4233,11 @@ func _test_old_key_moments_setting() -> void:
 	var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	var watch: Button = hub.find_child("MatchWay_watch", true, false)
-	var skip: Button = hub.find_child("MatchWay_skip", true, false)
-	var play: Button = hub.find_child("PlayMatch", true, false)
+	var watch: Button = Hub.match_way_choice(self, "watch", hub, true)
+	var skip: Button = Hub.match_way_choice(self, "skip", hub, true)
+	var play: Button = Hub.play_button(self, hub, true)
 	_check(watch != null and skip != null and _chosen(watch) and not _chosen(skip)
-			and hub.find_child("MatchWay_key", true, false) == null and play != null and play.text == "Play match",
+			and Hub.match_way_choice(self, "key", hub, true) == null and play != null and play.text == "Play match",
 			"With the old setting the hub shows Watch chosen and Play match")
 	hub.queue_free()
 	await _settle()
@@ -4056,7 +4250,7 @@ func _test_old_key_moments_setting() -> void:
 	var speeds_ok := true
 	for b in m.get("_speed_btns"):
 		speeds_ok = speeds_ok and (b as Control).is_visible_in_tree()
-	_check(m.find_child("CoachBox", true, false) != null and not bool(m.get("_fulltime_shown")) and speeds_ok
+	_check(Match.coach_box(self, m, true) != null and not bool(m.get("_fulltime_shown")) and speeds_ok
 			and is_equal_approx(float(m.get("_pitch").speed), _state.match_speed()),
 			"With the old setting the match screen opens as Watch: the pre-bounce box, the four speeds, your usual speed")
 	m.queue_free()
@@ -4090,27 +4284,27 @@ func _test_event_card_then_the_week(sz: Vector2i) -> void:
 	router.go("hub")
 	await _settle()
 	var hub: Node = current_scene
-	var sheet: Node = hub.find_child("EventSheet", true, false)
+	var sheet: Node = Hub.event_sheet(self, hub, true)
 	_check(sheet != null, "A new card opens over the hub (%s)" % tag)
-	var under: Button = hub.find_child("PlayMatch", true, false)
+	var under: Button = Hub.play_button(self, hub, true)
 	var blocked: String = await Tap.tap(under)
 	await _settle()
 	_check(blocked.contains("EventSheet") and _state.pending_sim == null and router.current() == "hub",
 			"While the card is up it takes the tap, not Play match (%s: %s)" % [tag, blocked])
-	var later: Button = sheet.find_child("EventLater", true, false) if sheet != null else null
+	var later: Button = Hub.event_later(self, sheet, true) if sheet != null else null
 	var why: String = await Tap.tap(later)
 	await _settle()
-	_check(why == "" and hub.find_child("EventSheet", true, false) == null,
+	_check(why == "" and Hub.event_sheet(self, hub, true) == null,
 			"A real tap on Later closes the card (%s: %s)" % [tag, why])
-	var sim: Button = hub.find_child("SimRound", true, false)
+	var sim: Button = Hub.sim_button(self, hub, true)
 	why = await Tap.tap(sim)
 	await _settle()
-	var ask: Node = hub.find_child("SimConfirm", true, false)
+	var ask: Node = Hub.sim_confirm(self, hub, true)
 	_check(why == "" and ask != null, "With the card closed Sim the week takes a real tap (%s: %s)" % [tag, why])
-	var cancel: Button = ask.find_child("SimConfirmCancel", true, false) if ask != null else null
+	var cancel: Button = Hub.sim_confirm_cancel(self, ask, true) if ask != null else null
 	await Tap.tap(cancel)
 	await _settle()
-	var play: Button = hub.find_child("PlayMatch", true, false)
+	var play: Button = Hub.play_button(self, hub, true)
 	why = await Tap.tap(play)
 	await _settle()
 	_check(why == "" and router.current() == "preview",
@@ -4194,16 +4388,16 @@ func _test_break_panes_layout() -> void:
 		root.add_child(m)
 		await _settle()
 		await _settle()
-		var box: Node = m.find_child("CoachBox", true, false)
+		var box: Node = Match.coach_box(self, m, true)
 		_check(box != null, "The pre-bounce box opens (%s)" % tag)
 		if box == null:
 			m.queue_free()
 			continue
-		var ask: Node = box.find_child("TagQuestion", true, false)
-		var tag_picker: Node = box.find_child("TagPicker", true, false)
+		var ask: Node = Match.tag_question(self, box, true)
+		var tag_picker: Node = Match.tag_picker(self, box, true)
 		# One line a call before the bounce too (director, 2026-11-12): the tag's
 		# question and choices are behind the Tag row, a real tap away.
-		var w_tag: String = await Tap.tap(box.find_child("CallRow_tag", true, false))
+		var w_tag: String = await Tap.tap(Match.call_row(self, "tag", box, true))
 		await _settle()
 		_check(w_tag == "" and ask is Label and (ask as Label).text == "Tag which player?" and (ask as Label).is_visible_in_tree(),
 				"Tag which player? is drawn over the tag choices, behind the Tag row (%s: %s)" % [tag, w_tag])
@@ -4212,21 +4406,21 @@ func _test_break_panes_layout() -> void:
 		_notes_above_floor(m, "pre-bounce, " + tag)
 		if sz.x >= 1200:
 			# A PC: the rows on the left, the open call beside them, no scrolling.
-			var cols_node: Control = box.find_child("BreakColumns", true, false)
+			var cols_node: Control = Match.break_columns(self, box, true)
 			var cols: Array = cols_node.get_children() if cols_node != null else []
 			_check(cols.size() == 2 and str(cols[0].name) == "BreakPage" and str(cols[1].name) == "BreakOpenCall",
 					"The rows and the open call stand side by side at 1280x720 (%d columns)" % cols.size())
-			var pg: Node = box.find_child("BreakPage", true, false)
-			var open_call: Node = box.find_child("BreakOpenCall", true, false)
+			var pg: Node = Match.break_page(self, box, true)
+			var open_call: Node = Match.break_open_call(self, box, true)
 			var rows_in := true
 			for rk in ["plan", "pep", "tag", "pt", "def"]:
-				var rr: Node = box.find_child("CallRow_" + rk, true, false)
-				var bb: Node = box.find_child("CallBody_" + rk, true, false)
+				var rr: Node = Match.call_row(self, rk, box, true)
+				var bb: Node = Match.call_body(self, rk, box, true)
 				rows_in = rows_in and pg != null and rr != null and pg.is_ancestor_of(rr) and open_call != null and bb != null and open_call.is_ancestor_of(bb)
 			_check(rows_in, "Every call is a row in the list, its choices in the pane beside it")
-			var pane: Node = box.find_child("CallPane", true, false)
+			var pane: Node = Match.call_pane(self, box, true)
 			_check(pane != null and str(pane.get_meta("call", "")) == "tag" and (tag_picker as Control).is_visible_in_tree()
-					and not (box.find_child("PlanPicker", true, false) as Control).is_visible_in_tree(),
+					and not (Match.plan_picker(self, box, true) as Control).is_visible_in_tree(),
 					"The pane shows the one call that is open")
 			var bsc: ScrollContainer = null
 			var up: Node = cols_node
@@ -4243,17 +4437,17 @@ func _test_break_panes_layout() -> void:
 		root.add_child(m2)
 		await _settle()
 		await _settle()
-		var box2: Node = m2.find_child("CoachBox", true, false)
+		var box2: Node = Match.coach_box(self, m2, true)
 		if box2 != null:
 			_notes_above_floor(box2, "quarter time, " + tag)
-		_check(box2 != null and box2.find_child("CallRow_pt", true, false) != null and box2.find_child("CallRow_mu", true, false) == null,
+		_check(box2 != null and Match.call_row(self, "pt", box2, true) != null and Match.call_row(self, "mu", box2, true) == null,
 				"Quarter time has the play-through row and no key match-ups row (%s)" % tag)
 		var inks: Array = UK.club_ink_pair(str(sim.squads[0].code), str(sim.squads[1].code))
 		for side in [0, 1]:
-			var wrap: Node = m2.find_child("BestSide_%d" % side, true, false)
+			var wrap: Node = Match.best_side(self, side, m2, true)
 			var plain := []
 			var count := 0
-			for n in (wrap.find_children("StandoutName", "Label", true, false) if wrap != null else []):
+			for n in (Match.standout_name_labels(self, wrap) if wrap != null else []):
 				count += 1
 				if (n as Label).get_theme_color("font_color") != UK.TEXT:
 					plain.append((n as Label).text)
@@ -4314,15 +4508,15 @@ func _test_tag_tap_keeps_columns(sz: Vector2i) -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	var box: Node = m.find_child("CoachBox", true, false)
-	_check(box != null and box.find_child("BestSoFar", true, false) == null and box.find_child("BestSoFarOpen", true, false) == null,
+	var box: Node = Match.coach_box(self, m, true)
+	_check(box != null and Match.best_so_far(self, box, true) == null and Match.best_so_far_open(self, box, true) == null,
 			"Before the first ball-up there is no Best so far (%s)" % tag)
 	# The Tag call is opened from its row, as a player would.
 	var pc := bool(m.call("_wide_break"))
-	var w_open: String = await Tap.tap(box.find_child("CallRow_tag", true, false) if box != null else null)
+	var w_open: String = await Tap.tap(Match.call_row(self, "tag", box, true) if box != null else null)
 	await _settle()
 	await _settle()
-	var scope: Node = box if pc else m.find_child("CallSheet_tag", true, false)
+	var scope: Node = box if pc else Match.call_sheet(self, "tag", m, true)
 	_check(w_open == "" and scope != null, "A real tap on the Tag row opens the Tag call (%s: %s)" % [tag, w_open])
 	if scope == null:
 		m.queue_free()
@@ -4338,14 +4532,14 @@ func _test_tag_tap_keeps_columns(sz: Vector2i) -> void:
 		if c != null and c.is_visible_in_tree():
 			before[n] = c.get_global_rect().position
 	# Who tags is there before any tag, shut (A2: nothing appears and shoves).
-	var who0: Control = m.find_child("WhoTagsLine", true, false)
+	var who0: Control = Match.who_tags_line(self, m, true)
 	var shut := who0 != null and who0.is_visible_in_tree()
 	if who0 != null:
 		for wb in who0.find_children("*", "Button", true, false):
 			shut = shut and (wb as Button).disabled
 	_check(shut, "Who tags is in the Tag call before a tag, shut until there is one (%s)" % tag)
 	var named: Button = null
-	for b in m.find_child("TagPicker", true, false).find_children("TagPickerGrid_*", "Button", true, false):
+	for b in Match.tag_choices(self, Match.tag_picker(self, m, true)):
 		if str(b.name) != "TagPickerGrid_":
 			named = b
 			break
@@ -4360,7 +4554,7 @@ func _test_tag_tap_keeps_columns(sz: Vector2i) -> void:
 			_check(c2 != null and (now - (before[n] as Vector2)).length() < 6.0,
 					"%s stays where it was after the tag tap, not sideways and not down (%s: %s -> %s)" % [n, tag,
 					str(before[n]), str(now)])
-		var who: Control = m.find_child("WhoTagsLine", true, false)
+		var who: Control = Match.who_tags_line(self, m, true)
 		var open := who != null
 		if who != null:
 			for wb in who.find_children("*", "Button", true, false):
@@ -4443,7 +4637,7 @@ func _play_match_for_skip(skip: bool) -> Dictionary:
 	if m == null or m.name != "MatchScene":
 		_check(false, "The match opens (skip %s, %s)" % [str(skip), str(m.name) if m != null else "none"])
 		# Leave nothing behind for the next test.
-		for n in [hub, m, root.find_child("PreMatchVignette", true, false)]:
+		for n in [hub, m, Match.pre_match(self, true)]:
 			if n != null and is_instance_valid(n) and n != root:
 				n.queue_free()
 		_state.pending_sim = null
@@ -4456,7 +4650,7 @@ func _play_match_for_skip(skip: bool) -> Dictionary:
 	# a tap before the break opens lands on that break, not the next one.
 	var at_siren: Array = []
 	var on_siren := func(ev: Dictionary) -> void:
-		var b: Button = m.find_child("SkipToBreak", true, false)
+		var b: Button = Match.skip_to_break_button(self, m, true)
 		if str(ev.get("kind", "")) == "quarter" and b != null and at_siren.size() < 3:
 			at_siren.append(b.text)
 	if not skip:
@@ -4468,14 +4662,14 @@ func _play_match_for_skip(skip: bool) -> Dictionary:
 		var box = m.get("_coach_overlay")
 		var mo = m.get("_moment_overlay")
 		if box != null and is_instance_valid(box):
-			var start: Control = m.find_child("StartQuarter", true, false)
+			var start: Control = Match.start_button(self, m, true)
 			var why: String = await Tap.tap(start)
 			await _settle()
 			if why != "":
 				_check(false, "A real tap on Start at each break (%s: %s)" % [tag, why])
 				break
 			var q: int = int(m.get("_breaks_played")) + 1
-			var sb: Button = m.find_child("SkipToBreak", true, false)
+			var sb: Button = Match.skip_to_break_button(self, m, true)
 			if q < 4:
 				_check(sb != null and sb.is_visible_in_tree() and sb.text == "Skip to " + names[q - 1]
 						and sb.size.y >= 44.0 and sb.get_global_rect().end.x <= 390.0,
@@ -4525,7 +4719,7 @@ func _play_match_for_skip(skip: bool) -> Dictionary:
 					_check(why2 == "" and m.get("_coach_overlay") != null and is_instance_valid(m.get("_coach_overlay"))
 							and int(m.get("_playback_event_index")) == evs and int(m.get("_breaks_played")) == q
 							and sim.current_quarter == q + 1 and not sim.quarter_in_progress()
-							and m.find_child("StartQuarter", true, false) != null,
+							and Match.start_button(self, m, true) != null,
 							"Q%d: a real tap skips to %s: the quarter is played, all %d of its events reached the feed, the break is up with Start (%s)" % [
 							q, names[q - 1], evs - feed_before, why2])
 					print("skip_to_break Q%d: %d events released, tap-to-break %.1f ms" % [q, evs - feed_before, ms])
@@ -4585,7 +4779,7 @@ func _test_pre_match_one_screen(sz: Vector2i) -> void:
 	root.add_child(m)
 	await _settle()
 	await _settle()
-	var box: Control = m.find_child("CoachBox", true, false)
+	var box: Control = Match.coach_box(self, m, true)
 	_check(box != null and box.has_meta("one_line"), "Before the bounce is one line a call (%s)" % tag)
 	if box == null:
 		m.queue_free()
@@ -4594,7 +4788,7 @@ func _test_pre_match_one_screen(sz: Vector2i) -> void:
 	var pc := bool(m.call("_wide_break"))
 	var keys: Array = []
 	var blank := []
-	for r in box.find_children("CallRow_*", "Button", true, false):
+	for r in Match.call_rows(self, box):
 		var k := str(r.name).trim_prefix("CallRow_")
 		keys.append(k)
 		if not (r as Control).is_visible_in_tree() or (r as Control).size.y < 43.5 \
@@ -4603,43 +4797,43 @@ func _test_pre_match_one_screen(sz: Vector2i) -> void:
 	var lost := ["plan", "pep", "tag", "pt", "def"].filter(func(k): return not keys.has(k))
 	_check(lost.is_empty() and blank.is_empty(),
 			"Every call is a thumb-sized row that says its pick, none marked changed (%s: missing %s, wrong %s)" % [tag, str(lost), str(blank)])
-	var head: Label = box.find_child("CallsHeading", true, false)
+	var head: Label = Match.calls_heading(self, box, true)
 	var words := _text(box)
 	_check(head != null and head.text == "Our calls" and head.is_visible_in_tree()
 			and not words.contains("this break") and not words.contains("Next quarter"),
 			"The rows stand under Our calls, with no word of a break (%s: %s)" % [tag, head.text if head != null else "-"])
-	_check(box.find_child("QuarterHeading", true, false) == null and box.find_child("BestSoFarOpen", true, false) == null
-			and box.find_child("CallsDidOpen", true, false) == null and box.find_child("BreakStats", true, false) == null,
+	_check(Match.quarter_heading(self, box, true) == null and Match.best_so_far_open(self, box, true) == null
+			and Match.calls_did_open(self, box, true) == null and Match.break_stats(self, box, true) == null,
 			"Nobody has played: no quarter, no Best so far, no Match stats (%s)" % tag)
 	var fit := _break_fit(box)
-	var start: Button = box.find_child("StartQuarter", true, false)
+	var start: Button = Match.start_button(self, box, true)
 	_check(fit[0] <= fit[1] + 1.0 and start != null and start.text == "Start" and m.get_global_rect().encloses(start.get_global_rect())
-			and box.find_children("StartQuarter", "Button", true, false).size() == 1,
+			and Match.start_buttons(self, box).size() == 1,
 			"The whole pre-match is one screen with one Start, nothing scrolls (%s: %.0f of %.0f)" % [tag, fit[0], fit[1]])
 	# Every row takes a real tap and opens its own call.
 	var deaf := []
 	var unopened := []
 	for k in keys:
-		var row: Button = box.find_child("CallRow_" + str(k), true, false)
+		var row: Button = Match.call_row(self, str(k), box, true)
 		var why: String = await Tap.tap(row)
 		await _settle()
 		if why != "":
 			deaf.append("%s (%s)" % [k, why])
 			continue
-		var body: Control = m.find_child("CallBody_" + str(k), true, false)
+		var body: Control = Match.call_body(self, str(k), m, true)
 		if pc:
-			var pane: Node = box.find_child("CallPane", true, false)
+			var pane: Node = Match.call_pane(self, box, true)
 			var f := _break_fit(box)
 			if pane == null or str(pane.get_meta("call", "")) != str(k) or body == null or not body.is_visible_in_tree() or f[0] > f[1] + 1.0:
 				unopened.append(k)
 		else:
-			var sheet: Node = m.find_child("CallSheet_" + str(k), true, false)
+			var sheet: Node = Match.call_sheet(self, str(k), m, true)
 			if sheet == null or body == null or not sheet.is_ancestor_of(body) or not body.is_visible_in_tree():
 				unopened.append(k)
 			if m.call("handle_back") != true:
 				unopened.append("%s: Back" % k)
 			await _settle()
-			if m.find_child("CallSheet_" + str(k), true, false) != null or m.find_child("CoachBox", true, false) == null:
+			if Match.call_sheet(self, str(k), m, true) != null or Match.coach_box(self, m, true) == null:
 				unopened.append("%s: sheet stays" % k)
 	_check(deaf.is_empty() and unopened.is_empty(),
 			"A real tap on each row opens its call, and Back keeps the pre-match (%s: deaf %s, unopened %s)" % [tag, str(deaf), str(unopened)])
@@ -4649,9 +4843,9 @@ func _test_pre_match_one_screen(sz: Vector2i) -> void:
 	for g in ((m.get_script() as Script).get_script_constant_map()["GAMEPLANS"] as Array):
 		if str(g[0]) == new_plan:
 			plan_label = str(g[1])
-	var w_plan: String = await _tap_call(m, m.find_child("PlanPicker_" + new_plan, true, false))
+	var w_plan: String = await _tap_call(m, Match.plan_choice(self, new_plan, m, true))
 	await _settle()
-	var plan_row: Button = box.find_child("CallRow_plan", true, false)
+	var plan_row: Button = Match.call_row(self, "plan", box, true)
 	var mark: Label = plan_row.get_meta("changed") as Label
 	_check(w_plan == "" and _plain(plan_row.get_meta("answer")) == plan_label and mark.visible and mark.text == "· changed",
 			"The Game plan row says the new plan and that it changed, not at which break (%s: %s %s, %s)" % [tag, _plain(plan_row.get_meta("answer")), mark.text, w_plan])
@@ -4659,7 +4853,7 @@ func _test_pre_match_one_screen(sz: Vector2i) -> void:
 	await _settle()
 	var hist: Array = sim.tactics_history
 	var played := str(((hist[0] as Dictionary)["plans"][me] as Dictionary).get("gameplan", "")) if not hist.is_empty() else ""
-	_check(w_start == "" and m.find_child("CoachBox", true, false) == null and played == new_plan,
+	_check(w_start == "" and Match.coach_box(self, m, true) == null and played == new_plan,
 			"A real tap on Start plays the first quarter on the plan picked (%s: %s, engine %s)" % [tag, w_start, played])
 	m.queue_free()
 	await _settle()
@@ -4690,10 +4884,10 @@ func _test_bench_shuts_under_a_break(sz: Vector2i) -> void:
 	await _settle()
 	await _settle()
 	var pitch: Control = m.get("_pitch")
-	var start: Button = m.find_child("StartQuarter", true, false)
+	var start: Button = Match.start_button(self, m, true)
 	var why: String = await Tap.tap(start)
 	await _settle()
-	_check(why == "" and m.find_child("CoachBox", true, false) == null, "A real tap on Start begins the match (%s: %s)" % [tag, why])
+	_check(why == "" and Match.coach_box(self, m, true) == null, "A real tap on Start begins the match (%s: %s)" % [tag, why])
 	# In play: a finger opens the drawer from its tab.
 	var tab: Button = pitch.bench_drawer().tab()
 	why = await Tap.tap(tab)
@@ -4703,7 +4897,7 @@ func _test_bench_shuts_under_a_break(sz: Vector2i) -> void:
 	var guard := 0
 	var open_under := []
 	var calls := 0
-	while m.find_child("CoachBox", true, false) == null and guard < 6000:
+	while Match.coach_box(self, m, true) == null and guard < 6000:
 		guard += 1
 		var mo = m.get("_moment_overlay")
 		if mo != null and is_instance_valid(mo) and not sim.pending_moment.is_empty():
@@ -4720,7 +4914,7 @@ func _test_bench_shuts_under_a_break(sz: Vector2i) -> void:
 		if pitch.playing:
 			pitch._process(0.25)
 		await process_frame
-	var box: Control = m.find_child("CoachBox", true, false)
+	var box: Control = Match.coach_box(self, m, true)
 	_check(box != null and open_under.is_empty() and not pitch.bench_open(),
 			"The drawer is shut under every call and under the break (%s: %d calls, open under %s, open at the break %s)" % [
 			tag, calls, str(open_under), str(pitch.bench_open())])
@@ -4731,11 +4925,11 @@ func _test_bench_shuts_under_a_break(sz: Vector2i) -> void:
 		return
 	await _settle()
 	# A sheet over the break: the first Back closes it, and the break stays.
-	var stats: Button = m.find_child("BreakStats", true, false)
+	var stats: Button = Match.break_stats(self, m, true)
 	var sheet_name := "BreakStatsSheet"
 	if stats == null or not stats.is_visible_in_tree():
 		# A phone's break has Match stats inside Best so far: that sheet is the one a tap opens.
-		stats = m.find_child("BestSoFarOpen", true, false)
+		stats = Match.best_so_far_open(self, m, true)
 		sheet_name = "CallSheet_best"
 	why = (await Tap.tap(stats)) if stats != null else "no sheet to open"
 	await _settle()
@@ -4744,7 +4938,7 @@ func _test_bench_shuts_under_a_break(sz: Vector2i) -> void:
 	var handled: bool = m.call("handle_back")
 	await _settle()
 	sheet = m.find_child(sheet_name, true, false)
-	_check(handled and (sheet == null or sheet.is_queued_for_deletion()) and m.find_child("CoachBox", true, false) != null,
+	_check(handled and (sheet == null or sheet.is_queued_for_deletion()) and Match.coach_box(self, m, true) != null,
 			"The first Back closes the sheet, not a drawer under it, and the break stays (%s)" % tag)
 	_state.set_vignettes_on(scenes_were)
 	m.queue_free()
@@ -4768,9 +4962,9 @@ func _test_pc_oval_left(sz: Vector2i) -> void:
 	await _settle()
 	var view: Rect2 = m.get_global_rect()
 	var pitch: Control = m.get("_pitch")
-	var col: Control = m.find_child("MatchColumn", true, false)
-	var live: Control = m.find_child("LiveStats", true, false)
-	var box: Control = m.find_child("CoachBox", true, false)
+	var col: Control = Match.match_column(self, m, true)
+	var live: Control = Match.live_stats(self, m, true)
+	var box: Control = Match.coach_box(self, m, true)
 	if sz.x < sz.y:
 		_check(col == null and (live == null or not live.is_visible_in_tree()) and box != null
 				and absf(box.get_global_rect().size.x - view.size.x) < 2.0,
@@ -4797,7 +4991,7 @@ func _test_pc_oval_left(sz: Vector2i) -> void:
 			out.append(nm)
 	_check(out.is_empty(), "The scoreboard, momentum, the setup line, the feed, the numbers and the controls are in the column (%s: not %s)" % [tag, str(out)])
 	var panel: Control = m.get("_side_panel")
-	var feed_scroll: Control = (m.find_child("Feed", true, false) as Control).get_parent() as Control
+	var feed_scroll: Control = (Match.feed(self, m, true) as Control).get_parent() as Control
 	_check(absf(panel.get_global_rect().end.y - oval.end.y) < 12.0 and feed_scroll.size.y >= 80.0,
 			"The column runs the oval's full height, the feed taking the room: no empty block (%s: feed %.0f high)" % [tag, feed_scroll.size.y])
 	# The pre-match opens over the oval, the scoreboard beside it in view.
@@ -4806,26 +5000,26 @@ func _test_pc_oval_left(sz: Vector2i) -> void:
 		return ov != null and oval.grow(2.0).encloses(ov.get_global_rect()) and ov.get_global_rect().grow(2.0).encloses(oval) \
 				and not ov.get_global_rect().intersects(board.get_global_rect())
 	_check(over_oval.call(box), "The pre-match opens over the oval, the score still in view (%s: %s in %s)" % [tag, str(box.get_global_rect()), str(oval)])
-	var i50_row: Node = m.find_child("LiveRow_inside50", true, false)
-	_check(i50_row != null and (i50_row.find_child("Home", true, false) as Label).text == "0" and m.find_child("LiveRow_shots", true, false) == null
-			and m.find_child("LiveStatsWhen", true, false) == null
-			and m.find_child("LiveClub_0", true, false) != null and m.find_child("LiveClub_1", true, false) != null,
+	var i50_row: Node = Match.live_row(self, "inside50", m, true)
+	_check(i50_row != null and (Match.home_score(self, i50_row, true) as Label).text == "0" and Match.live_row(self, "shots", m, true) == null
+			and Match.live_stats_when(self, m, true) == null
+			and Match.live_club(self, 0, m, true) != null and Match.live_club(self, 1, m, true) != null,
 			"Before the bounce the numbers are nil-all under both clubs' names, with no break's totals yet (%s)" % tag)
-	var ctl := m.find_child("MatchControls", true, false) as Control
+	var ctl := Match.match_controls(self, m, true) as Control
 	var feed_low := feed_scroll.get_global_rect().end.y
 	_check(ctl != null and not ctl.visible,
 			"Under the pre-match the play buttons step out of the column and the feed takes their room (%s: feed to %.0f, panel to %.0f)" % [
 			tag, feed_low, panel.get_global_rect().end.y])
-	var start_why: String = await Tap.tap(box.find_child("StartQuarter", true, false) as Button)
+	var start_why: String = await Tap.tap(Match.start_button(self, box, true) as Button)
 	await _settle()
-	_check(start_why == "" and m.find_child("CoachBox", true, false) == null, "A real tap on Start begins the match (%s: %s)" % [tag, start_why])
+	_check(start_why == "" and Match.coach_box(self, m, true) == null, "A real tap on Start begins the match (%s: %s)" % [tag, start_why])
 	_check(ctl != null and ctl.visible and ctl.modulate.a == 1.0 and feed_scroll.get_global_rect().end.y < feed_low - 40.0,
 			"Once the sheet closes the play buttons come back under the feed (%s: feed to %.0f)" % [tag, feed_scroll.get_global_rect().end.y])
 	# The first quarter, fast, the real playback path; a call takes its default.
 	pitch.set_speed(8.0)
 	var guard := 0
 	var loose := []
-	while m.find_child("CoachBox", true, false) == null and guard < 6000:
+	while Match.coach_box(self, m, true) == null and guard < 6000:
 		guard += 1
 		var mo = m.get("_moment_overlay")
 		if mo != null and is_instance_valid(mo) and not sim.pending_moment.is_empty():
@@ -4838,7 +5032,7 @@ func _test_pc_oval_left(sz: Vector2i) -> void:
 		if pitch.playing:
 			pitch._process(0.25)
 		await process_frame
-	box = m.find_child("CoachBox", true, false)
+	box = Match.coach_box(self, m, true)
 	_check(box != null and loose.is_empty(), "Quarter time comes up, and every call on the way opened over the oval (%s: %s)" % [tag, str(loose)])
 	if box == null:
 		_state.set_vignettes_on(scenes_were)
@@ -4850,12 +5044,12 @@ func _test_pc_oval_left(sz: Vector2i) -> void:
 	# The numbers beside the oval are the stats sheet's own.
 	var team: Array = (sim.quarter_teams[0] as Dictionary).get("team", [])
 	var said := func(key: String) -> Array:
-		var r: Node = m.find_child("LiveRow_" + key, true, false)
-		return [(r.find_child("Home", true, false) as Label).text, (r.find_child("Away", true, false) as Label).text] if r != null else ["-", "-"]
+		var r: Node = Match.live_row(self, key, m, true)
+		return [(Match.home_score(self, r, true) as Label).text, (Match.away_score(self, r, true) as Label).text] if r != null else ["-", "-"]
 	var want_i50 := [str(roundi(float((team[0] as Dictionary).get("inside50", 0.0)))), str(roundi(float((team[1] as Dictionary).get("inside50", 0.0))))] if team.size() == 2 else []
 	_check(said.call("inside50") == want_i50,
 			"Inside 50s counted as they were played match the stats sheet at quarter time (%s: %s v %s)" % [tag, str(said.call("inside50")), str(want_i50)])
-	var when: Label = m.find_child("LiveStatsWhen", true, false)
+	var when: Label = Match.live_stats_when(self, m, true)
 	var rest_ok := when != null and when.text == "At quarter time"
 	for key in ["disposals", "marks", "tackles", "clearances"]:
 		rest_ok = rest_ok and team.size() == 2 and said.call(key) == [str(roundi(float((team[0] as Dictionary).get(key, 0.0)))), str(roundi(float((team[1] as Dictionary).get(key, 0.0))))]
@@ -4866,20 +5060,20 @@ func _test_pc_oval_left(sz: Vector2i) -> void:
 	# the run of play at the siren, not the Even it started on.
 	m.call("_on_skip")
 	guard = 0
-	while (not bool(m.get("_finished")) or m.find_child("FullTime", true, false) == null) and guard < 900:
+	while (not bool(m.get("_finished")) or Match.full_time(self, m, true) == null) and guard < 900:
 		guard += 1
 		await process_frame
 	await _settle()
-	var ft: Control = m.find_child("FullTime", true, false)
+	var ft: Control = Match.full_time(self, m, true)
 	_check(ft != null and over_oval.call(ft), "Full time opens over the oval, the final score beside it (%s)" % tag)
 	var mom := float(m.get("_momentum"))
 	var even := float((m.get_script() as Script).get_script_constant_map()["MOMENTUM_EVEN"])
 	var res: Dictionary = m.get("_res")
-	var word: Label = m.find_child("MomentumWord", true, false)
+	var word: Label = Match.momentum_word(self, m, true)
 	var want_word := "Even" if absf(mom) < even else "%s on top" % db.club_short(str(res["home"] if mom > 0.0 else res["away"]))
 	_check(word != null and word.text == want_word, "After a skip the meter says the run of play at the siren (%s: %s, momentum %.2f)" % [tag, word.text if word != null else "-", mom])
 	var end_team: Array = res.get("team", [])
-	when = m.find_child("LiveStatsWhen", true, false)
+	when = Match.live_stats_when(self, m, true)
 	_check(when != null and when.text == "At full time" and end_team.size() == 2
 			and said.call("inside50") == [str(roundi(float((end_team[0] as Dictionary).get("inside50", 0.0)))), str(roundi(float((end_team[1] as Dictionary).get("inside50", 0.0))))]
 			and said.call("disposals") == [str(roundi(float((end_team[0] as Dictionary).get("disposals", 0.0)))), str(roundi(float((end_team[1] as Dictionary).get("disposals", 0.0))))],
@@ -4911,7 +5105,7 @@ func _test_preview_pc(sz: Vector2i) -> void:
 	router.stack = []
 	router.go("hub")
 	await _settle()
-	var play: Button = current_scene.find_child("PlayMatch", true, false) if current_scene != null else null
+	var play: Button = Hub.play_button(self, current_scene, true) if current_scene != null else null
 	var why: String = await Tap.tap(play) if play != null else "no Play match"
 	await _settle()
 	var pv: Node = current_scene
@@ -4920,18 +5114,18 @@ func _test_preview_pc(sz: Vector2i) -> void:
 	if pv == null or pv.name != "MatchPreviewScene":
 		root.size = size_before
 		return
-	var lines: Control = pv.find_child("HeadToHead", true, false)
+	var lines: Control = Match.head_to_head(self, pv, true)
 	var labels: Array = []
 	for key in ["midfield", "ruck", "attack", "defence"]:
 		var col: Control = lines.find_child("H2H_" + key, false, false) if lines != null else null
 		labels.append((col.get_child(0) as Label).text if col != null and col.get_child(0) is Label else "-")
 	_check(lines is HBoxContainer and labels == ["Midfield", "Ruck", "Forwards", "Defence"],
 			"PC %s: the four lines run across the top, each against the same line (%s)" % [tag, labels])
-	var scroll: ScrollContainer = pv.find_child("PreviewScroll", true, false)
+	var scroll: ScrollContainer = MatchPreview.scroll(self, pv, true)
 	var page_h: float = (scroll.get_child(0) as Control).get_combined_minimum_size().y if scroll != null else INF
 	_check(scroll != null and page_h <= scroll.size.y + 0.5,
 			"PC %s: the preview fits the window, nothing scrolls (%.0f in %.0f)" % [tag, page_h, scroll.size.y if scroll != null else 0.0])
-	var cont: Button = pv.find_child("PreviewContinue", true, false)
+	var cont: Button = MatchPreview.continue_button(self, pv, true)
 	var view := Rect2(Vector2.ZERO, Vector2(root.size))
 	var at: Rect2 = cont.get_global_rect() if cont != null else Rect2()
 	_check(cont != null and at.size.x < 300.0 and view.encloses(at) and at.end.x > view.size.x * 0.9,
@@ -4954,6 +5148,10 @@ func _test_preview_pc(sz: Vector2i) -> void:
 ## effects, where and when at the right of the journalist's line, Skip sized to
 ## its word, all on screen and nothing scrolling. A real tap on an answer lands
 ## it; its Continue is sized to its word and a real tap on it returns to the hub.
+## A short window (960 x 540; director's pick 2026-12-02, "A: room, then
+## Answer") shows the room, the question and "Answer" first, as a phone does: a
+## real tap on "Answer" shows the answers, Back goes back to the room, and the
+## result lands in the room.
 func _test_press_pc(sz: Vector2i) -> void:
 	var MC = load("res://scripts/sim/MediaConference.gd")
 	var db = root.get_node("GameDB")
@@ -4987,41 +5185,62 @@ func _test_press_pc(sz: Vector2i) -> void:
 	for f in range(120):
 		await process_frame
 	var view := Rect2(Vector2.ZERO, Vector2(root.size))
-	var stage: Control = press.find_child("MediaConferenceStage", true, false)
-	var room: Control = press.find_child("MediaConferenceRoom", true, false)
+	var stage: Control = Press.stage(self, press, true)
+	var room: Control = Press.room(self, press, true)
 	_check(stage != null and room != null and stage.size.x >= view.size.x * 0.9 and stage.size.y >= 100.0
 			and view.encloses(room.get_global_rect().grow(-0.5)),
 			"PC %s: the room is a band across the window, framed inside it (%s, %s)" % [tag,
 			str(stage.get_global_rect()) if stage != null else "-", str(room.get_global_rect()) if room != null else "-"])
-	var grid: GridContainer = press.find_child("MediaAnswerGrid", true, false)
+	var go: Button = Press.answer_go(self, press, true)
+	if sz.y < 600:
+		var a0: Button = Press.answer_button(self, 0, press, true)
+		_check(stage != null and stage.size.y >= 250.0 and go != null and go.is_visible_in_tree()
+				and view.encloses(go.get_global_rect()) and go.size.x < 300.0 and a0 != null and not a0.is_visible_in_tree(),
+				"PC %s: a short window shows the room (%.0f px), the question and Answer first, no answers yet" % [tag,
+				stage.size.y if stage != null else 0.0])
+		var tapped: String = await Tap.tap(go) if go != null else "missing"
+		await _settle()
+		router.handle_back(true)
+		await _settle()
+		_check(tapped == "" and router.current() == "press" and stage.is_visible_in_tree() and go.is_visible_in_tree()
+				and _state.media_conference_pending(),
+				"PC %s: a real tap on Answer, then Back, goes back to the room (%s)" % [tag, tapped])
+		tapped = await Tap.tap(go)
+		await _settle()
+		_check(tapped == "" and not stage.is_visible_in_tree() and not go.is_visible_in_tree(),
+				"PC %s: a real tap on Answer puts the room away for the answers (%s)" % [tag, tapped])
+	else:
+		_check(go == null, "PC %s: a tall window shows the room, the question and the answers together" % tag)
+	var grid: GridContainer = Press.answer_grid(self, press, true)
 	var answers: Array = []
 	for i in range(4):
-		var a: Button = press.find_child("MediaAnswer_%d" % i, true, false)
+		var a: Button = Press.answer_button(self, i, press, true)
 		if a != null and a.is_visible_in_tree() and view.encloses(a.get_global_rect()):
 			answers.append(a)
 	_check(grid != null and grid.columns == 2 and answers.size() == 4
 			and is_equal_approx(answers[0].get_global_rect().position.y, answers[1].get_global_rect().position.y)
 			and answers[2].get_global_rect().position.y > answers[0].get_global_rect().end.y,
 			"PC %s: the four answers sit two by two, on screen (%d)" % [tag, answers.size()])
-	var where: Control = press.find_child("MediaWhere", true, false)
-	var byline: Control = press.find_child("MediaByline", true, false)
+	var where: Control = Press.where(self, press, true)
+	var byline: Control = Press.byline(self, press, true)
 	_check(where != null and byline != null and where.get_parent() == byline.get_parent()
 			and where.get_global_rect().position.x > byline.get_global_rect().position.x,
 			"PC %s: where and when sit at the right of the journalist's line" % tag)
-	var skip: Button = press.find_child("MediaSkip", true, false)
+	var skip: Button = Press.skip_button(self, press, true)
 	_check(skip != null and skip.size.x < 300.0 and view.encloses(skip.get_global_rect()),
 			"PC %s: Skip is sized to its word and on screen (%s)" % [tag, str(skip.size) if skip != null else "-"])
-	var column: Control = press.find_child("MediaAnswers", true, false)
+	var column: Control = Press.answers(self, press, true)
 	var sheet: ScrollContainer = column.get_parent() as ScrollContainer if column != null else null
 	_check(sheet != null and column.get_combined_minimum_size().y <= sheet.size.y + 0.5,
 			"PC %s: the question and answers fit, nothing scrolls (%.0f in %.0f)" % [tag,
 			column.get_combined_minimum_size().y if column != null else 0.0, sheet.size.y if sheet != null else 0.0])
 	var why: String = await Tap.tap(answers[0]) if answers.size() == 4 else "missing"
 	await _settle()
-	var head: Control = press.find_child("MediaOutcomeLine", true, false)
-	var done: Button = press.find_child("MediaOutcomeDone", true, false)
-	_check(why == "" and head != null and head.is_visible_in_tree() and not _state.media_conference_pending(),
-			"PC %s: a real tap on an answer lands it (%s)" % [tag, why])
+	var head: Control = Press.outcome_line(self, press, true)
+	var done: Button = Press.outcome_done(self, press, true)
+	_check(why == "" and head != null and head.is_visible_in_tree() and not _state.media_conference_pending()
+			and stage.is_visible_in_tree(),
+			"PC %s: a real tap on an answer lands it, in the room (%s)" % [tag, why])
 	_check(done != null and done.size.x < 300.0 and view.encloses(done.get_global_rect())
 			and done.get_global_rect().end.x > view.size.x * 0.9,
 			"PC %s: Continue is sized to its word, at the right and on screen (%s)" % [tag, str(done.get_global_rect()) if done != null else "-"])
@@ -5029,6 +5248,98 @@ func _test_press_pc(sz: Vector2i) -> void:
 	await _settle()
 	await _settle()
 	_check(why == "" and router.current() == "hub", "PC %s: a real tap on Continue returns to the hub (%s)" % [tag, why])
+	_state.set_vignettes_on(false)
+	_state.media_conference = {}
+	root.size = size_before
+
+
+## A phone's press conference with the room on (row 167, director's pick
+## 2026-12-02, "A: room, then Answer"): first the room, filling the page, with
+## the question and "Answer" under it and no answers; a real tap on "Answer"
+## puts the room away for the question and the four answers, nothing
+## scrolling; Android Back goes back to the room; a real tap on an answer lands
+## it back in the room, and Continue returns to the hub.
+func _test_press_phone_stages() -> void:
+	var MC = load("res://scripts/sim/MediaConference.gd")
+	var db = root.get_node("GameDB")
+	var router = root.get_node("Router")
+	_state.reset()
+	_state.replay_seed = SUITE_SEED
+	_state.start_season("COL", db.club_list("COL"))
+	_state.set_setting("seen_weekly_loop_intro", true)
+	_state.tutorials = false
+	_state.set_vignettes_on(true)
+	var size_before := root.size
+	root.size = Vector2i(390, 844)
+	var named: Dictionary = _state.my_list[3]
+	_state.media_conference = MC.pick({"club": "COL", "opponent_name": "Carlton", "round": 8, "year": _state.season_year,
+			"result": {"home": "COL", "away": "CAR", "score": [55, 101]},
+			"named": {"heavy_loss": {"id": str(named["id"]), "name": str(db.player_display_name(named))}}}, {})
+	_state.media_conference["opp"] = "Carlton"
+	router.stack = []
+	router.go("hub")
+	await _settle()
+	await _settle()
+	var press: Node = current_scene
+	_check(press != null and press.name == "PressScene", "Phone: the press conference opens")
+	if press == null or press.name != "PressScene":
+		_state.set_vignettes_on(false)
+		_state.media_conference = {}
+		root.size = size_before
+		return
+	# The coach sits, then the question shows (MediaConferenceVignette.SIT_END, 1.45 s).
+	for f in range(120):
+		await process_frame
+	var view := Rect2(Vector2.ZERO, Vector2(root.size))
+	var stage: Control = Press.stage(self, press, true)
+	var q: Control = Press.question(self, press, true)
+	var go: Button = Press.answer_go(self, press, true)
+	var a0: Button = Press.answer_button(self, 0, press, true)
+	var pin: Control = Press.journalist_pin(self, press, true)
+	_check(stage != null and stage.is_visible_in_tree() and stage.size.y >= 400.0 and q != null and q.is_visible_in_tree()
+			and pin != null and pin.get_global_rect().end.y <= stage.get_global_rect().position.y + 0.5
+			and q.get_global_rect().position.y >= stage.get_global_rect().end.y - 0.5
+			and go != null and go.is_visible_in_tree() and view.encloses(go.get_global_rect())
+			and a0 != null and not a0.is_visible_in_tree() and not Press.skip_button(self, press, true).is_visible_in_tree(),
+			"Phone: the room comes first, filling the page, his line over it, the question and Answer under it, no answers yet (%s)"
+			% (str(stage.size) if stage != null else "-"))
+	var column: Control = Press.answers(self, press, true)
+	var sheet: ScrollContainer = column.get_parent() as ScrollContainer if column != null else null
+	_check(sheet != null and column.get_combined_minimum_size().y <= sheet.size.y + 0.5,
+			"Phone: the room's stage fits, nothing scrolls (%.0f in %.0f)" % [
+			column.get_combined_minimum_size().y if column != null else 0.0, sheet.size.y if sheet != null else 0.0])
+	var why: String = await Tap.tap(go) if go != null else "missing"
+	await _settle()
+	var answers: Array = []
+	for i in range(4):
+		var a: Button = Press.answer_button(self, i, press, true)
+		if a != null and a.is_visible_in_tree() and view.encloses(a.get_global_rect()):
+			answers.append(a)
+	var skip: Control = Press.skip_button(self, press, true)
+	_check(why == "" and not stage.is_visible_in_tree() and not go.is_visible_in_tree() and q.is_visible_in_tree()
+			and answers.size() == 4 and skip != null and skip.is_visible_in_tree() and view.encloses(skip.get_global_rect())
+			and _state.media_conference_pending(),
+			"Phone: a real tap on Answer puts the room away for the question and the four answers, on screen (%s, %d)" % [why, answers.size()])
+	_check(column.get_combined_minimum_size().y <= sheet.size.y + 0.5,
+			"Phone: the answers fit, nothing scrolls (%.0f in %.0f)" % [column.get_combined_minimum_size().y, sheet.size.y])
+	router.handle_back(true)
+	await _settle()
+	_check(router.current() == "press" and stage.is_visible_in_tree() and go.is_visible_in_tree()
+			and not answers[0].is_visible_in_tree() and _state.media_conference_pending(),
+			"Phone: Back from the answers goes back to the room, the question still to answer")
+	why = await Tap.tap(go)
+	await _settle()
+	why += await Tap.tap(answers[0])
+	await _settle()
+	var head: Control = Press.outcome_line(self, press, true)
+	var done: Button = Press.outcome_done(self, press, true)
+	_check(why == "" and head != null and head.is_visible_in_tree() and stage.is_visible_in_tree()
+			and not _state.media_conference_pending() and done != null and view.encloses(done.get_global_rect()),
+			"Phone: a real tap on an answer lands it back in the room, Continue on screen (%s)" % why)
+	why = await Tap.tap(done) if done != null else "missing"
+	await _settle()
+	await _settle()
+	_check(why == "" and router.current() == "hub", "Phone: a real tap on Continue returns to the hub (%s)" % why)
 	_state.set_vignettes_on(false)
 	_state.media_conference = {}
 	root.size = size_before
@@ -5050,8 +5361,8 @@ func _test_interview_pc(sz: Vector2i) -> void:
 	root.add_child(iv)
 	await _settle()
 	var view := Rect2(Vector2.ZERO, Vector2(root.size))
-	var field: LineEdit = iv.find_child("CoachName", true, false)
-	var go: Button = iv.find_child("InterviewStart", true, false)
+	var field: LineEdit = Interview.coach_name_field(self, iv, true)
+	var go: Button = Interview.face_the_press(self, iv, true)
 	var at: Rect2 = go.get_global_rect() if go != null else Rect2()
 	_check(field != null and go != null and at.size.x < 300.0 and view.encloses(at)
 			and at.end.x >= field.get_global_rect().end.x - 1.0,
@@ -5062,7 +5373,7 @@ func _test_interview_pc(sz: Vector2i) -> void:
 		await _settle()
 	var why: String = await Tap.tap(go) if go != null else "missing"
 	await _settle()
-	_check(why == "" and is_instance_valid(iv) and iv.find_child("InterviewStart", true, false) == null,
+	_check(why == "" and is_instance_valid(iv) and Interview.face_the_press(self, iv, true) == null,
 			"PC %s: a real tap on Face the press goes on to the questions (%s)" % [tag, why])
 	if is_instance_valid(iv):
 		iv.queue_free()

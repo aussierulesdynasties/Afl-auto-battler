@@ -91,10 +91,14 @@ static func waiting_picks_clubs(gs, year: int) -> Array:
 	return out
 
 
+## True when club `code`'s first picks were put back a year (its "first_picks_in" is set).
 static func _picks_waited(gs, code: String) -> bool:
 	return int((gs.expansion.get(code, {}) as Dictionary).get("first_picks_in", 0)) > 0
 
 
+## "TAS" when `p` is a Tasmanian who falls to the Tasmanian academy this year:
+## from the draft the year before the club enters, for Expansion.ACADEMY_DRAFTS
+## drafts, after the first only while the club has its package. "" otherwise.
 static func academy_club(gs, p: Dictionary) -> String:
 	if str(p.get("state", "")) != "TAS":
 		return ""
@@ -105,10 +109,12 @@ static func academy_club(gs, p: Dictionary) -> String:
 	return "TAS" if has_package(gs, "TAS") or year == first - 1 else ""
 
 
+## True when club `code` has the expansion package and its concessions apply.
 static func has_package(gs, code: String) -> bool:
 	return bool((gs.expansion.get(code, {}) as Dictionary).get("package", false)) and concessions(code)
 
 
+## Club `code`'s expansion record in gs.expansion, created empty the first time it is asked for.
 static func state(gs, code: String) -> Dictionary:
 	if not gs.expansion.has(code):
 		gs.expansion[code] = {"package": concessions(code), "list": [], "approached": [], "targets": [],
@@ -159,6 +165,7 @@ static func week(gs) -> void:
 			approach(gs, code, true)
 
 
+## True when the record shows approaches made in `year`.
 static func _approached(st: Dictionary, year: int) -> bool:
 	for y in st.get("approached", []):
 		if int(y) == year:
@@ -211,6 +218,7 @@ static func approach(gs, code: String, include_coach: bool) -> void:
 	gs.mark_dirty()
 
 
+## Sort order for targets: higher rating first, then younger, then by id.
 static func _better(a: Dictionary, b: Dictionary) -> bool:
 	if int(Rating.ovr(a)) != int(Rating.ovr(b)):
 		return int(Rating.ovr(a)) > int(Rating.ovr(b))
@@ -257,6 +265,9 @@ static func leaves_if_matched(gs, p: Dictionary, club: String, bars: Dictionary)
 	return Contracts.prefers(p, there, here)
 
 
+## True when `p` could be signed away: out of contract after this season, not
+## re-signed, under Expansion.TARGET_MAX_AGE, not retiring, and not delisted by
+## his real club this year.
 static func _available(gs, p: Dictionary) -> bool:
 	return int(p.get("contract_years", 1)) <= 1 and not bool(p.get("resigned", false)) \
 			and float(p.get("age", 25.0)) < Expansion.TARGET_MAX_AGE and not gs.retiring_now(p) \
@@ -408,6 +419,12 @@ static func resolve(gs) -> void:
 	gs.mark_dirty()
 
 
+## Settles one approach `t` for club `code`. He stays when he is gone,
+## unavailable, his club's list is at the minimum, the signings or senior spots
+## are full, his club would keep him, or he would be depth at the new club. A
+## story's man always goes. Otherwise he joins: off his club's list, compensation
+## marked, the release and signing logged, the departure recorded, signed on his
+## terms, and news filed for your club's man or a good one. Sets t["status"].
 static func _settle(gs, code: String, st: Dictionary, t: Dictionary) -> void:
 	var club := str(t["club"])
 	var list: Array = gs.season.lists.get(club, [])
@@ -483,9 +500,10 @@ static func _sign(gs, code: String, p: Dictionary, salary: int, years: int) -> v
 static func draft_picks(gs, n_clubs: int, pool_size: int) -> Array:
 	var comps := []
 	var rounds := clampi(ceili(float(pool_size) / float(maxi(1, n_clubs))), 1, 4)
+	var by_club := _year_picks(gs, int(gs.season_year), n_clubs, rounds)
 	for code in building(gs):
 		ensure_foundation(gs, code)
-		var picks: Array = Expansion.first_draft_picks(code, n_clubs, rounds)
+		var picks: Array = by_club[code]
 		for pick in Expansion.MUST_TRADE_PICKS:
 			forced_trade(gs, code, picks, int(pick))
 		_make_room(gs, code, picks)
@@ -493,16 +511,42 @@ static func draft_picks(gs, n_clubs: int, pool_size: int) -> Array:
 	# As a building club's first picks: its lowest state-league signings make
 	# way so every pick fits, yours included, or a full list passes them all.
 	for code in waiting_picks_clubs(gs, int(gs.season_year)):
-		var picks: Array = Expansion.first_draft_picks(code, n_clubs, rounds)
+		var picks: Array = by_club[code]
 		_make_room(gs, code, picks)
 		comps.append_array(picks)
 	for code in later_draft_clubs(gs, int(gs.season_year)):
-		var picks: Array = Expansion.later_draft_picks(code)
-		forced_trade(gs, code, picks, Expansion.LATER_MUST_TRADE_PICK)
+		var picks: Array = by_club[code]
+		# The pick it must trade is its first extra pick, wherever a new club's
+		# first draft moved it (Expansion.share_draft).
+		var must := Expansion.LATER_MUST_TRADE_PICK
+		for e in picks:
+			if int(e.get("given", -1)) == must:
+				must = int(e["pick"])
+		forced_trade(gs, code, picks, must, Expansion.LATER_MUST_TRADE_PICK)
 		if code != str(gs.my_club):
 			_make_room(gs, code, picks)
 		comps.append_array(picks)
 	return comps
+
+
+## Every new club's extra picks in the draft after `year`'s season, by club:
+## first drafts (building, waiting) and later drafts numbered together, so a
+## club in its first draft keeps its numbers (Expansion.share_draft). Each
+## later-draft entry remembers the number it was given ("given").
+static func _year_picks(gs, year: int, n: int, rounds: int) -> Dictionary:
+	var out := {}
+	var first := []
+	var later := []
+	for code in building(gs) + waiting_picks_clubs(gs, year):
+		out[code] = Expansion.first_draft_picks(code, n, rounds)
+		first.append_array(out[code])
+	for code in later_draft_clubs(gs, year):
+		out[code] = Expansion.later_draft_picks(code)
+		for e in out[code]:
+			e["given"] = int(e["pick"])
+		later.append_array(out[code])
+	Expansion.share_draft(first, later)
+	return out
 
 
 ## The club's lowest-rated state-league signings make way, so every pick it
@@ -516,7 +560,7 @@ static func _make_room(gs, code: String, picks: Array, draft_ahead := true, keep
 	var over := RookieList.draft_size(list) + held - RookieList.senior_spots()
 	if over <= 0:
 		return
-	var state_league := list.filter(func(p): return str(p["id"]).begins_with("FND_"))
+	var state_league := list.filter(func(p): return str(p["id"]).begins_with("FND_") and not RookieList.is_rookie(p))
 	# A real player (a Legacy foundation) makes way last.
 	state_league.sort_custom(func(a, b):
 		var ra := str(a.get("real_name", "")) != ""
@@ -538,6 +582,15 @@ static func _make_room(gs, code: String, picks: Array, draft_ahead := true, keep
 	for p in state_league.slice(0, over):
 		if playing:
 			gs._release(code, p, false, false)
+			continue
+		# A real one (a Legacy foundation man, on the club's real first list) keeps his place
+		# on its rookie list while it has a Category A spot, as a senior spot's overflow:
+		# sent into the draft, Jack Hutchins (Gold Coast 2011, 191 cm, OVR 45) was passed
+		# over twice and aged out of the pool, never listed (nightly 46196543763; director
+		# 2026-11-13: "make sure that no players are missing or prematurely axed").
+		if str(p.get("real_name", "")) != "" and RookieList.in_force() \
+				and RookieList.add_block(list, "A", "", [p]) == "":
+			p["rookie_list"] = "A"
 			continue
 		list.erase(p)
 		if str(p.get("real_name", "")) == "":
@@ -572,16 +625,9 @@ static func picks_ahead(gs, year: int, regular: int, n: int) -> int:
 		return 0
 	var ahead := 0
 	if year == int(gs.season_year):
-		for code in building(gs):
-			for e in Expansion.first_draft_picks(code, n, 4):
-				if int(e["after"]) < regular:
-					ahead += 1
-		for code in later_draft_clubs(gs, year):
-			for e in Expansion.later_draft_picks(code):
-				if int(e["after"]) < regular:
-					ahead += 1
-		for code in waiting_picks_clubs(gs, year):
-			for e in Expansion.first_draft_picks(code, n, 4):
+		var by_club := _year_picks(gs, year, n, 4)
+		for code in by_club:
+			for e in by_club[code]:
 				if int(e["after"]) < regular:
 					ahead += 1
 	elif year == int(gs.season_year) + 1:
@@ -599,21 +645,27 @@ static func seat_guests(gs, draft: Draft) -> void:
 		if not has_package(gs, code):
 			continue
 		var list: Array = list_of(gs, code)
+		# Its senior list, as every other club is seen (GameState._draft_sees_list): a real
+		# foundation man kept on its rookie list (_make_room) frees a senior spot for a pick.
+		var seniors := RookieList.seniors(list)
 		var counts := {"RUCK": 0, "MID": 0, "DEF": 0, "FWD": 0}
 		var pairs := []
-		for p in list:
+		for p in seniors:
 			var r := str(p["role"])
 			if counts.has(r):
 				counts[r] = int(counts[r]) + 1
 			pairs.append([r, str(p.get("role2", ""))])
-		draft.add_guest(code, list.size(), counts, pairs)
+		draft.add_guest(code, RookieList.draft_size(list), counts, pairs)
 
 
 ## A pick that must be traded for a senior player. The club offers it round
 ## the league; each rival puts up the senior player it would
 ## give for that pick by its own valuation (the one it uses in every trade),
 ## and the new club takes the best of them. Never with your club yet.
-static func forced_trade(gs, code: String, picks: Array, pick_no: int) -> void:
+## `given`: the number the pick was given before another new club's first draft
+## moved it (Expansion.share_draft), so a save that traded it under that number
+## never trades it twice.
+static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 0) -> void:
 	var st := state(gs, code)
 	# A save from before these rules made its one trade already.
 	if bool(st.get("traded", false)) and int(gs.season_year) < GameDB.enter_year(code):
@@ -621,7 +673,8 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int) -> void:
 	var done_key := "%d:%d" % [int(gs.season_year), pick_no]
 	if not st.has("traded_picks"):
 		st["traded_picks"] = []
-	if (st["traded_picks"] as Array).has(done_key):
+	if (st["traded_picks"] as Array).has(done_key) \
+			or (given > 0 and (st["traded_picks"] as Array).has("%d:%d" % [int(gs.season_year), given])):
 		return
 	var entry := {}
 	for e in picks:
@@ -760,6 +813,7 @@ static func _signing_salaries(gs, code: String, fa := false) -> int:
 	return total
 
 
+## True for a created club (Club Forge).
 static func _forged(code: String) -> bool:
 	return bool((GameDB.clubs.get(code, {}) as Dictionary).get("custom", false))
 
@@ -821,6 +875,8 @@ static func relief(gs, code: String) -> int:
 	return next + (_relief_in(gs, code, year + 1, true) if _forged(code) else 0)
 
 
+## Club `code`'s sign-on money relief for `year` (free agency's when `fa`): the
+## saved figure, or for a save without one, worked out (none in its first two seasons).
 static func _season_relief(gs, code: String, year: int, fa: bool) -> int:
 	var paid: Dictionary = gs.expansion[code].get("fa_relief" if fa else "relief", {})
 	if not paid.has(str(year)):

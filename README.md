@@ -30,7 +30,8 @@ scripts/state/             GameState (the season you are playing)
 scripts/ui/                the oval animation and every screen
 scenes/                    thin .tscn wrappers - all UI is built in code
 tools/sim_harness.py       ratings mirror (its match half is stale; see its header)
-docs/DESIGN.md             full design + engine docs  <- read this
+docs/DESIGN_BIBLE.md       what the game is (the ultimate truth)  <- read this
+docs/DESIGN.md             full design + engine docs
 ```
 
 ## Career roadmap and research
@@ -39,7 +40,7 @@ docs/DESIGN.md             full design + engine docs  <- read this
 
 The intensive research now contains twenty named comparator sections and 171 cumulative sources (129 new), covering visual football, creative team building, understandable match decisions and coherent careers over decades. **Zero microtransactions; commercialisation is outside the objective. AFCM is not a visual aspiration.**
 
-Read the [visual design research](docs/research/AFL_VISUAL_DESIGN_RESEARCH.md), [agency/team-building research](docs/research/AFL_AGENCY_AND_TEAM_BUILDING_RESEARCH.md), [long-career storytelling research](docs/research/AFL_LONG_CAREER_STORY_RESEARCH.md) and [source ledger](docs/research/AFL_RESEARCH_EVIDENCE_LEDGER.md). Existing roadmap owners are refined. Director review excluded RC-001/002 and accepted RC-003–007 within existing owners; the roadmap records the decisions and gates.
+Read the [visual design research](docs/research/AFL_VISUAL_DESIGN_RESEARCH.md), [agency/team-building research](docs/research/AFL_AGENCY_AND_TEAM_BUILDING_RESEARCH.md), [long-career storytelling research](docs/research/AFL_LONG_CAREER_STORY_RESEARCH.md) and [source ledger](docs/research/AFL_RESEARCH_EVIDENCE_LEDGER.md). Existing owners are refined. Director review excluded RC-001/002 and accepted RC-003–007 within existing owners; Director Bible rule 7.104 records the decisions.
 
 **Accepted future work, not current behaviour:** ARD-M5-016 will offer **Inherit 2026 lists** alongside the existing League redraft. It retains complete end-of-season 2026 club groups before later offseason changes, opens the 2026 National Draft and starts playable football in 2027. Complete rosters, source/pick provenance, a one-time opening handoff and save/Android checks are prerequisites. Research candidates await director selection.
 
@@ -50,7 +51,11 @@ Read the [visual design research](docs/research/AFL_VISUAL_DESIGN_RESEARCH.md), 
 2. Open the editor, click **Import**, select this folder's `project.godot`, **Open**.
 3. Press **F5**.
 
-That's it — there are no addons, no assets to build and no network calls.
+The project uses three checked-in addons (`addons/debug_draw_3d`,
+`addons/openvat_animated`, `addons/sky_3d`). The 3D view also needs the
+MetaHuman and ground files from a private repo: `tools/run_tests.sh` fetches them
+(`tools/epic_assets.sh fetch`, `tools/ground_assets.sh fetch`), which needs read
+access to that repo (docs/EPIC_ASSETS.md, docs/GROUND_ASSETS.md).
 
 **One thing to know about the CSVs.** Godot ships a `.csv` importer that treats
 spreadsheets as translation files. That is not what we want here; `GameDB` reads
@@ -172,11 +177,10 @@ the Coleman in the 60s rather than the 130s). CI fails if a team stat drifts
 past 7% or the spread past 15%.
 
 **Long careers stay balanced.** Training, development and new draftees lift
-the whole league a little every year. Ratings are therefore relative to the
-league: after each off-season every player is shifted so the league mean is
-back where 2026 started (`Prospects.renormalise_league`), keeping everyone's
-position relative to everyone else, while potentials stay put so the elite
-tail survives. `tests/run_balance_tests.gd` simulates three full seasons with
+the whole league a little every year. The summer step takes it back: in
+`Prospects.age_league`, `Growth.summer` removes part of what a player past his
+peak trained above his potential, and a player whose career is over falls.
+`tests/run_balance_tests.gd` simulates three full seasons with
 drafts and fails if the mean or the top-50 drift.
 
 The derived player ratings independently
@@ -265,14 +269,12 @@ hand for anyone the data gets wrong.
 
 ## Position scales
 
-A rating is built from stats, and the stats that drive it (disposals,
-Brownlow votes) are midfield stats. Left alone, the best key defender in 2026
-rated 72 against a 92 midfielder, with the medians level. `Ratings.position_stretch`
-re-anchors each position: its median sits on the midfield median and its 98th
-percentile most of the way to the midfield one, so the elite of every
-position reach the high 80s (Wilkie 88, Treacy and Greene 87, Gawn 88). The
-stretch keeps the order within a position, so team selection and the match
-engine (which rolls attributes, not ratings) are unchanged.
+OVR is worked out from attributes, with each position's own weights
+(`scripts/sim/Rating.gd`, docs/RATING_REBUILD.md). `Rating.stretch` puts every
+position on one scale: OVR = 70 + K x FACTOR x (weighted sum - MU[position]),
+within 25-99, where MU is that position's 2026 average (key forwards climb at
+0.8 of the slope). The scale keeps the order within a position, so team
+selection and the match engine (which rolls attributes, not ratings) are unchanged.
 
 ## Rival clubs
 
@@ -464,14 +466,14 @@ then Export Project. Nothing here needs a native library, so the defaults work.
 **Android / iOS.** Add the export preset, install the matching export templates,
 and point the preset at your debug keystore (Android) or signing identity
 (iOS). The project is already configured for mobile: the renderer is set to
-`mobile`, ETC2/ASTC texture compression is on, and the window uses unrestricted
-sensor orientation (portrait and landscape). `ScreenLayout` uses device density
+`mobile`, ETC2/ASTC texture compression is on, and the window is locked to
+portrait (`window/handheld/orientation=1`). `ScreenLayout` uses device density
 to keep UI units readable instead of shrinking a 1280px canvas onto a phone.
 The draft room reflows on resize and accounts for mobile safe-area insets.
 Touch/mouse emulation is enabled both ways for fingers and cursors.
 
-`export_presets.cfg` is checked in: it holds the Android, Windows Desktop and Web
-presets, with no keystore, password or SDK path in it. Those stay in the editor's
+`export_presets.cfg` is checked in: it holds the Android, Windows Desktop, Web,
+"Android 3D probe" and "Android with 3D" presets, with no keystore, password or SDK path in it. Those stay in the editor's
 settings on each machine.
 
 ## Note
@@ -496,4 +498,4 @@ advice or a substitute for licensing review. See `docs/DESIGN.md` §1.
 
 ### Itch builds (Windows, Android, Web)
 
-`tools/export_builds.sh [windows] [android] [web]` exports into `builds/` with the build label stamped as the Web workflow does. The `Android` preset makes a release APK (arm64-v8a and armeabi-v7a, package `com.gabebartolo.aussierulesdynasties`) signed with the key named in docs/ITCH_BUILDS.md, read from outside the repo; it needs the Android SDK path set in Godot's editor settings. Uploading: docs/ITCH_UPLOAD.md. APK/AAB output and the `builds/` directory are ignored.
+`GO="<the director's exact words>" tools/export_builds.sh [windows] [android] [web]` (the rule_guard hook refuses it without his go) exports into `builds/` with the build label stamped as the Web workflow does. The `Android` preset makes a release APK (arm64-v8a and armeabi-v7a, package `com.gabebartolo.aussierulesdynasties`) signed with the key named in docs/ITCH_BUILDS.md, read from outside the repo; it needs the Android SDK path set in Godot's editor settings. Uploading: docs/ITCH_UPLOAD.md. APK/AAB output and the `builds/` directory are ignored.

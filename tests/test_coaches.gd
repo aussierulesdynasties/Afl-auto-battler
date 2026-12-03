@@ -5,8 +5,16 @@ extends RefCounted
 ## Run through tests/run_coaches_tests.gd.
 
 const Tap := preload("res://tests/tap.gd")
+const Staff := preload("res://tests/screens/staff.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Coaching := preload("res://tests/screens/coaching.gd")
 var failures: Array[String] = []
 var checks := 0
+
+
+## The screen wrappers take the SceneTree; this body is a RefCounted.
+func _tree() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree
 
 ## Every season and draft here is seeded (C15): a clock seed makes a different
 ## league each run.
@@ -292,30 +300,30 @@ func _test_ui() -> void:
 	tree.root.add_child(scene)
 	for i in range(3):
 		await tree.process_frame
-	_check(scene.find_child("StaffRow_SC", true, false) != null
+	_check(Staff.row(_tree(), "SC", scene, true) != null
 			and _text(scene).contains("You") and _text(scene).contains("your calls"),
 			"Your row says you are the senior coach")
-	var row: Button = scene.find_child("StaffRow_FWD", true, false)
+	var row: Button = Staff.row(_tree(), "FWD", scene, true)
 	if row != null:
 		await _press(row, "a coach's row")
 		for i in range(2):
 			await tree.process_frame
-	var sheet := scene.find_child("CoachProfile", true, false)
-	_check(sheet != null and sheet.find_child("CoachSkills", true, false) != null
-			and sheet.find_child("CoachCareer", true, false) != null,
+	var sheet := Staff.profile(_tree(), scene, true)
+	_check(sheet != null and Sheets.coach_skills(_tree(), sheet, true) != null
+			and Sheets.coach_career(_tree(), sheet, true) != null,
 			"Tapping a coach opens his profile: grades and coaching career")
 	scene.call("handle_back")
 	await tree.process_frame
 	await tree.process_frame
-	_check(scene.find_child("CoachProfile", true, false) == null, "Back closes the profile")
-	await _press(scene.find_child("OtherClubs", true, false) as Button, "Other clubs")
+	_check(Staff.profile(_tree(), scene, true) == null, "Back closes the profile")
+	await _press(Staff.other_clubs_button(_tree(), scene, true) as Button, "Other clubs")
 	await tree.process_frame
-	var pick: Button = scene.find_child("StaffClubPick_GEE", true, false)
+	var pick: Button = Staff.club_pick(_tree(), "GEE", scene, true)
 	_check(pick != null, "Another club's staff is one tap away")
 	if pick != null:
 		await _press(pick, "another club's staff")
 		await tree.process_frame
-	_check(_text(scene).contains("Geelong") and scene.find_child("StaffRow_SC", true, false) is Button,
+	_check(_text(scene).contains("Geelong") and Staff.row(_tree(), "SC", scene, true) is Button,
 			"An AI club shows its own senior coach")
 	_check(bool(scene.call("handle_back")) and _text(scene).contains("Carlton"),
 			"Back returns to your own staff first")
@@ -382,12 +390,12 @@ func _test_ui_pc() -> void:
 		var scene: Control = load("res://scenes/StaffScene.tscn").instantiate()
 		tree.root.add_child(scene)
 		await _frames(3)
-		var grid: GridContainer = scene.find_child("StaffGrid", true, false)
+		var grid: GridContainer = Staff.grid(_tree(), scene, true)
 		_check(grid != null and grid.columns == 4 and grid.get_child_count() == Council.SEATS.size(),
 				"PC %s: Staff is four cards across, one per council seat" % tag)
 		var graded: Array = []
 		for job in coach_jobs:
-			var g: Control = scene.find_child("Grades_" + job, true, false)
+			var g: Control = Staff.grades(_tree(), job, scene, true)
 			var t := _text(g) if g != null else ""
 			if g != null and g.is_visible_in_tree() and t.contains("Teaching") and t.contains("Tactics") \
 					and t.contains("Man-management") and t.contains("Fit for this job"):
@@ -396,10 +404,10 @@ func _test_ui_pc() -> void:
 				"PC %s: every coach's card shows his grades and his fit (%d of %d)" % [tag, graded.size(), coach_jobs.size()])
 		var fits := _pc_fits(scene)
 		_check(fits == "", "PC %s: Staff fits the window, nothing scrolls (%s)" % [tag, fits])
-		var row: Button = scene.find_child("StaffRow_" + str(coach_jobs[0]), true, false)
+		var row: Button = Staff.row(_tree(), str(coach_jobs[0]), scene, true)
 		var why: String = await Tap.tap(row) if row != null else "no row"
 		await _frames(2)
-		_check(why == "" and scene.find_child("CoachProfile", true, false) != null,
+		_check(why == "" and Staff.profile(_tree(), scene, true) != null,
 				"PC %s: a finger on a coach's card opens his profile (%s)" % [tag, why])
 		scene.queue_free()
 		await _frames(1)
@@ -409,13 +417,13 @@ func _test_ui_pc() -> void:
 	var ch: Control = load("res://scenes/CoachingScene.tscn").instantiate()
 	tree.root.add_child(ch)
 	await _frames(3)
-	var cols: Control = ch.find_child("CoachingColumns", true, false)
+	var cols: Control = Coaching.columns(_tree(), ch, true)
 	var laid := cols != null and cols.get_child_count() == 3 and str(cols.get_child(0).name) == "HowWePlay" \
-			and cols.get_child(1).find_child("Form", true, false) != null \
-			and cols.get_child(1).find_child("SimOrdersSection", true, false) != null \
-			and cols.get_child(2).find_child("ListAndCap", true, false) != null \
-			and cols.get_child(2).find_child("Staff", true, false) != null
-	_check(laid and ch.find_child("CoachingStages", true, false) == null,
+			and Coaching.form(_tree(), cols.get_child(1), true) != null \
+			and Coaching.sim_orders_section(_tree(), cols.get_child(1), true) != null \
+			and Coaching.list_and_cap(_tree(), cols.get_child(2), true) != null \
+			and Coaching.staff(_tree(), cols.get_child(2), true) != null
+	_check(laid and Coaching.stages(_tree(), ch, true) == null,
 			"PC 1280x720: Coaching is one page: how we play | recent games and the sim | list, cap and staff")
 	var cf := _pc_fits(ch)
 	_check(cf == "", "PC 1280x720: Coaching fits the window, nothing scrolls (%s)" % cf)
@@ -427,24 +435,24 @@ func _test_ui_pc() -> void:
 	ch = load("res://scenes/CoachingScene.tscn").instantiate()
 	tree.root.add_child(ch)
 	await _frames(3)
-	_check(ch.find_child("Stage_play", true, false) != null and ch.find_child("Stage_club", true, false) != null
-			and ch.find_child("HowWePlay", true, false) != null and ch.find_child("Form", true, false) == null,
+	_check(Coaching.stage_tab(_tree(), "play", ch, true) != null and Coaching.stage_tab(_tree(), "club", ch, true) != null
+			and Coaching.how_we_play(_tree(), ch, true) != null and Coaching.form(_tree(), ch, true) == null,
 			"PC 960x540: Coaching opens on How we play, The club beside it")
 	cf = _pc_fits(ch)
 	_check(cf == "", "PC 960x540: the How we play stage fits the window (%s)" % cf)
-	var to_club: Button = ch.find_child("Stage_club", true, false)
+	var to_club: Button = Coaching.stage_tab(_tree(), "club", ch, true)
 	var why_c: String = await Tap.tap(to_club) if to_club != null else "no The club"
 	await _frames(3)
-	_check(why_c == "" and ch.find_child("HowWePlay", true, false) == null
-			and ch.find_child("Form", true, false) != null and ch.find_child("ListAndCap", true, false) != null
-			and ch.find_child("SimOrdersSection", true, false) != null and ch.find_child("OpenStaff", true, false) != null,
+	_check(why_c == "" and Coaching.how_we_play(_tree(), ch, true) == null
+			and Coaching.form(_tree(), ch, true) != null and Coaching.list_and_cap(_tree(), ch, true) != null
+			and Coaching.sim_orders_section(_tree(), ch, true) != null and Coaching.open_staff_button(_tree(), ch, true) != null,
 			"PC 960x540: a finger on The club shows recent games, the list and cap, the sim and Staff (%s)" % why_c)
 	cf = _pc_fits(ch)
 	_check(cf == "", "PC 960x540: The club stage fits the window (%s)" % cf)
-	var to_play: Button = ch.find_child("Stage_play", true, false)
+	var to_play: Button = Coaching.stage_tab(_tree(), "play", ch, true)
 	var why_p: String = await Tap.tap(to_play) if to_play != null else "no How we play"
 	await _frames(3)
-	_check(why_p == "" and ch.find_child("HowWePlay", true, false) != null,
+	_check(why_p == "" and Coaching.how_we_play(_tree(), ch, true) != null,
 			"PC 960x540: a finger on How we play brings it back (%s)" % why_p)
 	ch.queue_free()
 	await _frames(1)
@@ -454,14 +462,14 @@ func _test_ui_pc() -> void:
 	var ps: Control = load("res://scenes/StaffScene.tscn").instantiate()
 	tree.root.add_child(ps)
 	await _frames(3)
-	_check(ps.find_child("StaffGrid", true, false) == null and ps.find_children("Grades_*", "", true, false).is_empty(),
+	_check(Staff.grid(_tree(), ps, true) == null and Staff.all_grades(_tree(), ps, true).is_empty(),
 			"A phone's Staff stays one column of rows, grades in each profile")
 	ps.queue_free()
 	var pc: Control = load("res://scenes/CoachingScene.tscn").instantiate()
 	tree.root.add_child(pc)
 	await _frames(3)
-	_check(pc.find_child("CoachingColumns", true, false) == null and pc.find_child("CoachingStages", true, false) == null
-			and pc.find_child("HowWePlay", true, false) != null and pc.find_child("Form", true, false) != null,
+	_check(Coaching.columns(_tree(), pc, true) == null and Coaching.stages(_tree(), pc, true) == null
+			and Coaching.how_we_play(_tree(), pc, true) != null and Coaching.form(_tree(), pc, true) != null,
 			"A phone's Coaching stays one scrolling column")
 	pc.queue_free()
 	await _frames(1)
@@ -550,16 +558,16 @@ func _test_ui_expiring() -> void:
 	tree.root.add_child(scene)
 	for i in range(3):
 		await tree.process_frame
-	var ends: Label = scene.find_child("ContractEnds_" + job, true, false)
-	var keep: Button = scene.find_child("Resign_" + job, true, false)
+	var ends: Label = Staff.contract_ends(_tree(), job, scene, true)
+	var keep: Button = Staff.resign_button(_tree(), job, scene, true)
 	_check(ends != null and ends.text.begins_with("Contract ends") and keep != null
-			and scene.find_child("Release_" + job, true, false) != null,
+			and Staff.release_button(_tree(), job, scene, true) != null,
 			"An expiring assistant shows his term ending, with Re-sign and Release")
 	if keep != null:
 		await _press(keep, "Re-sign")
 		for i in range(2):
 			await tree.process_frame
-	_check(scene.find_child("ContractEnds_" + job, true, false) == null
+	_check(Staff.contract_ends(_tree(), job, scene, true) == null
 			and int(staff[job]["contract_to"]) > GameState.season_year, "Re-signing him clears it")
 	scene.queue_free()
 	await tree.process_frame
@@ -585,9 +593,9 @@ func _test_ui_promise_fits() -> void:
 	tree.root.add_child(scene)
 	for i in range(4):
 		await tree.process_frame
-	var row: Control = scene.find_child("StaffRow_" + job, true, false)
-	var promise: Control = scene.find_child("Promise_" + job, true, false)
-	var ends: Control = scene.find_child("ContractEnds_" + job, true, false)
+	var row: Control = Staff.row(_tree(), job, scene, true)
+	var promise: Control = Staff.promise(_tree(), job, scene, true)
+	var ends: Control = Staff.contract_ends(_tree(), job, scene, true)
 	_check(row != null and promise != null and ends != null, "The expiring row shows its promise and its term")
 	if row != null and promise != null and ends != null:
 		var box := row.get_global_rect().grow(0.5)
@@ -595,12 +603,12 @@ func _test_ui_promise_fits() -> void:
 			var r := (l as Control).get_global_rect()
 			_check(box.encloses(r), "%s sits inside its row (%s in %s)" % [l.name, r, box])
 		var next_top := INF
-		for other in scene.find_children("StaffRow_*", "Control", true, false):
+		for other in Staff.all_rows(_tree(), scene, true):
 			var t := (other as Control).get_global_rect().position.y
 			if other != row and t > box.position.y:
 				next_top = minf(next_top, t)
 		_check(ends.get_global_rect().end.y <= next_top + 0.5, "The term line stays above the next row")
-	var keep: Button = scene.find_child("Resign_" + job, true, false)
+	var keep: Button = Staff.resign_button(_tree(), job, scene, true)
 	if keep != null:
 		await _press(keep, "Re-sign beside a promise")
 	scene.queue_free()
@@ -628,21 +636,21 @@ func _test_ui_first_staff() -> void:
 	tree.root.add_child(scene)
 	for i in range(3):
 		await tree.process_frame
-	_check(scene.find_child("FirstStaff", true, false) != null and _text(scene).contains("Hire our first staff"),
+	_check(Staff.first_staff(_tree(), scene, true) != null and _text(scene).contains("Hire our first staff"),
 			"The step says what it is: our first staff, before Round 1")
-	var sa := scene.find_child("Vacancy_SA", true, false)
-	_check(sa != null and sa.find_child("Appoint_SA_0", true, false) != null
-			and scene.find_child("Appoint_MID_0", true, false) == null
-			and scene.find_child("Shortlist_MID", true, false) != null,
+	var sa := Staff.vacancy(_tree(), "SA", scene, true)
+	_check(sa != null and Staff.appoint_button(_tree(), "SA", 0, sa, true) != null
+			and Staff.appoint_button(_tree(), "MID", 0, scene, true) == null
+			and Staff.shortlist_button(_tree(), "MID", scene, true) != null,
 			"One shortlist at a time, the senior assistant's first")
 	var sided := true
 	for i in range(4):
-		var row := scene.find_child("Candidate_SA_%d" % i, true, false)
+		var row := Staff.candidate(_tree(), "SA", i, scene, true)
 		_check(row != null, "Shortlist row %d is there" % i)
 		if row == null:
 			continue
 		var t := _text(row)
-		sided = sided and t.contains("Gain:") and t.contains("Cost:") and t.contains("%")
+		sided = sided and t.contains("Gain:") and t.contains("Consequence:") and t.contains("%")
 	_check(sided, "Every candidate states a gain and a cost, with its size")
 	var listed := []
 	for c in GameState.staff_shortlist("SA"):
@@ -651,15 +659,15 @@ func _test_ui_first_staff() -> void:
 	sorted.sort()
 	var shown := []
 	for i in range(4):
-		var who := scene.find_child("Candidate_SA_%d" % i, true, false)
+		var who := Staff.candidate(_tree(), "SA", i, scene, true)
 		if who != null:
 			shown.append((who.find_children("*", "Button", true, false)[0] as Button).text)
 	_check(shown == sorted, "The four are in name order, not the club's ranking (%s)" % str(shown))
 	var wide := 0.0
-	for n in scene.find_children("Candidate_*", "Control", true, false):
+	for n in Staff.candidates(_tree(), scene, true):
 		wide = maxf(wide, (n as Control).get_global_rect().end.x)
 	_check(wide <= 390.0, "Every candidate fits a 390 px phone (%.0f)" % wide)
-	var b: Button = scene.find_child("Appoint_SA_2", true, false)
+	var b: Button = Staff.appoint_button(_tree(), "SA", 2, scene, true)
 	var want: String = str(shown[2]) if shown.size() > 2 else ""
 	if b != null:
 		await _press(b, "Appoint")
@@ -668,13 +676,13 @@ func _test_ui_first_staff() -> void:
 	var hired: Dictionary = GameState.club_staff("PMB").get("SA", {})
 	_check(GameDB.player_display_name(hired) == want and GameState.staff_vacancies.size() == 4,
 			"A tap on Appoint hires the third of the four (%s)" % want)
-	_check(scene.find_child("Appoint_MID_0", true, false) != null,
+	_check(Staff.appoint_button(_tree(), "MID", 0, scene, true) != null,
 			"The next open job's shortlist follows")
-	var dev: Button = scene.find_child("Shortlist_DEV", true, false)
+	var dev: Button = Staff.shortlist_button(_tree(), "DEV", scene, true)
 	if dev != null:
 		await _press(dev, "See the shortlist")
 		await tree.process_frame
-	var auto: Button = scene.find_child("AutoFill_DEV", true, false)
+	var auto: Button = Staff.auto_fill_button(_tree(), "DEV", scene, true)
 	_check(auto != null, "Any open job's shortlist is a tap away")
 	if auto != null:
 		await _press(auto, "Auto-fill")

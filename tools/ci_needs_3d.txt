@@ -1,0 +1,8 @@
+# Suites that need the private Epic/MetaHuman and ground files (docs/EPIC_ASSETS.md, docs/GROUND_ASSETS.md).
+# Only the shards that run one of these fetch the files (tools/ci_shards.py sets matrix "epic"; tests.yml).
+# From a full run with the fetch switched off (run 46876482372, 2026-12-02): a suite that failed or printed SKIP.
+# Suites that open the match screen but pass on its stand-in models stay off (director, 2026-12-02);
+# nightly, capture and ground-shot runs still fetch the files. A new suite that needs them goes here.
+career_ui      # Create a player shows the 3D footballer (assets/oval3d/player_mh.glb)
+ground_seats   # every ground's seats and textures (assets/grounds/)
+orbit          # prints SKIP and checks nothing without Marvel's model

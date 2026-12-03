@@ -10,6 +10,10 @@ const Tap := preload("res://tests/tap.gd")
 const Ran := preload("res://tests/functions_ran.gd")
 const SUITE_SEED := 20261126
 
+## The screens' controls, by name, in one place (tests/screens).
+const Selection := preload("res://tests/screens/selection.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var _gs: Node
 var _db: Node
 var _router: Node
@@ -105,25 +109,25 @@ func _test_profile_relations() -> void:
 	var rel_before: Dictionary = _gs.relations.duplicate(true)
 	var sheet: Control = _sheet_s.open(current_scene, p)
 	await _settle()
-	var block: Control = sheet.find_child("ProfileRelations", true, false)
+	var block: Control = Sheets.profile_relations(self, sheet, true)
 	_check(block != null, "The profile has its relationships block")
-	var words: Label = sheet.find_child("TrustWords", true, false)
+	var words: Label = Sheets.trust_words(self, sheet, true)
 	var shown := int(_view.opinion(_gs.relations, id)["shown"])
 	_check(words != null and words.text.replace(String.chr(0xA0), " ").ends_with(": %d out of 100." % shown),
 			"The opinion line is his whole opinion, live marks included (%s, %d)" % [words.text if words else "-", shown])
-	var why: Button = sheet.find_child("TrustWhy", true, false)
-	var list: Control = sheet.find_child("TrustReasons", true, false)
+	var why: Button = Sheets.trust_why(self, sheet, true)
+	var list: Control = Sheets.trust_reasons(self, sheet, true)
 	var tap: String = await Tap.tap(why) if why != null else "missing"
 	await _settle()
 	_check(tap == "" and list != null and list.visible and why.size.y >= 44, "A real tap on Why opens the breakdown (%s)" % tap)
-	var memory: Control = list.find_child("OpinionMemory", true, false) if list else null
+	var memory: Control = Sheets.opinion_memory(self, list, true) if list else null
 	_check(memory != null and (memory.get_child(1) as Label).text.begins_with("Round 1, "),
 			"What he remembers is listed, with when")
 	if opinion_ready:
-		var fading: Control = list.find_child("OpinionMarks", true, false)
+		var fading: Control = Sheets.opinion_marks(self, list, true)
 		_check(fading != null and _text(fading).contains("Gone ") and _text(fading).contains(": -"),
 				"What fades says its size and the weeks it has left (%s)" % _text(fading))
-		var scars: Control = list.find_child("OpinionScars", true, false)
+		var scars: Control = Sheets.opinion_scars(self, list, true)
 		var marks: Array = _view.opinion(_gs.relations, id)["marks"]
 		var has_scar := marks.any(func(m): return int(m["weeks"]) < 0)
 		_check((scars != null) == has_scar, "Scars get their own list exactly when he carries one")
@@ -132,22 +136,22 @@ func _test_profile_relations() -> void:
 		var all := _text(list).to_lower()
 		_check(not all.contains("modifier"), "No engine words in the breakdown")
 	if _has_script("Temperament"):
-		var tw: Label = sheet.find_child("TemperamentWords", true, false)
+		var tw: Label = Sheets.temperament_words(self, sheet, true)
 		_check(tw != null and tw.text.length() > 3, "His temperament is named (%s)" % (tw.text if tw else "-"))
 	else:
 		print("SKIP: Temperament.gd not in this tree")
 	if _gs.has_method("bond_ties"):
 		var ties: Array = _view.bonds(_gs, id)
-		var bonds: Control = sheet.find_child("ProfileBonds", true, false)
+		var bonds: Control = Sheets.profile_bonds(self, sheet, true)
 		_check((bonds != null) == (not ties.is_empty()), "His bonds are listed exactly when he has some")
 		if not ties.is_empty():
-			var name_l: Label = bonds.get_child(0).find_child("BondName", true, false)
+			var name_l: Label = Sheets.bond_name(self, bonds.get_child(0), true)
 			var bt: String = await Tap.tap(name_l)
 			await _settle()
 			var top: Label = null
 			for c in current_scene.get_children():
 				if c.name.begins_with("PlayerProfile") and c != sheet:
-					top = c.find_child("ProfileName", true, false)
+					top = Sheets.profile_name(self, c, true)
 			_check(bt == "" and top != null and top.text == str(ties[0]["name"]),
 					"A real tap on a mate's name opens his profile (%s, %s)" % [bt, top.text if top else "-"])
 	else:
@@ -166,9 +170,9 @@ func _test_rival_profile() -> void:
 			break
 	var sheet: Control = _sheet_s.open(current_scene, rival)
 	await _settle()
-	_check(sheet.find_child("TrustWords", true, false) == null, "A rival's sheet has no opinion of you")
+	_check(Sheets.trust_words(self, sheet, true) == null, "A rival's sheet has no opinion of you")
 	if _has_script("Temperament"):
-		_check(sheet.find_child("TemperamentWords", true, false) != null, "A rival's temperament is shown")
+		_check(Sheets.temperament_words(self, sheet, true) != null, "A rival's temperament is shown")
 	_close_sheets()
 
 
@@ -189,15 +193,15 @@ func _test_drop_preview() -> void:
 	var rel_before: Dictionary = _gs.relations.duplicate(true)
 	var stand_before = _gs.get("coach_standing")
 	stand_before = (stand_before as Dictionary).duplicate(true) if stand_before is Dictionary else null
-	var strip: Control = scene.find_child("Condition_" + pid, true, false)
+	var strip: Control = Selection.condition_strip(self, pid, scene, true)
 	var tile: Control = strip.get_parent().get_parent() as Control if strip != null else null
 	var tap: String = await Tap.tap(tile) if tile != null else "no tile"
 	await _settle()
-	var prof: Button = scene.find_child("PickedProfile", true, false)
+	var prof: Button = Selection.picked_profile_button(self, scene, true)
 	var tap2: String = (await Tap.tap(prof)) if prof != null else "no Profile"
 	await _settle()
 	_check(tap == "" and tap2 == "", "Real taps on his tile and Profile open him (%s, %s)" % [tap, tap2])
-	var prev: Control = scene.find_child("DropPreview", true, false)
+	var prev: Control = Selection.drop_preview(self, scene, true)
 	_check(prev != null and prev.is_visible_in_tree(), "His profile shows what leaving him out costs")
 	if prev == null:
 		return
@@ -207,11 +211,11 @@ func _test_drop_preview() -> void:
 	_check(state != null and prev.get_index() == state.get_index() + 1, "The cost sits right under how he is now")
 	var cost: Dictionary = _view.drop_preview(_gs, p, _gs.relations, false)
 	if _has_script("Opinion"):
-		var ol: Label = prev.find_child("DropOpinion", true, false)
+		var ol: Label = Selection.drop_opinion(self, prev, true)
 		_check(int(cost["opinion"]) < 0 and ol != null and ol.text.ends_with("%+d." % int(cost["opinion"])),
 				"Being left out costs his opinion of you (%s)" % (ol.text if ol else "-"))
 	if _gs.has_method("bond_fallout"):
-		_check(prev.find_children("DropFallout_*", "", true, false).size() == (cost["fallout"] as Array).size(),
+		_check(Selection.drop_fallouts(self, prev, true).size() == (cost["fallout"] as Array).size(),
 				"Each mate or rival who takes it has a line")
 	var all := _text(prev)
 	_check(not all.to_lower().contains("modifier") and not all.to_lower().contains("best"), "Facts, no verdicts (%s)" % all)
@@ -250,27 +254,27 @@ func _test_preview_is_live() -> void:
 	p["expects_game"] = 12
 	prom.made(_gs, p, "game")
 	scene = current_scene
-	var strip: Control = scene.find_child("Condition_" + pid, true, false)
+	var strip: Control = Selection.condition_strip(self, pid, scene, true)
 	var tile: Control = strip.get_parent().get_parent() as Control if strip != null else null
 	var tap: String = await Tap.tap(tile) if tile != null else "no tile"
 	await _settle()
-	var prof: Button = scene.find_child("PickedProfile", true, false)
+	var prof: Button = Selection.picked_profile_button(self, scene, true)
 	var tap2: String = (await Tap.tap(prof)) if prof != null else "no Profile"
 	await _settle()
 	_check(tap == "" and tap2 == "", "Real taps open his profile (%s, %s)" % [tap, tap2])
-	var prev: Control = scene.find_child("DropPreview", true, false)
+	var prev: Control = Selection.drop_preview(self, scene, true)
 	_check(prev != null, "The preview shows")
 	if prev == null:
 		return
-	var rl: Label = prev.find_child("DropRespect", true, false)
-	_check(rl != null and prev.find_child("DropAuthority", true, false) == null,
+	var rl: Label = Selection.drop_respect(self, prev, true)
+	_check(rl != null and Selection.drop_authority(self, prev, true) == null,
 			"Breaking his game shows a Respect line and no Authority gain (%s)" % _text(prev))
 	var want_r := -1
 	if rl != null:
 		var bits := rl.text.trim_suffix(".").split(" to ")
 		want_r = int(bits[bits.size() - 1])
 	var named := {}
-	for l in prev.find_children("DropFallout_*", "", true, false):
+	for l in Selection.drop_fallouts(self, prev, true):
 		named[str(l.name).trim_prefix("DropFallout_")] = true
 	_check(not named.is_empty(), "His mates are named")
 	_close_sheets()

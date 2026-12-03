@@ -3,6 +3,12 @@ extends RefCounted
 ## every way onto a list, every club, the save, and the screens that say it.
 ## Run through tests/run_team_familiarity_tests.gd.
 
+## The screens' controls, by name, in one place (tests/screens).
+const List := preload("res://tests/screens/list.gd")
+const Offseason := preload("res://tests/screens/offseason.gd")
+const Selection := preload("res://tests/screens/selection.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var failures: Array[String] = []
 var checks := 0
 var root: Window
@@ -295,14 +301,14 @@ func _test_screens() -> void:
 			_check(await Tap.tap(t) == "", "A finger reaches Full list")
 			break
 	await _settle()
-	var row: Button = ls.find_child("Row_" + id, true, false)
-	var tag: Label = row.find_child("RowFamiliarity", true, false) if row != null else null
+	var row: Button = List.row(_tree(), id, ls, true)
+	var tag: Label = List.row_part(_tree(), "RowFamiliarity", row, true) if row != null else null
 	_check(tag != null and tag.text == "Chemistry 70%", "His row on My list reads Chemistry 70%")
 	if row != null:
 		_check(await Tap.tap(row) == "", "A finger's tap on his row reaches it, past the new line")
 		await _settle()
-		var said: Control = ls.find_child("ProfileFamiliarity", true, false)
-		_check(said != null and said.find_child("ProfileFamiliarityCost", true, false).text == "2% off his footy, up 5% a game.", "His profile has his bar and what it costs him")
+		var said: Control = Sheets.profile_familiarity(_tree(), ls, true)
+		_check(said != null and Sheets.profile_familiarity_cost(_tree(), said, true).text == "2% off his footy, up 5% a game.", "His profile has his bar and what it costs him")
 	ls.queue_free()
 	await _settle()
 	TF.clear(p)
@@ -312,23 +318,23 @@ func _test_screens() -> void:
 	var ui: Control = load("res://scenes/SelectionScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var meter: Button = ui.find_child("ChemistryMeter", true, false)
+	var meter: Button = Selection.chemistry_meter(_tree(), ui, true)
 	_check(meter != null and meter.size.y >= 44.0, "The meter is a thumb-sized target above the oval")
 	_check(meter != null and is_equal_approx(float(meter.get_meta("share")), 1.0), "A settled side's meter is full")
-	var fig: Label = meter.find_child("ChemistryFigure", true, false)
+	var fig: Label = Selection.chemistry_figure(_tree(), meter, true)
 	_check(fig != null and fig.text == "100%", "A full bar says 100% in it")
 	var nobody_tap: String = await Tap.tap(meter)
 	_check(nobody_tap == "", "A finger reaches the meter")
 	await _settle()
-	var sheet: Control = ui.find_child("ChemistrySheet", true, false)
-	_check(sheet != null and sheet.find_child("ChemistryNobody", true, false) != null, "A settled side's sheet has nobody on it")
-	_check(sheet != null and sheet.find_child("ChemistryPoints", true, false).text == "0", "It costs a settled side nothing")
+	var sheet: Control = Selection.chemistry_sheet(_tree(), ui, true)
+	_check(sheet != null and Selection.chemistry_part(_tree(), "Nobody", sheet, true) != null, "A settled side's sheet has nobody on it")
+	_check(sheet != null and Selection.chemistry_part(_tree(), "Points", sheet, true).text == "0", "It costs a settled side nothing")
 	_check(ui.handle_back() and ui.get("_chemistry") == null, "Back closes the sheet")
 	await _settle()
 	for q in named.slice(0, 3):
 		TF.arrive_club(q)
 		q["team_fam"] = 70.0
-	ui.find_child("TeamBuilder", true, false).changed.emit("")
+	Selection.builder(_tree(), ui, true).changed.emit("")
 	var at_three := float(meter.get_meta("share"))
 	_check(at_three > 0.95 and at_three < 1.0, "3 men dent the meter by their own form only, live")
 	_check(fig != null and fig.text == "%d%%" % ChemistryMeter.percent(at_three) and fig.text != "100%", "The figure in the bar moves with it, and a bar short of full never says 100%% (%s)" % (fig.text if fig != null else ""))
@@ -337,38 +343,38 @@ func _test_screens() -> void:
 	named[3]["team_fam"] = 70.0
 	TF.arrive_draftee(named[4])
 	named[4]["team_fam"] = 70.0
-	ui.find_child("TeamBuilder", true, false).changed.emit("")
+	Selection.builder(_tree(), ui, true).changed.emit("")
 	_check(float(meter.get_meta("share")) < 0.3, "The 4th man drops the meter, live, without a rebuild")
 	_check(await Tap.tap(meter) == "", "A finger reaches the meter over a side that has dropped")
 	await _settle()
-	sheet = ui.find_child("ChemistrySheet", true, false)
+	sheet = Selection.chemistry_sheet(_tree(), ui, true)
 	_check(sheet != null, "A tap on the meter opens what is acting on the side")
 	if sheet != null:
-		_check(sheet.find_child("ChemistryPoints", true, false).text == "19", "The sheet gives the size this round")
-		_check(int(sheet.find_child("ChemistryPips", true, false).get_meta("men")) == 4, "The sheet draws the men against the 4")
-		_check(sheet.find_child("ChemistryMen", true, false).get_child_count() == 4, "A bar for each man from another club")
-		_check(sheet.find_child("ChemistryDraftees", true, false).get_child_count() == 1, "And each draftee, apart")
-		_check(sheet.find_child("ChemistryFade", true, false) != null, "And the fade over Rounds 1 to 7")
-		_check(await Tap.tap(sheet.find_child("ChemistryClose", true, false)) == "", "A finger reaches Close")
+		_check(Selection.chemistry_part(_tree(), "Points", sheet, true).text == "19", "The sheet gives the size this round")
+		_check(int(Selection.chemistry_part(_tree(), "Pips", sheet, true).get_meta("men")) == 4, "The sheet draws the men against the 4")
+		_check(Selection.chemistry_part(_tree(), "Men", sheet, true).get_child_count() == 4, "A bar for each man from another club")
+		_check(Selection.chemistry_part(_tree(), "Draftees", sheet, true).get_child_count() == 1, "And each draftee, apart")
+		_check(Selection.chemistry_part(_tree(), "Fade", sheet, true) != null, "And the fade over Rounds 1 to 7")
+		_check(await Tap.tap(Selection.chemistry_part(_tree(), "Close", sheet, true)) == "", "A finger reaches Close")
 		await _settle()
 		_check(not is_instance_valid(sheet), "Close closes it")
 	# Part way down the fade (men at 82): the figure is the lit column's (bug-bash 8).
 	for q in named.slice(0, 4):
 		q["team_fam"] = 82.0
-	ui.find_child("TeamBuilder", true, false).changed.emit("")
+	Selection.builder(_tree(), ui, true).changed.emit("")
 	_check(await Tap.tap(meter) == "", "A finger reaches the meter part way down the fade")
 	await _settle()
-	sheet = ui.find_child("ChemistrySheet", true, false)
+	sheet = Selection.chemistry_sheet(_tree(), ui, true)
 	if sheet != null:
-		var step := int(sheet.find_child("ChemistryFade", true, false).get_meta("step", -1))
-		var shown: String = sheet.find_child("ChemistryPoints", true, false).text
+		var step := int(Selection.chemistry_part(_tree(), "Fade", sheet, true).get_meta("step", -1))
+		var shown: String = Selection.chemistry_part(_tree(), "Points", sheet, true).text
 		_check(step >= 0 and shown == str(TF.fade_points()[step]),
 				"The sheet's points (%s) are the lit Round %d's" % [shown, step + 1])
-		_check(await Tap.tap(sheet.find_child("ChemistryClose", true, false)) == "", "A finger reaches Close again")
+		_check(await Tap.tap(Selection.chemistry_part(_tree(), "Close", sheet, true)) == "", "A finger reaches Close again")
 		await _settle()
 	for q in named.slice(0, 4):
 		q["team_fam"] = 70.0
-	ui.find_child("TeamBuilder", true, false).changed.emit("")
+	Selection.builder(_tree(), ui, true).changed.emit("")
 	_check(TF.fade_points() == [19, 16, 13, 10, 6, 3, 0], "The drawn fade is the straight line from 19 to 0")
 	_check(TF.fade_step(GameState.familiarity_side()) == 0, "This side is lit at Round 1")
 	_check(TF.signing_line().contains("4 or more in a side: about 19 points worse"), "The signing line says the count in digits")
@@ -385,13 +391,18 @@ func _test_screens() -> void:
 	root.add_child(trade)
 	off.call("_trade", trade)
 	await _settle()
-	_check(trade.find_child("TradeFamiliarity", true, false) != null, "The trade screen says what a man traded in costs")
+	_check(Offseason.trade_familiarity(_tree(), trade, true) != null, "The trade screen says what a man traded in costs")
 	var agents := VBoxContainer.new()
 	root.add_child(agents)
 	off.call("_agents", agents)
 	await _settle()
-	_check(agents.find_child("AgentsFamiliarity", true, false) != null, "So does free agency")
+	_check(Offseason.agents_familiarity(_tree(), agents, true) != null, "So does free agency")
 	trade.queue_free()
 	agents.queue_free()
 	off.free()
 	await _settle()
+
+
+## The scene tree the screens' getters look in.
+func _tree() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree

@@ -265,7 +265,7 @@ func _test_engine_kept_per_match() -> void:
 				and fresh._a(other, key) == fresh._a_fresh(other, key) * fresh.fit(other),
 				"Each line's copy reads %s with its own line's cut" % key)
 		differs = differs or fresh._a_fresh(man, key) != fresh._a_fresh(other, key)
-	_check(differs, "The two lines' cuts differ for at least one of those attributes")
+	_check(not differs, "No line cuts any of those attributes (no out-of-position cut, #2344 30 Nov)")
 
 
 func _test_tagger() -> void:
@@ -523,7 +523,9 @@ func _test_identities() -> void:
 	for n in ["Harris Andrews", "Sam De Koning", "Jake Lever"]:
 		_check(lab.call(n) == "Key defender", "%s is a key defender (%s)" % [n, lab.call(n)])
 	_check(lab.call("Gryan Miers") == "Small forward", "Gryan Miers is a small forward (%s)" % lab.call("Gryan Miers"))
-	for n in ["Harvey Langford", "Xavier Duursma", "Ed Langdon"]:
+	# Ed Langdon left this list on 1 Dec 2026: his attributes make him a
+	# General Defender (roles from attributes, #2344).
+	for n in ["Harvey Langford", "Xavier Duursma"]:
 		_check(lab.call(n) == "Wing", "%s is a wing (%s)" % [n, lab.call(n)])
 	for n in ["Clayton Oliver", "Patrick Cripps"]:
 		_check(lab.call(n) == "Inside midfielder", "%s is an inside midfielder (%s)" % [n, lab.call(n)])
@@ -556,9 +558,9 @@ func _test_listed_second_positions() -> void:
 	for n in ["Joe Richards", "Connor Macdonald", "Murphy Reid", "Gryan Miers"]:
 		_check(tag.call(n) == "FWD", "%s is a forward, with no second line CD rated him in (%s)" % [n, tag.call(n)])
 	for n in ["Beau McCreery", "Milan Murdock", "Jack Ginnivan", "Kade Chandler", "Max King",
-			"Colby McKercher", "Chris Scerri", "Todd Marshall"]:
+			"Colby McKercher", "Todd Marshall", "Toby Greene"]:
 		_check(tag.call(n).begins_with("FWD"), "%s is a forward (%s)" % [n, tag.call(n)])
-	_check(tag.call("Toby Greene") == "MID/FWD", "Toby Greene (Mid-Forward) is a midfielder who plays forward too (%s)" % tag.call("Toby Greene"))
+	_check(tag.call("Chris Scerri") == "MID/FWD", "Chris Scerri (Mid/Fwd from his attributes, 1 Dec) is a midfielder who plays forward too (%s)" % tag.call("Chris Scerri"))
 	for n in ["Zac Williams", "Liam Baker", "Jhye Clark", "Sam De Koning"]:
 		_check(tag.call(n).begins_with("DEF"), "%s is a defender (%s)" % [n, tag.call(n)])
 	# His line is his AFL position's (docs/RATING_REBUILD.md §2, Lines).
@@ -573,7 +575,8 @@ func _test_listed_second_positions() -> void:
 		var listed := str(p.get("real_pos", ""))
 		if listed == "FWD" or listed == "DEF":
 			ld += 1
-			if str(p["role"]) != listed and str(p["role"]) != "RUCK":
+			# A Mid/Fwd (roles from attributes, #2344 1 Dec) plays both lines.
+			if str(p["role"]) != listed and str(p["role"]) != "RUCK" and not Rating.natural_lines(Rating.apos_of(p)).has(listed):
 				misread += "%s (%s reads %s) " % [p.get("real_name", ""), listed, p["role"]]
 	_check(ld >= 400, "The 2026 lists name their forwards and defenders (%d)" % ld)
 	_check(misread == "", "Every listed forward and defender plays his listed line: %s" % misread)
@@ -825,6 +828,8 @@ func _test_top_attributes() -> void:
 	_check(PlayerProfile.top_attributes(weakest).size() == 3,
 			"The lowest-rated player in the league still gets three (OVR %d)" % int(Rating.ovr(weakest, 0)))
 	var tied := _mid("T1", 50, 50, 50, 50)
+	for k in tied["attr"]:
+		tied["attr"][k] = 50
 	var order := []
 	for t in PlayerProfile.top_attributes(tied):
 		order.append(str(t["key"]))

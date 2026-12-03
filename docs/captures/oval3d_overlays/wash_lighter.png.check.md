@@ -1,4 +1,4 @@
-# wash_lighter.png self-check (row 197, press wash at half strength in 3D)
+# [wash_lighter.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/oval3d_overlays/wash_lighter.png) self-check (row 197, press wash at half strength in 3D)
 
 ## Objects
 - wash strength: PASS - right is half the left's alpha (0.15 vs 0.30); a pixel in the wash went (184,147,214) to (132,158,158)

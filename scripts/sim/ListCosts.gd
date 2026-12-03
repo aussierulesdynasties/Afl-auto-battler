@@ -6,31 +6,48 @@ extends RefCounted
 ## Every club pays them by the same rules: a rival that re-signs a player under
 ## his ask stings him just as you do.
 
+## The full haggle sting (ListStings).
 const HAGGLE_STING := ListStings.HAGGLE_STING
+## The share of a released contract left on the cap (ListStings).
 const RELEASE_DEAD_SHARE := ListStings.RELEASE_DEAD_SHARE
+## The chance a veteran agrees to one more season (ListStings).
 const ASK_AGAIN_YES := ListStings.ASK_AGAIN_YES
+## A veteran's fatigue multiplier for the extra season (ListStings).
 const OLD_LEGS := ListStings.OLD_LEGS
 
+## Haggle upside.
 const HAGGLE_GAIN := "you save %s a season, %s under his ask"
+## Haggle downside at his floor or below.
 const HAGGLE_COST := "if he signs, his morale is %s lower all season"
 ## Above his floor the sting is a share of the full one: the gate says both.
 const HAGGLE_COST_PART := "if he signs, his morale is %s lower all season (%s at his lowest, %s)"
+## Upside of an offer under his floor.
 const HAGGLE_SHORT_GAIN := "none: he won't sign for under %s"
+## Downside of an offer under his floor.
 const HAGGLE_SHORT_COST := "it uses 1 of your %d offers left"
+## Downside of an insulting offer.
 const HAGGLE_INSULT_COST := "he's insulted: it uses %d of your %d offers left and his morale drops %s"
+## Release upside.
 const RELEASE_GAIN := "a list spot, and %s a season off our books"
+## Release downside with contract left.
 const RELEASE_COST := "%s of his remaining contract (%s) stays on your cap next season"
+## Release downside with his contract up.
 const RELEASE_COST_NONE := "nothing stays on your cap: his contract is up"
+## Ask-again upside.
 const ASK_GAIN := "%s chance he says yes and plays one more season"
+## Ask-again upside when he won't say yes.
 const ASK_GAIN_NONE := "0%% chance he says yes (%s)"
+## Ask-again downside.
 const ASK_COST := "if he says yes, his legs are %s down all season (he tires %s faster) and you can't release him until next off-season"
 ## Release refused for a man talked round this off-season.
 const HELD_REASON := "%s said he'd go around again for you: he can't be released until next off-season."
 ## Under his card, in place of Release.
 const HELD_LINE := "He said he'd go around again: you can't release him until next off-season."
+## Ask-again downside when he won't say yes.
 const ASK_COST_NONE := "none: he retires either way"
 
 
+## share as a whole percentage, sign dropped.
 static func _pct(share: float) -> String:
 	return "%d%%" % roundi(absf(share) * 100.0)
 
@@ -67,6 +84,7 @@ static func dead_money(p: Dictionary) -> int:
 	return int(round(float(p.get("salary", 0)) * seasons_left(p) * RELEASE_DEAD_SHARE))
 
 
+## The release gate's [upside, downside] lines.
 static func release_lines(p: Dictionary) -> Array:
 	var g := GateOdds.gain(RELEASE_GAIN % Contracts.money(int(p.get("salary", 0))))
 	var dead := dead_money(p)

@@ -15,6 +15,7 @@ extends RefCounted
 const BASE_CHANCE := 0.042
 ## [weeks_min, weeks_max, share]: mostly short, the odd season-ender.
 const SEVERITY := [[1, 1, 0.42], [2, 2, 0.24], [3, 4, 0.19], [5, 8, 0.12], [9, 16, 0.03]]
+## The injury kinds drawn from, equally likely.
 const KINDS := ["hamstring", "ankle", "knee", "shoulder", "calf", "concussion",
 		"groin", "quad", "hip", "foot", "back", "hand"]
 ## Concussion protocols: a diagnosed concussion keeps a player out of at
@@ -31,6 +32,7 @@ const WORDING := {"hamstring": "a hamstring strain", "ankle": "a sprained ankle"
 		"hand": "a hand injury"}
 
 
+## The injury as a phrase: the set wording where there is one, else "a"/"an" plus the kind and "injury"; "an injury" for none.
 static func wording(kind: String) -> String:
 	if WORDING.has(kind):
 		return str(WORDING[kind])
@@ -140,6 +142,7 @@ static func concussion_text(p: Dictionary) -> String:
 	return "Concussion — %d match%s" % [w, "" if w == 1 else "es"]
 
 
+## Clears every injury on every list.
 static func heal_all(lists: Dictionary) -> void:
 	for code in lists:
 		for p in lists[code]:
@@ -147,6 +150,7 @@ static func heal_all(lists: Dictionary) -> void:
 			p.erase("injury_kind")
 
 
+## The players on the list still injured.
 static func injured(list: Array) -> Array:
 	var out := []
 	for p in list:
@@ -155,6 +159,7 @@ static func injured(list: Array) -> Array:
 	return out
 
 
+## Weeks out, drawn from the SEVERITY bands by their shares.
 static func _severity(rng: RandomNumberGenerator) -> int:
 	var roll := rng.randf()
 	var acc := 0.0

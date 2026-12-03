@@ -17,8 +17,11 @@ const TURN := 12
 ## Past this many points the match is decided, and a run or a lead worn down is not news
 ## (a run of LONG_RUN goals is, whatever the margin).
 const CLOSE := 30
+## A run of this many goals is worth saying whatever the margin.
 const LONG_RUN := 6
+## Quarter names. Note: nothing reads this; _quarter_word holds its own list (F-021).
 const ORDINALS := ["first", "second", "third", "fourth"]
+## The three breaks, in order, as break_line names them.
 const BREAK_WORDS := ["quarter time", "half time", "three-quarter time"]
 
 
@@ -150,6 +153,8 @@ static func turning_quarter(res: Dictionary, me: int) -> Dictionary:
 	return out
 
 
+## Quarter `q` (1-4) as a word: "first", "second", "third", "last". A number
+## outside 1-4 is clamped to the nearest.
 static func _quarter_word(q: int) -> String:
 	return ["first", "second", "third", "last"][clampi(q - 1, 0, 3)]
 

@@ -1,5 +1,5 @@
 extends RefCounted
-## Lever-truth audit follow-ups (docs/research/LEVER_TRUTH_AUDIT.md). Paired
+## Lever-truth audit follow-ups (docs/archive/research/LEVER_TRUTH_AUDIT.md). Paired
 ## like levers_pair_impl: the same matches and seeds played twice, the home
 ## side's baseline (Balanced, Stay composed, no loose defender) against one
 ## call changed. Measurement only: no rule changes.

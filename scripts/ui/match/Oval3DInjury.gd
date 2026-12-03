@@ -11,6 +11,7 @@ extends RefCounted
 ## in the repo). Clip time runs on the 3D picture's own clock (Oval3D.sync's dt), as every clip does;
 ## the stages run on the director's (MatchDirector.down_s), as his token does.
 
+## The baked injury clips (Mixamo motion on our rig); without the file no injury is drawn.
 const CLIPS_GLB := "res://assets/oval3d/injury_clips.glb"
 ## What each kind of injury plays: the fall (from a run or a contest), and the get-up. A kind not
 ## here plays "soft"; "lie" is the loop he lies hurt in once the fall is over (a knee: on his back,
@@ -34,14 +35,18 @@ const PLAN := {
 ## right: one cycle made together on our rig, tools/oval3d/injury/bake_helped_off.py).
 const WALK := {"shoulder": "injured_arm_walk", "hand": "injured_arm_walk", "concussion": "crew_walk",
 		"knee": "helped_off", "ankle": "helped_off", "foot": "helped_off"}
+## The helped-off walk, which needs both trainers' clips (HELPERS) or falls back to WALK_DEFAULT.
 const HELPED := "helped_off"
+## The trainers' halves of the helped-off cycle: the one on his left, then on his right.
 const HELPERS := ["helped_off_l", "helped_off_r"]
 ## Where the two trainers walk in his frame (as the cycle was made): beside him and a little ahead,
 ## so his arms reach over their shoulders behind their necks.
 const HELP_GAP := 0.5
+## How far ahead of him (m) they walk.
 const HELP_AHEAD := 0.24
 ## m/s (picture) a trainer closes on his place beside him when the help-off starts.
 const HELP_CLOSE := 0.8
+## The walk off for any kind not in WALK, or when its own clip is missing.
 const WALK_DEFAULT := "injured_walk"
 ## Clips that loop (the rest play once and hold their last pose).
 const LOOPS := ["writhing", "injured_walk", "injured_arm_walk", "kneeling", "fallen_idle", "injured_idle",
@@ -58,6 +63,7 @@ const UP_MAX := 4.0
 ## The trainers: how soon after he goes down they set off (director seconds), how far beside him
 ## they stand and walk.
 const REACT := MatchDirector.TRAINER_REACT
+## How far beside him (m) a trainer stands and walks.
 const BESIDE := 0.85
 ## m from his body's line a trainer kneels at while he is down (beside his hips, never on him).
 const KNEEL_OFF := 0.7
@@ -67,14 +73,23 @@ const TRAINERS := 2
 ## m he walks past the gate before he is out of the picture (behind the bench).
 const PAST_GATE := 4.0
 
+## The 3D match this draws on.
 var oval: Oval3D
+## Each hurt man being drawn: {pid, kind, side, slot, p, stage, ct, t0, yaw, off, trainers, ...}.
+## Note: the comment's "how" is never set; each scene also carries clip, down and "seen" (F-038).
+## Note: a scene's "seen" is set false by _begin and read nowhere (F-037).
 var scenes: Array = []        # {pid, kind, how, side, slot, p, stage, ct, t0, yaw, off, trainers}
+## Clip name to Animation, on the figures' skeleton path.
 var _clips := {}              # clip name -> Animation (on the figures' skeleton path)
+## Clip name to its length (s).
 var _len := {}                # clip name -> length
+## "a>b" to the time in clip b whose pose best matches clip a's end (_entry_t).
 var _entry := {}              # "a>b" -> clip time of b whose pose best matches a's end
+## Whether any clip loaded; with none, step does nothing.
 var _have := false
 
 
+## Draws on p_oval.
 func _init(p_oval: Oval3D) -> void:
 	oval = p_oval
 
@@ -130,6 +145,7 @@ func _in_place(a: Animation) -> void:
 		return
 
 
+## Whether clip name loaded.
 func has(name: String) -> bool:
 	return _clips.has(name)
 
@@ -142,10 +158,13 @@ func owns(i: int) -> bool:
 	return false
 
 
+## What kind plays (PLAN), "soft" for a kind not listed.
 func _kind_plan(kind: String) -> Dictionary:
 	return PLAN.get(kind, PLAN["soft"])
 
 
+## The walk off for kind: its own (WALK), WALK_DEFAULT when that is missing or the helped-off walk
+## lacks its trainers' clips, "" when even that is missing.
 func _walk_clip(kind: String) -> String:
 	var w := str(WALK.get(kind, WALK_DEFAULT))
 	if w == HELPED and not (HELPERS[0] in _clips and HELPERS[1] in _clips):
@@ -174,6 +193,7 @@ func step(dt: float) -> void:
 		_step_scene(s, dt)
 
 
+## The scene drawing slot i's figure, {} for none.
 func _scene_of_slot(i: int) -> Dictionary:
 	for s in scenes:
 		if int(s["slot"]) == i:
@@ -181,6 +201,7 @@ func _scene_of_slot(i: int) -> Dictionary:
 	return {}
 
 
+## The scene for player pid, {} for none.
 func _scene_of_pid(pid: String) -> Dictionary:
 	for s in scenes:
 		if str(s["pid"]) == pid:
@@ -188,6 +209,8 @@ func _scene_of_pid(pid: String) -> Dictionary:
 	return {}
 
 
+## Starts slot i's hurt man (r, the director's record) on his fall, out of any run or scoop clip,
+## and sends out his trainers: two when the kind waits for them, else one.
 func _begin(i: int, r: Dictionary) -> void:
 	var p: Dictionary = oval.players[i]
 	var kind := str(r["kind"])
@@ -226,6 +249,9 @@ func hand_off(i: int, p: Dictionary) -> bool:
 	return true
 
 
+## A frame of scene s: its stage (fall, lie, up, walk) on the director's clock, the clip and its
+## rate, his place on the walk (his token, or past the gate once replaced, ending there), the blend
+## from the last clip, his ring and his trainers.
 func _step_scene(s: Dictionary, dt: float) -> void:
 	var d: MatchDirector = oval.director
 	var p: Dictionary = s["p"]
@@ -419,6 +445,7 @@ func _entry_t(a: String, b: String) -> float:
 	return best
 
 
+## Clip a's rotation track index for each of these bones it has.
 func _rot_tracks(a: Animation, bones: Array) -> Dictionary:
 	var out := {}
 	for k in range(a.get_track_count()):
@@ -430,6 +457,7 @@ func _rot_tracks(a: Animation, bones: Array) -> Dictionary:
 	return out
 
 
+## Each walk loop's measured m/s (_walk_speed).
 var _walk_speeds := {}
 
 
@@ -447,6 +475,7 @@ func _past_gate() -> Vector2:
 	return g + g.normalized() * PAST_GATE
 
 
+## Scene s is over: his ring back under him, the spare figure returned, his trainers released.
 func _end(s: Dictionary) -> void:
 	((s["p"] as Dictionary)["ring"] as Node3D).position = Vector3(0.0, 0.03, 0.0)
 	oval.return_spare(int(s["side"]), s["p"])

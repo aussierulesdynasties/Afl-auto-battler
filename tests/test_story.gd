@@ -266,6 +266,7 @@ const COST_WORDS := {
 	"morale": "(?i)morale", "board": "(?i)board confidence", "trust": "opinion of you (down (about )?[0-9]+|falls [0-9]+|slips a little)",
 	"rest": "misses", "heavy_legs": "Heavy legs", "sore": "chance he is injured", "expects_game": "expects a game",
 	"start_backing": "expects to be picked", "back_kid": "is promised the next", "promise": "is promised a (senior|new|future)", "rival": "become rivals", "promise_win": "Lose or draw and", "extend_early": "Locked in", "captaincy_swap": "mid-season",
+	"xp": "(?i)loses [0-9]+ development",
 	"rush_back": "hurt again", "slow_start": "slowly", "loss_sting": "also falls", "role_trial": "away from his usual spot", "on_record": "on the record",
 	"culture": "(Standards|Togetherness|Ambition) down [0-9]+%", "running": "less running", "forgo_xp": "Slower growth",
 	"new_club_keep": "against our cap", "new_club_go": "when this season ends", "dev_promise": "expects his next three games",
@@ -374,6 +375,10 @@ func _stakes_in(effects: Array) -> Array:
 				gains.append(op)
 			elif d < 0 and not costs.has(op):
 				costs.append(op)
+		elif op == "xp" and d < 0:
+			# A missed session: development taken away (the sponsor shoot).
+			if not costs.has(op):
+				costs.append(op)
 		elif op in ["xp", "fresh", "drill", "promise_win", "extend_early", "new_club_keep"] and not gains.has(op):
 			gains.append(op)
 		if op in ["rest", "heavy_legs", "sore", "expects_game", "start_backing", "back_kid", "promise_win", "extend_early", "new_club_keep", "new_club_go"] and not costs.has(op):
@@ -392,7 +397,7 @@ func _stakes_problems(effects: Array, lines: PackedStringArray) -> Array:
 		if l.begins_with("Gain: "):
 			gain_line = l
 			order.append("gain")
-		elif l.begins_with("Cost: "):
+		elif l.begins_with("Consequence: "):
 			cost_line = l
 			order.append("cost")
 		elif l.begins_with("As it stands the group"):
@@ -463,10 +468,10 @@ func _test_choice_stakes_are_stated() -> void:
 	_check(_stakes_problems(heavy, good).is_empty(), "The check passes the true lines for a gain and a cost")
 	_check(not _stakes_problems(heavy, PackedStringArray([good[1]])).is_empty(), "The check catches a gain left out")
 	_check(not _stakes_problems(heavy, PackedStringArray([good[0]])).is_empty(), "The check catches a cost left out")
-	_check(not _stakes_problems(heavy, PackedStringArray(["Gain: Heavy legs on game day.", "Cost: Some extra development."])).is_empty(), "The check catches a gain and a cost on the wrong lines")
+	_check(not _stakes_problems(heavy, PackedStringArray(["Gain: Heavy legs on game day.", "Consequence: Some extra development."])).is_empty(), "The check catches a gain and a cost on the wrong lines")
 	_check(not _stakes_problems([{"op": "morale", "d": -5}], PackedStringArray([])).is_empty(), "The check catches a morale drop with no line")
-	_check(not _stakes_problems([{"op": "morale", "d": 5}], PackedStringArray(["Gain: His morale goes up.", "Cost: He misses this week's game."])).is_empty(), "The check catches a cost the effects lack")
-	_check(not _stakes_problems([{"op": "sore"}], PackedStringArray(["Cost: He breaks down: {sore_odds} chance."])).is_empty(), "The check catches an unfilled brace")
+	_check(not _stakes_problems([{"op": "morale", "d": 5}], PackedStringArray(["Gain: His morale goes up.", "Consequence: He misses this week's game."])).is_empty(), "The check catches a cost the effects lack")
+	_check(not _stakes_problems([{"op": "sore"}], PackedStringArray(["Consequence: He breaks down: {sore_odds} chance."])).is_empty(), "The check catches an unfilled brace")
 	_check(not _stakes_problems([{"op": "flag"}], PackedStringArray(["Gain: His morale goes up."])).is_empty(), "The check catches a line on a choice that does nothing")
 	_check(not _stakes_problems(heavy, PackedStringArray([good[1], good[0]])).is_empty(), "The check catches costs before gains")
 	# Every effect line names the thing that moves; no mood word stands in for it.
@@ -1737,11 +1742,17 @@ func _test_leadership() -> void:
 	veteran["career"]["games"] = 300
 	veteran["age"] = 31.0
 	_check(Leadership.of(veteran) > Leadership.of(twin), "More games and years raise it")
+	# A captain whose rating without the role, plus the bonus, stays under the
+	# ceiling, so the clamp can't hide the bonus (since Leadership DNA counts,
+	# #2372, Bontempelli reaches it: 90 + 16 clamps to 99).
 	var real_cap: Dictionary = {}
 	for p in everyone:
 		if Leadership.role_2026(p) == "captain":
-			real_cap = p
-			break
+			var plain := (p as Dictionary).duplicate(true)
+			plain["real_name"] = "Not A Captain"
+			if Leadership.of(plain) + int(Leadership.ROLE_BONUS["captain"]) <= Leadership.CEILING:
+				real_cap = p
+				break
 	_check(not real_cap.is_empty(), "A real captain is found in the pool")
 	if not real_cap.is_empty():
 		var same := (real_cap as Dictionary).duplicate(true)
@@ -2854,9 +2865,9 @@ func _test_culture_runs_once() -> void:
 
 # --- A result that names players (the time trial) --------------------------------
 
-func _by_durability(a: Dictionary, b: Dictionary) -> bool:
-	var da := int(a["attr"]["durability"])
-	var db := int(b["attr"]["durability"])
+func _by_endurance(a: Dictionary, b: Dictionary) -> bool:
+	var da := int(a["attr"]["endurance"])
+	var db := int(b["attr"]["endurance"])
 	return da > db or (da == db and str(a["id"]) < str(b["id"]))
 
 
@@ -2892,7 +2903,7 @@ func _test_time_trial_names() -> void:
 	var injured: Dictionary = list[0]
 	injured["injury_weeks"] = 3
 	var avail := list.filter(func(q): return int(q.get("injury_weeks", 0)) <= 0)
-	avail.sort_custom(_by_durability)
+	avail.sort_custom(_by_endurance)
 	var morale_before := ClubLife.morale(avail[10])
 	var card := GameState.story_card("training_time_trial")
 	var want := "Best over the two k: %s. Off the pace: %s." % [
@@ -3065,11 +3076,16 @@ func _test_every_choice_has_both_sides() -> void:
 	_check(deck.size() >= 130 and ids.has("intl_homesick") and ids.has("bond_away_camp"),
 			"The check sees the whole deck, the international and bonding cards included (%d cards)" % deck.size())
 	var view := FileAccess.get_file_as_string("res://scripts/ui/EventCardView.gd")
-	_check(view.contains("StoryEngine.stakes_lines(") and not view.contains("card_lines("),
-			"The card on screen prints stakes_lines, the lines this check reads")
+	# Row 167: the card shows chips (StoryEngine.stakes_chips), each chip's sentence
+	# in stakes_lines' words; the loop below checks the two agree on both sides.
+	_check(view.contains("StoryEngine.stakes_chips(") and not view.contains("card_lines("),
+			"The card on screen prints stakes_chips, whose sides this check reads")
 	var short := []
 	var spared := []
 	var nothing := []
+	var sides_differ := []
+	var unknown := []
+	var chips_n := 0
 	var n := 0
 	for t in deck:
 		var subj := str((t["subject"] as Dictionary).get("kind", ""))
@@ -3087,6 +3103,20 @@ func _test_every_choice_has_both_sides() -> void:
 			var screen := StoryEngine.stakes_lines(o.get("effects", []), card.get("facts", {}))
 			var g := _has_mark(screen, StoryEngine.GAIN_MARK)
 			var c := _has_mark(screen, StoryEngine.COST_MARK)
+			# The chips the coach sees carry the same two sides, each chip with a
+			# known icon and its own sentence behind the tap.
+			var chips := StoryEngine.stakes_chips(o.get("effects", []), card.get("facts", {}))
+			var cg := chips.any(func(x): return str(x["kind"]) == "gain")
+			var cc := chips.any(func(x): return str(x["kind"]) == "cost")
+			if cg != g or cc != c:
+				sides_differ.append(key)
+			for x in chips:
+				chips_n += 1
+				if str(x["what"]) == "other" or str(x["text"]).strip_edges() == "" or str(x["text"]).contains("{"):
+					unknown.append("%s %s" % [key, x["what"]])
+				# A bare zero ("0", "0%") reads as a broken chip; a chip says what is owed or moved.
+				if str(x["fig"]).trim_prefix("+").trim_prefix("−").trim_suffix("%") == "0":
+					unknown.append("%s %s %s" % [key, x["what"], x["fig"]])
 			if g and c:
 				continue
 			# A bonding card's small choice is a gain alone (rule 69a: "a small
@@ -3105,6 +3135,10 @@ func _test_every_choice_has_both_sides() -> void:
 	_check(n >= 280 and both == n, "%d of %d choices show a gain and a cost on screen" % [both, n])
 	_check(nothing.is_empty(), "Every choice has a lasting effect, not only a story flag (%s)"
 			% ", ".join(PackedStringArray(nothing)))
+	_check(sides_differ.is_empty(), "Every choice's chips show the same Gain and Cost sides as its lines (%s)"
+			% ", ".join(PackedStringArray(sides_differ)))
+	_check(chips_n >= n and unknown.is_empty(), "Every one of %d chips has a known icon, a filled sentence and no bare zero (%s)"
+			% [chips_n, ", ".join(PackedStringArray(unknown))])
 	# The check bites: a gain-only choice shows no Cost line...
 	var bite := StoryEngine.stakes_lines([{"op": "morale", "d": 4}], {})
 	_check(not bite.is_empty() and not _has_mark(bite, StoryEngine.COST_MARK),
@@ -3117,6 +3151,15 @@ func _test_every_choice_has_both_sides() -> void:
 	_check(not _has_mark(on_screen, StoryEngine.GAIN_MARK) and _has_mark(with_spared, StoryEngine.GAIN_MARK),
 			"A choice whose only gain is the cost it spares shows no Gain line on screen, so it is not counted as both sides (%s)"
 			% " / ".join(on_screen))
+	# A sentence that states two figures shows a chip for each, both tapping to that
+	# sentence: heavy legs (short of fresh, more likely to be injured), playing sore.
+	for pair in [[{"op": "heavy_legs", "who": "side"}, ["legs −12%", "injury +25%"]],
+			[{"op": "sore"}, ["legs −10%"]]]:
+		var two := StoryEngine.stakes_chips([pair[0]], {})
+		var seen := two.map(func(x): return "%s %s" % [x["what"], x["fig"]])
+		var one_text := two.all(func(x): return str(x["text"]) == str(two[0]["text"]))
+		_check((pair[1] as Array).all(func(w): return seen.has(w)) and two.size() >= 2 and one_text,
+				"%s shows a chip for each figure its sentence states (%s)" % [pair[0]["op"], ", ".join(PackedStringArray(seen))])
 
 
 ## Bug bash 3, the ten borderline effects (director, 2026-11-11: change all ten): each
@@ -3353,7 +3396,7 @@ func _test_line_numbers_match_effects() -> void:
 							want = ("opinion of you %s, still %d out of 100" % ["warms a little" if StoryEngine.effect_d(e, card["facts"]) > 0 else "slips a little", Trust.opinion(t0)]) if mv == 0 else \
 								"opinion of you %s %d, to %d out of 100" % ["up" if mv > 0 else "down", absi(mv), Trust.opinion(t0) + mv]
 					"xp":
-						want = "%d development points. A senior game gives %d" % [int(e["d"]), GameState.XP_SENIOR_GAME]
+						want = "%d development points. A senior game gives %d" % [absi(int(e["d"])), GameState.XP_SENIOR_GAME]
 					"slow_start":
 						want = "About a %d%% chance" % int(e["chance"])
 					"loss_sting":

@@ -10,6 +10,17 @@ extends SceneTree
 ## Classes are reached through load() and autoload nodes (a --script runner
 ## compiles before the autoloads exist).
 
+## The screens' controls, by name, in one place (tests/screens).
+const Sheets := preload("res://tests/screens/sheets.gd")
+const MainMenu := preload("res://tests/screens/main_menu.gd")
+const NewCareer := preload("res://tests/screens/new_career.gd")
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
+const Hub := preload("res://tests/screens/hub.gd")
+const Match := preload("res://tests/screens/match.gd")
+const Training := preload("res://tests/screens/training.gd")
+const SeasonReview := preload("res://tests/screens/season_review.gd")
+const Offseason := preload("res://tests/screens/offseason.gd")
+
 var _state: Node
 var _router: Node
 var _db: Node
@@ -104,6 +115,17 @@ func _click(c: Control) -> String:
 		if sc == null or sc.modulate.a >= 0.99:
 			break
 		await process_frame
+	# A player scrolls to a control below the fold before clicking it, as a finger
+	# does (tests/tap.gd): the trade view's Change club sits under the offers and the
+	# requests that name your club, past the bottom of a 1280x720 window (nightly
+	# 46085214206: 11 offers put it at y 1007).
+	var p := c.get_parent()
+	while p != null:
+		if p is ScrollContainer:
+			(p as ScrollContainer).ensure_control_visible(c)
+			await process_frame
+			break
+		p = p.get_parent()
 	var at: Vector2 = c.get_screen_transform() * (c.size * 0.5)
 	if not Rect2(Vector2.ZERO, Vector2(c.get_window().size)).has_point(at):
 		return "%s is off the screen" % c.name
@@ -234,7 +256,7 @@ func _test_screens() -> void:
 				_table.append("%s | %s | did not open" % [key, way])
 				continue
 			await _settle(3)
-			var btn: Control = scene.find_child("TopBarBack", true, false)
+			var btn: Control = Sheets.back_button(self, scene, true)
 			if way == "click":
 				_check(btn != null, "%s has an on-screen Back control" % key)
 			var why: String = await _leave(way, btn)
@@ -362,8 +384,7 @@ func _click_named(scene: Node, node_name: String) -> String:
 ## A real tap on a control that may sit below the fold of its page (the season
 ## plan row, under the week's facts and their options): the player scrolls to
 ## it, then the touch lands at its on-screen position (tests/tap.gd).
-func _tap_named(scene: Node, node_name: String) -> String:
-	var c := scene.find_child(node_name, true, false) as Control
+func _tap_named(c: Control) -> String:
 	if c == null:
 		return "no control"
 	for i in range(90):
@@ -376,7 +397,7 @@ func _tap_named(scene: Node, node_name: String) -> String:
 
 func _test_overlays() -> void:
 	var pid := _first_player_id()
-	await _overlay_case("hub: settings sheet", "hub", func(s): await _click_named(s, "HubSettings"))
+	await _overlay_case("hub: settings sheet", "hub", func(s): await _click(Hub.settings_button(self, s, true)))
 	await _overlay_case("hub: news", "hub", func(s): s.call("_show_news"))
 	# Closing the results hands a pending press conference to its own screen
 	# (Router "press"): whether one is pending depends on the seeded results, so
@@ -390,7 +411,7 @@ func _test_overlays() -> void:
 		s.call("_on_sim_round")
 		# The round plays under a cover (deferred): wait for its results, then skip.
 		for i in range(60):
-			if s.find_child("RoundResults", true, false) != null:
+			if Hub.round_results(self, s, true) != null:
 				break
 			await process_frame
 		_state.skip_media_conference()
@@ -398,11 +419,11 @@ func _test_overlays() -> void:
 		# once the results close: mark it read so this case stays about them.
 		if not _state.training_report.is_empty():
 			_state.training_report["dismissed"] = true)
-	await _overlay_case("hub: season plan", "hub", func(s): await _tap_named(s, "SeasonPlanLine"))
+	await _overlay_case("hub: season plan", "hub", func(s): await _tap_named(Sheets.season_plan_line(self, s, true)))
 	await _overlay_case("list: player profile", "list", func(s): s.call("_open_profile", pid))
 	await _overlay_case("list: captaincy sheet", "list", func(s): s.call("_open_captaincy"))
-	await _overlay_case("training: stat guide", "training", func(s): await _click_named(s, "StatGuideButton"))
-	await _overlay_case("training: season plan", "training", func(s): await _tap_named(s, "SeasonPlanLine"))
+	await _overlay_case("training: stat guide", "training", func(s): await _click(Training.stat_guide_button(self, s, true)))
+	await _overlay_case("training: season plan", "training", func(s): await _tap_named(Training.season_plan_line(self, s, true)))
 	await _overlay_case("training: first-visit intro", "training", func(s): s.call("_show_intro"),
 			func(): _state.set_setting("seen_training_intro", false))
 	await _overlay_case("stats: first-visit intro", "stats", func(s): s.call("_show_intro"))
@@ -418,7 +439,7 @@ func _test_overlays() -> void:
 	await _overlay_case("season review: awards night count", "season_review", func(s):
 		s.set("_awards_overlay", load("res://scripts/ui/SeasonAwards.gd").open(s))
 		await _settle(3)
-		await _click_named(s, "AwardsNext"),
+		await _click(SeasonReview.awards_next(self, s, true)),
 			func(): load("res://tests/award_count_fixture.gd").build(_state, "COL"))
 	# Android Back keeps the count's place, as a tap outside it does: the night
 	# is not marked seen, and Replay awards picks it up there.
@@ -429,7 +450,7 @@ func _test_overlays() -> void:
 	var night: Control = load("res://scripts/ui/SeasonAwards.gd").open(review)
 	review.set("_awards_overlay", night)
 	await _settle(3)
-	await _click_named(review, "AwardsNext")
+	await _click(SeasonReview.awards_next(self, review, true))
 	await _settle(3)
 	_router.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await _settle(8)
@@ -452,7 +473,7 @@ func _test_cold_boot_forge() -> void:
 		change_scene_to_file("res://scenes/Main.tscn")
 		await _settle(8)
 		var menu := current_scene
-		var why: String = await _click_named(menu, "ClubForge")
+		var why: String = await _click(MainMenu.club_forge_button(self, true))
 		await _settle(8)
 		var on_forge: bool = why == "" and _router.current() == "forge"
 		_check(on_forge, "cold boot: Club Forge opens from the menu (%s)" % why)
@@ -460,11 +481,11 @@ func _test_cold_boot_forge() -> void:
 			_table.append("cold boot forge | %s | did not open %s" % [way, why])
 			continue
 		var scene := current_scene
-		var btn: Control = scene.find_child("TopBarBack", true, false)
+		var btn: Control = Sheets.back_button(self, scene, true)
 		why = await _leave(way, btn)
 		await _settle(10)
 		var ok: bool = why == "" and _router.current() == "main" and current_scene != scene \
-				and current_scene != null and current_scene.find_child("ClubForge", true, false) != null
+				and current_scene != null and MainMenu.club_forge_button(self, true) != null
 		_check(ok, "cold boot: Club Forge Back by %s returns to the menu (%s; now %s, stack %s)" % [way, why, _router.current(), str(_router.stack)])
 		_table.append("cold boot forge | %s | %s" % [way, "ok" if ok else "FAIL %s now=%s stack=%s" % [why, _router.current(), str(_router.stack)]])
 
@@ -521,7 +542,7 @@ func _test_draft() -> void:
 		_router.go("draft")
 		await _settle(8)
 		var scene := current_scene
-		var btn: Control = scene.find_child("BackToMenu", true, false)
+		var btn: Control = DraftBoard.back_to_menu_button(self, scene, true)
 		if way == "click":
 			_check(btn != null, "draft has an on-screen Back control")
 		var why: String = await _leave(way, btn)
@@ -538,22 +559,22 @@ func _test_draft() -> void:
 func _to_break() -> bool:
 	for i in range(40):
 		var m := current_scene
-		if m.find_child("CoachBox", true, false) != null:
+		if Match.coach_box(self, m, true) != null:
 			# The first call box (before the bounce) has no Match stats yet: play on.
-			if m.find_child("BreakStats", true, false) != null:
+			if Match.break_stats(self, m, true) != null:
 				return true
-			var go: Button = m.find_child("StartQuarter", true, false)
+			var go: Button = Match.start_button(self, m, true)
 			if go != null:
 				go.emit_signal("pressed")
-		var card = m.find_child("MomentCard", true, false)
+		var card = Match.moment_card(self, m, true)
 		if card != null:
-			var pick: Button = card.find_child("Moment_0", true, false)
+			var pick: Button = Match.moment_answer(self, 0, card, true)
 			if pick != null:
 				pick.emit_signal("pressed")
 		elif m.get("_pitch") != null:
 			(m.get("_pitch") as Node).call("skip_to_end")
 		await _settle(8)
-	return current_scene.find_child("BreakStats", true, false) != null
+	return Match.break_stats(self, null, true) != null
 
 
 func _live_match() -> bool:
@@ -581,7 +602,7 @@ func _test_match() -> void:
 	if at_break:
 		for way in WAYS:
 			var ids := _control_ids(m)
-			var clicked: String = await _click_named(m, "BreakStats")
+			var clicked: String = await _click(Match.break_stats(self, m, true))
 			await _settle(8)
 			var roots := _new_roots(m, ids)
 			_check(_alive(roots), "Match stats opens from the break (%s: %s)" % [way, clicked])
@@ -590,7 +611,7 @@ func _test_match() -> void:
 				_check(closer != null, "Match stats has an on-screen way out")
 			var why: String = await _leave(way, closer)
 			await _settle(8)
-			var ok: bool = why == "" and not _alive(roots) and _router.current() == "match" and m.find_child("CoachBox", true, false) != null
+			var ok: bool = why == "" and not _alive(roots) and _router.current() == "match" and Match.coach_box(self, m, true) != null
 			_check(ok, "match break: Back by %s closes Match stats and keeps the break (%s)" % [way, why])
 			_table.append("match break: Match stats | %s | %s" % [way, "ok" if ok else "FAIL %s now=%s" % [why, _router.current()]])
 		for way in ["escape", "mouse_back", "android"]:
@@ -599,7 +620,7 @@ func _test_match() -> void:
 			await _settle(8)
 			var stays: bool = _router.current() == "match" and (_router.stack as Array).size() == depth and current_scene == m
 			_check(stays, "a live match is not left by %s" % way)
-			var hint := m.find_child("Hint", true, false)
+			var hint := Match.hint(self, m, true)
 			var note := "ok, stays, hint shown" if hint != null else "ok, stays, NO HINT SHOWN"
 			_table.append("match break: bare Back (refused by design) | %s | %s" % [way, note if stays else "FAIL left the match"])
 	# Full time: Continue and every Back lands on the hub, one step.
@@ -610,7 +631,7 @@ func _test_match() -> void:
 		var cont: Control = null
 		for i in range(40):
 			await _settle(6)
-			cont = m3.find_child("FullTimeContinue", true, false)
+			cont = Match.full_time_continue(self, m3, true)
 			if cont != null:
 				break
 		_check(cont != null, "full time shows Continue (%s)" % way)
@@ -618,23 +639,23 @@ func _test_match() -> void:
 			_table.append("match full time | %s | no full time reached" % way)
 			continue
 		var depth3: int = (_router.stack as Array).size()
-		var vignette: Node = root.find_child("FarewellVignette", true, false)
+		var vignette: Node = Match.farewell(self, true)
 		if vignette != null:
 			# A legend's farewell goes first (the skip rule): its Continue, or
 			# Back by this way, closes it and stays on the match; then full time.
 			if way == "click":
-				await _click(root.find_child("FarewellContinue", true, false) as Control)
+				await _click(Match.farewell_continue(self, true))
 			else:
 				await _leave(way, null)
 			await _settle(30)
-			_check(root.find_child("FarewellVignette", true, false) == null and _router.current() == "match",
+			_check(Match.farewell(self, true) == null and _router.current() == "match",
 					"match full time: %s closes a legend's farewell and stays on the match" % way)
 		# A press conference the result raised would open its own screen over
 		# the hub; this case is about leaving full time, so it is skipped.
 		_state.skip_media_conference()
 		var why3: String = await _leave(way, cont)
 		await _settle(10)
-		var left_over: bool = root.find_child("FarewellVignette", true, false) != null and _router.current() == "hub"
+		var left_over: bool = Match.farewell(self, true) != null and _router.current() == "hub"
 		var ok3: bool = why3 == "" and _router.current() == "hub" and (_router.stack as Array).size() == depth3 - 1 and not left_over
 		_check(ok3, "match full time: Back by %s returns to the hub (%s; now %s)" % [way, why3, _router.current()])
 		_table.append("match full time | %s | %s" % [way, "ok" if ok3 else "FAIL %s now=%s stack=%s" % [why3, _router.current(), str(_router.stack)]])
@@ -743,7 +764,7 @@ func _test_rest() -> void:
 	for way in WAYS:
 		await _open_view("draft", ["Choose_COL"])
 		var scene := current_scene
-		var btn: Control = scene.find_child("BackToMenu", true, false)
+		var btn: Control = DraftBoard.back_to_menu_button(self, scene, true)
 		var why: String = await _leave(way, btn)
 		await _settle(10)
 		var ok: bool = why == "" and _router.current() == "main" and (_router.stack as Array).size() == 1 and current_scene != scene
@@ -760,14 +781,14 @@ func _test_rest() -> void:
 		await _open_view("offseason", ["Tab_trade"])
 		var scene4 := current_scene
 		var depth4: int = (_router.stack as Array).size()
-		await _click_named(scene4, "TradeClub")
+		var clicked: String = await _click(Offseason.trade_club_button(self, scene4, true))
 		await _settle(8)
 		var chooser: bool = bool(scene4.get("_choosing_club"))
-		_check(chooser, "trade: the club chooser opens (%s)" % way)
+		_check(chooser, "trade: the club chooser opens (%s%s)" % [way, "" if clicked == "" else "; " + clicked])
 		if not chooser:
 			_table.append("trade: club chooser | %s | did not open" % way)
 			continue
-		var back_btn: Control = scene4.find_child("TopBarBack", true, false)
+		var back_btn: Control = Sheets.back_button(self, scene4, true)
 		var why4: String = await _leave(way, back_btn)
 		await _settle(8)
 		var stayed: bool = _router.current() == "offseason" and not bool(scene4.get("_choosing_club")) and (_router.stack as Array).size() == depth4
@@ -786,9 +807,10 @@ func _saved_club() -> String:
 	return str(_state.saved_career_meta().get("club", ""))
 
 
-func _continue_shows_old_career(menu: Node) -> bool:
-	var cont := menu.find_child("ContinueCareer", true, false)
-	var meta := menu.find_child("CareerMeta", true, false)
+## On the screen on show (the title).
+func _continue_shows_old_career() -> bool:
+	var cont := MainMenu.continue_button(self, true)
+	var meta := MainMenu.career_meta(self, true)
 	return cont != null and meta != null and str((meta as Label).text).contains(_db.club_name("COL"))
 
 
@@ -802,32 +824,32 @@ func _test_new_career_flow() -> void:
 		_router.go("main")
 		await _settle(8)
 		var menu := current_scene
-		_check(_continue_shows_old_career(menu), "the title offers Continue for the old career (%s)" % way)
+		_check(_continue_shows_old_career(), "the title offers Continue for the old career (%s)" % way)
 		# Step 1: the year step, then the New career options, each left by Back
 		# (Legacy mode, row 142 L2: the options step back to the year step).
-		await _click_named(menu, "NewCareer")
+		await _click(MainMenu.new_career_button(self, true))
 		await _settle(8)
 		_check(str(menu.get("_mode")) == "year", "New career opens the year step (%s)" % way)
-		await _click_named(menu, "StartYear_2026")
+		await _click(NewCareer.year(self, "2026", menu, true))
 		await _settle(8)
 		_check(str(menu.get("_mode")) == "setup", "the year step opens the options (%s)" % way)
-		var why0: String = await _leave(way, menu.find_child("TopBarBack", true, false))
+		var why0: String = await _leave(way, Sheets.back_button(self, menu, true))
 		await _settle(8)
 		_check(why0 == "" and str(menu.get("_mode")) == "year", "the options: Back by %s steps back to the year step (%s)" % [way, why0])
 		_table.append("new career: options | %s | %s" % [way, "ok" if why0 == "" and str(menu.get("_mode")) == "year" else "FAIL %s mode=%s" % [why0, str(menu.get("_mode"))]])
-		var why1: String = await _leave(way, menu.find_child("TopBarBack", true, false))
+		var why1: String = await _leave(way, Sheets.back_button(self, menu, true))
 		await _settle(8)
-		var ok1: bool = why1 == "" and str(menu.get("_mode")) == "home" and _saved_club() == "COL" and _continue_shows_old_career(current_scene)
+		var ok1: bool = why1 == "" and str(menu.get("_mode")) == "home" and _saved_club() == "COL" and _continue_shows_old_career()
 		_check(ok1, "new career, step 1: Back by %s keeps the old career and Continue (%s; saved %s)" % [way, why1, _saved_club()])
 		_table.append("new career: year step | %s | %s" % [way, "ok" if ok1 else "FAIL %s saved=%s" % [why1, _saved_club()]])
 		# Step 2: Choose your club asks to replace the career; Back or Cancel keeps it.
 		menu = current_scene
-		await _click_named(menu, "NewCareer")
+		await _click(MainMenu.new_career_button(self, true))
 		await _settle(8)
-		await _click_named(menu, "StartYear_2026")
+		await _click(NewCareer.year(self, "2026", menu, true))
 		await _settle(8)
 		var ids := _control_ids(menu)
-		await _click_named(menu, "StartCareer")
+		await _click(NewCareer.start_button(self, menu, true))
 		await _settle(8)
 		var roots := _new_roots(menu, ids)
 		_check(_alive(roots), "starting asks to replace the saved career (%s)" % way)
@@ -837,26 +859,26 @@ func _test_new_career_flow() -> void:
 		_check(ok2, "new career, step 2 (confirm): Back by %s keeps the old career (%s; saved %s)" % [way, why2, _saved_club()])
 		_table.append("new career: replace? confirmation | %s | %s" % [way, "ok" if ok2 else "FAIL %s saved=%s" % [why2, _saved_club()]])
 		# Step 3: confirmed, on Choose your club; Back steps back to the options and the old career is still there.
-		await _click_named(menu, "StartCareer")
+		await _click(NewCareer.start_button(self, menu, true))
 		await _settle(8)
-		await _click_named(menu, "ConfirmNewCareer")
+		await _click(NewCareer.confirm_overwrite_button(self, menu, true))
 		await _settle(10)
 		_check(_router.current() == "draft", "confirming reaches Choose your club (%s)" % way)
 		var draft_scene := current_scene
 		_check(_saved_club() == "COL", "the old career is still on disk on Choose your club (%s)" % way)
-		var why3: String = await _leave(way, draft_scene.find_child("BackToMenu", true, false))
+		var why3: String = await _leave(way, DraftBoard.back_to_menu_button(self, draft_scene, true))
 		await _settle(10)
 		var menu3 := current_scene
 		var ok3: bool = why3 == "" and _router.current() == "main" and str(menu3.get("_mode")) == "setup" and _saved_club() == "COL"
 		_check(ok3, "Choose your club: Back by %s steps back to the New career options (%s; now %s, mode %s)" % [way, why3, _router.current(), str(menu3.get("_mode"))])
 		_table.append("new career: Choose your club | %s | %s" % [way, "ok" if ok3 else "FAIL %s now=%s mode=%s saved=%s" % [why3, _router.current(), str(menu3.get("_mode")), _saved_club()]])
 		# Two more steps back (the year step, then the title), and Continue still shows the old career.
-		var why4: String = await _leave(way, menu3.find_child("TopBarBack", true, false))
+		var why4: String = await _leave(way, Sheets.back_button(self, menu3, true))
 		await _settle(8)
 		if why4 == "" and str(current_scene.get("_mode")) == "year":
-			why4 = await _leave(way, current_scene.find_child("TopBarBack", true, false))
+			why4 = await _leave(way, Sheets.back_button(self, null, true))
 			await _settle(8)
-		var ok4: bool = why4 == "" and _continue_shows_old_career(current_scene) and _saved_club() == "COL"
+		var ok4: bool = why4 == "" and _continue_shows_old_career() and _saved_club() == "COL"
 		_check(ok4, "then the title still offers Continue for the old career (%s: %s)" % [way, why4])
 		_table.append("new career: back to the title | %s | %s" % [way, "ok" if ok4 else "FAIL %s" % why4])
 
@@ -911,7 +933,7 @@ func _test_loading_cover() -> void:
 	await _wait_cover(wipe)
 	await _settle()
 	var hub := current_scene
-	var sim: Control = hub.find_child("SimRound", true, false)
+	var sim: Control = Hub.sim_button(self, hub, true)
 	_check(sim != null, "loading cover: the hub shows Sim the week")
 	if sim == null:
 		wipe.set("test_cover", false)
@@ -947,7 +969,7 @@ func _test_loading_cover() -> void:
 		while held[0]:
 			await process_frame, "Playing Round 9...")
 	await _settle(2)
-	var sim2: Control = current_scene.find_child("SimRound", true, false)
+	var sim2: Control = Hub.sim_button(self, null, true)
 	var r2: int = _state.season.round_index
 	if sim2 != null:
 		var why2: String = await Tap.tap(sim2)
@@ -986,7 +1008,7 @@ func _test_loading_cover() -> void:
 	_router.go("main")
 	await _wait_cover(wipe)
 	await _settle()
-	var cont: Control = current_scene.find_child("ContinueCareer", true, false)
+	var cont: Control = MainMenu.continue_button(self, true)
 	_check(cont != null, "loading cover: the title offers Continue")
 	if cont != null:
 		var loaded_seen := {"before": false}
@@ -1040,13 +1062,13 @@ func _test_season_wrap() -> void:
 			await _open("hub")
 			var hub := current_scene
 			await _settle(3)
-			var wrap: Node = hub.find_child("SeasonWrap", true, false)
+			var wrap: Node = Hub.season_wrap(self, hub, true)
 			_check(wrap != null, "%s: it opens over the hub (%s)" % [label, way])
 			if wrap == null:
 				_table.append("%s | %s | did not open" % [label, way])
 				continue
 			var depth: int = (_router.stack as Array).size()
-			var why: String = await _leave(way, hub.find_child("BeginSeason", true, false))
+			var why: String = await _leave(way, Hub.begin_season_button(self, hub, true))
 			await _settle(10)
 			var gone: bool = not is_instance_valid(wrap) or wrap.is_queued_for_deletion()
 			var lands := "preseason" if preseason else "hub"

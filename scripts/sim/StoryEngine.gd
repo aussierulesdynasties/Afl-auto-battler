@@ -27,10 +27,13 @@ extends RefCounted
 ## Randomness: a story stream of its own, seeded from the save seed, the year
 ## and the week, so drawing cards never moves the match dice or the draft.
 
+## The chance an ordinary week is not a quiet one; finals weeks and the week your season ends are never quiet.
 const EVENT_CHANCE := 0.7
 ## A big week's second card comes this often.
 const SECOND_CHANCE := 0.5
+## The weeks looked back over for the mix of card categories.
 const DIVERSITY_WEEKS := 5
+## Cards of one category in those weeks before that category is held back (priority, always and bonding-week cards excepted).
 const DIVERSITY_MAX := 2
 ## Played weeks a card of a series waits after any other card about its player.
 const SERIES_GAP := 4
@@ -52,7 +55,9 @@ const YEAR_SPAN := OFFSEASON_WEEKS + PRESEASON_WEEKS + SEASON_WEEKS
 const CALENDAR := 2
 ## A trust move on a group (the bonding deck): whose opinion moves.
 const GROUP_TRUST := {"leaders": "Each leader's", "indigenous": "Each of our Indigenous players'", "b": "{first_b_s}"}
+## The week stored for something that has never happened.
 const NEVER := -99999
+## The kinds of card in the draw: an arc beat, an arc start and a one-off (tier()).
 const TIERS := ["beat", "start", "one_off"]
 ## The week's three tiers (director, 2026-11-26): urgent cards (a due arc beat, an
 ## ultimatum, a broken promise come home) come first, then reactive ones (what you
@@ -63,6 +68,7 @@ const CARD_TIERS := ["urgent", "reactive", "ambient"]
 ## A reactive card's trigger stays fresh this many played weeks after the event
 ## unless the card says otherwise: then it has passed.
 const REACTIVE_WITHIN := 1
+## The most played weeks a card can say its trigger stays fresh for (see the comment above REACTIVE_WITHIN).
 const REACTIVE_WITHIN_MAX := 4
 ## Who a card's second player can be, from the subject's ties (GameState.bond_actor),
 ## or "other": the other player of the event that triggered the card.
@@ -78,6 +84,7 @@ const ADVISOR_SEATS := {"list_manager": "list manager", "high_performance": "hea
 const RANKED_TOKEN := "\\{(best|worst)([1-9])\\}"
 
 
+## A season week as a week on the stories' calendar (see the comment above YEAR_SPAN).
 static func week_abs(year: int, week: int) -> int:
 	return (year - 2000) * YEAR_SPAN + OFFSEASON_WEEKS + PRESEASON_WEEKS + week
 
@@ -151,6 +158,7 @@ static func migrate_calendar(story: Dictionary) -> void:
 	story["calendar"] = CALENDAR
 
 
+## A fresh, empty story state on the current calendar.
 static func new_state() -> Dictionary:
 	return {"flags": {}, "last": {}, "subj": {}, "cats": [], "seen": {}, "season": {}, "arcs": {}, "events": {}, "calendar": CALENDAR}
 
@@ -242,6 +250,7 @@ static func _due_cards(deck: Array, ctx: Dictionary, story: Dictionary, rng: Ran
 	return out
 
 
+## The key the story keeps for a card about one player.
 static func _always_key(id: String, pid: String) -> String:
 	return "%s|%s" % [id, pid]
 
@@ -351,6 +360,7 @@ static func _weighted(pool: Array, rng: RandomNumberGenerator, priority_first: b
 	return pool[pool.size() - 1]
 
 
+## Marks a built card with its week tier; an empty card is left as it is.
 static func _tagged(card: Dictionary, t: String) -> Dictionary:
 	if not card.is_empty():
 		card["tier"] = t
@@ -437,6 +447,7 @@ static func _middles_waiting(deck: Array, arc: String, who: String, story: Dicti
 	return out
 
 
+## A card's kind in the draw: "beat" when it needs an arc's earlier step, "start" when it opens an arc, otherwise "one_off".
 static func tier(t: Dictionary) -> String:
 	if not (t.get("needs", {}) as Dictionary).is_empty():
 		return "beat"
@@ -708,6 +719,7 @@ static func _series_key(series: String, pid: String) -> String:
 	return "%s|%s" % [series, pid]
 
 
+## How many cards of a category came in the last DIVERSITY_WEEKS weeks.
 static func category_count(story: Dictionary, cat: String, w: int) -> int:
 	var n := 0
 	for row in story["cats"]:
@@ -716,6 +728,7 @@ static func category_count(story: Dictionary, cat: String, w: int) -> int:
 	return n
 
 
+## Records a dealt card: its week, its counts, the event it answers as used, the week its player and series were last dealt, and its category (the last ten kept).
 static func _record_pick(story: Dictionary, card: Dictionary, w: int) -> void:
 	var id := str(card["tid"])
 	story["last"][id] = w
@@ -898,6 +911,7 @@ static func effect_d(e: Dictionary, facts: Dictionary) -> int:
 	return d
 
 
+## Fills a card line's {tokens} from the facts, adding {name_s} (his possessive) when the line needs it.
 static func fill(s: String, facts: Dictionary) -> String:
 	if not s.contains("{"):
 		return s
@@ -965,8 +979,10 @@ static func describe(c: Dictionary, facts: Dictionary) -> String:
 ## fall wrong says so. The game never says which choice is better. Effects that
 ## change nothing the coach feels (a flag, a note) show nothing; no lines at all
 ## when a choice does nothing mechanical.
+## Note: the eleven lines above describe stakes_lines() below; this is the marker that opens its Gain line (F-028).
 const GAIN_MARK := "Gain: "
-const COST_MARK := "Cost: "
+## The marker that opens the Consequence line.
+const COST_MARK := "Consequence: "
 ## What the lines quote, from the rules they describe (tests/test_story.gd pins
 ## each against the rule's own constant, so a retune cannot leave a line behind).
 ## A full senior game's development (GameState.XP_SENIOR_GAME).
@@ -976,17 +992,21 @@ const HEAVY_LEGS_START := 88
 ## An early extension's premium over today's price (ClubLife.early_price) and
 ## the lift signing gives him (ClubStories._extend).
 const EARLY_PREMIUM_PCT := 15
+## The morale lift signing an early extension gives him (see the comment above EARLY_PREMIUM_PCT).
 const EXTEND_MORALE := 8
 ## What a promise to the board moves on top of the result (GameState._board_after_round).
 const PROMISE_WIN_UP := 8
+## What a promise to the board costs on a loss or draw (see the comment above PROMISE_WIN_UP).
 const PROMISE_WIN_DOWN := 10
 ## What a broken promise costs the group's togetherness (GameState._board_after_round).
 const BROKEN_TOGETHER := 2
 ## Trust lost when a promise made on a card is broken after the match: a game, a run.
 const BROKEN_PROMISE_TRUST := -8
+## Trust lost when a promised run of games is broken (see the comment above BROKEN_PROMISE_TRUST).
 const BROKEN_RUN_TRUST := -10
 
 
+## What a choice does, as lines (see the comment above GAIN_MARK): any notes, then the Gain line, then the Consequence line. Morale moves for the same group the same way print once, with their total.
 static func stakes_lines(effects: Array, facts: Dictionary) -> PackedStringArray:
 	var gains: PackedStringArray = []
 	var costs: PackedStringArray = []
@@ -1018,6 +1038,240 @@ static func stakes_lines(effects: Array, facts: Dictionary) -> PackedStringArray
 	if not costs.is_empty():
 		out.append(COST_MARK + " ".join(_named(costs, facts)))
 	return out
+
+
+## The same stakes as chips (row 167, director 2026-11-12: "Gain and Cost as
+## chips (icon and number, sentence on tap)"). One chip for each thing a choice
+## moves: {kind, what, fig, when, text}. `what` is what it moves (its icon),
+## `fig` its size as a signed figure, `when` the condition it happens on ("" when
+## it always does), `text` its own sentence in stakes_lines' words. Notes first,
+## then gains, then costs; two morale moves for one group are one chip, with
+## their total.
+static func stakes_chips(effects: Array, facts: Dictionary) -> Array:
+	var notes := []
+	var gains := []
+	var costs := []
+	var morale_at := {}
+	for e in effects:
+		for c0 in _chips_of(e, facts, ""):
+			var c: Dictionary = c0
+			var into: Array = notes if c["kind"] == "note" else (gains if c["kind"] == "gain" else costs)
+			if c.has("who"):
+				var mk := "%s|%s" % [c["kind"], c["who"]]
+				if morale_at.has(mk):
+					var was: Dictionary = morale_at[mk]
+					was["d"] = int(was["d"]) + int(c["d"])
+					was["fig"] = _signed(int(was["d"]), "%")
+					was["text"] = fill(_morale_words(int(was["d"]), str(was["who"])), facts)
+					continue
+				morale_at[mk] = c
+			var dup := false
+			for o in into:
+				if str(o["text"]) == str(c["text"]) and str(o["what"]) == str(c["what"]):
+					dup = true
+			if not dup:
+				into.append(c)
+	var out := notes + gains + costs
+	for c in out:
+		c["text"] = _named_one(str(c["text"]), facts)
+		c.erase("who")
+		c.erase("d")
+	return out
+
+
+## The chips one effect makes, `when` the condition it sits under (a roll's
+## odds, the captain being listened to).
+static func _chips_of(e: Dictionary, facts: Dictionary, when: String) -> Array:
+	var op := str(e.get("op", ""))
+	if bool(e.get("quiet", false)):
+		return []
+	var worded := str(e.get("line", "")) != ""
+	if op == "odds" and not worded:
+		var rolled := []
+		var hit := int(e.get("chance", 0))
+		for side in [["hit", hit], ["miss", 100 - hit]]:
+			for ne in e.get(str(side[0]), []):
+				for c in _chips_of(ne, facts, _and_when(when, "%s chance" % _pct(int(side[1])))):
+					c["text"] = "%s chance: %s" % [_pct(int(side[1])), c["text"]]
+					c.erase("who")
+					rolled.append(c)
+		return rolled
+	if op == "delegate" and not worded:
+		var held := [{"kind": "note", "what": "captain", "fig": "", "when": "", "text": fill(_standing_words(facts), facts)}]
+		for pair in [["held", "If the group listens, ", "if they listen"], ["failed", "If it doesn't, ", "if they don't"]]:
+			for ne in e.get(str(pair[0]), []):
+				for c in _chips_of(ne, facts, _and_when(when, str(pair[2]))):
+					c["text"] = str(pair[1]) + _lower_first(str(c["text"]))
+					c.erase("who")
+					held.append(c)
+		return held
+	var parts := _effect_parts(e, facts)
+	var specs := [] if worded else _chip_specs(e, facts)
+	var out := []
+	if parts.is_empty():
+		return out
+	# A sentence that states two figures (heavy legs: short of fresh and the injury
+	# risk) has a chip for each; the extra chip taps to the same sentence.
+	for i in range(maxi(parts.size(), specs.size())):
+		var p: Array = parts[mini(i, parts.size() - 1)]
+		var text := fill(str(p[1]), facts)
+		var sp: Array = specs[i] if i < specs.size() else _chip_guess(text)
+		var c := {"kind": str(p[0]), "what": str(sp[0]), "fig": str(sp[1]), "text": text,
+				"when": _and_when(when, str(sp[2]) if sp.size() > 2 else "")}
+		if i < parts.size() and p.size() > 3 and when == "":
+			c["who"] = str(p[2])
+			c["d"] = int(p[3])
+		out.append(c)
+	return out
+
+
+## The legs chip of a sore player: how far short of fresh he starts.
+static func _sore_legs() -> String:
+	return _signed(-(100 - roundi(ClubLife.SORE_LEGS)), "%")
+
+
+## Two parts joined with a comma, or whichever one is not empty.
+static func _and_when(a: String, b: String) -> String:
+	return b if a == "" else (a if b == "" else "%s, %s" % [a, b])
+
+
+## [what, figure(, when)] for each part _effect_parts gives an effect, in its
+## order. An op not named here is read from its sentence (_chip_guess).
+static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
+	var op := str(e.get("op", ""))
+	var d := effect_d(e, facts)
+	var who := str(e.get("who", "subject"))
+	match op:
+		"council":
+			var v := int(round(float(Opinion.def(str(e.get("do", ""))).get("v", 0))))
+			return [["loyalty", _signed(v, "")]]
+		"standing":
+			var out := []
+			if int(e.get("r", 0)) != 0:
+				out.append(["respect", _signed(int(e["r"]), "")])
+			if int(e.get("a", 0)) != 0:
+				out.append(["authority", _signed(int(e["a"]), "")])
+			return out
+		"morale":
+			return [["morale", _signed(d, "%")]]
+		"board":
+			return [["board", _signed(d, "%")]]
+		"culture":
+			return [["culture", _signed(d, "%")]]
+		"trust":
+			if GROUP_TRUST.has(who):
+				return [["opinion", _signed(Trust.opinion_move(0, d), "")]]
+			var o := Trust.opinion_move(int(facts.get("trust", 0)), d)
+			return [["opinion", _signed(o, "") if o != 0 else ("+" if d > 0 else "−") + "<1"]]
+		"xp":
+			return [["development", _signed(d, "")]]
+		"forgo_xp":
+			return [["development", _signed(-d, "")]]
+		"fresh":
+			return [["injury", _signed(-roundi((1.0 - ClubLife.FRESH_RISK) * 100.0), "%")]]
+		"rest":
+			# The risk he is spared, as a drop (a chip's sign carries the direction):
+			# "playing, he would carry about a 3% chance" is injury −3%.
+			var spared := _first_pct(fill("{sore_pct}" if str(e.get("spares", "")) == "sore" else "{injury_pct}", facts)) if facts.has("injury_pct") else ""
+			return [["injury", "−" + spared if spared != "" else ""], ["games", _games(1)]]
+		"sore":
+			var chance := str(facts.get("sore_one_pct", "")) if who == "one" else _sore_chance(facts)
+			return [["injury", _first_pct(fill(chance, facts))], ["legs", _sore_legs()]]
+		"rush_back":
+			if int(facts.get("pre_week", 0)) > 0:
+				return []
+			return [["games", ""], ["injury", _first_pct(fill(_sore_chance(facts), facts))], ["legs", _sore_legs()]]
+		"heavy_legs":
+			return [["legs", _signed(-(100 - HEAVY_LEGS_START), "%")],
+					["injury", _signed(roundi((ClubLife.HEAVY_RISK - 1.0) * 100.0), "%")]]
+		"expects_game":
+			return [["promise", _games(1)]]
+		"start_backing", "back_kid":
+			return [["morale", _signed(Backing.THRILL, "%")], ["promise", _games(Backing.RUN_GAMES)]]
+		"promise_win":
+			return [["board", _signed(PROMISE_WIN_UP, "%"), "if we win"], ["board", _signed(-PROMISE_WIN_DOWN, "%"), "if we lose or draw"]]
+		"slow_start":
+			return [["slow", _pct(int(e.get("chance", 0)))]]
+		"loss_sting":
+			return [["morale", _signed(-absi(int(e.get("d", 0))), "%"), "%s chance if we lose" % _pct(int(e.get("chance", 0)))]]
+		"role_trial":
+			return [["role", _games(int(e.get("weeks", 3)))], ["role", _games(int(e.get("weeks", 3)))]]
+		# The development talk: the promise is games in his new spot; the honest
+		# "it's for depth" answer owes none.
+		"dev_promise":
+			return [["promise", _games(GameState.DEV_PROMISE_GAMES)]]
+		"no_promise":
+			return [["promise", _games(0)]]
+		"open_price":
+			return [["money", _signed(-EARLY_PREMIUM_PCT, "%")]]
+		"bond_seed":
+			return [["bond", _signed(int(e.get("n", 1)), "")]]
+	return []
+
+
+## A chip read from its own sentence, for an effect _chip_specs does not name:
+## what the sentence is about, and the first size it gives.
+static func _chip_guess(text: String) -> Array:
+	var low := text.to_lower()
+	var what := "other"
+	for pair in [["promise", "promise"], ["expects", "promise"], ["re-sign", "contract"], ["signs on", "contract"],
+			["stays for", "contract"], ["a season against our cap", "money"], ["premium", "money"], ["locked in", "money"],
+			["become", "bond"], ["armband", "captain"], ["plays as a", "role"], ["usual spot", "role"],
+			["on the record", "record"], ["running", "running"], ["game plan", "drill"], ["joins", "leaves"],
+			["traded", "leaves"], ["pick", "pick"], ["morale", "morale"], ["opinion of you", "opinion"],
+			["loyalty", "loyalty"], ["board confidence", "board"], ["development points", "development"],
+			["togetherness", "together"], ["respect", "respect"], ["authority", "authority"], ["club culture", "culture"],
+			["injur", "injury"], ["hurt", "injury"], ["fresh", "legs"], ["slowly", "slow"], ["round 1", "games"],
+			["group", "together"]]:
+		if low.contains(str(pair[0])):
+			what = str(pair[1])
+			break
+	var rx := RegEx.create_from_string("\\b(up|down|falls|rises|drops|gets|loses)\\s+(?:about\\s+|up to\\s+)?(\\d+)(%?)")
+	var m := rx.search(low)
+	if m != null:
+		var sign := "+" if m.get_string(1) in ["up", "rises", "gets"] else "−"
+		return [what, sign + m.get_string(2) + m.get_string(3)]
+	var pc := _first_pct(text)
+	if pc != "":
+		return [what, pc]
+	var cash := RegEx.create_from_string("\\$\\d[\\d.,]*[km]?").search(low)
+	if cash != null:
+		return [what, cash.get_string()]
+	var count := RegEx.create_from_string("\\b(\\d+|one|two|three|four|five|six)\\s+(?:more\\s+)?(game|week|season)s?\\b(\\s+less)?").search(low)
+	if count != null:
+		var w := count.get_string(1)
+		var n := int(w) if w.is_valid_int() else ["one", "two", "three", "four", "five", "six"].find(w) + 1
+		return [what, "%s%d %s%s" % ["−" if count.get_string(3) != "" else "", n, count.get_string(2), "" if n == 1 else "s"]]
+	# A sum of money ("$705k a season against our cap"), else the sentence's
+	# one figure ("25 closer to its final word", "after pick 27").
+	var money := RegEx.create_from_string("\\$\\d[\\d.,]*[km]?").search(text)
+	if money != null:
+		return [what, money.get_string()]
+	var bare := RegEx.create_from_string("\\b\\d+\\b").search(text)
+	if bare != null:
+		return [what, bare.get_string()]
+	return [what, ""]
+
+
+## A whole number with its sign (a minus sign for a negative) and its unit.
+static func _signed(n: int, unit: String) -> String:
+	return "%s%d%s" % ["+" if n >= 0 else "−", absi(n), unit]
+
+
+## "1 game", "3 games".
+static func _games(n: int) -> String:
+	return "%d game%s" % [n, "" if n == 1 else "s"]
+
+
+## The first percentage in a line ("15%"); "" when there is none.
+static func _first_pct(s: String) -> String:
+	var m := RegEx.create_from_string("(\\d+)%").search(s)
+	return "" if m == null else m.get_string(1) + "%"
+
+
+## One chip's sentence stands alone, so it names him before it says "he".
+static func _named_one(s: String, facts: Dictionary) -> String:
+	return _named(PackedStringArray([s]), facts)[0]
 
 
 ## A block of lines says who it is about before it says "he" (director,
@@ -1134,7 +1388,9 @@ static func _spared_words(e: Dictionary, facts: Dictionary) -> String:
 
 ## A new club's approach for your out-of-contract player (ExpansionBuild).
 const NEW_CLUB_KEEP_GAIN := "He stays for {keep_seasons}."
+## The cost of keeping him: his price against our cap (see the comment above NEW_CLUB_KEEP_GAIN).
 const NEW_CLUB_KEEP_COST := "{keep_price} a season against our cap."
+## The cost of letting him go: he joins the new club when the season ends.
 const NEW_CLUB_GO_COST := "He joins {new_club} when this season ends."
 
 
@@ -1150,7 +1406,7 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		return []
 	if str(e.get("line", "")) != "":
 		# A card may word an effect itself; it is still a gain or a cost by its sign.
-		var k := "gain" if d > 0 or op in ["xp", "fresh"] else "cost"
+		var k := "gain" if d > 0 or (op == "xp" and d >= 0) or op == "fresh" else "cost"
 		return [[k, str(e["line"])]]
 	match op:
 		"odds":
@@ -1220,6 +1476,10 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 				tw += " " + _refuse_words(d, int(facts.get("trust", 0)))
 			return [["gain" if d > 0 else "cost", tw]]
 		"xp":
+			if d < 0 and who == "subject":
+				# A session he misses: development he already had in hand is lost
+				# (never below none, ClubStories.apply_choice).
+				return [["cost", "He loses %d development points. A senior game gives %d." % [-d, SENIOR_GAME_XP]]]
 			var whom: String = "He gets" if who == "subject" else ("{first_b} gets" if who == "b" else ("Each player in the side gets" if who == "side" else ("Each of the others gets" if who == "others" else "Every player gets")))
 			return [["gain", "%s %d development points. A senior game gives %d." % [whom, d, SENIOR_GAME_XP]]]
 		"fresh":
@@ -1243,6 +1503,8 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 			var short := 100 - HEAVY_LEGS_START
 			if who == "subject":
 				return [["cost", "Heavy legs on game day: he starts %d%% short of fresh. He is %d%% more likely to be injured." % [short, rise]]]
+			if who == "leaders":
+				return [["cost", "Heavy legs for the leadership group on game day: each leader starts %d%% short of fresh. Each is %d%% more likely to be injured." % [short, rise]]]
 			return [["cost", "Heavy legs across the %s on game day: each player starts %d%% short of fresh. Each is %d%% more likely to be injured." % [
 					"side" if who == "side" else "whole list", short, rise]]]
 		"expects_game":
@@ -1301,10 +1563,12 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 					["cost", "He plays sore: %s chance he is hurt again, by any injury. %s. He starts %s short of fresh legs." % [
 						_sore_chance(facts), _injury_length_words(), _pct(100 - roundi(ClubLife.SORE_LEGS))]]]
 		"slow_start":
-			return [["cost", _slow_words(e)]]
+			return [["cost", _slow_words(e, facts)]]
 		"loss_sting":
-			return [["cost", "If we lose that final, about a %s chance our morale also falls %s." % [
-					_pct(int(e.get("chance", 0))), _pct(absi(int(e.get("d", 0))))]]]
+			# Outside the finals the sting is this week's game (GameState._settle_loss_sting).
+			var game := "this week's game" if facts.has("finals_week") and int(facts["finals_week"]) == 0 else "that final"
+			return [["cost", "If we lose %s, about a %s chance our morale also falls %s." % [
+					game, _pct(int(e.get("chance", 0))), _pct(absi(int(e.get("d", 0))))]]]
 		"role_trial":
 			return [["gain", _trial_words(e)], ["cost", _trial_cost_words(e, facts)]]
 		# The development talk (T5.r93, GameState.dev_talk): games there if it takes.
@@ -1364,6 +1628,7 @@ static func _rush_preseason(facts: Dictionary) -> Array:
 	return out
 
 
+## A count of weeks in words ("three weeks").
 static func _weeks_of(n: int) -> String:
 	return "%s week%s" % [_count(n), "" if n == 1 else "s"]
 
@@ -1374,6 +1639,7 @@ static func _weeks_of(n: int) -> String:
 const RECKONING_CARD := "media_papers_reckoning"
 
 
+## The line for a finish put on the record (see the comment above RECKONING_CARD): the rounds when the papers can come back for it and the board confidence answering then costs, read from that card.
 static func _record_words(facts: Dictionary) -> String:
 	var t := StoryDeck.by_id(StoryDeck.all(), RECKONING_CARD)
 	var head := "You have put that finish on the record."
@@ -1476,21 +1742,23 @@ static func _broken_words(sting: int, trust: int, facts: Dictionary) -> String:
 
 
 ## A slow start: the chance, the match it is for and what it costs at the first bounce.
-static func _slow_words(e: Dictionary) -> String:
+static func _slow_words(e: Dictionary, facts: Dictionary = {}) -> String:
 	var who := str(e.get("who", "subject"))
 	# "on": "week" is this week's game (a card in the season), "grand_final" is
-	# Saturday; a finals card's chance is for the next final.
+	# Saturday; a finals card's chance is for the next final. A card with no
+	# "on" dealt outside the finals is for this week's game too.
 	var when := "his next final" if who == "subject" else "its next final"
 	if str(e.get("on", "")) == "grand_final":
 		when = "Saturday"
-	elif str(e.get("on", "")) == "week":
+	elif str(e.get("on", "")) == "week" or (facts.has("finals_week") and int(facts["finals_week"]) == 0):
 		when = "this week's game"
 	var legs := _pct(100 - roundi(ClubLife.SLOW_LEGS))
 	var chance := _pct(int(e.get("chance", 0)))
 	if who == "subject":
-		return "About a %s chance he starts %s slowly, %s short of fresh legs at the first bounce." % [chance, when, legs]
-	return "About a %s chance %s starts %s slowly, every one of them %s short of fresh legs at the first bounce." % [
-			chance, "the side" if who == "side" else "the whole list", when, legs]
+		return "About a %s chance he starts %s slowly: %s short of his best running at the first bounce, coming back as he gets a rest on the bench." % [chance, when, legs]
+	var group := {"side": "the side", "leaders": "the leadership group"}.get(who, "the whole list") as String
+	return "About a %s chance %s starts %s slowly: %s short of their best running at the first bounce, coming back as they rotate through the bench." % [
+			chance, group, when, legs]
 
 
 ## A culture strand's step: "Standards rises 1%."
@@ -1552,18 +1820,21 @@ static func _trial_cost_words(e: Dictionary, facts: Dictionary) -> String:
 	return "%s: he rates {trial_ovr} as a {trial_word}, against {overall} as a {trial_home}." % head
 
 
+## A count from one to six in words; outside that range it is kept to one or six.
 static func _count(n: int) -> String:
 	return (["one", "two", "three", "four", "five", "six"][clampi(n, 1, 6) - 1]) as String
 
 
 ## Left to the captain: what happens if the group listens and what if it doesn't,
 ## worded from the choice's own held / failed effects, and which way it stands now.
+## Note: the two lines above describe _delegate_words() below; this one gives only which way the group stands now (F-032).
 static func _standing_words(facts: Dictionary) -> String:
 	if bool(facts.get("delegate_holds", false)):
 		return "As it stands the group would listen to {name}."
 	return "As it stands the group wouldn't listen to {name}."
 
 
+## Left to the captain: which way the group stands now, what happens if it listens and what if it doesn't, worded from the choice's held and failed effects.
 static func _delegate_words(e: Dictionary, facts: Dictionary) -> String:
 	var held := _lower_first(_outcome_words(e.get("held", []), facts))
 	var failed := _lower_first(_outcome_words(e.get("failed", []), facts))
@@ -1572,6 +1843,7 @@ static func _delegate_words(e: Dictionary, facts: Dictionary) -> String:
 	return "As it stands the group wouldn't listen to {name}: %s If they did, %s" % [failed, held]
 
 
+## A list of effects as one run of words; "nothing changes." when none has words.
 static func _outcome_words(effects: Array, facts: Dictionary) -> String:
 	var out: PackedStringArray = []
 	for ne in effects:
@@ -1581,6 +1853,7 @@ static func _outcome_words(effects: Array, facts: Dictionary) -> String:
 	return " ".join(out) if not out.is_empty() else "nothing changes."
 
 
+## The line with its first letter lowered.
 static func _lower_first(s: String) -> String:
 	return s.substr(0, 1).to_lower() + s.substr(1)
 
@@ -1601,6 +1874,7 @@ static func _morale_words(d: int, who: String) -> String:
 	return "Morale %s %s." % [move, group]
 
 
+## A board confidence move in words, up or down with its size.
 static func _board_words(d: int) -> String:
 	return "Board confidence %s %s." % ["up" if d > 0 else "down", _pct(absi(d))]
 

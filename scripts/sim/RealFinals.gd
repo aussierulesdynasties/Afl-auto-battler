@@ -18,7 +18,9 @@ extends RefCounted
 ## "ground", "date", "own", "in_vic"}; `own` is the club whose own ground it was
 ## (only that club is sent there), `in_vic` whether the ground is in Victoria.
 
+## The real finals file.
 const PATH := "res://data/legacy/finals.csv"
+## The Victorian clubs (as a set): a final they host is placed at a ground Victorian clubs hosted at.
 const VIC_CLUBS := {"CAR": true, "COL": true, "ESS": true, "FIT": true, "GEE": true, "HAW": true,
 		"MEL": true, "NTH": true, "RIC": true, "STK": true, "WBD": true}
 
@@ -85,6 +87,7 @@ static func _hosts_for(r: Dictionary, host: String) -> bool:
 			and (str(r["own"]) == "" or str(r["own"]) == host))
 
 
+## Reads the real finals file once into rows by year. A missing file logs an error.
 static func _load() -> void:
 	if _loaded:
 		return

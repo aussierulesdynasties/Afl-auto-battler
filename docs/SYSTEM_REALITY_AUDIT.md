@@ -1,5 +1,7 @@
 # System Reality Audit
 
+_Snapshot of 2026-09-29: historical, not a work list. Open work is in docs/TODO.md; the design bible wins where this disagrees._
+
 2026-09-29. Audit only: nothing was fixed. Code traced from the player's choice to the outcome, and match levers measured with paired seeds.
 
 **What was audited.** `main` plus the open stack #97 → #102, all of which are my own work:

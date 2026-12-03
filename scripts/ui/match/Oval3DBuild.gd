@@ -18,15 +18,20 @@ extends RefCounted
 ## 202 cm against 96.2 kg, is girth x1.08, 70% of the way to the heavy corner (x1.12); Mason Cox,
 ## 105 kg at 211 cm, is the average for his height and stays on the tall corner's build.
 
+## The average body's height in cm, and the height used for a man with none on record.
 const AVG_CM := 188.0
+## The short corner body's height in cm.
 const SHORT_CM := 168.0
+## The tall corner body's height in cm.
 const TALL_CM := 211.0
 ## The 2026 lists' average weight at 188 cm and how it grows with height (630 players with both,
 ## players_enriched_2026, fitted as weight = AVG_KG x (height / 188)^HEIGHT_POWER).
 const AVG_KG := 83.5
+## The power height is raised to in the average weight fit (see AVG_KG).
 const HEIGHT_POWER := 1.96
 ## How far the light and heavy corners' girths sit from the average (x 0.88, x 1.12).
 const GIRTH_SPAN := 0.12
+## The start of every face morph's name in the player GLB's morphs.
 const FACE_PREFIX := "face_"
 ## Real 2026 heights and weights, for a man with no weight on record (rule 2.98).
 const REAL_CSV := "res://data/players_enriched_2026.csv"

@@ -17,6 +17,7 @@ extends RefCounted
 ## A static class rather than GameDB code so sim scripts (Contracts) can read
 ## it without depending on an autoload; GameDB.era_rule is the front door.
 
+## The era rules file (its columns are in the header above).
 const PATH := "res://data/legacy/era_rules.csv"
 
 ## The game's own league: 2026 on. The counts are its constants
@@ -98,6 +99,8 @@ static func list_min(y := -1) -> int:
 	return rule("list_min", list_year(y))
 
 
+## Senior list spots in season `y`, or in the season whose lists are being
+## built now (list_year) when `y` is -1.
 static func senior_spots(y := -1) -> int:
 	return rule("senior_list_max", list_year(y))
 
@@ -150,12 +153,18 @@ static func span(rule_name: String) -> Array:
 	return [lo, hi]
 
 
+## The file's rows for `rule_name` as [from_year, to_year, value], earliest
+## first, reading the file on first use. [] for a rule the file lacks.
 static func _spans(rule_name: String) -> Array:
 	if not _loaded:
 		_load()
 	return _rows.get(rule_name, [])
 
 
+## Reads PATH once per session. When the file will not open it warns
+## (push_warning) and keeps no rows, so every era season falls back as rule()
+## describes. Rows with under four cells or a blank first cell are skipped.
+## Columns are found by header name, falling back to the file's usual order.
 static func _load() -> void:
 	_loaded = true
 	_rows = {}

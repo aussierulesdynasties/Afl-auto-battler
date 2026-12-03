@@ -22,6 +22,16 @@ DEFAULT_SECONDS = 60
 LATE = ("league_balance", "balance", "calibration")
 
 
+def needs_3d(root=ROOT):
+    """Suites that need the private Epic/MetaHuman and ground files (tools/ci_needs_3d.txt).
+    Only the shards that run one of them fetch the files (tests.yml, matrix "epic")."""
+    path = root / "tools/ci_needs_3d.txt"
+    if not path.exists():
+        return set()
+    return {w for line in path.read_text().splitlines()
+            for w in line.split("#", 1)[0].split()}
+
+
 def discover(root=ROOT, runner_dir="tests"):
     return sorted(p.name[len("run_"):-len("_tests.gd")]
                   for p in (root / runner_dir).glob("run_*_tests.gd"))
@@ -93,6 +103,10 @@ def selected_layout(only, skip=(), root=ROOT, target=SELECTED_TARGET_SECONDS, mo
     return [(str(i), b[1]) for i, b in enumerate(bins, 1)]
 
 
+def _entry(key, names, root=ROOT):
+    return {"shard": key, "suites": " ".join(names), "epic": bool(needs_3d(root) & set(names))}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--matrix", action="store_true")
@@ -101,7 +115,7 @@ def main():
     args = parser.parse_args()
     if args.only is not None:
         shards = selected_layout(args.only.split(), args.skip.split())
-        print(json.dumps({"include": [{"shard": key, "suites": " ".join(names)} for key, names in shards]}))
+        print(json.dumps({"include": [_entry(key, names) for key, names in shards]}))
         return 0
     shards, notes, errors = layout()
     for note in notes:
@@ -111,8 +125,7 @@ def main():
     if errors:
         return 1
     if args.matrix:
-        print(json.dumps({"include": [{"shard": key, "suites": " ".join(names)}
-                                      for key, names in shards if names]}))
+        print(json.dumps({"include": [_entry(key, names) for key, names in shards if names]}))
     else:
         total = sum(len(names) for _, names in shards)
         print(f"ok: {total} suites in {len(shards)} shards, each exactly once")

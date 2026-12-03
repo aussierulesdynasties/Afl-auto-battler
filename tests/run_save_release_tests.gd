@@ -9,6 +9,9 @@ extends SceneTree
 ##  - a version's patch notes open once on the menu, close with a tap, and
 ##    never open by themselves again; the quiet version line reopens them.
 
+## The screens' controls, by name, in one place (tests/screens).
+const MainMenu := preload("res://tests/screens/main_menu.gd")
+
 var _state: Node
 var _db: Node
 var _checks := 0
@@ -299,13 +302,13 @@ func _test_restore_from_menu() -> void:
 	_state.save_career()
 	_state.reset()
 	var main: Control = await _menu()
-	_check(main.find_child("ContinueCareer", true, false) != null and main.find_child("RestoreLastGood", true, false) == null,
+	_check(MainMenu.continue_button(self, true, main) != null and MainMenu.restore_button(self, true, main) == null,
 			"A career saved once: Continue, and no restore entry")
 	await _close_menu(main)
 
 	_two_saves()
 	main = await _menu()
-	var entry := main.find_child("RestoreLastGood", true, false) as Button
+	var entry := MainMenu.restore_button(self, true, main) as Button
 	_check(entry != null and entry.text == "Restore last good save", "The menu has Restore last good save")
 	if entry == null:
 		await _close_menu(main)
@@ -313,45 +316,45 @@ func _test_restore_from_menu() -> void:
 	var win := Rect2(Vector2.ZERO, Vector2(root.size))
 	_check(win.encloses(entry.get_global_rect()) and entry.size.y >= 44.0,
 			"...on the 390x844 screen without scrolling, thumb-sized (%s)" % entry.get_global_rect())
-	var build := main.find_child("BuildLabel", true, false) as Control
+	var build := MainMenu.build_label(self, true, main) as Control
 	_check(build != null and win.encloses(build.get_global_rect()),
 			"The version line still fits under it (%s)" % (build.get_global_rect() if build != null else Rect2()))
-	_check((main.find_child("CareerMeta", true, false) as Label).text.contains("Round 3"), "Continue names round 3")
+	_check((MainMenu.career_meta(self, true, main) as Label).text.contains("Round 3"), "Continue names round 3")
 	# Cancel first: nothing changes.
 	var why: String = await Tap.tap(entry)
 	_check(why == "", "A tap reaches the entry (%s)" % why)
-	var sheet := main.find_child("RestoreConfirm", true, false)
-	var which := main.find_child("RestoreWhich", true, false) as Label
+	var sheet := MainMenu.restore_sheet(self, true, main)
+	var which := MainMenu.restore_which(self, true, main) as Label
 	_check(sheet != null and which != null and which.text.contains("Fremantle") and which.text.contains("Round 2")
 			and which.text.contains("saved "), "It asks first, naming the save it goes back to: %s" % (which.text if which != null else ""))
-	why = await Tap.tap(main.find_child("CancelRestore", true, false) as Button)
+	why = await Tap.tap(MainMenu.cancel_restore_button(self, true, main) as Button)
 	await process_frame
-	_check(why == "" and main.find_child("RestoreConfirm", true, false) == null and _stage() == "Round 3",
+	_check(why == "" and MainMenu.restore_sheet(self, true, main) == null and _stage() == "Round 3",
 			"Cancel closes it and the career is unchanged (%s)" % why)
 	# Then for real.
-	entry = main.find_child("RestoreLastGood", true, false) as Button
+	entry = MainMenu.restore_button(self, true, main) as Button
 	why = await Tap.tap(entry)
-	var go := main.find_child("ConfirmRestore", true, false) as Button
+	var go := MainMenu.confirm_restore_button(self, true, main) as Button
 	_check(why == "" and go != null and go.size.y >= 44.0, "The sheet opens again (%s)" % why)
 	why = await Tap.tap(go)
 	for i in range(4):
 		await process_frame
 	_check(why == "", "A tap reaches Restore (%s)" % why)
-	_check(main.find_child("RestoreConfirm", true, false) == null, "The sheet closes")
-	var meta_line := main.find_child("CareerMeta", true, false) as Label
-	var note := main.find_child("RestoreNote", true, false) as Label
+	_check(MainMenu.restore_sheet(self, true, main) == null, "The sheet closes")
+	var meta_line := MainMenu.career_meta(self, true, main) as Label
+	var note := MainMenu.restore_note(self, true, main) as Label
 	_check(meta_line != null and meta_line.text.contains("Round 2"), "Continue now names round 2: %s" % (meta_line.text if meta_line != null else ""))
 	_check(note != null and note.visible and note.text == "Last good save restored.", "The menu says it restored")
 	_check(_stage() == "Round 2", "The save on disk is the round 2 one")
 	# Back the same way: the save it replaced was kept.
-	entry = main.find_child("RestoreLastGood", true, false) as Button
+	entry = MainMenu.restore_button(self, true, main) as Button
 	_check(entry != null, "The entry is still there to undo it")
 	why = await Tap.tap(entry)
-	which = main.find_child("RestoreWhich", true, false) as Label
+	which = MainMenu.restore_which(self, true, main) as Label
 	_check(why == "" and which != null and which.text.contains("Round 3"), "It now offers round 3 back (%s)" % why)
 	main.handle_back()
 	await process_frame
-	_check(main.find_child("RestoreConfirm", true, false) == null, "Back closes the sheet")
+	_check(MainMenu.restore_sheet(self, true, main) == null, "Back closes the sheet")
 	await _close_menu(main)
 	_state.reset()
 	_check(_state.load_career() and _state.season.round_index == 1, "Continue opens the restored career")
@@ -362,9 +365,9 @@ func _test_restore_from_menu() -> void:
 	f.store_string("not a save")
 	f.close()
 	main = await _menu()
-	why = await Tap.tap(main.find_child("RestoreLastGood", true, false) as Button)
-	var line := main.find_child("SaveProblem", true, false) as Label
-	_check(why == "" and main.find_child("RestoreConfirm", true, false) == null and line != null and line.visible
+	why = await Tap.tap(MainMenu.restore_button(self, true, main) as Button)
+	var line := MainMenu.save_problem(self, true, main) as Label
+	_check(why == "" and MainMenu.restore_sheet(self, true, main) == null and line != null and line.visible
 			and line.text.contains("could not be read") and line.text.contains("unchanged"),
 			"A damaged backup says so instead of asking (%s)" % why)
 	_check(_stage() == "Round 2", "...and the career is unchanged")
@@ -407,7 +410,7 @@ func _test_patch_notes_once() -> void:
 	# A first run: nothing opens, the version is recorded.
 	DirAccess.remove_absolute(_state.settings_path)
 	var main: Control = await _menu()
-	_check(main.find_child("PatchNotes", true, false) == null, "A first run opens no patch notes")
+	_check(MainMenu.patch_notes(self, true, main) == null, "A first run opens no patch notes")
 	_check(str(_state.get_setting(PatchNotes.SEEN_KEY, "")) == v, "...and records the version")
 	await _close_menu(main)
 	# The next version's first run: the notes open over the menu.
@@ -415,43 +418,43 @@ func _test_patch_notes_once() -> void:
 	main = await _menu()
 	for i in range(30):   # the sheet rises into place
 		await process_frame
-	var sheet := main.find_child("PatchNotes", true, false) as Control
+	var sheet := MainMenu.patch_notes(self, true, main) as Control
 	_check(sheet != null and sheet.is_visible_in_tree(), "A new version opens its patch notes on the menu")
 	if sheet == null:
 		await _close_menu(main)
 		return
 	var shown := []
-	for l in main.find_child("PatchNotesLines", true, false).get_children():
+	for l in MainMenu.patch_notes_lines(self, true, main).get_children():
 		shown.append((l as Label).text)
 	_check(shown == PatchNotes.lines(), "...with this version's lines: %s" % [shown])
 	_check(str(_state.get_setting(PatchNotes.SEEN_KEY, "")) == v, "...and records that they were shown")
-	var close := main.find_child("PatchNotesClose", true, false) as Button
+	var close := MainMenu.patch_notes_close(self, true, main) as Button
 	var win := Rect2(Vector2.ZERO, Vector2(root.size))
 	_check(close != null and close.size.y >= 44.0 and win.encloses(close.get_global_rect()),
 			"Close is thumb-sized and on the 390x844 screen")
-	var sc := main.find_child("PatchNotesLines", true, false).get_parent().get_parent() as ScrollContainer
+	var sc := MainMenu.patch_notes_lines(self, true, main).get_parent().get_parent() as ScrollContainer
 	_check(sc == null or sc.get_v_scroll_bar().max_value <= sc.size.y + 1.0, "The notes fit without scrolling")
 	# The menu under the sheet cannot be tapped through it.
-	var under := main.find_child("NewCareer", true, false) as Button
+	var under := MainMenu.new_career_button(self, true, main) as Button
 	var why: String = await Tap.tap(under)
-	_check(why != "" and main.find_child("PatchNotes", true, false) != null, "The menu under the sheet takes no tap")
+	_check(why != "" and MainMenu.patch_notes(self, true, main) != null, "The menu under the sheet takes no tap")
 	why = await Tap.tap(close)
 	await process_frame
 	await process_frame
 	_check(why == "", "A tap reaches Close (%s)" % why)
-	_check(main.find_child("PatchNotes", true, false) == null, "...and the sheet is gone")
+	_check(MainMenu.patch_notes(self, true, main) == null, "...and the sheet is gone")
 	# The quiet version line opens them again, and Back closes them.
-	var build := main.find_child("BuildLabel", true, false) as Button
+	var build := MainMenu.build_label(self, true, main) as Button
 	_check(build != null and build.text.begins_with("Build " + v) and build.text.ends_with("What's new")
 			and build.size.y >= 44.0, "The version line reads Build %s and What's new" % v)
 	why = await Tap.tap(build)
-	_check(why == "" and main.find_child("PatchNotes", true, false) != null, "A tap on it opens the notes again (%s)" % why)
+	_check(why == "" and MainMenu.patch_notes(self, true, main) != null, "A tap on it opens the notes again (%s)" % why)
 	_check(main.handle_back(), "Back closes them")
 	await process_frame
 	await process_frame
-	_check(main.find_child("PatchNotes", true, false) == null, "...and they are gone")
+	_check(MainMenu.patch_notes(self, true, main) == null, "...and they are gone")
 	await _close_menu(main)
 	# Never again for this version.
 	main = await _menu()
-	_check(main.find_child("PatchNotes", true, false) == null, "The next visit to the menu opens nothing")
+	_check(MainMenu.patch_notes(self, true, main) == null, "The next visit to the menu opens nothing")
 	await _close_menu(main)

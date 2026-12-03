@@ -10,6 +10,7 @@ extends RefCounted
 ## What his opinion of you does, under the Why button (REFUSE_BELOW, REFUSE_PER_POINT).
 const OPINION_RULE := "%s's opinion of you sets how much a talk lifts him.\nUnder %d, he may refuse to re-sign with us.\nEach point under adds %d%% to the odds he refuses."
 
+## The attribute rows on his card (Attributes.CARD_ROWS).
 const ATTR_ROWS := Attributes.CARD_ROWS
 
 
@@ -200,6 +201,13 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 	dev.size_flags_vertical = Control.SIZE_SHRINK_END
 	dev.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nums.add_child(dev)
+	# His rating in each line he plays, when they differ (director 2026-11-28,
+	# decision 3: "show secondary line OVR on the card"); the headline is the best.
+	var by_line := line_ratings_text(p)
+	if by_line != "":
+		var bl := UiKit.lbl(by_line, UiKit.SMALL, UiKit.TEXT)
+		bl.name = "ProfileLines"
+		v.add_child(bl)
 	var plan := GameState.train_plan_label(GameState.plan_for(p))
 	if plan != "" and not rival:
 		v.add_child(UiKit.lbl("Development focus: %s" % plan, UiKit.SMALL, UiKit.MUTED))
@@ -208,8 +216,8 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	top_attributes_block(v, p, false, UiKit.BODY, UiKit.SMALL)
 	for t in Traits.of(p):
-		var tl := UiKit.lbl("%s. %s" % [UiKit.trait_label(str(t)), Traits.scout(str(t))], UiKit.SMALL,
-				UiKit.BAD if Traits.is_bad(str(t)) else UiKit.TEXT)
+		var tl := UiKit.lbl("%s. %s" % [UiKit.dna_label(p, str(t)), Traits.scout(str(t))], UiKit.SMALL,
+				UiKit.dna_ink(p, str(t), UiKit.TEXT))
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tl.name = "Trait_" + str(t)
 		TraitLink.tappable(tl, str(t))
@@ -499,6 +507,7 @@ static func _only_club(p: Dictionary, code: String) -> bool:
 	return true
 
 
+## A rating's row: its label, a bar filled to value out of 99 in attr_colour, and the number.
 static func attr_bar(key: String, label: String, value: float) -> Control:
 	var h := UiKit.hbox(UiKit.Space.TIGHT)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -536,6 +545,7 @@ static func attr_bar(key: String, label: String, value: float) -> Control:
 const COLOUR_CUTS := [85.0, 52.0, 33.0]
 
 
+## A rating's colour by COLOUR_CUTS: good, emphasis, a muted gold, or bad.
 static func attr_colour(v: float) -> Color:
 	if v >= float(COLOUR_CUTS[0]):
 		return UiKit.GOOD
@@ -577,6 +587,8 @@ static func _ambition(block: VBoxContainer, want: Dictionary) -> void:
 	block.add_child(av)
 
 
+## Adds his trust section to v: his temperament, bonds, and for your own player his promises,
+## faction and ambition.
 static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 	var id := str(p.get("id", ""))
 	var mine := not GameState.list_player(id).is_empty()
@@ -821,3 +833,24 @@ static func synergy_fit_block(v: Control, p: Dictionary, size: int) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		TraitLink.tappable(l, str(r["key"]))
 		box.add_child(l)
+
+
+## Each line's word on screen.
+const LINE_WORDS := {"DEF": "Back", "MID": "Midfield", "FWD": "Forward", "RUCK": "Ruck"}
+
+
+## "Forward 65, Ruck 47.": his OVR in each line he plays, best first; "" when
+## he plays one line or rates the same in all of them.
+static func line_ratings_text(p: Dictionary) -> String:
+	var lines := Rating.line_ovrs(p)
+	var vals := {}
+	for l in lines:
+		vals[int(lines[l])] = true
+	if lines.size() < 2 or vals.size() < 2:
+		return ""
+	var keys: Array = lines.keys()
+	keys.sort_custom(func(a, b): return int(lines[a]) > int(lines[b]) or (int(lines[a]) == int(lines[b]) and str(a) < str(b)))
+	var parts := []
+	for l in keys:
+		parts.append("%s %d" % [LINE_WORDS.get(l, str(l)), int(lines[l])])
+	return ", ".join(parts) + "."

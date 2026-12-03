@@ -9,6 +9,7 @@ extends Node3D
 ## 2026-11-21 "Yes, refit hair, then switch"), assets/oval3d/player_mh.glb, at each man's build
 ## (Oval3DBuild), in his club's guernsey (club_body), the Club Forge styles refitted to his head.
 
+## The MetaHuman footballer's file, the body every player is built from by default.
 const PLAYER_GLB := "res://assets/oval3d/player_mh.glb"
 ## The run, the stand and the run with the ball: the MetaHuman file carries its own loops on the
 ## same rig (motion capture: a neutral run loop, a stand-idle loop, and the run with a ball
@@ -43,6 +44,7 @@ static var hair_glb := HAIR_GLB
 ## hair colour (0): skin showed down the back between the locks.
 const SCALP := {"bald": 1, "buzz": 2, "dreadlocks": 0, "undercut": 2, "curly_short": 2, "faux_hawk": 2,
 		"tied_back": 2}
+## The scalp under a style with its own shell on the old body: bare skin (1).
 const SCALP_UNDER_SHELL := 1
 ## On the MetaHuman the scalp under a style is bare skin at his forehead's hairline and his hair
 ## colour behind it (3, _mark_behind_hairline): the refitted shells leave it showing in places
@@ -56,11 +58,17 @@ const BOOT_MATERIAL := "ARD_boot_real"
 ## The eyes' material name in the GLB (a MetaHuman body's eyeballs, coloured by their vertex
 ## colour): drawn as modelled, never in the kit.
 const EYE_MATERIAL := "ARD_eye"
+## Metres between neighbouring posts at each end (goal to goal, goal to behind).
 const GOAL_GAP := 6.4
+## A goal post's height (m).
 const GOAL_H := 12.0
+## A behind post's height (m).
 const BEHIND_H := 6.5
+## Metres from the boundary line out to the fence: the turf, the plain stands and the crowd are set from it.
 const FENCE := 6.0
+## How deep the plain stands run back from the fence (m), for a ground without a model.
 const STAND_DEPTH := 34.0
+## How high the plain stands rise at the back (m), for a ground without a model.
 const STAND_RISE := 24.0
 ## The camera follows the ball to 7 m short of each goal line, and to 12.4 m inside each
 ## wing's boundary (the man on the ball stays in view): 78 m and 55 m on the standard oval.
@@ -68,42 +76,68 @@ static func look_x() -> float:
 	return MatchMotion.GOAL_X - 7.0
 
 
+## The camera's limit across the ground (m), 12.4 m inside each wing's boundary (see look_x).
 static func look_z() -> float:
 	return MatchMotion.HALF_WID - 12.4
 
 
+## The closest two players' centres are drawn (m); closer pairs are eased apart (_spaced).
 const BODY_GAP := 0.6         # m between two players' centres, drawn
+## The closest a player's centre is drawn to an umpire's hips (m).
 const UMP_BODY_GAP := 0.7     # m from an umpire's hips to a player's centre, drawn
 ## The digits the vignettes print numbers with (R fill, G outline), shared so both read alike.
 const DIGITS := preload("res://assets/vignette/figures_digits.png")
 ## A Sherrin is about 0.29 m end to end and 0.18 m across.
 const BALL_R := 0.09
+## The ball's long axis as a multiple of its round width (the sphere's scale along z).
 const BALL_LONG := 1.6
+## A dead ball higher than this (m) is at the top of a bounce or throw-up, drawn where it is.
 const DEAD_HANDS := 2.0       # m: a dead ball higher than this is at the top of a bounce or throw-up
+## How high (m) a ball tossed back to a ball-up's spot rises over its line.
 const TOSS_APEX := 0.6        # m a ball tossed back to a ball-up's spot rises over its line
+## Seconds a ball out of a man's hands takes to reach where it lies.
 const DROP_T := 0.35          # s: a ball out of a man's hands takes this to reach where it lies
+## A gap smaller than this (m) between his hands and where the ball lies is drawn at once, with no fall.
 const DROP_SNAP := 0.25       # m: a smaller gap than this is drawn straight away
+## The fastest (rad/s) a rolling ball's long axis turns across its way.
 const ROLL_TURN := 8.0         # rad/s: a rolling ball's long axis turns across its way at most this fast
+## Seconds a ball out of his hands or a landing takes to ease into its roll.
 const ROLL_SETTLE := 0.2       # s: from his hands or a landing it eases into its roll over this
+## A bigger move in one frame (m) is the ball put somewhere, not rolled.
 const ROLL_JUMP := 3.0         # m: a bigger move in one frame is the ball put somewhere, not rolled
 
+## The match being drawn; read every frame, never written to (except its want_contacts and gate).
 var director: MatchDirector
+## The player figures in director.tokens order: each {node, anim, ring, ...}.
 var players: Array = []        # [{node, anim, ring}] in director.tokens order
 ## An interchange (a rotation, or the man hurt going off): the man coming off jogs to the
 ## interchange gate on the far wing (GATE) and is gone; the man coming on runs to his spot from
 ## there (Oval3DAnim.run_on). Before, the slot's figure turned into the other man where he stood.
 const GATE_SPEED := 5.0       # m/s of match time the man coming off jogs at
+## The interchange gate: this many metres past the far boundary, on the centre line.
 const GATE_OUT := 3.0         # m past the far boundary line on the centre line: the gate
+## Per side, built figures not in use, ready for a man coming off.
 var _spares: Array = [[], []] # per side: figures for a man coming off, not in use
+## The men jogging off to the gate now: each {p, side, to, slot}.
 var _leavers: Array = []      # [{p, side, to}] men jogging off now
+## What a spare figure is built from: the player scene, the two sides' kits and the two clubs.
+## Note: the comment beside it also names "cols", which build() never stores (F-038).
 var _fig := {}                # what a spare figure is built from: scene, kits, cols, clubs
+## The ball's mesh, a stretched sphere.
 var ball: MeshInstance3D
+## The broadcast camera, placed in world space so a change of ends leaves it where it is.
 var camera: Camera3D
+## The broadcast film look's quad, glued to the camera (_film).
 var film: MeshInstance3D  # the broadcast film look (_film)
+## The players' animation controller (Oval3DAnim).
 var anim: Oval3DAnim          # the animation session's controller (row 198)
+## The umpire figures: each {node, anim, ring, role, k, ...}.
 var umpires: Array = []        # [{node, anim, ring, role, k}]: the vignettes' umpire set
+## The clubs' trainers and runners (Oval3DCrewMotion).
 var crew: Oval3DCrewMotion     # the clubs' trainers and runners
+## A hurt man going down and off (Oval3DInjury).
 var injury: Oval3DInjury       # a hurt man going down and off (row 202 2e)
+## The crowd in the stands (Oval3DCrowd).
 var crowd: Oval3DCrowd
 ## The ground's big screens and fence signs (Oval3DScreens): live score, GOAL card, replay.
 var screens: Oval3DScreens
@@ -117,25 +151,46 @@ var ground := ""
 var attendance := 0
 ## Graphics quality (Oval3DQuality: low, medium or high), set before build(). Looks only.
 var quality := Oval3DQuality.HIGH
+## The turf's paint (oval3d_ground.gdshader), set in _ground.
 var _turf_mat: ShaderMaterial  # the turf's paint (oval3d_ground.gdshader)
+## Seconds of match the crowd has run: its idle and cheer clock.
 var _crowd_t := 0.0           # s of match the crowd has run (its idle and cheer clock)
+## How many of the director's events the crowd has reacted to.
 var _crowd_seen := 0          # the director's events the crowd has reacted to
+## The tackling side of a chase-down being run now; -1 when none.
 var _run_down_side := -1       # the tackling side of a chase-down being run now, -1 when none
+## Where the camera looks on the ground: the ball's spot, held inside look_x and look_z, eased toward it each frame.
 var _look := Vector3.ZERO
+## Where the ball left a boot or fist.
 var _launch_from := Vector3.ZERO  # where the ball left a boot or fist
+## Seconds since it left; -1 once it has joined the flight's line.
 var _launch_t := -1.0             # s since it did, -1 once it has joined the flight's line
+## Seconds the ball takes from boot or fist onto the director's flight.
 const LAUNCH_EASE := 0.12         # s: from boot or fist onto the director's flight
+## The ball was drawn in a man's hands last frame.
 var _in_hands := false         # the ball was drawn in a man's hands last frame
+## Where the ball left his hands on its fall to the turf.
 var _drop_from := Vector3.ZERO # where it left his hands
+## Seconds into its fall to the turf; -1 when not falling.
 var _drop_t := -1.0            # s into its fall to the turf; -1 when not falling
+## The rolling ball's long axis, as a turn about UP.
 var _roll_yaw := 0.0           # the rolling ball's long axis, as a turn about UP
+## How far the rolling ball has turned over about its long axis.
 var _roll := 0.0               # how far it has turned over about that axis
+## The ball was rolling or lying on the turf last frame.
 var _on_turf := false          # it was rolling (or lying) last frame
+## Where a carried ball (_carried) set off; INF when none.
 var _carry_from := Vector3.INF # where a carried ball (_carried) set off; INF none
+## Where a carried ball is going (the director's ball "to").
 var _carry_to := Vector2.ZERO
+## Seconds since the ball came out of his hands or the air.
 var _settle_t := 0.0           # s since it came out of his hands or the air
 
 
+## Builds the scene for a match between home and away: the light, the turf, the posts, the
+## ground's model (or the plain stands when this build has none), the screens, every player in
+## his club's guernsey, a spare a side, the umpires, the crew, the ball and the camera, then
+## draws the first frame. Set ground, attendance and quality before calling it.
 func build(p_director: MatchDirector, home: String, away: String) -> void:
 	director = p_director
 	# The ground at its own size, on its traced boundary where it has one (MatchDirector.setup sets the
@@ -235,10 +290,15 @@ func _film() -> void:
 ## gather, handball_receive, tackle, smother, spoil, bounce (i -1: the field umpire),
 ## goal_celebrate. `at` is where the ball goes, metres on the ground; `other` the man
 ## tackled or smothered. Called at the moment of contact (3d view 2, 2026-11-15).
+## Note: the first two lines above describe sync, not this (F-036).
 func anim_event(i: int, kind: StringName, at: Vector2, other := -1) -> void:
 	anim.event(i, kind, at, other)
 
 
+## Draws one frame: the crowd, the contacts, the men coming off, the umpires, the crew and every
+## player at the director's spot, then the ball (in an umpire's or a player's hands, in flight,
+## falling, carried or rolling) and the camera's aim.
+## Note: its doc sits above anim_event (F-035).
 func sync(dt: float) -> void:
 	# The animation clock first: a tackle about to land starts its two-man clip here.
 	anim.frame(dt)
@@ -412,6 +472,7 @@ func _pelvis(u: Dictionary) -> int:
 	return int(u["pelvis"])
 
 
+## The player whose token is nearest `at` and closer than `within` metres; -1 when none.
 func _nearest(at: Vector2, within: float) -> int:
 	var best := -1
 	var best_d := within
@@ -552,6 +613,7 @@ func umpires_after_cut() -> void:
 		injury.after_cut()
 
 
+## A point in the ground's frame turned into world space (the ground turns at a change of ends).
 func _world(v: Vector3) -> Vector3:
 	return global_transform * v
 
@@ -588,10 +650,13 @@ func aim_close() -> void:
 # ---------------------------------------------------------------------------
 ## The turf and light for the day's weather and time of day: turf.apply(weather, slot).
 var turf: Oval3DTurf
+## The scene's environment (sky colour, ambient light, tone mapping, fog).
 var _env: Environment
+## The sun's light.
 var _sun: DirectionalLight3D
 
 
+## Adds the environment and the sun, with shadows set for the broadcast camera and the quality.
 func _environment() -> void:
 	var env := Environment.new()
 	_env = env
@@ -620,6 +685,8 @@ func _environment() -> void:
 	_sun = sun
 
 
+## Adds the turf: a plane out past the fence painted by oval3d_ground.gdshader along the ground's
+## boundary, and the turf controller (Oval3DTurf) set to a dry day.
 func _ground() -> void:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -661,6 +728,7 @@ static func _coefs(c: PackedFloat32Array) -> PackedFloat32Array:
 	return out
 
 
+## Adds the four posts at each end, the goal posts taller, each with a red pad at its foot.
 func _posts() -> void:
 	var white := StandardMaterial3D.new()
 	white.albedo_color = Color(0.96, 0.96, 0.94)
@@ -773,15 +841,21 @@ func _ground_model(slug: String, base := "", home := "", away := "") -> void:
 ## with the sky, so it follows the day, the dusk and the night). Nothing nearer than HAZE_FROM is
 ## hazed, so the stadium, the men and the ball are untouched.
 const HAZE_FROM := 600.0
+## How far (m) the haze thickens to by default; a ground's backdrop may set its own.
 const HAZE_TO := 9000.0
 
 
+## The camera sees out to the backdrop (_backdrop_view).
 var _far_view := false
+## The camera's far distance when it sees the backdrop.
 var _far_m := GroundModels.BACKDROP_FAR
+## Where the haze is thickest for this ground (m).
 var _haze_to := HAZE_TO
+## How the haze thickens with distance for this ground.
 var _haze_curve := GroundModels.BACKDROP_HAZE_CURVE
 
 
+## Lets the camera see out to the ground's backdrop: its far distance, the depth haze and the sky.
 func _backdrop_view() -> void:
 	_far_view = true
 	if camera != null:
@@ -810,6 +884,7 @@ func _backdrop_haze() -> void:
 ## How far past the match's fence the apron skirt runs, and how far under the turf it lies (under
 ## the model's own ground, GroundModels.UNDER_TURF, so wherever the model has ground, that shows).
 const SKIRT_OUT := 8.0
+## How far under the turf the apron skirt lies (m).
 const SKIRT_DROP := 0.3
 
 
@@ -913,6 +988,7 @@ func _kit(kit: Dictionary) -> ShaderMaterial:
 ## layer with a clear margin, and mipmaps, so a number a dozen pixels tall on the main camera is
 ## read from a sheet its own size (oval3d_player.gdshader, DIGIT_CELL). Built once.
 static var _digits_3d: Texture2DArray
+## The digits as a texture array, built on first use from digit_layers().
 static func digits_3d() -> Texture2DArray:
 	if _digits_3d == null:
 		_digits_3d = Texture2DArray.new()
@@ -954,8 +1030,6 @@ func _dress(p: Dictionary, t: Dictionary) -> void:
 	var who = GameDB.player_by_id(pid) if pid != "" else null
 	p["foot"] = str((who as Dictionary).get("foot", "R")) if who is Dictionary else "R"
 	look(p, GameDB.figure_look(who) if who != null else StoppageVignette.UMPIRE_LOOK)
-	# His own Tripo head, where the director made one (rule 2.99): the MetaHuman head comes off.
-	_head(p, pid)
 	# His real height and weight, and a face of his own (Oval3DBuild; row 202, 2d).
 	Oval3DBuild.apply(p, player_glb, who if who is Dictionary else {}, pid)
 
@@ -1001,6 +1075,7 @@ func take_spare(side: int, p: Dictionary) -> Dictionary:
 	return q
 
 
+## Hides spare figure q and puts it back in side's pool.
 func return_spare(side: int, q: Dictionary) -> void:
 	(q["node"] as Node3D).visible = false
 	(_spares[side] as Array).append(q)
@@ -1105,7 +1180,9 @@ const SKULL_MID := Vector3(0.0, 0.065, 0.01)
 ## The skull's outline as radii from SKULL_MID: SKULL_AZ steps round the head, SKULL_POLAR steps
 ## from the crown down to SKULL_LOW_DEG (below it every direction takes the lowest ring's radius).
 const SKULL_AZ := 48
+## Steps from the crown down to SKULL_LOW_DEG in the skull's outline.
 const SKULL_POLAR := 24
+## The lowest angle from the crown (degrees) the skull's outline is measured to.
 const SKULL_LOW_DEG := 120.0
 static var _skull_radii := {}
 
@@ -1212,6 +1289,8 @@ static func _nose_tip(glb: String, bone: String) -> Vector3:
 	return _skull_radii[key]
 
 
+## Loads glb's body and finds the foremost point of its skin on the face's middle line, in bone's
+## space; Vector3.INF when the file, the bone or the skin is missing.
 static func _measure_nose_tip(glb: String, bone: String) -> Vector3:
 	var best := Vector3.INF
 	if not ResourceLoader.exists(glb):
@@ -1245,6 +1324,7 @@ static func _measure_nose_tip(glb: String, bone: String) -> Vector3:
 ## and curly styles hung over an eye). Lower down, from his nose to his chin, a lock that would
 ## lie on or through his face goes (_on_face). Behind the face (the sides, the back) nothing moves.
 const BROW_OVER_NOSE := 0.085
+## How much of a lock's drop below the brows is kept as it is drawn up.
 const FRINGE_KEEP := 0.25
 ## Below this height over the tip of his nose (m) a lock on his face goes; above it, it goes up.
 const UNDER_EYES := 0.0
@@ -1256,6 +1336,8 @@ const FACE_HALF := 0.09
 const FACE_CELL := 0.005
 
 
+## Point p of a style drawn up toward the brows when it hangs in front of his eyes; p unchanged
+## anywhere else or when the nose is unknown.
 static func _clear_eyes(p: Vector3, nose: Vector3) -> Vector3:
 	if nose == Vector3.INF:
 		return p
@@ -1301,6 +1383,8 @@ const FACE_ROW := 99999
 const TEMPLE_BACK := 0.035
 
 
+## True when point p lies on his cheek or jaw in front of his ear, within 1 cm of his skin.
+## Note: its doc sits above FACE_ROW (F-035).
 static func _on_cheek(p: Vector3, nose: Vector3, neck: Dictionary) -> bool:
 	if nose == Vector3.INF or p.y >= nose.y + CHEEK_TOP or p.y < nose.y - 0.12:
 		return false
@@ -1354,10 +1438,14 @@ static func _face_front(glb: String, bone: String) -> Dictionary:
 ## old body's slimmer neck, ran their locks through the MetaHuman's): each point inside the body's
 ## outline round the neck, at its height and bearing, moves out to NECK_CLEAR past it.
 const NECK_CLEAR := 0.006
+## The neck outline's row height (m).
 const NECK_ROW := 0.01
+## The neck outline's steps round the neck.
 const NECK_AZ := 24
 
 
+## Point p of a style moved out to NECK_CLEAR past the body's outline round the neck when it lies
+## inside it below his nose; p unchanged otherwise.
 static func _clear_neck(p: Vector3, nose: Vector3, neck: Dictionary) -> Vector3:
 	if nose == Vector3.INF or p.y >= nose.y or neck.is_empty():
 		return p
@@ -1693,7 +1781,9 @@ static func _skull(m: Mesh) -> Mesh:
 
 ## The guernsey's and shorts' surfaces in the GLB (ard_body.REGIONS).
 const GUERNSEY_SURFACE := "ARD_guernsey"
+## The shorts' surface name in the GLB.
 const SHORTS_SURFACE := "ARD_shorts"
+## The skin's surface name in the GLB.
 const SKIN_SURFACE := "ARD_skin"
 ## How far onto the skin, round the neck and armholes, the guernsey may be painted (metres).
 const SKIN_REACH := 0.03
@@ -1704,7 +1794,9 @@ const SKIN_OFF := 0.004
 ## CUSTOM1 and CUSTOM2 as four floats each (oval3d_player.gdshader: kit_edge, kit_fore, kit_g).
 ## CUSTOM0 stays the mesh's own: the MetaHuman skin coordinates.
 const EDGE_FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) 		| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
+## The CUSTOM1 and CUSTOM2 format bits, cleared before EDGE_FORMAT is set.
 const EDGE_MASK := (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) 		| (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
+## The distance written for "far from any edge" (m).
 const FAR := 1.0
 ## CUSTOM1.w on the skin round the neck and armholes (1 the guernsey, 0.5 the shorts).
 const SKIN := 0.3
@@ -1738,6 +1830,7 @@ static func _depth_middle(gv: PackedVector3Array) -> PackedFloat32Array:
 	return out
 
 
+## The guernsey's depth-middle at height y, eased between the centimetre rows of mid (_depth_middle).
 static func _middle_at(mid: PackedFloat32Array, y: float) -> float:
 	var f := clampf((y - mid[0]) / 0.01, 0.0, float(mid.size() - 2))
 	var k := mini(int(f), mid.size() - 3)
@@ -1764,6 +1857,7 @@ static func _middle_at(mid: PackedFloat32Array, y: float) -> float:
 const BIND_REACH := 0.045
 
 
+## Note: its doc sits above BIND_REACH (F-035).
 static func _kit_edges(m: Mesh) -> Mesh:
 	if _edged.has(m):
 		return _edged[m]
@@ -1843,7 +1937,8 @@ static func _kit_edges(m: Mesh) -> Mesh:
 	var hem: Dictionary = loops[0]
 	var rest := loops.slice(1)
 	rest.sort_custom(func(a, b): return absf(a["mid"].x) < absf(b["mid"].x))
-	var neck: Dictionary = rest[0]
+	# The neck drawn again with its shoulder corners rounded (_edge_loop's round_sides).
+	var neck: Dictionary = _edge_loop(rest[0]["ids"], pts, true)
 	var arms := rest.slice(1)
 	var level := -INF
 	var hem_top := -INF
@@ -1878,11 +1973,13 @@ static func _kit_edges(m: Mesh) -> Mesh:
 	for i in range(gv.size()):
 		if gv[i].y > low - 0.06 and _inside(gv[i], neck).y < SKIN_REACH + 0.02:
 			lend.append(i)
-	# The guernsey's own cut edge round the neck and armholes (not the hem): the shader fades the cloth
-	# to the skin over the last pixel before it, measured on the mesh itself (CUSTOM2.y: 0 on it, 1 off it).
+	# The guernsey's own cut edge round the armholes (not the hem): the shader fades the cloth to the
+	# skin over the last pixel before it, measured on the mesh itself (CUSTOM2.y: 0 on it, 1 off it).
+	# Not round the neck: the skin in the neck's notches wears the guernsey up to the drawn line, so a
+	# fade there drew pale triangles and a pale hairline inside the collar (2026-12-01).
 	var cut := {}
 	for v in nbr:
-		if pts[v].y > low - 0.01:
+		if pts[v].y > low - 0.01 and _nearest_arm(pts[v], arms).y < _inside(pts[v], neck).y:
 			cut[v] = true
 	var mid := _depth_middle(gv)
 	# The points from i0 to i1 (_in_blocks measures a surface in blocks side by side).
@@ -1968,6 +2065,7 @@ const DRAPE_SMOOTH := 30
 ## The chest band the guernsey falls from: DRAPE_CHEST under the guernsey's top (the armpits) to
 ## DRAPE_ABOVE over it.
 const DRAPE_CHEST := 0.12
+## How far over the guernsey's top the chest band reaches (m).
 const DRAPE_ABOVE := 0.10
 ## How far the hem stands outside the shorts it covers.
 const DRAPE_OVER := 0.005
@@ -2188,6 +2286,7 @@ const FLAT_UP := 0.17
 const FLAT_KEEP := 0.25
 ## The most a point is pressed back (the bulge is about a centimetre).
 const FLAT_MOST := 0.012
+## Flattens the shorts' front over the groin in sa and every shape in sbs, as the lines above say.
 static func _flat_front(sa: Array, sbs: Array) -> void:
 	var sv: PackedVector3Array = sa[Mesh.ARRAY_VERTEX]
 	var si: PackedInt32Array = sa[Mesh.ARRAY_INDEX]
@@ -2458,7 +2557,10 @@ static func _smooth_hem(ga: Array, bsa: Array, gi: PackedInt32Array, wid: Packed
 ## One open edge of the guernsey (ids: welded corners in order round it): its raw points, the
 ## loop smoothed, each smoothed point's direction into the cloth, "deep", how far the deepest
 ## notch reaches inside the smoothed loop, and "out", how far the farthest one reaches outside.
-static func _edge_loop(ids: PackedInt32Array, pts: PackedVector3Array) -> Dictionary:
+## round_sides (the neck): the loop's two sides, where it turns over each shoulder, are rounded
+## further, so the line bends there over about 4 cm instead of an elbow in 1 cm; its front and
+## back are left as they are (director, 2026-12-01).
+static func _edge_loop(ids: PackedInt32Array, pts: PackedVector3Array, round_sides := false) -> Dictionary:
 	var n := ids.size()
 	var raw := PackedVector3Array()
 	var mid := Vector3.ZERO
@@ -2471,6 +2573,25 @@ static func _edge_loop(ids: PackedInt32Array, pts: PackedVector3Array) -> Dictio
 			var t := sm.duplicate()
 			for i in range(n):
 				t[i] = sm[i] + f * (0.5 * (sm[(i - 1 + n) % n] + sm[(i + 1) % n]) - sm[i])
+			sm = t
+	if round_sides:
+		# Evenly spaced first (every 2.5 mm), so the rounding reaches as far wherever the cut's
+		# corners bunch up; then 72 passes over the top of the loop only (where it crosses the
+		# shoulders: within 3 cm of its highest point, faded out by 5 cm, so the front's dip is left
+		# alone): each moves a point halfway to its neighbours' middle, which spreads a bend over
+		# about 4 cm. A straight run stays where it is.
+		sm = _even_loop(sm, 0.0025)
+		n = sm.size()
+		var top := -INF
+		for q in sm:
+			top = maxf(top, q.y)
+		var wt := PackedFloat32Array()
+		for q in sm:
+			wt.append(0.5 * smoothstep(top - 0.05, top - 0.03, q.y))
+		for it in range(72):
+			var t := sm.duplicate()
+			for i in range(n):
+				t[i] = sm[i] + wt[i] * (0.5 * (sm[(i - 1 + n) % n] + sm[(i + 1) % n]) - sm[i])
 			sm = t
 	# Into the cloth: from the smoothed point towards the middle of the cloth within 4 cm, square
 	# to the edge.
@@ -2492,6 +2613,31 @@ static func _edge_loop(ids: PackedInt32Array, pts: PackedVector3Array) -> Dictio
 		l["deep"] = maxf(float(l["deep"]), d)
 		l["out"] = maxf(float(l["out"]), -d)
 	return l
+
+
+## A closed loop resampled at even steps of `step` metres along it.
+static func _even_loop(l: PackedVector3Array, step: float) -> PackedVector3Array:
+	var n := l.size()
+	var total := 0.0
+	for i in range(n):
+		total += l[i].distance_to(l[(i + 1) % n])
+	var k := maxi(8, int(round(total / step)))
+	var gap := total / k
+	var out := PackedVector3Array([l[0]])
+	var i := 0
+	var into := 0.0
+	var want := gap
+	while out.size() < k:
+		var a := l[i % n]
+		var b := l[(i + 1) % n]
+		var s := a.distance_to(b)
+		if into + s >= want:
+			out.append(a.lerp(b, (want - into) / maxf(s, 1e-9)))
+			want += gap
+		else:
+			into += s
+			i += 1
+	return out
 
 
 ## Point p against an edge loop (_edge_loop): x metres inside its drawn edge (negative outside),
@@ -2521,81 +2667,17 @@ static func _nearest_arm(p: Vector3, arms: Array) -> Vector3:
 	return best
 
 
-## The real players' Tripo heads (rule 2.99): <player id>.glb, cut and fitted onto the body's neck
-## socket by tools/oval3d/heads/fit_head.py, in the body's rest space. Director 2026-11-17: "have a
-## body with a neck socket and put sockets on all our heads".
-const HEADS_DIR := "res://assets/oval3d/heads/"
+## Nothing in the game puts a head on the socket now (director 2026-11-29: the Tripo heads are not
+## used; the per-player head lookup is gone). These socket helpers stay for later face work.
 ## The socket: one of the body's own edge loops round the neck, just above the guernsey collar
 ## (tools/oval3d/heads/socket.py). The body keeps everything below it; each head's cut edge sits on it.
 const SOCKET_JSON := "res://assets/oval3d/heads/socket.json"
-## Per head: {"skin": "#rrggbb"}, his skin under the back of his neck (fit_head.py prints it): the
-## body's skin, and the colour his neck's bottom 2 cm blends to.
-const HEADS_JSON := "res://assets/oval3d/heads/heads.json"
+## The shader a head on the socket is drawn with (oval3d_head.gdshader).
 const HEAD_SHADER := preload("res://scripts/ui/match/oval3d_head.gdshader")
 static var _headless := {}
-static var _heads_info = null
 static var _socket := {}
 static var _socket_heads := {}
 static var _skin_maps := {}
-
-
-## Put his own head on figure p if there is one; otherwise leave the MetaHuman head.
-func _head(p: Dictionary, pid: String) -> void:
-	if p.get("head_node") is Node:
-		(p["head_node"] as Node).free()
-	p.erase("head_node")
-	var path := HEADS_DIR + pid + ".glb"
-	var has_head := pid != "" and ResourceLoader.exists(path) and not socket().is_empty()
-	var body: MeshInstance3D = null
-	for mi in (p["node"] as Node3D).find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		if not m.has_meta("kit"):
-			continue
-		if not m.has_meta("full_mesh"):
-			m.set_meta("full_mesh", m.mesh)
-		if body == null or m.mesh.get_surface_count() > body.mesh.get_surface_count():
-			body = m
-		var want: Mesh = _without_head(m.get_meta("full_mesh")) if has_head else m.get_meta("full_mesh")
-		if m.mesh != want:
-			var over := []
-			for s in range(m.get_surface_override_material_count()):
-				over.append(m.get_surface_override_material(s))
-			var shapes := []
-			for k in range(m.get_blend_shape_count()):
-				shapes.append(m.get_blend_shape_value(k))
-			m.mesh = want
-			for s in range(over.size()):
-				m.set_surface_override_material(s, over[s])
-			for k in range(shapes.size()):
-				m.set_blend_shape_value(k, shapes[k])
-	if not has_head or body == null:
-		return
-	if p.get("hair_node") is Node:
-		(p["hair_node"] as Node).free()
-	p.erase("hair_node")
-	if _heads_info == null:
-		_heads_info = JSON.parse_string(FileAccess.get_file_as_string(HEADS_JSON)) if FileAccess.file_exists(HEADS_JSON) else {}
-		if not _heads_info is Dictionary:
-			_heads_info = {}
-	var skin := str((_heads_info as Dictionary).get(pid, {}).get("skin", ""))
-	for mi in (p["node"] as Node3D).find_children("*", "MeshInstance3D", true, false):
-		if (mi as MeshInstance3D).has_meta("kit"):
-			(mi as GeometryInstance3D).set_instance_shader_parameter("scalp", SCALP["bald"])
-			if skin != "":
-				(mi as GeometryInstance3D).set_instance_shader_parameter("skin", Color(skin))
-	# His head is skinned to the body's own skeleton: his neck bends with the body's neck bones and its
-	# bottom band carries the body's build morphs (Oval3DBuild sets them by name), so it stays on the
-	# socket whatever his height, weight or the turn of his head.
-	var head := MeshInstance3D.new()
-	head.name = "Head"
-	head.mesh = socket_head(path, body.get_meta("full_mesh"))
-	head.transform = body.transform
-	head.skin = body.skin
-	body.get_parent().add_child(head)
-	head.skeleton = head.get_path_to(body.get_node(body.skeleton))
-	if skin != "":
-		head.set_instance_shader_parameter("skin", Color(skin))
-	p["head_node"] = head
 
 
 ## The socket ring (socket.json): "ring" its points in order round the neck, "centre" the middle of
@@ -2617,6 +2699,7 @@ static func socket() -> Dictionary:
 	return _socket
 
 
+## The angle of v round c, seen from above, from 0 to TAU (0 his front).
 static func _socket_angle(v: Vector3, c: Vector3) -> float:
 	return fposmod(atan2(v.x - c.x, v.z - c.z), TAU)
 
@@ -2640,7 +2723,7 @@ static func _socket_y(v: Vector3) -> float:
 	return lerpf(_socket["y"][at[0]], _socket["y"][at[1]], at[2])
 
 
-## His head (HEADS_DIR glb) as a mesh skinned to the body's skeleton, once per head and body: every
+## A head (a glb in assets/oval3d/heads/) as a mesh skinned to the body's skeleton, once per head and body: every
 ## point takes the bone weights of the body's nearest skin point (the MetaHuman's own head and neck,
 ## so his neck bends as theirs did), and his neck's bottom band (the vertex colour's red, fit_head.py:
 ## 1 on the socket, 0 from 2 cm up) carries the body's build morphs as the socket's points move.
@@ -2975,6 +3058,8 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	return out
 
 
+## Copies each clip in names from file's animations into out, looping, its tracks pointed at the
+## skeleton at key by bone name. A missing file or clip is skipped.
 static func _read_loops(file: String, names: Array, key: String, out: Dictionary) -> void:
 	if not ResourceLoader.exists(file):
 		return
@@ -3063,6 +3148,7 @@ static func club_body(m: Mesh, club: String) -> Mesh:
 	return out
 
 
+## The name of surface s's material; "" when it has none.
 static func _surface_name(am: ArrayMesh, s: int) -> String:
 	var mat := am.surface_get_material(s)
 	return mat.resource_name if mat != null else ""
@@ -3213,6 +3299,7 @@ func _add_umpires(scene: PackedScene) -> void:
 		umpires.append(u)
 
 
+## The match's seed for the umpires' numbers and the goal umpires' flags (hash of the two clubs).
 var _crew_seed := 0
 
 
@@ -3289,12 +3376,16 @@ func _umpire_spots() -> Array:
 const UMP_SPEED := 7.0
 ## The umpire taking a stoppage runs to his mark at a sprint.
 const UMP_SPRINT := 8.5
+## Faster than this (m/s) an umpire jogs; slower, he stands and faces.
 const UMP_RUN_FROM := 1.4
+## The bounce clip an umpire taking a stoppage plays.
 const UMP_CLIP := "umpire_bounce_01"
 ## umpire_bounce_01, measured (tools/oval3d/probe_umpire_clip.gd): the ball leaves his hands at
 ## T_REL and is on the turf at T_HIT, BOUNCE_REACH metres in front of where he started.
 const UMP_T_REL := 1.87
+## Seconds into the bounce clip the ball is on the turf.
 const UMP_T_HIT := 1.96
+## Metres in front of where he started the bounced ball lands.
 const UMP_BOUNCE_REACH := 2.4
 ## Up to here (the ball lifted to his chest) he may stand and wait for a late set-up.
 const UMP_T_HOLD := 0.4
@@ -3313,14 +3404,18 @@ const UMP_T_LIFT := 0.45
 const THROW_T_REL := 1.45
 ## The bottom of the dip, held from THROW_T_BOTTOM to THROW_T_DRIVE in the clip.
 const THROW_T_BOTTOM := 0.75
+## Seconds into the throw-in clip the dip ends and the throw drives up.
 const THROW_T_DRIVE := 1.0
 ## At most this much quicker than the broadcast's pace (a quicker throw's arms snap); a throw still
 ## short of letting go keeps the ball in his hands until he does (_umpire_clip).
 const THROW_RATE_MAX := 1.6
+## Director seconds per real second last frame (2 through the pauses).
 var _ump_tempo := 1.0
+## How fast the lift clip plays for a ball-up or a throw-in.
 const UMP_LIFT_RATE := 2.0
 ## On his mark within this many metres; the ball comes to his hands within UMP_TAKE of it.
 const UMP_SET := 0.3
+## The ball comes to his hands within this many metres of his mark.
 const UMP_TAKE := 2.5
 ## The ball goes from where it was to his hands (picked up) over UMP_PICK seconds, and from his
 ## hands onto the director's flight (let go) over UMP_LET_GO. Picked up, it moves with his hands
@@ -3329,25 +3424,43 @@ const UMP_TAKE := 2.5
 const UMP_PICK := 0.3
 ## ...or longer for a ball further off: the gap closes at most this many metres a match second.
 const UMP_PICK_RATE := 3.0
+## Seconds the ball takes from his hands onto the director's flight.
 const UMP_LET_GO := 0.2
 ## From the end of a clip to his stand.
 const UMP_BLEND_OUT := 0.4
 
+## The umpire taking the stoppage (index in umpires); -1 when none.
 var _ump_job := -1            # the umpire taking the stoppage (index in umpires)
+## The umpires have been put on their first spots.
 var _ump_placed := false      # the umpires have been put on their first spots
+## The picture has just cut away (umpires_after_cut).
 var _ump_cut := false         # the picture has just cut away (umpires_after_cut)
+## This frame the umpires were put straight on their spots.
 var _ump_snapped := false     # ...and this frame the umpires were put on their spots
+## The director's time last frame; -1 before the first.
 var _ump_time := -1.0         # the director's time last frame
+## The director seconds of the last frame that moved.
 var _ump_step := 1.0 / 30.0   # the director seconds of the last frame that moved
+## The ball is in the job umpire's hands this frame.
 var _ump_ball := false        # the ball is in his hands this frame
+## Seconds since he took the ball (the pick-up blend); -1 when not blending.
 var _ump_pick := -1.0         # seconds since he took it (the pick-up blend)
+## How long the pick-up blend takes.
 var _ump_pick_len := UMP_PICK # ...and how long it takes
+## The ball's gap from his hands when he took it.
 var _ump_from := Vector3.ZERO # the ball's gap from his hands when he took it
+## The ball's gap from his hands as he lets it go, easing out.
 var _ump_off := Vector3.ZERO  # let go: his hands less the director's ball, easing out
+## Seconds since he let the ball go; -1 when not easing.
 var _ump_off_t := -1.0
+## A bounce: where the ball left his hands.
 var _ump_hit_from := Vector3.ZERO  # a bounce: where the ball left his hands
+## The spot of the stoppage whose ball he has put in play; INF when none.
 var _ump_gone := Vector2.INF  # the stoppage (its spot) whose ball he has put in play; INF none
+## The umpire who paid the free being taken (index in umpires); -1 when none.
+## Note: the comment beside it says field umpire, but a ball out of bounds picks the boundary umpire (_free_umpire) (F-038).
 var _ump_free := -1           # the field umpire who paid the free being taken (index in umpires)
+## The event of the free _ump_free paid; -1 when none.
 var _ump_free_k := -1         # ...and that free's event
 
 
@@ -3381,6 +3494,7 @@ func _stoppage_umpire(st: Dictionary) -> int:
 const FREE_SIDE := 2.5
 
 
+## The umpire who stands at free fr (index in umpires); kept for the same free once chosen, -1 when none.
 func _free_umpire(fr: Dictionary) -> int:
 	if fr.is_empty():
 		_ump_free = -1
@@ -3405,6 +3519,7 @@ func _free_umpire(fr: Dictionary) -> int:
 	return best
 
 
+## Where the free's umpire stands: FREE_SIDE metres off the mark, toward the middle of the ground.
 func _free_spot(at: Vector2) -> Vector2:
 	return at + Vector2(0.0, -FREE_SIDE if at.y > 0.0 else FREE_SIDE)
 
@@ -3425,6 +3540,7 @@ func _stoppage_mark(st: Dictionary) -> Array:
 			return [at + out * 0.6, out]
 
 
+## Moves every umpire for this frame in the director's time, as the lines above UMP_SPEED say.
 func _move_umpires(frame_dt: float) -> void:
 	if umpires.is_empty():
 		return
@@ -3720,6 +3836,7 @@ func _umpire_hands(u: Dictionary) -> Vector3:
 	return (palms[0] + palms[1]) * 0.5
 
 
+## An umpire's two palms in the scene's frame, each 60% along his hand bone.
 func _umpire_palms(u: Dictionary) -> Array:
 	var skel: Skeleton3D = u["skel"]
 	var gt := skel.global_transform
@@ -3803,6 +3920,7 @@ func _umpire_ball(dt: float) -> bool:
 	return true
 
 
+## A plain material of colour c.
 func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c

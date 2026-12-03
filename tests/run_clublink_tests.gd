@@ -11,6 +11,11 @@ extends SceneTree
 ## shows nothing hidden (#759).
 
 const Tap := preload("res://tests/tap.gd")
+const Stats := preload("res://tests/screens/stats.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Match := preload("res://tests/screens/match.gd")
+const List := preload("res://tests/screens/list.gd")
+const Hub := preload("res://tests/screens/hub.gd")
 const SAVE := "user://test_clublink.save"
 
 var _checks := 0
@@ -482,15 +487,15 @@ func _test_club_tap(sz: Vector2i) -> void:
 		var txt := _text_of(page)
 		for want in [_db.club_name("MEL"), "Home ground", "Senior coach", "Trophies", "Last five", "Best 22"]:
 			_check(txt.contains(want), "%s: the page shows %s" % [tag, want])
-		_check(page.find_child("LineMID", true, false) != null, "%s: the best 22 is named by line" % tag)
+		_check(Sheets.side_line(self, "MID", page, true) != null, "%s: the best 22 is named by line" % tag)
 		# #759: a rival's page shows public facts only.
 		for banned in ["OVR", "Mood", "morale", "Game plan", "rating", "Rating", "potential"]:
 			_check(not txt.contains(banned), "%s: a rival's page never shows '%s'" % [tag, banned])
 		_check(CopyRules.words_in(txt).is_empty(), "%s: a rival's page keeps the copy rules: %s" % [tag, CopyRules.words_in(txt)])
-		_check(page.find_child("HonourBoardButton", true, false) == null, "%s: a rival's page has no honour board" % tag)
+		_check(Sheets.honour_board_button(self, page, true) == null, "%s: a rival's page has no honour board" % tag)
 		_check(txt.contains("Players swapped") and txt.contains("Played 160 for you"),
 				"%s: the page names the player you swapped with them" % tag)
-		_check(page.find_child("ClubName", true, false).get_global_rect().size.x <= float(sz.x),
+		_check(Sheets.club_name(self, page, true).get_global_rect().size.x <= float(sz.x),
 				"%s: the club's name fits the screen" % tag)
 	_router.handle_back()
 	await _settle()
@@ -510,9 +515,9 @@ func _test_club_tap(sz: Vector2i) -> void:
 			await _settle()
 			p2 = _page(screen)
 		_check(_text_of(p2).contains("Senior coach  You"), "%s: your own page names you as senior coach" % tag)
-		_check(p2.find_child("HonourBoardButton", true, false) != null, "%s: your page leads to the honour board" % tag)
+		_check(Sheets.honour_board_button(self, p2, true) != null, "%s: your page leads to the honour board" % tag)
 		# The close button, a real tap.
-		var why2: String = await Tap.tap(p2.find_child("CloseClub", true, false))
+		var why2: String = await Tap.tap(Sheets.close_club_button(self, p2, true))
 		await _settle()
 		_check(why2 == "" and _page(screen) == null, "%s: Close closes the page (%s)" % [tag, why2])
 	screen.queue_free()
@@ -526,7 +531,7 @@ func _test_board_taps(sz: Vector2i) -> void:
 	await _settle()
 	var page: Control = _cl.open(screen, "FRE")
 	await _settle()
-	var why: String = await Tap.tap(page.find_child("HonourBoardButton", true, false))
+	var why: String = await Tap.tap(Sheets.honour_board_button(self, page, true))
 	await _settle()
 	var board: Node = screen.get_node_or_null(_cp.BOARD_NAME)
 	_check(why == "" and board != null, "%s: the page's button opens the honour board (%s)" % [tag, why])
@@ -534,21 +539,21 @@ func _test_board_taps(sz: Vector2i) -> void:
 		screen.queue_free()
 		return
 	var big: Dictionary = s["big"]
-	var big_row: Node = board.find_child("Board_" + str(big["id"]), true, false)
-	var ghost_row: Node = board.find_child("Board_ghost1", true, false)
+	var big_row: Node = Sheets.board_row(self, str(big["id"]), board, true)
+	var ghost_row: Node = Sheets.board_row(self, "ghost1", board, true)
 	_check(big_row != null and ghost_row != null, "%s: both players who left are on the board" % tag)
-	_check(board.find_child("BoardHead", true, false) != null and _text_of(board.find_child("BoardHead", true, false)).contains("B&F"),
+	_check(Sheets.board_head(self, board, true) != null and _text_of(Sheets.board_head(self, board, true)).contains("B&F"),
 			"%s: the board has its column heads" % tag)
 	var right := 0.0
-	for r in [board.find_child("BoardHead", true, false), big_row, ghost_row]:
+	for r in [Sheets.board_head(self, board, true), big_row, ghost_row]:
 		if r != null:
 			right = maxf(right, (r as Control).get_global_rect().end.x)
 	_check(right <= sz.x - 16.0, "%s: the board fits the screen (right edge %.0f of %d)" % [tag, right, sz.x])
-	var wide_cols: bool = _text_of(board.find_child("BoardHead", true, false)).contains("Brownlow")
+	var wide_cols: bool = _text_of(Sheets.board_head(self, board, true)).contains("Brownlow")
 	_check(wide_cols == (sz.x >= int(_cp.BOARD_WIDE)), "%s: Brownlow and All-Australian columns only where they fit" % tag)
 	if ghost_row != null:
 		_check(_text_of(ghost_row).contains("-"), "%s: a games figure not on record is a dash" % tag)
-		var gn: Control = ghost_row.find_child("BoardName", true, false)
+		var gn: Control = Sheets.board_name(self, ghost_row, true)
 		_check((ghost_row as Control).size.y >= 44.0, "%s: a row on the board is a 44 px tap (%.0f)" % [tag, (ghost_row as Control).size.y])
 		# No Brownlow column on a phone: his medal is in words under his name.
 		_check(wide_cols or _text_of(ghost_row).contains("Brownlow %d" % (int(_gs.season_year) - 1)),
@@ -573,7 +578,7 @@ func _test_board_taps(sz: Vector2i) -> void:
 		var y := int(_gs.season_year)
 		_gs.honour_roll.append({"year": y - 2, "my_club": "FRE", "premier": "FRE",
 				"coleman": [{"id": str(big["id"]), "club": "FRE", "goals": 70}]})
-		var bn: Control = big_row.find_child("BoardName", true, false)
+		var bn: Control = Sheets.board_name(self, big_row, true)
 		var why3: String = await Tap.tap_at(big_row, bn.get_global_rect().get_center() - (big_row as Control).global_position, true)
 		await _settle()
 		var prof: Node = screen.get_node_or_null("PlayerProfile")
@@ -612,12 +617,12 @@ func _test_trophies(sz: Vector2i) -> void:
 	_cl.open(screen, "FRE")
 	await _settle()
 	var sheet := await _tap_trophies(screen, tag + " your club")
-	_check(sheet != null and sheet.find_child("TrophiesTenure", true, false) != null
-			and sheet.find_child("Tenure", true, false) != null,
+	_check(sheet != null and Stats.trophies_tenure(self, sheet, true) != null
+			and Stats.tenure(self, sheet, true) != null,
 			"%s: your trophies give your time at the club and your seasons" % tag)
-	_check(sheet != null and not sheet.find_children("PlayerGroup_*", "", true, false).is_empty(),
+	_check(sheet != null and not Stats.player_groups(self, sheet, true).is_empty(),
 			"%s: ...and the Brownlow your player won in %d" % [tag, y - 1])
-	_check(sheet != null and sheet.find_child("HonourBoardLink", true, false) == null,
+	_check(sheet != null and Stats.honour_board_link(self, sheet, true) == null,
 			"%s: the trophies leave the honour board to its own button" % tag)
 	_router.handle_back()
 	await _settle()
@@ -629,20 +634,20 @@ func _test_trophies(sz: Vector2i) -> void:
 	# A rival that has won nothing: an honest empty state, none of your records.
 	_cl.open(screen, "GWS")
 	await _settle()
-	var link: Button = screen.find_child("TrophiesLink", true, false)
+	var link: Button = Sheets.trophies_link(self, screen, true)
 	_check(link != null and _text_of(link).contains("No premierships on record"),
 			"%s: a rival's link says it has no premierships on record" % tag)
 	sheet = await _tap_trophies(screen, tag + " rival")
 	if sheet != null:
 		var txt := _text_of(sheet)
-		_check(txt.contains(_db.club_name("GWS")) and sheet.find_child("NoPremierships", true, false) != null
-				and sheet.find_child("ClubHistory", true, false) == null
-				and sheet.find_child("NoPlayerHonours", true, false) != null,
+		_check(txt.contains(_db.club_name("GWS")) and Stats.no_premierships(self, sheet, true) != null
+				and Stats.club_history(self, sheet, true) == null
+				and Stats.no_player_honours(self, sheet, true) != null,
 				"%s: the rival's trophies say once, plainly, there are none" % tag)
-		_check(sheet.find_child("TrophiesTenure", true, false) == null and sheet.find_child("Tenure", true, false) == null
-				and sheet.find_child("AwardFilter", true, false) == null,
+		_check(Stats.trophies_tenure(self, sheet, true) == null and Stats.tenure(self, sheet, true) == null
+				and Stats.award_filter(self, sheet, true) == null,
 				"%s: ...with no time of yours and nothing to filter" % tag)
-		var close: Button = sheet.find_child("CloseTrophies", true, false)
+		var close: Button = Stats.close_trophies_button(self, sheet, true)
 		var why: String = await Tap.tap(close) if close != null else "no close"
 		await _settle()
 		_check(why == "" and screen.get_node_or_null(_cp.TROPHIES_NAME) == null and _page(screen) != null,
@@ -705,7 +710,7 @@ func _test_premiership_side(sz: Vector2i) -> void:
 	_cl.open(screen, "MEL")
 	await _settle()
 	var page := _page(screen)
-	var line: RichTextLabel = page.find_child("PremiershipSide", true, false) if page != null else null
+	var line: RichTextLabel = Sheets.premiership_side(self, page, true) if page != null else null
 	var want := "%d premiership players still on the list:  %s and %s" % [y - 3,
 			_db.player_display_name(mel[0]), _db.player_display_name(mel[1])]
 	_check(line != null and line.get_parsed_text() == want,
@@ -723,7 +728,7 @@ func _test_premiership_side(sz: Vector2i) -> void:
 	_cl.open(screen, "GEE")
 	await _settle()
 	page = _page(screen)
-	_check(page != null and page.find_child("PremiershipSide", true, false) == null,
+	_check(page != null and Sheets.premiership_side(self, page, true) == null,
 			"%s: a club with no premiership side on record shows no line" % tag)
 	_router.handle_back()
 	await _settle()
@@ -734,7 +739,7 @@ func _test_premiership_side(sz: Vector2i) -> void:
 
 ## Scroll the club page to its Trophies link and tap it as a finger would.
 func _tap_trophies(screen: Control, tag: String) -> Control:
-	var link: Control = screen.find_child("TrophiesLink", true, false)
+	var link: Control = Sheets.trophies_link(self, screen, true)
 	_check(link != null, "%s: the club's page has a Trophies link" % tag)
 	if link == null:
 		return null
@@ -792,7 +797,7 @@ func _test_profile_club_line(sz: Vector2i, code := "MEL") -> void:
 	var p: Dictionary = _gs.season.lists[code][0]
 	var prof: Control = _nl.open(screen, str(p["id"]))
 	await _settle()
-	var cl: Control = prof.find_child("ProfileClub", true, false) if prof != null else null
+	var cl: Control = Sheets.profile_club(self, prof, true) if prof != null else null
 	_check(cl != null and (cl as Label).text == _db.club_name(code), "%s: a profile names his club" % tag)
 	if cl != null:
 		_club_line_ok(prof, cl as Label, tag)
@@ -837,7 +842,7 @@ func _from_match(sz: Vector2i) -> void:
 	current_scene = m
 	await _settle()
 	var pick: Button = null
-	for b in m.find_children("TagPickerGrid_*", "Button", true, false):
+	for b in Match.tag_choices(self, m):
 		var id := str(b.name).trim_prefix("TagPickerGrid_")
 		if id != "" and not _gs._any_player(id).is_empty():
 			pick = b
@@ -850,13 +855,13 @@ func _from_match(sz: Vector2i) -> void:
 		while body != null and not str(body.name).begins_with("CallBody_"):
 			body = body.get_parent()
 		if body != null and not pick.is_visible_in_tree():
-			var row: Button = m.find_child("CallRow_" + str(body.name).trim_prefix("CallBody_"), true, false)
+			var row: Button = Match.call_row(self, str(body.name).trim_prefix("CallBody_"), m, true)
 			if row != null:
 				await Tap.tap(row)
 				await _settle()
 		var why: String = await Tap.tap(pick)
 		await _settle()
-		var note: Control = m.find_child("TagNote", true, false)
+		var note: Control = Match.tag_note(self, m, true)
 		_check(why == "" and note != null and note.is_visible_in_tree(),
 				"%s: a finger picks the tag and the line under it names both men (%s)" % [tag, why])
 		if note != null:
@@ -888,20 +893,20 @@ func _from_hub(sz: Vector2i) -> void:
 	root.add_child(scene)
 	current_scene = scene
 	await _settle()
-	var line: Control = scene.find_child("TribunalLine", true, false)
+	var line: Control = Hub.tribunal_line(self, scene, true)
 	_check(line != null, "%s: the hub names a player in the tribunal line" % tag)
-	var gain: Control = scene.find_child("TribunalGain", true, false)
-	var cost: Control = scene.find_child("TribunalCost", true, false)
+	var gain: Control = Hub.tribunal_gain(self, scene, true)
+	var cost: Control = Hub.tribunal_cost(self, scene, true)
 	_check(gain != null and cost != null and gain.is_visible_in_tree() and cost.is_visible_in_tree()
-			and (gain.find_child("Text", true, false) as Label).text.begins_with("22% chance he's cleared")
-			and (cost.find_child("Text", true, false) as Label).text.contains("(78%)"),
+			and (Hub.text(self, gain, true) as Label).text.begins_with("22% chance he's cleared")
+			and (Hub.text(self, cost, true) as Label).text.contains("(78%)"),
 			"%s: the case shows what winning gives and losing costs, with its odds" % tag)
 	var marks_whole := gain != null and cost != null
 	for row in [gain, cost]:
 		if row != null:
-			var mk := row.find_child("Mark", true, false) as Label
+			var mk := Hub.mark(self, row, true) as Label
 			marks_whole = marks_whole and mk != null and mk.get_line_count() == 1
-	_check(marks_whole, "%s: Gain: and Cost: each read on one line beside their words" % tag)
+	_check(marks_whole, "%s: Gain: and Consequence: each read on one line beside their words" % tag)
 	if line != null:
 		var opened: bool = await _scan_until(line, func() -> bool: return _open_node("PlayerProfile") != null)
 		var prof := _open_node("PlayerProfile")
@@ -921,7 +926,7 @@ func _from_club_page(sz: Vector2i) -> void:
 	await _settle()
 	var page: Control = _cl.open(screen, "MEL")
 	await _settle()
-	var line: Control = page.find_child("LineMID", true, false) if page != null else null
+	var line: Control = Sheets.side_line(self, "MID", page, true) if page != null else null
 	_check(line != null, "%s: Melbourne's page names its midfield" % tag)
 	if line != null:
 		var opened: bool = await _scan_until(line, func() -> bool: return _open_node("PlayerProfile") != null)
@@ -947,14 +952,14 @@ func _from_list(sz: Vector2i) -> void:
 	_router.go("list")
 	await _settle(12)
 	var scene: Node = current_scene
-	var full: Button = scene.find_child("ListTabFull", true, false) if scene != null else null
+	var full: Button = List.tab(self, "full", scene, true) if scene != null else null
 	_check(full != null, "%s: My list has its Full list tab" % tag)
 	if full == null:
 		return
 	var why: String = await Tap.tap(full)
 	await _settle()
 	var row: Button = null
-	for b in scene.find_children("Row_*", "Button", true, false):
+	for b in List.rows(self, scene, true):
 		if (b as Button).is_visible_in_tree():
 			row = b
 			break
@@ -974,8 +979,8 @@ func _from_list(sz: Vector2i) -> void:
 ## profile.
 func _sheet_club_tap(prof: Control, tag: String) -> void:
 	# His club from the lists, by the name the profile leads with.
-	var name_l: Label = prof.find_child("ProfileName", true, false)
-	var cl: Label = prof.find_child("ProfileClub", true, false)
+	var name_l: Label = Sheets.profile_name(self, prof, true)
+	var cl: Label = Sheets.profile_club(self, prof, true)
 	var code := ""
 	for c in _gs.season.lists:
 		for q in _gs.season.lists[c]:

@@ -4,8 +4,11 @@ extends RefCounted
 ## preferences apply at once; career actions keep destructive changes behind
 ## an explicit confirmation.
 
+## The line under Copy report.
 const REPORT_INFO := "Copies the build, the round, this screen and the last 20 lines of the match feed. Paste it into a message. Nothing is sent from the game."
+## The line under Text size.
 const TEXT_SIZE_INFO := "Makes the game's words bigger."
+## The match speeds offered: key and label.
 const SPEED_OPTIONS :=[["1", "1x"], ["2", "2x"], ["4", "4x"], ["8", "8x"]]
 
 
@@ -353,6 +356,7 @@ static func _paint_slider(s: HSlider) -> void:
 	s.add_theme_icon_override("grabber_disabled", dot)
 
 
+## A round dot texture d pixels across in colour c, its edge softened.
 static func _dot(d: int, c: Color) -> ImageTexture:
 	var img := Image.create(d, d, false, Image.FORMAT_RGBA8)
 	var r := d / 2.0
@@ -370,6 +374,7 @@ static func _dot(d: int, c: Color) -> ImageTexture:
 const SAVES_INFO := "Back up writes your career to a file you keep. Use it to move devices or keep the career safe. Loading a backup or an earlier save keeps the career it replaces in the list below. You can go back to it."
 
 
+## Adds the career saves section to v: its words, a status line, Back up career and Load a backup.
 static func _saves(v: VBoxContainer, overlay: Control, host: Control) -> void:
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = "SettingsSaves"

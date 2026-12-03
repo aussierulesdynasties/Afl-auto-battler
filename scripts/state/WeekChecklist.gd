@@ -39,6 +39,7 @@ static func mark(gs, key: String) -> void:
 	gs.mark_dirty()
 
 
+## Whether `key` is ticked in this week's record.
 static func _done(gs, key: String) -> bool:
 	return bool((_week(gs)["done"] as Dictionary).get(key, false))
 

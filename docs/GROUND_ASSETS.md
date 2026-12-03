@@ -34,5 +34,5 @@ downloads would run out after a few CI checkouts.
 
 ## History
 
-Old versions are still in this repo's git history until the planned one-off rewrite, which will be
-done together with the Epic purge (docs/EPIC_ASSETS.md).
+The old model versions were removed from this repo's git history by the one-off rewrite of
+2026-11-26, done together with the Epic purge (docs/EPIC_ASSETS.md, docs/HANDOFF_github_ci.md).

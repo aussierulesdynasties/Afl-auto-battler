@@ -54,6 +54,7 @@ const FAR_POINTS := 2.0
 ## Each point an attribute sits above the prospect's own average adds this much
 ## to that attribute's weight in the gap.
 const STRENGTH_WEIGHT := 0.3
+## The words shown before the matched player's name.
 const LABEL := "Plays like: "
 ## How many prospects of one draft class can carry the same real player's name
 ## (director, 2026-11-27, "Once per class": without it the new Endurance named one
@@ -77,7 +78,11 @@ static func profile(p: Dictionary, real := false) -> Dictionary:
 	if real:
 		peak = maxf(peak, Potential.recent_peak(p))
 	peak = maxf(peak, float(Rating.ovr(p, 0)))
-	var at_peak := Rating.shift_to(attr, Rating.apos_of(p), peak)
+	# The peak is on the headline scale, and that is his level; shift_to sets
+	# his own position, so the shape is taken that far under it (what the
+	# headline adds over it, a hybrid's best line).
+	var at_peak := Rating.shift_to(attr, Rating.apos_of(p),
+			peak - maxf(0.0, float(Rating.ovr(p, 0)) - float(Rating.ovr_at_own(p, 0))))
 	var vec := PackedFloat32Array()
 	for key in KEYS:
 		vec.append(float(at_peak[key]))
@@ -137,6 +142,7 @@ const SEASONS_CSV := "res://data/league_seasons.csv"
 static var _rows := []
 
 
+## The rated AFL seasons from the seasons file, read once: year, id, name, club, position, height and attributes. A missing file gives none.
 static func _seasons() -> Array:
 	if not _rows.is_empty():
 		return _rows
@@ -434,6 +440,7 @@ static func _facts(p: Dictionary) -> int:
 			(p.get("attr", {}) as Dictionary).hash()].hash()
 
 
+## The most matches kept before the memo is cleared.
 const MEMO_MAX := 20000
 static var _memo := {}
 static var _memo_pool: Array = []

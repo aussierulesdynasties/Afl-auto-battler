@@ -12,12 +12,14 @@ extends RefCounted
 ## (look); a hot day gets harsh light and a heat shimmer on the horizon.
 ## Settings > Reduced motion holds the grain and the shimmer still.
 
+## The grade shader run over the whole vignette.
 const SHADER := preload("res://assets/vignette/grade.gdshader")
 
 ## Capture tools only: draw this weather instead of the match's ("" = the match's).
 static var forced_weather := ""
 
 
+## The weather to draw: forced_weather when a capture tool sets it, else w.
 static func weather_of(w: String) -> String:
 	return forced_weather if forced_weather != "" else w
 
@@ -76,6 +78,8 @@ static func horizon(ci: CanvasItem, horizon_y: float) -> void:
 		(grade.material as ShaderMaterial).set_shader_parameter("horizon", at)
 
 
+## Sets the grade's shader uniforms for this weather and time slot, plus exposure (default 1) and
+## shimmer (default 0). Does nothing when the grade already has this look.
 static func _set_look(grade: ColorRect, weather: String, slot: String) -> void:
 	var key := weather + "|" + slot
 	if str(grade.get_meta("look", "")) == key:

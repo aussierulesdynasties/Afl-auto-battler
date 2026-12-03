@@ -6,17 +6,26 @@ extends Control
 ## the finals shaded, and a marker where the season is now.
 ## Dotted is the plan; solid is what you get; the dot is where the season is.
 
+## The left gutter's width (px).
 const GUTTER := 44.0       # the Fresh / Heavy words
+## The space above the plot (px).
 const TOP := 8.0
+## The space below the plot (px).
 const BOTTOM := 22.0       # the months
+## The lowest condition the plot shows.
 const LOW := -0.65
+## The highest condition the plot shows.
 const HIGH := 1.1
 
+## The conditioning record drawn.
 var _rec := {}
+## The high performance level used for the actual line.
 var _hp := 2
+## The week the marker stands on.
 var _now := 0
 
 
+## Sets the record, level and week, 150 px tall, ignoring touches; returns self.
 func setup(rec: Dictionary, hp_level: int, now_week: int) -> SeasonLine:
 	_rec = rec
 	_hp = hp_level
@@ -27,15 +36,19 @@ func setup(rec: Dictionary, hp_level: int, now_week: int) -> SeasonLine:
 	return self
 
 
+## The x position of week w.
 func _x(w: float) -> float:
 	return GUTTER + (size.x - GUTTER) * w / float(Conditioning.LAST_WEEK)
 
 
+## The y position of condition c.
 func _y(c: float) -> float:
 	var plot := size.y - TOP - BOTTOM
 	return TOP + plot * (HIGH - c) / (HIGH - LOW)
 
 
+## Draws the finals shading, the level line, the Fresh and Heavy words, the months, the plan
+## dotted, the actual line solid and the now marker.
 func _draw() -> void:
 	if size.x < 80.0 or _rec.is_empty():
 		return
@@ -73,6 +86,7 @@ func _draw() -> void:
 	draw_circle(actual[clampi(_now, 0, actual.size() - 1)], 5.0, UiKit.TEXT)
 
 
+## Draws the points as a dashed line, dashed by distance along it.
 func _dotted(points: PackedVector2Array, colour: Color) -> void:
 	# Dashes by distance along the whole line, so a short week-to-week step
 	# does not draw as solid.

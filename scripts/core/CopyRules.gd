@@ -10,21 +10,28 @@ extends RefCounted
 ## stays banned ("Ask before Sim the week", not "Ask before simming").
 
 ## Whole words or phrases, any case. Advice ("should", "need to"), engine and software words
-## ("modifier", "simulation", "roster"), and verdicts ("best choice").
+## ("modifier", "simulation", "roster"), verdicts ("best choice"), and "trait" (Football DNA).
 const WORDS := [
 	"should", "recommend", "recommended", "recommends", "need to", "needs to", "consider",
 	"probability", "chance of success", "modifier", "modifiers", "simulation", "simming",
 	"auto-pick", "projection", "roster", "starter", "starters", "payroll", "best choice",
 	"best option", "best pick",
+	# Football DNA is the name on screen (director, #2344 sign-off, 2026-11-29: "ban the word
+	# 'trait'").
+	"trait", "traits",
 ]
 ## Characters that never reach visible text: a raw meter ("/100": write "%d out of 100"),
 ## a code separator or name ("|", "_"), and "!" outside the broadcaster's feed.
 const MARKS := ["/100", "|", "_"]
+## The exclamation mark: banned everywhere but the broadcaster's feed.
 const SHOUT := "!"
 
 static var _re: RegEx
 
 
+## One case-blind pattern for every entry in WORDS, built on first use and
+## kept. A word matches only whole (no letter either side); a space in an
+## entry matches any run of spaces.
 static func _words_re() -> RegEx:
 	if _re == null:
 		var alts: Array = []

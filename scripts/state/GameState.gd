@@ -10,6 +10,7 @@ extends Node
 ## name they were given. An old settings file's display/real_names is ignored.
 ## Transient navigation request. Settings can send the user straight to New
 ## career setup without touching the existing save.
+## Note: the first three lines above, about real names, describe the game's naming, not this flag (F-023).
 var new_career_setup_requested := false
 ## The career's custom prospect (Club Forge, ARD-M7-008): his id once made,
 ## one per career. Followed through drafts and career history.
@@ -18,8 +19,8 @@ var custom_prospect_id := ""
 ## he was, his games and goals, which beats are already in the news.
 var custom_prospect_story := {}
 ## How this career began (ARD-M5-016): "redraft" (the League Draft) or "real"
-## (every club keeps its real end-of-2026 list and the 2026 National Draft is
-## run before 2027). Older saves have no field and are redrafts.
+## (every club starts on its real 2027 list, with its picks from the real 2026
+## National Draft). Older saves have no field and are redrafts.
 var start_mode := "redraft"
 ## The real league this career started from (Datasets, Legacy mode row 142):
 ## GameDB holds this set while the career runs. reset(dataset) chooses it; the
@@ -30,10 +31,13 @@ var dataset := Datasets.DEFAULT
 var challenge := {}
 ## The 2026 National Draft of a real-lists career is under way (no season yet).
 var opening_draft := false
-## A real-lists career that starts after the real 2026 National Draft (the
-## person, 2026-11-21: "Both, chosen at New career"): every man drafted on 19
-## and 20 November 2026 starts on the club that took him, and the opening draft
-## is left with the prospects nobody took. Set before begin_real_lists.
+## Today's real lists are the real 2027 lists (director, 2026-12-02: "there
+## should be no draft AFTER the draft / just begin pre season with real life
+## lists"): every man drafted on 19 and 20 November 2026 starts on the club
+## that took him, the prospects nobody took are passed over, and the career
+## starts in the 2027 pre-season with no draft before it. Set before
+## begin_real_lists. A save made under the old "After the draft" start keeps
+## the leftover draft it was in (its draft pool still holds them).
 var real_after_draft := false
 ## Your dual-ruck call (ARD-M5-001): off until you make it, kept across
 ## seasons; copied into each season's selection for your club (_sync_dual).
@@ -44,31 +48,49 @@ var my_club := "":
 	set(v):
 		my_club = v
 		UiKit.shade_ground()
+## Your club's list (player dictionaries). Saved as a link to the season's list for your club when it has one.
 var my_list: Array = []
+## The season in play (fixture, ladder, finals, every club's list), or null before the first season.
 var season: Season = null
+## The draft under way, or null when none is.
 var draft: Draft = null
+## Every club's list by club code. Saved, with the lists the season already holds written as links.
 var league_lists := {}
+## Your match prepared and not yet played, or {}. While it is set, autosave leaves the last save alone.
 var pending_match: Dictionary = {}
+## The match engine for the prepared match, or null.
 var pending_sim: MatchSim = null
 ## How the match now being set up is taken (MATCH_WAYS): the poster's choice,
 ## read once when the live match is prepared. The pre-season match is always
 ## watched. The match screen reads it; it never reaches the sim.
 var match_way_live := "watch"
+## Results of the prepared round's other matches, collected before the round closes.
 var pending_round_results: Array = []
+## The round's other matches while they run. Not saved.
 var _others := {}          # the round's other matches, running in the background
+## "regular" or "finals" for the prepared round; "" when none is prepared.
 var pending_phase := ""
+## The prepared round's label ("Round 7", "Grand Final"); "" when none is prepared.
 var pending_label := ""
 
+## Every match of the round just played. Not saved.
 var last_results: Array = []     # every match from the round just played
+## Your match of the round just played, with its events. Saved in a slimmed form (CareerSave).
 var last_match: Dictionary = {}  # YOUR match from that round, with events
+## Your ladder position before the round just played. Saved.
 var last_pos_before := 0          # your ladder spot before that round
 ## Set by the hub before opening the match screen to review last_match: the
 ## screen goes straight to full time and plays or applies nothing.
 var review_requested := false
+## The phase of the round just played. Saved.
 var last_phase := ""             # "regular" | "finals" | "done"
+## The label of the round just played. Saved.
 var last_label := ""             # "Round 7" / "Grand Final" / ...
+## Every result of the season, for the season review. Saved.
 var season_log: Array = []       # every result, for the season review screen
+## The last round's new injuries at every club. Saved.
 var last_injuries: Array = []    # the last round's new injuries, every club
+## The last round's Match Review outcomes at every club. Saved.
 var last_mro: Array = []         # the last round's MRO outcomes, every club
 ## The last round's medical panel sittings, every club (MedicalPanel.gd):
 ## [{id, club, name, overall, count, cleared, pct, year, at}]. Optional in a save, absent = [].
@@ -80,14 +102,18 @@ var _medical_out: Array = []
 ## treats them as it treats that season's other retirees (the season wrap's
 ## outs, the almanac's legends), then drops them.
 var medical_retired: Array = []
+## Each player's running season numbers for the awards, by player id. Saved.
 var season_tally := {}           # player id -> running season numbers (Awards)
 ## Every player's season statistics across the competition (StatBook): id ->
 ## {"club", "clubs", "games", "s": {stat: total}}. season_stats_from is the
 ## round the book starts at: 0, or the round an older save was at when it
 ## first loaded with the book (rounds before it were never counted).
 var season_stats := {}
+## The round the season's statistics book starts at (0, or the round an older save was at). Saved.
 var season_stats_from := 0
+## Your standing game plan. Saved.
 var club_plan := "balanced"      # your standing game plan, from the first bounce
+## Each of your players' last FORM_GAMES Player Ratings and his season sum and count: id -> {"last", "sum", "n"}. Saved.
 var form_log := {}               # your player id -> his last three Player Ratings
 ## Your players' games in the reserves this season (ReservesForm): id ->
 ## {"last", "sum", "n", "key"}. Display only. Optional in a save: an older
@@ -100,10 +126,17 @@ var role_trial := {}
 ## The monthly training report (TrainingReport.gd): the ratings at the start of the 4-round block in
 ## progress, and the latest report built. Optional in a save, absent = {}.
 var training_block := {}
+## The latest monthly training report built (TrainingReport). Saved only when set.
 var training_report := {}
+## The last role trial's result, held until its card is dealt. Saved.
 var trial_result := {}          # the last trial's result until its card is dealt: {id, role, word, avg, par, ok, trained}
+## This season's ratings of the league's starters by position: role -> [sum, games]. Saved.
 var pos_ratings := {}           # this season, the league's starters' ratings by position: role -> [sum, games]
+## This season's overalls of the league's starters by position: role -> [sum, games]. Saved.
+var pos_ovrs := {}              # this season, the same starters' OVRs by position: role -> [sum, games] (Contracts.form)
+## Each club's season totals: club -> {"games", stat: total}. Saved.
 var season_team := {}            # club -> {"games": n, stat: season total}
+## The finished season's awards. Saved.
 var season_awards := {}          # the finished season's awards
 ## This season's Rising Star nominations, one a home-and-away round:
 ## {"from": the first round recorded, "rounds": [{round, id, club}]}. A save
@@ -118,7 +151,9 @@ var coach_of_year: Array = []
 ## fairest. A save from before they were kept starts "from" its next round,
 ## and its count falls back to naming the winners.
 var award_counts := AwardsCount.fresh(0, "")
+## One entry per completed season. Saved.
 var honour_roll: Array = []      # one entry per completed season
+## The club almanac, one page per season (Almanac). Saved.
 var almanac: Array = []          # the club almanac, one page per season (Almanac.gd)
 ## The club honour board (HonourBoard.gd, row 122): player id -> his row.
 ## An older save builds it once on load from what is on record.
@@ -139,14 +174,20 @@ var staff_vacancies: Array = []
 ## the finals, settled by the off-season market. [{cid, from_job, club, job,
 ## choice ("" unanswered, "promote", "stay", "go"), kept (bool), text}]
 var coach_approaches: Array = []
+## The season whose rival approaches for your coaches have been found; stops a second search that season. Saved.
 var coach_approach_year := 0
 ## Every club's place in the preseason pecking order (list strength), for
 ## judging AI senior coaches at season's end: code -> rank.
 var club_expect := {}
+## Each club's board goal for this season. Saved.
 var club_goals := {}             # club -> this season\'s board goal (ClubLife.board_goal)
+## Each club's ladder position last season, for its board. Saved as "last_finish".
 var _last_finish := {}           # club -> last season\'s ladder position, for the board
+## The National Draft year the recruiting panel last met before. Saved.
 var draft_meeting_year := 0     # the National Draft the recruiting panel last met before
+## League records across the career. Saved.
 var records := {}                # league records across the career
+## Evidence of rivalries that grew in play, by club pair. Saved.
 var rivalry_history := {}        # canonical club pair -> emergent rivalry evidence
 ## The first season whose finals are counted per player (p["finals_games"]). 0 for a
 ## career begun with the count; an older save counts from its next finals.
@@ -165,12 +206,16 @@ var recruit_undo: Array = []
 ## Released contracts still on a club's cap for the coming season (ListCosts,
 ## row T1.R26 L4): club code -> {"year": season, "amount": dollars}.
 var dead_cap := {}
+## Milestone games (Milestones). Saved.
 var milestone_log := Milestones.empty()   # milestone games (Milestones.gd)
 ## Players who have left the game: id -> his name card (CareerFacts.name_card),
 ## so an honour-roll or record line can still name him.
 var departed_names := {}
+## The cap, in dollars a year, every club's payroll counts against. Saved.
 var salary_cap := 0              # annual-dollar TPP cap every club's payroll counts against
+## Players no club kept this off-season. Saved.
 var free_agents: Array = []      # off-season: players no club kept
+## The season whose off-season has opened (0 for none). Setting it moves EraRules.list_ahead and the money year. Saved.
 var offseason_year := 0:         # the season whose off-season has opened
 	set(value):
 		offseason_year = value
@@ -178,6 +223,7 @@ var offseason_year := 0:         # the season whose off-season has opened
 		# and so is the money they are built with (_sync_money_year).
 		EraRules.list_ahead = value != 0 and value == season_year
 		_sync_money_year()
+## The season whose free agency has closed. Saved.
 var fa_closed_year := 0          # the season whose free agency has closed
 ## A real-lists career's own off-season before the opening National Draft
 ## (row 199): 0 not yet, 1 open, 2 over (or a career without one).
@@ -199,6 +245,7 @@ var pick_got := {}
 ## Your players marked untouchable: {player id: true}. Rivals stop asking for
 ## them in the offers they put to you. Saved (a new key; an older save has none).
 var untouchable := {}
+## What happened in the off-season, for the news. Saved.
 var offseason_log: Array = []    # what happened in the off-season, for news
 ## New clubs building their lists (ExpansionBuild): {club code: its state}.
 ## Empty, and not saved, while no club is building.
@@ -215,10 +262,12 @@ var canberra_on := true
 ## clubs in the redraft as equals); a new redraft keeps the data years
 ## (director, 2026-11-12: "Join in 2028"). Saved only when set.
 var expansion_from := 0
-## Real 2026 lists with Canberra (director, 2026-11-08): 2027-2029 are played
-## without you, every club run by its own staff, and you choose your club at
-## the 2029 National Draft. True from the start of the career until that
-## choice; the club choice then reads it (opening_draft is the 2026 one).
+## The Canberra start from the year step (and the Tasmania start's year without
+## you): the years before it are played without you, every club run by its own
+## staff, and you choose your club at the National Draft before your first
+## season. Canberra's Yes on any other start no longer plays years ahead
+## (director, 2026-12-02, "A: always 2030"). True from the start of the career
+## until that choice; the club choice then reads it.
 var sim_ahead := false
 ## Offers rival clubs have made you this off-season: [{"club", "give" (their
 ## player and pick ids), "take" (yours), "status": "open", "accepted",
@@ -233,19 +282,27 @@ var trade_table: Array = []
 ## {player id: {"club", "why": "home", "games" or "unsettled", "to": [clubs]}}. Met by a
 ## trade, or lapsing when the next off-season opens.
 var trade_requests := {}
+## Your staff (job -> coach id) when the off-season opened. Saved.
 var offseason_staff := {}        # your staff (job -> cid) when the off-season opened
 ## Annual discretionary department funding for the coming season. It is an
 ## allocation, not cash carried between years (ClubBudget).
 var department_budget := {}
+## The season department_budget is set for (0 until one is). Saved.
 var department_budget_year := 0
+## The off-season briefing shown before Round 1. Saved.
 var season_wrap := {}            # the off-season briefing shown before Round 1 (season_wrap_lines)
+## Your National Draft picks ([id, pick]) carried into the rollover for the briefing. Not saved.
 var _wrap_picks: Array = []      # your National Draft picks, carried into the rollover
+## The league news feed, newest first, at most MAX_NEWS items (add_news). Saved.
 var news: Array = []             # league news feed, newest first
 ## Players the round's news already named for their game (a milestone or a big
 ## game), so a career best does not give him a second item. Not saved.
 var _named_this_round := {}
+## This career's board dial (DifficultyDials). Saved.
 var board_patience := "patient"  # this career's board dial (DifficultyDials step)
+## This career's rival recruiting dial (DifficultyDials). Saved.
 var rival_recruiting := "shrewd" # this career's rival dial (DifficultyDials step)
+## This career's first-visit menu tips (Tutorials). Saved.
 var tutorials := true            # this career's first-visit menu tips (Tutorials.gd)
 ## The league's real controversies (YearEvents): chosen at New career, kept
 ## with the career. On, a scandal's real penalty lands (fines, lost picks, a
@@ -259,6 +316,7 @@ var supplements := true
 ## The real year events of a legacy career (YearEvents.state): the ones fired,
 ## and the penalties still running. Saved.
 var year_events := {}
+## Whether this career has shown the first postseason's sheet. Saved; an older save reads true.
 var postseason_intro_seen := false  # the first postseason's sheet: this career's, not the device's
 ## The Fitzroy merger left your list over the era's spots: you pick who goes on
 ## the merger screen (MergerCutScene; director 2026-11-15: "I pick, delist screen").
@@ -267,6 +325,7 @@ var merger_cut_due := false
 ## without you (sim-ahead, waiting for Tasmania, pre-made histories) close
 ## before it and must not use up the first postseason's sheet.
 var my_first_season := 0
+## Your board: confidence, goal, warnings, the sacking and its history. Saved.
 var board := {}                  # confidence, goal, warned, sacked, history
 ## This week's story cards (StoryEngine.pick_week): usually none or one, two
 ## in a big week. Each is answered on the hub before the round is played.
@@ -286,6 +345,7 @@ var relations := {}
 ## Every promise's record and the senior coach's Respect and Authority
 ## (Promises.gd). Saved; an old save fills them in on load.
 var coach_word := {}
+## Your senior coach's Respect and Authority (Promises). Saved.
 var coach_standing := {}
 ## Every other club's senior coach's Respect and Authority, by club code.
 var club_standing := {}
@@ -302,8 +362,11 @@ var factions := {}
 var story := {}
 ## Off only in tests and audits that measure the game without the cards.
 var stories_on := true
+## The press question waiting after your match, or {}. Saved.
 var media_conference := {}       # pending post-match press question
+## The sit-down waiting when a promised run ends (Backing.talk), or {}. Saved.
 var backing_talk := {}           # a sit-down when a promised run ends (Backing.talk)
+## When each press question was last asked, by question key. Saved.
 var media_memory := {}           # question key -> {year, round} last asked (legacy: round int)
 ## The match makes the story: one record per match of yours, oldest first
 ## (MatchStory.record). Empty, and not saved, until the first.
@@ -324,10 +387,12 @@ var coach_arcs := {}
 var preseason_run_debt: float = 0.0
 ## Matches kept: four seasons' worth, enough for the coach's arcs.
 const MAX_MATCH_STORIES := 120
+## Your matches lost in a row; a win or draw resets it. Saved.
 var losing_streak := 0
 ## How the prepared match was made, so a change to the side before the first
 ## bounce rebuilds it the same way (rebuild_pending_side).
 var _pending_build := {}
+## Ids of your players who took the field in your last match. Saved.
 var last_side: Array = []       # ids of your players who took the field in your last match
 ## Players on a promised run (Backing) who could not play this round, noted at
 ## the start of _after_round before the week's injuries and suspensions tick
@@ -377,6 +442,7 @@ var preseason := {}
 ## exists): a save without it gets the defaults, each club's
 ## usual plan well and the rest partly (_ensure_plan_known).
 var plan_known := {}
+## The rounds each club's plans have gone unplayed, by club and plan. Saved only when set.
 var plan_idle := {}
 ## The plans each rival coach has called this season, quarter by quarter, and
 ## why (RivalRead.record_row; MatchSim.ai_why), for the Assistant's report
@@ -394,7 +460,9 @@ var rival_plans := {}
 ## Optional in a save: an older one loads with no name, no archetypes and no
 ## interview, and his coaching earns its archetypes by drift.
 var coach_name := ""
+## Your coach's two archetypes' record (Archetypes.blank shape), or {}. Saved only when set.
 var coach_arch := {}
+## True while a new career's appointment interview is still to be sat. Saved only when true.
 var interview_due := false
 ## Who leads each club (Captaincy.gd): club code -> its record. A club with
 ## no entry has named no one; an older save has none for anyone.
@@ -422,26 +490,39 @@ var shortlist: Array = []
 ## "When I sim the week" (row T3.R43, P-66): the lines the assistant follows
 ## each week you sim (SimOrders keys -> answer). Missing keys take the defaults.
 var sim_orders := {}
+## Each generated draft class's quality tier, by draft year. Saved.
 var class_tiers := {}             # draft year (string) -> tier key, as generated
+## Every prospect not yet drafted. Saved.
 var draftee_pool: Array = []     # all prospects that have not been drafted yet
+## Where each drafted prospect went: prospect id -> club. Saved.
 var drafted_draftees := {}       # prospect id -> destination club
+## The carnival and the mid-season rookie draft (MidseasonDraft). Saved.
 var midseason := {}              # carnival and mid-season rookie draft (MidseasonDraft)
+## The Rookie Draft after the National Draft (RookieList). Saved once it exists.
 var rookie_draft := {}           # the Rookie Draft after the National Draft (RookieList; saved once it exists)
+## This season's Sir Doug Nicholls Round (SirDougRound): {year, round, designs}. Saved once it exists.
 var sir_doug := {}               # this season's Sir Doug Nicholls Round: {year, round, designs} (SirDougRound)
+## Father-son and Next Generation Academy landings before the draft. Saved.
 var intake_assignments: Array = []  # father-son / NGA pre-draft landings
+## The last rollover's retirements and growth. Saved.
 var intake_summary := {}        # last rollover: retirements and growth
 ## Last game's per-player XP. The training menu reads this so the whole list
 ## is visible, not a five-name sample.
 var last_training_report: Dictionary = {}
+## Key of the last round whose match XP was granted, so it is never granted twice. Saved as "xp_grant_key".
 var _xp_grant_key := ""
 
+## The rating rows training can target (Attributes.CARD_ROWS).
 const TRAIN_STATS := Attributes.CARD_ROWS
 ## Match XP sizes: how good a game was. Growth turns a game into rating points
 ## at his potential's pace (an ordinary game, XP_SENIOR_GAME, is one game of
 ## it); these only set how a good game compares with a quiet one.
 const XP_SQUAD := 4
+## Extra match XP for being named in the 23, on the ground or the bench.
 const XP_SELECTED := 6
+## Extra match XP for taking the ground.
 const XP_NAMED := 3
+## Most XP a performance can add to a game (see _xp_amount).
 const XP_PERF_CAP := 24
 ## A full senior game: named on the ground with a capped performance. Most
 ## senior players earn exactly this (the cap is easy to reach), so it is the
@@ -464,6 +545,7 @@ static func reserves_xp() -> int:
 ## Where the career is saved. Tests point this somewhere else so they never
 ## touch a real save.
 var save_path := CareerSave.DEFAULT_PATH
+## The settings file (device preferences, not the career). Tests point it elsewhere.
 var settings_path := "user://settings.cfg"
 ## Autosave runs on every screen change, after every round and when the app
 ## is backgrounded or closed. Tests switch it off.
@@ -491,6 +573,8 @@ var _career_seed_from_clock := false
 var _dirty := false
 
 
+## Loads device settings (text size, sound, haptics, motion, screen size, fullscreen, battery saver),
+## carries old sound levels over, clamps the saved orientation and locks portrait.
 func _ready() -> void:
 	CareerSave.beat_hook = Season.beat   # load screen keeps moving while players decode
 	PreSeason.data()   # its sizes are read once, before any scouting read needs one
@@ -511,10 +595,12 @@ func _ready() -> void:
 	ScreenLayout.lock_portrait()
 
 
+## Collects the round's other matches if they are still running.
 func _exit_tree() -> void:
 	_collect_others()      # the round's other matches may still be running
 
 
+## Saves a dirty career when the app is paused, loses focus or is asked to close.
 func _notification(what: int) -> void:
 	# Mobile OSes kill backgrounded apps without warning; save on the way out.
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST \
@@ -537,6 +623,7 @@ func forge_player() -> Dictionary:
 	return (v as Dictionary).duplicate(true) if v is Dictionary else {}
 
 
+## Keeps the Club Forge player in the settings file (a copy of spec).
 func set_forge_player(spec: Dictionary) -> void:
 	set_setting("forge_player", spec.duplicate(true))
 
@@ -548,10 +635,12 @@ func forge_club() -> Dictionary:
 	return (v as Dictionary).duplicate(true) if v is Dictionary else {}
 
 
+## Keeps the Club Forge club in the settings file (a copy of spec).
 func set_forge_club(spec: Dictionary) -> void:
 	set_setting("forge_club", spec.duplicate(true))
 
 
+## Writes one "ui" key to the settings file.
 func set_setting(key: String, value) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(settings_path)
@@ -577,10 +666,12 @@ func set_text_size(key: String) -> bool:
 	return changed
 
 
+## Whether sound is muted. Off by default.
 func sounds_muted() -> bool:
 	return bool(get_setting("mute_sounds", false))
 
 
+## Saves Mute and mutes or unmutes the Master bus.
 func set_sounds_muted(muted: bool) -> void:
 	set_setting("mute_sounds", muted)
 	_apply_sound_mute(muted)
@@ -591,6 +682,7 @@ func volume() -> int:
 	return AudioLevels.valid(get_setting("volume", AudioLevels.DEFAULT_VOLUME))
 
 
+## Saves the volume (made valid by AudioLevels) and applies it.
 func set_volume(pct: int) -> void:
 	set_setting("volume", AudioLevels.valid(pct))
 	AudioLevels.apply_volume(AudioLevels.valid(pct))
@@ -622,6 +714,7 @@ func haptics_on() -> bool:
 	return bool(get_setting("haptics", true))
 
 
+## Saves the haptics setting and applies it to Feel.
 func set_haptics_on(on: bool) -> void:
 	set_setting("haptics", on)
 	Feel.haptics = on
@@ -633,6 +726,7 @@ func reduced_motion() -> bool:
 	return bool(get_setting("reduced_motion", false))
 
 
+## Saves reduced motion and applies it to Feel.
 func set_reduced_motion(on: bool) -> void:
 	set_setting("reduced_motion", on)
 	Feel.reduced = on
@@ -651,6 +745,7 @@ func confirm_sim_round() -> bool:
 	return bool(get_setting("confirm_sim_round", true))
 
 
+## Saves whether Sim round asks first.
 func set_confirm_sim_round(enabled: bool) -> void:
 	set_setting("confirm_sim_round", enabled)
 
@@ -663,10 +758,12 @@ func set_confirm_sim_round(enabled: bool) -> void:
 var _bounce_every_match := false
 
 
+## Whether the centre-bounce scene plays in every match you coach (tests and capture tools only).
 func bounce_scene_every_match() -> bool:
 	return _bounce_every_match
 
 
+## Turns the centre-bounce scene in every match on or off for this run. Not saved.
 func set_bounce_scene_every_match(enabled: bool) -> void:
 	_bounce_every_match = enabled
 
@@ -675,10 +772,13 @@ func set_bounce_scene_every_match(enabled: bool) -> void:
 ## banner, the centre ball-up call, the replays, the press conference and the
 ## awards on stage. On by default. Off plays none of them; every decision, its
 ## information and every result stay exactly the same.
+## Note: the paragraph above describes the vignettes setting (vignettes_on). This returns the saved screen
+## size, "standard" by default (F-024).
 func screen_size() -> String:
 	return str(get_setting("screen_size", "standard"))
 
 
+## Saves the screen size and applies it (ScreenLayout).
 func set_screen_size(key: String) -> void:
 	set_setting("screen_size", key)
 	ScreenLayout.set_screen_size(key)
@@ -695,10 +795,12 @@ func clamp_saved_orientation() -> void:
 		set_setting("screen_orientation", ScreenLayout.clamp_orientation(saved))
 
 
+## Whether a desktop runs fullscreen. On by default.
 func fullscreen() -> bool:
 	return bool(get_setting("fullscreen", true))
 
 
+## Saves fullscreen and applies it (ScreenLayout).
 func set_fullscreen(on: bool) -> void:
 	set_setting("fullscreen", on)
 	ScreenLayout.set_fullscreen(on)
@@ -708,18 +810,22 @@ func set_fullscreen(on: bool) -> void:
 ## instead of 60. Matches, scenes and timers run on real time, so nothing plays
 ## slower or differently; motion is a little less smooth. Off by default.
 const FPS_NORMAL := 60
+## The frame cap with battery saver on.
 const FPS_SAVER := 30
 
 
+## Whether battery saver is on. Off by default.
 func battery_saver() -> bool:
 	return bool(get_setting("battery_saver", false))
 
 
+## Saves battery saver and applies its frame cap.
 func set_battery_saver(on: bool) -> void:
 	set_setting("battery_saver", on)
 	_apply_battery_saver(on)
 
 
+## Sets Engine.max_fps to FPS_SAVER or FPS_NORMAL.
 func _apply_battery_saver(on: bool) -> void:
 	Engine.max_fps = FPS_SAVER if on else FPS_NORMAL
 
@@ -730,14 +836,17 @@ func screen_shake_on() -> bool:
 	return bool(get_setting("screen_shake", true))
 
 
+## Saves whether a goal shakes the live oval.
 func set_screen_shake_on(on: bool) -> void:
 	set_setting("screen_shake", on)
 
 
+## Whether the match-day vignettes play. On by default.
 func vignettes_on() -> bool:
 	return bool(get_setting("vignettes", true))
 
 
+## Saves whether the match-day vignettes play.
 func set_vignettes_on(on: bool) -> void:
 	set_setting("vignettes", on)
 
@@ -749,6 +858,7 @@ func match_figures_on() -> bool:
 	return bool(get_setting("match_figures", false))
 
 
+## Saves whether the live match shows figures instead of tokens.
 func set_match_figures_on(on: bool) -> void:
 	set_setting("match_figures", on)
 
@@ -766,6 +876,7 @@ func match_3d_on() -> bool:
 	return three_d_in_build() and bool(get_setting("match_3d", false))
 
 
+## Saves whether matches use the 3D oval.
 func set_match_3d_on(on: bool) -> void:
 	set_setting("match_3d", on)
 
@@ -776,6 +887,7 @@ func graphics_quality() -> String:
 	return Oval3DQuality.valid(str(get_setting("graphics", Oval3DQuality.HIGH)))
 
 
+## Saves the 3D oval's detail level; an unknown level is ignored.
 func set_graphics_quality(level: String) -> void:
 	if level in Oval3DQuality.LEVELS:
 		set_setting("graphics", level)
@@ -787,6 +899,7 @@ func match_speed() -> float:
 	return s if s in [1.0, 2.0, 4.0, 8.0] else 4.0
 
 
+## Saves the start speed of a watched match; only 1, 2, 4 or 8 is kept.
 func set_match_speed(s: float) -> void:
 	if s in [1.0, 2.0, 4.0, 8.0]:
 		set_setting("match_speed", s)
@@ -800,11 +913,13 @@ func set_match_speed(s: float) -> void:
 const MATCH_WAYS := ["watch", "skip"]
 
 
+## How you take your own match ("watch" or "skip"); anything else reads as "watch".
 func match_way() -> String:
 	var w := str(get_setting("match_way", "watch"))
 	return w if w in MATCH_WAYS else "watch"
 
 
+## Saves how you take your own match; a value not in MATCH_WAYS is ignored.
 func set_match_way(w: String) -> void:
 	if w in MATCH_WAYS:
 		set_setting("match_way", w)
@@ -823,6 +938,7 @@ func has_career() -> bool:
 	return season != null or (draft != null and not draft.user_club.is_empty())
 
 
+## Whether a career file exists at save_path.
 func has_saved_career() -> bool:
 	return CareerSave.exists(save_path)
 
@@ -855,6 +971,7 @@ func saved_career_meta() -> Dictionary:
 ## rest of the round is already on the ladder but the round has not closed,
 ## so the last save (from before the match) is the consistent one to keep.
 ## Full saves written this run: tests count them to keep a tap to one save.
+## Note: the first three lines above describe autosave, not this counter (F-025).
 var saves_written := 0
 ## Set while the season skip plays the season out: each round leaves the save
 ## alone and the skip saves once at the end (a save every round was a quarter of
@@ -868,23 +985,29 @@ var _skip_orders := {}
 var _form_held = null
 
 
+## Saves the career unless a season skip is batching, autosave is off, there is no career or your match is
+## prepared and unplayed. Returns whether it saved.
 func autosave() -> bool:
 	if _batching or not autosave_enabled or not has_career() or not pending_match.is_empty():
 		return false
 	return save_career()
 
 
+## Marks the career for saving at the next screen change and clears the phase cache.
 func mark_dirty() -> void:
 	_dirty = true
 	_phase_cache = {}
 
 
+## Autosaves only when the career has been marked dirty.
 func autosave_if_dirty() -> bool:
 	if not _dirty:
 		return false
 	return autosave()
 
 
+## Writes the career and its menu summary to save_path, counts the save and clears the dirty mark.
+## Returns false with no career or a failed write.
 func save_career() -> bool:
 	if not has_career():
 		return false
@@ -933,8 +1056,13 @@ func begin_from_history(first_season: int) -> bool:
 	var interview_was := interview_due
 	var coach_was := coach_name
 	var arch_was := coach_arch
+	# Canberra's Yes or No is this career's too (director, 2026-12-02: Canberra
+	# is optional on every start): the Tasmania start's history was played with
+	# Canberra out, and they do not touch the league before 2029.
+	var canberra_was := canberra_on
 	if not _restore_career(state):
 		return false
+	set_canberra(canberra_was)
 	GameDB.pristine = false   # a career's data from here on: the next reset() reloads
 	board_patience = board_was
 	rival_recruiting = rivals_was
@@ -993,6 +1121,7 @@ func _save_state() -> Dictionary:
 		"role_trial": role_trial,
 		"trial_result": trial_result,
 		"pos_ratings": pos_ratings,
+		"pos_ovrs": pos_ovrs,
 		"season_team": season_team,
 		"season_awards": season_awards,
 		"rising_star_noms": rising_star_noms,
@@ -1129,6 +1258,8 @@ func _save_state() -> Dictionary:
 	return state
 
 
+## The menu's summary of the save: club, club name, year, stage ("Draft", a round, "Finals",
+## "National draft" or "Season complete") and the time saved.
 func _save_meta() -> Dictionary:
 	var stage := "Draft"
 	if season != null:
@@ -1157,6 +1288,9 @@ func load_career() -> bool:
 	return _restore_career(CareerSave.read(save_path))
 
 
+## Rebuilds the career from a saved state: resets GameDB to the save's dataset, swaps names an older build
+## generated, restores every saved field and runs the fixes older saves need. Returns false for an empty
+## state or a dataset this build does not ship.
 func _restore_career(state: Dictionary) -> bool:
 	# Season.beat() between the steps: the load screen keeps its ball moving
 	# (it touches nothing in the career and draws no random numbers).
@@ -1266,6 +1400,7 @@ func _restore_career(state: Dictionary) -> bool:
 	role_trial = state.get("role_trial", {}) if state.get("role_trial") is Dictionary else {}
 	trial_result = state.get("trial_result", {}) if state.get("trial_result") is Dictionary else {}
 	pos_ratings = state.get("pos_ratings", {}) if state.get("pos_ratings") is Dictionary else {}
+	pos_ovrs = state.get("pos_ovrs", {}) if state.get("pos_ovrs") is Dictionary else {}
 	Season.beat()
 	season_team = state.get("season_team", {})
 	if not state.has("season_stats"):
@@ -1698,6 +1833,7 @@ func _migrate_money_units() -> void:
 				entry["value"] = Ratings.salary_value(int(entry.get("overall", 50)))
 
 
+## Deletes the career file at save_path.
 func delete_saved_career() -> void:
 	CareerSave.delete(save_path)
 
@@ -1745,6 +1881,7 @@ func saved_career_history() -> Array:
 	return CareerSave.history(save_path)
 
 
+## Puts an earlier save (slot) back as the career file, first saving the career in memory when it can be saved.
 func restore_saved_career(slot: int) -> bool:
 	# The career in memory is saved first, so it is one of the earlier saves after.
 	return CareerSave.restore_history(slot, save_path, func():
@@ -1752,6 +1889,7 @@ func restore_saved_career(slot: int) -> bool:
 			save_career())
 
 
+## The season's fields for the save, without its rules and with the results and finals weeks slimmed.
 func _season_to_save() -> Dictionary:
 	var sv := CareerSave.object_vars(season)
 	# The shape is read again from the year on load (SeasonRules.for_year).
@@ -1773,6 +1911,8 @@ func _season_to_save() -> Dictionary:
 var _slim_cache: Array = []   # [{"src": Array, "n": int, "out": Array}] by round
 
 
+## The season's results slimmed round by round (CareerSave.slim_results), reusing a round from
+## _slim_cache while it has not changed.
 func _slim_rounds() -> Array:
 	var out := []
 	var rounds: Array = season.results
@@ -1807,6 +1947,7 @@ func _linked_code(arr: Array) -> String:
 	return ""
 
 
+## The list a saved link names ("season:CODE" or "league:CODE"), or [] for a bad link.
 func _season_list(link: String) -> Array:
 	var parts := link.split(":")
 	if parts.size() != 2:
@@ -1816,6 +1957,7 @@ func _season_list(link: String) -> Array:
 	return league_lists.get(parts[1], [])
 
 
+## Codes of the lists that are the very arrays the season holds, so the save writes a link instead.
 func _linked_codes(lists: Dictionary) -> Array:
 	var out := []
 	if season == null:
@@ -1826,6 +1968,7 @@ func _linked_codes(lists: Dictionary) -> Array:
 	return out
 
 
+## The lists the season does not already hold, for the save.
 func _unlinked_lists(lists: Dictionary) -> Dictionary:
 	var linked := _linked_codes(lists)
 	var out := {}
@@ -1914,6 +2057,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	training_report = {}
 	trial_result = {}
 	pos_ratings = {}
+	pos_ovrs = {}
 	season_team = {}
 	season_awards = {}
 	rising_star_noms = {"from": 1, "rounds": []}
@@ -2119,12 +2263,15 @@ func create_club(spec: Dictionary) -> String:
 	return ""
 
 
-## A real-lists career (ARD-M5-016): every founding club keeps its real
-## end-of-2026 list, and the real 2026 draft class goes through the 2026
-## National Draft before the first season, 2027. No 2026 season is simulated:
-## the draft runs in 2026, in reverse order of the real 2026 ladder, and the
-## season starts once it is done (finish_intake_draft). You choose your club
-## on the draft screen. League redraft (begin_draft) is unchanged.
+## A real-lists career (ARD-M5-016): every founding club starts on its real
+## 2027 list. The 2026 list decisions, trades and free agency are applied, and
+## with real_after_draft (every start from today's lists, director 2026-12-02:
+## "just begin pre season with real life lists") the real 2026 National Draft
+## picks are placed with the clubs that took them: the opening draft is done
+## before it opens, and the season starts once your club is taken
+## (finish_intake_draft). A save begun before that ruling, without
+## real_after_draft, still runs the 2026 draft. League redraft (begin_draft)
+## is unchanged.
 func begin_real_lists() -> void:
 	start_mode = "real"
 	opening_draft = true
@@ -2183,12 +2330,15 @@ func begin_real_lists() -> void:
 		challenge["club"] = Challenge.bottom_club(active)
 		challenge["gone"] = []
 	intake_assignments = []
-	# The real 2026 class, and the career's own prospect if it has one.
+	# The real 2026 class, and the career's own prospect if it has one. On
+	# the real 2027 lists the 2026 draft is done: he is in the 2027 class,
+	# drafted at the first season's end (add_custom_prospect).
 	var cls: Array = _career_copies(GameDB.draftees)
 	Prospects.roll_fine_wine(cls, "real-class-%d" % career_seed)   # 1 in 52, as a generated class
-	for q in draftee_pool:
-		if str(q.get("id", "")) == custom_prospect_id and custom_prospect_id != "":
-			cls.append(q)
+	if not real_after_draft:
+		for q in draftee_pool:
+			if str(q.get("id", "")) == custom_prospect_id and custom_prospect_id != "":
+				cls.append(q)
 	var open_pool := []
 	# The real picks a matched bid used: that man is on his club's list
 	# already, so his pick comes up in the opening draft as made.
@@ -2208,9 +2358,16 @@ func begin_real_lists() -> void:
 						"role": Ratings.role_tag(p), "overall": int(Rating.ovr(p))}
 		else:
 			open_pool.append(p)
-	draftee_pool = draftee_pool.filter(func(q): return str(q.get("id", "")) != custom_prospect_id)
 	if real_after_draft:
-		open_pool = _place_real_draft(open_pool)
+		# The real 2027 lists (director, 2026-12-02: "there should be no draft
+		# AFTER the draft / just begin pre season with real life lists"): every
+		# real 2026 pick is on the club that made it, and the prospects nobody
+		# took are passed over, in the pool for a later draft or a pre-season
+		# signing (_fill_short_lists), as any man passed over at a draft.
+		draftee_pool.append_array(_place_real_draft(open_pool))
+		open_pool = []
+	else:
+		draftee_pool = draftee_pool.filter(func(q): return str(q.get("id", "")) != custom_prospect_id)
 	# Your Club Forge club plays the first season as a new club, on the
 	# new-club package: state-league signings, a guest's seat at this draft
 	# holding the extra picks, and sign-on money (TODO row 172).
@@ -2249,16 +2406,19 @@ func begin_real_lists() -> void:
 	draft.senior_cap = RookieList.senior_spots()
 	_draft_sees_44()
 	draft.user_max_age = Challenge.max_age(self)
-	OwnProspect.check(self)
+	# The real 2027 lists' own prospect is in the 2027 class: his news waits
+	# for the 2027 pre-season (finish_intake_draft), not this 2026 draft.
+	if not real_after_draft:
+		OwnProspect.check(self)
 	mark_dirty()
 
 
-## "After the draft": every selection of the real 2026 National Draft
+## The real 2027 lists: every selection of the real 2026 National Draft
 ## (GameDB.national_draft) on the club that made it, in pick order, with his
 ## real pick. A prospect comes out of `pool`; a delisted man redrafted
 ## (Mitch Knevitt, Jamarra Ugle-Hagan) comes off the free agents; a man the
 ## lists already hold where he was redrafted stays. Returns what is left of
-## the pool: the prospects nobody took, for the opening draft.
+## the pool: the prospects nobody took.
 func _place_real_draft(pool: Array) -> Array:
 	var left := pool.duplicate()
 	for row in GameDB.national_draft:
@@ -2304,6 +2464,7 @@ func _real_pick(p: Dictionary, row: Dictionary, code: String, kind := "national"
 	Contracts.draftee_deal(p, season_year + 1)
 
 
+## The real (not generated) player in arr whose National Draft pick is row, or {}.
 func _find_drafted(arr: Array, row: Dictionary) -> Dictionary:
 	for p in arr:
 		if not bool(p.get("generated", false)) and GameDB.national_pick(p) == row:
@@ -2444,8 +2605,12 @@ func choose_real_club(code: String) -> void:
 	if no_spot_line != "":
 		add_news("draft", no_spot_line)
 	if rebuild:
-		add_news("challenge", "%s The 2026 National Draft is next." % Challenge.stated_line(self))
-	open_first_offseason()
+		add_news("challenge", Challenge.stated_line(self) if real_after_draft
+				else "%s The 2026 National Draft is next." % Challenge.stated_line(self))
+	# The real 2027 lists start in the pre-season: the 2026 off-season is
+	# history too (DraftScene._season_without_draft).
+	if not real_after_draft:
+		open_first_offseason()
 	mark_dirty()
 
 
@@ -2584,6 +2749,7 @@ func _ties_without_a_spot_line(code: String) -> String:
 			"he is" if names.size() == 1 else "they are", "him" if names.size() == 1 else "them"]
 
 
+## Names joined for a sentence: "A", "A and B" or "A, B and C".
 func _all_names(names: Array) -> String:
 	if names.size() <= 1:
 		return "".join(PackedStringArray(names))
@@ -2591,14 +2757,14 @@ func _all_names(names: Array) -> String:
 
 
 # ---------------------------------------------------------------------------
-# Real 2026 lists with Canberra: 2027-2029 played without you
+# The Canberra start: 2027-2029 played without you from the real 2027 lists
 # ---------------------------------------------------------------------------
 ## The first season you coach in a real-lists career with Canberra (director,
 ## 2026-11-08): Canberra's 2030 entry with its build, and every club,
 ## Tasmania and Canberra included, open to you.
 const SIM_AHEAD_TO := 2030
 ## Your first season while the years are played without you: 2030, or 2028 when
-## you take Tasmania from the real 2026 lists (director, 2026-11-09).
+## you take Tasmania from the real 2027 lists (director, 2026-11-09).
 var sim_ahead_to := SIM_AHEAD_TO
 ## The challenge you set up, held back until you choose your club.
 var _sim_ahead_challenge := {}
@@ -2610,6 +2776,8 @@ func begin_sim_ahead() -> void:
 	_hold_years_without_you(SIM_AHEAD_TO)
 
 
+## Holds the years before first_season without you: sets sim_ahead, holds the challenge back
+## until you choose your club and marks the career dirty.
 func _hold_years_without_you(first_season: int) -> void:
 	sim_ahead = true
 	sim_ahead_to = first_season
@@ -2624,8 +2792,8 @@ func _hold_years_without_you(first_season: int) -> void:
 ## can take by waiting for them (director, 2026-11-09: picking Tasmania plays
 ## 2027 without you and starts you in 2028). On the 2026 National Draft's club
 ## choice only. Canberra (2030) is here only under a Rebuild, which keeps its
-## 2027 start with Canberra on; any other real-lists start with Canberra plays
-## 2027-2029 without you first (row T5.Q25).
+## 2027 start with Canberra on; on any other start Canberra are coached from
+## the 2030 start on the year step (director, 2026-12-02, "A: always 2030").
 func waiting_clubs() -> Array:
 	if not opening_draft or my_club != "" or sim_ahead:
 		return []
@@ -2672,8 +2840,9 @@ func sim_ahead_step() -> String:
 	if not sim_ahead or my_club != "" or choosing_club():
 		return ""
 	if draft != null and draft.intake_mode:
-		# The career's first off-season runs without you too (row 199).
-		if first_offseason == 0:
+		# The career's first off-season runs without you too (row 199). The
+		# real 2027 lists have it behind them: the 2026 off-season is history.
+		if first_offseason == 0 and not real_after_draft:
 			open_first_offseason()
 			close_first_offseason()
 			return "The %d off-season..." % season_year
@@ -2762,6 +2931,8 @@ func choose_sim_ahead_club(code: String) -> bool:
 	return true
 
 
+## Starts the League redraft: every listed player and the 2026 class in one pool (topped up with generated
+## depth to two spare men a club), drafted by the first season's clubs. Sets draft and the entry years.
 func begin_draft() -> void:
 	GameDB.pristine = false   # a career's data from here on: the next reset() reloads
 	var seed := _clock_seed(1)
@@ -2999,7 +3170,8 @@ func finish_intake_draft() -> bool:
 				_wrap_picks.append([id, int(entry.get("pick", 0))])
 			arr.append(p)
 			drafted_draftees[id] = code
-	OwnProspect.check(self, season_year)
+	if not (opening_draft and real_after_draft):
+		OwnProspect.check(self, season_year)
 	# Your picks that passed for a full list go in the draft-night news.
 	var passed_line: String = draft.user_passed_line()
 	if passed_line != "":
@@ -3026,8 +3198,14 @@ func finish_intake_draft() -> bool:
 		# Rebuild: the players who walked out sign with rival clubs for 2027.
 		Challenge.place_gone(self)
 		open_preseason(false)   # saved once, below
-		# The Rookie Draft follows the opening National Draft too, in its order.
-		RookieList.open_draft(self, opening_order(GameDB.active_clubs(season_year)))
+		if real_after_draft:
+			# The real 2027 lists: the 2026 Rookie Draft is history too. The
+			# lists are lodged as they stand.
+			RookieList.lodge_without_draft(self)
+			OwnProspect.check(self)
+		else:
+			# The Rookie Draft follows the opening National Draft too, in its order.
+			RookieList.open_draft(self, opening_order(GameDB.active_clubs(season_year)))
 		autosave()
 		return true
 	# The Rookie Draft follows in the same order (RookieList).
@@ -3107,6 +3285,9 @@ func _drop_listed_from_pool() -> void:
 	draftee_pool = keep
 
 
+## Rolls the league into next_year: board finishes, staff, honour board, Legacy moves and merger, contracts,
+## ageing and retirements, new lists, the new Season, the cap, era rules, the board, captains and the
+## season briefing, then opens the pre-season. The caller saves once the rollover is done.
 func _start_next_season(next_year: int, signed: int) -> void:
 	# His first postseason is over, seen or not; a season played without
 	# you is not his (bug-bash 6).
@@ -3230,6 +3411,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	training_report = {}
 	trial_result = {}
 	pos_ratings = {}
+	pos_ovrs = {}
 	season_team = {}
 	rival_plans = {}
 	CoachEffects.usual = {}
@@ -3358,7 +3540,11 @@ func _fill_short_lists() -> void:
 		var short := Contracts.min_list() - list.size()
 		if short <= 0:
 			continue
-		var pool := free_agents.filter(func(q): return not bool(q.get("retired", false)))
+		# Your club never signs back a player the challenge bars (Rebuild's
+		# three), as on any signing of yours.
+		var pool := free_agents.filter(func(q):
+				return (not bool(q.get("retired", false))
+						and (str(code) != my_club or Challenge.block_reason(self, q) == "")))
 		pool.sort_custom(func(a, b):
 			if int(Rating.ovr(a, 0)) != int(Rating.ovr(b, 0)):
 				return int(Rating.ovr(a, 0)) > int(Rating.ovr(b, 0))
@@ -3437,6 +3623,7 @@ func _sign_passed_over(code: String, p: Dictionary) -> void:
 	draftee_pool.erase(p)
 
 
+## Names joined for a sentence: "A", "A and B" or "A, B and C".
 static func _names_words(names: PackedStringArray) -> String:
 	if names.size() <= 1:
 		return "".join(names)
@@ -3563,6 +3750,7 @@ func new_senior_coaches(year: int) -> Array:
 	return out
 
 
+## The name of the coach who was club's senior coach in year - 1 (other than new_cid), or "".
 func _previous_senior_coach(club: String, year: int, new_cid: String) -> String:
 	for pool in [coaches, coach_archive]:
 		for cid in pool:
@@ -3574,6 +3762,7 @@ func _previous_senior_coach(club: String, year: int, new_cid: String) -> String:
 	return ""
 
 
+## A staff job in words, lower case: "senior coach", "senior assistant" or "<job> coach".
 static func _job_words(job: String) -> String:
 	var label := str(Coaches.JOB_LABEL.get(job, job)).to_lower()
 	return label if job == "SC" or job == "SA" else label + " coach"
@@ -3594,6 +3783,7 @@ func begin_season_from_wrap() -> void:
 	autosave()
 
 
+## True when this season's briefing exists and has not been seen.
 func needs_season_wrap() -> bool:
 	return not season_wrap.is_empty() and not bool(season_wrap.get("seen", true)) \
 			and int(season_wrap.get("year", 0)) == season_year
@@ -3649,6 +3839,8 @@ func _ensure_league_lists() -> void:
 	league_lists = live
 
 
+## Puts prospect p on club code's list outside the draft (kind says how): jumper number, rookie deal,
+## drafted mark, and an entry in drafted_draftees and intake_assignments.
 func _assign_draftee(code: String, p: Dictionary, kind: String) -> void:
 	var arr: Array = league_lists[code] if league_lists.has(code) else ExpansionBuild.list_of(self, code)
 	if not p.has("xp"):
@@ -3722,6 +3914,7 @@ static func unique_jumpers(list: Array) -> int:
 	return changed
 
 
+## The first jumper number free on list: 41 to 89 first, then 1 to 40, else 99.
 func _next_jumper_number(list: Array) -> int:
 	var used := {}
 	for p in list:
@@ -3862,6 +4055,7 @@ func _build_pending_sim() -> void:
 	CoachEffects.apply(away)
 	pending_sim = MatchSim.new(home, away, int(_pending_build["seed"]))
 	pending_sim.finals_mode = bool(_pending_build["finals"])
+	pending_sim.big_game = season.big_games(h, a, bool(_pending_build["finals"]))
 	pending_sim.extra_time_allowed = bool(_pending_build.get("extra_time", true))
 	pending_sim.set_day(_pending_build["weather"])
 	pending_sim.season_year = season.year
@@ -4043,6 +4237,9 @@ func _prepare_interactive_final() -> bool:
 	return true
 
 
+## Records your live home-and-away match (res) with the round's other matches: ladder, finals, the season
+## log, XP, rival training, rivalries and the round's after-effects, then clears the prepared match and
+## autosaves. Practice and finals matches go to their own finishers.
 func finish_interactive_match(res: Dictionary) -> void:
 	if season == null or pending_match.is_empty():
 		return
@@ -4132,6 +4329,7 @@ func _collect_others() -> Array:
 	return out
 
 
+## Drops the prepared match: collects any matches still running and clears pending_*.
 func _clear_pending() -> void:
 	_collect_others()      # never leave a worker running on dropped matches
 	pending_match = {}
@@ -4188,6 +4386,7 @@ func advance() -> String:
 	return last_phase
 
 
+## Clears the last round's results and notes your ladder position before the next.
 func _advance_reset() -> void:
 	last_results = []
 	last_match = {}
@@ -4225,6 +4424,8 @@ func _play_steps() -> Array[Callable]:
 	return [_play_week, _log_week, _week_xp, _week_rivals, _week_after, _week_save]
 
 
+## Plays the next home-and-away round or finals week and sets last_results, last_phase and last_label.
+## Returns "done" when the season is already over, else "".
 func _play_week() -> String:
 	if not season.is_regular_done():
 		last_results = season.play_round()
@@ -4258,27 +4459,32 @@ func _finals_week_title() -> String:
 	return SeasonRules.week_name(season.finals_format(), int(season.finals.get("week", 1)))
 
 
+## A week step: grants XP for your last match.
 func _week_xp() -> String:
 	_grant_match_xp(last_match)
 	return ""
 
 
+## A week step: trains rival lists and records rivalries from the week's results.
 func _week_rivals() -> String:
 	_train_rivals(last_results)
 	_record_rivalries(last_results)
 	return ""
 
 
+## A week step: runs the round's after-effects (_after_round).
 func _week_after() -> String:
 	_after_round(last_results)
 	return ""
 
 
+## A week step: autosaves.
 func _week_save() -> String:
 	autosave()
 	return ""
 
 
+## A week step: adds the week's results to the season log and keeps yours as last_match.
 func _log_week() -> String:
 	for res in last_results:
 		season_log.append(res)
@@ -4353,11 +4559,15 @@ func fitness_bye_week(club: String) -> int:
 	return int(_bye_weeks[club])
 
 
+## The fixture the bye weeks were found for. Not saved.
 var _bye_fixture: Array = []
+## The fixture's round count when the bye weeks were found. Not saved.
 var _bye_rounds := -1
+## Each club's bye week (round index, -1 for none), found once per fixture. Not saved.
 var _bye_weeks := {}
 
 
+## The first round index in which club has no match, or -1.
 func _find_bye_week(club: String) -> int:
 	for ri in range(season.fixture.size()):
 		var plays := false
@@ -4378,6 +4588,8 @@ func fitness_status_line() -> String:
 	return Conditioning.status_line(fitness_record(my_club), fitness_week())
 
 
+## Whether your conditioning plan may be revised this week: a revision week of the home-and-away
+## season, and not while the pre-season's plan holds for Round 1.
 func can_revise_fitness() -> bool:
 	# The pre-season's plan stop sets it for the summer and Round 1 (rule 69a).
 	if season != null and fitness_week() == 0 and int(preseason.get("year", 0)) == season_year \
@@ -4461,6 +4673,8 @@ func open_preseason(save := true) -> void:
 const _OLD_BLOCK_WEEKS := [[1, 3], [4, 5], [6, 7]]
 
 
+## Converts a pre-season saved under the three-block rules to the weekly rules (see _OLD_BLOCK_WEEKS):
+## each club's running need, weeks run and drills done; keeps only practice-match injuries.
 func _upgrade_preseason() -> void:
 	if not (preseason.get("clubs") is Dictionary):
 		return
@@ -5133,6 +5347,7 @@ func plan_known_shown() -> bool:
 	return season != null and my_club != ""
 
 
+## Every club's plan familiarity slips a level (PreSeason.slip_levels) and its idle counts reset.
 func _slip_plan_known() -> void:
 	for club in plan_known:
 		plan_known[club] = PreSeason.slip_levels(plan_known[club])
@@ -5213,6 +5428,8 @@ func interview_before_draft() -> bool:
 	return interview_due and coach_club() != "" and draft != null
 
 
+## Scores the appointment interview's answers into your coach's archetypes, clears interview_due,
+## marks dirty and autosaves. Returns the archetype record.
 func finish_interview(picks: Array) -> Dictionary:
 	coach_arch = Archetypes.score_interview(picks)
 	interview_due = false
@@ -5222,6 +5439,8 @@ func finish_interview(picks: Array) -> Dictionary:
 	return coach_arch
 
 
+## After a round: a plan a club played resets its idle count; one unplayed for PreSeason's "fade_rounds"
+## rounds loses a level of familiarity. Practice matches (with a "tag") are skipped. Marks dirty.
 func _note_plans_played(results: Array) -> void:
 	if plan_known.is_empty():
 		return
@@ -5603,6 +5822,7 @@ func preseason_practice() -> Dictionary:
 	return preseason.get("practice", {}) if preseason.get("practice") is Dictionary else {}
 
 
+## Whether this pre-season's practice match has been played.
 func practice_played() -> bool:
 	return bool(preseason_practice().get("played", false))
 
@@ -5612,6 +5832,7 @@ func practice_opponent() -> String:
 	return str(preseason_practice().get("opponent", ""))
 
 
+## The clubs that have invited you to the practice match.
 func practice_invites() -> Array:
 	return preseason_practice().get("invites", [])
 
@@ -5934,6 +6155,7 @@ func _practice_mine() -> Dictionary:
 	return _practice_build(my_club, opp, mine, _guest_picks(opp, PreSeason.practice_guests(), [], 1.0, mine))
 
 
+## Writes the practice match's result for both clubs (_practice_finish), keeps your report and marks it played.
 func _practice_done(built: Dictionary, res: Dictionary) -> void:
 	var pr: Dictionary = preseason["practice"]
 	pr["report"] = _practice_finish(my_club, built, res)
@@ -5993,6 +6215,7 @@ func sim_practice_match_async() -> bool:
 	return true
 
 
+## The live practice match being coached. Not saved.
 var _practice_built := {}     # the live practice match being coached (never saved)
 
 
@@ -6014,6 +6237,7 @@ func prepare_practice_match() -> bool:
 	return true
 
 
+## Finishes your live practice match (res): records it, clears the prepared match, marks dirty and autosaves.
 func _finish_live_practice(res: Dictionary) -> void:
 	if _practice_built.is_empty() or not (preseason.get("practice") is Dictionary):
 		_clear_pending()
@@ -6044,6 +6268,7 @@ func _record_rivalries(results: Array) -> void:
 			Rivalries.record_match(rivalry_history, res, season_year)
 
 
+## How two clubs stand as rivals: {"state", "title", "detail"} for an established or growing rivalry, else {}.
 func rivalry_context(a: String, b: String) -> Dictionary:
 	var fixed := Rivalries.established(a, b)
 	if not fixed.is_empty():
@@ -6058,6 +6283,7 @@ func rivalry_context(a: String, b: String) -> Dictionary:
 	}
 
 
+## Whether your club is home or away in res.
 func is_my_match(res: Dictionary) -> bool:
 	return res["home"] == my_club or res["away"] == my_club
 
@@ -6475,6 +6701,8 @@ func _break_name(i: int) -> String:
 	return ["quarter time", "half time", "three-quarter time"][clampi(i, 0, 2)]
 
 
+## The league records as lines: highest score, biggest win, greatest comeback, biggest lead lost,
+## season goals and Brownlow votes, each only once set.
 func history_record_lines() -> Array:
 	var out := []
 	var high: Dictionary = records.get("highest_score", {})
@@ -6522,6 +6750,7 @@ func premiership_years(code: String) -> Array:
 	return out
 
 
+## The last limit seasons of the honour roll, newest first.
 func recent_honours(limit := 5) -> Array:
 	var out := []
 	for i in range(honour_roll.size() - 1, -1, -1):
@@ -6566,6 +6795,7 @@ func _familiarity_after_round(results: Array) -> void:
 					TeamFamiliarity.after_game(p, false)
 
 
+## Clears each player's team familiarity (TeamFamiliarity.clear).
 func _clear_familiarity(list: Array) -> void:
 	for p in list:
 		TeamFamiliarity.clear(p)
@@ -6618,8 +6848,11 @@ func milestone_notes() -> Array:
 ##  - milestone: someone in this side's 23 whose next game is his debut or
 ##    a 50-game milestone (to 350), else a known farewell in the last
 ##    round or a final.
+## Note: the comment above describes banner_context, whose result also carries "flags" and "weather"
+## (F-026). This maps a finals tag's first two letters to the banner's finals word.
 const BANNER_FINALS := {"WC": "wildcard", "QF": "qualifying", "EF": "elimination",
 		"SF": "semi", "PF": "preliminary", "GF": "grand"}
+## Career games a run-through banner honours.
 const BANNER_MILESTONES := [50, 100, 150, 200, 250, 300, 350]
 ## Games for one club that its banner honours (FL-002), when they aren't
 ## also a career milestone: a player who came from another club.
@@ -6644,6 +6877,8 @@ func marquee_for(home: String, away: String) -> Dictionary:
 	return t
 
 
+## The run-through banner's occasion for match (see the comment above BANNER_FINALS); it also carries
+## "flags" (your premiership years, at your own home games) and "weather".
 func banner_context(match: Dictionary) -> Dictionary:
 	var home := str(match.get("home", ""))
 	var away := str(match.get("away", ""))
@@ -6672,6 +6907,7 @@ func banner_context(match: Dictionary) -> Dictionary:
 	return ctx
 
 
+## Whether a ladder row is ahead of pts points and pct percentage.
 func _ladder_ahead(row: Dictionary, pts: int, pct: float) -> bool:
 	var rp := int(row.get("pts", 0))
 	return rp > pts or (rp == pts and float(row.get("pct", 0.0)) > pct)
@@ -6706,6 +6942,7 @@ func _ahead_count(us: String, them: String, pts: int, lowest: bool) -> int:
 	return n
 
 
+## True when, by the ladder now, a loss to them leaves us out of the finals and a win can still put us in.
 func _must_win(us: String, them: String) -> bool:
 	if season == null or not season.ladder.has(us):
 		return false
@@ -6715,6 +6952,7 @@ func _must_win(us: String, them: String) -> bool:
 	return out_if_lose and in_if_win
 
 
+## Whether code is in the ladder's bottom n.
 func _bottom(code: String, n: int) -> bool:
 	var rows := season.ladder_sorted()
 	for i in range(maxi(0, rows.size() - n), rows.size()):
@@ -6723,6 +6961,7 @@ func _bottom(code: String, n: int) -> bool:
 	return false
 
 
+## The club (home or away) playing its first ever match: a club entering after 2026 with no game yet, or "".
 func _first_game(home: String, away: String) -> String:
 	for code in [home, away]:
 		if GameDB.enter_year(code) == season_year and GameDB.enter_year(code) > 2026 \
@@ -6743,6 +6982,8 @@ func _flag_game(home: String, away: String) -> String:
 	return ""
 
 
+## The banner's milestone for code's 23: a debut or career milestone first (the biggest), then a club
+## milestone, then a farewell when farewell_ok; {} for none.
 func _banner_milestone(code: String, farewell_ok: bool) -> Dictionary:
 	if season == null or not season.lists.has(code):
 		return {}
@@ -6795,6 +7036,8 @@ func club_tally(p: Dictionary, code: String) -> Dictionary:
 	return out
 
 
+## A player's time at your club: games, goals, the year his current spell began, best and fairest years
+## and the premierships won while he was here.
 func with_us(p: Dictionary) -> Dictionary:
 	var out := {"games": 0, "goals": 0, "since": 0, "bf": [], "flags": []}
 	if my_club == "":
@@ -6886,6 +7129,7 @@ static func ordinal(n: int) -> String:
 	return "%d%s" % [n, suffix]
 
 
+## code's ladder position (1-based), or 0 with no season.
 func club_position(code: String) -> int:
 	if season == null:
 		return 0
@@ -6907,10 +7151,12 @@ func ladder_move_line(before: int) -> String:
 	return "%s to %s on the ladder." % ["Up" if now < before else "Down", ordinal(now)]
 
 
+## Your club's ladder row, or {}.
 func my_ladder_row() -> Dictionary:
 	return season.ladder.get(my_club, {}) if season != null else {}
 
 
+## Your ladder position (1-based), or 0 with no season.
 func my_position() -> int:
 	if season == null:
 		return 0
@@ -6921,6 +7167,7 @@ func my_position() -> int:
 	return 0
 
 
+## Your wins, losses and draws as "W-L-D".
 func my_record() -> String:
 	var r := my_ladder_row()
 	if r.is_empty():
@@ -6949,10 +7196,12 @@ func my_next_opponent() -> Dictionary:
 	return {}
 
 
+## Whether the season, finals included, is over.
 func season_is_over() -> bool:
 	return season != null and season.is_season_over()
 
 
+## This season's premier club code, or "".
 func premier() -> String:
 	return str(season.finals.get("premier", "")) if season != null else ""
 
@@ -7117,6 +7366,7 @@ func _any_player(player_id: String) -> Dictionary:
 	return free_agent(player_id)
 
 
+## The player with this id on your list, or {}.
 func list_player(player_id: String) -> Dictionary:
 	for p in my_list:
 		if str(p.get("id", "")) == player_id:
@@ -7129,6 +7379,8 @@ func list_player(player_id: String) -> Dictionary:
 const NICKNAME_MAX := 16
 
 
+## Sets a player of yours' nickname (trimmed, at most NICKNAME_MAX characters) and returns it as shown;
+## "" when he is not on your list.
 func set_player_nickname(player_id: String, text: String) -> String:
 	var p := list_player(player_id)
 	if p.is_empty():
@@ -7137,6 +7389,7 @@ func set_player_nickname(player_id: String, text: String) -> String:
 	return FictionalIdentity.nickname(p)
 
 
+## The words for a training stat key; "disposal" and "ovr" have their own, any other unknown key comes back as is.
 func train_stat_label(key: String) -> String:
 	for row in TRAIN_STATS:
 		if str(row[0]) == key:
@@ -7148,6 +7401,7 @@ func train_stat_label(key: String) -> String:
 	return key
 
 
+## The XP a player earned in your last game (last_training_report), or 0.
 func xp_gain_for(player_id: String) -> int:
 	for row in last_training_report.get("rows", []):
 		if str(row.get("id", "")) == player_id:
@@ -7155,6 +7409,8 @@ func xp_gain_for(player_id: String) -> int:
 	return 0
 
 
+## Where a player was in your last game: "On the ground", "Interchange", "Reserves" or "Not selected";
+## "" when he is not in the report.
 func last_duty(player_id: String) -> String:
 	for row in last_training_report.get("rows", []):
 		if str(row.get("id", "")) != player_id:
@@ -7169,6 +7425,8 @@ func last_duty(player_id: String) -> String:
 	return ""
 
 
+## Grants your players the XP of your match res once (keyed in _xp_grant_key): the training report,
+## reserves games, training plans' spending and learning projects' week.
 func _grant_match_xp(res: Dictionary) -> void:
 	if res.is_empty() or my_list.is_empty() or my_club == "":
 		return
@@ -7390,20 +7648,33 @@ const TRAIN_PLANS := [
 ## Rival clubs learn positions too, PROJECT_MAX at once as you may, by the
 ## same gates (_ai_projects).
 const LEARN_PREFIX := "learn_"
+## Weeks a learning project runs.
 const PROJECT_WEEKS := 8
+## How far below his own rating his rating in the new position may be for a project to start.
 const PROJECT_REACH := 6
 ## He earns the position when his rating there is within PROJECT_PASS of his
 ## own. Tightened from 3 to 1 (row 93, T8.Q15, director 2026-11-06: "Tighten
 ## pass margin"; reach and the price unchanged): at 3 about 92% of projects
-## passed (tools/audit/passmargin_impl.gd).
-const PROJECT_PASS := 1
+## passed (tools/audit/passmargin_impl.gd). Set to 2 (director 2026-11-28,
+## ratings rebuild decision 2): with the rebuilt league-wide ratings, the
+## learning check judged without the out-of-position cut and the headline OVR
+## (best eligible position) as his own, 236 verdicts (passmargin_impl seeds
+## 301-304, one season each) passed 35.6% at 1, 44.1% at 2, 55.5% at 3.
+const PROJECT_PASS := 2
+## Projects a club may run at once.
 const PROJECT_MAX := 2
 # Positions he has -> POT to learn another (director 2026-11-26: "third-position POT at 88").
+## The potential needed to learn another position, by the positions he has now.
 const PROJECT_POT := {1: 70, 2: 88}
+## Most positions a player can hold.
 const MAX_POSITIONS := 3
+## Least height (cm) to learn key forward.
 const KEY_FWD_CM := 192.0
+## Most height (cm) to learn small forward.
 const SMALL_FWD_CM := 181.0
+## Least height (cm) to learn key defender (PlayerProfile.KEY_DEF_CM).
 const KEY_DEF_CM := PlayerProfile.KEY_DEF_CM
+## Least height (cm) to learn ruck.
 const RUCK_CM := 196.0
 ## The jobs a player can learn, by line, with what each trains.
 const LEARN_JOBS := {
@@ -7428,11 +7699,18 @@ func project_role(p: Dictionary) -> String:
 	return str((LEARN_JOBS.get(job, {}) as Dictionary).get("role", ""))
 
 
-## His rating were he to play `role`: his OVR at the slot (Rating.at_line).
+## His rating in `role` once it is his: his OVR at the slot with no
+## out-of-position cut, as a learned position plays (director 2026-11-28,
+## plan decision 4: learning is judged "without the unlearned OOP cut").
+## In a line he already plays, his OVR there (Rating.at_line); in a new one,
+## his best OVR at the line's positions (Rating.best_in_line).
 func rating_as(p: Dictionary, role: String) -> int:
-	return Rating.at_line(p, role)
+	if Rating.uncut_lines(p).has(role):
+		return Rating.at_line(p, role)
+	return Rating.best_in_line(p.get("attr", {}), role)
 
 
+## How many of your players are learning a position now.
 func active_projects() -> int:
 	var n := 0
 	for q in my_list:
@@ -7520,6 +7798,7 @@ func project_progress(p: Dictionary) -> String:
 	return "Week %d of %d" % [int(p["project"].get("weeks", 0)), PROJECT_WEEKS]
 
 
+## Starts p learning job: week 0, the year, his own rating and his rating in the new role at the start.
 func _start_project(p: Dictionary, job: String) -> void:
 	var role := str(LEARN_JOBS[job]["role"])
 	p["project"] = {"job": job, "weeks": 0, "year": season_year,
@@ -7605,7 +7884,9 @@ func _finish_project(p: Dictionary, announce := true, at := "Season end") -> Dic
 # p["dev_talk"] = {"year", "round", "job", "role", "said": "promise"|"depth",
 #   "state": "heard" | "owed" | "on" | "kept" | "broken" | "off" | "lapsed"}
 # ---------------------------------------------------------------------------
+## The project weeks in which the development talk can come.
 const DEV_TALK_WEEKS := 4
+## Games in the new position a promise owes him.
 const DEV_PROMISE_GAMES := 3
 ## What leaving him out of the promised games costs: a promised game's sting.
 const DEV_PROMISE_STING := 12
@@ -7615,6 +7896,7 @@ const DEV_PROMISE_STING := 12
 ## of 3 seasons, every club's projects). TAKE_PCT[week - 1][gap] is the percent
 ## that learned it; a gap under 0 counts as 0 and one over TAKE_GAP_MAX as it.
 const TAKE_GAP_MAX := 5
+## Percent of projects that took, by week (row) and gap (column); see the comment above TAKE_GAP_MAX.
 const TAKE_PCT := [
 	[100, 100, 85, 67, 27, 0],
 	[100, 100, 79, 45, 4, 0],
@@ -7754,6 +8036,8 @@ func _dev_promise_after_match(played: Dictionary, no_room := {}) -> void:
 		_dev_promise_broken(p, t, false)
 
 
+## Marks a development promise broken: his talk and promise settle as broken, his role trial ends, the
+## news says so; with sting he also loses morale and trust, and the club's togetherness drops.
 func _dev_promise_broken(p: Dictionary, t: Dictionary, sting: bool) -> void:
 	t["state"] = "broken"
 	_dev_talk_out(p, "broken")
@@ -7837,6 +8121,7 @@ func _ai_project_choice(list: Array) -> Dictionary:
 	return best
 
 
+## Compares two keys item by item: true when a sorts before b.
 static func _key_less(a: Array, b: Array) -> bool:
 	for i in range(a.size()):
 		if a[i] != b[i]:
@@ -7844,6 +8129,7 @@ static func _key_less(a: Array, b: Array) -> bool:
 	return false
 
 
+## Moves every learning project on your list a week; returns each week's result and marks dirty when any.
 func _advance_projects() -> Array:
 	var out := []
 	for p in my_list:
@@ -7903,7 +8189,7 @@ func training_unlock_line() -> String:
 	for t in auto.get("traits", []):
 		bits.append("%s unlocked %s." % [_short_name(str(t[0])), Traits.label(str(t[1]))])
 	for t in auto.get("lost", []):
-		bits.append("%s lost %s: five traits is the most a player carries." % [
+		bits.append("%s lost %s: five Football DNA is the most a player carries." % [
 				_short_name(str(t[0])), Traits.label(str(t[1]))])
 	var at_pot: Array = auto.get("at_pot", [])
 	if at_pot.size() == 1:
@@ -7935,6 +8221,7 @@ func training_rise_rows() -> Array:
 	return rows
 
 
+## A player of yours' shown name, or "A player".
 func _short_name(id: String) -> String:
 	var p := list_player(id)
 	return GameDB.player_display_name(p) if not p.is_empty() else "A player"
@@ -8160,6 +8447,9 @@ func my_coach_of_year_years() -> Array:
 	return out
 
 
+## Closes the season's books: careers, Football DNA, the awards and records, the honour roll, almanac and
+## honour board, medical retirements, achievements, the board's verdict and coaching moves, then opens
+## the off-season and writes the season's news.
 func _close_season_awards() -> void:
 	var players := {}
 	for code in season.lists:
@@ -8167,6 +8457,13 @@ func _close_season_awards() -> void:
 			players[str(p["id"])] = p
 	# Before the off-season releases anyone, so a delisted player keeps it.
 	Career.close_season(players, season_tally, season_year, season_stats, season_stats_from)
+	# Football DNA's offseason (director, #2344 sign-off Part 4): production
+	# from this season's own numbers, curated climbing and slipping.
+	var leaders := {}
+	for code in captaincy:
+		for id in Captaincy.ids(captaincy[code]):
+			leaders[str(id)] = true
+	FootballDNA.offseason_update(players, season_stats, season_tally, season_year, leaders)
 	# Your staff as the season ended, for the season wrap; the off-season
 	# itself opens at the close's end (below).
 	offseason_staff = Coaches.staff(coaches, my_club) if not coaches.is_empty() else {}
@@ -8531,6 +8828,7 @@ func _not_medically_out(rows: Array) -> Array:
 	return rows.filter(func(r): return not gone.has(str(r.get("id", ""))))
 
 
+## Retires the players the medical panel did not clear and empties _medical_out.
 func _settle_medical() -> void:
 	var out := _medical_out
 	_medical_out = []
@@ -8734,15 +9032,17 @@ static func tribunal_gate(row: Dictionary) -> Array:
 		cleared = ("no %s fine" % TribunalFines.money(int(row["fine"]))) if int(row.get("fine", 0)) > 0 else "no fine"
 	return [
 		"Gain: %d%% chance he's cleared: %s, and Brownlow-eligible again" % [pct, cleared],
-		"Cost: if it fails (%d%%), the board's confidence drops %d%%" % [100 - pct, TRIBUNAL_BOARD_COST],
+		"Consequence: if it fails (%d%%), the board's confidence drops %d%%" % [100 - pct, TRIBUNAL_BOARD_COST],
 	]
 
 
+## A lost Tribunal or Appeals case takes TRIBUNAL_BOARD_COST off the board's confidence.
 func _tribunal_loss_cost() -> void:
 	if not board.is_empty():
 		board["confidence"] = clampi(board_confidence() - TRIBUNAL_BOARD_COST, 0, 100)
 
 
+## The chance a Tribunal challenge clears him: one figure for a fine, and less the more weeks he got.
 static func tribunal_chance(row: Dictionary) -> float:
 	if str(row.get("outcome", "")) == "fine":
 		return 0.42
@@ -8755,6 +9055,7 @@ static func tribunal_chance(row: Dictionary) -> float:
 			return 0.12
 
 
+## A Tribunal case in words: "Arguable", "Difficult" or "Long shot".
 static func tribunal_case(row: Dictionary) -> String:
 	var chance := tribunal_chance(row)
 	if chance >= 0.35:
@@ -8775,6 +9076,7 @@ static func appeal_chance(row: Dictionary) -> float:
 			return 0.06
 
 
+## An Appeals Board case in words: "Narrow" or "Very difficult".
 static func appeal_case(row: Dictionary) -> String:
 	return "Narrow" if appeal_chance(row) >= 0.12 else "Very difficult"
 
@@ -8912,6 +9214,7 @@ func my_new_injuries() -> Array:
 	return out
 
 
+## "1 week" or "N weeks".
 func _weeks_text(w: int) -> String:
 	return "1 week" if w == 1 else "%d weeks" % w
 
@@ -8935,6 +9238,7 @@ func ensure_contracts() -> void:
 		Contracts.fit_to_cap(list, Contracts.assign_initial(list), cap_for(str(code)) - dead_for(str(code)) - open_spots)
 
 
+## Your payroll plus your dead cap.
 func my_payroll() -> int:
 	return Contracts.payroll(my_list) + dead_for(my_club)
 
@@ -8944,6 +9248,7 @@ func dead_for(code: String) -> int:
 	return int((dead_cap.get(code, {}) as Dictionary).get("amount", 0))
 
 
+## Your cap room: your cap less your payroll.
 func cap_room() -> int:
 	return cap_for(my_club) - my_payroll()
 
@@ -8951,6 +9256,8 @@ func cap_room() -> int:
 # ---------------------------------------------------------------------------
 # Annual club department budget
 # ---------------------------------------------------------------------------
+## Cleans department_budget: folds an old Football line, clamps every area, and steps the best-funded
+## area down until the allocation fits a year cut by a fine.
 func _ensure_department_budget() -> void:
 	# A save from before row 99 still holds the Football department line.
 	if department_budget.has(ClubBudget.OLD_FOOTBALL):
@@ -8974,16 +9281,19 @@ func _ensure_department_budget() -> void:
 	department_budget = clean
 
 
+## The funding level set for area.
 func department_budget_level(area: String) -> int:
 	_ensure_department_budget()
 	return int(department_budget.get(area, ClubBudget.STANDARD))
 
 
+## The allocation's total, in millions.
 func department_budget_spent_m() -> float:
 	_ensure_department_budget()
 	return ClubBudget.total_m(department_budget)
 
 
+## The year's budget less the allocation, in millions.
 func department_budget_remaining_m() -> float:
 	return department_budget_annual_m() - department_budget_spent_m()
 
@@ -8995,6 +9305,7 @@ func department_budget_annual_m() -> float:
 	return ClubBudget.ANNUAL_M - YearEvents.budget_cut_m(self, year)
 
 
+## Whether area may be set to level within this year's budget.
 func can_set_department_budget(area: String, level: int) -> bool:
 	if not ClubBudget.valid_area(area) or level < 0 or level >= ClubBudget.LEVELS.size():
 		return false
@@ -9022,6 +9333,7 @@ func set_department_budget(area: String, level: int) -> Dictionary:
 	return {"ok": true}
 
 
+## The scouting read's uncertainty multiplier at the recruiting department's level.
 func recruiting_uncertainty_mult() -> float:
 	return ClubBudget.scouting_mult(department_budget_level("recruiting"))
 
@@ -9420,6 +9732,8 @@ func _merger_cut_by_club() -> void:
 				"one player" if n == 1 else "%d players" % n))
 
 
+## Whether an out-of-contract player would test free agency: free agency in the era, old enough
+## (TEST_MARKET_AGE), tenure enough and wanted by his list.
 func tests_market(p: Dictionary, list: Array) -> bool:
 	# No free agency before 2012 (EraRules, Legacy mode): a wanted player
 	# out of contract re-signs or is traded; he cannot walk to the market.
@@ -9473,6 +9787,7 @@ func replacement_worth(code: String, p: Dictionary) -> float:
 	return best
 
 
+## This year's open class ranked for replacement value, keyed by year and pool size. Not saved.
 var _repl_class := {}
 
 
@@ -9854,6 +10169,9 @@ func undo_recruit() -> Dictionary:
 	return out
 
 
+## Releases a player of yours in the off-season: he goes to the market, leaves the honour board and can be
+## undone unless he is retiring. Refused outside the off-season, below the minimum list or while held.
+## Marks dirty and returns {"ok", "reason"}.
 func release_player(player_id: String) -> Dictionary:
 	var p := list_player(player_id)
 	if p.is_empty() or not offseason_open():
@@ -9881,6 +10199,7 @@ func sign_free_agent(player_id: String, years: int) -> Dictionary:
 	return offer_free_agent(player_id, Contracts.asking_salary(p) if not p.is_empty() else 0, years)
 
 
+## The free agent with this id, or {}.
 func free_agent(player_id: String) -> Dictionary:
 	for q in free_agents:
 		if str(q["id"]) == player_id:
@@ -9908,10 +10227,12 @@ func free_agent_terms(player_id: String) -> Dictionary:
 # "market_log": the last responses), so a save keeps every offer and no
 # reload can change who he picks.
 # ---------------------------------------------------------------------------
+## Each club's selection bars by position, for one market pass. Not saved.
 var _bars := {}   # code -> positional selection bars, for one market pass
 ## Rival actions this off-season (improve, match, hold, withdraw), for
 ## measurement; not saved.
 var market_stats := {}
+## Targets each club has signed while free agency closes. Not saved.
 var _targets_signed := {}   # code -> targets signed while free agency closes
 
 
@@ -9930,6 +10251,7 @@ func fa_role(p: Dictionary, code: String) -> String:
 	return "bench" if ovr > int(bars.get("bench", 0)) else "depth"
 
 
+## The lowest rating in each position of a list's best 22, and the bench's lowest ("bench", 0 for none).
 func _selection_bars(list: Array) -> Dictionary:
 	var side := TradeValue.side_of(list)
 	var bars := {}
@@ -9997,6 +10319,7 @@ func _apply_entry_years() -> void:
 			GameDB.set_enter_year(str(code), expansion_from)
 
 
+## The offer code has made p, or {}.
 func _offer_of(p: Dictionary, code: String) -> Dictionary:
 	for o in p.get("offers", []):
 		if str(o["club"]) == code:
@@ -10014,7 +10337,9 @@ func _offer_of(p: Dictionary, code: String) -> Dictionary:
 const FA_TARGETS := 2
 ## Places in the side by position, for spotting the thinnest part of a list.
 const FILL_SHARE := {"RUCK": 1, "MID": 7, "DEF": 5, "FWD": 5}
+## Most clubs that may hold a depth offer for one free agent.
 const FILLER_CAP := 3
+## Most clubs that may chase one free agent as a target in an off-season.
 const TARGET_CAP := 3
 
 
@@ -10032,6 +10357,9 @@ static func clear_market_marks(p: Dictionary) -> void:
 		p.erase(key)
 
 
+## Opens the market for players (see the comment above FA_TARGETS): retiring and really delisted men leave
+## the game, home clubs keep their offers, each rival chases its targets (lowest finishers first) and
+## depth fillers are placed. Freezes the league while it works.
 func _open_market(players: Array) -> void:
 	# A player retiring at this rollover is not on the market: his career ends.
 	# So does a real man whose real club delisted him now (_real_delistings):
@@ -10252,6 +10580,8 @@ func _gain(p: Dictionary, code: String) -> int:
 	return best
 
 
+## Adds code's offer to p: salary, years, role and finish, the club's ambition score when it has one,
+## and a depth mark for a filler.
 func _add_offer(p: Dictionary, code: String, open: Dictionary, role: String, ft: float, filler := false) -> void:
 	if not p.has("offers"):
 		p["offers"] = []
@@ -10278,6 +10608,7 @@ func offer_max(p: Dictionary, o: Dictionary) -> int:
 var _fa_phase := {}
 
 
+## A rival club's phase for this market, worked out once; "" for your club or a club not in the season.
 func _fa_phase_of(code: String) -> String:
 	if code == my_club or not season.lists.has(code):
 		return ""   # your offers are yours to make
@@ -10587,6 +10918,8 @@ func _sign_fa(p: Dictionary, code: String, salary: int, years: int) -> void:
 				GameDB.player_display_name(p), int(Rating.ovr(p)), Contracts.money(salary), years, "" if years == 1 else "s"])
 
 
+## Puts p on code's list: clears his market marks, ends a learning project and his training plans, gives
+## him a jumper number and, for a new club, the joining year and familiarity.
 func _join(code: String, p: Dictionary) -> void:
 	var list: Array = season.lists[code]
 	clear_market_marks(p)
@@ -10679,10 +11012,12 @@ func draft_night_open() -> bool:
 				and season != null and my_club != "" and season.lists.has(my_club)
 
 
+## A draft pick's id: "pick:year:round:origin".
 func pick_id(year: int, rnd: int, origin: String) -> String:
 	return "pick:%d:%d:%s" % [year, rnd, origin]
 
 
+## The club that owns a draft pick; its origin club when it has not been traded.
 func pick_owner_of(year: int, rnd: int, origin: String) -> String:
 	return str(pick_owner.get("%d:%d:%s" % [year, rnd, origin], origin))
 
@@ -10772,6 +11107,7 @@ func set_untouchable(id: String, on: bool) -> void:
 	mark_dirty()
 
 
+## Whether you marked this player untouchable.
 func is_untouchable(id: String) -> bool:
 	return untouchable.has(id)
 
@@ -10856,9 +11192,12 @@ func future_spots(rnd: int, origin: String) -> Array:
 	return (_spots_memo[key] as Array).duplicate(true)
 
 
+## future_spots' answers by round, league size and standing; cleared past 4096 entries. Not saved.
 var _spots_memo := {}
 
 
+## Every spot a club's pick in round rnd may land, weighted by a bell curve around its expected finish,
+## most likely first.
 func _future_spots(rnd: int, n: int, standing: Array) -> Array:
 	var t := float(standing[1]) if float(standing[0]) < 0.0 else 0.5 * float(standing[0]) + 0.5 * float(standing[1])
 	# Ladder place 0 (top) .. n-1; the draft runs the ladder in reverse.
@@ -10877,6 +11216,7 @@ func _future_spots(rnd: int, n: int, standing: Array) -> Array:
 var _order_cache := {}
 
 
+## This year's draft order (intake_order), cached while the league is unchanged.
 func _draft_order() -> Array:
 	var key := _league_fingerprint()
 	if str(_order_cache.get("key", "")) != key:
@@ -10886,6 +11226,7 @@ func _draft_order() -> Array:
 	return _order_cache["order"]
 
 
+## A pick in words ("Geelong's 2027 first-round pick (No. 5)"), or "pick N tonight" on draft night.
 func _pick_name(year: int, rnd: int, origin: String, at: int) -> String:
 	if year == season_year and at > 0 and draft_night_open():
 		return "pick %d tonight" % at   # the night's own words: the number on the board
@@ -10942,6 +11283,7 @@ func trade_prospects() -> Dictionary:
 	return out
 
 
+## Prospects in year's class still to be drafted, without tied players and, when tonight, those taken tonight.
 func _open_class(year: int, tonight := true) -> Array:
 	var pool := []
 	for p in draftee_pool:
@@ -11147,6 +11489,7 @@ func club_strength(club: String) -> float:
 	return Squad.new(club, season.lists[club], false, club, season.selections.get(club, {})).strength()
 
 
+## A club's list phase (_club_phase), cached while the league is unchanged; "building" with no season list.
 func club_phase(club: String) -> String:
 	if season == null or not season.lists.has(club):
 		return "building"
@@ -11163,6 +11506,7 @@ func club_phase(club: String) -> String:
 var _frozen_fingerprint := ""
 
 
+## Freezes (on) or thaws the league fingerprint and the trade market's remembered bars.
 func _freeze_league(on: bool) -> void:
 	_frozen_fingerprint = ""
 	TradeValue.remember_bars(on)
@@ -11170,6 +11514,7 @@ func _freeze_league(on: bool) -> void:
 		_frozen_fingerprint = _league_fingerprint()
 
 
+## A key for the league's state (lists, ratings, ages, ladder and premier), or the frozen one.
 func _league_fingerprint() -> String:
 	if _frozen_fingerprint != "":
 		return _frozen_fingerprint
@@ -11186,6 +11531,7 @@ func _league_fingerprint() -> String:
 	return "|".join(parts)
 
 
+## A club's phase from its standing and the average age of its best 23 (TradeValue.phase).
 func _club_phase(club: String) -> String:
 	var standing := _standing(club)
 	var side := TradeValue.side_of(season.lists[club])
@@ -11210,6 +11556,8 @@ func _standing(club: String) -> Array:
 var _standings_cache := {}
 
 
+## Every club's [ladder place, list rank], each from 0 (top) to 1; the ladder place is -1 before a game.
+## Cached while the league is unchanged.
 func _standings() -> Dictionary:
 	var key := _league_fingerprint()
 	if str(_standings_cache.get("key", "")) == key:
@@ -11230,7 +11578,10 @@ func _standings() -> Dictionary:
 	var ranks := []
 	for code in season.lists:
 		if GameDB.active_clubs(season_year).has(code):
-			ranks.append([str(code), Squad.new(str(code), season.lists[code], true, str(code)).strength()])
+			# Its whole list, everyone counted fit: the best 22 list planning sees
+			# (TradeValue.side_of), so an injury at season's end does not turn a
+			# premier into a seller (director 2026-12-02, "Count them fit").
+			ranks.append([str(code), Squad.strength_of_side(TradeValue.side_of(season.lists[code]))])
 	ranks.sort_custom(func(a, b): return float(a[1]) > float(b[1]))
 	for k in range(ranks.size()):
 		all[str(ranks[k][0])][1] = float(k) / float(maxi(1, ranks.size() - 1))
@@ -11322,11 +11673,13 @@ const MAX_TABLE_OFFERS := 3
 ## Ask their price (row 67): the most pieces of yours a club names for one
 ## of its players, and how many packages it weighs before saying no.
 const ASK_PRICE_PIECES := 3
+## Packages always weighed when a club names its price, before ASK_PRICE_OVER limits the rest.
 const ASK_PRICE_TRIES := 40
 ## Past those first tries the weighing goes on through the packages near the
 ## price (up to ASK_PRICE_OVER of it), ASK_PRICE_MOST at most, so a club that
 ## turns down the cheapest forty is still asked about the next.
 const ASK_PRICE_OVER := 1.25
+## Most packages weighed in all when a club names its price.
 const ASK_PRICE_MOST := 400
 ## How close to the most it would pay a club opens with nobody else bidding
 ## (each rival suitor on the trade table pushes it up a tenth).
@@ -11572,6 +11925,9 @@ func trade_counter(club: String, mine: Array, theirs: Array) -> Dictionary:
 	return out
 
 
+## A club's counter to a trade it turns down: first the one extra piece of yours (a pick, or an untouched
+## player off draft night) that gets it done for the least, else the one of theirs it would do without.
+## {} when the trade is already fine or nothing works.
 func _counter(club: String, mine: Array, theirs: Array) -> Dictionary:
 	var v := evaluate_trade(club, mine, theirs)
 	if bool(v["ok"]) or not v.has("in") or mine.is_empty() or theirs.is_empty():
@@ -11863,7 +12219,7 @@ func _trade_ban_breaks(buyer: String, seller: String, pkg: Array, got: Array) ->
 
 
 ## A trade between two rival clubs: done, logged and in the news. `why`: the
-## request it met ("home", "games") or "".
+## request it met ("home", "games", "unsettled", "story") or "".
 func _log_ai_trade(buyer: String, seller: String, target: Dictionary, pkg: Array, why: String) -> void:
 	# Where each club stood when it dealt: a phase ranks a list against the
 	# league's, so earlier trades can move it.
@@ -12177,6 +12533,7 @@ func _trade_pool(buyer: String, seller: String) -> Array:
 var _fringe_cache := {}
 
 
+## The players outside a club's best 22 by TradeValue.side_of, cached while the league is unchanged.
 func _fringe(code: String) -> Array:
 	var key := _league_fingerprint()
 	if str(_fringe_cache.get("key", "")) != key:
@@ -12407,6 +12764,8 @@ func signing_costs_pick_line() -> String:
 			" too" if not (s["passing"] as Array).is_empty() else ""]
 
 
+## Your draft position in a sentence: open list spots, picks in this year's draft, picks that will pass,
+## and a note when going (default: those retiring) players hold spots until the draft ends.
 func draft_spots_line(going: int = -1) -> String:
 	var s := draft_list_spots()
 	if going < 0:
@@ -12556,6 +12915,7 @@ func draft_room_line() -> String:
 	return "Clubs must take at least three players. Delist %s to make room, or trade the picks." % _count_word(n)
 
 
+## n as a word from "no" to "twelve" (capitalised when asked), else as digits.
 func _count_word(n: int, capital := false) -> String:
 	var words := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
 			"eleven", "twelve"]
@@ -12761,6 +13121,8 @@ func trade_offer_text(i: int) -> String:
 	return "%s offer %s for %s." % [GameDB.club_name(club), " and ".join(give), " and ".join(take)]
 
 
+## Accepts the open trade offer at index i: makes the trade and marks the offer accepted, or off when the
+## trade fails. Marks dirty and returns the trade's result.
 func accept_trade_offer(i: int) -> Dictionary:
 	if not open_trade_offers().has(i):
 		return {"ok": false, "reason": "That offer is off the table."}
@@ -12774,6 +13136,8 @@ func accept_trade_offer(i: int) -> Dictionary:
 	return r
 
 
+## Declines the open trade offer at index i (a story's offer stays): remembers it in trade_declined so it is
+## not made again this year, logs it for the news and marks dirty.
 func decline_trade_offer(i: int) -> void:
 	if not open_trade_offers().has(i):
 		return
@@ -12935,6 +13299,7 @@ func relisted_unpicked() -> void:
 ## director, 2026-11-11: the mid-season draft had nobody to take), and the
 ## most who stay: the best rated, younger first, then id.
 const FA_STAYS_UNDER := 26.0
+## Most young unsigned free agents who stay in the pool another year.
 const FA_STAYS_MAX := 12
 
 
@@ -13142,6 +13507,7 @@ func _settle_run_ask(card: Dictionary) -> void:
 # ---------------------------------------------------------------------------
 # Role trial (a story card: "Try him in a new role")
 # ---------------------------------------------------------------------------
+## The lines a role trial can try a player in.
 const TRIAL_LINES := ["RUCK", "MID", "WING", "DEF", "FWD"]
 
 
@@ -13249,16 +13615,60 @@ func position_average(role: String) -> int:
 func _note_position_ratings(res: Dictionary) -> void:
 	var roster: Array = res.get("roster", [])
 	var players: Dictionary = res.get("players", {})
+	# Every player's last Contracts.FORM_GAMES games on the OVR scale, every
+	# club's (his Form, Contracts.form: plan step 5, RATING_REBUILD.md). The
+	# league's starters set the scale first: a game at his line's average
+	# rating is his line's average OVR.
+	var by_id := {}
+	if season != null:
+		for code in [str(res.get("home", "")), str(res.get("away", ""))]:
+			for q in season.lists.get(code, []):
+				by_id[str(q["id"])] = q
 	for side in range(mini(2, roster.size())):
 		var r: Array = roster[side]
 		for i in range(mini(18, r.size())):
 			var role := str((r[i] as Dictionary).get("role", ""))
 			if role == "":
 				continue
+			var id := str((r[i] as Dictionary)["id"])
+			if not by_id.has(id):
+				continue  # no attributes to read an OVR from: leave him out of both tallies
 			var row: Array = pos_ratings.get(role, [0, 0])
-			row[0] = int(row[0]) + MatchNotes.rating(players.get(str((r[i] as Dictionary)["id"]), {}))
+			row[0] = int(row[0]) + MatchNotes.rating(players.get(id, {}))
 			row[1] = int(row[1]) + 1
 			pos_ratings[role] = row
+			var orow: Array = pos_ovrs.get(role, [0, 0])
+			orow[0] = int(orow[0]) + int(Rating.ovr(by_id[id], 0))
+			orow[1] = int(orow[1]) + 1
+			pos_ovrs[role] = orow
+	for side in range(mini(2, roster.size())):
+		for q in roster[side]:
+			var id := str((q as Dictionary)["id"])
+			if not by_id.has(id) or not players.has(id):
+				continue
+			var p: Dictionary = by_id[id]
+			var role := str((q as Dictionary).get("role", ""))
+			if role == "":
+				role = Rating.line_of(Rating.apos_of(p))
+			var v := form_game(role, MatchNotes.rating(players.get(id, {})))
+			if v >= 0.0:
+				Contracts.note_form(p, v)
+
+
+## One game on the OVR scale for Form (Contracts.form): his Player Rating
+## against the season's average for starters in that line, times that line's
+## average OVR. -1 until the line has FORM_SCALE_GAMES games this season.
+const FORM_SCALE_GAMES := 50
+## One game on the OVR scale for Form (see the comment above FORM_SCALE_GAMES), clamped 1 to 99,
+## or -1 until the line has enough games.
+func form_game(role: String, rating: int) -> float:
+	var row: Array = pos_ratings.get(role, [0, 0])
+	var orow: Array = pos_ovrs.get(role, [0, 0])
+	if int(row[1]) < FORM_SCALE_GAMES or int(row[0]) <= 0 or int(orow[1]) <= 0:
+		return -1.0
+	var mean_rating := float(row[0]) / float(row[1])
+	var mean_ovr := float(orow[0]) / float(orow[1])
+	return clampf(mean_ovr * float(rating) / mean_rating, 1.0, 99.0)
 
 
 ## The three games are played: his average Player Rating over them against
@@ -13294,6 +13704,7 @@ func _finish_role_trial() -> void:
 	_end_role_trial(true)
 
 
+## Project weeks counted as done when a passed role trial moves his training to the new position.
 const TRIAL_TRAINING_WEEKS := 3
 
 
@@ -13367,6 +13778,7 @@ func dual_ruck() -> bool:
 	return user_dual_ruck
 
 
+## Sets your dual-ruck call, copies it into the season's selection and marks dirty.
 func set_dual_ruck(on: bool) -> void:
 	user_dual_ruck = on
 	_sync_dual()
@@ -13389,6 +13801,7 @@ func current_side() -> Dictionary:
 	return _as_selection(squad.ground, squad.bench)
 
 
+## A selection ({RUCK, MID, WING, DEF, FWD, BENCH} -> ids) from a ground and bench of players.
 func _as_selection(ground: Array, bench: Array) -> Dictionary:
 	var out := {"RUCK": [], "MID": [], "WING": [], "DEF": [], "FWD": [], "BENCH": []}
 	for p in ground:
@@ -13411,10 +13824,14 @@ func _as_selection(ground: Array, bench: Array) -> Dictionary:
 ##   mine   your saved Best 23, with anyone unavailable replaced by the best
 ##          available player of his line
 const YOUTH_AGE := 21
+## How far below the older starter a young player may be rated and still come in on the youth pick.
 const YOUTH_GAP := 6
+## Most young players the youth pick brings in.
 const YOUTH_MAX := 3
 
 
+## An auto-pick strategy's side (see the comment above YOUTH_AGE), then any fit player you promised a game
+## swapped in for the lowest-rated man of his line not owed one; the note names them.
 func auto_pick(strategy: String) -> Dictionary:
 	var r := _auto_pick(strategy)
 	if (r["side"] as Dictionary).is_empty():
@@ -13435,6 +13852,8 @@ func auto_pick(strategy: String) -> Dictionary:
 	return r
 
 
+## An auto-pick strategy's side and note before promised games are kept: "rest", "youth", "mine", or the
+## best side for any other.
 func _auto_pick(strategy: String) -> Dictionary:
 	var pool: Array = my_list.filter(func(p): return Ratings.available(p))
 	var dual := 1 if user_dual_ruck else 0
@@ -13567,6 +13986,7 @@ static func _blooding_note(brought: Array, dropped: Array, by_id: Dictionary) ->
 	return note
 
 
+## "Blooding A for B and C for D." from the players brought in and dropped, by surname or full name.
 static func _blooding_pairs(brought: Array, dropped: Array, by_id: Dictionary, surnames: bool) -> String:
 	var name := func(p: Dictionary) -> String:
 		return GameDB.card_surname(p) if surnames else GameDB.player_display_name(p)
@@ -13576,12 +13996,14 @@ static func _blooding_pairs(brought: Array, dropped: Array, by_id: Dictionary, s
 	return "Blooding %s." % _and_list(pairs)
 
 
+## Names joined for a sentence: "A", "A and B" or "A, B and C".
 static func _and_list(names: Array) -> String:
 	if names.size() <= 1:
 		return "".join(names)
 	return "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
 
 
+## Every player id in a selection, as a set.
 func _ids_in(side: Dictionary) -> Dictionary:
 	var out := {}
 	for k in side:
@@ -13624,8 +14046,9 @@ func complete_synergy(key: String, side: Dictionary) -> Dictionary:
 	var brought := {}
 	for _guard in range(8):
 		var ground := _ground_for(work)
-		if Traits.active(ground).has(key):
-			break
+		# Complete means every part its requirement names (Traits.requirement_text),
+		# not just switched on: on the x2.5 ramp one holder a part already
+		# switches a synergy partly on (director, #2344, 2026-11-29).
 		var row := {}
 		for r in Traits.progress(ground):
 			if str(r["key"]) == key:
@@ -13707,6 +14130,7 @@ func complete_synergy(key: String, side: Dictionary) -> Dictionary:
 	return {"side": work, "note": note, "lost": lost, "problem": ""}
 
 
+## The 18 on the ground that a selection gives your list, with your dual-ruck call.
 func _ground_for(side: Dictionary) -> Array:
 	var sel := side.duplicate(true)
 	sel["DUAL_RUCK"] = user_dual_ruck
@@ -13764,6 +14188,7 @@ func sim_order(key: String) -> String:
 	return str(sim_orders.get(key, SimOrders.defaults().get(key, "")))
 
 
+## Sets one "When I sim the week" answer (a key SimOrders knows) and marks dirty.
 func set_sim_order(key: String, value: String) -> void:
 	if not SimOrders.KEYS.has(key):
 		return
@@ -13796,6 +14221,8 @@ func sim_week_async() -> String:
 	return _sim_week_after(orders, phase)
 
 
+## Applies the week's sim orders before a simmed week: who answers questions, and the kids or form side.
+## Returns the orders in force.
 func _sim_week_orders() -> Dictionary:
 	var orders := SimOrders.defaults().merged(sim_orders, true)
 	var policy := str(orders["questions"])
@@ -13809,6 +14236,8 @@ func _sim_week_orders() -> Dictionary:
 	return orders
 
 
+## After a simmed week: puts your own side back (autosaving when it did), lets the assistant take the press
+## when ordered, and returns phase.
 func _sim_week_after(orders: Dictionary, phase: String) -> String:
 	_skip_orders = {}
 	if _form_restore():
@@ -13875,6 +14304,7 @@ func set_best23(side: Dictionary) -> void:
 	mark_dirty()
 
 
+## Your list as a Squad with your saved selection.
 func my_squad() -> Squad:
 	return Squad.new(GameDB.club_name(my_club), my_list, true, my_club,
 			season.selections.get(my_club, {}) if season != null else {})
@@ -13907,6 +14337,7 @@ func train_plan_options() -> Array:
 	return out
 
 
+## A training plan's row by key: a learning project's row built from LEARN_JOBS, else the TRAIN_PLANS row, or {}.
 func _plan_row(key: String) -> Dictionary:
 	if key.begins_with(LEARN_PREFIX):
 		var job := key.trim_prefix(LEARN_PREFIX)
@@ -13926,6 +14357,7 @@ func _plan_row(key: String) -> Dictionary:
 	return {}
 
 
+## A training plan's name; "By position" for none or an unknown key.
 func train_plan_label(key: String) -> String:
 	var row := _plan_row(key)
 	return str(row.get("label", "By position")) if not row.is_empty() else "By position"
@@ -13958,6 +14390,7 @@ func plans_for(p: Dictionary) -> Array:
 	return out
 
 
+## Whether p may follow the plan key: a project he is on or can learn, or a plan for his role or second role.
 func plan_valid_for(p: Dictionary, key: String) -> bool:
 	if key.begins_with(LEARN_PREFIX):
 		var job := key.trim_prefix(LEARN_PREFIX)
@@ -14047,6 +14480,8 @@ func _migrate_train_plans() -> void:
 ## A focus on a skill the 16 skills split (save version 3) is renamed first:
 ## Marking to Contested marking, Disposal to Kicking.
 const OLD_FOCUS := {"marking": "contested_marking", "disposal": "kicking"}
+## Moves an older save's stat focus to today's form (see the comment above OLD_FOCUS), dropping one his
+## role cannot use.
 func _migrate_focus(p: Dictionary, own: String) -> void:
 	if not p.has("train_focus") and own.begins_with("focus_"):
 		p["train_focus"] = own.trim_prefix("focus_")
@@ -14208,8 +14643,17 @@ func focus_trait(p: Dictionary, stat: String) -> Dictionary:
 	var roles := [str(p.get("role", "")), str(p.get("role2", ""))]
 	for key in Traits.DEFS:
 		var d: Dictionary = Traits.DEFS[key]
-		if d.has("max") or str(d["stat"]) != stat or have.has(key):
+		if d.has("max") or str(d["stat"]) != stat:
 			continue
+		if have.has(key):
+			# Held: the next tier's line, Bronze to Hall of Fame (Football DNA).
+			var held := Traits.tier(p, str(key))
+			var dna: Dictionary = FootballDNA.LINES.get(key, {})
+			if dna.is_empty() or held <= 0 or held >= FootballDNA.HALL_OF_FAME:
+				continue
+			var line := int(ceil(float((dna["lines"] as Array)[FootballDNA.HALL_OF_FAME - held - 1])))
+			return {"key": key, "min": line, "gap": maxi(0, line - int(attr.get(stat, 0))), "crowded": false,
+					"tier": FootballDNA.tier_name(held + 1)}
 		if not Traits.role_can_earn(p, str(key), roles):
 			continue
 		if bool(d.get("small", false)) and int(attr.get("contested_marking", 0)) >= Traits.SMALL_MAX_CM:
@@ -14226,6 +14670,8 @@ func focus_trait(p: Dictionary, stat: String) -> Dictionary:
 const AI_TRAIT_REACH := 6
 
 
+## A rival player's stat focus (see the comment above AI_TRAIT_REACH): keeps one still open, else picks the
+## nearest trait a synergy needs. Sets it on him and returns it, or "".
 func _ai_trait_focus(p: Dictionary) -> String:
 	var cur := str(p.get("train_focus", ""))
 	if cur != "":
@@ -14262,6 +14708,8 @@ func stat_useful_for(p: Dictionary, key: String) -> bool:
 			or (str(p.get("role2", "")) != "" and stat_useful_for_role(str(p["role2"]), key))
 
 
+## Whether a stat helps a role: durability and work rate always, a stat the line's rating weighs, or a
+## trait's stat open to the role.
 static func stat_useful_for_role(role: String, key: String) -> bool:
 	if key == "durability" or key == "work_rate":
 		return true
@@ -14338,6 +14786,7 @@ func _learn_split(p: Dictionary) -> Dictionary:
 	return out
 
 
+## The two keys with the highest weights, highest first.
 static func _top_two(w: Dictionary) -> Array:
 	var ordered := []
 	for k in w:
@@ -14428,6 +14877,8 @@ func ai_spend_xp(p: Dictionary) -> int:
 	return bought
 
 
+## A game's match XP: XP_SQUAD, plus XP_SELECTED in the 23, plus XP_NAMED on the ground, plus a performance
+## score from his stats capped at XP_PERF_CAP; the reserves earn reserves_xp().
 func _xp_amount(stats: Dictionary, on_ground: bool, on_bench: bool, reserves := false) -> int:
 	if reserves:
 		return reserves_xp()
@@ -14497,6 +14948,7 @@ func new_career_tutorials() -> bool:
 	return bool(get_setting("tutorials", true))
 
 
+## Saves the New career tips choice; before the first season it also applies to this career.
 func set_new_career_tutorials(on: bool) -> void:
 	set_setting("tutorials", on)
 	if season == null:
@@ -14509,6 +14961,7 @@ func new_career_controversies() -> bool:
 	return bool(get_setting("controversies", true))
 
 
+## Saves the New career controversies choice; before the first season it also applies to this career.
 func set_new_career_controversies(on: bool) -> void:
 	set_setting("controversies", on)
 	if season == null:
@@ -14521,12 +14974,14 @@ func new_career_supplements() -> bool:
 	return bool(get_setting("supplements", new_career_controversies()))
 
 
+## Saves the New career supplements saga choice; before the first season it also applies to this career.
 func set_new_career_supplements(on: bool) -> void:
 	set_setting("supplements", on)
 	if season == null:
 		supplements = on
 
 
+## Whether this career shows its first-visit tips.
 func tutorials_on() -> bool:
 	return tutorials
 
@@ -14570,6 +15025,8 @@ func new_career_dial(dial: String) -> String:
 	return DifficultyDials.normalize(dial, saved)
 
 
+## Saves a difficulty dial's choice for new careers (ignored when unknown); before the first season it also
+## sets this career's dial.
 func set_new_career_dial(dial: String, key: String) -> void:
 	if not DifficultyDials.DIALS.has(dial) or not DifficultyDials.order(dial).has(key):
 		return
@@ -14585,11 +15042,14 @@ func set_new_career_dial(dial: String, key: String) -> void:
 # ---------------------------------------------------------------------------
 # League news
 # ---------------------------------------------------------------------------
+## Most items the news feed keeps.
 const MAX_NEWS := 120
 ## Rival releases, signings and development only make the news from here up.
 const NEWS_MIN_OVR := 72
 
 
+## Puts an item at the top of the news feed, {year, when, kind, text} plus extra, dated by when_label or
+## the last round ("Off-season" once the season closed), and trims the feed to MAX_NEWS.
 func add_news(kind: String, text: String, when_label: String = "", extra := {}) -> void:
 	var when := when_label
 	if when == "":
@@ -14932,6 +15392,7 @@ func _development_pick(code: String, p: Dictionary, best: Dictionary) -> Diction
 	return {"code": code, "p": p}
 
 
+## The season's award winners and premiers in the news.
 func _season_news() -> void:
 	var brownlow_winner: Dictionary = season_awards.get("brownlow_winner", {})
 	if not brownlow_winner.is_empty():
@@ -14959,6 +15420,7 @@ func _season_news() -> void:
 		add_news("premiers", LeagueNews.premiers_line(premier(), season_year, honour_roll))
 
 
+## The player with this id on any season list, or {}.
 func _find_player(id: String) -> Dictionary:
 	if season == null:
 		return {}
@@ -14969,6 +15431,7 @@ func _find_player(id: String) -> Dictionary:
 	return {}
 
 
+## Players' names (a pick by its own name) joined with commas.
 func _names(players: Array) -> String:
 	var out: PackedStringArray = []
 	for p in players:
@@ -15014,6 +15477,7 @@ func _open_board_season() -> void:
 	StoryEngine.new_season(story)
 	ClubArcs.season_start(self)
 	_next_week_event()
+## The board's confidence in you, 0 to 100.
 func board_confidence() -> int:
 	return int(board.get("confidence", ClubLife.START_CONFIDENCE))
 
@@ -15032,14 +15496,17 @@ func board_warning() -> String:
 			int(board.get("poor_seasons", 0)))
 
 
+## The board's latest reason, in words.
 func board_why() -> String:
 	return str(board.get("why", ""))
 
 
+## This season's board goal, in words.
 func board_goal_text() -> String:
 	return str((board.get("goal", {}) as Dictionary).get("text", ""))
 
 
+## Whether the board has sacked you.
 func is_sacked() -> bool:
 	return bool(board.get("sacked", false))
 
@@ -15056,6 +15523,7 @@ func _sacking_settled() -> bool:
 	return not is_sacked()
 
 
+## Your match among results, or {}.
 func _my_result(results: Array) -> Dictionary:
 	for res in results:
 		if str(res.get("home", "")) == my_club or str(res.get("away", "")) == my_club:
@@ -15063,15 +15531,21 @@ func _my_result(results: Array) -> Dictionary:
 	return {}
 
 
-## A finals card's sting: lose the final it was set for, and one roll from the
-## save's seed says whether the side's morale also falls (by the card's size), on
-## top of the lift the card already gave.
+## A card's sting: lose the game it was set for (a final, or this week's
+## home-and-away game), and one roll from the save's seed says whether the side's
+## morale also falls (by the card's size), on top of the lift the card already gave.
 func _settle_loss_sting(res: Dictionary) -> void:
-	if res.is_empty() or not res.has("tag") or season == null:
+	if res.is_empty() or season == null:
 		return
-	# Lost: the bracket says who went through (a level final is settled on the ladder).
-	if str((season.finals.get("slots", {}) as Dictionary).get("W_" + str(res["tag"]), "")) == my_club:
-		return
+	if res.has("tag"):
+		# Lost: the bracket says who went through (a level final is settled on the ladder).
+		if str((season.finals.get("slots", {}) as Dictionary).get("W_" + str(res["tag"]), "")) == my_club:
+			return
+	else:
+		# Home and away: a loss is a loss; a draw or a win spares it.
+		var side := 0 if str(res.get("home", "")) == my_club else 1
+		if int(res["score"][side]) >= int(res["score"][1 - side]):
+			return
 	var rule: Array = []
 	for p in my_list:
 		if p.has("loss_sting"):
@@ -15086,6 +15560,8 @@ func _settle_loss_sting(res: Dictionary) -> void:
 			ClubLife.add_morale(p, int((p["loss_sting"] as Array)[1]))
 
 
+## After a round: clears the week's one-off flags, then from your result moves the losing streak, the board's
+## confidence and reason, a board promise, morale, promised runs and games, trust and togetherness.
 func _board_after_round(results: Array) -> void:
 	var res := _my_result(results)
 	# Last week's sit-down, unread, has had its week.
@@ -15547,6 +16023,7 @@ func press_standing(journalist: String) -> int:
 	return clampi(int(st.get(journalist, 0)), MediaConference.STANDING_MIN, MediaConference.STANDING_MAX)
 
 
+## Sets a journalist's standing with you (0 removes it) and stamps the year it was set.
 func _set_press_standing(journalist: String, v: int) -> void:
 	var st: Dictionary = media_memory.get("standing", {}) if media_memory.get("standing") is Dictionary else {}
 	if v == 0:
@@ -15616,20 +16093,24 @@ func press_record() -> Dictionary:
 			"last": str(form.get("last", "")), "streak": losing_streak}
 
 
+## Whether a sit-down about a promised run is waiting.
 func backing_talk_pending() -> bool:
 	return not backing_talk.is_empty()
 
 
+## Clears the waiting sit-down and marks dirty.
 func close_backing_talk() -> void:
 	backing_talk = {}
 	mark_dirty()
 
 
+## Whether a press question is waiting.
 func media_conference_pending() -> bool:
 	return not media_conference.is_empty()
 
 
 
+## Skips the waiting press question: notes it as asked, clears it, marks dirty and autosaves.
 func skip_media_conference() -> void:
 	if media_conference.is_empty():
 		return
@@ -15710,6 +16191,17 @@ func press_odds_line(option: int) -> String:
 	var kind := MediaConference.kind_of(opts[option], option)
 	var ctx := press_context(option)
 	return MediaConference.odds_line(kind, press_chance(option), MediaConference.effects(kind, ctx), ctx)
+
+
+## The same in its pieces, for the split bar (MediaConference.odds_parts); {}
+## when there is no such answer.
+func press_odds_parts(option: int) -> Dictionary:
+	var opts: Array = media_conference.get("options", [])
+	if option < 0 or option >= opts.size():
+		return {}
+	var kind := MediaConference.kind_of(opts[option], option)
+	var ctx := press_context(option)
+	return MediaConference.odds_parts(kind, press_chance(option), MediaConference.effects(kind, ctx), ctx)
 
 
 ## The question as asked: his lead-in, then the question.
@@ -15856,6 +16348,9 @@ func _board_season_end() -> void:
 			"goal met" if met else "goal missed: " + str(goal.get("text", ""))])
 
 
+## Deals the coming week: new clubs' build week, development promises, the league's year events, then (for a
+## club that still has you, with stories on) your club's story cards, each with any staff pitch, and the
+## week's coach arcs, Legacy and career-end steps.
 func _next_week_event() -> void:
 	ExpansionBuild.week(self)
 	_dev_promise_week()
@@ -16036,6 +16531,7 @@ func _skip_back_kids(to := "season") -> void:
 		on += 1
 
 
+## Whether a card this week is still unanswered.
 func week_event_pending() -> bool:
 	for c in week_events:
 		if not bool((c as Dictionary).get("resolved", false)):
@@ -16393,6 +16889,7 @@ func club_staff(club: String) -> Dictionary:
 	return out
 
 
+## The coach record for cid, or {}.
 func coach(cid: String) -> Dictionary:
 	return coaches.get(cid, {})
 
@@ -16588,6 +17085,7 @@ func answer_approach(i: int, choice: String) -> String:
 	return str(a["text"])
 
 
+## How many rival approaches for your coaches are unanswered.
 func coach_approaches_open() -> int:
 	var n := 0
 	for a in coach_approaches:
@@ -16596,6 +17094,7 @@ func coach_approaches_open() -> int:
 	return n
 
 
+## A coach's name, or "He" for none.
 func _coach_name(c: Dictionary) -> String:
 	return CoachMarket._name(c) if not c.is_empty() else "He"
 
@@ -16621,6 +17120,10 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 		card["age"] = float(p.get("age", 0.0))
 		card["year"] = season_year
 		card["club"] = str(p.get("club", ""))
+		# A Basketball background passes to a son (Football DNA, #2344).
+		var hoops := FootballDNA.curated_tier(p, "basketball")
+		if hoops > 0:
+			card["basketball"] = hoops
 		departed_names[gone_id] = card
 	if coaches.is_empty():
 		return
@@ -16677,6 +17180,7 @@ func _staff_before_round_one() -> void:
 			"open coaching job" if n == 1 else "%d open coaching jobs" % n))
 
 
+## Whether your staff job is open.
 func _vacancy_open(job: String) -> bool:
 	for v in staff_vacancies:
 		if str(v["job"]) == job:
@@ -16706,6 +17210,8 @@ func appoint_staff(job: String, cid: String) -> void:
 	_dirty = true
 
 
+## Fills your open staff job from the market; when that moves a coach of yours up, his old job opens.
+## Marks dirty.
 func auto_fill_staff(job: String) -> void:
 	var left := CoachMarket.auto_fill(coaches, my_club, job, season_year, career_seed)
 	_let_down(job, str(Coaches.staff(coaches, my_club).get(job, "")))
@@ -16715,6 +17221,7 @@ func auto_fill_staff(job: String) -> void:
 	_dirty = true
 
 
+## Removes the open job from staff_vacancies.
 func _close_vacancy(job: String) -> void:
 	for i in range(staff_vacancies.size() - 1, -1, -1):
 		if str(staff_vacancies[i]["job"]) == job:
@@ -16727,6 +17234,8 @@ func can_release_staff() -> bool:
 	return season != null and season.is_season_over()
 
 
+## Releases a coach of yours (not the senior coach) after the season: his job opens, the players he coached
+## react and his loyalty record goes. Marks dirty.
 func release_staff(cid: String) -> void:
 	if not can_release_staff() or not coaches.has(cid):
 		return
@@ -16823,6 +17332,7 @@ func set_club_plan(key: String) -> void:
 	mark_dirty()
 
 
+## Copies your standing game plan into the season (none kept for "balanced").
 func _sync_club_plan() -> void:
 	if season != null:
 		season.plans = {my_club: club_plan} if club_plan != "balanced" else {}
@@ -16884,7 +17394,9 @@ static func _source_pts(t: Dictionary, k: String) -> float:
 	return v
 
 
+## Games form_log keeps for each player.
 const FORM_GAMES := 3
+## Match statistics added into each club's season totals.
 const TEAM_KEYS := ["clearances", "inside50", "tackles", "pressure_acts", "marks",
 		"rebounds", "clangers", "hitouts", "disposals", "metres_gained", "distance_run"]
 ## The club statistics added with the Stats patch. A club row counts its own
@@ -16934,6 +17446,7 @@ func player_form() -> Dictionary:
 	return {"hot": hot.slice(0, 3), "cold": cold.slice(0, 3)}
 
 
+## How far his last games' average must sit from his season's to make him hot or cold (player_form).
 const FORM_GAP := 15.0
 
 
@@ -17032,7 +17545,7 @@ const STYLE_PART_OF := {
 ## same trade-offs as CoachReport.PLAN_PARTS, from their side). What it
 ## costs their legs follows it (RivalRead.legs_clause).
 const THEIR_PLAN := {
-	"balanced": "they play it straight, with no plan's extra edge and none of its costs.",
+	"balanced": "they play it straight, with no plan's extra edge and none of its consequences.",
 	"attacking": "they run it through the corridor for ground and better shots, and turn it over more.",
 	"defensive": "they press high, so they win it back in their half, but there is space behind them when you get through.",
 	"contest": "they put numbers at the stoppages to win the clearances, and the ball moves slower.",
@@ -17168,6 +17681,7 @@ func _kpi_verdict(p: Dictionary) -> String:
 	return Backing.kpi_verdict(kind, games, _kpi_totals(kind, row))
 
 
+## A promised run's KPI stat totals for kind, from his statistics row.
 func _kpi_totals(kind: String, row: Dictionary) -> Dictionary:
 	var tot := {}
 	for k in Backing.KPI[kind]["stats"]:
@@ -17283,6 +17797,7 @@ func captaincy_mid_season() -> bool:
 	return season.round_index > 0 or season.is_regular_done() or not season.finals.is_empty()
 
 
+## The shown name of the player id in roster, or "A player".
 func _captain_name(id: String, roster: Array) -> String:
 	for p in roster:
 		if str((p as Dictionary).get("id", "")) == id:
@@ -17415,6 +17930,9 @@ func bond_actor(player_id: String, role: String) -> String:
 	return Bonds.actor(Bonds.ensure(bonds), player_id, role, _bond_clubs(), ovr)
 
 
+## Brings every club's leaders up to date (at the rollover and weekly): each is pruned to its list, a rival
+## names a new captain with news, your club is filled by the rule the first time, and your lost captain is
+## replaced by the next in line with news.
 func _captaincy_refresh() -> void:
 	if season == null:
 		return

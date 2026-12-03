@@ -22,8 +22,10 @@ extends RefCounted
 ##   last) and yours ({player id: [draft year, pick, kind]} for this season's
 ##   honoured players and premiership side that you drafted).
 
+## The club code a Forge club's achievements use.
 const FORGE := "FORGE"
 
+## Every achievement: id, club (empty for the coach's own), name, type and its numbers.
 const DEFINITIONS := [
 	# --- Club achievements: per club, a rivalry and a dynasty-sized feat ----
 	{"id": "ade_showdown_double", "club": "ADE", "name": "Showdown double",
@@ -276,6 +278,7 @@ const DEFINITIONS := [
 ]
 
 
+## The achievement with id, or empty.
 static func definition(id: String) -> Dictionary:
 	for d in DEFINITIONS:
 		if str(d["id"]) == id:
@@ -297,6 +300,7 @@ static func coach_list() -> Array:
 	return for_club("")
 
 
+## Whether d is one of the coach's own.
 static func is_coach(d: Dictionary) -> bool:
 	return str(d.get("club", "")) == ""
 
@@ -333,6 +337,7 @@ static func _code(d: Dictionary, ctx: Dictionary) -> String:
 	return club
 
 
+## Whether club code met achievement d this season, read by its type from the season's facts in ctx.
 static func _met(d: Dictionary, code: String, ctx: Dictionary) -> bool:
 	var coach := is_coach(d)
 	var premier := str(ctx.get("premier", "")) == code
@@ -606,6 +611,7 @@ static func _met(d: Dictionary, code: String, ctx: Dictionary) -> bool:
 
 
 # --- Season helpers ----------------------------------------------------------
+## The club's ladder row, or empty.
 static func _row(ctx: Dictionary, code: String) -> Dictionary:
 	return (ctx.get("ladder", {}) as Dictionary).get(code, {})
 
@@ -619,6 +625,7 @@ static func _position(ctx: Dictionary, code: String) -> int:
 	return 0
 
 
+## The ladder rows by points, then percentage, then points for.
 static func _ladder_sorted(ctx: Dictionary) -> Array:
 	var ladder: Dictionary = ctx.get("ladder", {})
 	var rows: Array = []
@@ -647,10 +654,12 @@ static func _extreme(ctx: Dictionary, code: String, key: String, most: bool) -> 
 	return true
 
 
+## The season's home and away matches.
 static func _regular(ctx: Dictionary) -> Array:
 	return (ctx.get("matches", []) as Array).filter(func(m): return str(m.get("tag", "")) == "")
 
 
+## The club's side in the match: 0 home, 1 away, -1 when not playing.
 static func _side(m: Dictionary, code: String) -> int:
 	if str(m.get("home", "")) == code:
 		return 0
@@ -659,15 +668,18 @@ static func _side(m: Dictionary, code: String) -> int:
 	return -1
 
 
+## The other side's club.
 static func _other(m: Dictionary, side: int) -> String:
 	return str(m.get("away", "")) if side == 0 else str(m.get("home", ""))
 
 
+## The margin for side.
 static func _margin(m: Dictionary, side: int) -> int:
 	var s: Array = m.get("score", [0, 0])
 	return int(s[side]) - int(s[1 - side])
 
 
+## "W", "L" or "D" for side.
 static func _result(m: Dictionary, side: int) -> String:
 	var g := _margin(m, side)
 	return "W" if g > 0 else ("L" if g < 0 else "D")
@@ -682,6 +694,7 @@ static func _gf_margin(ctx: Dictionary, code: String) -> int:
 	return _margin(gf, side) if side >= 0 else 0
 
 
+## Whether this is the club's first season.
 static func _is_debut_season(ctx: Dictionary, code: String) -> bool:
 	var enter: Dictionary = ctx.get("enter", {})
 	return enter.has(code) and int(enter[code]) == int(ctx.get("year", 0))
@@ -701,10 +714,12 @@ static func _second_chance(ctx: Dictionary, code: String) -> bool:
 
 
 # --- History helpers (the honour roll) ----------------------------------------
+## The honour roll.
 static func _roll(ctx: Dictionary) -> Array:
 	return ctx.get("roll", [])
 
 
+## The honour roll entry for year, or empty.
 static func _entry(ctx: Dictionary, year: int) -> Dictionary:
 	for e in _roll(ctx):
 		if int(e.get("year", 0)) == year:
@@ -712,6 +727,7 @@ static func _entry(ctx: Dictionary, year: int) -> Dictionary:
 	return {}
 
 
+## This season's honour roll entry, or empty.
 static func _this_entry(ctx: Dictionary) -> Dictionary:
 	return _entry(ctx, int(ctx.get("year", 0)))
 
@@ -743,6 +759,7 @@ static func _prev(ctx: Dictionary, code: String, coach: bool) -> Dictionary:
 	return prev
 
 
+## Whether the club finished last the season before.
 static func _was_last(ctx: Dictionary, code: String, coach: bool) -> bool:
 	var prev := _prev(ctx, code, coach)
 	var order: Array = prev.get("ladder_order", [])

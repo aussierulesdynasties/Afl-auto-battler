@@ -6,9 +6,13 @@ extends RefCounted
 ## passes it; the host names that action in `pass_line`. Back closes the sheet
 ## and leaves the pick open.
 
+## The sheet's node name.
 const NAME := "RookieDraft"
+## How many of the pool are shown.
 const SHOWN := 8
+## The pass line when the sheet opens in the pre-season.
 const PASS_PRESEASON := "Starting the pre-season week without picking passes it."
+## The pass line when the sheet opens from the hub.
 const PASS_HUB := "Starting the next round without picking passes it."
 
 
@@ -78,6 +82,8 @@ static func close_open(host: Control) -> bool:
 	return true
 
 
+## Picks player_id, marks the career to save, closes the sheet, and opens it again for your next
+## pick when one is waiting.
 static func _choose(host: Control, overlay: Control, player_id: String, on_done: Callable, pass_line: String) -> void:
 	RookieList.choose(GameState, player_id)
 	# Saved on the way out (the next screen change, or the app closing or going

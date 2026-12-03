@@ -12,7 +12,9 @@ extends RefCounted
 ##  - a name that is a control of its own: connect its press to `open(self, id)`.
 ## Appearance and look-up only; no effect on the game.
 
+## The start of a player link's url, before his id.
 const SCHEME := "player:"
+## The player profile sheet's node name.
 const SHEET_NAME := "PlayerProfile"
 
 
@@ -77,6 +79,7 @@ static func line(text: String, ids: Dictionary, size: int, colour: Color) -> Ric
 	return r
 
 
+## t with its opening square brackets escaped for BBCode.
 static func _escape(t: String) -> String:
 	return t.replace("[", "[lb]")
 
@@ -103,6 +106,8 @@ static func wire(label: RichTextLabel, underline := false) -> void:
 const HIT_NAME := "NameHit"
 
 
+## Adds the label's invisible hit strips, which pass a tap near a name on to the label, and
+## keeps them fitted as the label moves or resizes.
 static func _add_slop(label: RichTextLabel) -> void:
 	var hit := Control.new()
 	hit.name = HIT_NAME
@@ -215,10 +220,13 @@ static func _on_input(ev: InputEvent, label: RichTextLabel) -> void:
 		open(label, id)
 
 
+## True when at is within 12 px of where the finger went down on the label.
 static func _still(label: Control, at: Vector2) -> bool:
 	return label.has_meta("name_link_down") and at.distance_to(label.get_meta("name_link_down")) <= 12.0
 
 
+## A tapped link (a player, trait or club): opens it when the finger has lifted still on it,
+## otherwise keeps it until the lift.
 static func _on_meta(meta: Variant, label: RichTextLabel) -> void:
 	var s := str(meta)
 	# A trait's name (TraitLink) or a club's (ClubLink) in the same line takes the
@@ -305,6 +313,7 @@ static func tappable(c: Control, id: String) -> Control:
 const PROFILE_W := 56.0
 
 
+## Adds a flat Profile button at the right edge of row that opens player id's profile.
 static func profile_tap(row: Button, id: String) -> Button:
 	var t := UiKit.btn("Profile", UiKit.FINE)
 	t.name = "Profile_" + id

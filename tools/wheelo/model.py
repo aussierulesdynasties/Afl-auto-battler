@@ -78,9 +78,12 @@ SHRINK_SHOTS = 14.0    # Ratings.T.shrink_accuracy
 SHRINK_CONTESTS = 10.0  # one-on-ones: a handful of contests leans to the average
 
 
+XMAX = 1.04
+
+
 def scale_attr(x: float) -> int:
-    """Ratings.scale_attr: 0..1 -> 1..99."""
-    return int(round(1.0 + 98.0 * max(0.0, min(1.0, x))))
+    """0..1 -> 1..92 (the 98th percentile); past it up to 99."""
+    return int(round(max(1.0, min(99.0, 1.0 + 91.0 * max(0.0, min(XMAX, x))))))
 
 
 def _pct(sorted_vals, q):

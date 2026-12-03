@@ -9,59 +9,106 @@ extends RefCounted
 ## when a line of the selected 18 carries the right mix of traits - so who
 ## you draft, trade for and pick matters beyond the overall rating.
 
-## key -> label, the stat and threshold that earn it, the roles it counts
-## for ([] = any), what it does, and how a recruiter would put it ("scout").
-## "max" marks a bad trait (at or below). The thresholds were re-solved for the
-## Wheelo ratings of 2026-11-16 so each trait has as many holders on the real
-## 2026 lists as before (skills are now rated against the AFL position), and
-## again for the rating rebuild (2026-11-26), when each trait came to read one of
-## the 18 attributes: Engine was 91 Durability (36 men on the 2026 lists) and
-## became 80 Endurance (36 men; 91 would give 11). The 40/30/30 Endurance blend
-## (director 2026-11-27) made it 88 (34 men; 80 would give 67, 87 gives 40).
+## Football DNA (director, master sign-off on #2344, 2026-11-29): key ->
+## label, what it reads ("stat": an attribute or a blend for skill DNA, a
+## season number for production DNA, "" for curated), who can hold it, what it
+## does and how a recruiter would put it ("scout"). "min" is the Bronze line
+## (Training's "N to go"); every tier's line is FootballDNA.LINES. The keys
+## stay as they were where a kind carried on (ball_magnet is Accumulator;
+## Ruck king became Tap ruck, Big-game player became Leadership, curated).
+## "max" marks a bad trait (at or below): Hothead, outside Football DNA.
 const DEFS := {
-	"ball_magnet": {"label": "Ball magnet", "stat": "disposal", "min": 66, "roles": ["MID", "DEF"],
-			"text": "Wins 10% more of the ball in general play.",
+	"ball_magnet": {"label": "Accumulator", "stat": "possessions", "roles": ["MID", "DEF", "FWD"], "kind": "production", "min": 18.39,
+			"text": "Wins more of the ball in general play.",
 			"scout": "Finds the footy all day."},
-	"bull": {"label": "Contested bull", "stat": "contested_ball", "min": 70, "roles": ["MID", "RUCK"],
-			"text": "Wins 15% more clearances, and the side wins about one more clearance a game. Keeps the ball when tackled 10% more often.",
+	"line_breaker": {"label": "Line-breaker", "stat": "line_breaking", "roles": ["MID", "DEF", "FWD"], "kind": "production", "min": 342.9,
+			"text": "Each carry gains more ground, and more chains reach inside 50.",
+			"scout": "Breaks the lines with his run and carry."},
+	"rebounder": {"label": "Rebounding defender", "stat": "rebound50s", "roles": ["DEF"], "kind": "production", "min": 3.75,
+			"text": "Takes it out of defence: rebounds gain more ground.",
+			"scout": "Sets up the rebound out of defensive 50."},
+	"bull": {"label": "Contested bull", "stat": "contested_ball", "min": 56.0, "roles": ["MID", "RUCK"], "kind": "skill",
+			"text": "Wins more clearances, and keeps the ball when tackled.",
 			"scout": "Wins it at the coalface and gets it out."},
-	"ruck_king": {"label": "Ruck king", "stat": "ruck", "min": 72, "roles": ["RUCK"],
-			"text": "Wins 5% more of the hit-outs, and 25% more of them go to a team-mate's advantage, so the side wins more of the clearances that follow.",
+	"tap_ruck": {"label": "Tap ruck", "stat": "ruck", "min": 67.0, "roles": ["RUCK"], "kind": "skill",
+			"text": "Wins more hit-outs, more of them to a team-mate's advantage.",
 			"scout": "Dominates the hit-outs."},
-	"aerial": {"label": "Aerial threat", "stat": "contested_marking", "min": 58, "roles": ["FWD"],
-			"text": "Marks 9% more often in marking contests all over the ground, on the lead and in a pack, and takes more spectacular marks.",
+	"mobile_ruck": {"label": "Mobile ruck", "stat": "ruck_mobility", "min": 46.67, "roles": ["RUCK"], "kind": "skill",
+			"text": "Wins more of the ball himself at stoppages and around the ground, and is a marking target forward.",
+			"scout": "A ruckman who plays like a midfielder."},
+	"aerial": {"label": "Aerial threat", "stat": "contested_marking", "min": 39.0, "roles": ["FWD"], "kind": "skill",
+			"text": "Marks more often in marking contests all over the ground.",
 			"scout": "A strong contested mark inside 50."},
-	"crumber": {"label": "Crumber", "stat": "forward_craft", "min": 39, "roles": ["FWD"], "small": true,
-			"text": "A small forward: twice as often the one at the fall of the ball, and 12% more likely to kick a goal from any shot that is not from a mark.",
+	"gorilla": {"label": "Gorilla forward", "stat": "gorilla", "min": 51.5, "roles": [], "apos": "Key Forward", "kind": "skill",
+			"text": "Wins more of his one-on-one marking contests against key defenders.",
+			"scout": "Too strong for his opponent one-on-one."},
+	"leading_forward": {"label": "Leading forward", "stat": "leading", "min": 59.0, "roles": ["FWD"], "kind": "skill",
+			"text": "Wins more marks on the lead inside 50.",
+			"scout": "Leads hard and presents up at the ball."},
+	"crumber": {"label": "Crumber", "stat": "forward_craft", "min": 35.0, "roles": ["FWD"], "small": true, "kind": "skill",
+			"text": "A small forward: more often the one at the fall of the ball, and more goals from shots that are not from a mark.",
 			"scout": "Lives at the feet of the pack."},
-	"sharpshooter": {"label": "Sharpshooter", "stat": "goalkicking", "min": 85, "roles": [],
-			"text": "Every shot is 6% more likely to be a goal.",
+	"sharpshooter": {"label": "Sharpshooter", "stat": "goalkicking", "min": 48.0, "roles": [], "kind": "skill",
+			"text": "Kicks more goals from the same shots.",
 			"scout": "Kicks straight, set shot or on the run."},
-	"playmaker": {"label": "Playmaker", "stat": "vision", "min": 70, "roles": [],
-			"text": "Shots from this player's inside-50 deliveries are 5% more likely to be goals.",
+	"playmaker": {"label": "Playmaker", "stat": "vision", "min": 48.0, "roles": [], "kind": "skill",
+			"text": "Shots from his inside-50 kicks are more likely to be goals.",
 			"scout": "Sets up goals with clever ball use going inside 50."},
-	"interceptor": {"label": "Interceptor", "stat": "reading_play", "min": 85, "roles": ["DEF"],
-			"text": "Takes 30% more intercept marks, in contests inside defensive 50, on the opposition's leads and in general play: marks many of the balls another defender would only spoil. Drawn to the loose man's job.",
+	"interceptor": {"label": "Interceptor", "stat": "reading_play", "min": 66.0, "roles": ["DEF"], "kind": "skill",
+			"text": "Takes more intercept marks and spoils more of the balls into defence. Drawn to the loose man's job.",
 			"scout": "Reads the play and cuts off forward entries."},
-	"lockdown": {"label": "Lockdown", "stat": "pressure", "min": 80, "roles": ["DEF", "MID"],
-			"text": "Every shot by the player's direct opponent, from anywhere on the ground, is less likely to be a goal. A defender's opponent is the forward it is matched on: 4% less. A midfielder's is their best midfielder not already picked up, who shoots far less often: 20% less.",
+	"backline_enforcer": {"label": "Backline enforcer", "stat": "one_on_one", "min": 77.0, "roles": [], "apos": "Key Defender", "kind": "skill",
+			"text": "Wins more of his one-on-one contests against key forwards.",
+			"scout": "Beats the big forward one-on-one."},
+	"lockdown": {"label": "Lockdown", "stat": "pressure", "min": 59.0, "roles": ["DEF", "MID"], "kind": "skill",
+			"text": "His direct opponent kicks fewer goals.",
 			"scout": "Can shut down a dangerous opponent."},
-	"def_forward": {"label": "Defensive forward", "stat": "pressure", "min": 56, "roles": ["FWD"], "own_role": true,
-			"text": "Sent to their loose defender, keeps that player out of most contests (another forward sent does it less well).",
+	"def_forward": {"label": "Defensive forward", "stat": "pressure", "min": 52.0, "roles": ["FWD"], "own_role": true, "kind": "skill",
+			"text": "Sent to their loose defender, keeps that player out of most contests.",
 			"scout": "Works up the ground and keeps a loose defender honest."},
-	"engine": {"label": "Engine", "stat": "endurance", "min": 88, "roles": [],
-			"text": "Tires 25% slower.",
+	"engine": {"label": "Engine", "stat": "endurance", "min": 61.0, "roles": [], "kind": "skill",
+			"text": "Tires more slowly.",
 			"scout": "Plays big minutes and keeps going late."},
-	"big_game": {"label": "Big-game player", "stat": "ovr", "min": 82, "roles": [],
-			"text": "In the last quarter and in finals, every rating plays 5% higher in the player's own contests (not the side's team ratings).",
-			"scout": "Lifts when it matters: last quarters and finals."},
-	"hothead": {"label": "Hothead", "stat": "discipline", "max": 29, "roles": [],
+	"time_and_space": {"label": "Time and space", "stat": "disposal", "min": 51.76, "roles": [], "kind": "skill",
+			"text": "Makes fewer clangers and turnovers under pressure.",
+			"scout": "Always seems to have time with the ball."},
+	"tagger": {"label": "Tagger", "stat": "", "roles": [], "kind": "curated",
+			"text": "His tagged man gets less of the ball, though he gives up some of his own.",
+			"scout": "Can sit on a star and quieten him."},
+	"evasion": {"label": "Evasion", "stat": "", "roles": [], "kind": "curated",
+			"text": "Breaks tackles: caught or hurried less with the ball.",
+			"scout": "Slippery: hard to lay a hand on."},
+	"stoppage_craft": {"label": "Stoppage Craft", "stat": "", "roles": [], "kind": "curated",
+			"text": "First to the ball more often straight off his ruckman's tap.",
+			"scout": "Reads the ruckman's tap."},
+	"leadership": {"label": "Leadership", "stat": "", "roles": [], "kind": "curated",
+			"text": "Lifts in his own contests in last quarters.",
+			"scout": "A leader who lifts when it matters."},
+	"big_game": {"label": "Big Game", "stat": "", "roles": [], "kind": "curated",
+			"text": "Lifts all match in big games: finals, his club's first game of the season, rivalry and marquee games, Gather Round and must-win games.",
+			"scout": "Made for the big stage."},
+	"torpedo": {"label": "Torpedo specialist", "stat": "", "roles": [], "kind": "curated",
+			"text": "Long bombs: extra ground on his long kicks, but less certain where they land.",
+			"scout": "Can roll a torpedo a long way."},
+	"basketball": {"label": "Basketball background", "stat": "", "roles": [], "kind": "flavour",
+			"text": "A little more time and space with the ball.",
+			"scout": "Grew up on the basketball court."},
+	"hothead": {"label": "Hothead", "stat": "discipline", "max": 29, "roles": [], "kind": "bad",
 			"text": "Gives away 50% more clangers and free kicks, 65% more 50-metre penalties, and is 75% more likely to be reported, on heavier charges.",
 			"scout": "Gives away too many free kicks."},
 }
 
 ## key -> label, the line it needs ("" = the whole 18), the traits needed,
 ## the match effect, and the same in football words ("about", "does").
+## Match-weighted re-solve (sign-off Part 6.3, director 2026-11-29): with the
+## x2.5 ramp, a synergy's size is main's times F = main's average level over the
+## 18 picked sides / the level now, capped at 1.0 (as FootballDNA.FULL). Running
+## machine 0.333 / 0.641 = 0.52 (tiring 0.50 -> 0.74, runner 0.87 -> 0.93),
+## then tiring 0.80 so interchanges reach the director's 28-30 (0.74 gave
+## 26.2 a side over 1,000 paired matches against main's 28.5);
+## Supply line 0.167 / 0.352 = 0.47 (1.22 -> 1.10). The rest are on no more
+## often than on main (Intercept wall: on nowhere on main, 0.006 now), so keep
+## their size.
 const SYNERGIES := {
 	"engine_room": {"label": "Engine room", "line": "", "needs": {"bull": 4}, "power": 0.145, "power2": 1.80,
 			"text": "+13% stoppage wins, and each clearance gains 80% more ground.",
@@ -75,16 +122,16 @@ const SYNERGIES := {
 	"lockdown_unit": {"label": "Lockdown unit", "line": "", "needs": {"lockdown": 3}, "power": 1.16,
 			"text": "+16% pressure on the opposition.",
 			"about": "Three stoppers who squeeze the opposition all over the ground.", "does": "Puts more pressure on the ball."},
-	"supply_line": {"label": "Supply line", "line": "", "needs": {"ball_magnet": 3, "playmaker": 1}, "power": 1.22,
-			"text": "+20% metres gained per disposal.",
+	"supply_line": {"label": "Supply line", "line": "", "needs": {"ball_magnet": 3, "playmaker": 1}, "power": 1.10,
+			"text": "+10% metres gained per disposal.",
 			"about": "Ball-users feeding a playmaker going forward.", "does": "Gains more ground with every disposal."},
-	"running_machine": {"label": "Running machine", "line": "", "needs": {"engine": 3}, "power": 0.50, "power2": 0.87,
-			"text": "The whole side tires 50% slower, and a runner who takes it unopposed is tackled or hurried 13% less often.",
+	"running_machine": {"label": "Running machine", "line": "", "needs": {"engine": 3}, "power": 0.80, "power2": 0.93,
+			"text": "The whole side tires 20% slower, and a runner who takes it unopposed is tackled or hurried 7% less often.",
 			"about": "A side of endurance runners.", "does": "Tires more slowly and finds the spare runner."},
 }
 ## The five-trait cap, said wherever a synergy's needs are (bug bash 5): a
 ## player past five keeps the five he clears by the most (Traits.of).
-const SYNERGY_CAP_NOTE := "A player keeps five traits at most, the five furthest past their line: one who clears a sixth line doesn't carry that trait for a synergy."
+const SYNERGY_CAP_NOTE := "A player carries five Football DNA at most: a sixth he clears doesn't count for a synergy."
 
 ## Born, not trained (director, 2026-10-08): a player whose game defies his
 ## size - a key-position body with a small player's game, or one who plays
@@ -102,6 +149,7 @@ const EARNED := {
 			"scout": "Gets better with age.",
 			"earn": "Born with it, not trained: every real player with 60 or more games in seasons aged 32 or older, and about 1 draftee in 52."},
 }
+## The lines a Unicorn can play.
 const UNICORN_LINES := ["FWD", "MID", "DEF"]
 
 ## The wet-weather player (ARD-M4-016, the director's call): a contested
@@ -114,6 +162,7 @@ const WET_WEATHER := {"label": "Wet-weather player", "contested_ball": 51, "disp
 ## Measured to land the copy's 10% more of the ball in the wet (bug bash 5
 ## audit: 1.10 gave +7.4% disposals).
 const WET_BALL := 1.135
+## A Wet-weather player's clanger rate in the wet, against an ordinary player's.
 const WET_CLANGERS := 0.80
 
 
@@ -126,6 +175,7 @@ const WET_CLANGERS := 0.80
 const WET_NAMED := {"GWS_6": "Lachie Whitfield", "GEE_35": "Patrick Dangerfield"}
 
 
+## Whether he is a Wet-weather player: named in WET_NAMED, or contested ball and disposal both at WET_WEATHER's marks.
 static func wet_weather(p: Dictionary) -> bool:
 	if str(WET_NAMED.get(str(p.get("id", "")), "-")) == str(p.get("real_name", "")):
 		return true
@@ -147,16 +197,19 @@ static func wet_weather(p: Dictionary) -> bool:
 ##
 ## The odds match the rate real draftees reached the same mark (director's
 ## choice): 54 of the 2,789 who joined a list at 21 or younger (1991 on, born by
-## 1990, played or not), 1 in 52 (docs/FINE_WINE_EVIDENCE.md). A drafted one's
+## 1990, played or not), 1 in 52 (docs/archive/FINE_WINE_EVIDENCE.md). A drafted one's
 ## career length is rolled from the real Fine Wine careers (Growth.career_last);
 ## retirement reads FINE_WINE_YEARS (Prospects.should_retire).
 const FINE_WINE_FROM_AGE := 32
+## Games from FINE_WINE_FROM_AGE that give a real player Fine Wine.
 const FINE_WINE_GAMES := 60
+## A draftee's chance of Fine Wine.
 const FINE_WINE_DRAFTEE_ODDS := 1.0 / 52.0
 ## His decline runs this many years behind his age, and every retirement age.
 const FINE_WINE_YEARS := 3.0
 ## A yearly loss, once it starts, is this share of a normal one.
 const FINE_WINE_SLOPE := 0.7
+## The real Fine Wine players file.
 const FINE_WINE_CSV := "res://data/fine_wine.csv"
 static var _fine_wine_real := {}
 static var _fine_wine_loaded := false
@@ -179,12 +232,13 @@ static func fine_wine(p: Dictionary) -> bool:
 	return _fine_wine_real.has("%s|%s" % [real, dob])
 
 
+## Reads the Fine Wine players file once into "first last|dob" keys. A missing file logs an error.
 static func _load_fine_wine() -> void:
 	_fine_wine_loaded = true
 	_fine_wine_real = {}
 	var f := FileAccess.open(FINE_WINE_CSV, FileAccess.READ)
 	if f == null:
-		push_error("Traits: %s is missing; no real player has Fine Wine." % FINE_WINE_CSV)
+		push_error("Fine Wine list %s is missing; no real player has it." % FINE_WINE_CSV)
 		return
 	var header := f.get_csv_line()
 	var at := {}
@@ -222,19 +276,23 @@ const MAX_GOOD := 5
 const SMALL_MAX_CM := 22
 ## Good traits that come on top of the five.
 const ON_TOP := ["unicorn", "wet_weather", "fine_wine"]
+## Each line's name.
 const LINE_NAMES := {"RUCK": "ruck", "MID": "midfield", "DEF": "defence", "FWD": "forward line"}
 
 
+## The definition of key among the traits, earned traits and synergies; Wet weather's own.
 static func _def(key: String) -> Dictionary:
 	if key == "wet_weather":
 		return WET_WEATHER
 	return DEFS.get(key, EARNED.get(key, SYNERGIES.get(key, {})))
 
 
+## The trait's label; the key when it has none.
 static func label(key: String) -> String:
 	return str(_def(key).get("label", key))
 
 
+## The trait's description.
 static func text(key: String) -> String:
 	return str(_def(key).get("text", ""))
 
@@ -254,6 +312,10 @@ static func _positions(p: Dictionary) -> Array:
 	for r in p.get("learned", []):
 		if not out.has(str(r)):
 			out.append(str(r))
+	if p.has("attr"):
+		for line in Rating.natural_lines(Rating.apos_of(p)):
+			if not out.has(line):
+				out.append(line)
 	if is_unicorn(p):
 		for line in UNICORN_LINES:
 			if not out.has(line):
@@ -282,56 +344,66 @@ static func is_unicorn(p: Dictionary) -> bool:
 static func stat_of(p: Dictionary, stat: String) -> int:
 	if stat == "ovr":
 		return int(Rating.ovr(p, 0))
-	return int(Attributes.value(p.get("attr", {}), stat, 0.0))
+	var v = FootballDNA.stat_value(p, stat)
+	return 0 if v == null else int(v)
 
 
+## Whether key is a bad trait (one with a "max").
 static func is_bad(key: String) -> bool:
 	return (DEFS.get(key, {}) as Dictionary).has("max")
 
 
-## A player's traits: Unicorn, then every good trait whose line he clears, up
-## to MAX_GOOD (the furthest past their line first), then the wet-weather
+## A player's traits: Unicorn, then his Football DNA (FootballDNA.of: at most
+## five, curated first, then the highest tier, then the furthest past its
+## line, and the Basketball background flavour on top), then the wet-weather
 ## player, Fine Wine and Hothead if they apply.
 static func of(p: Dictionary) -> Array:
-	var attr: Dictionary = p.get("attr", {})
-	var roles := [str(p.get("role", "")), str(p.get("list_tag", ""))] + _positions(p)
-	var good := []
-	var bad := []
-	for key in DEFS:
-		var d: Dictionary = DEFS[key]
-		var need_roles: Array = d["roles"]
-		if not need_roles.is_empty():
-			var ok := false
-			# A forward's own job, not one he can also cover: a midfielder who
-			# also plays forward isn't a Defensive forward, and nor is one
-			# picked in a forward slot on match day (the slot is "role" there).
-			for r in ([own_role(p)] if bool(d.get("own_role", false)) else roles):
-				if need_roles.has(r):
-					ok = true
-			if not ok:
-				continue
-		var v := stat_of(p, str(d["stat"]))
-		if d.has("max"):
-			if v <= int(d["max"]):
-				bad.append(key)
-			continue
-		if v < int(d["min"]):
-			continue
-		if bool(d.get("small", false)) and int(attr.get("contested_marking", 0)) >= SMALL_MAX_CM:
-			continue
-		good.append([key, v - int(d["min"])])
-	good.sort_custom(func(a, b): return int(a[1]) > int(b[1]))
+	# Audits only (tools/audit/delta50_impl.gd, traits median/off): the player's
+	# traits held fixed, so a skill can be measured on its own. No list or save
+	# player carries this key.
+	if p.has("traits_fixed"):
+		return p["traits_fixed"]
 	var out := []
 	if is_unicorn(p):
 		out.append("unicorn")
-	for g in good.slice(0, MAX_GOOD):
+	for g in FootballDNA.of(p):
 		out.append(g[0])
 	if wet_weather(p):
 		out.append("wet_weather")
 	if fine_wine(p):
 		out.append("fine_wine")
-	out.append_array(bad)
+	var attr: Dictionary = p.get("attr", {})
+	for key in DEFS:
+		var d: Dictionary = DEFS[key]
+		if d.has("max") and int(Attributes.value(attr, str(d["stat"]), 0.0)) <= int(d["max"]):
+			out.append(key)
 	return out
+
+
+## His Football DNA tier in `key`, 0 for none (Bronze 1 to Legend 5). An
+## audit's fixed traits hold at Hall of Fame.
+static func tier(p: Dictionary, key: String) -> int:
+	if p.has("traits_fixed"):
+		return FootballDNA.HALL_OF_FAME if (p["traits_fixed"] as Array).has(key) else 0
+	return FootballDNA.tier(p, key)
+
+
+## {key: tier} of all his Football DNA (one FootballDNA.of call, for a match's
+## cache). An audit's fixed traits hold at Hall of Fame.
+static func tier_map(p: Dictionary) -> Dictionary:
+	if p.has("traits_fixed"):
+		var out := {}
+		for k in p["traits_fixed"]:
+			out[k] = FootballDNA.HALL_OF_FAME
+		return out
+	return FootballDNA.tiers_of(p)
+
+
+## "Lockdown, Gold": a DNA as the card writes it ("Lockdown" for a key with
+## no tier, a bad trait or an earned one).
+static func label_with_tier(p: Dictionary, key: String) -> String:
+	var t := tier(p, key)
+	return label(key) if t <= 0 else "%s, %s" % [label(key), FootballDNA.tier_name(t)]
 
 
 ## His own position: the list's, kept through a match-day slot or a trial
@@ -343,6 +415,10 @@ static func own_role(p: Dictionary) -> String:
 ## Whether his positions let him earn trait `key` (Traits.of's rule; Training's
 ## near list and stat focus use it): an "own_role" trait needs his own position.
 static func role_can_earn(p: Dictionary, key: String, roles: Array) -> bool:
+	if (DEFS[key] as Dictionary).has("apos"):
+		return Rating.apos_of(p) == str(DEFS[key]["apos"])
+	if str((DEFS[key] as Dictionary).get("kind", "skill")) not in ["skill", "production"]:
+		return false
 	var need_roles: Array = (DEFS[key] as Dictionary)["roles"]
 	if need_roles.is_empty():
 		return true
@@ -354,6 +430,7 @@ static func role_can_earn(p: Dictionary, key: String, roles: Array) -> bool:
 	return false
 
 
+## Whether he has trait key.
 static func has(p: Dictionary, key: String) -> bool:
 	return of(p).has(key)
 
@@ -371,21 +448,112 @@ static func _counts(ground: Array) -> Dictionary:
 	return out
 
 
-## Synergies a side's on-ground players switch on.
-static func active(ground: Array) -> Array:
-	var counts := _counts(ground)
+## Synergies ramp with Football DNA (director, #2344, 2026-11-29): each
+## holder brings his tier's points (Bronze 1 to Legend 5) to the part he
+## counts for. A part is full at 2 points for each holder it names, never
+## under 4; for a need of 3 or more the ramp starts at half that (below it,
+## nothing). Between, it rises in a straight line, and the synergy runs at its
+## weakest part. It needs at least 2 holders on the ground, so one star never
+## switches one on alone. A Unicorn fills WILD_POINTS of one part.
+## Example: Lockdown unit (3 Lockdowns) is full at 6 points, nothing at 3:
+## one Hall of Famer (4) runs it at a third, two Golds (6) in full.
+const WILD_POINTS := 2
+## The fewest holders a synergy needs.
+const MIN_HOLDERS := 2
+
+
+## Points a synergy part needs, times the approved ramp (director, #2344,
+## 2026-11-29: "Raise synergy point thresholds by x2.5", so switching one on
+## fully is a list-building choice, not every club's default).
+const SYNERGY_POINTS_MULT := 2.5
+
+
+## How far a synergy needing need holders runs on points: from 0 at the start (half the full points when need is 3 or more, else none) to 1 at full.
+static func part_level(points: float, need: int) -> float:
+	var full := float(maxi(4, 2 * need)) * SYNERGY_POINTS_MULT
+	var start := full / 2.0 if need >= 3 else 0.0
+	return clampf((points - start) / (full - start), 0.0, 1.0)
+
+
+## {synergy: level 0-1} for a side's on-ground players.
+## `cache`: a match's own {"id|role": tiers} (MatchSim), as a man's DNA changes in a
+## match only with his role; with no cache, or a man with no id, worked out afresh.
+static func levels(ground: Array, cache: Variant = null) -> Dictionary:
 	var wild := wildcards(ground)
-	var out := []
+	var out := {}
+	# Each man's DNA worked out once per call, not once per synergy need (row 217: the
+	# check ran FootballDNA.of ~168 times a call, 2.4x slower seasons since #2372).
+	var tiers := []
+	for p in ground:
+		var id := str(p.get("id", ""))
+		if id == "" or cache == null:
+			tiers.append(_tiers_first(p))
+			continue
+		var ck := "%s|%s" % [id, str(p.get("role", ""))]
+		if not cache.has(ck):
+			cache[ck] = _tiers_first(p)
+		tiers.append(cache[ck])
 	for key in SYNERGIES:
 		var s: Dictionary = SYNERGIES[key]
-		var have: Dictionary = counts[str(s["line"])]
-		var ok := true
+		var line := str(s["line"])
+		var level := 1.0
+		var holders := {}
 		for t in s["needs"]:
-			if int(have.get(t, 0)) + _filled(wild, key, str(t)) < int(s["needs"][t]):
-				ok = false
-		if ok:
+			var pts := 0.0
+			for i in ground.size():
+				var p: Dictionary = ground[i]
+				if line != "" and str(p.get("role", "")) != line:
+					continue
+				var tr := int((tiers[i] as Dictionary).get(str(t), 0))
+				if tr > 0:
+					pts += float(FootballDNA.points(tr))
+					holders[str(p.get("id", str(holders.size())))] = true
+			if _filled(wild, key, str(t)) > 0:
+				pts += float(WILD_POINTS)
+				holders["wild"] = true
+			level = minf(level, part_level(pts, int(s["needs"][t])))
+		if holders.size() < MIN_HOLDERS:
+			level = 0.0
+		if level > 0.0:
+			out[key] = level
+	return out
+
+
+## {key: tier} as tier() reads each key: an audit's fixed traits at Hall of Fame, else
+## the first entry of FootballDNA.of for that key (FootballDNA.tier; tiers_of keeps the last).
+static func _tiers_first(p: Dictionary) -> Dictionary:
+	var out := {}
+	if p.has("traits_fixed"):
+		for k in p["traits_fixed"]:
+			out[str(k)] = FootballDNA.HALL_OF_FAME
+		return out
+	for g in FootballDNA.of(p):
+		if not out.has(str(g[0])):
+			out[str(g[0])] = int(g[1])
+	return out
+
+
+## Synergies a side's on-ground players switch on, even partly.
+static func active(ground: Array) -> Array:
+	var lv := levels(ground)
+	var out := []
+	for key in SYNERGIES:
+		if lv.has(key):
 			out.append(key)
 	return out
+
+
+## A synergy's effect at `level`: the multiplier moved that share of the way
+## from 1 (or, for Engine room's added stoppage share, that share of it).
+static func power_at(key: String, level: float) -> float:
+	if key == "engine_room":
+		return power(key) * level
+	return 1.0 + (power(key) - 1.0) * level
+
+
+## The synergy's second power at level.
+static func power2_at(key: String, level: float) -> float:
+	return 1.0 + (power2(key) - 1.0) * level
 
 
 ## Which synergy slots the Unicorns on the ground fill: {synergy: [trait,
@@ -421,6 +589,7 @@ static func wildcards(ground: Array) -> Dictionary:
 	return out
 
 
+## 1 when the wild slot for key holds trait t, else 0.
 static func _filled(wild: Dictionary, key: String, t: String) -> int:
 	return 1 if wild.has(key) and str(wild[key][0]) == t else 0
 
@@ -430,6 +599,7 @@ static func _filled(wild: Dictionary, key: String, t: String) -> int:
 static func progress(ground: Array) -> Array:
 	var counts := _counts(ground)
 	var wild := wildcards(ground)
+	var lv := levels(ground)
 	var out := []
 	for key in SYNERGIES:
 		var s: Dictionary = SYNERGIES[key]
@@ -439,7 +609,7 @@ static func progress(ground: Array) -> Array:
 		for t in s["needs"]:
 			have[t] = mini(int(have_line.get(t, 0)) + _filled(wild, key, str(t)), int(s["needs"][t]))
 			missing += int(s["needs"][t]) - int(have[t])
-		out.append({"key": key, "active": missing == 0, "missing": missing,
+		out.append({"key": key, "active": lv.has(key), "level": float(lv.get(key, 0.0)), "missing": missing,
 				"have": have, "needs": s["needs"]})
 	out.sort_custom(func(a, b): return int(a["missing"]) < int(b["missing"]))
 	return out
@@ -460,7 +630,12 @@ static func requirement_text(key: String) -> String:
 		bits.append("%d %s" % [n, name])
 	var line := str(s["line"])
 	var where := "in the %s" % str(LINE_NAMES.get(line, line)) if line != "" else "on the ground"
-	return "Requires %s %s." % [" and ".join(bits), where]
+	# The points behind it (part_level): each holder brings his tier's points.
+	var pts: PackedStringArray = []
+	for t in s["needs"]:
+		var full := roundi(float(maxi(4, 2 * int(s["needs"][t]))) * SYNERGY_POINTS_MULT)
+		pts.append("%d points of %s" % [full, label(str(t))] if pts.is_empty() else "%d of %s" % [full, label(str(t))])
+	return "Requires %s %s. Full at %s (Bronze 1 to Legend 5)." % [" and ".join(bits), where, " and ".join(pts)]
 
 
 ## Who in a side carries each trait a synergy needs, in its line:
@@ -494,7 +669,9 @@ static func with_effect(key: String) -> String:
 	return "%s (%s)" % [label(key), does.trim_suffix(".").to_lower()]
 
 
-const PLURALS := {"lockdown": "Lockdown players", "big_game": "Big-game players"}
+## The plural words for a trait's holders.
+const PLURALS := {"lockdown": "Lockdown players", "leadership": "leaders", "big_game": "big-game players", "time_and_space": "Time and space players",
+		"evasion": "Evasion players", "stoppage_craft": "Stoppage Craft players", "basketball": "Basketball background players"}
 
 
 ## A synergy the side is one player short of, as a fact: "Tall-small forward
@@ -536,7 +713,8 @@ static func _one_short(ground: Array) -> Array:
 		rows[str(r["key"])] = r
 	for key in SYNERGIES:
 		var r: Dictionary = rows[key]
-		if int(r["missing"]) != 1:
+		# Holders enough in tier points already run it in full (Football DNA's ramp).
+		if int(r["missing"]) != 1 or float(r["level"]) >= 1.0:
 			continue
 		for t in r["needs"]:
 			if int(r["have"][t]) < int(r["needs"][t]):
@@ -564,13 +742,13 @@ static func near(p: Dictionary) -> Array:
 	var roles := [str(p.get("role", "")), str(p.get("role2", ""))]
 	for key in DEFS:
 		var d: Dictionary = DEFS[key]
-		if d.has("max") or have.has(key) or str(d["stat"]) == "ovr":
+		if d.has("max") or have.has(key) or str(d.get("kind", "skill")) != "skill":
 			continue
 		if not role_can_earn(p, key, roles):
 			continue
 		if bool(d.get("small", false)) and int(attr.get("contested_marking", 0)) >= SMALL_MAX_CM:
 			continue
-		var gap := int(d["min"]) - int(Attributes.value(attr, str(d["stat"]), 0.0))
+		var gap := int(ceil(float(d["min"]))) - stat_of(p, str(d["stat"]))
 		if gap >= 1 and gap <= 6:
 			out.append({"key": key, "gap": gap, "stat": str(d["stat"])})
 	out.sort_custom(func(a, b): return int(a["gap"]) < int(b["gap"]))

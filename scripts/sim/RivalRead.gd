@@ -16,6 +16,7 @@ const PERIODS := {1: "at any stage", 2: "after quarter time", 3: "in the second 
 ## "since ..." for a run that started in quarter q.
 const SINCE := {1: "all game", 2: "since quarter time", 3: "since half time",
 		4: "since three-quarter time"}
+## Each quarter's name, first to last.
 const QUARTER_WORDS := ["first", "second", "third", "last"]
 ## Plans in the order the copy breaks ties.
 const ORDER := ["balanced", "attacking", "defensive", "contest", "controlled"]
@@ -26,6 +27,7 @@ const SEASON_MIN := 2
 ## The pep talks by tactics key (MatchSim._pep_mult), and the words for the
 ## ones that cost legs, in the legs reason.
 const PEPS := {"calm": MatchSim.PEP_CALM, "fire_up": MatchSim.PEP_FIRE, "heat": MatchSim.PEP_HEAT}
+## The words for the pep talks that cost legs.
 const PEP_WORDS := {"fire_up": "been fired up", "heat": "brought the heat"}
 ## The break read (ai_mood), said as their mood and never their plan.
 const MOODS := {
@@ -458,14 +460,17 @@ static func where(label: String) -> String:
 
 
 # ---------------------------------------------------------------------------
+## The plan's pace from MatchSim.PLANS; 1.0 for an unknown plan.
 static func _pace(plan: String) -> float:
 	return float((MatchSim.PLANS.get(MatchSim.plan_key(plan), {}) as Dictionary).get("pace", 1.0))
 
 
+## The game plan from a tactics map (default "balanced"), or c itself when it is a plan name.
 static func _plan(c) -> String:
 	return str((c as Dictionary).get("gameplan", "balanced")) if c is Dictionary else str(c)
 
 
+## The pep talk from a tactics map; "steady" otherwise.
 static func _pep(c) -> String:
 	return str((c as Dictionary).get("pep", "steady")) if c is Dictionary else "steady"
 
@@ -485,6 +490,7 @@ static func _run_start(calls: Array, pred: Callable) -> int:
 	return start if start < calls.size() else -1
 
 
+## The plan with the highest count, the first in ORDER on a tie; empty when every count is 0.
 static func _top(counts: Dictionary) -> String:
 	var best := ""
 	var n := 0

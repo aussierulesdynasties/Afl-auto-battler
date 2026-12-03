@@ -55,6 +55,11 @@ var _show_oval := true
 var _match_parts: Array = []
 var _project := ""
 var _orbit: Oval3DOrbit       # the aerial orbit round the ground on show (H), planned on first use
+## The time of day (K) and weather (N) the ground is lit in: the director's five times (2026-11-30) and the match's
+## four weathers, under the real sun of that hour over this ground (Oval3DSunClock), as a match there is lit.
+const WEATHERS := ["perfect", "wet", "windy", "hot"]
+var _time_i := 1              # VignetteKickoff.TIMES: early afternoon
+var _weather_i := 0
 var _orbit_t := -1.0          # s into the orbit while it flies; < 0 off
 
 
@@ -400,6 +405,7 @@ func _load(i: int) -> void:
 				continue
 			stage.add_child(n)
 	_set_match_parts(_show_oval)
+	_light_time()
 	_failed = not ok
 	if not ok:
 		_say("Could not read %s" % ", ".join(g["paths"]), 8.0)
@@ -407,6 +413,24 @@ func _load(i: int) -> void:
 		_say("%s  (%d of %d)" % [g["name"], i + 1, grounds.size()], 4.0)
 	_frame_start()
 	_loading = false
+
+
+## Light the ground for the chosen time and weather, as a match there in round 12 (mid-season) is lit. A hot day
+## is never a night game: at night a hot pick is drawn fine.
+func _light_time() -> void:
+	if oval == null or oval.turf == null:
+		return
+	var t: String = VignetteKickoff.TIMES[_time_i]
+	var w: String = WEATHERS[_weather_i]
+	if w == "hot" and t == VignetteKickoff.NIGHT:
+		w = "perfect"
+	oval.turf.follow_clock(w, Oval3DSunClock.for_match(str(oval.ground), "Round 12", t))
+
+
+func _light_name() -> String:
+	var t: String = VignetteKickoff.TIMES[_time_i]
+	return "%s, %s (%02d:%02d kick-off)" % [t.replace("_", " ").capitalize(), WEATHERS[_weather_i],
+			int(Oval3DSunClock.KICKOFF[t]), int(fmod(float(Oval3DSunClock.KICKOFF[t]), 1.0) * 60.0 + 0.5)]
 
 
 ## The match's turf, goalposts and standing blades shown or hidden.
@@ -536,6 +560,14 @@ func _key(e: InputEventKey) -> void:
 				if oval.turf != null:
 					oval.turf.roof_changed()
 				_say("Roof " + ("shut, as in a match" if shut else "open"))
+		KEY_K:
+			_time_i = (_time_i + 1) % VignetteKickoff.TIMES.size()
+			_light_time()
+			_say(_light_name())
+		KEY_N:
+			_weather_i = (_weather_i + 1) % WEATHERS.size()
+			_light_time()
+			_say(_light_name())
 		KEY_H:
 			if _orbit_t >= 0.0:
 				_orbit_stop()
@@ -653,6 +685,7 @@ func _build_ui() -> void:
 		"C: copy where you are (for the fault list)    P or F12: screenshot",
 		"O: show or hide the match's turf and goalposts (to check the model sits on them)",
 		"B: open or shut the roof (Marvel Stadium)    H: aerial orbit round the ground",
+		"K: time of day (morning, early afternoon, mid afternoon, dusk, night)    N: weather",
 		"F11: full screen    F1: hide this    Drop a .glb on the window to open it",
 	])
 	help.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)

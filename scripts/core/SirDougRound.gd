@@ -19,18 +19,26 @@ extends RefCounted
 ## Round 11 (0-based 10): mid-season, inside the bye rounds (Season.BYE_FIRST
 ## to BYE_LAST).
 const ROUND := 10
+## The round's name from NAMED_YEAR on.
 const NAME := "Sir Doug Nicholls Round"
 ## Short and factual. No claim about any guernsey or artwork.
 const BLURB := "Pastor Sir Doug Nicholls, a Yorta Yorta man, played for Fitzroy in the 1930s and became the first Aboriginal person to be knighted. The round in his name celebrates Aboriginal and Torres Strait Islander players and their place in the game."
+## A club's design slot with no design in it (every slot, today).
 const NO_DESIGN := "none"
 ## The real years (Legacy): the league's Indigenous Round began in 2007 and took
 ## Sir Doug Nicholls' name in 2016. A season before 2007 has no such round.
 const FIRST_YEAR := 2007
+## The first season the round carried Sir Doug Nicholls' name.
 const NAMED_YEAR := 2016
+## The round's name from FIRST_YEAR until NAMED_YEAR.
 const OLD_NAME := "Indigenous Round"
+## The round's short description before NAMED_YEAR.
 const OLD_BLURB := "The round celebrates Aboriginal and Torres Strait Islander players and their place in the game."
 
 
+## True when `gs` (GameState) has a season under way and its year is
+## FIRST_YEAR or later. Every other function here returns its empty answer
+## when this is false.
 static func active(gs) -> bool:
 	return gs != null and gs.season != null and int(gs.season_year) >= FIRST_YEAR
 
@@ -41,6 +49,7 @@ static func name_for(year: int) -> String:
 	return NAME if year >= NAMED_YEAR else OLD_NAME
 
 
+## The round's short description in `year`: BLURB from NAMED_YEAR, OLD_BLURB before.
 static func blurb_for(year: int) -> String:
 	return BLURB if year >= NAMED_YEAR else OLD_BLURB
 

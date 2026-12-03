@@ -1,4 +1,4 @@
-# overlays_closeups.png self-check (row 197, 3D overlays)
+# [overlays_closeups.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/captures/oval3d_overlays/overlays_closeups.png) self-check (row 197, 3D overlays)
 
 ## Objects
 - bodies: PASS - every footballer reads as a humanoid, limbs whole, none sunk or clipped

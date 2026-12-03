@@ -2,7 +2,7 @@ class_name Challenge
 extends RefCounted
 ## Challenge starts (TODO row 114, Director Bible ruling 115): a career can
 ## begin with one constraint, said up front at New career, beside League
-## redraft and Real 2026 lists.
+## redraft and Real 2027 lists.
 ##   Youth only - no trades for, or signings of, players over 24.
 ##   Rebuild    - the bottom club of the real 2026 ladder, its three best gone.
 ##   Your goal  - a goal the coach sets himself; the club annual marks the
@@ -15,26 +15,31 @@ extends RefCounted
 ##   {"kind": "goal", "goal": id, "met_year": 0 until the season it is met}
 ## Only your club is bound. Rival clubs recruit as they always do.
 
+## The challenge kinds, in the order shown.
 const KINDS := ["youth", "rebuild", "goal"]
 ## Youth only: a player is over the line at 25 or older at the time of the move.
 const MAX_AGE := 24
 ## Rebuild: how many of the bottom club's best leave before you start.
 const REBUILD_GONE := 3
+## The games the "Coach 300 games" goal needs.
 const COACH_GAMES := 300
 ## The goals on offer, in the order shown. Ruling 115 asks for a self-set
 ## goal and names none; these two are the examples in proposal P-56.
 const GOAL_ORDER := ["flag_homegrown", "coach_300"]
+## Each goal's words, by id.
 const GOALS := {
 	"flag_homegrown": "Win a flag with a home-grown 22",
 	"coach_300": "Coach 300 games",
 }
 
 
+## The career's challenge kind, or "" for none.
 static func kind(gs) -> String:
 	var c = gs.challenge
 	return str(c.get("kind", "")) if c is Dictionary else ""
 
 
+## A challenge kind's name as shown ("None" for an unknown kind).
 static func label(k: String) -> String:
 	match k:
 		"youth":
@@ -54,16 +59,18 @@ static func rule_line(k: String) -> String:
 		"rebuild":
 			var bottom := bottom_club(GameDB.active_clubs(GameDB.START_YEAR))
 			var who := GameDB.club_name(bottom) if bottom != "" else "the club that finished last"
-			return "Rebuild: you take over %s, last in 2026, and its three best players walk out before you start. Or take a club joining the league and build it from nothing. Real 2026 lists only." % who
+			return "Rebuild: you take over %s, last in 2026, and its three best players walk out before you start. Or take a club joining the league and build it from nothing. Real 2027 lists only." % who
 		"goal":
 			return "Your goal: pick one. Nothing changes in the game; the club annual marks the season you reach it."
 	return "A normal career, with no extra rule."
 
 
+## A goal's words from GOALS ("" for an unknown id).
 static func goal_words(id: String) -> String:
 	return str(GOALS.get(id, ""))
 
 
+## What a goal asks, in one sentence ("" for an unknown id).
 static func goal_detail(id: String) -> String:
 	match id:
 		"flag_homegrown":
@@ -205,6 +212,7 @@ static func choice_line(gs) -> String:
 			" or ".join(PackedStringArray(joins)), bottom]
 
 
+## The Rebuild's departed players as shown names, joined with commas and "and".
 static func gone_names(gs) -> String:
 	var names := []
 	for g in gs.challenge.get("gone", []):
@@ -212,6 +220,7 @@ static func gone_names(gs) -> String:
 	return _and(names)
 
 
+## `names` joined as "A, B and C" ("" for none).
 static func _and(names: Array) -> String:
 	if names.size() <= 1:
 		return "" if names.is_empty() else str(names[0])
@@ -254,6 +263,7 @@ static func season_games(gs) -> int:
 	return int((gs.season.ladder.get(str(gs.my_club), {}) as Dictionary).get("p", 0))
 
 
+## Games coached across `seasons`: wins, losses, draws and finals (Almanac.coach_record).
 static func coach_games(seasons: Array) -> int:
 	var t := Almanac.coach_record(seasons)
 	return int(t["w"]) + int(t["l"]) + int(t["d"]) + int(t["finals_w"]) + int(t["finals_l"])

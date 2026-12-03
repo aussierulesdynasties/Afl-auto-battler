@@ -63,13 +63,17 @@ func _test_season_rate_and_absence() -> void:
 	GameState.start_season("GEE", GameDB.club_list("GEE"))
 	# The rate: the expected new injuries per side per game, every club's 23.
 	var clubs := 0
+	var full_sides := 0
 	var expected := 0.0
 	for code in GameState.season.lists:
 		var side := Ratings.select_side(GameState.season.lists[code], {})
 		for p in (side["ground"] as Array) + (side["bench"] as Array):
 			expected += Injuries.chance(p)
+		# A side is the 23: 18 on the ground and five on the bench (Ratings.INTERCHANGE).
+		if (side["ground"] as Array).size() == 18 and (side["bench"] as Array).size() == 5:
+			full_sides += 1
 		clubs += 1
-	_check(clubs >= 18, "Every club picks a side (%d)" % clubs)
+	_check(clubs == 18 and full_sides == 18, "Every club picks a side (%d of %d clubs pick 23)" % [full_sides, clubs])
 	var rate := expected / float(maxi(1, clubs))
 	_check(BalanceGate.held(rate > 0.35 and rate < 1.3, "injury rate per side per game"),
 			"About one new injury per side per game (%.2f expected)" % rate)
@@ -245,7 +249,7 @@ func _test_tribunal_challenge() -> void:
 	# and the cost of losing it.
 	var gate: Array = GameState.tribunal_gate(pending[0])
 	_check(str(gate[0]) == "Gain: 34% chance he's cleared: no suspension, and Brownlow-eligible again"
-			and str(gate[1]) == "Cost: if it fails (66%), the board's confidence drops 5%",
+			and str(gate[1]) == "Consequence: if it fails (66%), the board's confidence drops 5%",
 			"The Tribunal case says its odds and what losing costs (%s / %s)" % gate)
 	GameState.board["confidence"] = 60
 	var win := GameState.challenge_mro(cleared_id)

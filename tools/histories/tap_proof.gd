@@ -27,12 +27,18 @@ func _run() -> void:
 	await _frames(20)
 	_tap("NewCareer")
 	await _frames(20)
-	await _tap_wait("StartYear_2026")  # the year step (row 142 L2)
-	await _tap_wait("StartMode_real")
-	await _tap_wait("Canberra_yes" if canberra else "Canberra_no")
+	if canberra:
+		# Canberra's own start on the year step: Yes on today's league no longer
+		# plays ahead (director, 2026-12-02, "A: always 2030").
+		await _tap_wait("StartYear_2030")
+	else:
+		await _tap_wait("StartYear_2026")  # the year step (row 142 L2)
+		await _tap_wait("StartMode_real")
+		await _tap_wait("Canberra_no")
 	var t0 := Time.get_ticks_msec()
 	await _tap_wait("StartCareer")
 	if canberra:
+		await _tap_wait("SimAheadConfirm")
 		await _until(func(): return gs.choosing_club() and _found("Choose_MEL") != null)
 		print("TAP canberra choose open ms ", Time.get_ticks_msec() - t0, " year ", gs.season_year)
 		await _tap_wait("Choose_MEL")

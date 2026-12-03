@@ -7,8 +7,8 @@ The socket is one of the body's own edge loops round the neck: the highest whole
 the loops run into the jaw), just under the MetaHuman's chin at the front and at the hairline at the back.
 Every man wears the body's own neck up to there, so no head's neck is stretched to fit (director
 2026-11-18: "plug and play head to body socket system"; the old ring sat on the collar). The body keeps
-everything below it; every head is cut and fitted onto it (fit_head.py), and the game takes the body's
-head off above it (Oval3D._without_head).
+everything below it; every head is cut and fitted onto it (fit_head.py). Oval3D._without_head can take
+the body's head off above it, but since 2026-11-29 the game puts no head on (the Tripo heads are not used).
 
 OUT.json: {"ring": [[x, y, z], ...]} in the body's rest space (glTF: y up, face toward +z), in order
 round the neck, and "centre": the middle of the neck the ring goes round.

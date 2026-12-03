@@ -17,7 +17,7 @@ From 2026-11-14 to 11-16 the 3D oval grew one detail at a time: boots, hair, tur
 leads, spills). Of the 43 clips baked into the game, only run, stand, carry and six tackle pairs play
 in a match. Meanwhile nobody had checked the two things that matter first: does the team move like
 real football, and does it change when the coach changes the plan? The body every clip is made for
-was never chosen either (our MPFB average body, with a MetaHuman body mocked beside it).
+was never chosen either (it is now MetaHuman, Director Bible 2.85).
 
 ## The freeze (from 2026-11-16)
 
@@ -27,7 +27,7 @@ was never chosen either (our MPFB average body, with a MetaHuman body mocked bes
   takes is paused (he chose "Pause it").
 - **No one-incident choreography patches.** A fault seen in a film goes on the gap list (step 1) and is
   fixed as part of the system it belongs to.
-- What exists stays in the game as a placeholder: the MPFB body, the mocap run, stand and carry loops
+- What exists stays in the game as a placeholder: the mocap run, stand and carry loops
   (#1689, approved), the tackle pairs, kits, hair, boots and turf. None of it is the settled look.
 
 ## Step 1. The football proof (code only; runs beside step 2)
@@ -137,7 +137,7 @@ painted seats (today), instanced cards of baked figures (impostors), animated lo
 a mix by distance. Cheer squads, banners and reactions to goals are part of the choice. Chosen 2026-11-17: a mix, 3D people within 55 m of the camera and cards beyond (rule 2.92).
 
 **2d. The players' look.** After 2a: the world's light decides how a body reads.
-1. **The body.** Our MPFB average body, the MetaHuman body, or another source; how many builds
+1. **The body.** MetaHuman (chosen 2026-11-17, Director Bible 2.85); how many builds
    (heights, frames); how heads and faces vary. Shown in a match, from the broadcast camera and close.
 2. **The look.** How realistic: skin, kit cloth, boots and hair detail at the distances the game is seen.
 
@@ -215,6 +215,59 @@ In the order the asset plan sets: the action layer and the proof passage (TODO r
 full-match coverage, then the phone check at that milestone, then the 3D scenes that replace the
 vignettes. Nothing in step 4 starts before the football proof has passed and the asset plan exists.
 
+## The week's hero art and the match-load orbit (director, 2026-12-01)
+
+The director's vision, in his words (project thread, 1 Dec 2026, 17:58 AEDT):
+
+> "each week of the season, in the main hub, the opening scene camera angle (of the gate/ground
+> entrances) will be the main hero art of the week, being there while we play out our story cards and
+> strategy during the week"
+>
+> "once we click 'play match', the stadium view will take over the screen, the camera will zoom out
+> cinematically and orbit around the stadium while the match loads"
+
+What this means for the 3D work:
+
+- **Each ground's chosen pre-game camera is the week's hero art in the hub.** It is the same shot the
+  banner scene opens on (`GroundModels.PREGAME_VIEW`, `scripts/ui/match/GroundModels.gd`), at the
+  ground the club plays at that week. It stays on screen through the week while the story cards and
+  the strategy are played out. Marvel's is Camera 1, Stadium Square under the MARVEL STADIUM sign
+  (picked 29 Nov). So a ground's pre-game shot is no longer only a three-second opening: it is the
+  picture the player looks at all week, and it is judged to that standard.
+- **The aerial orbit is the match-load shot.** When the player taps Play match, the stadium view takes
+  over the screen, the camera pulls out cinematically from the hero shot and circles the stadium
+  (`scripts/ui/match/Oval3DOrbit.gd`) while the match loads.
+- **Looks only.** Neither shot touches the sim.
+
+What exists today (checked on main, 1 Dec 2026):
+
+| Part | State |
+|---|---|
+| Pre-game camera per ground | Three grounds have one in `PREGAME_VIEW`: Marvel (Camera 1, fan's eye, 29 Nov), the MCG and Adelaide (set by the director in the ground inspector on 27 Nov, before the 28 Nov rule that each ground's real gates are built first and the shot is a fan's eye view at a real gate; the release plan still lists Adelaide's pre-game view as to be
+redone in its turn). The other grounds have none yet; each gets its shot in its turn in the ground order |
+| Where the pre-game shot shows now | Only as the first 3 seconds of the banner run-through (`scripts/ui/match/Oval3DBanner.gd`, `PREGAME_HOLD`) |
+| Hub hero now | The match poster (`MatchPoster`, `scripts/ui/HubScene.gd`, director 2026-10-08) over the club's colours (`ClubBackdrop`). No 3D is drawn in the hub |
+| Aerial orbit | Built (#2288) and used only by the ground inspector (key H) and the filming tool (`tools/visual/capture_orbit.gd`). It does not run in the game, and there is no pull-out from the pre-game shot into it |
+| Match loading | Play match goes to the match preview, then the setup, then the match (with "Skip to full time" it skips the preview); no orbit plays while it loads |
+| Supporters outside the ground | None: the crowd bodies only sit or cheer, so the gate shots are empty of fans |
+
+Still to be built (not started; needs assigning before work starts, and waits on the freeze above):
+
+1. The hub showing the week's ground from its pre-game camera as the hero art, with the story cards and
+   strategy on top of it.
+2. The Play match hand-over: the stadium view takes the full screen, the camera pulls out from the
+   pre-game shot to the orbit circle, and the orbit runs while the match loads, then hands over to the
+   banner run-through or the first bounce.
+3. A pre-game camera (fan's eye, at a real gate) for every ground a career plays at, each in its turn.
+4. Supporters outside the gates, so the hero shot is not an empty plaza.
+
+Open points, recorded for the director and not decided here: whether the match poster's facts stay
+over the 3D picture or move; what the hub shows when 3D is off or not in the build (the itch builds
+carry no 3D until 1.0); whether the hub draws the ground live or shows a still taken from it (phone
+cost); and whether the orbit replaces the match preview step or plays after it. Director Bible ruling
+45 ("Hub: hero match poster") still names the poster; changing the bible needs the director's
+go for that change.
+
 ## Status (as of 2026-11-21)
 
 _Update this section whenever 3D work merges. It is the one place 3D progress is tracked; TODO.md rows hold the detail._
@@ -288,4 +341,6 @@ fly-through review like the rest of the ground: curators cut a new pattern each 
 - Row 207: when a stat card appears and for how long; the journalists' posts (who, what, when, where).
 - Row 202 2e: the other cameras and cuts in play (after a mark answered, 2.113). Tackles that stop play cut close (B, chosen 2026-11-21). Interchanges jog off and run on through the gate, and the umpire stands off a free's mark (no new clips). Free-kick umpire signals and injuries (down, trainers, helped off) wait on the art freeze: no clip exists for them.
 - Design bible: how weather affects a match (its look is settled; its effect on play is not).
+- The week's hero art and the match-load orbit (2026-12-01, section above): the poster over the 3D
+  picture, the no-3D fallback, live or still, and where the orbit sits against the match preview.
 

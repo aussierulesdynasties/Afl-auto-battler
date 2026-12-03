@@ -13,25 +13,42 @@ var checks := 0
 const SUITE_SEED := 2027
 
 
-func run() -> void:
+## The suite runs as three suites of about 150 s on CI, not one of 375 s (CI
+## audit, 2 Dec 2026). Each part runs its functions in this order from the same
+## seeded start; _test_second_year_and_end goes on from where
+## _test_build_and_entry left the career, so the two stay together in part one.
+const PARTS := [
+	# 1: the draft order, the rules and a career with the package, 2027 to 2029.
+	["_test_premier_picks_last", "_test_rules", "_test_canberra_choice", "_test_draft_seats",
+		"_test_two_packages_one_draft", "_test_build_and_entry", "_test_second_year_and_end",
+		"_test_your_player_is_approached", "_test_who_a_rival_keeps"],
+	# 2: a build saved and loaded mid-way.
+	["_test_save_round_trip"],
+	# 3: saves made before the package existed.
+	["_test_old_saves"],
+]
+
+
+func run(part := 1) -> void:
 	failures.clear()
 	checks = 0
 	GameState.replay_seed = SUITE_SEED
 	GameDB.reload()
-	_t("_test_premier_picks_last")
-	_t("_test_rules")
-	_t("_test_canberra_choice")
-	_t("_test_draft_seats")
-	_t("_test_build_and_entry")
-	_t("_test_second_year_and_end")
-	_t("_test_your_player_is_approached")
-	_t("_test_who_a_rival_keeps")
-	_t("_test_save_round_trip")
-	_t("_test_old_saves")
+	if part > 1:
+		# In the one suite every function after the first found the drafted
+		# career already saved and restored it (_new_career); draft it first
+		# here so this part's functions do the same.
+		_new_career()
+	for test in PARTS[part - 1]:
+		_t(test)
 	GameState.reset()
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
-	print(Ran.line("Expansion package", self))
+	var elsewhere := []
+	for i in PARTS.size():
+		if i != part - 1:
+			elsewhere.append_array(PARTS[i])
+	print(Ran.line("Expansion package" if part == 1 else "Expansion package part %d" % part, self, [], elsewhere))
 
 
 ## Runs one test function; it must make at least one check (tests/functions_ran.gd).
@@ -251,6 +268,51 @@ func _test_draft_seats() -> void:
 	_check(d.pick_limit("TAS") == 5, "Tasmania has five picks to make: three early ones and two later (%d)" % d.pick_limit("TAS"))
 	_run_plain(d)
 	_check(d.count_for("TAS") >= 5, "Tasmania makes its picks (%d)" % d.count_for("TAS"))
+
+
+## Two new clubs' extra picks in one draft (director, 2026-12-02: "Canberra
+## keeps its picks"): the end-2029 draft, Canberra's first and Tasmania's
+## second. Canberra gets exactly 1, 3, 5, 7, 9, 11, 13; Tasmania's 5 and 9
+## each take the next free pick, 6 and 10.
+func _test_two_packages_one_draft() -> void:
+	var alone: Array = Expansion.later_draft_picks("TAS")
+	Expansion.share_draft([], alone)
+	_check(int(alone[0]["pick"]) == 5 and int(alone[1]["pick"]) == 9 and int(alone[0]["after"]) == 4 and int(alone[1]["after"]) == 7,
+			"One club alone keeps its numbers")
+	var clubs := GameDB.active_clubs(2028)
+	_check(clubs.size() == 19 and clubs.has("TAS"), "Tasmania plays in the 2029 draft's order (%d clubs)" % clubs.size())
+	var pool := []
+	for i in range(80):
+		pool.append(Ovr.to({"id": "T%02d" % i,  "potential": 80, "role": ["MID", "DEF", "FWD", "RUCK"][i % 4],
+				"role2": "", "age": 18.0, "value": 3, "name": "T%02d" % i, "club": ""}, 70 - i / 2))
+	var d := Draft.build_intake(pool, clubs.duplicate(), clubs.duplicate(), 7, {}, {}, {})
+	d.add_guest("CANB", 30, {"RUCK": 3, "MID": 10, "DEF": 9, "FWD": 8}, [])
+	var first: Array = Expansion.first_draft_picks("CANB", clubs.size(), d.target_size)
+	var later: Array = Expansion.later_draft_picks("TAS")
+	Expansion.share_draft(first, later)
+	var numbers := []
+	for e in first:
+		if int(e["round"]) == 1:
+			numbers.append(int(e["pick"]))
+	_check(numbers == [1, 3, 5, 7, 9, 11, 13], "Canberra keeps 1, 3, 5, 7, 9, 11, 13 (%s)" % str(numbers))
+	_check(int(later[0]["pick"]) == 6 and int(later[1]["pick"]) == 10, "Tasmania's 5 and 9 become 6 and 10 (%d, %d)" % [int(later[0]["pick"]), int(later[1]["pick"])])
+	d.add_compensation(first + later)
+	var where := {"CANB": [], "TAS": []}
+	for i in range(16):
+		var c := str(d.pick_sequence[i])
+		if where.has(c) and (d.pick_origin[i] == c or str(d.pick_origin[i]) == ""):
+			(where[c] as Array).append(i + 1)
+	_check(where["CANB"] == [1, 3, 5, 7, 9, 11, 13], "In the draft Canberra picks 1, 3, 5, 7, 9, 11, 13 (%s)" % str(where["CANB"]))
+	_check(where["TAS"] == [6, 10], "In the draft Tasmania picks 6 and 10 (%s)" % str(where["TAS"]))
+	var others := []
+	for i in range(16):
+		if not where["CANB"].has(i + 1) and not where["TAS"].has(i + 1):
+			others.append(str(d.pick_sequence[i]))
+	_check(others.slice(0, 4) == [str(clubs[0]), str(clubs[1]), str(clubs[2]), str(clubs[3])],
+			"The other clubs pick 2, 4, 8 and 12 in their order (%s)" % str(others.slice(0, 4)))
+	var r2 := first.filter(func(e): return int(e["round"]) == 2)
+	_check(not r2.is_empty() and str(d.pick_sequence[int(r2[0]["pick"]) - 1]) == "CANB",
+			"Canberra's round-two pick is numbered where it falls (%d)" % (int(r2[0]["pick"]) if not r2.is_empty() else -1))
 
 
 func _run_plain(d: Draft) -> void:
@@ -544,6 +606,10 @@ func _test_who_a_rival_keeps() -> void:
 				if str(d.get("role", "")) != role and str(d.get("role2", "")) != role:
 					d["role2"] = role
 				if str(d.get("role", "")) == role or str(d.get("role2", "")) == role:
+					# His durability too: worth counts it once (Contracts.durability_factor,
+					# ratings decision 3), and a fragile prospect 6 better can still trail him.
+					var da: Dictionary = d["attr"]
+					da["durability"] = maxi(int(da.get("durability", 75)), int((p["attr"] as Dictionary).get("durability", 75)))
 					Ovr.to(d, maxi(int(Ovr.of(d)), int(Ovr.of(p)) + 6))
 					d["potential"] = maxi(int(d.get("potential", 0)), maxi(int(Ovr.of(d)), int(p.get("potential", 0)) + 6))
 		elif case.begins_with("cap"):

@@ -11,6 +11,7 @@ extends RefCounted
 ## The 2026 class ships from data/draftees_2026.csv; every later class is
 ## generated deterministically from its year so careers can loop forever.
 
+## The most retirements at one club in an off-season.
 const MAX_RETIRE_PER_CLUB := 8
 ## The youngest a real player of a Legacy start can be in his last real
 ## season for that season to count as his retirement (should_retire). Younger,
@@ -22,6 +23,7 @@ const REAL_RETIRE_AGE := 27.0
 ## turned tall (ARD-M3-002).
 const FWD_MIN_CM := 172
 
+## Every attribute key.
 const ATTR_KEYS := Attributes.KEYS
 
 ## Future classes differ year to year as a cohort, not only player by
@@ -41,8 +43,10 @@ const CLASS_TIERS := [
 	["strong", 0.17, 2.0, 1.0, 3.0],
 	["super", 0.03, 4.5, 2.0, 9.0],
 ]
+## The ranks a strong or weak class moves, fading to none at this rank.
 const CLASS_TOP_RANKS := 30
 
+## The junior teams a generated prospect comes from.
 const JUNIOR_TEAMS := [
 	["Sandringham Dragons", "Talent League", "VICM"],
 	["Northern Knights", "Talent League", "VICM"],
@@ -98,6 +102,7 @@ const SPREAD := 0.2
 static var _types := []
 
 
+## The player types from the ranges file, read once: each with its line, sample size and attribute ranges (10th to 90th percentile).
 static func types() -> Array:
 	if not _types.is_empty():
 		return _types
@@ -173,15 +178,15 @@ static func baseline(t: Dictionary) -> Dictionary:
 ## A type's attributes for the prospect ranked `rank` at `apos`: the baseline
 ## moved evenly, every attribute but Discipline, to his pick's level, then
 ## each attribute ± SPREAD of its own range, drawn on its own, within 1-99.
-## Example: pick 10's level 55 is a weighted sum of 48.1 (Rating.unstretch);
-## a Wing whose baseline sums to 46.0 there, Discipline carrying 4 of the 100
-## weight, moves every other attribute up 2.1 / 0.96 = 2.2; his Kicking then
+## Example: pick 10's level 55 is a Midfielder weighted sum of 41.9 (Rating.unstretch);
+## a Wing whose baseline sums to 40.0 there, Discipline carrying 4 of the 100
+## weight, moves every other attribute up 1.9 / 0.96 = 2.0; his Kicking then
 ## lands anywhere in ±8.6 of that.
 static func attrs_for(t: Dictionary, rank: int, apos: String, rng: RandomNumberGenerator) -> Dictionary:
 	var a := baseline(t)
 	var w: Dictionary = Rating.WEIGHTS.get(apos, Rating.WEIGHTS["Midfielder"])
 	var moved := 1.0 - float(w.get("discipline", 0)) / 100.0
-	var lift := (Rating.unstretch(pick_level(rank)) - Rating.raw_of(a, apos)) / moved
+	var lift := (Rating.unstretch(pick_level(rank), apos) - Rating.raw_of(a, apos)) / moved
 	var ranges: Dictionary = t.get("ranges", {})
 	for key in ATTR_KEYS:
 		var r: Array = ranges.get(key, [50.0, 50.0])
@@ -287,6 +292,7 @@ static func age_league(lists: Dictionary, year: int, min_left := 0) -> Dictionar
 	return {"retired": retired, "developed": developed, "declined": declined, "breakouts": breakouts}
 
 
+## Whether he retires this off-season: a real Legacy player about when he really did, else on rating (never under 22) or age, with chances from 33.
 static func should_retire(p: Dictionary, year: int) -> bool:
 	var age := Potential.retire_age(p)   # Fine Wine: three years later
 	var ov := int(Rating.ovr(p, 50))
@@ -413,6 +419,7 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 			"DEF": height = float(rng.randi_range(182, 198))
 			_: height = float(rng.randi_range(173, 192))
 		p["height_cm"] = height
+		_plausible_secondary(p)
 		var over_age := rng.randf() < 0.15
 		var birth_year := year - (19 if over_age else 18)
 		var m := rng.randi_range(1, 12)
@@ -472,6 +479,7 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 				rucks += 1
 	_maybe_unicorn(out, year, career_seed)
 	roll_fine_wine(out, "class-%d-%d" % [year, career_seed])
+	FootballDNA.roll_innate(out, "class-%d-%d" % [year, career_seed])
 	GameDB.assign_aliases(out)
 	InternationalProspects.apply(out, year)
 	return out
@@ -482,9 +490,11 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 ## more - a key-position body with a smaller player's game. Its own dice, so
 ## the class itself rolls as it always did.
 const UNICORN_CLASS_CHANCE := 0.4
+## The shortest a Unicorn may be.
 const UNICORN_MIN_CM := 194.0
 
 
+## At UNICORN_CLASS_CHANCE, makes the class's tallest non-ruck at UNICORN_MIN_CM or more a Unicorn.
 static func _maybe_unicorn(cls: Array, year: int, career_seed: int) -> void:
 	var rng := _rng_for("unicorn-%d-%d" % [year, career_seed])
 	if rng.randf() >= UNICORN_CLASS_CHANCE:
@@ -506,9 +516,11 @@ static func _maybe_unicorn(cls: Array, year: int, career_seed: int) -> void:
 ## rolls too, unless his real career could already show it by the 2026 data
 ## (born 1991 or earlier, so 60 games at 32+ were within reach by 2025): then his
 ## record decides (Traits.fine_wine), as for any real player in a Legacy start.
+## Note: the first lines above describe roll_fine_wine() below; the last says what this year is for (F-028).
 const FINE_WINE_RECORD_BORN := 1991
 
 
+## Rolls each player in the class once for Fine Wine (see the comment above FINE_WINE_RECORD_BORN).
 static func roll_fine_wine(cls: Array, salt: String) -> void:
 	var rng := _rng_for("fine-wine-" + salt)
 	for p in cls:
@@ -531,6 +543,7 @@ const CUSTOM_TRAITS := {
 	"contested": "contested_ball", "pressure": "pressure", "reading": "reading_play",
 	"running": "work_rate", "vision": "vision", "ruckwork": "ruck",
 }
+## Each role's play styles, and the two strengths each names.
 const CUSTOM_STYLES := {
 	"FWD": {"key_forward": ["marking", "goalkicking"], "small_forward": ["goalkicking", "pressure"],
 			"defensive_forward": ["pressure", "contested"], "leading_forward": ["running", "marking"]},
@@ -548,10 +561,12 @@ const STYLE_TYPES := {
 	"key_defender": "Key defender", "rebounder": "Small defender", "interceptor": "Interceptor",
 	"tap_ruck": "Tap ruck", "mobile_ruck": "Mobile ruck",
 }
+## A custom prospect's height range by role (cm).
 const CUSTOM_HEIGHT := {"RUCK": [197, 210], "FWD": [168, 205], "DEF": [175, 202], "MID": [168, 195]}
 ## How hard a style, strength or weakness pushes its attribute before the
 ## whole profile moves back evenly to the same OVR (Rating.shift_to).
 const CUSTOM_STYLE_PUSH := 5.0
+## How hard a strength or weakness pushes.
 const CUSTOM_TRAIT_PUSH := 7.0
 ## Where a custom prospect sits in his class, rolled once per career: a
 ## believable spread from late picks to the top three, so most are useful
@@ -685,10 +700,11 @@ static func _shape_custom(p: Dictionary, spec: Dictionary) -> void:
 	for t in spec.get("weaknesses", []):
 		var k: String = CUSTOM_TRAITS[str(t)]
 		a[k] = float(a[k]) - CUSTOM_TRAIT_PUSH
-	p["attr"] = Rating.shift_to(a, Rating.apos_of(p), float(Rating.ovr(p)))
+	p["attr"] = Rating.shift_to(a, Rating.apos_of(p), float(Rating.ovr_at_own(p, 0)))
 	p["potential"] = maxi(int(p.get("potential", Rating.ovr(p))), int(Rating.ovr(p)))
 
 
+## The index that roll (0-1) lands on across weights.
 static func _weighted_index(roll: float, weights: Array) -> int:
 	var total := 0.0
 	for w in weights:
@@ -760,6 +776,7 @@ static func generate_expansion_list(code: String, year: int, size := 36, salt :=
 			"DEF": height = float(rng.randi_range(182, 198))
 			_: height = float(rng.randi_range(173, 192))
 		p["height_cm"] = height
+		_plausible_secondary(p)
 		var band := rng.randf()
 		var birth_year: int
 		if band < 0.45:
@@ -825,6 +842,7 @@ static func generate_expansion_list(code: String, year: int, size := 36, salt :=
 ## the real class, unlisted until drafted.
 const DEPTH_FIRST_RANK := 40
 
+## count state league players for year's depth pool, unlisted, ranked from DEPTH_FIRST_RANK.
 static func generate_depth_pool(count: int, year: int, salt: String) -> Array:
 	var out := generate_expansion_list("DEPTH", year, count, salt, DEPTH_FIRST_RANK)
 	for p in out:
@@ -870,6 +888,7 @@ static func state_league_clubs(state: String) -> Array:
 const FIRST_SEASON_AGE := 19
 
 
+## Ages an older generated player's attributes from FIRST_SEASON_AGE to his age and sets his potential again.
 static func _age_into(p: Dictionary) -> void:
 	var age := int(floor(float(p.get("age", 18.0))))
 	if age <= FIRST_SEASON_AGE:
@@ -898,6 +917,30 @@ static func _mature_entry(p: Dictionary) -> void:
 		p["draft_rank"] = 0
 
 
+## A generated player's second line, kept to pairs the real list has (director
+## review 2026-11-28, issue #2344: hybrids "only on plausible hybrid archetypes").
+## The draw in `_generated_secondary` is by line, before his height is known; once
+## his AFL position is set, a pair no real player of that position has is moved to
+## the one real players of it do: a key defender's Midfield becomes Forward, a
+## general forward's Ruck becomes Defence, a key forward's Midfield becomes Ruck
+## (197 cm and up) or Defence. No extra random draw, so the stream is unchanged.
+static func _plausible_secondary(p: Dictionary) -> void:
+	var r2 := str(p.get("role2", ""))
+	if r2 == "":
+		return
+	match Rating.apos_of(p):
+		"Key Defender":
+			if r2 == "MID":
+				p["role2"] = "FWD"
+		"Gen. Forward":
+			if r2 == "RUCK":
+				p["role2"] = "DEF"
+		"Key Forward":
+			if r2 == "MID":
+				p["role2"] = "RUCK" if float(p.get("height_cm", 0.0)) >= 197.0 else "DEF"
+
+
+## A generated player's second position by role, 30% of the time; empty otherwise.
 static func _generated_secondary(role: String, rng: RandomNumberGenerator) -> String:
 	if rng.randf() > 0.30:
 		return ""
@@ -912,6 +955,7 @@ static func _generated_secondary(role: String, rng: RandomNumberGenerator) -> St
 # ---------------------------------------------------------------------------
 # Small helpers
 # ---------------------------------------------------------------------------
+## A generator seeded from key.
 static func _rng_for(key: String) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(key.hash()) * 2654435761 + 1013904223
@@ -924,12 +968,14 @@ static func days_between(from_iso: String, to_iso: String) -> int:
 	return _days_from_civil(_parse_dto(to_iso)) - _days_from_civil(_parse_dto(from_iso))
 
 
+## An ISO date as (year, month, day); 1 Jan 2026 when too short.
 static func _parse_dto(iso: String) -> Vector3i:
 	if iso.length() < 10:
 		return Vector3i(2026, 1, 1)
 	return Vector3i(int(iso.substr(0, 4)), int(iso.substr(5, 2)), int(iso.substr(8, 2)))
 
 
+## Days since 1 Jan 1970 for a (year, month, day) date.
 static func _days_from_civil(d: Vector3i) -> int:
 	var y := d.x
 	if d.y <= 2:

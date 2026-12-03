@@ -9,6 +9,11 @@ extends SceneTree
 const Tap := preload("res://tests/tap.gd")
 const SUITE_SEED := 2027
 
+## The screens' controls, by name, in one place (tests/screens).
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Training := preload("res://tests/screens/training.gd")
+
 var _checks := 0
 var _failures: Array = []
 var _gs: Node
@@ -72,7 +77,9 @@ func _run() -> void:
 ## Every trait and synergy has a name that can be tapped and words that explain it.
 func _test_words() -> void:
 	var all: Dictionary = _tl.names()
-	var want := Traits.DEFS.size() + Traits.SYNERGIES.size() + Traits.EARNED.size() + 1
+	# Counted by hand in Traits.gd: 26 traits (DEFS), 6 synergies, 2 earned (Unicorn,
+	# Fine Wine) and the wet-weather player.
+	var want := 35
 	_check(all.size() == want, "every trait and synergy is a tappable name (%d of %d)" % [all.size(), want])
 	for shown in all:
 		var key := str(all[shown])
@@ -92,7 +99,7 @@ func _test_words() -> void:
 	_check(_tl.earn_text("hothead").contains(str(Traits.DEFS["hothead"]["max"])), "Hothead says its line")
 	_check(_tl.earn_text("wet_weather").contains(str(Traits.WET_WEATHER["contested_ball"])), "Wet-weather says its line")
 	# Bug bash 5: an earned trait's sheet says a player carries up to five.
-	_check(_tl.earn_text("bull").contains("up to five") and not _tl.earn_text("hothead").contains("up to five"),
+	_check(_tl.earn_text("bull").contains("five Football DNA at most") and not _tl.earn_text("hothead").contains("five Football DNA"),
 			"An earned trait's sheet names the five-trait cap; a weakness's does not")
 
 
@@ -135,7 +142,7 @@ func _test_sheet_flow(club: String, sz: Vector2i) -> void:
 	await _settle()
 	for t in Traits.of(p):
 		var key := str(t)
-		var line := host.find_child("Trait_" + key, true, false) as Control
+		var line := DraftBoard.detail_trait(self, key, host, true) as Control
 		_check(line != null, "%s: %s shows on his sheet" % [tag, key])
 		if line == null:
 			continue
@@ -146,13 +153,13 @@ func _test_sheet_flow(club: String, sz: Vector2i) -> void:
 		_check(sheet != null, "%s: a touch on %s opens its sheet" % [tag, key])
 		if sheet == null:
 			continue
-		var title := sheet.find_child("TraitTitle", true, false) as Label
-		var effect := sheet.find_child("TraitEffect", true, false) as Label
+		var title := Sheets.trait_title(self, sheet, true) as Label
+		var effect := Sheets.trait_effect(self, sheet, true) as Label
 		_check(title != null and title.text == Traits.label(key), "%s: the sheet is %s" % [tag, key])
 		_check(effect != null and effect.text == Traits.text(key), "%s: the sheet gives its exact effect" % tag)
 		_check(_overlay(host, "PlayerProfile") != null, "%s: his profile stays underneath" % tag)
 		# Close.
-		var close := sheet.find_child("TraitClose", true, false) as Button
+		var close := Sheets.trait_close(self, sheet, true) as Button
 		var why: String = await Tap.tap(close)
 		await _settle()
 		_check(why == "" and _overlay(host, _tl.SHEET_NAME) == null, "%s: Close puts the sheet away (%s)" % [tag, why])
@@ -226,7 +233,7 @@ func _test_training_news(sz: Vector2i) -> void:
 	root.add_child(scene)
 	await _settle()
 	current_scene = scene
-	var news := scene.find_child("TrainingNews", true, false)
+	var news := Training.news(self, scene, true)
 	_check(news is RichTextLabel and (news as RichTextLabel).text.contains("[url=trait:sharpshooter]"),
 			"%s: the news line makes the unlocked trait a tap" % tag)
 	_check(news is RichTextLabel and (news as RichTextLabel).text.contains("[url=player:" + str(a["id"]) + "]"),
@@ -258,7 +265,7 @@ func _test_training_news(sz: Vector2i) -> void:
 			await _touch(at, false)
 			await _settle()
 			var s2 := _overlay(scene, _tl.SHEET_NAME)
-			_check(s2 != null and (s2.find_child("TraitTitle", true, false) as Label).text == "Sharpshooter",
+			_check(s2 != null and (Sheets.trait_title(self, s2, true) as Label).text == "Sharpshooter",
 					"%s: a touch on the word Sharpshooter opens its sheet" % tag)
 			_router.handle_back()
 			await _settle()
@@ -334,7 +341,7 @@ func _test_synergy_fit(sz: Vector2i) -> void:
 	current_scene = host
 	_ps.open(host, p)
 	await _settle()
-	var line := host.find_child("SynergyFit_engine_room", true, false) as Control
+	var line := Sheets.synergy_fit(self, "engine_room", host, true) as Control
 	if engine.is_empty():
 		_check(line == null, "%s: no line for a synergy he does nothing for" % tag)
 	else:
@@ -343,7 +350,7 @@ func _test_synergy_fit(sz: Vector2i) -> void:
 			var why: String = await Tap.tap_at(line, Vector2(12, line.size.y / 2.0), false)
 			await _settle()
 			var sheet := _overlay(host, _tl.SHEET_NAME)
-			var title := sheet.find_child("TraitTitle", true, false) as Label if sheet != null else null
+			var title := Sheets.trait_title(self, sheet, true) as Label if sheet != null else null
 			_check(title != null and title.text == "Engine room", "%s: a touch on the fit opens the synergy (%s)" % [tag, why])
 	host.queue_free()
 	await _settle()

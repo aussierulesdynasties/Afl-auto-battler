@@ -7,6 +7,9 @@ extends SceneTree
 
 const Tap := preload("res://tests/tap.gd")
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+
 var _state: Node
 var _router: Node
 var _db: Node
@@ -214,13 +217,13 @@ func _test_page() -> void:
 			old_on_front += 1
 	_check(old_lines >= 1 and old_on_front == 0, "An older round's story is only under Earlier (%d lines, %d on the front)" % [old_lines, old_on_front])
 	_check(blob.contains("Your club"), "Your own item is marked as yours")
-	_check(body.find_child("LeadStory", true, false) != null and body.find_child("SecondaryStories", true, false) != null, "Lead and secondary stories are there")
+	_check(Hub.lead_story(self, body, true) != null and Hub.secondary_stories(self, body, true) != null, "Lead and secondary stories are there")
 	var firsts := 0
 	for t in texts:
 		if str(t).contains("first AFL goal"):
 			firsts += 1
 	_check(firsts == 0, "No 'first AFL goal' line repeats on the page")
-	var head: Control = body.find_child("Headline", true, false)
+	var head: Control = Hub.headline(self, body, true)
 	_check(head != null and head.get_theme_color("font_color") != _ui.TEXT, "The lead headline is in the club's colour")
 	body.queue_free()
 
@@ -247,14 +250,14 @@ func _test_page() -> void:
 		if (lb as Label).text.contains(melp) and (lb as Label).text.contains("suspended"):
 			mro_row = lb
 	# A lead sits on its club's tinted panel, where the red is lifted to read (row 109).
-	var in_lead := false
-	var up: Node = mro_row
-	while up != null and up != b2:
-		in_lead = in_lead or up.name == "Lead"
-		up = up.get_parent()
-	var mel_red: Color = _ui.club_ink("MEL", _nf._wash("MEL")) if in_lead else _ui.club_ink("MEL")
-	_check(mro_row != null and mro_row.get_theme_color("font_color") == mel_red
-			and mel_red != _ui.TEXT, "A red club's player is in the club's red, not plain white")
+	# Lifting keeps the ink's hue (UiKit._lift_on). Melbourne's picked ink is #F03C4A
+	# (UiKit.CLUB_INKS): r 240, g 60, b 74, so its hue is 360 - (74 - 60) / (240 - 60) x 60
+	# = 355.33 degrees, saturation 180 / 240 = 0.75; a lift on either surface takes at
+	# most a few 0.02 steps off that, so it stays above the 0.45 a red reads at
+	# (UiKit.club_name_colour), whether the row is in the lead or not.
+	var mel_ink: Color = mro_row.get_theme_color("font_color") if mro_row != null else _ui.TEXT
+	_check(mro_row != null and absf(mel_ink.h * 360.0 - 355.33) < 0.5 and mel_ink.s > 0.45
+			and mel_ink != _ui.TEXT, "A red club's player is in the club's red, not plain white (hue %.2f, sat %.2f)" % [mel_ink.h * 360.0, mel_ink.s])
 	b2.queue_free()
 
 
@@ -276,8 +279,8 @@ func _test_hub(size: Vector2i, wide: bool) -> void:
 	_router.go("hub")
 	await _settle(10)
 	var hub: Node = current_scene
-	var card: Control = hub.find_child("NewsCard", true, false)
-	var lad: Control = hub.find_child("LadderSection", true, false)
+	var card: Control = Hub.news_card(self, hub, true)
+	var lad: Control = Hub.ladder_section(self, hub, true)
 	_check(card != null and lad != null, "%s: the hub has the news card and the ladder" % tag)
 	if card == null or lad == null:
 		return
@@ -292,19 +295,19 @@ func _test_hub(size: Vector2i, wide: bool) -> void:
 	_texts(card, texts)
 	var blob := "\n".join(texts)
 	_check(blob.contains("Shannon Neale") and blob.contains("bags nine"), "%s: the card leads with the round's big story" % tag)
-	var more: Button = hub.find_child("NewsMore", true, false)
+	var more: Button = Hub.news_more(self, hub, true)
 	var why: String = await Tap.tap(more) if more != null else "missing"
 	await _settle(8)
-	_check(why == "" and hub.find_child("NewsFeed", true, false) != null, "%s: a real tap on the card opens the front page (%s)" % [tag, why])
-	var feed: Control = hub.find_child("NewsFeed", true, false)
+	_check(why == "" and Hub.news_feed(self, hub, true) != null, "%s: a real tap on the card opens the front page (%s)" % [tag, why])
+	var feed: Control = Hub.news_feed(self, hub, true)
 	if feed != null:
-		var top := feed.find_child("LeadStory", true, false)
+		var top := Hub.lead_story(self, feed, true)
 		_check(top != null and Rect2(Vector2.ZERO, Vector2(size)).encloses(top.get_global_rect()), "%s: the lead story is on screen" % tag)
-		var date: Label = feed.find_child("Dateline", true, false)
+		var date: Label = Hub.dateline(self, feed, true)
 		var want := "%d  %s" % [int(_state.season_year), _state.season.round_name(_state.season.round_index)]
 		_check(date != null and date.text == want, "%s: the page is dated by the hub's week, '%s' (got '%s', pre-season %s)"
 				% [tag, want, date.text if date != null else "missing", str(_state.preseason_active())])
-		var card_date: Label = card.find_child("Dateline", true, false)
+		var card_date: Label = Hub.dateline(self, card, true)
 		_check(card_date != null and card_date.text == want, "%s: the card is dated by the hub's week too" % tag)
 		var close: Button = null
 		for b in feed.find_children("*", "Button", true, false):
@@ -312,4 +315,4 @@ func _test_hub(size: Vector2i, wide: bool) -> void:
 				close = b
 		var closed: String = await Tap.tap(close) if close != null else "missing"
 		await _settle(4)
-		_check(closed == "" and hub.find_child("NewsFeed", true, false) == null, "%s: Close closes it" % tag)
+		_check(closed == "" and Hub.news_feed(self, hub, true) == null, "%s: Close closes it" % tag)

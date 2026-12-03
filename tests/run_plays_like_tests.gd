@@ -28,6 +28,13 @@ const LACKS_SHARE := 0.28
 const FIRST_YEAR := 2045
 const CLASSES := 11
 
+## The screens' controls, by name, in one place (tests/screens).
+const ClubPick := preload("res://tests/screens/club_pick.gd")
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
+const Hub := preload("res://tests/screens/hub.gd")
+const Scouting := preload("res://tests/screens/scouting.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var _state: Node
 var _db: Node
 var PL
@@ -106,7 +113,7 @@ func _run() -> void:
 
 ## A player with every rated attribute at `base`, then `bumps` added.
 func _man(id: String, role: String, cm: float, pot: int, bumps := {}, base := 45) -> Dictionary:
-	# 45 everywhere reads about OVR 51 (Rating.stretch), under every ceiling these tests give.
+	# 45 everywhere reads about OVR 59 as a Midfielder (Rating.stretch), under every ceiling these tests give.
 	var a := {}
 	for key in Pr.ATTR_KEYS:
 		a[key] = base + int(bumps.get(key, 0))
@@ -544,7 +551,7 @@ func _under_the_line_above(l: Label, above := "") -> bool:
 
 ## A phone-width row's line is right, whole and under his name, not in it.
 func _check_row_line(host: Node, p: Dictionary, what: String, above := "") -> void:
-	var l := host.find_child("PlaysLike_" + str(p["id"]), true, false) as Label
+	var l := DraftBoard.plays_like_line(self, str(p["id"]), host, true) as Label
 	_check(l != null, "%s: %s has a Plays like line" % [what, _db.player_display_name(p)])
 	if l == null:
 		return
@@ -585,29 +592,29 @@ func _offseason_open() -> void:
 
 
 func _open_and_check_detail(ui: Control, p: Dictionary, what: String) -> void:
-	var inspect := ui.find_child("Inspect_" + str(p["id"]), true, false) as Button
+	var inspect := DraftBoard.inspect_button(self, str(p["id"]), ui, true) as Button
 	_check(inspect != null, "%s: his row is on the board" % what)
 	if inspect == null:
 		return
 	var why: String = await Tap.tap(inspect)
 	_check(why == "", "%s: a real tap opens him (%s)" % [what, why])
 	await _settle()
-	var detail := ui.find_child("PlayerDetail", true, false)
+	var detail := DraftBoard.detail(self, ui, true)
 	_check(detail != null, "%s: his details open" % what)
 	if detail == null:
 		return
-	var l := detail.find_child("DetailPlaysLike", true, false) as Label
+	var l := DraftBoard.detail_plays_like(self, detail, true) as Label
 	_check(l != null and l.text == PL.line(p) and l.text != "", "%s: his details say %s" % [what, PL.line(p)])
 	_check(_whole(l), "%s: the line in his details is whole on the phone" % what)
-	var name_l := detail.find_child("DetailName", true, false) as Label
+	var name_l := DraftBoard.detail_name(self, detail, true) as Label
 	_check(name_l != null and not name_l.text.to_lower().contains("plays like")
 			and l != null and l.get_global_rect().position.y >= name_l.get_global_rect().end.y - 0.5,
 			"%s: it is its own line under his name" % what)
-	var close := detail.find_child("DetailClose", true, false) as Button
+	var close := DraftBoard.detail_close_button(self, detail, true) as Button
 	why = await Tap.tap(close)
 	_check(why == "", "%s: a real tap on Close reaches it (%s)" % [what, why])
 	await _settle()
-	_check(ui.find_child("PlayerDetail", true, false) == null or not (ui.find_child("PlayerDetail", true, false) as Control).is_visible_in_tree(),
+	_check(DraftBoard.detail(self, ui, true) == null or not (DraftBoard.detail(self, ui, true) as Control).is_visible_in_tree(),
 			"%s: his details close" % what)
 
 
@@ -623,18 +630,18 @@ func _test_national_draft_tap() -> void:
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var done := ui.find_child("MeetingDone", true, false) as Button
+	var done := DraftBoard.meeting_done_button(self, ui, true) as Button
 	_check(done != null, "The draft meeting opens first")
 	if done != null:
 		var missed: String = await Tap.tap(done)
 		_check(missed == "", "A real tap on To the draft reaches it (%s)" % missed)
 		await _settle()
-	_check(ui.find_child("DraftMeeting", true, false) == null, "The meeting is closed and the board is in reach")
+	_check(DraftBoard.meeting(self, ui, true) == null, "The meeting is closed and the board is in reach")
 	var board: Array = draft.board("", "", "", "overall", true)
 	_check(board.size() >= 30, "The class is on the board (%d)" % board.size())
 	var rows := 0
 	for p in board:
-		if ui.find_child("Inspect_" + str(p["id"]), true, false) != null:
+		if DraftBoard.inspect_button(self, str(p["id"]), ui, true) != null:
 			rows += 1
 			_check_row_line(ui, p, "National Draft", "Kind_")
 	_check(rows == board.size(), "Every prospect row was checked (%d of %d)" % [rows, board.size()])
@@ -654,11 +661,11 @@ func _test_national_draft_tap() -> void:
 	_check(str(draft.current_club()) == "FRE" and draft.pick(ours), "Fremantle's pick comes and takes %s" % _db.player_display_name(ours))
 	ui.call("_refresh")   # the picks above were made under the screen
 	await _settle()
-	var tab := ui.find_child("Tab_squad", true, false) as Button
+	var tab := DraftBoard.tab(self, "squad", ui, true) as Button
 	var tab_missed: String = await Tap.tap(tab)
 	_check(tab_missed == "", "A real tap opens My list (%s)" % tab_missed)
 	await _settle()
-	var picked := ui.find_child("PickedName_" + str(ours["id"]), true, false)
+	var picked := DraftBoard.picked_name(self, str(ours["id"]), ui, true)
 	_check(picked != null and (picked as Control).is_visible_in_tree(), "My list names the pick")
 	if picked != null:
 		_check_row_line(_row_of(picked), ours, "My list")
@@ -675,11 +682,11 @@ func _test_league_draft_tap() -> void:
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var choose := ui.find_child("Choose_FRE", true, false) as Button
+	var choose := ClubPick.tile(self, "FRE", ui, true) as Button
 	var missed: String = await Tap.tap(choose)
 	_check(missed == "", "A real tap chooses Fremantle (%s)" % missed)
 	await _settle()
-	var rows := ui.find_children("Inspect_*", "Button", true, false)
+	var rows := DraftBoard.inspect_buttons(self, ui, true)
 	_check(rows.size() >= 20, "The League Draft board shows its players (%d)" % rows.size())
 	var first := {}
 	for b in rows:
@@ -724,15 +731,15 @@ func _test_rookie_draft_sheet() -> void:
 	if sheet != null:
 		var shown: Array = MD.pool(_state).slice(0, 8)
 		_check(shown.size() >= 3, "Players are left to take (%d)" % shown.size())
-		var drawn := sheet.find_children("RookiePick_*", "Button", true, false)
-		var lines := sheet.find_children("PlaysLike_*", "Label", true, false)
+		var drawn := Sheets.rookie_pick_buttons(self, sheet, true)
+		var lines := DraftBoard.plays_like_lines(self, sheet, true)
 		_check(drawn.size() == shown.size() and lines.size() == drawn.size(),
 				"Rookie Draft: the sheet draws those %d players and every row has a line (%d rows, %d lines)" % [shown.size(), drawn.size(), lines.size()])
 		for p in shown:
-			_check(sheet.find_child("RookiePick_" + str(p["id"]), true, false) != null, "Rookie Draft: %s has a row" % _db.player_display_name(p))
+			_check(Sheets.rookie_pick_button(self, str(p["id"]), sheet, true) != null, "Rookie Draft: %s has a row" % _db.player_display_name(p))
 			_check_row_line(sheet, p, "Rookie Draft")
 		# The line takes nothing from the button: a real tap on Pick still lands.
-		var btn := sheet.find_child("RookiePick_%s" % str(shown[0]["id"]), true, false) as Button
+		var btn := Sheets.rookie_pick_button(self, str(shown[0]["id"]), sheet, true) as Button
 		var why: String = await Tap.tap(btn)
 		_check(why == "", "Rookie Draft: a real tap on Pick reaches it (%s)" % why)
 		await _settle()
@@ -767,19 +774,19 @@ func _test_midseason_draft_sheet() -> void:
 	var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	var sheet := hub.find_child("MidseasonDraft", true, false)
+	var sheet := Hub.midseason_draft(self, hub, true)
 	_check(sheet != null, "The mid-season draft sheet opens on the hub")
 	if sheet != null:
 		var shown: Array = MD.pool(_state).slice(0, 8)
 		_check(shown.size() >= 3, "Players are left to take (%d)" % shown.size())
-		var drawn := sheet.find_children("MidseasonPick_*", "Button", true, false)
-		var lines := sheet.find_children("PlaysLike_*", "Label", true, false)
+		var drawn := Hub.midseason_pick_buttons(self, sheet, true)
+		var lines := DraftBoard.plays_like_lines(self, sheet, true)
 		_check(drawn.size() == shown.size() and lines.size() == drawn.size(),
 				"Mid-season draft: the sheet draws those %d players and every row has a line (%d rows, %d lines)" % [shown.size(), drawn.size(), lines.size()])
 		for p in shown:
-			_check(sheet.find_child("MidseasonPick_" + str(p["id"]), true, false) != null, "Mid-season draft: %s has a row" % _db.player_display_name(p))
+			_check(Hub.midseason_pick_button(self, str(p["id"]), sheet, true) != null, "Mid-season draft: %s has a row" % _db.player_display_name(p))
 			_check_row_line(sheet, p, "Mid-season draft")
-		var btn := sheet.find_child("MidseasonPick_%s" % str(shown[0]["id"]), true, false) as Button
+		var btn := Hub.midseason_pick_button(self, str(shown[0]["id"]), sheet, true) as Button
 		var why: String = await Tap.tap(btn)
 		_check(why == "", "Mid-season draft: a real tap on Pick reaches it (%s)" % why)
 		await _settle()
@@ -790,7 +797,7 @@ func _test_midseason_draft_sheet() -> void:
 ## The nearest box above `n` that holds a Plays like line (his row).
 func _row_of(n: Node) -> Node:
 	var at := n.get_parent()
-	while at != null and at.find_children("PlaysLike_*", "Label", true, false).is_empty():
+	while at != null and DraftBoard.plays_like_lines(self, at, true).is_empty():
 		at = at.get_parent()
 	return at if at != null else n
 
@@ -875,8 +882,8 @@ func _test_nobody_to_compare() -> void:
 	var sc: Control = load("res://scenes/ScoutingScene.tscn").instantiate()
 	root.add_child(sc)
 	await _settle()
-	_check(sc.find_children("ClassAdd_*", "Button", true, false).size() >= 30
-			and sc.find_children("PlaysLike_*", "Label", true, false).is_empty(),
+	_check(Scouting.add_buttons(self, sc, true).size() >= 30
+			and DraftBoard.plays_like_lines(self, sc, true).is_empty(),
 			"The scouting list still shows the class, with no Plays like line")
 	sc.queue_free()
 	await _settle()
@@ -888,7 +895,7 @@ func _test_scouting_list_tap() -> void:
 	var sc: Control = load("res://scenes/ScoutingScene.tscn").instantiate()
 	root.add_child(sc)
 	await _settle()
-	var adds := sc.find_children("ClassAdd_*", "Button", true, false)
+	var adds := Scouting.add_buttons(self, sc, true)
 	_check(adds.size() >= 30, "The scouting list shows the coming class (%d)" % adds.size())
 	var by_id := {}
 	for q in _state.draftee_pool:
@@ -906,11 +913,11 @@ func _test_scouting_list_tap() -> void:
 		sc.queue_free()
 		return
 	# The line takes nothing from the button, and follows him onto your list.
-	var add := sc.find_child("ClassAdd_" + str(first["id"]), true, false) as Button
+	var add := Scouting.add_button(self, str(first["id"]), sc, true) as Button
 	var missed: String = await Tap.tap(add)
 	_check(missed == "", "Scouting list: a real tap on Add reaches it (%s)" % missed)
 	await _settle()
-	var listed := sc.find_child("ScoutRow_" + str(first["id"]), true, false)
+	var listed := Scouting.listed_row(self, str(first["id"]), sc, true)
 	_check(listed != null, "He is on your list")
 	if listed != null:
 		_check_row_line(listed, first, "Scouting list, listed")

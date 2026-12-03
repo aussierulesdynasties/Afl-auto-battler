@@ -60,7 +60,7 @@ STATS_PASS = {
         "Tackles and hurries the opposition. Most of our defence comes from it.",
         "Where we expect him to peak. It is not a limit. His growth slows as he nears it.",
         "Contest is our stoppage work. Attack is our forwards and our midfielders' running. Defence is our defenders' pressure and how they read the play.",
-        "A standout stat earns a trait. The right mix of them on the ground switches on a synergy. The Team screen shows ours, and when one is a player short",
+        "A standout stat or season earns Football DNA, Bronze to Legend. The right mix of it on the ground switches on a synergy. The Team screen shows ours, and when one is a player short",
         "Every player risks injury each game. Durability lowers the risk. Tired players win less ball. Rotate them from the coach's box.",
         "Players earn development every game. What each one is developing as decides where it goes. A stat costs more the higher it already is. Past POT it costs much more.",
     ], [
@@ -272,7 +272,7 @@ STORY_PASS = {
     ], []],
     "scripts/sim/StoryEngine.gd": [[
         "Board confidence stays where it is. The other choice costs it %s.",
-        "{keep_price} a season against our cap.", "If we lose that final, about a %s chance our morale also falls %s.",
+        "{keep_price} a season against our cap.", "If we lose %s, about a %s chance our morale also falls %s.",
         "{name_s} opinion of you %s, still %d out of 100.", "development points. A senior game gives %d.",
     ], ["(the other choice costs it", "against your cap", "(a senior game gives", "(any injury, not only this one;",
         "If you lose that final", "%d/100", "(high fluency)", "(low, medium, high)", "His opinion of you %s"]],

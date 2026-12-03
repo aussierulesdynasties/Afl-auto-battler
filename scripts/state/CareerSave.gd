@@ -25,7 +25,9 @@ extends RefCounted
 ##      career saved before it does not load (director, 2026-11-25: "i dont
 ##      care about old saves"; docs/RATING_REBUILD.md §5).
 const VERSION := 4
+## The oldest save version that still loads (see the version list above VERSION).
 const FIRST_LOADABLE := 4
+## Where the career is saved.
 const DEFAULT_PATH := "user://career.save"
 
 ## A reference to an entry in the player table.
@@ -39,18 +41,24 @@ const WRITE_TAG := "__save_sid"
 ## A player's OVR and salary value are read from his attributes, never saved
 ## (Bible 4.2.30a); the rest are the old rating system's, gone with it.
 const SKIP_PLAYER_KEYS := ["overall", "value", "rates", "norm", "role_scores", "attr_unrecorded"]
+## The match result keys a slim result keeps (slim_results).
 const RESULT_KEYS := ["home", "away", "score", "goals", "behinds", "quarters",
 		"q_goals", "q_behinds", "winner", "margin", "round", "label", "tag",
 		"venue", "decided_on_ladder", "extra_time", "scoring"]
 
+## The player table: sid to encoded player body while writing, raw body while reading.
 var _players := {}      # sid -> encoded player body (writing) / raw (reading)
+## The next player table number to hand out while writing.
 var _next_sid := 0
+## The live player dicts given a WRITE_TAG during this write (_untag clears them).
 var _tagged: Array = []
+## sid to the live player dict already built while reading, so every reference gets the same dict.
 var _decoded := {}      # sid -> live player dict (reading)
 
 
 ## The previous good save, kept until the next one is safely in place.
 const BACKUP_SUFFIX := ".bak"
+## The new save is written here first and moved into place once checked.
 const TEMP_SUFFIX := ".tmp"
 ## Tests only: make write() stop at a step ("after_temp": as if the app were
 ## killed once the new save is written; "after_backup": once the old one has
@@ -79,6 +87,9 @@ static var _checks := {}
 static var check_decodes := 0
 
 
+## {"ok", "meta"} for the file at `p`: decodes it once and keeps the answer in
+## _checks while its time and length are unchanged (counting check_decodes).
+## {"ok": false} with no file.
 static func _checked(p: String) -> Dictionary:
 	if not FileAccess.file_exists(p):
 		_checks.erase(p)
@@ -94,6 +105,7 @@ static func _checked(p: String) -> Dictionary:
 	return res
 
 
+## The file's length in bytes, or -1 when it will not open.
 static func _length(p: String) -> int:
 	var f := FileAccess.open(p, FileAccess.READ)
 	if f == null:
@@ -103,6 +115,8 @@ static func _length(p: String) -> int:
 	return n
 
 
+## Removes the save at `path` with its temp, backup, earlier saves and index,
+## and clears the decode cache.
 static func delete(path := DEFAULT_PATH) -> void:
 	_checks.clear()
 	for p in [path, path + TEMP_SUFFIX, path + BACKUP_SUFFIX]:
@@ -197,6 +211,7 @@ static func unpacked(v: Variant) -> Variant:
 	return blob if blob is Dictionary else {}
 
 
+## True when the file at `p` is exactly `head` then `bytes`: same length and MD5.
 static func _wrote(p: String, head: PackedByteArray, bytes: PackedByteArray) -> bool:
 	if _length(p) != head.size() + bytes.size():
 		return false
@@ -224,6 +239,7 @@ static func write_packed(state: Dictionary, meta: Dictionary, path: String) -> b
 	return true
 
 
+## The header of a file written by write_packed, or {} when it will not open.
 static func read_packed_meta(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
@@ -232,6 +248,8 @@ static func read_packed_meta(path: String) -> Dictionary:
 	return meta if meta is Dictionary else {}
 
 
+## The state from a file written by write_packed, players relinked as one dict
+## each. {} when it will not open or its version is not VERSION.
 static func read_packed(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
@@ -287,6 +305,7 @@ static func problem(path := DEFAULT_PATH) -> String:
 	return found
 
 
+## The version an envelope or old blob at `path` names, or 0 when it cannot tell.
 static func _version_at(path: String) -> int:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
@@ -309,6 +328,8 @@ static func _read_blob(path: String) -> Dictionary:
 	return {}
 
 
+## The save blob at `path`, unpacked and upgraded, or {} when it is missing,
+## will not open, has no state or cannot be upgraded.
 static func _blob_at(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
@@ -380,9 +401,13 @@ const REVIEW_KEYS := ["players", "roster", "team", "quarter_teams",
 		"injuries", "synergies", "duels", "duel_changes", "tactics_history", "weather",
 		"impact", "impact_by", "plan_traits", "breeze_side", "weather_start", "weather_turned_after",
 		"synergy_share", "q4_legs"]
+## The event kinds a reviewed match keeps (review_result).
 const REVIEW_EVENT_KINDS := ["goal", "behind", "quarter", "final"]
 
 
+## Your last match slimmed for the save: the slim result plus REVIEW_KEYS and
+## only the REVIEW_EVENT_KINDS events, a goal's TV stat card removed. {} for an
+## empty result.
 static func review_result(res: Dictionary) -> Dictionary:
 	if res.is_empty():
 		return {}
@@ -411,6 +436,7 @@ static func object_vars(o: Object) -> Dictionary:
 	return out
 
 
+## Sets each script variable of `o` that `vars` has (the reverse of object_vars).
 static func apply_vars(o: Object, vars: Dictionary) -> void:
 	for prop in o.get_property_list():
 		var key := str(prop["name"])
@@ -418,6 +444,7 @@ static func apply_vars(o: Object, vars: Dictionary) -> void:
 			o.set(key, vars[key])
 
 
+## True for a player dict: it has an id, attributes and a role.
 static func _is_player(d: Dictionary) -> bool:
 	return d.has("id") and d.has("attr") and d.has("role")
 
@@ -482,6 +509,7 @@ static func _copy_dict(d: Dictionary) -> Dictionary:
 	return out
 
 
+## The array version of _copy_dict: a plain untyped copy of one level.
 static func _copy_array(a: Array) -> Array:
 	if not a.is_typed():
 		return a.duplicate()
@@ -490,12 +518,15 @@ static func _copy_array(a: Array) -> Array:
 	return out
 
 
+## Takes the WRITE_TAG off every player dict tagged during the write.
 func _untag() -> void:
 	for d in _tagged:
 		(d as Dictionary).erase(WRITE_TAG)
 	_tagged = []
 
 
+## Rebuilds saved data, turning each PLAYER_REF back into its one shared live
+## player dict (calling beat_hook once per new player).
 func _decode(v):
 	if v is Dictionary:
 		var d: Dictionary = v
@@ -542,6 +573,9 @@ const RENAMED_CLUBS := {"SKN": "STK"}
 static var _code_res: Array = []
 
 
+## Renames old club codes (RENAMED_CLUBS) in `v` wherever they stand as a whole
+## code, in values and keys. A String comes back renamed; containers are
+## changed in place, so shared dicts stay shared.
 static func migrate_club_codes(v: Variant) -> Variant:
 	if _code_res.is_empty():
 		for old in RENAMED_CLUBS:
@@ -557,6 +591,7 @@ static func migrate_club_codes(v: Variant) -> Variant:
 	return v
 
 
+## `s` with every old club code renamed.
 static func _renamed(s: String) -> String:
 	for pair in _code_res:
 		s = (pair[0] as RegEx).sub(s, str(pair[1]), true)
@@ -572,6 +607,7 @@ static func _renamed_all(v: PackedStringArray) -> PackedStringArray:
 	return out
 
 
+## Renames club codes through `v`'s values and keys in place, recursing into containers.
 static func _migrate_in_place(v: Variant) -> void:
 	if v is Dictionary:
 		var d: Dictionary = v
@@ -604,9 +640,11 @@ static func _migrate_in_place(v: Variant) -> void:
 # ---------------------------------------------------------------------------
 ## How many earlier saves are kept, newest first at <path>.old1.
 const HISTORY_MAX := 5
+## The earlier saves sit at <path>.old1 to <path>.old5.
 const HISTORY_SUFFIX := ".old"
 
 
+## The path of earlier save number `i`.
 static func _history_path(path: String, i: int) -> String:
 	return "%s%s%d" % [path, HISTORY_SUFFIX, i]
 
@@ -617,6 +655,8 @@ static func _history_path(path: String, i: int) -> String:
 const INDEX_SUFFIX := ".old.json"
 
 
+## The earlier saves index for `path`. When the index file is lost or damaged
+## it is rebuilt by decoding the earlier saves and the current one.
 static func _index(path: String) -> Dictionary:
 	var txt := FileAccess.get_file_as_string(path + INDEX_SUFFIX)
 	var d = JSON.parse_string(txt) if txt != "" else null
@@ -633,6 +673,7 @@ static func _index(path: String) -> Dictionary:
 	return {"current": cur.get("meta", {}) if not cur.is_empty() else {}, "slots": slots}
 
 
+## Writes the index as JSON (nothing when the file will not open).
 static func _save_index(path: String, idx: Dictionary) -> void:
 	var f := FileAccess.open(path + INDEX_SUFFIX, FileAccess.WRITE)
 	if f != null:
@@ -678,11 +719,13 @@ static func _note_current(path: String, meta: Dictionary) -> void:
 	_save_index(path, idx)
 
 
+## "club|year|stage" from a save header: two saves with the same point are the same moment.
 static func _point(meta: Dictionary) -> String:
 	# The index is JSON, so a year read back is a float (2027.0): compare as int.
 	return "%s|%d|%s" % [meta.get("club", ""), int(meta.get("year", 0)), meta.get("stage", "")]
 
 
+## Copies a file byte for byte. False when the source is empty or the copy will not open.
 static func _copy_file(from: String, to: String) -> bool:
 	var bytes := FileAccess.get_file_as_bytes(from)
 	if bytes.is_empty():

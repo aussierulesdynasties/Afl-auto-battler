@@ -20,7 +20,9 @@ extends RefCounted
 ##
 ## The data, words and multipliers live in data/relations/temperaments.json.
 
+## The temperaments file.
 const PATH := "res://data/relations/temperaments.json"
+## The player key his temperaments are kept under.
 const KEY := "temperament"
 ## The levers other systems may ask about. Anything else is 1.0.
 const LEVERS := ["dropped", "backed", "promise_kept", "promise_broken", "discipline",
@@ -42,11 +44,13 @@ static var _data: Dictionary = {}
 static var _loaded := false
 
 
+## Forgets the loaded data, so the next read loads the file again.
 static func reload() -> void:
 	_loaded = false
 	_data = {}
 
 
+## Reads the temperaments file once. A missing file logs an error and leaves no data.
 static func _load() -> void:
 	if _loaded:
 		return
@@ -60,6 +64,7 @@ static func _load() -> void:
 		_data = parsed
 
 
+## The temperament definitions by key.
 static func _defs() -> Dictionary:
 	_load()
 	return _data.get("temperaments", {})
@@ -75,6 +80,7 @@ static func keys() -> Array:
 	return out
 
 
+## Whether key is a defined temperament.
 static func is_key(key: String) -> bool:
 	return _defs().has(key)
 
@@ -117,6 +123,7 @@ static func of(p: Dictionary) -> Array:
 	return got
 
 
+## Whether he has the temperament key.
 static func has(p: Dictionary, key: String) -> bool:
 	return of(p).has(key)
 
@@ -193,6 +200,7 @@ static func assign(p: Dictionary) -> Array:
 	return out
 
 
+## One key from `from`, drawn by its weight in w; the last key when the roll runs past them all.
 static func _pick(w: Dictionary, from: Array, rng: RandomNumberGenerator) -> String:
 	var total := 0.0
 	for k in from:

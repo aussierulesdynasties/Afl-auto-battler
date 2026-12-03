@@ -145,6 +145,9 @@ decorative dividers, any control whose only job is to look like a control.
 Navigation icons are allowed (director, 2026-11-04): one icon with its word on each button of the
 hub's navigation row. They are AI-assisted candidates; the session checks them itself and the director approves
 or rejects each set.
+Event-card stake chips are allowed (director, 2026-11-12, row 167): "Gain and Cost as chips (icon
+and number, sentence on tap)"; the Cost row is now Consequence, 2026-12-02). Only on an event card's Gain and Consequence rows; the ban above stands everywhere else.
+The press odds bar is a genuine split of the odds, like the match screen's team-stats split bars (Bible 2.106).
 
 ## 4. Screen templates
 
@@ -224,7 +227,8 @@ line is signed by a staff member.
 - **Buttons.** 1 to 4 words, a verb naming the outcome, the same words the body uses ("Stack the
   centre bounce", never a second name).
 - **Headers.** 1 to 4 words, a noun or a place, no verb, no full stop.
-- **Gates.** `Gain: <one effect, one number>` and `Cost: <one effect, one number>`, one unit per
+- **Gates.** `Gain: <one effect, one number>` and `Consequence: <one effect, one number>` (director 2026-12-02:
+  "change the word 'cost' to 'consequence'"), one unit per
   line; a second effect goes on its own line. "We" is the subject where one is needed ("We win
   18% more centre clearances").
 - **Numbers.** OVR, POT and the opinion score stay as numbers (director, 2026-11-10); a 0-100
@@ -234,7 +238,7 @@ line is signed by a staff member.
 - **"Sim the week"** keeps the word "sim" (director, 2026-11-10); "simming" does not: "Ask before Sim the week".
 - **"Auto-pick"** stays the name of the Team selection button (director, 2026-11-12: "Auto pick. I
   already answered this question"); the lines that name the button keep it, allowed by file in
-  `tests/run_copy_rules_tests.gd`.
+  `tools/lint/copy_voice.py` (its ALLOW list).
 - **Words.** The AFL's own nouns: centre bounce, stoppage, clearance, inside 50, pressure acts,
   best 22, senior list, rookie list, delist, list spot, trade period, free agency. Replace roster
   (list), playbook (game plan), starter (best 22, or the player he replaces), payroll (salary
@@ -284,7 +288,7 @@ with us. His opinion of you: 31 out of 100."
 ## 7. Art: the figures, the ground, the occasions
 
 ### 7.1 Figures
-- Pre-rendered from the MPFB base body through the pipeline repo; recoloured per club and
+- Finished pre-rendered sheets from the pipeline repo (the 3D players are MetaHuman); recoloured per club and
   player by `figure.gdshader`; numbers printed by the shader; hair as overlays. Code never edits
   a sheet or `VignetteFigures.gd`.
 - Render resolution is 2x the drawn size on a 1x canvas (200 px per metre); scenes draw at the
@@ -326,7 +330,7 @@ with us. His opinion of you: 31 out of 100."
 ## 8. Licences and provenance
 
 - Fonts: SIL OFL or owned (ARD Signwriter), licence file beside the font.
-- Figures: MPFB base (CC0), our renders. Props: our Blender files, Tripo on a paid plan (owned,
+- Figures: MetaHuman (Epic licence, private repo, docs/EPIC_ASSETS.md); the 2D sheets are our renders. Props: our Blender files, Tripo on a paid plan (owned,
   private), rendered only; Hunyuan3D as geometry reference. Motion: owned footage, CMU, Tripo
   presets as reference.
 - Banned: non-commercial models (Qwen-Image 2.1, Anima, GVHMR, free DeepMotion, QuickMagic,
@@ -338,7 +342,7 @@ with us. His opinion of you: 31 out of 100."
 
 | Tool | Allowed | Not allowed |
 |---|---|---|
-| Blender + MPFB (pipeline repo) | every shipped figure, prop render, plate, honour | nothing |
+| Blender (pipeline repo) | every shipped figure, prop render, plate, honour | nothing |
 | Tripo (Studio, director's Chrome; API when credits exist) | sculpted props, venue impressions, locomotion reference; one at a time, private | player bodies as a shortcut past motion, text-to-motion for ball skills, shipping a mesh |
 | ComfyUI / SDXL (local) | concept boards, texture tiles to be repainted, mood references | figure frames, anything shipped |
 | Hunyuan3D (local) | geometry reference for props | shipped meshes |

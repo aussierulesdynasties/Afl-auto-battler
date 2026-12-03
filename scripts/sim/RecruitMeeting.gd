@@ -11,6 +11,7 @@ const NAMES := 3
 ## The window of the class they look at: from a couple of places before your
 ## first pick to this many after it, so the names are still likely to be there.
 const WINDOW_BEFORE := 2
+## Places after your first pick the window reaches.
 const WINDOW_AFTER := 10
 ## Fewer junior games than this and the panel says it has not seen enough.
 const THIN_GAMES := 8
@@ -56,7 +57,9 @@ static func list_lines(status: Dictionary, list_players: Array, profile: Array) 
 	return out.slice(0, 3)
 
 
+## Each line's name, for a line you can't field in full.
 const LINE_WORD := {"MID": "midfield", "DEF": "back line", "FWD": "forward line"}
+## Where each position plays, for a line light on depth.
 const DEPTH_WORD := {"MID": "in the midfield", "DEF": "in defence", "FWD": "up forward", "RUCK": "in the ruck"}
 
 
@@ -74,6 +77,7 @@ static func depth_role(status: Dictionary) -> String:
 	return ""
 
 
+## How many of the ten best players on the list are 29 or older.
 static func _old_core(list_players: Array) -> int:
 	var best := list_players.duplicate()
 	best.sort_custom(func(a, b): return int(Rating.ovr(a)) > int(Rating.ovr(b)))
@@ -224,6 +228,7 @@ static func style_line(p: Dictionary, plan: String) -> String:
 const SPLIT_GAP := 17.0
 
 
+## Whether the club's scouts' read of any tested ability differs from what the combine measured by SPLIT_GAP or more. False when he did not test.
 static func split(p: Dictionary, club: String, seed: int, mult := 1.0) -> bool:
 	if not Combine.tested(p, seed):
 		return false
@@ -279,5 +284,6 @@ static func reason(p: Dictionary) -> String:
 	return line
 
 
+## " in the <where>", or nothing.
 static func _in(where: String) -> String:
 	return " in the %s" % where if where != "" else ""

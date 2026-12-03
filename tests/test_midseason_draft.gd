@@ -9,6 +9,9 @@ const Ovr := preload("res://tests/ovr.gd")
 const Tap := preload("res://tests/tap.gd")
 const SEED := 5402
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+
 var failures: Array[String] = []
 var checks := 0
 var root: Window
@@ -106,8 +109,8 @@ func _test_carnival_and_draft() -> void:
 	var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	_check(hub.find_child("CarnivalWeek", true, false) != null, "The hub opens the carnival sheet")
-	var done: Control = hub.find_child("CarnivalDone", true, false)
+	_check(Hub.carnival_week(_tree, hub, true) != null, "The hub opens the carnival sheet")
+	var done: Control = Hub.carnival_done(_tree, hub, true)
 	var why: String = await Tap.tap(done)
 	_check(why == "", "Done takes a real tap: %s" % why)
 	await _settle()
@@ -175,7 +178,7 @@ func _test_carnival_and_draft() -> void:
 	hub = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	var pick_btn: Control = hub.find_child("MidseasonPick_%s" % str(top["id"]), true, false)
+	var pick_btn: Control = Hub.midseason_pick_button(_tree, str(top["id"]), hub, true)
 	why = await Tap.tap(pick_btn)
 	_check(why == "", "Pick takes a real tap: %s" % why)
 	await _settle()
@@ -206,7 +209,7 @@ func _test_carnival_and_draft() -> void:
 	hub = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	_check(hub.find_child("MidseasonDraft", true, false) == null, "No draft card when there is no choice to make")
+	_check(Hub.midseason_draft(_tree, hub, true) == null, "No draft card when there is no choice to make")
 	_check(not MidseasonDraft.waiting(gs) and bool(gs.midseason.get("done", false)), "The pick passed by itself")
 	_check(gs.news.any(func(n): return str(n["text"]) in [MidseasonDraft.NOBODY_LEFT_NEWS, MidseasonDraft.NOBODY_AT_ALL_NEWS]),
 			"The news says the pick passed with nobody left")

@@ -5,6 +5,10 @@ extends RefCounted
 ## and the Hub shows the way in.
 ## Run through tests/run_almanac_tests.gd.
 
+## The screens' controls, by name, in one place (tests/screens).
+const AlmanacScreen := preload("res://tests/screens/almanac.gd")
+const Hub := preload("res://tests/screens/hub.gd")
+
 var failures: Array[String] = []
 var checks := 0
 
@@ -81,7 +85,7 @@ func _season() -> void:
 func _hub_has_entry() -> bool:
 	var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
 	Engine.get_main_loop().root.add_child(hub)
-	var found := hub.find_child("HubAlmanac", true, false) != null
+	var found := Hub.almanac_button(_tree(), hub, true) != null
 	hub.queue_free()
 	return found
 
@@ -220,13 +224,13 @@ func _test_screen() -> void:
 	_season()
 	var scene: Control = load("res://scenes/AlmanacScene.tscn").instantiate()
 	Engine.get_main_loop().root.add_child(scene)
-	var card := scene.find_child("AlmanacSeason_%d" % GameState.season_year, true, false)
+	var card := AlmanacScreen.season_card(_tree(), GameState.season_year, scene, true)
 	_check(card != null, "The almanac screen shows this season's page")
-	_check(scene.find_child("CoachRecord", true, false) != null, "The almanac screen shows the coach's record")
-	_check(card != null and card.find_child("Goalkicker", true, false) != null, "The page names the leading goalkicker")
-	_check(card != null and card.find_child("StoryOfTheSeason", true, false) != null, "The page tells the story of the season")
-	_check(scene.find_child("ClubRecords", true, false) != null, "The almanac shows the club records")
-	var bfr := card.find_child("BestAndFairest", true, false) if card != null else null
+	_check(AlmanacScreen.coach_record(_tree(), scene, true) != null, "The almanac screen shows the coach's record")
+	_check(card != null and AlmanacScreen.goalkicker(_tree(), card, true) != null, "The page names the leading goalkicker")
+	_check(card != null and AlmanacScreen.story(_tree(), card, true) != null, "The page tells the story of the season")
+	_check(AlmanacScreen.club_records(_tree(), scene, true) != null, "The almanac shows the club records")
+	var bfr := AlmanacScreen.best_and_fairest(_tree(), card, true) if card != null else null
 	var bfl := str((bfr.get_child(0) as Label).text) if bfr != null else ""
 	_check(bfr != null and bfl == BestAndFairest.award_name("GEE"), "The best and fairest row carries the medal's name (%s)" % bfl)
 	_check(BestAndFairest.award_name("GEE") == "Carji Greeves Medal", "Geelong's medal is the Carji Greeves Medal")
@@ -236,8 +240,8 @@ func _test_screen() -> void:
 			"legends": [{"id": "L2", "name": "Legend Two", "games": 90, "goals": 410, "why": ["410 goals"]}]})
 	scene = load("res://scenes/AlmanacScene.tscn").instantiate()
 	Engine.get_main_loop().root.add_child(scene)
-	var lc := scene.find_child("LegendsCard", true, false)
-	_check(lc != null and lc.find_child("LegendRow_L1", true, false) != null and lc.find_child("LegendRow_L2", true, false) != null,
+	var lc := AlmanacScreen.legends_card(_tree(), scene, true)
+	_check(lc != null and AlmanacScreen.legend_row(_tree(), "L1", lc, true) != null and AlmanacScreen.legend_row(_tree(), "L2", lc, true) != null,
 			"The legends card lists every legend")
 	var AS = load("res://scripts/ui/AlmanacScene.gd")
 	_check(AS.games_goals(250, 1) == "250 games, 1 goal" and AS.games_goals(1, 0) == "1 game, 0 goals",
@@ -353,9 +357,9 @@ func _test_challenge_goal_marked() -> void:
 	_check(not next.has("challenge_met"), "A goal already met is never marked again")
 	var scene: Control = load("res://scenes/AlmanacScene.tscn").instantiate()
 	Engine.get_main_loop().root.add_child(scene)
-	var card := scene.find_child("AlmanacSeason_%d" % year, true, false)
-	_check(card != null and card.find_child("ChallengeMet", true, false) != null, "The annual's page for that season shows the goal met")
-	_check(scene.find_child("CoachGoal", true, false) != null, "The coach card shows your goal")
+	var card := AlmanacScreen.season_card(_tree(), year, scene, true)
+	_check(card != null and AlmanacScreen.challenge_met(_tree(), card, true) != null, "The annual's page for that season shows the goal met")
+	_check(AlmanacScreen.coach_goal(_tree(), scene, true) != null, "The coach card shows your goal")
 	scene.queue_free()
 	_check(GameState.save_career() and GameState.load_career(), "(setup) the career saves and loads")
 	_check(str(GameState.challenge.get("kind", "")) == "goal" and int(GameState.challenge.get("met_year", 0)) == year,
@@ -591,6 +595,11 @@ func _test_arc_old_page() -> void:
 			"An empty arc says nothing, and a part-kept one never breaks the page")
 	var scene: Control = load("res://scenes/AlmanacScene.tscn").instantiate()
 	Engine.get_main_loop().root.add_child(scene)
-	_check(scene.find_children("StoryOfTheSeason", "", true, false).size() >= 1, "The almanac screen still draws its stories")
+	_check(AlmanacScreen.stories(_tree(), scene).size() >= 1, "The almanac screen still draws its stories")
 	scene.queue_free()
 	GameState.almanac = own
+
+
+## The scene tree the screens' getters look in.
+func _tree() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree

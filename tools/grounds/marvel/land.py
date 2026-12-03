@@ -85,5 +85,52 @@ def base(ring):
     return float(min(np.min(z(p[:, 0], p[:, 1])), z(*p.mean(0))))
 
 
+def newquay_water():
+    """1 Dec 2026 (Marvel OPEN_ITEMS B7/B8): the LiDAR grid smooths the NewQuay quay out over the harbour, so the land
+    stood 10-15 m past OpenStreetMap's water line and buried the marina's walkway. Inside the harbour (way 23368547)
+    in the NewQuay box (x -560 to -330, y 60 to 260) no cell stands above the water (model z -2.6). Run after export."""
+    sys.path.insert(0, HERE)
+    import landmarks
+    from shapely.geometry import Point, Polygon
+    W = landmarks.osm_ways()
+    water = Polygon(W["23368547"][1]).buffer(0)
+    # never under a building (its foot stands on the land under it, land.base): cells within 6 m of one keep their height
+    from shapely.ops import unary_union
+    near = []
+    for tags, ring in W.values():
+        if isinstance(tags, dict) and tags.get("building") and len(ring) >= 3:
+            try:
+                P = Polygon(ring).buffer(0)
+            except Exception:
+                continue
+            c = P.centroid
+            if -600 < c.x < -300 and 30 < c.y < 300:
+                near.append(P.buffer(6.0))
+    keep = unary_union(near) if near else None
+    b = open(BIN, "rb").read()
+    fh, fs, nf = struct.unpack("<3f", b[:12])
+    nf = int(nf)
+    h = np.frombuffer(b[32:32 + 2 * nf * nf], "<i2").reshape(nf, nf).copy()
+    n = 0
+    for j in range(nf):
+        y = -fh + j * fs
+        if not 60.0 <= y <= 260.0:
+            continue
+        for i in range(nf):
+            x = -fh + i * fs
+            # pc15: the 5 m band behind the line goes too, under landmarks.quay_edge's paved strip, so the grid's
+            # slope from land to water never shows as stair-steps past the quay wall
+            if -560.0 <= x <= (-330.0 if water.contains(Point(x, y)) else -296.0) and FLOOR_Z + h[j, i] / 100.0 > -2.4 and (water.contains(Point(x, y))
+                                                                               or (water.distance(Point(x, y)) < 5.0
+                                                                                   and not (keep and keep.contains(Point(x, y))))):
+                h[j, i] = int(round((-2.6 - FLOOR_Z) * 100))
+                n += 1
+    open(BIN, "wb").write(b[:32] + h.tobytes() + b[32 + 2 * nf * nf:])
+    print("NewQuay: lowered", n, "cells to the water")
+
+
 if __name__ == "__main__" and sys.argv[1:] == ["export"]:
     export()
+    newquay_water()
+elif __name__ == "__main__" and sys.argv[1:] == ["newquay"]:
+    newquay_water()

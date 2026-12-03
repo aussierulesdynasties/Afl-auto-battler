@@ -1,0 +1,174 @@
+# Relationships (the relationship overhaul)
+
+## What it is for the player
+
+Every player has an opinion of his coach: a lasting part plus marks that fade. His
+temperament sets how he takes your calls. His mates, rivals, mentors and family feel a
+drop or trade too. Promises go on the record, and your Respect and Authority move with
+what you do. Staff sit on a Council that pitches advice and can turn restless. Unhappy
+players form factions that make demands. A player may chase one ambition a season. You
+see it on story cards, the profile, Team selection's drop preview and the Staff screen.
+Every club runs on the same rules.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| scripts/sim/Opinion.gd | Opinion of the coach: permanent trust plus fading marks. |
+| scripts/sim/Trust.gd | Old name for Opinion (`extends Opinion`). |
+| scripts/sim/Temperament.gd | One or two of eight temperaments per player; lever multipliers. |
+| scripts/sim/Bonds.gd | Sparse player-to-player ties and their fallout. |
+| scripts/sim/Promises.gd | Every promise; Respect and Authority for every senior coach. |
+| scripts/sim/Council.gd | Eight-seat Council at every club: agendas, loyalty, pitches, walk-outs. |
+| scripts/sim/Factions.gd | Groups of unhappy players: pressure, demands, ultimatums. |
+| scripts/sim/Ambitions.gd | One season ambition per eligible player. |
+| scripts/sim/StoryEngine.gd | Picks the week's cards; story memory (cooldowns, flags, arcs). |
+| scripts/sim/StoryDeck.gd | Loads and validates the decks; caps every effect. |
+| scripts/state/ClubStories.gd | Facts a card reads, and choices applied. |
+| scripts/core/PlayerRelations.gd | Sourced family ties of real players. Not saved. |
+| scripts/ui/RelationsView.gd | Read-only data for profile and drop preview. |
+| data/relations/modifiers.json | Every opinion mark: size, fade, tag, words. |
+| data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
+| data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
+| data/relations/agendas.json | Council agendas. |
+| data/relations/factions.json | Faction kinds and thresholds. |
+| data/relations/ambitions.json | Ambition kinds and settings. |
+| data/stories/bonding.json | Pre-season Team bonding deck (eight cards). |
+| data/player_relations.csv | Sourced family rows, one direction per row. |
+
+## How it works
+
+**Opinion.** `GameState.relations` holds entries keyed `"p:<id>"` (players), `"s:<id>"`
+(Council loyalty) and `"k:<club>:<strand>"` (Culture). An entry is `{"t", "log", "mods"}`.
+`Opinion.change` moves the permanent `t` (clamped by `STEP_MAX`, range `LOWEST`..`HIGHEST`)
+and keeps a reason. `Opinion.add` adds a mark from modifiers.json by key, scaled by the
+caller; the same mark from the same source renews rather than stacks; at most `MODS_KEEP`
+marks, each capped at `MOD_MAX`. `Opinion.value` is `t` plus the marks times `PER_POINT`;
+`Opinion.opinion` turns it into the 0..100 number shown. `Opinion.coach_opinion` gives a
+rival club's player 50 plus his live marks only. `Opinion.fade_round` fades every mark each
+round; a mark with fade 0 stays. `Opinion.drop_other_clubs` clears marks left at a former
+club. A story card's trust op goes through `Opinion.card_move`: a fading mark at
+`CARD_FADE`, or a permanent change if the card marks it a scar.
+
+**After every round** (`GameState::_after_round` -> `GameState::_opinion_after_round`), at
+every club: marks fade; a fit man left out takes `Opinion.drop_mark` (`dropped`,
+`dropped_star` at `GameState.OPINION_STAR_OVR` or more, `dropped_final`), a man picked for a
+final takes `picked_final`, each sized by `Temperament.scale`; `GameState::apply_bond_fallout`
+passes a drop to his tied men; then `GameState::_factions_after_round`, morale drift
+(`ClubLife.drift_morale` with `Opinion.coach_opinion` and `Factions.morale_shift`),
+`Council.after_round` and `Ambitions.after_round`. `_after_round` also runs
+`GameState::_board_after_round` and `GameState::_rival_morale_after_round` (both call
+`Promises.after_match`) and `GameState::_card_promises_after_round` (`Promises.check_open`).
+
+**Temperament.** Stored on the player as `p["temperament"]` (an Array). `Temperament.assign`
+picks from his record and id, so it is the same every start. `GameState::ensure_temperaments`
+fills every list (called from `start_season`, `_start_next_season`, `open_first_offseason`);
+`Temperament.of` gives one on first read. Other systems read only `Temperament.scale(p, lever)`
+for a lever in `Temperament.LEVERS`.
+
+**Bonds.** `GameState.bonds = {"v", "year", "by": {a: {b: {"k", "s", "y", "rel"}}}}`, both
+sides kept (`Bonds.MIRROR`). `GameState::_bonds_refresh` runs `Bonds.refresh` from
+`start_season` and `_start_next_season`: drops men who left, ages ties (`_age`), adds family
+(`_family`, using PlayerRelations rows and generated `p["family"]`), and tops up every club
+from a seeded stream. `Bonds.fallout` turns a drop, trade, delisting or backing into moves for
+the tied men; `GameState::bond_fallout_moves` applies them through `Opinion.add`. Callers:
+`_opinion_after_round` (drop), `_execute_trade`, `_release`, `_start_backing`. Cards can also
+form ties (ClubStories ops `bond`, `bond_seed`).
+
+**Promises.** Promise state stays where it was (`p["backed"]`, `p["expects_game"]`,
+`p["dev_talk"]`, `gs.board["promise"]`); `Promises.made` and `Promises.settle` are the one door.
+`GameState.coach_word` = `{"made", "kept", "broken", "lapsed", "log", "open"}`; `"open"` holds
+card promises (`Promises.card_made`, kinds in `Promises.CARD_KINDS`). `GameState.coach_standing`
+= `{"respect", "authority", "base", "log", "side"}`; `GameState.club_standing` = the same per
+rival club. `Promises.standing` starts the scores at `START` plus the archetype's
+`ARCH_LEAN`. Sizes per moment are `MADE`, `KEPT`, `BROKEN`, `DROP` (up to `DROP_ROUND_MAX` a
+round). `Promises.season_end` (from `GameState::open_offseason`) settles each score `SETTLE` of
+the way back to base. `Promises.rebase` exists but nothing calls it.
+
+**Council.** Six coaching seats are `gs.coaches` records (agenda and manner read from id and job,
+`Council.coach_agenda`, `Council.coach_manner`); the List Manager and Head of High Performance are
+`GameState.council = {"office": {club: {job: person}}, "hired": n}`. Loyalty is the Opinion entry
+`"s:<id>"` (`Council.loyalty`). `Council.pitch_cards` (from `GameState::_next_week_event` and
+`_preseason_cards`) adds signed advice; `Council.answered` applies the result. At
+`RESTLESS_LINE` or under, a line or development coach withholds his softening
+(`Council.withheld`) and acts on cards (`Council.restless`). `Council.season_end` (from
+`GameState::_coaching_offseason`) walks out members at `WALK_LINE` or under;
+`Council.staff_gone` marks the players attached to a lost coach. `Council.faction_sway` feeds
+faction pressure. `Council.ensure` runs at season start, next season, load and off-season.
+
+**Factions.** `GameState.factions = {club: [group], "_past": {club: {kind: week}}}`, a group
+`{"k", "members", "leader", "pressure", "since", "state", "ult", "refused"}`.
+`Factions.round_tick` builds pressure; for your club a demand or ultimatum becomes a story event
+(`StoryEngine.note_event`: `faction_demand`, `faction_ultimatum`); a rival answers by
+`Factions.ai_answer`. `GameState::faction_answer` applies `Factions.answer`.
+`GameState::_factions_season_end` breaks any group still on an ultimatum, then clears all.
+
+**Ambitions.** On the player as `p["ambition"] = {"k", "y", "state", "have", "need", "target",
+"c0"}`. `Ambitions.ensure` picks them (`Ambitions.pick`), `Ambitions.after_round` moves them,
+`Ambitions.season_end` closes them from `open_offseason`, `Ambitions.contract_signed` from
+`GameState::_resign`. A soured one can lead to a trade ask (`Ambitions.asks_out`, read by
+`GameState::_collect_trade_requests`).
+
+**Story cards.** `GameState.story` = `StoryEngine.new_state` (`flags`, `last`, `subj`, `cats`,
+`seen`, `season`, `arcs`, `events`, `calendar`). `ClubStories.pick` -> `StoryEngine.pick_week`
+chooses the week's cards; `ClubStories.bonding_pick` deals the bonding week.
+`ClubStories.player_fact` gives cards each player's trust, band, opinion, temperament, faction
+and broken-promise scale. `GameState::resolve_card` -> `ClubStories.apply_choice` applies ops,
+including `trust` (via `Opinion.card_move`), `council`, `standing`, `faction`, `promise`,
+`bond`, `bond_seed`; then `StoryEngine.record_choice`. `StoryDeck.validate` checks every card
+and `StoryDeck.CAPS` bounds each effect.
+
+**Save and load.** `GameState::_save_state` writes `relations`, `coach_word`, `coach_standing`,
+`club_standing`, `bonds`, `council`, `factions`, `story`. `GameState::_restore_career` reads
+each with an empty default, runs `Bonds.ensure`, migrates an old story calendar
+(`StoryEngine.is_old_calendar`, `migrate_calendar`), then `StoryEngine.ensure`, `Council.ensure`
+and `Ambitions.ensure`. Temperament and ambition save with the player dictionary.
+
+## What other systems it touches
+
+- Morale: `ClubLife.drift_morale` reads coach opinion and `Factions.morale_shift`.
+- Match: `MatchSim::talk_trust` reads `Trust.value` for break-talk edge (`BreakTalks.edge`),
+  your club only. Nothing else in this system is read by MatchSim.
+- Culture: `Culture.gd` keeps its strands in `relations`; factions move Togetherness
+  (`GameState::_culture_move`).
+- Captaincy (`Captaincy.gd`, `GameState::set_captaincy`) and press (`GameState::_press_opinion`,
+  `press_context`) move or read trust.
+- Contracts and trades: `ClubStories.player_fact` gives refuse-to-resign odds from opinion;
+  `GameState::_collect_trade_requests` asks out a man with `p["faction_out"]` this season or
+  `Ambitions.asks_out`.
+- Staff: `StaffScene.gd` shows Council members, loyalty and Respect/Authority.
+- UI: `PlayerSheet.gd` (profile) and `SelectionScene.gd` (drop preview) read `RelationsView`;
+  `EventCardView.gd` shows Council pitch lines; `FamilyLine.gd` reads `PlayerRelations`.
+
+## Tests that cover it
+
+| Runner | Covers |
+|---|---|
+| run_opinion_tests | Permanent part, fading marks, old saves, round marks, morale drift (tests/opinion_body.gd). |
+| run_temperament_tests | test_temperament.gd: data, one or two with no clash, same each start, levers, save. |
+| run_bonds_tests | Seeding, both sides, cap, fallout, season turn, save, match dice untouched. |
+| run_promises_tests | test_promises.gd: one door, coach_word, Respect and Authority at every club. |
+| run_council_tests | Seats, loyalty, pitches, side reading, walk-outs, sway, save, a real tap, dice untouched. |
+| run_factions_tests | test_factions.gd: pressure, demands, ultimatums, answers, cards, morale, trade ask, save. |
+| run_ambitions_tests | test_ambitions.gd: ambitions met and soured, Council clash, restless coach, sway, climate. |
+| run_story_tests | test_story.gd: deck, engine, player trust, save; also loads test_preseason_cards.gd (bonding deck). Nightly (tools/ci_long_suites.txt). |
+| run_story_culture_tests | test_story_culture.gd: culture on and off over full seasons. Nightly. |
+| run_relations_ui_tests | RelationsView on the profile and selection preview, real taps at phone size. |
+| run_relations_wiring_tests | test_relations_wiring.gd: sized marks, fallout, broken promise vs Authority, preview, leader count. |
+| run_family_tests | PlayerRelations: bio family line, both directions, no sim effect. |
+
+## Director rulings
+
+From docs/DIRECTOR_BIBLE.md:
+
+- Section 5.17: rule 5.167 (direction and phases), 5.168 (guardrails), 5.169 (bonds),
+  5.170 (decay and scars), 5.171 (temperaments for every player), 5.172 (the temperament set),
+  5.173 (Council voices), 5.174 (eight-seat Council), 5.175 (Respect and Authority),
+  5.176 (transparency on drill-down), 5.177 (Club Politics screen; no such screen exists in
+  scripts/ yet), 5.178 (broken promise and Authority), 5.179 (leader count),
+  5.180 (morale drift).
+- Superseded by the overhaul: 5.S26 to 5.S32 (including rule 5.8 via 5.S26).
+- Section 5.1: rule 5.9 (effects follow the story), 5.12 (real reward and consequence),
+  5.14 (decision transparency), 5.16 (unanswered cards).
+- Section 5.3: rule 5.36 (interruption pacing), 5.37 (story calendar).
+- Section 5.7: rule 5.69a (pre-season rework, including the bonding deck).

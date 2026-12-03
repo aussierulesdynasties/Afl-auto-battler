@@ -4,7 +4,9 @@ extends Control
 ## quarter at a time around the coach box; any other result is a replay of
 ## the event log GameState.advance() recorded.
 
+## The most rows the feed keeps; the oldest go first.
 const FEED_LIMIT := 60
+## The playback speeds the speed buttons offer.
 const SPEEDS := [1.0, 2.0, 4.0, 8.0]
 ## Routine play drives the animation but would drown the feed; the feed
 ## keeps what MatchNotes.FEED_KINDS names (goals, behinds, breaks, calls).
@@ -22,17 +24,25 @@ const PC_SCORE := 36
 ## A PC (director, 2026-11-12: "oval left, panels right"): the oval's share of
 ## the width against the column's, and the least the column is given.
 const PC_OVAL_SHARE := 2.0
+## The least width a PC's column beside the oval is given.
 const PC_COLUMN_MIN_W := 300.0
 
 ## The scenes' kick-off light (its own script; this screen runs without it).
 
+## Note: the line above it about the scenes' kick-off light describes nothing in this file (F-040).
+## The match result being shown: score, events, timeline and the fixture's facts.
 var _res := {}
+## The oval (PitchView) that plays the events.
 var _pitch: PitchView
+## The screen's outer column: the scoreboard and the body.
 var _root: VBoxContainer
+## The home side's score figure.
 var _score_home: Label
+## The away side's score figure.
 var _score_away: Label
 ## The band behind both scores: its width is what the two scores must share.
 var _score_band: Control
+## The clock between the scores.
 var _clock: Label
 ## What the clock says while no football is being played: "Pre-match" until the
 ## first bounce, the break's name at each break, "Full time" at the end. Empty
@@ -47,120 +57,196 @@ const CLOCK_WORDS := {
 	"q3": ["Three-quarter time", "3/4 time"],
 	"full": ["Full time"],
 }
+## The clock word for the break before each quarter, by quarter number.
 const CLOCK_BREAKS := {1: "pre", 2: "q1", 3: "q2", 4: "q3"}
 ## The play, speed and skip buttons, under the oval or beside it. Out of sight
 ## and out of reach while a sheet is up over them (_sync_under_sheet).
 var _controls_box: Control
+## The feed's rows.
 var _feed: VBoxContainer
+## The scroll that holds the feed.
 var _feed_scroll: ScrollContainer
+## The line a PC's feed shows before the first bounce.
 var _feed_waiting: Label     # a PC, before the bounce: what the feed will hold
+## The Pause/Play button.
 var _play_btn: Button
+## The speed buttons, in SPEEDS order.
 var _speed_btns: Array = []
+## True once full time has been reached.
 var _finished := false
+## The panel under or beside the oval: setup line, feed, live stats and controls.
 var _side_panel: Control
+## The box holding the oval and the side panel.
 var _body: BoxContainer
+## True for your own match, played a quarter at a time; false for a replay.
 var _interactive := false
 ## Reviewing a match already played (Sim round, or Review last match): straight
 ## to full time, nothing played or applied again.
 var _review := false
+## How many of the result's events have been sent to the oval.
 var _event_cursor := 0
 ## Your side's legs (id -> energy) when the stretch now playing was simulated:
 ## the tired marks read these until the oval catches up with the sim.
 var _legs_seen := {}
+## Your side in the match: 0 home, 1 away.
 var _my_side := 0
+## The screen's outer margin.
 var _margin: MarginContainer
+## True when the oval and the panel are stacked (a phone).
 var _stacked := false
 ## A PC: the oval takes the left two-thirds, and the scoreboard, the feed, the
 ## numbers and the controls stand in one column to its right (_right).
 var _pc := false
+## A PC's column to the right of the oval.
 var _right: VBoxContainer
+## The scoreboard.
 var _board: Control          # the scoreboard: across the top, or first in a PC's column
 ## A PC's numbers beside the oval (LiveStats): scoring shots and inside 50s as
 ## they happen, the rest as the stats sheet had them at the last break.
 var _live_stats: VBoxContainer
+## Inside 50s counted so far this match, home and away.
 var _live_i50 := [0, 0]
+## The break the live totals are from.
 var _live_break := 0         # the break those totals are from: 0 none yet, 1-3, 4 or more the end
+## Your calls as last started, read when the break opens again.
 var _last_tactics := {}
+## True while a skip runs the oval through events at once.
 var _skipping := false
 ## Skip to the next break (director, 2026-11-06): beside Skip to full time in
 ## the first three quarters. Quarter breaks opened so far (set as each opens).
 var _break_skip: Button
+## Quarter breaks opened so far.
 var _breaks_played := 0
+## The breaks' names, used on the skip-to-the-break button.
 const BREAK_NAMES := ["quarter time", "half time", "three-quarter time"]
+## The crowd's sound for this match.
 var _crowd: CrowdSound = null    # FL-004: the crowd (presentation only)
+## True once the full-time review has been built.
 var _fulltime_shown := false
 ## FL-007: the milestone this match honours after the siren (GameState's banner
 ## milestone, read before full time counts the game), or {} for none.
 var _farewell := {}
+## The break or pre-bounce sheet, while it is up.
 var _coach_overlay: Control
+## A player list opened from the break, while it is up.
 var _sheet_overlay: Control
+## The layer under the scoreboard that every sheet, call and scene opens on.
 var _over: Control   # T3.R42: every sheet, call and scene opens here, under the scoreboard
+## True while a relayout is waiting for the next frame.
 var _reflow_queued := false
+## The goals the scoreboard shows, home and away.
 var _shown_goals := [0, 0]
+## The behinds the scoreboard shows, home and away.
 var _shown_behinds := [0, 0]
+## The quarter the clock shows.
 var _shown_q := 1
+## The match minute the clock shows.
 var _shown_min := 0
+## A match moment's card or scene, while it is up.
 var _moment_overlay: Control
+## True once the call scene has been drawn ahead of time this match.
 var _warmed_call := false   # _warm_call_scene ran this match
+## How many frames the call scene is drawn ahead of time before it goes.
 const WARM_FRAMES := 3
 ## Broadcast vignettes sit over the live oval and never touch MatchSim. They
 ## are deliberately sparse: at most three ordinary close-ups per watched
 ## match, with the final-kick set shot allowed as a separate special beat.
 var _broadcast_overlay: Control
+## True while a close-up is queued to open.
 var _broadcast_pending := false
+## True while a close-up is on screen.
 var _broadcast_busy := false
+## True when full time arrived during a close-up and waits for it to end.
 var _broadcast_finish_waiting := false
+## The close-up categories shown so far this match.
 var _broadcast_seen := {}
+## How many ordinary close-ups have been shown.
 var _broadcast_count := 0
+## How many speccy close-ups have been shown (two at most).
 var _broadcast_speccies := 0
+## The event index of the last ordinary close-up.
 var _broadcast_last_event := -1000
+## The index of the next event the oval plays.
 var _playback_event_index := 0
+## The momentum as shown.
 var _momentum := 0.0            # the engine's momentum as shown: -1 (away on top) .. 1 (home on top)
+## The momentum meter on the scoreboard.
 var _mom_meter: Control       # MomentumMeter: draws the engine's momentum
+## Who has the momentum, in words.
 var _mom_word: Label          # who has it, in words
+## The first match's note on what momentum is.
 var _mom_note: Label          # first match only: what it is
+## The momentum button under the scoreboard.
 var _mom_bar: Button          # the meter (its foot is the scoreboard's, the line aside)
 ## A phone's 3D picture (rules 2.105-2.107): the scoreboard panel gives way to a TV
 ## score bug on the picture, and momentum to a thin line along the picture's foot.
 var _bug: ScoreBug
+## The goal kicker's stat card on a phone's picture.
 var _card: StatCard = null   # the goal kicker's stat card on the picture (row 207), while it is up
+## The momentum line's tap area on a phone's picture.
 var _mom_line: Button         # the line's tap (a tap still explains momentum)
+## The momentum line's meter on a phone's picture.
 var _mom_line_meter: Control  # MomentumMeter, a few pixels tall
+## The first match's momentum note over a phone's picture.
 var _bug_note: Label          # the first match's momentum line, over the picture
 ## The line's height in layout units and the strength it is drawn at (director,
 ## 2026-11-26: "make it thinner and less bright"). It was sized as a type size, which
 ## never goes under 13, so it stood 13 tall at full strength.
 const MOM_LINE_H := 3.0
+## How strongly the momentum line is drawn (its alpha).
 const MOM_LINE_STRENGTH := 0.6
+## The height of the momentum line's tap area.
 const MOM_LINE_TAP := 24.0
+## The padding around the score band and below the momentum button.
 const SCORE_BAND_PAD := 8
 ## The break is the PC sheet (four columns): player cards say their detail
 ## on one line and choices sit PC_CHOICE_H tall (a mouse, not a thumb).
 var _pc_break := false
 ## True on a PC break from quarter time on: one line a call, the chosen call in a wide pane.
 var _pc_one_line := false
+## Your ladder spot before this match.
 var _pos_before := 0          # your ladder spot before this match
+## The line under the scores saying who leads and by how much.
 var _lead: Label
+## The line naming your calls for this quarter.
 var _setup_line: RichTextLabel
+## A report sheet, while it is up.
 var _report_overlay: Control
+## The full-time review's parts.
 var _ft_box := {}               # the full-time review: overlay, body, footer
+## The full-time review's tab row.
 var _ft_tabs: HBoxContainer
+## The full-time tab on show.
 var _ft_tab := "summary"        # summary (home), stats or report
 ## Full time's motion (director, 2026-11-25; FullTimeMotion says what it does).
 const FullTimeMotion := preload("res://scripts/ui/match/FullTimeMotion.gd")
+## Full time's motion facts, held until the farewell ends.
 var _ft_pending := {}           # full time's motion, waiting on the farewell to end
+## The premiership ceremony, while it is up.
 var _ceremony: PremiershipCeremony   # the Grand Final's, while it is up
+## A weak reference to a legend's farewell, while it is up.
 var _farewell_ref: WeakRef     # a legend's farewell, while it is up (it frees itself)
+## The side that kicked the last goal.
 var _run_side := -1            # who kicked the last goal, and how many in a row
+## How many goals in a row that side has kicked.
 var _run_len := 0
+## Whether each side's High Press line has been said.
 var _press_said := [false, false]  # the High Press line, once a side
+## The feed's memory of the structural calls' lines.
 var _call_mem := MatchNotes.call_state()  # the structural calls' lines (MatchNotes.call_lines)
+## Player names to clubs for coloured names, built once a match.
 var _name_index := {}           # name -> club for NameInk, built once per match
+## The feed's memory of the forward-50 duels.
 var _duel_mem := {}             # the feed's memory of the forward-50 duels (MatchNotes.duel_feed_line)
+## On the one-line break: redraws each call's answer after a pick.
 var _break_refresh := Callable()   # the one-line break: say each call's answer again after a pick
+## On the one-line break: the open call sheets, the top one last.
 var _break_sheets: Array = []      # the one-line break: open sheets, the top one last ({overlay, close})
 
 
+## Sets up the match: your pending match is played live, anything else is a
+## replay or a review. Builds the screen, sets up the oval and the crowd, then
+## skips, runs the banner, opens the coach box, opens the review or starts play.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_interactive = GameState.pending_sim != null and not GameState.pending_match.is_empty()
@@ -238,6 +324,7 @@ func _ready() -> void:
 static var _banner_played := ""
 
 
+## Note: its description sits above _banner_played (F-040).
 func _banner_first() -> bool:
 	if not _pitch.three_d or not GameState.vignettes_on():
 		return false
@@ -258,6 +345,8 @@ func _banner_first() -> bool:
 	return true
 
 
+## Builds the screen: the margin, the outer column, the body, the scoreboard,
+## and the layer for sheets under the scoreboard.
 func _build() -> void:
 	_margin = MarginContainer.new()
 	_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -311,6 +400,7 @@ func _shut_bench() -> void:
 		_pitch.close_bench()
 
 
+## Lets an overlay fill the whole screen instead of the oval's place.
 func _undock(ov: Control) -> void:
 	if ov == null or not is_instance_valid(ov) or not ov.has_meta("docked"):
 		return
@@ -328,6 +418,7 @@ func _dock_rect() -> Rect2:
 	return Rect2(r.position - _over.get_global_rect().position, r.size)
 
 
+## Sizes every docked overlay to the oval's place, or the whole screen.
 func _fit_docked() -> void:
 	if _over == null:
 		return
@@ -390,6 +481,9 @@ func _fit_over() -> void:
 	_fit_docked()
 
 
+## Lays out the oval and the side panel: stacked on a phone, side by side on a
+## PC. Makes the oval once, then builds the panel's setup line, feed, live
+## stats and controls.
 func _mount_body(stack: bool) -> void:
 	# Stack the feed under the oval on a narrow phone. Landscape keeps the
 	# oval beside the feed, and the pitch itself is never rebuilt.
@@ -481,6 +575,7 @@ func _orient_pitch(stack: bool) -> void:
 	_pitch.camera_enabled = (stack or ScreenLayout.is_phone()) and not _pitch.upright
 
 
+## Sizes the side panel for a stacked, PC or landscape layout.
 func _fit_side_panel() -> void:
 	if _side_panel == null:
 		return
@@ -542,6 +637,7 @@ const MOMENTUM_INFO_RUNAWAY := [
 const MOMENTUM_NOTE := "Momentum swings with each goal and fades with time. The side on top wins a little more of the ball. %s it for more."
 
 
+## The words that explain momentum.
 static func momentum_info() -> Array:
 	return MOMENTUM_INFO_RUNAWAY
 
@@ -552,6 +648,8 @@ func _board_narrow() -> bool:
 	return _pc or UiKit.view_width(self) < 640.0
 
 
+## The momentum button: its title, who is on top and the meter, with the first
+## match's note keeping its room while hidden.
 func _momentum_bar() -> Control:
 	var b := Button.new()
 	b.name = "MomentumBar"
@@ -698,6 +796,7 @@ func _show_stat_card(ev: Dictionary) -> void:
 	_card.run()
 
 
+## Places the goal kicker's stat card above the score bug or note, scaled to fit.
 func _place_card() -> void:
 	if _card == null or not is_instance_valid(_card) or _bug == null or not is_instance_valid(_bug):
 		return
@@ -714,6 +813,8 @@ func _place_card() -> void:
 	_card.position = Vector2(edge, round(top - 8.0 - c.y * k))
 
 
+## Paints the meters and says Even or which club is on top; the first match's
+## note shows once momentum moves.
 func _paint_momentum() -> void:
 	if _mom_line_meter != null and is_instance_valid(_mom_line_meter):
 		_mom_line_meter.call("show_value", _momentum)
@@ -738,6 +839,7 @@ func _paint_momentum() -> void:
 		_bug_note.modulate.a = _mom_note.modulate.a
 
 
+## Opens a sheet explaining momentum, with a Got it button.
 func _show_momentum_info() -> void:
 	_close_sheet()
 	var box := UiKit.modal_box(_over, 520.0, 0.0, _wash())
@@ -761,20 +863,26 @@ func _show_momentum_info() -> void:
 ## A centre line; the club on top's colour grows from it toward his end, as
 ## far as the engine's momentum (-1 away .. 1 home).
 class MomentumMeter extends Control:
+	## The home club's colour.
 	var _home := Color.WHITE
+	## The away club's colour.
 	var _away := Color.WHITE
+	## The value shown, from -1 (away) to 1 (home).
 	var _v := 0.0
 
+	## Sets both colours and a fixed height; the meter ignores taps.
 	func setup(home: Color, away: Color) -> void:
 		_home = home
 		_away = away
 		custom_minimum_size = Vector2(0, 8)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	## Shows a new value and redraws.
 	func show_value(v: float) -> void:
 		_v = v
 		queue_redraw()
 
+	## Draws the centre line and the leader's colour growing out from the middle.
 	func _draw() -> void:
 		var w := size.x
 		var mid := w / 2.0
@@ -795,9 +903,12 @@ class MomentumMeter extends Control:
 ## (disposals, marks, tackles, clearances) are the stats sheet's own totals at
 ## the last break, and say which break: the feed of play cannot count them.
 const LIVE_STATS := [["disposals", "Disposals"], ["marks", "Marks"], ["tackles", "Tackles"], ["clearances", "Clearances"]]
+## The heading for the live totals at each break.
 const LIVE_BREAKS := {1: "At quarter time", 2: "At half time", 3: "At three-quarter time"}
 
 
+## Counts inside 50s, notes the break, and repaints the live stats on a score
+## unless skipping.
 func _track_live_stats(ev: Dictionary) -> void:
 	var kind := str(ev.get("kind", ""))
 	if kind == "inside50":
@@ -822,6 +933,8 @@ func _team_at_break(n: int) -> Array:
 	return []
 
 
+## On a PC, paints the live numbers: the clubs, inside 50s, then the last
+## break's totals.
 func _paint_live_stats() -> void:
 	if _live_stats == null or not is_instance_valid(_live_stats):
 		return
@@ -893,6 +1006,8 @@ func _track_momentum(ev: Dictionary) -> void:
 		_paint_momentum()
 
 
+## One club's column on the scoreboard: its name (short when narrow) and its
+## score figure.
 func _score_column(code: String, home: bool, narrow: bool) -> Control:
 	var v := UiKit.vbox(UiKit.Space.HAIR)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -947,6 +1062,8 @@ func _venue() -> String:
 	return VignetteGround.ground_of(_res)
 
 
+## Builds the controls: Pause/Play, the speeds, Skip to full time, Skip to the
+## break (your match only) and Back to hub (replays only).
 func _controls() -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "MatchControls"
@@ -1018,6 +1135,8 @@ func _fit_break_skip() -> void:
 	_break_skip.custom_minimum_size.x = ceilf(need + pad + 4.0)
 
 
+## Updates the play button's text, the chosen speed, and the break skip's
+## visibility and text.
 func _sync_controls() -> void:
 	if _play_btn == null:
 		return
@@ -1031,16 +1150,20 @@ func _sync_controls() -> void:
 			_break_skip.text = "Skip to " + str(BREAK_NAMES[at - 1])
 
 
+## Pauses or plays the oval.
 func _on_toggle() -> void:
 	_pitch.toggle()
 	_sync_controls()
 
 
+## Sets the oval's playback speed.
 func _on_speed(s: float) -> void:
 	_pitch.set_speed(s)
 	_sync_controls()
 
 
+## Skips to full time: closes the coach and moment boxes, simulates the rest of
+## your match, and runs the oval to the end.
 func _on_skip() -> void:
 	_skipping = true
 	_close_coach()
@@ -1089,6 +1212,7 @@ func _on_skip_to_break() -> void:
 	_on_finished()
 
 
+## Closes a match moment's card or scene, fading it out over play when it can.
 func _close_moment() -> void:
 	if _moment_overlay != null and is_instance_valid(_moment_overlay):
 		if _moment_overlay.has_meta("scene") and not _skipping and UiKit.motion_on():
@@ -1148,6 +1272,7 @@ func warm_size() -> Vector2:
 	return _over.size if _over != null and _over.size.x > 1.0 and _over.size.y > 1.0 else get_viewport_rect().size
 
 
+## Closes the break, its sheets and its call sheets.
 func _close_coach() -> void:
 	_close_sheet()
 	_close_break_sheets()
@@ -1190,6 +1315,7 @@ func _simulate_remaining() -> void:
 # ---------------------------------------------------------------------------
 # Quarter-by-quarter coaching
 # ---------------------------------------------------------------------------
+## The five game plans, as key and label.
 const GAMEPLANS := [
 	["balanced", "Balanced"], ["attacking", "Attack Corridor"],
 	["defensive", "High Press"], ["contest", "Win Contest"],
@@ -1203,6 +1329,7 @@ func _gameplans() -> Array:
 ## A PC break's choice buttons: a mouse, not a thumb (phones keep 44).
 const PC_CHOICE_H := 34.0
 
+## The four pep talks.
 const PEP_TALKS := [
 	["steady", "Stay composed"], ["fire_up", "Fire them up"], ["calm", "Calm the group"],
 	["heat", "Bring the heat"],
@@ -1220,6 +1347,7 @@ func _forecast_line(sim: MatchSim) -> String:
 	return day if odds == "" else "%s  ·  %s" % [day, odds]
 
 
+## Note: its description sits above _forecast_line, run into that function's doc (F-040).
 func _show_coach_box() -> void:
 	if _coach_overlay != null and is_instance_valid(_coach_overlay):
 		return
@@ -1398,6 +1526,9 @@ func _show_coach_box() -> void:
 		"interceptor_id": str(sim.interceptor[_my_side]),
 		"minder_id": str((sim.tactics[_my_side] as Dictionary).get("spare_minder_id", "")) 				if bool((sim.tactics[_my_side] as Dictionary).get("spare_accountable", false)) else "",
 		"focus_mid": str((sim.tactics[_my_side] as Dictionary).get("focus_mid", _last_tactics.get("focus_mid", ""))),
+		# Who goes to the pillar's spot when he moves into the midfield: the coach's tap,
+		# each break (the switch is made once, MatchSim._pillar_switch).
+		"focus_mid_swap": "",
 		"focus_fwd": str((sim.tactics[_my_side] as Dictionary).get("focus_fwd", _last_tactics.get("focus_fwd", ""))),
 		"focus_def": str((sim.tactics[_my_side] as Dictionary).get("focus_def", _last_tactics.get("focus_def", ""))),
 		# Before the bounce, a talk you set before Change the side is kept.
@@ -1435,7 +1566,7 @@ func _show_coach_box() -> void:
 		# At a break the weather turns at, the plans are sized for the new one (row 160).
 		var sized := GateOdds.plan_texts_for(sim.squads[_my_side], key, sim.weather_ahead())
 		plan_note.add_child(_plan_row("Gain:", _break_line(str(sized[0])), "PlanGain"))
-		plan_note.add_child(_plan_row("Cost:", _break_line(str(sized[1])), "PlanCost"))
+		plan_note.add_child(_plan_row("Consequence:", _break_line(str(sized[1])), "PlanCost"))
 		if d.has("beats"):
 			var beats := UiKit.lbl(str(d["beats"]), UiKit.SECONDARY, UiKit.TEXT)
 			beats.name = "PlanBeats"
@@ -1510,9 +1641,9 @@ func _show_coach_box() -> void:
 	var tag_note := UiKit.vbox(UiKit.Space.SLIM)
 	tag_note.name = "TagNote"
 	var tag_rows: Array = []
-	for mark in ["Gain:", "Cost:"]:
+	for mark in ["Gain:", "Consequence:"]:
 		var row := UiKit.hbox(UiKit.Space.CLOSE)
-		row.name = "Tag" + mark.trim_suffix(":")
+		row.name = "TagGain" if mark == "Gain:" else "TagCost"  # node names keep "Cost"
 		var mk := UiKit.lbl(mark, UiKit.NOTE, UiKit.label_ink(), true)
 		mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		mk.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -1637,9 +1768,38 @@ func _show_coach_box() -> void:
 	# replace match-ups"): in three columns under the quarter just played, so
 	# no column stands half empty (director, 2026-10-10).
 	var mine := _roster_side(_my_side)
+	# The midfield pillar from another line (director, 2026-12-02: "Yes, move him in"):
+	# a forward or back on the ground who also plays midfield is offered, and the coach
+	# taps the midfielder who takes his spot ("You choose him"). The question shows
+	# only while the man picked is on the ground out of the midfield.
+	var swap_box := UiKit.vbox(0)
+	swap_box.name = "FocusSwap"
+	swap_box.visible = false
+	var mid_sync: Array = [Callable()]
+	var sync_swap := func(pid: String) -> void:
+		UiKit.clear(swap_box)
+		var from := str(_focus_player(pid).get("role", ""))
+		var on := pid != "" and _on_my_ground(pid) and ["FWD", "DEF"].has(from)
+		swap_box.visible = on
+		if not on:
+			calls["focus_mid_swap"] = ""
+			return
+		var pool := mine.filter(func(r): return _pillar_swap_ok(pid, str(r["id"])))
+		if not pool.any(func(r): return str(r["id"]) == str(calls["focus_mid_swap"])):
+			calls["focus_mid_swap"] = ""
+		var ask := "Who goes forward?" if from == "FWD" else "Who goes back?"
+		var who := _player_choice("FocusSwapPicker", "Nobody", pool, _in_the_game(pool, quick if quick > 0 else 3),
+				calls, "focus_mid_swap", ask, func(_id: String) -> void:
+					if (mid_sync[0] as Callable).is_valid():
+						(mid_sync[0] as Callable).call(str(calls["focus_mid"])))
+		swap_box.add_child(_call_block(ask, who))
 	for slot in MatchNotes.FOCUS_ORDER:
-		var fits := mine.filter(func(r): return (MatchSim.FOCUS_SLOT_ROLES[slot] as Array).has(
-				str(_focus_player(str(r["id"])).get("role", r.get("role", "")))))
+		var fits := mine.filter(func(r):
+			var live := _focus_player(str(r["id"]))
+			var role := str(live.get("role", r.get("role", "")))
+			if (MatchSim.FOCUS_SLOT_ROLES[slot] as Array).has(role):
+				return true
+			return slot == "focus_mid" and ["FWD", "DEF"].has(role) and Traits.plays(live, "MID"))
 		var note := UiKit.lbl("", UiKit.NOTE, UiKit.MUTED)
 		note.name = "FocusNote_" + slot
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1647,10 +1807,15 @@ func _show_coach_box() -> void:
 		var gc_rows := UiKit.vbox(UiKit.Space.SLIM)
 		gc_rows.name = "FocusGainCost_" + slot
 		var sync := func(id: String) -> void:
+			if slot == "focus_mid" and id != str(swap_box.get_meta("pillar", "")):
+				swap_box.set_meta("pillar", id)
+				sync_swap.call(id)
+			var swap := str(calls["focus_mid_swap"]) if slot == "focus_mid" else ""
 			note.text = _focus_note_text(slot, id)
 			# Gain / Cost below says what the pick does; the note stays only
-			# when the call waits (he is benched or out of the spot).
-			note.visible = _focus_waits(slot, id)
+			# when the call waits (he is benched or out of the spot, and no
+			# midfielder is named to swap with him).
+			note.visible = _focus_waits(slot, id, swap)
 			_gain_cost_rows(gc_rows, GateOdds.focus_texts(slot,
 					GameDB.player_display_name_by_id(id, "our player") if id != "" else ""), "Focus")
 		var text: Array = MatchNotes.FOCUS_SLOT_TEXT[slot]
@@ -1660,6 +1825,9 @@ func _show_coach_box() -> void:
 		sync.call(str(calls[slot]))
 		block.add_child(note)
 		block.add_child(gc_rows)
+		if slot == "focus_mid":
+			mid_sync[0] = sync
+			block.add_child(swap_box)
 		(rep if rep != v else col_a).add_child(block)
 
 	# Defensive set-up (director, 2026-11-03: Defensive forward and Loose
@@ -1725,7 +1893,7 @@ func _show_coach_box() -> void:
 	def_block.add_child(def_rows)
 	# From quarter time on: how your loose man and your forward on theirs are going.
 	var loose_now := str(sim.interceptor[_my_side])
-	if q > 1 and loose_now != "":
+	if q > 1 and loose_now != "" and _in_defence(sim, loose_now):
 		var tally := _say(MatchNotes.loose_tally_line(GameDB.player_display_name_by_id(loose_now, "Our loose man"),
 				maxi(0, sim.intercepts_since_call(_my_side))), UiKit.NOTE, UiKit.TEXT)
 		tally.name = "LooseTally"
@@ -1760,7 +1928,7 @@ func _show_coach_box() -> void:
 		var psim: MatchSim = GameState.pending_sim
 		var sized := GateOdds.pep_texts(key, psim.fire_up_contest(_my_side) if psim != null else MatchSim.PEP_FIRE_CONTEST)
 		pep_note.add_child(_plan_row("Gain:", _break_line(str(sized[0])), "PepGain"))
-		pep_note.add_child(_plan_row("Cost:", _break_line(str(sized[1])), "PepCost"))
+		pep_note.add_child(_plan_row("Consequence:", _break_line(str(sized[1])), "PepCost"))
 	# Four talks: a two-column grid of their full names, which fits a 360 phone
 	# and the PC column alike (one row of four ran off a phone).
 	var pep := _choice_grid("PepPicker", PEP_TALKS, calls, "pep", 2, sync_pep)
@@ -1803,6 +1971,7 @@ func _show_coach_box() -> void:
 		return {
 			"gameplan": str(calls["gameplan"]),
 			"focus_mid": str(calls["focus_mid"]),
+			"focus_mid_swap": str(calls["focus_mid_swap"]) if _pillar_swap_ok(str(calls["focus_mid"]), str(calls["focus_mid_swap"])) else "",
 			"focus_fwd": str(calls["focus_fwd"]),
 			"focus_def": str(calls["focus_def"]),
 			"tag_id": str(calls["tag_id"]),
@@ -1866,6 +2035,7 @@ const CALL_TITLES := {"plan": "Game plan", "pep": "Pep talk", "tag": "Tag",
 		"def": "Defensive set-up", "pt": "Play through", "sit": "Sit down with a player"}
 ## At half time the sit-down's row also holds the speech.
 const TALKS_TITLE := "Talks"
+## Row labels on the break that differ from the call sheet's title.
 const CALL_ROW_LABELS := {"pt": "Play through (forward, midfield, back)"}
 
 
@@ -2308,6 +2478,7 @@ static func _initial_name(full: String) -> String:
 	return full if parts.size() < 2 else "%s. %s" % [parts[0].left(1), parts[1]]
 
 
+## A name without its first word.
 static func _surname(full: String) -> String:
 	var parts := full.split(" ", false, 1)
 	return full if parts.size() < 2 else parts[1]
@@ -2591,6 +2762,8 @@ func _skip_note(q: int, wide: bool) -> Label:
 	return l
 
 
+## Opens a call's sheet over the break (a bottom sheet for the best players on
+## a phone) with a Done button in club colour, and puts it on the stack.
 func _open_break_sheet(node_name: String, title: String, parts: Array, home: Node) -> void:
 	# Best so far is a bottom sheet: the thumb's end of the screen, not floating.
 	# A PC's sits over the oval like the break under it, centred; a mouse has no thumb's end.
@@ -2689,6 +2862,7 @@ func _outline_link(b: Button) -> void:
 	b.add_theme_color_override("font_pressed_color", UiKit.TEXT)
 
 
+## Closes the top call sheet.
 func _close_top_break_sheet() -> void:
 	if _break_sheets.is_empty():
 		return
@@ -2697,6 +2871,7 @@ func _close_top_break_sheet() -> void:
 		(s["close"] as Callable).call()
 
 
+## Closes every call sheet.
 func _close_break_sheets() -> void:
 	while not _break_sheets.is_empty():
 		_close_top_break_sheet()
@@ -2804,6 +2979,7 @@ const _BREAK_LOWER := ["Our", "Their", "He", "With", "No", "Nobody", "Nothing", 
 		"Anyone", "The", "When"]
 
 
+## Note: its description sits above _BREAK_LOWER (F-040).
 static func _break_line(text: String) -> String:
 	var parts := text.replace("\n(", " (").split("\n", false)
 	for i in range(1, parts.size()):
@@ -2813,16 +2989,17 @@ static func _break_line(text: String) -> String:
 	return " · ".join(parts)
 
 
-## A "Gain:" / "Cost:" style row: the marker bold, the sentence beside it, both
+## A "Gain:" / "Consequence:" style row: the marker bold, the sentence beside it, both
 ## in full ink (the card-stakes pattern).
-## Fill `box` with a call's "Gain:" and "Cost:" rows ([gain, cost], unlabelled),
+## Fill `box` with a call's "Gain:" and "Consequence:" rows ([gain, cost], unlabelled),
 ## the plan's look: the label in the label ink, the line in body text.
 func _gain_cost_rows(box: Control, gc: Array, prefix: String) -> void:
 	UiKit.clear(box)
 	box.add_child(_plan_row("Gain:", _break_line(str(gc[0])), prefix + "Gain"))
-	box.add_child(_plan_row("Cost:", _break_line(str(gc[1])), prefix + "Cost"))
+	box.add_child(_plan_row("Consequence:", _break_line(str(gc[1])), prefix + "Cost"))
 
 
+## Note: its description sits above _gain_cost_rows, run into that function's doc (F-040).
 func _plan_row(mark: String, text: String, node_name: String, traits := false, size := UiKit.SECONDARY) -> Control:
 	var item := UiKit.hbox(UiKit.Space.CLOSE)
 	item.name = node_name
@@ -2902,10 +3079,12 @@ func _calls_record(kind: String) -> Control:
 	return v
 
 
+## A side's squad code in the pending match.
 func sim_squad_code(side: int) -> String:
 	return str((GameState.pending_sim.squads[side] as Squad).code)
 
 
+## A side's synergies with their effects, or "none".
 func _synergy_names(keys: Array) -> String:
 	var out: PackedStringArray = []
 	for k in keys:
@@ -3048,6 +3227,7 @@ func _opp_legs_reason() -> String:
 	return RivalRead.legs_reason(RivalRead.calls_of(sim, 1 - _my_side), RivalRead.calls_of(sim, _my_side))
 
 
+## The average energy of a side's midfielders and rucks on the ground.
 func _group_energy(side: int) -> float:
 	var total := 0.0
 	var n := 0
@@ -3061,6 +3241,8 @@ func _group_energy(side: int) -> float:
 # ---------------------------------------------------------------------------
 # Match moments
 # ---------------------------------------------------------------------------
+## Pauses for a match moment: a scene when vignettes are on and it has one,
+## else a card with the clock, title, facts, text and choices.
 func _show_moment() -> void:
 	_close_moment()
 	_pitch.pause()
@@ -3226,7 +3408,7 @@ func _show_bounce_moment(m: Dictionary) -> void:
 ## (GateOdds; "gain" and "cost" on the option), or its one line of words.
 func _moment_lines(to: Container, o: Dictionary) -> void:
 	if o.has("gain"):
-		# The break's look: "Gain:" and "Cost:" in the label ink, the line in body
+		# The break's look: "Gain:" and "Consequence:" in the label ink, the line in body
 		# text, at the card's small size so the men stay in view above it.
 		# Its two lines held tight together, one block under its button.
 		var pair := UiKit.vbox(0)
@@ -3243,6 +3425,7 @@ func _moment_lines(to: Container, o: Dictionary) -> void:
 	to.add_child(d)
 
 
+## Closes the moment, resolves the pick and plays on.
 func _on_moment_choice(i: int) -> void:
 	_close_moment()
 	var sim: MatchSim = GameState.pending_sim
@@ -3265,6 +3448,7 @@ func _call_heading(label: String) -> Label:
 	return l
 
 
+## Note: its description sits above _call_heading, run into that function's doc (F-040).
 func _call_block(label: String, control: Control) -> Control:
 	var v := UiKit.vbox(UiKit.Space.TIGHT if _pc_break else UiKit.Space.CLOSE)
 	v.add_child(_call_heading(label))
@@ -3499,6 +3683,7 @@ func _their_player(sim: MatchSim, id: String) -> Dictionary:
 	return {}
 
 
+## A player's display name by id.
 func _short_name(r: Dictionary) -> String:
 	return GameDB.player_display_name_by_id(str(r.get("id", "")), str(r.get("name", "Player")))
 
@@ -3571,6 +3756,7 @@ func _wash_col() -> Color:
 	return UiKit.team_wash() if _wash() == UiKit.AUTO_COLOUR else _wash()
 
 
+## Closes the player list sheet.
 func _close_sheet() -> void:
 	if _sheet_overlay != null and is_instance_valid(_sheet_overlay):
 		_sheet_overlay.queue_free()
@@ -3606,6 +3792,7 @@ func _can_play_midfield(sim: MatchSim, r: Dictionary) -> bool:
 	return sim.tag_target_ok(1 - _my_side, str(r["id"]))
 
 
+## Whether one of your players, on the ground or the bench, is listed as a midfielder.
 func _listed_midfielder(sim: MatchSim, r: Dictionary) -> bool:
 	var id := str(r["id"])
 	var p := sim._on_ground(1 - _my_side, id)
@@ -3616,6 +3803,7 @@ func _listed_midfielder(sim: MatchSim, r: Dictionary) -> bool:
 	return str(p.get("own_role", p.get("role", ""))) == "MID"
 
 
+## A side's players, best rated first.
 func _roster_side(side: int) -> Array:
 	var roster: Array = _res.get("roster", [[], []])
 	if roster.size() <= side:
@@ -3654,9 +3842,12 @@ func _show_break_stats(players_first := false) -> void:
 # A PC break is tight (the fullest one, GWS with both loose men, has 8 px to
 # spare and Best so far may be at most ~213 px tall), so the rows sit 4 px apart
 # there; a phone scrolls and has room for more.
+## Note: nothing reads it (F-039).
 const BEST_ROW_GAP_PC := 2
 
 
+## Best so far: a link to every player's stats and each side's three best by
+## match rating, yours first.
 func _best_so_far() -> Control:
 	var box := UiKit.vbox(UiKit.Space.TIGHT if _pc_break else VOTES_STEP)
 	box.name = "BestSoFar"
@@ -3697,6 +3888,7 @@ func _best_so_far() -> Control:
 	return box
 
 
+## A heading over its lines, or nothing when there are none.
 func _glance_section(v: VBoxContainer, title: String, node_name: String, lines: Array, traits := false) -> void:
 	if lines.is_empty():
 		return
@@ -3711,6 +3903,7 @@ func _glance_section(v: VBoxContainer, title: String, node_name: String, lines: 
 	v.add_child(box)
 
 
+## A heading over named players and their lines, or nothing when there are none.
 func _glance_people(v: VBoxContainer, title: String, node_name: String, people: Array) -> void:
 	if people.is_empty():
 		return
@@ -3726,6 +3919,7 @@ func _glance_people(v: VBoxContainer, title: String, node_name: String, people: 
 	v.add_child(box)
 
 
+## Closes the report sheet.
 func _close_report() -> void:
 	if _report_overlay != null and is_instance_valid(_report_overlay):
 		_report_overlay.queue_free()
@@ -3740,10 +3934,16 @@ func _current_plan(sim: MatchSim) -> String:
 	return plan if plan != "" else "balanced"
 
 
+## Starts the next quarter with your calls: applies them, shows them on the
+## setup line, clears the clock word and plays on.
 func _simulate_next_quarter(t: Dictionary) -> void:
 	_last_tactics = t.duplicate()
 	_apply_quarter_tactics(t)
-	_show_setup(t)
+	# The loose man as the sim has him now: one moved into the midfield at Start has
+	# already handed the job on (MatchSim._pillar_switch), while the calls still name him.
+	var shown := t.duplicate()
+	shown["interceptor_id"] = str(GameState.pending_sim.interceptor[_my_side])
+	_show_setup(shown)
 	_set_clock_word("")
 	GameState.pending_sim.begin_quarter()
 	_advance_segment()
@@ -3765,6 +3965,8 @@ func _advance_segment() -> void:
 	_sync_controls()
 
 
+## Sets both sides' calls and rotations for the quarter: yours from the break,
+## the rival's from its own coach.
 func _apply_quarter_tactics(t: Dictionary) -> void:
 	var sim: MatchSim = GameState.pending_sim
 	# A loose defender you picked yourself stays your call; one left as the
@@ -3798,6 +4000,7 @@ func _focus_player(id: String) -> Dictionary:
 	return {}
 
 
+## The player you play through and his job, in words.
 func _focus_text(id: String) -> String:
 	var p := _focus_player(id)
 	return MatchNotes.focus_role_text(GameDB.player_display_name_by_id(id, "our player"), str(p.get("role", "")))
@@ -3805,8 +4008,10 @@ func _focus_text(id: String) -> String:
 
 ## Under a Play through control: his job and what it does for him; the
 ## general description with nobody picked; that it waits while he is off the spot.
-func _focus_waits(slot: String, id: String) -> bool:
+func _focus_waits(slot: String, id: String, swap := "") -> bool:
 	if id == "":
+		return false
+	if slot == "focus_mid" and _pillar_swap_ok(id, swap):
 		return false
 	var sim: MatchSim = GameState.pending_sim
 	if sim == null:
@@ -3817,6 +4022,34 @@ func _focus_waits(slot: String, id: String) -> bool:
 	return true
 
 
+## Ours, on the ground or the bench, in the back line: who can play loose
+## (MatchSim.set_interceptor's own test).
+func _in_defence(sim: MatchSim, id: String) -> bool:
+	for p in (sim.squads[_my_side] as Squad).ground + (sim.squads[_my_side] as Squad).bench:
+		if str(p["id"]) == id:
+			return str(p.get("role", "")) == "DEF"
+	return false
+
+
+## On our ground now.
+func _on_my_ground(id: String) -> bool:
+	var sim: MatchSim = GameState.pending_sim
+	if sim == null:
+		return false
+	return not sim._on_ground(_my_side, id).is_empty()
+
+
+## The switch MatchSim._pillar_switch makes: the pillar on the ground up forward or
+## down back and able to play midfield, the other on the ground in the midfield, no ruck.
+func _pillar_swap_ok(pid: String, oid: String) -> bool:
+	if pid == "" or oid == "" or pid == oid or not _on_my_ground(pid) or not _on_my_ground(oid):
+		return false
+	var pillar := _focus_player(pid)
+	var other := _focus_player(oid)
+	return ["FWD", "DEF"].has(str(pillar.get("role", ""))) and Traits.plays(pillar, "MID") 			and str(other.get("role", "")) == "MID" and not Traits.plays(other, "RUCK")
+
+
+## The note under a Play through control for this player and slot.
 func _focus_note_text(slot: String, id: String) -> String:
 	if id == "":
 		return MatchNotes.focus_slot_note(slot, "", false, false)
@@ -3849,7 +4082,8 @@ func _show_setup(t: Dictionary) -> void:
 	if legacy != "":
 		bits.append(_focus_text(legacy))
 	var intercept_id := str(t.get("interceptor_id", ""))
-	if intercept_id != "":
+	var sim_loose = GameState.pending_sim
+	if intercept_id != "" and (sim_loose == null or _in_defence(sim_loose, intercept_id)):
 		bits.append(GameDB.player_display_name_by_id(intercept_id, "our defender") + " loose behind the ball")
 	if bool(t.get("spare_accountable", false)):
 		# Whoever is on him now: the named forward, or his stand-in if he's off.
@@ -3861,6 +4095,7 @@ func _show_setup(t: Dictionary) -> void:
 	_setup_line.visible = true
 
 
+## Copies the fixture's clubs, label and venue onto the result.
 func _stamp_match_meta() -> void:
 	_res["home"] = GameState.pending_match["home"]
 	_res["away"] = GameState.pending_match["away"]
@@ -3868,6 +4103,7 @@ func _stamp_match_meta() -> void:
 	_res["venue"] = str(GameState.pending_match.get("venue", ""))
 
 
+## Sends the events not yet played to the oval.
 func _append_new_events() -> void:
 	var all_events: Array = _res.get("events", [])
 	var new_events := all_events.slice(_event_cursor)
@@ -3916,6 +4152,8 @@ func _refresh_rings() -> void:
 		_pitch.set_rings([])
 
 
+## An event as it plays: the crowd first, then the rings, scoreboard, momentum,
+## live stats and feed lines; a goal flashes the score and may bring a close-up.
 func _on_event(ev: Dictionary) -> void:
 	var shown_usec := Time.get_ticks_usec()     # row 6.51: the crowd's gap is measured from here
 	# The crowd first, so the roar and the siren start on the tick, not after the
@@ -4030,6 +4268,7 @@ func _queue_broadcast(ev: Dictionary, event_index: int) -> void:
 
 
 
+## Opens a queued close-up over the oval, then plays on when it finishes.
 func _show_broadcast(kind: String, ev: Dictionary, snap: Dictionary) -> void:
 	if not _broadcast_pending or _finished:
 		_broadcast_pending = false
@@ -4054,6 +4293,7 @@ func _show_broadcast(kind: String, ev: Dictionary, snap: Dictionary) -> void:
 	vignette.finished.connect(_finish_broadcast)
 
 
+## Closes the close-up, then opens full time if it was waiting, or plays on.
 func _finish_broadcast() -> void:
 	if _broadcast_overlay != null and is_instance_valid(_broadcast_overlay):
 		var gone := _broadcast_overlay
@@ -4144,6 +4384,7 @@ func _flash_score(side: int) -> void:
 	tw.tween_property(l, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## Takes the score, quarter and minute from an event and repaints the scoreboard.
 func _update_scoreboard(ev: Dictionary) -> void:
 	if ev.has("goals") and ev.has("behinds"):
 		var g: Array = ev["goals"]
@@ -4174,6 +4415,7 @@ func _on_ends_changed(period: int) -> void:
 	_paint_scoreboard()
 
 
+## Paints both scores, the clock and the line saying who leads.
 func _paint_scoreboard() -> void:
 	if _score_home == null or _score_away == null:
 		return
@@ -4269,6 +4511,7 @@ func _clock_text(q: int, minute: int) -> String:
 	return "Q%d %d'" % [q, EraFootball.clock_minutes(into, GameState.season_year)]
 
 
+## Adds an event's feed line: a goal row, a break line or a play line with its clock.
 func _feed_add(ev: Dictionary) -> void:
 	var kind := str(ev.get("kind", ""))
 	if QUIET_KINDS.has(kind) and not bool(ev.get("substitute", false)):
@@ -4322,6 +4565,7 @@ func _say(text: String, fs: int, col: Color, bold := false, ids := []) -> Contro
 	return NameInk.label(text, _names_named(ids) if not ids.is_empty() else _names(), fs, col, bold)
 
 
+## Adds a line of text to the feed.
 func _feed_text(text: String, col: Color, strong: bool, node_name: String) -> void:
 	if _feed == null:
 		return
@@ -4335,6 +4579,7 @@ func _feed_text(text: String, col: Color, strong: bool, node_name: String) -> vo
 	_trim_feed()
 
 
+## Drops the oldest rows past the limit and scrolls to the newest line.
 func _trim_feed() -> void:
 	while _feed.get_child_count() > FEED_LIMIT:
 		var first := _feed.get_child(0)
@@ -4368,6 +4613,9 @@ func _hide_cut_rows() -> void:
 			(c as CanvasItem).modulate.a = 0.0 if cut else 1.0
 
 
+## The oval has run out of events: a moment, the break or extra time in your
+## match, else full time (after any close-up), with the ceremony or the
+## farewell first.
 func _on_finished() -> void:
 	# A quarter/final can be released in the same PitchView frame as a close-up
 	# candidate. Let the vignette finish before opening the next modal.
@@ -4489,6 +4737,7 @@ func _is_practice(m: Dictionary) -> bool:
 	return str(m.get("label", "")) == "Practice match"
 
 
+## Note: its description sits above _is_practice, run into that function's doc (F-040).
 func _farewell_for(match: Dictionary) -> Dictionary:
 	# Vignettes off (Settings) means no scene at all, this one included.
 	if GameState.season == null or GameState.my_club == "" or not GameState.vignettes_on():
@@ -4579,6 +4828,7 @@ func _show_fulltime(play_now := true, still := false) -> void:
 		_ft_pending = f
 
 
+## Plays full time's held motion, once.
 func _ft_play_pending() -> void:
 	if _ft_pending.is_empty():
 		return
@@ -4640,10 +4890,12 @@ func _ft_motion_facts() -> Dictionary:
 	return f
 
 
+## The full-time tabs, as key and label.
 func _ft_tab_list() -> Array:
 	return [["summary", "Summary"], ["stats", "Stats"]]
 
 
+## Draws the tab row and the chosen tab's page; Stats takes the screen.
 func _render_ft() -> void:
 	var v: VBoxContainer = _ft_box["body"]
 	UiKit.clear(v)
@@ -5016,9 +5268,13 @@ func _ft_summary(v: VBoxContainer) -> void:
 ## what the votes are (_votes_header). Club colour is the bar and the crest
 ## only, so a name can never pass for a button.
 const VOTES_BAR_W := 5.0        # the club's bar down its block
+## The crest's height.
 const VOTES_MARKER := 44.0      # the crest's height: about 32 px wide
+## The colour of the stat line under a name.
 const VOTES_SUB := Color("cfcabe")   # the stat line under a name: a step dimmer than the name
+## The gutter at the right of the votes.
 const VOTES_GUTTER := 8.0       # plus the row's 8 gap: 16 clear of the scrollbar and the card's edge; the score lines use it too
+## The spacing between blocks and rows.
 const VOTES_STEP := 12          # one spacing step between blocks and rows
 
 
@@ -5168,6 +5424,7 @@ func _ranked_row(p: Dictionary, votes: Dictionary, ink: Color) -> Control:
 	return wrap
 
 
+## The key stats: both clubs side by side, the larger figure in bold.
 func _key_stats_view(me: int) -> Control:
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.name = "KeyStats"
@@ -5207,12 +5464,18 @@ const SHEET_MAX_W := 4096.0
 ## The three columns of a PC stats page: the score (box score), the team numbers and, at
 ## full time, what the calls did. Each keeps its own width and shares what is left.
 const COL_SCORE_W := 400.0
+## The least width of the calls column.
 const COL_CALLS_W := 270.0
+## The score column's share of the spare width.
 const SCORE_SHARE := 1.0
+## The team numbers' share of the spare width.
 const TEAM_SHARE := 1.4
+## The calls column's share of the spare width.
 const CALLS_SHARE := 0.9
 
 
+## Lays out the box score, the team numbers and the calls: in columns on a PC,
+## stacked on a phone. Returns the box score.
 func _stats_page(host: VBoxContainer, live: bool, players_first: bool, calls: Control = null) -> BoxScore:
 	var bs := BoxScore.new()
 	var msv := MatchStatsView.new()
@@ -5263,6 +5526,7 @@ func _ft_stats(v: VBoxContainer) -> void:
 	_stats_page(box, false, false, _calls_view(0) if _interactive else null)
 
 
+## A centred cell of fixed width.
 func _qcell(text: String, w: int, col: Color, fs: int, bold := false) -> Label:
 	var l := UiKit.line(text, fs, col, bold)
 	l.custom_minimum_size = Vector2(w, 0)
@@ -5310,10 +5574,12 @@ func handle_back() -> bool:
 	return false
 
 
+## A hint line in the feed.
 func _feed_hint(text: String) -> void:
 	_feed_text(text, UiKit.MUTED, false, "Hint")
 
 
+## Queues a relayout on a resize; on leaving, pauses the oval and frees any farewell left on the root.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _pitch != null and is_inside_tree():
 		if not _reflow_queued:
@@ -5331,6 +5597,7 @@ func _notification(what: int) -> void:
 				(holder if holder is CanvasLayer else fv).queue_free()
 
 
+## Lays the screen out again for a new size, remaking the scoreboard.
 func _reflow() -> void:
 	_reflow_queued = false
 	if not is_inside_tree() or _pitch == null or _root == null or _body == null:

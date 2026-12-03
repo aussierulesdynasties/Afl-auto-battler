@@ -10,11 +10,13 @@ extends RefCounted
 ## triangles, seats_<colour>.bin a row-major 3x4 transform per seat, in the model's own metres.
 ## Seat legs drawn the same way (leg_tmpl.bin, legs_<colour>.bin) are part of the stand: nobody sits on them.
 
+## Where every ground's model folder lives.
 const DIR := "res://assets/grounds/"
 ## How far the fence stands outside the boundary line (Oval3D.FENCE).
 const FENCE := 6.0
 ## A model mesh bigger than SLICE_OVER triangles is cut into SLICES pieces round the bowl (slice_big_meshes).
 const SLICE_OVER := 200000
+## How many pieces a big mesh is cut into round the bowl.
 const SLICES := 32
 ## Grounds whose model is cut at a smaller size, and into how many pieces: [triangles over, pieces].
 ## The Gabba's 130,000-triangle bowl, drawn whole, cost more triangles than its 12 pieces cost draw
@@ -92,14 +94,19 @@ const FIT := {
 	# Barossa Park: the fence ellipse fitted to the grass edge traced on the 2026 mosaic (rms 0.31 m,
 	# tools/grounds/barossa/plan.py FENCE).
 	"barossa": [0.163, 0.467, 0.0, 72.716, 86.139, 65.766],
-	# The other first drafts (#1930) are built round their fence: centre at the origin (Summit
-	# 2 m off), floor 0. Jiangwan is a running-track stadium; its boundary was placed by judgement.
-	"sky": [0.0, 0.0, 0.0, -77.7, 81.66, 63.74],
+	# The other first drafts (#1930) are built round their fence: centre at the origin, floor 0.
+	# Jiangwan is a running-track stadium; its boundary was placed by judgement.
+	"sky": [0.67, -0.22, -0.05, -78.8, 83.35, 64.92],
 	"jiangwan": [0.0, 0.0, 0.0, 63.0, 84.0, 63.0],
-	"hands": [0.0, 0.0, 0.0, -61.7, 92.51, 78.09],
+	# Hands Oval and Summit Park: rebuilt round fences refitted to the grass edge traced on the 2026
+	# mosaic (tools/grounds/legacy/<slug>/measure/fence_line_enu.json). Hands: the largest ellipse inside
+	# its egg-shaped fence (fence_fourier on the measured grass edge), so the boundary never crosses the
+	# fence; the gap is 0-5.2 m, median 2.1 m.
+	"hands": [-1.04, 0.76, -0.05, -58.6, 92.68, 71.45],
 	# Blacktown: the ellipse closest to its traced fence curve (tools/grounds/blacktown, 2026-11-22).
 	"blacktown": [-4.86, -2.37, 0.0, 78.5, 85.15, 74.82],
-	"summit": [-1.9, 0.75, 0.0, -83.5, 86.34, 76.17],
+	# Summit Park (see Hands above): fit_fence's ellipse through the built fence, which is near an ellipse (0.29 m rms).
+	"summit": [-2.47, 1.71, -0.05, -73.9, 86.5, 72.17],
 	"macpoint": [0.0, 0.0, 0.0, 35.0, 85.0, 72.0],
 	# Adelaide Oval's model (#1856) exported for the game by tools/grounds/adelaide/export.py, and the
 	# Gabba's model (tools/grounds/gabba), measured the same way.
@@ -109,6 +116,9 @@ const FIT := {
 	# trace (qa/fit.py, 0.22 m rms), 169.4 x 139.0 m; this ellipse fits it to 0.45 m rms.
 	"mars": [-5.4, 5.43, 0.0, -58.1, 84.07, 69.23],
 }
+
+## The surrounds' models that are office blocks (their glass lights some windows at night).
+const WINDOWED := ["landmarks", "far_buildings"]
 
 ## The land round a model that ends at its own street (in the model's metres): the ring from
 ## `inner` (under the model's paving) out past the horizon, at `y` just under its street, so the
@@ -217,6 +227,11 @@ const SURROUNDS := {
 			"gums": "barossa_gums.glb", "far_land": "barossa_far.glb", "far": 16000.0},
 	"mcg": {"y": -0.03, "inner": 140.0, "colour": Color(0.45, 0.55, 0.27),
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			# gates.glb (tools/grounds/mcg/gates.py): the seven public gates, built to the 2022-26 photos
+			"models": ["gates.glb"], "open_parts": ["gate_paving", "gate_grass_bank", "gate_step"],
+			# The ring lies on the real land: gates.glb's plazas follow it too, from the walls out (the model's own
+			# flat plaza, hidden in BACKDROP_HIDES, was 1.2-2 m under the real concourse and 5 m over the land south-west)
+			"follow_land": true,
 			"outer": 1024.0},   # the background scene takes over from 1,024 m (reduce.py inner=1024)
 	# Marvel Stadium in Docklands: Victoria Harbour, the Southern Cross rail yards, the streets and towers
 	# round it from OpenStreetMap (tools/grounds/marvel/surrounds.py), and the Bolte Bridge's towers and
@@ -224,7 +239,12 @@ const SURROUNDS := {
 	"marvel": {"y": -0.03, "inner": 120.0, "colour": Color(0.42, 0.43, 0.43),
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
 			# gates.glb (tools/grounds/marvel/gates.py): the real gates, built to the 2019-26 photos
-			"models": ["bridges.glb", "landmarks.glb", "gates.glb"], "tint": Color(0.84, 0.84, 0.84),
+			# No `tint`: its 0.84 is in the map (surrounds.py MAP_GAIN), so the land is drawn as the backdrop's is (#2347)
+			# bridges_far.glb: the bridges and viaducts from the ring out to 1,650 m (tools/grounds/marvel/far_bridges.py, #2347)
+			# star.glb: the Melbourne Star wheel, built to photos and aerials (tools/grounds/marvel/star.py, #2347)
+			# far_buildings.glb: the background's misshapen buildings 1 to 1.65 km out, redrawn from their mapped outlines
+			# (tools/grounds/marvel/far_buildings.py, #2347)
+			"models": ["bridges.glb", "bridges_far.glb", "far_buildings.glb", "star.glb", "landmarks.glb", "gates.glb"],
 			"building_tint": Color.WHITE, "building_style": "towers",
 			# Round 12: the real land (terrain.bin, tools/grounds/marvel/land.py) right up to `inner`. The model's own
 			# pad follows the same land, from 0.9 m under the old street by the harbour to 4.4 m over it on the east.
@@ -327,6 +347,10 @@ const MATERIAL_FIX := {
 		# The front of each tier: Street View and a photo sphere on the ground show a pale concrete
 		# parapet over a thin dark ribbon, not the near-black band the texture paints.
 		"tier_fascia": {"albedo_color": Color(2.2, 2.2, 2.1)},
+		# PC GPU check against the 2022-26 photos (2026-11-30): the six light towers are painted white, they rendered
+		# grey; the stair towers are raw grey precast (Gates 4, 5, 7), they rendered near white.
+		"paint_white": {"albedo_color": Color(1.8, 1.8, 1.8)},
+		"fac_stair": {"albedo_color": Color(0.92, 0.88, 0.82)},
 	},
 	# Optus (2026-11-21, against Google Earth): the white PTFE roof is matte; built at roughness 0.6 it
 	# took the sky's blue from every angle. The bronze fins (tools/grounds/optus/bronze.py) carry the slate
@@ -368,9 +392,12 @@ const MATERIAL_FIX := {
 const PREGAME_VIEW := {
 	"adelaide": [163.4, 30.0, -91.8, 245.0, -8.0],
 	"mcg": [208.2, 56.3, 83.9, 305.0, -13.0],
+	# Stadium Square under the MARVEL STADIUM sign, at a fan's eye height (director's pick, 29 Nov 2026: Camera 1)
+	"marvel": [179.1, 5.1, -2.7, 250.7, 10.1],
 }
 
 
+## True when ground slug has a set pre-match camera view.
 static func has_pregame_view(slug: String) -> bool:
 	return PREGAME_VIEW.has(slug)
 
@@ -401,6 +428,10 @@ const ROOFS := {"marvel": {"shut": "roofshut", "open": "roofopen",
 ## (PC check of round 17b: lit by the key light through the roof they read tan with bright white trusses, where
 ## the 2019 roof-shut photo shows a dark charcoal underside with only the lamp banks bright).
 const ROOF_LAYER := 1 << 17
+## The visual layer of what stands outside a ground whose roof moves (ROOFS): its gates, the buildings, bridges and
+## land round it, its background scene. The lamps that light the bowl (a shut roof's, an open roof's rim lamps at
+## night) leave it out, and it keeps the day's sun, or a street's dim light at night (Oval3DTurf._outdoor).
+const OUTSIDE_LAYER := 1 << 16
 
 ## Models that carry their colours on the vertices (glTF COLOR_0) under a tiling detail texture.
 ## Godot's glTF reader keeps the colours but does not paint with them, so the loader turns that on.
@@ -411,11 +442,17 @@ const SEATS_NO_SHADOW := ["bellerive"]
 ## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
 ## A shader here is a path, loaded where a ground first uses it: as a preload it loaded
 ## at every launch, because the main menu's flat oval names this class (bug bash M-12).
+## Note: the first line above describes SEAT_FAR below; the other two describe this path and the two after it (F-036).
 const SEAT_FAR_SHADER := "res://scripts/ui/match/seat_far.gdshader"
+## The near seats' shader, for a ground in SEAT_FAR.
 const SEAT_NEAR_SHADER := "res://scripts/ui/match/seat_near.gdshader"
+## The surrounds' ground shader.
 const SURROUNDS_SHADER := "res://scripts/ui/match/surrounds_ground.gdshader"
+## Grounds whose seats turn into far rows between SEAT_FAR_FROM and SEAT_FAR_TO m.
 const SEAT_FAR := ["bellerive"]
+## Where (m) the seats start turning into far rows.
 const SEAT_FAR_FROM := 40.0
+## Where (m) only the far rows are left.
 const SEAT_FAR_TO := 70.0
 
 ## Each seat colour as the model paints it (the mean of its seat texture; sRGB).
@@ -447,7 +484,10 @@ const SEAT_COLOURS := {
 	"seat_mcg_sage": Color(0.50, 0.58, 0.56),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
-	"seat_marvel_mred": Color8(196, 28, 36), "seat_marvel_mwhite": Color8(232, 232, 228),
+	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
+	# roof shut, photos read red 1.2-1.4x the grey with green and blue at about half, saturation 0.65; 196,28,36 rendered
+	# 2.05x and 0.30 (PC check 29 Nov, archive round19/seat_red). This red renders as the photos read.
+	"seat_marvel_mred": Color8(134, 48, 47), "seat_marvel_mwhite": Color8(232, 232, 228),
 	# The front of the lower tier from the Members' round to the north: green (a photo sphere on the ground).
 	"seat_mcg_green": Color(0.46, 0.70, 0.58),
 	"seat_green": Color(0.314, 0.549, 0.455), "seat_teal": Color(0.384, 0.620, 0.541),
@@ -688,6 +728,8 @@ static func instantiate(slug: String, base := "") -> Node3D:
 	slice_big_meshes(root, SLICE_AT.get(slug, [SLICE_OVER, SLICES]))
 	var fit: Array = FIT.get(slug, [0.0, 0.0])
 	_add_seats(root, dir, Vector2(float(fit[0]), float(fit[1])))
+	_split_shell(root, slug)
+	var inside := root.get_child_count()
 	if ROOFS.has(slug):
 		for pre: String in ROOFS[slug].get("under", []):
 			for n in root.find_children(pre + "*", "VisualInstance3D", true, false):
@@ -704,7 +746,20 @@ static func instantiate(slug: String, base := "") -> Node3D:
 		for n: String in BACKDROP_HIDES.get(slug, []):   # the model's own ground, where the scene's takes over
 			for mi in root.find_children(n + "*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).visible = false
+	if ROOFS.has(slug):
+		var kids := root.get_children()
+		for i in range(inside, kids.size()):
+			_mark_outside(kids[i])
 	return root
+
+
+## `n` and everything under it stand outside the bowl (OUTSIDE_LAYER).
+static func _mark_outside(n: Node) -> void:
+	n.set_meta("outside", true)
+	if n is VisualInstance3D:
+		n.layers = (n.layers & ~1) | OUTSIDE_LAYER
+	for c in n.get_children():
+		_mark_outside(c)
 
 
 ## A ring of parkland round the model (SURROUNDS): grass with a broad mottle, unlit by
@@ -801,6 +856,9 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 		mm.disable_receive_shadows = true
 		mm.texture_repeat = false
 		mm.roughness = 1.0
+		# No specular sheen, as the backdrop's own near ground (_backdrop_materials): the two meet at `outer`, and a
+		# sheen on one side only drew the join as a ring from above (#2347).
+		mm.metallic_specular = 0.0
 		# `tint` brings the painted map to Google Earth's colours under the match light.
 		mm.albedo_color = s.get("tint", Color.WHITE)
 		var mat: Material = mm
@@ -865,6 +923,15 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 				for gi in extra.find_children("*", "GeometryInstance3D", true, false):
 					(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_matte_foliage(extra)
+				_sign_depth(extra)
+				# `open_parts`: a model's ground (the MCG's plazas, banks and steps in gates.glb) lies in the open and
+				# takes the sky's own light, as the ring does; on the stand shader the paving read 40 levels dark.
+				_open_ground(extra, s.get("open_parts", []))
+				# the city's office blocks light some windows at night (Oval3DTurf lit_windows); a gate, bridge or
+				# wheel has no offices behind its glass
+				if extra.name in WINDOWED:
+					for gi in extra.find_children("*", "GeometryInstance3D", true, false):
+						gi.set_meta("windows", true)
 				root.add_child(extra)
 		return
 	var noise := FastNoiseLite.new()
@@ -900,9 +967,11 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 ## Past `outer` the ring goes on this far (m) and this much lower (m), under the background scene's edge: the scene's
 ## ground was cut on the same circle in straight steps, and from the aerial orbit the sky showed through the slivers
 ## between (Marvel's harbour, 2026-11-27).
+## Note: the lines above, to "(or on it throughout, `follow`).", describe _ring_mesh() below; the last three describe this constant (F-035).
 const RING_SKIRT := [4.0, 0.6]
 
 
+## The ring mesh described above RING_SKIRT; with `land` its normals are worked out from the faces.
 static func _ring_mesh(radii: Callable, n: int, y: float, span: float,
 		relief := PackedFloat32Array(), land: GroundTerrain = null, inner := 0.0, follow := false,
 		skirt_from := INF) -> ArrayMesh:
@@ -1085,13 +1154,16 @@ const RINGS := [0.0, 250.0, 400.0, 600.0, 850.0, 1100.0]
 ## On real land: a ring every LAND_STEP m for the first 300 m (the data's own 5 m), 15 m to 900 m
 ## and 50 m past it; the ring banks from the model's street up to the real land over LAND_BANK m.
 const LAND_STEP := 5.0
+## How far (m) a ring on real land banks from the model's street up to the land.
 const LAND_BANK := 20.0
 
 
 ## Land with `relief`: RELIEF_SIDES spokes and a ring every RELIEF_RING m (twice that past 600 m) out to
 ## RELIEF_REACH, so the ground follows the land's rise and fall to within its grid (about 15 m at 600 m).
 const RELIEF_SIDES := 256
+## The gap (m) between rings on land with relief (twice this past 600 m).
 const RELIEF_RING := 10.0
+## How far out (m) the rings follow the relief.
 const RELIEF_REACH := 1100.0
 
 
@@ -1161,6 +1233,8 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 		if not blocks.has(key):
 			blocks[key] = []
 		blocks[key].append(i)
+	# One far crown mesh shared by every block.
+	var far_mesh: ArrayMesh = _canopy_far_mesh() if lod else null
 	for key: Vector2i in blocks:
 		var ids: Array = blocks[key]
 		var leaves := MultiMesh.new()
@@ -1172,6 +1246,17 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 		stems.transform_format = MultiMesh.TRANSFORM_3D
 		stems.mesh = trunk
 		stems.instance_count = ids.size()
+		# A ground whose trees fill Google Earth's canopy crown by crown (Bellerive: 13,000) draws a block
+		# whose middle is past TREE_NEAR m in one ball a crown and no trunks, about a sixth of the triangles.
+		# Each far crown is set with its near one: a MultiMesh's buffer reads back empty without a GPU
+		# (headless tests), so it is never copied.
+		var far: MultiMesh = null
+		if lod:
+			far = MultiMesh.new()
+			far.transform_format = MultiMesh.TRANSFORM_3D
+			far.use_colors = true
+			far.mesh = far_mesh
+			far.instance_count = ids.size()
 		for j in ids.size():
 			var i: int = ids[j]
 			var h: float = buf[i + 2 + o]
@@ -1184,14 +1269,16 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 			var crown := h - r * (0.75 if gum else 1.1)
 			var squash := 0.7 if gum else 0.85
 			var shade: float = buf[i + 4 + o]
+			var leaf_xf := Transform3D()
+			var leaf_rgb := Color.WHITE
 			if shade >= 2.0:
 				# A pine or cypress (shade 2 and up, from a ground's measured canopy heights): one tall dark
 				# column from low on the trunk to the top, not a ball on a stick.
 				shade -= 2.0
 				var half := h * 0.42
 				crown = h - half * 0.95
-				leaves.set_instance_transform(j, Transform3D(turn.scaled(Vector3(r, half, r)), at + Vector3(0, crown, 0)))
-				leaves.set_instance_color(j, Color(0.62, 0.72, 0.62) * (0.85 + 0.3 * fposmod(shade * 7.3, 1.0)))
+				leaf_xf = Transform3D(turn.scaled(Vector3(r, half, r)), at + Vector3(0, crown, 0))
+				leaf_rgb = Color(0.62, 0.72, 0.62) * (0.85 + 0.3 * fposmod(shade * 7.3, 1.0))
 			else:
 				var half := r * squash
 				# A tree listed more than four times as tall as its crown is wide (Harbour Esplanade's
@@ -1202,20 +1289,17 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 				if deep:
 					half = maxf(half, 0.5 * (h - clampf(0.25 * h, 2.0, 4.0)))
 					crown = h - half
-				leaves.set_instance_transform(j, Transform3D(turn.scaled(Vector3(r, half, r)), at + Vector3(0, crown, 0)))
+				leaf_xf = Transform3D(turn.scaled(Vector3(r, half, r)), at + Vector3(0, crown, 0))
 				# Eucalypt grey-green to elm green, a little lighter or darker tree to tree.
-				leaves.set_instance_color(j, Color(0.92, 0.95, 0.9).lerp(Color(1.1, 1.08, 0.95), shade) * (0.85 + 0.3 * fposmod(shade * 7.3, 1.0)))
+				leaf_rgb = Color(0.92, 0.95, 0.9).lerp(Color(1.1, 1.08, 0.95), shade) * (0.85 + 0.3 * fposmod(shade * 7.3, 1.0))
+			leaves.set_instance_transform(j, leaf_xf)
+			leaves.set_instance_color(j, leaf_rgb)
+			if far != null:
+				far.set_instance_transform(j, leaf_xf)
+				far.set_instance_color(j, leaf_rgb)
 			stems.set_instance_transform(j, Transform3D(Basis().scaled(Vector3(h, crown, h)), at + Vector3(0, crown * 0.5, 0)))
 		var sets := [[leaves, leaf, "Trees", 0.0, 0.0], [stems, bark, "Trunks", 0.0, 0.0]]
 		if lod:
-			# A ground whose trees fill Google Earth's canopy crown by crown (Bellerive: 13,000) draws a block
-			# whose middle is past TREE_NEAR m in one ball a crown and no trunks, about a sixth of the triangles.
-			var far := MultiMesh.new()
-			far.transform_format = MultiMesh.TRANSFORM_3D
-			far.use_colors = true
-			far.mesh = _canopy_far_mesh()
-			far.instance_count = ids.size()
-			far.buffer = leaves.buffer
 			sets = [[leaves, leaf, "Trees", 0.0, TREE_NEAR], [stems, bark, "Trunks", 0.0, TREE_NEAR],
 					[far, leaf, "TreesFar", TREE_NEAR, 0.0]]
 		for tree_set: Array in sets:
@@ -1387,6 +1471,7 @@ static func _add_buildings(root: Node3D, buf: PackedFloat32Array, y0: float, wal
 	_add_geo(root, near_plain, "BuildingsNearPlain", tint, "facade_plain").visible = false
 
 
+## An empty set of triangles to build in: vertices, normals and colours.
 static func _geo() -> Dictionary:
 	return {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()}
 
@@ -1403,6 +1488,7 @@ static func _tri(g: Dictionary, a: Vector3, b: Vector3, c: Vector3, nrm: Vector3
 		g["c"].append(col)
 
 
+## Adds the four-sided face a, b, c, d to g as two triangles facing nrm, in colour col.
 static func _quad(g: Dictionary, a: Vector3, b: Vector3, c: Vector3, d: Vector3, nrm: Vector3, col: Color) -> void:
 	_tri(g, a, b, c, nrm, col)
 	_tri(g, a, c, d, nrm, col)
@@ -1416,6 +1502,8 @@ static func _outward(foot: PackedVector2Array) -> float:
 	return 1.0 if ccw > 0.0 else -1.0
 
 
+## Adds a plain block to g: walls round foot from y up h metres (shaded a little by which way they face) and a flat
+## roof on top.
 static func _plain_building(g: Dictionary, foot: PackedVector2Array, y: float, h: float, wall: Color,
 		roof: Color) -> void:
 	var n := foot.size()
@@ -1432,11 +1520,17 @@ static func _plain_building(g: Dictionary, foot: PackedVector2Array, y: float, h
 				Vector3(foot[tri[k + 2]].x, y + h, foot[tri[k + 2]].y), Vector3.UP, roof)
 
 
+## A storey's height (m).
 const FLOOR_H := 3.3      # a storey
+## The wall (m) under each window band.
 const SILL := 1.0         # wall below each window band
+## How deep (m) the glass sits behind the wall.
 const RECESS := 0.35      # how deep the glass sits behind the wall
+## The wall (m) kept at each end of a window band.
 const PIER := 0.9         # wall kept at each end of a wall's window band
+## The windows' glass colour.
 const GLASS := Color(0.2, 0.24, 0.29)
+## The window frames' colour.
 const MULLION := Color(0.3, 0.31, 0.33)
 
 
@@ -1514,6 +1608,7 @@ static func _facade(g: Dictionary, foot: PackedVector2Array, y: float, h: float,
 				Vector3(foot[tri[k + 2]].x, y + h, foot[tri[k + 2]].y), Vector3.UP, roof)
 
 
+## Adds only the walls of a plain block to g, as _plain_building does.
 static func _plain_walls(g: Dictionary, foot: PackedVector2Array, y: float, h: float, wall: Color) -> void:
 	var sgn := _outward(foot)
 	for k in foot.size():
@@ -1524,6 +1619,7 @@ static func _plain_walls(g: Dictionary, foot: PackedVector2Array, y: float, h: f
 				out, wall * (0.92 + 0.08 * absf(out.x)))
 
 
+## The footprint's area, square metres.
 static func _area(foot: PackedVector2Array) -> float:
 	var s := 0.0
 	for k in foot.size():
@@ -1588,6 +1684,8 @@ static func _rect_hip_roof(g: Dictionary, rect: Dictionary, z_eave: float, z_rid
 	_tri(g, E.call(c01), E.call(c00), Rg.call(p0), nside.call(-u), col * 0.96)
 
 
+## Adds g's triangles to root as one mesh named name, in vertex colours tinted by tint, unshadowed and lit as the
+## open ground, with meta set when given. An empty g gives an empty node, not added.
 static func _add_geo(root: Node3D, g: Dictionary, name: String, tint: Color, meta: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = name
@@ -1636,10 +1734,13 @@ static func _front(v: PackedVector3Array, nrm: PackedVector3Array, col: PackedCo
 ## HOUSE_DETAIL_R of the ground windows stood on the walls as frames with a dark pane, modelled, so the
 ## houses read as houses from the stands' upper rows and the blimp. Past that a window is under a pixel.
 const HOUSE_EAVE := 0.45
+## How far (m) from the ground houses get their windows modelled.
 const HOUSE_DETAIL_R := 450.0
 ## house_detail.bin flags (tools/grounds/bellerive/houses_traced.py).
 const HOUSE_WINDOWS := 1
+## The flag for a flat roof's parapet.
 const HOUSE_PARAPET := 2
+## The flag for solar panels on the roof.
 const HOUSE_SOLAR := 4
 
 
@@ -1842,6 +1943,8 @@ static func _solar_panels(foot: PackedVector2Array, top: float, pitch: int, v: P
 			_front(v, nrm, col, p00, p11, p01, n, panel)
 
 
+## Adds a hipped roof over foot at the eave's height: its ridge along the footprint's longest edge, every edge
+## sloping up to it.
 static func _hip_roof(foot: PackedVector2Array, eave: float, roof: Color, v: PackedVector3Array,
 		nrm: PackedVector3Array, col: PackedColorArray) -> void:
 	var c := Vector2.ZERO
@@ -1900,6 +2003,7 @@ static func _hip_roof(foot: PackedVector2Array, eave: float, roof: Color, v: Pac
 ## OPEN_ID0): Marvel's is MPavilion 2015, whose petals are white translucent fibreglass on white stalks (the architects'
 ## and Dezeen's photographs, 2015), drawn off-white so it is not read as a lit sheet.
 const OPEN_STRUCTURE_ID := 90000
+## The open structures' off-white.
 const OPEN_STRUCTURE_COLOUR := Color8(226, 228, 224)
 
 
@@ -2053,12 +2157,22 @@ static func _tower_shader() -> Shader:
 	return _tower_sh
 
 
+## The towers' shader code (see _tower_shader).
 const TOWER_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
 uniform vec4 tint : source_color = vec4(1.0);
+// After dark (Oval3DTurf sets it, 0 by day .. 1 at night): a share of the windows lit, warm and cool white.
+global uniform float oval_night;
+const float WINDOW_GLOW = 0.55;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+// dusk (pc14): a few offices on, each fully lit and most of them warm; by night 38%, warm and cool white
+vec3 lit_window(vec2 c) {
+	float on = step(1.0 - 0.38 * min(oval_night * 1.6, 1.0), hash(c + vec2(3.1, 7.7)));
+	return on * sqrt(oval_night) * mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(mix(1.0, 0.55, oval_night * oval_night), hash(c + vec2(1.7, 0.3))));
+}
 
 void fragment() {
 	// The palette is written as sRGB colours (Color8); vertex colours reach the shader unconverted, so
@@ -2086,6 +2200,10 @@ void fragment() {
 		// the far city's glass towers lost the sky in them and read as near-black slabs (the horizon's orbit, 2026-11-27).
 		ROUGHNESS = mix(0.42, mix(0.3, 0.8, frame), fade);
 		SPECULAR = 0.6;
+		if (oval_night > 0.0) {
+			float wall = 1.0 - smoothstep(0.3, 0.7, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));   // walls, not roofs
+			EMISSION = mix(vec3(0.09, 0.08, 0.06) * oval_night, lit_window(floor(cell)) * (1.0 - frame), fade) * WINDOW_GLOW * wall;
+		}
 	} else {
 		vec2 cell = vec2(UV.x / 3.0, UV.y / 3.4);
 		vec2 f = fract(cell);
@@ -2098,6 +2216,10 @@ void fragment() {
 		vec3 avg = mix(base, vec3(0.06, 0.08, 0.1), 0.36);
 		ALBEDO = mix(avg, detail, fade);
 		ROUGHNESS = 0.9;
+		if (oval_night > 0.0) {
+			float wall = 1.0 - smoothstep(0.3, 0.7, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));   // walls, not roofs
+			EMISSION = mix(vec3(0.05, 0.045, 0.035) * oval_night, lit_window(floor(cell)) * win * 0.55, fade) * WINDOW_GLOW * wall;
+		}
 	}
 }
 """
@@ -2188,6 +2310,7 @@ static func _gum_canopy_mesh() -> ArrayMesh:
 	return mesh
 
 
+## A tree's canopy: three lumpy lobes of a sphere, unit size.
 static func _canopy_mesh() -> ArrayMesh:
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
@@ -2246,10 +2369,152 @@ static func slice_big_meshes(root: Node, at := [SLICE_OVER, SLICES]) -> void:
 		mi.queue_free()
 
 
+## A roofed ground's outer walls, in a mesh of their own that stands outside the bowl (OUTSIDE_LAYER): the rim lamps
+## of an open roof hang under its edge and shine into the bowl, so they light none of the facade round the concourses,
+## which takes the street's light as the gates and the buildings do (PC check pc12: Marvel's whole outer shell lit
+## cream-white at night from the air, as bright as the bowl). `mesh`: the model's mesh holding them; a face is the
+## shell's when it stands more than `from` metres from the middle of the field and looks outward, when it stands behind
+## and below the back row of seats (SHELL_BEHIND metres behind it, by bearing: under the stands), or when it looks up
+## from beyond the edge of the fixed roof (`roof`, its outline by bearing): the concourse decks and podium roofs. Marvel's outer walls are
+## two-sided with their normals turned in (an in-game check of 1 Dec: hiding the split-off faces left them standing), so
+## their way can't be read: `walls` names the materials found only on the outer walls (none within 98 m of the middle,
+## counted on the loaded model), and all their faces go to the shell. Not `upperwall`, `bowlband` or `bowlglass`: they
+## are the bands and glass inside the bowl between the top tier and the roof (facing the field, seen from the stands
+## camera), which took the outside's sun under the shut roof and lost the rim lamps (PC check pc13), nor what stands
+## behind the back row but above it, which caught the same bands. Those two are single sheets seen from both sides (the
+## glass and its band face the field from inside and the street from outside: pc13 and the cloud check after it), so
+## they are drawn twice (`both`): lit by the lamps from inside the bowl and by the street from outside.
+const SHELL := {"marvel": {"mesh": "merged", "from": 95.0, "roof": "slab_roof",
+		"walls": ["white", "base", "bluepanel", "podiumpanel", "slate", "curtain",
+				"fcglass", "shopglass", "officeglass", "paleglass", "lobbydark", "tank", "gutter"],
+		"both": ["bowlband", "bowlglass"]}}
+## How far a face must look outward to count as the shell's.
+const SHELL_OUTWARD := 0.35
+## How many bearings the roof's reach and the back rows are kept by.
+const SHELL_BINS := 72
+## How far (m) behind the back row of seats a face must stand to be under the stands.
+const SHELL_BEHIND := 3.0
+
+
+## Moves the outer shell's faces (by SHELL's rules for ground slug) out of the model's mesh into a mesh of their
+## own outside the bowl. Does nothing for a ground not in SHELL.
+static func _split_shell(root: Node3D, slug: String) -> void:
+	if not SHELL.has(slug):
+		return
+	var from := float(SHELL[slug]["from"])
+	# the fixed roof's reach by bearing (0 where it has none: there only outward faces count)
+	var reach := PackedFloat32Array()
+	reach.resize(SHELL_BINS)
+	reach.fill(1e9)
+	for rm: MeshInstance3D in root.find_children(str(SHELL[slug].get("roof", "")) + "*", "MeshInstance3D", true, false):
+		if rm.mesh == null:
+			continue
+		var rx := root.transform * _to_root(root, rm)
+		for si in range(rm.mesh.get_surface_count()):
+			for v: Vector3 in rm.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				var w := rx * v
+				var b := int(fposmod(atan2(w.z, w.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
+				var d := Vector2(w.x, w.z).length()
+				reach[b] = d if reach[b] > 1e8 else maxf(reach[b], d)
+	# the back row of seats by bearing, and its height (the seats' instances, _add_seats)
+	var rows := PackedFloat32Array()
+	rows.resize(SHELL_BINS)
+	rows.fill(1e9)
+	var rows_y := PackedFloat32Array()
+	rows_y.resize(SHELL_BINS)
+	for mm: MultiMeshInstance3D in root.find_children("*", "MultiMeshInstance3D", true, false):
+		if mm.multimesh == null:
+			continue
+		var mx := root.transform * _to_root(root, mm)
+		for i in range(mm.multimesh.instance_count):
+			var w := mx * mm.multimesh.get_instance_transform(i).origin
+			var b := int(fposmod(atan2(w.z, w.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
+			var d := Vector2(w.x, w.z).length()
+			if rows[b] > 1e8 or d > rows[b]:
+				rows[b] = d
+				rows_y[b] = w.y
+	for mi: MeshInstance3D in root.find_children(str(SHELL[slug]["mesh"]) + "*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.has_meta("outside"):
+			continue
+		var xf := root.transform * _to_root(root, mi)   # the field's frame (fit_transform)
+		var walls := PackedByteArray()
+		walls.resize(mi.mesh.get_surface_count())
+		for si in range(walls.size()):
+			var sm := mi.get_active_material(si)
+			walls[si] = 0
+			if sm != null and sm.resource_name in SHELL[slug].get("walls", []):
+				walls[si] = 1
+			elif sm != null and sm.resource_name in SHELL[slug].get("both", []):
+				walls[si] = 2
+		var side := func(arr: Array, t: int, si: int) -> int:
+			if walls[si] == 1:
+				return 1
+			if walls[si] == 2:
+				return 2
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ns = arr[Mesh.ARRAY_NORMAL]
+			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var c: Vector3 = xf * ((vs[ix[t]] + vs[ix[t + 1]] + vs[ix[t + 2]]) / 3.0)
+			var r := Vector2(c.x, c.z)
+			if r.length() < from:
+				return 0
+			var b := int(fposmod(atan2(c.z, c.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
+			if r.length() > rows[b] + SHELL_BEHIND and c.y < rows_y[b] - 1.0:
+				return 1   # behind and below the back row: under the stands, out of the bowl
+			var n: Vector3
+			if ns != null and (ns as PackedVector3Array).size() == vs.size():
+				n = ns[ix[t]] + ns[ix[t + 1]] + ns[ix[t + 2]]
+			else:
+				n = (vs[ix[t + 2]] - vs[ix[t]]).cross(vs[ix[t + 1]] - vs[ix[t]])
+			n = (xf.basis * n).normalized()
+			if n.dot(Vector3(r.x, 0.0, r.y).normalized()) > SHELL_OUTWARD:
+				return 1
+			return 1 if absf(n.y) > 0.5 and r.length() > reach[b] + 2.0 else 0   # either way: some decks face down in the model
+		var pieces := _slices(mi.mesh, mi, 3, side)
+		if (pieces[1] as ArrayMesh).get_surface_count() == 0:
+			continue
+		# a band seen from both sides goes in both: the bowl's copy drawn only from inside, the shell's from outside
+		var faces := {}
+		var two: ArrayMesh = pieces[2]
+		for si in range(two.get_surface_count()):
+			for k in [0, 1]:
+				var am: ArrayMesh = pieces[k]
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, two.surface_get_arrays(si))
+				am.surface_set_material(am.get_surface_count() - 1, two.surface_get_material(si))
+			if two.surface_get_material(si) != null:
+				faces[two.surface_get_material(si).resource_name] = true
+		var shell := MeshInstance3D.new()
+		shell.name = str(mi.name) + "_shell"
+		shell.mesh = pieces[1]
+		shell.transform = mi.transform
+		shell.material_override = mi.material_override
+		shell.cast_shadow = mi.cast_shadow
+		shell.set_meta("outside", true)
+		shell.set_meta("faces", faces.keys().reduce(func(d: Dictionary, n) -> Dictionary: d[n] = 2; return d, {}))
+		mi.set_meta("faces", faces.keys().reduce(func(d: Dictionary, n) -> Dictionary: d[n] = 1; return d, {}))
+		shell.layers = (shell.layers & ~1) | OUTSIDE_LAYER
+		mi.get_parent().add_child(shell)
+		mi.mesh = pieces[0]
+		for i in range(mi.get_surface_override_material_count()):
+			mi.set_surface_override_material(i, null)   # each piece's surfaces carry their own (_slices)
+
+
+## `n`'s transform from `root` (the two not yet in a tree).
+static func _to_root(root: Node, n: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var p: Node = n
+	while p != null and p != root:
+		if p is Node3D:
+			t = (p as Node3D).transform * t
+		p = p.get_parent()
+	return t
+
+
 ## The mesh's triangles sorted into SLICES meshes by the bearing of each triangle's first corner
 ## from the middle of the mesh's box; each piece keeps only the corners it uses. With `src_mi`, each
-## surface keeps that instance's override (MATERIAL_FIX), not only the mesh's own material.
-static func _slices(mesh: Mesh, src_mi: MeshInstance3D = null, count := SLICES) -> Array:
+## surface keeps that instance's override (MATERIAL_FIX), not only the mesh's own material. With `bin`
+## (surface arrays, the triangle's first index, the surface -> piece), the pieces are its, empty ones kept in their places.
+static func _slices(mesh: Mesh, src_mi: MeshInstance3D = null, count := SLICES, bin := Callable()) -> Array:
 	var mid := mesh.get_aabb().get_center()
 	var meshes := []
 	for k in range(count):
@@ -2265,9 +2530,11 @@ static func _slices(mesh: Mesh, src_mi: MeshInstance3D = null, count := SLICES) 
 		var per := []
 		for k in range(count):
 			per.append(PackedInt32Array())
+		arr[Mesh.ARRAY_INDEX] = idx
 		for t in range(0, idx.size() - 2, 3):
 			var v := verts[idx[t]]
-			var k := int(fposmod(atan2(v.z - mid.z, v.x - mid.x), TAU) / TAU * count) % count
+			var k := int(bin.call(arr, t, si)) if bin.is_valid() else \
+					int(fposmod(atan2(v.z - mid.z, v.x - mid.x), TAU) / TAU * count) % count
 			per[k].append(idx[t])
 			per[k].append(idx[t + 1])
 			per[k].append(idx[t + 2])
@@ -2303,6 +2570,8 @@ static func _slices(mesh: Mesh, src_mi: MeshInstance3D = null, count := SLICES) 
 			var am: ArrayMesh = meshes[k]
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 			am.surface_set_material(am.get_surface_count() - 1, mat)
+	if bin.is_valid():
+		return meshes
 	return meshes.filter(func(m: ArrayMesh) -> bool: return m.get_surface_count() > 0)
 
 
@@ -2328,11 +2597,19 @@ static func set_roof(root: Node, slug: String, shut: bool) -> void:
 			n.visible = not shut
 	# Under the shut roof no sun reaches the ground: the roof's lights light it evenly, so nothing of
 	# the stadium throws a sun shadow on the field or the stands. Open, its shadows come back.
+	stadium_shadows(root, not shut)
+
+
+## Does the stadium on `root` throw shadows? Off under lamps that ring the bowl (a shut roof's, or an open roof's rim
+## lamps at night): lit from every side, no stand or roof shades the field. On, as built, under the sun.
+static func stadium_shadows(root: Node, on: bool) -> void:
 	for n in root.find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D
+		if g.has_meta("outside"):
+			continue
 		if not g.has_meta("roof_cast"):
 			g.set_meta("roof_cast", g.cast_shadow)
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if shut else g.get_meta("roof_cast")
+		g.cast_shadow = g.get_meta("roof_cast") if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Is ground `slug`'s roof shut on `root`?
@@ -2377,26 +2654,33 @@ const HORIZON_RANGE := [66000.0, 60000.0, 0.4]
 const BACKDROP_HAZE_CURVE := 0.8
 
 
+## How far (m) the camera sees at ground slug: HORIZON_RANGE's with a horizon, otherwise the ground's own or
+## BACKDROP_FAR.
 static func backdrop_far(slug: String, base := "") -> float:
 	if has_horizon(slug, base):
 		return HORIZON_RANGE[0]
 	return float(BACKDROP_RANGE[slug][0]) if BACKDROP_RANGE.has(slug) else float(BACKDROP_FAR_AT.get(slug, BACKDROP_FAR))
 
 
+## Where (m) the haze has taken everything at ground slug: HORIZON_RANGE's with a horizon, otherwise the ground's
+## own or default_to.
 static func backdrop_haze(slug: String, default_to: float, base := "") -> float:
 	if has_horizon(slug, base):
 		return HORIZON_RANGE[1]
 	return float(BACKDROP_RANGE[slug][1]) if BACKDROP_RANGE.has(slug) else default_to
 
 
+## The depth haze's curve at ground slug.
 static func backdrop_haze_curve(slug: String, base := "") -> float:
 	return HORIZON_RANGE[2] if has_horizon(slug, base) else BACKDROP_HAZE_CURVE
 
 
+## The path of ground slug's horizon model.
 static func horizon_path(slug: String, base := "") -> String:
 	return (base if base != "" else DIR + slug + "/") + slug + "_horizon.glb"
 
 
+## True when ground slug has a horizon model.
 static func has_horizon(slug: String, base := "") -> bool:
 	var p := horizon_path(slug, base)
 	return ResourceLoader.exists(p) or FileAccess.file_exists(p)
@@ -2441,14 +2725,16 @@ static func backdrop(slug: String, base := "") -> Node3D:
 const BACKDROP_HIDES := {"adelaide": ["ao_ground"], "barossa": ["concourse"], "sky": ["concourse"],
 	"jiangwan": ["concourse"], "hands": ["concourse"], "blacktown": ["concourse_far"], "summit": ["concourse"],
 	"macpoint": ["concourse"], "waca": ["land", "road", "brick"], "bruce": ["g_ground"], "north_hobart": ["ground"],
-	"traeger": ["ground_dirt"]}
+	"traeger": ["ground_dirt"], "mcg": ["plaza"]}
 
 ## The backdrop's parts a horizon draws instead (tools/grounds/backdrop/horizon): the Blender scene's far terrain.
 const HORIZON_REPLACES := ["bg_far_terrain"]
 
 ## Paths, loaded where used (see SEAT_FAR_SHADER).
 const BACKDROP_SHADER := "res://scripts/ui/match/oval3d_backdrop.gdshader"
+## The backdrop's leaves' shader.
 const BACKDROP_LEAF_SHADER := "res://scripts/ui/match/oval3d_backdrop_leaf.gdshader"
+## The backdrop's terrain shader.
 const TERRAIN_SHADER := "res://scripts/ui/match/oval3d_terrain.gdshader"
 
 
@@ -2547,6 +2833,7 @@ static func _backdrop_materials(model: Node, plain := "") -> void:
 					mat.albedo_color = Color(0.5, 0.6, 0.4)
 
 
+## True when ground slug has backdrop files.
 static func has_backdrop(slug: String, base := "") -> bool:
 	return not files(slug + "_backdrop", base if base != "" else DIR + slug + "/").is_empty()
 
@@ -2587,6 +2874,7 @@ static func seat_points(slug: String, base := "") -> PackedVector3Array:
 	return pts
 
 
+## A seat (or leg) mesh from the float32 triangles in the file at path.
 static func _seat_mesh(path: String) -> Mesh:
 	var tmpl := FileAccess.get_file_as_bytes(path).to_float32_array()
 	var st := SurfaceTool.new()
@@ -2610,6 +2898,8 @@ static func _is_sheet(seat: Mesh) -> bool:
 	return area > 0.0 and sum.length() > 0.3 * area
 
 
+## Adds the folder's seats to root: each colour's seats drawn as its template many times (its own template when
+## there is one; far rows too at a SEAT_FAR ground), then the legs the same way.
 static func _add_seats(root: Node3D, dir: String, mid: Vector2) -> void:
 	var shared: Mesh = null
 	if FileAccess.file_exists(dir + "seat_tmpl.bin"):
@@ -2710,6 +3000,8 @@ static func _seat_far_mesh() -> Mesh:
 	return st.commit()
 
 
+## The far rows' material for a seat colour: a small painted tile of the seat, the gap between seats and the
+## row's edge, faded in between SEAT_FAR_FROM and SEAT_FAR_TO.
 static func _seat_far_material(colour: String) -> ShaderMaterial:
 	var c: Color = SEAT_COLOURS.get(colour, Color.GRAY)
 	var tread := Color8(198, 200, 198)       # the stepped rows' concrete (tools/grounds/bellerive/model/paint.py)
@@ -2738,6 +3030,7 @@ static func _seat_far_material(colour: String) -> ShaderMaterial:
 
 ## MATERIAL_FIX: each named material on `model` gets its own copy with the listed values.
 ## One PARTS entry: its mesh added to the model, the nodes it replaces taken out.
+## Note: the first line above describes _fix_materials() below; the second is this function's (F-036).
 static func _add_part(model: Node, dir: String, part: Dictionary) -> void:
 	if not FileAccess.file_exists(dir + str(part["mesh"])):
 		return
@@ -2798,6 +3091,7 @@ static func _plain_alpha(model: Node) -> void:
 const OPEN_GROUND := {"bellerive": ["nets_ground", "forecourt"]}
 
 
+## Marks the model's meshes named in names as open ground: no shadows cast or taken, and fully rough.
 static func _open_ground(model: Node, names: Array) -> void:
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null or not names.any(func(n: String) -> bool: return str(mi.name).begins_with(n)):
@@ -2846,6 +3140,27 @@ static func _matte_foliage(model: Node) -> void:
 			mi.set_surface_override_material(i, done[m])
 
 
+## A landmark model's signs (tools/grounds/marvel/landmarks.py, materials lm_sign_*) always write their depth. Marvel's
+## 2024 STADIUM letters stand 1 m out from the glass fins, yet from Stadium Square's south-east corner the software
+## renderer (lavapipe, round 18f) drew the fins behind them across the letters, whatever the letters' material; with
+## their depth written the fins stay behind. The PC's GPU drew them right either way.
+static func _sign_depth(model: Node) -> void:
+	var done := {}
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i) as BaseMaterial3D
+			if m == null or not m.resource_name.begins_with("lm_sign_"):
+				continue
+			if not done.has(m):
+				var own := m.duplicate() as BaseMaterial3D
+				own.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+				done[m] = own
+			mi.set_surface_override_material(i, done[m])
+
+
+## Gives each material named in fixes its own copy with the listed values (MATERIAL_FIX).
 static func _fix_materials(model: Node, fixes: Dictionary) -> void:
 	var done := {}
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):

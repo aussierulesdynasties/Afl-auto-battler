@@ -6,6 +6,7 @@ extends RefCounted
 ## kept with the career. Opened from Coaching and from the Sim the week
 ## question. Look-up and set-up only; the orders act when the week is simmed.
 
+## The sheet's node name.
 const SHEET_NAME := "SimOrders"
 
 
@@ -100,12 +101,12 @@ static func _option(q: String, o: Dictionary, group: Control) -> Control:
 	name_l.name = "OptionName"
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(name_l)
-	for part in [["Gain", "gain"], ["Cost", "cost"]]:
+	for part in [["Gain", "gain", "Gain"], ["Cost", "cost", "Consequence"]]:
 		var row := UiKit.hbox(UiKit.Space.CLOSE)
 		row.name = "Option" + str(part[0])
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tag := UiKit.lbl(str(part[0]), UiKit.SECONDARY, UiKit.MUTED, true)
-		tag.custom_minimum_size.x = 38
+		var tag := UiKit.lbl(str(part[2]), UiKit.SECONDARY, UiKit.MUTED, true)
+		tag.custom_minimum_size.x = UiKit.mark_w("Consequence")
 		tag.autowrap_mode = TextServer.AUTOWRAP_OFF
 		tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var words := UiKit.lbl(str(o[part[1]]), UiKit.SECONDARY, UiKit.TEXT)
@@ -122,6 +123,7 @@ static func _option(q: String, o: Dictionary, group: Control) -> Control:
 	return wrap
 
 
+## Marks the order set for question q among group's buttons.
 static func _paint(group: Control, q: String) -> void:
 	for n in group.find_children("SimOrder_*", "Button", true, false):
 		UiKit.set_selected(n as Button, str((n as Button).get_meta("key", "")) == GameState.sim_order(q))

@@ -149,7 +149,7 @@ ROADMAP.md:
 ## Corrections after the audit (2026-10-09)
 
 Written before the roadmap and design documents were readable. The audit
-(`docs/BIBLE_AUDIT_2026-10-09.md`) found:
+(`docs/archive/BIBLE_AUDIT_2026-10-09.md`) found:
 
 - Weather already affects play (ARD-M4-016, director decisions 2026-10-06), and
   its look already has zero result effect. The CLAUDE.md line above about

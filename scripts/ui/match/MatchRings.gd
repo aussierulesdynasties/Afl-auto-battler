@@ -32,10 +32,12 @@ static func ids(sim: MatchSim, side: int, my_list: Array) -> Array:
 		if tagger != null:
 			_add(out, str(tagger["id"]))
 	if sim.coach_call(side):
-		_add(out, str(sim.interceptor[side]))
+		# Ringed while he plays loose: in the back line, on the ground.
+		_add(out, str(sim._roaming_interceptor(side).get("id", "")))
 	return out.slice(0, MAX)
 
 
+## Appends id to out unless it is empty or already there.
 static func _add(out: Array, id: String) -> void:
 	if id != "" and not out.has(id):
 		out.append(id)

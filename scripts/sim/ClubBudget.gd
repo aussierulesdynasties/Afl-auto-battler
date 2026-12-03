@@ -11,11 +11,16 @@ extends RefCounted
 ## Football department line did (TODO row 99, T9.Q14): one spend for the
 ## legs, the season peak and how sharply the game plan is carried out.
 
+## The budget the board gives each off-season, in $m.
 const ANNUAL_M := 10.5
+## The Standard funding level.
 const STANDARD := 1
+## The oldest a player counts as young where Conditioning's development plan and GameState read an age cut.
 const YOUNG_AGE := 22.0
 
+## The three spending areas, in screen order.
 const AREA_ORDER := ["recruiting", "development", "high_performance"]
+## Each spending area as the screens name it.
 const AREA_LABEL := {
 	"recruiting": "Recruiting",
 	"development": "Development",
@@ -23,6 +28,7 @@ const AREA_LABEL := {
 }
 ## The fourth area saves from before row 99 hold (fold_football).
 const OLD_FOOTBALL := "football"
+## The four funding levels, Minimal to Elite, with their labels and costs in $m.
 const LEVELS := [
 	{"key": "minimal", "label": "Minimal", "cost_m": 1.5},
 	{"key": "standard", "label": "Standard", "cost_m": 3.0},
@@ -33,11 +39,15 @@ const LEVELS := [
 ## Multipliers relative to Standard. The final step is deliberately smaller
 ## than the first so Elite is specialization, not an automatic destination.
 const SCOUT_UNCERTAINTY := [1.25, 1.00, 0.80, 0.65]
+## Development XP at each funding level (see the comment above SCOUT_UNCERTAINTY).
 const DEVELOPMENT_XP := [0.90, 1.00, 1.10, 1.15]
+## Recovery at each funding level (see the comment above SCOUT_UNCERTAINTY).
 const RECOVERY := [0.90, 1.00, 1.10, 1.20]
+## How sharply the game plan is carried out at each funding level (see the comment above SCOUT_UNCERTAINTY).
 const TACTICS_EXEC := [0.95, 1.00, 1.05, 1.08]
 
 
+## Standard in every area.
 static func defaults() -> Dictionary:
 	return {
 		"recruiting": STANDARD,
@@ -46,18 +56,22 @@ static func defaults() -> Dictionary:
 	}
 
 
+## Whether an area is one of the three.
 static func valid_area(area: String) -> bool:
 	return AREA_ORDER.has(area)
 
 
+## A level kept between Minimal and Elite.
 static func clamp_level(level: int) -> int:
 	return clampi(level, 0, LEVELS.size() - 1)
 
 
+## A level's label.
 static func level_label(level: int) -> String:
 	return str((LEVELS[clamp_level(level)] as Dictionary)["label"])
 
 
+## A level's cost in $m.
 static func cost_m(level: int) -> float:
 	return float((LEVELS[clamp_level(level)] as Dictionary)["cost_m"])
 
@@ -70,6 +84,7 @@ static func money_m(m: float, year := -1) -> String:
 	return Contracts.money(Contracts.dollars(int(round(m * 1000000.0)), year))
 
 
+## What an allocation costs across the three areas, in $m; a missing area counts as Standard.
 static func total_m(allocation: Dictionary) -> float:
 	var total := 0.0
 	for area in AREA_ORDER:
@@ -77,18 +92,22 @@ static func total_m(allocation: Dictionary) -> float:
 	return total
 
 
+## What an allocation leaves of the annual budget, in $m.
 static func remaining_m(allocation: Dictionary) -> float:
 	return ANNUAL_M - total_m(allocation)
 
 
+## The scouts' range width at a level.
 static func scouting_mult(level: int) -> float:
 	return float(SCOUT_UNCERTAINTY[clamp_level(level)])
 
 
+## The development XP multiplier at a level.
 static func development_mult(level: int) -> float:
 	return float(DEVELOPMENT_XP[clamp_level(level)])
 
 
+## The recovery multiplier at a level.
 static func recovery_mult(level: int) -> float:
 	return float(RECOVERY[clamp_level(level)])
 
@@ -147,6 +166,7 @@ const SCOUT_WORST_MISS := [7, 6, 5, 4]
 ## first off-season). tests/test_workload.gd holds both figures to the
 ## measured counts (tools/balance/rival_reads_measured.json) and to the reads.
 const RIVAL_POT_MISS_IN := [5, 6, 8, 9]
+## The most a read of another club's player misses by at each level (see the comment above RIVAL_POT_MISS_IN).
 const RIVAL_POT_WORST_MISS := [7, 5, 5, 3]
 ## The same reads on a player under 50 games: about one in this many misses,
 ## at every funding level (143,164 reads a level: 27.2%, 26.7%, 22.8% and

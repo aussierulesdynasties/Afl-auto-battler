@@ -7,6 +7,7 @@ extends RefCounted
 ## and Q2 (from MatchSim.tactics_history, not guesswork), and what the team
 ## numbers say about where the game is being won. No RNG draws, no sim changes.
 
+## Each game plan's name on screen.
 const PLAN_NAMES := {
 	"balanced": "Balanced",
 	"attacking": "Attack Corridor",
@@ -15,6 +16,7 @@ const PLAN_NAMES := {
 	"controlled": "Controlled Tempo",
 }
 
+## Each quarter-break pep talk's name on screen.
 const PEP_NAMES := {
 	"steady": "Stay composed",
 	"fire_up": "Fire them up",
@@ -22,6 +24,7 @@ const PEP_NAMES := {
 	"heat": "Bring the heat",
 }
 
+## Each pep talk's effect, in a coach's words.
 const PEP_EFFECTS := {
 	"steady": "They stay as they are. No lift and no settling.",
 	"fire_up": "A lift at the contest while we're chasing the game. Level or in front, it does nothing for us. Either way, legs go quicker and tempers fray.",
@@ -55,6 +58,7 @@ const PLAN_PARTS := {
 			"beats": "Plays through a High Press. Attack Corridor runs past it."},
 }
 
+## Each pep talk's effect in short, for the plan summary.
 const PEP_SUMMARY := {
 	"steady": "We keep them as they are. No lift at the contest, and no settling either.",
 	"fire_up": "A lift at the contest when we're chasing the game. Legs go quicker and tempers fray.",
@@ -62,6 +66,7 @@ const PEP_SUMMARY := {
 	"heat": "Harder pressure on their ball carriers forces more turnovers. Legs burn out much faster, and it shows next week.",
 }
 
+## The team stats the report compares: [key, label, the gap that counts as an edge, whether lower is better].
 const TEAM_COMPARE := [
 	["disposals", "Disposals", 4, false],
 	["marks", "Marks", 3, false],
@@ -77,12 +82,13 @@ const TEAM_COMPARE := [
 ]
 
 
+## Each cause of points in the match impact, in words.
 const IMPACT_LABELS := {
 	"gameplan": "game plan", "pep": "pep talk",
 	"legs": "legs (fatigue and rotations)", "bursts": "in-game calls",
 	"moments": "calls at the moments", "loose": "loose defender",
 	"tag": "tag", "minder": "defensive forward",
-	"traits": "traits and synergies", "form": "team form",
+	"traits": "Football DNA and synergies", "form": "team form",
 }
 
 
@@ -120,6 +126,7 @@ static func decision_lines(impact: Array, side: int, margin: float) -> Dictionar
 	return {"lines": lines, "rest": margin - total}
 
 
+## One side's points from one cause in an impact snapshot; 0 when the side is missing. An old save's bursts are read from "calls".
 static func _imp(arr: Array, side: int, cause: String) -> float:
 	if arr.size() <= side:
 		return 0.0
@@ -136,10 +143,12 @@ static func plan_label(key: String, _mine := true) -> String:
 	return str(PLAN_NAMES.get(MatchSim.plan_key(key), "Balanced"))
 
 
+## A plan's effect in words: the same as plan_summary without a squad.
 static func plan_effect(key: String) -> String:
 	return plan_summary(key)
 
 
+## A plan's parts (what it does, its gain, cost and what it beats); Balanced for an unknown plan.
 static func plan_parts(key: String) -> Dictionary:
 	return PLAN_PARTS.get(MatchSim.plan_key(key), PLAN_PARTS["balanced"])
 
@@ -161,20 +170,23 @@ static func plan_summary(key: String, sq: Squad = null, weather_key := "perfect"
 		if d.has("gain"):
 			out.append("Gain: " + str(d["gain"]))
 		if d.has("cost"):
-			out.append("Cost: " + str(d["cost"]))
+			out.append("Consequence: " + str(d["cost"]))
 	if d.has("beats"):
 		out.append(str(d["beats"]))
 	return sep.join(out)
 
 
+## A pep talk's short effect; "" for an unknown one.
 static func pep_summary(key: String) -> String:
 	return str(PEP_SUMMARY.get(key, ""))
 
 
+## A pep talk's name; Stay composed for an unknown one.
 static func pep_label(key: String) -> String:
 	return str(PEP_NAMES.get(key, "Stay composed"))
 
 
+## A pep talk's effect in a coach's words; Stay composed's for an unknown one.
 static func pep_effect(key: String) -> String:
 	return str(PEP_EFFECTS.get(key, str(PEP_EFFECTS["steady"])))
 
@@ -204,6 +216,7 @@ static func expected_influence(overall: int, quarters := 2) -> float:
 	return per_q * float(maxi(1, quarters))
 
 
+## A player's stats in one short line: disposals (kicks and handballs), goals and behinds, then each other stat he has (clangers from two).
 static func stat_line(st: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	parts.append("%d disp" % int(st.get("disposals", 0.0)))
@@ -242,6 +255,7 @@ static func stat_line(st: Dictionary) -> String:
 	return " ".join(parts)
 
 
+## A player's display name by id; the fallback when the id is empty or unknown.
 static func resolve_name(player_id: String, fallback := "Player") -> String:
 	if player_id == "":
 		return fallback
@@ -251,6 +265,7 @@ static func resolve_name(player_id: String, fallback := "Player") -> String:
 	return fallback
 
 
+## One side's players with their stats, influence, expected influence for their rating and the gap between, most influential first.
 static func rank_side(roster_side: Array, player_stats: Dictionary, quarters := 2) -> Array:
 	var out: Array = []
 	for p in roster_side:
@@ -292,6 +307,7 @@ static func subs_on(res: Dictionary) -> Array:
 	return out
 
 
+## The ranked players by how far under expectation they are, worst first.
 static func _by_delta(ranked: Array) -> Array:
 	var out := ranked.duplicate()
 	out.sort_custom(func(a, b): return float(a["delta"]) < float(b["delta"]))
@@ -307,6 +323,7 @@ static func _take(ranked: Array, n: int) -> Array:
 	return out
 
 
+## The quarters a match result covers, 1 to 4: from its quarter snapshots, else its tactics history, else 2.
 static func _quarters_played(res: Dictionary) -> int:
 	var snaps: Array = res.get("quarter_teams", [])
 	if not snaps.is_empty():
@@ -317,6 +334,7 @@ static func _quarters_played(res: Dictionary) -> int:
 	return 2
 
 
+## One side's team stat in one quarter alone: the snapshot's value less the one before it.
 static func _quarter_value(snaps: Array, snap_idx: int, side: int, key: String) -> float:
 	if snap_idx < 0 or snap_idx >= snaps.size():
 		return 0.0
@@ -333,6 +351,7 @@ static func _quarter_value(snaps: Array, snap_idx: int, side: int, key: String) 
 	return cur - float((prev_teams[side] as Dictionary).get(key, 0.0))
 
 
+## One side's points in one quarter alone: the snapshot's score less the one before it.
 static func _quarter_score(snaps: Array, snap_idx: int, side: int) -> int:
 	if snap_idx < 0 or snap_idx >= snaps.size():
 		return 0
@@ -386,6 +405,7 @@ static func match_report(res: Dictionary, my_side: int) -> Dictionary:
 	return _build_report(res, my_side, _quarters_played(res))
 
 
+## The report over the quarters given: the score, each side's best and strugglers (yours marked when hurt or on as a substitute), the team edges, inside-50 conversion, each side's plans, what the opposition's plans produced, the second-half keys and the weather.
 static func _build_report(res: Dictionary, my_side: int, quarters: int) -> Dictionary:
 	var opp_side := 1 - my_side
 	var roster: Array = res.get("roster", [[], []])
@@ -473,6 +493,7 @@ static func _build_report(res: Dictionary, my_side: int, quarters: int) -> Dicti
 	}
 
 
+## Each TEAM_COMPARE stat for both sides and who leads it, or even when the gap is no more than its threshold.
 static func _team_edges(my_team: Dictionary, opp_team: Dictionary) -> Array:
 	var out: Array = []
 	for spec in TEAM_COMPARE:
@@ -496,6 +517,7 @@ static func _team_edges(my_team: Dictionary, opp_team: Dictionary) -> Array:
 	return out
 
 
+## Goals per inside 50, in percent, for both sides, and their inside 50 counts (at least 1).
 static func _efficiency(my_team: Dictionary, opp_team: Dictionary) -> Dictionary:
 	var my_i50 := maxf(1.0, float(my_team.get("inside50", 0.0)))
 	var opp_i50 := maxf(1.0, float(opp_team.get("inside50", 0.0)))
@@ -509,6 +531,7 @@ static func _efficiency(my_team: Dictionary, opp_team: Dictionary) -> Dictionary
 	}
 
 
+## Your plans and the opposition's, one entry a quarter played, in quarter order.
 static func _split_plans(res: Dictionary, my_side: int, opp_side: int, quarters: int) -> Dictionary:
 	var hist: Array = res.get("tactics_history", [])
 	var mine: Array = []
@@ -539,6 +562,7 @@ static func _split_plans(res: Dictionary, my_side: int, opp_side: int, quarters:
 	return {"mine": mine, "opp": opp}
 
 
+## One quarter's calls from a tactics history entry: its plan and pep talk (Balanced and Stay composed when blank), with their names, and the players played through and tagged, named.
 static func _plan_entry(q: int, t: Dictionary) -> Dictionary:
 	# The three play-through calls (midfield, forward, back line), or the
 	# older single call from an old save; all of them are named.
@@ -617,6 +641,7 @@ static func _observed_lines(res: Dictionary, opp_plans: Array, opp_side: int, my
 	return out
 
 
+## The team edge for one stat; an even, empty edge when there is none.
 static func _edge(edges: Array, key: String) -> Dictionary:
 	for e in edges:
 		if str((e as Dictionary).get("key", "")) == key:
@@ -624,6 +649,7 @@ static func _edge(edges: Array, key: String) -> Dictionary:
 	return {"my": 0, "opp": 0, "diff": 0, "leader": "even"}
 
 
+## A whole number with its sign ("+3", "-2", "0").
 static func _signed(n: int) -> String:
 	if n > 0:
 		return "+%d" % n
@@ -708,6 +734,7 @@ static func _second_half_keys(res: Dictionary, my_side: int, opp_side: int, my_t
 	return _take(keys, 5)
 
 
+## How far over or under expectation a player is, in a word.
 static func _form_word(delta: float) -> String:
 	if delta >= 8.0:
 		return "dominant"
@@ -727,7 +754,9 @@ static func _form_word(delta: float) -> String:
 ## is measured. {"read": [lines], "best": [...], "lift": [...],
 ## "danger": [...], "notes": [lines]} - each player {"name", "line"}.
 ## The full report keeps everything else.
+## Note: the five lines above describe glance() below; this is the team stats a Match read line can draw on (F-028).
 const READ_STATS := ["inside50", "clearances", "hitouts", "pressure_acts", "marks", "disposals"]
+## Each Match read stat in a sentence.
 const READ_WORDS := {"inside50": "inside 50s", "clearances": "clearances", "hitouts": "hit-outs",
 		"pressure_acts": "pressure acts", "marks": "marks", "disposals": "disposals"}
 ## Which second-half notes say the same thing as a Match read line.
@@ -744,6 +773,7 @@ const LIFT_BELOW := 50.0
 const LIFT_MIN_SHARE := 0.75
 
 
+## The report at a glance for the half or the game (see the comment above READ_STATS): up to three read lines (weather first), two best, two who need a lift, two dangers and the notes.
 static func glance(report: Dictionary, full_time := false) -> Dictionary:
 	var span := "game" if full_time else "half"
 	var me := GameDB.club_name(str(report.get("my_code", "")))
@@ -869,6 +899,7 @@ static func _glance_notes(keys: Array, read_keys: Dictionary) -> Array:
 	return out
 
 
+## A player's verdict from how far over or under expectation he is: the good words for a best player, the quiet words otherwise.
 static func verdict_for(entry: Dictionary, good: bool) -> String:
 	var delta := float(entry["delta"])
 	if good:

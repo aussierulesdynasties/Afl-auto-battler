@@ -3,7 +3,9 @@
 The Settings sheet and the main menu read it (BuildInfo.label). This fails if a second copy
 of the number appears: a hard-coded version in scripts/, or one in export_presets.cfg (the
 Android version name and the Windows file/product version must be empty so Godot uses
-config/version), or an Android version code that has drifted from the version (major*10000 + minor*100 + patch).
+config/version), or an Android version code that has drifted from the version (20000 + major*10000 + minor*100 + patch).
+The 20000 keeps every code above the old 1.0.x builds (1.0.23 was 10023) after the director renumbered
+1.0.x to 0.1.x (2026-11-30), so phones install over the top; it is permanent.
 
     python3 -I tools/check_version.py [repo root]
 """
@@ -27,7 +29,10 @@ def problems(project_text, presets_text, script_texts):
     if not m:
         return ["project.godot config/version is %r, not major.minor.patch" % version]
     major, minor, patch = m.group(1), m.group(2), int(m.group(3))
-    code = int(major) * 10000 + int(minor) * 100 + patch
+    if int(minor) > 99 or patch > 99:
+        return ["project.godot config/version %s: minor and patch must stay under 100 or the Android code stops rising"
+                % version]
+    code = 20000 + int(major) * 10000 + int(minor) * 100 + patch
     stray = re.compile(r"(?<![\w.])%s\.%s\.\d+(?:\.\d+)?(?![\w.])" % (major, minor))
     for path, text in script_texts.items():
         for n, line in enumerate(text.splitlines(), 1):

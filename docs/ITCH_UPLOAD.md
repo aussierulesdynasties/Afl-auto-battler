@@ -12,7 +12,7 @@ Three channels, one version for all. The page is free.
 
 ```bash
 python3 -I tools/bump_version.py      # its own PR, merged first
-tools/export_builds.sh windows android web
+GO="<the director's exact words>" tools/export_builds.sh windows android web   # the rule_guard hook refuses it without his go
 V="$(cat builds/version.txt)"   # <version>-<sha7>, written by the export
 B=~/tools/butler/butler.exe
 $B push builds/web     aussierulesdynasties/aussie-rules-dynasties:html5   --userversion "$V"
@@ -25,7 +25,7 @@ A channel named `windows` or `android` gets its platform tag on itch by itself. 
 
 The html5 channel can also take the Web build workflow's artifact: on GitHub, Actions, "Web build" (it builds main every night, and runs by hand on any branch), download `aussie-rules-dynasties-web` and unzip it once, so `index.html` is at the top next to `index.js`, `index.pck`, `index.wasm` and the two texture packs, `index.textures_pc.pck` and `index.textures_phone.pck`. A browser downloads only the pack its graphics draw with (`tools/web_texture_packs.py`, which both exports use). itch takes 200 MB a file and 500 MB in all; the workflow's summary shows every file against those limits.
 
-**Version number.** The version comes from `project.godot` `config/version` (the menu and Settings read it, and the Android and Windows exports use it); nothing else holds a copy, and `tools/check_version.py` fails CI if one appears. The butler `--userversion` is `<version>-<sha7>` (for example `0.1.13-60a1bd4`).
+**Version number.** The version comes from `project.godot` `config/version` (the menu and Settings read it, and the Android and Windows exports use it); nothing else holds a copy, and `tools/check_version.py` fails CI if one appears. The butler `--userversion` is `<version>-<sha7>` (for example `0.1.37-205c64a`).
 
 **Patch notes in the game.** The version-bump PR also adds the new version's lines to `data/patch_notes.json` (the menu shows them once per version; the `save_release` suite fails a bump without them). Same rules as the devlog below.
 
@@ -49,8 +49,8 @@ The project already exists. These are what its Edit page should show:
 
 ## 4. Testers
 
-- Open the link, press Run game, wait for the loading bar (the first load downloads about 25 MB;
-  later visits are cached).
+- Open the link, press Run game, wait for the loading bar (the first load downloads the whole game:
+  the Web build workflow's summary shows each file's size; later visits are cached).
 - Saves live in the browser (IndexedDB): they survive a refresh and a closed tab, but only on the
   same browser and device, and clearing site data erases them. Private/incognito windows lose them
   when closed. Tell testers.
@@ -74,7 +74,7 @@ For the director, since iOS Safari and real-device speed are the two things nobo
 5. Play a live match: tap Ball it up, watch the oval, use a quarter-time break. Is it smooth, or
    does it stutter? Tell us the phone model if it does.
 6. Is there sound after your first tap? (iOS needs that first tap; check the silent switch too.)
-7. Turn the phone sideways and back. The layout should change with it and keep your place.
+7. Turn the phone sideways and back. The game plays portrait only: it should stay upright and keep your place.
 8. Use the phone's Back (Android gesture or browser Back). It should take you one screen back in
    the game and never leave the page. (Leaving the game from the main menu is the browser's own
    tab or home button.)
@@ -88,7 +88,7 @@ Send back: phone model, browser (Chrome or Safari) and what felt wrong.
 Testers send the director four things, by whatever channel he chooses (a message, an email, a form;
 nothing about how to reach him is stored in the game or the repo):
 
-1. **Build**: the small grey line at the bottom of the main menu, for example "Build 0.1.13 (a1b2c3d)".
+1. **Build**: the small grey line at the bottom of the main menu, for example "Build 0.1.37 (a1b2c3d)".
    Settings shows the same line as the version. It says exactly which upload they played.
 2. **Device and browser**: for example "Pixel 8, Chrome" or "iPhone 14, Safari" or "Windows, Edge".
 3. **What happened**: what they tapped, what they expected, what they saw. A screenshot helps.

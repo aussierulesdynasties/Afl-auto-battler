@@ -5,12 +5,16 @@ extends Control
 ## the list and the cap, the board, and the staff. Plain football first;
 ## the supporting number comes after it. Facts, never advice.
 
+## The page's column.
 var _root: VBoxContainer
+## The open player or coach profile.
 var _sheet: Control
 ## A short PC's page comes in two stages: "play" (How we play) or "club" (The club).
 var _stage := "play"
 
 
+## Back to the main menu with no season; otherwise builds the page over your club's backdrop and
+## shows the first-visit intro when due.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.season == null:
@@ -30,6 +34,7 @@ func _ready() -> void:
 	FirstVisitIntro.show_if_due.call_deferred(self, "coaching")
 
 
+## Rebuilds the page for the new size, keeping the scroll places (not for a keyboard resize).
 func _on_resize() -> void:
 	if UiKit.keyboard_resize(self):
 		return
@@ -39,6 +44,8 @@ func _on_resize() -> void:
 	UiKit.restore_places(_root, places)
 
 
+## Builds the page: staged on a short wide screen, three columns on a wide one, otherwise one
+## scrolling column (how we play, form, sim orders, list and cap, board, staff).
 func _build() -> void:
 	if not is_inside_tree():
 		return
@@ -120,6 +127,7 @@ func _staged() -> void:
 	_root.add_child(UiKit.scroll(body))
 
 
+## The parts side by side, each sharing the width.
 func _columns(parts: Array) -> Control:
 	var cols := HBoxContainer.new()
 	cols.name = "CoachingColumns"
@@ -156,10 +164,12 @@ func _sim_orders() -> Control:
 	return v
 
 
+## True under 560 px wide.
 func _narrow() -> bool:
 	return UiKit.view_width(self) < 560.0
 
 
+## True on a wide or tall screen.
 func _wide() -> bool:
 	var w := UiKit.view_width(self)
 	return ScreenLayout.roomy(w, UiKit.view_height(self))
@@ -183,6 +193,7 @@ func _head(text: String) -> Control:
 	return v
 
 
+## A word-wrapped label (TEXT unless a colour is given).
 func _wrapped(text: String, fs := UiKit.BODY, col := UiKit.AUTO_COLOUR) -> Label:
 	if col == UiKit.AUTO_COLOUR:
 		col = UiKit.TEXT
@@ -198,6 +209,8 @@ func _wrapped(text: String, fs := UiKit.BODY, col := UiKit.AUTO_COLOUR) -> Label
 # that no plan runs on are listed under them. A tap on one says what it is
 # and who leads it. Nothing says which plan to pick: facts, never advice.
 # ---------------------------------------------------------------------------
+## A list strength's row, its name and word against this league; a tap shows what it means and
+## who leads it.
 func _profile_row(row: Dictionary, ground: Array) -> Control:
 	var dim := str(row["dim"])
 	var box := UiKit.vbox(UiKit.Space.SLIM)
@@ -238,6 +251,7 @@ func _profile_row(row: Dictionary, ground: Array) -> Control:
 	return box
 
 
+## The line over the game plans saying each has a trade-off.
 const TRADE_OFF_LINE := "Each plan buys an edge and gives something up. The note below says which."
 
 
@@ -314,6 +328,7 @@ func _how_we_play(beside: VBoxContainer = null) -> Control:
 # ---------------------------------------------------------------------------
 # Form
 # ---------------------------------------------------------------------------
+## The Recent games section: who is in good and poor form, or that nobody stands out.
 func _form() -> Control:
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "Form"
@@ -338,6 +353,7 @@ func _form() -> Control:
 	return v
 
 
+## A player's name as a flat button that opens his profile.
 func _form_row(row: Dictionary, kind: String) -> Control:
 	var p := GameState.list_player(str(row["id"]))
 	var b := Button.new()
@@ -367,12 +383,15 @@ static func _quiet_line(part: String, games: int) -> String:
 	return "No one part of our game stands above the league."
 
 
+## Games played before an empty How we win or How we get beaten stops saying "yet".
 const SETTLED_GAMES := 10
 
 
 # ---------------------------------------------------------------------------
 # List and cap
 # ---------------------------------------------------------------------------
+## The List and cap section: list size, payroll against the cap and room, any pay cut note, and
+## My list (beside Staff on a short wide screen).
 func _list_and_cap() -> Control:
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "ListAndCap"
@@ -411,6 +430,8 @@ func _list_and_cap() -> Control:
 # ---------------------------------------------------------------------------
 # Board
 # ---------------------------------------------------------------------------
+## The board section: its confidence, goal and the reasons, and any final warning; null when the
+## board has no goal.
 func _board() -> Control:
 	if GameState.board_goal_text() == "":
 		return null
@@ -443,6 +464,7 @@ func _board() -> Control:
 # ---------------------------------------------------------------------------
 # Staff
 # ---------------------------------------------------------------------------
+## The Staff section: each job but senior coach with its holder or vacant, and the Staff button.
 func _staff() -> Control:
 	var v := UiKit.vbox(0)
 	v.name = "Staff"
@@ -477,6 +499,7 @@ func _staff_button() -> Button:
 	return b
 
 
+## A job's row: a vacancy goes to the staff screen, a coach opens his profile.
 func _staff_row(job: String, c: Dictionary) -> Control:
 	var b := Button.new()
 	b.name = "StaffLine_" + job

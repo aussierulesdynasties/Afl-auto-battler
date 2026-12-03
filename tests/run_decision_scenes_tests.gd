@@ -10,6 +10,9 @@ const Ran := preload("res://tests/functions_ran.gd")
 const SUITE_SEED := 2027
 const KINDS := ["tired", "duel", "hot", "momentum", "set_shot"]
 
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var _checks := 0
 var _failures: Array[String] = []
@@ -67,7 +70,7 @@ func _match(released := false, phone := Vector2i(360, 740), fresh := true) -> Di
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	(m.find_child("StartQuarter", true, false) as Button).emit_signal("pressed")
+	(Match.start_button(self, m, true) as Button).emit_signal("pressed")
 	await _settle()
 	if released:
 		m.set("_skipping", true)
@@ -125,9 +128,9 @@ func _test_kind(kind: String) -> void:
 	var call: Dictionary = sim.pending_moment
 	m.call("_show_moment")
 	await _settle()
-	var card = m.find_child("MomentCard", true, false)
-	var vig = m.find_child("DecisionVignette", true, false)
-	_check(card != null and vig != null and m.find_child("StoppageVignette", true, false) == null,
+	var card = Match.moment_card(self, m, true)
+	var vig = Match.decision_vignette(self, m, true)
+	_check(card != null and vig != null and Match.stoppage_vignette(self, m, true) == null,
 			"%s: the call opens on its scene" % kind)
 	if card == null or vig == null:
 		m.queue_free()
@@ -186,7 +189,7 @@ func _test_kind(kind: String) -> void:
 	vig.set("_t", 0.0)
 	vig.set("_frozen", false)
 	vig.set("_hold", 0.0)
-	var b0: Button = card.find_child("Moment_0", true, false)
+	var b0: Button = Match.moment_answer(self, 0, card, true)
 	_check(b0 != null and b0.disabled and not vig.is_frozen(), "%s: the call waits for the scene" % kind)
 	vig.finish_now()
 	await _settle()
@@ -225,10 +228,10 @@ func _test_kind(kind: String) -> void:
 	for i in range(40):
 		await process_frame
 	var off := []
-	for b in card.find_children("Moment_*", "Button", true, false):
+	for b in Match.moment_answers(self, card):
 		if not viewport.encloses((b as Button).get_global_rect()) or (b as Button).size.y < 44:
 			off.append(b.name)
-	_check(off.is_empty() and card.find_children("Moment_*", "Button", true, false).size() == (call["options"] as Array).size(),
+	_check(off.is_empty() and Match.moment_answers(self, card).size() == (call["options"] as Array).size(),
 			"%s: every option is on screen and thumb-sized (%s)" % [kind, str(off)])
 	# The big screen, when the scene shows it, shows whole: inside the picture, its writing
 	# under the title bar.
@@ -288,7 +291,7 @@ func _test_set_spots() -> void:
 					"%s: the real call names the spot" % at)
 			m.call("_show_moment")
 			await _settle()
-			var vig = m.find_child("DecisionVignette", true, false)
+			var vig = Match.decision_vignette(self, m, true)
 			_check(vig != null, "%s: the call opens on its scene" % at)
 			if vig == null:
 				m.queue_free()
@@ -317,7 +320,7 @@ func _test_set_spots() -> void:
 			_check((mark.distance_to(goal) > 50.0) == (key == "long"), "%s: the 50 m arc is %s his mark" % [at, "in front of" if key == "long" else "behind"])
 			# In the picture: both posts and both men between the title bar and the call, with
 			# room over each head for his name, and no post hidden behind a man.
-			var panel: Control = m.find_child("BounceCall", true, false)
+			var panel: Control = Match.bounce_call(self, m, true)
 			var bottom: float = vig.size.y
 			if panel != null:
 				bottom = panel.get_global_rect().position.y - vig.get_global_rect().position.y
@@ -440,7 +443,7 @@ func _test_set_spots() -> void:
 ## Until the scene has frozen, its last punch done, and the call has slid all the way up
 ## (MatchScene._show_moment's 0.3 s slide); false if that never comes.
 func _call_settled(m: Control, vig) -> bool:
-	var panel: Control = m.find_child("BounceCall", true, false)
+	var panel: Control = Match.bounce_call(self, m, true)
 	var margin: Control = panel.get_parent().get_parent() if panel != null else null
 	for i in range(60):
 		if float(vig.get("_hold")) >= 0.4 and margin != null and margin.get_theme_constant("margin_bottom") == 0:
@@ -465,7 +468,7 @@ func _test_card_without_vignettes() -> void:
 		sim.pending_moment = _moment(sim, me, kind)
 		m.call("_show_moment")
 		await _settle()
-		_check(m.find_child("MomentCard", true, false) != null and m.find_child("DecisionVignette", true, false) == null,
+		_check(Match.moment_card(self, m, true) != null and Match.decision_vignette(self, m, true) == null,
 				"%s with vignettes off: the call is the text card" % kind)
 		m.queue_free()
 		await _settle()
@@ -486,9 +489,9 @@ func _test_tap(kind: String) -> void:
 	var last: int = (sim.pending_moment["options"] as Array).size() - 1
 	m.call("_show_moment")
 	await _settle()
-	var card = m.find_child("MomentCard", true, false)
-	var vig = m.find_child("DecisionVignette", true, false)
-	var b: Button = card.find_child("Moment_%d" % last, true, false) if card != null else null
+	var card = Match.moment_card(self, m, true)
+	var vig = Match.decision_vignette(self, m, true)
+	var b: Button = Match.moment_answer(self, last, card, true) if card != null else null
 	_check(vig != null and b != null, "%s tap: the scene and its call are up" % kind)
 	if vig == null or b == null:
 		m.queue_free()
@@ -503,7 +506,7 @@ func _test_tap(kind: String) -> void:
 			"%s tap: MatchSim takes the call" % kind)
 	for i in range(40):
 		await process_frame
-	_check(m.find_child("DecisionVignette", true, false) == null, "%s tap: the scene is gone, back to the match" % kind)
+	_check(Match.decision_vignette(self, m, true) == null, "%s tap: the scene is gone, back to the match" % kind)
 	m.queue_free()
 	await _settle()
 
@@ -561,8 +564,8 @@ func _test_first_call_warmed() -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await process_frame
-	var holder := m.find_child("CallSceneWarm", true, false) as Control
-	_check(holder != null and m.find_child("CoachBox", true, false) != null,
+	var holder := Match.call_scene_warm(self, m, true) as Control
+	_check(holder != null and Match.coach_box(self, m, true) != null,
 			"the opening break warms the call scene behind it")
 	_check(holder != null and holder.size == Vector2.ONE and holder.clip_contents
 			and holder.mouse_filter == Control.MOUSE_FILTER_IGNORE,
@@ -577,7 +580,7 @@ func _test_first_call_warmed() -> void:
 	if bool((ground.spec as Dictionary).get("hill", false)):
 		var hill := "seats|%s|%d|%s" % [str(colours), crowd_seed + 1, (ground.HILL as Color).to_html()]
 		_check((crowd._cache as Dictionary).has(hill), "the ground's hill crowd is painted at the break")
-	_check(m.find_child("CallSceneWarm", true, false) == null, "the warm scene is gone before play")
+	_check(Match.call_scene_warm(self, m, true) == null, "the warm scene is gone before play")
 	_check(sim.current_minute == minute_was and (sim.events as Array).size() == events_was,
 			"warming the call scene changes nothing in the match")
 	m.queue_free()
@@ -589,7 +592,7 @@ func _test_first_call_warmed() -> void:
 	m = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await process_frame
-	_check(m.find_child("CallSceneWarm", true, false) == null, "vignettes off: nothing is warmed")
+	_check(Match.call_scene_warm(self, m, true) == null, "vignettes off: nothing is warmed")
 	m.queue_free()
 	await _settle()
 	_state.set_vignettes_on(true)
@@ -956,13 +959,13 @@ func _test_call_leaves_the_scene(size: Vector2i) -> void:
 	var call := _moment(sim, me, "set_shot")
 	for o in call["options"]:
 		o["gain"] = "Gain: about 12% more of his shots from here are goals this quarter"
-		o["cost"] = "Cost: about 8% more of their next kick-ins reach the centre square"
+		o["cost"] = "Consequence: about 8% more of their next kick-ins reach the centre square"
 	call["text"] = "He has marked 40 out on a slight angle. Where does he go from here?"
 	sim.pending_moment = call
 	m.call("_show_moment")
 	await _settle()
-	var vig = m.find_child("DecisionVignette", true, false)
-	var panel: Control = m.find_child("BounceCall", true, false)
+	var vig = Match.decision_vignette(self, m, true)
+	var panel: Control = Match.bounce_call(self, m, true)
 	_check(vig != null and panel != null, "%s: the scene and its call are up" % tag)
 	if vig == null or panel == null:
 		m.queue_free()
@@ -982,7 +985,7 @@ func _test_call_leaves_the_scene(size: Vector2i) -> void:
 	print("CALL ROOM %s scene %s panel %s share %.2f call_room %.0f" % [tag, str(scene.size), str(panel.size), took, float(vig.call_room)])
 	_check(absf(float(vig.call_room) - panel.size.y) < 1.0 and panel.size.y > 60.0,
 			"%s: the scene knows the height of the call as it is laid out (%.0f, the panel %.0f)" % [tag, float(vig.call_room), panel.size.y])
-	var buttons := panel.find_children("Moment_*", "Button", true, false)
+	var buttons := Match.moment_answers(self, panel)
 	var on := buttons.size() == 3
 	for b in buttons:
 		on = on and scene.grow(1.0).encloses((b as Button).get_global_rect()) and (b as Button).size.y >= 44.0
@@ -991,7 +994,7 @@ func _test_call_leaves_the_scene(size: Vector2i) -> void:
 		var oval: Rect2 = (m.get("_pitch") as Control).get_global_rect()
 		_check(scene.position.distance_to(oval.position) < 2.0 and (scene.size - oval.size).length() < 2.0,
 				"%s: the scene is drawn in the oval's place (%s, the oval %s)" % [tag, str(scene), str(oval)])
-		_check(m.find_child("MomentOptions", true, false) != null
+		_check(Match.moment_options(self, m, true) != null
 				and absf((buttons[0] as Button).get_global_rect().position.y - (buttons[2] as Button).get_global_rect().position.y) < 1.0
 				and (buttons[0] as Button).get_global_rect().end.x <= (buttons[1] as Button).get_global_rect().position.x,
 				"%s: a PC's choices stand side by side" % tag)
@@ -1002,9 +1005,12 @@ func _test_call_leaves_the_scene(size: Vector2i) -> void:
 				"%s: the men stand between the title bar and the call (head %.0f, bar %.0f, boots %.0f, the call at %.0f)" % [
 				tag, float(f["head"]), float(f["bar"]), float(f["feet"]), float(f["floor"])])
 	else:
-		_check(m.find_child("MomentOptions", true, false) == null, "%s: a phone stacks its choices, as before" % tag)
+		_check(Match.moment_options(self, m, true) == null, "%s: a phone stacks its choices, as before" % tag)
 		# Measured 2026-11-12 at 390x844: 293 of 740 px, 40%. A phone had no cap.
-		_check(took <= 0.42, "%s: the stacked call leaves the scene showing (it takes %.0f%% of the picture, at most 42%%)" % [tag, took * 100.0])
+		# "Consequence" (director, 2026-12-02) wraps these long lines once more here:
+		# 341 of 726 px, 47%; a real window draws the call 389 px tall with either
+		# word. Limit raised to 47% (director, 2026-12-02).
+		_check(took <= 0.47, "%s: the stacked call leaves the scene showing (it takes %.0f%% of the picture, at most 47%%)" % [tag, took * 100.0])
 	var asked: int = sim.moments.size()
 	var why: String = await Tap.tap(buttons[2])
 	_check(why == "" and sim.moments.size() == asked + 1, "%s: a finger on a choice makes the call (%s)" % [tag, why])

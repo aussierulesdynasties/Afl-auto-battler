@@ -9,13 +9,17 @@ extends Node3D
 ## The words are PreMatchVignette.banner_text's (Banners.pick): milestones, else the club's name.
 ## Looks only: nothing here is read by the match. Built by PitchView, driven by frame(dt).
 
+## Emitted when the first man is through the paper.
 signal burst   # the first man is through the paper: the crowd's roar
+## Emitted when the scene is over.
 signal done
 
 ## A run-through banner is a great sheet of crepe paper, 18 m by 6.5 m (PreMatchVignette.BANNER_W),
 ## taped from strips of crepe hung from a rope between two poles.
 const W := 18.0
+## Height (m) of the paper's bottom edge.
 const LOW := 0.5               # m: the paper's bottom edge
+## Height (m) of the rope.
 const TOP := 7.0               # m: the rope
 ## The squad hold the bottom corners this far out from the middle (the paper's own grid is
 ## Oval3DBannerCloth's).
@@ -23,42 +27,72 @@ const HELD_FROM := 6.2
 ## Where it stands: this far inside the boundary on the far wing (the camera's wing is +z, rule
 ## 2.93), BANNER_X up the ground, the printed face toward the middle of the ground.
 const IN_FROM_BOUNDARY := 13.0
+## How far up the ground (m) the banner stands.
 const BANNER_X := -6.0
+## How far behind the paper (m) the men start.
 const RACE_BACK := 13.0        # m: they come from this far behind the paper (the race's mouth)
+## The men's running speed (m/s).
 const RUN_SPEED := 7.2         # m/s: a run-out is quicker than the jog loop's pace
+## How far onto the ground (m) each runs past the paper.
 const RUN_AFTER := 26.0        # m: how far onto the ground each runs past the paper
+## When the first man leaves the race (s).
 const FIRST_GO := 1.2          # s: the first man leaves the race
+## The gap (s) between one rank of the pack and the next.
 const ROW_GAP := 0.32          # s: each rank of the pack behind the one in front
 ## The cuts, from the moment the first man is through: the wide until CUT_FRONT before it,
 ## front-on until CUT_BACK after it, then from the race behind them until the end.
 const CUT_FRONT := 1.1
+## How long (s) after the first man is through the shot cuts to the race.
 const CUT_BACK := 2.0
+## How long (s) the shot from the race runs.
 const LAST_SHOT := 2.4
 ## Where the ground has a pre-game shot (GroundModels.PREGAME_VIEW, set by the director in the ground
 ## inspector), the scene opens on it for PREGAME_HOLD seconds, at the inspector's lens, before the wide.
 const PREGAME_HOLD := 3.0
+## The pre-game shot's lens (field of view, degrees).
 const PREGAME_FOV := 70.0
+## The paper's shader.
 const PAPER_FACE := "res://scripts/ui/match/oval3d_banner.gdshader"
 
+## The match view this plays in.
 var oval: Oval3D
+## The side running through.
 var side := 0
+## Seconds into the scene (negative during the pre-game shot).
 var t := 0.0
+## True once the scene is over.
 var finished := false
+## Where the paper's foot stands, at its middle.
 var _centre := Vector3.ZERO    # the paper's foot, middle (world)
+## The men running through, with their paths and timing.
 var _runners: Array = []       # [{p, i, path: [a, b, c], go, len, cross}]
+## Every other body on the ground.
 var _others: Array = []        # every other body on the ground: their stand loop runs on
+## The cheer squad.
 var _squad: Array = []         # the cheer squad: [{p, pose}]
+## The paper's cells, drawn as one multimesh.
 var _paper: MultiMeshInstance3D
+## The paper's cloth, which tears as the men go through.
 var cloth: Oval3DBannerCloth   # the paper (it tears as the men go through)
+## When the first man reaches the paper (s).
 var _burst_at := INF
+## When the wide cuts to front-on (s).
 var cut_front := 0.0           # s: the cuts (CUT_FRONT, CUT_BACK), worked out from the first man through
+## When front-on cuts to the race (s).
 var cut_back := 0.0
+## The scene's length (s).
 var length := 0.0
+## The paper's material.
 var _mat: ShaderMaterial
+## The viewport the printed face is drawn in.
 var _face_vp: SubViewport
+## The scene's random numbers, seeded from the seed, club and words.
 var _rng := RandomNumberGenerator.new()
+## Nodes hidden for the scene and shown again at its end.
 var _hidden: Array = []        # nodes shown again at the end (the rings, the ball)
+## The pre-game shot's camera.
 var _opening := Transform3D.IDENTITY   # the pre-game shot, world (the scene runs from -PREGAME_HOLD)
+## True when the ground has a pre-game shot.
 var _has_opening := false
 
 
@@ -99,10 +133,15 @@ func build(p_oval: Oval3D, p_side: int, text: String, club: String, seed := 0) -
 # ---------------------------------------------------------------------------
 # The printed face: drawn once in a small viewport, then kept as a texture with mipmaps.
 # ---------------------------------------------------------------------------
+## The printed face, drawn once.
 class Face extends Control:
+	## The banner's words.
 	var text := ""
+	## The club's colours.
 	var cols: Array = []
 
+	## Draws the face: the club's colour, a band at the top and the bottom, and the words in upper case in whichever of
+	## the second colour and white stands out more.
 	func _draw() -> void:
 		var bg: Color = cols[0]
 		var band: Color = cols[1]
@@ -138,12 +177,14 @@ class Face extends Control:
 			draw_string(font, at, l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 			y += lh
 
+	## The contrast ratio between two colours (1 for the same, higher for more).
 	static func _contrast(a: Color, b: Color) -> float:
 		var la := a.get_luminance() + 0.05
 		var lb := b.get_luminance() + 0.05
 		return maxf(la, lb) / minf(la, lb)
 
 
+## Draws the printed face once in its own viewport and makes the paper's material from it.
 func _face(text: String, cols: Array) -> void:
 	_face_vp = SubViewport.new()
 	_face_vp.size = Vector2i(1536, 556)
@@ -180,6 +221,7 @@ func _keep_face() -> void:
 # ---------------------------------------------------------------------------
 # The paper, the poles and the rope
 # ---------------------------------------------------------------------------
+## Builds the paper: its cloth (stiffer on Graphics: Low) and one multimesh cell per cloth cell.
 func _build_paper() -> void:
 	cloth = Oval3DBannerCloth.new(W, LOW, TOP, HELD_FROM, _rng.randi())
 	if oval.quality == Oval3DQuality.LOW:
@@ -199,6 +241,7 @@ func _build_paper() -> void:
 	add_child(_paper)
 
 
+## Builds the two metal poles and the rope between them.
 func _build_poles() -> void:
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color(0.72, 0.73, 0.75)
@@ -234,6 +277,7 @@ func _build_poles() -> void:
 # The cheer squad: two at each pole, a few holding each end of the paper up from behind, and
 # a few more beside it, in plain tops of the club's colour.
 # ---------------------------------------------------------------------------
+## The cheer squad's spots and what each does with his arms.
 const SQUAD_SPOTS := [
 	# [x from the middle, z (+: the ground side), facing (0: the ground), pose]
 	[-9.45, -0.55, 0.0, "pole"], [-9.0, -0.75, 0.0, "pole"], [9.45, -0.55, 0.0, "pole"], [9.0, -0.75, 0.0, "pole"],
@@ -243,10 +287,14 @@ const SQUAD_SPOTS := [
 ]
 
 
+## The colours the cheer squad's trousers are picked from.
 const SQUAD_LEGS := [Color(0.16, 0.21, 0.32), Color(0.2, 0.26, 0.38), Color(0.07, 0.07, 0.08), Color(0.33, 0.34, 0.36)]
+## The hair styles the cheer squad's are picked from.
 const SQUAD_HAIR := ["short_crop", "crew", "long", "tied_back", "curly_short", "shaggy", "shoulder_length", "buzz"]
 
 
+## Places the cheer squad, half in the club's guernsey and half in a plain top of its colour (on Graphics: Low only
+## those holding the paper up). Does nothing when the player model does not load.
 func _build_squad(club: String, cols: Array) -> void:
 	var scene: PackedScene = load(Oval3D.player_glb)
 	if scene == null:
@@ -318,6 +366,8 @@ static func _aim(skel: Skeleton3D, name: String, tip: String, dir: Vector3) -> v
 # ---------------------------------------------------------------------------
 # The runners: your 18 from the race, in a pack, through the paper and on to the ground.
 # ---------------------------------------------------------------------------
+## Lines your side up in the race as a pack (one in front, then ranks of three to five), each with a path through
+## the paper and out onto the ground and a time to go; the rest of the bodies on the ground are kept in _others.
 func _build_runners() -> void:
 	var mine := []
 	var dir: Array = oval.director.tokens
@@ -353,10 +403,12 @@ func _build_runners() -> void:
 			n += 1
 
 
+## The point u of the way along the curve from a to c, pulled towards b.
 static func _bez(a: Vector3, b: Vector3, c: Vector3, u: float) -> Vector3:
 	return a.lerp(b, u).lerp(b.lerp(c, u), u)
 
 
+## The curve's length, summed over 32 steps.
 static func _bez_len(a: Vector3, b: Vector3, c: Vector3) -> float:
 	var sum := 0.0
 	var last := a
@@ -375,6 +427,7 @@ static func _bez_find(a: Vector3, b: Vector3, c: Vector3, z: float) -> float:
 	return 1.0
 
 
+## Where runner r is at time at: [his spot, the way he is heading, how far along his path from 0 to 1].
 func _runner_at(r: Dictionary, at: float) -> Array:
 	var s := clampf((at - float(r["go"])) * float(r["speed"]) / float(r["len"]), 0.0, 1.0)
 	var path: Array = r["path"]
@@ -441,6 +494,7 @@ func frame(dt: float) -> bool:
 	return finished
 
 
+## Puts each runner on his path, facing his way, jogging at his own pace once he has gone.
 func _move_runners(dt: float) -> void:
 	for r in _runners:
 		var p: Dictionary = r["p"]
@@ -460,6 +514,7 @@ func _move_runners(dt: float) -> void:
 		ap.advance(dt * rate)
 
 
+## Steps the paper's cloth with the men near it and redraws it.
 func _move_paper(dt: float) -> void:
 	# The men at the paper, in its own frame: where each one's chest is and which way he runs.
 	var men := []
@@ -479,6 +534,7 @@ func _move_paper(dt: float) -> void:
 # The TV cuts. Each shot: where the camera is and where it looks, in the banner's own frame
 # (x along the paper, z toward the ground), and its lens.
 # ---------------------------------------------------------------------------
+## Puts the camera on this moment's shot: the pre-game shot, the wide, front-on, then from the race behind them.
 func _camera() -> void:
 	var cam: Camera3D = oval.camera
 	var eye: Vector3

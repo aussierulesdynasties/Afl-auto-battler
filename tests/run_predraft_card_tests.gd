@@ -3,19 +3,29 @@ extends SceneTree
 ## The recruiting panel's "Before the draft" card (what the list does well,
 ## the prospects recruiting liked) meets the coach before his first National
 ## Draft pick the first time he opens the draft, after the press interview, in
-## every start that opens on the National Draft; backing out to the menu and
-## coming back (in memory or from the save on disk) never shows it twice.
+## every start that opens on the National Draft (a new club's start); backing
+## out to the menu and coming back (in memory or from the save on disk) never
+## shows it twice. The real 2027 lists open on no draft, so no card.
 ## Director, 2026-11-12: "on a fresh save i loaded the draft, didnt select any
 ## players, backed out to main menu, reloaded the save and Then and only then did
 ## a 'before the draft' card pop up". Every step is a finger's tap (tests/tap.gd).
 const Tap := preload("res://tests/tap.gd")
 const Ran := preload("res://tests/functions_ran.gd")
+## The screens' buttons, by name, in one place (tests/screens/screen.gd).
+const S := preload("res://tests/screens/screen.gd")
+const MainMenu := preload("res://tests/screens/main_menu.gd")
+const NewCareer := preload("res://tests/screens/new_career.gd")
+const ClubPick := preload("res://tests/screens/club_pick.gd")
+const Interview := preload("res://tests/screens/interview.gd")
 
 const SUITE_SEED := 4117
 const CLUB := "MEL"
 const SAVE := "user://test_predraft_card.save"
 const SETTINGS := "user://test_predraft_card_settings.cfg"
 
+## The club taken: Melbourne, or Canberra on their own 2030 start (a club
+## yet to play has no hub, so its draft is where Continue goes back to).
+var _club := CLUB
 var _state: Node
 var _router: Node
 var _checks := 0
@@ -33,8 +43,8 @@ func _run() -> void:
 	_state.save_path = SAVE
 	_state.settings_path = SETTINGS
 	root.size = Vector2i(390, 844)
-	await _t("_test_real_lists_card_first_time")
-	await _t("_test_rebuild_card_first_time")
+	await _t("_test_real_lists_no_draft_no_card")
+	await _t("_test_new_club_card_first_time")
 	await _t("_test_club_tap_without_interview")
 	await _t("_test_redraft_never_shows_it")
 	_state.autosave_enabled = false
@@ -45,40 +55,32 @@ func _run() -> void:
 
 
 ## A fresh device and a new career set on New career (by a tap), begun as its
-## Start does (Main._start_new_career), autosave on as in the game.
-func _new_career(start: String, challenge := "none") -> void:
+## Start does (Main._start_new_career), autosave on as in the game. The 2030
+## start ("2030") plays from a shipped history, which serves unseeded careers.
+func _new_career(start: String, challenge := "none", year := "2026") -> void:
 	_state.autosave_enabled = false
 	_state.delete_saved_career()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
-	_state.replay_seed = SUITE_SEED
+	_state.replay_seed = 0 if year == "2030" else SUITE_SEED
+	_club = "CANB" if year == "2030" else CLUB
 	_state.reset()
 	_state.autosave_enabled = true
-	_router.stack = []
-	_router.go("main")
-	await _settle()
-	_check((await Tap.tap(current_scene.find_child("NewCareer", true, false))) == "", "New career takes a tap (%s)" % start)
-	await _settle()
-	await _pick_year()
+	await MainMenu.open(self)
+	_check((await MainMenu.new_career(self)) == "", "New career takes a tap (%s)" % start)
+	await NewCareer.pick_year(self, year)
 	current_scene.set("_pick_start", start)
 	current_scene.set("_pick_challenge", challenge)
 	current_scene.call("_start_new_career")
 	await _at("draft")
+	_state.replay_seed = SUITE_SEED
 
 
 func _at(route: String) -> void:
-	for i in range(900):
-		if _router.current() == route and not bool(root.get_node("ScreenTransition").busy):
-			break
-		await process_frame
-	await _settle()
+	await S.at(self, route)
 
 
 func _off(route: String) -> void:
-	for i in range(900):
-		if _router.current() != route and not bool(root.get_node("ScreenTransition").busy):
-			break
-		await process_frame
-	await _settle()
+	await S.off(self, route)
 
 
 func _card() -> Node:
@@ -97,33 +99,26 @@ func _my_picks() -> int:
 
 
 ## The club tile, by a tap; the press interview after it, every answer tapped.
-func _take_club_and_sit_interview(label: String) -> void:
-	var tile: Control = current_scene.find_child("Choose_" + CLUB, true, false)
-	_check(tile != null, "%s: Choose your club offers %s" % [label, CLUB])
+## `then` is where its Continue lands: the draft, or the hub on a start with
+## no draft before it.
+func _take_club_and_sit_interview(label: String, then := "draft") -> void:
+	_check(ClubPick.has(self, _club), "%s: Choose your club offers %s" % [label, _club])
 	_check(_card() == null, "%s: no card over Choose your club" % label)
-	_check((await Tap.tap(tile)) == "", "%s: the club tile takes a tap" % label)
+	_check((await ClubPick.choose(self, _club)) == "", "%s: the club tile takes a tap" % label)
 	await _off("draft")
 	_check(_router.current() == "interview", "%s: the press interview comes first (at %s)" % [label, _router.current()])
 	if _router.current() != "interview":
 		return
-	var nf := current_scene.find_child("CoachName", true, false) as LineEdit
-	nf.text = "Pat Reid"
-	nf.text_changed.emit(nf.text)
-	var taps: String = await Tap.tap(current_scene.find_child("InterviewStart", true, false))
-	await _settle()
-	for a in [1, 0, 2, 1, 3, 0, 1]:
-		taps += await Tap.tap(current_scene.find_child("InterviewAnswer%d" % a, true, false))
-		await _settle()
-	taps += await Tap.tap(current_scene.find_child("InterviewDone", true, false))
-	await _at("draft")
+	var taps: String = await Interview.sit(self, "Pat Reid", [1, 0, 2, 1, 3, 0, 1])
+	await _at(then)
 	_check(taps == "" and not _state.interview_due, "%s: the interview is answered by taps (%s)" % [label, taps])
 
 
-## A real-lists start opens its off-season before the draft (row 199): no card
-## over it, and its Start the draft (a tap) brings the board and the card.
+## A career saved on the old real-lists start opens its off-season before the
+## draft (row 199): no card over it, and its Start the draft (a tap) brings the
+## board and the card. A new club's start opens on the board.
 func _start_draft(label: String) -> void:
 	var start: Control = current_scene.find_child("FirstOffseasonStart", true, false)
-	_check(start != null, "%s: the off-season comes before the draft" % label)
 	if start == null:
 		return
 	_check(_card() == null, "%s: no card over the off-season" % label)
@@ -156,10 +151,10 @@ func _card_first_then_back(label: String) -> void:
 ## Back on the draft, in memory (Continue) and from the save on disk (a fresh
 ## launch's Continue): no second card.
 func _no_repeat(label: String) -> void:
-	var live: Control = current_scene.find_child("ResumeCareer", true, false)
-	_check(live != null, "%s: the menu offers the draft to resume" % label)
-	if live != null:
-		_check((await Tap.tap(live)) == "", "%s: Continue takes a tap" % label)
+	var live := MainMenu.has_resume(self)
+	_check(live, "%s: the menu offers the draft to resume" % label)
+	if live:
+		_check((await MainMenu.resume(self)) == "", "%s: Continue takes a tap" % label)
 		await _at("draft")
 		_check(_router.current() == "draft" and _card() == null and _my_picks() == 0,
 				"%s: back on the draft in memory, the card does not come again (at %s, card %s)" % [label, _router.current(), _card() != null])
@@ -168,53 +163,53 @@ func _no_repeat(label: String) -> void:
 		await _at("main")
 	# A fresh launch: nothing in memory, the career on disk.
 	_state.reset()
-	_router.stack = []
-	_router.go("main")
-	await _settle()
-	var cont: Control = current_scene.find_child("ContinueCareer", true, false)
-	_check(cont != null, "%s: a fresh launch offers the saved career" % label)
-	if cont == null:
+	await MainMenu.open(self)
+	var cont := MainMenu.has_continue(self)
+	_check(cont, "%s: a fresh launch offers the saved career" % label)
+	if not cont:
 		return
-	_check((await Tap.tap(cont)) == "", "%s: Continue (from the save) takes a tap" % label)
+	_check((await MainMenu.continue_saved(self)) == "", "%s: Continue (from the save) takes a tap" % label)
 	await _at("draft")
-	_check(_router.current() == "draft" and _state.my_club == CLUB and _card() == null,
+	_check(_router.current() == "draft" and _state.my_club == _club and _card() == null,
 			"%s: the reloaded save opens the draft without a second card (at %s, club %s, card %s)" % [
 				label, _router.current(), _state.my_club, _card() != null])
 
 
-## Real 2026 lists: the club on the draft screen, the interview, then the card.
-func _test_real_lists_card_first_time() -> void:
-	await _new_career("real")
-	await _take_club_and_sit_interview("Real 2026 lists")
-	await _card_first_then_back("Real 2026 lists")
-	await _no_repeat("Real 2026 lists")
+## The real 2027 lists and their Rebuild (director, 2026-12-02: "there should
+## be no draft AFTER the draft / just begin pre season with real life lists"):
+## the club, the interview, then the 2027 pre-season, with no draft and no card.
+func _test_real_lists_no_draft_no_card() -> void:
+	for challenge in ["none", "rebuild"]:
+		var label := "Real 2027 lists" if challenge == "none" else "Rebuild"
+		await _new_career("real", challenge)
+		var club: String = str((_state.challenge as Dictionary).get("club", CLUB)) if challenge == "rebuild" else CLUB
+		_check(ClubPick.has(self, club) and (await ClubPick.choose(self, club)) == "", "%s: the club tile takes a tap" % label)
+		await _off("draft")
+		_check(_router.current() == "interview", "%s: the interview comes first (at %s)" % [label, _router.current()])
+		_state.finish_interview([1, 0, 2, 1, 3, 0, 1])   # the answers are tapped in the new club's start
+		_router.replace("draft")
+		await _off("draft")
+		_check(_router.current() in ["hub", "preseason"] and _state.season_year == 2027 and _card() == null
+				and int(_state.draft_meeting_year) == 0,
+				"%s: the 2027 pre-season, no draft and no card (at %s, %d)" % [label, _router.current(), _state.season_year])
 
 
-## Rebuild (real lists, the bottom club): the same order.
-func _test_rebuild_card_first_time() -> void:
-	await _new_career("real", "rebuild")
-	var club: String = str((_state.challenge as Dictionary).get("club", ""))
-	_check(club != "", "Rebuild names its club")
-	var tile: Control = current_scene.find_child("Choose_" + club, true, false)
-	_check(tile != null and (await Tap.tap(tile)) == "", "Rebuild: the club tile takes a tap")
-	await _off("draft")
-	_check(_router.current() == "interview", "Rebuild: the interview comes first (at %s)" % _router.current())
-	_state.finish_interview([1, 0, 2, 1, 3, 0, 1])   # the answers are tapped above
-	_router.replace("draft")
-	await _at("draft")
-	await _start_draft("Rebuild")
-	_check(_card() != null and _my_picks() == 0, "Rebuild: the card meets the coach before his first pick")
+## A new club's start (Canberra, 2030): Canberra taken at the 2029 National
+## Draft, the interview, then the card, once.
+func _test_new_club_card_first_time() -> void:
+	await _new_career("real", "none", "2030")
+	await _take_club_and_sit_interview("The 2030 start")
+	await _card_first_then_back("The 2030 start")
+	await _no_repeat("The 2030 start")
 
 
 ## A club taken on the draft screen with the interview already behind the
 ## coach (a career saved before the interview moved ahead of the draft): the
 ## card comes straight after the tap, not only once the draft is opened again.
 func _test_club_tap_without_interview() -> void:
-	await _new_career("real")
+	await _new_career("real", "none", "2030")
 	_state.interview_due = false
-	var tile: Control = current_scene.find_child("Choose_" + CLUB, true, false)
-	_check(tile != null and (await Tap.tap(tile)) == "", "No interview due: the club tile takes a tap")
-	await _settle()
+	_check(ClubPick.has(self, _club) and (await ClubPick.tap_club(self, _club)) == "", "No interview due: the club tile takes a tap")
 	_check(_router.current() == "draft" and str(current_scene.get("_phase")) == "board",
 			"No interview due: the tap goes straight to the board (at %s)" % _router.current())
 	await _card_first_then_back("No interview due")
@@ -231,27 +226,15 @@ func _test_redraft_never_shows_it() -> void:
 	await Tap.tap(current_scene.find_child("BackToMenu", true, false))
 	await _at("main")
 	_state.reset()
-	_router.stack = []
-	_router.go("main")
-	await _settle()
-	var cont: Control = current_scene.find_child("ContinueCareer", true, false)
-	_check(cont != null and (await Tap.tap(cont)) == "", "League redraft: Continue from the save takes a tap")
+	await MainMenu.open(self)
+	_check(MainMenu.has_continue(self) and (await MainMenu.continue_saved(self)) == "", "League redraft: Continue from the save takes a tap")
 	await _at("draft")
 	_check(_router.current() == "draft" and _card() == null, "League redraft: still no card after a reload")
 
 
 ## Close the first-visit tips over the screen by their Got it.
 func _close_tips() -> void:
-	for i in range(3):
-		var ok: Button = null
-		for b in current_scene.find_children("*IntroOk", "Button", true, false):
-			if not b.is_queued_for_deletion() and b.is_visible_in_tree():
-				ok = b
-				break
-		if ok == null:
-			return
-		await Tap.tap(ok)
-		await _settle()
+	await S.close_tips(self)
 
 
 func _text(n: Node) -> String:
@@ -275,14 +258,3 @@ func _check(ok: bool, what: String) -> void:
 
 func _t(test: String, args := []) -> Variant:
 	return await Ran.one(self, test, args)
-
-
-## New career opens the year step first (Legacy mode, row 142 L2): a real tap
-## on today's league reaches the options these checks read. No step, no tap.
-func _pick_year(id := "2026") -> String:
-	var b := current_scene.find_child("StartYear_" + id, true, false) as Control
-	if b == null:
-		return ""
-	var why: String = await Tap.tap(b)
-	await _settle()
-	return why

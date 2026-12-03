@@ -3,59 +3,97 @@ extends Control
 ## Training. Every listed player is here. XP is personal and earned every
 ## game; each player's training plan spends it automatically after the game.
 
+## Note: nothing reads this list (F-039).
+## The position keys with "" for all players.
 const ROLES := ["", "DEF", "MID", "RUCK", "FWD"]
+## Each position's word in a stat row's warning ("Does little for a ruck in a match").
 const ROLE_NOUN := {"RUCK": "ruck", "MID": "midfielder", "DEF": "defender", "FWD": "forward"}
 # As Team selection names them: the positions' own short forms.
+## Note: only the first item of each pair is read; the tab words come from GRID_TAB_NAMES (F-039).
+## The position tabs in order, as [key, label].
 const ROLE_TABS := [["", "All"], ["DEF", "DEF"], ["MID", "MID"], ["RUCK", "RUCK"], ["FWD", "FWD"]]
+## How long a player is held before the press starts a group.
 const LONG_PRESS_SECONDS := 0.45
 
 ## Set by the training report: open this player's page when Training opens.
 static var open_player_id := ""
+## The position tab chosen; "" shows all players.
 var _role := ""
+## The search box's text that filters the players.
 var _query := ""
+## The view width at the last build, so a keyboard resize does not rebuild.
 var _built_width := 0.0
+## The id of the player picked.
 var _selected := ""
+## Whether the picked player's own page is open instead of the list.
 var _showing_detail := false
+## The line shown after a focus change or a group plan, cleared on the next pick.
 var _notice := ""
+## Whether his stats are shown on his page.
 var _advanced := false
 ## The stat focus tapped but not yet locked in (row 97).
 var _focus_choice := ""
+## The line shown after a stat focus is locked in.
 var _focus_notice := ""
+## Whether the screen is wide enough for the PC layout, set on each build.
 var _wide := false
+## Training cards in a row on a phone: 2, or 1 when a skill's line cannot fit half the row.
 var _across := 2   # training cards a row: 2, or 1 when a skill's line can't fit half the row
 ## Long-press one player to enter group selection. Once active, ordinary
 ## taps add/remove players; the group picker only offers plans valid for all.
 var _bulk_selected := {}
+## The token of each player's live long press, by id; a newer press or a release cancels it.
 var _hold_tokens := {}
+## Players whose long press just fired, so the release that follows does not open or untick them.
 var _suppress_open := {}
+## Counts long presses, to give each one its token.
 var _hold_serial := 0
 ## Where the finger went down: a press that turns into a scroll is neither
 ## a tap nor a long press.
 var _press_scroll := 0
+## Where the finger went down, in screen units.
 var _press_pos := Vector2.ZERO
+## The tab words in sentence case, by position key.
 const GRID_TAB_NAMES := {"": "All", "DEF": "Def", "MID": "Mid", "RUCK": "Ruck", "FWD": "Fwd"}
+## The short position word on a training card.
 const GRID_POS_NAME := {"RUCK": "Ruck", "MID": "Mid", "DEF": "Def", "FWD": "Fwd"}
+## What development costs and buys, in one line, under the news and in a PC's focus box.
 const GRID_TRADE_OFF_LINE := "A player earns development every game. His development focus decides which stats it lifts."
+## A thumb target's size.
 const GRID_TOUCH := 48.0         # a thumb target: tabs, back, Stat guide
+## A card's inner padding, left and right.
 const CARD_PAD := 10             # inside a card, left and right
+## A card's inner padding, top and bottom.
 const CARD_PAD_V := 6            # inside a card, top and bottom
+## The width of the club colour bar down a card's left edge.
 const CARD_BAR := 6.0            # the club's colour down a card's left edge
 # The card surface carries UiKit.TINT_SHARE["card"] of the club's colour (UiKit.tinted).
+## The font size of a card's position line.
 const CARD_FS := 14              # position line on a card
+## The font size of a card's trait, top three and status lines.
 const CARD_FS_LOW := 13          # trait and status lines on a card
+## The font size of a card's name.
 const CARD_NAME_FS := 15         # every name, whatever its length; only the longest drop a size
+## The height kept for the group hint or the group bar.
 const BAR_SLOT := 60.0           # the group bar's room, kept whether or not it is showing
+## How far the finger may travel before a press counts as a scroll.
 const DRAG_SLOP := 12.0   # the list's scroll deadzone
+## The page's column under the club backdrop; every build clears and refills it.
 var _root: VBoxContainer
+## The scroll that holds the list (or the whole page on a phone grid).
 var _list_scroll: ScrollContainer
+## The phone list's rows, refilled when the search changes.
 var _rows: VBoxContainer
+## The scroll on the player's page.
 var _detail_scroll: ScrollContainer
+## The open stat guide or intro, if any.
 var _overlay: Control
 ## Opened from the training report's "Learn ..." button: bring his new-position
 ## choices into view once the page is built.
 var _scroll_to_learn := false
 ## A PC's squad list: one-line rows, down then across in as many columns as fit.
 const PC_ROW_H := 22.0
+## The gap between a PC list's rows.
 const PC_ROW_SEP := 2.0
 ## The most men across a band before the list would need a scroll.
 const PC_BAND_MAX := 6
@@ -69,9 +107,13 @@ const PC_STATUS_MIN_W := 380.0
 ## plays and where he stands instead of a long gap between name and OVR
 ## (director's pick B, 2026-11-27).
 const PC_STATUS_MIN_W_BESIDE := 300.0
+## How many PC rows fit the list's box, measured by _pc_fit.
 var _pc_fit_rows := 99
+## The PC list box's width at the last measure.
 var _pc_area_w := 0.0
+## The PC list's grid, null on a phone.
 var _pc_grid: GridContainer = null
+## Whether the PC list sits beside the player rather than on its own.
 var _pc_compact := false
 ## Stats beside the list open his full page (the panel has no room for every stat).
 var _pc_page := false
@@ -80,6 +122,9 @@ var _pc_page := false
 var _pc_tab := "dev"
 
 
+## Sends you to the main screen without a club or a list. Otherwise ticks
+## training on the weekly checklist, builds the page over the club backdrop,
+## opens a player the training report asked for, and shows the intro the first time.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.my_club == "" or GameState.my_list.is_empty():
@@ -144,6 +189,7 @@ func handle_back() -> bool:
 	return false
 
 
+## Opens the stat guide, closing any overlay first.
 func _open_guide() -> void:
 	if is_instance_valid(_overlay):
 		_overlay.queue_free()
@@ -181,6 +227,9 @@ func _show_intro() -> void:
 	box["footer"].add_child(ok)
 
 
+## Rebuilds the page for the current width: the header with the Stat guide
+## button, then the PC layout, the phone grid page, or the news with the
+## list or the player's page. Scroll places are kept.
 func _build() -> void:
 	_wide = ScreenLayout.wide_view(UiKit.view_width(self), 0.0, 760.0, false)
 	_built_width = UiKit.view_width(self)
@@ -269,6 +318,8 @@ func _ensure_selected() -> void:
 	_selected = str(best["id"])
 
 
+## The PC layout for `mode`: the player's full page, or the news band over the
+## list beside the player ("one") or the list alone ("squad").
 func _build_pc(mode: String) -> void:
 	_ensure_selected()
 	if mode == "one":
@@ -426,6 +477,8 @@ func _pc_list(compact: bool) -> Control:
 	return panel
 
 
+## When the list box is resized, counts the rows that fit and refills the
+## grid if the count or the width changed.
 func _pc_fit(sc: Control) -> void:
 	if sc.size.y <= 0.0:
 		return
@@ -693,7 +746,9 @@ func _pc_player(page: bool) -> Control:
 				var g := dev.find_child(g_name, true, false) as GridContainer
 				if g != null:
 					_pc_sheet(g, across, GameState.plan_for(p), {})
-	var hint := _trait_hint(p, true)
+	# The nearest Football DNA is a development note: the stats sheet takes
+	# every line of a small window without it.
+	var hint := null if stats else _trait_hint(p, true)
 	if hint != null:
 		foot.add_child(hint)
 	var res_line := _reserves_line(duty)
@@ -830,9 +885,13 @@ func _paged() -> bool:
 ## phone it is as tall as the news it stands beside and no wider than before;
 ## on a wide screen it leads the news from the left.
 const HERO_NARROW := 72.0
+## The gear picture's height on a wide screen.
 const HERO_WIDE := 96.0
 
 
+## The news panel: the gear picture (not on the compact phone list), the last
+## game's risers or news line, the training report link or the reserves line,
+## the season plan and the trade-off line.
 func _summary() -> Control:
 	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM, 8)
 	var v := UiKit.vbox(UiKit.Space.THIN)
@@ -976,6 +1035,8 @@ func _learn_picker(p: Dictionary, on_pick: Callable) -> Control:
 	return v
 
 
+## The line after a focus change: his OVR rise, banked development spent, or
+## that it starts after the next game.
 func _spend_notice(gains: Dictionary, ov_before: int, ov_after: int) -> String:
 	if ov_after > ov_before:
 		return "Focus changed. Banked development lifted his OVR from %d to %d." % [ov_before, ov_after]
@@ -1005,6 +1066,8 @@ static func _soft() -> Color:
 	return UiKit.MUTED.lerp(UiKit.TEXT, 0.7)
 
 
+## The phone list: the position tabs, the search, the group hint or bar, and
+## the rows (scrolling inside the panel unless the page scrolls).
 func _list_panel() -> Control:
 	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM, 8)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1073,6 +1136,7 @@ static func _strengthen_tab(b: Button, active: bool) -> void:
 			b.add_theme_stylebox_override(state_name, sb)
 
 
+## Picks a position tab and rebuilds.
 func _set_role(role: String) -> void:
 	_role = role
 	_build()
@@ -1140,6 +1204,7 @@ static func _outline(b: Button, margin := 8) -> void:
 		b.add_theme_stylebox_override(state, down)
 
 
+## The plans every player in the group can take.
 func _bulk_plans() -> Array:
 	var ids: Array = _bulk_selected.keys()
 	if ids.is_empty():
@@ -1157,6 +1222,7 @@ func _bulk_plans() -> Array:
 	return common
 
 
+## Sets plan `key` for every player in the group who can take it and says how many changed.
 func _apply_bulk_plan(key: String) -> void:
 	var changed := 0
 	var spent := 0
@@ -1177,6 +1243,7 @@ func _apply_bulk_plan(key: String) -> void:
 		_build()
 
 
+## Adds the player to the group or takes him out, back on the list.
 func _toggle_bulk(id: String) -> void:
 	if _bulk_selected.has(id):
 		_bulk_selected.erase(id)
@@ -1208,10 +1275,13 @@ func _begin_player_hold(id: String) -> void:
 	_toggle_bulk(id)
 
 
+## Cancels the player's long press when the finger lifts.
 func _end_player_hold(id: String) -> void:
 	_hold_tokens.erase(id)
 
 
+## A tap on a player: ignored when it reached his profile link, ended a long
+## press or was a scroll; adds or removes him while a group is open; otherwise opens him.
 func _press_player(id: String) -> void:
 	# The press that opened his profile also reaches the row under it.
 	var tap := find_child("Profile_" + id, true, false)
@@ -1235,6 +1305,7 @@ func _moved_since_press() -> bool:
 	return get_global_mouse_position().distance_to(_press_pos) > DRAG_SLOP
 
 
+## Refills the list after the search changes, rebuilding if there is no list.
 func _refresh_rows() -> void:
 	if is_instance_valid(_pc_grid):
 		_pc_fill(_pc_grid)
@@ -1245,6 +1316,8 @@ func _refresh_rows() -> void:
 	_fill_rows(_rows)
 
 
+## Fills the phone list: a heading per position with its count, then the
+## players best first as cards one or two across. Says so when no one matches.
 func _fill_rows(rows: Node) -> void:
 	UiKit.clear(rows)
 	var shown := 0
@@ -1302,6 +1375,7 @@ func _fill_rows(rows: Node) -> void:
 		rows.add_child(UiKit.lbl("No players match.", UiKit.NAME, UiKit.TEXT, true))
 
 
+## Whether the player matches the search text.
 func _matches(p: Dictionary) -> bool:
 	var q := _query.strip_edges().to_lower()
 	if q == "":
@@ -1423,11 +1497,13 @@ func _player_card(p: Dictionary) -> Control:
 
 ## A tick in a light disc: the mark of a player picked for the group.
 class _Tick extends Control:
+	## Twenty units square, centred down, and it takes no tap.
 	func _init() -> void:
 		custom_minimum_size = Vector2(20, 20)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	## A light disc with a dark tick.
 	func _draw() -> void:
 		draw_circle(size * 0.5, 10.0, UiKit.TEXT)
 		draw_polyline(PackedVector2Array([Vector2(5.5, 10.5), Vector2(8.8, 13.8), Vector2(14.5, 6.8)]),
@@ -1569,6 +1645,7 @@ func _news_line(line: String) -> Control:
 static var _counted_report := ""
 
 
+## The report's label and rise rows as one key.
 func _report_key(report: Dictionary, rows: Array) -> String:
 	return "%s|%s" % [str(report.get("label", "")), str(rows)]
 
@@ -1643,6 +1720,8 @@ func _rise_list(rows: Array, fresh: bool) -> Control:
 	return grid
 
 
+## One riser: his name as a link, "from to", his new OVR in green. The lead
+## row is bigger and counts up when the news is new.
 func _rise_row(r: Dictionary, lead: bool, fresh: bool) -> Control:
 	var row := UiKit.hbox(UiKit.GAP)
 	row.name = "Rise_" + str(r["id"])
@@ -1688,6 +1767,7 @@ func _open_to_learn(id: String) -> void:
 	_open_player(id)
 
 
+## Opens the player's page with its notices and choices cleared.
 func _open_player(id: String) -> void:
 	_selected = id
 	_showing_detail = true
@@ -1706,6 +1786,9 @@ func _bring_into_view(c: Control) -> void:
 		_detail_scroll.ensure_control_visible(c)
 
 
+## The phone page for the picked player: back to all players, his name, role,
+## OVR and state, traits, development and stat focus, then a Stats button
+## that shows his potential, background and every stat.
 func _detail_panel() -> Control:
 	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM, 8)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1943,9 +2026,11 @@ func _focus_trait_line(v: Control, p: Dictionary, stat: String) -> void:
 		return
 	var key := str(ft["key"])
 	var gap := int(ft["gap"])
-	var text := "%s at %d %s: %s." % [Traits.label(key), int(ft["min"]),
+	var named := Traits.label(key) + (", %s" % str(ft["tier"]) if ft.has("tier") else "")
+	var text := "%s at %d %s: %s." % [named, int(ft["min"]),
 			GameState.train_stat_label(stat).to_lower(),
-			"past the line, but five traits is the most a player carries" if gap == 0 else "%d to go" % gap]
+			("%d to go" % gap) if gap > 0 else ("past the line, his career games hold the tier back" if ft.has("tier")
+			else "past the line, but five Football DNA is the most a player carries")]
 	var l := UiKit.lbl(text, 13, UiKit.EMPH, true)
 	l.name = "StatFocusTrait"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1980,6 +2065,8 @@ func _working_on(p: Dictionary) -> String:
 	return "  ·  ".join(bits)
 
 
+## One stat as a card: the name and rating, what it does (or that it does
+## little in his position), and a bar.
 func _stat_row(p: Dictionary, key: String, label: String, useful := true) -> Control:
 	var card := UiKit.panel(UiKit.PANEL_ALT, UiKit.GAP, 6)
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
@@ -2004,6 +2091,7 @@ func _stat_row(p: Dictionary, key: String, label: String, useful := true) -> Con
 	return card
 
 
+## A bar filled to `value` out of 99 in the rating's colour.
 func _bar(value: int) -> Control:
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(0, 8)
@@ -2023,6 +2111,7 @@ func _bar(value: int) -> Control:
 	return holder
 
 
+## Lets taps pass through `node` and everything under it.
 func _ignore_mouse(node: Control) -> void:
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child in node.get_children():

@@ -20,6 +20,7 @@ extends RefCounted
 ## around the ball; every player pairs with an opponent and one defender
 ## sits loose; centre bounces set up 6-6-6; kick-ins face a zone.
 
+## The event kinds that are a disposal or a mark: a man with the ball.
 const DISPOSALS := ["handball", "kick", "mark"]
 ## The events whose man gathers a ball knocked loose: every pick-up the match names (director
 ## 2026-11-27, "Every pick-up"): a disposal's, a rebound's (the man who wins it back off the
@@ -31,8 +32,9 @@ const DISPOSALS := ["handball", "kick", "mark"]
 ## was eased in at pick-up pace and never reached it, and the ball lay loose 6.2 s with nobody on
 ## it (picture_truth, tick 4208).
 const GATHERS := ["handball", "kick", "mark", "rebound", "inside50", "goal", "behind"]
-## Off-the-ball entries: an interchange, a coach's call, a player going off hurt.
-const META := ["sub", "moment", "injury"]
+## Off-the-ball entries: an interchange, a coach's call, a player going off hurt, a positional
+## switch (the midfield pillar moved in from another line, MatchSim._pillar_switch).
+const META := ["sub", "moment", "injury", "switch"]
 ## In-match injuries (row 202 2e). MatchSim hurts a man at a minute of its own and logs it as
 ## his interchange ("sub", or the substitute coming on) and then the "injury". On TV he goes down
 ## in the last contest he was in, the play goes on around him, his trainers come out to him and
@@ -49,9 +51,11 @@ const HURT_LOOK := 60
 const DOWN_S := {"concussion": 26.0, "knee": 20.0, "ankle": 16.0, "foot": 16.0, "hip": 12.0,
 		"back": 12.0, "shoulder": 12.0, "hand": 9.0, "hamstring": 9.0, "calf": 9.0, "quad": 9.0,
 		"groin": 9.0}
+## Director seconds he is down for an injury kind not in DOWN_S.
 const DOWN_DEFAULT := 12.0
 ## m/s he walks off at: helped off on one leg slowest.
 const HURT_WALK := {"knee": 1.0, "ankle": 1.0, "foot": 1.0, "concussion": 1.1}
+## The pace (m/s) he walks off at for an injury kind not in HURT_WALK.
 const HURT_WALK_DEFAULT := 1.25
 ## Director seconds a man running when he is hurt takes to come to a stop (about 2-3 m at a run).
 const PULL_UP := 0.8
@@ -59,6 +63,7 @@ const PULL_UP := 0.8
 ## the AFL's own trainers take this long over a man at the minimum (2025 broadcasts: a strain
 ## is checked and walked off, a knock to the head gets the doctor's questions).
 const ATTEND := {"concussion": 14.0, "knee": 12.0, "ankle": 10.0, "foot": 10.0, "shoulder": 8.0}
+## Director seconds his trainers are with him for an injury kind not in ATTEND.
 const ATTEND_DEFAULT := 6.0
 ## The interchange gate in the director's metres: on the wing across from the main camera
 ## (Oval3D._gate; the 3D oval sets it as the ends change).
@@ -66,7 +71,9 @@ var gate := Vector2.ZERO
 ## token id -> {pid, kind, weeks, t0, at, k}: men hurt and going off, until their replacement
 ## takes the slot (_sub).
 var hurt := {}
+## The longest movement step (s); advance() splits a frame into steps no longer than this.
 const SUBSTEP := 1.0 / 60.0
+## Director seconds between refreshes of the teams' structure (_refresh_structure).
 const STRUCTURE_EVERY := 0.45
 ## Presentation time runs this much faster than the movement model's own
 ## clock: a broadcast pace, so a match fits a few minutes at the default 4x.
@@ -87,8 +94,10 @@ const SLOTS := {
 	"FWD": [["FF", Vector2(66, 0)], ["HFL", Vector2(38, -30)], ["HFR", Vector2(38, 30)],
 			["FPL", Vector2(60, -20)], ["FPR", Vector2(60, 20)], ["CHF", Vector2(42, 0)]],
 }
+## Spots, in a side's attacking frame, for players past the named slots of their line (slots X0, X1, ...).
 const EXTRA_SLOTS := [Vector2(-20, -16), Vector2(20, 16), Vector2(-20, 16),
 		Vector2(20, -16), Vector2(-28, 0), Vector2(28, 0), Vector2(0, -24), Vector2(0, 24)]
+## Each slot's direct opponent's slot on the other side.
 const OPPOSITE := {"FB": "FF", "BPL": "FPL", "BPR": "FPR", "CHB": "CHF", "HBL": "HFL",
 		"HBR": "HFR", "FF": "FB", "FPL": "BPL", "FPR": "BPR", "CHF": "CHB", "HFL": "HBL",
 		"HFR": "HBR", "C": "C", "RR": "RR", "RV": "RV", "WL": "WL", "WR": "WR", "R": "R"}
@@ -104,6 +113,7 @@ const CENTRE := {
 	"FF": Vector2(70, 0), "FPL": Vector2(66, -15), "FPR": Vector2(66, 15),
 	"CHF": Vector2(45, 0), "HFL": Vector2(49, -22), "HFR": Vector2(49, 22),
 }
+## The slots that start in the centre square at a centre bounce.
 const SQUARE := ["R", "C", "RR", "RV"]
 
 ## The zone a side sets against a kick-in (attacking frame of the zoning side,
@@ -117,22 +127,33 @@ const ZONE := {
 			Vector2(-22, -8), Vector2(-22, 8)],
 }
 
+## The match's event log being staged (MatchSim's), never written to.
 var events: Array = []
+## Every player on the ground as a movement token (MatchMotion.make_token plus side, num, pid,
+## slot and the rest); a token's id is its index here.
 var tokens: Array = []          # every token; ids index this array
 ## Where the men lying in a tackle's take have a body part on the turf (the 3D view fills it each
 ## frame, Oval3DAnim._lying; empty in the flat view): runners keep off them (MatchMotion.keep_off).
 var lying_spots := PackedVector2Array()
+## The drawn ball: pos, h (height), mode (dead, held, flight, loose, carry), holder, its flight's
+## from, to, heights, apex, dur and t, its vel and kind.
 var ball := {}
 ## Who is off the ground now, per side: [{num, pid, name}], from the result's
 ## opening bench (MatchSim.result "bench") and every interchange since. A player
 ## coming on leaves his place on the bench to the man he replaces. Empty for a
 ## result that does not say who was on the bench.
 var bench: Array = [[], []]
+## The next event to stage.
 var cursor := 0                 # next event to stage
+## How many events have been released so far.
 var emitted := 0                # events released so far
+## Director seconds since setup.
 var time := 0.0
+## The camera hint: centre, stoppage, open, shot, kickin or break.
 var mode := "centre"            # camera hint: centre, stoppage, open, shot, kickin, break
+## The token id the feed is talking about; -1 for none.
 var actor := -1                 # token id the feed is talking about
+## A score's flash where the ball is: {pos, left (director seconds), goal}; empty when none.
 var flash := {}                 # {pos, left, goal}
 ## Every time the ball reaches an event's location: {idx, kind, pos, want_x}.
 ## Kept for the tests and the capture tool; bounded.
@@ -142,30 +163,47 @@ var arrivals: Array = []
 ## want_contacts is on; the 3D oval drains it every frame. `who` -1 on a bounce is the
 ## field umpire; `at` is where the ball goes (or the spot of the bounce, the tackle).
 var contacts: Array = []
+## Record contacts (set by the 3D oval).
 var want_contacts := false
+## How the last flight left a man (kick, handball, ruck_tap); empty when nobody played it.
 var _last_how := &""
 
+## The presentation's own random stream, seeded from the fixture in setup.
 var _rng := RandomNumberGenerator.new()
+## Per side, shirt number to token id.
 var _ids := [{}, {}]            # side -> {num: token id}
+## The beat running now: {k, kind}; empty between beats.
 var _beat := {}
+## The phases of the beat running now.
 var _phases: Array = []
+## The phase running now (index in _phases).
 var _pi := 0
+## Director seconds the phase running now has run.
 var _pt := 0.0
+## Event index to its planned ball location.
 var _locs := {}                 # event index -> planned ball location
+## Event index to where MatchSim says its loose ball comes to rest.
 var _rests := {}                # event index -> where MatchSim says its loose ball comes to rest
+## The token ids a phase is steering this beat.
 var _busy := {}                 # token ids a phase is steering this beat
 ## Named receivers already leading to a future possession: token id -> event
 ## index. A lead holds until that event starts, so it never flickers back to
 ## structure mid-run.
 var _lead := {}
+## Where the ball is for the structure: the spot the teams hold their shape around.
 var _struct_ball := Vector2.ZERO
+## The side in possession.
 var _poss := 0
+## Director seconds until the next structure refresh.
 var _struct_timer := 0.0
+## The events released during the current advance().
 var _out: Array = []
 ## The match's own calls over time (MatchSim.timeline) and how far into them
 ## playback has got: per side, the entry in force.
 var _timeline: Array = []
+## The next timeline entry to apply.
 var _tl_i := 0
+## Per side, the timeline entry in force.
 var _tac := [{}, {}]
 ## pid -> {def: a defender by trade, h: height in cm}, from the result's
 ## roster (its list_role) or the player's record (_who).
@@ -190,12 +228,16 @@ var _ballup_pin := {}
 ## at a bounce, a marking contest. MatchMotion lets these meet; everyone else
 ## steers round everyone (MatchMotion.avoid, hold_apart). _meant_now.
 var _meant := {}
+## The beat _meant was last set for.
 var _meant_beat := -1
 
 
 # ---------------------------------------------------------------------------
 # Setup
 # ---------------------------------------------------------------------------
+## Starts staging a match: resets every state, sets the ground's size and the gate, seeds the
+## presentation stream from the fixture, builds the 18 starters a side as tokens on their centre
+## bounce spots and fills the opening bench.
 func setup(result: Dictionary, p_events: Array) -> void:
 	events = p_events
 	cursor = 0
@@ -270,7 +312,17 @@ static func _starting_roster(roster: Array, log: Array) -> Array:
 			roles.append(str(p.get("role", "MID")))
 		for i in range(log.size() - 1, -1, -1):
 			var ev: Dictionary = log[i]
-			if str(ev.get("kind", "")) != "sub" or int(ev.get("side", -1)) != side:
+			if int(ev.get("side", -1)) != side:
+				continue
+			# A positional switch traded two men's slots: trade them back.
+			if str(ev.get("kind", "")) == "switch":
+				var a := on.find(int(ev.get("num", -1)))
+				var b := on.find(int(ev.get("other_num", -1)))
+				if a >= 0 and b >= 0:
+					on[a] = int(ev.get("other_num", -1))
+					on[b] = int(ev.get("num", -1))
+				continue
+			if str(ev.get("kind", "")) != "sub":
 				continue
 			var at := on.find(int(ev.get("num", -1)))
 			if at >= 0:
@@ -288,6 +340,8 @@ static func _starting_roster(roster: Array, log: Array) -> Array:
 	return out
 
 
+## Builds a token for each side's first 18 by line and slot (the wing midfielders on the wings),
+## numbers them, pairs each with his direct opponent and assigns the match-ups.
 func _build_tokens(roster: Array) -> void:
 	tokens = []
 	_ids = [{}, {}]
@@ -346,6 +400,8 @@ func _build_tokens(roster: Array) -> void:
 	_assign()
 
 
+## A token for player p: his top speed from his Speed attribute (a ruckman's slower), his name,
+## role, slot and base spot, and his own habits (jitter and phase).
 func _make_token(p: Dictionary, side: int, role: String, slot: String, base: Vector2) -> Dictionary:
 	var carry := 50.0
 	var pl = GameDB.player_by_id(str(p.get("id", "")))
@@ -391,6 +447,7 @@ func advance(dt: float) -> Array:
 	return _out
 
 
+## True when no beat is running and every event has been staged.
 func idle() -> bool:
 	return _beat.is_empty() and cursor >= events.size()
 
@@ -548,11 +605,17 @@ func free_now() -> Dictionary:
 ## The kinds of free kick (MatchSim's log), and how far the ball may be off a free's mark
 ## before the taker has played on.
 const FREE_KINDS := ["free", "last_disposal", "out_on_full", "fifty"]
+## How far (m) the ball may be off a free's mark before the taker has played on.
 const FREE_PLAY_ON := 4.0
 ## A chase is home within CHASE_REACH metres; a tackler's run in takes at most CHASE_MAX director
 ## seconds (a man 50 m off: about 5 s at a footballer's top speed).
 const CHASE_REACH := 1.6
+## The longest a tackler's run in takes (director seconds).
 const CHASE_MAX := 6.0
+## A carrier run down from goal side carries it on toward the tackler at most this far
+## (metres), then props for him: a long run in (46 m, seed 1 RIC v SYD k682) let him jog
+## 16 m on, and the turnover was drawn 16.9 m from its logged spot.
+const CHASE_CARRY_MAX := 8.0
 
 
 ## About how many director seconds set-up `p` (the current phase) has left, by _done's own test:
@@ -636,6 +699,9 @@ func shot_now() -> Dictionary:
 			"phase": phase}
 
 
+## One movement step of h director seconds: runs the beats, refreshes the structure on its timer,
+## moves every token (a hurt man held, a man down kept down), keeps them apart and under a sprint,
+## then moves the ball and counts the flash down.
 func _tick(h: float) -> void:
 	time += h
 	var guard := 0
@@ -745,6 +811,7 @@ func _brake_for_next() -> void:
 		_brake_to(_next_knocker(p))
 
 
+## Holds token w's top speed to the pace he can brake from in time to take the ball, never below the scoop's.
 func _brake_to(w: int) -> void:
 	if w < 0 or int(ball.get("holder", -1)) == w or not _on_feet(w):
 		return
@@ -764,6 +831,9 @@ func _brake_to(w: int) -> void:
 # ---------------------------------------------------------------------------
 # Beats
 # ---------------------------------------------------------------------------
+## Starts event k's beat: applies the timeline and plans any injury, builds the phases for its
+## kind, adds a fumble or a scoop where MatchSim has the ball come loose, sets the pack's ring,
+## then the leads, the shadows, the structure and who works round the ball.
 func _start_beat(k: int) -> void:
 	_apply_timeline(k)
 	_plan_hurt(k)
@@ -782,7 +852,7 @@ func _start_beat(k: int) -> void:
 	if kind == "ballup":
 		_pin_ballup(k)
 	match kind:
-		"sub", "final", "injury":
+		"sub", "final", "injury", "switch":
 			_phases = [{"t": "emit"}]
 		"moment":
 			_phases = [{"t": "emit"}, {"t": "wait", "dur": 0.5, "ease": true}]
@@ -854,10 +924,12 @@ func _start_beat(k: int) -> void:
 	_ball_zone(bp)
 
 
+## True for a disposal kind or a clanger.
 static func _possession(kind: String) -> bool:
 	return DISPOSALS.has(kind) or kind == "clanger"
 
 
+## The event before k that is not off-the-ball (META); -1 when none.
 func _prev_real(k: int) -> int:
 	var i := k - 1
 	while i >= 0 and META.has(str((events[i] as Dictionary).get("kind", ""))):
@@ -865,6 +937,7 @@ func _prev_real(k: int) -> int:
 	return i
 
 
+## The event after k that is not off-the-ball (META); -1 when none.
 func _next_real(k: int) -> int:
 	var i := k + 1
 	while i < events.size() and META.has(str((events[i] as Dictionary).get("kind", ""))):
@@ -877,9 +950,27 @@ func _next_real(k: int) -> int:
 ## it, matching MatchSim's restarts: a goal or a quarter break -> centre
 ## bounce, a behind -> kick-in from the goal square, a logged "ballup" ->
 ## ball-up where play stopped.
+## The event play restarts from before `k`: _prev_real, but a clanger logged after a goal
+## is the scoring chain's own (MatchSim logs the error that ended it at the centre, where
+## no free is paid) and the centre bounce still follows it (seed 2031 GEE v FRE k928: drawn
+## as the bounce itself, its man took the centreman's spot and the clearance winner, sent to
+## the fumbler's spot 69 m away, left the ball lying 6 s at the centre). MatchSim no longer
+## logs one (row 217, 2026-12-02); kept for replays saved before that.
+## Note: the first five lines above describe _restart, not this (F-036).
+func _prev_play(k: int) -> int:
+	var pk := _prev_real(k)
+	if pk >= 0 and str((events[pk] as Dictionary).get("kind", "")) == "clanger":
+		var ppk := _prev_real(pk)
+		if ppk >= 0 and str((events[ppk] as Dictionary).get("kind", "")) == "goal":
+			return ppk
+	return pk
+
+
+## How event k starts: centre, kickin, ballup, throwin, free, loose or open.
+## Note: its doc sits above _prev_play (F-035).
 func _restart(k: int) -> String:
 	var ev: Dictionary = events[k]
-	var pk := _prev_real(k)
+	var pk := _prev_play(k)
 	var pkind := "" if pk < 0 else str((events[pk] as Dictionary).get("kind", ""))
 	match pkind:
 		"", "goal", "quarter":
@@ -898,6 +989,8 @@ func _restart(k: int) -> String:
 	return "open"
 
 
+## The phases of possession event k: by how it starts, the ball brought to its logged spot (a
+## tap, a throw-in, a free's kick or run, a kick or a handball) and the receiver's take (_receive).
 func _possession_phases(k: int) -> Array:
 	var ev: Dictionary = events[k]
 	var a := _actor_id(ev)
@@ -937,10 +1030,13 @@ func _possession_phases(k: int) -> Array:
 					# the mark, Weddle ran on past Clark, who gave the free away, 1.5 m off him (seed
 					# 20 ev 258). The free is still paid where it was logged (the 3 m release check).
 					var back := _behind_mark(a, loc, kick["aim"])
+					# Near the boundary he goes back over the line to keep his line, as a player may
+					# (director 2026-12-02, row 217: seed 31 k1226 was slid along it, 36 degrees off).
 					tail[tail.size() - 1] = {"t": "hold", "who": a, "carry": back, "run": true,
-							"stand": mm, "mark": loc,
+							"stand": mm, "mark": loc, "over_line": not MatchMotion.inside_oval(back, 2.0),
 							"max": loc.distance_to(back) / float(tokens[a]["top"]) * 1.6 + 0.5}
-					kick["carry"] = back + (loc - back).normalized() * MARK_RUN_IN
+					kick["carry"] = back + (loc - back).normalized() * minf(MARK_RUN_IN, loc.distance_to(back) * 0.5)
+					kick["over_line"] = not MatchMotion.inside_oval(kick["carry"], 2.0)
 					kick["stand"] = mm
 					kick["mark"] = loc
 					tail.append(kick)
@@ -1004,6 +1100,8 @@ func _receive(k: int, a: int) -> Array:
 			{"t": "collect", "who": a, "roll": roll}, {"t": "possess", "who": a}, _hold(k, a)]
 
 
+## The hold phase after `who` takes event k's ball: how long he holds it, and where he runs it
+## when his side's next act is further on.
 func _hold(k: int, who: int) -> Dictionary:
 	var kind := str((events[k] as Dictionary).get("kind", ""))
 	var dur := 0.07 + _rng.randf_range(0.0, 0.06)
@@ -1103,8 +1201,10 @@ func catch_due(who: int) -> Dictionary:
 			"from": ball["pos"], "h": 2.4 if high else 1.3}
 
 
+## A centre bounce's phases: everyone to his centre bounce spot (the men the match had at the
+## bounce in the square), a wait, the bounce and the ruck's tap to the logged winner at loc.
 func _centre_phases(k: int, a: int, loc: Vector2) -> Array:
-	var pk := _prev_real(k)
+	var pk := _prev_play(k)
 	var after_goal := pk >= 0 and str((events[pk] as Dictionary).get("kind", "")) == "goal"
 	var layout := {}
 	for t in tokens:
@@ -1315,9 +1415,13 @@ func _fifty_phases(k: int) -> Array:
 ## (no slower than RUN_DOWN_SLOW, no faster than RUN_DOWN_FAST of his top), and the take comes
 ## when the carrier is within RUN_DOWN_AT of it with the tackler at his back (RUN_DOWN_REACH).
 const RUN_DOWN_SLOW := 0.55
+## The fastest share of his top speed the carrier is given on a run-down.
 const RUN_DOWN_FAST := 0.95
+## The take comes once the carrier is this close to the run-down spot (m).
 const RUN_DOWN_AT := 0.8
+## ...with the tackler this close at his back (m).
 const RUN_DOWN_REACH := 1.8
+## The longest a run-down chase may take (director seconds).
 const RUN_DOWN_MAX := 6.0
 
 
@@ -1372,6 +1476,8 @@ func chasing_down() -> bool:
 	return str(p.get("t", "")) == "chase" and bool(p.get("chasing", false))
 
 
+## The phases of a tackle, event k: a chase (a run-down when MatchSim tags it "run_down"), then the
+## event released and both men down.
 func _tackle_phases(k: int) -> Array:
 	var ev: Dictionary = events[k]
 	var tk := _actor_id(ev)
@@ -1396,6 +1502,7 @@ func _tackle_phases(k: int) -> Array:
 ## the ball spills to him, no stoppage.
 ## A blocked kick: the defender reaches the boot, the ball spills and both
 ## sides react to the loose ball. No automatic possession is invented here.
+## Note: the first two lines above describe _pressure_phases, not this (F-036).
 func _smother_phases(k: int) -> Array:
 	var ev: Dictionary = events[k]
 	var who := _actor_id(ev)
@@ -1424,6 +1531,9 @@ func _spoil_phases(k: int) -> Array:
 	return out
 
 
+## The phases of a pressure act, event k: the tackle's phases, then the presser collects the ball
+## and holds it.
+## Note: its doc sits above _smother_phases (F-035).
 func _pressure_phases(k: int) -> Array:
 	var ph := _tackle_phases(k)
 	if ph.size() < 3:
@@ -1435,6 +1545,8 @@ func _pressure_phases(k: int) -> Array:
 	return [ph[0], ph[1], {"t": "collect", "who": who, "roll": true}, {"t": "possess", "who": who}]
 
 
+## The phases of an inside 50, event k: the entry kick, or a handball, to the next taker, landing
+## on the set shot's spot when the next event is a mark in front of goal.
 func _inside50_phases(k: int) -> Array:
 	var ev: Dictionary = events[k]
 	var a := _actor_id(ev)
@@ -1489,14 +1601,19 @@ func _inside50_phases(k: int) -> Array:
 ## A rushed behind: the defender runs over his own goal line inside the behind posts (9.6 m out), at
 ## least this far in from them (metres), and pulls up this far past it.
 const RUSH_POSTS_IN := 1.0
+## How far past his goal line the rusher pulls up (m).
 const RUSH_OVER := 3.0
 ## A rusher pulls up before he lets the ball go: below this (m/s) he puts it down, and the
 ## umpire's call waits at most DOWN_WAIT_MAX (s) past its own length for him to slow to it.
 const DOWN_SPEED := 1.0
+## The most the umpire's call waits past its own length for the rusher to slow (s).
 const DOWN_WAIT_MAX := 0.8
+## How far in front of the rusher the ball is put down (m).
 const DOWN_AHEAD := 0.5
 
 
+## The phases of a shot, event k: a rushed behind run over the line, or a set shot or open-play
+## shot kicked at the posts, then the event released and the celebration.
 func _shot_phases(k: int) -> Array:
 	var ev: Dictionary = events[k]
 	var s := _actor_id(ev)
@@ -1665,6 +1782,7 @@ func _pack_phases(k: int) -> Array:
 			return out + [{"t": "emit", "log": true}, {"t": "fumble", "dur": 0.28}]
 
 
+## The token id of the player with id pid; -1 when none.
 func _token_by_pid(pid: String) -> int:
 	if pid == "":
 		return -1
@@ -1765,6 +1883,7 @@ func _kick_to(k: int, src: Vector2) -> Vector2:
 	return loc
 
 
+## The taker's run-in to the ball from behind his mark (m), at most half his way back.
 const MARK_RUN_IN := 2.0
 
 
@@ -1784,12 +1903,22 @@ func _mark_man(kicker: int, mark: Vector2) -> int:
 
 
 ## Where he takes a free's kick from: MARK_BACK behind the mark, on the line from where his
-## kick is going through the mark (away from his goal when that is the mark itself).
+## kick is going through the mark (away from his goal when that is the mark itself). Over the
+## boundary line when that is where it is, at most MARK_PAST_LINE past it; with less room he
+## stops short on the same line (director 2026-12-02: never slid along the line, off his kick).
+const MARK_PAST_LINE := 4.0
+## Where kicker takes a free's kick at mark from, kicking toward aim, as the lines above
+## MARK_PAST_LINE say.
+## Note: its doc sits above MARK_PAST_LINE (F-035).
 func _behind_mark(kicker: int, mark: Vector2, aim: Vector2) -> Vector2:
 	var away := mark - aim
 	if away.length() < MARK_BACK:
 		away = mark - Vector2(MatchMotion.GOAL_X * _dir(int(tokens[kicker]["side"])), 0.0)
-	return MatchMotion.clamp_to_oval(mark + away.normalized() * MARK_BACK, 1.0)
+	var dir := away.normalized()
+	var back := MARK_BACK
+	while back > 0.0 and not MatchMotion.inside_oval(mark + dir * back, -MARK_PAST_LINE):
+		back -= 0.1
+	return mark + dir * maxf(back, 0.0)
 
 
 ## Who takes the free a possession beat restarts from: the man the free
@@ -1826,6 +1955,7 @@ func _rebound_phases(k: int) -> Array:
 ## the mark was taken, but he kicked from the band's spot (T2.24), so it drops on
 ## the line from there to goal, 40-90% of the way, at the point nearest the
 ## defender who wins it (3/4 of the way left him 40 m off on seed 42 ev 1149).
+## Note: the first two lines above describe _short_set_shot, not this (F-036).
 func _short_spot(k: int) -> Vector2:
 	var pk := _prev_real(k)
 	var spot: Vector2 = _locs[pk]
@@ -1838,6 +1968,9 @@ func _short_spot(k: int) -> Vector2:
 	return spot.lerp(goal, t)
 
 
+## True when event k is played short as a rebound after a mark in front of goal, or after a
+## free's short set shot (from_free).
+## Note: its doc sits above _short_spot (F-035).
 func _short_set_shot(k: int) -> bool:
 	if str((events[k] as Dictionary).get("kind", "")) != "rebound":
 		return false
@@ -1855,11 +1988,17 @@ func _short_set_shot(k: int) -> bool:
 			and str(prev.get("kind", "")) in ["free", "fifty", "last_disposal", "out_on_full"]
 
 
+## The phases of a clanger, event k: the error staged by how play restarts.
 func _clanger_phases(k: int) -> Array:
 	var ev: Dictionary = events[k]
 	var e := _actor_id(ev)
 	var loc := _loc(k)
 	var out := []
+	var gk := _prev_real(k)
+	if gk >= 0 and str((events[gk] as Dictionary).get("kind", "")) == "goal":
+		# The scoring chain's own error, logged after its goal: the centre bounce is the
+		# next possession's (_prev_play).
+		return [{"t": "emit", "log": true}]
 	match _restart(k):
 		"centre":
 			out = _centre_phases(k, e, loc)
@@ -1952,6 +2091,8 @@ func _rest_spot(j: int) -> Vector2:
 ## roll across is from where it really came loose, never a 30 m slide back to the
 ## planned line in a third of a second (picture truth, 2026-11-21: 32 m in a tick).
 const REST_ACROSS_SLACK := 8.0
+## Re-plans event k's resting spot from where the ball is now, as the lines above REST_ACROSS_SLACK
+## say, and works out the later planned spots again.
 func _rest_from_ball(j: int) -> void:
 	var r := _rest_spot(j)
 	var b: Vector2 = ball["pos"]
@@ -1999,6 +2140,7 @@ func _run_spot(ev: Dictionary, x: float, src: Vector2) -> Vector2:
 	return Vector2(x, src.y)
 
 
+## Event k's ball spot, planned once and kept in _locs.
 func _loc(k: int) -> Vector2:
 	if _locs.has(k):
 		return _locs[k]
@@ -2143,6 +2285,8 @@ func _pin_called_ballup() -> void:
 # ---------------------------------------------------------------------------
 # Anticipation: players read the events coming up
 # ---------------------------------------------------------------------------
+## Sets the men moving ahead of the play: the next tackler closes, the contests inside 50 form,
+## then the rusher is pressed and the receivers lead.
 func _anticipate(k: int) -> void:
 	var ev: Dictionary = events[k]
 	var cur := _actor_id(ev)
@@ -2174,6 +2318,7 @@ func _anticipate(k: int) -> void:
 ## rusher's spot on the goal line he aims (on his own side of it: at the rusher's back as he
 ## gathers it there).
 const RUSH_PRESS_AHEAD := 5
+## How far off the rusher's spot on the goal line his chaser aims (m).
 const RUSH_PRESS_BACK := 3.5
 
 
@@ -2221,6 +2366,7 @@ func _press_rusher(k: int) -> void:
 ## SCRAP_REACH metres) go at it flat out, whether or not it is theirs to go down for (director
 ## 2026-11-16: nobody stands waiting beside it; "thats a predetermined clip").
 const SCRAP_MEN := 3
+## Only men within this of a loose ball go at it (m).
 const SCRAP_REACH := 15.0
 ## The two men of a tackle are drawn in its take (Oval3DAnim: down, then back up) until they
 ## are up: 1.5 s after the arms meet, on this clock (director, 2026-11-17: "he got tackled, not
@@ -2285,6 +2431,8 @@ func _scrap_in(p: Dictionary, who: int, brake := false) -> void:
 const PASS_SIDE := 1.2
 
 
+## The spot man id runs to through a loose ball at rest, as the lines above PASS_SIDE say.
+## Note: its doc sits above PASS_SIDE (F-035).
 func _pass_line(lines: Dictionary, id: int, rest: Vector2, through := false, down := -1) -> Vector2:
 	var t: Dictionary = tokens[id]
 	var pos: Vector2 = t["pos"]
@@ -2325,6 +2473,8 @@ func _pass_line(lines: Dictionary, id: int, rest: Vector2, through := false, dow
 const KEEP_OFF := 0.8
 
 
+## Keeps a man who is not in the play off the ball's line, as the lines above KEEP_OFF say: from is
+## where the ball is coming from and h the step's length.
 func _keep_off_ball(from: Array = [], h := 0.0) -> void:
 	if int(ball.get("holder", -1)) >= 0 or not str(ball["mode"]) in ["loose", "dead"] or _pi >= _phases.size():
 		return
@@ -2364,7 +2514,12 @@ func _keep_off_ball(from: Array = [], h := 0.0) -> void:
 			if w2.length() > 0.001:
 				out = w2.normalized()
 				side = out.orthogonal() if out.orthogonal().dot(side) >= 0.0 else -out.orthogonal()
-		t["vel"] = (side + out * 0.1).normalized() * v.length()
+		# He builds pace round it as his own run would (MatchMotion.ACCEL, up to his top): held
+		# at the pace he came in with, a man whose line ran straight through the ball, his back
+		# to the fence, edged round it at 0.4 m/s for over a second, stood beside it (seed 42,
+		# 1498 s).
+		var pace := minf(v.length() + MatchMotion.ACCEL * h, maxf(v.length(), float(t["top"])))
+		t["vel"] = (side + out * 0.1).normalized() * pace
 		t["pos"] = to
 
 
@@ -2632,18 +2787,27 @@ const FUMBLE_HOLD_MAX := 12.0
 ## metres a clip second to its end. It starts SCOOP_LEAD short of the ball; nearer, the clip
 ## starts later (scoop_from), never less than SCOOP_MIN before the touch.
 const SCOOP_CLIP := "ground_ball_run_01"
+## Clip seconds the scoop's gatherer stands still before he runs.
 const SCOOP_FROM := 0.05
+## Clip seconds into the scoop that his hand reaches the ball.
 const SCOOP_TOUCH := 0.40
+## The least clip time before the touch the scoop may start.
 const SCOOP_MIN := 0.25   # clip s: longer than Oval3DAnim.BLEND, so the scoop is fully his by the touch
+## Metres the gatherer runs a clip second once he is moving.
 const SCOOP_RUN := 4.8
+## How far his hips travel from the clip's start to the touch (m).
 const SCOOP_TRAVEL := 1.60
+## How far ahead of his hips the ball is taken (m).
 const SCOOP_REACH := 0.45
+## How far right of his hips the ball is taken (m).
 const SCOOP_SIDE := 0.34
+## How far short of the ball the scoop starts: its travel plus its reach.
 const SCOOP_LEAD := SCOOP_TRAVEL + SCOOP_REACH
 ## The clip's end: the ball at his chest, his hips back at run height (Oval3DAnim eases the jog in).
 const SCOOP_END := 0.70
 ## The scoop on this clock, which runs TEMPO times faster than the drawn one.
 const SCOOP_S := SCOOP_TOUCH * TEMPO
+## The scoop's running speed on this clock (SCOOP_RUN over TEMPO).
 const SCOOP_SPEED := SCOOP_RUN / TEMPO
 ## Nearer it and slower, he gathers it from a stand instead: ground_ball_run_grimes_01, from
 ## real footage of a ground ball gather (director 2026-11-16: "retarget the grimes one"). In the
@@ -2651,11 +2815,16 @@ const SCOOP_SPEED := SCOOP_RUN / TEMPO
 ## are lowest (0.03 m) 0.80 s in, the ball between them 1.64 m on from where the clip began and
 ## 0.03 m right of that line, 0.26 m ahead of his hips (1.38 m on). He is up with it by 1.45 s.
 ## Each scoop's numbers, as the SCOOP_* constants above give them for ground_ball_run_01.
+## The scoop index of the gather at pace (ground_ball_run_01).
+## Note: the lines above describe the near scoop and SCOOPS, not this (F-036).
 const SCOOP_AT_PACE := 0
+## The scoop index of the gather from a stand (ground_ball_run_grimes_01).
 const SCOOP_NEAR := 1
 ## The most a man's speed may change (m/s, this clock) as he goes down for a loose ball: the
 ## scoop sets his pace to its own, and at MatchMotion.BRAKE this is about three frames' braking.
 const SCOOP_EASE := 1.2
+## Each scoop's numbers by index: the clip, from, touch, min, run, travel, reach, side and end.
+## Note: its doc sits above SCOOP_AT_PACE (F-035).
 const SCOOPS := [
 	{"clip": SCOOP_CLIP, "from": SCOOP_FROM, "touch": SCOOP_TOUCH, "min": SCOOP_MIN, "run": SCOOP_RUN,
 			"travel": SCOOP_TRAVEL, "reach": SCOOP_REACH, "side": SCOOP_SIDE, "end": SCOOP_END},
@@ -2708,6 +2877,7 @@ static func scoop_runout(kind: int) -> float:
 	return (float(SCOOPS[kind]["end"]) - float(SCOOPS[kind]["touch"])) * float(SCOOPS[kind]["run"]) + 0.4
 
 
+## Director seconds from the touch to the end of scoop kind's clip.
 static func scoop_after(kind: int) -> float:
 	return (float(SCOOPS[kind]["end"]) - float(SCOOPS[kind]["touch"])) * TEMPO
 
@@ -2735,6 +2905,7 @@ const KICK_LEAD := 0.67
 ## A kick to a mark that goes this high (m at its top) or is contested is taken overhead; a
 ## flatter one is a chest mark.
 const MARK_HIGH_APEX := 9.0
+## Picture seconds a handball takes from the ball in both hands to its leaving him, as KICK_LEAD.
 const HANDBALL_LEAD := 0.3
 ## A receiver still short of a ball this close gets one bobble toward him.
 const ROLL_REACH := 8.0
@@ -2746,12 +2917,17 @@ const ROLL_SHARE := 0.6
 ## HANDBALL_DISH out; more than HANDBALL_RUN_MAX of running and it is drawn
 ## as a kick, as before.
 const HANDBALL_REACH := 15.0
+## How far out from the receiver a carrier who runs it down dishes off (m).
 const HANDBALL_DISH := 9.0
+## The most running before a handball is drawn as a kick instead (m).
 const HANDBALL_RUN_MAX := 35.0
 ## A carrier's running pace, for the lead timing (presentation m/s).
 const CARRY_PACE := 10.0
+## How many events down the log a lead can be planned.
 const LEAD_EVENTS := 10         # how far down the log a lead can be planned
+## How far ahead a lead can be planned (presentation seconds).
 const LEAD_HORIZON := 7.0       # ...and how far ahead in presentation seconds
+## How much earlier than strictly needed a lead starts (s).
 const LEAD_SLACK := 0.8         # start a run this much before it is strictly needed
 
 ## Send each named receiver toward his coming possession early enough to be
@@ -2935,6 +3111,7 @@ func _contest(at: Vector2, winner: int, urgency: float) -> void:
 # ---------------------------------------------------------------------------
 # Phases
 # ---------------------------------------------------------------------------
+## Starts phase p: stamps the scoop, records its contacts and, by its kind, sets the ball and the men.
 func _enter(p: Dictionary) -> void:
 	if str(p["t"]) == "wait" and p.has("scoop"):
 		# (Stamped whether or not a 3D oval is watching: _keep_off_ball reads it, and the play
@@ -3067,6 +3244,20 @@ func _enter(p: Dictionary) -> void:
 			var who3 := int(p.get("who", -1))
 			if who3 >= 0:
 				var t3: Dictionary = tokens[who3]
+				if int(p.get("stand", -1)) >= 0 and str(p.get("how", "")) == "kick":
+					# He lines up on the line from where his kick is going back through the mark: the
+					# spot it goes to can be worked out again after the beat was planned (seed 20: the
+					# ball left 30 degrees off the line over the man on the mark). Worked out before
+					# he is sent there, over the boundary line when that is where it is (row 217).
+					var nk := _next_real(int(_beat.get("k", -1)))
+					if nk >= 0:
+						var aim := _kick_to(nk, p["mark"])
+						if aim.distance_to(p["mark"]) >= MARK_BACK:
+							var mk: Vector2 = p["mark"]
+							var b := _behind_mark(who3, mk, aim)
+							p["aim"] = aim
+							p["carry"] = b + (mk - b).normalized() * minf(MARK_RUN_IN, mk.distance_to(b) * 0.5)
+							p["over_line"] = not MatchMotion.inside_oval(p["carry"], 2.0)
 				var carry: Vector2 = p.get("carry", Vector2.INF)
 				var goal: Vector2 = t3["pos"]
 				if p.get("back", false):
@@ -3086,22 +3277,11 @@ func _enter(p: Dictionary) -> void:
 						p["max"] = (t3["pos"] as Vector2).distance_to(goal) / float(t3["top"]) * 1.6 + 0.5
 						if p.has("chase_to"):
 							p["chase_to"] = Vector2((p["chase_to"] as Vector2).x, goal.y)
-				MatchMotion.set_goal(t3, goal, 0.8, true, bool(p.get("past_line", false)))
+				MatchMotion.set_goal(t3, goal, 0.8, true, bool(p.get("past_line", false)) or bool(p.get("over_line", false)))
 				_busy[who3] = true
 				if p.has("chaser"):
 					MatchMotion.set_goal(tokens[int(p["chaser"])], p["chase_to"], 1.0, true, true)
 					_busy[int(p["chaser"])] = true
-				if int(p.get("stand", -1)) >= 0 and str(p.get("how", "")) == "kick":
-					# He lines up on the line from where his kick is going back through the mark: the
-					# spot it goes to can be worked out again after the beat was planned (seed 20: the
-					# ball left 30 degrees off the line over the man on the mark).
-					var nk := _next_real(int(_beat.get("k", -1)))
-					if nk >= 0:
-						var aim := _kick_to(nk, p["mark"])
-						if aim.distance_to(p["mark"]) >= MARK_BACK:
-							p["aim"] = aim
-							p["carry"] = MatchMotion.clamp_to_oval((p["mark"] as Vector2)
-									+ ((p["mark"] as Vector2) - aim).normalized() * (MARK_BACK - MARK_RUN_IN), 1.0)
 				if int(p.get("stand", -1)) >= 0:
 					# The man on the mark comes to it and stands on it (standing men face the ball).
 					MatchMotion.set_goal(tokens[int(p["stand"])], p["mark"], 0.8, true)
@@ -3129,7 +3309,7 @@ func _enter(p: Dictionary) -> void:
 					# waiting: he carries it on toward goal, into the tackle, at a jog (at a run he
 					# changed the scraps after it enough to cross a loose ball upright: suite match).
 					var into := (ahead.normalized() + (tpos - (vt["pos"] as Vector2)).normalized()).normalized()
-					MatchMotion.set_goal(vt, (vt["pos"] as Vector2) + into * 30.0, 0.35, true)
+					MatchMotion.set_goal(vt, (vt["pos"] as Vector2) + into * CHASE_CARRY_MAX, 0.35, true)
 				else:
 					MatchMotion.set_goal(vt, vt["pos"], 0.2, true)
 			MatchMotion.set_goal(tk0, vt["pos"], 1.0, true)
@@ -3301,6 +3481,7 @@ func _line(t: Dictionary) -> Vector2:
 	return to.normalized() if to.length() > 0.01 else Vector2.RIGHT
 
 
+## Records a contact when want_contacts is on (the last 64 kept); a ground ball also stamps scoop_at.
 func _contact(who: int, kind: StringName, at: Vector2, other := -1) -> void:
 	if kind == &"ground_ball" and who >= 0:
 		tokens[who]["scoop_at"] = time
@@ -3311,6 +3492,7 @@ func _contact(who: int, kind: StringName, at: Vector2, other := -1) -> void:
 		contacts.pop_front()
 
 
+## The nearest ruckman to a spot who is on his feet and not hurt; -1 when none.
 func _nearest_ruck(at: Vector2) -> int:
 	var best := -1
 	var bd := INF
@@ -3328,15 +3510,19 @@ func _nearest_ruck(at: Vector2) -> int:
 const SETUP_PACE := 1.5
 ## s at most for a kick-in's kicker to run the ball from where he fetched it to the goal square.
 const KICKIN_RUN_MAX := 4.0
+## Play resumes once enough men are this close to their spots (m).
 const SETUP_NEAR := 5.0
+## How many men may still be on their way when play resumes.
 const SETUP_STRAGGLERS := 3
 
 
+## Sets every token's reset pace back to 1.
 func _end_reset_pace() -> void:
 	for t in tokens:
 		t["reset"] = 1.0
 
 
+## True when phase p is finished; steers its men for this step meanwhile.
 func _done(p: Dictionary) -> bool:
 	match str(p["t"]):
 		"setup":
@@ -3544,12 +3730,16 @@ func _done(p: Dictionary) -> bool:
 			return _pt >= float(p.get("dur", 0.0))
 
 
+## Releases the beat's event: applies a sub or a switch, sets the actor, logs the ball's arrival,
+## starts a score's flash, counts it emitted and adds it to _out.
 func _emit(p: Dictionary) -> void:
 	var k := int(_beat["k"])
 	var ev: Dictionary = events[k]
 	var kind := str(ev.get("kind", ""))
 	if kind == "sub":
 		_sub(ev)
+	elif kind == "switch":
+		_switch(ev)
 	var a := _actor_id(ev)
 	if a >= 0 and not META.has(kind):
 		actor = a
@@ -3578,6 +3768,7 @@ func _boundary_point(x: float, source_y: float) -> Vector2:
 	return Vector2(x, side * MatchMotion.edge_y(x, side) * 0.985)
 
 
+## Records where the ball is against the event's wanted x in arrivals (at most 4000 kept).
 func _log_arrival(k: int) -> void:
 	var ev: Dictionary = events[k]
 	var kind := str(ev.get("kind", ""))
@@ -3649,18 +3840,25 @@ static func _names(ev: Dictionary, pid: String) -> bool:
 
 ## The injury's kind and weeks: the log's own record of it (result "injuries", by man and
 ## minute) when the director has it, else "" and 0.
+## The result's injury records (its "injuries"), set in setup.
+## Note: its line describes _injury_kind and _injury_weeks, not this (F-036).
 var injuries: Array = []
 
 
+## The injury kind of event i; empty when the result has none.
+## Note: its doc and _injury_weeks' sit above injuries (F-035).
 func _injury_kind(i: int) -> String:
 	var r := _injury_rec(i)
 	return str(r.get("kind", ""))
 
 
+## The weeks out for event i's injury; 0 when the result has none.
+## Note: its doc sits above injuries (F-035).
 func _injury_weeks(i: int) -> int:
 	return int(_injury_rec(i).get("weeks", 0))
 
 
+## The result's injury record for event i's player and minute; empty when none.
 func _injury_rec(i: int) -> Dictionary:
 	var ev: Dictionary = events[i]
 	for r in injuries:
@@ -3673,6 +3871,7 @@ func _injury_rec(i: int) -> Dictionary:
 ## Whether a man hurt this way stays down until his trainers have reached him and seen to him.
 ## A strain does not (real AFL broadcasts: he is back up within a few seconds and a trainer meets
 ## him on his walk to the bench).
+## Note: the first line above describes down_s, not this (F-036).
 static func waits_for_trainers(kind: String) -> bool:
 	return not kind in STRAINS
 
@@ -3681,6 +3880,8 @@ static func waits_for_trainers(kind: String) -> bool:
 const STRAINS := ["hamstring", "calf", "quad", "groin", "hand"]
 
 
+## Director seconds a man with this injury kind is down; DOWN_DEFAULT for any other.
+## Note: its doc sits above waits_for_trainers (F-035).
 static func down_s(kind: String) -> float:
 	return float(DOWN_S.get(kind, DOWN_DEFAULT))
 
@@ -3689,11 +3890,15 @@ static func down_s(kind: String) -> float:
 ## where the 50-metre arcs meet the boundary (Oval3DCrewMotion.arc_spot, AFL Regulation
 ## 12.2(g)(iv)), see him go down (TRAINER_REACT), and run (TRAINER_RUN).
 const TRAINER_REACT := 1.2
+## The trainers' running pace (m/s).
 const TRAINER_RUN := 6.0
 static var _arcs: Array = []
 static var _arcs_for := Vector2.ZERO
 
 
+## Director seconds until the second trainer reaches a hurt man at `at`, as the lines above
+## TRAINER_REACT say.
+## Note: its doc sits above TRAINER_REACT (F-035).
 static func trainers_eta(at: Vector2) -> float:
 	var field := Vector2(MatchMotion.HALF_LEN, MatchMotion.HALF_WID)
 	if _arcs.is_empty() or _arcs_for != field:
@@ -3709,6 +3914,7 @@ static func trainers_eta(at: Vector2) -> float:
 	return TRAINER_REACT + float(ds[1]) / TRAINER_RUN
 
 
+## The pace a hurt man walks off at (m/s), by injury kind; HURT_WALK_DEFAULT for any other.
 static func walk_pace(kind: String) -> float:
 	return float(HURT_WALK.get(kind, HURT_WALK_DEFAULT))
 
@@ -3736,6 +3942,8 @@ func _hurt_step(t: Dictionary, h: float) -> void:
 	t["pos"] = (t["pos"] as Vector2) + way.normalized() * step
 
 
+## An interchange: the man coming on takes the slot, with his number, name and pid; the bench
+## places swap and the match-ups are assigned again.
 func _sub(ev: Dictionary) -> void:
 	var side := int(ev.get("side", -1))
 	if side < 0 or side > 1:
@@ -3770,6 +3978,32 @@ func _sub(ev: Dictionary) -> void:
 	_assign()
 
 
+## A positional switch (MatchSim._pillar_switch): the two men trade spots. Each keeps his
+## own figure, number and habits and runs to his new line; the spots (role, slot, home
+## base and the slot's direct opponent) change hands.
+func _switch(ev: Dictionary) -> void:
+	var side := int(ev.get("side", -1))
+	if side < 0 or side > 1:
+		return
+	var ids: Dictionary = _ids[side]
+	var a_num := int(ev.get("num", -1))
+	var b_num := int(ev.get("other_num", -1))
+	if not ids.has(a_num) or not ids.has(b_num):
+		return
+	var ta: Dictionary = tokens[int(ids[a_num])]
+	var tb: Dictionary = tokens[int(ids[b_num])]
+	for key in ["role", "slot", "base", "slot_match"]:
+		var keep = ta.get(key)
+		ta[key] = tb.get(key)
+		tb[key] = keep
+	# The men opposite the two slots now face the man in them.
+	for t in [ta, tb]:
+		var o := int(t.get("slot_match", -1))
+		if o >= 0:
+			tokens[o]["slot_match"] = int(t["id"])
+	_assign()
+
+
 # ---------------------------------------------------------------------------
 # Ball
 # ---------------------------------------------------------------------------
@@ -3780,6 +4014,8 @@ const CARRY_SPEED := 32.0
 const TOSS_SPEED := 8.0
 
 
+## Sets the ball in flight from `from` to `to`: its heights at each end, its apex and its length
+## (at least 0.05 s).
 func _ball_flight(from: Vector2, to: Vector2, h0: float, h1: float, apex: float, dur: float) -> void:
 	ball["mode"] = "flight"
 	ball["holder"] = -1
@@ -3792,6 +4028,7 @@ func _ball_flight(from: Vector2, to: Vector2, h0: float, h1: float, apex: float,
 	ball["t"] = 0.0
 
 
+## Carries the ball toward `to` at a speed; within 0.5 m it is put there, dead.
 func _ball_carry(to: Vector2, speed := CARRY_SPEED) -> void:
 	ball["speed"] = speed
 	if (ball["pos"] as Vector2).distance_to(to) < 0.5:
@@ -3841,6 +4078,7 @@ func _down_if_still() -> bool:
 	return true
 
 
+## Moves the ball one step by its mode.
 func _update_ball(h: float) -> void:
 	if str(ball["mode"]) != "dead":
 		ball.erase("down")
@@ -4014,6 +4252,8 @@ func _who(pid: String) -> Dictionary:
 	return _trade[pid]
 
 
+## Player pid's trade for the match-ups: {def, h}. def when his role (list_role, else his own) or a
+## second position is DEF; h is his height in cm.
 static func _trade_of(pid: String, list_role: String) -> Dictionary:
 	var pl = GameDB.player_by_id(pid)
 	var rec: Dictionary = pl if pl is Dictionary else {}
@@ -4042,6 +4282,7 @@ func role_labels() -> Array:
 	return out
 
 
+## Clears token a's direct opponent, and a from that opponent when they were paired.
 func _unpair(a: int) -> void:
 	var o := int(tokens[a]["match"])
 	if o >= 0 and int(tokens[o]["match"]) == a:
@@ -4049,6 +4290,7 @@ func _unpair(a: int) -> void:
 	tokens[a]["match"] = -1
 
 
+## Makes tokens a and b each other's direct opponent, after unpairing both.
 func _pair(a: int, b: int) -> void:
 	_unpair(a)
 	_unpair(b)
@@ -4059,6 +4301,8 @@ func _pair(a: int, b: int) -> void:
 # ---------------------------------------------------------------------------
 # Structure
 # ---------------------------------------------------------------------------
+## Sets each side's structure spots (the side in possession first) and goals, with the crash,
+## the lanes, the contest, the tag and the surge, at the pace of the side's calls.
 func _refresh_structure() -> void:
 	if tokens.is_empty():
 		return
@@ -4433,8 +4677,11 @@ func _structure_spot(t: Dictionary, ball_p: Vector2, poss: int) -> Vector2:
 ## ball (metres from it), how far ahead of it (goal-side without the ball), and
 ## how far each comes from his own spot to it.
 const SURGE_RING := 11.0
+## How far ahead of the ball the ring sits (goal-side of it without the ball) (m).
 const SURGE_LEAN := 4.0
+## How far each man comes from his own spot to the ring (share of the way).
 const SURGE_PULL := 0.85
+## Each surging slot's angle round the ball (degrees; 0 is the way his side kicks).
 const SURGE_ANGLE := {"C": 0.0, "RR": 50.0, "RV": -50.0, "R": 180.0, "WR": 95.0, "WL": -95.0,
 		"CHB": 160.0, "HBR": 130.0, "HBL": -130.0}
 
@@ -4447,13 +4694,19 @@ const SURGE_ANGLE := {"C": 0.0, "RR": 50.0, "RV": -50.0, "R": 180.0, "WR": 95.0,
 ## average in each, measured over the shape harness's matches). "att" has the
 ## ball, "def" is without it, "con" a loose ball, "stp" a ball-up or throw-in.
 const SHAPE_B := [-45.0, -16.0, 16.0, 45.0]
+## The team's centre by phase, one value for each quarter of the ground (m from halfway).
 const SHAPE_CEN := {"att": [-39.0, -14.0, 15.0, 41.0], "def": [-62.0, -19.0, 2.0, 34.5],
 		"con": [-42.0, -20.0, -1.0, 37.5], "stp": [-40.0, -18.0, 18.0, 40.0]}
+## The team's length by phase, one value for each quarter of the ground (m).
 const SHAPE_LEN := {"att": [87.0, 92.0, 85.0, 76.0], "def": [81.0, 85.0, 83.0, 77.0],
 		"con": [67.0, 95.0, 95.0, 87.0], "stp": [60.0, 70.0, 70.0, 60.0]}
+## The slots' own length, full back to full forward (m).
 const SHAPE_BASE_LEN := 134.0   # the slots' own length, full back to full forward (SLOTS)
+## A side's width factor with the ball.
 const ATTACK_BASE_WIDTH := 1.2   # with the ball (row 201: 1.08 was 5-15% narrower than real AFL in three zones)
+## The width factor on a loose ball or at a stoppage, both sides squeezed across the ground.
 const SQUEEZE_WIDTH := 0.6      # across the ground: 36-47 m wide on a loose ball against 62-76 m
+## The least pull to the ball on a loose ball or at a stoppage.
 const SQUEEZE_PULL := 0.35
 
 
@@ -4474,13 +4727,21 @@ static func _shape_at(v: Array, bx: float) -> float:
 ## back half). The shape is high while the ball is in the opponents' back half
 ## or the middle, and only for a side whose recorded plan is the press.
 const PRESS_LAST_LINE := 46.0     # the opponents' last line, from the centre
+## How much deeper the pressing full-forward line stands than the half-forwards (m).
 const PRESS_DEEP_EXTRA := 12.0    # the full-forward line stands this much deeper
+## The press's most length, front to back (m).
 const PRESS_SPAN := 52.0          # front to back, at most
+## How far behind the ball the pressing half-back line stands (m); the other backs 8 m further.
 const PRESS_BACK_BEHIND := 20.0   # metres behind it
+## The pressing midfield stays within this behind the ball, and 0.4 of it ahead (m).
 const PRESS_MID_BAND := 24.0      # midfield stays within this of the ball
+## The width factor a pressing side's shape is multiplied by without the ball.
 const PRESS_NARROW := 0.62
+## The camera's zoom while a press is on (zoom_hint takes the smaller of this and the mode's).
 const PRESS_FRAME_ZOOM := 1.1     # the camera widens a little while a press is on
+## How far the camera looks toward the press's high line (m).
 const PRESS_FRAME_SHIFT := 9.0    # ...and looks toward its high line
+## A pressing side presses with the ball past this x on the standard oval (_pressing).
 const PRESS_FROM := -10.0
 
 
@@ -4507,6 +4768,7 @@ func press_zone_hunting(side: int) -> bool:
 ## How strong the wash should be: half while the plan is the press, full while
 ## the side is hunting, none under any other plan. The view eases to it.
 const PRESS_ZONE_STANDING := 0.5
+## Note: its doc sits above PRESS_ZONE_STANDING (F-035).
 func press_zone_level(side: int) -> float:
 	if not press_zone_on(side):
 		return 0.0
@@ -4528,6 +4790,7 @@ static func press_zone_strength(x_side: float) -> float:
 ## The same field with soft edges: between two zones the strength eases across
 ## PRESS_ZONE_FEATHER metres either side of the edge, never a step.
 const PRESS_ZONE_FEATHER := 14.0
+## Note: its doc sits above PRESS_ZONE_FEATHER (F-035).
 static func press_zone_field(x_side: float) -> float:
 	x_side = MatchMotion.sx(x_side)   # the sim's zones are on its standard oval
 	var e := MatchSim.PRESS_ZONE_EDGE
@@ -4561,6 +4824,7 @@ static func corridor_to() -> float:
 	return MatchMotion.GOAL_X - 9.0
 
 
+## Half the corridor's width: its outermost lane (m; PitchView draws it).
 const CORRIDOR_HALF := 14.25     # the outermost lane (LANE_TABLE)
 
 
@@ -4625,6 +4889,7 @@ func _peek_loc(k: int) -> Vector2:
 static var debug_no_press_shape := false
 
 
+## True when side's plan is the press and the ball is past PRESS_FROM; false with the shapes off.
 func _pressing(side: int, bx: float) -> bool:
 	if debug_no_press_shape:
 		return false
@@ -4634,12 +4899,15 @@ func _pressing(side: int, bx: float) -> bool:
 ## How far back from the ball a flooding midfield sits (share of the way to
 ## its own goal), and how far its forwards come up toward the ball.
 const FLOOD_DEPTH := 0.45
+## How far a flooding side's forwards come up toward the ball (share of the way).
 const FLOOD_PUSH := 0.35
 ## How far the midfield folds into that hole, how far goal-side of the ball the
 ## half-forward line drops (metres) and how much of the way it goes (row T2.4:
 ## at 0.75 and pushed toward the ball the flood moved the side 5.5 m, too little to see).
 const FLOOD_MID_SHARE := 0.9
+## How far goal-side of the ball the flooding half-forward line drops (m).
 const FLOOD_HALF_BEHIND := 6.0
+## How much of the way that half-forward line goes.
 const FLOOD_HALF_SHARE := 0.8
 
 
@@ -4681,8 +4949,11 @@ func _flooding(side: int) -> bool:
 #   chains have more disposals (4.4 a possession against 3.7, 40 seeds) in the
 #   same minutes, so each disposal takes less time, not more, and the log's
 #   extra disposals already show it.
+## Attack Corridor: a lane's share of his Balanced width with the ball.
 const ATTACK_SHARE := 0.4          # with the ball a lane is about this share of his Balanced width...
+## The least gap across the ground between two of a line of three (m).
 const LANE_GAP := 7.0              # ...no two of a line of three closer than this across the ground...
+## The lane grid's spacing (m).
 const LANE_SPACE := 9.5            # ...and in fact a disc apart (8.6 m on a phone), on a grid this wide
 ## How the corridor groups its lanes: the backs' and forwards' lines of three,
 ## the four inside midfielders (on the half-offset lanes) and the two wings.
@@ -4692,9 +4963,13 @@ const LANE_SPACE := 9.5            # ...and in fact a disc apart (8.6 m on a pho
 ## their players share a lane (a brick wall, never a column).
 const LANE_TABLE := {"FB": [-14.25, -4.75, 4.75], "HB": [-9.5, 0.0, 9.5], "MID": [-14.25, -4.75, 4.75, 14.25],
 		"W": [-13.25, 13.25], "HF": [-9.5, 0.0, 9.5], "FF": [-4.75, 4.75, 14.25]}
+## How hard a side runs into its lanes when it wins the ball.
 const CORRIDOR_INTO := 1.0        # how hard a side runs into its lanes when it wins the ball
+## How far up from the midfield the wings stand (m).
 const WING_AHEAD := 12.0          # the wings stand this far up from the midfield, sharing its outside lanes
+## The furthest up a wing stands (m).
 const WING_FURTHEST := 60.0        # ...never so far up that the pocket squeezes his lane
+## Each slot's lane group in LANE_TABLE.
 const LANE_GROUP := {"FB": "FB", "BPL": "FB", "BPR": "FB", "CHB": "HB", "HBL": "HB", "HBR": "HB",
 		"WL": "W", "WR": "W", "C": "MID", "R": "MID", "RR": "MID", "RV": "MID",
 		"CHF": "HF", "HFL": "HF", "HFR": "HF", "FF": "FF", "FPL": "FF", "FPR": "FF"}
@@ -4702,17 +4977,26 @@ const LANE_GROUP := {"FB": "FB", "BPL": "FB", "BPR": "FB", "CHB": "HB", "HBL": "
 const LANE_LINE := {"FB": "FB", "BPL": "FB", "BPR": "FB", "CHB": "HB", "HBL": "HB", "HBR": "HB",
 		"WL": "C", "C": "C", "WR": "C", "R": "FOL", "RR": "FOL", "RV": "FOL",
 		"CHF": "HF", "HFL": "HF", "HFR": "HF", "FF": "FF", "FPL": "FF", "FPR": "FF"}
+## Controlled Tempo: the side's width factor with the ball.
 const CONTROL_WIDTH := 1.5
+## The share of its usual pull to the ball a side keeps under Controlled Tempo or Slow it down.
 const CONTROL_PULL := 0.5          # less drawn across to the ball: the width holds
+## The share of the way each line comes in under Controlled Tempo.
 const CONTROL_SHORT := 0.5         # each line comes this share of the way in...
+## How far ahead of the ball the point it comes in toward is (m).
 const CONTROL_AHEAD := 10.0        # ...toward a point this far ahead of the ball
+## Win Contest: how far round the ball the midfield stays (m).
 const CONTEST_MID_RING := 10.5     # the midfield stays this far round the ball: eight on it, about a disc apart
 ## ...each at his own angle (degrees; 0 is the way his side kicks), 45 apart, and
 ## in open play two of the half lines shadow it with them behind the ball.
 const CONTEST_ANGLE := {"C": 0.0, "RR": 45.0, "RV": -45.0, "WR": 90.0, "WL": -90.0, "R": 180.0}
+## The angle the shadows stand at round the ball (degrees).
 const CONTEST_SHADOW_ANGLE := 135.0
+## The half-line slots two of whom shadow the ball in open play.
 const CONTEST_SHADOWS := ["CHB", "HBL", "HBR", "CHF", "HFL", "HFR"]
+## How hard the ring keeps up with the ball in open play.
 const CONTEST_HUNT := 1.0         # how hard the ring keeps up with the ball in open play
+## How much nearer another man must be to take over a shadow (m).
 const SHADOW_KEEP := 15.0          # metres nearer another must be to take over a shadow
 ## Win Contest's stoppage pack (_pack_ring): two a side on the ball, the rest
 ## round it this far off; a member is set once within PACK_SET of his spot.
@@ -4720,32 +5004,57 @@ const PACK_RING := 8.0
 ## ...the two rucks this far either side of the ball, and each side's second man
 ## this far off it across the ground: inside 3 m, his ruck 3.2 m from him.
 const PACK_RUCK := 1.2
+## How far off the ball across the ground each side's second man stands (m).
 const PACK_SECOND := 2.9
+## The longest the ring takes to set (s).
 const PACK_RING_WAIT := 2.0        # the longest a ring takes to set...
+## A ruck further off than this when the ball-up is called stands on the ring (m).
 const PACK_RUCK_NEAR := 25.0      # a ruck further off than this when the ball-up is called stands on the ring
+## How long the pack holds once set (s).
 const PACK_SETTLE := 0.5          # ...and holds this long once set
+## The longest the pack waits for a ruck still on his way (s).
 const PACK_RUCK_WAIT := 4.0        # ...or to wait for a ruck still on his way (25 m off and running the other way takes 3.2 s: trace 2026-10-18)
+## The angle between two men clearing out the same way (radians).
 const PACK_CLEAR_ARC := 0.45       # radians between two men clearing out the same way
+## A ring man counts as set within this of his spot (m).
 const PACK_SET := 2.5
+## The four on the ball count as set within this of their spots (m).
 const PACK_INNER_SET := 0.4        # ...and the four on the ball within this of theirs
+## Extra players a side in a stoppage pack under Win Contest.
 const CONTEST_PACK := 1            # extra players a side in a stoppage pack (with the ruck and the winner, six at most)
+## The share of his usual hold on his man a midfielder keeps under Win Contest.
 const CONTEST_MAN := 0.25          # share of a midfielder's usual hold on his man
 ## Win Contest at a stoppage: who crashes in, to how far off the ball, how far.
 const CONTEST_CRASH := ["WL", "WR", "CHB", "HBL", "HBR", "CHF", "HFL", "HFR"]
+## How far off the ball the men crashing a stoppage go, outside the pack's ring (m).
 const CONTEST_RING := 13.0         # ...round the pack, outside its ring
+## How far of the way the crashing men go.
 const CONTEST_CRASH_SHARE := 1.0
+## How long after the wings the half-lines crash (s).
 const CONTEST_STAGGER := 0.35      # the half-lines go this long after the wings
+## Nobody but the pack comes inside this of the ball (m).
 const CONTEST_KEEP := 13.0         # nobody but the pack inside this of the ball: the numbers stay readable
+## Throw numbers at it: the least the midfield runs ahead of the ball (m).
 const SURGE_AHEAD := 32.0          # the midfield runs at least this far ahead of the ball
+## The least the half-back line pushes up (m); the full-back line pushes half of it.
 const SURGE_PUSH := 18.0           # the half-back line pushes up at least this far...
+## How far past the ball the half-back line pushes (m).
 const SURGE_HB_AHEAD := 20.0       # ...and past the ball
+## The surge never comes closer to the goal line than this (m).
 const SURGE_SHORT := 14.0          # never closer to the goal line than this
+## The reset pace of the side in possession while it surges (MatchSim's surge movement pace).
 const SURGE_LEGS := 1.3            # MatchSim: "surge" movement pace
+## The half-back slots who run past the ball with the midfield.
 const SURGE_RUNNERS := ["CHB", "HBL", "HBR"]   # with the midfield, they run past the ball
+## The least the forwards stay ahead of the ball (m).
 const SURGE_FWD_AHEAD := 14.0      # the forwards stay at least this far ahead of it
+## Slow it down: how much deeper the backs sit (m).
 const HOLD_DEEP := 18.0            # Slow it down: the backs sit this much deeper...
+## How much deeper the midfield and forwards sit (m).
 const HOLD_DEEP_UP := 24.0         # ...the midfield and forwards this much
+## The factor a lead's pace is multiplied by under Slow it down.
 const HOLD_LEAD := 0.75            # a lead is this much slower, and starts only when it must
+## The least width factor with the ball under Slow it down.
 const HOLD_WIDTH := 1.5
 ## Limits every shape keeps (the motion critic, 2026-10-18; _structure_limits).
 ## LINE_WIDTH_MIN: in possession each line (backs, midfield, forwards) keeps at
@@ -4764,6 +5073,7 @@ const STRUCT_MARGIN := 5.0
 ## when this was 68 under the old bench strip). Kept in all four pockets, so the
 ## ends match: beyond POCKET_Y across, never deeper than POCKET_X.
 const POCKET_X := 67.0
+## A structure spot beyond this across the ground is kept out of the pocket (m; _keep_in).
 const POCKET_Y := 11.0
 
 
@@ -4771,6 +5081,7 @@ const POCKET_Y := 11.0
 ## the call (PLANS "pace", the legs Throw numbers at it burns; Slow it down's
 ## quieter game).
 const CALL_PACE := {"attacking": 1.15, "controlled": 0.85, "surge": 1.3, "hold": 0.7}
+## The cap on the pace into structure, except in a surge.
 const CALL_PACE_TOP := 0.85
 
 
@@ -4789,6 +5100,7 @@ func _burst_on(side: int, kind: String) -> bool:
 	return ((_tac[side] as Dictionary).get("bursts", []) as Array).has(kind)
 
 
+## The pace factor of side's plan, times each burst's (surge, hold) on.
 func _call_pace(side: int) -> float:
 	var m := float(CALL_PACE.get(_plan_of(side), 1.0))
 	for kind in ["surge", "hold"]:
@@ -4806,6 +5118,7 @@ const PACK_EXTRA_WAIT := 0.15
 ## ball landed, a ball-up had 17 players near it against 23 in real games, and a
 ## kick every 3 s of match time (real: about 17 s) left the midfield behind.
 const STOPPAGE_WAIT := 5.0
+## How long a man who marks holds it before he plays on (s of match time).
 const MARK_WAIT := 3.0
 ## ...and those pauses play at double the speed the match is watched at.
 const PAUSE_PLAY := 2.0
@@ -5198,6 +5511,7 @@ const STACK_ARC := {"CHF": -5.0, "FF": 5.0, "HFL": -16.0, "HFR": 16.0, "FPL": -2
 ## ...and after the bounce the keys and pockets hold up there, no deeper than this
 ## from the centre (the half-lines crash the contest: _crashes).
 const STACK_HOLD := ["FF", "FPL", "FPR", "FB", "BPL", "BPR"]
+## The furthest from the centre the held keys and pockets stand after the bounce (m).
 const STACK_HOLD_X := 44.0
 
 
@@ -5232,6 +5546,8 @@ func flush() -> Array:
 	for ev in out:
 		if str((ev as Dictionary).get("kind", "")) == "sub":
 			_sub(ev)
+		elif str((ev as Dictionary).get("kind", "")) == "switch":
+			_switch(ev)
 	emitted = events.size()
 	cursor = events.size()
 	_beat = {}
@@ -5242,7 +5558,7 @@ func flush() -> Array:
 	var last := Vector2.ZERO
 	for i in range(events.size() - 1, -1, -1):
 		var ev2: Dictionary = events[i]
-		if not ["quarter", "final", "sub", "moment", "injury"].has(str(ev2.get("kind", ""))):
+		if not ["quarter", "final", "sub", "moment", "injury", "switch"].has(str(ev2.get("kind", ""))):
 			last = Vector2(_fp_x(ev2), 0.0)
 			break
 	ball["mode"] = "dead"
@@ -5261,6 +5577,7 @@ func flush() -> Array:
 	return out
 
 
+## The token id of the event's player, by side and shirt number; -1 when none.
 func _actor_id(ev: Dictionary) -> int:
 	var side := int(ev.get("side", -1))
 	if side < 0 or side > 1:
@@ -5290,6 +5607,7 @@ func _surname(pid: String, display: String) -> String:
 	return GameDB.player_surname({"name": display})
 
 
+## The ids of side's n tokens nearest `at`, nearest first, leaving out exclude and the hurt.
 func _nearest(at: Vector2, side: int, n: int, exclude: Array) -> Array:
 	var cands := []
 	for t in tokens:
@@ -5303,6 +5621,7 @@ func _nearest(at: Vector2, side: int, n: int, exclude: Array) -> Array:
 	return out
 
 
+## The way side kicks along x: 1 for side 0, -1 for side 1.
 static func _dir(side: int) -> float:
 	return 1.0 if side == 0 else -1.0
 
@@ -5331,12 +5650,15 @@ func press_view() -> float:
 	return 0.0
 
 
+## The camera's zoom for the mode, no more than PRESS_FRAME_ZOOM while a press is on (not at a break).
 func zoom_hint() -> float:
 	if press_view() != 0.0 and mode != "break":
 		return minf(_zoom_for_mode(), PRESS_FRAME_ZOOM)
 	return _zoom_for_mode()
 
 
+## The zoom for each camera mode: centre and stoppage 1.5, shot 1.35, kickin 1.2, break 1.0,
+## any other 1.3.
 func _zoom_for_mode() -> float:
 	match mode:
 		"centre":

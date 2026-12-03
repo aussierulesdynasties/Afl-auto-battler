@@ -19,7 +19,9 @@ extends RefCounted
 ## can carry a bigger swing than the game allows. StoryEngine picks and plays
 ## them; GameState applies the effects.
 
+## The folder of story decks.
 const DIR := "res://data/stories/"
+## The card categories, one deck file each.
 const CATEGORIES := ["training", "health", "family", "media", "contracts", "leadership",
 		"community", "rivals", "board", "members", "selection", "bonding"]
 ## "season_end": the one card the week your season ends (knocked out, premiers or
@@ -27,6 +29,7 @@ const CATEGORIES := ["training", "health", "family", "media", "contracts", "lead
 ## "bonding": the pre-season's Team bonding week, one card from the bonding deck
 ## (data/stories/bonding.json; director, 2026-11-17, rule 69a).
 const PHASES := ["regular", "finals", "preseason", "season_end", "bonding"]
+## An arc card's beats.
 const BEATS := ["start", "middle", "end"]
 
 ## The biggest effect one choice may carry, per lever.
@@ -95,6 +98,7 @@ const OPS := {
 }
 ## The odds a rolled outcome may carry, in percent.
 const ODDS_MIN := 5
+## The highest odds.
 const ODDS_MAX := 95
 ## Each club's own deck (TODO row 157), one file per deck: every card names its
 ## deck in `club` and comes up only for that club, in any era. A card marked
@@ -107,7 +111,9 @@ const CLUB_DECKS := ["ADE", "BRB", "BRL", "CANB", "CAR", "COL", "ESS", "FIT", "F
 ## The biggest step a card may give a culture strand, and the most weeks of
 ## running or drilling it may add or take.
 const CULTURE_MAX := 3
+## The most weeks of running.
 const RUNNING_MAX := 2
+## The most weeks of drilling.
 const DRILL_MAX := 3
 ## The biggest chance a "small chance" may be, in percent.
 const RISK_MAX := 30
@@ -116,6 +122,7 @@ const TRIAL_GAMES_MAX := 6
 ## The rule a dispute left to the captain follows: the group listens to him if his
 ## Leadership is at least HOLDS_AT, or at least HOLDS_WITH_TRUST and he trusts you.
 const HOLDS_AT := 60
+## The Leadership that holds the group when he trusts you.
 const HOLDS_WITH_TRUST := 45
 
 ## Facts a player card can test and print (GameState._story_player_facts).
@@ -189,6 +196,7 @@ const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "w
 		# director 2026-11-17), and the player a card's sore falls on, with his odds.
 		"indigenous", "sore_one_name", "sore_one_pct"]
 
+## The values a card takes when it leaves them out.
 const DEFAULTS := {"weight": 1, "cooldown": 40, "subject_cooldown": 8, "per_season": 0, "subject_per_season": 0,
 		"phase": ["regular"], "default": -1, "bye": false, "priority": false, "always": false, "topical": false}
 
@@ -207,6 +215,7 @@ static func all() -> Array:
 	return _cache
 
 
+## Forgets the loaded deck, so the next read loads the files again.
 static func reload() -> void:
 	_cache = []
 	_roles = []
@@ -267,6 +276,7 @@ static func club_decks() -> Array:
 	return out
 
 
+## A copy of the card with DEFAULTS filled in and a club subject when it names none.
 static func normalise(t: Dictionary) -> Dictionary:
 	var n := t.duplicate(true)
 	for k in DEFAULTS:
@@ -277,6 +287,7 @@ static func normalise(t: Dictionary) -> Dictionary:
 	return n
 
 
+## The card with id in deck, or empty.
 static func by_id(deck: Array, id: String) -> Dictionary:
 	for t in deck:
 		if str(t.get("id", "")) == id:
@@ -329,6 +340,7 @@ static var _bind_facts: Array = []
 static var _has_b := false
 
 
+## The extra facts the card may name: its second player's, its advisors', and each advisor seat's.
 static func bind_facts(t: Dictionary) -> Array:
 	var out := []
 	if not (t.get("actor_b", {}) as Dictionary).is_empty():
@@ -342,6 +354,7 @@ static func bind_facts(t: Dictionary) -> Array:
 	return out
 
 
+## Every error in one card: its fields, category, subject, club deck, phases, beats, conditions, text and options.
 static func _check_card(t: Dictionary) -> Array:
 	var errs := []
 	var id := str(t["id"])
@@ -518,6 +531,7 @@ static func _check_engine_fields(t: Dictionary) -> Array:
 	return errs
 
 
+## Every error in one effect: its op, target, and the op's own limits.
 static func _check_effect(where: String, e, player: bool) -> Array:
 	var errs := []
 	if not (e is Dictionary):
@@ -573,6 +587,8 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 		var dv := int(e.get("d", 0))
 		if dv == 0 or absi(dv) > int(CAPS[op]):
 			errs.append("%s: %s of %d is outside 1..%d" % [where, op, dv, int(CAPS[op])])
+	if op == "xp" and int(e.get("d", 0)) < 0 and who != "subject":
+		errs.append("%s: development can only be taken from the card's own player" % where)
 	if op == "forgo_xp" and (int(e.get("d", 0)) < 1 or int(e.get("d", 0)) > int(CAPS["xp"])):
 		errs.append("%s: development given up of %d is outside 1..%d" % [where, int(e.get("d", 0)), int(CAPS["xp"])])
 	if op == "slow_start" or op == "loss_sting":
@@ -657,6 +673,7 @@ static func _check_text(where: String, s: String, player: bool, ranked := false)
 	return errs
 
 
+## Whether condition key k reads a known fact, with or without a "_min", "_max", "_every", "_any" or "_none" suffix; flags always count.
 static func _known_condition(k: String, facts: Array) -> bool:
 	if k == "flag" or k == "no_flag":
 		return true
@@ -666,6 +683,7 @@ static func _known_condition(k: String, facts: Array) -> bool:
 	return facts.has(k)
 
 
+## Whether a subject pick is valid: "random", "highest:<fact>", "lowest:<fact>" or "random_top:<n>:<fact>".
 static func _known_pick(pick: String) -> bool:
 	if pick == "random":
 		return true

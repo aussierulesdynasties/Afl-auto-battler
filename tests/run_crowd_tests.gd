@@ -20,6 +20,9 @@ const GAP_LIMIT_MS := 50.0
 ## so a long step plays the same events in fewer drawn frames.
 const WATCH_STEP := 2.0
 
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var _checks := 0
 var _failures: Array[String] = []
@@ -260,23 +263,23 @@ func _watch(no_crowd: bool) -> Control:
 	var guard := 0
 	while not bool(m.get("_fulltime_shown")) and guard < 60000:
 		guard += 1
-		var box: Node = m.find_child("CoachBox", true, false)
+		var box: Node = Match.coach_box(self, m, true)
 		if box != null:
-			var start: Button = box.find_child("StartQuarter", true, false)
+			var start: Button = Match.start_button(self, box, true)
 			_check(start != null, "The break can be left")
 			if start == null:
 				break
 			start.emit_signal("pressed")
 			await _settle()
 			continue
-		var card: Node = m.find_child("MomentCard", true, false)
+		var card: Node = Match.moment_card(self, m, true)
 		if card != null:
-			var pick: Button = card.find_child("Moment_0", true, false)
+			var pick: Button = Match.moment_answer(self, 0, card, true)
 			if pick != null and not pick.disabled and pick.is_visible_in_tree():
 				pick.emit_signal("pressed")
 				await _settle()
 				continue
-		if m.find_child("BroadcastVignetteOverlay", true, false) != null:
+		if Match.broadcast_overlay(self, m, true) != null:
 			m.call("_finish_broadcast")
 			await _settle()
 			continue

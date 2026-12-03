@@ -4,14 +4,21 @@ extends Node
 
 ## Empty on purpose: the generated tracks were removed 2026-10-18; see assets/audio/music/README.md.
 const TRACK_PATHS: Array[String] = []
+## The music's volume in decibels, set once when the player is made.
 const MUSIC_DB := -18.0
 
+## The one music player, made in _ready. It keeps playing while the game is paused.
 var _player: AudioStreamPlayer
+## The tracks from TRACK_PATHS that loaded. Empty today, so no music plays.
 var _tracks: Array[AudioStream] = []
+## Which track plays next; it wraps back to the first after the last.
 var _next_track := 0
+## True while the match screen is up (set_context).
 var _paused_for_match := false
 
 
+## Makes the player on the Music bus, loads the tracks and starts the first
+## one on the next frame.
 func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.name = "BackgroundMusic"
@@ -43,11 +50,14 @@ func set_context(context: String) -> void:
 			_play_next()
 
 
+## A track ended: the next one starts, unless a match is on.
 func _on_finished() -> void:
 	if not _paused_for_match:
 		_play_next()
 
 
+## Plays the next track in order and moves the turn on. Does nothing during a
+## match, before the player exists, or with no tracks.
 func _play_next() -> void:
 	if _paused_for_match or not is_instance_valid(_player) or _tracks.is_empty():
 		return
@@ -56,6 +66,7 @@ func _play_next() -> void:
 	_player.play()
 
 
+## Loads every path in TRACK_PATHS, quietly skipping any that fail to load.
 func _load_tracks() -> void:
 	_tracks.clear()
 	for path in TRACK_PATHS:

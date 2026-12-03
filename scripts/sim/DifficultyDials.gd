@@ -9,14 +9,19 @@ extends RefCounted
 ## no hidden information or rating boost: it moves how long the board waits
 ## and how hard rivals bargain over trades with you, nothing else.
 
+## The dials file.
 const PATH := "res://data/difficulty_dials.json"
+## The board's patience dial.
 const BOARD := "board_patience"
+## The rivals' recruiting dial.
 const RIVALS := "rival_recruiting"
+## Every dial, in order.
 const DIALS := [BOARD, RIVALS]
 
 static var _data := {}
 
 
+## The dials file's data, read once; empty when unreadable.
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -24,10 +29,12 @@ static func data() -> Dictionary:
 	return _data
 
 
+## The definition of dial, or empty.
 static func _dial(dial: String) -> Dictionary:
 	return data().get(dial, {})
 
 
+## The dial's title; the key when it has none.
 static func title(dial: String) -> String:
 	return str(_dial(dial).get("title", dial))
 
@@ -37,6 +44,7 @@ static func order(dial: String) -> Array:
 	return _dial(dial).get("order", [])
 
 
+## The dial's default step.
 static func default_key(dial: String) -> String:
 	return str(_dial(dial).get("default", ""))
 
@@ -51,10 +59,12 @@ static func step(dial: String, key: String) -> Dictionary:
 	return (_dial(dial).get("steps", {}) as Dictionary).get(normalize(dial, key), {})
 
 
+## The step's label; the key when it has none.
 static func label(dial: String, key: String) -> String:
 	return str(step(dial, key).get("label", key))
 
 
+## The step's description.
 static func text(dial: String, key: String) -> String:
 	return str(step(dial, key).get("text", ""))
 

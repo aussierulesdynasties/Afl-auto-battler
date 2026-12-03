@@ -8,6 +8,9 @@ extends RefCounted
 const Tap := preload("res://tests/tap.gd")
 const Ran := preload("res://tests/functions_ran.gd")
 
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var _db: Node
 var _checks := 0
@@ -186,10 +189,10 @@ func _test_break_on_a_phone(sz: Vector2i) -> void:
 			var q := sim.current_quarter
 			if q > 1:
 				var my_side := int(m.get("_my_side"))
-				var row: Control = m.find_child("CallRow_sit", true, false)
+				var row: Control = Match.call_row(_tree(), "sit", m, true)
 				_check(row != null and row.is_visible_in_tree(), "%s: the sit-down has its row at break %d" % [sz, q])
 				# A real tap on the first player offered (after Nobody).
-				var grid: Node = m.find_child("SitPickerGrid", true, false)
+				var grid: Node = Match.sit_picker_grid(_tree(), m, true)
 				var first: Button = null
 				if grid != null:
 					for b in grid.get_children():
@@ -199,17 +202,17 @@ func _test_break_on_a_phone(sz: Vector2i) -> void:
 				var why: String = await Tap.tap(first) if first != null else "no player offered"
 				await _settle()
 				_check(why == "", "%s: a real tap picks a player at break %d (%s)" % [sz, q, why])
-				var go: Button = m.find_child("SitDown", true, false)
+				var go: Button = Match.sit_down(_tree(), m, true)
 				_check(go != null and go.text.begins_with("Sit down with") and not go.disabled,
 						"%s: the button names him (%s)" % [sz, go.text if go != null else "none"])
-				var gain: Node = m.find_child("SitGainCost", true, false)
+				var gain: Node = Match.sit_gain_cost(_tree(), m, true)
 				_check(gain != null and (gain as Control).is_visible_in_tree(), "%s: the gate shows the odds once he is picked" % sz)
 				why = await Tap.tap(go) if go != null else "no button"
 				_check(why == "", "%s: a real tap sits down (%s)" % [sz, why])
 				await _settle(80)
 				var t := sim.talk_now(my_side, "sit")
-				var dice = m.find_child("SitDice", true, false)
-				var said: Label = m.find_child("SitResult", true, false)
+				var dice = Match.sit_dice(_tree(), m, true)
+				var said: Label = Match.sit_result(_tree(), m, true)
 				_check(not t.is_empty() and dice != null and dice.is_landed() and dice.faces == t["dice"],
 						"%s: the dice land on the sim's roll at break %d" % [sz, q])
 				_check(said != null and said.visible and said.text == BreakTalks.result_line("sit", str(t["band"]),
@@ -221,25 +224,25 @@ func _test_break_on_a_phone(sz: Vector2i) -> void:
 				_check(go == null or not go.visible, "%s: once a break: the button goes" % sz)
 				sat += 1
 				# Done shuts the sit-down's sheet (a real tap), as a coach does.
-				var done_b: Control = m.find_child("CallDone", true, false)
+				var done_b: Control = Match.call_done_button(_tree(), m, true)
 				var why_d: String = await Tap.tap(done_b) if done_b != null else "no Done"
 				await _settle()
 				_check(why_d == "" or m.get("_pc_break"), "%s: Done shuts the sheet (%s)" % [sz, why_d])
 				if q == 3:
-					var sp: Button = m.find_child("GiveSpeech", true, false)
+					var sp: Button = Match.give_speech(_tree(), m, true)
 					why = await Tap.tap(sp) if sp != null else "no speech button"
 					_check(why == "", "%s: a real tap gives the speech (%s)" % [sz, why])
 					await _settle(80)
 					var st := sim.talk_now(my_side, "speech")
-					var sd = m.find_child("SpeechDice", true, false)
+					var sd = Match.speech_dice(_tree(), m, true)
 					_check(not st.is_empty() and sd != null and sd.faces == st["dice"], "%s: the speech's dice land on its roll" % sz)
 					spoke = true
 				else:
-					_check(m.find_child("GiveSpeech", true, false) == null, "%s: no speech but at half time (break %d)" % [sz, q])
+					_check(Match.give_speech(_tree(), m, true) == null, "%s: no speech but at half time (break %d)" % [sz, q])
 				# Close the sheet the taps opened, then start the quarter.
 				m.call("_close_break_sheets")
 				await _settle()
-			var start: Control = m.find_child("StartQuarter", true, false)
+			var start: Control = Match.start_button(_tree(), m, true)
 			var w: String = await Tap.tap(start)
 			await _settle()
 			if w != "":
@@ -264,3 +267,8 @@ func _test_break_on_a_phone(sz: Vector2i) -> void:
 			n.queue_free()
 	_state.pending_sim = null
 	await _settle()
+
+
+## The scene tree the screens' getters look in.
+func _tree() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree

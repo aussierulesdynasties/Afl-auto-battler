@@ -13,11 +13,24 @@ uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_m
 uniform bool use_vcol = false;   // the model paints with its vertex colours (Adelaide)
 uniform vec4 albedo_col : source_color = vec4(1.0);
 uniform float grey_out = 0.0;   // takes this share of the colour toward grey (a shut roof over its own lamps)
+// a roof's olive underside (soffit) seen from above it, as a sliver along the rails: grey, as the roof's steel reads
+// (C2, the cloud's air view of the shut roof: an olive band along each rail)
+uniform bool soffit = false;
 uniform float roughness_v = 0.85;
 // The model's occlusion map, when it has one (glTF occlusion, red): it dims the sky's light and not the sun's.
 uniform bool use_ao = false;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float metallic_v = 0.0;
+// The model's own specular (BaseMaterial3D.metallic_specular): leaves (GroundModels._leaf_look) take 0, so the sky's
+// sheen does not lie over them as a grey-blue felt (Marvel's planters, round 18j: halving their colour moved the
+// render 2-5 levels, the rest was the sky's reflection). Others keep the renderer's 0.5.
+uniform float specular_v = 0.5;
+// A sheet of many materials' images (tools/grounds/atlas_glb.py): UV2.x picks the tile ((tile + 0.5) / 256), UV2.y is 1
+// where the tile repeats. atlas_rect is each tile's place on the sheet; atlas_avg its mean colour (linear) and, in w, the
+// deepest mip that stays inside its border, past which the tile fades to its mean as its own mips would.
+uniform bool atlas = false;
+uniform vec4 atlas_rect[128];
+uniform vec4 atlas_avg[128];
 uniform vec3 uv_scale = vec3(1.0);
 uniform vec3 uv_offset = vec3(0.0);
 uniform vec3 amb_down = vec3(0.0);
@@ -30,6 +43,33 @@ uniform float ref_scale = 1.0;
 // A translucent roof membrane's underside (the Gabba's PTFE, a material named "membrane_lit*"): the sun
 // shining through it, as its own light, with no grey correction (Oval3DTurf._light_stands sets it from the sun).
 uniform vec3 through = vec3(0.0);
+// A shut roof's top in daylight (Oval3DTurf._roof_top): the day's sun on the faces seen turned up (NORMAL faces the
+// camera on either side here, cull_disabled), which the roof's own lamps below leave unlit; faces seen from below
+// (its underside) take none of it.
+uniform vec3 top_light = vec3(0.0);
+// Glass (a material named *glass*, or a sheet of glass, Oval3DTurf.light_stands): it mirrors the sky it faces, as
+// the seen sky draws it (Oval3DTurf._glass_sky: its zenith and horizon, the clouds' share, the ground below), by
+// Fresnel: little face-on, most of it at a glancing angle; what is behind the pane (its texture) shows through the
+// rest. Its own sky, not the renderer's light map: a shut roof hides the sky from the bowl but not from the glass
+// outside, and the light map's sky is the light's, not the one seen (Marvel's Stadium Square, 2026-11-30: the
+// photo's glass is pale with the sky's reflections where ours read flat dark navy).
+// Rain on it (Oval3DTurf._light_stands: 1 out in the rain, 0 dry or under a shut roof). Soaked paving and roofs go a good
+// deal darker and mirror the sky in a thin film; walls darken a little where the rain runs down them.
+uniform float wet = 0.0;
+uniform bool glass = false;
+// Glass outside a ground whose roof moves (Oval3DTurf.light_stands, its "outside" meta): the city's offices and flats,
+// whose windows light after dark (oval_night, 0 by day .. 1 at night).
+uniform bool lit_windows = false;
+uniform int faces = 0;   // a sheet drawn twice (GroundModels.SHELL "both"): 1 its front face only, 2 its back only
+uniform float windows_from = 0.0;   // no office windows inside this many metres of the centre (the stadium's own glass)
+global uniform float oval_night;
+uniform vec4 refl_zenith : source_color = vec4(0.22, 0.43, 0.78, 1.0);
+uniform vec4 refl_horizon : source_color = vec4(0.68, 0.78, 0.88, 1.0);
+uniform vec4 refl_ground : source_color = vec4(0.3, 0.3, 0.28, 1.0);
+uniform vec4 refl_cloud : source_color = vec4(1.0);
+uniform float refl_cover = 0.0;
+uniform float refl_energy = 1.0;
+uniform float refl_curve = 0.7;
 
 vec3 sky_fix(float y) {
 	if (y < -0.5) {
@@ -42,12 +82,40 @@ vec3 sky_fix(float y) {
 	return mix(amb_high, amb_up, (y - 0.5) * 2.0);
 }
 
+vec4 sheet(vec2 uv, vec2 pick) {
+	int k = clamp(int(pick.x * 256.0), 0, 127);
+	vec4 r = atlas_rect[k];
+	vec4 info = atlas_avg[k];
+	vec2 g = pick.y > 0.5 ? fract(uv) : clamp(uv, 0.0, 1.0);
+	vec2 size = vec2(textureSize(albedo_tex, 0));
+	vec2 dx = dFdx(uv) * r.zw;
+	vec2 dy = dFdy(uv) * r.zw;
+	float lod = log2(max(max(length(dx * size), length(dy * size)), 1e-6));
+	float over = max(lod - info.w, 0.0);
+	float shrink = exp2(-over);
+	vec4 c = textureGrad(albedo_tex, r.xy + g * r.zw, dx * shrink, dy * shrink);
+	c.rgb = mix(c.rgb, info.rgb, smoothstep(0.0, 2.0, over));
+	return c;
+}
+
 void fragment() {
-	vec4 a = texture(albedo_tex, UV * uv_scale.xy + uv_offset.xy) * albedo_col;
+	if ((faces == 1 && !FRONT_FACING) || (faces == 2 && FRONT_FACING)) {
+		discard;
+	}
+	vec4 a = (atlas ? sheet(UV, UV2) : texture(albedo_tex, UV * uv_scale.xy + uv_offset.xy)) * albedo_col;
 	if (use_vcol) {
 		a.rgb *= COLOR.rgb;
 	}
-	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), grey_out);
+	// A shut roof seen from above it (the aerial orbit: the trusses stand over the roof sheet) is outdoors: none of the
+	// indoor greying or shade, and the day's sun on every face that sees the sky (round 19 orbit: shaded as from below,
+	// the trusses read near-black from the helicopter, where the 27 Nov film and the photos show them pale steel).
+	float wy = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+	float above = step(0.001, grey_out) * step(wy + 2.0, CAMERA_POSITION_WORLD.y);
+	float seen_over = step(wy + 2.0, CAMERA_POSITION_WORLD.y);
+	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), soffit ? max(grey_out, 0.85 * seen_over) : grey_out * (1.0 - above));
+	float wn_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	float wet_up = wet * smoothstep(0.5, 0.95, wn_y);
+	a.rgb *= mix(1.0, 0.35, wet_up) * mix(1.0, 0.85, wet * (1.0 - smoothstep(0.5, 0.95, abs(wn_y))));
 	ALBEDO = a.rgb;
 	ROUGHNESS = roughness_v;
 	float ao = use_ao ? texture(ao_tex, UV * uv_scale.xy + uv_offset.xy).r : 1.0;
@@ -55,6 +123,7 @@ void fragment() {
 		AO = ao;
 	}
 	METALLIC = metallic_v;
+	SPECULAR = specular_v;
 	vec3 v = normalize(-VERTEX);
 	float n_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float r_y = (INV_VIEW_MATRIX * vec4(reflect(-v, NORMAL), 0.0)).y;
@@ -70,5 +139,50 @@ void fragment() {
 	// (Also Adelaide's big screen and its scoreboard's window frames, 2026-11-22.)
 	vec3 f = f0 + (max(vec3(1.0 - roughness_v), f0) - f0) * pow(1.0 - nv, 5.0);
 	fix += f * sky_fix(r_y) * ref_scale * (1.0 - roughness_v * 0.6);
-	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0);
+	fix *= 1.0 - above;
+	float top = mix(max(n_y, 0.0), clamp(0.35 + 0.65 * n_y, 0.0, 1.0), above);
+	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0) + a.rgb * top_light * top;
+	if (wet_up > 0.0) {
+		// the film of water: the sky it faces, by Schlick's share (water's 0.02 head-on)
+		float fw = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+		vec3 sky_w = mix(refl_horizon.rgb, refl_zenith.rgb, smoothstep(0.0, refl_curve, max(r_y, 0.0)));
+		sky_w = mix(sky_w, refl_cloud.rgb, refl_cover * 0.6 * smoothstep(0.0, 0.15, r_y));
+		// low over the ground the mirrored ray meets the buildings round a square, not the sky: the film mirrors their dark
+		// (the sky to the horizon read as pale frost from the square, PC checks pc4-pc6); from above it shows the sky
+		sky_w = mix(refl_ground.rgb, sky_w, smoothstep(0.15, 0.5, r_y));
+		EMISSION += sky_w * refl_energy * fw * wet_up * 0.35;   // 0.8 read as a pale frosted film on the PC (pc3)
+	}
+	if (glass) {
+		float fr = 0.05 + 0.95 * pow(1.0 - nv, 5.0);
+		vec3 sky_c = mix(refl_horizon.rgb, refl_zenith.rgb, smoothstep(0.0, refl_curve, max(r_y, 0.0)));
+		sky_c = mix(sky_c, refl_cloud.rgb, refl_cover * 0.6 * smoothstep(0.0, 0.15, r_y));
+		vec3 seen = mix(refl_ground.rgb, sky_c, smoothstep(-0.03, 0.03, r_y));
+		ALBEDO *= 1.0 - fr;
+		EMISSION = EMISSION * (1.0 - fr) + seen * refl_energy * fr;
+		SPECULAR = 0.0;
+	}
+	vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (lit_windows && oval_night > 0.0 && length(wp.xz) > windows_from) {
+		// the offices and flats round the ground after dark: a share of their windows lit, warm and cool white
+		vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		// cells run along each wall's own face, so a wall at any angle gets square windows, not slanted ones
+		float along = dot(wp.xz, normalize(vec2(-wn.z, wn.x) + vec2(1e-4)));
+		vec2 c = floor(vec2(along, wp.y) / vec2(3.0, 3.4));
+		// a glass wall is all window; a tower drawn in render with its glass painted dark (pc14: the cream tower by the
+		// square and one more stood black all night) lights only its dark glass, one floor's bay at a time (its texture's
+		// tile: tools/grounds/marvel/landmarks.py facade_tex, a floor high and about 6 m along)
+		float pane = 1.0;
+		if (!glass) {
+			// only up among a tower's floors (pc15: a dark prop at street level, the cow, a bench's side, a tree's crown,
+			// lit up whole as a window): 22 m is above the square's tallest crown and its sculptures
+			pane = (1.0 - smoothstep(0.12, 0.22, max(a.r, max(a.g, a.b)))) * step(22.0, wp.y);
+			c = floor(UV);
+		}
+		float on = step(1.0 - 0.38 * min(oval_night * 1.6, 1.0), fract(sin(dot(c + vec2(3.1, 7.7), vec2(12.9898, 78.233))) * 43758.5453));
+		// dusk (pc14): a few offices on, each fully lit and most of them warm, not every window half lit in pale patches
+		vec3 col = mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0),
+				step(mix(1.0, 0.55, oval_night * oval_night), fract(sin(dot(c + vec2(1.7, 0.3), vec2(12.9898, 78.233))) * 43758.5453)));
+		float wall = 1.0 - smoothstep(0.3, 0.7, abs(n_y));
+		EMISSION += col * on * pane * wall * sqrt(oval_night) * 0.55;
+	}
 }

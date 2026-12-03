@@ -1,6 +1,6 @@
 ---
 name: afl-godot-tests
-description: How to run, add and debug this project's Godot test suites and CI without tripping over the other agents on the same machine. Use it whenever you run tools/run_tests.sh or a Godot --script, add or change a test suite or a check floor, read a red or cancelled CI run, start a long audit, or see a test fail that might not be your change's fault - even if you think you already know how to run the tests. Extends the general game-architecture skill (tests and CI shape) with this repo's runners, floors and shards.
+description: Running, adding and debugging this project's Godot test suites on the shared PC - the tools/run_tests.sh command, writing a suite, seeds, autoloads in a --script, and whether a failing test is your change's fault. Use it whenever you run tools/run_tests.sh or a Godot --script, add or change a suite, or a test fails - even if you think you know how to run the tests.
 ---
 
 # Running Godot tests in the AFL project
@@ -24,14 +24,18 @@ SUITE_TIMEOUT=900 tools/run_tests.sh --quick matchday assets
   `APPDATA`; `XDG_DATA_HOME` (which run_tests.sh sets for Linux CI) does
   nothing here. Use a scratch folder per task.
 - **Name the suites you touched** (1-3 while iterating). `tests/README.md` maps
-  suites to areas. CI runs everything; a full local run (~20 min) is for wide
-  changes or for checking `main` itself.
+  suites to areas; `tools/prepush.sh` names the ones CI will pick. A full local
+  run (~20 min, no suite named) is for wide changes or for checking `main`
+  itself, and needs the director's go: start the command with
+  `GO="<the director's exact words>"` (rule_guard, docs/RULE_ENFORCEMENT_HOOKS.md).
 - **`--quick`** (first argument) is the local loop: no re-import when `.godot`
   exists and no dataset, seeds, export or harness checks; CI runs those. Drop
   it after pulling new assets or scripts other agents added (the import must
   rerun). `SUITES_ONLY=1` alone skips only the extras.
 - **Long runs go in the background** (`run_in_background`), one long Godot run
-  per agent at a time. Record the task id or PID. Stop only what you started:
+  per agent at a time. A background Godot or run_tests run, or one allowed over
+  5 minutes, needs the director's go: `GO="<the director's exact words>"` at the
+  start of the command. Record the task id or PID. Stop only what you started:
   never `taskkill /IM` or kill Godot by image name - the other agents' runs die
   too.
 
@@ -113,29 +117,15 @@ job runs them before any shard. A new "this file never contains X" check goes th
 in `tools/lint/test_lint.py` (tools/lint/README.md); `run_tests.sh` runs the autoload rule
 before every suite run, so a runner that would hang fails in a second.
 
-## CI
+## Suites on GitHub
 
 - **Run it on GitHub, not on the PC (director, 2026-11-10: "utilise github as much as possible").** `run_on_github.yml`
-  runs long suites, balance screens and history regeneration on any branch: `gh workflow run run_on_github.yml --ref <branch>
-  -f what=suites -f suites="story preseason"`, `-f what=balance -f base=main`, `-f what=histories`. Audits go to `audit.yml`.
-  A local Godot only when a job needs a window or a fast loop, through `C:/kt/test_slot.sh` (6 Godots in total).
-- `tests.yml`: `plan` and `lint` (tools/lint, ~1 min) → twelve `shard` jobs (`tools/ci_shards.py` lays out
-  `tools/ci_shards.txt` plus any suite added since the last re-plan, about
-  10-12 min; PRs skip `balance`/`league_balance` and run `calibration` only
-  when `scripts/sim/` or `data/` changed; those three run nightly at 03:00
-  Melbourne; a main push identical to its PR's green tree skips the shards) →
-  `extras` (dataset, export, harness) → `test`, the required aggregate, which
-  posts last. While shards run, "no `test` result yet" is normal.
-- Read a failure with `gh run view <id> --log-failed`. A job **cancelled with no
-  steps** never started (runner or a newer push), which isn't a test result.
-- Don't push to a branch while its CI runs: the push cancels about eight minutes
-  of work.
-- Long audits don't run locally: `gh workflow run audit.yml --ref <branch>
-  -f impl=<tools/audit name> -f env="K=V" -f args=""`, then
-  `gh run download <id> -n audit-<impl>`.
-
-When you report a CI failure to its owner, give: branch, commit, run id, the
-failing suite and check, whether it also fails on `main`, and who acts next.
+  runs long suites, balance screens and history regeneration on any branch: `GO="<the director's exact words>"
+  gh workflow run run_on_github.yml --ref <branch> -f what=suites -f suites="story preseason"`, `-f what=balance
+  -f base=main`, `-f what=histories`. It is a long CI run, so it needs the director's go as `GO="..."`, like
+  audits (afl-audit-runs). A local Godot only when a job needs a window or a fast loop.
+- What CI runs on a PR, on main and nightly (a green PR has not run the long suites), and red or
+  cancelled runs: afl-ci-merge-hygiene.
 
 ## Learnings
 

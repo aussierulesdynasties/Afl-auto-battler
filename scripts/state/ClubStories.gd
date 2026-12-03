@@ -8,6 +8,7 @@ extends RefCounted
 
 ## Trust lost when a promise made on a card is broken after the match.
 const BROKEN_PROMISE_TRUST := StoryEngine.BROKEN_PROMISE_TRUST
+## Trust lost when a promised run of games is broken (StoryEngine.BROKEN_RUN_TRUST).
 const BROKEN_RUN_TRUST := StoryEngine.BROKEN_RUN_TRUST
 ## The opponent's name in a week with none (a bye); the cards about this week's
 ## opponent wait it out (StoryEngine.names_opp).
@@ -27,6 +28,7 @@ static func week_in_season(gs) -> int:
 	return gs.season.regular_rounds() + (gs.season.finals.get("weeks", []) as Array).size() + 1
 
 
+## The story phase now: "preseason", "finals" once the regular season is done, otherwise "regular".
 static func phase(gs) -> String:
 	if gs.preseason_active():
 		return "preseason"
@@ -132,6 +134,7 @@ static func leader_ids(gs, code: String, list: Array) -> Dictionary:
 	return out
 
 
+## True when anyone in `list` is a vice-captain in club `code`'s captaincy record.
 static func _has_vice(gs, code: String, list: Array) -> bool:
 	var rec: Dictionary = gs.captaincy_record(code)
 	for q in list:
@@ -173,6 +176,8 @@ static func sore_one(list: Array, seed: int) -> Dictionary:
 const SEASON_END_MARK := "_season_end"
 
 
+## True once your season has ended (you missed the finals, went out, won or
+## lost the Grand Final) and the season-end cards have not been dealt yet.
 static func season_end_due(gs) -> bool:
 	if gs.season == null or not gs.season.is_regular_done():
 		return false
@@ -184,6 +189,8 @@ static func season_end_due(gs) -> bool:
 	return not (gs.story["season"] as Dictionary).has(SEASON_END_MARK)
 
 
+## Deals the season-end cards: marks them dealt in gs.story, picks them with the
+## "season_end" context and records any run asks.
 static func _season_end_pick(gs) -> Array:
 	(gs.story["season"] as Dictionary)[SEASON_END_MARK] = 1
 	var cards: Array = StoryEngine.pick_week(StoryDeck.all(), context(gs, "season_end"), gs.story)
@@ -204,6 +211,9 @@ static func _mark_run_asks(gs, cards: Array) -> void:
 					Backing.mark_asked(p, gs.story_week())
 
 
+## The facts a card is dealt against: seed, year, week, phase (or
+## `ph_override`), whether the week is big (finals, Round 1 or the last round),
+## the club's facts and every player's.
 static func context(gs, ph_override := "") -> Dictionary:
 	var week := week_in_season(gs)
 	var ph := phase(gs) if ph_override == "" else ph_override
@@ -222,6 +232,11 @@ static func finals_stage(gs, week: int) -> int:
 			+ (5 - gs.season.finals_weeks())
 
 
+## The club's facts for the cards: opponent, round, year, runs, ladder place,
+## board confidence, fit players, finals week, pre-season week, last year's
+## premiers, the decks, advisors, a restless staff member and his group,
+## leaders, finals, the papers, Indigenous players, and in the pre-season the
+## bonding card's sore player and the plan being drilled. Reads only.
 static func club_facts(gs, week: int, ph: String) -> Dictionary:
 	var fit := 0
 	for p in gs.my_list:
@@ -333,11 +348,17 @@ const FINAL_WORDS := {"WC": "wildcard final", "EF": "elimination final", "SF": "
 		"PF": "preliminary final", "QF": "qualifying final", "GF": "Grand Final"}
 ## A flag or a Grand Final this many seasons ago or longer is a drought.
 const DROUGHT_YEARS := 10
+## Runs of two to ten as a capitalised word ("Three").
 const RUN_WORDS := {2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten"}
+## The night-before forecast line for each weather condition.
 const FORECAST := {"perfect": "Not a cloud forecast for tomorrow.", "wet": "Rain's forecast for tomorrow.",
 		"windy": "A gusty northerly is forecast for tomorrow.", "hot": "It's going to be a hot one tomorrow."}
 
 
+## The finals facts: when you last played finals, whether you are the underdog
+## this week (lower on the ladder) and the Grand Final eve forecast; at the
+## season's end your result, the final you lost, and after a Grand Final the
+## margin, its line, the best player line and the club history line.
 static func finals_2_facts(gs, ph: String) -> Dictionary:
 	var year := int(gs.season_year)
 	var out := {"underdog": false, "years_since_final": 0, "last_final_year": 0, "forecast_line": "",
@@ -381,6 +402,7 @@ static func finals_2_facts(gs, ph: String) -> Dictionary:
 	return out
 
 
+## Your opponent's code in this finals week, or "" when you do not play.
 static func _this_week_opponent(gs) -> String:
 	for m in gs.season.finals_week_matches():
 		if str(m["home"]) == gs.my_club:
@@ -390,6 +412,7 @@ static func _this_week_opponent(gs) -> String:
 	return ""
 
 
+## Each club's ladder place (1 at the top) by code.
 static func _ladder_positions(sea) -> Dictionary:
 	var out := {}
 	var rows: Array = sea.ladder_sorted()
@@ -407,6 +430,7 @@ static func _forecast_line(gs) -> String:
 	return ""
 
 
+## This season's Grand Final result, or {} before it is played.
 static func _grand_final_result(gs) -> Dictionary:
 	for week in gs.season.finals.get("weeks", []):
 		for res in week:
@@ -616,6 +640,7 @@ static func _opponent_deck(gs) -> String:
 	return ""
 
 
+## Your next opponent's name, or this finals week's, or NO_OPP when there is none.
 static func _opponent_name(gs) -> String:
 	var opp: Dictionary = gs.my_next_opponent()
 	if not opp.is_empty():
@@ -644,6 +669,9 @@ static func _winning_run(gs) -> int:
 	return n
 
 
+## Every listed player's card facts (player_fact), plus whether he starts, who
+## a run of games would drop for him, whether a role trial is still a trial,
+## and form_low: his form is below at least half of the starters with three games of it.
 static func player_facts(gs) -> Array:
 	var selected := {}
 	var starting := {}
@@ -866,6 +894,8 @@ static func bond_seed(state: Dictionary, roster: Array, n: int, year: int, seed:
 	return out
 
 
+## The players who fill each card actor role for player `id` (gs.bond_actor),
+## leaving out "other", "teammate" and himself. {} when GameState has no bond_actor.
 static func actors(gs, id: String) -> Dictionary:
 	var out := {}
 	if not gs.has_method("bond_actor"):
@@ -920,6 +950,9 @@ static func _about_pct(n: int) -> String:
 	return "about %s %d%%" % [LeagueStories.an(n), n]
 
 
+## True when `p` is not a regular in the side: not in last week's side, and he
+## played under half the rounds (or of the rounds since his injury), or has
+## gone OUT_WEEKS weeks without a game. Always true before Round 1.
 static func out_of_side(gs, p: Dictionary) -> bool:
 	var id := str(p.get("id", ""))
 	if gs.last_side.has(id):
@@ -1115,8 +1148,8 @@ static func apply_choice(gs, card: Dictionary, choice: int) -> String:
 
 
 ## Your players who could run a time trial, fittest first. The rating is the
-## one the match uses for running fitness: durability sets how fast a player
-## tires on the ground and how he recovers between games. An injured player
+## one the match uses for running fitness: endurance sets how fast a player
+## tires on the ground (MatchSim, Workload). An injured player
 ## sits it out; ties go to the name, so the same list gives the same answer.
 static func running_fitness(gs) -> Array:
 	var rows := []
@@ -1124,7 +1157,7 @@ static func running_fitness(gs) -> Array:
 		if int(p.get("injury_weeks", 0)) > 0:
 			continue
 		rows.append({"id": str(p["id"]), "name": GameDB.player_display_name(p),
-				"v": int((p.get("attr", {}) as Dictionary).get("durability", 0))})
+				"v": int((p.get("attr", {}) as Dictionary).get("endurance", 0))})
 	rows.sort_custom(func(a, b): return int(a["v"]) > int(b["v"]) or (int(a["v"]) == int(b["v"]) and str(a["id"]) < str(b["id"])))
 	return rows
 
@@ -1138,6 +1171,9 @@ static func trial_role(p: Dictionary) -> String:
 	return ""
 
 
+## The players effect `e` lands on, by its "who": the subject, the others, the
+## side, the vice-captain, the leaders, the rest, the Indigenous players, the
+## card's second player or its named player. The whole list otherwise.
 static func _targets(gs, e: Dictionary, p: Dictionary, facts := {}) -> Array:
 	match str(e.get("who", "subject")):
 		"subject":
@@ -1169,6 +1205,9 @@ static func _targets(gs, e: Dictionary, p: Dictionary, facts := {}) -> Array:
 	return gs.my_list
 
 
+## Applies one card effect `e` to your club by its op (morale, development,
+## board, trust, rest, contracts, captaincy and the rest) and adds its size to
+## `applied`. Returns a result sentence, or "" when the effect has none to say.
 static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied: Dictionary) -> String:
 	var d := StoryEngine.effect_d(e, facts)
 	var name := str(facts.get("name", ""))
@@ -1179,7 +1218,8 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			applied["morale"] = int(applied.get("morale", 0)) + d
 		"xp":
 			for q in _targets(gs, e, p, facts):
-				q["xp"] = int(q.get("xp", 0)) + d
+				# A cost (a session missed) takes development away, never below none.
+				q["xp"] = maxi(int(q.get("xp", 0)) + d, 0)
 			if str(e.get("who", "subject")) == "subject":
 				gs.apply_plan_to(p)
 			else:
@@ -1396,6 +1436,9 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 	return ""
 
 
+## Extends `p` early from a card: his early price and years, if he is out of
+## contract after this season, the cap has room and he does not refuse. Adds
+## StoryEngine.EXTEND_MORALE to his morale. Returns the sentence that says what happened.
 static func _extend(gs, p: Dictionary, name: String) -> String:
 	var cost := ClubLife.early_price(p)
 	var years := ClubLife.early_years(p)

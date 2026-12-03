@@ -4,14 +4,7 @@ Dated ruling sections moved out of [TODO.md](TODO.md) on 2026-11-13 to keep the 
 
 ## V. Visual direction (rulings 2026-11-04)
 
-The director's visual rulings V-R1 to V-R9 are in Rulings (director, 2026-11-04).
-
-| Id | What | Done looks like |
-|---|---|---|
-| V3 | Brownlow winner reveal: 24 gold sparkles After: V2. | plays once on the winner reveal only, 24 sparkles, a capture frame |
-| V6 | Match chrome: scorebug 56 to 72 px, bottom decision sheet about a third of the height, one-button transport, goal and siren poster card After: 132. | captures at 390x844, the oval gets the freed height, every decision reachable with a real tap |
-| V7 | Navigation icon set (AI-assisted candidates) | one icon per hub destination, director approves or rejects |
-| V8 | Refresh captures of every screen on current main (the newest are 2026-10-07 to 10-11) After: T3.R9 and copy passes 131 to 140. | one capture per screen at 390x844, dated, in the audit folder |
+The director's visual rulings V-R1 to V-R9 are in Rulings (director, 2026-11-04). The open build rows V3, V6, V7 and V8 moved to docs/TODO.md section A on 2026-12-02 (a work row belongs on the work list).
 
 ## Rulings (director, 2026-11-04)
 
@@ -99,6 +92,6 @@ Settled answers that are not build rows. The bible stays as it is unless he cons
 - Sim speed "Speed up the engine", drift inside AFL bands (row 159). Weather "Yes, at a break" (160). Feed colours: our goals in our colour, red conceded, grey the rest, no blue (161). Pre-match calls stay pre-bounce. Vignettes on every card (162). Autopilot to mid-table (163). Draft "Must make room" (164).
 - Design bible updated with his consent: the press risk line, pillars (story, deep simulator, agency, readability), a story question first in the feature test, and "What this game will not have" (all but 14 and 15).
 - Merge queue on. Legacy money "Dollars of the time"; 1990-2012 cap gaps "look harder" (row 142). Press-room coach "Re-render sharper".
-- Game-plan traits are removed and replaced by a custom game plan: 1 strength and 1 cost from a list, a plan of its own, neutral like Win Contest (never counters or is countered), every club can run one (rows 158 and Custom plan).
+- Game-plan traits are removed and replaced by a custom game plan: 1 strength and 1 cost from a list, a plan of its own, neutral like Win Contest (never counters or is countered), every club can run one (rows 158 and Custom plan). (Superseded 2026-11-15: custom game plans removed, a stretch goal later, TODO row 158.)
 - Real names only: "remove 'generated names' from the game, Real Names only". The Player names choice is gone; row 56 has no fictional-names fallback (bible 3.35a).
 - Form on team selection: "Reserves games". A weekly reserves rating shows for players in the reserves, display only, no sim effect.

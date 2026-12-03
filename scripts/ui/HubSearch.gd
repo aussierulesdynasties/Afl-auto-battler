@@ -8,11 +8,13 @@ extends RefCounted
 ## (My list > Scouting list, row 130), so prospects are not searched here.
 ## Look-up only; no effect on the game.
 
+## The search sheet's node name.
 const SHEET_NAME := "HubSearch"
 ## Fewest letters before names are searched (one letter matches half the league).
 const MIN_LETTERS := 2
 ## Most matches listed; a longer name narrows it.
 const MAX_RESULTS := 30
+## A result row's height.
 const ROW_H := 48
 
 
@@ -104,6 +106,7 @@ static func describe(id: String) -> Array:
 	return [GameDB.player_display_name(p), "  ·  ".join(bits.filter(func(s): return str(s) != "")), code]
 
 
+## The club whose list player id is on this season, else the club on his record.
 static func _club_of(id: String, p: Dictionary) -> String:
 	if GameState.season != null:
 		for code in GameState.season.lists:
@@ -113,6 +116,8 @@ static func _club_of(id: String, p: Dictionary) -> String:
 	return str(p.get("club", ""))
 
 
+## Refills results for the typed text: your shortlist under MIN_LETTERS letters, else the
+## matching players and clubs (or a line saying there are none).
 static func _fill(results: VBoxContainer, text: String) -> void:
 	UiKit.clear(results)
 	var q := text.strip_edges()

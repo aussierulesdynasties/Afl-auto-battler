@@ -3,6 +3,10 @@ extends SceneTree
 ## Run a headless editor import first on a fresh clone to register global classes.
 
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -51,14 +55,14 @@ func _tap_brand_card() -> String:
 	for i in range(900):
 		await process_frame
 		if current_scene != null:
-			sheet = current_scene.find_child("EventSheet", true, false)
+			sheet = Hub.event_sheet(self, null, true)
 		if sheet != null:
 			break
 	for i in range(10):
 		await process_frame
 	if sheet == null:
 		return "The Bears-or-Lions card does not open on the hub (scene %s, %d cards)" % [str(current_scene), gs.week_events.size()]
-	var lions: Button = sheet.find_child("Event_0", true, false)
+	var lions: Button = Sheets.event_choice(self, 0, sheet, true)
 	var why: String = (await Tap.tap(lions)) if lions != null else "missing"
 	for i in range(4):
 		await process_frame

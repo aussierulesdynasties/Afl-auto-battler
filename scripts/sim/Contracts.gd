@@ -22,9 +22,11 @@ const MIN_LIST := 37
 ## The game's list limit (senior and Category A rookies). A Legacy season
 ## reads its own year's limit: max_list().
 const MAX_LIST := 44
+## The longest contract term counted, in seasons.
 const MAX_YEARS := 4
 ## Rivals fill their lists from free agency up to this size.
 const AI_FILL := 38
+## The seasons a rookie contract runs.
 const ROOKIE_YEARS := 2
 ## A trade has to leave the AI club at least this much better off.
 const TRADE_MARGIN := 0.04
@@ -33,11 +35,14 @@ const TRADE_MARGIN := 0.04
 ## simplified economy starts from; unknown future years grow by a modest
 ## game-world index rather than pretending future AFL agreements are known.
 const CAP_2027 := 18440415
+## The 2027 senior minimum wage (see the comment above CAP_2027).
 const SENIOR_MIN_2027 := 155000
+## The 2027 rookie minimum wage (see the comment above CAP_2027).
 const ROOKIE_MIN_2027 := 105000
 ## One step in a contract offer - about what one point of the old 1-10
 ## salary scale was worth, so a step means as much to a player as it did.
 const SALARY_STEP := 100000
+## How much the cap and indexed money grow each year after 2027.
 const FUTURE_GROWTH := 1.03
 
 
@@ -149,10 +154,12 @@ static func senior_min(year := -1) -> int:
 	return pay(SENIOR_MIN_2027, year)
 
 
+## One offer step in this season's dollars, never under $1,000.
 static func salary_step(year := -1) -> int:
 	return maxi(1000, pay(SALARY_STEP, year))
 
 
+## A season's salary cap: the era's own cap where the record has one, the 2027 cap through 2027, then grown each year by FUTURE_GROWTH, to the nearest $1,000.
 static func salary_cap_for_year(year: int) -> int:
 	var era := contract_cap(year)
 	if era > 0:
@@ -165,6 +172,7 @@ static func salary_cap_for_year(year: int) -> int:
 	return int(round(cap / 1000.0)) * 1000
 
 
+## A 2027 amount in a season's dollars: the era's scale where the record has a cap, otherwise grown each year after 2027 by FUTURE_GROWTH, to the nearest $1,000.
 static func indexed_money_2027(amount: int, year: int) -> int:
 	if era_cap(year) > 0:
 		return pay(amount, year)
@@ -301,7 +309,21 @@ static func next_size(list: Array) -> int:
 
 ## What re-signing (or signing) this player costs now.
 static func asking_salary(p: Dictionary) -> int:
-	return asking_at(p, int(Rating.ovr(p, 50)))
+	return asking_at(p, clampi(int(round(worth(p))), 1, 99))
+
+
+## What he would ask once his OVR is `lift` points higher (ClubLife.wait_words):
+## the OVR part of Worth moves; Form moves with it while Form is still his OVR
+## (under FORM_MIN_GAMES games); POT moves once he would pass it.
+static func asking_after(p: Dictionary, lift: int) -> int:
+	var dur := durability_factor(float((p.get("attr", {}) as Dictionary).get("durability", 75)))
+	var ov := float(Rating.ovr(p, 50))
+	var pot := maxf(ov, float(p.get("potential", ov)))
+	var up := 0.5 * float(lift)
+	if (p.get("worth_form", []) as Array).size() < FORM_MIN_GAMES:
+		up += 0.2 * float(lift)
+	up += 0.3 * maxf(0.0, ov + float(lift) - pot)
+	return asking_at(p, clampi(int(round(worth(p) + up * dur)), 1, 99))
 
 
 ## What he would ask at an OVR of `ovr` (ClubLife.wait_words: his rating at
@@ -325,24 +347,32 @@ const MAX_OFFERS := 3
 ## An offer under INSULT_NUM / INSULT_DEN of his lowest is an insult: it counts
 ## as INSULT_STRIKES failed offers and costs him INSULT_MORALE morale.
 const INSULT_NUM := 2
+## The bottom of the insult share (see the comment above INSULT_NUM).
 const INSULT_DEN := 3
+## The failed offers an insult counts as (see the comment above INSULT_NUM).
 const INSULT_STRIKES := 2
+## The morale an insult costs him (see the comment above INSULT_NUM).
 const INSULT_MORALE := 5
 ## Refusing to re-sign (director 2026-11-08): a player whose opinion of you
 ## (Trust.opinion) is under REFUSE_BELOW may refuse to re-sign or extend with
 ## you, REFUSE_PER_POINT percent for every point under it (46 gives 4%, 0
 ## gives 50%). At REFUSE_BELOW or over, never.
 const REFUSE_BELOW := 50
+## The refusal chance, in percent, for each point of opinion under REFUSE_BELOW (see the comment above REFUSE_BELOW).
 const REFUSE_PER_POINT := 1
 ## What the talks say before you decide, and what happens when he refuses.
 const REFUSE_ODDS := "Opinion of you: %d out of 100. %d%% that %s won't re-sign with us."
 ## The news line (name, opinion), then where he goes.
 const REFUSED := "%s won't re-sign with us. Opinion of you: %d out of 100."
+## Where he goes now, with free agency in the game.
 const REFUSED_GOES := "He goes to free agency."
+## Where he goes when the season ends, with free agency in the game.
 const REFUSED_SEASON_END := "He goes to free agency when the season ends."
+## The line for a player who refuses you and stays on the market (GameState).
 const REFUSED_STAYS := "He stays on the market."
 ## Before free agency (to 2011, EraRules) a player who won't re-sign is delisted.
 const REFUSED_DELISTED := "He is delisted."
+## Where he goes when the season ends, before free agency (see the comment above REFUSED_DELISTED).
 const REFUSED_DELISTED_SEASON_END := "He is delisted when the season ends."
 
 
@@ -400,11 +430,15 @@ static func stance(p: Dictionary) -> String:
 ## line quotes the very floor `respond` is given. Every figure comes from
 ## `lowest`, the insult rule and MAX_OFFERS; the templates hold none.
 const BEND_DOWN := "For %s or more, he'd sign for %s a season. That is %s under his ask."
+## The bend line when he won't go under his ask (see the comment above BEND_DOWN).
 const BEND_FIRM := "He won't go under his ask for %s or more."
+## The bend line for the least a shorter deal costs a season (see the comment above BEND_DOWN).
 const BEND_SHORT := "Fewer seasons cost at least %s a season."
+## The bend line for the insult rule (see the comment above BEND_DOWN).
 const BEND_INSULT := "Offer under %s and he's insulted. It uses up %d of our %d offers. His morale drops %d%%."
 
 
+## His lowest for this term, less the share your club's culture takes off.
 static func floor_after(p: Dictionary, years: int, floor_share := 0.0) -> int:
 	var low := lowest(p, years)
 	return low - int(round(float(low) * floor_share))
@@ -415,6 +449,7 @@ static func insult_line(floor_price: int) -> int:
 	return ceili(float(floor_price * INSULT_NUM) / float(INSULT_DEN))
 
 
+## How far he would bend, in words: how far under his ask he would sign (or that he won't), what a shorter deal costs when he wants more than one season, and the insult line.
 static func bend_line(p: Dictionary, floor_share := 0.0) -> String:
 	var want := wants(p)
 	var ask := int(want["salary"])
@@ -486,7 +521,9 @@ static func free_agent_terms(_p: Dictionary, facts: Dictionary) -> Dictionary:
 # ---------------------------------------------------------------------------
 ## Offers you can make that rivals answer: the second is your final offer.
 const FA_ROUNDS := 2
+## What his role at a club adds to an offer's score: a best-23 spot, a bench spot or depth.
 const ROLE_WEIGHT := {"ground": 1.5, "bench": 0.75, "depth": 0.0}
+## The roles in order, for breaking a tie between offers.
 const ROLE_RANK := {"ground": 2, "bench": 1, "depth": 0}
 
 
@@ -495,6 +532,7 @@ const ROLE_RANK := {"ground": 2, "bench": 1, "depth": 0}
 ## This keeps the pre-conversion bargaining balance intact.
 ## that finished high last year (`finish_t`: 0 premiers, 1 wooden spoon).
 ## Never shown as a number; `offer_view` puts it in words.
+## Note: the fourth line above is a fragment; the score also adds the offer's `amb` value and up to 0.8 for a club that finished high last year (F-031).
 static func offer_score(p: Dictionary, o: Dictionary) -> float:
 	var wanted := int(wants(p)["years"])
 	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) \
@@ -692,11 +730,15 @@ const FA_GAIN := "he signs with us if ours is still worth the most to him after 
 ## the size and the odds, never which option is better). tests/test_contracts.gd
 ## holds both to the measured counts.
 const FA_HOLDS_IN_10 := 4
+## The measured median extra salary, a season, for leading again once overtaken (see the comment above FA_HOLDS_IN_10).
 const FA_RELEAD_EXTRA := 100000
+## The Gain line when no other club has offered.
 const FA_GAIN_ALONE := "no other club has offered, so he signs with us. Ours is worth %s a season to him"
+## The Cost line: the salary a season on our cap, its term and the total.
 const FA_COST := "%s a season on our cap for %d season%s. %s in all"
 
 
+## Your free-agency offer's [Gain, Cost] lines, unlabelled; the alone Gain line when no other club has offered.
 static func fa_lines(salary: int, years: int, worth: int, best_other: int) -> Array:
 	var g := FA_GAIN_ALONE % money(worth) if best_other <= 0 else FA_GAIN % [money(worth), money(best_other), FA_HOLDS_IN_10, money(FA_RELEAD_EXTRA)]
 	# Plain lines: the screen labels them with GateOdds.gain / cost (Contracts
@@ -704,11 +746,13 @@ static func fa_lines(salary: int, years: int, worth: int, best_other: int) -> Ar
 	return [g, FA_COST % [money(salary), years, "" if years == 1 else "s", money(salary * years)]]
 
 
+## WEIGH_LINE filled in with this player's figures in dollars a season.
 static func weigh_line(p: Dictionary) -> String:
 	return WEIGH_LINE % [money(points_money(float(ROLE_WEIGHT["ground"]))), money(points_money(float(ROLE_WEIGHT["bench"]))),
 			int(wants(p)["years"]), money(points_money(0.4)), money(points_money(0.8))]
 
 
+## A number with its ordinal ending: 1st, 2nd, 3rd, 11th, 21st.
 static func _ordinal(n: int) -> String:
 	var suffix := "th"
 	if n % 100 < 11 or n % 100 > 13:
@@ -827,6 +871,7 @@ static func retired_by(p: Dictionary, year: int) -> bool:
 	return year > 0 and int(p.get("retiring", 0)) == year and int(p.get("play_on", 0)) != year
 
 
+## The players on the list with one season or less left on their contracts.
 static func expiring(list: Array) -> Array:
 	var out := []
 	for p in list:
@@ -835,14 +880,53 @@ static func expiring(list: Array) -> Array:
 	return out
 
 
-## Worth to a club, for re-signing and trades: rating blended with potential,
-## discounted for age past 29.
+## Worth to a club, for re-signing and trades (RATING_REBUILD.md, Economy):
+## 0.50 x his OVR at his best position (the headline, Rating.ovr) + 0.20 x
+## Form + 0.30 x POT, less 1.5 a year past 29, times the durability factor
+## (director, 2026-11-28, decision 6).
 static func worth(p: Dictionary) -> float:
 	var ov := float(Rating.ovr(p, 50))
 	var pot := maxf(ov, float(p.get("potential", ov)))
-	var w := ov * 0.65 + pot * 0.35
+	var w := ov * 0.50 + form(p) * 0.20 + pot * 0.30
 	w -= 1.5 * maxf(0.0, float(p.get("age", 25.0)) - 29.0)
-	return w
+	return w * durability_factor(float((p.get("attr", {}) as Dictionary).get("durability", 75)))
+
+
+## Games of Form kept on a player ("worth_form", newest last).
+const FORM_GAMES := 10
+## Under this many games, Form is his OVR.
+const FORM_MIN_GAMES := 5
+
+
+## One game on the OVR scale (GameState.form_game) onto his Form record.
+static func note_form(p: Dictionary, v: float) -> void:
+	var f: Array = (p.get("worth_form", []) as Array).duplicate()
+	f.append(snappedf(v, 0.1))
+	while f.size() > FORM_GAMES:
+		f.pop_front()
+	p["worth_form"] = f
+
+
+## His Form on the OVR scale: the mean of his last FORM_GAMES games against
+## his line's league average (GameState.form_game); his OVR under
+## FORM_MIN_GAMES games.
+static func form(p: Dictionary) -> float:
+	var f: Array = p.get("worth_form", [])
+	if f.size() < FORM_MIN_GAMES:
+		return float(Rating.ovr(p, 50))
+	var t := 0.0
+	for v in f:
+		t += float(v)
+	return t / float(f.size())
+
+
+## The durability discount (director, 2026-11-28, decision 6): 0.85 at
+## Durability 20 or less, 1.00 at 75, 1.05 at 95 or more, straight lines between.
+## The same factor in TradeValue.availability.
+static func durability_factor(dur: float) -> float:
+	if dur <= 75.0:
+		return lerpf(0.85, 1.00, clampf((dur - 20.0) / 55.0, 0.0, 1.0))
+	return lerpf(1.00, 1.05, clampf((dur - 75.0) / 20.0, 0.0, 1.0))
 
 
 ## Would a rival keep this expiring player at his asking price? Keep good

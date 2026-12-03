@@ -6,6 +6,10 @@ extends SceneTree
 const Tap := preload("res://tests/tap.gd")
 const Ran := preload("res://tests/functions_ran.gd")
 
+## The screens' controls, by name, in one place (tests/screens).
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var _state: Node
 var _Combine
 var _checks := 0
@@ -66,12 +70,10 @@ func _open_room(meeting_done := true) -> void:
 	await _settle()
 
 
-func _find(what: String) -> Node:
-	return _ui.find_child(what, true, false)
 
-
-func _tap(what: String, why: String) -> void:
-	var b := _find(what) as Button
+## Tap `c` (a control the screens' getters found); `what` names it in the checks.
+func _tap(c: Control, what: String, why: String) -> void:
+	var b := c as Button
 	_check(b != null, "%s is there" % what)
 	if b != null:
 		var missed: String = await Tap.tap(b)
@@ -116,48 +118,48 @@ func _test_entry_and_first_visit() -> void:
 	_state.set_setting("seen_draft_intro", true)
 	_state.set_setting("seen_combine_intro", false)
 	await _open_room()
-	_check(_find("CombineIntro") == null, "No Combine intro before the Combine is opened")
-	var entry := _find("CombineEntry") as Button
+	_check(DraftBoard.combine_intro(self, _ui, true) == null, "No Combine intro before the Combine is opened")
+	var entry := DraftBoard.combine_button(self, _ui, true) as Button
 	_check(entry != null and entry.size.y >= 44, "The draft room has a thumb-sized way in")
-	await _tap("CombineEntry", "Combine in the draft room")
-	_check(_find("CombineScreen") != null, "The tap opens the Combine")
-	_check(_find("CombineIntro") != null, "First visit explains what testing is")
+	await _tap(DraftBoard.combine_button(self, _ui, true), "CombineEntry", "Combine in the draft room")
+	_check(DraftBoard.combine_screen(self, _ui, true) != null, "The tap opens the Combine")
+	_check(DraftBoard.combine_intro(self, _ui, true) != null, "First visit explains what testing is")
 	var said := ""
-	for l in (_find("CombineIntro") as Node).find_children("*", "Label", true, false):
+	for l in (DraftBoard.combine_intro(self, _ui, true) as Node).find_children("*", "Label", true, false):
 		said += (l as Label).text + " "
 	_check(said.contains("Every club") and said.contains("tell us he can play") and said.contains("scouts"),
 			"It separates what's measured from what's scouted: %s" % said)
-	await _tap("CombineIntroOk", "Got it")
-	_check(_find("CombineIntro") == null, "Got it closes it, the Combine stays")
-	_check(_find("CombineScreen") != null, "...over the board")
+	await _tap(DraftBoard.combine_intro_ok(self, _ui, true), "CombineIntroOk", "Got it")
+	_check(DraftBoard.combine_intro(self, _ui, true) == null, "Got it closes it, the Combine stays")
+	_check(DraftBoard.combine_screen(self, _ui, true) != null, "...over the board")
 	_check(_ui.handle_back(), "Back closes the Combine")
 	await _settle()
-	_check(_find("CombineScreen") == null, "...and it's gone")
-	_check(_find("CombineEntry") != null, "...back in the draft room")
-	await _tap("CombineEntry", "Combine, a second time")
-	_check(_find("CombineIntro") == null, "The intro shows once")
-	await _tap("TopBarBack", "The top bar's back")
-	_check(_find("CombineScreen") == null, "The top bar's back closes it too")
+	_check(DraftBoard.combine_screen(self, _ui, true) == null, "...and it's gone")
+	_check(DraftBoard.combine_button(self, _ui, true) != null, "...back in the draft room")
+	await _tap(DraftBoard.combine_button(self, _ui, true), "CombineEntry", "Combine, a second time")
+	_check(DraftBoard.combine_intro(self, _ui, true) == null, "The intro shows once")
+	await _tap(Sheets.back_button(self, _ui, true), "TopBarBack", "The top bar's back")
+	_check(DraftBoard.combine_screen(self, _ui, true) == null, "The top bar's back closes it too")
 
 
 func _test_day() -> void:
 	await _open_room()
-	await _tap("CombineEntry", "Combine")
-	_check(_find("CombineTab_day") != null and _find("CombineCount") != null, "It opens on the day")
-	_check((_find("CombineCount") as Label).text.contains("prospects tested"), "It says who tested")
+	await _tap(DraftBoard.combine_button(self, _ui, true), "CombineEntry", "Combine")
+	_check(DraftBoard.combine_tab(self, "day", _ui, true) != null and DraftBoard.combine_part(self, "CombineCount", _ui, true) != null, "It opens on the day")
+	_check((DraftBoard.combine_part(self, "CombineCount", _ui, true) as Label).text.contains("prospects tested"), "It says who tested")
 	for t in _Combine.TESTS:
 		var key := str(t[0])
-		_check(_find("Headline_" + key) != null, "%s has a headline" % key)
-		_check(_find("DayLine_" + key) != null, "%s has a line about the day" % key)
+		_check(DraftBoard.combine_headline(self, key, _ui, true) != null, "%s has a headline" % key)
+		_check(DraftBoard.combine_day_line(self, key, _ui, true) != null, "%s has a line about the day" % key)
 	var said := ""
 	for l in _ui.find_children("*", "Label", true, false):
 		said += (l as Label).text + " "
 	_check(said.contains("Best in the class"), "The best in each test is named as that")
 	for word in ["should", "best pick", "recommend", "take him"]:
 		_check(not said.to_lower().contains(word), "The day never says who to take (%s)" % word)
-	_check(_find("CombineCaveat") != null, "Testing is one part of it, and it says so")
-	await _tap("AllResults_leap", "All results")
-	_check(_find("CombineTest") != null and (_find("CombineTest") as Label).text == "Running vertical jump",
+	_check(DraftBoard.combine_part(self, "CombineCaveat", _ui, true) != null, "Testing is one part of it, and it says so")
+	await _tap(DraftBoard.combine_all_results(self, "leap", _ui, true), "AllResults_leap", "All results")
+	_check(DraftBoard.combine_part(self, "CombineTest", _ui, true) != null and (DraftBoard.combine_part(self, "CombineTest", _ui, true) as Label).text == "Running vertical jump",
 			"All results opens that test")
 	_ui.handle_back()
 	await _settle()
@@ -165,17 +167,17 @@ func _test_day() -> void:
 
 func _test_board_and_return() -> void:
 	await _open_room()
-	await _tap("CombineEntry", "Combine")
-	await _tap("CombineTab_sprint", "Sprint tab")
-	var rows := _find("CombineRows")
+	await _tap(DraftBoard.combine_button(self, _ui, true), "CombineEntry", "Combine")
+	await _tap(DraftBoard.combine_tab(self, "sprint", _ui, true), "CombineTab_sprint", "Sprint tab")
+	var rows := DraftBoard.combine_part(self, "CombineRows", _ui, true)
 	_check(rows != null and rows.get_child_count() > 20, "The whole class to scroll")
-	_check(_find("CombineMiddle") != null, "It gives the middle of the class to compare to")
+	_check(DraftBoard.combine_part(self, "CombineMiddle", _ui, true) != null, "It gives the middle of the class to compare to")
 	var first := rows.get_child(0) as Button
-	var result := first.find_child("Result", true, false) as Label
+	var result := DraftBoard.combine_row_part(self, "Result", first, true) as Label
 	_check(result != null and result.text.ends_with(" s"), "Results read in their unit")
-	var standing := first.find_child("Standing", true, false) as Label
+	var standing := DraftBoard.combine_row_part(self, "Standing", first, true) as Label
 	_check(standing != null and standing.text == "Best in the class", "Standing in words")
-	var scroll := _find("CombineScroll") as ScrollContainer
+	var scroll := DraftBoard.combine_part(self, "CombineScroll", _ui, true) as ScrollContainer
 	scroll.scroll_vertical = 500
 	await _settle()
 	var at := scroll.scroll_vertical
@@ -185,55 +187,55 @@ func _test_board_and_return() -> void:
 	var missed: String = await Tap.tap(row)
 	_check(missed == "", "A row takes a finger: %s" % missed)
 	await _settle()
-	var sheet := _find("PlayerDetail")
+	var sheet := DraftBoard.detail(self, _ui, true)
 	_check(sheet != null, "A row opens his sheet")
-	_check(sheet != null and sheet.get_index() > _find("CombineScreen").get_index(), "...over the Combine")
+	_check(sheet != null and sheet.get_index() > DraftBoard.combine_screen(self, _ui, true).get_index(), "...over the Combine")
 	_check(_ui._detail_id == id, "...the man tapped")
-	_check(_ui.find_child("Combine_*", true, false) != null, "...with the scouts' read on it")
+	_check(not DraftBoard.combine_reads(self, _ui, true).is_empty(), "...with the scouts' read on it")
 	_check(_ui.handle_back(), "Back closes the sheet")
 	await _settle()
-	_check(_find("PlayerDetail") == null and _find("CombineScreen") != null, "...not the Combine")
-	_check(_find("CombineTest") != null and (_find("CombineTest") as Label).text == "20 m sprint", "Same test")
+	_check(DraftBoard.detail(self, _ui, true) == null and DraftBoard.combine_screen(self, _ui, true) != null, "...not the Combine")
+	_check(DraftBoard.combine_part(self, "CombineTest", _ui, true) != null and (DraftBoard.combine_part(self, "CombineTest", _ui, true) as Label).text == "20 m sprint", "Same test")
 	_check(scroll.scroll_vertical == at, "Same place in the list")
 	_check(_ui.handle_back(), "Back again closes the Combine")
 	await _settle()
-	await _tap("CombineEntry", "Combine again")
-	_check((_find("CombineTest") as Label).text == "20 m sprint", "A later visit comes back to the same test")
+	await _tap(DraftBoard.combine_button(self, _ui, true), "CombineEntry", "Combine again")
+	_check((DraftBoard.combine_part(self, "CombineTest", _ui, true) as Label).text == "20 m sprint", "A later visit comes back to the same test")
 	await _settle()
-	_check((_find("CombineScroll") as ScrollContainer).scroll_vertical == at, "...and the same place")
+	_check((DraftBoard.combine_part(self, "CombineScroll", _ui, true) as ScrollContainer).scroll_vertical == at, "...and the same place")
 	_ui.handle_back()
 	await _settle()
 
 
 func _test_filters() -> void:
 	await _open_room()
-	await _tap("CombineEntry", "Combine")
-	await _tap("CombineTab_kick", "Kick tab")
-	await _tap("CombineRole_RUCK", "RUCK filter")
-	var rows := _find("CombineRows")
+	await _tap(DraftBoard.combine_button(self, _ui, true), "CombineEntry", "Combine")
+	await _tap(DraftBoard.combine_tab(self, "kick", _ui, true), "CombineTab_kick", "Kick tab")
+	await _tap(DraftBoard.combine_role(self, "RUCK", _ui, true), "CombineRole_RUCK", "RUCK filter")
+	var rows := DraftBoard.combine_part(self, "CombineRows", _ui, true)
 	_check(rows.get_child_count() > 0, "Some rucks in the class")
 	for r in rows.get_children():
 		var id := str(r.name).trim_prefix("Prospect_").trim_prefix("Missed_")
 		if id.begins_with("CombineMore"):
 			continue
 		_check(str(_ui._player_by_id(id).get("role", "")) == "RUCK", "Only rucks: %s" % id)
-	var field := _find("CombineSearch") as LineEdit
+	var field := DraftBoard.combine_part(self, "CombineSearch", _ui, true) as LineEdit
 	_check(field != null, "A search box")
 	field.text = "zzzz"
 	field.text_changed.emit("zzzz")
 	await _settle()
-	_check(_find("CombineNone") != null, "No match says so")
-	await _tap("CombineClear", "Clear")
-	_check((_find("CombineSearch") as LineEdit).text == "", "Clear empties the search")
-	_check(_find("CombineNone") == null, "...and the class is back")
-	_check(_find("CombineRows").get_child_count() > 20, "...all of it")
-	var more := _find("CombineMore") as Button
+	_check(DraftBoard.combine_part(self, "CombineNone", _ui, true) != null, "No match says so")
+	await _tap(DraftBoard.combine_part(self, "CombineClear", _ui, true), "CombineClear", "Clear")
+	_check((DraftBoard.combine_part(self, "CombineSearch", _ui, true) as LineEdit).text == "", "Clear empties the search")
+	_check(DraftBoard.combine_part(self, "CombineNone", _ui, true) == null, "...and the class is back")
+	_check(DraftBoard.combine_part(self, "CombineRows", _ui, true).get_child_count() > 20, "...all of it")
+	var more := DraftBoard.combine_part(self, "CombineMore", _ui, true) as Button
 	_check(more != null, "A long class pages")
 	if more != null:
-		var before := _find("CombineRows").get_child_count()
+		var before := DraftBoard.combine_part(self, "CombineRows", _ui, true).get_child_count()
 		_check((await Tap.tap(more)) == "", "Show more takes a finger")
 		await _settle()
-		_check(_find("CombineRows").get_child_count() > before, "Show more shows more")
+		_check(DraftBoard.combine_part(self, "CombineRows", _ui, true).get_child_count() > before, "Show more shows more")
 	_ui.handle_back()
 	await _settle()
 
@@ -243,17 +245,17 @@ func _test_missed_never_invented() -> void:
 	var pool: Array = _state.draft.pool.filter(func(p): return bool(p.get("projected", false)))
 	var missed: Array = _Combine.untested(pool, _state.draft.seed)
 	_check(not missed.is_empty(), "This class has someone who missed testing")
-	await _tap("CombineEntry", "Combine")
-	_check((_find("CombineCount") as Label).text.contains("missed testing"), "The day says some missed it")
-	await _tap("CombineTab_trial", "2 km tab")
+	await _tap(DraftBoard.combine_button(self, _ui, true), "CombineEntry", "Combine")
+	_check((DraftBoard.combine_part(self, "CombineCount", _ui, true) as Label).text.contains("missed testing"), "The day says some missed it")
+	await _tap(DraftBoard.combine_tab(self, "trial", _ui, true), "CombineTab_trial", "2 km tab")
 	_ui._combine_place["shown"] = 999
 	_ui._combine._fill_rows("trial")
 	await _settle()
-	var row := _find("Missed_%s" % str(missed[0]["id"]))
+	var row := DraftBoard.combine_missed(self, str(missed[0]["id"]), _ui, true)
 	_check(row != null, "He's listed")
-	_check(row != null and row.find_child("Result", true, false) == null, "...with no figure")
-	_check(row != null and (row.find_child("Standing", true, false) as Label).text == "Did not test", "...and it says why")
-	var rows := _find("CombineRows")
+	_check(row != null and DraftBoard.combine_row_part(self, "Result", row, true) == null, "...with no figure")
+	_check(row != null and (DraftBoard.combine_row_part(self, "Standing", row, true) as Label).text == "Did not test", "...and it says why")
+	var rows := DraftBoard.combine_part(self, "CombineRows", _ui, true)
 	_check(rows.get_child(rows.get_child_count() - 1).name.begins_with("Missed_"), "...below everyone who tested")
 	var ranked_x: float = _name_x(rows.get_child(0))
 	_check(row != null and is_equal_approx(_name_x(row), ranked_x), "...in the same columns as the ranked rows")
@@ -266,20 +268,20 @@ func _test_missed_never_invented() -> void:
 ## then says where he went.
 func _test_pick_from_sheet() -> void:
 	await _open_room()
-	await _tap("CombineEntry", "Combine")
-	await _tap("CombineTab_sprint", "Sprint tab")
-	var rows := _find("CombineRows")
+	await _tap(DraftBoard.combine_button(self, _ui, true), "CombineEntry", "Combine")
+	await _tap(DraftBoard.combine_tab(self, "sprint", _ui, true), "CombineTab_sprint", "Sprint tab")
+	var rows := DraftBoard.combine_part(self, "CombineRows", _ui, true)
 	var id := str(rows.get_child(0).name).trim_prefix("Prospect_")
 	_check((await Tap.tap(rows.get_child(0) as Button)) == "", "A row takes a finger")
 	await _settle()
-	await _tap("DetailDraft", "Draft from his sheet")
+	await _tap(DraftBoard.detail_draft_button(self, _ui, true), "DetailDraft", "Draft from his sheet")
 	_check(_state.draft.has(id), "The pick is made")
-	_check(_find("CombineScreen") == null, "...and lands on the board")
+	_check(DraftBoard.combine_screen(self, _ui, true) == null, "...and lands on the board")
 	await _settle()
 	_ui.call("_finish_night")
 	await _settle()
-	await _tap("CombineEntry", "Combine after the pick")
-	var row := _find("Prospect_" + id)
+	await _tap(DraftBoard.combine_button(self, _ui, true), "CombineEntry", "Combine after the pick")
+	var row := DraftBoard.combine_prospect(self, id, _ui, true)
 	_check(row != null, "He's still in the day's results")
 	var said := ""
 	if row != null:
@@ -287,19 +289,19 @@ func _test_pick_from_sheet() -> void:
 			said += (l as Label).text + " "
 	_check(said.contains("on our list"), "...and it says he's yours: %s" % said)
 	# He stays in the draft's pool and joins its picks: still one man, one row.
-	await _tap("CombineTab_day", "The day after the pick")
+	await _tap(DraftBoard.combine_tab(self, "day", _ui, true), "CombineTab_day", "The day after the pick")
 	var class_size: int = _state.draft.pool.filter(func(p): return bool(p.get("projected", false))).size()
-	_check((_find("CombineCount") as Label).text.contains("of %d prospects" % class_size)
-			or (_find("CombineCount") as Label).text.begins_with("All %d" % class_size),
-			"The class is the same size after a pick: %s" % (_find("CombineCount") as Label).text)
-	await _tap("CombineTab_sprint", "Sprint tab after the pick")
+	_check((DraftBoard.combine_part(self, "CombineCount", _ui, true) as Label).text.contains("of %d prospects" % class_size)
+			or (DraftBoard.combine_part(self, "CombineCount", _ui, true) as Label).text.begins_with("All %d" % class_size),
+			"The class is the same size after a pick: %s" % (DraftBoard.combine_part(self, "CombineCount", _ui, true) as Label).text)
+	await _tap(DraftBoard.combine_tab(self, "sprint", _ui, true), "CombineTab_sprint", "Sprint tab after the pick")
 	_ui._combine_place["shown"] = 999
 	_ui._combine._fill_rows("sprint")
 	await _settle()
 	var his := 0
 	var ids := {}
 	var doubled := 0
-	for r in _find("CombineRows").get_children():
+	for r in DraftBoard.combine_part(self, "CombineRows", _ui, true).get_children():
 		var rid := str(r.get_meta("prospect_id", ""))
 		if rid == id:
 			his += 1
@@ -324,44 +326,44 @@ func _test_league_draft_has_none() -> void:
 	_ui = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(_ui)
 	await _settle()
-	_check(_find("BackToMenu") != null, "The league draft's room is up")
-	_check(_find("CombineEntry") == null, "A league draft never had a Combine: no way in")
+	_check(DraftBoard.back_to_menu_button(self, _ui, true) != null, "The league draft's room is up")
+	_check(DraftBoard.combine_button(self, _ui, true) == null, "A league draft never had a Combine: no way in")
 
 
 ## Before the draft: the meeting has its own door, and closing the Combine comes
 ## back to the meeting.
 func _test_meeting_door() -> void:
 	await _open_room(false)
-	_check(_find("DraftMeeting") != null, "The meeting opens first")
-	await _tap("MeetingCombine", "See the Combine")
-	_check(_find("CombineScreen") != null, "The meeting's door opens the Combine")
-	_check(_find("CombineScreen").get_index() > _find("DraftMeeting").get_index(), "...over the meeting")
-	await _tap("CombineTab_leap", "A tab over the meeting")
-	_check(_find("CombineTest") != null, "The Combine takes the taps, not the meeting under it")
+	_check(DraftBoard.meeting(self, _ui, true) != null, "The meeting opens first")
+	await _tap(DraftBoard.meeting_combine_button(self, _ui, true), "MeetingCombine", "See the Combine")
+	_check(DraftBoard.combine_screen(self, _ui, true) != null, "The meeting's door opens the Combine")
+	_check(DraftBoard.combine_screen(self, _ui, true).get_index() > DraftBoard.meeting(self, _ui, true).get_index(), "...over the meeting")
+	await _tap(DraftBoard.combine_tab(self, "leap", _ui, true), "CombineTab_leap", "A tab over the meeting")
+	_check(DraftBoard.combine_part(self, "CombineTest", _ui, true) != null, "The Combine takes the taps, not the meeting under it")
 	_check(_ui.handle_back(), "Back closes the Combine")
 	await _settle()
-	_check(_find("CombineScreen") == null and _find("DraftMeeting") != null, "...back to the meeting")
+	_check(DraftBoard.combine_screen(self, _ui, true) == null and DraftBoard.meeting(self, _ui, true) != null, "...back to the meeting")
 
 
 func _test_widths() -> void:
 	for w in [320, 360, 390]:
 		root.size = Vector2i(w, 800)
 		await _open_room()
-		await _tap("CombineEntry", "Combine at %d" % w)
+		await _tap(DraftBoard.combine_button(self, _ui, true), "CombineEntry", "Combine at %d" % w)
 		for view in ["day", "sprint"]:
-			await _tap("CombineTab_" + view, "%s at %d" % [view, w])
+			await _tap(DraftBoard.combine_tab(self, view, _ui, true), "CombineTab_" + view, "%s at %d" % [view, w])
 			var view_rect := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1)
-			for t in _find("CombineTabs").get_children():
+			for t in DraftBoard.combine_part(self, "CombineTabs", _ui, true).get_children():
 				_check(view_rect.encloses((t as Control).get_global_rect()), "%s fits at %d" % [t.name, w])
 				_check((t as Control).size.y >= 44, "%s thumb-sized at %d" % [t.name, w])
-			var body := _find("CombineBody") as Control
-			var sc := _find("CombineScroll") as Control
+			var body := DraftBoard.combine_part(self, "CombineBody", _ui, true) as Control
+			var sc := DraftBoard.combine_part(self, "CombineScroll", _ui, true) as Control
 			_check(body.size.x <= sc.size.x + 1.0, "%s doesn't run off the side at %d" % [view, w])
-		var entry_rect: Rect2 = _find("CombineScreen").get_global_rect()
+		var entry_rect: Rect2 = DraftBoard.combine_screen(self, _ui, true).get_global_rect()
 		_check(view_ok(entry_rect), "The Combine fills the screen at %d" % w)
 		_ui.handle_back()
 		await _settle()
-		var entry := _find("CombineEntry") as Control
+		var entry := DraftBoard.combine_button(self, _ui, true) as Control
 		_check(entry != null and Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1).encloses(entry.get_global_rect()),
 				"The way in stays on screen at %d" % w)
 	root.size = Vector2i(390, 844)
@@ -374,11 +376,11 @@ func _test_pc(sz: Vector2i) -> void:
 	root.size = sz
 	var tag := "PC %dx%d" % [sz.x, sz.y]
 	await _open_room()
-	await _tap("CombineEntry", "%s: Combine" % tag)
+	await _tap(DraftBoard.combine_button(self, _ui, true), "CombineEntry", "%s: Combine" % tag)
 	var view := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1)
-	await _tap("CombineTab_day", "%s: the day" % tag)
+	await _tap(DraftBoard.combine_tab(self, "day", _ui, true), "CombineTab_day", "%s: the day" % tag)
 	await _settle()
-	var tabs := _find("CombineTabs")
+	var tabs := DraftBoard.combine_part(self, "CombineTabs", _ui, true)
 	var widths := []
 	for t in tabs.get_children():
 		if t is Button:
@@ -387,10 +389,10 @@ func _test_pc(sz: Vector2i) -> void:
 					and view.encloses((t as Control).get_global_rect()),
 					"%s: %s is sized to its words, on screen (%s)" % [tag, t.name, str((t as Control).size)])
 	_check(widths.size() == 5, "%s: five tabs (%s)" % [tag, widths])
-	var across := _find("CombineDay") as HBoxContainer
+	var across := DraftBoard.combine_part(self, "CombineDay", _ui, true) as HBoxContainer
 	var blocks := []
 	for key in ["sprint", "trial", "leap", "kick"]:
-		var b := _find("Headline_" + key) as Control
+		var b := DraftBoard.combine_headline(self, key, _ui, true) as Control
 		if b != null:
 			blocks.append(b)
 	_check(across != null and blocks.size() == 4, "%s: the four tests are on the day (%d)" % [tag, blocks.size()])
@@ -403,29 +405,29 @@ func _test_pc(sz: Vector2i) -> void:
 		_check(row_ok, "%s: the four tests sit side by side" % tag)
 		var w0: float = blocks[0].size.x
 		_check(blocks.all(func(b): return absf(b.size.x - w0) <= 1.0), "%s: the four tests are the same width" % tag)
-	var heads := _find("TurnedHeads") as Control
+	var heads := DraftBoard.combine_part(self, "TurnedHeads", _ui, true) as Control
 	var three := []
 	if heads != null:
 		three = heads.get_children().filter(func(c): return str(c.name).begins_with("TurnedHeads_"))
 	_check(three.size() >= 1 and three.size() <= 3
 			and three.all(func(c): return is_equal_approx(c.get_global_rect().position.y, three[0].get_global_rect().position.y)),
 			"%s: the turned heads sit in a row (%d)" % [tag, three.size()])
-	var body := _find("CombineBody") as Control
-	var sc := _find("CombineScroll") as Control
+	var body := DraftBoard.combine_part(self, "CombineBody", _ui, true) as Control
+	var sc := DraftBoard.combine_part(self, "CombineScroll", _ui, true) as Control
 	_check(body != null and sc != null and body.get_combined_minimum_size().y <= sc.size.y + 0.5,
 			"%s: the day fits the window, nothing scrolls (%.0f in %.0f)" % [tag,
 			body.get_combined_minimum_size().y if body != null else 0.0, sc.size.y if sc != null else 0.0])
-	var note := _find("CombineCaveat") as Control
+	var note := DraftBoard.combine_part(self, "CombineCaveat", _ui, true) as Control
 	_check(note != null and view.encloses(note.get_global_rect()), "%s: the caveat is on screen" % tag)
 	# All results opens that test's class.
-	await _tap("AllResults_sprint", "%s: All results" % tag)
-	_check(_find("CombineTest") != null and (_find("CombineTest") as Label).text == "20 m sprint",
+	await _tap(DraftBoard.combine_all_results(self, "sprint", _ui, true), "AllResults_sprint", "%s: All results" % tag)
+	_check(DraftBoard.combine_part(self, "CombineTest", _ui, true) != null and (DraftBoard.combine_part(self, "CombineTest", _ui, true) as Label).text == "20 m sprint",
 			"%s: All results opens the sprint" % tag)
-	_check(_find("CombineScroll") == null, "%s: a test's class doesn't scroll" % tag)
-	var room := _find("CombineRoom") as Control
+	_check(DraftBoard.combine_part(self, "CombineScroll", _ui, true) == null, "%s: a test's class doesn't scroll" % tag)
+	var room := DraftBoard.combine_part(self, "CombineRoom", _ui, true) as Control
 	var cols := []
 	for c in 2:
-		var col := _find("CombineColumn_%d" % c) as Control
+		var col := DraftBoard.combine_column(self, c, _ui, true) as Control
 		if col != null:
 			cols.append(col)
 	_check(room != null and cols.size() == 2 and cols[1].get_global_rect().position.x > cols[0].get_global_rect().end.x,
@@ -444,71 +446,71 @@ func _test_pc(sz: Vector2i) -> void:
 		for r in (c as Control).get_children():
 			on_screen = on_screen and view.encloses((r as Control).get_global_rect()) and is_equal_approx((r as Control).size.y, 26.0)
 	_check(on_screen, "%s: every row is one line and on screen" % tag)
-	var page := _find("CombinePager") as Control
+	var page := DraftBoard.combine_part(self, "CombinePager", _ui, true) as Control
 	_check(page != null and view.encloses(page.get_global_rect()), "%s: the page's foot is on screen" % tag)
-	var info := _find("CombinePageInfo") as Label
+	var info := DraftBoard.combine_part(self, "CombinePageInfo", _ui, true) as Label
 	_check(info != null and info.text == "Fastest first  ·  1-%d of %d" % [shown, total],
 			"%s: the foot says where you are (%s)" % [tag, info.text if info != null else "-"])
 	var first := cols[0].get_child(0) as Button
-	var res := first.find_child("Result", true, false) as Label
-	var st := first.find_child("Standing", true, false) as Label
+	var res := DraftBoard.combine_row_part(self, "Result", first, true) as Label
+	var st := DraftBoard.combine_row_part(self, "Standing", first, true) as Label
 	_check(res != null and res.text.ends_with(" s") and st != null and st.text == "Best in the class",
 			"%s: a row reads his time and where it stands" % tag)
 	if shown < total:
-		await _tap("CombineNext", "%s: Next" % tag)
-		info = _find("CombinePageInfo") as Label
+		await _tap(DraftBoard.combine_part(self, "CombineNext", _ui, true), "CombineNext", "%s: Next" % tag)
+		info = DraftBoard.combine_part(self, "CombinePageInfo", _ui, true) as Label
 		_check(info != null and info.text.begins_with("Fastest first  ·  %d-" % (shown + 1)),
 				"%s: Next turns the page (%s)" % [tag, info.text if info != null else "-"])
-		_check(_find("CombinePrev") != null, "%s: ...and there's a way back" % tag)
-		await _tap("CombinePrev", "%s: Previous" % tag)
-		info = _find("CombinePageInfo") as Label
+		_check(DraftBoard.combine_part(self, "CombinePrev", _ui, true) != null, "%s: ...and there's a way back" % tag)
+		await _tap(DraftBoard.combine_part(self, "CombinePrev", _ui, true), "CombinePrev", "%s: Previous" % tag)
+		info = DraftBoard.combine_part(self, "CombinePageInfo", _ui, true) as Label
 		_check(info != null and info.text.begins_with("Fastest first  ·  1-"), "%s: Previous turns it back" % tag)
 	# A row opens his sheet over the class, and back comes back to the same page.
 	if shown < total:
-		await _tap("CombineNext", "%s: Next again" % tag)
-	var at := (_find("CombinePageInfo") as Label).text
+		await _tap(DraftBoard.combine_part(self, "CombineNext", _ui, true), "CombineNext", "%s: Next again" % tag)
+	var at := (DraftBoard.combine_part(self, "CombinePageInfo", _ui, true) as Label).text
 	# The page's last row: a short last page may fill only the first column.
-	var last := _find("CombineColumn_1") as Control
+	var last := DraftBoard.combine_column(self, 1, _ui, true) as Control
 	if last == null or last.get_child_count() == 0:
-		last = _find("CombineColumn_0") as Control
+		last = DraftBoard.combine_column(self, 0, _ui, true) as Control
 	var row := last.get_child(last.get_child_count() - 1) as Button
 	var id := str(row.get_meta("prospect_id", ""))
 	_check((await Tap.tap(row)) == "", "%s: a row takes a finger" % tag)
 	await _settle()
-	_check(_find("PlayerDetail") != null and _ui._detail_id == id, "%s: a row opens his sheet" % tag)
+	_check(DraftBoard.detail(self, _ui, true) != null and _ui._detail_id == id, "%s: a row opens his sheet" % tag)
 	_check(_ui.handle_back(), "%s: Back closes the sheet" % tag)
 	await _settle()
-	_check(_find("CombineTest") != null and (_find("CombinePageInfo") as Label).text == at,
+	_check(DraftBoard.combine_part(self, "CombineTest", _ui, true) != null and (DraftBoard.combine_part(self, "CombinePageInfo", _ui, true) as Label).text == at,
 			"%s: ...back on the same page (%s)" % [tag, at])
 	# The position filter and the search.
-	await _tap("CombineRole_RUCK", "%s: RUCK filter" % tag)
+	await _tap(DraftBoard.combine_role(self, "RUCK", _ui, true), "CombineRole_RUCK", "%s: RUCK filter" % tag)
 	var only := true
 	var seen := 0
 	for c in 2:
-		var col := _find("CombineColumn_%d" % c)
+		var col := DraftBoard.combine_column(self, c, _ui, true)
 		if col == null:
 			continue
 		for r in col.get_children():
 			seen += 1
 			only = only and str(_ui._player_by_id(str(r.get_meta("prospect_id", ""))).get("role", "")) == "RUCK"
 	_check(seen > 0 and only, "%s: only rucks (%d)" % [tag, seen])
-	var chip := _find("CombineRole_RUCK") as Control
+	var chip := DraftBoard.combine_role(self, "RUCK", _ui, true) as Control
 	_check(chip != null and chip.size.x < 120.0 and chip.size.y >= 32.0, "%s: a filter is sized to its word (%s)" % [tag,
 			str(chip.size) if chip != null else "-"])
-	var field := _find("CombineSearch") as LineEdit
+	var field := DraftBoard.combine_part(self, "CombineSearch", _ui, true) as LineEdit
 	field.text = "zzzz"
 	field.text_changed.emit("zzzz")
 	await _settle()
-	_check(_find("CombineNone") != null, "%s: no match says so" % tag)
-	await _tap("CombineClear", "%s: Clear" % tag)
-	_check(_find("CombineNone") == null and (_find("CombineSearch") as LineEdit).text == "", "%s: ...and the class is back" % tag)
+	_check(DraftBoard.combine_part(self, "CombineNone", _ui, true) != null, "%s: no match says so" % tag)
+	await _tap(DraftBoard.combine_part(self, "CombineClear", _ui, true), "CombineClear", "%s: Clear" % tag)
+	_check(DraftBoard.combine_part(self, "CombineNone", _ui, true) == null and (DraftBoard.combine_part(self, "CombineSearch", _ui, true) as LineEdit).text == "", "%s: ...and the class is back" % tag)
 	_check(_ui.handle_back(), "%s: Back closes the Combine" % tag)
 	await _settle()
 
 
 ## Where a row's first column after the rank starts.
 func _name_x(row: Node) -> float:
-	var rank := row.find_child("Rank", true, false) as Control
+	var rank := DraftBoard.combine_row_part(self, "Rank", row, true) as Control
 	return -1.0 if rank == null else rank.size.x + rank.global_position.x
 
 

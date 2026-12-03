@@ -5,6 +5,12 @@ extends SceneTree
 ## done, one tap to their screen, the big call's slot empty until the coach
 ## arcs fill it, never a block on Play.
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+const Selection := preload("res://tests/screens/selection.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Training := preload("res://tests/screens/training.gd")
+
 var _state: Node
 var _router: Node
 var _db: Node
@@ -89,15 +95,11 @@ func _hub() -> void:
 	await _go("hub")
 
 
-func _find(n: String) -> Node:
-	return current_scene.find_child(n, true, false)
-
-
 func _mark_text(job: String) -> String:
-	var row := _find("WeekJob_" + job)
+	var row := Hub.week_job(self, job, null, true)
 	if row == null:
 		return ""
-	return str((row.find_child("Mark", true, false) as Label).text)
+	return str((Hub.mark(self, row, true) as Label).text)
 
 
 ## No setting to turn on (row 51): a plain new career has the list, the
@@ -107,10 +109,10 @@ func _test_on_in_a_normal_career() -> void:
 	_check(not WC.items(_state).is_empty() and WC.left(_state) > 0,
 			"A normal career has this week's jobs")
 	await _hub()
-	_check(_find("WeekJobs") != null and _find("PlayMatch") != null,
+	_check(Hub.week_jobs(self, null, true) != null and Hub.play_button(self, null, true) != null,
 			"A normal career: the Hub shows the checklist and Play match")
 	await _go("selection")
-	_check(_find("ConfirmSide") != null, "A normal career: Team has the Confirm side button")
+	_check(Selection.confirm_side_button(self, null, true) != null, "A normal career: Team has the Confirm side button")
 
 
 func _test_items_reflect_state() -> void:
@@ -140,7 +142,7 @@ func _test_ticks_on_completion() -> void:
 	_fresh()
 	await _hub()
 	_check(_mark_text("team") == "To do" and _mark_text("training") == "To do", "Both jobs start open on the Hub")
-	var team: Button = _find("WeekJob_team")
+	var team: Button = Hub.week_job(self, "team", null, true)
 	if team != null:
 		team.emit_signal("pressed")
 		await _settle()
@@ -148,12 +150,12 @@ func _test_ticks_on_completion() -> void:
 	await _hub()
 	_check(_mark_text("team") == "To do", "Merely opening Team does not tick its job")
 	await _go("selection")
-	var confirm: Button = _find("ConfirmSide")
+	var confirm: Button = Selection.confirm_side_button(self, null, true)
 	_check(confirm != null and not confirm.disabled and confirm.text == "Confirm side", "Team shows Confirm side")
 	if confirm != null:
 		confirm.emit_signal("pressed")
 		await _settle()
-	confirm = _find("ConfirmSide")
+	confirm = Selection.confirm_side_button(self, null, true)
 	_check(confirm != null and confirm.disabled and confirm.text == "Confirmed", "Pressed, it reads Confirmed")
 	await _hub()
 	_check(_mark_text("team") == "Done" and _mark_text("training") == "To do", "Confirm side ticks its job")
@@ -178,16 +180,16 @@ func _test_ticks_on_completion() -> void:
 func _test_hub_card_and_note() -> void:
 	_fresh()
 	await _hub()
-	_check(_find("WeekJobs") != null and _find("BigCall") == null, "On: the card shows, the big call's slot shows nothing")
-	var note: Label = _find("JobsLeftNote")
+	_check(Hub.week_jobs(self, null, true) != null and Hub.big_call(self, null, true) == null, "On: the card shows, the big call's slot shows nothing")
+	var note: Label = Hub.jobs_left_note(self, null, true)
 	_check(note != null and note.text == "2 jobs left this week", "Play shows a gentle note (%s)" % (note.text if note else "none"))
-	var play: Button = _find("PlayMatch")
+	var play: Button = Hub.play_button(self, null, true)
 	_check(play != null and not play.disabled, "Jobs left never block Play match")
-	_check(_find("SimRound") != null and not (_find("SimRound") as Button).disabled, "...or Sim the week")
+	_check(Hub.sim_button(self, null, true) != null and not (Hub.sim_button(self, null, true) as Button).disabled, "...or Sim the week")
 	WC.mark(_state, "team")
 	WC.mark(_state, "training")
 	await _hub()
-	_check(_find("JobsLeftNote") == null and _find("PlayMatch") != null, "No note once the jobs are done")
+	_check(Hub.jobs_left_note(self, null, true) == null and Hub.play_button(self, null, true) != null, "No note once the jobs are done")
 
 
 func _test_layout_sizes() -> void:
@@ -196,18 +198,18 @@ func _test_layout_sizes() -> void:
 		await _settle(2)
 		_fresh()
 		await _hub()
-		var card: Control = _find("WeekJobs")
-		var note: Control = _find("JobsLeftNote")
+		var card: Control = Hub.week_jobs(self, null, true)
+		var note: Control = Hub.jobs_left_note(self, null, true)
 		var vw: float = float(current_scene.get_viewport_rect().size.x)
 		_check(card != null and card.get_global_rect().position.x >= 0.0 and card.get_global_rect().end.x <= vw + 0.5,
 				"%dx%d: the card sits inside the screen" % [size.x, size.y])
 		_check(note != null and note.get_global_rect().end.x <= vw + 0.5 and note.is_visible_in_tree(),
 				"%dx%d: the note sits inside the screen" % [size.x, size.y])
 		for job in ["team", "training"]:
-			var row: Control = _find("WeekJob_" + job)
+			var row: Control = Hub.week_job(self, job, null, true)
 			_check(row != null and row.size.y >= 44.0, "%dx%d: %s is a full tap target" % [size.x, size.y, job])
 		await _go("selection")
-		var cb: Control = _find("ConfirmSide")
+		var cb: Control = Selection.confirm_side_button(self, null, true)
 		var r := cb.get_global_rect() if cb != null else Rect2()
 		var vh: float = float(current_scene.get_viewport_rect().size.y)
 		_check(cb != null and cb.is_visible_in_tree() and r.size.y >= 44.0 and r.position.x >= 0.0
@@ -222,7 +224,7 @@ func _test_intro_text() -> void:
 	_state.tutorials = true
 	_state.set_setting("seen_weekly_loop_intro", false)
 	await _hub()
-	var intro := _find("WeeklyLoopIntro")
+	var intro := Hub.weekly_loop_intro(self, null, true)
 	var text := ""
 	if intro != null:
 		for l in intro.find_children("*", "Label", true, false):
@@ -239,12 +241,12 @@ func _test_real_taps_on_a_phone() -> void:
 	root.size = SIZES[1]
 	await _hub()
 	# A finger taps a screen that has stopped moving (late cards settle first).
-	await Tap.steady(_find("WeekJob_team") as Control)
-	var why: String = await Tap.tap(_find("WeekJob_team") as Control)
+	await Tap.steady(Hub.week_job(self, "team", null, true) as Control)
+	var why: String = await Tap.tap(Hub.week_job(self, "team", null, true) as Control)
 	await _settle()
 	_check(why == "" and _router.current() == "selection", "Phone: a tap on Look over the side opens Team (%s)" % why)
-	await Tap.steady(_find("ConfirmSide") as Control)
-	var confirm := _find("ConfirmSide") as Control
+	await Tap.steady(Selection.confirm_side_button(self, null, true) as Control)
+	var confirm := Selection.confirm_side_button(self, null, true) as Control
 	var vw := float(current_scene.get_viewport_rect().size.x)
 	_check(confirm != null and confirm.get_global_rect().end.x <= vw + 0.5,
 			"Phone: Confirm side sits inside the screen's width")
@@ -254,7 +256,7 @@ func _test_real_taps_on_a_phone() -> void:
 	await _hub()
 	_check(_mark_text("team") == "Done", "Phone: back on the Hub, Look over the side shows Done")
 	await _go("selection")
-	var page := _find("SidePage") as Control
+	var page := Selection.side_page(self, null, true) as Control
 	_check(page != null and page.get_global_rect().end.x <= float(current_scene.get_viewport_rect().size.x) + 0.5,
 			"Phone: once confirmed, Team still fits the screen's width")
 	root.size = SIZES[0]
@@ -262,7 +264,7 @@ func _test_real_taps_on_a_phone() -> void:
 
 
 func _plan_open() -> Control:
-	var sheet := _find("SeasonPlanSheet") as Control
+	var sheet := Sheets.season_plan(self, null, true) as Control
 	return sheet if sheet != null and not sheet.is_queued_for_deletion() else null
 
 
@@ -288,14 +290,14 @@ func _test_fitness_plan_ask() -> void:
 	_check(not at_zero, "Before round 1 the plan is the pre-season's: no ask")
 	_state.season.round_index = 5 if not windows.has(5) else 6
 	await _hub()
-	_check(_find("WeekJob_fitness") == null, "Outside a window the Hub has no fitness ask")
+	_check(Hub.week_job(self, "fitness", null, true) == null, "Outside a window the Hub has no fitness ask")
 
 	_state.season.round_index = cond.ROUND_14
 	root.size = SIZES[1]
 	await _hub()
 	_check(_mark_text("fitness") == "To do", "Round 14: the Hub asks to review the fitness plan")
 	var left_before: int = WC.left(_state)
-	var row := _find("WeekJob_fitness") as Control
+	var row := Hub.week_job(self, "fitness", null, true) as Control
 	await Tap.steady(row)
 	var why: String = await Tap.tap(row)
 	await _settle()
@@ -306,17 +308,17 @@ func _test_fitness_plan_ask() -> void:
 		if str(key) != _state.fitness_plan(_state.my_club):
 			other = str(key)
 			break
-	var pick := _find("Plan_" + other) as Control
-	_check(pick != null and _find("SeasonPlanConfirm") != null,
+	var pick := Training.season_plan(self, other, null, true) as Control
+	_check(pick != null and Sheets.season_plan_confirm(self, null, true) != null,
 			"The sheet opens at its change step: plans to pick and Confirm")
 	if pick != null:
 		why = await Tap.tap(pick)
 		await _settle()
-		var confirm := _find("SeasonPlanConfirm") as Button
+		var confirm := Sheets.season_plan_confirm(self, null, true) as Button
 		_check(why == "" and confirm != null and not confirm.disabled,
 				"Phone: picking another plan makes it confirmable (%s)" % why)
 	# He keeps the plan he had: Close, nothing confirmed.
-	var keep := _find("SeasonPlanClose") as Control
+	var keep := Sheets.season_plan_close(self, null, true) as Control
 	why = await Tap.tap(keep)
 	await _settle()
 	_check(why == "" and _plan_open() == null, "Phone: Close shuts the sheet (%s)" % why)
@@ -329,6 +331,6 @@ func _test_fitness_plan_ask() -> void:
 		after += 1
 	_state.season.round_index = after
 	await _hub()
-	_check(_find("WeekJob_fitness") == null, "The week after, the window shut, the ask is gone")
+	_check(Hub.week_job(self, "fitness", null, true) == null, "The week after, the window shut, the ask is gone")
 	root.size = SIZES[0]
 	await _settle(2)

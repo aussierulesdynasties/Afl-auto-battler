@@ -13,6 +13,7 @@ extends RefCounted
 ## ordinary players never add up to a star, and a package of several players
 ## counts its lesser pieces for less (`package`).
 
+## The phases of a club's cycle.
 const PHASES := ["rebuilding", "building", "contending"]
 ## Weight on [now, future] by phase.
 const WEIGHTS := {"rebuilding": [0.35, 1.0], "building": [0.8, 0.7], "contending": [1.0, 0.45]}
@@ -38,21 +39,67 @@ static func rating(p: Dictionary) -> float:
 
 
 ## His football now: rating less an ageing decline past 30.
+## Form (Contracts.form) takes a fifth of it, as in the plan's AI selection
+## (RATING_REBUILD.md Economy: 0.8 x OVR + 0.2 x Form); under five games
+## Form is his OVR, so nothing moves.
 static func now_rating(p: Dictionary) -> float:
-	return rating(p) - 1.0 * maxf(0.0, float(p.get("age", 25.0)) - 30.0)
+	var r := rating(p)
+	r += 0.2 * (Contracts.form(p) - float(Rating.ovr(p, 50)))
+	return r - 1.0 * maxf(0.0, float(p.get("age", 25.0)) - 30.0)
 
 
-## What he could become: part of the gap to his potential, the younger the
-## more of it (none from 24 and a half), less the same ageing decline. A
+## What he could become: the rating the game's own development rule
+## (Potential.outlook, at expected values, no breakouts) takes him to by
+## GROWTH_TO_AGE, of which a club counts GROWTH_COUNTED of the gain, less the
+## same ageing decline (Trade E "Rule, 60%", Director Bible item 36). A
 ## ceiling nobody has seen yet is not banked: with no senior games only half
 ## of that share counts, all of it once he has played PROVEN_GAMES.
+const GROWTH_TO_AGE := 28.0
+## The share of his projected gain counted.
+const GROWTH_COUNTED := 0.6
+
+
+## His rating now plus the counted share of his projected gain, less a point for each year past 30.
 static func future_rating(p: Dictionary) -> float:
 	var ovr := rating(p)
-	var pot := maxf(ovr, float(p.get("potential", ovr)))
-	var youth := clampf((24.5 - float(p.get("age", 25.0))) / 5.0, 0.0, 1.0)
-	return ovr + (pot - ovr) * 0.6 * youth * proven(p) - 1.0 * maxf(0.0, float(p.get("age", 25.0)) - 30.0)
+	var age := float(p.get("age", 25.0))
+	return ovr + projected_gain(p, ovr) * GROWTH_COUNTED * proven(p) - 1.0 * maxf(0.0, age - 30.0)
 
 
+## The rise from `from` to his projected rating at GROWTH_TO_AGE (none from
+## then on).
+static func projected_gain(p: Dictionary, from: float) -> float:
+	var age := float(p.get("age", 25.0))
+	var seasons := int(ceil(GROWTH_TO_AGE - age))
+	if seasons <= 0:
+		return 0.0
+	return maxf(0.0, _outlook_end(p, age, seasons + 1) - from)
+
+
+## Potential.outlook's last rating, remembered: the outlook reads nothing but
+## these inputs, so two players alike in all of them get the same answer. A
+## trade market values the same men many times over, and running the outlook
+## each time made it about 16 times slower (2026-12-03). Same results, only
+## faster; cleared when it grows past _OUTLOOK_MEMO_MAX.
+static var _outlook_memo := {}
+const _OUTLOOK_MEMO_MAX := 50000
+
+
+static func _outlook_end(p: Dictionary, age: float, years: int) -> float:
+	var r := float(Rating.ovr(p, 50))
+	var key := [r, float(p.get("potential", r)), age, bool(p.get("rehab", false)),
+			Traits.fine_wine(p), Rating.apos_of(p), years]
+	if _outlook_memo.has(key):
+		return _outlook_memo[key]
+	var path: Array = Potential.outlook(p, years)
+	var end := float((path.back() as Array)[0])
+	if _outlook_memo.size() >= _OUTLOOK_MEMO_MAX:
+		_outlook_memo.clear()
+	_outlook_memo[key] = end
+	return end
+
+
+## Senior games after which all the counted gain is banked.
 const PROVEN_GAMES := 50.0
 
 
@@ -69,11 +116,13 @@ static func runway(p: Dictionary) -> float:
 	return clampf((33.0 - float(p.get("age", 25.0))) / 7.0, 0.15, 1.0)
 
 
-## How available he is: durability, and last season's games when the club
-## has seen him play a season (`games` < 0: no season to go on).
+## How available he is this season: last season's games when the club has
+## seen him play a season (`games` < 0: no season to go on), and a current
+## injury. Durability is not here: it is one factor on his whole value
+## (`value`), so a rebuilder discounts a fragile young player the same 15% a
+## contender does (director 2026-11-28, ratings decision 3, option B).
 static func availability(p: Dictionary, games: int) -> float:
-	var dur := float((p.get("attr", {}) as Dictionary).get("durability", 70))
-	var a := 0.9 + 0.15 * clampf(dur / 100.0, 0.0, 1.0)
+	var a := 1.0
 	if games >= 0 and float(p.get("age", 25.0)) > 20.0:
 		a *= 0.85 + 0.15 * clampf(float(games) / 15.0, 0.0, 1.0)
 	if int(p.get("injury_weeks", 0)) > 0:
@@ -132,6 +181,7 @@ static func side_of(list: Array) -> Dictionary:
 	return _side_memo[side_k]
 
 
+## A memo key for a list: each player's id and rating.
 static func _side_key(list: Array) -> String:
 	var key := PackedStringArray()
 	for q in list:
@@ -146,16 +196,19 @@ static func remembering() -> bool:
 	return _bars_memo_on
 
 
+## Turns the bars memo on or off, clearing it.
 static func remember_bars(on: bool) -> void:
 	_bars_memo_on = on
 	_bars_memo.clear()
 	_side_memo.clear()
 
 
+## The bars of the list's best 22.
 static func _selection_bars(list: Array, projected: bool) -> Dictionary:
 	return _bars_of(Ratings.select_22(list), projected)
 
 
+## The lowest rating at each role on the ground and on the bench (0 for an empty bench), counting each build.
 static func _bars_of(side: Dictionary, projected: bool) -> Dictionary:
 	bars_built += 1
 	var bars := {}
@@ -169,6 +222,7 @@ static func _bars_of(side: Dictionary, projected: bool) -> Dictionary:
 	return bars
 
 
+## His rating, or the higher of it and his future rating when projected.
 static func _bar_rating(q: Dictionary, projected: bool) -> int:
 	if not projected:
 		return roundi(rating(q))
@@ -219,7 +273,10 @@ static func value(p: Dictionary, ctx: Dictionary) -> Dictionary:
 	var future := curve(future_rating(p)) * runway(p)
 	if ctx.has("proj"):
 		future *= cover(p, ctx["proj"])
-	var total := (float(w[0]) * now + float(w[1]) * future) * contract_factor(p)
+	# Durability once, on the whole value and outside the curve (decision 3):
+	# Contracts.durability_factor, 0.85 at 20 to 1.05 at 95.
+	var total := (float(w[0]) * now + float(w[1]) * future) * contract_factor(p) \
+			* Contracts.durability_factor(float((p.get("attr", {}) as Dictionary).get("durability", 75)))
 	# A rebuilding club guards the young talent it already has: giving away
 	# a player with real growth ahead of him costs it a quarter more.
 	if bool(ctx.get("own", false)) and str(ctx.get("phase", "")) == "rebuilding" \
@@ -276,6 +333,7 @@ static func pick_value(positions: Array, prospects: Array, phase: String, years_
 	return keep * _pick_value(positions, prospects, phase)
 
 
+## The weighted value of the picks at positions: each the average value of the prospects from three places before to one after it. Picks past the class count nothing.
 static func _pick_value(positions: Array, prospects: Array, phase: String) -> float:
 	var total := 0.0
 	var weight := 0.0

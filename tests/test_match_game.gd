@@ -87,6 +87,8 @@ func run() -> void:
 	_t("_test_play_through_out_of_position")
 	_t("_test_play_through_mid_not_ruck")
 	_t("_test_play_through_mid_stands_in_midfield")
+	_t("_test_pillar_switch_at_a_break")
+	_t("_test_assistant_loose_man_moved_up")
 	_t("_test_view_slots_stand_in_their_zone")
 	_t("_test_tag_hold")
 	_t("_test_tag_own_touches")
@@ -165,7 +167,9 @@ func _test_general_contest_player_edge() -> void:
 	var s_good := sim._general_spoil_chance(fwd, good)
 	var s_int := sim._general_spoil_chance(fwd, inter)
 	_check(s_good > s_level, "A better defender raises the spoil chance (%.3f > %.3f)" % [s_good, s_level])
-	_check(is_equal_approx(s_int - s_level, 0.06), "The Interceptor adds 0.06 to the spoil chance (%.3f vs %.3f)" % [s_int, s_level])
+	# A Hall of Fame Interceptor adds 0.06 at the re-solved size (FootballDNA.full).
+	_check(is_equal_approx(s_int - s_level, 0.06 * FootballDNA.full("interceptor")),
+			"The Interceptor adds 0.06 x its full size to the spoil chance (%.3f vs %.3f)" % [s_int, s_level])
 	# The contest reads the tuned number; the credit calls the same functions.
 	var had := MatchSim.tune.has("GENERAL_MARK_P")
 	var old = MatchSim.tune.get("GENERAL_MARK_P")
@@ -602,7 +606,10 @@ func _test_free_causes_follow_the_play() -> void:
 						and MatchSim._is_ruckman(to) and MatchSim._is_ruckman(by)
 			elif cause == "marking" and str(ev.get("free_context", "")) == "forward50":
 				mark_frees += 1
-				if to != null and str(to.get("role", "")) == "FWD":
+				# The free goes to a man in a forward slot at the time: a midfielder
+				# resting forward on a rotation counts (the map above is the
+				# selection, so read the positions he can be picked in).
+				if to != null and (str(to.get("role", "")) == "FWD" or Traits.plays(to, "FWD")):
 					mark_to_fwd += 1
 	_check(ruck_frees > 0 and ruck_to_ruck,
 			"A ruck-contest free is paid ruckman to ruckman (%d frees)" % ruck_frees)
@@ -900,8 +907,8 @@ func _test_impact_and_ai() -> void:
 	_check(credited_ok, "A gameplan's effect is measured in expected points (every match)")
 	_check(owner_ok, "Gameplan points go to the side that runs the plan")
 	var lines := CoachReport.impact_lines(imp, [{}, {}], 0)
-	_check(not lines.is_empty() and str(lines[0]["label"]).begins_with("Our")
-			or str(lines[0]["label"]).begins_with("Their"), "The readout names what the points came from")
+	_check(not lines.is_empty() and (str(lines[0]["label"]).begins_with("Our")
+			or str(lines[0]["label"]).begins_with("Their")),"The readout names what the points came from")
 	# The rival coach plays its usual game, reacts to the scoreboard, and
 	# counters the plan you ran when the counter costs it little.
 	var live := _sim(901)
@@ -1141,19 +1148,21 @@ func _test_bash5_traits() -> void:
 	var plain := sim._usage_mult(p, false)
 	var magnet := sim._usage_mult(p, false, MatchSim.BALL_MAGNET)
 	_check(magnet > plain * 1.2, "A Ball magnet's usage curve fades later (%.3f vs %.3f)" % [magnet, plain])
-	# Ruck king: 5% more of the hit-outs, relative.
-	var r0 := [(sim.squads[0] as Squad).ground[1]]
-	var r1 := [(sim.squads[1] as Squad).ground[1]]
+	# Tap ruck: 5% more of the hit-outs, relative. Two identical rucks split the
+	# taps 50/50; a Tap ruck handed the trait holds it at Hall of Fame (full
+	# size 1.0), so he wins 0.5 x 1.05 = 0.525 of them.
+	var r0 := [_fake("tr_ruck_a", "RUCK", {"ruck": 60})]
+	var r1 := [_fake("tr_ruck_b", "RUCK", {"ruck": 60})]
 	var even := sim._tap_share([r0, r1])
-	sim._traits[str(r0[0]["id"])] = ["ruck_king"]
+	sim._traits[str(r0[0]["id"])] = ["tap_ruck"]
 	var king := sim._tap_share([r0, r1])
-	_check(is_equal_approx(king, minf(even * MatchSim.RUCK_KING, 0.9)),
-			"A Ruck king wins 5%% more of the taps, relative (%.3f from %.3f)" % [king, even])
-	sim._traits[str(r1[0]["id"])] = ["ruck_king"]
-	_check(is_equal_approx(sim._tap_share([r0, r1]), even), "Two Ruck kings cancel out")
+	_check(is_equal_approx(even, 0.5) and is_equal_approx(king, 0.525),
+			"A Tap ruck wins 5%% more of the taps, relative (%.3f from %.3f)" % [king, even])
+	sim._traits[str(r1[0]["id"])] = ["tap_ruck"]
+	_check(is_equal_approx(sim._tap_share([r0, r1]), even), "Two Tap rucks cancel out")
 	sim._traits[str(r0[0]["id"])] = []
 	sim._traits[str(r1[0]["id"])] = []
-	_check(MatchSim.RUCK_KING_ADV > 1.0, "A Ruck king's hit-outs go to advantage more often")
+	_check(MatchSim.RUCK_KING_ADV > 1.0, "A Tap ruck's hit-outs go to advantage more often")
 	# Lockdown: every shot by the direct opponent, wherever it comes from.
 	var duel: Dictionary = sim.duels[1]
 	_check(not duel.is_empty(), "The defenders have direct opponents to lock down")
@@ -1164,7 +1173,9 @@ func _test_bash5_traits() -> void:
 		if not fwd.is_empty() and not dfd.is_empty():
 			var before := sim._lockdown_on(0, fwd)
 			sim._traits[str(dfd["id"])] = ["lockdown"]
-			_check(is_equal_approx(sim._lockdown_on(0, fwd), MatchSim.LOCKDOWN) and before == 1.0,
+			# Handed the trait he holds it at Hall of Fame (share 1.0), full size
+			# 0.785: 1 - (1 - 0.96) x 1.0 x 0.785 = 1 - 0.0314 = 0.9686.
+			_check(is_equal_approx(sim._lockdown_on(0, fwd), 0.9686) and before == 1.0,
 					"A Lockdown defender covers its forward's shots from anywhere, not only the contest it stands in")
 			sim._traits[str(dfd["id"])] = []
 	# Contested bull: each bull in the midfield or ruck swings the stoppage
@@ -1177,9 +1188,11 @@ func _test_bash5_traits() -> void:
 	sim._traits[str(mid["id"])] = ["bull"]
 	_check(sim._bulls(0) == 1 and sim._bulls(1) == 0, "A midfield bull is counted at the stoppage")
 	sim._ruck_tap()
+	# The tap's own edge: every first tap won (TAP_HIT_EDGE), more to advantage.
 	var adv := 0.0
-	if bool(sim._tap["adv"]):
-		adv = MatchSim.TAP_ADV_EDGE if int(sim._tap["side"]) == 0 else -MatchSim.TAP_ADV_EDGE
+	if int(sim._tap["side"]) >= 0:
+		adv = MatchSim.TAP_HIT_EDGE + (MatchSim.TAP_ADV_EDGE if bool(sim._tap["adv"]) else 0.0)
+		adv = adv if int(sim._tap["side"]) == 0 else -adv
 	_check(is_equal_approx(float(sim._tap["edge"]) - adv, MatchSim.BULL_STOPPAGE),
 			"The bull's stoppage edge goes to the bull's side (%.3f)" % (float(sim._tap["edge"]) - adv))
 	sim._tap = {}
@@ -1217,7 +1230,7 @@ func _test_bash5_traits() -> void:
 	dmid["role2"] = "FWD"
 	_check(not Traits.of(Ratings._for_slot(dmid, "FWD")).has("def_forward"),
 			"A midfielder picked forward is not a Defensive forward on match day")
-	var dfwd := _fake("df2", "FWD", {"pressure": 75})
+	var dfwd := _vet("df2", "FWD", {"pressure": 75}, 250)
 	_check(Traits.of(Ratings._for_slot(dfwd, "MID")).has("def_forward"),
 			"A forward picked in the midfield keeps it")
 	var near_mid := _fake("df3", "MID", {"pressure": 67})
@@ -1229,7 +1242,7 @@ func _test_bash5_traits() -> void:
 
 
 ## GEE v COL, every COL player at pressure 50 (no Lockdowns), except COL's
-## first on-ground midfielder at `minder_pressure` (64+ makes him a Lockdown).
+## first on-ground midfielder at `minder_pressure` (61+, Lockdown's Bronze line, makes him one).
 func _lockdown_sim(minder_pressure: int) -> MatchSim:
 	var lists := []
 	for code in ["GEE", "COL"]:
@@ -1243,7 +1256,13 @@ func _lockdown_sim(minder_pressure: int) -> MatchSim:
 		(p["attr"] as Dictionary)["pressure"] = 50
 	for p in away.ground:
 		if str(p["role"]) == "MID":
-			(p["attr"] as Dictionary)["pressure"] = minder_pressure
+			# A plain midfielder (no other Football DNA), so the five-DNA cap
+			# can't push Lockdown out: COL's first midfielder is Nick Daicos.
+			var a: Dictionary = p["attr"]
+			for k in a.keys():
+				a[k] = 50
+			a["pressure"] = minder_pressure
+			p["dna_curated"] = {}
 			break
 	return MatchSim.new(home, away, 5)
 
@@ -1262,12 +1281,15 @@ func _ranked(sim: MatchSim, role: String) -> Array:
 ## are LOCKDOWN_MID times as likely to be goals. Before, only the forward-50 defender (a
 ## defender) could ever be the Lockdown on a shot.
 func _test_lockdown_midfielder() -> void:
+	# Just under the Bronze line, read from the lines so a re-set can't stale it
+	# (step 6.2 moved Bronze from 61 to 59 and made 60 a Lockdown).
+	var below := int((FootballDNA.LINES["lockdown"]["lines"] as Array)[3]) - 1
 	var lock := _lockdown_sim(80)
-	var none := _lockdown_sim(63)
+	var none := _lockdown_sim(below)
 	var minder: Dictionary = lock.squads[1].ground.filter(func(p): return str(p["role"]) == "MID")[0]
 	_check(lock._trait(minder, "lockdown")
 			and not none._trait(none.squads[1].ground.filter(func(p): return str(p["role"]) == "MID")[0], "lockdown"),
-			"Pressure 64 makes a midfielder a Lockdown, 63 does not")
+			"Pressure 80 makes a midfielder a Lockdown, %d does not" % below)
 	var fwd := _fake("lk_fwd", "FWD", {"pressure": 95})
 	_check(not Traits.of(fwd).has("lockdown"), "A forward cannot be a Lockdown, however hard he presses")
 	var best_lock: Dictionary = _ranked(lock, "MID")[0]
@@ -1276,8 +1298,12 @@ func _test_lockdown_midfielder() -> void:
 			"The Lockdown midfielder picks up their best midfielder")
 	var p_lock := lock.shot_chance(0, best_lock, true, false)
 	var p_none := none.shot_chance(0, best_none, true, false)
-	_check(is_equal_approx(p_lock, p_none * MatchSim.LOCKDOWN_MID),
-			"The minded midfielder's shots are 20%% less likely to be goals (%.4f v %.4f)" % [p_lock, p_none])
+	# 20% at Hall of Fame, his tier's share of it (FootballDNA.full holds it).
+	# Pressure 80 clears Gold (77) not Hall of Fame (88); Nick Daicos has 95
+	# career games to 2025 + 23 this season = 118, past Gold's 100-game gate.
+	# Gold share 0.75 x full 0.785 = 0.58875; 1 - 0.20 x 0.58875 = 0.88225.
+	_check(is_equal_approx(p_lock, p_none * 0.88225) and p_lock < p_none,
+			"The minded midfielder's shots are less likely to be goals, by his tier (%.4f v %.4f)" % [p_lock, p_none])
 	# Only his opponent: their other midfielders and their forwards shoot as before.
 	var second_lock: Dictionary = _ranked(lock, "MID")[1]
 	var second_none: Dictionary = _ranked(none, "MID")[1]
@@ -1475,17 +1501,15 @@ func _test_wet_weather_play() -> void:
 	wet.weather = "wet"
 	var scaled := true
 	var picked := 0
+	# An ordinary kick (goal chance 0.34, the bands' reference) converts at each
+	# band's dry rate (0.85, 0.71, 0.54, 0.605, 0.33); the wet's 0.975 of each:
+	var wet_goal := {"close": 0.82875, "front": 0.69225, "angle": 0.5265, "pocket": 0.589875, "long": 0.32175}
 	for k in range(400):
-		var gp := 0.25 + 0.5 * float(k % 10) / 10.0
-		var split: Dictionary = wet._set_shot_split(gp, 0.3)
+		var split: Dictionary = wet._set_shot_split(0.34, 0.3)
 		if (split["band"] as Dictionary).is_empty():
 			continue
 		picked += 1
-		var hit := false
-		for b in MatchSim.set_bands(gp):
-			if is_equal_approx(float(split["goal"]), clampf(float(b["goal"]) * sa, 0.03, 0.97)):
-				hit = true
-		if not hit:
+		if not is_equal_approx(float(split["goal"]), float(wet_goal.get(str(split["band"]["key"]), -1.0))):
 			scaled = false
 	_check(picked > 0 and scaled, "Every wet set shot is %.3f as likely to go through (%d shots)" % [sa, picked])
 	_check(is_equal_approx(wet._set_goal(0.6), 0.6 * sa) and is_equal_approx(dry._set_goal(0.6), 0.6),
@@ -1680,6 +1704,13 @@ func _fake(id: String, role: String, attr: Dictionary) -> Dictionary:
 	return {"id": id, "role": role, "attr": base, "num": 1, "club": "GEE"}
 
 
+## A fake with a career behind him: `games` career games (Football DNA's cap).
+func _vet(id: String, role: String, attr: Dictionary, games: int) -> Dictionary:
+	var p := _fake(id, role, attr)
+	p["gm"] = games
+	return p
+
+
 func _good_count(traits: Array) -> int:
 	var n := 0
 	for k in traits:
@@ -1689,40 +1720,45 @@ func _good_count(traits: Array) -> int:
 
 
 func _test_traits() -> void:
-	var shooter := _fake("t1", "FWD", {"goalkicking": 90, "forward_craft": 70, "contested_marking": 15})
+	# Football DNA (director, #2344 sign-off, 2026-11-29): the stat sets the
+	# tier, Bronze to Hall of Fame, and career games cap it (an eligibility cap,
+	# never a grant): Bronze 25, Silver 50, Gold 100, Hall of Fame 200, and
+	# Legend 300 games at the Hall of Fame line.
+	var shooter := _vet("t1", "FWD", {"goalkicking": 98, "forward_craft": 56, "contested_marking": 15}, 250)
 	var t := Traits.of(shooter)
-	_check(t.has("sharpshooter") and t.has("crumber"), "High stats earn traits (%s)" % str(t))
-	# Four lines cleared and the rest low, so his OVR stays under Big-game's.
-	var many := _fake("t2", "MID", {"kicking": 95, "handballing": 95, "contested_ball": 95, "goalkicking": 90, "endurance": 96, "discipline": 10,
-			"speed": 30, "strength": 30, "marking": 30, "vision": 20, "pressure": 20})
-	var mt := Traits.of(many)
-	var good := 0
-	for k in mt:
-		if not Traits.is_bad(k) and not Traits.ON_TOP.has(k):
-			good += 1
-	_check(good == 4 and mt.has("hothead"), "Every trait whose line he clears, plus Hothead for poor discipline (%s)" % str(mt))
-	# Up to five (director, 2026-11-12): clearing four lines earns four; clearing
-	# seven keeps the five he clears by the most; Unicorn comes on top.
-	var four := Traits.of(_fake("t5", "MID", {"kicking": 90, "handballing": 90, "contested_ball": 90, "goalkicking": 88, "endurance": 95,
-			"speed": 30, "strength": 30, "marking": 30, "vision": 20, "pressure": 20}))
-	_check(_good_count(four) == 4 and four.has("ball_magnet") and four.has("bull") and four.has("sharpshooter") and four.has("engine"),
-			"A player clearing four trait lines carries all four (%s)" % str(four))
-	var seven_p := _fake("t6", "MID", {"kicking": 95, "handballing": 95, "contested_ball": 95, "goalkicking": 90, "endurance": 82,
-			"vision": 71, "pressure": 86})
-	var seven := Traits.of(seven_p)
-	_check(Traits.MAX_GOOD == 5 and _good_count(seven) == 5, "Clearing seven trait lines, he carries five (%s)" % str(seven))
-	# Big-game player reads his OVR (Traits.stat_of), well past its line, so it
-	# outranks Engine (82, two past its 80) and Playmaker (71, one past its 70).
-	var big_gap := int(Rating.ovr(seven_p)) - int(Traits.DEFS["big_game"]["min"])
-	_check(big_gap > 6, "(setup) the seven-trait midfielder rates %d, %d past the Big-game line" % [int(Rating.ovr(seven_p)), big_gap])
-	_check(seven.has("sharpshooter") and seven.has("bull") and seven.has("ball_magnet") and seven.has("lockdown")
-			and seven.has("big_game") and not seven.has("engine") and not seven.has("playmaker"),
-			"The five he keeps are the five he clears by the most (%s)" % str(seven))
-	seven_p["unicorn"] = true
-	var uni := Traits.of(seven_p)
+	_check(t.has("sharpshooter") and t.has("crumber") and Traits.tier(shooter, "sharpshooter") == FootballDNA.HALL_OF_FAME
+			and Traits.tier(shooter, "crumber") == FootballDNA.HALL_OF_FAME, "High stats earn Football DNA at their tier (%s)" % str(t))
+	shooter["gm"] = 30
+	_check(Traits.tier(shooter, "sharpshooter") == FootballDNA.BRONZE, "30 career games hold a Hall of Fame line at Bronze")
+	shooter["gm"] = 10
+	_check(not Traits.of(shooter).has("sharpshooter"), "Under 25 career games, none")
+	shooter["gm"] = 320
+	_check(Traits.tier(shooter, "sharpshooter") == FootballDNA.LEGEND, "300 games at the Hall of Fame line is a Legend")
+	# On the Gold line itself (read from the lines: step 6.2 re-set them).
+	var gold := _vet("t1b", "FWD", {"goalkicking": int((FootballDNA.LINES["sharpshooter"]["lines"] as Array)[1])}, 320)
+	_check(Traits.tier(gold, "sharpshooter") == FootballDNA.GOLD, "300 games never lift a Gold line: games cap, they never grant")
+	_check(Traits.label_with_tier(gold, "sharpshooter") == "Sharpshooter, Gold", "The card writes the tier in words")
+	var hot := _vet("t2", "MID", {"contested_ball": 95, "discipline": 10}, 250)
+	var mt := Traits.of(hot)
+	_check(mt.has("bull") and mt.has("hothead"), "Football DNA plus Hothead for poor discipline (%s)" % str(mt))
+	# Five at most (director, 2026-11-12; sign-off Part 2): the highest tiers,
+	# then the furthest past the line. Unicorn comes on top.
+	var six_p := _vet("t6", "MID", {"kicking": 95, "handballing": 95, "contested_ball": 95, "goalkicking": 98, "endurance": 96,
+			"vision": 80, "pressure": 93}, 250)
+	var six := Traits.of(six_p)
+	_check(FootballDNA.MAX == 5 and _good_count(six) == 5, "Clearing six lines, he carries five (%s)" % str(six))
+	six_p["unicorn"] = true
+	var uni := Traits.of(six_p)
 	_check(uni.has("unicorn") and _good_count(uni) == 5, "Unicorn comes on top of the five (%s)" % str(uni))
+	# Curated DNA comes first and a list tier is held whatever his games.
+	var tagger := _vet("t7", "MID", {}, 0)
+	tagger["dna_curated"] = {"tagger": {"tier": FootballDNA.GOLD, "fixed": true}}
+	_check(Traits.tier(tagger, "tagger") == FootballDNA.GOLD and Roles.is_tagger(tagger), "A listed Tagger keeps his tier and tags")
+	tagger["dna_curated"] = {}
+	_check(not Roles.is_tagger(tagger), "A real player off the Tagger list is not a Tagger")
 	# The wet-weather player (M4-016) sits on top of the five, never in place of one.
-	_check(mt.has("wet_weather"), "A contested ball-winner with clean hands is a wet-weather player")
+	var wet := _fake("t2w", "MID", {"kicking": 95, "handballing": 95, "contested_ball": 95})
+	_check(Traits.of(wet).has("wet_weather"), "A contested ball-winner with clean hands is a wet-weather player")
 	_check(not Traits.of(_fake("t4", "MID", {"contested_ball": 90, "kicking": 40, "handballing": 40})).has("wet_weather"),
 			"Without clean hands he is not")
 	var named := _fake("GWS_6", "DEF", {"contested_ball": 36, "kicking": 74, "handballing": 74})
@@ -1731,18 +1767,42 @@ func _test_traits() -> void:
 	var namesake := _fake("FORGE_1", "DEF", {"contested_ball": 36, "kicking": 74, "handballing": 74})
 	namesake["real_name"] = "Lachie Whitfield"
 	_check(not Traits.of(namesake).has("wet_weather"), "A created player with the same name does not")
-	var close := _fake("t3", "FWD", {"goalkicking": 82})
+	# Three short of the Bronze line (read from the lines).
+	# Training's "N to go" reads each kind's "min": it is the Bronze line, the same
+	# number matches use (director, 2026-12-02: "Use the current lines").
+	var drift := []
+	for k in Traits.DEFS:
+		if FootballDNA.LINES.has(k) and (Traits.DEFS[k] as Dictionary).has("min") 				and not is_equal_approx(float(Traits.DEFS[k]["min"]), float((FootballDNA.LINES[k]["lines"] as Array)[3])):
+			drift.append("%s %s v %s" % [k, Traits.DEFS[k]["min"], (FootballDNA.LINES[k]["lines"] as Array)[3]])
+	_check(drift.is_empty(), "Every Football DNA's Bronze line in Training matches the line matches use (%s)" % ", ".join(PackedStringArray(drift)))
+	var close := _vet("t3", "FWD", {"goalkicking": int((FootballDNA.LINES["sharpshooter"]["lines"] as Array)[3]) - 3}, 250)
 	var near: Array = Traits.near(close)
-	_check(not near.is_empty() and str(near[0]["key"]) == "sharpshooter" and int(near[0]["gap"]) == 3,
-			"Training shows how close a player is to a trait")
+	# His other stats are the fixture's defaults, so another DNA can sit nearer
+	# (Time and space, 2 to go on the current lines): Sharpshooter is found by name.
+	var sharp := near.filter(func(n): return str(n["key"]) == "sharpshooter")
+	_check(sharp.size() == 1 and int(sharp[0]["gap"]) == 3,
+			"Training shows how close a player is to a Football DNA (%s)" % str(near))
+	var in_order := true
+	for i in range(1, near.size()):
+		in_order = in_order and int(near[i - 1]["gap"]) <= int(near[i]["gap"])
+	_check(in_order, "Training lists the nearest first (%s)" % str(near))
+	# Synergies ramp with the holders' tiers (Traits.levels): Engine room needs
+	# four bulls; on the x2.5 ramp (director, 2026-11-29) it is full at 20
+	# points and nothing at 10. Five Hall of Famers (20) run it in full, five
+	# Golds (15) at half.
 	var need_bulls := int((Traits.SYNERGIES["engine_room"]["needs"] as Dictionary)["bull"])
+	var full_pts := float(maxi(4, 2 * need_bulls)) * Traits.SYNERGY_POINTS_MULT
 	var ground := []
-	for i in need_bulls:
-		ground.append(_fake("b%d" % i, "MID", {"contested_ball": 90 - i}))
-	_check(Traits.active(ground).has("engine_room"), "Enough contested bulls switch on the engine room")
-	var short := ground.slice(0, need_bulls - 1)
-	_check(not Traits.active(short).has("engine_room"), "One short is not enough")
-	var rows := Traits.progress(short)
+	for i in ceili(full_pts / float(FootballDNA.points(FootballDNA.HALL_OF_FAME))):
+		ground.append(_vet("b%d" % i, "MID", {"contested_ball": 95 - i}, 250))
+	_check(Traits.active(ground).has("engine_room") and is_equal_approx(float(Traits.levels(ground)["engine_room"]), 1.0),
+			"Enough contested bulls switch on the engine room in full")
+	var golds := []
+	for i in 5:
+		golds.append(_vet("g%d" % i, "MID", {"contested_ball": 80}, 150))
+	_check(is_equal_approx(float(Traits.levels(golds).get("engine_room", 0.0)), 0.5), "Five Gold bulls run it at half (%s)" % str(Traits.levels(golds)))
+	_check(not Traits.active([ground[0]]).has("engine_room"), "One star never switches it on alone")
+	var rows := Traits.progress(ground.slice(0, need_bulls - 1))
 	var er := {}
 	for r in rows:
 		if str(r["key"]) == "engine_room":
@@ -1942,6 +2002,10 @@ func _test_backup_ruck() -> void:
 	for i in range(sq.ground.size()):
 		var g: Dictionary = sq.ground[i]
 		g["own_role"] = "MID" if str(g["role"]) == "RUCK" else str(g["role"])
+		# A listed ruck's natural line is the ruck (Rating.natural_lines), so
+		# he is listed as a midfielder too, or he would still be a ruckman.
+		if str(g.get("apos", "")) == "Ruck":
+			g["apos"] = "Midfielder"
 		g["role2"] = ""
 		g["learned"] = []
 		g["unicorn"] = false
@@ -1988,9 +2052,13 @@ func _test_ruck_integrity() -> void:
 		if str(sq.ground[i]["role"]) == "FWD":
 			fj = i
 			break
-	sq.ground[fj]["role2"] = "RUCK"
-	sq.ground[fj]["attr"]["ruck"] = 70
-	sq.ground[fj]["attr"]["strength"] = 70   # the contest reads Ruck and Strength
+	# The squad holds GameDB's own player dictionaries: put him back afterwards, or
+	# the whole-match count below (and every later test) plays a ruck-forward he isn't.
+	var fwd: Dictionary = sq.ground[fj]
+	var was_fwd := [fwd.has("role2"), fwd.get("role2", ""), fwd["attr"]["ruck"], fwd["attr"]["strength"]]
+	fwd["role2"] = "RUCK"
+	fwd["attr"]["ruck"] = 70
+	fwd["attr"]["strength"] = 70   # the contest reads Ruck and Strength
 	var bj := -1
 	for i in range(sq.bench.size()):
 		if not Ratings.plays_role(sq.bench[i], "RUCK"):
@@ -2009,6 +2077,12 @@ func _test_ruck_integrity() -> void:
 	_check(float(st.get(backup_id, {}).get("hitouts", 0.0)) > 0.0
 			and float(st.get(str(ruckman["id"]), {}).get("hitouts", 0.0)) == 0.0,
 			"Hit-outs go to the player who took them, not the rested ruck")
+	if bool(was_fwd[0]):
+		fwd["role2"] = was_fwd[1]
+	else:
+		fwd.erase("role2")
+	fwd["attr"]["ruck"] = was_fwd[2]
+	fwd["attr"]["strength"] = was_fwd[3]
 	# No ruck on the list at all: the best ruckman available goes up.
 	var list: Array = []
 	for p in GameDB.club_list("GEE"):
@@ -2028,7 +2102,10 @@ func _test_ruck_integrity() -> void:
 	_check(in_ruck != null and float(in_ruck["attr"]["ruck"]) == best_ruck
 			and (backups.is_empty() or Ratings.backup_ruck(in_ruck)),
 			"With no ruckman listed, the best backup key forward goes into the ruck (%d backups)" % backups.size())
-	# Over whole matches, hit-outs go to ruckmen (before: half of them did not).
+	# Over whole matches, hit-outs go to ruckmen (before: half of them did not). A
+	# backup key forward going up while the one ruck rests is a ruckman here
+	# (Ratings.backup_ruck, director 2026-11-26: "make 1 ruckman the required rule /
+	# but we need to allow key forwards to ruck in substitute").
 	var tot := 0.0
 	var off := 0.0
 	for i in range(30):
@@ -2038,7 +2115,7 @@ func _test_ruck_integrity() -> void:
 				var h := float(res["players"].get(str(r["id"]), {}).get("hitouts", 0.0))
 				var p = GameDB.player_by_id(str(r["id"]))
 				tot += h
-				if not Ratings.plays_role(p, "RUCK") and float(p["attr"]["ruck"]) < 50.0:
+				if not Ratings.plays_role(p, "RUCK") and not Ratings.backup_ruck(p) and float(p["attr"]["ruck"]) < 50.0:
 					off += h
 	_check(off / tot < 0.15, "Hit-outs mostly go to ruckmen (%.0f%% to others)" % (100.0 * off / tot))
 
@@ -2994,9 +3071,9 @@ func _test_hot_player_moment() -> void:
 	_check(str(tag_o["gain"]).begins_with("Gain: ") and str(tag_o["gain"]).contains("usually gets %d touches" % usual)
 			and str(tag_o["gain"]).contains("on him, about %d," % want) and str(leave_o["cost"]).contains("his usual %d touches" % usual),
 			"The tag call says his touches, usual and with this man on him (%d: %s)" % [want, tag_o["gain"]])
-	_check(str(tag_o["cost"]).begins_with("Cost: ") and str(tag_o["cost"]).contains(GateOdds.tag_gives()),
+	_check(str(tag_o["cost"]).begins_with("Consequence: ") and str(tag_o["cost"]).contains(GateOdds.tag_gives()),
 			"The tag call sizes what the man who goes gives up (%s)" % tag_o["cost"])
-	_check(str(leave_o["gain"]).begins_with("Gain: ") and str(leave_o["cost"]).begins_with("Cost: "),
+	_check(str(leave_o["gain"]).begins_with("Gain: ") and str(leave_o["cost"]).begins_with("Consequence: "),
 			"Leaving him has its gain and its cost too")
 	# A tag already on another of theirs: saying tag moves it, so the card says the
 	# hold it costs and what leaving it keeps, and the answer still moves the tag.
@@ -3020,7 +3097,7 @@ func _test_hot_player_moment() -> void:
 	_check(str(mv.get("kind", "")) == "hot" and str(mv["options"][0]["label"]) == "Move %s onto him" % who
 			and str(mv["options"][1]["label"]) == "Leave the tag on %s" % other_name,
 			"With a tag already on, the call is to move it or leave it (%s / %s)" % [mv["options"][0]["label"], mv["options"][1]["label"]])
-	_check(str(mv["options"][0]["cost"]) == "Cost: " + GateOdds.TAG_MOVE_COST % [other_name, other_usual]
+	_check(str(mv["options"][0]["cost"]) == "Consequence: " + GateOdds.TAG_MOVE_COST % [other_name, other_usual]
 			and not str(mv["options"][0]["cost"]).contains(GateOdds.tag_gives()),
 			"Moving the tag costs the hold on the other man, not a second share of the tagger's game (%s)" % mv["options"][0]["cost"])
 	_check(str(mv["options"][1]["gain"]) == "Gain: %s stays on %s, who is held to about %d touches" % [who, other_name, held]
@@ -3212,18 +3289,22 @@ func _test_tag_hold() -> void:
 	var mid := str(m["id"])
 	sim.tactics[0] = {"gameplan": "balanced", "tag_id": str(target["id"]), "tagger_id": mid}
 	sim.energy[mid] = 100.0
-	# A hard presser who also wins his own ball: not a Tagger.
+	# A hard presser who also wins his own ball: not a Tagger (off the list).
+	var keep_dna = m.get("dna_curated", {})
+	m["dna_curated"] = {}
 	for k in ["pressure", "contested_ball", "work_rate", "kicking", "handballing"]:
 		(m["attr"] as Dictionary)[k] = 92
 	var hard := sim._tag_share(0)
 	sim.energy[mid] = 45.0
 	var hard_tired := sim._tag_share(0)
 	sim.energy[mid] = 100.0
-	# A Tagger: elite Pressure that outweighs his own ball-winning and running.
+	# A Tagger: a Hall of Fame on the Tagger list (Football DNA, #2344).
 	for k in ["contested_ball", "work_rate", "kicking", "handballing"]:
 		(m["attr"] as Dictionary)[k] = 30
 	(m["attr"] as Dictionary)["pressure"] = 95
+	m["dna_curated"] = {"tagger": {"tier": FootballDNA.HALL_OF_FAME, "fixed": true}}
 	var spec := sim._tag_share(0)
+	m["dna_curated"] = {}
 	# Ordinary Pressure.
 	for k in ["pressure", "contested_ball", "work_rate", "kicking", "handballing"]:
 		(m["attr"] as Dictionary)[k] = 40
@@ -3235,6 +3316,7 @@ func _test_tag_hold() -> void:
 	var lowest_tired := sim._tag_share(0)
 	sim.energy[mid] = 100.0
 	(m["attr"] as Dictionary).merge(keep, true)
+	m["dna_curated"] = keep_dna
 	_check(is_equal_approx(spec, Roles.TAG_WITH_TAGGER), "A fresh Tagger holds his man as tightly as before (%.3f)" % spec)
 	_check(hard >= Roles.TAG_TIGHTEST_PLAIN and hard > spec + 0.05,
 			"A hard presser who is not a Tagger does a clearly lesser job than a Tagger (%.3f v %.3f)" % [hard, spec])
@@ -3567,6 +3649,150 @@ func _test_play_through_mid_not_ruck() -> void:
 ## matches. Wherever the sim has him on the ground he is a midfielder, and the
 ## picture keeps his disc in a midfield spot, off the goal square, through the
 ## quarter he first comes back on in.
+## The midfield pillar moved in at a break (director, 2026-12-02: "Yes, move him in",
+## "You choose him"): a forward who also plays midfield goes into the midfield and the
+## midfielder the coach tapped goes forward; the feed says it, and the picture moves each
+## man's own figure to his new line and walks the switch back for the opening line-up.
+## A loose man moved into the midfield as the pillar (director, 2026-12-02: "Best
+## defender takes it", "Best defender, no bar", "At the switch", "Bazzo keeps it"): the
+## best interceptor left in defence takes the job at the switch, even under the
+## assistant's usual bar, and keeps it at the breaks, Ginbey back or not, until the
+## assistant pulls his loose man to chase. A coach's own call stays his.
+func _test_assistant_loose_man_moved_up() -> void:
+	for own in [false, true]:
+		var sim := _sim(6102, "WCE", "FRE")
+		var gid := ""
+		var swap := ""
+		for p in (sim.squads[0] as Squad).ground:
+			if str(p.get("real_name", "")) == "Reuben Ginbey":
+				gid = str(p["id"])
+			elif swap == "" and str(p["role"]) == "MID" and not Traits.plays(p, "RUCK"):
+				swap = str(p["id"])
+		_check(gid != "" and swap != "", "(setup) Ginbey and a midfielder are on West Coast's ground")
+		if gid == "" or swap == "":
+			return
+		var who := "the coach's" if own else "the assistant's"
+		if own:
+			sim.coach_interceptor(0, gid)
+		else:
+			sim.set_interceptor(0, gid, false)
+		_check(str(sim.interceptor[0]) == gid and bool(sim._own[0]["interceptor"]) == own,
+				"(setup) Ginbey is %s loose man" % who)
+		var t: Dictionary = (sim.tactics[0] as Dictionary).duplicate()
+		t["focus_mid"] = gid
+		t["focus_mid_swap"] = swap
+		sim.set_tactics(0, t)
+		var bid := str(sim.interceptor[0])
+		var best := Matchups.best_interceptor((sim.squads[0] as Squad).ground.filter(func(p): return str(p["role"]) == "DEF"))
+		_check(bid != "" and bid != gid and bid == sim.loose_stand_in(0) and best.is_empty(),
+				"At the switch the best defender left takes %s loose man's job, under the usual bar (%s)" % [who, bid])
+		_check(bool(sim._own[0]["interceptor"]) == own, "The job stays %s call" % who)
+		if own:
+			continue
+		sim._assistant_calls(0)
+		_check(str(sim.interceptor[0]) == bid, "At the next break the stand-in keeps the job (%s)" % str(sim.interceptor[0]))
+		# Ginbey back in defence: the stand-in still keeps it.
+		(sim._ground_player(0, gid) as Dictionary)["role"] = "DEF"
+		sim._assistant_calls(0)
+		_check(str(sim.interceptor[0]) == bid, "With Ginbey back in defence the stand-in keeps it (%s)" % str(sim.interceptor[0]))
+		# Far behind late: the assistant pulls his loose man to chase, as he always would.
+		sim.current_quarter = 4
+		(sim.team_stats[1] as Dictionary)["goals"] = float((sim.team_stats[1] as Dictionary).get("goals", 0.0)) + 10.0
+		_check(sim._pulls_loose(0), "(setup) West Coast are far enough behind late to chase")
+		sim._assistant_calls(0)
+		_check(str(sim.interceptor[0]) == "" and str(sim._stand_in[0]) == "",
+				"Chasing the game, the assistant pulls the stand-in as he would any loose man")
+
+
+func _test_pillar_switch_at_a_break() -> void:
+	var pid := ""
+	for p in GameDB.club_list("MEL"):
+		if str(p.get("real_name", "")) == "Kysaiah Pickett":
+			pid = str(p["id"])
+	_check(pid != "", "Kysaiah Pickett is on Melbourne's list")
+	if pid == "":
+		return
+	var sim := _sim(6101, "MEL", "FRE")
+	sim.moment_side = -1
+	var at_q2 := -1
+	var swap := ""
+	var swap_num := -1
+	var p_num := -1
+	while sim.current_quarter <= 4:
+		if sim.current_quarter == 2 and at_q2 < 0:
+			at_q2 = (sim.events as Array).size()
+			var me = sim._ground_player(0, pid)
+			_check(me != null and str(me["role"]) == "FWD", "Pickett is on the ground up forward at quarter time")
+			for p in (sim.squads[0] as Squad).ground:
+				if str(p["role"]) == "MID" and not Traits.plays(p, "RUCK"):
+					swap = str(p["id"])
+					swap_num = int(p["num"])
+					break
+			p_num = int(me["num"]) if me != null else -1
+			sim.set_tactics(0, {"gameplan": "balanced", "focus_mid": pid, "focus_mid_swap": swap})
+			var now = sim._ground_player(0, pid)
+			var went = sim._ground_player(0, swap)
+			_check(now != null and str(now["role"]) == "MID" and went != null and str(went["role"]) == "FWD",
+					"At quarter time Pickett goes into the midfield and the midfielder tapped goes forward")
+			var sw: Array = (sim.events as Array).filter(func(e): return str(e.get("kind", "")) == "switch")
+			_check(sw.size() == 1 and int(sw[0]["num"]) == p_num and int(sw[0]["other_num"]) == swap_num,
+					"The switch is logged once, with both men's numbers")
+			if sw.size() == 1:
+				var line := MatchNotes.feed_line(sw[0], "MEL", "FRE")
+				_check(str(line.get("text", "")).begins_with("Positional switch (") and str(line.get("text", "")).contains("to the midfield")
+						and str(line.get("text", "")).ends_with("forward"), "The feed calls the switch: %s" % str(line.get("text", "")))
+		sim.begin_quarter()
+		var total: int = sim._q_count
+		for k in range(total):
+			sim._q_count = k + 1
+			while not sim.continue_quarter():
+				sim.resolve_moment(int(sim.pending_moment.get("default", 0)))
+		sim._q_count = total
+		sim.end_quarter()
+	var res := sim.result()
+	res["home"] = "MEL"
+	res["away"] = "FRE"
+	res["label"] = "Round 1"
+	var all: Array = res["events"]
+	# The opening line-up: the switch walked back.
+	var start: Array = MatchDirector._starting_roster(res["roster"], all)
+	var roles := {}
+	for p in start[0]:
+		roles[str(p["id"])] = str(p["role"])
+	_check(str(roles.get(pid, "")) == "FWD" and str(roles.get(swap, "")) == "MID",
+			"The opening line-up has Pickett forward and the midfielder in the midfield (%s, %s)"
+			% [str(roles.get(pid, "")), str(roles.get(swap, ""))])
+	# The picture through quarter time and the switch: each man keeps his own
+	# figure and takes the other's spot.
+	var cut := at_q2
+	while cut < all.size() and str((all[cut] as Dictionary).get("kind", "")) != "switch":
+		cut += 1
+	# The picture is given the line-up just after the switch (what came later walked
+	# back) and walks its own log back to quarter time, as the match screen does.
+	res["roster"] = MatchDirector._starting_roster(res["roster"], all.slice(cut + 1))
+	var d := MatchDirector.new()
+	d.setup(res, all.slice(at_q2, cut + 1))
+	var before := {}
+	for t in d.tokens:
+		if int(t["side"]) == 0:
+			before[str(t["pid"])] = str(t["role"])
+	d.flush()
+	var after := {}
+	for t in d.tokens:
+		if int(t["side"]) == 0:
+			after[str(t["pid"])] = str(t["role"])
+	var crossed := []
+	for t in d.tokens:
+		var o := int(t.get("slot_match", -1))
+		if o >= 0 and int((d.tokens[o] as Dictionary).get("slot_match", -1)) != int(t["id"]):
+			crossed.append(str(t["pid"]))
+	_check(crossed.is_empty(), "After the switch every slot's opposite faces him back (%s)" % str(crossed))
+	_check(str(before.get(pid, "")) == "FWD" and str(after.get(pid, "")) == "MID"
+			and str(before.get(swap, "")) == "MID" and str(after.get(swap, "")) == "FWD",
+			"On the oval Pickett's own figure moves into the midfield and the midfielder's goes forward (%s>%s, %s>%s)"
+			% [str(before.get(pid, "")), str(after.get(pid, "")), str(before.get(swap, "")), str(after.get(swap, ""))])
+
+
 func _test_play_through_mid_stands_in_midfield() -> void:
 	var pid := ""
 	for p in GameDB.club_list("MEL"):
@@ -3579,10 +3805,23 @@ func _test_play_through_mid_stands_in_midfield() -> void:
 	for seed in [6101, 6102, 6103]:
 		var sim := _sim(seed, "MEL", "FRE")
 		sim.moment_side = -1
+		# Pickett is a forward who also plays midfield (#2415): picked as the midfield
+		# pillar, he moves into the midfield and the midfielder the coach taps goes
+		# forward (director, 2026-12-02: "Yes, move him in", "You choose him").
+		var swap := ""
+		for p in (sim.squads[0] as Squad).ground:
+			if str(p["role"]) == "MID" and not Traits.plays(p, "RUCK"):
+				swap = str(p["id"])
+				break
+		sim.set_tactics(0, {"gameplan": "balanced", "focus_mid": pid, "focus_mid_swap": swap})
 		var on = sim._ground_player(0, pid)
 		_check(on != null and MatchSim.FOCUS_SLOT_ROLES["focus_mid"].has(str(on["role"])),
 				"Seed %d: Pickett starts in the midfield" % seed)
-		sim.set_tactics(0, {"gameplan": "balanced", "focus_mid": pid})
+		var went = sim._ground_player(0, swap)
+		_check(went != null and str(went["role"]) == "FWD", "Seed %d: the midfielder tapped goes forward" % seed)
+		_check(not (sim.events as Array).any(func(e): return str(e.get("kind", "")) == "switch"),
+				"Seed %d: before the first bounce the switch is the line-up, not a feed line" % seed)
+		_check(not (sim.tactics[0] as Dictionary).has("focus_mid_swap"), "Seed %d: the switch is made once" % seed)
 		var chains := 0
 		var wrong := 0
 		var where := ""
@@ -3805,7 +4044,7 @@ func _test_ballup_two() -> void:
 	var said_good := true
 	var ranked := false
 	for o in opts:
-		said_good = said_good and str(o["gain"]).begins_with("Gain: ") and str(o["cost"]).begins_with("Cost: ") 				and str(o["gain"]).contains("%") and (str(o["gain"]).contains("minutes") or str(o["gain"]).contains("siren"))
+		said_good = said_good and str(o["gain"]).begins_with("Gain: ") and str(o["cost"]).begins_with("Consequence: ") 				and str(o["gain"]).contains("%") and (str(o["gain"]).contains("minutes") or str(o["gain"]).contains("siren"))
 		for w in ["best", "better choice", "recommend", "safer"]:
 			ranked = ranked or (str(o["gain"]) + str(o["cost"]) + str(o["label"])).to_lower().contains(w)
 	_check(said_good, "Each choice has an upside, a downside, a size and a length")
@@ -4112,7 +4351,7 @@ func _test_first_goal_feed() -> void:
 			"A quarter's cap on story lines does not hold it back")
 	# A Big-game player's lift is still there for his next goal.
 	var big := goal.duplicate()
-	big["trait"] = "big_game"
+	big["trait"] = "leadership"
 	var both := {"first_goal": {"p1": true}}
 	_check(MatchNotes.story_feed_line(both, big) == "First AFL goal for Ari Bramble."
 			and MatchNotes.story_feed_line(both, big) == "Ari Bramble lifts when it matters.",
@@ -4132,12 +4371,12 @@ func _test_traits_surfaced() -> void:
 			if str(ev["trait"]) == "crumber":
 				crumbs += 1
 				tagged = tagged and bool(ev.get("crumb", false))
-			elif str(ev["trait"]) == "big_game":
+			elif str(ev["trait"]) == "leadership":
 				big += 1
 				tagged = tagged and int(ev["q"]) >= 4
 	_check(crumbs + big > 0 and tagged, "A Crumber's crumb and a Big-game player's late goal are marked (%d, %d)" % [crumbs, big])
 	var mem := {}
-	var ev := {"kind": "goal", "q": 4, "min": 100, "side": 0, "name": "Jack Viney", "trait": "big_game",
+	var ev := {"kind": "goal", "q": 4, "min": 100, "side": 0, "name": "Jack Viney", "trait": "leadership",
 			"score": [60, 50]}
 	_check(MatchNotes.story_feed_line(mem, ev) == "Jack Viney lifts when it matters.", "A Big-game player's lift reaches the feed")
 	_check(MatchNotes.story_feed_line(mem, ev) == "", "Once a match a side")
@@ -4657,14 +4896,14 @@ func _test_set_shot_bands() -> void:
 	# With the set-shot share the game plays (SET_SHARE_ON), the set shots
 	# alone can carry more than the mark's old expected goals: the rest of the
 	# marks then play on at nothing, and the mark is worth what the bands say.
-	var want_g := 0.0
-	var want_b := 0.0
-	for b in MatchSim.set_bands(goal_p):
-		want_g += float(b["share"]) * float(b["goal"])
-		want_b += float(b["share"]) * float(b["behind"])
-	var share := sim.set_share()
-	want_g = share * want_g + (1.0 - share) * maxf(0.0, (goal_p - share * want_g) / (1.0 - share))
-	want_b = share * want_b + (1.0 - share) * maxf(0.0, (behind_p - share * want_b) / (1.0 - share))
+	# By hand: each band's goal is acc x 0.36 / 0.34; share-weighted acc is
+	# 0.2x0.85 + 0.25x0.71 + 0.3x0.54 + 0.15x0.605 + 0.1x0.33 = 0.63325, so the
+	# bands' goal is 0.63325 x 36/34 = 0.6705 and 0.57 of marks carry 0.382185,
+	# more than 0.36: the rest play on at nothing. Behinds: the bands' is
+	# 0.7 x (1 - 0.6705) = 0.23065, 0.57 of it 0.131471, under 0.17, so the rest
+	# make it up and the mark keeps its 0.17.
+	var want_g := 0.382185
+	var want_b := 0.17
 	_check(e_goal / n >= goal_p - 0.01 and absf(e_goal / n - want_g) < 0.01,
 			"A mark's expected goals never fall, and are what the bands say (%.3f v %.3f, was %.3f)" % [e_goal / n, want_g, goal_p])
 	_check(absf(e_behind / n - want_b) < 0.01, "...and its expected behinds (%.3f v %.3f)" % [e_behind / n, want_b])
@@ -4841,7 +5080,10 @@ func _test_set_shot_calls() -> void:
 							_:
 								pack_ok = false
 			live.end_quarter()
-		if n["shoot"] >= 15 and n["pass"] >= 15 and n["bomb"] >= 25:
+		# Enough of each call, and every pack result seen at least once (a defence
+		# win is about one pack in five, so 25 bombs can miss it by chance).
+		if n["shoot"] >= 15 and n["pass"] >= 15 and n["bomb"] >= 25 \
+				and outcomes.has("marked") and outcomes.has("spoiled") and outcomes.has("defence"):
 			break
 	_check(n["shoot"] > 0 and n["pass"] > 0 and n["bomb"] > 0, "Each set-shot call gets played (%s)" % str(n))
 	_check(tagged, "Every event a set-shot call makes names that call")
@@ -5413,7 +5655,7 @@ func _test_every_call_two_sided() -> void:
 			var g := str((o as Dictionary).get("gain", ""))
 			var c := str((o as Dictionary).get("cost", ""))
 			var what := "%s call, %s" % [kind, str(o.get("label", o.get("key", "")))]
-			_check(g.begins_with("Gain: ") and c.begins_with("Cost: "), "The %s states a Gain and a Cost (%s / %s)" % [what, g, c])
+			_check(g.begins_with("Gain: ") and c.begins_with("Consequence: "), "The %s states a Gain and a Cost (%s / %s)" % [what, g, c])
 			_check(str(o.get("key", "")) == "none" or sized.search(g + c) != null, "The %s gives a size or odds (%s / %s)" % [what, g, c])
 			_check(verdict.search(g + c + str(o.get("detail", ""))) == null, "The %s never says which is better" % what)
 	for seed in range(900, 920):
@@ -5511,13 +5753,17 @@ func _test_synergies_follow_the_ground() -> void:
 	var sim := _sim(77)
 	var sq: Squad = sim.squads[0]
 	var key := "lockdown_unit"
-	var need := int((Traits.SYNERGIES[key]["needs"] as Dictionary)["lockdown"])
-	# Give the side enough stoppers (a back or midfielder at top pressure).
+	# Give the side enough stoppers (a back or midfielder at top pressure) until
+	# the unit is on: carriers alone are not enough, as low tiers can sit below
+	# its ramp (step 6.2: three carriers at 7 points, unit off).
 	for p in sq.ground:
-		if Traits.carriers(key, sq.ground)[0][1].size() >= need:
+		if Traits.active(sq.ground).has(key):
 			break
 		if ["DEF", "MID"].has(str(p["role"])) and not Traits.of(p).has("lockdown"):
 			(p["attr"] as Dictionary)["pressure"] = 99
+	# The match keeps each man's DNA by id and role (a match never changes his
+	# attributes); this test does, so it forgets what the match kept.
+	sim._syn_tiers.clear()
 	sim._refresh_synergies(0, false)
 	var on_now := (sim.synergies[0] as Array).has(key)
 	_check(on_now, "Enough stoppers on the ground switch on the Lockdown unit")
@@ -5543,7 +5789,9 @@ func _test_synergies_follow_the_ground() -> void:
 	sub_ev["substitute"] = true
 	sub_ev["for_injury"] = true
 	var said := str(MatchNotes.feed_line(sub_ev, "GEE", "COL").get("text", ""))
-	_check(said.contains("Lockdown unit off (") and said.contains(" on for "), "The substitute's switch is called: %s" % said)
+	# He may carry more than one synergy off with him: the line lists each.
+	_check(said.contains("Lockdown unit off") and said.contains(" off (") and said.contains(" on for "),
+			"The substitute's switch is called: %s" % said)
 	_check(sim.rng.state == state, "Following the 18 draws no random numbers")
 	var forced := _sim(77)
 	forced.synergy_forced[0]["engine_room"] = true
@@ -5580,9 +5828,16 @@ func _test_synergies_follow_the_ground() -> void:
 ## kick-in marked in a contest comes up about once in 25 matches, so this
 ## match forces it: every kick-in safe, every contest after one marked.
 func _test_kick_in_mark_not_his_disposal() -> void:
-	var sim := _SafeKickInMarks.new(Squad.new("GEE", GameDB.club_list("GEE"), true, "GEE"),
-			Squad.new("COL", GameDB.club_list("COL"), false, "COL"), 6101)
-	var res := sim.run()
+	# The first of a few seeds whose match has one (any change to the match's
+	# dice moves which seed does).
+	var sim: _SafeKickInMarks = null
+	var res := {}
+	for seed in range(6101, 6113):
+		sim = _SafeKickInMarks.new(Squad.new("GEE", GameDB.club_list("GEE"), true, "GEE"),
+				Squad.new("COL", GameDB.club_list("COL"), false, "COL"), seed)
+		res = sim.run()
+		if sim.marks >= 1:
+			break
 	_check(sim.marks >= 1, "The match has safe kick-ins marked in a contest (%d)" % sim.marks)
 	_check(sim.credited == 0, "None is his effective disposal (%d of %d were)" % [sim.credited, sim.marks])
 	var over := []

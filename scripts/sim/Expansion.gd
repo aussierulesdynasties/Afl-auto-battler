@@ -29,9 +29,11 @@ const FIRST_DRAFT_PICKS := [1, 3, 5, 7, 9, 11, 13]
 const MUST_TRADE_PICKS := [5, 7, 11, 13]
 ## The extra picks in each of the two drafts after that, and the one to trade.
 const LATER_DRAFT_PICKS := [5, 9]
+## The extra pick (as given) that must be traded in those later drafts.
 const LATER_MUST_TRADE_PICK := 5
 ## Out-of-contract players it may sign in all (the rules set no yearly limit).
 const SIGNINGS := 18
+## The most it may sign before its first season.
 const FIRST_WINDOW := 18
 ## A rival's player this good will not join a side yet to play: squeezed at his
 ## club, he goes to the open market instead (director, 2026-11-09, "Stars weigh
@@ -53,6 +55,7 @@ const FOUNDATION_ROOM := [[22.0, 4], [24.0, 3], [26.0, 2], [99.0, 1]]
 ## most of it one season can use (the AFL's figures for Tasmania, in 2027
 ## dollars; both move with the cap).
 const SIGN_ON_POOL := 5000000
+## The most of the pool one season can use, in 2027 dollars.
 const SIGN_ON_SEASON_MAX := 3000000
 ## After those two seasons the money steps down instead of ending at once: the
 ## share of the second season's sign-on money the third and fourth seasons
@@ -162,6 +165,50 @@ static func later_draft_picks(code: String) -> Array:
 	return out
 
 
+## Two new clubs' extra picks in one draft (director, 2026-12-02: "Canberra
+## keeps its picks"): the club in its first draft (`first`, from
+## first_draft_picks) gets exactly its numbers, and each of the other club's
+## extra picks (`later`, from later_draft_picks) takes the next pick still free
+## after its number. Canberra 1, 3, 5, 7, 9, 11, 13 with Tasmania's 5 and 9:
+## Tasmania 6 and 10. Each entry's "after" and "pick" are set in place; one
+## club alone keeps the numbers it was given. Two first drafts in one draft
+## are left as they are.
+static func share_draft(first: Array, later: Array) -> void:
+	if first.is_empty() or later.is_empty():
+		return
+	var taken := {}
+	for e in first:
+		if int(e["round"]) == 1:
+			if taken.has(int(e["pick"])):
+				return
+			taken[int(e["pick"])] = true
+	var moving := later.filter(func(e): return int(e["round"]) == 1)
+	moving.sort_custom(func(a, b): return int(a["pick"]) < int(b["pick"]))
+	for e in moving:
+		var n := int(e["pick"])
+		while taken.has(n):
+			n += 1
+		taken[n] = true
+		e["pick"] = n
+	# A first-round extra pick sits after the ordinary picks its number leaves.
+	var round_one: Array = first.filter(func(e): return int(e["round"]) == 1) + moving
+	for e in round_one:
+		var before := 0
+		for o in round_one:
+			if int(o["pick"]) < int(e["pick"]):
+				before += 1
+		e["after"] = int(e["pick"]) - 1 - before
+	# A later round's extra pick keeps its place; its number counts every extra pick ahead of it.
+	for e in first + later:
+		if int(e["round"]) > 1:
+			var ahead := 0
+			for o in first + later:
+				if int(o["after"]) < int(e["after"]) or (int(o["after"]) == int(e["after"]) and int(o["round"]) < int(e["round"])):
+					ahead += 1
+			e["pick"] = int(e["after"]) + ahead + 1
+
+
+## One concession pick for code: its round, its number, and the pick it comes after.
 static func _entry(code: String, after: int, rnd: int, pick: int) -> Dictionary:
 	return {"club": code, "origin": code, "after": after, "round": rnd, "pick": pick,
 			"concession": true, "value": 99.0}

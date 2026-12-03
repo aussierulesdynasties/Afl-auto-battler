@@ -22,7 +22,9 @@ const FRINGE_GAMES := 8
 const KEEP := 0.6
 ## Most clubs a request names.
 const MAX_CLUBS := 3
+## Youngest age at which a player asks to be traded.
 const MIN_AGE := 20.0
+## Oldest age at which a player asks to be traded.
 const MAX_AGE := 29.9
 
 ## Each club's home state.

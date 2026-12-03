@@ -21,25 +21,39 @@ extends RefCounted
 ## shape comes from SeasonRules by its year: read regular_rounds(),
 ## finalists() and grand_final_venue() from a season, never these.
 const REGULAR_ROUNDS := 24
+## The game's league finalists (see the comment above REGULAR_ROUNDS).
 const FINALISTS := 10
+## The game's league Grand Final venue (see the comment above REGULAR_ROUNDS).
 const GRAND_FINAL_VENUE := "MCG"
 
+## The season's club codes.
 var clubs: Array = []          # club codes
+## Each club's list, by code.
 var lists := {}                # code -> Array of player dicts
+## The home-and-away rounds, each a list of matches.
 var fixture: Array = []        # Array of rounds; each round is Array of matches
+## The played rounds' results, in order.
 var results: Array = []        # played rounds, in order
+## Each club's ladder row, by code.
 var ladder := {}               # code -> ladder row
+## The next home-and-away round to play, 0-based.
 var round_index := 0           # next regular round to play
+## The season's seed, for the fixture and every match.
 var seed := 0
+## The finals series, empty until it starts.
 var finals := {}               # finals series state, empty until started
+## Each club's chosen match-day side, by code; none means picked for it.
 var selections := {}           # code -> chosen match-day side (empty = auto)
+## Each club's standing game plan, by code; none means balanced.
 var plans := {}                # code -> standing game plan (absent = balanced)
 ## The season's year (0: none given, the game's league) and its shape
 ## (SeasonRules.for_year): rounds, games, finalists, finals format, venue.
 var year := 0
+## The season's shape from SeasonRules for its year (see the comment above year).
 var rules := {}
 
 
+## Starts a season for these clubs: keeps only their lists, fits the rounds to the games each club plays, sets every ladder row to nothing and draws the fixture.
 func _init(club_codes: Array, club_lists: Dictionary, p_seed: int = 0, p_year: int = 0) -> void:
 	year = p_year
 	rules = SeasonRules.for_year(year)
@@ -181,6 +195,7 @@ const FAIR_FIXTURE_MAX := 21
 ## The bye rounds (0-based, inclusive): mid-season, as in the AFL, so the
 ## opening rounds and the run home are full at an even count.
 const BYE_FIRST := 8
+## The last bye round, 0-based (see the comment above BYE_FIRST).
 const BYE_LAST := 19
 ## A pair that meets twice meets at least this many rounds apart, the first
 ## meeting in the first half of the season and the return in the second, as
@@ -344,6 +359,7 @@ func _fit_rounds(start: Array) -> Array:
 	return out
 
 
+## One key for a pair of clubs, whichever is home.
 func _pair_key(m: Array) -> String:
 	return "%s|%s" % ([m[0], m[1]] if str(m[0]) < str(m[1]) else [m[1], m[0]])
 
@@ -447,6 +463,7 @@ func _spaced_order(base: Array, picked: Array, spare: Array, rng: RandomNumberGe
 	return out
 
 
+## A shuffled copy of an array.
 func _shuffled(arr: Array, rng: RandomNumberGenerator) -> Array:
 	var out := arr.duplicate()
 	for i in range(out.size() - 1, 0, -1):
@@ -522,6 +539,7 @@ func _level_rounds(rounds: Array, rng: RandomNumberGenerator) -> Array:
 	return rounds
 
 
+## The rounds each club does not play, by club.
 func _rests(rounds: Array) -> Dictionary:
 	var out := {}
 	for ri in range(rounds.size()):
@@ -664,6 +682,7 @@ func round_of_label(label: String) -> int:
 	return n + 1 if has_opening_round() else n
 
 
+## Whether the fixture is a real one: its first match names a ground.
 func is_real_fixture() -> bool:
 	for r in fixture:
 		for m in r:
@@ -682,6 +701,7 @@ func _real_ground(round_i: int, home_code: String, away_code: String) -> String:
 	return ""
 
 
+## The fallback fixture: a round robin, then the same pairings with home and away swapped, cut to the season's rounds.
 func _legacy_fixture() -> Array:
 	var first_half := round_robin(clubs)
 	var out := []
@@ -723,6 +743,7 @@ func match_sim(home_code: String, away_code: String, match_seed: int,
 	CoachEffects.apply(away)
 	var sim := MatchSim.new(home, away, match_seed)
 	sim.finals_mode = is_final
+	sim.big_game = big_games(home_code, away_code, is_final)
 	# A weather_day (row 160) carries the forecast's odds and the day's turn;
 	# a bare condition holds all match.
 	sim.set_day(weather)
@@ -735,6 +756,79 @@ func match_sim(home_code: String, away_code: String, match_seed: int,
 		if plan != "":
 			sim.set_tactics(side, {"gameplan": plan})
 	return sim
+
+
+## Whether the current game is a big game for each side, [home, away]
+## (director, 1 Dec 2026, #2344): "1. finals 2. opening game of the season 3.
+## rival games 4. marquee games incl. gather round 5. any must win game".
+## A home-and-away game is read at round_index (the round being played).
+func big_games(home_code: String, away_code: String, is_final := false) -> Array:
+	if is_final:
+		return [true, true]
+	if round_index < 0 or round_index >= fixture.size():
+		return [false, false]
+	var both := Rivalries.are_rivals(home_code, away_code) or round_index == gather_round() \
+			or _first_marquee(home_code, away_code)
+	var out := []
+	for code in [home_code, away_code]:
+		var other := away_code if code == home_code else home_code
+		out.append(both or _first_game_of(code) == round_index or must_win(code, other))
+	return out
+
+
+## The first round of this season's fixture `code` plays in.
+func _first_game_of(code: String) -> int:
+	for ri in range(fixture.size()):
+		for m in fixture[ri]:
+			if str(m.get("home", "")) == code or str(m.get("away", "")) == code:
+				return ri
+	return -1
+
+
+## A marquee game (MarqueeGames), the pair's first meeting of the season.
+func _first_marquee(home_code: String, away_code: String) -> bool:
+	if MarqueeGames.tradition(home_code, away_code, year).is_empty():
+		return false
+	for ri in range(round_index):
+		for m in fixture[ri]:
+			var h := str(m.get("home", ""))
+			var a := str(m.get("away", ""))
+			if (h == home_code and a == away_code) or (h == away_code and a == home_code):
+				return false
+	return true
+
+
+## Rounds from the end of the home-and-away season in which a game can be a
+## must-win (director, 1 Dec 2026: "the last 3 rounds").
+const MUST_WIN_ROUNDS := 3
+
+
+## A must-win game for `code` (director, 1 Dec 2026, #2344): in the last
+## MUST_WIN_ROUNDS rounds, a loss leaves him no way into the finals (the
+## top finalists(), wildcard included) and a win keeps him alive. Read on
+## points alone: a club level on points is counted as one he can still pass.
+func must_win(code: String, _them := "") -> bool:
+	if not ladder.has(code) or round_index < fixture.size() - MUST_WIN_ROUNDS:
+		return false
+	var left := 0
+	for ri in range(round_index, fixture.size()):
+		for m in fixture[ri]:
+			if str(m.get("home", "")) == code or str(m.get("away", "")) == code:
+				left += 1
+	if left <= 0:
+		return false
+	var pts := int((ladder[code] as Dictionary).get("pts", 0))
+	return _clubs_above(code, pts + 4 * (left - 1)) >= finalists() \
+			and _clubs_above(code, pts + 4 * left) < finalists()
+
+
+## Clubs other than `code` already on more than `pts` points.
+func _clubs_above(code: String, pts: int) -> int:
+	var n := 0
+	for c in ladder:
+		if str(c) != code and int((ladder[c] as Dictionary).get("pts", 0)) > pts:
+			n += 1
+	return n
 
 
 ## Run matches side by side on background threads and wait for them all.
@@ -774,6 +868,7 @@ static func start_all(sims: Array, cores := OS.get_processor_count() - 1) -> Dic
 	return {"threads": threads, "out": out}
 
 
+## Runs one thread's share of the matches, putting each result in its slot.
 static func _run_share(share: Array) -> void:
 	for pair in share:
 		(pair[1] as Dictionary)["res"] = (pair[0] as MatchSim).run()
@@ -878,6 +973,7 @@ func weather_day(home_code: String, away_code: String, round_i: int, finals_m: D
 			"turn": Weather.turn(start, str(w["ground"]), int(w["key"]))}
 
 
+## Where and when a match is played, for its weather: the ground (the real fixture's, the Gather Round venue or a final's venue), the state, the month and a fixed key.
 func _weather_where(home_code: String, away_code: String, round_i: int, finals_m: Dictionary) -> Dictionary:
 	var is_final := not finals_m.is_empty()
 	var ground := finals_venue(finals_m) if is_final else home_ground(home_code)
@@ -897,6 +993,7 @@ func _weather_where(home_code: String, away_code: String, round_i: int, finals_m
 var fitness_plans := {}
 
 
+## A seed made from the season seed, the round and `extra`.
 func next_seed(extra: int = 0) -> int:
 	return seed * 1000003 + round_index * 9176 + extra * 7919 + 13
 
@@ -965,6 +1062,7 @@ func _take_early(week: String) -> Array:
 	return finish_all(job)
 
 
+## Plays the next home-and-away round (or takes the results already run early), records each match on the ladder and moves to the next round. Returns the results.
 func play_round() -> Array:
 	if round_index >= fixture.size():
 		return []
@@ -984,6 +1082,7 @@ func play_round() -> Array:
 	return played
 
 
+## Adds one home-and-away result to both clubs' ladder rows: played, points for and against, and a win, loss or draw.
 func record_regular(res: Dictionary) -> void:
 	var h: String = res["home"]
 	var a: String = res["away"]
@@ -1005,6 +1104,7 @@ func record_regular(res: Dictionary) -> void:
 		ladder[a]["d"] = int(ladder[a]["d"]) + 1
 
 
+## Works out every ladder row's premiership points (4 a win, 2 a draw) and percentage.
 func recalc_ladder() -> void:
 	for c in ladder:
 		var row: Dictionary = ladder[c]
@@ -1091,6 +1191,7 @@ func finals_math(code: String) -> String:
 	return "live"
 
 
+## Whether every home-and-away round has been played.
 func is_regular_done() -> bool:
 	return round_index >= fixture.size()
 
@@ -1224,6 +1325,7 @@ func _finals_ready() -> Array:
 	return ready
 
 
+## The match sims for this week's ready finals, each with its weather day and the extra time rule.
 func _finals_sims(ready: Array) -> Array:
 	var sims := []
 	for pair in ready:
@@ -1241,6 +1343,7 @@ func finals_extra_time(m: Dictionary) -> bool:
 	return not SeasonRules.replays_draw(str(rules.get("drawn_finals", "extra_time")), str(m.get("tag", "")))
 
 
+## Plays this week's finals (or takes the results already run early), records each one and moves the series on. Returns the results; none once the finals are done.
 func play_finals_week() -> Array:
 	if finals.is_empty() or bool(finals["done"]):
 		return []
@@ -1307,6 +1410,7 @@ func finals_at_home(m: Dictionary) -> Array:
 			home_ground(str(m.get("away", ""))) == grand_final_venue()]
 
 
+## A club's home ground.
 func home_ground(code: String) -> String:
 	return str(GameDB_ref().club(code).get("ground", ""))
 
@@ -1426,5 +1530,6 @@ func complete_finals_week(played: Array) -> void:
 		finals["week"] = int(finals["week"]) + 1
 
 
+## Whether the finals are done.
 func is_season_over() -> bool:
 	return not finals.is_empty() and bool(finals["done"])

@@ -33,6 +33,8 @@ static func notes() -> Dictionary:
 const SEEN_KEY := "patch_notes_seen"
 
 
+## The running version, from project.godot's application/config/version
+## ("" when unset).
 static func version() -> String:
 	return str(ProjectSettings.get_setting("application/config/version", ""))
 

@@ -13,24 +13,31 @@ const JOG_SPEED := Oval3D.LOOP_SPEED   # used only when a loop has no foot on th
 ## turf this frame (the director's tokens run on their own clock, MatchDirector.TEMPO times
 ## slower than the picture, so a token's vel is not the pace the legs must match).
 const RUN_FROM := 2.0          # m/s drawn: slower than this he stands (and shuffles his feet)
+## The slowest the run loop plays.
 const RATE_MIN := 0.38         # the slowest the run loop plays, a jog a little under RUN_FROM
 ## The fastest. The picture runs MatchDirector.TEMPO times the movement clock (rule 2.49), so a
 ## man at a real 9 m/s is drawn at about 15: the loop plays fast enough to keep its feet under
 ## him, as footage played fast does, up to this; past it the planted feet hold the difference.
 const RATE_MAX := 3.4
+## Seconds the drawn pace is smoothed over.
 const PACE_FOLLOW := 0.08      # s: the drawn pace is smoothed over about this long
+## A drawn move faster than this (m/s) is a re-placement, not running.
 const JUMP := 20.0             # m/s: a drawn move faster than this is a re-placement, not running
+## Seconds he must stay slow before he stands; a shorter check is part of the run.
 const STOP_HOLD := 0.2         # s: he must be that slow this long to stand; a shorter check is part of the run
 ## A man closing on the ball carrier who slows as he gets there is setting himself for the
 ## tackle, not stopping: he keeps running this much longer (the take starts well inside it).
 ## Director 2026-11-22: "the tackler is standing by idly waiting for the tackle".
 const CLOSE_IN := 6.0          # m from the carrier
+## Seconds a tackler closing within CLOSE_IN keeps running as he slows.
 const CLOSE_HOLD := 0.6        # s
+## The fastest he turns (rad/s), a footballer's pivot.
 const TURN := 9.0              # rad/s (about 520 degrees): the fastest he turns, a footballer's pivot
 ## Running, he changes direction off a planted foot: the body swings round quickly while a foot
 ## is held on the turf (_plant keeps that foot where and how it landed) and hardly at all in the
 ## air between strides, so a cut reads as plant-and-go, not a spin on the spot.
 const TURN_PLANTED := 24.0     # rad/s with a foot held down
+## How fast he turns (rad/s) with both feet off the turf.
 const TURN_AIR := 12.0          # rad/s with both feet off the turf
 ## The slow gaits (Oval3D.GAITS_GLB, motion capture). Below the run a man off the ball walks,
 ## not a slow-motion jog (the run loop played at a third of its pace, about a quarter of every
@@ -39,7 +46,9 @@ const TURN_AIR := 12.0          # rad/s with both feet off the turf
 ## body turned so the clip's own direction of travel is exactly his, the head on the ball.
 ## Faster than a gait's top he turns and runs. Paces are drawn m/s (the picture's), as RUN_FROM.
 const GAITS := ClipLimits.GAITS
+## Slower than this (drawn m/s) he stands.
 const WALK_FROM := 0.6         # m/s drawn: slower than this he stands (and shuffles his feet)
+## The walk's top pace.
 const WALK_TO := 2.0           # the walk's top (RUN_FROM: the run takes over)
 ## The sprint (Oval3D.SPRINT_GLB, Mixamo motion capture). A man off the ball running hard runs a
 ## blend of it and the run loop, in step (the same point of the stride), the sprint's share 0 up to
@@ -51,14 +60,23 @@ const FAST := "sprint"
 const FAST_FROM := 8.0         # m/s drawn
 const FAST_FULL := 12.0
 const FAST_STEPS := 4          # the blend's stride is measured at shares 0, 1/4 ... 1
+## Walking backwards up to this pace, then the backpedal.
 const BACKSTEP_TO := 1.4       # walking backwards up to this, then the backpedal
+## The backpedal's top pace; faster, he turns and runs.
 const BACK_TO := 2.6           # the backpedal's top; faster, he turns and runs
+## Side-stepping up to this pace, then the side-run.
 const SHUFFLE_TO := 1.2        # side-stepping up to this, then the side-run
+## The side-run's top pace.
 const SIDE_TO := 3.2           # the side-run's top
+## Moving this far off the ball's way, he goes backwards.
 const BACK_FROM := deg_to_rad(125.0)   # moving this far off the ball's way: backwards
+## Moving this far off the ball's way, he goes side-on.
 const SIDE_FROM := deg_to_rad(60.0)    # this far: side-on
+## A gait is kept until its pace edge is passed by this share, so it never flickers.
 const GAIT_STAY := 0.1         # a gait is kept until its edge is passed by this share (no flicker)
+## The same for an angle edge.
 const GAIT_TURN := deg_to_rad(20.0)    # and an angle edge by this
+## The least time (s) he stays in a moving loop before changing to another.
 const GAIT_HOLD := 0.6         # s: the least he stays in a moving loop before changing to another
 ## The way each gait carries him, against the way he faces, as a turn of his yaw (+ to his left).
 const GAIT_WAY := {"walk": 0.0, "backstep": PI, "backpedal": PI, "shuffle_l": PI / 2.0,
@@ -67,13 +85,17 @@ const GAIT_WAY := {"walk": 0.0, "backstep": PI, "backpedal": PI, "shuffle_l": PI
 ## real person's range (about 80 degrees each way, 35 up or down), so nobody turns like an owl.
 ## The carrier looks where he runs, not at the ball in his hands.
 const LOOK := [["neck_01", 35.0, 20.0, 0.5], ["head", 45.0, 25.0, 1.0]]  # bone, yaw, pitch, influence
+## How fast (1/s) the eyes catch a moving ball.
 const LOOK_FOLLOW := 8.0       # 1/s: how fast the eyes catch a moving ball
 ## A man lying in a take is all of him on the turf, not only his hips: these bones, where
 ## they are near the ground, are handed to the director so runners keep off him
 ## (MatchDirector.lying_spots, MatchMotion.keep_off).
 const BODY_BONES := ["pelvis", "head", "hand_l", "hand_r", "calf_l", "calf_r", "foot_l", "foot_r"]
+## The fastest (m/s) he is drawn stepping round a man lying down.
 const SIDESTEP := 6.0           # m/s: the fastest he is drawn stepping round a man lying down
+## A body bone lower than this (m) is lying on the turf.
 const LIE_HIGH := 0.7          # m: a bone lower than this is lying on the turf
+## The ball's radius (m): the lowest the eyes look.
 const BALL_R := 0.09          # m: the ball on the turf (Oval3D.BALL_R)
 
 ## Tackles (row 197). Each pair is one motion-capture take of two men, tackler and tacklee,
@@ -82,9 +104,11 @@ const BALL_R := 0.09          # m: the ball on the turf (Oval3D.BALL_R)
 ## its tacklee as ours is (at least LEAD before the contact), the tacklee anchored where he
 ## stands, the take turned about him so its tackler comes from where ours is.
 const PAIRS := "res://assets/oval3d/tackle_pairs.json"
+## The run-in starts at least this long (clip s) before the contact.
 const LEAD := 0.3              # clip s: the run-in starts at least this long before the contact
 ## m: how much further out than a take's own run-in its clip may start.
 const RUN_IN_SLACK := 3.0
+## The most of a take (s) a chase-down plays before its contact.
 const CHASE_LEAD := 0.12       # s: the most of a take a chase-down plays before its contact
 ## The takes were captured standing: their tacklee waits for the hit and their tackler walks in.
 ## Joined by a man running flat out, the take stopped him dead (a 15 m/s carrier stood still for
@@ -92,17 +116,24 @@ const CHASE_LEAD := 0.12       # s: the most of a take a chase-down plays before
 ## carry the carrier's run into the fall: the whole take slides along his line, its speed dying
 ## away over SLIDE_T (bodies driven to the turf, as a run-down tackle looks on the broadcast).
 const SLIDE_T := 0.8           # s: the run-down's momentum spent
+## The most of the carrier's drawn pace (m/s) carried into a run-down.
 const SLIDE_MAX := 16.0        # m/s: the most of the carrier's drawn pace carried into it
+## The least run-in, when the tackle comes without warning.
 const LEAD_MIN := 0.12         # the least run-in, when the tackle comes without warning
+## The fastest the run-in plays to fit a short warning.
 const LEAD_RATE := 1.5         # fastest the run-in plays to fit a short warning
+## The slowest the run-in plays while the contact is still to come.
 const SLOW := 0.6              # slowest it plays while the contact is still to come
+## The fastest the run-in plays when the contact has come first.
 const CATCH_UP := 2.0          # fastest it plays when the contact has come first
+## How fast the get-up plays once the play has moved on.
 const HURRY := 2.0             # how fast the get-up plays once the play has moved on
 ## Clip s from the arms meeting to the take's up_s: a tackled man is back on his feet 1.5 s
 ## after the tackle (director, 2026-11-17: "1.5 would probably be the sweet spot"), so the
 ## clip's own 2.7-3.1 s from contact to standing plays faster to fit (MatchDirector.TAKE_UP
 ## lets him move from then).
 const UP_IN := 1.5
+## The least time (s) the get-up is ever squeezed into.
 const UP_LATE := 0.25           # s: the get-up never squeezed into less than this
 ## The pair is slid, as one, toward where the director has the two men: the clip's own
 ## travel (a fall carried on, a get-up stepping off) left the picture metres off the play
@@ -110,25 +141,43 @@ const UP_LATE := 0.25           # s: the get-up never squeezed into less than th
 ## It turns, too, about the middle of the two, so the line from tackler to tackled runs the
 ## way the director has it (TURN_S, never faster than SWING).
 const FOLLOW_S := 0.05
+## The fastest (m/s) the pair slides toward the director's spot while on their feet.
 const SLIDE := 12.0            # m/s, on their feet (the run-in, the standing tail)
+## Seconds over which the pair turns to the director's line.
 const TURN_S := 0.12
+## The fastest (rad/s) the pair turns while on their feet.
 const SWING := 2.0             # rad/s, on their feet
 ## Down on the turf, between the contact and up_s, a slide reads as skating: it creeps.
 const SLIDE_DOWN := 3.0        # m/s
+## The fastest (rad/s) the pair turns while down on the turf.
 const SWING_DOWN := 1.2        # rad/s
+## This much clip time short of up_s he is standing enough to go.
 const UP_EARLY := 0.6           # clip s: this short of up_s he is standing enough to go
+## Seconds in which a man the director has running again is up and away.
 const GO_IN := 0.3             # s
+## His token this far (m) from where he is drawn means the play has moved on.
 const FAR := 5.0               # m: his token this far from him = the play has moved on
+## How much earlier (s) than its usual lead a slowing tackler's take may start.
 const CLOSE_EARLY := 0.8       # s: a slowing tackler's take may start this much before its usual lead
+## His token moving this fast (m/s) means the play wants him.
 const MOVE_OFF := 0.3          # m/s: his token moving this fast = the play wants him (a take ends at up_s)
+## Seconds of a scoop's clip past the touch before a ball off his hands ends it.
 const KNOCK_UP := 0.2           # s of a scoop's clip past the touch before a ball off his hands ends it
+## How far off him (m) that ball has to be by then.
 const KNOCK_OFF := 1.0          # m: how far off him that ball has to be by then
+## Seconds the pose he was in eases into a clip, and a clip out.
 const BLEND := 0.2             # s: the pose he was in eases into the clip (and the clip out)
+## The slowest (m/s) he runs back to his spot after a tackle.
 const GAP_CLOSE := 4.0         # m/s: after a tackle he runs back to his spot, at least this fast
+## The fastest (m/s) he runs back.
 const GAP_MAX := 9.0           # m/s: and at most this fast
+## On that run, how far (m) his hips stay from the other man of the tackle.
 const APART := 0.8             # m: on that run his hips stay this far from the man he tackled (or who tackled him)
+## How close (m) the director's chase ends.
 const REACH := 1.6             # m: MatchDirector's chase ends this close (its "chase" phase)
+## The takes' frame (s).
 const STEP := 1.0 / 30.0       # s: the takes' frame
+## A foot this close (m) to its lowest in a loop is on the ground.
 const FOOT_DOWN := 0.03        # m: a foot this close to its lowest in a loop is on the ground
 ## Planted feet (real footage never skates): a foot that comes down on the turf stays where it
 ## came down until the clip lifts it, the leg bending to keep it there (a two-bone reach of the
@@ -136,10 +185,15 @@ const FOOT_DOWN := 0.03        # m: a foot this close to its lowest in a loop is
 ## A man standing or shuffling keeps both feet down and steps one across when his body has
 ## drifted off it, so a stand that turns to the ball or creeps a metre does it in steps.
 const LET_GO := 0.06           # s: a lifted foot hands back to the clip over this long
+## Running, a planted foot further than this (m) from where the clip has it is dragged, not held.
 const PULL_RUN := 0.45         # m: running, a planted foot is dragged rather than held further than this from where the clip has it
+## Standing, a foot this far (m) off its place steps across.
 const PULL_STAND := 0.2        # m: standing, a foot this far off its place steps across
+## Seconds one shuffle step takes.
 const STEP_TIME := 0.22        # s: one shuffle step
+## How high (m) the foot comes off the turf in that step.
 const STEP_LIFT := 0.06        # m: how high the foot comes off the turf in that step
+## Each leg's bones, thigh, calf, foot and ball: left, then right.
 const LEGS := [["thigh_l", "calf_l", "foot_l", "ball_l"], ["thigh_r", "calf_r", "foot_r", "ball_r"]]
 
 ## Kicks, handballs and marks (row 198): the motion-capture clips of each, played so that the
@@ -149,32 +203,44 @@ const LEGS := [["thigh_l", "calf_l", "foot_l", "ball_l"], ["thigh_r", "calf_r", 
 ## while it is still in the air to him (catch_due), and its rate steers the contact frame onto
 ## the touch as the director's estimate firms up.
 const MOMENTS := "res://assets/oval3d/clip_moments.json"
+## The slowest a kick, handball or mark plays while its touch is coming.
 const MOVE_RATE_MIN := 0.6     # slowest a kick, handball or mark plays while its touch is coming
+## The fastest it plays.
 const MOVE_RATE_MAX := 1.6     # fastest
+## The pull (m/s^2) on the ball dropped to the boot.
 const GRAVITY := 9.8           # m/s^2: the dropped ball falls to the boot
+## The ball's centre above the toe bone (m) at contact.
 const ON_BOOT := 0.09          # m: the ball's centre above the toe bone at contact
+## How far (m) a handball sits above the palm that holds it.
 const ON_PALM := 0.08          # m: a handball sits this far above the palm that holds it
 ## A kicker lets the ball go from one hand, the kick side's, not from between both: in the run-in
 ## his other arm swings up and away (palm gap ~1 m in every kick clip, measured 2026-11-22) while
 ## the kick-side hand guides the ball down to about hip height (0.87-0.92 m) and drops it. As the
 ## palms part from HELD_GAP to FREE_GAP the ball goes over to the kick-side palm.
 const HELD_GAP := 0.32         # m: palms closer than this hold it between them
+## Palms this far apart (m): the ball is on the kick-side palm alone.
 const FREE_GAP := 0.55         # m: palms this far apart: it is on the kick-side palm alone
 ## Its long axis, measured off the broadcast footage 2026-11-22: in the guiding hand in the run-in
 ## it leans ~42 deg off the flat, pointing the way he runs (kick_on_run_03); as it drops it is
 ## near upright, 0-10 deg off the vertical (drop_punt_02 side-on), point down to the boot.
 const GUIDE_TILT := deg_to_rad(42.0)
+## The ball's tilt off the flat as it drops to the boot.
 const DROP_TILT := deg_to_rad(82.0)
+## Seconds of clip before a mark's contact in which the ball runs into his hands.
 const CATCH_EASE := 0.12       # s of clip before a mark's contact that the ball runs into his hands
 ## The director's touch can come before the clip's contact (its estimate of the hold was long, or
 ## it gave no warning at all). The ball then stays on his palm or falls to his boot a moment
 ## longer while the clip hurries to the contact (launch_pending), never leaving from his hands:
 ## at most this much clip time is left to play (any more is cut, eased from the pose he was in).
 const CATCH_UP_MAX := 0.3
+## How far short of the contact (clip s) a move waits for a late touch.
 const HOLD_SHORT := 0.02      # clip s short of the contact a move waits at for a late touch
+## The longest (s) a mark taken ahead of the director's possession is kept.
 const CAUGHT_MAX := 2.0       # s a mark taken ahead of the director's possession is kept, at most
 
+## The match's director: the tokens and ball this follows.
 var director: MatchDirector
+## The figures, one record each (node, skeleton, animation player and the rest).
 var players: Array
 ## One record per tackle drawn: who, victim, pair, start_t, event_t, hit_t (the clock when the
 ## clip's arms meet), lead (clip s of run-in), turn_deg (the tacklee's turn to face it),
@@ -182,43 +248,72 @@ var players: Array
 ## spot), contact (where the clip's arms meet), root (the tacklee's hips then). For the
 ## capture tool and the tests.
 var tackles: Array = []
+## Per player: the node his look-at modifiers aim at.
 var _targets: Array = []       # per player: the Node3D his look-at modifiers aim at
+## Per player: his look-at modifiers.
 var _looks: Array = []         # per player: his LookAtModifier3D nodes
+## Take name to its tackle_pairs.json entry.
 var _pairs := {}               # take name -> its tackle_pairs.json entry
+## Seconds of animation time.
 var _clock := 0.0              # s of animation time
+## A figure's node to its skeleton.
 var _rig := Transform3D()      # a figure's node -> its skeleton
+## The pelvis bone's index, or -1.
 var _pelvis := -1
+## BODY_BONES' indices.
 var _body := PackedInt32Array()  # BODY_BONES' indices
+## Animation name to its pelvis position and rotation tracks.
 var _hips := {}                # animation name -> [pelvis position track, rotation track]
+## Per player: the pair he is in, {} for none.
 var _in: Array = []            # per player: the pair he is in, {} for none
+## Per player: the pose he is easing out of, {} for none.
 var _blend: Array = []         # per player: the pose he is easing out of, {} for none
+## Per player: where a finished pair left him (INF: nowhere).
 var _back: Array = []          # per player: where a finished pair left him (INF: nowhere)
+## Per player: the way his hips faced when that pair finished.
 var _face: Array = []          # per player: the way his hips faced when that pair finished
+## Per player: his drawn spot minus his token's, closing.
 var _gap: Array = []           # per player: his drawn spot minus his token's, closing
+## Per player: the other man of the take he is running back from, -1 for none.
 var _mate: Array = []          # per player: the other man of the take he is running back from, -1 for none
+## Per player: the rate his running clip played at last.
 var _rate: Array = []          # per player: the rate his running clip played at last
+## Per player: seconds he has been slower than RUN_FROM.
 var _still: Array = []         # per player: s he has been slower than RUN_FROM
+## Take name to its run-in per STEP: the hips apart and the planted foot.
 var _takes := {}               # take name -> {dist: hips apart, foot: planted foot} per STEP
+## Animation name to its bone rotation tracks, and "hips" its position track.
 var _tracks := {}              # animation name -> {bone: rotation track}, "hips": position track
+## Per player: the scoop or move he is in, {} for none.
 var _once: Array = []          # per player: the scoop he is in, {anim, t, t0, touch, end, yaw, at, off}, {} for none
+## Per player: where his node stood last frame (INF: nowhere yet).
 var _was: Array = []           # per player: where his node stood last frame (INF: nowhere yet)
+## Per player: his drawn velocity on the turf, smoothed (m/s).
 var _pace: Array = []          # per player: his drawn velocity on the turf, smoothed (m/s)
+## Loop name to the m/s its planted foot covers at rate 1.
 var _loop_speed := {}          # loop name -> m/s its planted foot covers at rate 1
+## Loop name to the share of its cycle at which the left foot lifts.
 var _lift := {}                # loop name -> the share of its cycle at which the left foot lifts
+## Per player: seconds in his current clip.
 var _gait_t: Array = []        # per player: s in his current clip
 var _fast: Array = []          # per player: the sprint's share of his run this frame (0 none)
 var _fast_stride: Array = []   # m the run loop with the sprint laid over covers, average build, at share k / FAST_STEPS
 var _cycles := {}              # loop name -> strides (left-foot lifts) in one play of it
 var _fast_floor: Array = []    # [l, r] each ball bone's lowest in the run loop at sprint share k / FAST_STEPS
+## Each ball bone's lowest in the run loop, in the figure's space.
 var _floor := [INF, INF]       # each ball bone's lowest in the run loop, in the figure's space
+## Bone indices per leg, [thigh, calf, foot, ball]; [] when the rig has none.
 var _legs: Array = []          # bone indices [thigh, calf, foot, ball] per leg, [] if the rig has none
 ## per player, per foot: {at: world point the ball bone is held at, yaw: node yaw when it came
 ## down, w: 1 held .. 0 the clip's, step: s into a shuffle step (-1 none), from: where it began}
 var _feet: Array = []
+## The man whose clip still owes the ball its contact, or -1.
 var _launching := -1           # the man whose clip still owes the ball its contact (launch_pending)
+## Clip to its clip_moments.json entry, plus what _read_moments measures.
 var _moments := {}             # clip -> clip_moments.json entry, plus what _read_moments measures
 
 
+## Sets up every player's look-at and per-player state, reads the takes and the moments, measures each loop's pace and finds the leg bones, all off the first figure.
 func _init(p_director: MatchDirector, p_players: Array) -> void:
 	director = p_director
 	players = p_players
@@ -303,6 +398,7 @@ func loop_speed(name: String, p := {}) -> float:
 	return float(_loop_speed.get(name, JOG_SPEED)) * float(p.get("leg", 1.0))
 
 
+## Measures loop `name` on figure `p`: the average pace of its planted feet, brought back to the average build; JOG_SPEED when it can't be read. Also notes where the left foot lifts and, for the jog, each foot's lowest point.
 func _measure_loop(p: Dictionary, name: String, fast := 0.0) -> float:
 	var ap: AnimationPlayer = p["anim"]
 	if not ap.has_animation(name):
@@ -450,6 +546,7 @@ func _drawn(i: int) -> Vector2:
 	return Vector2(h.origin.x, h.origin.z)
 
 
+## Gives figure `p` a look-at target and the LOOK modifiers on his neck and head.
 func _add_look(p: Dictionary) -> void:
 	var skel: Skeleton3D = p["skel"]
 	var target := Node3D.new()
@@ -542,6 +639,7 @@ func _due(who: int, v: int, left: float) -> float:
 	return minf(maxf(0.0, d - REACH) / maxf(closing, 1.0), left / MatchDirector.TEMPO)
 
 
+## Moves pair `pr`'s clip on by `dt` at a rate that fits it to the director: the run-in timed to the contact, then down and up in UP_IN, hurried when the play has gone on. Marks the hit as the clip passes the contact.
 func _advance(pr: Dictionary, dt: float) -> void:
 	if pr["fresh"]:
 		pr["fresh"] = false
@@ -666,6 +764,7 @@ func _lying(i: int) -> void:
 			director.lying_spots.append(Vector2(at.x, at.z))
 
 
+## How many of the pair's two men are still in it.
 func _count_in(pr: Dictionary) -> int:
 	return int(_in[int(pr["who"])] == pr) + int(_in[int(pr["victim"])] == pr)
 
@@ -687,11 +786,13 @@ func _hit(pr: Dictionary) -> void:
 ## tacklee. `arrived` when the director's contact has already come (the run-in's pace is set
 ## each frame in _advance from the time left).
 ## True while his kick or handball clip is still short of its contact (the ball not yet gone).
+## Note: the first three lines above describe _start, not this (F-036).
 func _mid_move(i: int) -> bool:
 	var o: Dictionary = _once[i]
 	return not o.is_empty() and str(o.get("how", "")) in ["kick", "handball"] and float(o["t"]) < float(o["touch"])
 
 
+## Note: its doc sits above _mid_move (F-035).
 func _start(who: int, v: int, arrived: bool, at := Vector2.INF) -> void:
 	for i in [who, v]:
 		if not (_in[i] as Dictionary).is_empty():
@@ -980,6 +1081,7 @@ func _step_once(i: int, p: Dictionary, o: Dictionary, dt: float) -> void:
 ## Once his hands have been to it, a ball that has come off them and rolled on ends his scoop:
 ## he is not left reaching down to the turf for it (seed 31: 0.6 s after a knock, director
 ## 2026-11-16: "the ball never moves without a man's hands on it", nor do his hands without it).
+## Note: the first two lines above describe _end_once, not this (F-036).
 func _off_hands(i: int, o: Dictionary, holder: int, pos: Vector2) -> bool:
 	if holder == i or float(o["t"]) < float(o["touch"]) + KNOCK_UP:
 		return false
@@ -987,6 +1089,7 @@ func _off_hands(i: int, o: Dictionary, holder: int, pos: Vector2) -> bool:
 	return str(b["mode"]) in ["loose", "dead"] and (b["pos"] as Vector2).distance_to(pos) > KNOCK_OFF
 
 
+## Note: its doc sits above _off_hands (F-035).
 func _end_once(i: int) -> void:
 	var p: Dictionary = players[i]
 	var spot: Vector2 = (_once[i] as Dictionary)["at"]
@@ -1371,10 +1474,12 @@ func _yaw_of(b: Basis) -> float:
 	return atan2(-x.z, x.x)
 
 
+## The node yaw facing along `v` (0 faces +Z).
 func _yaw_vec(v: Vector2) -> float:
 	return atan2(v.x, v.y)
 
 
+## Moves man `i`'s look-at target toward the ball (at once when `dt` is 0); a carrier's look-at is off.
 func _look_at_ball(i: int, carrying: bool, dt: float) -> void:
 	var bp: Vector2 = director.ball["pos"]
 	var h := float(director.ball.get("h", 0.0))

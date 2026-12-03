@@ -9,7 +9,8 @@ extends SceneTree
 ##   main camera (rule 2.93: centre line, 15 m up, 25 m back from the boundary, a third of the
 ##   ground across) and from a close test view that follows the ball (not a game camera).
 ##   "heads": Melbourne v Fremantle from the first bounce, and the close test view follows Max Gawn
-##   (MEL_11, his own Tripo head) instead of the ball, 3 m of ground across at his head height.
+##   instead of the ball, 3 m of ground across at his head height. Since 2026-11-29 the game puts no
+##   Tripo heads on (director: not used), so every man here wears the MetaHuman head.
 ## The look is rule 2.80-2.81's fine day, as capture_cameras3d.gd sets it.
 const Ovr := preload("res://tests/ovr.gd")
 
@@ -19,7 +20,7 @@ const GLB := "res://assets/oval3d/player_mh.glb"
 ## The men in the line-up, shortest to tallest; club and surname as in players_enriched_2026.
 const LINEUP := [["FRE", "Isaiah", "Dudley"], ["STK", "Liam", "Henry"], ["STK", "Nasiah", "Wanganeen-Milera"],
 		["FRE", "Caleb", "Serong"], ["STK", "Rowan", "Marshall"], ["FRE", "Sean", "Darcy"], ["FRE", "Mason", "Cox"]]
-## "heads": Gawn, Pickett and Langford in their own Tripo heads (rule 2.99) beside Darcy, still on the MetaHuman head.
+## "heads": Gawn, Pickett, Langford and Darcy, all on the MetaHuman head (no Tripo heads since 2026-11-29).
 const LINEUP_HEADS := [["MEL", "Max", "Gawn"], ["MEL", "Kysaiah", "Pickett"], ["MEL", "Harvey", "Langford"], ["FRE", "Sean", "Darcy"]]
 var _lineup_men: Array = LINEUP
 var _home := "FRE"

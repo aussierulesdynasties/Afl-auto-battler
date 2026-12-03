@@ -102,18 +102,26 @@ func _test_league_draft_balance() -> void:
 		# the first two rounds.
 		var gawn_club := ""
 		var young_ruck_pick := 999
-		var best_young := -1
+		var best_young := -INF
+		var best_young_name := ""
 		for e in d.pick_history:
 			var p = GameDB.player_by_id(str(e["player_id"]))
 			if str(p["real_name"]) == "Max Gawn":
 				gawn_club = str(e["club"])
-			if str(p["role"]) == "RUCK" and float(p.get("age", 30)) < 30.0 and int(Ovr.of(p)) > best_young:
-				best_young = int(Ovr.of(p))
+			# Best for the seasons ahead (his horizon worth to a building
+			# club), not his rating today: on the locked scale (k 1.15, master
+			# sign-off 2026-11-29) a 29-year-old at his ceiling can rate a point
+			# above a 25-year-old still rising, and the horizon rightly prefers
+			# the younger one.
+			var w: float = d.horizon_worth(p, "build")
+			if str(p["role"]) == "RUCK" and float(p.get("age", 30)) < 30.0 and w > best_young:
+				best_young = w
+				best_young_name = str(p["real_name"])
 				young_ruck_pick = int(e["pick"])
 		# Director 2026-11-17 ("Let Port take him"): a building club may take
 		# him in round one too; the draft AI is not changed to stop it.
 		_check(gawn_pick > 0, "Max Gawn (35) is drafted (pick %d, %s)" % [gawn_pick, d.club_horizon(gawn_club)])
-		_check(young_ruck_pick <= 36, "The best ruck under 30 goes in the first two rounds (pick %d)" % young_ruck_pick)
+		_check(young_ruck_pick <= 36, "The best ruck under 30 goes in the first two rounds (%s, pick %d)" % [best_young_name, young_ruck_pick])
 		# Pick one is elite: a star now, or, for a club building (director,
 		# 2026-10-07: "building clubs favour development"), a kid with an elite
 		# ceiling. Main's own drafts take a kid first in 7 of 20 seeds.

@@ -10,6 +10,12 @@ extends SceneTree
 
 const Tap := preload("res://tests/tap.gd")
 const Ran := preload("res://tests/functions_ran.gd")
+const AlmanacScreen := preload("res://tests/screens/almanac.gd")
+const Hub := preload("res://tests/screens/hub.gd")
+const MainMenu := preload("res://tests/screens/main_menu.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Match := preload("res://tests/screens/match.gd")
+const Stats := preload("res://tests/screens/stats.gd")
 const SUITE_SEED := 2031
 const CLUB := "MEL"
 
@@ -208,10 +214,6 @@ func _test_no_double_scale() -> void:
 	UK.apply_text_size("standard")
 
 
-func _named(from: Node, name: String) -> Control:
-	return from.find_child(name, true, false) as Control
-
-
 func _settings_title(sheet: Node) -> Label:
 	for n in sheet.find_children("*", "Label", true, false):
 		if (n as Label).text == "Settings":
@@ -233,14 +235,14 @@ func _test_settings_tap(sz: Vector2i) -> void:
 		var key := str(step[0])
 		var scene := current_scene
 		var before := scene.get_instance_id()
-		var why: String = await Tap.tap(_named(scene, "MenuSettings"))
+		var why: String = await Tap.tap(MainMenu.settings_button(self, true, scene))
 		_check(why == "", "%s: a touch on Settings lands (%s)" % [tag, why])
 		await _settle(8)
-		var sheet := _named(scene, "Settings")
+		var sheet := Sheets.settings(self, scene, true)
 		_check(sheet != null, "%s: Settings opens" % tag)
 		if sheet == null:
 			return
-		var choice := _named(sheet, "SettingsTextSize_" + key)
+		var choice := Sheets.setting(self, "TextSize", key, sheet, true)
 		_check(choice != null, "%s: Settings offers %s" % [tag, key])
 		if choice == null:
 			return
@@ -253,10 +255,10 @@ func _test_settings_tap(sz: Vector2i) -> void:
 				"%s: the screen rebuilds at %s" % [tag, key])
 		_check(_router.current() == "main", "%s: still on the main menu" % tag)
 		# Open it again: its own words are at the new size and it shows the choice.
-		why = await Tap.tap(_named(current_scene, "MenuSettings"))
+		why = await Tap.tap(MainMenu.settings_button(self, true, current_scene))
 		_check(why == "", "%s: a touch on Settings lands again at %s (%s)" % [tag, key, why])
 		await _settle(8)
-		sheet = _named(current_scene, "Settings")
+		sheet = Sheets.settings(self, current_scene, true)
 		_check(sheet != null, "%s: Settings opens again at %s" % [tag, key])
 		if sheet == null:
 			return
@@ -264,7 +266,7 @@ func _test_settings_tap(sz: Vector2i) -> void:
 		var want: int = UK.px(mini(UK.H1, 30))
 		_check(title != null and _fs(title) == want, "%s: the sheet's title is %d px at %s (got %d)"
 				% [tag, want, key, _fs(title) if title != null else -1])
-		var shown := _named(sheet, "SettingsTextSize_" + key) as Button
+		var shown := Sheets.setting(self, "TextSize", key, sheet, true) as Button
 		_check(shown != null and _fs(shown) == UK.px(14), "%s: the %s choice's words are %d px" % [tag, key, UK.px(14)])
 		sheet.queue_free()
 		await _settle(4)
@@ -298,14 +300,14 @@ func _test_career_settings_tap() -> void:
 		var key := str(step[0])
 		var scene := current_scene
 		var before := scene.get_instance_id()
-		var why: String = await Tap.tap(_named(scene, "HubSettings"))
+		var why: String = await Tap.tap(Hub.settings_button(self, scene, true))
 		_check(why == "", "hub: a touch on Settings lands (%s)" % why)
 		await _settle(8)
-		var sheet := _named(scene, "Settings")
+		var sheet := Sheets.settings(self, scene, true)
 		_check(sheet != null, "hub: Settings opens")
 		if sheet == null:
 			return
-		var choice := _named(sheet, "SettingsTextSize_" + key)
+		var choice := Sheets.setting(self, "TextSize", key, sheet, true)
 		_check(choice != null, "hub: Settings offers %s" % key)
 		if choice == null:
 			return
@@ -319,7 +321,7 @@ func _test_career_settings_tap() -> void:
 		_check(_gs.my_club == club and _gs.season == season_was and _gs.season.round_index == round_was
 				and _gs.my_list.size() == list_was,
 				"hub: the career is as it was at %s (%s, round %d)" % [key, _gs.my_club, _gs.season.round_index])
-		var again := _named(current_scene, "HubSettings") as Button
+		var again := Hub.settings_button(self, current_scene, true) as Button
 		_check(again != null and _fs(again) == UK.px(14), "hub: its Settings button's words are %d px at %s (got %d)"
 				% [UK.px(14), key, _fs(again) if again != null else -1])
 
@@ -395,7 +397,8 @@ func _test_screens_at_largest() -> void:
 				_router.stack = []
 				_router.go(screen)
 				await _settle(10)
-				var why: String = await Tap.tap(_named(current_scene, opener))
+				var why: String = await Tap.tap(Stats.filters_toggle(self, current_scene, true) if opener == "FiltersToggle"
+						else Stats.stat_pick(self, current_scene, true))
 				_check(why == "", "stats: a touch on %s lands (%s)" % [opener, why])
 				await _settle(8)
 				var in_sheet := _unsized(current_scene)
@@ -420,7 +423,7 @@ func _test_feed_whole_lines() -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle(10)
-	var feed: Node = m.find_child("Feed", true, false)
+	var feed: Node = Match.feed(self, m, true)
 	var sc := m.get("_feed_scroll") as ScrollContainer
 	_check(feed != null and sc != null, "the match has its feed")
 	if feed == null or sc == null:
@@ -457,8 +460,14 @@ func _test_feed_whole_lines() -> void:
 
 func _seen(scene: Node) -> Dictionary:
 	var out := {}
-	for nm in ["ClubRecordsPick", "Filter_club", "Filter_trait", "StatSheet"]:
-		if scene.find_child(nm, true, false) != null:
+	var found := {
+		"ClubRecordsPick": AlmanacScreen.club_records_pick(self, scene, true),
+		"Filter_club": Stats.filter(self, "club", scene, true),
+		"Filter_trait": Stats.filter(self, "trait", scene, true),
+		"StatSheet": Stats.stat_sheet(self, scene, true),
+	}
+	for nm in found:
+		if found[nm] != null:
 			out[nm] = true
 	return out
 
@@ -523,12 +532,12 @@ func _test_weakness_mark() -> void:
 		root.add_child(host)
 		PS.open(host, who)
 		await process_frame
-		var line := host.find_child("Trait_" + his_bad, true, false) as Label
+		var line := Sheets.trait_chip(self, his_bad, host, true) as Label
 		_check(line != null and line.text.begins_with(UK.WEAKNESS_MARK + TR.label(his_bad)),
 				"his profile marks the weakness: %s" % (line.text if line != null else "none"))
 		for t in TR.of(who):
 			if not TR.is_bad(str(t)):
-				var tl := host.find_child("Trait_" + str(t), true, false) as Label
+				var tl := Sheets.trait_chip(self, str(t), host, true) as Label
 				_check(tl != null and not tl.text.begins_with(UK.WEAKNESS_MARK), "his trait carries no mark")
 		host.queue_free()
 		await process_frame

@@ -47,11 +47,15 @@ const QUALIFY := {
 	"hitout_win": ["ruck_contests", 6.0, "ruck contests"], "cp_rate": ["possessions", 6.0, "possessions"],
 	"efficiency": ["disposals", 6.0, "disposals"], "kh": ["handballs", 2.0, "handballs"],
 }
+## How many players a page shows.
 const PAGE := 50
+## The position filter's options.
 const POSITIONS := [["", "All positions"], ["DEF", "Defenders"], ["MID", "Midfielders"],
 		["RUCK", "Rucks"], ["FWD", "Forwards"]]
+## The age filter's options.
 const AGES := [["", "All ages"], ["u21", "21 and under"], ["22_25", "22 to 25"],
 		["26_29", "26 to 29"], ["30", "30 and over"]]
+## The games filter's options.
 const GAMES := [["1", "Played a game"], ["5", "5 games or more"], ["10", "10 games or more"],
 		["0", "Every listed player"]]
 
@@ -63,6 +67,8 @@ static var _shown := PAGE
 static var _filters := {"club": "", "pos": "", "age": "", "role": "", "trait": "", "games": "1"}
 
 
+## The Players page: a note when records start late, the controls, then the
+## table on a wide screen or the leaderboard on a phone, and the qualifying note.
 static func build(host: Control) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "StatsPlayers"
@@ -99,6 +105,7 @@ static func build(host: Control) -> Control:
 # ---------------------------------------------------------------------------
 # Controls: the stat, totals or per game, filters
 # ---------------------------------------------------------------------------
+## The controls: the stat picker, totals or per game, and the Filters button.
 static func _controls(host: Control, wide: bool) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	var row := UiKit.hbox(UiKit.Space.CLOSE)
@@ -226,6 +233,7 @@ static func pick_stat(key: String) -> void:
 # ---------------------------------------------------------------------------
 # The leaderboard (a phone): one stat, ranked
 # ---------------------------------------------------------------------------
+## The phone leaderboard: a row per player up to the page, with Show more.
 static func _board(host: Control, list: Array) -> Control:
 	var v := UiKit.vbox(0)
 	v.name = "PlayersBoard"
@@ -352,6 +360,7 @@ static func pick_group(key: String) -> void:
 			_shown = PAGE
 
 
+## The filters: club, position, age, role, Football DNA and games, one picker each.
 static func _filter_row(host: Control) -> Control:
 	var flow := UiKit.vbox(UiKit.GAP)
 	flow.name = "FilterRow"
@@ -359,7 +368,7 @@ static func _filter_row(host: Control) -> Control:
 	for code in GameState.season.lists:
 		clubs.append([str(code), GameDB.club_name(str(code))])
 	var roles := [["", "All roles"]]
-	var traits := [["", "All traits"]]
+	var traits := [["", "All Football DNA"]]
 	var seen_roles := {}
 	var seen_traits := {}
 	for p in _index().values():
@@ -384,6 +393,7 @@ static func _filter_row(host: Control) -> Control:
 	return flow
 
 
+## A filter picker that sets its filter and refreshes.
 static func _dropdown(host: Control, key: String, options: Array) -> OptionButton:
 	# The game's picker: its list is sized with the text-size setting.
 	# Sized by the row, not by its longest option (Greater Western Sydney).
@@ -401,11 +411,13 @@ static func _dropdown(host: Control, key: String, options: Array) -> OptionButto
 	return o
 
 
+## Sets one filter and goes back to the first page.
 static func set_filter(key: String, value: String) -> void:
 	_filters[key] = value
 	_shown = PAGE
 
 
+## Clears the filters (games back to one or more) and goes back to the first page.
 static func reset_filters() -> void:
 	_filters = {"club": "", "pos": "", "age": "", "role": "", "trait": "", "games": "1"}
 	_shown = PAGE
@@ -440,6 +452,7 @@ static func _active_text() -> String:
 	return " · ".join(bits)
 
 
+## How many filters are set away from their default.
 static func _active_count() -> int:
 	var n := 0
 	for k in _filters:
@@ -470,6 +483,7 @@ static func rows() -> Array:
 	return _rows()
 
 
+## The players who pass the filters, each with his season's numbers.
 static func _rows() -> Array:
 	var index := _index()
 	var book: Dictionary = GameState.season_stats
@@ -519,6 +533,7 @@ static func _add_fines(s: Dictionary, p: Dictionary) -> void:
 	s["fine_count"] = float(TribunalFines.count(p, GameState.season_year))
 
 
+## Whether an age falls in an age band.
 static func _age_ok(age: float, band: String) -> bool:
 	var a := int(age)
 	match band:
@@ -575,6 +590,7 @@ static func qualify_noun(key: String, n: int) -> String:
 	return noun.trim_suffix("s") if n == 1 else noun
 
 
+## The least a player needs under a rate to be ranked, scaled to the rounds played.
 static func qualify_min(key: String) -> float:
 	var rounds := 1
 	if GameState.season != null:
@@ -582,6 +598,7 @@ static func qualify_min(key: String) -> float:
 	return maxf(1.0, ceilf(float(QUALIFY[key][1]) * float(rounds)))
 
 
+## Sorts the rows: those who qualify first, then by the stat, games and name.
 static func _sort_rows(list: Array) -> void:
 	var key := _sort
 	var per := _per_game
@@ -631,14 +648,17 @@ static func _columns(host: Control, wide: bool) -> Array:
 	return cols
 
 
+## A stat column's width.
 static func _col_w(wide: bool) -> float:
 	return 92.0 if wide else 34.0
 
 
+## The club column's width.
 static func _club_w(wide: bool) -> float:
 	return 120.0 if wide else 38.0
 
 
+## The games column's width.
 static func _games_w(wide: bool) -> float:
 	return 56.0 if wide else 28.0
 
@@ -668,18 +688,23 @@ static func _rank_w(wide: bool) -> float:
 	return 30.0 if wide else 22.0
 
 
+## The gap after the rank.
 static func _rank_gap(wide: bool) -> float:
 	return 10.0 if wide else 6.0
 
 
+## The gap between column groups.
 static func _group_gap(wide: bool) -> float:
 	return 14.0 if wide else 6.0
 
 
+## The room after the last column.
 static func _tail(wide: bool) -> float:
 	return 8.0 if wide else 4.0
 
 
+## The wide table: group names over their columns, sortable headings, then
+## a row per player up to the page, with Show more.
 static func _table(host: Control, list: Array, cols: Array, wide: bool) -> Control:
 	var v := UiKit.vbox(0)
 	v.name = "PlayersTable"
@@ -767,6 +792,7 @@ static func _name_w(list: Array) -> float:
 	return ceilf(widest) + 24.0
 
 
+## An empty spacer of a fixed width.
 static func _fixed(w: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size.x = w
@@ -774,6 +800,7 @@ static func _fixed(w: float) -> Control:
 	return c
 
 
+## A stat's full name by key.
 static func _name_of(key: String) -> String:
 	for g in GROUPS:
 		for c in g[2]:
@@ -782,6 +809,7 @@ static func _name_of(key: String) -> String:
 	return key
 
 
+## A column heading that sorts by its stat, with an arrow when it is the sort.
 static func _sort_button(host: Control, key: String, text: String, full: String, w: float) -> Button:
 	var b := Button.new()
 	b.name = "Sort_" + key
@@ -847,6 +875,7 @@ static func _band(b: Button, odd: bool) -> void:
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 
+## A player's table row: rank, name, club, the figures; a tap opens his season.
 static func _row(host: Control, row: Dictionary, rank: int, cols: Array, wide: bool, name_w: float) -> Control:
 	var b := Button.new()
 	b.name = "PlayerRow_" + str(row["id"])
@@ -908,6 +937,7 @@ static func fmt(v: float, key: String, per_game: bool) -> String:
 	return str(int(round(v)))
 
 
+## A clipped cell of a fixed width.
 static func _cell(text: String, w: float, col: Color, fs: int, bold := false,
 		align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := UiKit.line(text, fs, col, bold)
@@ -1018,6 +1048,7 @@ static func _season_grid(row: Dictionary, wide: bool, p := {}) -> Control:
 	return grid
 
 
+## The text with its first letter in capitals.
 static func _cap(t: String) -> String:
 	return t.substr(0, 1).to_upper() + t.substr(1)
 

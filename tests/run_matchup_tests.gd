@@ -6,6 +6,11 @@ const Ovr := preload("res://tests/ovr.gd")
 ## full height, and sensible states for a bye, a finished season and results.
 
 const Tap := preload("res://tests/tap.gd")
+const Hub := preload("res://tests/screens/hub.gd")
+const Match := preload("res://tests/screens/match.gd")
+const MatchPreview := preload("res://tests/screens/match_preview.gd")
+const Press := preload("res://tests/screens/press.gd")
+const SeasonReview := preload("res://tests/screens/season_review.gd")
 var _state: Node
 var _checks := 0
 var _failures: Array[String] = []
@@ -76,18 +81,18 @@ func _test_hub_tests() -> void:
 		_state.advance()
 	root.size = Vector2i(420, 860)
 	var hub := await _open_hub()
-	var week: Control = hub.find_child("ThisWeek", true, false)
+	var week: Control = Hub.this_week(self, hub, true)
 	_check(week != null, "The hub leads with this week")
-	var opp: Label = hub.find_child("Opponent", true, false)
+	var opp: Label = Hub.poster_opponent(self, hub, true)
 	var nxt: Dictionary = _state.my_next_opponent()
 	_check(opp != null and opp.text.contains(db.club_name(str(nxt["code"]))), "The opponent is named at the top")
-	var venue: Label = hub.find_child("MatchVenue", true, false)
+	var venue: Label = Hub.poster_venue(self, hub, true)
 	# "at Adelaide" is the defect; "Adelaide Oval" is a ground (the Crows' own),
 	# so the check looks for the word, not the club's name anywhere.
 	_check(venue != null and venue.text.begins_with("Home · " if str(nxt["venue"]) == "home" else "Away · ")
 			and not venue.text.contains("at " + db.club_name(str(nxt["code"]))),
 			"Then where: home or away and the ground, not 'at' the opponent (%s)" % (venue.text if venue else "-"))
-	var facts := hub.find_children("Fact_*", "Control", true, false)
+	var facts := Hub.facts(self, hub, true)
 	_check(facts.size() <= 3, "At most three facts about them (%d)" % facts.size())
 	var expected: Array = _state.opponent_facts(str(nxt["code"]))
 	# How they play, after three games: at most two lines, words not numbers.
@@ -108,11 +113,11 @@ func _test_hub_tests() -> void:
 			ppl_ok = false
 	_check(ppl_ok, "The people facts are people, not lines")
 	_check(facts.size() == expected.size(), "The hub shows exactly the derived facts")
-	var form: Label = hub.find_child("OppFormLine", true, false)
+	var form: Label = Hub.opp_form_line(self, hub, true)
 	_check(form != null and not form.text.contains("(") and form.text.contains("on the ladder"),
 			"Their standing reads in words (%s)" % (form.text if form else "-"))
 	# Each result in its own colour, letters kept: a W reads as a win.
-	var streak: Node = hub.find_child("FormStreak", true, false)
+	var streak: Node = Hub.form_streak(self, hub, true)
 	var letters := ""
 	var coloured := true
 	var kit = load("res://scripts/ui/UiKit.gd")
@@ -125,14 +130,14 @@ func _test_hub_tests() -> void:
 	_check(streak != null and letters == str(info.get("last", "")) and letters != "",
 			"The form line keeps the result letters (%s)" % letters)
 	_check(coloured, "Wins, losses and draws each read in their own colour (%s)" % letters)
-	var actions: Control = hub.find_child("WeekActions", true, false)
+	var actions: Control = Hub.week_actions(self, hub, true)
 	var play := _button(actions, "Play match")
 	_check(play != null and play.size.y >= 44, "Play match sits in this week, thumb-sized")
 	_check(_button(actions, "Pick the side") != null, "The side is one tap away from the matchup")
-	var ladder: Control = hub.find_child("LadderSection", true, false)
+	var ladder: Control = Hub.ladder_section(self, hub, true)
 	var clubs: int = _state.season.ladder.size()
 	_check(ladder != null and ladder.size.y >= clubs * 16, "The ladder gets its full height (%.0f px for %d clubs)" % [ladder.size.y if ladder else 0.0, clubs])
-	var footer: Control = hub.find_child("HubFooter", true, false)
+	var footer: Control = Hub.footer(self, hub, true)
 	var viewport := Rect2(Vector2.ZERO, Vector2(root.size))
 	_check(footer != null and viewport.grow(1).encloses(footer.get_global_rect()), "The footer stays on the phone")
 	for b in hub.find_children("*", "Button", true, false):
@@ -142,9 +147,9 @@ func _test_hub_tests() -> void:
 	# Sim a round from the hub: the result says what it means and what's next.
 	hub.call("_on_sim_round")
 	await _settle()
-	var move: Label = hub.find_child("LadderMove", true, false)
+	var move: Label = Hub.ladder_move(self, hub, true)
 	_check(move != null and move.text.ends_with("on the ladder."), "The results say where you now sit (%s)" % (move.text if move else "-"))
-	var nl: Label = hub.find_child("NextFixture", true, false)
+	var nl: Label = Hub.next_fixture(self, hub, true)
 	_check(nl != null and nl.text.begins_with("Next: Round"), "The results say who is next (%s)" % (nl.text if nl else "-"))
 	hub.queue_free()
 	await _settle()
@@ -156,7 +161,7 @@ func _test_hub_tests() -> void:
 			best = p
 	best["injury_weeks"] = 2
 	hub = await _open_hub()
-	var note: Control = hub.find_child("OwnNote_0", true, false)
+	var note: Control = Hub.own_note(self, 0, hub, true)
 	_check(note != null and _plain(note).contains("out injured"), "Your injured star is this week's news")
 	best.erase("injury_weeks")
 	hub.queue_free()
@@ -178,10 +183,10 @@ func _test_hub_tests() -> void:
 			weeks += 1
 			hub = await _open_hub()
 			var status: String = _state.my_finals_status()
-			var up := hub.find_child("Opponent", true, false) != null
-			if not up and not hub.find_children("Fact_*", "Control", true, false).is_empty():
+			var up := Hub.poster_opponent(self, hub, true) != null
+			if not up and not Hub.facts(self, hub, true).is_empty():
 				facts_bad.append(status)
-			var acts: Control = hub.find_child("WeekActions", true, false)
+			var acts: Control = Hub.week_actions(self, hub, true)
 			if not (acts != null and acts.get_child_count() > 0):
 				acts_bad.append(status)
 			hub.queue_free()
@@ -191,10 +196,10 @@ func _test_hub_tests() -> void:
 	_check(acts_bad.is_empty(), "Every finals week has a next action (%s)" % str(acts_bad))
 	hub = await _open_hub()
 	_check(_screen_text(hub).contains("Season complete"), "A finished season says so")
-	_check(hub.find_children("Fact_*", "Control", true, false).is_empty(), "No facts once the season is over")
+	_check(Hub.facts(self, hub, true).is_empty(), "No facts once the season is over")
 	# A rival club's letter is answered first: the draft button follows it.
 	var letter: bool = load("res://scripts/state/ClubMoves.gd").letter_open(_state)
-	_check(letter or _button(hub.find_child("WeekActions", true, false), "National Draft") != null,
+	_check(letter or _button(Hub.week_actions(self, hub, true), "National Draft") != null,
 			"The national draft is the next step")
 	hub.queue_free()
 	await _settle()
@@ -213,13 +218,13 @@ func _test_wide_hub_footer() -> void:
 	_state.set_setting("seen_weekly_loop_intro", true)
 	root.size = Vector2i(1280, 720)
 	var hub: Control = await _open_hub()
-	var footer: Control = hub.find_child("HubFooter", true, false)
+	var footer: Control = Hub.footer(self, hub, true)
 	var viewport := Rect2(Vector2.ZERO, Vector2(root.size))
 	var r := footer.get_global_rect() if footer != null else Rect2()
 	_check(footer != null and viewport.grow(1).encloses(r), "PC: the club buttons stay on screen")
 	_check(r.size.x <= root.size.x * 0.55 and r.position.x >= root.size.x * 0.45,
 			"PC: the club buttons sit under the ladder, not across the page (%.0f wide at x %.0f)" % [r.size.x, r.position.x])
-	var ladder: Control = hub.find_child("LadderSection", true, false)
+	var ladder: Control = Hub.ladder_section(self, hub, true)
 	_check(ladder != null and absf(ladder.get_global_rect().position.x - r.position.x) < 24.0,
 			"PC: the club buttons line up with the ladder column")
 	# A real tap at the button's place (its route to Training unhooked, so
@@ -252,7 +257,7 @@ func _test_phone_footer_fits() -> void:
 			_state.staff_vacancies = [{"reason": "A coach has retired."}] if vacancies > 0 else []
 			root.size = Vector2i(w, 844)
 			var hub: Control = await _open_hub()
-			var footer: Control = hub.find_child("HubFooter", true, false)
+			var footer: Control = Hub.footer(self, hub, true)
 			var tag := "%d wide, %d open jobs" % [w, vacancies]
 			_check(footer != null, "%s: the bottom row is there" % tag)
 			if footer == null:
@@ -269,7 +274,7 @@ func _test_phone_footer_fits() -> void:
 				var need := font.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 				_check(need <= room + 0.5, "%s: '%s' shows in full (%.0f px of text in %.0f)" % [tag, btn.text, need, room])
 				_check(btn.size.y >= 44.0, "%s: '%s' is thumb-high (%.0f px)" % [tag, btn.text, btn.size.y])
-			var sim: Button = footer.find_child("SimRound", true, false) as Button
+			var sim: Button = Hub.sim_button(self, footer, true) as Button
 			_check(sim != null and sim.text == "Sim the week", "%s: the button still says Sim the week (%s)" % [tag, ", ".join(texts)])
 			_check(Rect2(Vector2.ZERO, Vector2(root.size)).grow(1).encloses(footer.get_global_rect()), "%s: the row stays on the phone" % tag)
 			if vacancies == 0 and sim != null:
@@ -310,11 +315,11 @@ func _test_regular_bye() -> void:
 	var text := _screen_text(hub)
 	_check(text.contains("Bye") and not text.contains("Season over")
 			and not text.contains("missed the top"), "A mid-season bye is not the end of the season")
-	var actions: Node = hub.find_child("WeekActions", true, false)
-	_check(actions != null and actions.find_child("SimFinalsWeek", true, false) == null,
+	var actions: Node = Hub.week_actions(self, hub, true)
+	_check(actions != null and Hub.finals_week_button(self, actions, true) == null,
 			"No finals controls before the home-and-away season is done")
-	_check(hub.find_child("FinalsOpen", true, false) == null, "No finals series button before September")
-	var sim: Button = actions.find_child("SimByeRound", true, false) if actions != null else null
+	_check(Hub.finals_button(self, hub, true) == null, "No finals series button before September")
+	var sim: Button = Hub.bye_button(self, actions, true) if actions != null else null
 	_check(sim != null and sim.text == "Play Round %d" % (r0 + 1), "The bye round can be simmed on its own")
 	if sim != null:
 		sim.emit_signal("pressed")
@@ -368,25 +373,25 @@ func _test_finals_week_by_week() -> void:
 	# The series beside the ladder: a finger's tap opens it, Back closes it.
 	# A press conference waiting over the hub is skipped first, as a player would.
 	var guard := 0
-	while hub.find_child("MediaConference", true, false) != null and guard < 4:
+	while Press.conference(self, hub, true) != null and guard < 4:
 		hub.call("handle_back")
 		await _settle()
 		guard += 1
-	var series: Button = hub.find_child("FinalsOpen", true, false)
+	var series: Button = Hub.finals_button(self, hub, true)
 	var why: String = await preload("res://tests/tap.gd").tap(series) if series != null else "no Finals button"
 	await _settle()
-	var sheet: Node = hub.find_child("FinalsSheet", true, false)
-	_check(why == "" and sheet != null and sheet.find_child("FinalsBracket", true, false) != null,
+	var sheet: Node = Hub.finals_sheet(self, hub, true)
+	_check(why == "" and sheet != null and Hub.finals_bracket(self, sheet, true) != null,
 			"In September a tap on Finals opens the series (%s)" % why)
 	hub.call("handle_back")
 	await _settle()
-	_check(hub.find_child("FinalsSheet", true, false) == null, "Back closes the finals series")
+	_check(Hub.finals_sheet(self, hub, true) == null, "Back closes the finals series")
 	var weeks := 0
 	var one_at_a_time := true
 	while not _state.season.is_season_over() and weeks < 6:
-		var actions: Node = hub.find_child("WeekActions", true, false)
-		var week: Button = actions.find_child("SimFinalsWeek", true, false) if actions != null else null
-		if week == null or actions.find_child("SimToGrandFinal", true, false) != null:
+		var actions: Node = Hub.week_actions(self, hub, true)
+		var week: Button = Hub.finals_week_button(self, actions, true) if actions != null else null
+		if week == null or Hub.sim_to_grand_final(self, actions, true) != null:
 			one_at_a_time = false
 			break
 		var before := int(_state.season.finals.get("week", 0))
@@ -401,7 +406,7 @@ func _test_finals_week_by_week() -> void:
 		var cer: Variant = hub.get("_ceremony")
 		if cer != null and is_instance_valid(cer):
 			one_at_a_time = one_at_a_time and _state.season.is_season_over()
-			var cont: Control = (cer as Node).find_child("CeremonyContinue", true, false)
+			var cont: Control = Match.ceremony_continue(self, cer, true)
 			var cwhy: String = await Tap.tap(cont) if cont != null else "no Continue"
 			await _settle()
 			one_at_a_time = one_at_a_time and cwhy == ""
@@ -437,22 +442,22 @@ func _test_coach_approach_card() -> void:
 	root.size = Vector2i(390, 844)
 	var hub: Control = await _open_hub()
 	var guard := 0
-	while hub.find_child("MediaConference", true, false) != null and guard < 4:
+	while Press.conference(self, hub, true) != null and guard < 4:
 		hub.call("handle_back")
 		await _settle()
 		guard += 1
-	var card: Node = hub.find_child("Approach_0", true, false)
+	var card: Node = Hub.approach(self, 0, hub, true)
 	_check(card != null and _screen_text(hub).contains("Hawthorn want"), "The approach is on the hub, the club named")
-	var go: Button = hub.find_child("Approach_0_go", true, false)
+	var go: Button = Hub.approach_answer(self, 0, "go", hub, true)
 	var why: String = await preload("res://tests/tap.gd").tap(go) if go != null else "no Let him go"
 	await _settle()
 	_check(why == "" and str(_state.coach_approaches[0]["choice"]) == "go", "A tap on Let him go answers it (%s)" % why)
-	_check(hub.find_child("Approach_0_go", true, false) == null and _screen_text(hub).contains("Hawthorn"),
+	_check(Hub.approach_answer(self, 0, "go", hub, true) == null and _screen_text(hub).contains("Hawthorn"),
 			"The answer replaces the choices, in words")
 	if not fwd.is_empty():
-		_check(hub.find_child("Approach_1_promise_weight", true, false) != null and _screen_text(hub).contains("weighs it"),
+		_check(Hub.approach_weight(self, 1, "promise", hub, true) != null and _screen_text(hub).contains("weighs it"),
 				"Each answer shows how he weighs it")
-		var pr: Button = hub.find_child("Approach_1_promise", true, false)
+		var pr: Button = Hub.approach_answer(self, 1, "promise", hub, true)
 		var why2: String = await preload("res://tests/tap.gd").tap(pr) if pr != null else "no Promise the job"
 		await _settle()
 		_check(why2 == "" and str(_state.coach_approaches[1]["choice"]) == "promise", "A tap on Promise the job answers it (%s)" % why2)
@@ -471,10 +476,10 @@ func _test_season_review_scrolls() -> void:
 	var review: Control = load("res://scenes/SeasonReviewScene.tscn").instantiate()
 	root.add_child(review)
 	await _settle()
-	var page: Control = review.find_child("ReviewPage", true, false)
+	var page: Control = SeasonReview.page(self, review, true)
 	var sc := page.get_parent() as ScrollContainer if page != null else null
 	_check(sc != null, "The Season Review sits in a scroll")
-	var draft: Button = review.find_child("NationalDraft", true, false)
+	var draft: Button = SeasonReview.draft_button(self, review, true)
 	var viewport := Rect2(Vector2.ZERO, Vector2(root.size))
 	if sc != null and draft != null:
 		_check(page.size.y > sc.size.y, "On a phone the review runs past one screen (%.0f > %.0f)" % [page.size.y, sc.size.y])
@@ -499,8 +504,15 @@ func _test_season_wrap_trades() -> void:
 	_state.open_offseason()
 	_state.offseason_log = []
 	var lists: Dictionary = _state.season.lists
+	# A namesake (two Bailey Williamses on the lists) is left uninked on purpose
+	# (NameInk._index drops a clash), so the deals use men whose name is theirs alone.
+	var seen := {}
+	for c in lists:
+		for p in lists[c]:
+			var nm := str(db.player_display_name(p))
+			seen[nm] = int(seen.get(nm, 0)) + 1
 	var best := func(code: String, n: int) -> Dictionary:
-		var l: Array = (lists[code] as Array).duplicate()
+		var l: Array = (lists[code] as Array).filter(func(p): return int(seen.get(str(db.player_display_name(p)), 0)) == 1)
 		l.sort_custom(func(a, b): return int(Ovr.of(a)) > int(Ovr.of(b)))
 		return l[n]
 	# [buyer, seller, the player the buyer gets, what it gives]
@@ -528,7 +540,7 @@ func _test_season_wrap_trades() -> void:
 	var hub: Control = await _open_hub()
 	var marked := ""
 	for i in range(lines.size()):
-		var row: Node = hub.find_child("WrapTrade_%d" % i, true, false)
+		var row: Node = Hub.wrap_trade(self, i, hub, true)
 		_check(row is RichTextLabel, "Trade line %d is inked: %s" % [i, lines[i]])
 		if row is RichTextLabel:
 			marked += (row as RichTextLabel).text + "\n"
@@ -554,33 +566,33 @@ func _test_season_wrap() -> void:
 			"staff": [], "goal": "Make the finals", "reason": "The board sees a list good enough to play finals."}
 	root.size = Vector2i(390, 844)
 	var hub: Control = await _open_hub()
-	_check(hub.find_child("SeasonWrap", true, false) != null, "Round 1 waits behind the off-season wrap")
-	var goal: Label = hub.find_child("WrapGoal", true, false)
+	_check(Hub.season_wrap(self, hub, true) != null, "Round 1 waits behind the off-season wrap")
+	var goal: Label = Hub.wrap_goal(self, hub, true)
 	_check(goal != null and goal.text == "Make the finals", "The wrap names the board's goal")
-	_check(hub.find_child("WrapIn_0", true, false) != null and hub.find_child("WrapOut_0", true, false) != null,
+	_check(Hub.wrap_in(self, 0, hub, true) != null and Hub.wrap_out(self, 0, hub, true) != null,
 			"Ins and outs are listed")
-	var go: Button = hub.find_child("BeginSeason", true, false)
+	var go: Button = Hub.begin_season_button(self, hub, true)
 	go.emit_signal("pressed")
 	await _settle()
-	_check(hub.find_child("SeasonWrap", true, false) == null and not _state.needs_season_wrap(),
+	_check(Hub.season_wrap(self, hub, true) == null and not _state.needs_season_wrap(),
 			"Begin season closes it for good")
 	hub.queue_free()
 	await _settle()
 	var again: Control = await _open_hub()
-	_check(again.find_child("SeasonWrap", true, false) == null, "It does not come back")
+	_check(Hub.season_wrap(self, again, true) == null, "It does not come back")
 	again.queue_free()
 	await _settle()
 	# A coach leaving your staff is a notice on the hub, not only a badge.
 	_state.staff_vacancies = [{"job": "FWD", "reason": "Tom Hart left to become senior coach at Carlton."}]
 	var hub2: Control = await _open_hub()
-	var notice: Control = hub2.find_child("StaffNotice", true, false)
-	_check(notice != null and hub2.find_child("StaffNoticeGo", true, false) != null,
+	var notice: Control = Hub.staff_notice(self, hub2, true)
+	_check(notice != null and Hub.staff_notice_go(self, hub2, true) != null,
 			"A coach leaving your staff shows on the hub with the way to replace him")
 	_state.staff_vacancies = []
 	hub2.queue_free()
 	await _settle()
 	var hub3: Control = await _open_hub()
-	_check(hub3.find_child("StaffNotice", true, false) == null, "No notice once the job is filled")
+	_check(Hub.staff_notice(self, hub3, true) == null, "No notice once the job is filled")
 	hub3.queue_free()
 	await _settle()
 
@@ -595,12 +607,12 @@ func _test_hub_hero() -> void:
 	_state.set_setting("seen_weekly_loop_intro", true)
 	_state.start_season("FRE", db.club_list("FRE"))
 	var hub := await _open_hub()
-	var week: Control = hub.find_child("ThisWeek", true, false)
-	var poster: Control = hub.find_child("MatchPoster", true, false)
+	var week: Control = Hub.this_week(self, hub, true)
+	var poster: Control = Hub.match_poster(self, hub, true)
 	_check(week != null and poster != null and poster.get_parent() == week and poster.get_index() == 0,
 			"The poster is the first thing in the week")
 	var page: ScrollContainer = hub.find_children("*", "ScrollContainer", true, false)[0]
-	var play: Button = hub.find_child("PlayMatch", true, false)
+	var play: Button = Hub.play_button(self, hub, true)
 	var pick: Button = _button(hub, "Pick the side")
 	_check(play != null and pick != null and not page.is_ancestor_of(play) and not page.is_ancestor_of(pick),
 			"On a phone Pick the side and Play match are pinned under the page")
@@ -618,9 +630,9 @@ func _test_hub_hero() -> void:
 	# A job or a notice sits under the poster, never above it.
 	_state.staff_vacancies = [{"reason": "Your head of list management has left."}]
 	hub = await _open_hub()
-	week = hub.find_child("ThisWeek", true, false)
-	poster = hub.find_child("MatchPoster", true, false)
-	var notice: Control = hub.find_child("StaffNotice", true, false)
+	week = Hub.this_week(self, hub, true)
+	poster = Hub.match_poster(self, hub, true)
+	var notice: Control = Hub.staff_notice(self, hub, true)
 	_check(poster != null and poster.get_index() == 0 and notice != null and notice.get_index() > poster.get_index(),
 			"With more to ask, the poster still leads the week")
 	_state.staff_vacancies = []
@@ -633,13 +645,13 @@ func _test_hub_hero() -> void:
 	_state.week_events = [card]
 	hub = await _open_hub()
 	await _settle()
-	var waiting: Control = hub.find_child("WaitingEvents", true, false)
-	poster = hub.find_child("MatchPoster", true, false)
+	var waiting: Control = Hub.waiting_events(self, hub, true)
+	poster = Hub.match_poster(self, hub, true)
 	page = hub.find_children("*", "ScrollContainer", true, false)[0]
 	_check(waiting != null and poster != null
 			and waiting.get_global_rect().position.y < poster.get_global_rect().position.y,
 			"A waiting card stands above the poster")
-	_check(hub.find_child("HubFoldGap", true, false) == null or poster == null
+	_check(Hub.fold_gap(self, hub, true) == null or poster == null
 			or poster.get_index() == 0, "No gap is pushed in over the poster")
 	_check(poster != null and poster.get_global_rect().position.y < page.get_global_rect().end.y,
 			"The poster starts on the first screen under the card (%s in %s)" % [
@@ -691,8 +703,8 @@ func _test_poster_ball() -> void:
 		_state.start_season("FRE", db.club_list("FRE"))
 		root.size = sz
 		var hub := await _open_hub()
-		var poster: Control = hub.find_child("MatchPoster", true, false)
-		var ball: TextureRect = poster.find_child("MatchBall", true, false) if poster != null else null
+		var poster: Control = Hub.match_poster(self, hub, true)
+		var ball: TextureRect = Hub.match_ball(self, poster, true) if poster != null else null
 		var tex: Texture2D = ball.texture if ball != null else null
 		_check(tex != null and tex.resource_path == "res://assets/ui/models/match_ball.png"
 				and float(tex.get_width()) >= 2.0 * ball.size.x,
@@ -706,14 +718,14 @@ func _test_poster_ball() -> void:
 		_check(img.get_pixel(0, 0).a < 0.05 and mid.a > 0.95 and mid.r > 2.0 * mid.g and mid.r > 2.0 * mid.b
 				and ball.modulate == Color.WHITE,
 				"%s: it is a red football on a clear background, in no club's colour" % tag)
-		var crests := poster.find_children("ClubMarker", "", true, false)
+		var crests := Hub.club_markers(self, poster, true)
 		var clear := poster.get_global_rect().grow(0.5).encloses(ball.get_global_rect())
 		for c in crests:
 			# The guernsey as drawn, narrower than its box.
 			var box := (c as Control).get_global_rect()
 			var drawn := box.grow_individual(-box.size.x * 0.2, 0, -box.size.x * 0.2, 0)
 			clear = clear and not drawn.grow(7.5).intersects(ball.get_global_rect())
-		var venue: Label = poster.find_child("MatchVenue", true, false)
+		var venue: Label = Hub.poster_venue(self, poster, true)
 		clear = clear and not venue.get_global_rect().intersects(ball.get_global_rect())
 		_check(crests.size() == 2 and clear and absf(ball.get_global_rect().get_center().x - poster.get_global_rect().get_center().x) <= 1.0,
 				"%s: the ball sits between the two guernseys, on the poster's centre, at least 8 from each and clear of the fixture line" % tag)
@@ -732,10 +744,10 @@ func _test_poster_ball() -> void:
 				names_fit = false
 		_check(names_fit, "%s: both clubs' names are whole and clear of the ball" % tag)
 		_check(ball.mouse_filter == Control.MOUSE_FILTER_IGNORE
-				and (poster.find_child("MatchBallShadow", true, false) as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
+				and (Hub.match_ball_shadow(self, poster, true) as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
 				"%s: the ball takes no taps" % tag)
 		if sz.x < 600:
-			var acts: Control = hub.find_child("WeekActions", true, false)
+			var acts: Control = Hub.week_actions(self, hub, true)
 			var first: Button = null
 			for b in (acts.find_children("*", "Button", true, false) if acts != null else []):
 				if (b as Button).is_visible_in_tree() and not (b as Button).disabled:
@@ -754,18 +766,18 @@ func _test_poster_ball() -> void:
 			# Without the file: the "v", and every word where it was.
 			art.dir = "res://assets/ui/no_such_folder"
 			hub = await _open_hub()
-			poster = hub.find_child("MatchPoster", true, false)
-			var v: Label = poster.find_child("Versus", true, false)
+			poster = Hub.match_poster(self, hub, true)
+			var v: Label = Hub.versus(self, poster, true)
 			var same := poster.get_global_rect().is_equal_approx(poster_rect)
 			var i := 0
 			for l in poster.find_children("*", "Label", true, false):
 				if (l as Label).name != "Versus" and (l as Label).name != "Opponent":
 					same = same and i < name_places.size() and (l as Label).get_global_rect().is_equal_approx(name_places[i])
 					i += 1
-			_check(poster.find_child("MatchBall", true, false) == null and v != null and v.self_modulate.a == 1.0 and v.text == "v",
+			_check(Hub.match_ball(self, poster, true) == null and v != null and v.self_modulate.a == 1.0 and v.text == "v",
 					"%s: without the picture the poster says 'v', as before" % tag)
 			_check(same and i == name_places.size(), "%s: the ball moves no word on the poster and does not change its size" % tag)
-			acts = hub.find_child("WeekActions", true, false)
+			acts = Hub.week_actions(self, hub, true)
 			first = null
 			for b in (acts.find_children("*", "Button", true, false) if acts != null else []):
 				if (b as Button).is_visible_in_tree() and not (b as Button).disabled:
@@ -849,7 +861,7 @@ func _test_former_player() -> void:
 	root.size = Vector2i(390, 844)
 	var opp := str(_state.my_next_opponent()["code"])
 	var hub := await _open_hub()
-	_check(hub.find_children("FormerPlayer_*", "Control", true, false).is_empty(),
+	_check(Hub.former_players(self, hub, true).is_empty(),
 			"No former-player line when none of yours is on their list")
 	hub.queue_free()
 	await _settle()
@@ -879,7 +891,7 @@ func _test_former_player() -> void:
 		root.size = sz
 		hub = await _open_hub()
 		current_scene = hub
-		var got := hub.find_children("FormerPlayer_*", "Control", true, false)
+		var got := Hub.former_players(self, hub, true)
 		_check(got.size() == 1 and _plain(got[0]) == want,
 				"%s: one line for the player you let go, not for one who never played for you (%s)" % [tag, " | ".join(got.map(func(c): return _plain(c)))])
 		var line: Control = got[0] if not got.is_empty() else null
@@ -916,8 +928,8 @@ func _test_former_player() -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	var box: Node = m.find_child("CoachBox", true, false)
-	var start: Button = box.find_child("StartQuarter", true, false) if box != null else null
+	var box: Node = Match.coach_box(self, m, true)
+	var start: Button = Match.start_button(self, box, true) if box != null else null
 	if start != null:
 		start.emit_signal("pressed")
 		await _settle()
@@ -927,7 +939,7 @@ func _test_former_player() -> void:
 	var res: Dictionary = m.get("_res")
 	var me := 0 if str(res.get("home", "")) == "FRE" else 1
 	var expect: Array = FP.report_lines(res, me, _state.former_players(opp))
-	var lines := m.find_children("FormerAgainst_*", "Control", true, false)
+	var lines := Match.former_against(self, m)
 	var mins: int = FP.minutes_on(res, 1 - me, str(gone["id"]))
 	# The screen draws exactly what the rule gives (the rule's own cases are
 	# checked above); whether this seeded match clears 60 minutes or a goal
@@ -999,7 +1011,7 @@ func _test_old_club_preview() -> void:
 		p["career"] = {"games": 0, "goals": 0, "stints": [], "through": 2025, "unknown": []}
 		blank[str(p.get("id", ""))] = true
 	var hub := await _open_hub()
-	_check(blank.size() > 40 and hub.find_children("OldClub_*", "Control", true, false).is_empty(),
+	_check(blank.size() > 40 and Hub.old_clubs(self, hub, true).is_empty(),
 			"No old-club line when no one has played for the other club")
 	hub.queue_free()
 	await _settle()
@@ -1026,7 +1038,7 @@ func _test_old_club_preview() -> void:
 			"%s faces his old club: 100 games for %s." % [an, db.club_name(opp)]]
 	hub = await _open_hub()
 	current_scene = hub
-	var got := hub.find_children("OldClub_*", "Control", true, false)
+	var got := Hub.old_clubs(self, hub, true)
 	var said: Array = got.map(func(c): return _plain(c))
 	_check(said == want, "The preview says the 100-game men from their records, not the 99 (%s)" % " | ".join(said))
 	_check(not " ".join(said).contains(bn), "No line for %s on 99 games" % bn)
@@ -1053,7 +1065,7 @@ func _test_old_club_preview() -> void:
 	mine[2]["career"] = {"games": 130, "goals": 1, "stints": [[opp, 2012, 2025, 130, 1]], "through": 2025, "unknown": []}
 	mine[3]["career"] = {"games": 120, "goals": 1, "stints": [[opp, 2012, 2025, 120, 1]], "through": 2025, "unknown": []}
 	hub = await _open_hub()
-	got = hub.find_children("OldClub_*", "Control", true, false)
+	got = Hub.old_clubs(self, hub, true)
 	said = got.map(func(c): return _plain(c))
 	_check(said.size() == 3 and str(said[0]).ends_with("151 games for you.") and str(said[1]).ends_with("130 games for %s." % db.club_name(opp))
 			and str(said[2]).ends_with("120 games for %s." % db.club_name(opp)),
@@ -1101,8 +1113,10 @@ func _test_facts_without_options() -> void:
 	# Coast, sits mid-table in every line, so the Bulldogs (v Adelaide) stand in.
 	# On the rebuilt ratings (2026-11-26) Fremantle's, Collingwood, has no
 	# defender who reads the ball well enough to play loose and no top-ten
-	# player, so no fact names anyone: Geelong (v Melbourne) stands in.
-	for club in ["GEE", "WBD"]:
+	# player, so no fact names anyone: Geelong (v Melbourne) stands in. On the
+	# step 6.2 ratings (2026-12-01) Adelaide sits mid-table in every line with
+	# no top-ten player, so no fact at all: Carlton (v Port Adelaide) stands in.
+	for club in ["GEE", "CAR"]:
 		_reset()
 		_state.set_setting("seen_weekly_loop_intro", true)
 		_state.start_season(club, db.club_list(club))
@@ -1122,7 +1136,7 @@ func _test_facts_without_options() -> void:
 			var opp_named := 0
 			var bad := ""
 			for i in range(facts.size()):
-				var fl: Control = hub.find_child("Fact_%d" % i, true, false)
+				var fl: Control = Hub.fact(self, i, hub, true)
 				var ok: bool = fl != null and _plain(fl) == str(facts[i]["text"])
 				if not ok and bad == "":
 					bad = "Fact_%d: %s" % [i, _plain(fl) if fl != null else "missing"]
@@ -1136,7 +1150,7 @@ func _test_facts_without_options() -> void:
 					if want.contains(opp_ink):
 						opp_named += 1
 				if i > 0 and fl != null:
-					var before: Control = hub.find_child("Fact_%d" % (i - 1), true, false)
+					var before: Control = Hub.fact(self, (i - 1), hub, true)
 					close = close and before != null and before.get_parent() == fl.get_parent() \
 							and fl.get_index() == before.get_index() + 1
 			_check(facts.size() >= 2 and said, "%s: each opposition fact is on the hub, word for word (%d facts) %s" % [tag, facts.size(), bad])
@@ -1144,7 +1158,7 @@ func _test_facts_without_options() -> void:
 			_check(named > 0 and inked and opp_named > 0,
 					"%s: each name in a fact wears his club's ink, %s's own in theirs (%d named, %d in %s ink)" % [
 						tag, opp, named, opp_named, opp])
-			var cards := hub.find_children("FactOption*", "", true, false)
+			var cards := Hub.fact_options(self, hub, true)
 			_check(cards.is_empty(), "%s: no response cards under the facts (%d found)" % [tag, cards.size()])
 			hub.queue_free()
 			await _settle()
@@ -1152,7 +1166,7 @@ func _test_facts_without_options() -> void:
 		root.size = Vector2i(390, 844)
 		_state.set_match_way("skip")
 		var hub2 := await _open_hub()
-		var play: Button = hub2.find_child("PlayMatch", true, false)
+		var play: Button = Hub.play_button(self, hub2, true)
 		_check(play != null and play.text == "Skip to full time",
 				"%s: with Skip chosen the main button says Skip to full time (%s)" % [club, play.text if play != null else "none"])
 		hub2.queue_free()
@@ -1183,7 +1197,7 @@ func _play_tap_routes() -> void:
 		router.go("hub")
 		await _settle()
 		var hub: Node = get_current_scene()
-		var play: Button = hub.find_child("PlayMatch", true, false) if hub != null else null
+		var play: Button = Hub.play_button(self, hub, true) if hub != null else null
 		var why: String = await Tap.tap(play) if play != null else "missing"
 		var want := "MatchPreviewScene" if way == "watch" else "MatchScene"
 		var at: Node = null
@@ -1192,13 +1206,13 @@ func _play_tap_routes() -> void:
 			await process_frame
 			at = get_current_scene()
 			if at != null and at.name == "MatchScene":
-				saw_box = saw_box or at.find_child("CoachBox", true, false) != null
+				saw_box = saw_box or Match.coach_box(self, at, true) != null
 			# A skip is let run to its full time before the screen is put away.
 			if at != null and at.name == want and (way == "watch" or bool(at.get("_fulltime_shown"))):
 				break
 		var landed := at != null and at.name == want
 		if way == "watch":
-			_check(why == "" and landed and at.find_child("PreviewContinue", true, false) != null,
+			_check(why == "" and landed and MatchPreview.continue_button(self, at, true) != null,
 					"Watch chosen: a real tap on Play match opens the match preview (%s, %s)" % [
 						why, str(at.name) if at != null else "none"])
 		else:
@@ -1562,8 +1576,8 @@ func _test_premiership_streamers() -> void:
 	# September, the flag not yet decided: the series opens with no streamers.
 	hub.call("_show_finals")
 	await _frames(20)
-	_check(hub.find_child("FinalsSheet", true, false) != null
-			and hub.find_children("PremiershipStreamers", "", true, false).is_empty(),
+	_check(Hub.finals_sheet(self, hub, true) != null
+			and Hub.premiership_streamers(self, hub, true).is_empty(),
 			"Before the Grand Final the finals series has no streamers")
 	hub.call("_close_finals")
 	hub.queue_free()
@@ -1582,7 +1596,7 @@ func _test_premiership_streamers() -> void:
 	await _clear_hub(hub)
 	hub.call("_show_finals")
 	await _settle()
-	_check(hub.find_children("PremiershipStreamers", "", true, false).is_empty(),
+	_check(Hub.premiership_streamers(self, hub, true).is_empty(),
 			"With Reduced motion on, no streamers fall")
 	hub.call("_close_finals")
 	hub.queue_free()
@@ -1591,11 +1605,11 @@ func _test_premiership_streamers() -> void:
 	feel.moved.clear()
 	hub = await _open_hub()
 	await _clear_hub(hub)
-	var series: Button = hub.find_child("FinalsOpen", true, false)
+	var series: Button = Hub.finals_button(self, hub, true)
 	await Tap.steady(series)
 	var why: String = await Tap.tap(series) if series != null else "no Finals button"
 	await _frames(20)
-	var found := hub.find_children("PremiershipStreamers", "", true, false)
+	var found := Hub.premiership_streamers(self, hub, true)
 	_check(why == "" and found.size() == 1, "The flag decided: a tap on Finals starts the streamers (%s, %d)" % [why, found.size()])
 	if found.size() != 1:
 		feel.test_motion = false
@@ -1611,7 +1625,7 @@ func _test_premiership_streamers() -> void:
 			and (cols[1] as Color).is_equal_approx(want[1]),
 			"The streamers are the premiers' two colours (%s)" % premier)
 	_check(feel.moved.count("streamers") == 1, "They start once")
-	var done: Button = hub.find_child("FinalsDone", true, false)
+	var done: Button = Hub.finals_done(self, hub, true)
 	var both := false
 	var clear := true
 	var t := 0.2
@@ -1634,7 +1648,7 @@ func _test_premiership_streamers() -> void:
 	_check(clear, "No streamer reaches the Done button at any moment")
 	# The bracket redraws when a stage is picked: no second fall.
 	fall.call("seek", 1.6)
-	var stage: Node = hub.find_child("FinalsStage", true, false)
+	var stage: Node = Hub.finals_stage(self, hub, true)
 	var tab: Button = null
 	if stage != null:
 		for b in stage.find_children("*", "BaseButton", true, false):
@@ -1643,29 +1657,29 @@ func _test_premiership_streamers() -> void:
 				break
 	var tab_why: String = await Tap.tap(tab) if tab != null else "no stage tab"
 	await _settle()
-	var after := hub.find_children("PremiershipStreamers", "", true, false)
+	var after := Hub.premiership_streamers(self, hub, true)
 	_check(tab_why == "" and after.size() == 1 and after[0] == fall and feel.moved.count("streamers") == 1,
 			"A tap goes through the streamers to the stage tabs, and no second fall starts (%s)" % tab_why)
 	# The fall ends and takes itself away; nothing plays again on this visit.
 	fall.call("seek", float(fall.get("DURATION")))
 	await _settle()
-	_check(hub.find_children("PremiershipStreamers", "", true, false).is_empty()
-			and feel.moved.count("streamers") == 1 and hub.find_child("FinalsSheet", true, false) != null,
+	_check(Hub.premiership_streamers(self, hub, true).is_empty()
+			and feel.moved.count("streamers") == 1 and Hub.finals_sheet(self, hub, true) != null,
 			"After one fall the streamers are gone and stay gone while the series is open")
 	hub.call("_close_finals")
 	await _settle()
 	# Done under a fall: the finger reaches it.
 	hub.call("_show_finals")
 	await _frames(20)
-	var again := hub.find_children("PremiershipStreamers", "", true, false)
+	var again := Hub.premiership_streamers(self, hub, true)
 	_check(again.size() == 1, "Opening the series again is a new visit: one fall")
 	if again.size() == 1:
 		(again[0] as Control).set_process(false)
 		(again[0] as Control).call("seek", 1.6)
-	done = hub.find_child("FinalsDone", true, false)
+	done = Hub.finals_done(self, hub, true)
 	var done_why: String = await Tap.tap(done) if done != null else "no Done"
 	await _settle()
-	_check(done_why == "" and hub.find_child("FinalsSheet", true, false) == null,
+	_check(done_why == "" and Hub.finals_sheet(self, hub, true) == null,
 			"Done closes the series under falling streamers (%s)" % done_why)
 	var box := Control.new()
 	root.add_child(box)
@@ -1694,7 +1708,7 @@ func _test_premiership_streamers() -> void:
 ## Close whatever opened over a fresh hub, as a player would.
 func _clear_hub(hub: Control) -> void:
 	var guard := 0
-	while hub.find_child("MediaConference", true, false) != null and guard < 4:
+	while Press.conference(self, hub, true) != null and guard < 4:
 		hub.call("handle_back")
 		await _settle()
 		guard += 1
@@ -1804,7 +1818,7 @@ func _test_pre_match_scene() -> void:
 		_mine_only("COL")
 		root.size = Vector2i(390, 844)
 		var hub: Control = await _open_hub()
-		var play := _button(hub.find_child("WeekActions", true, false), "Play match")
+		var play := _button(Hub.week_actions(self, hub, true), "Play match")
 		play.emit_signal("pressed")
 		# Play match opens the match preview first (director, 2026-11-07: its own
 		# step before the setup); its Continue starts the match.
@@ -1812,7 +1826,7 @@ func _test_pre_match_scene() -> void:
 		for i in range(30):
 			await process_frame
 			var pv := get_current_scene()
-			cont = pv.find_child("PreviewContinue", true, false) if pv != null and pv.name == "MatchPreviewScene" else null
+			cont = MatchPreview.continue_button(self, pv, true) if pv != null and pv.name == "MatchPreviewScene" else null
 			if cont != null:
 				break
 		_check(cont != null, "Play match opens the match preview, Continue on it")
@@ -1820,7 +1834,7 @@ func _test_pre_match_scene() -> void:
 			hub.queue_free()
 			return
 		cont.emit_signal("pressed")
-		var vig = root.find_child("PreMatchVignette", true, false)
+		var vig = Match.pre_match(self, true)
 		_check(vig != null, "Continue cuts to the pre-match scene in the same frame")
 		if vig == null:
 			hub.queue_free()
@@ -1834,7 +1848,7 @@ func _test_pre_match_scene() -> void:
 		var seen := {}
 		var frames_before_run := 0
 		var frames := 0
-		while frames < 900 and (router.current() != "match" or root.find_child("PreMatch", true, false) != null):
+		while frames < 900 and (router.current() != "match" or Match.pre_match_layer(self) != null):
 			if is_instance_valid(vig):
 				if skip and frames == 5:
 					var tap := InputEventMouseButton.new()
@@ -1853,7 +1867,7 @@ func _test_pre_match_scene() -> void:
 					"Warm-up, final instructions, then through the banner (%s)" % str(seen.keys()))
 			_check(frames_before_run >= 100 and frames_before_run <= 240,
 					"A couple of seconds of match day, not a wait (%d frames at 60)" % frames_before_run)
-		_check(router.current() == "match" and root.find_child("PreMatch", true, false) == null,
+		_check(router.current() == "match" and Match.pre_match_layer(self) == null,
 				"Then the match, and the scene is gone")
 		if get_current_scene() != null:
 			get_current_scene().queue_free()

@@ -13,6 +13,10 @@ const Tap := preload("res://tests/tap.gd")
 const SEED := 8801
 const CLUB := "ADE"
 
+## The screens' controls, by name, in one place (tests/screens).
+const List := preload("res://tests/screens/list.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var failures: Array[String] = []
 var checks := 0
 var root: Window
@@ -286,7 +290,7 @@ func _test_rookie_draft_tap() -> void:
 		scene.queue_free()
 		return
 	var pid := str(pool[0]["id"])
-	var btn := sheet.find_child("RookiePick_%s" % pid, true, false) as Button
+	var btn := Sheets.rookie_pick_button(_tree, str(pid), sheet, true) as Button
 	_check(btn != null, "The best player left has a Pick button")
 	# The pick is saved on the way out, not on the tap (director, 2026-11-25,
 	# bug bash batch F): with saving on, the tap writes nothing and leaves the
@@ -303,7 +307,7 @@ func _test_rookie_draft_tap() -> void:
 	# Your next round's pick opens straight away; Pass ends it.
 	if RookieList.waiting(gs):
 		var again := scene.get_node_or_null(RookieDraftSheet.NAME)
-		var pass_btn: Button = again.find_child("RookiePass", true, false) as Button if again != null else null
+		var pass_btn: Button = Sheets.rookie_pass_button(_tree, again, true) as Button if again != null else null
 		_check(pass_btn != null, "The next round's sheet opens with Pass")
 		var why2: String = await Tap.tap(pass_btn)
 		_check(why2 == "", "A real tap on Pass reaches it (%s)" % why2)
@@ -327,20 +331,20 @@ func _test_list_screen_and_upgrade_tap() -> void:
 	scene.set("_pane", "list")
 	root.add_child(scene)
 	await _settle()
-	var sh := scene.find_child("SeniorListHead", true, false) as Label
-	var rh := scene.find_child("RookieListHead", true, false) as Label
+	var sh := List.senior_head(_tree, scene, true) as Label
+	var rh := List.rookie_head(_tree, scene, true) as Label
 	_check(sh != null and sh.text.contains("/ 38"), "The senior list shows its spots (%s)" % (sh.text if sh else "none"))
 	_check(rh != null and rh.text.contains("1 / 6"), "The rookie list shows its spots (%s)" % (rh.text if rh else "none"))
 	scene.call("_open_profile", id)
 	await _settle()
-	var up := scene.find_child("Upgrade", true, false) as Button
+	var up := List.sheet_action(_tree, "Upgrade", scene, true) as Button
 	_check(up != null and not up.disabled, "A rookie's profile offers the upgrade")
 	if up != null:
 		var why: String = await Tap.tap(up)
 		_check(why == "", "A real tap on the upgrade reaches it (%s)" % why)
 		await _settle()
 	_check(not RookieList.is_rookie(RookieList._find(gs.my_list, id)), "The tapped upgrade moves him to the senior list")
-	var rh2 := scene.find_child("RookieListHead", true, false) as Label
+	var rh2 := List.rookie_head(_tree, scene, true) as Label
 	_check(rh2 != null and rh2.text.contains("0 / 6"), "The rookie list count drops (%s)" % (rh2.text if rh2 else "none"))
 	scene.queue_free()
 	await _settle()
@@ -359,10 +363,10 @@ func _test_list_screen_1990() -> void:
 	scene.set("_pane", "list")
 	root.add_child(scene)
 	await _settle()
-	var sh := scene.find_child("SeniorListHead", true, false) as Label
+	var sh := List.senior_head(_tree, scene, true) as Label
 	_check(sh != null and sh.text.begins_with("Our list  %d / " % gs.my_list.size()),
 			"One list, with its spots (%s)" % (sh.text if sh else "none"))
-	_check(scene.find_child("RookieListHead", true, false) == null and scene.find_child("RookieListNone", true, false) == null,
+	_check(List.rookie_head(_tree, scene, true) == null and List.rookie_none(_tree, scene, true) == null,
 			"No rookie list heading or empty rookie line")
 	var count := ""
 	for l in scene.find_children("*", "Label", true, false):
@@ -859,7 +863,7 @@ func _test_undrafted_chance() -> void:
 			func(l): return (l as Label).text.contains(who) and (l as Label).text.contains(from_line))
 	_check(said, "The sheet says he was %s" % from_line)
 	var rookies_before := RookieList.rookie_count(gs.my_list)
-	var btn := sheet.find_child("RookiePick_%s" % pid, true, false) as Button
+	var btn := Sheets.rookie_pick_button(_tree, str(pid), sheet, true) as Button
 	_check(btn != null and not btn.disabled, "He has a Pick button")
 	var why: String = await Tap.tap(btn)
 	_check(why == "", "A real tap on Pick reaches it (%s)" % why)
@@ -877,7 +881,7 @@ func _test_undrafted_chance() -> void:
 	while RookieList.waiting(gs) and guard < 10:
 		guard += 1
 		var again := scene.get_node_or_null(RookieDraftSheet.NAME)
-		var pass_btn: Button = again.find_child("RookiePass", true, false) as Button if again != null else null
+		var pass_btn: Button = Sheets.rookie_pass_button(_tree, again, true) as Button if again != null else null
 		if pass_btn == null:
 			RookieList.choose(gs, "")
 			break
@@ -1308,8 +1312,8 @@ func _test_three_category_b_head() -> void:
 	scene.set("_pane", "list")
 	root.add_child(scene)
 	await _settle()
-	var bh := scene.find_child("CatBListHead", true, false) as Label
-	var why := scene.find_child("CatBListWhy", true, false) as Label
+	var bh := List.cat_b_head(_tree, scene, true) as Label
+	var why := List.cat_b_why(_tree, scene, true) as Label
 	_check(bh != null and bh.text.strip_edges().ends_with("rookies  3") and not bh.text.contains("/"),
 			"Three Category B rookies show as a count, not as 3 / 2 (%s)" % (bh.text if bh else "none"))
 	_check(why != null and why.text.contains("real 2026 list had 3") and why.text.contains("usually has 2"),
@@ -1321,7 +1325,7 @@ func _test_three_category_b_head() -> void:
 	scene.set("_pane", "list")
 	root.add_child(scene)
 	await _settle()
-	bh = scene.find_child("CatBListHead", true, false) as Label
+	bh = List.cat_b_head(_tree, scene, true) as Label
 	_check(bh != null and bh.text.contains("2 / 2"), "Two Category B rookies show their two spots (%s)" % (bh.text if bh else "none"))
 	scene.queue_free()
 	await _settle()

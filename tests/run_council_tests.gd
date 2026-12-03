@@ -9,6 +9,7 @@ extends SceneTree
 ## Seeded by design: the career uses replay_seed 4242.
 
 const Tap := preload("res://tests/tap.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
 
 var _state: Node
 var _db: Node
@@ -278,11 +279,11 @@ func _test_pitch_card_real_tap() -> void:
 	view.size = Vector2(400, 0)
 	for i in 3:
 		await process_frame
-	_check(view.find_child("EventPitchSaid_0", true, false) != null, "the card shows who backs which choice")
-	_check(view.find_child("EventPitchStake_0_3", true, false) != null, "and every stakes line")
+	_check(Sheets.event_pitch_said(self, 0, view, true) != null, "the card shows who backs which choice")
+	_check(Sheets.event_pitch_stake(self, 0, 3, view, true) != null, "and every stakes line")
 	var m := _member("COL", "LM")
 	var before: int = _council.loyalty(_state, m)
-	var b := view.find_child("Event_0", true, false) as Control
+	var b := Sheets.event_choice(self, 0, view, true) as Control
 	var why: String = await Tap.tap(b)
 	_check(why == "", "a finger's tap reaches the backed choice (%s)" % why)
 	_check(bool(_state.week_events[0].get("resolved", false)), "the card is answered")

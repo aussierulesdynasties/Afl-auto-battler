@@ -4,6 +4,7 @@ extends RefCounted
 ## The supporter GLB's knitwear materials are named SUP_scarf and SUP_beanie; their textures carry the knit and
 ## the stripe layout, never a colour (see assets/oval3d/supporters/merch_knit.gdshader).
 
+## The knit shader given to the scarf and beanie materials.
 const SHADER := preload("res://assets/oval3d/supporters/merch_knit.gdshader")
 
 

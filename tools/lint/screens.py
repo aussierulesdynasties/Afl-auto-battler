@@ -40,6 +40,7 @@ COLOUR_CUES = {
     "BenchDrawer.gd": [["UiKit.BAD if mark == PlayerMarks.HURT", "the line under the name says Injured: ... or Tired: ..., beside his mark", 1]],
     "PreSeasonScene.gd": [["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1]],
     "CaptaincySheet.gd": [["UiKit.BAD if off_bad", "the reason he can't lead, in words", 1]],
+    "EventCardView.gd": [["UiKit.GOOD if str(c.get(\"kind\", \"gain\")) == \"gain\" else UiKit.BAD", "the chip sits under its column's word, Gain or Consequence, and its tip says it in words", 1]],
     "ClubPage.gd": [["UiKit.GOOD if us > them", "Won / Lost / Drew", 1]],
     "FullTimeMotion.gd": [["margin_colour(up)", "the ladder line says Up / Down in words", 1]],
     "MergerCutScene.gd": [
@@ -95,7 +96,6 @@ COLOUR_CUES = {
     "OptionsSheet.gd": [["UiKit.BAD if bad", "the status line in words", 1]],
     "PlayerSheet.gd": [
         ["weeks > 0", "Out for N weeks", 1],
-        ["Traits.is_bad(str(t))", "the weakness mark", 1],
         ["return UiKit.GOOD", "the rating's number", 1],
         ["return UiKit.BAD", "the rating's number", 1],
         ["ink = UiKit.GOOD", "the ambition's status says He got it in words", 1],
@@ -118,7 +118,7 @@ COLOUR_CUES = {
     "TraitLink.gd": [["Traits.is_bad(key)", "the sheet says Weakness", 1]],
     "UiKit.gd": [
         ["BAD if danger", "the button's words", 1],
-        ["BAD if Traits.is_bad(t)", "the weakness mark", 1],
+        ["BAD if Traits.is_bad(key)", "the weakness mark (dna_label)", 1],
         ["func margin_colour(", "callers write Won by / Lost by", 1],
         ["GOOD if win else BAD", "callers write Won by / Lost by", 1]],
     "WeekPreview.gd": [

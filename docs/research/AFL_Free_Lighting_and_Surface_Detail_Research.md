@@ -1,5 +1,8 @@
 # Free lighting and surface-detail options for AFL art
 
+> **Out of date (2026-12-01):** the 3D players are MetaHuman (Director Bible 2.85). The old body this study names is retired; never build on it.
+
+
 Research: 6 October 2026. Documentation and source inspection only; no assets regenerated, software installed or visual treatment implemented. This extends ARD-M8-007's existing art and scene-dressing work. It preserves the 2D/2.5D game, art-agent direction and director's final appearance gate.
 
 ## Existing pipeline and limitations

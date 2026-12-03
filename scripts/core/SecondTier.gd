@@ -24,9 +24,12 @@ extends RefCounted
 ## A season after the last row keeps the last row's shape. Loading is a pure
 ## read; GameDB.apply_second_tier lays a season's shape over the state leagues.
 
+## The values a side's `kind` may take (see the header).
 const KINDS := ["reserves", "aligned", "standalone", "host", "none"]
 
+## The leagues.csv rows: {league, name, from, to}, `to` 0 when open.
 var leagues: Array = []   # {league, name, from, to}
+## The sides.csv rows: {league, code, name, kind, afl_clubs (Array), from, to}.
 var sides: Array = []     # {league, code, name, kind, afl_clubs: Array, from, to}
 
 
@@ -46,6 +49,7 @@ static func load_dir(dir: String) -> SecondTier:
 	return t
 
 
+## True when no side was loaded (no folder, or an empty one).
 func is_empty() -> bool:
 	return sides.is_empty()
 
@@ -111,11 +115,15 @@ func of_club(afl_code: String, year: int) -> Dictionary:
 	return fallback
 
 
+## A row's `to` year, or 0 (open) when it is blank or not a whole number.
 static func _to(r: Dictionary) -> int:
 	var v := str(r.get("to", ""))
 	return int(v) if v.is_valid_int() else 0
 
 
+## The CSV at `path` as one Dictionary per row, keyed by the header's names,
+## every cell trimmed. Rows shorter than the header or with a blank first cell
+## are skipped. [] when the file is missing or will not open.
 static func _rows(path: String) -> Array:
 	var out := []
 	if not FileAccess.file_exists(path):

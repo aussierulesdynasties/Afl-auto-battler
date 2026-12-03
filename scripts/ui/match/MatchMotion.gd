@@ -15,7 +15,9 @@ extends RefCounted
 ## The standard oval's half-axes: MatchSim's own ground, whose goal line is at +-85 m
 ## (Ratings "goal_line"), a little inside the boundary.
 const STD_HALF_LEN := 86.3
+## The standard oval's half width (m).
 const STD_HALF_WID := 67.4
+## The standard oval's goal line, m from the middle.
 const STD_GOAL_X := 85.0
 ## How far the goal line sits inside the boundary at the middle of the goals.
 const GOAL_IN := STD_HALF_LEN - STD_GOAL_X
@@ -79,6 +81,7 @@ static func use_shape(coef: PackedFloat32Array, goal_x: float) -> void:
 	_shape_tables()
 
 
+## True when a traced ground shape is set (SHAPE), else the oval is an ellipse.
 static func shaped() -> bool:
 	return not SHAPE.is_empty()
 
@@ -102,6 +105,8 @@ static func series_r(coef: PackedFloat32Array, t: float) -> float:
 	return _series(coef, t).x
 
 
+## Samples SHAPE round SHAPE_N angles into the radius, outward normal and secant tables, sets HALF_LEN and
+## HALF_WID to the shape's reach, the ends' radii, and the tables of the widest y each side over x.
 static func _shape_tables() -> void:
 	_r.resize(SHAPE_N)
 	_nrm.resize(SHAPE_N)
@@ -270,10 +275,15 @@ static func wy() -> float:
 static func on_ground(v: Vector2) -> Vector2:
 	return Vector2(gx(v.x), v.y * wy())
 
+## The share of top speed structural running is run at, when there is no urgency.
 const JOG_SHARE := 0.52      # structural running is a jog, not a sprint
+## The most a token speeds up, m/s^2.
 const ACCEL := 14.0          # m/s^2 speeding up
+## The most a token slows down or turns hard, m/s^2.
 const BRAKE := 20.0          # m/s^2 slowing down or turning hard
+## Within this distance (m) of its target a token settles.
 const ARRIVE_STOP := 0.35    # inside this, a token settles
+## The closest two bodies may come, m.
 const MIN_SEP := 1.5         # bodies do not overlap more than this
 ## Motion limits that hold for every shape and every call (the motion critic,
 ## 2026-10-18: one-frame snaps of 4 to 10 m and a crash at twice a sprint).
@@ -282,6 +292,7 @@ const MIN_SEP := 1.5         # bodies do not overlap more than this
 ## easing apart. It is the fastest carry rating's top speed (14.6) rounded up.
 ## WALK is the pace bodies in a pile ease apart at: never an instant push.
 const SPRINT := 15.0
+## The pace (m/s) bodies in a pile ease apart at.
 const WALK := 2.5
 ## Bodies steer round each other instead of passing through (2026-11-16: a
 ## running man went straight through another, 1,361 times in three matches).
@@ -298,11 +309,17 @@ const WALK := 2.5
 ## marking contest) is left to happen: the director names those bodies, which
 ## do not avoid each other and may close to TOUCH.
 const LIE_CLEAR := 0.6        # m: a standing man's hips this far from any part of a man lying down
+## Hip to hip at contact, m: about one body wide.
 const BODY := 0.75           # hip to hip at contact: about one body wide
+## How close (m) two bodies the play means to touch may come.
 const TOUCH := 0.45          # ...and when the play means them to touch: chest to chest, never one body inside another
+## The avoidance power law's scale.
 const AVOID_K := 1.5         # the power law's scale (Karamouzas et al.: 1.5)
+## Seconds to a collision beyond which it hardly counts.
 const AVOID_TAU0 := 1.0      # s: collisions further off than this hardly count
+## Bodies further off than this (m) are not avoided.
 const AVOID_SEE := 9.0       # m: bodies further off are not considered
+## The most avoidance can push a token, m/s^2.
 const AVOID_MAX := BRAKE     # m/s^2: avoiding turns no harder than braking
 
 
@@ -453,6 +470,13 @@ static func _give(t: Dictionary) -> float:
 	return 0.0 if t.has("cap") else 1.0
 
 
+## Whether a man who gives way may be bumped aside by one who keeps his line (hold_apart):
+## on his feet and on the run (over WALK), not down, standing or in the air.
+static func _bumped_aside(t: Dictionary, give: float) -> bool:
+	return give > 0.0 and float(t.get("down", 0.0)) <= 0.0 and float(t.get("air", 0.0)) <= 0.0 \
+			and (t["vel"] as Vector2).length() > WALK
+
+
 ## Set each token's "avoid" (an acceleration, read by step) from the
 ## time-to-collision power law (Karamouzas, Skinner and Guy 2014; their
 ## reference force, with m = 2): the sooner two bodies on their present
@@ -553,7 +577,9 @@ static func keep_off(tokens: Array, from: Array, spots: PackedVector2Array, lyin
 ## other give back the part of their moves that closed it (each in proportion
 ## to how much of the closing was his), so neither passes through the other.
 ## Only the closing part goes: a runner slides round the man in his way. Moves
-## only shrink, so the SPRINT and WALK limits still hold. Bodies already
+## only shrink, so the SPRINT and WALK limits still hold, except that a runner
+## crossing a man who keeps his line is bumped aside (under BODY); limit_step
+## still holds every move to a sprint step. Bodies already
 ## inside BODY that are not closing are left to separate. `from` holds each
 ## token's position before the step; pairs in `meant` (ids) may close to TOUCH.
 static func hold_apart(tokens: Array, from: Array, meant: Dictionary = {}) -> void:
@@ -596,6 +622,18 @@ static func hold_apart(tokens: Array, from: Array, meant: Dictionary = {}) -> vo
 				var take_j := minf(back * gj / maxf(gi + gj, 0.00001), in_j)
 				var take_i := minf(back - take_j, in_i)
 				take_j = minf(back - take_i, in_j)
+				# A man who keeps his line (going down for the ball) is not checked by a man
+				# running across him: the runner is bumped aside the rest (under BODY - l). Left to
+				# the keeper, brushing a man running across him at the ball took his whole closing
+				# speed in a frame and he went down for it from a stop (nightly 46196543763, seed
+				# 42, 2609 s: 4.6 to 1.1 m/s). Never a man down or standing (a tackled man, the man
+				# on the mark): he is not shoved along the turf.
+				if give[i] == 0.0 and take_i > 0.0 and _bumped_aside(tokens[j], give[j]):
+					take_j += take_i
+					take_i = 0.0
+				elif give[j] == 0.0 and take_j > 0.0 and _bumped_aside(tokens[i], give[i]):
+					take_i += take_j
+					take_j = 0.0
 				in_i = take_i
 				in_j = take_j
 				p1 -= u * take_i
@@ -633,6 +671,7 @@ static func eta(t: Dictionary, p: Vector2) -> float:
 	return float(t["react_left"]) + ramp + d / top
 
 
+## True when p is inside the ground, margin m in from its line (the traced shape or the ellipse).
 static func inside_oval(p: Vector2, margin := 0.0) -> bool:
 	if not SHAPE.is_empty():
 		var t := p.angle()
@@ -654,7 +693,12 @@ static func fence_normal(p: Vector2) -> Vector2:
 ## A man running at the fence slows within his braking limit so he pulls up
 ## at it (row 201 gap 13), keeping his speed along it. `vel` is limited to the
 ## speed from which he can still stop before the 1 m margin.
+## Note: the lines above describe _fence_brake(), not this constant (F-035).
+## How near (m) the fence must be before a man running at it is slowed.
 const FENCE_LOOK := 12.0
+## vel with its part toward the fence cut to the speed he can still stop from before the 1 m margin, at
+## BRAKE times reset; his speed along the fence is kept. Unchanged when he runs away from it or it is further
+## than FENCE_LOOK.
 static func _fence_brake(pos: Vector2, vel: Vector2, reset: float) -> Vector2:
 	var n := fence_normal(pos)
 	var out := vel.dot(n)
