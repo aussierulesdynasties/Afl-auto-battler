@@ -15,6 +15,7 @@ related:
   - security/security.md
   - architecture/data-model.md
   - flows/user-flow.md
+  - system-description.md
 ---
 # Authorization and Access Control
 

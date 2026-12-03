@@ -14,6 +14,7 @@ related:
   - domain/features.md
   - domain/glossary.md
   - security/authorization.md
+  - system-description.md
 ---
 # User Flows
 

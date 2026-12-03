@@ -16,6 +16,7 @@ related:
   - domain/features.md
   - operations/configuration.md
   - README.md
+  - system-description.md
 ---
 # File Tree
 

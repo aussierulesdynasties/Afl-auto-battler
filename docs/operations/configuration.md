@@ -35,6 +35,7 @@ related:
   - architecture/api-reference.md
   - operations/analytics-events.md
   - README.md
+  - system-description.md
 ---
 # Configuration
 

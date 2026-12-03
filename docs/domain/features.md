@@ -17,6 +17,7 @@ related:
   - security/authorization.md
   - flows/user-flow.md
   - operations/analytics-events.md
+  - system-description.md
 ---
 # Features
 
