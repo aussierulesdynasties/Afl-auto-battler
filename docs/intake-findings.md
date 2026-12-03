@@ -65,6 +65,8 @@ until triaged.
 | F-053 | The club page heads the match-day side "Best 22" while it lists 23 names and every other screen calls that side the Best 23 | Low | ui | open | intake:document-glossary |
 | F-054 | Load a backup reads a file of any size and trusts the unpacked size the file declares | Low | state/input | open | intake:document-security |
 | F-055 | Going back to the Hub from Season review's draft, a first staff step or a loaded save leaves a second "hub" on the back stack, and it grows every season | Low | ui/navigation | open | intake:document-user-flow |
+| F-056 | export_builds.sh comments say the Android and Windows builds carry every ground; the presets it exports carry no_3d and leave the grounds out | Low | build | open | intake:document-config |
+| F-057 | The tests.yml header says the plan job always runs on GitHub; while QUEUE_RUNNER is "pc" it runs on the PC's afl-plan runner | Low | ci | open | intake:document-config |
 
 ## Open questions
 
@@ -622,6 +624,26 @@ until triaged.
 - **Recommendation:** Have `replace` (and `go_over`, `_open_saved`) drop every entry above and including an earlier copy of the key, or reset the stack to `main, hub` whenever the Hub opens.
 - **Surfaced in:** [flows/user-flow.md](flows/user-flow.md)
 - **Tests:** none yet: a testing item adds one; evidence: `grep -n "func replace" -A8 scripts/core/Router.gd` and `grep -n "Router.go_over\|Router.replace(\"hub\")" scripts/ui/DraftScene.gd scripts/ui/SeasonReviewScene.gd`
+
+### F-056 export_builds.sh comments say the Android and Windows builds carry every ground; the presets it exports carry no_3d and leave the grounds out
+- **Severity:** Low (build). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `tools/export_builds.sh`, `export_presets.cfg`
+- **What:** Before it exports, `tools/export_builds.sh` runs `tools/ground_assets.sh fetch` under the comment "the Android and Windows builds carry every ground", and its size-ceiling comment says "the APK carries every stadium". The script exports the `Android` and `Windows Desktop` presets. Both set `custom_features="no_3d"`, and both list `assets/grounds/*` in `exclude_filter`, so neither build carries a ground model. docs/ITCH_BUILDS.md agrees with the presets: the itch presets carry `no_3d` and leave the 3D files out until 3D 1.0. Only the `Android with 3D` preset keeps the grounds' seat files, and the script never exports it.
+- **Impact:** Someone reading the script expects an APK with every stadium and plans size and upload around it. The ground fetch before every export downloads files the exported builds never contain.
+- **Recommendation:** The owner decides whether to reword the two comments to match the `no_3d` presets (and drop or keep the ground fetch), or to export `Android with 3D` when 3D ships.
+- **Surfaced in:** [operations/configuration.md](operations/configuration.md)
+- **Tests:** none: a script comment against a preset filter, nothing to run; evidence: `grep -n "custom_features\|exclude_filter" export_presets.cfg` and `grep -n "ground" tools/export_builds.sh`
+
+### F-057 The tests.yml header says the plan job always runs on GitHub; while QUEUE_RUNNER is "pc" it runs on the PC's afl-plan runner
+- **Severity:** Low (ci). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `.github/workflows/tests.yml` (header comment and the `plan` job's `runs-on`)
+- **What:** The comment above `concurrency:` in `tests.yml` says "The plan job, always on GitHub, checks that with the runners API". The `plan` job's own comment and its `runs-on` expression send it to the self-hosted `afl-plan` runner whenever `vars.QUEUE_RUNNER` is "pc" and the run is not a fork's pull request; it falls back to `ubuntu-latest` otherwise.
+- **Impact:** A reader debugging a stuck plan job looks for it on GitHub's runners while it waits for the PC.
+- **Recommendation:** Reword the header to say the plan job runs on `afl-plan` while `QUEUE_RUNNER` is "pc", and on GitHub otherwise.
+- **Surfaced in:** [operations/configuration.md](operations/configuration.md)
+- **Tests:** none: a workflow comment, nothing to run; evidence: `grep -n "always on GitHub\|afl-plan" .github/workflows/tests.yml`
 
 ## Test coverage
 
