@@ -25,6 +25,7 @@ related:
   - domain/glossary.md
   - security/authorization.md
   - operations/configuration.md
+  - system-description.md
 ---
 # Data Model
 

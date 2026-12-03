@@ -24,6 +24,7 @@ related:
   - domain/glossary.md
   - security/authorization.md
   - flows/user-flow.md
+  - system-description.md
 ---
 # Coach (Local Player) Model
 

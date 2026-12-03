@@ -23,6 +23,7 @@ related:
   - architecture/api-reference.md
   - operations/configuration.md
   - operations/analytics-events.md
+  - system-description.md
 ---
 # External Integrations
 

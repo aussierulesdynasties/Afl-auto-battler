@@ -16,6 +16,7 @@ related:
   - domain/features.md
   - operations/configuration.md
   - README.md
+  - system-description.md
 ---
 # File Tree
 
@@ -71,7 +72,7 @@ assets/
   vignette/               figure sheets and the figure and grade shaders for vignettes
   grounds/                stadium models: only Godot's .import files are in git
 addons/                   vendored plugins: debug_draw_3d (GDExtension), openvat_animated, sky_3d
-tests/                    156 suite runners (run_<name>_tests.gd), their test bodies
+tests/                    177 suite runners (run_<name>_tests.gd), their test bodies
                           (test_<name>.gd), helpers (tap.gd, functions_ran.gd), the session safety guard
                           (safety_guard.gd), fixtures/ (old saves,
                           a 1989 dataset), screens/ (screen walk-through scripts), floor_deltas/

@@ -35,6 +35,7 @@ related:
   - architecture/api-reference.md
   - operations/analytics-events.md
   - README.md
+  - system-description.md
 ---
 # Configuration
 
@@ -273,10 +274,10 @@ There is no package manifest, so the four entry points are shell commands. Each 
 
 | Entry point | Command | Suites | Smoke suite (`--smoke`) |
 |---|---|---|---|
-| `test:unit` | `tools/test_layer.sh unit` | 54: suites that neither tap nor touch a career save | `attributes` |
-| `test:integration` | `tools/test_layer.sh integration` | 72: suites whose runner or `tests/test_<name>.gd` names `CareerSave`, `save_career` or `load_career`; they read and write real save files in the run's own folder, with no mock | `save_release`: every frozen save from version 1 on opens and saves, an older one is refused in words |
-| `test:e2e` | `tools/test_layer.sh e2e` | 63: suites that name `tests/tap.gd` or `tests/screens/`, so they tap the screen like a finger, headless | `full_route`: real taps from the main menu to the hub |
-| `test:all` | `tools/run_tests.sh` | all 156, plus the dataset, export and harness checks | `tools/test_layer.sh all --smoke` runs the three smoke suites |
+| `test:unit` | `tools/test_layer.sh unit` | 66: suites that neither tap nor touch a career save | `attributes` |
+| `test:integration` | `tools/test_layer.sh integration` | 76: suites whose runner or `tests/test_<name>.gd` names `CareerSave`, `save_career` or `load_career`; they read and write real save files in the run's own folder, with no mock | `save_release`: every frozen save from version 1 on opens and saves, an older one is refused in words |
+| `test:e2e` | `tools/test_layer.sh e2e` | 78: suites that name `tests/tap.gd` or `tests/screens/`, so they tap the screen like a finger, headless | `full_route`: real taps from the main menu to the hub |
+| `test:all` | `tools/run_tests.sh` | all 177, plus the dataset, export and harness checks | `tools/test_layer.sh all --smoke` runs the three smoke suites |
 
 Counts are from 2026-12-03. A suite's layer comes from what its files name, so a new suite joins one with no list to edit, and a suite that taps and saves (`save_release`) is in both e2e and integration. `--list` prints a layer's suites without starting Godot. Outside CI (`GITHUB_ACTIONS` unset) a whole layer runs only with `GO` set, since each is 40 to 85 minutes of suites; `--list` and `--smoke` always run. CI is unchanged: `tests.yml` still runs every suite in its shards, so the layers are a way to pick suites, not a new job.
 

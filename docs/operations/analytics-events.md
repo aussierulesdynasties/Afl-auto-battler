@@ -12,6 +12,7 @@ related:
   - architecture/api-reference.md
   - security/security.md
   - domain/features.md
+  - system-description.md
 ---
 # Analytics Events
 

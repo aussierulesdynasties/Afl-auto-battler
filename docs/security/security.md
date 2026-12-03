@@ -26,6 +26,7 @@ related:
   - security/authorization.md
   - operations/configuration.md
   - operations/analytics-events.md
+  - system-description.md
 ---
 # Security Mechanisms
 
