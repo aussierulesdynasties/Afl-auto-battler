@@ -112,9 +112,11 @@ Every switch went on for good in #1072 and #1074 (director 2026-11-06: "i dont w
 - 59 Banner text and music: he supplies originals (placeholders in `data/banners.json`, empty playlist).
 - 56 Public demo page: rights to real names and a licence register come first.
 - 32 Web build parity: saves carried between devices pending his answer.
+- 221 Asset fetch token (intake F-046; director 2026-12-04: "Later, make a TODO row"): he creates a fine-grained, read-only token for the asset pipeline repo as the EPIC_ASSETS_TOKEN secret; then the `|| secrets.MERGE_TOKEN` fallback comes out of the eight workflows that fetch assets (capture, fault-scan, ground-shots, nightly, run_on_github, tests, ui-review, web). Finish line: no workflow passes MERGE_TOKEN to the asset fetch.
 
 ## F. Later (1.x or after 1.0, unassigned)
 
+- 222 Generated vignette scripts (intake F-034): VignetteLooks.gd, VignetteInk.gd, VignetteFigures.gd and CoachCloseUp.gd are generated in the ard-asset-pipeline repo, so their missing doc comments and CoachCloseUp's wrong header (it names the figures_* sheets, not coach_hd_*) are fixed in its generators (add_hair_styles.py, add_ink.py, combine_sheets.py) and rebuilt. Finish line: the rebuilt files carry the comments and the right header.
 - 38 Live-3D vignette probe (low priority; Tripo ruck rig in Godot).
 - 43 More Tripo emblems (15,000 credits set aside; first slice done, none further assigned).
 - 44 State of Origin (not for 1.0; scope interview first).
