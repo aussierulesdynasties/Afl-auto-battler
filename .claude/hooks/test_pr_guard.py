@@ -176,31 +176,6 @@ class Guard(unittest.TestCase):
             os.chmod(os.path.join(d, "gh"), 0o755)
         return {"PATH": d + os.pathsep + os.environ["PATH"]}
 
-    def fake_gh(self):
-        """A gh on PATH that answers run 1 as a main push, run 2 as a PR run, and fails on others."""
-        return self.install_gh("bin", [("*/runs/1", "push main"), ("*/runs/2", "pull_request claude/x")])
-
-    def cancel(self, command=None, run_id=None):
-        if command is not None:
-            data = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": self.work}
-        else:
-            data = {"tool_name": "mcp__github__actions_run_trigger", "cwd": self.work, "tool_input": {
-                "method": "cancel_workflow_run", "owner": "o", "repo": "r", "run_id": run_id}}
-        return run("pretool", data, env=self.fake_gh())
-
-    def test_cancel_of_main_push_run_refused(self):
-        self.assertTrue(denied(self.cancel("gh run cancel 1")))
-        self.assertTrue(denied(self.cancel("gh api -X POST repos/o/r/actions/runs/1/force-cancel")))
-        self.assertTrue(denied(self.cancel(run_id=1)))
-        self.assertTrue(denied(self.cancel("gh run cancel 9")))  # unreadable: refused
-        self.assertFalse(denied(self.cancel("CANCEL_RUN_OK=1 gh run cancel 1")))
-
-    def test_cancel_of_pr_run_allowed(self):
-        self.assertFalse(denied(self.cancel("gh run cancel 2")))
-        self.assertIsNone(self.cancel(run_id=2))
-        self.assertIsNone(run("pretool", {"tool_name": "mcp__github__actions_run_trigger", "cwd": self.work,
-                                          "tool_input": {"method": "rerun_failed_jobs", "run_id": 1}}))
-
     def gh_for_workflow_pr(self, runs):
         return self.install_gh(f"bin_runs{runs}", [
             ("*/pulls/8", '{"head": {"sha": "abc"}, "labels": []}'),

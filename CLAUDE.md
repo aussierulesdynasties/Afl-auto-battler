@@ -24,9 +24,8 @@ any account. They win over anything older in this file, the Director Bible or a 
 6. **After merging main into a branch, check the diff** (`git diff origin/main...HEAD`) for fixes the merge
    dropped, before you push.
 7. **Find CI and GitHub problems yourself**: red checks, stuck runs, cancelled runs still holding runners.
-   Fix them without waiting to be asked. Force-cancel stuck or stale runs without asking.
-   "Hook wins (main excepted)" (2 Dec): runs on main are never cancelled; PR runs may still be
-   force-cancelled without asking.
+   Fix them without waiting to be asked. Force-cancel stuck, stale or duplicate runs without asking,
+   on main too (4 Dec: "remove the rule", which had kept runs on main from being cancelled).
 8. **Plain, short messages to Baggins.** No jargon, no engine terms, no bare PR numbers; say what each is.
    No personal or wellbeing comments.
 9. **Nothing may depend on one Claude account.** Anything recurring lives in the repo, for example the CI
