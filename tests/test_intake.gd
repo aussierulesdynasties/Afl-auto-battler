@@ -23,7 +23,8 @@ const PARTS := [
 	[
 		"_test_draft_class_data", "_test_projection_model", "_test_intake_draft_flow", "_test_list_cap_skip",
 		"_test_full_list_picks_said", "_test_room_for_every_pick", "_test_career_spots_match_draft",
-		"_test_spots_sheet_before_offseason_opens", "_test_draft_room_gate", "_test_draft_checks_the_cap",
+		"_test_spots_sheet_before_offseason_opens", "_test_draft_room_gate", "_test_draft_room_counts_ties",
+		"_test_draft_checks_the_cap",
 		"_test_draft_rules",
 	],
 	# 2: a career rolled through its off-season
@@ -449,6 +450,56 @@ func _test_draft_room_gate() -> void:
 	var left: Array = GameState.draft_list_spots()["picks"]
 	_check(left.size() == 1, "Trading away all but one pick leaves one (%s)" % str(left))
 	_check(GameState.draft_room_short() == 0, "One pick and three open spots: the rule is met")
+
+
+## Row 221 (director's playtest 2026-12-04, Forge club "the Sharks"): a list
+## with no rookies, two tied (academy or father-son) prospects joining it before
+## the draft and two picks. The gate counts the ties as holding spots, so it asks
+## for one delisting; the delisting must be allowed, because the list it leaves
+## (ties and picks in) is still at the minimum. Then the draft may start.
+func _test_draft_room_counts_ties() -> void:
+	_offseason_open()
+	var me: String = GameState.my_club
+	var cap := RookieList.senior_spots()
+	var ties := 0
+	for p in GameState.draftee_pool:
+		if str(p.get("tied_club", "")) == me:
+			p["tied_club"] = ""
+	for p in GameState.draftee_pool:
+		if ties < 2 and str(p.get("tied_club", "")) == "" and int(p.get("draft_year", 0)) == GameState.season_year \
+				and not GameState.drafted_draftees.has(str(p["id"])):
+			p["tied_club"] = me
+			ties += 1
+	# The Sharks' list had no rookies. One list: the season holds the same array.
+	GameState.my_list = GameState.my_list.filter(func(q): return not RookieList.is_rookie(q) and not GameState.retiring_now(q))
+	GameState.season.lists[me] = GameState.my_list
+	for p in GameState.my_list:
+		p["contract_years"] = 3
+	var n := 0
+	while RookieList.senior_count(GameState.my_list) < cap - 3 and n < 60:
+		var copy: Dictionary = (GameState.my_list[n % GameState.my_list.size()] as Dictionary).duplicate(true)
+		copy["id"] = "pad_tie_%d" % n
+		GameState.my_list.append(copy)
+		n += 1
+	while RookieList.senior_count(GameState.my_list) > cap - 3:
+		GameState.my_list.pop_back()
+	var other := str(GameDB.CLUB_ORDER[1]) if str(GameDB.CLUB_ORDER[1]) != me else str(GameDB.CLUB_ORDER[0])
+	var mine: Array = GameState.club_picks(me).filter(func(pk): return int(pk["year"]) == GameState.season_year)
+	for pk in mine.slice(2):
+		GameState.pick_owner["%d:%d:%s" % [int(pk["year"]), int(pk["round"]), str(pk.get("origin", me))]] = other
+	var s := GameState.draft_list_spots()
+	_check(ties == 2 and int(s["ties"]) == 2 and (s["picks"] as Array).size() == 2 and int(s["held"]) == cap - 1,
+			"(setup) two ties, two picks, the list one short of full when the draft opens (%s)" % str(s))
+	_check(GameState.draft_room_short() == 1, "The gate asks for one delisting (%d)" % GameState.draft_room_short())
+	_check(GameState.draft_room_line().contains("two picks"), "The line names the two picks held: %s" % GameState.draft_room_line())
+	var why := "nobody to delist"
+	for p in GameState.my_list.duplicate():
+		var r := GameState.release_player(str(p["id"]))
+		why = "" if bool(r["ok"]) else str(r["reason"])
+		break
+	_check(why == "", "The delisting the gate asks for is allowed (%s)" % why)
+	_check(GameState.draft_room_short() == 0 and GameState.draft_room_line() == "",
+			"The gate is met and the draft may start (%s)" % str(GameState.draft_list_spots()))
 
 
 ## In a career, the count the brief and the pre-draft sheet show matches the

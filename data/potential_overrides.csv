@@ -11,14 +11,14 @@ COL,Beau,McCreery,76,"Director 2026-12-01 (#2344 list, signed off): October 70 b
 HAW,Will,Day,82,Director 2026-10-14: will day should have 82 pot
 HAW,Jack,Ginnivan,75,Director 2026-10-14: ginnivan should have 75 pot
 STK,Nasiah,Wanganeen-Milera,90,Director 2026-10-14: wanganeen milera should have 90 pot
-GWS,Sam,Taylor,85,"Director 2026-12-01 (#2344 list, signed off): ""high"", replaces 80"
+GWS,Sam,Taylor,85,"Director 2026-12-04 (potential page): 85; before: Director 2026-12-01 (#2344 list, signed off): ""high"", replaces 80"
 GEE,Oliver,Dempsey,80,Director 2026-10-14: oliver dempsey should have 80 pot
 GEE,Sam,De Koning,70,Director 2026-10-14: sam de koning should have 70 pot
 GEE,Toby,Conway,70,Director 2026-10-14: toby conway should have 70 pot
 WBD,Cody,Weightman,77,Director 2026-10-14: cody weightman should be 77 pot
 WBD,Tim,English,72,"Director 2026-12-01 rule (#2344): POT below his rating is held at his rating; was 71"
-WBD,Marcus,Bontempelli,95,Director 2026-10-14: bontempelli should be 95 ovr 95 pot
-PAD,Connor,Rozee,83,Director 2026-10-14: rozee should be 83 pot
+WBD,Marcus,Bontempelli,95,Director 2026-12-04 (potential page): 95; before: Director 2026-10-14: bontempelli should be 95 ovr 95 pot
+PAD,Connor,Rozee,84,Director 2026-12-04 (potential page): 84; before: Director 2026-10-14: rozee should be 83 pot
 PAD,Miles,Bergman,78,Director 2026-10-14: bergman should be 78 pot
 PAD,Lachie,Jones,74,"Director 2026-12-01 (#2344 list, signed off): October 70 below his rating: held at his rating"
 SYD,Errol,Gulden,90,Director 2026-10-14: errol gulden should be 90 pot
@@ -29,10 +29,10 @@ GCS,Bodhi,Uwland,90,Director 2026-10-14: bohdi uwlands pot should be 90
 RIC,Sam,Lalor,91,Director 2026-10-14: Sam Lalor should be 91 pot
 RIC,Josh,Smillie,70,Director 2026-10-14: smileie should be 70 pot
 RIC,Josh,Gibcus,72,Director 2026-10-14: gibcus should be 72 pot
-ADE,Jordan,Dawson,91,Director 2026-10-14: jordan dawson should be 90 ovr 91 pot
+ADE,Jordan,Dawson,91,Director 2026-12-04 (potential page): 91; before: Director 2026-10-14: jordan dawson should be 90 ovr 91 pot
 ADE,Izak,Rankine,90,Director 2026-10-14: izak rankine 90 pot
 ADE,Alex,Neal-Bullen,71,"Director 2026-12-01 (#2344 list, signed off): October 70 below his rating: held at his rating"
-ADE,Jordon,Butts,70,Director 2026-10-14: butts should be 70/70
+ADE,Jordon,Butts,70,Director 2026-12-04 (potential page): 70; before: Director 2026-10-14: butts should be 70/70
 FRE,Shai,Bolton,85,Director 2026-10-14: shai bolton should be 85/85
 FRE,Patrick,Voss,82,Director 2026-10-14: patrick voss should be 79/82
 FRE,Hayden,Young,90,Director 2026-10-14: hayden young should be 90 pot
@@ -46,7 +46,7 @@ ESS,Isaac,Kako,80,Director 2026-10-14: isaac kako should be 80 pot
 ESS,Nic,Martin,80,Director 2026-10-14: nic martin should be 75/80
 BRL,Darcy,Wilmot,90,"Director 2026-12-01 (#2344 list, signed off): his number, replaces 88"
 BRL,Zac,Bailey,84,"Director 2026-12-01 (#2344 list, signed off): October 80 below his rating: held at his rating"
-BRL,Josh,Dunkley,85,Director 2026-10-14: josh dunkley should be 85/85
+BRL,Josh,Dunkley,85,Director 2026-12-04 (potential page): 85; before: Director 2026-10-14: josh dunkley should be 85/85
 BRL,Hugh,McCluggage,85,Director 2026-10-14: hugh mcluggage should be 85/85
 BRL,Jaspa,Fletcher,83,Director 2026-10-14: jaspa fletcher should be 83 pot
 BRL,Levi,Ashcroft,83,Director 2026-10-14: levi ashcroft should be 83 pot
@@ -56,4 +56,32 @@ CAR,Sam,Walsh,90,"Director 2026-12-01 (#2344 list, signed off): his number"
 MEL,Jacob,van Rooyen,86,"Director 2026-12-01 (#2344 list, signed off): ""86 at least"""
 MEL,Tom,Sparrow,83,"Director 2026-12-01 (#2344 list, signed off): his number"
 PAD,Mitch,Georgiades,86,"Director 2026-12-01 (#2344 list, signed off): ""high"""
-SYD,Tom,McCartin,85,"Director 2026-12-01 (#2344 list, signed off): ""high"""
+SYD,Tom,McCartin,85,"Director 2026-12-04 (potential page): 85; before: Director 2026-12-01 (#2344 list, signed off): ""high"""
+ADE,Darcy,Fogarty,81,Director 2026-12-04 (potential page): 81
+BRL,Harris,Andrews,90,Director 2026-12-04 (potential page): 90
+BRL,Oscar,Allen,75,Director 2026-12-04 (potential page): 75
+CAR,Harry,McKay,76,"Director 2026-12-04 (potential page): 75, below his rating 76: held at his rating"
+COL,Isaac,Quaynor,80,Director 2026-12-04 (potential page): 80
+ESS,Jordan,Ridley,80,Director 2026-12-04 (potential page): 80
+FRE,Andrew,Brayshaw,84,Director 2026-12-04 (potential page): 84
+FRE,Brennan,Cox,80,Director 2026-12-04 (potential page): 80
+FRE,Alex,Pearce,80,Director 2026-12-04 (potential page): 80
+FRE,Sean,Darcy,62,Director 2026-12-04 (potential page): 62
+COL,Darcy,Moore,70,Director 2026-12-04 (potential page): 70
+GCS,Sam,Collins,83,Director 2026-12-04 (potential page): 83
+GCS,Charlie,Ballard,77,Director 2026-12-04 (potential page): 77
+GWS,Kieren,Briggs,75,Director 2026-12-04 (potential page): 75
+GWS,Jake,Riccardi,70,Director 2026-12-04 (potential page): 70
+GWS,Jesse,Hogan,75,Director 2026-12-04 (potential page): 75
+HAW,Josh,Battle,82,Director 2026-12-04 (potential page): 82
+HAW,Lloyd,Meek,73,Director 2026-12-04 (potential page): 73
+HAW,Tom,Barrass,83,Director 2026-12-04 (potential page): 83
+MEL,Harry,Petty,75,Director 2026-12-04 (potential page): 75
+NTH,Nick,Larkey,84,Director 2026-12-04 (potential page): 84
+PAD,Esava,Ratugolea,79,Director 2026-12-04 (potential page): 79
+PAD,Brandon,Zerk-Thatcher,69,Director 2026-12-04 (potential page): 69
+STK,Callum,Wilkie,85,Director 2026-12-04 (potential page): 85
+STK,Jack,Silvagni,75,Director 2026-12-04 (potential page): 75
+STK,Dougal,Howard,71,Director 2026-12-04 (potential page): 71
+SYD,Charlie,Curnow,87,Director 2026-12-04 (potential page): 87
+WCE,Jake,Waterman,81,Director 2026-12-04 (potential page): 81
