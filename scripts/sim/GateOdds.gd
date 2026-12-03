@@ -8,7 +8,9 @@ extends RefCounted
 ## own (tests/run_matchup_tests.gd, _gate_odds). Nothing here says which
 ## option is better.
 
+## The label put in front of an option's gain line.
 const GAIN := "Gain: %s"
+## The label put in front of an option's cost line.
 const COST := "Consequence: %s"
 
 # The game plans (M1, director 2026-11-10: "Gain for this list today", the
@@ -22,23 +24,29 @@ const PLAN_GAIN := {
 	"contest": "we get a %s better chance at every contest",
 	"controlled": "%s fewer clangers from us\nTheir pressure bites %s less\nOur legs tire %s slower\nOur shots %s more accurate\nInto a High Press, %s of its extra pressure is gone\nA press gives their shots no help",
 }
+## Every cost a game plan carries, at its size, one template a plan.
 const PLAN_COST := {
 	"attacking": "%s more clangers from us\nOur legs tire %s faster\nTheir shots %s more accurate\nInto a High Press, %s more pressure on us, and our shots only %s more accurate",
 	"defensive": "our shots %s less accurate\nOur legs tire %s faster\n%s less pressure in our back third\nOur kicks gain %s less ground\nEach time they break it, that shot is %s more accurate",
 	"contest": "our kicks gain %s less ground\nTheir shots %s more accurate",
 	"controlled": "our kicks gain %s less ground\nToo slow to punish an Attack Corridor or Win Contest on the rebound",
 }
+## Added to a plan's gain line: the sizes for a list that suits the plan.
 const PLAN_SUITS := "\n(%s for a list that suits it)"
+## Balanced's gain line.
 const BALANCED_GAIN := "nothing for them to exploit\nNo consequence from a plan"
+## Balanced's cost line.
 const BALANCED_COST := "no edge from the plan at either end"
 
 # The pep talk (M3), for the quarter it is given.
+## What each quarter-time talk gives, at its size.
 const PEP_GAIN := {
 	"steady": "no extra wear on the legs\nNo frayed tempers",
 	"fire_up": "a %s better chance at every contest while we're behind\nNothing when level or in front",
 	"calm": "%s fewer clangers from us\nTheir pressure bites %s less\nOur legs tire %s slower",
 	"heat": "%s more pressure on their ball carriers\nOn top of a High Press, %s more",
 }
+## What each quarter-time talk costs, at its size.
 const PEP_COST := {
 	"steady": "no lift at the contest\nNo extra pressure",
 	"fire_up": "%s more clangers from us\nOur legs tire %s faster, behind or not",
@@ -47,31 +55,46 @@ const PEP_COST := {
 }
 
 # Who tags (the pre-bounce and break sheets).
+## What a tagger gives up of his own game, with its size.
 const TAG_GIVES := "%s of the tagger's own ball and contest work"
 # What the tag does to their man, in his touches a match (director, 2026-11-10).
+## Their man's touches, usual and tagged.
 const TAG_TOUCHES := "Usually %d touches. Tagged, about %d."
 # The Tag call at a break (director 2026-11-10, "Gain / Cost everywhere"):
 # labelled rows like every other break call, the size inside the line.
+## The Tag call's gain at a break: their man's usual touches and his touches with our tagger on him.
 const TAG_BREAK_GAIN := "%s usually gets %d touches\nWith %s on him, about %d"
+## The Tag call's cost when the tagger goes while a teammate is on the bench.
 const TAG_BENCH_COST := "%s goes while %s is on the bench\nHe gives up %s"
+## The Tag call's gain when we have no midfielder on the ground to send.
 const TAG_NOBODY_GAIN := "none: we have no midfielder on the ground to go to him"
+## The no-tag gain: nobody gives up his own game.
 const TAG_NONE_GAIN := "our midfielders play their own game\nNobody gives up %s"
+## The no-tag cost when there is no single man of theirs to name.
 const TAG_NONE_COST_ANY := "their midfielders get their usual touches"
 # The call when their midfielder is kicking a bag.
+## The gain of tagging their hot midfielder: his usual touches and his touches with our stopper on him.
 const TAG_HOT_GAIN := "%s usually gets %d touches\nWith %s on him, about %d, until we call it off"
+## The cost of a tag: what the tagger gives up of his own game.
 const TAG_HOT_COST := "%s gives up %s"
+## The gain of leaving their man untagged.
 const TAG_LEAVE_GAIN := "our midfielders play their own game"
+## The cost of leaving their man untagged: his usual touches.
 const TAG_LEAVE_COST := "%s gets his usual %d touches"
 ## The same call with a tag already on another of theirs: the man who goes is
 ## already giving up his own game, so moving him costs the hold he has now.
 const TAG_MOVE_COST := "the tag comes off %s, who goes back to the usual %d touches"
+## The gain of keeping the tag where it is when it is already on another of theirs.
 const TAG_STAY_GAIN := "%s stays on %s, who is held to about %d touches"
 
 # Skip to full time.
+## What Skip does, for a `q` of 1 or less (skip_line).
 const SKIP_FIRST := "Skip plays the match on the plan we took in. No tag, no talk. Nothing changed here is kept. Every call in the match takes 'no change'."
+## What Skip does, for a `q` above 1 (skip_line).
 const SKIP_LATER := "Skip plays the rest on last quarter's calls and talk. No sit-downs or speech. Nothing changed here is kept. In-match calls take 'no change'."
 
 # The in-match risk cards.
+## What each in-match risk call gives, at its size.
 const BURST_GAIN := {
 	"surge": "a %s better chance at every contest\nOur shots %s more accurate",
 	"hold": "%s fewer clangers from us\nTheir pressure bites %s less\nTheir shots %s less accurate",
@@ -79,6 +102,7 @@ const BURST_GAIN := {
 	"flood": "their shots %s less accurate",
 	"push": "our shots %s more accurate\nOur kicks gain %s more ground",
 }
+## What each in-match risk call costs, at its size.
 const BURST_COST := {
 	"surge": "their shots %s more accurate\nOur legs tire %s faster",
 	"hold": "our shots %s less accurate\nOur kicks gain %s less ground",
@@ -86,14 +110,21 @@ const BURST_COST := {
 	"flood": "our shots %s less accurate\nOur kicks gain %s less ground",
 	"push": "their shots %s more accurate",
 }
+## Added to a risk call's gain line: how many minutes it lasts.
 const FOR_MINUTES := "\nFor about %d minutes"
+## Added to a risk call's gain line when it lasts to the final siren.
 const TO_SIREN := "\nTo the final siren"
+## Added to a risk call's gain line when it lasts to the break.
 const TO_BREAK := "\nTo the break"
+## The gain line a risk card gives an option keyed "none" (MatchSim._sized).
 const NONE_GAIN := "no extra risk at either end"
+## The "none" cost line MatchSim passes for the card answering a run of their goals.
 const NONE_COST_RUN := "their run goes on at the current odds"
+## The "none" cost line MatchSim passes for the centre bounce card.
 const NONE_COST_BOUNCE := "no extra numbers behind the ball or ahead of it"
 
 
+## A share as a percentage, sign dropped (Conditioning.pct): "12%", "7.5%".
 static func pct(share: float) -> String:
 	return Conditioning.pct(absf(share))
 
@@ -103,10 +134,12 @@ static func about_pct(share: float) -> String:
 	return "%d%%" % roundi(absf(share) * 100.0)
 
 
+## `s` labelled as a gain line.
 static func gain(s: String) -> String:
 	return GAIN % s
 
 
+## `s` labelled as a cost line.
 static func cost(s: String) -> String:
 	return COST % s
 
@@ -119,6 +152,7 @@ static func tag_gives_pct() -> String:
 	return contest if contest == ball else "%s of the tagger's ball and %s" % [ball, contest]
 
 
+## What a tagger gives up, in words with its size.
 static func tag_gives() -> String:
 	return TAG_GIVES % tag_gives_pct()
 
@@ -130,10 +164,12 @@ static func usual_touches(target: Dictionary = {}) -> int:
 	return roundi(Roles.usual_touches(target))
 
 
+## Their man's touches with `tagger` on him at `legs`, as a whole number (Roles.tag_touches).
 static func tag_kept(tagger: Dictionary, legs: float, target: Dictionary = {}) -> int:
 	return roundi(Roles.tag_touches(tagger, legs, target))
 
 
+## Their man's usual and tagged touches in one line.
 static func tag_touches(tagger: Dictionary, legs: float, target: Dictionary = {}) -> String:
 	return TAG_TOUCHES % [usual_touches(target), tag_kept(tagger, legs, target)]
 
@@ -171,6 +207,7 @@ static func tag_break_texts(target: String, who: String, kept: int, usual: int, 
 	return [TAG_BREAK_GAIN % [target, usual, who, kept], gave]
 
 
+## What Skip does: SKIP_FIRST when `q` is 1 or less, SKIP_LATER otherwise.
 static func skip_line(q: int) -> String:
 	return SKIP_FIRST if q <= 1 else SKIP_LATER
 
@@ -185,6 +222,7 @@ static func burst_time(kind: String, minutes_left: int, last := true) -> String:
 	return FOR_MINUTES % mins
 
 
+## A risk call's gain and cost lines, unlabelled: [gain, cost], each sized from the sim's own constants, with how long it lasts added to the gain. ["", ""] for an unknown call.
 static func burst_lines(kind: String, minutes_left := -1, last := true) -> Array:
 	var t := burst_time(kind, minutes_left, last)
 	match kind:
@@ -207,6 +245,7 @@ static func burst_lines(kind: String, minutes_left := -1, last := true) -> Array
 	return ["", ""]
 
 
+## One value from a game plan's sim settings (MatchSim.PLANS), or `fallback` when it has none.
 static func _plan_v(plan: String, key: String, fallback := 1.0) -> float:
 	return float((MatchSim.PLANS.get(plan, {}) as Dictionary).get(key, fallback))
 
@@ -234,6 +273,7 @@ static func plan_shares(plan: String, up := 1.0, down := 1.0) -> Array:
 	return [[], []]
 
 
+## Each share in `shares` as a percentage.
 static func _pcts(shares: Array) -> Array:
 	return shares.map(func(x): return pct(float(x)))
 
@@ -300,17 +340,21 @@ static func pep_texts(key: String, contest := MatchSim.PEP_FIRE_CONTEST) -> Arra
 
 
 # Play through (M5): the ball shared out differently, not more of it.
+## What each play-through call gives, at its size.
 const FOCUS_GAIN := {
 	"focus_mid": "%s gets the ball %s more often through the midfield\nHe keeps getting it to about %d touches before it spreads\nAnyone else, about %d",
 	"focus_fwd": "%s gets the ball %s more often up forward\nHe takes %s more of the shots",
 	"focus_def": "%s gets %s more of the first use out of the back half",
 }
+## What each play-through call costs, at its size.
 const FOCUS_COST := {
 	"focus_mid": "our share of the ball doesn't grow\nThe rest of the midfield gets less of it\nHe runs %s further",
 	"focus_fwd": "our shots don't grow\nA better-placed forward shoots less often\nHe runs %s further",
 	"focus_def": "the ball out doesn't grow\nThe other backs get less first use\nHe runs %s further",
 }
+## The gain of playing through nobody.
 const FOCUS_NONE_GAIN := "the ball finds whoever is best placed"
+## The cost of playing through nobody.
 const FOCUS_NONE_COST := "nobody gets the extra ball"
 
 
@@ -330,12 +374,19 @@ static func focus_texts(slot: String, who: String) -> Array:
 
 
 # Defensive set-up (M6), sized for the men in the jobs.
+## The loose man's gain: how often he gets to their entries.
 const LOOSE_GAIN := "%s gets to about %s of their entries\nHe makes the mark harder when he does"
+## The loose man's cost: how often he leaves his own man, and how much more dangerous their shot is when he is late or loses.
 const LOOSE_COST := "%s leaves his man on about %s of entries\nWhen he is late or loses, their shot is up to %s more dangerous"
+## The minder's gain: how many fewer contests their loose man reaches.
 const COVER_GAIN := "%s reaches %s fewer contests with %s on him"
+## The minder's cost: how much less often he is a target inside 50.
 const COVER_COST := "%s is %s less often a target inside 50"
+## Man on man's gain.
 const MAN_GAIN := "every defender holds his man\nNo space opens behind a loose man"
+## Man on man's cost, with MAN_COST_SPARE added when they have a loose man.
 const MAN_COST := "nobody spare to cut off their entries%s"
+## Added to man on man's cost: their loose man plays free.
 const MAN_COST_SPARE := "\n%s plays free"
 
 
@@ -369,11 +420,17 @@ static func defence_texts(key: String, loose: Dictionary, minder: Dictionary, sp
 
 # The set shot (M7): the odds the card plays. One short line each, so three
 # choices and their six lines leave both men in the picture on a 360 px phone.
+## Going for goal: the goal and behind odds.
 const SHOT_GAIN := "%s goal, %s behind"
+## Going for goal: the odds it scores nothing.
 const SHOT_COST := "%s it scores nothing"
+## Passing to a teammate: the odds it reaches him, then his goal odds.
 const PASS_GAIN := "%s it reaches him, then %s goal"
+## Passing to a teammate: the odds it is cut off.
 const PASS_COST := "%s it is cut off, no shot"
+## Bombing it into the pack: the goal and behind odds.
 const BOMB_GAIN := "%s goal out of the pack, %s behind"
+## Bombing it into the pack: the odds the defence clears it.
 const BOMB_COST := "%s the defence clears it"
 
 

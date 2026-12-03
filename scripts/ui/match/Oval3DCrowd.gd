@@ -12,34 +12,55 @@ extends Node3D
 ## (Oval3DCrowdDress, oval3d_crowd_dress.gdshaderinc), each sitting and moving at his own pace;
 ## and it reacts to more than goals: a near miss, a big mark or tackle, the final siren (react).
 
+## The baked crowd bodies and their card atlas (Oval3DCrowdSet), fetched by tools/epic_assets.sh;
+## without it no crowd is drawn.
 const CROWD_SET := "res://assets/oval3d/crowd_set.res"
+## Rows of seats from the front of the stand to the back.
 const ROWS := 42
+## Metres between neighbours along a row.
 const SEAT := 0.55           # m between neighbours along a row
+## Seats between aisles; an aisle is two seats wide.
 const AISLE_EVERY := 28      # seats between aisles (an aisle is two seats wide)
+## The share of seats left empty when no crowd figure is given (fill's start).
 const EMPTY := 0.08          # share of seats left empty when no crowd figure is given
 ## How a ground fills (_taken): each seat's draw, from its height up the stand (FILL_HIGH from
 ## the front row to the back), the wing over the ends (FILL_WING), the home end over the away
 ## (FILL_HOME), its bay's own draw (FILL_BAY, FILL_BAY_TOP in the upper tier, so whole bays up
 ## there close), the members' reserve (FILL_MEMBERS) and each seat's own chance (FILL_SEAT).
 const FILL_HIGH := 1.0
+## How much more a wing seat draws than an end seat (_taken).
 const FILL_WING := 0.35
+## How much more the home end draws than the away end (_taken).
 const FILL_HOME := 0.08
+## How far a bay's own draw moves its seats, in the lower tiers (_taken).
 const FILL_BAY := 0.25
+## How far a bay's own draw moves its seats in the upper tier, so whole bays there close (_taken).
 const FILL_BAY_TOP := 0.8
+## How much more a seat in the members' reserve draws (_taken).
 const FILL_MEMBERS := 0.6
+## How far each seat's own chance moves it (_taken).
 const FILL_SEAT := 0.45
+## The share of supporters in neither club's colours in the general stands (_side_at).
 const NEUTRAL := 0.08        # share of supporters in neither club's colours (general stands)
+## Chunks round the ground, each split again into tiers or rows.
 const SECTORS := 96          # chunks round the ground (each also split front rows / back rows)
+## Tiers each sector is split into, low, middle and high, as a real ground's are.
 const SEAT_TIERS := 3        # a real ground's chunks: each sector also split low / middle / high
+## Metres from the camera: 3D people nearer, cards beyond (mix_d's start, the ruled mix).
 const MIX_D := 55.0          # m from the camera: 3D people nearer, cards beyond
+## Metres: the front row's step, level with the fence top.
 const BASE_Y := 1.2          # m: the front row's step, level with the fence top
 ## The bench: SEAT_H high, from SEAT_F to SEAT_B m back from the row's front edge; the
 ## supporter's origin PERSON_D m back; a card stands CARD_FWD m forward of it (a seated body's
 ## knees reach forward of its origin). Chosen on the 2c board (2026-11-17).
 const SEAT_H := 0.42
+## Metres from the row's front edge to the bench's front.
 const SEAT_F := 0.40
+## Metres from the row's front edge to the bench's back.
 const SEAT_B := 0.80
+## Metres from the row's front edge to the supporter's origin.
 const PERSON_D := 0.65
+## Metres a card stands forward of the supporter's origin.
 const CARD_FWD := 0.5
 
 ## The reactions (react): the cheer up out of the seat, both hands to the head, a fist pump.
@@ -55,10 +76,15 @@ const DESIGNS := {"plain": 0, "stripes": 1, "hoops": 2, "twohoops": 2, "lowhoops
 ## bay, up to AWAY_BASE + AWAY_END behind their goal, falling off over AWAY_SPREAD rad), with a few
 ## bays (AWAY_BAYS) of their own elsewhere.
 const SQUAD_W := 0.17
+## The share of the lowest seats the cheer squads take.
 const SQUAD_LOW := 0.07
+## The away supporters' share of a bay anywhere round the ground.
 const AWAY_BASE := 0.14
+## The extra away share behind the away goal.
 const AWAY_END := 0.5
+## How fast that extra falls off round the ground (rad).
 const AWAY_SPREAD := 0.55
+## The chance a bay is one of the away supporters' own.
 const AWAY_BAYS := 0.07
 ## A ground's members' reserve, as degrees round its own frame (0 the home end, 90 the far wing
 ## from the main camera... the field's +z), where most wear their own clothes. The MCC Members'
@@ -66,9 +92,12 @@ const AWAY_BAYS := 0.07
 const MEMBERS := {"mcg": [-168.0, -110.0]}
 ## Zones in the shaders' side number (side + 4 x zone).
 const ZONE_STAND := 0
+## A cheer squad seat.
 const ZONE_SQUAD := 1
+## A members' reserve seat.
 const ZONE_MEMBERS := 2
 
+## How many supporters were seated.
 var supporters := 0
 ## How many of each kind sit where (for the tests and the QA sheet): home, away, nobody's, and
 ## in the cheer squads and the members' reserve.
@@ -76,13 +105,18 @@ var census := {"home": 0, "away": 0, "neutral": 0, "squad": 0, "members": 0, "se
 ## The share of the seats taken, set before build (MatchAttendance.fill: the match's crowd over
 ## the ground's capacity).
 var fill := 1.0 - EMPTY
+## The last four reactions, each Vector4(when, side, kind, share).
 var _react: Array = []        # the last four reactions: Vector4(when, side, kind, share)
 ## m from the camera within which a supporter is a 3D person (Oval3DQuality's people_d; MIX_D,
 ## the ruled mix, at High). 0: every supporter a card, and no 3D people are built at all.
 var mix_d := MIX_D
+## Each body's 3D people material.
 var _people_mats: Array = []
+## The cards' material.
 var _card_mat: ShaderMaterial
+## Each body dressed (Oval3DCrowdDress), its parts in UV.y.
 var _meshes: Array = []      # each body dressed (Oval3DCrowdDress): its parts in UV.y
+## Each chunk of seats as its draws: {people: a batch per body, cards: one batch}.
 var _chunks: Array = []      # [{people: [MultiMeshInstance3D per body], cards: MultiMeshInstance3D}]
 
 
@@ -299,6 +333,8 @@ static func sitting_spot(tmpl: PackedVector3Array) -> Transform3D:
 	return Transform3D(Basis.looking_at(-front, Vector3.UP), origin)
 
 
+## Dresses each body and makes its 3D people material, then the cards' material, all in the two
+## clubs' colours and guernseys, with no reaction playing.
 func _materials(cs: Oval3DCrowdSet, home: Array, away: Array, home_g := {}, away_g := {}) -> void:
 	_meshes.clear()
 	var necks := PackedFloat32Array()
@@ -402,6 +438,7 @@ func on_event(ev: Dictionary, t: float) -> void:
 				react(HEAD, 1 - won, t, 0.3)
 
 
+## Hands the last four reactions (padded with ones long past) to every crowd material.
 func _push_react() -> void:
 	var v: Array = []
 	for r: Vector4 in _react:
@@ -412,6 +449,7 @@ func _push_react() -> void:
 		m.set_shader_parameter("react", PackedVector4Array(v))
 
 
+## Hands both clubs' two colours and their guernsey's base, pattern and design to material m.
 func _colours(m: ShaderMaterial, home: Array, away: Array, home_g := {}, away_g := {}) -> void:
 	m.set_shader_parameter("home_a", home[0])
 	m.set_shader_parameter("home_b", home[1])
@@ -427,6 +465,9 @@ func _colours(m: ShaderMaterial, home: Array, away: Array, home_g := {}, away_g 
 
 ## A supporter on each seat, row by row, evenly spaced round each row's ellipse, aisles and a few
 ## empty seats left. Each sector leans to one club (40-80% home); a few wear neither.
+## Note: "Each sector leans to one club (40-80% home)" is not what this does: each supporter's
+## side comes from _side_at (the cheer squads, the members, the away lean toward their end and
+## each bay's own lean) (F-038).
 func _seat(cs: Oval3DCrowdSet, a0: float, b0: float, pitch: float, rise: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
@@ -585,6 +626,7 @@ func _terrace(semi_a: float, semi_b: float, pitch: float, rise: float) -> void:
 	add_child(mi)
 
 
+## Adds quad q (four corners) to st as two triangles, with normal n and colour c.
 func _quad(st: SurfaceTool, q: Array, n: Vector3, c: Color) -> void:
 	for k in [0, 1, 2, 0, 2, 3]:
 		st.set_normal(n)

@@ -12,6 +12,8 @@ extends RefCounted
 ## keeps the winner-by-winner reveal. Presentation only: nothing here touches
 ## a vote.
 
+## Opens the season's awards night over host and returns it: the counts when the whole record was
+## kept, else the winner-by-winner reveal.
 static func open(host: Control) -> Control:
 	var aw: Dictionary = GameState.season_awards
 	var year := int(aw.get("year", GameState.season_year))
@@ -342,6 +344,7 @@ static func _figure(row: Dictionary, metric: String) -> String:
 	return "%d %s" % [int(row.get(metric, 0)), "goals" if metric == "goals" else "votes"]
 
 
+## A word-wrapped label of text in this colour and size.
 static func _words(text: String, colour: Color, font_size := 15, bold := false) -> Label:
 	var label := UiKit.lbl(text, font_size, colour, bold)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

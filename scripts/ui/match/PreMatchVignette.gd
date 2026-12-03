@@ -8,6 +8,7 @@ extends StoppageVignette
 ## warms up beyond the banner. Real clubs, colours and numbers; nothing about
 ## the match itself. Same drawing as the centre-bounce scene.
 
+## Sent once the run through the banner is over and the scene has gone black.
 signal done
 
 enum { WARM, HUDDLE, RUN }
@@ -16,12 +17,14 @@ enum { WARM, HUDDLE, RUN }
 ## his own side of it - nearest in first, nobody sprinting or cutting across, and in
 ## and still before they go (director: no bunching up right before the run).
 const GATHER_LAG := 0.4
+## The slowest and fastest jogging pace (m/s) into the huddle; each man's own falls between.
 const GATHER_PACE := Vector2(3.0, 3.6)
 ## Progress at which they gather in (set_progress): HubScene's PRE_MATCH_SECONDS gives
 ## the furthest man time to get there and the huddle a moment together.
 const HUDDLE_FROM := 0.2
 ## Through the banner: they run, the camera follows them through, then black.
 const RUN_TIME := 2.4
+## How far ahead of the camera's ground point (m) the banner stands.
 const BANNER_Y := 16.0
 ## Half the banner's width: a run-through is a great sheet of crepe paper, 18 m by 6.5 m.
 const BANNER_W := 9.0
@@ -31,34 +34,55 @@ const SQUAD := 23
 const HUDDLE_AT := Vector2(0.0, 5.5)
 ## The camera: low behind the warm-up, and where it follows them to, through the banner.
 const CAM_START := 6.5
+## Where the camera follows them to: 3.5 m past the banner.
 const CAM_THROUGH := BANNER_Y + 3.5
 
 ## The words under the scene, in the order they appear. Atmosphere only: none
 ## of them says anything about the match. A final opens with its own line.
 const WORDS_WARM := "Warming up"
+## The warm-up's words when the match is a final.
 const WORDS_FINALS := "Finals footy. Here we go."
+## The words while they gather in.
 const WORDS_HUDDLE := "Final instructions"
+## The words as they run through.
 const WORDS_RUN := "Through the banner"
 
+## The words in the bottom bar now.
 var copy := WORDS_WARM
+## The banner's words, lines split on newlines (banner_text).
 var banner := ""
 ## FL-008: the years of your premierships this career, newest first: one pennant
 ## each, hanging from the stand behind the banner (decoration: nothing reads them).
 var flags: Array = []
+## WARM, HUDDLE or RUN.
 var _phase := WARM
+## The phase before this one.
 var _prev := WARM
+## The _t when _go last changed the phase.
 var _since := 0.0          # time the phase began
+## The _t they were called in, or -1 before.
 var _huddle_since := -1.0  # when they began to gather in (-1: not yet)
+## Each of your men's place in the huddle (_huddle_slots).
 var _slots := []           # each of yours: his place in the huddle (Vector2, metres)
+## The last value set_progress was given.
 var _progress := 0.0
+## The _t the run ended and `done` was sent, or -1 before.
 var _left_at := -1.0       # when the scene went black, waiting for the match
+## The current scene when the run ended; once another is current, the scene fades out.
 var _scene_then: Node = null
+## Seconds from the start until the run, set by play_through (-1: off).
 var _auto := -1.0          # play_through: seconds until the run (-1: off)
+## How many of the tokens are yours, at most SQUAD.
 var _mine := 0             # how many of the tokens are yours (they come first)
+## The crowd's sound, made on first setup.
 var _crowd: CrowdSound = null   # the murmur and the run-through roar (presentation only)
+## Whether your side is the home side.
 var _home := true          # your side is at home: the bigger crowd is yours
+## Each of yours: [x, time] where he goes through the banner (_crossings), worked out once per run.
 var _cross_cache := []     # where and when each of yours goes through the banner
+## The _since the crossings were worked out for (-1: none).
 var _cross_key := -1.0     # the _since the crossings were worked out for (they don't move after it)
+## Each banner piece's tear time (_tear_times), column by column.
 var _tear_cache := PackedFloat64Array()   # when each banner piece rips (column-major), for those crossings
 
 
@@ -93,6 +117,7 @@ static func is_final(label: String) -> bool:
 	return label.contains("Final")
 
 
+## Sets the scene up for these two clubs: the words, the banner, the pennants, both squads (up to SQUAD each, yours first), the weather, the huddle places, the crowd and the grade.
 func setup_prematch(my_code: String, opp_code: String, my_ground: Array, opp_ground: Array,
 		heading: String, final := false, banner_ctx := {}) -> void:
 	title = heading
@@ -165,6 +190,7 @@ static func banner_text(my_code: String, opp_code: String, heading: String, ctx 
 
 
 ## How far the preparation has got, 0..1: a third of the way, they gather in.
+## Note: "a third of the way" is not what this does: they gather in at HUDDLE_FROM, 0.2 (F-038).
 func set_progress(f: float) -> void:
 	_progress = f
 	if _phase == WARM and f >= HUDDLE_FROM:
@@ -183,10 +209,12 @@ func run_out() -> void:
 		_go(RUN, WORDS_RUN)
 
 
+## The phase's name: "warm", "huddle" or "run".
 func phase() -> String:
 	return ["warm", "huddle", "run"][_phase]
 
 
+## Moves to phase `p` with `words` in the bar; the run starts the crowd's roar.
 func _go(p: int, words: String) -> void:
 	_prev = _phase
 	_phase = p
@@ -198,6 +226,7 @@ func _go(p: int, words: String) -> void:
 	copy = words
 
 
+## Moves the clock on, runs the timed play-through, sends `done` when the run is over, then fades out once the match screen is in (at once with Reduced motion).
 func _process(delta: float) -> void:
 	_t += delta
 	if _auto > 0.0 and _phase != RUN:
@@ -222,6 +251,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Takes every tap; during a timed play-through a tap starts the run.
 func _gui_input(event: InputEvent) -> void:
 	accept_event()     # nothing under the scene takes a tap while it plays
 	var tap := (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) \
@@ -234,6 +264,7 @@ func _gui_input(event: InputEvent) -> void:
 # Where everyone is. Your side in front of the camera, backs to us; theirs
 # beyond the banner. World: x across, y away from the camera, metres.
 # ---------------------------------------------------------------------------
+## Where token `t` (number `i` on its side) stands in phase `p`: theirs shuttling at the far end, yours on the run or else before it (_mine_at).
 func _at(t: Dictionary, i: int, p: int) -> Vector2:
 	if not bool(t["mine"]):
 		# Theirs: short shuttles up the far end, the whole time, in five lines.
@@ -267,10 +298,12 @@ func _warm_at(i: int, at: float) -> Vector2:
 	return spot
 
 
+## Man `i`'s warm-up spot: five across, a line every 2.4 m.
 static func _warm_home(i: int) -> Vector2:
 	return Vector2(((i % 5) - 2) * 2.8, 2.5 + (i / 5) * 2.4)
 
 
+## Man `i`'s place in the huddle, or the huddle's middle when he has none.
 func _slot(i: int) -> Vector2:
 	return _slots[i] if i < _slots.size() else HUDDLE_AT
 
@@ -325,6 +358,7 @@ func _huddle_slots() -> Array:
 ## its width and fanning out beyond it.
 const RUN_SPAN := 1.6
 
+## Note: its doc sits above RUN_SPAN, the seconds each runner takes along his path (F-035).
 func _run_path(t: Dictionary, i: int) -> Array:
 	var from := _mine_at(t, i, _since)
 	var through := Vector2(from.x * 1.5, BANNER_Y)
@@ -333,11 +367,13 @@ func _run_path(t: Dictionary, i: int) -> Array:
 	return [from, through, out, maxf(0.0, behind) + float((i * 37) % 10) * 0.012]
 
 
+## The point at `t` (0 to 1) along the curve from `a` through `b` to `c`.
 static func _bezier(a: Vector2, b: Vector2, c: Vector2, t: float) -> Vector2:
 	var u := 1.0 - t
 	return a * u * u + b * 2.0 * u * t + c * t * t
 
 
+## Where token `t` (number `i` on its side) is in the current phase.
 func _pos_i(t: Dictionary, i: int) -> Vector2:
 	return _at(t, i, _phase)
 
@@ -358,6 +394,7 @@ func _drilling(t: Dictionary) -> bool:
 	return _phase == HUDDLE and not g.is_empty() and _t < float(g[0])
 
 
+## Whether a man is drawn moving: always theirs; yours except in the huddle, where only those still jogging in move.
 func _moving(t: Dictionary) -> bool:
 	return not bool(t["mine"]) or _phase != HUDDLE or _gathering(t)
 
@@ -421,6 +458,7 @@ func _frame(t: Dictionary, lift: float, at := Vector2.ZERO, back := false) -> Ar
 	return super(t, lift, at, back)
 
 
+## Nobody is lifted off the ground in this scene.
 func _lift(_t_: Dictionary) -> float:
 	return 0.0
 
@@ -453,6 +491,7 @@ func _look_at(t: Dictionary) -> Vector2:
 	return Vector2(0.0, 60.0)
 
 
+## Sets the camera for this frame: low behind the warm-up, then following them through the banner on the run (comments in the body).
 func _set_camera() -> void:
 	# Low, just behind the last line of the warm-up, zooming in a little on the huddle -
 	# the lens only, so nothing bends. Then, as they run, a steadicam goes with them:
@@ -489,10 +528,12 @@ func _set_camera() -> void:
 ## running across the shot. Oval coordinates to the scene's.
 const BOUNDARY_AT := 72.0
 
+## Note: its doc sits above BOUNDARY_AT (F-035).
 func _ground_to_scene() -> Transform2D:
 	return Transform2D(Vector2(0, 1), Vector2(-1, 0), Vector2(0, BOUNDARY_AT - VignetteGround.A))
 
 
+## Draws the frame: works out the crossings once a run starts, then the ground, the pennants, the men far to near with the banner in its place among them, the weather and (without a grade overlay) the bars and words.
 func _draw() -> void:
 	if _phase != RUN:
 		_cross_cache = []
@@ -534,12 +575,19 @@ func _draw() -> void:
 ## left and right. They hang from a wire across the stand. High enough on the upper tier that the run doesn't hide their tips
 ## behind the banner (half a pennant is worse than none).
 const PENNANTS := 6
+## A pennant's length.
 const PENNANT_LEN := 9.0              # metres: about 42 px on a phone
+## The gap between pennants, centre to centre, in pennant widths.
 const PENNANT_GAP := 1.5              # pennant widths, centre to centre
+## How far from the camera's ground point (m) the pennants hang.
 const PENNANT_AT := 116.0             # on the upper tier, behind the fence and the lower tier
+## The wire's height (m).
 const PENNANT_TOP := 25.0
+## The wire's colour.
 const WIRE := Color(0.36, 0.36, 0.38)
+## How far the last third of each pennant bends aside.
 const PENNANT_DROOP := 8.0            # degrees: the last third of each, bent aside
+## The band's depth, as a share of the pennant's length.
 const PENNANT_BAND := 0.15
 ## Roughly the value of the stand behind them: a colour within 0.15 of it vanishes.
 const STAND_VALUE := 0.1
@@ -564,6 +612,7 @@ func pennant_lean() -> float:
 	return -1.0 if stream.x > 0.0 else 1.0
 
 
+## Draws the wire and one pennant per flag, as the doc above PENNANTS says: your colours (white for the band when the two are too close), swinging in the wind.
 func _draw_pennants() -> void:
 	if flags.is_empty():
 		return
@@ -612,6 +661,7 @@ func _draw_pennants() -> void:
 				at + Vector2(-bw, bl).rotated(sway)]), band)
 
 
+## How far apart two colours are (the length of their RGB difference).
 static func _colour_gap(a: Color, b: Color) -> float:
 	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
 
@@ -624,12 +674,17 @@ static func _colour_gap(a: Color, b: Color) -> float:
 ## carried on by him, flutters down and lies on the turf. What nobody touches stays
 ## hanging from the poles.
 const BANNER_COLS := 36
+## The banner's pieces down.
 const BANNER_ROWS := 14
+## The banner's bottom edge, metres up.
 const BANNER_LOW := 0.5            # metres: the bottom edge
+## The banner's top edge, metres up.
 const BANNER_TOP := 7.0
+## The viewport the banner's face is painted in, made once.
 var _face: SubViewport = null
 
 
+## Draws the poles and the banner, each piece hanging or torn (_piece), the face laid over it; nothing once the camera is through.
 func _draw_banner() -> void:
 	if BANNER_Y + _cam_d < 1.0:
 		return               # the camera has gone through it
@@ -751,6 +806,7 @@ func _piece(x: float, h: float, cw: float, ch: float, age: float, seed: int) -> 
 ## fit, the crinkle of crepe paper.
 const FACE := Vector2i(1024, 370)
 
+## Note: its doc sits above FACE (F-035).
 func _banner_face() -> Texture2D:
 	if _face == null:
 		_face = SubViewport.new()
@@ -764,6 +820,7 @@ func _banner_face() -> Texture2D:
 	return _face.get_texture()
 
 
+## Paints the face in `c`: your first colour, bands of the second, faint creases and the words, centred and as big as they fit.
 func _paint_face(c: Control) -> void:
 	var cols: Array = _colours[0]
 	var main: Color = cols[0] if not cols.is_empty() else Color(0.3, 0.3, 0.32)

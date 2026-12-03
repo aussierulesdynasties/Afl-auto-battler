@@ -341,3 +341,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Moved from the row 2026-12-02 (done history): The 16 grounds added to data/grounds.json (37 in all; 13 of 16 sizes found, the WACA before 2002, Bruce Stadium and Riverway take the default size).
 - T3.R9: Moved from the row 2026-12-02 (done history): Hub done (story card text to body size, opponent lines in TEXT under their club's bar; `tools/visual/capture_sweep.gd`). Match view done, with its centrepiece pass (crowd in the stand, lit turf, shaded discs, light edge on dark kits, oval text at the 13 px floor, bigger PC score).
 - 128: Moved from the row 2026-12-02 (done history): T7.R84 and T8.Q20 (the same weekly sim loop) are merged.
+- 217: Merged #2480: Match speed: a tagger's hold kept for the match, loose-man sorts score once (row 217).

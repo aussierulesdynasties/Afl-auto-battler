@@ -17,7 +17,9 @@ extends RefCounted
 ##   GameState.club_phase), in football words. One rule: a "Rebuilding" club
 ##   really does guard its kids in trades.
 
+## Seasons ahead the forecast looks by default.
 const FORECAST_YEARS := 3
+## A club phase's word: Contender, Wildcard or Rebuilding.
 const CATEGORY := {"contending": "Contender", "building": "Wildcard", "rebuilding": "Rebuilding"}
 
 

@@ -14,8 +14,11 @@ extends RefCounted
 ## seen in; with no slot given, every function here answers for a night game, exactly as
 ## before there were day games.
 
+## The wet weather word (MatchSim.weather).
 const WET := "wet"
+## The windy weather word.
 const WINDY := "windy"
+## The hot weather word.
 const HOT := "hot"
 
 
@@ -23,6 +26,7 @@ const HOT := "hot"
 const DAY_TURF := Color(1.42, 1.3, 1.22)
 ## Dry straw: what a hot day's turf leans to under lights, and by day.
 const STRAW_NIGHT := Color(0.46, 0.46, 0.22)
+## The straw a hot day's turf leans to by day.
 const STRAW_DAY := Color(0.62, 0.6, 0.34)
 
 
@@ -170,15 +174,22 @@ static func flag_stream(cam: VignetteGround.Cam, p: Vector2, h: float, world: Ve
 ## perspective), brightest in the middle and fading to nothing at its edge: no streaks and
 ## no edge, so it never reads as a beam, an object or a hole. Drawn with the ground, under
 ## the players.
+## Note: the lines above describe draw_sheen(), not only this colour (F-035).
 const GLARE := Color(0.84, 0.9, 1.0)
+## The pool's strength at its middle.
 const GLARE_ALPHA := 0.14
 ## How far from the camera toward the tower the pool lies (0 at the camera, 1 at the
 ## boundary), and its size: across the line of sight a share of that distance, and
 ## longer along it.
 const GLARE_AT := 0.35
+## The pool's half width across the line of sight, as a share of the distance to the boundary (held to 5 to 16 m).
 const GLARE_ACROSS := 0.2
+## The pool's length along the line of sight, as a multiple of its width across.
 const GLARE_ALONG := 1.5
 
+## Draws the wet turf's glare pools, one for each tower in front of the camera and within about its view, on
+## the way to the boundary at an oval of half axes a_axis by l_axis. A tower closer than 8 m to its boundary
+## point, or a pool partly behind the camera, is skipped. Every pool is drawn in one triangle batch.
 static func draw_sheen(ci: CanvasItem, cam: VignetteGround.Cam, towers: Array, a_axis: float, l_axis: float) -> void:
 	var to_oval := cam.to_scene.affine_inverse()
 	var eye: Vector2 = to_oval * cam.pos
@@ -276,6 +287,7 @@ static func draw_flag(ci: CanvasItem, foot: Vector2, pole_h: float, w: float, h:
 	ci.draw_polyline(outline, Color(0, 0, 0, 0.35), 1.0, true)      # a soft edge, not stair-steps
 
 
+## Fills the band between two lines of points a (one edge) and b (the other) in colour.
 static func _strip(ci: CanvasItem, a: Array, b: Array, colour: Color) -> void:
 	var poly := PackedVector2Array()
 	for p in a:

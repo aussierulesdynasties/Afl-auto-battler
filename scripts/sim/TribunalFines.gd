@@ -15,8 +15,11 @@ extends RefCounted
 ## Kept on the player as `tribunal_fines`: {"<year>": {"n": fines, "total": dollars}}.
 ## A save from before this has no key, and reads as no fines.
 
+## The fines for his first, second and third-on fine of a season, in 2025 dollars.
 const SCALE := [1000, 1875, 3125]
+## The season SCALE is in; earlier seasons scale it by the salary cap.
 const SCALE_YEAR := 2025
+## The player key the fines are kept under.
 const KEY := "tribunal_fines"
 
 
@@ -70,14 +73,17 @@ static func refund(p: Dictionary, year: int, amount: int) -> void:
 		p[KEY] = book
 
 
+## His fines in dollars in year.
 static func season_total(p: Dictionary, year: int) -> int:
 	return int((p.get(KEY, {}) as Dictionary).get(str(year), {}).get("total", 0))
 
 
+## His number of fines in year.
 static func count(p: Dictionary, year: int) -> int:
 	return int((p.get(KEY, {}) as Dictionary).get(str(year), {}).get("n", 0))
 
 
+## His fines in dollars over his career.
 static func career_total(p: Dictionary) -> int:
 	var t := 0
 	for y in p.get(KEY, {}):
@@ -85,6 +91,7 @@ static func career_total(p: Dictionary) -> int:
 	return t
 
 
+## His number of fines over his career.
 static func career_count(p: Dictionary) -> int:
 	var t := 0
 	for y in p.get(KEY, {}):

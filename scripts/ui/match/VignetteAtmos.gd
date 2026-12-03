@@ -35,6 +35,7 @@ static func air(weather: String) -> Dictionary:
 			"shaft": 0.035, "motes": 26, "mote": Color(0.95, 0.95, 1.0), "fall": 0.22}
 
 
+## A soft white radial glow, 128 px square, made once and kept.
 static func _soft_tex() -> GradientTexture2D:
 	if _soft == null:
 		var g := Gradient.new()
@@ -50,6 +51,7 @@ static func _soft_tex() -> GradientTexture2D:
 	return _soft
 
 
+## A radial darkening, clear in the middle and black at the edges, 128 px square, made once and kept.
 static func _edge_tex() -> GradientTexture2D:
 	if _edge == null:
 		var g := Gradient.new()
@@ -132,6 +134,8 @@ static func _sheen(ci: CanvasItem, cam: VignetteGround.Cam, _ha: float) -> void:
 		n += 1
 
 
+## Draws each light tower's glow, and a shaft of light down onto the oval when the centre is in view.
+## Gives each drawn tower's screen point and glow radius as a Vector3; towers behind the camera are skipped.
 static func _lights(ci: CanvasItem, cam: VignetteGround.Cam, a: Dictionary) -> Array:
 	var out := []
 	var tex := _soft_tex()

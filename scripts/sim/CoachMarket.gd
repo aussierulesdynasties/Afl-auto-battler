@@ -30,30 +30,47 @@ extends RefCounted
 ## Determinism: every roll is seeded from the career seed, the year and
 ## what is being decided, so reloading never rerolls an offseason.
 
+## Each job's level for promotions and moves: senior coach 4, senior assistant 3, the line coaches 2, development 1.
 const LEVEL := {"SC": 4, "SA": 3, "MID": 2, "FWD": 2, "DEF": 2, "DEV": 1}
 ## Vacancies are filled top-down, so a promotion's vacancy is filled after it.
 const FILL_ORDER := ["SC", "SA", "MID", "FWD", "DEF", "DEV"]
 
+## Seasons a coach must hold his role before an ordinary step up (a senior assistant stepping up at his own club needs it too).
 const MIN_TENURE := 2               # seasons in a role before an ordinary promotion
+## Seasons after a flag that a premiership coach cannot be sacked.
 const PREMIER_PROTECTION := 3      # seasons a premiership coach cannot be sacked
+## Seasons before a coach sacked or let go by a club will go back there.
 const SACKED_CLUB_COOLDOWN := 5    # seasons before a sacked coach returns to that club
+## For this many seasons after a sacking, a senior coach's hiring score for a senior job drops by 0.06.
 const SACKED_SC_PENALTY_YEARS := 3
+## Seasons out of work before a coach leaves the game.
 const UNEMPLOYED_YEARS := 4        # then an unemployed coach leaves the game
+## The most of your assistants rival clubs may take in one offseason.
 const MAX_POACHED_FROM_YOU := 2
 ## A well-regarded assistant (poaching and news use this reputation bar).
 const ASSISTANT_KEEP_REP := 60
+## The age a coach may start to retire: the yearly chance is 12% for each year from this age on.
 const RETIRE_FROM := 64
+## The age every coach has retired by.
 const RETIRE_BY := 70
+## A top-up is skipped while the available and away pool holds at least this many (or the target, if lower) and is within 6 of the target.
 const POOL_MIN := 34               # available + away coaches kept in the market
+## The pool a top-up fills to, plus 8 in the year before a new club enters, less the former players in the pathways.
 const POOL_TOP := 40
+## The lowest a top-up's target may fall once former players in the pathways are taken off it.
 const POOL_FLOOR := 20             # generated top-up never lets the pool fall below this
+## The most coaching news lines one offseason returns.
 const NEWS_CAP := 8
 
 ## Hiring score weights (sum 1.0 before penalties).
 const W_FIT := 0.45
+## The hiring score's weight on reputation.
 const W_REP := 0.25
+## The hiring score's weight on experience.
 const W_EXP := 0.10
+## The hiring score's weight on his path to the job.
 const W_PATH := 0.10
+## The hiring score's weight on his link to the club.
 const W_LINK := 0.05
 ## What changing a coach costs a club, on the hiring-score scale: an expiring
 ## coach is renewed unless a candidate beats him by more than this.
@@ -63,18 +80,23 @@ const PLAYED_LINK := 0.5
 ## Former-player coaches worth keeping in the archive: coached this long, or
 ## played this many games, or this many for your club.
 const EX_PLAYER_ARCHIVE_SEASONS := 3
+## The games played that keep a former-player coach in the archive (see the comment above EX_PLAYER_ARCHIVE_SEASONS).
 const EX_PLAYER_ARCHIVE_GAMES := 200
+## The games for your club that keep a former-player coach in the archive (see the comment above EX_PLAYER_ARCHIVE_SEASONS).
 const MY_PLAYER_GAMES := 100
 
 ## Skill scale and the population's anchor.
 const SKILL_MIN := 55
+## The highest a coach's skill can go.
 const SKILL_MAX := 92
+## The average skill the population is nudged back toward, at most one point a season.
 const ANCHOR_MEAN := 70.0
 
 
 # ---------------------------------------------------------------------------
 # Move rules
 # ---------------------------------------------------------------------------
+## A job's level from LEVEL, 0 for an unknown job.
 static func level(job: String) -> int:
 	return int(LEVEL.get(job, 0))
 
@@ -90,6 +112,7 @@ static func move_kind(from_job: String, to_job: String) -> String:
 	return "demotion"
 
 
+## Seasons he has held his current role, counting `year` (a missing start date counts as one).
 static func tenure(c: Dictionary, year: int) -> int:
 	return year - int(c.get("since", year)) + 1
 
@@ -236,6 +259,7 @@ static func _beats(sa: float, a: Dictionary, sb: float, b: Dictionary) -> bool:
 	return b.is_empty() or str(a.get("cid", "")) < str(b.get("cid", ""))
 
 
+## A seeded roll from 0 to 1 for `key`: the same key always gives the same roll.
 static func _roll(seed: int, key: String) -> float:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d|%s" % [seed, key])
@@ -279,10 +303,12 @@ static func ensure_fields(c: Dictionary, year: int) -> void:
 		c["unemployed_since"] = year
 
 
+## His age in `year` (45 when no birth year is on the record).
 static func age(c: Dictionary, year: int) -> int:
 	return year - int(c.get("born", year - 45))
 
 
+## Ends his open stint (the one with no end year) at `year`.
 static func _close_stint(c: Dictionary, year: int) -> void:
 	for s in c.get("stints", []):
 		if int(s[3]) == 0:
@@ -298,6 +324,7 @@ static func _not_renewed(c: Dictionary, club: String, year: int) -> void:
 	(c["not_renewed_by"] as Dictionary)[club] = year
 
 
+## Takes him out of his job: closes the stint, clears club, job and contract, sets his status and starts his time out of work from next season.
 static func _leave_job(c: Dictionary, year: int, status := "free") -> void:
 	_close_stint(c, year)
 	c["status"] = status
@@ -310,9 +337,11 @@ static func _leave_job(c: Dictionary, year: int, status := "free") -> void:
 ## The reputation a settled coach needs before a step up to `job` (below
 ## senior coach) appeals: KEEN_BASE + KEEN_PER_LEVEL a level.
 const KEEN_BASE := 30
+## The extra reputation the keen bar asks for each job level (see the comment above KEEN_BASE).
 const KEEN_PER_LEVEL := 10
 
 
+## The reputation a settled coach needs before a step up to `job` appeals.
 static func keen_bar(job: String) -> int:
 	return KEEN_BASE + KEEN_PER_LEVEL * level(job)
 
@@ -323,6 +352,7 @@ static func keen_bar(job: String) -> int:
 const REP_LONG_TERM := 70
 
 
+## A new contract's length in seasons (see the comment above REP_LONG_TERM): at most four for a senior coach, three for an assistant.
 static func term_years(c: Dictionary, job: String, met := false) -> int:
 	var years := 2
 	if met:
@@ -382,7 +412,9 @@ const PROMISE_SEASONS := 2
 ## Each promise a club has broken him takes this off the weight any later
 ## offer from that club carries.
 const BROKEN_TRUST := 0.15
+## What each season with you adds to the chance he stays.
 const STAY_LOYALTY_PER_YEAR := 0.03
+## The most his seasons with you can add to the chance he stays.
 const STAY_LOYALTY_MAX := 0.10
 
 
@@ -391,6 +423,7 @@ const STAY_LOYALTY_MAX := 0.10
 const STAY_WIN := {"met": 0.10, "finals": 0.05, "flag": 0.15}
 
 
+## The chance he stays when a rival comes: the base for your offer against the rival job's level, plus his years with you and your season, less BROKEN_TRUST for each promise this club broke him, held between 0 and 0.95.
 static func stay_chance(c: Dictionary, offer: String, rival_job: String, year: int, result := {}) -> float:
 	var by: Dictionary = STAY_CHANCE.get(offer, {})
 	var p := float(by.get(level(rival_job), 0.0))
@@ -413,11 +446,13 @@ static func make_promise(c: Dictionary, year: int) -> void:
 	c["promise"] = {"club": str(c.get("club", "")), "job": "SA", "by": year + PROMISE_SEASONS}
 
 
+## Whether he holds a promise from `club`.
 static func holds_promise(c: Dictionary, club: String) -> bool:
 	var pr: Dictionary = c.get("promise", {})
 	return not pr.is_empty() and str(pr.get("club", "")) == club
 
 
+## Clears his promise and counts one more broken promise against the club that made it.
 static func break_promise(c: Dictionary) -> void:
 	var club := str((c.get("promise", {}) as Dictionary).get("club", ""))
 	c.erase("promise")
@@ -460,6 +495,7 @@ static func ai_counter(c: Dictionary, rival_job: String, year: int, result: Dict
 const STAY_BAR := 0.5
 
 
+## Whether he stays: stay_chance at least STAY_BAR. `_seed` is not used.
 static func stays(c: Dictionary, offer: String, rival_job: String, year: int, _seed: int, result := {}) -> bool:
 	return stay_chance(c, offer, rival_job, year, result) >= STAY_BAR
 
@@ -838,12 +874,14 @@ static func _block(coaches: Dictionary, club: String, job: String) -> void:
 			"club": club, "job": job, "skills": {}, "stints": []}
 
 
+## Removes every placeholder record _block added.
 static func _unblock(coaches: Dictionary) -> void:
 	for cid in coaches.keys():
 		if str(cid).begins_with("__block_"):
 			coaches.erase(cid)
 
 
+## Whether `vacancies` already holds a vacancy for `job`.
 static func _has_pending(vacancies: Array, job: String) -> bool:
 	for v in vacancies:
 		if str(v["job"]) == job:
@@ -967,6 +1005,7 @@ static func _prune(coaches: Dictionary, archive: Dictionary, year: int, my_club:
 		coaches.erase(cid)
 
 
+## Whether a departing coach is worth keeping in the archive: a former senior coach, a seeded coach, anyone who coached your club, a former player past the archive bars, or eight seasons coaching.
 static func _notable(c: Dictionary, my_club: String) -> bool:
 	if bool(c.get("former_sc", false)) or str(c.get("origin", "")) == "seed":
 		return true
@@ -1058,6 +1097,7 @@ static func _generate(coaches: Dictionary, year: int, seed: int, log: Dictionary
 	return c
 
 
+## A seeded made-up name for a generated coach: a coach first name and a fictional last name.
 static func _gen_name(cid: String, seed: int) -> String:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("name|%d|%s" % [seed, cid])
@@ -1066,6 +1106,7 @@ static func _gen_name(cid: String, seed: int) -> String:
 	return "%s %s" % [first, last]
 
 
+## His name as the game shows it.
 static func _name(c: Dictionary) -> String:
 	return GameDB.player_display_name(c)
 
@@ -1077,10 +1118,12 @@ static func _broken_line(c: Dictionary) -> String:
 			_name(c), int(pr.get("by", 0))]
 
 
+## A job in lower-case words for the news ("senior coach", "forwards coach").
 static func _job_word(job: String) -> String:
 	return str(Coaches.JOB_LABEL.get(job, job)).to_lower() + ("" if job == "SC" or job == "SA" else " coach")
 
 
+## The same words as _job_word.
 static func _job_phrase(job: String) -> String:
 	return _job_word(job)
 
@@ -1192,6 +1235,7 @@ static func auto_fill(coaches: Dictionary, my_club: String, job: String, year: i
 ## Release one of your assistants (offseason only): he joins the market.
 ## Your assistant at the end of his term, in his own words: how long he will
 ## sign for. {"key", "years", "text"}.
+## Note: the first line above belongs to release below; this function's own comment starts at its second line (F-032).
 static func assistant_stance(c: Dictionary, year: int) -> Dictionary:
 	if age(c, year + 1) >= RETIRE_FROM - 2:
 		return {"key": "winding", "years": 1, "text": "Near the end of his career: he will sign for one more season."}
@@ -1206,6 +1250,7 @@ static func resign(c: Dictionary, year: int) -> void:
 	c["contract_to"] = year + int(assistant_stance(c, year)["years"])
 
 
+## Releases one of your assistants (see the first line of the comment above assistant_stance): his old club is marked as having let him go and he leaves the job. Returns the job he held.
 static func release(coaches: Dictionary, cid: String, year: int) -> String:
 	var c: Dictionary = coaches[cid]
 	var job := str(c.get("job", ""))

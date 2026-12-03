@@ -6,10 +6,14 @@ extends Control
 ## listed player, how the read has moved since he went on. Facts only: no
 ## order of preference beyond the recruiters' own ranking.
 
+## The page's column, rebuilt by _build.
 var _root: VBoxContainer
+## Whether the page was last built wide.
 var _built_wide := false
 
 
+## Builds the screen over the club's backdrop and rebuilds it when the width crosses the wide
+## line; with no club it goes to the main menu.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.my_club == "":
@@ -28,10 +32,13 @@ func _ready() -> void:
 	_build()
 
 
+## True from a 760 px width.
 func _wide() -> bool:
 	return UiKit.view_width(self) >= 760.0
 
 
+## Fills the page with the next draft class's scouting list (or a line saying it is not out yet),
+## keeping scroll places.
 func _build() -> void:
 	var places := UiKit.scroll_places(_root)
 	UiKit.clear(_root)
@@ -170,6 +177,7 @@ func _row(p: Dictionary, reads: Dictionary, fit: Dictionary, entry: Dictionary, 
 	return v
 
 
+## A word-wrapped secondary label that fills the row.
 func _line(text: String, colour: Color, bold := false) -> Label:
 	var l := UiKit.lbl(text, UiKit.SECONDARY, colour, bold)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

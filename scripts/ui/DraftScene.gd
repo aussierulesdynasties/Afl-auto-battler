@@ -2,101 +2,180 @@ extends Control
 ## One draft, two layouts: pool + activity side by side in landscape; four
 ## focused tabs in portrait. The model owns every pick, never the view tree.
 
+## The four positions, in filter order.
 const ROLES := ["DEF", "MID", "RUCK", "FWD"]
+## The League draft's sort orders, as key and label.
 const SORTS := [["overall", "Best rated"], ["potential", "Highest potential"], ["value", "Lowest cost"],
 	["goals", "Most goals"], ["disposals", "Most disposals"], ["name", "Name A–Z"]]
+## The National Draft's sort orders, as key and label.
 const INTAKE_SORTS := [["overall", "Best scouted"], ["potential", "Highest upside"],
 	["goals", "Junior goals"], ["disposals", "Junior disposals"], ["name", "Name A–Z"]]
+## How many rows a list builds at a time.
 const PAGE_SIZE := 60
 
+## The draft being shown (GameState.draft).
 var _draft: Draft
+## The recruiting meeting, while it is open.
 var _meeting: Control = null    # the recruiting meeting, while it is open
+## Your club in this draft ("" before you choose).
 var _club := ""
+## "club" while choosing a club, "board" once drafting.
 var _phase := "club"
+## The position the pool shows ("" for all).
 var _role := ""
 ## The pool's three controls: position, sort and search (director's cut,
 ## 2026-11-03: club, career stage, style, trait, availability and Combine
 ## filters went; a prospect's sheet still shows his Combine and traits).
 var _search := ""
+## The pool's sort key.
 var _sort := "overall"
+## The club the pick log shows ("" for every club).
 var _history_club := ""
+## How many pool rows to build.
 var _shown := PAGE_SIZE
+## How many pick log rows to build.
 var _history_shown := PAGE_SIZE
+## The tab on show in the phone layout: pool, picks, squad or order.
 var _tab := "pool"
+## The activity panel's tab: picks, squad or order.
 var _side_tab := "picks"
+## True when the pool and the activity sit side by side.
 var _wide := false
+## True on a short screen that is not a PC: the compact header.
 var _short := false
+## The layout the screen was last built for.
 var _layout_key := ""
+## True while a relayout waits for the next frame.
 var _resize_queued := false
+## The screen width the layout was built at.
 var _built_width := 0.0
+## Where the pick history stood before your latest pick, pass or trade; your
+## landed pick is looked for from here.
 var _last_batch_start := 0
 
+## The screen's outer margin.
 var _margin: MarginContainer
+## The screen's main column.
 var _root: VBoxContainer
+## The line naming the pick on the clock.
 var _status: Label
+## The round line under the status.
 var _round_info: Label
+## The salary cap line.
 var _cap: Label
+## Each position filter's count label, by position.
 var _role_labels := {}
+## Each position filter's button, by position.
 var _role_buttons := {}
+## Each position filter's need label, by position.
 var _need_labels := {}
+## The main tab row (phone, or a small PC's two stages).
 var _main_tabs: HBoxContainer
+## The activity panel's tab row.
 var _side_tabs: HBoxContainer
+## The draft pool panel.
 var _pool_panel: PanelContainer
+## The activity panel: the pick log, your list and the order.
 var _activity_panel: PanelContainer
+## The pick log's view.
 var _history_view: VBoxContainer
+## True when the pick log missed a pick while out of view.
 var _history_stale := false   # the pick log missed a pick while out of view
+## True when your list missed a pick while out of view.
 var _mine_stale := false      # your list, likewise
+## True when the order missed a pick while out of view.
 var _order_stale := false     # the order, likewise
+## True while a refresh keeps the pool rows still on the board.
 var _keep_rows := false       # _refresh_board keeps rows still on the board (a pick)
+## The pool's players as last listed.
 var _last_rows: Array = []    # the board's players as _refresh_board last listed them
+## The My list view.
 var _squad_view: VBoxContainer
+## The order view.
 var _order_view: VBoxContainer
+## The All position filter.
 var _all_button: Button
+## The player search field.
 var _search_field: LineEdit
+## Delays the pool's refresh while typing in the search.
 var _search_timer: Timer
+## The pool's filter line.
 var _board_info: Label
+## The count of players still available.
 var _pool_total: Label
+## The pool's rows.
 var _board_box: Container
+## The pick log's rows.
 var _history_box: Container
+## The pick log's count line.
 var _history_info: Label
+## Your list's rows.
 var _mine_box: Container
+## The order's rows.
 var _order_box: Container
+## The pool's scroll (none on a PC).
 var _board_scroll: ScrollContainer
+## The pick log's scroll.
 var _history_scroll: ScrollContainer
+## Your list's scroll.
 var _mine_scroll: ScrollContainer
+## The order's scroll.
 var _order_scroll: ScrollContainer
 ## Draft night (P-15): the live board under the header, the stage beat on
 ## your pick, and the board's replay of the rival picks that followed it.
 var _board: PanelContainer
+## The line naming your next pick.
 var _your_pick: Label
+## The line saying a pick of yours passed for a full list.
 var _passed_line: Label   # your picks that passed for a full list (YourPicksPassed)
+## The last few picks on the live board.
 var _recent_box: VBoxContainer
+## The pick the stage is reading, or -1.
 var _stage_pick := -1          # while the stage reads your pick, the board holds on it
+## How many rows the pool lists.
 var _pool_rows_n := 0         # rows the pool shows (its filter line's count)
+## How many picks the replay has shown, or -1 for all.
 var _shown_upto := -1        # pick_history entries the board shows; -1 is all of them
+## Steps the replay of rival picks.
 var _replay_timer: Timer
+## The stage beat on your pick, while it is up.
 var _beat: Control
+## Ends the stage beat.
 var _beat_timer: Timer
+## The line saying why a rival took or passed on a prospect you opened.
 var _why_box: VBoxContainer   # one line: why a rival took or passed on a prospect you opened
+## The footer line: what you have signed and your next picks.
 var _next_picks: Label
+## The Finish draft or Start season button.
 var _finish_btn: Button
+## The Pass button (National Draft only).
 var _pass_btn: Button
+## The Pick for me button.
 var _pick_me_btn: Button
+## The Trade picks button (National Draft only).
 var _trade_btn: Button        # draft night: the pick-trade sheet (director 2026-10-25)
+## The pick trade sheet, while it is open.
 var _trade_sheet: Control = null
 ## The player being inspected ("" when none) and his detail overlay.
 var _name_index := {}       # player name -> club, for the ink in a pick's story
+## Note: its description sits above _name_index (F-040).
 var _detail_id := ""
+## The player sheet, while it is open.
 var _detail: Control
+## True when the player sheet shows his full ratings.
 var _detail_all := false
 ## The Combine (row 83): its screen while open, and where the coach was in it.
 var _combine: CombineScreen = null
+## Where the coach was in the Combine, kept for its next opening.
 var _combine_place := {}
 ## Draft fit (row 127): prospect id -> the marks your coach's archetypes put
 ## on him (DraftFit.marks), read once per screen.
 var _fit = null
 
 
+## Opens the draft: the press interview first when it is due, else the club
+## choice or the board, with timers for search, replay and the stage beat,
+## and the rivals run on if they were on the clock.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.draft == null:
@@ -162,12 +241,15 @@ func _exit_tree() -> void:
 	UiKit.shade_ground()
 
 
+## Queues a relayout on a resize.
 func _on_resize() -> void:
 	if not _resize_queued:
 		_resize_queued = true
 		_reflow.call_deferred()
 
 
+## Rebuilds the layout when its shape changed, keeping scroll places and the
+## search focus; the phone keyboard does not count.
 func _reflow() -> void:
 	_resize_queued = false
 	if not is_inside_tree():
@@ -188,18 +270,21 @@ func _reflow() -> void:
 			_search_field.caret_column = caret
 
 
+## The screen's size inside its safe insets.
 func _usable_size() -> Vector2:
 	var safe := ScreenLayout.safe_insets()
 	return Vector2(UiKit.view_width(self) - safe.x - safe.z,
 			UiKit.view_height(self) - safe.y - safe.w)
 
 
+## A key for the layout's shape: rebuilt only when it changes.
 func _layout_signature() -> String:
 	var area := _usable_size()
 	return "%s/%s/%s/%d/%s/%s" % [ScreenLayout.wide_view(area.x, area.y, 760.0),
 			area.y < 680.0, area.y < RECENT_TALL, _grid_columns(), _pc_gate(area), area.x < PC_SMALL_W]
 
 
+## Builds the screen for its size: the club choice or the board.
 func _build_layout() -> void:
 	# A rebuild (rotation, a resize) never leaves draft night half-shown.
 	_finish_night()
@@ -219,6 +304,7 @@ func _build_layout() -> void:
 		_show_board()
 
 
+## Sets the outer margins from the screen size and safe insets.
 func _apply_margins() -> void:
 	var safe := ScreenLayout.safe_insets()
 	var pad := 10 if UiKit.view_width(self) < 600.0 or UiKit.view_height(self) < 680.0 else 18
@@ -230,6 +316,7 @@ func _apply_margins() -> void:
 	_margin.add_theme_constant_override("margin_bottom", 8 + ceili(safe.w))
 
 
+## The four lists' scroll places.
 func _scroll_positions() -> Array:
 	var values := []
 	for sc in [_board_scroll, _history_scroll, _mine_scroll, _order_scroll]:
@@ -237,6 +324,7 @@ func _scroll_positions() -> Array:
 	return values
 
 
+## Puts the four lists back at their scroll places.
 func _restore_scrolls(values: Array) -> void:
 	var scrolls := [_board_scroll, _history_scroll, _mine_scroll, _order_scroll]
 	for i in range(scrolls.size()):
@@ -247,6 +335,8 @@ func _restore_scrolls(values: Array) -> void:
 # ---------------------------------------------------------------------------
 # Club selection
 # ---------------------------------------------------------------------------
+## Choose your club: the heading and line for this kind of start, then a tile
+## per club with its first pick (or the year it joins), name and ground.
 func _show_club_select() -> void:
 	UiKit.clear(_root)
 	# A career starts with the clubs active in its first season - the
@@ -408,10 +498,12 @@ func _wait_for_club(code: String) -> void:
 		Router.go("draft"))
 
 
+## The sort orders for this draft.
 func _sort_options() -> Array:
 	return INTAKE_SORTS if _draft != null and _draft.intake_mode else SORTS
 
 
+## The club grid's columns for the width.
 func _grid_columns() -> int:
 	var w := _usable_size().x
 	if w < 360.0:
@@ -421,6 +513,8 @@ func _grid_columns() -> int:
 	return 3 if w < 1060.0 else 4
 
 
+## Takes the chosen club, starts its draft, then the interview, the season or
+## the board.
 func _on_club_chosen(code: String) -> void:
 	_club = code
 	UiKit.club_override = code
@@ -494,6 +588,8 @@ func _club_backdrop() -> void:
 	move_child(bd, 0)
 
 
+## The header: the back button, title and subtitle, and the Combine button on
+## the National Draft board.
 func _header(title_text: String, sub: String) -> Control:
 	var h := UiKit.hbox(UiKit.Space.ROOM)
 	var back := UiKit.btn("‹", UiKit.GLYPH)
@@ -517,6 +613,7 @@ func _header(title_text: String, sub: String) -> Control:
 	return h
 
 
+## The button that opens the Combine.
 func _combine_button() -> Button:
 	var b := UiKit.btn("Combine", UiKit.SECONDARY)
 	b.name = "CombineEntry"
@@ -546,26 +643,32 @@ func _open_combine() -> void:
 ## game. No hanger ("remove the coat hanger from the guernsey") and no lectern.
 ## Decoration: it takes no tap.
 const STAGE_NARROW := 60.0
+## The stage's height on a wide screen.
 const STAGE_WIDE := 72.0
 ## PC (row 171, board A): the guernsey sits in the one-line clock strip.
 const STAGE_PC := 32.0
 ## The guernsey's square against the stage's height: the size and the place it
 ## had under the hanger, standing on the stage's foot.
 const GUERNSEY_SHARE := 0.89
+## The holder of the guernsey on the stage.
 var _hung: Control
+## The club whose guernsey is on the stage.
 var _hung_code := ""
 
 
+## The stage's height for the layout.
 func _stage_h() -> float:
 	if _pc:
 		return STAGE_PC
 	return STAGE_WIDE if _wide else STAGE_NARROW
 
 
+## The guernsey's size on the stage.
 func _crest_size() -> float:
 	return floor(_stage_h() * GUERNSEY_SHARE)
 
 
+## The stage: your club's guernsey, taking no taps.
 func _stage() -> Control:
 	var h := UiKit.hbox(UiKit.GAP)
 	h.name = "DraftStage"
@@ -639,6 +742,7 @@ func _show_first_offseason() -> void:
 	v.add_child(start)
 
 
+## Start on the first off-season: through a loading screen when there is a draft.
 func _end_first_offseason() -> void:
 	# Closing the trade period and free agency takes a moment (0.5-0.8 s, bug
 	# bash 2026-11-25): the cover and its line go up first (director, batch F).
@@ -648,6 +752,7 @@ func _end_first_offseason() -> void:
 	_close_first_offseason()
 
 
+## Closes the first off-season and saves, then the season or the board.
 func _close_first_offseason() -> void:
 	GameState.close_first_offseason()
 	GameState.autosave()
@@ -661,6 +766,8 @@ func _close_first_offseason() -> void:
 # ---------------------------------------------------------------------------
 # Persistent summary and responsive workspace
 # ---------------------------------------------------------------------------
+## The board: the first off-season while it is open; else the header, live
+## board, pool, activity and footer (the PC layout on a PC).
 func _show_board() -> void:
 	_search_timer.stop()
 	UiKit.clear(_root)
@@ -743,34 +850,53 @@ func _show_board() -> void:
 # picked out and the pick log side by side. 960: the pool and the card, and
 # the picks so far as a second stage across the whole width. Lists turn pages.
 # ---------------------------------------------------------------------------
+## The paged list the PC layout uses.
 const PagedRows := preload("res://scripts/ui/PagedRows.gd")
+## A PC pool row's height.
 const PC_ROW := 26.0
 ## Narrower than this (in units) the PC layout splits into two stages.
 const PC_SMALL_W := 1100.0
+## True in the PC layout.
 var _pc := false
+## True on a PC narrower than PC_SMALL_W: two stages.
 var _pc_small := false
+## The player on the card.
 var _pc_sel := ""              # the player on the card
+## The PC column holding the card and the activity.
 var _pc_side: VBoxContainer
+## The PC card of the chosen player.
 var _pc_card: VBoxContainer
+## The latest picks under the card on a small PC.
 var _pc_latest: Container      # 960: the latest picks under the card
+## The pool's Previous button.
 var _pc_prev: Button
+## The pool's Next button.
 var _pc_next: Button
+## The footer's second line: why a button waits, or what to do.
 var _pc_reason: Label          # the footer's second line: why, or what to do
+## The dot between the round and your next pick on the clock strip.
 var _pc_dot: Label
+## How many entries the pick log has in all.
 var _history_total := 0        # pick log entries in all, built or not
+## The chosen pool row's style.
 var _pc_row_on: StyleBoxFlat
+## A pool row's style.
 var _pc_row_off: StyleBoxFlat
 
 
+## Whether the area is roomy enough for the PC layout.
 func _pc_gate(area: Vector2) -> bool:
 	return ScreenLayout.roomy(area.x, area.y) and area.y >= 500.0
 
 
+## Fits the margin to the whole screen.
 func _pc_fit_window() -> void:
 	if is_instance_valid(_margin):
 		_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
+## The PC board: header, clock strip, pool, card and activity side by side,
+## and the footer.
 func _show_board_pc() -> void:
 	# A room grows to its contents and never shrinks back: the club chooser, and
 	# the board's first layout before its text knows its width, leave it
@@ -837,6 +963,7 @@ func _show_board_pc() -> void:
 	_update_visibility()
 
 
+## The PC header: back, title and subtitle, and the Combine button.
 func _pc_header(title_text: String, sub: String) -> Control:
 	var h := UiKit.hbox(12)
 	var back := UiKit.btn("‹", UiKit.GLYPH)
@@ -911,6 +1038,7 @@ func _pc_clock() -> PanelContainer:
 	return p
 
 
+## The PC pool: position filters, search and sort, paged rows and the pager.
 func _pc_pool() -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -1053,6 +1181,7 @@ func _pc_facts(p: Dictionary) -> Dictionary:
 	return out
 
 
+## A fixed-width cell in a PC row.
 func _pc_cell(text: String, fs: int, colour: Color, bold: bool, w: float) -> Label:
 	var l := UiKit.line(text, fs, colour, bold)
 	l.custom_minimum_size.x = w
@@ -1123,6 +1252,7 @@ func _pc_player_row(p: Dictionary) -> Control:
 	return row
 
 
+## A PC pool row's style, chosen or not.
 func _pc_row_style(selected: bool) -> StyleBoxFlat:
 	if _pc_row_on == null:
 		_pc_row_on = StyleBoxFlat.new()
@@ -1142,12 +1272,14 @@ func _pc_row_style(selected: bool) -> StyleBoxFlat:
 	return _pc_row_on if selected else _pc_row_off
 
 
+## Puts a player on the card.
 func _pc_pick_row(id: String) -> void:
 	_pc_sel = id
 	_pc_paint_rows()
 	_pc_card_refresh()
 
 
+## Restyles the pool rows for the player on the card.
 func _pc_paint_rows() -> void:
 	if not is_instance_valid(_board_box):
 		return
@@ -1189,6 +1321,7 @@ func _pc_pool_paged() -> void:
 	_pc_sync_sel()
 
 
+## The pool's next page, building more rows when the page runs out.
 func _pc_pool_next() -> void:
 	var box := _board_box as PagedRows
 	if box.can_next():
@@ -1202,6 +1335,7 @@ func _pc_pool_next() -> void:
 		box.next_page(true)
 
 
+## The pool's page line: the position, search and sort, then the rows shown of all.
 func _pc_page_words(n: int, sort_label: String) -> String:
 	var lead := sort_label.left(1).to_upper() + sort_label.substr(1)
 	if _search.strip_edges() != "":
@@ -1322,6 +1456,7 @@ func _pad_sides(b: Button, n: float) -> void:
 		b.add_theme_stylebox_override(st, sb)
 
 
+## A footer button sized to its words.
 func _pc_act(text: String, node_name: String, call: Callable, primary := false) -> Button:
 	var b := UiKit.btn(text, UiKit.BODY, primary)
 	b.name = node_name
@@ -1405,6 +1540,7 @@ func _pc_tabs() -> void:
 		_side_tabs.add_child(side)
 
 
+## A small PC's stage button, on or off.
 func _pc_stage_btn(text: String, on: bool) -> Button:
 	var b := UiKit.btn(text, UiKit.BODY)
 	b.custom_minimum_size = Vector2(0, 36)
@@ -1420,6 +1556,7 @@ func _pc_stage_btn(text: String, on: bool) -> Button:
 	return b
 
 
+## A paged list for the PC layout (two columns on a small PC).
 func _pc_rows_box(node_name: String, gap := 0.0) -> Container:
 	var box := PagedRows.new()
 	box.name = node_name
@@ -1459,6 +1596,7 @@ func _pc_pager(box: Container, prefix: String, more_text: String, back_text: Str
 	return h
 
 
+## The next page of a paged list, building more pick log rows when it runs out.
 func _pc_more(box: Container) -> void:
 	var rows := box as PagedRows
 	if rows.can_next():
@@ -1546,6 +1684,7 @@ func _pc_latest_box() -> Control:
 	return v
 
 
+## Fills the latest picks under the card, newest first.
 func _pc_latest_refresh(upto: int) -> void:
 	if not is_instance_valid(_pc_latest):
 		return
@@ -1558,6 +1697,8 @@ func _pc_latest_refresh(upto: int) -> void:
 		_pc_latest.add_child(UiKit.lbl("No picks yet.", UiKit.SMALL, UiKit.MUTED))
 
 
+## The short screen's header: back, the status and round, the cap and the
+## Combine button.
 func _compact_header() -> Control:
 	var h := UiKit.hbox(UiKit.Space.ROOM)
 	var back := UiKit.btn("‹", UiKit.GLYPH)
@@ -1657,6 +1798,7 @@ func _live_board() -> PanelContainer:
 	return p
 
 
+## A tap on the live board ends the replay and opens the pick log.
 func _on_board_input(event: InputEvent) -> void:
 	if (event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
 			and not event.is_pressed()) or (event is InputEventScreenTouch and not event.is_pressed()):
@@ -1667,6 +1809,7 @@ func _on_board_input(event: InputEvent) -> void:
 
 # One row answers both "what does my list need?" and "show me those players":
 # a compact All, then a card per position with the count and the need.
+## The position filters: All, then a button per position with its count and need.
 func _position_filters() -> Control:
 	var h := UiKit.hbox(UiKit.Space.SNUG)
 	h.name = "PositionFilters"
@@ -1708,6 +1851,8 @@ func _position_filters() -> Control:
 	return h
 
 
+## The footer: your next picks, the Finish button, and Pick for me, Pass and
+## Trade picks.
 func _footer() -> Control:
 	var p := UiKit.panel(UiKit.INK, UiKit.GAP, 6)
 	var col := UiKit.vbox(UiKit.Space.CLOSE)
@@ -1762,6 +1907,7 @@ func _on_trade_picks() -> void:
 	FirstVisitIntro.show_if_due(self, "draft_trade")
 
 
+## After a pick trade: the draft runs on to your turn and the board replays the picks.
 func _after_trade() -> void:
 	var before := _draft.pick_history.size()
 	_held(_draft.auto_until_user_turn)
@@ -1773,6 +1919,7 @@ func _after_trade() -> void:
 			_start_replay(before))
 
 
+## Pick for me: passes when that is the call, else makes the pick.
 func _on_pick_for_me() -> void:
 	if _draft.pick_for_me_passes():
 		_on_pass()
@@ -1785,6 +1932,7 @@ func _on_pick_for_me() -> void:
 		_after_mine(_after_my_pick.bind(before))
 
 
+## Passes your pick.
 func _on_pass() -> void:
 	_finish_night()
 	var before := _draft.pick_history.size()
@@ -1794,6 +1942,7 @@ func _on_pass() -> void:
 		_after_mine(_start_replay.bind(before))
 
 
+## Shows a tab.
 func _select_tab(key: String) -> void:
 	_tab = key
 	if key != "pool":
@@ -1801,6 +1950,8 @@ func _select_tab(key: String) -> void:
 	_update_visibility()
 
 
+## Shows the panels and views for the tab and layout, refreshing any that
+## missed a pick.
 func _update_visibility() -> void:
 	var active := _side_tab if _wide else _tab
 	if _pc:
@@ -1829,6 +1980,7 @@ func _update_visibility() -> void:
 		_recent_box.visible = _recent_wanted()
 
 
+## Rebuilds the tab rows; the Picks tab carries its count.
 func _refresh_tabs() -> void:
 	UiKit.clear(_main_tabs)
 	UiKit.clear(_side_tabs)
@@ -1857,6 +2009,7 @@ func _refresh_tabs() -> void:
 # Draft pool. Short screens scroll the filters with the rows, rather than
 # leaving only a few pixels for players below a fixed filter toolbar.
 # ---------------------------------------------------------------------------
+## The draft pool panel: its filters and its rows in a scroll.
 func _build_pool() -> PanelContainer:
 	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM, 10)
 	panel.name = "DraftPool"
@@ -1879,6 +2032,7 @@ func _build_pool() -> PanelContainer:
 	return panel
 
 
+## The pool's filters: title, position filters, search and sort, and the filter line.
 func _filters() -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	var title_row := UiKit.hbox(UiKit.GAP)
@@ -1910,6 +2064,7 @@ func _filters() -> Control:
 	return v
 
 
+## The sort picker.
 func _sort_picker() -> OptionButton:
 	var sort_option := UiKit.option()
 	sort_option.name = "SortPlayers"
@@ -1925,6 +2080,7 @@ func _sort_picker() -> OptionButton:
 	return sort_option
 
 
+## Restyles the position filters for the one chosen.
 func _refresh_role_tabs() -> void:
 	for role in _role_buttons:
 		var colour: Color = UiKit.ROLE_COLOUR[role]
@@ -1936,6 +2092,7 @@ func _refresh_role_tabs() -> void:
 	_all_button.add_theme_color_override("font_color", UiKit.TEXT if _role.is_empty() else UiKit.MUTED)
 
 
+## Filters the pool to a position ("" for all).
 func _set_role(role: String) -> void:
 	_role = role
 	_shown = PAGE_SIZE
@@ -1952,10 +2109,12 @@ func _traits_of(p: Dictionary) -> Array:
 	return out
 
 
+## A trait's name, with Tagger for the tagger role.
 func _trait_label(key: String) -> String:
 	return "Tagger" if key == "tagger" else Traits.label(key)
 
 
+## The pool's players for the filters and sort.
 func _board_rows(available := true) -> Array:
 	return _draft.board(_role, "", _search.strip_edges(), _sort, available)
 
@@ -1998,6 +2157,8 @@ func _hidden_in_filter() -> int:
 	return n
 
 
+## Rebuilds the pool's rows (keeping rows still there when asked), or says
+## nothing matches, with Show more when there are more.
 func _refresh_board(reset_scroll := false) -> void:
 	if _phase != "board" or not is_instance_valid(_board_box):
 		return
@@ -2070,6 +2231,7 @@ func _clear_except(box: Node, keep: Dictionary) -> void:
 		child.queue_free()
 
 
+## Clears the filters and sort, and rebuilds the board.
 func _clear_filters() -> void:
 	_role = ""
 	_search = ""
@@ -2078,6 +2240,8 @@ func _clear_filters() -> void:
 	_show_board()
 
 
+## A pool row: role, name, the read of him, his type, fit and own-prospect
+## tag, and a pick button; a tap opens his sheet. On a PC the one-line row.
 func _player_row(p: Dictionary) -> Control:
 	if _pc:
 		return _pc_player_row(p)
@@ -2245,6 +2409,7 @@ func _set_pick_state(row: Control, b: Button, p: Dictionary) -> void:
 			float(p["di"]) / maxf(1.0, float(p["gm"])), int(p["gl"]), reason]
 
 
+## Drafts a player, then the rivals pick.
 func _on_pick(player: Dictionary) -> void:
 	_finish_night()
 	# Made from his sheet over the Combine: the pick lands on the board.
@@ -2271,13 +2436,19 @@ const RIVAL_BUDGET_USEC := 8000
 ## New board rows built a frame while the rivals pick.
 const LANDING_ROWS := 1
 static var spread_in_runner := false
+## What to run once the rivals have picked.
 var _rivals_then := Callable()
+## True while rival picks are being made a few a frame.
 var _rivals_running := false
+## The rival run's stage: picks, rows, buttons or done.
 var _rivals_phase := ""
+## The pool rows as they stood when the rivals started.
 var _landing_rows: Array = []
+## How far through those rows the board has topped up.
 var _landing_at := 0
 
 
+## Whether rival picks are spread over frames: in the game, or when a test asks.
 func _spread_rivals() -> bool:
 	return spread_in_runner or Engine.get_main_loop().get_script() == null
 
@@ -2343,6 +2514,8 @@ func rivals_running() -> bool:
 	return _rivals_running
 
 
+## Each frame of a rival run: make picks, top up rows, then update buttons,
+## then finish and run what was waiting.
 func _process(_delta: float) -> void:
 	if not _rivals_running:
 		set_process(false)
@@ -2390,6 +2563,7 @@ func _process(_delta: float) -> void:
 
 ## Buttons brought up to date a frame once the rivals have picked.
 const BUTTONS_A_FRAME := 12
+## How many rows' buttons have been brought up to date.
 var _buttons_at := 0
 
 
@@ -2510,6 +2684,7 @@ const BEAT_TIME := 3.2
 const BEAT_FADE := 0.18
 
 
+## Whether draft night's show plays: the National Draft, with motion allowed.
 func _night_on() -> bool:
 	return _draft.intake_mode and UiKit.motion_on()
 
@@ -2524,6 +2699,7 @@ func _start_replay(from: int) -> void:
 	_replay_timer.start(REPLAY_STEP)
 
 
+## Shows the next rival pick in the replay.
 func _replay_step() -> void:
 	if _shown_upto < 0:
 		return
@@ -2535,6 +2711,7 @@ func _replay_step() -> void:
 	_refresh_shown(true)
 
 
+## Whether the board is replaying rival picks.
 func replaying() -> bool:
 	return _shown_upto >= 0
 
@@ -2557,6 +2734,7 @@ func _refresh_shown(settle := false) -> void:
 	_refresh_why()
 
 
+## Ends the replay and shows every pick.
 func _finish_replay() -> void:
 	if is_instance_valid(_replay_timer):
 		_replay_timer.stop()
@@ -2686,6 +2864,7 @@ func _hold_pick_buttons(hold: bool) -> void:
 		_refresh_status()
 
 
+## A centred, wrapping line on the stage.
 func _beat_line(text: String, fs: int, colour: Color, bold := false) -> Label:
 	var l := UiKit.lbl(text, fs, colour, bold)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2787,6 +2966,7 @@ func back_to_menu() -> void:
 	Router.replace("main")
 
 
+## A player in the draft by id, picked or in the pool ({} when not found).
 func _player_by_id(id: String) -> Dictionary:
 	if _draft.picked.has(id):
 		return _draft.picked[id]
@@ -2841,6 +3021,7 @@ func _show_meeting() -> void:
 	(box["footer"] as VBoxContainer).add_child(go)
 
 
+## Closes the player sheet.
 func _close_player() -> void:
 	if is_instance_valid(_detail):
 		_detail.queue_free()
@@ -2849,6 +3030,9 @@ func _close_player() -> void:
 	_detail_all = false
 
 
+## Opens a player's sheet: who he is, your read of him, his type, traits and
+## fit, the Combine, his production, the full ratings, and the button that
+## drafts him.
 func _open_player(id: String) -> void:
 	var p := _player_by_id(id)
 	if p.is_empty():
@@ -3107,6 +3291,7 @@ func _draft_status(p: Dictionary) -> Array:
 	return ["Available", UiKit.MUTED]
 
 
+## A large figure over its label.
 func _big_number(value: int, label: String, node_name: String) -> Control:
 	var col := UiKit.vbox(0)
 	col.name = node_name
@@ -3115,6 +3300,7 @@ func _big_number(value: int, label: String, node_name: String) -> Control:
 	return col
 
 
+## A large scouted range over its label.
 func _big_range(values: Array, label: String, node_name: String) -> Control:
 	var col := UiKit.vbox(0)
 	col.name = node_name
@@ -3126,6 +3312,8 @@ func _big_range(values: Array, label: String, node_name: String) -> Control:
 # ---------------------------------------------------------------------------
 # League activity: every selection, your list, and the current snake round.
 # ---------------------------------------------------------------------------
+## The activity panel: its tabs, the pick log with a club filter, your list
+## and the order.
 func _build_activity() -> PanelContainer:
 	var p := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM, 10)
 	p.name = "DraftActivity"
@@ -3271,6 +3459,8 @@ func _shown_passes() -> int:
 	return n
 
 
+## Rebuilds the pick log, newest first, for the chosen club, reusing rows
+## already built.
 func _refresh_history() -> void:
 	_history_stale = false
 	var entries := []
@@ -3345,6 +3535,7 @@ func _refresh_history() -> void:
 		_history_box.add_child(more)
 
 
+## The name of the player a pick took.
 func _entry_player_name(entry: Dictionary) -> String:
 	return GameDB.player_display_name_by_id(str(entry.get("player_id", "")),
 			str(entry.get("player_name", "Player")))
@@ -3380,6 +3571,7 @@ func _history_pass_row(entry: Dictionary) -> Control:
 	return p
 
 
+## A pick in the log: number, name, club and position; a tap opens his sheet.
 func _history_row(entry: Dictionary) -> Control:
 	var mine := str(entry["club"]) == _club
 	var p := _row_panel(mine)
@@ -3443,6 +3635,8 @@ func _history_row(entry: Dictionary) -> Control:
 	return p
 
 
+## My list: the list's spots or the cap, any fix needed, your picks, the
+## side's shape, then your players by position.
 func _refresh_mine() -> void:
 	_mine_stale = false
 	UiKit.clear(_mine_box)
@@ -3559,6 +3753,7 @@ func _refresh_mine() -> void:
 ## side is enough of a side to compare; not at the intake draft.
 const SHAPE_FROM := 8
 
+## Note: its description sits above SHAPE_FROM (F-040).
 func _side_shape() -> void:
 	if _draft.intake_mode or _draft.count() < SHAPE_FROM:
 		return
@@ -3572,11 +3767,14 @@ func _side_shape() -> void:
 	_mine_box.add_child(box)
 
 
+## Releases one of your picks to make room.
 func _on_release(id: String) -> void:
 	if _draft.release_for_room(id):
 		_refresh()
 
 
+## The order: this round's picks, the one on the clock, who each took, and
+## how each pick was got.
 func _refresh_order() -> void:
 	_order_stale = false
 	UiKit.clear(_order_box)
@@ -3665,6 +3863,7 @@ func _refresh_order() -> void:
 # ---------------------------------------------------------------------------
 # Refresh derived values after a real selection (the AI batch is synchronous).
 # ---------------------------------------------------------------------------
+## Refreshes the tabs, the status, the board and the side views.
 func _refresh() -> void:
 	_refresh_tabs()
 	_refresh_status()
@@ -3674,6 +3873,8 @@ func _refresh() -> void:
 	_refresh_side_views()
 
 
+## The cap, the position counts and needs, the next picks line, and the state
+## of each button.
 func _refresh_status() -> void:
 	var done := _draft.is_finished()
 	if _draft.intake_mode:
@@ -3873,6 +4074,7 @@ func _refresh_passed(clock_pick: int, done: bool) -> void:
 ## and club; two on a phone shorter than RECENT_TALL, so the pool keeps its room
 ## (on PC they sit beside the club on the clock and take no height).
 const RECENT := 3
+## The screen height from which a phone shows all the recent picks.
 const RECENT_TALL := 780.0
 
 
@@ -3886,6 +4088,7 @@ func _recent_wanted() -> bool:
 	return not is_instance_valid(_beat)
 
 
+## Fills the recent picks strip, newest first; the newest eases in.
 func _recent_rows(hist: Array, upto: int, settle: bool) -> void:
 	UiKit.clear(_recent_box)
 	if upto == 0:
@@ -4042,6 +4245,8 @@ func _why_has_line() -> bool:
 	return not _why_entry().is_empty()
 
 
+## The latest rival news on a player you wanted since your last pick: a take
+## first, else a pass on one still in the pool.
 func _why_entry() -> Dictionary:
 	var since := 0
 	for i in range(_draft.pick_history.size() - 1, -1, -1):
@@ -4060,6 +4265,8 @@ func _why_entry() -> Dictionary:
 	return pass_entry
 
 
+## Finishes the draft: the National Draft goes to the hub; the League draft
+## starts the season and its pre-season.
 func _on_finish() -> void:
 	if _draft.intake_mode:
 		if GameState.finish_intake_draft():
@@ -4096,6 +4303,7 @@ func _story_line(text: String) -> Control:
 	return l
 
 
+## Whether your pick of this number passed for a full list.
 func _passed_for_room(pick_no: int) -> bool:
 	for e in _draft.user_passed:
 		if int(e["pick"]) == pick_no:
@@ -4141,6 +4349,7 @@ func _my_picks() -> void:
 		_mine_box.add_child(UiKit.spacer(UiKit.Space.CLOSE))
 
 
+## A row's panel, marked when it is yours.
 func _row_panel(mine: bool) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -4155,6 +4364,7 @@ func _row_panel(mine: bool) -> PanelContainer:
 	return p
 
 
+## Makes a node and everything under it ignore taps.
 func _ignore_mouse(node: Control) -> void:
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child in node.get_children():
@@ -4184,6 +4394,7 @@ func _fit_colour() -> Color:
 	return ink
 
 
+## Note: its description sits above _fit_of, run into that function's doc (F-040).
 func _row_line(text: String, colour: Color, bold := false) -> Label:
 	var l := UiKit.lbl(text, UiKit.SECONDARY, colour, bold)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

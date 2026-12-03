@@ -29,6 +29,7 @@ extends RefCounted
 ## Every roll is seeded by player id, so a player's POT is the same on every
 ## launch and every career.
 
+## The highest potential.
 const MAX_POT := 97
 ## Generated ceilings stop a few points above each position's best 2026
 ## rating (MID 92; DEF, FWD and RUCK 87-88 after the key position stretch
@@ -39,6 +40,7 @@ const ROLE_CAP := {"MID": 95, "RUCK": 92, "FWD": 92, "DEF": 92}
 const REHAB_GAP := 15
 ## Automatic rehab: a short 2026 and a recent peak this far above it.
 const REHAB_GAMES := 12
+## How far the recent peak must be above his rating.
 const REHAB_PEAK_GAP := 12
 ## Seasons that count as "recent" for the peak: the data season's last three
 ## (2023 for today's start). GameDB sets it with the dataset.
@@ -52,6 +54,7 @@ const PEAK_AGE_EASE := 1.5
 ## Growth room above the current rating, by age.
 ## Oldest age that still gets a draft-rank ceiling (_draftee_potential).
 const MAX_PROSPECT_AGE := 21.0
+## [up to age, room] bands.
 const AGE_HEADROOM := [[20.0, 16.0], [22.0, 12.0], [24.0, 8.0], [26.0, 4.0], [28.0, 2.0]]
 
 ## The rehab year: a star back from an injury season closes most of the gap
@@ -60,6 +63,7 @@ const REHAB_PULL := 0.9
 ## Past 30 a player comes back from an injury season less of the way: the
 ## rehab pull eases this much per year, never below REHAB_PULL_FLOOR of it.
 const REHAB_AGE_EASE := 0.12
+## The least of the rehab pull kept.
 const REHAB_PULL_FLOOR := 0.4
 
 
@@ -69,6 +73,7 @@ const REHAB_PULL_FLOOR := 0.4
 const DECLINE_FROM := 27.0
 
 
+## The age his ageing reads: Fine Wine takes FINE_WINE_YEARS off past DECLINE_FROM, never below it.
 static func ageing_age(age: float, fine_wine: bool) -> float:
 	if not fine_wine or age <= DECLINE_FROM:
 		return age
@@ -82,6 +87,7 @@ static func retire_age(p: Dictionary) -> float:
 	return age - Traits.FINE_WINE_YEARS if Traits.fine_wine(p) else age
 
 
+## The share of the gap to his potential closed in a rehab year at age.
 static func rehab_pull(age: float) -> float:
 	return REHAB_PULL * clampf(1.0 - REHAB_AGE_EASE * maxf(0.0, age - 30.0), REHAB_PULL_FLOOR, 1.0)
 
@@ -196,7 +202,9 @@ static func set_override(p: Dictionary, pot: int) -> void:
 ## the one about to be played. Breakouts are left out: nobody can plan on one.
 ## Example: a 22-year-old 60 with POT 75 gains 15 x 0.12 = 1.8 a season from
 ## XP plus his age curves' share, and stops at 75.
+## Note: the lines above describe outlook() below; this is the games a season the outlook assumes (F-028).
 const OUTLOOK_GAMES := 15.0
+## His expected rating and chance of still playing for each of the next years (see the comment above OUTLOOK_GAMES).
 static func outlook(p: Dictionary, years: int) -> Array:
 	var r := float(Rating.ovr(p, 50))
 	var pot := maxf(r, float(p.get("potential", r)))
@@ -243,14 +251,18 @@ static func outlook(p: Dictionary, years: int) -> Array:
 ## year for every player alike, likelier when young, rare at any age, and
 ## open-ended: BREAKOUT_MIN plus an exponential tail averaging BREAKOUT_MEAN.
 const BREAKOUT_CHANCE := [[22.0, 0.03], [25.0, 0.02], [28.0, 0.01]]
+## The smallest breakout.
 const BREAKOUT_MIN := 2.0
+## The mean of the tail above it.
 const BREAKOUT_MEAN := 2.5
 
 
+## One breakout's size.
 static func breakout_jump(rng: RandomNumberGenerator) -> float:
 	return BREAKOUT_MIN - BREAKOUT_MEAN * log(maxf(1e-6, 1.0 - rng.randf()))
 
 
+## The chance of a breakout at age; none past the last band.
 static func breakout_chance(age: float) -> float:
 	for band in BREAKOUT_CHANCE:
 		if age <= float(band[0]):
@@ -258,6 +270,7 @@ static func breakout_chance(age: float) -> float:
 	return 0.0
 
 
+## The growth room at age; none past the last band.
 static func _headroom(age: float) -> float:
 	for band in AGE_HEADROOM:
 		if age <= float(band[0]):
@@ -274,9 +287,11 @@ const DRAFT_POT := [[1, 84.0, 90.0], [5, 80.0, 86.0], [18, 74.0, 82.0], [9999, 6
 ## A late pick's gem: 1 in 30 of picks past the first round draws from picks
 ## 2-5's range instead (about one a class).
 const GEM_CHANCE := 1.0 / 30.0
+## The draft rank from which a pick can be a gem.
 const GEM_FROM := 19
 
 
+## A draftee's ceiling, drawn from his rank's DRAFT_POT band (a late pick may be a gem), plus his class's ceiling shift. Past MAX_PROSPECT_AGE it is his OVR plus his age's headroom instead.
 static func _draftee_potential(p: Dictionary, rng: RandomNumberGenerator) -> float:
 	# A seasoned player on an expansion list is projected like a draftee but
 	# is not an 18-year-old pick: past 21 his ceiling is the one any player
@@ -300,6 +315,7 @@ static func _draftee_potential(p: Dictionary, rng: RandomNumberGenerator) -> flo
 	return pot + float(p.get("class_ceiling", 0.0))
 
 
+## A generator seeded by his id and draft year.
 static func _rng(p: Dictionary) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("pot|%s|%s" % [str(p.get("id", "")), str(p.get("draft_year", ""))])

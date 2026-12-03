@@ -14,6 +14,7 @@ extends RefCounted
 ##    is the guernsey, the pattern, the pattern's second colour and the shorts:
 ##    "p/s/a" or "p/s/a/s", tokens p, s or a)}.
 
+## The locations file.
 const LOCATIONS_PATH := "res://data/forge_locations.json"
 ## Codes that already mean something: the fixture's bye and renamed old codes.
 const RESERVED_CODES := ["BYE"]
@@ -21,7 +22,9 @@ const RESERVED_CODES := ["BYE"]
 ## suit and Tasmania's map of the island.
 const DESIGNS := ["plain", "stripes", "hoops", "sash", "yoke", "band", "chevrons", "panels",
 		"chevron", "sides", "tiers", "shoulders"]
+## The longest club name, in letters.
 const NAME_MAX := 24
+## The longest nickname, in letters.
 const SHORT_MAX := 16
 ## How far apart (RGB distance, 0-1.73) the guernsey and its pattern must be
 ## for the design to read on a small screen.
@@ -56,6 +59,7 @@ const TAG_COLOURS := {
 static var _locations: Array = []
 
 
+## The hex of palette colour id, or empty.
 static func palette_hex(id: String) -> String:
 	for c in PALETTE:
 		if str(c[0]) == id:
@@ -89,6 +93,7 @@ static func preset(loc: Dictionary) -> Dictionary:
 			"design": design, "kit": "p/s/a"}
 
 
+## The locations, read from the file once.
 static func locations() -> Array:
 	if _locations.is_empty():
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(LOCATIONS_PATH))
@@ -97,6 +102,7 @@ static func locations() -> Array:
 	return _locations
 
 
+## The location with id, or empty.
 static func location(id: String) -> Dictionary:
 	for loc in locations():
 		if str(loc.get("id", "")) == id:
@@ -190,6 +196,7 @@ static func row(spec: Dictionary) -> Dictionary:
 	}
 
 
+## Whether code is two to four capital letters.
 static func _is_code(code: String) -> bool:
 	if code.length() < 2 or code.length() > 4:
 		return false
@@ -213,6 +220,7 @@ static func _kit(spec: Dictionary) -> Array:
 	return Array(tokens)
 
 
+## The primary, secondary and accent colours of spec; white where one does not parse.
 static func _colours(spec: Dictionary) -> Array:
 	var out := []
 	for key in ["primary", "secondary", "accent"]:
@@ -220,5 +228,6 @@ static func _colours(spec: Dictionary) -> Array:
 	return out
 
 
+## The straight-line distance between two colours in RGB.
 static func _distance(a: Color, b: Color) -> float:
 	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()

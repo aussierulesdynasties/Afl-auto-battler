@@ -2,23 +2,38 @@ extends Control
 ## The off-season between the Grand Final and the national draft: contracts,
 ## free agency, trades and the club's annual department allocation.
 
+## The names that get club ink in paragraphs, built when first needed.
 var _name_index := {}
+## The page's column.
 var _root: VBoxContainer
+## The open tab.
 var _tab := "contracts"
+## The last action's notice or refusal, shown in the heading.
 var _notice := ""
 ## A notice that gives a reason (a free agent who turned you down or chose a
 ## rival, P-18) reads as text, not a success, with the rival's name in its ink.
 var _notice_club := ""
+## The reason notice that _notice_club belongs to.
 var _notice_club_text := ""   # the reason notice it belongs to: any other notice stays as it was
+## The club the trade is with.
 var _trade_club := ""
+## Your player and pick ids in the trade.
 var _mine: Array = []     # your player and pick ids in the trade
+## Their player and pick ids in the trade.
 var _theirs: Array = []   # theirs
+## The side the trade builder adds from.
 var _trade_side := "theirs"   # which list the builder shows to add from
+## True while the trade's club list is open.
 var _choosing_club := false   # the club sheet is open
+## The offer the cached counter was worked out for.
 var _counter_key := ""
+## The cached counter offer.
 var _counter := {}
+## The tab's scroll.
 var _scroll_box: ScrollContainer
+## The tab the scroll belongs to.
 var _scroll_tab := ""
+## Each tab's scroll place, kept across rebuilds.
 var _scroll_positions := {}
 ## The draft gate's Delist: open Contracts scrolled to "Out of contract" (once).
 var _land_on_expiring := false
@@ -30,20 +45,34 @@ var _card_stage := "contract"
 ## The height under the tabs as last laid out (0 until then): a PC's Contracts
 ## and Our list fill it rather than scroll.
 var _room := 0.0
+## The release confirm while it is open.
 var _release_overlay: Control
+## The contract talks sheet while it is open.
 var _talk_overlay: Control
+## The player in contract talks.
 var _talk_id := ""
+## True when the talks are with a free agent.
 var _talk_fa := false   # talking to a free agent rather than your own player
+## The salary on offer in the talks.
 var _offer_salary := 0
+## The years on offer in the talks.
 var _offer_years := 0
+## The player's last reply in the talks.
 var _talk_reply := ""
+## The free agent list's sort key.
 var _fa_sort := "value"
+## True when the free agent list sorts high to low.
 var _fa_sort_desc := true
+## The player you asked around about.
 var _asked_id := ""       # the player you asked around about (P-50)
+## Every rival's answer to asking around.
 var _asked: Array = []    # every rival's answer, GameState.ask_around
+## A rival's price for one of their players.
 var _price := {}          # their price for one of their players: {"club", "id", "line"}, GameState.ask_price
 
 
+## Opens the off-season, takes a tab the draft gate sent, builds the page over the club backdrop
+## and rebuilds on a resize.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.season == null:
@@ -76,6 +105,7 @@ func _ready() -> void:
 	FirstVisitIntro.show_if_due.call_deferred(self, "offseason")
 
 
+## Builds the page: the cap and list heading with the notice and Undo, the tabs and the open tab.
 func _build() -> void:
 	_name_index = {}
 	if is_instance_valid(_scroll_box):
@@ -239,6 +269,7 @@ func _undo_row(hv: VBoxContainer) -> void:
 	row.add_child(b)
 
 
+## The Budget tab: the year's budget, spent and left, and each department with Lower and Raise.
 func _budget(body: VBoxContainer) -> void:
 	var year := GameState.department_budget_year if GameState.department_budget_year > 0 \
 			else GameState.season_year + 1
@@ -310,12 +341,14 @@ func _budget(body: VBoxContainer) -> void:
 		controls.add_child(raise)
 
 
+## Sets a department's level, keeps any refusal as the notice and rebuilds.
 func _change_budget(area: String, level: int) -> void:
 	var result := GameState.set_department_budget(area, level)
 	_notice = "" if bool(result.get("ok", false)) else str(result.get("reason", ""))
 	_build()
 
 
+## The Contracts tab: compensation, the retiring, the players out of contract and the whole list.
 func _contracts(body: VBoxContainer) -> void:
 	# A retiring player is in Retiring above, not up for a contract.
 	var expiring := Contracts.expiring(GameState.my_list).filter(func(q): return not GameState.retiring_now(q))
@@ -402,6 +435,7 @@ func _unsigned_rule(size: int) -> Control:
 	return how_para
 
 
+## A player's rating, potential, age, salary and what he wants.
 func _contract_detail(p: Dictionary) -> String:
 	var want := Contracts.wants(p)
 	return "%d OVR  ·  %d POT  ·  age %d  ·  on %s  ·  wants %s for %d seasons" % [
@@ -409,6 +443,7 @@ func _contract_detail(p: Dictionary) -> String:
 			Contracts.money(int(p.get("salary", 0))), Contracts.money(int(want["salary"])), int(want["years"])]
 
 
+## A retiring player's rating, age and games this year.
 func _retiring_detail(p: Dictionary) -> String:
 	var g := GameState.season_games(str(p["id"]))
 	return "%d OVR  ·  age %d  ·  %s this year" % [
@@ -469,6 +504,7 @@ func _contract_parts(p: Dictionary, row: HBoxContainer, info: VBoxContainer, siz
 	row.add_child(rel)
 
 
+## Asks before releasing a player, with what the club remembers of him.
 func _confirm_release(p: Dictionary) -> void:
 	if is_instance_valid(_release_overlay):
 		return
@@ -504,12 +540,14 @@ func _confirm_release(p: Dictionary) -> void:
 	box["footer"].add_child(cancel)
 
 
+## Closes the release confirm.
 func _close_release() -> void:
 	if is_instance_valid(_release_overlay):
 		_release_overlay.queue_free()
 	_release_overlay = null
 
 
+## Android Back: closes the intro, the club list, the talks or the release confirm in turn.
 func handle_back() -> bool:
 	if FirstVisitIntro.close_open(self):
 		return true
@@ -555,10 +593,12 @@ func _open_talks(player_id: String, free_agent := false) -> void:
 		FirstVisitIntro.show_if_due(self, "contracts")
 
 
+## The player in the talks.
 func _talk_player() -> Dictionary:
 	return GameState.free_agent(_talk_id) if _talk_fa else GameState.list_player(_talk_id)
 
 
+## Opens the contract talks sheet for the player.
 func _show_talks() -> void:
 	if is_instance_valid(_talk_overlay):
 		_talk_overlay.queue_free()
@@ -740,6 +780,7 @@ func _offers_table(v: VBoxContainer) -> void:
 				else " Otherwise he decides when the draft starts."), 12, UiKit.MUTED))
 
 
+## Makes the offer and shows the answer: the talks stay open on a tabled or countered offer.
 func _make_offer(salary: int, years: int) -> void:
 	var r := GameState.offer_free_agent(_talk_id, salary, years) if _talk_fa \
 			else GameState.offer_contract(_talk_id, salary, years)
@@ -772,12 +813,14 @@ func _refuse_odds(p: Dictionary, size: int) -> Control:
 	return _para(Contracts.REFUSE_ODDS % [GameState.opinion_of_you(str(p.get("id", ""))), chance, GameDB.player_display_name(p)], size, UiKit.BAD)
 
 
+## Closes the contract talks sheet.
 func _close_talks() -> void:
 	if is_instance_valid(_talk_overlay):
 		_talk_overlay.queue_free()
 	_talk_overlay = null
 
 
+## The Agents tab: the sort tabs and the free agents, built a batch at a time.
 func _agents(body: VBoxContainer) -> void:
 	var fas := GameState.free_agents.duplicate()
 	var controls := UiKit.hbox(UiKit.Space.TIGHT)
@@ -846,9 +889,13 @@ const AGENT_BATCH := 10
 ## The most cards built so far: a rebuild (a sort, closing talks) builds as many
 ## again, so the list comes back at the same place.
 var _agents_shown := AGENT_BATCH
+## The free agents in list order.
 var _agent_queue: Array = []
+## How many agent cards are built.
 var _agent_built := 0
+## The column the agent cards go in.
 var _agent_body: VBoxContainer
+## True while a check for the list's end is queued.
 var _agents_check_queued := false
 
 
@@ -861,6 +908,7 @@ func _check_agents_end() -> void:
 	_agents_end.call_deferred()
 
 
+## Builds the next batch when the scroll is within a screen of the last card.
 func _agents_end() -> void:
 	_agents_check_queued = false
 	if _tab != "agents" or not is_instance_valid(_scroll_box) or not is_instance_valid(_agent_body) \
@@ -1294,6 +1342,7 @@ func _pick_grid(body: VBoxContainer, list: Array, chosen: Array, prefix: String)
 		body.add_child(b)
 
 
+## A left-aligned trade asset button, picked or not.
 func _asset_button(text: String, on: bool) -> Button:
 	var b := UiKit.btn(text, 14)
 	b.custom_minimum_size = Vector2(0, 44)
@@ -1313,6 +1362,7 @@ func _toggle(chosen: Array, id: String) -> void:
 	_build()
 
 
+## A draft pick's year, round, number this year and where it came from.
 func _pick_label(pk: Dictionary, with_via := true) -> String:
 	var nth: String = ["first", "second", "third", "fourth"][clampi(int(pk["round"]) - 1, 0, 3)]
 	var text := "%d %s round" % [int(pk["year"]), nth]
@@ -1330,6 +1380,8 @@ func _wide() -> bool:
 	return ScreenLayout.roomy(w, UiKit.view_height(self))
 
 
+## Note: its description sits above _wide (F-040).
+## On a PC, puts the row's actions at the right, sized to their words.
 func _compact_actions(row: HBoxContainer, main: Button) -> void:
 	if not _wide():
 		return
@@ -1338,6 +1390,8 @@ func _compact_actions(row: HBoxContainer, main: Button) -> void:
 	main.custom_minimum_size.x = 200
 
 
+## A player's row: his position, name, the detail line and top three attributes, with a place for
+## actions.
 func _player_card(p: Dictionary, detail: String) -> PanelContainer:
 	# An editorial row, not a tile (guide §3): no surface, a rule under it.
 	var card := UiKit.panel(UiKit.PANEL_ALT, UiKit.GAP, 6)
@@ -1419,6 +1473,7 @@ static func room_after_words(room_after: int) -> String:
 	return "none, %s over the cap" % Contracts.money(-room_after)
 
 
+## A wrapping paragraph with club names in their ink.
 func _para(text: String, size: int, colour: Color) -> Control:
 	var l := NameInk.label(text, _names(), size, colour)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1435,6 +1490,7 @@ func _short_pc() -> bool:
 	return UiKit.view_height(self) < 640.0
 
 
+## A tap target's height on a PC.
 func _tap_h() -> int:
 	return 44 if _short_pc() else 36
 
@@ -1484,6 +1540,8 @@ func _status(e: Dictionary) -> Array:
 			UiKit.TEXT]
 
 
+## Contracts on a PC: the players to decide on in as many columns as the room needs, and the
+## picked man's card beside them.
 func _contracts_pc(body: VBoxContainer) -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_compensation_lines(body)
@@ -1588,6 +1646,7 @@ func _decide_parts(e: Dictionary, info: VBoxContainer) -> HBoxContainer:
 	return row
 
 
+## His position chip and his tappable name.
 func _name_row(p: Dictionary, size: int) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.CLOSE)
 	var chip := UiKit.role_chip(Ratings.role_tag(p))
@@ -1720,6 +1779,7 @@ func _decide_row(e: Dictionary, rich: bool, row_h: int) -> Button:
 
 # -- Our list, a stage of its own on a PC: a table in three columns, by salary,
 # its rows spread to the height so it neither scrolls nor ends half way down.
+## Our list on a PC: the list by salary in three columns, its rows spread to fill the room.
 func _whole_list(body: VBoxContainer) -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sorted := GameState.my_list.duplicate()

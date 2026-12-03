@@ -27,12 +27,16 @@ static var path := PATH
 ## (captains_1990.csv) says captain / vice_captain / deputy_vice_captain.
 ## A deputy vice-captain is one of the two vice-captains a club names.
 const ROLE_ALIASES := {"vice_captain": "vice", "deputy_vice_captain": "vice"}
+## The lowest rating.
 const FLOOR := 22
 ## The same 1-99 scale as every rating (director, 2026-12-02: "99, like every rating").
 const CEILING := 99
 ## Role bonus, best role only (they never stack).
 const ROLE_BONUS := {"captain": 16, "vice": 11, "group": 7}
+## Each role's name.
 const ROLE_WORDS := {"captain": "Captain", "vice": "Vice-captain", "group": "Leadership group"}
+## 2026, the season of the default record.
+## Note: nothing reads this constant (F-029).
 const SEASON := 2026
 ## The record is shown as his role through the first playable season; after that
 ## the rating alone carries what it built.
@@ -44,12 +48,19 @@ static var shown_through := SHOWN_THROUGH
 static var club_aliases := {}
 ## Experience: one point per this many games (to 28), then age and tenure.
 const GAMES_PER_POINT := 8.0
+## The most points from games.
 const GAMES_MAX := 28.0
+## The age from which age adds points.
 const AGE_FROM := 20.0
+## Points per year past AGE_FROM.
 const AGE_PER_YEAR := 1.2
+## The most points from age.
 const AGE_MAX := 12.0
+## Points per year at his current club.
 const TENURE_PER_YEAR := 1.5
+## The most points from tenure.
 const TENURE_MAX := 8.0
+## Every player's starting points.
 const BASE := 30.0
 ## Spread for an invented player, either way.
 const SPREAD := 7
@@ -60,6 +71,7 @@ static var _roles: Dictionary = {}
 static var _loaded := false
 
 
+## Forgets the loaded roles, so the next read loads the file again.
 static func reload() -> void:
 	_loaded = false
 	_roles = {}
@@ -74,6 +86,7 @@ static func use(file: String, first_year: int, aliases := {}) -> void:
 		reload()
 
 
+## Reads the roles file once into roles by lower-case "first last" name, columns found by the header, role names through ROLE_ALIASES. A missing file leaves none.
 static func _load() -> void:
 	if _loaded:
 		return
@@ -168,6 +181,7 @@ static func role_line(p: Dictionary, year: int = 0, club_name: Callable = Callab
 	return words
 
 
+## Whether he has a real name.
 static func is_real(p: Dictionary) -> bool:
 	return str(p.get("real_name", "")).strip_edges() != ""
 

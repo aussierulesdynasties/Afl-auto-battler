@@ -15,6 +15,7 @@ extends RefCounted
 ##
 ## Pure rules on match-day sides; no state.
 
+## The key forwards a side names.
 const KEY_FORWARDS := 2
 ## The share of a side's entries inside 50 that look for one of its key
 ## forwards, into his match-up (the rest go wherever the play takes them).
@@ -53,11 +54,15 @@ const DUEL_CENTRE := -7.6
 ## your backs' intercepting, over MARK_LINES points), and a little more for
 ## an aerial specialist. The floor is the engine's own.
 const MARK_BASE := 0.38
+## The line points that move the chance by 1.0.
 const MARK_LINES := 240.0
+## The extra chance for an aerial forward.
 const AERIAL_EDGE := 0.06
+## The lowest chance.
 const MARK_FLOOR := 0.10
 
 
+## Height on a 0-100 scale across AIR_CM; 50 when unknown.
 static func _height_score(p: Dictionary) -> float:
 	var h := float(p.get("height_cm", 0.0))
 	if h <= 0.0:
@@ -65,6 +70,7 @@ static func _height_score(p: Dictionary) -> float:
 	return clampf((h - AIR_CM[0]) / (AIR_CM[1] - AIR_CM[0]), 0.0, 1.0) * 100.0
 
 
+## His attribute key.
 static func _a(p: Dictionary, key: String) -> float:
 	return Attributes.value(p.get("attr", {}), key)
 
@@ -100,6 +106,7 @@ static func is_key_forward(p: Dictionary) -> bool:
 	return str(p.get("role", "")) == "FWD" and PlayerProfile.forward_type(p) == "Key forward"
 
 
+## Whether he is a defender whose type is "Key defender".
 static func is_key_defender(p: Dictionary) -> bool:
 	return str(p.get("role", "")) == "DEF" and PlayerProfile.player_type(p) == "Key defender"
 

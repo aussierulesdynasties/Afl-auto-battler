@@ -15,27 +15,36 @@ extends RefCounted
 ## The part goes in each vertex's UV.y (UV.x already holds its column in the animation table).
 ## Looks only: nothing here reads the match.
 
+## The part for bare arm skin.
 const ARM := 1
+## The part for bare shin skin.
 const SHIN := 2
+## The part for the top round his neck.
 const NECK := 3
+## The part for skin on top of the head.
 const SCALP := 4
 
 ## How far below his collar the scarf reaches (m), and how far from the neck's middle.
 const SCARF_DROP := 0.075
+## How far from the neck's middle (m) the scarf part reaches.
 const SCARF_WIDE := 0.12
 ## The hand: this much of each arm's end (m, a man's; a child's scales with his height) stays
 ## bare under a long sleeve (the shaders cut it there).
 const HAND := 0.15
+## The most of a bare arm's length the hand may be, where the bare arm is short.
 const HAND_SHARE := 0.45
 ## The scalp: skin this far below the top of the head (m) and above his ears.
 const SCALP_DROP := 0.085
 ## The hands-on-head clip, HANDS_UP s in (both hands at his head), and how far (m) a vertex must
 ## move between the idle and that moment to be part of an arm.
 const HANDS_UP := 2.3
+## How far (m) a vertex must move between the idle and HANDS_UP to count as arm.
 const MOVED := 0.12
 ## Arm skin within this (m) of the top is where the arm comes out of it, unless it is within LAP
 ## of the top's hem (his hands resting in his lap touch the top too).
 const SLEEVE := 0.04
+## How far (m) above the top's hem an arm must start, so hands resting in the lap are not taken as where the
+## arm comes out of the top.
 const LAP := 0.1
 
 
@@ -55,6 +64,11 @@ static func dress(body: Dictionary) -> Dictionary:
 	return _done[key]
 
 
+## Sorts every vertex of a body into its part (see the file's header) from the first idle frame, and gives
+## the body's mesh with the part in UV.y and the distance from the fingertips in UV2.x, its heights (torso,
+## legs, neck, top, foot) and its two middle sitting clips (head, pump). The arms are the bare skin below
+## the collar that moves in the hands-on-head clip. A body with no collar found looks once more, lower and
+## wider. Uncached: dress() keeps the result.
 static func _dress(body: Dictionary) -> Dictionary:
 	var src: ArrayMesh = body["mesh"]
 	var a := src.surface_get_arrays(0)

@@ -7,19 +7,31 @@ extends HBoxContainer
 
 # Sized as on the board he chose (rule 2.107, option C): beside the Bench tab, 1.6 times
 # its width and a little lower than its pill. Fixed, like the tab, not by the text size.
+## The bug's height in px.
 const H := 28.0          # the bug's height
+## Each club's cell width in px.
 const CELL_W := 57.0     # each club's cell
+## The clock's width in px.
 const MID_W := 36.0      # the clock between them
+## The points' font size, fixed.
 const SCORE_FS := 22
+## The clock lines' font size, fixed.
 const CLOCK_FS := 11
+## The clock cell's colour.
 const MID_COLOUR := Color(0.204, 0.227, 0.259, 0.92)
 
+## The home club's points label.
 var _home_score: Label
+## The away club's points label.
 var _away_score: Label
+## The clock's top line (the quarter, or a stoppage's first word).
 var _top: Label
+## The clock's bottom line (the minute, or a stoppage's second word).
 var _bottom: Label
 
 
+## Builds the bug for the home and away clubs: the home cell, the two-line clock, the away cell. Gives
+## itself; it takes no tap.
 func setup(home: String, away: String) -> ScoreBug:
 	name = "ScoreBug"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -50,6 +62,8 @@ func setup(home: String, away: String) -> ScoreBug:
 	return self
 
 
+## A club's cell: its crest and points on its first colour, rounded on the outer side only. The crest sits
+## outside the points; the points label is kept for show_score.
 func _cell(code: String, home: bool, h: float) -> Control:
 	var p := PanelContainer.new()
 	p.name = "Home" if home else "Away"

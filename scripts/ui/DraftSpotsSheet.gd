@@ -16,6 +16,7 @@ extends RefCounted
 ## the draft cannot start, and its two routes are Delist (the Contracts tab) and
 ## Trade (the Trade tab). Once the rule is met, the picks left over pass as before.
 
+## The sheet's node name.
 const NAME := "DraftSpots"
 ## The off-season tab the gate's route opens ("" for the screen's own default).
 ## OffseasonScene reads it once on opening and clears it.
@@ -135,6 +136,7 @@ static func lines(s: Dictionary) -> Array:
 	return out
 
 
+## Closes the sheet when it is open on host; true when it did.
 static func close_open(host: Control) -> bool:
 	var s := host.get_node_or_null(NAME)
 	if s == null or not is_instance_valid(s) or s.is_queued_for_deletion():

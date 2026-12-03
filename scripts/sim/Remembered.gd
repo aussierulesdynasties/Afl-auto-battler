@@ -18,11 +18,17 @@ extends RefCounted
 ## The most the player sheet shows.
 const SHOWN := 3
 
+## A premiership: the most important tier (a lower tier sorts first).
 const TIER_FLAG := 0
+## Best and fairest.
 const TIER_BF := 1
+## Debut.
 const TIER_DEBUT := 2
+## A promise kept; the same tier as a debut.
 const TIER_KEPT := 2
+## A first goal, or a promised run not kept.
 const TIER_LATER := 3
+## A return from injury.
 const TIER_INJURY := 4
 
 
@@ -137,6 +143,7 @@ static func sheet_keys(p: Dictionary, store: Dictionary, club: String, with_us: 
 	return out
 
 
+## His limit most important facts, newest first.
 static func _sheet_top(p: Dictionary, store: Dictionary, club: String, with_us: Dictionary,
 		jobs: Dictionary, limit: int) -> Array:
 	var all := facts(p, store, club, with_us, jobs)
@@ -180,12 +187,14 @@ static func head(with_us: Dictionary) -> String:
 			"no goals" if gl == 0 else "%d goal%s" % [gl, "" if gl == 1 else "s"]]
 
 
+## Sort order: lower tier first, then newer first.
 static func _more_important(a: Dictionary, b: Dictionary) -> bool:
 	if int(a["tier"]) != int(b["tier"]):
 		return int(a["tier"]) < int(b["tier"])
 	return int(a["t"]) > int(b["t"])
 
 
+## One fact: its time, tier, sheet line, spoken line and key.
 static func _f(t: int, tier: int, sheet: String, said: String, key := "") -> Dictionary:
 	return {"t": t, "tier": tier, "sheet": sheet, "said": said, "key": key}
 

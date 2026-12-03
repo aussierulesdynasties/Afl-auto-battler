@@ -8,16 +8,27 @@ extends RefCounted
 ## what you give and get, their answer in words (never a value) and Make trade;
 ## then the picks to add from, yours or theirs. One sheet, one job.
 
+## The draft scene the sheet opens over.
 var _scene: Control
+## The draft being traded in.
 var _draft: Draft
+## Called after a trade is made.
 var _on_change: Callable
+## The sheet's overlay.
 var _overlay: Control
+## The sheet's column.
 var _body: VBoxContainer
+## The club you are trading with.
 var _club := ""
+## The picks you give.
 var _mine: Array = []
+## The picks you get.
 var _theirs: Array = []
+## Whose picks the list below shows ("theirs" or "mine").
 var _side := "theirs"
+## True while picking the club to trade with.
 var _choosing := false
+## The last trade's answer, shown at the top ("" for none).
 var _notice := ""
 
 
@@ -59,6 +70,8 @@ func _first_rival() -> String:
 	return ""
 
 
+## Builds the sheet: offers to you, the club, both packages, their answer and any counter,
+## Make trade, then their picks or yours to add; or the club list while choosing.
 func _build() -> void:
 	if not is_instance_valid(_body):
 		return
@@ -263,6 +276,7 @@ static func pick_label(pk: Dictionary, with_via := true) -> String:
 	return text
 
 
+## Calls the change callback, if any.
 func _changed() -> void:
 	if _on_change.is_valid():
 		_on_change.call()
@@ -280,6 +294,7 @@ func _prune() -> void:
 	_theirs = held.call(_theirs, _club)
 
 
+## A word-wrapped label.
 func _para(text: String, fs: int, colour: Color) -> Label:
 	var l := UiKit.lbl(text, fs, colour)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

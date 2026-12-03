@@ -8,8 +8,11 @@ extends Node
 ## (a farewell fading out over full time) has the touch, not the area. It goes
 ## with `area`.
 
+## The area a tap must land in.
 var area: Control
+## What a tap runs.
 var on_tap: Callable
+## True while a press that began in the area is held.
 var _down := false
 ## Each scroll's place at the press, to tell a tap from a drag.
 var _at := {}
@@ -25,6 +28,7 @@ static func arm(on: Control, then: Callable) -> SkipTap:
 	return n
 
 
+## Runs on_tap when a left press and its release both land in the area and nothing scrolled between.
 func _input(e: InputEvent) -> void:
 	var mb := e as InputEventMouseButton
 	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT:
@@ -54,6 +58,7 @@ func _here(p: Vector2) -> bool:
 	return not _covered(p)
 
 
+## True when a visible control on a higher canvas layer than the area's takes the tap at p.
 func _covered(p: Vector2) -> bool:
 	var mine := 0
 	var up: Node = area
@@ -74,6 +79,7 @@ func _covered(p: Vector2) -> bool:
 	return false
 
 
+## Every scroll container in the area, by instance id, to its scroll position.
 func _scrolls() -> Dictionary:
 	var out := {}
 	for s in area.find_children("*", "ScrollContainer", true, false):

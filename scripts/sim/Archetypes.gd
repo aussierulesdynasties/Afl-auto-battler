@@ -11,9 +11,12 @@ extends RefCounted
 ## --arch): every archetype alone and four stacked pairs sit inside the noise.
 ## Balance stays the director's call.
 
+## The Strategic archetypes.
 const STRATEGIC := ["DS", "TA", "CC", "PC"]
+## The Philosophical archetypes.
 const PHILOSOPHICAL := ["HARD", "ANA", "FATH", "GAMB"]
 
+## Each archetype's name.
 const NAME := {
 	"DS": "Defence and System", "TA": "Territory and Attack",
 	"CC": "Contest and Clearance", "PC": "Possession and Control",
@@ -47,12 +50,15 @@ const LEVERS := {
 	"FATH": {"morale": 10.0, "clangers": 1.06, "fifty": 1.20},
 	"GAMB": {"goal": 1.025, "exposed": 1.06, "clangers": 1.03},
 }
+## The development multiplier for players KIDS_AGE and under, by archetype.
 const KIDS_XP := {"FATH": 1.05}
+## The oldest a player counts as a kid.
 const KIDS_AGE := 22
 ## Left-out sting: the share of a left-out player's morale loss, as a factor.
 const STING := {"HARD": 1.25, "ANA": 1.25, "FATH": 0.75}
 ## Morale after a result for the Gambler: wins lift more, losses sting more.
 const SWING_WIN := 2
+## Morale after a loss for the Gambler.
 const SWING_LOSS := -2
 
 ## What each archetype does, in football words (the reveal and the coach sheet).
@@ -66,6 +72,7 @@ const UPSIDE := {
 	"FATH": "Higher morale, and kids 22 and under develop a little faster.",
 	"GAMB": "You kick more of your shots, and wins lift the group more.",
 }
+## What each archetype costs, in football words.
 const COST := {
 	"DS": "On High Press you kick fewer of your own, gain less ground and burn more legs.",
 	"TA": "On Attack Corridor you give away more clangers, burn more legs and leave more open on the turnover.",
@@ -144,12 +151,14 @@ const QUESTIONS := [
 ## Drift: each season every score is multiplied by DECAY, then SHARE points
 ## are shared by what he actually did that season.
 const DECAY := 0.8
+## Points shared each season.
 const SHARE := 2.5
 
 ## Press answer kinds (MediaConference.ANSWERS) and in-match calls
 ## (MatchSim BURSTS keys) that earn Philosophical points.
 const PRESS_KIND := {"back": "FATH", "back_named": "FATH", "criticise": "HARD",
 		"criticise_named": "HARD", "method": "ANA"}
+## The match calls that earn Philosophical points.
 const CALL_KEY := {"surge": "GAMB", "stack": "GAMB", "push": "GAMB"}
 
 
@@ -264,11 +273,13 @@ static func tally_press(arch: Dictionary, kind: String) -> void:
 		_tally(arch, "calls", str(PRESS_KIND[kind]))
 
 
+## Counts a match call toward the archetype it earns.
 static func tally_call(arch: Dictionary, key: String) -> void:
 	if CALL_KEY.has(key):
 		_tally(arch, "calls", str(CALL_KEY[key]))
 
 
+## Adds one to key in the tally's bucket, starting a blank record when arch is empty.
 static func _tally(arch: Dictionary, bucket: String, key: String) -> void:
 	if arch.is_empty():
 		for k in blank():

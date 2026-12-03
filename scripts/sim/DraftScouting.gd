@@ -5,9 +5,13 @@ extends RefCounted
 ## same uncertainty rules; future recruiter/scout quality can narrow these
 ## estimates without changing the prospect underneath.
 
+## The spread of the OVR read.
 const OVR_SD := 2.2
+## The spread of the POT read.
 const POT_SD := 3.5
+## The largest error, in spreads.
 const ERROR_CLAMP := 2.4
+## The spread of a combine ability read.
 const COMBINE_NOISE := 4.0
 
 
@@ -24,6 +28,7 @@ static var seen_uncertainty := 0.7
 ## prospect on its scouting list (row 130, ScoutingList): 3% a week, never
 ## below half the usual read. Agent's numbers, the director's to change.
 const FOCUS_RATE := 0.03
+## The narrowest read focus can give, against the usual.
 const FOCUS_FLOOR := 0.5
 
 
@@ -46,6 +51,7 @@ static func focus_mult(p: Dictionary, club: String) -> float:
 	return maxf(FOCUS_FLOOR, 1.0 - FOCUS_RATE * weeks)
 
 
+## The club's read of a prospect: OVR and POT midpoints and ranges, wider for an unsure prospect, an international or a larger uncertainty, tighter for a club that saw him in its pre-season match.
 static func projection(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> Dictionary:
 	var ov := int(Rating.ovr(p, 50))
 	var pot := maxi(ov, int(p.get("potential", ov)))
@@ -69,14 +75,17 @@ static func projection(p: Dictionary, club: String, seed: int, uncertainty_mult 
 	}
 
 
+## The club's OVR midpoint for him.
 static func estimated_overall(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> int:
 	return int(projection(p, club, seed, uncertainty_mult)["overall_mid"])
 
 
+## The club's POT midpoint for him.
 static func estimated_potential(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> int:
 	return int(projection(p, club, seed, uncertainty_mult)["potential_mid"])
 
 
+## The club's read of his worth: OVR and POT midpoints blended by pot_weight.
 static func scouted_worth(p: Dictionary, club: String, seed: int, pot_weight: float, uncertainty_mult := 1.0) -> float:
 	var view := projection(p, club, seed, uncertainty_mult)
 	var ov := float(view["overall_mid"])
@@ -98,6 +107,7 @@ static func pot_read(p: Dictionary, club: String, seed: int, uncertainty_mult :=
 	return {"mid": mid, "range": [maxi(ov, mid - half), mini(99, mid + half)]}
 
 
+## A range as "low-high"; "-" when there is none.
 static func range_text(values: Array) -> String:
 	if values.size() < 2:
 		return "-"
@@ -140,6 +150,7 @@ static func combine_lines(p: Dictionary, club: String, seed: int, uncertainty_mu
 	]
 
 
+## One scouting line: its label and the club's grade.
 static func _line(label: String, score: float, p: Dictionary, club: String, seed: int, suffix: String,
 		uncertainty_mult := 1.0) -> Dictionary:
 	return {"label": label, "grade": _grade(_seen(score, p, club, seed, suffix, uncertainty_mult))}
@@ -164,6 +175,7 @@ static func combine_seen(p: Dictionary, club: String, seed: int, uncertainty_mul
 			"aerial": _seen(float(r["aerial"]), p, club, seed, "aerial", uncertainty_mult)}
 
 
+## A score's grade, "Standout" to "Below average".
 static func _grade(score: float) -> String:
 	if score >= 78.0:
 		return "Standout"
@@ -178,6 +190,7 @@ static func _grade(score: float) -> String:
 	return "Below average"
 
 
+## Height on a 1-99 scale from 170 cm; 50 when unknown.
 static func _height_score(height: float) -> float:
 	if height <= 0.0:
 		return 50.0
@@ -191,10 +204,12 @@ static func _certainty(p: Dictionary) -> float:
 	return lerpf(0.65, 1.0, clampf(float(rank - 1) / 39.0, 0.0, 1.0))
 
 
+## The key for one of the club's reads.
 static func _key(p: Dictionary, club: String, seed: int, suffix: String) -> String:
 	return "%d|%s|%s|%s" % [seed, club, str(p.get("id", "")), suffix]
 
 
+## A repeatable draw in 0-1 from key.
 static func _unit(key: String) -> float:
 	# Avalanche String.hash() before using it as a random draw. Nearby keys
 	# ("ovr" / "pot", adjacent prospect IDs) should not produce nearby errors.
@@ -207,6 +222,7 @@ static func _unit(key: String) -> float:
 	return float(h & 0xFFFFFF) / float(0x1000000)
 
 
+## A repeatable standard normal draw from key, within ERROR_CLAMP.
 static func _normal(key: String) -> float:
 	var u1 := maxf(0.000001, _unit("a|" + key))
 	var u2 := _unit("b|" + key)

@@ -2,16 +2,24 @@ extends Control
 ## End-of-season wrap-up: who won the flag, how your list went, and the final
 ## ladder.
 
+## The page's column.
 var _root: VBoxContainer
+## Awards night's overlay, while it is open.
 var _awards_overlay: Control
+## The open Awards program sheet.
 var _awards_program: Control = null   # the Awards program sheet, while it is open
+## Note: nothing reads or writes this after it is declared (F-039).
 var _awards_reveal := 0
 # The page has been seen once this visit: a resize rebuilds it without its
 # arrival. While awards night is up the arrival waits for it to close.
+## True once the page has arrived this visit.
 var _settled := false
+## True while awards night is up.
 var _awards_up := false
 
 
+## Back to the main menu with no season; otherwise builds the review over your club's backdrop,
+## then opens awards night when it is due, or the first-visit intro.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.season == null:
@@ -47,6 +55,7 @@ func _ready() -> void:
 		FirstVisitIntro.show_if_due.call_deferred(self, "season_review")
 
 
+## When awards night closes: the review arrives now, in place, and the first-visit intro follows.
 func _after_awards() -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
@@ -61,6 +70,8 @@ func _after_awards() -> void:
 		FirstVisitIntro.show_if_due(self, "season_review")
 
 
+## Back: closes the intro, the spots sheet, the Awards program or awards night (skipping the
+## older reveal) in turn; true when it closed something.
 func handle_back() -> bool:
 	if FirstVisitIntro.close_open(self):
 		return true
@@ -92,10 +103,13 @@ func arriving() -> bool:
 	return not _settled and not _awards_up
 
 
+## The page's width inside its margins, at least 240.
 func _content_width() -> float:
 	return maxf(240.0, UiKit.view_width(self) - 28.0)
 
 
+## Builds the review: the premiership, your season, the final ladder, the board, awards,
+## history, club achievements and the actions.
 func _build() -> void:
 	UiKit.clear(_root)
 	var season: Season = GameState.season
@@ -311,6 +325,7 @@ func _build() -> void:
 	ctrl.add_child(menu)
 
 
+## The Grand Final in words, or "not played".
 func _gf_line(season: Season) -> String:
 	var weeks: Array = season.finals.get("weeks", [])
 	if weeks.is_empty():
@@ -355,6 +370,7 @@ static func gf_text(gf: Dictionary, winner: String) -> String:
 			UiKit.scoreline(int(gf["goals"][sides[1]]), int(gf["behinds"][sides[1]])), extra]
 
 
+## Your club's results this season.
 func _my_results() -> Array:
 	var out := []
 	for res in GameState.season_log:
@@ -363,6 +379,7 @@ func _my_results() -> Array:
 	return out
 
 
+## Your season's figures from your results and ladder row.
 func _season_stats(mine: Array) -> Dictionary:
 	return season_stats(mine, GameState.my_ladder_row(), GameState.my_club)
 
@@ -454,6 +471,7 @@ func _form_strip(mine: Array) -> Control:
 	return grid
 
 
+## n with its ordinal suffix (11th to 13th included), or "unranked" for 0 and below.
 func _ordinal(n: int) -> String:
 	if n <= 0:
 		return "unranked"
@@ -481,6 +499,8 @@ func _on_intake_draft() -> void:
 	_start_intake_draft()
 
 
+## Note: its description sits above _on_intake_draft, run into that function's doc (F-040).
+## Under a loading cover, starts the intake draft, or with no draft starts the next season.
 func _start_intake_draft() -> void:
 	# The rollover takes a couple of seconds on a phone: the cover and its
 	# line go up first (ScreenTransition), and the next screen joins it.
@@ -495,6 +515,8 @@ func _start_intake_draft() -> void:
 # ---------------------------------------------------------------------------
 # Awards night
 # ---------------------------------------------------------------------------
+## The awards panel: the night's winners, your best and fairest, the All-Australian team, league
+## records and the honour roll.
 func _awards_panel() -> Control:
 	var aw: Dictionary = GameState.season_awards
 	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.LOOSE)
@@ -601,6 +623,7 @@ func _awards_panel() -> Control:
 	return panel
 
 
+## An award's line: title, winner, club and detail, in his club's ink (bold for yours).
 func _award_line(title: String, row: Dictionary, detail: String, big: bool) -> Control:
 	var mine := str(row["club"]) == GameState.my_club
 	var l := UiKit.lbl("%s: %s (%s), %s" % [title, GameState.award_name(row),
@@ -658,6 +681,8 @@ func _small(text: String, club := "") -> Label:
 	return l
 
 
+## Opens the Awards program: the Brownlow top ten, the Rising Star, the Golden Fist, the Coaches
+## Award and the rest of the season's honours.
 func _open_awards_program() -> void:
 	var aw: Dictionary = GameState.season_awards
 	if aw.is_empty(): return

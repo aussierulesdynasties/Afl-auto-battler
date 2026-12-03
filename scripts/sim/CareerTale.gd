@@ -27,6 +27,7 @@ extends RefCounted
 ##   club_name    Callable(code) -> the club's name
 ##   skip         what the sheet says elsewhere ("debut" in his "With us" lines)
 
+## The tale phrases file.
 const FILE := "res://data/tales/career.json"
 ## The most sentences a story runs to (director 2026-11-10: "Up to 5, like the almanac").
 const MAX_SENTENCES := 5
@@ -48,7 +49,9 @@ const WEIGHT := {
 	"flag_us": 8, "flag_club": 8, "award": 7, "backed_done": 6, "backed_broken": 6,
 	"milestone_games": 5, "milestone_goals": 4, "debut_us": 3, "debut_club": 3, "high": 2,
 }
+## The other awards told, as [honour roll key, name].
 const AWARDS := [["coleman", "Coleman Medal"], ["norm_smith", "Norm Smith Medal"], ["rising_star", "Rising Star"]]
+## Each draft type's name.
 const DRAFT_WORDS := {"national": "national draft", "rookie": "rookie draft", "midseason": "mid-season draft",
 		"preseason": "pre-season draft"}
 
@@ -120,6 +123,7 @@ static func keys(story: Array) -> Dictionary:
 # ---------------------------------------------------------------------------
 # Facts: one beat for each angle the record proves
 # ---------------------------------------------------------------------------
+## Every beat his record proves, in reading order: the draft, debut, backings kept and broken, milestones, the Brownlow, other awards, premierships, an early pick who left his first club with few games, and career bests. Empty without an id.
 static func _facts(p: Dictionary, ctx: Dictionary) -> Array:
 	var id := str(p.get("id", ""))
 	if id == "":
@@ -316,6 +320,7 @@ static func _coached(ctx: Dictionary, y: int, code: String) -> bool:
 	return str((ctx.get("coached", {}) as Dictionary).get(y, "")) == code
 
 
+## The years the honour roll's key award went to him.
 static func _award_years(roll: Array, id: String, key: String) -> Array:
 	var ys := []
 	for e in roll:
@@ -328,6 +333,7 @@ static func _award_years(roll: Array, id: String, key: String) -> Array:
 	return ys
 
 
+## His votes in year's Brownlow when he won it, else 0.
 static func _brownlow_votes(roll: Array, id: String, y: int) -> int:
 	for e in roll:
 		if e is Dictionary and int(e.get("year", 0)) == y:
@@ -337,6 +343,7 @@ static func _brownlow_votes(roll: Array, id: String, y: int) -> int:
 	return 0
 
 
+## One beat: its angle, year, facts, key and the angle's weight.
 static func _beat(angle: String, year: int, facts: Dictionary, key := "") -> Dictionary:
 	return {"angle": angle, "year": year, "facts": facts, "key": key, "weight": float(WEIGHT.get(angle, 1))}
 
@@ -344,6 +351,7 @@ static func _beat(angle: String, year: int, facts: Dictionary, key := "") -> Dic
 # ---------------------------------------------------------------------------
 # Choose: no story without a beat past the draft and debut; the strongest five
 # ---------------------------------------------------------------------------
+## The strongest MAX_SENTENCES beats, told in time order with the draft first; none when every beat is draft or debut.
 static func _choose(beats: Array) -> Array:
 	if beats.filter(func(b): return not SPINE.has(b["angle"])).is_empty():
 		return []
@@ -371,6 +379,7 @@ static func _choose(beats: Array) -> Array:
 # ---------------------------------------------------------------------------
 # Say: one phrase per angle, picked from his id
 # ---------------------------------------------------------------------------
+## Each beat as a sentence: one of its angle's phrases, picked by his id, with the facts filled in and a capital first letter.
 static func _say(beats: Array, id: String) -> Array:
 	var out := []
 	var angles := bank()
@@ -397,6 +406,7 @@ static func _n(n: int, noun: String) -> String:
 	return "%d %s%s" % [n, noun, "" if n == 1 else "s"]
 
 
+## n with its ordinal suffix ("1st", "100th").
 static func _ordinal(n: int) -> String:
 	var suffix := "th"
 	if n % 100 < 11 or n % 100 > 13:

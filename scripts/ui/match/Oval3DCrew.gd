@@ -13,12 +13,16 @@ extends RefCounted
 ## The kit shader colours the clothes by their region (Color: r guernsey, g shorts): the shirt
 ## and vest wear the kit's guernsey colour and number, the trousers its shorts colour.
 
+## The crew file for the average footballer body (glb_for picks it for any body not player_mh).
 const AVERAGE_GLB := "res://assets/oval3d/crew_average.glb"
+## The crew file for the player_mh bodies (glb_for).
 const MH_GLB := "res://assets/oval3d/crew_mh.glb"
 ## The crew's own clips, keyed on the footballers' skeleton from broadcast reference
 ## (tools/oval3d/crew/key_crew_clips.py): the goal umpire's signals.
 const CLIPS_GLB := "res://assets/oval3d/crew_clips.glb"
+## The goal umpire's goal signal clip (Oval3D plays it for a goal).
 const GOAL_SIGNAL := "goal_signal"
+## The goal umpire's behind signal clip (Oval3D plays it for a behind).
 const BEHIND_SIGNAL := "behind_signal"
 ## The boundary umpire's throw-in.
 const THROW_IN := "throw_in"
@@ -42,6 +46,7 @@ const TRAINER_VEST := Color8(187, 117, 216)
 const RUNNER_TOP := Color(0.96, 0.36, 0.62)
 ## The goal umpire's belt: black leather; its buckle: brushed steel.
 const BELT := Color(0.03, 0.03, 0.03)
+## The goal umpire's buckle: brushed steel (the line above).
 const BUCKLE := Color(0.62, 0.62, 0.6)
 
 ## Real 2026 AFL field umpires' numbers (the round 1 appointments): a field umpire's shirt
@@ -177,6 +182,7 @@ static func _same_build(body: MeshInstance3D, piece: MeshInstance3D) -> void:
 		piece.set_blend_shape_value(k, body.get_blend_shape_value(b) if b >= 0 else 0.0)
 
 
+## A plain material of colour c, this rough and this metallic (the belt and the buckle).
 static func _plain(c: Color, rough: float, metal: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
@@ -317,6 +323,7 @@ static func field_number(seed: int, k: int) -> int:
 	return int(pool[k % pool.size()])
 
 
+## The goal umpire's flag shader, worn by both the stick and the cloth (flags).
 const FLAG_SHADER := preload("res://scripts/ui/match/oval3d_flag.gdshader")
 ## The flag stick: plain white-painted dowel.
 const FLAG_STICK := Color(0.9, 0.9, 0.88)
@@ -371,25 +378,38 @@ static func flags(skel: Skeleton3D, glb: String) -> Dictionary:
 ## (_r or _l), the goal wave, winding the cloths and putting them back, and the behind's wave of
 ## one flag.
 const WALK := "crew_walk"
+## The walk with both flags held.
 const WALK_FLAGS := "crew_walk_flags"
+## The goal umpire's walking pace, m a second (Oval3DGoalUmpire moves him this far each second
+## he walks).
 const WALK_SPEED := 1.5 / 1.1
+## Drawing both flags; "r" or "l" (the near hand) is added to the name.
 const FLAGS_DRAW := "flags_draw_"
+## The goal wave of both flags.
 const GOAL_WAVE := "goal_wave"
+## Winding both cloths and putting the flags back; "r" or "l" is added to the name.
 const FLAGS_FURL := "flags_furl_"
+## The behind's wave of one flag; "r" or "l" is added to the name.
 const BEHIND_FLAG := "behind_flag_"
 ## Their moments, as keyed: the near fist closes on both stowed sticks (DRAW_GRAB) and the other
 ## hand takes one (DRAW_TAKE); the cloths open on the first low swing (DRAW_OPEN).
 const DRAW_GRAB := 0.4
+## When the other hand takes one flag in the draw (s into the clip).
 const DRAW_TAKE := 1.2
+## When the cloths open in the draw: from x to y s into the clip.
 const DRAW_OPEN := Vector2(1.5, 1.85)
 ## The other flag handed over (FURL_GIVE), each cloth wound round its stick in turn (FURL_WIND),
 ## both wedged back (FURL_STOW).
 const FURL_GIVE := 0.4
+## When each cloth is wound round its stick: the first from x to y s, then the second.
 const FURL_WIND := [Vector2(0.7, 3.2), Vector2(3.2, 5.7)]
+## When both flags are wedged back (s into the clip).
 const FURL_STOW := 6.25
 ## The behind: drawn, opened on the raise, put back.
 const BEHIND_GRAB := 0.35
+## When the behind's flag opens on the raise: from x to y s into the clip.
 const BEHIND_OPEN := Vector2(0.6, 1.0)
+## When the behind's flag is put back (s into the clip).
 const BEHIND_STOW := 3.9
 ## The second stick in the same fist sits beside the first, nearer the palm.
 const PAIR_GAP := Vector3(-0.022, 0.0, 0.0)

@@ -16,7 +16,9 @@ extends Control
 ## before Start (director, 2026-10-13), which opens this screen through
 ## Change the side and comes back to it with the new side (TODO row 25).
 
+## The week column's narrowest on a wide screen (px).
 const WEEK_W_MIN := 460.0
+## The week column's widest (px).
 const WEEK_W_MAX := 600.0
 ## Under this width (a 960x540 PC window) the oval and the interchange under it
 ## don't both fit the height: the six centre cards overlapped and the bench was
@@ -24,33 +26,52 @@ const WEEK_W_MAX := 600.0
 ## the interchange goes to the top of the right-hand column (director,
 ## 2026-11-25: "A · ground across"). Wider windows keep the interchange under the oval.
 const ACROSS_BELOW := 1000.0
+## The oval's column width when the interchange goes across (px).
 const ACROSS_OVAL_W := 586.0
 
+## The page's column.
 var _root: VBoxContainer
+## The note on screen after a move or Auto-pick.
 var _notice := ""
 ## The remembered fact about the player the last swap left out (P-37), and the
 ## note it came with: said only while that note is still the one on screen.
 var _memory := ["", ""]
+## The week beside the side and its sheets.
 var _week: WeekPreview          # the week beside the side (a wide screen), and its sheets
+## The open player profile.
 var _sheet: Control             # a player's profile, open over the list
+## The side before the last Auto-pick, for Undo.
 var _undo := {}            # the side before the last Auto-pick, for Undo
+## Whose side the oval shows, "mine" or "opp".
 var _view := "mine"        # "mine" or "opp": the oval shows them, read-only
+## Note: nothing reads or writes this after it is declared (F-039).
 var _line_cache := {}      # the other clubs' lines, built once a visit
+## True on a wide screen.
 var _wide := false
+## The open Team Chemistry sheet.
 var _chemistry: Control           # the Team Chemistry sheet, open over the side
+## A wide screen's column for the players not picked.
 var _list_host: VBoxContainer = null  # a wide screen's column for the players not picked
+## The interchange's place in that column.
 var _bench_host: VBoxContainer = null  # the interchange's place in that column, under ACROSS_BELOW wide
+## True once the page was built this visit.
 var _settled := false   # built once this visit: a move or a switch rebuilds without the arrival
 ## Under ACROSS_BELOW wide the screen is two stages (director's board, Batch 5):
 ## "side", the oval with the interchange and the week beside it, or "rest",
 ## the players not picked across the page. Each visit opens on the side.
 var _stage := "side"
+## The stage switch bars on the page.
 var _stage_bars: Array = []
+## The side stage's columns.
 var _side_cols: Control = null
+## The stage of the players not picked.
 var _rest_page: Control = null
+## The picked player's line on the side stage.
 var _note_host: VBoxContainer = null  # the picked player's line on the side stage
 
 
+## Back to the main menu with no season or list; otherwise builds the page over your club's
+## backdrop with the week beside it, rebuilds on resize and shows the first-visit intro.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.season == null or GameState.my_list.is_empty():
@@ -78,6 +99,8 @@ func _ready() -> void:
 	FirstVisitIntro.show_if_due.call_deferred(self, "selection")
 
 
+## Builds the page, keeping your place: the top bar with Auto-pick, the oval and interchange, the
+## players not picked, the week, and on a wide screen the stages.
 func _build() -> void:
 	# A move or a resize rebuilds the page: keep your place in the list.
 	var places := UiKit.scroll_places(_root)
@@ -384,11 +407,13 @@ func _fill_actions(actions: HBoxContainer) -> void:
 		actions.add_child(confirm)
 
 
+## Opens the Team Chemistry sheet.
 func _open_chemistry() -> void:
 	_close_chemistry()
 	_chemistry = ChemistryMeter.open(self, func(): _chemistry = null)
 
 
+## Closes the Team Chemistry sheet; true when it was open.
 func _close_chemistry() -> bool:
 	var was := _chemistry != null and is_instance_valid(_chemistry)
 	if was:
@@ -442,10 +467,12 @@ func _stage_bar(node_name: String) -> HBoxContainer:
 	return bar
 
 
+## "Their side" or "Our side", by whose side shows.
 func _side_word() -> String:
 	return "Their side" if _view == "opp" else "Our side"
 
 
+## Renames each stage bar's side button for whose side shows.
 func _name_stages() -> void:
 	for bar in _stage_bars:
 		if is_instance_valid(bar):
@@ -497,6 +524,7 @@ func _open_opponent(id: String, list: Array) -> void:
 			return
 
 
+## Auto-picks the side by strategy key and keeps the old side for Undo; shows its note.
 func _apply_strategy(key: String) -> void:
 	var r: Dictionary = GameState.auto_pick(key)
 	if (r["side"] as Dictionary).is_empty():
@@ -579,6 +607,7 @@ func _back(id: String) -> void:
 	_build()
 
 
+## Closes the open profile.
 func _close_profile() -> void:
 	if _sheet != null and is_instance_valid(_sheet):
 		_sheet.queue_free()
@@ -611,6 +640,7 @@ func _side_ink(code: String) -> Color:
 	return UiKit.club_name_colour(UiKit.club_ink(code))
 
 
+## A club's guernsey and name in its ink.
 func _side_name(code: String, fs: int, marker := 18.0) -> Control:
 	var h := UiKit.hbox(UiKit.Space.CLOSE)
 	h.add_child(UiKit.club_marker(code, marker))

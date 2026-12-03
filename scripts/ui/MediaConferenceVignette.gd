@@ -6,21 +6,30 @@ extends Control
 ## the press in front of him with phones up, a TV camera, the odd flash. The
 ## question/answers remain authoritative UI layered over it.
 
+## Emitted once the coach is seated (or a tap skips the walk in).
 signal ready_for_question
+## How long the scene fades in from black (s).
 const CUT_IN := 0.35
+## When the room is ready for the first question (s).
 const FREEZE := 1.55
 ## The coach walks in to his chair, then sits.
 const WALK_END := 1.05
+## When he is seated (s).
 const SIT_END := 1.45
 ## The coach's outfit and look: one for now, swappable when coaches get their own
 ## appearance (roadmap "coach appearance").
 const COACH_SUIT := Color(0.16, 0.17, 0.2)
+## The coach's shirt colour.
 const COACH_SHIRT := Color(0.93, 0.93, 0.95)
+## The coach's skin, hair colour and hair style.
 const COACH_LOOK := {"skin": 1, "hair": 2, "hair_style": "short_crop"}
+## The figure body the coach's strips are cut from.
 const BODY := "coach"
 ## The press-room camera creeps in from ZOOM_IN to ZOOM_MAX through the questions.
 const ZOOM_IN := 1.12
+## The camera's closest zoom.
 const ZOOM_MAX := 1.24
+## The club whose room and tie this is.
 var club := ""
 ## 0 (the press conference): the scene is drawn to its frame. Above 0 (the
 ## appointment interview): the camera sits tight on the desk, and the coach is
@@ -39,17 +48,24 @@ const DESK_M := 0.2 * 1.84 / 0.62
 ## The close-up sheets, loaded only while an interview's room is up (CoachCloseUp).
 const CLOSE_SHEETS := {"shade": "res://assets/vignette/coach_hd_shade.png",
 		"mask": "res://assets/vignette/coach_hd_mask.png", "design": "res://assets/vignette/coach_hd_design.png"}
+## The loaded close-up sheets ({} until loaded).
 var _close := {}
 ## With figure_cap: how far down the frame (in screen units) the front of the
 ## press pack lands. Below it the nearest reporters' backs fill to the foot.
 ## Below 0: the foot of the frame.
 var scene_bottom := -1.0
+## The scene's bottom this frame, easing to scene_bottom (below 0 until set).
 var _bottom_now := -1.0
+## The club's colours.
 var _colours := []
+## Seconds since the scene opened.
 var _t := 0.0
+## True once the room is ready for the first question.
 var _ready := false
+## The camera's transform this frame.
 var _view := Transform2D.IDENTITY   # the camera this frame (VignetteCamera)
 
+## Opens the room for the club over host, filling it and taking taps; dresses the coach.
 static func open(host: Node, club_code: String) -> MediaConferenceVignette:
 	var v := MediaConferenceVignette.new()
 	v.name = "MediaConferenceVignette"
@@ -68,6 +84,7 @@ func _dress() -> void:
 	material = StoppageVignette.figure_material([{"design": "suit", "base": COACH_SUIT,
 			"pattern": COACH_SHIRT, "pattern2": tie, "shorts": COACH_SUIT}])
 
+## Moves the scene on, eases the bottom, and signals ready at FREEZE.
 func _process(delta: float) -> void:
 	_t += delta
 	# A new scene_bottom: the camera tilts there (the first one it simply starts at).
@@ -79,6 +96,7 @@ func _process(delta: float) -> void:
 	# The room carries on behind the question: flashes, the coach shifting.
 	queue_redraw()
 
+## Jumps to the seated coach and signals ready (once).
 func finish_now() -> void:
 	if _ready:
 		return
@@ -87,6 +105,7 @@ func finish_now() -> void:
 	ready_for_question.emit()
 	queue_redraw()
 
+## A tap or touch before the room is ready skips the walk in.
 func _gui_input(event: InputEvent) -> void:
 	if not _ready and ((event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed)):
 		finish_now()
@@ -136,6 +155,8 @@ func _unit(h: float) -> float:
 	return 1.0 if figure_cap <= 0.0 else h / 240.0
 
 
+## Draws the room through the camera (wall, camera rig, coach, desk, press), then the odd flash
+## and the fade in.
 func _draw() -> void:
 	if size.x < 8.0 or size.y < 8.0:
 		return

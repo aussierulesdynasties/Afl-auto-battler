@@ -19,30 +19,44 @@ extends Control
 ## streamers (in front of the words); still at 6.3 s. The crowd does not dip.
 ## Presentation only: nothing here is read by the match or the season.
 
+## Sent when Continue or Android Back leaves the ceremony.
 signal done
 
+## The full-time sheet's motion values: the flash and the shake are the same here.
 const FullTimeMotion := preload("res://scripts/ui/match/FullTimeMotion.gd")
 
 const MAX_W := 430.0        ## the column on a wide screen
+## The margin round the column and above the button.
 const PAD := 16.0
+## Continue's height.
 const BTN_H := 48.0
 const BAND_H := 236.0       ## the band at full size; it scales down to fit
+## The smallest the band may shrink to on a short screen.
 const BAND_MIN := 150.0
+## The cup's size.
 const CUP_H := 200.0
+## The flag's size.
 const FLAG_H := 170.0
 const ROD_Y := 36.0         ## the flag's rod, in its art's 512 square
+## The crest's size.
 const CREST := 56.0
 const SW := 150.0           ## a stripe across (ClubBackdrop)
 const RUN := 0.55           ## the stripes' lean: across this share of the height
 const SWEEP_W := 120.0      ## the light, across
+## How strong the light is at its middle.
 const SWEEP_PEAK := 0.35
 const GREY := Color(0.8, 0.8, 0.8)   ## the ribbons as drawn, before the tint
 const PULSE := 1.06         ## the scorebug's one beat
+## Seconds each half of the scorebug's beat takes.
 const DUR_PULSE := 0.3
+## Seconds the page takes to fade in.
 const DUR_PAGE := 0.4
+## The roar's volume.
 const ROAR_DB := -6.0
+## The siren's volume.
 const SIREN_DB := -6.0
 
+## The shader that draws the stripes (its own comment says how).
 const STRIPES := """
 shader_type canvas_item;
 // The premiers' guernsey stripes (ClubBackdrop's lean), uncovered from the left
@@ -77,38 +91,71 @@ var heard: Array = []
 ## True once everything is in its final place (the end of the beats, or a tap).
 var at_rest := false
 
+## What facts() gave for this result.
 var _facts := {}
+## The premiers' club code.
 var _premier := ""
+## The scorebug's score labels that beat once.
 var _pulse: Array = []
+## Whether this ceremony sounds the siren itself.
 var _siren := false
+## The plain page under everything.
 var _page: ColorRect
+## The stripes layer.
 var _stripes: ColorRect
+## The stripes' shader material.
 var _mat: ShaderMaterial
+## The layer the light is drawn on.
 var _sweep: Control
+## The layer the impact's flash is drawn on.
 var _flash: Control
+## Everything that comes in, on one layer (the shake moves it).
 var _content: Control
+## The year's "Grand Final" line at the top.
 var _eyebrow: Label
+## The band holding the cup and the flag, scaled to fit.
 var _band: Control
+## The cup, with the club's ribbons on it.
 var _trophy: Control
+## The ribbons' shader material, or null without ribbons.
 var _tint: ShaderMaterial
+## The year's premiership flag.
 var _flag: Control
+## The flag's picture, which unfurls.
 var _flag_art: Control
+## The year on the flag, which stamps in.
 var _year: Control
+## The club's crest.
 var _crest: Control
+## The "Premiers" word.
 var _premiers: Label
+## The club's name under it.
 var _club: Label
+## The fact lines, in order.
 var _callouts: Array[Label] = []
+## The Continue button.
 var _continue: Button
+## The streamers while they play, else null.
 var _streamers: Control
+## Every tween the beats started, so a tap or leaving can stop them all.
 var _tweens: Array[Tween] = []
+## How far across the lean the stripes are uncovered (pixels).
 var _wipe_s := 0.0
+## From full screen (0) to settled in the band (1).
 var _settle_k := 0.0
+## The light's middle, across the lean (pixels).
 var _sweep_c := 0.0
+## Whether the light is drawn.
 var _sweeping := false
+## Whether the light has passed the crest and brought it up.
 var _crest_lit := false
+## The flash's strength now.
 var _flash_a := 0.0
+## The band's top on screen, where the stripes settle to.
 var _band_top := 0.0
+## The band's bottom on screen.
 var _band_bottom := 0.0
+## True once the ceremony has been left.
 var _left := false
 
 
@@ -163,6 +210,7 @@ static func _on_ladder(home: String, away: String) -> String:
 	return ""
 
 
+## The score fact: "Beat X by N points, A to B." (with "after extra time" when so), or the level line when the premiers won as the higher-ranked side.
 static func _score_line(res: Dictionary, premier: String, loser: String, level: bool) -> String:
 	var p := 0 if str(res.get("home", "")) == premier else 1
 	var g: Array = res.get("goals", [0, 0])
@@ -178,6 +226,7 @@ static func _score_line(res: Dictionary, premier: String, loser: String, level: 
 	return "Beat %s by %s%s, %s to %s." % [GameDB.club_name(loser), by, et, mine, theirs]
 
 
+## The captain fact from the club's captaincy record: "Captain: X", "Captains: X, Y and Z", or "" when none is named.
 static func _captains(club: String) -> String:
 	var names: Array = []
 	for id in Captaincy.ids(GameState.captaincy_record(club), "captain"):
@@ -211,6 +260,7 @@ static func open(host: Control, f: Dictionary, opts := {}) -> PremiershipCeremon
 
 
 # --- The build ------------------------------------------------------------
+## Makes every piece: the page, the stripes, the light and flash layers, then the eyebrow, the cup and ribbons, the flag, the crest, "Premiers", the club, the facts and Continue.
 func _build() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
@@ -295,6 +345,7 @@ func _build() -> void:
 	add_child(_continue)
 
 
+## A full-size layer named `n` that takes no touch and draws with `painter`.
 func _layer(n: String, painter: Callable) -> Control:
 	var c := Control.new()
 	c.name = n
@@ -319,6 +370,7 @@ func _items() -> Array:
 
 
 # --- The layout (one phone screen, no scroll) ------------------------------
+## Lays it out on one screen: Continue at the foot, then the column centred above it, the band as big as the room leaves (BAND_MIN to BAND_H), the cup and the flag side by side in it.
 func _layout() -> void:
 	if _content == null or size.x <= 0.0 or size.y <= 0.0:
 		return
@@ -369,6 +421,7 @@ func _layout() -> void:
 	_sweep.queue_redraw()
 
 
+## Sizes label `l` to width `cw` and returns its height.
 func _fit(l: Label, cw: float) -> float:
 	l.size = Vector2(cw, 0.0)
 	l.size = Vector2(cw, l.get_minimum_size().y)
@@ -391,6 +444,7 @@ func _apply(c: Control) -> void:
 	c.position = b + Vector2(0.0, dy)
 
 
+## Sets piece `c`'s lift and moves it.
 func _dy(c: Control, v: float) -> void:
 	if not is_instance_valid(c):
 		return
@@ -398,11 +452,13 @@ func _dy(c: Control, v: float) -> void:
 	_apply(c)
 
 
+## _dy for piece `c`, as a callable a tween can drive.
 func _dy_setter(c: Control) -> Callable:
 	return func(v: float) -> void: _dy(c, v)
 
 
 # --- The stage's own layers -------------------------------------------------
+## Passes the stripes their size, lean, settle and wipe.
 func _apply_stripes() -> void:
 	if _mat == null:
 		return
@@ -436,6 +492,7 @@ func _set_sweep(s: float) -> void:
 					.set_trans(UiKit.Motion.TRANS_SETTLE).set_ease(UiKit.Motion.EASE_SETTLE)
 
 
+## Draws the light: a band in the club's colour, strongest in the middle, leaning as the stripes do.
 func _draw_sweep() -> void:
 	if not _sweeping:
 		return
@@ -450,11 +507,13 @@ func _draw_sweep() -> void:
 				PackedColorArray([c, none, none, c]))
 
 
+## Sets the flash's strength and redraws it.
 func _set_flash(a: float) -> void:
 	_flash_a = a
 	_flash.queue_redraw()
 
 
+## Draws the flash over the whole stage in the club's colour.
 func _draw_flash() -> void:
 	if _flash_a <= 0.001:
 		return
@@ -471,6 +530,7 @@ func _set_tint(k: float) -> void:
 
 
 # --- The run ----------------------------------------------------------------
+## Starts the ceremony: with Reduced motion the final frame and the sting; otherwise everything primed, the siren when asked for, then the beats.
 func _start() -> void:
 	at_rest = false
 	if not UiKit.motion_on():
@@ -558,6 +618,7 @@ func finish_now() -> void:
 	queue_free()
 
 
+## Leaving the tree stops every tween and puts the scorebug back.
 func _exit_tree() -> void:
 	_kill()
 	_restore()
@@ -570,6 +631,7 @@ func _restore() -> void:
 			(l as Control).scale = Vector2.ONE
 
 
+## A left click or tap on the stage jumps to the final frame.
 func _gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
@@ -578,6 +640,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 # --- Beats ------------------------------------------------------------------
+## Stops every tween the beats started.
 func _kill() -> void:
 	for tw in _tweens:
 		if tw != null and tw.is_valid():
@@ -594,6 +657,7 @@ func _at(t: float, f: Callable) -> void:
 	tw.tween_callback(f)
 
 
+## A new tracked tween, parallel unless asked otherwise.
 func _tw(parallel := true) -> Tween:
 	var tw := create_tween()
 	if parallel:
@@ -602,11 +666,13 @@ func _tw(parallel := true) -> Tween:
 	return tw
 
 
+## Everything is in its final place.
 func _settled() -> void:
 	at_rest = true
 	Feel.moved.append("pc_settled")
 
 
+## The stripes settle from full screen into the band over `secs`.
 func _settle_in(secs: float) -> void:
 	Feel.moved.append("pc_settle")
 	_tw().tween_method(_set_settle, 0.0, 1.0, secs).set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
@@ -659,6 +725,7 @@ func _impact() -> void:
 				.set_trans(UiKit.Motion.TRANS_PULSE).set_ease(Tween.EASE_IN_OUT)
 
 
+## Starts the streamers over the stage, under Continue; nothing when they can't play.
 func _streamers_now() -> void:
 	var s := PremiershipStreamers.play_over(self, _premier, _continue)
 	if s == null:
@@ -686,11 +753,13 @@ func _sound(kind: String, file: String, db: float) -> void:
 	heard.append(kind)
 
 
+## The crowd's roar.
 func _roar() -> void:
 	_sound("roar", "crowd_goal.wav", ROAR_DB)
 
 
 # --- The beats, in seconds from the siren: the light leads ------------------
+## Schedules every beat from the siren: the page and the scorebug, the roar and the light, the cup, the ribbons, the flag, the year, "Premiers", the impact and streamers, the name, then each fact; settled after the last.
 func _beats() -> void:
 	_at(0.0, func() -> void:
 		_beat_scorebug()

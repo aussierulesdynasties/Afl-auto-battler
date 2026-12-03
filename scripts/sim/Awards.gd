@@ -23,6 +23,7 @@ extends RefCounted
 ## Norm Smith, Rising Star and the All-Australian side. Only the Brownlow, the
 ## umpires' own award, uses umpire_score.
 
+## The All-Australian places by position, as [role, count].
 const AA_SLOTS := [["RUCK", 1], ["MID", 5], ["DEF", 6], ["FWD", 6]]
 ## How the umpires weight a man's match line when they give the 3-2-1, per unit
 ## of each stat (a disposal = 1.0): a Plackett-Luce fit of every umpires' 3-2-1
@@ -47,7 +48,9 @@ const UMPIRE_DRAW := 0.2098
 ## The team is a match-day 23: 18 by position plus five on the bench
 ## (director, 2026-10-06, with ARD-M5-001).
 const AA_BENCH := 5
+## Games needed over a full season for the All-Australian team and the Golden Fist.
 const AA_MIN_GAMES := 12
+## The oldest a Rising Star nominee may be.
 const RISING_STAR_AGE := 21.0
 ## The best defender's award (T5.Q11c, director: "Add the Danny Frawley Golden
 ## Fist award for the best defender of the season."). A real person's name, as
@@ -72,11 +75,13 @@ static func golden_fist_name(year: int) -> String:
 ## Spoils stand in for one-percenters, which already hold most spoils plus a
 ## random share, so adding both would count a spoil twice.
 const FIST_LOCKDOWN := {"spoils": 1.0, "smothers": 0.5, "tackles": 0.25}
+## The intercept path's weights.
 const FIST_INTERCEPT := {"intercept_marks": 1.0, "intercepts": 0.5, "rebounds": 0.5}
 ## The words for each count, in the order a winner's line says them.
 const FIST_WORDS := {"spoils": ["spoil", "spoils"], "smothers": ["smother", "smothers"],
 		"tackles": ["tackle", "tackles"], "intercept_marks": ["intercept mark", "intercept marks"],
 		"intercepts": ["intercept", "intercepts"], "rebounds": ["rebound 50", "rebound 50s"]}
+## The Golden Fist rows kept, best first.
 const FIST_KEEP := 10
 
 
@@ -129,6 +134,7 @@ static func golden_fist(book: Dictionary, players: Dictionary, min_games := AA_M
 	return rows.slice(0, FIST_KEEP)
 
 
+## His weighted Golden Fist count per game.
 static func _fist_rate(counts: Dictionary, weights: Dictionary, games: int) -> float:
 	var s := 0.0
 	for k in weights:

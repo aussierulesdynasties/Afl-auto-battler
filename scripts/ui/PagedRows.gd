@@ -6,33 +6,44 @@ extends Container
 ## before it and past the room are hidden. Emits `paged` whenever the page or
 ## the rows on it change, so a pager line can say "1-14 of 37".
 
+## Emitted when the page or the rows on it change.
 signal paged
 
+## How many columns the rows fill.
 var columns := 1
+## The space between columns (px).
 var col_gap := 32.0
 ## Space between rows in a column.
 var gap := 0.0
+## The index of the first row on the page.
 var first := 0
 ## Rows on this page, and rows in all.
 var shown := 0
+## How many rows there are in all.
 var total := 0
+## Each earlier page's first row, for prev_page.
 var _back: Array = []
+## The first, shown and total last reported by paged.
 var _said := Vector3i(-1, -1, -1)
 
 
+## Clips the rows to the room.
 func _init() -> void:
 	clip_contents = true
 
 
+## Zero: the container takes the room it is given.
 func _get_minimum_size() -> Vector2:
 	return Vector2.ZERO   # fills the room it is given; never pushes the screen
 
 
+## Lays out the rows when the children are sorted.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_SORT_CHILDREN:
 		_lay()
 
 
+## The rows: child controls not top-level, not being freed and not named "Leaving_...".
 func rows() -> Array:
 	var out := []
 	for c in get_children():
@@ -42,10 +53,12 @@ func rows() -> Array:
 	return out
 
 
+## True when rows follow this page.
 func can_next() -> bool:
 	return first + shown < total
 
 
+## True when the page is not the first.
 func can_prev() -> bool:
 	return first > 0
 
@@ -64,11 +77,13 @@ func next_page(force := false) -> void:
 	queue_sort()
 
 
+## Back to the page before (the first when there is none).
 func prev_page() -> void:
 	first = int(_back.pop_back()) if not _back.is_empty() else 0
 	queue_sort()
 
 
+## Back to the first page.
 func to_start() -> void:
 	first = 0
 	_back.clear()
@@ -82,6 +97,8 @@ func repage() -> void:
 	queue_sort()
 
 
+## Places the rows from first down each column in turn, hides the rest, and emits paged when
+## the page changed.
 func _lay() -> void:
 	var kids := rows()
 	total = kids.size()

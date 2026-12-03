@@ -17,12 +17,15 @@ extends RefCounted
 ## pixel row its foot sits on, so a shelf stands them on one line. Medals
 ## have none and are centred.
 
+## The folder the honours pictures and their manifest are in.
 const DIR := "res://assets/honours/"
+## The manifest file listing each honour's picture.
 const MANIFEST := DIR + "honours.json"
 
 static var _manifest = null
 
 
+## The manifest, read once and kept; empty when the file is missing or not a dictionary.
 static func manifest() -> Dictionary:
 	if _manifest == null:
 		_manifest = {}
@@ -38,6 +41,7 @@ static func reload() -> void:
 	_manifest = null
 
 
+## The manifest's entry for honour id; empty when none.
 static func entry(id: String) -> Dictionary:
 	var e = (manifest().get("honours", {}) as Dictionary).get(id, {})
 	return e if e is Dictionary else {}
@@ -51,6 +55,7 @@ static func texture(id: String) -> Texture2D:
 	return load(DIR + png) as Texture2D
 
 
+## True when honour id has a picture.
 static func has_art(id: String) -> bool:
 	return texture(id) != null
 

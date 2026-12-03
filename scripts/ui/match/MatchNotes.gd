@@ -15,19 +15,27 @@ const FEED_KINDS := ["goal", "behind", "quarter", "final", "moment", "switch"]
 
 ## A quarter edge worth saying out loud.
 const CLEARANCE_EDGE := 4
+## The inside 50 gap in a quarter worth a line.
 const INSIDE50_EDGE := 5
+## A quarter's disposals that make a player worth a line (or STANDOUT_GOALS).
 const STANDOUT_DISPOSALS := 9
+## A quarter's goals that make a player worth a line (or STANDOUT_DISPOSALS).
 const STANDOUT_GOALS := 2
+## The most facts a quarter break shows.
 const MAX_FACTS := 3
 ## Pressure-rating gap worth a full-time line (about one match in five).
 const PRESSURE_GAP := 8
 
 ## Legs in words (MatchSim energy, 0-100).
 const FRESH := 75.0
+## At or above this energy legs are "tiring" (below FRESH).
 const TIRING := 55.0
+## Below this energy a player on the ground is named as cooked.
 const EMPTY := 50.0
 
+## Each break's name at the head of its line, by quarter.
 const BREAK_NAMES := {1: "Quarter time", 2: "Half time", 3: "Three-quarter time", 4: "Full time"}
+## The numbers one to ten in words.
 const COUNT_WORDS := ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
 
@@ -64,6 +72,7 @@ static func break_score(home: String, away: String, goals: Array, behinds: Array
 const CLANGER_CAPTIONS := {"wet": "Slippery ball", "wind": "Blown off line"}
 
 
+## The caption for a clanger's cause; "" for none.
 static func clanger_caption(why: String) -> String:
 	return str(CLANGER_CAPTIONS.get(why, ""))
 
@@ -153,6 +162,7 @@ static func feed_tone(ev: Dictionary, my_side: int) -> String:
 	return "good" if int(ev.get("side", -1)) == my_side else "bad"
 
 
+## The result in words: "a draw", or "<club> win by <n>".
 static func _result_words(home: String, away: String, score: Array) -> String:
 	var h := int(score[0])
 	var a := int(score[1])
@@ -207,6 +217,8 @@ static func moment_line(m: Dictionary) -> String:
 const LASTING_MOMENTS := ["tired", "hot"]
 
 
+## The lines at the break for quarter q's lasting calls: for a tired star what came of it when there is something
+## to say, otherwise the call's own line.
 static func lasting_moment_lines(res: Dictionary, q: int) -> Array:
 	var out := []
 	for m in res.get("moments", []):
@@ -240,6 +252,7 @@ static func tired_follow_through(res: Dictionary, m: Dictionary) -> String:
 	return ""
 
 
+## n in words from one to ten, otherwise its figure.
 static func count_word(n: int) -> String:
 	return COUNT_WORDS[n] if n > 0 and n < COUNT_WORDS.size() else str(n)
 
@@ -285,7 +298,9 @@ static func press_trigger(timeline: Array, event_index: int, ev: Dictionary, sai
 ## ("Sydney: Attack Corridor ends at half time.") and comes first at the next
 ## bounce; state["break_lines"] says how many of the lines are the break's, so
 ## the feed shows them without the new quarter's clock.
+## Note: the lines above describe the game plan lines call_lines() further down gives; this map names what a plan runs until, by quarter (F-036).
 const PLAN_UNTIL := {1: "quarter time", 2: "half time", 3: "three-quarter time", 4: "the final siren"}
+## Each break's name inside a line, by quarter.
 const BREAK_NAME := {1: "quarter time", 2: "half time", 3: "three-quarter time", 4: "full time"}
 
 
@@ -358,14 +373,17 @@ static func call_lines(timeline: Array, event_index: int, ev: Dictionary, state:
 	return at_break + out
 
 
+## The break after quarter q, in words ("the break" past the fourth).
 static func _break_name(q: int) -> String:
 	return str(BREAK_NAME.get(q, "the break"))
 
 
+## What a plan set in quarter q runs until ("the end of extra time" past the fourth).
 static func _until(q: int) -> String:
 	return str(PLAN_UNTIL.get(q, "the end of extra time"))
 
 
+## A short call's name (MatchSim.BURSTS), or its key when it has none.
 static func _burst_label(kind: String) -> String:
 	return str((MatchSim.BURSTS.get(kind, {}) as Dictionary).get("label", kind))
 
@@ -426,6 +444,7 @@ static func quarter_facts(res: Dictionary, my_side: int, q: int, answers := {}) 
 	return out.slice(0, MAX_FACTS)
 
 
+## Side's team numbers since snapshot was: each stat now less what it was (all of it when was is empty).
 static func _team_delta(now: Dictionary, was: Dictionary, side: int) -> Dictionary:
 	var t: Dictionary = (now.get("team", [{}, {}]) as Array)[side]
 	var b: Dictionary = {} if was.is_empty() else (was.get("team", [{}, {}]) as Array)[side]
@@ -507,10 +526,13 @@ static func _standout(res: Dictionary, now: Dictionary, was: Dictionary, side: i
 ## before where there is one: the stat each call is about, in its own words,
 ## so a problem at the break and the call you answered it with read the same.
 ## Facts only - never whether it was the right call.
+## Note: the lines above describe calls_lines() below; this is the note under those lines on the break screen (F-035).
 const CALLS_DID_NOTE := "Each line is the number that call is about, this quarter against the one before."
+## The note under the calls' points at full time.
 const CALLS_WORTH_NOTE := "Points are what each call added to our margin or took off it, worked out from where the ball went."
 
 
+## What your calls did in quarter q, one line each (see the lines above CALLS_DID_NOTE).
 static func calls_lines(res: Dictionary, my_side: int, q: int) -> Array:
 	return _calls_entries(res, my_side, q).map(func(e): return str(e["line"]))
 
@@ -623,14 +645,17 @@ static func full_time_calls(res: Dictionary, my_side: int, told: Dictionary, cap
 	return out
 
 
+## n inside 50s in words: "1 inside 50", "7 inside 50s".
 static func _i50_word(n: int) -> String:
 	return "1 inside 50" if n == 1 else "%d inside 50s" % n
 
 
+## g goals in words: "no goals", "1 goal", "3 goals".
 static func _goals_word(g: int) -> String:
 	return "no goals" if g == 0 else ("1 goal" if g == 1 else "%d goals" % g)
 
 
+## Player id's stat key since snapshot was, as a whole number.
 static func _player_delta(now: Dictionary, was: Dictionary, id: String, key: String) -> int:
 	var a: Dictionary = (now.get("players", {}) as Dictionary).get(id, {})
 	var b: Dictionary = {} if was.is_empty() else (was.get("players", {}) as Dictionary).get(id, {})
@@ -652,6 +677,7 @@ const FOCUS_ROLES := {
 ## The three play-through calls (director, 2026-10-07; back 2026-11-07):
 ## [heading, his job, what it does, with nobody picked, the spot it works from].
 const FOCUS_ORDER := ["focus_fwd", "focus_mid", "focus_def"]  # forward, midfield, back: the order everywhere the coach reads them
+## Each play-through call's words, in the order the second line above FOCUS_ORDER gives.
 const FOCUS_SLOT_TEXT := {
 	"focus_mid": ["Midfield pillar", "our midfield pillar",
 			"the ball goes to him more often through the midfield",
@@ -678,12 +704,16 @@ static func focus_slot_note(slot: String, name: String, working: bool, benched: 
 	return "%s is %s: %s." % [name, str(t[1]), str(t[2])]
 
 
+## A player's name with the job his role gives him ("<name> our key forward target"); the name alone for a role not
+## in FOCUS_ROLES.
 static func focus_role_text(name: String, role: String) -> String:
 	if not FOCUS_ROLES.has(role):
 		return name
 	return "%s %s" % [name, str(FOCUS_ROLES[role][0])]
 
 
+## What picking a player in role does to the play (a general line for a role not in FOCUS_ROLES).
+## Note: called nowhere (F-037).
 static func focus_effect_text(role: String) -> String:
 	if not FOCUS_ROLES.has(role):
 		return "more of the ball in the chains"
@@ -765,6 +795,7 @@ static func tag_line(res: Dictionary, my_side: int, q: int) -> String:
 # ---------------------------------------------------------------------------
 # Legs
 # ---------------------------------------------------------------------------
+## Legs in words for an energy: "fresh", "tiring" or "running on empty".
 static func legs_word(energy: float) -> String:
 	if energy >= FRESH:
 		return "fresh"
@@ -803,7 +834,9 @@ static func cooked(rows: Array, limit := 3) -> Array:
 # ---------------------------------------------------------------------------
 # Full time
 # ---------------------------------------------------------------------------
+## Each quarter's name in a line: "first" to "last", then "extra time".
 const QUARTER_NAMES := ["first", "second", "third", "last", "extra time"]
+## The most reasons match_factors gives.
 const MAX_FACTORS := 3
 
 ## Why the result happened, from `my_side`'s point of view, in up to three
@@ -1008,6 +1041,7 @@ static func minder_question(opp_name: String, club: String) -> String:
 	return "Who covers %s (%s)? He roams behind the ball; your forward goes up the ground with him." % [opp_name, club]
 
 
+## The line when the other side has no loose defender to cover.
 static func minder_none_line() -> String:
 	return "They have no loose defender this quarter, so there is nobody to cover."
 
@@ -1019,6 +1053,7 @@ const DEFENCE_SETUPS := [["man", "Man on man"], ["loose", "Loose defender"],
 		["cover", "Cover their loose man"], ["both", "Loose + cover"]]
 
 
+## The defensive set-up's key from whether you have a loose defender and whether you cover theirs.
 static func defence_key(loose: bool, cover: bool) -> String:
 	if loose and cover:
 		return "both"
@@ -1027,6 +1062,7 @@ static func defence_key(loose: bool, cover: bool) -> String:
 	return "cover" if cover else "man"
 
 
+## The defensive set-up's question.
 static func defence_question() -> String:
 	return "How do you set up behind the ball?"
 
@@ -1186,6 +1222,7 @@ static func rating(st: Dictionary) -> int:
 	return maxi(0, int(round(total)))
 
 
+## A match rating as shown: its whole number.
 static func rating_text(r) -> String:
 	return str(int(r))
 
@@ -1366,6 +1403,7 @@ static func votes_text(votes: Dictionary, id: String) -> String:
 const KEY_STATS := [["disposals", "Disposals"], ["inside50", "Inside 50s"],
 		["clearances", "Clearances"], ["pressure_rating", "Pressure rating"]]
 
+## KEY_STATS for the match, each [label, yours, theirs] (the pressure rating worked out from both sides).
 static func key_stats(res: Dictionary, my_side: int) -> Array:
 	var team: Array = res.get("team", [{}, {}])
 	var mine: Dictionary = team[my_side]
@@ -1402,10 +1440,12 @@ static func duel_tally(res: Dictionary, fid: String, q := 0, def_id := "") -> Ar
 	return [n, won, goals]
 
 
+## A player's display name by id ("" when unknown).
 static func _pname(id: String) -> String:
 	return GameDB.player_display_name_by_id(id, "")
 
 
+## Each quarter in a line: "the first" to "the last".
 const QUARTER_WORDS := {1: "the first", 2: "the second", 3: "the third", 4: "the last"}
 
 
@@ -1432,7 +1472,10 @@ static func matchup_line(fwd_name: String, def_name: String) -> String:
 ## The key match-ups at full time, one honest line each, theirs first:
 ## who had the better of whom, and - where you moved a defender - whether
 ## the contests changed. Quiet match-ups (fewer than MIN_DUELS) stay quiet.
+## Note: the first two lines above describe duel_story() further down; the last one this constant (F-036).
 const MIN_DUELS := 4
+## How much the forward's share of contests won against his last defender must differ from his share against
+## the first for the line to say it changed.
 const CLEAR_EDGE := 0.25
 
 ## A roaming defender earns a full-time line only from real contests. No
@@ -1469,6 +1512,8 @@ static func interceptor_story(res: Dictionary, my_side: int) -> Array:
 	return out
 
 
+## The key match-ups at full time (see the lines above MIN_DUELS): their forwards (any you moved a defender onto
+## first, then by most contests), then at most one of yours.
 static func duel_story(res: Dictionary, my_side: int) -> Array:
 	# Your changes first (the calls you made), then their key forwards by
 	# how many contests they had, then at most one of your own forwards.
@@ -1502,6 +1547,8 @@ static func duel_story(res: Dictionary, my_side: int) -> Array:
 	return out
 
 
+## Forward fid's full-time line: when he met two or more defenders, how the first and the last went; otherwise who
+## won it over the match (duel_verdict).
 static func _duel_line(res: Dictionary, fid: String, theirs: bool, my_side: int) -> String:
 	var fname := _pname(fid)
 	# The defenders he met, in the order he met them.
@@ -1592,9 +1639,12 @@ static func _on_top_quarter(res: Dictionary, fid: String, def_id: String) -> int
 ## quarter, and not twice on one forward inside DUEL_LINE_GAP minutes (a
 ## change always shows). `mem` is the caller's memory for the match. ""
 ## when the contest is not worth a line; quiet games stay quiet.
+## Note: the lines above describe duel_feed_line() below, not this constant (F-035).
 const MAX_DUEL_LINES := 2
+## The fewest minutes between two lines on one forward (a change of defender always shows).
 const DUEL_LINE_GAP := 6
 
+## The battle in the feed for event ev (see the lines above MAX_DUEL_LINES); "" when it is not worth a line.
 static func duel_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 	if not ev.has("duel"):
 		return ""
@@ -1640,9 +1690,12 @@ static func duel_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 ## lead, and a missed set shot in a close last quarter. At most one of each
 ## and MAX_STORY_LINES of them a quarter, so quiet games stay quiet. "" to
 ## leave it to the oval.
+## Note: the lines above describe story_feed_line() below, not this constant (F-035).
 const MAX_STORY_LINES := 2
+## The closest margin (points) a missed set shot or a loss counts as close.
 const CLOSE_MISS := 6
 
+## The match's other turning points in the feed for event ev (see the lines above MAX_STORY_LINES); "" for none.
 static func story_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 	var kind := str(ev.get("kind", ""))
 	var who := str(ev.get("name", ""))
@@ -1709,8 +1762,10 @@ static func story_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 ## match, one line a player an event, at most MAX_HIGH_LINES a quarter. A
 ## count said before the last siren, or at it when a level final goes to extra
 ## time (`extra_time`), may still grow: "and counting".
+## Note: the lines above describe career_high_lines() below, not this constant (F-035).
 const MAX_HIGH_LINES := 2
 
+## The career-high lines event ev brings for your players (see the lines above MAX_HIGH_LINES).
 static func career_high_lines(mem: Dictionary, ev: Dictionary, res: Dictionary,
 		extra_time := false) -> Array:
 	var out := []

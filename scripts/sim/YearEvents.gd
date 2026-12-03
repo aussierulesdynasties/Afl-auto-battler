@@ -20,6 +20,7 @@ extends RefCounted
 ## that switch only. The banned players are real, named on the public record
 ## (docs/research/supplements_bans_2016.md).
 
+## The year events file.
 const PATH := "res://data/legacy/year_events.json"
 ## A draft pick the league took away: no club holds it, and the draft skips it.
 const FORFEIT := Draft.FORFEIT
@@ -27,14 +28,18 @@ const FORFEIT := Draft.FORFEIT
 ## year's salary cap, taken from the board's annual budget (ClubBudget.ANNUAL_M),
 ## within these bounds ($m).
 const CUT_MIN_M := 0.1
+## The largest cut ($m).
 const CUT_MAX_M := 3.0
+## The era rules file, for each year's salary cap.
 const ERA_RULES := "res://data/legacy/era_rules.csv"
+## An event's news weight.
 const NEWS_WEIGHT := 70
 
 static var _cache: Array = []
 static var _caps: Dictionary = {}
 
 
+## Every year event, read once.
 static func all() -> Array:
 	if _cache.is_empty():
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH)) if FileAccess.file_exists(PATH) else null
@@ -54,6 +59,7 @@ static func cards() -> Array:
 	return out
 
 
+## The career's year events store, filling in any missing keys.
 static func state(gs) -> Dictionary:
 	if not (gs.year_events is Dictionary):
 		gs.year_events = {}
@@ -79,6 +85,7 @@ static func involved(e: Dictionary, year: int) -> Array:
 	return out
 
 
+## Whether the event is due now: this season, switched on, not done, involving a club this season (or all), and its round reached or the home and away season over.
 static func is_due(gs, e: Dictionary) -> bool:
 	if int(e.get("season", 0)) != int(gs.season_year):
 		return false
@@ -152,6 +159,7 @@ static func fire(gs, e: Dictionary) -> Dictionary:
 	return card
 
 
+## Applies one penalty: a fine (your club's comes off next season's budget), a lost pick, a finals ban, a trade ban, a record of the list, a season ban, or top-up signings.
 static func _penalty(gs, p: Dictionary) -> void:
 	var club := str(p.get("club", ""))
 	match str(p.get("op", "")):
@@ -273,6 +281,7 @@ static func ban_targets(gs, p: Dictionary) -> Array:
 	return out
 
 
+## A matching key from a surname and date of birth.
 static func _who(last: String, dob: String) -> String:
 	return "%s|%s" % [last.to_lower().replace("'", "").strip_edges(), dob.strip_edges()]
 
@@ -376,6 +385,7 @@ static func _sign_top_up(gs, club: String, p: Dictionary) -> String:
 	return GameDB.player_display_name(p)
 
 
+## The news of a club's top-up signings, or that it signed none.
 static func _top_up_news(gs, club: String, signed: Array) -> void:
 	if signed.is_empty():
 		gs.add_news("contract", "%s sign no top-up players for %d." % [GameDB.club_name(club), int(gs.season_year)])
