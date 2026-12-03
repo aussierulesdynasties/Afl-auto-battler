@@ -53,7 +53,8 @@ the evidence on the lines right below the item.
 
 ## Phase 3: Test
 
-- [ ] `intake:testing-features`
+- [x] `intake:testing-features`
+  - 2026-12-03: scope confirmed by the director (question box): "Yes, as proposed". Written in the parallel batch with testing-authorization and testing-owasp. New suite `characterize_features` (unit layer, 25 functions, 496 checks, 39 s): RealFinals (untested before) with finals-data parity, Potential's pure helpers and the 8-games history parity, the Youth challenge's age rule, and current plus strict expected-fail tests for F-044, F-049, F-052 and F-053 (5 expected failures, printed by name). `tools/run_tests.sh --quick characterize_features` exit 0 (wall 139 s, mostly the runner's asset hash and safety guard); `python -I tools/lint/lint.py` exit 0. Runs 1 and 2 failed only on F-052 because the first rival list sat at the 37-player minimum; the set-up now picks the first rival above the minimum and names it. Not driven: the MergerCutScene filter (F-044) and the full Tasmania path (F-052). `tests/run_characterize_features_tests.gd.uid` written by the agent (no import ran). README row added to tests/README.md by this session. Findings: none new; F-044, F-049, F-052, F-053 gained tests and "Confirmed by test" lines. Re-rated: none. Skills: fullstack-dev-skills:test-master, game-dev:godot, afl-godot-tests.
 - [ ] `intake:testing-authorization`
 - [ ] `intake:testing-owasp`
 - [ ] `intake:testing-user-flows`

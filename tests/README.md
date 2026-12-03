@@ -181,6 +181,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `career_ui_5` | Career UI part 5 (LATER_PARTS row 5 of run_career_ui_tests.gd): the rival board's letter, the ask before a sim, holding skip, skipping a season |
 | `career_ui_6` | Career UI part 6 (LATER_PARTS row 6 of run_career_ui_tests.gd): skipping the home-and-away season, with and without the kids |
 | `career_ui_7` | Career UI part 7 (LATER_PARTS row 7 of run_career_ui_tests.gd): skip orders, the list tabs, remembered players, the list problem and asking around |
+| `characterize_features` | Characterization tests (intake): RealFinals venues and finals-data parity, Potential's pure helpers and the 8-games history rule, the Youth challenge's age rule, and current plus expected-fail tests for findings F-044, F-049, F-052 and F-053 |
 | `clublink` | The club honour board and every club's page |
 | `club_decks` | Each club's own deck of event cards: about 25 a club, each valid, a gain and a cost on every choice |
 | `coach_of_year` | Coach of the Year (CoachOfYear.gd): given when the home-and-away season ends, never changed by finals |
