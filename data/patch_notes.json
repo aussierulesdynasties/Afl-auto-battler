@@ -88,11 +88,11 @@
 		"Leadership now lifts the side in last quarters only."
 	],
 	"0.1.39": [
-		"Today's league now starts on the real 2027 lists, with every club's picks from the real 2026 National Draft, and goes straight to the 2027 pre-season.",
-		"Canberra is a choice on every start: say yes and they join the league in 2030, whatever year you began in.",
-		"Event cards show what you gain and the consequence side by side; tap one for the full story.",
-		"At the press conference each answer's odds show as a bar, and on a phone you see the room first, then tap Answer.",
-		"Your midfield pillar can be a forward or defender who also plays in the middle; you pick who swaps out.",
-		"Fixed: a player no longer gives away a clanger straight after his side kicks a goal."
+		"Today's league starts on the real 2027 lists, with each club's real 2026 draft picks, and no draft choice.",
+		"Canberra can join the league in 2030 from every start, not just their own.",
+		"Event cards show Gain and Consequence side by side, and the press conference shows each answer's odds as a bar.",
+		"You can now move a forward or defender into the midfield as your midfield pillar.",
+		"Clubs value young players in trades by how much they are likely to grow by age 28.",
+		"Fixed: no more clanger straight after a goal, and the ladder's win-loss column sits beside the club names on a phone."
 	]
 }
