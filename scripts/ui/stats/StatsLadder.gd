@@ -9,9 +9,11 @@ extends RefCounted
 ## Rows are 32 px on a wide screen, 40 px (thumb-sized) on a narrow one, with no
 ## rules between them; every other row has a very faint
 ## band (PANEL, flat). Numbers and their headers are right-aligned.
+## Note: it says a narrow row is 40 px; ROW_H_NARROW is 44 (F-041).
 const ROW_H := 32
 ## A phone's row opens a club: thumb high (CLAUDE.md "Mobile first").
 const ROW_H_NARROW := 44
+## The gap between columns.
 const COL_GAP := 4
 ## A full-width (phone) table keeps its last column's words this far in from
 ## the band's edge.
@@ -28,6 +30,7 @@ const WIDE_CLUB := 140
 ## (GameState.club_strength: the best 23, or 22 in a four-man-bench season), to
 ## one decimal so the order reads as the preview's (row 177). A tap on a club
 ## says the rest: where it is in its cycle and the list in three years.
+## Note: the description above is the Rating column's; this is how far the club's name starts in from its column (F-040).
 const CLUB_NAME_INSET := 26
 ## On a phone the columns are too narrow for a thumb (44 px), so their heads
 ## are plain titles and the sort is a "Sort by" row of words above the table
@@ -37,6 +40,7 @@ const LADDER_PHONE := [["pos", "#", 24], ["club", "Club", 0], ["p", "P", 26], ["
 		["l", "L", 26], ["d", "D", 24], ["pct", "%", 42], ["pts", "Pts", 34], ["rating", "Rating", 46]]
 ## The phone's "Sort by" words, two lines of them: "#" is the true order.
 const SORT_LINES := [["pos", "p", "w", "l", "d"], ["pct", "pts", "club", "rating"]]
+## The ladder's columns on a wide screen.
 const LADDER_WIDE := [["pos", "#", 44], ["club", "Club", WIDE_CLUB], ["p", "P", 44], ["w", "W", 44],
 		["l", "L", 44], ["d", "D", 44], ["pf", "PF", 50], ["pa", "PA", 50], ["pct", "%", 50],
 		["pts", "Pts", 44], ["home", "Home", 68], ["away", "Away", 68], ["form", "Form", 76],
@@ -47,6 +51,7 @@ const LADDER_WIDE := [["pos", "#", 44], ["club", "Club", WIDE_CLUB], ["p", "P", 
 ## (row 84: at 296 units the club column fell to 0 in the header and to the
 ## guernsey's width in the rows, one column off).
 const PHONE_TIGHT := 340.0
+## The phone columns at tighter widths.
 const LADDER_TIGHT := [["pos", "#", 20], ["club", "Club", 0], ["p", "P", 22], ["w", "W", 22],
 		["l", "L", 22], ["d", "D", 20], ["pct", "%", 36], ["pts", "Pts", 30], ["rating", "Rating", 44]]
 ## The least a phone's club column takes, header and rows alike: a guernsey.
@@ -87,7 +92,9 @@ const TEAM_TENTHS := ["goals"]
 ## The longest a bar gets (the league's best), so it reads the same on a phone and a PC.
 const TEAM_BAR_MAX := 360.0
 
+## The ladder's filters, as key and label.
 const FILTERS := [["all", "All"], ["top10", "Top 10"], ["near", "Near us"]]
+## The page's views, as key and label.
 const VIEWS := [["ladder", "Ladder"], ["team", "Team stats"]]
 
 ## Kept across a rebuild and a visit to a club's side. "" sorts nothing: the
@@ -99,6 +106,7 @@ static var _filter := "all"
 static var _team_fact := "for"
 
 
+## Back to the opening view: the ladder, in true order, unfiltered.
 static func reset() -> void:
 	_view = "ladder"
 	_sort = ""
@@ -107,6 +115,8 @@ static func reset() -> void:
 	_team_fact = "for"
 
 
+## The Ladder page: the view and filters, then the team leaderboard, or the
+## ladder table with its header, a band on every other row and the finals cut.
 static func build(host: Control) -> Control:
 	var season: Season = GameState.season
 	var v := UiKit.vbox(UiKit.Space.ROOM)
@@ -189,6 +199,7 @@ static func build(host: Control) -> Control:
 	return v
 
 
+## The columns for a view and width.
 static func columns(view: String, wide: bool, width := 9999.0) -> Array:
 	if view == "team":
 		var out := [["club", "Club", WIDE_CLUB if wide else 0]]
@@ -270,6 +281,7 @@ static func _status(host: Control, count: int) -> Control:
 	return h
 
 
+## A column's title by key.
 static func _title_of(key: String) -> String:
 	for table in [LADDER_WIDE, TEAM_STATS]:
 		for c in table:
@@ -278,6 +290,7 @@ static func _title_of(key: String) -> String:
 	return key
 
 
+## The table's header: plain titles on a phone, sort buttons on a wide screen.
 static func _header(host: Control, specs: Array, width: float, wide := false) -> Control:
 	var h := UiKit.hbox(COL_GAP)
 	h.name = "LadderHeader"
@@ -389,6 +402,7 @@ static func _sort_row(host: Control, specs: Array) -> Control:
 	return v
 
 
+## Whether every column has a fixed width.
 static func _all_fixed(specs: Array) -> bool:
 	for c in specs:
 		if int(c[2]) == 0:
@@ -396,6 +410,7 @@ static func _all_fixed(specs: Array) -> bool:
 	return true
 
 
+## A right-aligned plain heading of a fixed width.
 static func _plain(text: String, w: int, col: Color) -> Label:
 	var l := UiKit.line(text, UiKit.FINE, col)
 	l.custom_minimum_size = Vector2(w, 0)
@@ -482,6 +497,7 @@ static func _is_zero(text: String) -> bool:
 	return text.is_valid_float() and float(text) == 0.0
 
 
+## Sets every label under a node in bold.
 static func _bold(n: Node) -> void:
 	if n is Label:
 		(n as Label).add_theme_font_override("font", UiKit.BOLD)
@@ -489,6 +505,7 @@ static func _bold(n: Node) -> void:
 		_bold(c)
 
 
+## Makes a node and everything under it ignore taps.
 static func _ignore(n: Node) -> void:
 	if n is Control:
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -768,6 +785,7 @@ static func rows(season: Season) -> Array:
 	return out
 
 
+## Adds a result to a club's win, loss and draw record.
 static func _tally(into: Dictionary, code: String, diff: int) -> void:
 	var rec: Array = into.get(code, [0, 0, 0])
 	if diff > 0:

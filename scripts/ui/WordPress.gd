@@ -9,17 +9,25 @@ extends Node
 ## The finger's lift after a sheet opens is swallowed, so the button under it
 ## does not act as well.
 
+## How long a finger must stay down for a long press (s).
 const HOLD_SECONDS := 0.45
 ## A finger that moves this far is a scroll, not a hold.
 const SLOP := 12.0
+## Meta on a control that handles its own long press, so the word sheet leaves it alone.
 const OWN_HOLD := "own_long_press"
 
+## True while a finger is down and has not moved off as a scroll.
 var _down := false
+## Where the finger went down.
 var _at := Vector2.ZERO
+## Counts presses, lifts and scrolls, so a wait that finds it moved on does nothing.
 var _serial := 0
+## True when a sheet opened under the finger and its lift is to be swallowed.
 var _swallow := false
 
 
+## Starts a hold wait on a left press; on the lift swallows it when a sheet opened; a move past
+## SLOP cancels the hold.
 func _input(event: InputEvent) -> void:
 	var press := event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
 	if press:
@@ -42,6 +50,7 @@ func _input(event: InputEvent) -> void:
 			_serial += 1
 
 
+## After HOLD_SECONDS, when the same finger is still down, opens the word sheet for the words under it.
 func _wait(token: int) -> void:
 	await get_tree().create_timer(HOLD_SECONDS).timeout
 	if token != _serial or not _down:

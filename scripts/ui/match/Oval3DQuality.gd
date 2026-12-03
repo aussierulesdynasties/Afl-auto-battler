@@ -8,9 +8,13 @@ extends RefCounted
 ## camera barely shows for a steadier frame on a weaker phone. What each level costs, ground by
 ## ground, is measured by tools/perf/grounds_budget.gd (docs/PHONE_3D_BUDGET.md).
 
+## The Low level's id.
 const LOW := "low"
+## The Medium level's id.
 const MEDIUM := "medium"
+## The High level's id, the look as built.
 const HIGH := "high"
+## Every level, lowest first.
 const LEVELS := [LOW, MEDIUM, HIGH]
 
 ## Each level:
@@ -57,6 +61,7 @@ static func preset(level: String) -> Dictionary:
 	return PRESETS.get(level, PRESETS[HIGH])
 
 
+## level when it is a known level, else HIGH.
 static func valid(level: String) -> String:
 	return level if level in LEVELS else HIGH
 

@@ -1,36 +1,59 @@
 extends Control
 ## Season hub: your next match, the ladder snapshot, and the round controls.
 
+## The names that get club ink in text, built when first needed.
 var _name_index := {}
+## True once the hub has shown this visit, so entrances do not play again.
 var _settled := false   # the hub has shown once this visit; no more entrances
 ## Where your club sat the last time the hub showed it (this run of the game
 ## only; presentation, never saved): {"key": season instance, "pos": n}.
 static var _ladder_seen := {}
+## The finals bracket sheet while it is open.
 var _finals_overlay: Control = null
+## The settings sheet while it is open.
 var _settings: Control
+## The page's column.
 var _root: VBoxContainer
+## The round's results sheet while it is open.
 var _results_overlay: Control
+## A simmed Grand Final's ceremony, shown before the results.
 var _ceremony: PremiershipCeremony   # a simmed Grand Final's, before the results
+## The press conference laid over a hub built by hand.
 var _media_overlay: Control
+## The backing talk sheet while it is open.
 var _talk_overlay: Control
+## The mid-season draft or carnival sheet while it is open.
 var _midseason_overlay: Control
+## The off-season wrap while it is open.
 var _wrap_overlay: Control      # the off-season wrap (SeasonWrap)
+## The league news sheet while it is open.
 var _news_overlay: Control
+## The rule sheet while it is open.
 var _rule_overlay: Control
+## The tribunal verdict sheet while it is open.
 var _tribunal_overlay: Control
+## The event card sheet while it is open.
 var _event_overlay: Control
 ## The card whose sheet is open over the hub (-1 when none) and its copy on the
 ## hub: the hub leaves that card out while its sheet shows it, so one story is
 ## never shown twice, the second through the dim behind the first.
 var _sheet_index := -1
+## The hub's copy of the card whose sheet is open.
 var _sheet_under: Control
+## The Sim the week confirm while it is open.
 var _sim_confirm: Control
+## The skip survey or confirm while it is open.
 var _skip_confirm: Control
+## The first hub's orientation while it is open.
 var _onboarding_overlay: Control
+## The club backdrop behind the page.
 var _backdrop: Control
+## The page margin.
 var _margin: MarginContainer
 
 
+## Sends the coach to the interview, the merger cut or the pre-season when one is due; else
+## builds the hub over the club backdrop and opens the wrap, the orientation or the week's ask.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.season == null:
@@ -137,6 +160,7 @@ func _show_postseason_intro() -> bool:
 	return true
 
 
+## Moves on to the week's ask once the postseason intro closes.
 func _after_postseason_intro() -> void:
 	if is_inside_tree() and not is_queued_for_deletion():
 		_show_week_ask()
@@ -174,6 +198,7 @@ func _show_weekly_loop_intro() -> void:
 	(box["footer"] as VBoxContainer).add_child(ok)
 
 
+## Marks the orientation read, closes it and moves on to the week's ask.
 func _close_weekly_loop_intro() -> void:
 	GameState.set_setting("seen_weekly_loop_intro", true)
 	if _onboarding_overlay != null and is_instance_valid(_onboarding_overlay):
@@ -293,20 +318,24 @@ func _begin_from_wrap() -> void:
 		Router.replace("preseason")
 
 
+## Rebuilds on a resize, unless only a phone keyboard changed the height.
 func _on_resize() -> void:
 	if not is_inside_tree() or GameState.season == null or UiKit.keyboard_resize(self):
 		return
 	_build()
 
 
+## The page's usable width, at least 240 px.
 func _content_width() -> float:
 	return maxf(240.0, UiKit.view_width(self) - 28.0)
 
 
+## True when the page is narrower than 680 px.
 func _narrow() -> bool:
 	return _content_width() < 680.0
 
 
+## Builds the hub: the top bar with Search and Settings, the week, the ladder and the round controls.
 func _build() -> void:
 	UiKit.clear(_root)
 	_name_index = {}
@@ -494,6 +523,8 @@ func _week_title(season: Season) -> String:
 	return _finals_label()
 
 
+## The ladder: its heading as the way into the whole season, the finals series in September, and
+## the table.
 func _ladder_section(season: Season, table_width := -1.0) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "LadderSection"
@@ -683,6 +714,7 @@ func _on_sheet(i: int) -> bool:
 	return i == _sheet_index and _event_overlay != null and is_instance_valid(_event_overlay)
 
 
+## Opens an event card's sheet under the club's heading, with the hub's copy of it hidden.
 func _open_event_sheet(index: int, why := "") -> void:
 	# The hub's copy of this card steps out while the sheet shows it.
 	_sheet_index = index
@@ -750,6 +782,7 @@ func _close_event_sheet_quiet() -> void:
 	_sheet_under = null
 
 
+## Closes the event sheet, rebuilds and moves on to the week's ask.
 func _close_event_sheet() -> void:
 	if _event_overlay != null and is_instance_valid(_event_overlay):
 		# Freed at the frame's end; the next new card's sheet takes the name now.
@@ -781,12 +814,15 @@ func _show_rule(text: String) -> void:
 	(box["footer"] as VBoxContainer).add_child(ok)
 
 
+## Closes the rule sheet.
 func _close_rule() -> void:
 	if _rule_overlay != null and is_instance_valid(_rule_overlay):
 		_rule_overlay.queue_free()
 	_rule_overlay = null
 
 
+## The card when you are sacked or retired: why, the clubs with a job open, your record and a way
+## to retire.
 func _sacked_card() -> Control:
 	var card := UiKit.panel(UiKit.PANEL, UiKit.Space.LOOSE)
 	card.name = "SackedCard"
@@ -865,6 +901,7 @@ func _job_offers(v: VBoxContainer, jobs: Array) -> void:
 	v.add_child(retire)
 
 
+## A small wrapping line in colour.
 func _offer_line(text: String, colour: Color) -> Label:
 	var l := UiKit.lbl(text, UiKit.SECONDARY, colour)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -935,6 +972,7 @@ func _news_now() -> String:
 	return "%d  %s" % [GameState.season_year, week]
 
 
+## Opens the league news, wide on a roomy screen.
 func _show_news() -> void:
 	var wide := ScreenLayout.roomy(UiKit.view_width(self), UiKit.view_height(self))
 	var box := UiKit.modal_box(self, 1080.0 if wide else 620.0, 0.0 if wide else 560.0)
@@ -1249,7 +1287,9 @@ func _skip_choice_button(id: String, title: String, line: String, to: String) ->
 ## you and what it costs (SkipOrders), opened on the club's current answers;
 ## then the sheet that says what is left and asks. Back steps back a question.
 var _skip_answers := {}
+## The survey's current question.
 var _skip_step := 0
+## How far the skip goes: "season" or "home_away".
 var _skip_to := "season"	# How far this skip goes: "season" or "home_away".
 
 
@@ -1285,6 +1325,7 @@ static func skip_lines(season: Season, year: int, answers: Dictionary, to := "se
 	return out
 
 
+## Opens the skip survey on the club's current answers, when there is something left to skip.
 func _open_skip_confirm(to := "season") -> void:
 	var season: Season = GameState.season
 	if season == null or season.is_season_over() or GameState.is_sacked():
@@ -1296,6 +1337,7 @@ func _open_skip_confirm(to := "season") -> void:
 	_skip_show(0)
 
 
+## Shows the survey at a step, or the confirm sheet after the last question.
 func _skip_show(step: int) -> void:
 	_close_skip_confirm()
 	_skip_step = step
@@ -1414,6 +1456,7 @@ func _skip_option(q: String, o: Dictionary, group: Control) -> Control:
 	return wrap
 
 
+## Marks the answer picked for question q.
 func _skip_paint(group: Control, q: String) -> void:
 	for n in group.find_children("SkipOption_*", "Button", true, false):
 		UiKit.set_selected(n as Button, str((n as Button).get_meta("key", "")) == str(_skip_answers.get(q, "")))
@@ -1427,6 +1470,7 @@ func _skip_back() -> void:
 		_skip_show(_skip_step - 1)
 
 
+## Closes the skip sheet.
 func _close_skip_confirm() -> void:
 	if _skip_confirm != null and is_instance_valid(_skip_confirm):
 		_skip_confirm.queue_free()
@@ -1438,6 +1482,7 @@ func _close_skip_confirm() -> void:
 const SKIP_CALM := "This takes a minute. The game hasn't frozen."
 
 
+## Plays the skip out under the loading cover with the answers given.
 func _on_skip_season() -> void:
 	var orders := _skip_answers.duplicate()
 	_close_skip_confirm()
@@ -1445,6 +1490,8 @@ func _on_skip_season() -> void:
 	ScreenTransition.run("Playing out the %d %s..." % [GameState.season_year, what], _skip_season.bind(orders, _skip_to))
 
 
+## Plays the skip a week at a time, a frame drawn between weeks with the round's line, then
+## rebuilds and moves on to the week's ask.
 func _skip_season(orders := {}, to := "season") -> void:
 	# A week at a time, with a frame drawn between weeks: the set shot keeps
 	# playing (in a browser too) and the line says which round is on, so a long
@@ -1709,6 +1756,7 @@ func _show_tribunal_verdict(verdict: Dictionary) -> void:
 	(box["footer"] as VBoxContainer).add_child(ok)
 
 
+## Closes the tribunal verdict.
 func _close_tribunal_verdict() -> void:
 	if _tribunal_overlay != null and is_instance_valid(_tribunal_overlay):
 		_tribunal_overlay.queue_free()
@@ -1756,6 +1804,7 @@ func _form_row(form: Dictionary) -> Control:
 	return row
 
 
+## Good, bad or muted for a form value.
 func _form_colour(f: float) -> Color:
 	if f >= 0.25:
 		return UiKit.GOOD
@@ -1852,6 +1901,7 @@ func _clear_fold(page: Control, sc: ScrollContainer) -> void:
 	_fit_fold(page, sc)
 
 
+## A frame after a layout, moves a card that the page's bottom edge would cut to below it.
 func _fit_fold(page: Control, sc: ScrollContainer) -> void:
 	_fold_fits += 1
 	var fit := _fold_fits
@@ -1874,7 +1924,9 @@ func _fit_fold(page: Control, sc: ScrollContainer) -> void:
 	_push_past_fold(page, edge - _FOLD_FADE, edge, sc.size.y * FOLD_GAP_MAX)
 
 
+## Counts fits, so only the latest one acts.
 var _fold_fits := 0
+## The height of the fade at the page's foot.
 const _FOLD_FADE := 28.0   # the height of _bar_air's fade
 
 
@@ -2217,6 +2269,7 @@ func _approach_option(i: int, choice: String, text: String, what: String) -> Con
 	return row
 
 
+## A button that answers an approach and rebuilds.
 func _approach_button(i: int, choice: String, text: String, primary := false) -> Button:
 	var b := UiKit.btn(text, UiKit.SMALL + 1, primary)
 	b.name = "Approach_%d_%s" % [i, choice]
@@ -2239,6 +2292,7 @@ func _coaching_button() -> Button:
 	return b
 
 
+## A full-width 48 px button.
 func _nav_button(text: String, cb: Callable, primary := false) -> Button:
 	var b := UiKit.btn(text, UiKit.NAME, primary)
 	b.custom_minimum_size = Vector2(0, 48)
@@ -2254,6 +2308,7 @@ func _nav_button(text: String, cb: Callable, primary := false) -> Button:
 ## Each kind of finals week as the hub says it: [button, heading, cover line].
 ## Keyed by the week's name in the season's own finals system (SeasonRules),
 ## so a past year plays its real series (no wildcard round before 2026).
+## Note: the first two doc lines above describe the play button, not this table (F-040).
 const FINALS_WORDS := {
 	"Wildcard Round": ["Play the wildcard", "Wildcard Round", "Playing the wildcard round..."],
 	"Qualifying and Elimination Finals": ["Play the finals", "Qualifying & Elimination", "Playing the first week of the finals..."],
@@ -2277,10 +2332,12 @@ static func finals_words(season: Season) -> Array:
 	return FINALS_WORDS.get(name, ["Play the finals", name if name != "" else "Finals", "Playing the finals..."])
 
 
+## The play button's words for this finals week.
 func _finals_play_label() -> String:
 	return str(finals_words(GameState.season)[0])
 
 
+## The heading for this finals week.
 func _finals_label() -> String:
 	return str(finals_words(GameState.season)[1])
 
@@ -2309,10 +2366,13 @@ func _warm_pre_match() -> void:
 	PreMatchVignette.warm(mine, str(m["away"]) if str(m["home"]) == mine else str(m["home"]))
 
 
+## Note: its description sits above _warm_pre_match, run into that function's doc (F-040).
+## Your next match, or empty.
 func _upcoming_match() -> Dictionary:
 	return MatchKickoff.upcoming_match()
 
 
+## The ladder table, eight rows. The limit is not used.
 func _ladder_grid(_limit: int) -> Control:
 	return UiKit.ladder_table(GameState.season.ladder_sorted(), GameState.my_club,
 			_content_width() - 24.0, 8, false, GameState.season.finalists())
@@ -2348,6 +2408,7 @@ func _sim_asks_first() -> bool:
 	return GameState.confirm_sim_round() and not _upcoming_match().is_empty()
 
 
+## Sim the week: a card your orders say to ask about opens first; else the confirm, or the sim.
 func _on_sim_round_pressed() -> void:
 	# Your standing orders say ask you (P-66): the week waits for the card.
 	var stops := GameState.sim_week_stops()
@@ -2401,18 +2462,21 @@ func _on_sim_round_pressed() -> void:
 	box["footer"].add_child(never)
 
 
+## Closes the Sim the week confirm.
 func _close_sim_confirm() -> void:
 	if _sim_confirm != null and is_instance_valid(_sim_confirm):
 		_sim_confirm.queue_free()
 	_sim_confirm = null
 
 
+## Sims the week under the loading cover.
 func _on_sim_round() -> void:
 	# The week's sim takes seconds on a phone: the cover and its line are on
 	# screen first, and a second tap meanwhile is ignored (ScreenTransition).
 	ScreenTransition.run(_sim_line(), _sim_week)
 
 
+## Sims the week, rebuilds and shows what came of it.
 func _sim_week() -> void:
 	if OS.has_feature("web"):
 		await GameState.sim_week_async()
@@ -2474,12 +2538,14 @@ func _show_finals() -> void:
 		PremiershipStreamers.play_over(_finals_overlay, str(f.get("premier", "")), done)
 
 
+## Closes the finals bracket.
 func _close_finals() -> void:
 	if _finals_overlay != null and is_instance_valid(_finals_overlay):
 		_finals_overlay.queue_free()
 	_finals_overlay = null
 
 
+## Android Back: finishes the ceremony or closes the top sheet; false when nothing is open.
 func handle_back() -> bool:
 	if MatchKickoff.busy:
 		return true     # the side is on its way out
@@ -2617,6 +2683,7 @@ func _show_carnival() -> void:
 ## Sim the week passes an unmade pick.
 const MIDSEASON_SHOWN := 8
 
+## The mid-season rookie draft: the best eight left, each with Pick, and Pass.
 func _show_midseason_pick() -> void:
 	if _midseason_overlay != null and is_instance_valid(_midseason_overlay):
 		return
@@ -2661,6 +2728,7 @@ func _show_midseason_pick() -> void:
 	(box["footer"] as VBoxContainer).add_child(pass_btn)
 
 
+## Makes the pick (or passes), saves and closes the sheet.
 func _midseason_choose(player_id: String) -> void:
 	MidseasonDraft.choose(GameState, player_id)
 	GameState.autosave()
@@ -2678,6 +2746,7 @@ func _close_midseason(_back: bool) -> void:
 	_after_ask()
 
 
+## Ends the backing talk, closes it and moves on.
 func _close_backing_talk() -> void:
 	GameState.close_backing_talk()
 	if _talk_overlay != null and is_instance_valid(_talk_overlay):
@@ -2705,6 +2774,7 @@ func _show_media_conference() -> void:
 		_media_overlay = null
 		_build())
 
+## The round's results: your match first and biggest, the rest under it.
 func _show_results(results: Array) -> void:
 	if _results_overlay != null and is_instance_valid(_results_overlay):
 		_results_overlay.queue_free()
@@ -2977,6 +3047,7 @@ func _on_intake_draft() -> void:
 	_start_intake_draft()
 
 
+## Rolls the season over under the cover: the intake draft, or the new season when there is none.
 func _start_intake_draft() -> void:
 	# The rollover takes a couple of seconds on a phone: the cover and its
 	# line go up first. The draft screen, when there is one, joins the cover.

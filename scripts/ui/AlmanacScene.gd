@@ -3,11 +3,14 @@ extends Control
 ## coach's career, one page per season, newest first. Read-only: everything
 ## here was written at a season's end from what the sim really did.
 
+## The page's column, rebuilt by _build.
 var _root: VBoxContainer
 ## The club whose records the records card shows: your club unless picked.
 var _records_club := ""
 
 
+## Builds the screen over the club's backdrop, and rebuilds it (keeping scroll places) when the
+## window is resized; with no season it goes to the main menu.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if GameState.season == null:
@@ -28,6 +31,8 @@ func _ready() -> void:
 	_build()
 
 
+## Fills the page: your record, the club records, the legends, then one card per season, newest
+## first (or a line saying the first season is still to come).
 func _build() -> void:
 	UiKit.clear(_root)
 	_root.add_child(UiKit.top_bar("Club Almanac", true))
@@ -96,6 +101,7 @@ func _all_legends(seasons: Array) -> Array:
 	return out
 
 
+## The Legends card: one row per legend, by year, with his reasons or his games and goals.
 func _legends_card(legends: Array) -> Control:
 	var card := UiKit.panel(UiKit.PANEL, UiKit.Space.LOOSE)
 	card.name = "LegendsCard"
@@ -138,6 +144,8 @@ func _coach_card(t: Dictionary) -> Control:
 	return card
 
 
+## One season's card, e: the year and club, the story of the season, the ladder, record and
+## finals, then rows for the goal met, the premiers, the awards, records and farewells.
 func _season_card(e: Dictionary) -> Control:
 	var club := str(e.get("club", GameState.my_club))
 	var flag := bool(e.get("flag", false))
@@ -215,6 +223,8 @@ const LABEL_W := 128.0
 const ROW_GAP := 4
 
 
+## Adds a row to v: the heading `what` beside its text (stacked on a narrow screen at a larger
+## text size), named `node`; nothing when text is empty.
 func _row(v: VBoxContainer, what: String, text: String, node: String) -> void:
 	if text == "":
 		return
@@ -246,12 +256,14 @@ func _row(v: VBoxContainer, what: String, text: String, node: String) -> void:
 	v.add_child(m)
 
 
+## The name in the first row of rows; empty when there is none.
 func _first_name(rows) -> String:
 	if not (rows is Array) or (rows as Array).is_empty():
 		return ""
 	return _name_of(rows[0])
 
 
+## A row's name, or the award name GameState gives it.
 func _name_of(r: Dictionary) -> String:
 	return str(r["name"]) if r.has("name") else GameState.award_name(r)
 

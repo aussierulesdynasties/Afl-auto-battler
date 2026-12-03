@@ -6,8 +6,11 @@ extends Control
 ## at the foot so white type reads on any club. The backdrop of the match
 ## poster on the hub and the scoreboard in a match. Never takes a tap.
 
+## The two clubs' colours, left and right (duel_colours).
 var _cols := [Color.BLACK, Color.BLACK]
+## How dark the foot of the backdrop fades.
 var _fade := 0.55
+## How far the backdrop has settled after arriving.
 var _settle := 1.0   # 0 arriving -> 1 at rest (live())
 
 static var _glow: GradientTexture2D
@@ -54,6 +57,7 @@ static func _banner(ink: Color) -> Color:
 	return out
 
 
+## How far apart two colours are: the sum of their channel gaps.
 static func _diff(a: Color, b: Color) -> float:
 	return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
 
@@ -68,6 +72,7 @@ static func _show(c: Color) -> Color:
 	return out
 
 
+## Draws the two halves split by a slant, the mown bands, the fade at the foot and a faint frame.
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
@@ -97,6 +102,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10), false, 1.0)
 
 
+## Draws one half, pts, in colour c, darkening from top to foot.
 func _half(pts: Array, c: Color) -> void:
 	var top := c.darkened(0.25)
 	var foot := c.darkened(0.62)

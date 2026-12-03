@@ -37,6 +37,7 @@ static func ids(sim: MatchSim, side: int, my_list: Array) -> Array:
 	return out.slice(0, MAX)
 
 
+## Appends id to out unless it is empty or already there.
 static func _add(out: Array, id: String) -> void:
 	if id != "" and not out.has(id):
 		out.append(id)

@@ -16,15 +16,20 @@ const STAGGER := 0.9
 const FADE := 140.0
 ## With nothing to stay clear of, they are gone by this share of the height.
 const FLOOR := 0.8
+## The fixed seed, so the fall is the same every time.
 const SEED := 20261104
 
+## The premiers' code.
 var club := ""
 ## The premiers' two colours on the dark page: first ink, then second.
 var colours: Array[Color] = []
 ## The control no streamer may cover (the sheet's button), or null.
 var clear_of: Control
+## Seconds since the fall began.
 var _t := 0.0
+## The streamers: place, delay, speed, length, sway, turn, phase, width and colour.
 var _bits: Array = []
+## The width _bits was built for (-1 before the first build).
 var _built_for := -1.0
 
 
@@ -45,6 +50,7 @@ static func play_over(host: Control, premier: String, keep_clear: Control = null
 	return s
 
 
+## Moves the fall on by delta.
 func _process(delta: float) -> void:
 	seek(_t + delta)
 
@@ -59,6 +65,7 @@ func seek(t: float) -> void:
 	queue_redraw()
 
 
+## Seconds since the fall began.
 func elapsed() -> float:
 	return _t
 
@@ -70,6 +77,7 @@ func floor_y() -> float:
 	return size.y * FLOOR
 
 
+## Lays out the streamers across the width in even lanes, from the fixed seed.
 func _build() -> void:
 	_built_for = size.x
 	_bits.clear()
@@ -119,6 +127,7 @@ func ribbons() -> Array:
 	return out
 
 
+## Draws each streamer as a line.
 func _draw() -> void:
 	for r in ribbons():
 		draw_polyline(r[0], r[1], r[2], true)

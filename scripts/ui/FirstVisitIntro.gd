@@ -6,6 +6,7 @@ extends RefCounted
 ## Opens once per device (the first postseason's: once per career), only while
 ## this career's tips are on (GameState.intro_due); seen the moment it opens.
 
+## Each intro by key: its title and its lines.
 const TEXT := {
 	"draft": ["The draft", [
 		"Here we pick the kids who will carry our club in five years.",
@@ -92,6 +93,7 @@ const BEFORE_FREE_AGENCY := {
 }
 
 
+## The group every intro's overlay joins.
 const GROUP := "first_visit_intro"
 
 
@@ -121,6 +123,7 @@ static func lines_for(key: String) -> Array:
 	return TEXT[key][1]
 
 
+## Opens the intro for key over host and returns its overlay.
 static func show(host: Control, key: String) -> Control:
 	var title: String = TEXT[key][0]
 	var lines: Array = lines_for(key)

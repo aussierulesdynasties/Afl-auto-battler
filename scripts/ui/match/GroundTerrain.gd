@@ -8,14 +8,21 @@ extends RefCounted
 ## model's own metres (x east, z south) and gives the land's y in the model, the arena floor (FIT)
 ## being the turf.
 
+## The fine grid round the ground: [half width m, step m, cells a side, int16 heights].
 var fine: Array = []    # [half, step, cells, bytes]
+## The coarse grid, used outside the fine one, in the same shape.
 var coarse: Array = []
 ## The centre circle in the model's metres, and the model's y there (its arena floor).
 var cx := 0.0
+## The centre circle's z in the model's metres.
 var cz := 0.0
+## The model's y at the centre circle (its arena floor); heights are added to it.
 var floor_y := 0.0
 
 
+## The terrain in dir's terrain.bin, with fit's first three values as the centre circle's x, z and floor y.
+## Gives null when the file is missing or too short, and warns and gives null when its size does not match
+## its header.
 static func load_for(dir: String, fit: Array) -> GroundTerrain:
 	var path := dir + "terrain.bin"
 	if not FileAccess.file_exists(path):
@@ -48,6 +55,8 @@ func height(x: float, z: float) -> float:
 	return floor_y + 0.01 * _sample(g, e, nn)
 
 
+## Grid g's height in centimetres at (e, nn) metres from its centre, blended from the four nearest cells.
+## A point off the grid takes the nearest edge.
 static func _sample(g: Array, e: float, nn: float) -> float:
 	var half: float = g[0]
 	var step: float = g[1]

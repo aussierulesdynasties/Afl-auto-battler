@@ -28,6 +28,7 @@ const LIMITS := {
 ## The hinge's axis in the elbow's and knee's own space (the flex way), measured off the GASP
 ## clips' bends (joint_audit.py: [1, 0, 0.02] at all four), and the bone each hangs from.
 const HINGE := Vector3(1.0, 0.0, 0.0)
+## The upper bone each hinge (elbow, knee) hangs from, used to measure the hinge's rest bend.
 const PARENT := {"lowerarm_l": "upperarm_l", "lowerarm_r": "upperarm_r", "calf_l": "thigh_l", "calf_r": "thigh_r"}
 
 
@@ -36,10 +37,13 @@ const PARENT := {"lowerarm_l": "upperarm_l", "lowerarm_r": "upperarm_r", "calf_l
 const GAITS := ["walk", "backstep", "backpedal", "shuffle_l", "shuffle_r", "side_run_l", "side_run_r"]
 
 
+## True for a clip left exactly as it is: jog, carry, idle, the slow gaits (GAITS) and every tackle_ clip.
 static func kept(clip: String) -> bool:
 	return clip in ["jog", "carry", "idle"] or clip in GAITS or clip.begins_with("tackle_")
 
 
+## Holds every rotation key of every limited bone inside its LIMITS, in each of ap's clips except the kept
+## ones. A clip is done once (it is marked "limited"), so a clip shared by many players is changed only once.
 static func apply(ap: AnimationPlayer, skel: Skeleton3D) -> void:
 	var joints := _joints(skel)
 	for clip in ap.get_animation_list():

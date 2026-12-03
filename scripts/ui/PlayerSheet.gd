@@ -10,6 +10,7 @@ extends RefCounted
 ## What his opinion of you does, under the Why button (REFUSE_BELOW, REFUSE_PER_POINT).
 const OPINION_RULE := "%s's opinion of you sets how much a talk lifts him.\nUnder %d, he may refuse to re-sign with us.\nEach point under adds %d%% to the odds he refuses."
 
+## The attribute rows on his card (Attributes.CARD_ROWS).
 const ATTR_ROWS := Attributes.CARD_ROWS
 
 
@@ -506,6 +507,7 @@ static func _only_club(p: Dictionary, code: String) -> bool:
 	return true
 
 
+## A rating's row: its label, a bar filled to value out of 99 in attr_colour, and the number.
 static func attr_bar(key: String, label: String, value: float) -> Control:
 	var h := UiKit.hbox(UiKit.Space.TIGHT)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -543,6 +545,7 @@ static func attr_bar(key: String, label: String, value: float) -> Control:
 const COLOUR_CUTS := [85.0, 52.0, 33.0]
 
 
+## A rating's colour by COLOUR_CUTS: good, emphasis, a muted gold, or bad.
 static func attr_colour(v: float) -> Color:
 	if v >= float(COLOUR_CUTS[0]):
 		return UiKit.GOOD
@@ -584,6 +587,8 @@ static func _ambition(block: VBoxContainer, want: Dictionary) -> void:
 	block.add_child(av)
 
 
+## Adds his trust section to v: his temperament, bonds, and for your own player his promises,
+## faction and ambition.
 static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 	var id := str(p.get("id", ""))
 	var mine := not GameState.list_player(id).is_empty()
@@ -830,6 +835,7 @@ static func synergy_fit_block(v: Control, p: Dictionary, size: int) -> void:
 		box.add_child(l)
 
 
+## Each line's word on screen.
 const LINE_WORDS := {"DEF": "Back", "MID": "Midfield", "FWD": "Forward", "RUCK": "Ruck"}
 
 
