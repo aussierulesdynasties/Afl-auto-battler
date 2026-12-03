@@ -20,6 +20,7 @@ related:
   - architecture/external-integrations.md
   - architecture/api-reference.md
   - domain/user-model.md
+  - domain/features.md
 ---
 # Data Model
 
@@ -322,7 +323,7 @@ One record per coach in `GameState.coaches`, keyed by `cid` (`Coaches.gd` header
 | `former_player_id` | String (player id) or `""` | none | | |
 | `skills` | Dictionary `{teach, tactics, manage}` | 55 to 92 (comment) | | Never shown as numbers |
 | `spec` | String | MID, RUCK, FWD, DEF, DEV or `""` (comment) | | |
-| `status` | String | club, free, away, out (comment) | state | |
+| `status` | String | club, free, away, out (comment); retired (set by `CoachMarket.offseason`, F-051) | state | |
 | `club`, `job` | String | `""` when not at a club | | |
 | `free_from` | int | none | state | When an "out" coach is available |
 | `stints` | Array `[[club, job, from, to], ...]` | `to` 0 means still there | | |
@@ -387,7 +388,7 @@ The shipped data is read-only. `Datasets._TABLE` names, per dataset id (`1990`, 
 | Rookie list: "A", "B", key absent for senior | `RookieList.gd` header | Compared as strings by `scripts/state/RookieList.gd::is_rookie`, `is_cat_b`; one writer breaks it (F-044) |
 | `list_type`: "rookie", "cat_b", `""` | `scripts/core/GameDB.gd::LIST_TYPES_CSV` comment | Not checked |
 | Departure kinds: retired, delisted, rookie_delisted, catb_delisted | `scripts/core/GameDB.gd::departures` comment | Not checked |
-| Coach `status`: club, free, away, out; `spec`: MID, RUCK, FWD, DEF, DEV, `""` | `Coaches.gd` header | Not checked on load |
+| Coach `status`: club, free, away, out, retired (F-051); `spec`: MID, RUCK, FWD, DEF, DEV, `""` | `Coaches.gd` header | Not checked on load |
 | `start_mode`: redraft, real | `scripts/state/GameState.gd::start_mode` comment | Not checked |
 | `challenge.kind`: youth, rebuild, goal | `scripts/state/GameState.gd::challenge` comment | Not checked |
 | Club game plan | `GameState.CLUB_PLANS` | On load: unknown reads as "balanced" (`_restore_career`) |
@@ -431,3 +432,4 @@ The shipped data is read-only. `Datasets._TABLE` names, per dataset id (`1990`, 
 - Dataset loaders: each file name was searched in `scripts/`, and owner docs are linked where their file lists name the file.
 - Findings raised: F-044 (`rookie_list` written as `true`), F-045 (`training_report` comment). No other enforcement contradicts stated intent.
 - Not checked: the inner shape of most grouped career keys (their owner scripts' comments describe them), and the column lists of the JSON tables.
+- 2026-12-03, from intake:document-features at 63385645d: added `retired` to the coach `status` values in the Coach table and the Enumerations row. `scripts/sim/CoachMarket.gd::offseason` sets it and `_develop` and `_prune` read it; the `Coaches.gd` header leaves it out (F-051).
