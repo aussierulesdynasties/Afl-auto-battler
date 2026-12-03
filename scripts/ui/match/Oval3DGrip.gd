@@ -9,19 +9,29 @@ extends SkeletonModifier3D
 
 ## How far each knuckle bends (degrees): base, middle, tip. Round a 7.5 cm bottle.
 const CURL := [62.0, 72.0, 40.0]
+## How far each thumb joint bends (degrees): base, middle, tip.
 const THUMB := [34.0, 48.0, 40.0]
+## The four fingers that curl, by bone name.
 const FINGERS := ["index", "middle", "ring", "pinky"]
 
+## Which hand grips: "r" or "l", the suffix of its bone names.
 var side := "r"
+## The hand bone's index; -1 until set up, or when the skeleton has no such hand.
 var _hand := -1
 ## In the hand's own frame: across the knuckles (little finger to index), along the fingers,
 ## and out of the palm.
 var _across := Vector3.ZERO
+## Along the fingers, in the hand's frame.
 var _along := Vector3.ZERO
+## Out of the palm, in the hand's frame.
 var _palm := Vector3.ZERO
+## The line the thumb bends about: across the hand, the barrel's line.
 var _thumb_axis := Vector3.ZERO
+## Each finger's three bone indices, base to tip.
 var _chains := []
+## The thumb's three bone indices, base to tip.
 var _thumb := []
+## The bottle's middle, in the hand's frame.
 var _held := Vector3.ZERO     # the bottle's middle, in the hand's frame
 
 
@@ -38,6 +48,9 @@ func held_at(skel: Skeleton3D) -> Transform3D:
 	return Transform3D(Basis(x, y, z), at)
 
 
+## Works out the hand's frame, the finger and thumb chains and where the bottle sits, once, from the
+## skeleton's rest. Does nothing when already set up or with no skeleton; leaves _hand at -1 when the hand
+## bone is missing.
 func _setup(skel: Skeleton3D) -> void:
 	if _hand >= 0 or skel == null:
 		return
@@ -70,6 +83,8 @@ func _setup(skel: Skeleton3D) -> void:
 	_thumb_axis = _across
 
 
+## Each frame after the clip's pose: curls the four fingers about the knuckle line by CURL and the thumb
+## about the barrel's line by THUMB.
 func _process_modification() -> void:
 	var skel := get_skeleton()
 	_setup(skel)

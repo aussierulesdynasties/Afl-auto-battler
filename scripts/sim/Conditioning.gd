@@ -20,8 +20,11 @@ extends RefCounted
 ## department. The planned curve is what the club aims at; the actual curve
 ## is what it gets.
 
+## The season plans a club may run: peak, steady, fast and develop.
 const PLANS := ["peak", "steady", "fast", "develop"]
+## The plan a season starts on when none (or an unknown one) is given: steady.
 const DEFAULT_PLAN := "steady"
+## Each plan's name as the plan screens show it.
 const PLAN_LABEL := {
 	"peak": "Peak for September",
 	"steady": "Steady all year",
@@ -29,13 +32,17 @@ const PLAN_LABEL := {
 	"develop": "Develop and manage",
 }
 
+## The first finals week (week 24, the wildcard week).
 const FINALS_FIRST := 24
+## The last week of the season (week 28, the Grand Final).
 const LAST_WEEK := 28
 ## Where each plan aims its peak (week), and how wide the top is either side.
 const PEAK_WEEK := {"peak": 26, "fast": 3}
+## How many weeks either side of the aimed week the plan stays at its top (see the comment above PEAK_WEEK).
 const PLATEAU := 2
 ## Fall per week away from the plateau, and the floor while building.
 const SLOPE := 0.12
+## The lowest the curve falls while building, -0.5 (see the comment above SLOPE).
 const BUILD_FLOOR := -0.5
 ## Develop and manage: a steady small deficit (managed game time).
 const DEVELOP_LEVEL := -0.3
@@ -44,6 +51,7 @@ const DEVELOP_LEVEL := -0.3
 ## the full peak height the department reaches, and the spread (weeks) of
 ## where it actually lands.
 const PEAK_HEIGHT := [0.6, 0.8, 0.9, 1.0]
+## The spread, in weeks, of where the real peak lands, by department level (see the comment above PEAK_HEIGHT).
 const TIMING_SD := [4.0, 3.0, 2.0, 1.0]
 
 ## Revising the plan late costs part of the build: the new peak's height is
@@ -59,17 +67,20 @@ const BUILD_LEAD := 20.0
 ## slower; building hard (c = -0.5) it tires 7.5% faster with 2 legs off the
 ## cap. See docs/research/SEASON_FITNESS_AUDIT.md.
 const DRAIN_K := 0.15        # tiring rate x(1 - DRAIN_K * c)
+## Legs taken off the energy cap at a curve of -1, scaled down for a shallower build (see the comment above DRAIN_K).
 const CAP_K := 4.0           # legs off the energy cap at c = -1
 ## At a peak (c > 0) the cap gets back up to RESTORE_K legs that the season's
 ## workload took off it (Workload.energy_cap never goes above 100), so the
 ## upside shows where it matters: in loaded legs late in the season.
 const RESTORE_K := 8.0
+## How much the curve moves soft-tissue risk: the risk is scaled by 1 minus INJURY_K times the curve (reversed for develop).
 const INJURY_K := 0.25       # soft-tissue risk x(1 - INJURY_K * c)
 ## Develop and manage: extra development XP for players 22 and under (no
 ## extra room: there is no season ceiling now, director 2026-11-17).
 const DEVELOP_XP := 0.15
 
 
+## Whether `plan` is one of the four season plans.
 static func valid_plan(plan: String) -> bool:
 	return PLANS.has(plan)
 
@@ -81,6 +92,7 @@ static func new_season(plan: String, year: int, club: String, hp_level: int, see
 		"offset": timing_offset(year, club, hp_level, seed)}
 
 
+## This season's seeded timing offset in weeks for a club: a normal roll with the department's spread, held within two spreads either side.
 static func timing_offset(year: int, club: String, hp_level: int, seed: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(["conditioning", seed, year, club])
@@ -144,6 +156,7 @@ static func actual(rec: Dictionary, w: int, hp_level: int) -> float:
 	return _value(rec, w, int(rec.get("offset", 0)), float(PEAK_HEIGHT[ClubBudget.clamp_level(hp_level)]))
 
 
+## The curve at week `w` for the plan in force: a plan with no peak gives its flat shape; a peak plan is shifted by `offset`, and its positive part is scaled by `height` and by the share of the build left when the plan was chosen.
 static func _value(rec: Dictionary, w: int, offset: int, height: float) -> float:
 	var plan := plan_at(rec, w)
 	if not PEAK_WEEK.has(plan):
@@ -179,9 +192,11 @@ static func stamps(c: float, plan := "") -> Dictionary:
 	}
 
 
+## The keys stamps writes on a player, cleared before each new stamp.
 const STAMP_KEYS := ["cond_drain", "cond_cap", "cond_injury"]
 
 
+## Stamps every player in `list` for the week: clears the old stamp keys, then writes this curve's stamps (none for a neutral week).
 static func stamp_list(list: Array, c: float, plan := "") -> void:
 	var st := stamps(c, plan)
 	for p in list:
@@ -211,9 +226,11 @@ static func ai_plan(phase: String) -> String:
 ## The weeks a coach may revise the plan: the pre-season (week 0), the club's
 ## bye, round 14 (week 13) and the last month (week 20).
 const ROUND_14 := 13
+## The last-month revision week (week 20; see the comment above ROUND_14).
 const LAST_MONTH := 20
 
 
+## The weeks a coach may revise the plan, in order: week 0, round 14, the last month and the club's bye when it falls on another week.
 static func revision_weeks(bye_w: int) -> Array:
 	var out := [0, ROUND_14, LAST_MONTH]
 	if bye_w > 0 and not out.has(bye_w):
@@ -232,6 +249,7 @@ const MONTH_STARTS := [[0, "March"], [3, "April"], [7, "May"], [11, "June"],
 		[15, "July"], [19, "August"], [24, "September"]]
 
 
+## The month a week falls in, by MONTH_STARTS.
 static func month_of_week(w: int) -> String:
 	var name := "March"
 	for m in MONTH_STARTS:
@@ -312,14 +330,23 @@ static func late_cost(plan: String, w: int, _bye_w: int) -> String:
 ## high-performance level, so the words cannot drift from the rules. The
 ## templates carry no figure of their own (tests/test_fitness.gd checks).
 const PLAN_UP_PEAK := "Gain: at its best in %s the side tires %s slower, has %s fewer soft-tissue injuries and up to %s more in the legs."
+## Peak for September's cost line: the month it is still building hardest, and how much faster it tires, legs lost and extra soft-tissue risk.
 const PLAN_DOWN_PEAK := "Consequence: building through to %s it tires %s faster, has %s less in the legs and %s more soft-tissue injuries."
+## Fast start's gain line: the months it is at its best, how much slower it tires and the soft-tissue injuries saved.
 const PLAN_UP_FAST := "Gain: at its best in %s the side tires %s slower and has %s fewer soft-tissue injuries."
+## Fast start's cost line: the month it turns heavier than steady, and how much faster it tires, legs lost and extra soft-tissue risk from then on.
 const PLAN_DOWN_FAST := "Consequence: from %s on, and through September, it tires up to %s faster, has up to %s less in the legs and up to %s more soft-tissue injuries."
+## The timing odds line: the plateau in weeks and the share of seasons the peak lands within it.
 const PLAN_ODDS := "The peak lands within %d weeks of plan about %s of the time; otherwise it comes early or late."
+## The timing odds line for a department whose peak always lands on time.
 const PLAN_ODDS_SURE := "The peak lands within %d weeks of plan every season."
+## Steady all year's gain line.
 const PLAN_UP_STEADY := "Gain: the same legs every week, with no heavy weeks and no extra soft-tissue risk."
+## Steady all year's cost line.
 const PLAN_DOWN_STEADY := "Consequence: no peak, so the side is no fresher in September than in March."
+## Develop and manage's gain line: the age cut, the extra development and the soft-tissue injuries saved.
 const PLAN_UP_DEVELOP := "Gain: players %d and under earn %s more development. %s fewer soft-tissue injuries all year."
+## Develop and manage's cost line: how much faster the side tires and the legs it loses all year.
 const PLAN_DOWN_DEVELOP := "Consequence: all year the side tires %s faster and has %s less in the legs."
 ## Develop and manage also sets the match-day rotations (MatchSim.auto_rotation
 ## puts the club on "hard", every other plan on "normal"): the legs each
@@ -327,7 +354,9 @@ const PLAN_DOWN_DEVELOP := "Consequence: all year the side tires %s faster and h
 ## plan does not decide them (T1.R26 M4; the rotation call itself was cut,
 ## director 2026-11-03, so this plan is where the coach still sets them).
 const PLAN_ROTATE_GAIN := "Gain: in a match our players rest once their legs drop to %s, not %s, so the side on the ground is fresher."
+## The rotation cost line: the star cut-off and the legs the best players rest at under this plan and under the others.
 const PLAN_ROTATE_COST := "Consequence: our best players (OVR %d and up) rest at %s, not %s, so they play less of the match."
+## The line for the days the plan does not decide: a hot day, and a close last quarter where the best stay on longer.
 const PLAN_ROTATE_DAYS := "A hot day rests every plan at these marks. A last quarter within %d points keeps every plan's best on down to %s."
 
 
@@ -444,19 +473,31 @@ static func plan_effect(plan: String, hp_level: int) -> String:
 ## on time, how much of a game plan's edge the players carry out (the old
 ## Football department line, row 99), and what the level costs against Standard.
 const HP_RECOVERY_UP := "Legs recover %s faster each week than at Standard."
+## The recovery line for a department below Standard.
 const HP_RECOVERY_DOWN := "Legs recover %s slower each week than at Standard."
+## The recovery line at Standard.
 const HP_RECOVERY_EVEN := "Legs recover at the normal rate."
+## The peak line: the share of full height reached, the plateau in weeks and the timing odds words.
 const HP_PEAK := "A planned peak reaches %s of its full height and lands within %d weeks of plan %s."
+## The timing odds words when the peak can miss.
 const HP_ODDS := "about %s of the time"
+## The timing odds words when the peak always lands on time.
 const HP_ODDS_SURE := "every season"
+## The game plan line for a department above Standard.
 const HP_PLAN_UP := "Any game plan but Balanced gives %s more of what it is built for than at Standard."
+## The game plan line for a department below Standard.
 const HP_PLAN_DOWN := "Any game plan but Balanced gives %s less of what it is built for than at Standard."
+## The game plan line at Standard.
 const HP_PLAN_EVEN := "Game plans give what they are built for."
+## The cost line for a department dearer than Standard.
 const HP_COST_MORE := "%s more than Standard, taken from the other departments."
+## The cost line for a department cheaper than Standard.
 const HP_COST_LESS := "Frees %s for the other departments."
+## The cost line at Standard: the level's own cost.
 const HP_COST_EVEN := "%s, an even share of the budget."
 
 
+## The high-performance department at a level as a gain line and a cost line: recovery, the peak and the game plan edge are the gain and the money the cost; below Standard the two swap.
 static func department_words(hp_level: int) -> String:
 	var level := ClubBudget.clamp_level(hp_level)
 	var r := ClubBudget.recovery_mult(level) - 1.0
@@ -495,6 +536,7 @@ static func department_words(hp_level: int) -> String:
 const PLAN_DEPARTMENT := "Sizes and odds are for your %s high-performance department: a planned peak reaches %s of its full height."
 
 
+## The plan sheet's department line for a level: its name and the share of full peak height it reaches.
 static func department_line(hp_level: int) -> String:
 	var level := ClubBudget.clamp_level(hp_level)
 	return PLAN_DEPARTMENT % [ClubBudget.level_label(level), pct(float(PEAK_HEIGHT[level]))]

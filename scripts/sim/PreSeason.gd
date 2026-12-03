@@ -22,6 +22,7 @@ extends RefCounted
 ## data/preseason.json. The time trial's dice come from their own seed
 ## (trial_seed), so the pre-season never moves a match or a draft.
 
+## The pre-season settings file.
 const DATA_PATH := "res://data/preseason.json"
 ## The same sizes, should the file be missing from a build.
 const DEFAULTS := {
@@ -54,6 +55,7 @@ const DEFAULTS := {
 
 ## The three things a training week can be (director, 2026-11-17).
 const ACTIONS := ["run", "drill", "bond"]
+## Each action's name.
 const ACTION_LABEL := {"run": "Running", "drill": "Game plan drilling", "bond": "Team bonding"}
 ## The weeks after which the pre-season stops for the coach: {week: stop}.
 ## The time trial, then the one pre-season match (director, 2026-11-03: the
@@ -64,6 +66,7 @@ const STOPS := {3: "trial", 7: "practice", 8: "papers"}
 static var _data := {}
 
 
+## The pre-season settings, read once over DEFAULTS; also hands the scouting read its size.
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var parsed: Variant = null
@@ -84,10 +87,12 @@ static func reload() -> void:
 	_data = {}
 
 
+## A setting by key.
 static func tune(key: String) -> Variant:
 	return data().get(key, DEFAULTS.get(key))
 
 
+## The pre-season's weeks.
 static func weeks() -> int:
 	return int(tune("weeks"))
 
@@ -179,7 +184,9 @@ static func clean_week(src: Variant, fallback := []) -> Dictionary:
 # group not in it drills the week's own plan. Plan fluency is the side's, so a
 # split week counts each group by its share of the list.
 # ---------------------------------------------------------------------------
+## The training groups.
 const GROUPS := ["MID", "DEF", "FWD", "RUCK"]
+## Each group's name.
 const GROUP_LABEL := {"MID": "Mids", "DEF": "Defenders", "FWD": "Forwards", "RUCK": "Rucks"}
 
 
@@ -287,6 +294,7 @@ static func seen_mult(p: Dictionary, club: String) -> float:
 	return DraftScouting.seen_mult(p, club)
 
 
+## The seed for one player's time trial.
 static func trial_seed(career_seed: int, year: int, club: String, id: String) -> int:
 	return hash(["preseason", "trial", career_seed, year, club, id])
 
@@ -343,6 +351,7 @@ const STATE_REGION := {"VIC": "VIC", "TAS": "VIC", "NSW": "NSW", "ACT": "NSW",
 	"QLD": "QLD", "SA": "SA", "NT": "SA", "WA": "WA"}
 
 
+## The region a club's practice match is played in: its own entry, else its state's.
 static func practice_region(code: String) -> String:
 	if PRACTICE_REGION.has(code):
 		return str(PRACTICE_REGION[code])
@@ -350,10 +359,12 @@ static func practice_region(code: String) -> String:
 	return str(STATE_REGION.get(str(row.get("state", "")), ""))
 
 
+## The pre-season week of the practice match.
 static func practice_week() -> int:
 	return int(tune("practice_week"))
 
 
+## The seed for one practice match.
 static func practice_seed(career_seed: int, year: int, home: String, away: String) -> int:
 	return hash(["preseason", "practice", career_seed, year, home, away])
 
@@ -433,15 +444,20 @@ static func practice_opponent(pairs: Array, code: String) -> String:
 # reads back the same number. Part of a step goes into the season and plays part
 # way between the two levels (familiar_mult), and slips and fades with the rest.
 # ---------------------------------------------------------------------------
+## The fluency levels' words.
 const LEVELS := ["barely", "partly", "well"]
+## The top level.
 const WELL := 2
+## The plans that can be drilled.
 const DRILL_PLANS := ["attacking", "defensive", "contest", "controlled"]
 
 
+## l kept within the levels.
 static func clamp_level(l: int) -> int:
 	return clampi(l, 0, LEVELS.size() - 1)
 
 
+## The level's word.
 static func level_word(level: int) -> String:
 	return str(LEVELS[clamp_level(level)])
 
@@ -456,6 +472,7 @@ static func clamp_fluency(f: float) -> float:
 const FLUENCY := ["low", "medium", "high"]
 
 
+## The level's fluency word.
 static func fluency_word(level: int) -> String:
 	return str(FLUENCY[clamp_level(level)])
 
@@ -595,6 +612,8 @@ static func drill_sentence(plans: Array) -> String:
 # the club is behind its own words by mid-season a card comes ("A reckoning
 # later, no new target"). The board's goal never moves.
 # ---------------------------------------------------------------------------
+## The papers' story kinds.
+## Note: nothing reads this constant (F-029).
 const PAPER_KINDS := ["finish", "breakout", "pressure"]
 ## The card each story is, in data/stories/media.json.
 const PAPER_CARD := {"finish": "media_papers_finish", "breakout": "media_papers_breakout",
@@ -603,6 +622,7 @@ const PAPER_CARD := {"finish": "media_papers_finish", "breakout": "media_papers_
 const PAPER_WRITER := {"finish": "stats", "breakout": "sycophant", "pressure": "muckraker"}
 
 
+## The seed for the papers' story.
 static func papers_seed(career_seed: int, year: int, club: String) -> int:
 	return hash("%d|papers|%d|%s" % [career_seed, year, club])
 

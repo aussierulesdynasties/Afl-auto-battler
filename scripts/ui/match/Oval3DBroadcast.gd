@@ -57,89 +57,167 @@ extends RefCounted
 ## Times are match seconds as the view plays them (the speed the coach picked applied), so at 4x
 ## the picture is the 1x picture played four times as fast.
 
+## How high every camera's mount stands (m).
 const EYE_UP := 15.0          # m above the ground
+## How far back from the boundary or the goal line a camera stands (m).
 const EYE_BACK := 25.0        # m back from the boundary
+## The main camera's wide shot: metres across the picture where it aims.
 const MAIN_WIDTH := 57.0      # m of ground across the picture where the main camera aims
+## Seconds of play the main camera's aim is averaged over.
 const MAIN_SMOOTH := 0.5      # s of play the main camera's aim is averaged over
+## How high over the ball's spot (m) the main camera aims.
 const AIM_Y := 1.0            # m: the camera aims this high over the ball's spot
+## The lens's near plane (m): nobody nearer is drawn.
 const NEAR := 20.0            # m: nobody nearer the lens is drawn (rule 2.101)
+## The goals camera: metres across the picture at the goal line.
 const GOALS_WIDTH := 42.0     # m across the picture at the goal line it is kicked at
+## How high up the goal line (m) the goals camera aims.
 const GOALS_AIM_Y := 3.3      # m up the goal line the goals camera aims
+## Seconds the goals camera holds after the ball reaches the goals.
 const SHOT_TAIL := 0.33       # s on the goals camera after the ball reaches the goals
+## A ruckman's close-up: metres across the picture at him.
 const CLOSE_WIDTH := 3.2      # m across the picture at a ruckman, close
+## Seconds a close-up's aim is averaged over.
 const CLOSE_SMOOTH := 0.3     # s
+## How high (m) the close-up aims: his chest.
 const CLOSE_AIM_Y := 1.2      # m: his chest
+## Director seconds into the pack when the close-ups change: to the first ruckman, the second, then back wide.
 const CLOSE_FROM := [2.15, 3.63, 4.95]  # director s into the pack: ruck one, ruck two, back wide
 ## m along the wing to the 50 m line cameras.
 static func wing_50() -> float:
 	return MatchMotion.HALF_LEN - 50.0
 
+## How near the sight line (m) another man may stand before he blocks a wing camera.
 const CLEAR := 0.5            # m: a man nearer the sight line than this blocks the close-up
+## The replay's speed against real time.
 const REPLAY_RATE := 0.5      # the replay plays at half real speed
+## Director seconds the replay starts before the kick.
 const REPLAY_BEFORE := 1.2    # director s of the replay before the kick: him gathering and kicking
+## Director seconds the replay runs on after the ball reaches the goals.
 const REPLAY_AFTER := 0.23    # ...and after the ball reaches the goals
+## Metres across the replay's picture at the kicker as he kicks.
 const REPLAY_TIGHT := 9.0     # m across the replay's picture at the kicker as he kicks
+## How much wider (m) the replay's picture gets per metre the ball has gone.
 const REPLAY_OPEN := 0.55     # ...and wider by this per metre the ball has gone
+## The lowest (m) the replay aims over the ball.
 const REPLAY_AIM_Y := 1.3     # m: the replay aims no lower than this over the ball
+## The replay stops widening once the ball has gone this far (m).
 const REPLAY_WIDE := 16.0     # m: it widens no further than after the ball has gone this far
+## How far out from the goal line (m) the replay stops following the ball.
 const REPLAY_HOLD := 12.0     # m out from the goal line the replay stops following the ball...
+## The lowest (m) the replay aims once it holds there, so both posts are in the picture.
 const REPLAY_HOLD_Y := 5.0    # ...and aims at least this high there, both posts in the picture
+## How quickly (per real second) the replay's aim follows the ball.
 const REPLAY_FOLLOW := 6.0    # 1/s: how quickly the replay's operator follows the ball (real time)
+## Real seconds a sting takes; the band covers the picture at its middle.
 const WIPE_S := 0.5           # real s of a sting: the band covers the picture at its middle
+## A kick at least this long (m) is watched on the wide shot.
 const LONG_KICK := 40.0       # m: a kick at least this long is watched on the wide shot
+## Real seconds a zoom to or from the wide shot takes.
 const ZOOM_S := 0.5           # real s a zoom takes, in or out
+## Metres across a TV picture at a contest.
 const TV_TIGHT := 34.0        # m across a 16:9 TV picture at a contest (real: 19-42)
+## Metres across a TV picture in open play.
 const TV_OPEN := 50.0         # ...in open play (real: up to about 60)
+## Men this near the ball (m) crowd it.
 const CROWD_R := 9.0          # m: men this near the ball crowd it
+## At this many crowding men or fewer, the open width.
 const CROWD_LO := 3           # this many crowding men or fewer: the open width
+## At this many crowding men or more, the tight width.
 const CROWD_HI := 7           # ...this many or more: the tight width
+## Seconds of play the crowd count is averaged over.
 const CROWD_SMOOTH := 1.0     # s of play the crowd count is averaged over
+## A short kick in the air keeps this much more than its length in the picture (m).
 const FLIGHT_EDGE := 14.0     # m: a short kick in the air keeps this much more than its length in shot
+## How quick the operator's zoom hand is (rad/s, critically damped).
 const ZOOM_W := 7.0           # rad/s: the operator's zoom hand (critically damped; ~0.6 s to settle)
+## Seconds ahead the aim leads the ball.
 const LEAD_S := 0.6           # s ahead the aim leads the ball
+## The most the aim leads, as a share of the TV picture's width.
 const LEAD_MAX := 0.3         # ...at most this share of the TV picture's width
+## Seconds the ball's speed is measured over.
 const VEL_S := 0.2            # s the ball's speed is measured over
+## Metres across the picture at a tackle that stops play.
 const INCIDENT_WIDTH := 8.0  # m across the picture at a tackle that stops play (incident_cuts)
+## The furthest (m) a tackle clip may carry its tackler for a close cut.
 const INCIDENT_WARP := 3.0   # m: the most a tackle clip may carry its tackler for a close cut
+## A ball moved further than this (m) in one frame was put back; the camera goes straight there.
 const CUT := 8.0              # m: a ball moved further than this in one frame was put back (a
                               # bounce after a goal, the change of ends); the camera goes straight there
 
+## The 3D match this films.
 var oval: Oval3D
+## The oval's camera, which this moves.
 var camera: Camera3D
+## The main camera's aims over the last MAIN_SMOOTH s: [t, world aim].
 var _trail: Array = []        # [[t, world aim]] over the last MAIN_SMOOTH s
+## Match seconds this broadcast has run.
 var _t := 0.0                 # match seconds this broadcast has run
+## Where the ball was last frame.
 var _last_ball := Vector3.INF # where the ball was last frame
+## The camera the picture comes from: "main" or "goals".
 var shot := "main"            # the camera the picture comes from: "main" or "goals"
+## The goals camera's end: the goal line's x on the ground.
 var _end_x := 0.0             # the goals camera's end: the goal line's x on the ground (+ or -)
+## Seconds left on the goals camera after the ball got there; -1 not yet.
 var _tail := -1.0             # s left on the goals camera after the ball got there; -1 not yet
+## The event of the shot the goals camera is on.
 var _shot_k := -1            # the shot the goals camera is on (its event)
+## The wing camera a close-up is shot from.
 var _close_eye := Vector3.ZERO  # the wing camera the close-up is shot from
+## The ruckman the close-up is on; -1 none.
 var _close_who := -1          # the ruckman the close-up is on; -1 none
+## The close-up's aims, for smoothing.
 var _close_trail: Array = []
+## The recording for a replay, one record a frame: {t, men, ball, x}, director time.
 var _rec: Array = []          # [{t, men: [[xform, rots, hip]], ball, x}] for a replay; director time
+## The event of the shot being recorded; -1 none.
 var _rec_k := -1              # the shot being recorded (its event); -1 none
+## The goal line the recorded shot is kicked at.
 var _rec_x := 0.0             # ...and the goal line it is kicked at
+## Director time the ball left his boot; -1 not yet.
 var _kick_t := -1.0           # director time the ball left his boot; -1 not yet
+## Director time the ball reached the goals; -1 not yet.
 var _score_t := -1.0          # ...and reached the goals
+## The clip being replayed (a slice of _rec); empty when live.
 var _replay: Array = []       # the clip being replayed (a slice of _rec); empty when live
+## The clip's last record's time (director time).
 var _replay_end := 0.0        # its last record's time (director time)
+## The goal line the replayed kick went at.
 var _replay_x := 0.0          # the goal line it was kicked at
+## Where the replay is (director time).
 var _replay_t := 0.0          # where the replay is (director time)
+## The deciding behind's clip, kept for after the siren.
 var _after_siren: Array = []  # the deciding behind's clip, for after the siren
+## The side that kicked the deciding behind.
 var _after_side := 0          # ...and the side that kicked it
+## True while the picture shows a replay.
 var replaying := false        # the picture shows a replay
+## Where the replay's camera aims, followed in real time.
 var _r_aim := Vector3.INF     # where the replay's camera aims (followed in real time)
+## Metres across the replay's picture at its aim.
 var _r_width := 0.0           # ...and m across the picture there
+## Real seconds into a sting; -1 none.
 var _wipe := -1.0             # real s into a sting; -1 none
+## True while the sting takes the picture out of the replay.
 var _out := false             # the sting is taking the picture out of the replay
+## The replay the sting covers the cut to; empty for a sting back to live.
 var _wipe_clip: Array = []    # the replay the sting is covering the cut to; [] a sting back to live
+## The side whose score is replayed: the sting's colours.
 var replay_side := 0          # the side that scored the goal being replayed (the sting's colours)
+## True while a long kick's zoom out still runs.
 var _kick_wide := false       # a long kick's zoom out still running (rule 2.111)
+## The main camera's zoom: 0 the TV-height shot, 1 the wide shot.
 var _zoom := 1.0              # 0 the normal TV-height shot, 1 the wide shot (rule 2.111)
+## Metres across the TV picture the main camera is zoomed to now.
 var tv_width := TV_OPEN       # m across the 16:9 TV picture the main camera is zoomed to now
+## How fast (m/s) that zoom is moving.
 var _tv_vel := 0.0            # m/s the zoom is moving (the operator's hand)
+## The crowd counts over the last CROWD_SMOOTH s: [t, men crowding the ball].
 var _crowd: Array = []        # [[t, men crowding the ball]] over the last CROWD_SMOOTH s
+## The ball's places over the last VEL_S s: [t, world ball].
 var _ball_trail: Array = []   # [[t, world ball]] over the last VEL_S s
+## Seconds ahead the aim leads the ball (LEAD_S; a tool may try others).
 var lead_s := LEAD_S          # s ahead the aim leads the ball (a tool may try others)
 ## Chosen 2026-11-21 ("B: close cut", row 202, 2e): a tackle that stops play (held to a
 ## ball-up, or a holding-the-ball or dropped-ball free) cuts to the nearest clear wing camera,
@@ -153,16 +231,25 @@ var incident_cuts := true
 ## director seconds, as AFL TV shows the hurt man while play waits. Live play is never cut away
 ## from for him.
 const INJURY_WIDTH := 9.0
+## Director seconds the picture stays on a hurt man.
 const INJURY_HOLD := 4.0
+## The hurt man the picture is on, {pid, t0}; {} none.
 var _hurt := {}               # {pid, t0}: the hurt man the picture is on; {} none
+## The hurt men's moments already shown, keyed "pid|down" or "pid|walk".
 var _hurt_seen := {}          # "pid|down" / "pid|walk" shown already
+## The wing camera the hurt man is shot from.
 var _hurt_eye := Vector3.ZERO
+## The hurt man's aims, for smoothing.
 var _hurt_trail: Array = []
+## The tackle the picture is on, {who, victim, t0}; {} none.
 var _inc := {}                # {who, victim, t0}: the tackle the picture is on; {} none
+## The wing camera the tackle is shot from.
 var _inc_eye := Vector3.ZERO
+## The tackle's aims, for smoothing.
 var _inc_trail: Array = []
 
 
+## Takes over the oval's camera: width fixed, near plane at NEAR.
 func _init(p_oval: Oval3D) -> void:
 	oval = p_oval
 	camera = oval.camera
@@ -430,6 +517,7 @@ func _clear_eye(who: int) -> Vector3:
 	return _clear_eye_at(((oval.players[who] as Dictionary)["node"] as Node3D).global_position, who)
 
 
+## _clear_eye for the spot `at`, leaving man `who` out of the check (-1: nobody); the centre camera when none is clear.
 func _clear_eye_at(at: Vector3, who: int) -> Vector3:
 	var a2 := Vector2(at.x, at.z)
 	var side := signf(at.x) if at.x != 0.0 else 1.0
@@ -584,6 +672,7 @@ func _step_wipe(wall: float) -> void:
 		_out = false
 
 
+## Starts replaying `clip` on the goals camera.
 func _start_replay(clip: Array) -> void:
 	_replay = clip
 	_replay_t = float(clip[0]["t"])
@@ -662,10 +751,12 @@ func _play_replay(wall: float) -> void:
 ## (REPLAY_TIGHT across) as he kicks, widening as the ball comes in (REPLAY_OPEN per metre it has
 ## travelled), so it comes at the lens through the posts with both posts in the picture.
 ## `wall` real seconds since the last frame; 0 places the camera at once.
+## Note: the doc above it describes _replay_shot; this gives the director time the replayed kick left his boot (F-036).
 func _kick_at() -> float:
 	return float(_replay[0]["kick_t"])
 
 
+## Note: its doc sits above _kick_at (F-035).
 func _replay_shot(wall: float) -> void:
 	var end := signf((oval.global_transform * Vector3(_replay_x, 0.0, 0.0)).x)
 	var eye := Vector3(end * (MatchMotion.HALF_LEN + EYE_BACK), EYE_UP, 0.0)

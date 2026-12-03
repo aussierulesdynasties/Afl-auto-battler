@@ -9,10 +9,12 @@ extends RefCounted
 ## of them (DraftScouting widens their range). Once drafted they are ordinary
 ## players. Everything about them sits in data/international_prospects.json.
 
+## The international prospects file.
 const PATH := "res://data/international_prospects.json"
 ## A raw prospect's rating today sits this far under his rank's, and his
 ## ceiling this far over (the Potential room), because he is new to the game.
 const RAW_SHIFT := -5.0
+## How far over his rank's ceiling a raw prospect's ceiling sits (a country may set its own).
 const RAW_CEILING := 5.0
 ## How much wider recruiters' ranges on him are.
 const SCOUT_UNCERTAINTY := 1.5
@@ -20,6 +22,7 @@ const SCOUT_UNCERTAINTY := 1.5
 static var _data := {}
 
 
+## The file's data, read once; {"countries": []} when unreadable.
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -27,10 +30,12 @@ static func data() -> Dictionary:
 	return _data
 
 
+## The countries.
 static func countries() -> Array:
 	return data().get("countries", [])
 
 
+## The country with id, or empty.
 static func country(id: String) -> Dictionary:
 	for c in countries():
 		if str(c["id"]) == id:
@@ -38,6 +43,7 @@ static func country(id: String) -> Dictionary:
 	return {}
 
 
+## Whether he came through the international pathway.
 static func is_international(p: Dictionary) -> bool:
 	return str(p.get("intl", "")) != ""
 
@@ -102,6 +108,7 @@ static func apply(cls: Array, year: int) -> void:
 		_make(cls[slot], c, year, rng, taken, given)
 
 
+## One entry of list drawn by its weight (default 1), skipping ids in skip; empty when none is left.
 static func _pick_weighted(list: Array, rng: RandomNumberGenerator, skip := {}) -> Dictionary:
 	var pool: Array = []
 	var total := 0.0
@@ -120,6 +127,7 @@ static func _pick_weighted(list: Array, rng: RandomNumberGenerator, skip := {}) 
 	return pool[pool.size() - 1]
 
 
+## One role drawn by its weight.
 static func _pick_role(weights: Dictionary, rng: RandomNumberGenerator) -> String:
 	var total := 0.0
 	for k in weights:
@@ -134,6 +142,7 @@ static func _pick_role(weights: Dictionary, rng: RandomNumberGenerator) -> Strin
 	return last
 
 
+## A whole number drawn from the range [low, high].
 static func _span(r: Array, rng: RandomNumberGenerator) -> int:
 	return rng.randi_range(int(r[0]), int(r[1]))
 

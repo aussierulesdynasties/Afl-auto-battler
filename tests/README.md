@@ -63,7 +63,10 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `draft` | The League Draft model: cap, snake order, rival picks, pick log |
 | `draft_ui` | The draft screen's layout and state: containers, widths, rotate and resume |
 | `load_flair` | The load screens: logo and set shot on every wait with a line, the logo file named in one place (GameLogo) and marked a stand-in there, the ball's flight, Reduced motion, the boot splash, the rollover's beats changing nothing |
-| `intake` | The National Draft model: the 2026 class, projection, season rollover |
+| `intake` | The National Draft model: the 2026 class, projection, draft night (part one of `tests/test_intake.gd`) |
+| `intake_2` | A career rolled through its off-season (part two) |
+| `intake_3` | Class tiers, retirement talks, custom prospects, panel fit lines (part three) |
+| `intake_4` | The real 2026 lists and opening picks, generated traits, tied rookies (part four) |
 | `intake_ui` | The National Draft on the shared draft screen |
 | `predraft_card` | The recruiting panel's "Before the draft" card on a fresh career, by real taps: after the press interview and before the first pick, straight after the club tap when no interview is due, never twice after backing out and reloading, none on the League redraft |
 | `rookie_list` | The rookie list: the National Draft fills the senior list (38), the Rookie Draft after it fills six rookie spots, upgrading a rookie, old saves, both lists on the list screen, real taps on the sheet and the upgrade, and (row 64) every prospect the National Draft passed over gets his rookie list chance |
@@ -79,7 +82,9 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `expansion` | Tasmania in 2028 and Canberra in 2030: entry years, the fixture builder at 18 to 21 clubs, one career from 2027 to 2030 (part one of `tests/test_expansion.gd`) |
 | `expansion_2` | Real 2026 lists played without you to the 2029 National Draft, Canberra taken, on into 2031 (part two) |
 | `expansion_3` | A Club Forge club entering with the career, League redraft careers, Tasmania taken at the 2027 National Draft (part three) |
-| `expansion_package` | How a new club builds its list: state-league signings, early picks, the traded pick, out-of-contract signings, sign-on money, the Canberra choice, the approach card, premiers picking last |
+| `expansion_package` | How a new club builds its list: state-league signings, early picks, the traded pick, out-of-contract signings, sign-on money, the Canberra choice, the approach card, premiers picking last (part one of `tests/test_expansion_package.gd`) |
+| `expansion_package_2` | A new club's build saved and loaded mid-way (part two) |
+| `expansion_package_3` | Saves made before the package existed: before and after 2028, Canberra kept (part three) |
 | `finals` | The wildcard finals bracket, extra time, draws |
 | `season_rules` | Season rules by year (legacy mode): the 1990-2025 table, each past year's fixture (14, 15, 16 and 18 clubs, a bye every round at 15), the final five, six and McIntyre eight played to a premier with the real years' pairings, a drawn final replayed, the Grand Final's venue, no Gather Round before 2023, and the 2026 league's fixture and finals byte-identical to before (golden digest) |
 | `real_fixture` | Real fixtures (Legacy mode L6): every season 1990-2026 loads from data/legacy/fixtures.csv, a season of the year's real clubs plays its real rounds at their real grounds (2015's unplayed Adelaide v Geelong included), the real Gather Round, a season whose clubs differ (Fitzroy surviving) draws its own, the real 2026 with its Opening Round and round names, a 2027 season's fixture unchanged (golden digest), a real season played and saved, a 1990 career rolled to 1997 picking up each year's real fixture, and a career whose clubs differ drawing its own |
@@ -115,7 +120,9 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `recruit_undo` | Undo for a delisting, a free-agent signing and a re-signing (row 119): exact restore of list, cap, contracts, pool and news; an unsettled offer has none (part one of two) |
 | `recruit_undo_2` | Part two of recruit_undo: newest first, gone once the national draft starts or after a reload, a real tap on Undo at 390 x 844 |
 | `league` | The two difficulty dials (saved, old saves mapped, trade bargaining) and the league news feed |
-| `club` | The board, morale and the weekly event card |
+| `club` | The board, morale and the weekly event card: the season, its end card and the weekly events (part one of `tests/test_club.gd`) |
+| `club_2` | Backing a player, promised games and selection talks (part two) |
+| `club_3` | Firsts, board patience and confidence, team form, the Coaching hub (part three) |
 | `story` | The week's story cards: the deck's checks, cooldowns, arcs, trust, ten seasons of repeats, the save round trip, cards never moving the dice |
 | `nameink` | A player's name in running text wears his club's ink: the index from the lists, the markup, every club's ink readable on dark, the match feed and goal rows carrying both clubs' colours |
 | `match_game` | Legs and rotations, match moments and calls, the rival coach, key match-ups, Play through by job |

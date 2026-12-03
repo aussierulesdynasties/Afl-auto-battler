@@ -44,16 +44,24 @@ static func routes_for(format: String) -> Array:
 	return out
 
 
+## The view width (px) from which every stage shows side by side.
 const WIDE := 900.0
+## A final's box width (px) in the stage list.
 const NODE_W := 168.0
+## A final's box height (px).
 const NODE_H := 70.0
 
+## The season whose finals show.
 var _season: Season
+## The player's club code.
 var _me := ""
+## Called with a final's details when its box is tapped.
 var _on_match: Callable
+## The stage shown on a phone; -1 is this week.
 var _stage := -1          # the stage shown on a phone; -1 = this week
 
 
+## Sets the season, the player's club and the tap handler, and builds when in the tree.
 func setup(season: Season, my_club: String, on_match: Callable = Callable()) -> FinalsBracket:
 	_season = season
 	_me = my_club
@@ -65,11 +73,13 @@ func setup(season: Season, my_club: String, on_match: Callable = Callable()) -> 
 	return self
 
 
+## Builds once, when set up and still empty.
 func _ready() -> void:
 	if _season != null and get_child_count() == 0:
 		_build()
 
 
+## This finals week, 1 before the finals start.
 func _week() -> int:
 	return int(_season.finals.get("week", 1)) if not _season.finals.is_empty() else 1
 
@@ -103,6 +113,8 @@ func _routes() -> Array:
 	return out
 
 
+## Builds the page: a waiting line before the finals, else the status and either every stage
+## side by side (wide) or one stage at a time.
 func _build() -> void:
 	UiKit.clear(self)
 	if _season == null or _season.finals.is_empty():
@@ -158,11 +170,15 @@ func _status() -> Control:
 ## soft light, the club's name in the scoreboard face. The cup stays silver;
 ## the colour is the room it stands in.
 const HERO_CUP_NARROW := 150.0
+## The premiers' cup size (px) on a wide screen.
 const HERO_CUP_WIDE := 132.0
 ## The cup over the Grand Final on a phone, before it is decided.
 const STAGE_CUP := 120.0
 
 
+## Note: its description sits above HERO_CUP_NARROW (F-040).
+## The premiers' panel: the cup with its ribbons over a wash in the club's colour, and the club's
+## name.
 func _premiers(prem: String) -> Control:
 	var wide := UiKit.view_width(self) >= WIDE
 	var p := PanelContainer.new()
@@ -252,7 +268,9 @@ static func _cup(height: float) -> Control:
 ## cup art's own 512 square (same foot line), coloured by the honours tint
 ## shader: R of the mask takes the club's first colour, G its second.
 const RIBBONS := "res://assets/honours/premiership_ribbons.png"
+## The ribbons' colour mask.
 const RIBBONS_MASK := "res://assets/honours/premiership_ribbons_mask.png"
+## The shader that tints the ribbons in the club's colours.
 const RIBBONS_SHADER := "res://assets/honours/honours_tint.gdshader"
 
 
@@ -292,12 +310,15 @@ static func _ribbons(club: String, height: float) -> Control:
 ## The premier's colour as the room the cup stands in: full at the head,
 ## deeper toward the foot, a soft light where the cup is.
 class Wash extends Control:
+	## The premier's colour.
 	var colour := Color.BLACK
 
+	## Lets touches pass and redraws on resize.
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		resized.connect(queue_redraw)
 
+	## Draws the colour, darker toward the foot, a soft light behind the cup and a faint edge.
 	func _draw() -> void:
 		var top := colour.darkened(0.2)
 		var foot := colour.darkened(0.68)
@@ -327,7 +348,9 @@ func _stage_cup() -> Control:
 	return band
 
 
+## The Grand Final box height (px) on a wide screen.
 const GF_H := 92.0
+## The cup's size (px) over the Grand Final on a wide screen.
 const CUP_H := 130.0
 
 
@@ -341,13 +364,20 @@ func _wide() -> Control:
 	return c
 
 
+## Every stage side by side, with lines along the routes results take.
 class BracketCanvas extends Control:
+	## The bracket it draws for.
 	var _fb: FinalsBracket
+	## Each final's box by tag, and the cup under "_cup".
 	var _nodes := {}        # tag -> Button
+	## The stage headings.
 	var _heads: Array = []  # stage headings
+	## The finals weeks.
 	var _weeks: Array = []  # FinalsBracket._weeks()
+	## The Grand Final's column.
 	var _last := 0          # the Grand Final's column
 
+	## Makes each stage's heading and final boxes, and the cup until the flag is decided.
 	func setup(fb: FinalsBracket) -> void:
 		_fb = fb
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -373,9 +403,11 @@ class BracketCanvas extends Control:
 			_nodes["_cup"] = cup
 		resized.connect(_place)
 
+	## Lays the boxes out.
 	func _ready() -> void:
 		_place()
 
+	## Each column's left edge, centred, and the column width (150 to 230 px).
 	func _cols() -> Array:
 		var w := size.x
 		var gap := 28.0
@@ -388,6 +420,7 @@ class BracketCanvas extends Control:
 			out.append(left + float(i) * (nw + gap))
 		return [out, nw]
 
+	## Places the headings, each stage's boxes spread down its column and the cup above the Grand Final.
 	func _place() -> void:
 		if _fb == null:
 			return
@@ -415,6 +448,8 @@ class BracketCanvas extends Control:
 					gf.position.y - FinalsBracket.CUP_H - 10.0)
 		queue_redraw()
 
+	## Draws each route as a stepped line: the premiers' road in their colour, the player's club's
+	## brighter, losers' routes fainter.
 	func _draw() -> void:
 		var slots: Dictionary = _fb._season.finals.get("slots", {})
 		var prem := str(_fb._season.finals.get("premier", ""))
@@ -528,6 +563,7 @@ func _node(week: int, m: Array) -> Control:
 	return b
 
 
+## The club code in a slot, or "".
 func _slot(slot: String) -> String:
 	return _season.finals_slot(slot)
 
@@ -539,6 +575,8 @@ const RANKED := {"HI_EF": "Higher-placed elimination final winner", "LO_EF": "Lo
 		"RL1": "Highest-placed qualifying final loser", "RL2": "2nd-highest qualifying final loser"}
 
 
+## What an undecided slot waits on: a ranked slot's words, else the winner or loser of the final it
+## comes from.
 func _waiting(slot: String) -> String:
 	if RANKED.has(slot):
 		return str(RANKED[slot])
@@ -561,6 +599,7 @@ func _result(_week: int, tag: String) -> Dictionary:
 	return out
 
 
+## n with its ordinal suffix, such as "1st" or "12th".
 static func _ordinal(n: int) -> String:
 	var s := "th"
 	if n % 100 < 11 or n % 100 > 13:

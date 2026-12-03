@@ -22,6 +22,7 @@ const STAND_AFTER := 4.5
 ## How fast the cloth's stream answers the stick's speed, and the speed (m/s at the stick's tip)
 ## that streams it out flat.
 const AIR_EASE := 6.0
+## The stick tip's speed (m/s) that streams the cloth out flat.
 const AIR_FULL := 4.0
 ## Below this (a walk's swing of the arm) the cloth still hangs.
 const AIR_STILL := 1.2
@@ -35,6 +36,8 @@ const DT_MAX := 0.1
 ## Back in a behind's wave to put the flag away (Oval3DCrew.BEHIND_FLAG, past its last swing, the
 ## flag coming down to the padding), blended in from where he is over BLEND_IN.
 const BEHIND_PUT_BACK := 3.6
+## Seconds a clip started part way in (a behind's put-back) blends in over; a clip from its start blends over
+## 0.2 s.
 const BLEND_IN := 0.45
 
 
@@ -105,6 +108,7 @@ static func set_end(oval: Node3D, u: Dictionary, end: float) -> void:
 			n.transform = stowed[s]
 
 
+## The other hand: "l" for "r", else "r".
 static func _other(s: String) -> String:
 	return "l" if s == "r" else "r"
 
@@ -188,6 +192,9 @@ static func step(oval: Node3D, u: Dictionary, dt: float) -> bool:
 	return going
 
 
+## Runs routine r's steps (walk, turn, clip, stand) from the current one for dt, moving on through every step
+## that finishes, and moves the cloths. True while a step is still running; false, with "routine" taken off u,
+## once every step is done.
 static func _step(oval: Node3D, u: Dictionary, r: Dictionary, steps: Array, ap: AnimationPlayer, dt: float) -> bool:
 	while int(r["i"]) < steps.size():
 		var s: Dictionary = steps[int(r["i"])]
@@ -220,6 +227,8 @@ static func _step(oval: Node3D, u: Dictionary, r: Dictionary, steps: Array, ap: 
 	return false
 
 
+## Walks him toward the step's "to" at Oval3DCrew.WALK_SPEED in its clip, turning to face the way; a turn of
+## more than 0.6 rad is made on the spot first. True once he is within 3 cm (set exactly there).
 static func _walk(u: Dictionary, s: Dictionary, dt: float, first: bool) -> bool:
 	var node: Node3D = u["node"]
 	var ap: AnimationPlayer = u["anim"]
@@ -246,6 +255,8 @@ static func _walk(u: Dictionary, s: Dictionary, dt: float, first: bool) -> bool:
 	return false
 
 
+## Turns him on the spot toward yaw at TURN_RATE, standing (holding flags: the wave's first pose held). True
+## once he faces it.
 static func _turn(u: Dictionary, yaw: float, dt: float, first: bool) -> bool:
 	var node: Node3D = u["node"]
 	var ap: AnimationPlayer = u["anim"]
@@ -266,11 +277,14 @@ static func _turn(u: Dictionary, yaw: float, dt: float, first: bool) -> bool:
 	return done
 
 
+## True while either hand grips a flag.
 static func _holding(u: Dictionary) -> bool:
 	var fl: Dictionary = u["flags"]
 	return (fl["r"]["grip"] as Oval3DGrip).active or (fl["l"]["grip"] as Oval3DGrip).active
 
 
+## Plays a flag clip from from, taking up, opening, winding and stowing the flags at the clip's own moments
+## (Oval3DCrew's DRAW_, FURL_ and BEHIND_ times). True once the clip has played to its end.
 static func _clip(oval: Node3D, u: Dictionary, clip: String, dt: float, first: bool, from := 0.0) -> bool:
 	var ap: AnimationPlayer = u["anim"]
 	var r: Dictionary = u["routine"]
@@ -320,6 +334,7 @@ static func _clip(oval: Node3D, u: Dictionary, clip: String, dt: float, first: b
 	return false
 
 
+## 0 to 1, eased, as t runs from span.x to span.y.
 static func _ramp(t: float, span: Vector2) -> float:
 	return smoothstep(span.x, span.y, t)
 

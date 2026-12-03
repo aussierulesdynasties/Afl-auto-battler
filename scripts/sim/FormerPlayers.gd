@@ -25,6 +25,7 @@ const REPORT_MINUTES := 60
 ## A match's length in game minutes (four 30-minute quarters).
 const MATCH_MINUTES := 120
 
+## How a player left, in words, by the move's kind.
 const HOW_WORDS := {"trade": "traded", "delisted": "delisted"}
 
 
@@ -91,6 +92,7 @@ static func against(opp_list: Array, my_club: String, year: int, wrap: Dictionar
 	return out
 
 
+## "captain", "vice-captain" or "" for the player in a captaincy record.
 static func _role(rec: Dictionary, id: String) -> String:
 	match Captaincy.role_of(rec, id):
 		"captain":

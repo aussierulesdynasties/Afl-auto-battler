@@ -13,6 +13,7 @@ extends RefCounted
 ## A round is an Array of matches {"home", "away", "ground", "date"}, the shape
 ## Season.build_fixture draws plus the real ground and date.
 
+## The real fixtures file.
 const PATH := "res://data/legacy/fixtures.csv"
 
 static var _by_year := {}   # year -> Array of rounds, in round order
@@ -45,6 +46,7 @@ static func for_season(year: int, clubs: Array) -> Array:
 	return (_by_year[year] as Array).duplicate(true)
 
 
+## Reads the real fixtures once into rounds by year and the clubs of each year. A missing file logs an error.
 static func _load() -> void:
 	if _loaded:
 		return

@@ -9,22 +9,34 @@ extends Control
 ## never whether it happens - and each event is released through
 ## event_played at the moment it visibly happens.
 
+## An event from the log, sent as it visibly happens on the oval.
 signal event_played(ev: Dictionary)
+## The replay is over: the final siren (after any deciding replay), a skip to
+## the end, or nothing new to play.
 signal finished
 ## Through the banner on the 3D ground (run_banner): the first man is through, and the scene is over.
 signal banner_burst
+## The run through the banner has ended.
 signal banner_done
 ## The sides have changed ends: `period` is the one now being played.
 signal ends_changed(period: int)
 
+## Note: nothing in this file reads it (F-039).
+## The distance from the centre to a goal line, in metres.
 const GOAL_LINE_M := 85.0
+## The oval's length over its width.
 const ASPECT := 1.28            # oval length : width, close to a real AFL ground
 
+## The match result being replayed.
 var result := {}
+## The home club's code.
 var home_code := ""
+## The away club's code.
 var away_code := ""
+## This view's own copy of the event log, with any segments appended.
 var events: Array = []
 
+## Whether the replay is running.
 var playing := false
 ## A full match is ~1,200 events; 4x plays it in a few minutes. 1x-8x offered.
 var speed := 4.0
@@ -50,10 +62,15 @@ var upright := false:
 			_cam = _clamp_cam(_cam)
 			queue_redraw()
 
+## Turns the log into movement; the view draws what it says.
 var director := MatchDirector.new()
+## Where the camera looks, in ground metres.
 var _cam := Vector2.ZERO
+## The camera's zoom; 1 shows the whole oval.
 var _zoom := 1.0
+## The camera's place when the last frame was drawn.
 var _drawn_cam := Vector2.INF
+## The zoom when the last frame was drawn.
 var _drawn_zoom := -1.0
 ## Teams change ends every quarter. The director plays the match in its own
 ## frame (the home side always kicks toward +x); the view mirrors that frame
@@ -78,19 +95,33 @@ var marks := {}
 ## The long press: where the finger is down and since when (-1 for none), and
 ## the words it brought up ({text, at, left}).
 const HOLD_SECS := 0.45
+## How far the finger may move before a long press is dropped.
 const HOLD_SLOP := 14.0
+## How long a long press's words stay up after the finger lifts.
 const TIP_SECS := 2.5
+## Where the finger went down.
 var _hold_at := Vector2.ZERO
+## Counts presses, so an old timer does nothing.
 var _hold_serial := 0
+## Whether a press is held and has not moved too far.
 var _held := false
+## The long press's words: {text, name, at, r}, or empty.
 var tip := {}
+## The word over a player now (a scorer, a turnover, a named player), or empty.
 var _caption := {}             # {tok, text, left, goal, turnover, side}
+## The side that had the ball at the last possession event, -1 before any.
 var _poss_side := -1           # who had the ball at the last possession event
+## Whether the next possession follows a restart.
 var _restarted := true         # the next possession comes from a restart
+## Seconds of goal shake left.
 var _shake := 0.0              # seconds of goal shake left
+## The shake's size as a share of the oval's height.
 var shake_share := SHAKE_SHARE # the shake's size (captures compare strengths)
+## The player last on the ball, so a carrier is named once per touch.
 var _last_actor := -1
+## Seconds a goal kicker's name stays up.
 const CAPTION_GOAL := 1.8
+## Seconds a ringed player's name stays up when he gets the ball.
 const CAPTION_TOUCH := 1.0
 ## A change of possession in open play is said in words over the player who won
 ## it (ROADMAP §1.11: a clear turnover cue; tackles where the ball is kept or
@@ -106,7 +137,9 @@ const CAPTION_WHY := 1.5
 ## (about 4 px on a phone), and a new goal restarts the shake, it never adds to it.
 ## This is the one place to change its strength.
 const SHAKE_TIME := 0.18
+## The shake's default size, a share of the oval's height.
 const SHAKE_SHARE := 0.01
+## The shake's hard cap in pixels.
 const SHAKE_MAX_PX := 4.0   # and never more than this, on any screen
 ## What restarts play: whoever wins the ball after one of these has not turned
 ## it over.
@@ -121,7 +154,9 @@ const RING_COLOUR := Color(0.945, 0.933, 0.902)
 ## the oval's half-width where the ground is bigger (it was 0.030). The number
 ## grows with it, up to NUMBER_MAX px.
 const TOKEN_MIN := 13.5
+## A full disc's radius as a share of the oval's half-width.
 const DISC_SHARE := 0.045
+## The largest a disc's number is drawn.
 const NUMBER_MAX := 22.0
 ## Shrink in packs (director, 2026-11-12: "Shrink in packs"; the gain "big discs
 ## most of the time", the cost "sizes change during play, and numbers in a pack
@@ -143,13 +178,17 @@ const NUMBER_MAX := 22.0
 ## 31%; from the second-nearest, half the gap, 42%; three quarters of it, 63%,
 ## with twice the frames under the visibility floor.
 const PACK_FIT := 2.0 / 3.0
+## The smallest disc radius in a pack, in pixels.
 const SMALL_MIN := 9.0
+## The small disc's radius as a share of the oval's half-width.
 const SMALL_SHARE := 0.030
+## The least match time a disc takes to go from full to small or back.
 const RESIZE_SECS := 0.4
 ## How far each disc is between the small size (0) and the full size (1), as drawn.
 var _disc_k := PackedFloat32Array()
 ## The ball's last few positions on the turf, for a short trail behind it.
 const TRAIL_N := 14
+## The ball's last positions in ground metres, oldest first.
 var _trail: Array = []
 ## Each side's home kit (GameDB.club_guernsey): the token wears the club's
 ## design, not just its colours, so the two sides read apart at a glance.
@@ -176,9 +215,12 @@ const DISC_CLASH := 40.0
 ## looks). nudge_full lifts the cap, for the comparison capture only: every disc
 ## fully apart, at the cost of a disc sitting up to 17 m from its player on a phone.
 const NUDGE_GAP := 1.0
+## The furthest a disc is drawn from its player, in small disc diameters.
 const NUDGE_CAP := 0.5
 static var nudge_full := false
+## How much of each disc's nudge is kept from one frame to the next.
 const NUDGE_EASE := 0.85
+## How many passes the draw-apart makes each frame.
 const NUDGE_PASSES := 24
 ## The draw-apart moves a disc no faster than a walk (MatchMotion.WALK, in the
 ## match's own seconds): two discs closing on each other part over a moment and
@@ -186,7 +228,9 @@ const NUDGE_PASSES := 24
 ## frame as a pile re-sorted). Match seconds played since the last layout; -1
 ## until the first one, which places the discs at once.
 var _nudge_h := -1.0
+## Each disc's draw-apart offset.
 var _nudge := PackedVector2Array()
+## Where each disc is drawn, in pixels.
 var _disc := PackedVector2Array()   # where each token is drawn, in pixels
 ## The bench is in a drawer (director, 2026-11-12): a tab on the oval's bottom edge
 ## opens both benches, and nothing of the bench is drawn over the ground or the
@@ -206,38 +250,56 @@ const FENCE_COLOUR := Color(0.36, 0.33, 0.29)
 ## sheets, over their tokens. Settings > Match view; off by default. If it
 ## reads and holds 60 fps on the phone it becomes the view; otherwise it goes.
 var mini_figures := false
+## How many players nearest the ball are drawn as figures.
 const FIGURES_NEAR_BALL := 6
+## A figure's height in disc radii.
 const FIGURE_HEIGHT := 1.8        # figure height in token radii (tr 13.5 = 24 px)
+## The figures' own layer.
 var _figs: MiniFigures
+## Each figure's look by player id, kept for the match.
 var _looks := {}
 ## The 3D oval (row 197; director 2026-11-14, "True 3D oval"): the same director's players on
 ## a real 3D ground (Oval3D), rendered at the screen's own pixels and shown in place of the
 ## flat drawing. Settings > Match view; the match screen sets it before setup().
 var three_d := false
+## The 3D ground's quality, read at each new match.
 var graphics := Oval3DQuality.HIGH   # Settings > Graphics (Oval3DQuality), read at each new match
 ## The 3D ground's code (Oval3D and what it names: the stands, crowd, crew, turf and their
 ## shaders) loads with the first 3D match, not with the game: the main menu draws this view
 ## flat, and naming these classes here compiled all of it at every launch (bug bash M-12).
 ## So these four fields are untyped and the objects are made from these paths.
 const OVAL3D_SCRIPT := "res://scripts/ui/match/Oval3D.gd"
+## The TV coverage's script path.
 const BROADCAST_SCRIPT := "res://scripts/ui/match/Oval3DBroadcast.gd"
+## The banner run-through's script path.
 const BANNER_SCRIPT := "res://scripts/ui/match/Oval3DBanner.gd"
+## The sun clock's script path.
 const SUN_CLOCK_SCRIPT := "res://scripts/ui/match/Oval3DSunClock.gd"
+## The 3D ground, null when the oval is flat.
 var _oval3d = null  # an Oval3D
+## The viewport the 3D ground renders in.
 var _vp3d: SubViewport = null
+## Shows the 3D viewport's picture in the view.
 var _view3d: TextureRect = null
+## The TV coverage on the 3D ground.
 var _tv = null  # an Oval3DBroadcast: the TV coverage: which camera, where it points
+## The banner run-through while it plays.
 var _banner = null  # an Oval3DBanner: through the banner before the first bounce (run_banner)
+## Whether the deciding behind's replay is running after the siren.
 var _siren_replay := false     # the deciding behind's replay is on after the siren
+## The words on the replay's tag.
 const REPLAY_TAG := "Replay: tap to skip"
+## The replay tag's width.
 const REPLAY_TAG_W := 150.0    # px: the tag's pill, as the director picked it on the board
 
 
 ## The figures' own layer: the figure shader is a material on a CanvasItem,
 ## so they cannot share the oval's drawing.
 class MiniFigures extends Control:
+	## The figures to draw this frame, one dictionary each.
 	var slots: Array = []
 
+	## Draws each figure from the vignette sheets.
 	func _draw() -> void:
 		for s in slots:
 			StoppageVignette.draw_frame(self, s["feet"], s["info"], int(s["frame"]), float(s["k"]),
@@ -245,6 +307,7 @@ class MiniFigures extends Control:
 					int(s.get("ink", 0)))
 
 
+## Lets taps pass on to the screen and adds the figures' layer and the bench drawer.
 func _ready() -> void:
 	# The oval takes a long press on a disc (a tired or hurt player's words);
 	# everything else passes on to the screen.
@@ -264,6 +327,9 @@ func _ready() -> void:
 # ---------------------------------------------------------------------------
 # Setup
 # ---------------------------------------------------------------------------
+## Starts the view on a new match: copies its events, picks the kits, resets
+## every cue, fade and mark, makes a new director and the 3D ground, shuts the
+## bench and centres the camera. Playback waits for play().
 func setup(p_result: Dictionary) -> void:
 	result = p_result
 	# Our own list, so appended segments never touch the caller's result.
@@ -315,6 +381,7 @@ func setup(p_result: Dictionary) -> void:
 	queue_redraw()
 
 
+## Adds more logged events and, when given, the director's new timeline.
 func append_events(new_events: Array, timeline: Array = []) -> void:
 	events.append_array(new_events)
 	if not timeline.is_empty() and director != null:
@@ -398,11 +465,15 @@ func _setup_3d() -> void:
 ## The ground's model on its way: {slug, name, done, total, why} while fetching or after a
 ## failed fetch ("why" set); {} otherwise.
 var ground_fetch := {}
+## The ground model download while it runs.
 var _packs: GroundPacks = null
+## Where the download line was drawn, for the tap that retries.
 var _fetch_rect := Rect2()
+## The layer that draws the download line.
 var _fetch_line: Control = null
 
 
+## Starts downloading the ground model `slug` (once at a time) and shows its line.
 func _fetch_ground(slug: String) -> void:
 	if _packs != null:
 		return
@@ -428,6 +499,8 @@ func _fetch_ground(slug: String) -> void:
 	queue_redraw()
 
 
+## When the download ends: on failure keeps the reason for the line; on
+## success clears it and builds the 3D ground if it is still this match's.
 func _ground_fetched(slug: String, ok: bool, why: String) -> void:
 	_packs.queue_free()
 	_packs = null
@@ -454,6 +527,7 @@ func ground_fetch_text() -> String:
 			int(ground_fetch["done"]) / 1000000, maxi(1, int(ceil(float(ground_fetch["total"]) / 1e6)))]
 
 
+## Draws the download line in a dark box, with a bar while it is downloading.
 func _draw_ground_fetch() -> void:
 	var text := ground_fetch_text()
 	_fetch_rect = Rect2()
@@ -554,10 +628,13 @@ func run_banner(text: String, side: int) -> bool:
 	return true
 
 
+## Whether the banner run-through is playing.
 func banner_running() -> bool:
 	return _banner != null
 
 
+## Ends the run-through, puts the players and umpires on their spots and
+## sends banner_done.
 func _end_banner() -> void:
 	if _banner == null:
 		return
@@ -585,17 +662,29 @@ func skip_replay() -> void:
 ## long-press tips that step clear of discs step clear of the bodies; the marks
 ## and press washes are laid on the grass in perspective.
 const BODY3D_H := 1.9          # metres: a footballer's height, feet to crown
+## The gap a ring on the grass keeps from a player, in metres.
 const BODY3D_CLEAR := 1.0      # metres: a ring on the grass clears a player by this
+## Your people's ring radius in 3D, in metres.
 const RING3D_YOURS := 1.0      # metres: your-people ring, outside the club ring (0.72)
+## The ring radius round the man on the ball in 3D, in metres.
 const RING3D_ACTOR := 1.3      # ...and the man on the ball's, outside that
+## Each body's drawn half-height, in pixels.
 var _r3d := PackedFloat32Array()   # each body's drawn half-height, in pixels
+## A body's half-height where the camera looks, in pixels.
 var _tr3d := 0.0                   # a body's half-height where the camera looks
+## The press wash's strength in 3D against the flat oval's.
 const PRESS3D_K := 0.5        # the press wash in 3D, against the flat oval's (director 2026-11-15: "Lighten it")
+## The ground paint's height over the turf, in metres.
 const PAINT3D_Y := 0.02       # metres: the ground paint, over the turf, under the club rings (0.03)
+## The mesh the ground paint is laid in each frame.
 var _paint3d: ImmediateMesh = null
+## The material for the wash and the marks, lit like the turf.
 var _paint_mat: StandardMaterial3D = null    # the wash and marks: lit like the turf
+## The material for the rings and the flash.
 var _paint_glow: StandardMaterial3D = null   # the rings and the flash: bright as on the flat oval
+## The material the next surface is laid in.
 var _paint_want: Material = null
+## The material of the surface being laid, or null.
 var _painting = null                         # the material of the surface being laid, or null
 
 
@@ -816,6 +905,8 @@ func _draw_sting() -> void:
 # ---------------------------------------------------------------------------
 # Playback
 # ---------------------------------------------------------------------------
+## Starts the replay (ending a banner first). With nothing new to show it
+## sends finished at once.
 func play() -> void:
 	if _banner != null:
 		_end_banner()     # play before the run-through has ended: it ends here
@@ -830,10 +921,12 @@ func play() -> void:
 	set_process(true)
 
 
+## Stops the replay where it is.
 func pause() -> void:
 	playing = false
 
 
+## Plays when paused, pauses when playing.
 func toggle() -> void:
 	if playing:
 		pause()
@@ -841,11 +934,13 @@ func toggle() -> void:
 		play()
 
 
+## Sets the match up again and plays it from the start.
 func restart() -> void:
 	setup(result)
 	play()
 
 
+## Sets the replay speed, between 0.25 and 8.
 func set_speed(s: float) -> void:
 	speed = clampf(s, 0.25, 8.0)
 
@@ -879,10 +974,15 @@ func current_index() -> int:
 	return director.emitted
 
 
+## The share of the events released so far, 0 to 1.
 func progress() -> float:
 	return float(director.emitted) / float(maxi(1, events.size()))
 
 
+## Each frame: moves play on at the speed (pausing for a replay or a sting),
+## sends each event with its cues, ends the match, changes ends, and steps the
+## captions, washes, marks, shake and camera. The 3D ground is synced or the
+## banner played; the flat oval redraws only while something moves.
 func _process(delta: float) -> void:
 	if playing:
 		if _nudge_h >= 0.0:
@@ -963,6 +1063,7 @@ func set_rings(ids: Array) -> void:
 	queue_redraw()
 
 
+## Sets the tired and hurt marks and refreshes the bench, when they change.
 func set_marks(next: Dictionary) -> void:
 	if next == marks:
 		return
@@ -1040,6 +1141,7 @@ func show_tip_at(p: Vector2) -> bool:
 	return true
 
 
+## Whether the player is ringed.
 func ringed(pid: String) -> bool:
 	return rings.has(pid)
 
@@ -1079,6 +1181,10 @@ func _press_cue(ev: Dictionary) -> void:
 	_press_banner = {"text": MatchNotes.press_line(code), "left": PRESS_BANNER_SECS, "side": presser}
 
 
+## Note: its description sits above _press_cue, run into that function's doc (F-040).
+## Puts "Turnover" over the player who won the ball when it changed hands in
+## open play, unless a goal's name or a clanger's cause is showing. A restart
+## clears the count; a clanger goes to _cue_clanger.
 func _cue_turnover(ev: Dictionary) -> void:
 	var kind := str(ev.get("kind", ""))
 	if RESTARTS.has(kind):
@@ -1156,6 +1262,7 @@ func _name_the_ball_carrier() -> void:
 	_caption = {"tok": act, "text": str(t.get("surname", "")), "left": CAPTION_TOUCH, "goal": false}
 
 
+## Counts the caption down and clears it when its time is up.
 func _age_caption(delta: float) -> void:
 	if _caption.is_empty():
 		return
@@ -1195,6 +1302,8 @@ func _track_quarter(ev: Dictionary) -> void:
 		_change_ends()
 
 
+## Changes ends: the next period, the 3D ground turned, each nudge mirrored,
+## and ends_changed sent.
 func _change_ends() -> void:
 	_flip_pending = false
 	period += 1
@@ -1210,11 +1319,13 @@ func _change_ends() -> void:
 ## The painted 50s on each arc: about 7 m tall on the ground, never under the
 ## oval's 13 px text floor (row T3.R9).
 const FIFTY_M := 7.0
+## The gap left in the arc round each painted 50.
 const FIFTY_GAP := 4.0
 ## How far along the arc from the boundary each 50 sits, in metres.
 const FIFTY_FROM_BOUNDARY_M := 16.0
 
 
+## The 50's font size at `px_per_m`: FIFTY_M metres tall, never under 13.
 static func fifty_font_size(px_per_m: float) -> int:
 	return int(maxf(13.0, round(FIFTY_M * px_per_m)))
 
@@ -1222,11 +1333,14 @@ static func fifty_font_size(px_per_m: float) -> int:
 ## The goal square at the end a side kicks to is drawn in that side's colour,
 ## heavier than the ground's white lines, and filled. The 50 m arc stays white.
 const END_LINE_W := 3.0
+## How strongly the end's goal square is filled.
 const END_FILL_ALPHA := 0.55
 ## A kit colour darker than this is lifted to it, so navy, brown and black read
 ## on the turf; a kit with no hue at all is drawn black or white, as its body is.
 const END_MIN_V := 0.92
+## A kit colour less saturated than this counts as having no hue.
 const END_MIN_S := 0.2
+## The black used for a dark kit with no hue.
 const END_BLACK := Color(0.05, 0.05, 0.07)
 
 
@@ -1452,6 +1566,7 @@ static func _palette(kit: Dictionary) -> Array:
 	return out
 
 
+## How far each colour in `from` is from its nearest in `to`, weighted by its share.
 static func _palette_gap(from: Array, to: Array) -> float:
 	var total := 0.0
 	for f in from:
@@ -1462,12 +1577,14 @@ static func _palette_gap(from: Array, to: Array) -> float:
 	return total
 
 
+## The kit without its rim ring.
 static func _bodied(kit: Dictionary) -> Dictionary:
 	var k: Dictionary = kit.duplicate()
 	k.erase("ring")
 	return k
 
 
+## The colour that covers the most of a disc.
 static func _dominant(p: Array) -> Color:
 	var best: Array = p[0]
 	for e in p:
@@ -1482,12 +1599,14 @@ static func end_sign(p: int) -> float:
 	return 1.0 if p % 2 == 1 else -1.0
 
 
+## The zoom the camera wants: the director's hint, or 1 with the camera off or nothing to show.
 func _target_zoom() -> float:
 	if not camera_enabled or director.tokens.is_empty() or events.is_empty():
 		return 1.0
 	return director.zoom_hint()
 
 
+## Eases the camera toward the play and the wanted zoom, a little quicker at high speed.
 func _update_camera(delta: float) -> void:
 	var tz := _target_zoom()
 	var target := director.focus() if tz > 1.0 else Vector2.ZERO
@@ -1499,6 +1618,7 @@ func _update_camera(delta: float) -> void:
 	_cam = _clamp_cam(_cam)
 
 
+## Keeps the camera where the view stays over the ground.
 func _clamp_cam(c: Vector2) -> Vector2:
 	var s := _scale()
 	if s <= 0.0:
@@ -1583,6 +1703,7 @@ func _field_points(c: Vector2, s: float, out_px: float, n: int) -> PackedVector2
 	return pts
 
 
+## `n` points round an ellipse with half-axes `a` and `b` about `c`, closed.
 func _ellipse_points(c: Vector2, a: float, b: float, n: int) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(n + 1):
@@ -1616,6 +1737,9 @@ func _stripe(c: Vector2, a: float, b: float, x0: float, x1: float) -> PackedVect
 # ---------------------------------------------------------------------------
 # Drawing
 # ---------------------------------------------------------------------------
+## Draws the 3D overlays, or the flat oval: stands, fence, turf, press wash,
+## marks, lines, goal squares in each side's colour, posts and flags, the 50s,
+## weather, discs, rings, the ball, labels, captions and the long press's words.
 func _draw() -> void:
 	if _oval3d != null:
 		_draw_3d()
@@ -1785,12 +1909,19 @@ const PRESS_ZONE_ALPHA := 0.3
 ## The strength the colour is worked out at (what the club colour would be at
 ## a 40% mix), so the colour is the same hue and the strength the one above.
 const PRESS_COLOUR_ALPHA := 0.4
+## Seconds the press wash takes to come in or go out.
 const PRESS_FADE_SECS := 2.5
+## Each side's press wash strength as drawn.
 var _zone_fade := [0.0, 0.0]
+## Whether each side's press line has been shown this match.
 var _press_said := [false, false]
+## Where the caption was drawn last, so the press line steps clear of it.
 var _caption_rect = null       # where the caption was drawn last (the press line steps clear of it)
+## The press line on show: {text, left, side}, or empty.
 var _press_banner := {}        # {text, left}: "<Club> push up to press."
+## The index of the next event the press cue reads.
 var _ev_idx := 0
+## Seconds the press line stays up.
 const PRESS_BANNER_SECS := 3.5
 
 
@@ -1799,12 +1930,15 @@ static func ease_fade(t: float) -> float:
 	return smoothstep(0.0, 1.0, t)
 
 
+## Moves each side's press wash toward the director's level.
 func _step_zone_fade(delta: float) -> void:
 	for side in [0, 1]:
 		var target: float = director.press_zone_level(side)
 		_zone_fade[side] = move_toward(float(_zone_fade[side]), target, delta / PRESS_FADE_SECS)
 
 
+## Washes each pressing side's colour across the oval in slices, its strength
+## following the press field smoothly.
 func _draw_press_zone(c: Vector2, a: float, b: float) -> void:
 	for side in [0, 1]:
 		var fade := ease_fade(float(_zone_fade[side]))
@@ -1859,13 +1993,21 @@ func _draw_press_zone(c: Vector2, a: float, b: float) -> void:
 ## full-strength hunting press the marking gives way). In and out over
 ## MARK_FADE_SECS of real time, eased: it never pops.
 const MARK_ALPHA := PRESS_ZONE_ALPHA * MatchDirector.PRESS_ZONE_STANDING
+## Seconds a marking takes to come in or go out.
 const MARK_FADE_SECS := 0.5
+## How soft the corridor's long edges are, in metres.
 const MARK_SIDE_FEATHER := 2.5     # metres: the corridor's long edges, soft
+## How soft the corridor's ends are, in metres.
 const MARK_END_FEATHER := 8.0      # ...and its ends, softer
+## The contest ring's rim width, in metres.
 const MARK_RIM := 2.0              # metres: the ring's rim, inside its edge...
+## How soft the rim's outer edge is, in metres.
 const MARK_RIM_FEATHER := 1.5      # ...and its soft outer edge
+## The pad inside the rim, as a share of the rim's strength.
 const MARK_PAD := 0.5              # the pad inside the rim, this share of the rim's strength
+## How much club colour tints the rim.
 const MARK_RIM_SAT := 0.4          # the rim's tint of the club colour (mark_rim_colour)
+## The open-play ring's strength against the stoppage ring's.
 const MARK_OPEN_SHARE := 1.0       # ...as strong (0.7 did not show on a phone at 1x)
 ## The open-play ring's least time on (motion critic, 2026-10-18: a pad blinked on
 ## for five frames round a mark taken just before a set shot). The ring comes in
@@ -1874,20 +2016,33 @@ const MARK_OPEN_SHARE := 1.0       # ...as strong (0.7 did not show on a phone a
 ## pad; and once it shows it stays (easing out where it is) at least this long in
 ## real seconds, at every speed.
 const MARK_OPEN_LEAST := 0.4
+## Each side's corridor marking strength.
 var _corr_fade := [0.0, 0.0]
+## Each side's stoppage ring strength.
 var _stop_fade := [0.0, 0.0]
+## Each side's open-play ring strength.
 var _open_fade := [0.0, 0.0]
+## Each side's stoppage ring, {at, r}, kept while it fades.
 var _stop_ring := [{}, {}]         # {at, r}: the last stoppage ring, kept while it fades
+## Each side's open-play ring, {at, r}.
 var _open_ring := [{}, {}]
+## Whether each side's open ring is easing out.
 var _open_leaving := [false, false]   # the open ring easing out after a fast ball
+## Match seconds the ball has been at a player's pace in open play, per side.
 var _open_wait := [0.0, 0.0]       # match seconds (at 1x) the ball has been at a player's pace in open play
+## Real seconds each side's open ring has shown.
 var _open_on := [0.0, 0.0]         # real seconds the open ring has been showing
+## Real seconds each side's stoppage ring has shown.
 var _stop_on := [0.0, 0.0]         # real seconds the stoppage ring has been showing
+## Where the ball was last frame, to tell its speed.
 var _mark_ball := Vector2.INF      # where the ball was last frame (its speed)
 ## The layers in the order the last frame drew them (tests: a marking under the discs).
 var drawn_layers: Array = []
 
 
+## Steps each side's corridor marking and contest rings: a stoppage ring stays
+## planted, an open ring follows the ball at a player's pace and eases out
+## when it goes faster, and no ring shows for less than MARK_OPEN_LEAST.
 func _step_marks(delta: float) -> void:
 	var md := delta * speed * MatchDirector.TEMPO if playing else 0.0
 	var k := delta / MARK_FADE_SECS
@@ -2319,6 +2474,8 @@ func _label_clear(rect: Rect2, id: int, placed: Array, discs: Array, tr: float, 
 	return true
 
 
+## Draws the press line at the top, outlined and fading at the end, below the
+## caption if they would meet.
 func _draw_press_banner() -> void:
 	if _press_banner.is_empty():
 		return
@@ -2342,6 +2499,8 @@ func _draw_press_banner() -> void:
 	draw_string(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, fade))
 
 
+## Draws the caption over its player, outlined, fading at the end; a turnover
+## is underlined in the club that now has the ball.
 func _draw_caption(tr: float) -> void:
 	_caption_rect = null
 	if _caption.is_empty():
@@ -2381,7 +2540,11 @@ func _draw_caption(tr: float) -> void:
 ## the text's baseline origin; the caption's box is CAPTION_BOX_BELOW deeper
 ## (the underline) and its own height taller.
 const CAPTION_GAP := 4.0
+## How far the caption's box reaches below its baseline.
 const CAPTION_BOX_BELOW := 10.0
+## Note: its description sits above CAPTION_GAP (F-040).
+## The caption's baseline for a player at `p`: above him and clear of every
+## disc, else below the pack, else as high as it fits.
 func caption_origin(p: Vector2, width: float, fs: int, tr: float) -> Vector2:
 	var x := clampf(p.x - width * 0.5, 4.0, maxf(4.0, size.x - width - 4.0))
 	# In 3D a "disc" is half a body round his middle: just over his head is a lift of 1.2.
@@ -2438,6 +2601,7 @@ func caption_box() -> Rect2:
 	return Rect2(origin - Vector2(4, float(fs)), Vector2(width + 8.0, float(fs) + CAPTION_BOX_BELOW))
 
 
+## Draws the ball's trail, its shadow on the turf and the ball lifted by its height.
 func _draw_ball(tr: float, s: float) -> void:
 	if director.ball.is_empty():
 		return
@@ -2609,6 +2773,7 @@ func _layout_discs(tr: float) -> void:
 var _order: Array = []
 
 
+## The disc indexes in drawing order, the ball carrier last.
 func draw_order() -> Array:
 	var n := director.tokens.size()
 	if _order.size() != n:
@@ -2700,10 +2865,12 @@ func bench_tab_rect() -> Rect2:
 	return Rect2(t.position + Vector2(0.0, t.size.y - BenchDrawer.TAB_PILL_H), Vector2(t.size.x, BenchDrawer.TAB_PILL_H))
 
 
+## Whether the bench drawer is open.
 func bench_open() -> bool:
 	return _bench != null and _bench.is_open
 
 
+## Opens the bench drawer.
 func open_bench() -> void:
 	if _bench != null:
 		_bench.open()
@@ -2721,6 +2888,7 @@ var time_override := ""
 ## The match's sun clock while the 3D oval follows it (null when a slot is forced).
 var _sun = null  # an Oval3DSunClock
 
+## Day, twilight or night: time_override when set, else from the weather.
 func time_of_day(weather := "") -> String:
 	return OvalStadium.time_from(time_override) if time_override != "" else OvalStadium.time_of_day(weather)
 
@@ -2750,6 +2918,7 @@ func breeze_toward() -> float:
 	return OvalStadium.breeze_toward(result, sim)
 
 
+## Each named club's colours, home first.
 func _club_colours() -> Array:
 	var cols := []
 	for code in [home_code, away_code]:
@@ -2764,6 +2933,7 @@ func _draw_disc(p: Vector2, r: float, kit: Dictionary, label: String, fs: int) -
 	paint_disc(self, p, r, kit, label, fs, antialias)
 
 
+## Draws a disc on `ci`: a shadow, the kit, a dark edge and the number.
 static func paint_disc(ci: CanvasItem, p: Vector2, r: float, kit: Dictionary, label: String, fs: int, aa: bool) -> void:
 	ci.draw_circle(p + Vector2(0, r * 0.22), r, Color(0, 0, 0, 0.28))
 	paint_kit(ci, p, r, kit, aa)
@@ -2946,6 +3116,8 @@ func _look_for(pid: String) -> Dictionary:
 ## light over the middle, the grass falling darker into the fence's shadow.
 static var _light_tex: Texture2D = null
 
+## Note: the doc above _light_tex starts with paint_kit's description (F-040).
+## The turf's radial light texture, made once.
 static func _light_texture() -> Texture2D:
 	if _light_tex == null:
 		var g := Gradient.new()
@@ -2973,6 +3145,7 @@ func _shade_disc(p: Vector2, tr: float, base: Color) -> void:
 	draw_circle(p, tr, edge, false, 1.3, antialias)
 
 
+## Draws the kit on this view.
 func _draw_kit(p: Vector2, tr: float, kit: Dictionary) -> void:
 	paint_kit(self, p, tr, kit, antialias)
 
@@ -3027,6 +3200,7 @@ static func paint_kit(ci: CanvasItem, p: Vector2, tr: float, kit: Dictionary, aa
 		ci.draw_arc(p, tr * 0.88, 0.0, TAU, 28, ring, maxf(2.0, tr * 0.2), aa)
 
 
+## Near-black on a light colour, else white.
 func _readable_on(bg: Color) -> Color:
 	var lum := 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b
 	return Color(0.08, 0.08, 0.1) if lum > 0.55 else Color(1, 1, 1)
@@ -3054,6 +3228,7 @@ func _arc_span(c: Vector2, a: float, b: float, goal: Vector2, r: float) -> Vecto
 	return Vector2(a0, a1)
 
 
+## Whether `p` is inside the ellipse about `c` with half-axes `a` and `b`.
 func _inside_oval(c: Vector2, a: float, b: float, p: Vector2) -> bool:
 	var dx := (p.x - c.x) / a
 	var dy := (p.y - c.y) / b
@@ -3073,6 +3248,7 @@ func debug_snapshot() -> Dictionary:
 	return snap
 
 
+## On a resize, keeps the camera over the ground and redraws.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_cam = _clamp_cam(_cam)

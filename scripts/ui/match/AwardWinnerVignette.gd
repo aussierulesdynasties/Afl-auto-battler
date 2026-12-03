@@ -6,28 +6,37 @@ extends BroadcastVignette
 ## his arms go up. His number is worn on the back, so it isn't shown here: the
 ## caption names him.
 
+## Seconds the whole scene runs.
 const REVEAL_TIME := 2.7
 ## Walk-on, plant the last step, turn to face us, then the arms go up: a
 ## small dip, arms out, hands up, arms full up (motion critic, 2026-10-18:
 ## no pose changes in a single frame, no camera move on the frame he stops).
 const WALK_END := 1.4
+## Seconds in when his last step is planted.
 const PLANT_END := 1.52
 ## Each pose change: one frame (POSE_BLEND) of the next pose half over the
 ## last, then the pose held (POSE_STEP in all). Never a longer cross-dissolve.
 const POSE_STEP := 0.12
+## Seconds the next pose shows half over the last.
 const POSE_BLEND := 0.04
+## Seconds in when he has turned to face us.
 const TURN_END := PLANT_END + POSE_STEP
+## Seconds in when his arms start to go up.
 const ARMS_START := 1.8
 ## Idle, small dip, arms out, hands up, arms up: four changes.
 const ARMS_UP := ARMS_START + 4 * POSE_STEP
 ## One step of the walk, in metres: the gait is driven by the ground he covers,
 ## so the boots do not slide, and he lands his last step with his feet together.
 const STEP_M := 0.55
+## The winner's club code.
 var club := ""
+## The winner's guernsey number. Note: set by setup_winner but read nowhere (F-037).
 var number := 0
 ## False on draft night: the new man walks on and faces the room, no medal.
 var medal := true
 
+## Starts the scene for a winner from club code, dressed in its colours and with player_id's own look (the
+## uncurated look when there is no player). Plays from the start.
 func setup_winner(code: String, jumper := 0, player_id := "") -> void:
 	club = code
 	number = jumper
@@ -40,6 +49,7 @@ func setup_winner(code: String, jumper := 0, player_id := "") -> void:
 	set_process(true)
 	queue_redraw()
 
+## Jumps to the end pose, stops and emits finished.
 func finish_now() -> void:
 	_t = REVEAL_TIME
 	_done = true
@@ -47,6 +57,7 @@ func finish_now() -> void:
 	queue_redraw()
 	finished.emit()
 
+## Moves the scene on; at REVEAL_TIME it stops and emits finished.
 func _process(delta: float) -> void:
 	_t = minf(REVEAL_TIME, _t + delta)
 	queue_redraw()
@@ -55,11 +66,15 @@ func _process(delta: float) -> void:
 		set_process(false)
 		finished.emit()
 
+## A tap or click skips to the end.
 func _gui_input(input: InputEvent) -> void:
 	if (input is InputEventMouseButton or input is InputEventScreenTouch) and input.is_pressed():
 		finish_now()
 		accept_event()
 
+## Draws the awards night: the room and stage in the club's colours, the spotlight and lectern, him walking
+## on, planting, turning and raising his arms, the medal settling on his chest (unless medal is off), the
+## guests, then the letterbox. The camera pans with him and closes in as the medal goes on.
 func _draw() -> void:
 	var w := size.x
 	var h := size.y

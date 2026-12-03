@@ -13,10 +13,13 @@ extends RefCounted
 ## better (bible principle 4). The words for selection and cards are the
 ## season skip's own (SkipOrders), so the two read the same.
 
+## The order keys, in display order.
 const KEYS := ["youth", "questions", "press"]
+## Each order's heading.
 const SHORT := {"youth": "Selection", "questions": "The week's questions", "press": "Press conferences"}
 
 
+## The orders a new career starts with: best side on form, the usual answers, and the coach fronting the press.
 static func defaults() -> Dictionary:
 	return {"youth": "form", "questions": "usual", "press": "me"}
 

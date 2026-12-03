@@ -11,11 +11,14 @@ extends StoppageVignette
 ## honours): a career or club milestone of 200 games or more (200, 250, 300...), or his
 ## last game (director, 2026-10-09).
 
+## Emitted when the scene is left.
 signal done
 
 ## The beats, in seconds: the guard of honour, then chaired off.
 const GUARD := 3.2
+## How long he is chaired off, seconds.
 const CHAIRED := 3.0
+## The scene's length; it holds on its last frame after this.
 const END := GUARD + CHAIRED
 ## A dip to black between the two shots.
 const CUT := 0.18
@@ -25,16 +28,22 @@ const FROM_GAMES := 200
 ## Each line of the guard: men a side, metres off the middle and apart along it
 ## (the figures are drawn larger than life, so the spacing is too).
 const LINE := 6
+## How far (m) each line of the guard stands off the middle.
 const LINE_X := 2.2
+## The gap (m) between men along a line.
 const LINE_GAP := 2.3          # room for each man's hands against his own guernsey (1.9 read as one band of arms)
+## How far up the scene (m) each line starts.
 const LINE_FROM := 4.2          # the nearest men in frame (at 3.0 only a boot and a shadow showed)
 ## Chaired off: each carrier's centre off the middle (the board's 0.235 m, at the
 ## figures' scale) and the walk: from the far end of the guard towards the camera.
 const CARRIER_X := 0.235
+## His walk through the guard: [from, to] in the scene's metres.
 const WALK := [Vector2(0.0, 12.0), Vector2(0.0, 6.6)]
+## The chaired walk: [from, to] in the scene's metres.
 const CHAIR := [Vector2(0.0, 11.6), Vector2(0.0, 8.6)]   # his raised hands stay clear of the top bar
 ## Strides: a walk's cycle (eight frames) takes this long; carriers, under the load, longer.
 const WALK_CYCLE := 1.05
+## How long (s) the carriers' eight-frame stride takes.
 const CARRY_CYCLE := 1.3
 ## The clap: four frames a beat, each man at his own pace.
 const CLAP_RATE := 9.0
@@ -46,11 +55,15 @@ const BOUNDARY_AT := 72.0
 ## (at 1.68 each pixel of figure art covered ~4 of a phone's and went soft) and lifts the
 ## horizon to keep the crowd at the top; a wide window, fitted to its height, stays sharp at 1.68.
 const PORTRAIT := Vector2(1.25, 0.43)
+## The framing on a screen wider than it is high, [lens, horizon].
 const LANDSCAPE := Vector2(1.68, 0.508)
 ## Continue, in a black strip under the scene: as the premiership ceremony's.
 const PAD := 16.0
+## Continue's height.
 const BTN_H := 48.0
+## The widest the footer's content may be.
 const MAX_W := 430.0
+## The footer strip's height.
 const FOOTER_H := BTN_H + 2.0 * PAD
 ## Review captures can force a framing (tools/visual/capture_farewell.gd --lens, --horizon);
 ## 0 leaves it to the screen's shape.
@@ -58,14 +71,21 @@ static var lens := 0.0
 static var horizon_at := 0.0
 
 
+## The framing for a view of this size, [lens, horizon]: LANDSCAPE or PORTRAIT by its shape, unless a capture has
+## forced either.
 static func framing(view: Vector2) -> Vector2:
 	var f := LANDSCAPE if view.x > view.y else PORTRAIT
 	return Vector2(lens if lens > 0.0 else f.x, horizon_at if horizon_at > 0.0 else f.y)
 
+## The caption under the guard (the milestone's words).
 var copy := ""
+## True once the scene has been left.
 var _left := false
+## The milestone man.
 var _man := {}              # the milestone man's token
+## The two who chair him off.
 var _carriers := []         # two teammates' tokens
+## The footer strip.
 var _footer: Control        # the strip under the scene that holds Continue
 
 
@@ -85,6 +105,7 @@ static func caption(ms: Dictionary) -> String:
 	return "%s's %s game" % [who, _ordinal(games)]
 
 
+## n with its English ending: "200th", "251st", "112th".
 static func _ordinal(n: int) -> String:
 	var tail := "th"
 	if n % 100 < 11 or n % 100 > 13:
@@ -141,6 +162,9 @@ func _add_footer(layer: Node) -> void:
 	_footer = f
 
 
+## Sets the scene up for milestone ms of man: the caption, weather and colours; the guard (up to LINE of your
+## others on the left, LINE of theirs on the right); and the next two of yours as his carriers (him again when
+## there are too few). Restarts it.
 func setup_farewell(ms: Dictionary, man: Dictionary, my_code: String, opp_code: String,
 		mine: Array, theirs: Array, heading := "", wet := false) -> void:
 	title = heading
@@ -169,6 +193,7 @@ func setup_farewell(ms: Dictionary, man: Dictionary, my_code: String, opp_code: 
 	queue_redraw()
 
 
+## A figure token for player p on side, with extra's keys added.
 func _token(p: Dictionary, side: int, wet: bool, extra := {}) -> Dictionary:
 	var t := {"side": side, "mine": side == 0, "slot": "", "tired": false, "num": int(p.get("num", 0)),
 			"look": GameDB.figure_look(p, wet), "i": tokens.size(), "id": str(p.get("id", "")),
@@ -213,14 +238,17 @@ func finish_now() -> void:
 		tw.tween_callback(layer.queue_free)
 
 
+## True until the scene is left.
 func is_open() -> bool:
 	return not _left
 
 
+## "guard" before GUARD seconds, then "chaired".
 func phase() -> String:
 	return "guard" if _t < GUARD else "chaired"
 
 
+## Runs the clock to END, then stops and holds the last frame.
 func _process(delta: float) -> void:
 	_t = minf(_t + delta, END)
 	queue_redraw()
@@ -228,6 +256,7 @@ func _process(delta: float) -> void:
 		set_process(false)   # it holds on the last frame until Continue
 
 
+## Takes every input; a tap or click jumps to the last frame.
 func _gui_input(event: InputEvent) -> void:
 	accept_event()     # nothing under the scene takes a tap while it plays
 	if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.is_pressed():
@@ -237,6 +266,8 @@ func _gui_input(event: InputEvent) -> void:
 # ---------------------------------------------------------------------------
 # The camera: low at the near end of the guard, looking down it.
 # ---------------------------------------------------------------------------
+## Sets the camera low at the near end of the guard looking down it, fitted to the view's height (to its width
+## too on a portrait screen) and framed by framing().
 func _set_camera() -> void:
 	_cam_d = 4.0
 	# Fitted to the captures (#540): the stand top ~12 m up and ~40 m out. From 3 m up, at this
@@ -259,6 +290,7 @@ func _set_camera() -> void:
 	_horizon = size.y * frame.y - _focal * _cam_h / depth
 
 
+## The turn from oval metres to this scene's ground: the guard along the wing at BOUNDARY_AT.
 func _ground_to_scene() -> Transform2D:
 	return Transform2D(Vector2(0, 1), Vector2(-1, 0), Vector2(0, BOUNDARY_AT - VignetteGround.A))
 
@@ -266,18 +298,23 @@ func _ground_to_scene() -> Transform2D:
 # ---------------------------------------------------------------------------
 # Who stands where, and what each is doing.
 # ---------------------------------------------------------------------------
+## Where guard man t stands.
 func _line_at(t: Dictionary) -> Vector2:
 	return Vector2(float(t["line"]) * LINE_X, LINE_FROM + float(t["k"]) * LINE_GAP)
 
 
+## Where he is on his walk through the guard now.
 func _walker_at() -> Vector2:
 	return (WALK[0] as Vector2).lerp(WALK[1], clampf(_t / GUARD, 0.0, 1.0))
 
 
+## Where the chaired group is now.
 func _chair_at() -> Vector2:
 	return (CHAIR[0] as Vector2).lerp(CHAIR[1], clampf((_t - GUARD) / CHAIRED, 0.0, 1.0))
 
 
+## The move, frame, mirror and facing token t is drawn with now, by role: the walk with a wave, the carriers in
+## step, him chaired, the carriers' gripping hands, and the guard clapping.
 func _frame(t: Dictionary, _lift_: float, _at := Vector2.ZERO, _back := false) -> Array:
 	var role := str(t.get("role", ""))
 	var i := int(t.get("i", 0))
@@ -300,6 +337,8 @@ func _frame(t: Dictionary, _lift_: float, _at := Vector2.ZERO, _back := false) -
 	return ["clap", int(_t * rate + i * 1.7) % 4, float(t.get("line", 1)) < 0.0, "side_l"]
 
 
+## Draws the scene: the ground, the guard and him (walking, or chaired between the carriers as one group) far to
+## near, the weather, the bars, the caption, and the fade in and the dip to black at the cut.
 func _draw() -> void:
 	_set_camera()
 	var fade := clampf(_t / CUT_IN, 0.0, 1.0)
@@ -337,6 +376,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, black), true)
 
 
+## A copy of token t playing role, with extra's keys added.
 func _role(t: Dictionary, role: String, extra := {}) -> Dictionary:
 	var out := t.duplicate()
 	out["role"] = role
@@ -365,6 +405,7 @@ func _draw_figure(at: Vector2, t: Dictionary) -> void:
 			str(look.get("hair_style", VignetteFigures.HAIR_BASE)), face_of(look), ink_of(look))
 
 
+## The caption at the foot of the scene once it has faded in: the milestone's words, then "Chaired off".
 func _draw_copy(fade: float) -> void:
 	if fade < 1.0 or copy == "":
 		return

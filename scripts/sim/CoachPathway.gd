@@ -34,23 +34,39 @@ extends RefCounted
 ## then), the middle of the 60-80% aim, with outside (state-league) coaches filling the rest
 ## (coach_rate_impl, docs/COACH_RATE_EVIDENCE_2026-11-06.md).
 const BASE_INTEREST := 0.12
+## Added to the coaching chance for 150 games or more.
 const GAMES_150 := 0.03
+## Added again for 250 games or more.
 const GAMES_250 := 0.03
+## Added for each Brownlow or Coleman, counting two at most.
 const HONOUR := 0.01
+## The highest the coaching chance goes.
 const MAX_INTEREST := 0.30
+## The chance he enters as a development specialist.
 const DEV_SPEC := 0.22            # enters as a development specialist
+## The chance a 200-game player coaches the whole game.
 const WHOLE_GAME := 0.08          # 200+ gamers who coach the whole game
+## The fewest seasons he spends out of sight before he can be hired.
 const PATHWAY_MIN := 1            # seasons out of sight before he is hireable
+## The most seasons he spends out of sight before he can be hired.
 const PATHWAY_MAX := 3
+## The seasons of coaching over which his playing name fades (CoachMarket).
 const FAME_FADE_YEARS := 9        # seasons of coaching for fame to wash out
+## Where his coaching skills centre.
 const SKILL_CENTRE := 62.0
+## How far his coaching skills spread either side of the centre.
 const SKILL_SPREAD := 10.0        # sum of two uniforms: 52-72, most near 62
+## The lowest a new coach's skill starts.
 const SKILL_FLOOR := 55
+## The highest a new coach's skill starts.
 const SKILL_CEIL := 72
+## How far over its target the coach pool must be for him to wait a season more.
 const OVERLOADED := 12            # pool this far over target: wait a season more
+## The most extra seasons he waits for an overloaded market.
 const MAX_WAIT := 3
 
 
+## The coach id for a former player.
 static func cid_for(player_id: String) -> String:
 	return "C_P_" + player_id
 
@@ -87,6 +103,7 @@ const HONOUR_KEYS := {"brownlow": "brownlow", "coleman": "coleman",
 		"rising_star": "rising_star", "coaches_award": "coaches", "norm_smith": "norm_smith",
 		"golden_fist": "golden_fist"}
 
+## His award count by kind from the honour roll, plus his best and fairest count by club; empty when he won none.
 static func honours(player_id: String, honour_roll: Array) -> Dictionary:
 	var out := {}
 	for e in honour_roll:
@@ -217,6 +234,7 @@ static func main_club(played: Dictionary) -> String:
 	return best
 
 
+## Whether he played at least one game for this club.
 static func played_for(played: Dictionary, club: String) -> bool:
 	for s in played.get("stints", []):
 		if str(s[0]) == club and int(s[3]) > 0:
@@ -224,6 +242,7 @@ static func played_for(played: Dictionary, club: String) -> bool:
 	return false
 
 
+## His games for this club across all his stints.
 static func games_for(played: Dictionary, club: String) -> int:
 	var n := 0
 	for s in played.get("stints", []):
@@ -251,6 +270,7 @@ static func draft_line(played: Dictionary) -> String:
 	return "%d %s" % [int(d[0]), what]
 
 
+## A seeded number from 0 to 1 for a key, the same every time.
 static func _roll(seed: int, key: String) -> float:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d|%s" % [seed, key])

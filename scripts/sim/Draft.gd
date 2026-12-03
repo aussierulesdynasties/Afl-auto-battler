@@ -14,6 +14,7 @@ extends RefCounted
 ## caller, and a club at the list cap skips its turn like the real draft's
 ## list-management rule.
 var intake_mode := false
+## Intake: code -> the length of the list the club kept.
 var existing_sizes := {}              # code -> kept list length (intake only)
 ## Intake: code -> players on that list retiring at the coming rollover. They
 ## count toward neither the minimum a club must reach before it may pass nor
@@ -25,6 +26,7 @@ var leaving := {}
 ## The same retirees as the senior list counts them (RookieList.draft_size)
 ## and as the 44 does (RookieList.list_size), for the list caps.
 var leaving_senior := {}
+## Intake: code -> its retirees as the 44 counts them (see the comment above leaving_senior).
 var leaving_44 := {}
 ## Where the intake calls a list full: 0 is the whole list (Ratings.LIST_SIZE);
 ## a career's intake sets the senior list (RookieList), and existing_sizes
@@ -39,8 +41,11 @@ var list_44 := {}
 ## Youth only (Challenge.gd): your club may not take a player older than this.
 ## 0 for no limit. Rival clubs are never bound.
 var user_max_age := 0
+## Intake: code -> the kept list's players by main position (RUCK, MID, DEF, FWD).
 var existing_role_counts := {}        # code -> {RUCK..FWD} kept players (intake)
+## Intake: code -> each kept player's [position, second position].
 var existing_roles := {}              # code -> [[role, role2], ...] kept players (intake)
+## The round-one order the caller gave; used when it names every club, otherwise the order is shuffled.
 var _fixed_order: Array = []
 ## Intake only: clubs that have stopped drafting (the coach passed, or a rival
 ## had nobody it could take). A passed club is skipped for the rest of the
@@ -64,19 +69,29 @@ var _planned_len := 0
 ## against the cap). A club with no entry is not checked (a test pool, an
 ## older save). room_spent: what its picks have cost tonight.
 var club_room := {}
+## Intake: code -> what its picks have cost tonight (see the comment above club_room).
 var room_spent := {}
 ## The money year of the wages (next season's: GameState.finish_intake_draft).
 var room_year := 0
 
+## Every player in the draft, best overall first.
 var pool: Array = []
+## The salary cap each club drafts under (compute_budget; the intake sets it out of reach).
 var budget := 0
+## The list size each club drafts to; in the intake, the planned rounds of new picks (1 to 4).
 var target_size := Ratings.LIST_SIZE
 
+## The club codes in the draft (empty for a draft of your list alone).
 var clubs: Array = []
+## Your club's code.
 var user_club := ""
+## The round-one order.
 var draft_order: Array = []       # randomised round-one order
+## The club making each pick, in order.
 var pick_sequence: Array = []     # serpentine club code for every pick
+## The round of each pick (a compensation pick counts in its round).
 var pick_rounds: Array = []       # round of every pick (compensation picks count in their round)
+## The club each pick came from (not its owner when it was traded).
 var pick_origin: Array = []       # the club each pick came from (differs from its owner when traded)
 ## Traded picks: "round:origin club" -> owner. A pick not listed is its own
 ## club's. See set_pick_owners.
@@ -107,20 +122,28 @@ var guests: Array = []
 var real_slots: Array = []
 ## The matched-bid man at each pick of pick_sequence ({} for an open pick).
 var pick_matched: Array = []
+## The next pick to make, an index into pick_sequence.
 var pick_index := 0               # next pick in pick_sequence
+## True when clubs take turns (set when the draft has clubs); false for a draft of your list alone.
 var league_mode := false
+## The draft's seed (0 shuffles the order from the clock).
 var seed := 0
 
+## code -> the players the club has taken in this draft.
 var club_lists := {}              # code -> Array[player dict]
+## code -> what the club has spent in this draft.
 var club_spend := {}              # code -> int
 ## National Draft scouting uncertainty by club. Clubs not listed use Standard
 ## (1.0); the user's multiplier comes from the annual Recruiting allocation.
 var scouting_mults := {}
+## Every player taken so far: id -> player.
 var picked := {}                  # globally drafted player id -> player dict
+## Your players' ids, in the order you took them.
 var order: Array = []             # user's player ids, in pick order
 ## Successful selections only, in league-wide pick order. Kept in the model so
 ## resizing or reopening the draft never loses the rival selections.
 var pick_history: Array = []
+## player id -> his pick_history entry.
 var _pick_by_player := {}         # player id -> history entry
 ## What the coach opened on the board and why rivals passed on it (P-18):
 ## session only, never saved (lead 2026-10-18). The career save writes every
@@ -141,6 +164,7 @@ func wanted_news() -> Array:
 	return _session_of()["news"]
 
 
+## This draft's session table, made on first use; entries for drafts that are gone are dropped then.
 func _session_of() -> Dictionary:
 	var k := get_instance_id()
 	if not _session.has(k):
@@ -151,6 +175,7 @@ func _session_of() -> Dictionary:
 	return _session[k]
 
 
+## Builds a draft over `all_players`. With no clubs it is your list alone, sized to the list or the pool; with `p_rounds` it is the intake's rounds; otherwise every club drafts the same size of list. The cap comes from compute_budget, and a draft with clubs sets up the league draft.
 func _init(all_players: Array, p_clubs: Array = [], p_seed: int = 0,
 		p_fixed_order: Array = [], p_rounds: int = 0) -> void:
 	pool = all_players.duplicate()
@@ -202,6 +227,7 @@ static func compute_budget(_sorted_pool: Array, _list_size: int = Ratings.LIST_S
 	return Contracts.salary_cap_for_year(GameDB.START_YEAR)
 
 
+## Starts the league draft: clears every list and record, takes the fixed order or shuffles the clubs from the seed, and builds the pick sequence.
 func _init_league_draft() -> void:
 	league_mode = true
 	picked = {}
@@ -424,18 +450,21 @@ func add_guest(code: String, size: int, counts: Dictionary, pairs: Array) -> voi
 	existing_roles[code] = pairs
 
 
+## Sets your club, records any matched-bid picks due, then lets the rivals pick up to your turn.
 func start_for_user(code: String) -> void:
 	user_club = code
 	_take_matched()
 	auto_until_user_turn()
 
 
+## The club on the clock, "" once the draft is finished.
 func current_club() -> String:
 	if is_finished():
 		return ""
 	return str(pick_sequence[pick_index])
 
 
+## The round of the pick on the clock (1 for a draft of your list alone).
 func current_round() -> int:
 	if clubs.is_empty():
 		return 1
@@ -446,16 +475,19 @@ func current_round() -> int:
 	return int(pick_index / clubs.size()) + 1
 
 
+## Whether your club is on the clock in a league draft.
 func is_user_turn() -> bool:
 	return league_mode and not is_finished() and current_club() == user_club
 
 
+## Whether every pick is made (or, in the intake, the pool is empty).
 func is_finished() -> bool:
 	if pick_index >= pick_sequence.size():
 		return true
 	return intake_mode and remaining_pool() <= 0
 
 
+## Players not yet taken.
 func remaining_pool() -> int:
 	var n := 0
 	for p in pool:
@@ -464,6 +496,7 @@ func remaining_pool() -> int:
 	return n
 
 
+## Intake: whether `code` has no open spot left. Always false outside the intake.
 func _list_full(code: String) -> bool:
 	if not intake_mode:
 		return false
@@ -535,11 +568,13 @@ func user_passed_line() -> String:
 	return "%s %s passed: %s" % ["Pick" if nums.size() == 1 else "Picks", picks_words(nums), full_words(user_club)]
 
 
+## Intake: records your pick on the clock as passed when your list is full.
 func _note_user_pass(code: String) -> void:
 	if intake_mode and code == user_club and _list_full(code):
 		user_passed.append({"pick": pick_index + 1, "why": "list_full"})
 
 
+## Skips the pick on the clock. Intake: records it as passed, with the club's reason (else a full list, else `why`), and takes the club out of the rest of the draft.
 func _skip_current_pick(why := "no_pick") -> void:
 	if intake_mode and pick_index < pick_sequence.size():
 		var code := str(pick_sequence[pick_index])
@@ -634,6 +669,7 @@ func pick_for_me_passes() -> bool:
 	return intake_mode and is_user_turn() and pass_block_reason() == "" and _best_ai_pick(user_club).is_empty()
 
 
+## Makes rival picks until your turn or the end, unless rivals are held (hold_rivals).
 func auto_until_user_turn() -> void:
 	if not league_mode or hold_rivals:
 		return
@@ -755,6 +791,7 @@ func _rival_step(only_due := false) -> bool:
 	return true
 
 
+## The club on the clock makes its best pick. False when it had none it could make.
 func _ai_pick_current() -> bool:
 	var code := current_club()
 	var why := {}
@@ -812,6 +849,7 @@ func wanted_line(e: Dictionary, name_of: Callable) -> String:
 			"age": int(who.get("age", 0))})
 
 
+## The player with this id, taken or not; {} when there is none.
 func _pool_player(id: String) -> Dictionary:
 	if picked.has(id):
 		return picked[id]
@@ -821,6 +859,7 @@ func _pool_player(id: String) -> Dictionary:
 	return {}
 
 
+## Makes `code`'s pick of `p` when it is legal (not taken, picks left, list not full, affordable): adds him to the list, charges the price (and the intake wage), logs the pick and moves on. False when not legal.
 func _draft_pick(code: String, p: Dictionary) -> bool:
 	var id := str(p["id"])
 	if picked.has(id):
@@ -867,6 +906,7 @@ func pick_details(player_id: String) -> Dictionary:
 	return _pick_by_player.get(player_id, {})
 
 
+## The club that drafted this player, "" when nobody has.
 func drafted_by(player_id: String) -> String:
 	return str(pick_details(player_id).get("club", ""))
 
@@ -1030,6 +1070,7 @@ static func slot_shortfall(pairs: Array, targets: Dictionary) -> Dictionary:
 	return out
 
 
+## One step of matching players to position slots: finds a slot for player `pi`'s position or second position, moving an earlier holder elsewhere when it can. True when he gets one.
 static func _match_player(pi: int, pairs: Array, slots: Array, holder: Array, seen: Dictionary) -> bool:
 	var pair: Array = pairs[pi]
 	for si in range(slots.size()):
@@ -1042,6 +1083,7 @@ static func _match_player(pi: int, pairs: Array, slots: Array, holder: Array, se
 	return false
 
 
+## Whether `code` can afford `p`: the intake pick wage within its room, or his price within its usable cap.
 func _can_afford_for(code: String, p: Dictionary) -> bool:
 	if intake_mode:
 		return pick_wage() <= room_left(code)
@@ -1076,7 +1118,9 @@ func reserve_for(code: String) -> int:
 	return int(ceil(float(slots_after) * _reserve_per_spot()))
 
 
+## The pick _reserve_cache was worked out at.
 var _reserve_at := -1
+## The last per-spot reserve _reserve_per_spot worked out.
 var _reserve_cache := float(Contracts.senior_min(GameDB.START_YEAR))
 
 
@@ -1122,6 +1166,7 @@ func _best_ai_pick(code: String, why := {}) -> Dictionary:
 # next pool index), terms}. One club's view of each position (need,
 # replacement, the edge's weight) does not change while it weighs the pool,
 # so it is worked out once per position (terms), not once per player.
+## Starts a club's pass over the pool (see the comment above): its usable cap, the position it is forced to take, and empty results.
 func _pass_begin(code: String, why: Dictionary) -> Dictionary:
 	_refresh_ai_cache()   # the terms read it: brought up to this pick first
 	var forced := _forced_role(code)
@@ -1133,6 +1178,7 @@ func _pass_begin(code: String, why: Dictionary) -> Dictionary:
 			"best_score": -INF, "k": 0, "terms": {}}
 
 
+## Turns on the per-position terms store for a pass's club.
 func _terms_in(scan: Dictionary) -> void:
 	_refresh_ai_cache()
 	_terms = scan["terms"]
@@ -1140,6 +1186,7 @@ func _terms_in(scan: Dictionary) -> void:
 	_terms_on = true
 
 
+## Turns off and clears the per-position terms store.
 func _terms_out() -> void:
 	_terms_on = false
 	_terms = {}
@@ -1306,6 +1353,7 @@ func _first_ruck_public(code: String, p: Dictionary) -> bool:
 	return true
 
 
+## "RUCK" when the club has no ruck and has no more open places than rucks it needs (and, in the intake, a ruck is left in the pool); "" otherwise.
 func _forced_role(code: String) -> String:
 	var counts := role_counts_for(code)
 	# One ruck on every list (director, 2026-11-26: "make 1 ruckman the required
@@ -1391,7 +1439,9 @@ const AI_VORP_CAP := 10.0
 ## Average cap left per open list spot below which a pick is marked down,
 ## expressed on Contracts.salary_score's old 1-10-equivalent scale.
 const AI_CAP_FLOOR := 3.0
+## The career draft's share of potential in a player's worth (see the comment above AI_VORP_WEIGHT).
 const AI_POT_WEIGHT_LEAGUE := 0.25
+## The national draft's share of potential in a player's worth.
 const AI_POT_WEIGHT_INTAKE := 0.65
 ## Share of a balanced list by position: 11 mids, 12 defenders, 12 forwards
 ## of a 37 - list depth for the 6-6-6 match-day shape, the back and forward
@@ -1411,6 +1461,7 @@ const AI_VORP_FULL_ROUNDS := 2
 const AI_VORP_FULL_ROUNDS_RUCK := 1
 
 
+## The weight on the edge over replacement at the pick on the clock: nothing at the first pick, rising to full over AI_VORP_FULL_ROUNDS rounds (rucks in the League Draft over AI_VORP_FULL_ROUNDS_RUCK). Full with no clubs.
 func _vorp_weight(_code := "", role := "") -> float:
 	if clubs.is_empty():
 		return AI_VORP_WEIGHT
@@ -1424,22 +1475,29 @@ func _vorp_weight(_code := "", role := "") -> float:
 ## only tips near-equals). Every club drafts this way, the user's "Pick for
 ## me" and sim-through picks included (director, 2026-11-03).
 const AI_INTAKE_VORP_CAP := 5.0
+## The share a national draft prospect keeps at a position the club has covered (see the comment above AI_INTAKE_VORP_CAP; read through _intake_covered).
 const AI_INTAKE_COVERED := 0.97
 
 
+## The most the edge over replacement may count in this draft.
 func _vorp_cap(_code := "") -> float:
 	return AI_INTAKE_VORP_CAP if intake_mode else AI_VORP_CAP
 
 
+## The covered-position share in the national draft (AI_INTAKE_COVERED, the same for every club).
 func _intake_covered(_code: String) -> float:
 	return AI_INTAKE_COVERED
 
 
+## The pick _ai_avail and _ai_share were worked out at.
 var _ai_cache_at := -1
+## Position -> the worths of players still there, best first.
 var _ai_avail := {}      # role -> worths of available players, best first
+## Position -> its share of what the league still needs.
 var _ai_share := {}      # role -> share of the league's remaining demand
 
 
+## A club's scouting multiplier, 1.0 when not set and never below 0.25.
 func scouting_mult_for(code: String) -> float:
 	return maxf(0.25, float(scouting_mults.get(code, 1.0)))
 
@@ -1523,6 +1581,7 @@ static var _terms_on := false
 static var _terms_code := ""
 
 
+## A club's terms for a position: [need, replacement, edge weight, need by count, has a first-choice ruck], kept for the pass while the store is on.
 func _role_terms(code: String, role: String) -> Array:
 	if _terms_on and code == _terms_code and _terms.has(role):
 		return _terms[role]
@@ -1552,6 +1611,7 @@ func _role_terms(code: String, role: String) -> Array:
 ## draft keeps its shared valuation. Calibrated with the drafted-league
 ## harness: docs/DRAFT_EVALUATION.md.
 const AI_EVAL_SD_MIN := 1.0
+## The widest a club's scouting error can be, in rating points (see the comment above AI_EVAL_SD_MIN).
 const AI_EVAL_SD_MAX := 5.0
 ## Errors are capped at this many of the club's SDs, so no club rates a
 ## fringe player as a star.
@@ -1591,10 +1651,13 @@ func _eval_error(code: String, p: Dictionary) -> float:
 ## AI_EVAL_FULL_RANK. Below that - where most of a list is built and where
 ## sharper scouting separates clubs - nothing changes.
 const AI_EVAL_TOP_SHARE := 0.30
+## The consensus rank from which a club's opinion counts in full (see the comment above AI_EVAL_TOP_SHARE).
 const AI_EVAL_FULL_RANK := 90
+## player id -> his rank in the pool by what he has shown, built on first use.
 var _consensus_rank := {}
 
 
+## How much of a club's opinion counts for this player: AI_EVAL_TOP_SHARE at the top of the consensus, rising to full by AI_EVAL_FULL_RANK.
 func _eval_certainty(p: Dictionary) -> float:
 	if _consensus_rank.is_empty():
 		# Clubs agree on what a player has shown, not on what he is worth to
@@ -1612,6 +1675,7 @@ func _eval_certainty(p: Dictionary) -> float:
 	return lerpf(AI_EVAL_TOP_SHARE, 1.0, clampf(float(rank - 1) / float(AI_EVAL_FULL_RANK - 1), 0.0, 1.0))
 
 
+## The range a club's scouting error is drawn from: [AI_EVAL_SD_MIN, AI_EVAL_SD_MAX].
 func _eval_sd_range() -> Array:
 	return [AI_EVAL_SD_MIN, AI_EVAL_SD_MAX]
 
@@ -1729,6 +1793,7 @@ static func _hash01(key: String) -> float:
 	return float(h & 0xFFFFFF) / float(0x1000000)
 
 
+## A player's shared worth: his building-horizon worth in the League Draft, otherwise his rating blended with his potential (AI_POT_WEIGHT_LEAGUE or AI_POT_WEIGHT_INTAKE).
 func _worth(p: Dictionary) -> float:
 	if league_mode and not intake_mode and horizon_value:
 		return horizon_worth(p, "build")
@@ -1762,6 +1827,7 @@ static var horizon_value := true
 ## Building clubs look eight seasons ahead (director, 2026-10-07: "look
 ## further ahead"), so the best kids are contested early.
 const HORIZON_YEARS := 8
+## Each horizon's weight on the eight coming seasons: "now" counts the first few, "build" nearly all of them.
 const HORIZON_WEIGHTS := {
 	"now": [1.0, 0.7, 0.25, 0.1, 0.0, 0.0, 0.0, 0.0],
 	"build": [1.0, 1.0, 1.0, 1.0, 0.95, 0.9, 0.85, 0.8],
@@ -1773,6 +1839,7 @@ const HORIZON_REPLACEMENT := 60.0
 ## Share of a season after he retires that still dilutes a building club's
 ## view of a veteran (1.0 = full, the old rule).
 static var BUILD_RETIRED_SHARE := 0.35
+## "player id|horizon" -> his horizon worth, worked out once a draft.
 var _horizon_cache := {}
 
 
@@ -1781,6 +1848,7 @@ func club_horizon(code: String) -> String:
 	return "now" if _hash01("%d|horizon|%s" % [seed, code]) < HORIZON_NOW_SHARE else "build"
 
 
+## A player's worth to a club with this horizon: replacement level plus his weighted seasons above it while he still plays (see the comment above horizon_value). Kept in _horizon_cache.
 func horizon_worth(p: Dictionary, horizon: String) -> float:
 	var key := str(p["id"]) + "|" + horizon   # "%s|%s", without the format's cost
 	if _horizon_cache.has(key):
@@ -1802,6 +1870,7 @@ func horizon_worth(p: Dictionary, horizon: String) -> float:
 	return v
 
 
+## A balanced list by position for this club's final size (AI_LIST_SHARE), at least one each; rucks two in the career draft, at least two in the intake.
 func _ideal_counts(code: String) -> Dictionary:
 	var size := target_size
 	if intake_mode:
@@ -1817,11 +1886,14 @@ func _ideal_counts(code: String) -> Dictionary:
 
 ## A national-draft prospect at a position the club already has covered is
 ## worth this share: a few rating points, enough to separate near-equals.
+## Note: read only for a third ruck in the intake (late in the draft or a clear project); other covered positions use AI_INTAKE_COVERED through _intake_covered (F-033).
 const INTAKE_COVERED := 0.92
 ## A third ruck is worth this share early in a National Draft; full (covered)
 ## from this round on, or when he has this much growth in him.
 const INTAKE_RUCK_THIRD := 0.5
+## The round from which a third ruck counts in full (see the comment above INTAKE_RUCK_THIRD).
 const INTAKE_RUCK_LATE_ROUND := 3
+## Potential above overall that makes a third ruck a project worth taking early.
 const INTAKE_RUCK_PROJECT_GAP := 12
 
 
@@ -1829,9 +1901,11 @@ const INTAKE_RUCK_PROJECT_GAP := 12
 ## to be one for the seasons ahead. 73 on the rebuilt scale picks the same ten
 ## or so young rucks the old scale's 65 did (2026 rucks under 33, ranked).
 const RUCK_FIRST_CHOICE := 73
+## The share of need left for a first-choice-standard ruck when the club already has its first-choice ruck.
 const SECOND_STAR_RUCK := 0.6
 
 
+## League Draft: whether the club has a ruck at RUCK_FIRST_CHOICE or better and under 33. Always false in the intake.
 func _has_first_ruck(code: String) -> bool:
 	if intake_mode:
 		return false
@@ -1867,6 +1941,7 @@ func _need_by_count(code: String, role: String) -> float:
 	return _need_weight(code, role)
 
 
+## How much a club needs a player at `role`. League Draft: an open starting slot 1.0, a second ruck 0.8, a fourth ruck 0, depth to a balanced list 0.6, surplus 0.2. Intake: 1.0 below a balanced list, otherwise the covered share.
 func _need_weight(code: String, role: String) -> float:
 	var n := int(role_counts_for(code).get(role, 0))
 	if role == "RUCK" and not intake_mode and n == 1:
@@ -1977,10 +2052,12 @@ func _refresh_ai_cache() -> void:
 		_ai_share[role] = float(demand[role]) / total if total > 0.0 else 0.25
 
 
+## What your club has spent.
 func spent() -> int:
 	return spent_for(user_club)
 
 
+## What a club has spent: its draft spend in a league draft, otherwise the value of your picks.
 func spent_for(code: String) -> int:
 	if league_mode:
 		return int(club_spend.get(code, 0))
@@ -1990,10 +2067,12 @@ func spent_for(code: String) -> int:
 	return total
 
 
+## Your cap left.
 func remaining() -> int:
 	return budget - spent()
 
 
+## Your club's picks so far.
 func count() -> int:
 	return count_for(user_club)
 
@@ -2029,12 +2108,14 @@ func comp_at(index: int) -> Dictionary:
 	return {}
 
 
+## A club's picks so far in a league draft (your picks otherwise).
 func count_for(code: String) -> int:
 	if league_mode:
 		return (club_lists.get(code, []) as Array).size()
 	return order.size()
 
 
+## Whether this player has been taken.
 func has(id: String) -> bool:
 	return picked.has(id)
 
@@ -2044,6 +2125,7 @@ func too_old_for_user(p: Dictionary) -> bool:
 	return user_max_age > 0 and int(floor(float(p.get("age", 0)))) > user_max_age
 
 
+## Whether you may take `p` now: not over your age line; in a league draft, your turn, not taken, affordable and the forced position if any; otherwise not taken, room on the list and cap left for him.
 func can_pick_player(p: Dictionary) -> bool:
 	if too_old_for_user(p):
 		return false
@@ -2144,6 +2226,7 @@ func pick_block_reason(p: Dictionary) -> String:
 	return ""
 
 
+## Takes `p` for your club when you may, then lets the rivals pick up to your next turn in a league draft. False when you may not.
 func pick(p: Dictionary) -> bool:
 	if league_mode:
 		if not is_user_turn():
@@ -2166,6 +2249,7 @@ func pick(p: Dictionary) -> bool:
 	return true
 
 
+## Gives back a player you took, outside a league draft only. False when that is not possible.
 func unpick(id: String) -> bool:
 	# Once a league draft has advanced through AI picks, rewinding one player
 	# would invalidate the global pick sequence. Start a new draft to reset.
@@ -2178,6 +2262,7 @@ func unpick(id: String) -> bool:
 	return true
 
 
+## Your club's players from this draft.
 func list() -> Array:
 	if league_mode:
 		return (club_lists.get(user_club, []) as Array).duplicate()
@@ -2187,6 +2272,7 @@ func list() -> Array:
 	return out
 
 
+## Every club's players from this draft, by code (yours alone outside a league draft).
 func all_lists() -> Dictionary:
 	var out := {}
 	if league_mode:
@@ -2212,6 +2298,7 @@ func is_valid() -> bool:
 	return count_covering("RUCK") >= 1
 
 
+## Your players at this main position.
 func count_by_role(role: String) -> int:
 	return int(role_counts().get(role, 0))
 
@@ -2226,10 +2313,12 @@ func count_covering(role: String) -> int:
 	return n
 
 
+## Your players by main position.
 func role_counts() -> Dictionary:
 	return role_counts_for(user_club)
 
 
+## A club's players by main position (RUCK, MID, DEF, FWD), the kept list included in the intake.
 func role_counts_for(code: String) -> Dictionary:
 	var out := {"RUCK": 0, "MID": 0, "DEF": 0, "FWD": 0}
 	if intake_mode:

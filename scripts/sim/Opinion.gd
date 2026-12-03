@@ -30,7 +30,9 @@ extends RefCounted
 ## one by its key (`add`), optionally scaled (a temperament, the coach's
 ## standing): the scale is the caller's, so this class needs nothing from them.
 
+## The lowest trust.
 const LOWEST := -100
+## The highest trust.
 const HIGHEST := 100
 ## The most one moment can move the permanent part, either way (StoryDeck checks every card).
 const STEP_MAX := 20
@@ -56,16 +58,19 @@ const LIFT_SCALE := {"close": 1.4, "trusts": 1.2, "neutral": 1.0, "wary": 0.7, "
 
 ## Trust per point of the opinion the game shows (opinion()).
 const PER_POINT := 2
+## A named player's opinion line.
 const OPINION_LINE := "%s's opinion of you: %d out of 100"
 ## The same line where no name is to hand: never a bare "His" (director, bug bash rule).
 const OPINION_LINE_ANY := "The player's opinion of you: %d out of 100"
 ## A reason's move, in the opinion the game shows.
 const OPINION_MOVE := "Opinion of you %+d."
 
+## The marks' definitions file.
 const DEFS_PATH := "res://data/relations/modifiers.json"
 static var _defs: Dictionary = {}
 
 
+## A player's relation key.
 static func player_key(id: String) -> String:
 	return "p:" + id
 
@@ -85,6 +90,7 @@ static func defs() -> Dictionary:
 	return _defs
 
 
+## The definition of mark k, or empty.
 static func def(k: String) -> Dictionary:
 	return defs().get(k, {})
 
@@ -174,6 +180,7 @@ static func band_opinion(key: String) -> int:
 	return 0
 
 
+## The key of the BANDS band trust t falls in.
 static func band(t: int) -> String:
 	for b in BANDS:
 		if t >= int(b[0]):
@@ -292,6 +299,7 @@ static func add_raw(rel: Dictionary, key: String, k: String, v: float, fade: flo
 	return live(rel, key) - before
 
 
+## The index of the mark with the smallest value either way.
 static func _smallest(list: Array) -> int:
 	var at := 0
 	for i in list.size():

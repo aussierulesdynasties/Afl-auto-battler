@@ -19,6 +19,7 @@ extends RefCounted
 ## (RealFinals, data/legacy/finals.csv; bug bash 2026-11-23), not to each
 ## host's own ground. Off in the game's league.
 
+## The season rules file, one row per span of years.
 const PATH := "res://data/season_rules.csv"
 ## The game's own league starts here: a real season in the table, drawn in
 ## DEFAULT's shape when its clubs differ from history.

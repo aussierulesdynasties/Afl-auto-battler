@@ -27,32 +27,42 @@ extends RefCounted
 
 ## Bands on the total (dice + edge), highest first: [lowest total, key].
 const BANDS := [[12, "big"], [10, "lift"], [7, "small"], [4, "none"], [-99, "backfire"]]
+## The band keys, best to worst.
 const KEYS := ["big", "lift", "small", "none", "backfire"]
 ## What each band adds to the player's match fitness for the next quarter
 ## (MatchSim.fit: about 1.05 fresh, so +0.05 is about 5% on everything he does).
 const SIT_LIFT := {"big": 0.08, "lift": 0.05, "small": 0.03, "none": 0.0, "backfire": -0.05}
 ## The speech reaches everyone, so each man's share is smaller than a sit-down.
 const SPEECH_LIFT := {"big": 0.03, "lift": 0.02, "small": 0.01, "none": 0.0, "backfire": -0.02}
+## The lowest edge.
 const EDGE_MIN := -3
+## The highest edge.
 const EDGE_MAX := 3
+## The man-management below which the coach's edge is -1.
 const MANAGE_FAIR := 68.0      # Coaches.GRADES: under 68 is Fair
+## The man-management from which the coach's edge is +1.
 const MANAGE_STRONG := 78.0    # 78 and up is Strong (or Elite)
+## The edge from the player's trust band.
 const TRUST_EDGE := {"lost": -2, "wary": -1, "neutral": 0, "trusts": 1, "close": 2}
+## The edge a coach archetype gets on one kind of talk.
 const ARCH_EDGE := {"sit": {"FATH": 1}, "speech": {"HARD": 1}}
 ## A fit lift as the share of his game it moves (fit is about 1.05 fresh).
 const FIT_FRESH := 1.05
 
 
+## The edge from the coach's man-management: -1, 0 or +1.
 static func manage_edge(manage: float) -> int:
 	if manage < MANAGE_FAIR:
 		return -1
 	return 1 if manage >= MANAGE_STRONG else 0
 
 
+## The edge from trust t.
 static func trust_edge(t: int) -> int:
 	return int(TRUST_EDGE.get(Trust.band(t), 0))
 
 
+## The edge the coach's archetype gets on this kind of talk.
 static func arch_edge(kind: String, arch_p: String) -> int:
 	return int((ARCH_EDGE.get(kind, {}) as Dictionary).get(arch_p, 0))
 
@@ -62,6 +72,7 @@ static func edge(kind: String, manage: float, arch_p: String, t: int) -> int:
 	return clampi(manage_edge(manage) + arch_edge(kind, arch_p) + trust_edge(t), EDGE_MIN, EDGE_MAX)
 
 
+## The talk's result from two dice and edge e: double ones always backfire; otherwise the BANDS band the total reaches.
 static func band(dice: Array, e: int) -> String:
 	# Snake eyes: no edge saves it.
 	if int(dice[0]) == 1 and int(dice[1]) == 1:
@@ -73,6 +84,7 @@ static func band(dice: Array, e: int) -> String:
 	return "backfire"
 
 
+## The lift a result gives, for a sit-down or the speech.
 static func lift(kind: String, key: String) -> float:
 	return float((SIT_LIFT if kind == "sit" else SPEECH_LIFT).get(key, 0.0))
 
@@ -94,6 +106,7 @@ static func size_pct(kind: String, key: String) -> int:
 	return roundi(lift(kind, key) / FIT_FRESH * 100.0)
 
 
+## share as a whole percentage.
 static func _pc(share: float) -> String:
 	return "%d%%" % roundi(share * 100.0)
 

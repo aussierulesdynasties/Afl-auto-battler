@@ -6,24 +6,37 @@ extends Control
 ## and the club names in the scoreboard face; the round, home or away, the
 ## ground and the forecast underneath. The hub's hero. Reads; changes nothing.
 
+## The poster's height on a phone.
 const H_NARROW := 216.0
+## The poster's height on a wide screen.
 const H_WIDE := 220.0
 ## The match ball between the two clubs, where the "v" was (director,
 ## 2026-10-14: "Bigger, in real colours", then "footy is too big"): a real
 ## footy beside a jumper, about 1.4 times a drawn guernsey's width (the
 ## guernsey fills about 0.6 of its box; the ball is wider than tall).
 const BALL_NARROW := 44.0
+## The ball's size on a wide screen.
 const BALL_WIDE := 50.0
 
+## Your club.
 var _mine := ""
+## The opponent.
 var _opp := ""
+## True when you are at home.
 var _home := true
+## Each club's first colour, yours then theirs.
 var _cols := [Color.BLACK, Color.BLACK]
+## The ball between the guernseys.
 var _ball: TextureRect
+## The ball's shadow.
 var _ball_shadow: TextureRect
+## The "v" label.
 var _versus: Label
+## Your guernsey.
 var _crest_box: Control
+## The opponent's guernsey.
 var _crest_other: Control
+## The two clubs' name labels.
 var _names: Array[Label] = []
 ## The ball keeps at least this far from each guernsey, however narrow the phone.
 const BALL_CLEAR := 8.0
@@ -144,6 +157,7 @@ static func _shadow() -> GradientTexture2D:
 	return _shadow_tex
 
 
+## A club's side of the poster: its guernsey and its short name.
 func _side(code: String, crest: float, narrow: bool) -> Control:
 	var s := UiKit.vbox(UiKit.Space.TIGHT)
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -172,6 +186,7 @@ func _fit_names() -> void:
 		UiKit.set_font_size(n, UiKit.RATING if fits else UiKit.SCORE)
 
 
+## Gives the label a dark drop shadow.
 func _shade(l: Label) -> void:
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	l.add_theme_constant_override("shadow_offset_x", 0)
