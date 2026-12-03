@@ -18,6 +18,9 @@ match_visual
 matchday
 match_motion
 legacy_2000_long
+# Its second half (director 2026-12-04, "split legacy_2000_long before it times out"): loads
+# part 1's 2014 save, so the nightly runs it after legacy_2000_long, not in the matrix.
+legacy_2000_long_2
 # A Legacy career traced 1990 -> 2026 (row 142): about 30-55 s per off-season.
 legacy_players
 # Two ten-season careers passing every draft (2026 and the 1990 lists, row 142):

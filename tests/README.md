@@ -204,7 +204,8 @@ More suites, A to Z (one line each from the suite's header comment):
 | `international_tap` | An international player's story card on a phone, by real taps |
 | `kick_range` | Kick range: the receiver is within the kicker's reach on every match path |
 | `legacy_2000` | The 2000 Legacy start: real 2000 lists rated on 1999, coaches, captains, a seeded career |
-| `legacy_2000_long` | Nightly: a seeded 2000 Geelong career rolls past 2027 (Gold Coast 2011, GWS 2012), no end year |
+| `legacy_2000_long` | Nightly, part 1: a seeded 2000 Geelong career rolls to 2014 (Gold Coast 2011, GWS 2012) and saves |
+| `legacy_2000_long_2` | Nightly, part 2: loads part 1's 2014 save and rolls past 2027, no end year (run part 1 first) |
 | `legacy_2010` | The 2010 Legacy start: a real club and list rated on 2009, its real coach, the season played |
 | `legacy_2010_long` | Nightly: a seeded 2010 Carlton career rolls past 2027 (Tasmania 2028), no end year |
 | `legacy_lore` | Each past season true to its era: ground names of that season and the like |

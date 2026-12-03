@@ -259,7 +259,9 @@ jobs:
       # Every PR names its place in the list (director 2026-11-14, after 25 merges left
       # docs/TODO.md behind): "Closes row N", "Part of row N" (roadmap_close.yml notes the
       # merge on the row) or "No row: <why>". The body is read live, so editing it and
-      # re-running the failed jobs passes.
+      # re-running the failed jobs passes. The list never goes stale (director 2026-12-04):
+      # "Part of row N" edits row N here or says "Row N still accurate"; "Closes row N"
+      # takes N out of the Order of work list here. Only this PR is judged, never main.
       - name: Check the PR names its TODO row
         if: github.event_name == 'pull_request'
         env:
@@ -267,11 +269,15 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           # A PR labelled "roadmap" edits the list itself (the Roadmap close action's
-          # own PRs, whose body names no row): it has no row of its own to name.
+          # own PRs, whose body names no row), so it may name no row; a row it does name
+          # is still checked.
           labels=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.labels[].name' | xargs)
-          case " $labels " in *" roadmap "*) echo "Row check skipped: label roadmap"; exit 0 ;; esac
+          flag=""
+          case " $labels " in *" roadmap "*) flag="--roadmap-label" ;; esac
           gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.body // ""' > "$RUNNER_TEMP/body.txt"
-          if ! python3 tools/roadmap_close.py --check --body-file "$RUNNER_TEMP/body.txt" --todo docs/TODO.md --todo docs/TODO_RULINGS.md 2> "$RUNNER_TEMP/err.txt"; then
+          git show HEAD^1:docs/TODO.md > "$RUNNER_TEMP/base_TODO.md" 2>/dev/null || : > "$RUNNER_TEMP/base_TODO.md"
+          git show HEAD^1:docs/TODO_RULINGS.md > "$RUNNER_TEMP/base_RULINGS.md" 2>/dev/null || : > "$RUNNER_TEMP/base_RULINGS.md"
+          if ! python3 tools/roadmap_close.py --check $flag --body-file "$RUNNER_TEMP/body.txt" --todo docs/TODO.md --todo docs/TODO_RULINGS.md --base-todo "$RUNNER_TEMP/base_TODO.md" --base-todo "$RUNNER_TEMP/base_RULINGS.md" 2> "$RUNNER_TEMP/err.txt"; then
             echo "::error::$(cat "$RUNNER_TEMP/err.txt")"
             exit 1
           fi
