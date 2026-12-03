@@ -1,4 +1,4 @@
-"""Fails if a picture that a ground model's import writes next to it is not pinned (docs/GROUND_ASSETS.md).
+"""Fails if a picture a ground model's import writes next to it is not pinned as it is (docs/GROUND_ASSETS.md).
 
     python3 -I tools/check_ground_pictures.py                # after tools/ground_assets.sh fetch (CI preflight)
     python3 -I tools/check_ground_pictures.py --lock FILE    # against another copy of the lock
@@ -11,9 +11,15 @@ tools/ground_assets.lock, with their .import committed here. If one is not, a ch
 again, and the model fails to load ("Resource file not found"). That happened to the MCG's two seat
 pictures and to all 46 backdrop models on 2026-12-03.
 
+A pinned picture that differs from the one inside its model is a fault too (director, 2026-12-03,
+"Yes, add that"): a brand-new checkout's import writes the model's copy over it (and rewrites its
+.import), while a cleaned checkout keeps the pinned one, so one commit shows two looks. Marvel's
+landmarks_atlas2.png was like that.
+
 For each pinned model that extracts its pictures, this reads the pictures inside it and fails unless
-each one has a pinned file next to the model, and that file's .import is committed. A pinned file is
-found by its bytes (its sha256 in the lock is the picture's), or else by the name the import gives it:
+each one has a pinned file next to the model with the same bytes (its sha256 in the lock), and that
+file's .import is committed. Godot writes a picture's own bytes (every picture in today's models
+names its file type). A pinned file with the import's name but other bytes is reported as differing:
 <model>_<picture name, any file extension dropped>[_<number> when two pictures share a name].<ext>.
 It needs the models in place, not the pictures.
 """
@@ -113,7 +119,8 @@ def main():
             stem = file_stem(name)
             named = [p for p in spare if re.fullmatch(re.escape(prefix + stem) + r"(_\d+)?\.[^./]+", p)]
             if named:
-                found.append(named[0])
+                problems.append(f"{named[0]}: pinned, but not the same as the picture '{name}' inside {glb} "
+                                "(a fresh import writes the model's copy over it)")
                 spare.remove(named[0])
             else:
                 number = "_<number>" if stems[stem] > 1 else ""
@@ -123,13 +130,13 @@ def main():
             if path + ".import" not in files:
                 problems.append(f"{path}: pinned, but its .import is not committed")
     if problems:
-        print("Ground models' pictures that a cleaned checkout would lose (docs/GROUND_ASSETS.md):")
+        print("Ground models' pictures that are not pinned as the import writes them (docs/GROUND_ASSETS.md):")
         for p in problems:
             print("  " + p)
         print("Fix: import the model, then publish the pictures the import writes next to it")
         print("(tools/ground_assets.sh publish \"why\" PATH...) and commit their .import files.")
         return 1
-    print(f"Every picture ground models extract on import is pinned ({models} models, {pics} pictures).")
+    print(f"Every picture ground models extract on import is pinned as it is ({models} models, {pics} pictures).")
     return 0
 
 
