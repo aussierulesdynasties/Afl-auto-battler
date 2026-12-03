@@ -118,7 +118,8 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `achievements` | The 100 achievements (club and coach) |
 | `contracts` | Contracts, free agency and trades (seeded: a clock seed once made the pick-limit check flaky) |
 | `era_money` | Legacy money (row 142, L3): GameDB.era_rule reads data/legacy/era_rules.csv; a 1990 career shows the $1.5m cap and 1990-dollar contracts, minimums, offer steps and club budget; 2026 on scale by exactly 1 |
-| `recruit_undo` | Undo for a delisting, a free-agent signing and a re-signing (row 119): exact restore of list, cap, contracts, pool and news, newest first, gone once the national draft starts or after a reload, a real tap on Undo at 390 x 844 |
+| `recruit_undo` | Undo for a delisting, a free-agent signing and a re-signing (row 119): exact restore of list, cap, contracts, pool and news; an unsettled offer has none (part one of two) |
+| `recruit_undo_2` | Part two of recruit_undo: newest first, gone once the national draft starts or after a reload, a real tap on Undo at 390 x 844 |
 | `league` | The two difficulty dials (saved, old saves mapped, trade bargaining) and the league news feed |
 | `club` | The board, morale and the weekly event card: the season, its end card and the weekly events (part one of `tests/test_club.gd`) |
 | `club_2` | Backing a player, promised games and selection talks (part two) |
