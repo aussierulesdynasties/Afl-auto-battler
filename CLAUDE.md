@@ -36,6 +36,8 @@ any account. They win over anything older in this file, the Director Bible or a 
 The design bible is read on demand (below). `docs/TODO.md` is the one list of work not done:
 read it when you pick or close work, not otherwise (a brief that names your row is enough). Director rulings are in
 `docs/DIRECTOR_BIBLE.md` (huge: search it, never read it whole). Must-read files stay under 60 KB (CI: `tools/check_doc_sizes.py`).
+The docs index, [docs/README.md](docs/README.md), lists every guide (code map, save data, features, screens,
+settings, security) and the known issues in `docs/intake-findings.md`: read the guide for the area you touch.
 
 Godot 4 / GDScript. Hooks (`.claude/hooks/pr_guard.py`, `rule_guard.py`; docs/RULE_ENFORCEMENT_HOOKS.md)
 refuse risky PR, CI and long-run commands and say why. Overrides: `MERGE_MAIN_OK=1` (a clean merge of
