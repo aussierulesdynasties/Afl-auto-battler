@@ -219,6 +219,8 @@ More suites, A to Z (one line each from the suite's header comment):
 | `newsfront` | League news as a front page: a lead story, secondary stories and grouped briefs |
 | `onboarding_walk` | Onboarding walked on genuinely fresh saves with full onboarding on |
 | `orbit` | The aerial orbit round a ground (Oval3DOrbit.gd), measured on a made-up ground |
+| `owasp` | OWASP Top 10 (2025) pass, no career (intake): shipped export presets, markup escapes, Forge validators, backups carrying objects or the wrong field type, the settings file, ground-pack download checks; current plus expected-fail tests for F-054, F-062, F-063 and F-064 |
+| `owasp_logic` | OWASP pass on one seeded career (intake): recruiting refused in season, match XP once across a reload, contract terms clamped, repeated releases, signings and trade accepts refused, the minimum list; current plus expected-fail tests for F-066 |
 | `papers` | The pre-season papers: the predicted ladder, the one story they ask you and the three answers |
 | `picture_truth` | The picture and the truth never disagree: one seeded match through the real match screen on a phone |
 | `planpane` | The break's Game plan, Pep talk and Rotations panes |

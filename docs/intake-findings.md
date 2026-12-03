@@ -71,6 +71,11 @@ until triaged.
 | F-059 | tools/run_tests.sh gave each run its own user data folder only through XDG_DATA_HOME, which Windows Godot ignores, so local Windows suite runs shared one user:// folder | Low | tooling | fixed | intake:testing-setup |
 | F-060 | In a finished career's off-season, GameState still takes recruiting calls (release, trade); only the screens keep them out of reach | Low | state | open | intake:testing-authorization |
 | F-061 | Mid-match, Load a backup and Restore still replace the career save when called directly; the lock is in the Options screen only | Low | state | open | intake:testing-authorization |
+| F-062 | Player ids and custom club codes go into link targets unescaped, so markup in a backup's ids changes what a line shows | Low | ui/input | open | intake:testing-owasp |
+| F-063 | The backup import gate checks shape and version, not field types; a backup with a field of the wrong type is accepted and its restore stops partway | Low | state/input | open | intake:testing-owasp |
+| F-064 | The settings file is read with ConfigFile, which builds engine objects and loads resources named in its text | Low | state/input | open | intake:testing-owasp |
+| F-065 | CI actions are pinned by moving tag only and the Godot download is not checksummed | Low | ci | open | intake:testing-owasp |
+| F-066 | A re-signing's cap check adds salaries in 64-bit integers; a huge salary wraps it, is agreed, and leaves the payroll negative | Low | state | open | intake:testing-owasp |
 
 ## Open questions
 
@@ -613,11 +618,11 @@ until triaged.
 - **Severity:** Low (state/input). Row: Low, a crash without harm; the only actor shown is someone who hands the player a crafted backup, the target is the game of whoever loads it, and nothing is stored; no adjustment
 - **Status:** open
 - **Location:** `scripts/ui/SaveFiles.gd::pick_from_device`, `scripts/state/CareerSave.gd::unpacked`, `scripts/state/CareerSave.gd::import_bytes`
-- **What:** On desktop and Android the picked file is read whole with `FileAccess.get_file_as_bytes`, with no size limit; on the Web the browser reads it whole into base64. The import gate then decodes the envelope, and `unpacked` passes the envelope's own `size` field to `decompress` as the output buffer size, with no upper bound. The gate checks the shape and the version, not either size. A crafted backup can make the game set aside as much memory as the file asks for. Suspected from reading the code; not run. Reproduction: restricted file.
+- **What:** On desktop and Android the picked file is read whole with `FileAccess.get_file_as_bytes`, with no size limit; on the Web the browser reads it whole into base64. The import gate then decodes the envelope, and `unpacked` passes the envelope's own `size` field to `decompress` as the output buffer size, with no upper bound. The gate checks the shape and the version, not either size. A crafted backup can make the game set aside as much memory as the file asks for. Confirmed by tests/test_owasp.gd (intake:testing-owasp). Reproduction: restricted file.
 - **Impact:** Loading such a file could stall or crash the game of whoever loads it. The live save is written only after a good decode, so the career on the device is not changed, though the probe file (`<save>.import`) may be left behind if the game dies mid-decode.
 - **Recommendation:** Refuse a backup file above a fixed size before reading it, and refuse an envelope whose declared `size` is above a fixed cap (or more than a set multiple of its packed length) before calling `decompress`.
 - **Surfaced in:** [security/security.md](security/security.md)
-- **Tests:** none yet: a testing item adds one; evidence: `grep -n "get_file_as_bytes" scripts/ui/SaveFiles.gd` and `grep -n "decompress(int" scripts/state/CareerSave.gd`
+- **Tests:** `tests/test_owasp.gd::_test_backup_declared_size_current` and `tests/test_owasp.gd::_test_backup_trailing_bytes_current` (characterization), `tests/test_owasp.gd::_test_backup_declared_size_intended` (expected-fail: a declared size that is not what the envelope unpacks to is refused); suite `owasp`
 
 ### F-055 Going back to the Hub from Season review's draft, a first staff step or a loaded save leaves a second "hub" on the back stack
 - **Severity:** Low (ui/navigation). Row: Low, drift: wrong behavior that stores nothing (the back stack lives in memory only); no adjustment
@@ -689,6 +694,56 @@ until triaged.
 - **Surfaced in:** [security/authorization.md](security/authorization.md)
 - **Tests:** `tests/run_access_matrix_tests.gd::_test_blocking_rows` rows B-mid-match-import-F-061-current and B-mid-match-restore-F-061-current (characterization), their -intended twins (expected-fail); suite `access_matrix`
 
+### F-062 Player ids and custom club codes go into link targets unescaped, so markup in a backup's ids changes what a line shows
+- **Severity:** Low (ui/input). Row: Low, wrong display with no harm; the only actor shown is someone who hands the player a crafted backup; links act only on the game's own schemes; no adjustment
+- **Status:** open
+- **Location:** `scripts/ui/NameLink.gd::url`, `scripts/ui/ClubLink.gd::url`, `scripts/state/GameState.gd::_restore_career` (the custom club is registered without `ClubForge.club_problem`)
+- **What:** The shown text is escaped, but the id or club code goes into `[url=...]` as it is. An id holding markup characters closes the link early and adds its own markup and link targets. Ids and a custom club's code come from the save, and a restore does not check them again. Confirmed by tests/test_owasp.gd. Reproduction: restricted file.
+- **Impact:** A crafted backup can change what name lines show and add links. `_on_meta` acts only on player:, trait: and club: targets, so the worst shown is a mislabelled line or a tap that opens a different player or club.
+- **Recommendation:** Escape or refuse markup characters in ids and codes at `NameLink.url` and `ClubLink.url`, and check a restored custom club with `ClubForge.club_problem`.
+- **Surfaced in:** none: found by the intake:testing-owasp tests, not by an earlier doc
+- **Tests:** `tests/test_owasp.gd::_test_link_target_markup_current` (characterization), `tests/test_owasp.gd::_test_link_target_markup_intended` (expected-fail); suite `owasp`
+
+### F-063 The backup import gate checks shape and version, not field types; a backup with a field of the wrong type is accepted and its restore stops partway
+- **Severity:** Low (state/input). Row: Low, a failed load with no harm to the earlier career; actor: someone who hands the player a crafted backup; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/CareerSave.gd::import_bytes`, `_blob_at`, `upgrade`; `scripts/state/GameState.gd::_restore_career`
+- **What:** The gate needs a Dictionary with a state and a loadable version, then writes the backup as the live save. A state field of the wrong type passes. Loading it then raises a script error in `_restore_career` and returns false with the career half reset. The gate's acceptance is confirmed by tests/test_owasp.gd; the restore failure was confirmed by a one-off scratch probe. Reproduction: restricted file.
+- **Impact:** The imported career will not load and the screen it was loading from is left with no career. `import_career` saves the career in memory first, so the previous career stays among the earlier saves (from reading the code).
+- **Recommendation:** Check each restored field's type at the gate, or in `_restore_career` before anything is reset, and refuse the backup with the usual "not a career backup" message.
+- **Surfaced in:** none: found by the intake:testing-owasp tests, not by an earlier doc
+- **Tests:** `tests/test_owasp.gd::_test_backup_field_type_current` (characterization), `tests/test_owasp.gd::_test_backup_field_type_intended` (expected-fail); suite `owasp`; the restore failure: evidence in the restricted file (scratch probe command)
+
+### F-064 The settings file is read with ConfigFile, which builds engine objects and loads resources named in its text
+- **Severity:** Low (state/input). Row: Low, a hardening gap; actor: whoever can already write the app's user data folder (the same person); no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::get_setting` (`ConfigFile.load` of `settings_path`)
+- **What:** ConfigFile parses its values as engine Variants, so a `[ui]` value can come back as an object, and a resource value makes it load the named resource. Callers such as `forge_player` check the type, but not every caller does. Confirmed by tests/test_owasp.gd and a scratch probe. Reproduction: restricted file.
+- **Impact:** None shown from outside the device. It widens what a changed settings file can do beyond plain values.
+- **Recommendation:** Read settings as plain values only: refuse any value that is an Object, or store the settings as JSON.
+- **Surfaced in:** none: found by the intake:testing-owasp tests, not by an earlier doc
+- **Tests:** `tests/test_owasp.gd::_test_settings_value_type_current` (characterization), `tests/test_owasp.gd::_test_settings_value_type_intended` (expected-fail); suite `owasp`
+
+### F-065 CI actions are pinned by moving tag only and the Godot download is not checksummed
+- **Severity:** Low (ci). Row: Low, a supply-chain hardening gap with no harm shown; no adjustment
+- **Status:** open
+- **Location:** `.github/workflows/*.yml` (`uses: actions/checkout@v4` and others; the `curl -fsSL` Godot download in the 9 workflows that fetch Godot)
+- **What:** 67 action references use moving tags (`@v4`, `@v5`) and none is pinned to a commit SHA. The 9 workflows that download Godot do not compare it with a known checksum.
+- **Impact:** A changed tag or a swapped download would run in CI with the workflow's token and secrets.
+- **Recommendation:** Pin each action to a commit SHA (with Dependabot to bump it), and check the Godot archive against the release's published SHA-512 before unpacking.
+- **Surfaced in:** none: found by the intake:testing-owasp evidence commands, not by an earlier doc
+- **Tests:** none: CI configuration, no game code to run; evidence: `grep -rhoE "uses: [^ ]+@[^ ]+" .github/workflows | sort | uniq -c` (0 SHA-pinned) and `grep -rn "sha256sum\|sha512sum" .github/workflows` (0 lines)
+
+### F-066 A re-signing's cap check adds salaries in 64-bit integers; a huge salary wraps it, is agreed, and leaves the payroll negative
+- **Severity:** Low (state). Row: Low, drift with no actor shown: the offer screen's stepper moves by `Contracts.salary_step()`, so no tap reaches such a salary; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::offer_contract` (the payroll-plus-salary cap check and the held-room check after it)
+- **What:** The salary is floored but has no upper bound. A salary near the 64-bit limit wraps the sum negative, so both cap checks pass, the player accepts, and `my_payroll()` reads negative afterwards, leaving huge cap room. `offer_free_agent` compares `salary > cap_room()` and refuses the same salary. Confirmed by tests/test_owasp_logic.gd. Reproduction: restricted file.
+- **Impact:** None through the screens today. Any future input path that takes a typed salary would break the cap.
+- **Recommendation:** Compare `salary > cap_room() + int(p.salary)` (as offer_free_agent does), or clamp the salary to the cap before summing.
+- **Surfaced in:** none: found by the intake:testing-owasp tests, not by an earlier doc
+- **Tests:** `tests/test_owasp_logic.gd::_test_huge_contract_salary_current` (characterization), `tests/test_owasp_logic.gd::_test_huge_contract_salary_intended` (expected-fail); suite `owasp_logic`
+
 ## Test coverage
 
 | ID | Characterization test | Intended-behavior test |
@@ -697,5 +752,11 @@ until triaged.
 | F-049 | `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_says_two_seasons_current` | `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_count_matches_board_intended` |
 | F-052 | `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_over_24_in_first_season_current` | `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_nobody_over_24_intended` |
 | F-053 | `tests/run_characterize_features_tests.gd::_test_f053_club_page_heads_23_names_best_22_current` | `tests/run_characterize_features_tests.gd::_test_f053_club_page_heading_matches_names_intended` |
+| F-054 | `tests/test_owasp.gd::_test_backup_declared_size_current`, `tests/test_owasp.gd::_test_backup_trailing_bytes_current` | `tests/test_owasp.gd::_test_backup_declared_size_intended` |
 | F-060 | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-career-over-release-player-F-060-current, B-career-over-make-trade-F-060-current) | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-career-over-release-player-F-060-intended, B-career-over-make-trade-F-060-intended) |
 | F-061 | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-mid-match-import-F-061-current, B-mid-match-restore-F-061-current) | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-mid-match-import-F-061-intended, B-mid-match-restore-F-061-intended) |
+| F-062 | `tests/test_owasp.gd::_test_link_target_markup_current` | `tests/test_owasp.gd::_test_link_target_markup_intended` |
+| F-063 | `tests/test_owasp.gd::_test_backup_field_type_current` | `tests/test_owasp.gd::_test_backup_field_type_intended` |
+| F-064 | `tests/test_owasp.gd::_test_settings_value_type_current` | `tests/test_owasp.gd::_test_settings_value_type_intended` |
+| F-065 | none (CI configuration; evidence commands) | none |
+| F-066 | `tests/test_owasp_logic.gd::_test_huge_contract_salary_current` | `tests/test_owasp_logic.gd::_test_huge_contract_salary_intended` |
