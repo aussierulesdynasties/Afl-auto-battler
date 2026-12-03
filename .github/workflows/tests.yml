@@ -36,8 +36,13 @@ on:
     # which cancels the one in progress (concurrency below) and runs nothing. Without it the old run
     # kept its runners: 7 drafts' runs were still going on 2026-11-26 after the cap drafted them.
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-  # No merge_group trigger: main has no merge queue (its rule was taken off the main ruleset;
-  # main only requires "test"). Turning the queue back on needs merge_group here again.
+  # The merge queue on main (director 2026-12-03: one PR at a time). Each queued PR is tested on
+  # top of current main with every suite but the long ones, like a push to main, so two PRs that
+  # pass alone but break together never both land. Without this trigger "test" never reports for
+  # a queued PR and the queue times every PR out. The push to main that follows skips its shards
+  # (tools/ci_same_tree.sh finds this green run of the same commit).
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
     paths-ignore:
@@ -153,6 +158,11 @@ jobs:
               code=false
               reason="documentation, audit or capture scripts or the static lints only (the lint job checks those)"
             fi
+          fi
+          # A merge-queue group holds one PR squashed onto main (HEAD^1): same docs-only rule.
+          if [ "${{ github.event_name }}" = merge_group ] && ! git diff --name-only HEAD^1 HEAD | grep -qvE '^docs/|\.md$|^tools/audit/|^tools/visual/|^tools/lint/'; then
+            code=false
+            reason="merge-queue group with documentation, audit or capture scripts or the static lints only"
           fi
           # roadmap_close.yml dispatches this on its docs/TODO.md-only commit to earn
           # the required "test" check before it pushes to main.
@@ -427,7 +437,8 @@ jobs:
     timeout-minutes: ${{ contains(needs.plan.outputs.runner, 'afl-queue') && 75 || 40 }}
     strategy:
       # PRs release runner slots promptly; main/manual diagnostics collect all failures.
-      fail-fast: ${{ github.event_name == 'pull_request' }}
+      # A merge-queue group fails fast too: one red shard already decides it.
+      fail-fast: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
       matrix: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
@@ -485,7 +496,7 @@ jobs:
       - name: Run the suites in this shard
         env:
           SUITES: ${{ matrix.suites }}
-          STOP_ON_FAILURE: ${{ (github.event_name == 'pull_request') && '1' || '0' }}
+          STOP_ON_FAILURE: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && '1' || '0' }}
         # Flaky rule (#894, 2026-11-04): a failed shard retries once, and a pass on the retry is
         # green but flagged FLAKY. The retry runs only the suites that did not pass, and only
         # when none failed a check outright: the suites are seeded (tools/check_suite_seeds.sh),
