@@ -17,6 +17,7 @@ sources:
   - scripts/ui/OptionsSheet.gd
   - data/difficulty_dials.json
 related:
+  - security/security.md
   - architecture/api-reference.md
   - architecture/data-model.md
   - domain/features.md

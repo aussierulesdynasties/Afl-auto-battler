@@ -18,6 +18,7 @@ sources:
   - scripts/ui/match/GroundPacks.gd
   - scripts/ui/match/Oval3D.gd
 related:
+  - security/security.md
   - architecture/file-tree.md
   - architecture/data-model.md
   - architecture/external-integrations.md

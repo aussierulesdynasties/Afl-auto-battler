@@ -16,6 +16,7 @@ sources:
   - scripts/sim/Contracts.gd
   - scripts/sim/Career.gd
 related:
+  - security/security.md
   - architecture/file-tree.md
   - architecture/external-integrations.md
   - architecture/api-reference.md

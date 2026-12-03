@@ -17,6 +17,7 @@ sources:
   - tools/fault_scan/osm.py
   - .claude/hooks/install_godot.sh
 related:
+  - security/security.md
   - architecture/file-tree.md
   - architecture/data-model.md
   - architecture/api-reference.md

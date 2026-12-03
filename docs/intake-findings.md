@@ -63,6 +63,7 @@ until triaged.
 | F-051 | The Coaches.gd header lists coach status as club, free, away or out; CoachMarket also stores and reads "retired" | Low | sim | open | intake:document-features |
 | F-052 | A Youth-only challenge does not stop a new club you coach from signing out-of-contract players up to age 30 in its first season | Low | state | open | intake:document-features |
 | F-053 | The club page heads the match-day side "Best 22" while it lists 23 names and every other screen calls that side the Best 23 | Low | ui | open | intake:document-glossary |
+| F-054 | Load a backup reads a file of any size and trusts the unpacked size the file declares | Low | state/input | open | intake:document-security |
 
 ## Open questions
 
@@ -600,6 +601,16 @@ until triaged.
 - **Recommendation:** Head the club page section "Best 23" (or a heading with no number), update the style guide's word list and the club-link test with it.
 - **Surfaced in:** [domain/glossary.md](domain/glossary.md)
 - **Tests:** none yet: a testing item adds one; evidence: `grep -n "Best 22" scripts/ui/ClubPage.gd` and `grep -n "INTERCHANGE" scripts/sim/Ratings.gd`
+
+### F-054 Load a backup reads a file of any size and trusts the unpacked size the file declares
+- **Severity:** Low (state/input). Row: Low, a crash without harm; the only actor shown is someone who hands the player a crafted backup, the target is the game of whoever loads it, and nothing is stored; no adjustment
+- **Status:** open
+- **Location:** `scripts/ui/SaveFiles.gd::pick_from_device`, `scripts/state/CareerSave.gd::unpacked`, `scripts/state/CareerSave.gd::import_bytes`
+- **What:** On desktop and Android the picked file is read whole with `FileAccess.get_file_as_bytes`, with no size limit; on the Web the browser reads it whole into base64. The import gate then decodes the envelope, and `unpacked` passes the envelope's own `size` field to `decompress` as the output buffer size, with no upper bound. The gate checks the shape and the version, not either size. A crafted backup can make the game set aside as much memory as the file asks for. Suspected from reading the code; not run. Reproduction: restricted file.
+- **Impact:** Loading such a file could stall or crash the game of whoever loads it. The live save is written only after a good decode, so the career on the device is not changed, though the probe file (`<save>.import`) may be left behind if the game dies mid-decode.
+- **Recommendation:** Refuse a backup file above a fixed size before reading it, and refuse an envelope whose declared `size` is above a fixed cap (or more than a set multiple of its packed length) before calling `decompress`.
+- **Surfaced in:** [security/security.md](security/security.md)
+- **Tests:** none yet: a testing item adds one; evidence: `grep -n "get_file_as_bytes" scripts/ui/SaveFiles.gd` and `grep -n "decompress(int" scripts/state/CareerSave.gd`
 
 ## Test coverage
 
