@@ -69,6 +69,8 @@ until triaged.
 | F-057 | The tests.yml header says the plan job always runs on GitHub; while QUEUE_RUNNER is "pc" it runs on the PC's afl-plan runner | Low | ci | open | intake:document-config |
 | F-058 | The vendored debug_draw_3d addon is used by no script, loads in every editor session and sends editor-usage telemetry to a third-party host; no intake doc listed it | Low | tooling | open | intake:document-analytics |
 | F-059 | tools/run_tests.sh gave each run its own user data folder only through XDG_DATA_HOME, which Windows Godot ignores, so local Windows suite runs shared one user:// folder | Low | tooling | fixed | intake:testing-setup |
+| F-060 | In a finished career's off-season, GameState still takes recruiting calls (release, trade); only the screens keep them out of reach | Low | state | open | intake:testing-authorization |
+| F-061 | Mid-match, Load a backup and Restore still replace the career save when called directly; the lock is in the Options screen only | Low | state | open | intake:testing-authorization |
 
 ## Open questions
 
@@ -667,6 +669,26 @@ until triaged.
 - **Surfaced in:** [operations/configuration.md](operations/configuration.md)
 - **Tests:** none: test tooling, no game code to run; evidence: `bash tools/test_safety_guard.sh` (the "user data folder outside this run's folder" and "unset TEST_RUN_DATA" cases stop the run; the local case passes with the run's own folder), and the `safety_guard` line of any `tools/run_tests.sh` run
 
+### F-060 In a finished career's off-season, GameState still takes recruiting calls (release, trade); only the screens keep them out of reach
+- **Severity:** Low (state). Row: Low, a hardening gap with no exploit path shown; a single-player save on the player's own device, and no button reaches the calls; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::release_player`, `scripts/state/GameState.gd::make_trade` (also `evaluate_trade`, `offer_contract`, `offer_free_agent`, `accept_trade_offer`)
+- **What:** A career-over career should accept no list changes. The recruiting calls check the off-season but no blocking state, so once a finished career reaches its off-season, a release or a trade made through `GameState` goes through and is saved. The screens hide these controls, so the gate is screen-only ([authorization matrix, blocking states](security/authorization.md)). Confirmed by tests/run_access_matrix_tests.gd. Reproduction: restricted file.
+- **Impact:** None through the screens today. Any future path to these calls (a new button, a cheat or a debug screen) would change a finished career's list.
+- **Recommendation:** Refuse the recruiting calls in `GameState` while the career is over, the way `start_next_season` does through `_sacking_settled`.
+- **Surfaced in:** [security/authorization.md](security/authorization.md)
+- **Tests:** `tests/run_access_matrix_tests.gd::_test_blocking_rows` rows B-career-over-release-player-F-060-current and B-career-over-make-trade-F-060-current (characterization), their -intended twins (expected-fail); suite `access_matrix`
+
+### F-061 Mid-match, Load a backup and Restore still replace the career save when called directly; the lock is in the Options screen only
+- **Severity:** Low (state). Row: Low, a hardening gap with no exploit path shown; only the player can call these, and the screen disables them mid-match; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::import_career`, `scripts/state/GameState.gd::restore_saved_career`; the screen lock is `scripts/ui/OptionsSheet.gd::_saves` (`locked`)
+- **What:** While a match is pending, `autosave` refuses to write, but `import_career` and `restore_saved_career` only skip their save-first step and still replace the career save. Only the Options screen disables the buttons. Confirmed by tests/run_access_matrix_tests.gd. Reproduction: restricted file.
+- **Impact:** None through the screens today. A future path to these calls mid-match would swap the career under a running match.
+- **Recommendation:** Refuse import and restore in `GameState` while `pending_match` is set, as `autosave` does.
+- **Surfaced in:** [security/authorization.md](security/authorization.md)
+- **Tests:** `tests/run_access_matrix_tests.gd::_test_blocking_rows` rows B-mid-match-import-F-061-current and B-mid-match-restore-F-061-current (characterization), their -intended twins (expected-fail); suite `access_matrix`
+
 ## Test coverage
 
 | ID | Characterization test | Intended-behavior test |
@@ -675,3 +697,5 @@ until triaged.
 | F-049 | `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_says_two_seasons_current` | `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_count_matches_board_intended` |
 | F-052 | `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_over_24_in_first_season_current` | `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_nobody_over_24_intended` |
 | F-053 | `tests/run_characterize_features_tests.gd::_test_f053_club_page_heads_23_names_best_22_current` | `tests/run_characterize_features_tests.gd::_test_f053_club_page_heading_matches_names_intended` |
+| F-060 | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-career-over-release-player-F-060-current, B-career-over-make-trade-F-060-current) | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-career-over-release-player-F-060-intended, B-career-over-make-trade-F-060-intended) |
+| F-061 | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-mid-match-import-F-061-current, B-mid-match-restore-F-061-current) | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-mid-match-import-F-061-intended, B-mid-match-restore-F-061-intended) |
