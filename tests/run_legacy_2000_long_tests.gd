@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --path . --script tests/run_legacy_2000_tests.gd
+## godot --headless --path . --script tests/run_legacy_2000_long_tests.gd
 ## Run a headless editor import first on a fresh clone to register global classes.
 
 

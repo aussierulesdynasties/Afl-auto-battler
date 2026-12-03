@@ -3,18 +3,29 @@ extends RefCounted
 ## eternity"). A seeded career begun at Geelong in 2000 rolls season after
 ## season past 2027: Gold Coast enter in 2011 and GWS in 2012 as the sim's own
 ## expansion, every club keeps a full list, and the career is still the one
-## begun in 2000. About 28 seasons with every match played (7 took 718 s on a
-## CI runner on 2026-11-26, so about 50 minutes), so it runs nightly
-## (tools/ci_long_suites.txt). Run through tests/run_legacy_2000_long_tests.gd.
+## begun in 2000. About 28 seasons with every match played (96 minutes on a CI
+## runner in nightly 47113952258), so it runs nightly (tools/ci_long_suites.txt).
+##
+## In two halves, one after the other (director 2026-12-04: "split
+## legacy_2000_long before it times out"): part 1 (legacy_2000_long, through
+## tests/run_legacy_2000_long_tests.gd) plays 2000 to 2014 and saves the career;
+## part 2 (legacy_2000_long_2, tests/run_legacy_2000_long_2_tests.gd) loads that
+## save and plays 2014 to 2028. The save is at $LEGACY_2000_SAVE, else in user://,
+## so part 2 needs part 1 run first (the nightly's legacy_2000 jobs, or
+## tools/run_tests.sh legacy_2000_long legacy_2000_long_2).
 
 const Ran := preload("res://tests/functions_ran.gd")
 
 var failures: Array[String] = []
 var checks := 0
+## 1: 2000 to SPLIT, then save. 2: load, SPLIT to PAST.
+var part := 1
 
 const SUITE_SEED := 2000
 const CLUB := "GEE"
+const SPLIT := 2014
 const PAST := 2028
+const DEFAULT_SAVE := "user://legacy_2000_long_2014.save"
 
 
 func run() -> void:
@@ -22,7 +33,7 @@ func run() -> void:
 	checks = 0
 	_t("_test_rolls_past_2027")
 	GameState.reset()
-	print(Ran.line("Legacy 2000 long", self))
+	print(Ran.line("Legacy 2000 long" + ("" if part == 1 else " part 2"), self))
 
 
 func _t(test: String, args := []) -> Variant:
@@ -34,6 +45,11 @@ func _check(ok: bool, what: String) -> void:
 	if not ok:
 		failures.append(what)
 		push_error(what)
+
+
+static func _save_file() -> String:
+	var env := OS.get_environment("LEGACY_2000_SAVE")
+	return env if env != "" else DEFAULT_SAVE
 
 
 func _start() -> void:
@@ -109,16 +125,10 @@ func _roll_through_draft() -> bool:
 	return true
 
 
-func _test_rolls_past_2027() -> void:
-	_start()
-	_check(GameState.season_year == 2000 and GameDB.dataset_id == "2000",
-			"The career begins in 2000 (%d, set %s)" % [GameState.season_year, GameDB.dataset_id])
-	var originals := {}
-	for code in GameState.season.lists:
-		for p in GameState.season.lists[code]:
-			originals[str(p["id"])] = true
-	var sackings := []
-	while GameState.season_year < PAST:
+## Plays and rolls each season until the career reaches `to`, checking every
+## rollover. Board sackings are added to `sackings`. False if a rollover failed.
+func _roll_to(to: int, sackings: Array) -> bool:
+	while GameState.season_year < to:
 		var from := GameState.season_year
 		_to_offseason()
 		# A sacked coach is never put back in his job (director 2026-11-17: "never
@@ -129,7 +139,7 @@ func _test_rolls_past_2027() -> void:
 		_check(not GameState.is_sacked(), "The Geelong board keeps its coach after %d" % from)
 		if not _roll_through_draft():
 			_check(false, "%d rolls into %d" % [from, from + 1])
-			return
+			return false
 		var y := GameState.season_year
 		var want_clubs := 16 if y < 2011 else (17 if y == 2011 else (18 if y < 2028 else 19))  # Tasmania enters in 2028 (data/clubs.csv)
 		var short := []
@@ -142,6 +152,68 @@ func _test_rolls_past_2027() -> void:
 		_check(GameState.season.clubs.size() == want_clubs and short.is_empty(),
 				"%d: %d clubs with full lists (%d clubs; short: %s)" % [
 					y, want_clubs, GameState.season.clubs.size(), ", ".join(short)])
+	return true
+
+
+## Part 1 plays 2000 to SPLIT and saves; part 2 loads that save and plays on
+## past 2027.
+func _test_rolls_past_2027() -> void:
+	if part == 1:
+		_rolls_to_split()
+	else:
+		_rolls_on_from_split()
+
+
+## Part 1: begins the career in 2000, plays to SPLIT and saves it there, with
+## the ids of the players listed in 2000 beside it (for part 2's count).
+func _rolls_to_split() -> void:
+	_start()
+	_check(GameState.season_year == 2000 and GameDB.dataset_id == "2000",
+			"The career begins in 2000 (%d, set %s)" % [GameState.season_year, GameDB.dataset_id])
+	var originals := []
+	for code in GameState.season.lists:
+		for p in GameState.season.lists[code]:
+			originals.append(str(p["id"]))
+	var sackings := []
+	if not _roll_to(SPLIT, sackings):
+		return
+	var file := _save_file()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(file).get_base_dir())
+	var was: String = GameState.save_path
+	GameState.save_path = file
+	var saved := GameState.save_career()
+	GameState.save_path = was
+	var ids := FileAccess.open(file + ".ids.json", FileAccess.WRITE)
+	if ids != null:
+		ids.store_string(JSON.stringify({"originals": originals, "sackings": sackings}))
+		ids.close()
+	_check(saved and ids != null, "The %d career saves for part 2 (%s)" % [SPLIT, file])
+	print("Legacy 2000 long: reached %d and saved to %s; board sackings in %s"
+			% [GameState.season_year, file, str(sackings)])
+
+
+## Part 2: loads part 1's save and plays on past 2027.
+func _rolls_on_from_split() -> void:
+	var file := _save_file()
+	var was: String = GameState.save_path
+	GameState.save_path = file
+	var loaded := GameState.load_career()
+	GameState.save_path = was
+	_check(loaded and GameState.season_year == SPLIT and GameDB.dataset_id == "2000"
+			and GameState.my_club == CLUB,
+			"Part 1's %d career loads (%s: loaded %s, %d, %s, set %s)" % [
+				SPLIT, file, str(loaded), GameState.season_year, GameState.my_club, GameDB.dataset_id])
+	if not loaded:
+		return
+	var side = JSON.parse_string(FileAccess.get_file_as_string(file + ".ids.json"))
+	var originals := {}
+	var sackings := []
+	if side is Dictionary:
+		for id in side.get("originals", []):
+			originals[str(id)] = true
+		sackings = side.get("sackings", [])
+	if not _roll_to(PAST, sackings):
+		return
 	var left := 0
 	for code in GameState.season.lists:
 		for p in GameState.season.lists[code]:

@@ -34,7 +34,9 @@ jobs:
           sparse-checkout: tools   # this job reads only tools/ci_long_suites.txt
       - id: list
         run: |
-          suites=$( (grep -vE '^[[:space:]]*(#|$)' tools/ci_long_suites.txt; echo calibration) | sort -u | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          # legacy_2000_long and legacy_2000_long_2 are one career in two halves: they run one
+          # after the other in the legacy_2000 jobs below, not side by side in the matrix.
+          suites=$( (grep -vE '^[[:space:]]*(#|$)' tools/ci_long_suites.txt; echo calibration) | grep -vxE 'legacy_2000_long(_2)?' | sort -u | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
 
   long:
@@ -49,10 +51,10 @@ jobs:
     # 60 before it finished, which hid its result). It got 90, then a slow runner took
     # 75 to 90 minutes and was cut off at 90 one part short (2026-11-28 and -29, the same
     # per-part times both nights). It gets 130 like the Legacy suites.
-    # legacy_2000_long and legacy_2010_long play every match of their seasons too
-    # since #2076: 7 seasons took 718 s on 2026-11-26 after about 19 minutes of
-    # setup, so 28 seasons pass 60. They get legacy_rollover's 130.
-    timeout-minutes: ${{ (matrix.suite == 'legacy_rollover' || matrix.suite == 'legacy_2000_long' || matrix.suite == 'legacy_2010_long') && 130 || matrix.suite == 'match_visual' && 130 || 60 }}
+    # legacy_2010_long plays every match of its seasons too since #2076: 7 seasons
+    # took 718 s on 2026-11-26 after about 19 minutes of setup, so 28 seasons pass 60.
+    # It gets legacy_rollover's 130. legacy_2000_long has its own jobs (legacy_2000 below).
+    timeout-minutes: ${{ (matrix.suite == 'legacy_rollover' || matrix.suite == 'legacy_2010_long') && 130 || matrix.suite == 'match_visual' && 130 || 60 }}
     strategy:
       fail-fast: false
       # 24 long suites at once took the whole free pool (about 20 runners) for hours, and PRs
@@ -68,58 +70,85 @@ jobs:
           sparse-checkout: |   # .claude/review (5 GB of review boards) is never read by CI
             /*
             !/.claude/review/
-
-      - name: Epic/MetaHuman files (private repo, docs/EPIC_ASSETS.md)
-        uses: ./.github/actions/epic-assets
+      - uses: ./.github/actions/nightly-suite
         with:
+          suite: ${{ matrix.suite }}
+          suite-timeout: ${{ (matrix.suite == 'legacy_rollover' || matrix.suite == 'legacy_2010_long') && 7200 || matrix.suite == 'match_visual' && 7200 || 3000 }}
           token: ${{ secrets.EPIC_ASSETS_TOKEN || secrets.MERGE_TOKEN }}
-
-      - name: Cache Godot
-        id: godot-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/godot
-          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
-      - name: Download Godot ${{ env.GODOT_VERSION }}
-        if: steps.godot-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot && cd ~/godot
-          name="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
-          curl -fsSL --retry 3 -o godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${name}.zip" \
-          || curl -fsSL --retry 3 -o godot.zip \
-            "https://downloads.godotengine.org/?version=${GODOT_VERSION}&flavor=stable&slug=linux.x86_64.zip&platform=linux.64"
-          unzip -q godot.zip && rm godot.zip
-          mv "${name}" godot && chmod +x godot
-      # main's last import (.godot, saved by the Tests push gate), so each suite re-imports only
-      # what changed instead of every ground model and texture (about 11 minutes a job). Without
-      # it contracts, coach_arcs and legacy_players ran out of their 60 minutes on slow runners
-      # (2026-12-02). Restore only: tests.yml saves it. tools/ci_import_cache.py.
-      - name: Restore the Godot import
-        uses: ./.github/actions/godot-import-cache
-        with:
           godot-version: ${{ env.GODOT_VERSION }}
-      - name: Run ${{ matrix.suite }}
-        run: SUITE_TIMEOUT=${{ (matrix.suite == 'legacy_rollover' || matrix.suite == 'legacy_2000_long' || matrix.suite == 'legacy_2010_long') && 7200 || matrix.suite == 'match_visual' && 7200 || 3000 }} SUITES_ONLY=1 GODOT="$HOME/godot/godot" LOG_DIR="$RUNNER_TEMP/test-logs" tools/run_tests.sh ${{ matrix.suite }}
-      - name: Upload test logs
-        if: always()
+
+  # The 2000 Geelong career (tests/test_legacy_2000_long.gd) in two halves, one after the
+  # other (director 2026-12-04: "split legacy_2000_long before it times out"; it took 96
+  # of its 120 minutes in nightly 47113952258). Part 1 plays 2000 to 2014 and saves the
+  # career; part 2 loads that save and plays 2014 to 2028. Each keeps the 130 minutes the
+  # whole suite had.
+  legacy_2000:
+    name: long legacy_2000_long
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none   # fetch only the files checked out
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |   # .claude/review (5 GB of review boards) is never read by CI
+            /*
+            !/.claude/review/
+      - name: Where part 1 leaves the 2014 save
+        run: echo "LEGACY_2000_SAVE=$RUNNER_TEMP/legacy_2000/career_2014.save" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/nightly-suite
+        with:
+          suite: legacy_2000_long
+          suite-timeout: 7200
+          token: ${{ secrets.EPIC_ASSETS_TOKEN || secrets.MERGE_TOKEN }}
+          godot-version: ${{ env.GODOT_VERSION }}
+      - name: Keep the 2014 save for part 2
         uses: actions/upload-artifact@v4
         with:
-          name: nightly-logs-${{ matrix.suite }}
-          path: ${{ runner.temp }}/test-logs
-          if-no-files-found: ignore
+          name: legacy-2000-save
+          path: ${{ runner.temp }}/legacy_2000
+          if-no-files-found: error
+          retention-days: 3
+
+  legacy_2000_2:
+    name: long legacy_2000_long_2
+    needs: legacy_2000
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none   # fetch only the files checked out
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |   # .claude/review (5 GB of review boards) is never read by CI
+            /*
+            !/.claude/review/
+      - name: Where part 2 finds the 2014 save
+        run: echo "LEGACY_2000_SAVE=$RUNNER_TEMP/legacy_2000/career_2014.save" >> "$GITHUB_ENV"
+      - name: Part 1's 2014 save
+        uses: actions/download-artifact@v4
+        with:
+          name: legacy-2000-save
+          path: ${{ runner.temp }}/legacy_2000
+      - uses: ./.github/actions/nightly-suite
+        with:
+          suite: legacy_2000_long_2
+          suite-timeout: 7200
+          token: ${{ secrets.EPIC_ASSETS_TOKEN || secrets.MERGE_TOKEN }}
+          godot-version: ${{ env.GODOT_VERSION }}
 
   # One open issue at a time, titled "Nightly long suites failing": a red run opens it
   # or comments on it; the next green run closes it. Cancelled runs say nothing.
   report:
-    needs: long
-    if: always() && (needs.long.result == 'success' || needs.long.result == 'failure')
+    needs: [long, legacy_2000, legacy_2000_2]
+    if: always() && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     steps:
       - name: Open, update or close the failing issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RESULT: ${{ needs.long.result }}
+          RESULT: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
           EVENT: ${{ github.event_name }}
         run: |
           title="Nightly long suites failing"
