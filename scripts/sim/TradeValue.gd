@@ -333,22 +333,47 @@ static func pick_value(positions: Array, prospects: Array, phase: String, years_
 	return keep * _pick_value(positions, prospects, phase)
 
 
-## The weighted value of the picks at positions: each the average value of the prospects from three places before to one after it. Picks past the class count nothing.
+## The weighted value of the picks at positions: each the average value of the
+## prospects from three places before to one after it, and never less than any
+## later pick in the same draft by the same read - with pick 7 a club can still
+## take anyone pick 15 could (director 2026-12-03, "earlier >= later": Richmond
+## swapped pick 7 for pick 15 because its need-ordered board put low-value kids
+## around 7). Picks past the class count nothing.
 static func _pick_value(positions: Array, prospects: Array, phase: String) -> float:
+	var n := prospects.size()
+	var first := n + 1
+	for pw in positions:
+		var at := int(pw[0])
+		if at >= 1 and at <= n:
+			first = mini(first, at)
+	if first > n:
+		return 0.0
+	# Each prospect's value once, then each spot's window from the class's end
+	# back to the earliest spot asked for, keeping the best window so far.
+	var vals := PackedFloat64Array()
+	vals.resize(n)
+	for i in range(maxi(0, first - 3), n):
+		vals[i] = float(value(prospects[i], {"phase": phase})["total"])
+	var best := PackedFloat64Array()
+	best.resize(n + 1)
+	var run := 0.0
+	for at in range(n, first - 1, -1):
+		var lo := maxi(0, at - 3)
+		var hi := mini(n - 1, at + 1)
+		var sum := 0.0
+		for i in range(lo, hi + 1):
+			sum += vals[i]
+		run = maxf(run, sum / float(hi - lo + 1))
+		best[at] = run
 	var total := 0.0
 	var weight := 0.0
 	for pw in positions:
 		var at := int(pw[0])
 		var w := float(pw[1])
 		weight += w
-		if at < 1 or at > prospects.size():
+		if at < 1 or at > n:
 			continue
-		var lo := maxi(0, at - 3)
-		var hi := mini(prospects.size() - 1, at + 1)
-		var sum := 0.0
-		for i in range(lo, hi + 1):
-			sum += float(value(prospects[i], {"phase": phase})["total"])
-		total += w * sum / float(hi - lo + 1)
+		total += w * best[at]
 	return total / maxf(weight, 0.0001)
 
 
