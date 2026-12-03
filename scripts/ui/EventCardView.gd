@@ -9,6 +9,8 @@ extends RefCounted
 ## not a box inside a box.
 
 
+## The card for the week's event at index: its heading, its words and its choices (bare: no panel
+## round it).
 static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callable, names := {}, bare := false) -> Control:
 	var e: Dictionary = GameState.week_events[index]
 	var card: Control = UiKit.vbox(0) if bare else UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
@@ -324,6 +326,7 @@ static func _fit_chips(chips: Array) -> void:
 const CHIP_H := 44.0
 ## A chip icon's size against SECONDARY text, and its line.
 const CHIP_ICON := 21
+## The width of a chip icon's line.
 const CHIP_STROKE := 2.3
 
 

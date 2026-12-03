@@ -13,7 +13,9 @@ extends RefCounted
 ##   no senior game this season. It never changes a match.
 ## A rival's numbers are his club's business: callers show none for them.
 
+## The three condition readings, in the order shown.
 const KEYS := ["fatigue", "morale", "form"]
+## Each reading's name on screen.
 const WORDS := {"fatigue": "Fatigue", "morale": "Morale", "form": "Form"}
 ## The rating a game that fills the form bar. Ratings are not out of 100:
 ## a midfielder in good touch averages 120-160, so the bar fills at 200.
@@ -22,10 +24,12 @@ const FORM_FULL := 200.0
 const MID := Color(0.80, 0.76, 0.55)
 
 
+## His fatigue reading: his workload, rounded.
 static func fatigue(p: Dictionary) -> int:
 	return int(round(Workload.value(p)))
 
 
+## His morale reading (ClubLife.morale).
 static func morale(p: Dictionary) -> int:
 	return ClubLife.morale(p)
 
@@ -51,6 +55,7 @@ static func form(id: String, form_log: Dictionary, reserves_log: Dictionary) -> 
 	return {"value": -1, "season": -1, "games": 0, "where": ""}
 
 
+## The rounded average of xs; -1 when it is empty.
 static func _mean(xs: Array) -> int:
 	if xs.is_empty():
 		return -1
@@ -83,6 +88,8 @@ static func read(p: Dictionary, form_log: Dictionary, reserves_log: Dictionary) 
 	}
 
 
+## The words under his form: his rating a game over his last games (in the twos when there),
+## or "No game this season".
 static func _form_word(fm: Dictionary) -> String:
 	if int(fm["value"]) < 0:
 		return "No game this season"

@@ -33,6 +33,7 @@ const STATS := {
 ## [heading, [stat keys]] in the order they read.
 const GROUPS := Attributes.GROUPS
 
+## The guide's general topics: [heading, text], in the order they read.
 const TOPICS := [
 	["Overall (OVR)", "A player's rating, mostly from the stats his position relies on. Clubs value players by it at the draft and the trade table."],
 	["Potential (POT)", "Where we expect him to peak. It is not a limit. His growth slows as he nears it."],
@@ -52,10 +53,12 @@ static func topic_text(t: Array) -> String:
 	return str(t[1])
 
 
+## The stat's one-line description; empty when it has none.
 static func short(key: String) -> String:
 	return str((STATS.get(key, [""]) as Array)[0])
 
 
+## The stat's label (Attributes.label).
 static func _label_for(key: String) -> String:
 	return Attributes.label(key)
 
@@ -121,6 +124,8 @@ static func back(overlay: Control) -> bool:
 	return true
 
 
+## Shows guide page id in overlay (a stat group's stats with their lines, or a topic), under an
+## All topics button back to the grid.
 static func open_page(overlay: Control, id: String) -> void:
 	var v: VBoxContainer = overlay.get_meta("body")
 	_clear(v)
@@ -150,6 +155,7 @@ static func open_page(overlay: Control, id: String) -> void:
 		page.add_child(_para(topic_text(t), 14, UiKit.TEXT))
 
 
+## Shows the guide's grid of groups and topics in overlay.
 static func _show_grid(overlay: Control) -> void:
 	var v: VBoxContainer = overlay.get_meta("body")
 	_clear(v)
@@ -207,12 +213,14 @@ static func _ink() -> Color:
 	return UiKit.club_name_colour(UiKit.club_ink(code))
 
 
+## Removes and frees every child of v.
 static func _clear(v: Node) -> void:
 	for c in v.get_children():
 		v.remove_child(c)
 		c.queue_free()
 
 
+## A word-wrapped label of text in this size and colour.
 static func _para(text: String, size: int, colour: Color) -> Label:
 	var l := UiKit.lbl(text, size, colour)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

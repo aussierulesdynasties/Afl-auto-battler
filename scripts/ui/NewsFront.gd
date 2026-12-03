@@ -10,6 +10,7 @@ extends RefCounted
 ## The items are the plain {year, when, kind, text} lines the game already keeps,
 ## so older saves read the same.
 
+## The most secondary stories beside the lead.
 const SECONDARY_MAX := 3
 ## A story needs this much weight to be a secondary headline; the rest are briefs.
 const SECONDARY_MIN := 40
@@ -18,17 +19,26 @@ const HAUL_WEIGHT := 52
 ## How many rounds back front() looks to know last round's lead.
 const LEAD_MEMORY := 6
 
+## The first goals brief's key.
 const _FIRST_GOAL := "first_goals"
+## The milestones brief's key.
 const _MILESTONE := "milestones"
+## The injuries brief's key.
 const _INJURY := "injuries"
+## The tribunal and MRO brief's key.
 const _MRO := "mro"
+## Your club's brief's key.
 const _YOURS := "yours"
+## The around the league brief's key.
 const _AROUND := "around"
+## The briefs in the order they show.
 const BRIEF_ORDER := [_FIRST_GOAL, _INJURY, _MRO, _MILESTONE, _YOURS, _AROUND]
+## Each brief's title by key.
 const BRIEF_TITLE := {
 	_FIRST_GOAL: "First AFL goals", _INJURY: "Injuries", _MRO: "Tribunal and MRO",
 	_MILESTONE: "Milestones", _YOURS: "Your club", _AROUND: "Around the league",
 }
+## The numbers 0 to 10 in words.
 const WORDS := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
 static var _rx := {}
@@ -40,6 +50,7 @@ static var _names := {}
 # ---------------------------------------------------------------------------
 # Reading an item
 # ---------------------------------------------------------------------------
+## The compiled regex for key, compiled once from pattern.
 static func _re(key: String, pattern: String) -> RegEx:
 	if not _rx.has(key):
 		var r := RegEx.new()
@@ -57,10 +68,12 @@ static func code_of(club_name: String) -> String:
 	return str(_codes.get(club_name, ""))
 
 
+## n in words up to ten, else as digits.
 static func _word(n: int) -> String:
 	return WORDS[n] if n >= 0 and n < WORDS.size() else str(n)
 
 
+## s with its first letter capitalised.
 static func _cap(s: String) -> String:
 	return s.substr(0, 1).to_upper() + s.substr(1)
 
@@ -211,6 +224,7 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 	return s
 
 
+## Marks a story about your club as yours and raises its weight by 8.
 static func _mine(s: Dictionary, my_club: String) -> Dictionary:
 	if my_club != "" and str(s["club"]) == my_club:
 		s["mine"] = true
@@ -312,6 +326,7 @@ static func build(items: Array, my_club := "", prev_lead := {}) -> Dictionary:
 	return page
 
 
+## True when the story has the same headline or family as the previous lead.
 static func _repeats_lead(st: Dictionary, prev: Dictionary) -> bool:
 	if str(st["headline"]) == str(prev.get("headline", "")):
 		return true
@@ -350,6 +365,7 @@ static func _ink(code: String, surface := UiKit.AUTO_COLOUR) -> Color:
 	return UiKit.club_ink(code, surface) if code != "" else UiKit.TEXT
 
 
+## The story's headline label, in its club's ink, or with names coloured when it has no one subject.
 static func _headline(st: Dictionary, fs: int, surface := UiKit.AUTO_COLOUR) -> Control:
 	var l: Control
 	if str(st["name"]) == "" and str(st["club"]) == "":
@@ -360,6 +376,7 @@ static func _headline(st: Dictionary, fs: int, surface := UiKit.AUTO_COLOUR) -> 
 	return l
 
 
+## The small "Your club" tag.
 static func _yours_tag() -> Label:
 	var t := UiKit.lbl("Your club", UiKit.FINE, UiKit.EMPH, true)
 	t.name = "YoursTag"
@@ -389,6 +406,7 @@ static func _story_block(st: Dictionary, big: bool, short := false) -> Control:
 	return UiKit.club_section_body(str(st["club"]), v, UiKit.club_ink(str(st["club"])))
 
 
+## A brief: its title, a rule and its rows (first goals in columns, three across when wide).
 static func _brief_block(b: Dictionary, wide: bool) -> Control:
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "Brief_" + str(b["key"])
@@ -411,6 +429,8 @@ static func _brief_block(b: Dictionary, wide: bool) -> Control:
 	return v
 
 
+## A brief's row: for a first goal the club's guernsey, the name and club; otherwise the story's
+## line.
 static func _brief_row(st: Dictionary, key: String) -> Control:
 	var club := str(st["club"])
 	if key == _FIRST_GOAL and club != "":
@@ -515,10 +535,12 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 				body.add_child(_earlier_line(st))
 
 
+## The items before the latest round's.
 static func older_items(items: Array) -> Array:
 	return items.slice(latest_round(items).size())
 
 
+## An earlier story's line, in its club's ink when it names a player.
 static func _earlier_line(st: Dictionary) -> Control:
 	var row := UiKit.vbox(0)
 	row.name = "EarlierLine"
@@ -531,6 +553,7 @@ static func _earlier_line(st: Dictionary) -> Control:
 	return row
 
 
+## A story card's background: tinted by the club's ink, or the panel colour for no club.
 static func _wash(club: String) -> Color:
 	if club == "":
 		return UiKit.PANEL
@@ -579,6 +602,7 @@ static func mini(items: Array, my_club: String, on_open: Callable, names := {}, 
 	return card
 
 
+## Makes n and every control under it ignore the mouse.
 static func _ignore_mouse(n: Node) -> void:
 	if n is Control:
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE

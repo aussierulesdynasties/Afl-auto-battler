@@ -8,6 +8,7 @@ extends RefCounted
 ## 2026-11-07), and Team selection's week column beside the oval on a wide screen.
 ## The report and the synergy guide open over `host`.
 
+## The control the report and the synergy guide open over.
 var host: Control
 ## A synergy completed from the guide changed the side: (note, side before).
 var side_changed := Callable()
@@ -15,11 +16,15 @@ var side_changed := Callable()
 ## need to live here. put the unselected players there"): no round heading,
 ## report or line against line; they stay on the match preview.
 var with_report := true
+## The open report or synergy guide.
 var _overlay: Control          # the report or the synergy guide, open over host
+## The names to colour, built by _names.
 var _name_index := {}
+## The club, opponent and list size _name_index was built for.
 var _name_key := ""
 
 
+## A preview over on; changed is called when the synergy guide changes the side.
 func _init(on: Control, changed := Callable()) -> void:
 	host = on
 	side_changed = changed
@@ -196,6 +201,7 @@ func _gap() -> int:
 	return 10 if _roomy() else GAP
 
 
+## True on a wide or tall screen (ScreenLayout.roomy).
 func _roomy() -> bool:
 	return ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host))
 ## Near-white for the facts a coach reads closely (TEXT is the full white).
@@ -604,6 +610,7 @@ func _strength_line() -> Control:
 
 
 
+## A word-wrapped label of text with players' names in their clubs' colours.
 func para(text: String, size: int, colour: Color) -> Control:
 	var l := NameInk.label(text, _names(), size, colour)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

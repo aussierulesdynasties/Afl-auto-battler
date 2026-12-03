@@ -7,6 +7,7 @@ extends RefCounted
 ## Between revision points the plans stay on view, locked, with when the next
 ## chance comes. Nothing is recommended: every plan says what it costs.
 
+## From this screen width the sheet is wide.
 const WIDE := 760.0
 
 
@@ -54,6 +55,7 @@ static func line(host: Control, on_close: Callable = Callable()) -> Control:
 	return b
 
 
+## Opens the season plan sheet over host and returns its overlay; on_close runs when it shuts.
 static func open(host: Control, on_close: Callable = Callable()) -> Control:
 	var wide := UiKit.view_width(host) >= WIDE
 	var box := UiKit.modal_box(host, 760.0 if wide else 560.0, 0.0)
@@ -73,6 +75,7 @@ static func open(host: Control, on_close: Callable = Callable()) -> Control:
 	return overlay
 
 
+## A plain outlined button.
 static func _secondary(text: String, fs: int) -> Button:
 	var b := UiKit.btn(text, fs)
 	var sb := UiKit.style(Color.TRANSPARENT, UiKit.GAP, UiKit.RADIUS, UiKit.MUTED)
@@ -82,6 +85,8 @@ static func _secondary(text: String, fs: int) -> Button:
 	return b
 
 
+## Fills the sheet from state (the draft plan and whether it is wide): the plans, when they can
+## next change, and the buttons.
 static func _build(host: Control, box: Dictionary, state: Dictionary, done: Callable) -> void:
 	var body: VBoxContainer = box["body"]
 	var footer: VBoxContainer = box["footer"]

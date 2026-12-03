@@ -12,6 +12,7 @@ extends RefCounted
 ## A long press anywhere (WordPress.gd) finds the word under the finger, or the
 ## words in that line, and opens one sheet. Look-up only; no effect on the game.
 
+## The word sheet's node name.
 const SHEET_NAME := "WordRule"
 
 static var _cache := {}
@@ -111,6 +112,7 @@ static func word_at(text: String, at: int) -> String:
 	return ""
 
 
+## True for a letter or a digit.
 static func _letter(ch: String) -> bool:
 	return ch.to_lower() != ch.to_upper() or ch.is_valid_int()
 

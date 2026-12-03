@@ -4,28 +4,42 @@ extends Control
 ## club is chosen next, at the start of the draft, where each club's first
 ## pick is shown. The setup changes nothing until the career starts.
 
+## The faint oval behind the menu.
 var _pitch: PitchView
+## The menu's scrolling column.
 var _content: VBoxContainer
 ## The setup's "Choose your club" button lives under the scrolling choices, so it
 ## stays in thumb reach however many choices the setup has.
 var _footer: VBoxContainer
+## The step shown: "home", "year" or "setup".
 var _mode := "home"                 # "home" | "year" | "setup"
+## The How to play panel while it is open.
 var _help_panel: PanelContainer
+## The open confirm, warning or patch notes sheet.
 var _confirm_overlay: Control
+## The stat guide while it is open.
 var _guide_overlay: Control
+## The settings sheet while it is open.
 var _settings_overlay: Control
+## The line that says why a save could not be loaded or restored.
 var _load_error: Label
 ## "Last good save restored.", under Continue until the menu is left.
 var _restore_note := ""
+## The title logo.
 var _logo: TextureRect
 ## The setup's choices, applied only when the career starts.
 var _pick_board := "fair"
+## The rival recruiting dial picked.
 var _pick_rivals := "shrewd"
+## True when tutorials are picked on.
 var _pick_tutorials := true
+## True when the league's controversies are picked on.
 var _pick_controversies := true
+## True when the supplements saga is picked on.
 var _pick_supplements := true
 ## Canberra joins (in 2030).
 var _pick_canberra := false
+## The setup's Canberra question.
 var _canberra_row: VBoxContainer
 ## The coach has read and confirmed the warning for a start that plays years
 ## without him (the Tasmania 2028 and Canberra 2030 starts).
@@ -33,18 +47,26 @@ var _sim_ahead_ok := false
 ## Your Club Forge club's row, and the line that replaces it when the start
 ## cannot take a created club (real 2027 lists, Rebuild).
 var _forged_row: VBoxContainer
+## True when the window is under 900 px tall, so the setup's rows sit closer.
 var _setup_tight := false
 ## How the next career starts (ARD-M5-016): "redraft" or "real" (the real lists).
 var _pick_start := "redraft"
 ## A challenge start (row 114, Challenge.gd): "none", "youth", "rebuild" or
 ## "goal"; the goal itself starts unpicked (no recommended goal).
 var _pick_challenge := "none"
+## The goal picked for a goal challenge, "" until one is.
 var _pick_goal := ""
+## The setup's start question (real lists or a redraft).
 var _start_row: VBoxContainer
+## The setup's challenge question.
 var _challenge_row: VBoxContainer
+## The setup's goal question.
 var _goal_row: VBoxContainer
+## The setup's start button.
 var _start_btn: Button
+## True when your Club Forge player comes into the career.
 var _pick_prospect := false
+## True when your Club Forge club comes into the career.
 var _pick_club := false
 ## The season the career starts in (Datasets id; TODO row 142 L2): picked on the
 ## year step, which shows only when this build can start more than one.
@@ -58,7 +80,9 @@ var _storage_line := ""
 ## The title art is GameLogo (the one place the logo file is named).
 ## The logo's widest and tallest on screen, and its share of a short window.
 const LOGO_MAX_W := 560.0
+## The logo's greatest share of the window's height.
 const LOGO_MAX_H_SHARE := 0.26
+## The line under the logo.
 const TAGLINE := "Build your dynasty."
 ## The promise, printed once on the menu (P-70). tools/check_android_permissions.py
 ## fails CI if the Android export ever asks for more than vibrate.
@@ -66,6 +90,7 @@ const OFFLINE_PROMISE := "Plays offline. No ads, no account."
 ## Where the career is kept, true on every platform: a browser build keeps it in the
 ## browser, the app and the desktop game on this device (it said "your phone" on all).
 const KEPT_ON_DEVICE := "Your career stays on this device."
+## Where the career is kept, on the web build.
 const KEPT_IN_BROWSER := "Your career stays in this browser."
 
 
@@ -103,11 +128,14 @@ func _fit_logo() -> void:
 	_logo.custom_minimum_size = Vector2(0, roundf(h))
 
 
+## Fits the logo again on a resize.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_fit_logo()
 
 
+## Builds the menu over a faint oval, loads the saved setup choices, shows the patch notes once,
+## asks the browser to keep the save where needed and starts loading the hub in the background.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	# The game boots onto this scene directly, not through the Router: put the
@@ -175,6 +203,7 @@ func _wait_for_storage_answer() -> void:
 			return
 
 
+## Remembers the browser's answer; on a first refusal shows its line on the menu.
 func _on_storage_answer(got: String) -> void:
 	GameState.set_setting(WebStorage.ASKED_KEY, true)
 	if not WebStorage.notice_due(got, bool(GameState.get_setting(WebStorage.SHOWN_KEY, false))):
@@ -185,6 +214,7 @@ func _on_storage_answer(got: String) -> void:
 		_render()
 
 
+## Shows the current step and fits the help panel.
 func _render() -> void:
 	UiKit.clear(_footer)
 	if _mode == "year":
@@ -205,6 +235,8 @@ func _column_width(cap: float) -> float:
 # ---------------------------------------------------------------------------
 # Home
 # ---------------------------------------------------------------------------
+## The menu: the logo and tagline, Continue with the career's line, New career, Club Forge, the
+## quiet links, the offline promise and the version line.
 func _show_home() -> void:
 	_mode = "home"
 	UiKit.clear(_content)
@@ -340,6 +372,7 @@ func _quiet_btn(text: String, node_name: String, cb := Callable(), fs := UiKit.B
 	return b
 
 
+## A saved career's club, year and stage, in one line.
 func _meta_line(meta: Dictionary) -> String:
 	var club := str(meta.get("club", ""))
 	var bits: PackedStringArray = []
@@ -352,6 +385,7 @@ func _meta_line(meta: Dictionary) -> String:
 	return "  ·  ".join(bits)
 
 
+## Loads the saved career behind the loading cover and opens its screen, or shows why it failed.
 func _on_continue() -> void:
 	# Loading a career takes seconds on a phone: the cover and its line go up
 	# first, and the screen change joins the same cover. Nothing here awaits
@@ -365,12 +399,14 @@ func _on_continue() -> void:
 			_show_load_error())
 
 
+## Shows why the saved career cannot be loaded.
 func _show_load_error() -> void:
 	var why := GameState.saved_career_problem()
 	_load_error.text = why if why != "" else GameState.SAVE_UNREADABLE
 	_load_error.visible = true
 
 
+## Resets the setup's choices and opens the year step, or the setup when there is one start.
 func _on_new_career() -> void:
 	_pick_board = GameState.new_career_dial(DifficultyDials.BOARD)
 	_pick_rivals = GameState.new_career_dial(DifficultyDials.RIVALS)
@@ -411,6 +447,7 @@ const YEAR_WORDS := {
 ## yours); 2030 is Canberra's entry (2027 to 2029 play without you, then any
 ## of the 20 clubs).
 const FUTURE_STARTS := {"2028": "TAS", "2030": "CANB"}
+## Each new club's start: its heading and line.
 const FUTURE_WORDS := {
 	"2028": ["Tasmania join", "19 clubs. 2027 plays out without you, then you build Tasmania's first list."],
 	"2030": ["Canberra join", "20 clubs. 2027 to 2029 play out without you, then any club can be yours, Canberra included."],
@@ -469,6 +506,7 @@ func _first_season() -> int:
 	return _pick_future if _pick_future > 0 else int(Datasets.get_set(_pick_dataset).get("start_year", 2027))
 
 
+## The year step: each start as a card, two across on a wide screen.
 func _show_year_step() -> void:
 	_mode = "year"
 	UiKit.clear(_content)
@@ -566,6 +604,7 @@ func _year_button(id: String, tall := false) -> Button:
 	return b
 
 
+## Takes a start and opens the setup, setting the lists, challenge and Canberra to suit it.
 func _on_pick_year(id: String) -> void:
 	_sim_ahead_ok = false
 	if FUTURE_STARTS.has(id):
@@ -620,6 +659,8 @@ func _back_from_setup() -> void:
 ## more below, so the block sits just above the middle of the screen.
 const SETUP_BELOW := 1.3
 
+## The setup: the start, challenge and goal, both dials, the switches, Canberra, the Club Forge
+## rows, and the start button under them.
 func _show_setup() -> void:
 	_mode = "setup"
 	UiKit.clear(_content)
@@ -789,6 +830,7 @@ func _on_pick_start(k: String) -> void:
 	_refresh_start()
 
 
+## Takes a challenge: Rebuild forces the real lists, and the goal row shows for a goal challenge.
 func _on_pick_challenge(k: String) -> void:
 	_pick_challenge = k
 	_sim_ahead_ok = false
@@ -1018,11 +1060,14 @@ func _dial_choice(dial: String, prefix: String, current: String, on_pick: Callab
 	return v
 
 
+## Back to the menu.
 func _close_setup() -> void:
 	_mode = "home"
 	_render()
 
 
+## Starts the career: first the warning for a start that plays years without you, then the confirm
+## when a career already exists.
 func _on_start() -> void:
 	# A new club's start: the warning that years play out without you first,
 	# if the coach has not confirmed it for this setup.
@@ -1035,6 +1080,8 @@ func _on_start() -> void:
 	_start_new_career()
 
 
+## Saves the setup's choices, resets the game for the start picked, brings in the Club Forge
+## creations and opens the draft, or first plays the years a new club's start runs without you.
 func _start_new_career() -> void:
 	GameState.set_new_career_dial(DifficultyDials.BOARD, _pick_board)
 	GameState.set_new_career_dial(DifficultyDials.RIVALS, _pick_rivals)
@@ -1197,6 +1244,7 @@ func _play_until_club(code: String) -> void:
 		Router.go("draft"))
 
 
+## Asks before a new career replaces the current or saved one.
 func _confirm_new_career() -> void:
 	var box := UiKit.modal_box(self, 460.0, 260.0)
 	_confirm_overlay = box["overlay"]
@@ -1225,9 +1273,13 @@ func _confirm_new_career() -> void:
 # ---------------------------------------------------------------------------
 # Restore last good save, and the patch notes (row T7.R84)
 # ---------------------------------------------------------------------------
+## The restore link's words.
 const RESTORE_LAST_GOOD := "Restore last good save"
+## The line when the earlier save cannot be read.
 const RESTORE_UNREADABLE := "The save before your last one could not be read.\nYour career is unchanged."
+## The line under Continue after a restore.
 const RESTORED := "Last good save restored."
+## The patch notes sheet's title.
 const PATCH_NOTES_TITLE := "What's new"
 
 
@@ -1289,6 +1341,7 @@ func _patch_notes_once() -> void:
 		_show_patch_notes()
 
 
+## Shows this build's patch notes.
 func _show_patch_notes() -> void:
 	_close_confirm()
 	var box := UiKit.modal_box(self, 460.0)
@@ -1313,6 +1366,7 @@ func _show_patch_notes() -> void:
 	box["footer"].add_child(close)
 
 
+## Closes the open confirm or notes sheet.
 func _close_confirm() -> void:
 	if is_instance_valid(_confirm_overlay):
 		_confirm_overlay.queue_free()
@@ -1328,12 +1382,14 @@ func _show_settings() -> void:
 	_settings_overlay = OptionsSheet.open(self, false, true)
 
 
+## Closes the settings sheet.
 func _close_settings() -> void:
 	if is_instance_valid(_settings_overlay):
 		_settings_overlay.queue_free()
 	_settings_overlay = null
 
 
+## Centres the help panel in the window.
 func _layout() -> void:
 	if is_instance_valid(_help_panel):
 		var viewport_size := get_viewport().get_visible_rect().size
@@ -1373,6 +1429,7 @@ func handle_back() -> bool:
 	return false
 
 
+## Opens How to play over a dark cover, with a way to the stat guide.
 func _show_help() -> void:
 	var overlay := ColorRect.new()
 	overlay.color = Color(0, 0, 0, 0.8)

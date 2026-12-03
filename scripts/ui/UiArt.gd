@@ -12,6 +12,7 @@ extends RefCounted
 static var dir := "res://assets/ui/models"
 
 
+## The picture for id from dir; null when there is none.
 static func texture(id: String) -> Texture2D:
 	var path := "%s/%s.png" % [dir, id]
 	if not ResourceLoader.exists(path):

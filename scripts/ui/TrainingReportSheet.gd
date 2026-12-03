@@ -8,6 +8,7 @@ extends RefCounted
 ## (director, 2026-11-12: "i cant find the button to retrain them"). Facts
 ## only: nothing here says what to do.
 
+## From this screen width the sheet is wide.
 const WIDE := 760.0
 
 
@@ -39,6 +40,7 @@ static func close_top(host: Node) -> bool:
 	return false
 
 
+## Opens the current training report over host and returns its overlay; null when there is none.
 static func open(host: Control, on_retrain: Callable) -> Control:
 	var r := TrainingReport.current(GameState)
 	if r.is_empty():
@@ -117,6 +119,7 @@ static func open(host: Control, on_retrain: Callable) -> Control:
 	return overlay
 
 
+## A flat left-aligned button with a player's name that runs tap.
 static func _name_button(host: Control, id: String, text: String, tap: Callable) -> Button:
 	var b := UiKit.text_action(text, UiKit.NAME)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -131,6 +134,7 @@ static func _name_button(host: Control, id: String, text: String, tap: Callable)
 	return b
 
 
+## A player's row on the report: his name (and overall change) opening his profile, and his rating changes.
 static func _player_row(host: Control, body: VBoxContainer, e: Dictionary, rose: bool) -> void:
 	var p := GameState.list_player(str(e["id"]))
 	if p.is_empty():
@@ -154,6 +158,7 @@ static func _player_row(host: Control, body: VBoxContainer, e: Dictionary, rose:
 		v.add_child(l)
 
 
+## A row offering a player a new position: his name, then one Learn button per job, which runs on_retrain.
 static func _retrain_row(host: Control, body: VBoxContainer, e: Dictionary, on_retrain: Callable, overlay: Control) -> void:
 	var p := GameState.list_player(str(e["id"]))
 	if p.is_empty():

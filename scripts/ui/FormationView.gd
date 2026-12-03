@@ -9,7 +9,9 @@ extends Control
 ## there (Roles.mark_wings), not the next two by rating. Tap a guernsey for
 ## the rating.
 
+## The oval's width over its height.
 const ASPECT := 1.28
+## The oval's half length in metres, for scaling the goal square and centre circle.
 const GOAL_LINE_M := 85.0
 
 ## Assignment order is rating order. Draw positions are the `at` coordinates.
@@ -33,25 +35,35 @@ const SLOTS := [
 	{"key": "FPR", "role": "FWD", "abbr": "FP", "title": "Forward pocket", "at": Vector2(0.62, 0.36)},
 	{"key": "FF", "role": "FWD", "abbr": "FF", "title": "Full forward", "at": Vector2(0.80, 0.00)},
 ]
+## Each line's slot keys in fill order, best player first.
 const ASSIGN := {
 	"DEF": ["FB", "HBFL", "HBFR", "BPL", "BPR", "CB"],
 	"MID": ["C", "WL", "WR", "IL", "IR"],
 	"FWD": ["FF", "HFFL", "HFFR", "FPL", "FPR", "HFF"],
 	"RUCK": ["RUCK"],
 }
+## The attributes a callout shows for each role.
 const CALLOUT_ATTRS := Attributes.CALLOUTS
 
+## The players on the ground.
 var _ground: Array = []
+## The interchange.
 var _bench: Array = []
+## The club whose colours the guernseys wear.
 var _club := ""
+## Each player with his slot, or on the bench.
 var _placed: Array = []
+## The index of the player whose callout shows (-1: none).
 var _selected := -1
 ## false: numbers only (a short PC window, where names can't be read).
 var names_shown := true
+## The callout panel.
 var _callout: PanelContainer
+## The callout's column.
 var _callout_box: VBoxContainer
 
 
+## Passes touches on, sets the least size and makes the callout.
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	custom_minimum_size = Vector2(180, 160)
@@ -71,6 +83,8 @@ func setup(ground: Array, bench: Array, club: String, chosen := false) -> void:
 	queue_redraw()
 
 
+## Places the players: each line to its slots (an auto-picked side sorted by rating, key posts
+## first; a chosen side in the coach's order), extras into any free slot, then the bench.
 func _assign(ground: Array, bench: Array, chosen := false) -> Array:
 	var by_key := {}
 	for slot in SLOTS:
@@ -163,6 +177,7 @@ static func _midfield_order(mids: Array, chosen := false) -> Array:
 	return out
 
 
+## Makes the hidden callout panel, once.
 func _ensure_callout() -> void:
 	if _callout != null:
 		return
@@ -175,6 +190,7 @@ func _ensure_callout() -> void:
 	_callout.add_child(_callout_box)
 
 
+## Hides the callout and clears the selection.
 func _hide_callout() -> void:
 	_selected = -1
 	if _callout != null:
@@ -182,6 +198,8 @@ func _hide_callout() -> void:
 	queue_redraw()
 
 
+## Shows the player's callout: number and name, his duty, rating and banked development, and his
+## role's attributes.
 func _show_callout(index: int) -> void:
 	_ensure_callout()
 	if index < 0 or index >= _placed.size():
@@ -210,6 +228,7 @@ func _show_callout(index: int) -> void:
 	queue_redraw()
 
 
+## Places the callout beside the selected guernsey, inside the view.
 func _place_callout() -> void:
 	if _callout == null or _selected < 0:
 		return
@@ -226,6 +245,8 @@ func _place_callout() -> void:
 	_callout.size = Vector2(w, 0)
 
 
+## A left press on a guernsey toggles its callout, elsewhere hides it; the press goes on to the
+## page's scroll.
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
@@ -242,6 +263,7 @@ func _gui_input(event: InputEvent) -> void:
 		# starts on the pitch still scrolls.
 
 
+## The index of the guernsey nearest pos within reach, or -1.
 func _hit_index(pos: Vector2) -> int:
 	var geo := _geometry()
 	var tokens: Array = geo["tokens"]
@@ -257,12 +279,15 @@ func _hit_index(pos: Vector2) -> int:
 	return best
 
 
+## On a resize places the callout again and redraws.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_place_callout()
 		queue_redraw()
 
 
+## The layout: the oval's rect, centre and radii, the bench's rect, each token's place and whether
+## names fit.
 func _geometry() -> Dictionary:
 	var margin := 6.0
 	var bench_h := clampf(size.y * 0.20, 54.0, 84.0)
@@ -309,6 +334,8 @@ func _geometry() -> Dictionary:
 	}
 
 
+## Draws the oval and its markings, the bench, each guernsey with its number and name, and the
+## selected ring.
 func _draw() -> void:
 	var geo := _geometry()
 	var rect: Rect2 = geo["rect"]
@@ -409,6 +436,7 @@ func name_rects() -> Array:
 	return out
 
 
+## Draws text outlined at pos, centred when asked.
 func _draw_label(text: String, pos: Vector2, fs: int, col: Color, align: HorizontalAlignment) -> void:
 	if text == "":
 		return
@@ -421,19 +449,23 @@ func _draw_label(text: String, pos: Vector2, fs: int, col: Color, align: Horizon
 	draw_string(UiKit.BOLD, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
+## The player's surname.
 func _short_name(p: Dictionary) -> String:
 	return GameDB.player_surname(p)
 
 
+## The player's display name.
 func _full_name(p: Dictionary) -> String:
 	return GameDB.player_display_name(p)
 
 
+## Near black on a light background, else white.
 func _readable_on(bg: Color) -> Color:
 	var lum := 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b
 	return Color(0.08, 0.08, 0.1) if lum > 0.55 else Color(1, 1, 1)
 
 
+## n + 1 points around the ellipse.
 func _ellipse_points(c: Vector2, a: float, b: float, n: int) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(n + 1):
@@ -442,6 +474,7 @@ func _ellipse_points(c: Vector2, a: float, b: float, n: int) -> PackedVector2Arr
 	return pts
 
 
+## The part of the ellipse between x0 and x1, as a polygon.
 func _stripe(c: Vector2, a: float, b: float, x0: float, x1: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var steps := 8
@@ -458,6 +491,7 @@ func _stripe(c: Vector2, a: float, b: float, x0: float, x1: float) -> PackedVect
 	return pts
 
 
+## The start and end angles of the arc of radius r about goal that lies inside the oval.
 func _arc_span(c: Vector2, a: float, b: float, goal: Vector2, r: float) -> Vector2:
 	var base := atan2(c.y - goal.y, c.x - goal.x)
 	var lo := base - PI * 0.5
@@ -478,6 +512,7 @@ func _arc_span(c: Vector2, a: float, b: float, goal: Vector2, r: float) -> Vecto
 	return Vector2(a0, a1)
 
 
+## True when p is inside the ellipse.
 func _inside_oval(c: Vector2, a: float, b: float, p: Vector2) -> bool:
 	var dx := (p.x - c.x) / a
 	var dy := (p.y - c.y) / b
