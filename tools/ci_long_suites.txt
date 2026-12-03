@@ -33,3 +33,12 @@ league_balance
 # of its 3000 and matchday 3057 on a slow runner (nightly 44291619971).
 story_culture
 matchday_breaks
+# One era campaign each, which a split cannot shorten (the datasets start only at 1990, 2000,
+# 2010, 2020 and 2026): era_money 297 s, era_rules 271 s on PR run 46923836898. Moved to
+# nightly (director 2026-12-03, "Move both to nightly").
+era_money
+era_rules
+# Expansion part 1 is one career played 2027 -> 2030 (about 230 s of its 252 s on PR run
+# 46923836898), which a split cannot shorten (director 2026-12-03, "Move it to nightly").
+# expansion_2 and expansion_3 stay on pull requests.
+expansion
