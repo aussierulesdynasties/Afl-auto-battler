@@ -63,7 +63,10 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `draft` | The League Draft model: cap, snake order, rival picks, pick log |
 | `draft_ui` | The draft screen's layout and state: containers, widths, rotate and resume |
 | `load_flair` | The load screens: logo and set shot on every wait with a line, the logo file named in one place (GameLogo) and marked a stand-in there, the ball's flight, Reduced motion, the boot splash, the rollover's beats changing nothing |
-| `intake` | The National Draft model: the 2026 class, projection, season rollover |
+| `intake` | The National Draft model: the 2026 class, projection, draft night (part one of `tests/test_intake.gd`) |
+| `intake_2` | A career rolled through its off-season (part two) |
+| `intake_3` | Class tiers, retirement talks, custom prospects, panel fit lines (part three) |
+| `intake_4` | The real 2026 lists and opening picks, generated traits, tied rookies (part four) |
 | `intake_ui` | The National Draft on the shared draft screen |
 | `predraft_card` | The recruiting panel's "Before the draft" card on a fresh career, by real taps: after the press interview and before the first pick, straight after the club tap when no interview is due, never twice after backing out and reloading, none on the League redraft |
 | `rookie_list` | The rookie list: the National Draft fills the senior list (38), the Rookie Draft after it fills six rookie spots, upgrading a rookie, old saves, both lists on the list screen, real taps on the sheet and the upgrade, and (row 64) every prospect the National Draft passed over gets his rookie list chance |
