@@ -86,5 +86,13 @@
 		"Players no longer lose rating points for playing out of position.",
 		"Big Game is a new Football DNA that lifts a player in finals, rivalries and must-win games.",
 		"Leadership now lifts the side in last quarters only."
+	],
+	"0.1.39": [
+		"Today's league starts on the real 2027 lists, with each club's real 2026 draft picks, and no draft choice.",
+		"Canberra can join the league in 2030 from every start, not just their own.",
+		"Event cards show Gain and Consequence side by side, and the press conference shows each answer's odds as a bar.",
+		"You can now move a forward or defender into the midfield as your midfield focus.",
+		"Clubs value young players in trades by how much they are likely to grow by age 28.",
+		"Fixed: no more clanger straight after a goal, and the ladder's win-loss column sits beside the club names on a phone."
 	]
 }
