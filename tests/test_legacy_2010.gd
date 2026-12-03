@@ -14,6 +14,11 @@ var checks := 0
 const SUITE_SEED := 2010
 const CLUB := "STK"
 
+## True while the career _test_start_2010 began is still untouched: it only
+## reads, so _test_rolls_into_2011 plays on from it instead of building the
+## same start again.
+var _started := false
+
 
 func run() -> void:
 	failures.clear()
@@ -78,6 +83,7 @@ func _coach(name: String) -> Dictionary:
 
 func _test_start_2010() -> void:
 	var want := _start()
+	_started = true
 	_check(GameState.season != null and GameState.season_year == 2010 and GameState.my_club == CLUB,
 			"A 2010 career starts in 2010 at St Kilda (%d, %s)" % [GameState.season_year, GameState.my_club])
 	_check(GameState.season.clubs.size() == 16 and not GameState.season.clubs.has("GCS")
@@ -138,7 +144,9 @@ func _test_start_2010() -> void:
 
 
 func _test_rolls_into_2011() -> void:
-	_start()
+	if not _started:
+		_start()
+	_started = false
 	var guard := 0
 	while not GameState.season.is_season_over() and guard < 60:
 		guard += 1

@@ -21,6 +21,13 @@ downloads would run out after a few CI checkouts.
   from your working copy. Also commit the new `.import` files. Never `git add -f` a model:
   `assets/grounds/.gitignore` ignores everything but `.import` files, and the CI lint job
   (`tools/check_epic_files.py`) fails if a model gets committed.
+- **Pictures a model writes on import are ground files too.** A model whose `.import` says
+  `gltf/embedded_image_handling=1` makes Godot's import write every picture inside it next to it, as
+  `<model>_<picture>.<ext>` plus a `.import`. Publish those pictures with the model and commit their
+  `.import` files: a checkout that loses one keeps its import cache, never writes it again, and the
+  model fails to load (the MCG's seats and 46 backdrop models, 2026-12-03). CI's preflight job runs
+  `tools/check_ground_pictures.py`, which fails naming any such picture that is not pinned, or whose
+  pinned copy is not the one inside the model (a fresh import would write the model's copy over it).
 - Two open PRs that both publish ground changes will conflict on the lock. Merge main in, run
   `tools/ground_assets.sh publish` again, and commit the new lock.
 - Access works the same way as for the Epic files: your own GitHub sign-in, or `EPIC_ASSETS_TOKEN`.
