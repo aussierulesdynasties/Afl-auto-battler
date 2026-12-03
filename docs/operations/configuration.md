@@ -31,6 +31,7 @@ related:
   - architecture/data-model.md
   - architecture/api-reference.md
   - operations/analytics-events.md
+  - README.md
 ---
 # Configuration
 

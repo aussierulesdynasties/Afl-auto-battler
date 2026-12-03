@@ -14,6 +14,7 @@ related:
   - architecture/api-reference.md
   - domain/features.md
   - operations/configuration.md
+  - README.md
 ---
 # File Tree
 
