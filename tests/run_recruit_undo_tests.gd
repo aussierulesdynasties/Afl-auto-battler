@@ -1,6 +1,8 @@
 extends SceneTree
 const Ovr := preload("res://tests/ovr.gd")
 ## godot --headless --path . --script tests/run_recruit_undo_tests.gd
+## Runs part one of the recruit_undo suite (PARTS below); run_recruit_undo_2_tests.gd runs
+## part two.
 ## Undo for a delisting, a free-agent signing and a re-signing (TODO row 119,
 ## 4.R76 / P-09): each undo restores the list, the cap, the contracts, the
 ## free-agent pool and the news exactly; the national draft starting (the
@@ -17,11 +19,26 @@ const SUITE_SEED := 2027
 ## The screens' controls, by name, in one place (tests/screens).
 const Offseason := preload("res://tests/screens/offseason.gd")
 
+## The suite runs as two suites on CI, not one of about 240 s (CI audit, 2 Dec 2026). Each
+## part runs its functions in this order; every function starts its own seeded career
+## (_to_offseason).
+const PARTS := [
+	# 1: undo for a delisting, a signing and a re-signing, and an unsettled offer.
+	["_test_release_undo", "_test_free_agent_undo", "_test_resign_undo", "_test_unsettled_offers_have_no_undo"],
+	# 2: newest first, the draft, a reload and a finger on Undo.
+	["_test_steps_undo_newest_first", "_test_draft_ends_undo", "_test_reload_clears_undo", "_test_undo_by_a_finger"],
+]
+
 var _state: Node
 var _db: Node
 var _contracts: GDScript
 var _checks := 0
 var _failures: Array[String] = []
+
+
+## Which part of the suite this runner runs (its PARTS, from 1).
+func _part() -> int:
+	return 1
 
 
 func _initialize() -> void:
@@ -35,20 +52,19 @@ func _run() -> void:
 	_contracts = load("res://scripts/sim/Contracts.gd")
 	# Never touch a real career save or settings file from a test run.
 	_state.autosave_enabled = false
-	_state.save_path = "user://test_career.save"
-	_state.settings_path = "user://test_settings.cfg"
+	var tag := "" if _part() == 1 else "_recruit_undo_%d" % _part()
+	_state.save_path = "user://test_career%s.save" % tag
+	_state.settings_path = "user://test_settings%s.cfg" % tag
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		_state.set_setting("seen_%s_intro" % key, true)
-	_t("_test_release_undo")
-	_t("_test_free_agent_undo")
-	_t("_test_resign_undo")
-	_t("_test_unsettled_offers_have_no_undo")
-	_t("_test_steps_undo_newest_first")
-	_t("_test_draft_ends_undo")
-	_t("_test_reload_clears_undo")
-	await _t("_test_undo_by_a_finger")
+	for test in PARTS[_part() - 1]:
+		await _t(test)
 	_state.delete_saved_career()
-	print(Ran.line("Recruit undo", self))
+	var elsewhere := []
+	for i in PARTS.size():
+		if i != _part() - 1:
+			elsewhere.append_array(PARTS[i])
+	print(Ran.line("Recruit undo" if _part() == 1 else "Recruit undo part %d" % _part(), self, [], elsewhere))
 	quit(0 if _failures.is_empty() else 1)
 
 
