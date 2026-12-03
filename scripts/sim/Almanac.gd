@@ -29,6 +29,7 @@ extends RefCounted
 ## All-Australian selections, Norm Smith medals, seasons as the club's captain.
 const LEGEND_MARKS := {"club_goals": 400, "club_games": 200, "club_bf": 3, "brownlow": 1,
 		"all_australian": 5, "norm_smith": 1, "captain_seasons": 8}
+## The words for each legend mark, with the count.
 const LEGEND_WORDS := {"club_goals": "%d goals", "club_games": "%d games", "club_bf": "%d best and fairests",
 		"brownlow": "%d Brownlow", "all_australian": "%dx All-Australian", "norm_smith": "%d Norm Smith",
 		"captain_seasons": "%d seasons as captain"}
@@ -36,6 +37,7 @@ const LEGEND_WORDS := {"club_goals": "%d goals", "club_games": "%d games", "club
 const CLUB_RECORD_NAMES := {"biggest_win": "Biggest win", "highest_score": "Highest score",
 		"most_goals": "Most goals in a match", "most_disposals": "Most disposals in a match",
 		"longest_win_streak": "Longest winning run"}
+## The season entry key for its story.
 const STORY_KEY := "story_of_the_season"
 ## The story's parts, kept so a later sentence (legends, a coach arc) can be
 ## added and the story told again (compose).
@@ -264,6 +266,7 @@ static func count_honours(gs, players: Dictionary) -> void:
 				h[k] = int(h.get(k, 0)) + int(v)
 
 
+## Adds one to the player's count of key, or to his count of key at club when a club is given. An empty id adds nothing.
 static func _bump(hit: Dictionary, id: String, key: String, club: String) -> void:
 	if id == "":
 		return
@@ -336,12 +339,14 @@ static func update_club_records(gs, results: Array) -> void:
 					_beat(cr, "most_disposals", disposals, who, year, where)
 
 
+## Records the new club record for key when value beats it.
 static func _beat(cr: Dictionary, key: String, value: int, who: String, year: int, label: String) -> void:
 	if not _beats(cr, key, value):
 		return
 	cr[key] = {"value": value, "who": who, "year": year, "label": label}
 
 
+## Whether value beats the record held for key (any positive value beats no record).
 static func _beats(cr: Dictionary, key: String, value: int) -> bool:
 	if value <= 0:
 		return false
@@ -368,6 +373,7 @@ static func club_record_rows(gs, code: String) -> Array:
 	return out
 
 
+## The record lines for the club's records set this season.
 static func _club_records_broken(gs, code: String) -> Array:
 	var out := []
 	for row in club_record_rows(gs, code):
@@ -440,6 +446,7 @@ static func compose(parts: Dictionary) -> String:
 	return " ".join(out.slice(0, 5))
 
 
+## The retiring club legends in one sentence, each with his first reason (else his games); empty for none.
 static func legends_sentence(legends: Array) -> String:
 	var bits := []
 	for l in legends:
@@ -458,6 +465,7 @@ static func first_sentence(story: String) -> String:
 	return story if i < 0 else story.substr(0, i + 1)
 
 
+## n with its ordinal suffix ("1st", "12th", "23rd").
 static func ordinal(n: int) -> String:
 	var suffix := "th"
 	if n % 100 < 11 or n % 100 > 13:

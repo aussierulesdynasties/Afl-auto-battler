@@ -14,6 +14,7 @@ extends RefCounted
 
 ## Promised runs kept going at once under "Give the kids a run".
 const YOUTH_RUNS := 2
+## The survey's question keys.
 const KEYS := ["game_plan", "youth", "questions"]
 ## Each question in a word or two, for the sheet that sums up your answers.
 const SHORT := {"game_plan": "Game plan", "youth": "Selection", "questions": "Questions during the week"}
@@ -103,6 +104,8 @@ static func card_choice(card: Dictionary, policy: String) -> int:
 	return best
 
 
+## How well a card option suits a policy: "board" sums its board effects; any other sums its morale and
+## trust effects plus half its XP.
 static func option_score(o: Dictionary, policy: String) -> float:
 	var s := 0.0
 	for e in o.get("effects", []):

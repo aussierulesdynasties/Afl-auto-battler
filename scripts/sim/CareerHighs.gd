@@ -18,6 +18,7 @@ extends RefCounted
 ## Pure rules and wording. GameState records after the round; MatchNotes says
 ## it live. Nothing here touches the match.
 
+## The match statistics a career high is kept for.
 const STATS := ["goals", "disposals", "marks", "tackles"]
 ## The least a career high must be to be worth saying.
 const FLOORS := {"goals": 3, "disposals": 20, "marks": 7, "tackles": 6}

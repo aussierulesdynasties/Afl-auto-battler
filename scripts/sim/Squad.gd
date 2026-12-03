@@ -6,11 +6,17 @@ extends RefCounted
 ## Port of tools/sim_harness.py::Squad. The aggregate weights below were tuned
 ## there against real 2026 team totals - change them in both places.
 
+## The club's name.
 var name := ""
+## The club's code ("" when none was given).
 var code := ""
+## The club's whole list the side was picked from.
 var list: Array = []
+## Whether this is the home side.
 var home := false
+## The players picked to start on the ground (Ratings.select_side).
 var ground: Array = []
+## The players picked on the bench (Ratings.select_side).
 var bench: Array = []
 ## The substitute (Legacy seasons that had one, EraRules: 2011-15 and the
 ## medical substitute of 2021-25): [] or one player, named beside the bench
@@ -28,6 +34,7 @@ var together := 0.0
 ## game plan is executed (1.0 = as written), how sharply it reads the match
 ## (-0.75 .. 1), and whether it picks its own plan each quarter (AI clubs).
 var tactics_exec := 1.0
+## How sharply the side reads the match, -0.75 to 1 (see the comment above tactics_exec).
 var tactics_read := 0.0
 ## The senior coach's archetype levers (Archetypes.levers, row 119); {} = none.
 var arch := {}
@@ -36,12 +43,15 @@ var arch := {}
 ## coach's Philosophical archetype ("" for none), and whether the trust your
 ## players hold in you counts (your club only). Set by CoachEffects.apply_row.
 var talk_manage := 70.0
+## The senior coach's Philosophical archetype for quarter-break talks, "" for none (see the comment above talk_manage).
 var talk_arch := ""
+## Whether the trust the players hold in you counts in quarter-break talks: true for your club only (see the comment above talk_manage).
 var talk_trust := false
 ## How much of each plan's upside the side keeps for how well it knows the plan
 ## (plan familiarity, from the pre-season): plan -> 0..1. Empty = every
 ## plan as written. Worked out before the match starts (CoachEffects.apply).
 var plan_know := {}
+## True for an AI club: it picks its own plan each quarter (the last item in the comment above tactics_exec, set by CoachEffects).
 var ai_plans := false
 ## An AI club's usual game this season (GameState.rival_plans "usual"): the
 ## plan its coach settled on at his first match of the year, kept all year.
@@ -57,27 +67,41 @@ var coach_style := "balanced"
 
 ## Role-group strengths
 var ruck := 45.0
+## The centre midfielders' contested ball (wingers left out): the stoppage-win strength.
 var mid_contest := 45.0
+## All the midfielders' disposal.
 var mid_disposal := 45.0
+## All the midfielders' work rate: the running game.
 var mid_carry := 45.0
+## The defenders' pressure.
 var def_pressure := 45.0
+## The defenders' reading of the play.
 var def_intercept := 45.0
+## The forwards' forward craft.
 var fwd_goal := 45.0
+## The forwards' contested marking.
 var fwd_mark := 45.0
+## The forwards' vision.
 var fwd_create := 45.0
 
 ## Whole-team strengths
 var team_discipline := 45.0
+## The pressure of everyone on the ground.
 var team_pressure := 45.0
+## The disposal of everyone on the ground.
 var team_disposal := 45.0
+## The reading of the play of everyone on the ground.
 var team_intercept := 45.0
 
 ## The three numbers the engine actually rolls against.
 var contest := 45.0
+## Forward craft, midfield running, forward vision and forward marking, weighted together.
 var attack := 45.0
+## Defensive pressure, defensive reading of the play and the whole side's discipline, weighted together.
 var defence := 45.0
 
 
+## Builds the side from a club's list: picks the ground and bench (injured players sit out; the club's chosen side is used when it has one), names a substitute when the season has one, then works out the strengths.
 func _init(p_name: String, p_list: Array, p_home := false, p_code := "",
 		p_selection: Dictionary = {}) -> void:
 	name = p_name
@@ -124,6 +148,7 @@ static func pick_sub(list_players: Array, named: Array) -> Array:
 	return [] if best.is_empty() else [best]
 
 
+## Splits the players on the ground by line and works out every role-group strength, the whole-team strengths and the three numbers the engine rolls against. Wingers count for disposal and running but not for winning the ball at the stoppage.
 func _aggregate() -> void:
 	var by_role := {"RUCK": [], "MID": [], "DEF": [], "FWD": []}
 	for p in ground:

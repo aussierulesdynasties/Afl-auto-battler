@@ -25,6 +25,7 @@ const FIRST_KEYS := [
 ]
 ## Added 2026-10-08: tackles broken, by how (MatchSim._break_kind).
 const LATER_KEYS := ["dont_argues", "evaded_tackles"]
+## Every player stat key, in packed order.
 const KEYS := FIRST_KEYS + LATER_KEYS
 ## A side's statistics kept per match: the players' plus the team-only ones.
 const TEAM_KEYS := FIRST_KEYS + ["chains", "pressure_wins", "centre_bounces", "kick_ins"] + LATER_KEYS
@@ -54,6 +55,7 @@ static func pack(res: Dictionary) -> Dictionary:
 	return {"n": KEYS.size(), "tn": TEAM_KEYS.size(), "who": who, "p": lines, "t": team}
 
 
+## The values of keys in st, rounded, as 32-bit integers in that order.
 static func _ints(st: Dictionary, keys: Array) -> PackedInt32Array:
 	var a := PackedInt32Array()
 	a.resize(keys.size())
@@ -73,6 +75,7 @@ static func _shorts(st: Dictionary, keys: Array) -> PackedByteArray:
 	return b
 
 
+## The inverse of _shorts(): the first n counts back to a stat map, zeros left out.
 static func _from_shorts(b: PackedByteArray, keys: Array, n: int) -> Dictionary:
 	var out := {}
 	for i in range(mini(n, b.size() / 2)):
@@ -82,6 +85,7 @@ static func _from_shorts(b: PackedByteArray, keys: Array, n: int) -> Dictionary:
 	return out
 
 
+## The inverse of _ints(): the first n counts back to a stat map, zeros left out.
 static func _dict(a: PackedInt32Array, keys: Array, n: int) -> Dictionary:
 	var out := {}
 	for i in range(mini(n, a.size())):
@@ -156,6 +160,7 @@ static func pack_book(book: Dictionary) -> Dictionary:
 	return out
 
 
+## The inverse of pack_book(); rows already unpacked pass through.
 static func unpack_book(data: Dictionary) -> Dictionary:
 	var out := {}
 	for id in data:

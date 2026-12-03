@@ -30,6 +30,7 @@ extends RefCounted
 ##
 ## Look-up only: nothing here touches a match or a player.
 
+## Games for the club that put a player on the honour board.
 const GAMES := 150
 ## How many remembered lines a row keeps.
 const FACTS_KEPT := 6
@@ -151,6 +152,7 @@ static func leave(gs: Object, p: Dictionary, how: String, to_club := "") -> void
 		row["to_club"] = to_club
 
 
+## Whether the player is on your list.
 static func _on_list(gs: Object, id: String) -> bool:
 	for q in gs.get("my_list"):
 		if str(q.get("id", "")) == id:

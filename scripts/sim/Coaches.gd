@@ -39,10 +39,12 @@ extends RefCounted
 ## match XP, tactics -> game-plan execution, man-management -> morale when
 ## left out). The coaching market lives in CoachMarket.gd.
 
+## The 2026 coaches file.
 const SEED_CSV := "res://data/coaches_2026.csv"
 ## The season the researched seed describes (Round 1 2026).
 const SEED_YEAR := 2026
 
+## The coaching jobs.
 const JOBS := ["SC", "SA", "MID", "FWD", "DEF", "DEV"]
 ## A senior coach's match-day tendency (director, 2026-10-11): readable,
 ## characteristic calls, never dice. The rule's numbers are
@@ -51,15 +53,19 @@ const JOBS := ["SC", "SA", "MID", "FWD", "DEF", "DEV"]
 const STYLES := ["balanced", "stubborn", "reactive", "gambler", "cautious"]
 ## A senior coach this sharp tactically reads the game as it is: balanced.
 const STYLE_SHARP := 78
+## Each job's name.
 const JOB_LABEL := {
 	"SC": "Senior coach", "SA": "Senior assistant", "MID": "Midfield & ruck",
 	"FWD": "Forwards", "DEF": "Defence", "DEV": "Development",
 }
+## Each specialty's name.
 const SPEC_LABEL := {
 	"MID": "Midfield", "RUCK": "Ruck", "FWD": "Forwards", "DEF": "Defence",
 	"DEV": "Development", "": "Whole game",
 }
+## The coaching skills.
 const SKILLS := ["teach", "tactics", "manage"]
+## Each skill's name.
 const SKILL_LABEL := {"teach": "Teaching", "tactics": "Tactics", "manage": "Man-management"}
 ## What a coach in each job is known for, as a noun ("a strong teacher").
 const SKILL_NOUN := {"teach": "teacher", "tactics": "tactician", "manage": "man-manager"}
@@ -82,8 +88,11 @@ const FIT_WEIGHTS := {
 }
 ## The specialties each line job is built for, and what fit costs without.
 const LINE_SPECS := {"MID": ["MID", "RUCK"], "FWD": ["FWD"], "DEF": ["DEF"]}
+## Fit lost by a line coach without the line's specialty.
 const LINE_MISMATCH := 8.0
+## Fit lost by a development coach with a line specialty.
 const DEV_LINE_SPEC := 3.0
+## Fit lost by a development coach with no specialty.
 const DEV_WHOLE_GAME := 6.0
 
 ## Coaches' fictional first names: never one a player can have, so a coach
@@ -91,9 +100,11 @@ const DEV_WHOLE_GAME := 6.0
 const COACH_FIRST_NAMES := ["Graeme", "Darren", "Wayne", "Craig", "Brett", "Shane", "Glenn", "Rodney", "Stephen", "Peter", "Mark", "Paul",
 		"Michael", "David", "Andrew", "Simon", "Brad", "Scott", "Damien", "Dean", "Garry", "Neil", "Rohan", "Trevor",
 		"Kevin", "Gavin", "Murray", "Leigh", "Clinton", "Justin", "Brendan", "Gerard", "Phillip"]
+## The seed for invented coaches' names.
 const COACH_NAME_SEED := 51_2026
 
 
+## The grade word for a skill value; "Fair" below every grade.
 static func grade(v) -> String:
 	for g in GRADES:
 		if float(v) >= float(g[0]):
@@ -101,6 +112,7 @@ static func grade(v) -> String:
 	return "Fair"
 
 
+## The coach's skill key; 0 when unset.
 static func skill(c: Dictionary, key: String) -> int:
 	return int((c.get("skills", {}) as Dictionary).get(key, 0))
 
@@ -138,6 +150,7 @@ static func fit_word(c: Dictionary, job: String) -> String:
 	return "Poor fit"
 
 
+## His reputation in words: "Big name", "Well regarded", "Respected" or "Little known".
 static func rep_word(c: Dictionary) -> String:
 	var r := int(c.get("rep", 40))
 	if r >= 75:
@@ -149,6 +162,7 @@ static func rep_word(c: Dictionary) -> String:
 	return "Little known"
 
 
+## His experience for job: "Has done the job", "Ready to step up", or "New to this level".
 static func experience_word(c: Dictionary, job: String) -> String:
 	var held := CoachMarket.held_level(c)
 	var lv := CoachMarket.level(job)
@@ -284,6 +298,7 @@ static func seed(my_club: String, hire_own := false) -> Dictionary:
 const ERA_SC_SKILLS := {"teach": 72, "tactics": 78, "manage": 79}
 ## A reserves or under-19s coach: new to the senior jobs, at the pathway's centre.
 const ERA_SECOND_SKILLS := {"teach": 62, "tactics": 62, "manage": 62}
+## The second-tier coaching roles read from a past season, and their names.
 const ERA_SECOND_ROLES := {"reserves": "Reserves coach", "under_19s": "Under-19s coach",
 		"reserves_and_under_19s": "Reserves and under-19s coach"}
 
@@ -353,6 +368,7 @@ static func _era_ratings(path: String, year: int) -> Dictionary:
 	return out
 
 
+## The rows of a coaches file as maps by header; none, with a warning, when it cannot be read.
 static func _read_seed(path := SEED_CSV) -> Array:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:

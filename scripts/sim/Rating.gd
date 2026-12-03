@@ -11,6 +11,7 @@ extends RefCounted
 ## a pick in the draft history) reads its own key.
 ## Kept free of every autoload.
 
+## The rated positions.
 const POSITIONS := ["Key Defender", "Gen. Defender", "Midfielder", "Mid-Forward", "Forward-Mid",
 		"Gen. Forward", "Key Forward", "Ruck"]
 
@@ -35,6 +36,7 @@ const WEIGHTS := {
 ## The dual roles: [main position, second position]. His OVR is
 ## BLEND_MAIN of his OVR at the first and the rest of his OVR at the second.
 const BLENDS := {"Mid-Forward": ["Midfielder", "Gen. Forward"], "Forward-Mid": ["Gen. Forward", "Midfielder"]}
+## The share of a dual role's OVR taken from its main position.
 const BLEND_MAIN := 0.7
 
 ## No out-of-position cut (director ruling on #2344, 30 Nov 2026: OVR and play
@@ -152,10 +154,14 @@ static func at(p: Dictionary, apos: String) -> int:
 ## over-rated). A dual role (BLENDS) reads the blend of his two OVRs.
 ## Example: Max Gawn's Ruck sum of 66.3 reads 70 + 1.15 x 17.4 = 90.
 const K := 1.15
+## Each position's average raw sum (it reads OVR 70).
 const MU := {"Key Defender": 55.9478, "Gen. Defender": 48.3399, "Midfielder": 51.5208, "Mid-Forward": 49.7534,
 		"Forward-Mid": 47.3968, "Gen. Forward": 45.6293, "Key Forward": 60.8762, "Ruck": 48.907}
+## Positions whose slope is scaled from K.
 const FACTOR := {"Key Forward": 0.8}
+## The lowest OVR.
 const OVR_MIN := 25.0
+## The highest OVR.
 const OVR_MAX := 99.0
 
 
@@ -220,6 +226,7 @@ static func shift_to(a: Dictionary, apos: String, target: float) -> Dictionary:
 	return best
 
 
+## a with every attribute but discipline moved by d, rounded and kept within 1-99.
 static func _shifted(a: Dictionary, d: int) -> Dictionary:
 	var out := {}
 	for k in a:

@@ -41,11 +41,14 @@ extends RefCounted
 ## long he holds them (Temperament.scale; a broken promise's permanent cost too,
 ## broken_trust).
 
+## The promise kinds.
 const KINDS := ["run", "game", "dev_games", "win"]
 
 ## Both scores are out of 100, and start at 50 before the archetype's lean.
 const LOWEST := 0
+## The highest score.
 const HIGHEST := 100
+## Where both scores start.
 const START := 50
 ## The senior coach's Philosophical archetype (Archetypes.PHILOSOPHICAL) sets
 ## the lean: [Respect, Authority]. Each lean sums to zero, so no archetype
@@ -59,6 +62,7 @@ const ARCH_LEAN := {
 
 ## What each moment moves: [Respect, Authority].
 const MADE := [1, 0]
+## What a kept promise of each kind moves.
 const KEPT := {"run": [4, 0], "game": [2, 0], "dev_games": [4, 0], "win": [0, 2],
 		"senior_game": [2, 0], "deal": [3, 0], "stays": [2, 0], "finals": [0, 3], "wins": [0, 2]}
 ## Breaking your word costs Respect, and builds no Authority: hard selection
@@ -78,6 +82,7 @@ const BROKEN_TRUST := {"run": StoryEngine.BROKEN_RUN_TRUST, "game": StoryEngine.
 		"dev_games": StoryEngine.BROKEN_PROMISE_TRUST}
 ## Line-mates who see a promise broken (Opinion "saw_promise_broken").
 const WITNESS_MAX := 6
+## The most log entries kept.
 const LOG_KEEP := 12
 
 ## What a kept or broken promise is called on the profile.
@@ -153,10 +158,12 @@ static func standing(gs, keep := false, club := "") -> Dictionary:
 	return s
 
 
+## The coach's Respect at club (yours by default).
 static func respect(gs, club := "") -> int:
 	return int(standing(gs, false, club)["respect"])
 
 
+## The coach's Authority at club (yours by default).
 static func authority(gs, club := "") -> int:
 	return int(standing(gs, false, club)["authority"])
 
@@ -235,6 +242,7 @@ static func rebase(gs, arch_p: String, club := "") -> void:
 # The coach's word
 # ---------------------------------------------------------------------------
 
+## The coach's word record (promises made, kept, broken and lapsed, and its log), filling in missing keys.
 static func word(gs) -> Dictionary:
 	var w = gs.coach_word
 	if not (w is Dictionary):
@@ -257,6 +265,7 @@ static func word_line(gs) -> String:
 	return "You have kept %d of the %d promises you've seen through." % [int(w["kept"]), done]
 
 
+## Counts a promise's outcome on the coach's word record and logs it.
 static func _log_word(gs, p: Dictionary, kind: String, out: String) -> void:
 	var w := word(gs)
 	w[out] = int(w.get(out, 0)) + 1
@@ -309,6 +318,7 @@ static func witnesses(gs, p: Dictionary) -> Array:
 	return out
 
 
+## Marks a kept promise on his opinion.
 static func _mark_kept(gs, p: Dictionary) -> void:
 	_opinion_add(gs, p, "promise_kept", "promise_kept")
 
@@ -446,6 +456,7 @@ static func _card_test(gs, o: Dictionary, now: int, won: Variant) -> String:
 	return ""
 
 
+## Settles a card's promise with out. When the player has gone it is only logged and moves the coach's standing; a broken one costs his trust, and some kinds move the board's confidence.
 static func _card_settle(gs, o: Dictionary, out: String) -> void:
 	var kind := str(o.get("k", ""))
 	var p: Dictionary = {}
@@ -493,6 +504,7 @@ static func _card_of(gs, player_id: String) -> Array:
 	return out
 
 
+## "a week" or "<n> weeks" in words.
 static func _weeks(n: int) -> String:
 	return "a week" if n == 1 else "%s weeks" % MatchNotes.count_word(n)
 
@@ -598,6 +610,7 @@ static func after_match(gs, played: Dictionary, unavailable := {}, club := "") -
 # Marks on his opinion
 # ---------------------------------------------------------------------------
 
+## The player archetype of coach code; empty for none.
 static func _arch_p(code: String) -> String:
 	if code == "":
 		return ""

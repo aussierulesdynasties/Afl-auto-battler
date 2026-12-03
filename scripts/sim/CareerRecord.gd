@@ -21,11 +21,13 @@ extends RefCounted
 ## Each line is {"text", "bold"}: honours bold, the rest plain. Oldest first:
 ## debut, milestones, flags, then awards.
 
+## The league awards listed, as [honour roll key, name].
 const AWARDS := [["brownlow", "Brownlow Medal"], ["coleman", "Coleman Medal"],
 		["coaches_award", "Coaches Award"], ["rising_star", "Rising Star"],
 		["norm_smith", "Norm Smith Medal"], ["golden_fist", Awards.GOLDEN_FIST]]
 
 
+## His career record as lines, oldest kind first: debut, milestone games and goals, premierships by club, league awards, best and fairests (dated where the roll has them, else counted), All-Australian, seasons as captain. Keys in skip ("debut", "games:100", "flag:2031", "bf:2030"...) are left out because they are said elsewhere. Empty without an id.
 static func lines(p: Dictionary, honour_roll: Array, milestone_log: Dictionary, my_club: String,
 		club_name: Callable, skip: Dictionary = {}) -> Array:
 	var out := []
@@ -150,6 +152,7 @@ static func _bf_line(text: String, club: String, my_club: String, club_name: Cal
 	return text + "."
 
 
+## One record line.
 static func _l(text: String, bold := false) -> Dictionary:
 	return {"text": text, "bold": bold}
 
@@ -166,6 +169,7 @@ static func _and_years(ys: Array) -> String:
 	return "%s and %d" % [_years(ys.slice(0, ys.size() - 1)), int(ys[-1])]
 
 
+## n with its ordinal suffix ("1st", "100th").
 static func _ordinal(n: int) -> String:
 	var suffix := "th"
 	if n % 100 < 11 or n % 100 > 13:
