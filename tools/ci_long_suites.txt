@@ -40,5 +40,9 @@ era_money
 era_rules
 # Expansion part 1 is one career played 2027 -> 2030 (about 230 s of its 252 s on PR run
 # 46923836898), which a split cannot shorten (director 2026-12-03, "Move it to nightly").
-# expansion_2 and expansion_3 stay on pull requests.
+# expansion_2 to expansion_4 stay on pull requests.
 expansion
+# The crowd suite is one seeded match watched twice, crowd on then off, to prove the
+# sound never changes the score (214 s on PR run 46951431820); a split would change that
+# check (director 2026-12-03, "Move it to nightly").
+crowd
