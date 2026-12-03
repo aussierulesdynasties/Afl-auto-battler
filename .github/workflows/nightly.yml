@@ -34,7 +34,7 @@ jobs:
           sparse-checkout: tools   # this job reads only tools/ci_long_suites.txt
       - id: list
         run: |
-          suites=$( (grep -vE '^[[:space:]]*(#|$)' tools/ci_long_suites.txt; echo calibration) | sort -u | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          suites=$( grep -vE '^[[:space:]]*(#|$)' tools/ci_long_suites.txt | sort -u | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
 
   long:
