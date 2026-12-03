@@ -2,7 +2,7 @@
 # tools/ground_assets.sh fetch copies this commit's files into place; publish updates the pin.
 repo https://github.com/gabebartolo-spec/ard-asset-pipeline
 branch ground-assets
-commit 9077d072b655a13c260f82505f42df878a36050b
+commit 998be67835b0e569c39a1709f9954733398d919f
 3d4ecca7192b687a2a02b37e007159594e8f37cefabc5822341ed9e6601fc566  assets/grounds/accor/accor_backdrop_part1.glb
 953a9240e98d002bf0e0a9421d6768fd0838f663c05c7749861759d31f2b1eae  assets/grounds/accor/accor_backdrop_part2.glb
 193d756d6ca16bce580d61ab72c5baecdeeee89389c94ba13df225d009b74e07  assets/grounds/adelaide/adelaide.glb
@@ -401,6 +401,8 @@ d460f5ec54548a503fc9f52e734a82915a2b9e02eb47cfa0b6e8410b5c2e49a1  assets/grounds
 a9a31db67162298a3b4c1e26eb55ae282c38f16970a496d46ffd1744b81e0bdf  assets/grounds/mcg/mcg_roof_teal.webp
 17bbc2b974a945fe341b24e7961ed1e5b0dde39641461f4813e032a6dc609450  assets/grounds/mcg/mcg_roof_white.webp
 a110538084b559568df82256ce8899efb2c99e5f59e7b4204ecf8973afebf092  assets/grounds/mcg/mcg_screen.webp
+864207b91895365d10484897a52fccde31eeaf2ce1b2503eed439ef91723c55a  assets/grounds/mcg/mcg_seat_grey.webp
+70f3eee6627496e2bade2a4819eb66d5767a484eb5444e2f237006c8a0e2fb37  assets/grounds/mcg/mcg_seat_navy.webp
 0d7fe024ee20510c0096ff3d8db1ca6601ce928880e88096ac225693c9aa1ba2  assets/grounds/mcg/mcg_sign_mcc.webp
 0b4b33fbb535ab1081350cbd1421a1647461a7bcd07e118fd26c1c4c4a339058  assets/grounds/mcg/mcg_sign_warne.webp
 2fec1a91c7bf9b157d1f06f0aedcd6b4c73898bfec5579aaa38439cdad624017  assets/grounds/mcg/mcg_skylight.webp
