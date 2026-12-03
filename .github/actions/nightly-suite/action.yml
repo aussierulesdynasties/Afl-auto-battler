@@ -1,0 +1,64 @@
+name: Nightly suite
+description: >
+  Run one long suite as the nightly does (.github/workflows/nightly.yml): the Epic/MetaHuman
+  files and ground models, Godot, main's last import, the suite, then its logs uploaded as
+  nightly-logs-<suite>. Shared by the nightly's matrix and its chained Legacy 2000 jobs.
+inputs:
+  suite:
+    description: The suite (tests/run_<suite>_tests.gd)
+    required: true
+  suite-timeout:
+    description: Seconds the suite may run (run_tests.sh SUITE_TIMEOUT)
+    required: true
+  token:
+    description: A GitHub token that can read the private Epic/MetaHuman repo
+    required: true
+  godot-version:
+    description: The Godot release to run
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Epic/MetaHuman files (private repo, docs/EPIC_ASSETS.md)
+      uses: ./.github/actions/epic-assets
+      with:
+        token: ${{ inputs.token }}
+
+    - name: Cache Godot
+      id: godot-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/godot
+        key: godot-${{ inputs.godot-version }}-linux-x86_64
+    - name: Download Godot ${{ inputs.godot-version }}
+      if: steps.godot-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GODOT_VERSION: ${{ inputs.godot-version }}
+      run: |
+        mkdir -p ~/godot && cd ~/godot
+        name="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+        curl -fsSL --retry 3 -o godot.zip \
+          "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${name}.zip" \
+        || curl -fsSL --retry 3 -o godot.zip \
+          "https://downloads.godotengine.org/?version=${GODOT_VERSION}&flavor=stable&slug=linux.x86_64.zip&platform=linux.64"
+        unzip -q godot.zip && rm godot.zip
+        mv "${name}" godot && chmod +x godot
+    # main's last import (.godot, saved by the Tests push gate), so each suite re-imports only
+    # what changed instead of every ground model and texture (about 11 minutes a job). Without
+    # it contracts, coach_arcs and legacy_players ran out of their 60 minutes on slow runners
+    # (2026-12-02). Restore only: tests.yml saves it. tools/ci_import_cache.py.
+    - name: Restore the Godot import
+      uses: ./.github/actions/godot-import-cache
+      with:
+        godot-version: ${{ inputs.godot-version }}
+    - name: Run ${{ inputs.suite }}
+      shell: bash
+      run: SUITE_TIMEOUT=${{ inputs.suite-timeout }} SUITES_ONLY=1 GODOT="$HOME/godot/godot" LOG_DIR="$RUNNER_TEMP/test-logs" tools/run_tests.sh ${{ inputs.suite }}
+    - name: Upload test logs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: nightly-logs-${{ inputs.suite }}
+        path: ${{ runner.temp }}/test-logs
+        if-no-files-found: ignore
