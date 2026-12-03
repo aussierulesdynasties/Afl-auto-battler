@@ -12,6 +12,7 @@ related:
   - architecture/data-model.md
   - architecture/external-integrations.md
   - architecture/api-reference.md
+  - domain/features.md
 ---
 # File Tree
 

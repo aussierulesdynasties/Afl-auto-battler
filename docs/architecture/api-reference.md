@@ -22,6 +22,7 @@ related:
   - architecture/data-model.md
   - architecture/external-integrations.md
   - domain/user-model.md
+  - domain/features.md
 ---
 # API Reference
 

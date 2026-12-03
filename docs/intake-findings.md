@@ -60,6 +60,8 @@ until triaged.
 | F-048 | Oval3D.socket_head reads a HEAD_SSS environment variable marked "TEMP test" that a handoff said never to commit; nothing calls the function | Low | ui/match | open | intake:document-api |
 | F-049 | The Hub's sacked card says "Two seasons short of the board's goals"; the sack follows board confidence, and the default board takes three poor seasons | Low | ui | open | intake:document-user-model |
 | F-050 | DIRECTOR_BIBLE.md rules 5.2.22 and 5.2.24 describe a sacked card with no job offers and coach arcs behind a switch that is off; neither holds | Low | docs | open | intake:document-user-model |
+| F-051 | The Coaches.gd header lists coach status as club, free, away or out; CoachMarket also stores and reads "retired" | Low | sim | open | intake:document-features |
+| F-052 | A Youth-only challenge does not stop a new club you coach from signing out-of-contract players up to age 30 in its first season | Low | state | open | intake:document-features |
 
 ## Open questions
 
@@ -567,6 +569,26 @@ until triaged.
 - **Recommendation:** The director decides; one option is a dated note on each rule saying what shipped.
 - **Surfaced in:** [domain/user-model.md](domain/user-model.md)
 - **Tests:** none: doc drift, no test can express a wrong sentence in a doc; evidence: `git grep -niE "arcs_on|coach_arcs switch" -- scripts tests` and `grep -n "static func on" scripts/state/ClubArcs.gd`
+
+### F-051 The Coaches.gd header lists coach status as club, free, away or out; CoachMarket also stores and reads "retired"
+- **Severity:** Low (sim). Row: Low, drift; no adjustment
+- **Status:** open
+- **Location:** `scripts/sim/Coaches.gd` (the `status` line of the file header), `scripts/sim/CoachMarket.gd::offseason`
+- **What:** The header of `Coaches.gd` describes a coach record's `status` as "club (in a job), free (available), away (working outside an AFL coaching job), out (unavailable)". `CoachMarket.offseason` also sets `c["status"] = "retired"` when a coach retires, after `_leave_job(c, year, "retired")`. `CoachMarket._develop` and `CoachMarket._prune` read that value back to skip or archive the coach. `docs/architecture/data-model.md` copied the four values from the header.
+- **Impact:** A reader who trusts the header or the data-model doc misses the end state every retired coach ends in, and code written against the four values would treat a retired coach as unknown.
+- **Recommendation:** Add `retired` to the header's list. The data-model doc is corrected in this intake.
+- **Surfaced in:** [domain/features.md](domain/features.md)
+- **Tests:** none: comment drift; evidence: `grep -n "\"retired\"" scripts/sim/CoachMarket.gd` and `grep -n "status" scripts/sim/Coaches.gd`
+
+### F-052 A Youth-only challenge does not stop a new club you coach from signing out-of-contract players up to age 30 in its first season
+- **Severity:** Low (state). Row: Low, a challenge rule broken in the player's own single-player career; nothing reaches another account; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/ExpansionBuild.gd::week`, `approach`, `resolve`, `_settle`, `_sign`, `_available`
+- **What:** The Youth-only challenge promises "no trades for, or signings of, players over 24" (`scripts/state/Challenge.gd` header), and `Challenge.block_reason` says it is "Called wherever your club acquires a player: trades, free agency and every draft". A new club with the expansion package makes a second round of approaches in its first season (`ExpansionBuild.week` and `resolve` both loop over `first_season(gs)`). `_available` accepts a target under `Expansion.TARGET_MAX_AGE` (30.0), and `_settle` signs him through `_sign` with no call to `Challenge.block_reason`. A Tasmania or Canberra career that keeps the challenge reaches this: the Canberra start keeps it (`scripts/ui/Main.gd::_start_new_career`), and the wait path holds it until you take the club (`scripts/state/GameState.gd::begin_wait_for_club`, `choose_sim_ahead_club`; `tests/test_expansion.gd` keeps a Youth challenge through Tasmania that way). The `ExpansionBuild.gd` header says a coach running the new club himself "comes later", so the club's own choices are made for it. Found by reading the code; not run. Whether `ExpansionBuild.forced_trade` brings over-24 players to your club under the challenge is not checked.
+- **Impact:** A Youth-only career at a new club can field players aged 25 to 29 who arrived without a trade or signing the coach made, against the challenge's own words.
+- **Recommendation:** Have the approaches skip, for a club under a challenge, any target `Challenge.block_reason` refuses, or state the exception in the challenge's text.
+- **Surfaced in:** [domain/features.md](domain/features.md)
+- **Tests:** none yet: a testing item adds one; evidence: `grep -n "Challenge\|block_reason" scripts/state/ExpansionBuild.gd` (no hits) and `grep -n "first_season(gs)" scripts/state/ExpansionBuild.gd`
 
 ## Test coverage
 
