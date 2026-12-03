@@ -42,3 +42,7 @@ era_rules
 # 46923836898), which a split cannot shorten (director 2026-12-03, "Move it to nightly").
 # expansion_2 and expansion_3 stay on pull requests.
 expansion
+# Calibration (191 s) can't fail in CI: both its verdicts pass unless BALANCE_CHECKS=1
+# (director 2026-11-10). It ran on every main push and sim/data PR; moved to nightly,
+# where it still prints its numbers (director 2026-12-03, "Move to nightly").
+calibration

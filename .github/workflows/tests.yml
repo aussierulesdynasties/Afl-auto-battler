@@ -90,7 +90,6 @@ jobs:
     outputs:
       code: ${{ steps.changes.outputs.code }}
       reason: ${{ steps.changes.outputs.reason }}
-      sim: ${{ steps.changes.outputs.sim }}
       shards: ${{ steps.shards.outputs.matrix }}
       partial: ${{ steps.shards.outputs.partial }}
       runner: ${{ steps.runner.outputs.runs_on }}
@@ -172,12 +171,6 @@ jobs:
             echo "$why"
           fi
           if [ "$code" = false ]; then echo "Skipping the game tests ($reason)."; fi
-          # Pull requests run calibration only when the sim or the data changed.
-          sim=true
-          if [ "${{ github.event_name }}" = "pull_request" ] && ! git diff --name-only HEAD^1 HEAD | grep -qE '^(scripts/sim/|data/)'; then
-            sim=false
-          fi
-          echo "sim=$sim" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "reason=$reason" >> "$GITHUB_OUTPUT"
 
@@ -194,8 +187,6 @@ jobs:
           # shards of about 240 s (tools/ci_shards.py --only), so the gate stays under 10 minutes.
           long=$(grep -vE '^[[:space:]]*(#|$)' tools/ci_long_suites.txt | xargs)
           skip="$long"
-          # Pull requests run calibration only when scripts/sim/ or data/ changed.
-          if [ "${{ github.event_name }}" = pull_request ] && [ "${{ steps.changes.outputs.sim }}" != true ]; then skip="$skip calibration"; fi
           suites=$(tools/list_suites.sh tests | xargs)
           # A pull request runs the suites that cover its changed files plus the smoke set
           # (tools/select_suites.py); pushes to main run every suite but the long ones.
@@ -210,8 +201,6 @@ jobs:
             if [ "$(printf '%s' "$pick" | python3 -c 'import json,sys; print(json.load(sys.stdin)["partial"])')" = True ]; then
               partial=true
               suites=$(printf '%s' "$pick" | python3 -c 'import json,sys; print(json.load(sys.stdin)["suites"])')
-              # Calibration runs on every pull request that touches the sim, whatever its suites cover.
-              if [ "${{ steps.changes.outputs.sim }}" = true ]; then suites="$suites calibration"; fi
             fi
             {
               echo "### Suites this run needs"
