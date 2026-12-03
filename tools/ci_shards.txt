@@ -12,17 +12,17 @@
 # balance, league_balance and calibration are planned last because most pull
 # requests skip them.
 # --- plan ---
-# From main run 47065254476 (2026-12-03), 171 suites, by tools/plan_ci_shards.py --shards 12.
-# Pull-request suite seconds per shard: 946 946 946 946 946 946 945 945 945 945 945 945
-1: expansion_package_3 expansion_2 trainrep plan_know ui_motion era_rules matchday_breaks selection match_flow tipping full_route temperament bonds orbit
-2: career_ui_7 career_ui_3 picture_truth onboarding_walk awards era_money matchday international team_familiarity career_tale career_highs premiership council scouting_list
-3: matchup rookie_list_2 expansion_package_2 club intake_4 coach_arcs legacy_rollover merger_cut player_condition promises awards_count planpane combine_screen set_shots
-4: training career_ui club_3 practice club_2 coach_of_year match_visual ai league_news milestones text_size back_carries nameink state_leagues_data
-5: expansion_3 intake_2 papers almanac draft_ui contracts list_turnover match_marks fitness ground_seats rival_read key_duels coach_pathway mid_intercepts
-6: legacy_2010 intake recruit_undo medical_panel achievements scroll legacy_players legacy_2000 save_release weekly_checklist namelink relations_ui era_football state_leagues_gamedb
-7: recruit_undo_2 career_ui_4 legacy_start_2020 plays_like intake_ui back_nav expansion preseason chronology big_call second_tier potential family attributes league_balance
-8: workload career_ui_6 intake_ui_2 rowgap league break_talks match_game premade_history predraft_card keyboard goal_run_moves calls kick_range contrast balance
-9: decision_scenes career_ui_2 factions nav_economy rookie_list finals legacy_2000_long save clublink coach_market sir_doug_round traitlink legacy_lore international_dealt calibration
-10: expansion_package match_story club_decks dataset stats career legacy_2020_long story_culture real_fixture midseason_draft coach_effects remembered weather_look player_looks
-11: intake_3 first_visit_intro load_flair own_prospect ambitions draft match_motion form_marks roles relations_wiring year_events gather_round archetypes international_tap
-12: score_clock career_ui_5 crowd season_rules pressure injuries legacy_2010_long story league_stories coaches assets opinion newsfront ratings
+# From main run 47076912431 (2026-12-03), 171 suites, by tools/plan_ci_shards.py --shards 12.
+# Pull-request suite seconds per shard: 829 828 827 829 829 828 827 828 827 828 828 827
+1: matchup intake_ui_2 ambitions plan_know legacy_start_2020 legacy_players awards roles league_stories full_route year_events state_leagues_gamedb council set_shots
+2: crowd nav_economy pressure load_flair league legacy_2020_long story_culture plays_like match_flow midseason_draft opinion potential bonds player_looks
+3: match_story club_3 expansion_2 expansion_package_3 rookie_list career list_turnover intake_3 predraft_card awards_count back_carries premiership mid_intercepts attributes league_balance
+4: training medical_panel expansion_package_2 scroll finals recruit_undo_2 match_game premade_history international assets career_tale gather_round kick_range remembered
+5: decision_scenes coach_of_year draft_ui career_ui_7 intake legacy_2010_long story ui_motion legacy_2000 big_call team_familiarity family traitlink temperament
+6: club_decks factions career_ui_6 dataset injuries coach_arcs match_motion draft league_news promises namelink newsfront era_football international_tap
+7: season_rules achievements almanac club_2 club era_rules matchday_breaks form_marks chronology real_fixture coach_effects relations_wiring nameink contrast balance
+8: legacy_2010 expansion_3 match_marks trainrep onboarding_walk expansion preseason intake_2 tipping career_highs coaches goal_run_moves key_duels state_leagues_data
+9: score_clock expansion_package stats papers merger_cut back_nav legacy_rollover clublink fitness text_size second_tier planpane weather_look international_dealt calibration
+10: rowgap career_ui_4 workload career_ui_3 break_talks contracts match_visual intake_ui coach_market rival_read weekly_checklist relations_ui archetypes coach_pathway
+11: career_ui practice rookie_list_2 first_visit_intro intake_4 era_money matchday ai save_release ground_seats milestones calls legacy_lore ratings
+12: career_ui_2 career_ui_5 picture_truth own_prospect recruit_undo legacy_2000_long save selection keyboard player_condition sir_doug_round combine_screen orbit scouting_list
