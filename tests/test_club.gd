@@ -21,7 +21,7 @@ const PARTS := [
 	# 1: the season, its end card, availability and the weekly events.
 	[
 		"_test_rules", "_test_season_flow", "_test_season_end_card_for_non_finalist",
-		"_test_unavailable_not_left_out", "_test_events",
+		"_test_unavailable_not_left_out", "_test_events", "_test_event_tradeoffs", "_test_event_decisions",
 	],
 	# 2: backing a player, promised games and talks.
 	[
@@ -428,8 +428,6 @@ func _test_events() -> void:
 		if float(sim.energy[str(p["id"])]) > 88.0:
 			legs_ok = false
 	_check(legs_ok, "Heavy legs start the match below full energy")
-	_t("_test_event_tradeoffs")
-	_t("_test_event_decisions")
 
 
 ## Every card is a trade-off: neither answer is all upside.
