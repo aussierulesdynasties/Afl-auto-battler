@@ -91,6 +91,10 @@ mkdir -p "$LOG_DIR"
 # import and export steps keep the real data dir and its export templates.
 RUN_DATA="$(mktemp -d)"
 trap 'rm -rf "$RUN_DATA"' EXIT
+# Windows Godot reads APPDATA instead (F-059): give it the same folder as a Windows path, and
+# tell the safety guard which folder is this run's own.
+RUN_DATA_NATIVE="$RUN_DATA"
+command -v cygpath >/dev/null 2>&1 && RUN_DATA_NATIVE="$(cygpath -m "$RUN_DATA")"
 failed=0
 summary=()
 in_ci=0
@@ -132,13 +136,32 @@ else
 fi
 fi
 
+# The safety guard (tests/safety_guard.gd): before any suite, with the suites' own environment,
+# check that every place a test could reach is local and this run's own (the ground-pack
+# download host, the user data folder). It fails closed: anything else stops the run here.
+if [ "${#SUITES[@]}" -gt 0 ]; then
+	say "== Safety guard"
+	XDG_DATA_HOME="$RUN_DATA" APPDATA="$RUN_DATA_NATIVE" TEST_RUN_DATA="$RUN_DATA_NATIVE" timeout 300 \
+		"$GODOT" --headless --path . --script tests/safety_guard.gd > "$LOG_DIR/safety_guard.log" 2>&1
+	guard_code=$?
+	if [ "$guard_code" != 0 ] || ! grep -q "^Safety guard: ok" "$LOG_DIR/safety_guard.log"; then
+		grep -E "^Safety guard|SCRIPT ERROR" "$LOG_DIR/safety_guard.log" || tail -15 "$LOG_DIR/safety_guard.log"
+		note_error "the safety guard stopped the run before any suite (exit $guard_code): a test could reach something that is not local (tests/safety_guard.gd)"
+		summary+=("| safety_guard | FAIL | see log |")
+		echo "Logs: $LOG_DIR"
+		exit 1
+	fi
+	say "$(grep "^Safety guard" "$LOG_DIR/safety_guard.log")"
+	summary+=("| safety_guard | pass | |")
+fi
+
 for suite in ${SUITES[@]+"${SUITES[@]}"}; do
 	runner="$RUNNER_DIR/run_${suite}_tests.gd"
 	log="$LOG_DIR/$suite.log"
 	start=$(date +%s)
 	limit="$SUITE_TIMEOUT"
 	grep -qx "$suite" tools/ci_long_suites.txt 2>/dev/null && limit="$LONG_TIMEOUT"
-	SUITE_NAME="$suite" FN_TIMINGS="${FN_TIMINGS:-$LOG_DIR/fn-timings.tsv}" XDG_DATA_HOME="$RUN_DATA" timeout "$limit" "$GODOT" --headless --fixed-fps 60 --path . --script "$runner" > "$log" 2>&1
+	SUITE_NAME="$suite" FN_TIMINGS="${FN_TIMINGS:-$LOG_DIR/fn-timings.tsv}" XDG_DATA_HOME="$RUN_DATA" APPDATA="$RUN_DATA_NATIVE" timeout "$limit" "$GODOT" --headless --fixed-fps 60 --path . --script "$runner" > "$log" 2>&1
 	code=$?
 	secs=$(( $(date +%s) - start ))
 	printf '%s\t%s\n' "$suite" "$secs" >> "$LOG_DIR/suite-timings.tsv"

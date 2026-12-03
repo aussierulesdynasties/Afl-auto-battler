@@ -4,6 +4,7 @@
 #   1. one quick real suite                                 -> must pass
 #   2. a fixture with a _test_ function nobody calls        -> must fail ("functions short")
 #   3. a fixture with a _test_ function that makes no check -> must fail, by name
+#   4. the safety guard passes a local run and stops a non-local one (tools/test_safety_guard.sh)
 # The fixtures are tests/fixtures/run_<name>_tests.gd.
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -25,4 +26,7 @@ if RUNNER_DIR=tests/fixtures SUITES_ONLY=1 tools/run_tests.sh nocheck > "$tmp/ou
 elif grep -q "_test_empty made no checks" "$tmp/out.txt"; then
 	echo "ok: a test function with no check fails the run, by name"
 else echo "FAIL: the no-check fixture failed without saying why"; tail -20 "$tmp/out.txt"; bad=1; fi
+
+if bash tools/test_safety_guard.sh >"$tmp/out.txt" 2>&1; then echo "ok: the safety guard passes a local run and stops the others"
+else echo "FAIL: tools/test_safety_guard.sh"; tail -20 "$tmp/out.txt"; bad=1; fi
 exit "$bad"
