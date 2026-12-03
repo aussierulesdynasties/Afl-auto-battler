@@ -3,7 +3,7 @@ import pathlib
 import tempfile
 import unittest
 
-from roadmap_close import PART, check, close_rows, main, note_log, parse_ids, resolve
+from roadmap_close import PART, check, close_rows, main, note_log, order_names, parse_ids, resolve
 
 DOC = ("\ufeff# TODO\n\n| Row | Item |\n|---|---|\n| 54 | a |\n| 541 | b |\n"
        "| T5.Q24 | c |\n| 6.44 | d |\n| 35, 36 | e |\ntext 54 stays\r\n")
@@ -125,13 +125,78 @@ class CheckTests(unittest.TestCase):
     def test_needs_a_row(self):
         self.assertIsNotNone(check("Fixes the ruck.", DOC))
         self.assertIsNone(check("Closes row 54", DOC))
-        self.assertIsNone(check("Part of row T5.Q24", DOC))
+        self.assertIsNone(check("Part of row T5.Q24\nRow T5.Q24 still accurate", DOC))
         self.assertIsNone(check("No row: CI retry for a flaky mirror", DOC))
         self.assertIsNotNone(check("No row:", DOC))
 
     def test_unknown_row_fails(self):
         self.assertIn("999", check("Part of row 999", DOC))
         self.assertIn("999", check("Closes rows 54, 999", DOC))
+
+
+ORDERED = ("# TODO\n\n## Order of work (2026-11-10)\n\n0. Now: row 54, then 6.44 (rule 2.76, #1707).\n"
+           "1. Then 49/50 and T5.Q24's look.\n\n## A. Build now\n\n| Row | Item |\n|---|---|\n"
+           "| 54 | a |\n| 541 | b |\n| T5.Q24 | c |\n| 6.44 | d |\n| 49 | e |\n| 77 | f |\n| 35, 36 | g |\n")
+
+
+class StaleTests(unittest.TestCase):
+    """Director 2026-12-04: "we just have to make sure the todo.md never goes stale"."""
+
+    def test_part_needs_edit_or_still_accurate(self):
+        err = check("Part of row 541", DOC)
+        self.assertIn("Row 541 still accurate", err)
+        self.assertIsNone(check("Part of row 541\nRow 541 still accurate", DOC))
+        self.assertIsNone(check("Part of row 541\n- Row 541 is still accurate.", DOC))
+        self.assertIsNotNone(check("Part of row 541\nRow 54 still accurate", DOC))
+        self.assertIsNotNone(check("Part of row 541\nThe row 541 still accurate mid-line", DOC))
+
+    def test_part_with_row_edited(self):
+        head = DOC.replace("| 541 | b |", "| 541 | b, left: one thing |")
+        self.assertIsNone(check("Part of row 541", head, DOC))
+        self.assertIsNotNone(check("Part of row 541", DOC, DOC))
+        # Editing another row does not count.
+        self.assertIsNotNone(check("Part of row 541", DOC.replace("| 54 | a |", "| 54 | a2 |"), DOC))
+
+    def test_part_of_several_rows_each_needs_its_line(self):
+        self.assertIn("6.44", check("Part of rows 541, 6.44\nRow 541 still accurate", DOC))
+        self.assertIsNone(check("Part of rows 541, 6.44\nRows 541, 6.44 still accurate", DOC))
+
+    def test_part_and_closes_same_row(self):
+        self.assertIsNone(check("Closes row 541\nPart of row 541", DOC))
+
+    def test_closes_needs_order_list_clear(self):
+        self.assertIn("Order of work", check("Closes row 54", ORDERED))
+        self.assertIn("6.44", check("Closes row 6.44", ORDERED))
+        self.assertIn("49", check("Closes row 49", ORDERED))
+        self.assertIn("T5.Q24", check("Closes row T5.Q24", ORDERED))
+        self.assertIsNone(check("Closes row 541", ORDERED))
+        self.assertIsNone(check("Closes row 77", ORDERED))
+        self.assertIsNone(check("Closes row 54", ORDERED.replace("row 54, then ", "")))
+
+    def test_order_words_do_not_overmatch(self):
+        words = order_names(ORDERED)
+        self.assertIn("2.76", words)
+        self.assertNotIn("2", words)
+        self.assertNotIn("76", words)
+        self.assertNotIn("a", order_names("## A. Build now\n| 54 | a |\n"))
+        self.assertEqual(order_names("no heading\n0. Row 54\n"), set())
+
+    def test_roadmap_label_may_name_no_row(self):
+        self.assertIsNotNone(check("Adds row 230.", DOC))
+        self.assertIsNone(check("Adds row 230.", DOC, roadmap=True))
+        self.assertIsNotNone(check("Part of row 541", DOC, DOC, roadmap=True))
+
+    def test_main_base_todo(self):
+        with tempfile.TemporaryDirectory() as d:
+            todo, base, body = pathlib.Path(d, "TODO.md"), pathlib.Path(d, "base.md"), pathlib.Path(d, "b.txt")
+            base.write_bytes(DOC.encode("utf-8"))
+            todo.write_bytes(DOC.replace("| 541 | b |", "| 541 | b2 |").encode("utf-8"))
+            body.write_text("Part of row 541", encoding="utf-8")
+            args = ["--check", "--body-file", str(body), "--todo", str(todo)]
+            self.assertEqual(main(args + ["--base-todo", str(base)]), 0)
+            self.assertEqual(main(args), 1)
+            self.assertEqual(main(args + ["--base-todo", str(todo)]), 1)
+            self.assertEqual(main(args + ["--base-todo", str(pathlib.Path(d, "missing.md"))]), 0)
 
 
 if __name__ == "__main__":
