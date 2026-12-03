@@ -57,6 +57,7 @@ until triaged.
 | F-045 | GameState.training_report's comment says it is saved only when set; _save_state always writes it | Low | state | open | intake:document-data-model |
 | F-046 | Eight workflows fall back to the admin MERGE_TOKEN for the asset fetch, which only needs to read one private repo | Low | ci | open | intake:document-integrations |
 | F-047 | Three workflows install PyPI packages with no versions pinned | Low | ci | open | intake:document-integrations |
+| F-048 | Oval3D.socket_head reads a HEAD_SSS environment variable marked "TEMP test" that a handoff said never to commit; nothing calls the function | Low | ui/match | open | intake:document-api |
 
 ## Open questions
 
@@ -534,6 +535,16 @@ until triaged.
 - **Recommendation:** Pin the versions in a requirements file per job, as `tools/lint/requirements.txt` does.
 - **Surfaced in:** [architecture/external-integrations.md](architecture/external-integrations.md)
 - **Tests:** none: a build setting, nothing to run; evidence: `grep -n "pip install" .github/workflows/*.yml`
+
+### F-048 Oval3D.socket_head reads a HEAD_SSS environment variable marked "TEMP test" that a handoff said never to commit; nothing calls the function
+- **Severity:** Low (ui/match). Row: Low, drift and dead code with no exploit path shown; no adjustment
+- **Status:** open
+- **Location:** `scripts/ui/match/Oval3D.gd::socket_head`
+- **What:** `socket_head` sets the head shader's `sss` value from the environment variable `HEAD_SSS` when it is set, otherwise 0.0. The line carries the comment `# TEMP test`. The player-heads handoff lists "Oval3D.gd HEAD_SSS" under "TEMP, never commit" (`docs/archive/handoffs/player_heads.md`), and the `afl-head-pipeline` skill says the same. Nothing in `scripts/`, `tools/` or `tests/` calls `socket_head`, so no build runs the line today.
+- **Impact:** None today. If the function is wired up later, a shipped 3D build would read a test-only environment variable, and the head's look would depend on the machine it runs on.
+- **Recommendation:** Remove the environment read (keep the 0.0 default), or remove `socket_head` if the socket-head approach is parked.
+- **Surfaced in:** [architecture/api-reference.md](architecture/api-reference.md)
+- **Tests:** none: dead code, nothing runs it; evidence: `git grep -n "socket_head\|HEAD_SSS"`
 
 ## Test coverage
 
