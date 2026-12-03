@@ -67,6 +67,7 @@ until triaged.
 | F-055 | Going back to the Hub from Season review's draft, a first staff step or a loaded save leaves a second "hub" on the back stack, and it grows every season | Low | ui/navigation | open | intake:document-user-flow |
 | F-056 | export_builds.sh comments say the Android and Windows builds carry every ground; the presets it exports carry no_3d and leave the grounds out | Low | build | open | intake:document-config |
 | F-057 | The tests.yml header says the plan job always runs on GitHub; while QUEUE_RUNNER is "pc" it runs on the PC's afl-plan runner | Low | ci | open | intake:document-config |
+| F-058 | The vendored debug_draw_3d addon is used by no script, loads in every editor session and sends editor-usage telemetry to a third-party host; no intake doc listed it | Low | tooling | open | intake:document-analytics |
 
 ## Open questions
 
@@ -644,6 +645,16 @@ until triaged.
 - **Recommendation:** Reword the header to say the plan job runs on `afl-plan` while `QUEUE_RUNNER` is "pc", and on GitHub otherwise.
 - **Surfaced in:** [operations/configuration.md](operations/configuration.md)
 - **Tests:** none: a workflow comment, nothing to run; evidence: `grep -n "always on GitHub\|afl-plan" .github/workflows/tests.yml`
+
+### F-058 The vendored debug_draw_3d addon is used by no script, loads in every editor session and sends editor-usage telemetry to a third-party host; no intake doc listed it
+- **Severity:** Low (tooling). Row: Low, drift and dead code; no adjustment
+- **Status:** open
+- **Location:** `addons/debug_draw_3d/debug_draw_3d.gdextension` (vendored, added in bd9dc021a, #1922); `export_presets.cfg` (every preset's `exclude_filter`)
+- **What:** No script in `scripts/` or `tools/` calls DebugDraw3D or DebugDraw2D, yet Godot registers the extension (the git-ignored `.godot/extension_list.cfg` lists it) and loads it whenever the project opens in the editor. The addon's README says it collects anonymous editor-usage statistics (library version, engine version, OS, architecture, locale), switched by the editor setting `debug_draw_3d/settings/telemetry_state`. The host `telemetry.dmitriysalnikov.ru` appears in the four editor libraries (Windows x86_64, Linux x86_64 and arm64, macOS universal) and in none of the export-template libraries. Every export preset leaves the addon out, so no player build carries it. `docs/architecture/external-integrations.md` listed every outside service the developer tools talk to without it, and `docs/operations/configuration.md` said its version wasn't recorded (the editor library names docs version 1.7.3).
+- **Impact:** Developers' editors report usage to a third party that no doc names, for an addon nothing uses. Whether headless test runs (local and CI, which use the editor binary) also send it is unknown.
+- **Recommendation:** Remove the unused addon, or keep it and record `telemetry_state` off as the team's editor setting. Either way, keep it listed in external-integrations.md.
+- **Surfaced in:** [operations/analytics-events.md](operations/analytics-events.md), [architecture/external-integrations.md](architecture/external-integrations.md), [operations/configuration.md](operations/configuration.md)
+- **Tests:** none: an editor-only vendored binary, no game code to run; evidence: `grep -rlaF "telemetry.dmitriysalnikov.ru" addons/debug_draw_3d/libs` and `grep -rln "DebugDraw3D\|DebugDraw2D" scripts tools --include=*.gd`
 
 ## Test coverage
 
