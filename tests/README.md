@@ -116,7 +116,9 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `era_money` | Legacy money (row 142, L3): GameDB.era_rule reads data/legacy/era_rules.csv; a 1990 career shows the $1.5m cap and 1990-dollar contracts, minimums, offer steps and club budget; 2026 on scale by exactly 1 |
 | `recruit_undo` | Undo for a delisting, a free-agent signing and a re-signing (row 119): exact restore of list, cap, contracts, pool and news, newest first, gone once the national draft starts or after a reload, a real tap on Undo at 390 x 844 |
 | `league` | The two difficulty dials (saved, old saves mapped, trade bargaining) and the league news feed |
-| `club` | The board, morale and the weekly event card |
+| `club` | The board, morale and the weekly event card: the season, its end card and the weekly events (part one of `tests/test_club.gd`) |
+| `club_2` | Backing a player, promised games and selection talks (part two) |
+| `club_3` | Firsts, board patience and confidence, team form, the Coaching hub (part three) |
 | `story` | The week's story cards: the deck's checks, cooldowns, arcs, trust, ten seasons of repeats, the save round trip, cards never moving the dice |
 | `nameink` | A player's name in running text wears his club's ink: the index from the lists, the markup, every club's ink readable on dark, the match feed and goal rows carrying both clubs' colours |
 | `match_game` | Legs and rotations, match moments and calls, the rival coach, key match-ups, Play through by job |
