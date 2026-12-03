@@ -1884,9 +1884,9 @@ func _ideal_counts(code: String) -> Dictionary:
 	return out
 
 
-## A national-draft prospect at a position the club already has covered is
-## worth this share: a few rating points, enough to separate near-equals.
-## Note: read only for a third ruck in the intake (late in the draft or a clear project); other covered positions use AI_INTAKE_COVERED through _intake_covered (F-033).
+## A third ruck in the national draft, late in it or a clear project, is worth
+## this share (_intake_ruck_need, _need_by_count). Other covered positions use
+## AI_INTAKE_COVERED through _intake_covered.
 const INTAKE_COVERED := 0.92
 ## A third ruck is worth this share early in a National Draft; full (covered)
 ## from this round on, or when he has this much growth in him.

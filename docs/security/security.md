@@ -94,7 +94,7 @@ Bytes arrive through `scripts/ui/SaveFiles.gd::pick_from_device`: a native file 
 
 This gate is synchronous and fails closed. `tests/test_save.gd::_test_bad_backup_leaves_career` pins the rejections (not a save, a truncated save, an empty file, a newer version) and checks that no earlier save is spent on a bad file.
 
-What the gate does not check: the file's size, and the unpacked size an envelope declares (`size`, passed straight to `decompress` in `unpacked`). See F-054. Restoring then checks container types on some keys only; the rest load as stored ([data model, gotchas](../architecture/data-model.md#gotchas-for-implementers)).
+Sizes (F-054, director 2026-12-04): the gate refuses a file over 128 MB, an envelope declaring an unpacked `size` over 512 MB (checked before unpacking), and one that does not unpack to the size it declares (`CareerSave._envelope_sound`). Restoring then checks container types on some keys only; the rest load as stored ([data model, gotchas](../architecture/data-model.md#gotchas-for-implementers)).
 
 ### Text the player types
 
@@ -164,7 +164,7 @@ Not present. There are no other users to report, block or ban.
 ## Gotchas for implementers
 
 - **UX-only gates.** The file filters, the text `max_length` limits and the delete confirm are conveniences. The import gate in `CareerSave.import_bytes` is the only check on a backup's bytes.
-- **The import gate checks shape and version, not size.** A file of any size is read whole, and the declared unpacked size is trusted (F-054).
+- **The import gate caps size.** A file over 128 MB, or one declaring over 512 MB unpacked, is refused before it is unpacked; so is one whose declared size is wrong (F-054). Extra bytes after the save, under the cap, are still ignored.
 - **Restored values are partly typed.** Read saved keys with a default and a type check; an edited backup can carry any plain value.
 - **A cached ground pack is trusted.** Once a pack sits in `user://grounds/`, later launches load it without re-checking its hash. If downloads are switched on, anything that can write that folder can supply a pack.
 - **Keep `allow_objects` off.** Turning it on for any `get_var` or `bytes_to_var` call would let a backup file carry objects.

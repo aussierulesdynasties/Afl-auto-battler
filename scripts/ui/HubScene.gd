@@ -821,6 +821,19 @@ func _close_rule() -> void:
 	_rule_overlay = null
 
 
+## Why the board sacked you, from its own count of the poor seasons that led to
+## it (board.poor_seasons, the count ClubLife.season_end sacked on): "Three poor
+## seasons and the board ran out of patience." (F-049; it said two whatever the
+## count.) A save with no count gives the reason without one.
+static func _sack_reason() -> String:
+	var n := int(GameState.board.get("poor_seasons", 0))
+	if ClubStories.RUN_WORDS.has(n):
+		return "%s poor seasons and the board ran out of patience." % str(ClubStories.RUN_WORDS[n])
+	if n > 1:
+		return "%d poor seasons and the board ran out of patience." % n
+	return "The board ran out of patience."
+
+
 ## The card when you are sacked or retired: why, the clubs with a job open, your record and a way
 ## to retire.
 func _sacked_card() -> Control:
@@ -832,7 +845,7 @@ func _sacked_card() -> Control:
 	var jobs := ClubMoves.offers(GameState)
 	v.add_child(UiKit.lbl("You have retired" if retired else "You have been sacked", UiKit.TITLE, UiKit.TEXT if retired else UiKit.BAD, true))
 	var club := GameDB.club_name(GameState.my_club)
-	var why := "Two seasons short of the board's goals. Your time at %s is over." % club
+	var why := "%s Your time at %s is over." % [_sack_reason(), club]
 	if retired:
 		why = "Sacked by %s, you chose to retire from coaching." % club
 	elif jobs.is_empty():
@@ -2303,12 +2316,9 @@ func _nav_button(text: String, cb: Callable, primary := false) -> Button:
 	return b
 
 
-## The button that plays the week: short enough for half a phone's width beside Team
-## ("Play Wildcard Round" ran off the edge at 390).
 ## Each kind of finals week as the hub says it: [button, heading, cover line].
 ## Keyed by the week's name in the season's own finals system (SeasonRules),
 ## so a past year plays its real series (no wildcard round before 2026).
-## Note: the first two doc lines above describe the play button, not this table (F-040).
 const FINALS_WORDS := {
 	"Wildcard Round": ["Play the wildcard", "Wildcard Round", "Playing the wildcard round..."],
 	"Qualifying and Elimination Finals": ["Play the finals", "Qualifying & Elimination", "Playing the first week of the finals..."],
@@ -2332,7 +2342,8 @@ static func finals_words(season: Season) -> Array:
 	return FINALS_WORDS.get(name, ["Play the finals", name if name != "" else "Finals", "Playing the finals..."])
 
 
-## The play button's words for this finals week.
+## The play button's words for this finals week: short enough for half a phone's
+## width beside Team ("Play Wildcard Round" ran off the edge at 390).
 func _finals_play_label() -> String:
 	return str(finals_words(GameState.season)[0])
 
@@ -2350,9 +2361,6 @@ func _regular_bye(season: Season) -> bool:
 			and not season.is_regular_done() and _upcoming_match().is_empty()
 
 
-## The match you are about to play, or {} if you have none coming up
-## (missed the finals, or already eliminated). Unified across the home and
-## away season and the finals so the hub card and the buttons can share it.
 ## While the hub sits idle, paint what the banner scene will need on its first frame
 ## (the crowd), so Play match doesn't freeze for it. Looks the same; nothing is drawn.
 func _warm_pre_match() -> void:
@@ -2366,8 +2374,9 @@ func _warm_pre_match() -> void:
 	PreMatchVignette.warm(mine, str(m["away"]) if str(m["home"]) == mine else str(m["home"]))
 
 
-## Note: its description sits above _warm_pre_match, run into that function's doc (F-040).
-## Your next match, or empty.
+## The match you are about to play, or {} if you have none coming up
+## (missed the finals, or already eliminated). Unified across the home and
+## away season and the finals so the hub card and the buttons can share it.
 func _upcoming_match() -> Dictionary:
 	return MatchKickoff.upcoming_match()
 

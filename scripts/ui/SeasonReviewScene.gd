@@ -8,8 +8,6 @@ var _root: VBoxContainer
 var _awards_overlay: Control
 ## The open Awards program sheet.
 var _awards_program: Control = null   # the Awards program sheet, while it is open
-## Note: nothing reads or writes this after it is declared (F-039).
-var _awards_reveal := 0
 # The page has been seen once this visit: a resize rebuilds it without its
 # arrival. While awards night is up the arrival waits for it to close.
 ## True once the page has arrived this visit.
@@ -485,8 +483,6 @@ func _ordinal(n: int) -> String:
 	return "%d%s" % [n, suffix]
 
 
-## Continue the career: run the intake draft, or roll on directly when the
-## prospect pool is empty.
 ## The draft button: when a pick of yours has no senior list spot, the sheet
 ## says so first (DraftSpotsSheet); otherwise the draft starts.
 func _on_intake_draft() -> void:
@@ -499,8 +495,8 @@ func _on_intake_draft() -> void:
 	_start_intake_draft()
 
 
-## Note: its description sits above _on_intake_draft, run into that function's doc (F-040).
-## Under a loading cover, starts the intake draft, or with no draft starts the next season.
+## Continue the career under a loading cover: run the intake draft, or roll on
+## directly to the next season when the prospect pool is empty.
 func _start_intake_draft() -> void:
 	# The rollover takes a couple of seconds on a phone: the cover and its
 	# line go up first (ScreenTransition), and the next screen joins it.

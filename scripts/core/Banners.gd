@@ -122,8 +122,8 @@ static func _marquee(d: Dictionary, name: String) -> Array:
 	return []
 
 
-## "debut", "farewell", or a round milestone ("50" ... "350"); "" otherwise.
-## Note: it also returns "club" when ms["club"] is true, before any of those (F-020).
+## "club" for games at this club (ms["club"] true, checked first), else "debut",
+## "farewell", or a round milestone ("50" ... "350"); "" otherwise.
 static func _milestone_key(ms) -> String:
 	if not (ms is Dictionary) or (ms as Dictionary).is_empty():
 		return ""

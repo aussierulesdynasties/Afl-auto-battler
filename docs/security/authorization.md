@@ -117,7 +117,7 @@ Rows: 25 operations from the [inventory](../architecture/api-reference.md#operat
 | OP-019 | allow [t] | allow [t] | allow [t] | deletes files in `user://grounds/` | none |
 | OP-020 | allow [t] | allow [t] | allow [t] | the clipboard | none |
 | OP-021 | allow [n: a headless run returns before the launch arguments are read] | allow [n: a headless run returns before the launch arguments are read] | allow [n: a headless run returns before the launch arguments are read] | none | none |
-| OP-022 | n/a [n: n/a, nothing calls socket_head (F-048)] | n/a [n: n/a, nothing calls socket_head (F-048)] | n/a [n: n/a, nothing calls socket_head (F-048)] | none | none |
+| OP-022 | n/a [n: n/a, socket_head was removed (F-048)] | n/a [n: n/a, socket_head was removed (F-048)] | n/a [n: n/a, socket_head was removed (F-048)] | none | none |
 | OP-023 | allow [t] | allow [t] | allow [t] | `Router.stack`; the career save (`autosave_if_dirty`) | none |
 | OP-024 | allow [t] | allow [t] | allow [t] | setting `fullscreen` | none |
 | OP-025 | allow [t] | allow [t] | allow [t] | none | none |
@@ -135,7 +135,7 @@ Row notes:
 - **OP-018, OP-019** are scaffolded: no shipped build carries the manifest they need ([security.md, Resource packs](./security.md#resource-packs)). OP-018's input comes from the pack host.
 - **OP-021** is set by whoever launches the process.
 - **OP-024** acts on a desktop only (`scripts/core/ScreenLayout.gd::_input`); a phone or browser build ignores the keys whatever the column.
-- **OP-022** is `n/a`: nothing calls `scripts/ui/match/Oval3D.gd::socket_head` (F-048).
+- **OP-022** is `n/a`: `scripts/ui/match/Oval3D.gd::socket_head` and its `HEAD_SSS` read were removed (F-048, director 2026-12-04).
 
 ## Channels per protected object
 
@@ -237,10 +237,10 @@ Allow. No default-deny exists: `scripts/core/Router.gd::go` opens any key in `Ro
 - Findings raised: none. Cited: F-048, F-052.
 - Second pass: one blind reader derived all 75 cells from a copy of `4d46a0a19`, the commit before the docstring pass. They disagreed with this matrix on 5 cells:
   - OP-004 `sacked` and `career-over`: the reader had `n/a`, the matrix had `allow`. The reader was right: the probe build loads no career. Both cells were corrected.
-  - OP-022, all three columns: the reader had `allow`. The matrix keeps `n/a`: `git grep socket_head` finds only its definition in `scripts/ui/match/Oval3D.gd`, so nothing calls it (F-048).
+  - OP-022, all three columns: the reader had `allow`. The matrix keeps `n/a`: `git grep socket_head` finds only its definition in `scripts/ui/match/Oval3D.gd`, so nothing calls it (F-048). It has since been removed.
   - The reader's `own` on OP-013 to OP-017 means the same as `allow` here (row note), so it is not a disagreement.
 - The reader listed 8 other defects. Each was probed in the code, and none was filed:
-  - HEAD_SSS is F-048.
+  - HEAD_SSS is F-048 (since removed).
   - The cached ground pack and the Web texture pack are already in [security.md](./security.md#resource-packs). The director ruled the cached pack a note.
   - `Router.go` takes any `res://` path, but every caller passes a key from code (`git grep "Router\.(go|replace|go_over)\("`), and no outside input reaches it.
   - `_sacking_settled` taking the first job is a headless path. Its UI callers refuse first (`scripts/ui/HubScene.gd::_on_intake_draft`, `scripts/ui/SeasonReviewScene.gd::_on_intake_draft`). Its other callers, `sim_ahead_step` and `offseason_without_you`, run only with no coach (`my_club` empty) or after a job is taken. The user model's Gotcha already covers it.

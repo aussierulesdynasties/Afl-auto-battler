@@ -182,8 +182,11 @@ func _ease_in() -> void:
 
 
 ## Open `key` with `under` beneath it, unloaded: Back from `key` lands on
-## `under` (a created club's first staff step opens over the Hub).
+## `under` (a created club's first staff step opens over the Hub). An earlier
+## `under` on the stack is dropped with everything above it, so the stack
+## holds it once (F-055: a draft's first staff step left two hubs).
 func go_over(under: String, key: String) -> void:
+	_drop_from(under)
 	stack.append(under)
 	go(key)
 
@@ -192,11 +195,26 @@ func go_over(under: String, key: String) -> void:
 func replace(key: String) -> void:
 	if not stack.is_empty():
 		stack.pop_back()
-	# Going "back" to a screen already under this one must not stack it twice
-	# (draft -> menu left the menu in the stack two deep).
-	while not stack.is_empty() and str(stack[stack.size() - 1]) == key:
-		stack.pop_back()
+	# Going "back" to a screen already on the stack must not stack it twice
+	# (draft -> menu left the menu two deep; Season review's draft -> hub left
+	# a second hub, F-055): drop the earlier copy and everything above it.
+	_drop_from(key)
 	go(key)
+
+
+## Open `key` as the one copy on the stack: an earlier `key` and everything
+## above it are dropped first (loading a save from the Hub's Settings, F-055).
+func go_once(key: String) -> void:
+	_drop_from(key)
+	go(key)
+
+
+## Drops the earliest `key` on the stack and every entry above it; nothing
+## when `key` is not on the stack.
+func _drop_from(key: String) -> void:
+	var at := stack.find(key)
+	if at >= 0:
+		stack.resize(at)
 
 
 ## Steps back one screen: drops the current entry and opens the one below it.

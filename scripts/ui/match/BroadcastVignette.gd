@@ -782,8 +782,7 @@ const SF_ACROSS := 2.1           # metres of the pack across the screen
 ## How much of the scene fits top to bottom on a wide screen.
 const SF_TALL_WIDE := 3.7        # a wide screen: tighter on the pair (pass f)
 ## How much of the scene fits top to bottom on a screen under 1.3 times as wide as high.
-## Note: the comment's "(a wide screen)" is wrong: _scene_cam uses SF_TALL_WIDE on a wide screen and this one otherwise (F-038).
-const SF_TALL := 4.2             # at least this much of the scene top to bottom (a wide screen)
+const SF_TALL := 4.2             # at least this much of the scene top to bottom (a screen that is not wide)
 ## Where the frame's bottom sits against the turf.
 const SF_CUT := -0.25            # the bottom of the frame is this far above the turf (negative: boots and turf show, pass e)
 ## The front speccy camera's height, metres.
@@ -802,8 +801,6 @@ const SF_CONTACT := 1.48         # his knee on the man's shoulder
 const SF_CATCH := 1.50           # the ball in his hands
 ## When the picture freezes, seconds.
 const SF_FREEZE := 1.80          # the picture holds from here (pass e: 0.3 s with the ball in his hands first)
-## How far the frozen picture would keep pushing in. Note: read nowhere (F-037).
-const SF_PUSH := 0.0             # the still is fully still (pass e: it crept and the crowd shifted)
 ## Where his run starts, metres off the man.
 const SF_RUN := Vector2(-2.2, -1.5)       # where his run starts: left of the man and a little nearer us, metres (pass f: in shot from the first frame)
 ## Where he plants, metres off the man.
@@ -833,13 +830,12 @@ const SF_HELD := 3                # the ball's frame in his hands: upright, its 
 var _hold := 0.0
 
 
-## Whether the front-on shot plays: the sheets hold its moves (otherwise the earlier side-on staging plays).
-## Note: the line above describes _sf_ready below; this gives the facing a move's strip is drawn from: SF_FACE for the mark and the brace, otherwise "front" (F-036).
+## The facing a move's strip is drawn from: SF_FACE for the mark and the brace, otherwise "front".
 static func _sf_face(anim: String) -> String:
 	return SF_FACE if anim == SF_MARK or anim == SF_BRACE else "front"
 
 
-## True when the sheets hold the front speccy's mark and brace moves.
+## Whether the front-on shot plays: the sheets hold its moves (otherwise the earlier side-on staging plays).
 static func _sf_ready() -> bool:
 	return VignetteFigures.has(BODY, SF_MARK, SF_FACE) and VignetteFigures.has(BODY, SF_BRACE, SF_FACE)
 

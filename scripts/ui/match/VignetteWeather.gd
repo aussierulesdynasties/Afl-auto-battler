@@ -168,13 +168,7 @@ static func flag_stream(cam: VignetteGround.Cam, p: Vector2, h: float, world: Ve
 	return Vector3(d.x / seen, d.y / seen, clampf(seen / (3.0 * a.z), 0.3, 1.0))
 
 
-## Wet turf holds the lights: for each light tower in view, a soft pool of glare on the
-## grass between the camera and the tower, where light off a wet surface comes back to the
-## eye. A low-contrast patch lying flat on the ground (an ellipse in oval metres, seen in
-## perspective), brightest in the middle and fading to nothing at its edge: no streaks and
-## no edge, so it never reads as a beam, an object or a hole. Drawn with the ground, under
-## the players.
-## Note: the lines above describe draw_sheen(), not only this colour (F-035).
+## The glare pools' colour.
 const GLARE := Color(0.84, 0.9, 1.0)
 ## The pool's strength at its middle.
 const GLARE_ALPHA := 0.14
@@ -187,6 +181,12 @@ const GLARE_ACROSS := 0.2
 ## The pool's length along the line of sight, as a multiple of its width across.
 const GLARE_ALONG := 1.5
 
+## Wet turf holds the lights: for each light tower in view, a soft pool of glare on the
+## grass between the camera and the tower, where light off a wet surface comes back to the
+## eye. A low-contrast patch lying flat on the ground (an ellipse in oval metres, seen in
+## perspective), brightest in the middle and fading to nothing at its edge: no streaks and
+## no edge, so it never reads as a beam, an object or a hole. Drawn with the ground, under
+## the players.
 ## Draws the wet turf's glare pools, one for each tower in front of the camera and within about its view, on
 ## the way to the boundary at an oval of half axes a_axis by l_axis. A tower closer than 8 m to its boundary
 ## point, or a pool partly behind the camera, is skipped. Every pool is drawn in one triangle batch.

@@ -75,10 +75,8 @@ const PAST_GATE := 4.0
 
 ## The 3D match this draws on.
 var oval: Oval3D
-## Each hurt man being drawn: {pid, kind, side, slot, p, stage, ct, t0, yaw, off, trainers, ...}.
-## Note: the comment's "how" is never set; each scene also carries clip, down and "seen" (F-038).
-## Note: a scene's "seen" is set false by _begin and read nowhere (F-037).
-var scenes: Array = []        # {pid, kind, how, side, slot, p, stage, ct, t0, yaw, off, trainers}
+## Each hurt man being drawn: {pid, kind, side, slot, p, stage, ct, t0, yaw, off, trainers, clip, down}.
+var scenes: Array = []        # {pid, kind, side, slot, p, stage, ct, t0, yaw, off, trainers, clip, down}
 ## Clip name to Animation, on the figures' skeleton path.
 var _clips := {}              # clip name -> Animation (on the figures' skeleton path)
 ## Clip name to its length (s).
@@ -222,7 +220,7 @@ func _begin(i: int, r: Dictionary) -> void:
 		oval.anim._gap[i] = Vector2.ZERO
 	var s := {"pid": str(r["pid"]), "kind": kind, "side": int(r["side"]), "slot": i, "p": p,
 			"stage": "fall", "ct": 0.0, "t0": float(r["t0"]), "yaw": node.rotation.y,
-			"off": Vector2.ZERO, "trainers": [], "clip": str(plan["fall"]), "seen": false,
+			"off": Vector2.ZERO, "trainers": [], "clip": str(plan["fall"]),
 			"down": float(r["down"])}
 	(p["anim"] as AnimationPlayer).play(str(plan["fall"]), BLEND)
 	scenes.append(s)

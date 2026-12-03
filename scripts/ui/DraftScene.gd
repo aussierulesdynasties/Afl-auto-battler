@@ -156,9 +156,9 @@ var _pick_me_btn: Button
 var _trade_btn: Button        # draft night: the pick-trade sheet (director 2026-10-25)
 ## The pick trade sheet, while it is open.
 var _trade_sheet: Control = null
-## The player being inspected ("" when none) and his detail overlay.
-var _name_index := {}       # player name -> club, for the ink in a pick's story
-## Note: its description sits above _name_index (F-040).
+## Player name -> club, for the ink in a pick's story.
+var _name_index := {}
+## The player being inspected ("" when none).
 var _detail_id := ""
 ## The player sheet, while it is open.
 var _detail: Control
@@ -3747,13 +3747,13 @@ func _refresh_mine() -> void:
 				_mine_box.add_child(p)
 
 
+## The picks a side needs before _side_shape compares it with the others.
+const SHAPE_FROM := 8
+
 ## Your side so far against every club's, line by line, in the words the
 ## selection screen uses ("Ruck: among the weakest."). Facts only: which
 ## player would fix it is the coach's call. From SHAPE_FROM picks, when a
 ## side is enough of a side to compare; not at the intake draft.
-const SHAPE_FROM := 8
-
-## Note: its description sits above SHAPE_FROM (F-040).
 func _side_shape() -> void:
 	if _draft.intake_mode or _draft.count() < SHAPE_FROM:
 		return
@@ -4372,8 +4372,6 @@ func _ignore_mouse(node: Control) -> void:
 			_ignore_mouse(child)
 
 
-## A secondary line of a pool row: wraps, never cut (style guide: names and
-## the facts that decide never truncate).
 ## The draft-fit marks on prospect `p` ([] for none): only on a National
 ## Draft class, by the archetypes your coach holds (row 119).
 func _fit_of(p: Dictionary) -> Array:
@@ -4394,7 +4392,8 @@ func _fit_colour() -> Color:
 	return ink
 
 
-## Note: its description sits above _fit_of, run into that function's doc (F-040).
+## A secondary line of a pool row: wraps, never cut (style guide: names and
+## the facts that decide never truncate).
 func _row_line(text: String, colour: Color, bold := false) -> Label:
 	var l := UiKit.lbl(text, UiKit.SECONDARY, colour, bold)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

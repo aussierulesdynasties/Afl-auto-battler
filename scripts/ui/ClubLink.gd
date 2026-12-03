@@ -20,7 +20,7 @@ const SCHEME := "club:"
 
 ## BBCode for `shown` as a tappable club name.
 static func url(shown: String, code: String) -> String:
-	return "[url=%s%s]%s[/url]" % [SCHEME, code, shown]
+	return "[url=%s%s]%s[/url]" % [SCHEME, NameLink.target(code), shown]
 
 
 ## A club's name as a link wears its strongest real colour (director

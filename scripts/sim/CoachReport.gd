@@ -749,12 +749,7 @@ static func _form_word(delta: float) -> String:
 	return "even"
 
 
-## The half-time report at a glance: what is happening, who matters, what
-## stands out for the second half. Built from half_time_report(); nothing new
-## is measured. {"read": [lines], "best": [...], "lift": [...],
-## "danger": [...], "notes": [lines]} - each player {"name", "line"}.
-## The full report keeps everything else.
-## Note: the five lines above describe glance() below; this is the team stats a Match read line can draw on (F-028).
+## The team stats a Match read line can draw on.
 const READ_STATS := ["inside50", "clearances", "hitouts", "pressure_acts", "marks", "disposals"]
 ## Each Match read stat in a sentence.
 const READ_WORDS := {"inside50": "inside 50s", "clearances": "clearances", "hitouts": "hit-outs",
@@ -773,7 +768,12 @@ const LIFT_BELOW := 50.0
 const LIFT_MIN_SHARE := 0.75
 
 
-## The report at a glance for the half or the game (see the comment above READ_STATS): up to three read lines (weather first), two best, two who need a lift, two dangers and the notes.
+## The half-time (or full-time) report at a glance: what is happening, who
+## matters, what stands out for the second half. Built from half_time_report();
+## nothing new is measured. {"read": [lines], "best": [...], "lift": [...],
+## "danger": [...], "notes": [lines]} - each player {"name", "line"}: up to
+## three read lines (weather first), two best, two who need a lift, two
+## dangers and the notes. The full report keeps everything else.
 static func glance(report: Dictionary, full_time := false) -> Dictionary:
 	var span := "game" if full_time else "half"
 	var me := GameDB.club_name(str(report.get("my_code", "")))

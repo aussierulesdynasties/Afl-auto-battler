@@ -20,10 +20,8 @@ extends SceneTree
 ## suites, J8 (sacked, moving clubs) by career_ui_4's _test_sacked_job_choice_taps,
 ## and the full first route to Round 1 by full_route: they are not repeated here.
 ##
-## Open finding F-055 (docs/intake-findings.md): a passing test of today's back
-## stack and a strict expected-fail twin (_xfail) of the intended one. When a
-## fix lands, the expected-fail check fails and says so: delete the _current
-## test and make the _intended one a plain _check.
+## Fixed finding F-055 (docs/intake-findings.md): after Season review's draft
+## and after a restore from the hub's Settings, the back stack holds one "hub".
 ## Classes that reach an autoload are load()ed: a --script runner compiles
 ## before the autoloads exist.
 
@@ -60,14 +58,12 @@ const PARTS := [
 		"_test_j5_preview_back_starts_nothing",
 		"_test_j6_preseason_back_keeps_the_career",
 		"_test_j9_settings_main_menu_then_delete",
-		"_test_f055_earlier_save_leaves_two_hubs_current",
-		"_test_f055_earlier_save_leaves_one_hub_intended",
+		"_test_f055_earlier_save_leaves_one_hub",
 	]},
 	{"label": "User flows 2", "fixtures": ["season_end", "sacked_end"], "tests": [
 		"_test_j7_season_end_to_next_season",
 		"_test_j7_sacked_review_holds_the_draft",
-		"_test_f055_review_draft_leaves_two_hubs_current",
-		"_test_f055_review_draft_leaves_one_hub_intended",
+		"_test_f055_review_draft_leaves_one_hub",
 	]},
 ]
 
@@ -79,8 +75,6 @@ var _arcs: GDScript
 var _save: GDScript
 var _checks := 0
 var _failures: Array[String] = []
-## Finding ids whose intended-behaviour check still fails, as expected.
-var _xfails: Array[String] = []
 ## Each starting career, exported once: fixture name -> save bytes.
 var _fixture := {}
 
@@ -122,7 +116,6 @@ func _run() -> void:
 		if other != part:
 			elsewhere.append_array(other["tests"])
 	print(Ran.line(str(part["label"]), self, [], elsewhere))
-	print("%s expected failures: %d (%s)" % [part["label"], _xfails.size(), ", ".join(_xfails)])
 	for f in _failures:
 		print("  FAIL: " + f)
 	quit(0 if _failures.is_empty() else 1)
@@ -646,24 +639,16 @@ func _reveal_tap(c: Control) -> String:
 
 
 # ---------------------------------------------------------------------------
-# F-055: a second "hub" on the back stack
+# F-055: one "hub" on the back stack
 # ---------------------------------------------------------------------------
-# F-055 current: after Season review's National Draft and Finish draft, the
-# stack holds the first hub, the review and a second hub.
-func _test_f055_review_draft_leaves_two_hubs_current() -> void:
+# F-055: after Season review's National Draft and Finish draft, the stack
+# holds one hub (it held main, hub, season_review, hub).
+func _test_f055_review_draft_leaves_one_hub() -> void:
 	var year := await _review_draft_to_new_season("F-055 path 1")
 	if year == 0:
 		return
-	_check(_router.current() == "hub", "F-055 path 1: on the new season's hub (at %s)" % _router.current())
-	_check(_stack() == "main, hub, season_review, hub", "F-055 path 1: the stack reads main, hub, season_review, hub (%s)" % _stack())
-
-
-# F-055 intended: one hub on the stack after the same walk.
-func _test_f055_review_draft_leaves_one_hub_intended() -> void:
-	var year := await _review_draft_to_new_season("F-055 path 1 intended")
-	if year == 0:
-		return
-	_xfail("F-055", _hubs() == 1 and _router.current() == "hub", "one hub on the stack after the review's draft (%s)" % _stack())
+	_check(_hubs() == 1 and _router.current() == "hub" and _stack() == "main, hub",
+			"F-055 path 1: one hub on the stack after the review's draft (%s)" % _stack())
 
 
 ## Settings on the hub, then Restore on an earlier save (OP-016): the hub the
@@ -692,19 +677,13 @@ func _earlier_save_from_hub(label: String) -> bool:
 	return true
 
 
-# F-055 current: the restored career's hub is pushed over the first hub.
-func _test_f055_earlier_save_leaves_two_hubs_current() -> void:
+# F-055: the restored career's hub replaces the first hub (the stack read
+# main, hub, hub).
+func _test_f055_earlier_save_leaves_one_hub() -> void:
 	if not await _earlier_save_from_hub("F-055 path 3"):
 		return
-	_check(_router.current() == "hub" and _stack() == "main, hub, hub",
-			"F-055 path 3: the stack reads main, hub, hub (%s)" % _stack())
-
-
-# F-055 intended: one hub on the stack after the restore.
-func _test_f055_earlier_save_leaves_one_hub_intended() -> void:
-	if not await _earlier_save_from_hub("F-055 path 3 intended"):
-		return
-	_xfail("F-055", _hubs() == 1 and _router.current() == "hub", "one hub on the stack after a restore from the hub (%s)" % _stack())
+	_check(_hubs() == 1 and _router.current() == "hub" and _stack() == "main, hub",
+			"F-055 path 3: one hub on the stack after a restore from the hub (%s)" % _stack())
 
 
 # ---------------------------------------------------------------------------
@@ -713,14 +692,6 @@ func _check(ok: bool, what: String) -> void:
 	if not ok:
 		_failures.append(what)
 		push_error(what)
-
-
-## A strict expected failure: passes while the intended behaviour of finding
-## `id` does not hold, and fails (saying so) once it does.
-func _xfail(id: String, intended_holds: bool, message: String) -> void:
-	_check(not intended_holds, "%s: intended behaviour now holds (%s); delete its characterization test and make this a plain check" % [id, message])
-	if not intended_holds:
-		_xfails.append(id)
 
 
 func _t(test: String, args := []) -> Variant:

@@ -782,17 +782,15 @@ func _hit(pr: Dictionary) -> void:
 	rec["root"] = Vector2(hips.origin.x, hips.origin.z)
 
 
-## Start a pair: the take whose tackler comes from nearest where ours is, turned about the
-## tacklee. `arrived` when the director's contact has already come (the run-in's pace is set
-## each frame in _advance from the time left).
 ## True while his kick or handball clip is still short of its contact (the ball not yet gone).
-## Note: the first three lines above describe _start, not this (F-036).
 func _mid_move(i: int) -> bool:
 	var o: Dictionary = _once[i]
 	return not o.is_empty() and str(o.get("how", "")) in ["kick", "handball"] and float(o["t"]) < float(o["touch"])
 
 
-## Note: its doc sits above _mid_move (F-035).
+## Start a pair: the take whose tackler comes from nearest where ours is, turned about the
+## tacklee. `arrived` when the director's contact has already come (the run-in's pace is set
+## each frame in _advance from the time left).
 func _start(who: int, v: int, arrived: bool, at := Vector2.INF) -> void:
 	for i in [who, v]:
 		if not (_in[i] as Dictionary).is_empty():
@@ -1076,12 +1074,9 @@ func _step_once(i: int, p: Dictionary, o: Dictionary, dt: float) -> void:
 	_look_at_ball(i, false, dt)
 
 
-## Out of the scoop: like the end of a take, he is where its hips left him and eases into
-## running or standing, never a slide back.
 ## Once his hands have been to it, a ball that has come off them and rolled on ends his scoop:
 ## he is not left reaching down to the turf for it (seed 31: 0.6 s after a knock, director
 ## 2026-11-16: "the ball never moves without a man's hands on it", nor do his hands without it).
-## Note: the first two lines above describe _end_once, not this (F-036).
 func _off_hands(i: int, o: Dictionary, holder: int, pos: Vector2) -> bool:
 	if holder == i or float(o["t"]) < float(o["touch"]) + KNOCK_UP:
 		return false
@@ -1089,7 +1084,8 @@ func _off_hands(i: int, o: Dictionary, holder: int, pos: Vector2) -> bool:
 	return str(b["mode"]) in ["loose", "dead"] and (b["pos"] as Vector2).distance_to(pos) > KNOCK_OFF
 
 
-## Note: its doc sits above _off_hands (F-035).
+## Out of the scoop: like the end of a take, he is where its hips left him and eases into
+## running or standing, never a slide back.
 func _end_once(i: int) -> void:
 	var p: Dictionary = players[i]
 	var spot: Vector2 = (_once[i] as Dictionary)["at"]

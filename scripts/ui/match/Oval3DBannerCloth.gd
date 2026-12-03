@@ -64,8 +64,6 @@ var torn := 0                   # links torn so far
 ## at (s: when it starts), rate (rows a second), across ([column from, to, row]: then along
 ## a row under the rope)}].
 var rips: Array = []
-## Note: read nowhere (F-037).
-var _t := 0.0
 ## The paper's random numbers, seeded once.
 var _rng := RandomNumberGenerator.new()
 ## The multimesh's data, refilled each draw.

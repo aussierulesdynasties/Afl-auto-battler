@@ -130,8 +130,7 @@ var _spares: Array = [[], []] # per side: figures for a man coming off, not in u
 ## The men jogging off to the gate now: each {p, side, to, slot}.
 var _leavers: Array = []      # [{p, side, to}] men jogging off now
 ## What a spare figure is built from: the player scene, the two sides' kits and the two clubs.
-## Note: the comment beside it also names "cols", which build() never stores (F-038).
-var _fig := {}                # what a spare figure is built from: scene, kits, cols, clubs
+var _fig := {}                # what a spare figure is built from: scene, kits, clubs
 ## The ball's mesh, a stretched sphere.
 var ball: MeshInstance3D
 ## The broadcast camera, placed in world space so a change of ends leaves it where it is.
@@ -293,21 +292,19 @@ func _film() -> void:
 	turf.film = mat
 
 
-## Copy the director's state onto the scene. The animations advance here, by dt, so the
-## carrier's hands are where this frame puts them when the ball goes between them.
 ## A player touches the ball (or the man) this frame: kick, handball, ruck_tap, mark,
 ## gather, handball_receive, tackle, smother, spoil, bounce (i -1: the field umpire),
 ## goal_celebrate. `at` is where the ball goes, metres on the ground; `other` the man
 ## tackled or smothered. Called at the moment of contact (3d view 2, 2026-11-15).
-## Note: the first two lines above describe sync, not this (F-036).
 func anim_event(i: int, kind: StringName, at: Vector2, other := -1) -> void:
 	anim.event(i, kind, at, other)
 
 
 ## Draws one frame: the crowd, the contacts, the men coming off, the umpires, the crew and every
 ## player at the director's spot, then the ball (in an umpire's or a player's hands, in flight,
-## falling, carried or rolling) and the camera's aim.
-## Note: its doc sits above anim_event (F-035).
+## falling, carried or rolling) and the camera's aim. Copy the director's state onto the scene.
+## The animations advance here, by dt, so the carrier's hands are where this frame puts them when
+## the ball goes between them.
 func sync(dt: float) -> void:
 	# The animation clock first: a tackle about to land starts its two-man clip here.
 	anim.frame(dt)
@@ -1384,16 +1381,15 @@ static func _on_face(p: Vector3, nose: Vector3, face: Dictionary) -> bool:
 	return zf != -INF and p.z > zf - 0.035
 
 
-## A point of a style lying on his cheek or jaw in front of his ear (the same locks, from the
-## side): below his cheekbones, on the front half of his head, within 1 cm of his skin.
 ## The face's rows (_face_front): the key column holding each row's foremost point.
 const FACE_ROW := 99999
 ## How far behind the face's foremost point a side lock beside his eyes may reach.
 const TEMPLE_BACK := 0.035
 
 
-## True when point p lies on his cheek or jaw in front of his ear, within 1 cm of his skin.
-## Note: its doc sits above FACE_ROW (F-035).
+## A point of a style lying on his cheek or jaw in front of his ear (the same locks, from the
+## side): below his cheekbones, on the front half of his head, within 1 cm of his skin.
+## True when point p lies there.
 static func _on_cheek(p: Vector3, nose: Vector3, neck: Dictionary) -> bool:
 	if nose == Vector3.INF or p.y >= nose.y + CHEEK_TOP or p.y < nose.y - 0.12:
 		return false
@@ -1846,6 +1842,10 @@ static func _middle_at(mid: PackedFloat32Array, y: float) -> float:
 	return lerpf(mid[k + 1], mid[k + 2], f - float(k))
 
 
+## How far from an edge's own line a binding can reach (the widest is 3 cm, Canberra's collar).
+const BIND_REACH := 0.045
+
+
 ## The mesh with distances in CUSTOM1 on the guernsey, the shorts and the skin round the neck
 ## and armholes, so the shader draws the guernsey's edges as clean curves and the bindings a true
 ## width inside them. The guernsey was cut from the body along whole triangles, so its open edges
@@ -1862,11 +1862,6 @@ static func _middle_at(mid: PackedFloat32Array, y: float) -> float:
 ## x and y are -SKIN_REACH: a small number, so the edge's smoothing stays a pixel wide). CUSTOM2: x metres in front of the body's middle, so a triangle over a seam knows
 ## which side it is on; yzw on that skin, the nearest guernsey corner's pattern coordinates. Once
 ## per mesh; every player shares the copy.
-## How far from an edge's own line a binding can reach (the widest is 3 cm, Canberra's collar).
-const BIND_REACH := 0.045
-
-
-## Note: its doc sits above BIND_REACH (F-035).
 static func _kit_edges(m: Mesh) -> Mesh:
 	if _edged.has(m):
 		return _edged[m]
@@ -2685,7 +2680,6 @@ const SOCKET_JSON := "res://assets/oval3d/heads/socket.json"
 const HEAD_SHADER := preload("res://scripts/ui/match/oval3d_head.gdshader")
 static var _headless := {}
 static var _socket := {}
-static var _socket_heads := {}
 static var _skin_maps := {}
 
 
@@ -2730,183 +2724,6 @@ static func _socket_at(t: float) -> Array:
 static func _socket_y(v: Vector3) -> float:
 	var at := _socket_at(_socket_angle(v, _socket["centre"]))
 	return lerpf(_socket["y"][at[0]], _socket["y"][at[1]], at[2])
-
-
-## A head (a glb in assets/oval3d/heads/) as a mesh skinned to the body's skeleton, once per head and body: every
-## point takes the bone weights of the body's nearest skin point (the MetaHuman's own head and neck,
-## so his neck bends as theirs did), and his neck's bottom band (the vertex colour's red, fit_head.py:
-## 1 on the socket, 0 from 2 cm up) carries the body's build morphs as the socket's points move.
-static func socket_head(path: String, full: Mesh) -> Mesh:
-	var key := path + str(full.get_instance_id())
-	if _socket_heads.has(key):
-		return _socket_heads[key]
-	var am := full as ArrayMesh
-	var root: Node = (load(path) as PackedScene).instantiate()
-	var src: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0]
-	var xf := Transform3D.IDENTITY
-	var n: Node = src
-	while n != root and n is Node3D:
-		xf = (n as Node3D).transform * xf
-		n = n.get_parent()
-	var head_arr := src.mesh.surface_get_arrays(0)
-	var head_mat := src.mesh.surface_get_material(0)
-	root.free()
-	# The body's skin points, bucketed in 2 cm cells for the nearest-point search.
-	var skin_s := 0
-	for s in range(am.get_surface_count()):
-		var mat := am.surface_get_material(s)
-		if mat != null and mat.resource_name == "ARD_skin":
-			skin_s = s
-	var ba := am.surface_get_arrays(skin_s)
-	var bv: PackedVector3Array = ba[Mesh.ARRAY_VERTEX]
-	var bn: PackedVector3Array = ba[Mesh.ARRAY_NORMAL]
-	var bb: PackedInt32Array = ba[Mesh.ARRAY_BONES]
-	var bw: PackedFloat32Array = ba[Mesh.ARRAY_WEIGHTS]
-	var per := bb.size() / maxi(1, bv.size())
-	var cells := {}
-	for i in range(bv.size()):
-		var k := Vector3i((bv[i] / 0.02).floor())
-		if not cells.has(k):
-			cells[k] = PackedInt32Array()
-		cells[k].append(i)
-	var nearest := func(v: Vector3) -> int:
-		var c := Vector3i((v / 0.02).floor())
-		var best := -1
-		var bd := INF
-		for reach in range(0, 8):
-			for dx in range(-reach, reach + 1):
-				for dy in range(-reach, reach + 1):
-					for dz in range(-reach, reach + 1):
-						if maxi(absi(dx), maxi(absi(dy), absi(dz))) != reach:
-							continue
-						var cell = cells.get(c + Vector3i(dx, dy, dz))
-						if cell == null:
-							continue
-						for i in cell:
-							var d := bv[i].distance_squared_to(v)
-							if d < bd:
-								bd = d
-								best = i
-			if best >= 0 and sqrt(bd) < 0.02 * reach:
-				break
-		return best
-	# Each ring point's body vertex, for the morphs' moves at the socket.
-	var ring: Array = socket()["ring"]
-	var ring_i := []
-	for q in ring:
-		ring_i.append(nearest.call(q))
-	# The body's skin on each ring point as oval3d_player.gdshader draws it: colour over his skin, and sheen.
-	var ring_look := _ring_skin(ba, bv.size(), ring_i)
-	var hv: PackedVector3Array = head_arr[Mesh.ARRAY_VERTEX]
-	var hn: PackedVector3Array = head_arr[Mesh.ARRAY_NORMAL]
-	var look := PackedFloat32Array()
-	look.resize(hv.size() * 4)
-	var hc := PackedColorArray()
-	if head_arr[Mesh.ARRAY_COLOR] != null:
-		hc = head_arr[Mesh.ARRAY_COLOR]
-	var bones := PackedInt32Array()
-	var weights := PackedFloat32Array()
-	bones.resize(hv.size() * per)
-	weights.resize(hv.size() * per)
-	var share := PackedFloat32Array()
-	share.resize(hv.size())
-	var at := []
-	for i in range(hv.size()):
-		hv[i] = xf * hv[i]
-		hn[i] = (xf.basis * hn[i]).normalized()
-		var j: int = nearest.call(hv[i])
-		for k in range(per):
-			bones[i * per + k] = bb[j * per + k]
-			weights[i * per + k] = bw[j * per + k]
-		share[i] = hc[i].r if hc.size() == hv.size() else 0.0
-		at.append(_socket_at(_socket_angle(hv[i], socket()["centre"])) if share[i] > 0.0 else [])
-		# Every point (a triangle reaching up out of the band still blends inside it) gets the body's skin
-		# at the ring below it, so his neck's band meets the body in the body's own colour and sheen.
-		var la: Array = at[i] if share[i] > 0.0 else _socket_at(_socket_angle(hv[i], socket()["centre"]))
-		var lc: Color = (ring_look[la[0]] as Color).lerp(ring_look[la[1]], la[2])
-		for k in range(4):
-			look[i * 4 + k] = lc[k]
-		# Over the band's bottom half his neck faces the way the body's skin does at the socket, easing back
-		# to his own over its top half, so the light runs across the join without a line (his neck's first
-		# row of triangles is tall: eased from the very edge, it turned 10 degrees away within it).
-		if share[i] > 0.0:
-			var aa: Array = at[i]
-			var rn: Vector3 = bn[ring_i[aa[0]]].lerp(bn[ring_i[aa[1]]], aa[2]).normalized()
-			hn[i] = hn[i].lerp(rn, minf(1.0, share[i] * 2.0)).normalized()
-		# On the socket itself he bends exactly as the body's edge does between its two ring points: their
-		# bone weights blended by where he sits between them, so no gap opens along the join.
-		if share[i] >= 0.999:
-			# Tucked 3 mm down and 1.5 mm in, inside the body's neck: edge laid on edge leaves pinholes
-			# the ground shows through; tucked under, the body's skin overlaps it.
-			var out_dir := Vector3(hv[i].x - socket()["centre"].x, 0.0, hv[i].z - socket()["centre"].z).normalized()
-			hv[i] += Vector3(0.0, -0.003, 0.0) - out_dir * 0.0015
-			var ab: Array = at[i]
-			var mix := {}
-			for e in [[ring_i[ab[0]], 1.0 - ab[2]], [ring_i[ab[1]], ab[2]]]:
-				for k in range(per):
-					var bw_k: float = bw[e[0] * per + k] * e[1]
-					if bw_k > 0.0:
-						var bone: int = bb[e[0] * per + k]
-						mix[bone] = mix.get(bone, 0.0) + bw_k
-			var order: Array = mix.keys()
-			order.sort_custom(func(x, y): return mix[x] > mix[y])
-			var total := 0.0
-			for k in range(mini(per, order.size())):
-				total += mix[order[k]]
-			for k in range(per):
-				bones[i * per + k] = order[k] if k < order.size() else 0
-				weights[i * per + k] = mix[order[k]] / total if k < order.size() else 0.0
-	head_arr[Mesh.ARRAY_VERTEX] = hv
-	head_arr[Mesh.ARRAY_NORMAL] = hn
-	head_arr[Mesh.ARRAY_BONES] = bones
-	head_arr[Mesh.ARRAY_WEIGHTS] = weights
-	head_arr[Mesh.ARRAY_TANGENT] = null
-	head_arr[Mesh.ARRAY_CUSTOM0] = look
-	# Each build morph: the band moves as the socket's points do, by its share.
-	var shapes := []
-	var out := ArrayMesh.new()
-	out.blend_shape_mode = am.blend_shape_mode
-	var body_shapes := am.surface_get_blend_shape_arrays(skin_s)
-	for b in range(am.get_blend_shape_count()):
-		out.add_blend_shape(am.get_blend_shape_name(b))
-		var sv: PackedVector3Array = body_shapes[b][Mesh.ARRAY_VERTEX]
-		var sn = body_shapes[b][Mesh.ARRAY_NORMAL]
-		var mv := PackedVector3Array(hv)
-		var mn := PackedVector3Array(hn)
-		for i in range(hv.size()):
-			if share[i] <= 0.0:
-				continue
-			var a: Array = at[i]
-			var d0: Vector3 = sv[ring_i[a[0]]] - bv[ring_i[a[0]]]
-			var d1: Vector3 = sv[ring_i[a[1]]] - bv[ring_i[a[1]]]
-			mv[i] += d0.lerp(d1, a[2]) * share[i]
-			# The build turns the body's skin at the socket too: his band turns with it, as far as it
-			# follows the body's facing (its bottom half fully).
-			if sn is PackedVector3Array and (sn as PackedVector3Array).size() == bv.size():
-				var t0: Vector3 = sn[ring_i[a[0]]] - bn[ring_i[a[0]]]
-				var t1: Vector3 = sn[ring_i[a[1]]] - bn[ring_i[a[1]]]
-				mn[i] = (hn[i] + t0.lerp(t1, a[2]) * minf(1.0, share[i] * 2.0)).normalized()
-		var sh := []
-		sh.resize(Mesh.ARRAY_MAX)
-		sh[Mesh.ARRAY_VERTEX] = mv
-		sh[Mesh.ARRAY_NORMAL] = mn
-		shapes.append(sh)
-	var flags := am.surface_get_format(skin_s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-	flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, head_arr, shapes, {}, flags)
-	var mat := ShaderMaterial.new()
-	mat.shader = HEAD_SHADER
-	if head_mat is BaseMaterial3D:
-		mat.set_shader_parameter("tex", (head_mat as BaseMaterial3D).albedo_texture)
-	# The body skin's own sheen (the MetaHuman body map's mean roughness, 0.73), not Tripo's 0.9: with
-	# its own, his neck read darker than the body's at the socket.
-	mat.set_shader_parameter("rough", 0.73)
-	mat.set_shader_parameter("skin_head_nrm", load("res://assets/oval3d/skin/Head_Normal.png"))
-	mat.set_shader_parameter("skin_head_srmf", load("res://assets/oval3d/skin/Head_SRMF.png"))
-	mat.set_shader_parameter("sss", float(OS.get_environment("HEAD_SSS")) if OS.has_environment("HEAD_SSS") else 0.0)  # TEMP test
-	out.surface_set_material(0, mat)
-	_socket_heads[key] = out
-	return out
 
 
 ## The body's bare skin at each ring point, as oval3d_player.gdshader draws it: rgb the colour over his
@@ -3467,8 +3284,7 @@ var _ump_hit_from := Vector3.ZERO  # a bounce: where the ball left his hands
 ## The spot of the stoppage whose ball he has put in play; INF when none.
 var _ump_gone := Vector2.INF  # the stoppage (its spot) whose ball he has put in play; INF none
 ## The umpire who paid the free being taken (index in umpires); -1 when none.
-## Note: the comment beside it says field umpire, but a ball out of bounds picks the boundary umpire (_free_umpire) (F-038).
-var _ump_free := -1           # the field umpire who paid the free being taken (index in umpires)
+var _ump_free := -1           # the umpire who paid the free being taken (index in umpires): boundary for out of bounds
 ## The event of the free _ump_free paid; -1 when none.
 var _ump_free_k := -1         # ...and that free's event
 

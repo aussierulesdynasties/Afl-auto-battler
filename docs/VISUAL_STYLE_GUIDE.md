@@ -240,8 +240,8 @@ line is signed by a staff member.
   already answered this question"); the lines that name the button keep it, allowed by file in
   `tools/lint/copy_voice.py` (its ALLOW list).
 - **Words.** The AFL's own nouns: centre bounce, stoppage, clearance, inside 50, pressure acts,
-  best 22, senior list, rookie list, delist, list spot, trade period, free agency. Replace roster
-  (list), playbook (game plan), starter (best 22, or the player he replaces), payroll (salary
+  best 23, senior list, rookie list, delist, list spot, trade period, free agency. Replace roster
+  (list), playbook (game plan), starter (best 23, or the player he replaces), payroll (salary
   cap), overtime (extra time), franchise (club).
 - **Banned.** The list lives in one place, `scripts/core/CopyRules.gd` (should, recommend, need
   to, consider, probability, chance of success, modifier, simulation, simming, Auto-pick,
@@ -250,8 +250,8 @@ line is signed by a staff member.
   the `copy-voice` lint (`tools/lint/copy_voice.py`, its ALLOW list) walks the copy sources for it.
 
 Models (keep, or match the shape): "Our midfield is winning the stoppages: clearances 14 to 9."
-"Usually 28 touches. Tagged, about 19." "Nothing promised, nothing owed." "Two seasons short of
-the board's goals. Your time at Fremantle is over." "Each plan suits some lists more than others.
+"Usually 28 touches. Tagged, about 19." "Nothing promised, nothing owed." "Three poor seasons and
+the board ran out of patience. Your time at Fremantle is over." "Each plan suits some lists more than others.
 We can change it before any match." "We're short of rucks. Others will fill in." "Won't re-sign
 with us. His opinion of you: 31 out of 100."
 

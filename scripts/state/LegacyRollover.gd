@@ -284,7 +284,7 @@ static func _new_player(code: String, year: int, n: int, r: Dictionary) -> Dicti
 	var list_type := str(r.get("list", ""))
 	p["list_type"] = list_type
 	if list_type == "rookie":
-		p["rookie_list"] = true
+		p["rookie_list"] = "A"
 	if str(r.get("peak", "")) != "":
 		p["real_peak"] = int(str(r["peak"]))
 	# His last real season (build_rollovers): he retires about then, as a

@@ -24,8 +24,6 @@ const FOOT_MIX := 0.30        # how much of the stripe is left at the foot of th
 const TOP_LUM := 0.034        # brightest a stripe may be (relative luminance): MUTED >= 4.5
 ## How long the stripes take to slide in (s).
 const SLIDE_SECS := 0.6       # the stripes sweep in from off-screen, eased out
-## Note: nothing reads this; the shader's own edge uniform defaults to 6.0 and is never set (F-039).
-const GOLD_EDGE := 6.0        # a yellow club's stripes are full-brightness gold this far down from the top, above any text
 
 ## Set by a capture tool to record the stripes' slide value at every update.
 static var trace := false

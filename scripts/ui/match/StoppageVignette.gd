@@ -742,16 +742,16 @@ func _project(p: Vector2, h := 0.0) -> Vector3:
 	return Vector3(size.x * 0.5 - _pan + _focal * (p.x - _cam_x) / z, _horizon + _focal * (_cam_h - h) / z, _focal / z)
 
 
-## A footballer's contact shadow on the turf (row 6.53, rule 53: soft contact shadows):
-## darkest under his boots and fading out past radius, where the old flat disc stopped
-## dead. Drawn at the origin of the current transform, which the caller squashes flat
-## onto the turf. One textured quad, so it costs what the disc did.
+## The contact shadow's texture, made on first use.
 static var _contact_tex: ImageTexture
 ## How far the fade reaches, against the old disc's radius.
 const SHADOW_REACH := 1.35
 
 
-## Note: its doc sits above _contact_tex (F-035).
+## A footballer's contact shadow on the turf (row 6.53, rule 53: soft contact shadows):
+## darkest under his boots and fading out past radius, where the old flat disc stopped
+## dead. Drawn at the origin of the current transform, which the caller squashes flat
+## onto the turf. One textured quad, so it costs what the disc did.
 static func contact_shadow(ci: CanvasItem, radius: float, alpha: float) -> void:
 	if _contact_tex == null:
 		# 66 px: no figure, hair or face sheet is that size (figure.gdshader tells them by size).

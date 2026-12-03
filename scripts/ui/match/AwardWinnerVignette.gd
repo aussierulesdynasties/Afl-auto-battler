@@ -30,7 +30,7 @@ const ARMS_UP := ARMS_START + 4 * POSE_STEP
 const STEP_M := 0.55
 ## The winner's club code.
 var club := ""
-## The winner's guernsey number. Note: set by setup_winner but read nowhere (F-037).
+## The winner's guernsey number, as setup_winner was given it (a test reads it; the figure does not show it).
 var number := 0
 ## False on draft night: the new man walks on and faces the room, no medal.
 var medal := true

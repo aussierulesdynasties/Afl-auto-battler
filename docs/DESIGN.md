@@ -2,7 +2,7 @@
 
 An auto-battler where the "battles" are simulated AFL matches. The current
 opening League Draft builds **44-player lists** (`Ratings.LIST_SIZE`) from
-669 appearance-based 2026 players plus 56 researched 2026 prospects. The
+669 appearance-based 2026 players plus 77 researched 2026 prospects. The
 first playable season is **2027**: a 24-round home-and-away season and
 wildcard finals on an animated oval. Inheriting the real 2026 lists has
 shipped too, as the Real lists start (#569, #1172).
@@ -185,7 +185,7 @@ A match is a sequence of **possession chains**, not a tick-based clock.
   each chain:
     starts at a stoppage (centre ball-up / ball-up)  -> ruck contest, hit-outs, clearance
       or continues from where the last chain died   -> turnover / defensive exit
-    loop touches (max 11):
+    loop touches (max 10):
       pick carrier  (weighted by zone: intercept deep, carry mid, goalkicking inside 50)
       kick or handball, mark chance
       defensive pressure -> tackle: attacker retains (contest) or ball up
@@ -205,11 +205,10 @@ side kicks in from its goal square (fp 4.5 m inside its goal line, first
 disposal a kick), uncontested: no ruck contest, hit-out or clearance. Any
 other stoppage is balled up where play stopped, and MatchSim logs a `ballup`
 event there. A chain that starts inside its forward 50 goes through the
-normal inside-50 entry on its first disposal. Re-calibrated for this with
-existing constants only: `stoppage_share` 0.50 (was 0.38: the behind restarts
-no longer supply ruck contests), `metres_gain_mean` 8.8 (8.0),
-`max_touches_per_chain` 14 (11) and `rebound_from` -18 (-16), since kick-in
-chains start 80 m from goal.
+normal inside-50 entry on its first disposal. Today's values: `stoppage_share`
+0.42 (`Ratings.T`), and `metres_gain_mean` 11.3 and `max_touches_per_chain` 10
+from `Ratings.FLOW`, which replaces those keys of `T` (9.7 and 14) in every
+match.
 
 Stoppage win probability is a strength differential divided by `contest_swing`
 (360) and clamped to `[0.40, 0.60]`, plus a small home-ground bonus and a
@@ -775,9 +774,11 @@ and makes responsive layout straightforward.
 
 ## 6. Repository layout
 
+The main files only; the full map of the tree is
+[docs/architecture/file-tree.md](architecture/file-tree.md).
+
 ```
 project.godot          Godot 4.7 project (PC + mobile), seven autoloads (WebPacks, ScreenLayout, GameDB, GameState, MusicManager, ScreenTransition, Router)
-icon.svg
 data/
   players_2026.csv     real 2026 player season stats - 669 players, 18 clubs
   draftees_2026.csv    the 2026 national-draft class - 77 projected prospects
@@ -814,7 +815,7 @@ scripts/
     SeasonReviewScene.gd  the flag, your record, final ladder, awards, club achievements
 scenes/                thin .tscn wrappers - a root Control + its script
 tools/
-  sim_harness.py       ratings mirror; match half stale (run the calibration suite instead)
+  sim_harness.py       the older ratings model (tools/build_history.py); match half stale (run the calibration suite instead)
   intake_harness.py    draft-class CSV checks (data/draftees_2026.csv)
   scrape_afltables.py  re-harvests the dataset, with the <6-game 2025 fallback
   validate_data.py     checks 220 club x column aggregates vs published totals

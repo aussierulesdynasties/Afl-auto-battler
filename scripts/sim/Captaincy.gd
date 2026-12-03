@@ -38,11 +38,10 @@ const STRIPPED_TRUST := -4
 const MID_SEASON_CHANGES := 1
 ## A rival club's chance, each week, of stripping an invented captain.
 const AI_STRIP_CHANCE := 0.0025
-## A rival captain out this long with injury stands down.
-## A tunable so a test can force the roll.
-## Note: the first line above, about a rival captain's injury, describes LONG_INJURY_WEEKS below, not this chance (F-030).
+## The weekly strip chance in play (AI_STRIP_CHANCE): a tunable so a test can
+## force the roll.
 static var strip_chance := AI_STRIP_CHANCE
-## Weeks out injured after which a rival captain stands down (see the comment above strip_chance).
+## A rival captain out this long with injury (weeks) stands down.
 const LONG_INJURY_WEEKS := 10
 ## The most log entries kept.
 const LOG_KEEP := 8

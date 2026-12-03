@@ -71,6 +71,16 @@ static func apply_palette() -> void:
 	shade_ground()
 
 
+## The share of your club's first colour's saturation the ground takes (shade_ground).
+const CLUB_GROUND := 0.9
+## AFL navy, the ground when no club is yours and no career is saved: 071124.
+const NAVY_HUE := 262.0 / 360.0
+## AFL navy's saturation on the ground.
+const NAVY_SAT := 0.6
+## The club whose shade the ground wears now ("" for AFL navy).
+static var ground_club := ""
+
+
 ## Your club's ground (director 2026-11-26, "B: strong club shade"): the five
 ## steps of the scale and the rules take the hue of your club's first colour at
 ## CLUB_GROUND of its strength, each keeping its own lightness, so text reads on
@@ -81,19 +91,8 @@ static func apply_palette() -> void:
 ## 2026-11-27, "C: last save's club"), and AFL navy when there is no save.
 ## GameState.my_club and DraftScene's club_override call this when the club
 ## changes, so the next screen built wears it.
-const CLUB_GROUND := 0.9
-## AFL navy, the ground when no club is yours and no career is saved: 071124.
-const NAVY_HUE := 262.0 / 360.0
-## AFL navy's saturation on the ground.
-const NAVY_SAT := 0.6
-## The club whose shade the ground wears now ("" for AFL navy).
-static var ground_club := ""
-
-
-## Note: its description sits above CLUB_GROUND (F-040).
-## Puts the surfaces and rules back to their base colours, then gives them the
-## hue of your club (or of the saved career's club, else AFL navy), each keeping
-## its lightness, and sets the window's clear colour to the page.
+## Puts the surfaces and rules back to their base colours first, and sets the
+## window's clear colour to the page.
 static func shade_ground() -> void:
 	INK = Color("0d0c0b")
 	BG = Color("121110")
@@ -192,11 +191,6 @@ static func _relative_luminance(c: Color) -> float:
 	return 0.2126 * ch.call(c.r) + 0.7152 * ch.call(c.g) + 0.0722 * ch.call(c.b)
 
 
-## A club's colour for a live score on `surface` (the panel by default): the
-## club's accent, else its second colour, else its first, whichever is the
-## first to read at 4.5:1; plain text when none of them does. A club's own
-## colour stays wherever it can be read (Sydney's black accent cannot be, on a
-## dark panel).
 ## A club's most vivid colour that still reads on `surface` (3:1): the one to
 ## carry its atmosphere (Melbourne's red, not its white trim). Falls back to
 ## score_colour when no vivid colour reads.
@@ -213,9 +207,11 @@ static func club_vivid(code: String, surface := AUTO_COLOUR) -> Color:
 	return best if best.a > 0.0 else score_colour(code, surface)
 
 
-## Note: its description sits above club_vivid, run into that function's doc (F-040).
-## A club's colour for a live score on `surface` (a panel by default): its
-## third, second or first colour, the first that reads at 4.5:1, else TEXT.
+## A club's colour for a live score on `surface` (the panel by default): the
+## club's accent (third colour), else its second colour, else its first,
+## whichever is the first to read at 4.5:1; plain text (TEXT) when none of them
+## does. A club's own colour stays wherever it can be read (Sydney's black
+## accent cannot be, on a dark panel).
 static func score_colour(code: String, surface := AUTO_COLOUR) -> Color:
 	if surface == AUTO_COLOUR:
 		surface = PANEL
@@ -226,22 +222,19 @@ static func score_colour(code: String, surface := AUTO_COLOUR) -> Color:
 	return TEXT
 
 
+## The least saturation a real colour needs to count for a club's line
+## (club_code_colour) and to make a club more than black and white (club_is_black).
+const CODE_MIN_SAT := 0.25
 ## A club's line under a name on a Season stats list (director, 2026-11-06):
 ## the club's strongest real colour, never white and never the pitch tint.
 ## From its real colours (GameDB.club_marker_colours: primary, secondary, and
 ## the third only where it is a real club colour), white and greys left out,
 ## the most saturated one that reads at 4.5:1 on every surface the line can
-## sit on; when none does, the most saturated one lightened, its hue kept,
+## sit on (`surfaces`, a panel by default); when none does, the most saturated one lightened, its hue kept,
 ## until it reads (a readable red is allowed here, unlike club_name_colour).
 ## A club with no colour but black and white (Collingwood, club_is_black)
-## reads plain white here, never its black lightened to a grey (director
+## reads plain white (TEXT) here, never its black lightened to a grey (director
 ## 2026-11-07, "white"); its headings are a black tag instead (club_title).
-const CODE_MIN_SAT := 0.25
-## Note: its description sits above CODE_MIN_SAT (F-040).
-## A club's line under a name on `surfaces` (a panel by default): TEXT for a
-## black and white club; else its most saturated real colour that reads at
-## 4.5:1 on every surface, else its most saturated colour that is not white,
-## lightened keeping its hue until it reads.
 static func club_code_colour(code: String, surfaces: Array = []) -> Color:
 	if surfaces.is_empty():
 		surfaces = [PANEL]
@@ -1708,9 +1701,6 @@ static func team_colour() -> Color:
 	return ClubBackdrop.lifted(best) if best.a > 0.0 else ACCENT
 
 
-## The wash of your club's colour from the top of a sheet: team_colour, but a
-## black-and-white club (club_is_black) washes in its black lifted to a
-## neutral grey, never the accent's red-brown (director 2026-11-07, "fix now").
 ## The ink a label takes when it owns the controls or the line beside it (STYLE-03,
 ## row 6.34): a call's heading over its choices, a "Gain:" / "Consequence:" marker. Your
 ## club's readable ink; plain TEXT for a club with no hue or before a club exists.
@@ -1722,8 +1712,9 @@ static func label_ink() -> Color:
 	return club_ink(club)
 
 
-## Note: its description sits above label_ink, run into that function's doc (F-040).
-## Your club's wash: its black lifted to a grey for a black and white club, else team_colour.
+## The wash of your club's colour from the top of a sheet: team_colour, but a
+## black-and-white club (club_is_black) washes in its black lifted to a
+## neutral grey, never the accent's red-brown (director 2026-11-07, "fix now").
 static func team_wash() -> Color:
 	var club := my_club()
 	if club != "" and GameDB.clubs.has(club) and club_is_black(club):
@@ -1731,15 +1722,13 @@ static func team_wash() -> Color:
 	return team_colour()
 
 
+## The luminance a black-and-white club's black is lifted to on its primary button (team_button).
+const BLACK_CLUB_BUTTON_LUM := 0.38
 ## Your club's colour on a primary button: team_colour, but a black-and-white
 ## club's button is its black lifted to a mid grey that stands clear of the
 ## quiet SURFACE buttons beside it, never the accent's red (director
 ## 2026-11-08, "Grey buttons too").
 ## Either way it passes through primary_fill, so it shows on the page.
-const BLACK_CLUB_BUTTON_LUM := 0.38
-## Note: its description sits above BLACK_CLUB_BUTTON_LUM (F-040).
-## Your club's primary button fill: a black and white club's black lifted to a
-## mid grey, else team_colour, both through primary_fill.
 static func team_button() -> Color:
 	var club := my_club()
 	if club != "" and GameDB.clubs.has(club) and club_is_black(club):

@@ -1232,10 +1232,8 @@ static func auto_fill(coaches: Dictionary, my_club: String, job: String, year: i
 	return appoint_mine(coaches, cid, my_club, job, year, seed)
 
 
-## Release one of your assistants (offseason only): he joins the market.
 ## Your assistant at the end of his term, in his own words: how long he will
 ## sign for. {"key", "years", "text"}.
-## Note: the first line above belongs to release below; this function's own comment starts at its second line (F-032).
 static func assistant_stance(c: Dictionary, year: int) -> Dictionary:
 	if age(c, year + 1) >= RETIRE_FROM - 2:
 		return {"key": "winding", "years": 1, "text": "Near the end of his career: he will sign for one more season."}
@@ -1250,7 +1248,9 @@ static func resign(c: Dictionary, year: int) -> void:
 	c["contract_to"] = year + int(assistant_stance(c, year)["years"])
 
 
-## Releases one of your assistants (see the first line of the comment above assistant_stance): his old club is marked as having let him go and he leaves the job. Returns the job he held.
+## Release one of your assistants (offseason only): he joins the market. His
+## old club is marked as having let him go and he leaves the job. Returns the
+## job he held.
 static func release(coaches: Dictionary, cid: String, year: int) -> String:
 	var c: Dictionary = coaches[cid]
 	var job := str(c.get("job", ""))

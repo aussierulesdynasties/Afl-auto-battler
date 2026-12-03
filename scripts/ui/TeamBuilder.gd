@@ -24,9 +24,7 @@ const SPOTS := {
 }
 ## The side's lines, the bench last.
 const LINES := ["RUCK", "MID", "WING", "DEF", "FWD", "BENCH"]
-## The spine keeps SPINE's spacing, as the Pick screen's oval does: pulling
-## the centre half-back and half-forward in to 0.42 left Howes and Pickett
-## overlapping, Gawn and Sharp 2 px apart, on a PC's side sheet.
+## Up the screen (not across) the inside mids and wings spread to the oval's edges.
 const PHONE_MIDS := {"IL": Vector2(0.0, -0.48), "IR": Vector2(0.0, 0.48), "WL": Vector2(0.18, -0.90),
 		"WR": Vector2(0.18, 0.90)}
 ## The least room between two cards on the oval.
@@ -46,8 +44,10 @@ const COMPACT := {
 	"FPL": Vector2(0.69, -0.45), "FPR": Vector2(0.69, 0.45),
 	"FF": Vector2(0.96, 0.0),
 }
-## Note: its description sits above PHONE_MIDS (F-040).
-## The spine's spots, spread wider than the formation view's.
+## The spine's spots, spread wider than the formation view's. The spine keeps
+## this spacing, as the Pick screen's oval does: pulling the centre half-back
+## and half-forward in to 0.42 left Howes and Pickett overlapping, Gawn and
+## Sharp 2 px apart, on a PC's side sheet.
 const SPINE := {"CB": Vector2(-0.50, 0.0), "C": Vector2(-0.18, 0.0), "RUCK": Vector2(0.16, 0.0),
 		"HFF": Vector2(0.48, 0.0)}
 ## The position filters for the players not picked.
@@ -101,11 +101,11 @@ var _note_lifted: Control = null
 var _role_tabs: Array = []
 ## The name search field.
 var _search_field: LineEdit
-## Another club's side to look at, not edit (the opposition view): taps open
-## a profile, nothing moves, and the oval is mirrored - they kick the other way.
+## The list the side is picked from: the one setup was given, else yours.
 var _list: Array = []
-## Note: its description sits above _list (F-040).
-## True when the side is only looked at.
+## True when the side is only looked at, not edited (the opposition view): taps
+## open a profile, nothing moves, and the oval is mirrored - they kick the
+## other way.
 var _read_only := false
 ## True when the side is another club's, so his load and mood stay hidden.
 var _rival := false

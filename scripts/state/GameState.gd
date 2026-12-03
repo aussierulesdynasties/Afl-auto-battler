@@ -4,13 +4,13 @@ extends Node
 ##
 ## Every scene reads from here and nothing else, so scene changes never lose
 ## the season.
-
+##
 ## Every real player is shown under his AFL name (director, 2026-11-12: "Real
 ## Names only"). Generated and custom players have no real name and keep the
 ## name they were given. An old settings file's display/real_names is ignored.
+
 ## Transient navigation request. Settings can send the user straight to New
 ## career setup without touching the existing save.
-## Note: the first three lines above, about real names, describe the game's naming, not this flag (F-023).
 var new_career_setup_requested := false
 ## The career's custom prospect (Club Forge, ARD-M7-008): his id once made,
 ## one per career. Followed through drafts and career history.
@@ -126,7 +126,7 @@ var role_trial := {}
 ## The monthly training report (TrainingReport.gd): the ratings at the start of the 4-round block in
 ## progress, and the latest report built. Optional in a save, absent = {}.
 var training_block := {}
-## The latest monthly training report built (TrainingReport). Saved only when set.
+## The latest monthly training report built (TrainingReport). Saved on every save, empty or not.
 var training_report := {}
 ## The last role trial's result, held until its card is dealt. Saved.
 var trial_result := {}          # the last trial's result until its card is dealt: {id, role, word, avg, par, ok, trained}
@@ -578,8 +578,9 @@ var _dirty := false
 func _ready() -> void:
 	CareerSave.beat_hook = Season.beat   # load screen keeps moving while players decode
 	PreSeason.data()   # its sizes are read once, before any scouting read needs one
-	var cfg := ConfigFile.new()
-	cfg.load(settings_path)
+	var cfg := _settings_file()
+	if cfg == null:
+		cfg = ConfigFile.new()
 	UiKit.apply_palette()
 	UiKit.apply_text_size(str(cfg.get_value("ui", "text_size", "standard")))
 	_carry_old_sound_levels(cfg)
@@ -610,10 +611,48 @@ func _notification(what: int) -> void:
 
 ## Small UI preferences (seen tutorials and the like) in the settings file.
 func get_setting(key: String, fallback = null):
-	var cfg := ConfigFile.new()
-	if cfg.load(settings_path) != OK:
+	var cfg := _settings_file()
+	if cfg == null:
 		return fallback
 	return cfg.get_value("ui", key, fallback)
+
+
+## The settings file, or null when it will not load. Its values are plain
+## values only: one that is, or holds, an engine object is dropped as if it
+## were not there (F-064), so every reader gets its default instead.
+func _settings_file() -> ConfigFile:
+	var cfg := ConfigFile.new()
+	if cfg.load(settings_path) != OK:
+		return null
+	for section in cfg.get_sections():
+		for key in cfg.get_section_keys(section):
+			if _holds_object(cfg.get_value(section, key)):
+				cfg.erase_section_key(section, key)
+	return cfg
+
+
+## True when a saved created club's code or name carries [ or ] (F-062).
+static func _club_has_markup(club: Dictionary) -> bool:
+	for key in ["code", "name"]:
+		var s := str(club.get(key, ""))
+		if s.contains("[") or s.contains("]"):
+			return true
+	return false
+
+
+## True when `v` is an engine object or a dictionary or array holding one.
+static func _holds_object(v: Variant) -> bool:
+	if v is Object:
+		return true
+	if v is Dictionary:
+		for k in v:
+			if _holds_object(k) or _holds_object(v[k]):
+				return true
+	elif v is Array:
+		for x in v:
+			if _holds_object(x):
+				return true
+	return false
 
 
 ## The player made in Club Forge (ARD-M7-008), kept outside any career so it
@@ -642,8 +681,9 @@ func set_forge_club(spec: Dictionary) -> void:
 
 ## Writes one "ui" key to the settings file.
 func set_setting(key: String, value) -> void:
-	var cfg := ConfigFile.new()
-	cfg.load(settings_path)
+	var cfg := _settings_file()
+	if cfg == null:
+		cfg = ConfigFile.new()
 	cfg.set_value("ui", key, value)
 	cfg.save(settings_path)
 
@@ -768,12 +808,7 @@ func set_bounce_scene_every_match(enabled: bool) -> void:
 	_bounce_every_match = enabled
 
 
-## Vignettes (ROADMAP §1.11): the match-day scenes - the run through the
-## banner, the centre ball-up call, the replays, the press conference and the
-## awards on stage. On by default. Off plays none of them; every decision, its
-## information and every result stay exactly the same.
-## Note: the paragraph above describes the vignettes setting (vignettes_on). This returns the saved screen
-## size, "standard" by default (F-024).
+## The saved screen size, "standard" by default.
 func screen_size() -> String:
 	return str(get_setting("screen_size", "standard"))
 
@@ -787,8 +822,8 @@ func set_screen_size(key: String) -> void:
 ## Phone is portrait only (director, 2026-11-05): an older build's saved
 ## landscape or follow-the-phone choice is rewritten as portrait on load.
 func clamp_saved_orientation() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(settings_path) != OK or not cfg.has_section_key("ui", "screen_orientation"):
+	var cfg := _settings_file()
+	if cfg == null or not cfg.has_section_key("ui", "screen_orientation"):
 		return
 	var saved := str(cfg.get_value("ui", "screen_orientation"))
 	if saved != ScreenLayout.clamp_orientation(saved):
@@ -841,7 +876,10 @@ func set_screen_shake_on(on: bool) -> void:
 	set_setting("screen_shake", on)
 
 
-## Whether the match-day vignettes play. On by default.
+## Vignettes (ROADMAP §1.11): whether the match-day scenes play - the run
+## through the banner, the centre ball-up call, the replays, the press
+## conference and the awards on stage. On by default. Off plays none of them;
+## every decision, its information and every result stay exactly the same.
 func vignettes_on() -> bool:
 	return bool(get_setting("vignettes", true))
 
@@ -967,11 +1005,7 @@ func saved_career_meta() -> Dictionary:
 	return CareerSave.read_meta(save_path)
 
 
-## Save if there is a career and no live match is half played. Mid-match the
-## rest of the round is already on the ladder but the round has not closed,
-## so the last save (from before the match) is the consistent one to keep.
 ## Full saves written this run: tests count them to keep a tap to one save.
-## Note: the first three lines above describe autosave, not this counter (F-025).
 var saves_written := 0
 ## Set while the season skip plays the season out: each round leaves the save
 ## alone and the skip saves once at the end (a save every round was a quarter of
@@ -986,7 +1020,9 @@ var _form_held = null
 
 
 ## Saves the career unless a season skip is batching, autosave is off, there is no career or your match is
-## prepared and unplayed. Returns whether it saved.
+## prepared and unplayed. Returns whether it saved. Mid-match the rest of the
+## round is already on the ladder but the round has not closed, so the last
+## save (from before the match) is the consistent one to keep.
 func autosave() -> bool:
 	if _batching or not autosave_enabled or not has_career() or not pending_match.is_empty():
 		return false
@@ -1314,8 +1350,15 @@ func _restore_career(state: Dictionary) -> bool:
 	Season.beat()
 	sim_ahead = bool(state.get("sim_ahead", false))
 	sim_ahead_to = int(state.get("sim_ahead_to", SIM_AHEAD_TO))
-	# A created club joins the competition before anything reads the clubs.
+	# A created club joins the competition before anything reads the clubs, as it
+	# was made (ClubForge.row): an old club that breaks a newer Forge rule still
+	# loads. Only a code or name with markup characters in it is refused, since
+	# either would change what a linked line shows (F-062).
 	custom_club = state.get("custom_club", {})
+	if _club_has_markup(custom_club):
+		push_warning("GameState: the save's created club has [ or ] in its code or name.")
+		custom_club = {}
+		return false
 	# A redraft's new clubs entered with everyone (a save without it keeps the
 	# data years). Canberra, before anything reads the clubs: a save from before
 	# the choice existed keeps it. set_canberra applies the entry years.
@@ -1562,6 +1605,7 @@ func _restore_career(state: Dictionary) -> bool:
 	if saved_version < 2:
 		_migrate_player_clubs()
 	_repair_legacy_careers()
+	_migrate_rookie_flags()
 	_migrate_train_plans()
 	_migrate_injury_logs()
 	_mark_unicorns()
@@ -1647,6 +1691,25 @@ func _mark_unicorns() -> void:
 ## Career records (Career.gd) arrived with save format 1; a listed player's
 ## club field following his list (a league re-draft) with save format 2.
 const CAREER_VERSION := 2
+
+
+## A Legacy foundation rookie saved before F-044 was fixed holds
+## rookie_list true; RookieList and every reader take "A" (Category A) or "B".
+## Lifts each saved true to "A", on every load (a save already holding "A"
+## or "B" is unchanged).
+func _migrate_rookie_flags() -> void:
+	var groups: Array = [my_list, free_agents, draftee_pool]
+	if season != null:
+		for code in season.lists:
+			groups.append(season.lists[code])
+	for code in league_lists:
+		groups.append(league_lists[code])
+	for arr in groups:
+		if not (arr is Array):
+			continue
+		for p in arr:
+			if p is Dictionary and typeof((p as Dictionary).get("rookie_list")) == TYPE_BOOL and bool(p["rookie_list"]):
+				p["rookie_list"] = "A"
 
 
 ## A save from before format 2: a re-drafted player still carried his 2026
@@ -1863,8 +1926,11 @@ func export_file_name() -> String:
 ## Why a backup file could not be loaded, in the coach's words, or "" once it
 ## is the career save (open it with load_career()).
 func import_career(bytes: PackedByteArray) -> String:
+	# Never under a match that is prepared and unplayed, as autosave (F-061).
+	if not pending_match.is_empty():
+		return "Finish your match before loading a backup.\nYour career is unchanged."
 	# The career in memory is saved first, so it is kept as an earlier save.
-	if has_career() and pending_match.is_empty():
+	if has_career():
 		save_career()
 	match CareerSave.import_bytes(bytes, save_path):
 		"":
@@ -1881,11 +1947,14 @@ func saved_career_history() -> Array:
 	return CareerSave.history(save_path)
 
 
-## Puts an earlier save (slot) back as the career file, first saving the career in memory when it can be saved.
+## Puts an earlier save (slot) back as the career file, first saving the career in memory.
+## Refused while a match is prepared and unplayed, as autosave is (F-061).
 func restore_saved_career(slot: int) -> bool:
+	if not pending_match.is_empty():
+		return false
 	# The career in memory is saved first, so it is one of the earlier saves after.
 	return CareerSave.restore_history(slot, save_path, func():
-		if has_career() and pending_match.is_empty():
+		if has_career():
 			save_career())
 
 
@@ -6833,23 +6902,7 @@ func milestone_notes() -> Array:
 	return out
 
 
-## The run-through banner's occasion for a match (Banners.pick reads it):
-## {home, away, us, round, marquee, final, must_win, spoon, first_game,
-## premiers, milestone, year, seed}. `match` is a fixture or finals entry
-## ({home, away} and a finals "tag"). Only what anyone at the ground knows:
-## the ladder, the fixture, the record books. Presentation only.
-##  - must_win: the last home-and-away round only, from the ladder (points,
-##    then percentage as it stands): a loss leaves this side out of the ten
-##    whatever else happens this round, and a win can still get it in.
-##  - spoon: both sides in the bottom three in the last six rounds.
-##  - first_game: an expansion club's first ever match.
-##  - premiers: the reigning premier in its first match of the season (the
-##    flag game), not every week.
-##  - milestone: someone in this side's 23 whose next game is his debut or
-##    a 50-game milestone (to 350), else a known farewell in the last
-##    round or a final.
-## Note: the comment above describes banner_context, whose result also carries "flags" and "weather"
-## (F-026). This maps a finals tag's first two letters to the banner's finals word.
+## A finals tag's first two letters -> the banner's finals word.
 const BANNER_FINALS := {"WC": "wildcard", "QF": "qualifying", "EF": "elimination",
 		"SF": "semi", "PF": "preliminary", "GF": "grand"}
 ## Career games a run-through banner honours.
@@ -6877,8 +6930,23 @@ func marquee_for(home: String, away: String) -> Dictionary:
 	return t
 
 
-## The run-through banner's occasion for match (see the comment above BANNER_FINALS); it also carries
-## "flags" (your premiership years, at your own home games) and "weather".
+## The run-through banner's occasion for a match (Banners.pick reads it):
+## {home, away, us, round, marquee, final, must_win, spoon, first_game,
+## premiers, milestone, flags, year, seed, weather}. `match` is a fixture or finals entry
+## ({home, away} and a finals "tag"). Only what anyone at the ground knows:
+## the ladder, the fixture, the record books. Presentation only.
+##  - must_win: the last home-and-away round only, from the ladder (points,
+##    then percentage as it stands): a loss leaves this side out of the ten
+##    whatever else happens this round, and a win can still get it in.
+##  - spoon: both sides in the bottom three in the last six rounds.
+##  - first_game: an expansion club's first ever match.
+##  - premiers: the reigning premier in its first match of the season (the
+##    flag game), not every week.
+##  - milestone: someone in this side's 23 whose next game is his debut or
+##    a 50-game milestone (to 350), else a known farewell in the last
+##    round or a final.
+##  - flags: your premiership years of this career, at your own home games.
+##  - weather: the day's weather the match carries, for the pre-match scene.
 func banner_context(match: Dictionary) -> Dictionary:
 	var home := str(match.get("home", ""))
 	var away := str(match.get("away", ""))
@@ -10103,6 +10171,9 @@ func refuse_resign(p: Dictionary, tail: String) -> String:
 ## {"ok", "answer": "accept" | "counter" | "walk" | "", "salary", "reason"}.
 ## The cap is checked first, so an offer you cannot afford costs nothing.
 func offer_contract(player_id: String, salary: int, years: int) -> Dictionary:
+	var over := _career_over_refusal()
+	if not over.is_empty():
+		return over
 	var p := list_player(player_id)
 	if not p.is_empty() and bool(p.get("resigned", false)):
 		return {"ok": false, "answer": "", "reason": "He has already re-signed."}
@@ -10116,9 +10187,12 @@ func offer_contract(player_id: String, salary: int, years: int) -> Dictionary:
 				if EraRules.on("free_agency") else "Talks have broken down: he will be delisted."}
 	years = clampi(years, 1, Contracts.MAX_YEARS)
 	salary = maxi(Contracts.senior_min(), salary)
-	if my_payroll() - int(p.get("salary", 0)) + salary > cap_for(my_club):
+	# The offer stands alone on one side of each check, as offer_free_agent's
+	# does: adding it to the payroll could wrap a huge salary negative (F-066).
+	var room := cap_room() + int(p.get("salary", 0))
+	if salary > room:
 		return {"ok": false, "answer": "", "reason": "Not enough cap room for %s a season." % Contracts.money(salary)}
-	if my_payroll() - int(p.get("salary", 0)) + salary > cap_for(my_club) - held_room(Contracts.next_size(my_list)):
+	if salary > room - held_room(Contracts.next_size(my_list)):
 		return {"ok": false, "answer": "", "code": "held_room", "reason": HELD_ROOM_LINE}
 	# Under 50, he may refuse you whatever you offer (director 2026-11-08).
 	if resign_refused(p):
@@ -10173,6 +10247,9 @@ func undo_recruit() -> Dictionary:
 ## undone unless he is retiring. Refused outside the off-season, below the minimum list or while held.
 ## Marks dirty and returns {"ok", "reason"}.
 func release_player(player_id: String) -> Dictionary:
+	var over := _career_over_refusal()
+	if not over.is_empty():
+		return over
 	var p := list_player(player_id)
 	if p.is_empty() or not offseason_open():
 		return {"ok": false, "reason": "Players can only be released in the off-season."}
@@ -10721,6 +10798,9 @@ func fa_market_stage(player_id: String) -> String:
 ## Returns {"ok", "answer": "signed" | "table" | "lost" | "counter" | "walk" |
 ## "reject" | "", "salary", "reason", "responses": [lines]}.
 func offer_free_agent(player_id: String, salary: int, years: int) -> Dictionary:
+	var over := _career_over_refusal()
+	if not over.is_empty():
+		return over
 	if not offseason_open():
 		return {"ok": false, "answer": "", "reason": "Free agency is only open in the off-season."
 				if EraRules.on("free_agency") else "Delisted players can only be signed in the off-season."}
@@ -11357,6 +11437,9 @@ func _trade_assets(ids: Array, owner: String) -> Dictionary:
 
 ## Would `club` accept your `mine` (player and pick ids) for its `theirs`?
 func evaluate_trade(club: String, mine: Array, theirs: Array) -> Dictionary:
+	var over := _career_over_refusal()
+	if not over.is_empty():
+		return over
 	if club == my_club:
 		return {"ok": false, "code": "trade_own_club", "reason": AiReasons.line("trade_own_club")}
 	var night := draft_night_open()
@@ -13130,6 +13213,9 @@ func trade_offer_text(i: int) -> String:
 ## Accepts the open trade offer at index i: makes the trade and marks the offer accepted, or off when the
 ## trade fails. Marks dirty and returns the trade's result.
 func accept_trade_offer(i: int) -> Dictionary:
+	var over := _career_over_refusal()
+	if not over.is_empty():
+		return over
 	if not open_trade_offers().has(i):
 		return {"ok": false, "reason": "That offer is off the table."}
 	var o: Dictionary = trade_offers[i]
@@ -15527,6 +15613,20 @@ func _sacking_settled() -> bool:
 		return true
 	ClubMoves.take_first_offer(self)
 	return not is_sacked()
+
+
+## What a recruiting call says once the coaching career is over (F-060).
+const CAREER_OVER_LINE := "Your coaching career is over."
+
+
+## A finished career (sacked with no job to take, ClubMoves.career_over) makes
+## no list moves: releases, re-signings, free-agent offers and trades refuse
+## here, as start_next_season refuses through _sacking_settled, not only on the
+## screens (F-060). {} while the career runs; otherwise the refusal to return.
+func _career_over_refusal() -> Dictionary:
+	if not ClubMoves.career_over(self):
+		return {}
+	return {"ok": false, "answer": "", "code": "career_over", "reason": CAREER_OVER_LINE}
 
 
 ## Your match among results, or {}.

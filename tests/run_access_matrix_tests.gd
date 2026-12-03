@@ -81,7 +81,7 @@ const MATRIX := {
 ## Why a cell is n/a, by operation.
 const NA := {
 	"OP-004": "the probe build opens a tool scene and loads no career, so it is never sacked or over",
-	"OP-022": "nothing calls Oval3D.socket_head (F-048)",
+	"OP-022": "Oval3D.socket_head and its HEAD_SSS read were removed (F-048)",
 }
 
 ## The ratchet's table. Every autoload the project registers, and the operations it hosts.
@@ -126,7 +126,6 @@ const HOOKS := {
 	"scripts/ui/match/GroundPacks.gd::_load": "OP-018",
 	"scripts/ui/match/GroundPacks.gd::base_url": "OP-018",
 	"scripts/ui/match/GroundPacks.gd::fetch": "OP-018",
-	"scripts/ui/match/Oval3D.gd::socket_head": "OP-022",
 	# The inventory names this hook in its Gotchas, not among its eight screen-only files.
 	"scripts/core/ScreenTransition.gd::_input": "screen: swallows input while the screen cover is up",
 	"scripts/ui/FormationView.gd::_notification": "screen: resize",
@@ -935,52 +934,48 @@ func _test_blocking_rows() -> void:
 	_check(_disk_bytes() == before and str(_state.my_club) == CLUB["local-player"],
 			"%s: a finger on Restore changes nothing" % row)
 	_state.pending_match = {}
-	# F-060: in a finished career's off-season, GameState still takes recruiting
-	# calls; only the screens keep them out of reach.
+	# F-060: in a finished career's off-season, GameState itself refuses
+	# recruiting calls, not only the screens.
 	row = "B-career-over-release-player"
-	_rows["blocking"] += 2
+	_rows["blocking"] += 1
 	_check(_career_over_at_offseason(), "%s: the finished career reaches its off-season" % row)
 	var pid := str((_state.my_list[_state.my_list.size() - 1] as Dictionary)["id"])
 	var rel: Dictionary = _state.release_player(pid)
 	_state.save_career()
-	var kept := _disk_list_has(pid)
-	# F-060 current: the release goes through.
-	_check(bool(rel.get("ok", false)) and not kept, "%s-F-060-current: the release goes through (%s)" % [row, rel.get("reason", "")])
-	# F-060 intended: refused, the player still on the list on disk.
-	_xfail("F-060", not bool(rel.get("ok", false)) and kept, row + "-F-060-intended")
+	_check(not bool(rel.get("ok", false)) and str(rel.get("code", "")) == "career_over",
+			"%s: the release is refused (%s)" % [row, rel.get("reason", "")])
+	_check(_disk_list_has(pid), "%s: the player is still on the list on disk" % row)
+	var re: Dictionary = _state.offer_contract(pid, 500000, 1)
+	_check(str(re.get("code", "")) == "career_over", "%s: a re-signing offer is refused too (%s)" % [row, re.get("reason", "")])
+	if not _state.free_agents.is_empty():
+		var fa: Dictionary = _state.offer_free_agent(str((_state.free_agents[0] as Dictionary)["id"]), 500000, 1)
+		_check(str(fa.get("code", "")) == "career_over", "%s: a free-agent offer is refused too (%s)" % [row, fa.get("reason", "")])
 	row = "B-career-over-make-trade"
-	_rows["blocking"] += 2
+	_rows["blocking"] += 1
 	_check(_career_over_at_offseason(), "%s: the finished career reaches its off-season" % row)
 	var mine := _best(_state.my_list)
 	var theirs := _worst((_state.season.lists as Dictionary).get(BACKUP_CLUB, []))
 	var trade: Dictionary = _state.make_trade(BACKUP_CLUB, [mine], [theirs])
 	_state.save_career()
-	var moved := not _disk_list_has(mine) and _disk_list_has(theirs) and _disk_list_has(mine, BACKUP_CLUB)
-	# F-060 current: the trade goes through.
-	_check(bool(trade.get("ok", false)) and moved, "%s-F-060-current: the trade goes through (%s)" % [row, trade.get("reason", "")])
-	# F-060 intended: refused, my player still on my list.
-	_xfail("F-060", not bool(trade.get("ok", false)) and _disk_list_has(mine), row + "-F-060-intended")
-	# F-061: mid-match, only the screen stops Load a backup and Restore.
+	_check(not bool(trade.get("ok", false)), "%s: the trade is refused (%s)" % [row, trade.get("reason", "")])
+	_check(_disk_list_has(mine) and not _disk_list_has(theirs), "%s: both lists on disk are unchanged" % row)
+	# F-061: mid-match, GameState itself refuses Load a backup and Restore.
 	row = "B-mid-match-import"
-	_rows["blocking"] += 2
+	_rows["blocking"] += 1
 	_check(_put("local-player"), "%s: the career loads" % row)
 	_state.pending_match = {"home": CLUB["local-player"], "away": "STK", "access_matrix": true}
 	before = _disk_bytes()
 	var why: String = _state.import_career(_backup)
-	# F-061 current: the backup replaces the save under the match.
-	_check(why == "" and _disk_club() == BACKUP_CLUB, "%s-F-061-current: the backup replaces the save (%s)" % [row, why])
-	# F-061 intended: refused, the save on disk unchanged.
-	_xfail("F-061", why != "" and _disk_bytes() == before, row + "-F-061-intended")
+	_check(why != "", "%s: loading a backup mid-match is refused (%s)" % [row, why])
+	_check(_disk_bytes() == before, "%s: the save on disk is unchanged" % row)
 	row = "B-mid-match-restore"
-	_rows["blocking"] += 2
+	_rows["blocking"] += 1
 	_check(_put_with_earlier("local-player", _backup), "%s: the career loads" % row)
 	_state.pending_match = {"home": CLUB["local-player"], "away": "STK", "access_matrix": true}
 	before = _disk_bytes()
 	var restored: bool = _state.restore_saved_career(1)
-	# F-061 current: the earlier save replaces the save under the match.
-	_check(restored and _disk_club() == BACKUP_CLUB, "%s-F-061-current: the earlier save replaces the save" % row)
-	# F-061 intended: refused, the save on disk unchanged.
-	_xfail("F-061", not restored and _disk_bytes() == before, row + "-F-061-intended")
+	_check(not restored, "%s: restoring an earlier save mid-match is refused" % row)
+	_check(_disk_bytes() == before, "%s: the save on disk is unchanged" % row)
 	_state.pending_match = {}
 
 

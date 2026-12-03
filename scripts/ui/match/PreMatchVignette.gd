@@ -189,8 +189,7 @@ static func banner_text(my_code: String, opp_code: String, heading: String, ctx 
 	return GameDB.club_name(my_code)
 
 
-## How far the preparation has got, 0..1: a third of the way, they gather in.
-## Note: "a third of the way" is not what this does: they gather in at HUDDLE_FROM, 0.2 (F-038).
+## How far the preparation has got, 0..1: at HUDDLE_FROM (a fifth of the way), they gather in.
 func set_progress(f: float) -> void:
 	_progress = f
 	if _phase == WARM and f >= HUDDLE_FROM:
@@ -351,14 +350,14 @@ func _huddle_slots() -> Array:
 	return out
 
 
+## The seconds each runner takes along his path.
+const RUN_SPAN := 1.6
+
 ## A runner's way through the banner: [from, through, out, start delay]. They break
 ## from the huddle together and run as a loose stream, each keeping his own line and
 ## his room (no funnelling into a bunch before the paper - director): the front of the
 ## huddle away first, those behind a stride or two later, crossing the banner across
 ## its width and fanning out beyond it.
-const RUN_SPAN := 1.6
-
-## Note: its doc sits above RUN_SPAN, the seconds each runner takes along his path (F-035).
 func _run_path(t: Dictionary, i: int) -> Array:
 	var from := _mine_at(t, i, _since)
 	var through := Vector2(from.x * 1.5, BANNER_Y)
@@ -523,12 +522,12 @@ func _set_camera() -> void:
 	_horizon = pin - _focal * (6.5 - 1.0) / depth
 
 
+## Where the boundary line sits in the scene's coordinates (see _ground_to_scene).
+const BOUNDARY_AT := 72.0
+
 ## The warm-up is on a wing: the banner out on the ground, the opposition warming up
 ## beyond it, then the boundary, the fence and the stand, the length of the ground
 ## running across the shot. Oval coordinates to the scene's.
-const BOUNDARY_AT := 72.0
-
-## Note: its doc sits above BOUNDARY_AT (F-035).
 func _ground_to_scene() -> Transform2D:
 	return Transform2D(Vector2(0, 1), Vector2(-1, 0), Vector2(0, BOUNDARY_AT - VignetteGround.A))
 
@@ -801,12 +800,12 @@ func _piece(x: float, h: float, cw: float, ch: float, age: float, seed: int) -> 
 			[px + w * c.x, y + lean, ph + w * c.y + hh], [px - w * c.x, y - lean, ph - w * c.y + hh]]
 
 
+## The banner face's size in px.
+const FACE := Vector2i(1024, 370)
+
 ## The banner's printed face, painted once: your colours, bands of the second along the
 ## top and bottom, its words (one string, lines split on newlines - a rhyme or a taunt) as big as they'll
 ## fit, the crinkle of crepe paper.
-const FACE := Vector2i(1024, 370)
-
-## Note: its doc sits above FACE (F-035).
 func _banner_face() -> Texture2D:
 	if _face == null:
 		_face = SubViewport.new()

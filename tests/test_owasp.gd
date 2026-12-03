@@ -44,16 +44,14 @@ func run() -> void:
 	_t("_test_trait_link_text_stays_plain")
 	_t("_test_club_link_name_stays_plain")
 	_t("_test_club_page_text_stays_plain")
-	_t("_test_link_target_markup_current")
-	_t("_test_link_target_markup_intended")
+	_t("_test_link_target_markup_stays_plain")
 	# A06 Insecure design
 	_t("_test_forge_club_refuses_bad_specs")
 	_t("_test_forge_player_refuses_bad_specs")
 	# A08 Software and data integrity
 	_t("_test_backup_with_object_is_refused")
 	_t("_test_packed_backup_with_object_is_refused")
-	_t("_test_settings_value_type_current")
-	_t("_test_settings_value_type_intended")
+	_t("_test_settings_value_type_plain")
 	_t("_test_pack_download_refuses_failed_request")
 	_t("_test_pack_download_refuses_wrong_size")
 	_t("_test_pack_download_refuses_wrong_hash")
@@ -61,11 +59,10 @@ func run() -> void:
 	_t("_test_pack_never_replaces_build_file")
 	# A10 Exceptional conditions
 	_t("_test_good_backup_imports")
-	_t("_test_backup_declared_size_current")
-	_t("_test_backup_declared_size_intended")
-	_t("_test_backup_trailing_bytes_current")
-	_t("_test_backup_field_type_current")
-	_t("_test_backup_field_type_intended")
+	_t("_test_backup_size_caps")
+	_t("_test_backup_trailing_bytes_under_cap_import")
+	_t("_test_backup_field_type_refused")
+	_t("_test_restored_club_markup_refused")
 	_tidy()
 	print(Ran.line("OWASP", self))
 
@@ -252,17 +249,22 @@ func _test_club_page_text_stays_plain() -> void:
 	_check(_shown(ClubPage._esc(TEXT_SAMPLE)) == TEXT_SAMPLE, "Club page text shows its own brackets as text")
 
 
-func _test_link_target_markup_current() -> void:
-	# F-062
+## F-062: an id or club code with markup characters never changes what a
+## linked line shows, nor adds a link.
+func _test_link_target_markup_stays_plain() -> void:
 	var b := NameLink.markup("Ann wins", {"Ann": ID_SAMPLE})
-	_check(_shown(b) != "Ann wins", "F-062 current: an id with markup characters changes what the line shows")
-	_check(_targets(b).size() > 1, "F-062 current: an id with markup characters adds link targets")
-
-
-func _test_link_target_markup_intended() -> void:
-	var b := NameLink.markup("Ann wins", {"Ann": ID_SAMPLE})
-	_xfail("F-062", _shown(b) == "Ann wins" and _targets(b).size() == 1,
-			"a player id never changes what a linked line shows")
+	_check(_shown(b) == "Ann wins", "F-062: a player id never changes what a linked line shows (shown: %s)" % _shown(b))
+	_check(_targets(b).size() == 1, "F-062: a player id adds no link targets (%s)" % str(_targets(b)))
+	var c := ClubLink.url("Club", ID_SAMPLE)
+	_check(_shown(c) == "Club", "F-062: a club code never changes what a club link shows (shown: %s)" % _shown(c))
+	_check(_targets(c).size() == 1, "F-062: a club code adds no link targets (%s)" % str(_targets(c)))
+	var t := TraitLink.markup("Ann wins", {"Ann": ID_SAMPLE})
+	_check(_shown(t) == "Ann wins", "F-062: a player id never changes what a trait-linked line shows (shown: %s)" % _shown(t))
+	_check(_targets(t).size() == 1, "F-062: a player id adds no link targets to a trait-linked line (%s)" % str(_targets(t)))
+	_check(TraitLink.markup("Ann wins", {"Ann": "p123"}).contains("[url=%sp123]" % NameLink.SCHEME),
+			"A plain player id keeps its trait-linked target")
+	_check(NameLink.target("p123") == "p123" and ClubLink.url("G", "GEE").contains("club:GEE"),
+			"A plain id and club code keep their link targets")
 
 
 # --- A06 ---------------------------------------------------------------------
@@ -371,33 +373,46 @@ func _test_packed_backup_with_object_is_refused() -> void:
 	CareerSave.delete(SAVE_AT)
 
 
-func _test_backup_declared_size_current() -> void:
-	# F-054
+## F-054: an import refuses a backup over 128 MB, one declaring an unpacked size
+## over 512 MB (before unpacking), and one whose declared size is not what it
+## unpacks to; the live save stays as it was, and the frozen save still loads.
+func _test_backup_size_caps() -> void:
+	var md5 := _live_save_md5()
 	var env := CareerSave._packed(_fixture_blob())
-	env["size"] = int(env["size"]) + BIG_STEP
+	var real := int(env["size"])
+	for step in [BIG_STEP, -1]:
+		env["size"] = real + step
+		var why := CareerSave.import_bytes(_file_bytes(env), SAVE_AT)
+		_check(why == "unreadable", "F-054: a backup declaring %+d bytes against what it unpacks to is refused (got %s)"
+				% [step, JSON.stringify(why)])
+		_check(FileAccess.get_md5(SAVE_AT) == md5, "F-054: a refused backup leaves the live save as it was")
+		_check(not FileAccess.file_exists(SAVE_AT + ".import"), "F-054: a refused backup leaves no probe file")
+	env["size"] = CareerSave.MAX_UNPACKED_BYTES + 1
+	_check(CareerSave.import_bytes(_file_bytes(env), SAVE_AT) == "unreadable",
+			"F-054: a backup declaring just over 512 MB unpacked is refused")
+	_check(not CareerSave.declared_size_ok(CareerSave.MAX_UNPACKED_BYTES + 1), "F-054: just over 512 MB fails the size check")
+	_check(CareerSave.declared_size_ok(CareerSave.MAX_UNPACKED_BYTES), "F-054: exactly 512 MB passes the size check")
+	_check(CareerSave.declared_size_ok(CareerSave.MAX_UNPACKED_BYTES - 1), "F-054: just under 512 MB passes the size check")
+	_check(CareerSave.MAX_UNPACKED_BYTES == 536870912 and CareerSave.MAX_BACKUP_BYTES == 134217728,
+			"F-054: the caps are 512 MB unpacked and 128 MB per file")
+	var huge := PackedByteArray()
+	huge.resize(CareerSave.MAX_BACKUP_BYTES + 1)
+	_check(CareerSave.import_bytes(huge, SAVE_AT) == "unreadable", "F-054: a backup file just over 128 MB is refused")
+	_check(FileAccess.get_md5(SAVE_AT) == md5, "F-054: a refused big file leaves the live save as it was")
+	huge = PackedByteArray()
 	CareerSave.delete(SAVE_AT)
-	_check(CareerSave.import_bytes(_file_bytes(env), SAVE_AT) == "",
-			"F-054 current: a packed backup declaring far more than it holds still imports")
+	_check(CareerSave.import_bytes(_fixture_bytes(), SAVE_AT) == "", "F-054: the frozen v4 save still imports under the caps")
 	CareerSave.delete(SAVE_AT)
 
 
-func _test_backup_declared_size_intended() -> void:
-	var env := CareerSave._packed(_fixture_blob())
-	env["size"] = int(env["size"]) + BIG_STEP
-	CareerSave.delete(SAVE_AT)
-	var why := CareerSave.import_bytes(_file_bytes(env), SAVE_AT)
-	_xfail("F-054", why != "", "a backup whose declared size is not what it unpacks to is refused")
-	CareerSave.delete(SAVE_AT)
-
-
-func _test_backup_trailing_bytes_current() -> void:
+func _test_backup_trailing_bytes_under_cap_import() -> void:
 	# F-054
 	var raw := _fixture_bytes()
 	var tail := PackedByteArray()
 	tail.resize(1024 * 1024)
 	raw.append_array(tail)
 	CareerSave.delete(SAVE_AT)
-	_check(CareerSave.import_bytes(raw, SAVE_AT) == "", "F-054 current: a backup with extra bytes after the save still imports")
+	_check(CareerSave.import_bytes(raw, SAVE_AT) == "", "F-054: extra bytes after the save, under the 128 MB cap, still import")
 	CareerSave.delete(SAVE_AT)
 
 
@@ -408,19 +423,59 @@ func _wrong_type_bytes() -> PackedByteArray:
 	return _file_bytes(CareerSave._packed(blob))
 
 
-func _test_backup_field_type_current() -> void:
-	# F-063
-	CareerSave.delete(SAVE_AT)
-	_check(CareerSave.import_bytes(_wrong_type_bytes(), SAVE_AT) == "",
-			"F-063 current: a backup with a state field of the wrong type passes the import gate")
-	CareerSave.delete(SAVE_AT)
-
-
-func _test_backup_field_type_intended() -> void:
-	CareerSave.delete(SAVE_AT)
+## F-063: a backup with a state field of the wrong type is refused at the gate,
+## leaving the live save as it was; the good frozen save still passes.
+func _test_backup_field_type_refused() -> void:
+	_check(CareerSave.field_problem(_fixture_blob()["state"]) == "",
+			"The frozen save's fields all pass the type check (%s)" % CareerSave.field_problem(_fixture_blob()["state"]))
+	var md5 := _live_save_md5()
 	var why := CareerSave.import_bytes(_wrong_type_bytes(), SAVE_AT)
-	_xfail("F-063", why != "", "a backup with a state field of the wrong type is refused at the gate")
+	_check(why == "unreadable", "F-063: a backup with a state field of the wrong type is refused (got %s)" % JSON.stringify(why))
+	_check(FileAccess.get_md5(SAVE_AT) == md5, "F-063: the refused backup leaves the live save as it was")
+	var blob := _fixture_blob()
+	(blob["state"] as Dictionary)["season"] = {"clubs": "x", "lists": {}, "seed": 1}
+	_check(CareerSave.import_bytes(_file_bytes(CareerSave._packed(blob)), SAVE_AT) == "unreadable",
+			"F-063: a backup whose season clubs are the wrong type is refused")
 	CareerSave.delete(SAVE_AT)
+
+
+## Loads the frozen save with `club` as its created club; true when it loads.
+func _load_with_club(club: Dictionary) -> bool:
+	var blob := _fixture_blob()
+	(blob["state"] as Dictionary)["custom_club"] = club
+	CareerSave.delete(SAVE_AT)
+	_check(CareerSave.import_bytes(_file_bytes(CareerSave._packed(blob)), SAVE_AT) == "",
+			"A save with a created club passes the type gate (a Dictionary)")
+	return GameState.load_career()
+
+
+## F-062: a restored created club whose code or name carries markup does not
+## load. Any other saved club loads as it was made, even one that breaks a
+## Forge rule added since (old saves never break).
+func _test_restored_club_markup_refused() -> void:
+	var was: String = GameState.save_path
+	GameState.save_path = SAVE_AT
+	CareerSave.delete(SAVE_AT)
+	_check(CareerSave.import_bytes(_fixture_bytes(), SAVE_AT) == "", "The frozen save imports")
+	_check(GameState.load_career(), "The frozen save loads as a career")
+	_check(not _load_with_club({"name": "Owasp Town", "short": "Testers", "code": "A]"}),
+			"F-062: a saved created club with markup in its code (A]) does not load")
+	_check(GameState.custom_club.is_empty(), "F-062: the refused club is not kept")
+	_check(not _load_with_club({"name": "Owasp [b]Town", "short": "Testers", "code": "OWT"}),
+			"F-062: a saved created club with markup in its name does not load")
+	# Breaks today's Forge rules (a name over NAME_MAX, a code not in capitals)
+	# but carries no markup: it loads as it was made.
+	var old := {"name": "Owasp Town Football And Social Club", "short": "Testers", "code": "Owt"}
+	_check(ClubForge.club_problem(old) != "", "The old club breaks a current Forge rule (%s)" % ClubForge.club_problem(old))
+	_check(_load_with_club(old), "An old created club that breaks a newer Forge rule still loads")
+	_check(str(GameState.custom_club.get("code", "")) == "Owt"
+			and str(GameState.custom_club.get("name", "")) == str(old["name"]),
+			"The old club is kept as it was made")
+	_check(GameDB.clubs.has("Owt"), "The old club joins the competition")
+	CareerSave.delete(SAVE_AT)
+	GameState.save_path = was
+	GameState.reset()
+	GameDB.unregister_custom_clubs()
 
 
 # --- Settings file -----------------------------------------------------------
@@ -438,16 +493,14 @@ func _setting_from(value: String) -> Variant:
 	return v
 
 
-func _test_settings_value_type_current() -> void:
+## F-064: settings read as plain values only; an object is never handed back,
+## and plain values (an old settings file) still read.
+func _test_settings_value_type_plain() -> void:
 	_check(typeof(_setting_from("true")) == TYPE_BOOL, "A plain setting reads back as its value")
-	# F-064
-	_check(typeof(_setting_from(VALUE_SAMPLE)) == TYPE_OBJECT,
-			"F-064 current: a settings value can come back as an engine object")
-
-
-func _test_settings_value_type_intended() -> void:
-	_xfail("F-064", typeof(_setting_from(VALUE_SAMPLE)) != TYPE_OBJECT,
-			"a settings value never comes back as an engine object")
+	_check(_setting_from("0.75") == 0.75, "A number setting reads back as its value")
+	_check(typeof(_setting_from(VALUE_SAMPLE)) != TYPE_OBJECT, "F-064: a settings value never comes back as an engine object")
+	_check(_setting_from(VALUE_SAMPLE) == false, "F-064: an object value reads as the default")
+	_check(typeof(_setting_from("[%s]" % VALUE_SAMPLE)) != TYPE_ARRAY, "F-064: a list holding an object reads as the default")
 
 
 # --- Ground packs --------------------------------------------------------------

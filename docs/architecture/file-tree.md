@@ -71,8 +71,8 @@ assets/
   ui/                     app icon, boot splash, badge parts, culture icons, model renders
   vignette/               figure sheets and the figure and grade shaders for vignettes
   grounds/                stadium models: only Godot's .import files are in git
-addons/                   vendored plugins: debug_draw_3d (GDExtension), openvat_animated, sky_3d
-tests/                    177 suite runners (run_<name>_tests.gd), their test bodies
+addons/                   vendored plugins: openvat_animated, sky_3d (debug_draw_3d removed, F-058)
+tests/                    178 suite runners (run_<name>_tests.gd), their test bodies
                           (test_<name>.gd), helpers (tap.gd, functions_ran.gd), the session safety guard
                           (safety_guard.gd), fixtures/ (old saves,
                           a 1989 dataset), screens/ (screen walk-through scripts), floor_deltas/

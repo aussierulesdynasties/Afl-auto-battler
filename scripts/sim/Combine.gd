@@ -55,15 +55,14 @@ static func result(p: Dictionary, key: String, seed: int) -> float:
 	return -1.0
 
 
+## The test each ability is read from.
+const MEASURES := {"move": "sprint", "repeat": "trial", "aerial": "leap"}
+
+
 ## What one result says about the ability its test reads, back on that
 ## ability's 0-100 scale (the inverse of result(), so the day's form is in
 ## it): "move" from the sprint, "repeat" from the time trial, "aerial" from
 ## the leap. -1 when he did not test.
-## Note: the four lines above describe measured() below; this map gives the test each ability is read from (F-028).
-const MEASURES := {"move": "sprint", "repeat": "trial", "aerial": "leap"}
-
-
-## His result on the test for ability turned back into that ability's 0-100 scale; -1 when he did not test (see the comment above MEASURES).
 static func measured(p: Dictionary, ability: String, seed: int) -> float:
 	var r := result(p, str(MEASURES.get(ability, "")), seed)
 	if r < 0.0:

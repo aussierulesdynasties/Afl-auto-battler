@@ -104,7 +104,7 @@ jobs:
       matrix:
         suite: ${{ fromJSON(needs.plan.outputs.suites) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           filter: blob:none   # fetch only the files checked out
           sparse-checkout-cone-mode: false
@@ -119,7 +119,7 @@ jobs:
 
       - name: Cache Godot
         id: godot-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -132,6 +132,12 @@ jobs:
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${name}.zip" \
           || curl -fsSL --retry 3 -o godot.zip \
             "https://downloads.godotengine.org/?version=${GODOT_VERSION}&flavor=stable&slug=linux.x86_64.zip&platform=linux.64"
+          # Check the archive against the release's published SHA-512 (intake finding F-065).
+          curl -fsSL --retry 3 -o SHA512-SUMS.txt "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/SHA512-SUMS.txt"
+          want=$(awk -v f="${name}.zip" '$2 == f {print $1}' SHA512-SUMS.txt) && rm SHA512-SUMS.txt
+          if [ -z "$want" ] || ! echo "$want  godot.zip" | sha512sum -c --quiet -; then
+            echo "::error::${name}.zip does not match the release's SHA512-SUMS.txt"; exit 1
+          fi
           unzip -q godot.zip && rm godot.zip
           mv "${name}" godot && chmod +x godot
       - name: Run ${{ matrix.suite }}
@@ -140,7 +146,7 @@ jobs:
         run: SUITE_TIMEOUT=3000 SUITES_ONLY=1 GODOT="$HOME/godot/godot" LOG_DIR="$RUNNER_TEMP/test-logs" bash tools/run_tests.sh "$SUITE"
       - name: Upload logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: run-logs-${{ matrix.suite }}
           path: ${{ runner.temp }}/test-logs
@@ -152,7 +158,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           filter: blob:none   # fetch only the files checked out
           sparse-checkout-cone-mode: false
@@ -161,7 +167,7 @@ jobs:
             !/.claude/review/
       - name: Check out the base arm
         if: inputs.base != ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           filter: blob:none   # fetch only the files checked out
           sparse-checkout-cone-mode: false
@@ -175,7 +181,7 @@ jobs:
         run: mv _base ../_base
       - name: Cache Godot
         id: godot-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -188,6 +194,12 @@ jobs:
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${name}.zip" \
           || curl -fsSL --retry 3 -o godot.zip \
             "https://downloads.godotengine.org/?version=${GODOT_VERSION}&flavor=stable&slug=linux.x86_64.zip&platform=linux.64"
+          # Check the archive against the release's published SHA-512 (intake finding F-065).
+          curl -fsSL --retry 3 -o SHA512-SUMS.txt "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/SHA512-SUMS.txt"
+          want=$(awk -v f="${name}.zip" '$2 == f {print $1}' SHA512-SUMS.txt) && rm SHA512-SUMS.txt
+          if [ -z "$want" ] || ! echo "$want  godot.zip" | sha512sum -c --quiet -; then
+            echo "::error::${name}.zip does not match the release's SHA512-SUMS.txt"; exit 1
+          fi
           unzip -q godot.zip && rm godot.zip
           mv "${name}" godot && chmod +x godot
       - name: Run the screen
@@ -215,7 +227,7 @@ jobs:
           exit "$code"
       - name: Upload the report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: run-balance
           # a year screen keeps its match lines too (fit_era.py --correct reads them)
@@ -260,7 +272,7 @@ jobs:
       matrix:
         arm: ${{ fromJSON(needs.shape-plan.outputs.arms) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           filter: blob:none   # fetch only the files checked out
           sparse-checkout-cone-mode: false
@@ -269,7 +281,7 @@ jobs:
             !/.claude/review/
       - name: Cache Godot
         id: godot-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -279,6 +291,12 @@ jobs:
           mkdir -p ~/godot && cd ~/godot
           name="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           curl -fsSL --retry 3 -o godot.zip             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${name}.zip"           || curl -fsSL --retry 3 -o godot.zip             "https://downloads.godotengine.org/?version=${GODOT_VERSION}&flavor=stable&slug=linux.x86_64.zip&platform=linux.64"
+          # Check the archive against the release's published SHA-512 (intake finding F-065).
+          curl -fsSL --retry 3 -o SHA512-SUMS.txt "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/SHA512-SUMS.txt"
+          want=$(awk -v f="${name}.zip" '$2 == f {print $1}' SHA512-SUMS.txt) && rm SHA512-SUMS.txt
+          if [ -z "$want" ] || ! echo "$want  godot.zip" | sha512sum -c --quiet -; then
+            echo "::error::${name}.zip does not match the release's SHA512-SUMS.txt"; exit 1
+          fi
           unzip -q godot.zip && rm godot.zip
           mv "${name}" godot && chmod +x godot
       - name: Run the arm
@@ -294,7 +312,7 @@ jobs:
           exit "$code"
       - name: Upload the matches
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: shape-${{ matrix.arm.name }}
           path: |
@@ -308,7 +326,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           filter: blob:none   # fetch only the files checked out
           sparse-checkout-cone-mode: false
@@ -317,7 +335,7 @@ jobs:
             !/.claude/review/
       - name: Cache Godot
         id: godot-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -330,6 +348,12 @@ jobs:
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${name}.zip" \
           || curl -fsSL --retry 3 -o godot.zip \
             "https://downloads.godotengine.org/?version=${GODOT_VERSION}&flavor=stable&slug=linux.x86_64.zip&platform=linux.64"
+          # Check the archive against the release's published SHA-512 (intake finding F-065).
+          curl -fsSL --retry 3 -o SHA512-SUMS.txt "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/SHA512-SUMS.txt"
+          want=$(awk -v f="${name}.zip" '$2 == f {print $1}' SHA512-SUMS.txt) && rm SHA512-SUMS.txt
+          if [ -z "$want" ] || ! echo "$want  godot.zip" | sha512sum -c --quiet -; then
+            echo "::error::${name}.zip does not match the release's SHA512-SUMS.txt"; exit 1
+          fi
           unzip -q godot.zip && rm godot.zip
           mv "${name}" godot && chmod +x godot
       - name: Import the project
@@ -337,7 +361,7 @@ jobs:
       - name: Regenerate
         run: GODOT="$HOME/godot/godot" JOBS=4 bash tools/histories/regen.sh
       - name: Upload the histories
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: run-histories
           path: data/histories/*.hist
@@ -348,12 +372,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Cache Godot
         id: godot-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -366,6 +390,12 @@ jobs:
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${name}.zip" \
           || curl -fsSL --retry 3 -o godot.zip \
             "https://downloads.godotengine.org/?version=${GODOT_VERSION}&flavor=stable&slug=linux.x86_64.zip&platform=linux.64"
+          # Check the archive against the release's published SHA-512 (intake finding F-065).
+          curl -fsSL --retry 3 -o SHA512-SUMS.txt "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/SHA512-SUMS.txt"
+          want=$(awk -v f="${name}.zip" '$2 == f {print $1}' SHA512-SUMS.txt) && rm SHA512-SUMS.txt
+          if [ -z "$want" ] || ! echo "$want  godot.zip" | sha512sum -c --quiet -; then
+            echo "::error::${name}.zip does not match the release's SHA512-SUMS.txt"; exit 1
+          fi
           unzip -q godot.zip && rm godot.zip
           mv "${name}" godot && chmod +x godot
       - name: Time each ref
@@ -376,7 +406,7 @@ jobs:
         run: GODOT="$HOME/godot/godot" OUT="$RUNNER_TEMP/bench" bash tools/perf/bench_refs.sh
       - name: Upload the logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: run-bench
           path: ${{ runner.temp }}/bench

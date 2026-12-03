@@ -60,9 +60,7 @@ const TURN_GAP := 18
 const UPSET_GAP := 8
 ## The first round an upset is asked about (see the comment above UPSET_GAP).
 const UPSET_FROM_ROUND := 6
-## A run asked about at this length, then every second game.
 ## The day's other stories, held back the round after any conference.
-## Note: the first line above is about LOSING_RUN_AT and WINNING_RUN_AT below; the second describes this list (F-032).
 const STORY_KEYS := ["comeback", "blown_lead", "milestone", "debut", "upset_loss", "upset_win",
 		"losing_run", "winning_run", "wayward"]
 ## Rounds after any conference before a story of the day can be asked.

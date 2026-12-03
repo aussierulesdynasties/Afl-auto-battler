@@ -814,18 +814,54 @@ static func export_bytes(path := DEFAULT_PATH) -> PackedByteArray:
 	return PackedByteArray()
 
 
+## The biggest backup file an import reads: 128 MB (director 2026-12-04, F-054).
+## The largest real save measured was 1.2 MB.
+const MAX_BACKUP_BYTES := 134217728
+## The biggest unpacked size a backup may declare: 512 MB (director 2026-12-04,
+## F-054). The largest real save measured unpacks to 8.1 MB.
+const MAX_UNPACKED_BYTES := 536870912
+
+
+## True when a backup's declared unpacked size is one an import will unpack.
+static func declared_size_ok(size: int) -> bool:
+	return size > 0 and size <= MAX_UNPACKED_BYTES
+
+
+## False when the backup at `path` is packed but declares a size over the cap,
+## or unpacks to a size other than the one it declares (F-054). The size is
+## checked before anything is unpacked. A save from before packing passes.
+static func _envelope_sound(path: String) -> bool:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return false
+	var v = f.get_var()
+	f.close()
+	if not (v is Dictionary and (v as Dictionary).has("packed")):
+		return true
+	var packed = v["packed"]
+	var size = v.get("size", 0)
+	if not (packed is PackedByteArray) or not (size is int) or not declared_size_ok(size):
+		return false
+	return (packed as PackedByteArray).decompress(size, FileAccess.COMPRESSION_ZSTD).size() == size
+
+
 ## Make `bytes` (an exported file) the career save. Returns "" on success,
 ## "newer" (a newer build wrote it), "older" (from before FIRST_LOADABLE) or
 ## "unreadable". The career it replaces
 ## joins the earlier saves, so an import can be undone with Restore. A bad
 ## file never touches the save in place.
 static func import_bytes(bytes: PackedByteArray, path := DEFAULT_PATH) -> String:
+	if bytes.size() > MAX_BACKUP_BYTES:
+		return "unreadable"
 	var probe := path + ".import"
 	var f := FileAccess.open(probe, FileAccess.WRITE)
 	if f == null:
 		return "unreadable"
 	f.store_buffer(bytes)
 	f.close()
+	if not _envelope_sound(probe):
+		DirAccess.remove_absolute(probe)
+		return "unreadable"
 	_checks.clear()
 	var blob := _blob_at(probe)
 	var v := _version_at(probe)
@@ -834,4 +870,81 @@ static func import_bytes(bytes: PackedByteArray, path := DEFAULT_PATH) -> String
 		if v > VERSION:
 			return "newer"
 		return "older" if v > 0 and v < FIRST_LOADABLE else "unreadable"
+	if field_problem(blob["state"]) != "":
+		return "unreadable"
 	return "" if _write_blob(blob, path) else "unreadable"
+
+
+## A number field: an int, a float or a bool (read back through int(), float()
+## or bool(), which take any of the three).
+const NUMBER := -1
+## The type each career field must have for GameState._restore_career to read
+## it: the fields it reads without checking the type first (a field it checks,
+## or reads through str(), takes anything). A backup with one of the wrong type
+## is refused at the gate, before anything is reset (F-063). A field that is
+## missing is fine: the restore has a default for each.
+const STATE_TYPES := {
+	"almanac": TYPE_ARRAY, "award_counts": TYPE_DICTIONARY, "backing_talk": TYPE_DICTIONARY,
+	"best23": TYPE_DICTIONARY, "board": TYPE_DICTIONARY, "canberra_on": NUMBER,
+	"captaincy": TYPE_DICTIONARY, "career_facts": TYPE_DICTIONARY, "career_seed": NUMBER,
+	"career_version": NUMBER, "class_tiers": TYPE_DICTIONARY, "club_expect": TYPE_DICTIONARY,
+	"club_goals": TYPE_DICTIONARY, "coach_approach_year": NUMBER, "coach_approaches": TYPE_ARRAY,
+	"coach_archive": TYPE_DICTIONARY, "coaches": TYPE_DICTIONARY, "compensation": TYPE_ARRAY,
+	"conditioning": TYPE_DICTIONARY, "controversies": NUMBER, "custom_club": TYPE_DICTIONARY,
+	"db_alias_next": NUMBER, "db_draftees": TYPE_ARRAY, "db_late_draftees": TYPE_ARRAY,
+	"dead_cap": TYPE_DICTIONARY, "departed_names": TYPE_DICTIONARY, "department_budget": TYPE_DICTIONARY,
+	"department_budget_year": NUMBER, "draft_meeting_year": NUMBER, "drafted_draftees": TYPE_DICTIONARY,
+	"draftee_pool": TYPE_ARRAY, "expansion_from": NUMBER, "fa_closed_year": NUMBER,
+	"finals_counted_since": NUMBER, "first_offseason": NUMBER, "form_log": TYPE_DICTIONARY,
+	"free_agents": TYPE_ARRAY, "honour_roll": TYPE_ARRAY, "intake_assignments": TYPE_ARRAY,
+	"intake_summary": TYPE_DICTIONARY, "interview_due": NUMBER, "last_injuries": TYPE_ARRAY,
+	"last_match": TYPE_DICTIONARY, "last_mro": TYPE_ARRAY, "last_pos_before": NUMBER,
+	"last_side": TYPE_ARRAY, "last_training_report": TYPE_DICTIONARY, "league_links": TYPE_ARRAY,
+	"league_lists": TYPE_DICTIONARY, "losing_streak": NUMBER, "media_conference": TYPE_DICTIONARY,
+	"media_memory": TYPE_DICTIONARY, "merger_cut_due": NUMBER, "midseason": TYPE_DICTIONARY,
+	"my_first_season": NUMBER, "my_list": TYPE_ARRAY, "names_real": NUMBER, "news": TYPE_ARRAY,
+	"offseason_log": TYPE_ARRAY, "offseason_staff": TYPE_DICTIONARY, "offseason_year": NUMBER,
+	"opening_draft": NUMBER, "pick_got": TYPE_DICTIONARY, "pick_owner": TYPE_DICTIONARY,
+	"postseason_intro_seen": NUMBER, "preseason": TYPE_DICTIONARY, "preseason_run_debt": NUMBER,
+	"real_after_draft": NUMBER, "records": TYPE_DICTIONARY, "relations": TYPE_DICTIONARY,
+	"rising_star_noms": TYPE_DICTIONARY, "rivalry_history": TYPE_DICTIONARY, "rookie_draft": TYPE_DICTIONARY,
+	"salary_cap": NUMBER, "season_awards": TYPE_DICTIONARY, "season_log": TYPE_ARRAY,
+	"season_stats": TYPE_DICTIONARY, "season_stats_from": NUMBER, "season_tally": TYPE_DICTIONARY,
+	"season_team": TYPE_DICTIONARY, "season_wrap": TYPE_DICTIONARY, "season_year": NUMBER,
+	"sim_ahead": NUMBER, "sim_ahead_to": NUMBER, "staff_vacancies": TYPE_ARRAY, "supplements": NUMBER,
+	"trade_declined": TYPE_DICTIONARY, "trade_offers": TYPE_ARRAY, "trade_requests": TYPE_DICTIONARY,
+	"trade_table": TYPE_ARRAY, "tutorials": NUMBER, "untouchable": TYPE_DICTIONARY,
+	"user_dual_ruck": NUMBER, "week_event": TYPE_DICTIONARY, "week_events": TYPE_ARRAY,
+}
+## The saved season's fields read before its type is checked (Season.new).
+const SEASON_TYPES := {"clubs": TYPE_ARRAY, "lists": TYPE_DICTIONARY, "seed": NUMBER}
+
+
+## The first career field of the wrong type in a saved state (STATE_TYPES), as
+## "field", or "" when every field can be read. A state that is not a
+## dictionary is "state".
+static func field_problem(state: Variant) -> String:
+	if not (state is Dictionary):
+		return "state"
+	var why := _types_problem(state, STATE_TYPES)
+	if why != "":
+		return why
+	var sv = (state as Dictionary).get("season")
+	if sv is Dictionary:
+		var in_season := _types_problem(sv, SEASON_TYPES)
+		if in_season != "" or not (sv as Dictionary).has_all(SEASON_TYPES.keys()):
+			return "season"
+	return ""
+
+
+## The first key of `d` whose value is not of its type in `types`, or "".
+static func _types_problem(d: Dictionary, types: Dictionary) -> String:
+	for key in types:
+		if not d.has(key):
+			continue
+		var t := typeof(d[key])
+		var want := int(types[key])
+		var ok := t in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL] if want == NUMBER else t == want
+		if not ok:
+			return str(key)
+	return ""

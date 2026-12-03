@@ -292,7 +292,6 @@ static func _count_view(count: String, stage: Array, aw: Dictionary, record: Dic
 	view.kind = count
 	view.title = str(stage[0])
 	view.subtitle = str(stage[1])
-	view.year = int(aw.get("year", GameState.season_year))
 	# Eligibility as stored with the season's awards (the board's "ineligible").
 	for key in aw:
 		var rows = aw[key]

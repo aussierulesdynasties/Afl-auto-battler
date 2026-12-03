@@ -531,10 +531,7 @@ func _tone_to_film() -> void:
 	env.adjustment_enabled = false
 
 
-## The broadcast camera's white balance for each time of day (oval3d_film.gdshader): red, green
-## and blue gains on the drawn light, found by tools/visual/capture_tv_colour.gd calibrate so a grey
-## card lying on the open turf comes out grey. The sky light, the grass's bounce and the towers
-## otherwise leave the whole picture blue-green (grass near (2, 49, 4), the card (21, 55, 57)).
+## Sets that white balance (BALANCE) on the film.
 ## Under a shut roof the camera is balanced for the roof's lamps, the same at any hour: the day's balance, as every
 ## approved shut-roof check was drawn (apply at the day slot). Following the clock left it on the night's warm balance
 ## (red x1.23), which cast the bowl and the square outside peach (2026-11-30).
@@ -543,9 +540,10 @@ func _balance() -> void:
 		film.set_shader_parameter("balance", BALANCE.get(VignetteKickoff.DAY if roof_on() else slot, Vector3.ONE))
 
 
-## The camera's red, green and blue gains for each time of day.
-## Note: the lines above _balance, from "The broadcast camera's white balance", give where these
-## gains come from (F-036).
+## The broadcast camera's white balance for each time of day (oval3d_film.gdshader): red, green
+## and blue gains on the drawn light, found by tools/visual/capture_tv_colour.gd calibrate so a grey
+## card lying on the open turf comes out grey. The sky light, the grass's bounce and the towers
+## otherwise leave the whole picture blue-green (grass near (2, 49, 4), the card (21, 55, 57)).
 const BALANCE := {"day": Vector3(0.948, 1.0, 1.052), "twilight": Vector3(0.95, 1.0, 1.06), "night": Vector3(1.229, 1.0, 0.931)}
 ## How bright the turf is drawn once its colour is read right (oval3d_ground.gdshader's
 ## true_colour): the grass's colour was turned to linear twice, which made it near black-green;
@@ -580,24 +578,20 @@ const EXPOSURE := {"day": 1.0, "twilight": 1.5, "night": 1.91}
 const EXPOSURE_BROADCAST := {"night": 0.72}
 ## The towers' light on a wet day or twilight, lit early under the cloud (the night's are 1.6 and 0.5).
 const WET_DAY_TOWERS := 0.35
+## A wet night's exposure against a clear night's, for a camera outside a shut roof.
+const WET_NIGHT_OUTSIDE := 1.35
+## How far a wet day's picture falls as the sun behind the cloud sinks to SUN_LOW (from its height at about 1 pm).
+const WET_LOW_SUN := 0.88
+## The factor a wet day adds to each look's exposure.
 ## The PC check of 2026-11-30 found wet turf drawn paler and brighter than a fine day's (MCG, Adelaide: open grass 100,
 ## 126, 49 wet against 66, 95, 23 fine): soaked grass under cloud reads a little darker and as green, so the day looks
 ## open up less and the greying is lighter.
 ## Rain at dusk is the same cloud as rain by day with less light behind it: its look opens up by no more than a wet
 ## day's (PC check pc4, 2026-12-01: at 1.25 on twilight's 1.5 the wet dusk drew brighter than a wet early afternoon,
 ## frame mean 106 against 93).
-## A wet night's exposure against a clear night's, for a camera outside a shut roof.
-const WET_NIGHT_OUTSIDE := 1.35
-## How far a wet day's picture falls as the sun behind the cloud sinks to SUN_LOW (from its height at about 1 pm).
-const WET_LOW_SUN := 0.88
-## The factor a wet day adds to each look's exposure.
-## Note: the two paragraphs above WET_NIGHT_OUTSIDE, from "The PC check of 2026-11-30", explain
-## these values (F-036).
 const EXPOSURE_WET := {"day": 1.25, "twilight": 0.75, "night": 1.84}
 
 
-## Night: the towers, high and cool white from behind the far wing, a weaker set from the other
-## side, under one dark sky colour (rule 2.80's sky light is the daylight).
 ## How far a ground's own towers are up in each look (Oval3DTowers): full at night; at a late
 ## game they are already on, as at every twilight match, their heads lit and a little light on
 ## the ground under the low sun.
@@ -638,7 +632,8 @@ func _tower_night(wet: bool) -> void:
 ## The night look: a flat backdrop, ambient from one colour, no sky reflections, the main lights
 ## from behind the far wing and a weaker set from the other side (sun and fill), a little dimmer
 ## and bluer when wet; the ground's own towers take over when it has them (_tower_night).
-## Note: its doc, from "Night: the towers, high and cool white", sits above TOWERS_ON (F-035).
+## Night: the towers, high and cool white from behind the far wing, a weaker set from the other
+## side, under one dark sky colour (rule 2.80's sky light is the daylight).
 func _night(wet: bool) -> void:
 	env.sky = null
 	env.background_mode = Environment.BG_COLOR
@@ -668,13 +663,7 @@ func _night(wet: bool) -> void:
 		_tower_night(wet)
 
 
-## Under a shut roof (GroundModels.ROOFS: Marvel, shut in every match) the ground is lit by the roof's own lights
-## at any hour, not by the sky (the fault audit of 2026-11-28: the outdoor sky's blue lit the shut bowl and its grey
-## seats read blue-grey). Neutral white light from the roof's lamps (about 5200 K) round the bowl, two lights from
-## opposite sides 60 degrees up, and an even
-## warm-neutral fill from the roof and the stands; no sky reflections (the roof hides the sky). The sky stays
-## drawn behind, for anything seen outside. The stadium throws no shadow under it (GroundModels.set_roof); the men
-## keep theirs.
+## The even fill's colour under the shut roof.
 const INDOOR_AMBIENT := Color(0.93, 0.91, 0.87)
 ## The even fill's energy under the shut roof.
 const INDOOR_AMBIENT_ENERGY := 0.65
@@ -700,7 +689,13 @@ const INDOOR_STRIPES := 0.04
 ## The shut roof's look: the day's sun kept for the roof's top, the sky's light read (the night's
 ## backdrop kept), the lamps from two sides 60 degrees up, the even fill, no sky reflections, the
 ## roof itself unlit by the lamps, and the towers off.
-## Note: its doc, from "Under a shut roof (GroundModels.ROOFS", sits above INDOOR_AMBIENT (F-035).
+## Under a shut roof (GroundModels.ROOFS: Marvel, shut in every match) the ground is lit by the roof's own lights
+## at any hour, not by the sky (the fault audit of 2026-11-28: the outdoor sky's blue lit the shut bowl and its grey
+## seats read blue-grey). Neutral white light from the roof's lamps (about 5200 K) round the bowl, two lights from
+## opposite sides 60 degrees up, and an even
+## warm-neutral fill from the roof and the stands; no sky reflections (the roof hides the sky). The sky stays
+## drawn behind, for anything seen outside. The stadium throws no shadow under it (GroundModels.set_roof); the men
+## keep theirs.
 func _indoor() -> void:
 	if sun.visible and slot != VignetteKickoff.NIGHT:
 		_roof_top = Vector3(sun.light_color.r, sun.light_color.g, sun.light_color.b) * sun.light_energy
@@ -731,9 +726,7 @@ func _indoor() -> void:
 	_set_towers(0.0)
 
 
-## Outside a ground whose roof moves (GroundModels.OUTSIDE_LAYER) while lamps light the bowl (_lamps): the lamps
-## leave it, and it keeps the day's own sun under a shut roof by day, or by night a street's dim warm light from
-## overhead (the night's sky light and the bowl's spill do the rest). Otherwise the one sun lights both.
+## The street light's colour outside at night.
 const STREET_LIGHT := Color(1.0, 0.95, 0.88)   # the square's white LED poles (2024-25 night photos read white)
 ## The street light's energy outside at night.
 const STREET_ENERGY := 0.18
@@ -743,7 +736,9 @@ var outdoor: DirectionalLight3D
 
 ## While lamps light the bowl (_lamps) they leave the outside and the roof's top; outside a moving
 ## roof, the day's sun (day_sun) or else the street light, white through the camera's balance.
-## Note: its doc, from "Outside a ground whose roof moves", sits above STREET_LIGHT (F-035).
+## Outside a ground whose roof moves (GroundModels.OUTSIDE_LAYER) while lamps light the bowl (_lamps): the lamps
+## leave it, and it keeps the day's own sun under a shut roof by day, or by night a street's dim warm light from
+## overhead (the night's sky light and the bowl's spill do the rest). Otherwise the one sun lights both.
 func _outdoor(day_sun: Dictionary) -> void:
 	sun.light_cull_mask = (sun.light_cull_mask & ~GroundModels.OUTSIDE_LAYER) if _lamps else (sun.light_cull_mask | GroundModels.OUTSIDE_LAYER)
 	fill.light_cull_mask = (fill.light_cull_mask & ~GroundModels.OUTSIDE_LAYER) if _lamps else (fill.light_cull_mask | GroundModels.OUTSIDE_LAYER)
@@ -1235,17 +1230,16 @@ func stand_light(sm: ShaderMaterial, scale := 1.0, green := 1.0) -> Array:
 	return out
 
 
-## The colour of the light the ground throws up onto a stand: sunlit ground, so the sun's colour at
-## the grass's brightness, not a neutral grey (Marvel QA on the PC GPU, 2026-11-23: a white wall
-## facing away from the sun read clearly blue, NAB's fins 96 112 142, where a real shaded white wall
-## in daylight is near-neutral grey). Only the stands' grey bounce takes it (green < 1). A stand
-## sees more sunlit ground than the centre square's grass (seats, concourses, the far stands lit
-## by the sun): STAND_BOUNCE. Measured with tools/visual/measure_day_tint3d.gd at Optus: a shaded
+## A stand sees more sunlit ground than the centre square's grass (seats, concourses, the far stands
+## lit by the sun): this much brighter. Measured with tools/visual/measure_day_tint3d.gd at Optus: a shaded
 ## white wall from blue over red 1.16 to 1.12 and shaded concrete 1.18 to 1.12, shade 5% brighter.
 const STAND_BOUNCE := 1.3
 ## The tint of the ground's light thrown up onto a stand: the sun's colour at unit brightness times
-## STAND_BOUNCE; white for green 1 or no sun.
-## Note: its doc, from "The colour of the light the ground throws up", sits above STAND_BOUNCE (F-035).
+## STAND_BOUNCE; white for green 1 or no sun. The colour of the light the ground throws up onto a
+## stand: sunlit ground, so the sun's colour at the grass's brightness, not a neutral grey (Marvel QA
+## on the PC GPU, 2026-11-23: a white wall facing away from the sun read clearly blue, NAB's fins
+## 96 112 142, where a real shaded white wall in daylight is near-neutral grey). Only the stands'
+## grey bounce takes it (green < 1).
 func _bounce_tint(green: float) -> Color:
 	if green >= 1.0 or sun == null or not sun.visible:
 		return Color(1, 1, 1)
@@ -1778,10 +1772,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 	_windows(windows_at(alt))
 
 
-## The golden hour (the director, 2026-11-30: "morning, early afternoon, mid afternoon, dusk/twilight, night"; the PC
-## check that day found dusk drawn as plain day). As the real sun drops under GOLDEN_FROM degrees its light goes warm
-## and orange, a sunset's glow grows round it, the horizon warms and the clouds take the light from below. Under a
-## full cloud deck (rain) there is no low sun to see.
+## The sun's height (degrees) under which the golden hour begins.
 const GOLDEN_FROM := 14.0
 ## How far up a roof's rim lamps are as the sun reaches the horizon (they come up from GOLDEN_FROM degrees, and reach
 ## full as the night look takes over).
@@ -1800,7 +1791,10 @@ const GOLDEN_CLOUD := Color(1.0, 0.78, 0.6)
 
 ## Warms light l (the sun by default) for the golden hour as alt drops under GOLDEN_FROM, and grows
 ## the drawn sky's sunset glow and warms its horizon and lit clouds; nothing in rain.
-## Note: its doc, from "The golden hour (the director", sits above GOLDEN_FROM (F-035).
+## The golden hour (the director, 2026-11-30: "morning, early afternoon, mid afternoon, dusk/twilight, night"; the PC
+## check that day found dusk drawn as plain day). As the real sun drops under GOLDEN_FROM degrees its light goes warm
+## and orange, a sunset's glow grows round it, the horizon warms and the clouds take the light from below. Under a
+## full cloud deck (rain) there is no low sun to see.
 func _golden(alt: float, l: DirectionalLight3D = null) -> void:
 	if l == null:
 		l = sun
@@ -1838,10 +1832,9 @@ func _sun_up(a: Dictionary, b: Dictionary, t: float, alt: float) -> Dictionary:
 	return s
 
 
-## How far the camera opens up (the exposure's factor) as the sun moves from the look's own height,
-## so the open grass stays at the look's brightness (rule 2.81). Measured with
-## tools/visual/measure_open_up3d.gd (open grass on the far wing, lavapipe, 2026-11-20) at the
-## heights in OPEN_ALTS: 1.0 at the look's own sun (day 52 degrees, late game 22).
+## The sun heights (degrees) the camera's opening up was measured at, with
+## tools/visual/measure_open_up3d.gd (open grass on the far wing, lavapipe, 2026-11-20): 1.0 at
+## the look's own sun (day 52 degrees, late game 22).
 const OPEN_ALTS := [4.0, 6.0, 9.0, 13.0, 18.0, 25.0, 35.0, 45.0, 55.0, 65.0]
 ## The measured factor at each of OPEN_ALTS, for the day and late game looks.
 const OPEN_UP := {
@@ -1856,7 +1849,8 @@ static var forced_open := -1.0
 
 ## The exposure factor for slot_name's look with the sun alt degrees up: OPEN_UP read between
 ## OPEN_ALTS, taken OPEN_SHARE of the way; 1 for a look not measured, forced_open when set.
-## Note: its doc, from "How far the camera opens up", sits above OPEN_ALTS (F-035).
+## How far the camera opens up (the exposure's factor) as the sun moves from the look's own height,
+## so the open grass stays at the look's brightness (rule 2.81).
 static func open_up(slot_name: String, alt: float) -> float:
 	if forced_open >= 0.0:
 		return forced_open

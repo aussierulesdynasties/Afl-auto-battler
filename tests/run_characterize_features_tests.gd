@@ -5,18 +5,13 @@ extends SceneTree
 ##   - RealFinals: where a Legacy season's finals are played (no test before).
 ##   - Potential's pure helpers and the 8-games rule its comment leans on.
 ##   - The Youth challenge's age helpers.
-##   - Open findings F-044, F-049, F-052 and F-053 (docs/intake-findings.md):
-##     each has a passing test of today's behaviour and a strict expected-fail
-##     test of the intended one (_xfail). When a fix lands, the expected-fail
-##     check fails and says so: delete the characterization test, and make the
-##     intended one a plain _check.
+##   - Fixed findings F-044, F-049, F-052 and F-053 (docs/intake-findings.md):
+##     each keeps the test of the intended behaviour, now a plain check.
 
 var _state: Node
 var _db: Node
 var _checks := 0
 var _failures: Array[String] = []
-## Finding ids whose intended-behaviour check still fails, as expected.
-var _xfails: Array[String] = []
 const SUITE_SEED := 2041
 
 var RF
@@ -73,20 +68,16 @@ func _run() -> void:
 	_t("_test_youth_over_age")
 	_t("_test_youth_block_reason")
 	# Findings
-	_t("_test_f044_foundation_rookie_stored_as_true_current")
-	_t("_test_f044_foundation_rookie_is_category_a_intended")
-	_t("_test_f044_saved_true_reads_as_category_a_intended")
-	_t("_test_f049_sacked_card_says_two_seasons_current")
-	_t("_test_f049_sacked_card_count_matches_board_intended")
-	_t("_test_f052_youth_club_signs_over_24_in_first_season_current")
-	_t("_test_f052_youth_club_signs_nobody_over_24_intended")
-	await _t("_test_f053_club_page_heads_23_names_best_22_current")
-	await _t("_test_f053_club_page_heading_matches_names_intended")
+	_t("_test_f044_foundation_rookie_is_category_a")
+	_t("_test_f044_saved_true_reads_as_category_a")
+	_t("_test_f049_board_sacks_on_the_third_poor_season")
+	_t("_test_f049_sacked_card_count_matches_board")
+	_t("_test_f052_youth_club_signs_nobody_over_24")
+	await _t("_test_f053_club_page_heads_best_23")
 	_state.reset()
 	_state.delete_saved_career()
 	_state.replay_seed = 0
 	print(Ran.line("Characterize features", self))
-	print("Characterize features expected failures: %d (%s)" % [_xfails.size(), ", ".join(_xfails)])
 	quit(0 if _failures.is_empty() else 1)
 
 
@@ -333,50 +324,47 @@ func _foundation_rookie() -> Dictionary:
 			"dob": "1972-04-01", "list": "rookie", "role": "MID"})
 
 
-# F-044: today he is stored as rookie_list true. RookieList's counts take him
-# as Category A, but _least_worth(list, "A") (a rival's delisting) skips him.
-func _test_f044_foundation_rookie_stored_as_true_current() -> void:
+# F-044: he is a Category A rookie to every reader, a rival's delisting
+# included, stored as RookieList's header says ("A"; it was true).
+func _test_f044_foundation_rookie_is_category_a() -> void:
 	var p := _foundation_rookie()
-	_check(typeof(p.get("rookie_list")) == TYPE_BOOL and p.get("rookie_list") == true,
-			"F-044: the foundation rookie is stored as true (%s)" % str(p.get("rookie_list")))
+	_check(typeof(p.get("rookie_list")) == TYPE_STRING and str(p.get("rookie_list")) == "A",
+			"F-044: the foundation rookie is stored as \"A\" (%s)" % str(p.get("rookie_list")))
 	_check(RL.is_rookie(p) and not RL.is_cat_b(p) and RL.cat_a_count([p]) == 1,
 			"F-044: RookieList counts him as a Category A rookie")
-	var a := p.duplicate(true)
-	a["id"] = "FND_FIT_L1991_002"
-	a["rookie_list"] = "A"
-	_check(_state._least_worth([p], "A").is_empty(), "F-044: a rival's Category A delisting skips him")
-	_check(str(_state._least_worth([p, a], "A").get("id", "")) == str(a["id"]),
-			"F-044: beside a rookie stored as \"A\", that one is the only Category A candidate")
-	_check(_state._least_worth([p], "").is_empty(), "F-044: nor is he a senior")
-
-
-# F-044 intended: he is a Category A rookie to every reader, a rival's
-# delisting included, stored as RookieList's header says ("A").
-func _test_f044_foundation_rookie_is_category_a_intended() -> void:
-	var p := _foundation_rookie()
 	var picked: Dictionary = _state._least_worth([p], "A")
-	_xfail("F-044", str(p.get("rookie_list", "")) == "A" and str(picked.get("id", "")) == str(p["id"])
-			and RL.cat_a_count([p]) == 1 and not RL.is_cat_b(p),
-			"a foundation rookie is stored as \"A\" and a rival's Category A delisting can pick him")
+	_check(str(picked.get("id", "")) == str(p["id"]), "F-044: a rival's Category A delisting can pick him")
+	_check(_state._least_worth([p], "").is_empty(), "F-044: he is not a senior")
 
 
-# F-044 intended (load): a save that already holds true reads back as "A".
-func _test_f044_saved_true_reads_as_category_a_intended() -> void:
+# F-044 (load): a save that already holds true reads back as "A"; one that
+# holds "B" stays "B".
+func _test_f044_saved_true_reads_as_category_a() -> void:
 	_new_season()
 	var state: Dictionary = (_state._save_state() as Dictionary).duplicate(true)
 	var lists: Dictionary = state["season"]["lists"]
-	var p: Dictionary = (lists["COL"] as Array)[0]
+	var col: Array = lists["COL"]
+	_check(col.size() >= 2, "F-044: Collingwood's saved list has two players to mark (%d)" % col.size())
+	if col.size() < 2:
+		return
+	var p: Dictionary = col[0]
 	var id := str(p["id"])
 	p["rookie_list"] = true
+	var b: Dictionary = col[1]
+	var id_b := str(b["id"])
+	b["rookie_list"] = "B"
 	var ok: bool = _state._restore_career(state)
 	var back := {}
+	var back_b := {}
 	for q in _state.season.lists.get("COL", []):
 		if str(q["id"]) == id:
 			back = q
-	_check(ok and not back.is_empty(), "F-044: the career restores with the player in it")
-	# Today it reads back as stored (true); the intended load lifts it to "A".
-	_xfail("F-044", str(back.get("rookie_list", "")) == "A",
-			"a saved rookie_list true reads back as \"A\" (now %s)" % str(back.get("rookie_list", "")))
+		elif str(q["id"]) == id_b:
+			back_b = q
+	_check(ok and not back.is_empty() and not back_b.is_empty(), "F-044: the career restores with both players in it")
+	_check(typeof(back.get("rookie_list")) == TYPE_STRING and str(back.get("rookie_list", "")) == "A",
+			"F-044: a saved rookie_list true reads back as \"A\" (%s)" % str(back.get("rookie_list", "")))
+	_check(str(back_b.get("rookie_list", "")) == "B", "F-044: a saved \"B\" stays \"B\" (%s)" % str(back_b.get("rookie_list", "")))
 
 
 ## A started real-lists Geelong career (2027), seeded.
@@ -435,9 +423,8 @@ func _sacked_card_text() -> Array:
 
 
 # F-049: on the Patient board (the default) the sack comes on the third poor
-# season, and the poor seasons need not run back to back; the card still says
-# two seasons and talks of goals.
-func _test_f049_sacked_card_says_two_seasons_current() -> void:
+# season, and the poor seasons need not run back to back (unchanged by the fix).
+func _test_f049_board_sacks_on_the_third_poor_season() -> void:
 	var patient: Dictionary = load("res://scripts/sim/DifficultyDials.gd").step("board_patience", "patient")
 	# Poor, then a missed goal with confidence above the line, then poor, poor.
 	var e1: Dictionary = CL.season_end(10, false, false, 0, patient)
@@ -447,27 +434,21 @@ func _test_f049_sacked_card_says_two_seasons_current() -> void:
 	_check(int(e2["poor_seasons"]) == 1 and not bool(e3["sacked"]) and bool(e3["warned"]) and bool(e4["sacked"])
 			and int(e4["poor_seasons"]) == 3,
 			"F-049: a missed goal above the line keeps the count; the third poor season, in the fourth year, sacks")
+
+
+# F-049: the card's reason states the poor seasons the board counted (it
+# said two seasons short of the goals whatever the count).
+func _test_f049_sacked_card_count_matches_board() -> void:
 	var texts := _sacked_card_text()
-	_check(_state.is_sacked() and int(_state.board.get("poor_seasons", 0)) == 3,
-			"F-049: the Patient board sacked Geelong's coach after three poor seasons (%d)" % int(_state.board.get("poor_seasons", 0)))
 	var line := ""
 	for t in texts:
 		if str(t).contains("Your time at"):
 			line = str(t)
-	_check(line.begins_with("Two seasons short of the board's goals. Your time at %s is over." % _db.club_name("GEE")),
-			"F-049: the card says two seasons short of the goals (%s)" % line)
-
-
-# F-049 intended: the card's reason does not give a count the board did not
-# use. A fix that says three, or drops the count, passes.
-func _test_f049_sacked_card_count_matches_board_intended() -> void:
-	var texts := _sacked_card_text()
-	var line := ""
-	for t in texts:
-		if str(t).contains("Your time at") or str(t).contains("short of"):
-			line = str(t)
-	_check(int(_state.board.get("poor_seasons", 0)) == 3, "F-049: the board counted three poor seasons")
-	_xfail("F-049", line != "" and not line.contains("Two seasons"), "the sacked card does not say two seasons after three (%s)" % line)
+	_check(_state.is_sacked() and int(_state.board.get("poor_seasons", 0)) == 3,
+			"F-049: the Patient board sacked Geelong's coach after three poor seasons (%d)" % int(_state.board.get("poor_seasons", 0)))
+	_check(line.begins_with("Three poor seasons and the board ran out of patience. Your time at %s is over." % _db.club_name("GEE")),
+			"F-049: the card counts three poor seasons (%s)" % line)
+	_check(not line.contains("Two seasons") and not line.contains("goals"), "F-049: no fixed two, no talk of goals (%s)" % line)
 
 
 ## Geelong's coach under the Youth challenge, Geelong standing in for a new
@@ -518,30 +499,16 @@ func _youth_first_season_target() -> Array:
 	return [p, t]
 
 
-# F-052: nothing in ExpansionBuild asks Challenge.block_reason, so the
-# coach's new club signs a 27-year-old under the Youth challenge.
-func _test_f052_youth_club_signs_over_24_in_first_season_current() -> void:
+# F-052: no player the challenge refuses joins the coach's club through a new
+# club's approaches (a 27-year-old joined). Asserted at resolve with a placed
+# target, as LegacyRollover.canon_offseason places one.
+func _test_f052_youth_club_signs_nobody_over_24() -> void:
 	var got := _youth_first_season_target()
 	var p: Dictionary = got[0]
 	var t: Dictionary = got[1]
 	var joined := (_state.season.lists["GEE"] as Array).has(p)
-	_check(str(t["status"]) == "joined" and joined and str(p.get("club", "")) == "GEE",
-			"F-052: a 27-year-old joins the Youth challenge's club (%s)" % str(t["status"]))
-	_state.challenge = {}
-
-
-# F-052 intended: no player the challenge refuses joins the coach's club
-# through a new club's approaches. This asserts at resolve with a placed
-# target, so it passes for a fix in resolve, _settle or _sign. A fix only in
-# approach (the finding's recommendation) would still fail it: a placed target,
-# as LegacyRollover.canon_offseason places one, never passes through approach.
-func _test_f052_youth_club_signs_nobody_over_24_intended() -> void:
-	var got := _youth_first_season_target()
-	var p: Dictionary = got[0]
-	var t: Dictionary = got[1]
-	var joined := (_state.season.lists["GEE"] as Array).has(p)
-	_xfail("F-052", not joined and str(t["status"]) != "joined",
-			"a Youth challenge's first-season club signs nobody over 24 (status %s)" % str(t["status"]))
+	_check(not joined and str(t["status"]) == "stayed" and str(p.get("club", "")) != "GEE",
+			"F-052: a Youth challenge's first-season club signs nobody over 24 (status %s)" % str(t["status"]))
 	_state.challenge = {}
 
 
@@ -568,34 +535,19 @@ func _club_page_side(code: String) -> Array:
 	return [heading, names]
 
 
-# F-053: the page heads the side "Best 22" / "Your best 22" over the
-# match-day 23 (18 on the ground and Ratings.bench() on the bench).
-func _test_f053_club_page_heads_23_names_best_22_current() -> void:
+# F-053: the page heads the match-day 23 (18 on the ground and Ratings.bench()
+# on the bench) "Best 23" / "Your best 23", as every other screen names that
+# side (it said Best 22): the heading's number is the number of names listed.
+func _test_f053_club_page_heads_best_23() -> void:
 	_new_season()
 	var want: int = 18 + int(Rat.bench())
 	_check(want == 23, "The game's side is 18 plus a bench of 5 (%d)" % want)
 	var theirs: Array = await _club_page_side("MEL")
-	_check(str(theirs[0]) == "Best 22" and int(theirs[1]) == want,
+	_check(str(theirs[0]) == "Best 23" and int(theirs[1]) == want,
 			"F-053: a rival's page heads %d names \"%s\"" % [int(theirs[1]), str(theirs[0])])
 	var ours: Array = await _club_page_side("GEE")
-	_check(str(ours[0]) == "Your best 22" and int(ours[1]) == want,
+	_check(str(ours[0]) == "Your best 23" and int(ours[1]) == want,
 			"F-053: your page heads %d names \"%s\"" % [int(ours[1]), str(ours[0])])
-
-
-# F-053 intended: a number in the heading, if it has one, is the number of
-# names listed under it, on a rival's page and your own.
-func _test_f053_club_page_heading_matches_names_intended() -> void:
-	_new_season()
-	var fine := true
-	var seen := []
-	for code in ["MEL", "GEE"]:
-		var got: Array = await _club_page_side(code)
-		seen.append("%s: %s over %d" % [code, got[0], got[1]])
-		var re := RegEx.create_from_string("\\d+")
-		var m := re.search(str(got[0]))
-		if str(got[0]) == "" or int(got[1]) == 0 or (m != null and int(m.get_string()) != int(got[1])):
-			fine = false
-	_xfail("F-053", fine, "the heading's number matches the names listed (%s)" % "; ".join(seen))
 
 
 # ---------------------------------------------------------------------------
@@ -606,14 +558,6 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures.append(message)
 		push_error(message)
-
-
-## A strict expected failure: passes while the intended behaviour of finding
-## `id` still does not hold; fails, by name, once it does.
-func _xfail(id: String, intended_holds: bool, message: String) -> void:
-	_check(not intended_holds, "%s: intended behaviour now holds (%s); delete its characterization test and make this a plain check" % [id, message])
-	if not intended_holds:
-		_xfails.append(id)
 
 
 const Ran := preload("res://tests/functions_ran.gd")

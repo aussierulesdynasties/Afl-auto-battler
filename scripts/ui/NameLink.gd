@@ -20,7 +20,14 @@ const SHEET_NAME := "PlayerProfile"
 
 ## BBCode for `shown` as a tappable name.
 static func url(shown: String, id: String) -> String:
-	return "[url=%s%s]%s[/url]" % [SCHEME, id, shown]
+	return "[url=%s%s]%s[/url]" % [SCHEME, target(id), shown]
+
+
+## An id or club code fit to sit in a link's target: its square brackets
+## dropped, so one read from a save can never close the link early and add
+## markup of its own (F-062). Real ids and codes have none.
+static func target(id: String) -> String:
+	return id.replace("[", "").replace("]", "")
 
 
 ## `text` as BBCode with each name in `ids` ({shown name -> id}) a tappable name and

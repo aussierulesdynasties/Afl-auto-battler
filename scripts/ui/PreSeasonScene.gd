@@ -822,14 +822,13 @@ func _meetings_section() -> Control:
 	return lines
 
 
+## True on a PC with lines of 13 or fewer: the meeting rows take the bigger type.
+var _meet_big := false
+
+
 ## One player. A PC: his name in the club's colour, where he plays and his
 ## rating, and under it what this meeting has set. A phone: his surname, and the
 ## focus word on the right. A tap opens his meeting over the page.
-var _meet_big := false   # a PC with lines of 13 or fewer: the bigger type
-
-
-## Note: its description sits above _meet_big (F-040).
-## A player's meeting row.
 func _meeting_row(p: Dictionary, wide: bool) -> Control:
 	var pid := str(p["id"])
 	var open := _meet_open == pid

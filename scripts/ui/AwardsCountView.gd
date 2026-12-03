@@ -71,9 +71,6 @@ var title := ""
 var subtitle := ""
 ## The honour's picture on the opening card (HonoursArt id), and its lines.
 var art := ""
-## Note: SeasonAwards sets this, and nothing reads it (F-039).
-## The awards' season.
-var year := 0
 ## The opening card's lines.
 var opening: Array = []
 ## The Rising Star ({id, club}) and the round he was nominated in.

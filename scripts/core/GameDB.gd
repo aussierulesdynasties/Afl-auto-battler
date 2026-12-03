@@ -667,15 +667,9 @@ func all_draftees_sorted() -> Array:
 	return out
 
 
-## data/draftees_2026.csv - the real 2026 national-draft class (Rookie Me
-## Central August-2026 top 50 plus six names it missed). These players have
-## no AFL season line, so their attributes are a projection from draft
-## rank, role and reported U18 production.
 ## The Unicorns at the start of a career, picked by the director
 ## (2026-10-08): real players and the 2026 draft class, by their own names.
 ## Traits.is_unicorn reads the flag this sets.
-## Note: the first four lines above describe the draft class file (see
-## _load_draftees), not this list, and that file has 77 rows, not 56 (F-019).
 const UNICORNS := ["Luke Jackson", "Sam Darcy", "Mark Blicavs", "Xavier Ladbrook"]
 
 
@@ -691,6 +685,11 @@ func mark_unicorns(list: Array) -> void:
 			p["unicorn"] = true
 
 
+## data/draftees_2026.csv - the real 2026 national-draft class, 77 players
+## (Rookie Me Central's August-2026 top 50, a few earlier-ranked names, and the
+## men the National Draft took that the rankings missed). These players have
+## no AFL season line, so their attributes are a projection from draft
+## rank, role and reported U18 production.
 ## The draft class from DRAFTEES_CSV, each man rated by Prospects.project and
 ## given an alias. [] when the dataset names no file or the file is missing
 ## (a warning). Ids are "D<season>_<rank>". A man the pre-draft rankings

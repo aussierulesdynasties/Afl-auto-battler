@@ -1373,15 +1373,14 @@ func _pick_label(pk: Dictionary, with_via := true) -> String:
 	return text
 
 
-## A PC: actions sit together at the right of a row, sized to their words,
-## not as bars across the screen (director, 2026-10-10).
+## True on a PC (a roomy screen).
 func _wide() -> bool:
 	var w := UiKit.view_width(self)
 	return ScreenLayout.roomy(w, UiKit.view_height(self))
 
 
-## Note: its description sits above _wide (F-040).
-## On a PC, puts the row's actions at the right, sized to their words.
+## A PC: actions sit together at the right of a row, sized to their words,
+## not as bars across the screen (director, 2026-10-10).
 func _compact_actions(row: HBoxContainer, main: Button) -> void:
 	if not _wide():
 		return

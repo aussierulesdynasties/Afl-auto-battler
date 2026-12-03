@@ -47,7 +47,9 @@ git rev-parse --short=7 HEAD > build_info.txt
 # The MetaHuman body, crew, guernsey cuts, skin and heads live in a private repo (docs/EPIC_ASSETS.md):
 # a build without them would have no players, so copy them in and refuse to go on without them.
 bash tools/epic_assets.sh fetch
-# The ground models too (docs/GROUND_ASSETS.md): the Android and Windows builds carry every ground.
+# The ground models too (docs/GROUND_ASSETS.md). The Android and Windows presets exported here
+# carry no_3d and leave assets/grounds/ out, so neither build carries a ground; only the
+# "Android with 3D" preset keeps them, and this script does not export it.
 bash tools/ground_assets.sh fetch
 
 mkdir -p builds
@@ -122,8 +124,8 @@ done
 echo
 echo "Version: $version-$sha"
 for line in "${report[@]}"; do echo "  $line"; done
-# The size ceilings (docs/ITCH_BUILDS.md, "What each build carries"): the APK carries every
-# stadium (director, 2026-11-23) and an APK is a zip, which needs zip64 past 4 GB.
+# The size ceilings (docs/ITCH_BUILDS.md, "What each build carries"): the APK exported here
+# carries no stadium (no_3d), and an APK is a zip, which needs zip64 past 4 GB.
 over_budget() {
 	local f="$1" limit_mb="$2" mb
 	[ -f "$f" ] || return 0

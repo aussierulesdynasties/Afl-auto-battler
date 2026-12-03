@@ -690,12 +690,11 @@ static func fence_normal(p: Vector2) -> Vector2:
 	return n.normalized() if n.length_squared() > 0.0 else Vector2.RIGHT
 
 
+## How near (m) the fence must be before a man running at it is slowed.
+const FENCE_LOOK := 12.0
 ## A man running at the fence slows within his braking limit so he pulls up
 ## at it (row 201 gap 13), keeping his speed along it. `vel` is limited to the
 ## speed from which he can still stop before the 1 m margin.
-## Note: the lines above describe _fence_brake(), not this constant (F-035).
-## How near (m) the fence must be before a man running at it is slowed.
-const FENCE_LOOK := 12.0
 ## vel with its part toward the fence cut to the speed he can still stop from before the 1 m margin, at
 ## BRAKE times reset; his speed along the fence is kept. Unchanged when he runs away from it or it is further
 ## than FENCE_LOOK.

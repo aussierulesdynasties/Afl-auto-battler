@@ -212,8 +212,9 @@ the words of his that it comes from._
 
 ## Open questions for the director
 
-- How does weather affect a match? It is decided that it matters; the system is
-  not designed.
+- Weather: built. Each match gets one condition: a perfect day, wet, windy or
+  hot, from the ground and the month; the day may turn once at a break. Each
+  condition changes play by amounts fitted to real AFL games, 2016-25.
 - Pre-timeskip survey (a roadmap item): a full survey, or the simpler version
   where the sim follows the club's existing instructions and asks only about what
   nothing else covers?

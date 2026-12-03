@@ -293,20 +293,19 @@ static func _sting_share(own: float, culture_s: float) -> float:
 	return clampf(own + culture_s, float(lim[0]), float(lim[1]))
 
 
+## A player who played: this much morale after a win, MATCH_MORALE_LOSS after
+## a loss or a draw (MediaConference.LOSS_LIFT_CAP reads the gap).
+const MATCH_MORALE_WIN := 4
+## A player's morale lift for playing in a loss or a draw.
+const MATCH_MORALE_LOSS := 1
+
+
 ## After your match: who played gets a lift (more for a win), a fit player
 ## left out loses some - a star left out loses more.
 ## `soften` (id -> 0..0.4, from your man-managers) spares part of what being
 ## left out costs; it never adds to it.
 ## `culture_s` is the club's culture on the same scale (Togetherness: +0.1 softens
 ## the sting 10%, -0.1 sharpens it), added to each player's own softening.
-## A player who played: this much morale after a win, this much after a loss
-## or a draw (MediaConference.LOSS_LIFT_CAP reads the gap).
-## Note: the first six lines above describe morale_after_match() below; the last two describe this constant and MATCH_MORALE_LOSS (F-028).
-const MATCH_MORALE_WIN := 4
-## A player's morale lift for playing in a loss or a draw (see the comment above MATCH_MORALE_WIN).
-const MATCH_MORALE_LOSS := 1
-
-
 ## `unavailable`: ids who could not play this game (injured or suspended
 ## before the week ticked down): not picked is not left out.
 ## `arch_p`: the senior coach's Philosophical archetype (row 119): it sizes
@@ -526,8 +525,6 @@ const VETERAN_GAMES := 100
 const YOUNG_AGE := 21.0
 ## Rounds without a senior game before a youngster has waited long enough to ask.
 const WAITING_WEEKS := 5
-## The three sit-down cases, in order. Not read anywhere in scripts, tests or tools (F-029).
-const TALK_CASES := ["dropped", "back", "waiting"]
 ## Morale for being told why, on the numbers (between the old card's two:
 ## heard, but nothing promised).
 const EXPLAIN_LIFT := 5

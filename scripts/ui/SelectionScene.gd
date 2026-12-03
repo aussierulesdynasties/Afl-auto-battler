@@ -44,8 +44,6 @@ var _sheet: Control             # a player's profile, open over the list
 var _undo := {}            # the side before the last Auto-pick, for Undo
 ## Whose side the oval shows, "mine" or "opp".
 var _view := "mine"        # "mine" or "opp": the oval shows them, read-only
-## Note: nothing reads or writes this after it is declared (F-039).
-var _line_cache := {}      # the other clubs' lines, built once a visit
 ## True on a wide screen.
 var _wide := false
 ## The open Team Chemistry sheet.
