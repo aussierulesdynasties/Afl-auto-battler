@@ -27,6 +27,7 @@ related:
   - security/authorization.md
   - flows/user-flow.md
   - operations/configuration.md
+  - operations/analytics-events.md
 ---
 # API Reference
 

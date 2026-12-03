@@ -22,6 +22,7 @@ related:
   - architecture/data-model.md
   - architecture/api-reference.md
   - operations/configuration.md
+  - operations/analytics-events.md
 ---
 # External Integrations
 
@@ -206,6 +207,8 @@ Run by hand on a developer's machine, outside the game and (but for the fault sc
 | maps.six.nsw.gov.au, data.melbourne.vic.gov.au, data.bris.ac.uk, jeodpp.jrc.ec.europa.eu, mapterhorn.com | elevation and city data | `tools/grounds/backdrop/scene/dem_nsw.py`, `tools/grounds/marvel/surrounds.py`, `tools/grounds/terrain/terrain.py`, `tools/grounds/backdrop/horizon/horizon.py` |
 | commons.wikimedia.org | reference photos | `tools/grounds/tio_darwin/dl.py` |
 
+**Editor addon telemetry.** One sender runs from the Godot editor itself, with no script calling it. The vendored `debug_draw_3d` GDExtension (version 1.7.3, going by its editor library) reports editor usage to `telemetry.dmitriysalnikov.ru`. That host is in its four editor libraries only, every export preset leaves the addon out, and no script uses it. Its switch is the per-machine editor setting `debug_draw_3d/settings/telemetry_state`. What it sends and when: [analytics-events.md](../operations/analytics-events.md#developer-tool-telemetry) (F-058).
+
 ## Gotchas for implementers
 
 - **The game is offline in every shipped build.** `GroundPacks` is wired but has no manifest and no host, and the Android preset may not ask for internet. Adding a download means a manifest in the build, a host that sends CORS headers for the Web, and a change to the permission rule, which the menu's "Plays offline" promise rests on.
@@ -220,3 +223,5 @@ Run by hand on a developer's machine, outside the game and (but for the fault sc
 ## Accuracy audit
 
 2026-12-03, at 4392311f9. Checked every claim by reading the cited code: `GroundPacks.gd` (manifest, `base_url`, `fetch` options, `_done` checks, `tidy`) and its callers; every `JavaScriptBridge` call in `scripts/`; `export_presets.cfg` filters and `tools/check_android_permissions.py`; the `on:`, `permissions:`, secrets, variables and download steps of all 15 workflows and both local actions; `tools/epic_assets.sh`, `tools/ground_assets.sh` and both lock files; `tools/ci_health.py::Api`; `tools/ci_runner/setup_wsl_runners.sh`; `tools/fault_scan/osm.py`; `.claude/hooks/install_godot.sh`. The developer-tooling table lists only hosts whose script calls `urlopen` or drives Chrome, found by grep over tracked code, and the hosts read from hand-downloaded files are marked. No secret value appears here: tokens are named by variable or secret name only. A scan of tracked code for key, token and password patterns found no hardcoded credential. Findings raised: F-046, F-047. F-011 (the README's network line) is left as it stands.
+
+2026-12-03, at 4296c54f8 (intake:document-analytics). Developer tooling missed the `debug_draw_3d` editor telemetry, because the table was built from `urlopen` and Chrome calls in scripts and the sender is a vendored binary. Added the "Editor addon telemetry" paragraph, checked with `grep -rlaF "telemetry.dmitriysalnikov.ru"` over `addons/debug_draw_3d/libs` (four editor libraries). Finding raised: F-058.

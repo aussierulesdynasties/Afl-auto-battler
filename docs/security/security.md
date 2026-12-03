@@ -25,6 +25,7 @@ related:
   - domain/user-model.md
   - security/authorization.md
   - operations/configuration.md
+  - operations/analytics-events.md
 ---
 # Security Mechanisms
 

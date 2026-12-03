@@ -16,6 +16,7 @@ related:
   - domain/glossary.md
   - security/authorization.md
   - flows/user-flow.md
+  - operations/analytics-events.md
 ---
 # Features
 

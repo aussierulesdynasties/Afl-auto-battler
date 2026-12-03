@@ -30,6 +30,7 @@ related:
   - architecture/file-tree.md
   - architecture/data-model.md
   - architecture/api-reference.md
+  - operations/analytics-events.md
 ---
 # Configuration
 
@@ -223,7 +224,7 @@ All five presets export `all_resources`, ship `build_info.txt` and `data/histori
 
 ## Library security settings
 
-None apply. The project installs no authentication, session, admin, API, CORS or rate-limit library; the game has no accounts and no server. The installed addons are `sky_3d` 2.1 and `openvat_animated` 0.0.2 (both enabled in the editor) and `debug_draw_3d` (a GDExtension; its version isn't recorded in the addon folder, and every preset leaves it out). The one dev-only Python dependency is `gdtoolkit==4.5.0` (`tools/lint/requirements.txt`). The platform settings that bear on security are listed in [security.md](../security/security.md#build-contents-and-platform-settings).
+None apply. The project installs no authentication, session, admin, API, CORS or rate-limit library; the game has no accounts and no server. The installed addons are `sky_3d` 2.1 and `openvat_animated` 0.0.2 (both enabled in the editor) and `debug_draw_3d` (a GDExtension; no version file sits in the addon folder, but its editor library links docs for 1.7.3; every preset leaves it out, and its editor telemetry is in [analytics-events.md](analytics-events.md#developer-tool-telemetry), F-058). The one dev-only Python dependency is `gdtoolkit==4.5.0` (`tools/lint/requirements.txt`). The platform settings that bear on security are listed in [security.md](../security/security.md#build-contents-and-platform-settings).
 
 ## Security settings: test versus deployed
 
@@ -291,3 +292,5 @@ Test settings: `tools/run_tests.sh`, which runs each suite as `"$GODOT" --headle
 - No secret value, key path, password or alias appears in this doc.
 - Findings raised: F-056 (`export_builds.sh` comments against the presets), F-057 (`tests.yml` header against the plan job's runner). Cited: F-046, F-048.
 - Not checked: Godot engine defaults for settings `project.godot` doesn't set, and each `tools/` GDScript variable's own default.
+
+2026-12-03, at 4296c54f8 (intake:document-analytics). Library security settings said the `debug_draw_3d` version isn't recorded. The editor library `libdd3d.windows.editor.x86_64.dll` carries the docs URL `dd3d.dmitriysalnikov.ru/docs/1.7.3`, so the line now gives 1.7.3 and links the addon's editor telemetry. Finding raised: F-058.
