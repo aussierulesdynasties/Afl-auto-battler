@@ -33,27 +33,45 @@ const REPLAY_PX := Vector2i(320, 180)
 
 ## The boards: how far in front of the fence they stand, how tall, how long each is (m).
 const SIGN_INSET := 1.0
+## How tall each board is (m).
 const SIGN_H := 0.9
+## About how long each board is (m); the count is rounded to an even number.
 const SIGN_LEN := 9.0
+## Metres the top sits back from the foot.
 const SIGN_LEAN := 0.12   # m the top sits back from the foot
+## One board's picture, in pixels.
 const SIGN_PX := Vector2i(1152, 112)  # one board's picture
 
+## The home club's code.
 var home := ""
+## The away club's code.
 var away := ""
+## The face laid over each screen (MeshInstance3D).
 var faces: Array = []          # MeshInstance3D per screen
+## The ring of fence signs.
 var signs: MeshInstance3D
 ## What the screens show: each club's goals and behinds, the clock line, and a goal's
 ## {side, who, num} while its card is up ({} otherwise).
 var goals := [0, 0]
+## Each club's behinds.
 var behinds := [0, 0]
+## The clock line ("Q2 14'", or a break's name).
 var clock := ""
+## The goal whose card is up: {side, who, num}, {} for none.
 var goal := {}
+## The replay's picture while one plays, else null.
 var replay: Texture2D = null   # the replay's picture while one plays
+## Each screen's picture (SubViewport), drawn by its _Face.
 var _vps: Array = []           # each screen's picture (SubViewport), drawn by its _Face
+## Both clubs' boards, side by side.
 var _sign_vp: SubViewport      # both clubs' boards, side by side
+## The replay, drawn small for the screens.
 var _replay_vp: SubViewport    # the replay, drawn small for the screens
+## The replay's camera, following the TV camera.
 var _replay_cam: Camera3D
+## Seconds the GOAL card has left when no replay holds it.
 var _goal_left := 0.0          # s the GOAL card has left when no replay holds it
+## Whether a replay is playing on the screens.
 var _replaying := false
 
 
@@ -180,6 +198,7 @@ static func find_faces(oval: Node3D, ground: Node3D) -> Array:
 	return kept
 
 
+## Whether s, less any trailing count Godot adds to a duplicate name, is in SCREEN_NAMES.
 static func _is_screen_name(s: String) -> bool:
 	var k := s.to_lower()
 	# Godot suffixes duplicate node names ("screen2", "screen_001"): ignore a trailing count.
@@ -188,6 +207,7 @@ static func _is_screen_name(s: String) -> bool:
 	return SCREEN_NAMES.has(k)
 
 
+## Every MeshInstance3D at or under n.
 static func _meshes(n: Node) -> Array:
 	var out := []
 	if n is MeshInstance3D:
@@ -197,6 +217,8 @@ static func _meshes(n: Node) -> Array:
 	return out
 
 
+## Lays a face over screen f: its own picture, FACE_H high and as wide as the screen's shape,
+## shown unshaded on a quad of the screen's size.
 func _add_face(f: Dictionary) -> void:
 	var w := float(f["w"])
 	var h := float(f["h"])
@@ -275,6 +297,7 @@ func frame(wall: float, replaying: bool, tv_cam: Camera3D) -> void:
 			_redraw()
 
 
+## Redraws every screen's picture (once each, unless a replay keeps them drawing).
 func _redraw() -> void:
 	for vp: SubViewport in _vps:
 		vp.get_child(0).queue_redraw()
@@ -282,6 +305,8 @@ func _redraw() -> void:
 			vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+## Makes the replay's small picture and its camera, and moves the screen faces to a layer that
+## camera does not draw.
 func _make_replay() -> void:
 	_replay_vp = SubViewport.new()
 	_replay_vp.name = "ScreenReplay"
@@ -302,6 +327,9 @@ func _make_replay() -> void:
 
 # --- Fence signs ---------------------------------------------------------------------------
 
+## The ring of fence signs SIGN_INSET in from the fence (the ellipse, or the traced shape when
+## given): an even count of boards, home and away in turn, each in pieces that follow the curve,
+## with a plain dark back.
 func _make_signs(fence: Vector2, shape := PackedFloat32Array()) -> void:
 	_sign_vp = SubViewport.new()
 	_sign_vp.name = "SignPicture"
@@ -382,6 +410,7 @@ func _make_signs(fence: Vector2, shape := PackedFloat32Array()) -> void:
 	add_child(signs)
 
 
+## Adds quad a, b, c, d to st as two triangles, with normal n and each corner's UV.
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3,
 		ua: Vector2, ub: Vector2, uc: Vector2, ud: Vector2) -> void:
 	for pair in [[a, ua], [c, uc], [b, ub], [a, ua], [d, ud], [c, uc]]:
@@ -398,6 +427,7 @@ static func ink_on(bg: Color, other: Color) -> Color:
 	return Color.WHITE if _contrast(bg, Color.WHITE) >= _contrast(bg, Color(0.07, 0.07, 0.08)) else Color(0.07, 0.07, 0.08)
 
 
+## The contrast ratio of colours a and b by their luminance.
 static func _contrast(a: Color, b: Color) -> float:
 	var la := a.get_luminance() + 0.05
 	var lb := b.get_luminance() + 0.05
@@ -407,9 +437,13 @@ static func _contrast(a: Color, b: Color) -> float:
 ## The screen picture: the scoreboard, or the GOAL card (with the replay under it while one plays).
 class _Face:
 	extends Control
+	## The screens whose state this draws.
 	var screens: Oval3DScreens
+	## The scoreboard's background.
 	const BG := Color(0.035, 0.04, 0.05)
 
+	## The scoreboard: each club's band with its name, goals.behinds and points, and the clock line
+	## under them; the GOAL card instead while one is up.
 	func _draw() -> void:
 		var home := screens.home
 		var away := screens.away
@@ -462,6 +496,8 @@ class _Face:
 			cfs -= 2
 		draw_string(font, Vector2(0, h * 0.96), clock, HORIZONTAL_ALIGNMENT_CENTER, w, cfs, Color(0.95, 0.95, 0.92))
 
+	## The GOAL card in the scorer's colours with his number and name; during a replay, the replay with
+	## that line on a band at its foot.
 	func _draw_goal(font: Font, w: float, h: float) -> void:
 		var goal: Dictionary = screens.goal
 		var replay: Texture2D = screens.replay
@@ -501,9 +537,12 @@ class _Face:
 ## The two boards' picture: the home club's on the left half, the away club's on the right.
 class _Signs:
 	extends Control
+	## The home club's code.
 	var home := ""
+	## The away club's code.
 	var away := ""
 
+	## Each club's board on its half: its colour, a stripe of ink top and foot, and its name.
 	func _draw() -> void:
 		var font: Font = UiKit.BOLD
 		var half := size.x * 0.5

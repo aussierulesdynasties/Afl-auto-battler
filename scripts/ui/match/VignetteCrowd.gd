@@ -14,8 +14,12 @@ static var _cache := {}
 ## across and SEAT_ROWS rows down, a person in most seats (in the clubs' colours or
 ## everyday clothes), the odd one standing, the odd seat empty, stairs every so often.
 ## A flag or scarf held up here and there in a club's colours.
+## Note: the lines above describe the seats() texture, not this constant alone; seats() itself carries only
+## its seat parameter (F-035).
 const SEAT_COLS := 64
+## Rows of seats down the seats texture.
 const SEAT_ROWS := 36
+## One seat's size in the seats texture, in px.
 const SEAT_PX := Vector2i(16, 14)
 
 ## seat: the colour of the seats themselves, where nobody sits (the ground's own; dark by
@@ -73,9 +77,15 @@ static func seats(colours: Array, seed := 7, seat := Color(0.07, 0.07, 0.085)) -
 ## The stand as a texture for two clubs' colours, painted once at a fixed size and
 ## stretched to fit: as a camera zooms the stand only scales, it never repaints
 ## (repainting at each new size reshuffled the whole crowd every frame).
+## Note: the lines above describe stand(), not this constant (F-035).
 const STAND_W := 512
+## The stand texture's height in px.
 const STAND_H := 160
 
+## Paints the stand of heads and shoulders for these club colours, STAND_W by STAND_H px, back rows
+## smaller and darker. Each person wears a club colour 45 in 100 times, else a plain one; about one seat in
+## ten is empty. The same colours and seed give the same texture, cached; the cache is cleared once it holds
+## more than eight.
 static func stand(colours: Array, seed := 7) -> ImageTexture:
 	var w := STAND_W
 	var h := STAND_H

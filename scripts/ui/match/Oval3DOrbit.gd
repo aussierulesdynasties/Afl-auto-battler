@@ -24,37 +24,68 @@ extends RefCounted
 ##     picture, with the skyline and the sky above it (on a phone's tall picture, more sky).
 ## Looks only: nothing in play reads it.
 
+## Metres: the height map's square.
 const CELL := 4.0            # m: the height map's square
+## Metres above the turf: taller is stadium (or a neighbour), lower is open ground.
 const EDGE_H := 6.0          # m above the turf: taller is stadium (or a neighbour), lower is open ground
+## Metres of open ground that end the stadium.
 const EDGE_GAP := 20.0       # m of open ground that ends the stadium
+## Metres from the middle the stadium's outline is looked for.
 const EDGE_REACH := 450.0    # m from the middle the stadium's outline is looked for
+## The circle's radius over the stadium's outer radius (a long lens, as from a helicopter).
 const ORBIT_K := 3.2         # the circle's radius over the stadium's outer radius (a long lens, as from a helicopter)
+## Degrees below level to the stadium's middle, before any raise.
 const LOOK_DOWN := 20.0      # degrees below level to the stadium's middle, before any raise
+## The camera aims this share of the stadium's height above the turf.
 const AIM_UP := 0.3          # the camera aims this share of the stadium's height above the turf
+## Metres round the camera's path that must stand clear below it.
 const CLEAR_R := 30.0        # m round the camera's path that must stand clear below it
+## Metres the camera passes over anything near its path.
 const CLEARANCE := 20.0      # m the camera passes over anything near its path
+## Metres the line to the stadium passes over anything between.
 const SIGHT_CLEAR := 4.0     # m the line to the stadium passes over anything between
+## Degrees of circle a raise is eased over, each side.
 const EASE_DEG := 40.0       # degrees of circle a raise is eased over (each side)
+## The flying height is raised for towers in the view at most this many times.
 const SIGHT_MAX := 1.4       # the flying height is raised for towers in the view at most this many times
+## The share of the circle that raise keeps free of a tower looming in front.
 const SIGHT_SHARE := 0.75    # ...so that this share of the circle has no tower looming in front
+## The share of the way to the camera, nearest it, kept clear of the view.
 const FORE := 0.85           # the share of the way to the camera, nearest it, kept clear of the view
+## The stadium's outer width over the picture's width.
 const FILL := 0.5            # the stadium's outer width over the picture's width
+## How far down the picture the stadium's middle sits (0 top, 1 bottom): sky and skyline over it.
 const SIT := 0.62            # the stadium's middle sits this far down the picture (0 top, 1 bottom): sky and skyline over it
+## How far down it may sit at most, to keep the horizon HORIZON degrees under the picture's top.
 const SIT_MAX := 0.68        # ...or as far as this, to keep the horizon HORIZON degrees under the picture's top
+## Degrees the horizon is kept under the picture's top.
 const HORIZON := 1.5         # degrees
+## Seconds for one lap (5 degrees a second).
 const LAP_S := 72.0          # s for one lap (5 degrees a second)
+## The circle is planned at each degree.
 const SAMPLES := 360         # the circle is planned at each degree
+## Directions the stadium's outline is measured in.
 const ANGLES := 180          # directions the stadium's outline is measured in
 
+## The stadium's middle on the turf (world).
 var centre := Vector3.ZERO   # the stadium's middle on the turf (world)
+## The circle's radius (m).
 var radius := 0.0            # the circle's radius
+## The stadium's outer radius (its widest).
 var r_out := 0.0             # the stadium's outer radius (its widest)
+## The stadium's highest point (roof, light towers) above the turf.
 var top := 0.0               # the stadium's highest point (roof, light towers) above the turf
+## Where the camera looks.
 var aim := Vector3.ZERO      # where the camera looks
+## The camera's height at each degree of the circle.
 var heights := PackedFloat32Array()   # the camera's height at each degree of the circle
+## The horizontal field of view; the camera keeps its width.
 var fov := 40.0              # horizontal field of view (the camera keeps its width)
+## The stadium's outer distance in each of ANGLES directions.
 var outline := PackedFloat32Array()   # the stadium's outer distance in each of ANGLES directions
+## Each height map cell (Vector2i) to the highest point in it (m).
 var _h := {}                 # Vector2i cell -> highest point (m)
+## The same for the stadium's own model.
 var _hs := {}                # the same for the stadium's own model
 
 
@@ -113,14 +144,17 @@ func place(cam: Camera3D, t: float) -> void:
 	cam.global_transform = Transform3D(xf.basis.rotated(xf.basis.x, tilt), xf.origin)
 
 
+## The height map cell holding (x, z).
 func _cell(x: float, z: float) -> Vector2i:
 	return Vector2i(floori(x / CELL), floori(z / CELL))
 
 
+## The highest point in the cell holding (x, z), 0 for none.
 func height_at(x: float, z: float) -> float:
 	return float(_h.get(_cell(x, z), 0.0))
 
 
+## The highest point of the stadium's own model in the cell holding (x, z), 0 for none.
 func _own_at(x: float, z: float) -> float:
 	return float(_hs.get(_cell(x, z), 0.0))
 
@@ -138,12 +172,15 @@ func highest_near(x: float, z: float, r: float) -> float:
 	return best
 
 
+## Raises cell p's height in h to p.y when that is higher.
 static func _put(h: Dictionary, p: Vector3) -> void:
 	var c := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
 	if p.y > float(h.get(c, -INF)):
 		h[c] = p.y
 
 
+## The height map of everything that stands under root: each visible mesh's vertices, and each
+## multimesh instance's top at its middle; skinned and primitive meshes are left out.
 static func _height_map(root: Node3D) -> Dictionary:
 	var h := {}
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
@@ -200,6 +237,9 @@ func _stadium(fence: Vector2) -> void:
 			top = maxf(top, float(_hs[c]))
 
 
+## Plans the lap: the circle's radius and aim, one flying height raised for towers in view (up to
+## SIGHT_MAX times the base), climbs over anything near the path eased round EASE_DEG, and the
+## lens that fits the stadium at FILL of the picture's width.
 func _circle() -> void:
 	radius = ORBIT_K * r_out
 	aim = centre + Vector3(0.0, top * AIM_UP, 0.0)

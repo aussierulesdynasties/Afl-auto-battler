@@ -21,24 +21,38 @@ const LINE := [
 	["goal_assists", "goal assists"], ["hitouts", "hit-outs"], ["dont_argues", "don't argues"],
 	["evaded_tackles", "evaded tackles"],
 ]
+## How many best-rated players each side lists after its goalkickers (2 when compact).
 const MOST_INVOLVED := 3
+## How many goalkickers each side lists (3 when compact).
 const KICKERS := 6
 ## The box score reads in a column about this wide on a big screen; the two clubs'
 ## players sit side by side in it (director, 2026-10-14: a figure far from its
 ## name "divorces the number from the source").
 const READ_W := 900.0
 
+## The match result being shown.
 var _res: Dictionary
+## True when the match is still being played (a break), so only the quarters played so far count.
 var _live := false
+## True to add the head-to-head team numbers under the players.
 var _bars := false
+## The home and away club codes.
 var _codes := ["", ""]
+## The match's scores in order, as scoring() lists them.
 var _scores: Array = []       # [{q, min, side, goal, id, name, set}] in match order
+## How many quarters the worm and the quarter strip cover.
 var _periods := 4
+## What is picked: a quarter or a score.
 var _pick := {}               # {"q": n} or {"i": event index}; empty = nothing picked
+## The id of the player whose line is open; empty when none.
 var _open := ""               # the player whose line is open
+## The worm chart.
 var _worm: Control
+## The line under the strip that says what the picked quarter or score was.
 var _says: Label
+## The players' section, refilled when a line opens or shuts.
 var _players: VBoxContainer
+## The column every part of the box score sits in.
 var _col: VBoxContainer
 ## A PC page that also holds the team numbers: everything a little tighter, the two
 ## clubs' players side by side, so the score and the team numbers fit one screen.
@@ -62,6 +76,7 @@ func setup(res: Dictionary, live := false, bars := false) -> BoxScore:
 	return self
 
 
+## Builds the box score on entering the tree, when it has a result and is still empty.
 func _ready() -> void:
 	if not _res.is_empty() and get_child_count() == 0:
 		_build()
@@ -93,6 +108,8 @@ static func scoring(res: Dictionary) -> Array:
 	return out
 
 
+## Builds the whole box score: the scores, the worm, the quarter strip, the line under it, the players and (with
+## bars on) the head to head.
 func _build() -> void:
 	UiKit.clear(self)
 	_col = UiKit.vbox(UiKit.GAP)
@@ -123,11 +140,13 @@ func _build() -> void:
 			_col.add_child(_head_to_head(team))
 
 
+## The two clubs' inks, told apart when they look alike.
 func _inks() -> Array:
 	# Both clubs on one screen: the second gets its other ink when the two look alike.
 	return UiKit.club_ink_pair(_codes[0], _codes[1])
 
 
+## The two score lines: each club's marker, short name and score in its ink.
 func _header() -> Control:
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.name = "BoxHeader"
@@ -191,9 +210,11 @@ func _quarter_strip() -> Control:
 	return h
 
 
+## The height of one cell in the quarter strip.
 const CELL_H := 22.0
 
 
+## One centred quarter-strip label that takes no taps; a score (with a ".") reads larger.
 func _strip_cell(text: String, bold: bool, colour: Color) -> Label:
 	var l := UiKit.line(text, UiKit.BODY if text.contains(".") else UiKit.SMALL, colour, bold)
 	l.custom_minimum_size.y = CELL_H
@@ -203,16 +224,19 @@ func _strip_cell(text: String, bold: bool, colour: Color) -> Label:
 	return l
 
 
+## Picks quarter q, or unpicks it when it is already picked.
 func pick_quarter(q: int) -> void:
 	_pick = {} if int(_pick.get("q", 0)) == q else {"q": q}
 	_refresh()
 
 
+## Picks score i (its index in the match's scores), or unpicks it when it is already picked.
 func pick_score(i: int) -> void:
 	_pick = {} if int(_pick.get("i", -1)) == i else {"i": i}
 	_refresh()
 
 
+## Shows the pick: marks the picked quarter's button, redraws the worm and rewrites the line under it.
 func _refresh() -> void:
 	var strip := find_child("QuarterStrip", true, false)
 	if strip != null:
@@ -257,6 +281,8 @@ func _say() -> void:
 		_says.add_theme_color_override("font_color", UiKit.MUTED)
 
 
+## When score s came, in words: "N minutes in" to its quarter on the era's clock, or "extra time" past the
+## fourth.
 func _minute_words(s: Dictionary) -> String:
 	var into := int(s["min"]) - (int(s["q"]) - 1) * 30
 	into = maxi(1, EraFootball.clock_minutes(into, GameState.season_year))
@@ -272,6 +298,7 @@ func _running(i: int) -> Array:
 	return run
 
 
+## A period's short name: "Q1" to "Q4", then "ET".
 func _period(i: int) -> String:
 	return "ET" if i >= 4 else "Q%d" % (i + 1)
 
@@ -279,6 +306,9 @@ func _period(i: int) -> String:
 # ---------------------------------------------------------------------------
 # Players: the goalkickers, then the best rated; a tap opens his line
 # ---------------------------------------------------------------------------
+## Fills the players' section: for each side its goalkickers (goals, then fewest behinds), then its best by
+## match rating who did not kick a goal. Side by side when compact or the view is at least 760 px wide,
+## otherwise one above the other.
 func _fill_players() -> void:
 	UiKit.clear(_players)
 	var players: Dictionary = _res.get("players", {})
@@ -410,6 +440,8 @@ static func _one(words: String) -> String:
 # ---------------------------------------------------------------------------
 # Head to head
 # ---------------------------------------------------------------------------
+## The key team numbers head to head: each BARS stat both clubs have, each side's figure (bold for the higher),
+## its name and a split bar.
 func _head_to_head(team: Array) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "HeadToHead"
@@ -443,11 +475,16 @@ func _head_to_head(team: Array) -> Control:
 
 ## Each club's share of a stat, one flat line split where they meet.
 class Split extends Control:
+	## The first club's figure.
 	var _a := 0.0
+	## The second club's figure.
 	var _b := 0.0
+	## The first club's colour.
 	var _ca := Color.WHITE
+	## The second club's colour.
 	var _cb := Color.WHITE
 
+	## Sets both figures and colours; the bar is 4 px high and takes no taps.
 	func setup(a: float, b: float, ca: Color, cb: Color) -> void:
 		_a = a
 		_b = b
@@ -456,6 +493,7 @@ class Split extends Control:
 		custom_minimum_size.y = 4
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	## Draws the bar split at the first club's share (half and half when both are 0), with a 2 px gap.
 	func _draw() -> void:
 		var total := _a + _b
 		var w := size.x
@@ -472,14 +510,21 @@ class Split extends Control:
 ## on the same clock. A tap on a mark picks that score; anywhere else on the
 ## chart picks the quarter.
 class Worm extends Control:
+	## The margin chart's height (76 when compact).
 	var CHART_H := 112.0
+	## The height of each club's lane of marks under the chart.
 	const LANE_H := 18.0
+	## The padding round the chart.
 	const PAD := 6.0
+	## A quarter's length in match minutes.
 	const QUARTER := 30.0
+	## The box score this worm belongs to.
 	var _box: BoxScore
 	# Emulated touch/mouse deliver one tap twice in a frame; take it once.
+	## The process frame of the last tap taken.
 	var _tap_frame := -1
 
+	## Ties the worm to box, sizes it and lets it take taps.
 	func setup(box: BoxScore) -> void:
 		_box = box
 		if box.compact:
@@ -487,15 +532,18 @@ class Worm extends Control:
 		custom_minimum_size = Vector2(0, CHART_H + 2.0 * LANE_H + PAD * 2.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
+	## The minutes the chart covers: every period, or longer when a score came later.
 	func _span() -> float:
 		var last := float(_box._periods) * QUARTER
 		for s in _box._scores:
 			last = maxf(last, float(s["min"]))
 		return maxf(QUARTER, last)
 
+	## The x of a match minute.
 	func _x(minute: float) -> float:
 		return PAD + (size.x - 2.0 * PAD) * clampf(minute / _span(), 0.0, 1.0)
 
+	## The margin the chart's top and bottom stand for: the biggest lead in the match (at least 12 points), plus 15%.
 	func _reach() -> float:
 		var most := 12.0
 		var run := [0, 0]
@@ -504,13 +552,18 @@ class Worm extends Control:
 			most = maxf(most, absf(float(run[0] - run[1])))
 		return most * 1.15
 
+	## The y of a margin: the home lead up, the away lead down.
 	func _y(margin: float) -> float:
 		var mid := PAD + CHART_H / 2.0
 		return mid - (CHART_H / 2.0 - 4.0) * clampf(margin / _reach(), -1.0, 1.0)
 
+	## The middle y of a side's lane of marks.
 	func _lane_y(side: int) -> float:
 		return PAD + CHART_H + LANE_H * (float(side) + 0.5)
 
+	## Draws the worm: the picked quarter shaded, the quarter lines, the level line, the margin stepping at each
+	## score in the leader's colour, then each score's mark in its lane (a goal a tick, a behind a dot) with the
+	## picked one ringed.
 	func _draw() -> void:
 		var top := PAD
 		var bottom := PAD + CHART_H
@@ -555,10 +608,13 @@ class Worm extends Control:
 				draw_arc(p, 9.0, 0.0, TAU, 24, UiKit.TEXT, 1.5)
 				draw_line(Vector2(p.x, top), Vector2(p.x, bottom), Color(UiKit.TEXT, 0.35), 1.0)
 
+	## One piece of the margin line, in the colour of the club ahead (muted when level).
 	func _seg(a: Vector2, b: Vector2, margin: int, col: Array) -> void:
 		var c: Color = UiKit.MUTED if margin == 0 else (col[0] if margin > 0 else col[1])
 		draw_line(a, b, c, 2.0, true)
 
+	## A tap, taken once a frame: in a lane, picks that side's nearest score within 22 px; anywhere else, the
+	## quarter under it.
 	func _gui_input(event: InputEvent) -> void:
 		var at := Vector2.ZERO
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

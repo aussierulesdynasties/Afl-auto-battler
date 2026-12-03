@@ -18,20 +18,29 @@ extends Node
 ## - every sound is logged in `heard` with the gap in milliseconds between the
 ##   pitch showing the event and the sound starting.
 
+## The murmur's level in dB.
 const BED_DB := -14.0
+## A goal's roar, and the run-out roar, in dB.
 const ROAR_DB := -6.0
+## A behind's groan in dB.
 const LIFT_DB := -9.0
+## The "BALL!" call in dB.
 const BALL_DB := -9.0
+## The siren in dB.
 const SIREN_DB := -6.0
 ## The visitors' supporters are the smaller crowd: their sounds sit this far under.
 const AWAY_DB := -4.0
 ## Each goal in a row after the first lifts the roar by this much, to RUN_CAP goals.
 const RUN_STEP_DB := 1.5
+## The most goals in a row that lift the roar and the murmur.
 const RUN_CAP := 4
 ## The murmur between goals rises with the run too, by this much a goal.
 const BED_STEP_DB := 1.0
+## The home side's number.
 const HOME := 0
+## The crowd sounds' folder.
 const DIR := "res://assets/audio/crowd/"
+## The cue files, loaded once at the start.
 const FILES := ["crowd_goal.wav", "crowd_behind.wav", "crowd_ball.wav", "crowd_siren.wav"]
 
 ## Every sound started, in order: {kind, side, q, run, db, file, gap_ms}.
@@ -42,16 +51,25 @@ var heard: Array = []
 ## plays against the audio clock, so a test counts these too.)
 var held: Array = []
 
+## The murmur's player.
 var _bed: AudioStreamPlayer
+## The player for every cue; one cue at a time.
 var _cue: AudioStreamPlayer
+## Each cue file's sound, loaded once so a cue never waits on the disk.
 var _streams := {}          # file -> AudioStream, loaded once so a cue never waits on the disk
+## The quarters whose siren has gone.
 var _sirens := {}           # quarter -> true, each quarter's siren goes once
+## True once play has gone past the fourth quarter.
 var _extra_time := false    # play went past the fourth quarter
+## True once the full-time siren has gone.
 var _full_time_done := false
+## The side that kicked the last goal; -1 before any.
 var _run_side := -1         # who kicked the last goal, and how many in a row
+## How many goals in a row _run_side has kicked.
 var _run_len := 0
 
 
+## Makes the two players, loads the cues and starts the murmur looping.
 func _ready() -> void:
 	_bed = _player(BED_DB)
 	_cue = _player(0.0)
@@ -69,6 +87,7 @@ func _ready() -> void:
 		_bed.play()
 
 
+## A player on the crowd bus at db, added as a child.
 func _player(db: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.bus = AudioLevels.bus(AudioLevels.CROWD)
@@ -153,6 +172,8 @@ func run_length() -> int:
 	return _run_len
 
 
+## Plays a cue and logs it in heard with its gap from the event's showing. While a cue is still sounding, a
+## cue that may not cut it off (over false) is held instead. A missing file plays nothing.
 func _play(kind: String, file: String, db: float, over: bool, side: int, q: int, shown_usec: int) -> void:
 	if _cue.playing and not over:
 		held.append({"kind": kind, "side": side, "q": q})
