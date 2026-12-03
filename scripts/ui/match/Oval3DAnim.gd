@@ -1010,8 +1010,8 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			node.rotation.y = rotate_toward(node.rotation.y, atan2(to.x, to.y), turn)
 	_gait_t[i] = float(_gait_t[i]) + dt if ap.current_animation == want else 0.0
 	if ap.current_animation != want:
-		# Spread over the 10 s stand loop so a standing line doesn't sway in step.
-		var at := fmod(float(i) * 1.37, 10.0)
+		# Spread over the loop (the stand most of all) so a standing line doesn't sway in step.
+		var at := fmod(float(i) * 1.37, maxf(ap.get_animation(want).length, 0.001)) if ap.has_animation(want) else 0.0
 		var was := str(ap.current_animation)
 		if was in ["jog", "carry"] and want in ["jog", "carry"]:
 			at = ap.current_animation_position

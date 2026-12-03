@@ -9,7 +9,7 @@ extends SceneTree
 ## GAIT lines. --headless measures only.
 
 const GLB := "res://assets/oval3d/player_mh.glb"
-const CLIPS := "res://assets/oval3d/gait_clips.glb"
+const CLIPS := "res://assets/oval3d/gait_clips.glb"   # GAIT_CLIPS (environment) films another file
 const FOOT_DOWN := 0.045   # m: a ball bone this low is on the turf
 
 
@@ -63,7 +63,7 @@ func _run() -> void:
 	var ap: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
 	var sk: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
 	var key := str(ap.get_node(ap.root_node).get_path_to(sk))
-	var src_scene: Node = (load(CLIPS) as PackedScene).instantiate()
+	var src_scene: Node = (load(OS.get_environment("GAIT_CLIPS") if OS.has_environment("GAIT_CLIPS") else CLIPS) as PackedScene).instantiate()
 	var src: AnimationPlayer = src_scene.find_children("*", "AnimationPlayer", true, false)[0]
 	var lib := AnimationLibrary.new()
 	var names := []

@@ -3,9 +3,10 @@ backpedal and side-step, so a man moving slowly is not a slow-motion jog).
 
   python3.11 (bpy 5.0.1) retarget_bvh.py -- OUT.blend NAME=SOURCE.bvh:START:FRAMES[:mirror] ...
 
-SOURCE may also be a Mixamo FBX (30 fps, mixamorig bones), for the sprint (Mixamo's terms allow
-its motion in a game but not the raw files: the FBX stays out of every repo, and the baked clip is
-private too, tools/epic_assets.sh).
+SOURCE may also be an FBX (30 fps, Mixamo-style bone names, "mixamorig:" or bare): MoCap Online's
+Mobility 27B Pro, for the sprint and the walk, back gaits, run loop and stand (footlock.py lists the
+runs). Its licence allows the motion in a game but not the raw files: the FBX stays out of every
+repo, and the baked clips are private too (tools/epic_assets.sh).
 
 Source: 100STYLE (Ian Mason, Daniel Holden, Taku Komura: https://www.ianxmason.com/100style/),
 Creative Commons Attribution 4.0 ("For creative or commercial work please credit ... 'The
@@ -27,6 +28,9 @@ Then the cycle is made a loop:
 - stood on the turf once for the whole cycle (the body's lowest point, the median over the
   cycle, at 0), never frame by frame, so the hips keep their real rise and fall.
 :mirror swaps left and right (a side-step the other way).
+:avg takes his facing as the mean over the cycle (a take that is one whole closed loop).
+:joints reads each bone's way from its joint to the next (a rig whose bone tails do not run along
+the limb, as the Mobility pack's).
 Printed per clip: frames, the pace it covers at rate 1, the loop's closing error before and after.
 """
 import math, os, sys
@@ -93,7 +97,12 @@ def main():
     for name, spec in jobs:
         parts = spec.split(":")
         path, start, length = parts[0], int(parts[1]), int(parts[2])
-        mirror = len(parts) > 3 and parts[3] == "mirror"
+        opts = parts[3:]
+        mirror = "mirror" in opts
+        # :avg, a take that is one whole closed loop (the Mobility pack's): his facing is the
+        # mean over the cycle, as the hips swing either side of it with each stride.
+        avg = "avg" in opts
+        joints = "joints" in opts
         before = set(bpy.data.objects)
         if path.lower().endswith(".fbx"):
             src_fps = 30   # Mixamo, downloaded at 30 frames a second
@@ -130,6 +139,13 @@ def main():
             return src.matrix_world @ sp["Hips"].head
 
         fa, fb = facing(f0), facing(f1)
+        if avg:
+            ref, fa = fa, Vector((0.0, 0.0, 0.0))
+            for k in range(length):
+                v = facing(f0 + k)
+                fa += v if v.dot(ref) > 0.0 else -v   # the toe can point back mid-stride
+            fa = flat(fa)
+            fb = fa
         yaw0 = math.atan2(fa.y, fa.x)
         dyaw = math.atan2(fa.x * fb.y - fa.y * fb.x, fa.dot(fb))
         h0, h1 = hips_at(f0), hips_at(f1)
@@ -150,9 +166,28 @@ def main():
         # Their rest pose faces +? : read it from their rest feet.
         rest_fwd = flat(src.matrix_world.to_3x3() @ (sb["LeftToe"].head_local - sb["LeftAnkle"].head_local))
         Grest = rest_fwd.rotation_difference(t_fwd).to_matrix()
+        if joints:
+            # :joints, a rig whose bones' tails do not run along the limb (the Mobility pack's
+            # MotusMan: every tail points along the bone's own Y, so a thigh's runs forward, not
+            # to the knee). Each bone's way is read from its joint to the next mapped joint (the
+            # spine's, not a leg's or collar's, where it branches); an end bone (toe, hand, head)
+            # keeps its parent's alignment, so it sits on the bone before it as ours does at rest.
+            for k, b in sb.items():
+                if k not in MAP:
+                    continue
+                kids = [c for c in b.children if c.name in MAP]
+                kids.sort(key=lambda c: ("Left" in c.name) or ("Right" in c.name))
+                if kids:
+                    S_dir[k] = (src.matrix_world.to_3x3() @ (kids[0].head_local - b.head_local)).normalized()
+                else:
+                    S_dir[k] = None
         R_inv = {}
-        for s, t in MAP.items():
+        for s, t in sorted(MAP.items(), key=lambda st: len(sb[st[0]].parent_recursive) if st[0] in sb else 0):
             if s in sb and t in tb:
+                s_use = other(s) if mirror else s
+                if S_dir[s_use] is None:
+                    R_inv[t] = R_inv[MAP[sb[s].parent.name]]
+                    continue
                 d = Grest @ S_dir[s]
                 if mirror:
                     d = MX @ Grest @ S_dir[other(s)]
@@ -223,6 +258,12 @@ def main():
                     dq.negate()   # the short way round
                 Ls[t] = (loc + (first[t][0] - last[t][0]) * u, rot @ Quaternion().slerp(dq, u))
         # Key every frame but the last (it is the first again: the loop plays LOOP_LINEAR).
+        # Each bone's quaternion kept on one side (q and -q are the same turn), so no key reads as
+        # a near 360 degree swing to whatever blends between them.
+        for i in range(1, len(frames_L)):
+            for t, (loc, rot) in frames_L[i].items():
+                if rot.dot(frames_L[i - 1][t][1]) < 0.0:
+                    frames_L[i][t] = (loc, -rot)
         for i, Ls in enumerate(frames_L[:-1]):
             for t, (loc, rot) in Ls.items():
                 pb = rig.pose.bones[t]
