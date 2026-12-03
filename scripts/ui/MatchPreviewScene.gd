@@ -7,14 +7,20 @@ extends Control
 ## (MatchKickoff): the pre-match scene, then the setup (game plan, matchups) and
 ## Start. Back, or Android Back, returns to the hub with nothing started.
 
+## The page's widest measure on a wide window.
 const MEASURE := 600.0      # the page keeps a readable measure on a wide window
 
+## The week preview that fills the page.
 var _week: WeekPreview
+## The page's column.
 var _page: VBoxContainer
+## The Continue button.
 var _continue: Button
+## True while the page is laid out for a PC window.
 var _wide := false          # laid out for a PC window (Preview B)
 
 
+## Builds the preview over the club's backdrop; with no match to play it goes back to the hub.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	MatchKickoff.reset()
@@ -50,6 +56,7 @@ func _ready() -> void:
 			_fit(margin))
 
 
+## True when the window is roomy enough for the PC layout.
 func _is_wide() -> bool:
 	return ScreenLayout.roomy(UiKit.view_width(self), UiKit.view_height(self))
 
@@ -80,6 +87,7 @@ func _refill() -> void:
 	_week.fill(_page)
 
 
+## Starts the match (MatchKickoff.start); when there is nothing to play live it goes to the hub.
 func _on_continue() -> void:
 	if MatchKickoff.busy:
 		return

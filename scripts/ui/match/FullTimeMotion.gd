@@ -29,30 +29,44 @@ const START := 0.20            ## the verdict's beat, once the sheet is up
 const ROWS_GAP := 0.06         ## a big loss: the score rows, 0.06 s apart
 const LADDER_AT := 0.9         ## the ladder move's beat, once it is in view
 const SETTLE_FROM := 1.06      ## a final you lost
+## How long (s) a settling or sinking line takes to fade up.
 const DUR_SETTLE_FADE := 0.24
+## How long (s) a final's line takes to settle from SETTLE_FROM to its size.
 const DUR_SETTLE := 0.4
 ## The slam: [from, wound up to, recoil, recoil settle (s)].
 const SLAM := [1.30, 1.36, 0.97, 0.22]
+## The heavy slam (a close win or a finals win), in SLAM's order.
 const SLAM_HEAVY := [1.40, 1.48, 0.94, 0.28]
+## How long (s) the verdict takes to fade up as the slam starts.
 const DUR_APPEAR := 0.06
 const DUR_WIND := 0.10         ## the anticipation beat
+## How long (s) the verdict takes to slam down to its size.
 const DUR_SLAM := 0.14
+## How long (s) the verdict takes to recoil under its size.
 const DUR_RECOIL := 0.06
 const DUR_SNAP := 0.12         ## a score row drops RISE px into place
 const FLASH_PEAK := 0.30       ## the winner's colour over the sheet's wash
+## How long (s) the winner's flash takes to come up.
 const DUR_FLASH_IN := 0.05
+## How long (s) the winner's flash takes to fade.
 const DUR_FLASH_OUT := 0.40
 const SHAKE := [3.0, -2.5, 2.0, -1.2, 0.6, 0.0]   ## px across, the sheet's micro-shake
+## How long (s) the whole shake takes.
 const DUR_SHAKE := 0.22
 ## px above its place: the line above ("Full time - Round 3") ends 13 px over
 ## the verdict's letters, so the fall starts clear of it (5 px to spare).
 const SINK_FROM := -8.0
 const SINK_UNDER := 5.0        ## px under it at the bottom of the fall
+## How long (s) a big loss's verdict takes to fall past its place.
 const DUR_SINK := 0.34
+## How long (s) it takes to sink back into place.
 const DUR_SINK_BACK := 0.40
 const POP := 1.08              ## the ladder count's last beat
+## How long (s) the ladder count's last pop and its colour take.
 const DUR_POP := 0.08
+## How long (s) the ladder count holds its colour before it fades back.
 const DUR_PULSE_HOLD := 0.16
+## How long (s) the colour takes to fade back.
 const DUR_PULSE_BACK := 0.45
 
 
@@ -179,6 +193,8 @@ static func _stop(c: Node, kind: String) -> void:
 			(tw as Tween).kill()
 
 
+## Every moving part of the sheet f still in the tree: the verdict, the ladder and finals lines, and the score
+## rows.
 static func _heroes(f: Dictionary) -> Array:
 	var out := []
 	for k in ["verdict", "ladder", "finals"]:
@@ -302,6 +318,8 @@ static func _flash(f: Dictionary) -> void:
 			.set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
 
 
+## The flash's state on shell ({"a", "col"}), made once and kept on it, with the band drawn from it on every
+## redraw.
 static func _flash_state(shell: Control) -> Dictionary:
 	if shell.has_meta("_ft_flash"):
 		return shell.get_meta("_ft_flash")
@@ -322,6 +340,7 @@ static func _flash_state(shell: Control) -> Dictionary:
 	return st
 
 
+## A setter for the flash's strength that redraws shell.
 static func _flash_setter(shell: Control, st: Dictionary) -> Callable:
 	return func(a: float) -> void:
 		st["a"] = a
@@ -395,6 +414,7 @@ static func _pop(l: Label, up: bool) -> void:
 		l.add_theme_color_override("font_color", base))
 
 
+## A setter for label l's text colour.
 static func _ink(l: Label) -> Callable:
 	return func(c: Color) -> void: l.add_theme_color_override("font_color", c)
 
@@ -469,6 +489,7 @@ static func _pose(c: Control) -> Dictionary:
 	return p
 
 
+## Sets one key of control c's pose to v and applies it. Does nothing once c is freed.
 static func _put(c: Control, key: String, v: float) -> void:
 	if not is_instance_valid(c):
 		return
@@ -477,10 +498,12 @@ static func _put(c: Control, key: String, v: float) -> void:
 	_apply(c, p)
 
 
+## A setter for one key of control c's pose.
 static func _setter(c: Control, key: String) -> Callable:
 	return func(v: float) -> void: _put(c, key, v)
 
 
+## Puts pose p on its control: its scale, and its height from its place plus dy.
 static func _apply(c: Control, p: Dictionary) -> void:
 	var s := float(p["s"])
 	c.scale = Vector2(s, s)

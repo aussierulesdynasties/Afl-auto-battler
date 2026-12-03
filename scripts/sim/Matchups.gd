@@ -15,6 +15,7 @@ extends RefCounted
 ##
 ## Pure rules on match-day sides; no state.
 
+## The key forwards a side names.
 const KEY_FORWARDS := 2
 ## The share of a side's entries inside 50 that look for one of its key
 ## forwards, into his match-up (the rest go wherever the play takes them).
@@ -53,11 +54,15 @@ const DUEL_CENTRE := -7.6
 ## your backs' intercepting, over MARK_LINES points), and a little more for
 ## an aerial specialist. The floor is the engine's own.
 const MARK_BASE := 0.38
+## The line points that move the chance by 1.0.
 const MARK_LINES := 240.0
+## The extra chance for an aerial forward.
 const AERIAL_EDGE := 0.06
+## The lowest chance.
 const MARK_FLOOR := 0.10
 
 
+## Height on a 0-100 scale across AIR_CM; 50 when unknown.
 static func _height_score(p: Dictionary) -> float:
 	var h := float(p.get("height_cm", 0.0))
 	if h <= 0.0:
@@ -65,6 +70,7 @@ static func _height_score(p: Dictionary) -> float:
 	return clampf((h - AIR_CM[0]) / (AIR_CM[1] - AIR_CM[0]), 0.0, 1.0) * 100.0
 
 
+## His attribute key.
 static func _a(p: Dictionary, key: String) -> float:
 	return Attributes.value(p.get("attr", {}), key)
 
@@ -100,6 +106,7 @@ static func is_key_forward(p: Dictionary) -> bool:
 	return str(p.get("role", "")) == "FWD" and PlayerProfile.forward_type(p) == "Key forward"
 
 
+## Whether he is a defender whose type is "Key defender".
 static func is_key_defender(p: Dictionary) -> bool:
 	return str(p.get("role", "")) == "DEF" and PlayerProfile.player_type(p) == "Key defender"
 
@@ -204,14 +211,15 @@ static func interceptor_score(p: Dictionary) -> float:
 
 ## Defenders who can be used loose, best football fit first.
 static func interceptor_candidates(ground: Array) -> Array:
-	var out := defenders(ground)
-	out.sort_custom(func(a, b):
-		var sa := interceptor_score(a)
-		var sb := interceptor_score(b)
-		if not is_equal_approx(sa, sb):
-			return sa > sb
-		return str(a.get("id", "")) < str(b.get("id", "")))
-	return out
+	# Each man's score once, not once per comparison (row 217 speed).
+	var rows := []
+	for p in defenders(ground):
+		rows.append([interceptor_score(p), str(p.get("id", "")), p])
+	rows.sort_custom(func(a, b):
+		if not is_equal_approx(float(a[0]), float(b[0])):
+			return float(a[0]) > float(b[0])
+		return str(a[1]) < str(b[1]))
+	return rows.map(func(r): return r[2])
 
 
 ## Empty when the side has nobody credible enough to justify sacrificing a
@@ -229,16 +237,17 @@ static func best_interceptor(ground: Array, minimum := -1.0) -> Dictionary:
 ## Forwards who can be sent to an opposition loose defender: Defensive
 ## forwards first, then by Pressure (the one stat the job runs on).
 static func minder_candidates(ground: Array) -> Array:
-	var out := ground.filter(func(p): return str(p.get("role", "")) == "FWD")
-	out.sort_custom(func(a, b):
-		var da := Traits.has(a, "def_forward")
-		var db := Traits.has(b, "def_forward")
-		if da != db:
-			return da
-		if int(_a(a, "pressure")) != int(_a(b, "pressure")):
-			return _a(a, "pressure") > _a(b, "pressure")
-		return str(a.get("id", "")) < str(b.get("id", "")))
-	return out
+	var rows := []
+	for p in ground:
+		if str(p.get("role", "")) == "FWD":
+			rows.append([Traits.has(p, "def_forward"), _a(p, "pressure"), str(p.get("id", "")), p])
+	rows.sort_custom(func(a, b):
+		if bool(a[0]) != bool(b[0]):
+			return bool(a[0])
+		if int(a[1]) != int(b[1]):
+			return a[1] > b[1]
+		return str(a[2]) < str(b[2]))
+	return rows.map(func(r): return r[3])
 
 
 ## A player in a coach's words for a match-up: "Key defender, 196 cm".

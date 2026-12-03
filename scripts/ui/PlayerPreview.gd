@@ -19,19 +19,31 @@ const FRAME_M := 2.18
 ## The two figures' places across the frame (metres) and how far each is turned from
 ## square: front on (a touch to his right, so the hair's side shows), and from behind.
 const SPOTS := [Vector3(-0.42, 0.0, 0.0), Vector3(0.42, 0.0, 0.0)]
+## How far each figure is turned from square (degrees).
 const TURN_DEG := [-18.0, 162.0]
 
+## The form's spec, read every frame.
 var spec := {}
+## The Oval3D that builds and holds the figures.
 var oval: Oval3D
+## The two figures, front on and from behind.
 var figures: Array = []      # Oval3D._player dictionaries: [front, back]
+## The 3D view the figures render in.
 var _view: SubViewport
+## The orthographic camera.
 var _camera: Camera3D
+## The footballer model's own height (m).
 var _model_h := 1.85         # the footballer's own height in the GLB, measured on build
+## The club whose guernsey is on the figures ("-" before the first).
 var _kit_key := "-"
+## The look last put on the figures.
 var _look_key := ""
+## What the figures wear now.
 var _shown := {}             # what is on him now: {"club", "skin", "hair", "hair_style", "number", "height_cm"}
 
 
+## Builds the 3D view and two idling figures in the training guernsey; with no footballer model
+## in the build, logs an error and shows none.
 func _ready() -> void:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -119,6 +131,7 @@ static func _measure(node: Node3D) -> float:
 	return top if top > 1.0 else 1.85
 
 
+## Applies the spec, steps the idles and frames the camera for the panel's shape.
 func _process(delta: float) -> void:
 	_apply()
 	for p in figures:

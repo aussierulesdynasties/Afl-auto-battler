@@ -20,6 +20,7 @@ const WIDE_COLUMNS := [
 	["inside50", "I50", 36], ["intercepts", "INT", 36], ["pressure_acts", "PA", 34],
 	["goals", "G", 30], ["behinds", "B", 30],
 ]
+## Each column's full name, for the key under the table and the sort buttons' tooltips.
 const NAMES := {
 	"rating": "match rating", "disposals": "disposals", "kicks": "kicks", "handballs": "handballs",
 	"marks": "marks", "contested_marks": "contested marks", "tackles": "tackles",
@@ -37,6 +38,7 @@ const DETAIL := [
 	["clangers", "clangers"], ["frees_against", "frees against"],
 ]
 # Labels whose plural is not at their end (or has no trailing s).
+## Detail labels whose one-of form is not the plural without its last s.
 const DETAIL_ONE := {
 	"hit-outs to advantage": "hit-out to advantage", "frees against": "free against",
 	"metres gained": "metre gained",
@@ -50,18 +52,30 @@ static func detail_words(words: String, n: int) -> String:
 	return str(DETAIL_ONE[words]) if DETAIL_ONE.has(words) else BoxScore._one(words)
 
 
+## The match result being shown.
 var _res: Dictionary
+## Your side; its tab comes first.
 var _me := 0
+## True while the wide columns are shown.
 var _wide := false
+## True when the screen is wide enough to ask for the wide columns.
 var _wanted_wide := false   # the screen is wide enough to ask for the wide columns
+## The table's width when the wide columns cut a name; -1 before that.
 var _narrowed_at := -1.0    # the table's width when the wide columns cut a name
+## The club whose players are shown (0 home, 1 away).
 var _side := 0
+## The column sorted by; "rating" is the match rating.
 var _sort := "rating"
+## The player whose row is opened for the rest of his line; "" for none.
 var _open := ""
+## The club tabs.
 var _tabs: HBoxContainer
+## The header, the rows and the key.
 var _rows: VBoxContainer
 
 
+## Shows result res, opening on first_side's players; wide asks for the wide columns. Refits the columns
+## whenever it is resized. Gives itself.
 func setup(res: Dictionary, first_side: int, wide := false) -> PlayerStatsTable:
 	_res = res
 	_me = first_side
@@ -79,6 +93,7 @@ func setup(res: Dictionary, first_side: int, wide := false) -> PlayerStatsTable:
 	return self
 
 
+## Rebuilds the tabs, the sortable header, a row per player and the key that spells out every heading.
 func _rebuild() -> void:
 	UiKit.clear(_tabs)
 	for side in [_me, 1 - _me]:
@@ -152,10 +167,12 @@ func _names_cut() -> bool:
 	return false
 
 
+## The wide columns or the phone's.
 func _columns() -> Array:
 	return WIDE_COLUMNS if _wide else COLUMNS
 
 
+## The shown club's players by match rating, or by the sort column (highest first, ties by rating).
 func _sorted() -> Array:
 	var rows := MatchNotes.rated_players(_res, _side)
 	if _sort != "rating":
@@ -168,6 +185,8 @@ func _sorted() -> Array:
 	return rows
 
 
+## A player's row: number and name in his club's ink, then his column numbers. Tapping it opens or closes
+## the rest of his line (distance in km, the other counts above nought, disposal efficiency).
 func _row(p: Dictionary) -> Control:
 	var v := UiKit.vbox(0)
 	var id := str(p["id"])

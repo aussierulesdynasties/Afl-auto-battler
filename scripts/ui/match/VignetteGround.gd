@@ -21,32 +21,53 @@ extends RefCounted
 ## 160 m. Literals, not expressions (see GOAL_Y).
 static var A := 68.0
 static var L := 80.0
+## Metres between the goal posts, and from each goal post to its behind post.
 const GOAL_GAP := 6.4             # between the goal posts, and from each to its behind post
 ## The goal posts tower; the behind posts are clearly shorter (director), so even when a
 ## close shot cuts off the goal posts' tops, the behinds' stand inside it.
 const GOAL_H := 12.0
+## The behind posts' height (m).
 const BEHIND_H := 6.5
+## A post's width (m).
 const POST_W := 0.35
+## The padding's height up each post (m).
 const PAD_H := 2.8                # the padding round the foot of each post
+## The padding's width (m).
 const PAD_W := 0.75
+## The goal square's depth out from the goal line (m).
 const SQUARE_DEPTH := 9.0         # the goal square
+## The arc's radius from the middle of the goal line (m).
 const ARC := 50.0
+## The centre square's side (m).
 const CENTRE_SQUARE := 50.0
+## The centre circle's radius (m).
 const CIRCLE_R := 5.0
+## The inner circle's radius (m).
 const INNER_R := 1.5
+## A painted line's width (m).
 const LINE_W := 0.1
 ## The fence stands this far outside the boundary; the stand rises behind it.
 const FENCE := 6.0
+## The fence's height (m).
 const FENCE_H := 1.2
+## Note: read nowhere through VignetteGround; Oval3D and a capture tool keep their own copies (F-037).
 const STAND_DEPTH := 34.0
+## Note: read nowhere through VignetteGround; Oval3D and a capture tool keep their own copies (F-037).
 const STAND_RISE := 24.0
 ## One copy of the crowd texture covers this much of the stand, along it.
+## Note: read nowhere; the stands lay the seats texture by STAND_TILE (F-037).
 const CROWD_TILE := 30.0
+## The camera's near plane (m in front of it): anything nearer is clipped.
 const NEAR := 0.6                 # metres in front of the camera: nearer is clipped
+## The night sky, and the sky whenever the weather gives none.
 const SKY := Color(0.025, 0.03, 0.035)   # at night; by day and at twilight: VignetteWeather.sky
+## The turf's two mown colours, before the weather and the hour change them.
 const GRASS := [Color(0.16, 0.39, 0.17), Color(0.18, 0.43, 0.19)]
+## The grass outside the boundary.
 const APRON := Color(0.13, 0.32, 0.14)
+## The painted lines' colour.
 const PAINT := Color(0.97, 0.97, 0.95, 0.92)
+## The worn turf's two colours: the patch and its heavier middle.
 const WORN := [Color(0.26, 0.36, 0.17, 0.55), Color(0.38, 0.36, 0.22, 0.45)]
 
 ## The ground being shown, by its fixture name ("MCG"). Each AFL ground has its own size
@@ -83,6 +104,7 @@ static func ground_names() -> Array:
 	return (_grounds.get("grounds", {}) as Dictionary).keys()
 
 
+## Takes a ground's look and size: sets spec, A, L and GOAL_Y, and drops the shapes made for the last ground.
 static func _apply(ground: String) -> void:
 	spec = spec_of(ground)
 	A = float(spec.get("width", 136.0)) * 0.5
@@ -98,6 +120,7 @@ static func seat_colour() -> Color:
 	return _seats_in(VignetteKickoff.shown)
 
 
+## The empty seats' colour at time of day `slot`: the ground's own, turned toward DAY_SEAT by daylight.
 static func _seats_in(slot: String) -> Color:
 	if spec.is_empty():
 		_apply(venue)
@@ -131,12 +154,19 @@ static var GOAL_Y := 79.19875571354891
 ## screen x it looks along, hor the horizon's screen y. to_scene maps oval coordinates
 ## into the scene's own (identity when the scene works in oval coordinates).
 class Cam:
+	## Where it stands, scene metres.
 	var pos := Vector2.ZERO
+	## Its height (m).
 	var height := 5.0
+	## The way it looks, a unit vector.
 	var fwd := Vector2(0, 1)
+	## The focal length, pixels.
 	var f := 600.0
+	## The screen x it looks along.
 	var cx := 0.0
+	## The horizon's screen y.
 	var hor := 0.0
+	## Oval coordinates to the scene's.
 	var to_scene := Transform2D.IDENTITY
 
 	## Across and away from the camera, metres, for a scene point.
@@ -156,6 +186,7 @@ class Cam:
 			return Vector3(0, 0, -1)
 		return screen(l, h)
 
+	## An oval point h metres up, to the screen (through to_scene).
 	func oval(p: Vector2, h := 0.0) -> Vector3:
 		return project(to_scene * p, h)
 
@@ -248,7 +279,9 @@ static var fine_turf := true
 ## The mown stripes' width across the ground, metres, and the mower's own lines inside
 ## them (one pass of the mower), drawn only near the camera where they can be seen.
 const STRIPE := 6.0
+## One pass of the mower across the ground (m): a pale strip each pass.
 const MOWER := 0.75
+## How far from the camera (m) the mower's lines are drawn.
 const MOWER_REACH := 42.0
 
 
@@ -378,6 +411,7 @@ static func goal_mouth(end := 1, h := 0.0) -> Vector3:
 # ---------------------------------------------------------------------------
 # Pieces
 # ---------------------------------------------------------------------------
+## Paints the lines: the boundary, then at each end the goal line, the goal square and the arc, then the centre square, both circles and the line across them.
 static func _markings(tri: Tris, cam: Cam) -> void:
 	_line(tri, cam, _ellipse_ring(A, L, 0.0, 0.0, 360), true)                      # the boundary
 	for end: float in [-1.0, 1.0]:
@@ -398,6 +432,7 @@ static func _markings(tri: Tris, cam: Cam) -> void:
 ## A painted line through oval points, 10 cm wide on the ground: each piece as wide on
 ## screen as that width really looks from the camera, and never thinner than a pixel
 ## (fainter instead).
+## Note: the doc above describes _line, not this; this gives the arc's points at the end whose goal line is at `gy`, those inside the boundary (F-036).
 static func _arc(gy: float, end: float) -> Array:
 	var key := ["arc", end, A, L]
 	if not _geometry.has(key):
@@ -411,6 +446,7 @@ static func _arc(gy: float, end: float) -> Array:
 	return _geometry[key]
 
 
+## A painted line through oval points `pts` (closed back to the first when `closed`), in pieces of about 2 m.
 static func _line(tri: Tris, cam: Cam, pts: Array, closed: bool) -> void:
 	var n := pts.size()
 	var segs := n if closed else n - 1
@@ -423,6 +459,7 @@ static func _line(tri: Tris, cam: Cam, pts: Array, closed: bool) -> void:
 			_segment(tri, cam, a.lerp(b, float(k) / pieces), a.lerp(b, float(k + 1) / pieces))
 
 
+## One piece of a painted line, cut at the near plane: as wide on screen as 10 cm looks there, never thinner than a pixel (fainter instead).
 static func _segment(tri: Tris, cam: Cam, a: Vector2, b: Vector2) -> void:
 	var la := cam.local(cam.to_scene * a)
 	var lb := cam.local(cam.to_scene * b)
@@ -604,9 +641,13 @@ static func _draw_stands(ci: CanvasItem, cam: Cam, colours: Array, seed: int, bo
 
 ## By day: empty seats, bare concrete, a roof and a light tower's steel in daylight.
 const DAY_SEAT := Color(0.42, 0.45, 0.5)
+## Bare concrete by day.
 const DAY_CONCRETE := Color(0.3, 0.31, 0.34)
+## A roof by day.
 const DAY_ROOF := Color(0.74, 0.76, 0.79)
+## A light tower's steel by day.
 const DAY_STEEL := Color(0.52, 0.54, 0.57)
+## The lamps by day, unlit.
 const DAY_LAMP := Color(0.72, 0.74, 0.76)
 
 
@@ -624,6 +665,7 @@ static func wind_arrow(wind_end: int, end := 1) -> int:
 	return 1 if wind_end * end > 0 else -1
 
 
+## Metres of stand per copy of the seats texture.
 const STAND_TILE := 35.0          # metres of stand per copy of the seats texture
 ## A grass hill's turf under the crowd sitting on it, darker than the oval at night.
 const HILL := Color(0.11, 0.24, 0.12)
@@ -652,6 +694,7 @@ static func _heritage_board(ci: CanvasItem, cam: Cam) -> void:
 ## Columns round the stand ring at even steps along it: [angle, metres along].
 static var _ring_cache := {}
 
+## Note: its doc sits above _ring_cache (F-035).
 static func _ring_columns(ax: float, ay: float, step: float) -> Array:
 	# The same ring every frame (constants only): worked out once.
 	var key := Vector3(ax, ay, step)
@@ -660,6 +703,7 @@ static func _ring_columns(ax: float, ay: float, step: float) -> Array:
 	return _ring_cache[key]
 
 
+## Works out _ring_columns: walks the ellipse finely, a column every `step` metres along it, and closes the ring.
 static func _ring_columns_made(ax: float, ay: float, step: float) -> Array:
 	var fine := 900
 	var s := 0.0
@@ -777,8 +821,11 @@ static func _towers(ci: CanvasItem, cam: Cam, day := 0.0, lamps := 1.0) -> void:
 ## data/grounds.json with every other ground's.
 ## A truss every this many stand columns, its base and height in metres.
 const MCG_TRUSS_EVERY := 6
+## A truss's height (m).
 const MCG_TRUSS_H := 5.0
 
+## Note: its doc, the MCG's stands, sits above MCG_TRUSS_EVERY (F-035).
+## Draws the roof's lit top edge and a row of open steel trusses standing on it.
 static func _mcg_trusses(ci: CanvasItem, cam: Cam, ring: Array, upper: Array) -> void:
 	var tri := Tris.new()
 	var ax := A + FENCE + 2.0
@@ -813,10 +860,14 @@ static func _mcg_trusses(ci: CanvasItem, cam: Cam, ring: Array, upper: Array) ->
 ## carrying a head frame of lamps a further 10 m high, angled 15 degrees in towards the
 ## ground. The frame's width isn't published: 14 m reads right against photos.
 const MCG_MAST := 75.0
+## The head frame's height (m).
 const MCG_FRAME_H := 10.0
+## The head frame's width (m).
 const MCG_FRAME_W := 14.0
+## How far the head frame leans in toward the ground (degrees).
 const MCG_TILT := 15.0
 
+## Note: its doc sits above MCG_MAST (F-035).
 static func _mcg_towers(ci: CanvasItem, cam: Cam, steel := Color(0.09, 0.09, 0.1),
 		lamp_colour := Color(0.98, 0.97, 0.9), lamps := 1.0) -> void:
 	for p in _tower_spots():
@@ -974,6 +1025,7 @@ static func _tower_spots() -> Array:
 ## Oval points round an ellipse centred at (ox, oy).
 static var _geometry := {}
 
+## Note: its doc sits above _geometry (F-035).
 static func _ellipse_ring(ax: float, ay: float, ox: float, oy: float, n: int) -> Array:
 	# Fixed points of the oval, the same every frame: made once, read-only for callers.
 	var key := [ax, ay, ox, oy, n]
@@ -982,6 +1034,7 @@ static func _ellipse_ring(ax: float, ay: float, ox: float, oy: float, n: int) ->
 	return _geometry[key]
 
 
+## Works out _ellipse_ring: `n` points evenly round it.
 static func _ellipse_ring_made(ax: float, ay: float, ox: float, oy: float, n: int) -> Array:
 	var out := []
 	for i in range(n):
@@ -1013,6 +1066,7 @@ static func _band_along(x0: float, x1: float) -> Array:
 	return _geometry[key]
 
 
+## Works out _band: the boundary's left side up, its right side back down.
 static func _band_made(y0: float, y1: float) -> Array:
 	var left := []
 	var right := []
@@ -1049,8 +1103,11 @@ static func _clip(cam: Cam, poly: Array) -> Array:
 
 ## Triangles gathered and drawn in one call.
 class Tris:
+	## Each corner's screen point.
 	var points := PackedVector2Array()
+	## Each corner's colour.
 	var colors := PackedColorArray()
+	## Three corners for each triangle.
 	var indices := PackedInt32Array()
 
 	## A convex polygon, as a fan.
@@ -1064,6 +1121,7 @@ class Tris:
 		for i in range(1, pts.size() - 1):
 			indices.append_array([base, base + i, base + i + 1])
 
+	## Draws every triangle gathered on `ci` in one call.
 	func flush(ci: CanvasItem) -> void:
 		if not indices.is_empty():
 			RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), indices, points, colors)

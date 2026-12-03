@@ -6,15 +6,23 @@ extends Control
 ## a snapshot of the already-staged PitchView and only draws a cinematic beat
 ## over the paused match. It never changes Engine.time_scale or match state.
 
+## Emitted once when the close-up ends, on its own or tapped through.
 signal finished
 
+## The close-up kind: a speccy in front of goal.
 const SPECCY_FRONT := "speccy_front"
+## The close-up kind: a speccy on a flank.
 const SPECCY_SIDE := "speccy_side"
+## The close-up kind: a speccy taken at the other end.
 const SPECCY_DEFENSIVE := "speccy_defensive"
+## The close-up kind: a set shot after the final siren with the game in the balance.
 const AFTER_SIREN := "after_siren"
+## The close-up kind: the crumb off a marking contest in front of goal, snapped.
 const GOAL_LINE := "goal_line"
+## The close-up kind: a snap from tight on the boundary in the forward pocket.
 const BOUNDARY_SNAP := "boundary_snap"
 
+## Each kind's length in seconds (duration_for gives 3.5 for any other).
 const DURATIONS := {
 	SPECCY_FRONT: 2.3,    # (OLD_FRONT_DURATION when the sheets lack its moves) the mark at 1.5 s, the freeze on the grab at 1.8 s, then it holds half a second
 
@@ -25,20 +33,35 @@ const DURATIONS := {
 	BOUNDARY_SNAP: 4.1,
 }
 
+## Which close-up this is (one of the kinds above).
 var kind := ""
+## A copy of the match event being shown.
 var event := {}
+## A copy of the staged pitch snapshot passed in.
 var scene := {}
+## The match result, for the clubs, the weather and the wind.
 var result := {}
+## Seconds into the close-up.
 var _t := 0.0
+## True once it has finished.
 var _done := false
+## Each side's club colours (greys for an unknown club).
 var _colours := [[], []]
+## Each side's guernsey for the figure material.
 var _kits := []               # each side's guernsey
+## The featured player's look.
 var _look := Appearance.UNCURATED   # the featured player's look
+## The featured player's build.
 var _build := "average"             # and his build, from his real height (build_for)
+## The camera's transform this frame.
 var _view := Transform2D.IDENTITY   # the camera this frame (VignetteCamera)
+## The score for the big screen; empty when the event carries no score.
 var _board := {}                    # the match's score, for the big screen (if the shot sees it)
+## The end the breeze blows to.
 var _wind_end := 1                  # the end the breeze blows to (+1 the +y end, -1 the other)
+## The board for a shot that leaves the big screen out: only its flags, in the wind.
 var _flags_only := {"off": true}    # the board for a shot that leaves the big screen out
+## The day's weather look.
 var weather := ""                   # the day's (VignetteWeather): the ground, the air, the shadows
 
 ## The figures are the vignettes' pre-rendered footballers (VignetteFigures,
@@ -47,6 +70,7 @@ var weather := ""                   # the day's (VignetteWeather): the ground, t
 const FIGURE_PX := 119.5
 ## Pixels per metre at scale 1, for the 1.88 m average build.
 const PX_PER_M := FIGURE_PX / 1.88
+## The default build every figure is drawn on.
 const BODY := "average"
 ## Extras (the pack, a defender) aren't named by MatchSim: one neutral look, so
 ## no real player is implied; their club's kit still shows whose they are.
@@ -74,19 +98,23 @@ const KICK_START := 2.80
 ## resting on the laces of the raised boot, per build (measured off the rendered frame 3:
 ## the top of the foot is 0.66 m up on the small body, 0.70 m on the average one).
 const KICK_BOOT := Vector2(0.49, 0.54)
+## Where the snap's boot meets the ball, metres right of and above his feet, per build (see KICK_BOOT).
 const SNAP_BOOT := {"average": Vector2(0.50, 0.77), "small": Vector2(0.47, 0.73)}
 ## Heights in metres, so a leap is a footballer's leap on any screen: a speccy's
 ## knees in the pack's backs, a one-on-one contest.
 const SPECCY_PEAK := 1.05
 ## A man carried on another casts no shadow of his own: the pack's is the one anchor.
 var _no_shadow := false
+## The alpha the next figure is drawn at.
 var _fig_alpha := 1.0              # a figure drawn part-way over another frame of itself (an eased change of pose)
 ## The speccy: the ball between his palms, this far under his fingertips (the leap frame's
 ## reach), and when he has it in to his chest.
 const SPECCY_PALMS := 0.14
 ## He hangs at the top with it until SPECCY_DOWN, then drops, landing at SPECCY_LAND.
 const SPECCY_DOWN := 1.78
+## When the speccy's marker lands, seconds.
 const SPECCY_LAND := 2.2
+## How high (m) the goal-line contest's men go up.
 const CONTEST_PEAK := 0.55
 ## The crumber's scale: nearer the camera than the marking contest, so a little larger
 ## on screen - but a small forward, not a giant (he's drawn on his own build too).
@@ -99,6 +127,7 @@ const SNAP_AT := 2.85
 const STAGE_SIDE := 1.0
 
 
+## Takes every tap, clips to its rect and starts its clock.
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
@@ -117,6 +146,9 @@ static func wind_end_of(p_result: Dictionary, p_event: Dictionary) -> int:
 	return 1 if first == (int(p_event.get("q", 1)) % 2 == 1) else -1
 
 
+## Sets the close-up up from its kind, event, pitch snapshot and match result: the clubs' colours and kits, the
+## featured player's look and build, the weather, the other players' looks, the board, the wind and the
+## grade layer. Restarts the clock.
 func setup(p_kind: String, p_event: Dictionary, p_scene: Dictionary, p_result: Dictionary) -> void:
 	kind = p_kind
 	event = p_event.duplicate(true)
@@ -168,6 +200,7 @@ func _dress(codes: Array) -> void:
 const OLD_FRONT_DURATION := 3.8
 
 
+## How long a close-up of p_kind runs, seconds (the older front speccy's length when the sheets lack its moves).
 static func duration_for(p_kind: String) -> float:
 	if p_kind == SPECCY_FRONT and not _sf_ready():
 		return OLD_FRONT_DURATION
@@ -218,10 +251,12 @@ static func pick_kind(ev: Dictionary, prev_ev: Dictionary, next_ev: Dictionary, 
 	return ""
 
 
+## The kind's family: "speccy" for any speccy, otherwise the kind itself.
 static func category(p_kind: String) -> String:
 	return "speccy" if p_kind.begins_with("speccy_") else p_kind
 
 
+## The margin in points before this score went on; 999 when the event carries no score.
 static func _pre_score_margin(ev: Dictionary) -> int:
 	var goals: Array = (ev.get("goals", [0, 0]) as Array).duplicate()
 	var behinds: Array = (ev.get("behinds", [0, 0]) as Array).duplicate()
@@ -237,6 +272,7 @@ static func _pre_score_margin(ev: Dictionary) -> int:
 	return absi(a - b)
 
 
+## Runs the clock, fades in over 0.12 s and out over the last 0.18 s, and finishes at the end.
 func _process(delta: float) -> void:
 	if _done:
 		return
@@ -251,6 +287,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Skips to the fade-out.
 func finish_now() -> void:
 	if _done:
 		return
@@ -259,6 +296,7 @@ func finish_now() -> void:
 	queue_redraw()
 
 
+## A tap or click after the first 0.25 s skips to the fade-out.
 func _gui_input(input: InputEvent) -> void:
 	if _t < 0.25:
 		return
@@ -267,6 +305,7 @@ func _gui_input(input: InputEvent) -> void:
 		accept_event()
 
 
+## Stops the clock and emits finished, once.
 func _finish() -> void:
 	if _done:
 		return
@@ -275,6 +314,8 @@ func _finish() -> void:
 	finished.emit()
 
 
+## Draws the frame: the stadium and the air behind through the scene's camera, the kind's players and ball, then
+## the weather and the light in front and the letterbox. The front speccy's clock stops at SF_FREEZE.
 func _draw() -> void:
 	if size.x < 8.0 or size.y < 8.0:
 		return
@@ -332,9 +373,11 @@ const SPECCY_AT := {SPECCY_FRONT: Vector2(0.0, 46.0), SPECCY_SIDE: Vector2(22.0,
 		SPECCY_DEFENSIVE: Vector2(-12.0, 52.0)}
 ## After the siren: the mark 40 m out on a slight angle; he walks back 6 m and runs in.
 const SIREN_MARK := Vector2(-7.0, 39.0)
+## How far (m) he walks back from where he kicks, to start his run.
 const SIREN_RUN := 6.0
 ## The kick's flight to the goal line, seconds, and its height crossing it, metres.
 const SIREN_FLIGHT := 2.1
+## How high (m) the kick crosses the goal line.
 const SIREN_CROSS_H := 4.5
 ## The lens as the ball reaches the posts.
 const SIREN_END_ZOOM := 1.35
@@ -344,11 +387,15 @@ const KICK_BEHIND := 5.0
 ## it, gathering, then breaking away from the pack on a diagonal - left and on towards
 ## the goal end - to snap from 11 m on a better angle (director).
 const CONTEST_AT := Vector2(2.5, 68.5)
+## Where the crumber waits at the front of the contest.
 const CRUMB_WAIT := Vector2(-0.5, 64.2)
+## Where he gathers the ball at its fall.
 const CRUMB_GATHER := Vector2(-1.6, 63.6)
+## Where he snaps from.
 const CRUMB_SNAP := Vector2(-5.0, 69.0)
 ## The boundary snap: tight in the left forward pocket, 4.5 m in from the boundary line.
 const POCKET_AT := Vector2(-40.5, 60.0)
+## The scene's camera this frame.
 var _ground: VignetteGround.Cam
 ## Everyone else in the forward 50 the close-ups share, so a shot is never an empty
 ## field: forwards (backs to us, "F") and their opponents (facing us, "D") paired up round
@@ -413,10 +460,14 @@ func _subject() -> Vector2:
 	return Vector2(0.0, 40.0)
 
 
+## The way from p to the middle of the goal, as a unit vector.
 func _to_goal(p: Vector2) -> Vector2:
 	return (Vector2(0.0, VignetteGround.GOAL_Y) - p).normalized()
 
 
+## The scene's camera for this kind: behind the featured player on his line to the goals (or aside of it), its
+## lens and height set so he is drawn at the kind's scale with his feet at the kind's height on screen. The
+## front speccy's camera stands SF_YAW off that line, low, on a long lens.
 func _scene_cam() -> VignetteGround.Cam:
 	var subject := _subject()
 	var goal := Vector2(0.0, VignetteGround.GOAL_Y)
@@ -479,6 +530,8 @@ func _player(p: Vector2, lift: float, side: int, anim: String, facing: String, f
 	_figure(ground - Vector2(0, lift * s.z), scale, side, anim, facing, frame, number, look, ground, mirror, build)
 
 
+## A player standing on his toes at p, waiting: the ready move on its own rhythm from seed (turned, or the low
+## stance).
 func _ready_player(p: Vector2, side: int, facing: String, seed: int, turn := false, mirror := false,
 		number := 0, look: Dictionary = EXTRA_LOOK, build := BODY, low := false) -> void:
 	var rate := 2.4 + 0.25 * float(seed % 5)
@@ -551,6 +604,7 @@ func _keep_in_frame(on: Vector2, zoom: float, box: Rect2) -> Vector2:
 	return Vector2(x, y)
 
 
+## Where the lens points and how far it zooms this frame, [point, zoom], following each kind's play.
 func _camera_aim() -> Array:
 	var G := VignetteCamera
 	var h := size.y
@@ -612,6 +666,7 @@ func _draw_stadium() -> void:
 var _ui: CanvasItem = self
 
 
+## The black bars top and bottom (none in the front speccy, where the boots and turf show).
 func _draw_letterbox() -> void:
 	if kind == SPECCY_FRONT and _sf_ready():
 		return                                  # boots and turf show in this shot: no bars (pass e)
@@ -623,6 +678,8 @@ func _draw_letterbox() -> void:
 # ---------------------------------------------------------------------------
 # The speccy
 # ---------------------------------------------------------------------------
+## The speccy from behind: the pack with their backs to us contesting their own ways, and the marker coming over
+## them, taking the ball and landing square to us with it.
 func _draw_speccy() -> void:
 	var side := clampi(int(event.get("side", 0)), 0, 1)
 	var other := 1 - side
@@ -712,52 +769,82 @@ func _draw_speccy() -> void:
 ## The speccy from a low three-quarter side view (director, 2026-10-14: "move the camera side-on"): the camera stands
 ## SF_YAW degrees off the line of the lead, and the pair are the strips rendered from that angle.
 const SF_YAW := 55.0
+## The marker's move in the front speccy.
 const SF_MARK := "mark_s"
+## The braced man's move in the front speccy.
 const SF_BRACE := "brace_s"
+## The facing both moves' strips are drawn from.
 const SF_FACE := "side_q"
+## The front speccy's lens.
 const SF_LENS := 2.2             # focal length, screen heights (a long lens: 10 m back)
+## How much of the pack fits across the screen.
 const SF_ACROSS := 2.1           # metres of the pack across the screen
+## How much of the scene fits top to bottom on a wide screen.
 const SF_TALL_WIDE := 3.7        # a wide screen: tighter on the pair (pass f)
+## How much of the scene fits top to bottom on a screen under 1.3 times as wide as high.
+## Note: the comment's "(a wide screen)" is wrong: _scene_cam uses SF_TALL_WIDE on a wide screen and this one otherwise (F-038).
 const SF_TALL := 4.2             # at least this much of the scene top to bottom (a wide screen)
+## Where the frame's bottom sits against the turf.
 const SF_CUT := -0.25            # the bottom of the frame is this far above the turf (negative: boots and turf show, pass e)
+## The front speccy camera's height, metres.
 const SF_CAM_H := 0.75           # the camera's height
+## When he plants, seconds.
 const SF_PLANT := 1.0            # he plants behind the man and loads
+## When he springs, seconds.
 const SF_SPRING := 1.10         # (pass c: the loaded plant held three frames)
+## How much lower (m) the spring frame starts.
 const SF_SINK := 0.20            # the spring frame starts this much lower and rises into the jump (no pop)
+## When he leaves the turf, seconds.
 const SF_UP := 1.17              # off the turf
+## When his knee meets the man's shoulder, seconds.
 const SF_CONTACT := 1.48         # his knee on the man's shoulder
+## When the ball reaches his hands, seconds.
 const SF_CATCH := 1.50           # the ball in his hands
+## When the picture freezes, seconds.
 const SF_FREEZE := 1.80          # the picture holds from here (pass e: 0.3 s with the ball in his hands first)
+## How far the frozen picture would keep pushing in. Note: read nowhere (F-037).
 const SF_PUSH := 0.0             # the still is fully still (pass e: it crept and the crowd shifted)
+## Where his run starts, metres off the man.
 const SF_RUN := Vector2(-2.2, -1.5)       # where his run starts: left of the man and a little nearer us, metres (pass f: in shot from the first frame)
+## Where he plants, metres off the man.
 const SF_PLANT_AT := Vector2(-0.5, -0.3)    # where he plants and loads: camera-side of the man, so he is never hidden behind him
+## How much nearer the camera (m) he is than the man at the top.
 const SF_BEHIND := -0.10         # at the top he is this far nearer us than the man (negative: camera-side)
+## How far in (m) from the shoulder joint his knee sits.
 const SF_IN := 0.04              # the knee sits this far in from the shoulder joint, on the trapezius
+## How far above (m) the man's shoulder joint his knee joint sits.
 const SF_PAD := 0.14             # his knee joint above the man's shoulder joint (thigh on shoulder)
 ## The braced man's right shoulder joint in each brace_f frame and the marker's right knee joint in each
 ## mark_f frame: metres right of and above the strip's feet (measured in Blender on the poses the strips
 ## were rendered from: ard-asset-pipeline poses.brace_f / mark_f, level camera). The knee is pinned to
 ## the shoulder from SF_CONTACT, so it rides the man as he buckles and can never float.
 const SF_SHOULDER := [Vector2(-0.072, 1.537), Vector2(-0.055, 1.529), Vector2(-0.070, 1.537), Vector2(-0.059, 1.536), Vector2(-0.036, 1.534), Vector2(-0.053, 1.584), Vector2(-0.065, 1.614), Vector2(-0.020, 1.590), Vector2(0.035, 1.543), Vector2(0.079, 1.483), Vector2(0.109, 1.425), Vector2(0.132, 1.372)]
+## The marker's right knee joint in each mark frame (see SF_SHOULDER).
 const SF_KNEE := [Vector2(0.230, 0.556), Vector2(0.095, 0.585), Vector2(0.273, 0.526), Vector2(0.319, 0.463), Vector2(0.321, 0.469), Vector2(0.321, 0.488), Vector2(0.321, 0.495)]
 ## Players further back in the shot (it is never three men on an empty ground): [right, beyond, who
 ## ("F" his side, "D" theirs, "U" umpire), anim, mirror].
 const SF_BACK := [[-2.3, 9.0, "D", "ready_turn", false], [2.6, 12.0, "F", "jog", false],
 		[-4.5, 24.0, "U", "ready", false]]
+## How far above (m) his palms the held ball sits.
 const SF_BALL_UP := 0.04          # the ball sits this far above his palms (side-on his hands cross in front of it)
+## The ball's frame while it is in his hands.
 const SF_HELD := 3                # the ball's frame in his hands: upright, its top tipped to our left
+## Seconds into the frozen picture (0 before it freezes).
 var _hold := 0.0
 
 
 ## Whether the front-on shot plays: the sheets hold its moves (otherwise the earlier side-on staging plays).
+## Note: the line above describes _sf_ready below; this gives the facing a move's strip is drawn from: SF_FACE for the mark and the brace, otherwise "front" (F-036).
 static func _sf_face(anim: String) -> String:
 	return SF_FACE if anim == SF_MARK or anim == SF_BRACE else "front"
 
 
+## True when the sheets hold the front speccy's mark and brace moves.
 static func _sf_ready() -> bool:
 	return VignetteFigures.has(BODY, SF_MARK, SF_FACE) and VignetteFigures.has(BODY, SF_BRACE, SF_FACE)
 
 
+## The front speccy's lens: one slow push-in about the frame's centre until the catch, [point, zoom].
 func _sf_camera() -> Array:
 	var G := VignetteCamera
 	# One slow push-in towards the catch about the centre of the frame (boots and turf stay in shot), then still.
@@ -854,6 +941,7 @@ func _sf_palms(mk: Array) -> Vector2:
 
 ## Two looks for the flanking men (mid skin tones, dark hair): the marker's pack is not clones of one another.
 const SF_LOOK_A := {"skin": 2, "hair": 1}
+## The second flanking man's look.
 const SF_LOOK_B := {"skin": 3, "hair": 0}
 
 
@@ -868,6 +956,9 @@ func _sf_blend(p: Vector2, lift: float, side: int, anim: String, f: int, f2: int
 		_no_shadow = false
 
 
+## The speccy from the low side camera: the players further back, the two flanking men, the braced man, and the
+## marker climbing him with his knee pinned to the man's shoulder and taking the ball, which is then drawn in his
+## palms.
 func _draw_speccy_front() -> void:
 	var side := clampi(int(event.get("side", 0)), 0, 1)
 	var other := 1 - side
@@ -969,6 +1060,8 @@ func _siren_kicker() -> Vector2:
 	return SIREN_MARK - d * (KICK_BEHIND + SIREN_RUN * (1.0 - ease(run, -1.5)))
 
 
+## The set shot after the siren: the man on the mark, the kicker lining up, running in and kicking, and the
+## ball's flight to the posts.
 func _draw_after_siren() -> void:
 	var side := clampi(int(event.get("side", 0)), 0, 1)
 	var num := int(event.get("num", 0))
@@ -1130,6 +1223,8 @@ func _ball_flight(boot: Vector2, start: Vector3, end: Vector3, peak: float, t: f
 # the pack into space, and snaps. The ball goes between the goal posts for a goal,
 # between a goal post and a behind post for a behind.
 # ---------------------------------------------------------------------------
+## The crumb: the defender and our forward up in the contest (the forward punching it on), the ball spilling to
+## the crumber, who gathers, breaks away and snaps, and the ball's flight to the goals.
 func _draw_goal_line() -> void:
 	var side := clampi(int(event.get("side", 0)), 0, 1)
 	var other := 1 - side
@@ -1300,8 +1395,11 @@ func _pocket_heading() -> Vector2:
 ## shuffle in as he runs and stop at the area's edge. Their pressure is what gets to his
 ## kick: on a miss they've come right up to that edge.
 const POCKET_MARK := 2.0        # metres goal-side of POCKET_AT
+## The protected area's half-width round the line from the mark to the kicker, metres.
 const PROTECT := 5.0
 
+## The two defenders' spots this frame: closing from their starting spots towards the kicker (less on a goal),
+## and never inside the protected area.
 func _pocket_defenders() -> Array:
 	var goal := Vector2(0.0, VignetteGround.GOAL_Y)
 	var k := _pocket_kicker()
@@ -1325,6 +1423,8 @@ func _pocket_defenders() -> Array:
 	return out
 
 
+## Draws the two defenders at press: shuffling in as he runs, the first up at the kick with arms high (higher on
+## a miss), otherwise waiting.
 func _draw_pressure(press: Array, side: int) -> void:
 	var opp := 1 - side
 	var miss := str(event.get("kind", "")) != "goal"
@@ -1342,6 +1442,7 @@ func _draw_pressure(press: Array, side: int) -> void:
 			_ready_player(p, opp, "front", 21 + i * 4, i == 1, i == 1, 0, Appearance.generated("pocket_d%d" % i), BODY, i == 0)
 
 
+## Where the boundary kicker is this frame: three strides or so along his heading through POCKET_AT.
 func _pocket_kicker() -> Vector2:
 	var head := _pocket_heading()
 	var run := clampf((_t - POCKET_RUN[0]) / (POCKET_RUN[1] - POCKET_RUN[0]), 0.0, 1.0)
@@ -1351,6 +1452,8 @@ func _pocket_kicker() -> Vector2:
 	return POCKET_AT + head * d
 
 
+## The boundary snap: the defenders pressing, the kicker steadying, running across the shot and snapping, and
+## the ball's flight to the goals.
 func _draw_boundary_snap() -> void:
 	var side := clampi(int(event.get("side", 0)), 0, 1)
 	var num := int(event.get("num", 0))
@@ -1469,6 +1572,7 @@ func _draw_ball(pos: Vector2, scale: float, spinning := false) -> void:
 	VignetteBall.draw(self, pos, 18.0 * scale, _t, spinning)
 
 
+## The point t of the way along the curve from a to c, pulled towards b.
 func _quad(a: Vector2, b: Vector2, c: Vector2, t: float) -> Vector2:
 	var u := 1.0 - t
 	return a * u * u + b * 2.0 * u * t + c * t * t

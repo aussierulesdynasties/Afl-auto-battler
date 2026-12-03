@@ -43,6 +43,7 @@ static func before_game() -> int:
 	return last_real
 
 
+## A blank career record: no games or goals, no stints.
 static func fresh() -> Dictionary:
 	return {"games": 0, "goals": 0, "stints": [], "through": 0, "unknown": []}
 
@@ -165,6 +166,7 @@ static func club_lines(p: Dictionary, club_name: Callable) -> Array:
 	return out
 
 
+## "no games", "1 game" or "N games" for word.
 static func _count(n: int, word: String) -> String:
 	if n == 0:
 		return "no %ss" % word

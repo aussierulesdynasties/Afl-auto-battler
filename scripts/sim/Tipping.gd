@@ -108,6 +108,7 @@ static func headline(tips: Array, names: Dictionary) -> String:
 	return "%s of %s tip %s." % [_word(int(counts[top])).capitalize(), _word(n), club]
 
 
+## n as a word from "none" to "eight", else as digits.
 static func _word(n: int) -> String:
 	var words := ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"]
 	return words[n] if n >= 0 and n < words.size() else str(n)

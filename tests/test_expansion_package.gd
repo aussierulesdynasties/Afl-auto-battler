@@ -13,26 +13,42 @@ var checks := 0
 const SUITE_SEED := 2027
 
 
-func run() -> void:
+## The suite runs as three suites of about 150 s on CI, not one of 375 s (CI
+## audit, 2 Dec 2026). Each part runs its functions in this order from the same
+## seeded start; _test_second_year_and_end goes on from where
+## _test_build_and_entry left the career, so the two stay together in part one.
+const PARTS := [
+	# 1: the draft order, the rules and a career with the package, 2027 to 2029.
+	["_test_premier_picks_last", "_test_rules", "_test_canberra_choice", "_test_draft_seats",
+		"_test_two_packages_one_draft", "_test_build_and_entry", "_test_second_year_and_end",
+		"_test_your_player_is_approached", "_test_who_a_rival_keeps"],
+	# 2: a build saved and loaded mid-way.
+	["_test_save_round_trip"],
+	# 3: saves made before the package existed.
+	["_test_old_saves"],
+]
+
+
+func run(part := 1) -> void:
 	failures.clear()
 	checks = 0
 	GameState.replay_seed = SUITE_SEED
 	GameDB.reload()
-	_t("_test_premier_picks_last")
-	_t("_test_rules")
-	_t("_test_canberra_choice")
-	_t("_test_draft_seats")
-	_t("_test_two_packages_one_draft")
-	_t("_test_build_and_entry")
-	_t("_test_second_year_and_end")
-	_t("_test_your_player_is_approached")
-	_t("_test_who_a_rival_keeps")
-	_t("_test_save_round_trip")
-	_t("_test_old_saves")
+	if part > 1:
+		# In the one suite every function after the first found the drafted
+		# career already saved and restored it (_new_career); draft it first
+		# here so this part's functions do the same.
+		_new_career()
+	for test in PARTS[part - 1]:
+		_t(test)
 	GameState.reset()
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
-	print(Ran.line("Expansion package", self))
+	var elsewhere := []
+	for i in PARTS.size():
+		if i != part - 1:
+			elsewhere.append_array(PARTS[i])
+	print(Ran.line("Expansion package" if part == 1 else "Expansion package part %d" % part, self, [], elsewhere))
 
 
 ## Runs one test function; it must make at least one check (tests/functions_ran.gd).

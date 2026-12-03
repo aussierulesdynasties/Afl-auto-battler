@@ -139,6 +139,7 @@ static func signed_line(p: Dictionary, club: String, was: String) -> String:
 	return "%s have signed %s." % [cname, name]
 
 
+## The news line when his playing career ends, with his senior games and goals.
 static func over_line(name: String, games: int, goals: int) -> String:
 	if games <= 0:
 		return "%s's playing career is over without a senior game." % name
@@ -157,6 +158,7 @@ static func _season_line(gs, seen: Dictionary, p: Dictionary, club: String) -> v
 	_say(gs, season_line(GameDB.player_display_name(p), club, year, gs.season_tally.get(str(p.get("id", "")), {})), club)
 
 
+## The news line for his season at `club`: games and goals, or that he played no senior game.
 static func season_line(name: String, club: String, year: int, tally: Dictionary) -> String:
 	var games := int(tally.get("games", 0))
 	var goals := int(tally.get("goals", 0))
@@ -175,6 +177,7 @@ static func _note_totals(gs, seen: Dictionary, now: Dictionary) -> void:
 	seen["goals"] = gs.career_goals_before(p)
 
 
+## Files `text` as KIND news and tags the new item with `club`.
 static func _say(gs, text: String, club: String) -> void:
 	gs.add_news(KIND, text)
 	gs.news[0]["club"] = club

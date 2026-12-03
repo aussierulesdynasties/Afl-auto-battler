@@ -12,6 +12,7 @@ extends Control
 ## legs, how the stoppages have gone) and changes nothing. What the call does
 ## is decided by MatchSim when it is made.
 
+## Sent once, when the scene freezes for the call.
 signal ready_for_call
 
 ## How much of the bottom of the scene the call covers once it is up (MatchScene
@@ -22,9 +23,13 @@ var call_room := 0.0
 const SLOTS := ["R", "C", "RR", "RV"]
 ## Beats of the scene, in seconds.
 const CUT_IN := 0.35
+## The umpire walks in to the centre between these two times.
 const UMP_IN := [1.2, 2.6]
+## The time the umpire bounces it.
 const BALL_UP := 3.5       # the umpire bounces it
+## The ruckmen's run at the contest, from and to; they leave the ground at its end.
 const RUN_IN := [3.5, 4.05]
+## The time the scene freezes for the call, the ball at the top of its rise.
 const FREEZE := 4.4
 ## The wide shot holds until the umpire lifts the ball; the push-in runs from here to the freeze.
 const PUSH_IN := BALL_UP - 0.7
@@ -39,8 +44,11 @@ const UMPIRE := Color(0.66, 0.96, 0.08)
 ## The footballers are pre-rendered figures recoloured for each club
 ## (VignetteFigures.gd has the sheet's layout, figure.gdshader the recolouring).
 const FIGURE_SHADE := preload("res://assets/vignette/figures_shade.png")
+## The figure sheet's mask the shader reads to recolour the kit.
 const FIGURE_MASK := preload("res://assets/vignette/figures_mask.png")
+## The figure sheet's guernsey design layer.
 const FIGURE_DESIGN := preload("res://assets/vignette/figures_design.png")
+## The shader that recolours the figures.
 const FIGURE_SHADER := preload("res://assets/vignette/figure.gdshader")
 ## Digits the shader prints players' numbers with, on the guernsey itself.
 const FIGURE_DIGITS := preload("res://assets/vignette/figures_digits.png")
@@ -59,17 +67,27 @@ static var face_log: Array = []
 ## The premiership ink drawn while log_frames is on.
 static var ink_log: Array = []
 
+## The men the scene stages, each a record of the keys in the comment.
 var tokens: Array = []      # {side, mine, slot, id, tall, look, name, num, tired, from, to, delay, dur}
+## The commentary lines over the freeze.
 var facts: Array = []       # one or two lines of commentary, no numbers
+## The call's heading, on the top bar.
 var title := ""
+## Each side's club colours.
 var _colours := [[], []]
+## Each side's club code.
 var _codes := ["", ""]
+## The big screen's board (board_of).
 var _board := {}           # the match's score, for the big screen at the end of the ground
+## Each side's guernsey as _dress set it (the bench drawer reads it).
 var _kits := []            # both sides' guernseys, as dressed
 ## The day's weather (MatchSim.weather; VignetteWeather): how the ground and air look.
 var weather := ""
+## Seconds into the play-in, held at FREEZE once frozen.
 var _t := 0.0
+## Whether the scene has frozen for the call.
 var _frozen := false
+## Seconds since the freeze, counted to 0.4 for the last push-in.
 var _hold := 0.0            # time since the freeze, for the last push-in
 
 
@@ -173,6 +191,7 @@ const RUCK_STYLES := [
 	{"anim": "tap_b", "delay": 0.07, "peak": 0.85, "approach": 0.4},
 ]
 
+## Gives each ruckman one of RUCK_STYLES, in an order set by the players' ids.
 func _style_rucks() -> void:
 	var rucks := tokens.filter(func(t): return str(t["slot"]) == "R")
 	rucks.sort_custom(func(a, b): return hash(str(a["id"])) < hash(str(b["id"])))
@@ -200,6 +219,7 @@ func _dress() -> void:
 const UMPIRE_LOOK := {"skin": 1, "hair": 1}
 
 
+## The palette padded to eight colours by repeating its last.
 static func _eight(palette: Array) -> Array:
 	var out := palette.duplicate()
 	while out.size() < 8:
@@ -260,10 +280,12 @@ func finish_now() -> void:
 	_freeze()
 
 
+## Whether the scene has frozen for the call.
 func is_frozen() -> bool:
 	return _frozen
 
 
+## Moves the play-in on until FREEZE, then freezes; after that, the freeze's own clock (_after_freeze).
 func _process(delta: float) -> void:
 	if _frozen:
 		_after_freeze(delta)
@@ -297,6 +319,7 @@ func _idles() -> bool:
 	return false
 
 
+## Whether Reduced motion is on in the game's settings.
 func _reduced() -> bool:
 	var gs := get_node_or_null("/root/GameState")
 	return gs != null and gs.has_method("reduced_motion") and bool(gs.reduced_motion())
@@ -312,6 +335,7 @@ func _freeze_at() -> float:
 	return FREEZE
 
 
+## Freezes the scene once and sends ready_for_call.
 func _freeze() -> void:
 	if _frozen:
 		return
@@ -320,6 +344,7 @@ func _freeze() -> void:
 	ready_for_call.emit()
 
 
+## A tap or click before the freeze skips to it.
 func _gui_input(event: InputEvent) -> void:
 	if not _frozen and (event is InputEventMouseButton or event is InputEventScreenTouch) and event.is_pressed():
 		finish_now()
@@ -329,6 +354,7 @@ func _gui_input(event: InputEvent) -> void:
 # What the commentator says over the freeze: the story of the stoppages so
 # far, in words. MatchSim's own counts decide it; none are shown.
 # ---------------------------------------------------------------------------
+## The lines over the freeze: call_facts.
 func _commentary(sim: MatchSim, me: int) -> Array:
 	return call_facts(sim, me)
 
@@ -373,6 +399,7 @@ static func call_facts(sim: MatchSim, me: int) -> Array:
 	return out
 
 
+## A side's hitouts this match, summed over its ruckmen on the ground.
 static func _ruck_taps(sim: MatchSim, side: int) -> int:
 	var n := 0.0
 	for p in (sim.squads[side] as Squad).ground:
@@ -381,10 +408,12 @@ static func _ruck_taps(sim: MatchSim, side: int) -> int:
 	return int(n)
 
 
+## One of a player's match stats, 0 when he has none.
 static func _stat(sim: MatchSim, p: Dictionary, key: String) -> float:
 	return float((sim.player_stats.get(str(p["id"]), {}) as Dictionary).get(key, 0.0))
 
 
+## The last word of a full name.
 static func _surname(full: String) -> String:
 	var parts := full.split(" ")
 	return parts[parts.size() - 1] if parts.size() > 0 else full
@@ -406,6 +435,7 @@ static func _surname(full: String) -> String:
 ## At the settled freeze, as shares of the open picture (under the title bar, above the call):
 ## the turf from the far fence's foot down to the bottom, and the gap left under the boots.
 const GRASS_SHARE := 0.32
+## The gap under the boots, as described above GRASS_SHARE.
 const FEET_SHARE := 0.07
 ## How much of the screen the call takes when it is up, for working out the turf's share
 ## before the call exists: a tall phone's and a wide window's.
@@ -414,16 +444,25 @@ const CALL_SHARE := [0.4, 0.3]
 const STAND_TOP := 0.04
 ## The contest stays this far under the title bar, pixels.
 const HEAD_ROOM := 30.0
+## The camera's distance behind the scene's origin (m).
 var _cam_d := 46.0
+## The camera's height (m).
 var _cam_h := 12.0
+## The lens's focal length, pixels.
 var _focal := 400.0
+## Where the horizon is drawn, pixels down.
 var _horizon := 0.0
+## How far across the camera stands (m).
 var _cam_x := CAM_X
+## How far the lens has zoomed in against the opening wide shot.
 var _zoom := 1.0                  # how far the lens has zoomed since the start
+## How far the camera has turned across, pixels at this zoom.
 var _pan := 0.0                   # pixels the camera has turned across, at this zoom
 ## The camera worked out for this screen (_solve); empty until first asked for.
 var _shot := {}
+## Seconds waited on the call since the freeze settled.
 var _idle := 0.0                  # seconds waited on the call since the freeze settled
+## The _idle at the last redraw, so the idle frames are drawn twelve a second.
 var _idle_drawn := 0.0
 ## Everyone else on the ground (VignetteExtras): drawn with the scene's men, never in tokens.
 var _cast: Array = []
@@ -525,6 +564,7 @@ func _freeze_fit() -> Vector2:
 	return Vector2(clampf((feet - bar - HEAD_ROOM) / (float(_shot["top"]) * float(_shot["s"])), 0.4, 1.0), feet)
 
 
+## Sets the camera for this frame from the shot and the scene's clock.
 func _set_camera() -> void:
 	shot()
 	_apply_camera(_t, _hold)
@@ -711,6 +751,7 @@ static var _contact_tex: ImageTexture
 const SHADOW_REACH := 1.35
 
 
+## Note: its doc sits above _contact_tex (F-035).
 static func contact_shadow(ci: CanvasItem, radius: float, alpha: float) -> void:
 	if _contact_tex == null:
 		# 66 px: no figure, hair or face sheet is that size (figure.gdshader tells them by size).
@@ -726,6 +767,7 @@ static func contact_shadow(ci: CanvasItem, radius: float, alpha: float) -> void:
 			Color(0, 0, 0, minf(alpha * 1.1, 1.0)))
 
 
+## Eased out: fast, then landing softly.
 static func _ease(k: float) -> float:
 	return 1.0 - pow(1.0 - k, 3.0)
 
@@ -738,6 +780,7 @@ static func _smooth(k: float) -> float:
 # ---------------------------------------------------------------------------
 # The scene, beat by beat.
 # ---------------------------------------------------------------------------
+## Where man `t` is now: jogging from his start to his spot, the ruckmen then running at the contest, the rest jostling once settled.
 func _pos(t: Dictionary) -> Vector2:
 	var k := clampf((_t - float(t["delay"])) / float(t["dur"]), 0.0, 1.0)
 	var p := (t["from"] as Vector2).lerp(t["to"], _ease(k))
@@ -752,6 +795,7 @@ func _pos(t: Dictionary) -> Vector2:
 	return p
 
 
+## Whether man `t` is drawn moving: a ruckman on his run, anyone on his way in.
 func _moving(t: Dictionary) -> bool:
 	if str(t["slot"]) == "R" and _t >= RUN_IN[0] and _t < RUN_IN[1]:
 		return true
@@ -759,6 +803,7 @@ func _moving(t: Dictionary) -> bool:
 	return k > 0.0 and k < 0.95
 
 
+## How high man `t` is off the ground: only the ruckmen, rising to their style's peak after the run.
 func _lift(t: Dictionary) -> float:
 	if str(t["slot"]) != "R":
 		return 0.0
@@ -769,6 +814,7 @@ func _lift(t: Dictionary) -> float:
 	return float(style["peak"]) * _ease(clampf((_t - start) / 0.35, 0.0, 1.0))
 
 
+## Where the umpire is: walking in to the centre, then out of the way once it is bounced.
 func _umpire() -> Vector2:
 	var k := clampf((_t - UMP_IN[0]) / (UMP_IN[1] - UMP_IN[0]), 0.0, 1.0)
 	var at := Vector2(11.0, 3.0).lerp(Vector2(1.2, 0.4), _ease(k))
@@ -776,6 +822,7 @@ func _umpire() -> Vector2:
 	return at.lerp(Vector2(4.5, 2.5), _ease(clampf((_t - BALL_UP) / 0.6, 0.0, 1.0)))
 
 
+## Where the ball is (x, y and height): in the umpire's hand, raised, bounced, then up between the ruckmen.
 func _ball() -> Vector3:
 	# x, y on the ground and height: in the umpire's hand, raised, down, then up.
 	var u := Vector2(1.2, 0.4) if _t >= BALL_UP else _umpire()
@@ -790,6 +837,7 @@ func _ball() -> Vector3:
 	return Vector3(0.0, 0.0, 5.5 * up)
 
 
+## Draws the frame: the ground, the men, the cast, the umpire and the ball far to near, the weather and the freeze's darkening and flash, then (without a grade overlay) the names and bars.
 func _draw() -> void:
 	_set_camera()
 	_draw_ground()
@@ -867,6 +915,7 @@ func _pad_colour() -> Color:
 	return (c[0] as Color) if not c.is_empty() else Color(0.7, 0.7, 0.72)
 
 
+## Draws one man (or the umpire, `t` empty) at `at`: his frame of the move, his contact shadow, then the recoloured figure with his number (from behind, when big enough), hair, face and ink.
 func _draw_figure(at: Vector2, t: Dictionary) -> void:
 	if at.y + _cam_d < 1.2:
 		return               # beside or behind the camera
@@ -1106,6 +1155,7 @@ func _head_top(t: Dictionary) -> float:
 	return (0.86 * tall + (0.36 if _lift(t) > 0.0 else 0.0) + 0.04) * FIGURE * (0.96 if bool(t.get("tired", false)) else 1.0)
 
 
+## Draws the ball's shadow on the turf, then the ball, spinning once it is up.
 func _draw_ball(b: Vector3) -> void:
 	var g := _project(Vector2(b.x, b.y))
 	var s := _project(Vector2(b.x, b.y), b.z)
@@ -1190,6 +1240,7 @@ func _draw_bars(fade: float) -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, size.x - 24.0, fs, Color(1, 1, 1, 0.92))
 
 
+## Dark ink on a light colour, white on a dark one.
 func _readable_on(bg: Color) -> Color:
 	var lum := 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b
 	return Color(0.08, 0.08, 0.1) if lum > 0.55 else Color(1, 1, 1)

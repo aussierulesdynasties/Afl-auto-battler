@@ -23,15 +23,21 @@ extends RefCounted
 ##    "order": [club], "next": int, "picks": [{"club","id","name","from"}],
 ##    "done": bool}
 
+## The carnival week comes after this round.
 const CARNIVAL_AFTER := 10
+## The mid-season rookie draft comes after this round.
 const DRAFT_AFTER := 11
+## How many prospects the carnival names.
 const STARS := 3
+## The draft kind a mid-season pick is marked with.
 const KIND := "midseason"
+## The news line when your pick came up and nobody was left.
 const NOBODY_LEFT_NEWS := "Mid-season rookie draft: nobody was left when your pick came up, so it passed."
 ## Nobody to take from the start: one line, not "no club took a player" and
 ## "nobody was left" side by side.
 const NOBODY_AT_ALL_NEWS := "Mid-season rookie draft: there was nobody to take, so no club made a pick, yours included."
 
+## Each carnival side's code as words.
 const STATE_WORDS := {
 	"VICM": "Vic Metro", "VICC": "Vic Country", "SA": "South Australia",
 	"WA": "Western Australia", "NSW": "New South Wales", "QLD": "Queensland",
@@ -39,6 +45,7 @@ const STATE_WORDS := {
 }
 
 
+## A carnival side's name: STATE_WORDS, the code itself when unknown, "the Allies" for none.
 static func state_word(code: String) -> String:
 	return str(STATE_WORDS.get(code, code if code != "" else "the Allies"))
 
@@ -54,6 +61,7 @@ static func after_round(gs) -> void:
 		_open_draft(gs)
 
 
+## This season's record in gs.midseason, started afresh when it is from another year.
 static func _record(gs) -> Dictionary:
 	if int(gs.midseason.get("year", 0)) != gs.season_year:
 		gs.midseason = {"year": gs.season_year}
@@ -63,6 +71,7 @@ static func _record(gs) -> Dictionary:
 # ---------------------------------------------------------------------------
 # Under-18 carnival
 # ---------------------------------------------------------------------------
+## This year's draft class still in the pool and not yet drafted.
 static func _class_now(gs) -> Array:
 	var out := []
 	for p in gs.draftee_pool:
@@ -72,6 +81,9 @@ static func _class_now(gs) -> Array:
 	return out
 
 
+## Runs the carnival once a season: three of this year's class, picked by
+## rating plus a seeded roll of up to 10 either way, saved with their position
+## and state, news filed when there are any, and the save marked dirty.
 static func _carnival(gs) -> void:
 	var rec := _record(gs)
 	if rec.has("carnival"):
@@ -101,6 +113,7 @@ static func _carnival(gs) -> void:
 	gs.mark_dirty()
 
 
+## The carnival's news line naming each star with his position and state.
 static func carnival_news(stars: Array) -> String:
 	var bits: PackedStringArray = []
 	for s in stars:
@@ -120,6 +133,7 @@ static func carnival_lines(gs) -> Array:
 	return out
 
 
+## Marks the carnival seen and the save dirty.
 static func close_carnival(gs) -> void:
 	gs.midseason["carnival_seen"] = true
 	gs.mark_dirty()
@@ -148,6 +162,7 @@ static func pool(gs) -> Array:
 	return out
 
 
+## Where a pick came from: "free agent, last at <club>" or "passed over in <year>, <team>".
 static func from_word(gs, p: Dictionary) -> String:
 	if gs.free_agents.has(p):
 		var by := str(p.get("released_by", ""))
@@ -157,6 +172,10 @@ static func from_word(gs, p: Dictionary) -> String:
 			", %s" % team if team != "" else ""]
 
 
+## Opens the draft once a season: a season before the draft existed (EraRules)
+## records it done with no picks. Otherwise the order is the reverse ladder of
+## clubs with a free rookie spot, a list under the minimum, or before the rookie
+## list a free senior spot, and room under the cap for the wage. Then runs it (_run).
 static func _open_draft(gs) -> void:
 	var rec := _record(gs)
 	if rec.has("order"):
@@ -267,6 +286,10 @@ static func settle(gs) -> void:
 		choose(gs, "")
 
 
+## Club `code` takes `p`: off the free agents (his market cleared) or out of the
+## draft pool (marked drafted), onto the list on a two-season deal at the rookie
+## minimum (rookie list A) or, with the rookie spots full, the senior minimum.
+## His workload is reset and the pick recorded.
 static func _take(gs, code: String, p: Dictionary) -> void:
 	var rookie: bool = RookieList.rookie_spot_free(gs.season.lists.get(code, []))
 	var from := from_word(gs, p)
@@ -302,6 +325,8 @@ static func _take(gs, code: String, p: Dictionary) -> void:
 			"name": GameDB.player_display_name(p), "from": from})
 
 
+## Marks the draft done and files its news: every pick, or that no club took a
+## player (or there was nobody at all), plus the line when your pick passed.
 static func _finish(gs) -> void:
 	var rec: Dictionary = gs.midseason
 	rec["done"] = true

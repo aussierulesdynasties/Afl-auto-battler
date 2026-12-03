@@ -14,6 +14,7 @@ extends RefCounted
 ##   - A Grand Final is a sell-out.
 ##   - A crowd never passes the ground's capacity.
 
+## The fitted attendance data (built by tools/attendance/fit.py).
 const PATH := "res://data/attendance.json"
 ## A sold-out ground still has a few seats free (late, at the bar, in the wrong bay).
 const SOLD_OUT := 0.97
@@ -21,6 +22,7 @@ const SOLD_OUT := 0.97
 static var _data := {}
 
 
+## The attendance data, read once from PATH and kept. A missing or unreadable file gives {}.
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var f := FileAccess.open(PATH, FileAccess.READ)

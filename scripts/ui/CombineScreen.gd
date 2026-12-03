@@ -7,47 +7,72 @@ extends Control
 ## it comes back to the same place. Results only as Combine.gd holds them: nobody
 ## who missed testing gets a figure, and nothing here says who to take.
 
+## Sent with a prospect's id when his row is tapped.
 signal inspect(id: String)
+## Sent when the screen closes.
 signal closed
 
+## How many rows a phone list shows at a time.
 const PAGE := 40
+## The tabs: the day, then each test.
 const TABS := [["day", "The day"], ["sprint", "Sprint"], ["trial", "2 km"], ["leap", "Jump"], ["kick", "Kick"]]
+## The position filters.
 const ROLES := ["DEF", "MID", "RUCK", "FWD"]
+## The phone column's widest width (px).
 const MAX_WIDTH := 640.0
 
+## The draft whose class is shown.
 var draft: Draft
+## The player's club code.
 var club := ""
 ## Where the coach is, kept by the draft screen for the next visit:
 ## {"view", "role", "search", "shown", "scroll"}.
 var place := {}
 
+## The whole class, drafted or not.
 var _pool: Array = []
+## Each test's ranked results.
 var _ranked := {}    # test -> Combine.ranked
+## Each test's results, for standings.
 var _fields := {}    # test -> every result, for Combine.standing
+## The page margin.
 var _margin: MarginContainer
+## The page's column.
 var _root: VBoxContainer
+## The view's content.
 var _body: VBoxContainer
+## The view's scroll, when it has one.
 var _scroll: ScrollContainer
+## The list of prospect rows.
 var _rows: BoxContainer
 
 # A PC (UI batch 5, the director's board A, "four tests across"): the window,
 # not a phone column. The day's four tests side by side and the turned heads
 # in a row under them; a test's class in one-line rows, two columns, a page at
 # a time. Nothing scrolls.
+## A PC row's height (px).
 const ROW_H := 26.0
 ## The day's sizes, roomiest first, as the board fitted them: big type or
 ## small, and the room inside a test, the first that ends above the window's foot.
 const DAY_FITS := [[true, 24], [true, 16], [true, 10], [false, 12], [false, 8], [false, 4]]
 ## How a test's class is ordered, said at the foot of its page.
 const ORDER := {"sprint": "Fastest first", "trial": "Fastest first", "leap": "Highest first", "kick": "Best first"}
+## True when the PC layout shows.
 var _pc := false
+## The size at the last fit.
 var _fitted := Vector2.ZERO
+## The DAY_FITS step the day uses.
 var _day_fit := 0
+## On a PC test page, the space the rows fill.
 var _room: Control
+## The room's height when its rows were last laid out.
 var _laid_h := -1
+## On a PC test page, the page line and its links.
 var _pager: HBoxContainer
 
 
+## Ranks the class in every test, builds the page over the club backdrop and goes back to the
+## coach's place.
 func _ready() -> void:
 	name = "CombineScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -109,6 +134,7 @@ func _fit() -> void:
 		_margin.add_theme_constant_override("margin_right", int(spare))
 
 
+## Scrolls back to the saved place, two frames after the build.
 func _return_to_place() -> void:
 	var at := int(place.get("scroll", 0))
 	if at <= 0:
@@ -119,26 +145,32 @@ func _return_to_place() -> void:
 		_scroll.scroll_vertical = at
 
 
+## True when the window is roomy enough for the PC layout.
 func _wide() -> bool:
 	return ScreenLayout.roomy(UiKit.view_width(self), UiKit.view_height(self))
 
 
+## The open view: "day" or a test key.
 func _view() -> String:
 	return str(place.get("view", "day"))
 
 
+## The position filter, "" for all.
 func _role() -> String:
 	return str(place.get("role", ""))
 
 
+## The name search.
 func _search() -> String:
 	return str(place.get("search", ""))
 
 
+## How many rows the phone list shows.
 func _shown() -> int:
 	return int(place.get("shown", PAGE))
 
 
+## Saves the scroll place, sends closed and frees the screen.
 func close() -> void:
 	if is_instance_valid(_scroll):
 		place["scroll"] = _scroll.scroll_vertical
@@ -146,6 +178,7 @@ func close() -> void:
 	queue_free()
 
 
+## Builds the page: the PC board, or on a phone the tabs and the day or a test's list.
 func _build() -> void:
 	UiKit.clear(_root)
 	_root.add_child(UiKit.top_bar("The Combine", true, null, func() -> bool:
@@ -175,6 +208,7 @@ func _build() -> void:
 		_test_board(_view())
 
 
+## Opens a view at its top.
 func _open_view(key: String) -> void:
 	place["view"] = key
 	place["shown"] = PAGE
@@ -187,6 +221,7 @@ func _open_view(key: String) -> void:
 # ---------------------------------------------------------------------------
 # The day: who stood out, test by test.
 # ---------------------------------------------------------------------------
+## The day on a phone: how many tested, each test's headline, the turned heads and a caveat.
 func _day() -> void:
 	var missed := Combine.untested(_pool, draft.seed).size()
 	var said := "All %d prospects tested." % _pool.size()
@@ -253,6 +288,7 @@ func _turned_heads() -> void:
 # ---------------------------------------------------------------------------
 # One test: the whole class, best first.
 # ---------------------------------------------------------------------------
+## A test on a phone: its name and words, the class's middle, position tabs, a search and the rows.
 func _test_board(key: String) -> void:
 	var t := Combine.test(key)
 	var head := UiKit.lbl(str(t[1]), UiKit.HEADING, StatsSide.mine_ink(), true)
@@ -290,6 +326,7 @@ func _test_board(key: String) -> void:
 	_fill_rows(key)
 
 
+## True when the prospect passes the position filter and the name search.
 func _matches(p: Dictionary) -> bool:
 	if _role() != "" and str(p.get("role", "")) != _role():
 		return false
@@ -297,6 +334,8 @@ func _matches(p: Dictionary) -> bool:
 	return q == "" or GameDB.player_display_name(p).to_lower().contains(q)
 
 
+## Fills the phone list: ranked rows then those who missed testing, with Show more, or a Clear
+## button when none match.
 func _fill_rows(key: String) -> void:
 	UiKit.clear(_rows)
 	var rows: Array = (_ranked[key] as Array).filter(func(r): return _matches(r["p"]))
@@ -330,6 +369,7 @@ func _fill_rows(key: String) -> void:
 # ---------------------------------------------------------------------------
 # A PC: the board the director picked (UI batch 5, "four tests across").
 # ---------------------------------------------------------------------------
+## Builds the PC page: tabs sized to their words, then the day, fitted, or a test's page.
 func _build_pc() -> void:
 	# The tabs, each sized to its words, the line under them running on.
 	var strip := UiKit.hbox(0)
@@ -394,6 +434,7 @@ func _slack() -> Control:
 	return c
 
 
+## A one pixel upright line.
 func _vrule() -> ColorRect:
 	var r := ColorRect.new()
 	r.color = UiKit.LINE
@@ -402,6 +443,7 @@ func _vrule() -> ColorRect:
 	return r
 
 
+## An empty space w px wide.
 func _gap_w(w: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(w, 0)
@@ -409,6 +451,8 @@ func _gap_w(w: float) -> Control:
 	return c
 
 
+## The day on a PC: how many tested, the four tests side by side, the turned heads in a row and a
+## caveat, in the DAY_FITS step's sizes.
 func _day_pc() -> void:
 	var big: bool = DAY_FITS[_day_fit][0]
 	var gap: int = DAY_FITS[_day_fit][1]
@@ -613,6 +657,8 @@ func _role_box(role: String) -> Button:
 	return b
 
 
+## Fills the PC test page: as many rows as the room holds in two columns, a page at a time, with
+## the order, the range shown and Previous and Next links.
 func _fill_pc_rows(key: String) -> void:
 	if not is_instance_valid(_room) or not is_instance_valid(_rows):
 		return
@@ -680,6 +726,7 @@ func _fill_pc_rows(key: String) -> void:
 		_pager.add_child(_page_link("CombineNext", "Next %d ›" % mini(per_page, total - last), key, page + 1))
 
 
+## A link that turns to page to.
 func _page_link(node_name: String, text: String, key: String, to: int) -> Button:
 	var b := UiKit.text_action(text, UiKit.BODY)
 	b.name = node_name
@@ -742,6 +789,7 @@ func _line_row(p: Dictionary, rank: String, figure: String, standing: String, wi
 	return b
 
 
+## A one-line label of width w (clipped when set), centred upright.
 func _cell(text: String, fs: int, colour: Color, bold: bool, w: float, align: HorizontalAlignment) -> Label:
 	var l := UiKit.line(text, fs, colour, bold)
 	l.custom_minimum_size.x = w
@@ -782,6 +830,7 @@ func _tap_box(p: Dictionary, content: Control) -> Button:
 # ---------------------------------------------------------------------------
 # A prospect's row: a tap anywhere on it opens his sheet.
 # ---------------------------------------------------------------------------
+## A ranked prospect's row.
 func _row(r: Dictionary, key: String) -> Control:
 	var p: Dictionary = r["p"]
 	var v := float(r["result"])
@@ -791,6 +840,7 @@ func _row(r: Dictionary, key: String) -> Control:
 	return b
 
 
+## A row for a prospect who did not test.
 func _missed_row(p: Dictionary) -> Control:
 	var b := _tap_row(p, _kind(p), "", "Did not test", 0)
 	b.name = "Missed_%s" % str(p.get("id", ""))
@@ -863,12 +913,14 @@ func _tap_row(p: Dictionary, under: String, figure: String, standing: String, ra
 	return b
 
 
+## A wrapping label.
 static func _words(text: String, colour: Color, fs := UiKit.BODY) -> Label:
 	var l := UiKit.lbl(text, fs, colour)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 
+## Lets touches pass through node and every control under it.
 func _ignore_mouse(node: Control) -> void:
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child in node.get_children():

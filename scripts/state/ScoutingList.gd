@@ -33,6 +33,7 @@ static func rows(gs) -> Array:
 	return out
 
 
+## True when the prospect with id `id` is on your scouting list.
 static func has(gs, id: String) -> bool:
 	for r in rows(gs):
 		if str(r["entry"]["id"]) == id:
@@ -40,6 +41,7 @@ static func has(gs, id: String) -> bool:
 	return false
 
 
+## True when the list holds LIMIT prospects.
 static func full(gs) -> bool:
 	return rows(gs).size() >= LIMIT
 
@@ -63,6 +65,8 @@ static func add(gs, id: String) -> bool:
 	return true
 
 
+## Takes the prospect with id `id` off the list and marks the save dirty.
+## False when he was not on it.
 static func remove(gs, id: String) -> bool:
 	var before: int = gs.scouting_list.size()
 	gs.scouting_list = gs.scouting_list.filter(func(e): return not (e is Dictionary) or str(e.get("id", "")) != id)

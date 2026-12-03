@@ -31,5 +31,6 @@ static func lines(code: String, start := 0) -> Array:
 	]
 
 
+## The first season, start, or GameDB.START_YEAR when start is 0.
 static func _first(start: int) -> int:
 	return start if start > 0 else GameDB.START_YEAR

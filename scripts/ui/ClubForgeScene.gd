@@ -10,18 +10,22 @@ extends Control
 ## Both are kept in settings, outside any career (GameState.forge_player and
 ## forge_club), and brought in from New career.
 
+## The positions a forged player can take, with their names.
 const ROLES := [["FWD", "Forward"], ["MID", "Midfield"], ["DEF", "Defence"], ["RUCK", "Ruck"]]
+## Each play style's name.
 const STYLE_LABELS := {
 	"key_forward": "Key forward", "small_forward": "Small forward", "defensive_forward": "Defensive forward",
 	"leading_forward": "Leading forward", "inside": "Inside midfielder", "outside": "Outside runner",
 	"tagger": "Tagger", "playmaker": "Playmaker", "key_defender": "Key defender", "rebounder": "Small defender",
 	"lockdown": "Lockdown defender", "interceptor": "Interceptor", "tap_ruck": "Tap ruck", "mobile_ruck": "Mobile ruck",
 }
+## Each strength or weakness's name.
 const TRAIT_LABELS := {
 	"marking": "Marking", "kicking": "Kicking", "goalkicking": "Goalkicking", "contested": "Contested ball",
 	"pressure": "Pressure", "reading": "Reading the play", "running": "Running", "vision": "Vision",
 	"ruckwork": "Ruckwork",
 }
+## Each hair style's name.
 const HAIR_LABELS := {
 	"bald": "Bald", "buzz": "Buzz cut", "short_crop": "Short crop", "crew": "Crew cut", "swept_back": "Swept back",
 	"mullet": "Mullet", "curly_short": "Short curls", "afro": "Afro", "long": "Long", "tied_back": "Tied back",
@@ -29,35 +33,49 @@ const HAIR_LABELS := {
 	"tight_curls": "Tight curls", "shaggy": "Shaggy", "surfer": "Surfer", "faux_hawk": "Faux hawk",
 	"undercut": "Undercut", "shoulder_length": "Shoulder length",
 }
+## Each beard's name.
 const BEARD_LABELS := {
 	"clean": "Clean shaven", "stubble_light": "Light stubble", "stubble_heavy": "Heavy stubble",
 	"moustache": "Moustache", "short_beard": "Short beard", "full_beard": "Full beard", "goatee": "Goatee",
 	"beard_moustache": "Beard and moustache",
 }
+## The bandaging and tattoo levels.
 const LEVEL_LABELS := [["0", "None"], ["1", "Light"], ["2", "Heavy"]]
+## The states a forged club can come from.
 const STATES := [["VIC", "Victoria"], ["SA", "South Australia"], ["WA", "Western Australia"],
 		["NSW", "New South Wales"], ["QLD", "Queensland"], ["TAS", "Tasmania"], ["ACT", "ACT"],
 		["NT", "Northern Territory"]]
+## Each guernsey design's name.
 const DESIGN_LABELS := {
 	"plain": "Plain", "stripes": "Stripes", "hoops": "Hoops", "sash": "Sash", "yoke": "Yoke",
 	"band": "Chest band", "chevrons": "Chevrons", "panels": "Panels", "chevron": "V", "sides": "Side panels",
 	"tiers": "Tiers", "shoulders": "Shoulders",
 }
 
+## The page's column.
 var _root: VBoxContainer
+## The player being made.
 var _spec := {}
+## The club being made.
 var _club := {}
+## The state the club form lists places from.
 var _club_state := "VIC"
+## The open form: "", "player" or "club".
 var _form := ""   # "", "player" or "club"
+## The line that says why a save was refused.
 var _problem: Label
+## The page's scroll.
 var _scroll: ScrollContainer
+## The form the scroll was built for.
 var _scroll_form := ""
+## The view width at the last build.
 var _built_width := 0.0
 
 
 ## The looks the figures don't draw yet stay off the form until they do.
 const SHOW_UNDRAWN_LOOKS := false
 
+## Builds the page frame, loads the saved player and rebuilds on a resize.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
@@ -71,6 +89,7 @@ func _ready() -> void:
 	_build()
 
 
+## Rebuilds, unless only a phone keyboard changed the height.
 func _on_resize() -> void:
 	# A phone keyboard shrinks the height only; rebuilding would drop the field.
 	if not UiKit.keyboard_resize(self, _built_width):
@@ -88,6 +107,8 @@ func handle_back() -> bool:
 	return false
 
 
+## Builds the page: the player or club form, or both home cards (side by side on a wide view),
+## keeping the scroll place on the same form.
 func _build() -> void:
 	if not is_inside_tree():
 		return
@@ -129,6 +150,7 @@ func _build() -> void:
 		UiKit.restore_scroll(_scroll, keep)
 
 
+## The player card: a button to create one, or the saved player with Edit and Remove.
 func _home(body: VBoxContainer) -> void:
 	body.add_child(_heading("Your player"))
 	var saved := GameState.forge_player()
@@ -229,11 +251,13 @@ func _player_workspace(form: ScrollContainer) -> Control:
 	return out
 
 
+## Keeps the player preview current while the player form is open.
 func _process(_delta: float) -> void:
 	if _form == "player":
 		_refresh_player_preview()
 
 
+## Updates the preview's name and its style and height line.
 func _refresh_player_preview() -> void:
 	var name_l = _ppv.get("name")
 	if name_l == null or not is_instance_valid(name_l):
@@ -247,6 +271,7 @@ func _refresh_player_preview() -> void:
 	(_ppv["line"] as Label).text = " · ".join(bits)
 
 
+## A blank player: a midfielder, 184 cm, right foot, with a default look.
 func _default_spec() -> Dictionary:
 	return {"first": "", "last": "", "nickname": "", "role": "MID", "role2": "", "height_cm": 184,
 			"style": "", "strengths": [], "weaknesses": [], "foot": "R", "number_pref": 0, "fav_club": "",
@@ -254,6 +279,8 @@ func _default_spec() -> Dictionary:
 					"headband": false, "bandage": 0, "tattoos": []}}
 
 
+## The player form: name, positions, height, play style, strengths and weaknesses, foot, number,
+## favourite club, look, and Save (blocked until he has a weakness).
 func _player_form(body: VBoxContainer) -> void:
 	var cols := 2 if UiKit.view_width(self) < 520.0 else 4
 	body.add_child(_heading("Name"))
@@ -388,6 +415,7 @@ func _player_form(body: VBoxContainer) -> void:
 	body.add_child(save)
 
 
+## Saves the player and closes the form, or shows why he cannot be saved.
 func _on_save() -> void:
 	var why := Prospects.forge_problem(_spec)
 	if why != "":
@@ -424,10 +452,12 @@ func _heading(text: String, club := false) -> Control:
 	return v
 
 
+## A small muted line.
 func _sub(text: String) -> Label:
 	return UiKit.lbl(text, UiKit.SMALL, UiKit.MUTED)
 
 
+## A position's name.
 func _role_label(role: String) -> String:
 	for r in ROLES:
 		if str(r[0]) == role:
@@ -435,6 +465,7 @@ func _role_label(role: String) -> String:
 	return role
 
 
+## Each key with its label, the key itself when it has none.
 func _pairs(keys: Array, labels: Dictionary) -> Array:
 	var out := []
 	for k in keys:
@@ -529,20 +560,28 @@ func _swatches(node_name: String, colours: Array, look: Dictionary, key: String)
 # ---------------------------------------------------------------------------
 # Create a club
 # ---------------------------------------------------------------------------
+## The abbreviation last suggested from a place.
 var _auto_code := ""
+## True once the coach picks a colour or design, so a place no longer sets them.
 var _kit_touched := false
+## The colours section.
 var _colour_box: VBoxContainer
+## The guernsey design section.
 var _kit_box: VBoxContainer
 ## The live preview's crest and words.
 var _pv := {}
+## The player preview's name and line labels.
 var _ppv := {}
 ## The director's flow (2026-10-07): name the club, pick the design, then
 ## pick a colour (the brush) and tap the part of the guernsey to paint.
 var _brush := ""
+## The club colour each guernsey part takes.
 const PART_KEY := {"body": "primary", "pattern": "secondary", "trim": "accent"}
+## Each guernsey part's name.
 const PART_LABEL := {"body": "Main colour", "pattern": "Pattern colour", "trim": "Trim colour"}
 
 
+## The club card: a button to create one, or the saved club with Edit and Remove.
 func _club_home(body: VBoxContainer) -> void:
 	body.add_child(_heading("Your club", true))
 	var saved := GameState.forge_club()
@@ -600,12 +639,14 @@ func _club_home(body: VBoxContainer) -> void:
 	body.add_child(drop)
 
 
+## A blank club in navy, white and gold, plain design.
 func _default_club() -> Dictionary:
 	return {"name": "", "short": "", "code": "", "location": "", "ground": "",
 			"primary": ClubForge.palette_hex("navy"), "secondary": ClubForge.palette_hex("white"),
 			"accent": ClubForge.palette_hex("gold"), "design": "plain", "kit": "p/s/a"}
 
 
+## The club form: state, place and ground, names, guernsey design and colours.
 func _club_form(body: VBoxContainer) -> void:
 	body.add_child(_heading("Home", true))
 	var home := GridContainer.new()
@@ -739,6 +780,7 @@ func _club_workspace(form: ScrollContainer) -> Control:
 	return out
 
 
+## Updates the club preview's crest, paintable guernsey, name and line, and hides the problem line.
 func _refresh_preview() -> void:
 	var crest = _pv.get("crest")
 	if crest == null or not is_instance_valid(crest):
@@ -816,6 +858,7 @@ func _paintable(c: GuernseyCrest) -> void:
 		c.queue_redraw())
 
 
+## Paints a guernsey part with the brush (none on a plain design's pattern), or asks for a colour first.
 func _paint_part(part: String) -> void:
 	if part == "pattern" and str(_club["design"]) == "plain":
 		return
@@ -968,6 +1011,7 @@ func _swatch_button(node_name: String, title: String, colour_name: String, colou
 	return b
 
 
+## Lets touches pass through n and everything under it.
 func _ignore_mouse(n: Node) -> void:
 	if n is Control:
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1009,6 +1053,7 @@ func _suggest_code(place: String) -> String:
 	return out.to_upper().left(4)
 
 
+## Sets the guernsey's colour order, filling the third with the unused colour.
 func _set_kit(kit: Array) -> void:
 	for t in ["p", "s", "a"]:
 		if not kit.slice(0, 2).has(t):
@@ -1017,6 +1062,7 @@ func _set_kit(kit: Array) -> void:
 	_kit_touched = true
 
 
+## Saves the club and closes the form, or shows why it cannot be saved.
 func _on_save_club() -> void:
 	var why := ClubForge.club_problem(_club)
 	if why != "":
@@ -1028,6 +1074,7 @@ func _on_save_club() -> void:
 	_build()
 
 
+## A text field for one club key, capitals for the abbreviation, refreshing the preview.
 func _field(node_name: String, key: String, placeholder: String, longest: int) -> LineEdit:
 	var f := UiKit.search_field(str(_club[key]), placeholder)
 	f.name = node_name
@@ -1045,6 +1092,7 @@ func _field(node_name: String, key: String, placeholder: String, longest: int) -
 	return f
 
 
+## A palette colour's name, or fallback.
 func _colour_name(hex: String, fallback: String) -> String:
 	for c in ClubForge.PALETTE:
 		if str(c[2]).to_lower() == hex.to_lower():
@@ -1052,6 +1100,7 @@ func _colour_name(hex: String, fallback: String) -> String:
 	return fallback
 
 
+## A club's three colours, white where unset.
 func _club_colours(spec: Dictionary) -> Array:
 	var out := []
 	for key in ["primary", "secondary", "accent"]:

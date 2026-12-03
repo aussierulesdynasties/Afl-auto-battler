@@ -12,11 +12,13 @@ extends RefCounted
 
 ## Grades against 2026 players of the same role: [share from the top, word].
 const GRADES := [[0.10, "Elite"], [0.30, "Strong"], [0.55, "Good"]]
+## The share from the bottom of his role below which an attribute is a weakness.
 const WEAK_SHARE := 0.25          # bottom quarter of his role: a weakness
 ## Only attributes carrying at least this share of the role core count as a
 ## strength: a midfielder's goalkicking (5%) is not what he is picked for.
 const MIN_WEIGHT := 0.10
 
+## Each attribute's words.
 const ATTR_LABELS := Attributes.PROSE_LABELS
 ## Every key a scale is kept for: the labelled attributes, and disposal, which
 ## Roles grades a midfielder on (is_wing, tag_profile) during a match.
@@ -43,6 +45,7 @@ static func _values(role: String, key: String) -> Array:
 	return _sorted[k]
 
 
+## Every 2026 player's value of key in role (or in an "apos:" position group), lowest first.
 static func _scale(role: String, key: String) -> Array:
 	var vals := []
 	var apos := role.trim_prefix(APOS_PEERS) if role.begins_with(APOS_PEERS) else ""
@@ -90,10 +93,12 @@ static func forget_cache() -> void:
 	_sorted = fresh
 
 
+## Every key graded: the attributes and the scale keys.
 static func _keys() -> Array:
 	return ATTR_LABELS.keys() + SCALE_KEYS
 
 
+## The GameDB autoload, found once.
 static func _game_db() -> Node:
 	if _db == null:
 		_db = Engine.get_main_loop().root.get_node("GameDB")
@@ -128,6 +133,7 @@ static func percentile(p: Dictionary, key: String, strict := false) -> float:
 	return float(below) / float(vals.size())
 
 
+## The grade word for a percentile; empty below every grade.
 static func grade(pct: float) -> String:
 	for g in GRADES:
 		if pct >= 1.0 - float(g[0]):
@@ -297,7 +303,9 @@ static func player_type(p: Dictionary) -> String:
 ## small forward is short and plays below the pack. Anyone in between, or
 ## with no height on record, is a Forward: better broad than wrong.
 const KEY_FWD_CM := [184.0, 196.0]      # height evidence runs 0 -> 1 across this
+## Heights over which small-forward evidence runs from 0 to 1.
 const SMALL_FWD_CM := [186.0, 176.0]    # and 0 -> 1 down this
+## The score from which a forward is a key forward (less 0.10 for small).
 const FWD_TYPE_LINE := 0.70
 ## The shortest a key defender stands (player_type); under it a defender
 ## who reads as one is a Defender.
@@ -305,7 +313,9 @@ const KEY_DEF_CM := 191.0
 ## The AFL's own positions (Wheelo) that make a key defender and a key
 ## forward, and the peer-group prefix for _values: "apos:Gen. Forward".
 const KEY_DEF_APOS := "Key Defender"
+## The AFL position that makes a key forward.
 const KEY_FWD_APOS := "Key Forward"
+## The peer-group prefix.
 const APOS_PEERS := "apos:"
 
 
@@ -318,6 +328,7 @@ const SMALL_DEF_CM := 186.0
 const MIN_TYPE_GAMES := 6.0
 
 
+## "Key forward", "Small forward" or "Forward": a real player's AFL position settles key, then size and marking against his peers decide; no height or attributes reads "Forward".
 static func forward_type(p: Dictionary) -> String:
 	var h := float(p.get("height_cm", 0.0))
 	if h <= 0.0 or not p.has("attr"):
@@ -342,6 +353,7 @@ static func forward_type(p: Dictionary) -> String:
 	return "Forward"
 
 
+## The role's name; "Player" for an unknown role.
 static func role_word(role: String) -> String:
 	return {"MID": "Midfielder", "DEF": "Defender", "FWD": "Forward", "RUCK": "Ruck"}.get(role, "Player")
 

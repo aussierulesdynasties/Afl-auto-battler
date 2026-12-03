@@ -4,9 +4,13 @@ extends Control
 ## then land on the roll the match already made. Looks only: the faces shown
 ## while tumbling are a flourish, the landed faces are the sim's.
 
+## A die's side in px.
 const SIDE := 52.0
+## The gap between the two dice in px.
 const GAP := 14.0
+## Seconds the dice tumble before they land.
 const TUMBLE := 0.9
+## Seconds between tumbling faces.
 const STEP := 0.07
 ## Pips on a face, in thirds of the face (0..2 each way).
 const PIPS := {
@@ -15,13 +19,19 @@ const PIPS := {
 	6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]],
 }
 
+## The two faces showing, 1 to 6.
 var faces := [1, 1]
+## The dice's border colour.
 var edge := Color.WHITE
+## Each die's turn in radians while it tumbles; 0 at rest.
 var _tilt := [0.0, 0.0]
+## Each die's lift in px while it tumbles; 0 at rest.
 var _hop := [0.0, 0.0]
+## True once the dice show their landed faces.
 var _landed := true
 
 
+## Sizes the pair, takes no tap and starts hidden.
 func _init() -> void:
 	custom_minimum_size = Vector2(SIDE * 2.0 + GAP + 12.0, SIDE + 16.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -65,10 +75,12 @@ func roll(values: Array, done: Callable = Callable()) -> void:
 			done.call())
 
 
+## True once the dice have landed (or never rolled).
 func is_landed() -> bool:
 	return _landed
 
 
+## Draws the two dice as rounded cream faces with dark pips, each turned and lifted by its tumble.
 func _draw() -> void:
 	var y0 := 8.0
 	for k in 2:

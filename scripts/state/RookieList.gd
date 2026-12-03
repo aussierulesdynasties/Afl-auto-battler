@@ -48,14 +48,17 @@ extends RefCounted
 ##    "passed": {club: true}, "picks": [{"club","id","name","from","round"}],
 ##    "upgrades": [{"club","id","name"}], "done": bool}
 
+## Category A rookie spots, outside the senior list.
 const CAT_A_SPOTS := 6
 ## Category B rookies, outside the Category A spots and the 44 (the AFL's rule).
 const CAT_B_SPOTS := 2
+## Senior list spots: the list's maximum less the Category A spots.
 const SENIOR_SPOTS := Contracts.MAX_LIST - CAT_A_SPOTS
 ## The constants above are the game's league. Every rule below reads the
 ## season's own spots (Legacy mode, EraRules): a 1993 club has 52 senior
 ## spots and no rookie list; from GAME_FROM on these equal the constants.
 const KIND := "rookie"
+## The news line when your pick came up and nobody was left.
 const NOBODY_LEFT_NEWS := "Rookie Draft: nobody was left when your pick came up, so your draft ended."
 ## Nobody to take from the start: one line instead of two.
 const NOBODY_AT_ALL_NEWS := "Rookie Draft: there was nobody to take, so no club made a pick, yours included."
@@ -93,26 +96,32 @@ static func in_force() -> bool:
 	return EraRules.on("rookie_list", EraRules.list_year())
 
 
+## True when `p` is on a rookie list (A or B).
 static func is_rookie(p: Dictionary) -> bool:
 	return str(p.get("rookie_list", "")) != ""
 
 
+## The rookie-listed players in `list`.
 static func rookies(list: Array) -> Array:
 	return list.filter(func(p): return is_rookie(p))
 
 
+## The senior-listed players in `list`.
 static func seniors(list: Array) -> Array:
 	return list.filter(func(p): return not is_rookie(p))
 
 
+## How many players in `list` are on a rookie list.
 static func rookie_count(list: Array) -> int:
 	return rookies(list).size()
 
 
+## True when `p` is a Category B rookie.
 static func is_cat_b(p: Dictionary) -> bool:
 	return str(p.get("rookie_list", "")) == "B"
 
 
+## How many Category B rookies `list` has.
 static func cat_b_count(list: Array) -> int:
 	return list.filter(func(p): return is_cat_b(p)).size()
 
@@ -127,6 +136,7 @@ static func list_size(list: Array) -> int:
 	return list.size() - cat_b_count(list)
 
 
+## How many players in `list` are on the senior list.
 static func senior_count(list: Array) -> int:
 	return list.size() - rookie_count(list)
 
@@ -190,10 +200,12 @@ static func room(list: Array) -> int:
 	return maxi(0, Contracts.max_list() - list_size(list))
 
 
+## True when a senior-listed player can be added to `list` (add_block gives no reason not to).
 static func senior_spot_free(list: Array) -> bool:
 	return add_block(list, "senior") == ""
 
 
+## True when a Category A rookie can be added to `list`.
 static func rookie_spot_free(list: Array) -> bool:
 	return add_block(list, "A") == ""
 
@@ -222,6 +234,7 @@ static func senior_wage(year: int) -> int:
 	return Contracts.indexed_money_2027(Contracts.SENIOR_MIN_2027, year)
 
 
+## A Rookie Draft pick's deal: two seasons under TWO_YEAR_UNDER, otherwise one.
 static func deal_years(p: Dictionary) -> int:
 	return 2 if float(p.get("age", 20.0)) < TWO_YEAR_UNDER else 1
 
@@ -362,6 +375,7 @@ static func open_draft(gs, order: Array) -> void:
 	_run(gs)
 
 
+## This season's Rookie Draft record, or {} when there is none this year.
 static func _current(gs) -> Dictionary:
 	if int(gs.rookie_draft.get("year", 0)) != gs.season_year:
 		return {}
@@ -393,6 +407,9 @@ static func round_now(gs) -> int:
 	return int(gs.rookie_draft.get("round", 0)) if waiting(gs) else 0
 
 
+## True when club `code` may pick now: it has not passed, a rival leaves the
+## last AI_LEAVES players alone, it has a free rookie spot, and the wage fits
+## the cap (your club failing only that is marked "no_room").
 static func _can_pick(gs, rec: Dictionary, code: String) -> bool:
 	if (rec["passed"] as Dictionary).has(code):
 		return false
@@ -479,6 +496,10 @@ static func settle(gs) -> void:
 		choose(gs, "")
 
 
+## Club `code` takes `p`: off the free agents (his market cleared) or out of the
+## draft pool (marked drafted for his class's year), onto the list as a
+## Category A rookie on deal_years at the rookie wage, workload reset, the pick
+## recorded. Your Forge prospect taken here is news at once.
 static func _take(gs, code: String, p: Dictionary) -> void:
 	var rec: Dictionary = gs.rookie_draft
 	var from := MidseasonDraft.from_word(gs, p)
@@ -513,6 +534,9 @@ static func _take(gs, code: String, p: Dictionary) -> void:
 		OwnProspect.check(gs)
 
 
+## Ends the draft once: the unpicked are relisted, short lists filled, and the
+## news says how many picks were made, names your rookies, and says when your
+## pick passed for nobody left or no cap room.
 static func _finish(gs) -> void:
 	var rec: Dictionary = gs.rookie_draft
 	if bool(rec.get("done", false)):
@@ -542,12 +566,14 @@ static func _finish(gs) -> void:
 
 
 # ---------------------------------------------------------------------------
+## Club `code`'s list this season, or from the league lists before a season exists.
 static func _list_of(gs, code: String) -> Array:
 	if gs.season != null and gs.season.lists.has(code):
 		return gs.season.lists[code]
 	return gs.league_lists.get(code, [])
 
 
+## The player with id `player_id` in `list`, or {}.
 static func _find(list: Array, player_id: String) -> Dictionary:
 	for p in list:
 		if str(p.get("id", "")) == player_id:

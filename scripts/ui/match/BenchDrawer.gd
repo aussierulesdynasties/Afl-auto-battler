@@ -10,31 +10,49 @@ extends Control
 ## the oval. Looks only: it reads the match's bench (MatchDirector.bench) and the
 ## marks the screen gave the oval, and changes nothing.
 
+## Emitted when the drawer opens.
 signal opened
+## Emitted when the drawer shuts.
 signal closed
 
+## The tab's touch area: a thumb's 48 px high, the pill drawn inside it.
 const TAB_SIZE := Vector2(92.0, 48.0)     # a thumb's target (48 px), the pill drawn inside it
+## The tab's pill height, at the foot of its touch area.
 const TAB_PILL_H := 34.0
+## The gap in px between the tab or panel and the view's edge.
 const EDGE := 6.0
+## A bench row's height in the panel.
 const ROW_H := 40.0
+## The height of a column's heading in the panel.
 const HEAD_H := 30.0
+## The panel's inner padding.
 const PAD := 10.0
+## A bench player's disc radius.
 const DISC_R := 13.0
+## The widest a club's column may be.
 const COLUMN_MAX := 230.0
 
+## The oval's view whose match bench and kits the drawer reads.
 var view: PitchView = null
+## True while the panel is open.
 var is_open := false
+## The tab.
 var _tab: Tab
+## The full-screen layer the panel is drawn on, which takes every tap while open.
 var _shade: Shade
+## The bench's numbers and marks when last drawn, to tell when it changes.
 var _seen := ""
+## Seconds since the bench was last looked at.
 var _since := 0.0
 
 
 ## The tab: a button, drawn as a dark pill with the word and, when a player on
 ## the bench is hurt or tired, that mark (so it shows without a tap).
 class Tab extends Button:
+	## The drawer this tab belongs to.
 	var drawer: BenchDrawer
 
+	## Draws the pill (brighter while open), the word "Bench", and beside it the worst mark on the bench.
 	func _draw() -> void:
 		var pill := Rect2(0.0, size.y - BenchDrawer.TAB_PILL_H, size.x, BenchDrawer.TAB_PILL_H)
 		draw_style_box(UiKit.ground_tag(Color(PitchView.RING_COLOUR, 0.55 if not drawer.is_open else 0.95)), pill)
@@ -56,18 +74,23 @@ class Tab extends Button:
 ## Open, everything behind the panel: a tap on it shuts the drawer and goes no
 ## further, so shutting it never also pauses the match or presses a disc.
 class Shade extends Control:
+	## The drawer this layer belongs to.
 	var drawer: BenchDrawer
 
+	## Takes every left click or tap; a press outside the panel shuts the drawer.
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			accept_event()
 			if (e as InputEventMouseButton).pressed and not drawer.panel_rect().has_point((e as InputEventMouseButton).position):
 				drawer.close()
 
+	## Draws the drawer's panel.
 	func _draw() -> void:
 		drawer._draw_panel(self)
 
 
+## Fills the view, takes no tap itself, and adds the shade (hidden) and the tab; places the tab on every resize
+## and syncs to the bench.
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -100,6 +123,7 @@ static func pill_in(view_size: Vector2) -> Rect2:
 	return Rect2(EDGE, view_size.y - EDGE - TAB_PILL_H, TAB_SIZE.x, TAB_PILL_H)
 
 
+## Puts the tab in the bottom-left corner and redraws the panel.
 func _place() -> void:
 	if _tab == null:
 		return
@@ -108,10 +132,12 @@ func _place() -> void:
 	_shade.queue_redraw()
 
 
+## The tab button.
 func tab() -> Button:
 	return _tab
 
 
+## Opens the drawer when shut, shuts it when open.
 func toggle() -> void:
 	if is_open:
 		close()
@@ -119,6 +145,7 @@ func toggle() -> void:
 		open()
 
 
+## Opens the panel and emits opened. Does nothing when already open or there is no bench.
 func open() -> void:
 	if is_open or not has_bench():
 		return
@@ -140,6 +167,7 @@ func close() -> bool:
 	return true
 
 
+## True when the match has benches and either holds a player.
 func has_bench() -> bool:
 	if view == null or view.director == null or view.director.bench.size() < 2:
 		return false
@@ -162,6 +190,7 @@ func sync() -> void:
 		_shade.queue_redraw()
 
 
+## Looks at the bench five times a second (sync).
 func _process(delta: float) -> void:
 	# An interchange changes the bench as the match plays: look a few times a second.
 	_since += delta
@@ -170,6 +199,7 @@ func _process(delta: float) -> void:
 		sync()
 
 
+## Every bench row's number and mark in one string; "" with no bench.
 func _signature() -> String:
 	if not has_bench():
 		return ""
@@ -262,10 +292,13 @@ static func _fit_words(state: Dictionary, mark: String, room: float, fs: int) ->
 	return str(tries[2])
 
 
+## s with its first letter capitalised.
 static func _cap(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1) if s != "" else s
 
 
+## Draws the open panel on ci: each club's column under its short name in its ink with a bar of its colours, a
+## line between the columns, then each row's disc, mark, name and (when marked) what the mark means.
 func _draw_panel(ci: CanvasItem) -> void:
 	if not is_open or not has_bench():
 		return

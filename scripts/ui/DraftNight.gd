@@ -14,6 +14,7 @@ extends RefCounted
 const KEY_CM := 192
 ## Small enough to be called small at his position.
 const SMALL_FWD_CM := 180
+## A defender this tall or shorter is called a small defender (cm).
 const SMALL_DEF_CM := 182
 ## Tall enough that a recruiter says he will take time to grow into.
 const TALL_CM := 194
@@ -21,6 +22,7 @@ const TALL_CM := 194
 const THIN_GAMES := 8
 ## A year older than the bulk of the class.
 const OVER_AGE := 19.0
+## The numbers one to nine in words.
 const NUMBER_WORDS := ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 
 

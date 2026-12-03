@@ -14,8 +14,11 @@ extends RefCounted
 ##  - anything else: `open(from, key)`.
 ## Names read as taps by weight, never an underline. Look-up only; no effect on the game.
 
+## The start of a trait link's url, before the key.
 const SCHEME := "trait:"
+## The trait sheet's node name.
 const SHEET_NAME := "TraitInfo"
+## Each role in words, plural.
 const ROLE_WORDS := {"MID": "midfielders", "DEF": "defenders", "FWD": "forwards", "RUCK": "ruckmen"}
 
 
@@ -93,6 +96,7 @@ static func _dna_stat(stat: String, label: String) -> String:
 	return label
 
 
+## v as a whole number when it is one, else to one decimal place.
 static func _num(v) -> String:
 	var f := float(v)
 	return str(int(f)) if is_equal_approx(f, roundf(f)) else "%.1f" % f
@@ -168,10 +172,12 @@ static func markup(text: String, players := {}, lit := {}) -> String:
 	return out + _escape(text.substr(at))
 
 
+## True for a letter.
 static func _letter(ch: String) -> bool:
 	return ch.to_lower() != ch.to_upper()
 
 
+## t with its opening square brackets escaped for BBCode.
 static func _escape(t: String) -> String:
 	return t.replace("[", "[lb]")
 

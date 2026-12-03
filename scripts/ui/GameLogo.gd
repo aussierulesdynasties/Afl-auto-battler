@@ -9,6 +9,7 @@ class_name GameLogo
 
 ## True while the logo is the stand-in, false once the final art is in.
 const PLACEHOLDER := true
+## The logo's image.
 const TEXTURE := preload("res://assets/ui/aussie_rules_dynasties_logo_placeholder.png")
 ## The lettering's part of the file (1536 x 1024, mostly black ground), with
 ## a little room, so whatever sits under the logo sits under the words rather

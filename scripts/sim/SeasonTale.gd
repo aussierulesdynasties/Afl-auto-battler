@@ -25,6 +25,7 @@ extends RefCounted
 ##   won_first, lost_first, lost_last, win_run, lose_run
 ##                RUN or more wins or losses on end
 
+## The season tale lines file.
 const FILE := "res://data/tales/season.json"
 ## Fewer home-and-away games than this is too short a season to have a shape.
 const MIN_GAMES := 10

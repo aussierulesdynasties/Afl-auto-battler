@@ -14,16 +14,22 @@ extends RefCounted
 ## Every club lives by this: the cut reaches the match in MatchSim.fit, the same
 ## place morale does, and GameState ticks it for all clubs after each round.
 
+## Full familiarity.
 const FULL := 100.0
+## Where a new arrival starts.
 const ARRIVE := 50.0
+## The level everyone short of it is lifted to when the pre-season ends (round_one()).
 const ROUND_ONE := 70.0
 ## 70, 75 .. 95, then 100 from game 7. Reserves count half.
 const SENIOR_GAME := 5.0
+## The gain from a reserves game.
 const RESERVES_GAME := 2.5
 ## Form lost at 70, scaling in a straight line with the shortfall from 100
 ## (2% at 70 is 3.3% at 50 and one sixth of 2% at 95).
 const CLUB_CUT_AT_70 := 0.02
+## A draftee's form lost at 70.
 const DRAFTEE_CUT_AT_70 := 0.01
+## The shortfall from full at 70.
 const SHORT_AT_70 := FULL - ROUND_ONE
 ## New-club men in the selected side at which the team-wide cost starts: a flat
 ## step, not per extra man. First-gamers and draftees do not count.
@@ -39,6 +45,7 @@ const FADE_ROUNDS := 7
 const WORST_CUT := TEAM_CUT_AT_70 + CLUB_CUT_AT_70 * (FULL - ARRIVE) / SHORT_AT_70
 
 
+## His familiarity; full when no key is set.
 static func value(p: Dictionary) -> float:
 	return float(p.get("team_fam", FULL))
 
@@ -80,12 +87,14 @@ static func after_game(p: Dictionary, senior: bool) -> void:
 		p["team_fam"] = f
 
 
+## Removes his familiarity keys, making him full.
 static func clear(p: Dictionary) -> void:
 	p.erase("team_fam")
 	p.erase("team_fam_kind")
 	p.erase("team_fam_first")
 
 
+## Whether he arrived as a draftee (the smaller cut).
 static func is_draftee(p: Dictionary) -> bool:
 	return str(p.get("team_fam_kind", "")) == "draftee"
 

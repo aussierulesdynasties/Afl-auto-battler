@@ -32,14 +32,21 @@ extends RefCounted
 ##            "waiting" or "injured"
 const KINDS := ["injury", "project", "talk"]
 
+## Column of the year.
 const Y := 0
+## Column of when in the season.
 const AT := 1
+## Column of the kind.
 const K := 2
+## Column of the club.
 const CLUB := 3
+## Column of the detail.
 const D := 4
+## Column of the outcome.
 const OUT := 5
 
 
+## One fact as a stored row, in column order.
 static func row(y: int, at: String, k: String, club: String, d := "", out := "") -> Array:
 	return [y, at, k, club, d, out]
 
