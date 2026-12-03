@@ -13,6 +13,7 @@ related:
   - architecture/api-reference.md
   - architecture/data-model.md
   - architecture/file-tree.md
+  - domain/glossary.md
 ---
 # Features
 

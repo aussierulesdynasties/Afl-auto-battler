@@ -20,6 +20,7 @@ related:
   - architecture/api-reference.md
   - architecture/data-model.md
   - domain/features.md
+  - domain/glossary.md
 ---
 # Coach (Local Player) Model
 

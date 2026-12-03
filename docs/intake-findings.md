@@ -62,6 +62,7 @@ until triaged.
 | F-050 | DIRECTOR_BIBLE.md rules 5.2.22 and 5.2.24 describe a sacked card with no job offers and coach arcs behind a switch that is off; neither holds | Low | docs | open | intake:document-user-model |
 | F-051 | The Coaches.gd header lists coach status as club, free, away or out; CoachMarket also stores and reads "retired" | Low | sim | open | intake:document-features |
 | F-052 | A Youth-only challenge does not stop a new club you coach from signing out-of-contract players up to age 30 in its first season | Low | state | open | intake:document-features |
+| F-053 | The club page heads the match-day side "Best 22" while it lists 23 names and every other screen calls that side the Best 23 | Low | ui | open | intake:document-glossary |
 
 ## Open questions
 
@@ -589,6 +590,16 @@ until triaged.
 - **Recommendation:** Have the approaches skip, for a club under a challenge, any target `Challenge.block_reason` refuses, or state the exception in the challenge's text.
 - **Surfaced in:** [domain/features.md](domain/features.md)
 - **Tests:** none yet: a testing item adds one; evidence: `grep -n "Challenge\|block_reason" scripts/state/ExpansionBuild.gd` (no hits) and `grep -n "first_season(gs)" scripts/state/ExpansionBuild.gd`
+
+### F-053 The club page heads the match-day side "Best 22" while it lists 23 names and every other screen calls that side the Best 23
+- **Severity:** Low (ui). Row: Low, inconsistency in visible copy; stores nothing and reaches no other account; no adjustment
+- **Status:** open
+- **Location:** `scripts/ui/ClubPage.gd::_best22`, `scripts/ui/ClubPage.gd::LINES`
+- **What:** The club page builds a section headed "Best 22" ("Your best 22" for your own club) and fills it through `_best22` from `GameState.current_side` or `GameState.opponent_side`. Both return `_as_selection(ground, bench)`, and `ClubPage.LINES` lists every line including `BENCH` ("Interchange"). In the game's league the side is 18 on the ground plus `Ratings.INTERCHANGE` (5) on the bench, which `scripts/sim/Ratings.gd::select_22` calls "the match-day 23" and says its own name "predates the fifth interchange". Team selection and contracts call the same side the Best 23 ("Save as my Best 23", `scripts/state/GameState.gd::best23`, the `Contracts.WEIGH_LINE` "best-23 spot"), and `docs/DIRECTOR_BIBLE.md` ruling 60 records "now best 23 after 18+5". The owner doc `docs/VISUAL_STYLE_GUIDE.md` section 5.1 still lists "best 22" among the AFL nouns, and `tests/run_clublink_tests.gd` checks for the "Best 22" heading. In a Legacy season the bench follows the year's interchange (`Ratings.bench`), so a fixed number in the heading is wrong in some years whichever number it uses. Found by reading the code; not run.
+- **Impact:** The player sees one side under two names, 22 on the club page and 23 everywhere else, and a list of 23 under a heading that says 22.
+- **Recommendation:** Head the club page section "Best 23" (or a heading with no number), update the style guide's word list and the club-link test with it.
+- **Surfaced in:** [domain/glossary.md](domain/glossary.md)
+- **Tests:** none yet: a testing item adds one; evidence: `grep -n "Best 22" scripts/ui/ClubPage.gd` and `grep -n "INTERCHANGE" scripts/sim/Ratings.gd`
 
 ## Test coverage
 

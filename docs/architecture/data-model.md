@@ -21,6 +21,7 @@ related:
   - architecture/api-reference.md
   - domain/user-model.md
   - domain/features.md
+  - domain/glossary.md
 ---
 # Data Model
 
