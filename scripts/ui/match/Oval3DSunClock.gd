@@ -17,21 +17,31 @@ const KICKOFF := {"day": 13.75, "twilight": 16.583, "night": 19.5,
 ## Real minutes from the bounce to the start of each quarter (30-minute quarters, a six-minute
 ## break at quarter and three-quarter time, twenty at half time), and a quarter's real length.
 const QUARTER_STARTS := [0.0, 36.0, 86.0, 122.0]
+## A quarter's real length in minutes.
 const QUARTER_REAL := 30.0
 ## The season's calendar: the Opening Round on the first weekend of March, a round a week, and
 ## the finals through September.
 const SEASON_YEAR := 2026
+## The Opening Round's date, [month, day].
 const OPENING := [3, 7]
+## The date every final is drawn on, [month, day].
 const FINALS := [9, 12]
 
 static var _places := {}
 
+## The ground's latitude in degrees, south negative.
 var lat := 0.0          # degrees, south negative
+## The ground's longitude in degrees, east positive.
 var lon := 0.0          # degrees, east positive
+## The ground's clock offset from UTC in hours, daylight saving included.
 var utc := 10.0         # hours, daylight saving included
+## The match's month.
 var month := 6
+## The match's day of the month.
 var day := 1
+## The bounce, in local hours.
 var kickoff := 13.75    # local hours
+## The compass bearing of the ground's +x end.
 var axis := 90.0        # compass bearing of the ground's +x end (data/ground_places.json "axis")
 
 

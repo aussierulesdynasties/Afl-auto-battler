@@ -8,9 +8,13 @@ extends RefCounted
 ## ball by day, the yellow one at twilight and at night (VignetteKickoff). Each
 ## frame is CELL px square with the ball LENGTH px long in it.
 
+## The ball sheet: the red ball on row 0, the yellow one on row 1.
 const TEX := preload("res://assets/vignette/ball.png")
+## Frames in one whole turn of the ball.
 const FRAMES := 16
+## A frame's size in px, square.
 const CELL := 64.0
+## The ball's length in px within a frame; draw scales the frame by length / LENGTH.
 const LENGTH := 57.0
 ## Turns a second end over end in flight (a punt).
 const SPIN := 2.0

@@ -12,25 +12,40 @@ extends RefCounted
 ## kicked; in the break after a goal every trainer with a man of his in reach runs one out; after a goal each club's runner runs from the interchange to the man of his nearest the
 ## centre, and back as the ball is bounced. Looks only: the sim never sees them.
 
+## How far (m) outside the boundary line the trainers stand.
 const FENCE := 3.5            # m outside the boundary line the trainers stand
+## How far apart (m) the two clubs' trainers stand at one spot.
 const PAIR := 1.2             # m apart, the two clubs' trainers at one spot
+## A trainer's or runner's run, m/s.
 const RUN := 6.0              # m/s, a trainer's or runner's run
+## How far (m) from his man a crewman stops.
 const STOP := 1.1             # m from his man he stops at
+## The least distance (m) a drink's man is from the kicker.
 const CLEAR := 12.0           # m a drink's man is at least from the kicker
+## Beyond this distance (m) from the camera a standing crewman's idle holds still.
 const FAR := 70.0             # m from the camera beyond which a standing crewman's idle holds still
+## The farthest (m) from his place a man a trainer takes a drink to may be.
 const REACH := 35.0           # m from his place the farthest man a trainer takes a drink to
+## How far (m) either side of centre the clubs' interchange benches are.
 const BENCH_X := 9.0          # m either side of centre, the clubs' interchange benches
+## How far (m) outside the boundary the benches are.
 const BENCH_OUT := 4.0        # m outside the boundary
+## Below this speed (m/s) a crewman stands rather than jogs.
 const RUN_FROM := 1.4         # m/s: below it he stands
 
+## The 3D oval the crew are on.
 var oval: Oval3D
+## Every crewman: {node, anim, skel, role, side, home, job, k}; job is the token he is going to, or -1.
 var crew: Array = []          # {node, anim, skel, role, side, home: Vector2, job: int, k}
+## The match time last stepped; -1 before the first step.
 var _time := -1.0
+## True once a goal is signalled and until the centre bounce is near.
 var _runner_on := false       # a goal has been signalled and the centre bounce is not yet near
 ## Trainers out with a hurt man (Oval3DInjury): crew index k -> true. step leaves them alone.
 var _caring := {}
 
 
+## The crew's motion on p_oval.
 func _init(p_oval: Oval3D) -> void:
 	oval = p_oval
 
@@ -71,7 +86,9 @@ static func bench(side: int) -> Vector2:
 
 ## Trainers' shorts: black (2025 broadcasts, three clubs).
 const TRAINER_SHORTS := Color(0.04, 0.04, 0.045)
+## The print on the trainers' vests.
 const VEST_PRINT := preload("res://assets/oval3d/crew_vest_print.png")
+## Vests handed out so far for each club, so each is numbered 1 to 4 in turn.
 var _vests := [0, 0]
 ## The yellow squeeze bottles trainers hand out (2025 broadcasts).
 const BOTTLE := Color(1.0, 0.86, 0.12)
@@ -121,6 +138,8 @@ func build(scene: PackedScene, body: Array, clubs: Array) -> void:
 		k += 1
 
 
+## Adds a crewman of role for side at home: dressed and numbered, looked, a bottle in a trainer's hand, ringless,
+## facing the ground, with no job.
 func _add(scene: PackedScene, role: String, side: int, home: Vector2, body: ShaderMaterial, kit: Material,
 		vest: Material, k: int) -> void:
 	var c := oval._player(scene, body, [Color.WHITE])
@@ -231,12 +250,14 @@ func take_trainers(side: int, at: Vector2, n: int) -> Array:
 	return out
 
 
+## Hands trainers cs back to step once they are done with a hurt man.
 func release_trainers(cs: Array) -> void:
 	for c in cs:
 		_caring.erase(int((c as Dictionary)["k"]))
 		(c as Dictionary).erase("help_off")
 
 
+## The crewman with index k, or {}.
 func _by_k(k: int) -> Dictionary:
 	for c in crew:
 		if int(c["k"]) == k:
@@ -304,6 +325,7 @@ func carry(c: Dictionary, xf: Transform3D, clip: String, t: float, adv: float) -
 ## The plain walk a trainer walks a hurt man off at: the match crew's own walk (Oval3DCrew's
 ## crew_walk, an in-place loop at 1.36 m/s at rate 1).
 const WALK_CLIP := "crew_walk"
+## The crew walk's own speed at rate 1, m/s.
 const WALK_SPEED := 1.36
 
 
@@ -345,6 +367,9 @@ func _nearest_man(side: int, to: Vector2, away_from: Vector2, clear: float, take
 	return best
 
 
+## Moves crewman c for dt toward his man (stopping STOP short) or back to his place, facing his man, the
+## ground or, once home, the ball at bp. He jogs when moving faster than RUN_FROM, else stands. A standing
+## crewman at his place further than FAR from the camera is posed once and then left still.
 func _move(c: Dictionary, dt: float, bp: Vector2) -> void:
 	var n: Node3D = c["node"]
 	var ap: AnimationPlayer = c["anim"]

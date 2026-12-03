@@ -52,22 +52,39 @@ const GLOW_SIZE := 34.0
 ## redraws the screen and would paint over anything see-through drawn before it), like the club
 ## rings, and still hidden behind a stand or a roof in front of them.
 const GLOW_PRIORITY := Material.RENDER_PRIORITY_MAX
+## Note: the GLOW_SIZE line above GLOW_PRIORITY describes this and DOT_EVERY: "the roof-line
+## lights (m across, m apart)" (F-036).
 const DOT_SIZE := 1.6
+## The least gap between two roof-line lights (m).
 const DOT_EVERY := 3.0
 
+## The ground's slug (build).
 var slug := ""
+## Each bank's middle, in the oval's space.
 var banks: Array[Vector3] = []      # each bank's middle, in the oval's space
+## Each bank's spill light.
 var spots: Array[SpotLight3D] = []  # each bank's spill
+## Each bank's beam light.
 var beams: Array[DirectionalLight3D] = []  # each bank's beam
+## The light each bank puts on the middle of the ground.
 var _light: Array[float] = []       # the light each bank puts on the middle of the ground
+## A spill's energy for one unit of light on the middle.
 var _spill_k: Array[float] = []     # a spill's energy for one unit of light on the middle
+## A beam's energy for one unit.
 var _beam_k: Array[float] = []      # a beam's energy for one unit
+## The banks in the order they get a shadow, spread round.
 var _order: Array[int] = []         # the banks in the order they get a shadow, spread round
+## The glow round each bank's head.
 var _glows: Array[MeshInstance3D] = []
+## Every lamp face: [MeshInstance3D, surface, its lit material].
 var _lamps: Array = []              # [MeshInstance3D, surface, lit material] of every lamp face
+## The glows' material.
 var _glow_mat: ShaderMaterial
+## The roof-line lights, or null.
 var _roofline: MultiMeshInstance3D
+## How many towers throw the men's shadows (set_shadows), at most four.
 var _shadows := 4
+## How far the lights are up: 0 off, 1 a night game (set_level).
 var level := 0.0
 
 

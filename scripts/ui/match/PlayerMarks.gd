@@ -10,7 +10,9 @@ extends RefCounted
 ## Read only: built from the events already played and, for your own side, the
 ## legs the match has recorded. Nothing here reaches the sim.
 
+## The mark for a tired player.
 const TIRED := "tired"
+## The mark for a hurt player.
 const HURT := "hurt"
 
 
@@ -86,9 +88,11 @@ static func paint(ci: CanvasItem, p: Vector2, r: float, mark: String, aa: bool) 
 		ci.draw_rect(Rect2(g.position.x, g.end.y - gh * 0.3, gw, gh * 0.3), ink)
 
 
+## The badge's radius beside a disc of radius r: 0.65 of it, never under 6 px.
 static func badge_radius(r: float) -> float:
 	return maxf(6.0, r * 0.65)
 
 
+## The badge's centre beside a disc of radius r at p: up and to the right of it.
 static func badge_centre(p: Vector2, r: float) -> Vector2:
 	return p + Vector2(r * 0.95, -r * 0.95)

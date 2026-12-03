@@ -20,23 +20,34 @@ const GROUPS := [
 	["Discipline", [["frees_for", "Frees for"], ["frees_against", "Frees against"],
 			["clangers", "Clangers"]]],
 ]
+## A team group's width in px on a full screen.
 const GROUP_W := 300.0
+## The narrowest a team group may be when compact.
 const COMPACT_GROUP_W := 230.0
+## The widest a team group may be when compact.
 const COMPACT_GROUP_MAX_W := 270.0
 
+## The match result being shown.
 var _res: Dictionary
+## Your side (0 home, 1 away); your club's column comes first.
 var _me := 0
+## The tab open: "team" or "players".
 var _view := "team"
+## The scope picked: "all" or a quarter's number as a string.
 var _scope := "all"      # "all" or the quarter number as a string
+## True at a break, when the result is the match so far.
 var _live := false        # at a break: the match so far
 ## Opens on the player table (the break's "All player stats"), not the team's.
 var players_first := false
 ## Beside the score on a PC page: as many groups across as the width the page gives the
 ## team numbers (`room`), each the width of its words.
 var compact := false
+## The width in px the page gives the team numbers when compact.
 var room := 500.0
 
 
+## Shows result res for my_side; live marks a break. Opens on the players tab when players_first is set.
+## Builds now when on screen, else once it enters the tree. Gives itself.
 func setup(res: Dictionary, my_side: int, live := false) -> MatchStatsView:
 	_res = res
 	_me = my_side
@@ -52,15 +63,19 @@ func setup(res: Dictionary, my_side: int, live := false) -> MatchStatsView:
 	return self
 
 
+## Builds the view once it is on screen, when setup has given it a result.
 func _ready() -> void:
 	if not _res.is_empty():
 		_build()
 
 
+## Each quarter's numbers at its end, from the result's "quarter_teams".
 func _quarters() -> Array:
 	return _res.get("quarter_teams", [])
 
 
+## Rebuilds the view: the scope buttons (once two quarters exist), the Team and Player tabs, then the open
+## tab's numbers for the scope picked.
 func _build() -> void:
 	UiKit.clear(self)
 	# Scope: the match so far, or one quarter on its own. Offered once a
@@ -125,6 +140,7 @@ static func scoped(res: Dictionary, scope: String) -> Dictionary:
 	return out
 
 
+## now less was, number by number; a value that is not a number is kept from now.
 static func _minus(now: Dictionary, was: Dictionary) -> Dictionary:
 	var out := {}
 	for k in now:
@@ -136,6 +152,8 @@ static func _minus(now: Dictionary, was: Dictionary) -> Dictionary:
 	return out
 
 
+## The team groups as a grid, as many across as the width holds (compact: the room given). Each row has your
+## number, its label and theirs; the bigger number is bold.
 func _team(res: Dictionary) -> Control:
 	var codes := [str(res["home"]), str(res["away"])]
 	var t: Array = res["team"]
@@ -186,6 +204,7 @@ func _team(res: Dictionary) -> Control:
 	return grid
 
 
+## A centred label of width w.
 func _cell(text: String, w: int, col: Color, fs: int, bold := false) -> Label:
 	var l := UiKit.line(text, fs, col, bold)
 	l.custom_minimum_size = Vector2(w, 0)

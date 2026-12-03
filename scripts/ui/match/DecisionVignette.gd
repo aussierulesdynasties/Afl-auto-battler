@@ -13,6 +13,7 @@ extends StoppageVignette
 ## (the moment's player_id, defender_id, sub_id, the tagger, the match-up) and what the
 ## ground looks like, and changes nothing. What each choice does is MatchSim's.
 
+## The calls that have a scene here.
 const KINDS := ["tired", "duel", "hot", "momentum", "set_shot"]
 ## Seconds to the freeze, per kind.
 const END := {"tired": 3.2, "duel": 3.2, "hot": 3.0, "momentum": 3.0, "set_shot": 2.6}
@@ -42,23 +43,30 @@ const KICKER_BACK := 8.0
 ## and further up the ground, and the goals beyond them both: nearer, wider and taller from
 ## 15 metres than from 55.
 const SHOT_D := 16.0
+## The set shot camera's distance (m) to the side of the kicker's line (see SHOT_D).
 const SHOT_SIDE := 5.5
 ## The man on the mark jumps on the mark with his arms up, this often (seconds).
 const HOP := 1.7
 
+## Which call this scene stages (one of KINDS).
 var kind := ""
+## Seconds to the freeze for this kind.
 var _end := 3.0
+## This scene's spot on the ground and its camera's way, from STAGE (moved for the set shot and for room).
 var _stage: Dictionary = STAGE["tired"]
 ## The set shot's spot (set_spot) and the ground turned so the kicker looks up the scene at
 ## the goals.
 var spot := {}
 ## Which side of the goals the set shot is from, as the oval shows it: 1 the kicker's right.
 var lean := 1.0
+## The turn from oval metres to the scene's own ground.
 var _to_scene := Transform2D.IDENTITY
 ## Whether this scene leaves the big screen out (1) or shows it (0), decided once for the
 ## scene at this size (-1: not yet); see _screen_board.
 var _screen_off := -1
+## The size _screen_off was decided at.
 var _screen_off_size := Vector2.ZERO
+## The ball's box on screen this frame (empty when no ball is drawn).
 var _ball_box := Rect2()
 
 
@@ -82,6 +90,7 @@ static func stage_spot(p: Vector2) -> Vector2:
 	return here
 
 
+## True when call kind k has a scene here.
 static func has_scene(k: String) -> bool:
 	return k in KINDS
 
@@ -259,6 +268,8 @@ func _pick(sim: MatchSim, side: int, id: String, bench := false) -> Dictionary:
 	return {}
 
 
+## Adds player p to the scene as a token on side (mine: the coach's side), with his look, height, surname and
+## number; extra's keys are merged over it. Does nothing for an empty p.
 func _add(p: Dictionary, side: int, mine: bool, wet: bool, extra: Dictionary) -> void:
 	if p.is_empty():
 		return
@@ -273,6 +284,7 @@ func _style_rucks() -> void:
 	pass
 
 
+## The token playing role, or {} when there is none.
 func token_of(role: String) -> Dictionary:
 	for t in tokens:
 		if str(t.get("role", "")) == role:
@@ -283,11 +295,13 @@ func token_of(role: String) -> Dictionary:
 # ---------------------------------------------------------------------------
 # Time
 # ---------------------------------------------------------------------------
+## Skips to the freeze.
 func finish_now() -> void:
 	_t = _end
 	_freeze()
 
 
+## Runs the play-in to the freeze, then the time spent waiting on the call.
 func _process(delta: float) -> void:
 	if _frozen:
 		_after_freeze(delta)
@@ -299,6 +313,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## When this scene freezes: its kind's END.
 func _freeze_at() -> float:
 	return _end
 
@@ -312,11 +327,14 @@ func _idles() -> bool:
 # ---------------------------------------------------------------------------
 # Where everyone is and what he is doing
 # ---------------------------------------------------------------------------
+## Where token t stands now: eased from its start to its spot over its own delay and time (the tired star slows
+## as he goes).
 func _pos(t: Dictionary) -> Vector2:
 	var k := clampf((_t - float(t["delay"])) / float(t["dur"]), 0.0, 1.0)
 	return (t["from"] as Vector2).lerp(t["to"], _ease(k) if str(t["role"]) != "tired" else k * (2.0 - k) * 0.6 + k * 0.4)
 
 
+## True while token t is still on his way to his spot.
 func _moving(t: Dictionary) -> bool:
 	var k := (_t - float(t["delay"])) / float(t["dur"])
 	return k > 0.0 and k < 0.97 and (t["from"] as Vector2) != (t["to"] as Vector2)
@@ -343,6 +361,8 @@ func _lift(t: Dictionary) -> float:
 	return 0.0
 
 
+## The move, frame, mirror and facing token t is drawn with now, by his role in the call (extras and tokens with
+## no role here fall back to StoppageVignette's).
 func _frame(t: Dictionary, lift: float, at := Vector2.ZERO, back := false) -> Array:
 	if t.is_empty() or t.has("extra"):
 		return super(t, lift, at, back)
@@ -394,6 +414,7 @@ func _frame(t: Dictionary, lift: float, at := Vector2.ZERO, back := false) -> Ar
 	return super(t, lift, at, back)
 
 
+## What a standing man watches here: a point 30 m up the scene, not the ball.
 func _look_at(_t_: Dictionary) -> Vector2:
 	return Vector2(0.0, 30.0)
 
@@ -489,6 +510,8 @@ func _shot_good() -> bool:
 	return true
 
 
+## StoppageVignette's step across clear of the posts, then for the set shot the picture is centred again from
+## where the camera now stands.
 func _clear_posts() -> void:
 	super()
 	if kind == "set_shot":
@@ -582,6 +605,9 @@ func camera_spot() -> Vector2:
 # ---------------------------------------------------------------------------
 # Drawing
 # ---------------------------------------------------------------------------
+## Draws the scene: the ground and the light behind, every man far to near (the set shot's ball just before the
+## kicker, otherwise the ball after them all), the weather and light in front, then the freeze's dimming and
+## flash.
 func _draw() -> void:
 	_set_camera()
 	_draw_ground()
