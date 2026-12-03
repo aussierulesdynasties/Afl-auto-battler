@@ -7,8 +7,8 @@ Files: `.claude/hooks/rule_guard.py` (the checks), `.claude/hooks/test_rule_guar
 by CI's lint job through `tools/lint/test_lint.py`), `.claude/settings.json` (repo sessions),
 `.claude/hooks/cloud_user_settings.json` (project threads, see "Where the hooks run").
 The older PR hooks are in `.claude/hooks/pr_guard.py` (tests: `test_pr_guard.py`); since 1 Dec
-it no longer reads `git merge-tree` as a merge of main. Its cancel guard refuses cancelling any
-workflow's push run on main, not only Tests runs. Its start hook (Godot, gdlint and the
+it no longer reads `git merge-tree` as a merge of main. Its guard on cancelling runs on main was
+removed on 4 Dec (director: "remove the rule"). Its start hook (Godot, gdlint and the
 `tools/hooks` pre-push hook) runs only in cloud sessions (`CLAUDE_CODE_REMOTE=true`).
 
 ## What a hook can and cannot do

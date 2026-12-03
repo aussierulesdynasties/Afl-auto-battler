@@ -33,8 +33,8 @@ The rules at the top of CLAUDE.md are the source. In short: merge every green PR
 PR cap, no batching, no balance re-runs unless he asks; a PR that changes a look waits for his
 approval); fix a red PR at once yourself, even another session's; never push a commit you expect to
 fail; close obsolete PRs yourself with a comment; no claim without before-and-after evidence from real
-runs; check the diff after merging main in; find CI problems yourself and force-cancel stuck PR runs
-without asking (never a run on main); plain, short messages with no jargon and no personal comments;
+runs; check the diff after merging main in; find CI problems yourself and force-cancel stuck runs
+without asking (main runs too, since 4 Dec); plain, short messages with no jargon and no personal comments;
 nothing may depend on one Claude account.
 
 Also from him, not in CLAUDE.md:
@@ -63,7 +63,7 @@ Also from him, not in CLAUDE.md:
 | **Force-push block on main** | Main's ruleset has three rules: requires the "test" check, blocks deletion, blocks force pushes. Only admins can bypass. | GitHub repo settings > Rules |
 | **Merge queue removed** | The merge-queue ruleset was removed, and #2201 stripped its leftovers from `tests.yml`. Only the "test" check is required, and "branch must be up to date" is off. | |
 | **Branch cleanup** | Branches from closed, unmerged PRs are deleted, each saved first as an `archive/<name>` tag. | `repo_hygiene.yml` |
-| **PR cap bot deleted** | On Baggins's order ("delete the bot"), #2236 removed `pr_cap.yml`. It also added hook guards that refuse cancelling a main run and merging a workflow change with no green run. | `.claude/hooks/pr_guard.py` |
+| **PR cap bot deleted** | On Baggins's order ("delete the bot"), #2236 removed `pr_cap.yml`. It also added a hook guard that refuses merging a workflow change with no green run (its guard on cancelling main runs was removed 4 Dec). | `.claude/hooks/pr_guard.py` |
 | **Flaky seed fix** | Tests were "seeded" but the first career of each run took a clock seed, so match_story and dataset failed at random (161 failure events in two weeks). #2197 fixed it: three runs started 4 s apart now give identical logs. | Section 4 |
 | **Test split and shard re-plan** | career_ui split into two suites (`career_ui`, `career_ui_2`), shards re-planned from fresh timings. The run log lists "Suites off their timing". | `tools/ci_shards.txt`, `tools/ci_suite_timings.json` |
 | **Godot import cache** | #2196 caches the `.godot` import between runs. Compile check 12-14 min down to 75 s; each shard 15-28 min down to 6.5-14 min. | `.github/actions/godot-import-cache`, `tools/ci_import_cache.py` |
