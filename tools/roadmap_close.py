@@ -15,6 +15,12 @@ change; the BOM, line endings and every other byte stay as they were. Stdlib onl
     python3 tools/roadmap_close.py --body-file body.txt [--todo docs/TODO.md] [--dry-run]
         [--pr N --title "PR title"] [--log docs/TODO_MERGED.md]
     python3 tools/roadmap_close.py --check --body-file body.txt [--todo docs/TODO.md]
+        [--base-todo base/TODO.md] [--roadmap-label]
+--check also keeps the list from going stale (director 2026-12-04: "we just have to make sure
+the todo.md never goes stale"): a "Part of row N" PR either changes row N's text (its
+--base-todo line differs) or says "Row N still accurate" on a line of its own; a "Closes row N"
+PR leaves N out of the "Order of work" list at the top. Both judge only this PR's body and
+files, so a stale line already on main never turns another PR red.
 Prints the changed ids (comma-separated) on stdout; warnings go to stderr.
 """
 import argparse
@@ -25,6 +31,8 @@ import sys
 CLOSES = re.compile(r"(?im)^[\s>*-]*closes?\s+rows?\s+(.+?)\s*$")
 PART = re.compile(r"(?im)^[\s>*-]*part\s+of\s+rows?\s+(.+?)\s*$")
 NO_ROW = re.compile(r"(?im)^[\s>*-]*no\s+row:\s*\S")
+STILL = re.compile(r"(?im)^[\s>*-]*rows?\s+(.+?)\s+(?:is\s+|are\s+)?still\s+accurate\b.*$")
+ORDER_HEAD = re.compile(r"^##\s+Order of work\b")
 # A row id has a digit (54, T5.Q24, 6.44), so header cells like "Id" never match.
 ID = re.compile(r"(?=[A-Za-z0-9._-]*\d)[A-Za-z0-9][A-Za-z0-9._-]*")
 SEP = re.compile(r"\s*(?:,|\band\b|&)\s*|\s+")
@@ -117,11 +125,35 @@ def note_log(log, ids, pr, title):
     return log, noted
 
 
-def check(body, text):
-    """None when the PR body names its place in the list, else the error to show."""
-    named = resolve(text, parse_ids(body)) + resolve(text, parse_ids(body, PART))
+def row_line(text, rid):
+    """The table line whose first cell is rid, or None."""
+    for line in (text or "").splitlines():
+        if first_cell(line) == rid:
+            return line.rstrip("\r")
+    return None
+
+
+def order_names(text):
+    """Every id-like word in the "## Order of work" section (up to the next "## " heading)."""
+    words, inside = set(), False
+    for line in (text or "").splitlines():
+        if line.startswith("## "):
+            inside = bool(ORDER_HEAD.match(line))
+            continue
+        if inside:
+            words |= {w.rstrip(".") for w in re.split(r"[^A-Za-z0-9._-]+", line) if w}
+    return words
+
+
+def check(body, text, base=None, roadmap=False):
+    """None when the PR body names its place in the list and leaves no stale line, else the
+    error to show. base is the list before this PR (None skips the row-edit test); roadmap
+    is true for a PR labelled "roadmap", which edits the list itself and may name no row."""
+    closes = resolve(text, parse_ids(body))
+    parts = resolve(text, parse_ids(body, PART))
+    named = closes + parts
     if not named:
-        if NO_ROW.search(body or ""):
+        if NO_ROW.search(body or "") or roadmap:
             return None
         return ("The PR body names no docs/TODO.md row. Add a line of its own: 'Closes row N' "
                 "(finished), 'Part of row N' (progress: the row notes the merge) or "
@@ -131,6 +163,20 @@ def check(body, text):
     if missing:
         return (f"No docs/TODO.md or TODO_RULINGS.md row has the id {', '.join(missing)}. "
                 "Name an existing row, or write 'No row: <why>'.")
+    still = set(resolve(text, parse_ids(body, STILL)))
+    stale = [i for i in parts if i not in closes and i not in still
+             and (base is None or row_line(base, i) == row_line(text, i))]
+    if stale:
+        ids = ", ".join(stale)
+        return (f"Part of row {ids}: keep the row true (director 2026-12-04: docs/TODO.md never goes stale). "
+                "If this PR changes what the row says is left, edit the row in this PR (label 'roadmap'); "
+                f"if it does not, add a line of its own: 'Row {ids} still accurate'. Then re-run the failed jobs.")
+    order = order_names(text)
+    listed = [c for c in closes if any(part in order for part in c.split(", "))]
+    if listed:
+        ids = ", ".join(listed)
+        return (f"Closes row {ids}: the 'Order of work' list at the top of docs/TODO.md still names {ids}. "
+                "Take it out or name what follows, in this PR (label 'roadmap'), then re-run the failed jobs.")
     return None
 
 
@@ -143,6 +189,10 @@ def main(argv=None):
                     help="the merge log for 'Part of row N' (default TODO_MERGED.md beside the first --todo)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--check", action="store_true", help="fail when the body names no row")
+    ap.add_argument("--base-todo", action="append", default=[],
+                    help="--check: the list before this PR (repeat to match --todo); a missing file reads empty")
+    ap.add_argument("--roadmap-label", action="store_true",
+                    help="--check: the PR is labelled roadmap, so it may name no row")
     ap.add_argument("--pr", default="")
     ap.add_argument("--title", default="")
     a = ap.parse_args(argv)
@@ -150,7 +200,11 @@ def main(argv=None):
     paths = [pathlib.Path(t) for t in (a.todo or ["docs/TODO.md"])]
     texts = [p.read_bytes().decode("utf-8") for p in paths]  # keeps a leading BOM as U+FEFF
     if a.check:
-        err = check(body, "\n".join(texts))
+        base = None
+        if a.base_todo:
+            base = "\n".join(pathlib.Path(b).read_bytes().decode("utf-8") if pathlib.Path(b).exists() else ""
+                             for b in a.base_todo)
+        err = check(body, "\n".join(texts), base, a.roadmap_label)
         if err:
             print(err, file=sys.stderr)
             return 1
