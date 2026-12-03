@@ -10,6 +10,7 @@ sources:
   - tools/list_suites.sh
 related:
   - architecture/data-model.md
+  - architecture/external-integrations.md
 ---
 # File Tree
 

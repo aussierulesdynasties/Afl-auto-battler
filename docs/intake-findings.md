@@ -55,6 +55,8 @@ until triaged.
 | F-043 | icon.svg.import has no icon.svg, and DESIGN.md section 6 still lists icon.svg in a layout that covers a small part of the tree | Low | docs | open | intake:document-file-tree |
 | F-044 | LegacyRollover marks a foundation rookie with rookie_list true; the rookie list rules and two readers expect "A" or "B" | Low | state | open | intake:document-data-model |
 | F-045 | GameState.training_report's comment says it is saved only when set; _save_state always writes it | Low | state | open | intake:document-data-model |
+| F-046 | Eight workflows fall back to the admin MERGE_TOKEN for the asset fetch, which only needs to read one private repo | Low | ci | open | intake:document-integrations |
+| F-047 | Three workflows install PyPI packages with no versions pinned | Low | ci | open | intake:document-integrations |
 
 ## Open questions
 
@@ -512,6 +514,26 @@ until triaged.
 - **Recommendation:** Reword the comment to "Saved" or move the write behind an emptiness check like its neighbours.
 - **Surfaced in:** [architecture/data-model.md](architecture/data-model.md)
 - **Tests:** none: comment drift; evidence: `grep -n "training_report" scripts/state/GameState.gd`
+
+### F-046 Eight workflows fall back to the admin MERGE_TOKEN for the asset fetch, which only needs to read one private repo
+- **Severity:** Low (ci). Row: Low, hardening gap with no exploit path shown; no adjustment
+- **Status:** open
+- **Location:** `.github/actions/epic-assets/action.yml`, the `token:` input in `.github/workflows/capture.yml`, `fault-scan.yml`, `ground-shots.yml`, `nightly.yml`, `run_on_github.yml`, `tests.yml`, `ui-review.yml` and `web.yml`
+- **What:** Each workflow passes `secrets.EPIC_ASSETS_TOKEN || secrets.MERGE_TOKEN` to the Epic assets action, which hands it to `tools/epic_assets.sh` and `tools/ground_assets.sh` as `EPIC_ASSETS_TOKEN`. The fetch only reads the private asset repo. `MERGE_TOKEN` is described in `docs_fast_merge.yml` as an admin's token, used there to merge past the main ruleset. When `EPIC_ASSETS_TOKEN` is unset, an admin credential reaches every job that fetches assets, pull request jobs from this repo included. Anyone who can push a branch here can already reach repo secrets through a workflow, so no new path is shown. Reproduction: restricted file.
+- **Impact:** A leak from any of those jobs would expose an admin token instead of a read-only one.
+- **Recommendation:** Set `EPIC_ASSETS_TOKEN` to a fine-grained token that can only read the asset repo, and drop the `|| secrets.MERGE_TOKEN` fallback.
+- **Surfaced in:** [architecture/external-integrations.md](architecture/external-integrations.md)
+- **Tests:** none: a CI credential setting, nothing to run; evidence: `grep -n "EPIC_ASSETS_TOKEN || secrets.MERGE_TOKEN" .github/workflows/*.yml`
+
+### F-047 Three workflows install PyPI packages with no versions pinned
+- **Severity:** Low (ci). Row: Low, hardening gap with no exploit path shown; no adjustment
+- **Status:** open
+- **Location:** `.github/workflows/fault-scan.yml`, `.github/workflows/ground-shots.yml`, `.github/workflows/ui-review.yml` (their `pip install` steps)
+- **What:** `fault-scan.yml` installs numpy, scipy, trimesh, embreex, shapely, pillow and pytesseract; `ground-shots.yml` installs pillow and numpy; `ui-review.yml` installs pillow. None gives a version, so each run takes whatever PyPI serves that day. The lint job pins its one package (`tools/lint/requirements.txt`: `gdtoolkit==4.5.0`).
+- **Impact:** A new release can change or break these jobs between two runs of the same commit, and a bad release would run in CI unreviewed.
+- **Recommendation:** Pin the versions in a requirements file per job, as `tools/lint/requirements.txt` does.
+- **Surfaced in:** [architecture/external-integrations.md](architecture/external-integrations.md)
+- **Tests:** none: a build setting, nothing to run; evidence: `grep -n "pip install" .github/workflows/*.yml`
 
 ## Test coverage
 

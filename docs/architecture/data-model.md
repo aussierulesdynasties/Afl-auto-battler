@@ -17,6 +17,7 @@ sources:
   - scripts/sim/Career.gd
 related:
   - architecture/file-tree.md
+  - architecture/external-integrations.md
 ---
 # Data Model
 
