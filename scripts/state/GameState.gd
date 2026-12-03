@@ -10253,7 +10253,7 @@ func release_player(player_id: String) -> Dictionary:
 	var p := list_player(player_id)
 	if p.is_empty() or not offseason_open():
 		return {"ok": false, "reason": "Players can only be released in the off-season."}
-	if my_list.size() - 1 + _draft_takes_ahead() < Contracts.min_list():
+	if my_list.size() - 1 + _draft_takes_ahead() + _draft_ties_ahead() < Contracts.min_list():
 		return {"ok": false, "reason": "Your list cannot go below %d." % Contracts.min_list()}
 	if ListStings.release_held(p, season_year + 1):
 		return {"ok": false, "reason": ListCosts.HELD_REASON % GameDB.player_display_name(p)}
@@ -12979,6 +12979,15 @@ func _draft_takes_ahead() -> int:
 	return mini(DRAFT_MIN_TAKE, (draft_list_spots()["picks"] as Array).size())
 
 
+## The tied (father-son, academy) prospects who join your list before this
+## off-season's National Draft: the same count the gate reads
+## (draft_list_spots "ties"), so a delisting the gate asks for is never refused
+## for a list those prospects still fill (row 221, director's playtest
+## 2026-12-04). None once the draft is under way: they are on the list then.
+func _draft_ties_ahead() -> int:
+	return int(draft_list_spots()["ties"])
+
+
 ## The fewest players a club takes at the National Draft: three, or every pick
 ## it holds when it holds fewer (director, 2026-11-12, "Must make room").
 const DRAFT_MIN_TAKE := 3
@@ -13001,6 +13010,12 @@ func draft_room_line() -> String:
 	var n := draft_room_short()
 	if n <= 0:
 		return ""
+	var held := (draft_list_spots()["picks"] as Array).size()
+	if held < DRAFT_MIN_TAKE:
+		# Fewer than three picks: every one is used, so the line names them
+		# (row 221: "at least three players" read wrong to a club holding two).
+		return "Clubs must use every pick when they hold fewer than three, and you hold %s. Delist %s to make room, or trade a pick." % [
+				"one pick" if held == 1 else "%s picks" % _count_word(held), _count_word(n)]
 	return "Clubs must take at least three players. Delist %s to make room, or trade the picks." % _count_word(n)
 
 
