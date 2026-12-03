@@ -520,7 +520,7 @@ func _op_002(col: String, row: String) -> void:
 
 
 ## OP-003, the main scene opens at launch with the career on disk: Continue is offered.
-func _op_003(col: String, row: String) -> void:
+func _op_003(_col: String, row: String) -> void:
 	_reset()
 	_router.stack = []
 	change_scene_to_file("res://scenes/Main.tscn")
@@ -682,7 +682,7 @@ func _op_019(col: String, row: String) -> void:
 
 ## OP-020, Report a problem. A headless display has no clipboard to read back,
 ## so the row checks the note copy() hands to it.
-func _op_020(col: String, row: String) -> void:
+func _op_020(_col: String, row: String) -> void:
 	var report: GDScript = load("res://scripts/core/ProblemReport.gd")
 	var text: String = report.copy("hub")
 	_check(text.contains("Seed: %d" % int(_state.career_seed)) and text.contains("Screen: hub"),
@@ -695,7 +695,7 @@ func _op_022(_col: String, _row: String) -> void:
 
 
 ## OP-023, open a screen by key: the screen opens and a dirty career is saved on the way.
-func _op_023(col: String, row: String) -> void:
+func _op_023(_col: String, row: String) -> void:
 	_state.autosave_enabled = true
 	_state.board["access_matrix_mark"] = row
 	_state.mark_dirty()
@@ -710,7 +710,7 @@ func _op_023(col: String, row: String) -> void:
 
 
 ## OP-024, Alt+Enter on a desktop: fullscreen flips in the settings file.
-func _op_024(col: String, row: String) -> void:
+func _op_024(_col: String, row: String) -> void:
 	var before: bool = _state.fullscreen()
 	var k := InputEventKey.new()
 	k.keycode = KEY_ENTER
@@ -727,7 +727,7 @@ func _op_024(col: String, row: String) -> void:
 
 
 ## OP-025, the window is resized: the screen's units are worked out again.
-func _op_025(col: String, row: String) -> void:
+func _op_025(_col: String, row: String) -> void:
 	root.size = Vector2i(700, 1000)
 	await _settle()
 	var wide: Vector2i = root.content_scale_size
