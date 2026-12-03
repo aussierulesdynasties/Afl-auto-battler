@@ -366,6 +366,11 @@ jobs:
         with:
           token: ${{ secrets.EPIC_ASSETS_TOKEN || secrets.MERGE_TOKEN }}
 
+      # Director, 2026-12-03: "Yes, add the check". The MCG's seats and 46 backdrop models failed to load
+      # in a cleaned checkout because the pictures their import writes were never pinned (docs/GROUND_ASSETS.md).
+      - name: Ground models' pictures are pinned
+        run: python3 -I tools/check_ground_pictures.py
+
       - name: Cache Godot
         id: godot-cache
         # GitHub's runners only: the cache stores ~/godot relative to the workspace, which puts it
