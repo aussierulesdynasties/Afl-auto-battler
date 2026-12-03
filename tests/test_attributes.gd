@@ -21,6 +21,7 @@ func run() -> void:
 	_t("_test_play_style_keys")
 	_t("_test_screens_use_the_list")
 	_t("_test_label")
+	_t("_test_mq_trial_greeting")
 	print(Ran.line("Attributes", self))
 
 
@@ -145,3 +146,11 @@ func _test_label() -> void:
 				"the stat guide names %s as the card does" % k)
 	_check(ATTRIBUTES.label("not_an_attribute") == "not_an_attribute",
 			"an unknown key reads as itself")
+
+
+## Merge-queue trial only (branch mq-trial): passes alone, fails once trial X lands.
+func _test_mq_trial_greeting() -> void:
+	_check(
+		preload("res://tests/mq_trial.gd").greeting() == "hi",
+		"mq trial: greeting() still says hi"
+	)
