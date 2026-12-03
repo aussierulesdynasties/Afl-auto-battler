@@ -3,6 +3,11 @@ backpedal and side-step, so a man moving slowly is not a slow-motion jog).
 
   python3.11 (bpy 5.0.1) retarget_bvh.py -- OUT.blend NAME=SOURCE.bvh:START:FRAMES[:mirror] ...
 
+SOURCE may also be an FBX (30 fps, Mixamo-style bone names, "mixamorig:" or bare): MoCap Online's
+Mobility 27B Pro, for the sprint and the walk, back gaits, run loop and stand (footlock.py lists the
+runs). Its licence allows the motion in a game but not the raw files: the FBX stays out of every
+repo, and the baked clips are private too (tools/epic_assets.sh).
+
 Source: 100STYLE (Ian Mason, Daniel Holden, Taku Komura: https://www.ianxmason.com/100style/),
 Creative Commons Attribution 4.0 ("For creative or commercial work please credit ... 'The
 100STYLE Dataset - Ian Mason'"). The BVH files never go in the repo; only the motion baked onto
@@ -23,6 +28,9 @@ Then the cycle is made a loop:
 - stood on the turf once for the whole cycle (the body's lowest point, the median over the
   cycle, at 0), never frame by frame, so the hips keep their real rise and fall.
 :mirror swaps left and right (a side-step the other way).
+:avg takes his facing as the mean over the cycle (a take that is one whole closed loop).
+:joints reads each bone's way from its joint to the next (a rig whose bone tails do not run along
+the limb, as the Mobility pack's).
 Printed per clip: frames, the pace it covers at rate 1, the loop's closing error before and after.
 """
 import math, os, sys
@@ -31,7 +39,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RIG_GLB = os.path.join(HERE, "..", "..", "..", "assets", "oval3d", "player_mh.glb")
-FPS = 30
+FPS = int(os.environ.get("GAIT_FPS", "30"))   # keys a second; 60 for a fast clip (fewer slips between keys)
 SRC_FPS = 60
 UPRIGHT = {"neck_01", "head"}   # level, not the capture's (the neck half the chest's lean)
 
@@ -41,6 +49,15 @@ for s, t in (("Left", "l"), ("Right", "r")):
     MAP.update({s + "Collar": "clavicle_" + t, s + "Shoulder": "upperarm_" + t, s + "Elbow": "lowerarm_" + t,
                 s + "Wrist": "hand_" + t, s + "Hip": "thigh_" + t, s + "Knee": "calf_" + t,
                 s + "Ankle": "foot_" + t, s + "Toe": "ball_" + t})
+
+
+# A Mixamo FBX (mixamorig names) read as the same skeleton: renamed to these, clavicles first so
+# "LeftShoulder" is free for the upper arm.
+MIXAMO = [("Spine", "Chest"), ("Spine1", "Chest3"), ("Spine2", "Chest4")]
+for _s in ("Left", "Right"):
+    MIXAMO = [(_s + "Shoulder", _s + "Collar")] + MIXAMO + [
+        (_s + "Arm", _s + "Shoulder"), (_s + "ForeArm", _s + "Elbow"), (_s + "Hand", _s + "Wrist"),
+        (_s + "UpLeg", _s + "Hip"), (_s + "Leg", _s + "Knee"), (_s + "Foot", _s + "Ankle"), (_s + "ToeBase", _s + "Toe")]
 
 
 def other(n):
@@ -80,12 +97,30 @@ def main():
     for name, spec in jobs:
         parts = spec.split(":")
         path, start, length = parts[0], int(parts[1]), int(parts[2])
-        mirror = len(parts) > 3 and parts[3] == "mirror"
+        opts = parts[3:]
+        mirror = "mirror" in opts
+        # :avg, a take that is one whole closed loop (the Mobility pack's): his facing is the
+        # mean over the cycle, as the hips swing either side of it with each stride.
+        avg = "avg" in opts
+        joints = "joints" in opts
         before = set(bpy.data.objects)
-        sc.render.fps = SRC_FPS
-        bpy.ops.import_anim.bvh(filepath=path, global_scale=0.01, frame_start=1, use_fps_scale=False,
-                                update_scene_fps=False, rotate_mode="NATIVE", axis_forward="-Z", axis_up="Y")
-        src = next(o for o in bpy.data.objects if o not in before and o.type == "ARMATURE")
+        if path.lower().endswith(".fbx"):
+            src_fps = 30   # Mixamo, downloaded at 30 frames a second
+            sc.render.fps = src_fps
+            bpy.ops.import_scene.fbx(filepath=path)
+            src = next(o for o in bpy.data.objects if o not in before and o.type == "ARMATURE")
+            for b in src.data.bones:
+                b.name = b.name.split(":")[-1]
+            for a, b in MIXAMO:
+                if a in src.data.bones:
+                    src.data.bones[a].name = b
+            src.animation_data.action.use_fake_user = True
+        else:
+            src_fps = SRC_FPS
+            sc.render.fps = src_fps
+            bpy.ops.import_anim.bvh(filepath=path, global_scale=0.01, frame_start=1, use_fps_scale=False,
+                                    update_scene_fps=False, rotate_mode="NATIVE", axis_forward="-Z", axis_up="Y")
+            src = next(o for o in bpy.data.objects if o not in before and o.type == "ARMATURE")
         sb = {b.name: b for b in src.data.bones}
         sp = {p.name: p for p in src.pose.bones}
         f0 = start + 1   # BVH frame k is Blender frame k + 1
@@ -104,6 +139,13 @@ def main():
             return src.matrix_world @ sp["Hips"].head
 
         fa, fb = facing(f0), facing(f1)
+        if avg:
+            ref, fa = fa, Vector((0.0, 0.0, 0.0))
+            for k in range(length):
+                v = facing(f0 + k)
+                fa += v if v.dot(ref) > 0.0 else -v   # the toe can point back mid-stride
+            fa = flat(fa)
+            fb = fa
         yaw0 = math.atan2(fa.y, fa.x)
         dyaw = math.atan2(fa.x * fb.y - fa.y * fb.x, fa.dot(fb))
         h0, h1 = hips_at(f0), hips_at(f1)
@@ -111,9 +153,9 @@ def main():
         S_dir = {k: (src.matrix_world.to_3x3() @ (b.tail_local - b.head_local)).normalized() for k, b in sb.items()}
         # Rest alignment is taken with both rigs facing forward: their rest faces the take's
         # start facing turned onto ours (G0), so R maps their rest bone onto ours.
-        n_out = max(2, round(length * FPS / SRC_FPS))
+        n_out = max(2, round(length * FPS / src_fps))
         # Their standing hip height: the rest legs (hip to ankle) plus the ankle height in the take.
-        leg_s = (sb["LeftHip"].head_local - sb["LeftAnkle"].head_local).length
+        leg_s = (src.matrix_world.to_3x3() @ (sb["LeftHip"].head_local - sb["LeftAnkle"].head_local)).length
         leg_t = (tb["thigh_l"].head_local - tb["foot_l"].head_local).length
         scale = leg_t / leg_s
         act = bpy.data.actions.new(name)
@@ -124,9 +166,28 @@ def main():
         # Their rest pose faces +? : read it from their rest feet.
         rest_fwd = flat(src.matrix_world.to_3x3() @ (sb["LeftToe"].head_local - sb["LeftAnkle"].head_local))
         Grest = rest_fwd.rotation_difference(t_fwd).to_matrix()
+        if joints:
+            # :joints, a rig whose bones' tails do not run along the limb (the Mobility pack's
+            # MotusMan: every tail points along the bone's own Y, so a thigh's runs forward, not
+            # to the knee). Each bone's way is read from its joint to the next mapped joint (the
+            # spine's, not a leg's or collar's, where it branches); an end bone (toe, hand, head)
+            # keeps its parent's alignment, so it sits on the bone before it as ours does at rest.
+            for k, b in sb.items():
+                if k not in MAP:
+                    continue
+                kids = [c for c in b.children if c.name in MAP]
+                kids.sort(key=lambda c: ("Left" in c.name) or ("Right" in c.name))
+                if kids:
+                    S_dir[k] = (src.matrix_world.to_3x3() @ (kids[0].head_local - b.head_local)).normalized()
+                else:
+                    S_dir[k] = None
         R_inv = {}
-        for s, t in MAP.items():
+        for s, t in sorted(MAP.items(), key=lambda st: len(sb[st[0]].parent_recursive) if st[0] in sb else 0):
             if s in sb and t in tb:
+                s_use = other(s) if mirror else s
+                if S_dir[s_use] is None:
+                    R_inv[t] = R_inv[MAP[sb[s].parent.name]]
+                    continue
                 d = Grest @ S_dir[s]
                 if mirror:
                     d = MX @ Grest @ S_dir[other(s)]
@@ -197,6 +258,12 @@ def main():
                     dq.negate()   # the short way round
                 Ls[t] = (loc + (first[t][0] - last[t][0]) * u, rot @ Quaternion().slerp(dq, u))
         # Key every frame but the last (it is the first again: the loop plays LOOP_LINEAR).
+        # Each bone's quaternion kept on one side (q and -q are the same turn), so no key reads as
+        # a near 360 degree swing to whatever blends between them.
+        for i in range(1, len(frames_L)):
+            for t, (loc, rot) in frames_L[i].items():
+                if rot.dot(frames_L[i - 1][t][1]) < 0.0:
+                    frames_L[i][t] = (loc, -rot)
         for i, Ls in enumerate(frames_L[:-1]):
             for t, (loc, rot) in Ls.items():
                 pb = rig.pose.bones[t]
@@ -234,7 +301,7 @@ def main():
             pel.location = pel.location + local_dir
             pel.keyframe_insert("location", frame=i + 1)
         travel = (h1 - h0)
-        pace = Vector((travel.x, travel.y, 0)).length * scale / (length / SRC_FPS)
+        pace = Vector((travel.x, travel.y, 0)).length * scale / (length / src_fps)
         # Which way the cycle carries him, in his own frame (he faces -Y; his right is -X).
         g0 = Quaternion((0, 0, 1), math.atan2(t_fwd.y, t_fwd.x)).to_matrix() @ Quaternion((0, 0, 1), -yaw0).to_matrix()
         tv = g0 @ Vector((travel.x, travel.y, 0.0))

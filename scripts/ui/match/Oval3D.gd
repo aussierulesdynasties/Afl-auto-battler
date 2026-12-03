@@ -24,6 +24,19 @@ static var loops_glb := LOOPS_GLB
 ## tools/oval3d/gaits/retarget_bvh.py; Oval3DAnim picks one by pace and by which way he moves
 ## against the ball (Oval3DAnim.GAITS).
 const GAITS_GLB := "res://assets/oval3d/gait_clips.glb"
+## The run loop, the stand and the forward and backward gaits from MoCap Online's Mobility 27B Pro
+## (director 2026-12-03: Jog_F, Stand_Relaxed_Idle, Walk_F, Walk_B, Jog_B), retargeted onto the same
+## rig by tools/oval3d/gaits/retarget_bvh.py and foot-locked by footlock.py (director 2026-12-04).
+## Read after LOOPS_GLB and GAITS_GLB, so these clips take the place of theirs; the side gaits and
+## carry stay. The licence lets the motion ship inside the game but not as raw files, so the file is
+## private (docs/EPIC_ASSETS.md); without it the older clips play.
+const MOBILITY_GLB := "res://assets/oval3d/mobility_clips.glb"
+const MOBILITY := ["jog", "idle", "walk", "backstep", "backpedal"]
+## The sprint on the same rig: MoCap Online Mobility 27B Pro's Run_F_Loop (director 2026-12-03), retargeted
+## by retarget_bvh.py and foot-locked by footlock.py. The licence allows it in a game but not shared as
+## raw files, so it is private (tools/epic_assets.sh); without
+## it a man at speed runs the run loop alone (Oval3DAnim.FAST).
+const SPRINT_GLB := "res://assets/oval3d/sprint_clips.glb"
 ## m/s the old body's jog loop was taken to cover at rate 1; the rate now scales from the pace
 ## measured off each body's own loop (Oval3DAnim.loop_speed), this only when it cannot be read.
 const LOOP_SPEED := 5.83
@@ -3048,7 +3061,7 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	if _loops.has(key):
 		return _loops[key]
 	var out := {}
-	for file in [[loops_glb, ["jog", "carry", "idle"]], [GAITS_GLB, Oval3DAnim.GAITS]]:
+	for file in [[loops_glb, ["jog", "carry", "idle"]], [GAITS_GLB, Oval3DAnim.GAITS], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]]]:
 		_read_loops(str(file[0]), file[1], key, out)
 	_loops[key] = out
 	return out

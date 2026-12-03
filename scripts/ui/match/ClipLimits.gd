@@ -39,7 +39,7 @@ const GAITS := ["walk", "backstep", "backpedal", "shuffle_l", "shuffle_r", "side
 
 ## True for a clip left exactly as it is: jog, carry, idle, the slow gaits (GAITS) and every tackle_ clip.
 static func kept(clip: String) -> bool:
-	return clip in ["jog", "carry", "idle"] or clip in GAITS or clip.begins_with("tackle_")
+	return clip in ["jog", "carry", "idle", "sprint"] or clip in GAITS or clip.begins_with("tackle_")
 
 
 ## Holds every rotation key of every limited bone inside its LIMITS, in each of ap's clips except the kept

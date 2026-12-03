@@ -6,7 +6,8 @@
 #
 # path                                                     source
 # Mixamo motion and bodies (injury_clips.glb, crowd_set.res) are private too: Mixamo's terms bar
-# sharing raw animation or character files, so they go through tools/epic_assets.sh.
+# sharing raw animation or character files, so they go through tools/epic_assets.sh. So do MoCap
+# Online's Mobility 27B Pro clips (sprint_clips.glb, mobility_clips.glb): no raw or extractable files.
 
 # MPFB (MakeHuman, CC0) body and what is cut from it
 assets/oval3d/player_average.glb                            MPFB average footballer, MakeHuman CC0 (tools/oval3d/export_player_glb.py)
