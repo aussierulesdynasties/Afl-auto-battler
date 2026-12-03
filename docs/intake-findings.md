@@ -68,6 +68,7 @@ until triaged.
 | F-056 | export_builds.sh comments say the Android and Windows builds carry every ground; the presets it exports carry no_3d and leave the grounds out | Low | build | open | intake:document-config |
 | F-057 | The tests.yml header says the plan job always runs on GitHub; while QUEUE_RUNNER is "pc" it runs on the PC's afl-plan runner | Low | ci | open | intake:document-config |
 | F-058 | The vendored debug_draw_3d addon is used by no script, loads in every editor session and sends editor-usage telemetry to a third-party host; no intake doc listed it | Low | tooling | open | intake:document-analytics |
+| F-059 | tools/run_tests.sh gave each run its own user data folder only through XDG_DATA_HOME, which Windows Godot ignores, so local Windows suite runs shared one user:// folder | Low | tooling | fixed | intake:testing-setup |
 
 ## Open questions
 
@@ -655,6 +656,16 @@ until triaged.
 - **Recommendation:** Remove the unused addon, or keep it and record `telemetry_state` off as the team's editor setting. Either way, keep it listed in external-integrations.md.
 - **Surfaced in:** [operations/analytics-events.md](operations/analytics-events.md), [architecture/external-integrations.md](architecture/external-integrations.md), [operations/configuration.md](operations/configuration.md)
 - **Tests:** none: an editor-only vendored binary, no game code to run; evidence: `grep -rlaF "telemetry.dmitriysalnikov.ru" addons/debug_draw_3d/libs` and `grep -rln "DebugDraw3D\|DebugDraw2D" scripts tools --include=*.gd`
+
+### F-059 tools/run_tests.sh gave each run its own user data folder only through XDG_DATA_HOME, which Windows Godot ignores, so local Windows suite runs shared one user:// folder
+- **Severity:** Low (tooling). Row: Low, a hardening gap with no harm shown; no adjustment
+- **Status:** fixed
+- **Location:** `tools/run_tests.sh` (`RUN_DATA` and the suite command line)
+- **What:** The script made a new temp folder per run and passed it to every suite process as `XDG_DATA_HOME`. Godot reads that variable on Linux only; on Windows it puts `user://` under `%APPDATA%`, which the script didn't set. Local Windows runs therefore wrote their test saves and settings into Godot's one folder for the project name "Aussie Rules Dynasties", shared by every checkout and worktree on the machine and by the game run from source. Each suite points its saves at `user://test_*` names, so no player save was shown overwritten, but two runs at once could rewrite each other's test saves (the afl-godot-tests skill's APPDATA rule worked around it by hand).
+- **Impact:** Parallel local runs on the shared Windows PC could fail on each other's files; a test writing a default `user://` path would have reached the folder the game itself uses.
+- **Recommendation:** Applied in intake:testing-setup (a test-script change): the suites also get `APPDATA` set to the run's folder, and the safety guard `tests/safety_guard.gd` stops any run whose user data folder is not inside it.
+- **Surfaced in:** [operations/configuration.md](operations/configuration.md)
+- **Tests:** none: test tooling, no game code to run; evidence: `bash tools/test_safety_guard.sh` (the "user data folder outside this run's folder" and "unset TEST_RUN_DATA" cases stop the run; the local case passes with the run's own folder), and the `safety_guard` line of any `tools/run_tests.sh` run
 
 ## Test coverage
 
