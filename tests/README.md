@@ -67,7 +67,8 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `intake_2` | A career rolled through its off-season (part two) |
 | `intake_3` | Class tiers, retirement talks, custom prospects, panel fit lines (part three) |
 | `intake_4` | The real 2026 lists and opening picks, generated traits, tied rookies (part four) |
-| `intake_ui` | The National Draft on the shared draft screen |
+| `intake_ui` | The National Draft on the shared draft screen: by taps, pass and pick for me, the pick order (part one of two) |
+| `intake_ui_2` | Part two of intake_ui: draft night, the trade-picks sheet and the full list before and during the draft |
 | `predraft_card` | The recruiting panel's "Before the draft" card on a fresh career, by real taps: after the press interview and before the first pick, straight after the club tap when no interview is due, never twice after backing out and reloading, none on the League redraft |
 | `rookie_list` | The rookie list: the National Draft fills the senior list (38), the Rookie Draft after it fills six rookie spots, upgrading a rookie, old saves, both lists on the list screen, real taps on the sheet and the upgrade (part one of `tests/test_rookie_list.gd`) |
 | `rookie_list_2` | Part two of rookie_list: the mid-season pool after the off-season, real lists and their rookie categories, the 44 rule, youth-only careers, and (row 64) every prospect the National Draft passed over gets his rookie list chance |
@@ -118,7 +119,8 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `achievements` | The 100 achievements (club and coach) |
 | `contracts` | Contracts, free agency and trades (seeded: a clock seed once made the pick-limit check flaky) |
 | `era_money` | Legacy money (row 142, L3): GameDB.era_rule reads data/legacy/era_rules.csv; a 1990 career shows the $1.5m cap and 1990-dollar contracts, minimums, offer steps and club budget; 2026 on scale by exactly 1 |
-| `recruit_undo` | Undo for a delisting, a free-agent signing and a re-signing (row 119): exact restore of list, cap, contracts, pool and news, newest first, gone once the national draft starts or after a reload, a real tap on Undo at 390 x 844 |
+| `recruit_undo` | Undo for a delisting, a free-agent signing and a re-signing (row 119): exact restore of list, cap, contracts, pool and news; an unsettled offer has none (part one of two) |
+| `recruit_undo_2` | Part two of recruit_undo: newest first, gone once the national draft starts or after a reload, a real tap on Undo at 390 x 844 |
 | `league` | The two difficulty dials (saved, old saves mapped, trade bargaining) and the league news feed |
 | `club` | The board, morale and the weekly event card: the season, its end card and the weekly events (part one of `tests/test_club.gd`) |
 | `club_2` | Backing a player, promised games and selection talks (part two) |

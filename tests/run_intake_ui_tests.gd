@@ -1,6 +1,7 @@
 extends SceneTree
 const Ovr := preload("res://tests/ovr.gd")
 ## godot --headless --path . --script tests/run_intake_ui_tests.gd
+## Runs part one of the intake_ui suite (PARTS below); run_intake_ui_2_tests.gd runs part two.
 ## Intake-draft presentation regressions on the shared DraftScene: it must
 ## open straight to the board in intake mode, keep every control on-viewport
 ## and touch-sized across ten viewports, survive filters and rotation, and
@@ -18,6 +19,26 @@ const VIEWPORTS := [
 	Vector2i(1024, 768), Vector2i(667, 375), Vector2i(915, 412), Vector2i(1280, 800),
 ]
 
+## The suite runs as two suites on CI, not one of about 205 s (CI audit, 2 Dec 2026). Each
+## part runs its steps (a function and its argument) in this order from the suite seed;
+## each function opens its own seeded off-season (_offseason_open, which opens it afresh
+## the first time in a part), and part 2 starts at the 390x844 window its first function
+## met in the one suite.
+const PARTS := [
+	# 1: the draft by taps, pass and pick for me, the pick order.
+	[
+		["_test_intake_by_taps"], ["_test_pass_and_pick_for_me", Vector2i(390, 844)],
+		["_test_pass_and_pick_for_me", Vector2i(1280, 720)], ["_test_pick_order_and_untouchable_ui"],
+	],
+	# 2: draft night, the trade-picks sheet and the full list.
+	[
+		["_test_draft_night_words"], ["_test_draft_night_screen", Vector2i(390, 844)],
+		["_test_draft_night_screen", Vector2i(1280, 720)], ["_test_trade_picks_sheet", Vector2i(390, 844)],
+		["_test_trade_picks_sheet", Vector2i(1280, 720)], ["_test_full_list_before_and_during_draft"],
+	],
+]
+const PART_SIZES := {2: Vector2i(390, 844)}
+
 var _state: Node
 var _db: Node
 var _checks := 0
@@ -25,6 +46,11 @@ var _failures: Array[String] = []
 
 ## Every season in this suite starts from a fixed seed (C15), never the clock.
 const SUITE_SEED := 2027
+
+
+## Which part of the suite this runner runs (its PARTS, from 1).
+func _part() -> int:
+	return 1
 
 
 func _initialize() -> void:
@@ -38,8 +64,10 @@ func _run() -> void:
 	_state.autosave_enabled = false
 	# These tests drive the hub for other things: no club card opens over it.
 	_state.event_sheets = false
-	_state.save_path = "user://test_career.save"
-	_state.settings_path = "user://test_settings.cfg"
+	# Each later part has its own files, so two parts run side by side never share a save.
+	var tag := "" if _part() == 1 else "_intake_ui_%d" % _part()
+	_state.save_path = "user://test_career%s.save" % tag
+	_state.settings_path = "user://test_settings%s.cfg" % tag
 	# Return visits: the first-visit intros (FirstVisitIntro.gd) have their own suite.
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		_state.set_setting("seen_%s_intro" % key, true)
@@ -50,17 +78,15 @@ func _run() -> void:
 	_state.replay_seed = SUITE_SEED
 	_db = root.get_node("GameDB")
 	_state.reset()
-	await _t("_test_intake_by_taps")
-	await _t("_test_pass_and_pick_for_me", [Vector2i(390, 844)])
-	await _t("_test_pass_and_pick_for_me", [Vector2i(1280, 720)])
-	await _t("_test_pick_order_and_untouchable_ui")
-	await _t("_test_draft_night_words")
-	await _t("_test_draft_night_screen", [Vector2i(390, 844)])
-	await _t("_test_draft_night_screen", [Vector2i(1280, 720)])
-	await _t("_test_trade_picks_sheet", [Vector2i(390, 844)])
-	await _t("_test_trade_picks_sheet", [Vector2i(1280, 720)])
-	await _t("_test_full_list_before_and_during_draft")
-	print(Ran.line("Intake UI", self))
+	root.size = PART_SIZES.get(_part(), root.size)
+	for step in PARTS[_part() - 1]:
+		await _t(step[0], step.slice(1))
+	var elsewhere := []
+	for i in PARTS.size():
+		if i != _part() - 1:
+			for step in PARTS[i]:
+				elsewhere.append(step[0])
+	print(Ran.line("Intake UI" if _part() == 1 else "Intake UI part %d" % _part(), self, [], elsewhere))
 	_state.replay_seed = 0
 	quit(0 if _failures.is_empty() else 1)
 
@@ -76,7 +102,7 @@ var _open_saved := {}
 ## A seeded career at `club`, its first home-and-away done and the off-season open.
 func _offseason_open(club: String) -> void:
 	var keep: String = _state.save_path
-	_state.save_path = "user://test_intake_ui_open_%s.save" % club
+	_state.save_path = "user://test_intake_ui_open_%s%s.save" % [club, "" if _part() == 1 else "_%d" % _part()]
 	var loaded: bool = bool(_open_saved.get(club, false)) and _state.load_career()
 	if not loaded:
 		_state.reset()
