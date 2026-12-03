@@ -95,37 +95,38 @@ Rows: 25 operations from the [inventory](../architecture/api-reference.md#operat
 
 | Op | local player | sacked | career-over | Fields written | List scope |
 |----|--------------|--------|-------------|----------------|------------|
-| OP-001 | allow [x] | allow [x] | allow [x] | none (files added under `res://`, never replacing one) | none |
-| OP-002 | allow [x] | allow [x] | allow [x] | old sound keys in `user://settings.cfg`, only when `_carry_old_sound_levels` rewrites them | none |
-| OP-003 | allow [x] | allow [x] | allow [x] | `Router.stack` | none |
-| OP-004 | allow [x] | n/a [x] | n/a [x] | unknown (a tool scene outside `scripts/`) | none |
-| OP-005 | allow [x] | allow [x] | allow [x] | `Router.stack`; the career save when quitting (`autosave_if_dirty`) | none |
-| OP-006 | allow [x] | allow [x] | allow [x] | `Router.stack` | none |
-| OP-007 | allow [x] | allow [x] | allow [x] | `Router.stack` | none |
-| OP-008 | allow [x] | allow [x] | allow [x] | the whole career save, when `autosave` allows it | none |
-| OP-009 | allow [x] | allow [x] | allow [x] | `Router.stack` | none |
-| OP-010 | allow [x] | allow [x] | allow [x] | settings `WebStorage.ASKED_KEY`, `WebStorage.SHOWN_KEY` | none |
-| OP-011 | allow [x] | allow [x] | allow [x] | none (hands the bytes to OP-013) | none |
-| OP-012 | allow [x] | allow [x] | allow [x] | none (page fullscreen and portrait lock) | none |
-| OP-013 | allow [x] | allow [x] | allow [x] | every career field the file carries, state fields included | none |
-| OP-014 | allow [x] | allow [x] | allow [x] | the career save first, then a file outside the game | none |
-| OP-015 | allow [x] | allow [x] | allow [x] | the career in memory | none |
-| OP-016 | allow [x] | allow [x] | allow [x] | the career save set | the earlier saves on this device (`saved_career_history`) |
-| OP-017 | allow [x] | allow [x] | allow [x] | deletes the career save set; clears the career in memory | none |
-| OP-018 | allow [x] | allow [x] | allow [x] | one pack file in `user://grounds/` | none |
-| OP-019 | allow [x] | allow [x] | allow [x] | deletes files in `user://grounds/` | none |
-| OP-020 | allow [x] | allow [x] | allow [x] | the clipboard | none |
-| OP-021 | allow [x] | allow [x] | allow [x] | none | none |
-| OP-022 | n/a [x] | n/a [x] | n/a [x] | none | none |
-| OP-023 | allow [x] | allow [x] | allow [x] | `Router.stack`; the career save (`autosave_if_dirty`) | none |
-| OP-024 | allow [x] | allow [x] | allow [x] | setting `fullscreen` | none |
-| OP-025 | allow [x] | allow [x] | allow [x] | none | none |
+| OP-001 | allow [n: Web build only; the harness has no browser] | allow [n: Web build only; the harness has no browser] | allow [n: Web build only; the harness has no browser] | none (files added under `res://`, never replacing one) | none |
+| OP-002 | allow [t] | allow [t] | allow [t] | old sound keys in `user://settings.cfg`, only when `_carry_old_sound_levels` rewrites them | none |
+| OP-003 | allow [t] | allow [t] | allow [t] | `Router.stack` | none |
+| OP-004 | allow [n: needs the perf_probe build; a test run cannot add the feature] | n/a [n: n/a, the probe build loads no career] | n/a [n: n/a, the probe build loads no career] | unknown (a tool scene outside `scripts/`) | none |
+| OP-005 | allow [t] | allow [t] | allow [t] | `Router.stack`; the career save when quitting (`autosave_if_dirty`) | none |
+| OP-006 | allow [t] | allow [t] | allow [t] | `Router.stack` | none |
+| OP-007 | allow [t] | allow [t] | allow [t] | `Router.stack` | none |
+| OP-008 | allow [t] | allow [t] | allow [t] | the whole career save, when `autosave` allows it | none |
+| OP-009 | allow [n: Web build only; the harness has no browser] | allow [n: Web build only; the harness has no browser] | allow [n: Web build only; the harness has no browser] | `Router.stack` | none |
+| OP-010 | allow [n: Web build only; the harness has no browser] | allow [n: Web build only; the harness has no browser] | allow [n: Web build only; the harness has no browser] | settings `WebStorage.ASKED_KEY`, `WebStorage.SHOWN_KEY` | none |
+| OP-011 | allow [n: Web build only; the harness has no browser] | allow [n: Web build only; the harness has no browser] | allow [n: Web build only; the harness has no browser] | none (hands the bytes to OP-013) | none |
+| OP-012 | allow [n: Web build only; the harness has no browser] | allow [n: Web build only; the harness has no browser] | allow [n: Web build only; the harness has no browser] | none (page fullscreen and portrait lock) | none |
+| OP-013 | allow [t] | allow [t] | allow [t] | every career field the file carries, state fields included | none |
+| OP-014 | allow [t] | allow [t] | allow [t] | the career save first, then a file outside the game | none |
+| OP-015 | allow [t] | allow [t] | allow [t] | the career in memory | none |
+| OP-016 | allow [t] | allow [t] | allow [t] | the career save set | the earlier saves on this device (`saved_career_history`) |
+| OP-017 | allow [t] | allow [t] | allow [t] | deletes the career save set; clears the career in memory | none |
+| OP-018 | allow [n: no build carries the pack manifest; the suite opens no network connection] | allow [n: no build carries the pack manifest; the suite opens no network connection] | allow [n: no build carries the pack manifest; the suite opens no network connection] | one pack file in `user://grounds/` | none |
+| OP-019 | allow [t] | allow [t] | allow [t] | deletes files in `user://grounds/` | none |
+| OP-020 | allow [t] | allow [t] | allow [t] | the clipboard | none |
+| OP-021 | allow [n: a headless run returns before the launch arguments are read] | allow [n: a headless run returns before the launch arguments are read] | allow [n: a headless run returns before the launch arguments are read] | none | none |
+| OP-022 | n/a [n: n/a, nothing calls socket_head (F-048)] | n/a [n: n/a, nothing calls socket_head (F-048)] | n/a [n: n/a, nothing calls socket_head (F-048)] | none | none |
+| OP-023 | allow [t] | allow [t] | allow [t] | `Router.stack`; the career save (`autosave_if_dirty`) | none |
+| OP-024 | allow [t] | allow [t] | allow [t] | setting `fullscreen` | none |
+| OP-025 | allow [t] | allow [t] | allow [t] | none | none |
 
 Row notes:
 
+- **Statuses.** `[t]` cells are rows in `tests/run_access_matrix_tests.gd`, named `<op>-<column>`. Most start where the player does: a real tap (OP-016, OP-017), the window's input (OP-006, OP-007, OP-024) or a screen key (OP-023). Four start one layer in, at the real handler: OP-002 runs `GameState._ready` in the test process (no relaunch), OP-005 calls `Router._notification` (sent down the whole tree, a headless screen swap runs inside the walk and the engine refuses it), OP-008 sends the notifications to `GameState`, and OP-013 calls `GameState.import_career` (the file picker is native). No row uses a stand-in for the game's code.
 - **`allow` here is `own`.** Every object an operation touches belongs to the one person on the device, so allowed and allowed-on-your-own-object are the same outcome.
 - **No state column changes an outcome.** None of the 25 handlers reads `is_sacked()`, `career_over` or `retired`. In both blocking states the hub keeps its Settings button (`scripts/ui/HubScene.gd::_build`), so Options and its file operations stay reachable.
-- **OP-013, OP-014, OP-016 mid-match.** The buttons are disabled while a match is pending (`locked` in `scripts/ui/OptionsSheet.gd::_saves`). That is a screen gate: `GameState.import_career` and `restore_saved_career` only skip their save-first step then ([api-reference.md, Gotchas](../architecture/api-reference.md#gotchas-for-implementers)).
+- **OP-013, OP-014, OP-016 mid-match.** The buttons are disabled while a match is pending (`locked` in `scripts/ui/OptionsSheet.gd::_saves`). That is a screen gate: `GameState.import_career` and `restore_saved_career` only skip their save-first step then ([api-reference.md, Gotchas](../architecture/api-reference.md#gotchas-for-implementers)). F-061: called directly mid-match, both still replace the career save; only the screen keeps them out of reach.
 - **OP-013 protected fields.** Every state field is accepted from the file, `board.sacked`, `coach_arcs`, `my_club` and the off-season fields among them. This is the accepted deviation above.
 - **OP-017** is offered only inside a career (`OptionsSheet.open` with `in_career` true, from the hub or pre-season), never from the main menu's Options.
 - **OP-004** runs only in the "Android 3D probe" build. That build opens the tool scene in place of the main menu and loads no career, so a career can never be `sacked` or `career-over` there: `n/a`.
@@ -199,10 +200,10 @@ These refusals depend on the career's state, not on who calls. The user model an
 | State or rule | Decided in `GameState` (refused) | Decided only by a screen (hidden) | Owner doc |
 |---|---|---|---|
 | `sacked` | `skip_begin`, `skip_step`, `skip_step_async`, `skip_finish`, `_next_week_event`, `open_offseason` (holds the off-season while offers are open), `begin_intake_draft` and `start_next_season` through `_sacking_settled` | the hub's sacked branch in `scripts/ui/HubScene.gd::_build`, `SeasonReviewScene._on_intake_draft` | [user model, sacked](../domain/user-model.md#sacked) |
-| `career-over` | `begin_intake_draft`, `start_next_season` (`_sacking_settled` stays false) | recruiting: `offer_contract`, `release_player`, `offer_free_agent`, `evaluate_trade`/`make_trade`, `accept_trade_offer` check no blocking state; no button reaches them | [user model, career-over](../domain/user-model.md#career-over) |
+| `career-over` | `begin_intake_draft`, `start_next_season` (`_sacking_settled` stays false) | recruiting: `offer_contract`, `release_player`, `offer_free_agent`, `evaluate_trade`/`make_trade`, `accept_trade_offer` check no blocking state; no button reaches them (F-060) | [user model, career-over](../domain/user-model.md#career-over) |
 | off-season only | `offer_contract`, `release_player`, `offer_free_agent`, `evaluate_trade` | | [features, INV-10](../domain/features.md#project-invariants) |
 | list size, cap, challenge intake | `Contracts`, `fits_cap`, `Challenge.block_reason` | | [features, INV-8, INV-9, INV-11](../domain/features.md#project-invariants) (F-052) |
-| a match in progress | `autosave` refuses | Back up, Load a backup, Restore disabled (`OptionsSheet._saves`) | [api-reference, Gotchas](../architecture/api-reference.md#gotchas-for-implementers) |
+| a match in progress | `autosave` refuses | Back up, Load a backup, Restore disabled (`OptionsSheet._saves`) (F-061) | [api-reference, Gotchas](../architecture/api-reference.md#gotchas-for-implementers) |
 
 ## Server-only and internal resources
 
@@ -247,3 +248,4 @@ Allow. No default-deny exists: `scripts/core/Router.gd::go` opens any key in `Ro
   - Import and restore pushing out the oldest of five earlier saves is how every save rotates: `scripts/state/CareerSave.gd::_write_blob` calls `_keep_history` on every write. `OptionsSheet.SAVES_INFO` promises only that the replaced career is kept, and it is.
   - The reader's OP-023 INV-5 question does not hold, for the same reason as the `Router.go` defect: no outside input chooses the screen.
 - Second-pass totals: 75 cells derived, 5 disagreements, 2 matrix cells corrected, 8 other defects reported, 0 new findings. The scratch copy is deleted.
+- 2026-12-03, intake:testing-authorization: matrix statuses moved from `[x]` to `[t]` (48 cells, 16 operations) and to `[n: <reason>]` (27 cells: 22 that no local run reaches, 5 `n/a`), from the rows in `tests/run_access_matrix_tests.gd`. The suite also pins 9 object, 108 field, 11 transition and 12 blocking rows, and a ratchet over the autoloads, main scenes, screen keys and boundary hooks. Findings raised: F-060 (a finished career's off-season still takes recruiting calls in `GameState`) and F-061 (the mid-match file lock is screen-only).

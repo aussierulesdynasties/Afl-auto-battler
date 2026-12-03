@@ -166,6 +166,7 @@ More suites, A to Z (one line each from the suite's header comment):
 
 | Suite | Covers |
 |---|---|
+| `access_matrix` | The access matrix in docs/security/authorization.md, one row per cell (local player, sacked, career-over), plus object, field, transition and blocking-state rows, a ratchet over autoloads, main scenes, screen keys and boundary hooks, and current plus expected-fail rows for F-060 and F-061 |
 | `almanac` | The club almanac: a season's page written from the real results, kept across save and load, older saves |
 | `archetypes` | The coach's two archetypes (Archetypes.gd): the interview's totals and tie rule, drift, match levers, saves |
 | `awards_count` | Awards night's Brownlow count on a phone in portrait: a round at a tap, live, Watch, Pause, Skip |
@@ -182,6 +183,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `career_ui_5` | Career UI part 5 (LATER_PARTS row 5 of run_career_ui_tests.gd): the rival board's letter, the ask before a sim, holding skip, skipping a season |
 | `career_ui_6` | Career UI part 6 (LATER_PARTS row 6 of run_career_ui_tests.gd): skipping the home-and-away season, with and without the kids |
 | `career_ui_7` | Career UI part 7 (LATER_PARTS row 7 of run_career_ui_tests.gd): skip orders, the list tabs, remembered players, the list problem and asking around |
+| `characterize_features` | Characterization tests (intake): RealFinals venues and finals-data parity, Potential's pure helpers and the 8-games history rule, the Youth challenge's age rule, and current plus expected-fail tests for findings F-044, F-049, F-052 and F-053 |
 | `clublink` | The club honour board and every club's page |
 | `club_decks` | Each club's own deck of event cards: about 25 a club, each valid, a gain and a cost on every choice |
 | `coach_of_year` | Coach of the Year (CoachOfYear.gd): given when the home-and-away season ends, never changed by finals |
@@ -218,6 +220,8 @@ More suites, A to Z (one line each from the suite's header comment):
 | `newsfront` | League news as a front page: a lead story, secondary stories and grouped briefs |
 | `onboarding_walk` | Onboarding walked on genuinely fresh saves with full onboarding on |
 | `orbit` | The aerial orbit round a ground (Oval3DOrbit.gd), measured on a made-up ground |
+| `owasp` | OWASP Top 10 (2025) pass, no career (intake): shipped export presets, markup escapes, Forge validators, backups carrying objects or the wrong field type, the settings file, ground-pack download checks; current plus expected-fail tests for F-054, F-062, F-063 and F-064 |
+| `owasp_logic` | OWASP pass on one seeded career (intake): recruiting refused in season, match XP once across a reload, contract terms clamped, repeated releases, signings and trade accepts refused, the minimum list; current plus expected-fail tests for F-066 |
 | `papers` | The pre-season papers: the predicted ladder, the one story they ask you and the three answers |
 | `picture_truth` | The picture and the truth never disagree: one seeded match through the real match screen on a phone |
 | `planpane` | The break's Game plan, Pep talk and Rotations panes |

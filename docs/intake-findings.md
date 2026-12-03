@@ -69,6 +69,13 @@ until triaged.
 | F-057 | The tests.yml header says the plan job always runs on GitHub; while QUEUE_RUNNER is "pc" it runs on the PC's afl-plan runner | Low | ci | open | intake:document-config |
 | F-058 | The vendored debug_draw_3d addon is used by no script, loads in every editor session and sends editor-usage telemetry to a third-party host; no intake doc listed it | Low | tooling | open | intake:document-analytics |
 | F-059 | tools/run_tests.sh gave each run its own user data folder only through XDG_DATA_HOME, which Windows Godot ignores, so local Windows suite runs shared one user:// folder | Low | tooling | fixed | intake:testing-setup |
+| F-060 | In a finished career's off-season, GameState still takes recruiting calls (release, trade); only the screens keep them out of reach | Low | state | open | intake:testing-authorization |
+| F-061 | Mid-match, Load a backup and Restore still replace the career save when called directly; the lock is in the Options screen only | Low | state | open | intake:testing-authorization |
+| F-062 | Player ids and custom club codes go into link targets unescaped, so markup in a backup's ids changes what a line shows | Low | ui/input | open | intake:testing-owasp |
+| F-063 | The backup import gate checks shape and version, not field types; a backup with a field of the wrong type is accepted and its restore stops partway | Low | state/input | open | intake:testing-owasp |
+| F-064 | The settings file is read with ConfigFile, which builds engine objects and loads resources named in its text | Low | state/input | open | intake:testing-owasp |
+| F-065 | CI actions are pinned by moving tag only and the Godot download is not checksummed | Low | ci | open | intake:testing-owasp |
+| F-066 | A re-signing's cap check adds salaries in 64-bit integers; a huge salary wraps it, is agreed, and leaves the payroll negative | Low | state | open | intake:testing-owasp |
 
 ## Open questions
 
@@ -511,11 +518,11 @@ until triaged.
 - **Severity:** Low (state). Row: Low, type drift and inconsistency; no adjustment
 - **Status:** open
 - **Location:** `scripts/state/LegacyRollover.gd::_new_player`, `scripts/state/RookieList.gd::is_rookie`, `scripts/state/GameState.gd::_least_worth`, `scripts/ui/MergerCutScene.gd`
-- **What:** RookieList's header says a rookie carries `p["rookie_list"]` "A" (Category A) or "B" (Category B), and every other writer sets one of those strings (RookieList, MidseasonDraft, ExpansionBuild). `LegacyRollover._new_player` sets `p["rookie_list"] = true` for a Legacy foundation player whose list is "rookie". `RookieList.is_rookie` and `cat_a_count` still count him as a Category A rookie (`str(true)` is "true", not "" or "B"), but `GameState._least_worth(list, "A")` and MergerCutScene compare the value with "A" and skip him.
+- **What:** RookieList's header says a rookie carries `p["rookie_list"]` "A" (Category A) or "B" (Category B), and every other writer sets one of those strings (RookieList, MidseasonDraft, ExpansionBuild). `LegacyRollover._new_player` sets `p["rookie_list"] = true` for a Legacy foundation player whose list is "rookie". `RookieList.is_rookie` and `cat_a_count` still count him as a Category A rookie (`str(true)` is "true", not "" or "B"), but `GameState._least_worth(list, "A")` and MergerCutScene compare the value with "A" and skip him. Confirmed by test: `GameState._least_worth([him], "A")` returns nothing, while `RookieList.cat_a_count` counts him.
 - **Impact:** In a Legacy career, a rival that must delist a Category A rookie never picks a foundation rookie stored as `true`, and the merger cut screen would not list him under Category A. Today's 2026 start never runs this code.
 - **Recommendation:** Set "A" in `LegacyRollover._new_player`, as the other writers do, and lift a saved `true` to "A" on load.
 - **Surfaced in:** [architecture/data-model.md](architecture/data-model.md)
-- **Tests:** none yet: a testing item adds one; evidence: `grep -rn "rookie_list.. = " scripts`
+- **Tests:** `tests/run_characterize_features_tests.gd::_test_f044_foundation_rookie_stored_as_true_current` (characterization), `tests/run_characterize_features_tests.gd::_test_f044_foundation_rookie_is_category_a_intended` and `tests/run_characterize_features_tests.gd::_test_f044_saved_true_reads_as_category_a_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
 
 ### F-045 GameState.training_report's comment says it is saved only when set; _save_state always writes it
 - **Severity:** Low (state). Row: Low, drift; no adjustment
@@ -561,11 +568,11 @@ until triaged.
 - **Severity:** Low (ui). Row: Low, wrong behavior that stores nothing (a wrong line of text); no adjustment
 - **Status:** open
 - **Location:** `scripts/ui/HubScene.gd::_sacked_card`
-- **What:** The card's reason line is fixed: "Two seasons short of the board's goals. Your time at <club> is over." The sacking comes from `scripts/sim/ClubLife.gd::season_end`. A season is poor when the board's confidence ends under the dial step's `poor_season_below`, and missing the goal is not the test ("The sack rides on confidence, not the goal", its comment). The step comes from `scripts/state/GameState.gd::difficulty_rules` through `scripts/sim/DifficultyDials.gd::step`. In `data/difficulty_dials.json`, `board_patience` has `patient` (the default) with `poor_seasons_before_warning` 2, and `fair` and `ruthless` with 1. So Patient warns on the second poor season and sacks on the third. Fair and Ruthless warn on the first and sack on the second. The count is cleared only by a season that meets the goal, so the poor seasons need not be back to back.
+- **What:** The card's reason line is fixed: "Two seasons short of the board's goals. Your time at <club> is over." The sacking comes from `scripts/sim/ClubLife.gd::season_end`. A season is poor when the board's confidence ends under the dial step's `poor_season_below`, and missing the goal is not the test ("The sack rides on confidence, not the goal", its comment). The step comes from `scripts/state/GameState.gd::difficulty_rules` through `scripts/sim/DifficultyDials.gd::step`. In `data/difficulty_dials.json`, `board_patience` has `patient` (the default) with `poor_seasons_before_warning` 2, and `fair` and `ruthless` with 1. So Patient warns on the second poor season and sacks on the third. Fair and Ruthless warn on the first and sack on the second. The count is cleared only by a season that meets the goal, so the poor seasons need not be back to back. Confirmed by test: on the Patient board, three poor seasons through `GameState._board_season_end` sack the coach, and the card still reads "Two seasons short of the board's goals."; poor, missed-goal-above-the-line, poor, poor sacks in the fourth year.
 - **Impact:** A sacked coach on the default board is told he fell two seasons short when it took three, and is told it was about goals when confidence decided it. The dial's own text ("the third the sack") and the card disagree.
 - **Recommendation:** Build the line from the board's history and the dial step (the poor seasons it took, and that confidence decides), or drop the count.
 - **Surfaced in:** [domain/user-model.md](domain/user-model.md)
-- **Tests:** none yet: a testing item adds one; evidence: `grep -n "Two seasons short" scripts/ui/HubScene.gd` and `grep -n "poor_seasons_before_warning" data/difficulty_dials.json`
+- **Tests:** `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_says_two_seasons_current` (characterization), `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_count_matches_board_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
 
 ### F-050 DIRECTOR_BIBLE.md rules 5.2.22 and 5.2.24 describe a sacked card with no job offers and coach arcs behind a switch that is off; neither holds
 - **Severity:** Low (docs). Row: Low, drift; no adjustment
@@ -591,31 +598,31 @@ until triaged.
 - **Severity:** Low (state). Row: Low, a challenge rule broken in the player's own single-player career; nothing reaches another account; no adjustment
 - **Status:** open
 - **Location:** `scripts/state/ExpansionBuild.gd::week`, `approach`, `resolve`, `_settle`, `_sign`, `_available`
-- **What:** The Youth-only challenge promises "no trades for, or signings of, players over 24" (`scripts/state/Challenge.gd` header), and `Challenge.block_reason` says it is "Called wherever your club acquires a player: trades, free agency and every draft". A new club with the expansion package makes a second round of approaches in its first season (`ExpansionBuild.week` and `resolve` both loop over `first_season(gs)`). `_available` accepts a target under `Expansion.TARGET_MAX_AGE` (30.0), and `_settle` signs him through `_sign` with no call to `Challenge.block_reason`. A Tasmania or Canberra career that keeps the challenge reaches this: the Canberra start keeps it (`scripts/ui/Main.gd::_start_new_career`), and the wait path holds it until you take the club (`scripts/state/GameState.gd::begin_wait_for_club`, `choose_sim_ahead_club`; `tests/test_expansion.gd` keeps a Youth challenge through Tasmania that way). The `ExpansionBuild.gd` header says a coach running the new club himself "comes later", so the club's own choices are made for it. Found by reading the code; not run. Whether `ExpansionBuild.forced_trade` brings over-24 players to your club under the challenge is not checked.
+- **What:** The Youth-only challenge promises "no trades for, or signings of, players over 24" (`scripts/state/Challenge.gd` header), and `Challenge.block_reason` says it is "Called wherever your club acquires a player: trades, free agency and every draft". A new club with the expansion package makes a second round of approaches in its first season (`ExpansionBuild.week` and `resolve` both loop over `first_season(gs)`). `_available` accepts a target under `Expansion.TARGET_MAX_AGE` (30.0), and `_settle` signs him through `_sign` with no call to `Challenge.block_reason`. A Tasmania or Canberra career that keeps the challenge reaches this: the Canberra start keeps it (`scripts/ui/Main.gd::_start_new_career`), and the wait path holds it until you take the club (`scripts/state/GameState.gd::begin_wait_for_club`, `choose_sim_ahead_club`; `tests/test_expansion.gd` keeps a Youth challenge through Tasmania that way). The `ExpansionBuild.gd` header says a coach running the new club himself "comes later", so the club's own choices are made for it. Confirmed by test at the `ExpansionBuild.resolve` seam: a 27-year-old from a rival club, placed as a target for the coach's own first-season club (Geelong standing in, its entry year set to the season), joins under a Youth challenge. The full Tasmania path is not driven. Whether `ExpansionBuild.forced_trade` brings over-24 players to your club under the challenge is not checked.
 - **Impact:** A Youth-only career at a new club can field players aged 25 to 29 who arrived without a trade or signing the coach made, against the challenge's own words.
 - **Recommendation:** Have the approaches skip, for a club under a challenge, any target `Challenge.block_reason` refuses, or state the exception in the challenge's text.
 - **Surfaced in:** [domain/features.md](domain/features.md)
-- **Tests:** none yet: a testing item adds one; evidence: `grep -n "Challenge\|block_reason" scripts/state/ExpansionBuild.gd` (no hits) and `grep -n "first_season(gs)" scripts/state/ExpansionBuild.gd`
+- **Tests:** `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_over_24_in_first_season_current` (characterization), `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_nobody_over_24_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
 
 ### F-053 The club page heads the match-day side "Best 22" while it lists 23 names and every other screen calls that side the Best 23
 - **Severity:** Low (ui). Row: Low, inconsistency in visible copy; stores nothing and reaches no other account; no adjustment
 - **Status:** open
 - **Location:** `scripts/ui/ClubPage.gd::_best22`, `scripts/ui/ClubPage.gd::LINES`
-- **What:** The club page builds a section headed "Best 22" ("Your best 22" for your own club) and fills it through `_best22` from `GameState.current_side` or `GameState.opponent_side`. Both return `_as_selection(ground, bench)`, and `ClubPage.LINES` lists every line including `BENCH` ("Interchange"). In the game's league the side is 18 on the ground plus `Ratings.INTERCHANGE` (5) on the bench, which `scripts/sim/Ratings.gd::select_22` calls "the match-day 23" and says its own name "predates the fifth interchange". Team selection and contracts call the same side the Best 23 ("Save as my Best 23", `scripts/state/GameState.gd::best23`, the `Contracts.WEIGH_LINE` "best-23 spot"), and `docs/DIRECTOR_BIBLE.md` ruling 60 records "now best 23 after 18+5". The owner doc `docs/VISUAL_STYLE_GUIDE.md` section 5.1 still lists "best 22" among the AFL nouns, and `tests/run_clublink_tests.gd` checks for the "Best 22" heading. In a Legacy season the bench follows the year's interchange (`Ratings.bench`), so a fixed number in the heading is wrong in some years whichever number it uses. Found by reading the code; not run.
+- **What:** The club page builds a section headed "Best 22" ("Your best 22" for your own club) and fills it through `_best22` from `GameState.current_side` or `GameState.opponent_side`. Both return `_as_selection(ground, bench)`, and `ClubPage.LINES` lists every line including `BENCH` ("Interchange"). In the game's league the side is 18 on the ground plus `Ratings.INTERCHANGE` (5) on the bench, which `scripts/sim/Ratings.gd::select_22` calls "the match-day 23" and says its own name "predates the fifth interchange". Team selection and contracts call the same side the Best 23 ("Save as my Best 23", `scripts/state/GameState.gd::best23`, the `Contracts.WEIGH_LINE` "best-23 spot"), and `docs/DIRECTOR_BIBLE.md` ruling 60 records "now best 23 after 18+5". The owner doc `docs/VISUAL_STYLE_GUIDE.md` section 5.1 still lists "best 22" among the AFL nouns, and `tests/run_clublink_tests.gd` checks for the "Best 22" heading. In a Legacy season the bench follows the year's interchange (`Ratings.bench`), so a fixed number in the heading is wrong in some years whichever number it uses. Confirmed by test: both MEL's page and your own list 23 names under "Best 22" and "Your best 22".
 - **Impact:** The player sees one side under two names, 22 on the club page and 23 everywhere else, and a list of 23 under a heading that says 22.
 - **Recommendation:** Head the club page section "Best 23" (or a heading with no number), update the style guide's word list and the club-link test with it.
 - **Surfaced in:** [domain/glossary.md](domain/glossary.md)
-- **Tests:** none yet: a testing item adds one; evidence: `grep -n "Best 22" scripts/ui/ClubPage.gd` and `grep -n "INTERCHANGE" scripts/sim/Ratings.gd`
+- **Tests:** `tests/run_characterize_features_tests.gd::_test_f053_club_page_heads_23_names_best_22_current` (characterization), `tests/run_characterize_features_tests.gd::_test_f053_club_page_heading_matches_names_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
 
 ### F-054 Load a backup reads a file of any size and trusts the unpacked size the file declares
 - **Severity:** Low (state/input). Row: Low, a crash without harm; the only actor shown is someone who hands the player a crafted backup, the target is the game of whoever loads it, and nothing is stored; no adjustment
 - **Status:** open
 - **Location:** `scripts/ui/SaveFiles.gd::pick_from_device`, `scripts/state/CareerSave.gd::unpacked`, `scripts/state/CareerSave.gd::import_bytes`
-- **What:** On desktop and Android the picked file is read whole with `FileAccess.get_file_as_bytes`, with no size limit; on the Web the browser reads it whole into base64. The import gate then decodes the envelope, and `unpacked` passes the envelope's own `size` field to `decompress` as the output buffer size, with no upper bound. The gate checks the shape and the version, not either size. A crafted backup can make the game set aside as much memory as the file asks for. Suspected from reading the code; not run. Reproduction: restricted file.
+- **What:** On desktop and Android the picked file is read whole with `FileAccess.get_file_as_bytes`, with no size limit; on the Web the browser reads it whole into base64. The import gate then decodes the envelope, and `unpacked` passes the envelope's own `size` field to `decompress` as the output buffer size, with no upper bound. The gate checks the shape and the version, not either size. A crafted backup can make the game set aside as much memory as the file asks for. Confirmed by tests/test_owasp.gd (intake:testing-owasp). Reproduction: restricted file.
 - **Impact:** Loading such a file could stall or crash the game of whoever loads it. The live save is written only after a good decode, so the career on the device is not changed, though the probe file (`<save>.import`) may be left behind if the game dies mid-decode.
 - **Recommendation:** Refuse a backup file above a fixed size before reading it, and refuse an envelope whose declared `size` is above a fixed cap (or more than a set multiple of its packed length) before calling `decompress`.
 - **Surfaced in:** [security/security.md](security/security.md)
-- **Tests:** none yet: a testing item adds one; evidence: `grep -n "get_file_as_bytes" scripts/ui/SaveFiles.gd` and `grep -n "decompress(int" scripts/state/CareerSave.gd`
+- **Tests:** `tests/test_owasp.gd::_test_backup_declared_size_current` and `tests/test_owasp.gd::_test_backup_trailing_bytes_current` (characterization), `tests/test_owasp.gd::_test_backup_declared_size_intended` (expected-fail: a declared size that is not what the envelope unpacks to is refused); suite `owasp`
 
 ### F-055 Going back to the Hub from Season review's draft, a first staff step or a loaded save leaves a second "hub" on the back stack
 - **Severity:** Low (ui/navigation). Row: Low, drift: wrong behavior that stores nothing (the back stack lives in memory only); no adjustment
@@ -667,7 +674,89 @@ until triaged.
 - **Surfaced in:** [operations/configuration.md](operations/configuration.md)
 - **Tests:** none: test tooling, no game code to run; evidence: `bash tools/test_safety_guard.sh` (the "user data folder outside this run's folder" and "unset TEST_RUN_DATA" cases stop the run; the local case passes with the run's own folder), and the `safety_guard` line of any `tools/run_tests.sh` run
 
+### F-060 In a finished career's off-season, GameState still takes recruiting calls (release, trade); only the screens keep them out of reach
+- **Severity:** Low (state). Row: Low, a hardening gap with no exploit path shown; a single-player save on the player's own device, and no button reaches the calls; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::release_player`, `scripts/state/GameState.gd::make_trade` (also `evaluate_trade`, `offer_contract`, `offer_free_agent`, `accept_trade_offer`)
+- **What:** A career-over career should accept no list changes. The recruiting calls check the off-season but no blocking state, so once a finished career reaches its off-season, a release or a trade made through `GameState` goes through and is saved. The screens hide these controls, so the gate is screen-only ([authorization matrix, blocking states](security/authorization.md)). Confirmed by tests/run_access_matrix_tests.gd. Reproduction: restricted file.
+- **Impact:** None through the screens today. Any future path to these calls (a new button, a cheat or a debug screen) would change a finished career's list.
+- **Recommendation:** Refuse the recruiting calls in `GameState` while the career is over, the way `start_next_season` does through `_sacking_settled`.
+- **Surfaced in:** [security/authorization.md](security/authorization.md)
+- **Tests:** `tests/run_access_matrix_tests.gd::_test_blocking_rows` rows B-career-over-release-player-F-060-current and B-career-over-make-trade-F-060-current (characterization), their -intended twins (expected-fail); suite `access_matrix`
+
+### F-061 Mid-match, Load a backup and Restore still replace the career save when called directly; the lock is in the Options screen only
+- **Severity:** Low (state). Row: Low, a hardening gap with no exploit path shown; only the player can call these, and the screen disables them mid-match; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::import_career`, `scripts/state/GameState.gd::restore_saved_career`; the screen lock is `scripts/ui/OptionsSheet.gd::_saves` (`locked`)
+- **What:** While a match is pending, `autosave` refuses to write, but `import_career` and `restore_saved_career` only skip their save-first step and still replace the career save. Only the Options screen disables the buttons. Confirmed by tests/run_access_matrix_tests.gd. Reproduction: restricted file.
+- **Impact:** None through the screens today. A future path to these calls mid-match would swap the career under a running match.
+- **Recommendation:** Refuse import and restore in `GameState` while `pending_match` is set, as `autosave` does.
+- **Surfaced in:** [security/authorization.md](security/authorization.md)
+- **Tests:** `tests/run_access_matrix_tests.gd::_test_blocking_rows` rows B-mid-match-import-F-061-current and B-mid-match-restore-F-061-current (characterization), their -intended twins (expected-fail); suite `access_matrix`
+
+### F-062 Player ids and custom club codes go into link targets unescaped, so markup in a backup's ids changes what a line shows
+- **Severity:** Low (ui/input). Row: Low, wrong display with no harm; the only actor shown is someone who hands the player a crafted backup; links act only on the game's own schemes; no adjustment
+- **Status:** open
+- **Location:** `scripts/ui/NameLink.gd::url`, `scripts/ui/ClubLink.gd::url`, `scripts/state/GameState.gd::_restore_career` (the custom club is registered without `ClubForge.club_problem`)
+- **What:** The shown text is escaped, but the id or club code goes into `[url=...]` as it is. An id holding markup characters closes the link early and adds its own markup and link targets. Ids and a custom club's code come from the save, and a restore does not check them again. Confirmed by tests/test_owasp.gd. Reproduction: restricted file.
+- **Impact:** A crafted backup can change what name lines show and add links. `_on_meta` acts only on player:, trait: and club: targets, so the worst shown is a mislabelled line or a tap that opens a different player or club.
+- **Recommendation:** Escape or refuse markup characters in ids and codes at `NameLink.url` and `ClubLink.url`, and check a restored custom club with `ClubForge.club_problem`.
+- **Surfaced in:** none: found by the intake:testing-owasp tests, not by an earlier doc
+- **Tests:** `tests/test_owasp.gd::_test_link_target_markup_current` (characterization), `tests/test_owasp.gd::_test_link_target_markup_intended` (expected-fail); suite `owasp`
+
+### F-063 The backup import gate checks shape and version, not field types; a backup with a field of the wrong type is accepted and its restore stops partway
+- **Severity:** Low (state/input). Row: Low, a failed load with no harm to the earlier career; actor: someone who hands the player a crafted backup; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/CareerSave.gd::import_bytes`, `_blob_at`, `upgrade`; `scripts/state/GameState.gd::_restore_career`
+- **What:** The gate needs a Dictionary with a state and a loadable version, then writes the backup as the live save. A state field of the wrong type passes. Loading it then raises a script error in `_restore_career` and returns false with the career half reset. The gate's acceptance is confirmed by tests/test_owasp.gd; the restore failure was confirmed by a one-off scratch probe. Reproduction: restricted file.
+- **Impact:** The imported career will not load and the screen it was loading from is left with no career. `import_career` saves the career in memory first, so the previous career stays among the earlier saves (from reading the code).
+- **Recommendation:** Check each restored field's type at the gate, or in `_restore_career` before anything is reset, and refuse the backup with the usual "not a career backup" message.
+- **Surfaced in:** none: found by the intake:testing-owasp tests, not by an earlier doc
+- **Tests:** `tests/test_owasp.gd::_test_backup_field_type_current` (characterization), `tests/test_owasp.gd::_test_backup_field_type_intended` (expected-fail); suite `owasp`; the restore failure: evidence in the restricted file (scratch probe command)
+
+### F-064 The settings file is read with ConfigFile, which builds engine objects and loads resources named in its text
+- **Severity:** Low (state/input). Row: Low, a hardening gap; actor: whoever can already write the app's user data folder (the same person); no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::get_setting` (`ConfigFile.load` of `settings_path`)
+- **What:** ConfigFile parses its values as engine Variants, so a `[ui]` value can come back as an object, and a resource value makes it load the named resource. Callers such as `forge_player` check the type, but not every caller does. Confirmed by tests/test_owasp.gd and a scratch probe. Reproduction: restricted file.
+- **Impact:** None shown from outside the device. It widens what a changed settings file can do beyond plain values.
+- **Recommendation:** Read settings as plain values only: refuse any value that is an Object, or store the settings as JSON.
+- **Surfaced in:** none: found by the intake:testing-owasp tests, not by an earlier doc
+- **Tests:** `tests/test_owasp.gd::_test_settings_value_type_current` (characterization), `tests/test_owasp.gd::_test_settings_value_type_intended` (expected-fail); suite `owasp`
+
+### F-065 CI actions are pinned by moving tag only and the Godot download is not checksummed
+- **Severity:** Low (ci). Row: Low, a supply-chain hardening gap with no harm shown; no adjustment
+- **Status:** open
+- **Location:** `.github/workflows/*.yml` (`uses: actions/checkout@v4` and others; the `curl -fsSL` Godot download in the 9 workflows that fetch Godot)
+- **What:** 67 action references use moving tags (`@v4`, `@v5`) and none is pinned to a commit SHA. The 9 workflows that download Godot do not compare it with a known checksum.
+- **Impact:** A changed tag or a swapped download would run in CI with the workflow's token and secrets.
+- **Recommendation:** Pin each action to a commit SHA (with Dependabot to bump it), and check the Godot archive against the release's published SHA-512 before unpacking.
+- **Surfaced in:** none: found by the intake:testing-owasp evidence commands, not by an earlier doc
+- **Tests:** none: CI configuration, no game code to run; evidence: `grep -rhoE "uses: [^ ]+@[^ ]+" .github/workflows | sort | uniq -c` (0 SHA-pinned) and `grep -rn "sha256sum\|sha512sum" .github/workflows` (0 lines)
+
+### F-066 A re-signing's cap check adds salaries in 64-bit integers; a huge salary wraps it, is agreed, and leaves the payroll negative
+- **Severity:** Low (state). Row: Low, drift with no actor shown: the offer screen's stepper moves by `Contracts.salary_step()`, so no tap reaches such a salary; no adjustment
+- **Status:** open
+- **Location:** `scripts/state/GameState.gd::offer_contract` (the payroll-plus-salary cap check and the held-room check after it)
+- **What:** The salary is floored but has no upper bound. A salary near the 64-bit limit wraps the sum negative, so both cap checks pass, the player accepts, and `my_payroll()` reads negative afterwards, leaving huge cap room. `offer_free_agent` compares `salary > cap_room()` and refuses the same salary. Confirmed by tests/test_owasp_logic.gd. Reproduction: restricted file.
+- **Impact:** None through the screens today. Any future input path that takes a typed salary would break the cap.
+- **Recommendation:** Compare `salary > cap_room() + int(p.salary)` (as offer_free_agent does), or clamp the salary to the cap before summing.
+- **Surfaced in:** none: found by the intake:testing-owasp tests, not by an earlier doc
+- **Tests:** `tests/test_owasp_logic.gd::_test_huge_contract_salary_current` (characterization), `tests/test_owasp_logic.gd::_test_huge_contract_salary_intended` (expected-fail); suite `owasp_logic`
+
 ## Test coverage
 
 | ID | Characterization test | Intended-behavior test |
 |----|-----------------------|------------------------|
+| F-044 | `tests/run_characterize_features_tests.gd::_test_f044_foundation_rookie_stored_as_true_current` | `tests/run_characterize_features_tests.gd::_test_f044_foundation_rookie_is_category_a_intended`, `tests/run_characterize_features_tests.gd::_test_f044_saved_true_reads_as_category_a_intended` |
+| F-049 | `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_says_two_seasons_current` | `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_count_matches_board_intended` |
+| F-052 | `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_over_24_in_first_season_current` | `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_nobody_over_24_intended` |
+| F-053 | `tests/run_characterize_features_tests.gd::_test_f053_club_page_heads_23_names_best_22_current` | `tests/run_characterize_features_tests.gd::_test_f053_club_page_heading_matches_names_intended` |
+| F-054 | `tests/test_owasp.gd::_test_backup_declared_size_current`, `tests/test_owasp.gd::_test_backup_trailing_bytes_current` | `tests/test_owasp.gd::_test_backup_declared_size_intended` |
+| F-060 | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-career-over-release-player-F-060-current, B-career-over-make-trade-F-060-current) | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-career-over-release-player-F-060-intended, B-career-over-make-trade-F-060-intended) |
+| F-061 | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-mid-match-import-F-061-current, B-mid-match-restore-F-061-current) | `tests/run_access_matrix_tests.gd::_test_blocking_rows` (B-mid-match-import-F-061-intended, B-mid-match-restore-F-061-intended) |
+| F-062 | `tests/test_owasp.gd::_test_link_target_markup_current` | `tests/test_owasp.gd::_test_link_target_markup_intended` |
+| F-063 | `tests/test_owasp.gd::_test_backup_field_type_current` | `tests/test_owasp.gd::_test_backup_field_type_intended` |
+| F-064 | `tests/test_owasp.gd::_test_settings_value_type_current` | `tests/test_owasp.gd::_test_settings_value_type_intended` |
+| F-065 | none (CI configuration; evidence commands) | none |
+| F-066 | `tests/test_owasp_logic.gd::_test_huge_contract_salary_current` | `tests/test_owasp_logic.gd::_test_huge_contract_salary_intended` |
