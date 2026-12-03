@@ -69,22 +69,15 @@ Local data that stays on the device, and repo data that never came from one. Non
 
 ## Developer-tool telemetry
 
-The vendored `debug_draw_3d` GDExtension (added in #1922; the editor library names docs version 1.7.3) sends editor usage statistics to a third-party host. Nothing in the game uses it, and no build ships it. See F-058.
+No developer tool sends telemetry now. The vendored `debug_draw_3d` GDExtension (added in #1922, version 1.7.3) did: its four editor libraries reported anonymous editor usage time, with library version, engine version, OS, architecture and locale, to `telemetry.dmitriysalnikov.ru` whenever the project opened in the editor. No script used it and no build shipped it, so it was removed from `addons/` (director, 2026-12-04; F-058). The presets' `exclude_filter` still lists its path, which now matches nothing.
 
-- **What it sends:** the addon's README says anonymous editor usage time, with library version, engine version, OS, architecture and locale. It also says libraries without editor support, and previews run from the editor, collect nothing.
-- **Where the code is:** the host `telemetry.dmitriysalnikov.ru` appears in the four editor libraries (Windows x86_64, Linux x86_64 and arm64, macOS universal) and in none of the export-template libraries.
-- **When it loads:** Godot registers the extension for the project (the git-ignored `.godot/extension_list.cfg` lists it), so it loads whenever the project opens in the editor, even though no script in `scripts/` or `tools/` calls DebugDraw3D or DebugDraw2D.
-- **Switch:** the editor setting `debug_draw_3d/settings/telemetry_state`. It is per machine and not in the repo, so its value on any developer machine is unknown.
-- **Not in builds:** every preset in `export_presets.cfg` lists `addons/debug_draw_3d/*` in its `exclude_filter`.
-- **Unknown:** whether headless test runs, which use the editor binary locally and in CI, send it.
-
-It is out of scope for the event catalog. The service is also listed in [external-integrations.md](../architecture/external-integrations.md#developer-tooling).
+It was out of scope for the event catalog. The removal is also recorded in [external-integrations.md](../architecture/external-integrations.md#developer-tooling).
 
 ## Gotchas for implementers
 
 - **Any analytics breaks the offline promise.** The menu tells players "Plays offline. No ads, no account." (`scripts/ui/Main.gd::OFFLINE_PROMISE`). An Android SDK would also need the internet permission, which `tools/check_android_permissions.py` fails in CI.
 - **The problem report is not telemetry.** It stays on the clipboard. Making it send anything would be a new network call, under the same promise.
-- **Addons can phone home on their own.** `debug_draw_3d` does it from the editor with no game code calling it (F-058). Check a new addon's binaries and README for telemetry before adding it.
+- **Addons can phone home on their own.** `debug_draw_3d` did it from the editor with no game code calling it, until it was removed (F-058). Check a new addon's binaries and README for telemetry before adding it.
 - **If events are ever added, the call site is the contract.** Document each emit where it fires, not only where it is defined.
 
 ## Accuracy audit

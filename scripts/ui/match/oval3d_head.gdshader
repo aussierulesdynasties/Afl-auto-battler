@@ -1,4 +1,4 @@
-// A real player's Tripo head on the body's neck socket (Oval3D.socket_head; row 202, 2d). His own
+// A real player's Tripo head on the body's neck socket (row 202, 2d; Oval3D.socket_head was removed, F-048). His own
 // texture, and over his neck's bottom 2 cm it blends to the body's skin, so the two meet in one colour:
 // by the vertex colour's green where fit_head.py wrote it (skin over the band's bottom 70%), else its red.
 // The skin it blends to is the body's own at the ring below (CUSTOM0, Oval3D._ring_skin): his skin colour

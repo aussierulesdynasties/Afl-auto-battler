@@ -105,8 +105,6 @@ func place() -> void:
 	global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), Vector3(c.x, MID_Y, c.z))
 
 
-## Rain haze: depth fog that starts 40 m from the camera and thickens to the far stands, so the
-## men stay clear and only the distance greys (cheap on a phone). The prototype's values.
 ## The haze's own grey follows the light: a neutral overcast grey by day (it leaned blue, and
 ## the day read cold), sinking to a dim warm grey after dark (pc14: a fixed day grey lifted the
 ## night stands into a pale wash). night is the windows' own 0..1 (Oval3DTurf._windows).
@@ -114,7 +112,8 @@ static func haze_colour(night: float) -> Color:
 	return Color(0.15, 0.151, 0.153).lerp(Color(0.035, 0.031, 0.027), clampf(night, 0.0, 1.0))
 
 
-## Note: the doc above haze_colour starts with this function's fog (F-036).
+## Rain haze: depth fog that starts 40 m from the camera and thickens to the far stands, so the
+## men stay clear and only the distance greys (cheap on a phone). The prototype's values.
 ## Turns env's depth fog on or off; on, it runs from 40 m to 280 m in haze_colour(night) and touches
 ## nothing else (no sun scatter, aerial perspective, sky or height fog).
 static func haze(env: Environment, on: bool, night := 0.0) -> void:

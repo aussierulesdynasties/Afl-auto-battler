@@ -234,6 +234,13 @@ static func label(p: Dictionary) -> String:
 	return PlayerProfile.player_type(p)
 
 
+## The centre half post's index in a line, and the line size past which a
+## second key post is placed.
+const SECOND_POST := 5
+
+
+## The line's players with its key posts placed: key players first, then the
+## tallest, then OVR. Lines other than DEF and FWD come back unchanged.
 ## The key posts of a line (director, 2026-11-07: "Small defenders placed in
 ## key defender spots"). A line is laid out in spot order (TeamBuilder.SPOTS,
 ## FormationView.ASSIGN, MatchDirector.SLOTS): index 0 is the goal-square
@@ -246,11 +253,6 @@ static func label(p: Dictionary) -> String:
 ## to have the centre half post (under six) has only the goal-square post.
 ## Everyone else keeps the order he came in. Only the auto-pick lays a line
 ## out this way; a coach's own placement is never re-shuffled.
-## Note: most of the lines above describe key_post_order() below; this is the line size past which a second key post is placed (F-028).
-const SECOND_POST := 5
-
-
-## The line's players with its key posts placed (see the comment above SECOND_POST): key players first, then the tallest, then OVR. Lines other than DEF and FWD come back unchanged.
 static func key_post_order(players: Array, line: String) -> Array:
 	if players.is_empty() or not (line in ["DEF", "FWD"]):
 		return players.duplicate()

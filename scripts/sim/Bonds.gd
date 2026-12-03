@@ -27,8 +27,6 @@ extends RefCounted
 const PATH := "res://data/relations/bonds.json"
 ## The version written into the saved state.
 const VERSION := 1
-## The six kinds of tie. Not read anywhere in scripts, tests or tools (F-029).
-const KINDS := ["mate", "rival", "mentor", "protege", "ally", "family"]
 ## What each kind is from the other man's side (a mentor's protege, a mate's mate).
 const MIRROR := {"mate": "mate", "rival": "rival", "mentor": "protege", "protege": "mentor",
 		"ally": "ally", "family": "family"}

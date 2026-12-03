@@ -84,7 +84,7 @@ Eight of the 18 files (`FormationView`, `MatchScene`, `PagedRows`, `PitchView`, 
 | OP-019 | EVENT | ground packs tidied | app | `scripts/ui/match/GroundPacks.gd::tidy` | none | local player (no check in code) |
 | OP-020 | EVENT | Options, Report a problem (clipboard) | app | `scripts/core/ProblemReport.gd::copy` | none | local player (no check in code) |
 | OP-021 | EVENT | launch with `--script` or `-s` | app | `scripts/core/ScreenLayout.gd::_fit_first_window` | none | whoever starts the process |
-| OP-022 | EVENT | environment variable `HEAD_SSS` | app | `scripts/ui/match/Oval3D.gd::socket_head` | none | whoever starts the process; never called (F-048) |
+| OP-022 | EVENT | environment variable `HEAD_SSS` (removed) | app | none: `Oval3D.socket_head` was removed (F-048) | none | nobody |
 | OP-023 | EVENT | open a screen by Router key | app | `scripts/core/Router.gd::go` | none | local player (no check in code) |
 | OP-024 | EVENT | input Alt+Enter (desktop) | app | `scripts/core/ScreenLayout.gd::_input` | none | local player (no check in code) |
 | OP-025 | EVENT | window resized | app | `scripts/core/ScreenLayout.gd::_update_scale` | none | local player (no check in code) |
@@ -284,10 +284,9 @@ EVENT: process arguments contain `--script` or `-s` (`scripts/core/ScreenLayout.
 - **Auth:** none.
 
 ### OP-022 `HEAD_SSS`
-EVENT: environment variable (`scripts/ui/match/Oval3D.gd::socket_head`)
+EVENT: environment variable (removed; was `scripts/ui/match/Oval3D.gd::socket_head`)
 
-- **Steps:** when set, its value as a float becomes the head shader's `sss` parameter; otherwise 0.0. The line is marked `# TEMP test`.
-- **Reach:** nothing in `scripts/`, `tools/` or `tests/` calls `socket_head`, so no build reads the variable today (F-048).
+- **Removed (F-048, director 2026-12-04):** `socket_head`, its `# TEMP test` read of `HEAD_SSS` and its helpers were deleted from `Oval3D.gd`. Nothing called them, and no code reads the variable now. The ID stays so later IDs keep their numbers.
 - **Auth:** none.
 
 ### OP-023 `open a screen`
@@ -357,6 +356,6 @@ Not part of any build except OP-004's probe. Listed so a reader knows where they
 - Re-ran the listing grep: 35 matches in 18 files. Every match outside the 8 screen-only files (named above the table) has a row, except `ScreenTransition._input`, which only swallows input under the cover and is covered in Gotchas. The audit added OP-024 (Alt+Enter) and OP-025 (resize) beyond the 23 rows confirmed at the checkpoint, both found by the grep in `ScreenLayout`. It also folded the main menu's last-good-save restore into OP-016. 25 rows, 25 detail entries.
 - Corrected one checkpoint claim: `Router.to_main_menu(true)` autosaves and resets memory but deletes no file, so OP-017's handler is `GameState.delete_saved_career` alone.
 - Public-function and signal counts from `grep -cE "^(static )?func [a-z]"` and `grep -cE "^signal "` per autoload script.
-- `socket_head` callers: `git grep -n "socket_head"` finds only its definition and comments, so OP-022 is unreachable.
+- `socket_head` callers: `git grep -n "socket_head"` found only its definition and comments, so OP-022 was unreachable; it has since been removed (F-048).
 - No route, status code or auth scheme was written, since none exists. Facts other docs own (save layout, settings keys, Router keys, the ground-pack host) are linked, not repeated.
 - Findings raised: F-048. The decompress-size question stays a Gotcha marked unverified: what happens depends on engine behaviour the project's code does not show.

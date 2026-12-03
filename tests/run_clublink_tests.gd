@@ -485,9 +485,9 @@ func _test_club_tap(sz: Vector2i) -> void:
 			"%s: a finger on a club's name opens its page (%s)" % [tag, why])
 	if page != null:
 		var txt := _text_of(page)
-		for want in [_db.club_name("MEL"), "Home ground", "Senior coach", "Trophies", "Last five", "Best 22"]:
+		for want in [_db.club_name("MEL"), "Home ground", "Senior coach", "Trophies", "Last five", "Best 23"]:
 			_check(txt.contains(want), "%s: the page shows %s" % [tag, want])
-		_check(Sheets.side_line(self, "MID", page, true) != null, "%s: the best 22 is named by line" % tag)
+		_check(Sheets.side_line(self, "MID", page, true) != null, "%s: the best 23 is named by line" % tag)
 		# #759: a rival's page shows public facts only.
 		for banned in ["OVR", "Mood", "morale", "Game plan", "rating", "Rating", "potential"]:
 			_check(not txt.contains(banned), "%s: a rival's page never shows '%s'" % [tag, banned])
@@ -1127,7 +1127,7 @@ func _test_copy_rules() -> void:
 	_check(CopyRules.words_in("Our ROSTER, our Payroll") == ["roster", "payroll"], "any case, in order")
 	_check(CopyRules.words_in("Auto-pick names him") == ["auto-pick"], "a feature name is caught")
 	_check(CopyRules.words_in("The best  choice here") == ["best choice"], "a verdict across spaces")
-	_check(CopyRules.words_in("Best 22 · Best and fairest").is_empty(), "'Best 22' is football, not a verdict")
+	_check(CopyRules.words_in("Best 23 · Best and fairest").is_empty(), "'Best 23' is football, not a verdict")
 	_check(CopyRules.check("Pick 4 · 72 OVR · 81 POT").is_empty(), "OVR and POT stay (director, 2026-11-10)")
 	_check(CopyRules.check("His opinion of you: 61/100") == ["/100"], "a raw meter reads 'out of 100'")
 	_check(CopyRules.check("He weighs it 61 out of 100").is_empty(), "'out of 100' passes")

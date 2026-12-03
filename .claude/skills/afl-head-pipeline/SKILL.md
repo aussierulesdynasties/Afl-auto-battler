@@ -142,4 +142,4 @@ Director: "add a final step which will improve the Skill with new learnings". Be
 
 The head files `assets/oval3d/heads/<pid>.glb` and `<pid>_<pid>_tex.jpg` (MetaHuman-derived: publish them with
 `tools/epic_assets.sh publish`, Step 2), media, `.import` noise, stray `.uid`, the handoff, `wrap_head.py`, the TEMP edits (`capture_builds3d.gd`
-FOLLOW/CLIP/SUN_ANGLE/SHADOW_DIST, `Oval3D.gd` HEAD_SSS) or a TEMP `socket.json`. Python edits use `newline=''`.
+FOLLOW/CLIP/SUN_ANGLE/SHADOW_DIST; the old `Oval3D.gd` HEAD_SSS hook and `socket_head` were removed, F-048) or a TEMP `socket.json`. Python edits use `newline=''`.

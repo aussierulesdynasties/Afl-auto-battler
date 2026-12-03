@@ -1,7 +1,7 @@
 ; Engine configuration file.
 ; Godot 4.7 — Aussie Rules Dynasties
 ;
-; Targets desktop (Windows/macOS/Linux) and mobile (Android/iOS).
+; Exports to Android, Windows and the Web (the presets in export_presets.cfg).
 ; See docs/DESIGN.md for architecture notes.
 
 config_version=5

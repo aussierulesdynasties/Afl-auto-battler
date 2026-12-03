@@ -968,18 +968,7 @@ static func describe(c: Dictionary, facts: Dictionary) -> String:
 	return " ".join(out)
 
 
-## What a choice does, as the coach weighs it: what he gains, then what it
-## costs, each its own short line behind a plain marker, from the very effects
-## that will apply, so the line cannot drift from the mechanic and a new card
-## gets it for free. Every line carries its size, in percentages a coach reads
-## the way he reads a ladder (director, 2026-10-18: "his morale up 15%",
-## "about 20% of the time"): morale and board confidence run 0 to 100 and trust
-## and togetherness -100 to 100, so one step is 1%. A dice roll says its chance.
-## A cost that only happens if the coach later breaks a promise or the dice
-## fall wrong says so. The game never says which choice is better. Effects that
-## change nothing the coach feels (a flag, a note) show nothing; no lines at all
-## when a choice does nothing mechanical.
-## Note: the eleven lines above describe stakes_lines() below; this is the marker that opens its Gain line (F-028).
+## The marker that opens the Gain line.
 const GAIN_MARK := "Gain: "
 ## The marker that opens the Consequence line.
 const COST_MARK := "Consequence: "
@@ -1006,7 +995,19 @@ const BROKEN_PROMISE_TRUST := -8
 const BROKEN_RUN_TRUST := -10
 
 
-## What a choice does, as lines (see the comment above GAIN_MARK): any notes, then the Gain line, then the Consequence line. Morale moves for the same group the same way print once, with their total.
+## What a choice does, as the coach weighs it: what he gains, then what it
+## costs, each its own short line behind a plain marker, from the very effects
+## that will apply, so the line cannot drift from the mechanic and a new card
+## gets it for free. Every line carries its size, in percentages a coach reads
+## the way he reads a ladder (director, 2026-10-18: "his morale up 15%",
+## "about 20% of the time"): morale and board confidence run 0 to 100 and trust
+## and togetherness -100 to 100, so one step is 1%. A dice roll says its chance.
+## A cost that only happens if the coach later breaks a promise or the dice
+## fall wrong says so. The game never says which choice is better. Effects that
+## change nothing the coach feels (a flag, a note) show nothing; no lines at all
+## when a choice does nothing mechanical.
+## As lines: any notes, then the Gain line, then the Consequence line. Morale
+## moves for the same group the same way print once, with their total.
 static func stakes_lines(effects: Array, facts: Dictionary) -> PackedStringArray:
 	var gains: PackedStringArray = []
 	var costs: PackedStringArray = []
@@ -1825,16 +1826,15 @@ static func _count(n: int) -> String:
 	return (["one", "two", "three", "four", "five", "six"][clampi(n, 1, 6) - 1]) as String
 
 
-## Left to the captain: what happens if the group listens and what if it doesn't,
-## worded from the choice's own held / failed effects, and which way it stands now.
-## Note: the two lines above describe _delegate_words() below; this one gives only which way the group stands now (F-032).
+## Left to the captain: which way the group stands now.
 static func _standing_words(facts: Dictionary) -> String:
 	if bool(facts.get("delegate_holds", false)):
 		return "As it stands the group would listen to {name}."
 	return "As it stands the group wouldn't listen to {name}."
 
 
-## Left to the captain: which way the group stands now, what happens if it listens and what if it doesn't, worded from the choice's held and failed effects.
+## Left to the captain: which way the group stands now, what happens if it
+## listens and what if it doesn't, worded from the choice's own held / failed effects.
 static func _delegate_words(e: Dictionary, facts: Dictionary) -> String:
 	var held := _lower_first(_outcome_words(e.get("held", []), facts))
 	var failed := _lower_first(_outcome_words(e.get("failed", []), facts))

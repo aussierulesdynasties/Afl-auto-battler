@@ -21,9 +21,6 @@ signal banner_done
 ## The sides have changed ends: `period` is the one now being played.
 signal ends_changed(period: int)
 
-## Note: nothing in this file reads it (F-039).
-## The distance from the centre to a goal line, in metres.
-const GOAL_LINE_M := 85.0
 ## The oval's length over its width.
 const ASPECT := 1.28            # oval length : width, close to a real AFL ground
 
@@ -1164,10 +1161,6 @@ func _name_the_scorer(ev: Dictionary) -> void:
 		_shake = SHAKE_TIME
 
 
-## The ball changed hands in open play: "Turnover" over the player who won it.
-## A forced turnover, a rebound and an intercept mark always are; otherwise
-## the side with the ball changed without a restart in between. A goal's name
-## is never covered.
 ## The first time a pressing side defends after setting its plan: its line, on
 ## the oval for a moment ("<Club> push up to press."), once a side a match.
 func _press_cue(ev: Dictionary) -> void:
@@ -1181,10 +1174,10 @@ func _press_cue(ev: Dictionary) -> void:
 	_press_banner = {"text": MatchNotes.press_line(code), "left": PRESS_BANNER_SECS, "side": presser}
 
 
-## Note: its description sits above _press_cue, run into that function's doc (F-040).
-## Puts "Turnover" over the player who won the ball when it changed hands in
-## open play, unless a goal's name or a clanger's cause is showing. A restart
-## clears the count; a clanger goes to _cue_clanger.
+## The ball changed hands in open play: "Turnover" over the player who won it.
+## A forced turnover, a rebound and an intercept mark always are; otherwise
+## the side with the ball changed without a restart in between. A goal's name
+## or a clanger's cause is never covered; a clanger goes to _cue_clanger.
 func _cue_turnover(ev: Dictionary) -> void:
 	var kind := str(ev.get("kind", ""))
 	if RESTARTS.has(kind):
@@ -2533,18 +2526,16 @@ func _draw_caption(tr: float) -> void:
 		draw_rect(Rect2(origin + Vector2(-1, 4), Vector2(width + 2, 4)), Color(bar, fade))
 
 
-## Where a caption (a scorer's name, "Turnover") is written for the player at
-## `p`: above him, and above every disc it would otherwise cover, with a clear
-## gap, so the call never hides the players round the ball (lead, 2026-10-14). If
-## the pack reaches the top of the view it goes below the pack instead. Returns
-## the text's baseline origin; the caption's box is CAPTION_BOX_BELOW deeper
-## (the underline) and its own height taller.
+## The clear gap (px) between a caption's box and the discs it keeps off.
 const CAPTION_GAP := 4.0
 ## How far the caption's box reaches below its baseline.
 const CAPTION_BOX_BELOW := 10.0
-## Note: its description sits above CAPTION_GAP (F-040).
-## The caption's baseline for a player at `p`: above him and clear of every
-## disc, else below the pack, else as high as it fits.
+## Where a caption (a scorer's name, "Turnover") is written for the player at
+## `p`: above him, and above every disc it would otherwise cover, with a clear
+## gap, so the call never hides the players round the ball (lead, 2026-10-14). If
+## the pack reaches the top of the view it goes below the pack instead, else as
+## high as it fits. Returns the text's baseline origin; the caption's box is
+## CAPTION_BOX_BELOW deeper (the underline) and its own height taller.
 func caption_origin(p: Vector2, width: float, fs: int, tr: float) -> Vector2:
 	var x := clampf(p.x - width * 0.5, 4.0, maxf(4.0, size.x - width - 4.0))
 	# In 3D a "disc" is half a body round his middle: just over his head is a lift of 1.2.
@@ -3108,15 +3099,10 @@ func _look_for(pid: String) -> Dictionary:
 	return _looks[pid]
 
 
-## The club's design on a disc: stripes, hoops, a sash, a yoke, a band, a
-## chevron or side panels in the pattern colour over the base; anything else
-## is the base with an inner disc of the pattern colour. Shapes are drawn
-## within the disc's chord so nothing pokes out of the circle.
 ## The light on the turf, one radial texture for every match: a soft pool of
 ## light over the middle, the grass falling darker into the fence's shadow.
 static var _light_tex: Texture2D = null
 
-## Note: the doc above _light_tex starts with paint_kit's description (F-040).
 ## The turf's radial light texture, made once.
 static func _light_texture() -> Texture2D:
 	if _light_tex == null:
@@ -3150,7 +3136,11 @@ func _draw_kit(p: Vector2, tr: float, kit: Dictionary) -> void:
 	paint_kit(self, p, tr, kit, antialias)
 
 
-## The kit on any canvas item (the oval's discs, the audit board).
+## The kit on any canvas item (the oval's discs, the audit board): the club's
+## design on a disc, stripes, hoops, a sash, a yoke, a band, a chevron or side
+## panels in the pattern colour over the base; anything else is the base with
+## an inner disc of the pattern colour. Shapes are drawn within the disc's chord
+## so nothing pokes out of the circle.
 static func paint_kit(ci: CanvasItem, p: Vector2, tr: float, kit: Dictionary, aa: bool) -> void:
 	var base: Color = kit.get("base", Color.WHITE)
 	var pat: Color = kit.get("pattern", Color.DIM_GRAY)

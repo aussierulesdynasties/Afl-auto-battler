@@ -6,10 +6,9 @@ extends RefCounted
 ## the field view, read-only. The sort, the filter and the view are kept for
 ## the visit back from a club's side (STATS patch, ROADMAP §1.11).
 
-## Rows are 32 px on a wide screen, 40 px (thumb-sized) on a narrow one, with no
-## rules between them; every other row has a very faint
+## Rows are 32 px on a wide screen, 44 px (thumb-sized, ROW_H_NARROW) on a narrow
+## one, with no rules between them; every other row has a very faint
 ## band (PANEL, flat). Numbers and their headers are right-aligned.
-## Note: it says a narrow row is 40 px; ROW_H_NARROW is 44 (F-041).
 const ROW_H := 32
 ## A phone's row opens a club: thumb high (CLAUDE.md "Mobile first").
 const ROW_H_NARROW := 44
@@ -26,16 +25,16 @@ const END_PAD := 8
 ## by is at least 44 wide, a finger's width at 960x540 (one unit a pixel
 ## there); the club column gives up the room, so the table still fits its 880.
 const WIDE_CLUB := 140
-## "Rating": the club's best side as the match preview ranks it
-## (GameState.club_strength: the best 23, or 22 in a four-man-bench season), to
-## one decimal so the order reads as the preview's (row 177). A tap on a club
-## says the rest: where it is in its cycle and the list in three years.
-## Note: the description above is the Rating column's; this is how far the club's name starts in from its column (F-040).
+## How far the club's name starts in from its column (over the names, not the crests).
 const CLUB_NAME_INSET := 26
 ## On a phone the columns are too narrow for a thumb (44 px), so their heads
 ## are plain titles and the sort is a "Sort by" row of words above the table
 ## (SORT_LINES; director 2026-11-15, "Sort-by row"). The club names keep the
 ## width the columns leave them.
+## "Rating": the club's best side as the match preview ranks it
+## (GameState.club_strength: the best 23, or 22 in a four-man-bench season), to
+## one decimal so the order reads as the preview's (row 177). A tap on a club
+## says the rest: where it is in its cycle and the list in three years.
 const LADDER_PHONE := [["pos", "#", 24], ["club", "Club", 0], ["p", "P", 26], ["w", "W", 26],
 		["l", "L", 26], ["d", "D", 24], ["pct", "%", 42], ["pts", "Pts", 34], ["rating", "Rating", 46]]
 ## The phone's "Sort by" words, two lines of them: "#" is the true order.

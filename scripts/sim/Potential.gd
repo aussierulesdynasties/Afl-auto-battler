@@ -185,6 +185,8 @@ static func set_override(p: Dictionary, pot: int) -> void:
 		p["rehab"] = true
 
 
+## The ordinary senior games a season the outlook assumes.
+const OUTLOOK_GAMES := 15.0
 ## What a player is expected to be worth, season by season, from now, by the
 ## game's own development today (director 2026-11-28, plan step 4: "Replace
 ## stale Potential.outlook with a projection that matches the actual XP +
@@ -202,9 +204,6 @@ static func set_override(p: Dictionary, pot: int) -> void:
 ## the one about to be played. Breakouts are left out: nobody can plan on one.
 ## Example: a 22-year-old 60 with POT 75 gains 15 x 0.12 = 1.8 a season from
 ## XP plus his age curves' share, and stops at 75.
-## Note: the lines above describe outlook() below; this is the games a season the outlook assumes (F-028).
-const OUTLOOK_GAMES := 15.0
-## His expected rating and chance of still playing for each of the next years (see the comment above OUTLOOK_GAMES).
 static func outlook(p: Dictionary, years: int) -> Array:
 	var r := float(Rating.ovr(p, 50))
 	var pot := maxf(r, float(p.get("potential", r)))

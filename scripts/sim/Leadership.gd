@@ -35,9 +35,6 @@ const CEILING := 99
 const ROLE_BONUS := {"captain": 16, "vice": 11, "group": 7}
 ## Each role's name.
 const ROLE_WORDS := {"captain": "Captain", "vice": "Vice-captain", "group": "Leadership group"}
-## 2026, the season of the default record.
-## Note: nothing reads this constant (F-029).
-const SEASON := 2026
 ## The record is shown as his role through the first playable season; after that
 ## the rating alone carries what it built.
 const SHOWN_THROUGH := 2027

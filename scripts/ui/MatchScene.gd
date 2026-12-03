@@ -27,9 +27,6 @@ const PC_OVAL_SHARE := 2.0
 ## The least width a PC's column beside the oval is given.
 const PC_COLUMN_MIN_W := 300.0
 
-## The scenes' kick-off light (its own script; this screen runs without it).
-
-## Note: the line above it about the scenes' kick-off light describes nothing in this file (F-040).
 ## The match result being shown: score, events, timeline and the fixture's facts.
 var _res := {}
 ## The oval (PitchView) that plays the events.
@@ -318,13 +315,14 @@ func _ready() -> void:
 				_sync_controls())
 
 
-## Through the banner on the 3D ground before the first bounce (Oval3DBanner), once a match: on
-## the 3D picture the run-through plays here, on the match's own ground, instead of the flat
-## pre-match vignette (MatchKickoff). The calls open when it ends. False when it doesn't play.
+## The match whose banner has already run ("year|label|home|away"), so coming
+## back from Change the side does not run it again.
 static var _banner_played := ""
 
 
-## Note: its description sits above _banner_played (F-040).
+## Through the banner on the 3D ground before the first bounce (Oval3DBanner), once a match: on
+## the 3D picture the run-through plays here, on the match's own ground, instead of the flat
+## pre-match vignette (MatchKickoff). The calls open when it ends. False when it doesn't play.
 func _banner_first() -> bool:
 	if not _pitch.three_d or not GameState.vignettes_on():
 		return false
@@ -1336,9 +1334,6 @@ const PEP_TALKS := [
 ]
 
 
-## The break: what happened, then your calls for the next quarter. It
-## surfaces the problem - their midfield on top, a forward hurting you - and
-## leaves the answer to you. No advice, no expected points.
 ## The forecast before the first bounce: "Forecast: wet · 31% chance it turns
 ## at a break". The odds are left off for a roofed ground, where it can't turn.
 func _forecast_line(sim: MatchSim) -> String:
@@ -1347,7 +1342,9 @@ func _forecast_line(sim: MatchSim) -> String:
 	return day if odds == "" else "%s  ·  %s" % [day, odds]
 
 
-## Note: its description sits above _forecast_line, run into that function's doc (F-040).
+## The break: what happened, then your calls for the next quarter. It
+## surfaces the problem - their midfield on top, a forward hurting you - and
+## leaves the answer to you. No advice, no expected points.
 func _show_coach_box() -> void:
 	if _coach_overlay != null and is_instance_valid(_coach_overlay):
 		return
@@ -2971,15 +2968,15 @@ func _break_answers() -> Dictionary:
 	return out
 
 
-## The break sheet holds every call at once and must fit without scrolling
-## (director's no-scroll ruling), so a gate's effects, one a line on the call
-## cards (style guide 5.1), run on one line here, parted by " · ". A bracketed
-## line ("(X% for a list that suits it)") rides on the line before it.
+## A line's first word that _break_line lower-cases when it joins the line on.
 const _BREAK_LOWER := ["Our", "Their", "He", "With", "No", "Nobody", "Nothing", "Never", "For", "To", "On",
 		"Anyone", "The", "When"]
 
 
-## Note: its description sits above _BREAK_LOWER (F-040).
+## The break sheet holds every call at once and must fit without scrolling
+## (director's no-scroll ruling), so a gate's effects, one a line on the call
+## cards (style guide 5.1), run on one line here, parted by " · ". A bracketed
+## line ("(X% for a list that suits it)") rides on the line before it.
 static func _break_line(text: String) -> String:
 	var parts := text.replace("\n(", " (").split("\n", false)
 	for i in range(1, parts.size()):
@@ -2989,8 +2986,6 @@ static func _break_line(text: String) -> String:
 	return " · ".join(parts)
 
 
-## A "Gain:" / "Consequence:" style row: the marker bold, the sentence beside it, both
-## in full ink (the card-stakes pattern).
 ## Fill `box` with a call's "Gain:" and "Consequence:" rows ([gain, cost], unlabelled),
 ## the plan's look: the label in the label ink, the line in body text.
 func _gain_cost_rows(box: Control, gc: Array, prefix: String) -> void:
@@ -2999,7 +2994,8 @@ func _gain_cost_rows(box: Control, gc: Array, prefix: String) -> void:
 	box.add_child(_plan_row("Consequence:", _break_line(str(gc[1])), prefix + "Cost"))
 
 
-## Note: its description sits above _gain_cost_rows, run into that function's doc (F-040).
+## A "Gain:" / "Consequence:" style row: the marker bold, the sentence beside it, both
+## in full ink (the card-stakes pattern).
 func _plan_row(mark: String, text: String, node_name: String, traits := false, size := UiKit.SECONDARY) -> Control:
 	var item := UiKit.hbox(UiKit.Space.CLOSE)
 	item.name = node_name
@@ -3437,7 +3433,6 @@ func _on_moment_choice(i: int) -> void:
 	_advance_segment()
 
 
-## A call and its choices, heading above.
 ## A call's heading on the break: bold, in the text colour rather than
 ## muted, so it reads at a glance (director, 2026-10-11); the lines under it
 ## stay regular.
@@ -3448,7 +3443,7 @@ func _call_heading(label: String) -> Label:
 	return l
 
 
-## Note: its description sits above _call_heading, run into that function's doc (F-040).
+## A call and its choices, heading above.
 func _call_block(label: String, control: Control) -> Control:
 	var v := UiKit.vbox(UiKit.Space.TIGHT if _pc_break else UiKit.Space.CLOSE)
 	v.add_child(_call_heading(label))
@@ -3835,19 +3830,15 @@ func _show_break_stats(players_first := false) -> void:
 	box["footer"].add_child(close)
 
 
+## The gap (px) between a club's voted players on a PC (_votes_side); a phone
+## uses VOTES_STEP.
+const BEST_ROW_GAP_PC := 2
+
+
 ## Best so far, on the break: the three best of each side by match rating so
 ## far (yours first), each with the numbers that stand out, as full time's best
 ## players read, but no votes (they come at full time); "All player stats"
 ## opens the full table.
-# A PC break is tight (the fullest one, GWS with both loose men, has 8 px to
-# spare and Best so far may be at most ~213 px tall), so the rows sit 4 px apart
-# there; a phone scrolls and has room for more.
-## Note: nothing reads it (F-039).
-const BEST_ROW_GAP_PC := 2
-
-
-## Best so far: a link to every player's stats and each side's three best by
-## match rating, yours first.
 func _best_so_far() -> Control:
 	var box := UiKit.vbox(UiKit.Space.TIGHT if _pc_break else VOTES_STEP)
 	box.name = "BestSoFar"
@@ -4729,15 +4720,14 @@ func _open_farewell() -> void:
 			n.finish_now())
 
 
-## Who the scene after the siren honours, and both sides' players: {} unless your
-## side has a milestone man (FarewellVignette.caption) who is in the side today.
 ## The pre-season practice match (GameState.prepare_practice_match): played
 ## for its own sake, so it carries no ladder, finals, debut or milestone talk.
 func _is_practice(m: Dictionary) -> bool:
 	return str(m.get("label", "")) == "Practice match"
 
 
-## Note: its description sits above _is_practice, run into that function's doc (F-040).
+## Who the scene after the siren honours, and both sides' players: {} unless your
+## side has a milestone man (FarewellVignette.caption) who is in the side today.
 func _farewell_for(match: Dictionary) -> Dictionary:
 	# Vignettes off (Settings) means no scene at all, this one included.
 	if GameState.season == null or GameState.my_club == "" or not GameState.vignettes_on():

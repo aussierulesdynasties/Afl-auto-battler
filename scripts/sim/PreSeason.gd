@@ -612,9 +612,6 @@ static func drill_sentence(plans: Array) -> String:
 # the club is behind its own words by mid-season a card comes ("A reckoning
 # later, no new target"). The board's goal never moves.
 # ---------------------------------------------------------------------------
-## The papers' story kinds.
-## Note: nothing reads this constant (F-029).
-const PAPER_KINDS := ["finish", "breakout", "pressure"]
 ## The card each story is, in data/stories/media.json.
 const PAPER_CARD := {"finish": "media_papers_finish", "breakout": "media_papers_breakout",
 		"pressure": "media_papers_pressure"}

@@ -46,14 +46,13 @@ const BEAM_SHARE := 0.7
 const BEAMS_FROM := 0.5
 ## How far from the camera a beam's shadows reach (m): the men in the broadcast picture.
 const SHADOW_REACH := 90.0
-## The glow round each head (m across) and the roof-line lights (m across, m apart).
+## The glow round each head (m across).
 const GLOW_SIZE := 34.0
 ## The glows are light added over the finished picture: drawn after the broadcast film (which
 ## redraws the screen and would paint over anything see-through drawn before it), like the club
 ## rings, and still hidden behind a stand or a roof in front of them.
 const GLOW_PRIORITY := Material.RENDER_PRIORITY_MAX
-## Note: the GLOW_SIZE line above GLOW_PRIORITY describes this and DOT_EVERY: "the roof-line
-## lights (m across, m apart)" (F-036).
+## The roof-line lights (m across).
 const DOT_SIZE := 1.6
 ## The least gap between two roof-line lights (m).
 const DOT_EVERY := 3.0

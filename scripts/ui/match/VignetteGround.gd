@@ -50,13 +50,6 @@ const LINE_W := 0.1
 const FENCE := 6.0
 ## The fence's height (m).
 const FENCE_H := 1.2
-## Note: read nowhere through VignetteGround; Oval3D and a capture tool keep their own copies (F-037).
-const STAND_DEPTH := 34.0
-## Note: read nowhere through VignetteGround; Oval3D and a capture tool keep their own copies (F-037).
-const STAND_RISE := 24.0
-## One copy of the crowd texture covers this much of the stand, along it.
-## Note: read nowhere; the stands lay the seats texture by STAND_TILE (F-037).
-const CROWD_TILE := 30.0
 ## The camera's near plane (m in front of it): anything nearer is clipped.
 const NEAR := 0.6                 # metres in front of the camera: nearer is clipped
 ## The night sky, and the sky whenever the weather gives none.
@@ -429,10 +422,7 @@ static func _markings(tri: Tris, cam: Cam) -> void:
 	_line(tri, cam, [Vector2(-CIRCLE_R, 0.0), Vector2(CIRCLE_R, 0.0)], false)
 
 
-## A painted line through oval points, 10 cm wide on the ground: each piece as wide on
-## screen as that width really looks from the camera, and never thinner than a pixel
-## (fainter instead).
-## Note: the doc above describes _line, not this; this gives the arc's points at the end whose goal line is at `gy`, those inside the boundary (F-036).
+## The 50 m arc's points at the end whose goal line is at `gy`, those inside the boundary.
 static func _arc(gy: float, end: float) -> Array:
 	var key := ["arc", end, A, L]
 	if not _geometry.has(key):
@@ -446,7 +436,9 @@ static func _arc(gy: float, end: float) -> Array:
 	return _geometry[key]
 
 
-## A painted line through oval points `pts` (closed back to the first when `closed`), in pieces of about 2 m.
+## A painted line through oval points `pts` (closed back to the first when `closed`), in pieces of about 2 m,
+## 10 cm wide on the ground: each piece as wide on screen as that width really looks from the camera,
+## and never thinner than a pixel (fainter instead).
 static func _line(tri: Tris, cam: Cam, pts: Array, closed: bool) -> void:
 	var n := pts.size()
 	var segs := n if closed else n - 1
@@ -691,10 +683,10 @@ static func _heritage_board(ci: CanvasItem, cam: Cam) -> void:
 	ci.draw_circle(tower.get_center(), 1.3 * c.z, Color(0.2, 0.2, 0.22))
 
 
-## Columns round the stand ring at even steps along it: [angle, metres along].
+## _ring_columns' results, by ring and step.
 static var _ring_cache := {}
 
-## Note: its doc sits above _ring_cache (F-035).
+## Columns round the stand ring at even steps along it: [angle, metres along].
 static func _ring_columns(ax: float, ay: float, step: float) -> Array:
 	# The same ring every frame (constants only): worked out once.
 	var key := Vector3(ax, ay, step)
@@ -813,18 +805,17 @@ static func _towers(ci: CanvasItem, cam: Cam, day := 0.0, lamps := 1.0) -> void:
 		ci.draw_rect(Rect2(Vector2(top.x, top.y) - bank * 0.5, bank), lamp, true)
 
 
+## A truss every this many stand columns, its base and height in metres.
+const MCG_TRUSS_EVERY := 6
+## A truss's height (m).
+const MCG_TRUSS_H := 5.0
+
 ## The MCG's stands as seen from the ground (Commons, "MCG Shane Warne Stand.png",
 ## EchidnaLives, 2022, CC BY-SA 4.0): three tiers of seats, a band of boxes under the
 ## middle and upper tiers, a thin dark roof with a row of pale trusses standing up along
 ## its edge. Heights are read from the photo, not published. Its tiers and its pale
 ## blue-grey seats (darker than by day, so the crowd stays behind the players) are in
 ## data/grounds.json with every other ground's.
-## A truss every this many stand columns, its base and height in metres.
-const MCG_TRUSS_EVERY := 6
-## A truss's height (m).
-const MCG_TRUSS_H := 5.0
-
-## Note: its doc, the MCG's stands, sits above MCG_TRUSS_EVERY (F-035).
 ## Draws the roof's lit top edge and a row of open steel trusses standing on it.
 static func _mcg_trusses(ci: CanvasItem, cam: Cam, ring: Array, upper: Array) -> void:
 	var tri := Tris.new()
@@ -855,10 +846,7 @@ static func _mcg_trusses(ci: CanvasItem, cam: Cam, ring: Array, upper: Array) ->
 	tri.flush(ci)
 
 
-## The MCG's six light towers (mcg.org.au, "Light towers"): hollow tubular steel masts
-## about 75 m high, tapering from 4.2 m across at the foot to 2 m at the top, each
-## carrying a head frame of lamps a further 10 m high, angled 15 degrees in towards the
-## ground. The frame's width isn't published: 14 m reads right against photos.
+## A light tower's mast height (m).
 const MCG_MAST := 75.0
 ## The head frame's height (m).
 const MCG_FRAME_H := 10.0
@@ -867,7 +855,10 @@ const MCG_FRAME_W := 14.0
 ## How far the head frame leans in toward the ground (degrees).
 const MCG_TILT := 15.0
 
-## Note: its doc sits above MCG_MAST (F-035).
+## The MCG's six light towers (mcg.org.au, "Light towers"): hollow tubular steel masts
+## about 75 m high, tapering from 4.2 m across at the foot to 2 m at the top, each
+## carrying a head frame of lamps a further 10 m high, angled 15 degrees in towards the
+## ground. The frame's width isn't published: 14 m reads right against photos.
 static func _mcg_towers(ci: CanvasItem, cam: Cam, steel := Color(0.09, 0.09, 0.1),
 		lamp_colour := Color(0.98, 0.97, 0.9), lamps := 1.0) -> void:
 	for p in _tower_spots():
@@ -1022,10 +1013,10 @@ static func _tower_spots() -> Array:
 	return out
 
 
-## Oval points round an ellipse centred at (ox, oy).
+## The oval's fixed point lists (the 50 m arcs, the ellipse rings), made once.
 static var _geometry := {}
 
-## Note: its doc sits above _geometry (F-035).
+## Oval points round an ellipse centred at (ox, oy).
 static func _ellipse_ring(ax: float, ay: float, ox: float, oy: float, n: int) -> Array:
 	# Fixed points of the oval, the same every frame: made once, read-only for callers.
 	var key := [ax, ay, ox, oy, n]

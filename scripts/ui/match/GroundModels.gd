@@ -439,16 +439,14 @@ const VERTEX_COLOURED := ["adelaide"]
 
 ## Grounds whose seats throw no shadows (see _instances).
 const SEATS_NO_SHADOW := ["bellerive"]
-## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
-## A shader here is a path, loaded where a ground first uses it: as a preload it loaded
+## The far seats' shader. A shader here is a path, loaded where a ground first uses it: as a preload it loaded
 ## at every launch, because the main menu's flat oval names this class (bug bash M-12).
-## Note: the first line above describes SEAT_FAR below; the other two describe this path and the two after it (F-036).
 const SEAT_FAR_SHADER := "res://scripts/ui/match/seat_far.gdshader"
 ## The near seats' shader, for a ground in SEAT_FAR.
 const SEAT_NEAR_SHADER := "res://scripts/ui/match/seat_near.gdshader"
 ## The surrounds' ground shader.
 const SURROUNDS_SHADER := "res://scripts/ui/match/surrounds_ground.gdshader"
-## Grounds whose seats turn into far rows between SEAT_FAR_FROM and SEAT_FAR_TO m.
+## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
 const SEAT_FAR := ["bellerive"]
 ## Where (m) the seats start turning into far rows.
 const SEAT_FAR_FROM := 40.0
@@ -959,19 +957,18 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 	root.add_child(mi)
 
 
+## Past `outer` the ring goes on this far (m) and this much lower (m), under the background scene's edge: the scene's
+## ground was cut on the same circle in straight steps, and from the aerial orbit the sky showed through the slivers
+## between (Marvel's harbour, 2026-11-27).
+const RING_SKIRT := [4.0, 0.6]
+
+
 ## A flat ring at height `y`, `n` steps round: `radii.call(i, d)` gives its radii (m from the model's middle)
 ## along `d`, the `i`th direction, the same number each way. UVs: a painted
 ## map `span` m a side centred on the middle (clamped at its edge), or for a negative span a texture
 ## tiling every -span m. With `relief` the ring follows the land's rise and fall (relief_at); with
 ## `land` it follows the real land, banked up to it from `y` at `inner` (or on it throughout, `follow`).
-## Past `outer` the ring goes on this far (m) and this much lower (m), under the background scene's edge: the scene's
-## ground was cut on the same circle in straight steps, and from the aerial orbit the sky showed through the slivers
-## between (Marvel's harbour, 2026-11-27).
-## Note: the lines above, to "(or on it throughout, `follow`).", describe _ring_mesh() below; the last three describe this constant (F-035).
-const RING_SKIRT := [4.0, 0.6]
-
-
-## The ring mesh described above RING_SKIRT; with `land` its normals are worked out from the faces.
+## Past `skirt_from` it drops RING_SKIRT[1] m. With `land` its normals are worked out from the faces.
 static func _ring_mesh(radii: Callable, n: int, y: float, span: float,
 		relief := PackedFloat32Array(), land: GroundTerrain = null, inner := 0.0, follow := false,
 		skirt_from := INF) -> ArrayMesh:
@@ -3028,9 +3025,7 @@ static func _seat_far_material(colour: String) -> ShaderMaterial:
 	return mat
 
 
-## MATERIAL_FIX: each named material on `model` gets its own copy with the listed values.
 ## One PARTS entry: its mesh added to the model, the nodes it replaces taken out.
-## Note: the first line above describes _fix_materials() below; the second is this function's (F-036).
 static func _add_part(model: Node, dir: String, part: Dictionary) -> void:
 	if not FileAccess.file_exists(dir + str(part["mesh"])):
 		return
@@ -3160,7 +3155,7 @@ static func _sign_depth(model: Node) -> void:
 			mi.set_surface_override_material(i, done[m])
 
 
-## Gives each material named in fixes its own copy with the listed values (MATERIAL_FIX).
+## MATERIAL_FIX: each named material on `model` gets its own copy with the listed values.
 static func _fix_materials(model: Node, fixes: Dictionary) -> void:
 	var done := {}
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):

@@ -208,7 +208,7 @@ Run by hand on a developer's machine, outside the game and (but for the fault sc
 | maps.six.nsw.gov.au, data.melbourne.vic.gov.au, data.bris.ac.uk, jeodpp.jrc.ec.europa.eu, mapterhorn.com | elevation and city data | `tools/grounds/backdrop/scene/dem_nsw.py`, `tools/grounds/marvel/surrounds.py`, `tools/grounds/terrain/terrain.py`, `tools/grounds/backdrop/horizon/horizon.py` |
 | commons.wikimedia.org | reference photos | `tools/grounds/tio_darwin/dl.py` |
 
-**Editor addon telemetry.** One sender runs from the Godot editor itself, with no script calling it. The vendored `debug_draw_3d` GDExtension (version 1.7.3, going by its editor library) reports editor usage to `telemetry.dmitriysalnikov.ru`. That host is in its four editor libraries only, every export preset leaves the addon out, and no script uses it. Its switch is the per-machine editor setting `debug_draw_3d/settings/telemetry_state`. What it sends and when: [analytics-events.md](../operations/analytics-events.md#developer-tool-telemetry) (F-058).
+**Editor addon telemetry: removed.** The vendored `debug_draw_3d` GDExtension (version 1.7.3) reported editor usage to `telemetry.dmitriysalnikov.ru` from its four editor libraries. No script used it and no build shipped it, so it was removed from `addons/` (director, 2026-12-04; F-058). What it sent: [analytics-events.md](../operations/analytics-events.md#developer-tool-telemetry).
 
 ## Gotchas for implementers
 

@@ -512,9 +512,7 @@ static func _pts(n: int) -> String:
 	return "%d point%s" % [n, "" if n == 1 else "s"]
 
 
-## "one goal", "seven goals"
 ## "32-point", the form before a noun ("a 32-point lead").
-## Note: the first line above describes _goals, not this function (F-022).
 static func _pt_adj(n: int) -> String:
 	return "%d-point" % n
 

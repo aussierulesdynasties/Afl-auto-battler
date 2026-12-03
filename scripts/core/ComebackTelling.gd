@@ -19,8 +19,6 @@ const TURN := 12
 const CLOSE := 30
 ## A run of this many goals is worth saying whatever the margin.
 const LONG_RUN := 6
-## Quarter names. Note: nothing reads this; _quarter_word holds its own list (F-021).
-const ORDINALS := ["first", "second", "third", "fourth"]
 ## The three breaks, in order, as break_line names them.
 const BREAK_WORDS := ["quarter time", "half time", "three-quarter time"]
 

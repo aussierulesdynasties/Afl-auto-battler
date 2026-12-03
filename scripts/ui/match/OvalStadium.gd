@@ -62,9 +62,7 @@ const OUTSIDE := {NIGHT: Color(0.035, 0.035, 0.045), TWILIGHT: Color(0.13, 0.10,
 ## The crowd and the stands under the lights (kept back, so the play stays in
 ## front), at dusk, and in daylight.
 const STAND_LIGHT := {NIGHT: Color(0.74, 0.74, 0.80), TWILIGHT: Color(0.88, 0.78, 0.78), DAY: Color(1.0, 1.0, 1.0)}
-## The turf by time of day, over the weather's colours.
 ## How strongly the towers show: their glow and their pools of light.
-## Note: the line above it, "The turf by time of day, over the weather's colours.", names no member here; the turf's colours come from grass() (F-036).
 const LAMPS := {NIGHT: 1.0, TWILIGHT: 0.6, DAY: 0.0}
 
 ## What the stands were last built for (the clubs' colours, the venue and the ground's size); a change rebuilds them.

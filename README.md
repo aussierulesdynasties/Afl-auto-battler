@@ -5,7 +5,8 @@ completed **2026 AFL season** is the foundation: 669 players rated from their
 real 2026 statistics, their real careers through 2026, and the 2026 draft
 class. A career takes over for the **2027 season**: all 18 founding clubs
 re-draft that league - the 669 players plus the 77 prospects of the 2026
-class - in the 2027 League Draft (40-player lists), then play a 24-round
+class, topped up with generated depth players - in the 2027 League Draft
+(44-player lists), or start on the real 2027 lists; then play a 24-round
 home-and-away season and a 10-finalist wildcard finals series, watching every
 match on an animated top-down oval. When the season ends, the **national
 draft** opens: keep your list, sign the 2027 class over the reversed ladder,
@@ -29,7 +30,8 @@ scripts/core/              GameDB (data loader), Router (navigation)
 scripts/state/             GameState (the season you are playing)
 scripts/ui/                the oval animation and every screen
 scenes/                    thin .tscn wrappers - all UI is built in code
-tools/sim_harness.py       ratings mirror (its match half is stale; see its header)
+tools/sim_harness.py       the older ratings model, still used by tools/build_history.py;
+                           not the game's ratings (its match half is stale too)
 docs/DESIGN_BIBLE.md       what the game is (the ultimate truth)  <- read this
 docs/DESIGN.md             full design + engine docs
 ```
@@ -42,7 +44,7 @@ The intensive research now contains twenty named comparator sections and 171 cum
 
 Read the [visual design research](docs/research/AFL_VISUAL_DESIGN_RESEARCH.md), [agency/team-building research](docs/research/AFL_AGENCY_AND_TEAM_BUILDING_RESEARCH.md), [long-career storytelling research](docs/research/AFL_LONG_CAREER_STORY_RESEARCH.md) and [source ledger](docs/research/AFL_RESEARCH_EVIDENCE_LEDGER.md). Existing owners are refined. Director review excluded RC-001/002 and accepted RC-003–007 within existing owners; Director Bible rule 7.104 records the decisions.
 
-**Accepted future work, not current behaviour:** ARD-M5-016 will offer **Inherit 2026 lists** alongside the existing League redraft. It retains complete end-of-season 2026 club groups before later offseason changes, opens the 2026 National Draft and starts playable football in 2027. Complete rosters, source/pick provenance, a one-time opening handoff and save/Android checks are prerequisites. Research candidates await director selection.
+**Two ways to start.** A new career offers **League redraft** (every club re-drafts one pool) or **Real 2027 lists** (ARD-M5-016): every club starts on its real 2027 list, the 2026 list decisions, trades and free agency applied and its picks from the real 2026 National Draft placed, and you start in the 2027 pre-season (`GameState.begin_real_lists`).
 
 ## Running it
 
@@ -51,8 +53,8 @@ Read the [visual design research](docs/research/AFL_VISUAL_DESIGN_RESEARCH.md), 
 2. Open the editor, click **Import**, select this folder's `project.godot`, **Open**.
 3. Press **F5**.
 
-The project uses three checked-in addons (`addons/debug_draw_3d`,
-`addons/openvat_animated`, `addons/sky_3d`). The 3D view also needs the
+The project uses two checked-in addons (`addons/openvat_animated`,
+`addons/sky_3d`). The 3D view also needs the
 MetaHuman and ground files from a private repo: `tools/run_tests.sh` fetches them
 (`tools/epic_assets.sh fetch`, `tools/ground_assets.sh fetch`), which needs read
 access to that repo (docs/EPIC_ASSETS.md, docs/GROUND_ASSETS.md).
@@ -76,7 +78,7 @@ translations, pick *Keep File* again in the Import dock.
 | **Off-season** | After the Grand Final, **Trades & Contracts** opens: re-sign or release players whose contracts are up, sign free agents rivals let go, and offer trades. |
 | **Review** | The flag, your record, best win, worst loss, longest streak, a game-by-game form strip, the season's awards, the honour roll and league records. |
 | **National Draft** | The career keeps going. Father-son and NGA prospects land at their clubs, then every list - yours included - drafts that year's class over the reversed ladder, worst club first (the first is the generated 2027 class; the real 2026 class was already taken in the League Draft). Prospects have no AFL stats; they arrive with **projected ratings** built from draft rank, position and U18 production, so a top pick starts rotation-grade and develops from there. |
-| **Next season** | Every list ages: young prospects grow, veterans decline, the oldest retire. A generated intake class arrives each year, so the loop runs indefinitely. Expansion follows the calendar: Tasmania (the Devils) enters in 2028 and Canberra (the Owls) in 2030, each arriving with a generated list of 36 and joining fixtures, ladders, drafts, trades and the finals from its first season. With an odd club count the fixture rotates a bye so every club still plays 24 games. |
+| **Next season** | Every list ages: young prospects grow, veterans decline, the oldest retire. A generated intake class arrives each year, so the loop runs indefinitely. Expansion follows the calendar: Tasmania (the Devils) enters in 2028 and Canberra (the Owls) in 2030, each building its first list from 30 generated state-league players and up to 18 out-of-contract signings from other clubs, plus its draft picks, and joining fixtures, ladders, drafts, trades and the finals from its first season. With an odd club count the fixture rotates a bye so every club still plays 24 games. |
 
 ### Managing workload
 
@@ -112,7 +114,10 @@ freshness alongside ability for every club; a named selection remains yours.
 
 The UI uses the project's own ARD Signwriter typeface (Regular and Bold for text, a Display cut
 for scores and figures), bundled under `assets/fonts/` with its licence. The Barlow files
-still in that folder are no longer used by the UI. No network access is required by the game.
+still in that folder are no longer used by the UI. The phone and Windows builds need no network
+access. A build made without the ground models (per-ground packs, docs/ITCH_BUILDS.md) downloads a
+ground's model the first time a 3D match is played there and keeps it (`GroundPacks.fetch`); with
+no connection the match plays on the flat oval and the line says the download stopped.
 
 Actual Godot captures after six user selections:
 
@@ -174,7 +179,7 @@ Top-3 share           0.38     0.41   1.07
 Team stats sit within 4%, and so does how goals spread across a side (a
 club's top goalkicker kicks about 16% of its goals, as in 2026 - which keeps
 the Coleman in the 60s rather than the 130s). CI fails if a team stat drifts
-past 7% or the spread past 15%.
+past 7% (clearances past 10%) or the spread past 15%.
 
 **Long careers stay balanced.** Training, development and new draftees lift
 the whole league a little every year. The summer step takes it back: in
@@ -196,8 +201,10 @@ stat). CI runs it on every pull request.
 ## The engine
 
 ```
-Ratings.gd    real season stats -> 13 attributes on a 1-99 scale, a position
-              classification, an overall rating and a draft salary value
+Attributes.gd the 18 attributes on a 1-99 scale, loaded for each player from
+              data/attributes_2026.csv (built by tools/wheelo/attributes.py)
+Rating.gd     the overall rating, worked out from the attributes by position
+Ratings.gd    match tunables, squad selection and the salary curve
 Squad.gd      a 44-player list -> best 18 + bench -> the handful of team
               strengths the engine actually rolls against
 MatchSim.gd   a match as 4 quarters of possession chains: stoppage, contest,
@@ -214,7 +221,7 @@ after any change to the match engine** (`tools/run_tests.sh calibration`):
 
 ```bash
 python3 tools/build_history.py             # draft pedigree + rated 2021-25 seasons
-python3 tools/sim_harness.py --ratings     # dump ratings to data/ratings_preview.csv
+python3 tools/sim_harness.py --ratings     # the older ratings model, dumped to data/ratings_preview.csv
 python3 tools/validate_data.py             # dataset integrity check
 ```
 
@@ -236,7 +243,7 @@ is spent under the new plan straight away (Manual hand-training was cut on
 2026-11-03). The results and full-time screens say what the plans bought.
 
 **Stat guide.** Training's *Stat guide* button (also on the main menu under
-How to play) explains all 13 stats: what each is built from, exactly what it
+How to play) explains all 18 stats: what each is built from, exactly what it
 does in a match, and who needs it - plus how overall, potential, XP and plans
 fit together. Training shows a short intro the first time you open it.
 
@@ -261,9 +268,11 @@ recent seasons) and on the draft board, which can also sort by
   his POT, whatever his age. The shipped data finds Connor Rozee, Darcy Moore
   and Sam Darcy (among others) this way.
 
-Each off-season a player 28 or under closes part of the gap to his POT
-(30% at 21, 15% by 28) instead of following the plain age curve, and never
-grows past it. Training is up to half price below POT and 50% dearer above it.
+There is no growth toward POT in the off-season: a player's rating moves only
+by the XP he earns, two-thirds from matches and one-third from training, and
+each attribute also moves a little with his age (`Growth.gd`). A player who
+plays every ordinary game reaches his POT on a set pace (150 games at 85 and
+up). Training is priced by his current level, not by his POT.
 `data/potential_overrides.csv` (club, first, last, potential) sets a POT by
 hand for anyone the data gets wrong.
 
@@ -324,29 +333,38 @@ Live matches are played, not just watched:
 
 ## Traits and synergies
 
-A standout stat earns a trait. Each player has up to two good traits, plus Hothead for poor discipline, and each trait has one match effect:
+A standout stat earns a trait. Each player carries up to five good traits; past five he keeps the five he clears by the most. Hothead (poor discipline), Unicorn, Wet-weather player and Fine Wine come on top. The names and effects are the game's own (`Traits.DEFS`):
 
 | Trait | Effect |
 |---|---|
-| Ball magnet | 10% more of the ball in general play |
-| Contested bull | 15% more clearances, and about one more for the side a game; keeps the ball when tackled more often |
-| Ruck king | 5% more hit-outs, 25% more of them to advantage, so the side wins more clearances |
-| Aerial threat | 9% more marks in marking contests all over the ground |
-| Crumber | 12% more likely to kick a goal from any shot not from a mark |
-| Sharpshooter | every shot 6% more likely to be a goal |
-| Playmaker | shots from the player's inside-50 deliveries 5% more likely to be goals |
-| Interceptor | 30% more intercept marks, marking balls another defender would only spoil |
-| Lockdown | every shot by the direct opponent less likely to be a goal: a forward's 4%, a midfielder's 20% |
-| Engine | tires 25% slower |
-| Big-game player | every rating 5% higher in the player's own contests in the last quarter and in finals |
-| Hothead | 50% more clangers and free kicks against; more 50-metre penalties and reports |
+| Accumulator | Wins more of the ball in general play. |
+| Line-breaker | Each carry gains more ground, and more chains reach inside 50. |
+| Rebounding defender | Takes it out of defence: rebounds gain more ground. |
+| Contested bull | Wins more clearances, and keeps the ball when tackled. |
+| Tap ruck | Wins more hit-outs, more of them to a team-mate's advantage. |
+| Mobile ruck | Wins more of the ball himself at stoppages and around the ground, and is a marking target forward. |
+| Aerial threat | Marks more often in marking contests all over the ground. |
+| Gorilla forward | Wins more of his one-on-one marking contests against key defenders. |
+| Leading forward | Wins more marks on the lead inside 50. |
+| Crumber | A small forward: more often the one at the fall of the ball, and more goals from shots that are not from a mark. |
+| Sharpshooter | Kicks more goals from the same shots. |
+| Playmaker | Shots from his inside-50 kicks are more likely to be goals. |
+| Interceptor | Takes more intercept marks and spoils more of the balls into defence. |
+| Backline enforcer | Wins more of his one-on-one contests against key forwards. |
+| Lockdown | His direct opponent kicks fewer goals. |
+| Defensive forward | Sent to their loose defender, keeps that player out of most contests. |
+| Engine | Tires more slowly. |
+| Time and space | Makes fewer clangers and turnovers under pressure. |
+| Hothead | Gives away 50% more clangers and free kicks, 65% more 50-metre penalties, and is 75% more likely to be reported, on heavier charges. |
 
-Traits follow the stats, so training can unlock one; the Training screen shows how close a player is. The right mix of traits across the selected 18 switches on a **synergy**:
-- Engine room: 2 bulls
-- Tall-small forward line: an aerial forward and a crumber
-- Intercept wall: 2 interceptors in defence
+Tagger, Evasion, Stoppage Craft, Leadership, Big Game and Torpedo specialist are not earned from the stats: they come from the curated lists (`data/football_dna_curated.csv`). Basketball background is flavour on top.
+
+Traits follow the stats, so training can unlock one; the Training screen shows how close a player is. The right mix of traits across the selected 18 switches on a **synergy** (`Traits.SYNERGIES`):
+- Engine room: 4 contested bulls
+- Tall-small forward line: 2 aerial threats and 2 crumbers in the forward line
+- Intercept wall: 2 interceptors and a lockdown in defence
 - Lockdown unit: 3 lockdowns
-- Supply line: 2 ball magnets and a playmaker
+- Supply line: 3 accumulators and a playmaker
 - Running machine: 3 engines
 
 The Team screen lists active synergies and the nearest ones to finish. The draft rows show traits too. The engine still calibrates within 4% of real 2026 numbers with all of this switched on.
@@ -387,7 +405,7 @@ Every game feeds a running tally that survives saving:
 | Coleman Medal | Most home-and-away goals (the live leaders are on the Ladder screen) |
 | Rising Star | Best votes, then influence, among players 21 and under (8+ games) |
 | Best & fairest | 5-4-3-2-1 within each side every match, finals included |
-| All-Australian | The season's best by position (1 ruck, 7 mids, 5 defenders, 5 forwards, 4 bench; 12+ games) |
+| All-Australian | The season's best by position (1 ruck, 5 mids, 6 defenders, 6 forwards, 5 bench; 12+ games) |
 
 The Season Review shows the awards, an honour roll of every season in the
 career (premier, runner-up, medallists, your club's best and fairest) and
@@ -402,7 +420,7 @@ ends, contracts in their final year are up: rivals keep players worth their
 new price and release the rest into free agency, and you decide yours on
 **Trades & Contracts** (re-sign for 1-4 seasons at today's price, or
 release). Anything you leave undecided is re-signed for two seasons if the
-cap allows. Sign free agents while there is cap room and list space (32-44
+cap allows. Sign free agents while there is cap room and list space (37-44
 players). Trades are valued by the other club: stars are worth far more than
 two middling players, a club pays more for a position it is short in, and it
 has to come out ahead (the margin depends on the Rival recruiting dial). Drafted rookies

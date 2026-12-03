@@ -464,10 +464,8 @@ func _colours(m: ShaderMaterial, home: Array, away: Array, home_g := {}, away_g 
 
 
 ## A supporter on each seat, row by row, evenly spaced round each row's ellipse, aisles and a few
-## empty seats left. Each sector leans to one club (40-80% home); a few wear neither.
-## Note: "Each sector leans to one club (40-80% home)" is not what this does: each supporter's
-## side comes from _side_at (the cheer squads, the members, the away lean toward their end and
-## each bay's own lean) (F-038).
+## empty seats left. Each supporter's side comes from _side_at (the cheer squads, the members,
+## the away lean toward their end and each bay's own lean); a few wear neither.
 func _seat(cs: Oval3DCrowdSet, a0: float, b0: float, pitch: float, rise: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026

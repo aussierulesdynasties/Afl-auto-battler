@@ -1594,19 +1594,18 @@ func _tag_id(side: int) -> String:
 	return str((tactics[side] as Dictionary).get("tag_id", ""))
 
 
+## The share of our tagger's game our own tag costs us: he plays the man, not
+## the ball.
+const TAGGER_COST := 0.4
+## His own share of the ball while he tags.
+const TAGGER_BALL := 0.6
+
 ## A tag in the midfield battle: contest points `side` loses to tags this
 ## chain. Their tag on one of ours takes that share of his game (1 - the tag
 ## share) out of our midfield - the better he is, the more it hurts. Our own
 ## tag costs us TAGGER_COST of our tagger's game: he plays the man, not the
 ## ball. So a specialist tagger on their star is worth it; your best
 ## midfielder on an ordinary one is not.
-## Note: the first lines above describe _tag_drag below, not this constant (F-028).
-const TAGGER_COST := 0.4
-## His own share of the ball while he tags.
-const TAGGER_BALL := 0.6
-
-## The contest points `side` loses to tags this chain: their tag on one of
-## ours plus the cost of our own tagger (see the comment above TAGGER_COST).
 func _tag_drag(side: int) -> float:
 	var parts := _tag_parts(side)
 	return parts[0] + parts[1]
@@ -1732,15 +1731,14 @@ func _effective(side: int, player) -> void:
 	_p(player, "effective_disposals")
 
 
-## The numbers a TV stat card can show (rule 2.95), for one player as they stand now,
-## with his role in this match: {role, disposals, effective_disposals, goals, ...} as ints.
-## Note: the lines above describe card_line below; this constant is the list of stats that card shows (F-028).
+## The stats a TV stat card can show (rule 2.95).
 const CARD_KEYS := ["disposals", "effective_disposals", "goals", "score_involvements", "marks",
 		"tackles", "clearances", "contested_possessions", "inside50", "intercepts", "rebounds",
 		"spoils", "contested_marks", "hitouts"]
 
-## A TV stat card for `player`: his role in this match and each stat in
-## CARD_KEYS as it stands now, as whole numbers.
+## The numbers a TV stat card can show, for one player as they stand now,
+## with his role in this match: {role, disposals, effective_disposals, goals, ...}
+## (each stat in CARD_KEYS) as ints.
 func card_line(player: Dictionary) -> Dictionary:
 	var st: Dictionary = player_stats.get(str(player.get("id", "")), {})
 	var out := {"role": str(player.get("role", "MID"))}
@@ -2498,17 +2496,7 @@ func _marking_free(side: int, attacker, defender) -> Dictionary:
 	return {}
 
 
-## The free that ends a chain on a clanger used to be one generic "General
-## infringement". Its rate is unchanged; what it was for now follows where the
-## chain was (ARD-M3-007, docs/archive/FREE_KICKS_2026-10-06.md):
-##  - a chain that began at a ball-up: often the ruck contest itself - one ruck
-##    held or blocked the other, paid at the stoppage, ruck to ruck;
-##  - the ball in the receiving side's forward 50: often a forward held or
-##    blocked in a marking contest by one of `side`'s defenders;
-##  - otherwise the player who erred dropped or threw it: incorrect disposal.
-## New picks draw only from free_rng, so the play dice are as they were.
-## {"cause", "label", "offender", "recipient", "fp", "context"}.
-## Note: the comment block above describes _chain_free_cause below; this constant's own note is its trailing comment (F-028).
+## The share of frees in a chain that began at a ball-up paid as a ruck free.
 const RUCK_FREE_SHARE := 0.90     # of the frees in a chain that began at a ball-up
 ## A ruck free is paid where the ruckmen contested, so only when the chain
 ## ended near it: the ball is not brought back up the ground for it.
@@ -2518,9 +2506,16 @@ const RUCK_FREE_REACH := 15.0
 const F50_MARK_FREE_SHARE := 0.85 # of the frees in the receiving side's forward 50
 
 
-## The free that ends `side`'s chain on a clanger: a ruck free near a
-## ball-up, a marking free in their forward 50, or incorrect disposal by
-## `err` (see the comment above RUCK_FREE_SHARE).
+## The free that ends `side`'s chain on a clanger used to be one generic "General
+## infringement". Its rate is unchanged; what it was for now follows where the
+## chain was (ARD-M3-007, docs/archive/FREE_KICKS_2026-10-06.md):
+##  - a chain that began at a ball-up: often the ruck contest itself - one ruck
+##    held or blocked the other, paid at the stoppage, ruck to ruck;
+##  - the ball in the receiving side's forward 50: often a forward held or
+##    blocked in a marking contest by one of `side`'s defenders;
+##  - otherwise the player who erred (`err`) dropped or threw it: incorrect disposal.
+## New picks draw only from free_rng, so the play dice are as they were.
+## {"cause", "label", "offender", "recipient", "fp", "context"}.
 func _chain_free_cause(side: int, err, recipient, start_fp: float, end_fp: float) -> Dictionary:
 	var opp := 1 - side
 	if (chain_origin == "centre" or chain_origin == "stoppage") \
@@ -2774,18 +2769,15 @@ func _credit_entry(side: int, shooter: Dictionary, feeder, defender, line_def, m
 		_credit(side, "minder", worth, mid)
 
 
-## How much more often the defensive forward would be the target of an entry
-## without the call (resolve_forward50's pick: the weighted roles, or a key
-## target on key_target() of entries): a full target with no MINDER_INVOLVE
-## and, with a match-up, one of the key targets again. 0.0 with no call. Pure.
 ## Running sum and count of the other forwards' entries without the call, by
 ## side (the defensive forward's cost is his entry against theirs).
-## Note: the first four lines above describe _minder_pick_shift below (F-032).
 var _minder_others := [[0.0, 0], [0.0, 0]]
 
 
-## How much more often `side`'s minder forward would be the target of an
-## entry without the call (see the comment above _minder_others).
+## How much more often `side`'s defensive forward would be the target of an entry
+## without the call (resolve_forward50's pick: the weighted roles, or a key
+## target on key_target() of entries): a full target with no MINDER_INVOLVE
+## and, with a match-up, one of the key targets again. 0.0 with no call. Pure.
 func _minder_pick_shift(side: int, keys: Array, T: Dictionary) -> float:
 	var minder := _spare_minder(side)
 	if minder.is_empty():
@@ -2897,17 +2889,16 @@ func _entry_mode_ev(p_m: float, p_sp: float, p_extra: float, sp_m: float, sp_u: 
 	return p_m * marked + (1.0 - p_m) * (p_spt * spoil_v + (1.0 - p_spt) * clean_v)
 
 
+## Each side's _deck_ev results, kept per quarter and per minder call.
+var _deck_memo := [{}, {}]
+
+
 ## What the ball on the deck inside 50 is worth to `side` (_crumb, and the
 ## spill in resolve_forward50), over the forwards who get to it as
 ## _ground_forward picks them: [crumb points off a spoil, goal and behind
 ## chances of the spill times his chance of winning it]. Kept for the
-## quarter (the forwards on the ground move little within one). Pure.
-## Note: the lines above describe _deck_ev below (F-032).
-var _deck_memo := [{}, {}]
-
-
-## What the ball on the deck inside 50 is worth to `side`, kept per quarter
-## and per minder call (see the comment above _deck_memo).
+## quarter (the forwards on the ground move little within one) and per
+## minder call. Pure.
 func _deck_ev(side: int) -> Array:
 	var memo: Dictionary = _deck_memo[side]
 	var key := "%d|%s" % [current_quarter, str(tactics[side].get("spare_accountable", false))]
@@ -3051,12 +3042,6 @@ const D50_TACKLE := 0.80
 ## The share of the usual turnover rate for a rushed disposal inside his
 ## own defensive 50.
 const D50_TURNOVER := 0.15
-## Working it around the back (director 2026-11-14, "Yes, build it"): real
-## teams have 75.5 possessions a game in their defensive 50 (Champion Data
-## 2026) and about half get it out; the sim had 48, three in four clearing it.
-## A defender in his own 50 chips it short this often (metres gained between
-## MIN and MAX), and his teammate marks it this much more often than an
-## ordinary kick. 0.0 is the old one-kick clearance.
 ## A defender tackled in his own 50 still gets it away to a teammate this much
 ## more often than elsewhere (director 2026-11-14: "do whatever gets rebounds
 ## in range"). Real defences lay off 11 forward-50 tackles a game and still
@@ -3064,12 +3049,17 @@ const D50_TURNOVER := 0.15
 ## defender stopped the passage too often. 1.0 is no difference; 4.0 caps
 ## at 0.95 (FLOW tackle_retention 0.25), and rebound 50s go 36.8 -> 38.4
 ## (real 39.3, range 37.0-41.9).
-## Note: the first six lines above describe D50_CHIP and D50_CHIP_MARK below (F-032).
 const D50_TACKLE_RETAIN := 4.0
+## Working it around the back (director 2026-11-14, "Yes, build it"): real
+## teams have 75.5 possessions a game in their defensive 50 (Champion Data
+## 2026) and about half get it out; the sim had 48, three in four clearing it.
+## A defender in his own 50 chips it short this often (metres gained between
+## D50_CHIP_MIN and D50_CHIP_MAX), and his teammate marks it D50_CHIP_MARK
+## times more often than an ordinary kick. 0.0 is the old one-kick clearance.
 ## 0.35: defensive-50 possessions 48 -> 66 a game, disposals 390 (club range to 391).
 const D50_CHIP := 0.35
 ## How much more often a teammate marks a defender's chip than an ordinary
-## kick (see the comment above D50_TACKLE_RETAIN).
+## kick.
 const D50_CHIP_MARK := 2.8
 ## Controlled tempo and Slow it down keep the ball between the 50s (rule 2.45:
 ## "wide, slower"; row 201 gap 8): this share of kicks goes square or back
@@ -3099,12 +3089,10 @@ const KICK_GAIN := 2.45
 const HANDBALL_GAIN := 0.2
 
 
-## A named constant, or its audit override (tune).
 ## The handball roll outside the defensive 50 against Ratings.T.handball_share: shots on goal
 ## count as kicks (Champion Data), so play up the ground hands off a little more for the
 ## game's kicks and handballs to keep real AFL's split (212 kicks, 155 handballs a team).
 ## With KICK_GAIN 2.45, 1,000 paired matches gave 227 kicks and 153 handballs (2026-11-21, #1998).
-## Note: the first line above describes _tv below, not this constant (F-028).
 const HB_ROLL := 1.15
 
 
@@ -3644,16 +3632,15 @@ const CLANGER_WHY := {
 }
 
 
-## The cause of a clanger from the touch that ended the chain (`disp`), in the
-## weather of the day, after a chain that ended in `outcome`. "" when nothing
-## real is to blame: a score, dry still weather, or a touch that ended in its
-## own event (a tackle, a kick read and marked). A ball turned over off an entry
-## or under pressure can be the wet ball's or the wind's (director, 2026-11-04:
-## widen it), so a turnover counts as well as a plain stoppage.
-## Note: the lines above describe clanger_why below; this constant is the list of touch endings a turnover may still blame on the weather (F-028).
+## The touch endings after which a turnover may still be blamed on the weather.
 const CLANGER_TURNOVER_ENDS := ["", "entry", "pressure"]
-## Why a clanger went astray: "wet", "wind" or "" (see the comment above
-## CLANGER_TURNOVER_ENDS).
+## Why a clanger went astray: "wet", "wind" or "". The cause of a clanger from
+## the touch that ended the chain (`disp`), in the weather of the day, after a
+## chain that ended in `outcome`. "" when nothing real is to blame: a score,
+## dry still weather, or a touch that ended in its own event (a tackle, a kick
+## read and marked). A ball turned over off an entry or under pressure can be
+## the wet ball's or the wind's (director, 2026-11-04: widen it), so a turnover
+## counts as well as a plain stoppage.
 static func clanger_why(disp: Dictionary, weather_now: String, outcome := "stoppage") -> String:
 	if disp.is_empty():
 		return ""
@@ -3670,11 +3657,8 @@ static func clanger_why(disp: Dictionary, weather_now: String, outcome := "stopp
 	return ""
 
 
-## Kick range (row 10, director 2026-11-03): a kick's receiver must be within
-## the kicker's reach, and better kickers reach further.
 ## Carrier picks per side, "zone|slot role" -> count. Bookkeeping for the
 ## balance harness (carry share by zone); no dice.
-## Note: the first two lines above introduce kick range (KICK_RANGE_BASE and kick_range below), not this log (F-032).
 var carry_log := [{}, {}]
 ## Each side's rebound 50s by how the ball left defensive 50 ("kick",
 ## "handball", "tackle": carried out through a broken tackle). Bookkeeping
@@ -3706,6 +3690,8 @@ func _log_spoil(side: int, at_fp: float, entry := false) -> void:
 	var f50 := float(Ratings.T["forward50_line"])
 	var k := "d50_entry" if entry else ("d50_play" if x < -f50 else ("f50" if x > f50 else "mid"))
 	spoil_log[side][k] = int((spoil_log[side] as Dictionary).get(k, 0)) + 1
+## Kick range (row 10, director 2026-11-03): a kick's receiver must be within
+## the kicker's reach, and better kickers reach further.
 ## Reach in metres: 30 + 0.35 x his disposal (kicking) rating, so a 40 kicker
 ## reaches 44 m, a 70 kicker 54.5 m, a 95 kicker 63 m. The ground is 170 m
 ## goal to goal (Ratings goal_line 85), forward 50 at 35 m from the centre.
@@ -3820,16 +3806,12 @@ func _kick_in_play_on(taker) -> bool:
 	return restart_rng.randf() < chance
 
 
-## A 15m+ kick in general play can bring two players to the drop. The result
-## is a real mark/spoil/free; a spoil leaves the ball loose rather than gifting
-## possession to the defender.
 ## A general-play marking contest's mark chance. The bounds sit well clear of
 ## GENERAL_MARK_P so the players' edge (and the loose man's shift) always moves
 ## it; _credit_general_loose reads the same chance.
 ## The defender's own marking counts as well as his one-on-one (director
 ## review 3, 2026-11-28, fix b; option B the same day: one-on-one 0.8 so it
 ## keeps its per-point weight, contested marking 0.4, over 200).
-## Note: the first three lines above describe _general_aerial_contest below (F-032).
 func _general_mark_chance(target: Dictionary, defender: Dictionary, roam_shift: float) -> float:
 	var edge := (_contest_of(target, "contested_marking")
 			- (0.8 * _contest_of(defender, "one_on_one") + 0.4 * _contest_of(defender, "contested_marking"))) / 200.0
@@ -3847,10 +3829,12 @@ func _general_spoil_chance(target: Dictionary, defender: Dictionary) -> float:
 			GENERAL_SPOIL_MIN, GENERAL_SPOIL_MAX)
 
 
-## A general-play marking contest off `side`'s kick at `mark_fp` (see the
-## comment above _general_mark_chance): a free, a mark, an intercept, a
-## spoil left loose, or the ball spilling. Logs it and returns the outcome;
-## an empty dictionary when nobody can contest it.
+## A general-play marking contest off `side`'s kick at `mark_fp`: a 15m+ kick
+## in general play can bring two players to the drop. The result is a real
+## mark/spoil/free; a spoil leaves the ball loose rather than gifting
+## possession to the defender. A free, a mark, an intercept, a spoil left
+## loose, or the ball spilling. Logs it and returns the outcome; an empty
+## dictionary when nobody can contest it.
 func _general_aerial_contest(side: int, mark_fp: float, carrier) -> Dictionary:
 	var opp := 1 - side
 	var target = _weighted_roles((squads[side] as Squad).ground, "contested_marking",
@@ -4035,17 +4019,7 @@ func _ruck_of(contestant: Array) -> float:
 			+ Attributes.STRENGTH_SHARE * Attributes.value(a, "strength"))
 
 
-## The ruck contest at a stoppage, before anyone wins the ball: the two rucks
-## on the ground now (not the starting ruck, who may be resting) contest the
-## taps - three chances at a hit-out, as many as a real ball-up gives - and
-## the first tap won can be to advantage, straight to a team-mate's
-## advantage. A tap to advantage swings the stoppage by TAP_ADV_EDGE; a
-## tap that is not, by nothing - the mids still have to win it. The lists'
-## ruck on paper comes out of the stoppage contest (contest_winner), so on
-## average ruck quality counts about as much as it did (within 10%, at
-## TAP_ADV_SLOPE 0.008; director review 3, 2026-11-28: 0.004 left 80 v 30
-## at about 2.4 points of stoppage edge against the paper term's 3.0).
-## Note: the comment block above describes _ruck_tap below; this constant's own note is its trailing comment (F-028).
+## The ruck's share in Squad.contest.
 const RUCK_WEIGHT := 0.27          # Squad.contest's ruck share
 ## The stoppage edge a tap to advantage adds.
 const TAP_ADV_EDGE := 0.22
@@ -4076,7 +4050,16 @@ var _tap := {}
 
 ## Plays the ruck contest at a stoppage and keeps it in _tap: three chances
 ## at a hit-out, whether the first goes to advantage, and the edge that and
-## the bulls give (see the comment above RUCK_WEIGHT).
+## the bulls give. The ruck contest comes before anyone wins the ball: the two
+## rucks on the ground now (not the starting ruck, who may be resting) contest
+## the taps - three chances at a hit-out, as many as a real ball-up gives - and
+## the first tap won can be to advantage, straight to a team-mate's
+## advantage. A tap to advantage swings the stoppage by TAP_ADV_EDGE; a
+## tap that is not, by nothing - the mids still have to win it. The lists'
+## ruck on paper comes out of the stoppage contest (contest_winner), so on
+## average ruck quality counts about as much as it did (within 10%, at
+## TAP_ADV_SLOPE 0.008; director review 3, 2026-11-28: 0.004 left 80 v 30
+## at about 2.4 points of stoppage edge against the paper term's 3.0).
 func _ruck_tap() -> void:
 	var T := _rates()
 	var ruck := [_contestant(squads[0]), _contestant(squads[1])]
@@ -7355,15 +7338,8 @@ func _swap(side: int, gi: int, bi: int) -> void:
 	_refresh_synergies(side)
 
 
-## Synergies follow the 18 on the ground (bug bash 5): a carrier going to the
-## bench, off hurt or subbed out takes his part with him, and a player coming
-## on can complete one. Asked at the first bounce and after every change of
-## the 18 (_swap, _bring_sub), nowhere else. Pure: no dice. `feed`: the
-## change of the 18 that switched one on or off says so on its own event
-## ("synergy_on"/"synergy_off", labels), for the match feed.
 ## Audits and tests only: `synergy_forced[side][key]` holds a synergy on
 ## (true) or off (false) whatever the 18. Empty in play.
-## Note: the first six lines above describe _refresh_synergies below (F-032).
 var synergy_forced := [{}, {}]
 ## Chains each synergy was on, per side, and the side's average on-ground legs
 ## (energy) over the last quarter: the after-match facts (MatchNotes).
@@ -7378,7 +7354,12 @@ var _syn_tiers := {}
 
 
 ## Works out which synergies `side`'s 18 on the ground have on, and at what
-## level (see the comment above synergy_forced).
+## level. Synergies follow the 18 on the ground (bug bash 5): a carrier going to the
+## bench, off hurt or subbed out takes his part with him, and a player coming
+## on can complete one. Asked at the first bounce and after every change of
+## the 18 (_swap, _bring_sub), nowhere else. Pure: no dice. `feed`: the
+## change of the 18 that switched one on or off says so on its own event
+## ("synergy_on"/"synergy_off", labels), for the match feed.
 func _refresh_synergies(side: int, feed := true) -> void:
 	var lv := Traits.levels((squads[side] as Squad).ground, _syn_tiers)
 	var now := []
@@ -7426,8 +7407,7 @@ func _synergy_tally() -> void:
 
 
 ## The synergies each side had on at any time in the match, in SYNERGIES
-## order, and the share of the match's chains each was on.
-## Note: the share of chains each was on comes from _synergy_share below, not from this function (F-032).
+## order (_synergy_share gives the share of the match's chains each was on).
 func _synergies_played() -> Array:
 	var out := [[], []]
 	for side in range(2):

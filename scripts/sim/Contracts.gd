@@ -529,10 +529,10 @@ const ROLE_RANK := {"ground": 2, "bench": 1, "depth": 0}
 
 ## How he rates an offer: salary normalised back to the old market scale,
 ## plus security (0.4 a year, up to the term he wants), role and club context.
-## This keeps the pre-conversion bargaining balance intact.
+## This keeps the pre-conversion bargaining balance intact. It adds the offer's
+## `amb` (the club culture's pull on free agents) and up to 0.8 for a club
 ## that finished high last year (`finish_t`: 0 premiers, 1 wooden spoon).
 ## Never shown as a number; `offer_view` puts it in words.
-## Note: the fourth line above is a fragment; the score also adds the offer's `amb` value and up to 0.8 for a club that finished high last year (F-031).
 static func offer_score(p: Dictionary, o: Dictionary) -> float:
 	var wanted := int(wants(p)["years"])
 	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) \

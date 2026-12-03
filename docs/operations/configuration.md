@@ -72,7 +72,7 @@ There is one target, built several ways. Nothing in the repo names a dev, stagin
 | Ground download offered | `web` tag and the manifest (absent in every build) | `scripts/ui/OptionsSheet.gd::_grounds` |
 | Build label | `application/config/version` plus `build_info.txt` | `scripts/core/BuildInfo.gd::label` |
 
-> Not defaulted in code: none of the game's own behaviour waits on an outside value. The one environment variable game code reads (`HEAD_SSS`, below) defaults to 0. Android signing and CI secrets come from outside the repo (see Secrets).
+> Not defaulted in code: none of the game's own behaviour waits on an outside value. Game code reads no environment variable (the old `HEAD_SSS` test hook was removed, F-048). Android signing and CI secrets come from outside the repo (see Secrets).
 
 ## Settings
 
@@ -136,7 +136,7 @@ The player's choices, per device and outside any career. [data-model.md](../arch
 
 | Setting | Controls | Source | Default | Required | Read in |
 |---|---|---|---|---|---|
-| `HEAD_SSS` | Subsurface strength of the 3D head shader | env | 0.0 | no | `scripts/ui/match/Oval3D.gd::socket_head` (marked "TEMP test"; nothing calls the function, F-048) |
+| `HEAD_SSS` | Removed: was the subsurface strength of the 3D head shader | env | n/a | no | none: `Oval3D.socket_head` and its read were removed (F-048) |
 | `dpr` URL query | Caps the Web page's device pixel ratio (else 3 with a fine pointer, 2 without) | page URL | as stated | no | the `Web` preset's `html/head_include` script |
 
 ### Test seams (hardcoded, set only by tests and captures)
@@ -209,7 +209,7 @@ The game holds none. Nothing in the repo stores a secret value.
 
 ## Build / deploy profiles
 
-All five presets export `all_resources`, ship `build_info.txt` and `data/histories/*.hist`, and leave out `docs/*`, `tests/*` and the `debug_draw_3d` and `openvat_animated` addons. The Android presets build `armeabi-v7a` and `arm64-v8a` and carry version code 20138.
+All five presets export `all_resources`, ship `build_info.txt` and `data/histories/*.hist`, and leave out `docs/*`, `tests/*` and the `debug_draw_3d` and `openvat_animated` addons (`debug_draw_3d` itself was removed from `addons/`, F-058; its filter entry is left in the presets). The Android presets build `armeabi-v7a` and `arm64-v8a` and carry version code 20138.
 
 | Profile | Selected by | Differences | Notes |
 |---|---|---|---|
@@ -229,7 +229,7 @@ All five presets export `all_resources`, ship `build_info.txt` and `data/histori
 
 ## Library security settings
 
-None apply. The project installs no authentication, session, admin, API, CORS or rate-limit library; the game has no accounts and no server. The installed addons are `sky_3d` 2.1 and `openvat_animated` 0.0.2 (both enabled in the editor) and `debug_draw_3d` (a GDExtension; no version file sits in the addon folder, but its editor library links docs for 1.7.3; every preset leaves it out, and its editor telemetry is in [analytics-events.md](analytics-events.md#developer-tool-telemetry), F-058). The one dev-only Python dependency is `gdtoolkit==4.5.0` (`tools/lint/requirements.txt`). The platform settings that bear on security are listed in [security.md](../security/security.md#build-contents-and-platform-settings).
+None apply. The project installs no authentication, session, admin, API, CORS or rate-limit library; the game has no accounts and no server. The installed addons are `sky_3d` 2.1 and `openvat_animated` 0.0.2 (both enabled in the editor); `debug_draw_3d` (a GDExtension, 1.7.3, with editor telemetry) was removed from `addons/` (F-058; see [analytics-events.md](analytics-events.md#developer-tool-telemetry)). The one dev-only Python dependency is `gdtoolkit==4.5.0` (`tools/lint/requirements.txt`). The platform settings that bear on security are listed in [security.md](../security/security.md#build-contents-and-platform-settings).
 
 ## Security settings: test versus deployed
 
@@ -288,7 +288,7 @@ The safety guard is `tests/safety_guard.gd`. `tools/run_tests.sh` starts it once
 | Ground-pack download host, the one place game code fetches from | `scripts/ui/match/GroundPacks.gd::base_url`, from the `url` in `res://ground_packs.json` | none: a source checkout has no manifest. `tools/check_ground_packs.sh` writes one pointing at `http://127.0.0.1:<port>/grounds` while it runs | there is no url, or its host is `localhost`, `::1` or `127.x.x.x` |
 | Storage: the user data folder for saves, settings and fetched packs | `OS.get_user_data_dir()` | the run's own temp folder (`TEST_RUN_DATA`) | it lies inside `TEST_RUN_DATA`; an unset `TEST_RUN_DATA` stops the run |
 
-The game has no database, mail, payment, account or other external API to check. `JavaScriptBridge` runs only in a Web build. The `epic_assets.sh` and `ground_assets.sh` fetches at the top of `run_tests.sh` read build inputs from the private asset repo before any test starts, and the `debug_draw_3d` editor telemetry (F-058) never runs under `--script`; neither is something the code under test talks to. Each guard start loads the project's autoloads, about 25 s on the shared PC.
+The game has no database, mail, payment, account or other external API to check. `JavaScriptBridge` runs only in a Web build. The `epic_assets.sh` and `ground_assets.sh` fetches at the top of `run_tests.sh` read build inputs from the private asset repo before any test starts, and neither is something the code under test talks to (the `debug_draw_3d` editor telemetry, F-058, went with the addon's removal). Each guard start loads the project's autoloads, about 25 s on the shared PC.
 
 ## Local dev setup
 
@@ -307,7 +307,7 @@ The game has no database, mail, payment, account or other external API to check.
 - **The `perf_probe` main scene lives in `tools/`,** which only the probe preset ships.
 - **Player settings are read fresh each time.** `get_setting` loads the file on every call, so a default changed in code applies at once to any device that never saved the key.
 - **A test seam left on changes behaviour for every later test in the same process,** since most are static. Reset them in the test that sets them.
-- **`HEAD_SSS`** is the only environment variable game code reads; it is a leftover test hook (F-048).
+- **`HEAD_SSS`**, the only environment variable game code read, was a leftover test hook and was removed (F-048).
 
 ## Accuracy audit
 

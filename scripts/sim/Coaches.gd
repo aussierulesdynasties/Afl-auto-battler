@@ -24,7 +24,9 @@ extends RefCounted
 ##   skills           {teach, tactics, manage}, 55-92, never shown as numbers
 ##   spec             MID / RUCK / FWD / DEF / DEV, or "" for the whole game
 ##   status           club (in a job), free (available), away (working
-##                    outside an AFL coaching job), out (unavailable)
+##                    outside an AFL coaching job), out (unavailable),
+##                    retired (set by CoachMarket.offseason; no longer
+##                    developed, then pruned by CoachMarket._prune)
 ##   club, job        where he coaches ("" when not at a club)
 ##   free_from        the first year an "out" coach is available
 ##   stints           [[club, job, from, to], ...]; to 0 = still there. A

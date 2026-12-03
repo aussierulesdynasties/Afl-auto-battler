@@ -2,7 +2,7 @@ class_name ClubPage
 extends RefCounted
 ## A club's page (C-PC-15, P-53; rulings 5.11 no. 113): what a supporter knows
 ## about a club, opened by tapping its name anywhere (ClubLink). Its colours,
-## ground, coach and captain, its trophies, the last five, the best 22 in words
+## ground, coach and captain, its trophies, the last five, the best 23 in words
 ## and the players it has swapped with you. Public facts only: a rival's
 ## ratings, moods and plans stay hidden (#759). Two places read the rival
 ## coach, in words only and never as numbers (RivalRead, director 2026-11-08):
@@ -26,7 +26,7 @@ const BOARD_NAME := "HonourBoardSheet"
 const FACTS_NAME := "HonourFacts"
 ## The trophies sheet's node name.
 const TROPHIES_NAME := "ClubTrophiesSheet"
-## The best 22 in words, back to front as a team sheet reads.
+## The best 23 in words, back to front as a team sheet reads.
 const LINES := [["DEF", "Defence"], ["MID", "Midfield"], ["WING", "Wings"], ["RUCK", "Ruck"],
 		["FWD", "Forwards"], ["BENCH", "Interchange"]]
 ## The most players shown each way in the swapped list.
@@ -39,7 +39,7 @@ const BOARD_WIDE := 640.0
 # The page
 # ---------------------------------------------------------------------------
 ## Opens the club's page over host: colours, name, ground, coach, leaders, trophies, any
-## premiership side, last five, best 22, players swapped with you, and for your club the
+## premiership side, last five, best 23, players swapped with you, and for your club the
 ## honour board.
 static func open(host: Control, code: String) -> Control:
 	var mine := code == GameState.my_club
@@ -73,7 +73,7 @@ static func open(host: Control, code: String) -> Control:
 	body.add_child(_last_five(code))
 
 	body.add_child(UiKit.spacer(UiKit.SECTION - 8))
-	body.add_child(UiKit.section("Best 22" if not mine else "Your best 22"))
+	body.add_child(UiKit.section("Best 23" if not mine else "Your best 23"))
 	_best22(body, code, mine)
 
 	if not mine:
@@ -291,7 +291,7 @@ static func _last_five(code: String) -> Control:
 	return v
 
 
-## The best 22 by line, in words: names only, never a rating.
+## The best 23 by line, in words: names only, never a rating.
 static func _best22(body: VBoxContainer, code: String, mine: bool) -> void:
 	var their: Dictionary
 	if mine:

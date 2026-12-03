@@ -1,6 +1,7 @@
 # Competitive balance (2026-10-04)
 
 _Snapshot of 2026-10-04: historical, not a work list. Open work is in docs/TODO.md; the design bible wins where this disagrees._
+_Its "Now" lines describe the game of October 2026. Three functions it names have since been removed: `ClubLife.pick_event` (2026-10-11), `Prospects.renormalise_league` (2026-11-17) and `Potential.growth` (2026-11-30)._
 
 The phone playtest (ROADMAP 9.1) won three premierships in a row while barely
 touching training or list management. The first pass (§1-6) asked **why**
@@ -231,9 +232,9 @@ question under Also noted.
   through training; later the passive list gains less (about 1-1.5 by
   season 5 against the rivals' 1.8) because it ages while the rivals renew.
   Off-season development and decline (`Prospects.age_player`,
-  `Potential.growth`) use one table for every club, and
-  `Prospects.renormalise_league` re-anchors the league to the 2026 baseline
-  every year, club-blind. User-only extras: the development
+  `Potential.growth`, since removed) used one table for every club, and
+  `Prospects.renormalise_league` (since removed) re-anchored the league to the
+  2026 baseline every year, club-blind. User-only extras: the development
   budget (zero-sum, neutral at Standard) and weekly-card XP (+8 for the
   default closed session, +12 heavy week, +26 development week), which only
   reaches the same season cap sooner.
@@ -254,7 +255,7 @@ question under Also noted.
 and projected every player as a draft prospect (`Prospects.project`), so each
 got a draftee's ceiling (`Potential._draftee_potential`: rating plus 13-22 by
 list rank) whatever his age. That is the age-28, 89-POT player, and
-`Potential.growth` kept pulling him toward it until he turned 28.
+`Potential.growth` (since removed) kept pulling him toward it until he turned 28.
 
 **Fix.** Past draft age a generated expansion player takes the rule every
 listed AFL player already has: his rating plus the room his age leaves
@@ -354,7 +355,7 @@ session (+8 XP), the group lifting when a player was told to earn his spot.
 After the morale fix they kept your selected side about seven morale points
 above the rivals' (§1), and rivals face no such calls.
 
-Now (director's call, "neutral defaults"; `ClubLife.pick_event`,
+Now (director's call, "neutral defaults"; `ClubLife.pick_event`, since removed,
 `GameState._settle_week_event`) an unanswered card changes nothing. Where not
 acting has a natural consequence, that consequence stands: a sore star nobody
 rests plays sore, a star's contract request waits for the off-season, the

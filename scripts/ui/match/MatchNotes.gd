@@ -285,6 +285,18 @@ static func press_trigger(timeline: Array, event_index: int, ev: Dictionary, sai
 	return presser if plan == "defensive" else -1
 
 
+## What a game plan runs until, in its line, by quarter.
+const PLAN_UNTIL := {1: "quarter time", 2: "half time", 3: "three-quarter time", 4: "the final siren"}
+## Each break's name inside a line, by quarter.
+const BREAK_NAME := {1: "quarter time", 2: "half time", 3: "three-quarter time", 4: "full time"}
+
+
+## A fresh memory for call_lines, one a match.
+static func call_state() -> Dictionary:
+	return {"i": 0, "plan": ["", ""], "bursts": [[], []], "break": false, "changed": [false, false],
+			"break_lines": 0, "break_q": 0}
+
+
 ## The coach's structural calls in the feed (P-12, director 2026-10-18: "the
 ## oval answers a structural call"): a line when a side's game plan starts,
 ## carries on over a break or ends, and when a short call (MatchSim.BURSTS)
@@ -298,18 +310,6 @@ static func press_trigger(timeline: Array, event_index: int, ev: Dictionary, sai
 ## ("Sydney: Attack Corridor ends at half time.") and comes first at the next
 ## bounce; state["break_lines"] says how many of the lines are the break's, so
 ## the feed shows them without the new quarter's clock.
-## Note: the lines above describe the game plan lines call_lines() further down gives; this map names what a plan runs until, by quarter (F-036).
-const PLAN_UNTIL := {1: "quarter time", 2: "half time", 3: "three-quarter time", 4: "the final siren"}
-## Each break's name inside a line, by quarter.
-const BREAK_NAME := {1: "quarter time", 2: "half time", 3: "three-quarter time", 4: "full time"}
-
-
-## A fresh memory for call_lines, one a match.
-static func call_state() -> Dictionary:
-	return {"i": 0, "plan": ["", ""], "bursts": [[], []], "break": false, "changed": [false, false],
-			"break_lines": 0, "break_q": 0}
-
-
 ## The feed lines the event at `event_index` brings ([] for none), in order.
 ## `state` (call_state) is updated: call once per released event, in order.
 static func call_lines(timeline: Array, event_index: int, ev: Dictionary, state: Dictionary,
@@ -522,17 +522,16 @@ static func _standout(res: Dictionary, now: Dictionary, was: Dictionary, side: i
 	return "%s was their best this quarter: %s." % [who, did]
 
 
-## What your calls did in quarter q, one line each, against the quarter
-## before where there is one: the stat each call is about, in its own words,
-## so a problem at the break and the call you answered it with read the same.
-## Facts only - never whether it was the right call.
-## Note: the lines above describe calls_lines() below; this is the note under those lines on the break screen (F-035).
+## The note under the calls' lines on the break screen.
 const CALLS_DID_NOTE := "Each line is the number that call is about, this quarter against the one before."
 ## The note under the calls' points at full time.
 const CALLS_WORTH_NOTE := "Points are what each call added to our margin or took off it, worked out from where the ball went."
 
 
-## What your calls did in quarter q, one line each (see the lines above CALLS_DID_NOTE).
+## What your calls did in quarter q, one line each, against the quarter
+## before where there is one: the stat each call is about, in its own words,
+## so a problem at the break and the call you answered it with read the same.
+## Facts only - never whether it was the right call.
 static func calls_lines(res: Dictionary, my_side: int, q: int) -> Array:
 	return _calls_entries(res, my_side, q).map(func(e): return str(e["line"]))
 
@@ -710,14 +709,6 @@ static func focus_role_text(name: String, role: String) -> String:
 	if not FOCUS_ROLES.has(role):
 		return name
 	return "%s %s" % [name, str(FOCUS_ROLES[role][0])]
-
-
-## What picking a player in role does to the play (a general line for a role not in FOCUS_ROLES).
-## Note: called nowhere (F-037).
-static func focus_effect_text(role: String) -> String:
-	if not FOCUS_ROLES.has(role):
-		return "more of the ball in the chains"
-	return str(FOCUS_ROLES[role][1])
 
 
 ## Your quarter-break talks that lifted quarter q (BreakTalks), and what
@@ -1469,10 +1460,7 @@ static func matchup_line(fwd_name: String, def_name: String) -> String:
 	return "%s is on %s." % [def_name, fwd_name]
 
 
-## The key match-ups at full time, one honest line each, theirs first:
-## who had the better of whom, and - where you moved a defender - whether
-## the contests changed. Quiet match-ups (fewer than MIN_DUELS) stay quiet.
-## Note: the first two lines above describe duel_story() further down; the last one this constant (F-036).
+## The fewest contests a match-up needs for a full-time line: quieter match-ups stay quiet.
 const MIN_DUELS := 4
 ## How much the forward's share of contests won against his last defender must differ from his share against
 ## the first for the line to say it changed.
@@ -1512,8 +1500,10 @@ static func interceptor_story(res: Dictionary, my_side: int) -> Array:
 	return out
 
 
-## The key match-ups at full time (see the lines above MIN_DUELS): their forwards (any you moved a defender onto
-## first, then by most contests), then at most one of yours.
+## The key match-ups at full time, one honest line each, theirs first:
+## who had the better of whom, and - where you moved a defender - whether
+## the contests changed. Quiet match-ups (fewer than MIN_DUELS) stay quiet.
+## Their forwards (any you moved a defender onto first, then by most contests), then at most one of yours.
 static func duel_story(res: Dictionary, my_side: int) -> Array:
 	# Your changes first (the calls you made), then their key forwards by
 	# how many contests they had, then at most one of your own forwards.
@@ -1634,17 +1624,16 @@ static func _on_top_quarter(res: Dictionary, fid: String, def_id: String) -> int
 
 
 
+## The most battle lines in the feed a quarter.
+const MAX_DUEL_LINES := 2
+## The fewest minutes between two lines on one forward (a change of defender always shows).
+const DUEL_LINE_GAP := 6
+
 ## The battle in the feed, rarely: the first contest after a defender goes
 ## to him, or a third contest in a row to the same man. At most MAX_DUEL_LINES a
 ## quarter, and not twice on one forward inside DUEL_LINE_GAP minutes (a
 ## change always shows). `mem` is the caller's memory for the match. ""
 ## when the contest is not worth a line; quiet games stay quiet.
-## Note: the lines above describe duel_feed_line() below, not this constant (F-035).
-const MAX_DUEL_LINES := 2
-## The fewest minutes between two lines on one forward (a change of defender always shows).
-const DUEL_LINE_GAP := 6
-
-## The battle in the feed for event ev (see the lines above MAX_DUEL_LINES); "" when it is not worth a line.
 static func duel_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 	if not ev.has("duel"):
 		return ""
@@ -1683,6 +1672,11 @@ static func duel_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 	return text
 
 
+## The most turning-point lines in the feed a quarter.
+const MAX_STORY_LINES := 2
+## The closest margin (points) a missed set shot or a loss counts as close.
+const CLOSE_MISS := 6
+
 ## The match's other turning points in the feed, from the log: a player going
 ## off hurt (always), a first AFL goal for one of yours (always, once a player),
 ## a Big-game player's goal when he lifts (once a side), a goal from an
@@ -1690,12 +1684,6 @@ static func duel_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 ## lead, and a missed set shot in a close last quarter. At most one of each
 ## and MAX_STORY_LINES of them a quarter, so quiet games stay quiet. "" to
 ## leave it to the oval.
-## Note: the lines above describe story_feed_line() below, not this constant (F-035).
-const MAX_STORY_LINES := 2
-## The closest margin (points) a missed set shot or a loss counts as close.
-const CLOSE_MISS := 6
-
-## The match's other turning points in the feed for event ev (see the lines above MAX_STORY_LINES); "" for none.
 static func story_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 	var kind := str(ev.get("kind", ""))
 	var who := str(ev.get("name", ""))
@@ -1753,6 +1741,9 @@ static func story_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 	return text
 
 
+## The most career-high lines in the feed a quarter.
+const MAX_HIGH_LINES := 2
+
 ## A career high for one of yours in the feed (CareerHighs, row 121).
 ## mem["career_high"] holds {id: {stat: best}} for the players whose record
 ## holds every game (GameState.career_high_candidates), so it is never said of
@@ -1762,10 +1753,6 @@ static func story_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 ## match, one line a player an event, at most MAX_HIGH_LINES a quarter. A
 ## count said before the last siren, or at it when a level final goes to extra
 ## time (`extra_time`), may still grow: "and counting".
-## Note: the lines above describe career_high_lines() below, not this constant (F-035).
-const MAX_HIGH_LINES := 2
-
-## The career-high lines event ev brings for your players (see the lines above MAX_HIGH_LINES).
 static func career_high_lines(mem: Dictionary, ev: Dictionary, res: Dictionary,
 		extra_time := false) -> Array:
 	var out := []

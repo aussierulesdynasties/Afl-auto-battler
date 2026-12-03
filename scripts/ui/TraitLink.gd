@@ -167,7 +167,8 @@ static func markup(text: String, players := {}, lit := {}) -> String:
 		# `lit` ({shown name -> colour}): only that name takes the state colour.
 		if lit.has(shown):
 			inner = "[color=#%s]%s[/color]" % [(lit[shown] as Color).to_html(false), inner]
-		out += "[url=%s]%s[/url]" % [meta, inner]
+		# A player id with [ or ] in it must not close the link early (F-062).
+		out += "[url=%s]%s[/url]" % [NameLink.target(meta), inner]
 		at = int(s[1])
 	return out + _escape(text.substr(at))
 

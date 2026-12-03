@@ -201,7 +201,7 @@ static func approach(gs, code: String, include_coach: bool) -> void:
 			continue
 		if str(club) == str(gs.my_club) and (not include_coach or gs.is_sacked()):
 			continue
-		var p := _candidate(gs, str(club), bars)
+		var p := _candidate(gs, str(club), bars, code)
 		if not p.is_empty():
 			cands.append([p, str(club)])
 	cands.sort_custom(func(a, b): return _better(a[0], b[0]))
@@ -227,14 +227,16 @@ static func _better(a: Dictionary, b: Dictionary) -> bool:
 	return str(a["id"]) < str(b["id"])
 
 
-## The player a new club would ask `club` about, or {}.
-static func _candidate(gs, club: String, bars: Dictionary) -> Dictionary:
+## The player new club `code` would ask `club` about, or {}. A player your
+## challenge refuses (Challenge.block_reason) is never one when `code` is your
+## club (F-052).
+static func _candidate(gs, club: String, bars: Dictionary, code := "") -> Dictionary:
 	var list: Array = gs.season.lists[club]
 	if list.size() <= Contracts.min_list():
 		return {}
 	var best := {}
 	for p in Contracts.expiring(list):
-		if not _available(gs, p) or role_at(p, bars) == "depth":
+		if not _available(gs, p) or role_at(p, bars) == "depth" or _challenge_refuses(gs, code, p):
 			continue
 		if LegacyRollover.canon_reserved(gs, p):
 			continue   # his story decides where he goes (LegacyRollover)
@@ -263,6 +265,12 @@ static func leaves_if_matched(gs, p: Dictionary, club: String, bars: Dictionary)
 	var here := {"salary": int(deal["salary"]), "years": int(deal["years"]), "role": gs.fa_role(p, club),
 			"finish_t": gs._finish_t(club)}
 	return Contracts.prefers(p, there, here)
+
+
+## True when `code` is your club and your challenge refuses `p`
+## (Challenge.block_reason): a Youth-only club signs nobody over 24 (F-052).
+static func _challenge_refuses(gs, code: String, p: Dictionary) -> bool:
+	return code != "" and code == str(gs.my_club) and Challenge.block_reason(gs, p) != ""
 
 
 ## True when `p` could be signed away: out of contract after this season, not
@@ -420,9 +428,10 @@ static func resolve(gs) -> void:
 
 
 ## Settles one approach `t` for club `code`. He stays when he is gone,
-## unavailable, his club's list is at the minimum, the signings or senior spots
-## are full, his club would keep him, or he would be depth at the new club. A
-## story's man always goes. Otherwise he joins: off his club's list, compensation
+## unavailable, refused by your challenge when the new club is yours, his club's
+## list is at the minimum, the signings or senior spots are full, his club would
+## keep him, or he would be depth at the new club. Else a story's man always
+## goes. Otherwise he joins: off his club's list, compensation
 ## marked, the release and signing logged, the departure recorded, signed on his
 ## terms, and news filed for your club's man or a good one. Sets t["status"].
 static func _settle(gs, code: String, st: Dictionary, t: Dictionary) -> void:
@@ -432,7 +441,8 @@ static func _settle(gs, code: String, st: Dictionary, t: Dictionary) -> void:
 	for q in list:
 		if str(q["id"]) == str(t["id"]):
 			p = q
-	if p.is_empty() or not _available(gs, p) or list.size() <= Contracts.min_list() \
+	if p.is_empty() or not _available(gs, p) or _challenge_refuses(gs, code, p) \
+			or list.size() <= Contracts.min_list() \
 			or (st["signings"] as Array).size() >= Expansion.SIGNINGS \
 			or not RookieList.senior_spot_free(list_of(gs, code)):
 		t["status"] = "stayed"

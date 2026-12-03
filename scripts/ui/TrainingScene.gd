@@ -3,14 +3,10 @@ extends Control
 ## Training. Every listed player is here. XP is personal and earned every
 ## game; each player's training plan spends it automatically after the game.
 
-## Note: nothing reads this list (F-039).
-## The position keys with "" for all players.
-const ROLES := ["", "DEF", "MID", "RUCK", "FWD"]
 ## Each position's word in a stat row's warning ("Does little for a ruck in a match").
 const ROLE_NOUN := {"RUCK": "ruck", "MID": "midfielder", "DEF": "defender", "FWD": "forward"}
-# As Team selection names them: the positions' own short forms.
-## Note: only the first item of each pair is read; the tab words come from GRID_TAB_NAMES (F-039).
-## The position tabs in order, as [key, label].
+## The position tabs in order, as [key, label]. Only the key is read: each
+## tab's word comes from GRID_TAB_NAMES.
 const ROLE_TABS := [["", "All"], ["DEF", "DEF"], ["MID", "MID"], ["RUCK", "RUCK"], ["FWD", "FWD"]]
 ## How long a player is held before the press starts a group.
 const LONG_PRESS_SECONDS := 0.45

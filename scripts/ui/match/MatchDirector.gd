@@ -945,18 +945,12 @@ func _next_real(k: int) -> int:
 	return i if i < events.size() else -1
 
 
-## How a possession event starts: from open play, a centre bounce, a kick-in,
-## a ball-up, a free kick or a loose ball. Read straight from the event before
-## it, matching MatchSim's restarts: a goal or a quarter break -> centre
-## bounce, a behind -> kick-in from the goal square, a logged "ballup" ->
-## ball-up where play stopped.
 ## The event play restarts from before `k`: _prev_real, but a clanger logged after a goal
 ## is the scoring chain's own (MatchSim logs the error that ended it at the centre, where
 ## no free is paid) and the centre bounce still follows it (seed 2031 GEE v FRE k928: drawn
 ## as the bounce itself, its man took the centreman's spot and the clearance winner, sent to
 ## the fumbler's spot 69 m away, left the ball lying 6 s at the centre). MatchSim no longer
 ## logs one (row 217, 2026-12-02); kept for replays saved before that.
-## Note: the first five lines above describe _restart, not this (F-036).
 func _prev_play(k: int) -> int:
 	var pk := _prev_real(k)
 	if pk >= 0 and str((events[pk] as Dictionary).get("kind", "")) == "clanger":
@@ -966,8 +960,12 @@ func _prev_play(k: int) -> int:
 	return pk
 
 
-## How event k starts: centre, kickin, ballup, throwin, free, loose or open.
-## Note: its doc sits above _prev_play (F-035).
+## How a possession event starts: from open play, a centre bounce, a kick-in,
+## a ball-up, a free kick or a loose ball. Read straight from the event before
+## it, matching MatchSim's restarts: a goal or a quarter break -> centre
+## bounce, a behind -> kick-in from the goal square, a logged "ballup" ->
+## ball-up where play stopped.
+## Returns centre, kickin, ballup, throwin, free, loose or open.
 func _restart(k: int) -> String:
 	var ev: Dictionary = events[k]
 	var pk := _prev_play(k)
@@ -1498,11 +1496,8 @@ func _tackle_phases(k: int) -> Array:
 			{"t": "down", "who": tk, "victim": victim, "dur": 0.55}]
 
 
-## Pressure that forces a turnover: the presser closes on the carrier and
-## the ball spills to him, no stoppage.
 ## A blocked kick: the defender reaches the boot, the ball spills and both
 ## sides react to the loose ball. No automatic possession is invented here.
-## Note: the first two lines above describe _pressure_phases, not this (F-036).
 func _smother_phases(k: int) -> Array:
 	var ev: Dictionary = events[k]
 	var who := _actor_id(ev)
@@ -1531,9 +1526,9 @@ func _spoil_phases(k: int) -> Array:
 	return out
 
 
-## The phases of a pressure act, event k: the tackle's phases, then the presser collects the ball
-## and holds it.
-## Note: its doc sits above _smother_phases (F-035).
+## Pressure that forces a turnover: the presser closes on the carrier and
+## the ball spills to him, no stoppage. The phases of event k: the tackle's first two,
+## then the presser collects the ball and holds it.
 func _pressure_phases(k: int) -> Array:
 	var ph := _tackle_phases(k)
 	if ph.size() < 3:
@@ -1902,14 +1897,13 @@ func _mark_man(kicker: int, mark: Vector2) -> int:
 	return best
 
 
-## Where he takes a free's kick from: MARK_BACK behind the mark, on the line from where his
-## kick is going through the mark (away from his goal when that is the mark itself). Over the
-## boundary line when that is where it is, at most MARK_PAST_LINE past it; with less room he
-## stops short on the same line (director 2026-12-02: never slid along the line, off his kick).
+## The most (m) a free's taker stands past the boundary line (see _behind_mark).
 const MARK_PAST_LINE := 4.0
-## Where kicker takes a free's kick at mark from, kicking toward aim, as the lines above
-## MARK_PAST_LINE say.
-## Note: its doc sits above MARK_PAST_LINE (F-035).
+## Where kicker takes a free's kick at mark from, kicking toward aim: MARK_BACK behind the mark,
+## on the line from where his kick is going through the mark (away from his goal when that is the
+## mark itself). Over the boundary line when that is where it is, at most MARK_PAST_LINE past it;
+## with less room he stops short on the same line (director 2026-12-02: never slid along the line,
+## off his kick).
 func _behind_mark(kicker: int, mark: Vector2, aim: Vector2) -> Vector2:
 	var away := mark - aim
 	if away.length() < MARK_BACK:
@@ -1949,13 +1943,10 @@ func _rebound_phases(k: int) -> Array:
 	return _receive(k, a)
 
 
-## A rebound straight after a set-shot mark (one MatchSim tagged with its band):
-## the shot did not score and the defence has it.
 ## Where a set shot that falls short comes down: MatchSim logs the rebound where
 ## the mark was taken, but he kicked from the band's spot (T2.24), so it drops on
 ## the line from there to goal, 40-90% of the way, at the point nearest the
 ## defender who wins it (3/4 of the way left him 40 m off on seed 42 ev 1149).
-## Note: the first two lines above describe _short_set_shot, not this (F-036).
 func _short_spot(k: int) -> Vector2:
 	var pk := _prev_real(k)
 	var spot: Vector2 = _locs[pk]
@@ -1968,9 +1959,9 @@ func _short_spot(k: int) -> Vector2:
 	return spot.lerp(goal, t)
 
 
-## True when event k is played short as a rebound after a mark in front of goal, or after a
-## free's short set shot (from_free).
-## Note: its doc sits above _short_spot (F-035).
+## A rebound straight after a set-shot mark (one MatchSim tagged with its band):
+## the shot did not score and the defence has it. True when event k is played short as such
+## a rebound, or after a free's short set shot (from_free).
 func _short_set_shot(k: int) -> bool:
 	if str((events[k] as Dictionary).get("kind", "")) != "rebound":
 		return false
@@ -2422,17 +2413,17 @@ func _scrap_in(p: Dictionary, who: int, brake := false) -> void:
 		MatchMotion.set_goal(t, _pass_line(lines, id, rest, go, who), 1.0, true)
 
 
-## A man in on a loose ball that is not his to go down for comes through flat out on his own
-## line, PASS_SIDE metres beside where it lies and RUN_THROUGH on past it: never across it
-## upright, never slowing beside it (seed 31: three men ran straight over it at 8-10 m/s, one
-## while another was down for it). through: a man who may go down for it comes straight at it.
-## The line holds until he reaches its end or the ball is knocked off that spot (re-aimed at it
-## every frame, a man who reached it ran circles round it); then he turns and comes again.
+## Metres beside a loose ball's spot that a man coming through it runs (see _pass_line).
 const PASS_SIDE := 1.2
 
 
-## The spot man id runs to through a loose ball at rest, as the lines above PASS_SIDE say.
-## Note: its doc sits above PASS_SIDE (F-035).
+## The spot man id runs to through a loose ball at rest. A man in on a loose ball that is not
+## his to go down for comes through flat out on his own line, PASS_SIDE metres beside where it
+## lies and RUN_THROUGH on past it: never across it upright, never slowing beside it (seed 31:
+## three men ran straight over it at 8-10 m/s, one while another was down for it). through: a
+## man who may go down for it comes straight at it. The line holds until he reaches its end or
+## the ball is knocked off that spot (re-aimed at it every frame, a man who reached it ran
+## circles round it); then he turns and comes again.
 func _pass_line(lines: Dictionary, id: int, rest: Vector2, through := false, down := -1) -> Vector2:
 	var t: Dictionary = tokens[id]
 	var pos: Vector2 = t["pos"]
@@ -2809,22 +2800,20 @@ const SCOOP_END := 0.70
 const SCOOP_S := SCOOP_TOUCH * TEMPO
 ## The scoop's running speed on this clock (SCOOP_RUN over TEMPO).
 const SCOOP_SPEED := SCOOP_RUN / TEMPO
-## Nearer it and slower, he gathers it from a stand instead: ground_ball_run_grimes_01, from
-## real footage of a ground ball gather (director 2026-11-16: "retarget the grimes one"). In the
-## baked GLB his hips are still until 0.05 clip s and then run 1.84 m a clip second; both hands
-## are lowest (0.03 m) 0.80 s in, the ball between them 1.64 m on from where the clip began and
-## 0.03 m right of that line, 0.26 m ahead of his hips (1.38 m on). He is up with it by 1.45 s.
-## Each scoop's numbers, as the SCOOP_* constants above give them for ground_ball_run_01.
 ## The scoop index of the gather at pace (ground_ball_run_01).
-## Note: the lines above describe the near scoop and SCOOPS, not this (F-036).
 const SCOOP_AT_PACE := 0
 ## The scoop index of the gather from a stand (ground_ball_run_grimes_01).
 const SCOOP_NEAR := 1
 ## The most a man's speed may change (m/s, this clock) as he goes down for a loose ball: the
 ## scoop sets his pace to its own, and at MatchMotion.BRAKE this is about three frames' braking.
 const SCOOP_EASE := 1.2
-## Each scoop's numbers by index: the clip, from, touch, min, run, travel, reach, side and end.
-## Note: its doc sits above SCOOP_AT_PACE (F-035).
+## Each scoop's numbers by index (the clip, from, touch, min, run, travel, reach, side and end),
+## as the SCOOP_* constants above give them for ground_ball_run_01.
+## Nearer it and slower, he gathers it from a stand instead: ground_ball_run_grimes_01, from
+## real footage of a ground ball gather (director 2026-11-16: "retarget the grimes one"). In the
+## baked GLB his hips are still until 0.05 clip s and then run 1.84 m a clip second; both hands
+## are lowest (0.03 m) 0.80 s in, the ball between them 1.64 m on from where the clip began and
+## 0.03 m right of that line, 0.26 m ahead of his hips (1.38 m on). He is up with it by 1.45 s.
 const SCOOPS := [
 	{"clip": SCOOP_CLIP, "from": SCOOP_FROM, "touch": SCOOP_TOUCH, "min": SCOOP_MIN, "run": SCOOP_RUN,
 			"travel": SCOOP_TRAVEL, "reach": SCOOP_REACH, "side": SCOOP_SIDE, "end": SCOOP_END},
@@ -3838,22 +3827,19 @@ static func _names(ev: Dictionary, pid: String) -> bool:
 	return false
 
 
-## The injury's kind and weeks: the log's own record of it (result "injuries", by man and
-## minute) when the director has it, else "" and 0.
 ## The result's injury records (its "injuries"), set in setup.
-## Note: its line describes _injury_kind and _injury_weeks, not this (F-036).
 var injuries: Array = []
 
 
-## The injury kind of event i; empty when the result has none.
-## Note: its doc and _injury_weeks' sit above injuries (F-035).
+## Event i's injury kind: the log's own record of it (result "injuries", by man and minute) when
+## the director has it, else "".
 func _injury_kind(i: int) -> String:
 	var r := _injury_rec(i)
 	return str(r.get("kind", ""))
 
 
-## The weeks out for event i's injury; 0 when the result has none.
-## Note: its doc sits above injuries (F-035).
+## Event i's injury weeks: the log's own record of it (result "injuries", by man and minute) when
+## the director has it, else 0.
 func _injury_weeks(i: int) -> int:
 	return int(_injury_rec(i).get("weeks", 0))
 
@@ -3867,11 +3853,9 @@ func _injury_rec(i: int) -> Dictionary:
 	return {}
 
 
-## Director seconds a man with this injury is down before he walks.
 ## Whether a man hurt this way stays down until his trainers have reached him and seen to him.
 ## A strain does not (real AFL broadcasts: he is back up within a few seconds and a trainer meets
 ## him on his walk to the bench).
-## Note: the first line above describes down_s, not this (F-036).
 static func waits_for_trainers(kind: String) -> bool:
 	return not kind in STRAINS
 
@@ -3880,15 +3864,13 @@ static func waits_for_trainers(kind: String) -> bool:
 const STRAINS := ["hamstring", "calf", "quad", "groin", "hand"]
 
 
-## Director seconds a man with this injury kind is down; DOWN_DEFAULT for any other.
-## Note: its doc sits above waits_for_trainers (F-035).
+## Director seconds a man with this injury is down before he walks; DOWN_DEFAULT for a kind
+## not in DOWN_S.
 static func down_s(kind: String) -> float:
 	return float(DOWN_S.get(kind, DOWN_DEFAULT))
 
 
-## Director seconds until the second of a hurt man's two trainers reaches him at `at`: they wait
-## where the 50-metre arcs meet the boundary (Oval3DCrewMotion.arc_spot, AFL Regulation
-## 12.2(g)(iv)), see him go down (TRAINER_REACT), and run (TRAINER_RUN).
+## Seconds the trainers take to see a man go down before they run (see trainers_eta).
 const TRAINER_REACT := 1.2
 ## The trainers' running pace (m/s).
 const TRAINER_RUN := 6.0
@@ -3896,9 +3878,9 @@ static var _arcs: Array = []
 static var _arcs_for := Vector2.ZERO
 
 
-## Director seconds until the second trainer reaches a hurt man at `at`, as the lines above
-## TRAINER_REACT say.
-## Note: its doc sits above TRAINER_REACT (F-035).
+## Director seconds until the second of a hurt man's two trainers reaches him at `at`: they wait
+## where the 50-metre arcs meet the boundary (Oval3DCrewMotion.arc_spot, AFL Regulation
+## 12.2(g)(iv)), see him go down (TRAINER_REACT), and run (TRAINER_RUN).
 static func trainers_eta(at: Vector2) -> float:
 	var field := Vector2(MatchMotion.HALF_LEN, MatchMotion.HALF_WID)
 	if _arcs.is_empty() or _arcs_for != field:
@@ -4765,10 +4747,10 @@ func press_zone_hunting(side: int) -> bool:
 	return side != _poss and _pressing(side, (ball["pos"] as Vector2).x * _dir(side))
 
 
+## The wash's strength while the plan is the press but the side is not hunting.
+const PRESS_ZONE_STANDING := 0.5
 ## How strong the wash should be: half while the plan is the press, full while
 ## the side is hunting, none under any other plan. The view eases to it.
-const PRESS_ZONE_STANDING := 0.5
-## Note: its doc sits above PRESS_ZONE_STANDING (F-035).
 func press_zone_level(side: int) -> float:
 	if not press_zone_on(side):
 		return 0.0
@@ -4787,10 +4769,10 @@ static func press_zone_strength(x_side: float) -> float:
 	return clampf((float(table[zone]) - 1.0) / heavy, 0.0, 1.0)
 
 
+## Metres either side of a zone edge that press_zone_field eases across.
+const PRESS_ZONE_FEATHER := 14.0
 ## The same field with soft edges: between two zones the strength eases across
 ## PRESS_ZONE_FEATHER metres either side of the edge, never a step.
-const PRESS_ZONE_FEATHER := 14.0
-## Note: its doc sits above PRESS_ZONE_FEATHER (F-035).
 static func press_zone_field(x_side: float) -> float:
 	x_side = MatchMotion.sx(x_side)   # the sim's zones are on its standard oval
 	var e := MatchSim.PRESS_ZONE_EDGE

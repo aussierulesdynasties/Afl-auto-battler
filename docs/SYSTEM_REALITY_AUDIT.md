@@ -1,6 +1,7 @@
 # System Reality Audit
 
 _Snapshot of 2026-09-29: historical, not a work list. Open work is in docs/TODO.md; the design bible wins where this disagrees._
+_Its verdicts describe the code of September 2026. These symbols it names have since been removed: `CoachReport.PLAN_EFFECTS`, `CoachReport.PLAN_SUMMARY`, `Draft.ai_lists`, `Draft.is_complete_size`, `Draft.pick_number_in_round`, `MatchSim.average_energy`, `MatchSim.counter_to`, `Potential.growth` and `Squad.best_on_ground`. A `STANDING_WORDS` constant now lives in `scripts/sim/MediaConference.gd`, not `Matchup.gd`._
 
 2026-09-29. Audit only: nothing was fixed. Code traced from the player's choice to the outcome, and match levers measured with paired seeds.
 
@@ -378,7 +379,7 @@ The findings above are kept as found. This appendix records each repair as it la
 
 | Finding | Repair | Status |
 |---|---|---|
-| C1: standing plan dropped at the first bounce of a live match | The pre-bounce box (and Skip) read the plan the engine already holds for your side, which is your club plan, so Start without a change keeps it. Behavioural test `run_matchday_tests.gd::_plan_at_first_bounce` drives the live start and reads the engine's own quarter record (`tactics_history`). It fails on the old code (engine: balanced) and passes on the fix. | Fixed, merged in #104 |
+| C1: standing plan dropped at the first bounce of a live match | The pre-bounce box (and Skip) read the plan the engine already holds for your side, which is your club plan, so Start without a change keeps it. Behavioural test `tests/run_matchday_tests.gd::_test_plan_at_first_bounce` drives the live start and reads the engine's own quarter record (`tactics_history`). It fails on the old code (engine: balanced) and passes on the fix. | Fixed, merged in #104 |
 ## Appendix: repair sprint status (moment cards)
 
 **C3, moment cards: repaired.** The cause differed by card, so each was measured on its own. Each card got a random option in 600–900 live matches, and the net score change was measured over the window the call covers.

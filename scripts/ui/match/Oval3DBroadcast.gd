@@ -745,18 +745,17 @@ func _play_replay(wall: float) -> void:
 	_replay_shot(wall)
 
 
+## The director time the replayed kick left his boot.
+func _kick_at() -> float:
+	return float(_replay[0]["kick_t"])
+
+
 ## The replay's camera: the one behind the goals he kicked at (15 m up, 25 m back), looking back
 ## up the ground at him, as TV replays a goal (the director, 2026-11-22, of a replay shot from the
 ## far end: "idk what the replay was even of"). Its operator follows the ball: tight on the kicker
 ## (REPLAY_TIGHT across) as he kicks, widening as the ball comes in (REPLAY_OPEN per metre it has
 ## travelled), so it comes at the lens through the posts with both posts in the picture.
 ## `wall` real seconds since the last frame; 0 places the camera at once.
-## Note: the doc above it describes _replay_shot; this gives the director time the replayed kick left his boot (F-036).
-func _kick_at() -> float:
-	return float(_replay[0]["kick_t"])
-
-
-## Note: its doc sits above _kick_at (F-035).
 func _replay_shot(wall: float) -> void:
 	var end := signf((oval.global_transform * Vector3(_replay_x, 0.0, 0.0)).x)
 	var eye := Vector3(end * (MatchMotion.HALF_LEN + EYE_BACK), EYE_UP, 0.0)

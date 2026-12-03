@@ -165,10 +165,7 @@ func _status() -> Control:
 	return v
 
 
-## The premiers, as the occasion it is (director, 2026-10-14: the cup big, in
-## the winner's colours): the cup standing in the premier's colour under a
-## soft light, the club's name in the scoreboard face. The cup stays silver;
-## the colour is the room it stands in.
+## The premiers' cup size (px) on a phone.
 const HERO_CUP_NARROW := 150.0
 ## The premiers' cup size (px) on a wide screen.
 const HERO_CUP_WIDE := 132.0
@@ -176,9 +173,10 @@ const HERO_CUP_WIDE := 132.0
 const STAGE_CUP := 120.0
 
 
-## Note: its description sits above HERO_CUP_NARROW (F-040).
-## The premiers' panel: the cup with its ribbons over a wash in the club's colour, and the club's
-## name.
+## The premiers, as the occasion it is (director, 2026-10-14: the cup big, in
+## the winner's colours): the cup standing in the premier's colour under a
+## soft light, the club's name in the scoreboard face. The cup stays silver;
+## the colour is the room it stands in.
 func _premiers(prem: String) -> Control:
 	var wide := UiKit.view_width(self) >= WIDE
 	var p := PanelContainer.new()

@@ -510,17 +510,17 @@ static func _maybe_unicorn(cls: Array, year: int, career_seed: int) -> void:
 		best["note"] = "%d cm and moves like a much smaller player" % int(best["height_cm"])
 
 
+## A real draftee born this year or earlier is not rolled for Fine Wine: his
+## real record decides it (roll_fine_wine).
+const FINE_WINE_RECORD_BORN := 1991
+
+
 ## Every generated draftee rolls once for Fine Wine at Traits.FINE_WINE_DRAFTEE_ODDS
 ## (director, 2026-11-13: "every draftee should have a very slim chance").
 ## Its own dice, so the class itself rolls as it always did. A real draftee
 ## rolls too, unless his real career could already show it by the 2026 data
 ## (born 1991 or earlier, so 60 games at 32+ were within reach by 2025): then his
 ## record decides (Traits.fine_wine), as for any real player in a Legacy start.
-## Note: the first lines above describe roll_fine_wine() below; the last says what this year is for (F-028).
-const FINE_WINE_RECORD_BORN := 1991
-
-
-## Rolls each player in the class once for Fine Wine (see the comment above FINE_WINE_RECORD_BORN).
 static func roll_fine_wine(cls: Array, salt: String) -> void:
 	var rng := _rng_for("fine-wine-" + salt)
 	for p in cls:

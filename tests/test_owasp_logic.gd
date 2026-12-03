@@ -29,8 +29,7 @@ func run() -> void:
 	_t("_test_offseason_is_open")
 	_t("_test_contract_years_clamped")
 	_t("_test_contract_salary_floored")
-	_t("_test_huge_contract_salary_current")
-	_t("_test_huge_contract_salary_intended")
+	_t("_test_huge_contract_salary_refused")
 	_t("_test_huge_free_agent_salary_refused")
 	_t("_test_free_agent_signs_once")
 	_t("_test_release_once")
@@ -181,30 +180,17 @@ func _undo_huge(got: Array) -> void:
 		_check(bool(GameState.undo_recruit()["ok"]), "Undo reverses the huge re-signing")
 
 
-func _test_huge_contract_salary_current() -> void:
+## F-066: a re-signing far past the cap is refused for cap room, as a free
+## agent's is, and the payroll is unchanged.
+func _test_huge_contract_salary_refused() -> void:
 	var got := _huge_offer()
 	if got.is_empty():
 		_skip("no fresh expiring player for a huge salary")
 		return
-	# F-066
-	_check(bool(got[0]["ok"]), "F-066 current: a salary far past the cap can be agreed")
-	_check(GameState.my_payroll() < int(got[1]), "F-066 current: the payroll reads lower after it")
+	_check(not bool(got[0]["ok"]), "F-066: a salary far past the cap is refused (%s)" % str(got[0]["reason"]))
+	_check(str(got[0]["reason"]).begins_with("Not enough cap room"), "F-066: the refusal is for cap room")
 	_undo_huge(got)
-	_check(GameState.my_payroll() == int(got[1]), "After Undo the payroll is as it was")
-
-
-func _test_huge_contract_salary_intended() -> void:
-	var got := _huge_offer()
-	if got.is_empty():
-		_skip("no fresh expiring player for a huge salary")
-		return
-	var holds := not bool(got[0]["ok"]) and str(got[0]["reason"]).begins_with("Not enough cap room")
-	_undo_huge(got)
-	if holds:
-		_check(false, "F-066 intended now passes: delete the characterization (a salary past the cap is refused)")
-	else:
-		print("SKIP: F-066 expected-fail: a salary far past the cap is refused for cap room")
-		_check(true, "F-066 expected-fail")
+	_check(GameState.my_payroll() == int(got[1]), "The payroll is as it was after the refused offer")
 
 
 func _test_huge_free_agent_salary_refused() -> void:
