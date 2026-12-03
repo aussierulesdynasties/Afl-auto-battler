@@ -64,6 +64,7 @@ until triaged.
 | F-052 | A Youth-only challenge does not stop a new club you coach from signing out-of-contract players up to age 30 in its first season | Low | state | open | intake:document-features |
 | F-053 | The club page heads the match-day side "Best 22" while it lists 23 names and every other screen calls that side the Best 23 | Low | ui | open | intake:document-glossary |
 | F-054 | Load a backup reads a file of any size and trusts the unpacked size the file declares | Low | state/input | open | intake:document-security |
+| F-055 | Going back to the Hub from Season review's draft, a first staff step or a loaded save leaves a second "hub" on the back stack, and it grows every season | Low | ui/navigation | open | intake:document-user-flow |
 
 ## Open questions
 
@@ -611,6 +612,16 @@ until triaged.
 - **Recommendation:** Refuse a backup file above a fixed size before reading it, and refuse an envelope whose declared `size` is above a fixed cap (or more than a set multiple of its packed length) before calling `decompress`.
 - **Surfaced in:** [security/security.md](security/security.md)
 - **Tests:** none yet: a testing item adds one; evidence: `grep -n "get_file_as_bytes" scripts/ui/SaveFiles.gd` and `grep -n "decompress(int" scripts/state/CareerSave.gd`
+
+### F-055 Going back to the Hub from Season review's draft, a first staff step or a loaded save leaves a second "hub" on the back stack
+- **Severity:** Low (ui/navigation). Row: Low, drift: wrong behavior that stores nothing (the back stack lives in memory only); no adjustment
+- **Status:** open
+- **Location:** `scripts/core/Router.gd::replace`, `scripts/core/Router.gd::go_over`, `scripts/ui/DraftScene.gd::_on_finish`, `scripts/ui/SeasonReviewScene.gd::_start_intake_draft`, `scripts/ui/OptionsSheet.gd::_open_saved`
+- **What:** `Router.replace` drops the current key and then only the keys equal to the new one sitting directly beneath it, so a "hub" further down stays. Three paths leave two "hub" entries on `Router.stack`. (1) Hub, Season review (`go`), then the National Draft (`go("draft")`): finishing it calls `replace("hub")`, and the stack reads `main, hub, season_review, hub`. (2) Finishing an intake draft when `GameState.first_staff_open()` holds pops the draft and calls `go_over("hub", "staff")`, which pushes "hub" on top of the hub already below (`main, hub, hub, staff` from the Hub's own draft button). (3) Settings on the Hub, then Load a backup or Earlier saves: `_open_saved` calls `go(GameState.resume_screen())`, which pushes a second "hub" over the first. Path (1) repeats every season played through Season review, adding two entries each time until the stack is cleared by `to_main_menu`. Found by reading the code; not run.
+- **Impact:** None visible found. Back on the Hub always goes to the main menu (`Router.handle_back`, key "hub") and clears the stack, and every screen opened from the Hub steps back to the top "hub". Code that later steps back past the Hub, or reads `Router.can_go_back()` there, would land on a stale Season review or Hub.
+- **Recommendation:** Have `replace` (and `go_over`, `_open_saved`) drop every entry above and including an earlier copy of the key, or reset the stack to `main, hub` whenever the Hub opens.
+- **Surfaced in:** [flows/user-flow.md](flows/user-flow.md)
+- **Tests:** none yet: a testing item adds one; evidence: `grep -n "func replace" -A8 scripts/core/Router.gd` and `grep -n "Router.go_over\|Router.replace(\"hub\")" scripts/ui/DraftScene.gd scripts/ui/SeasonReviewScene.gd`
 
 ## Test coverage
 
