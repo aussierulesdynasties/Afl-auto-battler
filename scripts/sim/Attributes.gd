@@ -20,9 +20,12 @@ const STRENGTH_SHARE := 0.20
 
 ## The four groups (§2).
 const PHYSICAL := ["speed", "endurance", "strength", "work_rate"]
+## The technical group.
 const TECHNICAL := ["kicking", "handballing", "marking", "contested_marking", "one_on_one",
 		"contested_ball", "goalkicking", "ruck"]
+## The footy IQ group.
 const FOOTY_IQ := ["vision", "reading_play", "pressure", "forward_craft"]
+## The mental and durability group.
 const MENTAL := ["discipline", "durability"]
 
 ## What out of position cuts (Rating.cut, RATING_REBUILD §2): Technical and

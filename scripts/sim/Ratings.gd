@@ -84,6 +84,7 @@ static var merit_lines := true
 const BENCH_COVER := ["FWD", "DEF", "MID"]
 ## How close (OVR) a spare ruck must be for an AI club to run dual ruck.
 const DUAL_RUCK_MARGIN := 5.0
+## A full senior list.
 const LIST_SIZE := 44
 
 ## Raw season columns every player dict carries. GameDB.STAT_KEYS must match;
@@ -95,6 +96,7 @@ const STATS_ZERO_KEYS := ["gm", "ki", "mk", "hb", "di", "gl", "bh", "ho", "tk", 
 ## Engine role -> the three-letter position tag used by the CSVs.
 const ROLE_SHORT_TO_POS := {"RUCK": "RUC", "MID": "MID", "DEF": "DEF", "FWD": "FWD"}
 
+## His position tag: his role, then "/" and each second position ("MID/FWD").
 static func role_tag(p: Dictionary) -> String:
 	var primary := str(p.get("role", ""))
 	var tag := primary
@@ -139,6 +141,7 @@ static func second_positions(p: Dictionary) -> Array:
 	return out
 
 
+## Whether role is his role or a second position. An empty role matches anyone.
 static func plays_role(p: Dictionary, role: String) -> bool:
 	if role == "":
 		return true
@@ -612,6 +615,7 @@ static func _merit_swaps(pool: Array, ground: Array, used: Dictionary, promised:
 const BACKUP_RUCK_CM := 196.0
 
 
+## Whether he can stand in as a ruck: a key forward by his own role who has hit-outs or stands at least BACKUP_RUCK_CM.
 static func backup_ruck(p: Dictionary) -> bool:
 	var own := str(p.get("own_role", p.get("role", "")))
 	if own != "FWD":

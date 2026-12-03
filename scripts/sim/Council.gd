@@ -54,21 +54,25 @@ extends RefCounted
 ## and a player's mark from losing his coach reaches morale only by the
 ## opinion drift every club already has (ClubLife.drift_morale).
 
+## The data file the council agendas are read from.
 const AGENDAS_PATH := "res://data/relations/agendas.json"
 
 ## The seats in table order, and the job each one is.
 const SEATS := ["senior_coach", "senior_assistant", "line_coach", "fwd_coach", "def_coach",
 		"development", "list_manager", "high_performance"]
+## Each seat's job code.
 const SEAT_JOB := {"senior_coach": "SC", "senior_assistant": "SA", "line_coach": "MID",
 		"fwd_coach": "FWD", "def_coach": "DEF", "development": "DEV",
 		"list_manager": "LM", "high_performance": "HP"}
 ## The two seats that are not coaching jobs.
 const OFFICE_JOBS := ["LM", "HP"]
+## The Staff screen's title for each of the two office jobs.
 const OFFICE_LABEL := {"LM": "List manager", "HP": "Head of high performance"}
 ## What a seat is called in a sentence ("Sam Day, the development coach").
 const ROLE_WORD := {"SC": "senior coach", "SA": "senior assistant", "MID": "midfield coach",
 		"FWD": "forwards coach", "DEF": "backline coach", "DEV": "development coach",
 		"LM": "list manager", "HP": "head of high performance"}
+## The ways a member can talk: blunt, measured or warm.
 const MANNERS := ["blunt", "measured", "warm"]
 
 ## Where a member's loyalty sits in gs.relations.
@@ -77,9 +81,11 @@ const KEY_PREFIX := "s:"
 const WALK_LINE := 25
 ## Loyal and disloyal, for a faction's sway and the Staff screen's words.
 const LOYAL_LINE := 65
+## Loyalty at or under this is restless (see the comment above LOYAL_LINE).
 const RESTLESS_LINE := 35
 ## The most a council moves a faction's pressure down in one round, and up.
 const SWAY_MAX := 2
+## The most a council pushes a faction's pressure up in one round (see the comment above SWAY_MAX).
 const STIR_MAX := 4
 ## How hard each restless member tied to a group pushes it on, a round.
 const STIR := 2
@@ -96,7 +102,9 @@ const OVERRULE := [0, 1]
 const OWN_WAY := [0, 2]
 ## The kids a youth member wants to see in a side, and the fewest he puts up with.
 const YOUTH_AGE := 21
+## Kids in a side from which a youth member is served.
 const YOUTH_SERVED := 5
+## Kids in a side at or under which a youth member is crossed.
 const YOUTH_CROSSED := 1
 ## How many of the club's best fit men a win-now member will see left out
 ## before he says so, and none at all suits him.
@@ -111,6 +119,7 @@ static var _agendas: Dictionary = {}
 # The agendas (data)
 # ---------------------------------------------------------------------------
 
+## Every agenda from the data file, read once and kept; empty when the file cannot be read.
 static func agendas() -> Dictionary:
 	if _agendas.is_empty():
 		var f := FileAccess.open(AGENDAS_PATH, FileAccess.READ)
@@ -121,10 +130,12 @@ static func agendas() -> Dictionary:
 	return _agendas
 
 
+## One agenda's data by key; empty when there is none.
 static func agenda(k: String) -> Dictionary:
 	return agendas().get(k, {})
 
 
+## One agenda's label; "" when there is none.
 static func agenda_label(k: String) -> String:
 	return str(agenda(k).get("label", ""))
 
@@ -179,10 +190,12 @@ static func pick_agenda(id: String, job: String) -> String:
 	return str(keys[-1])
 
 
+## The manner a member with this id is given, the same every time.
 static func pick_manner(id: String) -> String:
 	return MANNERS[int(_roll("manner|" + id) * MANNERS.size()) % MANNERS.size()]
 
 
+## A fixed number from 0 to 1 for a key, from its hash.
 static func _roll(key: String) -> float:
 	return float(hash(key) & 0x7fffffff) / float(0x7fffffff)
 
@@ -191,6 +204,7 @@ static func _roll(key: String) -> float:
 # Who sits where
 # ---------------------------------------------------------------------------
 
+## The seat that holds a job; "" when no seat does.
 static func seat_of(job: String) -> String:
 	for s in SEAT_JOB:
 		if SEAT_JOB[s] == job:
@@ -198,6 +212,7 @@ static func seat_of(job: String) -> String:
 	return ""
 
 
+## A job as it reads in a sentence; the job code itself when it has no word.
 static func role_word(job: String) -> String:
 	return str(ROLE_WORD.get(job, job))
 
@@ -236,6 +251,7 @@ static func coach_agenda(c: Dictionary) -> String:
 	return pick_agenda(str(c.get("cid", "")), job if job != "" and job != "SC" else "SA")
 
 
+## A coach's manner: the one on his record when it is a known manner, otherwise the one his id is given.
 static func coach_manner(c: Dictionary) -> String:
 	var own := str(c.get("manner", ""))
 	return own if MANNERS.has(own) else pick_manner(str(c.get("cid", "")))
@@ -304,6 +320,7 @@ static func loyalty(gs, m: Dictionary) -> int:
 	return Opinion.opinion(Opinion.value(gs.relations, str(m["key"])))
 
 
+## Loyalty in words: Loyal to you, Ready to walk, Restless or Steady.
 static func loyalty_word(v: int) -> String:
 	if v >= LOYAL_LINE:
 		return "Loyal to you"
@@ -339,6 +356,7 @@ static func attached(gs, club: String, job: String) -> Array:
 	return out
 
 
+## Whether a player joined or was drafted within the last NEW_MAN_SEASONS seasons.
 static func _new_man(gs, p: Dictionary, _club: String) -> bool:
 	# Joined or drafted in the last off-season (ClubStories._new_here's rule).
 	var came := maxi(int(p.get("joined", 0)), int(p.get("drafted_year", 0)))
@@ -510,6 +528,7 @@ static func said_count(card: Dictionary) -> int:
 	return 2 if not (card.get("clash", {}) as Dictionary).is_empty() else 1
 
 
+## The line naming a member, his role and the choice he backs, with his own words when he has a line.
 static func _said(p: Dictionary, opts: Array) -> String:
 	var label := str((opts[int(p["option"])] as Dictionary).get("label", ""))
 	var said := "%s, %s, backs \"%s\"" % [str(p["name"]), str(p["role"]), label]
@@ -591,6 +610,7 @@ static func after_round(gs, results: Array) -> int:
 	return added
 
 
+## After one club's match: marks a youth member's loyalty served or crossed by how many kids played, and a win-now member's crossed when too many of the club's best fit men sat out. Returns how many marks were added.
 static func _read_side(gs, club: String, played: Dictionary, when: String) -> int:
 	var list: Array = gs.season.lists[club]
 	var kids := 0

@@ -169,7 +169,7 @@ func _test_club_change_news() -> void:
 	GameState.news.clear()
 	GameState._club_change_news()
 	var t: String = texts.call()
-	_check(t.find("Hawthorn have a new home") >= 0 and t.find("Waverley") >= 0 or t.find("AFL Park") >= 0,
+	_check(t.find("Hawthorn have a new home") >= 0 and (t.find("Waverley") >= 0 or t.find("AFL Park") >= 0),
 			"1992: Hawthorn's move to Waverley Park is told (%s)" % t)
 	_check(t.find("Essendon have a new home") >= 0, "1992: Essendon's move to the MCG is told (%s)" % t)
 	GameState.news.clear()

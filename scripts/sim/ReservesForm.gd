@@ -17,8 +17,11 @@ extends RefCounted
 ## "sum", "n", "key"}. A game is {"pts", "d" (disposals), "g" (goals),
 ## "h" (hitouts)}; "key" is the match the latest game was played beside.
 
+## Reserves games a mark counts back over.
 const GAMES := 3              # the reserves games a mark counts back over, as senior form (GameState.FORM_GAMES)
+## Players marked hot and cold.
 const MARKS := 3              # players marked each way
+## Senior games needed this season before his senior form is read.
 const SENIOR_MIN_GAMES := 5   # senior games this season before his form is read (GameState.player_form)
 
 ## A role's game in the twos at an ordinary level for a senior-list player:

@@ -10,6 +10,7 @@ extends RefCounted
 ##
 ## A fact is {"key", "text", "weight"}; higher weight is more worth knowing.
 
+## The most facts shown.
 const MAX_FACTS := 3
 ## A line of the ground counts as strong or weak when it ranks in the top or
 ## bottom this many clubs of the league.
@@ -19,6 +20,7 @@ const EDGE := 3
 const DANGER_RANK := 10
 ## "Without X": an injured player who is among his club's this many best.
 const MISSING_TOP := 3
+## The shortest run of wins or losses worth a fact.
 const STREAK := 3
 
 ## Lines of the ground and how the engine rolls them (Squad._aggregate).
@@ -216,9 +218,11 @@ static func _form(results: Array) -> Dictionary:
 ## Where `code`'s lines rank in the league, in words: [[line, word], ...]
 ## for midfield, ruck, attack and defence. `own` is the side as it would
 ## take the field now (your selection); the others field their own sides.
+## Note: the three lines above describe standing() below, not this list; this list holds each line's key and heading (F-027).
 const STANDING_LINES := [["midfield", "Midfield"], ["ruck", "Ruck"], ["attack", "Attack"],
 		["defence", "Defence"]]
 
+## Each of code's lines ranked against every club with a list, as [heading, word]. own is the side as it would take the field now; the others field their own sides.
 static func standing(code: String, lists: Dictionary, selections: Dictionary, own: Squad) -> Array:
 	var squads := {}
 	for c in lists:
@@ -245,6 +249,7 @@ static func standing(code: String, lists: Dictionary, selections: Dictionary, ow
 ## "ruck", "attack", "defence"} -> "one of the best"... The other clubs' sides
 ## are built once and passed back in (`cache`), so a team builder can ask
 ## again after every move.
+## Note: the first line above describes _standing_word() below, not this function (F-027).
 static func line_standings(mine: String, lists: Dictionary, selections: Dictionary,
 		own: Squad, cache: Dictionary = {}) -> Dictionary:
 	if cache.is_empty():
@@ -264,6 +269,7 @@ static func line_standings(mine: String, lists: Dictionary, selections: Dictiona
 	return out
 
 
+## A league rank (1 = best of n) in words, from "the best in the competition" to "among the weakest", using EDGE.
 static func _standing_word(rank: int, n: int) -> String:
 	if rank == 1:
 		return "the best in the competition"

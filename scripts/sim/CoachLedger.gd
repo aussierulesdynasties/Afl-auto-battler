@@ -157,6 +157,7 @@ static func goal_line(v: Dictionary) -> String:
 	return "%s: %s." % [goal, tail]
 
 
+## The id of the season entry's best and fairest winner at your club, or "".
 static func _bf_id(e: Dictionary) -> String:
 	var rows = e.get("my_bf", [])
 	if rows is Array and not (rows as Array).is_empty() and rows[0] is Dictionary:
@@ -164,6 +165,7 @@ static func _bf_id(e: Dictionary) -> String:
 	return ""
 
 
+## The ids honoured in a season entry: the best and fairest winner, then the All-Australians, once each.
 static func _honoured(e: Dictionary) -> Array:
 	var ids := []
 	var bf := _bf_id(e)

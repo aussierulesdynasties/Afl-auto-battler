@@ -27,6 +27,7 @@ const WARN_LINE := 30
 ## between 40 and 30; Ruthless differs in its season line and in how soon the
 ## sack follows.
 const POOR_LINE := 40
+## The settled morale a player starts from and drifts back to.
 const MORALE_BASE := 70
 
 
@@ -50,7 +51,9 @@ const MORALE_BASE := 70
 ##              so old saves still read;
 ##   seven wins the lists in those bottom places.
 const TOP4_LIST_RANK := 2
+## The last finish (top four) that, with a top-two list, sets the top-four goal (see the comment above TOP4_LIST_RANK).
 const TOP4_LAST_FINISH := 4
+## The lowest list ranking that sets the finals goal (see the comment above TOP4_LIST_RANK).
 const FINALS_LIST_RANK := 7
 
 
@@ -114,6 +117,7 @@ static func _no_rank_reason(goal: Dictionary, rank: int) -> String:
 	return "The board knows this list is still building."
 
 
+## Whether the season met its goal: enough wins for a wins goal, otherwise a ladder position at or above the one asked for.
 static func goal_met(goal: Dictionary, position: int, wins: int, clubs := 18) -> bool:
 	if goal.has("wins"):
 		return wins >= int(goal["wins"])
@@ -133,6 +137,7 @@ const GOAL_STEPS := {"top4": [2, -3], "finals": [2, -2], "top12": [2, -2], "wins
 const RESTLESS_AFTER := 3
 
 
+## The [win, loss] board steps for the season's goal; [2, -2] for an unknown goal.
 static func goal_steps(goal: Dictionary) -> Array:
 	return GOAL_STEPS.get(str(goal.get("key", "")), [2, -2])
 
@@ -275,10 +280,12 @@ static func morale(p: Dictionary) -> int:
 	return maxi(5, int(p.get("morale", MORALE_BASE)) - ListStings.sting(p))
 
 
+## Moves a player's stored morale by d, kept between 5 and 100.
 static func add_morale(p: Dictionary, d: int) -> void:
 	p["morale"] = clampi(int(p.get("morale", MORALE_BASE)) + d, 5, 100)
 
 
+## A player's own softening of the left-out sting plus the club's culture, kept inside the culture's sting limits; his own softening alone when culture is 0.
 static func _sting_share(own: float, culture_s: float) -> float:
 	if culture_s == 0.0:
 		return own
@@ -294,7 +301,9 @@ static func _sting_share(own: float, culture_s: float) -> float:
 ## the sting 10%, -0.1 sharpens it), added to each player's own softening.
 ## A player who played: this much morale after a win, this much after a loss
 ## or a draw (MediaConference.LOSS_LIFT_CAP reads the gap).
+## Note: the first six lines above describe morale_after_match() below; the last two describe this constant and MATCH_MORALE_LOSS (F-028).
 const MATCH_MORALE_WIN := 4
+## A player's morale lift for playing in a loss or a draw (see the comment above MATCH_MORALE_WIN).
 const MATCH_MORALE_LOSS := 1
 
 
@@ -327,7 +336,9 @@ static func morale_after_match(list: Array, played: Dictionary, won: bool, softe
 ## reads only morale (form, +/-3%), so opinion reaches the field through this
 ## one hook. Every club, once a round (GameState._opinion_after_round).
 const DRIFT_PER_POINT := 0.3
+## The most morale drifts above or below settled for his opinion of his coach.
 const DRIFT_SPAN := 15
+## The most morale drifts in one round.
 const DRIFT_STEP := 1
 
 
@@ -347,6 +358,7 @@ static func drift_morale(p: Dictionary, opinion: int, shift := 0) -> void:
 		add_morale(p, signi(gap) * mini(DRIFT_STEP, absi(gap)))
 
 
+## Morale in a word: Flying (85 and up), Settled (65 and up), Flat (40 and up) or Unhappy.
 static func mood(m: int) -> String:
 	if m >= 85:
 		return "Flying"
@@ -422,9 +434,11 @@ static func team_form_label(f: float) -> String:
 const UNHAPPY_GAP := 5
 ## Injury risk for a sore player who plays, and his legs.
 const SORE_RISK := 6.0
+## The legs a sore player takes into a match (see the comment above SORE_RISK).
 const SORE_LEGS := 90.0
 ## A heavy week's and a recovery week's effect on this week's injury risk.
 const HEAVY_RISK := 1.25
+## A recovery week's effect on this week's injury risk (see the comment above HEAVY_RISK).
 const FRESH_RISK := 0.75
 ## A slow start (a story card's "small chance"): the legs a player takes to the
 ## first bounce, a little under a heavy week's, so the first quarter is the
@@ -433,7 +447,9 @@ const SLOW_LEGS := 82.0
 ## XP: a heavy week, a closed session, a development week (between a
 ## reserves game and a senior game, so playing stays the best teacher).
 const HEAVY_XP := 12
+## XP for a closed training session (see the comment above HEAVY_XP).
 const CLOSED_XP := 8
+## XP for a development week (see the comment above HEAVY_XP).
 const DEV_WEEK_XP := 26
 
 
@@ -470,9 +486,11 @@ static func early_price(p: Dictionary) -> int:
 ## then if he plays every game left (Growth.points_per_game). The templates
 ## hold no figure; tests/test_club.gd checks the line against the price curve.
 const WAIT_LIFT := "At the off-season he asks what his rating is worth then. Playing every game from here, his development lifts him about %d %s this season, up to %s a season more than today; less if he misses games or his form drops."
+## The waiting-cost line when his development cannot lift his price this season (see the comment above WAIT_LIFT).
 const WAIT_FLAT := "At the off-season he asks what his rating is worth then. The season is too far gone for his development to lift his price; less if his form drops."
 
 
+## What waiting costs on the contract card: the line with his development lift and the extra a season it adds to his ask, or the flat line when there is no lift or no extra.
 static func wait_words(p: Dictionary, lift: int) -> String:
 	lift = maxi(0, lift)
 	var more := Contracts.asking_after(p, lift) - Contracts.asking_salary(p)
@@ -502,9 +520,13 @@ static func odds(chance: float) -> String:
 # "selected", "age", "weeks_without" (-1 unknown), "injury" (the injury he
 # is back from, "" for none), "kpi" (his season on his job's numbers, "")}.
 
+## Games from which a player counts as a veteran for the dropped sit-down (see the sit-down comment above).
 const VETERAN_GAMES := 100
+## The oldest a youngster can be for the waiting sit-down.
 const YOUNG_AGE := 21.0
+## Rounds without a senior game before a youngster has waited long enough to ask.
 const WAITING_WEEKS := 5
+## The three sit-down cases, in order. Not read anywhere in scripts, tests or tools (F-029).
 const TALK_CASES := ["dropped", "back", "waiting"]
 ## Morale for being told why, on the numbers (between the old card's two:
 ## heard, but nothing promised).

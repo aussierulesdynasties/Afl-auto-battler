@@ -25,6 +25,7 @@ extends RefCounted
 ## arrays get their old contents back, so nothing that holds a reference
 ## (my_list is season.lists[my_club], screens holding a player) goes stale.
 
+## The most undo steps kept; older ones are dropped.
 const MAX_STEPS := 10
 
 
