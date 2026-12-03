@@ -67,7 +67,8 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `intake_2` | A career rolled through its off-season (part two) |
 | `intake_3` | Class tiers, retirement talks, custom prospects, panel fit lines (part three) |
 | `intake_4` | The real 2026 lists and opening picks, generated traits, tied rookies (part four) |
-| `intake_ui` | The National Draft on the shared draft screen |
+| `intake_ui` | The National Draft on the shared draft screen: by taps, pass and pick for me, the pick order (part one of two) |
+| `intake_ui_2` | Part two of intake_ui: draft night, the trade-picks sheet and the full list before and during the draft |
 | `predraft_card` | The recruiting panel's "Before the draft" card on a fresh career, by real taps: after the press interview and before the first pick, straight after the club tap when no interview is due, never twice after backing out and reloading, none on the League redraft |
 | `rookie_list` | The rookie list: the National Draft fills the senior list (38), the Rookie Draft after it fills six rookie spots, upgrading a rookie, old saves, both lists on the list screen, real taps on the sheet and the upgrade, and (row 64) every prospect the National Draft passed over gets his rookie list chance |
 | `opinion` | The opinion engine (Opinion.gd, relationship overhaul Phase 1): the permanent part and the live fading marks, the marks file, older relations maps, club moves, Trust as its older name, story card moves and scars, every club's left-out marks after a round, morale drift, the save round trip |
