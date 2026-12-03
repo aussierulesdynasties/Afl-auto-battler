@@ -17,6 +17,26 @@ const CLUB := "ADE"
 const List := preload("res://tests/screens/list.gd")
 const Sheets := preload("res://tests/screens/sheets.gd")
 
+## The suite runs as two suites on CI, not one of about 220 s (CI audit, 2 Dec 2026). Each
+## part runs its functions in this order; every function opens its own career (_new_career,
+## _offseason_open or begin_real_lists).
+const PARTS := [
+	# 1: the rollover, the Rookie Draft, the list screen, upgrades and the mid-season draft.
+	[
+		"_test_rollover_on", "_test_upgrade", "_test_old_save", "_test_nobody_left",
+		"_test_rookie_draft_tap", "_test_list_screen_and_upgrade_tap", "_test_list_screen_1990",
+		"_test_release_and_resign", "_test_entering_club_seat", "_test_midseason_fills_rookie_spots",
+		"_test_drafts_check_the_cap",
+	],
+	# 2: the pool after the off-season, real lists, the 44 rule, youth-only and arrivals.
+	[
+		"_test_midseason_pool_after_offseason", "_test_real_lists_start", "_test_real_lists_open_spots",
+		"_test_real_lists_rookie_categories", "_test_the_44_rule", "_test_the_44_national_draft",
+		"_test_the_44_real_lists", "_test_three_category_b_head", "_test_youth_only_drafts",
+		"_test_youth_only_midseason", "_test_undrafted_chance", "_test_arrivals_need_senior_spot",
+	],
+]
+
 var failures: Array[String] = []
 var checks := 0
 var root: Window
@@ -42,39 +62,23 @@ func _t(test: String, args := []) -> Variant:
 	return await Ran.one(self, test, args)
 
 
-func run(tree: SceneTree) -> void:
+func run(tree: SceneTree, part := 1) -> void:
 	root = tree.root
 	_tree = tree
 	gs = GameState
 	failures.clear()
 	checks = 0
 	root.size = Vector2i(390, 844)
+	_open_path = OPEN_SAVE if part == 1 else "user://test_rookie_list_%d_open.save" % part
 	GameState.replay_seed = SEED
-	_t("_test_rollover_on")
-	_t("_test_upgrade")
-	_t("_test_old_save")
-	_t("_test_nobody_left")
-	await _t("_test_rookie_draft_tap")
-	await _t("_test_list_screen_and_upgrade_tap")
-	await _t("_test_list_screen_1990")
-	_t("_test_release_and_resign")
-	_t("_test_entering_club_seat")
-	_t("_test_midseason_fills_rookie_spots")
-	_t("_test_drafts_check_the_cap")
-	_t("_test_midseason_pool_after_offseason")
-	_t("_test_real_lists_start")
-	_t("_test_real_lists_open_spots")
-	_t("_test_real_lists_rookie_categories")
-	_t("_test_the_44_rule")
-	_t("_test_the_44_national_draft")
-	_t("_test_the_44_real_lists")
-	await _t("_test_three_category_b_head")
-	_t("_test_youth_only_drafts")
-	_t("_test_youth_only_midseason")
-	await _t("_test_undrafted_chance")
-	_t("_test_arrivals_need_senior_spot")
+	for test in PARTS[part - 1]:
+		await _t(test, [])
 	GameState.replay_seed = 0
-	print(Ran.line("Rookie list", self))
+	var elsewhere := []
+	for i in PARTS.size():
+		if i != part - 1:
+			elsewhere.append_array(PARTS[i])
+	print(Ran.line("Rookie list" if part == 1 else "Rookie list part %d" % part, self, [], elsewhere))
 
 
 func _new_career() -> void:
@@ -91,12 +95,14 @@ func _new_career() -> void:
 ## before the National Draft opens.
 const OPEN_SAVE := "user://test_rookie_list_open.save"
 var _open_saved := false
+## OPEN_SAVE, or a file of its own for part 2 so the two parts never share it.
+var _open_path := OPEN_SAVE
 
 
 ## A career at the end of its first home-and-away with the off-season open.
 func _offseason_open() -> void:
 	var keep: String = gs.save_path
-	gs.save_path = OPEN_SAVE
+	gs.save_path = _open_path
 	var loaded: bool = _open_saved and gs.load_career()
 	if not loaded:
 		_new_career()
