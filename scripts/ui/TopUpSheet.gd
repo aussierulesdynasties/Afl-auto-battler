@@ -8,7 +8,9 @@ extends RefCounted
 ## finishing passes the spots left (YearEvents.settle_top_up). A rival
 ## Essendon signs its own (YearEvents.top_up).
 
+## The sheet's node name.
 const NAME := "TopUpSheet"
+## How many of the pool are shown.
 const SHOWN := 8
 
 
@@ -69,12 +71,14 @@ static func close_open(host: Control) -> bool:
 	return true
 
 
+## Renames and frees the overlay.
 static func _close(overlay: Control) -> void:
 	if is_instance_valid(overlay):
 		overlay.name = NAME + "Closed"
 		overlay.queue_free()
 
 
+## Signs player_id, saves, closes the sheet, and opens it again while spots are left; else runs on_done.
 static func _sign(host: Control, overlay: Control, player_id: String, on_done: Callable) -> void:
 	YearEvents.sign_top_up(GameState, player_id)
 	GameState.autosave()
@@ -90,6 +94,7 @@ static func _sign(host: Control, overlay: Control, player_id: String, on_done: C
 			on_done.call()
 
 
+## Finishes the top-up, saves, closes the sheet and runs on_done.
 static func _done(overlay: Control, on_done: Callable) -> void:
 	YearEvents.finish_top_up(GameState)
 	GameState.autosave()

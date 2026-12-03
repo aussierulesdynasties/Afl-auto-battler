@@ -18,13 +18,18 @@ extends RefCounted
 ##
 ## Look-up only; nothing here touches a match or a player.
 
+## The club page's node name.
 const SHEET_NAME := "ClubPage"
+## The honour board sheet's node name.
 const BOARD_NAME := "HonourBoardSheet"
+## A board player's facts sheet's node name.
 const FACTS_NAME := "HonourFacts"
+## The trophies sheet's node name.
 const TROPHIES_NAME := "ClubTrophiesSheet"
 ## The best 22 in words, back to front as a team sheet reads.
 const LINES := [["DEF", "Defence"], ["MID", "Midfield"], ["WING", "Wings"], ["RUCK", "Ruck"],
 		["FWD", "Forwards"], ["BENCH", "Interchange"]]
+## The most players shown each way in the swapped list.
 const SWAPPED_SHOWN := 6
 ## The board's extra columns (Brownlow, All-Australian) fit from this width.
 const BOARD_WIDE := 640.0
@@ -33,6 +38,9 @@ const BOARD_WIDE := 640.0
 # ---------------------------------------------------------------------------
 # The page
 # ---------------------------------------------------------------------------
+## Opens the club's page over host: colours, name, ground, coach, leaders, trophies, any
+## premiership side, last five, best 22, players swapped with you, and for your club the
+## honour board.
 static func open(host: Control, code: String) -> Control:
 	var mine := code == GameState.my_club
 	var box := UiKit.modal_box(host, 620.0, 0.0, _wash(code))
@@ -129,10 +137,12 @@ static func _fact(label: String, value: String, node_name: String) -> Control:
 	return r
 
 
+## s with its opening square brackets escaped for BBCode.
 static func _esc(s: String) -> String:
 	return s.replace("[", "[lb]")
 
 
+## The club's senior coach's name ("You" at your club, "Not named" for none).
 static func _coach(code: String, mine: bool) -> String:
 	if mine:
 		return "You"
@@ -229,6 +239,7 @@ static func open_trophies(host: Control, code: String) -> Control:
 	return overlay
 
 
+## The club's list this season ([] with no season).
 static func _list(code: String) -> Array:
 	if code == GameState.my_club:
 		return GameState.my_list
@@ -238,6 +249,7 @@ static func _list(code: String) -> Array:
 	return season.lists.get(code, [])
 
 
+## The player with this id in list, or {}.
 static func _in(list: Array, id: String) -> Dictionary:
 	for p in list:
 		if str(p.get("id", "")) == id:
@@ -337,6 +349,7 @@ static func _swapped(body: VBoxContainer, code: String) -> void:
 		v.add_child(_swap_line(row, "Played %d for %s" % [int(row["games"]), _esc(GameDB.club_name(code))], mine_ink))
 
 
+## A swapped player's line: his linked name in ink, what he did and his years.
 static func _swap_line(row: Dictionary, what: String, ink: Color) -> Control:
 	var p: Dictionary = row["p"]
 	var r := NameInk.rich(UiKit.BODY, UiKit.TEXT)
@@ -354,6 +367,8 @@ static func _swap_line(row: Dictionary, what: String, ink: Color) -> Control:
 const SIDE_SHEET := "ClubSide"
 
 
+## Opens the club's side over host: its outlook, whether the side is named and the team board,
+## whose players open their profiles.
 static func open_side(host: Control, code: String) -> Control:
 	var season: Season = GameState.season
 	var mine := code == GameState.my_club
@@ -402,6 +417,7 @@ static func open_side(host: Control, code: String) -> Control:
 	return overlay
 
 
+## The words over the side: yours as it stands, named for this round, or projected.
 static func _side_note(mine: bool, named: bool) -> String:
 	return "Your side as it stands" if mine else 			("Side named for this round" if named else "Projected side: picked on match day")
 
@@ -461,6 +477,8 @@ static func _columns(wide: bool) -> Array:
 	return out
 
 
+## An honour board row (the heading when i is negative), shaded on alternate rows; a player's
+## row opens his facts.
 static func _board_row(host: Control, row: Dictionary, wide: bool, i: int) -> Control:
 	var head := i < 0
 	var face := PanelContainer.new()
@@ -536,6 +554,7 @@ static func _extra_honours(row: Dictionary) -> String:
 	return ", ".join(parts)
 
 
+## The board row's player name.
 static func _row_name(row: Dictionary) -> String:
 	return GameDB.player_display_name(row.get("card", {}))
 
@@ -544,6 +563,8 @@ static func _row_name(row: Dictionary) -> String:
 const NONE := "-"
 
 
+## A board cell's text: his years with you, games or goals, or how many of an honour; NONE for
+## nothing.
 static func _cell(row: Dictionary, key: String) -> String:
 	match key:
 		"years":
@@ -590,6 +611,8 @@ static func open_row(host: Control, row: Dictionary) -> Control:
 	return open_facts(host, row)
 
 
+## Opens a board player's facts: name, games and goals, how he left, honours and what the club
+## remembers.
 static func open_facts(host: Control, row: Dictionary) -> Control:
 	var code := GameState.my_club
 	var box := UiKit.modal_box(host, 520.0, 640.0, _wash(code))
@@ -635,6 +658,7 @@ static func open_facts(host: Control, row: Dictionary) -> Control:
 	return overlay
 
 
+## The facts' head line: his years, games and goals, or when he left.
 static func _facts_head(row: Dictionary) -> String:
 	var g := int(row.get("games", -1))
 	var k := int(row.get("goals", -1))
@@ -644,6 +668,7 @@ static func _facts_head(row: Dictionary) -> String:
 	return "%s: %d game%s, %d goal%s" % [years, g, "" if g == 1 else "s", k, "" if k == 1 else "s"]
 
 
+## How he left the club, in a sentence ("" when unknown).
 static func _how(row: Dictionary) -> String:
 	match str(row.get("how", "")):
 		"retired":

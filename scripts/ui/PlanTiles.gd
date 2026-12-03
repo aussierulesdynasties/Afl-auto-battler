@@ -20,6 +20,8 @@ static func words(profile: Array) -> Dictionary:
 	return out
 
 
+## A plan's strength line: the list dimension it leans on and its words for your list, or "Plays it
+## straight" for a plan with none.
 static func strength_line(key: String, words_by_dim: Dictionary, _ground: Array) -> String:
 	if PLAN_STRENGTH.has(key):
 		var dim := str(PLAN_STRENGTH[key])

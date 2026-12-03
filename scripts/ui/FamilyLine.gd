@@ -43,6 +43,7 @@ static func make(p: Dictionary, host: Control) -> Control:
 	return flow
 
 
+## A one-line label in the line's secondary size, colour col, bold when asked.
 static func _text(s: String, col: Color, bold: bool) -> Label:
 	var l := UiKit.lbl(s, UiKit.SECONDARY, col, bold)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF

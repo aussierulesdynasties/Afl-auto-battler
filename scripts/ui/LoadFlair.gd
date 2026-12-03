@@ -21,17 +21,20 @@ const LOGO_MAX_W := 420.0
 
 ## One kick: time in the air, then a beat before the next one.
 const FLIGHT_S := 1.5
+## The pause after each kick (s).
 const REST_S := 0.22
 ## Turns of the ball per kick. A drop punt tumbles backwards.
 const TURNS := 2.25
 ## Where each kick starts (x at the boot) and where it crosses the goal line, in
 ## half-widths of the goal: inside 1 is a goal, between 1 and 3 is a behind.
 const KICK_FROM := [-1.6, 1.2, -0.7, 2.0, -1.9, 0.6]
+## Where each kick crosses the goal line.
 const KICK_TO := [0.25, -0.4, 1.95, 0.1, -0.2, 0.45]
 
 ## How far the ball carries past the goal line, and how quickly things shrink
 ## with distance (at the goal line they are 1 / (1 + PERSPECTIVE) of near size).
 const Z_END := 1.3
+## How quickly things shrink with distance.
 const PERSPECTIVE := 2.57
 ## The ball's half length to half width (a real Sherrin is about 1.35 to 1).
 const BALL_RATIO := 1.35
@@ -40,16 +43,26 @@ const AXIS_LEAN := deg_to_rad(45.0)
 ## Ball half length when near, as a share of the stage width.
 const BALL_NEAR := 0.125
 
+## The ball's leather colour.
 const LEATHER := Color("b3271e")
+## The ball's seam colour.
 const SEAM := Color("4d0f0b")
+## The ball's lace colour.
 const LACE := Color("f1eee6")
+## The goalposts' colour.
 const POST := Color("efeadd")
+## The line markings' colour.
 const CHALK := Color(0.94, 0.92, 0.86, 0.62)
+## The turf's colour.
 const TURF := Color(0.13, 0.30, 0.17)
+## The ball's shadow colour at full strength.
 const SHADOW := Color(0.0, 0.0, 0.0, 0.34)
 
+## The ball mesh's segments around.
 const SEGMENTS := 22
+## The ball mesh's rings, as shares of its half length.
 const RINGS := [0.34, 0.6, 0.8, 0.93, 1.0]
+## The points along each seam.
 const SEAM_SAMPLES := 14
 ## Below this half length in pixels the seams and lace are mush: leather only.
 const DETAIL_MIN_PX := 6.5
@@ -60,19 +73,28 @@ var hand_clock_ms := -1
 var web_still := false
 ## Filled by tick(); tests read them.
 var ball_at := Vector2.ZERO
+## The ball's turn in whole turns.
 var ball_turn := 0.0
+## How many times tick() has run.
 var ticks := 0
 
+## The logo over the stage.
 var _logo: TextureRect
+## The control the ground and posts are drawn on.
 var _stage: Control
+## The canvas item the ball and its shadow are drawn on.
 var _ball_item: RID
+## The post padding's colour.
 var _pad := POST
+## When the flair opened (ms).
 var _t0_ms := 0
+## True when the ball rests on the turf instead of flying.
 var _still := false
 ## Fan geometry for the ball, built once.
 var _indices := PackedInt32Array()
 
 
+## Builds the hidden flair: the logo, blended additively, the stage and the ball's canvas item.
 func _ready() -> void:
 	name = "LoadFlair"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -99,6 +121,7 @@ func _ready() -> void:
 	_build_indices()
 
 
+## Frees the ball's canvas item.
 func _exit_tree() -> void:
 	if _ball_item.is_valid():
 		RenderingServer.free_rid(_ball_item)
@@ -118,6 +141,7 @@ func open(club: String, still: bool) -> void:
 	tick()
 
 
+## Hides the flair.
 func close() -> void:
 	visible = false
 
@@ -153,6 +177,7 @@ func fit() -> float:
 # ---------------------------------------------------------------------------
 # The shot: where things land on the stage
 # ---------------------------------------------------------------------------
+## The size at distance z, as a share of near size.
 func _scale_at(z: float) -> float:
 	return 1.0 / (1.0 + PERSPECTIVE * z)
 
@@ -196,6 +221,7 @@ func flight(t: float, kick: int) -> Dictionary:
 # ---------------------------------------------------------------------------
 # Per frame
 # ---------------------------------------------------------------------------
+## While shown and not still, moves the kick on and redraws.
 func _process(_delta: float) -> void:
 	if visible and not _still:
 		tick()
@@ -238,6 +264,7 @@ func tick() -> void:
 	_add_ball(ball_at, half, ball_turn * TAU)
 
 
+## Adds the ball's flattened shadow at at, faded by strength.
 func _add_shadow(at: Vector2, half: float, strength: float) -> void:
 	var pts := PackedVector2Array()
 	for i in range(14):
@@ -248,6 +275,7 @@ func _add_shadow(at: Vector2, half: float, strength: float) -> void:
 	RenderingServer.canvas_item_add_polygon(_ball_item, pts, PackedColorArray([c]))
 
 
+## Builds the ball mesh's triangle indices: a fan to the first ring, then quads ring to ring.
 func _build_indices() -> void:
 	# A fan to the first ring, then quads ring to ring. Vertex 0 is the centre.
 	var n: int = SEGMENTS
@@ -316,6 +344,7 @@ func _add_leather(at: Vector2, along: Vector2, across: Vector2, long_r: float, s
 	RenderingServer.canvas_item_add_triangle_array(_ball_item, _indices, pts, cols)
 
 
+## The leather's colour for this surface normal under the light, with a highlight.
 func _lit(normal: Vector3, light: Vector3) -> Color:
 	var d := maxf(0.0, normal.dot(light))
 	var col := LEATHER * (0.34 + 0.86 * d)
@@ -347,6 +376,7 @@ func _add_seam(at: Vector2, a: float, b: float, u: Vector3, v: Vector3, w: Vecto
 	_flush_run(run, SEAM, width)
 
 
+## Draws a run of seam points as a line when it has two or more.
 func _flush_run(run: PackedVector2Array, col: Color, width: float) -> void:
 	if run.size() >= 2:
 		RenderingServer.canvas_item_add_polyline(_ball_item, run, PackedColorArray([col]), width, true)
@@ -409,6 +439,7 @@ func _draw_ground() -> void:
 		_post(_x_at(side, 1.0), goal_y, h * 0.6, maxf(2.5, w * 0.015))
 
 
+## Draws a goalpost with a rounded top and its padding in the club's colour.
 func _post(x: float, foot: float, tall: float, width: float) -> void:
 	_stage.draw_line(Vector2(x, foot), Vector2(x, foot - tall), POST, width, true)
 	# Round the top, and pad the bottom in the club's colour.

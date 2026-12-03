@@ -7,6 +7,7 @@ extends RefCounted
 ## (STATS patch, ROADMAP §1.11). Facts only: what the save kept, nothing
 ## invented.
 
+## The finals weeks' names when the season plays the "wildcard10" finals.
 const FINALS_WEEKS := ["Wildcard finals", "Qualifying and elimination finals", "Semi finals",
 		"Preliminary finals", "Grand Final"]
 ## The page on show (an index into pages()); -1 is the current round. Kept
@@ -20,6 +21,8 @@ static func reset() -> void:
 	_page = -1
 
 
+## The fixture page: the round navigation, the round's status, the Sir Doug
+## Nicholls Round lines when they apply, then the round's matches.
 static func build(host: Control) -> Control:
 	var season: Season = GameState.season
 	var v := UiKit.vbox(UiKit.Space.ROOM)
@@ -128,6 +131,7 @@ static func build(host: Control) -> Control:
 	return v
 
 
+## Shows a page and refreshes.
 static func _go(host: Control, page: int) -> void:
 	_page = page
 	host.call("refresh")
@@ -223,6 +227,7 @@ static func current_page(pgs: Array) -> int:
 	return pgs.size() - 1
 
 
+## The page's status line: played or to play, with the round's progress.
 static func _status(season: Season, page: Dictionary) -> String:
 	if bool(page["finals"]):
 		return "Played" if bool(page["played"]) else "To play"
@@ -323,6 +328,7 @@ static func _ignore(n: Node) -> void:
 # ---------------------------------------------------------------------------
 # Sheets
 # ---------------------------------------------------------------------------
+## A sheet with a title, a subtitle and a Close button; closes on a tap outside.
 static func _sheet(host: Control, title: String, sub: String) -> Dictionary:
 	var box := UiKit.modal_box(host, 560.0, 0.0)
 	var overlay: Control = box["overlay"]
@@ -397,6 +403,7 @@ static func _match_sheet(host: Control, m: Dictionary) -> void:
 		body.add_child(gone)
 
 
+## "<club> won by <margin>" for the winner, or "A draw".
 static func _result_line(res: Dictionary) -> String:
 	var s: Array = res["score"]
 	if int(s[0]) == int(s[1]):
@@ -470,6 +477,7 @@ static func last_results(season: Season, code: String, n: int) -> Array:
 	return out.slice(0, n)
 
 
+## 1st, 2nd, 3rd, 11th..., or "-" for none.
 static func _ordinal(n: int) -> String:
 	if n <= 0:
 		return "-"

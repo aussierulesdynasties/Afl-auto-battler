@@ -10,19 +10,23 @@ extends Control
 ## (a test or capture that builds one by hand) gets this screen laid over it
 ## instead, full size, through embed(); it closes the same way.
 
+## Emitted when an embedded screen closes.
 signal closed
 
 ## His opinion of you on the gate ("Opinion of you: Neutral") and after the
 ## answer ("Kev Pollard's opinion of you: Neutral → Warm"); the words are
 ## MediaConference.STANDING_WORDS.
 const OPINION := "Opinion of you: %s"
+## The line when a journalist's opinion of you moved: his name, before and after.
 const OPINION_MOVED := "%s's opinion of you: %s → %s"
 ## How long it lasts, after the answer. Morale and the board fade at different
 ## paces, so when both moved and differ, both are said.
 const FADE_ONE := "It wears off over %d round%s."
+## The fade line when morale and the board fade at different paces.
 const FADE_BOTH := "Morale wears off over %d round%s, the board over %d."
 ## The rules paragraph's tap, shut and open (row 167).
 const RULES_SEE := "See the rules"
+## The rules tap's words while the rules show.
 const RULES_HIDE := "Hide the rules"
 ## A PC window shorter than this (960 x 540) sets the answers a size smaller and
 ## takes the phone's two stages.
@@ -30,23 +34,36 @@ const SHORT_PC := 600.0
 ## The split bar: its height, the gap between its two sides, a side's ink on the
 ## gate, and the empty track a side shows after the answer when it did not land.
 const ODDS_H := 12.0
+## The gap between the split bar's two sides (px).
 const ODDS_GAP := 3.0
+## A side's ink on the split bar before the answer.
 const ODDS_SIDE := Color(1, 1, 1, 0.55)
+## The empty track's colour on the split bar.
 const ODDS_TRACK := Color(1, 1, 1, 0.14)
 
+## True when laid over a hub through embed().
 var _embedded := false
+## The screen's column.
 var _root: VBoxContainer
+## The column of the question, answers and outcome.
 var _column: VBoxContainer
+## The Skip button at the top.
 var _top_skip: Button
+## The scroll the column sits in.
 var _sheet: ScrollContainer
+## True once an answer is given.
 var _answered := false
+## The asking journalist's key.
 var _journalist := ""
 ## A phone with the room (director's pick 2026-12-02, "A: room, then Answer"):
 ## the room, "Answer" under the question, what "Answer" brings on (the answers
 ## and Skip), and whether they are up.
 var _room_stage: Control
+## The Answer button under the question.
 var _answer_go: Button
+## The answers and Skip, hidden until Answer is tapped.
 var _answer_parts: Array = []
+## True while the answers are up.
 var _on_answers := false
 
 
@@ -59,6 +76,8 @@ static func embed(host: Control) -> PressScene:
 	return s
 
 
+## With no conference pending, leaves (or frees itself when embedded); otherwise builds the screen
+## over your club's backdrop.
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -84,6 +103,8 @@ func _ready() -> void:
 	_build()
 
 
+## Builds the screen: the bar, the room (wide, phone, or none with scenes off), the question, and
+## with a room the Answer button the answers wait behind, shown once the coach is seated.
 func _build() -> void:
 	var vw := UiKit.view_width(self)
 	var vh := UiKit.view_height(self)
@@ -669,6 +690,7 @@ func handle_back() -> bool:
 	return true
 
 
+## Closes when embedded; otherwise goes back, or to the hub.
 func _leave() -> void:
 	if _embedded:
 		closed.emit()
@@ -680,9 +702,11 @@ func _leave() -> void:
 		Router.replace("hub")
 
 
+## The league's names to colour, built on first use.
 var _name_index := {}
 
 
+## The league's names to colour, from this season's lists.
 func _league_names() -> Dictionary:
 	if _name_index.is_empty() and GameState.season != null:
 		_name_index = NameInk.from_lists(GameState.season.lists)

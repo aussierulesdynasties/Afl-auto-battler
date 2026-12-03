@@ -9,9 +9,11 @@ extends RefCounted
 ## list by name with Leadership shown plainly: nothing is recommended.
 ## Close or Back returns to My list.
 
+## From this screen width the sheet is wide and the cost sits beside the spots.
 const WIDE := 760.0
 
 
+## Opens the captaincy sheet over host and returns its overlay; on_close runs when it shuts.
 static func open(host: Control, on_close: Callable = Callable()) -> Control:
 	var box := UiKit.modal_box(host, 900.0 if UiKit.view_width(host) >= WIDE else 560.0, 0.0)
 	var overlay: Control = box["overlay"]
@@ -26,6 +28,7 @@ static func open(host: Control, on_close: Callable = Callable()) -> Control:
 	return overlay
 
 
+## Copies of your club's captaincy slots as they stand.
 static func _current_slots() -> Array:
 	var rec := GameState.captaincy_record(GameState.my_club)
 	var out := []
@@ -34,6 +37,7 @@ static func _current_slots() -> Array:
 	return out
 
 
+## The player on your list with this id; empty when none.
 static func _player(id: String) -> Dictionary:
 	for p in GameState.my_list:
 		if str((p as Dictionary).get("id", "")) == id:
@@ -41,6 +45,8 @@ static func _player(id: String) -> Dictionary:
 	return {}
 
 
+## Fills the sheet from state (the draft slots and whether it is wide): the spots, the culture,
+## what the pick would cost, Confirm and Close.
 static func _build(host: Control, box: Dictionary, state: Dictionary, done: Callable) -> void:
 	var body: VBoxContainer = box["body"]
 	var footer: VBoxContainer = box["footer"]
