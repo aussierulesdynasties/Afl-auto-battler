@@ -24,6 +24,7 @@ related:
   - domain/features.md
   - domain/glossary.md
   - security/authorization.md
+  - operations/configuration.md
 ---
 # Data Model
 
@@ -345,6 +346,7 @@ A ConfigFile; every key goes through `scripts/state/GameState.gd::get_setting` a
 | `screen_size` | String | `ScreenLayout.set_screen_size` | | |
 | `screen_orientation` | String | read as portrait whatever it holds (`ScreenLayout.clamp_orientation`) | | |
 | `graphics`, `match_figures`, `vignettes`, `match_speed`, `match_way`, `confirm_sim_round` | as set | none | | Match and display choices |
+| `match_3d` | bool | read as off in a build with the `no_3d` feature (`scripts/state/GameState.gd::match_3d_on`) | | The 3D oval |
 | `tutorials`, `controversies`, `supplements` | bool | none | | The defaults for the next career |
 | `board_patience`, `rival_recruiting` | String | normalised by `DifficultyDials.normalize` | | The next career's dials; the old `difficulty` key is read once as a fallback (`scripts/state/GameState.gd::new_career_dial`) |
 | `seen_weekly_loop_intro`, `seen_momentum_intro`, `seen_season_stats_intro`, `seen_training_intro` | bool | none | | Intros already shown |
@@ -437,3 +439,4 @@ The shipped data is read-only. `Datasets._TABLE` names, per dataset id (`1990`, 
 - Not checked: the inner shape of most grouped career keys (their owner scripts' comments describe them), and the column lists of the JSON tables.
 - 2026-12-03, from intake:document-features at 63385645d: added `retired` to the coach `status` values in the Coach table and the Enumerations row. `scripts/sim/CoachMarket.gd::offseason` sets it and `_develop` and `_prune` read it; the `Coaches.gd` header leaves it out (F-051).
 - 2026-12-03, from intake:document-authorization at ebac2ceb8: linked the authorization doc, now written, in place of "not written yet". No claim changed.
+- 2026-12-03, from intake:document-config at 497fe672b: added the `match_3d` settings key, which `scripts/state/GameState.gd::match_3d_on` reads and `set_match_3d_on` writes; the Settings table had left it out. Defaults per key are in [operations/configuration.md](../operations/configuration.md#player-settings).

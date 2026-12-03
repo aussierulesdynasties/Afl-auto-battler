@@ -24,6 +24,7 @@ related:
   - architecture/external-integrations.md
   - domain/user-model.md
   - security/authorization.md
+  - operations/configuration.md
 ---
 # Security Mechanisms
 

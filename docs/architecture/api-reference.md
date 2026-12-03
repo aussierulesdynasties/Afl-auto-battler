@@ -26,6 +26,7 @@ related:
   - domain/features.md
   - security/authorization.md
   - flows/user-flow.md
+  - operations/configuration.md
 ---
 # API Reference
 

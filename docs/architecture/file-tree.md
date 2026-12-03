@@ -13,6 +13,7 @@ related:
   - architecture/external-integrations.md
   - architecture/api-reference.md
   - domain/features.md
+  - operations/configuration.md
 ---
 # File Tree
 

@@ -21,6 +21,7 @@ related:
   - architecture/file-tree.md
   - architecture/data-model.md
   - architecture/api-reference.md
+  - operations/configuration.md
 ---
 # External Integrations
 
