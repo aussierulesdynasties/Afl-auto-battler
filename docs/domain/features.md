@@ -14,6 +14,7 @@ related:
   - architecture/data-model.md
   - architecture/file-tree.md
   - domain/glossary.md
+  - security/authorization.md
 ---
 # Features
 

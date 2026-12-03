@@ -23,10 +23,11 @@ related:
   - architecture/data-model.md
   - architecture/external-integrations.md
   - domain/user-model.md
+  - security/authorization.md
 ---
 # Security Mechanisms
 
-A single-player, offline Godot 4.7 game: one process works on its own `user://` folder, with no application server, no account and no remote database in the path. This document maps the mechanisms that protect the player's data, the build and the repo. Who may do what through each operation belongs to the authorization document (`intake:document-authorization`, not written yet).
+A single-player, offline Godot 4.7 game: one process works on its own `user://` folder, with no application server, no account and no remote database in the path. This document maps the mechanisms that protect the player's data, the build and the repo. Who may do what through each operation belongs to the [authorization document](./authorization.md).
 
 **Sources of truth (read these if this doc and the code disagree):**
 - `scripts/state/CareerSave.gd`: the backup import gate and the save write checks.
@@ -170,3 +171,5 @@ Not present. There are no other users to report, block or ban.
 ## Accuracy audit
 
 2026-12-03, at `b5052d2af`. Every mechanism was re-read in its cited function: the import path (`SaveFiles.pick_from_device`, `GameState.import_career`, `CareerSave.import_bytes`, `_blob_at`, `unpacked`, `upgrade`, `_version_at`), the write path (`_write_blob`, `_wrote`, `_read_blob`), the pack paths (`GroundPacks.fetch`, `_done`, `_load`, `ready`, `base_url`, `WebPacks._init`), every `JavaScriptBridge` call site (found with `git grep "JavaScriptBridge\."`), the LineEdit limits and escape helpers, the presets in `export_presets.cfg`, the signing block of `tools/export_builds.sh`, the `permissions:` block and `github.event` expressions of every workflow, and the hook wiring in `.claude/settings.json`. Absences were checked by search: no `allow_objects` or `true` decode flag, no `OS.shell_open`/`OS.execute`/`OS.create_process`, no `pull_request_target`, no internet permission. The size behavior in F-054 was read from the code and not run. Findings raised: F-054. Cited: F-046. `guard docs-check` was run after the last edit.
+
+2026-12-03, from intake:document-authorization at `ebac2ceb8`: linked the authorization document, now written, in place of "not written yet". No claim changed.

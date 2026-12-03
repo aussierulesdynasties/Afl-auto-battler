@@ -23,6 +23,7 @@ related:
   - domain/user-model.md
   - domain/features.md
   - domain/glossary.md
+  - security/authorization.md
 ---
 # Data Model
 
@@ -30,7 +31,7 @@ The game has no database. A career lives in memory as GDScript dictionaries and 
 
 **Sources of truth:** `scripts/state/CareerSave.gd` (file format, player table, versions), `scripts/state/GameState.gd::_save_state` and `scripts/state/GameState.gd::_restore_career` (every saved key and its load default), `scripts/core/GameDB.gd` and `scripts/core/Datasets.gd` (the shipped data), and the `##` comments on each `var`. Trust them over this doc.
 
-There are no accounts, roles or tenants: one person plays one career on one device. So no field carries the `owner` or `privilege` flag. `my_club` picks the club you manage and grants nothing. The difficulty dials (`board_patience`, `rival_recruiting`) tune the game for every club alike. The `money` flag below marks in-game money and counts. The only person who could change them is the player, by editing their own save or settings file, and that reaches no one else. Who may call what is the authorization doc's subject (`docs/security/authorization.md`, not written yet).
+There are no accounts, roles or tenants: one person plays one career on one device. So no field carries the `owner` or `privilege` flag. `my_club` picks the club you manage and grants nothing. The difficulty dials (`board_patience`, `rival_recruiting`) tune the game for every club alike. The `money` flag below marks in-game money and counts. The only person who could change them is the player, by editing their own save or settings file, and that reaches no one else. Who may call what is the [authorization doc](../security/authorization.md)'s subject.
 
 ## Stores
 
@@ -435,3 +436,4 @@ The shipped data is read-only. `Datasets._TABLE` names, per dataset id (`1990`, 
 - Findings raised: F-044 (`rookie_list` written as `true`), F-045 (`training_report` comment). No other enforcement contradicts stated intent.
 - Not checked: the inner shape of most grouped career keys (their owner scripts' comments describe them), and the column lists of the JSON tables.
 - 2026-12-03, from intake:document-features at 63385645d: added `retired` to the coach `status` values in the Coach table and the Enumerations row. `scripts/sim/CoachMarket.gd::offseason` sets it and `_develop` and `_prune` read it; the `Coaches.gd` header leaves it out (F-051).
+- 2026-12-03, from intake:document-authorization at ebac2ceb8: linked the authorization doc, now written, in place of "not written yet". No claim changed.

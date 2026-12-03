@@ -22,6 +22,7 @@ related:
   - architecture/data-model.md
   - domain/features.md
   - domain/glossary.md
+  - security/authorization.md
 ---
 # Coach (Local Player) Model
 

@@ -24,6 +24,7 @@ related:
   - architecture/external-integrations.md
   - domain/user-model.md
   - domain/features.md
+  - security/authorization.md
 ---
 # API Reference
 
