@@ -54,15 +54,29 @@ static func off(t: SceneTree, route: String, limit := 900) -> bool:
 
 
 ## The control called `name` on the current screen, if a finger could see it:
-## in the tree, visible and not on its way out.
-static func find(t: SceneTree, name: String, under: Node = null) -> Control:
+## in the tree, visible and not on its way out. With `hidden` true, the first
+## match whatever its state (as find_child), for checks that a part is hidden.
+static func find(t: SceneTree, name: String, under: Node = null, hidden := false) -> Control:
 	var from: Node = under if under != null else t.current_scene
 	if from == null:
 		return null
 	for c in from.find_children(name, "Control", true, false):
-		if not c.is_queued_for_deletion() and (c as Control).is_visible_in_tree():
+		if hidden or (not c.is_queued_for_deletion() and (c as Control).is_visible_in_tree()):
 			return c
 	return null
+
+
+## Every control matching `pattern` (find_children) on the current screen or
+## under `under`: only those a finger could see, unless `hidden` is true.
+static func find_all(t: SceneTree, pattern: String, under: Node = null, cls := "Control", hidden := false) -> Array:
+	var from: Node = under if under != null else t.current_scene
+	var out: Array = []
+	if from == null:
+		return out
+	for c in from.find_children(pattern, cls, true, false):
+		if hidden or (c is Control and not c.is_queued_for_deletion() and (c as Control).is_visible_in_tree()):
+			out.append(c)
+	return out
 
 
 ## The first visible control whose name starts with `prefix`.

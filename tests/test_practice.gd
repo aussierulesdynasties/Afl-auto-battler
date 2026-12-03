@@ -6,6 +6,9 @@ const Ovr := preload("res://tests/ovr.gd")
 ## screens by real taps on a phone and a PC. Every season is seeded.
 
 const Tap := preload("res://tests/tap.gd")
+## The screens' controls, by name, in one place (tests/screens).
+const PreSeasonScreen := preload("res://tests/screens/preseason.gd")
+const Match := preload("res://tests/screens/match.gd")
 
 var failures: Array[String] = []
 var checks := 0
@@ -114,7 +117,7 @@ func _past_papers(at: String) -> String:
 ## The same on screen: a tap on the way on passes the papers.
 func _past_papers_scene(tree: SceneTree, scene: Control) -> Control:
 	if scene != null and scene.name == "PreSeasonScene" and GameState.preseason_stop() == "papers":
-		await _tap(scene.find_child("PreSeasonGo", true, false), "On to Round 1 from the papers")
+		await _tap(PreSeasonScreen.go_button(tree, scene, true), "On to Round 1 from the papers")
 		await _frames(tree, 10)
 		return tree.current_scene as Control
 	return scene
@@ -141,8 +144,8 @@ func _open(tree: SceneTree) -> Control:
 	return tree.current_scene as Control
 
 
-func _label(scene: Node, node_name: String) -> String:
-	var l := scene.find_child(node_name, true, false) as Label if scene != null else null
+func _label(scene: Node, c: Control) -> String:
+	var l := c as Label if scene != null else null
 	return l.text if l != null else ""
 
 
@@ -390,11 +393,18 @@ func _test_ai_clubs() -> void:
 	var pr: Dictionary = GameState.preseason_practice()
 	_check(GameState.season.round_index == 0 and GameState.season_log.is_empty(),
 			"...and none of it is on the ladder")
+	# 16 AI sides have played (every club but FRE and WCE). A side's listed men carry
+	# half a match's injury odds (PreSeason practice_injury_rate 0.5) of about one new
+	# injury a game (the injuries suite's rate, 0.35 to 1.3): at least about 2.8
+	# expected over 16 sides, so none at all would mean they are not recorded.
 	var hurt := 0
+	var rows_ok := true
 	for inj in GameState.preseason_injuries():
 		if str(inj.get("how", "")) == "practice":
 			hurt += 1
-	_check(hurt >= 0, "AI clubs' practice injuries are recorded the way match injuries are")
+			rows_ok = (rows_ok and not (str(inj.get("club", "")) in [CLUB, "WCE"])
+					and int(inj.get("weeks", 0)) >= 1 and str(inj.get("kind", "")) != "")
+	_check(hurt >= 1 and rows_ok, "AI clubs' practice injuries are recorded the way match injuries are (%d)" % hurt)
 	_check(str(pr.get("opponent", "")) == "WCE", "Your pairing is waiting for you, not played")
 
 
@@ -506,10 +516,10 @@ func _tap_to_practice(tree: SceneTree) -> Control:
 		# A week waits on its one action: a finger picks the first one open.
 		if GameState.preseason_stop() == "week" and GameState.preseason_next().is_empty():
 			var a := str(GameState.preseason_actions()[0])
-			await _tap(scene.find_child("ActionTap_" + a, true, false), "the week's action")
+			await _tap(PreSeasonScreen.action(tree, a, scene, true), "the week's action")
 			await _frames(tree, 4)
 			scene = tree.current_scene as Control
-		var go := scene.find_child("PreSeasonGo", true, false) as Control
+		var go := PreSeasonScreen.go_button(tree, scene, true) as Control
 		await _tap(go, "the way on")
 		await _frames(tree, 10)
 		scene = tree.current_scene as Control
@@ -526,36 +536,36 @@ func _test_screens_phone() -> void:
 	GameState.set_setting("seen_training_intro", true)
 	var scene: Control = await _open(tree)
 	_check(scene != null and scene.name == "PreSeasonScene" and GameState.preseason_stop() == "practice"
-			and _label(scene, "PreSeasonHero") == "The practice match"
-			and _label(scene, "PracticeHome") == "Fremantle" and _label(scene, "PracticeAway") == "West Coast",
+			and _label(scene, PreSeasonScreen.hero(tree, scene, true)) == "The practice match"
+			and _label(scene, PreSeasonScreen.practice_home(tree, scene, true)) == "Fremantle" and _label(scene, PreSeasonScreen.practice_away(tree, scene, true)) == "West Coast",
 			"Phone: the practice stop names the match, Fremantle at home to West Coast")
-	_check(_label(scene, "PracticeCount") == "0 of 6 trialled" and _label(scene, "PracticePlan").begins_with("Game plan: ")
-			and scene.find_child("PracticeSelection", true, false) != null and _fits(scene, 390.0),
+	_check(_label(scene, PreSeasonScreen.practice_count(tree, scene, true)) == "0 of 6 trialled" and _label(scene, PreSeasonScreen.practice_plan(tree, scene, true)).begins_with("Game plan: ")
+			and PreSeasonScreen.practice_selection(tree, scene, true) != null and _fits(scene, 390.0),
 			"Phone: it says how many are trialled, the plan, and fits the screen")
-	_check(scene.find_child("IntraSetup", true, false) == null and scene.find_child("PracticeFill", true, false) != null,
+	_check(PreSeasonScreen.intra_setup(tree, scene, true) == null and PreSeasonScreen.practice_fill(tree, scene, true) != null,
 			"Phone: one pre-season match (no intra-club stop on the way), and the recruiters can fill the trial")
 	var ids: Array = GameState.preseason_prospects().slice(0, 2).map(func(p): return str(p["id"]))
 	for id in ids:
-		_check(await _tap(scene.find_child("Trial_" + str(id), true, false), "a prospect"),
+		_check(await _tap(PreSeasonScreen.trial(tree, str(id), scene, true), "a prospect"),
 				"Phone: a finger's tap trials a prospect")
-	_check(GameState.practice_invites().size() == 2 and _label(scene, "PracticeCount") == "2 of 6 trialled"
-			and bool((scene.find_child("Trial_" + str(ids[0]), true, false) as Button).get_meta("chosen", false)),
+	_check(GameState.practice_invites().size() == 2 and _label(scene, PreSeasonScreen.practice_count(tree, scene, true)) == "2 of 6 trialled"
+			and bool((PreSeasonScreen.trial(tree, str(ids[0]), scene, true) as Button).get_meta("chosen", false)),
 			"Phone: the two are marked and counted")
 	# The gate states both sides, sized from the rules (director, 2026-10-18).
-	var cost2 := _label(scene, "PracticeCost")
+	var cost2 := _label(scene, PreSeasonScreen.practice_cost(tree, scene, true))
 	var gap2 := GameState.practice_trial_gap_pct(GameState.practice_invites())
-	_check(_label(scene, "PracticeGain").contains("%d%% tighter" % roundi((1.0 - float(PreSeason.tune("seen_uncertainty"))) * 100.0))
+	_check(_label(scene, PreSeasonScreen.practice_gain(tree, scene, true)).contains("%d%% tighter" % roundi((1.0 - float(PreSeason.tune("seen_uncertainty"))) * 100.0))
 			and (cost2.contains("about %d%% below" % gap2) if gap2 > 0 else cost2.contains("no lower")),
 			"Phone: the trial's gain and cost carry their sizes, the cost for the two chosen (%s)" % cost2)
-	var risk := _label(scene, "PracticeRisk")
+	var risk := _label(scene, PreSeasonScreen.practice_risk(tree, scene, true))
 	_check(risk.contains("%d%% of a normal match's injury risk" % roundi(float(PreSeason.tune("practice_injury_rate")) * 100.0))
-			and risk.contains("prospect cannot be hurt") and _label(scene, "PracticeGain").contains("He cannot be hurt"),
+			and risk.contains("prospect cannot be hurt") and _label(scene, PreSeasonScreen.practice_gain(tree, scene, true)).contains("He cannot be hurt"),
 			"Phone: the injury rule reads the same in both places: listed players at half risk, a prospect never hurt (%s)" % risk)
-	_check(await _tap(scene.find_child("Trial_" + str(ids[1]), true, false), "the same prospect"),
+	_check(await _tap(PreSeasonScreen.trial(tree, str(ids[1]), scene, true), "the same prospect"),
 			"Phone: a second tap takes it back")
 	_check(GameState.practice_invites().size() == 1, "Phone: ...and he is out")
 	# Side and plan are one tap away, and Back comes home.
-	_check(await _tap(scene.find_child("PracticeSelection", true, false), "Selection"), "Phone: a finger's tap opens Selection")
+	_check(await _tap(PreSeasonScreen.practice_selection(tree, scene, true), "Selection"), "Phone: a finger's tap opens Selection")
 	await _frames(tree, 8)
 	_check(Router.current() == "selection", "Phone: Selection opens")
 	Router.back()
@@ -570,7 +580,7 @@ func _test_screens_phone() -> void:
 			"Phone: Back at the stop goes to the main menu and keeps it")
 	scene = await _open(tree)
 	# Coach it.
-	_check(await _tap(scene.find_child("PreSeasonGo", true, false), "Coach the match"), "Phone: a finger's tap goes to coach the match")
+	_check(await _tap(PreSeasonScreen.go_button(tree, scene, true), "Coach the match"), "Phone: a finger's tap goes to coach the match")
 	await _frames(tree, 30)
 	var m := tree.current_scene as Control
 	_check(m != null and m.name == "MatchScene" and GameState.pending_phase == "practice"
@@ -580,20 +590,20 @@ func _test_screens_phone() -> void:
 	var ladder := _ladder_sig()
 	m.call("_on_skip")
 	await _frames(tree, 40)
-	var cont := m.find_child("FullTimeContinue", true, false) as Button
-	_check(cont != null and GameState.practice_played() and m.find_child("LadderMove", true, false) == null
-			and m.find_child("NextFixture", true, false) == null,
+	var cont := Match.full_time_continue(tree, m, true) as Button
+	_check(cont != null and GameState.practice_played() and Match.ladder_move(tree, m, true) == null
+			and Match.next_fixture(tree, m, true) == null,
 			"Phone: at full time it is over and nothing is said of the ladder or a next round (cont %s, played %s, ladder %s, next %s)" % [
-			str(cont != null), str(GameState.practice_played()), str(m.find_child("LadderMove", true, false)), str(m.find_child("NextFixture", true, false))])
+			str(cont != null), str(GameState.practice_played()), str(Match.ladder_move(tree, m, true)), str(Match.next_fixture(tree, m, true))])
 	_check(await _tap(cont, "Continue at full time"), "Phone: a finger's tap leaves full time")
 	await _frames(tree, 12)
 	scene = tree.current_scene as Control
 	_check(scene != null and scene.name == "PreSeasonScene" and GameState.preseason_stop() == "practice"
-			and _label(scene, "PracticeSide_0") == "Fremantle" and _label(scene, "PracticeSide_1") == "West Coast"
-			and _label(scene, "PracticeStood_0") != "" and _label(scene, "PracticeSeen_0") != ""
-			and _label(scene, "PracticeSeenLine_0") != "" and _ladder_sig() == ladder and _fits(scene, 390.0),
+			and _label(scene, PreSeasonScreen.practice_side(tree, 0, scene, true)) == "Fremantle" and _label(scene, PreSeasonScreen.practice_side(tree, 1, scene, true)) == "West Coast"
+			and _label(scene, PreSeasonScreen.practice_stood(tree, 0, scene, true)) != "" and _label(scene, PreSeasonScreen.practice_seen(tree, 0, scene, true)) != ""
+			and _label(scene, PreSeasonScreen.practice_seen_line(tree, 0, scene, true)) != "" and _ladder_sig() == ladder and _fits(scene, 390.0),
 			"Phone: the report shows the score, who stood out and the line on the prospect, and the ladder is untouched")
-	_check(await _tap(scene.find_child("PreSeasonGo", true, false), "Back to training after the match"),
+	_check(await _tap(PreSeasonScreen.go_button(tree, scene, true), "Back to training after the match"),
 			"Phone: a finger's tap goes on")
 	await _frames(tree, 10)
 	scene = tree.current_scene as Control
@@ -603,10 +613,10 @@ func _test_screens_phone() -> void:
 	# Simmed from the screen.
 	_stop()
 	scene = await _open(tree)
-	_check(await _tap(scene.find_child("PracticeSim", true, false), "Sim the match"), "Phone: a finger's tap sims the match")
+	_check(await _tap(PreSeasonScreen.practice_sim_button(tree, scene, true), "Sim the match"), "Phone: a finger's tap sims the match")
 	await _frames(tree, 6)
 	scene = tree.current_scene as Control
-	_check(GameState.practice_played() and _label(scene, "PracticeSide_0") == "Fremantle",
+	_check(GameState.practice_played() and _label(scene, PreSeasonScreen.practice_side(tree, 0, scene, true)) == "Fremantle",
 			"Phone: simming shows the report")
 	Router.stack = []
 
@@ -624,15 +634,15 @@ func _test_sim_to_round_one_taps() -> void:
 	var scene: Control = await _open(tree)
 	_check(scene != null and scene.name == "PreSeasonScene" and GameState.preseason_stop() == "meetings",
 			"Phone: a new career opens on the player meetings")
-	_check(await _tap(scene.find_child("PreSeasonSim", true, false), "Sim to Round 1"), "Phone: a finger's tap on Sim to Round 1")
+	_check(await _tap(PreSeasonScreen.sim_button(tree, scene, true), "Sim to Round 1"), "Phone: a finger's tap on Sim to Round 1")
 	await _frames(tree, 6)
 	var sheet := scene.get_node_or_null("PreSeasonSimConfirm") as Control
-	var why := _label(scene, "PreSeasonSimWhy")
+	var why := _label(scene, PreSeasonScreen.sim_why(tree, scene, true))
 	_check(sheet != null and sheet.is_visible_in_tree() and GameState.preseason_active() and why.contains("practice match")
 			and why.contains("time trial") and _fits(scene, 390.0),
 			"Phone: it asks first, naming the time trial and the practice match (%s)" % why)
-	var go := scene.find_child("PreSeasonSimGo", true, false) as Control
-	var cancel := scene.find_child("PreSeasonSimCancel", true, false) as Control
+	var go := PreSeasonScreen.sim_go(tree, scene, true) as Control
+	var cancel := PreSeasonScreen.sim_cancel(tree, scene, true) as Control
 	_check(go != null and cancel != null and go.size.y >= 44.0 and cancel.size.y >= 44.0,
 			"Phone: both answers are thumb-sized")
 	_check(await _tap(cancel, "Cancel"), "Phone: a finger's tap on Cancel")
@@ -640,16 +650,16 @@ func _test_sim_to_round_one_taps() -> void:
 	_check(scene.get_node_or_null("PreSeasonSimConfirm") == null and GameState.preseason_active()
 			and GameState.preseason_stop() == "meetings" and not GameState.practice_played(),
 			"Phone: Cancel closes it and nothing is played")
-	await _tap(scene.find_child("PreSeasonSim", true, false), "Sim to Round 1 again")
+	await _tap(PreSeasonScreen.sim_button(tree, scene, true), "Sim to Round 1 again")
 	await _frames(tree, 6)
 	Router.handle_back()
 	await _frames(tree, 4)
 	_check(Router.current() == "preseason" and scene.get_node_or_null("PreSeasonSimConfirm") == null
 			and GameState.preseason_active(),
 			"Phone: Back closes the question and stays on the pre-season")
-	await _tap(scene.find_child("PreSeasonSim", true, false), "Sim to Round 1 a third time")
+	await _tap(PreSeasonScreen.sim_button(tree, scene, true), "Sim to Round 1 a third time")
 	await _frames(tree, 6)
-	_check(await _tap(scene.find_child("PreSeasonSimGo", true, false), "Sim to Round 1 in the question"),
+	_check(await _tap(PreSeasonScreen.sim_go(tree, scene, true), "Sim to Round 1 in the question"),
 			"Phone: a finger's tap goes on")
 	await _frames(tree, 12)
 	scene = tree.current_scene as Control
@@ -679,12 +689,12 @@ func _test_match_way() -> void:
 	GameState.set_setting("seen_weekly_loop_intro", true)
 	GameState.set_setting("seen_training_intro", true)
 	var scene: Control = await _open(tree)
-	_check(await _tap(scene.find_child("PreSeasonGo", true, false), "Coach the match"), "Phone: a finger's tap goes to coach the match")
+	_check(await _tap(PreSeasonScreen.go_button(tree, scene, true), "Coach the match"), "Phone: a finger's tap goes to coach the match")
 	var m: Control = null
 	for i in range(120):
 		await tree.process_frame
 		m = tree.current_scene as Control
-		if m != null and m.name == "MatchScene" and m.find_child("CoachBox", true, false) != null:
+		if m != null and m.name == "MatchScene" and Match.coach_box(tree, m, true) != null:
 			break
 	var speeds_shown := 0
 	var km_node := false
@@ -695,7 +705,7 @@ func _test_match_way() -> void:
 		for c in m.find_children("*", "Control", true, false):
 			if str(c.name).begins_with("KeyMoments"):
 				km_node = true
-	_check(m != null and m.name == "MatchScene" and m.find_child("CoachBox", true, false) != null
+	_check(m != null and m.name == "MatchScene" and Match.coach_box(tree, m, true) != null
 			and not bool(m.get("_fulltime_shown")) and speeds_shown == 4 and not km_node,
 			"Phone: with Skip set, Coach the match opens the practice match watched (scene %s, live %s, speeds %d)" % [
 			str(m.name) if m != null else "none", GameState.match_way_live, speeds_shown])
@@ -716,29 +726,29 @@ func _test_screens_pc() -> void:
 	var opp := GameState.practice_opponent()
 	_check(PreSeason.PRACTICE_REGION.get(opp, "") == "VIC" and opp != "MEL",
 			"Melbourne's practice match is against another Victorian club (%s)" % opp)
-	_check(scene != null and scene.name == "PreSeasonScene" and _label(scene, "PracticeHome") == "Melbourne" and _label(scene, "PracticeAway") == GameDB.club_name(opp)
+	_check(scene != null and scene.name == "PreSeasonScene" and _label(scene, PreSeasonScreen.practice_home(tree, scene, true)) == "Melbourne" and _label(scene, PreSeasonScreen.practice_away(tree, scene, true)) == GameDB.club_name(opp)
 			and _fits(scene, 960.0),
 			"PC: the practice stop fits the screen and names the match")
-	var go := scene.find_child("PreSeasonGo", true, false) as Control
-	var foot := scene.find_child("PreSeasonActions", true, false) as Control
+	var go := PreSeasonScreen.go_button(tree, scene, true) as Control
+	var foot := PreSeasonScreen.actions_footer(tree, scene, true) as Control
 	_check(go != null and go.size.x < 500.0 and foot != null and foot.get_global_rect().end.y <= 540.0,
 			"PC: the way on is sized to its words and the buttons are on the screen")
 	var id := str(GameState.preseason_prospects()[0]["id"])
-	_check(await _tap(scene.find_child("Trial_" + id, true, false), "a prospect"), "PC: a click trials a prospect")
+	_check(await _tap(PreSeasonScreen.trial(tree, id, scene, true), "a prospect"), "PC: a click trials a prospect")
 	_check(GameState.practice_invites() == [id], "PC: he is trialled")
-	_check(await _tap(scene.find_child("PracticePlanGo", true, false), "Game plan"), "PC: a click opens the game plan")
+	_check(await _tap(PreSeasonScreen.practice_plan_go(tree, scene, true), "Game plan"), "PC: a click opens the game plan")
 	await _frames(tree, 8)
 	_check(Router.current() == "coaching", "PC: the game plan opens")
 	Router.back()
 	await _frames(tree, 8)
 	scene = tree.current_scene as Control
-	_check(await _tap(scene.find_child("PracticeSim", true, false), "Sim the match"), "PC: a click sims the match")
+	_check(await _tap(PreSeasonScreen.practice_sim_button(tree, scene, true), "Sim the match"), "PC: a click sims the match")
 	await _frames(tree, 6)
 	scene = tree.current_scene as Control
-	_check(GameState.practice_played() and _label(scene, "PracticeSide_0") == "Melbourne"
-			and _label(scene, "PracticeSide_1") == GameDB.club_name(opp) and _fits(scene, 960.0),
+	_check(GameState.practice_played() and _label(scene, PreSeasonScreen.practice_side(tree, 0, scene, true)) == "Melbourne"
+			and _label(scene, PreSeasonScreen.practice_side(tree, 1, scene, true)) == GameDB.club_name(opp) and _fits(scene, 960.0),
 			"PC: the report shows the two clubs and fits")
-	_check(await _tap(scene.find_child("PreSeasonGo", true, false), "Back to training"), "PC: a click goes on")
+	_check(await _tap(PreSeasonScreen.go_button(tree, scene, true), "Back to training"), "PC: a click goes on")
 	await _frames(tree, 8)
 	scene = tree.current_scene as Control
 	scene = await _past_papers_scene(tree, scene)
@@ -799,9 +809,9 @@ func _test_created_club() -> void:
 	_snap("created_stop")
 	var opp := GameState.practice_opponent()
 	_check(GameState.preseason_stop() == "practice" and PreSeason.PRACTICE_REGION.get(opp, "") == "VIC"
-			and _label(scene, "PracticeHome") == "Port Melbourne",
+			and _label(scene, PreSeasonScreen.practice_home(tree, scene, true)) == "Port Melbourne",
 			"A created club from Port Melbourne stops for its practice match, against a Victorian club (%s)" % opp)
-	_check(await _tap(scene.find_child("PreSeasonGo", true, false), "Coach the match"),
+	_check(await _tap(PreSeasonScreen.go_button(tree, scene, true), "Coach the match"),
 			"Created club: a finger's tap goes to coach the match")
 	await _frames(tree, 30)
 	var m := tree.current_scene as Control
@@ -810,21 +820,21 @@ func _test_created_club() -> void:
 	if m != null and m.name == "MatchScene":
 		m.call("_on_skip")
 		await _frames(tree, 40)
-		await _tap(m.find_child("FullTimeContinue", true, false), "Continue at full time")
+		await _tap(Match.full_time_continue(tree, m, true), "Continue at full time")
 		await _frames(tree, 12)
 	scene = tree.current_scene as Control
 	_check(GameState.practice_played() and scene != null and scene.name == "PreSeasonScene"
-			and _label(scene, "PracticeSide_0") == "Port Melbourne",
+			and _label(scene, PreSeasonScreen.practice_side(tree, 0, scene, true)) == "Port Melbourne",
 			"Created club, coached: the match is played and its report shown")
 	# Simmed from the stop.
 	_check(_from_snap("created_stop") and str(GameState.custom_club.get("code", "")) == "PMB" and GameState.preseason_stop() == "practice",
 			"(setup) the created club's career loads at the practice stop")
 	scene = await _open(tree)
-	_check(await _tap(scene.find_child("PracticeSim", true, false), "Sim the match"),
+	_check(await _tap(PreSeasonScreen.practice_sim_button(tree, scene, true), "Sim the match"),
 			"Created club: a finger's tap sims the match")
 	await _frames(tree, 6)
 	scene = tree.current_scene as Control
-	_check(GameState.practice_played() and _label(scene, "PracticeSide_0") == "Port Melbourne",
+	_check(GameState.practice_played() and _label(scene, PreSeasonScreen.practice_side(tree, 0, scene, true)) == "Port Melbourne",
 			"Created club, simmed: the match is played and its report shown")
 	# Pressed on without playing.
 	_from_snap("created_stop")
@@ -835,12 +845,12 @@ func _test_created_club() -> void:
 	_check(_from_snap("created_plan") and GameState.preseason_stop() == "meetings" and GameState.my_club == "PMB",
 			"(setup) the created club's career loads at the player meetings")
 	scene = await _open(tree)
-	_check(await _tap(scene.find_child("PreSeasonSim", true, false), "Sim to Round 1"),
+	_check(await _tap(PreSeasonScreen.sim_button(tree, scene, true), "Sim to Round 1"),
 			"Created club: a finger's tap sims to Round 1")
 	await _frames(tree, 4)
 	# Ask before simming (#1101): the question's Sim to Round 1, when it asks.
 	if scene.get_node_or_null("PreSeasonSimConfirm") != null:
-		await _tap(scene.find_child("PreSeasonSimGo", true, false), "Sim to Round 1 in the question")
+		await _tap(PreSeasonScreen.sim_go(tree, scene, true), "Sim to Round 1 in the question")
 	await _frames(tree, 10)
 	_check(not GameState.preseason_active() and GameState.practice_played()
 			and not (GameState.preseason_practice().get("report", {}) as Dictionary).is_empty(),

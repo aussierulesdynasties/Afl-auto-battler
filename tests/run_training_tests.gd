@@ -3,6 +3,8 @@ extends SceneTree
 ## Run a headless editor import first on a fresh clone to register global classes.
 
 const Tap := preload("res://tests/tap.gd")
+const Training := preload("res://tests/screens/training.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
 
 var _checks := 0
 var _failures: Array = []
@@ -56,8 +58,8 @@ func _test_training_hero() -> void:
 			var scene: Control = load("res://scenes/TrainingScene.tscn").instantiate()
 			root.add_child(scene)
 			await _settle()
-			var trade: Label = scene.find_child("TrainingTradeOff", true, false)
-			var hero: TextureRect = scene.find_child("TrainingHero", true, false)
+			var trade: Label = Training.trade_off(self, scene, true)
+			var hero: TextureRect = Training.hero(self, scene, true)
 			if sz.x < 600:
 				# The phone list is compact: the news in a line or two, no picture
 				# and no standing explanation, so the cards get the screen.
@@ -103,7 +105,7 @@ func _test_training_hero() -> void:
 			_check(whole and words > 0 and beside,
 					"%s: the gear stands inside the news panel beside the words (leading them on a PC; no wider than 60 on a phone), takes no tap, and no word is cut short or covered" % tag)
 			var row: Button = null
-			for b in scene.find_children("Trainee_*", "Button", true, false):
+			for b in Training.trainees(self, scene, true):
 				row = b
 				break
 			if sz.x < 600:
@@ -122,7 +124,7 @@ func _test_training_hero() -> void:
 	var plain: Control = load("res://scenes/TrainingScene.tscn").instantiate()
 	root.add_child(plain)
 	await _settle()
-	_check(plain.find_child("TrainingHero", true, false) == null and not plain.find_children("Trainee_*", "Button", true, false).is_empty(),
+	_check(Training.hero(self, plain, true) == null and not Training.trainees(self, plain, true).is_empty(),
 			"Without the picture Training opens as it did, the list under the news")
 	plain.queue_free()
 	await _settle()
@@ -151,7 +153,7 @@ func _test_training_grid() -> void:
 	var scene: Control = load("res://scenes/TrainingScene.tscn").instantiate()
 	root.add_child(scene)
 	await _settle()
-	var grids := scene.find_children("TrainingGrid", "", true, false)
+	var grids := Training.grids(self, scene, true)
 	var rows := []
 	for g in grids:
 		rows.append_array(g.get_children())
@@ -166,7 +168,7 @@ func _test_training_grid() -> void:
 				equal_heights = false
 	_check(two_across, "Grid: players sit in rows of two cells")
 	_check(equal_heights, "Grid: the cards in a row are the same height")
-	var cards := scene.find_children("Trainee_*", "Button", true, false)
+	var cards := Training.trainees(self, scene, true)
 	_check(cards.size() == gs.my_list.size(), "Grid: every listed player has a card (%d of %d)" % [cards.size(), gs.my_list.size()])
 	var inside := true
 	var whole_words := true
@@ -182,12 +184,12 @@ func _test_training_grid() -> void:
 		heights[int(roundf(r.size.y))] = true
 		if r.position.x < -0.5 or r.end.x > 390.5 or r.size.x < 140.0 or r.size.y < 90.0:
 			inside = false
-		if card.find_child("ClubBar", true, false) == null:
+		if Training.card_part(self, "ClubBar", card, true) == null:
 			club_bar = false
 		for slot in ["Position", "Rating", "Name", "Status"]:
-			if card.find_child(slot, true, false) == null:
+			if Training.card_part(self, slot, card, true) == null:
 				slots = false
-		var nm: Label = card.find_child("Name", true, false)
+		var nm: Label = Training.card_part(self, "Name", card, true)
 		for l in card.find_children("*", "Label", true, false):
 			var lab := l as Label
 			if lab.text == "":
@@ -204,7 +206,7 @@ func _test_training_grid() -> void:
 		# The name is whole: no ellipsis, no word cut, at most two lines.
 		if nm != null and (nm.text.ends_with("...") or nm.text.ends_with("…") or nm.get_line_count() > 2):
 			whole_words = false
-		var pos: Label = card.find_child("Position", true, false)
+		var pos: Label = Training.card_part(self, "Position", card, true)
 		if pos != null and pos.text.contains("/"):
 			one_line = false
 	# One width for every card (an odd one out keeps a half-width card), a
@@ -222,7 +224,7 @@ func _test_training_grid() -> void:
 			widths[int(roundf((k as Control).size.x))] = true
 			left_edge = minf(left_edge, (k as Control).get_global_rect().position.x)
 			right_edge = maxf(right_edge, (k as Control).get_global_rect().end.x)
-			var stl: Label = k.find_child("Status", true, false)
+			var stl: Label = Training.card_part(self, "Status", k, true)
 			if stl != null:
 				ys.append(stl.get_global_rect().position.y)
 		for y in ys:
@@ -236,10 +238,10 @@ func _test_training_grid() -> void:
 	var centred_note := ""
 	for c in cards:
 		var card3: Control = (c as Button).get_parent()
-		var mid: Control = card3.find_child("CardMiddle", true, false)
-		var top_line: Control = (card3.find_child("Position", true, false) as Control).get_parent()
-		var st3: Label = card3.find_child("Status", true, false)
-		var nm3: Label = card3.find_child("Name", true, false)
+		var mid: Control = Training.card_part(self, "CardMiddle", card3, true)
+		var top_line: Control = (Training.card_part(self, "Position", card3, true) as Control).get_parent()
+		var st3: Label = Training.card_part(self, "Status", card3, true)
+		var nm3: Label = Training.card_part(self, "Name", card3, true)
 		if mid == null or st3 == null or nm3 == null:
 			centred = false
 			centred_note = "%s: no name stack" % card3.name
@@ -251,7 +253,7 @@ func _test_training_grid() -> void:
 			stack_end = maxf(stack_end, (k as Control).get_global_rect().end.y)
 		var room_top := top_line.get_global_rect().end.y
 		# His top three sit between the trait and the status (row 150).
-		var three3: Control = card3.find_child("TopThree", true, false)
+		var three3: Control = Training.card_part(self, "TopThree", card3, true)
 		if three3 == null:
 			centred = false
 			centred_note = "%s: no top three" % card3.name
@@ -270,7 +272,7 @@ func _test_training_grid() -> void:
 	for r in rows:
 		var nys := []
 		for k in (r as Control).get_children():
-			var nm4: Label = k.find_child("Name", true, false)
+			var nm4: Label = Training.card_part(self, "Name", k, true)
 			if nm4 != null:
 				nys.append(nm4.get_global_rect().position.y)
 		for y in nys:
@@ -295,7 +297,7 @@ func _test_training_grid() -> void:
 	var tint_ok := false
 	for c in cards:
 		var card2: Control = (c as Button).get_parent()
-		var st2: Label = card2.find_child("Status", true, false)
+		var st2: Label = Training.card_part(self, "Status", card2, true)
 		if st2 != null and st2.get_theme_color("font_color").is_equal_approx(ui_kit.MUTED):
 			grey_status = true
 		var surface := (card2 as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat
@@ -305,15 +307,15 @@ func _test_training_grid() -> void:
 	_check(tint_ok, "Grid: the club's colour tints the card as well as its edge")
 	_check(shouting == "", "Grid: no all-capitals labels on a card (%s)" % shouting)
 	# The long name is whole on its card.
-	var long_card := scene.find_child("Card_" + str(gs.my_list[0]["id"]), true, false)
-	var long_name: Label = long_card.find_child("Name", true, false) if long_card != null else null
+	var long_card := Training.card(self, str(gs.my_list[0]["id"]), scene, true)
+	var long_name: Label = Training.card_part(self, "Name", long_card, true) if long_card != null else null
 	_check(long_name != null and long_name.text.ends_with("Papaioannou-Featherstone") and long_name.get_line_count() <= 2,
 			"Grid: a long surname is shown whole (%s)" % (long_name.text if long_name != null else "no card"))
-	var hurt := scene.find_child("Card_" + str(gs.my_list[1]["id"]), true, false)
-	var hurt_status: Label = hurt.find_child("Status", true, false) if hurt != null else null
+	var hurt := Training.card(self, str(gs.my_list[1]["id"]), scene, true)
+	var hurt_status: Label = Training.card_part(self, "Status", hurt, true) if hurt != null else null
 	_check(hurt_status != null and hurt_status.text == "Injured 3 wks", "Grid: an injury reads in sentence case (%s)" % (hurt_status.text if hurt_status != null else "no card"))
 	# Tabs in sentence case, a thumb tall; back and Stat guide too.
-	var tabs := scene.find_child("RoleTabs", true, false)
+	var tabs := Training.role_tabs(self, scene, true)
 	var tab_ok := tabs != null and tabs.get_child_count() == 5
 	var tab_names := []
 	if tabs != null:
@@ -323,14 +325,14 @@ func _test_training_grid() -> void:
 			if tb.size.y < 47.5 or tb.text != tb.text.capitalize():
 				tab_ok = false
 	_check(tab_ok, "Grid: the role tabs are sentence case and 48 tall (%s)" % str(tab_names))
-	var back := scene.find_child("TopBarBack", true, false) as Control
+	var back := Training.top_back(self, scene, true) as Control
 	_check(back != null and back.size.y >= 47.5 and back.size.x >= 47.5, "Grid: Back is a thumb target (%s)" % str(back.size if back != null else "missing"))
 	# The words behind the title are opaque, whatever the club.
-	var header := scene.find_child("TrainingHeader", true, false) as PanelContainer
+	var header := Training.header(self, scene, true) as PanelContainer
 	var sb := header.get_theme_stylebox("panel") as StyleBoxFlat if header != null else null
 	_check(sb != null and sb.bg_color.a >= 0.99, "Grid: the title and Stat guide sit on an opaque backing")
 	# The hint, in words a thumb or a mouse can follow.
-	var hint := scene.find_child("GroupHint", true, false) as Label
+	var hint := Training.group_hint(self, scene, true) as Label
 	_check(hint != null and hint.text.contains("Touch and hold") and not hint.text.contains("Click"), "Grid: the group hint says 'Touch and hold' on a phone (%s)" % (hint.text if hint != null else "missing"))
 	# One scroll, the page's: no list scrolling inside a page, and at least
 	# three rows of cards in view at the top.
@@ -366,22 +368,22 @@ func _test_training_grid() -> void:
 	scene.set("_bulk_selected", {first_id: true, second_id: true})
 	scene.call("_build")
 	await _settle()
-	var bar := scene.find_child("BulkRow", true, false)
+	var bar := Training.bulk_row(self, scene, true)
 	var shifted := ""
-	for c in scene.find_children("Trainee_*", "Button", true, false):
+	for c in Training.trainees(self, scene, true):
 		if before_y.has(c.name) and absf((c as Control).get_global_rect().position.y - float(before_y[c.name])) > 0.5 and (c as Control).get_global_rect().position.y < 600.0:
 			shifted = "%s moved" % c.name
 			break
 	_check(shifted == "", "Grid: picking a group moves no card (%s)" % shifted)
-	_check(scene.find_children("Ticked", "", true, false).size() == 2, "Grid: each picked player carries a tick")
-	var plan_buttons := scene.find_children("GroupPlan_*", "Button", true, false)
+	_check(Training.ticks(self, scene, true).size() == 2, "Grid: each picked player carries a tick")
+	var plan_buttons := Training.group_plans(self, scene, true)
 	var outlined := not plan_buttons.is_empty()
 	for pb in plan_buttons:
 		var psb := (pb as Button).get_theme_stylebox("normal") as StyleBoxFlat
 		if psb == null or psb.border_width_left < 1 or psb.bg_color.a > 0.01 or (pb as Button).size.y < 47.5:
 			outlined = false
 	_check(bar != null and outlined, "Grid: the group bar's plans are outlined buttons 48 tall (%d)" % plan_buttons.size())
-	var clear_btn := scene.find_child("ClearBulk", true, false) as Button
+	var clear_btn := Training.clear_bulk_button(self, scene, true) as Button
 	_check(clear_btn != null and clear_btn.size.y >= 47.5, "Grid: Clear is 48 tall")
 	var worded := true
 	for pb in plan_buttons:
@@ -425,20 +427,20 @@ func _test_stat_focus_tap() -> void:
 	await _settle()
 	var opts: Array = gs.focus_options(p)
 	var key := str(opts[opts.size() - 1])
-	var picks: Array = scene.find_children("StatFocusPick_*", "Button", true, false)
+	var picks: Array = Training.stat_picks(self, scene, true)
 	var thumb := picks.size() == opts.size()
 	for b in picks:
 		var r: Rect2 = (b as Control).get_global_rect()
 		if r.size.y < 44.0 or r.position.x < 0.0 or r.end.x > 390.0:
 			thumb = false
 	_check(thumb, "Stat focus tap: one button per stat he can use (%d of %d), each a thumb tall and on screen" % [picks.size(), opts.size()])
-	_check(scene.find_child("StatFocusLock", true, false) == null, "Stat focus tap: nothing to lock in before a stat is picked")
-	var pick: Button = scene.find_child("StatFocusPick_" + key, true, false)
+	_check(Training.stat_lock_button(self, scene, true) == null, "Stat focus tap: nothing to lock in before a stat is picked")
+	var pick: Button = Training.stat_pick(self, key, scene, true)
 	var why: String = await Tap.tap(pick) if pick != null else "no button"
 	await _settle()
 	_check(why == "" and str(scene.get("_focus_choice")) == key and not gs.focus_locked(gs.list_player(id)),
 			"Stat focus tap: a real tap picks %s without locking it (%s)" % [key, why])
-	var lock: Button = scene.find_child("StatFocusLock", true, false)
+	var lock: Button = Training.stat_lock_button(self, scene, true)
 	_check(lock != null and lock.size.y >= 44.0 and lock.text.to_lower().contains(gs.train_stat_label(key).to_lower()),
 			"Stat focus tap: a thumb-tall Lock in button names the stat (%s)" % [lock.text if lock != null else "missing"])
 	why = await Tap.tap(lock) if lock != null else "no button"
@@ -446,9 +448,9 @@ func _test_stat_focus_tap() -> void:
 	var after: Dictionary = gs.list_player(id)
 	_check(why == "" and gs.focus_locked(after) and gs.stat_focus(after) == key,
 			"Stat focus tap: a real tap on Lock in sets his focus for the season (%s)" % why)
-	var locked: Label = scene.find_child("StatFocusLocked", true, false)
+	var locked: Label = Training.stat_locked(self, scene, true)
 	_check(locked != null and locked.is_visible_in_tree() and locked.text.contains(str(int(gs.season_year) + 1))
-			and scene.find_children("StatFocusPick_*", "Button", true, false).is_empty(),
+			and Training.stat_picks(self, scene, true).is_empty(),
 			"Stat focus tap: once locked the picker is gone and the page says when it opens again")
 	scene.queue_free()
 	await _settle()
@@ -475,15 +477,15 @@ func _test_training_results() -> void:
 		var scene: Control = load("res://scenes/TrainingScene.tscn").instantiate()
 		root.add_child(scene)
 		await _settle()
-		var fig: Label = scene.find_child("TrainingRiseCount", true, false)
+		var fig: Label = Training.rise_count(self, scene, true)
 		_check(fig != null and fig.text == "3" and fig.get_theme_font_size("font_size") >= ui.px(ui.HERO)
 				and fig.get_theme_font("font") == ui.DISPLAY and fig.get_theme_color("font_color") == ui.label_ink(),
 				"%s: three risers lead as the hero figure, Display, in the club's ink" % tag)
-		var words: Label = scene.find_child("TrainingRiseWords", true, false)
+		var words: Label = Training.rise_words(self, scene, true)
 		_check(words != null and words.text == "players rose in OVR", "%s: the figure says what it counts" % tag)
-		var rule: ColorRect = scene.find_child("TrainingClubRule", true, false)
+		var rule: ColorRect = Training.club_rule(self, scene, true)
 		_check(rule != null and rule.color == ui.team_wash() and rule.size.y == 2.0, "%s: a 2 px club rule under the head" % tag)
-		var grid: GridContainer = scene.find_child("TrainingRises", true, false)
+		var grid: GridContainer = Training.rises(self, scene, true)
 		var order := []
 		for row in (grid.get_children() if grid != null else []):
 			order.append(str(row.name).trim_prefix("Rise_"))
@@ -494,8 +496,8 @@ func _test_training_results() -> void:
 			await _settle()
 			continue
 		var lead: Control = grid.get_child(0)
-		var lead_to: Label = lead.find_child("RiseTo", true, false)
-		var next_to: Label = grid.get_child(1).find_child("RiseTo", true, false)
+		var lead_to: Label = Training.rise_to(self, lead, true)
+		var next_to: Label = Training.rise_to(self, grid.get_child(1), true)
 		_check(lead_to.text == "76" and lead_to.get_theme_color("font_color") == ui.GOOD
 				and lead_to.get_theme_font_size("font_size") > next_to.get_theme_font_size("font_size"),
 				"%s: the lead riser's new rating is the larger GOOD figure" % tag)
@@ -511,7 +513,7 @@ func _test_training_results() -> void:
 		var name_box: RichTextLabel = lead.find_children("*", "RichTextLabel", true, false).front()
 		var why: String = await Tap.tap_at(name_box, Vector2(12, name_box.size.y * 0.5), false)
 		await _settle()
-		var sheet := root.find_child("PlayerProfile", true, false)
+		var sheet := Sheets.profile(self, root, true)
 		_check(why == "" and sheet != null, "%s: a real tap on the lead riser's name opens his profile (%s)" % [tag, why])
 		if sheet != null:
 			sheet.queue_free()
@@ -535,17 +537,17 @@ func _test_training_pc() -> void:
 	root.add_child(scene)
 	await _settle()
 	var tag := "PC 1280x720"
-	var body: Control = scene.find_child("TrainingBody", true, false)
-	var list: Control = scene.find_child("TrainingListPanel", true, false)
-	var cols: Control = scene.find_child("PlayerColumns", true, false)
-	_check(scene.find_child("TrainingBand", true, false) != null and body != null and list != null and cols != null
+	var body: Control = Training.body(self, scene, true)
+	var list: Control = Training.list_panel(self, scene, true)
+	var cols: Control = Training.player_columns(self, scene, true)
+	_check(Training.band(self, scene, true) != null and body != null and list != null and cols != null
 			and body.is_ancestor_of(list) and body.is_ancestor_of(cols)
 			and list.get_global_rect().end.x <= cols.get_global_rect().position.x + 0.5,
 			"%s: the week's band on top, the squad list beside the picked player" % tag)
 	_pc_rows_fit(scene, tag)
 	_pc_on_screen(scene, tag + " one page")
 	var other: Button = null
-	for r in scene.find_children("Trainee_*", "Button", true, false):
+	for r in Training.trainees(self, scene, true):
 		if str(r.name).trim_prefix("Trainee_") != str(scene.get("_selected")):
 			other = r
 			break
@@ -554,29 +556,29 @@ func _test_training_pc() -> void:
 	var surname: String = str(db.player_display_name(gs.list_player(pid))).get_slice(" ", 1) if pid != "" else "?"
 	var why: String = await Tap.tap(other)
 	await _settle()
-	var head: Control = scene.find_child("PlayerHead", true, false)
+	var head: Control = Training.player_head(self, scene, true)
 	var named := false
 	if head != null:
 		for c in head.find_children("*", "", true, false):
 			if (c is Label or c is Button or c is RichTextLabel) and str(c.get("text")).contains(surname):
 				named = true
-	_check(why == "" and str(scene.get("_selected")) == pid and named and scene.find_child("TrainingListPanel", true, false) != null,
+	_check(why == "" and str(scene.get("_selected")) == pid and named and Training.list_panel(self, scene, true) != null,
 			"%s: a real click on a name puts him beside the list (%s, %s)" % [tag, surname, why])
-	why = await Tap.tap(scene.find_child("AdvancedToggle", true, false))
+	why = await Tap.tap(Training.stats_toggle(self, scene, true))
 	await _settle()
-	_check(why == "" and bool(scene.get("_pc_page")) and scene.find_child("PlayerStats", true, false) != null
-			and scene.find_child("TrainingListPanel", true, false) == null and scene.find_child("AllPlayers", true, false) != null,
+	_check(why == "" and bool(scene.get("_pc_page")) and Training.player_stats(self, scene, true) != null
+			and Training.list_panel(self, scene, true) == null and Training.all_players_button(self, scene, true) != null,
 			"%s: a real click on Stats opens his full page (%s)" % [tag, why])
 	_pc_on_screen(scene, tag + " his page")
-	why = await Tap.tap(scene.find_child("AllPlayers", true, false))
+	why = await Tap.tap(Training.all_players_button(self, scene, true))
 	await _settle()
-	_check(why == "" and not bool(scene.get("_pc_page")) and scene.find_child("TrainingBody", true, false) != null,
+	_check(why == "" and not bool(scene.get("_pc_page")) and Training.body(self, scene, true) != null,
 			"%s: a real click on All players goes back to the list (%s)" % [tag, why])
-	why = await Tap.tap(scene.find_child("AdvancedToggle", true, false))
+	why = await Tap.tap(Training.stats_toggle(self, scene, true))
 	await _settle()
 	var back_page: bool = scene.call("handle_back")
 	await _settle()
-	_check(why == "" and back_page and not bool(scene.get("_pc_page")) and scene.find_child("TrainingBody", true, false) != null
+	_check(why == "" and back_page and not bool(scene.get("_pc_page")) and Training.body(self, scene, true) != null
 			and scene.call("handle_back") == false,
 			"%s: Back closes his page, then leaves Training (%s)" % [tag, why])
 	scene.queue_free()
@@ -587,30 +589,30 @@ func _test_training_pc() -> void:
 	scene = load("res://scenes/TrainingScene.tscn").instantiate()
 	root.add_child(scene)
 	await _settle()
-	_check(scene.find_child("TrainingBand", true, false) != null and scene.find_child("TrainingListPanel", true, false) != null
-			and scene.find_child("PlayerColumns", true, false) == null,
+	_check(Training.band(self, scene, true) != null and Training.list_panel(self, scene, true) != null
+			and Training.player_columns(self, scene, true) == null,
 			"%s: the squad stage is the band and the list" % tag)
 	_pc_rows_fit(scene, tag)
 	_pc_on_screen(scene, tag + " squad")
-	why = await Tap.tap(scene.find_children("Trainee_*", "Button", true, false).front())
+	why = await Tap.tap(Training.trainees(self, scene, true).front())
 	await _settle()
-	_check(why == "" and bool(scene.get("_showing_detail")) and scene.find_child("PlayerColumns", true, false) != null
-			and scene.find_child("TrainingListPanel", true, false) == null and scene.find_child("AllPlayers", true, false) != null,
+	_check(why == "" and bool(scene.get("_showing_detail")) and Training.player_columns(self, scene, true) != null
+			and Training.list_panel(self, scene, true) == null and Training.all_players_button(self, scene, true) != null,
 			"%s: a real click on a name opens the player stage (%s)" % [tag, why])
 	_pc_on_screen(scene, tag + " player")
-	why = await Tap.tap(scene.find_child("AdvancedToggle", true, false))
+	why = await Tap.tap(Training.stats_toggle(self, scene, true))
 	await _settle()
-	_check(why == "" and scene.find_child("PlayerStats", true, false) != null, "%s: Stats shows his stats on the player stage (%s)" % [tag, why])
+	_check(why == "" and Training.player_stats(self, scene, true) != null, "%s: Stats shows his stats on the player stage (%s)" % [tag, why])
 	_pc_on_screen(scene, tag + " stats")
-	why = await Tap.tap(scene.find_child("AllPlayers", true, false))
+	why = await Tap.tap(Training.all_players_button(self, scene, true))
 	await _settle()
-	_check(why == "" and not bool(scene.get("_showing_detail")) and scene.find_child("TrainingListPanel", true, false) != null,
+	_check(why == "" and not bool(scene.get("_showing_detail")) and Training.list_panel(self, scene, true) != null,
 			"%s: a real click on All players goes back to the squad (%s)" % [tag, why])
-	why = await Tap.tap(scene.find_children("Trainee_*", "Button", true, false).front())
+	why = await Tap.tap(Training.trainees(self, scene, true).front())
 	await _settle()
 	var back_player: bool = scene.call("handle_back")
 	await _settle()
-	_check(why == "" and back_player and scene.find_child("TrainingListPanel", true, false) != null
+	_check(why == "" and back_player and Training.list_panel(self, scene, true) != null
 			and scene.call("handle_back") == false,
 			"%s: Back goes from the player to the squad, then leaves Training (%s)" % [tag, why])
 	scene.queue_free()
@@ -636,28 +638,28 @@ func _test_training_pc_tabs() -> void:
 	root.add_child(scene)
 	await _settle()
 	var tag := "PC tabs 1280x720"
-	_check(scene.find_child("FocusTabs", true, false) != null and scene.find_child("DevelopmentFocus", true, false) != null
-			and scene.find_child("StatFocus", true, false) == null,
+	_check(Training.focus_tabs(self, scene, true) != null and Training.development_focus(self, scene, true) != null
+			and Training.stat_focus(self, scene, true) == null,
 			"%s: Development focus | Stat focus tabs, Development focus showing" % tag)
-	var why: String = await Tap.tap(scene.find_child("FocusTabs_stat", true, false))
+	var why: String = await Tap.tap(Training.focus_tab(self, "stat", scene, true))
 	await _settle()
-	_check(why == "" and str(scene.get("_pc_tab")) == "stat" and scene.find_child("StatFocus", true, false) != null
-			and scene.find_child("DevelopmentFocus", true, false) == null,
+	_check(why == "" and str(scene.get("_pc_tab")) == "stat" and Training.stat_focus(self, scene, true) != null
+			and Training.development_focus(self, scene, true) == null,
 			"%s: a real click on Stat focus shows it in place of Development focus (%s)" % [tag, why])
 	var other: Button = null
-	for r in scene.find_children("Trainee_*", "Button", true, false):
+	for r in Training.trainees(self, scene, true):
 		if str(r.name).trim_prefix("Trainee_") != str(scene.get("_selected")):
 			other = r
 			break
 	var pid := str(other.name).trim_prefix("Trainee_") if other != null else ""
 	why = await Tap.tap(other)
 	await _settle()
-	_check(why == "" and pid != "" and str(scene.get("_selected")) == pid and scene.find_child("StatFocus", true, false) != null
-			and scene.find_child("DevelopmentFocus", true, false) == null,
+	_check(why == "" and pid != "" and str(scene.get("_selected")) == pid and Training.stat_focus(self, scene, true) != null
+			and Training.development_focus(self, scene, true) == null,
 			"%s: the tab stays on Stat focus as you click down the list (%s)" % [tag, why])
-	why = await Tap.tap(scene.find_child("FocusTabs_dev", true, false))
+	why = await Tap.tap(Training.focus_tab(self, "dev", scene, true))
 	await _settle()
-	_check(why == "" and scene.find_child("DevelopmentFocus", true, false) != null and scene.find_child("StatFocus", true, false) == null,
+	_check(why == "" and Training.development_focus(self, scene, true) != null and Training.stat_focus(self, scene, true) == null,
 			"%s: a real click on Development focus brings it back (%s)" % [tag, why])
 	# The trait line: "4 more pressure and he's a Lockdown  ›"; a click shows what a Lockdown does.
 	var hint: Label = null
@@ -665,14 +667,14 @@ func _test_training_pc_tabs() -> void:
 		scene.set("_selected", str(q["id"]))
 		scene.call("_build")
 		await _settle()
-		hint = scene.find_child("TraitHint", true, false) as Label
+		hint = Training.trait_hint(self, scene, true) as Label
 		if hint != null:
 			break
 	_check(hint != null and hint.text.ends_with("›") and hint.text.contains(" and he's ") and not hint.text.contains(":"),
 			"%s: the trait line is its first part and a link (%s)" % [tag, "none" if hint == null else hint.text])
 	why = await Tap.tap(hint) if hint != null else "no trait line"
 	await _settle()
-	var info := root.find_child("TraitInfo", true, false)
+	var info := Sheets.trait_info(self, root, true)
 	_check(why == "" and info != null, "%s: a real click on the trait line shows what the trait does (%s)" % [tag, why])
 	if info != null:
 		info.queue_free()
@@ -736,8 +738,8 @@ func _test_training_pc_bands() -> void:
 		var scene: Control = load("res://scenes/TrainingScene.tscn").instantiate()
 		root.add_child(scene)
 		await _settle()
-		var bands := scene.find_children("Band_*", "GridContainer", true, false)
-		var heads := scene.find_children("GroupHead_*", "Label", true, false)
+		var bands := Training.bands(self, scene, true)
+		var heads := Training.group_heads(self, scene, true)
 		_check(bands.size() == 4 and heads.size() == 4,
 				"%s: a head and a band for each of the four positions (%d heads, %d bands)" % [tag, heads.size(), bands.size()])
 		var across: int = (bands[0] as GridContainer).columns if not bands.is_empty() else 0
@@ -762,12 +764,12 @@ func _test_training_pc_bands() -> void:
 				lefts[snappedf(rc.position.x, 1.0)] = true
 				w_lo = minf(w_lo, rc.size.x)
 				w_hi = maxf(w_hi, rc.size.x)
-				var rating := (c as Control).find_child("Rating", true, false) as Label
+				var rating := Training.card_part(self, "Rating", (c as Control), true) as Label
 				var ovr := int(rating.text.get_slice(" ", rating.text.get_slice_count(" ") - 1)) if rating != null else 0
 				if ovr > last:
 					bad.append("%s: %d after %d" % [c.name, ovr, last])
 				last = ovr
-				var nm := (c as Control).find_child("TraineeName", true, false) as Label
+				var nm := Training.card_part(self, "TraineeName", (c as Control), true) as Label
 				var fs: int = nm.get_theme_font_size("font_size") if nm != null else 13
 				if nm == null or ui.BOLD.get_string_size(nm.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > nm.size.x + 0.5:
 					bad.append("%s: name cut (%s)" % [c.name, "none" if nm == null else nm.text])
@@ -806,11 +808,11 @@ func _test_training_pc_sheet() -> void:
 		scene.set("_selected", str(q["id"]))
 		scene.call("_build")
 		await _settle()
-		learn = scene.find_children("PlayerLearn_*", "Button", true, false)
+		learn = Training.learn_choices(self, scene, true)
 		if not learn.is_empty():
 			break
 	var p: Dictionary = gs.list_player(str(scene.get("_selected")))
-	var plan := scene.find_children("PlayerPlan_*", "Button", true, false)
+	var plan := Training.plan_choices(self, scene, true)
 	var bad: Array = []
 	for b in plan:
 		bad.append_array(_sheet_row_faults(b, str(b.name).trim_prefix("PlayerPlan_") == gs.plan_for(p), false, ui))
@@ -822,17 +824,17 @@ func _test_training_pc_sheet() -> void:
 			and absf(r_plan.position.x - r_learn.position.x) < 0.5 and absf(r_plan.size.x - r_learn.size.x) < 0.5,
 			"%s: the development plans are sheet rows, words only, his plan outlined, Learn on the same columns (%d plans, %d learn, %d bad: %s)" % [
 			tag, plan.size(), learn.size(), bad.size(), str(bad.slice(0, 3))])
-	var why: String = await Tap.tap(scene.find_child("FocusTabs_stat", true, false))
+	var why: String = await Tap.tap(Training.focus_tab(self, "stat", scene, true))
 	await _settle()
-	var rows := scene.find_children("StatFocusPick_*", "Button", true, false)
+	var rows := Training.stat_picks(self, scene, true)
 	var other: Button = null
 	var chosen := str(scene.get("_focus_choice")) if str(scene.get("_focus_choice")) != "" else str(gs.stat_focus(p))
 	bad.clear()
 	for b in rows:
 		var key := str(b.name).trim_prefix("StatFocusPick_")
 		bad.append_array(_sheet_row_faults(b, key == chosen, true, ui))
-		var words := (b as Control).find_child("SheetWords", true, false) as Label
-		var num := (b as Control).find_child("SheetNumber", true, false) as Label
+		var words := Training.sheet_words(self, (b as Control), true) as Label
+		var num := Training.sheet_number(self, (b as Control), true) as Label
 		if words != null and num != null and (words.text != gs.train_stat_label(key) or num.text != prof.attr_text(p, key)):
 			bad.append("%s: %s %s" % [key, words.text, num.text])
 		if key != chosen and other == null:
@@ -844,7 +846,7 @@ func _test_training_pc_sheet() -> void:
 	why = await Tap.tap(other) if other != null else "no other stat"
 	await _settle()
 	bad.clear()
-	for b in scene.find_children("StatFocusPick_*", "Button", true, false):
+	for b in Training.stat_picks(self, scene, true):
 		bad.append_array(_sheet_row_faults(b, str(b.name).trim_prefix("StatFocusPick_") == picked, true, ui))
 	_check(why == "" and str(scene.get("_focus_choice")) == picked and bad.is_empty(),
 			"%s: a real click on %s outlines that row alone (%s, %d bad: %s)" % [tag, picked, why, bad.size(), str(bad.slice(0, 3))])
@@ -858,8 +860,8 @@ func _test_training_pc_sheet() -> void:
 ## in white, the rest a thin rule under them.
 func _sheet_row_faults(b: Button, on: bool, number: bool, ui) -> Array:
 	var out: Array = []
-	var words := b.find_child("SheetWords", true, false) as Label
-	var num := b.find_child("SheetNumber", true, false) as Label
+	var words := Training.sheet_words(self, b, true) as Label
+	var num := Training.sheet_number(self, b, true) as Label
 	var rc := b.get_global_rect()
 	if b.text != "" or words == null or (num != null) != number or rc.size.y > 40.0:
 		out.append("%s: not a sheet row" % b.name)
@@ -881,8 +883,8 @@ func _sheet_row_faults(b: Button, on: bool, number: bool, ui) -> Array:
 
 ## Every player's row is one line and inside the list's window: none is cut off below.
 func _pc_rows_fit(scene: Control, tag: String) -> void:
-	var box: Control = scene.find_child("ListScroll", true, false)
-	var rows := scene.find_children("Trainee_*", "Button", true, false)
+	var box: Control = Training.list_scroll(self, scene, true)
+	var rows := Training.trainees(self, scene, true)
 	var bad: Array = []
 	for r in rows:
 		var rc := (r as Control).get_global_rect()

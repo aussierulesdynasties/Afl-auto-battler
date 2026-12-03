@@ -27,3 +27,77 @@ static func sit(t: SceneTree, coach := "Pat Reid", answers: Array = ANSWERS) -> 
 		why += await S.tap(t, "InterviewAnswer%d" % int(a))
 	why += await S.tap(t, "InterviewDone")
 	return why
+
+
+## Every getter below returns the visible control or null (S.find).
+
+static func name_field(t: SceneTree) -> Control:
+	return S.find(t, "CoachName")
+
+
+static func start_button(t: SceneTree) -> Control:
+	return S.find(t, "InterviewStart")
+
+
+## The press room scene behind the questions.
+static func stage(t: SceneTree, hidden := false, under: Node = null) -> Control:
+	return S.find(t, "InterviewStage", under, hidden)
+
+
+static func room_view(t: SceneTree) -> Control:
+	return S.find(t, "InterviewRoomView")
+
+
+## The sheet the questions sit on.
+static func sheet(t: SceneTree) -> Control:
+	return S.find(t, "InterviewSheet")
+
+
+## Who is asking.
+static func byline(t: SceneTree) -> Control:
+	return S.find(t, "InterviewByline")
+
+
+static func question(t: SceneTree, hidden := false) -> Control:
+	return S.find(t, "InterviewQuestion", null, hidden)
+
+
+## Answer `a` (from 0) to the question on screen.
+static func answer_button(t: SceneTree, a: int, hidden := false, under: Node = null) -> Control:
+	return S.find(t, "InterviewAnswer%d" % a, under, hidden)
+
+
+## The coach the answers made, by archetype set key; "" = the one shown.
+static func archetype(t: SceneTree, set_key := "") -> Control:
+	return S.find(t, "Archetype_" + (set_key if set_key != "" else "*"))
+
+
+static func done_button(t: SceneTree, hidden := false) -> Control:
+	return S.find(t, "InterviewDone", null, hidden)
+
+
+## Start (after the name).
+static func start(t: SceneTree) -> String:
+	return await S.tap(t, "InterviewStart")
+
+
+## Answer `a` (from 0) to the question on screen.
+static func answer(t: SceneTree, a: int) -> String:
+	return await S.tap(t, "InterviewAnswer%d" % a)
+
+
+## Done on the last page: waits to leave the interview.
+static func done(t: SceneTree) -> String:
+	var why := await S.tap(t, "InterviewDone")
+	if why != "":
+		return why
+	return "" if await S.off(t, "interview") else "Done did not leave the interview"
+
+
+## The name field and Face the press, in a scene a suite built itself (`under`).
+static func coach_name_field(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CoachName", under, hidden)
+
+
+static func face_the_press(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "InterviewStart", under, hidden)

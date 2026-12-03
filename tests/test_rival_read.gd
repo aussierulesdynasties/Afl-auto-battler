@@ -5,6 +5,9 @@ extends RefCounted
 ## read at each break and checked against the call he then makes. Run through
 ## tests/run_rival_read_tests.gd.
 
+## The screens' controls, by name, in one place (tests/screens).
+const MatchPreview := preload("res://tests/screens/match_preview.gd")
+
 var failures: Array[String] = []
 var checks := 0
 ## The runner's tree, for the real tap.
@@ -533,15 +536,15 @@ func _tap_report() -> void:
 	var ui: Control = load("res://scenes/MatchPreviewScene.tscn").instantiate()
 	tree.root.add_child(ui)
 	await _settle()
-	var btn: Button = ui.find_child("AssistantReport", true, false)
-	var sc: ScrollContainer = ui.find_child("PreviewScroll", true, false)
+	var btn: Button = MatchPreview.assistant_report(_tree(), ui, true)
+	var sc: ScrollContainer = MatchPreview.scroll(_tree(), ui, true)
 	if sc != null and btn != null:
 		sc.ensure_control_visible(btn)
 		await _settle()
 	var why := "no report button" if btn == null else str(await Tap.tap(btn))
 	_check(why == "", "A tap opens the Assistant's report (%s)" % why)
 	await _settle()
-	var sheet: Node = ui.find_child("AssistantReportSheet", true, false)
+	var sheet: Node = MatchPreview.assistant_report_sheet(_tree(), ui, true)
 	var heads := []
 	if sheet != null:
 		for l in sheet.find_children("*", "Label", true, false):
@@ -565,3 +568,8 @@ func _test_plain_words() -> void:
 func _settle() -> void:
 	for i in range(6):
 		await tree.process_frame
+
+
+## The scene tree the screens' getters look in.
+func _tree() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree

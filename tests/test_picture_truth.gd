@@ -23,6 +23,9 @@ const BV := preload("res://scripts/ui/match/BroadcastVignette.gd")
 const DV := preload("res://scripts/ui/match/DecisionVignette.gd")
 const Truth := preload("res://tests/picture_truth.gd")
 
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _tree: SceneTree
 var root: Window
 var _state: Node
@@ -218,12 +221,12 @@ func _watch_a_full_match() -> void:
 	var ticks := 0
 	while not bool(m.get("_fulltime_shown")) and guard < 400000:
 		guard += 1
-		var box: Node = m.find_child("CoachBox", true, false)
+		var box: Node = Match.coach_box(_tree, m, true)
 		if box != null:
 			await _check_scenes(m)
 			if at_break > 0:
 				_check_engine(m, "the break after quarter %d" % at_break)
-			var start: Button = box.find_child("StartQuarter", true, false)
+			var start: Button = Match.start_button(_tree, box, true)
 			_check(start != null, "The break can be left (%d)" % at_break)
 			if start == null:
 				break
@@ -232,16 +235,16 @@ func _watch_a_full_match() -> void:
 			at_break += 1
 			_context = "after the break"
 			continue
-		var card: Node = m.find_child("MomentCard", true, false)
+		var card: Node = Match.moment_card(_tree, m, true)
 		if card != null:
 			await _check_scenes(m)
-			var pick: Button = card.find_child("Moment_0", true, false)
-			if pick != null and not pick.disabled and pick.is_visible_in_tree():
+			var pick: Button = Match.moment_answer(_tree, 0, card, true)
+			if pick != null and not pick.disabled and pick.is_visible_in_tree:
 				pick.emit_signal("pressed")
 				await _settle()
 				_context = "after a call"
 				continue
-		var replay: Node = m.find_child("BroadcastVignetteOverlay", true, false)
+		var replay: Node = Match.broadcast_overlay(_tree, m, true)
 		if replay != null:
 			await _check_scenes(m)
 			m.call("_finish_broadcast")
@@ -392,7 +395,7 @@ func _check_score(m: Control, ev: Dictionary, when: String) -> void:
 	var eb: Array = ev.get("behinds", _behinds)
 	var f := Truth.score_fault(_goals, _behinds, eg, eb, home.text, away.text)
 	_ok("score", f == "", "The feed, the scoreboard and the match agree at %s (%s)" % [when, f])
-	_ok("score shown", home.is_visible_in_tree() and away.is_visible_in_tree(), "A score is on the screen at %s" % when)
+	_ok("score shown", home.is_visible_in_tree and away.is_visible_in_tree, "A score is on the screen at %s" % when)
 
 
 ## The match's own score against what the screen has told, at a break.

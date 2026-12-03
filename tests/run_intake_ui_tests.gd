@@ -1,17 +1,43 @@
 extends SceneTree
 const Ovr := preload("res://tests/ovr.gd")
 ## godot --headless --path . --script tests/run_intake_ui_tests.gd
+## Runs part one of the intake_ui suite (PARTS below); run_intake_ui_2_tests.gd runs part two.
 ## Intake-draft presentation regressions on the shared DraftScene: it must
 ## open straight to the board in intake mode, keep every control on-viewport
 ## and touch-sized across ten viewports, survive filters and rotation, and
 ## hand off to a fresh season when finished.
 
 const Tap := preload("res://tests/tap.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Offseason := preload("res://tests/screens/offseason.gd")
+const List := preload("res://tests/screens/list.gd")
+const Hub := preload("res://tests/screens/hub.gd")
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
 const VIEWPORTS := [
 	Vector2i(390, 844), Vector2i(844, 390), Vector2i(320, 568),
 	Vector2i(360, 800), Vector2i(430, 932), Vector2i(768, 1024),
 	Vector2i(1024, 768), Vector2i(667, 375), Vector2i(915, 412), Vector2i(1280, 800),
 ]
+
+## The suite runs as two suites on CI, not one of about 205 s (CI audit, 2 Dec 2026). Each
+## part runs its steps (a function and its argument) in this order from the suite seed;
+## each function opens its own seeded off-season (_offseason_open, which opens it afresh
+## the first time in a part), and part 2 starts at the 390x844 window its first function
+## met in the one suite.
+const PARTS := [
+	# 1: the draft by taps, pass and pick for me, the pick order.
+	[
+		["_test_intake_by_taps"], ["_test_pass_and_pick_for_me", Vector2i(390, 844)],
+		["_test_pass_and_pick_for_me", Vector2i(1280, 720)], ["_test_pick_order_and_untouchable_ui"],
+	],
+	# 2: draft night, the trade-picks sheet and the full list.
+	[
+		["_test_draft_night_words"], ["_test_draft_night_screen", Vector2i(390, 844)],
+		["_test_draft_night_screen", Vector2i(1280, 720)], ["_test_trade_picks_sheet", Vector2i(390, 844)],
+		["_test_trade_picks_sheet", Vector2i(1280, 720)], ["_test_full_list_before_and_during_draft"],
+	],
+]
+const PART_SIZES := {2: Vector2i(390, 844)}
 
 var _state: Node
 var _db: Node
@@ -20,6 +46,11 @@ var _failures: Array[String] = []
 
 ## Every season in this suite starts from a fixed seed (C15), never the clock.
 const SUITE_SEED := 2027
+
+
+## Which part of the suite this runner runs (its PARTS, from 1).
+func _part() -> int:
+	return 1
 
 
 func _initialize() -> void:
@@ -33,25 +64,29 @@ func _run() -> void:
 	_state.autosave_enabled = false
 	# These tests drive the hub for other things: no club card opens over it.
 	_state.event_sheets = false
-	_state.save_path = "user://test_career.save"
-	_state.settings_path = "user://test_settings.cfg"
+	# Each later part has its own files, so two parts run side by side never share a save.
+	var tag := "" if _part() == 1 else "_intake_ui_%d" % _part()
+	_state.save_path = "user://test_career%s.save" % tag
+	_state.settings_path = "user://test_settings%s.cfg" % tag
 	# Return visits: the first-visit intros (FirstVisitIntro.gd) have their own suite.
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		_state.set_setting("seen_%s_intro" % key, true)
+	# The draft-night stage shows its vignette: switched on here, since a suite
+	# run before this one in the same shard may have left it off in the shared
+	# settings file (crowd, matchday and others turn it off).
+	_state.set_vignettes_on(true)
 	_state.replay_seed = SUITE_SEED
 	_db = root.get_node("GameDB")
 	_state.reset()
-	await _t("_test_intake_by_taps")
-	await _t("_test_pass_and_pick_for_me", [Vector2i(390, 844)])
-	await _t("_test_pass_and_pick_for_me", [Vector2i(1280, 720)])
-	await _t("_test_pick_order_and_untouchable_ui")
-	await _t("_test_draft_night_words")
-	await _t("_test_draft_night_screen", [Vector2i(390, 844)])
-	await _t("_test_draft_night_screen", [Vector2i(1280, 720)])
-	await _t("_test_trade_picks_sheet", [Vector2i(390, 844)])
-	await _t("_test_trade_picks_sheet", [Vector2i(1280, 720)])
-	await _t("_test_full_list_before_and_during_draft")
-	print(Ran.line("Intake UI", self))
+	root.size = PART_SIZES.get(_part(), root.size)
+	for step in PARTS[_part() - 1]:
+		await _t(step[0], step.slice(1))
+	var elsewhere := []
+	for i in PARTS.size():
+		if i != _part() - 1:
+			for step in PARTS[i]:
+				elsewhere.append(step[0])
+	print(Ran.line("Intake UI" if _part() == 1 else "Intake UI part %d" % _part(), self, [], elsewhere))
 	_state.replay_seed = 0
 	quit(0 if _failures.is_empty() else 1)
 
@@ -67,7 +102,7 @@ var _open_saved := {}
 ## A seeded career at `club`, its first home-and-away done and the off-season open.
 func _offseason_open(club: String) -> void:
 	var keep: String = _state.save_path
-	_state.save_path = "user://test_intake_ui_open_%s.save" % club
+	_state.save_path = "user://test_intake_ui_open_%s%s.save" % [club, "" if _part() == 1 else "_%d" % _part()]
 	var loaded: bool = bool(_open_saved.get(club, false)) and _state.load_career()
 	if not loaded:
 		_state.reset()
@@ -121,9 +156,9 @@ func _test_intake_by_taps() -> void:
 	_check(ui.get("_phase") == "board", "The intake draft resumes straight to the board")
 	# The recruiting panel meets first: a few lines on the list, a few names,
 	# no order of preference and no "best pick".
-	var meeting: Control = ui.find_child("DraftMeeting", true, false)
+	var meeting: Control = DraftBoard.meeting(self, ui, true)
 	_check(meeting != null, "The recruiting panel meets before the National Draft")
-	var names := ui.find_children("MeetingName_*", "Button", true, false)
+	var names := DraftBoard.meeting_names(self, ui, true)
 	_check(names.size() >= 1 and names.size() <= int(load("res://scripts/sim/RecruitMeeting.gd").NAMES), "It names a few prospects (%d)" % names.size())
 	var said := ""
 	if meeting != null:
@@ -144,19 +179,19 @@ func _test_intake_by_taps() -> void:
 		if names_said.contains(w):
 			ordered = true
 	_check(not ordered, "No name line says best, should, must or take him (%s)" % names_said.left(200))
-	var done: Button = ui.find_child("MeetingDone", true, false)
+	var done: Button = DraftBoard.meeting_done_button(self, ui, true)
 	if done != null:
 		await _press(done, "Done in the recruiting meeting")
 	await _settle()
-	_check(ui.find_child("DraftMeeting", true, false) == null, "One tap and it is the draft")
+	_check(DraftBoard.meeting(self, ui, true) == null, "One tap and it is the draft")
 	# The order is a tab on a phone and a side panel when wide.
-	var order_tab: Button = ui.find_child("Tab_order", true, false)
+	var order_tab: Button = DraftBoard.tab(self, "order", ui, true)
 	if order_tab == null:
-		order_tab = ui.find_child("SideTab_order", true, false)
+		order_tab = DraftBoard.side_tab(self, "order", ui, true)
 	if order_tab != null:
 		await _press(order_tab, "the draft order")
 		await _settle()
-	var comp_rows := ui.find_children("CompPick", "Label", true, false)
+	var comp_rows := DraftBoard.comp_pick_rows(self, ui, true)
 	# Free agency may award a real one too; the fixture's row must be there.
 	_check(comp_rows.any(func(l): return str((l as Label).text).contains("Compensation for losing Sam Example")),
 			"The draft order shows a compensation pick as compensation, with the player it replaces")
@@ -164,7 +199,7 @@ func _test_intake_by_taps() -> void:
 	# A rival's own trade may put another bought pick ahead of it in the order
 	# (step 6.2 ratings): find the fixture's line among them.
 	var via_node: Control = null
-	for c in ui.find_children("ViaPick", "Control", true, false):
+	for c in DraftBoard.via_pick_rows(self, ui, true):
 		if via_node == null or _line_text(c) == want_via:
 			via_node = c
 			if _line_text(c) == want_via:
@@ -174,7 +209,7 @@ func _test_intake_by_taps() -> void:
 	_check(via_node is RichTextLabel and str((via_node as RichTextLabel).text).contains("[color=#"),
 			"The player in that line wears his club's ink")
 	var own_node: Control = null
-	for c in ui.find_children("OwnPick", "Control", true, false):
+	for c in DraftBoard.own_pick_rows(self, ui, true):
 		if own_node == null and _line_text(c).begins_with("Your own, "):
 			own_node = c
 	_check(own_node != null and _line_text(own_node).begins_with("Your own, ")
@@ -185,38 +220,38 @@ func _test_intake_by_taps() -> void:
 	_check(_ink(via_node) == _text_ink() and _ink(own_node) == _text_ink(),
 			"Own and traded picks read in the same ink, not quieter for being your own")
 	var round_picks: int = (draft.pick_rounds as Array).count(draft.current_round())
-	var story_rows := ui.find_children("ViaPick", "Control", true, false).size()
-	story_rows += ui.find_children("OwnPick", "Control", true, false).size()
-	story_rows += ui.find_children("CompPick", "Control", true, false).size()
+	var story_rows := DraftBoard.via_pick_rows(self, ui, true).size()
+	story_rows += DraftBoard.own_pick_rows(self, ui, true).size()
+	story_rows += DraftBoard.comp_pick_rows(self, ui, true).size()
 	_check(round_picks > 0 and story_rows == round_picks,
 			"Every row of the draft order says whose pick it is and where it came from (%d lines, %d rows)" % [story_rows, round_picks])
-	var rival_own := ui.find_children("OwnPick", "Control", true, false).filter(func(c): return _line_text(c).contains("'s own"))
+	var rival_own := DraftBoard.own_pick_rows(self, ui, true).filter(func(c): return _line_text(c).contains("'s own"))
 	_check(not rival_own.is_empty(), "A rival's own pick reads \"Club's own\" (%d rows)" % rival_own.size())
-	var squad_tab: Button = ui.find_child("Tab_squad", true, false)
+	var squad_tab: Button = DraftBoard.tab(self, "squad", ui, true)
 	if squad_tab == null:
-		squad_tab = ui.find_child("SideTab_squad", true, false)
+		squad_tab = DraftBoard.side_tab(self, "squad", ui, true)
 	if squad_tab != null:
 		await _press(squad_tab, "My list")
 		await _settle()
-	var stories := ui.find_children("MyPickStory_*", "Control", true, false)
+	var stories := DraftBoard.my_pick_stories(self, ui, true)
 	var told := stories.filter(func(c): return _line_text(c) == want_via)
-	_check(ui.find_child("MyPicks", true, false) != null and not told.is_empty()
+	_check(DraftBoard.my_picks(self, ui, true) != null and not told.is_empty()
 			and stories.any(func(c): return _line_text(c).begins_with("Your own, ")),
 			"Your picks list each one with how you got it (%d lines)" % stories.size())
 	if order_tab != null:
 		await _press(order_tab, "the draft order")
 		await _settle()
-	var tab_pool: Button = ui.find_child("Tab_pool", true, false)
+	var tab_pool: Button = DraftBoard.tab(self, "pool", ui, true)
 	if tab_pool != null:
 		await _press(tab_pool, "the pool tab")
 		await _settle()
 	var again: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(again)
 	await _settle()
-	_check(again.find_child("DraftMeeting", true, false) == null, "The panel meets once a draft, not every visit")
+	_check(DraftBoard.meeting(self, again, true) == null, "The panel meets once a draft, not every visit")
 	again.queue_free()
 	await _settle()
-	var cap: Label = ui.find_child("SalaryCap", true, false)
+	var cap: Label = DraftBoard.salary_cap(self, ui, true)
 	_check(cap != null and cap.text.contains("prospects left"), "Intake swaps the cap line for prospects left")
 
 	var board0 = draft.board("", "", "", "overall", true)
@@ -240,15 +275,15 @@ func _test_intake_by_taps() -> void:
 			break
 	var count_before: int = draft.count()
 	var hist_before: Array = draft.pick_history.duplicate(true)
-	var inspect: Button = ui.find_child("Inspect_" + str(prospect["id"]), true, false)
+	var inspect: Button = DraftBoard.inspect_button(self, str(prospect["id"]), ui, true)
 	if inspect == null:
 		ui.call("_open_player", str(prospect["id"]))
 	else:
 		await _press(inspect, "a prospect's row")
 	await _settle()
-	_check(ui.find_child("PlayerDetail", true, false) != null, "A prospect's details open")
+	_check(DraftBoard.detail(self, ui, true) != null, "A prospect's details open")
 	_check(draft.count() == count_before and draft.pick_history == hist_before, "Inspecting a prospect signs nobody")
-	var ovr: Control = ui.find_child("DetailOVR", true, false)
+	var ovr: Control = DraftBoard.detail_ovr(self, ui, true)
 	# Loaded here, not named: DraftScouting reaches GameDB, which does not exist yet
 	# when this script compiles (an autoload class named at compile time hangs the suite).
 	var scouting: GDScript = load("res://scripts/sim/DraftScouting.gd")
@@ -257,9 +292,9 @@ func _test_intake_by_taps() -> void:
 	_check(ovr != null and (ovr.get_child(0) as Label).text == scouting.range_text(Ovr.of(scout))
 			and (ovr.get_child(1) as Label).text == "Projected OVR",
 			"His projected OVR is shown as a scouting range")
-	_check(ui.find_child("DetailAllRatings", true, false) == null,
+	_check(DraftBoard.detail_all_ratings(self, ui, true) == null,
 			"A National Draft prospect cannot reveal the hidden exact attribute sheet")
-	var prod: Label = ui.find_child("DetailProduction", true, false)
+	var prod: Label = DraftBoard.detail_production(self, ui, true)
 	_check(prod != null and prod.text.contains("%.1f disposals" % float(prospect["u18_di"])),
 			"His U18 / state-league production is shown (%s)" % (prod.text if prod else "-"))
 	var found_ped := false
@@ -267,9 +302,9 @@ func _test_intake_by_taps() -> void:
 		if str(l.text).begins_with("Ranked #%d" % int(prospect["draft_rank"])):
 			found_ped = true
 	_check(found_ped, "His draft ranking and pathway are shown")
-	var type_l: Label = ui.find_child("DetailType", true, false)
+	var type_l: Label = DraftBoard.detail_type(self, ui, true)
 	_check(type_l != null and type_l.text != "", "A prospect has a football identity (%s)" % (type_l.text if type_l else "-"))
-	var act: Button = ui.find_child("DetailDraft", true, false)
+	var act: Button = DraftBoard.detail_draft_button(self, ui, true)
 	_check(act != null and act.text.begins_with("Sign "), "The intake action reads Sign")
 	if draft.is_user_turn():
 		_check(not act.disabled, "Sign is live on your turn")
@@ -278,7 +313,7 @@ func _test_intake_by_taps() -> void:
 		_check(draft.count() == count_before + 1 and draft.has(str(prospect["id"])),
 				"Sign from the details signs that prospect")
 	else:
-		var why: Label = ui.find_child("DetailBlocked", true, false)
+		var why: Label = DraftBoard.detail_blocked(self, ui, true)
 		_check(act.disabled and why != null and why.text.begins_with("Not your pick"),
 				"Off your turn, Sign is off and says why")
 		ui.call("_close_player")
@@ -305,7 +340,7 @@ func _test_intake_by_taps() -> void:
 
 	ui.call("_clear_filters")
 	await _settle()
-	var finish: Button = ui.find_child("StartSeason", true, false)
+	var finish: Button = DraftBoard.start_season_button(self, ui, true)
 	_check(finish.text == "Finish draft", "The action button is 'Finish draft' in intake mode")
 	_check(not finish.disabled or draft.is_user_turn(),
 			"Finish unlocks when the board is closed or it is your turn")
@@ -357,9 +392,9 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var meeting: Control = ui.find_child("DraftMeeting", true, false)
+	var meeting: Control = DraftBoard.meeting(self, ui, true)
 	if meeting != null:
-		var skip: Button = ui.find_child("MeetingDone", true, false)
+		var skip: Button = DraftBoard.meeting_done_button(self, ui, true)
 		if skip != null:
 			await _press(skip, "the recruiting panel")
 	# Get to the coach's own turn.
@@ -369,8 +404,8 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 		draft.auto_until_user_turn()
 	ui.call("_refresh")
 	await _settle()
-	var pick_me: Button = ui.find_child("PickForMe", true, false)
-	var pass_b: Button = ui.find_child("PassPick", true, false)
+	var pick_me: Button = DraftBoard.pick_for_me_button(self, ui, true)
+	var pass_b: Button = DraftBoard.pass_button(self, ui, true)
 	_check(pick_me != null and pass_b != null, "Both buttons are on the draft screen (%s)" % tag)
 	if pick_me == null or pass_b == null:
 		ui.queue_free()
@@ -426,7 +461,7 @@ func _test_trade_picks_sheet(size: Vector2i) -> void:
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var skip: Button = ui.find_child("MeetingDone", true, false)
+	var skip: Button = DraftBoard.meeting_done_button(self, ui, true)
 	if skip != null:
 		await _press(skip, "the recruiting panel (%s)" % tag)
 	var guard := 0
@@ -435,7 +470,7 @@ func _test_trade_picks_sheet(size: Vector2i) -> void:
 		draft.auto_until_user_turn()
 	ui.call("_refresh")
 	await _settle()
-	var trade: Button = ui.find_child("TradePicks", true, false)
+	var trade: Button = DraftBoard.trade_picks_button(self, ui, true)
 	_check(trade != null and not trade.disabled and trade.text.begins_with("Trade picks"),
 			"Trade picks sits with Pick for me and Pass (%s: %s)" % [tag, trade.text if trade else "-"])
 	if trade == null:
@@ -446,11 +481,11 @@ func _test_trade_picks_sheet(size: Vector2i) -> void:
 			"The button is on screen and thumb-sized (%s)" % tag)
 	await _press(trade, "Trade picks (%s)" % tag)
 	await _settle()
-	var sheet: Control = ui.find_child("TradeSheet", true, false)
-	var with_l: Label = ui.find_child("TradingWith", true, false)
+	var sheet: Control = DraftBoard.trade_sheet(self, ui, true)
+	var with_l: Label = DraftBoard.trading_with(self, ui, true)
 	_check(sheet != null and with_l != null and with_l.text.begins_with("Trading with "),
 			"The sheet opens on a club (%s: %s)" % [tag, with_l.text if with_l else "-"])
-	var rule: Label = ui.find_child("TradeSheetRule", true, false)
+	var rule: Label = DraftBoard.trade_sheet_rule(self, ui, true)
 	_check(rule != null and rule.text.begins_with("Only picks change hands tonight"),
 			"The sheet says only picks trade tonight (%s)" % tag)
 	if sheet == null:
@@ -458,19 +493,19 @@ func _test_trade_picks_sheet(size: Vector2i) -> void:
 		return
 	# Their first pick, then yours, by taps; the club answers in words.
 	var their_btn: Button = null
-	for b in ui.find_children("Their_pick_*", "Button", true, false):
+	for b in DraftBoard.their_pick_buttons(self, ui, true):
 		their_btn = b
 		break
 	_check(their_btn != null, "Their picks are listed to add (%s)" % tag)
 	if their_btn != null:
 		await _press(their_btn, "one of their picks (%s)" % tag)
 		await _settle()
-	var mine_tab: Button = ui.find_child("TradeSide_mine", true, false)
+	var mine_tab: Button = Offseason.trade_side(self, "mine", ui, true)
 	if mine_tab != null:
 		await _press(mine_tab, "Your picks (%s)" % tag)
 		await _settle()
 	var my_btn: Button = null
-	for b in ui.find_children("Mine_pick_*", "Button", true, false):
+	for b in DraftBoard.mine_pick_buttons(self, ui, true):
 		my_btn = b
 		break
 	_check(my_btn != null and my_btn.text.begins_with("Pick %d tonight" % (draft.pick_index + 1)),
@@ -478,25 +513,25 @@ func _test_trade_picks_sheet(size: Vector2i) -> void:
 	if my_btn != null:
 		await _press(my_btn, "your pick (%s)" % tag)
 		await _settle()
-	var verdict: Label = ui.find_child("TradeVerdict", true, false)
+	var verdict: Label = Offseason.trade_verdict(self, ui, true)
 	_check(verdict != null and verdict.text != "Put a pick on each side." and verdict.text != "",
 			"The club answers in words (%s: %s)" % [tag, verdict.text if verdict else "-"])
 	var digits := verdict != null and RegEx.create_from_string("\\d").search(verdict.text) != null
 	_check(not digits, "The answer carries no value (%s)" % tag)
-	var give := ui.find_children("GiveRow_*", "Control", true, false)
-	var take := ui.find_children("GetRow_*", "Control", true, false)
+	var give := Offseason.give_rows(self, ui, true)
+	var take := Offseason.get_rows(self, ui, true)
 	_check(give.size() == 1 and take.size() == 1, "A pick on each side (%s: %d/%d)" % [tag, give.size(), take.size()])
-	var close: Button = ui.find_child("TradeSheetClose", true, false)
+	var close: Button = DraftBoard.trade_sheet_close_button(self, ui, true)
 	_check(close != null and viewport.grow(1).encloses(close.get_global_rect()), "Back to the draft is on screen (%s)" % tag)
 	if close != null:
 		await _press(close, "Back to the draft (%s)" % tag)
 		await _settle()
-	_check(ui.find_child("TradeSheet", true, false) == null and draft.is_user_turn(),
+	_check(DraftBoard.trade_sheet(self, ui, true) == null and draft.is_user_turn(),
 			"The sheet closes and you are still on the clock (%s)" % tag)
 	# Android Back closes the sheet too, and stays on the draft.
 	await _press(trade, "Trade picks again (%s)" % tag)
 	await _settle()
-	var reopened_sheet: Control = ui.find_child("TradeSheet", true, false)
+	var reopened_sheet: Control = DraftBoard.trade_sheet(self, ui, true)
 	var reopened: bool = reopened_sheet != null
 	# After an accepted offer, a pick that changed hands leaves the package.
 	if reopened:
@@ -515,7 +550,7 @@ func _test_trade_picks_sheet(size: Vector2i) -> void:
 					"Only picks each side still holds stay in its package (%s)" % tag)
 	var handled: bool = ui.call("handle_back")
 	await _settle()
-	_check(reopened and handled and ui.find_child("TradeSheet", true, false) == null and draft.is_user_turn(),
+	_check(reopened and handled and DraftBoard.trade_sheet(self, ui, true) == null and draft.is_user_turn(),
 			"Back closes the trade sheet and keeps you on the clock (%s)" % tag)
 	ui.queue_free()
 	await _settle()
@@ -532,14 +567,14 @@ func _test_pick_order_and_untouchable_ui() -> void:
 	var hub: Control = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	_check(hub.find_child("DraftPickLine", true, false) == null, "Early in the season the hub says nothing about the draft")
+	_check(Hub.draft_pick_line(self, hub, true) == null, "Early in the season the hub says nothing about the draft")
 	hub.queue_free()
 	await _settle()
 	s.round_index = s.fixture.size() - _state.PICK_LINE_ROUNDS
 	hub = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
 	await _settle()
-	var line: Control = hub.find_child("DraftPickLine", true, false)
+	var line: Control = Hub.draft_pick_line(self, hub, true)
 	_check(line != null and (line as Label).text == _state.pick_order_line()
 			and (line as Label).text.begins_with("Your first pick today: No. "),
 			"In the last rounds the hub says where your first pick would fall: %s" % ((line as Label).text if line else "-"))
@@ -551,7 +586,7 @@ func _test_pick_order_and_untouchable_ui() -> void:
 		hub = load("res://scenes/HubScene.tscn").instantiate()
 		root.add_child(hub)
 		await _settle()
-		line = hub.find_child("DraftPickLine", true, false)
+		line = Hub.draft_pick_line(self, hub, true)
 		_check(line is Label and (line as Label).get_line_count() == 1,
 				"The hub's pick line is one line at %d wide: %s" % [width,
 				"%d lines" % (line as Label).get_line_count() if line is Label else "-"])
@@ -573,31 +608,31 @@ func _test_pick_order_and_untouchable_ui() -> void:
 	if full != null:
 		await _press(full, "Full list")
 		await _settle()
-	var row: Button = ls.find_child("Row_" + id, true, false)
-	_check(row != null and ls.find_child("RowUntouchable", true, false) == null, "No one is marked to begin with")
+	var row: Button = List.row(self, id, ls, true)
+	_check(row != null and List.row_part(self, "RowUntouchable", ls, true) == null, "No one is marked to begin with")
 	if row == null:
 		ls.queue_free()
 		return
 	await _press(row, "a player's row")
 	await _settle()
-	var mark: Button = ls.find_child("Untouchable", true, false)
+	var mark: Button = List.sheet_action(self, "Untouchable", ls, true)
 	_check(mark != null and mark.text == "Mark untouchable", "His profile offers Mark untouchable")
-	var what: Control = ls.find_child("Detail_Untouchable", true, false)
+	var what: Control = Sheets.detail(self, "Untouchable", ls, true)
 	_check(what != null and _ink(what) == _text_ink() and what.get_parent() == mark.get_parent(),
 			"What the mark does is a fact in full ink, in the block with the button, not under Ratings")
 	if mark != null:
 		await _press(mark, "Mark untouchable")
 		await _settle()
 	_check(_state.is_untouchable(id), "A tap marks him untouchable")
-	var on_row: Control = ls.find_child("Row_" + id, true, false)
-	_check(on_row != null and on_row.find_child("RowUntouchable", true, false) != null,
+	var on_row: Control = List.row(self, id, ls, true)
+	_check(on_row != null and List.row_part(self, "RowUntouchable", on_row, true) != null,
 			"His row on My list carries the mark")
-	var off: Button = ls.find_child("Untouchable", true, false)
+	var off: Button = List.sheet_action(self, "Untouchable", ls, true)
 	_check(off != null and off.text == "Remove untouchable mark", "The profile now offers to remove the mark")
 	if off != null:
 		await _press(off, "Remove untouchable mark")
 		await _settle()
-	_check(not _state.is_untouchable(id) and ls.find_child("RowUntouchable", true, false) == null,
+	_check(not _state.is_untouchable(id) and List.row_part(self, "RowUntouchable", ls, true) == null,
 			"A second tap takes the mark off, and the row loses it")
 	ls.queue_free()
 	await _settle()
@@ -675,38 +710,38 @@ func _test_full_list_before_and_during_draft() -> void:
 			return
 		await _press(go, "the National Draft button")
 		await _settle()
-		var sheet: Control = hub.find_child("DraftSpots", true, false)
+		var sheet: Control = Sheets.draft_spots(self, hub, true)
 		var vp := Rect2(Vector2.ZERO, Vector2(root.size))
 		var tap: Button = null
 		if round_trip != "start":
 			_check(sheet != null, "The draft button first opens the list gate")
 			_check(_state.draft == null or not _state.draft.intake_mode, "The draft has not started yet")
-			var gate: Label = hub.find_child("DraftRoomGate", true, false)
+			var gate: Label = Sheets.draft_room_gate(self, hub, true)
 			_check(gate != null and gate.text == want_gate, "The gate says the rule: %s" % (gate.text if gate else "-"))
-			_check(hub.find_child("DraftSpotsStart", true, false) == null, "The gate has no start button")
-			_check(hub.find_child("EventSheet", true, false) == null, "The gate is the only sheet open")
+			_check(Sheets.draft_spots_start(self, hub, true) == null, "The gate has no start button")
+			_check(Hub.event_sheet(self, hub, true) == null, "The gate is the only sheet open")
 			for bn in ["DraftRoomDelist", "DraftRoomTrade"]:
 				var b: Button = hub.find_child(bn, true, false)
 				_check(b != null and vp.grow(1).encloses(b.get_global_rect()) and b.size.y >= 44,
 						"%s is on screen and thumb-sized" % bn)
-			tap = hub.find_child("DraftRoomDelist" if round_trip == "delist" else "DraftRoomTrade", true, false)
+			tap = Sheets.draft_room_delist(self, hub, true) if round_trip == "delist" else Sheets.draft_room_trade(self, hub, true)
 		elif sheet != null:
 			# The rule is met; any picks over the open spots still pass, said first.
-			_check(hub.find_child("DraftRoomGate", true, false) == null, "The gate is gone once the rule is met")
-			var passing: Label = hub.find_child("DraftSpotsPassing", true, false)
+			_check(Sheets.draft_room_gate(self, hub, true) == null, "The gate is gone once the rule is met")
+			var passing: Label = Sheets.draft_spots_passing(self, hub, true)
 			var left: Dictionary = _state.draft_list_spots()
 			var want := "%s %s will pass." % ["Pick" if (left["passing"] as Array).size() == 1 else "Picks",
 					load("res://scripts/sim/Draft.gd").picks_words(left["passing"])]
 			_check(passing != null and passing.text == want,
 					"The sheet names the picks that will pass: %s" % (passing.text if passing else "-"))
-			var rule: Label = hub.find_child("DraftSpotsRule", true, false)
+			var rule: Label = Sheets.draft_spots_rule(self, hub, true)
 			_check(rule != null and rule.text.contains("delisted before the draft starts"), "The sheet states the rule")
 			var said := ""
 			for l in sheet.find_children("*", "Label", true, false):
 				said += (l as Label).text.to_lower() + " "
 			for w in ["you should", "recommend", "best"]:
 				_check(not said.contains(w), "The sheet never tells the coach what to do (%s)" % w)
-			tap = hub.find_child("DraftSpotsStart", true, false)
+			tap = Sheets.draft_spots_start(self, hub, true)
 			_check(tap != null and vp.grow(1).encloses(tap.get_global_rect()) and tap.size.y >= 44,
 					"Start the draft is on screen and thumb-sized")
 		if tap != null:
@@ -721,7 +756,7 @@ func _test_full_list_before_and_during_draft() -> void:
 			_check(cur != null and str(cur.get("_tab")) == want_tab, "%s opens on the %s tab" % [round_trip, want_tab])
 			if round_trip == "delist" and cur != null:
 				# He lands on the players he can delist: a Release button is on screen.
-				var rel: Button = cur.find_child("Release", true, false)
+				var rel: Button = Offseason.release_button(self, "", cur, true)
 				_check(rel != null and Rect2(Vector2.ZERO, Vector2(root.size)).encloses(rel.get_global_rect()),
 						"Delist lands with a Release button on screen (%s)" % (str(rel.get_global_rect()) if rel else "none"))
 			_check(_state.offseason_open(), "Players can still be delisted: the off-season is open")
@@ -749,11 +784,11 @@ func _test_full_list_before_and_during_draft() -> void:
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var done: Button = ui.find_child("MeetingDone", true, false)
+	var done: Button = DraftBoard.meeting_done_button(self, ui, true)
 	if done != null:
 		await _press(done, "Done in the recruiting meeting")
 		await _settle()
-	var said_pass: Label = ui.find_child("YourPicksPassed", true, false)
+	var said_pass: Label = DraftBoard.your_picks_passed(self, ui, true)
 	_check(said_pass != null and said_pass.is_visible_in_tree() and said_pass.text == draft.user_passed_line()
 			or (said_pass != null and draft.is_finished() and said_pass.text != ""),
 			"The draft screen says the pass when it happens: %s" % (said_pass.text if said_pass else "-"))
@@ -944,7 +979,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var skip: Button = ui.find_child("MeetingDone", true, false)
+	var skip: Button = DraftBoard.meeting_done_button(self, ui, true)
 	if skip != null:
 		await _press(skip, "the recruiting panel (%s)" % tag)
 	var guard := 0
@@ -953,29 +988,29 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		draft.auto_until_user_turn()
 	ui.call("_refresh")
 	await _settle()
-	_check(ui.find_child("DraftNightStage", true, false) == null, "No stage before your pick (%s)" % tag)
-	var status: Label = ui.find_child("DraftStatus", true, false)
-	var yours: Label = ui.find_child("YourNextPick", true, false)
+	_check(DraftBoard.night_stage(self, ui, true) == null, "No stage before your pick (%s)" % tag)
+	var status: Label = DraftBoard.status(self, ui, true)
+	var yours: Label = DraftBoard.your_next_pick(self, ui, true)
 	var mine_no: int = draft.pick_index + 1
 	_check(status != null and status.text == "Pick %d: Fremantle" % mine_no,
 			"The board has Fremantle on the clock in words (%s: %s)" % [tag, status.text if status else "-"])
 	_check(yours != null and yours.is_visible_in_tree() and yours.text == "You're on the clock",
 			"The board shows your pick (%s: %s)" % [tag, yours.text if yours else "-"])
 	# A rivals' trade struck on the night takes a row of the strip like a pick.
-	var recent: Array = ui.find_children("RecentPick_*", "Control", true, false) \
-			+ ui.find_children("RecentTrade_*", "Control", true, false)
+	var recent: Array = DraftBoard.recent_pick_rows(self, ui, true) \
+			+ DraftBoard.recent_trade_rows(self, ui, true)
 	var events: int = draft.pick_history.size()
 	for t in draft.night_trades:
 		if int(t["at"]) <= draft.pick_index + 1:
 			events += 1
 	var pc := bool(ui.get("_pc"))
-	var strip: Control = ui.find_child("RecentPicks", true, false)
+	var strip: Control = DraftBoard.recent_picks(self, ui, true)
 	if pc:
 		# PC (row 171, board A): the pick log beside the pool lists the picks; no
 		# strip under the board.
 		var log_box: Control = ui.get("_history_box")
 		_check(recent.is_empty() and strip == null and log_box != null and log_box.is_visible_in_tree()
-				and not log_box.find_children("HistoryPick_*", "", true, false).is_empty(),
+				and not DraftBoard.history_picks(self, log_box, true).is_empty(),
 				"PC: the pick log beside the pool lists the picks, with no strip (%s: %d)" % [tag, recent.size()])
 	else:
 		var rows_want := mini(3 if size.y >= 780 or size.x >= 760 else 2, events)
@@ -986,9 +1021,9 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		# PC: the pick log beside the board already lists the picks; the strip shows
 		# only when the log is not on screen.
 		_check(strip != null and not strip.is_visible_in_tree(), "PC: no last-picks strip beside the pick log (%s)" % tag)
-		await _press(ui.find_child("SideTab_squad", true, false), "My list beside the pool (%s)" % tag)
+		await _press(DraftBoard.side_tab(self, "squad", ui, true), "My list beside the pool (%s)" % tag)
 		_check(strip.is_visible_in_tree(), "PC: the strip shows when the pick log is not on screen (%s)" % tag)
-		await _press(ui.find_child("SideTab_picks", true, false), "the pick log tab (%s)" % tag)
+		await _press(DraftBoard.side_tab(self, "picks", ui, true), "the pick log tab (%s)" % tag)
 	else:
 		_check(strip != null and strip.is_visible_in_tree(), "Phone: the last picks show on the board (%s)" % tag)
 	# The pick numbers read one way on this screen: "42", never "#42".
@@ -998,12 +1033,12 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			hash_text = (l as Label).text
 	_check(hash_text == "", "Picks are written as numbers, never with # (%s: %s)" % [tag, hash_text])
 	var pool_info_want: int = draft.remaining_pool()
-	var board: Control = ui.find_child("LiveBoard", true, false)
+	var board: Control = DraftBoard.live_board(self, ui, true)
 	var viewport := Rect2(Vector2.ZERO, Vector2(size))
 	_check(board != null and viewport.grow(1).encloses(board.get_global_rect()), "The board is whole on screen (%s)" % tag)
 	if not size.x >= 760:
 		# Phone: the pool is the tab under the board.
-		var pool_tab: Button = ui.find_child("Tab_pool", true, false)
+		var pool_tab: Button = DraftBoard.tab(self, "pool", ui, true)
 		if pool_tab != null:
 			await _press(pool_tab, "the pool tab (%s)" % tag)
 	# Your pick, with a finger on the pool's button.
@@ -1016,7 +1051,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		# PC: the pick button is on his card; put him there.
 		ui.call("_pc_pick_row", str(target.get("id", "")))
 		await _settle()
-	var pick_btn: Button = ui.find_child("Pick_" + str(target.get("id", "")), true, false)
+	var pick_btn: Button = DraftBoard.pick_button(self, str(target.get("id", "")), ui, true)
 	_check(pick_btn != null, "A pick button for a prospect (%s)" % tag)
 	if pick_btn == null:
 		feel.test_motion = false
@@ -1026,7 +1061,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	var at: int = draft.pick_history.size()
 	await _press(pick_btn, "a prospect's pick button (%s)" % tag)
 	await _settle()
-	var stage: Control = ui.find_child("DraftNightStage", true, false)
+	var stage: Control = DraftBoard.night_stage(self, ui, true)
 	_check(stage != null and str(draft.pick_history[at]["player_id"]) == str(target["id"]),
 			"Your pick goes on the stage (%s)" % tag)
 	if stage == null:
@@ -1036,10 +1071,10 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		return
 	var want: String = dn.announcement(mine_no, "FRE", target)
 	_check(str(stage.get_meta("announcement", "")) == want, "The stage reads the pick: %s" % want)
-	var name_l: Label = stage.find_child("BeatName", true, false)
-	var from_l: Label = stage.find_child("BeatFrom", true, false)
-	var pick_l: Label = stage.find_child("BeatPick", true, false)
-	var rec_l: Label = stage.find_child("BeatRecruiter", true, false)
+	var name_l: Label = DraftBoard.beat(self, "Name", stage, true)
+	var from_l: Label = DraftBoard.beat(self, "From", stage, true)
+	var pick_l: Label = DraftBoard.beat(self, "Pick", stage, true)
+	var rec_l: Label = DraftBoard.beat(self, "Recruiter", stage, true)
 	_check(pick_l != null and pick_l.text == "Pick %d: Fremantle" % mine_no and name_l != null
 			and name_l.text == _db.player_display_name(target) and from_l != null
 			and from_l.text == "%s, %s" % [dn.from_words(target), dn.position_words(target)],
@@ -1048,13 +1083,13 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	_check(rec_l != null and rec_l.text.begins_with("Recruiting note: ") and not rec_l.text.contains("“") and rec_l.text.contains(dn.recruiter_line(target, "FRE"))
 			and _night_forbidden(rec_l.text) == "",
 			"Then the recruiter's one line, with no grade in it (%s: %s)" % [tag, rec_l.text if rec_l else "-"])
-	var vignette: Control = stage.find_child("DraftNightVignette", true, false)
+	var vignette: Control = DraftBoard.night_vignette(self, stage, true)
 	_check(vignette != null and vignette.get_script() == load("res://scripts/ui/match/AwardWinnerVignette.gd")
 			and vignette.get("club") == "FRE" and vignette.get("medal") == false,
 			"He is on the award stage in Fremantle's guernsey, with no medal (%s)" % tag)
 	# Where the stage sits: PC beside the pick log; phone under the board.
 	var sr := stage.get_global_rect()
-	var activity: Control = ui.find_child("DraftActivity", true, false)
+	var activity: Control = DraftBoard.activity(self, ui, true)
 	if size.x >= 760:
 		_check(activity != null and not sr.intersects(activity.get_global_rect().grow(-1)) and sr.end.y <= size.y + 1,
 				"PC: the stage and the pick log share the width (%s)" % tag)
@@ -1064,14 +1099,14 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	_check(board != null and board.is_visible_in_tree(), "The board stays in view during the beat (%s)" % tag)
 	_check(ui.call("replaying") and status.text == "Pick %d: Fremantle" % mine_no and not yours.is_visible_in_tree(),
 			"While the stage reads your pick the board stays on it and holds the rivals' picks back (%s: %s)" % [tag, status.text])
-	var strip_now: Control = ui.find_child("RecentPicks", true, false)
+	var strip_now: Control = DraftBoard.recent_picks(self, ui, true)
 	_check((pc and strip_now == null) or (strip_now != null and not strip_now.is_visible_in_tree()),
 			"The last-picks strip steps aside while the stage reads your pick (%s)" % tag)
-	var cap_l: Label = ui.find_child("SalaryCap", true, false)
+	var cap_l: Label = DraftBoard.salary_cap(self, ui, true)
 	_check(cap_l != null and cap_l.text == "%d prospects left" % pool_info_want,
 			"The board's count stays at your pick during the beat (%s: %s, want %d)" % [tag, cap_l.text if cap_l else "-", pool_info_want])
-	var pick_me_b: Button = ui.find_child("PickForMe", true, false)
-	var pass_b: Button = ui.find_child("PassPick", true, false)
+	var pick_me_b: Button = DraftBoard.pick_for_me_button(self, ui, true)
+	var pass_b: Button = DraftBoard.pass_button(self, ui, true)
 	_check(pick_me_b != null and pick_me_b.disabled and (pass_b == null or pass_b.disabled),
 			"Pick for me and Pass wait while the stage plays (%s)" % tag)
 	var signed_before: int = draft.count()
@@ -1080,7 +1115,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		await Tap.tap(pick_me_b)
 		await _settle()
 	_check(draft.count() == signed_before and draft.pick_history.size() == hist_before
-			and ui.find_child("DraftNightStage", true, false) != null,
+			and DraftBoard.night_stage(self, ui, true) != null,
 			"A tap on Pick for me during the stage picks no one (%s)" % tag)
 	var kit_n = load("res://scripts/ui/UiKit.gd")
 	var board_ink: Color = kit_n.club_name_colour(kit_n.club_ink("FRE"))
@@ -1089,7 +1124,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	# A tap skips the beat; the board then replays the rival picks.
 	var why: String = await Tap.tap(stage as Button)
 	await _settle()
-	_check(why == "" and ui.find_child("DraftNightStage", true, false) == null, "A tap ends the beat (%s: %s)" % [tag, why])
+	_check(why == "" and DraftBoard.night_stage(self, ui, true) == null, "A tap ends the beat (%s: %s)" % [tag, why])
 	# The stage fades out first; then the board moves on.
 	await create_timer(float(ui.get_script().get_script_constant_map()["BEAT_FADE"]) + 0.06).timeout
 	var rivals: int = draft.pick_history.size() - at - 1
@@ -1100,14 +1135,14 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		var next_mine: int = draft.pick_index + 1
 		_check(yours.text == dn.your_pick_line(next_mine, int(first_rival["pick"])),
 				"And says how far away your next pick is (%s: %s)" % [tag, yours.text])
-		_check(ui.find_child("DraftNightStage", true, false) == null, "A rival's pick gets no stage (%s)" % tag)
-		var cap_r: Label = ui.find_child("SalaryCap", true, false)
+		_check(DraftBoard.night_stage(self, ui, true) == null, "A rival's pick gets no stage (%s)" % tag)
+		var cap_r: Label = DraftBoard.salary_cap(self, ui, true)
 		_check(cap_r != null and cap_r.text == "%d prospects left" % (draft.remaining_pool() + draft.pick_history.size() - (at + 1)),
 				"The prospects-left count holds back with the board (%s: %s)" % [tag, cap_r.text if cap_r else "-"])
 		var info_r: Label = ui.get("_board_info")
 		_check(info_r != null and info_r.text != "" and not info_r.text.left(1).is_valid_int(),
 				"The pool's line does not repeat the count the board gives (%s: %s)" % [tag, info_r.text if info_r else "-"])
-		var picks_tab: Button = ui.find_child("SideTab_picks" if size.x >= 760 else "Tab_picks", true, false)
+		var picks_tab: Button = DraftBoard.side_tab(self, "picks", ui, true) if size.x >= 760 else DraftBoard.tab(self, "picks", ui, true)
 		# The tab counts every pick called, passes included (director,
 		# 2026-11-25: "Show passes as rows"): those before the next pick to show.
 		var next_shown: int = int(draft.pick_history[at + 1]["pick"]) if at + 1 < draft.pick_history.size() else draft.pick_index + 1
@@ -1118,7 +1153,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		_check(picks_tab != null and picks_tab.text == "Picks (%d)" % (at + 1 + passes_shown),
 				"The pick log holds back the picks the board has not shown (%s: %s)" % [tag, picks_tab.text if picks_tab else "-"])
 		await create_timer(0.75).timeout
-		_check(ui.find_child("DraftNightStage", true, false) == null and status.text != "Pick %d: %s" % [int(first_rival["pick"]), _db.club_name(str(first_rival["club"]))],
+		_check(DraftBoard.night_stage(self, ui, true) == null and status.text != "Pick %d: %s" % [int(first_rival["pick"]), _db.club_name(str(first_rival["club"]))],
 				"The rival picks fill in one by one, with no stage (%s: %s)" % [tag, status.text])
 		# A tap on the board finishes the replay at once.
 		await Tap.tap(board)
@@ -1126,25 +1161,25 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		_check(not ui.call("replaying") and status.text == "Pick %d: Fremantle" % next_mine
 				and yours.text == "You're on the clock",
 				"A tap on the board finishes the replay: you are on the clock again (%s: %s)" % [tag, status.text])
-		picks_tab = ui.find_child("SideTab_picks" if size.x >= 760 else "Tab_picks", true, false)
+		picks_tab = DraftBoard.side_tab(self, "picks", ui, true) if size.x >= 760 else DraftBoard.tab(self, "picks", ui, true)
 		_check(picks_tab != null and picks_tab.text == "Picks (%d)" % (draft.pick_history.size() + draft.passed_picks.size()),
 				"Then the pick log has every pick (%s: %s)" % [tag, picks_tab.text if picks_tab else "-"])
 	# Back cuts the show to the end, beat and replay alike.
 	if draft.is_user_turn():
-		var pick_me: Button = ui.find_child("PickForMe", true, false)
+		var pick_me: Button = DraftBoard.pick_for_me_button(self, ui, true)
 		await _press(pick_me, "Pick for me (%s)" % tag)
 		await _settle()
-		_check(ui.find_child("DraftNightStage", true, false) != null, "Pick for me goes on the stage too (%s)" % tag)
+		_check(DraftBoard.night_stage(self, ui, true) != null, "Pick for me goes on the stage too (%s)" % tag)
 		_check(bool(ui.call("handle_back")) and not ui.call("replaying"), "Back skips the beat and the replay (%s)" % tag)
 		await _settle()
-		_check(ui.find_child("DraftNightStage", true, false) == null and status.text.ends_with(": Fremantle"),
+		_check(DraftBoard.night_stage(self, ui, true) == null and status.text.ends_with(": Fremantle"),
 				"After Back the board is at the end: you on the clock (%s: %s)" % [tag, status.text])
 	# Back in the middle of the replay finishes it at once.
 	if draft.is_user_turn():
 		var mark: int = draft.pick_history.size()
-		await _press(ui.find_child("PickForMe", true, false), "Pick for me, to replay (%s)" % tag)
+		await _press(DraftBoard.pick_for_me_button(self, ui, true), "Pick for me, to replay (%s)" % tag)
 		await _settle()
-		var beat: Button = ui.find_child("DraftNightStage", true, false)
+		var beat: Button = DraftBoard.night_stage(self, ui, true)
 		if beat != null:
 			await Tap.tap(beat)
 		await _settle()
@@ -1156,24 +1191,24 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 					"Back mid-replay finishes it: the board at the end (%s: %s)" % [tag, status.text])
 	# The beat ends on its own; and leaving mid-replay never leaves it half-shown.
 	if draft.is_user_turn():
-		await _press(ui.find_child("PickForMe", true, false), "Pick for me again (%s)" % tag)
+		await _press(DraftBoard.pick_for_me_button(self, ui, true), "Pick for me again (%s)" % tag)
 		await _settle()
 		await create_timer(float(ui.get_script().get_script_constant_map()["BEAT_TIME"]) + 0.3).timeout
-		_check(ui.find_child("DraftNightStage", true, false) == null, "The beat ends by itself after about two seconds (%s)" % tag)
+		_check(DraftBoard.night_stage(self, ui, true) == null, "The beat ends by itself after about two seconds (%s)" % tag)
 		ui.queue_free()
 		await _settle()
 		ui = load("res://scenes/DraftScene.tscn").instantiate()
 		root.add_child(ui)
 		await _settle()
-		status = ui.find_child("DraftStatus", true, false)
+		status = DraftBoard.status(self, ui, true)
 		var want_clock: String = "Draft complete" if draft.is_finished() else dn.clock_line(draft.pick_index + 1, draft.current_club())
 		_check(not ui.call("replaying") and status != null and status.text == want_clock,
 				"Back on the screen, the board is whole, not half-replayed (%s: %s)" % [tag, status.text if status else "-"])
 	# A pass gets no stage.
 	if draft.is_user_turn() and draft.pass_block_reason() == "":
-		await _press(ui.find_child("PassPick", true, false), "Pass (%s)" % tag)
+		await _press(DraftBoard.pass_button(self, ui, true), "Pass (%s)" % tag)
 		await _settle()
-		_check(ui.find_child("DraftNightStage", true, false) == null, "A pass goes on no stage (%s)" % tag)
+		_check(DraftBoard.night_stage(self, ui, true) == null, "A pass goes on no stage (%s)" % tag)
 	ui.queue_free()
 	await _settle()
 	# No new save key: the career saves the same fields after the night.
@@ -1199,7 +1234,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	ui = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var done_b: Button = ui.find_child("MeetingDone", true, false)
+	var done_b: Button = DraftBoard.meeting_done_button(self, ui, true)
 	if done_b != null:
 		done_b.emit_signal("pressed")
 	guard = 0
@@ -1210,7 +1245,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	await _settle()
 	ui.call("_on_pick_for_me")
 	await _settle()
-	_check(ui.find_child("DraftNightStage", true, false) == null and not ui.call("replaying"),
+	_check(DraftBoard.night_stage(self, ui, true) == null and not ui.call("replaying"),
 			"Without motion the pick lands with no stage and no replay (%s)" % tag)
 	ui.queue_free()
 	await _settle()

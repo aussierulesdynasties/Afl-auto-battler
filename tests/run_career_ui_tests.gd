@@ -7,6 +7,24 @@ const Ovr := preload("res://tests/ovr.gd")
 ## compiles before the autoloads exist.
 
 const Tap := preload("res://tests/tap.gd")
+const ClubPick := preload("res://tests/screens/club_pick.gd")
+const Coaching := preload("res://tests/screens/coaching.gd")
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
+const Forge := preload("res://tests/screens/forge.gd")
+const Hub := preload("res://tests/screens/hub.gd")
+const Interview := preload("res://tests/screens/interview.gd")
+const ListScreen := preload("res://tests/screens/list.gd")
+const MainMenu := preload("res://tests/screens/main_menu.gd")
+const Match := preload("res://tests/screens/match.gd")
+const NewCareer := preload("res://tests/screens/new_career.gd")
+const Offseason := preload("res://tests/screens/offseason.gd")
+const Press := preload("res://tests/screens/press.gd")
+const SeasonReview := preload("res://tests/screens/season_review.gd")
+const Selection := preload("res://tests/screens/selection.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Staff := preload("res://tests/screens/staff.gd")
+const Stats := preload("res://tests/screens/stats.gd")
+const Training := preload("res://tests/screens/training.gd")
 
 var _state: Node
 var _router: Node
@@ -17,27 +35,44 @@ var _failures: Array[String] = []
 ## Every season in this suite starts from a fixed seed (C15), never the clock.
 const SUITE_SEED := 2027
 
-## The slower half runs as its own suite (tests/run_career_ui_2_tests.gd), so a
-## full CI run isn't held up by one 700 s shard (test suite audit, 26 Nov). Each
-## function here starts its own career; they run in this order after the setup.
-const PART_TWO := [
-	"_test_event_sheet_fits_every_card",
-	"_test_sacked_job_choice_taps",
-	"_test_season_review_keeps_the_save",
-	"_test_rival_letter_taps",
-	"_test_sim_asks_only_before_your_match",
-	"_test_skip_long_press",
-	"_test_skip_hold_wide",
-	"_test_skip_season",
-	"_test_skip_home_away",
-	"_test_skip_home_away_kids",
-	"_test_skip_orders",
-	"_test_list_tabs_kept",
-	"_test_remembered",
-	"_test_list_problem_and_ask_around",
-	"_test_ask_around_red_club_ink",
-	"_test_ask_price_tap",
-	"_test_names_fit",
+## Parts 2 to 7 run as suites of their own (tests/run_career_ui_2_tests.gd to _7),
+## so a full CI run isn't held up by one long shard (test suite audit, 26 Nov; split
+## again 3 Dec 2026 when career_ui took 406 s and career_ui_2 538 s). Each part is a
+## run of the old one-suite order, after the same setup, and starts on the seed its
+## first function met there (2027 is SUITE_SEED), so every function plays the careers
+## it always has. "size" is the window that first function met there when it was not
+## the 1280x720 default (part 3 came after _test_finals_card_taps left a phone's).
+## [name, args] calls a function at one size.
+const DELETE_SAVE := "(delete the saved career)"
+const LATER_PARTS := [
+	# 2: season awards, Back, finals cards, event cards, then new careers to the interview.
+	{"seed": 2027, "tests": ["_test_season_awards", "_test_back_arrow_taps", "_test_finals_card_taps",
+		"_test_finals_cards_stand_big", "_test_event_sheet", "_test_tribunal_verdict",
+		"_test_event_sheet_flows", DELETE_SAVE, "_test_new_career_keeps_the_save",
+		"_test_new_career_canberra_choice", "_test_new_career_forged_row_every_start",
+		"_test_forge_on_every_start", "_test_new_career_challenge_taps", "_test_canberra_keeps_your_start",
+		"_test_after_draft_taps", "_test_every_start_reaches_interview"]},
+	# 3: the year step, PC and phone layouts, contracts, restoring a save, topping up the list.
+	{"seed": 4403, "size": Vector2i(390, 844), "tests": ["_test_year_step_taps", "_test_year_step_new_clubs",
+		"_test_pc_hub_and_list_layout", ["_test_hub_ladder_fills_right", [Vector2i(2560, 1440)]],
+		["_test_hub_ladder_fills_right", [Vector2i(1920, 1080)]],
+		["_test_hub_ladder_fills_right", [Vector2i(1280, 720)]], "_test_list_shape_fits_phones",
+		["_test_list_words_fit", [Vector2i(390, 844)]], ["_test_list_words_fit", [Vector2i(1280, 720)]],
+		["_test_contracts_pc", [Vector2i(1280, 720)]], ["_test_contracts_pc", [Vector2i(960, 540)]],
+		["_test_contracts_pc", [Vector2i(390, 844)]], "_test_restore_earlier_save_tap",
+		"_test_top_up_sheet_taps"]},
+	# 4: every event card fits, the sacked coach's offers, the season review.
+	{"seed": 2027, "tests": ["_test_event_sheet_fits_every_card", "_test_sacked_job_choice_taps",
+		"_test_season_review_keeps_the_save"]},
+	# 5: the rival board's letter, the ask before a sim, holding skip, skipping a season.
+	{"seed": 4403, "tests": ["_test_rival_letter_taps", "_test_sim_asks_only_before_your_match",
+		"_test_skip_long_press", "_test_skip_hold_wide", "_test_skip_season"]},
+	# 6: skipping the home-and-away season, with and without the kids.
+	{"seed": 5511, "tests": ["_test_skip_home_away", "_test_skip_home_away_kids"]},
+	# 7: skip orders, the list tabs, remembered players, the list problem and asking around.
+	{"seed": 5512, "tests": ["_test_skip_orders", "_test_list_tabs_kept", "_test_remembered",
+		"_test_list_problem_and_ask_around", "_test_ask_around_red_club_ink", "_test_ask_price_tap",
+		"_test_names_fit"]},
 ]
 
 
@@ -1062,41 +1097,41 @@ func _test_event_sheet() -> void:
 	_state.week_events = [_state.story_card("members_open_training")]
 	_router.go("hub")
 	await _settle()
-	var sheet: Control = current_scene.find_child("EventSheet", true, false)
-	var later: Button = sheet.find_child("EventLater", true, false) if sheet != null else null
-	_check(sheet != null and later != null and sheet.find_child("SheetEvent", true, false) != null
+	var sheet: Control = Hub.event_sheet(self, null, true)
+	var later: Button = Hub.event_later(self, sheet, true) if sheet != null else null
+	_check(sheet != null and later != null and Hub.sheet_event(self, sheet, true) != null
 			and bool(_state.week_events[0].get("popped", false)),
 			"A new card opens over the hub on its own")
 	# One story at a time: its copy on the hub is out of sight behind the sheet
 	# (2026-11-25: it showed through the dim, 1.6 to 1).
-	var behind: Control = current_scene.find_child("WeekEvent", true, false)
+	var behind: Control = Sheets.event_card(self, 0, null, true)
 	_check(behind == null or not behind.is_visible_in_tree(),
 			"The hub doesn't show the same card behind its own sheet")
 	var later_tap: String = (await Tap.tap(later)) if later != null else "missing"
 	await _settle()
-	var waiting: Control = current_scene.find_child("WaitingEvents", true, false)
-	var week: Control = current_scene.find_child("ThisWeek", true, false)
-	_check(later_tap == "" and current_scene.find_child("EventSheet", true, false) == null
+	var waiting: Control = Hub.waiting_events(self, null, true)
+	var week: Control = Hub.this_week(self, null, true)
+	_check(later_tap == "" and Hub.event_sheet(self, null, true) == null
 			and not bool(_state.week_events[0].get("resolved", false)),
 			"A real tap on Later closes the card unanswered (%s)" % later_tap)
-	_check(waiting != null and waiting.get_index() == 0 and waiting.find_child("WeekEvent", true, false) != null
-			and week != null and week.find_child("WeekEvent", true, false) == null
+	_check(waiting != null and waiting.get_index() == 0 and Sheets.event_card(self, 0, waiting, true) != null
+			and week != null and Sheets.event_card(self, 0, week, true) == null
 			and waiting.get_global_rect().position.y < week.get_global_rect().position.y,
 			"After Later the card leads the hub, above the week")
 	_router.go("hub")
 	await _settle()
-	_check(current_scene.find_child("EventSheet", true, false) == null
-			and current_scene.find_child("WaitingEvents", true, false) != null,
+	_check(Hub.event_sheet(self, null, true) == null
+			and Hub.waiting_events(self, null, true) != null,
 			"It opens once: back on the hub it waits first, with no sheet")
 	# A second new card opens on arrival; Android Back closes it like Later.
 	_state.week_events = [_state.story_card("training_extra_session")]
 	_router.go("hub")
 	await _settle()
-	_check(current_scene.find_child("EventSheet", true, false) != null, "Each new card opens on arrival")
+	_check(Hub.event_sheet(self, null, true) != null, "Each new card opens on arrival")
 	_router.handle_back(true)
 	await _settle()
-	_check(_router.current() == "hub" and current_scene.find_child("EventSheet", true, false) == null
-			and current_scene.find_child("WaitingEvents", true, false) != null
+	_check(_router.current() == "hub" and Hub.event_sheet(self, null, true) == null
+			and Hub.waiting_events(self, null, true) != null
 			and not bool(_state.week_events[0].get("resolved", false)),
 			"Back closes the card like Later and stays on the hub")
 	# Answered in the sheet: what happened shows there, Done closes it, and the
@@ -1104,28 +1139,28 @@ func _test_event_sheet() -> void:
 	_state.week_events = [_state.story_card("members_open_training")]
 	_router.go("hub")
 	await _settle()
-	sheet = current_scene.find_child("EventSheet", true, false)
-	var answer: Button = sheet.find_child("Event_0", true, false) if sheet != null else null
+	sheet = Hub.event_sheet(self, null, true)
+	var answer: Button = Sheets.event_choice(self, 0, sheet, true) if sheet != null else null
 	var answer_tap: String = (await Tap.tap(answer)) if answer != null else "missing"
 	await _settle()
-	var done: Button = sheet.find_child("EventDone", true, false) if is_instance_valid(sheet) else null
+	var done: Button = Hub.event_done(self, sheet, true) if is_instance_valid(sheet) else null
 	var sheet_text := ""
 	if is_instance_valid(sheet):
 		var out := []
 		_texts(sheet, out)
 		sheet_text = " | ".join(out)
 	_check(answer_tap == "" and bool(_state.week_events[0].get("resolved", false)) and done != null
-			and sheet_text.contains(str(_state.week_events[0].get("outcome", "-"))) and sheet.find_child("EventLater", true, false) == null,
+			and sheet_text.contains(str(_state.week_events[0].get("outcome", "-"))) and Hub.event_later(self, sheet, true) == null,
 			"A real tap on an answer in the sheet answers the card and shows what happened (%s)" % answer_tap)
-	behind = current_scene.find_child("WeekEvent", true, false)
+	behind = Sheets.event_card(self, 0, null, true)
 	_check(behind == null or not behind.is_visible_in_tree(),
 			"...and the hub, redrawn by the answer, still leaves it out behind the sheet")
 	var done_tap: String = (await Tap.tap(done)) if done != null else "missing"
 	await _settle()
-	week = current_scene.find_child("ThisWeek", true, false)
-	_check(done_tap == "" and current_scene.find_child("EventSheet", true, false) == null
-			and current_scene.find_child("WaitingEvents", true, false) == null
-			and week != null and week.find_child("WeekEvent", true, false) != null,
+	week = Hub.this_week(self, null, true)
+	_check(done_tap == "" and Hub.event_sheet(self, null, true) == null
+			and Hub.waiting_events(self, null, true) == null
+			and week != null and Sheets.event_card(self, 0, week, true) != null,
 			"Done closes the sheet; the answered card shows in the week (%s)" % done_tap)
 	_state.week_events = []
 	root.size = size_before
@@ -1155,7 +1190,7 @@ func _test_tribunal_verdict() -> void:
 		_router.stack = ["main"]
 		_router.go("hub")
 		await _settle()
-		var card: Control = current_scene.find_child("TribunalCard", true, false)
+		var card: Control = Hub.tribunal_card(self, null, true)
 		var challenge: Button = null
 		if card != null:
 			for b in card.find_children("*", "Button", true, false):
@@ -1163,7 +1198,7 @@ func _test_tribunal_verdict() -> void:
 					challenge = b
 		var why: String = (await Tap.tap(challenge)) if challenge != null else "missing"
 		await _settle()
-		var sheet: Control = current_scene.find_child("TribunalVerdict", true, false)
+		var sheet: Control = Hub.tribunal_verdict(self, null, true)
 		var text := ""
 		if sheet != null:
 			var out := []
@@ -1180,16 +1215,16 @@ func _test_tribunal_verdict() -> void:
 					and text.contains("We can still appeal: 10%") and text.contains("Brownlow: ineligible")
 					and text.contains("Risked:") and text.contains("Paid:") and text.contains("Fremantle"),
 					"A lost challenge opens the verdict: lost, 2 matches before and now, the appeal's odds, the cost (%s; %s)" % [why, text])
-		var hearing: Control = sheet.find_child("VerdictHearing", true, false) if sheet != null else null
+		var hearing: Control = Hub.verdict_hearing(self, sheet, true) if sheet != null else null
 		_check(hearing != null and hearing.size.y < 40.0 and hearing.size.x > 40.0,
 				"The hearing's name sits on one line beside the club (%s)" % (str(hearing.size) if hearing != null else "missing"))
-		var who: Node = sheet.find_child("VerdictPlayer", true, false) if sheet != null else null
+		var who: Node = Hub.verdict_player(self, sheet, true) if sheet != null else null
 		var who_text := str(who.get("text")) if who != null else ""
 		_check(who_text.contains(name.split(" ")[-1]), "The verdict names the player (%s: %s)" % [name, who_text])
-		var done: Button = sheet.find_child("TribunalVerdictDone", true, false) if sheet != null else null
+		var done: Button = Hub.tribunal_verdict_done(self, sheet, true) if sheet != null else null
 		var done_tap: String = (await Tap.tap(done)) if done != null else "missing"
 		await _settle()
-		_check(done_tap == "" and current_scene.find_child("TribunalVerdict", true, false) == null
+		_check(done_tap == "" and Hub.tribunal_verdict(self, null, true) == null
 				and _router.current() == "hub",
 				"A real tap on Done closes the %s verdict at 390x844 (%s)" % [str(arm[0]), done_tap])
 	_state.reset()
@@ -1202,7 +1237,7 @@ func _test_tribunal_verdict() -> void:
 func _past_first_offseason() -> String:
 	if _router.current() != "draft":
 		return ""
-	var start: Control = current_scene.find_child("FirstOffseasonStart", true, false)
+	var start: Control = DraftBoard.first_offseason_start_button(self, null, true)
 	if start == null:
 		return ""
 	var why: String = await Tap.tap(start)
@@ -1250,23 +1285,23 @@ func _test_event_sheet_flows() -> void:
 	_state.week_events = [_state.story_card("members_open_training"), _state.story_card("training_extra_session")]
 	_router.go("hub")
 	await _settle()
-	var later: Button = current_scene.find_child("EventLater", true, false)
+	var later: Button = Hub.event_later(self, null, true)
 	var why: String = (await Tap.tap(later)) if later != null else "missing"
 	await _settle()
-	var sheet: Control = current_scene.find_child("EventSheet", true, false)
+	var sheet: Control = Hub.event_sheet(self, null, true)
 	var shown: Array = []
 	if sheet != null:
 		_texts(sheet, shown)
 	_check(why == "" and sheet != null and bool(_state.week_events[1].get("popped", false))
 			and " | ".join(shown).contains(str(_state.week_events[1].get("title", "-"))),
 			"Later on one new card opens the next (%s)" % why)
-	later = current_scene.find_child("EventLater", true, false)
+	later = Hub.event_later(self, null, true)
 	why = (await Tap.tap(later)) if later != null else "missing"
 	await _settle()
-	var waiting: Control = current_scene.find_child("WaitingEvents", true, false)
-	_check(why == "" and current_scene.find_child("EventSheet", true, false) == null
-			and waiting != null and waiting.find_child("WeekEvent", true, false) != null
-			and waiting.find_child("WeekEvent_1", true, false) != null,
+	var waiting: Control = Hub.waiting_events(self, null, true)
+	_check(why == "" and Hub.event_sheet(self, null, true) == null
+			and waiting != null and Sheets.event_card(self, 0, waiting, true) != null
+			and Sheets.event_card(self, 1, waiting, true) != null,
 			"Later on the last one leaves both waiting first on the hub (%s)" % why)
 
 	# Kept in the save: it opens once across a reload too.
@@ -1275,7 +1310,7 @@ func _test_event_sheet_flows() -> void:
 			and bool(_state.week_events[1].get("popped", false)), "A card that has opened is still marked after a reload")
 	_router.go("hub")
 	await _settle()
-	_check(current_scene.find_child("EventSheet", true, false) == null, "After a reload it waits on the hub, no sheet")
+	_check(Hub.event_sheet(self, null, true) == null, "After a reload it waits on the hub, no sheet")
 
 	# See the rule lies over the card; closing it leaves the card open.
 	var ruled: Dictionary = _state.story_card("members_open_training")
@@ -1284,28 +1319,28 @@ func _test_event_sheet_flows() -> void:
 	_router.go("hub")
 	await _settle()
 	# The card is on the hub under the sheet as well: the sheet's own button.
-	var rule_btn: Button = current_scene.find_child("EventSheet", true, false).find_child("EventRule_0", true, false)
+	var rule_btn: Button = Sheets.event_rule(self, 0, Hub.event_sheet(self, null, true), true)
 	_check(rule_btn != null, "(setup) a card with a rule is on the sheet")
 	why = (await Tap.tap(rule_btn)) if rule_btn != null else "missing"
 	await _settle()
-	var close_rule: Button = current_scene.find_child("RuleClose", true, false)
+	var close_rule: Button = Sheets.rule_close(self, null, true)
 	_check(why == "" and close_rule != null, "A finger on See the rule opens it over the card (%s)" % why)
 	why = (await Tap.tap(close_rule)) if close_rule != null else "missing"
 	await _settle()
-	_check(why == "" and current_scene.find_child("RuleSheet", true, false) == null
-			and current_scene.find_child("EventSheet", true, false) != null,
+	_check(why == "" and Sheets.rule_sheet(self, null, true) == null
+			and Hub.event_sheet(self, null, true) != null,
 			"A finger on Close takes off the rule and leaves the card open (%s)" % why)
-	rule_btn = current_scene.find_child("EventSheet", true, false).find_child("EventRule_0", true, false)
+	rule_btn = Sheets.event_rule(self, 0, Hub.event_sheet(self, null, true), true)
 	why = (await Tap.tap(rule_btn)) if rule_btn != null else "missing"
 	await _settle()
 	_router.handle_back(true)
 	await _settle()
-	_check(why == "" and current_scene.find_child("RuleSheet", true, false) == null
-			and current_scene.find_child("EventSheet", true, false) != null,
+	_check(why == "" and Sheets.rule_sheet(self, null, true) == null
+			and Hub.event_sheet(self, null, true) != null,
 			"Back takes off the rule first, the card stays (%s)" % why)
 	_router.handle_back(true)
 	await _settle()
-	_check(current_scene.find_child("EventSheet", true, false) == null and _router.current() == "hub",
+	_check(Hub.event_sheet(self, null, true) == null and _router.current() == "hub",
 			"Back again closes the card")
 
 	# A name in the card opens his profile over it; Back takes the profile off.
@@ -1315,7 +1350,7 @@ func _test_event_sheet_flows() -> void:
 	_state.week_events = [named]
 	_router.go("hub")
 	await _settle()
-	sheet = current_scene.find_child("EventSheet", true, false)
+	sheet = Hub.event_sheet(self, null, true)
 	var line: Control = null
 	if sheet != null:
 		for r in sheet.find_children("*", "RichTextLabel", true, false):
@@ -1337,11 +1372,11 @@ func _test_event_sheet_flows() -> void:
 	_router.handle_back(true)
 	await _settle()
 	_check(current_scene.get_node_or_null("PlayerProfile") == null
-			and current_scene.find_child("EventSheet", true, false) != null,
+			and Hub.event_sheet(self, null, true) != null,
 			"Back takes off the profile first, the card stays")
 	_router.handle_back(true)
 	await _settle()
-	_check(current_scene.find_child("EventSheet", true, false) == null, "Back again closes the card")
+	_check(Hub.event_sheet(self, null, true) == null, "Back again closes the card")
 
 	# Back on the round's results brings a new card, the way Continue does.
 	_state.week_events = []
@@ -1349,12 +1384,12 @@ func _test_event_sheet_flows() -> void:
 	await _settle()
 	current_scene.call("_show_results", [])
 	await _settle()
-	_check(current_scene.find_child("RoundResults", true, false) != null, "(setup) the round's results are up")
+	_check(Hub.round_results(self, null, true) != null, "(setup) the round's results are up")
 	_state.week_events = [_state.story_card("members_open_training")]
 	_router.handle_back(true)
 	await _settle()
-	_check(current_scene.find_child("RoundResults", true, false) == null
-			and current_scene.find_child("EventSheet", true, false) != null,
+	_check(Hub.round_results(self, null, true) == null
+			and Hub.event_sheet(self, null, true) != null,
 			"Back on the results opens a new card, as Continue does")
 	_state.week_events = []
 	root.size = size_before
@@ -1395,9 +1430,9 @@ func _test_event_sheet_fits_every_card() -> void:
 			hub.call("_open_event_sheet", 0)
 			await process_frame
 			await process_frame
-			var sheet: Control = hub.find_child("EventSheet", true, false)
-			var body: Control = sheet.find_child("SheetEvent", true, false)
-			var later: Control = sheet.find_child("EventLater", true, false)
+			var sheet: Control = Hub.event_sheet(self, hub, true)
+			var body: Control = Hub.sheet_event(self, sheet, true)
+			var later: Control = Hub.event_later(self, sheet, true)
 			var edge: float = body.get_parent().get_global_rect().end.x + 0.5
 			var wrong := ""
 			if not win.encloses(later.get_global_rect()):
@@ -1480,13 +1515,13 @@ func _test_game_feel_settings() -> void:
 			"Sound starts on at full volume, Vibration on, Reduced motion off")
 	feel.force_phone = false
 	var pc: Array = await _sheet_at(options, Vector2i(1280, 720))
-	_check(pc[1].find_child("SettingsMuteSounds_on", true, false) != null
-			and pc[1].find_child("SettingsVolume", true, false) is HSlider
-			and pc[1].find_child("SettingsReducedMotion_on", true, false) != null,
+	_check(Sheets.setting(self, "MuteSounds", "on", pc[1], true) != null
+			and Sheets.volume(self, pc[1], true) is HSlider
+			and Sheets.setting(self, "ReducedMotion", "on", pc[1], true) != null,
 			"Settings has Mute, a Volume slider and Reduced motion on a PC")
 	for gone in ["SettingsMusic", "SettingsCrowd", "SettingsButtonSounds"]:
 		_check(pc[1].find_child(gone, true, false) == null, "No %s row: one Volume does it" % gone)
-	_check(pc[1].find_child("SettingsVibration_off", true, false) == null,
+	_check(Sheets.setting(self, "Vibration", "off", pc[1], true) == null,
 			"No Vibration row on a PC, which has nothing to buzz")
 	pc[0].queue_free()
 	await _settle()
@@ -1503,10 +1538,10 @@ func _test_game_feel_settings() -> void:
 			_check(why == "", "%s takes a real tap (%s: %s)" % [pair[1], tag, why])
 			await _settle()
 		# A finger a quarter of the way along the slider sets 25%.
-		var vol: HSlider = sheet.find_child("SettingsVolume", true, false)
+		var vol: HSlider = Sheets.volume(self, sheet, true)
 		var why_v: String = await Tap.tap_at(vol, _slider_spot(vol, 0.25)) if vol != null else "missing"
 		await _settle()
-		var shown: Label = sheet.find_child("SettingsVolumeValue", true, false)
+		var shown: Label = Sheets.volume_value(self, sheet, true)
 		_check(why_v == "" and _state.volume() == 25 and shown != null and shown.text == "25%",
 				"A tap a quarter along Volume sets 25%% and says so (%s: %s, %d, %s)"
 				% [tag, why_v, _state.volume(), shown.text if shown != null else "no label"])
@@ -1577,7 +1612,7 @@ func _test_report_a_problem() -> void:
 		var tag := "%dx%d" % [sz.x, sz.y]
 		var hs: Array = await _sheet_at(options, sz)
 		var sheet: Control = hs[1]
-		var b: Button = sheet.find_child("ReportProblem", true, false)
+		var b: Button = Sheets.report_problem(self, sheet, true)
 		_check(b != null and b.size.y >= 44.0 and b.text == "Report a problem",
 				"Settings has a thumb-sized Report a problem (%s)" % tag)
 		if b == null:
@@ -1592,7 +1627,7 @@ func _test_report_a_problem() -> void:
 		DisplayServer.clipboard_set("")
 		var why: String = await Tap.tap(b)
 		await _settle()
-		var toast: Control = sheet.find_child("Toast", true, false)
+		var toast: Control = Sheets.toast(self, sheet, true)
 		_check(why == "" and toast != null and toast.visible
 				and (toast.find_children("*", "Label", true, false)[0] as Label).text == "Copied",
 				"A real tap says Copied (%s: %s)" % [tag, why])
@@ -1657,13 +1692,13 @@ func _test_old_sound_levels_carry_over() -> void:
 
 
 func _run() -> void:
-	if not _part_two():
+	if _part() == 1:
 		_t("_test_rivalry_catalogue")
 	await process_frame
 	_state = root.get_node("GameState")
 	_router = root.get_node("Router")
 	_db = root.get_node("GameDB")
-	if not _part_two():
+	if _part() == 1:
 		_t("_test_history_records_are_stored_facts")
 		await _t("_test_sheets_fit_their_content")
 		_t("_test_player_goal_milestones")
@@ -1678,13 +1713,23 @@ func _run() -> void:
 	# Return visits: the first-visit intros (FirstVisitIntro.gd) have their own suite.
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		_state.set_setting("seen_%s_intro" % key, true)
-	if _part_two():
+	if _part() > 1:
 		# Part one's walk through a new career reads the weekly-loop intro; these
 		# flows start from a career already under way.
 		_state.set_setting("seen_weekly_loop_intro", true)
-		for test in PART_TWO:
-			await _t(test)
-		_finish("Career UI part two", _defined_here().filter(func(t): return not PART_TWO.has(t)))
+		var row: Dictionary = LATER_PARTS[_part() - 2]
+		_state.replay_seed = row["seed"]
+		if row.has("size"):
+			root.size = row["size"]
+		for step in row["tests"]:
+			if step is Array:
+				await _t(step[0], step[1])
+			elif step == DELETE_SAVE:
+				_state.delete_saved_career()
+			else:
+				await _t(step)
+		var mine := _names(row)
+		_finish("Career UI part %d" % _part(), _defined_here().filter(func(t): return not mine.has(t)))
 		return
 	_t("_test_press_rolls")
 	_t("_test_press_caps_and_fade")
@@ -1703,38 +1748,23 @@ func _run() -> void:
 	await _t("_test_report_a_problem")
 
 	await _t("_test_menu_and_career")
-	await _t("_test_season_awards")
-	await _t("_test_back_arrow_taps")
-	await _t("_test_finals_card_taps")
-	_t("_test_finals_cards_stand_big")
-	await _t("_test_event_sheet")
-	await _t("_test_tribunal_verdict")
-	await _t("_test_event_sheet_flows")
-	_state.delete_saved_career()
-	await _t("_test_new_career_keeps_the_save")
-	await _t("_test_new_career_canberra_choice")
-	await _t("_test_new_career_forged_row_every_start")
-	await _t("_test_forge_on_every_start")
-	await _t("_test_new_career_challenge_taps")
-	await _t("_test_canberra_keeps_your_start")
-	await _t("_test_after_draft_taps")
-	await _t("_test_every_start_reaches_interview")
-	await _t("_test_year_step_taps")
-	await _t("_test_year_step_new_clubs")
-	await _t("_test_pc_hub_and_list_layout")
-	for sz in [Vector2i(2560, 1440), Vector2i(1920, 1080), Vector2i(1280, 720)]:
-		await _t("_test_hub_ladder_fills_right", [sz])
-	await _t("_test_list_shape_fits_phones")
-	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
-		await _t("_test_list_words_fit", [sz])
-	for sz in [Vector2i(1280, 720), Vector2i(960, 540), Vector2i(390, 844)]:
-		await _t("_test_contracts_pc", [sz])
-	await _t("_test_restore_earlier_save_tap")
-	await _t("_test_top_up_sheet_taps")
-	_finish("Career UI", PART_TWO)
+	var later := []
+	for row in LATER_PARTS:
+		later.append_array(_names(row))
+	_finish("Career UI", later)
 
 
-## The summary line, leaving out the functions the other half runs.
+## The functions a LATER_PARTS row calls, each once.
+func _names(row: Dictionary) -> Array:
+	var names := []
+	for step in row["tests"]:
+		var name: String = step[0] if step is Array else step
+		if name != DELETE_SAVE and not names.has(name):
+			names.append(name)
+	return names
+
+
+## The summary line, leaving out the functions the other parts run.
 func _finish(label: String, elsewhere: Array) -> void:
 	print(Ran.line(label, self, [], elsewhere))
 	_state.replay_seed = 0
@@ -1745,9 +1775,10 @@ func _defined_here() -> Array:
 	return Ran.defined_tests(self)
 
 
-## tests/run_career_ui_2_tests.gd says true: it runs PART_TWO and nothing else.
-func _part_two() -> bool:
-	return false
+## 1 here; tests/run_career_ui_2_tests.gd to _7 return their part and run only
+## that part's LATER_PARTS row.
+func _part() -> int:
+	return 1
 
 
 ## The menu, a new career and the screens a coach meets, in order (the checks written in _run).
@@ -1778,11 +1809,11 @@ func _test_menu_and_career() -> void:
 	_state.reset()
 	_router.to_main_menu(false)
 	await _settle()
-	_check(current_scene.find_child("ContinueCareer", true, false) == null,
+	_check(MainMenu.continue_button(self, true) == null,
 			"No Continue Career without a save")
 
 	# --- the menu is the title and a few actions, no setup -------------------
-	_check(current_scene.find_child("BoardPatience_ruthless", true, false) == null,
+	_check(NewCareer.option(self, "BoardPatience", "ruthless", null, true) == null,
 			"The menu itself carries no setup controls")
 	_check(not _screen_text().contains("players ·") and not _screen_text().contains("Quit"),
 			"No data line or Quit on the menu (the button is Exit game)")
@@ -1790,7 +1821,7 @@ func _test_menu_and_career() -> void:
 	var size_pre := root.size
 	root.size = Vector2i(1280, 720)   # a desktop window, so the tap lands on screen
 	await _settle()
-	var exit_btn: Button = current_scene.find_child("ExitGame", true, false)
+	var exit_btn: Button = MainMenu.exit_button(self, true)
 	_check(exit_btn != null and exit_btn.text == "Exit game", "The menu has an Exit game button on desktop")
 	var quits := [0]
 	_router.quit_hook = func() -> void: quits[0] += 1
@@ -1811,11 +1842,11 @@ func _test_menu_and_career() -> void:
 	root.size = Vector2i(390, 844)
 	_router.to_main_menu(false)
 	await _settle()
-	var narrow_has: bool = current_scene.find_child("ExitGame", true, false) != null
+	var narrow_has: bool = MainMenu.exit_button(self, true) != null
 	sl.force_web_phone = true
 	_router.to_main_menu(false)
 	await _settle()
-	var phone_has: bool = current_scene.find_child("ExitGame", true, false) != null
+	var phone_has: bool = MainMenu.exit_button(self, true) != null
 	sl.force_web_phone = false
 	root.size = wide
 	_router.to_main_menu(false)
@@ -1843,15 +1874,15 @@ func _test_menu_and_career() -> void:
 	_check(_state.fullscreen() == (not was_full), "Alt+Enter switches between fullscreen and window")
 	root.get_node("ScreenLayout")._input(alt_enter)
 	_check(_state.fullscreen() == was_full, "and back again")
-	_check(current_scene.find_child("MenuHelp", true, false) != null
-			and current_scene.find_child("MenuSettings", true, false) != null,
+	_check(MainMenu.help_button(self, true) != null
+			and MainMenu.settings_button(self, true) != null,
 			"How to play and Settings are on the menu")
-	var tagline: Label = current_scene.find_child("Tagline", true, false)
+	var tagline: Label = MainMenu.tagline(self, true)
 	_check(tagline != null and tagline.text == "Build your dynasty.",
 			"The minimal menu uses the approved tagline")
 
 	# --- the offline promise and the browser's storage line (P-70, P-71) -----------
-	var promise: Label = current_scene.find_child("OfflinePromise", true, false)
+	var promise: Label = MainMenu.offline_promise(self, true)
 	_check(promise != null and promise.text == "Plays offline. No ads, no account.\nYour career stays on this device.",
 			"The menu prints the offline promise, saying the career stays on this device")
 	var main_script = load("res://scripts/ui/Main.gd")
@@ -1871,16 +1902,16 @@ func _test_menu_and_career() -> void:
 	_check(WebStorage.notice_due("refused", false) and not WebStorage.notice_due("refused", true)
 			and not WebStorage.notice_due("granted", false) and not WebStorage.notice_due("unsupported", false),
 			"The line is due only when the browser refused and it has not been shown before")
-	_check(current_scene.find_child("StorageNotice", true, false) == null,
+	_check(MainMenu.storage_notice(self, true) == null,
 			"No storage line on a desktop or phone menu, nor before the browser answers")
 	_state.set_setting(WebStorage.SHOWN_KEY, false)
 	current_scene.call("_on_storage_answer", "granted")
 	await _settle()
-	_check(current_scene.find_child("StorageNotice", true, false) == null,
+	_check(MainMenu.storage_notice(self, true) == null,
 			"A granted request shows no line")
 	current_scene.call("_on_storage_answer", "refused")
 	await _settle()
-	var notice: Label = current_scene.find_child("StorageNotice", true, false)
+	var notice: Label = MainMenu.storage_notice(self, true)
 	_check(notice != null and notice.text == "Your browser may clear this save when space is short."
 			and bool(_state.get_setting(WebStorage.SHOWN_KEY, false)),
 			"A refusal shows the one plain line and remembers it was shown")
@@ -1888,31 +1919,31 @@ func _test_menu_and_career() -> void:
 	await _settle()
 	current_scene.call("_on_storage_answer", "refused")
 	await _settle()
-	_check(current_scene.find_child("StorageNotice", true, false) == null,
+	_check(MainMenu.storage_notice(self, true) == null,
 			"The line is not shown again on a later visit")
 	# The Android save backup preset (user_data_backup/allow=true) is a static lint: tools/lint/boundaries.py.
 
 	# --- settings: no appearance choice, no ball-up scene switch; names --------
 	# Light mode and the centre ball-up scene switch went (director, 2026-11-26).
-	current_scene.find_child("MenuSettings", true, false).emit_signal("pressed")
+	MainMenu.settings_button(self, true).emit_signal("pressed")
 	await _settle()
-	var opened := current_scene.find_child("Settings", true, false)
-	_check(opened != null and current_scene.find_child("SettingsTextSize_standard", true, false) != null
-			and current_scene.find_child("SettingsAppearance_light", true, false) == null
-			and current_scene.find_child("SettingsAppearance_dark", true, false) == null
-			and current_scene.find_child("SettingsBounceScene_on", true, false) == null,
+	var opened := Sheets.settings(self, null, true)
+	_check(opened != null and Sheets.setting(self, "TextSize", "standard", null, true) != null
+			and Sheets.setting(self, "Appearance", "light", null, true) == null
+			and Sheets.setting(self, "Appearance", "dark", null, true) == null
+			and Sheets.setting(self, "BounceScene", "on", null, true) == null,
 			"Settings offers no appearance choice and no centre ball-up scene switch")
 	if opened != null:
 		opened.queue_free()
 	await _settle()
-	current_scene.find_child("MenuSettings", true, false).emit_signal("pressed")
+	MainMenu.settings_button(self, true).emit_signal("pressed")
 	await _settle()
-	_check(current_scene.find_child("SettingsNames_real", true, false) == null
-			and current_scene.find_child("SettingsNames_generated", true, false) == null
+	_check(Sheets.setting(self, "Names", "real", null, true) == null
+			and Sheets.setting(self, "Names", "generated", null, true) == null
 			and not _screen_text().contains("Player names"),
 			"Settings has no player names choice: real names are the only names")
-	var mute_on: Button = current_scene.find_child("SettingsMuteSounds_on", true, false)
-	var mute_off: Button = current_scene.find_child("SettingsMuteSounds_off", true, false)
+	var mute_on: Button = Sheets.setting(self, "MuteSounds", "on", null, true)
+	var mute_off: Button = Sheets.setting(self, "MuteSounds", "off", null, true)
 	_check(mute_on != null and mute_off != null, "Settings offers Mute")
 	if mute_on != null:
 		mute_on.emit_signal("pressed")
@@ -1925,11 +1956,11 @@ func _test_menu_and_career() -> void:
 	_check(not _state.sounds_muted()
 			and (master_bus < 0 or not AudioServer.is_bus_mute(master_bus)),
 			"Sounds can be switched back on")
-	_check(OS.has_feature("web") or current_scene.find_child("QuitGame", true, false) != null,
+	_check(OS.has_feature("web") or Sheets.quit_game(self, null, true) != null,
 			"Quit lives in Settings")
 	_router.handle_back(false)
 	await _settle()
-	_check(_router.current() == "main" and current_scene.find_child("Settings", true, false) == null,
+	_check(_router.current() == "main" and Sheets.settings(self, null, true) == null,
 			"Back closes Settings")
 
 	# --- Club Forge: make a player, bring him into a career ------------------
@@ -1938,7 +1969,7 @@ func _test_menu_and_career() -> void:
 	var size_before := root.size
 	root.size = Vector2i(390, 844)
 	await _settle()
-	var forge_btn: Button = current_scene.find_child("ClubForge", true, false)
+	var forge_btn: Button = MainMenu.club_forge_button(self, true)
 	_check(forge_btn != null, "The main menu has Club Forge")
 	var forge_tap: String = await Tap.tap(forge_btn) if forge_btn != null else "missing"
 	await _settle()
@@ -1947,15 +1978,15 @@ func _test_menu_and_career() -> void:
 	# tap on Create a club opens its form (director: no full-width bars on PC).
 	root.size = Vector2i(1280, 720)
 	await _settle()
-	var mk_p: Control = current_scene.find_child("ForgeCreatePlayer", true, false)
-	var mk_c: Control = current_scene.find_child("ForgeCreateClub", true, false)
+	var mk_p: Control = Forge.create_player_button(self, null, true)
+	var mk_c: Control = Forge.create_club_button(self, null, true)
 	_check(mk_p != null and mk_c != null and mk_p.get_global_rect().end.x <= mk_c.get_global_rect().position.x
 			and mk_c.size.x <= root.size.x * 0.55
 			and absf(mk_p.get_global_rect().position.y - mk_c.get_global_rect().position.y) < 1.0,
 			"PC: the Forge puts your player and your club side by side, level")
 	var club_tap: String = await Tap.tap(mk_c) if mk_c != null else "missing"
 	await _settle()
-	_check(club_tap == "" and current_scene.find_child("ForgeSaveClub", true, false) != null,
+	_check(club_tap == "" and Forge.save_club_button(self, null, true) != null,
 			"PC: a tap on Create a club opens its form (%s)" % club_tap)
 	_router.handle_back(false)
 	await _settle()
@@ -1965,13 +1996,13 @@ func _test_menu_and_career() -> void:
 	await _settle()
 	await _check_forge_preview_look()
 	# T8.Q12: one weakness is compulsory, a second optional, never a third.
-	var save_b: Button = current_scene.find_child("ForgeSavePlayer", true, false)
-	_check(save_b != null and save_b.disabled and current_scene.find_child("ForgeNeedWeakness", true, false) != null,
+	var save_b: Button = Forge.save_player_button(self, null, true)
+	_check(save_b != null and save_b.disabled and Forge.need_weakness(self, null, true) != null,
 			"Save is blocked, and says why, until he has a weakness")
 	_press("ForgeWeakness_pressure")
 	await _settle()
-	save_b = current_scene.find_child("ForgeSavePlayer", true, false)
-	_check(save_b != null and not save_b.disabled and current_scene.find_child("ForgeNeedWeakness", true, false) == null,
+	save_b = Forge.save_player_button(self, null, true)
+	_check(save_b != null and not save_b.disabled and Forge.need_weakness(self, null, true) == null,
 			"One weakness unblocks Save")
 	_press("ForgeWeakness_kicking")
 	await _settle()
@@ -1999,13 +2030,13 @@ func _test_menu_and_career() -> void:
 	await _settle()
 	var role2_drop := not (current_scene.get("_spec")["weaknesses"] as Array).has("ruckwork")
 	_check(had_ruck and role_drop and had_ruck2 and role2_drop and _forge_weaknesses() == 1
-			and current_scene.find_child("ForgeWeakness_ruckwork", true, false) == null,
+			and Forge.weakness(self, "ruckwork", null, true) == null,
 			"Ruckwork is dropped when neither position is a ruck (%s)" % str(current_scene.get("_spec")["weaknesses"]))
 	_press("ForgeWeakness_kicking")
 	await _settle()
 	_press("ForgeSavePlayer")
 	await _settle()
-	var problem: Label = current_scene.find_child("ForgeProblem", true, false)
+	var problem: Label = Forge.problem(self, null, true)
 	_check(problem != null and problem.visible and _state.forge_player().is_empty(),
 			"A player without a name isn't saved, and the screen says why")
 	_type("ForgeFirst", "Gabe")
@@ -2024,7 +2055,7 @@ func _test_menu_and_career() -> void:
 			and (fp.get("strengths", []) as Array) == ["goalkicking"] and str(fp["look"]["hair_style"]) == "mullet"
 			and str(fp.get("foot", "")) == "L",
 			"The Forge saves the player as made")
-	_check(current_scene.find_child("ForgePlayerName", true, false) != null, "The Forge shows your player")
+	_check(Forge.player_name(self, null, true) != null, "The Forge shows your player")
 	var small := []
 	for b in current_scene.find_children("*", "Button", true, false):
 		if b.is_visible_in_tree() and b.size.y < 44:
@@ -2036,19 +2067,19 @@ func _test_menu_and_career() -> void:
 	await _settle()
 	_press("ForgeSaveClub")
 	await _settle()
-	problem = current_scene.find_child("ForgeProblem", true, false)
+	problem = Forge.problem(self, null, true)
 	_check(problem != null and problem.visible and _state.forge_club().is_empty(),
 			"A club without a name isn't saved, and the screen says why")
 	_choose("ForgePlace", "port-melbourne")
 	await _settle()
-	var club_name: LineEdit = current_scene.find_child("ForgeClubName", true, false)
-	var club_code: LineEdit = current_scene.find_child("ForgeClubCode", true, false)
+	var club_name: LineEdit = Forge.club_name_field(self, null, true)
+	var club_code: LineEdit = Forge.club_code_field(self, null, true)
 	_check(club_name != null and club_name.text == "Port Melbourne" and club_code != null and club_code.text == "PM",
 			"Picking a place fills in the club's name and an abbreviation")
 	# Phone (390 px): Save club sits under the club's name, inside the name
 	# column, so "Port Melbourne" keeps the strip's width and stays one line.
-	var pv_name: Label = current_scene.find_child("ForgePreviewName", true, false)
-	var save_club: Control = current_scene.find_child("ForgeSaveClub", true, false)
+	var pv_name: Label = Forge.preview_name(self, null, true)
+	var save_club: Control = Forge.save_club_button(self, null, true)
 	var name_col: Control = pv_name.get_parent() if pv_name != null else null
 	var save_in_col: bool = save_club != null and name_col != null and save_club.get_parent() == name_col \
 			and name_col.get_global_rect().grow(0.5).encloses(save_club.get_global_rect())
@@ -2064,12 +2095,12 @@ func _test_menu_and_career() -> void:
 	# and click the part of the guernsey to paint.
 	_press("ForgeDesign_hoops")
 	await _settle()
-	_check(current_scene.find_child("ForgeSlot_primary", true, false) == null
-			and current_scene.find_child("ForgeBase_p", true, false) == null,
+	_check(Forge.colour_slot(self, "primary", null, true) == null
+			and Forge.base_row(self, "p", null, true) == null,
 			"No colour slots or guernsey/pattern rows: you paint the guernsey")
 	_press("ForgePart_body")
 	await _settle()
-	var problem_l: Label = current_scene.find_child("ForgeProblem", true, false)
+	var problem_l: Label = Forge.problem(self, null, true)
 	_check(problem_l != null and problem_l.visible, "Clicking the guernsey before picking a colour says what to do")
 	for c in [["body", "green", "#1E6B3A"], ["body", "red", "#C8102E"], ["pattern", "gold", "#F2B231"],
 			["pattern", "blue", "#1F4FA8"], ["trim", "white", "#F5F5F5"], ["trim", "gold", "#F2B231"]]:
@@ -2078,11 +2109,11 @@ func _test_menu_and_career() -> void:
 		_press("ForgePart_" + str(c[0]))
 		await _settle()
 		var key: String = {"body": "primary", "pattern": "secondary", "trim": "accent"}[c[0]]
-		var preview: Control = current_scene.find_child("ForgePreview", true, false)
+		var preview: Control = Forge.preview(self, null, true)
 		_check(str(current_scene.get("_club")[key]).to_upper() == str(c[2]) and preview != null
 				and str(preview.get("design")) == "hoops",
 				"Painting the %s %s works again and again on the same design" % [c[0], c[1]])
-	var preview_now: Control = current_scene.find_child("ForgePreview", true, false)
+	var preview_now: Control = Forge.preview(self, null, true)
 	_check(preview_now != null and (preview_now.get("primary") as Color).is_equal_approx(Color.html("#C8102E"))
 			and (preview_now.get("secondary") as Color).is_equal_approx(Color.html("#1F4FA8"))
 			and (preview_now.get("accent") as Color).is_equal_approx(Color.html("#F2B231")),
@@ -2091,7 +2122,7 @@ func _test_menu_and_career() -> void:
 			and _screen_text().contains("Trim colour"), "Each part is named with its colour")
 	# The wider palette (director 2026-11-11), by finger on a phone: all of it
 	# on screen at thumb size, and a new colour paints the trim.
-	var palette: Control = current_scene.find_child("ForgePalette", true, false)
+	var palette: Control = Forge.palette(self, null, true)
 	var swatches := palette.get_children() if palette != null else []
 	var small_sw := []
 	for s in swatches:
@@ -2101,12 +2132,12 @@ func _test_menu_and_career() -> void:
 	var palette_size: int = load("res://scripts/sim/ClubForge.gd").PALETTE.size()
 	_check(swatches.size() == palette_size and palette_size >= 27 and small_sw.is_empty(),
 			"Every Forge colour is a thumb-sized swatch on a phone (%d, small %s)" % [swatches.size(), str(small_sw)])
-	var bottle_sw: Control = current_scene.find_child("ForgeColour_bottle", true, false)
+	var bottle_sw: Control = Forge.colour(self, "bottle", null, true)
 	var bottle_tap: String = await Tap.tap(bottle_sw) if bottle_sw != null else "missing"
 	await _settle()
 	_check(bottle_tap == "" and _screen_text().contains("Painting with Bottle green"),
 			"A finger picks a new colour, and the screen names it (%s)" % bottle_tap)
-	var trim_part: Control = current_scene.find_child("ForgePart_trim", true, false)
+	var trim_part: Control = Forge.part(self, "trim", null, true)
 	var trim_tap: String = await Tap.tap(trim_part) if trim_part != null else "missing"
 	await _settle()
 	_check(trim_tap == "" and str(current_scene.get("_club")["accent"]).to_upper() == "#0C4A2F"
@@ -2134,7 +2165,7 @@ func _test_menu_and_career() -> void:
 			and str(fc.get("ground", "")) == "North Port Oval" and str(fc.get("primary", "")).to_upper() == "#C8102E"
 			and str(fc.get("design", "")) == "hoops",
 			"The Forge saves the club as made (%s)" % str(fc))
-	_check(current_scene.find_child("ForgeClubTitle", true, false) != null, "The Forge shows your club")
+	_check(Forge.club_title(self, null, true) != null, "The Forge shows your club")
 	_router.handle_back(false)
 	await _settle()
 	_check(_router.current() == "main", "Back leaves the Forge")
@@ -2218,18 +2249,18 @@ func _test_menu_and_career() -> void:
 	await _settle()
 
 	# --- new career setup: the two dials, applied only on start --------------
-	current_scene.find_child("NewCareer", true, false).emit_signal("pressed")
+	MainMenu.new_career_button(self, true).emit_signal("pressed")
 	await _settle()
 	await _pick_year()
-	var ruthless_btn: Button = current_scene.find_child("BoardPatience_ruthless", true, false)
-	var cutthroat_btn: Button = current_scene.find_child("RivalRecruiting_cutthroat", true, false)
+	var ruthless_btn: Button = NewCareer.option(self, "BoardPatience", "ruthless", null, true)
+	var cutthroat_btn: Button = NewCareer.option(self, "RivalRecruiting", "cutthroat", null, true)
 	_check(ruthless_btn != null and cutthroat_btn != null, "New career asks for the two difficulty dials")
-	_check(current_scene.find_child("NameMode_real", true, false) == null
-			and current_scene.find_child("NameMode_generated", true, false) == null
+	_check(NewCareer.option(self, "NameMode", "real", null, true) == null
+			and NewCareer.option(self, "NameMode", "generated", null, true) == null
 			and not _screen_text().contains("Player names") and not _screen_text().to_lower().contains("generated names"),
 			"New career has no player names choice: real names are the only names")
-	var note: Label = current_scene.find_child("BoardPatienceNote", true, false)
-	var rival_note: Label = current_scene.find_child("RivalRecruitingNote", true, false)
+	var note: Label = NewCareer.option_note(self, "BoardPatience", null, true)
+	var rival_note: Label = NewCareer.option_note(self, "RivalRecruiting", null, true)
 	_check(note != null and note.visible and note.text == DifficultyDials.text("board_patience", "patient")
 			and rival_note != null and rival_note.visible and rival_note.text == DifficultyDials.text("rival_recruiting", "shrewd"),
 			"The board starts on Patient (director 2026-11-17), the rivals on their middle step, each said in one sentence")
@@ -2256,27 +2287,27 @@ func _test_menu_and_career() -> void:
 	# Setup -> the year step -> the title screen.
 	_router.handle_back(false)
 	await _settle()
-	_check(_router.current() == "main" and current_scene.find_child("NewCareerSetup", true, false) == null
+	_check(_router.current() == "main" and NewCareer.setup_form(self, null, true) == null
 			and _state.new_career_dial("board_patience") == "patient", "Back leaves the setup without changing anything")
-	current_scene.find_child("NewCareer", true, false).emit_signal("pressed")
+	MainMenu.new_career_button(self, true).emit_signal("pressed")
 	await _settle()
 	await _pick_year()
-	current_scene.find_child("BoardPatience_ruthless", true, false).emit_signal("pressed")
-	current_scene.find_child("RivalRecruiting_cutthroat", true, false).emit_signal("pressed")
-	_check(current_scene.find_child("ForgedClub_in", true, false) != null, "New career offers your Forge club")
+	NewCareer.option(self, "BoardPatience", "ruthless", null, true).emit_signal("pressed")
+	NewCareer.option(self, "RivalRecruiting", "cutthroat", null, true).emit_signal("pressed")
+	_check(NewCareer.option(self, "ForgedClub", "in", null, true) != null, "New career offers your Forge club")
 	# On a phone, where the setup form scrolls.
 	var win_was := root.size
 	root.size = Vector2i(390, 844)
 	await _settle()
-	var tut_off = current_scene.find_child("Tutorials_off", true, false)
+	var tut_off = NewCareer.option(self, "Tutorials", "off", null, true)
 	var tut_tap: String = await Tap.tap(tut_off) if tut_off != null else "missing"
-	var con_off = current_scene.find_child("Controversies_off", true, false)
+	var con_off = NewCareer.option(self, "Controversies", "off", null, true)
 	var con_tap: String = await Tap.tap(con_off) if con_off != null else "missing"
 	# The supplements saga is its own switch: on, with Controversies off.
-	var sup_on = current_scene.find_child("Supplements_on", true, false)
+	var sup_on = NewCareer.option(self, "Supplements", "on", null, true)
 	var sup_tap: String = await Tap.tap(sup_on) if sup_on != null else "missing"
-	var board_btn = current_scene.find_child("BoardPatience_ruthless", true, false)
-	var rival_btn = current_scene.find_child("RivalRecruiting_cutthroat", true, false)
+	var board_btn = NewCareer.option(self, "BoardPatience", "ruthless", null, true)
+	var rival_btn = NewCareer.option(self, "RivalRecruiting", "cutthroat", null, true)
 	var board_tap: String = await Tap.tap(board_btn) if board_btn != null else "missing"
 	var rival_tap: String = await Tap.tap(rival_btn) if rival_btn != null else "missing"
 	root.size = win_was
@@ -2285,7 +2316,7 @@ func _test_menu_and_career() -> void:
 	_check(con_tap == "", "New career offers Controversies On/Off, and Off takes a real tap (%s)" % con_tap)
 	_check(sup_tap == "", "New career offers Supplements saga On/Off, and On takes a real tap (%s)" % sup_tap)
 	_check(board_tap == "" and rival_tap == "", "Both difficulty dials take a real tap on a phone (%s %s)" % [board_tap, rival_tap])
-	current_scene.find_child("StartCareer", true, false).emit_signal("pressed")
+	NewCareer.start_button(self, null, true).emit_signal("pressed")
 	await _settle()
 	_check(_router.current() == "draft", "Starting the career goes on to choosing a club")
 	_check(_state.new_career_dial("board_patience") == "ruthless" and _state.board_patience == "ruthless"
@@ -2360,7 +2391,7 @@ func _test_menu_and_career() -> void:
 	_state.reset()
 	_router.to_main_menu(false)
 	await _settle()
-	var cont: Button = current_scene.find_child("ContinueCareer", true, false)
+	var cont: Button = MainMenu.continue_button(self, true)
 	_check(cont != null, "Continue Career appears when a save exists")
 	_check(_screen_text().contains("Round 3"), "The menu shows where the save is up to")
 	if cont != null:
@@ -2369,8 +2400,8 @@ func _test_menu_and_career() -> void:
 	_check(_router.current() == "hub", "Continue Career opens the season hub (%s)" % _router.current())
 	_check(_state.season != null and _state.season.round_index == 2, "The saved round is loaded")
 	_check(_state.my_club == "SYD", "The saved club is loaded")
-	var intro: Control = current_scene.find_child("WeeklyLoopIntro", true, false)
-	var skip_intro: Button = current_scene.find_child("SkipOnboarding", true, false)
+	var intro: Control = Hub.weekly_loop_intro(self, null, true)
+	var skip_intro: Button = Hub.skip_onboarding_button(self, null, true)
 	_check(intro != null and skip_intro != null
 			and _screen_text().contains("This is home base")
 			and _screen_text().contains("Play match")
@@ -2379,7 +2410,7 @@ func _test_menu_and_career() -> void:
 	if skip_intro != null:
 		skip_intro.emit_signal("pressed")
 		await _settle()
-	_check(current_scene.find_child("WeeklyLoopIntro", true, false) == null
+	_check(Hub.weekly_loop_intro(self, null, true) == null
 			and bool(_state.get_setting("seen_weekly_loop_intro", false)),
 			"Skipping onboarding closes it and remembers the choice")
 	# A pending press conference follows the intro as its own screen; skip it.
@@ -2387,10 +2418,10 @@ func _test_menu_and_career() -> void:
 	_check(_router.current() == "hub", "After the intro (and any press conference) the hub is up")
 	current_scene.call("_show_weekly_loop_intro")
 	await _settle()
-	_check(current_scene.find_child("WeeklyLoopIntro", true, false) == null,
+	_check(Hub.weekly_loop_intro(self, null, true) == null,
 			"Contextual onboarding does not nag after it has been dismissed")
 	# A press conference left from the saved round follows the intro.
-	var media_skip = current_scene.find_child("MediaSkip", true, false)
+	var media_skip = Press.skip_button(self, null, true)
 	if media_skip != null:
 		media_skip.emit_signal("pressed")
 		await _settle()
@@ -2399,26 +2430,26 @@ func _test_menu_and_career() -> void:
 	var cold_id := str(_state.my_list[1]["id"])
 	_state.form_log[hot_id] = {"last": [95, 95, 95], "n": 10, "sum": 500}
 	_state.form_log[cold_id] = {"last": [15, 15, 15], "n": 10, "sum": 600}
-	var coaching: Button = current_scene.find_child("HubCoaching", true, false)
+	var coaching: Button = Hub.coaching_button(self, null, true)
 	_check(coaching != null, "Coaching is on the hub's bottom row")
 	if coaching != null:
 		coaching.emit_signal("pressed")
 		await _settle()
-	_check(_router.current() == "coaching" and current_scene.find_child("BoardConfidence", true, false) != null
-			and current_scene.find_child("HowWePlay", true, false) != null
-			and current_scene.find_child("StaffLine_SA", true, false) != null,
+	_check(_router.current() == "coaching" and Coaching.board_confidence(self, null, true) != null
+			and Coaching.how_we_play(self, null, true) != null
+			and Coaching.staff_line(self, "SA", null, true) != null,
 			"Coaching shows how we play, the board and the staff")
 	# List profile: each game plan carries the strength it runs on, as a word; the two
 	# strengths no plan runs on are listed under them, and a tap says who leads one.
-	var hwp: Node = current_scene.find_child("HowWePlay", true, false)
-	var press_tile: Node = hwp.find_child("ClubPlan_defensive", true, false) if hwp != null else null
-	var press_word: Label = press_tile.find_child("Strength", true, false) if press_tile != null else null
+	var hwp: Node = Coaching.how_we_play(self, null, true)
+	var press_tile: Node = Coaching.plan_tile(self, "defensive", hwp, true) if hwp != null else null
+	var press_word: Label = Coaching.plan_tile_part(self, "Strength", press_tile, true) if press_tile != null else null
 	_check(press_word != null and press_word.text.begins_with("Pressure · "),
 			"High Press shows the list's Pressure beside it (%s)" % (press_word.text if press_word else "-"))
-	var lp: Node = current_scene.find_child("ListProfile", true, false)
-	var lp_rows: Array = lp.find_children("Profile_*", "Button", true, false) if lp != null else []
-	_check(lp_rows.size() == 2 and lp.find_child("Profile_finishing", true, false) != null
-			and lp.find_child("Profile_aerial", true, false) != null,
+	var lp: Node = Coaching.list_profile(self, null, true)
+	var lp_rows: Array = Coaching.profile_rows(self, lp, true) if lp != null else []
+	_check(lp_rows.size() == 2 and Coaching.profile_row(self, "finishing", lp, true) != null
+			and Coaching.profile_row(self, "aerial", lp, true) != null,
 			"Aerial power and Finishing, which no plan runs on, are listed under the plans (%d)" % lp_rows.size())
 	var lp_text := ""
 	for l in (hwp.find_children("*", "Label", true, false) if hwp != null else []):
@@ -2427,7 +2458,7 @@ func _test_menu_and_career() -> void:
 	_check(not lp_text.to_lower().contains("recommend") and not lp_text.to_lower().contains("should")
 			and not lp_text.to_lower().contains("best choice") and not lp_text.to_lower().contains("suits you"),
 			"The plans and strengths carry no advice")
-	var trade_line: Label = hwp.find_child("PlanTradeOff", true, false) if hwp != null else null
+	var trade_line: Label = Coaching.plan_trade_off(self, hwp, true) if hwp != null else null
 	_check(trade_line != null and trade_line.is_visible_in_tree() and trade_line.text.contains("gives something up"),
 			"How we play says in a line that a plan costs something and buys an edge (P-63)")
 	_check(lp_rows.all(func(b): return (b as Button).size.y >= 44), "Each strength is a thumb-sized tap")
@@ -2438,35 +2469,35 @@ func _test_menu_and_career() -> void:
 		_check(detail != null and detail.visible and detail.text.contains("Leading it: "),
 				"A tap says what the strength is and who leads it")
 	# Recent games: who is in and out of form, by name - no "his".
-	var form_box: Node = current_scene.find_child("Form", true, false)
+	var form_box: Node = Coaching.form(self, null, true)
 	var form_text := ""
 	for l in (form_box.find_children("*", "Label", true, false) if form_box != null else []):
 		form_text += (l as Label).text + "\n"
 	_check(form_text.contains("In good form") and form_text.contains("In poor form")
-			and form_box.find_child("Form_hot_" + hot_id, true, false) != null
-			and form_box.find_child("Form_cold_" + cold_id, true, false) != null,
+			and Coaching.form_player(self, "hot", hot_id, form_box, true) != null
+			and Coaching.form_player(self, "cold", cold_id, form_box, true) != null,
 			"Recent games says who is in good and poor form, by name")
 	_check(not form_text.contains(" his ") and not form_text.contains("his season"),
 			"Recent games has no dangling 'his' (%s)" % form_text.replace("\n", " / "))
-	var plan: Button = current_scene.find_child("ClubPlan_contest", true, false)
+	var plan: Button = Coaching.plan_tile(self, "contest", null, true)
 	var size_plan: Vector2i = root.size
 	root.size = Vector2i(390, 844)   # a phone window, so the finger lands on screen
 	await _settle()
-	plan = current_scene.find_child("ClubPlan_contest", true, false)
+	plan = Coaching.plan_tile(self, "contest", null, true)
 	var why_plan: String = (await Tap.tap(plan)) if plan != null else "no tile"
 	await _settle()
 	_check(_state.club_plan == "contest" and _state.season.plans.get("SYD", "") == "contest",
 			"Choosing a game plan makes it the club's plan (a real tap: %s)" % why_plan)
 	# Readability: the chosen plan is bold, the others regular.
-	var chosen_l: Label = plan.find_child("Plan", true, false) if plan != null else null
-	var other_tile: Node = current_scene.find_child("ClubPlan_attacking", true, false)
-	var other_l: Label = other_tile.find_child("Plan", true, false) if other_tile != null else null
+	var chosen_l: Label = Coaching.plan_tile_part(self, "Plan", plan, true) if plan != null else null
+	var other_tile: Node = Coaching.plan_tile(self, "attacking", null, true)
+	var other_l: Label = Coaching.plan_tile_part(self, "Plan", other_tile, true) if other_tile != null else null
 	_check(chosen_l != null and other_l != null and chosen_l.get_theme_font("font") == load("res://scripts/ui/UiKit.gd").BOLD
 			and other_l.get_theme_font("font") != load("res://scripts/ui/UiKit.gd").BOLD, "The chosen plan is bold, the others are regular")
 	# The own plan is gone (director 2026-11-15): How we play shows the five
 	# plans and no own-plan builder.
-	_check(current_scene.find_child("ClubPlan_custom", true, false) == null
-			and current_scene.find_child("OwnPlanSection", true, false) == null
+	_check(Coaching.plan_tile(self, "custom", null, true) == null
+			and Coaching.own_plan_section(self, null, true) == null
 			and plan != null and plan.get_parent().get_child_count() == 5,
 			"How we play offers the five plans and no own plan")
 	root.size = size_plan
@@ -2478,7 +2509,7 @@ func _test_menu_and_career() -> void:
 	_shown_over_hub()
 	_router.go("hub")
 	await _settle()
-	var ev_btn: Button = current_scene.find_child("Event_0", true, false)
+	var ev_btn: Button = Sheets.event_choice(self, 0, null, true)
 	_check(ev_btn != null, "This week's decision shows on the hub")
 	if ev_btn != null:
 		ev_btn.emit_signal("pressed")
@@ -2493,8 +2524,8 @@ func _test_menu_and_career() -> void:
 	root.size = Vector2i(390, 844)
 	_router.go("hub")
 	await _settle()
-	var second_card: Control = current_scene.find_child("WeekEvent_1", true, false)
-	var second_btn: Button = second_card.find_child("Event_1", true, false) if second_card != null else null
+	var second_card: Control = Sheets.event_card(self, 1, null, true)
+	var second_btn: Button = Sheets.event_choice(self, 1, second_card, true) if second_card != null else null
 	var second_tap: String = await Tap.tap(second_btn) if second_btn != null else "missing"
 	await _settle()
 	_check(second_tap == "" and bool(_state.week_events[1].get("resolved", false))
@@ -2510,7 +2541,7 @@ func _test_menu_and_career() -> void:
 	_shown_over_hub()
 	_router.go("hub")
 	await _settle()
-	var sore_node: Control = current_scene.find_child("EventSilence_0", true, false)
+	var sore_node: Control = Sheets.event_silence(self, 0, null, true)
 	var sore_text := ""
 	if sore_node != null:
 		sore_text = str(sore_node.get_meta("plain")) if sore_node.has_meta("plain") else str(sore_node.get("text"))
@@ -2522,7 +2553,7 @@ func _test_menu_and_career() -> void:
 	var line_tap: String = await Tap.tap(sore_node) if sore_node != null else "missing"
 	await _settle()
 	var still_open := not bool(_state.week_events[0].get("resolved", false))
-	var play_btn: Button = current_scene.find_child("Event_1", true, false)
+	var play_btn: Button = Sheets.event_choice(self, 1, null, true)
 	var play_tap: String = await Tap.tap(play_btn) if play_btn != null else "missing"
 	await _settle()
 	_check(line_tap == "" and still_open and play_tap == "" and bool(_state.week_events[0].get("resolved", false))
@@ -2532,14 +2563,14 @@ func _test_menu_and_career() -> void:
 	_shown_over_hub()
 	_router.go("hub")
 	await _settle()
-	var kid_card: Control = current_scene.find_child("WeekEvent", true, false)
-	var back_gain: Control = kid_card.find_child("EventGain_0_0", true, false) if kid_card != null else null
-	var back_cost: Control = kid_card.find_child("EventCost_0_0", true, false) if kid_card != null else null
-	var rest_gain: Control = kid_card.find_child("EventGain_0_1", true, false) if kid_card != null else null
-	var rest_cost: Control = kid_card.find_child("EventCost_0_1", true, false) if kid_card != null else null
-	var back_mark: Label = kid_card.find_child("EventGainMark_0_0", true, false) if kid_card != null else null
-	var cost_mark: Label = kid_card.find_child("EventCostMark_0_1", true, false) if kid_card != null else null
-	var rest_btn: Button = kid_card.find_child("Event_1", true, false) if kid_card != null else null
+	var kid_card: Control = Sheets.event_card(self, 0, null, true)
+	var back_gain: Control = Sheets.event_gain(self, 0, 0, kid_card, true) if kid_card != null else null
+	var back_cost: Control = Sheets.event_cost(self, 0, 0, kid_card, true) if kid_card != null else null
+	var rest_gain: Control = Sheets.event_gain(self, 0, 1, kid_card, true) if kid_card != null else null
+	var rest_cost: Control = Sheets.event_cost(self, 0, 1, kid_card, true) if kid_card != null else null
+	var back_mark: Label = Sheets.event_gain_mark(self, 0, 0, kid_card, true) if kid_card != null else null
+	var cost_mark: Label = Sheets.event_cost_mark(self, 0, 1, kid_card, true) if kid_card != null else null
+	var rest_btn: Button = Sheets.event_choice(self, 1, kid_card, true) if kid_card != null else null
 	# Gain and Cost as chips (row 167, director 2026-11-12: "icon and number,
 	# sentence on tap"): each chip a thumb-high button with its icon, its
 	# sentence under the choice and hidden until tapped.
@@ -2548,8 +2579,8 @@ func _test_menu_and_career() -> void:
 	var chip_size := -1
 	for ch in [0, 1]:
 		for k in range(12):
-			var chip: Button = kid_card.find_child("EventChip_0_%d_%d" % [ch, k], true, false) if kid_card != null else null
-			var sent: Control = kid_card.find_child("EventChipText_0_%d_%d" % [ch, k], true, false) if kid_card != null else null
+			var chip: Button = Sheets.event_chip(self, 0, ch, k, kid_card, true) if kid_card != null else null
+			var sent: Control = Sheets.event_chip_text(self, 0, ch, k, kid_card, true) if kid_card != null else null
 			if chip == null:
 				break
 			if chip_size < 0:
@@ -2558,7 +2589,7 @@ func _test_menu_and_career() -> void:
 			(chip_said[ch] as Array).append(_line_text(sent) if sent != null else "")
 	var back_said := " | ".join(chip_said[0])
 	var rest_said := " | ".join(chip_said[1])
-	_check(kid_card != null and kid_card.find_child("EventStakes_0", true, false) == null
+	_check(kid_card != null and Sheets.event_stakes(self, 0, kid_card, true) == null
 			and back_mark != null and back_mark.text == "Gain" and cost_mark != null and cost_mark.text == "Consequence"
 			and cost_mark.get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").label_ink()
 			and back_gain != null and back_cost != null and back_said.contains("promise breaks")
@@ -2572,7 +2603,7 @@ func _test_menu_and_career() -> void:
 	# A real tap on a chip opens its sentence under the choice; a second closes it.
 	var first_cost: Button = rest_cost.get_child(0) as Button if rest_cost != null and rest_cost.get_child_count() > 0 else null
 	var ck := str(first_cost.name).get_slice("_", 3) if first_cost != null else "-"
-	var its: Control = kid_card.find_child("EventChipText_0_1_%s" % ck, true, false) if kid_card != null else null
+	var its: Control = Sheets.event_chip_text(self, 0, 1, ck, kid_card, true) if kid_card != null else null
 	var chip_tap: String = await Tap.tap(first_cost) if first_cost != null else "missing"
 	await _settle()
 	var chip_opened := its != null and its.is_visible_in_tree() and its.get_global_rect().position.y >= rest_cost.get_global_rect().end.y - 1.0 			and not bool(_state.week_events[0].get("resolved", false))
@@ -2580,7 +2611,7 @@ func _test_menu_and_career() -> void:
 	await _settle()
 	_check(chip_tap == "" and chip_opened and chip_tap2 == "" and not its.is_visible_in_tree(),
 			"A real tap on a Cost chip shows its sentence under the choice without answering; a second tap hides it (%s / %s)" % [chip_tap, chip_tap2])
-	var first_btn: Button = kid_card.find_child("Event_0", true, false) if kid_card != null else null
+	var first_btn: Button = Sheets.event_choice(self, 0, kid_card, true) if kid_card != null else null
 	_check(first_btn != null and rest_btn != null and back_gain != null and back_cost != null
 			and rest_btn.get_global_rect().position.y - maxf(back_cost.get_global_rect().end.y, back_gain.get_global_rect().end.y)
 			> back_gain.get_global_rect().position.y - first_btn.get_global_rect().end.y + 4.0,
@@ -2602,14 +2633,14 @@ func _test_menu_and_career() -> void:
 	Trust.change(_state.relations, Trust.player_key(str(trusted["id"])), 10, "You promised him his spot back", _state.season_year, "Round 5")
 	var tsheet: Control = load("res://scripts/ui/PlayerSheet.gd").open(current_scene, trusted)
 	await _settle()
-	var twords: Label = tsheet.find_child("TrustWords", true, false)
-	var twhy: Button = tsheet.find_child("TrustWhy", true, false)
-	var treasons: Control = tsheet.find_child("TrustReasons", true, false)
+	var twords: Label = Sheets.trust_words(self, tsheet, true)
+	var twhy: Button = Sheets.trust_why(self, tsheet, true)
+	var treasons: Control = Sheets.trust_reasons(self, tsheet, true)
 	_check(twords != null and twords.text.replace(String.chr(0xA0), " ") == str(_db.player_display_name(trusted)) + "'s opinion of you: 61 out of 100." and treasons != null and not treasons.visible,
 			"The profile shows his opinion of you out of 100, with the reasons folded away (%s)" % (twords.text if twords != null else "missing"))
 	var why_tap: String = await Tap.tap(twhy) if twhy != null else "missing"
 	await _settle()
-	var memory: Control = treasons.find_child("OpinionMemory", true, false) if treasons != null else null
+	var memory: Control = Sheets.opinion_memory(self, treasons, true) if treasons != null else null
 	var first_reason: Label = memory.get_child(1) if memory != null and memory.get_child_count() > 2 else null
 	_check(why_tap == "" and treasons.visible and twhy.size.y >= 44 and first_reason != null
 			and first_reason.text.begins_with("Round 5, ") and first_reason.text.ends_with("Opinion of you +5.")
@@ -2619,7 +2650,7 @@ func _test_menu_and_career() -> void:
 	tsheet.queue_free()
 	var ssheet: Control = load("res://scripts/ui/PlayerSheet.gd").open(current_scene, stranger)
 	await _settle()
-	var swords: Label = ssheet.find_child("TrustWords", true, false)
+	var swords: Label = Sheets.trust_words(self, ssheet, true)
 	_check(swords != null and swords.text.replace(String.chr(0xA0), " ") == str(_db.player_display_name(stranger)) + "'s opinion of you: 50 out of 100.",
 			"A player you've had nothing to do with is at 50 out of 100 (%s)" % (swords.text if swords != null else "missing"))
 	ssheet.queue_free()
@@ -2633,12 +2664,12 @@ func _test_menu_and_career() -> void:
 	await _settle()
 	var r0: int = _state.season.round_index
 	var press_sim := func() -> void:
-		var b: Button = current_scene.find_child("SimRound", true, false)
+		var b: Button = Hub.sim_button(self, null, true)
 		if b != null:
 			b.emit_signal("pressed")
 	press_sim.call()
 	await _settle()
-	_check(current_scene.find_child("SimConfirm", true, false) != null and _state.season.round_index == r0,
+	_check(Hub.sim_confirm(self, null, true) != null and _state.season.round_index == r0,
 			"Sim round asks before playing your match")
 	# The round's own name: a themed round (Gather Round, Sir Doug Nicholls
 	# Round) is named as such.
@@ -2647,16 +2678,16 @@ func _test_menu_and_career() -> void:
 			"The question names the round (%s)" % up_label)
 	_router.handle_back(true)
 	await _settle()
-	_check(_router.current() == "hub" and current_scene.find_child("SimConfirm", true, false) == null
+	_check(_router.current() == "hub" and Hub.sim_confirm(self, null, true) == null
 			and _state.season.round_index == r0, "Back closes the question and sims nothing")
 	press_sim.call()
 	await _settle()
-	current_scene.find_child("SimConfirmCancel", true, false).emit_signal("pressed")
+	Hub.sim_confirm_cancel(self, null, true).emit_signal("pressed")
 	await _settle()
 	_check(_state.season.round_index == r0, "Cancel sims nothing")
 	press_sim.call()
 	await _settle()
-	current_scene.find_child("SimConfirmNever", true, false).emit_signal("pressed")
+	Hub.sim_confirm_never(self, null, true).emit_signal("pressed")
 	await _settle()
 	var cfg := ConfigFile.new()
 	cfg.load(_state.settings_path)
@@ -2667,7 +2698,7 @@ func _test_menu_and_career() -> void:
 	await _settle()
 	press_sim.call()
 	await _settle()
-	_check(current_scene.find_child("SimConfirm", true, false) == null and _state.season.round_index == r0 + 2,
+	_check(Hub.sim_confirm(self, null, true) == null and _state.season.round_index == r0 + 2,
 			"After Don't ask again, Sim round goes straight ahead")
 	_router.handle_back(true)
 	await _settle()
@@ -2684,7 +2715,7 @@ func _test_menu_and_career() -> void:
 	current_scene.call("_on_sim_round")
 	await _settle()
 	var popup = current_scene.get("_results_overlay")
-	_check(popup != null and popup.find_child("MyVerdict", true, false) != null,
+	_check(popup != null and Hub.my_verdict(self, popup, true) != null,
 			"Your result leads the round popup")
 	var round_before: int = _state.season.round_index
 	var xp_before := 0
@@ -2692,7 +2723,7 @@ func _test_menu_and_career() -> void:
 		xp_before += int(p.get("xp", 0))
 	var injuries_before := str(_state.last_injuries)
 	var log_before: int = _state.season_log.size()
-	var rv: Button = popup.find_child("ReviewMatch", true, false) if popup != null else null
+	var rv: Button = Hub.review_match(self, popup, true) if popup != null else null
 	_check(rv != null and rv.size.y >= 44, "Review match is one thumb-sized tap")
 	# A first this match settled, as the round would have kept it (Firsts.gd):
 	# full time says so, now and after a reload.
@@ -2713,9 +2744,9 @@ func _test_menu_and_career() -> void:
 	if rv != null:
 		rv.emit_signal("pressed")
 		await _settle()
-	var ft = current_scene.find_child("FullTime", true, false)
+	var ft = Match.full_time(self, null, true)
 	_check(_router.current() == "match" and ft != null, "Review match opens the full-time summary")
-	var payoff = ft.find_child("PayoffLines", true, false) if ft != null else null
+	var payoff = Match.payoff_lines(self, ft, true) if ft != null else null
 	var payoff_text := ""
 	if payoff != null:
 		for l in payoff.find_children("*", "Label", true, false):
@@ -2730,21 +2761,21 @@ func _test_menu_and_career() -> void:
 			ft_text += str(l.text) + "\n"
 	_check(not ft_text.contains("rose in OVR") and not ft_text.contains("in the reserves"),
 			"Full time does not repeat the training result; Training has it")
-	var sb = ft.find_child("ReviewTab_stats", true, false) if ft != null else null
+	var sb = Match.review_tab(self, "stats", ft, true) if ft != null else null
 	if sb != null:
 		sb.emit_signal("pressed")
 		await _settle()
 		var me := 0 if str(_state.last_match["home"]) == _state.my_club else 1
-		var ptab = current_scene.find_child("StatsView_players", true, false)
+		var ptab = Match.stats_view(self, "players", null, true)
 		if ptab != null:
 			ptab.emit_signal("pressed")
 			await _settle()
-		var rows := current_scene.find_children("PlayerRow_*", "Button", true, false)
+		var rows := Stats.player_rows(self, null, true)
 		_check(rows.size() == (_state.last_match["roster"][me] as Array).size(),
 				"Match stats lists every player who played (%d)" % rows.size())
 		_router.handle_back(true)
 		await _settle()
-	var ft_cont = current_scene.find_child("FullTimeContinue", true, false)
+	var ft_cont = Match.full_time_continue(self, null, true)
 	if ft_cont != null:
 		ft_cont.emit_signal("pressed")
 		await _settle()
@@ -2757,7 +2788,7 @@ func _test_menu_and_career() -> void:
 	_check(_state.season.round_index == round_before and xp_after == xp_before
 			and str(_state.last_injuries) == injuries_before and _state.season_log.size() == log_before,
 			"Reviewing plays nothing again: same round, XP, injuries and results")
-	var again: Button = current_scene.find_child("ReviewLastMatch", true, false)
+	var again: Button = Hub.review_last_match_button(self, null, true)
 	_check(again != null, "The hub keeps a way back to your last match")
 	# It survives a save and reload.
 	_state.save_career()
@@ -2765,18 +2796,18 @@ func _test_menu_and_career() -> void:
 	_router.replace("hub")
 	await _settle()
 	await _past_press()
-	again = current_scene.find_child("ReviewLastMatch", true, false)
+	again = Hub.review_last_match_button(self, null, true)
 	_check(again != null and _state.last_match.has("players"), "Your last match can still be reviewed after a reload")
 	if again != null:
 		again.emit_signal("pressed")
 		await _settle()
-		_check(current_scene.find_child("BestPlayers", true, false) != null, "...and opens at full time")
-		_check(current_scene.find_child("PayoffLines", true, false) != null,
+		_check(Match.best_players(self, null, true) != null, "...and opens at full time")
+		_check(Match.payoff_lines(self, null, true) != null,
 				"...with what the match settled, kept with the career")
 		_router.handle_back(true)
 		await _settle()
 		if _router.current() == "match":
-			current_scene.find_child("FullTimeContinue", true, false).emit_signal("pressed")
+			Match.full_time_continue(self, null, true).emit_signal("pressed")
 			await _settle()
 
 	# --- back on the hub: results popup first, then the menu ----------------
@@ -2791,7 +2822,7 @@ func _test_menu_and_career() -> void:
 			"Back closes the results popup and stays on the hub")
 	# The round may have raised a press conference: Back skips it. One check
 	# either way, so the floor does not move with the round's result.
-	var had_conference: bool = current_scene.find_child("MediaConference", true, false) != null
+	var had_conference: bool = Press.conference(self, null, true) != null
 	if had_conference:
 		_router.handle_back(true)
 		await _settle()
@@ -2806,13 +2837,13 @@ func _test_menu_and_career() -> void:
 		backs += 1
 	_check(_router.current() == "main", "Back from the hub goes to the main menu")
 	_check(_state.season != null, "Leaving by back keeps the career in memory")
-	_check(current_scene.find_child("ResumeCareer", true, false) != null,
+	_check(MainMenu.resume_button(self, true) != null,
 			"The menu offers Resume Season after backing out")
 	# Settings can turn the Sim round question off and back on.
 	current_scene.call("_show_settings")
 	await _settle()
-	var off_btn: Button = current_scene.find_child("SettingsSimConfirm_off", true, false)
-	var on_btn: Button = current_scene.find_child("SettingsSimConfirm_on", true, false)
+	var off_btn: Button = Sheets.setting(self, "SimConfirm", "off", null, true)
+	var on_btn: Button = Sheets.setting(self, "SimConfirm", "on", null, true)
 	_check(off_btn != null and on_btn != null, "Settings has Confirm before simming round")
 	if off_btn != null and on_btn != null:
 		off_btn.emit_signal("pressed")
@@ -2839,31 +2870,31 @@ func _test_menu_and_career() -> void:
 	root.size = Vector2i(390, 844)
 	_router.go("selection")
 	await _settle()
-	_check(current_scene.find_child("AutoPick", true, false) != null, "The team screen opens")
+	_check(Selection.auto_pick_button(self, null, true) != null, "The team screen opens")
 	_check(_state.my_selection().is_empty(), "Until you move someone, the side is picked for you")
 	var first_mid := str(_state.current_side()["MID"][0])
 	var grid_card: Button = null
-	for c in current_scene.find_child("NotSelected", true, false).get_children():
+	for c in Selection.not_selected(self, null, true).get_children():
 		if c is Button and load("res://scripts/sim/Ratings.gd").available(_state.list_player(str(c.get_meta("id")))):
 			grid_card = c
 			break
 	# At rest the phone's list shows one line (director, 2026-11-25): a real
 	# tap on its pull brings the cards up first.
-	var tap_in: String = await Tap.tap(current_scene.find_child("ListPull", true, false))
-	await Tap.steady(current_scene.find_child("ListSheet", true, false))
+	var tap_in: String = await Tap.tap(Selection.list_pull(self))
+	await Tap.steady(Selection.list_sheet(self, null, true))
 	if grid_card != null:
-		(current_scene.find_child("NotSelectedScroll", true, false) as ScrollContainer).ensure_control_visible(grid_card)
+		(Selection.not_selected_scroll(self, null, true) as ScrollContainer).ensure_control_visible(grid_card)
 		await _settle()
 	tap_in += await Tap.tap(grid_card) if grid_card != null else "missing"
 	await _settle()
-	var tap_c: String = await Tap.tap(current_scene.find_child("Spot_C", true, false))
+	var tap_c: String = await Tap.tap(Selection.spot(self, "C"))
 	await _settle()
 	_check(tap_in == "" and tap_c == "" and not _state.my_selection().is_empty()
 			and not (_state.my_selection()["MID"] as Array).has(first_mid),
 			"Two taps bring a player in for the centre, and the side is yours (%s, %s)" % [tap_in, tap_c])
 	current_scene.call("_apply_strategy", "best")
 	await _settle()
-	_check(not _state.my_selection().is_empty() and current_scene.find_child("UndoPick", true, false) != null,
+	_check(not _state.my_selection().is_empty() and Selection.undo_button(self, null, true) != null,
 			"Auto-pick sets a side you can undo")
 	root.size = sel_size_before
 	_router.handle_back(true)
@@ -2873,26 +2904,26 @@ func _test_menu_and_career() -> void:
 	# --- training: one-time intro, stat guide, plan picker -------------------
 	_router.go("training")
 	await _settle()
-	_check(current_scene.find_child("TrainingIntro", true, false) != null,
+	_check(Training.intro(self, null, true) != null,
 			"The training intro shows on the first visit (%s)" % _router.current())
 	_router.handle_back(true)
 	await _settle()
 	_check(_router.current() == "training"
-			and current_scene.find_child("TrainingIntro", true, false) == null,
+			and Training.intro(self, null, true) == null,
 			"Back closes the intro and stays on Training")
-	var guide_btn: Button = current_scene.find_child("StatGuideButton", true, false)
+	var guide_btn: Button = Training.stat_guide_button(self, null, true)
 	var guide_size := root.size
 	root.size = Vector2i(390, 844)   # a phone, so every tap lands on screen
 	await _settle()
-	guide_btn = current_scene.find_child("StatGuideButton", true, false)
+	guide_btn = Training.stat_guide_button(self, null, true)
 	guide_btn.emit_signal("pressed")
 	# The guide's sheet lays out (and may rise) over a few frames before a finger can hit a tile.
 	for i in range(20):
 		await process_frame
-	var guide = current_scene.find_child("StatGuide", true, false)
+	var guide = Sheets.stat_guide(self, null, true)
 	var sg: GDScript = load("res://scripts/ui/StatGuide.gd")
-	_check(guide != null and guide.find_child("GuideGrid", true, false) != null
-			and guide.find_child("GuideGrid", true, false).get_child_count() == sg.tiles().size(),
+	_check(guide != null and Sheets.guide_grid(self, guide, true) != null
+			and Sheets.guide_grid(self, guide, true).get_child_count() == sg.tiles().size(),
 			"The stat guide opens on a grid with one tile per topic")
 	# Every tile opens its page with a real tap; Back steps the page to the grid.
 	var stats_seen := {}
@@ -2902,7 +2933,7 @@ func _test_menu_and_career() -> void:
 		if not is_instance_valid(guide):
 			pages_ok = false
 			break
-		var tile: Control = guide.find_child("Tile_" + str(t[0]), true, false)
+		var tile: Control = Sheets.guide_tile(self, str(t[0]), guide, true)
 		if tile == null:
 			pages_ok = false
 			continue
@@ -2916,12 +2947,12 @@ func _test_menu_and_career() -> void:
 			lost_at = "tap on " + str(t[0])
 			pages_ok = false
 			break
-		var page: Node = guide.find_child("GuidePage_" + str(t[0]), true, false)
-		if page == null or guide.find_child("GuideGrid", true, false) != null:
+		var page: Node = Sheets.guide_page(self, str(t[0]), guide, true)
+		if page == null or Sheets.guide_grid(self, guide, true) != null:
 			pages_ok = false
 		else:
 			for key in sg.STATS:
-				if page.find_child("Guide_" + str(key), true, false) != null:
+				if Sheets.guide_item(self, str(key), page, true) != null:
 					stats_seen[key] = true
 		_router.handle_back(true)
 		await _settle()
@@ -2929,26 +2960,26 @@ func _test_menu_and_career() -> void:
 			lost_at = "Back from " + str(t[0])
 			pages_ok = false
 			break
-		if guide.find_child("GuideGrid", true, false) == null:
+		if Sheets.guide_grid(self, guide, true) == null:
 			pages_ok = false
 	_check(pages_ok, "A tap on every topic tile opens its page, and Back returns to the tiles (guide lost at: %s)" % lost_at)
 	_check(stats_seen.size() == sg.STATS.size(),
 			"Every stat, star power and discipline included, sits on a topic page (%d of %d)" % [stats_seen.size(), sg.STATS.size()])
 	_router.handle_back(true)
 	await _settle()
-	_check(_router.current() == "training" and current_scene.find_child("StatGuide", true, false) == null,
+	_check(_router.current() == "training" and Sheets.stat_guide(self, null, true) == null,
 			"Back closes the stat guide")
 	root.size = guide_size
 	await _settle()
 	var first: Dictionary = _state.my_list[0]
 	current_scene.call("_open_player", str(first["id"]))
 	await _settle()
-	var picker: Node = current_scene.find_child("PlayerPlan", true, false)
+	var picker: Node = Training.plan_picker(self, null, true)
 	_check(picker != null and current_scene.find_children("*", "OptionButton", true, false).is_empty(),
 			"Plans are taps, not a dropdown")
 	var plan_btns := picker.find_children("PlayerPlan_*", "Button", false, false) if picker != null else []
 	# Positions he could learn sit in their own group under the plans.
-	var learn_grid: Node = current_scene.find_child("PlayerLearn", true, false)
+	var learn_grid: Node = Training.learn_picker(self, null, true)
 	var learn_btns: Array = learn_grid.find_children("PlayerLearn_*", "Button", false, false) if learn_grid != null else []
 	_check(plan_btns.size() + learn_btns.size() == _state.plans_for(first).size(),
 			"Every plan he can follow is shown (%d)" % (plan_btns.size() + learn_btns.size()))
@@ -2969,32 +3000,32 @@ func _test_menu_and_career() -> void:
 		other_btn.emit_signal("pressed")
 	await _settle()
 	_check(_state.plan_for(first) == other_key, "Tapping a plan sets his plan")
-	var adv: Button = current_scene.find_child("AdvancedToggle", true, false)
-	_check(adv != null and adv.text == "Stats" and current_scene.find_child("ManualWarning", true, false) == null,
+	var adv: Button = Training.stats_toggle(self, null, true)
+	_check(adv != null and adv.text == "Stats" and Training.manual_warning(self, null, true) == null,
 			"His stats sit behind one button; there is no hand training")
 	if adv != null:
 		adv.emit_signal("pressed")
 		await _settle()
-	var adv2: Button = current_scene.find_child("AdvancedToggle", true, false)
+	var adv2: Button = Training.stats_toggle(self, null, true)
 	_check(adv2 != null and adv2.text.begins_with("Hide"), "The button opens his stats")
 	# Back inside a player detail steps out to the list, not out of Training.
 	_router.handle_back(true)
 	await _settle()
 	_check(_router.current() == "training",
 			"Back on a player detail stays on Training")
-	_check(current_scene.find_child("PlayerPlan", true, false) == null
-			and current_scene.find_child("TrainingRows", true, false) != null,
+	_check(Training.plan_picker(self, null, true) == null
+			and Training.rows(self, null, true) != null,
 			"Back on a player detail returns to the list view")
 	# The top-bar back steps out of the detail the same way.
 	current_scene.call("_open_player", str(first["id"]))
 	await _settle()
-	var top_back: Button = current_scene.find_child("TopBarBack", true, false)
+	var top_back: Button = Training.top_back(self, null, true)
 	_check(top_back != null, "The training top bar has a back button")
 	if top_back != null:
 		top_back.emit_signal("pressed")
 		await _settle()
 	_check(_router.current() == "training"
-			and current_scene.find_child("TrainingRows", true, false) != null,
+			and Training.rows(self, null, true) != null,
 			"The top-bar back steps out of the detail, not out of Training")
 	_router.handle_back(true)
 	await _settle()
@@ -3002,7 +3033,7 @@ func _test_menu_and_career() -> void:
 			"Once the detail is closed, back leaves Training for the previous screen")
 	_router.go("training")
 	await _settle()
-	_check(current_scene.find_child("TrainingIntro", true, false) == null,
+	_check(Training.intro(self, null, true) == null,
 			"The intro does not show again")
 	# Position tabs list everyone who can play there (Ratings.plays_role, the
 	# draft's and selection's rule); All lists each player once.
@@ -3030,7 +3061,7 @@ func _test_menu_and_career() -> void:
 	# slow swipe through the list opens and group-selects nobody, while a
 	# still hold and a still tap work as before.
 	var ls: ScrollContainer = current_scene.get("_list_scroll")
-	var trainees: Array = current_scene.find_children("Trainee_*", "Button", true, false)
+	var trainees: Array = Training.trainees(self, null, true)
 	_check(ls != null and trainees.size() >= 2, "The training list has rows to swipe")
 	# The training grid scrolls as one page with no scrollbar, and its cards
 	# are checked in the training suite (the old list's scrollbar and row
@@ -3049,7 +3080,7 @@ func _test_menu_and_career() -> void:
 		_check(ls.scroll_vertical > 0 and (current_scene.get("_bulk_selected") as Dictionary).is_empty()
 				and not bool(current_scene.get("_showing_detail")),
 				"A slow swipe through the training list selects nobody")
-		row = current_scene.find_child("Trainee_" + pid, true, false)
+		row = Training.trainee(self, pid, null, true)
 		if row != null:
 			row.emit_signal("button_down")
 			await create_timer(0.6).timeout
@@ -3060,7 +3091,7 @@ func _test_menu_and_career() -> void:
 		current_scene.set("_bulk_selected", {})
 		current_scene.call("_build")
 		await _settle()
-		var row2: Button = current_scene.find_child("Trainee_" + pid, true, false)
+		var row2: Button = Training.trainee(self, pid, null, true)
 		if row2 != null:
 			row2.emit_signal("button_down")
 			row2.emit_signal("button_up")
@@ -3098,7 +3129,7 @@ func _test_menu_and_career() -> void:
 	for g in guernseys:
 		all_ours = all_ours and (g as Label).get_theme_color("font_color").is_equal_approx(mine_col)
 	_check(all_ours, "My list: every guernsey is your club's (%d rows)" % guernseys.size())
-	var list_back: Button = current_scene.find_child("TopBarBack", true, false)
+	var list_back: Button = Sheets.back_button(self, null, true)
 	_check(list_back != null, "My list has a back arrow")
 	if list_back != null:
 		list_back.emit_signal("pressed")
@@ -3112,13 +3143,13 @@ func _test_menu_and_career() -> void:
 	_router.handle_back(true)
 	await _settle()
 	_check(_router.current() == "match", "Back cannot abandon a live match")
-	_check(current_scene.find_child("RotationPicker", true, false) == null
-			and current_scene.find_child("LegsView", true, false) != null
-			and current_scene.find_child("PlanPicker", true, false) != null,
+	_check(Match.rotation_picker(self, null, true) == null
+			and Match.legs_view(self, null, true) != null
+			and Match.plan_picker(self, null, true) != null,
 			"The coach box offers gameplan and a legs report; rotations are automatic")
 	# Play quarters until the match stops for a coach's call, then answer it.
 	var sim = _state.pending_sim
-	var start_btn: Button = current_scene.find_child("StartQuarter", true, false)
+	var start_btn: Button = Match.start_button(self, null, true)
 	start_btn.emit_signal("pressed")
 	await _settle()
 	var guard := 0
@@ -3132,14 +3163,14 @@ func _test_menu_and_career() -> void:
 	if had_moment:
 		current_scene.call("_show_moment")
 		await _settle()
-		var card = current_scene.find_child("MomentCard", true, false)
-		var pick: Button = card.find_child("Moment_0", true, false) if card != null else null
+		var card = Match.moment_card(self, null, true)
+		var pick: Button = Match.moment_answer(self, 0, card, true) if card != null else null
 		_check(pick != null, "The call shows as a card with its options")
 		var before: int = sim.moments.size()
 		if pick != null:
 			pick.emit_signal("pressed")
 			await _settle()
-		_check(sim.moments.size() == before + 1 and current_scene.find_child("MomentCard", true, false) == null,
+		_check(sim.moments.size() == before + 1 and Match.moment_card(self, null, true) == null,
 				"Choosing an option resolves the call and play goes on")
 	current_scene.call("_on_skip")
 	for i in range(30):
@@ -3180,18 +3211,18 @@ func _test_menu_and_career() -> void:
 	await _past_press()
 	_check(_screen_text().contains("Trades & Contracts"), "The hub offers Trades & Contracts after the season (sacked at the end: %s, letter open: %s; %s)"
 			% [was_sacked, moves.letter_open(_state), _screen_text().left(200)])
-	var more: Button = current_scene.find_child("NewsMore", true, false)
+	var more: Button = Hub.news_more(self, null, true)
 	_check(more != null, "The hub shows the league news")
 	if more != null:
 		more.emit_signal("pressed")
 		await _settle()
-	_check(current_scene.find_child("NewsFeed", true, false) != null
+	_check(Hub.news_feed(self, null, true) != null
 			and _screen_text().contains("premiers"), "More opens the full news feed")
 	_router.handle_back(true)
 	await _settle()
-	_check(_router.current() == "hub" and current_scene.find_child("NewsFeed", true, false) == null,
+	_check(_router.current() == "hub" and Hub.news_feed(self, null, true) == null,
 			"Back closes the news feed and stays on the hub (on %s, feed open: %s, stack %s; %s)" % [_router.current(),
-			current_scene.find_child("NewsFeed", true, false) != null, _router.stack, _screen_text().left(160)])
+			Hub.news_feed(self, null, true) != null, _router.stack, _screen_text().left(160)])
 	var offseason_size_before := root.size
 	root.size = Vector2i(360, 800)
 	_router.go("offseason")
@@ -3203,22 +3234,22 @@ func _test_menu_and_career() -> void:
 		_check(phone_tab != null and phone_view.encloses(phone_tab.get_global_rect())
 				and phone_tab.size.y >= 40,
 				"Off-season " + tab_name.trim_prefix("Tab_") + " tab fits a 360px phone")
-	_check(current_scene.find_children("Resign_*", "Button", true, false).is_empty(),
+	_check(Staff.resign_buttons(self, null, true).is_empty(),
 			"No one-tap re-signing: contracts go through talks")
-	var talk = current_scene.find_child("Negotiate", true, false)
+	var talk = Offseason.negotiate_button(self, "", null, true)
 	_check(talk != null, "An out-of-contract player can be talked to")
 	if talk != null:
 		var payroll_before: int = _state.my_payroll()
 		talk.emit_signal("pressed")
 		await _settle()
-		_check(current_scene.find_child("ContractTalks", true, false) != null
-				and current_scene.find_child("MakeOffer", true, false) != null
+		_check(Offseason.talks(self, null, true) != null
+				and Offseason.make_offer_button(self, null, true) != null
 				and _screen_text().contains("Cap room after this deal"),
 				"Talks open a sheet with salary, term and the cap consequence")
 		_check(_state.my_payroll() == payroll_before, "Opening talks signs nothing")
 		_router.handle_back(true)
 		await _settle()
-		_check(_router.current() == "offseason" and current_scene.find_child("ContractTalks", true, false) == null,
+		_check(_router.current() == "offseason" and Offseason.talks(self, null, true) == null,
 				"Back closes the talks and stays on Trades & Contracts")
 		# Under 50/100 the talks say the chance he won't re-sign before any offer;
 		# at 50 they say nothing about it.
@@ -3231,13 +3262,13 @@ func _test_menu_and_career() -> void:
 		_state.relations.erase(tkey)
 		current_scene.call("_open_talks", tid)
 		await _settle()
-		var at_fifty: bool = current_scene.find_child("TalksRefuse", true, false) == null
+		var at_fifty: bool = Offseason.talks_refuse(self, null, true) == null
 		_router.handle_back(true)
 		await _settle()
 		Trust.change(_state.relations, tkey, -12, "You dropped him", _state.season_year, "Round 3")
 		current_scene.call("_open_talks", tid)
 		await _settle()
-		var refuse: Control = current_scene.find_child("TalksRefuse", true, false)
+		var refuse: Control = Offseason.talks_refuse(self, null, true)
 		var refuse_text := ""
 		if refuse is RichTextLabel:
 			refuse_text = (refuse as RichTextLabel).get_parsed_text()
@@ -3257,24 +3288,24 @@ func _test_menu_and_career() -> void:
 		if tab == "Tab_agents" and not _state.free_agents.is_empty():
 			_check(current_scene.find_children("Sign_*", "Button", true, false).is_empty(),
 					"No one-tap free-agent signing")
-			var fa_talk = current_scene.find_child("FreeAgentTalks", true, false)
+			var fa_talk = Offseason.free_agent_talks_button(self, "", null, true)
 			# Prefer a free agent with rival offers, to see the offers table.
 			for fa in _state.free_agents:
 				if not (_state.fa_offers(str(fa["id"])) as Array).is_empty():
-					var row = current_scene.find_child("Agent_" + str(fa["id"]), true, false)
-					if row != null and row.find_child("FreeAgentTalks", true, false) != null:
-						fa_talk = row.find_child("FreeAgentTalks", true, false)
+					var row = Offseason.agent_row(self, str(fa["id"]), null, true)
+					if row != null and Offseason.free_agent_talks_button(self, "", row, true) != null:
+						fa_talk = Offseason.free_agent_talks_button(self, "", row, true)
 						break
 			_check(fa_talk != null, "A free agent can be talked to")
 			if fa_talk != null:
 				var list_before: int = _state.my_list.size()
 				fa_talk.emit_signal("pressed")
 				await _settle()
-				_check(current_scene.find_child("ContractTalks", true, false) != null
+				_check(Offseason.talks(self, null, true) != null
 						and _screen_text().contains("Cap room after this deal")
 						and _state.my_list.size() == list_before,
 						"Free-agent talks open the same sheet and sign nothing")
-				var table = current_scene.find_child("OffersTable", true, false)
+				var table = Offseason.offers_table(self, null, true)
 				var view_w: float = current_scene.get_viewport_rect().size.x
 				_check(table != null and (table as Control).get_global_rect().end.x <= view_w + 0.5
 						and _screen_text().contains("His view"),
@@ -3282,19 +3313,19 @@ func _test_menu_and_career() -> void:
 						str((table as Control).get_global_rect().end.x) if table != null else "none", int(view_w)])
 				_router.handle_back(true)
 				await _settle()
-				_check(current_scene.find_child("ContractTalks", true, false) == null, "Back closes free-agent talks")
+				_check(Offseason.talks(self, null, true) == null, "Back closes free-agent talks")
 	# The trade builder: one list at a time, what you give and get on top.
 	var theirs_btn = null
-	for n in current_scene.find_children("Their_*", "Button", true, false):
+	for n in Offseason.their_buttons(self, null, true):
 		theirs_btn = n
 		break
-	_check(theirs_btn != null and current_scene.find_child("TradeSide_mine", true, false) != null
-			and current_scene.find_children("Mine_*", "Button", true, false).is_empty(),
+	_check(theirs_btn != null and Offseason.trade_side(self, "mine", null, true) != null
+			and Offseason.mine_buttons(self, null, true).is_empty(),
 			"The trade builder shows one list at a time: theirs, with yours a tap away")
 	# On a phone a player row is two lines: name and position, then age and
 	# ratings, so a long position never trims his age off the end.
 	var row_lines: PackedStringArray = str((theirs_btn as Button).text).split("\n") if theirs_btn != null else PackedStringArray()
-	for n in current_scene.find_children("Their_*", "Button", true, false):
+	for n in Offseason.their_buttons(self, null, true):
 		if not str(n.name).begins_with("Their_pick_"):
 			row_lines = str((n as Button).text).split("\n")
 			break
@@ -3308,21 +3339,21 @@ func _test_menu_and_career() -> void:
 	_check(builder_fits, "The trade builder's controls fit a 360px phone at thumb size")
 	root.size = offseason_size_before
 	await _settle()
-	var theirs_now := current_scene.find_children("Their_*", "Button", true, false)
+	var theirs_now := Offseason.their_buttons(self, null, true)
 	if not theirs_now.is_empty():
 		theirs_now[0].emit_signal("pressed")
 		await _settle()
-	current_scene.find_child("TradeSide_mine", true, false).emit_signal("pressed")
+	Offseason.trade_side(self, "mine", null, true).emit_signal("pressed")
 	await _settle()
-	for n in current_scene.find_children("Mine_*", "Button", true, false):
+	for n in Offseason.mine_buttons(self, null, true):
 		if not str(n.name).begins_with("Mine_pick_"):
 			n.emit_signal("pressed")
 			await _settle()
 			break
-	_check(current_scene.find_children("GiveRow_*", "", true, false).size() == 1
-			and current_scene.find_children("GetRow_*", "", true, false).size() == 1,
+	_check(Offseason.give_rows(self, null, true).size() == 1
+			and Offseason.get_rows(self, null, true).size() == 1,
 			"What you give and what you get each show in their own section")
-	var verdict = current_scene.find_child("TradeVerdict", true, false)
+	var verdict = Offseason.trade_verdict(self, null, true)
 	_check(verdict != null and str(verdict.text) != "" and not str(verdict.text).contains("Put something on each side"),
 			"With something on each side, their answer shows")
 	var decimal := RegEx.create_from_string("\\d\\.\\d|%")
@@ -3335,7 +3366,7 @@ func _test_menu_and_career() -> void:
 	var no_money := RegEx.create_from_string("\\$[0-9][0-9.,]*[mk]?").sub(rated, "", true)
 	var leak := decimal.search(no_money)
 	_check(leak == null, "The trade screen shows no internal values (%s)" % (no_money.substr(maxi(0, leak.get_start() - 40), 80) if leak else ""))
-	_check(current_scene.find_child("TradeClubPhase", true, false) != null,
+	_check(Offseason.trade_club_phase(self, null, true) != null,
 			"The trade tab says where the other club is in its cycle")
 	var pick_btns := current_scene.find_children("Mine_pick_*", "Button", true, false)
 	_check(pick_btns.size() >= 2 and str((pick_btns[0] as Button).text).contains("first round"),
@@ -3343,50 +3374,50 @@ func _test_menu_and_career() -> void:
 	if not pick_btns.is_empty():
 		pick_btns[0].emit_signal("pressed")
 		await _settle()
-		var pick_row = current_scene.find_child("GiveRow_pick_*", true, false)
-		_check(pick_row != null and current_scene.find_children("GiveRow_*", "", true, false).size() == 2,
+		var pick_row = Offseason.give_row(self, "pick_*", null, true)
+		_check(pick_row != null and Offseason.give_rows(self, null, true).size() == 2,
 				"A pick joins what you give")
 		if pick_row != null:
-			pick_row.find_child("Remove", true, false).emit_signal("pressed")
+			Offseason.remove_button(self, pick_row, true).emit_signal("pressed")
 			await _settle()
-			_check(current_scene.find_children("GiveRow_*", "", true, false).size() == 1, "Remove takes it out")
+			_check(Offseason.give_rows(self, null, true).size() == 1, "Remove takes it out")
 	# Changing club: every other club, two to a row; Back closes it.
-	current_scene.find_child("TradeClub", true, false).emit_signal("pressed")
+	Offseason.trade_club_button(self, null, true).emit_signal("pressed")
 	await _settle()
-	var club_grid = current_scene.find_child("TradeClubChoice", true, false)
+	var club_grid = Offseason.trade_club_choice(self, null, true)
 	_check(club_grid != null and club_grid.get_child_count() == _db.active_clubs(_state.season_year).size() - 1
 			and int(club_grid.columns) == 2, "Change club lists every other club, two to a row")
 	_router.handle_back(true)
 	await _settle()
-	_check(_router.current() == "offseason" and current_scene.find_child("TradeClubChoice", true, false) == null
-			and current_scene.find_children("GiveRow_*", "", true, false).size() == 1,
+	_check(_router.current() == "offseason" and Offseason.trade_club_choice(self, null, true) == null
+			and Offseason.give_rows(self, null, true).size() == 1,
 			"Back closes the club list and keeps the trade")
-	current_scene.find_child("TradeClub", true, false).emit_signal("pressed")
+	Offseason.trade_club_button(self, null, true).emit_signal("pressed")
 	await _settle()
 	var other_club = null
-	for n in current_scene.find_child("TradeClubChoice", true, false).get_children():
+	for n in Offseason.trade_club_choice(self, null, true).get_children():
 		if str(n.name) != "TradeClubChoice_" + str(current_scene.get("_trade_club")):
 			other_club = n
 			break
 	other_club.emit_signal("pressed")
 	await _settle()
-	_check(current_scene.find_children("GetRow_*", "", true, false).is_empty()
-			and current_scene.find_children("GiveRow_*", "", true, false).size() == 1,
+	_check(Offseason.get_rows(self, null, true).is_empty()
+			and Offseason.give_rows(self, null, true).size() == 1,
 			"A new club clears what you'd get from the old one and keeps what you give")
 	# One thing on your side and nothing on theirs: put it on the trade table.
-	var table_btn = current_scene.find_child("TradeTable", true, false)
+	var table_btn = Offseason.trade_table(self, null, true)
 	_check(table_btn != null and not (table_btn as Button).disabled, "With one of yours and nothing back, it can go on the trade table")
 	if table_btn != null:
 		table_btn.emit_signal("pressed")
 		await _settle()
-		var said = current_scene.find_child("OffseasonNotice", true, false)
+		var said = Offseason.notice(self, null, true)
 		var said_text := ""
 		if said is RichTextLabel:
 			said_text = (said as RichTextLabel).get_parsed_text()
 		elif said is Label:
 			said_text = (said as Label).text
-		_check(said_text.contains("offer") and current_scene.find_children("GiveRow_*", "", true, false).is_empty(),
-				"The trade table says who came, and clears what you give (%s; %d left)" % [current_scene.get("_notice"), current_scene.find_children("GiveRow_*", "", true, false).size()])
+		_check(said_text.contains("offer") and Offseason.give_rows(self, null, true).is_empty(),
+				"The trade table says who came, and clears what you give (%s; %d left)" % [current_scene.get("_notice"), Offseason.give_rows(self, null, true).size()])
 	# A player elsewhere who asked to be traded and named your club: a line
 	# under Asked to be traded, and one tap starts the trade for him.
 	var rival_code := ""
@@ -3399,8 +3430,8 @@ func _test_menu_and_career() -> void:
 	_state.trade_requests = {str(asker["id"]): {"club": rival_code, "why": "home", "to": [_state.my_club]}}
 	current_scene.call("_build")
 	await _settle()
-	var req_btn = current_scene.find_child("RequestTrade", true, false)
-	_check(current_scene.find_child("Request_" + str(asker["id"]), true, false) != null and req_btn != null,
+	var req_btn = Offseason.request_trade_button(self, "", null, true)
+	_check(Offseason.request_row(self, str(asker["id"]), null, true) != null and req_btn != null,
 			"A player who named your club shows under Asked to be traded")
 	if req_btn != null:
 		req_btn.emit_signal("pressed")
@@ -3416,7 +3447,7 @@ func _test_menu_and_career() -> void:
 	await _settle()
 	var held := box.scroll_vertical
 	var deep = null
-	for n in current_scene.find_children("Mine_*", "Button", true, false):
+	for n in Offseason.mine_buttons(self, null, true):
 		deep = n
 	var found: bool = deep != null
 	if found:
@@ -3432,25 +3463,25 @@ func _test_menu_and_career() -> void:
 	# --- New Career asks before replacing a career ---------------------------
 	_router.to_main_menu(false)
 	await _settle()
-	var new_btn: Button = current_scene.find_child("NewCareer", true, false)
+	var new_btn: Button = MainMenu.new_career_button(self, true)
 	new_btn.emit_signal("pressed")
 	await _settle()
 	await _pick_year()
-	current_scene.find_child("StartCareer", true, false).emit_signal("pressed")
+	NewCareer.start_button(self, null, true).emit_signal("pressed")
 	await _settle()
-	var confirm = current_scene.find_child("ConfirmNewCareer", true, false)
+	var confirm = NewCareer.confirm_overwrite_button(self, null, true)
 	_check(confirm != null, "New Career asks for confirmation over an existing career")
 	_router.handle_back(true)
 	await _settle()
 	_check(_router.current() == "main"
-			and current_scene.find_child("ConfirmNewCareer", true, false) == null
-			and current_scene.find_child("NewCareerSetup", true, false) != null,
+			and NewCareer.confirm_overwrite_button(self, null, true) == null
+			and NewCareer.setup_form(self, null, true) != null,
 			"Back cancels the confirmation and stays on the setup")
 	_check(_state.season != null and _state.has_saved_career(),
 			"Cancelling keeps the career and the save")
-	current_scene.find_child("StartCareer", true, false).emit_signal("pressed")
+	NewCareer.start_button(self, null, true).emit_signal("pressed")
 	await _settle()
-	confirm = current_scene.find_child("ConfirmNewCareer", true, false)
+	confirm = NewCareer.confirm_overwrite_button(self, null, true)
 	if confirm != null:
 		confirm.emit_signal("pressed")
 		await _settle()
@@ -3463,14 +3494,14 @@ func _test_menu_and_career() -> void:
 	await _settle()
 	current_scene.call("_show_help")
 	await _settle()
-	var menu_guide: Button = current_scene.find_child("MenuStatGuide", true, false)
+	var menu_guide: Button = MainMenu.stat_guide_button(self, true)
 	menu_guide.emit_signal("pressed")
 	await _settle()
-	_check(current_scene.find_child("StatGuide", true, false) != null,
+	_check(Sheets.stat_guide(self, null, true) != null,
 			"How It Works opens the stat guide")
 	_router.handle_back(false)
 	await _settle()
-	_check(current_scene.find_child("StatGuide", true, false) == null and _router.current() == "main",
+	_check(Sheets.stat_guide(self, null, true) == null and _router.current() == "main",
 			"Escape closes the guide on the menu")
 	_router.handle_back(false)
 	await _settle()
@@ -3484,8 +3515,8 @@ func _test_menu_and_career() -> void:
 	_router.go("hub")
 	await _settle()
 	# The line under each club on the hub says the same numbers the game holds (TeamRating).
-	var own_line: Label = current_scene.find_child("MyTeamOutlook", true, false)
-	var opp_line: Label = current_scene.find_child("OppTeamOutlook", true, false)
+	var own_line: Label = Hub.my_team_outlook(self, null, true)
+	var opp_line: Label = Hub.opp_team_outlook(self, null, true)
 	var own_o: Dictionary = _state.team_outlook(_state.my_club)
 	var opp_o: Dictionary = _state.team_outlook(str(_state.my_next_opponent().get("code", "")))
 	var rating_tail := "%s. Team rating %.1f. On this list, %.1f in three years."
@@ -3499,7 +3530,7 @@ func _test_menu_and_career() -> void:
 	# --- Settings from the hub: speed, the menu, and deleting the career ----
 	_router.go("hub")
 	await _settle()
-	var hub_settings: Button = current_scene.find_child("HubSettings", true, false)
+	var hub_settings: Button = Hub.settings_button(self, null, true)
 	_check(hub_settings != null and hub_settings.size.y >= 44, "Settings is on the hub's top bar")
 	var board_was: String = _state.board_patience
 	var rivals_was: String = _state.rival_recruiting
@@ -3515,8 +3546,8 @@ func _test_menu_and_career() -> void:
 			_state.board_patience = step
 			_router.go("hub")
 			await _settle()
-			var warn_l: Label = current_scene.find_child("BoardWarning", true, false)
-			var line_l: Label = current_scene.find_child("BoardLine", true, false)
+			var warn_l: Label = Hub.board_warning(self, null, true)
+			var line_l: Label = Hub.board_line(self, null, true)
 			seen["%s_%d" % [step, conf]] = [warn_l.text if warn_l != null else "", line_l != null]
 	var all_warn := true
 	var none_at_40 := true
@@ -3528,23 +3559,23 @@ func _test_menu_and_career() -> void:
 	_check(all_warn and none_at_40, "On every board type the hub warns at 39 and not at 40 (%s)" % str(seen))
 	_state.board["confidence"] = conf_was
 	_state.board["warned"] = warned_was
-	hub_settings = current_scene.find_child("HubSettings", true, false)
+	hub_settings = Hub.settings_button(self, null, true)
 	_state.board_patience = "patient"
 	_state.rival_recruiting = "cutthroat"
 	if hub_settings != null:
 		hub_settings.emit_signal("pressed")
 		await _settle()
-	var eight: Button = current_scene.find_child("SettingsSpeed_8", true, false)
-	_check(eight != null and current_scene.find_child("OptionsMainMenu", true, false) != null
-			and current_scene.find_child("OptionsNewCareer", true, false) != null
-			and current_scene.find_child("OptionsVersion", true, false) != null,
+	var eight: Button = Sheets.setting(self, "Speed", "8", null, true)
+	_check(eight != null and Sheets.options_main_menu(self, null, true) != null
+			and Sheets.options_new_career(self, null, true) != null
+			and Sheets.options_version(self, null, true) != null,
 			"Settings in a career has speed, main menu, New career and version")
-	var ver_label: Label = current_scene.find_child("OptionsVersion", true, false) as Label
+	var ver_label: Label = Sheets.options_version(self, null, true) as Label
 	var project_version := str(ProjectSettings.get_setting("application/config/version", ""))
 	_check(ver_label != null and project_version != ""
 			and ver_label.text.begins_with("Version " + project_version),
 			"Settings shows the version read from project.godot config/version (%s)" % project_version)
-	var dials_line: Label = current_scene.find_child("OptionsCareerDials", true, false)
+	var dials_line: Label = Sheets.options_career_dials(self, null, true)
 	_check(dials_line != null and dials_line.visible
 			and dials_line.text == "This career: Patient board · Cut-throat rivals.",
 			"Settings shows the career's two dial steps in one read-only line")
@@ -3556,12 +3587,12 @@ func _test_menu_and_career() -> void:
 	_check(is_equal_approx(_state.match_speed(), 8.0), "Match speed is remembered")
 	_state.set_match_speed(4.0)
 	_check(_state.save_career(), "The career is saved before the destructive-action tests")
-	var new_from_settings: Button = current_scene.find_child("OptionsNewCareer", true, false)
+	var new_from_settings: Button = Sheets.options_new_career(self, null, true)
 	if new_from_settings != null:
 		new_from_settings.emit_signal("pressed")
 		await _settle()
 	_check(_router.current() == "main"
-			and current_scene.find_child("NewCareerSetup", true, false) != null
+			and NewCareer.setup_form(self, null, true) != null
 			and _state.has_saved_career(),
 			"New career opens setup without deleting the current save")
 	_router.handle_back(false)
@@ -3570,24 +3601,24 @@ func _test_menu_and_career() -> void:
 		# Setup -> the year step -> the title screen.
 		_router.handle_back(false)
 		await _settle()
-	var saved_continue: Button = current_scene.find_child("ContinueCareer", true, false)
+	var saved_continue: Button = MainMenu.continue_button(self, true)
 	if saved_continue != null:
 		saved_continue.emit_signal("pressed")
 		await _settle()
 	_check(_router.current() == "hub" and _state.season != null,
 			"Backing out of New career can still resume the saved career")
-	hub_settings = current_scene.find_child("HubSettings", true, false)
+	hub_settings = Hub.settings_button(self, null, true)
 	if hub_settings != null:
 		hub_settings.emit_signal("pressed")
 		await _settle()
-	current_scene.find_child("OptionsDelete", true, false).emit_signal("pressed")
+	Sheets.options_delete(self, null, true).emit_signal("pressed")
 	await _settle()
-	current_scene.find_child("OptionsDeleteCancel", true, false).emit_signal("pressed")
+	Sheets.options_delete_cancel(self, null, true).emit_signal("pressed")
 	await _settle()
 	_check(_state.has_saved_career() and _state.season != null, "Keep it cancels the delete")
-	current_scene.find_child("OptionsDelete", true, false).emit_signal("pressed")
+	Sheets.options_delete(self, null, true).emit_signal("pressed")
 	await _settle()
-	var sure: Button = current_scene.find_child("OptionsDeleteConfirm", true, false)
+	var sure: Button = Sheets.options_delete_confirm(self, null, true)
 	_check(sure != null and sure.is_visible_in_tree(), "Deleting asks first")
 	if sure != null:
 		sure.emit_signal("pressed")
@@ -3608,7 +3639,7 @@ func _test_back_arrow_taps() -> void:
 		_router.stack = ["main", "hub"]
 		_router.go(key)
 		await _settle()
-		var b: Control = current_scene.find_child("TopBarBack", true, false)
+		var b: Control = Sheets.back_button(self, null, true)
 		var why: String = await Tap.tap(b) if b != null else "no back arrow"
 		await _settle()
 		if _router.current() == key and is_instance_valid(b):
@@ -3664,14 +3695,14 @@ func _test_remembered() -> void:
 	await _settle()
 	var lines := []
 	for i in range(5):
-		var l := sheet.find_child("Remembered_%d" % i, true, false) as Label
+		var l := Sheets.remembered(self, i, sheet, true) as Label
 		if l != null:
 			lines.append(l.text)
 	_check(lines == ["Doig Medal, %d." % (year - 1), "Premiership, %d." % (year - 2),
 			"Debuted in Round 7, %d, and kicked his first goal." % (year - 2)],
 			"His sheet has three remembered facts, newest first, and not the injury (%s)" % str(lines))
-	var title := sheet.find_child("WithUsTitle", true, false) as Label
-	var name_l := sheet.find_child("ProfileName", true, false) as Label
+	var title := Sheets.with_us_title(self, sheet, true) as Label
+	var name_l := Sheets.profile_name(self, sheet, true) as Label
 	var ink: Color = kit.club_name_colour(kit.club_ink("FRE"))
 	_check(title != null and title.text == "With us" and title.get_theme_color("font_color").is_equal_approx(ink)
 			and name_l != null and name_l.get_theme_color("font_color").is_equal_approx(ink),
@@ -3679,13 +3710,13 @@ func _test_remembered() -> void:
 	sheet.queue_free()
 	var sheet2: Control = sheet_script.open(host, hurt)
 	await _settle()
-	var l2 := sheet2.find_child("Remembered_0", true, false) as Label
+	var l2 := Sheets.remembered(self, 0, sheet2, true) as Label
 	_check(l2 != null and l2.text == "Knee injury in Round 3, %d; he came back." % (year - 1),
 			"With nothing bigger, the injury he came back from is on his sheet (%s)" % (l2.text if l2 != null else "none"))
 	sheet2.queue_free()
 	var sheet3: Control = sheet_script.open(host, blank)
 	await _settle()
-	_check(sheet3.find_child("WithUsTitle", true, false) == null,
+	_check(Sheets.with_us_title(self, sheet3, true) == null,
 			"Someone yet to play for you has no With us block")
 	sheet3.queue_free()
 	host.queue_free()
@@ -3708,34 +3739,34 @@ func _test_remembered() -> void:
 	await _settle()
 	var facts_before := (_state.career_facts.get(star_id, []) as Array).size()
 	var list_before: int = _state.my_list.size()
-	var row := scene.find_child("Contract_" + star_id, true, false)
-	var release: Button = row.find_child("Release", true, false) if row != null else null
+	var row := Offseason.contract_row(self, star_id, scene, true)
+	var release: Button = Offseason.release_button(self, "", row, true) if row != null else null
 	var why: String = await Tap.tap(release) if release != null else "no Release button"
 	await _settle()
-	var said := scene.find_child("ReleaseRemembered", true, false) as Control
-	_check(why == "" and said != null and scene.find_child("ReleaseConfirmation", true, false) != null,
+	var said := Offseason.release_remembered(self, scene, true) as Control
+	_check(why == "" and said != null and Offseason.release_confirmation(self, scene, true) != null,
 			"A finger on Release opens the confirm (%s)" % why)
 	var said_text: String = (said as Label).text if said is Label else ""
 	_check(said_text == "He was with you for the %d premiership." % (year - 2),
 			"The confirm says the biggest remembered fact (%s)" % said_text)
-	var cancel: Button = scene.find_child("CancelRelease", true, false)
+	var cancel: Button = Offseason.cancel_release_button(self, scene, true)
 	var why_c: String = await Tap.tap(cancel) if cancel != null else "no Cancel"
 	await _settle()
-	_check(why_c == "" and scene.find_child("ReleaseConfirmation", true, false) == null
+	_check(why_c == "" and Offseason.release_confirmation(self, scene, true) == null
 			and _state.my_list.size() == list_before
 			and (_state.career_facts.get(star_id, []) as Array).size() == facts_before,
 			"A finger on Cancel leaves him on the list and every fact kept (%s)" % why_c)
 	# A player with no past with you gets the same two buttons and no line.
-	var brow := scene.find_child("Contract_" + str(blank["id"]), true, false)
-	var brel: Button = brow.find_child("Release", true, false) if brow != null else null
+	var brow := Offseason.contract_row(self, str(blank["id"]), scene, true)
+	var brel: Button = Offseason.release_button(self, "", brow, true) if brow != null else null
 	var why_b: String = await Tap.tap(brel) if brel != null else "no Release button"
 	await _settle()
-	_check(why_b == "" and scene.find_child("ConfirmRelease", true, false) != null
-			and scene.find_child("ReleaseRemembered", true, false) == null,
+	_check(why_b == "" and Offseason.confirm_release_button(self, scene, true) != null
+			and Offseason.release_remembered(self, scene, true) == null,
 			"With nothing to remember the confirm is quiet (%s)" % why_b)
 	# He was also in the trade builder: releasing him takes him out of it.
 	scene._mine = [str(blank["id"]), str(star_id)]
-	var go: Button = scene.find_child("ConfirmRelease", true, false)
+	var go: Button = Offseason.confirm_release_button(self, scene, true)
 	var why_g: String = await Tap.tap(go) if go != null else "no confirm"
 	await _settle()
 	_check(why_g == "" and _state.list_player(str(blank["id"])).is_empty() and _state.my_list.size() == list_before - 1,
@@ -3780,27 +3811,27 @@ func _test_list_problem_and_ask_around() -> void:
 	await _settle()
 	var shown := []
 	for i in 3:
-		var l := scene.find_child("ListProblem_%d" % i, true, false) as Label
+		var l := Offseason.list_problem(self, i, scene, true) as Label
 		shown.append(l.text if l != null else "")
 	_check(shown == lines, "The screen opens with the three lines (%s)" % " | ".join(shown))
-	var why_tab: String = await Tap.tap(scene.find_child("Tab_trade", true, false))
+	var why_tab: String = await Tap.tap(Offseason.tab(self, "trade", scene))
 	await _settle()
-	var why_side: String = await Tap.tap(scene.find_child("TradeSide_mine", true, false))
+	var why_side: String = await Tap.tap(Offseason.trade_side(self, "mine", scene))
 	await _settle()
 	var side: Array = _state.my_list.duplicate()
 	side.sort_custom(func(a, b): return int(Ovr.of(a)) > int(Ovr.of(b)))
 	var pid := str(side[3]["id"])
-	var why_pick: String = await Tap.tap(scene.find_child("Mine_" + pid, true, false))
+	var why_pick: String = await Tap.tap(Offseason.mine_button(self, pid, scene))
 	await _settle()
 	var offers_before: int = _state.trade_offers.size()
 	var table_before: int = _state.trade_table.size()
 	var dirty_list := str(_state.my_list.map(func(q): return q["id"]))
-	var why_ask: String = await Tap.tap(scene.find_child("AskAround", true, false))
+	var why_ask: String = await Tap.tap(Offseason.ask_around_button(self, scene))
 	await _settle()
 	var rivals: int = _db.active_clubs(_state.season_year).size() - 1
-	var answers := scene.find_children("Answer_*", "", true, false)
+	var answers := Offseason.answers(self, scene, true)
 	_check(why_tab == "" and why_side == "" and why_pick == "" and why_ask == ""
-			and scene.find_child("AskAnswers", true, false) != null and answers.size() == rivals,
+			and Offseason.ask_answers(self, scene, true) != null and answers.size() == rivals,
 			"A finger on Ask around gets one answer from each of %d rivals (%d; %s %s %s %s)" % [
 			rivals, answers.size(), why_tab, why_side, why_pick, why_ask])
 	_check(_state.trade_offers.size() == offers_before and _state.trade_table.size() == table_before
@@ -3815,18 +3846,18 @@ func _test_list_problem_and_ask_around() -> void:
 				"Each answer names its club first (%s)" % str(r["line"]))
 	if not keen.is_empty():
 		var club := str(keen[0]["club"])
-		var why_go: String = await Tap.tap(scene.find_child("AskTrade_" + club, true, false))
+		var why_go: String = await Tap.tap(Offseason.ask_trade_button(self, club, scene))
 		await _settle()
-		_check(why_go == "" and scene.find_child("AskAnswers", true, false) == null,
+		_check(why_go == "" and Offseason.ask_answers(self, scene, true) == null,
 				"A finger on Trade with them closes the answers (%s)" % why_go)
 		_check(str(scene.get("_trade_club")) == club and str(scene.get("_mine")) == str(keen[0]["mine"])
 				and str(scene.get("_theirs")) == str(keen[0]["theirs"]),
 				"The trade sheet opens with that club and its answer filled in (%s %s)" % [scene.get("_trade_club"), scene.get("_mine")])
-		_check(scene.find_children("GiveRow_*", "", true, false).size() == (keen[0]["mine"] as Array).size()
-				and scene.find_child("TradeVerdict", true, false) != null,
-				"What you give shows with a verdict (%d give rows)" % scene.find_children("GiveRow_*", "", true, false).size())
+		_check(Offseason.give_rows(self, scene, true).size() == (keen[0]["mine"] as Array).size()
+				and Offseason.trade_verdict(self, scene, true) != null,
+				"What you give shows with a verdict (%d give rows)" % Offseason.give_rows(self, scene, true).size())
 	else:
-		_check(scene.find_children("AskTrade_*", "", true, false).is_empty(),
+		_check(Offseason.ask_trade_buttons(self, scene, true).is_empty(),
 				"With nobody keen there is no way into a trade from the answers")
 	scene.queue_free()
 	root.size = size_before
@@ -3866,18 +3897,18 @@ func _test_ask_around_red_club_ink() -> void:
 	var scene: Control = load("res://scenes/OffseasonScene.tscn").instantiate()
 	root.add_child(scene)
 	await _settle()
-	await Tap.tap(scene.find_child("Tab_trade", true, false))
+	await Tap.tap(Offseason.tab(self, "trade", scene))
 	await _settle()
-	await Tap.tap(scene.find_child("TradeSide_mine", true, false))
+	await Tap.tap(Offseason.trade_side(self, "mine", scene))
 	await _settle()
-	var why_pick: String = await Tap.tap(scene.find_child("Mine_" + str(sanders["id"]), true, false))
+	var why_pick: String = await Tap.tap(Offseason.mine_button(self, str(sanders["id"]), scene))
 	await _settle()
-	var why_ask: String = await Tap.tap(scene.find_child("AskAround", true, false))
+	var why_ask: String = await Tap.tap(Offseason.ask_around_button(self, scene))
 	await _settle()
 	var uk = load("res://scripts/ui/UiKit.gd")
 	var ni = load("res://scripts/ui/NameInk.gd")
 	var ink := "[color=#%s]Ryley%sSanders" % [uk.club_ink("ESS").to_html(false), ni.NBSP]
-	var head := scene.find_child("AskHead", true, false)
+	var head := Offseason.ask_head(self, scene, true)
 	_check(why_pick == "" and why_ask == "" and head is RichTextLabel and (head as RichTextLabel).text.contains(ink),
 			"A finger on Ask around heads the answers with his name in Essendon's red (%s %s %s)" % [why_pick, why_ask,
 			(head as RichTextLabel).text if head is RichTextLabel else str(head)])
@@ -3889,7 +3920,7 @@ func _test_ask_around_red_club_ink() -> void:
 	var rows := {}
 	for r in scene.get("_asked"):
 		rows[str(r["club"])] = r
-	for a in scene.find_children("Answer_*", "", true, false):
+	for a in Offseason.answers(self, scene, true):
 		var club := str(a.name).trim_prefix("Answer_")
 		var bb := (a as RichTextLabel).text if a is RichTextLabel else ""
 		var r: Dictionary = rows.get(club, {})
@@ -3972,27 +4003,27 @@ func _ask_price_tap_in_offseason() -> void:
 		root.size = size_before
 		await _settle()
 		return
-	var why_tab: String = await Tap.tap(scene.find_child("Tab_trade", true, false))
+	var why_tab: String = await Tap.tap(Offseason.tab(self, "trade", scene))
 	await _settle()
-	var why_side: String = await Tap.tap(scene.find_child("TradeSide_theirs", true, false))
+	var why_side: String = await Tap.tap(Offseason.trade_side(self, "theirs", scene))
 	await _settle()
-	var why_pick: String = await Tap.tap(scene.find_child("Their_" + pid, true, false))
+	var why_pick: String = await Tap.tap(Offseason.their_button(self, pid, scene))
 	await _settle()
-	var verdict := scene.find_child("TradeVerdict", true, false) as Control
-	_check(why_tab == "" and why_side == "" and why_pick == "" and scene.find_child("AskPrice", true, false) != null,
+	var verdict := Offseason.trade_verdict(self, scene, true) as Control
+	_check(why_tab == "" and why_side == "" and why_pick == "" and Offseason.ask_price(self, scene, true) != null,
 			"With one of theirs and nothing of yours, Ask their price is there (%s %s %s)" % [why_tab, why_side, why_pick])
 	var list_before := str(_state.my_list.map(func(q): return q["id"]))
-	var why_ask: String = await Tap.tap(scene.find_child("AskPrice", true, false))
+	var why_ask: String = await Tap.tap(Offseason.ask_price(self, scene))
 	await _settle()
-	var said := scene.find_child("TradePrice", true, false)
-	verdict = scene.find_child("TradeVerdict", true, false) as Control
+	var said := Offseason.trade_price(self, scene, true)
+	verdict = Offseason.trade_verdict(self, scene, true) as Control
 	_check(why_ask == "" and str(scene.get("_mine")) == str(expect["mine"])
-			and scene.find_children("GiveRow_*", "", true, false).size() == (expect["mine"] as Array).size(),
+			and Offseason.give_rows(self, scene, true).size() == (expect["mine"] as Array).size(),
 			"A finger on Ask their price fills what you give with their ask (%s; %s)" % [why_ask, str(scene.get("_mine"))])
 	_check(said != null and str(said.get("text")).contains(" would take ") and verdict != null
 			and str(verdict.get_meta("code", "")) == "trade_accept",
 			"Their price shows in a line and the verdict is yes (%s)" % (str(said.get("text")) if said != null else "none"))
-	_check(str(_state.my_list.map(func(q): return q["id"])) == list_before and scene.find_child("AskPrice", true, false) == null,
+	_check(str(_state.my_list.map(func(q): return q["id"])) == list_before and Offseason.ask_price(self, scene, true) == null,
 			"Asking moves nobody, and the button goes once you have something to give")
 	scene.queue_free()
 	root.size = size_before
@@ -4026,8 +4057,8 @@ func _test_finals_cards_stand_big() -> void:
 		_state.week_events = [fin]
 		var fcard: Control = ECV.build(0, true, func(): pass, func(_r): pass)
 		root.add_child(fcard)
-		var fhead: Control = fcard.find_child("EventTitle_0", true, false)
-		_check(fcard.find_child("EventStage_0", true, false) == null,
+		var fhead: Control = Sheets.event_title(self, 0, fcard, true)
+		_check(Sheets.event_stage(self, 0, fcard, true) == null,
 				"It names no finals week: it is dealt before the finals start")
 		_check(fhead != null and fhead.get_theme_font_size("font_size") == int(kit.RATING),
 				"Its title is in the finals cards' big type")
@@ -4047,8 +4078,8 @@ func _test_finals_cards_stand_big() -> void:
 		_state.week_events = [one]
 		var card: Control = ECV.build(0, true, func(): pass, func(_r): pass)
 		root.add_child(card)
-		var stage: Label = card.find_child("EventStage_0", true, false)
-		var head: Control = card.find_child("EventTitle_0", true, false)
+		var stage: Label = Sheets.event_stage(self, 0, card, true)
+		var head: Control = Sheets.event_title(self, 0, card, true)
 		built.append([title, stage.text if stage != null else "", head.get_theme_font_size("font_size") if head != null else 0])
 		card.queue_free()
 	_check(str(built[0][0]).contains("Grand Final") and str(built[0][1]) == "",
@@ -4085,7 +4116,7 @@ func _test_finals_card_taps() -> void:
 	_router.stack = ["main"]
 	_router.go("hub")
 	await _settle()
-	var card: Control = current_scene.find_child("WeekEvent", true, false)
+	var card: Control = Sheets.event_card(self, 0, null, true)
 	var ids: Array = _state.week_events.map(func(c): return str(c["tid"]))
 	_check(card != null and ids == ["finals_week_off"], "A club on its week off sees the week-off card on the hub (%s)" % str(ids))
 	var play_btn: Button = null
@@ -4094,8 +4125,8 @@ func _test_finals_card_taps() -> void:
 			play_btn = b
 	_check(play_btn != null and play_btn.get_combined_minimum_size().x <= play_btn.size.x + 0.5,
 			"The wildcard week's Play button reads whole on a 390 phone (%s)" % (str(play_btn.size) if play_btn != null else "missing"))
-	var rest: Button = card.find_child("Event_0", true, false) if card != null else null
-	_check(card != null and card.find_child("Event_2", true, false) == null, "Week one of the finals: two choices, no semi to watch")
+	var rest: Button = Sheets.event_choice(self, 0, card, true) if card != null else null
+	_check(card != null and Sheets.event_choice(self, 2, card, true) == null, "Week one of the finals: two choices, no semi to watch")
 	var tap_why: String = await Tap.tap(rest) if rest != null else "missing"
 	await _settle()
 	var all_fresh := true
@@ -4111,8 +4142,8 @@ func _test_finals_card_taps() -> void:
 	_shown_over_hub()
 	_router.go("hub")
 	await _settle()
-	card = current_scene.find_child("WeekEvent", true, false)
-	var semi: Button = card.find_child("Event_2", true, false) if card != null else null
+	card = Sheets.event_card(self, 0, null, true)
+	var semi: Button = Sheets.event_choice(self, 2, card, true) if card != null else null
 	_check(semi != null and semi.text.contains("Watch the semi together"), "The semi week's card has a third choice: Watch the semi together")
 	var semi_why: String = await Tap.tap(semi) if semi != null else "missing"
 	await _settle()
@@ -4130,7 +4161,7 @@ func _test_finals_card_taps() -> void:
 	_shown_over_hub()
 	_router.go("hub")
 	await _settle()
-	card = current_scene.find_child("WeekEvent", true, false)
+	card = Sheets.event_card(self, 0, null, true)
 	var rule_btn: Control = null
 	if card != null:
 		for n in card.find_children("*", "Button", true, false):
@@ -4175,7 +4206,7 @@ func _hub_tap(button_name: String) -> Array:
 	var b: Button = current_scene.find_child(button_name, true, false)
 	var why: String = await Tap.tap(b) if b != null else "missing"
 	await _settle()
-	return [why, current_scene.find_child("SimConfirm", true, false) != null]
+	return [why, Hub.sim_confirm(self, null, true) != null]
 
 
 func _test_sim_asks_only_before_your_match() -> void:
@@ -4203,10 +4234,10 @@ func _test_sim_asks_only_before_your_match() -> void:
 	var got: Array = await _hub_tap("SimRound")
 	_check(got[0] == "" and got[1] and sea.round_index == r0,
 			"Before a round Fremantle plays, a finger on Sim the week gets the question first (%s)" % got[0])
-	var cancel: Button = current_scene.find_child("SimConfirmCancel", true, false)
+	var cancel: Button = Hub.sim_confirm_cancel(self, null, true)
 	var cancel_why: String = await Tap.tap(cancel) if cancel != null else "missing"
 	await _settle()
-	_check(cancel_why == "" and sea.round_index == r0 and current_scene.find_child("SimConfirm", true, false) == null,
+	_check(cancel_why == "" and sea.round_index == r0 and Hub.sim_confirm(self, null, true) == null,
 			"A finger on Cancel closes it and sims nothing (%s)" % cancel_why)
 
 	# The bye: no match of his to play, so no question; the round goes ahead.
@@ -4215,7 +4246,7 @@ func _test_sim_asks_only_before_your_match() -> void:
 	_router.stack = ["main"]
 	_router.go("hub")
 	await _settle()
-	_check(current_scene.find_child("SimRound", true, false) == null, "A bye week has no Sim the week to ask about")
+	_check(Hub.sim_button(self, null, true) == null, "A bye week has no Sim the week to ask about")
 	var hub = current_scene
 	_check(not bool(hub.call("_sim_asks_first")), "A bye week never asks before simming")
 	got = await _hub_tap("SimByeRound")
@@ -4244,7 +4275,7 @@ func _test_sim_asks_only_before_your_match() -> void:
 	_router.go("hub")
 	await _settle()
 	hub = current_scene
-	_check(hub.find_child("SimRound", true, false) == null and not bool(hub.call("_sim_asks_first")),
+	_check(Hub.sim_button(self, hub, true) == null and not bool(hub.call("_sim_asks_first")),
 			"The off-season has no Sim the week and never asks")
 	_router.stack = ["main"]
 	_router.go("main")
@@ -4264,7 +4295,7 @@ func _test_list_tabs_kept() -> void:
 	_router.go("list")
 	await _settle()
 	var list := current_scene
-	var full := list.find_child("ListTabFull", true, false) as Control
+	var full := ListScreen.tab(self, "full", list, true) as Control
 	var why: String = await Tap.tap(full)
 	await _settle()
 	var added := [0]
@@ -4283,7 +4314,7 @@ func _test_list_tabs_kept() -> void:
 	why += await Tap.tap(full)
 	await _settle()
 	node_added.disconnect(count)
-	_check(why == "" and added[0] < 10 and list.find_child("ShapeScroll", true, false) != null,
+	_check(why == "" and added[0] < 10 and ListScreen.shape_scroll(self, list, true) != null,
 			"A tab switched back and forth on My List builds the page again for neither (%d nodes added; %s)" % [added[0], why])
 	_router.stack = ["main"]
 	_router.go("main")
@@ -4305,11 +4336,11 @@ func _test_season_awards() -> void:
 	root.size = Vector2i(360, 800)
 	var ceremony: Control = load("res://scripts/ui/SeasonAwards.gd").open(host)
 	await _settle()
-	var next: Button = ceremony.find_child("AwardsNext", true, false)
+	var next: Button = SeasonReview.awards_next(self, ceremony, true)
 	_check(next != null and next.size.y >= 44, "Awards actions remain thumb sized")
 	next.emit_signal("pressed")
 	await _settle()
-	var scene: Control = ceremony.find_child("AwardWinner", true, false)
+	var scene: Control = SeasonReview.award_winner(self, ceremony, true)
 	_check(scene != null and scene.club == "COL", "The stored winner supplies the vignette club")
 	_check(scene.number == int(player["num"]), "The winner retains his actual jumper number")
 	for width in [320, 360, 430]:
@@ -4328,13 +4359,13 @@ func _test_season_awards() -> void:
 		if (l as Label).text == "Brownlow Medal":
 			title = l
 	var tapped: String = await Tap.tap_at(title, title.size / 2.0, false) if title != null else "no award title"
-	_check(tapped == "" and is_instance_valid(scene) and scene._done and ceremony.find_child("AwardWinner", true, false) == scene,
+	_check(tapped == "" and is_instance_valid(scene) and scene._done and SeasonReview.award_winner(self, ceremony, true) == scene,
 			"A real tap on the sheet completes the winner animation without advancing the award (%s)" % tapped)
 	next.emit_signal("pressed")   # on to the Coleman
 	await _settle()
 	next.emit_signal("pressed")   # its winner
 	await _settle()
-	var scene2: Control = ceremony.find_child("AwardWinner", true, false)
+	var scene2: Control = SeasonReview.award_winner(self, ceremony, true)
 	var mid_walk: bool = scene2 != null and not scene2._done
 	var why_next: String = await Tap.tap(next)
 	await _settle()
@@ -4358,7 +4389,7 @@ func _test_season_awards() -> void:
 	_check(_state.load_career() and _state.season_awards.get("presentation_seen", false), "Awards viewed state survives reload")
 	ceremony = load("res://scripts/ui/SeasonAwards.gd").open(host)
 	await _settle()
-	ceremony.find_child("AwardsSkip", true, false).emit_signal("pressed")
+	SeasonReview.awards_skip_button(self, ceremony, true).emit_signal("pressed")
 	await _settle()
 	_check(not is_instance_valid(ceremony), "Replay can skip straight to review")
 	# A suspended top vote-getter: the medal goes to the first eligible player,
@@ -4370,13 +4401,13 @@ func _test_season_awards() -> void:
 		"best_and_fairest": {"COL": [row, banned.merged({"bf": 20})]}}
 	ceremony = load("res://scripts/ui/SeasonAwards.gd").open(host)
 	await _settle()
-	next = ceremony.find_child("AwardsNext", true, false)
+	next = SeasonReview.awards_next(self, ceremony, true)
 	next.emit_signal("pressed")
 	await _settle()
 	var medal := ""
 	for l in ceremony.find_children("*", "Label", true, false):
 		medal += (l as Label).text + " | "
-	var crowned: Control = ceremony.find_child("AwardWinner", true, false)
+	var crowned: Control = SeasonReview.award_winner(self, ceremony, true)
 	_check(medal.contains(_state.award_name(row) + " | ") and medal.contains("(ineligible)")
 			and (crowned == null or crowned.number == int(player["num"])),
 			"The Brownlow is presented to the eligible winner, the suspended player marked ineligible (%s)" % medal.substr(0, 300))
@@ -4396,7 +4427,7 @@ func _test_season_awards() -> void:
 	_check(club_bf.contains(_state.award_name(banned)) and not club_bf.contains("(ineligible)"),
 			"The club best and fairest lists a suspended player without the Brownlow's ineligible mark (%s)" % club_bf.substr(0, 300))
 	if is_instance_valid(ceremony):
-		ceremony.find_child("AwardsSkip", true, false).emit_signal("pressed")
+		SeasonReview.awards_skip_button(self, ceremony, true).emit_signal("pressed")
 	await _settle()
 	for code in _db.CLUB_ORDER:
 		var winner: Control = load("res://scripts/ui/match/AwardWinnerVignette.gd").new()
@@ -4418,7 +4449,7 @@ func _check_forge_preview_look() -> void:
 	# By path, not class name: this suite starts before the autoloads (tools/lint/autoload_reach.py).
 	var preview_gd: Script = load("res://scripts/ui/PlayerPreview.gd")
 	var shells: Dictionary = load("res://scripts/ui/match/Oval3D.gd").hair_shells()
-	var pv = current_scene.find_child("ForgePlayerPreview", true, false)
+	var pv = Forge.player_preview(self, null, true)
 	_check(pv != null and pv.get_script() == preview_gd and (pv.get("figures") as Array).size() == 2,
 			"Create a player shows the 3D footballer, front and back")
 	if pv == null or pv.get_script() != preview_gd:
@@ -4433,7 +4464,7 @@ func _check_forge_preview_look() -> void:
 		taps.append(await Tap.tap(b) if b != null else "missing")
 		await _settle()
 		# A colour swatch rebuilds the form: find the preview again.
-		pv = current_scene.find_child("ForgePlayerPreview", true, false)
+		pv = Forge.player_preview(self, null, true)
 	var shown: Dictionary = pv.call("shown")
 	var worn := true
 	for p in (pv.get("figures") as Array):
@@ -4551,17 +4582,17 @@ func _test_new_career_canberra_choice() -> void:
 		_router.stack = []
 		_router.go("main")
 		await _settle()
-		await Tap.tap(current_scene.find_child("NewCareer", true, false))
+		await Tap.tap(MainMenu.new_career_button(self))
 		await _settle()
 		await _pick_year()
-		var yes := current_scene.find_child("Canberra_yes", true, false)
-		var no := current_scene.find_child("Canberra_no", true, false)
+		var yes := NewCareer.option(self, "Canberra", "yes", null, true)
+		var no := NewCareer.option(self, "Canberra", "no", null, true)
 		var both_there: bool = yes != null and no != null  # gone once the draft opens
 		var t1 := ""
 		if pick_it:
 			t1 = await Tap.tap(yes)
 			await _settle()
-		var t2: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
+		var t2: String = await Tap.tap(NewCareer.start_button(self))
 		await _settle()
 		await _settle()
 		var clubs: Array = _state.draft.clubs if _state.draft != null else []
@@ -4589,19 +4620,19 @@ func _test_canberra_keeps_your_start() -> void:
 	_router.stack = []
 	_router.go("main")
 	await _settle()
-	await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	await _pick_year()
-	await Tap.tap(current_scene.find_child("StartMode_real", true, false))
+	await Tap.tap(NewCareer.option(self, "StartMode", "real"))
 	await _settle()
-	var t1: String = await Tap.tap(current_scene.find_child("Canberra_yes", true, false))
+	var t1: String = await Tap.tap(NewCareer.option(self, "Canberra", "yes"))
 	await _settle()
 	var said := _all_text(current_scene.get("_canberra_row") as Node)
-	_check(t1 == "" and current_scene.find_child("SimAheadWarning", true, false) == null
+	_check(t1 == "" and NewCareer.sim_ahead_sheet(self, null, true) == null
 			and bool(current_scene.get("_pick_canberra")) and said.contains("You start in 2027")
 			and said.contains("Canberra join in 2030") and not said.contains("without you"),
 			"Yes on the real lists keeps the 2027 start, with no warning (%s): %s" % [t1, said])
-	var t2: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
+	var t2: String = await Tap.tap(NewCareer.start_button(self))
 	for i in range(900):
 		if _router.current() == "draft" and not bool(root.get_node("ScreenTransition").busy):
 			break
@@ -4617,13 +4648,13 @@ func _test_canberra_keeps_your_start() -> void:
 		_router.stack = []
 		_router.go("main")
 		await _settle()
-		await Tap.tap(current_scene.find_child("NewCareer", true, false))
+		await Tap.tap(MainMenu.new_career_button(self))
 		await _settle()
 		await _pick_year("1990")
-		var t3: String = await Tap.tap(current_scene.find_child("Canberra_yes" if pick_it else "Canberra_no", true, false))
+		var t3: String = await Tap.tap(NewCareer.option(self, "Canberra", "yes" if pick_it else "no"))
 		await _settle()
 		var line := _all_text(current_scene.get("_canberra_row") as Node)
-		var t4: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
+		var t4: String = await Tap.tap(NewCareer.start_button(self))
 		for i in range(900):
 			if _router.current() == "draft" and not bool(root.get_node("ScreenTransition").busy):
 				break
@@ -4685,7 +4716,7 @@ func _test_every_start_reaches_interview() -> void:
 		_router.stack = []
 		_router.go("main")
 		await _settle()
-		await Tap.tap(current_scene.find_child("NewCareer", true, false))
+		await Tap.tap(MainMenu.new_career_button(self))
 		await _settle()
 		await _pick_year(str(st[5]) if st.size() > 5 else "2026")
 		var menu := current_scene
@@ -4704,9 +4735,9 @@ func _test_every_start_reaches_interview() -> void:
 		# club offered (a Rebuild may already hold its club).
 		var tap := ""
 		if bool(st[4]):
-			tap = await Tap.tap(draft_scene.find_child("Choose_TAS", true, false))
+			tap = await Tap.tap(ClubPick.tile(self, "TAS", draft_scene))
 			await _settle()
-			tap += await Tap.tap(draft_scene.find_child("WaitGo", true, false))
+			tap += await Tap.tap(ClubPick.wait_go_button(self, draft_scene))
 			for i in range(900):
 				if _state.my_club != "" and not bool(root.get_node("ScreenTransition").busy):
 					break
@@ -4732,21 +4763,21 @@ func _test_every_start_reaches_interview() -> void:
 		var clean: bool = (_state.coach_arch as Dictionary).is_empty() and str(_state.coach_name) == ""
 		_check(tap == "" and _state.coach_club() != "" and due and clean and mine_before == 0
 				and d != null and _router.current() == "interview"
-				and current_scene.find_child("CoachName", true, false) != null,
+				and Interview.coach_name_field(self, null, true) != null,
 				"%s: the new coach of %s faces the press interview before the draft, name first (tap %s, due %s, clean %s, his picks %d, draft finished %s, at %s)" % [
 					label, _state.coach_club(), tap, due, clean, mine_before,
 					str(d != null and d.is_finished()), _router.current()])
 		if _router.current() != "interview":
 			continue
 		# The answers score exactly as in the standard start.
-		var name_field := current_scene.find_child("CoachName", true, false) as LineEdit
+		var name_field := Interview.coach_name_field(self, null, true) as LineEdit
 		name_field.text = "Pat Reid"
 		name_field.text_changed.emit(name_field.text)
-		await Tap.tap(current_scene.find_child("InterviewStart", true, false))
+		await Tap.tap(Interview.face_the_press(self))
 		await _settle()
 		# The coach you beat is named as every screen names him: a real one by
 		# his real name, never an invented label (real names only, 2026-11-12).
-		var asked := current_scene.find_child("InterviewQuestion", true, false) as Label
+		var asked := Interview.question(self, true) as Label
 		var labels := 0
 		var real_named := 0
 		for cid in _state.coaches:
@@ -4760,15 +4791,15 @@ func _test_every_start_reaches_interview() -> void:
 				"%s: the first question names the beaten coach by his real name (%s)" % [label, asked.text if asked != null else "no question"])
 		var answered := ""
 		for a in picks:
-			answered += await Tap.tap(current_scene.find_child("InterviewAnswer%d" % int(a), true, false))
+			answered += await Tap.tap(Interview.answer_button(self, int(a)))
 			await _settle()
 		var want: Dictionary = load("res://scripts/sim/Archetypes.gd").score_interview(picks)
 		_check(answered == "" and not _state.interview_due and _state.coach_name == "Pat Reid"
 				and _state.coach_arch == want and load("res://scripts/sim/CoachEffects.gd").my_arch == want
-				and current_scene.find_child("InterviewDone", true, false) != null,
+				and Interview.done_button(self, true) != null,
 				"%s: seven tapped answers set the coaching style as the standard start's (%s)" % [label, answered])
 		# Continue, by a real tap, goes back to the draft board for the first pick.
-		var cont: String = await Tap.tap(current_scene.find_child("InterviewDone", true, false))
+		var cont: String = await Tap.tap(Interview.done_button(self))
 		for i in range(300):
 			if _router.current() == "draft" and not bool(root.get_node("ScreenTransition").busy):
 				break
@@ -4796,7 +4827,7 @@ func _test_every_start_reaches_interview() -> void:
 		var ds := current_scene
 		# A real-lists start opens its off-season before the draft (row 199):
 		# its Start the draft, a tap, brings the board.
-		var opener: Control = ds.find_child("FirstOffseasonStart", true, false)
+		var opener: Control = DraftBoard.first_offseason_start_button(self, ds, true)
 		if opener != null:
 			_check((await Tap.tap(opener)) == "", "%s: Start the draft takes a tap" % label)
 			await _settle()
@@ -4859,8 +4890,8 @@ func _test_forge_on_every_start() -> void:
 		if await _open_start(str(id)) != "":
 			missing.append("%s: no tap" % id)
 			continue
-		var prospect := current_scene.find_child("Prospect_in", true, false) as Control
-		var row := current_scene.find_child("ForgedClub", true, false) as Control
+		var prospect := NewCareer.option(self, "Prospect", "in", null, true) as Control
+		var row := NewCareer.forged_row(self, null, true) as Control
 		if prospect == null:
 			missing.append("%s: prospect" % id)
 		if row == null or not row.is_visible_in_tree():
@@ -4928,12 +4959,12 @@ func _open_start(id: String) -> String:
 	_router.stack = []
 	_router.go("main")
 	await _settle()
-	var why: String = await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	var why: String = await Tap.tap(MainMenu.new_career_button(self))
 	if why != "":
 		return why
 	await _settle()
-	var card := current_scene.find_child("StartYear_" + id, true, false) as Control
-	var sc := current_scene.find_child("StartsScroll", true, false) as ScrollContainer
+	var card := NewCareer.year(self, id, null, true) as Control
+	var sc := NewCareer.starts_scroll(self, null, true) as ScrollContainer
 	if sc != null and card != null:
 		await _settle()
 		sc.ensure_control_visible(card)
@@ -4954,23 +4985,23 @@ func _test_new_career_forged_row_every_start() -> void:
 	_router.stack = []
 	_router.go("main")
 	await _settle()
-	await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	await _pick_year()
-	var row := current_scene.find_child("ForgedClub", true, false) as Control
-	var note := current_scene.find_child("ForgedClubNote", true, false) as Label
+	var row := NewCareer.forged_row(self, null, true) as Control
+	var note := NewCareer.option_note(self, "ForgedClub", null, true) as Label
 	_check(row != null and note != null and row.is_visible_in_tree() and note.text.contains("League Draft"),
 			"A League redraft shows the Your club row: it drafts in the League Draft")
 	if row == null or note == null:
 		return
-	await Tap.tap(current_scene.find_child("ForgedClub_in", true, false))
+	await Tap.tap(NewCareer.option(self, "ForgedClub", "in"))
 	await _settle()
-	await Tap.tap(current_scene.find_child("StartMode_real", true, false))
+	await Tap.tap(NewCareer.option(self, "StartMode", "real"))
 	await _settle()
 	_check(row.is_visible_in_tree() and note.text.begins_with("It joins as a new club")
 			and note.text.contains("outside the salary cap") and bool(current_scene.get("_pick_club")),
 			"Real 2027 lists keep the Your club row: a new club on the new-club package (%s)" % note.text)
-	await Tap.tap(current_scene.find_child("Challenge_rebuild", true, false))
+	await Tap.tap(NewCareer.option(self, "Challenge", "rebuild"))
 	await _settle()
 	_check(row.is_visible_in_tree() and note.text.ends_with("You coach against it."),
 			"Rebuild keeps the row; you coach against your club (%s)" % note.text)
@@ -4989,19 +5020,19 @@ func _test_after_draft_taps() -> void:
 	_router.stack = []
 	_router.go("main")
 	await _settle()
-	await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	await _pick_year()
-	var real := current_scene.find_child("StartMode_real", true, false) as Button
+	var real := NewCareer.option(self, "StartMode", "real", null, true) as Button
 	var labels := []
 	for id in ["redraft", "real"]:
-		var b := current_scene.find_child("StartMode_" + id, true, false) as Button
+		var b := NewCareer.option(self, "StartMode", id, null, true) as Button
 		labels.append(b.text if b != null else "missing")
-	_check(current_scene.find_child("DraftTiming", true, false) == null and labels == ["League redraft", "Real 2027 lists"],
+	_check(NewCareer.draft_timing(self, null, true) == null and labels == ["League redraft", "Real 2027 lists"],
 			"The start row is League redraft or Real 2027 lists, with no before-or-after-the-draft row (%s)" % str(labels))
 	var t1: String = await Tap.tap(real)
 	await _settle()
-	var t2: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
+	var t2: String = await Tap.tap(NewCareer.start_button(self))
 	await _settle()
 	var at := ""
 	for code in _state.league_lists:
@@ -5030,44 +5061,44 @@ func _test_new_career_challenge_taps() -> void:
 	_router.stack = []
 	_router.go("main")
 	await _settle()
-	await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	await _pick_year()
-	var start := current_scene.find_child("StartCareer", true, false) as Button
-	var note := current_scene.find_child("ChallengeNote", true, false) as Label
-	_check(current_scene.find_child("Challenge_none", true, false) != null and note != null
+	var start := NewCareer.start_button(self, null, true) as Button
+	var note := NewCareer.option_note(self, "Challenge", null, true) as Label
+	_check(NewCareer.option(self, "Challenge", "none", null, true) != null and note != null
 			and note.text == CH.rule_line("none"), "New career offers the challenge starts, None by default")
-	_check(current_scene.find_child("Goal_coach_300", true, false) == null
-			or not (current_scene.find_child("Goal_coach_300", true, false) as Control).is_visible_in_tree(),
+	_check(NewCareer.option(self, "Goal", "coach_300", null, true) == null
+			or not (NewCareer.option(self, "Goal", "coach_300", null, true) as Control).is_visible_in_tree(),
 			"The goals are hidden until Your goal is picked")
-	var t1: String = await Tap.tap(current_scene.find_child("Challenge_goal", true, false))
+	var t1: String = await Tap.tap(NewCareer.option(self, "Challenge", "goal"))
 	await _settle()
-	start = current_scene.find_child("StartCareer", true, false) as Button
-	note = current_scene.find_child("ChallengeNote", true, false) as Label
+	start = NewCareer.start_button(self, null, true) as Button
+	note = NewCareer.option_note(self, "Challenge", null, true) as Label
 	_check(t1 == "" and start != null and start.disabled and note != null and note.text == CH.rule_line("goal"),
 			"Your goal: Start waits until a goal is picked, and the rule is said (%s)" % t1)
-	var t2: String = await Tap.tap(current_scene.find_child("Goal_coach_300", true, false))
+	var t2: String = await Tap.tap(NewCareer.option(self, "Goal", "coach_300"))
 	await _settle()
-	start = current_scene.find_child("StartCareer", true, false) as Button
+	start = NewCareer.start_button(self, null, true) as Button
 	_check(t2 == "" and start != null and not start.disabled, "Picking a goal frees Start (%s)" % t2)
-	var t3: String = await Tap.tap(current_scene.find_child("Challenge_youth", true, false))
+	var t3: String = await Tap.tap(NewCareer.option(self, "Challenge", "youth"))
 	await _settle()
-	note = current_scene.find_child("ChallengeNote", true, false) as Label
+	note = NewCareer.option_note(self, "Challenge", null, true) as Label
 	_check(t3 == "" and note != null and note.text == CH.rule_line("youth"), "Youth only states its rule (%s)" % t3)
-	var t4: String = await Tap.tap(current_scene.find_child("Challenge_rebuild", true, false))
+	var t4: String = await Tap.tap(NewCareer.option(self, "Challenge", "rebuild"))
 	await _settle()
 	_check(t4 == "" and str(current_scene.get("_pick_start")) == "real",
 			"Rebuild switches the start to the real 2027 lists (%s, %s)" % [t4, str(current_scene.get("_pick_start"))])
-	var t5: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
+	var t5: String = await Tap.tap(NewCareer.start_button(self))
 	await _settle()
 	await _settle()
 	# Row T5.Q25: Choose your rebuild offers the bottom club or Tasmania.
-	var tas_tile := current_scene.find_child("Choose_TAS", true, false)
-	_check(_state.my_club == "" and tas_tile != null and current_scene.find_child("Choose_COL", true, false) == null,
+	var tas_tile := ClubPick.tile(self, "TAS", null, true)
+	_check(_state.my_club == "" and tas_tile != null and ClubPick.tile(self, "COL", null, true) == null,
 			"Choose your rebuild offers the bottom club and Tasmania, no other club")
 	# The press interview has its own test (_test_every_start_reaches_interview).
 	_state.interview_due = false
-	var t6: String = await Tap.tap(current_scene.find_child("Choose_ESS", true, false))
+	var t6: String = await Tap.tap(ClubPick.tile(self, "ESS"))
 	await _settle()
 	t5 += t6
 	var ch: Dictionary = _state.challenge
@@ -5124,14 +5155,14 @@ func _test_new_career_keeps_the_save() -> void:
 	_router.go("main")
 	await _settle()
 	var old_club := str(_state.saved_career_meta().get("club", ""))
-	_check(old_club == "COL" and current_scene.find_child("ContinueCareer", true, false) != null,
+	_check(old_club == "COL" and MainMenu.continue_button(self, true) != null,
 			"The title offers Continue for the saved career")
-	var t1: String = await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	var t1: String = await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	await _pick_year()
-	var t2: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
+	var t2: String = await Tap.tap(NewCareer.start_button(self))
 	await _settle()
-	var t3: String = await Tap.tap(current_scene.find_child("ConfirmNewCareer", true, false))
+	var t3: String = await Tap.tap(NewCareer.confirm_overwrite_button(self))
 	await _settle()
 	await _settle()
 	_check(t1 == "" and t2 == "" and t3 == "" and _router.current() == "draft",
@@ -5139,7 +5170,7 @@ func _test_new_career_keeps_the_save() -> void:
 	_check(str(_state.saved_career_meta().get("club", "")) == "COL",
 			"The old career is still saved while the club is being chosen")
 	# One step back: the New career options, not the title.
-	var back_tap: String = await Tap.tap(current_scene.find_child("BackToMenu", true, false))
+	var back_tap: String = await Tap.tap(DraftBoard.back_to_menu_button(self))
 	await _settle()
 	await _settle()
 	_check(back_tap == "" and _router.current() == "main" and str(current_scene.get("_mode")) == "setup",
@@ -5150,17 +5181,17 @@ func _test_new_career_keeps_the_save() -> void:
 	await _settle()
 	_router.handle_back(false)
 	await _settle()
-	var meta: Node = current_scene.find_child("CareerMeta", true, false)
-	_check(current_scene.find_child("ContinueCareer", true, false) != null and meta != null
+	var meta: Node = MainMenu.career_meta(self, true)
+	_check(MainMenu.continue_button(self, true) != null and meta != null
 			and (meta as Label).text.contains(_db.club_name("COL")),
 			"The title still offers Continue for the old career")
 	# Escape on Choose your club does the same.
-	await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	await _pick_year()
-	await Tap.tap(current_scene.find_child("StartCareer", true, false))
+	await Tap.tap(NewCareer.start_button(self))
 	await _settle()
-	await Tap.tap(current_scene.find_child("ConfirmNewCareer", true, false))
+	await Tap.tap(NewCareer.confirm_overwrite_button(self))
 	await _settle()
 	await _settle()
 	_router.handle_back(false)
@@ -5185,13 +5216,13 @@ func _test_pc_hub_and_list_layout() -> void:
 	_router.go("hub")
 	await _settle()
 	await _settle()
-	var play: Control = current_scene.find_child("WeekActions", true, false)
+	var play: Control = Hub.week_actions(self, null, true)
 	var play_btn: Button = null
 	if play != null:
 		for b in play.find_children("*", "Button", true, false):
 			if (b as Button).text == "Play match":
 				play_btn = b
-	var sim: Button = current_scene.find_child("SimRound", true, false)
+	var sim: Button = Hub.sim_button(self, null, true)
 	var win := Rect2(Vector2.ZERO, Vector2(root.size))
 	var in_scroll := func(c: Control) -> bool:
 		var p := c.get_parent()
@@ -5210,8 +5241,8 @@ func _test_pc_hub_and_list_layout() -> void:
 	_router.go("list")
 	await _settle()
 	await _settle()
-	var cap: Control = current_scene.find_child("CaptaincyOpen", true, false)
-	var cap_title: Control = cap.find_child("SectionTitle", true, false) if cap != null else null
+	var cap: Control = ListScreen.captaincy_link(self, null, true)
+	var cap_title: Control = Sheets.section_title(self, cap, true) if cap != null else null
 	_check(cap_title != null and cap_title.size.x >= 60.0, "The Captaincy label is visible beside the names (%.0f wide)" % (cap_title.size.x if cap_title != null else -1.0))
 	_check(cap != null and cap.size.x < 640.0 and cap.size.y >= 44.0, "My list's Captaincy row is not a bar across the PC window and is thumb high (%.0f x %.0f)" % [cap.size.x if cap != null else -1.0, cap.size.y if cap != null else -1.0])
 
@@ -5238,8 +5269,8 @@ func _test_hub_ladder_fills_right(sz: Vector2i) -> void:
 		_router.go("hub")
 		await _settle()
 		await _settle()
-		var section: Control = current_scene.find_child("LadderSection", true, false)
-		var cols: Control = current_scene.find_child("HubColumns", true, false)
+		var section: Control = Hub.ladder_section(self, null, true)
+		var cols: Control = Hub.columns(self, null, true)
 		_check(section != null and cols != null, "The wide hub has its columns and the ladder (%s)" % case)
 		if section == null or cols == null:
 			continue
@@ -5272,8 +5303,8 @@ func _test_hub_ladder_fills_right(sz: Vector2i) -> void:
 ## My list's Captaincy row keeps its word whole (critic 2026-11-04: "Captain…"
 ## on a phone): the label is as wide as its text, and the row stays on screen.
 func _captaincy_whole(tag: String) -> void:
-	var cap: Control = current_scene.find_child("CaptaincyOpen", true, false)
-	var t: Label = cap.find_child("SectionTitle", true, false) if cap != null else null
+	var cap: Control = ListScreen.captaincy_link(self, null, true)
+	var t: Label = Sheets.section_title(self, cap, true) if cap != null else null
 	if t == null:
 		_check(false, "My list has a Captaincy row (%s)" % tag)
 		return
@@ -5336,7 +5367,7 @@ func _test_list_shape_fits_phones() -> void:
 		for i in range(6):
 			await _settle()
 		var win := Rect2(Vector2.ZERO, Vector2(sz))
-		var board: Control = current_scene.find_child("Best22Board", true, false)
+		var board: Control = ListScreen.best22_board(self, null, true)
 		_check(board != null, "My list's Shape pane shows the board (%s)" % tag)
 		if board == null:
 			continue
@@ -5368,10 +5399,10 @@ func _test_list_shape_fits_phones() -> void:
 				stray.append("%s %s after scrolling" % [ctl.name, str(ctl.get_global_rect())])
 		_check(count > 20 and stray.is_empty(), "Every control in the Shape pane is on screen or a scroll away (%s: %d controls, %d stray, first %s)" % [tag, count, stray.size(), stray.slice(0, 2)])
 		# The foot of the oval and the last bench spot take a finger.
-		var sc2: ScrollContainer = current_scene.find_child("ShapeScroll", true, false)
+		var sc2: ScrollContainer = ListScreen.shape_scroll(self, null, true)
 		_check(sc2 != null and sc2.get_v_scroll_bar().max_value > sc2.size.y, "The Shape pane scrolls (%s)" % tag)
-		var spot: Control = board.find_child("Spot_FF", true, false)
-		var bench: Control = board.find_child("BenchSpot_4", true, false)
+		var spot: Control = Selection.spot(self, "FF", board, true)
+		var bench: Control = Selection.bench_spot(self, 4, board, true)
 		_check(spot != null and bench != null, "The full forward and the last bench spot are there (%s)" % tag)
 		if spot == null or bench == null:
 			continue
@@ -5384,9 +5415,9 @@ func _test_list_shape_fits_phones() -> void:
 		if sz.x != 390:
 			continue
 		# A swipe that begins on a guernsey scrolls the pane and opens nobody.
-		sc2 = current_scene.find_child("ShapeScroll", true, false)
-		board = current_scene.find_child("Best22Board", true, false)
-		var from: Control = board.find_child("Spot_C", true, false)
+		sc2 = ListScreen.shape_scroll(self, null, true)
+		board = ListScreen.best22_board(self, null, true)
+		var from: Control = Selection.spot(self, "C", board, true)
 		sc2.scroll_vertical = 0
 		await process_frame
 		var opened := [false]
@@ -5433,18 +5464,18 @@ func _test_restore_earlier_save_tap() -> void:
 	_router.go("hub")
 	await _settle()
 	await _past_press()
-	var hub_settings: Button = current_scene.find_child("HubSettings", true, false)
+	var hub_settings: Button = Hub.settings_button(self, null, true)
 	if hub_settings != null:
 		hub_settings.emit_signal("pressed")
 		await _settle()
-	_check(current_scene.find_child("SavesExport", true, false) != null
-			and current_scene.find_child("SavesImport", true, false) != null,
+	_check(Sheets.saves_export(self, null, true) != null
+			and Sheets.saves_import(self, null, true) != null,
 			"Back up career and Load a backup are in Settings")
-	var row := current_scene.find_child("EarlierSave1", true, false)
+	var row := Sheets.earlier_save(self, 1, null, true)
 	_check(row != null, "The round 1 save is listed")
 	if row == null:
 		return
-	var why: String = await Tap.tap(row.find_child("Restore", true, false))
+	var why: String = await Tap.tap(Sheets.restore_save(self, row))
 	await _settle()
 	_check(why == "", "A finger's tap reaches Restore: %s" % why)
 	_check(_router.current() == "hub" and _state.season != null and _state.season.round_index == 0,
@@ -5474,7 +5505,7 @@ func _sacked_with_offers() -> void:
 func _check_record_only(why: String) -> void:
 	for gone in ["SeasonBlock", "LadderPosition", "DraftPickLine", "HubAlmanac", "BoardLine", "BoardWarning", "ReprieveLine"]:
 		_check(current_scene.find_child(gone, true, false) == null, "%s: the hub shows no %s" % [why, gone])
-	_check(current_scene.find_child("HubSettings", true, false) != null and current_scene.find_child("SackedCard", true, false) != null,
+	_check(Hub.settings_button(self, null, true) != null and Hub.sacked_card(self, null, true) != null,
 			"%s: Settings and the card stay" % why)
 
 
@@ -5492,14 +5523,14 @@ func _test_season_review_keeps_the_save() -> void:
 	_router.stack = ["main", "hub"]
 	_router.go("season_review")
 	await _settle()
-	_check(_router.current() == "season_review" and current_scene.find_child("NewCareer", true, false) == null,
+	_check(_router.current() == "season_review" and MainMenu.new_career_button(self, true) == null,
 			"Season Review has no New Career button")
-	var menu: Button = current_scene.find_child("MainMenu", true, false)
+	var menu: Button = SeasonReview.main_menu_button(self, null, true)
 	var why: String = await Tap.tap(menu) if menu != null else "missing"
 	await _settle()
 	var meta: Dictionary = _state.saved_career_meta()
 	_check(why == "" and _router.current() == "main" and _state.has_saved_career() and str(meta.get("club", "")) == "SYD"
-			and current_scene.find_child("ContinueCareer", true, false) != null,
+			and MainMenu.continue_button(self, true) != null,
 			"A finger on Main Menu reaches the menu and the Sydney career is still saved to continue (%s; %s)" % [why, str(meta)])
 	_state.delete_saved_career()
 	root.size = size_before
@@ -5522,19 +5553,19 @@ func _test_sacked_job_choice_taps() -> void:
 	_router.stack = ["main"]
 	_router.go("hub")
 	await _settle()
-	_check(root.find_child("CarnivalWeek", true, false) == null and current_scene.find_child("CarnivalWeek", true, false) == null,
+	_check(Hub.carnival_week(self, root, true) == null and Hub.carnival_week(self, null, true) == null,
 			"A sacked coach is not shown the carnival week's sheet")
 	for stale in ["BoardLine", "BoardWarning", "DraftPickLine"]:
 		_check(current_scene.find_child(stale, true, false) == null, "While he chooses, the hub shows no stale %s" % stale)
-	_check(current_scene.find_child("SackedCard", true, false) != null, "The hub leads with the sacked card")
-	_check(current_scene.find_child("SackedSeasonReview", true, false) != null and current_scene.find_child("SackedMainMenu", true, false) != null,
+	_check(Hub.sacked_card(self, null, true) != null, "The hub leads with the sacked card")
+	_check(Hub.sacked_season_review(self, null, true) != null and Hub.sacked_main_menu(self, null, true) != null,
 			"While he chooses, the season review and the main menu are still on the card")
 	for o in jobs:
-		var nm: Label = current_scene.find_child("JobOfferName_%s" % str(o["code"]), true, false)
+		var nm: Label = Hub.job_offer_name(self, str(o["code"]), null, true)
 		_check(nm != null and nm.get_line_count() == 1 and nm.size.x > 100,
 				"%s's name reads on one line across the card, not a letter at a time" % str(o["name"]))
 	var code: String = str(jobs[-1]["code"]) if not jobs.is_empty() else ""
-	var take: Button = current_scene.find_child("TakeJob_%s" % code, true, false)
+	var take: Button = Hub.take_job_button(self, code, null, true)
 	_check(take != null and take.get_combined_minimum_size().x <= take.size.x + 0.5,
 			"Each club with a job open has a Take button that reads whole on a 390 phone")
 	# Taking a job opens the new club's off-season market (seconds of rival
@@ -5546,18 +5577,18 @@ func _test_sacked_job_choice_taps() -> void:
 	# Row 179: he is that club's coach from the tap, so every off-season call is theirs.
 	_check(why == "" and not _state.is_sacked() and str(_state.my_club) == code and _state.my_list == _state.season.lists.get(code, []),
 			"A finger on Take the job ends the sacking and he coaches %s from that day, not Fremantle (%s; club %s)" % [code, why, str(_state.my_club)])
-	_check(current_scene.find_child("SackedCard", true, false) == null, "The hub rebuilds without the sacked card")
+	_check(Hub.sacked_card(self, null, true) == null, "The hub rebuilds without the sacked card")
 	# Row T5.Q25: Tasmania join the league next season, so their job is one of
 	# the three, with no ladder finish; a finger on it sets the move, which is
 	# made at their first National Draft.
 	_sacked_with_offers()
 	_router.go("hub")
 	await _settle()
-	var tas_why: Label = current_scene.find_child("JobOfferFrom_TAS", true, false)
+	var tas_why: Label = Hub.job_offer_from(self, "TAS", null, true)
 	_check(moves.offers(_state).any(func(o): return str(o["code"]) == "TAS" and int(o.get("joins", 0)) == int(_state.season_year) + 1)
 			and tas_why != null and tas_why.text.begins_with("Tasmania join the league in %d." % (int(_state.season_year) + 1)),
 			"A club joining next season offers its job, saying when it joins (%s)" % (tas_why.text if tas_why != null else "missing"))
-	take = current_scene.find_child("TakeJob_TAS", true, false)
+	take = Hub.take_job_button(self, "TAS", null, true)
 	_check(take != null and take.get_combined_minimum_size().x <= take.size.x + 0.5, "Tasmania's Take button reads whole on a 390 phone")
 	# The sacking comes at the season's close: the home-and-away rounds are done.
 	_state.season.round_index = _state.season.fixture.size()
@@ -5577,18 +5608,18 @@ func _test_sacked_job_choice_taps() -> void:
 	_sacked_with_offers()
 	_router.go("hub")
 	await _settle()
-	var retire: Button = current_scene.find_child("RetireCoach", true, false)
+	var retire: Button = Hub.retire_button(self, null, true)
 	why = await Tap.tap(retire) if retire != null else "missing"
 	await _settle()
-	var sheet: Control = current_scene.find_child("RetireSheet", true, false)
+	var sheet: Control = Hub.retire_sheet(self, null, true)
 	if sheet == null:
-		sheet = root.find_child("RetireSheet", true, false)
+		sheet = Hub.retire_sheet(self, root, true)
 	_check(why == "" and sheet != null, "A finger on Retire from coaching asks first (%s)" % why)
-	var yes: Button = sheet.find_child("RetireConfirm", true, false) if sheet != null else null
+	var yes: Button = Hub.retire_confirm(self, sheet, true) if sheet != null else null
 	why = await Tap.tap(yes) if yes != null else "missing"
 	await _settle()
 	_check(why == "" and moves.retired(_state) and _state.is_sacked(), "A finger on the confirm retires the coach (%s)" % why)
-	var rec: Control = current_scene.find_child("CoachRecord", true, false)
+	var rec: Control = Hub.coach_record(self, null, true)
 	var parts := []
 	if rec != null:
 		_texts(rec, parts)
@@ -5605,7 +5636,7 @@ func _test_sacked_job_choice_taps() -> void:
 	_state.board["confidence"] = 25
 	_router.go("hub")
 	await _settle()
-	_check(moves.career_over(_state) and current_scene.find_child("CoachRecord", true, false) != null,
+	_check(moves.career_over(_state) and Hub.coach_record(self, null, true) != null,
 			"A career that is over reads out the record")
 	_check_record_only("career over")
 	_state.board["sacked"] = false
@@ -5686,13 +5717,13 @@ func _test_rival_letter_taps() -> void:
 	_router.stack = ["main"]
 	_router.go("hub")
 	await _settle()
-	var card: Control = current_scene.find_child("RivalLetter", true, false)
-	_check(card != null and current_scene.find_child("RivalLetterRisk", true, false) != null,
+	var card: Control = Hub.rival_letter(self, null, true)
+	_check(card != null and Hub.rival_letter_risk(self, null, true) != null,
 			"The hub shows the letter and its risk")
 	_check(not _screen_text().contains("National Draft") and not _screen_text().contains("Trades & Contracts"),
 			"While the letter is open, trades, contracts and the draft wait for his answer")
-	var stay: Button = current_scene.find_child("RivalLetterStay", true, false)
-	var take: Button = current_scene.find_child("RivalLetterTake", true, false)
+	var stay: Button = Hub.rival_letter_stay(self, null, true)
+	var take: Button = Hub.rival_letter_take(self, null, true)
 	_check(stay != null and take != null and stay.get_combined_minimum_size().x <= stay.size.x + 0.5
 			and take.get_combined_minimum_size().x <= take.size.x + 0.5,
 			"Stay and Take read whole on a 390 phone")
@@ -5709,7 +5740,7 @@ func _test_rival_letter_taps() -> void:
 	_check(why == "" and str(moves.letter(_state).get("answer", "")) == "declined" and _state.my_club == "FRE"
 			and (_state.coach_arcs["move"] as Dictionary).is_empty() and _state.offseason_open(),
 			"A finger on Stay turns the job down: he stays and the off-season opens at Fremantle (%s)" % why)
-	_check(current_scene.find_child("RivalLetterAnswered", true, false) != null and _screen_text().contains("National Draft")
+	_check(Hub.rival_letter_answered(self, null, true) != null and _screen_text().contains("National Draft")
 			and _screen_text().contains("Trades & Contracts"),
 			"After the answer the hub says so, and trades, contracts and the draft are back")
 	# A ladder club's letter, taken.
@@ -5723,7 +5754,7 @@ func _test_rival_letter_taps() -> void:
 	var code := str(moves.letter(_state).get("code", ""))
 	_router.go("hub")
 	await _settle()
-	take = current_scene.find_child("RivalLetterTake", true, false)
+	take = Hub.rival_letter_take(self, null, true)
 	under = await _tap_under_cover(take, line, func(): return _state.my_club == "FRE")
 	why = under[0]
 	_check(bool(under[1]) and bool(under[2]),
@@ -5733,7 +5764,7 @@ func _test_rival_letter_taps() -> void:
 	_check(why == "" and code != "" and _state.my_club == code and (_state.coach_arcs["move"] as Dictionary).is_empty()
 			and _state.offseason_open(),
 			"A finger on Take moves him to %s at once and the off-season opens there (%s)" % [code, why])
-	var answered: Label = current_scene.find_child("RivalLetterAnswered", true, false)
+	var answered: Label = Hub.rival_letter_answered(self, null, true)
 	_check(answered != null and answered.text.contains("senior coach now") and answered.text.contains("Fremantle have ")
 			and answered.text.contains(_db.club_name(code)) and _screen_text().contains("National Draft")
 			and _screen_text().contains("Trades & Contracts"),
@@ -5746,10 +5777,10 @@ func _test_rival_letter_taps() -> void:
 	_check(str(moves.letter(_state).get("code", "")) == "TAS", "A strong season before Tasmania join brings their letter")
 	_router.go("hub")
 	await _settle()
-	var start: Label = current_scene.find_child("RivalLetterStart", true, false)
+	var start: Label = Hub.rival_letter_start(self, null, true)
 	_check(start != null and start.text.contains("National Draft"),
 			"The letter says he would take over at their first National Draft (%s)" % (start.text if start != null else "missing"))
-	take = current_scene.find_child("RivalLetterTake", true, false)
+	take = Hub.rival_letter_take(self, null, true)
 	why = await Tap.tap(take) if take != null else "missing"
 	for i in range(900):
 		if _router.current() == "draft" and not bool(root.get_node("ScreenTransition").busy):
@@ -5849,12 +5880,12 @@ func _test_skip_long_press() -> void:
 	var words := []
 	_texts(current_scene, words)
 	var on_hub := " | ".join(words)
-	_check(current_scene.find_child("SkipHomeAway", true, false) == null and current_scene.find_child("SkipSeason", true, false) == null
+	_check(Hub.skip_home_away_line(self, null, true) == null and Hub.skip_season_line(self, null, true) == null
 			and not on_hub.contains("Skip the rest of the home and away") and not on_hub.contains("Skip to the end of the"),
 			"The hub shows neither season skip as a line of its own")
 	var b := _bulk_skip_button()
 	_check(b != null and b.name == "SimRound" and str(b.get_meta("bulk_skip")) == "choice", "Sim the week holds the skips")
-	var play_btn: Node = current_scene.find_child("PlayMatch", true, false)
+	var play_btn: Node = Hub.play_button(self, null, true)
 	_check(play_btn != null and play_btn.get_node_or_null("HoldCue") == null, "Play match is a plain button")
 	if b == null:
 		return
@@ -5869,10 +5900,10 @@ func _test_skip_long_press() -> void:
 	_touch(mid, true)
 	await create_timer(0.3).timeout
 	_check(cue.progress > 0.2 and cue.progress < 0.95 and b.text == "Skip ahead"
-			and current_scene.find_child("SkipChoice", true, false) == null,
+			and Hub.skip_choice(self, null, true) == null,
 			"Mid-hold the cue fills (%.2f) and says %s, and nothing opens yet" % [cue.progress, b.text])
 	await create_timer(0.4).timeout
-	_check(current_scene.find_child("SkipChoice", true, false) != null,
+	_check(Hub.skip_choice(self, null, true) != null,
 			"Held to the end, it opens the choice of skips while the finger is still down")
 	_touch(mid, false)
 	await _settle()
@@ -5890,13 +5921,13 @@ func _test_skip_long_press() -> void:
 		_check(said.has(str(pick[2])), "It is called %s (%s)" % [pick[2], said])
 		var why0: String = await Tap.tap(choice) if choice != null else "missing"
 		await _settle()
-		_check(why0 == "" and current_scene.find_child("SkipChoice", true, false) == null
-				and current_scene.find_child("SkipSeasonSurvey", true, false) != null and current_scene._skip_to == str(pick[1])
+		_check(why0 == "" and Hub.skip_choice(self, null, true) == null
+				and Hub.skip_survey(self, null, true) != null and current_scene._skip_to == str(pick[1])
 				and _state.season.round_index == start_round,
 				"A finger on %s opens its survey and skips nothing yet (%s, %s)" % [pick[2], why0, current_scene._skip_to])
 		_router.handle_back(true)
 		await _settle()
-		_check(current_scene.find_child("SkipSeasonSurvey", true, false) == null, "Android Back closes the survey")
+		_check(Hub.skip_survey(self, null, true) == null, "Android Back closes the survey")
 		if pick[1] == "home_away":
 			b = _bulk_skip_button()
 			await Tap.hold_at(b, b.size * 0.5, HOLD_HELD)
@@ -5906,7 +5937,7 @@ func _test_skip_long_press() -> void:
 	await _settle()
 	_router.handle_back(true)
 	await _settle()
-	_check(current_scene.find_child("SkipChoice", true, false) == null and current_scene.scene_file_path.ends_with("HubScene.tscn"),
+	_check(Hub.skip_choice(self, null, true) == null and current_scene.scene_file_path.ends_with("HubScene.tscn"),
 			"Android Back closes the choice, back to the hub")
 
 	# A hold let go once its cue shows, or a finger that slips, is neither a skip nor a tap.
@@ -5920,7 +5951,7 @@ func _test_skip_long_press() -> void:
 	await create_timer(0.3).timeout
 	_touch(mid, false)
 	await _settle()
-	_check(seen_taps[0] == 0 and current_scene.find_child("SkipChoice", true, false) == null and _state.season.round_index == start_round,
+	_check(seen_taps[0] == 0 and Hub.skip_choice(self, null, true) == null and _state.season.round_index == start_round,
 			"A hold let go after its cue showed does nothing (taps %d, round %d)" % [seen_taps[0], _state.season.round_index])
 	var slip := mid + Vector2(minf(30.0, b.size.x * 0.3), 0)
 	_touch(mid, true)
@@ -5950,7 +5981,7 @@ func _test_skip_long_press() -> void:
 	await create_timer(0.6).timeout
 	_touch(off, false)
 	await _settle()
-	_check(current_scene.find_child("SkipChoice", true, false) == null and taps[0] == 0 and cue.progress == 0.0
+	_check(Hub.skip_choice(self, null, true) == null and taps[0] == 0 and cue.progress == 0.0
 			and _state.season.round_index == start_round, "A drag off the button stops the hold, and nothing is tapped (%d)" % taps[0])
 
 	# A mouse held on it does the same as a finger.
@@ -5967,7 +5998,7 @@ func _test_skip_long_press() -> void:
 	Input.parse_input_event(up)
 	Input.flush_buffered_events()
 	await _settle()
-	_check(current_scene.find_child("SkipChoice", true, false) != null and current_scene.scene_file_path.ends_with("HubScene.tscn")
+	_check(Hub.skip_choice(self, null, true) != null and current_scene.scene_file_path.ends_with("HubScene.tscn")
 			and _state.season.round_index == start_round, "A mouse held on it opens the skips too, and plays nothing")
 	b.pressed.disconnect(on_tap)
 	_router.handle_back(true)
@@ -5977,9 +6008,9 @@ func _test_skip_long_press() -> void:
 	b = _bulk_skip_button()
 	var why: String = await Tap.tap(b)
 	await _settle()
-	_check(why == "" and current_scene.find_child("SkipSeasonSurvey", true, false) == null
-			and current_scene.find_child("SkipChoice", true, false) == null
-			and (current_scene.find_child("SimConfirm", true, false) != null or _state.season.round_index == start_round + 1),
+	_check(why == "" and Hub.skip_survey(self, null, true) == null
+			and Hub.skip_choice(self, null, true) == null
+			and (Hub.sim_confirm(self, null, true) != null or _state.season.round_index == start_round + 1),
 			"A tap sims the week as before (%s, round %d)" % [why, _state.season.round_index])
 
 	# In the finals the same hold skips to the end of them.
@@ -5992,11 +6023,11 @@ func _test_skip_long_press() -> void:
 	_check(b != null and str(b.get_meta("bulk_skip")) == "season", "In the finals the week's button holds the rest of the season (%s)" % (b.name if b != null else "none"))
 	why = await Tap.hold_at(b, b.size * 0.5, HOLD_HELD) if b != null else "missing"
 	await _settle()
-	_check(why == "" and current_scene.find_child("SkipSeasonSurvey", true, false) != null and current_scene._skip_to == "season"
+	_check(why == "" and Hub.skip_survey(self, null, true) != null and current_scene._skip_to == "season"
 			and not _state.season.is_season_over(), "A hold in the finals opens the skip to the end of them (%s)" % why)
 	_router.handle_back(true)
 	await _settle()
-	_check(current_scene.find_child("SkipSeasonSurvey", true, false) == null, "Android Back closes it")
+	_check(Hub.skip_survey(self, null, true) == null, "Android Back closes it")
 	_state.set_match_way(way_before)
 	_state.week_events = []
 	_state.media_conference = {}
@@ -6016,8 +6047,8 @@ func _test_skip_hold_wide() -> void:
 	_router.go("hub")
 	await _settle()
 	var b := _bulk_skip_button()
-	var play: Control = current_scene.find_child("PlayMatch", true, false)
-	_check(current_scene.find_child("HubFooterWide", true, false) != null, "The hub is in its wide layout")
+	var play: Control = Hub.play_button(self, null, true)
+	_check(Hub.footer_wide(self, null, true) != null, "The hub is in its wide layout")
 	_check(b != null and b.name == "SimRound" and play != null
 			and b.get_global_rect().end.x > play.get_global_rect().end.x and b.get_global_rect().position.y >= play.get_global_rect().position.y - 1.0,
 			"On a wide screen the hold is on the week's bottom-right button, Sim the week (%s at %s, Play match at %s)" % [
@@ -6029,11 +6060,11 @@ func _test_skip_hold_wide() -> void:
 	_check(b.get_global_rect().position.y > 720.0 * 0.6, "It sits at the bottom (%s)" % b.get_global_rect())
 	var why: String = await Tap.hold_at(b, b.size * 0.5, HOLD_HELD)
 	await _settle()
-	_check(why == "" and current_scene.find_child("SkipChoice", true, false) != null and _state.season.round_index == start_round,
+	_check(why == "" and Hub.skip_choice(self, null, true) != null and _state.season.round_index == start_round,
 			"A hold on it opens the choice of skips and sims nothing (%s, round %d)" % [why, _state.season.round_index])
 	_router.handle_back(true)
 	await _settle()
-	_check(current_scene.find_child("SkipChoice", true, false) == null, "Android Back closes it")
+	_check(Hub.skip_choice(self, null, true) == null, "Android Back closes it")
 	_router.stack = ["main"]
 	root.size = size_before
 
@@ -6070,13 +6101,13 @@ func _test_skip_season() -> void:
 	_check(b != null and str(b.get_meta("bulk_skip")) == "season", "In the finals the week's button holds the skip to the end of the %d season" % year)
 	var why: String = await Tap.hold_at(b, b.size * 0.5, HOLD_HELD) if b != null else "missing"
 	await _settle()
-	var sheet: Node = current_scene.find_child("SkipSeasonSurvey", true, false)
+	var sheet: Node = Hub.skip_survey(self, null, true)
 	_check(why == "" and sheet != null and _state.season_year == year,
 			"A finger held on it opens the survey and skips nothing yet (%s)" % why)
-	var cancel: Button = current_scene.find_child("SkipSeasonCancel", true, false)
+	var cancel: Button = Hub.skip_cancel(self, null, true)
 	why = await Tap.tap(cancel) if cancel != null else "missing"
 	await _settle()
-	_check(why == "" and current_scene.find_child("SkipSeasonSurvey", true, false) == null
+	_check(why == "" and Hub.skip_survey(self, null, true) == null
 			and _state.season_year == year and not _state.season.is_season_over(),
 			"A finger on Cancel closes it and skips nothing (%s)" % why)
 
@@ -6092,43 +6123,43 @@ func _test_skip_season() -> void:
 	for i in range(keys.size()):
 		want_steps.append("Before you skip · %d of %d" % [i + 1, keys.size()])
 	for q in keys:
-		var count: Label = current_scene.find_child("SkipStepCount", true, false)
+		var count: Label = Hub.skip_step_count(self, null, true)
 		steps.append(count.text if count != null else "")
-		var chosen: Button = current_scene.find_child("SkipOption_%s_%s" % [q, str(_rules("SkipOrders").defaults(plan_before)[q])], true, false)
-		_check(chosen != null and current_scene.find_child("SkipOptions_" + q, true, false) != null,
+		var chosen: Button = Hub.skip_option(self, q, str(_rules("SkipOrders").defaults(plan_before)[q]), null, true)
+		_check(chosen != null and Hub.skip_options(self, q, null, true) != null,
 				"The survey asks %s, opened on the club's answer" % q)
-		var nx: Button = current_scene.find_child("SkipNext", true, false)
+		var nx: Button = Hub.skip_next(self, null, true)
 		why = await Tap.tap(nx) if nx != null else "missing"
 		await _settle()
 		_check(why == "", "A finger on Next walks on from %s (%s)" % [q, why])
 	_check(steps == want_steps, "The survey counts its steps (%s)" % [steps])
-	_check(current_scene.find_child("SkipSeasonConfirm", true, false) != null, "After the last question the sheet asks")
+	_check(Hub.skip_confirm(self, null, true) != null, "After the last question the sheet asks")
 	var said := ["SkipLeft", "SkipStop"]
 	for k in keys:
 		said.append("SkipAnswer_" + str(k))
 	for n in said:
 		_check(current_scene.find_child(n, true, false) != null, "The sheet says what is decided: %s" % n)
-	var left0: Label = current_scene.find_child("SkipLeft", true, false)
+	var left0: Label = Hub.skip_left(self, null, true)
 	_check(left0 != null and left0.text.ends_with("the rest of the finals."), "The sheet says the finals are what is left (%s)" % (left0.text if left0 != null else ""))
 	for n in ["SkipAnswer_contracts", "SkipAnswer_draft", "SkipTrades"]:
 		_check(current_scene.find_child(n, true, false) == null, "The sheet asks nothing of the off-season: no %s" % n)
 	# Android Back steps back a question; a finger picks another answer there.
 	current_scene.handle_back()
 	await _settle()
-	var other: Button = current_scene.find_child("SkipOption_questions_players", true, false)
-	_check(current_scene.find_child("SkipSeasonSurvey", true, false) != null and other != null,
+	var other: Button = Hub.skip_option(self, "questions", "players", null, true)
+	_check(Hub.skip_survey(self, null, true) != null and other != null,
 			"Back from the sheet returns to the last question")
 	why = await Tap.tap(other) if other != null else "missing"
 	await _settle()
 	_check(why == "" and current_scene._skip_answers.get("questions") == "players", "A finger on Back the players chooses it (%s)" % why)
-	var best: Button = current_scene.find_child("SkipOption_questions_usual", true, false)
+	var best: Button = Hub.skip_option(self, "questions", "usual", null, true)
 	why = await Tap.tap(best) if best != null else "missing"
 	await _settle()
 	_check(why == "" and current_scene._skip_answers.get("questions") == "usual", "A finger on the club's usual answer chooses it again (%s)" % why)
-	var nx2: Button = current_scene.find_child("SkipNext", true, false)
+	var nx2: Button = Hub.skip_next(self, null, true)
 	why = await Tap.tap(nx2) if nx2 != null else "missing"
 	await _settle()
-	var go: Button = current_scene.find_child("SkipSeasonGo", true, false)
+	var go: Button = Hub.skip_go(self, null, true)
 	why = await Tap.tap(go) if go != null else "missing"
 	guard = 0
 	while not _state.season.is_season_over() and guard < 600:
@@ -6147,7 +6178,7 @@ func _test_skip_season() -> void:
 			"It stops where the last Sim the week does: re-signings, trades and the draft are still the coach's")
 	var skipped := _skip_shape()
 	_check(skipped == played, "A skipped season lands where a played one does (%s vs %s)" % [skipped, played])
-	_check(_bulk_skip_button() == null and current_scene.find_child("SeasonWrap", true, false) == null,
+	_check(_bulk_skip_button() == null and Hub.season_wrap(self, null, true) == null,
 			"The hub shows the season over, with nothing more to skip and no off-season wrap")
 
 	# A save and a reload keep it.
@@ -6163,7 +6194,7 @@ func _test_skip_season() -> void:
 	_state.week_events = [_state.story_card("members_open_training")]
 	current_scene.call("_skip_season", {})
 	await _settle()
-	_check(current_scene.find_child("EventSheet", true, false) != null,
+	_check(Hub.event_sheet(self, null, true) != null,
 			"A new card at the end of the skip opens over the hub, as after Sim the week")
 	_router.handle_back(true)
 	await _settle()
@@ -6204,25 +6235,25 @@ func _test_skip_home_away() -> void:
 			"In the home and away the week's button holds the choice of skips")
 	var why: String = await Tap.hold_at(b, b.size * 0.5, HOLD_HELD) if b != null else "missing"
 	await _settle()
-	var ha: Button = current_scene.find_child("SkipChoiceHomeAway", true, false)
+	var ha: Button = Hub.skip_home_away_button(self, null, true)
 	why = await Tap.tap(ha) if ha != null else "missing"
 	await _settle()
-	_check(why == "" and current_scene.find_child("SkipSeasonSurvey", true, false) != null and _state.season.round_index == start_round,
+	_check(why == "" and Hub.skip_survey(self, null, true) != null and _state.season.round_index == start_round,
 			"A finger held on it opens the survey and skips nothing yet (%s)" % why)
-	var lead: Label = current_scene.find_child("SkipLead", true, false)
+	var lead: Label = Hub.skip_lead(self, null, true)
 	_check(lead != null and lead.text.contains("home and away"), "The first question says the home and away (%s)" % (lead.text if lead != null else ""))
 	for q in _rules("SkipOrders").KEYS:
-		var nx: Button = current_scene.find_child("SkipNext", true, false)
+		var nx: Button = Hub.skip_next(self, null, true)
 		why = await Tap.tap(nx) if nx != null else "missing"
 		await _settle()
 		_check(why == "", "A finger on Next walks on from %s (%s)" % [q, why])
-	var left: Label = current_scene.find_child("SkipLeft", true, false)
+	var left: Label = Hub.skip_left(self, null, true)
 	_check(left != null and left.text == "The rest of the %d home and away season is played out without you: 3 rounds." % year,
 			"The sheet says only the rounds go (%s)" % (left.text if left != null else ""))
-	var stop: Label = current_scene.find_child("SkipStop", true, false)
+	var stop: Label = Hub.skip_stop(self, null, true)
 	_check(stop != null and stop.text.contains("if you make the finals, you coach them"), "The sheet says the finals are his (%s)" % (stop.text if stop != null else ""))
 	_check(stop != null and not stop.text.contains("sacks"), "It warns of no sacking: the board only sacks after the finals")
-	var go: Button = current_scene.find_child("SkipSeasonGo", true, false)
+	var go: Button = Hub.skip_go(self, null, true)
 	_check(go != null and go.text == "Skip the home and away", "The button says what it skips")
 	why = await Tap.tap(go) if go != null else "missing"
 	guard = 0
@@ -6360,7 +6391,7 @@ func _test_skip_orders() -> void:
 ## New career opens the year step first (Legacy mode, row 142 L2): a real tap
 ## on today's league reaches the options these checks read. No step, no tap.
 func _pick_year(id := "2026") -> String:
-	var b := current_scene.find_child("StartYear_" + id, true, false) as Control
+	var b := NewCareer.year(self, id, null, true) as Control
 	if b == null:
 		return ""
 	var why: String = await Tap.tap(b)
@@ -6379,11 +6410,11 @@ func _test_year_step_taps() -> void:
 	_router.stack = []
 	_router.go("main")
 	await _settle()
-	var t1: String = await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	var t1: String = await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	var menu := current_scene
-	var y26 := menu.find_child("StartYear_2026", true, false) as Control
-	var y90 := menu.find_child("StartYear_1990", true, false) as Control
+	var y26 := NewCareer.year(self, "2026", menu, true) as Control
+	var y90 := NewCareer.year(self, "1990", menu, true) as Control
 	_check(t1 == "" and str(menu.get("_mode")) == "year" and y26 != null and y90 != null
 			and y26.is_visible_in_tree() and y90.is_visible_in_tree() and y26.get_index() < y90.get_index()
 			and y26.size.y >= 88.0 and y90.size.y >= 88.0,
@@ -6414,12 +6445,12 @@ func _test_year_step_taps() -> void:
 	_router.handle_back(false)
 	await _settle()
 	_check(str(current_scene.get("_mode")) == "home", "Back from the year step is the title screen (%s)" % current_scene.get("_mode"))
-	await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	var t2: String = await _pick_year("1990")
 	menu = current_scene
-	var said := menu.find_child("SetupYear", true, false) as Label
-	var real_btn := menu.find_child("StartMode_real", true, false) as Button
+	var said := NewCareer.setup_year(self, menu, true) as Label
+	var real_btn := NewCareer.option(self, "StartMode", "real", menu, true) as Button
 	var start_row := menu.get("_start_row") as Control
 	var challenge_row := menu.get("_challenge_row") as Control
 	var canberra_row := menu.get("_canberra_row") as Control
@@ -6430,20 +6461,20 @@ func _test_year_step_taps() -> void:
 			and canberra_row != null and canberra_row.is_visible_in_tree() and not bool(menu.get("_pick_canberra")),
 			"1990 is set up on its real lists by default, without today's challenge, and asks Canberra at No (tap %s, %s)" % [t2, said.text if said != null else "no year line"])
 	# A League redraft of 1990 by a real tap (director 2026-11-13), and back.
-	var t_rd: String = await Tap.tap(menu.find_child("StartMode_redraft", true, false))
+	var t_rd: String = await Tap.tap(NewCareer.option(self, "StartMode", "redraft", menu))
 	await _settle()
-	var start_note := menu.find_child("StartModeNote", true, false) as Label
+	var start_note := NewCareer.option_note(self, "StartMode", menu, true) as Label
 	_check(t_rd == "" and str(menu.get("_pick_start")) == "redraft" and start_note != null
 			and start_note.text.contains("before 1990") and start_note.text.contains("senior coach"),
 			"A tap on League redraft re-drafts the 1990 clubs, and you still replace the senior coach (tap %s: %s)" % [
 				t_rd, start_note.text if start_note != null else "no note"])
-	await Tap.tap(menu.find_child("StartMode_real", true, false))
+	await Tap.tap(NewCareer.option(self, "StartMode", "real", menu))
 	await _settle()
 	_router.handle_back(false)
 	await _settle()
 	_check(str(current_scene.get("_mode")) == "year", "Back from the setup is the year step (%s)" % current_scene.get("_mode"))
 	await _pick_year("1990")
-	var t3: String = await Tap.tap(current_scene.find_child("StartCareer", true, false))
+	var t3: String = await Tap.tap(NewCareer.start_button(self))
 	for i in range(900):
 		if _router.current() == "draft" and not bool(root.get_node("ScreenTransition").busy):
 			break
@@ -6452,10 +6483,10 @@ func _test_year_step_taps() -> void:
 	var tiles := [0]
 	_count_named(current_scene, "Choose_", func(): tiles[0] += 1)
 	_check(t3 == "" and _router.current() == "draft" and _state.dataset == "1990" and str(root.get_node("GameDB").dataset_id) == "1990"
-			and _state.opening_draft and int(tiles[0]) == 14 and current_scene.find_child("Choose_MEL", true, false) != null,
+			and _state.opening_draft and int(tiles[0]) == 14 and ClubPick.tile(self, "MEL", null, true) != null,
 			"Start career opens Choose your club on the 14 clubs of 1990 (tap %s, at %s, set %s, %d clubs)" % [
 				t3, _router.current(), _state.dataset, int(tiles[0])])
-	var t4: String = await Tap.tap(current_scene.find_child("Choose_MEL", true, false))
+	var t4: String = await Tap.tap(ClubPick.tile(self, "MEL"))
 	for i in range(300):
 		if _router.current() != "draft" and not bool(root.get_node("ScreenTransition").busy):
 			break
@@ -6465,18 +6496,18 @@ func _test_year_step_taps() -> void:
 			"Melbourne by a tap: you face the press first (tap %s, at %s)" % [t4, _router.current()])
 	# Seven answers and Continue start the 1990 season; the coaching world is
 	# seeded then, with John Northey out of Melbourne's top job and free.
-	var name_field := current_scene.find_child("CoachName", true, false) as LineEdit
+	var name_field := Interview.coach_name_field(self, null, true) as LineEdit
 	name_field.text = "Pat Reid"
 	name_field.text_changed.emit(name_field.text)
-	await Tap.tap(current_scene.find_child("InterviewStart", true, false))
+	await Tap.tap(Interview.face_the_press(self))
 	await _settle()
 	var answered := ""
 	for i in range(12):
-		if current_scene.find_child("InterviewDone", true, false) != null:
+		if Interview.done_button(self, true) != null:
 			break
-		answered += await Tap.tap(current_scene.find_child("InterviewAnswer0", true, false))
+		answered += await Tap.tap(Interview.answer_button(self, 0))
 		await _settle()
-	var t5: String = await Tap.tap(current_scene.find_child("InterviewDone", true, false))
+	var t5: String = await Tap.tap(Interview.done_button(self))
 	for i in range(600):
 		if _router.current() != "interview" and not bool(root.get_node("ScreenTransition").busy):
 			break
@@ -6511,11 +6542,11 @@ func _test_year_step_new_clubs() -> void:
 	_router.stack = []
 	_router.go("main")
 	await _settle()
-	await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	var cards := {}
 	for id in ["2026", "2028", "2030", "1990"]:
-		cards[id] = current_scene.find_child("StartYear_" + id, true, false) as Control
+		cards[id] = NewCareer.year(self, id, null, true) as Control
 	var shown := true
 	for id in cards:
 		shown = shown and cards[id] != null and (cards[id] as Control).is_visible_in_tree() and (cards[id] as Control).size.y >= 88.0
@@ -6526,9 +6557,9 @@ func _test_year_step_new_clubs() -> void:
 	# 2028 by a real tap: Tasmania's start, set up on the real 2027 lists.
 	var t1: String = await _pick_year("2028")
 	var menu := current_scene
-	var said := menu.find_child("SetupYear", true, false) as Label
-	var note := menu.find_child("SetupYearNote", true, false) as Label
-	var go := menu.find_child("StartCareer", true, false) as Button
+	var said := NewCareer.setup_year(self, menu, true) as Label
+	var note := NewCareer.setup_year_note(self, menu, true) as Label
+	var go := NewCareer.start_button(self, menu, true) as Button
 	_check(t1 == "" and str(menu.get("_mode")) == "setup" and said != null and said.text == "Starting in 2028"
 			and note != null and note.is_visible_in_tree() and note.text.contains("2027 plays out without you")
 			and note.text.contains("Tasmania") and go != null and go.text == "Take Tasmania"
@@ -6540,14 +6571,14 @@ func _test_year_step_new_clubs() -> void:
 				t1, said.text if said != null else "no year", note.text if note != null else "no note"])
 	var t2: String = await Tap.tap(go)
 	await _settle()
-	var sheet := menu.find_child("SimAheadWarning", true, false)
+	var sheet := NewCareer.sim_ahead_sheet(self, menu, true)
 	var words := _all_text(sheet) if sheet != null else ""
 	_check(t2 == "" and words.contains("Your first season is 2028") and words.contains("2027 plays out without you")
 			and words.contains("2027 National Draft"),
 			"Take Tasmania warns first that 2027 plays out without you (%s): %s" % [t2, words])
-	var t3: String = await Tap.tap(menu.find_child("SimAheadBack", true, false))
+	var t3: String = await Tap.tap(NewCareer.sim_ahead_back_button(self, menu))
 	await _settle()
-	_check(t3 == "" and menu.find_child("SimAheadWarning", true, false) == null and _state.season == null
+	_check(t3 == "" and NewCareer.sim_ahead_sheet(self, menu, true) == null and _state.season == null
 			and int(menu.get("_pick_future")) == 2028 and str(menu.get("_mode")) == "setup",
 			"Back on the warning keeps the 2028 start and plays nothing (%s)" % t3)
 	# Back to the year step; 2030 by a real tap.
@@ -6555,9 +6586,9 @@ func _test_year_step_new_clubs() -> void:
 	await _settle()
 	var t4: String = await _pick_year("2030")
 	menu = current_scene
-	said = menu.find_child("SetupYear", true, false) as Label
-	note = menu.find_child("SetupYearNote", true, false) as Label
-	go = menu.find_child("StartCareer", true, false) as Button
+	said = NewCareer.setup_year(self, menu, true) as Label
+	note = NewCareer.setup_year_note(self, menu, true) as Label
+	go = NewCareer.start_button(self, menu, true) as Button
 	_check(t4 == "" and said != null and said.text == "Starting in 2030" and note != null
 			and note.text.contains("2027 to 2029 play out without you") and note.text.contains("Canberra included")
 			and go != null and go.text == "Choose your club" and bool(menu.get("_pick_canberra"))
@@ -6570,7 +6601,7 @@ func _test_year_step_new_clubs() -> void:
 	await _pick_year("2026")
 	_check(not bool(current_scene.get("_pick_canberra")) and int(current_scene.get("_pick_future")) == 0
 			and (current_scene.get("_canberra_row") as Control).is_visible_in_tree()
-			and current_scene.find_child("SetupYearNote", true, false) == null,
+			and NewCareer.setup_year_note(self, null, true) == null,
 			"Today's league after 2030 starts with Canberra unpicked and its question back")
 	# 2030 for real: warned, confirmed, and the shipped history opens Choose
 	# your club at the 2029 National Draft with all 20 clubs.
@@ -6578,9 +6609,9 @@ func _test_year_step_new_clubs() -> void:
 	_router.handle_back(false)
 	await _settle()
 	await _pick_year("2030")
-	await Tap.tap(current_scene.find_child("StartCareer", true, false))
+	await Tap.tap(NewCareer.start_button(self))
 	await _settle()
-	var t5: String = await Tap.tap(current_scene.find_child("SimAheadConfirm", true, false))
+	var t5: String = await Tap.tap(NewCareer.sim_ahead_confirm_button(self))
 	for i in range(900):
 		if _router.current() == "draft" and not bool(root.get_node("ScreenTransition").busy):
 			break
@@ -6589,10 +6620,10 @@ func _test_year_step_new_clubs() -> void:
 	var tiles := [0]
 	_count_named(current_scene, "Choose_", func(): tiles[0] += 1)
 	_check(t5 == "" and _router.current() == "draft" and _state.choosing_club() and _state.season_year == 2029
-			and int(tiles[0]) == 20 and current_scene.find_child("Choose_CANB", true, false) != null,
+			and int(tiles[0]) == 20 and ClubPick.tile(self, "CANB", null, true) != null,
 			"Start in 2030 plays to the 2029 National Draft and offers all 20 clubs (tap %s, at %s, %d, %d clubs)" % [
 				t5, _router.current(), _state.season_year, int(tiles[0])])
-	var t6: String = await Tap.tap(current_scene.find_child("Choose_CANB", true, false))
+	var t6: String = await Tap.tap(ClubPick.tile(self, "CANB"))
 	await _settle()
 	_check(t6 == "" and _state.my_club == "CANB" and not _state.sim_ahead,
 			"Canberra by a real tap: the 2030 career is yours (tap %s, %s)" % [t6, _state.my_club])
@@ -6602,16 +6633,16 @@ func _test_year_step_new_clubs() -> void:
 	_router.stack = []
 	_router.go("main")
 	await _settle()
-	await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	await _pick_year("2028")
 	# Canberra Yes by a real tap (director, 2026-12-02: optional on every start):
 	# the shipped history was played with Canberra out, and the Yes must hold.
-	var t_cb: String = await Tap.tap(current_scene.find_child("Canberra_yes", true, false))
+	var t_cb: String = await Tap.tap(NewCareer.option(self, "Canberra", "yes"))
 	await _settle()
-	await Tap.tap(current_scene.find_child("StartCareer", true, false))
+	await Tap.tap(NewCareer.start_button(self))
 	await _settle()
-	var t7: String = await Tap.tap(current_scene.find_child("SimAheadConfirm", true, false))
+	var t7: String = await Tap.tap(NewCareer.sim_ahead_confirm_button(self))
 	for i in range(900):
 		if _router.current() != "main" and not bool(root.get_node("ScreenTransition").busy):
 			break
@@ -6636,10 +6667,10 @@ func _test_year_step_new_clubs() -> void:
 			Datasets.add(id, row)
 	_router.go("main")
 	await _settle()
-	await Tap.tap(current_scene.find_child("NewCareer", true, false))
+	await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
-	var sc := current_scene.find_child("StartsScroll", true, false) as ScrollContainer
-	var last := current_scene.find_child("StartYear_1990", true, false) as Control
+	var sc := NewCareer.starts_scroll(self, null, true) as ScrollContainer
+	var last := NewCareer.year(self, "1990", null, true) as Control
 	var fits := sc != null and sc.get_global_rect().end.y <= float(root.size.y)
 	if sc != null and last != null:
 		sc.ensure_control_visible(last)
@@ -6691,32 +6722,32 @@ func _test_top_up_sheet_taps() -> void:
 	var list_before: int = (_state.my_list as Array).size()
 	_router.go("hub")
 	await _settle()
-	var sheet: Control = current_scene.find_child("TopUpSheet", true, false)
-	var count: Label = sheet.find_child("TopUpCount", true, false) if sheet != null else null
+	var sheet: Control = Sheets.top_up(self, null, true)
+	var count: Label = Sheets.top_up_count(self, sheet, true) if sheet != null else null
 	_check(count != null and count.text == "Signed 0 of 2", "The top-up sheet opens over the hub (%s)" % (count.text if count != null else "none"))
 	var pid := str(pool[0]["id"])
-	var sign: Button = sheet.find_child("TopUpSign_" + pid, true, false) if sheet != null else null
+	var sign: Button = Sheets.top_up_sign_button(self, pid, sheet, true) if sheet != null else null
 	var why: String = (await Tap.tap(sign)) if sign != null else "missing"
 	await _settle()
 	var signed := (_state.my_list as Array).filter(func(q): return str(q["id"]) == pid)
 	_check(why == "" and signed.size() == 1 and int(signed[0].get("top_up", 0)) == _state.season_year,
 			"A real tap on Sign signs the best player left (%s)" % why)
-	var again: Control = current_scene.find_child("TopUpSheet", true, false)
-	var count2: Label = again.find_child("TopUpCount", true, false) if again != null else null
-	_check(count2 != null and count2.text == "Signed 1 of 2" and again.find_child("TopUpSign_" + pid, true, false) == null,
+	var again: Control = Sheets.top_up(self, null, true)
+	var count2: Label = Sheets.top_up_count(self, again, true) if again != null else null
+	_check(count2 != null and count2.text == "Signed 1 of 2" and Sheets.top_up_sign_button(self, pid, again, true) == null,
 			"The sheet comes back for the second spot, without him")
 	_router.handle_back(true)
 	await _settle()
-	_check(_router.current() == "hub" and current_scene.find_child("TopUpSheet", true, false) == null
+	_check(_router.current() == "hub" and Sheets.top_up(self, null, true) == null
 			and int(ye.top_up_pending(_state).get("left", 0)) == 1, "Back closes the sheet; the spot stays open")
 	_router.go("hub")
 	await _settle()
-	var last: Control = current_scene.find_child("TopUpSheet", true, false)
-	var done: Button = last.find_child("TopUpDone", true, false) if last != null else null
+	var last: Control = Sheets.top_up(self, null, true)
+	var done: Button = Sheets.top_up_done(self, last, true) if last != null else null
 	var done_tap: String = (await Tap.tap(done)) if done != null else "missing"
 	await _settle()
 	_check(done_tap == "" and ye.top_up_pending(_state).is_empty()
-			and current_scene.find_child("TopUpSheet", true, false) == null
+			and Sheets.top_up(self, null, true) == null
 			and (_state.my_list as Array).size() == list_before + 1,
 			"A real tap on Done leaves the last spot empty (%s)" % done_tap)
 	root.size = size_before
@@ -6742,8 +6773,8 @@ func _test_contracts_pc(sz: Vector2i) -> void:
 	root.add_child(scene)
 	await _settle()
 	if sz.x < 760:
-		_check(scene.find_child("Tab_list", true, false) == null and scene.find_child("DecideCard", true, false) == null
-				and scene.find_child("OutOfContractHead", true, false) != null,
+		_check(Offseason.tab(self, "list", scene, true) == null and Offseason.decide_card(self, scene, true) == null
+				and Offseason.out_of_contract_head(self, scene, true) != null,
 				"Phone %s: Contracts keeps its cards and has no Our list tab" % tag)
 		scene.queue_free()
 		await _settle()
@@ -6753,9 +6784,9 @@ func _test_contracts_pc(sz: Vector2i) -> void:
 			func(q): return not _state.retiring_now(q)).size()
 	var rows: Array = scene.find_children("Decide_*", "Button", true, false)
 	var row_names: Array = rows.map(func(x): return str(x.name))
-	_check(deciding >= 2 and rows.size() == deciding and scene.find_child("DecideCard", true, false) != null,
+	_check(deciding >= 2 and rows.size() == deciding and Offseason.decide_card(self, scene, true) != null,
 			"PC %s: every man to decide on has a row, and one card shows (%d of %d)" % [tag, rows.size(), deciding])
-	var actions := scene.find_children("Contract_*", "", true, false).size() + scene.find_children("Retiring_*", "", true, false).size()
+	var actions := Offseason.contract_rows(self, scene, true).size() + Offseason.retiring_cards(self, scene, true).size()
 	_check(actions == 1, "PC %s: only the picked man's actions show (%d)" % [tag, actions])
 	# A finger on another man's row shows his card.
 	var other: Button = null
@@ -6765,8 +6796,8 @@ func _test_contracts_pc(sz: Vector2i) -> void:
 	var want := str(other.name).trim_prefix("Decide_") if other != null else ""
 	var why: String = await Tap.tap(other) if other != null else "no second row"
 	await _settle()
-	var card := scene.find_child("DecideCard", true, false)
-	_check(why == "" and card != null and card.find_child("PlayerName_" + want, true, false) != null,
+	var card := Offseason.decide_card(self, scene, true)
+	_check(why == "" and card != null and Offseason.player_name(self, want, card, true) != null,
 			"PC %s: a finger on another man's row shows his card (%s)" % [tag, why])
 	# A row says what he wants in seasons: "wants $535k for 2 seasons".
 	var wants: Array = []
@@ -6792,20 +6823,20 @@ func _test_contracts_pc(sz: Vector2i) -> void:
 			unfit.append("%s %s" % [nm, _contracts_fit(scene)])
 		var stage_on := not short
 		if short:
-			var on_card := scene.find_child("ProfileWithUs", true, false) == null \
-					and scene.find_child("DecideRatings", true, false) == null
-			var to_ratings: Button = scene.find_child("CardStage_ratings", true, false)
+			var on_card := Sheets.profile_with_us(self, scene, true) == null \
+					and Offseason.decide_ratings(self, scene, true) == null
+			var to_ratings: Button = Offseason.card_stage(self, "ratings", scene, true)
 			var why_s: String = await Tap.tap(to_ratings) if to_ratings != null else "no Ratings beside his name"
 			await _settle()
-			stage_on = on_card and why_s == "" and scene.find_child("Contract_*", true, false) == null
+			stage_on = on_card and why_s == "" and Offseason.contract_row(self, "*", scene, true) == null
 			if not stage_on:
 				unfit.append("%s Ratings stage (%s)" % [nm, why_s])
-		if stage_on and scene.find_child("ProfileWithUs", true, false) != null \
-				and scene.find_child("DecideRatings", true, false) != null:
+		if stage_on and Sheets.profile_with_us(self, scene, true) != null \
+				and Offseason.decide_ratings(self, scene, true) != null:
 			shown += 1
 		if _contracts_fit(scene) != "":
 			unfit.append("%s %s" % [nm, _contracts_fit(scene)])
-		var to_contract: Button = scene.find_child("CardStage_contract", true, false)
+		var to_contract: Button = Offseason.card_stage(self, "contract", scene, true)
 		if short and to_contract != null:
 			await Tap.tap(to_contract)
 			await _settle()
@@ -6818,15 +6849,15 @@ func _test_contracts_pc(sz: Vector2i) -> void:
 		if not _state.retiring_now(p):
 			mine = p
 			break
-	var row_m: Button = scene.find_child("Decide_" + str(mine.get("id", "")), true, false)
+	var row_m: Button = Offseason.decide_button(self, str(mine.get("id", "")), scene, true)
 	var why_m: String = await Tap.tap(row_m) if row_m != null else "no row for a man out of contract"
 	await _settle()
-	var rel: Button = scene.find_child("Release", true, false)
+	var rel: Button = Offseason.release_button(self, "", scene, true)
 	var why_r: String = await Tap.tap(rel) if rel != null else "no Release"
 	await _settle()
-	_check(why_m == "" and why_r == "" and scene.find_child("ReleaseConfirmation", true, false) != null,
+	_check(why_m == "" and why_r == "" and Offseason.release_confirmation(self, scene, true) != null,
 			"PC %s: a finger on Release in his card opens the confirm (%s %s)" % [tag, why_m, why_r])
-	var cancel: Button = scene.find_child("CancelRelease", true, false)
+	var cancel: Button = Offseason.cancel_release_button(self, scene, true)
 	if cancel != null:
 		await Tap.tap(cancel)
 		await _settle()
@@ -6836,13 +6867,13 @@ func _test_contracts_pc(sz: Vector2i) -> void:
 	scene.set("_notice", str(out.get("reason", "")))
 	scene.call("_build")
 	await _settle()
-	_check(bool(out.get("ok", false)) and scene.find_child("UndoLast", true, false) != null and _contracts_fit(scene) == "",
+	_check(bool(out.get("ok", false)) and Offseason.undo_row(self, scene, true) != null and _contracts_fit(scene) == "",
 			"PC %s: after a signing Contracts still fits (%s)" % [tag, _contracts_fit(scene)])
 	# Our list, by a finger: every man on it, nothing scrolls.
-	var tab: Button = scene.find_child("Tab_list", true, false)
+	var tab: Button = Offseason.tab(self, "list", scene, true)
 	var why_t: String = await Tap.tap(tab) if tab != null else "no Our list tab"
 	await _settle()
-	var named := scene.find_children("ListName_*", "", true, false).size()
+	var named := Offseason.list_names(self, scene, true).size()
 	_check(why_t == "" and named == _state.my_list.size() and _contracts_fit(scene) == "",
 			"PC %s: a finger on Our list shows all %d, unscrolled (%d; %s)" % [tag, _state.my_list.size(), named, _contracts_fit(scene)])
 	scene.queue_free()

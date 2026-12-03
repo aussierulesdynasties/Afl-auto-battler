@@ -8,6 +8,12 @@ const Ovr := preload("res://tests/ovr.gd")
 ## career that week for any club, the coach is told with the odds, an old save
 ## loads, and no other dice move. Run through tests/run_medical_panel_tests.gd.
 
+## The screens' controls, by name, in one place (tests/screens).
+const Hub := preload("res://tests/screens/hub.gd")
+const Match := preload("res://tests/screens/match.gd")
+const PreSeasonScreen := preload("res://tests/screens/preseason.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var failures: Array[String] = []
 var checks := 0
 
@@ -179,7 +185,7 @@ func _test_shown_percentage() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	tree.root.add_child(host)
 	var sheet := PlayerSheet.open(host, p)
-	var label := host.find_child("ProfileConcussions", true, false) as Label
+	var label := Sheets.profile_concussions(tree, host, true) as Label
 	_check(label != null and label.text == MedicalPanel.warning(4) and label.text.contains(pct),
 			"The player sheet shows it: %s" % (label.text if label != null else "no line"))
 	if sheet != null and is_instance_valid(sheet):
@@ -190,7 +196,7 @@ func _test_shown_percentage() -> void:
 	host2.size = Vector2(390, 844)
 	tree.root.add_child(host2)
 	PlayerSheet.open(host2, clean)
-	_check(host2.find_child("ProfileConcussions", true, false) == null,
+	_check(Sheets.profile_concussions(tree, host2, true) == null,
 			"A player with none has no such line")
 	host2.queue_free()
 
@@ -569,9 +575,9 @@ func _test_line_in_every_path() -> void:
 	# The report on screen shows it under its own head.
 	var scene: Control = load("res://scripts/ui/PreSeasonScene.gd").new()
 	var view: Control = scene.call("_match_report", rep, "Practice", [])
-	var line := view.find_child("PracticeMedical_0", true, false) as Label
+	var line := PreSeasonScreen.practice_medical_line(_tree(), 0, view, true) as Label
 	_check(line != null and line.text == str(sat[0]), "The report screen shows it: %s" % (line.text if line != null else "no line"))
-	var kept_line := view.find_child("PracticeMedical_1", true, false) as Label
+	var kept_line := PreSeasonScreen.practice_medical_line(_tree(), 1, view, true) as Label
 	_check(line != null and kept_line != null and line.get_theme_color("font_color") == UiKit.BAD
 			and kept_line.get_theme_color("font_color") == UiKit.TEXT,
 			"The career ended is in the injury red, the cleared player in body ink")
@@ -603,7 +609,7 @@ func _test_two_in_a_week() -> void:
 	var hub: Control = load("res://scripts/ui/HubScene.gd").new()
 	var hv := VBoxContainer.new()
 	hub.call("_my_result", hv, GameState._my_result(GameState.last_results))
-	_check_lines(hv, "MyMedical", rows, "The hub")
+	_check_lines(func(i: int) -> Control: return Hub.my_medical_line(_tree(), i, hv, true), rows, "The hub")
 	hv.free()
 	hub.free()
 	# The match summary's Your week.
@@ -613,14 +619,16 @@ func _test_two_in_a_week() -> void:
 	ms.set("_my_side", 0 if str(GameState.last_match.get("home", "")) == GameState.my_club else 1)
 	var mv := VBoxContainer.new()
 	ms.call("_ft_summary", mv)
-	_check_lines(mv, "YourMedical", rows, "The match summary")
+	_check_lines(func(i: int) -> Control: return Match.ft_medical_line(_tree(), i, mv, true), rows,
+			"The match summary")
 	mv.free()
 	ms.free()
 
 
-func _check_lines(box: Control, prefix: String, rows: Array, where: String) -> void:
+## `line_at(i)` is sitting i's line on the screen (a screens' getter).
+func _check_lines(line_at: Callable, rows: Array, where: String) -> void:
 	for i in range(rows.size()):
-		var l := box.find_child("%s_%d" % [prefix, i], true, false) as Label
+		var l := line_at.call(i) as Label
 		var want := ("Medical panel: " if i == 0 else "") + str(rows[i]["text"])
 		var ink: Color = UiKit.TEXT if bool(rows[i]["cleared"]) else UiKit.BAD
 		_check(l != null and l.text == want and l.get_theme_color("font_color") == ink,
@@ -926,3 +934,8 @@ func _test_short_with_rookie_spots_full() -> void:
 	_check(order.has("MEL"), "Melbourne has a pick: %s" % [order])
 	_check(list.size() == Contracts.min_list() and RookieList.rookie_count(list) == RookieList.CAT_A_SPOTS,
 			"Its pick fills the senior spot (%d players, %d rookies)" % [list.size(), RookieList.rookie_count(list)])
+
+
+## The scene tree the screens' getters look in.
+func _tree() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree

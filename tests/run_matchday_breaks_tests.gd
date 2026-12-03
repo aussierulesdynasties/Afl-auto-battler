@@ -9,6 +9,9 @@ extends SceneTree
 const Tap := preload("res://tests/tap.gd")
 const SUITE_SEED := 2027
 
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var _checks := 0
 var _failures: Array[String] = []
@@ -111,7 +114,7 @@ func _test_every_break_fits(club: String, vs: String, sz: Vector2i) -> void:
 		root.add_child(m)
 		await _settle()
 		await _settle()
-		var box: Node = m.find_child("CoachBox", true, false)
+		var box: Node = Match.coach_box(self, m, true)
 		var tag := "%s v %s, %dx%d, break before quarter %d" % [club, vs, sz.x, sz.y, q]
 		_check(box != null and box.has_meta("one_line"), "(setup) the one-line break is up (%s)" % tag)
 		if box == null:
@@ -122,12 +125,12 @@ func _test_every_break_fits(club: String, vs: String, sz: Vector2i) -> void:
 		var f := _break_fit(box)
 		if f[0] > f[1] + 1.0:
 			tall.append("break %.0f of %.0f" % [f[0], f[1]])
-		var rows: Array = box.find_children("CallRow_*", "Button", true, false)
+		var rows: Array = Match.call_rows(self, box)
 		for r in rows:
 			var inside := (r as Control).get_child(0) as Control
 			if inside.get_combined_minimum_size().x > (r as Control).size.x + 1.0:
 				tall.append("%s needs %.0f of %.0f wide" % [r.name, inside.get_combined_minimum_size().x, (r as Control).size.x])
-		if box.find_child("BreakColumns", true, false) != null:
+		if Match.break_columns(self, box, true) != null:
 			for r in rows:
 				var w_row: String = await Tap.tap(r)
 				await _settle()
@@ -135,7 +138,7 @@ func _test_every_break_fits(club: String, vs: String, sz: Vector2i) -> void:
 				if w_row != "" or f[0] > f[1] + 1.0:
 					tall.append("%s %.0f of %.0f %s" % [r.name, f[0], f[1], w_row])
 				if str(r.name) == "CallRow_tag":
-					for b in box.find_children("TagPickerGrid_*", "Button", true, false):
+					for b in Match.tag_choices(self, box):
 						if str(b.name) != "TagPickerGrid_":
 							(b as Button).emit_signal("pressed")
 							break
@@ -145,12 +148,12 @@ func _test_every_break_fits(club: String, vs: String, sz: Vector2i) -> void:
 						tall.append("tag on %.0f of %.0f" % [f[0], f[1]])
 		_check(tall.is_empty(), "The break fits its sheet, nothing scrolls or overruns its row (%s: %s)" % [tag, str(tall)])
 		# On a phone what your calls did is one row; a real tap opens the lot.
-		var open_did: Button = box.find_child("CallsDidOpen", true, false)
+		var open_did: Button = Match.calls_did_open(self, box, true)
 		if open_did != null:
 			var w_did: String = await Tap.tap(open_did)
 			await _settle()
-			var did_sheet: Node = m.find_child("CallSheet_did", true, false)
-			var did_list: Node = did_sheet.find_child("CallsDid", true, false) if did_sheet != null else null
+			var did_sheet: Node = Match.call_sheet(self, "did", m, true)
+			var did_list: Node = Match.calls_did(self, did_sheet, true) if did_sheet != null else null
 			_check(w_did == "" and did_list != null and (did_list as Control).is_visible_in_tree() and did_list.get_child_count() > 0,
 					"What our calls did opens in a sheet on a real tap (%s%s)" % [tag, (", " + w_did) if w_did != "" else ""])
 			m.call("handle_back")

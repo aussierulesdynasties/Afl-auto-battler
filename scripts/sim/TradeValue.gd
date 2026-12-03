@@ -69,11 +69,34 @@ static func future_rating(p: Dictionary) -> float:
 ## The rise from `from` to his projected rating at GROWTH_TO_AGE (none from
 ## then on).
 static func projected_gain(p: Dictionary, from: float) -> float:
-	var seasons := int(ceil(GROWTH_TO_AGE - float(p.get("age", 25.0))))
+	var age := float(p.get("age", 25.0))
+	var seasons := int(ceil(GROWTH_TO_AGE - age))
 	if seasons <= 0:
 		return 0.0
-	var path: Array = Potential.outlook(p, seasons + 1)
-	return maxf(0.0, float((path.back() as Array)[0]) - from)
+	return maxf(0.0, _outlook_end(p, age, seasons + 1) - from)
+
+
+## Potential.outlook's last rating, remembered: the outlook reads nothing but
+## these inputs, so two players alike in all of them get the same answer. A
+## trade market values the same men many times over, and running the outlook
+## each time made it about 16 times slower (2026-12-03). Same results, only
+## faster; cleared when it grows past _OUTLOOK_MEMO_MAX.
+static var _outlook_memo := {}
+const _OUTLOOK_MEMO_MAX := 50000
+
+
+static func _outlook_end(p: Dictionary, age: float, years: int) -> float:
+	var r := float(Rating.ovr(p, 50))
+	var key := [r, float(p.get("potential", r)), age, bool(p.get("rehab", false)),
+			Traits.fine_wine(p), Rating.apos_of(p), years]
+	if _outlook_memo.has(key):
+		return _outlook_memo[key]
+	var path: Array = Potential.outlook(p, years)
+	var end := float((path.back() as Array)[0])
+	if _outlook_memo.size() >= _OUTLOOK_MEMO_MAX:
+		_outlook_memo.clear()
+	_outlook_memo[key] = end
+	return end
 
 
 ## Senior games after which all the counted gain is banked.

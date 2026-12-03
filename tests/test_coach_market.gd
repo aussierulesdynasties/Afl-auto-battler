@@ -194,10 +194,25 @@ func _test_senior_coach_decisions() -> void:
 	# take the job beats him by more than CHANGE_COST; the same inputs decide alike.
 	var c5 := _league()
 	var inc: Dictionary = c5["COL_SC"]
-	var own := CoachMarket.hire_score(inc, "COL", "SC", Y, SEED)
-	var rival := CoachMarket.best_candidate_score(c5, "COL", "SC", Y, SEED, str(inc["cid"]))
-	_check(CoachMarket.renews(c5, inc, Y, SEED) == (own + CoachMarket.CHANGE_COST > rival),
-			"Renewal follows the hiring scores, not a roll")
+	# By hand (hire_score for SC at COL): a 92/92/92, rep 99 incumbent scores
+	# 0.45 fit + 0.25*0.99 rep + 0.10 exp + 0.05 link = 0.8475; a 55/55/55, rep 10
+	# former senior coach out of work scores 0 + 0.025 + 0.10 = 0.125. Swapped,
+	# the weak incumbent scores 0.025 + 0.10 + 0.05 = 0.175 (+0.03 CHANGE_COST)
+	# against the strong outsider's 0.45 + 0.2475 + 0.10 = 0.7975.
+	var strong := _coach("INC", "club", "COL", "SC", [92, 92, 92])
+	strong["rep"] = 99
+	var weak := _coach("RIV", "free", "", "", [55, 55, 55])
+	weak["former_sc"] = true
+	weak["rep"] = 10
+	_check(CoachMarket.renews({"INC": strong, "RIV": weak}, strong, Y, SEED) == true,
+			"Renewal follows the hiring scores, not a roll: a far stronger incumbent is renewed")
+	var weak_inc := _coach("INC", "club", "COL", "SC", [55, 55, 55])
+	weak_inc["rep"] = 10
+	var strong_riv := _coach("RIV", "free", "", "", [92, 92, 92])
+	strong_riv["former_sc"] = true
+	strong_riv["rep"] = 99
+	_check(CoachMarket.renews({"INC": weak_inc, "RIV": strong_riv}, weak_inc, Y, SEED) == false,
+			"Renewal follows the hiring scores, not a roll: a far better candidate replaces a weak incumbent")
 	_check(CoachMarket.renews(c5, inc, Y, SEED) == CoachMarket.renews(c5, inc, Y, SEED + 99),
 			"Renewal does not depend on the seed")
 	# Contract expiry: a coach who met his goal is renewed.
@@ -519,7 +534,10 @@ func _test_approaches_market() -> void:
 			and CoachMarket.stay_chance(c, "promote", "SC", Y) < CoachMarket.stay_chance(c, "promote", "FWD", Y),
 			"Senior assistant keeps him more often than asking; a senior coach's job is the hardest to keep him from")
 	_check(CoachMarket.stays(c, "promote", "FWD", Y, 1) == CoachMarket.stays(c, "promote", "FWD", Y, 999)
-			and CoachMarket.stays(c, "promote", "FWD", Y, 1) == (CoachMarket.stay_chance(c, "promote", "FWD", Y) >= CoachMarket.STAY_BAR),
+			# By hand: promote vs a line job 0.85 + loyalty (0 to 0.10) >= 0.5 stays;
+			# a plea against a senior coach's job 0.10 + at most 0.10 < 0.5 goes.
+			and CoachMarket.stays(c, "promote", "FWD", Y, 1) == true
+			and CoachMarket.stays(c, "stay", "SC", Y, 1) == false,
 			"Whether he stays follows the offer and his years with you, never a roll")
 	_check(CoachMarket.stay_chance(c, "stay", "SA", Y, {"met": true, "finals": true, "flag": true})
 			> CoachMarket.stay_chance(c, "stay", "SA", Y, {"met": false}),
@@ -633,17 +651,34 @@ func _test_ai_clubs_counter() -> void:
 	CoachMarket.ai_counter(sa, "SC", Y, good)
 	_check(not sa.has("promise"), "Its senior assistant is asked to stay, not promised his own job")
 	# Approached and held: a strong coach at an AI club turns a rival down.
-	var coaches := _league("GEE")
+	# Two full staffs (ADE, BRL), every contract running to Y + 2, and one job
+	# open: BRL's senior assistant. By hand: only ADE_FWD (rep 90 +1 service
+	# +2 flag = 93) clears the SA step-up bar of 60; every other line coach is
+	# at 51-53, DEV coaches never jump to SA, SA/SC moves are not promotions.
+	# ADE answers with a promise: 0.45 (promise, level 3) + 0.10 loyalty (9
+	# seasons, capped) + 0.10 goal met + 0.05 finals = 0.70 >= 0.5, so he holds:
+	# held 1. His promise falls due at Y + 2, so nothing is broken: broken 0.
+	var coaches := {}
+	for club in ["ADE", "BRL"]:
+		for job in Coaches.JOBS:
+			var cid := "%s_%s" % [club, job]
+			coaches[cid] = _coach(cid, "club", club, job, [72, 72, 72],
+					{"MID": "MID", "FWD": "FWD", "DEF": "DEF", "DEV": "DEV"}.get(job, ""))
+			coaches[cid]["contract_to"] = Y + 2
 	for k in ["ADE_FWD"]:
 		coaches[k]["rep"] = 90
 		coaches[k]["skills"] = {"teach": 92, "tactics": 92, "manage": 92}
 		coaches[k]["since"] = Y - 8
-	var res := _results(true)
-	for club in res:
-		res[club]["finals"] = true
+	coaches["BRL_SA"]["status"] = "retired_test"
+	coaches["BRL_SA"]["club"] = ""
+	var res := {}
+	for club in ["ADE", "BRL"]:
+		res[club] = {"met": true, "severe": false, "finals": true}
 	var out := CoachMarket.offseason({"coaches": coaches, "archive": {}, "year": Y, "my_club": "GEE",
-			"clubs": GameDB.active_clubs(Y + 1), "results": res, "premier": "ADE", "seed": SEED})
-	_check(int(out["log"]["held"]) >= 0 and out["log"].has("broken"), "The market counts approaches held and promises broken")
+			"clubs": ["ADE", "BRL"], "results": res, "premier": "ADE", "seed": SEED})
+	_check(int(out["log"]["held"]) == 1 and int(out["log"].get("broken", -1)) == 0,
+			"The market counts approaches held and promises broken (held %d, broken %d)" % [
+			int(out["log"]["held"]), int(out["log"].get("broken", -1))])
 	# A promised coach gets his club's senior assistant job when it opens.
 	coaches = _league("GEE")
 	CoachMarket.make_promise(coaches["ADE_DEV"], Y)

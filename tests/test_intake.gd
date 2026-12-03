@@ -14,38 +14,47 @@ const SUITE_SEED := 2027
 const BalanceGate := preload("res://tests/balance_gate.gd")
 
 
-func run() -> void:
+## The suite runs as 4 suites on CI, not one of 472 s (CI audit, 2 Dec 2026). Each part runs its
+## functions in this order from the same seeded start (each part's first function starts its own career
+## or sets its own seed). _test_tied_rookies_every_club stays last: generated classes draw names from a
+## shared counter, and running it earlier moved _test_class_tiers' comparison.
+const PARTS := [
+	# 1: the draft class, the projection model, draft night and the spots sheet
+	[
+		"_test_draft_class_data", "_test_projection_model", "_test_intake_draft_flow", "_test_list_cap_skip",
+		"_test_full_list_picks_said", "_test_room_for_every_pick", "_test_career_spots_match_draft",
+		"_test_spots_sheet_before_offseason_opens", "_test_draft_room_gate", "_test_draft_checks_the_cap",
+		"_test_draft_rules",
+	],
+	# 2: a career rolled through its off-season
+	[
+		"_test_career_rollover",
+	],
+	# 3: class tiers, retirement talks, custom prospects and the panel's fit lines
+	[
+		"_test_class_tiers", "_test_retirement_talk", "_test_custom_prospect", "_test_panel_fit",
+	],
+	# 4: the real 2026 lists, the real opening picks and generated traits
+	[
+		"_test_real_lists_start", "_test_real_lists_after_draft", "_test_real_opening_picks",
+		"_test_rebuild_walkouts_sign", "_test_gen_traits_rates", "_test_draftee_types",
+		"_test_tied_rookies_every_club",
+	],
+]
+
+
+func run(part := 1) -> void:
 	failures.clear()
 	checks = 0
 	GameState.replay_seed = SUITE_SEED
-	_t("_test_draft_class_data")
-	_t("_test_projection_model")
-	_t("_test_intake_draft_flow")
-	_t("_test_list_cap_skip")
-	_t("_test_full_list_picks_said")
-	_t("_test_room_for_every_pick")
-	_t("_test_career_spots_match_draft")
-	_t("_test_spots_sheet_before_offseason_opens")
-	_t("_test_draft_room_gate")
-	_t("_test_draft_checks_the_cap")
-	_t("_test_draft_rules")
-	_t("_test_career_rollover")
-	_t("_test_class_tiers")
-	_t("_test_retirement_talk")
-	_t("_test_custom_prospect")
-	_t("_test_panel_fit")
-	_t("_test_real_lists_start")
-	_t("_test_real_lists_after_draft")
-	_t("_test_real_opening_picks")
-	_t("_test_rebuild_walkouts_sign")
-	_t("_test_gen_traits_rates")
-	_t("_test_draftee_types")
-	# Last: generated classes draw names from a shared counter, and a surname
-	# clash changes an international prospect's role, so running this earlier
-	# moved _test_class_tiers' comparison.
-	_t("_test_tied_rookies_every_club")
+	for test in PARTS[part - 1]:
+		_t(test)
 	GameState.replay_seed = 0
-	print(Ran.line("Intake", self))
+	var elsewhere := []
+	for i in PARTS.size():
+		if i != part - 1:
+			elsewhere.append_array(PARTS[i])
+	print(Ran.line("Intake" if part == 1 else "Intake part %d" % part, self, [], elsewhere))
 
 
 func _check(condition: bool, message: String) -> void:
@@ -1066,14 +1075,24 @@ func _test_retirement_talk() -> void:
 	sore["injury_kind"] = "hamstring"
 	Ovr.to(fringe, 40)
 	sore["contract_years"] = 1
-	# A rival veteran out of contract and retiring: not for free agency.
+	# A rival veteran out of contract and retiring: not for free agency. He is his
+	# club's best fit non-ruck (so in its best 23 and over his position's bar:
+	# healthy), 37 with no real last season and no Fine Wine (so the ageing rule
+	# retires him at 38), and he has played no games this season.
 	var rival_vet := {}
 	for code in GameState.season.lists:
 		if str(code) != GameState.my_club:
-			rival_vet = (GameState.season.lists[code] as Array)[0]
+			for p in GameState.season.lists[code]:
+				if str(p.get("role", "")) == "RUCK" or Traits.fine_wine(p):
+					continue
+				if rival_vet.is_empty() or int(Rating.ovr(p, 0)) > int(Rating.ovr(rival_vet, 0)):
+					rival_vet = p
 			break
 	rival_vet["age"] = 37.0
 	rival_vet["contract_years"] = 1
+	rival_vet["injury_weeks"] = 0
+	rival_vet.erase("real_last")
+	rival_vet.erase("rehab")
 	var season: Season = GameState.season
 	season.round_index = season.fixture.size()
 	GameState.open_offseason()
@@ -1127,7 +1146,11 @@ func _test_retirement_talk() -> void:
 		for p in GameState.season.lists[code]:
 			if int((p.get("retire_talk", {}) as Dictionary).get("year", 0)) == year:
 				rival_asked += 1
-	_check(rival_asked >= 0, "Rival clubs' healthy veterans are asked too (%d)" % rival_asked)
+	# The rival veteran above is healthy and retiring, so his club asks him; with no
+	# games this season he says no (Retirement.MIN_GAMES) and still retires.
+	var vet_talk: Dictionary = rival_vet.get("retire_talk", {})
+	_check(rival_asked >= 1 and int(vet_talk.get("year", 0)) == year and not bool(vet_talk.get("stays", true)),
+			"Rival clubs' healthy veterans are asked too (%d; his answer %s)" % [rival_asked, str(vet_talk)])
 	_check(not GameState.free_agents.has(rival_vet), "A retiring veteran is not put on the free-agent market")
 	var expiring_shown := Contracts.expiring(GameState.my_list).filter(func(q): return not GameState.retiring_now(q))
 	_check(not expiring_shown.has(sore), "A retiring player is not up for a contract")

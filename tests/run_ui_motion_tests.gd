@@ -12,6 +12,11 @@ extends SceneTree
 ## Classes are reached through load() and autoload nodes.
 
 const Tap := preload("res://tests/tap.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Selection := preload("res://tests/screens/selection.gd")
+const SeasonReview := preload("res://tests/screens/season_review.gd")
+const Match := preload("res://tests/screens/match.gd")
+const Hub := preload("res://tests/screens/hub.gd")
 const Ran := preload("res://tests/functions_ran.gd")
 const SUITE_SEED := 2027
 
@@ -155,7 +160,7 @@ func _open_results(win: bool) -> Dictionary:
 func _score_text_true(hub: Control) -> bool:
 	var res: Dictionary = _state.last_match
 	for side in [0, 1]:
-		var row := hub.find_child("MyScore_%d" % side, true, false)
+		var row := Hub.my_score(self, side, hub, true)
 		if row == null:
 			return false
 		var want: String = _uk.scoreline(int(res["goals"][side]), int(res["behinds"][side]))
@@ -235,13 +240,20 @@ func _test_helpers_hardened() -> void:
 	_check(n.text == "80 pts", "count_up twice ends on the true figure (%s)" % n.text)
 	_check(_feel.moved == ["count_up", "count_up"], "count_up leaves a tag (%s)" % str(_feel.moved))
 	# land on a label with no layout yet: the pivot is set once it has a size.
+	# A row 200 wide lays its label out on its next sort, a frame later, so
+	# the label is still 0 wide when land is called (as on a fresh screen).
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(200, 40)
+	host.add_child(row)
+	await _settle(2)
 	var l: Label = _uk.lbl("Won by 23", 30, _uk.TEXT, true)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.custom_minimum_size = Vector2(200, 40)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_feel.clear()
-	host.add_child(l)
+	row.add_child(l)
 	_uk.land(l)
-	_check(l.size.x < 1.0 or l.size.x >= 1.0, "land on a fresh label does not fail")
+	_check(l.size.x <= 1.0 and l.pivot_offset == Vector2.ZERO,
+			"land is called before layout and sets no pivot yet (size %s, pivot %s)" % [str(l.size), str(l.pivot_offset)])
 	await _settle(4)
 	_check(l.pivot_offset.x >= 150.0, "land's pivot is set after layout (x %s of %s)" % [str(l.pivot_offset.x), str(l.size.x)])
 	_check(_feel.moved == ["land"], "land leaves a tag (%s)" % str(_feel.moved))
@@ -353,25 +365,25 @@ func _test_result_sheet_win() -> void:
 	var hub: Control = o["hub"]
 	# The scores are true on the very first frame, before any tween ticks.
 	_check(_score_text_true(hub), "Win: both scorelines are true on the first frame")
-	var verdict: Label = hub.find_child("MyVerdict", true, false)
+	var verdict: Label = Hub.my_verdict(self, hub, true)
 	_check(verdict != null and verdict.text == "Won by 30" and verdict.get_theme_color("font_color") == _uk.margin_colour(true),
 			"Win: the verdict says Won by 30 in the GOOD colour (%s)" % (verdict.text if verdict != null else "missing"))
-	var cont: Button = hub.find_child("ResultsContinue", true, false)
-	_check(cont != null and hub.find_child("SheetRise", true, false) != null, "The result sheet has Continue and the rise wrapper")
+	var cont: Button = Hub.results_continue(self, hub, true)
+	_check(cont != null and Sheets.sheet_rise(self, hub, true) != null, "The result sheet has Continue and the rise wrapper")
 	# The notes: Injured and MRO are there, and every label on the sheet is solid from frame 0.
-	var inj: Label = hub.find_child("MyInjured", true, false)
-	var mro: Label = hub.find_child("MyMRO", true, false)
+	var inj: Label = Hub.my_injured(self, hub, true)
+	var mro: Label = Hub.my_mro(self, hub, true)
 	_check(inj != null and mro != null, "Win: the Injured and MRO lines are there")
-	_check(_all_text_solid(hub.find_child("RoundResults", true, false)),
+	_check(_all_text_solid(Hub.round_results(self, hub, true)),
 			"Win: every line of text on the sheet is fully opaque at frame 0")
-	var best: Label = hub.find_child("MyBest", true, false)
+	var best: Label = Hub.my_best(self, hub, true)
 	_check(best != null and best.autowrap_mode != TextServer.AUTOWRAP_OFF and best.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING,
 			"The Best line wraps instead of trimming with an ellipsis")
-	_check(hub.find_child("BarFade", true, false) != null, "The results list fades out above Continue, so no row is sliced by the button")
+	_check(Hub.bar_fade(self, hub, true) != null, "The results list fades out above Continue, so no row is sliced by the button")
 	await create_timer(1.2).timeout
 	_check(_feel.moved.has("sheet_in") and _feel.moved.has("land") and not _feel.moved.has("stagger") and not _feel.moved.has("reveal"),
 			"Win: Feel.moved shows sheet_in and land, no stagger, no reveal (%s)" % str(_feel.moved))
-	_check(_all_text_solid(hub.find_child("RoundResults", true, false))
+	_check(_all_text_solid(Hub.round_results(self, hub, true))
 			and is_equal_approx(_alpha_chain(cont), 1.0) and is_equal_approx(verdict.scale.x, 1.0),
 			"Win: by 1.3 s everything is in and at rest (sheet, text, verdict scale)")
 	_check(not _feel.moved.has("burst"), "No particles on a win")
@@ -381,13 +393,13 @@ func _test_result_sheet_win() -> void:
 	# A real tap on Continue in the first 0.1 s.
 	o = await _open_results(true)
 	hub = o["hub"]
-	var c1: Button = hub.find_child("ResultsContinue", true, false)
+	var c1: Button = Hub.results_continue(self, hub, true)
 	var spent := Time.get_ticks_msec() - int(o["t0"])
-	var rising := (hub.find_child("SheetRise", true, false) as Control).position.y > 0.0
+	var rising := (Sheets.sheet_rise(self, hub, true) as Control).position.y > 0.0
 	var solid := is_equal_approx(_alpha_chain(c1), 1.0)
 	var why: String = await Tap.tap(c1)
 	await _settle(3)
-	_check(why == "" and hub.find_child("RoundResults", true, false) == null,
+	_check(why == "" and Hub.round_results(self, hub, true) == null,
 			"A real tap on Continue at frame 0 closes the sheet (%s, %d ms in)" % [why, spent])
 	# Headless frames are slow, so the proof is the state at touch start (still rising, already solid), not the clock.
 	_check(rising and solid, "...and the touch began mid-rise, the sheet solid (%d ms in)" % spent)
@@ -398,10 +410,10 @@ func _test_result_sheet_win() -> void:
 	o = await _open_results(true)
 	hub = o["hub"]
 	await create_timer(0.1).timeout
-	var c2: Button = hub.find_child("ResultsContinue", true, false)
+	var c2: Button = Hub.results_continue(self, hub, true)
 	var why2: String = await Tap.tap(c2)
 	await _settle(3)
-	_check(why2 == "" and hub.find_child("RoundResults", true, false) == null,
+	_check(why2 == "" and Hub.round_results(self, hub, true) == null,
 			"A real tap on Continue during the landing closes the sheet (%s)" % why2)
 	hub.queue_free()
 	await _settle()
@@ -411,19 +423,19 @@ func _test_result_sheet_loss() -> void:
 	var o: Dictionary = await _open_results(false)
 	var hub: Control = o["hub"]
 	_check(_score_text_true(hub), "Loss: both scorelines are true on the first frame")
-	var verdict: Label = hub.find_child("MyVerdict", true, false)
+	var verdict: Label = Hub.my_verdict(self, hub, true)
 	_check(verdict != null and verdict.text == "Lost by 30" and verdict.get_theme_color("font_color") == _uk.margin_colour(false),
 			"Loss: the verdict says Lost by 30 in the BAD colour (%s)" % (verdict.text if verdict != null else "missing"))
 	await create_timer(0.7).timeout
 	_check(_feel.moved.has("sheet_in") and not _feel.moved.has("reveal") and not _feel.moved.has("stagger") and not _feel.moved.has("land"),
 			"Loss: sheet_in only, no reveal, stagger or land (%s)" % str(_feel.moved))
-	_check(_all_text_solid(hub.find_child("RoundResults", true, false)), "Loss: every line of text is fully opaque")
+	_check(_all_text_solid(Hub.round_results(self, hub, true)), "Loss: every line of text is fully opaque")
 	_check(not _feel.heard.has("land"), "Loss: no landing sting either (%s)" % str(_feel.heard))
 	_check(is_equal_approx(verdict.scale.x, 1.0) and is_equal_approx(verdict.modulate.a, 1.0),
 			"Loss: the verdict never scaled and ends fully visible")
-	var why: String = await Tap.tap(hub.find_child("ResultsContinue", true, false))
+	var why: String = await Tap.tap(Hub.results_continue(self, hub, true))
 	await _settle(3)
-	_check(why == "" and hub.find_child("RoundResults", true, false) == null, "Loss: Continue closes the sheet (%s)" % why)
+	_check(why == "" and Hub.round_results(self, hub, true) == null, "Loss: Continue closes the sheet (%s)" % why)
 	hub.queue_free()
 	await _settle()
 
@@ -433,13 +445,13 @@ func _test_result_sheet_reduced() -> void:
 	_state.set_reduced_motion(true)
 	var o: Dictionary = await _open_results(true)
 	var hub: Control = o["hub"]
-	var verdict: Label = hub.find_child("MyVerdict", true, false)
-	var mro: Label = hub.find_child("MyMRO", true, false)
+	var verdict: Label = Hub.my_verdict(self, hub, true)
+	var mro: Label = Hub.my_mro(self, hub, true)
 	_check(_score_text_true(hub) and verdict.text == "Won by 30", "Reduced motion: true scores on the first frame")
 	_check(_feel.moved.is_empty(), "Reduced motion: no tags at all (%s)" % str(_feel.moved))
-	_check(is_equal_approx(_alpha_chain(hub.find_child("ResultsContinue", true, false)), 1.0)
+	_check(is_equal_approx(_alpha_chain(Hub.results_continue(self, hub, true)), 1.0)
 			and is_equal_approx(mro.modulate.a, 1.0) and is_equal_approx(verdict.scale.x, 1.0)
-			and hub.find_child("SheetRise", true, false) == null,
+			and Sheets.sheet_rise(self, hub, true) == null,
 			"Reduced motion: the sheet, the notes and the verdict are fully in on the first frame")
 	hub.queue_free()
 	await _settle()
@@ -537,8 +549,8 @@ func _test_round_list() -> void:
 	await _settle()
 	hub.call("_show_results", _state.last_results)
 	await _settle(8)
-	var sheet: Control = hub.find_child("RoundResults", true, false)
-	var list: Control = sheet.find_child("ResultsList", true, false)
+	var sheet: Control = Hub.round_results(self, hub, true)
+	var list: Control = Hub.results_list(self, sheet, true)
 	_check(list != null, "The round's list is on the sheet")
 	if list == null:
 		hub.queue_free()
@@ -558,7 +570,7 @@ func _test_round_list() -> void:
 	var saw_draw := false
 	var why := ""
 	for g in games:
-		var rows: Array = (g as Node).find_children("ResultRow_*", "", true, false)
+		var rows: Array = Hub.result_rows(self, (g as Node), true)
 		if rows.size() != 2:
 			grouped = false
 			why = "%s holds %d rows" % [g.name, rows.size()]
@@ -601,13 +613,13 @@ func _test_round_list() -> void:
 			edges_ok = false
 	_check(edges_ok, "Your game comes first, edged in your club's colour, and only yours")
 	# The score sits by the code, not across the row.
-	var r0: Node = (games[1] as Node).find_children("ResultRow_*", "", true, false)[0]
+	var r0: Node = Hub.result_rows(self, (games[1] as Node), true)[0]
 	var gap: float = (r0.get_node("Score") as Control).get_global_rect().position.x \
 			- (r0.get_node("Code") as Control).get_global_rect().end.x
 	_check(gap < 24.0, "The score starts within 24 px of the club code (%.0f px)" % gap)
 	# The fade over Continue: there while there is more below, gone at the end.
 	var sc := list.get_parent().get_parent() as ScrollContainer
-	var fade: Control = sheet.find_child("BarFade", true, false)
+	var fade: Control = Hub.bar_fade(self, sheet, true)
 	var bar := sc.get_v_scroll_bar()
 	_check(bar.max_value - bar.page > 40.0 and fade.modulate.a > 0.9,
 			"At the top the list runs on below Continue and the fade shows it (alpha %.2f)" % fade.modulate.a)
@@ -629,7 +641,7 @@ func _test_round_list() -> void:
 	await _settle(4)
 	_check(bar.value >= bar.max_value - bar.page - 0.5, "Real wheel scrolling reaches the end of the list")
 	_check(is_equal_approx(fade.modulate.a, 0.0), "At the end the fade is gone (alpha %.2f)" % fade.modulate.a)
-	var last_row: Control = (games[games.size() - 1] as Node).find_children("ResultRow_*", "", true, false)[1]
+	var last_row: Control = Hub.result_rows(self, (games[games.size() - 1] as Node), true)[1]
 	var view := sc.get_global_rect()
 	var lr := last_row.get_global_rect()
 	_check(lr.position.y >= view.position.y and lr.end.y <= view.end.y + 0.5,
@@ -638,13 +650,13 @@ func _test_round_list() -> void:
 	sc.scroll_vertical = 0
 	await _settle(3)
 	_check(fade.modulate.a > 0.9, "Scrolled back to the top, the fade is back (alpha %.2f)" % fade.modulate.a)
-	var tapped: String = await Tap.tap(sheet.find_child("ResultsContinue", true, false))
+	var tapped: String = await Tap.tap(Hub.results_continue(self, sheet, true))
 	await _settle(3)
-	_check(tapped == "" and hub.find_child("RoundResults", true, false) == null,
+	_check(tapped == "" and Hub.round_results(self, hub, true) == null,
 			"A real tap on Continue still closes the sheet (%s)" % tapped)
 	# The hub's own page: its fade over the pinned bar also goes at the page's end.
 	await _settle(4)
-	var page_fade: Control = hub.find_child("BarFade", true, false)
+	var page_fade: Control = Hub.bar_fade(self, hub, true)
 	var page_sc: ScrollContainer = null
 	for n in hub.find_children("*", "ScrollContainer", true, false):
 		if not (n as Node).is_queued_for_deletion() and (n as Control).is_visible_in_tree():
@@ -850,7 +862,7 @@ func _test_chemistry_figure_while_filling() -> void:
 	for i in range(30):
 		await process_frame
 		if fill == null:
-			fill = scene.find_child("ChemistryFill", true, false)
+			fill = Selection.chemistry_fill(self, scene, true)
 			fig = fill.get_node_or_null("ChemistryFigure") if fill != null else null
 		if fig == null or fill.size.x <= 0.0 and fill.get_parent_control().size.x <= 0.0:
 			continue
@@ -880,14 +892,14 @@ func _test_review_waits_for_awards() -> void:
 	var scene: Control = load("res://scenes/SeasonReviewScene.tscn").instantiate()
 	root.add_child(scene)
 	await _settle()
-	var night: Control = scene.find_child("SeasonAwards", true, false)
-	var finish: Label = scene.find_child("SeasonFinish", true, false)
+	var night: Control = SeasonReview.awards_night(self, scene, true)
+	var finish: Label = SeasonReview.finish(self, scene, true)
 	_check(night != null and finish != null, "Awards night is up over the review")
 	_check(finish != null and not finish.has_meta("_motion_text"), "Under awards night the review's figures wait")
 	if night != null:
 		night.queue_free()
 	await _settle()
-	finish = scene.find_child("SeasonFinish", true, false)
+	finish = SeasonReview.finish(self, scene, true)
 	_check(finish != null and finish.has_meta("_motion_text"), "Once it closes, the finish counts")
 	_feel.clear()
 	scene.call("_build")
@@ -963,18 +975,18 @@ func _open_fulltime(mine: Array, theirs: Array) -> Control:
 
 
 func _ft_shell(scene: Node) -> Control:
-	var rise := scene.find_child("SheetRise", true, false)
+	var rise := Sheets.sheet_rise(self, scene, true)
 	return rise.get_child(0) as Control if rise != null and rise.get_child_count() > 0 else null
 
 
 func _ft_rows(scene: Node) -> Array:
-	return [scene.find_child("FinalScore_0", true, false), scene.find_child("FinalScore_1", true, false)]
+	return [Match.final_score(self, 0, scene, true), Match.final_score(self, 1, scene, true)]
 
 
 ## Watch full time for `secs`, sampling every frame: the verdict's largest scale
 ## and drop, the flash's brightest, and the sheet's widest sideways move.
 func _watch_fulltime(scene: Node, secs: float) -> Dictionary:
-	var v: Control = scene.find_child("Verdict", true, false)
+	var v: Control = Match.verdict(self, scene, true)
 	var shell := _ft_shell(scene)
 	var x0 := shell.position.x if shell != null else 0.0
 	var out := {"max_s": 0.0, "max_dy": 0.0, "flash": 0.0, "max_dx": 0.0}
@@ -994,7 +1006,7 @@ func _watch_fulltime(scene: Node, secs: float) -> Dictionary:
 
 ## The verdict and both score rows are solid, at scale 1 and back in their places.
 func _ft_at_rest(scene: Node) -> bool:
-	var v: Control = scene.find_child("Verdict", true, false)
+	var v: Control = Match.verdict(self, scene, true)
 	if v == null or not is_equal_approx(_alpha_chain(v), 1.0) or not is_equal_approx(v.scale.x, 1.0) or v.has_meta("_ft_pose"):
 		return false
 	for r in _ft_rows(scene):
@@ -1006,11 +1018,11 @@ func _ft_at_rest(scene: Node) -> bool:
 ## The ladder line counts the first time it is in view: on a phone, once it is
 ## scrolled up into the sheet's window. Returns the line once it has had time.
 func _see_ladder(scene: Node, want: String) -> Label:
-	var l: Label = scene.find_child("LadderMove", true, false)
+	var l: Label = Match.ladder_move(self, scene, true)
 	_check(l != null and l.text == want, "The ladder line holds the true words from the first frame (%s)" % (l.text if l != null else "missing"))
 	if l == null:
 		return null
-	var sc := scene.find_child("FullTime", true, false).find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+	var sc := Match.full_time(self, scene, true).find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
 	var mid := l.get_global_rect().get_center().y
 	var view := sc.get_global_rect()
 	if mid < view.position.y or mid > view.end.y:
@@ -1042,9 +1054,9 @@ func _see_ladder(scene: Node, want: String) -> Label:
 ## colour, the rows snap in under it, and the ladder count ends on the pop.
 func _test_fulltime_win() -> void:
 	var scene := _open_fulltime([13, 5], [8, 5])
-	var v: Label = scene.find_child("Verdict", true, false)
+	var v: Label = Match.verdict(self, scene, true)
 	var rows := _ft_rows(scene)
-	var cont: Control = scene.find_child("FullTimeContinue", true, false)
+	var cont: Control = Match.full_time_continue(self, scene, true)
 	_check(v != null and v.text == "Won by 30", "Full time: the verdict says Won by 30 from the first frame (%s)" % (v.text if v != null else "missing"))
 	_check(v != null and is_equal_approx(v.modulate.a, 0.0) and rows[0] != null and is_equal_approx((rows[0] as Control).modulate.a, 0.0)
 			and is_equal_approx((rows[1] as Control).modulate.a, 0.0),
@@ -1072,7 +1084,7 @@ func _test_fulltime_win() -> void:
 	var pop := int(_ladder_beats.get("pop", -1))
 	_check(last > 0 and pop >= last and pop - last <= 1,
 			"The pop lands with the count's last number (number on frame %d, pop on frame %d)" % [last, pop])
-	_check(_all_text_solid(scene.find_child("FullTime", true, false)), "Every line of full time ends solid")
+	_check(_all_text_solid(Match.full_time(self, scene, true)), "Every line of full time ends solid")
 	scene.queue_free()
 	await _settle()
 
@@ -1081,7 +1093,7 @@ func _test_fulltime_win() -> void:
 ## 2026-11-25: no celebratory sting on a loss, and no flash).
 func _test_fulltime_loss_silent() -> void:
 	var scene := _open_fulltime([8, 5], [13, 5])
-	var v: Label = scene.find_child("Verdict", true, false)
+	var v: Label = Match.verdict(self, scene, true)
 	_check(v != null and v.text == "Lost by 30", "Loss: the verdict says Lost by 30 (%s)" % (v.text if v != null else "missing"))
 	var w: Dictionary = await _watch_fulltime(scene, 1.2)
 	_check(_feel.moved.has("ft_slam") and not _feel.moved.has("ft_slam_heavy") and not _feel.moved.has("ft_flash")
@@ -1122,7 +1134,7 @@ func _test_fulltime_close_win() -> void:
 func _test_fulltime_big_loss() -> void:
 	_state.set_screen_shake_on(true)
 	var scene := _open_fulltime([6, 5], [13, 8])
-	var v: Label = scene.find_child("Verdict", true, false)
+	var v: Label = Match.verdict(self, scene, true)
 	_check(v != null and v.text == "Lost by 45", "Big loss: Lost by 45 (%s)" % (v.text if v != null else "missing"))
 	var w: Dictionary = await _watch_fulltime(scene, 1.4)
 	_check(_feel.moved.has("ft_sink") and not _feel.moved.has("ft_slam") and not _feel.moved.has("ft_flash")
@@ -1140,7 +1152,7 @@ func _test_fulltime_big_loss() -> void:
 func _test_fulltime_reduced() -> void:
 	_state.set_reduced_motion(true)
 	var scene := _open_fulltime([10, 5], [10, 0])
-	var l: Label = scene.find_child("LadderMove", true, false)
+	var l: Label = Match.ladder_move(self, scene, true)
 	var want: String = _state.ladder_move_line(_state.last_pos_before)
 	_check(_ft_at_rest(scene) and l != null and is_equal_approx(l.modulate.a, 1.0) and l.text == want,
 			"Reduced motion: the verdict, the rows and the ladder line are all there on the first frame")
@@ -1164,17 +1176,17 @@ func _test_fulltime_continue_frame1() -> void:
 	var stack: Array = (router.get("stack") as Array).duplicate()
 	router.set("stack", [])   # Back has nowhere to go: the scene stays to be checked
 	var scene := _open_fulltime([10, 5], [10, 0])
-	var v: Control = scene.find_child("Verdict", true, false)
+	var v: Control = Match.verdict(self, scene, true)
 	var hidden := is_equal_approx(v.modulate.a, 0.0)
-	var why: String = await Tap.tap(scene.find_child("FullTimeContinue", true, false))
+	var why: String = await Tap.tap(Match.full_time_continue(self, scene, true))
 	_check(why == "" and hidden, "A real tap on Continue at frame 1, the verdict still to come, reaches it (%s)" % why)
 	await create_timer(0.3).timeout
 	var mid := v.scale.x > 1.01 or v.modulate.a < 0.99
-	var why2: String = await Tap.tap(scene.find_child("FullTimeContinue", true, false))
+	var why2: String = await Tap.tap(Match.full_time_continue(self, scene, true))
 	_check(why2 == "" and mid, "...and mid-slam (scale %.2f) it still reaches it (%s)" % [v.scale.x, why2])
 	_check(not _feel.moved.has("ft_rest"), "A tap on Continue is Continue's, not a tap on the sheet (%s)" % str(_feel.moved))
 	var ok := true
-	for n in scene.find_child("FullTime", true, false).find_children("*", "Control", true, false):
+	for n in Match.full_time(self, scene, true).find_children("*", "Control", true, false):
 		if n is Label and (n as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE and str(n.name).begins_with("Ft"):
 			ok = false
 	_check(ok, "Nothing full time's motion adds takes a touch")
@@ -1185,7 +1197,7 @@ func _test_fulltime_continue_frame1() -> void:
 
 ## A finger on the sheet away from its buttons: the verdict's place.
 func _tap_sheet(scene: Node) -> String:
-	var v: Control = scene.find_child("Verdict", true, false)
+	var v: Control = Match.verdict(self, scene, true)
 	if v == null:
 		return "no verdict"
 	return await Tap.tap_at(v, v.size / 2.0, false)
@@ -1201,13 +1213,13 @@ func _test_fulltime_tap_rest() -> void:
 	var stack: Array = (router.get("stack") as Array).duplicate()
 	router.set("stack", [])
 	var scene := _open_fulltime([10, 5], [10, 0])
-	var v: Control = scene.find_child("Verdict", true, false)
+	var v: Control = Match.verdict(self, scene, true)
 	var hidden := v != null and is_equal_approx(v.modulate.a, 0.0)
 	var why: String = await _tap_sheet(scene)
 	_check(why == "" and hidden and _feel.moved.has("ft_rest") and _ft_at_rest(scene),
 			"A real tap on the sheet at frame 1, the verdict still to come, puts it all in place (%s, %s)" % [why, str(_feel.moved)])
 	_check(_feel.heard.count("land") == 1, "A win: the sting sounds on the tap, once (%s)" % str(_feel.heard))
-	var l: Label = scene.find_child("LadderMove", true, false)
+	var l: Label = Match.ladder_move(self, scene, true)
 	var want: String = _state.ladder_move_line(_state.last_pos_before)
 	_check(l != null and l.text == want and is_equal_approx(l.modulate.a, 1.0),
 			"The ladder line is already at its spot, solid (%s)" % (l.text if l != null else "missing"))
@@ -1216,7 +1228,7 @@ func _test_fulltime_tap_rest() -> void:
 			"No flash and no shake after the tap")
 	await create_timer(1.6).timeout
 	if l != null:
-		var sc := scene.find_child("FullTime", true, false).find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+		var sc := Match.full_time(self, scene, true).find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
 		var mid := l.get_global_rect().get_center().y
 		var view := sc.get_global_rect()
 		if mid < view.position.y or mid > view.end.y:
@@ -1226,7 +1238,7 @@ func _test_fulltime_tap_rest() -> void:
 		_check(not _feel.moved.has(beat), "After the tap, nothing plays later: no %s (%s)" % [beat, str(_feel.moved)])
 	_check(_feel.heard.count("land") == 1 and l != null and l.text == want and is_equal_approx(l.modulate.a, 1.0),
 			"Scrolled to, the ladder line stays put and the sting never sounds again (%s)" % str(_feel.heard))
-	_check(scene.is_inside_tree() and scene.find_child("FullTimeContinue", true, false) != null,
+	_check(scene.is_inside_tree() and Match.full_time_continue(self, scene, true) != null,
 			"The tap stays on full time; only Continue leaves")
 	scene.queue_free()
 	await _settle()
@@ -1266,8 +1278,8 @@ func _test_fulltime_drag_not_tap() -> void:
 	router.set("stack", [])
 	var scene := _open_fulltime([13, 5], [8, 5])
 	await _settle(2)
-	var v: Control = scene.find_child("Verdict", true, false)
-	var sc := scene.find_child("FullTime", true, false).find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+	var v: Control = Match.verdict(self, scene, true)
+	var sc := Match.full_time(self, scene, true).find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
 	var bar := sc.get_v_scroll_bar()
 	var room := int(bar.max_value - bar.page)
 	_check(room > 20, "At phone size the sheet scrolls (%d px of room), so a drag can be told from a tap" % room)
@@ -1313,14 +1325,14 @@ func _open_farewell_match() -> Dictionary:
 			"opp": opp, "mine": mine, "theirs": []})
 	root.add_child(scene)
 	await _settle(2)
-	return {"scene": scene, "fw": root.find_child("FarewellVignette", true, false)}
+	return {"scene": scene, "fw": Match.farewell(self, true)}
 
 
 func _close_match(scene: Node) -> void:
 	if is_instance_valid(scene):
 		scene.queue_free()
 	await create_timer(0.3).timeout
-	var left := root.find_child("Farewell", true, false)
+	var left := Match.farewell_layer(self)
 	if left != null:
 		left.queue_free()
 	await _settle()
@@ -1335,7 +1347,7 @@ func _test_farewell_tap_holds() -> void:
 	var o: Dictionary = await _open_farewell_match()
 	var scene: Control = o["scene"]
 	var fv: Control = o["fw"]
-	var cont: Control = root.find_child("FarewellContinue", true, false)
+	var cont: Control = Match.farewell_continue(self, true)
 	_check(fv != null and cont != null and float(fv.get("_t")) < 0.5 and is_equal_approx(_alpha_chain(cont), 1.0),
 			"A legend's farewell opens with Continue under it, solid, at its first frame")
 	if fv == null or cont == null:
@@ -1350,14 +1362,14 @@ func _test_farewell_tap_holds() -> void:
 			"...and holds there: the farewell stays up, full time waits under it (%s)" % str(_feel.moved))
 	why = await Tap.tap(cont)
 	await create_timer(1.3).timeout
-	_check(why == "" and _feel.moved.has("fw_leave") and root.find_child("FarewellVignette", true, false) == null
+	_check(why == "" and _feel.moved.has("fw_leave") and Match.farewell(self, true) == null
 			and _feel.moved.has("ft_slam") and _ft_at_rest(scene),
 			"Continue on the held frame: the farewell goes and the result lands (%s, %s)" % [why, str(_feel.moved)])
 	await _close_match(scene)
 	# The black strip round Continue is the scene's: a tap there jumps too.
 	o = await _open_farewell_match()
 	scene = o["scene"]
-	var strip: Control = root.find_child("FarewellFooter", true, false)
+	var strip: Control = Match.farewell_footer(self, true)
 	why = await Tap.tap_at(strip, Vector2(6.0, strip.size.y / 2.0)) if strip != null else "no strip"
 	_check(why == "" and _feel.moved.has("fw_rest") and not _feel.moved.has("fw_leave"),
 			"A tap on the strip beside Continue jumps the scene; it does not leave it (%s, %s)" % [why, str(_feel.moved)])
@@ -1386,19 +1398,19 @@ func _test_farewell_back() -> void:
 	_check(back == true and _feel.moved.has("fw_leave") and not _feel.moved.has("fw_rest"),
 			"Back at the first frame leaves the farewell (%s)" % str(_feel.moved))
 	await create_timer(1.3).timeout
-	var ft: Control = scene.find_child("FullTime", true, false)
-	_check(root.find_child("FarewellVignette", true, false) == null and scene.is_inside_tree() and ft != null and ft.is_visible_in_tree(),
+	var ft: Control = Match.full_time(self, scene, true)
+	_check(Match.farewell(self, true) == null and scene.is_inside_tree() and ft != null and ft.is_visible_in_tree(),
 			"...and stays on the match: the farewell gone, full time up")
 	_check(_feel.moved.has("ft_slam") and _ft_at_rest(scene), "...where the result lands (%s)" % str(_feel.moved))
 	await _close_match(scene)
 	o = await _open_farewell_match()
 	scene = o["scene"]
 	fv = o["fw"]
-	var why: String = await Tap.tap(root.find_child("FarewellContinue", true, false))
+	var why: String = await Tap.tap(Match.farewell_continue(self, true))
 	_check(why == "" and _feel.moved.has("fw_leave") and not _feel.moved.has("fw_rest"),
 			"A real tap on Continue at the first frame leaves the farewell; it is Continue's, not a jump (%s, %s)" % [why, str(_feel.moved)])
 	var up := is_instance_valid(fv) and fv.is_inside_tree()
-	var ft2: Control = scene.find_child("FullTime", true, false)
+	var ft2: Control = Match.full_time(self, scene, true)
 	await Tap.tap_at(ft2, ft2.size / 2.0, false)
 	_check(up and not _feel.moved.has("ft_rest"),
 			"A second finger on the farewell as it fades is the farewell's: full time under it does not jump (%s)" % str(_feel.moved))

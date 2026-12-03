@@ -13,6 +13,10 @@ const Tap := preload("res://tests/tap.gd")
 const Ran := preload("res://tests/functions_ran.gd")
 const SUITE_SEED := 5183
 
+## The screens' controls, by name, in one place (tests/screens).
+const Selection := preload("res://tests/screens/selection.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+
 var _checks := 0
 var _failures: Array = []
 var _gs: Node
@@ -92,7 +96,7 @@ func _kept_form(id: String) -> int:
 
 
 func _shown(scene: Node, word: String, id: String) -> Label:
-	return scene.find_child("%s_%s" % [word, id], true, false) as Label
+	return Selection.condition_value(self, word, id, scene, true) as Label
 
 
 ## Two players in the side, one carrying a heavy load and flat, one fresh and
@@ -124,7 +128,7 @@ func _test_numbers_match_the_sim() -> void:
 	_router.go("selection")
 	await _settle(10)
 	var scene: Node = current_scene
-	_check(scene.find_child("ConditionKey", true, false) != null, "The key names the three numbers under each name")
+	_check(Selection.condition_key(self, scene, true) != null, "The key names the three numbers under each name")
 	for p in pair:
 		var id := str(p["id"])
 		var fat := _shown(scene, "Fatigue", id)
@@ -137,7 +141,7 @@ func _test_numbers_match_the_sim() -> void:
 		_check(frm != null and frm.text == str(_kept_form(id)),
 				"Form on the card is his last games' rating (%s, want %d)" % [frm.text if frm else "-", _kept_form(id)])
 		# The strip sits inside its tile on a 390 px phone.
-		var strip: Control = scene.find_child("Condition_" + id, true, false)
+		var strip: Control = Selection.condition_strip(self, id, scene, true)
 		var tile: Control = strip.get_parent().get_parent() if strip != null else null
 		_check(strip != null and tile is Button and (tile as Control).get_global_rect().grow(0.5).encloses(strip.get_global_rect()),
 				"The numbers sit inside %s's tile" % id)
@@ -149,17 +153,17 @@ func _test_numbers_match_the_sim() -> void:
 	# A real tap on the first one's tile, then on Profile: the sheet's numbers are the same.
 	var a := pair[0] as Dictionary
 	var aid := str(a["id"])
-	var strip_a: Control = scene.find_child("Condition_" + aid, true, false)
+	var strip_a: Control = Selection.condition_strip(self, aid, scene, true)
 	var why: String = await Tap.tap(strip_a.get_parent().get_parent() as Control)
 	await _settle()
 	_check(why == "", "A real tap reaches his tile (%s)" % why)
-	var prof: Button = current_scene.find_child("PickedProfile", true, false)
+	var prof: Button = Selection.picked_profile_button(self, null, true)
 	why = (await Tap.tap(prof)) if prof != null else "missing"
 	await _settle()
 	_check(why == "", "A real tap on Profile opens him (%s)" % why)
 	for pair_v in [["Fatigue", str(int(round(_workload.value(a))))], ["Morale", str(_club_life.morale(a))],
 			["Form", str(_kept_form(aid))]]:
-		var l := current_scene.find_child("Sheet%s_%s" % [pair_v[0], aid], true, false) as Label
+		var l := Sheets.profile_condition(self, pair_v[0], aid, null, true) as Label
 		_check(l != null and l.is_visible_in_tree() and l.text == str(pair_v[1]),
 				"His sheet's %s is %s (%s)" % [pair_v[0], pair_v[1], l.text if l else "-"])
 	# The second player's sheet, opened as the screen does.
@@ -169,7 +173,7 @@ func _test_numbers_match_the_sim() -> void:
 	await _settle()
 	for pair_v in [["Fatigue", str(int(round(_workload.value(b))))], ["Morale", str(_club_life.morale(b))],
 			["Form", str(_kept_form(bid))]]:
-		var l := current_scene.find_child("Sheet%s_%s" % [pair_v[0], bid], true, false) as Label
+		var l := Sheets.profile_condition(self, pair_v[0], bid, null, true) as Label
 		_check(l != null and l.text == str(pair_v[1]), "%s's sheet: %s %s (%s)" % [bid, pair_v[0], pair_v[1], l.text if l else "-"])
 	# A move rebuilds the cards from the same numbers: change his load and look again.
 	a["workload"] = 22.0
@@ -189,7 +193,7 @@ func _test_pot_on_tiles() -> void:
 	scene.call("_build")
 	await _settle()
 	_check(root.size.x == 390, "On the phone")
-	var key: Node = scene.find_child("ConditionKey", true, false)
+	var key: Node = Selection.condition_key(self, scene, true)
 	var key_words: Array = []
 	if key != null:
 		for l in key.find_children("*", "Label", true, false):
@@ -201,9 +205,9 @@ func _test_pot_on_tiles() -> void:
 		for id in side.get(line, []):
 			var p: Dictionary = _gs.list_player(str(id))
 			var want := "%d/%d" % [int(Ovr.of(p)), maxi(int(Ovr.of(p)), int(p.get("potential", Ovr.of(p))))]
-			var sub := scene.find_child("Sub_" + str(id), true, false) as Label
+			var sub := Selection.card_sub(self, str(id), scene, true) as Label
 			if sub == null:
-				_check(scene.find_child("Trial_" + str(id), true, false) != null, "%s's tile has its OVR/POT line" % id)
+				_check(Selection.card_trial(self, str(id), scene, true) != null, "%s's tile has its OVR/POT line" % id)
 				continue
 			seen += 1
 			_check(sub.text.ends_with(" " + want), "%s's tile reads %s (%s)" % [id, want, sub.text])
@@ -215,14 +219,14 @@ func _test_pot_on_tiles() -> void:
 			_check(sub.get_global_rect().end.x <= 390.5, "...and on the screen")
 	_check(seen >= 18, "Every tile on the oval shows OVR/POT (%d)" % seen)
 	# The players not picked: the first card's POT after his rating, inside the card.
-	var grid: Node = scene.find_child("NotSelected", true, false)
+	var grid: Node = Selection.not_selected(self, scene, true)
 	_check(grid != null and grid.get_child_count() > 0, "The players not picked are listed")
 	if grid == null or grid.get_child_count() == 0:
 		return
 	var card: Control = grid.get_child(0)
 	var cid := str(card.name).trim_prefix("Card_")
 	var q: Dictionary = _gs.list_player(cid)
-	var pot := scene.find_child("Pot_" + cid, true, false) as Label
+	var pot := Selection.card_pot(self, cid, scene, true) as Label
 	_check(pot != null and pot.text == "/%d" % maxi(int(Ovr.of(q)), int(q.get("potential", Ovr.of(q)))),
 			"The card's POT is his potential (%s)" % (pot.text if pot else "-"))
 	_check(pot != null and card.get_global_rect().grow(0.5).encloses(pot.get_global_rect()), "...inside his card")
@@ -230,7 +234,7 @@ func _test_pot_on_tiles() -> void:
 	# Every card's name fits beside OVR/POT, never cut short (CI sweep, 2026-11-15:
 	# "Andy Moniz-Wakefield" lost his tail at 109 px); a long one takes his initial.
 	var cut: PackedStringArray = []
-	for nl in grid.find_children("Name_*", "Label", true, false):
+	for nl in Selection.card_names(self, grid, true):
 		var l := nl as Label
 		if l.is_visible_in_tree() and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				l.get_theme_font_size("font_size")).x > l.size.x + 0.5:
@@ -244,7 +248,7 @@ func _test_pot_on_tiles() -> void:
 			"A long name in 109 px reads \"%s\"" % short)
 	# A real tap on that card still picks him (the POT takes no taps), with the
 	# list pulled up over the oval as a phone has it.
-	var tb: Node = scene.find_child("TeamBuilder", true, false)
+	var tb: Node = Selection.builder(self, scene, true)
 	tb.call("set_raised", true, false)
 	await _settle()
 	var at: Vector2 = card.get_global_transform().affine_inverse() * pot.get_global_rect().get_center() if pot != null else card.size * 0.5
@@ -262,12 +266,12 @@ func _test_rival_shows_none() -> void:
 	scene.set("_view", "opp")
 	scene.call("_build")
 	await _settle()
-	_check(scene.find_children("Condition_*", "", true, false).is_empty(), "A rival's cards show no fatigue, morale or form")
-	_check(scene.find_children("Pot_*", "", true, false).is_empty(), "...and no POT on a card (his is only scouted)")
-	for sub in scene.find_children("Sub_*", "", true, false):
+	_check(Selection.condition_strips(self, scene, true).is_empty(), "A rival's cards show no fatigue, morale or form")
+	_check(Selection.card_pots(self, scene, true).is_empty(), "...and no POT on a card (his is only scouted)")
+	for sub in Selection.card_subs(self, scene, true):
 		var last: String = (sub as Label).text.split(" ")[-1]
 		_check(not last.contains("/"), "A rival's tile has no OVR/POT (%s)" % (sub as Label).text)
-	_check(scene.find_child("ConditionKey", true, false) == null, "...and no key")
+	_check(Selection.condition_key(self, scene, true) == null, "...and no key")
 	scene.set("_view", "mine")
 	scene.call("_build")
 	await _settle()
@@ -279,14 +283,14 @@ func _test_pc_cards_name_them() -> void:
 	root.size = Vector2i(1920, 1080)
 	await _settle(8)
 	var scene: Node = current_scene
-	var grid: Node = scene.find_child("NotSelected", true, false)
+	var grid: Node = Selection.not_selected(self, scene, true)
 	_check(grid != null and grid.get_child_count() > 0, "PC: the players not picked are listed")
 	if grid == null or grid.get_child_count() == 0:
 		return
 	var card: Control = grid.get_child(0)
 	var id := str(card.name).trim_prefix("Card_")
-	var strip: Control = card.find_child("Condition_" + id, true, false)
-	var key: Control = scene.find_child("ConditionKey", true, false)
+	var strip: Control = Selection.condition_strip(self, id, card, true)
+	var key: Control = Selection.condition_key(self, scene, true)
 	var key_words := ""
 	if key != null:
 		for l in key.find_children("*", "Label", true, false):

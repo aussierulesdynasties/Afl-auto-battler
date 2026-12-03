@@ -5,6 +5,9 @@ extends SceneTree
 ## who makes it work), and the "Calls so far" record under each pane.
 
 const NB := "\u00A0"  # a name's spaces in the text drawn (NameInk.NBSP)
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var _checks := 0
 var _failures: Array[String] = []
@@ -42,31 +45,31 @@ func _test_plan_lines() -> void:
 	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(m)
 	await _settle()
-	var box: Node = m.find_child("CoachBox", true, false)
+	var box: Node = Match.coach_box(self, m, true)
 	_check(box != null, "The pre-bounce box opens (plan lines)")
 	if box != null:
 			# The plan under the buttons: short separate lines, each plan with its parts.
 			for pk in ["balanced", "attacking", "defensive", "contest", "controlled"]:
-				var pb: Button = box.find_child("PlanPicker_" + pk, true, false)
+				var pb: Button = Match.plan_choice(self, pk, box, true)
 				if pb == null:
 					_check(false, "Plan button %s exists" % pk)
 					continue
 				pb.emit_signal("pressed")
 				await _settle()
-				var pn: Node = box.find_child("PlanNote", true, false)
-				_check(pn != null and pn is VBoxContainer and pn.find_child("PlanDoes", true, false) != null,
+				var pn: Node = Match.plan_note(self, box, true)
+				_check(pn != null and pn is VBoxContainer and Match.plan_does(self, pn, true) != null,
 						"The plan blurb is separate lines with a lead line (%s)" % pk)
 				if pn == null:
 					continue
 				# Balanced too (M2, director 2026-11-10): every plan states a gain and a cost.
-				_check(pn.find_child("PlanGain", true, false) != null and pn.find_child("PlanCost", true, false) != null,
+				_check(Match.plan_gain(self, pn, true) != null and Match.plan_cost(self, pn, true) != null,
 						"Every plan has Gain and Cost rows (%s)" % pk)
-				_check((pk != "balanced") == (pn.find_child("PlanBeats", true, false) != null),
+				_check((pk != "balanced") == (Match.plan_beats(self, pn, true) != null),
 						"The beats line shows for every plan, Win Contest saying it is neutral (bug bash 5, G16) (%s)" % pk)
-				_check((pk == "balanced") == (pn.find_child("PlanBest", true, false) == null),
+				_check((pk == "balanced") == (Match.plan_best(self, pn, true) == null),
 						"The best-for-it line names players (%s)" % pk)
 				# Every name on that line is in his club's ink (director A1, 2026-10-14), not plain white.
-				var best: Node = pn.find_child("PlanBest", true, false)
+				var best: Node = Match.plan_best(self, pn, true)
 				if best != null:
 					var tx: Node = best.find_child("Text", true, false)
 					_check(tx is RichTextLabel, "The best-for-it names are drawn in ink, not a plain label (%s)" % pk)
@@ -85,7 +88,7 @@ func _test_plan_lines() -> void:
 						longest = maxi(longest, str(part).split(" ", false).size())
 					_check((lb as Label).get_theme_color("font_color") != UK.MUTED, "Blurb text is not in muted grey (%s)" % pk)
 				_check(longest <= 22, "No blurb line runs over 22 words (%s: %d)" % [pk, longest])
-			var back: Button = box.find_child("PlanPicker_defensive", true, false)
+			var back: Button = Match.plan_choice(self, "defensive", box, true)
 			back.emit_signal("pressed")
 			await _settle()
 	m.queue_free()
@@ -111,7 +114,7 @@ func _test_calls_record() -> void:
 		var pre: Control = load("res://scenes/MatchScene.tscn").instantiate()
 		root.add_child(pre)
 		await _settle()
-		_check(pre.find_child("CallsRecord_gameplan", true, false) == null and pre.find_child("CallsRecord_pep", true, false) == null,
+		_check(Match.calls_record(self, "gameplan", pre, true) == null and Match.calls_record(self, "pep", pre, true) == null,
 				"No record, and no header, before the first bounce (%s)" % str(sz))
 		pre.queue_free()
 		await _settle()
@@ -126,7 +129,7 @@ func _test_calls_record() -> void:
 			var m0: Control = load("res://scenes/MatchScene.tscn").instantiate()
 			root.add_child(m0)
 			await _settle()
-			_check(m0.find_child("CallsRecord_gameplan", true, false) != null,
+			_check(Match.calls_record(self, "gameplan", m0, true) != null,
 					"After Q1 the record appears (%s)" % str(root.size))
 			m0.queue_free()
 			await _settle()
@@ -139,17 +142,17 @@ func _test_calls_record() -> void:
 		root.add_child(m)
 		await _settle()
 		for kind in ["gameplan", "pep"]:
-			var rec: Node = m.find_child("CallsRecord_" + kind, true, false)
+			var rec: Node = Match.calls_record(self, kind, m, true)
 			_check(rec != null, "A record of %s calls shows at half time (%s)" % [kind, str(sz)])
 			if rec == null:
 				continue
 			for q in range(2):
-				var row: Node = rec.find_child("CallsRecordRow_Q%d" % (q + 1), true, false)
+				var row: Node = Match.calls_record_row(self, q + 1, rec, true)
 				_check(row != null, "Row for Q%d (%s, %s)" % [q + 1, kind, str(sz)])
 				if row == null:
 					continue
-				var names := row.find_children("ClubName*", "Label", true, false)
-				var words := row.find_children("CallWords*", "Label", true, false)
+				var names := Match.club_names(self, row)
+				var words := Match.call_words(self, row)
 				# Named in full, as the break's title names them (Fremantle, not Dockers).
 				var want_clubs: Array = [db.club_name(mine_code)] if kind != "gameplan" 						else [db.club_name(mine_code), db.club_name(other_code)]
 				var got_clubs := []

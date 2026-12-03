@@ -1373,8 +1373,9 @@ static func land(c: Control, delay := 0.0, sound := true, hidden := false) -> vo
 			if hid:
 				c.modulate.a = 1.0
 			return
-		# The pivot reads the size, so it waits for the first layout.
-		if c.size.x < 1.0 and c.is_inside_tree():
+		# The pivot reads the size, so it waits for the first layout. A wrapping
+		# label waits in its container at 1 px wide, not 0.
+		if c.size.x <= 1.0 and c.is_inside_tree():
 			await c.get_tree().process_frame
 			if not is_instance_valid(c):
 				return
@@ -2479,15 +2480,13 @@ const LADDER_NAME_INSET := 26
 ## `full` on a wide view, percentage from 460 wide, and points. Widths grow
 ## with the text size.
 static func ladder_specs(width: float, full: bool) -> Array:
+	# The club column stops at a name's width and the figures follow it, instead
+	# of the record sitting a screen away from its club (director, 2026-10-14),
+	# on a phone too (director, 2026-12-03: phones held to the 160 px row gap).
 	var specs: Array = [
 		{"key": "pos", "title": "#", "w": 26},
-		{"key": "club", "title": "Club", "expand": true},
+		{"key": "club", "title": "Club", "w": int(LADDER_CLUB_W), "left": true},
 	]
-	# Room to spare: the club column stops at a name's width and the figures follow
-	# it, instead of the record sitting a screen away from its club (director,
-	# 2026-10-14).
-	if width > 420.0:
-		specs[1] = {"key": "club", "title": "Club", "w": int(LADDER_CLUB_W), "left": true}
 	if width >= 640.0:
 		specs.append({"key": "p", "title": "P", "w": 28})
 		specs.append({"key": "w", "title": "W", "w": 28})

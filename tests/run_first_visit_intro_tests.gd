@@ -4,6 +4,11 @@ extends SceneTree
 ## each opens once, "Got it" closes it, tips off opens none, and a device
 ## that has only seen the old four intros still gets the new ones.
 const Tap := preload("res://tests/tap.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
+const Offseason := preload("res://tests/screens/offseason.gd")
+const Match := preload("res://tests/screens/match.gd")
+const Hub := preload("res://tests/screens/hub.gd")
+const DraftBoard := preload("res://tests/screens/draft_board.gd")
 const Ran := preload("res://tests/functions_ran.gd")
 
 var _state: Node
@@ -116,19 +121,19 @@ func _test_scene(key: String) -> void:
 	var s: Control = load(SCENES[key]).instantiate()
 	root.add_child(s)
 	await _settle()
-	var ok: Button = s.find_child("*IntroOk", true, false)
+	var ok: Button = Sheets.tips_ok(self, "", s, true)
 	_check(ok != null, "%s screen shows its intro on the first visit" % key)
 	if ok != null:
 		_check(s.handle_back(), "%s screen: Back closes the intro first" % key)
 		await _settle()
-	_check(s.find_child("*IntroOk", true, false) == null, "%s screen: Back closes it, screen stays" % key)
+	_check(Sheets.tips_ok(self, "", s, true) == null, "%s screen: Back closes it, screen stays" % key)
 	_check(s.is_inside_tree(), "%s screen: still open after Back" % key)
 	s.queue_free()
 	await _settle()
 	var again: Control = load(SCENES[key]).instantiate()
 	root.add_child(again)
 	await _settle()
-	_check(again.find_child("*IntroOk", true, false) == null, "%s screen: next visit has no intro" % key)
+	_check(Sheets.tips_ok(self, "", again, true) == null, "%s screen: next visit has no intro" % key)
 	again.queue_free()
 	await _settle()
 
@@ -149,10 +154,9 @@ func _fresh_offseason() -> void:
 		p.erase(k)
 
 
-func _tap_named(host: Node, node_name: String) -> String:
-	var b: Control = host.find_child(node_name, true, false)
+func _tap_node(b: Control) -> String:
 	if b == null:
-		return "no " + node_name
+		return "no such control"
 	var why: String = await Tap.tap(b)
 	await _settle()
 	return why
@@ -167,30 +171,30 @@ func _test_contract_and_trade_tutorials() -> void:
 	var s: Control = load("res://scenes/OffseasonScene.tscn").instantiate()
 	root.add_child(s)
 	await _settle()
-	_check(s.find_child("OffseasonIntroOk", true, false) != null, "The off-season opens with its own intro first")
-	_check((await _tap_named(s, "OffseasonIntroOk")) == "", "Off-season Got it takes a tap")
-	_check(s.find_child("ContractsIntro", true, false) == null, "No contract tutorial before any talks")
-	_check((await _tap_named(s, "Negotiate")) == "", "Talk contract takes a tap")
-	_check(s.find_child("ContractTalks", true, false) != null, "The talks sheet opens")
-	var ok: Button = s.find_child("ContractsIntroOk", true, false)
+	_check(Sheets.tips_ok(self, "Offseason", s, true) != null, "The off-season opens with its own intro first")
+	_check((await _tap_node(Sheets.tips_ok(self, "Offseason", s, true))) == "", "Off-season Got it takes a tap")
+	_check(Sheets.tips(self, "Contracts", s, true) == null, "No contract tutorial before any talks")
+	_check((await _tap_node(Offseason.negotiate_button(self, "", s, true))) == "", "Talk contract takes a tap")
+	_check(Offseason.talks(self, s, true) != null, "The talks sheet opens")
+	var ok: Button = Sheets.tips_ok(self, "Contracts", s, true)
 	_check(ok != null and ok.size.y >= 44.0, "...with the contract tutorial over it, Got it thumb-sized")
-	_check((await _tap_named(s, "ContractsIntroOk")) == "", "Contract Got it takes a tap")
-	_check(s.find_child("ContractsIntro", true, false) == null and s.find_child("ContractTalks", true, false) != null,
+	_check((await _tap_node(Sheets.tips_ok(self, "Contracts", s, true))) == "", "Contract Got it takes a tap")
+	_check(Sheets.tips(self, "Contracts", s, true) == null and Offseason.talks(self, s, true) != null,
 			"Got it closes the tutorial and leaves the talks open")
-	_check((await _tap_named(s, "CancelTalks")) == "", "Cancel closes the talks")
-	_check((await _tap_named(s, "Negotiate")) == "", "Talk contract again")
-	_check(s.find_child("ContractTalks", true, false) != null and s.find_child("ContractsIntro", true, false) == null,
+	_check((await _tap_node(Offseason.cancel_talks_button(self, s, true))) == "", "Cancel closes the talks")
+	_check((await _tap_node(Offseason.negotiate_button(self, "", s, true))) == "", "Talk contract again")
+	_check(Offseason.talks(self, s, true) != null and Sheets.tips(self, "Contracts", s, true) == null,
 			"Talks a second time: no tutorial")
-	await _tap_named(s, "CancelTalks")
-	_check((await _tap_named(s, "Tab_trade")) == "", "The Trade tab takes a tap")
-	_check(s.find_child("TradeIntroOk", true, false) != null, "The Trade tab opens the trade tutorial")
-	_check(s.find_child("MakeTrade", true, false) != null, "...over the trade sheet")
+	await _tap_node(Offseason.cancel_talks_button(self, s, true))
+	_check((await _tap_node(Offseason.tab(self, "trade", s, true))) == "", "The Trade tab takes a tap")
+	_check(Sheets.tips_ok(self, "Trade", s, true) != null, "The Trade tab opens the trade tutorial")
+	_check(Offseason.make_trade_button(self, s, true) != null, "...over the trade sheet")
 	_check(s.handle_back(), "Back closes the trade tutorial first")
 	await _settle()
-	_check(s.find_child("TradeIntro", true, false) == null and s.is_inside_tree(), "...and the off-season stays")
-	await _tap_named(s, "Tab_contracts")
-	await _tap_named(s, "Tab_trade")
-	_check(s.find_child("TradeIntro", true, false) == null, "Trade tab a second time: no tutorial")
+	_check(Sheets.tips(self, "Trade", s, true) == null and s.is_inside_tree(), "...and the off-season stays")
+	await _tap_node(Offseason.tab(self, "contracts", s, true))
+	await _tap_node(Offseason.tab(self, "trade", s, true))
+	_check(Sheets.tips(self, "Trade", s, true) == null, "Trade tab a second time: no tutorial")
 	s.queue_free()
 	await _settle()
 	# Tips off: neither opens, and neither is used up. The same off-season,
@@ -203,12 +207,12 @@ func _test_contract_and_trade_tutorials() -> void:
 	s = load("res://scenes/OffseasonScene.tscn").instantiate()
 	root.add_child(s)
 	await _settle()
-	await _tap_named(s, "Negotiate")
-	_check(s.find_child("ContractTalks", true, false) != null and s.find_child("ContractsIntro", true, false) == null,
+	await _tap_node(Offseason.negotiate_button(self, "", s, true))
+	_check(Offseason.talks(self, s, true) != null and Sheets.tips(self, "Contracts", s, true) == null,
 			"Tips off: talks open with no tutorial")
-	await _tap_named(s, "CancelTalks")
-	await _tap_named(s, "Tab_trade")
-	_check(s.find_child("MakeTrade", true, false) != null and s.find_child("TradeIntro", true, false) == null,
+	await _tap_node(Offseason.cancel_talks_button(self, s, true))
+	await _tap_node(Offseason.tab(self, "trade", s, true))
+	_check(Offseason.make_trade_button(self, s, true) != null and Sheets.tips(self, "Trade", s, true) == null,
 			"Tips off: no trade tutorial")
 	_check(not bool(_state.get_setting("seen_contracts_intro", false)) and not bool(_state.get_setting("seen_trade_intro", false)),
 			"Tips off leaves both unseen")
@@ -241,7 +245,7 @@ func _test_draft_trade_tutorial() -> void:
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
 	await _settle()
-	var skip: Button = ui.find_child("MeetingDone", true, false)
+	var skip: Button = DraftBoard.meeting_done_button(self, ui, true)
 	if skip != null:
 		skip.pressed.emit()
 		await _settle()
@@ -251,15 +255,15 @@ func _test_draft_trade_tutorial() -> void:
 		draft.auto_until_user_turn()
 	ui.call("_refresh")
 	await _settle()
-	_check((await _tap_named(ui, "TradePicks")) == "", "Trade picks takes a tap")
-	_check(ui.find_child("TradeSheet", true, false) != null, "The pick-trading sheet opens")
-	_check(ui.find_child("DraftTradeIntroOk", true, false) != null, "...with its tutorial over it")
-	_check((await _tap_named(ui, "DraftTradeIntroOk")) == "", "Got it takes a tap")
-	_check(ui.find_child("DraftTradeIntro", true, false) == null and ui.find_child("TradeSheet", true, false) != null,
+	_check((await _tap_node(DraftBoard.trade_picks_button(self, ui, true))) == "", "Trade picks takes a tap")
+	_check(DraftBoard.trade_sheet(self, ui, true) != null, "The pick-trading sheet opens")
+	_check(Sheets.tips_ok(self, "DraftTrade", ui, true) != null, "...with its tutorial over it")
+	_check((await _tap_node(Sheets.tips_ok(self, "DraftTrade", ui, true))) == "", "Got it takes a tap")
+	_check(Sheets.tips(self, "DraftTrade", ui, true) == null and DraftBoard.trade_sheet(self, ui, true) != null,
 			"Got it closes the tutorial, the sheet stays")
-	_check((await _tap_named(ui, "TradeSheetClose")) == "", "Back to the draft takes a tap")
-	_check((await _tap_named(ui, "TradePicks")) == "", "Trade picks again")
-	_check(ui.find_child("TradeSheet", true, false) != null and ui.find_child("DraftTradeIntro", true, false) == null,
+	_check((await _tap_node(DraftBoard.trade_sheet_close_button(self, ui, true))) == "", "Back to the draft takes a tap")
+	_check((await _tap_node(DraftBoard.trade_picks_button(self, ui, true))) == "", "Trade picks again")
+	_check(DraftBoard.trade_sheet(self, ui, true) != null and Sheets.tips(self, "DraftTrade", ui, true) == null,
 			"Trade picks a second time: no tutorial")
 	ui.queue_free()
 	_state.draft = null
@@ -296,8 +300,8 @@ func _in_finals(rank: int) -> void:
 ## Out of the finals, the season-end card opens once the week's results close:
 ## he puts it off with a real tap on Later, as a player could.
 func _put_off_card(hub: Control) -> void:
-	var card: Control = hub.find_child("EventSheet", true, false)
-	var later: Button = card.find_child("EventLater", true, false) if card != null else null
+	var card: Control = Hub.event_sheet(self, hub, true)
+	var later: Button = Hub.event_later(self, card, true) if card != null else null
 	if later != null:
 		_check((await Tap.tap(later)) == "", "Later takes a finger's tap on the season-end card")
 		await _settle()
@@ -320,11 +324,11 @@ func _gone(hub: Control) -> void:
 func _test_postseason_on_hub() -> void:
 	_in_finals(1)
 	var hub: Control = await _hub()
-	_check(hub.find_child("PostseasonIntro", true, false) == null, "No postseason intro while the finals are on")
+	_check(Sheets.tips(self, "Postseason", hub, true) == null, "No postseason intro while the finals are on")
 	await _gone(hub)
 	_state.season.finals["done"] = true
 	hub = await _hub()
-	_check(hub.find_child("PostseasonIntro", true, false) != null, "The finals over, the hub opens the postseason intro")
+	_check(Sheets.tips(self, "Postseason", hub, true) != null, "The finals over, the hub opens the postseason intro")
 	for l in _FV.TEXT["postseason"][1]:
 		_check(str(l).length() <= 120, "Postseason intro line is short: %s" % l)
 	var said := " ".join(_FV.TEXT["postseason"][1])
@@ -334,21 +338,21 @@ func _test_postseason_on_hub() -> void:
 	var sorted := at.duplicate()
 	sorted.sort()
 	_check(not at.has(-1) and at == sorted, "It names each stop, in the order they come (%s)" % str(at))
-	var ok: Button = hub.find_child("PostseasonIntroOk", true, false)
+	var ok: Button = Sheets.tips_ok(self, "Postseason", hub, true)
 	_check(ok != null and (await Tap.tap(ok)) == "", "Got it takes a finger's tap")
 	await _settle()
-	_check(hub.find_child("PostseasonIntro", true, false) == null, "Got it closes it")
-	_check(hub.find_child("WeekActions", true, false) != null, "...and the off-season's buttons are there")
+	_check(Sheets.tips(self, "Postseason", hub, true) == null, "Got it closes it")
+	_check(Hub.week_actions(self, hub, true) != null, "...and the off-season's buttons are there")
 	await _gone(hub)
 	hub = await _hub()
-	_check(hub.find_child("PostseasonIntro", true, false) == null, "It opens once")
+	_check(Sheets.tips(self, "Postseason", hub, true) == null, "It opens once")
 	await _gone(hub)
 	_state.postseason_intro_seen = false
 	hub = await _hub()
-	_check(hub.find_child("PostseasonIntro", true, false) != null, "Unseen again, it's there")
+	_check(Sheets.tips(self, "Postseason", hub, true) != null, "Unseen again, it's there")
 	_check(hub.handle_back(), "Back closes it first")
 	await _settle()
-	_check(hub.find_child("PostseasonIntro", true, false) == null and hub.is_inside_tree(), "...and stays on the hub")
+	_check(Sheets.tips(self, "Postseason", hub, true) == null and hub.is_inside_tree(), "...and stays on the hub")
 	await _gone(hub)
 
 
@@ -363,20 +367,20 @@ func _test_postseason_when_knocked_out() -> void:
 		hub.call("_sim_week")
 		await _settle()
 		await _past_ceremony(hub)
-		_check(hub.find_child("PostseasonIntro", true, false) == null, "No intro over week %d's results" % weeks)
-		var go: Button = hub.find_child("ResultsContinue", true, false)
+		_check(Sheets.tips(self, "Postseason", hub, true) == null, "No intro over week %d's results" % weeks)
+		var go: Button = Hub.results_continue(self, hub, true)
 		if not _state.season.is_season_over() and go != null:
 			go.pressed.emit()
 			await _settle()
 			await _put_off_card(hub)
 	_check(_state.season.is_season_over(), "The finals play out with him watching")
-	var last: Button = hub.find_child("ResultsContinue", true, false)
+	var last: Button = Hub.results_continue(self, hub, true)
 	_check(last != null, "The Grand Final's results come up")
 	if last != null:
 		_check((await Tap.tap(last)) == "", "Continue takes a finger's tap")
 		await _settle()
 		await _put_off_card(hub)
-	_check(hub.find_child("PostseasonIntro", true, false) != null, "The results closed, the intro opens")
+	_check(Sheets.tips(self, "Postseason", hub, true) != null, "The results closed, the intro opens")
 	await _gone(hub)
 
 
@@ -387,18 +391,18 @@ func _test_postseason_not_when() -> void:
 	_state.season.finals["done"] = true
 	_state.tutorials = false
 	var hub: Control = await _hub()
-	_check(hub.find_child("PostseasonIntro", true, false) == null, "Tips off: no postseason intro")
+	_check(Sheets.tips(self, "Postseason", hub, true) == null, "Tips off: no postseason intro")
 	await _gone(hub)
 	_state.tutorials = true
 	_state.board["sacked"] = true
 	hub = await _hub()
-	_check(hub.find_child("PostseasonIntro", true, false) == null, "Sacked: no postseason intro")
+	_check(Sheets.tips(self, "Postseason", hub, true) == null, "Sacked: no postseason intro")
 	await _gone(hub)
 	_state.board["sacked"] = false
 	_state.draft = load("res://scripts/sim/Draft.gd").new([])
 	_state.draft.intake_mode = true
 	hub = await _hub()
-	_check(hub.find_child("PostseasonIntro", true, false) == null, "A draft under way: no postseason intro")
+	_check(Sheets.tips(self, "Postseason", hub, true) == null, "A draft under way: no postseason intro")
 	await _gone(hub)
 	_state.draft = null
 	_check(_state.intro_due("postseason"), "None of them used it up")
@@ -411,7 +415,7 @@ func _test_postseason_per_career() -> void:
 	_in_finals(1)
 	_state.season.finals["done"] = true
 	var hub: Control = await _hub()
-	_check(hub.find_child("PostseasonIntro", true, false) != null, "A fresh career sees it")
+	_check(Sheets.tips(self, "Postseason", hub, true) != null, "A fresh career sees it")
 	await _gone(hub)
 	_check(not _state.intro_due("postseason"), "...once")
 	_check(not bool(_state.get_setting("seen_postseason_intro", false)), "...and the device keeps no mark of it")
@@ -421,7 +425,7 @@ func _test_postseason_per_career() -> void:
 	_state.season.finals["done"] = true
 	_check(_state.intro_due("postseason"), "A new career on the same device gets it")
 	hub = await _hub()
-	_check(hub.find_child("PostseasonIntro", true, false) != null, "...on the hub")
+	_check(Sheets.tips(self, "Postseason", hub, true) != null, "...on the hub")
 	await _gone(hub)
 	_state.postseason_intro_seen = false
 	saved = _state._save_state()
@@ -476,7 +480,7 @@ func _past_ceremony(hub: Node) -> void:
 	var cer: Variant = hub.get("_ceremony")
 	if cer == null or not is_instance_valid(cer):
 		return
-	var cont: Control = (cer as Node).find_child("CeremonyContinue", true, false)
+	var cont: Control = Match.ceremony_continue(self, (cer as Node), true)
 	var why: String = await Tap.tap(cont) if cont != null else "no Continue"
 	await _settle()
 	_check(why == "", "The Grand Final's flag ceremony comes first, and its Continue takes a finger's tap (%s)" % why)

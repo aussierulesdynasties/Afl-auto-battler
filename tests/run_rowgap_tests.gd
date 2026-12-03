@@ -6,6 +6,9 @@ extends SceneTree
 ## puts a label and a figure side by side must leave no more than MAX_GAP logical
 ## pixels between the end of the label's text and the start of the figure.
 
+## The screens' controls, by name, in one place (tests/screens).
+const Match := preload("res://tests/screens/match.gd")
+
 var _state: Node
 var _router: Node
 var _db: Node
@@ -144,7 +147,7 @@ func _test_match_sheets(size: Vector2i) -> void:
 	await _settle(16)
 	scene.call("_show_break_stats")
 	await _settle(14)
-	var sheet = scene.find_child("BreakStatsSheet", true, false)
+	var sheet = Match.break_stats_sheet(self, scene, true)
 	_check(sheet != null, "break stats sheet opens at %dx%d" % [size.x, size.y])
 	if sheet != null:
 		_audit(sheet, "break stats %dx%d" % [size.x, size.y])
@@ -164,14 +167,14 @@ func _test_match_sheets(size: Vector2i) -> void:
 	scene.set("_ft_tab", "stats")
 	scene.call("_render_ft")
 	await _settle(14)
-	var ft = scene.find_child("FullTime", true, false)
+	var ft = Match.full_time(self, scene, true)
 	_check(ft != null, "full time opens at %dx%d" % [size.x, size.y])
 	if ft != null:
 		_audit(ft, "full time stats %dx%d" % [size.x, size.y])
 		var fres: Dictionary = scene.get("_res")
 		_inked(ft, str(fres["home"]), str(fres["away"]), "full time stats %dx%d" % [size.x, size.y])
 		if size.x >= 1280:
-			_one_page(ft.find_child("StatsColumns", true, false), "full time stats %dx%d" % [size.x, size.y])
+			_one_page(Match.stats_columns(self, ft, true), "full time stats %dx%d" % [size.x, size.y])
 			_wide_sheet(ft, "full time stats %dx%d" % [size.x, size.y], size)
 			_calls_in_view(ft, "full time stats %dx%d" % [size.x, size.y])
 		else:
@@ -186,14 +189,14 @@ func _test_match_sheets(size: Vector2i) -> void:
 func _inked(node: Node, home: String, away: String, tag: String) -> void:
 	var inks: Array = load("res://scripts/ui/UiKit.gd").club_ink_pair(home, away)
 	for side in [0, 1]:
-		var head: Node = node.find_child("BoxHeader_%d" % side, true, false)
+		var head: Node = Match.box_header(self, side, node, true)
 		_check(head != null, "%s: the score header for side %d is there" % [tag, side])
 		if head != null:
-			var fig: Node = head.find_child("BoxScore_%d" % side, true, false)
+			var fig: Node = Match.box_side_score(self, side, head, true)
 			_check(fig is Label and (fig as Label).get_theme_color("font_color") == (inks[side] as Color),
 					"%s: side %d's score is in its club's ink" % [tag, side])
-		var col: Node = node.find_child("BoxPlayers_%d" % side, true, false)
-		var names: Array = col.find_children("BoxPlayerName_*", "Label", true, false) if col != null else []
+		var col: Node = Match.box_column(self, side, node, true)
+		var names: Array = Match.box_player_names(self, col) if col != null else []
 		_check(names.size() >= 2, "%s: side %d lists goalkickers and best-rated players (%d)" % [tag, side, names.size()])
 		var plain := []
 		for n in names:
@@ -207,7 +210,7 @@ func _one_page(node: Node, tag: String) -> void:
 	if node == null:
 		_check(false, tag + ": the score and team numbers share a page (StatsColumns)")
 		return
-	var cols = node if node.name == "StatsColumns" else node.find_child("StatsColumns", true, false)
+	var cols = node if node.name == "StatsColumns" else Match.stats_columns(self, node, true)
 	_check(cols != null, tag + ": the score and team numbers share a page (StatsColumns)")
 	if cols == null:
 		return
@@ -253,11 +256,11 @@ func _test_calls_seeds(size: Vector2i) -> void:
 		scene.set("_ft_tab", "stats")
 		scene.call("_render_ft")
 		await _settle(14)
-		var ft = scene.find_child("FullTime", true, false)
+		var ft = Match.full_time(self, scene, true)
 		_check(ft != null, "%s %d: full time opens" % [str(pair[0]), int(pair[1])])
 		if ft != null:
 			_calls_in_view(ft, "%s %d full time stats %dx%d" % [str(pair[0]), int(pair[1]), size.x, size.y])
-			var calls := ft.find_child("CallsReadout", true, false) as Control
+			var calls := Match.calls_readout(self, ft, true) as Control
 			if calls != null:
 				heights[int(calls.size.y)] = true
 		scene.queue_free()
@@ -268,9 +271,9 @@ func _test_calls_seeds(size: Vector2i) -> void:
 ## The whole Stats tab shows at once: the scroll holds no more than it shows, and the
 ## "What your calls did" block (heading to last line) lies inside the visible page.
 func _calls_in_view(ft: Node, tag: String) -> void:
-	var calls := ft.find_child("CallsReadout", true, false) as Control
+	var calls := Match.calls_readout(self, ft, true) as Control
 	_check(calls != null and calls.is_visible_in_tree(), tag + ": the calls block is on the Stats tab")
-	var sc: Node = ft.find_child("MatchStats", true, false)
+	var sc: Node = Match.match_stats(self, ft, true)
 	while sc != null and not (sc is ScrollContainer):
 		sc = sc.get_parent()
 	_check(sc != null, tag + ": the Stats tab sits in a scroll")
@@ -294,7 +297,7 @@ func _calls_in_view(ft: Node, tag: String) -> void:
 ## On a wide screen the sheet grows with it (to its margins) and no word on it is under
 ## BODY_FLOOR: the type is the hub's, not smaller.
 func _wide_sheet(sheet: Node, tag: String, size: Vector2i) -> void:
-	var sc: Node = sheet.find_child("StatsColumns", true, false)
+	var sc: Node = Match.stats_columns(self, sheet, true)
 	while sc != null and not (sc is ScrollContainer):
 		sc = sc.get_parent()
 	if sc == null:
@@ -333,7 +336,7 @@ func _phone_scorers(sheet: Node, tag: String) -> void:
 	var worst := 0.0
 	var seen := 0
 	var who := ""
-	for b in sheet.find_children("BoxPlayer_*", "Button", true, false):
+	for b in Match.box_players(self, sheet):
 		var h: Node = null
 		for c in b.get_children():
 			if c is HBoxContainer:
@@ -355,9 +358,6 @@ func _phone_scorers(sheet: Node, tag: String) -> void:
 
 
 func _audit(scene: Node, tag: String) -> void:
-	# A phone's row is as wide as the phone: only a screen with room is held to it.
-	if root.size.x < 900:
-		return
 	var worst := 0.0
 	var where := ""
 	for h in scene.find_children("*", "BoxContainer", true, false):
