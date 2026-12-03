@@ -515,7 +515,7 @@ until triaged.
 - **Impact:** In a Legacy career, a rival that must delist a Category A rookie never picks a foundation rookie stored as `true`, and the merger cut screen would not list him under Category A. Today's 2026 start never runs this code.
 - **Recommendation:** Set "A" in `LegacyRollover._new_player`, as the other writers do, and lift a saved `true` to "A" on load.
 - **Surfaced in:** [architecture/data-model.md](architecture/data-model.md)
-- **Tests:** `tests/run_characterize_features_tests.gd::_test_F044_foundation_rookie_stored_as_true_current` (characterization), `tests/run_characterize_features_tests.gd::_test_F044_foundation_rookie_is_category_a_intended` and `tests/run_characterize_features_tests.gd::_test_F044_saved_true_reads_as_category_a_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
+- **Tests:** `tests/run_characterize_features_tests.gd::_test_f044_foundation_rookie_stored_as_true_current` (characterization), `tests/run_characterize_features_tests.gd::_test_f044_foundation_rookie_is_category_a_intended` and `tests/run_characterize_features_tests.gd::_test_f044_saved_true_reads_as_category_a_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
 
 ### F-045 GameState.training_report's comment says it is saved only when set; _save_state always writes it
 - **Severity:** Low (state). Row: Low, drift; no adjustment
@@ -565,7 +565,7 @@ until triaged.
 - **Impact:** A sacked coach on the default board is told he fell two seasons short when it took three, and is told it was about goals when confidence decided it. The dial's own text ("the third the sack") and the card disagree.
 - **Recommendation:** Build the line from the board's history and the dial step (the poor seasons it took, and that confidence decides), or drop the count.
 - **Surfaced in:** [domain/user-model.md](domain/user-model.md)
-- **Tests:** `tests/run_characterize_features_tests.gd::_test_F049_sacked_card_says_two_seasons_current` (characterization), `tests/run_characterize_features_tests.gd::_test_F049_sacked_card_count_matches_board_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
+- **Tests:** `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_says_two_seasons_current` (characterization), `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_count_matches_board_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
 
 ### F-050 DIRECTOR_BIBLE.md rules 5.2.22 and 5.2.24 describe a sacked card with no job offers and coach arcs behind a switch that is off; neither holds
 - **Severity:** Low (docs). Row: Low, drift; no adjustment
@@ -595,7 +595,7 @@ until triaged.
 - **Impact:** A Youth-only career at a new club can field players aged 25 to 29 who arrived without a trade or signing the coach made, against the challenge's own words.
 - **Recommendation:** Have the approaches skip, for a club under a challenge, any target `Challenge.block_reason` refuses, or state the exception in the challenge's text.
 - **Surfaced in:** [domain/features.md](domain/features.md)
-- **Tests:** `tests/run_characterize_features_tests.gd::_test_F052_youth_club_signs_over_24_in_first_season_current` (characterization), `tests/run_characterize_features_tests.gd::_test_F052_youth_club_signs_nobody_over_24_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
+- **Tests:** `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_over_24_in_first_season_current` (characterization), `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_nobody_over_24_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
 
 ### F-053 The club page heads the match-day side "Best 22" while it lists 23 names and every other screen calls that side the Best 23
 - **Severity:** Low (ui). Row: Low, inconsistency in visible copy; stores nothing and reaches no other account; no adjustment
@@ -605,7 +605,7 @@ until triaged.
 - **Impact:** The player sees one side under two names, 22 on the club page and 23 everywhere else, and a list of 23 under a heading that says 22.
 - **Recommendation:** Head the club page section "Best 23" (or a heading with no number), update the style guide's word list and the club-link test with it.
 - **Surfaced in:** [domain/glossary.md](domain/glossary.md)
-- **Tests:** `tests/run_characterize_features_tests.gd::_test_F053_club_page_heads_23_names_best_22_current` (characterization), `tests/run_characterize_features_tests.gd::_test_F053_club_page_heading_matches_names_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
+- **Tests:** `tests/run_characterize_features_tests.gd::_test_f053_club_page_heads_23_names_best_22_current` (characterization), `tests/run_characterize_features_tests.gd::_test_f053_club_page_heading_matches_names_intended` (expected-fail); evidence: `tools/run_tests.sh --quick characterize_features`
 
 ### F-054 Load a backup reads a file of any size and trusts the unpacked size the file declares
 - **Severity:** Low (state/input). Row: Low, a crash without harm; the only actor shown is someone who hands the player a crafted backup, the target is the game of whoever loads it, and nothing is stored; no adjustment
@@ -671,7 +671,7 @@ until triaged.
 
 | ID | Characterization test | Intended-behavior test |
 |----|-----------------------|------------------------|
-| F-044 | `tests/run_characterize_features_tests.gd::_test_F044_foundation_rookie_stored_as_true_current` | `tests/run_characterize_features_tests.gd::_test_F044_foundation_rookie_is_category_a_intended`, `tests/run_characterize_features_tests.gd::_test_F044_saved_true_reads_as_category_a_intended` |
-| F-049 | `tests/run_characterize_features_tests.gd::_test_F049_sacked_card_says_two_seasons_current` | `tests/run_characterize_features_tests.gd::_test_F049_sacked_card_count_matches_board_intended` |
-| F-052 | `tests/run_characterize_features_tests.gd::_test_F052_youth_club_signs_over_24_in_first_season_current` | `tests/run_characterize_features_tests.gd::_test_F052_youth_club_signs_nobody_over_24_intended` |
-| F-053 | `tests/run_characterize_features_tests.gd::_test_F053_club_page_heads_23_names_best_22_current` | `tests/run_characterize_features_tests.gd::_test_F053_club_page_heading_matches_names_intended` |
+| F-044 | `tests/run_characterize_features_tests.gd::_test_f044_foundation_rookie_stored_as_true_current` | `tests/run_characterize_features_tests.gd::_test_f044_foundation_rookie_is_category_a_intended`, `tests/run_characterize_features_tests.gd::_test_f044_saved_true_reads_as_category_a_intended` |
+| F-049 | `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_says_two_seasons_current` | `tests/run_characterize_features_tests.gd::_test_f049_sacked_card_count_matches_board_intended` |
+| F-052 | `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_over_24_in_first_season_current` | `tests/run_characterize_features_tests.gd::_test_f052_youth_club_signs_nobody_over_24_intended` |
+| F-053 | `tests/run_characterize_features_tests.gd::_test_f053_club_page_heads_23_names_best_22_current` | `tests/run_characterize_features_tests.gd::_test_f053_club_page_heading_matches_names_intended` |

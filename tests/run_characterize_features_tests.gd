@@ -73,15 +73,15 @@ func _run() -> void:
 	_t("_test_youth_over_age")
 	_t("_test_youth_block_reason")
 	# Findings
-	_t("_test_F044_foundation_rookie_stored_as_true_current")
-	_t("_test_F044_foundation_rookie_is_category_a_intended")
-	_t("_test_F044_saved_true_reads_as_category_a_intended")
-	_t("_test_F049_sacked_card_says_two_seasons_current")
-	_t("_test_F049_sacked_card_count_matches_board_intended")
-	_t("_test_F052_youth_club_signs_over_24_in_first_season_current")
-	_t("_test_F052_youth_club_signs_nobody_over_24_intended")
-	await _t("_test_F053_club_page_heads_23_names_best_22_current")
-	await _t("_test_F053_club_page_heading_matches_names_intended")
+	_t("_test_f044_foundation_rookie_stored_as_true_current")
+	_t("_test_f044_foundation_rookie_is_category_a_intended")
+	_t("_test_f044_saved_true_reads_as_category_a_intended")
+	_t("_test_f049_sacked_card_says_two_seasons_current")
+	_t("_test_f049_sacked_card_count_matches_board_intended")
+	_t("_test_f052_youth_club_signs_over_24_in_first_season_current")
+	_t("_test_f052_youth_club_signs_nobody_over_24_intended")
+	await _t("_test_f053_club_page_heads_23_names_best_22_current")
+	await _t("_test_f053_club_page_heading_matches_names_intended")
 	_state.reset()
 	_state.delete_saved_career()
 	_state.replay_seed = 0
@@ -335,7 +335,7 @@ func _foundation_rookie() -> Dictionary:
 
 # F-044: today he is stored as rookie_list true. RookieList's counts take him
 # as Category A, but _least_worth(list, "A") (a rival's delisting) skips him.
-func _test_F044_foundation_rookie_stored_as_true_current() -> void:
+func _test_f044_foundation_rookie_stored_as_true_current() -> void:
 	var p := _foundation_rookie()
 	_check(typeof(p.get("rookie_list")) == TYPE_BOOL and p.get("rookie_list") == true,
 			"F-044: the foundation rookie is stored as true (%s)" % str(p.get("rookie_list")))
@@ -352,7 +352,7 @@ func _test_F044_foundation_rookie_stored_as_true_current() -> void:
 
 # F-044 intended: he is a Category A rookie to every reader, a rival's
 # delisting included, stored as RookieList's header says ("A").
-func _test_F044_foundation_rookie_is_category_a_intended() -> void:
+func _test_f044_foundation_rookie_is_category_a_intended() -> void:
 	var p := _foundation_rookie()
 	var picked: Dictionary = _state._least_worth([p], "A")
 	_xfail("F-044", str(p.get("rookie_list", "")) == "A" and str(picked.get("id", "")) == str(p["id"])
@@ -361,7 +361,7 @@ func _test_F044_foundation_rookie_is_category_a_intended() -> void:
 
 
 # F-044 intended (load): a save that already holds true reads back as "A".
-func _test_F044_saved_true_reads_as_category_a_intended() -> void:
+func _test_f044_saved_true_reads_as_category_a_intended() -> void:
 	_new_season()
 	var state: Dictionary = (_state._save_state() as Dictionary).duplicate(true)
 	var lists: Dictionary = state["season"]["lists"]
@@ -437,7 +437,7 @@ func _sacked_card_text() -> Array:
 # F-049: on the Patient board (the default) the sack comes on the third poor
 # season, and the poor seasons need not run back to back; the card still says
 # two seasons and talks of goals.
-func _test_F049_sacked_card_says_two_seasons_current() -> void:
+func _test_f049_sacked_card_says_two_seasons_current() -> void:
 	var patient: Dictionary = load("res://scripts/sim/DifficultyDials.gd").step("board_patience", "patient")
 	# Poor, then a missed goal with confidence above the line, then poor, poor.
 	var e1: Dictionary = CL.season_end(10, false, false, 0, patient)
@@ -460,7 +460,7 @@ func _test_F049_sacked_card_says_two_seasons_current() -> void:
 
 # F-049 intended: the card's reason does not give a count the board did not
 # use. A fix that says three, or drops the count, passes.
-func _test_F049_sacked_card_count_matches_board_intended() -> void:
+func _test_f049_sacked_card_count_matches_board_intended() -> void:
 	var texts := _sacked_card_text()
 	var line := ""
 	for t in texts:
@@ -520,7 +520,7 @@ func _youth_first_season_target() -> Array:
 
 # F-052: nothing in ExpansionBuild asks Challenge.block_reason, so the
 # coach's new club signs a 27-year-old under the Youth challenge.
-func _test_F052_youth_club_signs_over_24_in_first_season_current() -> void:
+func _test_f052_youth_club_signs_over_24_in_first_season_current() -> void:
 	var got := _youth_first_season_target()
 	var p: Dictionary = got[0]
 	var t: Dictionary = got[1]
@@ -535,7 +535,7 @@ func _test_F052_youth_club_signs_over_24_in_first_season_current() -> void:
 # target, so it passes for a fix in resolve, _settle or _sign. A fix only in
 # approach (the finding's recommendation) would still fail it: a placed target,
 # as LegacyRollover.canon_offseason places one, never passes through approach.
-func _test_F052_youth_club_signs_nobody_over_24_intended() -> void:
+func _test_f052_youth_club_signs_nobody_over_24_intended() -> void:
 	var got := _youth_first_season_target()
 	var p: Dictionary = got[0]
 	var t: Dictionary = got[1]
@@ -570,7 +570,7 @@ func _club_page_side(code: String) -> Array:
 
 # F-053: the page heads the side "Best 22" / "Your best 22" over the
 # match-day 23 (18 on the ground and Ratings.bench() on the bench).
-func _test_F053_club_page_heads_23_names_best_22_current() -> void:
+func _test_f053_club_page_heads_23_names_best_22_current() -> void:
 	_new_season()
 	var want: int = 18 + int(Rat.bench())
 	_check(want == 23, "The game's side is 18 plus a bench of 5 (%d)" % want)
@@ -584,7 +584,7 @@ func _test_F053_club_page_heads_23_names_best_22_current() -> void:
 
 # F-053 intended: a number in the heading, if it has one, is the number of
 # names listed under it, on a rival's page and your own.
-func _test_F053_club_page_heading_matches_names_intended() -> void:
+func _test_f053_club_page_heading_matches_names_intended() -> void:
 	_new_season()
 	var fine := true
 	var seen := []
