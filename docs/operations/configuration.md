@@ -11,6 +11,9 @@ sources:
   - scripts/core/BuildInfo.gd
   - scripts/ui/Feel.gd
   - tools/run_tests.sh
+  - tools/test_layer.sh
+  - tools/test_safety_guard.sh
+  - tests/safety_guard.gd
   - tools/export_builds.sh
   - tools/balance.sh
   - tools/prepush.sh
@@ -169,7 +172,7 @@ Static or instance flags in game code that a test sets to stand in for a platfor
 | `FN_TIMINGS` | Per-function timing file (passed to each suite) | `$LOG_DIR/fn-timings.tsv` |
 | `GITHUB_ACTIONS` | Print errors as job annotations | unset |
 
-The script also sets `SUITE_NAME`, `FN_TIMINGS` and `XDG_DATA_HOME` (a new temp folder) for each suite process.
+The script also sets `SUITE_NAME`, `FN_TIMINGS`, `XDG_DATA_HOME` and `APPDATA` (both the same new temp folder, `APPDATA` as a Windows path) for each suite process. Before the first suite it runs the safety guard with those two and `TEST_RUN_DATA` (the same folder) set; see [Test layers and the safety guard](#test-layers-and-the-safety-guard).
 
 Read by test suites: `BALANCE_CHECKS=1` makes balance-gated checks fail instead of logging `BALANCE_DEFERRED` (`tests/balance_gate.gd::on`; no workflow sets it). `CI` (any value) cuts `tests/test_coach_arcs.gd` from 10 seasons to 3, and `COACH_ARCS_SEASONS` overrides it. `ERA_MONEY_TO` (default 2000), `NOEMU`, `HUBSHOT` and `AWARDS_SNAPSHOT_WRITE` tune or dump single suites.
 
@@ -237,7 +240,7 @@ Test settings: `tools/run_tests.sh`, which runs each suite as `"$GODOT" --headle
 | `no_3d` feature | not set: 3D code paths on, `match_3d` honoured | set: `three_d_in_build` false | yes | The suites test the 3D view that the itch builds leave out; the `no_3d` path of `match_3d_on` and the Forge's 2D fallback run only where a test fakes it |
 | `web`, `threads`, `mobile`, phone tags | not set; tests use the seams above | set by the platform | yes | Browser and phone paths are proven only through `force_*` and `test_*` flags, not the real tags |
 | File set | the whole source tree | the preset's include and exclude filters | yes | `tools/check_export_data.sh` closes part of the gap: it exports a pack with the Android preset's filters and loads the player data from it |
-| User data folder | a new `XDG_DATA_HOME` per run (Godot reads it on Linux) | Godot's default `user://` | yes | None for behaviour. On Windows Godot reads `%APPDATA%`, which the script doesn't set, so local Windows runs share one `user://` |
+| User data folder | a new temp folder per run, passed as `XDG_DATA_HOME` (Linux) and `APPDATA` (Windows); the safety guard stops a run whose folder is anywhere else | Godot's default `user://` | yes | None for behaviour. Before 2026-12-03 the script set only `XDG_DATA_HOME`, so local Windows runs shared one `user://` (F-059, fixed) |
 | Android permissions | not used | `permissions/vibrate` only | n/a | Checked statically by `tools/check_android_permissions.py` in the lint job, not at run time |
 | `user_data_backup/allow` | not used | true | n/a | No test covers Android's backup of saves |
 | Web `html/head_include` | not used | constant style and script, no CSP | n/a | The page script and the `dpr` query aren't run by any suite |
@@ -251,7 +254,9 @@ Test settings: `tools/run_tests.sh`, which runs each suite as `"$GODOT" --headle
 | Script | Command | Purpose |
 |---|---|---|
 | Tests | `tools/run_tests.sh [suites]`, `tools/run_tests.sh --quick <suite>` | Import, every suite (or the named ones), then the dataset, export, harness and offline checks |
-| Runner self-test | `tools/test_run_tests.sh` | Proves the runner fails on a test that never ran |
+| Test layers | `tools/test_layer.sh <unit\|integration\|e2e\|all> [--list\|--smoke] [--quick]` | `test:unit`, `test:integration`, `test:e2e` and `test:all`: one layer's suites through `tools/run_tests.sh` (below) |
+| Runner self-test | `tools/test_run_tests.sh` | Proves the runner fails on a test that never ran, and runs the safety guard's self-test |
+| Safety guard self-test | `tools/test_safety_guard.sh` | Proves the guard passes a local run and stops a non-local one |
 | Before a push | `tools/prepush.sh` | The Godot-free checks CI's lint and plan jobs run, then the suites CI will pick |
 | Suite list | `tools/list_suites.sh`, `python3 tools/select_suites.py --base origin/main` | Every suite; the suites a change selects |
 | Balance | `tools/balance.sh match 1000 [--a-root <main checkout> --b ""]` | Seeded matches against real AFL rates ([tools/balance/README.md](../../tools/balance/README.md)) |
@@ -262,12 +267,34 @@ Test settings: `tools/run_tests.sh`, which runs each suite as `"$GODOT" --headle
 | Ground packs | `tools/ground_packs/export.sh <android\|windows\|web> <out>` | One pack per ground plus `ground_packs.json` |
 | Audits on CI | `gh workflow run audit.yml -f env="KEY=VALUE ..."` | Long seeded runs off this machine ([tools/audit/README.md](../../tools/audit/README.md)) |
 
+### Test layers and the safety guard
+
+There is no package manifest, so the four entry points are shell commands. Each runs suites through `tools/run_tests.sh`:
+
+| Entry point | Command | Suites | Smoke suite (`--smoke`) |
+|---|---|---|---|
+| `test:unit` | `tools/test_layer.sh unit` | 54: suites that neither tap nor touch a career save | `attributes` |
+| `test:integration` | `tools/test_layer.sh integration` | 72: suites whose runner or `tests/test_<name>.gd` names `CareerSave`, `save_career` or `load_career`; they read and write real save files in the run's own folder, with no mock | `save_release`: every frozen save from version 1 on opens and saves, an older one is refused in words |
+| `test:e2e` | `tools/test_layer.sh e2e` | 63: suites that name `tests/tap.gd` or `tests/screens/`, so they tap the screen like a finger, headless | `full_route`: real taps from the main menu to the hub |
+| `test:all` | `tools/run_tests.sh` | all 156, plus the dataset, export and harness checks | `tools/test_layer.sh all --smoke` runs the three smoke suites |
+
+Counts are from 2026-12-03. A suite's layer comes from what its files name, so a new suite joins one with no list to edit, and a suite that taps and saves (`save_release`) is in both e2e and integration. `--list` prints a layer's suites without starting Godot. Outside CI (`GITHUB_ACTIONS` unset) a whole layer runs only with `GO` set, since each is 40 to 85 minutes of suites; `--list` and `--smoke` always run. CI is unchanged: `tests.yml` still runs every suite in its shards, so the layers are a way to pick suites, not a new job.
+
+The safety guard is `tests/safety_guard.gd`. `tools/run_tests.sh` starts it once per run, before the first suite, with the suites' own environment, and the run stops if it doesn't print `Safety guard: ok`. It reads the values the suites will really get and fails closed:
+
+| Target | Read from | Test value | Passes when |
+|---|---|---|---|
+| Ground-pack download host, the one place game code fetches from | `scripts/ui/match/GroundPacks.gd::base_url`, from the `url` in `res://ground_packs.json` | none: a source checkout has no manifest. `tools/check_ground_packs.sh` writes one pointing at `http://127.0.0.1:<port>/grounds` while it runs | there is no url, or its host is `localhost`, `::1` or `127.x.x.x` |
+| Storage: the user data folder for saves, settings and fetched packs | `OS.get_user_data_dir()` | the run's own temp folder (`TEST_RUN_DATA`) | it lies inside `TEST_RUN_DATA`; an unset `TEST_RUN_DATA` stops the run |
+
+The game has no database, mail, payment, account or other external API to check. `JavaScriptBridge` runs only in a Web build. The `epic_assets.sh` and `ground_assets.sh` fetches at the top of `run_tests.sh` read build inputs from the private asset repo before any test starts, and the `debug_draw_3d` editor telemetry (F-058) never runs under `--script`; neither is something the code under test talks to. Each guard start loads the project's autoloads, about 25 s on the shared PC.
+
 ## Local dev setup
 
 1. Install Godot 4.7.2 (the version CI pins in `GODOT_VERSION`) and point `GODOT` at its console binary, or put it on PATH as `godot`. For lint, `pip install -r tools/lint/requirements.txt`.
 2. For the 3D suites and any export, run `tools/epic_assets.sh fetch` and `tools/ground_assets.sh fetch`. They need read access to the private asset repo, through `EPIC_ASSETS_TOKEN` or your own git credentials. A fresh clone has no stadium models or MetaHuman files.
 3. Run `godot --headless --import` once, or let `tools/run_tests.sh` do it.
-4. Run `tools/run_tests.sh <suite>` (or `--quick`). The editor run uses no custom feature tag, so it behaves like the `Android with 3D` build, not like the itch builds.
+4. Run `tools/run_tests.sh <suite>` (or `--quick`), or one layer's smoke suite with `tools/test_layer.sh <layer> --smoke --quick`. The editor run uses no custom feature tag, so it behaves like the `Android with 3D` build, not like the itch builds.
 5. For an Android release build, supply the three `ARD_KEYSTORE*` variables (or their defaults outside the repo) and the Android SDK path in Godot's editor settings, then run `tools/export_builds.sh android`.
 
 ## Gotchas for implementers
@@ -295,3 +322,5 @@ Test settings: `tools/run_tests.sh`, which runs each suite as `"$GODOT" --headle
 - Not checked: Godot engine defaults for settings `project.godot` doesn't set, and each `tools/` GDScript variable's own default.
 
 2026-12-03, at 4296c54f8 (intake:document-analytics). Library security settings said the `debug_draw_3d` version isn't recorded. The editor library `libdd3d.windows.editor.x86_64.dll` carries the docs URL `dd3d.dmitriysalnikov.ru/docs/1.7.3`, so the line now gives 1.7.3 and links the addon's editor telemetry. Finding raised: F-058.
+
+2026-12-03 (intake:testing-setup). The user data row said local Windows runs share one `user://`; `tools/run_tests.sh` now also sets `APPDATA` per run, so the row, the suite-environment line and the Scripts table changed, and the new section Test layers and the safety guard was added. Checked against `tools/run_tests.sh`, `tools/test_layer.sh`, `tests/safety_guard.gd` and `tools/test_safety_guard.sh` as written, with layer counts from `tools/test_layer.sh <layer> --list`. Finding raised and fixed: F-059.

@@ -8,6 +8,7 @@ sources:
   - scripts/core/Router.gd
   - scripts/core/Datasets.gd
   - tools/list_suites.sh
+  - tools/test_layer.sh
 related:
   - architecture/data-model.md
   - architecture/external-integrations.md
@@ -71,7 +72,8 @@ assets/
   grounds/                stadium models: only Godot's .import files are in git
 addons/                   vendored plugins: debug_draw_3d (GDExtension), openvat_animated, sky_3d
 tests/                    156 suite runners (run_<name>_tests.gd), their test bodies
-                          (test_<name>.gd), helpers (tap.gd, functions_ran.gd), fixtures/ (old saves,
+                          (test_<name>.gd), helpers (tap.gd, functions_ran.gd), the session safety guard
+                          (safety_guard.gd), fixtures/ (old saves,
                           a 1989 dataset), screens/ (screen walk-through scripts), floor_deltas/
 tools/                    work outside the game (in no build but Android 3D probe): run_tests.sh, CI,
                           data builders, balance and audit harnesses, art and 3D pipelines (below)
@@ -94,6 +96,8 @@ captures/                 committed screen captures; Godot ignores it (.gdignore
 | Folder or file | Role |
 |---|---|
 | `run_tests.sh`, `list_suites.sh`, `select_suites.py`, `ci_shards.py`, `ci_shards.txt`, `plan_ci_shards.py`, `ci_long_suites.txt`, `ci_needs_3d.txt`, `ci_suite_timings.json` | run the suites locally and split them across CI shards |
+| `test_layer.sh` | the test:unit, test:integration, test:e2e and test:all entry points: picks a layer's suites and runs them through `run_tests.sh` ([configuration.md](../operations/configuration.md#test-layers-and-the-safety-guard)) |
+| `test_run_tests.sh`, `test_safety_guard.sh` | self-tests: the runner fails a test that never ran; the safety guard passes a local run and stops a non-local one |
 | `prepush.sh`, `hooks/pre-push` | the Godot-free checks CI runs first, before a push |
 | `ci_preflight_compile.sh`, `ci_preflight_compile.gd` | compile check of every test runner with Godot before the CI shards start |
 | `lint/` | static rules that need no Godot (copy voice, boundaries, autoload reach, gdlint); its own `requirements.txt` |
@@ -215,3 +219,5 @@ Every file in `scenes/` has a key, and every key has a file. Screen flow is docu
 ## Accuracy audit
 
 2026-12-03, at 81ae196c1. Every path in the tree and tables was checked against `git ls-files`. Counts come from listing each folder. The screen map was compared line by line with `scripts/core/Router.gd::SCENES` and with each `.tscn`'s single node and script path. The autoload list and order, the presets' include and exclude filters, the `.gdignore` folders and the CSV import mode were read from the files themselves. Each placement row matches an existing example of the kind. The purpose of `tools/output/` is unknown. Findings raised: F-042, F-043.
+
+2026-12-03 (intake:testing-setup). Added the test trees this item created: `tests/safety_guard.gd` in the tree, and `tools/test_layer.sh` and `tools/test_safety_guard.sh` (with the existing `tools/test_run_tests.sh`) in the tools table. Checked with `git status` and `ls`. Findings raised: none.
