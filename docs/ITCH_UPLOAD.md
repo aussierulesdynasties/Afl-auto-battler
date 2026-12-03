@@ -35,7 +35,7 @@ A push replaces that channel's build. Testers get it on their next load, and sav
 
 Every upload gets one, titled `Build <version> (<sha7>): ...`: patch notes in plain football words, no PR numbers or engine terms. Posting needs no further confirmation once he has called the build.
 
-Set the redactor layer's innerHTML and the hidden `post[body]` textarea, tick `post[published]`, then Save. The in-app browser pane works when Chrome is not connected (he signs in). Saving a post in HTML mode can leave it unpublished: after any save, curl the logged-out public /devlog list and re-tick Published where a post vanished.
+Set the redactor layer's innerHTML and the hidden `post[body]` textarea, tick `post[published]`, then Save. Post through Claude in Chrome, on his signed-in itch account, never the in-app browser pane (director, 2026-11-10: "no, ALWAYS use chrome"; his Chrome holds the itch login and passes Cloudflare). If Chrome is not connected, say so and post the moment it is. Close the tab when done. Saving a post in HTML mode can leave it unpublished: after any save, curl the logged-out public /devlog list and re-tick Published where a post vanished.
 
 ## 3. The page's settings
 
