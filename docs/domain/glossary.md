@@ -37,6 +37,7 @@ related:
   - domain/features.md
   - domain/user-model.md
   - architecture/data-model.md
+  - flows/user-flow.md
 ---
 # Glossary
 

@@ -23,6 +23,7 @@ related:
   - domain/features.md
   - domain/glossary.md
   - security/authorization.md
+  - flows/user-flow.md
 ---
 # Coach (Local Player) Model
 

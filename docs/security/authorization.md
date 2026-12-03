@@ -14,6 +14,7 @@ related:
   - domain/features.md
   - security/security.md
   - architecture/data-model.md
+  - flows/user-flow.md
 ---
 # Authorization and Access Control
 

@@ -15,6 +15,7 @@ related:
   - architecture/file-tree.md
   - domain/glossary.md
   - security/authorization.md
+  - flows/user-flow.md
 ---
 # Features
 
