@@ -37,6 +37,12 @@ read it when you pick or close work, not otherwise (a brief that names your row 
 `docs/DIRECTOR_BIBLE.md` (huge: search it, never read it whole). Must-read files stay under 60 KB (CI: `tools/check_doc_sizes.py`).
 The docs index, [docs/README.md](docs/README.md), lists every guide (code map, save data, features, screens,
 settings, security) and the known issues in `docs/intake-findings.md`: read the guide for the area you touch.
+**`docs/TODO.md` never goes stale (director, 2026-12-04: "Keep TODO.md", "we just have to make sure the todo.md
+never goes stale").** It is the one work list: no tickets, and an intake finding that needs work becomes a row. When
+your work changes what a row says is left, edit that row in the same PR; when it meets the row's finish line, close the
+row in that PR ("Closes row N") or ask him if part of the row is still unbuilt; when a row the status line at the top
+names closes or another takes over, fix that line too. Example: the PR that turns a suite green also deletes that
+suite's item from its row's "Left:". A PR that edits `docs/TODO.md` needs the `roadmap` label.
 
 Godot 4 / GDScript. Hooks (`.claude/hooks/pr_guard.py`, `rule_guard.py`; docs/RULE_ENFORCEMENT_HOOKS.md)
 refuse risky PR, CI and long-run commands and say why. Overrides: `MERGE_MAIN_OK=1` (a clean merge of
