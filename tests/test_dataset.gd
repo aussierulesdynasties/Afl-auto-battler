@@ -92,7 +92,10 @@ const TEAM_BOOKKEEPING_PREFIXES := ["d50_end_"]
 ## Training's lines synced to the Football DNA Bronze lines (row 217, director 2026-12-02: "Use the
 ## current lines"; rival clubs train toward the nearest DNA on them) redrew it: Windows from a local run
 ## of Godot 4.7.2 (same value twice); Linux from PR #2466's CI run 46859822860 (shard 8).
-const GOLDEN_SEASON := {"Windows": "2d94ba58cbe4948aa1ccc59370aef805", "Linux": "288ba0232e516a8a8a7c48ff9d7eedcf"}
+## Trade E "Rule, 60%" (#2472: trade value grows by the development rule to 28, Director Bible item 36)
+## redrew the Windows print: 6e27e692 from a local run of Godot 4.7.2 on main + #2495 (2026-12-03, same
+## value twice; also what main gives without #2495).
+const GOLDEN_SEASON := {"Windows": "6e27e692a85e75f8cdedd86ab96cfadd", "Linux": "288ba0232e516a8a8a7c48ff9d7eedcf"}
 
 ## A small league standing in for a legacy set until the 1990 files ship:
 ## 42 real players re-dated to a 1989 data season, a 1990 first season, and
