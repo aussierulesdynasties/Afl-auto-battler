@@ -3236,9 +3236,10 @@ func _test_trade_market() -> void:
 	mine.sort_custom(func(a, b): return int(Ovr.of(a)) < int(Ovr.of(b)))
 	var countered := 0
 	var good := true
-	# Down the two lists by rank, as the reason-code fixture does: which ranks are
-	# refused on value moves whenever the ratings do.
-	for k in range(4, mini(mini(mine.size(), theirs.size()), 26), 2):
+	# Down the two lists, every rank, as the reason-code fixture does: which ranks are
+	# refused on value moves whenever the ratings do (every other rank found none
+	# after the 3-season ratings, #2521).
+	for k in range(4, mini(mini(mine.size(), theirs.size()), 26)):
 		var ask := [str(theirs[k]["id"])]
 		var offer := [str(mine[k]["id"])]
 		var v := GameState.evaluate_trade(rival, offer, ask)
@@ -3807,7 +3808,8 @@ func _test_trade_reasons() -> void:
 	# On the 2026 scale our weakest against their best is mostly "wouldn't get a
 	# game", which has no counter; the pairs further down are close enough to be
 	# refused on value, and those are countered.
-	for k in range(4, mini(mini(ours.size(), col.size()), 26), 2):
+	# Every rank: which are countered moves with the ratings (see _test_trade_market).
+	for k in range(4, mini(mini(ours.size(), col.size()), 26)):
 		var r := GameState.evaluate_trade("COL", [str(ours[k]["id"])], [str(col[k]["id"])])
 		if bool(r["ok"]) or not r.has("in"):
 			continue
