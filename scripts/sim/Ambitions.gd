@@ -225,7 +225,7 @@ static func start(p: Dictionary, k: String, year: int, games: int) -> Dictionary
 
 ## Give every club's players their ambitions for this season, the same rule at
 ## every club. A player who already has one for this season keeps it. Run when
-## a season starts and on load. Returns how many were set (tests).
+## a season starts, and on loading a save from before ambitions. Returns how many were set (tests).
 static func ensure(gs) -> int:
 	if gs.season == null:
 		return 0
@@ -250,6 +250,18 @@ static func ensure(gs) -> int:
 			start(p, k, year, games)
 			n += 1
 	return n
+
+
+## Whether any listed player has ever been dealt an ambition: false only in a
+## save from before ambitions existed (GameState._restore_career).
+static func any_dealt(gs) -> bool:
+	if gs.season == null:
+		return false
+	for code in gs.season.lists:
+		for p in gs.season.lists[code]:
+			if (p as Dictionary).has(KEY):
+				return true
+	return false
 
 
 ## A round is played: every club's ambitions move. `results` are the round's
