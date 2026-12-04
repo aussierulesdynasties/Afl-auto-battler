@@ -97,10 +97,10 @@
 	],
 	"0.1.40": [
 		"Player ratings now read each player's last three seasons, so a quiet or injured 2026 no longer sinks a proven player.",
-		"Hugh McCluggage goes from 64 to 73, and this change only ever raises a rating, never lowers one.",
+		"Hugh McCluggage is now rated 84, and the 1990 start's best players rise to match today's top players.",
 		"Older players' potential is now set much closer to what they can still become: Esava Ratugolea's drops from 91 to 79.",
 		"Fixed: the pre-draft check could ask you to delist a player, then refuse, when academy or father-son kids were joining.",
-		"Players running flat out off the ball now break into a proper sprint.",
+		"Players running flat out off the ball now sprint properly, and no two players can stand inside each other.",
 		"Fixed: Youth expansion clubs no longer sign players over 24, and going back to the hub no longer opens a second hub."
 	]
 }
