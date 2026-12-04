@@ -347,3 +347,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 217: Merged #2505: Contracts: no home offer to a depth player; an earlier pick never worth less than a later one (row 217).
 - 202: Merged #2518: 3D 1.0 release plan: the sprint merged.
 - 224: Merged #2520: Draft gate: delisting counts academy kids (row 221); the director's 35 potentials.
+- 200: Merged #2521: Ratings: every skill reads 3 seasons, and the rule only raises a rating (McCluggage 64 to 73).
