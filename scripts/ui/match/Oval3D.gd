@@ -37,6 +37,13 @@ const MOBILITY := ["jog", "idle", "walk", "backstep", "backpedal"]
 ## raw files, so it is private (tools/epic_assets.sh); without
 ## it a man at speed runs the run loop alone (Oval3DAnim.FAST).
 const SPRINT_GLB := "res://assets/oval3d/sprint_clips.glb"
+## The starts, stops and 90 and 180 degree turns from the same pack (director 2026-12-04), played once
+## each while the man's token runs the clip's own ground path (MatchMotion.MOVES_JSON, beside it).
+## Private like the rest of the pack; without it nobody plays a move.
+const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
+## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
+## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
+const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
 ## m/s the old body's jog loop was taken to cover at rate 1; the rate now scales from the pace
 ## measured off each body's own loop (Oval3DAnim.loop_speed), this only when it cannot be read.
 const LOOP_SPEED := 5.83
@@ -92,8 +99,6 @@ static func look_z() -> float:
 
 ## The closest two players' centres are drawn (m); closer pairs are eased apart (_spaced).
 const BODY_GAP := 0.6         # m between two players' centres, drawn
-## The closest a player's centre is drawn to an umpire's hips (m).
-const UMP_BODY_GAP := 0.7     # m from an umpire's hips to a player's centre, drawn
 ## The digits the vignettes print numbers with (R fill, G outline), shared so both read alike.
 const DIGITS := preload("res://assets/vignette/figures_digits.png")
 ## A Sherrin is about 0.29 m end to end and 0.18 m across.
@@ -139,6 +144,7 @@ var camera: Camera3D
 var film: MeshInstance3D  # the broadcast film look (_film)
 ## The players' animation controller (Oval3DAnim).
 var anim: Oval3DAnim          # the animation session's controller (row 198)
+var bodies: Oval3DBodies      # the men's physical bodies where they meet (director 2026-12-05)
 ## The umpire figures: each {node, anim, ring, role, k, ...}.
 var umpires: Array = []        # [{node, anim, ring, role, k}]: the vignettes' umpire set
 ## The clubs' trainers and runners (Oval3DCrewMotion).
@@ -177,6 +183,15 @@ var _launch_t := -1.0             # s since it did, -1 once it has joined the fl
 const LAUNCH_EASE := 0.12         # s: from boot or fist onto the director's flight
 ## The ball was drawn in a man's hands last frame.
 var _in_hands := false         # the ball was drawn in a man's hands last frame
+## Whose hands the ball last went to (-1 when nobody's), where it was when they did, and the
+## seconds since: it travels into a new holder's hands over GATHER_TIME instead of appearing there
+## (director 2026-12-04: "Yes, 6-frame gather"; it jumped 1.6 m from the man he pressured to his
+## hands in one frame).
+var _gather_who := -1
+var _gather_from := Vector3.ZERO
+var _gather_t := -1.0
+## Seconds the ball takes into a new holder's hands: 6 frames at the game's 1x.
+const GATHER_TIME := 0.2
 ## Where the ball left his hands on its fall to the turf.
 var _drop_from := Vector3.ZERO # where it left his hands
 ## Seconds into its fall to the turf; -1 when not falling.
@@ -199,6 +214,12 @@ var _settle_t := 0.0           # s since it came out of his hands or the air
 ## ground's model (or the plain stands when this build has none), the screens, every player in
 ## his club's guernsey, a spare a side, the umpires, the crew, the ball and the camera, then
 ## draws the first frame. Set ground, attendance and quality before calling it.
+## The men's bodies where they meet (Oval3DBodies): driven and parted in the physics tick.
+func _physics_process(delta: float) -> void:
+	if bodies != null:
+		bodies.tick(delta)
+
+
 func build(p_director: MatchDirector, home: String, away: String) -> void:
 	director = p_director
 	# The ground at its own size, on its traced boundary where it has one (MatchDirector.setup sets the
@@ -236,6 +257,8 @@ func build(p_director: MatchDirector, home: String, away: String) -> void:
 		# One spare a side ready, so the first interchange builds nothing mid-match.
 		(_spares[side] as Array).append(_spare(side))
 	anim = Oval3DAnim.new(director, players)
+	bodies = Oval3DBodies.new(self, director)
+	anim.bodies = bodies
 	director.want_contacts = true
 	_crew_seed = hash(home + "|" + away)
 	_add_umpires(scene)
@@ -308,6 +331,8 @@ func anim_event(i: int, kind: StringName, at: Vector2, other := -1) -> void:
 func sync(dt: float) -> void:
 	# The animation clock first: a tackle about to land starts its two-man clip here.
 	anim.frame(dt)
+	if bodies != null:
+		bodies.synced()
 	_sync_crowd(dt)
 	for c in director.contacts:
 		anim_event(int(c["who"]), c["kind"], c["at"], int(c["other"]))
@@ -378,6 +403,7 @@ func sync(dt: float) -> void:
 		_on_turf = false
 		_drop_t = -1.0
 	elif holder >= 0 and holder < players.size():
+		var was := ball.global_position
 		var on_him := anim.ball_at(holder)
 		if on_him != Vector3.INF:
 			# His kick or handball has it: on the holding palm, or dropped to his boot.
@@ -386,10 +412,12 @@ func sync(dt: float) -> void:
 				_hold_ball(players[holder], false)
 		else:
 			_hold_ball(players[holder])
+		_gather(holder, was, dt)
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
 	else:
+		_gather_who = -1
 		var to := Vector3(bp.x, BALL_R if resting else maxf(BALL_R, h), bp.y)
 		if mode == "carry":
 			to = _carried(bp)
@@ -452,22 +480,11 @@ func _spaced() -> Array:
 		for j in range(i + 1, at.size()):
 			var gap: Vector2 = at[j] - at[i]
 			var dist := gap.length()
-			if dist < BODY_GAP:
+			if dist < BODY_GAP and not (director.bodied.has(i) and director.bodied.has(j)):
 				var dir := gap / dist if dist > 0.001 else Vector2.RIGHT.rotated(float(i))
 				var push := dir * (BODY_GAP - dist) * 0.5
 				at[i] -= push
 				at[j] += push
-	# An umpire is a body too (his hips where his clip has them: the bounce runs him two metres
-	# in): no player is drawn through him; the player gives way, the umpire keeps his mark.
-	for u in umpires:
-		var skel: Skeleton3D = u["skel"]
-		var hips := to_local(skel.global_transform * skel.get_bone_global_pose(_pelvis(u)).origin)
-		var c := Vector2(hips.x, hips.z)
-		for i in range(at.size()):
-			var gap: Vector2 = at[i] - c
-			var dist := gap.length()
-			if dist < UMP_BODY_GAP:
-				at[i] = c + (gap / dist if dist > 0.001 else Vector2.RIGHT.rotated(float(i))) * UMP_BODY_GAP
 	return at
 
 
@@ -563,6 +580,22 @@ func _hold_ball(p: Dictionary, place := true) -> void:
 	var across := r - l
 	if across.length() > 0.01:
 		ball.look_at(ball.global_position + across, Vector3.UP)
+
+
+## A new holder's ball travels from where it was into his hands over GATHER_TIME (eased in and
+## out), following his hands as they move; a holder it is already with keeps it where his hands are.
+func _gather(holder: int, was: Vector3, dt: float) -> void:
+	if holder != _gather_who:
+		_gather_who = holder
+		_gather_from = was
+		_gather_t = 0.0 if was.distance_to(ball.global_position) > 0.05 else -1.0
+	if _gather_t < 0.0:
+		return
+	_gather_t += dt
+	var w := smoothstep(0.0, GATHER_TIME, _gather_t)
+	ball.global_position = _gather_from.lerp(ball.global_position, w)
+	if w >= 1.0:
+		_gather_t = -1.0
 
 
 ## The crowd's clock, and each moment the director shows, as he shows it: the crowd reacts to
@@ -2880,32 +2913,38 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	var out := {}
 	for file in [[loops_glb, ["jog", "carry", "idle"]], [GAITS_GLB, Oval3DAnim.GAITS], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]]]:
 		_read_loops(str(file[0]), file[1], key, out)
+	# The moves play once each, never looping.
+	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
+	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
 	_loops[key] = out
 	return out
 
 
-## Copies each clip in names from file's animations into out, looping, its tracks pointed at the
-## skeleton at key by bone name. A missing file or clip is skipped.
-static func _read_loops(file: String, names: Array, key: String, out: Dictionary) -> void:
+## Copies each clip in names from file's animations (a scene's AnimationPlayer, or an AnimationLibrary)
+## into out, looping (unless `loop` is false), its tracks pointed at the skeleton at key by bone name. A
+## missing file or clip is skipped.
+static func _read_loops(file: String, names: Array, key: String, out: Dictionary, loop := true) -> void:
 	if not ResourceLoader.exists(file):
 		return
-	var ps: PackedScene = load(file)
-	if ps:
-		var n := ps.instantiate()
-		var src: AnimationPlayer = n.find_children("*", "AnimationPlayer", true, false)[0]
+	var res = load(file)
+	var n: Node = (res as PackedScene).instantiate() if res is PackedScene else null
+	var lib := res as AnimationLibrary
+	if n != null or lib != null:
+		var src: AnimationPlayer = n.find_children("*", "AnimationPlayer", true, false)[0] if n != null else null
 		for name in names:
-			if not src.has_animation(name):
+			if not (src.has_animation(name) if src != null else lib.has_animation(name)):
 				continue
-			var a: Animation = src.get_animation(name).duplicate(true)
+			var a: Animation = (src.get_animation(name) if src != null else lib.get_animation(name)).duplicate(true)
 			for t in range(a.get_track_count()):
 				var path := a.track_get_path(t)
 				var bone := path.get_concatenated_subnames()
 				if bone == "":
 					bone = str(path.get_name(path.get_name_count() - 1))
 				a.track_set_path(t, NodePath(key + ":" + bone))
-			a.loop_mode = Animation.LOOP_LINEAR
+			a.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 			out[name] = a
-		n.free()
+		if n != null:
+			n.free()
 
 
 ## Each club's guernsey cut to its own photo's outline (tools/kits/guernsey3d: recut5.py, then
@@ -3239,6 +3278,18 @@ const THROW_RATE_MAX := 1.6
 var _ump_tempo := 1.0
 ## How fast the lift clip plays for a ball-up or a throw-in.
 const UMP_LIFT_RATE := 2.0
+## After a throw-up he backs off to clear room for the ruckmen (director 2026-12-04: "umpire shoot
+## quickly jog backwards after he tosses it up, clearing room for the ruckmen to clash"; the 2026
+## Grand Final at 04:11: he starts back about half a second after letting go, facing the ball, and is
+## 3-4 m clear by the tap). Seconds after the ball leaves his hand that he starts back.
+const UMP_BACK_WAIT := 0.5
+## Metres behind his mark, straight away from the ball, that he backs off to.
+const UMP_BACK_DIST := 3.5
+## His pace backing off: the backpedal's top (Oval3DAnim.BACK_TO).
+const UMP_BACK_SPEED := Oval3DAnim.BACK_TO
+## Seconds ahead an umpire sees a player coming and starts to bend his line (director
+## 2026-12-05, "3 s before": closing at 8 m/s he starts curving about 25 m out).
+const UMP_AHEAD := 3.0
 ## On his mark within this many metres; the ball comes to his hands within UMP_TAKE of it.
 const UMP_SET := 0.3
 ## The ball comes to his hands within this many metres of his mark.
@@ -3396,10 +3447,18 @@ func _move_umpires(frame_dt: float) -> void:
 	_ump_cut = false
 	_ump_snapped = first
 	_goal_signals()
+	# The play the umpires keep clear of: every man, and the ball while it is loose.
+	var play := []
+	for t in director.tokens:
+		play.append([t["pos"], t["vel"]])
+	if str(director.ball.get("mode", "")) == "loose":
+		play.append([bp, Vector2.ZERO])
 	for u in umpires:
 		var node: Node3D = u["node"]
 		var ap: AnimationPlayer = u["anim"]
 		var k := int(u["k"])
+		# Still in a clip or a routine (the players' steering reads his velocity).
+		u["vel"] = Vector2.ZERO
 		if u.has("routine"):
 			# A goal umpire's flags after his signal: his own, in real time.
 			Oval3DGoalUmpire.step(self, u, frame_dt)
@@ -3423,6 +3482,24 @@ func _move_umpires(frame_dt: float) -> void:
 		var want: Vector2 = spots[k][1]
 		var face := Vector2.ZERO
 		var job := k == _ump_job and not st.is_empty()
+		# Backing off after his throw-up (UMP_BACK_WAIT): he stays back facing the ball until it
+		# has left the contest, a player holding it (director 2026-12-05, "Hold, then go wide":
+		# not jogging back in toward the rucks), then goes round the pack to his spot; a new
+		# stoppage ends it.
+		var backing := false
+		if u.has("back"):
+			var b: Dictionary = u["back"]
+			var same := not st.is_empty() and (st["at"] as Vector2) == (b["at"] as Vector2)
+			if at.distance_to(b["to"]) < UMP_SET:
+				b["done"] = true
+			if (not st.is_empty() and not same) or (st.is_empty() and b.has("done")
+					and str(director.ball.get("mode", "")) == "held"):
+				u.erase("back")
+			else:
+				backing = true
+				job = false
+				want = at if director.time - float(b["t0"]) < UMP_BACK_WAIT else b["to"]
+				face = b["face"]
 		if job:
 			var m := _stoppage_mark(st)
 			want = m[0]
@@ -3438,10 +3515,32 @@ func _move_umpires(frame_dt: float) -> void:
 				node.rotation.y = atan2(face.x, face.y)
 		var step := want - at
 		var vel := Vector2.ZERO
+		# He runs wide of the play (director 2026-12-05): he sees the players and the loose ball
+		# UMP_AHEAD out and bends his line just enough to pass MatchMotion.UMP_ROOM clear of each
+		# (MatchMotion.clear_course), turning no harder than braking; with no line clear he slows,
+		# then waits ("Keep slowing"). He sets off already on his clear line (director "Looks right"
+		# to umpire_hold_then_wide_v4); clear, he comes back to his spot. Not on the way to his
+		# stoppage mark or a free's spot, nor backing off: the ball is his there.
+		var off: Vector2 = u.get("off", Vector2.ZERO)
+		var free := false
 		if dt > 0.0 and step.length() > 0.05:
-			var move := step.limit_length((UMP_SPRINT if job or paying else UMP_SPEED) * dt)
-			at += move
-			vel = move / dt
+			var go := step.limit_length((UMP_BACK_SPEED if backing else UMP_SPRINT if job or paying else UMP_SPEED) * dt) / dt
+			var aim := go
+			if not (job or paying or backing):
+				free = true
+				aim = MatchMotion.clear_course(at, go, play, MatchMotion.UMP_ROOM, UMP_AHEAD, signf(go.cross(go + off)))
+			if free and not u.get("free", false):
+				# Setting off (from his mark, his back-off or standing): already on his clear line.
+				off = aim - go
+			# Off his straight run no quicker than braking, as the players' steering (MatchMotion.AVOID_MAX).
+			off = off.move_toward(aim - go, MatchMotion.AVOID_MAX * dt)
+			vel = go + off
+			at += vel * dt
+		else:
+			off = Vector2.ZERO
+		u["free"] = free
+		u["off"] = off
+		u["vel"] = vel
 		node.position = Vector3(at.x, 0.0, at.y)
 		var speed := vel.length()
 		var clip := "idle"
@@ -3452,7 +3551,12 @@ func _move_umpires(frame_dt: float) -> void:
 		if job and at.distance_to(want) < 3.0:
 			# Squaring up on his mark: quicker than a turn in play, so he is set in time.
 			turn *= UMP_SQUARE
-		if speed > UMP_RUN_FROM and not on_mark:
+		if backing and speed > 0.05:
+			# Backing off facing the ball: the backpedal, or a walk backwards when slow.
+			node.rotation.y = rotate_toward(node.rotation.y, atan2(face.x, face.y), turn)
+			clip = "backstep" if speed < Oval3DAnim.BACKSTEP_TO else "backpedal"
+			rate = clampf(speed / anim.loop_speed(clip, u), Oval3DAnim.RATE_MIN, Oval3DAnim.RATE_MAX)
+		elif speed > UMP_RUN_FROM and not on_mark:
 			node.rotation.y = rotate_toward(node.rotation.y, atan2(vel.x, vel.y), turn)
 			clip = "jog"
 			rate = clampf(speed / anim.loop_speed("jog", u), Oval3DAnim.RATE_MIN, Oval3DAnim.RATE_MAX)
@@ -3501,12 +3605,24 @@ func _move_umpires(frame_dt: float) -> void:
 			ap.play(clip, 0.2)
 			ap.seek(fmod(float(k) * 1.37, ap.current_animation_length), false)
 		ap.advance(maxf(dt * rate, 1e-4))
+	# Where the umpires are and how they move, for the players' steering (MatchMotion.avoid).
+	var seen := []
+	for u in umpires:
+		var un: Node3D = u["node"]
+		if un.visible:
+			seen.append([Vector2(un.position.x, un.position.z), u.get("vel", Vector2.ZERO)])
+	director.umpires = seen
 	# The ball left the job umpire's hands this frame (a ball-up or throw-in going up): his
 	# arms lift it, at speed.
 	if not held and _ump_ball and _ump_job >= 0 and flying:
 		var u: Dictionary = umpires[_ump_job]
 		if not u.has("clip"):
 			u["clip"] = {"kind": "lift", "t": 0.0, "rate": UMP_LIFT_RATE, "end": UMP_T_LIFT}
+		if not st.is_empty() and str(st["kind"]) == "throwup" and not u.has("back"):
+			# A throw-up away: he will back off from his mark (UMP_BACK_WAIT).
+			var m := _stoppage_mark(st)
+			u["back"] = {"t0": director.time, "at": st["at"], "face": m[1],
+					"to": (m[0] as Vector2) - (m[1] as Vector2) * UMP_BACK_DIST}
 	_umpire_ball_state(held)
 
 

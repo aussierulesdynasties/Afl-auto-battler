@@ -206,7 +206,7 @@ func step(frame_dt: float) -> void:
 	# The runner: on once the goal is signalled, off as the centre bounce comes.
 	if not shot.is_empty() and bool(shot.get("goal", false)) and str(shot.get("phase", "")) in ["emit", "celebrate"]:
 		_runner_on = true
-	elif _runner_on and (st.is_empty() or str(st.get("kind", "")) != "bounce" or float(st.get("in", INF)) < 4.0) \
+	elif _runner_on and (st.is_empty() or not bool(st.get("centre", false)) or float(st.get("in", INF)) < 4.0) \
 			and shot.is_empty():
 		_runner_on = false
 	var runner_on := _runner_on

@@ -207,6 +207,10 @@ const MOMENTS := "res://assets/oval3d/clip_moments.json"
 const MOVE_RATE_MIN := 0.6     # slowest a kick, handball or mark plays while its touch is coming
 ## The fastest it plays.
 const MOVE_RATE_MAX := 1.6     # fastest
+## A kick, handball or mark plays this many times its filmed speed, as the runs round it do
+## (the picture runs MatchDirector.TEMPO times the movement clock, rule 2.49; director
+## 2026-12-04: "Yes, 1.65x like runs"). The rates above are taken at this speed.
+const MOVE_SPEED: float = MatchDirector.TEMPO
 ## The pull (m/s^2) on the ball dropped to the boot.
 const GRAVITY := 9.8           # m/s^2: the dropped ball falls to the boot
 ## The ball's centre above the toe bone (m) at contact.
@@ -240,6 +244,8 @@ const CAUGHT_MAX := 2.0       # s a mark taken ahead of the director's possessio
 
 ## The match's director: the tokens and ball this follows.
 var director: MatchDirector
+## The men's bodies (Oval3D.bodies): how far a shove moved a man this frame.
+var bodies: Oval3DBodies
 ## The figures, one record each (node, skeleton, animation player and the rest).
 var players: Array
 ## One record per tackle drawn: who, victim, pair, start_t, event_t, hit_t (the clock when the
@@ -285,6 +291,7 @@ var _takes := {}               # take name -> {dist: hips apart, foot: planted f
 ## Animation name to its bone rotation tracks, and "hips" its position track.
 var _tracks := {}              # animation name -> {bone: rotation track}, "hips": position track
 ## Per player: the scoop or move he is in, {} for none.
+var _moving: Array = []        # per player: the token's move (MatchMotion) he is playing, {} for none
 var _once: Array = []          # per player: the scoop he is in, {anim, t, t0, touch, end, yaw, at, off}, {} for none
 ## Per player: where his node stood last frame (INF: nowhere yet).
 var _was: Array = []           # per player: where his node stood last frame (INF: nowhere yet)
@@ -328,6 +335,7 @@ func _init(p_director: MatchDirector, p_players: Array) -> void:
 		_mate.append(-1)
 		_rate.append(1.0)
 		_once.append({})
+		_moving.append({})
 		_was.append(Vector2.INF)
 		_pace.append(Vector2.ZERO)
 		_gait_t.append(0.0)
@@ -900,7 +908,7 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			_once[i] = {}
 			_snap(i, p)
 		_was[i] = Vector2.INF
-		_feet[i] = [{}, {}]
+		_free_feet(i)
 		_step_pair(i, p, dt, vel)
 		return
 	var node: Node3D = p["node"]
@@ -943,14 +951,24 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		_gap[i] = spot - pos
 		node.position = Vector3(spot.x, 0.0, spot.y)
 		_was[i] = Vector2.INF
-		_feet[i] = [{}, {}]
+		_free_feet(i)
 		_step_once(i, p, o, dt)
 		return
+	var mv: Dictionary = (director.tokens[i] as Dictionary).get("move", MatchMotion.NO_MOVE)
+	if not mv.is_empty() and gap == Vector2.ZERO and (p["anim"] as AnimationPlayer).has_animation(str(mv["name"])):
+		_step_move(i, p, mv, dt)
+		return
+	if not (_moving[i] as Dictionary).is_empty():
+		# The move is over: the run or the stand eases in from its last pose (BLEND).
+		_moving[i] = {}
+		_snap(i, p)
 	# How fast he is drawn moving: his node's move this frame, smoothed (the run must match
 	# the turf going under him, whatever moved him: his token, the spacing, a run back).
+	# A shove from a man's body (Oval3DBodies) moves him but is not his step: it is left out, so he
+	# neither turns to face it nor walks to it.
 	var here := Vector2(node.position.x, node.position.z)
 	if dt > 0.0 and _was[i] != Vector2.INF:
-		var dv: Vector2 = (here - (_was[i] as Vector2)) / dt
+		var dv: Vector2 = (here - (_was[i] as Vector2) - (bodies.shoved(i) if bodies != null else Vector2.ZERO)) / dt
 		if dv.length() < JUMP:
 			_pace[i] = (_pace[i] as Vector2).lerp(dv, 1.0 - exp(-dt / PACE_FOLLOW))
 	elif dt > 0.0:
@@ -1038,6 +1056,46 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 	_ease(i, p, dt)
 	_plant(i, p, dt, not running)
 	_look_at_ball(i, i == holder, dt)
+	_tell_token(i, p, running and is_loop(ap.current_animation))
+
+
+## What the token's next move reads off the body (MatchMotion._pick_move): the way he faces (a start's
+## angle is measured from it) and, running, the foot on the turf (a stop's LU or RU version).
+func _tell_token(i: int, p: Dictionary, running: bool) -> void:
+	var tok: Dictionary = director.tokens[i]
+	tok["face"] = (p["node"] as Node3D).rotation.y
+	tok["foot"] = _planted(p) if running and not _legs.is_empty() else -1
+
+
+## A start, stop or turn (MatchMotion's move): the clip at the token's clip time, his facing the run it
+## began on turned by the clip's own, his node on the token (which runs the clip's ground path). The pose
+## he was in eases into it over BLEND.
+func _step_move(i: int, p: Dictionary, mv: Dictionary, dt: float) -> void:
+	var ap: AnimationPlayer = p["anim"]
+	var name := str(mv["name"])
+	if not is_same(_moving[i], mv):
+		_snap(i, p)
+		_moving[i] = mv
+		ap.play(name)
+	elif ap.current_animation != name:
+		# The same move carried on in another clip (the ruck who lost the tap: ruck_win into ruck_loss,
+		# the two the same frames up to the switch).
+		ap.play(name)
+	var c := float(mv["c"])
+	var h: Vector2 = mv["h"]
+	var node: Node3D = p["node"]
+	node.rotation.y = wrapf(atan2(h.x, h.y) + MatchMotion.move_at(name, c).z, -PI, PI)
+	ap.seek(minf(c, ap.current_animation_length), true)
+	_ease(i, p, dt)
+	var here := Vector2(node.position.x, node.position.z)
+	if dt > 0.0 and _was[i] != Vector2.INF:
+		_pace[i] = (here - (_was[i] as Vector2)) / dt
+	_was[i] = here
+	# The move's clip carries his feet: no foot locks.
+	_free_feet(i)
+	_still[i] = 0.0
+	_look_at_ball(i, false, dt)
+	(director.tokens[i] as Dictionary)["face"] = node.rotation.y
 
 
 ## A scoop at the ball: the clip at its time, facing where the ball lay when it began.
@@ -1048,7 +1106,7 @@ func _step_once(i: int, p: Dictionary, o: Dictionary, dt: float) -> void:
 		# late touch). He plays it out and keeps the ball until the director hands it to him,
 		# never standing frozen with his hands up nor the ball waiting in the air for him.
 		_arrive(i, o)
-		o["rate"] = 1.0
+		o["rate"] = MOVE_SPEED
 		o["caught"] = _clock
 		o["keep"] = true
 	var t := float(o["t"]) + dt * float(o.get("rate", 1.0))
@@ -1265,7 +1323,7 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 	var g := skel.global_transform
 	var feet: Array = _feet[i]
 	if dt <= 0.0:
-		_feet[i] = [{}, {}]
+		_free_feet(i)
 		return
 	# The one foot allowed to step this frame, standing: the one furthest off its place.
 	var stepper := -1
@@ -1352,6 +1410,13 @@ func foot_floor(i: int, f: int) -> float:
 	var x := w * FAST_STEPS
 	var k := mini(int(x), FAST_STEPS - 1)
 	return lerpf(float(_fast_floor[k][f]), float(_fast_floor[k + 1][f]), x - k)
+
+
+## Lets go of both his foot locks. A new empty pair only when he still holds one: the callers run
+## every frame, and an empty pair is left as it is (no new array and dictionaries each time).
+func _free_feet(i: int) -> void:
+	if not (_feet[i][0] as Dictionary).is_empty() or not (_feet[i][1] as Dictionary).is_empty():
+		_feet[i] = [{}, {}]
 
 
 ## Whether a foot of his is held on the turf now (last frame's plant).
@@ -1535,7 +1600,7 @@ func event(i: int, kind: StringName, at: Vector2, other := -1) -> void:
 				_end_once(i)
 			var clip := _move_clip(i, str(kind))
 			if clip != "":
-				_start_move(i, clip, CATCH_UP_MAX, at, false)
+				_start_move(i, clip, CATCH_UP_MAX / MOVE_SPEED, at, false)
 				_arrive(i, _once[i])
 			return
 	if not o.is_empty():
@@ -1645,7 +1710,7 @@ func _move_due(i: int, holder: int) -> Dictionary:
 	if clip == "":
 		return {}
 	var m: Dictionary = _moments[clip]
-	if float(due["left"]) > float(m["contact"]) - float(m["start"]):
+	if float(due["left"]) * MOVE_SPEED > float(m["contact"]) - float(m["start"]):
 		return {}
 	_start_move(i, clip, float(due["left"]), due.get("aim", Vector2.INF), false, due.get("from", Vector2.INF))
 	return _once[i]
@@ -1660,7 +1725,7 @@ func _start_move(i: int, clip: String, left: float, aim: Vector2, late: bool, fr
 	var m: Dictionary = _moments[clip]
 	var node: Node3D = p["node"]
 	var c := float(m["contact"])
-	var t0 := c if late else clampf(c - left, float(m["start"]), c)
+	var t0 := c if late else clampf(c - left * MOVE_SPEED, float(m["start"]), c)
 	var here := Vector2(node.position.x, node.position.z)
 	var how := "mark" if str(m["kind"]) == "mark" else str(m["kind"])
 	var yaw := node.rotation.y
@@ -1687,7 +1752,7 @@ func _start_move(i: int, clip: String, left: float, aim: Vector2, late: bool, fr
 	var off := Vector2(hips_now.x, hips_now.z) - (spot + Vector2(h0.x, h0.z).rotated(-face))
 	_snap(i, p)
 	_once[i] = {"anim": clip, "t": t0, "t0": t0, "touch": c, "end": float(m["end"]), "yaw": yaw,
-			"at": spot, "off": off if t0 < c else Vector2.ZERO, "how": how, "rate": 1.0,
+			"at": spot, "off": off if t0 < c else Vector2.ZERO, "how": how, "rate": MOVE_SPEED,
 			"arrived": false, "kind": str(m["kind"])}
 	if how != "mark":
 		_once[i]["face"] = face
@@ -1708,7 +1773,13 @@ func _track_move(o: Dictionary, pos: Vector2, vel: Vector2, dt: float) -> void:
 	var aim: Vector2 = o.get("aim", Vector2.INF)
 	if aim != Vector2.INF and left > 0.0 and (aim - meet).length() > 1.0:
 		o["yaw"] = atan2((aim - meet).x, (aim - meet).y) - float(m["aim"])
-	var turn := TURN_PLANTED * dt if dt > 0.0 else PI
+	# He turns to the target through his run-up, reaching it at the contact (director 2026-12-04:
+	# "show me your proposed fix" to "turns toward the teammate during his run-up"). A planted
+	# pivot's 24 rad/s swung his body round the contact spot like a door, up to a metre a frame.
+	var turn := PI
+	if dt > 0.0:
+		var miss := absf(angle_difference(float(o["face"]), float(o["yaw"])))
+		turn = miss * dt / maxf(left, dt) if left > 0.0 else TURN_PLANTED * dt
 	o["face"] = rotate_toward(float(o["face"]), float(o["yaw"]), turn)
 	o["at"] = meet - (m["hips_c"] as Vector2).rotated(-float(o["face"]))
 
@@ -1722,7 +1793,7 @@ func _steer(i: int, o: Dictionary) -> void:
 		# The ball is falling to his boot: the clip keeps the pace the fall was timed at.
 		return
 	var to_go := float(o["touch"]) - float(o["t"])
-	o["rate"] = clampf(to_go / maxf(float(due["left"]), 0.02), MOVE_RATE_MIN, MOVE_RATE_MAX)
+	o["rate"] = clampf(to_go / maxf(float(due["left"]), 0.02), MOVE_RATE_MIN * MOVE_SPEED, MOVE_RATE_MAX * MOVE_SPEED)
 
 
 ## Where the ball is drawn while his kick or handball has it (Oval3D draws it there), INF while
@@ -1770,9 +1841,11 @@ func ball_at(i: int) -> Vector3:
 	var from: Vector3 = o["drop"]
 	var span := float(o["drop_span"])
 	if _clock - float(o["drop_clock"]) >= span:
-		# Fallen to the boot while the clip waits a frame or two short of its contact for the
-		# director's touch (HOLD_SHORT): on the boot, which is all but there.
-		return xf * _limb(p, str(m["limb"]))
+		# Fallen to the boot's contact point while the clip waits a frame or two short of its
+		# contact for the director's touch (HOLD_SHORT): it stays there, in front of him, until the
+		# boot arrives. Put on his foot, it was on the turf 0.6 m behind and leapt back up at the
+		# kick (director 2026-12-04: "Yes, build it"; id32 f687).
+		return to
 	var tau := clampf(_clock - float(o["drop_clock"]), 0.0, span)
 	var u := tau / span
 	var g := float(o["drop_g"])
@@ -1885,7 +1958,7 @@ func _arrive(i: int, o: Dictionary) -> void:
 		# is re-timed to meet it from where the ball is now, never slower than gravity.
 		_carry_drop(o, (players[i]["node"] as Node3D).transform)
 		var now := _drop_now(o)
-		var span := to_go / MOVE_RATE_MAX
+		var span := to_go / (MOVE_RATE_MAX * MOVE_SPEED)
 		var to: Vector3 = (players[i]["node"] as Node3D).transform * ((_moments[str(o["anim"])] as Dictionary)["at"] as Vector3)
 		var g := 2.0 * ((now[0] as Vector3).y + float(now[1]) * span - to.y) / (span * span)
 		var v0 := float(now[1])
@@ -1897,16 +1970,16 @@ func _arrive(i: int, o: Dictionary) -> void:
 		o["drop_span"] = span
 		o["drop_v0"] = v0
 		o["drop_g"] = g
-		o["rate"] = MOVE_RATE_MAX
+		o["rate"] = MOVE_RATE_MAX * MOVE_SPEED
 		_launching = i
 		return
 	if to_go <= 0.0:
-		o["rate"] = 1.0
+		o["rate"] = MOVE_SPEED
 		return
 	if str(o["how"]) == "mark" or to_go > CATCH_UP_MAX:
 		_snap(i, players[i])
 		o["t"] = float(o["touch"]) - (0.0 if str(o["how"]) == "mark" else CATCH_UP_MAX)
-	o["rate"] = MOVE_RATE_MAX
+	o["rate"] = MOVE_RATE_MAX * MOVE_SPEED
 	if str(o["how"]) != "mark":
 		_launching = i
 
