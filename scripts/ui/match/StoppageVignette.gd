@@ -155,6 +155,7 @@ func setup(sim: MatchSim, my_side: int, heading := "", shown := {}) -> void:
 	# Everyone else: the wings, both arcs and the other umpires (the square is the bounce's own).
 	_cast = VignetteExtras.players(sim, my_side, tokens.map(func(t): return str(t["id"])), Vector2.ZERO, wet, true, live_spots) \
 			+ VignetteExtras.umpires(Vector2.ZERO, Vector2.INF)
+	VignetteExtras.bodies(_cast)
 	_place_cast()
 	_t = 0.0
 	_hold = 0.0

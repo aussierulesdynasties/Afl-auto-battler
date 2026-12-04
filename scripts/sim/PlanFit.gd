@@ -35,12 +35,14 @@ const NEEDS := {
 ## Re-measured on the rebuilt attributes with Endurance's ratings of 2026-11-27
 ## (#2240 moved endurance, so OVR, so who makes each side). Re-measured on the
 ## step 6.2 attributes (2026-12-01, #2344): the old anchors put every plan's
-## average fit at 0.60-0.83. Mean and spread (population) of the 18 sides.
+## average fit at 0.60-0.83. Re-measured on the 3-season ratings (2026-12-04,
+## #2521): the old anchors put defensive at 1.22 and contest at 1.19.
+## Mean and spread (population) of the 18 sides.
 const LEAGUE := {
-	"attacking": [55.7, 5.3],
-	"defensive": [64.3, 3.0],
-	"contest": [64.8, 4.4],
-	"controlled": [53.9, 2.0],
+	"attacking": [57.1, 5.1],
+	"defensive": [66.9, 3.2],
+	"contest": [67.8, 4.8],
+	"controlled": [53.7, 2.1],
 }
 ## How far one spread from the league moves a plan's upside, and its limits:
 ## the best-suited list gets about half as much again, the worst about half.

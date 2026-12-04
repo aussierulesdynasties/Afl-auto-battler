@@ -33,7 +33,8 @@ const SUITE_SEED := 1990
 ## lines) moved all three again (Linux from a local run on its branch).
 ## The director's 35 hand-set potentials (2026-12-04, row 224) moved all three again (Windows and Linux from
 ## #2520's CI run 47192650959 and a local run; checked: main's potentials file gives the old values).
-const GOLDEN_LOAD := "32effd6131b4e2d069fd03ba7fa75134"  # moved with Canberra's name and colours (the Owls), the real 2026 draft, the rating rebuild, the Endurance blend, the ratings lock, step 6.2, then the director's 4 Dec potentials
+## The 3-season ratings, raise only (director 2026-12-04) moved all three again.
+const GOLDEN_LOAD := "248e53d1e42249bb85d5dd4dfd3e7b4c"  # moved with Canberra's name and colours (the Owls), the real 2026 draft, the rating rebuild, the Endurance blend, the ratings lock, step 6.2, then the director's 4 Dec potentials, then the 3-season ratings, then McCluggage set to 84
 ## It moved again with row 199 (2026-11-15): the off-season before the
 ## opening draft closes with the rivals signing free agents, so the lists differ;
 ## the level ladder going A-Z by club (#1633) then changed the order the clubs
@@ -45,7 +46,7 @@ const GOLDEN_LOAD := "32effd6131b4e2d069fd03ba7fa75134"  # moved with Canberra's
 ## who the rivals sign before the opening draft. The real 2026 draft order
 ## (2026-11-27: each club opens with the picks it really held, traded and
 ## compensation picks included) changes who each club takes.
-const GOLDEN_REAL := "eac413092e22bb9db7a9c858af372e9b"
+const GOLDEN_REAL := "9460f954890285553dc3d33b8388de7f"
 ## A played match's floating point differs between Windows and Linux builds of
 ## Godot, so the season has one fingerprint per platform; each was taken on
 ## main before the change (Linux: run_on_github run 43024085570). Removing
@@ -97,7 +98,7 @@ const TEAM_BOOKKEEPING_PREFIXES := ["d50_end_"]
 ## Trade E "Rule, 60%" (#2472: trade value grows by the development rule to 28, Director Bible item 36)
 ## redrew the Windows print: 6e27e692 from a local run of Godot 4.7.2 on main + #2495 (2026-12-03, same
 ## value twice; also what main gives without #2495).
-const GOLDEN_SEASON := {"Windows": "1fd2907299f6bdd74716ae2be9212a91", "Linux": "2618c252c583e4624a31098c08edd0f7"}
+const GOLDEN_SEASON := {"Windows": "5105158e143d68a61e7b9167818926bc", "Linux": "8a2c1a6d4a9bbcec5a6656f00980da2e"}
 
 ## A small league standing in for a legacy set until the 1990 files ship:
 ## 42 real players re-dated to a 1989 data season, a 1990 first season, and

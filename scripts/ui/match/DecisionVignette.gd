@@ -224,6 +224,7 @@ func setup_decision(sim: MatchSim, my_side: int, moment: Dictionary, shown := {}
 	# Everyone else on the ground, where that part of it puts them, and the umpires.
 	_cast = VignetteExtras.players(sim, my_side, tokens.map(func(t): return str(t["id"])), focus, wet, false, live_spots) \
 			+ VignetteExtras.umpires(focus, near_umpire)
+	VignetteExtras.bodies(_cast)
 	_place_cast()
 	_t = 0.0
 	_hold = 0.0

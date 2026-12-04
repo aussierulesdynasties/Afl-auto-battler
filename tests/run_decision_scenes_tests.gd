@@ -831,13 +831,27 @@ func _test_cast_and_idle() -> void:
 	var again: Array = X.players(sim, me, [], Vector2(10.0, 30.0), false)
 	_check(all.size() == ids.size() and all.size() >= 30 and str(all) == str(again) and sim.rng.state == rng_was,
 			"both sides in full have a place on the ground, the same each time, the match untouched (%d men)" % all.size())
+	# Bodies (director, 2026-12-04: "add physics their bodies so they cant possibly go
+	# through each other"): no two men closer than one body's width.
 	var inside := true
-	var spread := {}
-	for e in all:
-		var at: Vector2 = e["oval"]
+	var closest := INF
+	for i in range(all.size()):
+		var at: Vector2 = all[i]["oval"]
 		inside = inside and pow(at.x / 68.0, 2.0) + pow(at.y / 80.0, 2.0) <= 1.0
-		spread[Vector2i(at / 2.0)] = true
-	_check(inside and spread.size() >= all.size() - 4, "every man stands inside the boundary, in a spot of his own")
+		for j in range(i + 1, all.size()):
+			closest = minf(closest, at.distance_to(all[j]["oval"]))
+	_check(inside and closest >= X.BODY - 0.01,
+			"every man stands inside the boundary, no two closer than a body (%.2f m)" % closest)
+	# Two men put on the very same spot, and a pair overlapping, are pushed apart till they
+	# just touch; a man clear of everyone stays put.
+	var pushed: Array = X.bodies([{"id": "a", "oval": Vector2(5.0, 5.0)}, {"id": "b", "oval": Vector2(5.0, 5.0)},
+			{"id": "c", "oval": Vector2(5.2, 5.0)}, {"id": "d", "oval": Vector2(-20.0, 10.0)}])
+	var gap := INF
+	for i in range(3):
+		for j in range(i + 1, 3):
+			gap = minf(gap, (pushed[i]["oval"] as Vector2).distance_to(pushed[j]["oval"]))
+	_check(gap >= X.BODY - 0.01 and pushed[3]["oval"] == Vector2(-20.0, 10.0),
+			"bodies: three men on one spot end a body apart (%.2f m), a man clear of them never moves" % gap)
 	var officials: Array = X.umpires(Vector2(10.0, 30.0))
 	var count := {}
 	for e in officials:
