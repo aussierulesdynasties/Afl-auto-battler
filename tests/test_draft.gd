@@ -863,8 +863,11 @@ func _test_asset_valuation() -> void:
 			and is_equal_approx(real._eval_certainty(at_rank[1]), Draft.AI_EVAL_TOP_SHARE)
 			and is_equal_approx(real._eval_certainty(at_rank[Draft.AI_EVAL_FULL_RANK + 5]), 1.0),
 			"Scouting disagreement shrinks for the consensus best, in full further down")
-	_check(is_zero_approx(real._vorp_weight()) and is_zero_approx(real._vorp_weight("", "RUCK")),
-			"At the first pick scarcity counts for nothing, rucks included")
+	# Rucks in the League redraft count half from the first pick (director,
+	# 2026-12-04: "Build both fixes"; the best ruck under 30 went at pick 40).
+	_check(is_zero_approx(real._vorp_weight())
+			and is_equal_approx(real._vorp_weight("", "RUCK"), Draft.AI_VORP_WEIGHT * Draft.AI_VORP_RUCK_FLOOR),
+			"At the first pick scarcity counts for nothing, and a ruck's for half")
 	# One ruck plays at a time: a ruck's edge counts in full from round two.
 	real.pick_index = real.clubs.size() * Draft.AI_VORP_FULL_ROUNDS_RUCK
 	_check(is_equal_approx(real._vorp_weight("", "RUCK"), Draft.AI_VORP_WEIGHT)

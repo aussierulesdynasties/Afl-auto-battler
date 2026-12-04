@@ -1459,6 +1459,11 @@ const AI_VORP_FULL_ROUNDS := 2
 ## at the first pick): the best ruck under 30 goes by pick 36 (director,
 ## 2026-10-07), which the ratings against each position (row 200) put at risk.
 const AI_VORP_FULL_ROUNDS_RUCK := 1
+## In the League redraft a ruck's edge over the next one counts at least this
+## much from the first pick: with many good rucks that edge is small, and the
+## best ruck under 30 (Xerri, 87) went at pick 40 (director, 2026-12-04:
+## "Build both fixes"). Counting it in full put 5 to 7 rucks in round one.
+const AI_VORP_RUCK_FLOOR := 0.5
 
 
 ## The weight on the edge over replacement at the pick on the clock: nothing at the first pick, rising to full over AI_VORP_FULL_ROUNDS rounds (rucks in the League Draft over AI_VORP_FULL_ROUNDS_RUCK). Full with no clubs.
@@ -1467,6 +1472,8 @@ func _vorp_weight(_code := "", role := "") -> float:
 		return AI_VORP_WEIGHT
 	var rounds := AI_VORP_FULL_ROUNDS_RUCK if role == "RUCK" and not intake_mode else AI_VORP_FULL_ROUNDS
 	var ramp := float(pick_index) / float(clubs.size() * rounds)
+	if role == "RUCK" and not intake_mode:
+		ramp = maxf(ramp, AI_VORP_RUCK_FLOOR)
 	return AI_VORP_WEIGHT * clampf(ramp, 0.0, 1.0)
 
 
@@ -1898,9 +1905,10 @@ const INTAKE_RUCK_PROJECT_GAP := 12
 
 
 ## A first-choice ruck (League Draft): rated this or better and young enough
-## to be one for the seasons ahead. 73 on the rebuilt scale picks the same ten
-## or so young rucks the old scale's 65 did (2026 rucks under 33, ranked).
-const RUCK_FIRST_CHOICE := 73
+## to be one for the seasons ahead. 76 picks the top 13 or so young rucks
+## (2026 rucks under 33, ranked): the 3-season ratings put 18 at 73, one for
+## every club (director, 2026-12-04: "Build both fixes").
+const RUCK_FIRST_CHOICE := 76
 ## The share of need left for a first-choice-standard ruck when the club already has its first-choice ruck.
 const SECOND_STAR_RUCK := 0.6
 
