@@ -83,7 +83,9 @@ role work from it.
   playtest also passes. Never declare it done.
 - **Know real footy first (director, 2026-12-04).** Before any match engine, 3D match view, replay camera or
   commentary work, read [docs/research/REAL_AFL_GF2026_Q4_STUDY.md](docs/research/REAL_AFL_GF2026_Q4_STUDY.md):
-  one real quarter of AFL, beat by beat, and the things sessions get wrong about it.
+  one real quarter of AFL, beat by beat, and the things sessions get wrong about it. Then
+  [docs/research/REAL_AFL_GF2021_HIGHLIGHTS_STUDY.md](docs/research/REAL_AFL_GF2021_HIGHLIGHTS_STUDY.md): a
+  whole game's highlights (how goals are kicked; never take pace from it).
 
 ## Project philosophy (permanent)
 
