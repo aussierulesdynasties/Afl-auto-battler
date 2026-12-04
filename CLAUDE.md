@@ -81,6 +81,9 @@ role work from it.
 - **Balance is the director's to call.** An agent may report that the numbers
   are close to real AFL. Balance is settled only when the director's own
   playtest also passes. Never declare it done.
+- **Know real footy first (director, 2026-12-04).** Before any match engine, 3D match view, replay camera or
+  commentary work, read [docs/research/REAL_AFL_GF2026_Q4_STUDY.md](docs/research/REAL_AFL_GF2026_Q4_STUDY.md):
+  one real quarter of AFL, beat by beat, and the things sessions get wrong about it.
 
 ## Project philosophy (permanent)
 
