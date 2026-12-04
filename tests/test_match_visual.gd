@@ -4411,7 +4411,10 @@ func _test_slow_gaits(res: Dictionary) -> void:
 	var loaded := 0
 	for g in Oval3DAnim.GAITS:
 		var a: Animation = ap0.get_animation(g) if ap0.has_animation(g) else null
-		if a != null and a.loop_mode == Animation.LOOP_LINEAR and anim.loop_speed(g) > 0.2 and anim.loop_speed(g) < 2.0:
+		# Read off its feet: not JOG_SPEED, the pace given a loop with no foot to read, and no faster
+		# than the quickest any slow gait is used for (the side-run's top; the backpedal, Jog_B since
+		# #2337, covers 2.6 m/s, its own top).
+		if a != null and a.loop_mode == Animation.LOOP_LINEAR and anim.loop_speed(g) > 0.2 and anim.loop_speed(g) <= Oval3DAnim.SIDE_TO:
 			loaded += 1
 	_check(loaded == Oval3DAnim.GAITS.size(), "Every slow gait is loaded as a loop, its pace read off its feet (%d of %d)"
 			% [loaded, Oval3DAnim.GAITS.size()])
@@ -4500,7 +4503,15 @@ func _test_sprint_blend(res: Dictionary) -> void:
 	var last := {}
 	var eased := 0      # frames a man has just come out of a full sprint (easing into another clip)
 	var eased_ok := 0   # of those, with the planted-foot test still at the sprint's feet
-	for k in range(1800):
+	# The sprint's and the run's lowest left foot. Since the run became the motion-capture Jog_F
+	# (#2337) the two are millimetres apart, so "at the sprint's height" is the nearer of the two.
+	var sprint_lo := float((anim._fast_floor[Oval3DAnim.FAST_STEPS] as Array)[0])
+	var run_lo := float(anim._floor[0])
+	# The first 30 s are measured whole; after that it plays on (to 150 s) only until a few men
+	# have eased out of a full sprint (seed 42 has none in its first 30 s since #2337).
+	for k in range(9000):
+		if k >= 1800 and eased >= 5:
+			break
 		d.advance(dt)
 		oval.sync(dt)
 		for j in range(oval.players.size()):
@@ -4510,7 +4521,10 @@ func _test_sprint_blend(res: Dictionary) -> void:
 			if not bl.is_empty() and float(bl.get("fast", 0.0)) > 0.9 and float(bl["t"]) < Oval3DAnim.BLEND * 0.25:
 				# Just out of a sprint: the planted-foot test still has the sprint's lower feet.
 				eased += 1
-				eased_ok += 1 if anim.foot_floor(j, 0) < float(anim._floor[0]) - 0.02 else 0
+				var ff := anim.foot_floor(j, 0)
+				eased_ok += 1 if absf(ff - sprint_lo) < absf(ff - run_lo) else 0
+			if k >= 1800:
+				continue
 			if cur != "jog" or not bl.is_empty() or float(anim._fast[j]) < 0.5:
 				last.erase(j)
 				continue
