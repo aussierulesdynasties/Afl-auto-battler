@@ -241,7 +241,9 @@ the ground, about 10 within 10 m). They get up within 1-2 s.
 - In space after a pick-up: 2-4 s of running, then a kick.
 
 **Pressure on the kick:**
-- Usually the kick still goes away, but hurried, long and to no-one.
+- Usually the kick still goes away, but hurried, long and to no-one. Director, 5 Dec 2026: pressure "might not
+  often 'stop' a kick, but it does greatly impact the kicks efficacy". Pressure is measured by what it does to
+  the kick, not only by whether the kick happened.
 - Chasers were 1-3 m behind runners and rarely caught them (02:51, 12:21 at 5-8 m, 21:06, 23:09, 30:02).
 - Kicks were taken while tackled (05:19, 09:52, 26:38).
 - The pressure that actually turned the ball over came from within a metre:
@@ -310,8 +312,8 @@ were logged. About 8-10 were held, about one in four. Spills were the rule at:
   - McVeigh's dive on Lohmann's 50 m set shot (05:46.5);
   - Gardiner coming off his man to block Amos's kick with both arms (14:03.5).
 - Both were celebrated like goals and replayed from two angles.
-- Many smother dives missed by centimetres (03:46, 10:33, 18:55, 29:17, 30:03, 30:51). They hurried the kick but
-  did not stop it.
+- Many smother dives missed by centimetres (03:46, 10:33, 18:55, 29:17, 30:03, 30:51). They hurried the kick, and
+  so hurt it, but did not stop it.
 - Stat graphic: SMOTHERS 9-8, shown at both 06:46 and 14:15 (see conflicts).
 
 **Spoils:**
@@ -534,8 +536,9 @@ GAMES 81, GOALS 15).
    stops for scores (at the goal umpire's signal), out of bounds, ball-ups and reviews.
 6. **A goal is followed by about 55 s of nothing.** Seven goals took about 6.5 minutes of a 31-minute broadcast.
    A replay view that jumps straight from goal to bounce will feel wrong.
-7. **Kicks under pressure still get away.** Chasers are usually 1-3 m behind and do not catch the runner. Pressure
-   hurries the kick (long, to no-one) rather than stopping it. Only contact within a metre (smother, bump) turns it over.
+7. **Kicks under pressure still get away, but badly.** Chasers are usually 1-3 m behind and do not catch the
+   runner. Pressure rarely stops the kick but greatly hurts it (director, 5 Dec 2026): hurried, long, to no-one,
+   snaps missing (0 from 4 here). Only contact within a metre (smother, bump) stops it outright.
 8. **Clearance dominance does not mean winning.** Fremantle won clearances 42-26 and spent 78 minutes in front,
    and still lost. Brisbane had 68% of the quarter's time in the forward half.
 9. **Goals come from chaos as often as from marks.** In this quarter 4 of 7 goals came from ground balls, crumbs,
