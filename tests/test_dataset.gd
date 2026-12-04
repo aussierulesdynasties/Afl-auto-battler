@@ -97,7 +97,9 @@ const TEAM_BOOKKEEPING_PREFIXES := ["d50_end_"]
 ## Trade E "Rule, 60%" (#2472: trade value grows by the development rule to 28, Director Bible item 36)
 ## redrew the Windows print: 6e27e692 from a local run of Godot 4.7.2 on main + #2495 (2026-12-03, same
 ## value twice; also what main gives without #2495).
-const GOLDEN_SEASON := {"Windows": "1fd2907299f6bdd74716ae2be9212a91", "Linux": "2618c252c583e4624a31098c08edd0f7"}
+## Protected set kicks and play-on (#2525) redrew both: Windows e28ad631 from a local run of Godot 4.7.2
+## (same value twice; main gives 1fd29072 on the same machine), Linux from its merge-queue run 47353881680.
+const GOLDEN_SEASON := {"Windows": "e28ad631d1c9dda2f52f265a95d4b5cb", "Linux": "e6a198819444a7dccc812dcdd8d7b980"}
 
 ## A small league standing in for a legacy set until the 1990 files ship:
 ## 42 real players re-dated to a 1989 data season, a 1990 first season, and
