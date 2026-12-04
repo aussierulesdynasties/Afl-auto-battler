@@ -293,6 +293,9 @@ var discipline_rng := RandomNumberGenerator.new()
 var mro_rng := RandomNumberGenerator.new()
 ## The dice for whether a kick-in taker plays on.
 var restart_rng := RandomNumberGenerator.new()
+## The dice for whether a man who has marked or been paid a free plays on
+## (_plays_on): its own stream, so every other roll draws as before.
+var play_on_rng := RandomNumberGenerator.new()
 ## The dice for high-contact frees in a tackle.
 var free_rng := RandomNumberGenerator.new()
 ## How a broken tackle was broken (_break_kind): its own dice, so the play
@@ -759,6 +762,7 @@ func _init(home: Squad, away: Squad, seed: int = 0) -> void:
 	discipline_rng.seed = seed * 41 + 43
 	mro_rng.seed = seed * 47 + 53
 	restart_rng.seed = seed * 59 + 61
+	play_on_rng.seed = seed * 263 + 269
 	free_rng.seed = seed * 67 + 71
 	break_rng.seed = seed * 101 + 103
 	_speccy_quota = speccy_quota(seed)
@@ -2996,8 +3000,11 @@ const PRESS_BROKEN_EXPOSED := 1.25
 const PRESS_RUSH_RATIO := 3.3
 ## The share of a pressure chance that is a tackle; the rest of it is a
 ## rushed disposal instead (pressure acts unchanged). Calibrated to AFL
-## tackle counts (2026-10-06: tackles ran about 6% above).
-const PRESS_TACKLE_SHARE := 0.97
+## tackle counts (2026-10-06: tackles ran about 6% above). 0.97 -> 1.27 when a
+## man taking his kick after a mark or free stopped being tackled (director,
+## 2026-12-04, "Yes, back to 57": every real tackle is in open play; 918 paired
+## matches had 45.7 a team at 0.97 against the real 57.3; 1.10 gave 50.9, 1.20 54.7).
+const PRESS_TACKLE_SHARE := 1.27
 ## A rusher forces turnovers at this rate (match flow), because a share of them
 ## lock up into ball-ups and a tackle can spill the ball.
 const PRESS_TURNOVER_FLOW := 0.175
@@ -3104,7 +3111,8 @@ static func _tv(key: String, value: float) -> float:
 const PRESS_RUSH_GAIN := 0.96
 ## Rushed behinds (director, 2026-11-26, P2-1: "Add at the 2026 rate"): a
 ## defender closed down within RUSH_DEPTH metres of his own goal line rushes it
-## through this often, unless he marked it or was paid a free (_holds_mark). Only when he is backed
+## through this often, unless he is taking his kick after a mark or free (set_kick in
+## _play_one_chain: nobody may close him down then; once he plays on he can). Only when he is backed
 ## up on the line (director, 2026-11-27: "players only revert to rushing the
 ## behind if they have no other choice"; asked how close, he chose "Within 5 m"
 ## and, told that gives fewer than the real 2.12 a team a game, "Fewer is fine").
@@ -3118,9 +3126,10 @@ const RUSH_THROUGH := 1.0
 
 ## `side`'s man, closed down near his own goal, rushes it through: a behind to
 ## the other side that no one of theirs kicked, and `side` kicks in.
-## A man who has marked it, or been paid a free, takes his kick: the protected
-## area keeps the opposition off him, so he is never the one who rushes it
-## through. His events since he got the ball say whether one was a mark or a free.
+## Whether `carrier` got the ball by a mark or a free: the protected area keeps
+## the opposition off him while he takes his kick (no tackle, no rushing him, no
+## smother) unless he plays on. His events since he got the ball say whether one
+## was a mark or a free.
 func _holds_mark(carrier: Dictionary) -> bool:
 	var pid := str(carrier.get("id", ""))
 	var k := events.size() - 1
@@ -3778,6 +3787,31 @@ func pick_carrier(side: int, fp: float, among: Array = []):
 	return who
 
 
+## The chance a man who has marked it or been paid a free plays on (_plays_on),
+## at the league's average Speed under a plan with no figure of its own in
+## PLAY_ON_PLAN. Champion Data's "mark play on %" was 25.6% in 2019 and in 2021
+## (via AFL.com.au, "Faster games and more goals", M. Whiting); no figure is
+## published for frees, so they play on as often (director, 2026-12-04: "roughly
+## 25% sounds ok", frees "Same 25.6% as marks").
+const PLAY_ON := 0.256
+## The play-on chance under a game plan (director, 2026-12-04, "B: wider split":
+## "this should tie directly into the teams gameplan"). Plans not here use PLAY_ON.
+const PLAY_ON_PLAN := {"attacking": 0.35, "controlled": 0.15}
+## The play-on chance while the side is under the Slow it down call (director, 2026-12-04).
+const PLAY_ON_HOLD := 0.10
+## The league's average Speed (data/attributes_2026.csv, 724 players: 62.3). Quicker
+## men play on more: the chance is scaled by his Speed over this (director,
+## 2026-12-04, "Yes, by Speed / 62"): Speed 81 plays on 1.31 times as often.
+const PLAY_ON_SPEED := 62.0
+## Once he plays on, the pressure on him is the open-play pressure there scaled by
+## the Speed of the man on him over his own, kept between these (director,
+## 2026-12-04: quicker than the man near him, open grass and less pressure; slower,
+## he has backed himself past a quicker man and is likelier caught).
+const PLAY_ON_PRESS_MIN := 0.5
+## The most the pressure on a man who played on can be scaled (see PLAY_ON_PRESS_MIN).
+const PLAY_ON_PRESS_MAX := 2.0
+
+
 ## The primary kick-in player: a defender who can use and carry the ball.
 ## Deterministic within the match so a club has a recognisable rebounder
 ## instead of a random player materialising in the goal square after each behind.
@@ -3805,6 +3839,24 @@ func _kick_in_play_on(taker) -> bool:
 	# He takes off from the square: a line-breaking run (Speed).
 	var chance := clampf(0.226 + _a(taker, "speed") / 180.0, 0.42, 0.82)
 	return restart_rng.randf() < chance
+
+
+## Whether `side`'s `taker`, who has marked it or been paid a free, plays on
+## instead of going back to take his kick (see the comment above PLAY_ON).
+func _plays_on(side: int, taker: Dictionary) -> bool:
+	return play_on_rng.randf() < play_on_chance(side, taker)
+
+
+## The chance `side`'s `taker` plays on after a mark or a free: his side's game
+## plan's chance (the Slow it down call's while it holds), times his Speed over
+## the league's average.
+func play_on_chance(side: int, taker: Dictionary) -> float:
+	var base := _tv("PLAY_ON", PLAY_ON)
+	if _burst(side, "hold"):
+		base = _tv("PLAY_ON_HOLD", PLAY_ON_HOLD)
+	elif PLAY_ON_PLAN.has(_plan(side)):
+		base = float(PLAY_ON_PLAN[_plan(side)])
+	return clampf(base * _skill(taker, "speed") / PLAY_ON_SPEED, 0.0, 1.0)
 
 
 ## A general-play marking contest's mark chance. The bounds sit well clear of
@@ -4416,6 +4468,20 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 				kev["kick_in"] = true
 				kev["play_on"] = kick_in_play_on
 				kev["kick_in_style"] = "play_on" if kick_in_play_on else "safe"
+		# The laws of the game (director, 2026-12-04: "thats literally the laws of the
+		# game"): a man who has marked it or been paid a free takes his kick, and nobody
+		# may tackle him, rush him or smother it, until he plays on. Once he plays on he
+		# is in open play again, pressured as anyone is. The play-on dice are their own.
+		var set_kick := false
+		var played_on := false
+		if not is_kick_in and (marked or _holds_mark(carrier)):
+			played_on = _plays_on(side, carrier)
+			set_kick = not played_on
+			if disposal_event >= 0:
+				(events[disposal_event] as Dictionary)["play_on"] = played_on
+			if played_on:
+				_t(side, "play_ons")
+				_p(carrier, "play_ons")
 
 		# Pressure comes from whoever is near the ball: their forwards when we
 		# are coming out of defence, their midfield through the middle, their
@@ -4469,6 +4535,13 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 			_credit(side, "traits", pressure * (1.0 - space) * TURNOVER_VALUE)
 			pressure *= space
 
+		# He played on: the man on him is the one who presses him, and the pressure
+		# goes by his Speed against that man's (see the comment above PLAY_ON_PRESS_MIN).
+		var on_him = null
+		if played_on:
+			on_him = _pick_presser(opp, zone, chain_origin == "centre" and touches == 1)
+			pressure *= clampf(_skill(on_him, "speed") / maxf(1.0, _skill(carrier, "speed")),
+					PLAY_ON_PRESS_MIN, PLAY_ON_PRESS_MAX)
 		# One roll, three outcomes: a tackle, a pressured (rushed) disposal,
 		# or no pressure at all. Both of the first two are pressure acts.
 		var press_roll := rng.randf()
@@ -4476,7 +4549,7 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 		var tackled := false
 		# Inside his own 50 the tackle can carry its own discount (D50_TACKLE):
 		# the rushed band keeps its width, so only tackles move.
-		var tackle_cut: float = pressure * PRESS_TACKLE_SHARE * _wx("tackle_share")
+		var tackle_cut: float = pressure * _tv("PRESS_TACKLE_SHARE", PRESS_TACKLE_SHARE) * _wx("tackle_share")
 		var rush_cut: float = pressure * (1.0 + _tv("PRESS_RUSH_RATIO", PRESS_RUSH_RATIO))
 		if in_d50:
 			var t_mult: float = (_tv("D50_TACKLE", D50_TACKLE)
@@ -4485,8 +4558,12 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 				var widened := tackle_cut * t_mult
 				rush_cut += widened - tackle_cut
 				tackle_cut = widened
+		if set_kick:
+			# Taking his kick: the roll is still drawn, so the dice after it are as before.
+			tackle_cut = 0.0
+			rush_cut = 0.0
 		if press_roll < tackle_cut:
-			var tackler = _pick_presser(opp, zone, chain_origin == "centre" and touches == 1)
+			var tackler = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1)
 			_maybe_report(opp, tackler, carrier)
 			_t(opp, "tackles")
 			_p(tackler, "tackles")
@@ -4556,7 +4633,7 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 			# less ground, and sometimes goes straight to the opposition -
 			# likelier against a strong presser, less likely from a clean
 			# user of the ball.
-			var presser = _pick_presser(opp, zone, chain_origin == "centre" and touches == 1)
+			var presser = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1)
 			_t(opp, "pressure_acts")
 			_p(presser, "pressure_acts")
 			_press_where(opp, atk_fp, in_d50, false)
@@ -4565,7 +4642,7 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 				# Near his own goal he rushes it through (director,
 				# 2026-11-26, P2-1): a behind to them, and we kick in.
 				if (not is_kick_in and atk_fp <= -(gline - _tv("RUSH_DEPTH", RUSH_DEPTH))
-						and not _holds_mark(carrier) and rush_rng.randf() < _tv("RUSH_THROUGH", RUSH_THROUGH)):
+						and rush_rng.randf() < _tv("RUSH_THROUGH", RUSH_THROUGH)):
 					# He runs it over the line, so the kick or handball written
 					# above never happened (director, 2026-11-26, "hed simply run
 					# over the line"): it goes from the log and from the counts.
@@ -4612,8 +4689,8 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 		# A smother is a real blocked kick, not a decorative stat. It leaves
 		# the ball live at the contest, so the next chain is won as a loose
 		# ball rather than automatically handed to either side.
-		if disposal_kind == "kick" and not marked:
-			var smotherer = _pick_presser(opp, zone, chain_origin == "centre" and touches == 1)
+		if disposal_kind == "kick" and not marked and not set_kick:
+			var smotherer = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1)
 			var smother_p := SMOTHER_BASE * (0.474 + 0.90 * _a(smotherer, "pressure") / 100.0)
 			smother_p *= 1.35 if rushed else 0.85
 			if smother_rng.randf() < minf(SMOTHER_CAP, smother_p):

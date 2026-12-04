@@ -28,6 +28,8 @@ func run() -> void:
 	_t("_test_player_rating")
 	_t("_test_creating")
 	_t("_test_live_path")
+	_t("_test_set_kick_protected")
+	_t("_test_play_on_chance")
 	print(Ran.line("Pressure", self))
 
 
@@ -279,3 +281,63 @@ func _test_live_path() -> void:
 				fwd_tackles += float((res["players"].get(str(r["id"]), {}) as Dictionary).get("tackles", 0.0))
 	_check(float(res["team"][0].get("pressure_acts", 0.0)) > float(res["team"][0].get("tackles", 0.0))
 			and fwd_tackles > 0.0, "A watched match credits pressure acts and forward tackles the same way")
+
+
+## The laws (director, 2026-12-04): a man who has marked it or been paid a free
+## takes his kick untouched (no tackle, no rushed turnover, no smother) unless he
+## plays on; once he plays on he can be. Read off the log: each tackle, forced
+## turnover or smother against the run of events of the man it was on.
+func _test_set_kick_protected() -> void:
+	var on_set := 0
+	var on_played := 0
+	var yes := 0
+	var no := 0
+	for i in range(MATCHES):
+		var res := _sim(300 + i).run()
+		var run := []
+		for ev in res["events"]:
+			var k := str(ev.get("kind", ""))
+			if k in ["sub", "moment", "injury"]:
+				continue
+			if k in ["tackle", "pressure", "smother"] and not run.is_empty():
+				var got_set := false
+				for r in run:
+					got_set = got_set or (str(r.get("kind", "")) in ["mark", "free", "fifty"]
+							and int(r.get("side", -1)) != int(ev.get("side", -1)))
+				if got_set:
+					if bool((run[run.size() - 1] as Dictionary).get("play_on", false)):
+						on_played += 1
+					else:
+						on_set += 1
+			if ev.has("play_on") and not bool(ev.get("kick_in", false)):
+				if bool(ev["play_on"]):
+					yes += 1
+				else:
+					no += 1
+			var pid := str(ev.get("player_id", ""))
+			if run.is_empty() or str((run[run.size() - 1] as Dictionary).get("player_id", "")) != pid:
+				run = []
+			run.append(ev)
+	_check(on_set == 0, "Nobody tackles, rushes or smothers a man taking his kick after a mark or free (%d did)" % on_set)
+	_check(on_played > 0, "A man who plays on can be tackled or pressured (%d were)" % on_played)
+	var share := float(yes) / maxf(1.0, float(yes + no))
+	_check(yes + no > 300 and share > 0.18 and share < 0.34,
+			"About 1 in 4 marks and frees are played on (%d of %d)" % [yes, yes + no])
+
+
+## The play-on chance: 25.6% under Balanced at the league's average Speed (62),
+## the plan's own figure under Attack Corridor (35%) and Controlled Tempo (15%),
+## 10% under Slow it down, all scaled by his Speed over 62.
+func _test_play_on_chance() -> void:
+	var sim := _sim(300)
+	var p: Dictionary = (sim.squads[0] as Squad).ground[0]
+	var sp := sim._skill(p, "speed")
+	var at := func(): return sim.play_on_chance(0, p)
+	(sim.tactics[0] as Dictionary)["gameplan"] = "balanced"
+	_check(is_equal_approx(at.call(), clampf(0.256 * sp / 62.0, 0.0, 1.0)), "Balanced: 25.6% x Speed / 62")
+	(sim.tactics[0] as Dictionary)["gameplan"] = "attacking"
+	_check(is_equal_approx(at.call(), clampf(0.35 * sp / 62.0, 0.0, 1.0)), "Attack Corridor: 35% x Speed / 62")
+	(sim.tactics[0] as Dictionary)["gameplan"] = "controlled"
+	_check(is_equal_approx(at.call(), clampf(0.15 * sp / 62.0, 0.0, 1.0)), "Controlled Tempo: 15% x Speed / 62")
+	(sim.bursts[0] as Dictionary)["hold"] = 5
+	_check(is_equal_approx(at.call(), clampf(0.10 * sp / 62.0, 0.0, 1.0)), "Slow it down: 10% x Speed / 62")
