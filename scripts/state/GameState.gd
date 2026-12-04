@@ -1658,7 +1658,12 @@ func _restore_career(state: Dictionary) -> bool:
 		HonourBoard.backfill(self, func(id: String) -> Dictionary: return _any_player(id))
 	# A save from before the Council fills its office seats in (Council.ensure).
 	Council.ensure(self)
-	Ambitions.ensure(self)
+	# Loading never deals new ambitions: a mid-season draftee gets his first
+	# next season, as in a career played straight through (director
+	# 2026-12-05, "Don't deal on load"). Only a save from before ambitions
+	# existed gets them dealt here.
+	if not Ambitions.any_dealt(self):
+		Ambitions.ensure(self)
 	return true
 
 

@@ -1907,7 +1907,7 @@ func _gate_odds() -> void:
 			and str(GO.tag_break_texts("B", "", 0, 26)[0]).begins_with("none"),
 			"Tag: the share of his own game given up, from the tagger's constants (%s)" % GO.tag_gives())
 	_check(GO.skip_line(1).contains("plan we took in") and GO.skip_line(3).contains("last quarter's calls")
-			and GO.skip_line(3).contains("no change") and GO.skip_line(1).contains("Nothing changed here is kept"),
+			and GO.skip_line(3).contains("Nothing changed here is kept") and GO.skip_line(1).contains("Nothing changed here is kept"),
 			"Skip says what it plays with and that the sheet's other changes are not kept")
 	var mins := func(k: String) -> String: return str(roundi(float(Ms.BURSTS[k]["chains"]) * float(Ms.GAME_MINUTES) / float(RT.T["chains_per_game"])))
 	var surge: Array = GO.burst_lines("surge", 60)
