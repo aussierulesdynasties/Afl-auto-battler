@@ -344,3 +344,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 217: Merged #2480: Match speed: a tagger's hold kept for the match, loose-man sorts score once (row 217).
 - 217: Merged #2495: Nightly: trade value 6x faster (same results) and import cache.
 - 198: Merged #2337: Players sprint when running flat out off the ball.
+- 217: Merged #2505: Contracts: no home offer to a depth player; an earlier pick never worth less than a later one (row 217).
