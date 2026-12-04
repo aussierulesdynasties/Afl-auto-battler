@@ -3258,8 +3258,9 @@ const LINK_UP := 0.30
 ## out of Work Rate: the picked sides' 18 now average 39.8 before the day's
 ## tiredness (was 41.9), so the anchor moved the same 2.1 from 41.4. The 1 Dec
 ## 2026 attributes (#2344, step 6.2) put the picked sides at 37.2: the anchor
-## moved the same 2.6.
-const WORK_RATE_LEAGUE := 36.7
+## moved the same 2.6. The 3-season ratings (#2521, 2026-12-04) put them at
+## 38.6: the anchor moved the same 1.4.
+const WORK_RATE_LEAGUE := 38.1
 ## The Work Rate multiplier on the pressure `side`'s carrier meets in
 ## `zone`: harder after the chain's first touch when `opp` works above the
 ## league, softer when he took it uncontested (`got` "up") and his own side

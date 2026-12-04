@@ -94,7 +94,9 @@ func _test_history_and_pedigree() -> void:
 	# The injured stars: short 2026, strong recent seasons. His rating is his
 	# 2026 attributes (the rebuild deletes Ratings.rate_on_record,
 	# docs/RATING_REBUILD.md §1); his record shows in his POT, above it.
-	for name in ["Connor Rozee", "Darcy Moore", "Sam Darcy"]:
+	# Darcy Moore left the list with the 3-season ratings (#2521): they count
+	# his 2024 and 2025, so his rating already meets his POT (81, 81).
+	for name in ["Connor Rozee", "Sam Darcy"]:
 		var p := _real(name)
 		_check(int(p["potential"]) > int(Ovr.of(p)),
 				"%s's record lifts his POT above his short 2026 (%d now, POT %d)" % [
@@ -196,7 +198,9 @@ func _test_growth_pace() -> void:
 ## move him (RATING_REBUILD §4, in place of the take-back past his peak).
 func _test_summer_fall() -> void:
 	var k := "kicking"
-	var old: Dictionary = (_real("Jordan Dawson") as Dictionary).duplicate(true)
+	# A Midfielder: a Mid-Forward's blended OVR can skip a number (Jordan
+	# Dawson's 3-season attributes go 79 to 77), so his fall can't land on 3.
+	var old: Dictionary = (_real("Zach Merrett") as Dictionary).duplicate(true)
 	old["id"] = "falls"
 	old["career_last"] = 2035.0
 	old["season_gains"] = {k: 3}

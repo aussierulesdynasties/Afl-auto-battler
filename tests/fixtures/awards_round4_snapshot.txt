@@ -1,135 +1,135 @@
-390x844 Coleman_1 | 1 | Jye Amiss | Dockers | 19
-390x844 Coleman_2 | 2 | Aaron Cadman | Giants | 15
-390x844 Coleman_3 | 2 | Mitch Georgiades | Power | 15
-390x844 Coleman_4 | 4 | Ben King | Suns | 14
-390x844 Coleman_5 | 4 | Jack Gunston | Hawks | 14
-390x844 Coleman_6 | 4 | Nick Larkey | Kangaroos | 14
-390x844 Coleman_7 | 7 | Josh Treacy | Dockers | 13
-390x844 Coleman_8 | 8 | Logan Morris | Lions | 12
-390x844 Coleman_9 | 8 | Aaron Naughton | Bulldogs | 12
-390x844 CoachesAward_1 | 1 | James Sicily | Hawks | 34
-390x844 CoachesAward_2 | 2 | Izak Rankine | Crows | 32
-390x844 CoachesAward_3 | 2 | Callum Wilkie | Saints | 32
-390x844 CoachesAward_4 | 4 | Jacob Weitering | Blues | 30
-390x844 CoachesAward_5 | 5 | Jye Amiss | Dockers | 28
-390x844 CoachesAward_6 | 5 | John Noble | Suns | 28
-390x844 CoachesAward_7 | 5 | Tom Stewart | Cats | 28
-390x844 CoachesAward_8 | 8 | Finn Callaghan | Giants | 24
-390x844 CoachesAward_9 | 8 | Lachie Ash | Giants | 24
-390x844 RisingStar_4 | Round 4 | Willem Duursma | Eagles | 
-390x844 RisingStar_3 | Round 3 | Murphy Reid | Dockers | 
-390x844 RisingStar_2 | Round 2 | Jobe Shanahan | Eagles | 
-390x844 RisingStar_1 | Round 1 | Jacob Farrow | Bombers | 
+390x844 Coleman_1 | 1 | Josh Treacy | Dockers | 20
+390x844 Coleman_2 | 2 | Jamie Elliott | Magpies | 16
+390x844 Coleman_3 | 2 | Jesse Hogan | Giants | 16
+390x844 Coleman_4 | 4 | Logan Morris | Lions | 15
+390x844 Coleman_5 | 5 | Jeremy Cameron | Cats | 14
+390x844 Coleman_6 | 5 | Sam Darcy | Bulldogs | 14
+390x844 Coleman_7 | 7 | Mitch Georgiades | Power | 13
+390x844 Coleman_8 | 8 | Mitch Lewis | Hawks | 11
+390x844 Coleman_9 | 8 | Corey Durdin | Power | 11
+390x844 CoachesAward_1 | 1 | Josh Treacy | Dockers | 34
+390x844 CoachesAward_2 | 2 | Harry Himmelberg | Giants | 28
+390x844 CoachesAward_3 | 2 | Callum Wilkie | Saints | 28
+390x844 CoachesAward_4 | 4 | Jacob Weitering | Blues | 25
+390x844 CoachesAward_5 | 5 | Harris Andrews | Lions | 24
+390x844 CoachesAward_6 | 5 | Tom Stewart | Cats | 24
+390x844 CoachesAward_7 | 5 | James Sicily | Hawks | 24
+390x844 CoachesAward_8 | 5 | Marcus Bontempelli | Bulldogs | 24
+390x844 CoachesAward_9 | 5 | Tom McCarthy | Eagles | 24
+390x844 RisingStar_4 | Round 4 | Harvey Langford | Demons | 
+390x844 RisingStar_3 | Round 3 | Hussien El Achkar | Bombers | 
+390x844 RisingStar_2 | Round 2 | Willem Duursma | Eagles | 
+390x844 RisingStar_1 | Round 1 | Murphy Reid | Dockers | 
 390x844 Spot_RUCK | Jackson | Dockers | id FRE_9 at 138.00,231.28 size 70.00,44.00
-390x844 Spot_C | Bontempelli | Bulldogs | id WBD_4 at 138.00,330.56 size 70.00,44.00
-390x844 Spot_IL | Oliver | Giants | id GWS_10 at 58.80,278.13 size 70.00,44.00
-390x844 Spot_IR | Neale | Lions | id BRL_9 at 217.20,278.13 size 70.00,44.00
-390x844 Spot_WL | Daicos | Magpies | id COL_35 at 12.95,226.03 size 70.00,44.00
-390x844 Spot_WR | Smith | Cats | id GEE_3 at 263.05,226.03 size 70.00,44.00
-390x844 Spot_FB | Sicily | Hawks | id HAW_6 at 138.00,511.60 size 70.00,44.00
-390x844 Spot_HBFL | Wilkie | Saints | id STK_44 at 29.67,403.12 size 70.00,44.00
-390x844 Spot_HBFR | Noble | Suns | id GCS_2 at 246.33,403.12 size 70.00,44.00
-390x844 Spot_BPL | Roberts | Bombers | id ESS_21 at 75.30,459.04 size 70.00,44.00
-390x844 Spot_BPR | Weitering | Blues | id CAR_23 at 200.70,459.04 size 70.00,44.00
-390x844 Spot_CB | Clark | Dockers | id FRE_6 at 138.00,407.04 size 70.00,44.00
+390x844 Spot_C | Daicos | Magpies | id COL_35 at 138.00,330.56 size 70.00,44.00
+390x844 Spot_IL | Bontempelli | Bulldogs | id WBD_4 at 58.80,278.13 size 70.00,44.00
+390x844 Spot_IR | Serong | Dockers | id FRE_3 at 217.20,278.13 size 70.00,44.00
+390x844 Spot_WL | Butters | Power | id PAD_9 at 12.95,226.03 size 70.00,44.00
+390x844 Spot_WR | Sheezel | Kangaroos | id NTH_3 at 263.05,226.03 size 70.00,44.00
+390x844 Spot_FB | Wilkie | Saints | id STK_44 at 138.00,511.60 size 70.00,44.00
+390x844 Spot_HBFL | Sicily | Hawks | id HAW_6 at 29.67,403.12 size 70.00,44.00
+390x844 Spot_HBFR | Miller | Tigers | id RIC_12 at 246.33,403.12 size 70.00,44.00
+390x844 Spot_BPL | Hill | Saints | id STK_8 at 75.30,459.04 size 70.00,44.00
+390x844 Spot_BPR | McCarthy | Eagles | id WCE_18 at 200.70,459.04 size 70.00,44.00
+390x844 Spot_CB | Sinclair | Saints | id STK_35 at 138.00,407.04 size 70.00,44.00
 390x844 Spot_FF | Treacy | Dockers | id FRE_35 at 138.00,44.40 size 70.00,44.00
-390x844 Spot_HFFL | Amiss | Dockers | id FRE_24 at 30.11,152.00 size 70.00,44.00
+390x844 Spot_HFFL | Darcy | Bulldogs | id WBD_10 at 30.11,152.00 size 70.00,44.00
 390x844 Spot_HFFR | Rankine | Crows | id ADE_23 at 245.89,152.00 size 70.00,44.00
-390x844 Spot_FPL | Pickett | Demons | id MEL_36 at 78.60,96.96 size 70.00,44.00
-390x844 Spot_FPR | Larkey | Kangaroos | id NTH_20 at 197.40,96.96 size 70.00,44.00
-390x844 Spot_HFF | Thilthorpe | Crows | id ADE_7 at 138.00,148.96 size 70.00,44.00
-390x844 BenchSpot_0 | Callaghan | Giants | id GWS_17 at 0.00,0.00 size 112.00,44.00
-390x844 BenchSpot_1 | Sheezel | Kangaroos | id NTH_3 at 118.00,0.00 size 111.00,44.00
-390x844 BenchSpot_2 | Ashcroft | Lions | id BRL_8 at 235.00,0.00 size 111.00,44.00
-390x844 BenchSpot_3 | Richards | Bulldogs | id WBD_20 at 0.00,50.00 size 112.00,44.00
-390x844 BenchSpot_4 | Serong | Dockers | id FRE_3 at 118.00,50.00 size 111.00,44.00
-360x800 Coleman_1 | 1 | Jye Amiss | Dockers | 19
-360x800 Coleman_2 | 2 | Aaron Cadman | Giants | 15
-360x800 Coleman_3 | 2 | Mitch Georgiades | Power | 15
-360x800 Coleman_4 | 4 | Ben King | Suns | 14
-360x800 Coleman_5 | 4 | Jack Gunston | Hawks | 14
-360x800 Coleman_6 | 4 | Nick Larkey | Kangaroos | 14
-360x800 Coleman_7 | 7 | Josh Treacy | Dockers | 13
-360x800 Coleman_8 | 8 | Logan Morris | Lions | 12
-360x800 Coleman_9 | 8 | Aaron Naughton | Bulldogs | 12
-360x800 CoachesAward_1 | 1 | James Sicily | Hawks | 34
-360x800 CoachesAward_2 | 2 | Izak Rankine | Crows | 32
-360x800 CoachesAward_3 | 2 | Callum Wilkie | Saints | 32
-360x800 CoachesAward_4 | 4 | Jacob Weitering | Blues | 30
-360x800 CoachesAward_5 | 5 | Jye Amiss | Dockers | 28
-360x800 CoachesAward_6 | 5 | John Noble | Suns | 28
-360x800 CoachesAward_7 | 5 | Tom Stewart | Cats | 28
-360x800 CoachesAward_8 | 8 | Finn Callaghan | Giants | 24
-360x800 CoachesAward_9 | 8 | Lachie Ash | Giants | 24
-360x800 RisingStar_4 | Round 4 | Willem Duursma | Eagles | 
-360x800 RisingStar_3 | Round 3 | Murphy Reid | Dockers | 
-360x800 RisingStar_2 | Round 2 | Jobe Shanahan | Eagles | 
-360x800 RisingStar_1 | Round 1 | Jacob Farrow | Bombers | 
+390x844 Spot_FPL | Chandler | Demons | id MEL_37 at 78.60,96.96 size 70.00,44.00
+390x844 Spot_FPR | McKercher | Kangaroos | id NTH_10 at 197.40,96.96 size 70.00,44.00
+390x844 Spot_HFF | Pickett | Demons | id MEL_36 at 138.00,148.96 size 70.00,44.00
+390x844 BenchSpot_0 | Rowell | Suns | id GCS_18 at 0.00,0.00 size 112.00,44.00
+390x844 BenchSpot_1 | Callaghan | Giants | id GWS_17 at 118.00,0.00 size 111.00,44.00
+390x844 BenchSpot_2 | Hall | Saints | id STK_40 at 235.00,0.00 size 111.00,44.00
+390x844 BenchSpot_3 | Wilson | Saints | id STK_22 at 0.00,50.00 size 112.00,44.00
+390x844 BenchSpot_4 | Merrett | Bombers | id ESS_7 at 118.00,50.00 size 111.00,44.00
+360x800 Coleman_1 | 1 | Josh Treacy | Dockers | 20
+360x800 Coleman_2 | 2 | Jamie Elliott | Magpies | 16
+360x800 Coleman_3 | 2 | Jesse Hogan | Giants | 16
+360x800 Coleman_4 | 4 | Logan Morris | Lions | 15
+360x800 Coleman_5 | 5 | Jeremy Cameron | Cats | 14
+360x800 Coleman_6 | 5 | Sam Darcy | Bulldogs | 14
+360x800 Coleman_7 | 7 | Mitch Georgiades | Power | 13
+360x800 Coleman_8 | 8 | Mitch Lewis | Hawks | 11
+360x800 Coleman_9 | 8 | Corey Durdin | Power | 11
+360x800 CoachesAward_1 | 1 | Josh Treacy | Dockers | 34
+360x800 CoachesAward_2 | 2 | Harry Himmelberg | Giants | 28
+360x800 CoachesAward_3 | 2 | Callum Wilkie | Saints | 28
+360x800 CoachesAward_4 | 4 | Jacob Weitering | Blues | 25
+360x800 CoachesAward_5 | 5 | Harris Andrews | Lions | 24
+360x800 CoachesAward_6 | 5 | Tom Stewart | Cats | 24
+360x800 CoachesAward_7 | 5 | James Sicily | Hawks | 24
+360x800 CoachesAward_8 | 5 | Marcus Bontempelli | Bulldogs | 24
+360x800 CoachesAward_9 | 5 | Tom McCarthy | Eagles | 24
+360x800 RisingStar_4 | Round 4 | Harvey Langford | Demons | 
+360x800 RisingStar_3 | Round 3 | Hussien El Achkar | Bombers | 
+360x800 RisingStar_2 | Round 2 | Willem Duursma | Eagles | 
+360x800 RisingStar_1 | Round 1 | Murphy Reid | Dockers | 
 360x800 Spot_RUCK | Jackson | Dockers | id FRE_9 at 123.00,225.90 size 70.00,44.00
-360x800 Spot_C | Bontempelli | Bulldogs | id WBD_4 at 123.00,332.79 size 70.00,44.00
-360x800 Spot_IL | Oliver | Giants | id GWS_10 at 51.00,279.58 size 70.00,44.00
-360x800 Spot_IR | Neale | Lions | id BRL_9 at 195.00,279.58 size 70.00,44.00
-360x800 Spot_WL | Daicos | Magpies | id COL_35 at 11.97,225.97 size 70.00,44.00
-360x800 Spot_WR | Smith | Cats | id GEE_3 at 234.03,225.97 size 70.00,44.00
-360x800 Spot_FB | Sicily | Hawks | id HAW_6 at 123.00,511.60 size 70.00,44.00
-360x800 Spot_HBFL | Wilkie | Saints | id STK_44 at 27.49,402.88 size 70.00,44.00
-360x800 Spot_HBFR | Noble | Suns | id GCS_2 at 218.51,402.88 size 70.00,44.00
-360x800 Spot_BPL | Roberts | Bombers | id ESS_21 at 66.00,459.04 size 70.00,44.00
-360x800 Spot_BPR | Weitering | Blues | id CAR_23 at 180.00,459.04 size 70.00,44.00
-360x800 Spot_CB | Clark | Dockers | id FRE_6 at 123.00,407.04 size 70.00,44.00
+360x800 Spot_C | Daicos | Magpies | id COL_35 at 123.00,332.79 size 70.00,44.00
+360x800 Spot_IL | Bontempelli | Bulldogs | id WBD_4 at 51.00,279.58 size 70.00,44.00
+360x800 Spot_IR | Serong | Dockers | id FRE_3 at 195.00,279.58 size 70.00,44.00
+360x800 Spot_WL | Butters | Power | id PAD_9 at 11.97,225.97 size 70.00,44.00
+360x800 Spot_WR | Sheezel | Kangaroos | id NTH_3 at 234.03,225.97 size 70.00,44.00
+360x800 Spot_FB | Wilkie | Saints | id STK_44 at 123.00,511.60 size 70.00,44.00
+360x800 Spot_HBFL | Sicily | Hawks | id HAW_6 at 27.49,402.88 size 70.00,44.00
+360x800 Spot_HBFR | Miller | Tigers | id RIC_12 at 218.51,402.88 size 70.00,44.00
+360x800 Spot_BPL | Hill | Saints | id STK_8 at 66.00,459.04 size 70.00,44.00
+360x800 Spot_BPR | McCarthy | Eagles | id WCE_18 at 180.00,459.04 size 70.00,44.00
+360x800 Spot_CB | Sinclair | Saints | id STK_35 at 123.00,407.04 size 70.00,44.00
 360x800 Spot_FF | Treacy | Dockers | id FRE_35 at 123.00,44.40 size 70.00,44.00
-360x800 Spot_HFFL | Amiss | Dockers | id FRE_24 at 27.60,152.32 size 70.00,44.00
+360x800 Spot_HFFL | Darcy | Bulldogs | id WBD_10 at 27.60,152.32 size 70.00,44.00
 360x800 Spot_HFFR | Rankine | Crows | id ADE_23 at 218.40,152.32 size 70.00,44.00
-360x800 Spot_FPL | Pickett | Demons | id MEL_36 at 69.00,96.96 size 70.00,44.00
-360x800 Spot_FPR | Larkey | Kangaroos | id NTH_20 at 177.00,96.96 size 70.00,44.00
-360x800 Spot_HFF | Thilthorpe | Crows | id ADE_7 at 123.00,148.96 size 70.00,44.00
-360x800 BenchSpot_0 | Callaghan | Giants | id GWS_17 at 0.00,0.00 size 102.00,44.00
-360x800 BenchSpot_1 | Sheezel | Kangaroos | id NTH_3 at 108.00,0.00 size 101.00,44.00
-360x800 BenchSpot_2 | Ashcroft | Lions | id BRL_8 at 215.00,0.00 size 101.00,44.00
-360x800 BenchSpot_3 | Richards | Bulldogs | id WBD_20 at 0.00,50.00 size 102.00,44.00
-360x800 BenchSpot_4 | Serong | Dockers | id FRE_3 at 108.00,50.00 size 101.00,44.00
-1280x720 Coleman_1 | 1 | Jye Amiss | Dockers | 19
-1280x720 Coleman_2 | 2 | Aaron Cadman | Giants | 15
-1280x720 Coleman_3 | 2 | Mitch Georgiades | Power | 15
-1280x720 Coleman_4 | 4 | Ben King | Suns | 14
-1280x720 Coleman_5 | 4 | Jack Gunston | Hawks | 14
-1280x720 Coleman_6 | 4 | Nick Larkey | Kangaroos | 14
-1280x720 Coleman_7 | 7 | Josh Treacy | Dockers | 13
-1280x720 Coleman_8 | 8 | Logan Morris | Lions | 12
-1280x720 Coleman_9 | 8 | Aaron Naughton | Bulldogs | 12
-1280x720 CoachesAward_1 | 1 | James Sicily | Hawks | 34
-1280x720 CoachesAward_2 | 2 | Izak Rankine | Crows | 32
-1280x720 CoachesAward_3 | 2 | Callum Wilkie | Saints | 32
-1280x720 CoachesAward_4 | 4 | Jacob Weitering | Blues | 30
-1280x720 CoachesAward_5 | 5 | Jye Amiss | Dockers | 28
-1280x720 CoachesAward_6 | 5 | John Noble | Suns | 28
-1280x720 CoachesAward_7 | 5 | Tom Stewart | Cats | 28
-1280x720 CoachesAward_8 | 8 | Finn Callaghan | Giants | 24
-1280x720 CoachesAward_9 | 8 | Lachie Ash | Giants | 24
-1280x720 RisingStar_4 | Round 4 | Willem Duursma | Eagles | 
-1280x720 RisingStar_3 | Round 3 | Murphy Reid | Dockers | 
-1280x720 RisingStar_2 | Round 2 | Jobe Shanahan | Eagles | 
-1280x720 RisingStar_1 | Round 1 | Jacob Farrow | Bombers | 
+360x800 Spot_FPL | Chandler | Demons | id MEL_37 at 69.00,96.96 size 70.00,44.00
+360x800 Spot_FPR | McKercher | Kangaroos | id NTH_10 at 177.00,96.96 size 70.00,44.00
+360x800 Spot_HFF | Pickett | Demons | id MEL_36 at 123.00,148.96 size 70.00,44.00
+360x800 BenchSpot_0 | Rowell | Suns | id GCS_18 at 0.00,0.00 size 102.00,44.00
+360x800 BenchSpot_1 | Callaghan | Giants | id GWS_17 at 108.00,0.00 size 101.00,44.00
+360x800 BenchSpot_2 | Hall | Saints | id STK_40 at 215.00,0.00 size 101.00,44.00
+360x800 BenchSpot_3 | Wilson | Saints | id STK_22 at 0.00,50.00 size 102.00,44.00
+360x800 BenchSpot_4 | Merrett | Bombers | id ESS_7 at 108.00,50.00 size 101.00,44.00
+1280x720 Coleman_1 | 1 | Josh Treacy | Dockers | 20
+1280x720 Coleman_2 | 2 | Jamie Elliott | Magpies | 16
+1280x720 Coleman_3 | 2 | Jesse Hogan | Giants | 16
+1280x720 Coleman_4 | 4 | Logan Morris | Lions | 15
+1280x720 Coleman_5 | 5 | Jeremy Cameron | Cats | 14
+1280x720 Coleman_6 | 5 | Sam Darcy | Bulldogs | 14
+1280x720 Coleman_7 | 7 | Mitch Georgiades | Power | 13
+1280x720 Coleman_8 | 8 | Mitch Lewis | Hawks | 11
+1280x720 Coleman_9 | 8 | Corey Durdin | Power | 11
+1280x720 CoachesAward_1 | 1 | Josh Treacy | Dockers | 34
+1280x720 CoachesAward_2 | 2 | Harry Himmelberg | Giants | 28
+1280x720 CoachesAward_3 | 2 | Callum Wilkie | Saints | 28
+1280x720 CoachesAward_4 | 4 | Jacob Weitering | Blues | 25
+1280x720 CoachesAward_5 | 5 | Harris Andrews | Lions | 24
+1280x720 CoachesAward_6 | 5 | Tom Stewart | Cats | 24
+1280x720 CoachesAward_7 | 5 | James Sicily | Hawks | 24
+1280x720 CoachesAward_8 | 5 | Marcus Bontempelli | Bulldogs | 24
+1280x720 CoachesAward_9 | 5 | Tom McCarthy | Eagles | 24
+1280x720 RisingStar_4 | Round 4 | Harvey Langford | Demons | 
+1280x720 RisingStar_3 | Round 3 | Hussien El Achkar | Bombers | 
+1280x720 RisingStar_2 | Round 2 | Willem Duursma | Eagles | 
+1280x720 RisingStar_1 | Round 1 | Murphy Reid | Dockers | 
 1280x720 Spot_RUCK | Jackson | Dockers | id FRE_9 at 525.12,163.00 size 84.00,44.00
-1280x720 Spot_C | Bontempelli | Bulldogs | id WBD_4 at 361.24,163.00 size 84.00,44.00
-1280x720 Spot_IL | Oliver | Giants | id GWS_10 at 467.28,92.20 size 84.00,44.00
-1280x720 Spot_IR | Neale | Lions | id BRL_9 at 467.28,233.80 size 84.00,44.00
-1280x720 Spot_WL | Daicos | Magpies | id COL_35 at 496.20,24.94 size 84.00,44.00
-1280x720 Spot_WR | Smith | Cats | id GEE_3 at 496.20,301.06 size 84.00,44.00
-1280x720 Spot_FB | Sicily | Hawks | id HAW_6 at 62.40,163.00 size 84.00,44.00
-1280x720 Spot_HBFL | Wilkie | Saints | id STK_44 at 235.92,35.56 size 84.00,44.00
-1280x720 Spot_HBFR | Noble | Suns | id GCS_2 at 235.92,290.44 size 84.00,44.00
-1280x720 Spot_BPL | Roberts | Bombers | id ESS_21 at 149.16,95.74 size 84.00,44.00
-1280x720 Spot_BPR | Weitering | Blues | id CAR_23 at 149.16,230.26 size 84.00,44.00
-1280x720 Spot_CB | Clark | Dockers | id FRE_6 at 207.00,163.00 size 84.00,44.00
+1280x720 Spot_C | Daicos | Magpies | id COL_35 at 361.24,163.00 size 84.00,44.00
+1280x720 Spot_IL | Bontempelli | Bulldogs | id WBD_4 at 467.28,92.20 size 84.00,44.00
+1280x720 Spot_IR | Serong | Dockers | id FRE_3 at 467.28,233.80 size 84.00,44.00
+1280x720 Spot_WL | Butters | Power | id PAD_9 at 496.20,24.94 size 84.00,44.00
+1280x720 Spot_WR | Sheezel | Kangaroos | id NTH_3 at 496.20,301.06 size 84.00,44.00
+1280x720 Spot_FB | Wilkie | Saints | id STK_44 at 62.40,163.00 size 84.00,44.00
+1280x720 Spot_HBFL | Sicily | Hawks | id HAW_6 at 235.92,35.56 size 84.00,44.00
+1280x720 Spot_HBFR | Miller | Tigers | id RIC_12 at 235.92,290.44 size 84.00,44.00
+1280x720 Spot_BPL | Hill | Saints | id STK_8 at 149.16,95.74 size 84.00,44.00
+1280x720 Spot_BPR | McCarthy | Eagles | id WCE_18 at 149.16,230.26 size 84.00,44.00
+1280x720 Spot_CB | Sinclair | Saints | id STK_35 at 207.00,163.00 size 84.00,44.00
 1280x720 Spot_FF | Treacy | Dockers | id FRE_35 at 833.60,163.00 size 84.00,44.00
-1280x720 Spot_HFFL | Amiss | Dockers | id FRE_24 at 660.08,39.10 size 84.00,44.00
+1280x720 Spot_HFFL | Darcy | Bulldogs | id WBD_10 at 660.08,39.10 size 84.00,44.00
 1280x720 Spot_HFFR | Rankine | Crows | id ADE_23 at 660.08,286.90 size 84.00,44.00
-1280x720 Spot_FPL | Pickett | Demons | id MEL_36 at 746.84,99.28 size 84.00,44.00
-1280x720 Spot_FPR | Larkey | Kangaroos | id NTH_20 at 746.84,226.72 size 84.00,44.00
-1280x720 Spot_HFF | Thilthorpe | Crows | id ADE_7 at 679.36,163.00 size 84.00,44.00
-1280x720 BenchSpot_0 | Callaghan | Giants | id GWS_17 at 0.00,0.00 size 192.00,44.00
-1280x720 BenchSpot_1 | Sheezel | Kangaroos | id NTH_3 at 198.00,0.00 size 191.00,44.00
-1280x720 BenchSpot_2 | Ashcroft | Lions | id BRL_8 at 395.00,0.00 size 191.00,44.00
-1280x720 BenchSpot_3 | Richards | Bulldogs | id WBD_20 at 592.00,0.00 size 191.00,44.00
-1280x720 BenchSpot_4 | Serong | Dockers | id FRE_3 at 789.00,0.00 size 191.00,44.00
+1280x720 Spot_FPL | Chandler | Demons | id MEL_37 at 746.84,99.28 size 84.00,44.00
+1280x720 Spot_FPR | McKercher | Kangaroos | id NTH_10 at 746.84,226.72 size 84.00,44.00
+1280x720 Spot_HFF | Pickett | Demons | id MEL_36 at 679.36,163.00 size 84.00,44.00
+1280x720 BenchSpot_0 | Rowell | Suns | id GCS_18 at 0.00,0.00 size 192.00,44.00
+1280x720 BenchSpot_1 | Callaghan | Giants | id GWS_17 at 198.00,0.00 size 191.00,44.00
+1280x720 BenchSpot_2 | Hall | Saints | id STK_40 at 395.00,0.00 size 191.00,44.00
+1280x720 BenchSpot_3 | Wilson | Saints | id STK_22 at 592.00,0.00 size 191.00,44.00
+1280x720 BenchSpot_4 | Merrett | Bombers | id ESS_7 at 789.00,0.00 size 191.00,44.00

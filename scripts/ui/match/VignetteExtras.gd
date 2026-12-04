@@ -29,6 +29,12 @@ const BROADCAST := [
 const UMPIRE_LOOK := {"skin": 1, "hair": 1}
 ## How far a line drifts toward the play from its set-up spot, by role (0: stays home).
 const PULL := {"MID": 0.5, "RUCK": 0.5, "DEF": 0.2, "FWD": 0.2}
+## How wide a man's body is on the ground (m): two men's centres are never closer than
+## this (director, 2026-12-04: "add physics their bodies so they cant possibly go through
+## each other").
+const BODY := 0.7
+## How many times the cast is gone over to push overlapping men apart.
+const BODY_PASSES := 12
 
 
 ## A number from 0 to 1 that is always the same for that key.
@@ -82,7 +88,34 @@ static func players(sim: MatchSim, my_side: int, taken: Array, focus: Vector2, w
 					"id": id, "tall": MatchSim._is_ruckman(p), "look": GameDB.figure_look(p, wet),
 					"height_cm": float(p.get("height_cm", 0.0)), "name": "", "num": int(p.get("num", 0)),
 					"tired": false, "oval": keep_in(at)})
-	return out
+	return bodies(out)
+
+
+## The cast with bodies: any two men (players or umpires) closer than BODY are pushed apart
+## along the line between them, half each, until they just touch, and kept inside the
+## boundary. Men already clear of everyone stay exactly where they were. Changes the
+## entries' "oval" in place and returns the same array.
+static func bodies(cast: Array) -> Array:
+	for _pass in range(BODY_PASSES):
+		var moved := false
+		for i in range(cast.size()):
+			for j in range(i + 1, cast.size()):
+				var a: Vector2 = cast[i]["oval"]
+				var b: Vector2 = cast[j]["oval"]
+				var d := a.distance_to(b)
+				if d >= BODY - 0.001:
+					continue
+				# Two men on the very same spot part along a line their ids fix.
+				var dir := Vector2.from_angle(TAU * hashf(str(cast[i]["id"]) + "|" + str(cast[j]["id"])))
+				if d > 0.001:
+					dir = (b - a) / d
+				var push := dir * (BODY - d) * 0.5
+				cast[i]["oval"] = keep_in(a - push)
+				cast[j]["oval"] = keep_in(b + push)
+				moved = true
+		if not moved:
+			break
+	return cast
 
 
 ## The umpires for play at focus (oval metres): a field umpire near it (near: where, from

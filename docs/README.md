@@ -107,6 +107,8 @@ Listed, not checked (rulings, plans, dated evidence and archives); the full list
 - Dated evidence and measurements: the `*_EVIDENCE_*.md` files, [KEY_MATCHUPS_AUDIT_2026-10-06.md](KEY_MATCHUPS_AUDIT_2026-10-06.md), [DRAFT_COMPRESSION.md](DRAFT_COMPRESSION.md), [PHONE_3D_BUDGET.md](PHONE_3D_BUDGET.md)
 - 3D plans and art standards: the `3D_*.md` files, [MCG_STANDARD.md](MCG_STANDARD.md), [MCG_ERAS.md](MCG_ERAS.md), [CREDITS_3D.md](CREDITS_3D.md)
 - Research and team notes: [GENRE_ENJOYMENT_RESEARCH.md](GENRE_ENJOYMENT_RESEARCH.md), [CI_RUNNER.md](CI_RUNNER.md), [agents/](agents/), [research/](research/), [brainstorms/](brainstorms/)
+- Real footy, beat by beat: [research/REAL_AFL_GF2026_Q4_STUDY.md](research/REAL_AFL_GF2026_Q4_STUDY.md) (the 2026 Grand Final last quarter: how the ball is won, crowding, clock, set shots, umpires, broadcast camera). Read it before match-engine, 3D match view, replay camera or commentary work.
+- Real footy, a whole game: [research/REAL_AFL_GF2021_HIGHLIGHTS_STUDY.md](research/REAL_AFL_GF2021_HIGHLIGHTS_STUDY.md) (the 2021 Grand Final TV highlights: every way a goal was kicked, set-shot routines, celebrations, score flow, broadcast graphics). A highlights edit, so never take pace or scoring rate from it; read it after the 2026 study.
 - Handoffs, faults and capture notes: [handoff/](handoff/), [faults/](faults/), [captures/](captures/)
 - Archived docs: [archive/](archive/)
 - Ground build notes: [tools/grounds/](../tools/grounds/)
