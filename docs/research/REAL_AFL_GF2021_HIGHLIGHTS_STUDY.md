@@ -476,6 +476,11 @@ unless noted (see the confidence rules).
   Smith's goal, MEL #15 at WB #5's run in Q2, WB #35 at Pickett, MEL #8 at WB #31, Bontempelli at Petracca, the
   tackler at Weightman). Chasers 2-5 m behind did not close. A tackler
   slid off Weightman. Kicks were taken with an opponent a metre away, arms out, and still got away.
+- **Getting the kick away is not the same as kicking well.** Director, 5 Dec 2026: pressure "might not often
+  'stop' a kick, but it does greatly impact the kicks efficacy". A pressured kick goes away hurried: shorter,
+  higher, off line, to a contest instead of a target. This package hides most of that, because the editor kept
+  the pressured kicks that became goals and cut the ones that went astray (all 20 behinds and nearly every failed
+  attack). The uncut 2026 quarter shows the cost: hurried kicks went long and to no-one, and all four snaps missed.
 - **Tackles that land usually make a pile:** both players down within 0.5 s, team-mates diving on, about 6 bodies
   within 3 m, a ball-up.
 - **Bodies on the ground:** in nearly every close shot 1-4 players were down; they got up within 1-2 s. A hurt player
@@ -551,7 +556,9 @@ let the club song carry the pictures.
    soccers, a goal-line scramble.
 4. **Marks being easy to take.** About one in six aerial contests shown here was held (one in four in the uncut
    2026 quarter). Most spill into a scramble of 5-12 players.
-5. **Pressure stopping the kick.** Dives miss, chasers don't close, tacklers slide off. Kicks get away with an
+5. **Pressure either stopping the kick or doing nothing.** Pressure rarely stops a kick but greatly hurts how good
+   it is (director, 5 Dec 2026): a pressured kick is hurried, off line, to a contest. The goals here that came
+   under pressure are the survivors the editor kept. Dives miss, chasers don't close, tacklers slide off. Kicks get away with an
    opponent a metre away. Only a tackle that lands before the disposal makes a ball-up.
 6. **The clock stopping for set shots or frees.** It runs. A set shot costs 16-39 s of clock, and the siren can go
    while the kicker holds the ball.
@@ -641,7 +648,8 @@ a shot.
 
 **Where they agree** (so these are safe to build on):
 - Marking contests spill about three times in four, into crowds of 6-12.
-- Pressure hurries but rarely stops a kick; tackles that land make piles and ball-ups.
+- Pressure rarely stops a kick but greatly hurts its quality (director, 5 Dec 2026); tackles that land make piles
+  and ball-ups.
 - Ball-ups are thrown, centre bounces are bounced high, ruck taps go to ground.
 - The clock runs through set shots, frees and replays, and stops at the goal umpire's signal.
 - A set shot costs 16-43 s of clock; the man on the mark stands still, often with both arms up.
