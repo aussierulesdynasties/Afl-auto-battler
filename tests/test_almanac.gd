@@ -116,8 +116,17 @@ func _test_written_at_season_end() -> void:
 	for r in roll.get("my_bf", []):
 		roll_bf.append(str(r["id"]))
 	_check(bf_ids == roll_bf and (e["bf"] as Array).size() <= 1, "Club best and fairest is the awarded one")
-	_check((e["brownlow"] as Array).size() == 1 and str(e["brownlow"][0].get("name", "")) != "",
-			"The Brownlow winner is kept, by name")
+	# A tie on votes is a joint Brownlow: every medallist is kept.
+	var bl_ids := []
+	var bl_named := true
+	for r in e["brownlow"]:
+		bl_ids.append(str(r["id"]))
+		bl_named = bl_named and str(r.get("name", "")) != ""
+	var roll_bl := []
+	for r in roll.get("brownlow", []):
+		roll_bl.append(str(r["id"]))
+	_check(not bl_ids.is_empty() and bl_ids == roll_bl and bl_named,
+			"The Brownlow winner is kept, by name (%s)" % ", ".join(bl_ids))
 	var gk: Dictionary = e["goalkicker"]
 	var best := 0
 	for id in GameState.season_tally:
