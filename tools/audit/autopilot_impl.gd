@@ -21,6 +21,7 @@ extends RefCounted
 ##   LOST   seed season club my: due22 stayed moved gone | rivals: due22 stayed moved gone clubs
 ##          (out-of-contract best-22 players at season start, where they are a season later)
 ##   CHURN  seed season club my: size in out in_ovr out_ovr | rivals mean: size in out | rivals pooled: in_ovr out_ovr
+##   MOVED  seed season old_club new_club   (sacked and hired: no PLAN/LOST/CHURN that off-season)
 ##   SUMMARY seed manage coach seasons_played mean_ladder mean_ladder_first_club seasons_first_club flags sacks seconds
 ## godot --headless --path . --script tools/audit/run_audit.gd -- autopilot_impl 301 2
 
@@ -88,12 +89,18 @@ func _career(seed: int, seasons: int, manage: String, coach: bool) -> void:
 		ClubMoves.settle_letter(gs)
 		if not gs.offseason_open():
 			gs.open_offseason()
-		if manage == "none":
+		var moved: bool = gs.my_club != club
+		if manage == "none" and not moved:
 			_plan_line(gs, seed, y + 1)
 		var mgmt: Dictionary = dyn._manage(gs, gs.my_club, manage)
 		if not dyn._offseason(gs, gs.my_club, mgmt):
 			print("CAREER_OVER %d off-season %d did not complete" % [seed, y + 1])
 			break
+		if moved:
+			# Sacked and hired elsewhere: neither list was ours for the whole
+			# off-season, so this season's list lines would mix two clubs.
+			print("MOVED %d %d %s %s" % [seed, y + 1, club, gs.my_club])
+			continue
 		_lost_line(gs, seed, y + 1, club, due)
 		_churn_line(gs, seed, y + 1, club, before)
 	print("SUMMARY %d %s %d %d %.2f %.2f %d %d %d %d" % [seed, manage, 1 if coach else 0, played,
