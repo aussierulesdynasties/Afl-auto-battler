@@ -185,6 +185,20 @@ func _tap(n: Node) -> String:
 	return why
 
 
+## A fresh device shows the hub's first-visit guide ("Our week") before
+## anything else; a coach closes it with Got it, and the night opens after it.
+func _guide_away() -> void:
+	for i in range(600):
+		if _router.current() == "awards_night":
+			return
+		var ok := _find(current_scene, "FinishOnboarding")
+		if ok != null and ok.is_visible_in_tree():
+			await _settle(4)
+			_check((await _tap(ok)) == "", "The hub's first-visit guide is closed with Got it")
+			return
+		await process_frame
+
+
 func _beats() -> Array:
 	return _night.beats(int(_state.season_year))
 
@@ -304,6 +318,7 @@ func _test_hub_opens_once() -> void:
 	_fresh()
 	_router.stack = ["main"]
 	_router.go("hub")
+	await _guide_away()
 	_check(await _on("awards_night"), "Arriving at the hub, the night opens by itself (%s)" % _router.current())
 	_router.handle_back(true)
 	_check(await _on("hub"), "Back returns to the hub (%s)" % _router.current())
@@ -331,6 +346,7 @@ func _test_sacked_hub() -> void:
 	_state.board["sacked"] = true
 	_router.stack = ["main"]
 	_router.go("hub")
+	await _guide_away()
 	_check(await _on("awards_night"), "A sacked coach's hub opens the night by itself (%s)" % _router.current())
 	_router.handle_back(true)
 	_check(await _on("hub"), "Back returns to his hub (%s)" % _router.current())

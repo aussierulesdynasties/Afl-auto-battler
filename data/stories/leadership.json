@@ -630,7 +630,8 @@
 					{
 						"op": "trust",
 						"d": 3,
-						"why": "You gave the leaders the room"
+						"why": "You gave the leaders the room",
+						"temper": "backed"
 					},
 					{
 						"op": "morale",
@@ -652,13 +653,19 @@
 					{
 						"op": "trust",
 						"d": -1,
-						"why": "You sat in on the leaders' meeting"
+						"why": "You sat in on the leaders' meeting",
+						"temper": "authority"
 					},
 					{
 						"op": "culture",
 						"strand": "standards",
 						"d": 1,
 						"why": "The leaders said it in front of the coaches"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You sat in on the leaders' meeting"
 					}
 				],
 				"result": "You sat in. It was a short meeting."
@@ -670,7 +677,8 @@
 					{
 						"op": "trust",
 						"d": -2,
-						"why": "You put the leaders' meeting off"
+						"why": "You put the leaders' meeting off",
+						"temper": "authority"
 					},
 					{
 						"op": "xp",
@@ -797,7 +805,8 @@
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You told him his leadership was noticed"
+						"why": "You told him his leadership was noticed",
+						"temper": "praised"
 					},
 					{
 						"op": "loss_sting",
@@ -874,7 +883,8 @@
 					{
 						"op": "trust",
 						"d": -2,
-						"why": "You played him on heavy legs"
+						"why": "You played him on heavy legs",
+						"temper": "backed"
 					},
 					{
 						"op": "heavy_legs",
@@ -1103,7 +1113,8 @@
 					{
 						"op": "trust",
 						"d": 3,
-						"why": "You told him you'd noticed his form"
+						"why": "You told him you'd noticed his form",
+						"temper": "praised"
 					},
 					{
 						"op": "culture",
@@ -1231,7 +1242,8 @@
 					{
 						"op": "trust",
 						"d": 3,
-						"why": "You opened contract talks early"
+						"why": "You opened contract talks early",
+						"temper": "backed"
 					},
 					{
 						"op": "flag",
@@ -1252,7 +1264,8 @@
 					{
 						"op": "trust",
 						"d": -2,
-						"why": "You told him you'd wait on his contract"
+						"why": "You told him you'd wait on his contract",
+						"temper": "backed"
 					},
 					{
 						"op": "open_price"
@@ -1380,7 +1393,8 @@
 					{
 						"op": "trust",
 						"d": 3,
-						"why": "You re-signed your captain"
+						"why": "You re-signed your captain",
+						"temper": "backed"
 					},
 					{
 						"op": "morale",
@@ -1500,7 +1514,8 @@
 					{
 						"op": "trust",
 						"d": 2,
-						"why": "You talked about what comes next"
+						"why": "You talked about what comes next",
+						"temper": "backed"
 					},
 					{
 						"op": "morale",
@@ -1520,7 +1535,8 @@
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You told him the armband's his as long as he wants"
+						"why": "You told him the armband's his as long as he wants",
+						"temper": "backed"
 					},
 					{
 						"op": "morale",
@@ -1541,7 +1557,8 @@
 					{
 						"op": "trust",
 						"d": -1,
-						"why": "You put off the talk about who captains next"
+						"why": "You put off the talk about who captains next",
+						"temper": "backed"
 					},
 					{
 						"op": "flag",
@@ -1671,7 +1688,8 @@
 					{
 						"op": "trust",
 						"d": 3,
-						"why": "You let him tell the players before a final"
+						"why": "You let him tell the players before a final",
+						"temper": "backed"
 					},
 					{
 						"op": "flag",
@@ -1691,7 +1709,8 @@
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You kept his news quiet until the season was over"
+						"why": "You kept his news quiet until the season was over",
+						"temper": "backed"
 					},
 					{
 						"op": "morale",
@@ -1919,7 +1938,8 @@
 					{
 						"op": "trust",
 						"d": 2,
-						"why": "You made the Grand Final about him"
+						"why": "You made the Grand Final about him",
+						"temper": "praised"
 					},
 					{
 						"op": "loss_sting",
@@ -1942,7 +1962,8 @@
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You kept the farewell talk away from him in Grand Final week"
+						"why": "You kept the farewell talk away from him in Grand Final week",
+						"temper": "backed"
 					},
 					{
 						"op": "loss_sting",

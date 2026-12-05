@@ -181,7 +181,8 @@
 					{
 						"op": "trust",
 						"d": 5,
-						"why": "You let him help his old club after the fire"
+						"why": "You let him help his old club after the fire",
+						"temper": "backed"
 					},
 					{
 						"op": "heavy_legs"
