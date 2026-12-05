@@ -445,6 +445,108 @@ def p_ti_land(t):
         curl(s_, RELAX)
 
 
+# The field umpire's throw-up at a centre ball-up (2025 grand final broadcast, 25 fps, umpire
+# seen from behind, keyed frame by frame as the throw-in was: no motion capture has one). The ball
+# in his right palm at his right hip, the left arm hanging; a small backswing; one underarm swing
+# forward and up beside his right side, the palm under the ball, waist to chest to the side of his
+# head in 0.12 s, the wrist bent back so the palm stays under it; let go with the arm near
+# straight overhead, the hand about 2.06 m up and moving at the ball's own speed (8-9 m/s); the
+# arm held up and the head back watching it while the left arm comes out to his left at hip height;
+# then down. Ball-up release BU_REL s in.
+BU_REL = 0.8
+BU_HOLD = {"index": (14, 12, 6), "middle": (16, 14, 6), "ring": (18, 16, 8), "pinky": (20, 18, 8),
+           "thumb": (10, 12, 6)}
+OPEN = {"index": (4, 4, 2), "middle": (5, 5, 2), "ring": (6, 6, 3), "pinky": (8, 8, 4), "thumb": (4, 4, 2)}
+ELBOW_R = Vector((-0.6, 0.6, -1.0))      # down and back, for the arm hanging or swinging low
+ELBOW_R_UP = Vector((-1.0, 0.25, -0.4))  # out to his right, for the hand at his head
+
+
+def _bu_left(out):
+    """The left arm: hanging by his side (out 0) or out to his left at hip height (out 1)."""
+    if out <= 0.0:
+        return
+    at = Vector((0.24 + 0.27 * out, -0.04 - 0.2 * out, 0.96 + 0.1 * out))
+    reach("l", at, Vector((1, 0.5, -0.4)), Vector((0.35 * out, -0.25 * out, -1)))
+    curl("l", RELAX)
+
+
+def _bu_arm(at, hand_dir, palm, fingers, pole=ELBOW_R):
+    reach("r", Vector(at), pole, Vector(hand_dir), palm=Vector(palm))
+    curl("r", fingers)
+
+
+def p_bu_hold(t):
+    """Squared up, the ball in his right palm at his right hip, the palm behind and under it."""
+    set_idle(t)
+    _bu_arm((-0.30, -0.18, 0.95), (-0.1, -0.5, -0.85), (0, -0.85, 0.5), BU_HOLD)
+
+
+def p_bu_back(t):
+    """The backswing: the ball taken a little back past his hip, knees giving a touch."""
+    set_idle(t)
+    hips(drop=0.035, back=0.0, pitch=3, bend=4, feet=_rest_feet())
+    _bu_arm((-0.30, 0.04, 0.93), (-0.1, 0.15, -1), (0, -1, 0.15), BU_HOLD)
+
+
+def p_bu_low(t):
+    """Swinging through: the hand forward of his hip, the palm under the ball."""
+    set_idle(t)
+    hips(drop=0.02, back=0.0, pitch=2, bend=2, feet=_rest_feet())
+    turn("head", Vector((1, 0, 0)), -4)
+    _bu_arm((-0.28, -0.24, 1.04), (0, -0.95, -0.3), (0, -0.3, 0.95), BU_HOLD)
+    _bu_left(0.2)
+
+
+def p_bu_chest(t):
+    """At his chest, out in front of his right shoulder: fingers forward, the palm up."""
+    set_idle(t)
+    turn("head", Vector((1, 0, 0)), -8)
+    _bu_arm((-0.27, -0.30, 1.34), (0, -0.95, 0.3), (0, 0.3, 0.95), BU_HOLD)
+    _bu_left(0.45)
+
+
+def p_bu_head(t):
+    """Beside his head: the elbow bent and out, the wrist bent back so the palm is still under."""
+    set_idle(t)
+    turn("head", Vector((1, 0, 0)), -12)
+    _bu_arm((-0.26, -0.18, 1.78), (0, -0.45, 0.89), (0, 0.89, 0.45), BU_HOLD, pole=ELBOW_R_UP)
+    _bu_left(0.7)
+
+
+def p_bu_release(t):
+    """Let go: the arm near straight overhead, the wrist bent back (fingers forward, the palm up
+    under the ball), the fingers opening."""
+    set_idle(t)
+    hips(drop=-0.01, back=0.0, pitch=-2, bend=-3)
+    turn("head", Vector((1, 0, 0)), -18)
+    _bu_arm((-0.24, -0.14, 2.05), (0, -0.5, 0.87), (0, 0.87, 0.5), OPEN, pole=ELBOW_R_UP)
+    _bu_left(0.9)
+
+
+def p_bu_follow(t):
+    """The follow-through: the arm straight up, the hand along it, the fingers open."""
+    set_idle(t)
+    turn("head", Vector((1, 0, 0)), -24)
+    _bu_arm((-0.23, -0.10, 2.06), (0, -0.1, 1.0), (0, 1.0, 0.1), OPEN, pole=ELBOW_R_UP)
+    _bu_left(1.0)
+
+
+def p_bu_up(t):
+    """Held up, watching it: the arm easing a little forward."""
+    set_idle(t)
+    turn("head", Vector((1, 0, 0)), -24)
+    _bu_arm((-0.24, -0.20, 2.03), (0, -0.4, 0.92), (0, 0.92, 0.4), RELAX, pole=ELBOW_R_UP)
+    _bu_left(1.0)
+
+
+def p_bu_down(t):
+    """Coming down: the arm forward and up at 45 degrees, the head still up."""
+    set_idle(t)
+    turn("head", Vector((1, 0, 0)), -14)
+    _bu_arm((-0.25, -0.42, 1.88), (0, -0.75, 0.65), (0, 0.65, 0.75), RELAX, pole=ELBOW_R)
+    _bu_left(0.6)
+
+
 # A walk (the goal umpire to and from his flags at the post; none of the footballers' clips
 # walks): a loop of two steps, WALK_STRIDE metres in WALK_CYCLE seconds, in place (the match
 # moves him at WALK_SPEED); each foot flat on the turf through its stance, sliding back under him,
@@ -824,6 +926,10 @@ CLIPS = {
                  (2.05, p_stand)],
 }
 THROW_REL = 1.45
+# 30 fps: the swing is a key a frame (the broadcast has backswing to let-go in 0.2 s).
+CLIPS["ball_up"] = [(0.0, p_bu_hold), (0.4, p_bu_hold), (0.6, p_bu_back), (round(2 / 3, 4), p_bu_low),
+                    (0.7, p_bu_chest), (round(23 / 30, 4), p_bu_head), (BU_REL, p_bu_release),
+                    (round(25 / 30, 4), p_bu_follow), (1.25, p_bu_up), (1.65, p_bu_down), (2.2, p_stand)]
 CLIPS["crew_walk"] = [(round(i * WALK_CYCLE / 10, 4), p_walk) for i in range(11)]
 CLIPS["crew_walk_flags"] = [(round(i * WALK_CYCLE / 10, 4), p_walk_flags) for i in range(11)]
 CLIPS["goal_wave"] = GOAL_WAVE
@@ -879,6 +985,10 @@ for name, keys in CLIPS.items():
         fn(t)
         if name == "throw_in":
             _measure(t, fn.__name__)
+        if name == "ball_up":
+            w, n = pose["hand_r"].head, palm_normal("r")
+            print("BALLUP %.3f %-14s wrist (%.2f %.2f %.2f) palm (%.2f %.2f %.2f)" % (
+                t, fn.__name__, w.x, w.y, w.z, n.x, n.y, n.z))
         if WRIST and not name.startswith("crew_walk"):
             msg = []
             for s_ in WRIST:
@@ -911,7 +1021,10 @@ if os.environ.get("CREW_TRACE"):
     prev = None
     for fr in range(int(act.frame_range[0]), int(act.frame_range[1]) + 1):
         scene.frame_set(fr)
-        at = {s_: stick_tip(s_)[1].copy() for s_ in ("r", "l")}
+        if act.name == "ball_up":   # the throwing hand, not a flag
+            at = {"r": pose["hand_r"].head.copy()}
+        else:
+            at = {s_: stick_tip(s_)[1].copy() for s_ in ("r", "l")}
         if prev:
             sp = max((at[s_] - prev[s_]).length for s_ in at) * FPS
             print("TRACE %s f%03d t %.2f fastest stick tip %.1f m/s" % (act.name, fr, (fr - 1) / FPS, sp))

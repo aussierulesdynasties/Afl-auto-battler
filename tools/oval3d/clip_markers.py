@@ -9,10 +9,11 @@ so that its contact frame lands on the director's touch of the ball.
   python3 tools/oval3d/clip_markers.py /tmp/bones.json assets/oval3d/clip_moments.json
 
 Per clip:
-  kind      kick | handball | mark
+  kind      kick | handball | mark | ruck
   contact   s: kick, the kicking foot at its fastest on the way up (the boot meets the ball);
             handball, the palms closest (the fist through the ball); mark, the palms closest
-            while the hands are at their highest stretch (the ball into them)
+            while the hands are at their highest stretch (the ball into them); ruck, the higher
+            hand at the top of the leap (the tap)
   limb      the bone that meets the ball (ball_l / ball_r for a foot, hand_l / hand_r)
   at        [x, y, z] where the ball is at contact, figure space (a kick: the top of the boot,
             BALL_ON_BOOT above the toe bone; a handball or mark: between the palms)
@@ -39,6 +40,7 @@ CLIPS = {
     "handball_on_run_01": "handball",
     "chest_mark_02": "mark",
     "overhead_mark_01": "mark",
+    "ruck_jump_01": "ruck",          # the ruckman's leap at a ball-up, one hand up to tap it
 }
 
 
@@ -86,6 +88,16 @@ def mark(F, hz):
     return c, "hand_l", mid(F[c]["hand_l"], F[c]["hand_r"]), 0
 
 
+def ruck(F, hz):
+    best = (-1.0, None, 0)
+    for limb in ("hand_l", "hand_r"):
+        for i, f in enumerate(F):
+            if f[limb][1] > best[0]:
+                best = (f[limb][1], limb, i)
+    _, limb, c = best
+    return c, limb, list(F[c][limb]), 0
+
+
 def main():
     src, out = sys.argv[1], sys.argv[2]
     data = json.load(open(src))
@@ -93,7 +105,7 @@ def main():
     for name, kind in CLIPS.items():
         clip = data[name]
         F, hz = clip["frames"], clip["hz"]
-        c, limb, at, s = {"kick": kick, "handball": handball, "mark": mark}[kind](F, hz)
+        c, limb, at, s = {"kick": kick, "handball": handball, "mark": mark, "ruck": ruck}[kind](F, hz)
         h0, h1 = F[s]["pelvis"], F[c]["pelvis"]
         secs = max((c - s) / hz, 1e-3)
         res[name] = {

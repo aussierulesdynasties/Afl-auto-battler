@@ -234,6 +234,7 @@ const CATCH_EASE := 0.12       # s of clip before a mark's contact that the ball
 ## at most this much clip time is left to play (any more is cut, eased from the pose he was in).
 const CATCH_UP_MAX := 0.3
 ## How far short of the contact (clip s) a move waits for a late touch.
+const RUCK_CLIP := "ruck_jump_01"   # the ruckman's leap at a ball-up (clip_moments.json "ruck")
 const HOLD_SHORT := 0.02      # clip s short of the contact a move waits at for a late touch
 ## The longest (s) a mark taken ahead of the director's possession is kept.
 const CAUGHT_MAX := 2.0       # s a mark taken ahead of the director's possession is kept, at most
@@ -592,6 +593,12 @@ func frame(dt: float) -> void:
 				need = maxf(need, _lead(name, d))
 				run_in = maxf(run_in, float((_takes[name]["dist"] as Array)[0]))
 			var run_down: bool = director.chasing_down()
+			# Where the engine carries the pair on after contact (BrainsDirector), every take joins at
+			# the hit like a run-down: the men run in on their own legs at the engine's pace, not on a
+			# walked-in clip that lags a runner.
+			var joins_at_hit: bool = run_down or "engine_carries" in director
+			if joins_at_hit and not run_down:
+				need = CHASE_LEAD
 			if run_down:
 				# The takes' carriers stand or walk into them: in a run-down the carrier runs on in
 				# his own stride until the last CHASE_LEAD before the director's take
@@ -602,11 +609,11 @@ func frame(dt: float) -> void:
 			# wait for the take: the take starts then instead, its run-in carrying him in
 			# (director 2026-11-22: "the tackler is standing by idly waiting for the tackle").
 			var slowing := (_pace[who] as Vector2).length() < RUN_FROM and due <= need + CLOSE_EARLY \
-					and not run_down
+					and not joins_at_hit
 			# ...and no further out than a take's own run-in (and a stride or two): from a long
 			# way off he runs in on his legs first, not on the clip (seed 31: a 30 m run-in on a
 			# take a few metres long, the clip dragging him). A run-down joins at the hit.
-			if (due <= need or slowing) and (run_down or d <= run_in + RUN_IN_SLACK):
+			if (due <= need or slowing) and (joins_at_hit or d <= run_in + RUN_IN_SLACK):
 				_start(who, v, false)
 	var seen := {}
 	for pr in _in:
@@ -635,7 +642,12 @@ func _due(who: int, v: int, left: float) -> float:
 	var d := gap.length()
 	if d < 0.001:
 		return 0.0
-	var closing := ((a["vel"] as Vector2) - (b["vel"] as Vector2)).dot(gap / d) * MatchDirector.TEMPO
+	# A director that plays a recorded passage (BrainsDirector) knows the very moment of the
+	# tackle: a guess from the closing speed would start the take before the carrier has even
+	# gathered the ball (passage one: 0.24 s early, the take played past the contact and restarted).
+	if "engine_carries" in director:
+		return left / MatchDirector.TEMPO
+	var closing :=((a["vel"] as Vector2) - (b["vel"] as Vector2)).dot(gap / d) * MatchDirector.TEMPO
 	return minf(maxf(0.0, d - REACH) / maxf(closing, 1.0), left / MatchDirector.TEMPO)
 
 
@@ -703,15 +715,21 @@ func _follow(pr: Dictionary, dt: float) -> void:
 	var v := int(pr["victim"])
 	var adj: Transform3D = pr["adj"]
 	var down := float(pr["c"]) >= float(pr["cs"]) and float(pr["c"]) < float(pr["up"])
-	var swing := SWING_DOWN if down else SWING
-	var slide := SLIDE_DOWN if down else SLIDE
+	# A director whose engine carries the two men on after the contact (BrainsDirector, copied
+	# from real tackles) has them where they are: the pile follows it down as on their feet.
+	var carried: bool = "engine_carries" in director
+	var swing := SWING_DOWN if down and not carried else SWING
+	var slide := SLIDE_DOWN if down and not carried else SLIDE
 	var free: Array = []
 	for i in [who, v]:
 		if _in[i] != pr:
 			continue
 		if float(pr["c"]) >= float(pr["cs"]) and not director._on_feet(i):
-			director.tokens[i]["pos"] = _drawn(i)
 			_lying(i)
+			if carried:
+				free.append(i)
+			else:
+				director.tokens[i]["pos"] = _drawn(i)
 		else:
 			free.append(i)
 	if free.size() == 2:
@@ -826,7 +844,7 @@ func _start(who: int, v: int, arrived: bool, at := Vector2.INF) -> void:
 		var lead := _lead(name, (K - V).length())
 		if arrived:
 			lead = minf(lead, LEAD_MIN)
-		elif director.chasing_down():
+		elif director.chasing_down() or "engine_carries" in director:
 			lead = minf(lead, CHASE_LEAD)
 		var c0 := cs - lead
 		var ce := _clip_hips(ap, name + "_tacklee", c0)
@@ -1052,6 +1070,11 @@ func _step_once(i: int, p: Dictionary, o: Dictionary, dt: float) -> void:
 		o["caught"] = _clock
 		o["keep"] = true
 	var t := float(o["t"]) + dt * float(o.get("rate", 1.0))
+	if str(o.get("kind", "")) == "ruck":
+		# Timed by the recorded tap every frame: his hand at the top of the leap as the ball gets there.
+		var r := director.ruck_due(i)
+		if not r.is_empty():
+			t = maxf(float(o["t0"]), float(o["touch"]) - float(r["left"]))
 	if o.has("caught") and o.get("keep", false):
 		t = minf(t, float(o["end"]))
 	if str(o.get("how", "")) != "" and not o.get("arrived", false) and t > float(o["touch"]) - HOLD_SHORT:
@@ -1078,7 +1101,8 @@ func _step_once(i: int, p: Dictionary, o: Dictionary, dt: float) -> void:
 ## he is not left reaching down to the turf for it (seed 31: 0.6 s after a knock, director
 ## 2026-11-16: "the ball never moves without a man's hands on it", nor do his hands without it).
 func _off_hands(i: int, o: Dictionary, holder: int, pos: Vector2) -> bool:
-	if holder == i or float(o["t"]) < float(o["touch"]) + KNOCK_UP:
+	# A ruckman's tap leaves his hand in the air: he comes down and lands whatever the ball does.
+	if holder == i or str(o.get("kind", "")) == "ruck" or float(o["t"]) < float(o["touch"]) + KNOCK_UP:
 		return false
 	var b: Dictionary = director.ball
 	return str(b["mode"]) in ["loose", "dead"] and (b["pos"] as Vector2).distance_to(pos) > KNOCK_OFF
@@ -1550,10 +1574,13 @@ func event(i: int, kind: StringName, at: Vector2, other := -1) -> void:
 		(pr["rec"] as Dictionary)["at"] = at
 		return
 	var pr2: Dictionary = _in[i]
-	if not pr2.is_empty() and int(pr2["victim"]) == i and kind in [&"mark", &"handball_receive", &"gather"] \
-			and float(pr2["c"]) < float(pr2["cs"]):
+	if not pr2.is_empty() and int(pr2["victim"]) == i \
+			and kind in [&"mark", &"handball_receive", &"gather", &"ground_ball"] \
+			and (float(pr2["c"]) < float(pr2["cs"]) or not pr2["arrived"]):
 		# He takes the ball as the tackle closes on him (caught holding it): the touch arrives
-		# just after the clip started, and he stays in it to be tackled.
+		# just after the clip started, and he stays in it to be tackled. The clip can pass its
+		# contact in the very frame his touch arrives (passage one: gather and tackle in one engine
+		# step): until the director's tackle has come, it is still the touch he is tackled holding.
 		return
 	if not pr2.is_empty():
 		_leave(i)
@@ -1602,6 +1629,10 @@ func _read_moments(p: Dictionary) -> void:
 		var swing := at - _limb(p, str(m["limb"]))
 		if str(m["kind"]) == "mark":
 			swing = at - hips    # he faces the ball he marks
+		if str(m["kind"]) == "ruck":
+			# One hand up to tap it (its palm, not between both), and the leap runs at his front.
+			at = (_palms(p)[1] if str(m["limb"]) == "hand_r" else _palms(p)[0]) as Vector3
+			swing = Vector3(0.0, 0.0, 1.0)
 		ap.seek(float(m["start"]), true)
 		m["at"] = at
 		m["hips_c"] = Vector2(hips.x, hips.z)
@@ -1637,6 +1668,16 @@ func _palms(p: Dictionary) -> Array:
 func _move_due(i: int, holder: int) -> Dictionary:
 	if _moments.is_empty():
 		return {}
+	# Never where the ruck contest is played as moves (MatchMotion's ruck_win / ruck_loss, the
+	# run-in, the tap and the beaten ruck's swat): the same leap is not played twice.
+	if i != holder and _moments.has(RUCK_CLIP) and not (players[i]["anim"] as AnimationPlayer).has_animation("ruck_win"):
+		var r := director.ruck_due(i)
+		if not r.is_empty():
+			var rm: Dictionary = _moments[RUCK_CLIP]
+			if float(r["left"]) > float(rm["contact"]) - float(rm["start"]):
+				return {}
+			_start_ruck(i, float(r["left"]), r["at"])
+			return _once[i]
 	var due := director.dispose_due(i) if i == holder else director.catch_due(i)
 	if due.is_empty():
 		return {}
@@ -1692,6 +1733,30 @@ func _start_move(i: int, clip: String, left: float, aim: Vector2, late: bool, fr
 	if how != "mark":
 		_once[i]["face"] = face
 		_once[i]["aim"] = aim
+
+
+## A ruckman's leap at the ball-up, `left` seconds before his hand meets the ball at `at`: he
+## goes up facing the ball from where he is, placed so his tapping hand is at `at` at the top of
+## the leap; his hips start where they are and ease onto the clip's line by then. The director's
+## tap time is recorded, so the clip plays at its own pace (no steering, no wait at the touch).
+func _start_ruck(i: int, left: float, at: Vector2) -> void:
+	var p: Dictionary = players[i]
+	var m: Dictionary = _moments[RUCK_CLIP]
+	var node: Node3D = p["node"]
+	var c := float(m["contact"])
+	var t0 := clampf(c - left, float(m["start"]), c)
+	var here := Vector2(node.position.x, node.position.z)
+	var to := at - here
+	var yaw := atan2(to.x, to.y) - float(m["aim"]) if to.length() > 0.3 else node.rotation.y
+	var hand: Vector3 = m["at"]
+	var spot := at - Vector2(hand.x, hand.z).rotated(-yaw)
+	var h0 := _clip_hips(p["anim"], RUCK_CLIP, t0).origin
+	var hips_now := _hips_world(p).origin
+	var off := Vector2(hips_now.x, hips_now.z) - (spot + Vector2(h0.x, h0.z).rotated(-yaw))
+	_snap(i, p)
+	_once[i] = {"anim": RUCK_CLIP, "t": t0, "t0": t0, "touch": c, "end": float(m["end"]), "yaw": yaw,
+			"at": spot, "off": off if t0 < c else Vector2.ZERO, "how": "ruck", "rate": 1.0,
+			"arrived": true, "kind": "ruck"}
 
 
 ## A kick or handball goes where his token goes. His hips meet the ball where his token is at

@@ -109,6 +109,7 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `premiership` | Row 170, the premiership ceremony (Full goosebumps): who gets one and what it says, its beats in order and its time to the final frame, the final frame for all 18 clubs and for a Club Forge club at the Forge's longest name (premiers or beaten) at standard and largest text, a tap jumping to the final frame, real taps on Continue, Back, Reduced motion, shake off, the cup before a farewell, full time still after it, another club's flag, the hub's sim path |
 | `potential` | Potential (POT) rules, rehab years, draft pedigree |
 | `ratings` | The overall rating model |
+| `brains` | The match engine with player brains (scripts/sim/brains, milestone 1): seeded passages from a centre bounce end in a score or a turnover, every possession is taken at the ball, the same seed plays the same, nobody outruns his Speed, and Vision, Reading the play, Work rate and Forward craft each change what a man does (AC-001 to AC-008) |
 | `attributes` | The one attribute list (scripts/sim/Attributes.gd) every screen reads, each attribute once in every list with the labels the screens show, and the one OVR door (Rating.ovr) returning every real player's stored OVR unchanged |
 | `ai` | Rival clubs' drafting and selection |
 | `training` | Training plans and the stat guide; the stat focus (row 97): once a season, the lock, unlock at rollover, old saves, a club move, real taps at 390x844 |

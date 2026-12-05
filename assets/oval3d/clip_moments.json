@@ -100,5 +100,22 @@
   "limb": "hand_l",
   "speed": 1.38,
   "start": 0.0
+ },
+ "ruck_jump_01": {
+  "at": [
+   -0.226,
+   2.888,
+   2.75
+  ],
+  "contact": 1.167,
+  "end": 1.583,
+  "hips": [
+   -0.172,
+   2.933
+  ],
+  "kind": "ruck",
+  "limb": "hand_r",
+  "speed": 2.5,
+  "start": 0.0
  }
 }

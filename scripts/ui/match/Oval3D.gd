@@ -3108,9 +3108,9 @@ func _add_umpires(scene: PackedScene) -> void:
 		if role == "field":
 			_number(u, Oval3DCrew.field_number(_crew_seed, fields))
 			fields += 1
-		if role == "goal" or role == "boundary":
+		if role in ["goal", "boundary", "field"]:
 			# The crew's own clips (Oval3DCrew.clips): a goal umpire's signals, a boundary
-			# umpire's throw-in.
+			# umpire's throw-in, a field umpire's ball-up.
 			var ap: AnimationPlayer = u["anim"]
 			var lib := ap.get_animation_library("")
 			var own := Oval3DCrew.clips(ap.get_node(ap.root_node).get_path_to(u["skel"]))
@@ -3239,6 +3239,18 @@ const THROW_RATE_MAX := 1.6
 var _ump_tempo := 1.0
 ## How fast the lift clip plays for a ball-up or a throw-in.
 const UMP_LIFT_RATE := 2.0
+## The field umpire's throw-up at a ball-up (the crew clip ball_up, keyed off the 2025 Grand Final
+## broadcast): the ball in his right hand at his hip, a short backswing, then one underarm swing
+## up past his face, letting it go beside his head UMP_UP_REL seconds in, timed to the
+## director's throw-up.
+const UMP_THROWUP := "ball_up"
+## Seconds into the throw-up clip the ball leaves his hand (key_crew_clips.py BU_REL).
+const UMP_UP_REL := 0.8
+## Over this many seconds from the throw-up's start the ball goes from both his hands to his
+## right palm (the clip's hold, before the backswing at 0.4 s).
+const UMP_TO_RIGHT := 0.4
+## Slowest and fastest the throw-up plays while it keeps time with the director's.
+const UMP_UP_RATE := Vector2(0.5, 2.0)
 ## On his mark within this many metres; the ball comes to his hands within UMP_TAKE of it.
 const UMP_SET := 0.3
 ## The ball comes to his hands within this many metres of his mark.
@@ -3359,6 +3371,11 @@ func _stoppage_mark(st: Dictionary) -> Array:
 		"bounce":
 			return [at - Vector2(0.0, UMP_BOUNCE_REACH), Vector2(0.0, 1.0)]
 		"throwup":
+			# A brains ball-up says where its umpire stands (BrainsEngine.UP_BACK from the spot);
+			# he faces the spot.
+			if st.has("ump"):
+				var ump: Vector2 = st["ump"]
+				return [ump, (at - ump).normalized()]
 			return [at - Vector2(0.0, 0.6), Vector2(0.0, 1.0)]
 		_:
 			var out := MatchMotion.fence_normal(at) if at.length() > 0.0 else Vector2(0.0, 1.0)
@@ -3405,10 +3422,10 @@ func _move_umpires(frame_dt: float) -> void:
 			Oval3DGoalUmpire.step(self, u, frame_dt)
 			continue
 		if u.has("clip"):
-			# A score's signal and a throw-in keep real time: they are the umpire's own, not the
-			# play's, and the pauses run at double speed (rule 2.93); the throw is timed to the
-			# director's in real seconds (_ump_tempo).
-			var own_dt := frame_dt if str((u["clip"] as Dictionary).get("kind", "")) in ["signal", "throw"] else dt
+			# A score's signal, a throw-in and a throw-up keep real time: they are the umpire's
+			# own, not the play's, and the pauses run at double speed (rule 2.93); the throws are
+			# timed to the director's in real seconds (_ump_tempo).
+			var own_dt := frame_dt if str((u["clip"] as Dictionary).get("kind", "")) in ["signal", "throw", "throwup"] else dt
 			held = _umpire_clip(u, st, own_dt) or held
 			if u.has("flag"):
 				# Flags still out from the last score as he signals this one.
@@ -3488,6 +3505,16 @@ func _move_umpires(frame_dt: float) -> void:
 				u["clip"] = {"kind": "throw", "t": t0, "rate": 1.0, "end": ap.current_animation_length}
 				continue
 			var squared := face == Vector2.ZERO or absf(angle_difference(node.rotation.y, atan2(face.x, face.y))) < 0.3
+			if str(st["kind"]) == "throwup" and ap.has_animation(UMP_THROWUP) and squared:
+				# The throw-up is coming: from his hold into the throw, its let-go on the
+				# director's (_umpire_clip keeps time with it).
+				var up_in := maxf(float(st["in"]) - _ump_step, 0.0) / _ump_tempo
+				if up_in <= UMP_UP_REL:
+					var t0 := clampf(UMP_UP_REL - up_in, 0.0, UMP_UP_REL)
+					ap.play(UMP_THROWUP, 0.25)
+					ap.seek(t0, true)
+					u["clip"] = {"kind": "throwup", "t": t0, "rate": 1.0, "end": ap.current_animation_length}
+				continue
 			if str(st["kind"]) == "bounce" and is_finite(going) and squared:
 				# The bounce is coming: the clip starts, and keeps time with it (_umpire_clip).
 				# With less time than the whole wind-up (a set-up takes about a second once the
@@ -3577,6 +3604,15 @@ func _umpire_clip(u: Dictionary, st: Dictionary, dt: float) -> bool:
 		rate = clampf((THROW_T_REL - before) / maxf(going, 0.02), lo, THROW_RATE_MAX)
 	elif throwing:
 		rate = 1.0
+	var upping := str(c["kind"]) == "throwup"
+	if upping and before < UMP_UP_REL:
+		# Keeping time with the director's throw-up: his hands let go as it goes up; once it has
+		# gone he gets it away at once.
+		var going := float(st.get("in", 0.0)) if str(st.get("kind", "")) == "throwup" else 0.0
+		going = maxf(going - _ump_step, 0.0) / _ump_tempo
+		rate = clampf((UMP_UP_REL - before) / maxf(going, 0.02), UMP_UP_RATE.x, UMP_UP_RATE.y)
+	elif upping:
+		rate = 1.0
 	c["t"] = before + dt * rate
 	if c.has("yaw"):
 		var n: Node3D = u["node"]
@@ -3591,7 +3627,7 @@ func _umpire_clip(u: Dictionary, st: Dictionary, dt: float) -> bool:
 		return false
 	# Advanced, never sought: a seek would leave the blend in from his stand where it was.
 	ap.advance(float(c["t"]) - before)
-	if throwing:
+	if throwing or upping:
 		# His until the director throws it up: on time his hands are overhead letting it go; when
 		# the throw came too soon for the whole of his (a quick restart late in a match) it leaves
 		# his hands as they drive up (_umpire_let_go eases it onto its flight), never stuck in
@@ -3672,6 +3708,28 @@ func _umpire_palms(u: Dictionary) -> Array:
 	return out
 
 
+## Where the ball sits on an umpire's right palm, in the scene's frame: [its centre, the way his
+## fingers point, the way his palm faces]. The palm faces (index root - little-finger root) x
+## (the middle finger's way), as a right hand's does; the ball's side rests on it, BALL_R plus
+## half a hand off the palm (_umpire_palms' point).
+func _umpire_palm_r(u: Dictionary) -> Array:
+	var skel: Skeleton3D = u["skel"]
+	if not u.has("fingers_r"):
+		u["fingers_r"] = [skel.find_bone("index_01_r"), skel.find_bone("pinky_01_r"),
+				skel.find_bone("middle_01_r"), skel.find_bone("middle_02_r")]
+	var fb: Array = u["fingers_r"]
+	var palm: Vector3 = _umpire_palms(u)[1]
+	if fb.has(-1):
+		return [palm, Vector3.ZERO, Vector3.ZERO]
+	var gt := skel.global_transform
+	var p := []
+	for b in fb:
+		p.append(gt * skel.get_bone_global_pose(b).origin)
+	var along: Vector3 = (p[3] - p[2]).normalized()
+	var n: Vector3 = (p[0] - p[1]).cross(along).normalized()
+	return [palm + n * (BALL_R + 0.015), along, n]
+
+
 ## Whether the job umpire has the ball this frame, and the blends in and out of his hands.
 func _umpire_ball_state(held: bool) -> void:
 	if held and not _ump_ball:
@@ -3714,6 +3772,21 @@ func _umpire_ball(dt: float) -> bool:
 	var u: Dictionary = umpires[_ump_job]
 	var c: Dictionary = u.get("clip", {})
 	var want := _umpire_hands(u)
+	if str(c.get("kind", "")) == "throwup":
+		# On his right palm, eased there from where it was as the clip began.
+		var palm := _umpire_palm_r(u)
+		if not c.has("off"):
+			c["off"] = ball.global_position - palm[0] if ball != null else Vector3.ZERO
+			c["t_in"] = float(c["t"])
+		var f := clampf((float(c["t"]) - float(c["t_in"])) / UMP_TO_RIGHT, 0.0, 1.0)
+		ball.global_position = palm[0] + (c["off"] as Vector3) * (1.0 - f * f * (3.0 - 2.0 * f))
+		# Its long axis along his fingers, its side on his palm.
+		var along: Vector3 = palm[1]
+		var n: Vector3 = palm[2]
+		if along.length() > 0.01 and n.length() > 0.01 and absf(along.normalized().dot(n.normalized())) < 0.99:
+			ball.look_at(ball.global_position + along, n)
+		_ump_pick = -1.0
+		return true
 	if str(c.get("kind", "")) == "bounce" and float(c["t"]) >= UMP_T_REL:
 		var at: Vector2 = c["at"]
 		var turf := global_transform * Vector3(at.x, BALL_R, at.y)

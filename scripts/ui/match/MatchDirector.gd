@@ -1185,6 +1185,12 @@ func _flight_ahead(who: int) -> Dictionary:
 	return {}
 
 
+## A ruckman's leap at a ball-up coming: {left (picture seconds to his hand meeting the ball),
+## at (where his hand meets it)}. The match's own beats have no ruck leap yet: {}.
+func ruck_due(_who: int) -> Dictionary:
+	return {}
+
+
 ## A mark coming to `who`: the ball in flight to him in a beat he marks, how long until it
 ## reaches him (picture seconds), where it comes down, where it is now and how it comes (a high
 ## or contested ball is taken overhead, a flatter one on the chest). {} otherwise.
