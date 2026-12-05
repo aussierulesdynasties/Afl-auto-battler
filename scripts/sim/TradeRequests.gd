@@ -49,6 +49,23 @@ static func home_state(p: Dictionary) -> String:
 	return ""
 
 
+## Is `p` still on the contract he was drafted on, as `year` ends? Drafted in
+## one of the last Contracts.ROOKIE_YEARS drafts, with no senior football
+## before that draft (a delisted veteran drafted again is on a new deal, not
+## his first). Real AFL draftees don't ask to be traded on their first
+## contracts (row 225, director 2026-12-04), so he never asks, whatever soured.
+static func first_contract(p: Dictionary, year: int) -> bool:
+	if not p.has("drafted_year"):
+		return false
+	var drafted := int(p["drafted_year"])
+	if year - drafted > Contracts.ROOKIE_YEARS:
+		return false
+	for s in (p.get("career", {}) as Dictionary).get("stints", []):
+		if int(s[1]) < drafted:
+			return false
+	return true
+
+
 ## A roll in [0, 1) that is the same for a player in a season, however often
 ## it's asked: a request can't be rerolled by reloading.
 static func roll(year: int, id: String, why: String) -> float:
