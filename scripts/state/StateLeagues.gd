@@ -153,8 +153,9 @@ static func to_save(gs) -> Dictionary:
 	return {"seasons": seasons, "last_22": gs.state_last_22}
 
 
-## The state leagues from a save. A save from before them starts this year's
-## and plays them up to the AFL week the save is at.
+## The state leagues from a save. A save from before them, or holding an
+## earlier year's, starts this year's and plays them up to the AFL week the
+## save is at.
 static func restore(gs, d) -> void:
 	gs.state_seasons = {}
 	gs.state_last_22 = {}
@@ -172,3 +173,10 @@ static func restore(gs, d) -> void:
 		if s != null:
 			gs.state_seasons[id] = s
 	gs.state_last_22 = (d.get("last_22", {}) as Dictionary).duplicate()
+	# A save whose state seasons are an earlier year's (rolled over before the
+	# rollover started new ones) starts this year's and catches up.
+	for id in gs.state_seasons:
+		if int((gs.state_seasons[id] as StateSeason).year) != int(gs.season_year):
+			start(gs)
+			play_week(gs)
+			return
