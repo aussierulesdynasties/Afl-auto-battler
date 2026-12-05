@@ -77,7 +77,7 @@ const SUBSTEP := 1.0 / 60.0
 const STRUCTURE_EVERY := 0.45
 ## Presentation time runs this much faster than the movement model's own
 ## clock: a broadcast pace, so a match fits a few minutes at the default 4x.
-const TEMPO := 1.65
+const TEMPO := MatchMotion.TEMPO
 
 ## Positions in the attacking frame of a side: x toward the goal it attacks.
 ## Paired names (FB/FF, BPL/FPL, ...) sit on the same ground, so every player
@@ -228,6 +228,12 @@ var _ballup_pin := {}
 ## at a bounce, a marking contest. MatchMotion lets these meet; everyone else
 ## steers round everyone (MatchMotion.avoid, hold_apart). _meant_now.
 var _meant := {}
+## Ids of the men whose bodies are physical on the 3D oval this tick (Oval3DBodies sets it): their
+## bodies' contact keeps them apart, not separate or hold_apart. Empty with no 3D oval watching.
+var bodied := {}
+## The umpires on the 3D oval ([pos, vel] each, set by Oval3D as they move): the players steer
+## round them as round each other (MatchMotion.avoid). Empty without the 3D view.
+var umpires: Array = []
 ## The beat _meant was last set for.
 var _meant_beat := -1
 
@@ -553,7 +559,9 @@ func stoppage_now() -> Dictionary:
 				left = maxf(0.0, float((_phases[_pi] as Dictionary).get("dur", 0.0)) - _pt)
 			elif j == _pi + 2 and str((_phases[_pi] as Dictionary).get("t", "")) == "setup":
 				left = _setup_left(_phases[_pi]) + float((_phases[_pi + 1] as Dictionary).get("dur", 0.0))
-			return {"kind": "bounce" if t == "bounce" else "throwup", "at": p["at"], "in": left,
+			# The centre restart is a throw-up too (director 2026-12-04: "he clearly doesnt
+			# bounce it"); `centre` marks it.
+			return {"kind": "throwup", "centre": t == "bounce", "at": p["at"], "in": left,
 					"sure": j <= _pi + 1}
 		if t == "pack" and kind == "throwin":
 			# `in`: seconds until the pack is done and the ball goes in, as _done will judge it:
@@ -573,7 +581,7 @@ func stoppage_now() -> Dictionary:
 	# back for it as the players celebrate or rest.
 	if kind == "quarter" or (kind == "goal" and _phases.slice(0, _pi + 1).any(
 			func(q): return str(q.get("t", "")) == "emit")):
-		return {"kind": "bounce", "at": Vector2.ZERO, "in": INF}
+		return {"kind": "throwup", "centre": true, "at": Vector2.ZERO, "in": INF}
 	return {}
 
 
@@ -724,11 +732,12 @@ func _tick(h: float) -> void:
 	var from := []
 	var held := {}
 	var lying := {}
-	MatchMotion.avoid(tokens, _meant_now())
+	MatchMotion.avoid(tokens, _meant_now(), umpires)
 	for t in tokens:
 		from.append(t["pos"])
 		if hurt.has(int(t["id"])):
 			_hurt_step(t, h)
+			t.erase("move")
 			held[int(t["id"])] = t["pos"]
 			continue
 		if not _on_feet(int(t["id"])):
@@ -737,10 +746,13 @@ func _tick(h: float) -> void:
 			# him, so whatever the play asks of him waits until he is up.
 			t["down"] = maxf(0.0, float(t["down"]) - h)
 			t["vel"] = Vector2.ZERO
+			# A move ends when he goes down (MatchMotion.step's "unless he is knocked down"), here
+			# because step never runs while he lies: he gets up out of his take, not mid-stop.
+			t.erase("move")
 			continue
 		MatchMotion.step(t, h)
-	MatchMotion.separate(tokens, h)
-	MatchMotion.hold_apart(tokens, from, _meant_now())
+	MatchMotion.separate(tokens, h, bodied)
+	MatchMotion.hold_apart(tokens, from, _meant_now(), bodied)
 	MatchMotion.keep_off(tokens, from, lying_spots, lying, h)
 	# Nobody shoves a hurt man along the turf: the others keep clear of him.
 	for id in held:
@@ -773,6 +785,10 @@ func _run_phases(h: float) -> bool:
 		if not _done(p):
 			_brake_for_next()
 			return false
+		if str(p["t"]) == "collect" and int(p.get("who", -1)) >= 0:
+			# He has reached the ball: a start, stop or turn he is in ends here and he takes it up
+			# (director 2026-12-05: "he quits the clip and bends to pick it up").
+			(tokens[int(p["who"])] as Dictionary).erase("move")
 		_pi += 1
 	_beat = {}
 	return true
@@ -1006,7 +1022,9 @@ func _possession_phases(k: int) -> Array:
 		"throwin":
 			# The boundary umpire has the ball on the line; throw it back into
 			# the pack and let the logged winner collect it.
-			return [{"t": "flight", "to": loc, "dur": 0.55, "apex": 6.0, "h0": 1.0, "recv": a}] + tail
+			# Up as high as before (6 m), and as long in the air as gravity says (director
+			# 2026-12-04: "Keep heights, real time").
+			return [{"t": "flight", "to": loc, "dur": _gravity_dur(6.0), "apex": 6.0, "h0": 1.0, "recv": a}] + tail
 		"free":
 			# The free's taker kicks it to the man who wins it: he has the ball
 			# in his hands first (seed 31 FRE v STK: the ball rolled loose
@@ -1398,9 +1416,9 @@ func _fifty_phases(k: int) -> Array:
 	elif d > 1.0:
 		# Never quicker than a kick covers the ground: 0.35 + d / 110 sent a
 		# 50 m penalty's ball at 62.2 m a second (picture_truth, ball speed).
-		out.append({"t": "flight", "to": at,
-				"dur": maxf(clampf(0.35 + d / 110.0, 0.35, 0.9), _flight_shape("kick", d).x),
-				"apex": 1.2, "recv": who, "mode": "stoppage"})
+		var sdur := maxf(clampf(0.35 + d / 110.0, 0.35, 0.9), _flight_shape("kick", d).x)
+		out.append({"t": "flight", "to": at, "dur": sdur,
+				"apex": _gravity_apex(sdur), "recv": who, "mode": "stoppage"})
 	out += [{"t": "emit", "log": true}, {"t": "wait", "dur": 0.25, "ease": true}]
 	return out
 
@@ -1537,7 +1555,11 @@ func _pressure_phases(k: int) -> Array:
 	# A presser the chase left short: the spilled ball comes his way off the
 	# men nearest it, as a free's taker's does (seed 1 RIC v SYD k511, k545:
 	# 20-29 m off, the ball waited 1.8-2.5 s).
-	return [ph[0], ph[1], {"t": "collect", "who": who, "roll": true}, {"t": "possess", "who": who}]
+	# He then holds it as any winner does (_hold): when the next beat opens with his kick, for its
+	# wind-up, so the ball leaves his boot on the clip's contact frame (director 2026-12-04: "Yes,
+	# wait for contact"; without it the ball was off his boot 3 frames after he won it, id32 f620).
+	return [ph[0], ph[1], {"t": "collect", "who": who, "roll": true}, {"t": "possess", "who": who},
+			_hold(k, who)]
 
 
 ## The phases of an inside 50, event k: the entry kick, or a handball, to the next taker, landing
@@ -1667,7 +1689,8 @@ func _shot_phases(k: int) -> Array:
 	var d := (ball["pos"] as Vector2).distance_to(target)
 	if not set_shot:
 		out.append({"t": "crumb", "at": target, "side": side})
-	out += [{"t": "flight", "to": target, "dur": 0.3 + d / 48.0, "apex": 3.0 + d * 0.14,
+	var shot := _flight_shape("kick", d)
+	out += [{"t": "flight", "to": target, "dur": shot.x, "apex": shot.y,
 				"recv": -1, "mode": "shot"},
 			{"t": "emit", "log": true, "flash": "goal" if goal else "behind"},
 			{"t": "celebrate", "who": s, "dur": 1.2 if goal else 0.45}]
@@ -1709,9 +1732,10 @@ func _pass_phases(k: int) -> Array:
 	var to: Vector2 = _loc(nk) if str(nev.get("kind", "")) in ["receive", "rebound"] \
 			else (tokens[r]["pos"] as Vector2)
 	var d := (ball["pos"] as Vector2).distance_to(to)
-	var shape := _flight_shape("handball" if bool(events[k].get("hand", false)) else "kick", d)
+	var hand := bool(events[k].get("hand", false))
+	var shape := _flight_shape("handball" if hand else "kick", d)
 	out.append({"t": "flight", "to": to, "dur": shape.x, "apex": shape.y, "recv": r,
-			"adapt": true, "h1": 2.4, "mode": "open"})
+			"adapt": true, "h1": 2.4, "mode": "open", "by_hand": hand})
 	return out
 
 
@@ -1753,7 +1777,10 @@ func _pack_phases(k: int) -> Array:
 		var front := at - Vector2(6.0 * _dir(side), 0.0)
 		out.append({"t": "hold", "who": named["crumber_id"], "dur": 0.0, "carry": front})
 	var d := (ball["pos"] as Vector2).distance_to(at)
-	var flight := {"t": "flight", "to": at, "dur": 0.4 + d / 42.0, "apex": clampf(8.0 + d * 0.25, 10.0, 18.0),
+	# The bomb into the pack keeps its height; gravity sets its hang (director 2026-12-04:
+	# "Keep heights, real time").
+	var bomb := clampf(8.0 + d * 0.25, 10.0, 18.0)
+	var flight := {"t": "flight", "to": at, "dur": _gravity_dur(bomb), "apex": bomb,
 			"recv": -1, "h1": 2.6, "mode": "shot"}
 	match outcome:
 		"through":
@@ -2038,7 +2065,31 @@ func _clanger_phases(k: int) -> Array:
 func _flight_shape(kind: String, d: float) -> Vector2:
 	if kind == "handball":
 		return Vector2(0.1 + d / 45.0, 0.6 + d * 0.04)
-	return Vector2(0.2 + d / 64.0, clampf(2.0 + d * 0.2, 2.5, 16.0))
+	# A kick flies as a real one: it leaves the boot at a measured drop punt's speed for its length
+	# and real gravity gives the arc, on the low line that reaches the spot (director 2026-12-04:
+	# "Real gravity, game speed", then "Measured boot speed"). The made-up time and height before
+	# (0.2 + d / 64 s, 2 + d / 5 m) needed 6 to 16 times gravity: a 20 m kick 6 m up in 0.51 s.
+	var v := lerpf(BOOT_SPEED_MIN, BOOT_SPEED_MAX, minf(d, BOOT_SPEED_LEN) / BOOT_SPEED_LEN)
+	var angle := 0.5 * asin(clampf(GRAVITY * d / (v * v), 0.0, 1.0))
+	var dur := 2.0 * v * sin(angle) / GRAVITY
+	return Vector2(dur, _gravity_apex(dur))
+
+
+## The rise above the straight line from boot to catch of a ball that is `dur` director seconds in
+## the air under real gravity (the ball's height is that line plus 4 x apex x u(1 - u), so its fall
+## is 8 x apex / dur^2 metres a second each second). Director seconds are real-life seconds: the
+## picture plays them TEMPO times faster, gravity and all ("Real gravity, game speed").
+## Seconds from the umpire's hand to the ruckmen's at a throw-up (2026 Grand Final, 04:11 and 17:51:
+## about 1.4 s; director 2026-12-04 "Match the 1.4 s").
+const THROWUP_HANG := 1.4
+
+static func _gravity_apex(dur: float) -> float:
+	return GRAVITY * dur * dur / 8.0
+
+
+## How long a ball whose arc rises `apex` above its straight line stays up under gravity.
+static func _gravity_dur(apex: float) -> float:
+	return sqrt(8.0 * apex / GRAVITY)
 
 
 # ---------------------------------------------------------------------------
@@ -2883,6 +2934,14 @@ const SET_SPOT_BACK := 20.0
 ## (12 trace_collect matches: 214 collects of 1.5 s or more, 166 at 3.0, 162 on
 ## main before the clearing kicks).
 const KICK_HANG_MAX := 3.0
+## m/s^2: real gravity on a kicked ball (_flight_shape, _gravity_apex).
+const GRAVITY := 9.81
+## m/s the ball leaves the boot, from a short kick to a long one at BOOT_SPEED_LEN m and past: the
+## range a high-speed video study measured for drop punts, 13.0 - 29.7 m/s (director 2026-12-04,
+## "Measured boot speed"; the study via scitepress.org/PublishedPapers/2019/80663).
+const BOOT_SPEED_MIN := 13.0
+const BOOT_SPEED_MAX := 29.7
+const BOOT_SPEED_LEN := 60.0
 ## A possession won closer than this to the ball (metres) has no flight.
 const FLIGHT_MIN := 1.0
 ## A handball stays flat: it never hangs more than this much longer.
@@ -3108,6 +3167,10 @@ func _enter(p: Dictionary) -> void:
 		tokens[int(p["scoop"])]["scoop_at"] = time
 	if want_contacts:
 		_touch(p)
+	if str(p["t"]) == "flight" and str(p.get("how", "")) == "ruck_tap":
+		# The tapping ruck is the one _touch logs (the nearer); the other goes into the swat. Here,
+		# not in _touch, so the play is the same whether or not contacts are kept.
+		_ruck_lost(_nearest_ruck(ball["pos"]))
 	match str(p["t"]):
 		"setup":
 			mode = str(p.get("mode", "centre"))
@@ -3162,13 +3225,16 @@ func _enter(p: Dictionary) -> void:
 						_busy[int(t["id"])] = true
 		"bounce", "throwup":
 			var at: Vector2 = p["at"]
-			var up := 8.5 if p["t"] == "bounce" else 5.0
-			_ball_flight(at, at, 0.4 if p["t"] == "bounce" else 1.8, 3.5, up,
-					0.7 if p["t"] == "bounce" else 0.45)
+			# Thrown up from the umpire's hands, the centre restart too (director 2026-12-04,
+			# from the 2026 Grand Final: "he clearly doesnt bounce it"), reaching the ruckmen's
+			# hands THROWUP_HANG after it leaves his (the same footage: "Match the 1.4 s"), on
+			# a gravity arc. _done waits the same time.
+			p["dur"] = THROWUP_HANG
+			_ball_flight(at, at, 1.8, 3.5, _gravity_apex(THROWUP_HANG), THROWUP_HANG)
 			for t in tokens:
 				# (A Win Contest ring has put its rucks, or the men standing in
 				# for them, on the ball already: _pack_ring.)
-				if str(t["role"]) == "RUCK" and not (_ring_at.is_finite() and p["t"] == "throwup"):
+				if str(t["role"]) == "RUCK" and not (_ring_at.is_finite() and p["t"] == "throwup") 						and not (p["t"] == "bounce" and MatchMotion.moves().has(RUCK_WIN)):
 					var id := int(t["id"])
 					MatchMotion.set_goal(t, at + Vector2(-0.8 * _dir(int(t["side"])), 0.0), 1.0, true)
 					_busy[id] = true
@@ -3206,6 +3272,9 @@ func _enter(p: Dictionary) -> void:
 					# within what a kick of that length can plausibly take
 					# (KICK_HANG_MAX).
 					dur = clampf(MatchMotion.eta(r, to) * 0.9, dur, dur * float(p.get("hang", KICK_HANG_MAX)))
+					# Held up longer for him, a kick goes higher, as gravity says it must.
+					if str(p.get("how", "")) != "handball" and not p.get("by_hand", false):
+						p["apex"] = _gravity_apex(dur)
 				if p.get("contest", false):
 					_contest(to, recv, 1.0)
 			var h0 := float(p.get("h0", 1.0 if int(ball["holder"]) >= 0 else float(ball["h"])))
@@ -3474,11 +3543,54 @@ func _line(t: Dictionary) -> Vector2:
 func _contact(who: int, kind: StringName, at: Vector2, other := -1) -> void:
 	if kind == &"ground_ball" and who >= 0:
 		tokens[who]["scoop_at"] = time
+		# He goes down for it: out of any start, stop or turn (director 2026-12-05).
+		tokens[who].erase("move")
 	if not want_contacts:
 		return
 	contacts.append({"who": who, "kind": kind, "at": at, "other": other})
 	if contacts.size() > 64:
 		contacts.pop_front()
+
+
+## The centre-bounce ruck contest (director 2026-12-05): both rucks run at each other on the same clip,
+## ruck_win, and the one who loses the tap carries on into ruck_loss (the swat). Each is a move
+## (MatchMotion): his token runs the clip's own ground path, so the player physics (hold_apart: meant
+## contact, chest to chest) holds the two apart, and the picture is drawn on the token.
+const RUCK_WIN := "ruck_win"
+const RUCK_LOSS := "ruck_loss"
+## m from the ball each ruck starts his run (director 2026-12-05, "Yes, build that": 3.1 m out on
+## opposite sides, the clip set off THROWUP_HANG less its tap time after the ball leaves the umpire).
+const RUCK_OUT := 3.1
+
+
+## At a centre bounce, both rucks set off on ruck_win at the ball so that its tap (the tapping palm at
+## its highest) comes as the ball reaches their hands, THROWUP_HANG after it went up.
+func _ruck_run_in(p: Dictionary) -> void:
+	if str(p["t"]) != "bounce" or p.get("_run", false) or not MatchMotion.moves().has(RUCK_WIN):
+		return
+	if _pt < THROWUP_HANG - float((MatchMotion.moves()[RUCK_WIN] as Dictionary)["tap"]):
+		return
+	p["_run"] = true
+	var at: Vector2 = p["at"]
+	for t in tokens:
+		var to: Vector2 = at - (t["pos"] as Vector2)
+		if str(t["role"]) != "RUCK" or to.length() > 40.0 or float(t["down"]) > 0.0 or hurt.has(int(t["id"])):
+			continue
+		var h := to.normalized() if to.length() > 0.01 else Vector2(_dir(int(t["side"])), 0.0)
+		# He ends it where the physics has let him go ("stay"), not where the clip alone would take him
+		# (through the other ruck).
+		t["move"] = {"name": RUCK_WIN, "c": 0.0, "h": h, "rate": 1.0, "stay": true}
+		_busy[int(t["id"])] = true
+
+
+## The tap is `winner`'s: any other ruck still on ruck_win carries on into ruck_loss.
+func _ruck_lost(winner: int) -> void:
+	if not MatchMotion.moves().has(RUCK_LOSS):
+		return
+	for t in tokens:
+		var mv: Dictionary = t.get("move", {})
+		if int(t["id"]) != winner and str(mv.get("name", "")) == RUCK_WIN:
+			mv["name"] = RUCK_LOSS
 
 
 ## The nearest ruckman to a spot who is on his feet and not hurt; -1 when none.
@@ -3650,10 +3762,9 @@ func _done(p: Dictionary) -> bool:
 			return _pt >= float(p.get("dur", 0.0))
 		"flight":
 			return _pt >= float(p["dur"])
-		"bounce":
-			return _pt >= 0.7
-		"throwup":
-			return _pt >= 0.45
+		"bounce", "throwup":
+			_ruck_run_in(p)
+			return _pt >= float(p.get("dur", 0.0))
 		"celebrate":
 			if p.get("_down_wait", false):
 				if _down_if_still() or _pt >= float(p.get("dur", 0.0)) + DOWN_WAIT_MAX:
@@ -5432,6 +5543,9 @@ func _centre_spot(t: Dictionary, carrier: int) -> Vector2:
 	var side := int(t["side"])
 	var slot := str(t["slot"])
 	var spot := MatchMotion.on_ground(CENTRE.get(slot, Vector2(-25, 15 if int(t["id"]) % 2 == 0 else -15)))
+	if str(t["role"]) == "RUCK" and slot == "R" and MatchMotion.moves().has(RUCK_WIN):
+		# The ruck runs in from RUCK_OUT on ruck_win (_ruck_run_in).
+		spot = Vector2(-RUCK_OUT, 0.0)
 	if carrier >= 0 and int(tokens[carrier]["side"]) == side:
 		var cslot := str(tokens[carrier]["slot"])
 		var swap := "C" if not SQUARE.has(cslot) else ""

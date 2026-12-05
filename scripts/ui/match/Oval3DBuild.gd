@@ -135,6 +135,8 @@ static func apply(p: Dictionary, glb: String, who: Dictionary, pid: String) -> v
 	var w := float(who.get("weight_kg", 0.0))
 	if w <= 0.0 and h > 0.0:
 		w = real_weight(h, pid)
+	# His weight for his bodies' mass (Oval3DBodies).
+	p["kg"] = w if w > 0.0 else avg_kg(h if h > 0.0 else AVG_CM)
 	var ws := body_weights(h, w)
 	ws.merge(face_weights(pid, faces))
 	p["build"] = ws

@@ -7,6 +7,12 @@ lowered so the foot's lowest point (its skin, toe or heel) is on the turf, never
 HEIGHT_PASSES, as the foot turns with the shin); the correction fades out over FADE frames after lift.
 Done with an IK target on each calf (chain 2), baked to keys.
 
+One-off moves (starts, stops, turns; retarget_bvh.py `:move`) travel along their own ground path,
+read from IN.moves.json beside IN.blend: there a planted ball is held where it landed on the turf
+while the man moves along the path (director 2026-12-04, "Foot-lock them"), not carried at a
+loop's speed, and nothing wraps; a move's foot counts as down only while it is also under STILL m/s
+over the turf (a stop's swinging foot passes low).
+
   python footlock.py -- IN.blend OUT.blend NAME [NAME ...]
 
 The sprint and the Mobility gaits (assets/oval3d/sprint_clips.glb and mobility_clips.glb, kept
@@ -23,6 +29,15 @@ Stand_Relaxed_Idle 123), run from the folder holding them (a drive's colon break
   python footlock.py -- mob.blend mob_lock.blend walk backstep backpedal jog
   python ../injury/bake_injury_glb.py -- mob_lock.blend assets/oval3d/mobility_clips.glb walk backstep backpedal jog idle
 
+  The one-off moves (assets/oval3d/moves_clips.glb + moves_clips.moves.json, private as above), one
+  NAME=FBX:START:FRAMES:joints:move per line of moves_jobs.txt; BAKE_SLIDE=1 so each clip's keys line
+  up one to one with its path:
+
+  python retarget_bvh.py -- moves.blend $(cat moves_jobs.txt)
+  python footlock.py -- moves.blend moves_lock.blend $(sed 's/=.*//' moves_jobs.txt)
+  BAKE_SLIDE=1 python ../injury/bake_injury_glb.py -- moves_lock.blend assets/oval3d/moves_clips.glb $(sed 's/=.*//' moves_jobs.txt)
+  cp moves.moves.json assets/oval3d/moves_clips.moves.json
+
   tools/epic_assets.sh publish "why" assets/oval3d/sprint_clips.glb assets/oval3d/mobility_clips.glb
 
 (each run with a Python that has Blender's bpy module). It prints a LOCK line:
@@ -30,7 +45,7 @@ the clip's ground speed, the worst correction and the slip left.
 """
 import sys, math
 import bpy
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, out, names = argv[0], argv[1], argv[2:]
@@ -39,6 +54,10 @@ rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 sc = bpy.context.scene
 DOWN = 0.045
 FADE = 3
+STILL = 0.5   # m/s over the turf: a move's foot faster than this is swinging, not planted
+import json, os
+_mj = os.path.splitext(src)[0] + ".moves.json"
+MOVES = json.load(open(_mj)) if os.path.exists(_mj) else {}
 HEIGHT_PASSES = 4
 body = max((o for o in bpy.data.objects if o.type == "MESH"), key=lambda o: len(o.data.vertices))
 # the skin of each foot: vertices weighted mostly to its foot or ball bone
@@ -65,24 +84,44 @@ for name in names:
         sc.frame_set(f)
         for s in "lr":
             ball[s].append(wpos("ball_" + s).copy()); ank[s].append(wpos("foot_" + s).copy())
+    move = MOVES.get(name)
+    if move:
+        # where he stands on the turf each frame: Blender (-right, -ahead), turned by his facing
+        assert len(move["path"]) == n, (name, len(move["path"]), n)
+        place = [(Vector((-q[1], -q[0], 0.0)), q[2]) for q in move["path"]]
+        to_turf = lambda k, v: place[k][0] + Matrix.Rotation(place[k][1], 3, "Z") @ v
+        from_turf = lambda k, v: Matrix.Rotation(-place[k][1], 3, "Z") @ (v - place[k][0])
     # contact per foot and the loop's ground speed (median ball velocity while down)
     lo = {s: min(p.z for p in ball[s]) for s in "lr"}
     down = {s: [ball[s][k].z < lo[s] + DOWN for k in range(n)] for s in "lr"}
+    if move:
+        # a move's foot is planted only when low AND nearly still on the turf (under STILL m/s): in a stop
+        # the swinging foot passes within DOWN of the turf and must not be pinned (director 2026-12-04,
+        # "Yes, low and still"; the loops keep the height test alone)
+        tb = {s: [to_turf(k, ball[s][k]) for k in range(n)] for s in "lr"}
+        def turf_speed(s, k):
+            a, b = max(k - 1, 0), min(k + 1, n - 1)
+            d = tb[s][b] - tb[s][a]
+            return Vector((d.x, d.y)).length / max(1, b - a) * sc.render.fps
+        down = {s: [down[s][k] and turf_speed(s, k) < STILL for k in range(n)] for s in "lr"}
     vs = []
     for s in "lr":
         for k in range(n):
             if down[s][k] and down[s][(k + 1) % n]:
                 d = ball[s][(k + 1) % n] - ball[s][k]
                 vs.append(Vector((d.x, d.y, 0)))
-    vx = sorted(v.x for v in vs)[len(vs) // 2]; vy = sorted(v.y for v in vs)[len(vs) // 2]
-    vel = Vector((vx, vy, 0))   # per frame
+    if move or not vs:
+        vel = Vector()
+    else:
+        vx = sorted(v.x for v in vs)[len(vs) // 2]; vy = sorted(v.y for v in vs)[len(vs) // 2]
+        vel = Vector((vx, vy, 0))   # per frame
     # target corrections (horizontal) per foot per frame; loop wraps
     corr = {s: [Vector()] * n for s in "lr"}
     worst_before = 0.0
     for s in "lr":
         k = 0
         # start at a frame where foot is up so contact runs are whole (wrapping)
-        start = next((k for k in range(n) if not down[s][k]), 0)
+        start = 0 if move else next((k for k in range(n) if not down[s][k]), 0)
         order = [(start + j) % n for j in range(n)]
         run = None
         last = Vector()
@@ -90,10 +129,10 @@ for name in names:
         for k in order:
             if down[s][k]:
                 if run is None:
-                    run = (k, ball[s][k].copy())
+                    run = (k, to_turf(k, ball[s][k]) if move else ball[s][k].copy())
                 k0, p0 = run
                 steps = (k - k0) % n
-                want = p0 + vel * steps
+                want = from_turf(k, p0) if move else p0 + vel * steps
                 d = want - ball[s][k]
                 d.z = 0
                 worst_before = max(worst_before, d.length)
@@ -141,7 +180,7 @@ for name in names:
         key_targets()
         low = foot_low()
         for s in "lr":
-            start = next((k for k in range(n) if not down[s][k]), 0)
+            start = 0 if move else next((k for k in range(n) if not down[s][k]), 0)
             lastz, since = 0.0, 99
             for k in [(start + j) % n for j in range(n)]:
                 if down[s][k]:
@@ -169,8 +208,8 @@ for name in names:
     worst_after = 0.0; med = []
     for s in "lr":
         bl = []
-        for f in frames:
-            sc.frame_set(f); bl.append(wpos("ball_" + s).copy())
+        for k, f in enumerate(frames):
+            sc.frame_set(f); bl.append(to_turf(k, wpos("ball_" + s)) if move else wpos("ball_" + s).copy())
         for k in range(n - 1):
             if down[s][k] and down[s][k + 1]:
                 d = (bl[k + 1] - bl[k]) - vel

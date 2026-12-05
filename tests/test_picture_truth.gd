@@ -104,6 +104,9 @@ func _test_the_measures_catch_a_fault() -> void:
 	var ground := {"mode": "dead", "holder": -1, "pos": Vector2(20, 5), "h": 0.0}
 	_check(Truth.ball_fault(ground, ground, toks, h, 1.0) == "", "A ball on the ground for a second passes")
 	_check(Truth.ball_fault(ground, ground, toks, h, Truth.LYING_LIMIT + 1.0) != "", "A ball nobody goes to is caught")
+	var up := {"mode": "flight", "holder": -1, "pos": Vector2(20, 5), "h": 4.4}
+	_check(not Truth.lying(up, ground), "A ball thrown straight up from where it lay is on its way, not lying still")
+	_check(Truth.lying(ground, ground), "A ball on the same spot at the same height is lying still")
 	var far := fly.duplicate()
 	far["pos"] = Vector2(20.0 + Truth.KICK_SPEED * h, 5)
 	_check(Truth.ball_speed_fault(far, hang, h) == "", "A ball at the hardest kick's speed passes")
