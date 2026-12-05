@@ -359,3 +359,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 229: Merged #2555: Awards season phase 1: home-and-away awards settled after Round 24, shared Brownlow, team on average game (row 229).
 - 214: Merged #2556: Row 214: the weekly flat-opinion cards sized by temperament.
 - 202: Merged #2557: 3D 1.0 plan: footballing brain specced (rows 230-233).
+- T7.R87: Merged #2558: Press: the Stats Geek's record check reads every journalist's question, and backing the kids (P-43).
