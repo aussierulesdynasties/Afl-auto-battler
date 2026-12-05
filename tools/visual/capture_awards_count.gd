@@ -9,7 +9,7 @@ extends SceneTree
 ## opening, live (part way through Round 7), paused, break (the Rising Star at the
 ## halfway mark), last_round and last_round_lower (the last round read over the
 ## final count), skipped and skipped_lower (Skip to the result before the
-## halfway break: the Rising Star over the final board), winner, club_mid and club_end
+## halfway break: the Rising Star under the final board), winner, club_mid and club_end
 ## (your club's count part way, and at the end with its finals). Never touches a
 ## real save.
 
