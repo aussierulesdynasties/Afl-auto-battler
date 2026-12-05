@@ -41,9 +41,13 @@ static func speed_fault(prev: PackedVector2Array, now: PackedVector2Array, scale
 	return ""
 
 
-## The ball is out of hands and has not moved since the last frame.
+## The ball is out of hands and has not moved since the last frame, across the ground or up and
+## down: a ball the umpire throws straight up is on its way (director 2026-12-05, "Yes, fix the
+## test": a ball-up's 4.4 s on the spot and its 1.4 s throw were counted as 6.2 s lying still).
 static func lying(ball: Dictionary, prev: Dictionary) -> bool:
 	if str(ball.get("mode", "")) == "held" or str(prev.get("mode", "")) == "held":
+		return false
+	if absf(float(ball.get("h", 0.0)) - float(prev.get("h", 0.0))) >= 0.001:
 		return false
 	return (ball.get("pos", Vector2.ZERO) as Vector2).distance_to(prev.get("pos", Vector2.INF)) < 0.01
 
