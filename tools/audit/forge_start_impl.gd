@@ -9,7 +9,8 @@ extends RefCounted
 ##   TOP    seed year | its ten best players at entry, where each came from
 ##   FORGE  seed year clubyear | ladder place, wins, strength rank
 ##   TAS    seed year clubyear | Tasmania (enters 2028 on the same signings)
-##   DRAFT  seed year | who holds picks 1 to 20 of that National Draft, and how
+##   DRAFT  seed year | who holds picks 1 to 20 of that National Draft (owner<from
+##          when traded), and how
 ##          many of the top 10 and top 20 the 18 established clubs hold (row 228)
 ##   SUMMARY by club and club year over all careers.
 ## Args: seeds (comma list) club seasons (default 301 RIC 6).
@@ -167,7 +168,7 @@ func _draft_line(seed: int, draft: Draft, year: int) -> void:
 	var owners: Array = draft.pick_sequence.slice(0, 20)
 	var est := [0, 0]
 	for i in range(owners.size()):
-		if not [CODE, "TAS", "CAN"].has(str(owners[i])):
+		if not [CODE, "TAS", "CANB"].has(str(owners[i])):
 			est[1] += 1
 			if i < 10:
 				est[0] += 1
@@ -175,7 +176,17 @@ func _draft_line(seed: int, draft: Draft, year: int) -> void:
 		drafts[year] = []
 	(drafts[year] as Array).append(est)
 	print("DRAFT %d %d | established clubs hold %d of the top 10, %d of the top 20 | %s" % [
-			seed, year, est[0], est[1], " ".join(owners.map(func(c): return str(c)))])
+			seed, year, est[0], est[1], " ".join(_owner_tags(draft, owners.size()))])
+
+
+## Each pick's owner, "owner<origin" when the pick was traded.
+func _owner_tags(draft: Draft, n: int) -> Array:
+	var out := []
+	for i in range(n):
+		var who := str(draft.pick_sequence[i])
+		var from := str(draft.pick_origin[i]) if i < draft.pick_origin.size() else who
+		out.append(who if from == who or from == "" else "%s<%s" % [who, from])
+	return out
 
 
 func _ai_finish(draft: Draft) -> void:
@@ -198,7 +209,9 @@ func _career(seed: int, club: String, seasons: int) -> void:
 	if problem != "":
 		push_error(problem)
 		return
-	# As the game starts: on the real 2027 lists, after the 2026 draft (Main.gd).
+	# As the game starts: Canberra on (the new-career default), on the real
+	# 2027 lists, after the 2026 draft (Main.gd).
+	GameState.set_canberra(true)
 	GameState.real_after_draft = not GameDB.national_draft.is_empty()
 	GameState.begin_real_lists()
 	GameState.choose_real_club(club)
