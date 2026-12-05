@@ -737,19 +737,25 @@ static func needs_text(row: Dictionary) -> String:
 ## gaps of 1-6 points, nearest first - Training shows these.
 static func near(p: Dictionary) -> Array:
 	var attr: Dictionary = p.get("attr", {})
-	var have := of(p)
+	# His traits are read only once a trait passes the cheap tests (of() is
+	# the dear part, and most men have nothing in reach): the same answer.
+	var have = null
 	var out := []
 	var roles := [str(p.get("role", "")), str(p.get("role2", ""))]
 	for key in DEFS:
 		var d: Dictionary = DEFS[key]
-		if d.has("max") or have.has(key) or str(d.get("kind", "skill")) != "skill":
+		if d.has("max") or str(d.get("kind", "skill")) != "skill":
 			continue
 		if not role_can_earn(p, key, roles):
 			continue
 		if bool(d.get("small", false)) and int(attr.get("contested_marking", 0)) >= SMALL_MAX_CM:
 			continue
 		var gap := int(ceil(float(d["min"]))) - stat_of(p, str(d["stat"]))
-		if gap >= 1 and gap <= 6:
+		if gap < 1 or gap > 6:
+			continue
+		if have == null:
+			have = of(p)
+		if not (have as Array).has(key):
 			out.append({"key": key, "gap": gap, "stat": str(d["stat"])})
 	out.sort_custom(func(a, b): return int(a["gap"]) < int(b["gap"]))
 	return out

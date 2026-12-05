@@ -14903,6 +14903,8 @@ func focus_trait(p: Dictionary, stat: String) -> Dictionary:
 ## the nearest trait a synergy needs, within AI_TRAIT_REACH points, and keeps
 ## it until he earns it. "" = none. Nothing is told; it is their training.
 const AI_TRAIT_REACH := 6
+## Every trait a synergy needs (Traits.SYNERGIES), worked out once.
+static var _synergy_needs := {}
 
 
 ## A rival player's stat focus (see the comment above AI_TRAIT_REACH): keeps one still open, else picks the
@@ -14914,17 +14916,22 @@ func _ai_trait_focus(p: Dictionary) -> String:
 		if not still.is_empty() and not bool(still["crowded"]):
 			return cur
 		p.erase("train_focus")
-	var wanted := {}
-	for s in Traits.SYNERGIES.values():
-		for t in (s as Dictionary)["needs"]:
-			wanted[str(t)] = true
+	if _synergy_needs.is_empty():
+		for s in Traits.SYNERGIES.values():
+			for t in (s as Dictionary)["needs"]:
+				_synergy_needs[str(t)] = true
 	var best := ""
 	var best_gap := AI_TRAIT_REACH + 1
+	var options = null
 	for n in Traits.near(p):
-		if not wanted.has(str(n["key"])) or int(n["gap"]) >= best_gap:
+		if not _synergy_needs.has(str(n["key"])) or int(n["gap"]) >= best_gap:
 			continue
 		var ft := focus_trait(p, str(n["stat"]))
-		if ft.is_empty() or bool(ft["crowded"]) or not focus_options(p).has(str(n["stat"])):
+		if ft.is_empty() or bool(ft["crowded"]):
+			continue
+		if options == null:
+			options = focus_options(p)
+		if not (options as Array).has(str(n["stat"])):
 			continue
 		best = str(n["stat"])
 		best_gap = int(n["gap"])

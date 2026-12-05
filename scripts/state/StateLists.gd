@@ -31,7 +31,9 @@ static func men(gs, code: String) -> Array:
 	if gs == null:
 		return GameDB.state_rated(code)
 	ensure(gs)
-	return gs.state_lists.get(code, GameDB.state_rated(code))
+	if (gs.state_lists as Dictionary).has(code):
+		return gs.state_lists[code]
+	return GameDB.state_rated(code)
 
 
 ## Every loaded state club's code, sorted (the order every pass walks them in).

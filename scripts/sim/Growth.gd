@@ -511,17 +511,22 @@ static func age_step(p: Dictionary, share: float) -> void:
 	var fine := Traits.fine_wine(p)
 	var pot := int(p.get("potential", 0))
 	var carry: Dictionary = p.get("age_carry", {})
+	var ovr := -1 # his OVR, worked out when a rise needs it and again only after a stat moves
 	for key in Attributes.KEYS:
 		var c := season_change(key, age, fine) * share
 		if c == 0.0:
 			continue
-		if c > 0.0 and pot > 0 and int(Rating.ovr(p, 0)) >= pot:
-			continue
+		if c > 0.0 and pot > 0:
+			if ovr < 0:
+				ovr = int(Rating.ovr(p, 0))
+			if ovr >= pot:
+				continue
 		var v := float(carry.get(key, 0.0)) + c
 		var whole := int(v) # toward zero: a part point waits
 		if whole != 0:
 			a[key] = clampi(int(a.get(key, 50)) + whole, 1, 99)
 			v -= float(whole)
+			ovr = -1
 		carry[key] = v
 	p["age_carry"] = carry
 
