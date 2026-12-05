@@ -260,6 +260,34 @@ func _test_letter_declined() -> void:
 		if StateLists.men(GameState, code).size() < GameDB.state_rated(code).size():
 			short.append(code)
 	_check(short.is_empty(), "Every state list is topped up to its 2026 number (short: %s)" % [short])
+	var fresh := []
+	for code in StateLists.codes():
+		fresh.append_array(StateLists.men(GameState, code).filter(func(p): return str(p["id"]).begins_with("st2028_")))
+	_check(not fresh.is_empty() and fresh.all(func(p): return p.has("season_start_ov")),
+			"The state leagues' %d new men start the season with their rating noted" % fresh.size())
+	# The side his men are paid for is the side his match fields: his pick.
+	var pool := StateLeagues.side_pool(GameState, CLUB)
+	var auto := Ratings.select_side(pool)
+	var auto_ids := {}
+	for p in auto["ground"] + auto["bench"]:
+		auto_ids[str(p["id"])] = true
+	var left_out := {}
+	for p in pool:
+		if Ratings.available(p) and not auto_ids.has(str(p["id"])) and ["DEF", "FWD", "MID"].has(str(p["role"])):
+			left_out = p
+			break
+	_check(not left_out.is_empty(), "Werribee have a fit man outside the game's pick")
+	GameState.state_job["selection"] = {str(left_out.get("role", "FWD")): [str(left_out.get("id", ""))]}
+	var picked := {}
+	StateLeagues.strengths(GameState, [CLUB], picked)
+	var sq := Squad.new("", pool.duplicate(true), true, CLUB, GameState.state_job["selection"])
+	var fielded: Array = (sq.ground + sq.bench).map(func(p): return str(p["id"]))
+	var paid: Array = picked.get(CLUB, [])
+	fielded.sort()
+	paid.sort()
+	_check(paid == fielded and paid.has(str(left_out.get("id", ""))),
+			"The men paid for his match are the side he picked (%d named)" % paid.size())
+	GameState.state_job["selection"] = {}
 
 
 ## The turned-over state lists save and load as they are.
@@ -292,6 +320,10 @@ func _test_sacked() -> void:
 	sj["reprieves"] = 1
 	StateJob._sacked(GameState)
 	var offers: Array = StateJob.offers(GameState)
+	var times := int(sj["sackings"])
+	StateJob._sacked(GameState)
+	_check(int(sj["sackings"]) == times and StateJob.offers(GameState) == offers,
+			"A sacking counts once a year (%d)" % times)
 	var table: Array = s.ladder_sorted()
 	var finish := {}
 	for i in range(table.size()):
@@ -316,6 +348,8 @@ func _test_sacked() -> void:
 	StateJob._sacked(GameState)
 	_check(StateJob.over(GameState) and StateJob.offers(GameState).is_empty() and StateJob.step(GameState) == "",
 			"Sacked again with no reprieve, his career is over")
+	_check(not StateJob.on(GameState) and StateJob.club(GameState) == "" and not StateJob.begin(GameState, CLUB),
+			"Once his career is over he coaches nobody and no new job starts")
 	# A premiership restores the reprieve (as in the AFL).
 	sj["over"] = 0
 	sj["reprieves"] = 0

@@ -25,12 +25,13 @@ extends RefCounted
 ## whole (to_save / restore). `gs` is GameState: gs.state_lists (code -> men).
 
 
-## The men of state club `code` this career: its own copy once there is one,
-## else GameDB's 2026 men.
+## The men of state club `code` this career (its copy, made on first use; with
+## no career, GameDB's 2026 men).
 static func men(gs, code: String) -> Array:
-	if gs != null and (gs.state_lists as Dictionary).has(code):
-		return gs.state_lists[code]
-	return GameDB.state_rated(code)
+	if gs == null:
+		return GameDB.state_rated(code)
+	ensure(gs)
+	return gs.state_lists.get(code, GameDB.state_rated(code))
 
 
 ## Every loaded state club's code, sorted (the order every pass walks them in).
@@ -119,13 +120,13 @@ static func turnover(gs, year: int) -> Dictionary:
 		if not lists.has(code):
 			continue
 		var arr: Array = lists[code]
+		var fresh := top_up(gs, code, arr, year)
+		arr.append_array(fresh)
+		added += fresh.size()
 		for p in arr:
 			p["season_start_ov"] = int(Rating.ovr(p))
 			p.erase("season_gains")
 			p.erase("games_missed_injured")
-		var fresh := top_up(gs, code, arr, year)
-		arr.append_array(fresh)
-		added += fresh.size()
 		gs.state_lists[code] = arr
 	return {"retired": (aged.get("retired", []) as Array).size(), "added": added}
 

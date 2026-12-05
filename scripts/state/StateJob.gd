@@ -26,9 +26,9 @@ extends RefCounted
 ## state is gs.state_job (saved): {} for an AFL career.
 
 
-## True while he coaches a state club.
+## True while he coaches a state club (never once his career is over).
 static func on(gs) -> bool:
-	return gs != null and (gs.state_job is Dictionary) and str((gs.state_job as Dictionary).get("club", "")) != ""
+	return gs != null and (gs.state_job is Dictionary) and str((gs.state_job as Dictionary).get("club", "")) != "" 			and int((gs.state_job as Dictionary).get("over", 0)) == 0
 
 
 ## His state club's code ("" for none).
@@ -66,10 +66,11 @@ static func season_of(gs) -> StateSeason:
 
 ## Starts the state job at standalone club `code`, before its first season
 ## (the AFL career with no club of yours: my_club ""). Returns false for a club
-## that is not a standalone state club, or with a club already his.
+## that is not a standalone state club, with a club already his, or once his
+## career is over.
 static func begin(gs, code: String) -> bool:
 	var id := str(GameDB.state_clubs.get(code, {}).get("league", ""))
-	if id == "" or not standalone(id).has(code) or str(gs.my_club) != "" or on(gs):
+	if id == "" or not standalone(id).has(code) or str(gs.my_club) != "" or on(gs) or over(gs):
 		return false
 	gs.state_job = {"club": code, "league": id, "since": int(gs.season_year), "reprieves": 1,
 			"sackings": 0, "sacked_by": {}, "board": {}, "finish": {}, "history": [],
@@ -251,6 +252,8 @@ static func _sacked(gs) -> void:
 	var sj: Dictionary = gs.state_job
 	var code := club(gs)
 	var year := int(gs.season_year)
+	if int((sj["sacked_by"] as Dictionary).get(code, 0)) == year:
+		return
 	sj["sacked_by"][code] = year
 	sj["sackings"] = int(sj.get("sackings", 0)) + 1
 	sj["offers"] = _offers(gs) if int(sj["reprieves"]) > 0 else []
@@ -343,7 +346,7 @@ static func _afl_rank(gs, code: String) -> int:
 	var rows := []
 	for c in gs.season.ladder:
 		rows.append([str(c), Squad.new(str(c), gs.season.lists[c], true, str(c)).strength()])
-	rows.sort_custom(func(a, b): return float(a[1]) > float(b[1]))
+	rows.sort_custom(func(a, b): return float(a[1]) > float(b[1]) or (float(a[1]) == float(b[1]) and str(a[0]) < str(b[0])))
 	for i in range(rows.size()):
 		if str(rows[i][0]) == code:
 			return i + 1

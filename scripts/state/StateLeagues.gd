@@ -118,9 +118,11 @@ static func note_sides(gs, results: Array) -> void:
 ## `picked` gets each club's side for the week (code -> the ids named).
 static func strengths(gs, codes: Array, picked := {}) -> Dictionary:
 	var out := {}
+	var his := StateJob.club(gs)
 	for code in codes:
 		var c := str(code)
-		var side := Ratings.select_side(side_pool(gs, c))
+		# A state coach's club names the side he picked, as his match fields it.
+		var side := Ratings.select_side(side_pool(gs, c), gs.state_job.get("selection", {}) if c == his else {})
 		var men: Array = side["ground"] + side["bench"]
 		out[c] = _average(men)
 		picked[c] = men.map(func(p): return str(p["id"]))
