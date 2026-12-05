@@ -3583,6 +3583,8 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	season_year = next_year
 	# The clubs as they were this year (the Bears until 1997); today's years change nothing.
 	GameDB.apply_era(season_year)
+	# The state leagues start their new seasons with the AFL's (TODO row 128).
+	StateLeagues.start(self)
 	_flag_list_cut()
 	if my_first_season == 0 and my_club != "" and not sim_ahead:
 		my_first_season = season_year
