@@ -21,7 +21,7 @@ const PARTS := [
 	# 1: the draft order, the rules and a career with the package, 2027 to 2029.
 	["_test_premier_picks_last", "_test_rules", "_test_canberra_choice", "_test_draft_seats",
 		"_test_two_packages_one_draft", "_test_build_and_entry", "_test_second_year_and_end",
-		"_test_your_player_is_approached", "_test_who_a_rival_keeps"],
+		"_test_your_player_is_approached", "_test_who_a_rival_keeps", "_test_forge_package"],
 	# 2: a build saved and loaded mid-way.
 	["_test_save_round_trip"],
 	# 3: saves made before the package existed.
@@ -313,6 +313,65 @@ func _test_two_packages_one_draft() -> void:
 	var r2 := first.filter(func(e): return int(e["round"]) == 2)
 	_check(not r2.is_empty() and str(d.pick_sequence[int(r2[0]["pick"]) - 1]) == "CANB",
 			"Canberra's round-two pick is numbered where it falls (%d)" % (int(r2[0]["pick"]) if not r2.is_empty() else -1))
+
+
+## A Club Forge club's own package (director, 2026-12-05, row 228): pick 3 in
+## its first draft and pick 5 in each of the four after, none traded and no
+## later-round picks; a salary cap 15% higher for its first five seasons, no
+## sign-on money. Tasmania keeps its package. On today's real lists, the way
+## he played: the Forge club in 2027, Tasmania in 2028.
+func _test_forge_package() -> void:
+	GameState.reset()
+	GameState.career_seed = SUITE_SEED
+	GameState.replay_seed = SUITE_SEED
+	_check(GameState.create_club({"name": "Cronulla", "short": "Sharks", "code": "SHK", "location": "port-melbourne",
+			"primary": "#1B3A8C", "secondary": "#C8102E", "accent": "#FFFFFF", "design": "hoops", "kit": "p/s/a"}) == "",
+			"Forge package: the club is created")
+	var first: Array = Expansion.first_draft_picks("SHK", 19, 4)
+	var later: Array = Expansion.later_draft_picks("SHK")
+	_check(first.size() == 1 and int(first[0]["pick"]) == 3 and int(first[0]["round"]) == 1 and int(first[0]["after"]) == 2,
+			"Forge package: its first draft holds one extra pick, pick 3 (%s)" % str(first))
+	_check(later.size() == 1 and int(later[0]["pick"]) == 5 and Expansion.later_drafts("SHK") == 4
+			and Expansion.later_drafts("TAS") == 2 and Expansion.first_draft_picks("TAS", 19, 4).size() == 10,
+			"Forge package: pick 5 in each of the four drafts after; Tasmania keeps its own")
+	GameState.real_after_draft = not GameDB.national_draft.is_empty()
+	GameState.begin_real_lists()
+	GameState.choose_real_club("SHK")
+	# Every start begins after the real 2026 draft (real_after_draft), so its
+	# first extra pick waits for the National Draft after the 2027 season.
+	var extra: Array = (GameState.draft.comp_picks as Array).filter(func(c): return str(c.get("club", "")) == "SHK")
+	_check(extra.is_empty() and int(GameState.expansion["SHK"].get("first_picks_in", 0)) == 2027,
+			"Forge package: its pick waits for the draft after the 2027 season (%s)" % str(
+				extra.map(func(c): return [c["round"], c["pick"]])))
+	load("res://tests/legacy_2020_career.gd").finish_draft()
+	GameState.finish_intake_draft()
+	var cap := GameState.salary_cap
+	_check(GameState.season_year == 2027 and GameState.season.lists.has("SHK")
+			and GameState.cap_for("SHK") == cap + int(round(cap * 0.15)) and GameState.cap_for("COL") == cap,
+			"Forge package: in 2027 its cap is 15%% above the league's (%d of %d; Collingwood %d)" % [
+				GameState.cap_for("SHK"), cap, GameState.cap_for("COL")])
+	_check(ExpansionBuild.relief(GameState, "SHK") == int(round(cap * 0.15))
+			and (GameState.expansion["SHK"].get("relief", {}) as Dictionary).is_empty(),
+			"Forge package: no sign-on money, only the higher cap")
+	var years := []
+	for y in range(2026, 2034):
+		if ExpansionBuild.later_draft_clubs(GameState, y).has("SHK"):
+			years.append(y)
+		var extra_cap := Expansion.forge_cap_extra("SHK", y, 1000000)
+		if (extra_cap > 0) != (y >= 2027 and y <= 2031):
+			years.append("cap %d: %d" % [y, extra_cap])
+	_check(years == [2028, 2029, 2030, 2031],
+			"Forge package: pick 5 after the 2028 to 2031 seasons, the higher cap 2027 to 2031 only (%s)" % str(years))
+	# The end-2027 draft is Tasmania's first and the Forge club's: the Forge
+	# club keeps pick 3 and Tasmania's moves to 4 (director, 2026-12-05).
+	var shared := ExpansionBuild._year_picks(GameState, 2027, 19, 4)
+	var tas: Array = (shared.get("TAS", []) as Array).filter(func(e): return int(e["round"]) == 1).map(func(e): return int(e["pick"]))
+	var mine: Array = (shared.get("SHK", []) as Array).map(func(e): return [int(e["pick"]), int(e["after"])])
+	tas.sort()
+	_check(tas == [1, 4, 5, 7, 9, 11, 13] and mine == [[3, 1]],
+			"Forge package: beside Tasmania's first draft it keeps pick 3, Tasmania's moves to 4 (Tasmania %s, Forge %s)" % [
+				str(tas), str(mine)])
+	GameState.reset()
 
 
 func _run_plain(d: Draft) -> void:
