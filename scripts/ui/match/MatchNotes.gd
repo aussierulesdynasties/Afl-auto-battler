@@ -162,6 +162,24 @@ static func feed_tone(ev: Dictionary, my_side: int) -> String:
 	return "good" if int(ev.get("side", -1)) == my_side else "bad"
 
 
+## A feed line's colour on the feed's panel (row 161, director 2026-11-10: "your
+## club's colour, not blue"): our goals in our club's ink, goals against in red,
+## every other line grey, each line one colour throughout (director 2026-12-06).
+## A club ink that looks like the red (UiKit.INK_CLASH, as ruling V-R2 keeps a club's
+## button clear of BAD) shows its second ink: Hawthorn's goals in its gold, not its
+## brown (director 2026-12-06). `my_code` is the coach's club.
+static func feed_ink(tone: String, my_code: String) -> Color:
+	match tone:
+		"good":
+			var ink := UiKit.club_ink(my_code, UiKit.PANEL)
+			if UiKit.colour_distance(ink, UiKit.BAD) < UiKit.INK_CLASH:
+				ink = UiKit.club_ink_second(my_code, UiKit.PANEL)
+			return ink
+		"bad":
+			return UiKit.BAD
+	return UiKit.MUTED
+
+
 ## The result in words: "a draw", or "<club> win by <n>".
 static func _result_words(home: String, away: String, score: Array) -> String:
 	var h := int(score[0])
