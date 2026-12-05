@@ -327,9 +327,12 @@ static func _award_years(roll: Array, id: String, key: String) -> Array:
 		if not (e is Dictionary):
 			continue
 		var rows = e.get(key, [])
-		if rows is Array and not (rows as Array).is_empty() and rows[0] is Dictionary \
-				and str((rows[0] as Dictionary).get("id", "")) == id:
-			ys.append(int(e.get("year", 0)))
+		if not (rows is Array):
+			continue
+		for r in rows:  # a joint Brownlow lists every medallist
+			if r is Dictionary and str((r as Dictionary).get("id", "")) == id:
+				ys.append(int(e.get("year", 0)))
+				break
 	return ys
 
 
@@ -337,9 +340,9 @@ static func _award_years(roll: Array, id: String, key: String) -> Array:
 static func _brownlow_votes(roll: Array, id: String, y: int) -> int:
 	for e in roll:
 		if e is Dictionary and int(e.get("year", 0)) == y:
-			var rows: Array = e.get("brownlow", [])
-			if not rows.is_empty() and str(rows[0].get("id", "")) == id:
-				return int(rows[0].get("votes", 0))
+			for r in e.get("brownlow", []):
+				if str(r.get("id", "")) == id:
+					return int(r.get("votes", 0))
 	return 0
 
 
