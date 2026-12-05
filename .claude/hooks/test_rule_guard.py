@@ -218,6 +218,25 @@ class Rules(unittest.TestCase):
                   "Not done yet: two faults remain."):
             self.assertIsNone(self.post(m), m)
 
+    def test_ordinary_words_are_not_claims(self):
+        # Replies the stop hook blocked on 2026-12-05 that claimed nothing complete (director: "change it").
+        for m in ("| Row | What | Finished when |\n|---|---|---|\n| 227 | Free-agent trick | Open |\n"
+                  "Four items are remaining.",
+                  "The run that builds the tidy-up finished successfully (run 47514681888). Its PR, https://x.y/2544, is pending.",
+                  "I also said the to-do run \"finished\" while the tidy-up was still open.",
+                  "Twice it was right. I said the Forge package had passed and joined the queue.",
+                  "Done looks like: the trick fails in a test. Two items are still open."):
+            self.assertIsNone(self.run_hook("stop", {"last_assistant_message": m}, []), m)
+
+    def test_real_claims_still_caught(self):
+        # The one fair flag that day: a result with nothing to prove it.
+        self.assertIsNotNone(self.run_hook("stop", {"last_assistant_message":
+            "The Forge draft package passed all its tests and is first in line."}, []))
+        self.assertIsNotNone(self.run_hook("stop", {"last_assistant_message":
+            "It's finished. https://x.y/z Two faults are still open."}, []))
+        self.assertIsNotNone(self.run_hook("stop", {"last_assistant_message":
+            "The work is complete, see abc1234f. The look is pending."}, []))
+
     def test_leftover_remain_and_date_not_evidence(self):
         self.assertTrue(self.denied(self.post("It's done, though 3 bugs remain. https://x.y/z")))
         self.assertTrue(self.denied(self.post("All fixed and merged on 20261201.")))
