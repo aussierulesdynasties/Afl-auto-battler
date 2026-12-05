@@ -202,7 +202,7 @@ func _build() -> void:
 			_team.append(l)
 	else:
 		var ink := UiKit.club_name_colour(UiKit.club_ink(club))
-		_name = UiKit.figure(str(data.get("name", "")), _name_size(str(data.get("name", ""))), ink)
+		_name = UiKit.figure(str(data.get("name", "")), NAME_FS, ink)
 		_name.name = "BeatWinner"
 		_add(_name, 2)
 		_club = UiKit.line(GameDB.club_name(club), UiKit.NAME, UiKit.MUTED)
@@ -255,11 +255,11 @@ func _spacer(h: int) -> void:
 	_col.add_child(s)
 
 
-## The largest size up to NAME_FS at which the name fits the column on one line.
-func _name_size(text: String) -> int:
-	var cw := MAX_W - 2.0 * PAD
+## The largest size up to NAME_FS at which the name fits `cw` px on one line,
+## at the player's text size.
+static func _name_size(text: String, cw: float) -> int:
 	var fs := NAME_FS
-	while fs > NAME_MIN and UiKit.DISPLAY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > cw:
+	while fs > NAME_MIN and UiKit.DISPLAY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x > cw:
 		fs -= 2
 	return fs
 
@@ -292,9 +292,28 @@ func _layout() -> void:
 	_skip.size = Vector2(half, BTN_H)
 	_continue.position = Vector2(cx + half + 8.0, h - PAD - BTN_H)
 	_continue.size = Vector2(half, BTN_H)
+	if _name != null:
+		# The winner's name on one line across the column, however wide the screen.
+		var fs := _name_size(_name.text, cw)
+		UiKit.set_font_size(_name, fs)
+		UiKit.shade(_name, fs)
+		# Too long even at the smallest size: two lines, never cut off.
+		var wide := UiKit.DISPLAY.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x > cw
+		_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
+	# After the name's size: the column takes its width from its widest line.
 	_col.position = Vector2(cx, PAD)
 	_col.size = Vector2(cw, maxf(0.0, h - 3.0 * PAD - BTN_H))
 	_place_art()
+	# A name that has just wrapped gives up its width only after this frame;
+	# the column, grown to fit it, never shrinks by itself.
+	_refit.call_deferred()
+
+
+## The column back to the screen's width, once its lines have their sizes.
+func _refit() -> void:
+	if not is_instance_valid(_col) or size.x <= 0.0:
+		return
+	_col.size = Vector2(minf(size.x, MAX_W) - 2.0 * PAD, _col.size.y)
 
 
 ## The art centred in its band.
@@ -465,8 +484,11 @@ func _stamp(c: Control, secs: float) -> void:
 	tw.tween_property(c, "modulate:a", 1.0, UiKit.Motion.DUR_LAND_FADE).set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
 
 
-## Everything is in its final place.
+## Everything is in its final place (the stripes uncovered for good, so a
+## wider window later still shows them whole).
 func _settled() -> void:
+	_wipe_s = 1e6
+	_apply_stripes()
 	at_rest = true
 	Feel.moved.append("beat_settled")
 
@@ -478,7 +500,9 @@ func _beats() -> void:
 	_at(0.0, func() -> void:
 		_tw().tween_property(_page, "modulate:a", 1.0, DUR_PAGE).set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
 		if _mat != null:
-			_tw().tween_method(_set_wipe, -SW, size.x + _stripes.size.y * RUN + SW, UiKit.Motion.DUR_MILESTONE) \
+			# The column may not have placed the band yet: its height is known.
+			var band := maxf(_stripes.size.y, _band.custom_minimum_size.y)
+			_tw().tween_method(_set_wipe, -SW, size.x + band * RUN + SW, UiKit.Motion.DUR_MILESTONE) \
 					.set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
 		_grow(_art, 0.92, UiKit.Motion.DUR_MILESTONE))
 	_at(T_TITLE, func() -> void: _fade(_title))

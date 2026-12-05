@@ -209,6 +209,9 @@ static func _rising_line(row: Dictionary) -> String:
 		for p in s.lists.get(str(row.get("club", "")), []):
 			if str(p.get("id", "")) == id:
 				age = int(float(p.get("age", -1.0)))
+	# Moved clubs or retired since (a replay in the off-season): his age that season.
+	if age < 0:
+		age = int(float(row.get("age", -1.0)))
 	var rnd := 0
 	for n in GameState.rising_star_noms.get("rounds", []):
 		if str((n as Dictionary).get("id", "")) == id:
@@ -342,6 +345,9 @@ func _results_sheet() -> Control:
 	done.pressed.connect(leave)
 	page.add_child(done)
 	var place := func() -> void:
+		# Left the night the frame the sheet opened (Back after Skip): nothing to place.
+		if not is_instance_valid(page) or page.is_queued_for_deletion():
+			return
 		var w := page.size.x
 		var cw := minf(w, MAX_W) - 2.0 * PAD
 		var x := (w - cw) / 2.0

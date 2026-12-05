@@ -84,6 +84,9 @@ func _run() -> void:
 	await _t("_test_replay_writes_nothing")
 	await _t("_test_save")
 	await _t("_test_brownlow_night")
+	await _t("_test_sacked_hub")
+	await _t("_test_long_name")
+	await _t("_test_rising_age_moved")
 
 	print(Ran.line("Awards night", self))
 	for f in _failures:
@@ -318,6 +321,67 @@ func _test_hub_opens_once() -> void:
 	_router.stack = ["main"]
 	_router.go("main")
 	await _settle(10)
+
+
+## A sacked coach still has the league's night (spec 4.1): it opens over his
+## hub once, and after Back his hub keeps its button.
+func _test_sacked_hub() -> void:
+	_fresh()
+	_state.board["sacked"] = true
+	_router.stack = ["main"]
+	_router.go("hub")
+	_check(await _on("awards_night"), "A sacked coach's hub opens the night by itself (%s)" % _router.current())
+	_router.handle_back(true)
+	_check(await _on("hub"), "Back returns to his hub (%s)" % _router.current())
+	var btn := _find(current_scene, "AwardsNightButton")
+	_check(btn != null and btn.is_visible_in_tree(), "A sacked coach's hub offers the night while it is due")
+	if btn != null:
+		var why := await _tap(btn)
+		_check(why == "" and await _on("awards_night"), "Its button opens the night (%s)" % why)
+		_router.handle_back(true)
+		await _on("hub")
+	_router.stack = ["main"]
+	_router.go("main")
+	await _settle(10)
+
+
+## A long winner's name at the largest text size stays on one line inside the
+## column on a 390 px phone (it is sized to the column, not clipped).
+func _test_long_name() -> void:
+	_fresh()
+	var kit: GDScript = load("res://scripts/ui/UiKit.gd")
+	kit.set("text_scale", 1.3)
+	var n: Control = await _open()
+	var beat: Control = n.get("beat")
+	var name := _find(n, "BeatWinner") as Label
+	_check(name != null, "A beat names its winner")
+	if name != null:
+		var col := name.get_parent() as Control
+		# The longest real name on an AFL list fits on one line.
+		name.text = "Nasiah Wanganeen-Milera"
+		beat.call("_layout")
+		await _settle(2)
+		var fs := name.get_theme_font_size("font_size")
+		var w: float = name.get_theme_font("font").get_string_size(name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		_check(w <= col.size.x + 0.5 and col.size.x <= 358.5 and name.autowrap_mode == TextServer.AUTOWRAP_OFF,
+				"A long real name fits one line at the largest text size (%.0f px in %.0f px, size %d)" % [w, col.size.x, fs])
+		# A longer made-up name (the Club Forge) wraps to two lines inside the column.
+		name.text = "Bartholomew Montgomery-Fitzwilliam"
+		beat.call("_layout")
+		await _settle(2)
+		_check(col.size.x <= 358.5 and name.size.x <= col.size.x + 0.5 and name.get_line_count() == 2,
+				"A longer name wraps inside the column (%.0f px in %.0f px, %d lines)" % [name.size.x, col.size.x, name.get_line_count()])
+	kit.set("text_scale", 1.0)
+	_drop()
+
+
+## The Rising Star's line keeps his age when he has since left his club's list
+## (a replay after he moved or retired): the age the season recorded.
+func _test_rising_age_moved() -> void:
+	_fresh()
+	_state.rising_star_noms = {"from": 1, "rounds": [{"round": 7, "id": "gone_1", "club": "XXX"}]}
+	var line := str(_night.call("_rising_line", {"id": "gone_1", "club": "XXX", "age": 19.0}))
+	_check(line.contains("aged 19"), "A Rising Star no longer on a list keeps his age (%s)" % line)
 
 
 ## A final made ready does not end the night; a finals week played does, and

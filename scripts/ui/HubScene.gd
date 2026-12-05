@@ -150,9 +150,10 @@ func _show_week_ask() -> void:
 		_show_training_report()
 
 
-## Opens AFL Awards night, if the hub is still the screen.
+## Opens AFL Awards night, if the hub is still the screen and nothing has
+## opened over it since (it was called deferred: never twice, never over a sheet).
 func _open_awards_night() -> void:
-	if is_inside_tree() and get_tree().current_scene == self:
+	if is_inside_tree() and get_tree().current_scene == self and Router.current() == "hub" 			and AwardsNight.opens_itself() and not _popup_open():
 		Router.go("awards_night")
 
 
@@ -395,7 +396,8 @@ func _build() -> void:
 		# the record. The club's standing, pick and board mean nothing now.
 		if not ClubMoves.career_over(GameState):
 			sp.add_child(_standing_card())
-		sp.add_child(_sacked_card())
+		# The league's night still runs without a club (spec 4.1): its button too.
+		sp.add_child(_with_night(_sacked_card()))
 		return
 
 	# One page that scrolls: this week first, then your season, the news and
