@@ -238,6 +238,10 @@ func _build() -> void:
 	add_child(_continue)
 	resized.connect(_layout)
 	_col.sort_children.connect(_place_stripes)
+	# A wrapping line measures itself one char wide until the column has
+	# given it a width, and the column grows to fit that and never shrinks by
+	# itself: each time its lines settle, it goes back to its screen size.
+	_col.minimum_size_changed.connect(_refit, CONNECT_DEFERRED)
 
 
 ## Adds `c` to the column with `gap` px under it.
@@ -304,16 +308,15 @@ func _layout() -> void:
 	_col.position = Vector2(cx, PAD)
 	_col.size = Vector2(cw, maxf(0.0, h - 3.0 * PAD - BTN_H))
 	_place_art()
-	# A name that has just wrapped gives up its width only after this frame;
-	# the column, grown to fit it, never shrinks by itself.
 	_refit.call_deferred()
 
 
-## The column back to the screen's width, once its lines have their sizes.
+## The column back to its screen size (the column's width, the room above the
+## buttons), once its lines have their sizes.
 func _refit() -> void:
-	if not is_instance_valid(_col) or size.x <= 0.0:
+	if not is_instance_valid(_col) or size.x <= 0.0 or size.y <= 0.0:
 		return
-	_col.size = Vector2(minf(size.x, MAX_W) - 2.0 * PAD, _col.size.y)
+	_col.size = Vector2(minf(size.x, MAX_W) - 2.0 * PAD, maxf(0.0, size.y - 3.0 * PAD - BTN_H))
 
 
 ## The art centred in its band.

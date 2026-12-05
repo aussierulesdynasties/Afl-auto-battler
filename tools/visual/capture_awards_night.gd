@@ -60,6 +60,18 @@ func _scroll(c: Node, to: int) -> void:
 	await _frames(6)
 
 
+## Waits (at most 60 s) for the router to show `key` with its cover gone: a
+## software renderer takes seconds to load the hub.
+func _on(router: Node, key: String) -> void:
+	var wipe := root.get_node_or_null("ScreenTransition")
+	for i in range(3600):
+		if router.call("current") == key and current_scene != null and current_scene.is_node_ready() 				and (wipe == null or not bool(wipe.get("busy"))):
+			break
+		await process_frame
+	print("on ", key, ": ", router.call("current"), " ", current_scene)
+	await _secs(1.0)
+
+
 func _clear_host() -> void:
 	for n in _host.get_children():
 		n.free()
@@ -107,7 +119,7 @@ func _run() -> void:
 	_gs.media_conference = {}
 	router.stack = ["main"]
 	router.go("hub")
-	await _secs(2.0)
+	await _on(router, "hub")
 	for s in root.find_children("EventSheet", "", true, false):
 		var later := s.find_child("EventLater", true, false) as Button
 		if later != null:

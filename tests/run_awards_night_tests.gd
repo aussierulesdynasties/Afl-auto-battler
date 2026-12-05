@@ -87,6 +87,7 @@ func _run() -> void:
 	await _t("_test_sacked_hub")
 	await _t("_test_long_name")
 	await _t("_test_rising_age_moved")
+	await _t("_test_fits_the_screen")
 
 	print(Ran.line("Awards night", self))
 	for f in _failures:
@@ -372,6 +373,41 @@ func _test_long_name() -> void:
 		_check(col.size.x <= 358.5 and name.size.x <= col.size.x + 0.5 and name.get_line_count() == 2,
 				"A longer name wraps inside the column (%.0f px in %.0f px, %d lines)" % [name.size.x, col.size.x, name.get_line_count()])
 	kit.set("text_scale", 1.0)
+	_drop()
+
+
+## Every beat, the finale too, sits on one phone screen at rest: its column
+## starts inside the top and ends above the buttons, nothing under them, at
+## the normal and the largest text size.
+func _test_fits_the_screen() -> void:
+	var kit: GDScript = load("res://scripts/ui/UiKit.gd")
+	for scale in [1.0, 1.3]:
+		kit.set("text_scale", scale)
+		await _fits_at(scale)
+	kit.set("text_scale", 1.0)
+
+
+func _fits_at(scale: float) -> void:
+	_fresh()
+	var n: Control = await _open()
+	var seen := 0
+	for i in range(12):
+		var beat: Variant = n.get("beat")
+		if beat == null or not is_instance_valid(beat):
+			break
+		beat.call("jump_to_rest")
+		await _settle(4)
+		var col := _find(beat, "Column")
+		var skip := _find(beat, "SkipNight")
+		var award := _on_screen(n)
+		_check(col != null and skip != null and col.position.y >= 0.0
+				and col.position.y + col.size.y <= skip.position.y + 0.5,
+				"%s fits above the buttons at text size %.2f (column %.0f to %.0f, buttons at %.0f)" % [award,
+				scale, col.position.y, col.position.y + col.size.y, skip.position.y])
+		seen += 1
+		(_find(beat, "BeatContinue") as Button).emit_signal("pressed")
+		await _settle(4)
+	_check(seen == _beats().size(), "Every beat was measured (%d of %d)" % [seen, _beats().size()])
 	_drop()
 
 
