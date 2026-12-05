@@ -115,6 +115,12 @@ func _ready() -> void:
 ## The week's one optional ask, if any (director, 2026-10-09: one a week): a
 ## sit-down with a player whose promised run just ended, or the press.
 func _show_week_ask() -> void:
+	# AFL Awards night opens by itself once, the first time the hub opens in its
+	# week (awards season spec 4.1); a sacked coach sees the league's night too.
+	# The press conference after the match is its own screen and comes first.
+	if AwardsNight.opens_itself() and not GameState.media_conference_pending() and not _popup_open():
+		_open_awards_night.call_deferred()
+		return
 	# Sacked, the week's asks (carnival, mid-season pick, press) are the club's,
 	# not his: the card is the only thing on the hub.
 	if GameState.is_sacked():
@@ -142,6 +148,29 @@ func _show_week_ask() -> void:
 		_show_media_conference()
 	else:
 		_show_training_report()
+
+
+## Opens AFL Awards night, if the hub is still the screen.
+func _open_awards_night() -> void:
+	if is_inside_tree() and get_tree().current_scene == self:
+		Router.go("awards_night")
+
+
+## While AFL Awards night waits (seen or skipped neither), it is the week's
+## first action: a full-width button above the week's row.
+func _with_night(row: Control) -> Control:
+	if not AwardsNight.due():
+		return row
+	var box := UiKit.vbox(UiKit.Space.SLIM)
+	box.name = "AwardsNightBox"
+	box.size_flags_horizontal = row.size_flags_horizontal
+	box.size_flags_vertical = row.size_flags_vertical
+	box.size_flags_stretch_ratio = row.size_flags_stretch_ratio
+	var b := _nav_button("AFL Awards night", func(): Router.go("awards_night"), true)
+	b.name = "AwardsNightButton"
+	box.add_child(b)
+	box.add_child(row)
+	return box
 
 
 ## The first postseason, once the finals are over (T3.Q18, ruling 56): the order
@@ -434,7 +463,7 @@ func _build() -> void:
 		# poster leads, the facts follow and Play match never drops off the phone.
 		var actions := _week_actions(season)
 		if actions.get_child_count() > 0:
-			_root.add_child(_with_jobs_note(actions))
+			_root.add_child(_with_night(_with_jobs_note(actions)))
 		_root.add_child(_footer(season))
 		_clear_fold.call_deferred(page, page_scroll)
 	else:
@@ -458,7 +487,7 @@ func _build() -> void:
 			week_row.add_child(_sim_round_button())
 		# The same split as the columns above, so the club buttons stand under the ladder.
 		week_row.size_flags_stretch_ratio = 1.0
-		foot.add_child(_with_jobs_note(week_row))
+		foot.add_child(_with_night(_with_jobs_note(week_row)))
 		var row := _footer(season, false)
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.size_flags_stretch_ratio = 1.25
