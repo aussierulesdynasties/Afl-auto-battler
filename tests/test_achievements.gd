@@ -412,6 +412,16 @@ func _test_coach_awards() -> void:
 	var dual := {"past": [{"year": 2024, "my_club": "GEE", "brownlow": [{"id": "p1", "club": "GEE"}]}],
 			"my_club": "GEE", "entry": entry}
 	_check(_ids({}, _ctx("HAW", "GEE", ladder, 2026, dual)).has("coach_dual_brownlow"), "A second Brownlow")
+	# Two of yours share the Brownlow: the second medallist counts as much as the first.
+	var shared := {"brownlow": [{"id": "p9", "club": "GEE"}, {"id": "p1", "club": "GEE"}]}
+	var shared_dual := {"past": dual["past"], "my_club": "GEE", "entry": shared}
+	_check(_ids({}, _ctx("HAW", "GEE", ladder, 2026, shared_dual)).has("coach_dual_brownlow"),
+			"A second Brownlow, shared with a teammate listed first")
+	yours["p1"] = [2020, 34, "national"]
+	var shared_drafted := _ids({}, _ctx("HAW", "GEE", ladder, 2026, {"my_club": "GEE", "entry": shared,
+			"yours": {"p1": yours["p1"]}}))
+	_check(shared_drafted.has("coach_faith_repaid") and shared_drafted.has("coach_late_pick_brownlow"),
+			"Your draftee sharing the Brownlow with a teammate still counts as yours")
 	var norm := {"my_club": "GEE", "entry": {"norm_smith": [{"id": "p1", "club": "GEE"}]}}
 	_check(_ids({}, _ctx("GEE", "HAW", ladder, 2026, norm)).has("coach_norm_smith"), "Norm Smith in a flag")
 	_check(not _ids({}, _ctx("HAW", "GEE", ladder, 2026, norm)).has("coach_norm_smith"), "Norm Smith in a loss")
