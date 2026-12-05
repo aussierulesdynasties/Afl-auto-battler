@@ -1,0 +1,29 @@
+{
+	"_note": "The Stats Geek's record check (P-43, ruling 5.48; MediaConference.record_verdict reads this file). Director 2026-12-06: the check runs on every journalist's question, today's checks stay, the kids check is added, and today's sizes stay. An answer the record contradicts is 'odds' percent less likely to land well and costs the board 'board_cost' more whichever way it lands; one it backs is 'odds' percent more likely and its good outcome is 'lead_bonus' bigger (inside the caps). Under 'min_games' games the record is too early to say. method: talking up the plan, read against percentage and last-five form. back: backing the players, read against wins and losses. criticise: criticising them, read against form and a losing run. kids: backing young players (the answers listed per question; a named answer only when the named player is 21 or younger), read against players 21 or under who debuted for the club this season: fewer than 'supported_debuts_at_least' and the record says otherwise.",
+	"min_games": 4,
+	"odds": 10,
+	"board_cost": 1,
+	"lead_bonus": 1,
+	"method": {
+		"contradicted_pct_below": 95.0,
+		"contradicted_form_at_most": -0.25,
+		"supported_pct_at_least": 110.0,
+		"supported_form_at_least": 0.25
+	},
+	"back": {
+		"contradicted_losses_over_wins": 2,
+		"supported_wins_over_losses": 2
+	},
+	"criticise": {
+		"contradicted_form_at_least": 0.6,
+		"supported_losing_streak": 2,
+		"supported_form_at_most": -0.25
+	},
+	"kids": {
+		"questions": {
+			"young_side": ["back"],
+			"debut": ["back_named"]
+		},
+		"supported_debuts_at_least": 1
+	}
+}
