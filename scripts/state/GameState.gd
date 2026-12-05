@@ -13045,9 +13045,10 @@ func draft_list_spots() -> Dictionary:
 	if fa_closed_year != season_year:
 		var steps := _fa_close_plan()
 		# Left alone, your club settles them as a rival does when free agency
-		# closes (coach_left_list_alone): any of them may stay or go.
+		# closes (coach_left_list_alone): each is counted as the rivals' rule
+		# would settle him, kept or let go (ai_release_reason).
 		if coach_left_list_alone():
-			steps = steps.map(func(st): return [st[0], "test"])
+			steps = steps.map(func(st): return [st[0], "resign" if ai_release_reason(my_club, st[0]) == "" else "release"])
 		for step in steps:
 			var p: Dictionary = step[0]
 			match str(step[1]):
