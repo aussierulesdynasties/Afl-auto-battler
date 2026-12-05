@@ -30,6 +30,8 @@ func run() -> void:
 	_t("_test_bears_draw_their_own_deck")
 	_t("_test_odds_roll")
 	_t("_test_every_choice_plays")
+	_t("_test_shared_kid_cards")
+	_t("_test_shared_cards_play")
 	print(Ran.line("Club decks", self))
 
 
@@ -52,8 +54,12 @@ func _deck(code: String) -> Array:
 func _test_every_club_has_its_deck() -> void:
 	for code in StoryDeck.CLUB_DECKS:
 		var deck := _deck(str(code))
-		_check(deck.size() >= DECK_MIN and deck.size() <= DECK_MAX,
-				"%s has about 25 cards of its own (%d)" % [code, deck.size()])
+		# A shared card in the club's own words still counts as one of its cards
+		# (the nights out and the kid cards merged in row 214).
+		var own := deck.size() + StoryDeck.all().filter(
+				func(t): return (t.get("club_variants", {}) as Dictionary).has(str(code))).size()
+		_check(own >= DECK_MIN and own <= DECK_MAX,
+				"%s has about 25 cards in its own words (%d)" % [code, own])
 		for t in deck:
 			_check(str(t.get("club", "")) == str(code), "%s is in %s's file and names that deck" % [t["id"], code])
 			_check(str(t["id"]).begins_with(str(code).to_lower() + "_"), "%s's id starts with its deck" % t["id"])
@@ -73,10 +79,6 @@ func _test_cards_are_valid() -> void:
 	_check(said.contains("unknown club deck"), "An unknown deck is caught: %s" % said)
 	_check(said.contains("odds of 99"), "Odds outside 5..95 are caught")
 	_check(said.contains("cannot roll"), "A roll inside a roll is caught")
-	var loose := StoryDeck.normalise({"id": "y", "controversy": true, "category": "board", "title": ["t"], "text": ["t"],
-			"choices": [{"key": "a", "label": "A"}, {"key": "b", "label": "B"}]})
-	_check(" ".join(PackedStringArray(StoryDeck.validate([loose]))).contains("Controversies switch"),
-			"Only a club deck's card can sit behind the Controversies switch")
 
 
 ## Every option carries a positive and a negative (bible, principle 4), from
@@ -145,6 +147,17 @@ func _test_controversy_switch() -> void:
 		_check(_can_draw(t, _ctx(str(t["club"]), 1)), "%s comes up with Controversies on" % t["id"])
 		_check(not _can_draw(t, _ctx(str(t["club"]), 0)), "%s never comes up with Controversies off" % t["id"])
 	_check(n > 0, "Some club cards sit behind the Controversies switch (%d)" % n)
+	# A shared card merged from club cards keeps their switch (the nights out, row 214).
+	var night := StoryDeck.by_id(StoryDeck.all(), "discipline_night_out")
+	_check(_can_draw(night, _ctx("HAW", 1)), "The shared night out comes up for any club with Controversies on")
+	_check(not _can_draw(night, _ctx("HAW", 0)), "The shared night out never comes up with Controversies off")
+	var mad := StoryDeck.by_id(StoryDeck.all(), "discipline_mad_monday")
+	var end_on := _ctx("HAW", 1)
+	end_on["phase"] = "season_end"
+	var end_off := _ctx("HAW", 0)
+	end_off["phase"] = "season_end"
+	_check(_can_draw(mad, end_on), "Mad Monday comes up at the season's end with Controversies on")
+	_check(not _can_draw(mad, end_off), "Mad Monday never comes up with Controversies off")
 
 
 ## The Brisbane club draws the Bears' deck while it plays as the Bears, the Lions' after.
@@ -205,3 +218,143 @@ func _test_every_choice_plays() -> void:
 			GameState.week_event = card
 			var out = GameState.resolve_week_event(i)
 			_check(str(out) != "" and not str(out).contains("{"), "%s/%d plays: %s" % [t["id"], i, str(out)])
+
+
+## The pick-the-kid look-alikes became shared cards (row 214, director 2026-12-06:
+## "Two shared cards + 4 apart", the man in his spot "found by position").
+func _test_shared_kid_cards() -> void:
+	var gone := ["brb_reserves_flying", "car_reserves_standout", "col_vfl_magpies", "fre_kid_or_the_incumbent",
+			"ric_reserves_promotion", "wbd_little_midfielder", "brl_local_kid", "fit_kid_from_inner_north",
+			"gcs_grown_on_the_coast", "gws_debut_out_west", "car_number_one_pick", "tas_academy_kid"]
+	for t in StoryDeck.club_decks():
+		_check(not (str(t["id"]) in gone), "%s is now a shared card, not a club one" % t["id"])
+	# The man in his spot: the best selected player in his position rated above him.
+	var kid := {"id": "k", "pos": "MID", "overall": 60, "selected": false, "fit": true}
+	var players := [kid,
+		{"id": "a", "pos": "MID", "overall": 70, "selected": true, "fit": true},
+		{"id": "b", "pos": "MID", "overall": 75, "selected": true, "fit": true},
+		{"id": "c", "pos": "FWD", "overall": 90, "selected": true, "fit": true},
+		{"id": "d", "pos": "MID", "overall": 80, "selected": false, "fit": true}]
+	var story := StoryEngine.new_state()
+	_check(StoryEngine.spot_holder(kid, players, {}, story) == "b",
+			"The man in his spot is the best selected midfielder rated above him")
+	var star := kid.duplicate()
+	star["overall"] = 85
+	_check(StoryEngine.spot_holder(star, players, {}, story) == "",
+			"Nobody holds the spot of a man rated above every selected player in his position")
+	var reserves := StoryDeck.by_id(StoryDeck.all(), "selection_reserves_form")
+	var no_rival := {"id": "k", "name": "Kid Jones", "first": "Kid", "pos": "RUC", "overall": 60, "selected": false, "fit": true}
+	_check(StoryEngine.actor_b_facts(reserves, no_rival, players, "", story).is_empty(),
+			"With no man in his spot, the reserves card doesn't come")
+	# Each club's words over the shared card, by what is true of him.
+	var subj := {"id": "k", "name": "Kid Jones", "first": "Kid", "age": 25.0, "games": 3}
+	subj.merge(StoryEngine.actor_b_facts(reserves, kid.merged({"name": "Kid Jones", "first": "Kid"}), players.map(
+			func(q): return q.merged({"name": "Big Smith", "first": "Big"})), "", story), true)
+	_check(str(subj.get("_b_id", "")) == "b", "The reserves card names the man in his spot")
+	var rng := RandomNumberGenerator.new()
+	var car_old := StoryEngine.build([], reserves, subj, {"club_deck": "CAR"}, rng, 5)
+	var young := subj.duplicate()
+	young["age"] = 20.0
+	var car_young := StoryEngine.build([], reserves, young, {"club_deck": "CAR"}, rng, 5)
+	_check(str(car_old["text"]) != str(car_young["text"]), "Carlton's mature-age words are for a mature-age man only")
+	var haw := StoryEngine.build([], reserves, subj, {"club_deck": "HAW"}, rng, 5)
+	_check(str(haw["text"]).contains("Big Smith"), "The shared words name the man in his spot")
+	var labels := (haw["options"] as Array).map(func(o): return str(o["label"]))
+	_check(labels == ["Pick him this week", "Make him wait"], "Every club gets both choices (%s)" % str(labels))
+	# A club's words that are only true of some men read only for them.
+	var made_up := subj.merged({"age": 19.0, "games": 0, "real_named": false}, true)
+	var real := subj.merged({"age": 26.0, "games": 40, "real_named": true}, true)
+	var fre_kid := StoryEngine.build([], reserves, made_up, {"club_deck": "FRE"}, rng, 5)
+	var fre_man := StoryEngine.build([], reserves, real, {"club_deck": "FRE"}, rng, 5)
+	_check(str(fre_kid["title"]).contains("kid") and not str(fre_man["title"]).contains("kid"),
+			"Fremantle calls him a kid only when he is one (%s / %s)" % [fre_kid["title"], fre_man["title"]])
+	var locals := StoryDeck.by_id(StoryDeck.all(), "selection_locals_kid")
+	var gws_new := StoryEngine.build([], locals, made_up, {"club_deck": "GWS"}, rng, 5)
+	var gws_old := StoryEngine.build([], locals, real, {"club_deck": "GWS"}, rng, 5)
+	_check(str(gws_new["title"]).contains("debut") and not str(gws_old["title"]).contains("debut"),
+			"The Giants talk of a debut only for a man yet to play (%s / %s)" % [gws_new["title"], gws_old["title"]])
+	var gcs_real := StoryEngine.build([], locals, real, {"club_deck": "GCS"}, rng, 5)
+	var gcs_made := StoryEngine.build([], locals, made_up, {"club_deck": "GCS"}, rng, 5)
+	_check(not ("%s %s" % [gcs_real["title"], gcs_real["text"]]).contains("ome-grown")
+			and not str(gcs_real["title"]).contains("Grown"), "No real player gets an invented Gold Coast upbringing")
+	_check(str(gcs_made["text"]).contains("home-grown") and str(gcs_made["title"]) == "Grown on the Coast",
+			"A made-up Suns kid is the home-grown story (%s)" % gcs_made["title"])
+	var prize := StoryDeck.by_id(StoryDeck.all(), "selection_prize_kid")
+	var tas_real := StoryEngine.build([], prize, real, {"club_deck": "TAS"}, rng, 5)
+	var tas_made := StoryEngine.build([], prize, made_up, {"club_deck": "TAS"}, rng, 5)
+	_check(not ("%s %s" % [tas_real["title"], tas_real["text"]]).contains("academy")
+			and str(tas_real["title"]) != "The island's kid", "No real player gets an invented Tasmanian academy story")
+	_check(str(tas_made["text"]).contains("academy"), "A made-up Tasmanian kid comes out of the academy")
+
+
+## The shared cards merged from club cards (row 214) play through the game, and
+## every club's own words on them fill every name.
+func _test_shared_cards_play() -> void:
+	GameState.reset()
+	GameState.replay_seed = SUITE_SEED
+	GameState.start_season("GEE", GameDB.club_list("GEE"))
+	var ctx := ClubStories.context(GameState, "")
+	StoryEngine.ensure(GameState.story)
+	var kid := {}
+	for f in ctx["players"]:
+		if not bool(f.get("selected", false)) and StoryEngine.spot_holder(f, ctx["players"], {"fit": true}, GameState.story) != "":
+			kid = GameState.list_player(str(f["id"]))
+			break
+	_check(not kid.is_empty(), "Someone on the list has a man in his spot")
+	var rival := ""
+	for f in ctx["players"]:
+		if str(f["id"]) == str(kid.get("id", "")):
+			rival = StoryEngine.spot_holder(f, ctx["players"], {"fit": true}, GameState.story)
+	# What each choice must move (director 2026-12-06): a public fine or a ban = Authority +1,
+	# in-house = Respect +1; picking the kid makes him and the man in his spot rivals;
+	# "Tell him he's next" is a senior-game promise.
+	var standing := {"fine": [0, 1], "inhouse": [1, 0], "ban": [0, 1]}
+	for id in ["discipline_night_out", "discipline_mad_monday", "selection_reserves_form", "selection_locals_kid",
+			"selection_prize_kid"]:
+		var t := StoryDeck.by_id(StoryDeck.all(), id)
+		_check(not t.is_empty(), "%s is a shared card" % id)
+		if t.is_empty():
+			continue
+		var player := str(t["subject"].get("kind", "club")) == "player"
+		for i in range((t["choices"] as Array).size()):
+			var card := GameState.story_card(id, kid if player else {})
+			_check(not card.is_empty(), "%s builds" % id)
+			if card.is_empty():
+				break
+			_check(not ("%s %s" % [card["title"], card["text"]]).contains("{"), "%s fills every name: %s" % [id, card["text"]])
+			var key := str(card["options"][i]["key"])
+			if key in ["pick", "start"]:
+				# An earlier card's pick already made them rivals: clear it so this choice has to.
+				Bonds.sever(Bonds.ensure(GameState.bonds), str(kid["id"]), rival)
+			var r0 := Promises.respect(GameState)
+			var a0 := Promises.authority(GameState)
+			GameState.week_event = card
+			var out = GameState.resolve_week_event(i)
+			_check(str(out) != "" and not str(out).contains("{"), "%s/%d plays: %s" % [id, i, str(out)])
+			var want: Array = [0, 0] if player else standing.get(key, [0, 0])
+			if key == "next":
+				# Any promise made to a player moves the standing by the promise rule (Promises.MADE).
+				want = [int(Promises.MADE[0]), int(Promises.MADE[1])]
+			var moved := [Promises.respect(GameState) - r0, Promises.authority(GameState) - a0]
+			_check(moved == want, "%s/%s moves Respect and Authority by %s (%s)" % [id, key, str(want), str(moved)])
+			if key in ["pick", "start"]:
+				var rivals := GameState.bond_ties(str(kid["id"])).filter(
+						func(b): return str(b["id"]) == rival and str(b["kind"]) == "rival")
+				_check(not rivals.is_empty(), "%s/%s makes him and the man in his spot rivals" % [id, key])
+			if key == "next":
+				var told := Promises.open(GameState).filter(
+						func(o): return str(o.get("k", "")) == "senior_game" and str(o.get("who", "")) == str(kid["id"]))
+				_check(not told.is_empty(), "%s/next promises him a senior game" % id)
+		# Each club's words, built as that club would see them.
+		var subj := {"kind": "club"}
+		if player:
+			subj = ClubStories.player_fact(GameState, kid, false, {}, 99, 0)
+			subj.merge(StoryEngine.actor_b_facts(t, subj, ctx["players"], "", GameState.story), true)
+		for code in (t.get("club_variants", {}) as Dictionary):
+			var club: Dictionary = (ctx["club"] as Dictionary).duplicate()
+			club["club_deck"] = str(code)
+			var built := StoryEngine.build([], t, subj, club, RandomNumberGenerator.new(), 5)
+			var words := "%s %s" % [built["title"], built["text"]]
+			for o in built["options"]:
+				words += " %s %s" % [o["label"], o["result"]]
+			_check(not words.contains("{") and str(built["text"]) != "", "%s in %s's words fills every name: %s" % [id, code, words])

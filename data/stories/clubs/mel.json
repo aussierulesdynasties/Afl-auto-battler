@@ -424,27 +424,6 @@
 		]
 	},
 	{
-		"id": "mel_mad_monday",
-		"club": "MEL",
-		"controversy": true,
-		"category": "media",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"title": ["Mad Monday in the papers"],
-		"text": ["The players' end-of-season celebrations have made the front page: photos, a complaint from a pub, a reporter calling. The club is named; the facts are thin."],
-		"choices": [
-			{"key": "fine", "label": "Fine the group and apologise",
-			 "effects": [{"op": "board", "d": 2}, {"op": "culture", "strand": "standards", "d": 2, "why": "The club fined the group and fronted it"}, {"op": "morale", "d": -4, "who": "all"}],
-			 "result": "The board and the press are satisfied. The players feel hung out to dry."},
-			{"key": "internal", "label": "Handle it internally",
-			 "effects": [{"op": "morale", "d": 3, "who": "all"}, {"op": "odds", "chance": 40, "hit": [{"op": "board", "d": -4}], "miss": [], "hit_result": "The press decides the club is hiding something."}],
-			 "result": "The group feels protected."},
-			{"key": "ban", "label": "Ban the celebration in future",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "No more Mad Monday at this club"}, {"op": "morale", "d": -2, "who": "all"}],
-			 "result": "No repeat. The players think it's heavy-handed."}
-		]
-	},
-	{
 		"id": "mel_drug_whispers",
 		"club": "MEL",
 		"controversy": true,

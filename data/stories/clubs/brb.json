@@ -164,23 +164,6 @@
 		]
 	},
 	{
-		"id": "brb_reserves_flying",
-		"club": "BRB",
-		"controversy": false,
-		"category": "selection",
-		"subject": {"kind": "player", "pick": "highest:potential", "where": {"age_max": 22, "selected": false}},
-		"title": ["The reserves are flying"],
-		"text": ["The seniors are struggling, but the reserves are top of the ladder and chasing a flag. {name}, one of their best, is pushing for a senior game."],
-		"choices": [
-			{"key": "promote", "label": "Promote him now",
-			 "effects": [{"op": "xp", "d": 4, "who": "subject"}, {"op": "morale", "d": 3, "who": "subject"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "The reserves lost part of their spine in the run to a flag"}],
-			 "result": "{first} gets his senior game. The reserves are a man down."},
-			{"key": "flag", "label": "Let him chase the reserves flag",
-			 "effects": [{"op": "odds", "chance": 55, "hit": [{"op": "culture", "strand": "ambition", "d": 2, "why": "The club learnt to win somewhere"}, {"op": "morale", "d": 2, "who": "all"}], "hit_result": "The reserves won the flag."}, {"op": "trust", "d": -2, "why": "He was made to wait"}],
-			 "result": "{first} stays with the reserves for the run home."}
-		]
-	},
-	{
 		"id": "brb_travel_grind",
 		"club": "BRB",
 		"controversy": false,
@@ -231,26 +214,6 @@
 			{"key": "footy", "label": "Keep it about the football",
 			 "effects": [{"op": "board", "d": 1}, {"op": "odds", "chance": 50, "hit": [{"op": "board", "d": -2, "was": "members"}], "hit_result": "The casual crowd drifted back to the league."}],
 			 "result": "No spend, and the traditionalists on the board are pleased."}
-		]
-	},
-	{
-		"id": "brb_coast_nights",
-		"club": "BRB",
-		"controversy": true,
-		"category": "leadership",
-		"subject": {"kind": "club"},
-		"title": ["Gold Coast nights"],
-		"text": ["A group of Bears players was seen out late on the coast two nights before a game, and the photos are in the Sunday paper. Nobody broke a law, but the coach has to answer to the board."],
-		"choices": [
-			{"key": "fine", "label": "Fine them and say so",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club fined its players in public"}, {"op": "board", "d": 2}, {"op": "morale", "d": -2, "who": "side"}],
-			 "result": "The fines are public. The group closes ranks."},
-			{"key": "private", "label": "Deal with it behind closed doors",
-			 "effects": [{"op": "morale", "d": 2, "who": "side"}, {"op": "odds", "chance": 40, "hit": [{"op": "board", "d": -3}], "hit_result": "The press kept digging, and the board heard about it from the papers."}],
-			 "result": "The players feel backed."},
-			{"key": "curfew", "label": "Set a club curfew for everyone",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The whole list is home by ten"}, {"op": "fresh", "who": "side"}, {"op": "morale", "d": -3, "who": "all"}],
-			 "result": "Everyone's in bed early. The senior players resent being treated like kids."}
 		]
 	},
 	{

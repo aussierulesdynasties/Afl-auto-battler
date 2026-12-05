@@ -583,6 +583,10 @@ static func actor_b_facts(t: Dictionary, p: Dictionary, players: Array, event_ot
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([str(t.get("id", "")), str(p["id"]), w])
 		bid = str(choose(fits, str(ab.get("pick", "random")), rng).get("id", ""))
+	if role == "incumbent":
+		# Always the man holding his spot this week, never an older tie: a rival
+		# from last year may be out of the side or in another position now.
+		bid = spot_holder(p, players, ab.get("where", {}), story)
 	if bid == "" or bid == str(p["id"]):
 		return _b_fallback(ab)
 	for q in players:
@@ -594,6 +598,26 @@ static func actor_b_facts(t: Dictionary, p: Dictionary, players: Array, event_ot
 		var first := str(q.get("first", nm))
 		return {"_b_id": bid, "_bind": {"player_b": nm, "first_b": first, "first_b_s": CopyRules.possessive(first), "b_id": bid}}
 	return _b_fallback(ab)
+
+
+## The man in his spot (director 2026-12-06, row 214: "Find him by position"):
+## the best man in the side who plays his position and is rated above him,
+## or "" when nobody is (or his position is unknown).
+static func spot_holder(p: Dictionary, players: Array, where: Dictionary, story: Dictionary) -> String:
+	var pos := str(p.get("pos", ""))
+	if pos == "":
+		return ""
+	var flags: Dictionary = story.get("flags", {})
+	var best := ""
+	var best_ovr := int(p.get("overall", 0))
+	for q in players:
+		var qid := str(q.get("id", ""))
+		if qid == str(p["id"]) or not bool(q.get("selected", false)) or str(q.get("pos", "")) != pos:
+			continue
+		if int(q.get("overall", 0)) > best_ovr and meets(q, where, flags.get(qid, {})):
+			best = qid
+			best_ovr = int(q.get("overall", 0))
+	return best
 
 
 ## No second player fits: a card that needs one is not dealt ({}); one marked
