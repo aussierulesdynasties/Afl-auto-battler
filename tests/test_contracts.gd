@@ -156,7 +156,14 @@ func _test_left_alone_settles_like_a_rival() -> void:
 	GameState.offseason_log.pop_back()
 	him.erase("retire_talk")
 	_check(not GameState.free_agents.is_empty(), "(setup) the market has free agents (%d)" % GameState.free_agents.size())
-	GameState.offer_free_agent(str(GameState.free_agents[0]["id"]), 1, 1)
+	# One who will talk: a man who turns you down before any talks is not an offer.
+	var fa_id := ""
+	for fa in GameState.free_agents:
+		if not bool(GameState.free_agent_terms(str(fa["id"]))["refuse"]):
+			fa_id = str(fa["id"])
+			break
+	_check(fa_id != "", "(setup) a free agent will talk to you")
+	GameState.offer_free_agent(fa_id, 1, 1)
 	_check(not GameState.coach_left_list_alone(), "A free-agent offer of yours counts as working the list, even if he signs elsewhere")
 	# Same seed both times; every line thinned, so a free agent would start for
 	# you (a target, not depth), and cap room to pay him.
