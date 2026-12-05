@@ -132,7 +132,11 @@
 			"kind": "player",
 			"where": {
 				"fit": true,
-				"games_min": 100
+				"games_min": 100,
+				"temperament_any": [
+					"mercurial",
+					"fiery"
+				]
 			},
 			"pick": "random"
 		},
@@ -154,7 +158,8 @@
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You let him write his column"
+						"why": "You let him write his column",
+						"temper": "backed"
 					},
 					{
 						"op": "board",
@@ -174,13 +179,19 @@
 					{
 						"op": "trust",
 						"d": -3,
-						"why": "You knocked back his newspaper column"
+						"why": "You knocked back his newspaper column",
+						"temper": "discipline"
 					},
 					{
 						"op": "culture",
 						"strand": "standards",
 						"d": 1,
 						"why": "Players keep their opinions out of the papers"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You knocked back {first}'s newspaper column"
 					}
 				],
 				"result": "{name} turns the paper down."
@@ -449,7 +460,8 @@
 					{
 						"op": "trust",
 						"d": -4,
-						"why": "You said no when he asked to try the move"
+						"why": "You said no when he asked to try the move",
+						"temper": "backed"
 					},
 					{
 						"op": "culture",
@@ -471,7 +483,8 @@
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You tried him in the role he asked about"
+						"why": "You tried him in the role he asked about",
+						"temper": "backed"
 					}
 				],
 				"result": "You try {name} as a {trial_word}."
@@ -550,7 +563,8 @@
 					{
 						"op": "trust",
 						"d": 2,
-						"why": "You were straight with him that the move hasn't landed yet"
+						"why": "You were straight with him that the move hasn't landed yet",
+						"temper": "backed"
 					},
 					{
 						"op": "morale",

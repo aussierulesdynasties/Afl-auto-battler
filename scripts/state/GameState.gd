@@ -138,6 +138,13 @@ var pos_ovrs := {}              # this season, the same starters' OVRs by positi
 var season_team := {}            # club -> {"games": n, stat: season total}
 ## The finished season's awards. Saved.
 var season_awards := {}          # the finished season's awards
+## The home-and-away awards, settled the week the home-and-away season ends,
+## before a final is played (director, 2026-12-05, docs/specs/awards-season.spec.md:
+## "Three nights, as real"): the Brownlow, Coleman, Coaches Award, Rising Star,
+## Golden Fist and All-Australian team, in Awards.season_awards' shape. The
+## season's close reads them (finals never change them) and adds your club's
+## best and fairest, finals included. {} until then. Saved.
+var ha_awards := {}
 ## This season's Rising Star nominations, one a home-and-away round:
 ## {"from": the first round recorded, "rounds": [{round, id, club}]}. A save
 ## from before nominations were recorded starts "from" its next round.
@@ -1160,6 +1167,7 @@ func _save_state() -> Dictionary:
 		"pos_ovrs": pos_ovrs,
 		"season_team": season_team,
 		"season_awards": season_awards,
+		"ha_awards": ha_awards,
 		"rising_star_noms": rising_star_noms,
 		"coach_of_year": coach_of_year,
 		"award_counts": award_counts,
@@ -1452,6 +1460,8 @@ func _restore_career(state: Dictionary) -> bool:
 			(season_team[code] as Dictionary)["book_games"] = 0
 	_sync_club_plan()
 	season_awards = state.get("season_awards", {})
+	# Older saves have none: their season settles every award at its close.
+	ha_awards = state.get("ha_awards", {})
 	# Older saves recorded no nominations: the rounds already played stay
 	# unrecorded (never back-filled), and recording starts with the next one.
 	rising_star_noms = state.get("rising_star_noms",
@@ -2134,6 +2144,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	pos_ovrs = {}
 	season_team = {}
 	season_awards = {}
+	ha_awards = {}
 	rising_star_noms = {"from": 1, "rounds": []}
 	coach_of_year = []
 	award_counts = AwardsCount.fresh(season_year, my_club)
@@ -3490,6 +3501,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	rival_plans = {}
 	CoachEffects.usual = {}
 	season_awards = {}
+	ha_awards = {}
 	rising_star_noms = {"from": 1, "rounds": []}
 	award_counts = AwardsCount.fresh(season_year, my_club)
 	# Everyone listed before ageing: a retiree leaves the lists inside
@@ -8348,6 +8360,7 @@ func _after_round(results: Array) -> void:
 	Milestones.record_round(self, results)
 	_nominate_rising_star(results)
 	_award_coach_of_year()
+	_settle_home_and_away_awards()
 	_round_news(results)
 	_record_match_story(results)
 	Almanac.update_club_records(self, results)
@@ -8520,14 +8533,44 @@ func my_coach_of_year_years() -> Array:
 	return out
 
 
-## Closes the season's books: careers, Football DNA, the awards and records, the honour roll, almanac and
-## honour board, medical retirements, achievements, the board's verdict and coaching moves, then opens
-## the off-season and writes the season's news.
-func _close_season_awards() -> void:
+## The home-and-away awards (ha_awards), once, the week the home-and-away
+## season ends and before a final is played, beside Coach of the Year.
+func _settle_home_and_away_awards() -> void:
+	if season == null or last_phase != "regular" or not season.is_regular_done():
+		return
+	if int(ha_awards.get("year", 0)) == season_year:
+		return
+	ha_awards = _home_and_away_awards(_season_players())
+
+
+## Every listed player this season, id -> player.
+func _season_players() -> Dictionary:
 	var players := {}
 	for code in season.lists:
 		for p in season.lists[code]:
 			players[str(p["id"])] = p
+	return players
+
+
+## The awards decided by the home-and-away season, from the tally and the
+## season's book as they stand: Awards.season_awards plus the Golden Fist
+## (home-and-away games only: director, 2026-12-05, "AFL Awards night,
+## home-and-away only"). A book begun part way through (an older save) asks for
+## games in proportion to the rounds it saw.
+func _home_and_away_awards(players: Dictionary) -> Dictionary:
+	var aw := Awards.season_awards(season_tally, players, season_year, rising_star_noms)
+	var fist := Awards.golden_fist(season_stats, players, Awards.aa_min_games(
+			maxi(1, season.regular_rounds() - season_stats_from), season.regular_rounds()) if season_stats_from > 0 else Awards.AA_MIN_GAMES)
+	if not fist.is_empty():
+		aw["golden_fist"] = fist
+	return aw
+
+
+## Closes the season's books: careers, Football DNA, the awards and records, the honour roll, almanac and
+## honour board, medical retirements, achievements, the board's verdict and coaching moves, then opens
+## the off-season and writes the season's news.
+func _close_season_awards() -> void:
+	var players := _season_players()
 	# Before the off-season releases anyone, so a delisted player keeps it.
 	Career.close_season(players, season_tally, season_year, season_stats, season_stats_from)
 	# Football DNA's offseason (director, #2344 sign-off Part 4): production
@@ -8540,18 +8583,19 @@ func _close_season_awards() -> void:
 	# Your staff as the season ended, for the season wrap; the off-season
 	# itself opens at the close's end (below).
 	offseason_staff = Coaches.staff(coaches, my_club) if not coaches.is_empty() else {}
-	season_awards = Awards.season_awards(season_tally, players, season_year, rising_star_noms)
+	# The home-and-away awards as settled after the last round; a season
+	# without them (an older save) settles them now. Your club's best and
+	# fairest counts the finals too, so it is read afresh.
+	if int(ha_awards.get("year", 0)) != season_year:
+		ha_awards = _home_and_away_awards(players)
+	season_awards = ha_awards.duplicate(true)
+	season_awards["best_and_fairest"] = Awards.season_awards(season_tally, players, season_year,
+			rising_star_noms)["best_and_fairest"]
 	var medal := Awards.norm_smith(_grand_final_result())
 	# Premiership-year tattoos (row 73): cosmetic, on the players, no match RNG.
 	PremiershipInk.record_grand_final(_grand_final_result(), premier(), players, season_year)
 	if not medal.is_empty():
 		season_awards["norm_smith"] = medal
-	# The Golden Fist (T5.Q11c), from the season's book. A book begun part way
-	# through (an older save) asks for games in proportion to the rounds it saw.
-	var fist := Awards.golden_fist(season_stats, players, Awards.aa_min_games(
-			maxi(1, season.regular_rounds() - season_stats_from), season.regular_rounds()) if season_stats_from > 0 else Awards.AA_MIN_GAMES)
-	if not fist.is_empty():
-		season_awards["golden_fist"] = fist
 	records = Awards.update_records(records, season_awards, season_log)
 	var mine_bf: Array = (season_awards["best_and_fairest"] as Dictionary).get(my_club, [])
 	Almanac.count_honours(self, players)
@@ -8563,7 +8607,8 @@ func _close_season_awards() -> void:
 		# across generations (PremiershipSide, row T5.r158). Absent in a season
 		# closed before it was kept: never back-filled.
 		"premier_side": PremiershipInk.premiership_ids(_grand_final_result(), premier()),
-		"brownlow": [season_awards["brownlow_winner"]] if not (season_awards.get("brownlow_winner", {}) as Dictionary).is_empty() else [],
+		# Every medallist: a tie on top is shared (director, 2026-12-05).
+		"brownlow": Awards.brownlow_medallists(season_awards),
 		"coleman": (season_awards["coleman"] as Array).slice(0, 1),
 		"rising_star": (season_awards["rising_star"] as Array).slice(0, 1),
 		"coaches_award": (season_awards["coaches_award"] as Array).slice(0, 1),
@@ -9020,9 +9065,10 @@ func _process_discipline(results: Array) -> void:
 			for p in season.lists[code]:
 				if str(p.get("id", "")) != str(item.get("id", "")):
 					continue
-				# User rule: any MRO sanction makes him Brownlow-ineligible.
+				# User rule: any MRO sanction makes him Brownlow-ineligible,
+				# from a home-and-away game only, as real (director, 2026-12-05).
 				# Votes continue to accrue; Awards only checks this at winner time.
-				if str(item.get("outcome", "")) != "no_action":
+				if str(item.get("outcome", "")) != "no_action" and not res.has("tag"):
 					var cases: Array = p.get("brownlow_ineligible_cases", []).duplicate()
 					var case_id := str(item.get("case_id", ""))
 					if case_id != "" and not cases.has(case_id):
@@ -9182,6 +9228,19 @@ func _recompute_mro_player(player_id: String, cleared_case_id: String) -> void:
 		p["suspension_weeks"] = remaining_weeks
 	else:
 		p.erase("suspension_weeks")
+	_refresh_settled_brownlow()
+
+
+## A Tribunal win on a case from the last home-and-away round lands after the
+## home-and-away awards were settled: the Brownlow in them is re-read so the
+## cleared player is eligible there too. Only the Brownlow: its votes are
+## home-and-away only, so the finals never move it.
+func _refresh_settled_brownlow() -> void:
+	if season == null or int(ha_awards.get("year", 0)) != season_year 			or int(season_awards.get("year", 0)) == season_year:
+		return
+	var aw := Awards.season_awards(season_tally, _season_players(), season_year, rising_star_noms)
+	for key in ["brownlow", "brownlow_winner", "brownlow_winners"]:
+		ha_awards[key] = aw[key]
 
 
 ## One Tribunal challenge per MRO sanction. The evidence roll was stored in
@@ -12185,7 +12244,8 @@ func _bids(buyer: String, most: float, prospects: Dictionary, to := "") -> Array
 			continue  # he retires at the rollover: nobody to send
 		if to == my_club and Challenge.block_reason(self, q) != "":
 			continue  # your challenge bars him from coming to you
-		pool.append([q, float(TradeValue.value(q, {"phase": phase, "bars": bars, "proj": proj, "own": true})["total"])])
+		pool.append([q, maxf(float(TradeValue.value(q, {"phase": phase, "bars": bars, "proj": proj, "own": true})["total"]),
+				Contracts.draft_spot_floor(q, season_year, prospects, phase))])
 	var out := []
 	for i in range(pool.size()):
 		var vi := float(pool[i][1])
@@ -15527,11 +15587,19 @@ func _development_pick(code: String, p: Dictionary, best: Dictionary) -> Diction
 
 ## The season's award winners and premiers in the news.
 func _season_news() -> void:
-	var brownlow_winner: Dictionary = season_awards.get("brownlow_winner", {})
-	if not brownlow_winner.is_empty():
+	var medallists := Awards.brownlow_medallists(season_awards)
+	if medallists.size() == 1:
+		var brownlow_winner: Dictionary = medallists[0]
 		add_news("award", "%s (%s) won the Brownlow Medal with %d votes." % [
 				award_name(brownlow_winner), GameDB.club_name(str(brownlow_winner["club"])),
 				int(brownlow_winner["votes"])])
+	elif medallists.size() > 1:
+		var names := PackedStringArray()
+		for m in medallists:
+			names.append("%s (%s)" % [award_name(m), GameDB.club_name(str(m["club"]))])
+		add_news("award", "%s and %s share the Brownlow Medal on %d votes." % [
+				", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1],
+				int((medallists[0] as Dictionary)["votes"])])
 	var coaches_top: Array = season_awards.get("coaches_award", [])
 	if not coaches_top.is_empty():
 		add_news("award", "%s (%s) won the Coaches Award with %d votes." % [
@@ -16230,14 +16298,26 @@ func _press_board(delta: int) -> int:
 	return moved
 
 
-## The record the Stats Geek reads (ruling 5.48): ladder, place, form and the
-## losing run, all already saved.
+## The record the Stats Geek reads (ruling 5.48): ladder, place, form, the
+## losing run and the players 21 or under who debuted for us this season
+## (P-43), all already saved.
 func press_record() -> Dictionary:
 	var row := my_ladder_row()
 	var form := club_form_info(my_club)
 	return {"w": int(row.get("w", 0)), "l": int(row.get("l", 0)), "d": int(row.get("d", 0)),
 			"pct": float(row.get("pct", 0.0)), "pos": my_position(), "form": float(form.get("value", 0.0)),
-			"last": str(form.get("last", "")), "streak": losing_streak}
+			"last": str(form.get("last", "")), "streak": losing_streak, "young_debuts": young_debuts_this_year()}
+
+
+## How many players on our list debuted for us this season aged 21 or under
+## (Firsts' debut, MediaConference.is_young on his age now).
+func young_debuts_this_year() -> int:
+	var n := 0
+	for p in my_list:
+		if MediaConference.is_young(float(p.get("age", 30.0))) \
+				and int(Firsts.get_one(p, "debut").get("year", 0)) == season_year:
+			n += 1
+	return n
 
 
 ## Whether a sit-down about a promised run is waiting.
@@ -16281,7 +16361,7 @@ func press_facts(option := -1) -> Dictionary:
 	var opts: Array = media_conference.get("options", [])
 	if option >= 0 and option < opts.size():
 		var kind := MediaConference.kind_of(opts[option], option)
-		f["verdict"] = press_verdict(kind)
+		f["verdict"] = press_verdict(kind, option)
 		var his := list_player(str((opts[option] as Dictionary).get("player", "")))
 		if not his.is_empty():
 			f["his_morale"] = float(ClubLife.morale(his))
@@ -16290,11 +16370,24 @@ func press_facts(option := -1) -> Dictionary:
 	return f
 
 
-## The Stats Geek's verdict on an answer ("" for anyone else).
-func press_verdict(kind: String) -> String:
-	if not bool((MediaConference.PERSONA.get(str(media_conference.get("journalist", "")), {}) as Dictionary).get("record", false)):
+## The Stats Geek's verdict on answer `option` (of this kind) to the pending
+## question, whoever asked it (P-43, director 2026-12-06: every journalist's
+## question). A claim to back our kids is read against the young debuts.
+func press_verdict(kind: String, option := -1) -> String:
+	if media_conference.is_empty():
 		return ""
-	return MediaConference.record_verdict(kind, press_record())
+	return MediaConference.record_verdict(kind, press_record(), _press_kids_claim(kind, option))
+
+
+## Whether answer `option` (of this kind) claims we back our kids: by the
+## question, and for a named answer by the named player's age.
+func _press_kids_claim(kind: String, option: int) -> bool:
+	var young := false
+	var opts: Array = media_conference.get("options", [])
+	if option >= 0 and option < opts.size():
+		var his := list_player(str((opts[option] as Dictionary).get("player", "")))
+		young = not his.is_empty() and MediaConference.is_young(float(his.get("age", 30.0)))
+	return MediaConference.is_kids_claim(str(media_conference.get("key", "")), kind, young)
 
 
 ## The chance (percent) that the pending question's answer `option` lands its
@@ -16324,7 +16417,7 @@ func press_context(option: int) -> Dictionary:
 	var owed: Array = (media_memory.get("callouts", {}) as Dictionary).get(str(o.get("player", "")), [])
 	if kind == "back_named" and not owed.is_empty():
 		restore = Trust.opinion_move(Trust.value(relations, Trust.player_key(str(o["player"]))), -int(owed.back()))
-	return {"journalist": j, "verdict": press_verdict(kind), "name": name,
+	return {"journalist": j, "verdict": press_verdict(kind, option), "name": name,
 			"standing": press_standing(j) if MediaConference.JOURNALISTS.has(j) else 0, "facts": press_facts(option),
 			"lost": MediaConference.after_loss(media_conference), "won": MediaConference.after_win(media_conference),
 			"restore": restore}
@@ -16367,14 +16460,30 @@ func press_standing_line() -> String:
 	return MediaConference.standing_effect(j, press_standing(j))
 
 
-## The Stats Geek's record line, "" for anyone else.
+## The record under the question. On the Stats Geek's own question always
+## (too early under four games); on anyone else's only when the record backs or
+## contradicts one of the answers. A claim to back our kids adds his quote of
+## the young debuts on a line of its own.
 func press_record_line() -> String:
-	if not bool((MediaConference.PERSONA.get(str(media_conference.get("journalist", "")), {}) as Dictionary).get("record", false)):
-		return ""
+	var j := str(media_conference.get("journalist", ""))
+	var own := bool((MediaConference.PERSONA.get(j, {}) as Dictionary).get("record", false))
 	var rec := press_record()
-	if int(rec["w"]) + int(rec["l"]) + int(rec["d"]) < MediaConference.RECORD_MIN_GAMES:
-		return str(MediaConference.RECORD_CLAUSE["early"])
-	return MediaConference.record_line(rec)
+	if int(rec["w"]) + int(rec["l"]) + int(rec["d"]) < MediaConference.record_min_games():
+		return str(MediaConference.RECORD_CLAUSE["early"]) if own else ""
+	var opts: Array = media_conference.get("options", [])
+	var settled := false
+	var kids := false
+	for i in opts.size():
+		var kind := MediaConference.kind_of(opts[i], i)
+		settled = settled or MediaConference.RECORD_REASON.has(press_verdict(kind, i))
+		kids = kids or _press_kids_claim(kind, i)
+	if not own and not settled:
+		return ""
+	var lines: PackedStringArray = [MediaConference.record_line(rec)]
+	if kids:
+		lines.append(MediaConference.RECORD_QUOTE % [MediaConference.byline("stats"),
+				MediaConference.kids_line(int(rec["young_debuts"]))])
+	return "\n".join(lines)
 
 
 ## The answer is a roll (bible; director 2026-10-18, ch. 30 row 33): drawn

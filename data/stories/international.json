@@ -34,7 +34,8 @@
 					{
 						"op": "trust",
 						"d": 3,
-						"why": "You found him a host family when he was homesick"
+						"why": "You found him a host family when he was homesick",
+						"temper": "backed"
 					},
 					{
 						"op": "slow_start",
@@ -55,7 +56,8 @@
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You flew his parent out when he was homesick"
+						"why": "You flew his parent out when he was homesick",
+						"temper": "backed"
 					},
 					{
 						"op": "board",
@@ -75,7 +77,8 @@
 					{
 						"op": "trust",
 						"d": 8,
-						"why": "You let him go home when he was homesick"
+						"why": "You let him go home when he was homesick",
+						"temper": "backed"
 					},
 					{
 						"op": "rest"
@@ -347,7 +350,8 @@
 					{
 						"op": "trust",
 						"d": 5,
-						"why": "You let him go home for the summer after his first season"
+						"why": "You let him go home for the summer after his first season",
+						"temper": "backed"
 					},
 					{
 						"op": "forgo_xp",
@@ -400,7 +404,8 @@
 					{
 						"op": "trust",
 						"d": 8,
-						"why": "You let him go home to play for his county"
+						"why": "You let him go home to play for his county",
+						"temper": "backed"
 					},
 					{
 						"op": "rest"
@@ -419,7 +424,8 @@
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You released him for his county's final"
+						"why": "You released him for his county's final",
+						"temper": "backed"
 					},
 					{
 						"op": "heavy_legs"
@@ -442,7 +448,8 @@
 					{
 						"op": "trust",
 						"d": -8,
-						"why": "You told him no when his county wanted him home"
+						"why": "You told him no when his county wanted him home",
+						"temper": "discipline"
 					}
 				],
 				"result": "{first} stays. He's quiet about it."
@@ -498,7 +505,8 @@
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You gave him the off-season to decide about home"
+						"why": "You gave him the off-season to decide about home",
+						"temper": "backed"
 					},
 					{
 						"op": "morale",
@@ -555,7 +563,8 @@
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You welcomed his college coach and family to training"
+						"why": "You welcomed his college coach and family to training",
+						"temper": "backed"
 					},
 					{
 						"op": "slow_start",
@@ -630,7 +639,8 @@
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You let him hear out a rugby offer"
+						"why": "You let him hear out a rugby offer",
+						"temper": "backed"
 					},
 					{
 						"op": "morale",
@@ -654,7 +664,8 @@
 					{
 						"op": "trust",
 						"d": -6,
-						"why": "You shut the door on a rugby offer without hearing it"
+						"why": "You shut the door on a rugby offer without hearing it",
+						"temper": "discipline"
 					},
 					{
 						"op": "morale",
@@ -727,7 +738,8 @@
 					{
 						"op": "trust",
 						"d": -3,
-						"why": "You asked him to put his home program off"
+						"why": "You asked him to put his home program off",
+						"temper": "backed"
 					}
 				],
 				"result": "{first} sends a short note instead and keeps his head down."
@@ -774,7 +786,8 @@
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You went to bat for his family's visas before his debut"
+						"why": "You went to bat for his family's visas before his debut",
+						"temper": "backed"
 					},
 					{
 						"op": "slow_start",
@@ -796,7 +809,8 @@
 					{
 						"op": "trust",
 						"d": 8,
-						"why": "You held his debut back so his family could be there"
+						"why": "You held his debut back so his family could be there",
+						"temper": "backed"
 					},
 					{
 						"op": "rest"
@@ -815,7 +829,8 @@
 					{
 						"op": "trust",
 						"d": -3,
-						"why": "You asked him to make do without his family at his debut"
+						"why": "You asked him to make do without his family at his debut",
+						"temper": "backed"
 					},
 					{
 						"op": "culture",

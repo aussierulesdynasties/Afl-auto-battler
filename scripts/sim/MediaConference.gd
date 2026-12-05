@@ -548,11 +548,12 @@ const LEAD_INS := {
 	"philosopher": ["Last time you gave me the short version.", "You always give me the long answer."],
 }
 
-## The Stats Geek's record check (ruling 5.48): a claim the record contradicts
-## costs you, one it supports lands harder. Under this many games, neutral.
-const RECORD_MIN_GAMES := 4
-## How far the record check moves the odds, in percent (see the comment above RECORD_MIN_GAMES).
-const RECORD_ODDS := 10
+## The Stats Geek's record check (ruling 5.48, P-43): a claim the record
+## contradicts costs you, one it supports lands harder. He checks every
+## journalist's question (director 2026-12-06). Every threshold and size is in
+## this file; record_check() reads it.
+const RECORD_PATH := "res://data/press_record_check.json"
+static var _record_data := {}
 ## The record check's verdict in a sentence.
 const RECORD_CLAUSE := {"supported": "The record backs this.", "contradicted": "The record says otherwise.",
 		"neutral": "The record doesn't settle it.", "early": "Too early for the record to say."}
@@ -560,6 +561,14 @@ const RECORD_CLAUSE := {"supported": "The record backs this.", "contradicted": "
 const RECORD_REASON := {"supported": "Record backs it", "contradicted": "Record says otherwise"}
 ## The note added when the board reads the Stats Geek's outlet.
 const RECORD_BOARD_NOTE := "the board reads Ladder Watch"
+## His line under someone else's question: "Dev Mehta, Ladder Watch: \"...\""
+const RECORD_QUOTE := "%s: \"%s\""
+## The kids fact, by how many debuted (MatchNotes.count_word for three or more).
+const KIDS_NONE := "No player 21 or under has debuted for you this year."
+## One young debut this season (see the comment above KIDS_NONE).
+const KIDS_ONE := "One player 21 or under has debuted for you this year."
+## Two or more young debuts this season (see the comment above KIDS_NONE).
+const KIDS_MANY := "%s players 21 or under have debuted for you this year."
 
 ## The group's (or the named player's) morale against the settled line moves
 ## the odds by half a point per point, at most this far either way.
@@ -701,7 +710,7 @@ static func chance_parts(kind: String, facts: Dictionary) -> Array:
 		out.append({"pct": r, "why": "Heavy loss" if key == "heavy_loss" else "Big win"})
 	var verdict := str(facts.get("verdict", ""))
 	if RECORD_REASON.has(verdict):
-		out.append({"pct": RECORD_ODDS if verdict == "supported" else -RECORD_ODDS, "why": str(RECORD_REASON[verdict])})
+		out.append({"pct": record_odds() if verdict == "supported" else -record_odds(), "why": str(RECORD_REASON[verdict])})
 	return out
 
 
@@ -746,12 +755,13 @@ static func effects(kind: String, ctx: Dictionary = {}) -> Dictionary:
 			o["his"] = clampi(int(o["his"]) + signi(int(o["his"])), -NAMED_CAP, NAMED_CAP)
 		if verdict == "supported" and w == "a":
 			# The lead size of "a" lands harder, within its cap.
+			var bonus := int(record_check().get("lead_bonus", 1))
 			if kind == "method":
-				o["board"] = clampi(int(o["board"]) + 1, -BOARD_CAP, BOARD_CAP)
+				o["board"] = clampi(int(o["board"]) + bonus, -BOARD_CAP, BOARD_CAP)
 			elif int(o["morale"]) > 0:
-				o["morale"] = clampi(int(o["morale"]) + 1, -LIST_CAP, LIST_CAP)
+				o["morale"] = clampi(int(o["morale"]) + bonus, -LIST_CAP, LIST_CAP)
 		elif verdict == "contradicted":
-			o["board"] = clampi(int(o["board"]) - 1, -BOARD_CAP, BOARD_CAP)
+			o["board"] = clampi(int(o["board"]) - int(record_check().get("board_cost", 1)), -BOARD_CAP, BOARD_CAP)
 		if bool(ctx.get("lost", false)):
 			# After a loss, a lift stops just below what a win gave.
 			o["morale"] = mini(int(o["morale"]), LOSS_LIFT_CAP)
@@ -841,33 +851,81 @@ static func board_fade_rounds(size: int) -> int:
 	return absi(size) * BOARD_FADE_ROUNDS
 
 
+## The record check's file, read once; empty when unreadable.
+static func record_check() -> Dictionary:
+	if _record_data.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(RECORD_PATH))
+		_record_data = parsed if parsed is Dictionary else {}
+	return _record_data
+
+
+## Under this many games the record is too early to say.
+static func record_min_games() -> int:
+	return int(record_check().get("min_games", 4))
+
+
+## How far the record check moves the odds, in percent.
+static func record_odds() -> int:
+	return int(record_check().get("odds", 10))
+
+
+## Whether answer `kind` to question `key` claims we back our young players
+## (the file's "kids" list). A named answer counts only when the player it
+## names is 21 or younger (`named_young`).
+static func is_kids_claim(key: String, kind: String, named_young := false) -> bool:
+	var qs: Dictionary = (record_check().get("kids", {}) as Dictionary).get("questions", {})
+	if not (qs.get(key, []) as Array).has(kind):
+		return false
+	return named_young if is_named(kind) else true
+
+
 ## The record the Stats Geek reads: {"w", "l", "d", "pct", "pos", "form" (-1..1),
-## "last" ("WWLWW"), "streak" (losses in a row)}.
-static func record_verdict(kind: String, rec: Dictionary) -> String:
+## "last" ("WWLWW"), "streak" (losses in a row), "young_debuts" (players 21 or
+## under who debuted for us this season)}. `kids`: the answer is a kids claim
+## (is_kids_claim), read against the young debuts instead of wins and losses.
+static func record_verdict(kind: String, rec: Dictionary, kids := false) -> String:
 	var w := int(rec.get("w", 0))
 	var l := int(rec.get("l", 0))
 	var games := w + l + int(rec.get("d", 0))
-	if games < RECORD_MIN_GAMES:
+	if games < record_min_games():
 		return "early"
 	var pct := float(rec.get("pct", 100.0))
 	var form := float(rec.get("form", 0.0))
+	var data := record_check()
+	if kids:
+		var k: Dictionary = data.get("kids", {})
+		return "supported" if int(rec.get("young_debuts", 0)) >= int(k.get("supported_debuts_at_least", 1)) \
+				else "contradicted"
 	match kind:
 		"method":
-			if pct < 95.0 or form <= -0.25:
+			var m: Dictionary = data.get("method", {})
+			if pct < float(m.get("contradicted_pct_below", 95.0)) or form <= float(m.get("contradicted_form_at_most", -0.25)):
 				return "contradicted"
-			if pct >= 110.0 and form >= 0.25:
+			if pct >= float(m.get("supported_pct_at_least", 110.0)) and form >= float(m.get("supported_form_at_least", 0.25)):
 				return "supported"
 		"back", "back_named":
-			if l >= w + 2:
+			var b: Dictionary = data.get("back", {})
+			if l >= w + int(b.get("contradicted_losses_over_wins", 2)):
 				return "contradicted"
-			if w >= l + 2:
+			if w >= l + int(b.get("supported_wins_over_losses", 2)):
 				return "supported"
 		"criticise", "criticise_named":
-			if form >= 0.6:
+			var c: Dictionary = data.get("criticise", {})
+			if form >= float(c.get("contradicted_form_at_least", 0.6)):
 				return "contradicted"
-			if int(rec.get("streak", 0)) >= 2 or form <= -0.25:
+			if int(rec.get("streak", 0)) >= int(c.get("supported_losing_streak", 2)) \
+					or form <= float(c.get("supported_form_at_most", -0.25)):
 				return "supported"
 	return "neutral"
+
+
+## "No player 21 or under has debuted for you this year."
+static func kids_line(debuts: int) -> String:
+	if debuts <= 0:
+		return KIDS_NONE
+	if debuts == 1:
+		return KIDS_ONE
+	return KIDS_MANY % MatchNotes.count_word(debuts).capitalize()
 
 
 ## "Our record: 7-3, 4th, 118%, form WWLWW."
@@ -922,7 +980,7 @@ static func odds_parts(kind: String, chance_a: int, fx: Dictionary = {}, ctx: Di
 		for part in chance_parts(kind, facts):
 			parts.append(reason_line(part))
 	elif RECORD_REASON.has(verdict):
-		parts.append(reason_line({"pct": RECORD_ODDS if verdict == "supported" else -RECORD_ODDS,
+		parts.append(reason_line({"pct": record_odds() if verdict == "supported" else -record_odds(),
 				"why": RECORD_REASON[verdict]}))
 	var now := int(ctx.get("standing", 0))
 	var move := standing_after(now, standing_move(journalist, kind, verdict)) - now if journalist != "" else 0

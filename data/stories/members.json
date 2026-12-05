@@ -409,7 +409,8 @@
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You let the cheer squad put his name on the Grand Final banner"
+						"why": "You let the cheer squad put his name on the Grand Final banner",
+						"temper": "praised"
 					},
 					{
 						"op": "culture",

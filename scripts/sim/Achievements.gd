@@ -379,7 +379,7 @@ static func _met(d: Dictionary, code: String, ctx: Dictionary) -> bool:
 					losses += 1
 			return losses <= int(d.get("n", 2))
 		"flag_and_award":
-			return premier and str(_winner(ctx, str(d.get("key", ""))).get("club", "")) == code
+			return premier and str(_winner(ctx, str(d.get("key", "")), code).get("club", "")) == code
 		"flag_after_gf_loss":
 			return premier and str(_prev(ctx, code, coach).get("runner_up", "")) == code
 		"flag_within":
@@ -543,25 +543,27 @@ static func _met(d: Dictionary, code: String, ctx: Dictionary) -> bool:
 					return true
 			return false
 		"award":
-			var row := _winner(ctx, str(d.get("key", "")))
-			if row.is_empty() or str(row.get("club", "")) != code:
+			var rows := _winners(ctx, str(d.get("key", "")), code)
+			if rows.is_empty():
 				return false
 			if not bool(d.get("drafted", false)):
 				return true
-			return _drafted_ok(ctx, str(row.get("id", "")), d)
-		"dual_brownlow":
-			var row := _winner(ctx, "brownlow")
-			if row.is_empty() or str(row.get("club", "")) != code:
-				return false
-			var id := str(row.get("id", ""))
-			var year := int(ctx.get("year", 0))
-			for e in _roll(ctx):
-				if int(e.get("year", 0)) >= year or str(e.get("my_club", "")) == "":
-					continue
-				var rows: Array = e.get("brownlow", [])
-				if not rows.is_empty() and str((rows[0] as Dictionary).get("id", "")) == id \
-						and str((rows[0] as Dictionary).get("club", "")) == str(e.get("my_club", "")):
+			for row in rows:  # two of yours sharing a Brownlow: either one counts
+				if _drafted_ok(ctx, str(row.get("id", "")), d):
 					return true
+			return false
+		"dual_brownlow":
+			var year := int(ctx.get("year", 0))
+			for row in _winners(ctx, "brownlow", code):
+				var id := str(row.get("id", ""))
+				for e in _roll(ctx):
+					if int(e.get("year", 0)) >= year or str(e.get("my_club", "")) == "":
+						continue
+					# Joint medals: every medallist that year counts (director 2026-12-05).
+					for r in e.get("brownlow", []):
+						if str((r as Dictionary).get("id", "")) == id \
+								and str((r as Dictionary).get("club", "")) == str(e.get("my_club", "")):
+							return true
 			return false
 		"century":
 			var row := _winner(ctx, "coleman")
@@ -580,7 +582,7 @@ static func _met(d: Dictionary, code: String, ctx: Dictionary) -> bool:
 			return not bf.is_empty() and _drafted_ok(ctx, str((bf[0] as Dictionary).get("id", "")), d)
 		"medal_sweep":
 			for key in ["brownlow", "coleman", "rising_star"]:
-				if str(_winner(ctx, key).get("club", "")) != code:
+				if str(_winner(ctx, key, code).get("club", "")) != code:
 					return false
 			return true
 		"coleman_flag":
@@ -783,9 +785,23 @@ static func _streak(ctx: Dictionary, code: String, coach: bool, test: Callable) 
 
 
 ## This season's winner row of an award ({} when none).
-static func _winner(ctx: Dictionary, key: String) -> Dictionary:
+## With `code`, a winner from that club comes first: a joint Brownlow is every medallist's.
+static func _winner(ctx: Dictionary, key: String, code := "") -> Dictionary:
 	var rows: Array = _this_entry(ctx).get(key, [])
+	if code != "":
+		for r in rows:
+			if r is Dictionary and str((r as Dictionary).get("club", "")) == code:
+				return r
 	return rows[0] if not rows.is_empty() and rows[0] is Dictionary else {}
+
+
+## Every winner of `key` this season from `code` (a joint Brownlow can name two of a club's).
+static func _winners(ctx: Dictionary, key: String, code: String) -> Array:
+	var out := []
+	for r in _this_entry(ctx).get(key, []):
+		if r is Dictionary and str((r as Dictionary).get("club", "")) == code:
+			out.append(r)
+	return out
 
 
 ## The player was drafted by you, and the draft matches `d`'s min_pick / kind.
