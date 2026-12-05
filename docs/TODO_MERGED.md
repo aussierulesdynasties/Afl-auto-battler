@@ -353,3 +353,12 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 228: Merged #2539: To-do: row 228 records his Forge draft package choices.
 - 202: Merged #2540: 3D 1.0 plan: Mobility moves, ruck contest clips and body collisions in matches.
 - 198: Merged #2543: TODO row 198: brains tackle state (stopped by the director).
+- 202: Merged #2546: 3D 1.0 plan: tackles from the players' decisions stopped by the director.
+- 229: Merged #2549: Awards season: the plan and its to-do row.
+- 230: Merged #2551: Footballing brain: the spec, its research and to-do rows 230-233.
+- 229: Merged #2555: Awards season phase 1: home-and-away awards settled after Round 24, shared Brownlow, team on average game (row 229).
+- 214: Merged #2556: Row 214: the weekly flat-opinion cards sized by temperament.
+- 202: Merged #2557: 3D 1.0 plan: footballing brain specced (rows 230-233).
+- T7.R87: Merged #2558: Press: the Stats Geek's record check reads every journalist's question, and backing the kids (P-43).
+- 128: Merged #2559: State leagues: VFL, SANFL and WAFL seasons played beside the AFL's (row 128, part one).
+- 128: Merged #2565: State leagues: start new state seasons at each AFL rollover (row 128).
