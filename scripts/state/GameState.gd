@@ -10882,6 +10882,13 @@ func offer_free_agent(player_id: String, salary: int, years: int) -> Dictionary:
 		return {"ok": false, "answer": "", "reason": "You have made your final offer."}
 	years = clampi(years, 1, Contracts.MAX_YEARS)
 	salary = maxi(Contracts.senior_min(), salary)
+	# An offer made stays made: the next one matches it or goes higher, never
+	# lower (row 227, director 2026-12-05: "Offers can't go down"). Without it a
+	# huge first offer scared off every rival and a final one under half of it
+	# signed him. Rivals only ever raise theirs (Contracts.rival_response).
+	if salary < fa_my_offer(player_id):
+		return {"ok": false, "answer": "", "code": "offer_down",
+				"reason": OFFER_DOWN_LINE % Contracts.money(fa_my_offer(player_id))}
 	var name := GameDB.player_display_name(p)
 	var terms := free_agent_terms(player_id)
 	if bool(terms["refuse"]):
@@ -10959,6 +10966,17 @@ func offer_free_agent(player_id: String, salary: int, years: int) -> Dictionary:
 		RecruitUndo.push(self, snap, "sign", p)
 	mark_dirty()
 	return out
+
+
+## Why a lower offer than your standing one is refused (row 227).
+const OFFER_DOWN_LINE := "We've already offered him %s a season. Our offer can't come down."
+
+
+## The salary a season of your offer on the table for this free agent, 0 for
+## none: your next offer can't be lower (row 227).
+func fa_my_offer(player_id: String) -> int:
+	var mine := _offer_of(free_agent(player_id), my_club)
+	return 0 if mine.is_empty() else int(mine.get("salary", 0))
 
 
 ## Why the last free agent _decide_fa settled went elsewhere rather than to
@@ -12419,6 +12437,9 @@ func _collect_trade_requests() -> void:
 		for q in Ratings.select_22(season.lists[code])["ground"]:
 			side[str(q["id"])] = true
 		for p in season.lists[code]:
+			# A draftee on his first contract never asks out (row 225).
+			if TradeRequests.first_contract(p, season_year):
+				continue
 			var id := str(p["id"])
 			var starts := []
 			# Told he can go when his group broke up (Factions), or his ambition

@@ -135,7 +135,7 @@ and `Ambitions.ensure`. Temperament and ambition save with the player dictionary
   `press_context`) move or read trust.
 - Contracts and trades: `ClubStories.player_fact` gives refuse-to-resign odds from opinion;
   `GameState::_collect_trade_requests` asks out a man with `p["faction_out"]` this season or
-  `Ambitions.asks_out`.
+  `Ambitions.asks_out`, unless he is a draftee on his first contract (`TradeRequests.first_contract`).
 - Staff: `StaffScene.gd` shows Council members, loyalty and Respect/Authority.
 - UI: `PlayerSheet.gd` (profile) and `SelectionScene.gd` (drop preview) read `RelationsView`;
   `EventCardView.gd` shows Council pitch lines; `FamilyLine.gd` reads `PlayerRelations`.

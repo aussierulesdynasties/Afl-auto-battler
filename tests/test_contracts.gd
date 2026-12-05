@@ -33,6 +33,7 @@ func run() -> void:
 	_t("_test_opinion_never_drifts")
 	_t("_test_free_agent_terms")
 	_t("_test_free_agents")
+	_t("_test_lowball_trick")
 	_t("_test_market_marks")
 	_t("_test_compensation_rules")
 	_t("_test_compensation_draft_order")
@@ -54,6 +55,7 @@ func run() -> void:
 	_t("_test_untouchable")
 	_t("_test_pick_order_line")
 	_t("_test_trade_requests")
+	_t("_test_first_contract_draftees_stay")
 	_t("_test_seeded_market_repeats")
 	_t("_test_unproven_potential")
 	_t("_test_opposition_pot")
@@ -1387,6 +1389,116 @@ func _test_free_agents() -> void:
 			if Contracts.payroll(ExpansionBuild.list_of(GameState, code)) > GameState.cap_for(code):
 				fair = false
 	_check(fair and seen_n > 0, "Every rival signing fits under the cap (%d signings)" % seen_n)
+
+
+## Row 227 (director 2026-12-04 playtest): a huge first offer scared off every
+## rival, then a final offer under half of it was accepted because no one was
+## left. Tried on every contested free agent who would play for you: he never
+## signs for under half of the offer you already made.
+func _test_lowball_trick() -> void:
+	_new_season()
+	_to_offseason()
+	GameState.salary_cap += 10000000
+	_trim_to(GameState.my_list, RookieList.SENIOR_SPOTS - 3)
+	var tried := 0
+	var signed := 0
+	var refused_ok := true
+	var cheap := []
+	for fa in GameState.free_agents.duplicate():
+		if tried >= 3:
+			break
+		var id := str(fa["id"])
+		var rivals := 0
+		var top := 0
+		for o in fa.get("offers", []):
+			if not bool(o.get("withdrawn", false)):
+				rivals += 1
+				top = maxi(top, int(o["salary"]))
+		if rivals == 0 or GameState.fa_role(fa, GameState.my_club) == "depth" or bool(GameState.free_agent_terms(id)["refuse"]):
+			continue
+		tried += 1
+		var years := int(Contracts.wants(fa)["years"])
+		var low := Contracts.lowest(fa, years)
+		var huge := maxi(low, top) * 3
+		var r1 := GameState.offer_free_agent(id, huge, years)
+		var left := 0
+		for o in GameState.free_agent(id).get("offers", []):
+			if str(o["club"]) != GameState.my_club and not bool(o.get("withdrawn", false)):
+				left += 1
+		var r2 := GameState.offer_free_agent(id, low, years)
+		if str(r2.get("code", "")) != "offer_down" or GameState.free_agent(id).is_empty() \
+				or GameState.fa_market_stage(id) != "final":
+			refused_ok = false
+		# The same offer again (his final) still signs him, at that price.
+		var r3 := GameState.offer_free_agent(id, huge, years)
+		var paid := -1
+		for q in GameState.my_list:
+			if str(q["id"]) == id:
+				paid = int(q["salary"])
+		var line := "%s: lowest %s, %d rival%s (top %s); %s -> %s, %d left; then %s -> %s; then %s -> %s, paid %s" % [
+				GameDB.player_display_name(fa), Contracts.money(low), rivals, "" if rivals == 1 else "s",
+				Contracts.money(top), Contracts.money(huge), str(r1["answer"]), left, Contracts.money(low),
+				str(r2.get("code", r2["answer"])), Contracts.money(huge), str(r3["answer"]),
+				Contracts.money(paid) if paid >= 0 else "-"]
+		print("  lowball: " + line)
+		if paid >= 0 and paid * 2 < huge:
+			cheap.append(line)
+		if str(r1["answer"]) == "table" and str(r3["answer"]) == "signed" and paid == huge:
+			signed += 1
+	_check(tried > 0, "A contested free agent who would play for you is there to try the trick on")
+	_check(refused_ok, "A lower offer than the one we made is refused, and costs us no offer")
+	_check(cheap.is_empty(), "No free agent signs for under half the offer you already made him: %s" % str(cheap))
+	_check(signed > 0, "Matching our own offer still signs him at that price (%d of %d)" % [signed, tried])
+	# Fair prices still: on a fresh market, the lowest leading offer goes on
+	# the table and rivals answer it as before; he never signs for less than
+	# his lowest price.
+	_new_season()
+	_to_offseason()
+	GameState.salary_cap += 10000000
+	var fair := ""
+	for fa in GameState.free_agents.duplicate():
+		var id := str(fa["id"])
+		var top := 0
+		for o in fa.get("offers", []):
+			if not bool(o.get("withdrawn", false)):
+				top = maxi(top, int(o["salary"]))
+		if top == 0 or GameState.fa_role(fa, GameState.my_club) == "depth" or bool(GameState.free_agent_terms(id)["refuse"]):
+			continue
+		var years := int(Contracts.wants(fa)["years"])
+		var bid := maxi(top + Contracts.SALARY_STEP, Contracts.lowest(fa, years))
+		var r := GameState.offer_free_agent(id, bid, years)
+		var lead: Dictionary = GameState.fa_offers(id)[0] if not GameState.fa_offers(id).is_empty() else {}
+		var final_salary := int(lead.get("salary", bid)) + (0 if bool(lead.get("mine", true)) else Contracts.SALARY_STEP)
+		var r2 := GameState.offer_free_agent(id, maxi(bid, final_salary), years)
+		fair = "%s: bid %s -> %s, final %s -> %s" % [GameDB.player_display_name(fa), Contracts.money(bid), str(r["answer"]),
+				Contracts.money(maxi(bid, final_salary)), str(r2["answer"])]
+		print("  fair: " + fair)
+		_check(str(r["answer"]) == "table" and (str(r2["answer"]) == "signed" or str(r2["answer"]) == "lost"),
+				"A fair offer still goes on the table and he chooses after our final one (%s)" % fair)
+		break
+	_check(fair != "", "A contested free agent is there for a fair offer")
+	# Free agency closes: every club's signings, at the prices they settled.
+	GameState._close_contracts()
+	var under := 0
+	var n := 0
+	for entry in GameState.offseason_log:
+		if str(entry.get("kind", "")) == "signed":
+			var q := _find_player(str(entry["id"]))
+			n += 1
+			if not q.is_empty() and int(entry["salary"]) < Contracts.lowest(q, int(entry["years"])) - Contracts.SALARY_STEP:
+				under += 1
+				print("  under: %s %s for %d (lowest %s)" % [GameDB.player_display_name(q), Contracts.money(int(entry["salary"])),
+						int(entry["years"]), Contracts.money(Contracts.lowest(q, int(entry["years"])))])
+	_check(n > 1 and under == 0, "Free agents sign at fair prices: none under his lowest (%d of %d)" % [under, n])
+
+
+## The player with this id on any club's list, or {}.
+func _find_player(id: String) -> Dictionary:
+	for code in GameState.season.lists:
+		for q in GameState.season.lists[code]:
+			if str(q["id"]) == id:
+				return q
+	return {}
 
 
 ## The market as a comparable book: player -> sorted club offers.
@@ -2913,6 +3025,69 @@ func _test_trade_requests() -> void:
 	var refused := GameState.evaluate_trade(rival, mine, [str(their["id"])])
 	_check(not bool(refused["ok"]) and str(refused["reason"]).contains("has asked to go to"),
 			"A player who asked out goes only to a club he named: %s" % str(refused["reason"]))
+	GameState.trade_requests = {}
+
+
+## Row 225 (director 2026-12-04 playtest): about half a draft class asked to
+## be traded in its first season. Real draftees on their first contracts
+## don't. A seeded three-season run, every player on every list told he can go
+## at each season's end (Factions' faction_out): the rest ask out, no draftee
+## still on the contract he was drafted on does.
+func _test_first_contract_draftees_stay() -> void:
+	var fresh := {"drafted_year": 2026, "career": Career.from_source("")}
+	_check(TradeRequests.first_contract(fresh, 2027) and TradeRequests.first_contract(fresh, 2028),
+			"A 2026 draftee is on his first contract at the end of 2027 and 2028")
+	_check(not TradeRequests.first_contract(fresh, 2029), "By the end of 2029 he is past his %d-season rookie deal" % Contracts.ROOKIE_YEARS)
+	var again := {"drafted_year": 2025, "career": Career.from_source("WBD:2013:2017:89:160;GWS:2025:2025:15:25")}
+	_check(not TradeRequests.first_contract(again, 2026), "A veteran drafted again is not on his first contract")
+	_check(not TradeRequests.first_contract({"career": Career.from_source("")}, 2026), "A player never drafted is not a draftee")
+	GameState.replay_seed = SUITE_SEED
+	_new_season()
+	var seasons := 3
+	var firsts_seen := 0
+	var made_here := 0
+	var others_asked := 0
+	var firsts_asked := []
+	for s in range(seasons):
+		var year: int = GameState.season_year
+		for code in GameState.season.lists:
+			for p in GameState.season.lists[code]:
+				p["faction_out"] = year
+		_to_offseason()
+		_check(GameState.offseason_open() and GameState.season_year == year, "The %d off-season opens" % year)
+		for code in GameState.season.lists:
+			for p in GameState.season.lists[code]:
+				var first: bool = TradeRequests.first_contract(p, year)
+				var asked: bool = GameState.trade_requests.has(str(p["id"]))
+				if first:
+					firsts_seen += 1
+					made_here += 1 if int(p["drafted_year"]) >= 2026 else 0
+					if asked:
+						firsts_asked.append("%s %s d%d" % [GameDB.player_display_name(p), str(code), int(p["drafted_year"])])
+				elif asked:
+					others_asked += 1
+		if s == seasons - 1:
+			break
+		if GameState.begin_intake_draft():
+			var draft: Draft = GameState.draft
+			var guard := 0
+			draft.auto_until_user_turn()
+			while not draft.is_finished() and guard < 4000:
+				guard += 1
+				if draft.is_user_turn() and draft.pass_block_reason() == "":
+					draft.user_pass()
+					continue
+				var cand := draft._best_ai_pick(draft.current_club())
+				if cand.is_empty() or not draft._draft_pick(draft.current_club(), cand):
+					draft._skip_current_pick()
+				draft.auto_until_user_turn()
+			GameState.finish_intake_draft()
+		else:
+			GameState.start_next_season()
+	_check(firsts_seen > 100 and made_here > 50,
+			"First-contract draftees were on the lists to ask (%d player-seasons, %d drafted in this career)" % [firsts_seen, made_here])
+	_check(others_asked > 100, "Everyone else told he could go still asks out (%d)" % others_asked)
+	_check(firsts_asked.is_empty(), "No draftee on his first contract asks to be traded (%s)" % ", ".join(firsts_asked))
 	GameState.trade_requests = {}
 
 
