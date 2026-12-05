@@ -12167,7 +12167,8 @@ func _bids(buyer: String, most: float, prospects: Dictionary, to := "") -> Array
 			continue  # he retires at the rollover: nobody to send
 		if to == my_club and Challenge.block_reason(self, q) != "":
 			continue  # your challenge bars him from coming to you
-		pool.append([q, float(TradeValue.value(q, {"phase": phase, "bars": bars, "proj": proj, "own": true})["total"])])
+		pool.append([q, maxf(float(TradeValue.value(q, {"phase": phase, "bars": bars, "proj": proj, "own": true})["total"]),
+				Contracts.draft_spot_floor(q, season_year, prospects, phase))])
 	var out := []
 	for i in range(pool.size()):
 		var vi := float(pool[i][1])
@@ -12373,6 +12374,9 @@ func _collect_trade_requests() -> void:
 		for q in Ratings.select_22(season.lists[code])["ground"]:
 			side[str(q["id"])] = true
 		for p in season.lists[code]:
+			# A draftee on his first contract never asks out (director, 2026-12-05, row 225).
+			if Contracts.first_contract(p, season_year):
+				continue
 			var id := str(p["id"])
 			var starts := []
 			# Told he can go when his group broke up (Factions), or his ambition

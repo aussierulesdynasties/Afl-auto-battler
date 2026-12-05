@@ -281,6 +281,54 @@ static func draftee_salary(pick: int, year := 2027) -> int:
 	return indexed_money_2027(base, year)
 
 
+## A draftee still on the deal he was drafted on, in `year`'s off-season
+## (director, 2026-12-05, rows 225-226): drafted no more than ROOKIE_YEARS
+## seasons ago, not re-signed, with a season of the deal still to run. The deal
+## goes with him if he is traded.
+static func first_contract(p: Dictionary, year: int) -> bool:
+	if not p.has("drafted_year") or bool(p.get("resigned", false)):
+		return false
+	return year - int(p["drafted_year"]) <= ROOKIE_YEARS and int(p.get("contract_years", 1)) > 1
+
+
+## The least a club values its own draftee at while he is on his first
+## contract: what his draft spot is worth in this year's draft, by the club's
+## read of the class (`prospects`: {year: ranked class}) and its phase
+## (director, 2026-12-05, row 226: rivals gave last year's high draftees away
+## for future third-round picks). 0 for anyone else and for a draftee with no
+## National Draft pick. Once this year's draft is done, the next class stands in.
+static func draft_spot_floor(p: Dictionary, year: int, prospects: Dictionary, phase: String) -> float:
+	var spot := int(p.get("draft_pick", 0))
+	if spot < 1:
+		spot = int(p.get("drafted_pick", 0))
+	if spot < 1 or year <= 0 or not first_contract(p, year):
+		return 0.0
+	var cls: Array = prospects.get(str(year), [])
+	if cls.is_empty():
+		var later := 0
+		for y in prospects:
+			if int(y) > year and (later == 0 or int(y) < later) and not (prospects[y] as Array).is_empty():
+				later = int(y)
+		if later > 0:
+			cls = prospects[str(later)]
+	if cls.is_empty():
+		return 0.0
+	# A club pricing many packages reads the same class each time: each spot is
+	# valued once per class (GameState.trade_prospects builds a new one per read).
+	if not is_same(cls, _spot_class) or int(_spot_values.get("size", -1)) != cls.size():
+		_spot_class = cls
+		_spot_values = {"size": cls.size()}
+	var key := "%s|%d" % [phase, spot]
+	if not _spot_values.has(key):
+		_spot_values[key] = TradeValue.pick_value([[spot, 1.0]], cls, phase)
+	return float(_spot_values[key])
+
+
+## draft_spot_floor's last class read and its spot values ({"phase|spot": value}).
+static var _spot_class = null
+static var _spot_values := {}
+
+
 ## The cap room a club keeps while it settles its list (director, 2026-11-25,
 ## "Hold room"): enough to fill the list to the minimum and, with the National
 ## Draft still to come, to take `draft_take` draftees. Each spot is held at
@@ -1039,7 +1087,10 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 		var v := TradeValue.value(p, {"phase": phase, "bars": TradeValue.selection_bars(without),
 				"proj": TradeValue.selection_bars(without, true), "games": int(games.get(str(p["id"]), -1)), "own": true})
 		# A player who has asked out can't be kept happy: he goes for less.
-		out_value += float(v["total"]) * (TradeRequests.KEEP if asked.has(str(p["id"])) else 1.0)
+		# A draftee on his first contract never goes for less than his draft
+		# spot is worth in this year's draft (draft_spot_floor).
+		out_value += maxf(float(v["total"]) * (TradeRequests.KEEP if asked.has(str(p["id"])) else 1.0),
+				draft_spot_floor(p, int(ctx.get("year", 0)), prospects, phase))
 		if float(v["future"]) > best_future and TradeValue.future_rating(p) > TradeValue.now_rating(p) + 3.0:
 			best_future = float(v["future"])
 			cornerstone = str((ctx.get("names", {}) as Dictionary).get(str(p["id"]), p.get("name", "")))

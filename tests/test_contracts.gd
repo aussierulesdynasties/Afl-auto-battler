@@ -54,6 +54,7 @@ func run() -> void:
 	_t("_test_untouchable")
 	_t("_test_pick_order_line")
 	_t("_test_trade_requests")
+	_t("_test_first_contract_draftees")
 	_t("_test_seeded_market_repeats")
 	_t("_test_unproven_potential")
 	_t("_test_opposition_pot")
@@ -2892,7 +2893,7 @@ func _test_trade_requests() -> void:
 			rival = str(code)
 			# A player retiring at the rollover can't be traded at all.
 			for q in Ratings.select_22(GameState.season.lists[code])["bench"]:
-				if not GameState.retiring_now(q):
+				if not GameState.retiring_now(q) and not Contracts.first_contract(q, GameState.season_year):
 					their = q
 					break
 			break
@@ -2914,6 +2915,94 @@ func _test_trade_requests() -> void:
 	_check(not bool(refused["ok"]) and str(refused["reason"]).contains("has asked to go to"),
 			"A player who asked out goes only to a club he named: %s" % str(refused["reason"]))
 	GameState.trade_requests = {}
+
+
+## Rows 225-226 (director, 2026-12-05 playtest: rivals gave him last year's high
+## draftees for future third-round picks; his fix, "Both"): a draftee on his
+## first contract never asks for a trade, and no club values him below what his
+## draft spot is worth in this year's draft. Two seeded off-seasons: the opening
+## lists' young draftees, then the game's own draft a year on.
+func _test_first_contract_draftees() -> void:
+	var fresh := {"drafted_year": 2027, "contract_years": 3, "draft_pick": 4}
+	var resigned := fresh.duplicate()
+	resigned["resigned"] = true
+	var expiring := fresh.duplicate()
+	expiring["contract_years"] = 1
+	_check(Contracts.first_contract(fresh, 2027) and Contracts.first_contract(fresh, 2028)
+			and not Contracts.first_contract(fresh, 2030) and not Contracts.first_contract(resigned, 2028)
+			and not Contracts.first_contract(expiring, 2029) and not Contracts.first_contract({"contract_years": 3}, 2027),
+			"A first contract: drafted at most %d seasons ago, not re-signed, a season still to run" % Contracts.ROOKIE_YEARS)
+	_check(Contracts.draft_spot_floor(fresh, 2028, {}, "building") == 0.0
+			and Contracts.draft_spot_floor({"drafted_year": 2027, "contract_years": 3}, 2028, {"2028": [{"id": "z"}]}, "building") == 0.0,
+			"No class or no National Draft pick: no floor")
+	GameState.reset()
+	GameState.career_seed = SUITE_SEED
+	GameState.replay_seed = SUITE_SEED
+	GameState.start_season("GEE", GameDB.club_list("GEE"))
+	var me := GameState.my_club
+	var rookies := 0
+	for season_no in range(2):
+		_to_offseason()
+		var year := GameState.season_year
+		var asked := []
+		for code in GameState.season.lists:
+			for q in GameState.season.lists[code]:
+				if Contracts.first_contract(q, year):
+					rookies += 1
+					if GameState.trade_requests.has(str(q["id"])):
+						asked.append(str(q["name"]))
+		_check(asked.is_empty(), "%d off-season: no draftee on his first contract asks for a trade (%s)" % [year, str(asked)])
+		if season_no == 0:
+			_check(GameState.begin_intake_draft(), "The %d draft opens" % year)
+			_run_draft()
+			GameState.finish_intake_draft()
+	_check(rookies >= 20, "Draftees on their first contract were there to ask (%d over two off-seasons)" % rookies)
+	# Room on your list for the kid, as you'd make it by delisting, so the
+	# answer is the club's price and not the list limit.
+	var year := GameState.season_year
+	var mine: Array = GameState.season.lists[me]
+	mine.sort_custom(func(a, b): return int(Rating.ovr(a)) < int(Rating.ovr(b)))
+	for i in range(4):
+		mine.pop_front()
+	GameState.my_list = mine
+	var thirds := [GameState.pick_id(year + 1, 3, me), GameState.pick_id(year + 2, 3, me)]
+	var pros := GameState.trade_prospects()
+	var tried := 0
+	var bad := []
+	for code in GameState.season.lists:
+		if code == me:
+			continue
+		var phase := GameState.club_phase(str(code))
+		# Lists sit at the minimum before the draft, so a picks-only deal would
+		# be refused on list size before its price is weighed: unpaid fillers
+		# (copies of the club's least player) leave room to answer on price.
+		var list: Array = GameState.season.lists[code]
+		var least: Dictionary = list[0]
+		for q in list:
+			if int(Rating.ovr(q)) < int(Rating.ovr(least)):
+				least = q
+		var fill := 0
+		while list.size() <= Contracts.min_list():
+			var filler: Dictionary = least.duplicate(true)
+			filler["id"] = "filler_%s_%d" % [code, fill]
+			filler["salary"] = 0
+			filler.erase("draft_pick")
+			filler.erase("drafted_year")
+			list.append(filler)
+			fill += 1
+		for q in list.duplicate():
+			var spot := int(q.get("draft_pick", 0))
+			if spot < 1 or spot > 20 or int(q.get("drafted_year", 0)) != year - 1 or GameState.retiring_now(q):
+				continue
+			tried += 1
+			# His draft spot in this year's draft, by the club's read and phase.
+			var floor_v := TradeValue.pick_value([[spot, 1.0]], pros.get(str(year), []), phase)
+			var v := GameState.evaluate_trade(str(code), thirds, [str(q["id"])])
+			if bool(v["ok"]) or not v.has("out") or floor_v <= 0.0 or float(v["out"]) < floor_v - 0.0001:
+				bad.append("%s #%d %s: %s out %.3f, pick %d this year %.3f" % [code, spot, q["name"], str(v["code"]),
+						float(v.get("out", 0.0)), spot, floor_v])
+	_check(tried >= 10, "Last year's top-20 draftees to ask about (%d)" % tried)
+	_check(bad.is_empty(), "Every rival refuses two future thirds for last year's top-20 draftee, valuing him at least at his draft spot in this year's draft: %s" % str(bad))
 
 
 ## The same career seed makes the same off-season (the #383 W7 caught two

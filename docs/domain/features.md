@@ -378,8 +378,8 @@ The market of released and out-of-contract players. You make an offer; rivals bi
 Implemented in `scripts/state/GameState.gd::offer_free_agent`, `scripts/state/GameState.gd::free_agent_terms`, `scripts/state/GameState.gd::_open_market`, `scripts/state/GameState.gd::_close_free_agency`, `scripts/ui/OffseasonScene.gd::_agents`.
 
 ### Trades and trade requests
-Build a trade of players and picks with any club; the answer comes in words with a reason. Rivals put offers to you (accept or decline), you can mark untouchables and put a player on the table. Some players ask to be traded home or to get a game; only the clubs they name can trade for them.
-Implemented in `scripts/state/GameState.gd::evaluate_trade`, `scripts/state/GameState.gd::make_trade`, `scripts/state/GameState.gd::accept_trade_offer`, `scripts/state/GameState.gd::decline_trade_offer`, `scripts/state/GameState.gd::set_untouchable`, `scripts/state/GameState.gd::put_on_trade_table`, `scripts/sim/TradeRequests.gd::asks`, `scripts/sim/TradeValue.gd`, `scripts/sim/AiReasons.gd`.
+Build a trade of players and picks with any club; the answer comes in words with a reason. Rivals put offers to you (accept or decline), you can mark untouchables and put a player on the table. Some players ask to be traded home or to get a game; only the clubs they name can trade for them. A draftee on his first contract never asks, and no club values him below what his draft spot is worth in this year's draft.
+Implemented in `scripts/state/GameState.gd::evaluate_trade`, `scripts/state/GameState.gd::make_trade`, `scripts/state/GameState.gd::accept_trade_offer`, `scripts/state/GameState.gd::decline_trade_offer`, `scripts/state/GameState.gd::set_untouchable`, `scripts/state/GameState.gd::put_on_trade_table`, `scripts/sim/TradeRequests.gd::asks`, `scripts/sim/Contracts.gd::draft_spot_floor`, `scripts/sim/TradeValue.gd`, `scripts/sim/AiReasons.gd`.
 
 ### Undo
 A delisting, a free-agent signing or a re-signing can be undone until the week moves on. Trades keep their confirm step instead.
