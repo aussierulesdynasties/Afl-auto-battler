@@ -46,8 +46,13 @@ if not want and blend_fps == 24:
     raise SystemExit(f"{blends[0]} is at Blender's default 24 fps: pass BAKE_FPS (30 for the injury clips)")
 bpy.context.scene.render.fps = int(want) if want else blend_fps
 print(f"BAKE at {bpy.context.scene.render.fps} fps")
+# BAKE_SLIDE=1: each clip's first key at time 0. Without it the exporter counts time from frame 0 while
+# the actions start at frame 1, so every clip gains a held copy of its first pose in front. The one-off
+# moves need it: their .moves.json path is one entry per keyed frame and must line up with the clip.
+slide = os.environ.get("BAKE_SLIDE") == "1"
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animations=True,
                           export_animation_mode="NLA_TRACKS", export_skins=True,
                           export_force_sampling=True, export_frame_step=1, export_optimize_animation_size=True,
-                          export_anim_single_armature=True, export_reset_pose_bones=True)
+                          export_anim_single_armature=True, export_reset_pose_bones=True,
+                          export_anim_slide_to_zero=slide)
 print("BAKED", out, sorted(keep))

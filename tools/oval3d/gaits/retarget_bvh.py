@@ -31,6 +31,12 @@ Then the cycle is made a loop:
 :avg takes his facing as the mean over the cycle (a take that is one whole closed loop).
 :joints reads each bone's way from its joint to the next (a rig whose bone tails do not run along
 the limb, as the Mobility pack's).
+:move makes a one-off move (a start, stop or turn), not a loop: the hips' ground path and his facing,
+each smoothed over about one step (0.3 s), are taken out of the body and kept as the move's path
+(per frame: metres ahead, metres to his right, and his facing in radians to the left, all against
+the way he travels at the start, or faces if he stands),
+so the match moves his token along it (director 2026-12-04, "Yes, match the pack"). Nothing is
+closed; every frame is keyed. The paths are written to OUT.moves.json (private, as the clips).
 Printed per clip: frames, the pace it covers at rate 1, the loop's closing error before and after.
 """
 import math, os, sys
@@ -103,6 +109,7 @@ def main():
         # mean over the cycle, as the hips swing either side of it with each stride.
         avg = "avg" in opts
         joints = "joints" in opts
+        move = "move" in opts
         before = set(bpy.data.objects)
         if path.lower().endswith(".fbx"):
             src_fps = 30   # Mixamo, downloaded at 30 frames a second
@@ -149,6 +156,55 @@ def main():
         yaw0 = math.atan2(fa.y, fa.x)
         dyaw = math.atan2(fa.x * fb.y - fa.y * fb.x, fa.dot(fb))
         h0, h1 = hips_at(f0), hips_at(f1)
+        if move:
+            # The move's path: the hips over the ground and his facing, each smoothed over about one
+            # step, read over the whole take so the cut's ends are smoothed as its middle.
+            ta, tz = [int(round(x)) for x in src.animation_data.action.frame_range]
+            raw_p, raw_y = [], []
+            for fr in range(ta, tz + 1):
+                h = hips_at(fr)
+                raw_p.append((h.x, h.y))
+            # His facing from the hip line alone, kept continuous frame to frame (the toe points back
+            # mid-stride, and a flip read off it would be a half turn that never happened). The
+            # first frame's side: the way he travels if he is moving, else the way his toes point.
+            for j, fr in enumerate(range(ta, tz + 1)):
+                sc.frame_set(fr)
+                mw = src.matrix_world
+                f = Vector((0, 0, 1)).cross(flat(mw @ sp["RightHip"].head - mw @ sp["LeftHip"].head))
+                y = math.atan2(f.y, f.x)
+                if not raw_y:
+                    k2 = min(len(raw_p) - 1, 6)
+                    tv = Vector((raw_p[k2][0] - raw_p[0][0], raw_p[k2][1] - raw_p[0][1], 0.0))
+                    ref = tv if tv.length > 0.15 else facing(fr)
+                    if f.dot(ref) < 0.0:
+                        y += math.pi
+                else:
+                    while y - raw_y[-1] > math.pi / 2.0:
+                        y -= math.pi
+                    while y - raw_y[-1] < -math.pi / 2.0:
+                        y += math.pi
+                raw_y.append(y)
+            kk = int(round(0.15 * src_fps))
+            def smooth(a, i):
+                lo, hi = max(0, i - kk), min(len(a), i + kk + 1)
+                return sum(a[lo:hi]) / (hi - lo)
+            sm_x = [smooth([p[0] for p in raw_p], i) for i in range(len(raw_p))]
+            sm_y = [smooth([p[1] for p in raw_p], i) for i in range(len(raw_p))]
+            sm_w = [smooth(raw_y, i) for i in range(len(raw_y))]
+            def path_at(fr):
+                x = min(max(fr - ta, 0.0), len(sm_x) - 1.0)
+                i = min(int(x), len(sm_x) - 2)
+                u = x - i
+                return (sm_x[i] + (sm_x[i + 1] - sm_x[i]) * u, sm_y[i] + (sm_y[i + 1] - sm_y[i]) * u,
+                        sm_w[i] + (sm_w[i + 1] - sm_w[i]) * u)
+            yaw0 = path_at(f0)[2]
+            # The path's own frame: the way he is travelling at the cut (a turn's or stop's run-in),
+            # or the way he faces if he is standing (a start). The game's man faces his travel, so
+            # his facing is kept against that (the turn column), never assumed to be it.
+            qa, qb = path_at(f0 - 2), path_at(f0 + 2)
+            tv = Vector((qb[0] - qa[0], qb[1] - qa[1], 0.0))
+            frame0 = math.atan2(tv.y, tv.x) if tv.length * src_fps / 4.0 > 1.0 else yaw0
+        move_path = []
         S_rest = {k: world_rot(src, b.matrix_local) for k, b in sb.items()}
         S_dir = {k: (src.matrix_world.to_3x3() @ (b.tail_local - b.head_local)).normalized() for k, b in sb.items()}
         # Rest alignment is taken with both rigs facing forward: their rest faces the take's
@@ -198,6 +254,8 @@ def main():
             u = i / n_out
             # His heading at this point of the cycle, with the take's slow turn taken out.
             yaw = yaw0 + dyaw * u
+            if move:
+                px, py, yaw = path_at(fr)
             G = Quaternion((0, 0, 1), -yaw).to_matrix()   # their heading onto +X
             G = Quaternion((0, 0, 1), math.atan2(t_fwd.y, t_fwd.x)).to_matrix() @ G
             sc.frame_set(int(fr), subframe=fr - int(fr))
@@ -222,6 +280,12 @@ def main():
             # into his heading and scaled.
             h = src.matrix_world @ sp["Hips"].head
             line = h0.lerp(h1, u)
+            if move:
+                line = Vector((px, py, 0.0))
+                p0 = path_at(f0)
+                g0 = Quaternion((0, 0, 1), -frame0).to_matrix()   # the path's frame onto +X
+                d = g0 @ Vector((px - p0[0], py - p0[1], 0.0))
+                move_path.append([round(d.x * scale, 4), round(-d.y * scale, 4), round(yaw - frame0, 4)])
             off = Vector((h.x - line.x, h.y - line.y, h.z))
             off = G @ off
             if mirror:
@@ -250,7 +314,12 @@ def main():
         first, last = frames_L[0], frames_L[-1]
         err0 = max(math.degrees(first[t][1].rotation_difference(last[t][1]).angle) for t in inv_map)
         n = len(frames_L) - 1
-        for i, Ls in enumerate(frames_L):
+        if move:
+            # A move is not a loop: nothing closed, every frame keyed.
+            frames_L.append(frames_L[-1])
+            n = len(frames_L) - 1
+            MOVES[name] = {"fps": FPS, "path": move_path}
+        for i, Ls in enumerate(frames_L if not move else []):
             u = i / n
             for t, (loc, rot) in Ls.items():
                 dq = last[t][1].rotation_difference(first[t][1])   # last @ dq == first
@@ -322,6 +391,13 @@ def main():
         for o in [o for o in bpy.data.objects if o not in before]:
             bpy.data.objects.remove(o, do_unlink=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
+    if MOVES:
+        import json
+        with open(os.path.splitext(os.path.abspath(out))[0] + ".moves.json", "w") as fh:
+            json.dump(MOVES, fh)
+
+
+MOVES = {}
 
 
 main()

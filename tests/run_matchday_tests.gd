@@ -2096,9 +2096,13 @@ func _test_bounce_close_up() -> void:
 		if not sim._is_ruckman(p) and stand_in == null:
 			stand_in = p      # one of the inside mids steps into the ruck spot
 	if not resting.is_empty() and stand_in != null:
-		var saved := [str(resting["role"]), resting.get("own_role", null), str(stand_in["role"])]
+		var saved := [str(resting["role"]), resting.get("own_role", null), str(stand_in["role"]),
+				stand_in.get("own_role", null)]
 		resting["own_role"] = "RUCK"     # a listed ruckman, resting up forward
 		resting["role"] = "FWD"
+		# He keeps his own position in the ruck spot, as the game's re-slotting does
+		# (Ratings._for_slot): without it the slot would make him a ruckman.
+		stand_in["own_role"] = str(stand_in.get("own_role", stand_in["role"]))
 		stand_in["role"] = "RUCK"
 		vig.setup(sim, me, "")
 		var tapper: Array = (vig.tokens as Array).filter(
@@ -2116,6 +2120,10 @@ func _test_bounce_close_up() -> void:
 		else:
 			resting["own_role"] = saved[1]
 		stand_in["role"] = saved[2]
+		if saved[3] == null:
+			stand_in.erase("own_role")
+		else:
+			stand_in["own_role"] = saved[3]
 		vig.setup(sim, me, "")
 	else:
 		_check(false, "The resting-ruck case can be staged (a ruck and an inside mid at the bounce)")
