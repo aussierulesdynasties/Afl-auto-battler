@@ -16,9 +16,12 @@ extends RefCounted
 ## from its state-only men plus its AFL club's fit, unsuspended men outside
 ## the side that club last played (its 22 and anyone who came on); before that
 ## club's first game, the side its picker names now stands in. Nothing a state
-## match does is written back to an AFL man. A standalone club's men do not
-## change within a season, so its strength is worked out once a season
-## (StateSeason.fixed), with the same result as every week.
+## match does is written back to an AFL man. A club's state men are the
+## career's own (StateLists): they earn XP from each match, train and age, so
+## every club's strength is worked out again each week it plays.
+##
+## A state coach's club (StateJob) plays its matches on the full engine
+## (StateSeason.his_play); his board hears each result (StateJob.after_week).
 ##
 ## `gs` is GameState; its state lives in gs.state_seasons (league id ->
 ## StateSeason) and gs.state_last_22 (AFL club -> the ids of its last side).
@@ -38,6 +41,8 @@ static func start(gs) -> void:
 			continue
 		gs.state_seasons[id] = StateSeason.new(id, gs._clock_seed(40 + i), gs.season_year,
 				gs.season.regular_rounds())
+	# A state coach's board sets its goal for the new season.
+	StateJob.open_board(gs)
 
 
 ## True when league `id` can be played: its draw is loaded and every club has rated men.
@@ -75,8 +80,17 @@ static func play_week(gs) -> Array:
 		var due := s.clubs_due(week)
 		if due.is_empty():
 			continue
-		s.set_strengths(strengths(gs, due, s.fixed))
-		out.append_array(s.play_to(week))
+		var picked := {}
+		s.set_strengths(strengths(gs, due, picked))
+		s.his = StateJob.club(gs) if StateJob.league(gs) == str(id) else ""
+		s.his_play = func(h: String, a: String, edge: float, sd: int) -> Dictionary:
+			return StateJob.play_match(gs, h, a, edge, sd)
+		var before := s.round_index
+		var played := s.play_to(week)
+		StateLists.grant_week(gs, played, picked, s.his)
+		StateLists.age_rounds(gs, str(id), s.round_index - before, s.fixture.size())
+		out.append_array(played)
+	StateJob.after_week(gs, out)
 	spent_usec += Time.get_ticks_usec() - t0
 	return out
 
@@ -101,24 +115,21 @@ static func note_sides(gs, results: Array) -> void:
 
 
 ## Each of these state clubs' strength this week (side_strength of side_pool).
-## A standalone club's is kept in `fixed` (code -> strength) for the season.
-static func strengths(gs, codes: Array, fixed := {}) -> Dictionary:
+## `picked` gets each club's side for the week (code -> the ids named).
+static func strengths(gs, codes: Array, picked := {}) -> Dictionary:
 	var out := {}
 	for code in codes:
 		var c := str(code)
-		var alone := str(GameDB.state_clubs.get(c, {}).get("afl_club", "")) == ""
-		if alone and fixed.has(c):
-			out[c] = fixed[c]
-			continue
-		out[c] = side_strength(side_pool(gs, c))
-		if alone:
-			fixed[c] = out[c]
+		var side := Ratings.select_side(side_pool(gs, c))
+		var men: Array = side["ground"] + side["bench"]
+		out[c] = _average(men)
+		picked[c] = men.map(func(p): return str(p["id"]))
 	return out
 
 
 ## The men state club `code` picks from this week (see the class doc).
 static func side_pool(gs, code: String) -> Array:
-	var men: Array = GameDB.state_rated(code)
+	var men: Array = StateLists.men(gs, code)
 	var afl := str(GameDB.state_clubs.get(code, {}).get("afl_club", ""))
 	if afl == "" or gs.season == null or not gs.season.lists.has(afl):
 		return men
@@ -138,11 +149,15 @@ static func side_pool(gs, code: String) -> Array:
 ## The average rating of the side the game's picker names from `men` (ground and bench).
 static func side_strength(men: Array) -> float:
 	var side := Ratings.select_side(men)
-	var picked: Array = side["ground"] + side["bench"]
+	return _average(side["ground"] + side["bench"])
+
+
+## The average rating of `men`.
+static func _average(men: Array) -> float:
 	var t := 0.0
-	for p in picked:
+	for p in men:
 		t += float(Rating.ovr(p, 0))
-	return t / maxf(1.0, picked.size())
+	return t / maxf(1.0, men.size())
 
 
 ## The state leagues for the save.

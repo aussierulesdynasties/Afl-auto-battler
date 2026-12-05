@@ -212,7 +212,7 @@ func _test_reserves_pool() -> void:
 	_check(picked.size() >= 22 and before == GameDB.state_rated(box).size() + list.size() - picked.size(),
 			"Before Hawthorn's first game its picked side (%d) stands in (%d)" % [picked.size(), before])
 	var alone := StateLeagues.side_pool(GameState, "WER")
-	_check(alone == GameDB.state_rated("WER"), "A standalone club picks from its own men only")
+	_check(alone == StateLists.men(GameState, "WER"), "A standalone club picks from its own men only")
 
 
 func _test_career_weeks() -> void:
