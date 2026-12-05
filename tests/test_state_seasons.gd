@@ -256,6 +256,7 @@ func _test_save_and_old_save() -> void:
 	for id in GameState.state_seasons:
 		var s: StateSeason = GameState.state_seasons[id]
 		before[id] = [s.round_index, var_to_str(s.ladder_sorted())]
+	var had_results := not GameState.state_results.is_empty()
 	var state: Dictionary = GameState._save_state()
 	GameState._restore_career(state)
 	var same := GameState.state_seasons.size() == 3
@@ -263,6 +264,7 @@ func _test_save_and_old_save() -> void:
 		var s: StateSeason = GameState.state_seasons.get(id)
 		same = same and s != null and [s.round_index, var_to_str(s.ladder_sorted())] == before[id]
 	_check(same, "A save and load keeps every state ladder and round")
+	_check(had_results and GameState.state_results.is_empty(), "A load clears the state results shown from the week before")
 	# A save from before the state leagues starts them and catches up.
 	state.erase("state_leagues")
 	GameState._restore_career(state)

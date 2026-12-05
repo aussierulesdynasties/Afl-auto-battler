@@ -28,6 +28,7 @@ extends RefCounted
 static func start(gs) -> void:
 	gs.state_seasons = {}
 	gs.state_last_22 = {}
+	gs.state_results = []
 	if gs.season == null or GameDB.state_quick.is_empty():
 		return
 	var i := 0
@@ -157,6 +158,7 @@ static func to_save(gs) -> Dictionary:
 static func restore(gs, d) -> void:
 	gs.state_seasons = {}
 	gs.state_last_22 = {}
+	gs.state_results = []
 	if gs.season == null:
 		return
 	if not (d is Dictionary) or (d as Dictionary).is_empty():

@@ -2111,6 +2111,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	season = null
 	state_seasons = {}
 	state_last_22 = {}
+	state_results = []
 	draft = null
 	league_lists = {}
 	pending_match = {}

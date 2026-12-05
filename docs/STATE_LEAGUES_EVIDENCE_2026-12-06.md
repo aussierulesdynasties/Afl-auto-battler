@@ -54,6 +54,7 @@ Measured inside the game's own week (StateLeagues.spent_usec around every state 
 | Run | AFL weeks | Whole week | State leagues | Share |
 |---|---|---|---|---|
 | tests/test_state_seasons.gd `_test_career_weeks` | 6 | 18.1 s | 0.51 s | 2.9% |
+| The same, run again | 6 | 30.8 s | 1.22 s | 4.1% |
 | A whole season, Melbourne, seed 777 (scratch probe) | 29 | 146.2 s | 4.29 s | 3.0% |
 
 The PC was at 96% load from other sessions' Godot runs, so the absolute times are high; the share is the
