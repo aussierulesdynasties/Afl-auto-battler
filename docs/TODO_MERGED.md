@@ -353,3 +353,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 228: Merged #2539: To-do: row 228 records his Forge draft package choices.
 - 202: Merged #2540: 3D 1.0 plan: Mobility moves, ruck contest clips and body collisions in matches.
 - 198: Merged #2543: TODO row 198: brains tackle state (stopped by the director).
+- 202: Merged #2546: 3D 1.0 plan: tackles from the players' decisions stopped by the director.
