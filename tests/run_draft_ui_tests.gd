@@ -1728,8 +1728,9 @@ func _test_forge_signings_cost_picks() -> void:
 	var d = _state.draft
 	var spots: Dictionary = _state.draft_list_spots()
 	var picks: Array = spots["picks"]
-	_check(_state.first_offseason == 1 and picks.size() >= 2 and int(spots["open"]) > 0,
-			"Darwin opens its off-season with spots and picks (%s)" % str(spots))
+	# The Forge package (director, 2026-12-05: "Fewer picks, 5 drafts"): one pick, pick 3.
+	_check(_state.first_offseason == 1 and picks == [3] and int(spots["open"]) > 0,
+			"Darwin opens its off-season with spots and its one pick, pick 3 (%s)" % str(spots))
 	# Sign free agents one by one until a pick will pass, checking each step.
 	var signed := 0
 	var warned := ""

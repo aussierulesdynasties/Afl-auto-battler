@@ -1996,7 +1996,8 @@ func _test_real_opening_picks() -> void:
 				tied_twice = true
 	_check(d.is_finished() and not tied_twice, "The draft runs to the end and no matched man is drafted twice")
 	GameState.reset()
-	# A Club Forge club in the league keeps its new-club picks ahead of them.
+	# A Club Forge club in the league gets its one new-club pick, pick 3
+	# (director, 2026-12-05: "Fewer picks, 5 drafts"); the real order runs around it.
 	GameState.replay_seed = 4244
 	_check(GameState.create_club({"name": "Port Melbourne", "short": "Borough", "code": "PMB",
 			"location": "port-melbourne", "primary": "#1B3A8C", "secondary": "#C8102E",
@@ -2008,6 +2009,6 @@ func _test_real_opening_picks() -> void:
 	for i in range(14):
 		if str(d.pick_sequence[i]) == "PMB":
 			pmb.append(i + 1)
-	_check(pmb == [1, 3, 5, 7, 9, 11, 13] and str(d.pick_sequence[1]) == "PAD",
-			"With a Forge club, its new-club picks stay 1, 3, 5 ... 13 and the real order runs between them (%s)" % str(pmb))
+	_check(pmb == [3] and str(d.pick_sequence[0]) == "PAD",
+			"With a Forge club, its one new-club pick is pick 3 and the real order runs around it (%s)" % str(pmb))
 	GameState.reset()
