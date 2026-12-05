@@ -370,6 +370,10 @@ const GOAL_STILL_S := 0.45
 ## (director 2026-12-04: "yeah" to "wait 1 second"): his spot shifts a little at each redraw, and
 ## without it he set off, stopped and set off again inside 1.6 s. Turns are not held back.
 const MOVE_REST := 1.0
+## m: a start, stop or turn plays out unless the play moves his spot more than this from the one
+## it began for; then he drops it and heads for the new one (director 2026-12-05: "Yes, both": a
+## tiny change of spot, under 1 m, and he finishes the clip).
+const MOVE_QUIT := 1.0
 static var _moves := {}
 static var _moves_read := false
 ## False keeps every move off (a capture or test of the steering alone).
@@ -620,6 +624,10 @@ static func step(t: Dictionary, dt: float) -> void:
 		# down, leaves the turf or is held to a set pace.
 		if float(t["down"]) > 0.0 or float(t["air"]) > 0.0 or t.has("cap") or moves().is_empty():
 			t.erase("move")
+		elif (t["goal"] as Vector2).distance_to((t["move"] as Dictionary).get("goal", t["goal"])) > MOVE_QUIT:
+			# The play sends him somewhere new: he drops the move and heads there (Oval3DAnim
+			# eases the run or stand in from the move's last pose).
+			t.erase("move")
 		else:
 			_move_step(t, dt)
 			return
@@ -643,6 +651,7 @@ static func step(t: Dictionary, dt: float) -> void:
 			desired = to / d * speed
 			var mv := _pick_move(t, to, d, top, speed)
 			if not mv.is_empty():
+				mv["goal"] = t["goal"]
 				t["move"] = mv
 				_move_step(t, dt)
 				return

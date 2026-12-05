@@ -737,6 +737,7 @@ func _tick(h: float) -> void:
 		from.append(t["pos"])
 		if hurt.has(int(t["id"])):
 			_hurt_step(t, h)
+			t.erase("move")
 			held[int(t["id"])] = t["pos"]
 			continue
 		if not _on_feet(int(t["id"])):
@@ -745,6 +746,9 @@ func _tick(h: float) -> void:
 			# him, so whatever the play asks of him waits until he is up.
 			t["down"] = maxf(0.0, float(t["down"]) - h)
 			t["vel"] = Vector2.ZERO
+			# A move ends when he goes down (MatchMotion.step's "unless he is knocked down"), here
+			# because step never runs while he lies: he gets up out of his take, not mid-stop.
+			t.erase("move")
 			continue
 		MatchMotion.step(t, h)
 	MatchMotion.separate(tokens, h, bodied)
@@ -781,6 +785,10 @@ func _run_phases(h: float) -> bool:
 		if not _done(p):
 			_brake_for_next()
 			return false
+		if str(p["t"]) == "collect" and int(p.get("who", -1)) >= 0:
+			# He has reached the ball: a start, stop or turn he is in ends here and he takes it up
+			# (director 2026-12-05: "he quits the clip and bends to pick it up").
+			(tokens[int(p["who"])] as Dictionary).erase("move")
 		_pi += 1
 	_beat = {}
 	return true
@@ -3535,6 +3543,8 @@ func _line(t: Dictionary) -> Vector2:
 func _contact(who: int, kind: StringName, at: Vector2, other := -1) -> void:
 	if kind == &"ground_ball" and who >= 0:
 		tokens[who]["scoop_at"] = time
+		# He goes down for it: out of any start, stop or turn (director 2026-12-05).
+		tokens[who].erase("move")
 	if not want_contacts:
 		return
 	contacts.append({"who": who, "kind": kind, "at": at, "other": other})

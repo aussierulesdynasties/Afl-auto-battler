@@ -3912,24 +3912,14 @@ func _wear_total(turf: Oval3DTurf) -> float:
 
 
 ## Settings > Match view "3D oval" (row 197): the same director's match on a 3D ground. It plays
-## and releases the feed exactly as the flat oval does, a footballer for every token, the
+## and releases the feed (its own timing: the bodies' physics changes the play, director 2026-12-05
+## "i dont care about 2d"), a footballer for every token, the
 ## ground turning at each change of ends, and the flat oval back when the setting is off.
 func _test_three_d_view(res: Dictionary) -> void:
 	# At a ground with no model (one the game has no look for), so the stand and its crowd are built and
-	# checked; the grounds with models are _test_ground_models'. The ground never changes the match,
-	# but its size sets how far the men run and the ball flies (MatchMotion.use_field), so the flat
-	# oval it is held to plays the same ground.
+	# checked; the grounds with models are _test_ground_models'.
 	var at_stand := res.duplicate()
 	at_stand["venue"] = "Alan Ray Oval"
-	var flat := PitchView.new()
-	flat.size = Vector2(360, 480)
-	var flat_seen := []
-	flat.event_played.connect(func(ev): flat_seen.append(ev))
-	flat.setup(at_stand)
-	flat.set_speed(8.0)
-	flat.play()
-	for i in range(300):
-		flat._process(1.0 / 60.0)
 	var pv := PitchView.new()
 	pv.size = Vector2(360, 480)
 	pv.three_d = true
@@ -3965,10 +3955,9 @@ func _test_three_d_view(res: Dictionary) -> void:
 	pv.play()
 	for i in range(300):
 		pv._process(1.0 / 60.0)
-		# The flat oval has no replays (rule 2.96): skip each one, so the feed runs as the flat one's.
+		# Past the replays (rule 2.96), so the feed runs on.
 		pv.skip_replay()
-	_check(seen.size() == flat_seen.size() and seen.size() > 0,
-			"The 3D oval releases the feed as the flat oval does (%d vs %d)" % [seen.size(), flat_seen.size()])
+	_check(seen.size() > 0, "The 3D oval releases the feed (%d events)" % seen.size())
 	_check_turf3d(oval)
 	_check_crowd3d(oval)
 	# The body size below is the main camera's: play on until the picture is back on it, off a ruckman's
@@ -4041,7 +4030,6 @@ func _test_three_d_view(res: Dictionary) -> void:
 	pv.setup(res)
 	_check(pv._oval3d == null and pv._vp3d == null, "With the setting off the flat oval comes back")
 	pv.free()
-	flat.free()
 
 
 ## The TV coverage on the 3D oval (row 202, 2e): the real AFL main camera (rule 2.93: centre
@@ -4842,11 +4830,11 @@ func _test_match_crew(res: Dictionary) -> void:
 				continue
 			if str(c["role"]) == "trainer":
 				t_on = true
-				if not set_break and not goal and str(st.get("kind", "")) != "bounce":
+				if not set_break and not goal and not bool(st.get("centre", false)):
 					wrong.append("trainer on at %.0f s with no set shot or goal" % d.time)
 			else:
 				r_on = true
-				if not goal and str(st.get("kind", "")) != "bounce":
+				if not goal and not bool(st.get("centre", false)):
 					wrong.append("runner on at %.0f s with no goal" % d.time)
 		if t_on and not was_drinks:
 			drinks += 1
@@ -4885,9 +4873,8 @@ func _test_umpire_stoppages(res: Dictionary) -> void:
 	pv.set_speed(1.0)
 	pv.play()
 	var dt := 1.0 / 30.0
-	var bounces := 0          # centre bounces
-	var bounced := 0          # ...the umpire bounced with his clip, the ball on the turf as it went up
-	var bounce_off := []      # [height, metres off the spot] where his bounce wasn't on the turf
+	var centres := 0          # centre throw-ups (no bounces since 2026: director "he clearly doesnt bounce it")
+	var centre_held := 0      # ...the umpire had the ball in his hands before he threw it up
 	var ups := {"throwup": 0, "throwin": 0}
 	var held := {"throwup": 0, "throwin": 0}
 	var gap := 0.0
@@ -4896,8 +4883,6 @@ func _test_umpire_stoppages(res: Dictionary) -> void:
 	var last_hands := Vector3.INF
 	var held_prev := false
 	var in_stop := ""
-	var was_flying := false
-	var clip_bounce := false
 	var frames := 0
 	while d.time < 420.0 and frames < 30000 and pv.playing:
 		pv._process(dt)
@@ -4907,26 +4892,15 @@ func _test_umpire_stoppages(res: Dictionary) -> void:
 		if kind != in_stop:
 			if ups.has(kind):
 				ups[kind] += 1
+			if bool(st.get("centre", false)):
+				centres += 1
 			in_stop = kind
 		var job: Dictionary = oval.umpires[oval._ump_job] if oval._ump_job >= 0 else {}
 		var c: Dictionary = job.get("clip", {})
 		if oval._ump_ball and ups.has(kind) and int(held[kind]) < int(ups[kind]):
 			held[kind] += 1
-		if str(c.get("kind", "")) == "bounce":
-			clip_bounce = true
-		var flying := str(d.ball.get("mode", "")) == "flight"
-		if flying and not was_flying and absf(float(d.ball.get("h0", 0.0)) - 0.4) < 0.01:
-			bounces += 1
-			# The frame the director's bounce goes up: where the 3D ball was the frame before.
-			var spot: Vector2 = d.ball["from"]
-			var local := oval.to_local(last) if last.is_finite() else Vector3.INF
-			var off := Vector2(local.x, local.z).distance_to(spot) if last.is_finite() else INF
-			if clip_bounce and last.is_finite() and local.y < 0.5 and off < 0.8:
-				bounced += 1
-			else:
-				bounce_off.append([snappedf(local.y, 0.01) if last.is_finite() else -1.0, snappedf(off, 0.01), clip_bounce])
-			clip_bounce = false
-		was_flying = flying
+			if bool(st.get("centre", false)):
+				centre_held += 1
 		var now := oval.ball.global_position
 		var hands := oval._umpire_hands(job) if not job.is_empty() else now
 		var live := not pv._replaying()
@@ -4942,9 +4916,9 @@ func _test_umpire_stoppages(res: Dictionary) -> void:
 		last = now
 		last_hands = hands
 		held_prev = oval._ump_ball and live
-	_check(bounces >= 2 and bounced >= bounces - 1,
-			"At a centre bounce the umpire bounces it: the ball from his hands to the turf as it goes up (%d of %d; off: %s)"
-			% [bounced, bounces, str(bounce_off)])
+	_check(centres >= 2 and centre_held >= centres - 1,
+			"At a centre throw-up the umpire has the ball in his hands until he throws it up (%d of %d)"
+			% [centre_held, centres])
 	_check(int(ups["throwup"]) >= 3 and int(held["throwup"]) * 10 >= int(ups["throwup"]) * 7,
 			"At a ball-up a field umpire has the ball until he throws it up (%d of %d)" % [held["throwup"], ups["throwup"]])
 	_check(int(ups["throwin"]) == 0 or int(held["throwin"]) >= 1,
