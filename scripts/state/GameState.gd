@@ -12256,7 +12256,8 @@ func _bids(buyer: String, most: float, prospects: Dictionary, to := "") -> Array
 			continue  # he retires at the rollover: nobody to send
 		if to == my_club and Challenge.block_reason(self, q) != "":
 			continue  # your challenge bars him from coming to you
-		pool.append([q, float(TradeValue.value(q, {"phase": phase, "bars": bars, "proj": proj, "own": true})["total"])])
+		pool.append([q, maxf(float(TradeValue.value(q, {"phase": phase, "bars": bars, "proj": proj, "own": true})["total"]),
+				Contracts.draft_spot_floor(q, season_year, prospects, phase))])
 	var out := []
 	for i in range(pool.size()):
 		var vi := float(pool[i][1])
