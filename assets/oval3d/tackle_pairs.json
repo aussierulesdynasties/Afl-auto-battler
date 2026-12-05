@@ -220,42 +220,5 @@
   "down_s": 1.9,
   "up_s": 4.1,
   "approach": "side"
- },
- "tk4": {
-  "contact_s": 0.24,
-  "contact": {
-   "x": 0.02,
-   "z": 0.36
-  },
-  "length_s": 3.933,
-  "root_moves": {
-   "tackler": true,
-   "tacklee": true
-  },
-  "tackler": {
-   "x": 0.45,
-   "z": -1.0,
-   "yaw_deg": 0.0
-  },
-  "tacklee": {
-   "x": 0.0,
-   "z": 0.0,
-   "yaw_deg": 0.0
-  },
-  "end": {
-   "tackler": {
-    "x": 0.88,
-    "z": 0.7,
-    "yaw_deg": 0.0
-   },
-   "tacklee": {
-    "x": 0.0,
-    "z": 1.1,
-    "yaw_deg": 0.0
-   }
-  },
-  "down_s": 1.04,
-  "up_s": 3.8,
-  "approach": "behind"
  }
 }

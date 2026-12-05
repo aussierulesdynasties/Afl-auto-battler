@@ -104,10 +104,6 @@ const BALL_R := 0.09          # m: the ball on the turf (Oval3D.BALL_R)
 ## its tacklee as ours is (at least LEAD before the contact), the tacklee anchored where he
 ## stands, the take turned about him so its tackler comes from where ours is.
 const PAIRS := "res://assets/oval3d/tackle_pairs.json"
-## The take keyed by hand from real tackle 4 of the tackle study (director 2026-12-05, "Copy
-## real tackle 4"; tools/oval3d/tackle/key_tackle_clips.py, Oval3D.TACKLE_GLB): the one take the
-## brains engine plays.
-const OWN_TAKE := "tk4"
 ## The run-in starts at least this long (clip s) before the contact.
 const LEAD := 0.3              # clip s: the run-in starts at least this long before the contact
 ## m: how much further out than a take's own run-in its clip may start.
@@ -349,14 +345,6 @@ func _init(p_director: MatchDirector, p_players: Array) -> void:
 	var res = load(PAIRS)
 	if res is JSON:
 		_pairs = (res as JSON).data
-	# The brains engine plays only the take keyed from a real tackle (OWN_TAKE); the live game
-	# keeps its motion-capture takes and never draws that one.
-	var own: bool = "engine_carries" in director
-	for name in _pairs.keys():
-		if (str(name) == OWN_TAKE) != own:
-			_pairs.erase(name)
-	if own and not (players.size() > 0 and (players[0]["anim"] as AnimationPlayer).has_animation(OWN_TAKE + "_tackler")):
-		_pairs.clear()
 	if players.size() > 0:
 		var p: Dictionary = players[0]
 		var skel: Skeleton3D = p["skel"]

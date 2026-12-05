@@ -19,7 +19,6 @@ assets/oval3d/player_mh_soccer_cleat_3d_model_basecolor.jpg        the same Trip
 # Animation loops (no mesh): Epic Game Animation Sample clips, kept by the director's decision of 2026-11-23
 assets/oval3d/player_loops.glb                              run, carry and stand loops (#1689)
 assets/oval3d/crew_clips.glb                                umpire and crew clips keyed by hand, no mesh (tools/oval3d/crew/key_crew_clips.py, #2068)
-assets/oval3d/tackle_clips.glb                              tackle 4 keyed by hand on the MPFB skeleton, no mesh (tools/oval3d/tackle/key_tackle_clips.py)
 assets/oval3d/gait_clips.glb                                walk, backpedal and side-step loops, no mesh: 100STYLE motion capture (CC BY 4.0) retargeted (tools/oval3d/gaits/retarget_bvh.py)
 
 # Hair: assets/oval3d/HAIR-LICENSE.txt (VincentFreelance CC BY 4.0; MakeHuman CC0)

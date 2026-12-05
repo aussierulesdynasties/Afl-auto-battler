@@ -761,7 +761,9 @@ func _carrier_step() -> void:
 				continue
 			if (o["pos"] as Vector2).distance_to(c["pos"]) <= TACKLE_AT:
 				_tackle(o, c)
-				if done or holder() != int(c["id"]):
+				# Held in it, he can do nothing with the ball until he is up (_step): no kick in the
+				# same step as the tackle.
+				if done or holder() != int(c["id"]) or not up(c):
 					return
 	if plan.has("run_until"):
 		var run_from: Vector2 = plan["run_from"]
