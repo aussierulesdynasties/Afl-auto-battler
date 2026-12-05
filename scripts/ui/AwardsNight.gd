@@ -172,8 +172,7 @@ static func _team_beat(team: Array) -> Dictionary:
 		var n := team.filter(func(r: Variant) -> bool: return str((r as Dictionary).get("club", "")) == GameState.my_club).size()
 		ours_line = "None of ours selected." if n == 0 else "%d of ours selected." % n
 	return {"kind": "team", "award": "All-Australian team", "art": "all_australian", "lines": lines,
-			"captains": "
-".join(parts), "ours_line": ours_line}
+			"captains": "\n".join(parts), "ours_line": ours_line}
 
 
 ## The first of an award's rows, or {} when nobody won it.
