@@ -896,7 +896,7 @@ const STATE_TYPES := {
 	"department_budget_year": NUMBER, "draft_meeting_year": NUMBER, "drafted_draftees": TYPE_DICTIONARY,
 	"draftee_pool": TYPE_ARRAY, "expansion_from": NUMBER, "fa_closed_year": NUMBER,
 	"finals_counted_since": NUMBER, "first_offseason": NUMBER, "form_log": TYPE_DICTIONARY,
-	"free_agents": TYPE_ARRAY, "honour_roll": TYPE_ARRAY, "intake_assignments": TYPE_ARRAY,
+	"free_agents": TYPE_ARRAY, "ha_awards": TYPE_DICTIONARY, "honour_roll": TYPE_ARRAY, "intake_assignments": TYPE_ARRAY,
 	"intake_summary": TYPE_DICTIONARY, "interview_due": NUMBER, "last_injuries": TYPE_ARRAY,
 	"last_match": TYPE_DICTIONARY, "last_mro": TYPE_ARRAY, "last_pos_before": NUMBER,
 	"last_side": TYPE_ARRAY, "last_training_report": TYPE_DICTIONARY, "league_links": TYPE_ARRAY,
