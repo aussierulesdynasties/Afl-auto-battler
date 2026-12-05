@@ -140,23 +140,6 @@
 		]
 	},
 	{
-		"id": "brl_local_kid",
-		"club": "BRL",
-		"controversy": false,
-		"category": "selection",
-		"subject": {"kind": "player", "pick": "highest:potential", "where": {"age_max": 20, "selected": false}},
-		"title": ["The papers want him picked"],
-		"text": ["The local papers have taken {name} up as one of their own and want him in the side. He's close, but there's an experienced player in form in his spot."],
-		"choices": [
-			{"key": "pick", "label": "Pick him",
-			 "effects": [{"op": "morale", "d": 3, "who": "subject"}, {"op": "board", "d": 2, "was": "members"}, {"op": "slow_start", "chance": 20, "who": "side"}],
-			 "result": "{first} plays and Queensland takes notice. The side has a rougher edge this week."},
-			{"key": "next", "label": "Tell him he's next",
-			 "effects": [{"op": "xp", "d": 6, "who": "subject"}, {"op": "morale", "d": -3, "who": "subject"}, {"op": "promise", "kind": "senior_game", "weeks": 3}],
-			 "result": "The in-form player keeps his spot. {first} waits, and the papers say so."}
-		]
-	},
-	{
 		"id": "brl_northern_help",
 		"club": "BRL",
 		"controversy": false,
@@ -426,24 +409,6 @@
 			{"key": "perks", "label": "Cut the coaches' own perks",
 			 "effects": [{"op": "board", "d": 1}, {"op": "culture", "strand": "standards", "d": 1, "why": "The coaches took the cut first"}, {"op": "culture", "strand": "together", "d": -1, "why": "The assistants are grumbling about their perks"}],
 			 "result": "A show of good faith. The club still comes up short."}
-		]
-	},
-	{
-		"id": "brl_mad_monday",
-		"club": "BRL",
-		"controversy": true,
-		"category": "board",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"title": ["Mad Monday on the front page"],
-		"text": ["End-of-season celebrations got out of hand and footage of Lions players is all over the news. Nobody was hurt, but the board wants a response before the members' night."],
-		"choices": [
-			{"key": "public", "label": "Public fines and an apology",
-			 "effects": [{"op": "board", "d": 4}, {"op": "culture", "strand": "standards", "d": 2, "why": "The club fined its players and said sorry"}, {"op": "morale", "d": -5, "who": "all"}],
-			 "result": "The board and the sponsors are satisfied. The group feels hung out to dry."},
-			{"key": "inhouse", "label": "Handle it in-house",
-			 "effects": [{"op": "morale", "d": 3, "who": "all"}, {"op": "odds", "chance": 30, "hit": [{"op": "board", "d": -6}], "hit_result": "More footage surfaced."}],
-			 "result": "The players trust you to back them."}
 		]
 	}
 ]

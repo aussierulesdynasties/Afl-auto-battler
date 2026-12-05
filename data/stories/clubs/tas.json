@@ -55,25 +55,6 @@
 		]
 	},
 	{
-		"id": "tas_academy_kid",
-		"club": "TAS",
-		"controversy": false,
-		"category": "selection",
-		"phase": ["bonding"],
-		"per_season": 1,
-		"subject": {"kind": "player", "pick": "lowest:age", "where": {"real_named": false}},
-		"title": ["The island's kid"],
-		"text": ["{name}, a Tasmanian out of the club's own academy, has made the senior list. The whole state knows his name, and the local paper has him on the front page before he's played a game."],
-		"choices": [
-			{"key": "reserves", "label": "He earns it in the reserves first",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "Even the island's kid earns it"}],
-			 "result": "{name} will earn it. The paper is not happy."},
-			{"key": "pick", "label": "Pick him for the first game",
-			 "effects": [{"op": "morale", "d": 4, "who": "subject"}, {"op": "board", "d": 3}, {"op": "morale", "d": -2, "who": "others"}],
-			 "result": "{name} is in for Round 1. Some senior players wonder why."}
-		]
-	},
-	{
 		"id": "tas_coming_home",
 		"club": "TAS",
 		"controversy": false,
@@ -314,23 +295,6 @@
 			{"key": "sell", "label": "Sell the lifestyle, not the cheque",
 			 "effects": [{"op": "board", "d": 2, "was": "funds"}, {"op": "odds", "chance": 50, "hit": [{"op": "culture", "strand": "ambition", "d": -1, "why": "The player the club courted signed elsewhere"}], "miss": [], "hit_result": "He signed elsewhere.", "miss_result": "He liked what he saw and signed."}],
 			 "result": "You sell him the island, not the money."}
-		]
-	},
-	{
-		"id": "tas_small_city",
-		"club": "TAS",
-		"controversy": true,
-		"category": "leadership",
-		"subject": {"kind": "club"},
-		"title": ["Small city, big eyes"],
-		"text": ["A group of players were out late at a pub in town, and by morning half the city had seen the photos. Nothing illegal, but in a small city everyone knows whose son was there."],
-		"choices": [
-			{"key": "fine", "label": "Club fines and a public apology",
-			 "effects": [{"op": "board", "d": 4}, {"op": "morale", "d": -5, "who": "side"}],
-			 "result": "The club fronts it. The players feel hung out to dry."},
-			{"key": "inside", "label": "Deal with it inside the four walls",
-			 "effects": [{"op": "morale", "d": 2, "who": "side"}, {"op": "odds", "chance": 30, "hit": [{"op": "board", "d": -5}], "miss": [], "hit_result": "The story grew, and the board wanted to know why the club stayed quiet."}],
-			 "result": "The players feel backed. The town is still talking."}
 		]
 	},
 	{

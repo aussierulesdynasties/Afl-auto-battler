@@ -79,7 +79,7 @@ Replaces weekly +/- cards and flat morale with fading opinion marks, temperament
 
 | # | What | Done looks like |
 |---|---|---|
-| 214 | Phase 4, the full card overhaul: rewrite the event deck on the new systems (Council voices, faction and discipline cards, ambitions), retire the weekly +/- cards (audit in project files event-card-audit/). Done: the 37 weekly flat-opinion cards sized by temperament, with the audit's Respect, Authority and scar moves. Left: club decks, arcs, other weekly reworks, new dilemmas (interview first), scar callbacks. | the deck reads on Opinion, promises, Council and factions; the owner's playtest |
+| 214 | Phase 4, the full card overhaul: rewrite the event deck on the new systems (Council voices, faction and discipline cards, ambitions), retire the weekly +/- cards (audit in project files event-card-audit/). Done: the 37 weekly flat-opinion cards sized by temperament, with the audit's Respect, Authority and scar moves; in the club decks, the 12 nights out and 12 pick-the-kid cards merged into 5 shared cards in each club's own words, and Respect or Authority on 5 of the 8 discipline cards kept apart. Left: the rest of the club decks (88 cards to rework: homesick, contracts, father-son, assistants, captaincy, tanking, public promises, protege and others), arcs, other weekly reworks, new dilemmas (interview first), scar callbacks. | the deck reads on Opinion, promises, Council and factions; the owner's playtest |
 | 215 | Phase 5, the Club Politics screen: one screen for Council seats and loyalty, factions and their demands, and players' ambitions and opinion of the coach. Not started. After: 214 (merge order). | captures shown to the owner, and the owner passes the look |
 
 ## B. Built and ON: his playtest judges

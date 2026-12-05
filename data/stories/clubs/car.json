@@ -271,25 +271,6 @@
 		]
 	},
 	{
-		"id": "car_number_one_pick",
-		"club": "CAR",
-		"controversy": false,
-		"category": "selection",
-		"phase": ["bonding"],
-		"per_season": 1,
-		"subject": {"kind": "player", "pick": "highest:potential", "where": {"age_max": 19, "new_here": true}},
-		"title": ["The whole city wants to see {name}"],
-		"text": ["{name} has arrived as the club's prize draftee, and this club has been here before with top picks. The press want him playing in Round 1."],
-		"choices": [
-			{"key": "reserves", "label": "Bring him through the reserves",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "Even the top pick earns his spot"}],
-			 "result": "{name} will earn it. The press are not happy."},
-			{"key": "start", "label": "Play him from the start",
-			 "effects": [{"op": "morale", "d": 4, "who": "subject"}, {"op": "board", "d": 2}, {"op": "morale", "d": -2, "who": "others"}],
-			 "result": "{name} is in for Round 1. Some senior players wonder why."}
-		]
-	},
-	{
 		"id": "car_marquee_recruit",
 		"club": "CAR",
 		"controversy": false,
@@ -305,23 +286,6 @@
 			{"key": "build", "label": "Stick to the build",
 			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club backed its own young players"}, {"op": "board", "d": -3}],
 			 "result": "He goes elsewhere. The supporters see a club without ambition."}
-		]
-	},
-	{
-		"id": "car_reserves_standout",
-		"club": "CAR",
-		"controversy": false,
-		"category": "selection",
-		"subject": {"kind": "player", "pick": "highest:overall", "where": {"selected": false, "age_min": 23}},
-		"title": ["{name} is tearing up the reserves"],
-		"text": ["{name}, a mature-age player, is tearing up the reserves. The reserves coach says he's ready now."],
-		"choices": [
-			{"key": "pick", "label": "Pick him this week",
-			 "effects": [{"op": "morale", "d": 5, "who": "subject"}, {"op": "trust", "d": 3, "why": "You picked him when he was ready"}, {"op": "morale", "d": -2, "who": "others"}],
-			 "result": "{first} is in. Someone in the side makes way and isn't happy."},
-			{"key": "wait", "label": "Give it another month",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "Games in the seniors are earned over time"}, {"op": "morale", "d": -3, "who": "subject"}, {"op": "odds", "chance": 20, "hit": [{"op": "trust", "d": -5, "why": "He thinks the club doesn't rate him"}], "hit_result": "His manager starts asking about a trade."}],
-			 "result": "{first} stays in the reserves for now."}
 		]
 	},
 	{

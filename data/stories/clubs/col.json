@@ -252,10 +252,10 @@
 		"text": ["Two of your players have returned positive tests to a banned substance and will miss games whatever the club says. The club has to decide what it says publicly."],
 		"choices": [
 			{"key": "support", "label": "Stand by them, support first",
-			 "effects": [{"op": "morale", "d": 4, "who": "all"}, {"op": "culture", "strand": "together", "d": 1, "why": "The club stood by its players at their worst"}, {"op": "board", "d": -6}],
+			 "effects": [{"op": "morale", "d": 4, "who": "all"}, {"op": "culture", "strand": "together", "d": 1, "why": "The club stood by its players at their worst"}, {"op": "board", "d": -6}, {"op": "standing", "r": 1, "why": "You stood by two players who failed drug tests"}],
 			 "result": "The club puts its arm around them. The press and the board want a harder line."},
 			{"key": "hard", "label": "Take a hard line, no excuses",
-			 "effects": [{"op": "board", "d": 2}, {"op": "culture", "strand": "standards", "d": 2, "why": "The club drew a hard line on drugs"}, {"op": "morale", "d": -4, "who": "all"}],
+			 "effects": [{"op": "board", "d": 2}, {"op": "culture", "strand": "standards", "d": 2, "why": "The club drew a hard line on drugs"}, {"op": "morale", "d": -4, "who": "all"}, {"op": "standing", "a": 1, "why": "You took a hard line over two failed drug tests"}],
 			 "result": "A blunt statement. The group feels its mates were hung out."}
 		]
 	},
@@ -414,23 +414,6 @@
 			{"key": "stripes", "label": "Stay in the stripes",
 			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The stripes stay as they always were"}, {"op": "board", "d": -2, "was": "funds"}],
 			 "result": "Black and white, as always. Marketing loses its round."}
-		]
-	},
-	{
-		"id": "col_vfl_magpies",
-		"club": "COL",
-		"controversy": false,
-		"category": "selection",
-		"subject": {"kind": "player", "pick": "highest:overall", "where": {"selected": false}},
-		"title": ["{name} has torn up the reserves"],
-		"text": ["{name} has torn up the reserves for a month. The captain thinks he's ready; the match committee wants one more week."],
-		"choices": [
-			{"key": "pick", "label": "Pick him",
-			 "effects": [{"op": "morale", "d": 6, "who": "subject"}, {"op": "morale", "d": -2, "who": "others"}],
-			 "result": "{first} is in. A senior player is dropped and lets you know about it."},
-			{"key": "wait", "label": "One more week",
-			 "effects": [{"op": "morale", "d": 1, "who": "others"}, {"op": "morale", "d": -3, "who": "subject"}, {"op": "odds", "chance": 25, "hit": [{"op": "trust", "d": -5, "why": "He thinks the club doesn't rate him"}], "hit_result": "He asks his manager about a trade."}],
-			 "result": "The side stays the same. {first} goes back to the reserves."}
 		]
 	}
 ]
