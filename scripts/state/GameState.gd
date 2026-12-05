@@ -9228,6 +9228,19 @@ func _recompute_mro_player(player_id: String, cleared_case_id: String) -> void:
 		p["suspension_weeks"] = remaining_weeks
 	else:
 		p.erase("suspension_weeks")
+	_refresh_settled_brownlow()
+
+
+## A Tribunal win on a case from the last home-and-away round lands after the
+## home-and-away awards were settled: the Brownlow in them is re-read so the
+## cleared player is eligible there too. Only the Brownlow: its votes are
+## home-and-away only, so the finals never move it.
+func _refresh_settled_brownlow() -> void:
+	if season == null or int(ha_awards.get("year", 0)) != season_year 			or int(season_awards.get("year", 0)) == season_year:
+		return
+	var aw := Awards.season_awards(season_tally, _season_players(), season_year, rising_star_noms)
+	for key in ["brownlow", "brownlow_winner", "brownlow_winners"]:
+		ha_awards[key] = aw[key]
 
 
 ## One Tribunal challenge per MRO sanction. The evidence roll was stored in

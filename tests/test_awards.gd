@@ -400,6 +400,16 @@ func _test_awards_season_rules() -> void:
 	GameState._process_discipline([{"home": "GEE", "away": "COL", "reports": [report.call(ha_man)]}])
 	_check(bool(ha_man.get("brownlow_ineligible", false)),
 			"A home-and-away suspension still makes him Brownlow-ineligible")
+	# A Tribunal win after the awards were settled restores him in them too.
+	var other: Dictionary = GameState.my_list[2]
+	GameState.season_tally = {str(ha_man["id"]): row.call("GEE", 20, 30, 10.0),
+			str(other["id"]): row.call("GEE", 20, 20, 10.0)}
+	GameState.ha_awards = GameState._home_and_away_awards(GameState._season_players())
+	_check(str((GameState.ha_awards["brownlow_winner"] as Dictionary).get("id", "")) == str(other["id"]),
+			"Settled while he was ineligible, the medal went to the next man")
+	GameState._recompute_mro_player(str(ha_man["id"]), str(ha_man["brownlow_ineligible_cases"][0]))
+	_check(str((GameState.ha_awards["brownlow_winner"] as Dictionary).get("id", "")) == str(ha_man["id"]),
+			"Cleared at the Tribunal after the awards were settled, he wins the Brownlow")
 	GameState.delete_saved_career()
 
 
