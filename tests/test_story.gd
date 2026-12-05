@@ -4125,9 +4125,27 @@ func _test_card_bonds_and_temperament() -> void:
 	_check(StoryEngine.effect_d({"op": "morale", "d": -5, "temper": "dropped"}, {"temper": {"dropped": 1.35}}) == -7
 			and StoryEngine.effect_d({"op": "morale", "d": -5, "temper": "dropped"}, {}) == -5,
 			"His own mood is sized by how he takes it")
-	var bad := StoryDeck.validate([_pl_card("t", {"choices": [{"key": "a", "label": "A", "effects": [{"op": "trust", "d": 2, "why": "x", "temper": "dropped"}]},
+	var bad := StoryDeck.validate([_pl_card("t", {"choices": [{"key": "a", "label": "A", "effects": [{"op": "xp", "d": 2, "temper": "dropped"}]},
 			{"key": "b", "label": "B", "effects": [{"op": "bond", "kind": "mate"}]}]})])
-	_check(bad.size() >= 2, "Temperament sizes morale only, and a bond needs a second player (%s)" % str(bad))
+	_check(bad.size() >= 2, "Temperament sizes his mood or his opinion only, and a bond needs a second player (%s)" % str(bad))
+	# Row 214 (director 2026-12-06, "Sized by temperament"): a card's opinion move
+	# is sized by how he takes it, one man at a time for a group, never past a card's step.
+	var ok := StoryDeck.validate([_pl_card("t", {"choices": [{"key": "a", "label": "A", "effects": [{"op": "trust", "d": 4, "why": "x", "temper": "backed"}]},
+			{"key": "b", "label": "B", "effects": [{"op": "trust", "d": 4, "who": "leaders", "why": "x", "temper": "backed"}]}]})])
+	_check(ok.is_empty(), "An opinion move, his or a group's, may be sized by temperament (%s)" % str(ok))
+	_check(StoryEngine.effect_d({"op": "trust", "d": 4, "temper": "backed"}, {"temper": {"backed": 1.5}}) == 6
+			and StoryEngine.effect_d({"op": "trust", "d": -10, "temper": "dropped"}, {"temper": {"dropped": 0.5}}) == -5,
+			"His opinion move is sized by how he takes it")
+	_check(StoryEngine.effect_d({"op": "trust", "d": 15, "temper": "backed"}, {"temper": {"backed": 2.0}}) == Opinion.STEP_MAX,
+			"A sized opinion move never passes the step a card may make")
+	var e_grp := {"op": "trust", "d": 4, "who": "leaders", "why": "x", "temper": "backed"}
+	# Clubman and mercurial both feel being backed (1.25 x 1.2 = 1.5), a mercenary less (0.8).
+	_check(StoryEngine.group_d(e_grp, {"temperament": ["clubman", "mercurial"]}) == 6
+			and StoryEngine.group_d(e_grp, {"temperament": ["mercenary"]}) == 3
+			and StoryEngine.group_d(e_grp, {"temperament": ["professional"]}) == 4, "A group's opinion move is sized man by man")
+	var b_temper := StoryDeck.validate([_pl_card("t", {"choices": [{"key": "a", "label": "A", "effects": [{"op": "trust", "d": 4, "who": "b", "why": "x", "temper": "backed"}]},
+			{"key": "b", "label": "B", "effects": [{"op": "morale", "d": 1}]}]})])
+	_check(str(b_temper).contains("temper sizes"), "The second player's opinion move is not sized: the gate would show a number he never feels")
 
 
 ## Card Pass 1's deck: the retired cards are gone, the 14 homesick cards are

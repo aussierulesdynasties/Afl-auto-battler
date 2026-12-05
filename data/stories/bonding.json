@@ -61,7 +61,7 @@
 		 "result": "The elders walked the group through the land and its stories."},
 		{"key": "players_lead", "label": "Our players lead it",
 		 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "Our Indigenous players led the cultural day"},
-				{"op": "trust", "d": 4, "who": "indigenous", "why": "You handed him the cultural day to lead"},
+				{"op": "trust", "d": 4, "who": "indigenous", "why": "You handed him the cultural day to lead", "temper": "backed"},
 				{"op": "board", "d": -2}],
 		 "result": "Our Indigenous players ran the day their way. The board wanted a say in it."}
 	 ]},
@@ -70,11 +70,12 @@
 	 "text": ["The leaders are setting the standards for the year. Do we run the room?"],
 	 "choices": [
 		{"key": "sit_in", "label": "Sit in",
-		 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The leaders set the year's standards with the coaches"}],
+		 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The leaders set the year's standards with the coaches"},
+				{"op": "standing", "a": 1, "why": "You sat in on the leadership workshop"}],
 		 "result": "We sat in and steered it. The standards are written up."},
 		{"key": "keys", "label": "Hand them the keys",
 		 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The leaders set the year's standards themselves"},
-				{"op": "trust", "d": 4, "who": "leaders", "why": "You let the leaders run the workshop"},
+				{"op": "trust", "d": 4, "who": "leaders", "why": "You let the leaders run the workshop", "temper": "backed"},
 				{"op": "morale", "d": -2, "who": "rest"}],
 		 "result": "The leaders ran it themselves. The rest of the list felt left out."}
 	 ]},
