@@ -247,10 +247,14 @@ the same brain as open play.
 
 **Step 1 is a numbers sheet, and nothing after it starts until it is settled.** Every number N3 needs goes into
 `data/brain/*.json` with its source. Each one still without a source goes to the director one at a time, in plain
-words with a picture and a worked example, before any code uses it. The list today (sources from the second
-research pass, section G8, are folded in first): mid distances at the setup; which wing joins at a centre ball-up;
+words with a picture and a worked example, before any code uses it. The second research pass (behaviour research
+G8) gives partial answers, each still to be put to him where it is not AFL on grass: mids start at least 5 m from
+the centre (the ten-metre circle, [LAWS26] 13.2(b)); pressure is counted within 3 m [TEU21, WOODS19]; maximal
+handball hand speed 9.9-10.4 m/s [PAR]; a turf-standard ball rebounds at about 0.55-0.71 and rolls 4-12 m off a 1 m
+ramp [AFLCA18, round ball]; an oval ball's bounce [CROSS] is measured on carpet, not grass. Still with no source:
+mid distances at the setup beyond that minimum; which wing joins at a centre ball-up;
 forward and back positions inside the 50s at the setup; the ruck's hitting side; the movement step; ruck top speed;
-body radius and avoidance; the throw-up's height and drift (apex about 4 m per [AFLQ-UMP26]); ruck reach (research
+body radius and avoidance (shepherds only within 5 m, [LAWS26] 18.3.4); the throw-up's height and drift (apex about 4 m per [AFLQ-UMP26]); ruck reach (research
 G7 has 337-362 cm); how ratings set the ruck's hit; tap speed; aim error; bounce and roll; when a ball is gathered;
 choice odds under pressure; tackle success; the tackle timings from the 2021 and 2026 grand finals (need a study
 doc before they are a source); read error; what the plan means in space; each slot's job menu and distances; what

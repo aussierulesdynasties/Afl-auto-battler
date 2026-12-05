@@ -782,6 +782,146 @@ instead.
 
 ---
 
+### G8. Second pass
+
+Codes refer to the source register at the end. "Derived" means my own arithmetic from a sourced number. Everything else is the source's own claim.
+
+**1. Ball bounce and roll on turf**
+- COR of an oval ball landing on its side (long axis horizontal), dropped from 1.0 m (4.43 m/s at impact): 0.82 ± 0.01. Landing on its end (long axis vertical): 0.75 ± 0.01. Ball: 286 × 180 mm, 433 g, close to an NCAA ball. Surface: carpet over concrete. [CROSS] Other code / general, not a Sherrin on grass.
+- The paper says: "The COR of a football is typically about 0.8." [CROSS] Other code / general.
+- At oblique landings the vertical rebound ratio vy2/vy1 is typically 0.6-0.8, with a minimum of about 0.6 at 50° inclination. [CROSS] Other code / general.
+- The horizontal bounce ratio vx2/vy1 peaks at 0.46 when the ball leans 50°, which gives a maximum bounce angle of about 37° from vertical. [CROSS] Other code / general.
+- Spin after the bounce is 10-20 rad/s. Effective friction is at most about 0.27-0.30, near 45°. [CROSS] Other code / general.
+- The forward bounce is fastest when the ball leans forward about 45°. A kicked ball that would normally bounce to about 0.5 m can instead rise to 2 m or more, or skid below 0.1 m, depending on its orientation at impact. [CROSS] Qualitative only, not a measured distribution. Other code / general.
+- Abstract quote: "The coefficient of restitution was found to be greater than unity in some cases." [CROSS]
+- The AFL / Cricket Australia synthetic-turf standard is written to mimic natural turf. It tests with a calibrated ROUND ball (about 430 g), not a Sherrin. [AFLCA18] AFL (official), round ball.
+  - Vertical rebound from 2.00 m must be 0.6-1.0 m. Derived: COR = √(h/2) ≈ 0.55-0.71.
+  - Ball roll after release from 1.00 m on a 45° ramp must be 4.0-12.0 m. Derived: with a ramp exit speed of about 3.2 m/s [ISSS], v²/(2d) gives an average deceleration of about 0.43-1.28 m/s².
+  - Angled rebound at 50 km/h and 15° must keep 45-70% of horizontal speed.
+- Ramp exit speed is about 3.2 m/s for a 1 m drop, and deceleration falls as the ball slows (search snippet only). [ISSS] General, round ball.
+- Baseball, for comparison: COR is 0.479 on natural turf, 0.520 on synthetic and 0.562 on bare basepath, and natural turf varied most. [PSU] Other sport.
+- Not found: COR of an AFL ball on natural grass; rolling or sliding deceleration of an oval ball on grass; a measured distribution of bounce-direction scatter.
+
+**2. Handball and hit-out ball speed**
+- Hand speed at ball contact in a maximal handball: 9.9 ± 0.83 m/s with the preferred hand and 9.45 m/s with the non-preferred hand. [PAR] AFL.
+- The same thesis cites Parrington, Ball, MacMahon & Taylor (2009, ISBS) for maximal handballs: 10.4 m/s preferred hand, 10.1 m/s non-preferred. [PAR] AFL.
+- Hand speed in an accuracy handball task: 7.1-7.7 m/s (Parrington et al. 2012, cited in PAR). [PAR] AFL.
+- The thesis notes it had no direct ball-speed measurements and uses hand speed as a stand-in. Derived: treat ball speed as at least hand speed, so roughly 7-10.5 m/s, unverified. [PAR]
+- Not found: a measured handball ball speed; any hit-out (ruck tap) ball speed.
+
+**3. Ground-ball gather**
+- Handballs made after a ground-ball pick-up were 21% less efficient than other handballs. [PAR] AFL.
+- Pick-ups above and below the knee differed by only about 1% in efficiency. [PAR] AFL.
+- Overall handball efficiency in the thesis sample was 84%. The thesis cites Champion Data 2012 at 80%. [PAR] AFL.
+- 65-85% of sprints in AFL games start from a moving start. [PRY25] AFL. This is about running acceleration, not gathering the ball.
+- Not found: pick-up distance or reach; ball-speed limits for a clean gather; gather success rates.
+
+**4. Spacing at stoppages, centre ball-ups and packs**
+- Centre square 50 × 50 m; Centre Circle 3 m in diameter; outer Ten Metre Circle 10 m in diameter. [LAWS26] AFL (official). Law 3.5.
+- At a centre throw-up each team has four players in the centre square, one being the ruck inside the Ten Metre Circle in their defensive half. Each team has one player in each wing area and six in each 50 m arc. [LAWS26] AFL (official). Law 13.1.
+- Law 13.2(b): "No other Player may enter the Ten Metre Circle until the football is thrown up..." [LAWS26] Derived: centre midfielders start at least 5 m from the centre.
+- From 2026 the centre bounce is a throw-up, and rucks may not cross the centre circle line to engage before the contest. At least one ruck jumped in only 21% of 2025 centre bounces. [AFLRC26] AFL (official media).
+- Law 18.3.4: shepherding contact is allowed only when the ball is within 5 m. [LAWS26] AFL (official).
+- Earlier congestion coding counted players within 5 m of the ball. [ALE22] AFL, peer reviewed.
+  - 28.6% of time in play had at least five players within 5 m of the ball (data to 2015, nearly double 2006).
+  - Players sat in a congestion cluster for 23-26% of a game.
+  - More than 60% of disposals happened in high congestion or near it.
+  - Data: 56 matches at Marvel Stadium (159.5 × 128.8 m), 10 Hz tracking.
+- The usual centre setup puts one midfielder forward of the circle, one behind, and one on the ruck's preferred-hand side. No distances given. [ABC24] AFL (media, ABC's own data).
+- Around-the-ground stoppages: players start about 5 m from the ruck contest. This comes from an unofficial AFL Academy slide deck, search snippet only; low confidence.
+- Not found: distance of midfielders from the ruck at around-the-ground ball-ups (official or measured); spacing within marking packs.
+
+**5. Which wingman goes in after the tap**
+- Wingers start on the wing, then run in behind the contest. This is club coaching material, a search snippet only. [GJ22] AFL (community club).
+- An AFL coaching snippet mentions "the wingman coming into the square" as a handball receiver; the source document was not identified.
+- Some teams start their wingers on the defensive side: Brisbane pushed one winger to the defensive end, and the Crows started both on the defensive side. [AFLPS] AFL (official media).
+- AFL coaching guide "The Coach": centre-bounce setups ("best players in", "man up", "set up" with a hit zone). Nothing on wingmen. [AFLC13] AFL (official coaching).
+- Not found: any coaching or analytic source saying whether the ball-side or far-side wingman goes in.
+
+**6. Pressure**
+- Champion Data pressure points: corralling 1.2, chasing 1.5, closing 2.25, physical 3.75. [ESS] AFL (club media quoting Champion Data). AFL.com.au gives closing as 2.75 [AFLPP], so the closing value conflicts between sources.
+- Champion Data definitions:
+  - corralling: holding space in front of the carrier;
+  - chasing: from behind, gaining ground;
+  - closing: close to contact, from the front or side;
+  - physical: a hand on the player as he disposes of the ball.
+  [ESS] [AFLPP]
+- Champion Data has five pressure classes at disposal: physical, closing, chasing, corralling and none. [CDG] AFL (official).
+- A match pressure factor of 180 or more counts as high pressure; the factor is pressure points per 100 chances to apply pressure. [ESPN22] AFL (media quoting Champion Data).
+- Kick effectiveness, 29,153 kicks coded with Champion Data pressure codes [BRO19] (AFL, State and U18, peer reviewed):
+  - average: 54%;
+  - to an open target: 70%;
+  - under physical pressure: 37%, the lowest;
+  - frontal pressure: 43-56%;
+  - physical pressure: 37-71% depending on time in possession;
+  - 0-2 s in possession: 50%; 4-6 s: 64%;
+  - from a stoppage, under pressure, in under 2 s: 14.6%.
+- AFL training data, 1,014 skill involvements [TEU21] (AFL training, peer reviewed):
+  - 72% handballs, 28% kicks;
+  - pressure mix: none 55%, frontal 25%, chase 12%, physical 8%;
+  - 83.2% effective, against the 2019 AFL match rate of 71.5%;
+  - pressure was coded only within 3 m of the carrier (it cites Woods et al. 2019 for the 3 m boundary);
+  - only physical pressure clearly reduced effectiveness.
+  - Derived: the closest published pressure radius is 3 m.
+- Handball pressure classes [PAR] (AFL):
+  - high: tackled during the handball;
+  - moderate: opponent within 5 m, tackle imminent;
+  - low: opponent within 5 m, decision not affected;
+  - none: no opponent within 5 m.
+- Handball pressure results [PAR] (AFL):
+  - 46% of handballs were under moderate or high pressure; Dawson et al. 2004 is cited for 55-61% contested;
+  - efficiency was about 30% lower under high pressure than under low;
+  - share under high pressure by zone: 14% in defensive 50, 26% in midfield, 42% in forward 50;
+  - of successful moderate/high-pressure handballs, 40% were released in under 1 s, 31% in 1-3 s, 19% after more than 3 s.
+- In 2019, 82% of handballs reached a teammate against 64% of kicks, with no pressure split (AFL figures cited in a 2023 J Sports Sci paper). [JSS23] AFL.
+- Single-player examples only, not league rates: one player's handball efficiency under physical pressure was 88.5% (minimum 20 such handballs), and one player's pressure-adjusted kick rating was +17.7%. [ESPN25] AFL (media).
+- Not found: official Champion Data distances in metres for each pressure type (only an unreliable blog gives "3 m"); the kick / handball / run split under pressure versus none in matches; disposal efficiency under pressure versus none at league level in matches; the distance at which a tackle attempt starts (AFL or rugby).
+
+**7. Acceleration, deceleration and sprint times**
+- Definitions [HAR19] (multi-sport review, peer reviewed):
+  - general thresholds: high intensity above 2.5 m/s², very high above 3.5 m/s²;
+  - the AF studies used above 2.78 m/s² (Coutts et al. 2010; Johnston et al. 2015).
+- Australian football counts [HAR19] (AF data inside the review):
+  - 51-125 decelerations and 38-103 accelerations per match; AF had the second-largest excess of decelerations over accelerations (SMD −1.15);
+  - per match by position (accelerations / decelerations): tall backs 94 / 109, mobile backs 103 / 120, midfielders 101 / 116 (Coutts);
+  - distance in high-intensity acceleration: team 194 m, midfielders 202, fixed defenders 190, fixed forwards 176, rucks 133 (Johnston 2015);
+  - high-intensity deceleration distance: 149 m;
+  - time spent: 89 s accelerating and 64 s decelerating;
+  - rucks made fewer accelerations and decelerations than nomadic players.
+- 2008 AFL GPS study [WIS10] (AFL, peer reviewed, 1 Hz GPS):
+  - maximum velocity about 30 km/h (derived: about 8.3 m/s);
+  - an acceleration is counted as gaining more than 4 km/h in 1 s (derived: about 1.1 m/s²);
+  - a rapid acceleration is more than 10 km/h in 1 s (derived: about 2.8 m/s²).
+- 20 m sprint times [HAY17] (AFL pathway, peer reviewed). No 5 m or 10 m splits reported.
+
+  | Level | 20 m sprint (s) |
+  |---|---|
+  | Elite AFL | 2.94-3.13 |
+  | State U18 | 2.99-3.16 |
+  | National Draft Camp | 3.04-3.05 |
+  | National Championship | 3.09 |
+  | Senior State | 3.11-3.22 |
+
+- The AFL Draft Combine 20 m sprint records 5, 10 and 20 m splits from a crouch start. 20 m records: 2.75 s (2010), 2.78 s (2013), 2.79 s (2004). [AFLDC] AFL (official).
+- One 10 m split: 1.720 s, third place at the 2026 combine. [NIT26] AFL (media). A single data point, not a norm.
+- AF sprint speed thresholds in the literature are above 4.00 or 4.17 m/s. [HAR19]
+- Not found: a peak acceleration or deceleration in m/s² for AFL players; published 5 m / 10 m norms (the combine records them but publishes no norms).
+
+**8. Ruck top speed and standing reach**
+- Ruckmen had the lowest running outputs of the three position groups; no peak speed reported. [REN22] AFL, peer reviewed.
+- Rucks made fewer high-intensity accelerations and decelerations and covered less high-intensity acceleration distance (133 m against a team average of 194 m). [HAR19] AFL.
+- A 2008 AFL GPS report says rucks had a lower top speed in play than all other positions. Search snippet only, unverified.
+- A 2023 UOW study found position had no effect on near-maximal speed exposures. Search snippet only, unverified. This does not conflict with the line above, which is about absolute top speed.
+- The combine measures standing reach; the vertical jump is reach height minus standing reach. [AFLDC] AFL (official).
+- One ruck prospect had a standing reach of 207 cm (2013 profile, search snippet). A single data point.
+- Not found: ruck top speed in m/s or km/h compared with other positions; mean standing reach by position.
+
+Notes on the evidence (second pass):
+- Unverified, search snippet only: the ISSS and PSU details, GJ22, the AFL Academy "5 m" figure, the 2008 ruck top-speed claim, the 2023 UOW speed-exposure claim, and the 207 cm reach.
+- Could not be read (paywall, firewall or login): the Edwards ECU force-velocity papers, the Jackson 2024 Swinburne thesis on spatial data, and Champion Data's API docs.
+- The closing-pressure value conflicts: 2.25 [ESS] against 2.75 [AFLPP].
+- No files were written.
+
 # Source register
 
 | Code | Source | Year | URL |
@@ -866,6 +1006,29 @@ instead.
 | WP-EVO | WellPlayed, AFL Evolution review | 2017 | https://www.well-played.com.au/afl-evolution-review/ |
 | STV-EVO2 | Stevivor, AFL Evolution 2 review | 2019 | https://stevivor.com/reviews/afl-evolution-2-review-improving-but-doesnt-make-the-eight |
 | MATT | AFL.com.au, Leigh Matthews' Coaching 101 ([VIS] S26) | n.d. | https://www.afl.com.au/news/92370/coaching-101 |
+| CROSS | Cross R., "Bounce of an oval shaped football", Univ. of Sydney (likely Sports Technology) | ~2010 | https://www.physics.usyd.edu.au/~cross/FootballBounce.pdf |
+| AFLCA18 | AFL & Cricket Australia, Handbook of Testing for Synthetic Turf (field standards) | 2018 | https://polytan.com.au/wp-content/uploads/2023/07/2B_AFL_CA_Testing_Manual_-_Mar_2018_f__AFL_CA_Synthetic_Field_Standards_-1.pdf |
+| ISSS | Gabrielsen, ball-roll test document, Int. Soc. Sports Surface Science | n.d. | https://www.isss-sportsurfacescience.org/downloads/documents/A7ZD60AH55_Gabrielsen_Ball_Roll.pdf |
+| PSU | Brosnan et al., baseball ball-surface COR study, Penn State | n.d. | https://plantscience.psu.edu (brosnan3.pdf) |
+| PAR | Parrington L., "A Multidisciplinary Analysis of Handballing in Australian Rules Football", PhD thesis, Victoria Univ. | ~2014 | https://vuir.vu.edu.au/25919/1/Lucy%20Jane%20Victoria%20Parrington.pdf |
+| PRY25 | Pryer et al., "Kinematics and kinetics of pick-up acceleration", Int J Sports Sci Coach | 2025 | https://doi.org/10.1177/17479541251350474 |
+| AFLRC26 | AFL.com.au, 2026 rule-changes article (centre throw-up) | 2026 | https://www.afl.com.au |
+| ALE22 | Alexander JP, Jackson KB, Bedin T, Gloster MA, Robertson S, "Quantifying congestion with player tracking data in Australian football", PLoS ONE | 2022 | https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0272657 |
+| GJ22 | Gungahlin Jets FC, "Developing a Pattern of Play" | 2022 | https://gungahlinjets.com.au/wp-content/uploads/2022/02/Developing-a-Pattern-of-Play.pdf |
+| AFLPS | AFL.com.au, "Pre-season rules wash-up" | n.d. | https://www.afl.com.au/news/133102 |
+| AFLC13 | AFL, "The Coach" coaching guide | 2013 | https://s.afl.com.au/staticfile/AFL%20Tenant/WesternBulldogs/Community/Schools%20resources/2013TheCoach.pdf |
+| ESS | Essendon FC, pressure article quoting Champion Data points | n.d. | https://www.essendonfc.com.au/news/269252/pressure-smith |
+| AFLPP | AFL.com.au, pressure points article | n.d. | https://www.afl.com.au/news/92481 |
+| CDG | Champion Data, Official AFL Glossary | current | https://www.championdata.com/glossary/afl/ |
+| ESPN22 | ESPN, Champion Data pressure factor article | 2022 | https://www.espn.com/afl/story/_/id/34373379 |
+| ESPN25 | ESPN, "AFL best players: 61 different skills" | 2025 | https://africa.espn.com/afl/story/_/id/45546603/afl-best-players-61-different-skills-top-traits-stats-2025 |
+| JSS23 | J Sports Sci paper citing 2019 AFL handball 82% / kick 64% | 2023 | https://informahealthcare.com/doi/full/10.1080/02640414.2023.2279814 |
+| BRO19 | Browne PR, Sweeting AJ, Davids K, Robertson S, Human Movement Science 66:621-630 | 2019 | https://shura.shu.ac.uk/24859/ |
+| TEU21 | Teune B, Spencer B, Sweeting A, Woods C, Inness M, Robertson S, "Application of a continuous pressure metric for Australian football", J Sports Sci | 2021 | https://vuir.vu.edu.au/41850/4/02640414.2021.pdf |
+| HAR19 | Harper DJ, Carling C, Kiely J, acceleration/deceleration demands review, Sports Medicine | 2019 | https://clok.uclan.ac.uk/29510/ |
+| WIS10 | Wisbey B, Montgomery PG, Pyne DB, Rattray B, "Quantifying movement demands of AFL football using GPS tracking", J Sci Med Sport 13:531-536 | 2010 | https://unleash.catapult.com/wp-content/uploads/research//AFL/Wisbey%20(2010)%20Quantifying%20movement%20demands%20of%20AFL%20football%20using%20GPS%20tracking.pdf |
+| AFLDC | AFL Draft Combine page | current | https://www.afl.com.au/draft/combine |
+| NIT26 | NIT news, 2026 combine results | 2026 | https://nit.com.au/22-10-2026/27118/ |
 
 Notes on the register:
 - Years for the game reviews and AFLW-DEF are the year of the game or article as best read. Check them before
