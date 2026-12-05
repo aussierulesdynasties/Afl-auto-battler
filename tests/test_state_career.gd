@@ -187,10 +187,14 @@ func _test_board_verdict() -> void:
 
 ## The AFL season closes: a strong state season brings a letter; he takes it.
 func _test_letter_taken() -> void:
+	# To the AFL Grand Final, where his state season closes (StateJob.season_close):
+	# a weak season brings no letter to stop at, so stop at the close itself.
 	var n := 0
-	while n < 60 and int(GameState.season_year) == 2027 and not StateJob.waiting(GameState):
+	while n < 60 and not GameState.season.is_season_over():
 		StateJob.step(GameState)
 		n += 1
+	_check(int(GameState.season_year) == 2027 and int(GameState.state_job["board"].get("ended", 0)) == 2027,
+			"His 2027 season closes with the AFL's (%d)" % int(GameState.season_year))
 	var h: Dictionary = (GameState.state_job["history"] as Array)[-1]
 	var strong := bool(h["met"]) and bool(h["finals"]) and not bool(GameState.state_job["board"].get("sacked", false))
 	_check(StateJob.letter_open(GameState) == strong,
