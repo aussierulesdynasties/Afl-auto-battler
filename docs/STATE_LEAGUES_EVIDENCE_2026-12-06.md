@@ -29,21 +29,23 @@ five (four weeks). From 2027 the same draw is played with the clubs shuffled by 
 
 ## The quick result model (tools/audit/state_quick_impl.gd, tools/state_leagues/quick_fit.py)
 
-Measured from 362 full-engine matches between state-rated sides (a local run; a 3,000-match GitHub run
-would tighten it). A side's strength is the average rating of the side the game's picker names.
+Measured from 3,000 full-engine matches between state-rated sides, played on GitHub through audit.yml
+(four jobs of 750 seeded matches, seeds 1001 to 4000, about 7.5 minutes a job). A first local run of 362
+matches gave home 4.4, slope 2.58 and total slope 2.10; the larger run settles them at the figures below.
+A side's strength is the average rating of the side the game's picker names.
 
 | Number | Value | Meaning |
 |---|---|---|
-| home | 4.4 | points the home side gains |
-| slope | 2.58 | points of margin per point of strength gap |
+| home | 3.0 | points the home side gains |
+| slope | 3.07 | points of margin per point of strength gap |
 | margin_sd | 28.1 | spread of the margin |
-| total_base | 132.3 | match total at average strength (57.96) |
-| total_slope | 2.10 | extra total per point of average strength |
-| total_sd | 26.4 | spread of the total |
-| accuracy | 0.557 | goals over scoring shots |
+| total_base | 131.5 | match total at average strength (57.76) |
+| total_slope | 1.46 | extra total per point of average strength |
+| total_sd | 26.1 | spread of the total |
+| accuracy | 0.558 | goals over scoring shots |
 
-Finding, not tuned: the full engine scores about 66 points a side between state-rated sides (VFL 130.6 a
-match, SANFL 141.0, WAFL 126.3), against real 2026 averages of 88.7 (VFL), 74.8 (SANFL) and 76.1 (WAFL)
+Finding, not tuned: the full engine scores about 66 points a side between state-rated sides (VFL 130.9 a
+match, SANFL 136.6, WAFL 128.2), against real 2026 averages of 88.7 (VFL), 74.8 (SANFL) and 76.1 (WAFL)
 points per team per game. The quick model copies the engine, so the coach's own full-engine state games and
 the quick ones score on one scale. Matching the real totals would be an engine question for the director.
 
