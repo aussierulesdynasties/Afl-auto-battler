@@ -144,7 +144,7 @@ The MCG of each era for Legacy matches: research and measurements on main (#2052
 | Injuries: down, trainers, helped off | On main as WIP (#2227, 2026-11-27): concussion goes down face first, a knee writhes, knee and ankle helped off between two trainers; interchanges jog off and run on; the free's umpire stands off the mark. Not yet checked by him | Make player animations look like real AFL (test clips) |
 | After a goal: celebration, dejection | A few gestures only | **Nobody yet** (follows the pipeline) |
 | Interchange jog off and run on; free's umpire off the mark; far tackles run in | On main (#2025, WIP) | Make free kicks and tackles read like TV (closed) |
-| The team plays real football (row 201: shape per phase, coach's calls visible) | Harness built; gaps 6-8 fixed (#1977); the director's "numbers and your watch" check not done | Fix football proof gap list (review ready) |
+| The team plays real football (row 201: shape per phase, coach's calls visible) | Harness built; gaps 6-8 fixed (#1977); the director's "numbers and your watch" check not done. A footballing brain for every player is specced and planned (#2551, 5 Dec; director: "i want a spatial sim"): rows 230-233 build it in four steps, starting with what each position does in each phase, then measuring it against real AFL, then the centre ball-up, then every match. Nothing built yet | Fix football proof gap list (review ready) |
 
 ## 4. Presentation
 
@@ -243,6 +243,7 @@ and the smoothing buffers.
 - 2026-11-27 morning: the 3D match stages a rushed behind as the defender running it back and knocking it over with the presser chasing, and a free kick with the man on the mark on the spot and the taker kicking over him (#2225). A rebound's gatherer comes in at his gather's pace (#2251). No row changes state.
 - 2026-11-27 midday: the code for Marvel round 13 (#2216), Bellerive round 7 (#2218) and Norwood's Google Earth gaps (#2214) merged (a ground counts only once its models are published and pinned in tools/ground_assets.lock; these three were being published at 13:00 UTC), measurements for the 19 Legacy grounds (#2217), era surroundings for six Legacy grounds (#2232, WIP) and in-match injuries (#2227, WIP) on main. Every loose-ball pick-up comes in at pick-up pace (#2254).
 - 2026-12-01 07:00: the director's vision recorded: the pre-game camera is the week's hero art in the hub, and the aerial orbit plays while the match loads (3D_VIEW_PLAN.md). Docs only; nothing built.
+- 2026-12-05 15:05: the footballing brain spec and its four to-do rows (230-233) merged (#2551).
 - 2026-12-05 12:05: tackles driven by the players' own decisions stopped by the director; next step goes to him first (row 198).
 - 2026-12-05 06:05: the Mobility Pro starts, stops and turns, the ruck contest clips and body collisions merged and in matches (#2535).
 - 2026-12-03 18:05: the off-the-ball sprint merged and in matches (#2337).

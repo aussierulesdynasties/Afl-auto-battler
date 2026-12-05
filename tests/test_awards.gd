@@ -23,6 +23,7 @@ func run() -> void:
 	_t("_test_umpires_draw")
 	_t("_test_coaches_read_taps")
 	_t("_test_brownlow_eligibility")
+	_t("_test_awards_season_rules")
 	_t("_test_norm_smith_rules")
 	_t("_test_comeback_records")
 	_t("_test_bf_names")
@@ -337,6 +338,81 @@ func _test_brownlow_eligibility() -> void:
 			"A successful appeal restores Brownlow eligibility without changing votes")
 
 
+## Awards season (row 229, phase 1; director 2026-12-05): a tie on top shares
+## the Brownlow, the All-Australian team and Rising Star go on average game
+## (never the sealed votes), the team's best average game captains it and the
+## next is vice, and only a home-and-away sanction costs a player the medal.
+func _test_awards_season_rules() -> void:
+	var row := func(club: String, games: int, votes: int, avg: float) -> Dictionary:
+		return {"club": club, "games": games, "goals_ha": 0, "votes": votes, "coaches": 0,
+				"bf": 0, "influence": avg * games}
+	var tally := {"a": row.call("GEE", 20, 24, 10.0), "b": row.call("HAW", 20, 24, 12.0),
+			"c": row.call("COL", 20, 20, 15.0), "banned": row.call("CAR", 20, 30, 9.0)}
+	var players := {"banned": {"role": "MID", "brownlow_ineligible": true}}
+	var aw := Awards.season_awards(tally, players, 2030)
+	var ids := Awards.brownlow_medallists(aw).map(func(r): return str(r["id"]))
+	_check(ids.size() == 2 and ids.has("a") and ids.has("b"),
+			"Two eligible players level on top share the Brownlow (%s)" % str(ids))
+	_check(str((aw["brownlow_winner"] as Dictionary).get("id", "")) == str(ids[0]),
+			"The first medallist is still named for the screens that show one")
+	_check(Awards.season_awards(tally, players, 2030) == aw, "The same tally always names the same winners")
+	var none := Awards.season_awards({"z": row.call("GEE", 20, 0, 10.0)}, {}, 2030)
+	_check(Awards.brownlow_medallists(none).is_empty() and (none["brownlow_winner"] as Dictionary).is_empty(),
+			"Nobody wins a Brownlow nobody polled in")
+	# Rising Star: the best average game among the young, not the most votes.
+	var young := {"votes_kid": row.call("GEE", 10, 20, 10.0), "avg_kid": row.call("HAW", 10, 0, 15.0)}
+	var ages := {"votes_kid": {"role": "MID", "age": 20.0}, "avg_kid": {"role": "MID", "age": 20.0}}
+	var rs: Array = Awards.season_awards(young, ages, 2030)["rising_star"]
+	_check(not rs.is_empty() and str(rs[0]["id"]) == "avg_kid",
+			"The Rising Star goes on average game, not votes (%s)" % str(rs.map(func(r): return r["id"])))
+	# All-Australian: six midfielders for five places; the big poller with the
+	# lowest average game misses the midfield and goes to the bench.
+	var aa_tally := {"poller": row.call("GEE", 20, 30, 10.0), "star": row.call("HAW", 20, 0, 20.0)}
+	var aa_players := {"poller": {"role": "MID"}, "star": {"role": "MID"}}
+	for i in range(4):
+		aa_tally["m%d" % i] = row.call("COL", 20, 0, 15.0)
+		aa_players["m%d" % i] = {"role": "MID"}
+	var team: Array = Awards.season_awards(aa_tally, aa_players, 2030)["all_australian"]
+	var by_id := {}
+	for r in team:
+		by_id[str(r["id"])] = r
+	_check(str(by_id.get("poller", {}).get("slot", "")) == "BENCH" and str(by_id.get("star", {}).get("slot", "")) == "MID",
+			"The All-Australian team is picked on average game, not Brownlow votes")
+	var caps := team.filter(func(r): return bool(r.get("captain", false)))
+	var vices := team.filter(func(r): return bool(r.get("vice", false)))
+	_check(caps.size() == 1 and str(caps[0]["id"]) == "star" and vices.size() == 1 and str(vices[0]["id"]) == "m0",
+			"The best average game captains the team, the next is vice, ties by id (%s / %s)" % [
+			str(caps.map(func(r): return r["id"])), str(vices.map(func(r): return r["id"]))])
+	# Only a home-and-away sanction costs the medal; a finals ban still sits him out.
+	GameState.reset()
+	GameState.autosave_enabled = false
+	GameState.start_season("GEE", GameDB.club_list("GEE"))
+	var finals_man: Dictionary = GameState.my_list[0]
+	var ha_man: Dictionary = GameState.my_list[1]
+	var report := func(p: Dictionary) -> Dictionary:
+		return {"side": 0, "id": str(p["id"]), "name": GameDB.player_display_name(p), "victim_id": "v1",
+				"victim_name": "Victim", "reason": "rough conduct", "outcome": "suspension", "weeks": 1,
+				"tribunal_roll": 0.0, "challenged": false}
+	GameState._process_discipline([{"home": "GEE", "away": "COL", "tag": "Qualifying Final 1",
+			"reports": [report.call(finals_man)]}])
+	_check(not bool(finals_man.get("brownlow_ineligible", false)) and int(finals_man.get("suspension_weeks", 0)) == 1,
+			"A finals suspension still sits him out but leaves him Brownlow-eligible")
+	GameState._process_discipline([{"home": "GEE", "away": "COL", "reports": [report.call(ha_man)]}])
+	_check(bool(ha_man.get("brownlow_ineligible", false)),
+			"A home-and-away suspension still makes him Brownlow-ineligible")
+	# A Tribunal win after the awards were settled restores him in them too.
+	var other: Dictionary = GameState.my_list[2]
+	GameState.season_tally = {str(ha_man["id"]): row.call("GEE", 20, 30, 10.0),
+			str(other["id"]): row.call("GEE", 20, 20, 10.0)}
+	GameState.ha_awards = GameState._home_and_away_awards(GameState._season_players())
+	_check(str((GameState.ha_awards["brownlow_winner"] as Dictionary).get("id", "")) == str(other["id"]),
+			"Settled while he was ineligible, the medal went to the next man")
+	GameState._recompute_mro_player(str(ha_man["id"]), str(ha_man["brownlow_ineligible_cases"][0]))
+	_check(str((GameState.ha_awards["brownlow_winner"] as Dictionary).get("id", "")) == str(ha_man["id"]),
+			"Cleared at the Tribunal after the awards were settled, he wins the Brownlow")
+	GameState.delete_saved_career()
+
+
 ## The Norm Smith Medal: the most influential player of the Grand Final from
 ## either side, by influence (the measure the best-and-fairest and coaches'
 ## votes use), and the same man every time.
@@ -489,11 +565,32 @@ func _test_full_season() -> void:
 		season._early = {"week": "r%d" % season.round_index, "threads": [], "out": out}
 		GameState.advance()
 		guard += 1
+	# Three nights, as real (row 229): the home-and-away awards are settled the
+	# week the home-and-away season ends, before a final, and finals never
+	# change them; the season itself is not closed until the Grand Final.
+	var ha: Dictionary = GameState.ha_awards.duplicate(true)
+	_check(int(ha.get("year", 0)) == GameDB.START_YEAR and not (ha.get("brownlow_winner", {}) as Dictionary).is_empty()
+			and ha.has("golden_fist") and not (ha.get("all_australian", []) as Array).is_empty(),
+			"The home-and-away awards are settled after the last home-and-away round")
+	_check(int(GameState.season_awards.get("year", 0)) != GameDB.START_YEAR,
+			"The season is not closed before the finals")
+	# Saved and reloaded; a save from before them loads with none (its close settles them).
+	var saved: Dictionary = (GameState._save_state() as Dictionary).duplicate(true)
+	var old: Dictionary = saved.duplicate(true)
+	old.erase("ha_awards")
+	_check(GameState._restore_career(old) and GameState.ha_awards.is_empty(),
+			"An older save without the home-and-away awards loads with none")
+	_check(GameState._restore_career(saved) and GameState.ha_awards == ha,
+			"The home-and-away awards survive a save and reload")
+	season = GameState.season
 	while not season.is_season_over() and guard < 60:
 		GameState.advance()
 		guard += 1
 	var aw: Dictionary = GameState.season_awards
 	_check(int(aw.get("year", 0)) == GameDB.START_YEAR, "The season's awards are decided at the Grand Final")
+	_check(aw.get("brownlow") == ha.get("brownlow") and aw.get("golden_fist") == ha.get("golden_fist")
+			and aw.get("all_australian") == ha.get("all_australian") and aw.get("rising_star") == ha.get("rising_star"),
+			"The finals change none of the home-and-away awards (Golden Fist on home-and-away games only)")
 	var brownlow: Array = aw.get("brownlow", [])
 	var brownlow_winner: Dictionary = aw.get("brownlow_winner", {})
 	_check(not brownlow_winner.is_empty() and int(brownlow_winner["votes"]) >= 15,

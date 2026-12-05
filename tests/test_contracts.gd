@@ -56,6 +56,7 @@ func run() -> void:
 	_t("_test_pick_order_line")
 	_t("_test_trade_requests")
 	_t("_test_first_contract_draftees_stay")
+	_t("_test_rivals_keep_first_contract_draftees")
 	_t("_test_seeded_market_repeats")
 	_t("_test_unproven_potential")
 	_t("_test_opposition_pot")
@@ -3004,7 +3005,7 @@ func _test_trade_requests() -> void:
 			rival = str(code)
 			# A player retiring at the rollover can't be traded at all.
 			for q in Ratings.select_22(GameState.season.lists[code])["bench"]:
-				if not GameState.retiring_now(q):
+				if not GameState.retiring_now(q) and not TradeRequests.first_contract(q, GameState.season_year):
 					their = q
 					break
 			break
@@ -3028,6 +3029,72 @@ func _test_trade_requests() -> void:
 	GameState.trade_requests = {}
 
 
+## Row 226 (director, 2026-12-05 playtest: rivals gave him last year's high
+## draftees for future third-round picks): no club values a draftee on his first
+## contract (TradeRequests.first_contract) below what his draft spot is worth in
+## this year's draft. A seeded career a year after the game's own draft.
+func _test_rivals_keep_first_contract_draftees() -> void:
+	var fresh := {"drafted_year": 2027, "draft_pick": 4}
+	_check(Contracts.draft_spot_floor(fresh, 2028, {}, "building") == 0.0
+			and Contracts.draft_spot_floor({"drafted_year": 2027}, 2028, {"2028": [{"id": "z"}]}, "building") == 0.0
+			and Contracts.draft_spot_floor(fresh, 2031, {"2031": [{"id": "z"}]}, "building") == 0.0,
+			"No class, no National Draft pick or past his first contract: no floor")
+	GameState.reset()
+	GameState.career_seed = SUITE_SEED
+	GameState.replay_seed = SUITE_SEED
+	GameState.start_season("GEE", GameDB.club_list("GEE"))
+	var me := GameState.my_club
+	_to_offseason()
+	_check(GameState.begin_intake_draft(), "The %d draft opens" % GameState.season_year)
+	_run_draft()
+	GameState.finish_intake_draft()
+	_to_offseason()
+	# Room on your list for the kid, as you'd make it by delisting, so the
+	# answer is the club's price and not the list limit.
+	var year := GameState.season_year
+	var mine: Array = GameState.season.lists[me]
+	mine.sort_custom(func(a, b): return int(Rating.ovr(a)) < int(Rating.ovr(b)))
+	for i in range(4):
+		mine.pop_front()
+	GameState.my_list = mine
+	var thirds := [GameState.pick_id(year + 1, 3, me), GameState.pick_id(year + 2, 3, me)]
+	var pros := GameState.trade_prospects()
+	var tried := 0
+	var bad := []
+	for code in GameState.season.lists:
+		if code == me:
+			continue
+		var phase := GameState.club_phase(str(code))
+		# Lists sit at the minimum before the draft, so a picks-only deal would
+		# be refused on list size before its price is weighed: unpaid fillers
+		# (copies of the club's least player) leave room to answer on price.
+		var list: Array = GameState.season.lists[code]
+		var least: Dictionary = list[0]
+		for q in list:
+			if int(Rating.ovr(q)) < int(Rating.ovr(least)):
+				least = q
+		var fill := 0
+		while list.size() <= Contracts.min_list():
+			var filler: Dictionary = least.duplicate(true)
+			filler["id"] = "filler_%s_%d" % [code, fill]
+			filler["salary"] = 0
+			filler.erase("draft_pick")
+			filler.erase("drafted_year")
+			list.append(filler)
+			fill += 1
+		for q in list.duplicate():
+			var spot := int(q.get("draft_pick", 0))
+			if spot < 1 or spot > 20 or int(q.get("drafted_year", 0)) != year - 1 or GameState.retiring_now(q):
+				continue
+			tried += 1
+			# His draft spot in this year's draft, by the club's read and phase.
+			var floor_v := TradeValue.pick_value([[spot, 1.0]], pros.get(str(year), []), phase)
+			var v := GameState.evaluate_trade(str(code), thirds, [str(q["id"])])
+			if bool(v["ok"]) or not v.has("out") or floor_v <= 0.0 or float(v["out"]) < floor_v - 0.0001:
+				bad.append("%s #%d %s: %s out %.3f, pick %d this year %.3f" % [code, spot, q["name"], str(v["code"]),
+						float(v.get("out", 0.0)), spot, floor_v])
+	_check(tried >= 10, "Last year's top-20 draftees to ask about (%d)" % tried)
+	_check(bad.is_empty(), "Every rival refuses two future thirds for last year's top-20 draftee, valuing him at least at his draft spot in this year's draft: %s" % str(bad))
 ## Row 225 (director 2026-12-04 playtest): about half a draft class asked to
 ## be traded in its first season. Real draftees on their first contracts
 ## don't. A seeded three-season run, every player on every list told he can go
