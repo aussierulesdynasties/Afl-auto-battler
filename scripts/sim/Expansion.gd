@@ -41,6 +41,21 @@ const FIRST_WINDOW := 18
 const STAR_STAYS_OVERALL := 80
 ## Drafts with first call on home-state prospects, from the first one.
 const ACADEMY_DRAFTS := 4
+## A Club Forge club's own package (director, 2026-12-05, row 228: two new
+## clubs close together gutted several drafts; "Fewer picks, 5 drafts",
+## "15% higher", "Replaces it", "No, it keeps them all"): one extra pick in
+## each of five drafts, pick 3 in its first and pick 5 in the four after, none
+## traded, no later-round picks; and a salary cap 15% higher for its first five
+## seasons in place of any sign-on money. Tasmania and Canberra are unchanged.
+const FORGE_FIRST_PICK := 3
+## The extra pick in each of the Forge club's drafts after its first.
+const FORGE_LATER_PICK := 5
+## How many drafts after its first carry that pick.
+const FORGE_LATER_DRAFTS := 4
+## Its cap is the league's and this share more, in its first FORGE_CAP_SEASONS.
+const FORGE_CAP_SHARE := 0.15
+## Seasons with the higher cap, from its first.
+const FORGE_CAP_SEASONS := 5
 ## The approaches are made with this many home-and-away rounds still to play.
 const APPROACH_ROUNDS_LEFT := 4
 ## Nobody this old, or older, is approached.
@@ -147,6 +162,8 @@ static func foundation_list(code: String, year: int, career_seed: int) -> Array:
 ## pick it is, "value"}. `n` clubs draft in the ordinary order over `rounds`.
 static func first_draft_picks(code: String, n: int, rounds: int) -> Array:
 	var out := []
+	if forged(code):
+		return [_entry(code, FORGE_FIRST_PICK - 1, 1, FORGE_FIRST_PICK)]
 	for i in range(FIRST_DRAFT_PICKS.size()):
 		var pick := int(FIRST_DRAFT_PICKS[i])
 		out.append(_entry(code, pick - 1 - i, 1, pick))
@@ -156,13 +173,35 @@ static func first_draft_picks(code: String, n: int, rounds: int) -> Array:
 	return out
 
 
-## The extra picks in each of the two drafts after that.
+## The extra picks in each of the drafts after that (later_drafts of them).
 static func later_draft_picks(code: String) -> Array:
 	var out := []
+	if forged(code):
+		return [_entry(code, FORGE_LATER_PICK - 1, 1, FORGE_LATER_PICK)]
 	for i in range(LATER_DRAFT_PICKS.size()):
 		var pick := int(LATER_DRAFT_PICKS[i])
 		out.append(_entry(code, pick - 1 - i, 1, pick))
 	return out
+
+
+## How many drafts after its first carry a new club's extra picks.
+static func later_drafts(code: String) -> int:
+	return FORGE_LATER_DRAFTS if forged(code) else 2
+
+
+## True for a created club (Club Forge).
+static func forged(code: String) -> bool:
+	return bool((GameDB.clubs.get(code, {}) as Dictionary).get("custom", false))
+
+
+## The Forge club's cap above the league's `cap` in season `year`: its
+## FORGE_CAP_SHARE in its first FORGE_CAP_SEASONS seasons, else 0. Every other
+## club: 0.
+static func forge_cap_extra(code: String, year: int, cap: int) -> int:
+	var first := GameDB.enter_year(code)
+	if not forged(code) or year < first or year >= first + FORGE_CAP_SEASONS:
+		return 0
+	return int(round(float(cap) * FORGE_CAP_SHARE))
 
 
 ## Two new clubs' extra picks in one draft (director, 2026-12-02: "Canberra
@@ -171,17 +210,37 @@ static func later_draft_picks(code: String) -> Array:
 ## extra picks (`later`, from later_draft_picks) takes the next pick still free
 ## after its number. Canberra 1, 3, 5, 7, 9, 11, 13 with Tasmania's 5 and 9:
 ## Tasmania 6 and 10. Each entry's "after" and "pick" are set in place; one
-## club alone keeps the numbers it was given. Two first drafts in one draft
-## are left as they are.
+## club alone keeps the numbers it was given. A Forge club's first draft beside
+## another new club's (director, 2026-12-05: "Forge 3, Tasmania 4"): the Forge
+## club keeps its number and the other club's pick on that number takes the
+## next free pick (Tasmania 1, 4, 5, 7, 9, 11, 13 beside the Forge club's 3).
+## Any other two first drafts in one draft are left as they are.
 static func share_draft(first: Array, later: Array) -> void:
-	if first.is_empty() or later.is_empty():
+	if first.is_empty():
 		return
+	var first_one := first.filter(func(e): return int(e["round"]) == 1)
 	var taken := {}
-	for e in first:
-		if int(e["round"]) == 1:
-			if taken.has(int(e["pick"])):
-				return
+	var bumped := []
+	for e in first_one:
+		if forged(str(e["club"])):
 			taken[int(e["pick"])] = true
+	for e in first_one:
+		if forged(str(e["club"])):
+			continue
+		if not taken.has(int(e["pick"])):
+			taken[int(e["pick"])] = true
+		elif first_one.any(func(o): return forged(str(o["club"])) and int(o["pick"]) == int(e["pick"])):
+			bumped.append(e)
+		else:
+			return
+	if later.is_empty() and bumped.is_empty():
+		return
+	for e in bumped:
+		var b := int(e["pick"])
+		while taken.has(b):
+			b += 1
+		taken[b] = true
+		e["pick"] = b
 	var moving := later.filter(func(e): return int(e["round"]) == 1)
 	moving.sort_custom(func(a, b): return int(a["pick"]) < int(b["pick"]))
 	for e in moving:
@@ -191,7 +250,7 @@ static func share_draft(first: Array, later: Array) -> void:
 		taken[n] = true
 		e["pick"] = n
 	# A first-round extra pick sits after the ordinary picks its number leaves.
-	var round_one: Array = first.filter(func(e): return int(e["round"]) == 1) + moving
+	var round_one: Array = first_one + moving
 	for e in round_one:
 		var before := 0
 		for o in round_one:

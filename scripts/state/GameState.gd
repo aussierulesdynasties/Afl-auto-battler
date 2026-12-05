@@ -10364,8 +10364,9 @@ func _cap_room_of(code: String) -> int:
 
 
 ## The cap `code` works under: the league's, plus a new club's sign-on money
-## in its first two seasons, stepping down over the next two
-## (ExpansionBuild.relief; nothing for anyone else).
+## in its first two seasons, stepping down over the next two, or a Forge
+## club's 15% more in its first five (ExpansionBuild.relief; nothing for
+## anyone else).
 func cap_for(code: String) -> int:
 	return salary_cap + ExpansionBuild.relief(self, code)
 
@@ -10992,7 +10993,6 @@ func _sign_fa(p: Dictionary, code: String, salary: int, years: int) -> void:
 	clear_market_marks(p)
 	free_agents.erase(p)
 	_bars.erase(code)
-	ExpansionBuild.note_free_agent(self, code, p)
 	offseason_log.append({"kind": "signed", "club": code, "id": str(p["id"]), "salary": salary, "years": years})
 	if bool(p.get("tested", false)):
 		p.erase("tested")

@@ -846,22 +846,21 @@ func _on_pick_challenge(k: String) -> void:
 
 ## What your Forge club gets on the start picked: a League redraft drafts its
 ## list like everyone's; real lists bring it in as a new club playing the first
-## season at once, on the new-club package (director, 2026-11-15: "option 2
-## with a stimulus package of increased salary to sign more free agents").
+## season at once, on its own package (director, 2026-12-05, row 228:
+## Expansion.FORGE_FIRST_PICK).
 func _forged_line() -> String:
 	if _pick_start != "real" and _pick_challenge != "rebuild":
 		return "It joins the competition as an extra club and drafts its list in the League Draft like everyone else. Choose it as your club next, or coach against it."
 	var year := _today_first() if _pick_future > 0 else _first_season()
-	var pool := Contracts.money(Contracts.indexed_money_2027(Expansion.SIGN_ON_POOL, year))
-	var most := Contracts.money(Contracts.indexed_money_2027(Expansion.SIGN_ON_SEASON_MAX, year))
 	var tail := " Choose it as your club next, or coach against it."
 	if _pick_challenge == "rebuild" or _future_club() == "TAS":
 		tail = " You coach against it."
 	# A past season has no draft before it: the picks wait a year (ExpansionBuild).
 	var when := "after its first season" if _past_start() else "before it"
-	return ("It joins as a new club and plays the %d season with everyone: %d players from the state leagues, %d extra first-round picks in the National Draft %s, and up to %s outside the salary cap for %s, %s at most in one season." % [
-			year, Expansion.FOUNDATION_SIZE, Expansion.FIRST_DRAFT_PICKS.size(), when, pool,
-			"the free agents it signs" if EraRules.on("free_agency", year) else "the players it signs", most]) + tail
+	return ("It joins as a new club and plays the %d season with everyone: %d players from the state leagues, pick %d in the National Draft %s, pick %d in each of the next %s, and a salary cap %d%% higher for its first %s seasons." % [
+			year, Expansion.FOUNDATION_SIZE, Expansion.FORGE_FIRST_PICK, when, Expansion.FORGE_LATER_PICK,
+			MatchNotes.count_word(Expansion.FORGE_LATER_DRAFTS), int(round(Expansion.FORGE_CAP_SHARE * 100.0)),
+			MatchNotes.count_word(Expansion.FORGE_CAP_SEASONS)]) + tail
 
 
 ## Where your Forge prospect is drafted, for the start picked: the career's

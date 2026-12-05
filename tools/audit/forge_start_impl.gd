@@ -9,6 +9,8 @@ extends RefCounted
 ##   TOP    seed year | its ten best players at entry, where each came from
 ##   FORGE  seed year clubyear | ladder place, wins, strength rank
 ##   TAS    seed year clubyear | Tasmania (enters 2028 on the same signings)
+##   DRAFT  seed year | who holds picks 1 to 20 of that National Draft, and how
+##          many of the top 10 and top 20 the 18 established clubs hold (row 228)
 ##   SUMMARY by club and club year over all careers.
 ## Args: seeds (comma list) club seasons (default 301 RIC 6).
 ## godot --headless --path . --script tools/audit/run_audit.gd -- forge_start_impl 301,302 RIC 6
@@ -17,6 +19,7 @@ const Ovr := preload("res://tests/ovr.gd")
 const CODE := "COB"
 
 var rows := []
+var drafts := {}  # draft year -> [established clubs' picks in the top 10, in the top 20] per career
 
 
 func _spec() -> Dictionary:
@@ -82,7 +85,7 @@ func _origin(p: Dictionary, st: Dictionary) -> String:
 	var id := str(p["id"])
 	if id.begins_with("FND_"):
 		return "state"
-	if (st.get("fa_signings", []) as Array).has(id):
+	if GameState.offseason_log.any(func(e): return str(e.get("kind", "")) == "signed" and str(e.get("id", "")) == id):
 		return "fa"
 	if (st.get("signings", []) as Array).has(id):
 		return "rival"
@@ -159,6 +162,22 @@ func _season_end(seed: int, cy: int) -> void:
 				_strength(lists[CODE]), _mean(lists)])
 
 
+## The new clubs (the Forge club, Tasmania, Canberra) against the 18 others.
+func _draft_line(seed: int, draft: Draft, year: int) -> void:
+	var owners: Array = draft.pick_sequence.slice(0, 20)
+	var est := [0, 0]
+	for i in range(owners.size()):
+		if not [CODE, "TAS", "CAN"].has(str(owners[i])):
+			est[1] += 1
+			if i < 10:
+				est[0] += 1
+	if not drafts.has(year):
+		drafts[year] = []
+	(drafts[year] as Array).append(est)
+	print("DRAFT %d %d | established clubs hold %d of the top 10, %d of the top 20 | %s" % [
+			seed, year, est[0], est[1], " ".join(owners.map(func(c): return str(c)))])
+
+
 func _ai_finish(draft: Draft) -> void:
 	var guard := 0
 	draft.auto_until_user_turn()
@@ -179,6 +198,8 @@ func _career(seed: int, club: String, seasons: int) -> void:
 	if problem != "":
 		push_error(problem)
 		return
+	# As the game starts: on the real 2027 lists, after the 2026 draft (Main.gd).
+	GameState.real_after_draft = not GameDB.national_draft.is_empty()
 	GameState.begin_real_lists()
 	GameState.choose_real_club(club)
 	_ai_finish(GameState.draft)
@@ -194,6 +215,7 @@ func _career(seed: int, club: String, seasons: int) -> void:
 		GameState.open_offseason()
 		if GameState.begin_intake_draft():
 			_ai_finish(GameState.draft)
+			_draft_line(seed, GameState.draft, GameState.season_year)
 			GameState.finish_intake_draft()
 		else:
 			GameState.start_next_season()
@@ -202,6 +224,16 @@ func _career(seed: int, club: String, seasons: int) -> void:
 func _summary() -> void:
 	for club in [CODE, "TAS"]:
 		_summary_of(club)
+	var ks := drafts.keys()
+	ks.sort()
+	for y in ks:
+		var t10 := 0.0
+		var t20 := 0.0
+		for e in drafts[y]:
+			t10 += float(e[0])
+			t20 += float(e[1])
+		var n := float((drafts[y] as Array).size())
+		print("SUMMARY draft %d | n %d | established clubs hold %.1f of the top 10, %.1f of the top 20" % [int(y), int(n), t10 / n, t20 / n])
 
 
 func _summary_of(club: String) -> void:

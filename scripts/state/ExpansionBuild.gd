@@ -21,7 +21,8 @@ extends RefCounted
 ##   "status": "asked" | "kept" | "joining" | "joined" | "stayed", "carded"}],
 ##   "lost": [clubs that have lost a player to it], "signings": [player ids],
 ##   "relief": {year: sign-on money off the payroll}, "traded": bool}
-##   A Forge club also keeps "fa_signings" and "fa_relief": its free-agent pool.
+##   A Forge club's saves from before 2026-12-05 may hold "fa_signings" and
+##   "fa_relief" (its free-agent pool, since replaced by its higher cap): unread.
 ## The package is the modern one (expansion_concessions in era_rules.csv, from
 ## Gold Coast's 2011 entry). A club entering before it (Adelaide 1991,
 ## Fremantle 1995, Port Adelaide 1997) approaches nobody, gets no extra or
@@ -69,13 +70,14 @@ static func first_season(gs) -> Array:
 
 
 ## Clubs holding the extra picks in the draft after `year`'s season, past
-## their first draft: the two drafts after it.
+## their first draft: the two drafts after it (a Forge club's four,
+## Expansion.later_drafts).
 static func later_draft_clubs(gs, year: int) -> Array:
 	var out := []
 	for code in gs.expansion:
 		# A club whose first picks waited a year has its two later drafts after.
 		var first := GameDB.enter_year(str(code)) + (1 if _picks_waited(gs, str(code)) else 0)
-		if (year == first or year == first + 1) and has_package(gs, str(code)):
+		if year >= first and year < first + Expansion.later_drafts(str(code)) and has_package(gs, str(code)):
 			out.append(str(code))
 	return out
 
@@ -514,7 +516,8 @@ static func draft_picks(gs, n_clubs: int, pool_size: int) -> Array:
 	for code in building(gs):
 		ensure_foundation(gs, code)
 		var picks: Array = by_club[code]
-		for pick in Expansion.MUST_TRADE_PICKS:
+		# A Forge club keeps every extra pick (Expansion.FORGE_FIRST_PICK).
+		for pick in ([] if Expansion.forged(code) else Expansion.MUST_TRADE_PICKS):
 			forced_trade(gs, code, picks, int(pick))
 		_make_room(gs, code, picks)
 		comps.append_array(picks)
@@ -527,12 +530,13 @@ static func draft_picks(gs, n_clubs: int, pool_size: int) -> Array:
 	for code in later_draft_clubs(gs, int(gs.season_year)):
 		var picks: Array = by_club[code]
 		# The pick it must trade is its first extra pick, wherever a new club's
-		# first draft moved it (Expansion.share_draft).
-		var must := Expansion.LATER_MUST_TRADE_PICK
-		for e in picks:
-			if int(e.get("given", -1)) == must:
-				must = int(e["pick"])
-		forced_trade(gs, code, picks, must, Expansion.LATER_MUST_TRADE_PICK)
+		# first draft moved it (Expansion.share_draft). A Forge club trades none.
+		if not Expansion.forged(code):
+			var must := Expansion.LATER_MUST_TRADE_PICK
+			for e in picks:
+				if int(e.get("given", -1)) == must:
+					must = int(e["pick"])
+			forced_trade(gs, code, picks, must, Expansion.LATER_MUST_TRADE_PICK)
 		if code != str(gs.my_club):
 			_make_room(gs, code, picks)
 		comps.append_array(picks)
@@ -776,46 +780,40 @@ static func entry_line(gs, code: String) -> String:
 
 ## The season has its lists and contracts: set this year's sign-on money for
 ## each club still inside its first two seasons, or the two after them, when
-## it steps down (Expansion.SIGN_ON_TAPER).
+## it steps down (Expansion.SIGN_ON_TAPER). A Forge club has none: its higher
+## cap takes its place (Expansion.forge_cap_extra).
 static func set_relief(gs, year: int) -> void:
 	for code in gs.expansion:
-		if not has_package(gs, str(code)):
+		if not has_package(gs, str(code)) or Expansion.forged(str(code)):
 			continue
 		var first := GameDB.enter_year(str(code))
 		if year < first or year > first + 1 + Expansion.SIGN_ON_TAPER.size():
 			continue
 		(gs.expansion[code]["relief"] as Dictionary)[str(year)] = _relief_in(gs, str(code), year)
-		if _forged(str(code)):
-			if not gs.expansion[code].has("fa_relief"):
-				gs.expansion[code]["fa_relief"] = {}
-			(gs.expansion[code]["fa_relief"] as Dictionary)[str(year)] = _relief_in(gs, str(code), year, true)
 
 
 ## `code`'s sign-on money in `year`: from the pool in its first two seasons,
-## a share of the second season's in the two after, nothing otherwise. `fa`
-## is a Forge club's free-agent pool: the same rules, its own money.
-static func _relief_in(gs, code: String, year: int, fa := false) -> int:
+## a share of the second season's in the two after, nothing otherwise.
+static func _relief_in(gs, code: String, year: int) -> int:
 	var st: Dictionary = gs.expansion[code]
-	var key := "fa_relief" if fa else "relief"
-	var paid: Dictionary = st.get(key, {})
+	var paid: Dictionary = st.get("relief", {})
 	var first := GameDB.enter_year(code)
 	if year < first:
 		return 0
 	if year > first + 1:
 		return Expansion.tapered_relief(int(paid.get(str(first + 1), 0)),
-				year - first + 1, _signing_salaries(gs, code, fa))
+				year - first + 1, _signing_salaries(gs, code))
 	var used := 0
 	for y in paid:
 		if int(y) < year:
 			used += int(paid[y])
-	return Expansion.sign_on_relief(_signing_salaries(gs, code, fa), year, used)
+	return Expansion.sign_on_relief(_signing_salaries(gs, code), year, used)
 
 
-## Salaries of the rivals' players `code` signed, or with `fa` the free agents
-## a Forge club signed.
-static func _signing_salaries(gs, code: String, fa := false) -> int:
+## Salaries of the rivals' players `code` signed.
+static func _signing_salaries(gs, code: String) -> int:
 	var st: Dictionary = gs.expansion.get(code, {})
-	var ids: Array = st.get("fa_signings" if fa else "signings", [])
+	var ids: Array = st.get("signings", [])
 	var total := 0
 	for p in list_of(gs, code):
 		if ids.has(str(p["id"])):
@@ -823,34 +821,12 @@ static func _signing_salaries(gs, code: String, fa := false) -> int:
 	return total
 
 
-## True for a created club (Club Forge).
-static func _forged(code: String) -> bool:
-	return bool((GameDB.clubs.get(code, {}) as Dictionary).get("custom", false))
-
-
-## A free agent a Club Forge club signs is paid from its own free-agent pool
-## (director, 2026-11-15: "a stimulus package of increased salary to sign more
-## free agents"; "Separate pool": on top of the sign-on money its rivals'
-## signings use). Only a Forge club: Tasmania and Canberra are unchanged.
-static func note_free_agent(gs, code: String, p: Dictionary) -> void:
-	if not has_package(gs, code) or not _forged(code):
-		return
-	var st: Dictionary = gs.expansion[code]
-	if int(gs.season_year) + 1 > GameDB.enter_year(code) + 1 + Expansion.SIGN_ON_TAPER.size():
-		return
-	if not st.has("fa_signings"):
-		st["fa_signings"] = []
-	if not (st["fa_signings"] as Array).has(str(p["id"])):
-		(st["fa_signings"] as Array).append(str(p["id"]))
-
-
 ## A Club Forge club on a real-lists start (TODO row 172; director, 2026-11-15:
 ## "option 2 with a stimulus package of increased salary to sign more free
-## agents"). It plays the first season with every other club, so there is no
-## approach year: its list is its state-league signings, and it sits at the
-## opening National Draft as a guest holding the new club's extra picks (none
-## traded: it has no season of rivals' lists to trade into). The sign-on money
-## then covers the free agents it signs. Returns those picks for
+## agents"; its own package, 2026-12-05, Expansion.FORGE_FIRST_PICK). It plays
+## the first season with every other club, so there is no approach year: its
+## list is its state-league signings, and it sits at the opening National
+## Draft as a guest holding its extra pick. Returns those picks for
 ## Draft.add_compensation. `n_clubs` clubs pick in the ordinary order.
 static func forged_entry(gs, code: String, n_clubs: int, pool_size: int) -> Array:
 	var st := state(gs, code)
@@ -870,25 +846,27 @@ static func forged_entry(gs, code: String, n_clubs: int, pool_size: int) -> Arra
 	return picks
 
 
-## Sign-on money off `code`'s payroll: this season's, or, once the season is
-## over and clubs are deciding next year's lists, next season's.
+## What a new club's cap has above the league's: sign-on money off its
+## payroll, or a Forge club's higher cap (Expansion.forge_cap_extra). This
+## season's, or, once the season is over and clubs are deciding next year's
+## lists (the league's cap is already next season's), next season's.
 static func relief(gs, code: String) -> int:
 	if not has_package(gs, code) or gs.season == null:
 		return 0
-	var st: Dictionary = gs.expansion[code]
-	var year := int(gs.season_year)
+	var year := int(gs.season_year) + (1 if gs.offseason_open() else 0)
+	if Expansion.forged(code):
+		return Expansion.forge_cap_extra(code, year, int(gs.salary_cap))
 	if not gs.offseason_open():
 		# A save from before the money stepped down has no figure for its
 		# third or fourth season: worked out here, the same way.
-		return _season_relief(gs, code, year, false) + (_season_relief(gs, code, year, true) if _forged(code) else 0)
-	var next := _relief_in(gs, code, year + 1)
-	return next + (_relief_in(gs, code, year + 1, true) if _forged(code) else 0)
+		return _season_relief(gs, code, year)
+	return _relief_in(gs, code, year)
 
 
-## Club `code`'s sign-on money relief for `year` (free agency's when `fa`): the
-## saved figure, or for a save without one, worked out (none in its first two seasons).
-static func _season_relief(gs, code: String, year: int, fa: bool) -> int:
-	var paid: Dictionary = gs.expansion[code].get("fa_relief" if fa else "relief", {})
+## Club `code`'s sign-on money relief for `year`: the saved figure, or for a
+## save without one, worked out (none in its first two seasons).
+static func _season_relief(gs, code: String, year: int) -> int:
+	var paid: Dictionary = gs.expansion[code].get("relief", {})
 	if not paid.has(str(year)):
-		return _relief_in(gs, code, year, fa) if year > GameDB.enter_year(code) + 1 else 0
+		return _relief_in(gs, code, year) if year > GameDB.enter_year(code) + 1 else 0
 	return int(paid.get(str(year), 0))

@@ -4921,29 +4921,20 @@ func _test_forge_on_every_start() -> void:
 				missing.append("%s real: club not in as a new club" % id)
 	_check(ids.size() >= 2 and missing.is_empty(),
 			"Every start hosts your Forge prospect and club (%d starts; missing: %s)" % [ids.size(), str(missing)])
-	# Its free agents are paid from their own pool, on top of the sign-on
-	# money its rivals' players use (director, 2026-11-15: "Separate pool").
+	# Its own package (director, 2026-12-05, row 228): one extra pick in its
+	# first draft, pick 3, and none to trade; no sign-on money.
 	var fst: Dictionary = _state.expansion.get("PMB", {})
 	if fst.is_empty() or _state.season != null:
 		_check(false, "The last real-lists start left the Forge club building, before its first season")
 	else:
-		var first: int = _db.enter_year("PMB")
-		var held: Array = fst["list"]
-		# The money is indexed to the year: an early Legacy year's cap is small.
-		var most: int = load("res://scripts/sim/Contracts.gd").indexed_money_2027(
-				load("res://scripts/sim/Expansion.gd").SIGN_ON_SEASON_MAX, first)
-		var fa_pay: int = most / 3
-		fst["list"] = [{"id": "T_RIVAL", "salary": most * 3}, {"id": "T_FA", "salary": fa_pay}]
-		fst["signings"] = ["T_RIVAL"]
-		fst["fa_signings"] = ["T_FA"]
-		var xb = load("res://scripts/state/ExpansionBuild.gd")
-		var rivals: int = xb._relief_in(_state, "PMB", first)
-		var fas: int = xb._relief_in(_state, "PMB", first, true)
-		fst["list"] = held
-		fst["signings"] = []
-		fst["fa_signings"] = []
-		_check(rivals == most and fas == fa_pay and fa_pay > 0,
-				"A Forge club's free agents have their own pool on top of its sign-on money (rivals %d, free agents %d)" % [rivals, fas])
+		# A Legacy start has no opening draft: the pick waits a season (first_picks_in).
+		var comps: Array = (_state.draft.comp_picks as Array) if _state.draft != null else []
+		var extra: Array = comps.filter(func(c): return str(c.get("club", "")) == "PMB" and bool(c.get("concession", false)))
+		var waits := int(fst.get("first_picks_in", 0)) > 0
+		var seen: Array = extra.map(func(c): return [int(c["round"]), int(c["pick"])])
+		_check((seen == [[1, 3]] or (waits and seen.is_empty()))
+				and (fst.get("traded_picks", []) as Array).is_empty(),
+				"A Forge club's first draft holds one extra pick, pick 3, kept (%s, waits %s)" % [str(seen), waits])
 	_state.set_forge_club({})
 	_state.set_forge_player({})
 	_state.delete_saved_career()
@@ -4999,8 +4990,9 @@ func _test_new_career_forged_row_every_start() -> void:
 	await Tap.tap(NewCareer.option(self, "StartMode", "real"))
 	await _settle()
 	_check(row.is_visible_in_tree() and note.text.begins_with("It joins as a new club")
-			and note.text.contains("outside the salary cap") and bool(current_scene.get("_pick_club")),
-			"Real 2027 lists keep the Your club row: a new club on the new-club package (%s)" % note.text)
+			and note.text.contains("pick 3 in the National Draft") and note.text.contains("salary cap 15% higher")
+			and bool(current_scene.get("_pick_club")),
+			"Real 2027 lists keep the Your club row: a new club on its own package (%s)" % note.text)
 	await Tap.tap(NewCareer.option(self, "Challenge", "rebuild"))
 	await _settle()
 	_check(row.is_visible_in_tree() and note.text.ends_with("You coach against it."),
