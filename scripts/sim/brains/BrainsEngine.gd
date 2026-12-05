@@ -36,9 +36,10 @@ const GOAL_X := 85.0
 ## Goal posts 6.4 m apart; the behind posts 6.4 m outside them.
 const GOAL_HALF := 3.2
 const POST_HALF := 9.6
-## Speeding up and slowing down, m/s^2.
+## Speeding up and slowing down, m/s^2. BRAKE copies the real stop clips (director 2026-12-05,
+## "Real distance"): from 5 m/s a man starts slowing about 2.5 m out and stops on his spot.
 const ACCEL := 5.0
-const BRAKE := 8.0
+const BRAKE := 5.0
 ## Two players stand no closer than this (m).
 const BODY := 0.9
 ## A man this close to where a kick comes down contests it (m).
