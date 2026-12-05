@@ -284,26 +284,6 @@
 		]
 	},
 	{
-		"id": "stk_fitzroy_street",
-		"club": "STK",
-		"controversy": true,
-		"category": "leadership",
-		"subject": {"kind": "club"},
-		"title": ["Nights on Fitzroy Street"],
-		"text": ["Photos have surfaced of a group of Saints players out late on Fitzroy Street in a game week. Nothing illegal, but the papers love it, and the club's name is in every headline."],
-		"choices": [
-			{"key": "fine", "label": "Fine them and drop the worst offender",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club made its standards clear"}, {"op": "morale", "d": -3, "who": "side"}, {"op": "board", "d": 2}],
-			 "result": "One fewer good player this weekend. The group is split."},
-			{"key": "inside", "label": "Deal with it in-house",
-			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The group closed ranks"}, {"op": "board", "d": -3, "was": "press"}, {"op": "odds", "chance": 30, "hit": [{"op": "board", "d": -2}], "hit_result": "The papers keep digging, and the board loses patience."}],
-			 "result": "The group closes ranks. The press says the club's soft."},
-			{"key": "ban", "label": "Ban the strip in game weeks for everyone",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "One rule for the whole list"}, {"op": "morale", "d": -2, "who": "all"}, {"op": "board", "d": 1, "was": "press"}],
-			 "result": "One rule for all. The players who did nothing feel punished."}
-		]
-	},
-	{
 		"id": "stk_culture_review",
 		"club": "STK",
 		"controversy": true,

@@ -36,23 +36,6 @@
 		]
 	},
 	{
-		"id": "gcs_grown_on_the_coast",
-		"club": "GCS",
-		"controversy": false,
-		"category": "selection",
-		"subject": {"kind": "player", "pick": "highest:potential", "where": {"age_max": 20}},
-		"title": ["Grown on the Coast"],
-		"text": ["{name} is pushing hard for a senior game. The local paper wants a home-grown story, and he'd be it."],
-		"choices": [
-			{"key": "pick", "label": "Pick him and back him",
-			 "effects": [{"op": "morale", "d": 8, "who": "subject"}, {"op": "board", "d": 2, "was": "members"}, {"op": "slow_start", "chance": 20, "who": "subject"}],
-			 "result": "{first} gets the call. The local fans love it, and he knows how much is riding on it."},
-			{"key": "twos", "label": "Give him another month in the twos",
-			 "effects": [{"op": "xp", "d": 8, "who": "subject"}, {"op": "morale", "d": -3, "who": "subject"}],
-			 "result": "{first} stays in the reserves to keep building. He wanted the call."}
-		]
-	},
-	{
 		"id": "gcs_top_end_trip",
 		"club": "GCS",
 		"controversy": false,
@@ -194,23 +177,6 @@
 			{"key": "back", "label": "Back the players publicly",
 			 "effects": [{"op": "morale", "d": 5, "who": "side"}, {"op": "loss_sting", "chance": 15, "d": -4, "who": "side"}],
 			 "result": "The players love it. Lose this week and the radio will say it again."}
-		]
-	},
-	{
-		"id": "gcs_night_out",
-		"club": "GCS",
-		"controversy": true,
-		"category": "media",
-		"subject": {"kind": "club"},
-		"title": ["Night out gone wrong"],
-		"text": ["A group of Suns players were out in Surfers Paradise past curfew, and the vision is on the news. The club has to answer for it."],
-		"choices": [
-			{"key": "fine", "label": "Fine them and say so",
-			 "effects": [{"op": "board", "d": 4}, {"op": "culture", "strand": "standards", "d": 1, "why": "The club fined the group and said so"}, {"op": "morale", "d": -5, "who": "side"}],
-			 "result": "The fines are public. The rooms are quiet this week."},
-			{"key": "house", "label": "Handle it in-house",
-			 "effects": [{"op": "morale", "d": 2, "who": "side"}, {"op": "board", "d": -5}],
-			 "result": "The players feel backed. The press run the story for a second week."}
 		]
 	},
 	{

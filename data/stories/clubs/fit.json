@@ -323,23 +323,6 @@
 		]
 	},
 	{
-		"id": "fit_kid_from_inner_north",
-		"club": "FIT",
-		"controversy": false,
-		"category": "selection",
-		"subject": {"kind": "player", "pick": "highest:potential", "where": {"age_max": 19, "selected": false}},
-		"title": ["The locals want to see {name}"],
-		"text": ["{name} has been impressive at training, and the inner-north locals have taken him as one of their own. They want to see him play."],
-		"choices": [
-			{"key": "pick", "label": "Pick him this week",
-			 "effects": [{"op": "board", "d": 4, "was": "members"}, {"op": "morale", "d": 4, "who": "subject"}, {"op": "slow_start", "who": "subject", "chance": 25, "on": "week"}],
-			 "result": "The heartland lights up. {first} is raw."},
-			{"key": "wait", "label": "Make him wait a month",
-			 "effects": [{"op": "xp", "d": 5, "who": "subject"}, {"op": "trust", "d": -2, "why": "He wonders if the club believes in him"}],
-			 "result": "{first} builds up first. He wonders if the club rates him."}
-		]
-	},
-	{
 		"id": "fit_back_in_their_colours",
 		"club": "FIT",
 		"controversy": false,
