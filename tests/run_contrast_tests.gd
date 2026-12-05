@@ -203,7 +203,8 @@ func _test_club_ink_on_every_step() -> void:
 ## Your club's ground (UiKit.shade_ground; director 2026-11-26, "B: strong club
 ## shade"): on every club's ground, the Forge's colours included, the scale
 ## keeps its order and every text token and club ink still reads. The shades he
-## was shown: Fremantle's panels 1f0d3d; Collingwood and Essendon stay black.
+## was shown: Fremantle's panels 1f0d3d; Collingwood and Essendon stay black;
+## Hawthorn's at a third of its brown, panels 221712 (director 2026-12-06).
 func _test_every_club_ground() -> void:
 	var was: String = _state.my_club
 	var who := _clubs()
@@ -224,7 +225,8 @@ func _test_every_club_ground() -> void:
 				if r < worst:
 					worst = r
 					worst_at = "%s %s on %s %s" % [code, token, UK.ELEVATION[i], _hex(steps[i])]
-	var shown := {"FRE": ["PANEL", "1f0d3d"], "COL": ["BG", "111111"], "ESS": ["PANEL", "1a1a1a"]}
+	var shown := {"FRE": ["PANEL", "1f0d3d"], "COL": ["BG", "111111"], "ESS": ["PANEL", "1a1a1a"],
+			"HAW": ["PANEL", "221712"]}
 	for code in shown:
 		_state.my_club = code
 		var got: String = (UK.get(shown[code][0]) as Color).to_html(false)

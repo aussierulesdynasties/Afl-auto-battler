@@ -125,7 +125,9 @@ static func player_ink(club: String) -> Color:
 ## `as_club` true puts each player in exactly his club's name colour, red clubs
 ## included (a list of club moves where every name wears its colours; director
 ## 2026-11-12, row 176: "no colour coding on names").
-static func markup(text: String, index: Dictionary, clubs := true, as_club := false) -> String:
+## `flat` true leaves every name in the line's own colour, still a tap (the match
+## feed: one colour per line, director 2026-12-06, row 161).
+static func markup(text: String, index: Dictionary, clubs := true, as_club := false, flat := false) -> String:
 	var spans := spans_in(text, index)
 	var out := ""
 	var at := 0
@@ -141,7 +143,9 @@ static func markup(text: String, index: Dictionary, clubs := true, as_club := fa
 		# player's name: his club's ink (player_ink), or with `as_club` exactly his
 		# club's name colour.
 		var col := ClubLink.colour(str(s[2])) if id.begins_with(ClubLink.SCHEME) or as_club else player_ink(str(s[2]))
-		var ink := "[color=#%s]%s[/color]" % [col.to_html(false), _escape(shown).replace(" ", NBSP)]
+		var ink := _escape(shown).replace(" ", NBSP)
+		if not flat:
+			ink = "[color=#%s]%s[/color]" % [col.to_html(false), ink]
 		out += NameLink.url(ink, id) if id != "" else ink
 		at = int(s[1])
 	if not named:
@@ -261,9 +265,10 @@ static func _escape(t: String) -> String:
 ## player in `index`, then a RichTextLabel set the same (face, size, colour,
 ## wrap) with each name in its club's ink. Taps and swipes pass through it as
 ## they do a Label. `plain` rides on it as metadata for anything that reads the
-## words.
-static func label(text: String, index: Dictionary, fs := UiKit.BODY, color := UiKit.AUTO_COLOUR, bold := false, as_club := false) -> Control:
-	var bb := markup(text, index, true, as_club)
+## words. `flat`: names in the line's own colour (markup).
+static func label(text: String, index: Dictionary, fs := UiKit.BODY, color := UiKit.AUTO_COLOUR, bold := false,
+		as_club := false, flat := false) -> Control:
+	var bb := markup(text, index, true, as_club, flat)
 	if bb == "":
 		return UiKit.lbl(text, fs, color, bold)
 	if color == UiKit.AUTO_COLOUR:
