@@ -16,6 +16,8 @@ Outputs (one schema across the leagues):
   afl_links_2026.csv                  AFL-listed men's 2026 state games, keyed by the GameDB id
   leagues.csv                         league shape and scoring, from the season pages
   ladders_2026.csv, finals_2026.csv   the real 2026 ladders and finals (step 5 bracket test)
+  {vfl,sanfl,wafl}_fixture_2026.csv   the real 2026 home-and-away draw: round, date, home, away, and the
+                                      AFL rounds still to come after its AFL week (afl_weeks_left)
 """
 import csv, datetime, io, os, re, statistics, sys
 from collections import Counter, defaultdict
@@ -201,6 +203,36 @@ def game_line(league, line):
     return home, away, tuple(map(int, s[0])), tuple(map(int, s[1]))
 
 
+MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
+          'November', 'December']
+
+
+def game_date(line):
+    """The 2026 date of one {{AFLGame ...}} line: its first field, named or positional."""
+    first = line.strip()[len('{{AFLGame|'):].split('|')[0]
+    m = re.search(r'(\d{1,2}) (%s)' % '|'.join(MONTHS), first)
+    return datetime.date(2026, MONTHS.index(m.group(2)) + 1, int(m.group(1))).isoformat()
+
+
+def afl_weeks_left(games):
+    """Each state game's AFL home-and-away rounds still to come after the AFL round
+    its date falls in (the real 2026 AFL draw, data/legacy/fixtures.csv). The game
+    lays a state round in the AFL week this many rounds before the AFL's last, so
+    a season with fewer AFL rounds keeps the state draw's place against the AFL's
+    end and its finals."""
+    starts = {}
+    with open(os.path.join(REPO, 'data', 'legacy', 'fixtures.csv'), encoding='utf-8', newline='') as f:
+        for r in csv.DictReader(f):
+            if r['year'] == '2026':
+                k = int(r['round'])
+                starts[k] = min(starts.get(k, r['date']), r['date'])
+    order = sorted(starts)
+    for g in games:
+        rnd = max(k for k in order if starts[k] <= g['date']) if g['date'] >= starts[order[0]] else order[0]
+        g['afl_weeks_left'] = order[-1] - rnd
+    return games
+
+
 def detailed_blocks(text):
     out = []
     for blk in re.findall(r'\{\{AFLGameDetailed(.*?)\n\}\}', text, flags=re.S):
@@ -220,7 +252,7 @@ def home_away(league):
         for line in rounds[i + 1].splitlines():
             if line.startswith('{{AFLGame|'):
                 h, a, hs, as_ = game_line(league, line)
-                games.append(dict(round=rnd, home=h, away=a, hs=hs, as_=as_))
+                games.append(dict(round=rnd, date=game_date(line), home=h, away=a, hs=hs, as_=as_))
     return games, (len(rounds) - 1) // 2
 
 
@@ -634,6 +666,9 @@ def main():
         rs = sorted((p for p in players if p['league'] == lg),
                     key=lambda p: (order[p['club']], ['senior', 'extra', 'junior'].index(p['list']), p['last'], p['first']))
         files['%s_players_2026.csv' % lg.lower()] = to_csv(PLAYER_HDR, rs)
+    for lg in ('VFL', 'SANFL', 'WAFL'):
+        files['%s_fixture_2026.csv' % lg.lower()] = to_csv(['round', 'date', 'afl_weeks_left', 'home', 'away'],
+                                                           afl_weeks_left(home_away(lg)[0]))
     links.sort(key=lambda l: (['VFL', 'SANFL', 'WAFL'].index(l['league']), l['state_club'], l['afl_id']))
     files['afl_links_2026.csv'] = to_csv(LINK_HDR, links)
     files['leagues.csv'] = to_csv(LEAGUE_HDR, build_leagues(clubs, fin))

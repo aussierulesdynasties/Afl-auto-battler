@@ -255,6 +255,12 @@ var state_players := []          # state-only men; AFL-listed men are in state_l
 var state_players_by_club := {}  # code -> Array of state_players rows
 ## The AFL-listed men who also played for a state club.
 var state_links := []            # afl_links rows: an AFL id and the state club he also played for
+## Each state league's real draw of the data season, by league id: rows of
+## {round, date, afl_weeks_left, home, away} (StateSeason).
+var state_fixtures := {}         # league id -> Array of fixture rows
+## The quick result model every state match but the coach's own is played on
+## (data/state_leagues/quick_model.csv, measured by tools/state_leagues/quick_fit.py).
+var state_quick := {}            # key -> float
 
 
 ## A player's age at the start of the first playable season (START_DATE),
@@ -1877,6 +1883,8 @@ func _load_state_leagues() -> void:
 	state_players = []
 	state_players_by_club = {}
 	state_links = []
+	state_fixtures = {}
+	state_quick = {}
 	if STATE_LEAGUES_DIR == "":
 		apply_second_tier(START_YEAR)
 		return
@@ -1908,6 +1916,15 @@ func _load_state_leagues() -> void:
 			if state_players_by_club.has(p["club"]):
 				state_players_by_club[p["club"]].append(p)
 	state_links = _read_dicts("%s/afl_links_%d.csv" % [STATE_LEAGUES_DIR, season])
+	_apply_state_attributes("%s/state_attributes_%d.csv" % [STATE_LEAGUES_DIR, season])
+	for id in state_leagues:
+		var rows := []
+		for row in _read_dicts("%s/%s_fixture_%d.csv" % [STATE_LEAGUES_DIR, str(id).to_lower(), season]):
+			rows.append({"round": int(row["round"]), "date": str(row["date"]),
+					"afl_weeks_left": int(row["afl_weeks_left"]), "home": str(row["home"]), "away": str(row["away"])})
+		state_fixtures[id] = rows
+	for row in _read_dicts("%s/quick_model.csv" % STATE_LEAGUES_DIR):
+		state_quick[str(row["key"])] = float(row["value"])
 	_assign_state_aliases(state_players)
 	if not state_leagues.is_empty():
 		print("GameDB: state leagues %s: %d clubs, %d state-only players, %d AFL links"
@@ -1940,6 +1957,33 @@ func _state_player(row: Dictionary) -> Dictionary:
 	for k in STATE_INT_KEYS:
 		p[k] = int(row[k]) if str(row.get(k, "")).is_valid_int() else 0
 	return p
+
+
+## Gives each state man his ratings from `path` (tools/state_leagues/rate.py:
+## his real 2026 stats on the AFL's scale, lowered by the gap measured from the
+## men who played both). A man the file does not rate (off the senior list)
+## has no attr and is never picked for a state side (state_rated).
+func _apply_state_attributes(path: String) -> void:
+	var by_id := {}
+	for row in _read_dicts(path):
+		by_id[str(row["sid"])] = row
+	for p in state_players:
+		var row: Dictionary = by_id.get(str(p["id"]), {})
+		if row.is_empty():
+			continue
+		var a := {}
+		for k in Attributes.KEYS:
+			a[k] = clampi(int(row.get(k, 50)), 1, 99)
+		p["attr"] = a
+		p["apos"] = str(row["apos"])
+		p["speed_src"] = str(row["speed_src"])
+		p["role"] = Rating.line_of(str(p["apos"]))
+		p["role2"] = played_line2(p)
+
+
+## The rated men of state club `code` (state_list, only those with ratings).
+func state_rated(code: String) -> Array:
+	return state_list(code).filter(func(p): return p.has("attr"))
 
 
 ## A state league's club codes, in file order ([] for a league not loaded).
