@@ -64,10 +64,12 @@ func _scroll(c: Node, to: int) -> void:
 	await _frames(6)
 
 
-func _open() -> Control:
+## The sheet in `mode`: "brownlow" (Brownlow night, its count alone) or
+## "season" (the night after the Grand Final: your club's count).
+func _open(mode := "season") -> Control:
 	for n in _host.get_children():
 		n.free()
-	var c: Control = load("res://scripts/ui/SeasonAwards.gd").open(_host)
+	var c: Control = load("res://scripts/ui/SeasonAwards.gd").open(_host, mode)
 	await _frames(8)
 	return c
 
@@ -113,7 +115,7 @@ func _run() -> void:
 
 	# The Brownlow, watched live to Round 7 (its rounds at a glance), paused,
 	# then a round at a time on to the run home, read a game at a time.
-	var c := await _open()
+	var c := await _open("brownlow")
 	await _shot("opening")
 	await _press(c, "CountWatch")
 	Engine.time_scale = 6.0
@@ -137,8 +139,8 @@ func _run() -> void:
 	await _shot("last_round_lower")
 
 	# Skip to the result, then the winner.
-	_gs.season_awards.erase("count_at")
-	c = await _open()
+	_gs.awards_nights.erase("brownlow_at")
+	c = await _open("brownlow")
 	await _press(c, "CountSkipAll")
 	await _secs(1.0)
 	await _shot("skipped")
@@ -149,7 +151,8 @@ func _run() -> void:
 	await _secs(3.0)
 	await _shot("winner")
 
-	# On to your club's count: past the awards between, then part way and the end.
+	# On to your club's count (the night after the Grand Final): part way and the end.
+	c = await _open()
 	var guard2 := 0
 	while _view(c) == null and guard2 < 20:
 		await _press(c, "AwardsNext")
