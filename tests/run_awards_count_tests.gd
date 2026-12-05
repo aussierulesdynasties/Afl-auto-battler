@@ -309,7 +309,7 @@ func _test_live() -> void:
 
 
 ## Skip to the result before the halfway break: the Rising Star is still
-## presented, over the final board, and stays there when the night is picked
+## presented, under the final board on his own heading (row 223), and stays there when the night is picked
 ## up again after a save; one tap on goes to the winner.
 func _test_skip_before_the_break() -> void:
 	var c := await _open(true)
@@ -318,17 +318,21 @@ func _test_skip_before_the_break() -> void:
 	var view: Variant = SeasonReview.awards_count(self, c, true)
 	var star: Dictionary = _state.season_awards["rising_star"][0]
 	var card := _words(SeasonReview.count_part(self, "RisingStar", c, true))
+	var star_at: int = SeasonReview.count_part(self, "RisingStar", c, true).get_index()
+	_check(star_at > SeasonReview.count_part(self, "Board", c, true).get_index()
+			and star_at > SeasonReview.count_part(self, "Round", c, true).get_index(),
+			"Skipped before the break, the Rising Star comes after the final count and its board (row 223)")
 	_check(why == "" and view.done() and card.contains(_name(str(star["id"])))
 			and card.contains("nominated in Round %d" % Fixture.RISING_ROUND)
 			and _text(SeasonReview.count_part(self, "Round", c, true)) == "Final count" and SeasonReview.count_part(self, "BoardHeading", c, true) == null
 			and _text(SeasonReview.awards_next(self, c, true)) == "Reveal winner",
-			"Skipped before the break, the Rising Star is presented over the final board (%s)" % card)
+			"Skipped before the break, the Rising Star is presented with the final board (%s)" % card)
 	_state.save_career()
 	_host.free()
 	_state.load_career()
 	c = await _show()
 	_check(SeasonReview.count_part(self, "RisingStar", c, true) != null and _text(SeasonReview.count_part(self, "Round", c, true)) == "Final count",
-			"Picked up again, the skipped night still shows the Rising Star over the final board")
+			"Picked up again, the skipped night still shows the Rising Star under the final board")
 	why = await _tap(SeasonReview.awards_next(self, c, true))
 	await _settle()
 	var winner: Dictionary = _state.season_awards["brownlow_winner"]

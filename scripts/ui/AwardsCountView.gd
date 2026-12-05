@@ -263,14 +263,16 @@ func render() -> void:
 		_opening_card()
 		return
 	# The last round read stays up under the final count; Skip to the result
-	# shows the final board alone, under its own "Final count", with the Rising
-	# Star over it when the count had not reached him.
-	if skipped and rising_with_result:
-		_break_card()
+	# shows the final board alone, under its own "Final count". When the count
+	# had not reached the Rising Star, he follows the board under his own
+	# heading, so the votes never read as his (row 223).
 	_round_heading()
 	if not skipped:
 		_latest_game()
 	_board_section("" if skipped else ("Final count" if done() else "Leaderboard"))
+	if skipped and rising_with_result:
+		_page.add_child(_gap(UiKit.SECTION))
+		_break_card()
 	if kind == "votes" and not skipped:
 		_earlier_games()
 	var now := {}
