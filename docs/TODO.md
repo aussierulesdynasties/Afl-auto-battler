@@ -65,7 +65,6 @@ The longest chain, which sets the finish: the director's look at 5, then 133, th
 | 233 | Footballing brain N4, every match (same spec). After: 232. The brain plays every match, watched or not; coach calls change jobs and shape. It takes over row 220 (closed 2026-12-06: the spill lives in MatchSim and MatchDirector, which the brain replaces): match_visual's seed-555 spill at 517 s, handed back to the fumbler 0.08 s later, must stay loose until contested (Director Bible 2.117); also seen there, wingers forgotten after interchanges and the after-goal bounce while men still walk back. | Over 1,000 matches spoils, intercept marks and ground-ball gets IN or NEAR; watched and unwatched show no stat apart; a season saves |
 | V3 | Brownlow winner reveal: 24 gold sparkles (visual rulings 2026-11-04, docs/TODO_RULINGS.md). | plays once on the winner reveal only, 24 sparkles, a capture frame |
 | V6 | Match chrome: scorebug 56 to 72 px, bottom decision sheet about a third of the height, one-button transport, goal and siren poster card. | captures at 390x844, the oval gets the freed height, every decision reachable with a real tap |
-| V7 | Navigation icon set (AI-assisted candidates) | one icon per hub destination, director approves or rejects |
 | V8 | Refresh captures of every screen on current main (the newest are 2026-10-07 to 10-11). After: T3.R9 and 133. | one capture per screen at 390x844, dated, in the audit folder |
 
 ## R. Player relationship overhaul (owner 2026-11-26, Crusader Kings inspired)
