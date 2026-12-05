@@ -349,3 +349,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 224: Merged #2520: Draft gate: delisting counts academy kids (row 221); the director's 35 potentials.
 - 200: Merged #2521: Ratings: every skill reads 3 seasons, and the rule only raises a rating (McCluggage 64 to 73).
 - 198: Merged #2535: Mobility moves, ruck contest clips and body physics in the match.
+- 224: Merged #2536: To-do: row 224 records his hand-set answer; step 0 names rows 222-228.
