@@ -143,9 +143,9 @@ static func play_match(gs, h: String, a: String, edge: float, match_seed: int) -
 	var his := club(gs)
 	var hs := Squad.new(GameDB.club_name(h), (StateLeagues.side_pool(gs, h) as Array).duplicate(true),
 			edge > 0.0, h, gs.state_job.get("selection", {}) if h == his else {})
-	var as_ := Squad.new(GameDB.club_name(a), (StateLeagues.side_pool(gs, a) as Array).duplicate(true),
+	var away := Squad.new(GameDB.club_name(a), (StateLeagues.side_pool(gs, a) as Array).duplicate(true),
 			edge < 0.0, a, gs.state_job.get("selection", {}) if a == his else {})
-	var sim := MatchSim.new(hs, as_, match_seed)
+	var sim := MatchSim.new(hs, away, match_seed)
 	sim.set_day("perfect")
 	sim.season_year = int(gs.season_year)
 	sim.finals_mode = finals
