@@ -11,6 +11,7 @@ const PreSeasonScreen := preload("res://tests/screens/preseason.gd")
 const DraftBoard := preload("res://tests/screens/draft_board.gd")
 const BalanceGate := preload("res://tests/balance_gate.gd")
 const Press := preload("res://tests/preseason_press.gd")
+const Career2020 := preload("res://tests/legacy_2020_career.gd")
 
 var failures: Array[String] = []
 var checks := 0
@@ -23,6 +24,7 @@ func run() -> void:
 	GameState.replay_seed = SUITE_SEED
 	_t("_test_rules")
 	_t("_test_flow")
+	_t("_test_trial_every_preseason")
 	_t("_test_no_extra_running")
 	_t("_test_flag_run")
 	_t("_test_rivals")
@@ -406,6 +408,55 @@ func _test_own_dice() -> void:
 	GameState.preseason_sim_to_round1()
 	var on := _dice()
 	_check(on == off, "A pre-season moves no match, draft or story dice (season seed, fixture, card, class)")
+
+
+## The time trial after week 3 in every pre-season, not only a career's first
+## (row 222; director 2026-12-04 playtest: a Forge club's second pre-season,
+## played week by week, had none). A Forge club on today's real lists, the way
+## he played, and a real club; each pre-season played week by week, the year
+## rolled on through the National Draft as the season review does.
+func _test_trial_every_preseason() -> void:
+	PreSeason.reload()
+	var forge := {"name": "Cronulla", "short": "Sharks", "code": "SHK", "location": "port-melbourne",
+			"primary": "#1B3A8C", "secondary": "#C8102E", "accent": "#FFFFFF", "design": "hoops", "kit": "p/s/a"}
+	for code in ["SHK", CLUB]:
+		GameState.reset()
+		GameState.career_seed = SUITE_SEED
+		GameState.replay_seed = SUITE_SEED
+		if code == "SHK":
+			GameState.create_club(forge)
+			GameState.real_after_draft = not GameDB.national_draft.is_empty()
+			GameState.begin_real_lists()
+			GameState.choose_real_club(code)
+			Career2020.finish_draft()
+			GameState.finish_intake_draft()
+		else:
+			GameState.start_season(code, GameDB.club_list(code))
+			GameState.open_preseason()
+		for n in range(2):
+			var year := GameState.season_year
+			_check(GameState.my_club == code and GameState.preseason_active(),
+					"%s: the %d pre-season is running" % [code, year])
+			var trials := []
+			var guard := 0
+			while GameState.preseason_active() and guard < 30:
+				guard += 1
+				Press.answer()
+				if GameState.preseason_stop() == "trial":
+					trials.append([GameState.preseason_week(), (GameState.preseason_trial().get("best", []) as Array).size()])
+				GameState.preseason_advance()
+			_check(trials.size() == 1 and int(trials[0][0]) == 3 and int(trials[0][1]) > 0,
+					"%s: the time trial shows after week 3 of the %d pre-season, played week by week (%s)" % [code, year, str(trials)])
+			if n == 1:
+				break
+			# The matches do not touch the next pre-season: the season ends
+			# unplayed, and the year rolls on through its National Draft.
+			GameState.season.round_index = GameState.season.fixture.size()
+			GameState.ensure_finals()
+			GameState.season.finals["done"] = true
+			_check(Career2020.roll_on() and GameState.season_year == year + 1,
+					"%s: the career rolls on to %d" % [code, year + 1])
+	GameState.reset()
 
 
 func _test_sim_to_round_one() -> void:
