@@ -9690,6 +9690,14 @@ func _settle_expiring(code: String, testing: Array, testers: Dictionary) -> void
 		if why == "delist" and (held or (list.size() <= Contracts.min_list() and not real_gone)):
 			why = Contracts.ai_release_reason(p, list, _keep_cap(code, list))
 		if why == "":
+			# One who refuses to re-sign with you (resign_refused) leaves, as
+			# he would have had you asked him: he does not hear the market
+			# with your offer on the table.
+			if code == my_club and resign_refused(p):
+				refuse_resign(p, Contracts.refused_goes())
+				_release(code, p, true, false)
+				HonourBoard.leave(self, p, "free_agent")
+				continue
 			# Rivals bargain by the same rules: the least he takes for that term
 			# (a club pushing to win now keeps him a little cheaper, as yours does).
 			# Testers leave together later, so count them: the club must still
@@ -9697,13 +9705,6 @@ func _settle_expiring(code: String, testing: Array, testers: Dictionary) -> void
 			if why == "" and not held and list.size() - int(testers.get(code, 0)) > Contracts.AI_FILL and tests_market(p, list):
 				testing.append(p)
 				testers[code] = int(testers.get(code, 0)) + 1
-				continue
-			# One who refuses to re-sign with you (resign_refused) leaves, as
-			# he would have had you asked him.
-			if code == my_club and resign_refused(p):
-				refuse_resign(p, Contracts.refused_goes())
-				_release(code, p, true, false)
-				HonourBoard.leave(self, p, "free_agent")
 				continue
 			var years := Contracts.ai_term(p, list)
 			var least := Contracts.lowest(p, years) - culture_resign_discount(code, p, years)
@@ -10934,7 +10935,6 @@ func offer_free_agent(player_id: String, salary: int, years: int) -> Dictionary:
 		return {"ok": false, "answer": "", "reason": "Not enough cap room for %s a season." % Contracts.money(salary)}
 	if salary > cap_room() - held_room(Contracts.next_size(my_list) + 1):
 		return {"ok": false, "answer": "", "code": "held_room", "reason": HELD_ROOM_LINE}
-	note_coach_move("fa_bid", str(p["id"]))
 	var reply := Contracts.respond(p, salary, years, int(talks.get("failed", 0)))
 	if str(reply["answer"]) != "accept":
 		var out := {"ok": false, "answer": str(reply["answer"]), "salary": int(reply["salary"])}
@@ -10949,10 +10949,13 @@ func offer_free_agent(player_id: String, salary: int, years: int) -> Dictionary:
 			talks["walked"] = true
 			p["talks"] = talks
 			out["reason"] = "Talks have broken down: %s will look elsewhere." % name
+		note_coach_move("fa_bid", str(p["id"]))
 		mark_dirty()
 		return out
-	# A real offer: on the table, beside any rival's.
+	# A real offer: on the table, beside any rival's. Noted after the
+	# snapshot, so undoing it leaves the list untouched again.
 	var snap := RecruitUndo.snapshot(self, player_id)
+	note_coach_move("fa_bid", str(p["id"]))
 	_bars = {}
 	_fa_phase = {}
 	var mine := _offer_of(p, my_club)
@@ -13489,8 +13492,10 @@ func coach_left_list_alone() -> bool:
 	for p in my_list:
 		if bool(p.get("resigned", false)) or not (p.get("talks", {}) as Dictionary).is_empty():
 			return false
-		# Asked a retiring man to go around again (talk_round).
-		if int((p.get("retire_talk", {}) as Dictionary).get("year", 0)) == season_year + 1:
+		# Asked a retiring man to go around again (talk_round), or asked him to
+		# go (CareerEnd). A legacy story's retirement is not yours.
+		var rt: Dictionary = p.get("retire_talk", {})
+		if int(rt.get("year", 0)) == season_year + 1 and not bool(rt.get("story", false)):
 			return false
 	for row in offseason_log:
 		# A story's move (a legacy man leaving, a trade he insisted on) is not yours.

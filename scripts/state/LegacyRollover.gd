@@ -930,7 +930,7 @@ static func canon_week(gs) -> void:
 		var from := str(at["club"])
 		if str(m["kind"]) == "retire":
 			p["retiring"] = int(m["year"])
-			p["retire_talk"] = {"year": int(m["year"]), "stays": false, "reason": "He wants to go home."}
+			p["retire_talk"] = {"year": int(m["year"]), "stays": false, "reason": "He wants to go home.", "story": true}
 		elif not _canon_start(gs, m, e, p, from):
 			continue
 		if from == str(gs.my_club) and not gs.is_sacked():

@@ -149,6 +149,12 @@ func _test_left_alone_settles_like_a_rival() -> void:
 	him["retire_talk"] = {"year": GameState.season_year + 1, "stays": true}
 	_check(not GameState.coach_left_list_alone(), "Asking a retiring man to go around again counts as working the list")
 	him.erase("retire_talk")
+	him["retire_talk"] = {"year": GameState.season_year + 1, "stays": false, "story": true}
+	_check(GameState.coach_left_list_alone(), "A legacy story's retirement is not your move")
+	GameState.offseason_log.append({"kind": "signed", "club": GameState.my_club, "id": "new_club_signing", "story": true})
+	_check(GameState.coach_left_list_alone(), "A move made for your club that you never answered is not your move")
+	GameState.offseason_log.pop_back()
+	him.erase("retire_talk")
 	_check(not GameState.free_agents.is_empty(), "(setup) the market has free agents (%d)" % GameState.free_agents.size())
 	GameState.offer_free_agent(str(GameState.free_agents[0]["id"]), 1, 1)
 	_check(not GameState.coach_left_list_alone(), "A free-agent offer of yours counts as working the list, even if he signs elsewhere")
