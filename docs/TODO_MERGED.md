@@ -348,3 +348,7 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2518: 3D 1.0 release plan: the sprint merged.
 - 224: Merged #2520: Draft gate: delisting counts academy kids (row 221); the director's 35 potentials.
 - 200: Merged #2521: Ratings: every skill reads 3 seasons, and the rule only raises a rating (McCluggage 64 to 73).
+- 198: Merged #2535: Mobility moves, ruck contest clips and body physics in the match.
+- 224: Merged #2536: To-do: row 224 records his hand-set answer; step 0 names rows 222-228.
+- 228: Merged #2539: To-do: row 228 records his Forge draft package choices.
+- 202: Merged #2540: 3D 1.0 plan: Mobility moves, ruck contest clips and body collisions in matches.
