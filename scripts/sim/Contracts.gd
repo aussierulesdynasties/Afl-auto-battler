@@ -281,27 +281,18 @@ static func draftee_salary(pick: int, year := 2027) -> int:
 	return indexed_money_2027(base, year)
 
 
-## A draftee still on the deal he was drafted on, in `year`'s off-season
-## (director, 2026-12-05, rows 225-226): drafted no more than ROOKIE_YEARS
-## seasons ago, not re-signed, with a season of the deal still to run. The deal
-## goes with him if he is traded.
-static func first_contract(p: Dictionary, year: int) -> bool:
-	if not p.has("drafted_year") or bool(p.get("resigned", false)):
-		return false
-	return year - int(p["drafted_year"]) <= ROOKIE_YEARS and int(p.get("contract_years", 1)) > 1
-
-
 ## The least a club values its own draftee at while he is on his first
-## contract: what his draft spot is worth in this year's draft, by the club's
-## read of the class (`prospects`: {year: ranked class}) and its phase
-## (director, 2026-12-05, row 226: rivals gave last year's high draftees away
-## for future third-round picks). 0 for anyone else and for a draftee with no
-## National Draft pick. Once this year's draft is done, the next class stands in.
+## contract (TradeRequests.first_contract): what his draft spot is worth in
+## this year's draft, by the club's read of the class (`prospects`: {year:
+## ranked class}) and its phase (director, 2026-12-05, row 226: rivals gave last
+## year's high draftees away for future third-round picks). 0 for anyone else
+## and for a draftee with no National Draft pick. Once this year's draft is
+## done, the next class stands in.
 static func draft_spot_floor(p: Dictionary, year: int, prospects: Dictionary, phase: String) -> float:
 	var spot := int(p.get("draft_pick", 0))
 	if spot < 1:
 		spot = int(p.get("drafted_pick", 0))
-	if spot < 1 or year <= 0 or not first_contract(p, year):
+	if spot < 1 or year <= 0 or not TradeRequests.first_contract(p, year):
 		return 0.0
 	var cls: Array = prospects.get(str(year), [])
 	if cls.is_empty():

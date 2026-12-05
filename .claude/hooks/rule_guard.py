@@ -64,10 +64,21 @@ TAG = "(.claude/hooks/rule_guard.py)"
 
 NEGATION = re.compile(r"\b(not|never|no|nothing|until|unless|once|if|when|before|whether|can't|cannot|"
                       r"won't|isn't|aren't|wasn't|haven't|hasn't|didn't|doesn't|yet to)\b|n't\b", re.I)
+# "Finished when", "done looks like", "done means": a definition of done, not a claim (director, 2026-12-05).
+DEFINES = r"(?!\s+(?:when|looks like|means|if)\b)"
 DONE = re.compile(r"\b(done|finished|complete|completed|fully (?:fixed|working|built))\b"
-                  r"(?! with (?:step|part|stage|the first|\d))|\b100\s?%", re.I)
+                  r"(?! with (?:step|part|stage|the first|\d))" + DEFINES + r"|\b100\s?%", re.I)
 RESULT = re.compile(r"\b(done|finished|complete|completed|fixed|works|working now|passe[sd]|merged|verified|"
-                    r"confirmed|installed|landed|shipped|is live|went green|all green|resolved)\b|\b100\s?%", re.I)
+                    r"confirmed|installed|landed|shipped|is live|went green|all green|resolved)\b" + DEFINES
+                    + r"|\b100\s?%", re.I)
+# "I said it had passed": a report of what was said earlier, not a claim now.
+REPORTED = re.compile(r"\b(said|says|saying|claimed|claims|wrote|called it)\b", re.I)
+# "The run finished", "tests completed": an event along the way, not the work called complete. The
+# done-but-open check skips these; a result claim about them still needs its evidence.
+# The event's name is the sentence's subject, in its first five words ("The run that builds it finished").
+EVENT = re.compile(r"^\W*(?:[\w'-]+\s+){0,4}?(?:run|runs|check|checks|job|jobs|build|builds|test|tests|suite|"
+                   r"suites|watcher|search|download|upload|import|export|render|capture|step|batch|robot|bot)\b",
+                   re.I)
 LEFTOVER = re.compile(r"\b(still open|left open|open items? (?:left|remain)|remaining (?:items?|work|faults?|issues?)|"
                       r"leftovers?|logged for later|for later|later pass|follow-?ups? (?:left|needed|remain)|"
                       r"not yet|outstanding|pending|parked|deferred|known (?:issues?|faults?)|remain(?:s|ing)?|"
@@ -155,17 +166,21 @@ def sentences(text):
     return [s for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]
 
 
-def claims(text, pattern):
-    """Sentences that state `pattern` as a fact: not negated, not conditional, not a question."""
+def claims(text, pattern, events=False):
+    """Sentences that state `pattern` as a fact: not negated, not conditional, not a question, not a
+    report of what someone said. With events=True, "the run finished" (an event) is not counted."""
     out = []
     for s in sentences(text):
         if s.rstrip().endswith("?"):
             continue
         for m in pattern.finditer(s):
             clause = re.split(r"[,;:()]", s[:m.start()])[-1]
-            if not NEGATION.search(clause[-40:]):
-                out.append(s.strip())
-                break
+            if NEGATION.search(clause[-40:]) or REPORTED.search(clause[-60:]):
+                continue
+            if events and m.group(0).lower() in ("finished", "completed") and EVENT.search(s):
+                continue
+            out.append(s.strip())
+            break
     return out
 
 
@@ -198,6 +213,8 @@ def check_message(text, attachments, calls, pretool=True):
     problems = []
     # Quoted material (blockquotes, code) is someone else's words, not this session's claim.
     text = re.sub(r"```.*?```|`[^`\n]*`", " ", text, flags=re.S)
+    # So are short double-quoted phrases: the word "finished" named in a sentence is not a claim.
+    text = re.sub(r"\"[^\"\n]{1,120}\"|\u201c[^\u201d\n]{1,120}\u201d", " ", text)
     text = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith(">"))
     lower = text.lower()
     not_checked = "not checked" in lower
@@ -206,7 +223,7 @@ def check_message(text, attachments, calls, pretool=True):
     named = set(PATH.findall(no_urls))
     words_only = PATH.sub(" ", no_urls)
 
-    done = claims(text, DONE)
+    done = claims(text, DONE, events=True)
     if done:
         left = [m.group(0) for m in LEFTOVER.finditer(words_only)
                 if not NEGATION.search(words_only[:m.start()][-25:])]

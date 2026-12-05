@@ -23,7 +23,7 @@ check below tests the words of a message against the session's own record.
 
 | Rule | What the hook checks |
 |---|---|
-| Never call anything done or 100% while an item is open | A message that says done / finished / complete / 100% and also says still open, logged for later, pending, outstanding, parked, to-do: refused. A named open-items file (OPEN_ITEMS.md, DEFECTS.md) that still has open entries (`- [ ]`, `OPEN`, a table row marked open): refused. |
+| Never call anything done or 100% while an item is open | A message that says done / finished / complete / 100% and also says still open, logged for later, pending, outstanding, parked, to-do: refused. A named open-items file (OPEN_ITEMS.md, DEFECTS.md) that still has open entries (`- [ ]`, `OPEN`, a table row marked open): refused. Not counted (director, 2026-12-05, "change it"): a definition ("finished when", "done looks like"), a word in quotes, what someone said earlier ("I said it had passed"), and a step along the way finishing ("the run finished"). |
 | No claim of a result without evidence | A message stating a result (done, fixed, works, passed, merged, verified, installed, live) with no link, file:line, project file path, attachment, commit sha or test count: refused. |
 | Verify before stating what a file holds | A file named in a message that this session never opened, searched, ran or wrote: refused, unless the message says "not checked". An attached file that does not exist: refused. |
 | Reading a thread means the whole thread | A message reporting on another thread (a thread link next to done / status / waiting / checked / says) without "read N of N messages" (N equal) and a `read_thread` call on that thread with order oldest_first: refused, unless it says "not checked". |

@@ -12374,8 +12374,8 @@ func _collect_trade_requests() -> void:
 		for q in Ratings.select_22(season.lists[code])["ground"]:
 			side[str(q["id"])] = true
 		for p in season.lists[code]:
-			# A draftee on his first contract never asks out (director, 2026-12-05, row 225).
-			if Contracts.first_contract(p, season_year):
+			# A draftee on his first contract never asks out (row 225).
+			if TradeRequests.first_contract(p, season_year):
 				continue
 			var id := str(p["id"])
 			var starts := []

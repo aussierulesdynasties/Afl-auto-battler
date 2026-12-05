@@ -54,7 +54,8 @@ func run() -> void:
 	_t("_test_untouchable")
 	_t("_test_pick_order_line")
 	_t("_test_trade_requests")
-	_t("_test_first_contract_draftees")
+	_t("_test_first_contract_draftees_stay")
+	_t("_test_rivals_keep_first_contract_draftees")
 	_t("_test_seeded_market_repeats")
 	_t("_test_unproven_potential")
 	_t("_test_opposition_pot")
@@ -2893,7 +2894,7 @@ func _test_trade_requests() -> void:
 			rival = str(code)
 			# A player retiring at the rollover can't be traded at all.
 			for q in Ratings.select_22(GameState.season.lists[code])["bench"]:
-				if not GameState.retiring_now(q) and not Contracts.first_contract(q, GameState.season_year):
+				if not GameState.retiring_now(q) and not TradeRequests.first_contract(q, GameState.season_year):
 					their = q
 					break
 			break
@@ -2917,46 +2918,26 @@ func _test_trade_requests() -> void:
 	GameState.trade_requests = {}
 
 
-## Rows 225-226 (director, 2026-12-05 playtest: rivals gave him last year's high
-## draftees for future third-round picks; his fix, "Both"): a draftee on his
-## first contract never asks for a trade, and no club values him below what his
-## draft spot is worth in this year's draft. Two seeded off-seasons: the opening
-## lists' young draftees, then the game's own draft a year on.
-func _test_first_contract_draftees() -> void:
-	var fresh := {"drafted_year": 2027, "contract_years": 3, "draft_pick": 4}
-	var resigned := fresh.duplicate()
-	resigned["resigned"] = true
-	var expiring := fresh.duplicate()
-	expiring["contract_years"] = 1
-	_check(Contracts.first_contract(fresh, 2027) and Contracts.first_contract(fresh, 2028)
-			and not Contracts.first_contract(fresh, 2030) and not Contracts.first_contract(resigned, 2028)
-			and not Contracts.first_contract(expiring, 2029) and not Contracts.first_contract({"contract_years": 3}, 2027),
-			"A first contract: drafted at most %d seasons ago, not re-signed, a season still to run" % Contracts.ROOKIE_YEARS)
+## Row 226 (director, 2026-12-05 playtest: rivals gave him last year's high
+## draftees for future third-round picks): no club values a draftee on his first
+## contract (TradeRequests.first_contract) below what his draft spot is worth in
+## this year's draft. A seeded career a year after the game's own draft.
+func _test_rivals_keep_first_contract_draftees() -> void:
+	var fresh := {"drafted_year": 2027, "draft_pick": 4}
 	_check(Contracts.draft_spot_floor(fresh, 2028, {}, "building") == 0.0
-			and Contracts.draft_spot_floor({"drafted_year": 2027, "contract_years": 3}, 2028, {"2028": [{"id": "z"}]}, "building") == 0.0,
-			"No class or no National Draft pick: no floor")
+			and Contracts.draft_spot_floor({"drafted_year": 2027}, 2028, {"2028": [{"id": "z"}]}, "building") == 0.0
+			and Contracts.draft_spot_floor(fresh, 2031, {"2031": [{"id": "z"}]}, "building") == 0.0,
+			"No class, no National Draft pick or past his first contract: no floor")
 	GameState.reset()
 	GameState.career_seed = SUITE_SEED
 	GameState.replay_seed = SUITE_SEED
 	GameState.start_season("GEE", GameDB.club_list("GEE"))
 	var me := GameState.my_club
-	var rookies := 0
-	for season_no in range(2):
-		_to_offseason()
-		var year := GameState.season_year
-		var asked := []
-		for code in GameState.season.lists:
-			for q in GameState.season.lists[code]:
-				if Contracts.first_contract(q, year):
-					rookies += 1
-					if GameState.trade_requests.has(str(q["id"])):
-						asked.append(str(q["name"]))
-		_check(asked.is_empty(), "%d off-season: no draftee on his first contract asks for a trade (%s)" % [year, str(asked)])
-		if season_no == 0:
-			_check(GameState.begin_intake_draft(), "The %d draft opens" % year)
-			_run_draft()
-			GameState.finish_intake_draft()
-	_check(rookies >= 20, "Draftees on their first contract were there to ask (%d over two off-seasons)" % rookies)
+	_to_offseason()
+	_check(GameState.begin_intake_draft(), "The %d draft opens" % GameState.season_year)
+	_run_draft()
+	GameState.finish_intake_draft()
+	_to_offseason()
 	# Room on your list for the kid, as you'd make it by delisting, so the
 	# answer is the club's price and not the list limit.
 	var year := GameState.season_year
@@ -3003,6 +2984,67 @@ func _test_first_contract_draftees() -> void:
 						float(v.get("out", 0.0)), spot, floor_v])
 	_check(tried >= 10, "Last year's top-20 draftees to ask about (%d)" % tried)
 	_check(bad.is_empty(), "Every rival refuses two future thirds for last year's top-20 draftee, valuing him at least at his draft spot in this year's draft: %s" % str(bad))
+## Row 225 (director 2026-12-04 playtest): about half a draft class asked to
+## be traded in its first season. Real draftees on their first contracts
+## don't. A seeded three-season run, every player on every list told he can go
+## at each season's end (Factions' faction_out): the rest ask out, no draftee
+## still on the contract he was drafted on does.
+func _test_first_contract_draftees_stay() -> void:
+	var fresh := {"drafted_year": 2026, "career": Career.from_source("")}
+	_check(TradeRequests.first_contract(fresh, 2027) and TradeRequests.first_contract(fresh, 2028),
+			"A 2026 draftee is on his first contract at the end of 2027 and 2028")
+	_check(not TradeRequests.first_contract(fresh, 2029), "By the end of 2029 he is past his %d-season rookie deal" % Contracts.ROOKIE_YEARS)
+	var again := {"drafted_year": 2025, "career": Career.from_source("WBD:2013:2017:89:160;GWS:2025:2025:15:25")}
+	_check(not TradeRequests.first_contract(again, 2026), "A veteran drafted again is not on his first contract")
+	_check(not TradeRequests.first_contract({"career": Career.from_source("")}, 2026), "A player never drafted is not a draftee")
+	GameState.replay_seed = SUITE_SEED
+	_new_season()
+	var seasons := 3
+	var firsts_seen := 0
+	var made_here := 0
+	var others_asked := 0
+	var firsts_asked := []
+	for s in range(seasons):
+		var year: int = GameState.season_year
+		for code in GameState.season.lists:
+			for p in GameState.season.lists[code]:
+				p["faction_out"] = year
+		_to_offseason()
+		_check(GameState.offseason_open() and GameState.season_year == year, "The %d off-season opens" % year)
+		for code in GameState.season.lists:
+			for p in GameState.season.lists[code]:
+				var first: bool = TradeRequests.first_contract(p, year)
+				var asked: bool = GameState.trade_requests.has(str(p["id"]))
+				if first:
+					firsts_seen += 1
+					made_here += 1 if int(p["drafted_year"]) >= 2026 else 0
+					if asked:
+						firsts_asked.append("%s %s d%d" % [GameDB.player_display_name(p), str(code), int(p["drafted_year"])])
+				elif asked:
+					others_asked += 1
+		if s == seasons - 1:
+			break
+		if GameState.begin_intake_draft():
+			var draft: Draft = GameState.draft
+			var guard := 0
+			draft.auto_until_user_turn()
+			while not draft.is_finished() and guard < 4000:
+				guard += 1
+				if draft.is_user_turn() and draft.pass_block_reason() == "":
+					draft.user_pass()
+					continue
+				var cand := draft._best_ai_pick(draft.current_club())
+				if cand.is_empty() or not draft._draft_pick(draft.current_club(), cand):
+					draft._skip_current_pick()
+				draft.auto_until_user_turn()
+			GameState.finish_intake_draft()
+		else:
+			GameState.start_next_season()
+	_check(firsts_seen > 100 and made_here > 50,
+			"First-contract draftees were on the lists to ask (%d player-seasons, %d drafted in this career)" % [firsts_seen, made_here])
+	_check(others_asked > 100, "Everyone else told he could go still asks out (%d)" % others_asked)
+	_check(firsts_asked.is_empty(), "No draftee on his first contract asks to be traded (%s)" % ", ".join(firsts_asked))
+	GameState.trade_requests = {}
 
 
 ## The same career seed makes the same off-season (the #383 W7 caught two
