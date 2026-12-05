@@ -2,7 +2,7 @@
 # tools/epic_assets.sh fetch copies this commit's files into place; publish updates the pin.
 repo https://github.com/gabebartolo-spec/ard-asset-pipeline
 branch epic-assets
-commit 1b8acef437eb1e6fd57bc8c603fff29c37065463
+commit c39fa297520a52197698bb8e87c76ed2a6228139
 cceb9376a80059c2c087629ed606cf67eae4f69e9f96c9cb817fc5816647c654  assets/oval3d/crew_mh.glb
 e5297f8b33a526e3ebd2a4813d2568db2eadb69221ef2601dfb92c28ebe3b228  assets/oval3d/crowd_set.res
 e208b4238b12a3339498474f6e0a5e93b242dd190e1483a73c2fd824a2baf1e5  assets/oval3d/cuts/ADE.res
@@ -35,6 +35,8 @@ d32f2144eea39aaf2a9c67b7c0530d1d19b2af64449ad3d8243eb85487cf1875  assets/oval3d/
 4fb7ca74169df81a25e60f241d64b14aa9dd2afc57f0690550f93ba7579e3e2c  assets/oval3d/moves_clips.glb
 0aceea3c175a39b14c05c4ae5ddb9b479a0f24f90955e17ba61951a864364368  assets/oval3d/moves_clips.moves.json
 16dcb91892716524d8de476997f95e84f8c47f7f728b4c8ee56a82a751c9840c  assets/oval3d/player_mh.glb
+f588f52af31752cf2a56be7b5b05dc84e25ee277b6513b9b77f13c95ea8b7b93  assets/oval3d/ruck_clips.moves.json
+9e406712aa65a2243b0d41d3932617b4b31fe1a634782f57728c9329c0570874  assets/oval3d/ruck_clips.res
 a8775a0596fa353f2a9b0fb8e1349ebe55349b7cdec4dbe8b11d7f4c60021ce4  assets/oval3d/skin/Body_Basecolor.png
 7ddb095f5d6557b8a51e009bf035c566e0ae2bab0f94be6b0b428afb8d7c5319  assets/oval3d/skin/Body_Normal.png
 8a2cc5ce0db19387e50f014b35843b9e40aa668acbf9207d42b4b425f4a68e99  assets/oval3d/skin/Body_SRMF.png
