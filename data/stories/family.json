@@ -28,11 +28,18 @@
 					{
 						"op": "trust",
 						"d": 15,
-						"why": "You told him to be there for the birth"
+						"why": "You told him to be there for the birth",
+						"temper": "backed",
+						"scar": true
 					},
 					{
 						"op": "morale",
 						"d": 6
+					},
+					{
+						"op": "standing",
+						"r": 1,
+						"why": "You sent {first} home for the birth"
 					}
 				],
 				"result": "{first} is there for the birth. He won't forget it."
@@ -45,7 +52,8 @@
 						"op": "trust",
 						"d": -10,
 						"why": "You asked him to play the week his first child was born",
-						"scar": true
+						"scar": true,
+						"temper": "backed"
 					},
 					{
 						"op": "culture",
@@ -87,11 +95,17 @@
 					{
 						"op": "trust",
 						"d": 12,
-						"why": "You put him on a plane when his dad was in hospital"
+						"why": "You put him on a plane when his dad was in hospital",
+						"temper": "backed"
 					},
 					{
 						"op": "morale",
 						"d": 4
+					},
+					{
+						"op": "standing",
+						"r": 1,
+						"why": "You sent {first} to his dad's bedside"
 					}
 				],
 				"result": "{first} heads home to his family. The club looks after the travel."
@@ -104,7 +118,8 @@
 						"op": "trust",
 						"d": -10,
 						"why": "You asked him to play while his dad was in hospital",
-						"scar": true
+						"scar": true,
+						"temper": "backed"
 					},
 					{
 						"op": "morale",
@@ -156,7 +171,8 @@
 					{
 						"op": "trust",
 						"d": 8,
-						"why": "You let him be best man at his brother's wedding"
+						"why": "You let him be best man at his brother's wedding",
+						"temper": "backed"
 					}
 				],
 				"result": "{first} makes the speech."
@@ -168,7 +184,8 @@
 					{
 						"op": "trust",
 						"d": -5,
-						"why": "You kept him from his brother's wedding"
+						"why": "You kept him from his brother's wedding",
+						"temper": "backed"
 					},
 					{
 						"op": "morale",
@@ -282,7 +299,8 @@
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You eased off when the baby wasn't sleeping"
+						"why": "You eased off when the baby wasn't sleeping",
+						"temper": "backed"
 					},
 					{
 						"op": "forgo_xp",

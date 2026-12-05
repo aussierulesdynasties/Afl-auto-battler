@@ -43,7 +43,8 @@
 					{
 						"op": "trust",
 						"d": -3,
-						"why": "You made him wait on a new deal"
+						"why": "You made him wait on a new deal",
+						"temper": "backed"
 					},
 					{
 						"op": "open_price"
@@ -90,7 +91,8 @@
 					{
 						"op": "trust",
 						"d": -3,
-						"why": "You leaned on his manager in the middle of contract talks"
+						"why": "You leaned on his manager in the middle of contract talks",
+						"temper": "discipline"
 					}
 				],
 				"result": "You tell the manager to keep it off the radio. It goes quiet, and {first} hears about the call."
@@ -106,7 +108,8 @@
 					{
 						"op": "trust",
 						"d": 2,
-						"why": "You didn't bite when his manager went on radio"
+						"why": "You didn't bite when his manager went on radio",
+						"temper": "backed"
 					}
 				],
 				"result": "You leave it. {first} sees we didn't bite."
@@ -143,7 +146,13 @@
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You were straight with him about his future"
+						"why": "You were straight with him about his future",
+						"temper": "respect"
+					},
+					{
+						"op": "standing",
+						"r": 1,
+						"why": "You were straight with {first} about his last year"
 					}
 				],
 				"result": "You tell {name} there's no promise of another year."
@@ -155,7 +164,8 @@
 					{
 						"op": "trust",
 						"d": -2,
-						"why": "You put off talking about his future"
+						"why": "You put off talking about his future",
+						"temper": "backed"
 					},
 					{
 						"op": "morale",

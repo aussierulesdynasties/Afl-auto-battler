@@ -643,7 +643,8 @@
 					{
 						"op": "trust",
 						"d": 5,
-						"why": "You kept the Grand Final circus away from him"
+						"why": "You kept the Grand Final circus away from him",
+						"temper": "backed"
 					},
 					{
 						"op": "board",

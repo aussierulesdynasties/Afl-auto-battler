@@ -1236,7 +1236,7 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 				# Each player in the group (the bonding deck's leaders, its Indigenous players).
 				for q in _targets(gs, e, p, facts):
 					applied["trust"] = int(applied.get("trust", 0)) + Opinion.card_move(gs.relations, Opinion.player_key(str(q["id"])),
-							d, StoryEngine.fill(str(e.get("why", "")), facts), int(gs.season_year), when,
+							StoryEngine.group_d(e, q), StoryEngine.fill(str(e.get("why", "")), facts), int(gs.season_year), when,
 							bool(e.get("scar", false)), gs.my_club)
 				return ""
 			var key := Trust.player_key(str(p["id"]))
