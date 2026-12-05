@@ -1908,6 +1908,7 @@ func _load_state_leagues() -> void:
 			if state_players_by_club.has(p["club"]):
 				state_players_by_club[p["club"]].append(p)
 	state_links = _read_dicts("%s/afl_links_%d.csv" % [STATE_LEAGUES_DIR, season])
+	_apply_state_attributes("%s/state_attributes_%d.csv" % [STATE_LEAGUES_DIR, season])
 	_assign_state_aliases(state_players)
 	if not state_leagues.is_empty():
 		print("GameDB: state leagues %s: %d clubs, %d state-only players, %d AFL links"
@@ -1940,6 +1941,33 @@ func _state_player(row: Dictionary) -> Dictionary:
 	for k in STATE_INT_KEYS:
 		p[k] = int(row[k]) if str(row.get(k, "")).is_valid_int() else 0
 	return p
+
+
+## Gives each state man his ratings from `path` (tools/state_leagues/rate.py:
+## his real 2026 stats on the AFL's scale, lowered by the gap measured from the
+## men who played both). A man the file does not rate (off the senior list)
+## has no attr and is never picked for a state side (state_rated).
+func _apply_state_attributes(path: String) -> void:
+	var by_id := {}
+	for row in _read_dicts(path):
+		by_id[str(row["sid"])] = row
+	for p in state_players:
+		var row: Dictionary = by_id.get(str(p["id"]), {})
+		if row.is_empty():
+			continue
+		var a := {}
+		for k in Attributes.KEYS:
+			a[k] = clampi(int(row.get(k, 50)), 1, 99)
+		p["attr"] = a
+		p["apos"] = str(row["apos"])
+		p["speed_src"] = str(row["speed_src"])
+		p["role"] = Rating.line_of(str(p["apos"]))
+		p["role2"] = played_line2(p)
+
+
+## The rated men of state club `code` (state_list, only those with ratings).
+func state_rated(code: String) -> Array:
+	return state_list(code).filter(func(p): return p.has("attr"))
 
 
 ## A state league's club codes, in file order ([] for a league not loaded).
