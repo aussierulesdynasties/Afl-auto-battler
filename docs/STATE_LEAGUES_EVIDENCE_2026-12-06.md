@@ -1,0 +1,71 @@
+# State leagues, first slice part one: evidence (row 128, 2026-12-06)
+
+What this part builds, from the slice the director approved ("Build it, real stats"): state men rated from
+their real 2026 stats, the VFL, SANFL and WAFL seasons played beside the AFL on their real 2026 draws, and
+every state match decided by a quick result model measured from the full match engine. Part two (a career
+at a state club, the AFL job letter, state boards and sacking, the Forge, list turnover) follows in its own PR.
+
+## Ratings (tools/state_leagues/rate.py, data/state_leagues/state_attributes_2026.csv)
+
+1,720 state-only men rated on the AFL scale from their 2026 stats, lowered by the measured gap between the
+leagues. A man with few games is pulled toward the level of his age and club. Average overall rating:
+
+| League | Regular men | Few games | No games |
+|---|---|---|---|
+| VFL | 58.2 | 48.5 | 49.3 |
+| SANFL | 59.7 | 51.2 | 52.0 |
+| WAFL | 57.6 | 48.3 | 47.9 |
+| AFL (for scale) | 68.6 | | |
+
+Every state club's picked side rates below the average AFL man (tests/test_state_seasons.gd, `_test_ratings`).
+
+## The draws (tools/state_leagues/build.py, data/state_leagues/*_fixture_2026.csv)
+
+The real 2026 draws: VFL 21 rounds and 198 games, SANFL 19 and 90, WAFL 20 and 90; every club plays 18.
+Each round is played in the AFL week its real date fell in, counted back from the AFL's last round, so a
+longer or shorter AFL year keeps the same gap to its end. Finals follow one a week: the VFL's top ten with
+wildcards (five weeks, its Grand Final in the AFL's preliminary final week), the SANFL's and WAFL's final
+five (four weeks). From 2027 the same draw is played with the clubs shuffled by the season's seed.
+
+## The quick result model (tools/audit/state_quick_impl.gd, tools/state_leagues/quick_fit.py)
+
+Measured from 362 full-engine matches between state-rated sides (a local run; a 3,000-match GitHub run
+would tighten it). A side's strength is the average rating of the side the game's picker names.
+
+| Number | Value | Meaning |
+|---|---|---|
+| home | 4.4 | points the home side gains |
+| slope | 2.58 | points of margin per point of strength gap |
+| margin_sd | 28.1 | spread of the margin |
+| total_base | 132.3 | match total at average strength (57.96) |
+| total_slope | 2.10 | extra total per point of average strength |
+| total_sd | 26.4 | spread of the total |
+| accuracy | 0.557 | goals over scoring shots |
+
+Finding, not tuned: the full engine scores about 66 points a side between state-rated sides (VFL 130.6 a
+match, SANFL 141.0, WAFL 126.3), against real 2026 averages of 88.7 (VFL), 74.8 (SANFL) and 76.1 (WAFL)
+points per team per game. The quick model copies the engine, so the coach's own full-engine state games and
+the quick ones score on one scale. Matching the real totals would be an engine question for the director.
+
+## Cost to Sim the week
+
+Measured inside the game's own week (StateLeagues.spent_usec around every state round played):
+
+| Run | AFL weeks | Whole week | State leagues | Share |
+|---|---|---|---|---|
+| tests/test_state_seasons.gd `_test_career_weeks` | 6 | 18.1 s | 0.51 s | 2.9% |
+| A whole season, Melbourne, seed 777 (scratch probe) | 29 | 146.2 s | 4.29 s | 3.0% |
+
+The PC was at 96% load from other sessions' Godot runs, so the absolute times are high; the share is the
+figure. The target is under 5%. A standalone club's men do not change within a season, so its strength is
+worked out once a season and kept; a reserves side's is worked out the week it plays. In the whole-season
+run all three state seasons finished with a premier (VFL Werribee, SANFL North Adelaide, WAFL South
+Fremantle) before the AFL's season ended.
+
+## Not exercised
+
+- The coach's own state games and the AFL letter: part two.
+- State men ageing, developing and retiring, and lists topped up: part two. Until then a later year plays
+  the 2026 men again.
+- An AFL man's state games write nothing back to him (stats, form, injuries): as approved for this slice.
+- Tasmania's VFL side stays standalone after the AFL's Tasmania enters in 2028.

@@ -1,0 +1,9 @@
+key,value,source
+home,4.4036,"full engine, 362 state matches (tools/audit/state_quick_impl.gd)"
+slope,2.5834,"full engine, 362 state matches (tools/audit/state_quick_impl.gd)"
+margin_sd,28.1189,"full engine, 362 state matches (tools/audit/state_quick_impl.gd)"
+total_centre,57.9579,"full engine, 362 state matches (tools/audit/state_quick_impl.gd)"
+total_base,132.2762,"full engine, 362 state matches (tools/audit/state_quick_impl.gd)"
+total_slope,2.0997,"full engine, 362 state matches (tools/audit/state_quick_impl.gd)"
+total_sd,26.4303,"full engine, 362 state matches (tools/audit/state_quick_impl.gd)"
+accuracy,0.5565,"full engine, 362 state matches (tools/audit/state_quick_impl.gd)"
