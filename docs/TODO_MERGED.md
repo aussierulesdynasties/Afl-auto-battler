@@ -357,3 +357,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 229: Merged #2549: Awards season: the plan and its to-do row.
 - 230: Merged #2551: Footballing brain: the spec, its research and to-do rows 230-233.
 - 229: Merged #2555: Awards season phase 1: home-and-away awards settled after Round 24, shared Brownlow, team on average game (row 229).
+- 214: Merged #2556: Row 214: the weekly flat-opinion cards sized by temperament.
