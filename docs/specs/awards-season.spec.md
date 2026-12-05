@@ -284,28 +284,22 @@ locally before every push (`tools/run_tests.sh <suite>`).
 - [ ] Phase 3 later removes the break altogether. This phase fixes the bug he hit now. Closes row 223.
 
 ### Phase 1: the calendar and the award rules (no look change; W7)
-- [ ] `GameState`: new `_settle_home_and_away_awards()` run the week `season.is_regular_done()` first holds,
-      beside `_award_coach_of_year()` (`:8350`). It writes `season_awards` with `"stage": "home_and_away"`.
-      `_close_season_awards()` (`:8526`) keys off `stage != "closed"`, not `year` (`:8369-8370`). It adds the
-      Norm Smith and club best and fairest, then records, honours and the honour roll as today.
-- [ ] `Awards.season_awards`: `brownlow_winners` (every eligible player level on top). Keep `brownlow_winner`
-      as the first of them for old readers. Readers to update: `Almanac.gd`, `GameState.gd` (5),
-      `HubScene.gd`, `SeasonAwards.gd`, `SeasonReviewScene.gd` (4), `StatsAwards.gd`, and the honour roll's
-      `brownlow` array. Also check `Achievements` and `CareerTale` for a single winner.
-- [ ] `Awards._all_australian(..., use_votes=false)` for the real team, and `captain` and `vice` flags by
-      average game. The Rising Star nominees are ranked by average game (`Awards.gd:350-360`). Golden Fist from
-      the book at the end of home-and-away.
-- [ ] Eligibility: add a case only for a home-and-away match (`GameState.gd:9023-9031`, `last_phase ==
-      "regular"`).
-- [ ] Save: `season_awards.stage`, `season_awards.nights` (`{afl_awards, brownlow, club_bf}`: seen and place),
-      `season_awards.calendar` (absent = the old one-night path). Defaults on load (`:1165`, `:1461`).
-- [ ] Sealed: `StatsAwards` and the hub hide the Brownlow until `nights.brownlow` is seen or Grand Final week
-      has passed.
-- [ ] Until Phases 2 to 4 land, the existing night after the Grand Final presents the new fields (joint
-      winners named, captain marked).
-- [ ] Tests: `tests/test_awards.gd` (no-votes team, captain, Rising Star by average, joint medal, finals
-      sanction, Golden Fist home-and-away), `tests/test_save.gd` (old save mid-finals), same-seed winners
-      (AC-02). Write the W7 review packet (`afl-lifecycle-review`).
+- [x] `GameState._settle_home_and_away_awards()`, beside `_award_coach_of_year()`, the week
+      `season.is_regular_done()` first holds: writes a new saved `ha_awards` (Awards.season_awards plus the
+      Golden Fist). `season_awards.year` keeps meaning "season closed" (`season_closed()`, the old-save repairs
+      and the close guard read it), so the close copies `ha_awards` and adds the Norm Smith and your club's
+      best and fairest (finals included). An older save without `ha_awards` settles them at its close.
+- [x] `Awards.season_awards`: `brownlow_winners` (every eligible player level on top, none on 0 votes);
+      `brownlow_winner` stays the first. `Awards.brownlow_medallists()`. The honour roll's `brownlow` lists
+      every medallist; `Achievements`, `HonourBoard`, `CareerTale`, `Almanac` and the season news read them all.
+- [x] All-Australian on average game with `captain` and `vice` (ties by id). Rising Star by average game.
+      Golden Fist from the book at the end of home-and-away.
+- [x] Eligibility: a case only from a home-and-away match (no `tag`); a finals ban still sits him out.
+- [x] Save: `ha_awards` (CareerSave type table); `{}` on an older save.
+- [x] Tests: `tests/test_awards.gd` (joint medal, none on no votes, captain and vice, Rising Star and team by
+      average, finals sanction, settled before the finals and unchanged by them, save and reload, older save).
+- Moved to the phases that show them: `nights` (seen and place) and the sealed Brownlow with Phase 2; the
+  screens naming joint medallists and the captain with Phases 2 and 3.
 
 ### Phase 2: AFL Awards night (look gate)
 - [ ] New route `awards_night` (`Router.gd`) and `scenes/AwardsNightScene.tscn`: a full-screen occasion page
