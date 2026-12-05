@@ -355,3 +355,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 198: Merged #2543: TODO row 198: brains tackle state (stopped by the director).
 - 202: Merged #2546: 3D 1.0 plan: tackles from the players' decisions stopped by the director.
 - 229: Merged #2549: Awards season: the plan and its to-do row.
+- 230: Merged #2551: Footballing brain: the spec, its research and to-do rows 230-233.
