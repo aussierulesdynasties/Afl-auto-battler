@@ -73,6 +73,10 @@ static func apply_palette() -> void:
 
 ## The share of your club's first colour's saturation the ground takes (shade_ground).
 const CLUB_GROUND := 0.9
+## A club whose ground takes a smaller share: Hawthorn's dark brown at 0.9 read as
+## oxblood, "not really evoking hawthorn vibes"; at a third it is a dark brown
+## (director 2026-12-06, "C: a third": page 180f0b, panel 221712).
+const CLUB_GROUND_SHARE := {"HAW": 0.3}
 ## AFL navy, the ground when no club is yours and no career is saved: 071124.
 const NAVY_HUE := 262.0 / 360.0
 ## AFL navy's saturation on the ground.
@@ -109,7 +113,7 @@ static func shade_ground() -> void:
 	if code != "" and GameDB.clubs.has(code):
 		var first: Color = GameDB.club_colours(code)[0]
 		hue = first.ok_hsl_h
-		sat = CLUB_GROUND * clampf(first.ok_hsl_s, 0.0, 1.0)
+		sat = float(CLUB_GROUND_SHARE.get(code, CLUB_GROUND)) * clampf(first.ok_hsl_s, 0.0, 1.0)
 		ground_club = code
 	INK = Color.from_ok_hsl(hue, sat, INK.ok_hsl_l)
 	BG = Color.from_ok_hsl(hue, sat, BG.ok_hsl_l)

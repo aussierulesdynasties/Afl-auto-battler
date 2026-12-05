@@ -52,6 +52,11 @@ var my_club := "":
 var my_list: Array = []
 ## The season in play (fixture, ladder, finals, every club's list), or null before the first season.
 var season: Season = null
+## This AFL year's state league seasons by league id (StateLeagues, TODO row 128). Saved.
+var state_seasons := {}
+## The ids of the side each AFL club last played, by code: its reserves side
+## picks from the rest (StateLeagues.side_pool). Saved.
+var state_last_22 := {}
 ## The draft under way, or null when none is.
 var draft: Draft = null
 ## Every club's list by club code. Saved, with the lists the season already holds written as links.
@@ -75,6 +80,8 @@ var pending_label := ""
 
 ## Every match of the round just played. Not saved.
 var last_results: Array = []     # every match from the round just played
+## The state league matches played with it (StateLeagues.play_week). Not saved.
+var state_results: Array = []
 ## Your match of the round just played, with its events. Saved in a slimmed form (CareerSave).
 var last_match: Dictionary = {}  # YOUR match from that round, with events
 ## Your ladder position before the round just played. Saved.
@@ -1132,6 +1139,7 @@ func _save_state() -> Dictionary:
 		"season_year": season_year,
 		"my_club": my_club,
 		"season": _season_to_save() if season != null else null,
+		"state_leagues": StateLeagues.to_save(self),
 		"draft": CareerSave.object_vars(draft) if keep_draft else null,
 		"league_lists": _unlinked_lists(league_lists),
 		"league_links": _linked_codes(league_lists),
@@ -1426,6 +1434,7 @@ func _restore_career(state: Dictionary) -> bool:
 	default_train_plan = str(state.get("default_train_plan", "position"))
 	last_phase = str(state.get("last_phase", ""))
 	last_label = str(state.get("last_label", ""))
+	StateLeagues.restore(self, state.get("state_leagues", {}))
 	last_match = state.get("last_match", {})
 	last_pos_before = int(state.get("last_pos_before", 0))
 	season_log = state.get("season_log", [])
@@ -2110,6 +2119,9 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	my_club = ""
 	my_list = []
 	season = null
+	state_seasons = {}
+	state_last_22 = {}
+	state_results = []
 	draft = null
 	league_lists = {}
 	pending_match = {}
@@ -4090,6 +4102,7 @@ func start_season(club_code: String, list: Array, save := true) -> void:
 	# Fixtures, ladders and finals cover only the clubs active this year.
 	season = Season.new(GameDB.active_clubs(season_year).duplicate(), lists,
 			_clock_seed(4), season_year)
+	StateLeagues.start(self)
 	_sync_dual()
 	ensure_temperaments()
 	salary_cap = Contracts.salary_cap_for_year(season_year)
@@ -4356,6 +4369,7 @@ func finish_interactive_match(res: Dictionary) -> void:
 	season.recalc_ladder()
 	ensure_finals()
 	last_results = played
+	state_results = StateLeagues.play_week(self)
 	last_match = res
 	last_phase = "regular"
 	last_label = str(res["label"])
@@ -4392,6 +4406,7 @@ func _finish_interactive_final(res: Dictionary) -> void:
 		played.append(fin)
 	season.complete_finals_week(played)
 	last_results = played
+	state_results = StateLeagues.play_week(self)
 	last_match = res
 	last_phase = "done" if season.is_season_over() else "finals"
 	last_label = str(res["label"])
@@ -4532,6 +4547,8 @@ func _play_week() -> String:
 	else:
 		last_phase = "done"
 		return "done"
+	# The state leagues play the rounds and finals due by this AFL week.
+	state_results = StateLeagues.play_week(self)
 	return ""
 
 
@@ -16298,14 +16315,26 @@ func _press_board(delta: int) -> int:
 	return moved
 
 
-## The record the Stats Geek reads (ruling 5.48): ladder, place, form and the
-## losing run, all already saved.
+## The record the Stats Geek reads (ruling 5.48): ladder, place, form, the
+## losing run and the players 21 or under who debuted for us this season
+## (P-43), all already saved.
 func press_record() -> Dictionary:
 	var row := my_ladder_row()
 	var form := club_form_info(my_club)
 	return {"w": int(row.get("w", 0)), "l": int(row.get("l", 0)), "d": int(row.get("d", 0)),
 			"pct": float(row.get("pct", 0.0)), "pos": my_position(), "form": float(form.get("value", 0.0)),
-			"last": str(form.get("last", "")), "streak": losing_streak}
+			"last": str(form.get("last", "")), "streak": losing_streak, "young_debuts": young_debuts_this_year()}
+
+
+## How many players on our list debuted for us this season aged 21 or under
+## (Firsts' debut, MediaConference.is_young on his age now).
+func young_debuts_this_year() -> int:
+	var n := 0
+	for p in my_list:
+		if MediaConference.is_young(float(p.get("age", 30.0))) \
+				and int(Firsts.get_one(p, "debut").get("year", 0)) == season_year:
+			n += 1
+	return n
 
 
 ## Whether a sit-down about a promised run is waiting.
@@ -16349,7 +16378,7 @@ func press_facts(option := -1) -> Dictionary:
 	var opts: Array = media_conference.get("options", [])
 	if option >= 0 and option < opts.size():
 		var kind := MediaConference.kind_of(opts[option], option)
-		f["verdict"] = press_verdict(kind)
+		f["verdict"] = press_verdict(kind, option)
 		var his := list_player(str((opts[option] as Dictionary).get("player", "")))
 		if not his.is_empty():
 			f["his_morale"] = float(ClubLife.morale(his))
@@ -16358,11 +16387,24 @@ func press_facts(option := -1) -> Dictionary:
 	return f
 
 
-## The Stats Geek's verdict on an answer ("" for anyone else).
-func press_verdict(kind: String) -> String:
-	if not bool((MediaConference.PERSONA.get(str(media_conference.get("journalist", "")), {}) as Dictionary).get("record", false)):
+## The Stats Geek's verdict on answer `option` (of this kind) to the pending
+## question, whoever asked it (P-43, director 2026-12-06: every journalist's
+## question). A claim to back our kids is read against the young debuts.
+func press_verdict(kind: String, option := -1) -> String:
+	if media_conference.is_empty():
 		return ""
-	return MediaConference.record_verdict(kind, press_record())
+	return MediaConference.record_verdict(kind, press_record(), _press_kids_claim(kind, option))
+
+
+## Whether answer `option` (of this kind) claims we back our kids: by the
+## question, and for a named answer by the named player's age.
+func _press_kids_claim(kind: String, option: int) -> bool:
+	var young := false
+	var opts: Array = media_conference.get("options", [])
+	if option >= 0 and option < opts.size():
+		var his := list_player(str((opts[option] as Dictionary).get("player", "")))
+		young = not his.is_empty() and MediaConference.is_young(float(his.get("age", 30.0)))
+	return MediaConference.is_kids_claim(str(media_conference.get("key", "")), kind, young)
 
 
 ## The chance (percent) that the pending question's answer `option` lands its
@@ -16392,7 +16434,7 @@ func press_context(option: int) -> Dictionary:
 	var owed: Array = (media_memory.get("callouts", {}) as Dictionary).get(str(o.get("player", "")), [])
 	if kind == "back_named" and not owed.is_empty():
 		restore = Trust.opinion_move(Trust.value(relations, Trust.player_key(str(o["player"]))), -int(owed.back()))
-	return {"journalist": j, "verdict": press_verdict(kind), "name": name,
+	return {"journalist": j, "verdict": press_verdict(kind, option), "name": name,
 			"standing": press_standing(j) if MediaConference.JOURNALISTS.has(j) else 0, "facts": press_facts(option),
 			"lost": MediaConference.after_loss(media_conference), "won": MediaConference.after_win(media_conference),
 			"restore": restore}
@@ -16435,14 +16477,30 @@ func press_standing_line() -> String:
 	return MediaConference.standing_effect(j, press_standing(j))
 
 
-## The Stats Geek's record line, "" for anyone else.
+## The record under the question. On the Stats Geek's own question always
+## (too early under four games); on anyone else's only when the record backs or
+## contradicts one of the answers. A claim to back our kids adds his quote of
+## the young debuts on a line of its own.
 func press_record_line() -> String:
-	if not bool((MediaConference.PERSONA.get(str(media_conference.get("journalist", "")), {}) as Dictionary).get("record", false)):
-		return ""
+	var j := str(media_conference.get("journalist", ""))
+	var own := bool((MediaConference.PERSONA.get(j, {}) as Dictionary).get("record", false))
 	var rec := press_record()
-	if int(rec["w"]) + int(rec["l"]) + int(rec["d"]) < MediaConference.RECORD_MIN_GAMES:
-		return str(MediaConference.RECORD_CLAUSE["early"])
-	return MediaConference.record_line(rec)
+	if int(rec["w"]) + int(rec["l"]) + int(rec["d"]) < MediaConference.record_min_games():
+		return str(MediaConference.RECORD_CLAUSE["early"]) if own else ""
+	var opts: Array = media_conference.get("options", [])
+	var settled := false
+	var kids := false
+	for i in opts.size():
+		var kind := MediaConference.kind_of(opts[i], i)
+		settled = settled or MediaConference.RECORD_REASON.has(press_verdict(kind, i))
+		kids = kids or _press_kids_claim(kind, i)
+	if not own and not settled:
+		return ""
+	var lines: PackedStringArray = [MediaConference.record_line(rec)]
+	if kids:
+		lines.append(MediaConference.RECORD_QUOTE % [MediaConference.byline("stats"),
+				MediaConference.kids_line(int(rec["young_debuts"]))])
+	return "\n".join(lines)
 
 
 ## The answer is a roll (bible; director 2026-10-18, ch. 30 row 33): drawn

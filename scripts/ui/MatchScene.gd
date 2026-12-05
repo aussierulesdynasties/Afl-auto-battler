@@ -4318,7 +4318,7 @@ func _track_run(side: int) -> void:
 		_run_len = 1
 	if _run_len >= RUN_LINE:
 		var code := str(_res["home"] if side == 0 else _res["away"])
-		_feed_text(MatchNotes.run_line(code, _run_len), UiKit.TEXT, true, "RunLine")
+		_feed_text(MatchNotes.run_line(code, _run_len), true, "RunLine")
 
 
 ## A goal in the feed: the scoring club's colour down the side, "Goal" and
@@ -4331,9 +4331,6 @@ func _goal_row(ev: Dictionary, stamp: String) -> Control:
 	row.name = "GoalRow"
 	row.set_meta("feed_kind", "goal")
 	var stripe := ColorRect.new()
-	stripe.color = (GameDB.club_colours(code) as Array)[0]
-	if stripe.color.get_luminance() < 0.12:
-		stripe.color = (GameDB.club_colours(code) as Array)[2]
 	stripe.custom_minimum_size = Vector2(4, 0)
 	row.add_child(stripe)
 	var v := UiKit.vbox(0)
@@ -4347,8 +4344,10 @@ func _goal_row(ev: Dictionary, stamp: String) -> Control:
 		names[who] = code
 	var tone := MatchNotes.feed_tone(ev, _my_side)
 	row.set_meta("tone", tone)
-	var head_col: Color = UiKit.GOOD if tone == "good" else (UiKit.BAD if tone == "bad" else UiKit.TEXT)
-	var hl := NameInk.label(head, names, UiKit.NAME, head_col, true)
+	# One colour for the whole row, its bar and the scorer's name included (row 161).
+	var head_col := MatchNotes.feed_ink(tone, str(_res["home"] if _my_side == 0 else _res["away"]))
+	stripe.color = head_col
+	var hl := NameInk.label(head, names, UiKit.NAME, head_col, true, false, true)
 	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(hl)
 	var g: Array = ev.get("goals", [0, 0])
@@ -4516,9 +4515,9 @@ func _feed_add(ev: Dictionary) -> void:
 		ProblemReport.note_feed("%s  %s" % [stamp, str(line["text"])])
 		_trim_feed()
 	elif str(line["tier"]) == "break":
-		_feed_text(str(line["text"]), UiKit.TEXT, true, "BreakLine")
+		_feed_text(str(line["text"]), true, "BreakLine")
 	else:
-		_feed_text("%s  %s" % [stamp, str(line["text"])], UiKit.TEXT, false, "PlayLine")
+		_feed_text("%s  %s" % [stamp, str(line["text"])], false, "PlayLine")
 
 
 ## The players of both clubs in this match, by name, so a name in a sentence can
@@ -4556,11 +4555,13 @@ func _say(text: String, fs: int, col: Color, bold := false, ids := []) -> Contro
 	return NameInk.label(text, _names_named(ids) if not ids.is_empty() else _names(), fs, col, bold)
 
 
-## Adds a line of text to the feed.
-func _feed_text(text: String, col: Color, strong: bool, node_name: String) -> void:
+## Adds a line of text to the feed: grey throughout, its names included, each still a
+## tap (row 161, director 2026-11-10 and 2026-12-06); only a goal row carries a club
+## colour or red (_goal_row).
+func _feed_text(text: String, strong: bool, node_name: String) -> void:
 	if _feed == null:
 		return
-	var l := _say(text, UiKit.SMALL, col, strong)
+	var l := NameInk.label(text, _names(), UiKit.SMALL, MatchNotes.feed_ink("neutral", ""), strong, false, true)
 	l.name = node_name
 	# Siblings cannot share a name, so the row's kind rides as metadata.
 	l.set_meta("feed_kind", node_name)
@@ -5566,7 +5567,7 @@ func handle_back() -> bool:
 
 ## A hint line in the feed.
 func _feed_hint(text: String) -> void:
-	_feed_text(text, UiKit.MUTED, false, "Hint")
+	_feed_text(text, false, "Hint")
 
 
 ## Queues a relayout on a resize; on leaving, pauses the oval and frees any farewell left on the root.
@@ -5624,7 +5625,7 @@ func _story_feed(ev: Dictionary) -> void:
 	var text := MatchNotes.story_feed_line(_duel_mem, ev)
 	if text != "":
 		_feed_text("%s  %s" % [_clock_text(int(ev.get("q", 1)), int(ev.get("min", 0))), text],
-				UiKit.TEXT, false, "StoryLine")
+				false, "StoryLine")
 
 
 ## A career best for one of yours, in bold so a once-in-a-career moment is
@@ -5637,7 +5638,7 @@ func _career_high_feed(ev: Dictionary) -> bool:
 	var lines := MatchNotes.career_high_lines(_duel_mem, ev, _res, extra)
 	for text in lines:
 		_feed_text("%s  %s" % [_clock_text(int(ev.get("q", 1)), int(ev.get("min", 0))), str(text)],
-				UiKit.TEXT, true, "CareerHighLine")
+				true, "CareerHighLine")
 	return not lines.is_empty()
 
 
@@ -5650,7 +5651,7 @@ func _press_feed(event_index: int, ev: Dictionary) -> void:
 	_press_said[presser] = true
 	var code := str(_res["home"] if presser == 0 else _res["away"])
 	_feed_text("%s  %s" % [_clock_text(int(ev.get("q", 1)), int(ev.get("min", 0))), MatchNotes.press_line(code)],
-			UiKit.TEXT, false, "PressLine")
+			false, "PressLine")
 
 
 ## A side's game plan starting, carrying on over a break or ending, and a short
@@ -5663,7 +5664,7 @@ func _call_feed(event_index: int, ev: Dictionary) -> void:
 	var unstamped := int(_call_mem.get("break_lines", 0))
 	for i in range(lines.size()):
 		var stamp := "" if i < unstamped else "%s  " % _clock_text(int(ev.get("q", 1)), int(ev.get("min", 0)))
-		_feed_text(stamp + str(lines[i]), UiKit.TEXT, false, "CallLine")
+		_feed_text(stamp + str(lines[i]), false, "CallLine")
 
 
 ## The battle in the feed, rarely (MatchNotes.duel_feed_line).
@@ -5671,4 +5672,4 @@ func _duel_feed(ev: Dictionary) -> void:
 	var text := MatchNotes.duel_feed_line(_duel_mem, ev)
 	if text != "":
 		_feed_text("%s  %s" % [_clock_text(int(ev.get("q", 1)), int(ev.get("min", 0))), text],
-				UiKit.TEXT, false, "DuelLine")
+				false, "DuelLine")

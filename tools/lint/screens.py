@@ -77,12 +77,12 @@ COLOUR_CUES = {
         ["concussion_text(p), UiKit.BAD", "the concussion in words", 1],
         ["\"Out %s\"", "Out N weeks", 1],
         ["\"Unhappy\"", "Unhappy", 1]],
+    "MatchNotes.gd": [["return UiKit.BAD", "the goal row names the scoring club (feed_ink)", 1]],
     "MatchScene.gd": [
         ["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1],
         ["pts > 0", "the signed +/- points", 2],
         ["margin_colour(m > 0)", "the signed final margin", 1],
         ["bool(f[2])", "the legs word", 1],
-        ["tone == \"good\"", "the goal row names the club", 1],
         ["margin_colour(winner == me)", "Won by / Lost by", 1]],
     "OffseasonScene.gd": [
         ["room >= 0 else UiKit.BAD", "cap room / over the cap by", 1],
