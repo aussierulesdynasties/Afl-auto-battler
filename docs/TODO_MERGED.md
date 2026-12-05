@@ -362,3 +362,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - T7.R87: Merged #2558: Press: the Stats Geek's record check reads every journalist's question, and backing the kids (P-43).
 - 128: Merged #2559: State leagues: VFL, SANFL and WAFL seasons played beside the AFL's (row 128, part one).
 - 214: Merged #2562: Row 214: the club decks on the new systems.
+- 163: Merged #2564: Autopilot runs like a rival: a list left alone is settled by the rivals' rule (row 163).
