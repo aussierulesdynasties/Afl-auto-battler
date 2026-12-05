@@ -685,12 +685,23 @@ func _board_section(heading: String) -> void:
 		row.offset_bottom = to + row_h
 		if slide and int(_was_at.get(id, -1)) != i:
 			var was := int(_was_at.get(id, -1))
+			# A new man slides in from under the board's edge (the lane clips).
 			row.position.y = row_h * was if was >= 0 else row_h * shown
-			if was < 0:
-				row.modulate.a = 0.0
-				row.create_tween().tween_property(row, "modulate:a", 1.0, SLIDE)
-			var move := row.create_tween().tween_property(row, "position:y", to, SLIDE)
-			move.set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
+			# While it moves, a row is solid in the sheet's own colour, and a
+			# man climbing passes over the ones he climbs past: two names never
+			# show through each other. It goes back to its own fill on arrival.
+			var flat := row.get_theme_stylebox("panel") as StyleBoxFlat
+			var fill := flat.bg_color if flat != null else Color.TRANSPARENT
+			if flat != null:
+				flat.bg_color = UiKit.PANEL
+			row.z_index = 1 if was < 0 or was > i else 0
+			var t := row.create_tween()
+			t.tween_property(row, "position:y", to, SLIDE) \
+					.set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
+			t.tween_callback(func() -> void:
+				row.z_index = 0
+				if flat != null:
+					flat.bg_color = fill)
 		mine_on = mine_on or str(rows[i]["club"]) == GameState.my_club
 	_was_at = at
 	if shown < rows.size():

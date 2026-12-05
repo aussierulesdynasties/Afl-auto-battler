@@ -1336,8 +1336,11 @@ static func _in_view(c: Node, f: Callable) -> bool:
 	if wipe == null or not bool(wipe.call("covering")):
 		f.call()
 		return false
+	# Held weakly: a screen replaced under the dots is freed before they go,
+	# and a lambda holding it would log an error when called.
+	var ref: WeakRef = weakref(c)
 	var go := func() -> void:
-		if is_instance_valid(c):
+		if ref.get_ref() != null:
 			f.call()
 	wipe.connect("cleared", go, CONNECT_ONE_SHOT)
 	return true

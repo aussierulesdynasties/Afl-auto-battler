@@ -12,9 +12,13 @@ extends SceneTree
 ## stills: opening, live, run_home, result, medallist, hub_after. Never touches a
 ## real save.
 
+var _w := 390
+var _h := 844
 var _club := "GEE"
 var _out := "brownlow_night"
 var _gs: Node
+var _film := ""   # while filming, every drawn frame is saved as <out>_fNNNN.png
+var _frame := 0
 
 
 func _initialize() -> void:
@@ -54,6 +58,18 @@ func _view() -> Node:
 	return root.find_child("AwardsCount", true, false)
 
 
+## Filming (under the movie maker, which fixes the clock at 30 fps): the
+## viewport itself, frame by frame, at the phone size the game drew it
+## (capture.yml makes the clip from these, with the movie's sound).
+func _save_frame() -> void:
+	if _film == "":
+		return
+	var img := root.get_viewport().get_texture().get_image()
+	if img != null:
+		img.save_png("%s_f%04d.png" % [_film, _frame])
+		_frame += 1
+
+
 ## Waits (at most 60 s) for the router to show `key` with its cover gone.
 func _on(router: Node, key: String) -> void:
 	var wipe := root.get_node_or_null("ScreenTransition")
@@ -73,6 +89,12 @@ func _run() -> void:
 				_out = str(a[i + 1])
 			"--club":
 				_club = str(a[i + 1])
+			"--size":
+				var wh := str(a[i + 1]).split("x")
+				_w = int(wh[0])
+				_h = int(wh[1])
+	root.size = Vector2i(_w, _h)
+	DisplayServer.window_set_size(Vector2i(_w, _h))
 	await process_frame
 	_gs = root.get_node("GameState")
 	var db = root.get_node("GameDB")
@@ -101,6 +123,9 @@ func _run() -> void:
 	_gs.event_sheets = false
 
 	# The hub: the night opens by itself, the first time in Grand Final week.
+	if Engine.get_write_movie_path() != "":
+		_film = _out
+		process_frame.connect(_save_frame)
 	router.stack = ["main"]
 	router.go("hub")
 	await _on(router, "brownlow_night")
@@ -110,6 +135,7 @@ func _run() -> void:
 	_press("CountWatch")
 	while _view() != null and int(_view().current()) < 6:
 		await process_frame
+	await _secs(0.5)
 	await _shot("live")
 	await _secs(1.0)
 	# A few rounds tapped through, then on to the run home.
