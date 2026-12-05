@@ -930,7 +930,7 @@ static func canon_week(gs) -> void:
 		var from := str(at["club"])
 		if str(m["kind"]) == "retire":
 			p["retiring"] = int(m["year"])
-			p["retire_talk"] = {"year": int(m["year"]), "stays": false, "reason": "He wants to go home."}
+			p["retire_talk"] = {"year": int(m["year"]), "stays": false, "reason": "He wants to go home.", "story": true}
 		elif not _canon_start(gs, m, e, p, from):
 			continue
 		if from == str(gs.my_club) and not gs.is_sacked():
@@ -1122,6 +1122,8 @@ static func canon_offseason(gs) -> void:
 				e["step"] = "free_agent"
 				p["story_left"] = int(gs.season_year)
 				gs._release(from, p, true, false)
+				# His story, not his coach's call (GameState.coach_left_list_alone).
+				(gs.offseason_log[-1] as Dictionary)["story"] = true
 				if from == str(gs.my_club):
 					HonourBoard.leave(gs, p, "free_agent")
 				gs.add_news("legacy", "%s leaves %s to test free agency." % [who, GameDB.club_name(from)])
