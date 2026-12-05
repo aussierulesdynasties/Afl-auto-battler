@@ -49,9 +49,28 @@ static func build(host: Control) -> Control:
 		v.add_child(_aa(host, aw.get("all_australian", []), true, 0))
 		v.add_child(_rising(host))
 		return v
+	# After AFL Awards night (seen, skipped or passed by), its winners are
+	# settled; the Brownlow stays sealed until its own night (spec 4.1, FR-06).
+	var ha: Dictionary = GameState.ha_awards
+	var night := AwardsNight.held(GameState.season_year) and int(ha.get("year", 0)) == GameState.season_year
+	if night and not AwardsNight.due():
+		var shown := ha.duplicate()
+		for k in ["brownlow", "brownlow_winner", "brownlow_winners"]:
+			shown.erase(k)
+		var hon := _honours(host, shown)
+		var note := hon.find_child("AwardsAwarded", true, false) as Label
+		if note != null:
+			note.text = "Presented on AFL Awards night. The Brownlow is counted after the Grand Final."
+		v.add_child(hon)
+		v.add_child(_sealed())
+		v.add_child(_aa(host, ha.get("all_australian", []), true, 0))
+		v.add_child(_rising(host))
+		return v
 	var played := mini(season.round_index, season.regular_rounds())
 	var info := "After %s. Nothing here is awarded until the season's end." % season.round_name(played - 1)
-	if season.is_regular_done():
+	if night:
+		info = "Home and away complete. The awards are presented on AFL Awards night."
+	elif season.is_regular_done():
 		info = "Home and away complete. The awards are presented after the Grand Final."
 	elif played == 0:
 		info = "The races start with %s. Nothing here is awarded until the season's end." % season.round_name(0)
@@ -72,17 +91,22 @@ static func build(host: Control) -> Control:
 	else:
 		v.add_child(coleman)
 		v.add_child(coaches)
-	var brownlow := UiKit.vbox(UiKit.Space.TIGHT)
-	brownlow.name = "BrownlowSealed"
-	_title(brownlow, "Brownlow Medal")
-	brownlow.add_child(_para("The umpires' votes stay sealed until the count after the Grand Final."))
-	v.add_child(brownlow)
+	v.add_child(_sealed())
 	v.add_child(_rising(host))
 	if played > 0:
 		var min_games := Awards.aa_min_games(played, season.regular_rounds())
 		var team := Awards.projected_all_australian(GameState.season_tally, _players(), min_games)
 		v.add_child(_aa(host, team, false, min_games))
 	return v
+
+
+## The Brownlow, sealed until its count after the Grand Final.
+static func _sealed() -> Control:
+	var brownlow := UiKit.vbox(UiKit.Space.TIGHT)
+	brownlow.name = "BrownlowSealed"
+	_title(brownlow, "Brownlow Medal")
+	brownlow.add_child(_para("The umpires' votes stay sealed until the count after the Grand Final."))
+	return brownlow
 
 
 ## One race from the season tally: rank, player, club, count. Level counts

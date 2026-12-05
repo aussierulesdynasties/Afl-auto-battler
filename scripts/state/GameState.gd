@@ -152,6 +152,12 @@ var season_awards := {}          # the finished season's awards
 ## season's close reads them (finals never change them) and adds your club's
 ## best and fairest, finals included. {} until then. Saved.
 var ha_awards := {}
+## AFL Awards night (awards season phase 2): {"year": the season it was
+## offered, "afl": "due" (not opened yet), "opened" (opened, not finished) or
+## "done" (seen or skipped), "afl_beat": the beat to resume at}. Set the week
+## the home-and-away awards settle. {} until then, and in a season that never
+## offered it (a save already in the finals when it shipped). Saved.
+var awards_nights := {}
 ## This season's Rising Star nominations, one a home-and-away round:
 ## {"from": the first round recorded, "rounds": [{round, id, club}]}. A save
 ## from before nominations were recorded starts "from" its next round.
@@ -1176,6 +1182,7 @@ func _save_state() -> Dictionary:
 		"season_team": season_team,
 		"season_awards": season_awards,
 		"ha_awards": ha_awards,
+		"awards_nights": awards_nights,
 		"rising_star_noms": rising_star_noms,
 		"coach_of_year": coach_of_year,
 		"award_counts": award_counts,
@@ -1471,6 +1478,7 @@ func _restore_career(state: Dictionary) -> bool:
 	season_awards = state.get("season_awards", {})
 	# Older saves have none: their season settles every award at its close.
 	ha_awards = state.get("ha_awards", {})
+	awards_nights = state.get("awards_nights", {})
 	# Older saves recorded no nominations: the rounds already played stay
 	# unrecorded (never back-filled), and recording starts with the next one.
 	rising_star_noms = state.get("rising_star_noms",
@@ -2157,6 +2165,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	season_team = {}
 	season_awards = {}
 	ha_awards = {}
+	awards_nights = {}
 	rising_star_noms = {"from": 1, "rounds": []}
 	coach_of_year = []
 	award_counts = AwardsCount.fresh(season_year, my_club)
@@ -3514,6 +3523,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	CoachEffects.usual = {}
 	season_awards = {}
 	ha_awards = {}
+	awards_nights = {}
 	rising_star_noms = {"from": 1, "rounds": []}
 	award_counts = AwardsCount.fresh(season_year, my_club)
 	# Everyone listed before ageing: a retiree leaves the lists inside
@@ -8558,6 +8568,7 @@ func _settle_home_and_away_awards() -> void:
 	if int(ha_awards.get("year", 0)) == season_year:
 		return
 	ha_awards = _home_and_away_awards(_season_players())
+	awards_nights = {"year": season_year, "afl": "due", "afl_beat": 0}
 
 
 ## Every listed player this season, id -> player.
@@ -9253,7 +9264,8 @@ func _recompute_mro_player(player_id: String, cleared_case_id: String) -> void:
 ## cleared player is eligible there too. Only the Brownlow: its votes are
 ## home-and-away only, so the finals never move it.
 func _refresh_settled_brownlow() -> void:
-	if season == null or int(ha_awards.get("year", 0)) != season_year 			or int(season_awards.get("year", 0)) == season_year:
+	if season == null or int(ha_awards.get("year", 0)) != season_year \
+			or int(season_awards.get("year", 0)) == season_year:
 		return
 	var aw := Awards.season_awards(season_tally, _season_players(), season_year, rising_star_noms)
 	for key in ["brownlow", "brownlow_winner", "brownlow_winners"]:

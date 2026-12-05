@@ -1,6 +1,9 @@
 class_name SeasonAwards
 extends RefCounted
 ## Read-only ceremony over the review; stored results remain authoritative.
+## In a season that had AFL Awards night (AwardsNight), this is Brownlow night:
+## the Coleman, the Rising Star, the Golden Fist and the All-Australian team
+## were presented there and are left out here.
 ##
 ## Awards night (T5.Q23b): when the season's votes were recorded round by round
 ## (AwardsCount), the Brownlow is counted round by round, watched live or a
@@ -55,6 +58,10 @@ static func open(host: Control) -> Control:
 			[club_award, GameDB.club_name(GameState.my_club), club_rows, "bf", ""],
 		]
 	stages = stages.filter(func(st): return str(st[3]) != "fist" or not (st[2] as Array).is_empty())
+	# A season with AFL Awards night presented the Coleman, the Golden Fist and
+	# the All-Australian team there: they had their night (spec 4.4).
+	if AwardsNight.held(year):
+		stages = stages.filter(func(st): return not (str(st[3]) in ["goals", "fist"] or str(st[0]) == "All-Australian"))
 	# A replay starts again from Round 1; a night left part way resumes where
 	# it was left (season_awards["count_at"]).
 	var replay := bool(aw.get("presentation_seen", false))
@@ -304,13 +311,15 @@ static func _count_view(count: String, stage: Array, aw: Dictionary, record: Dic
 		view.steps = AwardsCount.brownlow_steps(record)
 		view.art = "league_bnf_medal"
 		view.opening = ["The umpires' votes, read game by game from Round 1."]
-		var coleman: Array = aw.get("coleman", [])
+		# The Coleman and the Rising Star had their moment on AFL Awards night.
+		var night := AwardsNight.held(int(aw.get("year", GameState.season_year)))
+		var coleman: Array = [] if night else aw.get("coleman", [])
 		if not coleman.is_empty():
 			var c: Dictionary = coleman[0]
 			view.opening.append("%s kicked %d goals for %s to win the Coleman Medal." % [
 					GameState.award_name(c), int(c.get("goals", 0)), GameDB.club_name(str(c.get("club", "")))])
 		# The Rising Star is presented half way through the count.
-		var rising: Array = aw.get("rising_star", [])
+		var rising: Array = [] if night else aw.get("rising_star", [])
 		if not rising.is_empty():
 			view.rising = rising[0]
 			view.break_after = view.steps.size() / 2
