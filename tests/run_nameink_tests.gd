@@ -241,29 +241,29 @@ func _test_match_screen() -> void:
 	root.add_child(m)
 	await _settle()
 	var sim = _state.pending_sim
-	var home := str(_state.pending_match["home"])
-	var away := str(_state.pending_match["away"])
 	var a: Dictionary = sim.squads[0].ground[0]
 	var b: Dictionary = sim.squads[1].ground[0]
 	var an: String = _db.player_display_name(a)
 	var bn: String = _db.player_display_name(b)
 	m.call("_feed_text", "Q2 9'  Coach's call: Take the shot - GOAL to %s! %s was beaten." % [an, bn],
-			UK.TEXT, false, "PlayLine")
+			false, "PlayLine")
 	await _settle()
 	var feed: Node = m.get("_feed")
 	var row: Control = feed.get_child(feed.get_child_count() - 1)
 	var text := ""
 	if row is RichTextLabel:
 		text = (row as RichTextLabel).text
-	_check(row is RichTextLabel and text.contains("[color=#%s]%s[/color]" % [_html(home), an.replace(" ", NB)]),
-			"A feed line colours the %s player in %s's ink" % [home, home])
-	_check(text.contains("[color=#%s]%s[/color]" % [_html(away), bn.replace(" ", NB)]),
-			"... and the %s player in %s's ink in the same line" % [away, away])
+	# The match feed is one colour per line, its names included (director 2026-12-06,
+	# row 161); each name still opens his profile.
+	_check(row is RichTextLabel and not text.contains("[color=") and text.contains("[url=")
+			and text.contains(an.replace(" ", NB)) and text.contains(bn.replace(" ", NB)),
+			"A feed line keeps both players in the line's colour, each still a tap")
 	_check(NI.plain(row).contains("GOAL to " + an), "The words of the line are unchanged")
 	var goal: Control = m.call("_goal_row", {"side": 0, "name": an, "goals": [1, 0], "behinds": [0, 0]}, "Q1 3'")
 	feed.add_child(goal)
 	var head: Node = goal.get_child(1).get_child(0)
-	_check(head is RichTextLabel and (head as RichTextLabel).text.contains("[color=#%s]%s[/color]" % [_html(home), an.replace(" ", NB)]),
-			"A goal row's scorer wears his club's ink")
+	_check(head is RichTextLabel and not (head as RichTextLabel).text.contains("[color=")
+			and (head as RichTextLabel).text.contains(an.replace(" ", NB)),
+			"A goal row's scorer is in the row's colour")
 	m.queue_free()
 	await _settle()
