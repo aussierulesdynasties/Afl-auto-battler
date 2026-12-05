@@ -154,7 +154,7 @@ static func _player_beat(award: String, art: String, row: Dictionary, num: int, 
 
 
 ## The All-Australian finale: the team in its four lines, the captain and
-## vice-captain, and how many of ours were picked.
+## vice-captain (a line each), and how many of ours were picked.
 static func _team_beat(team: Array) -> Dictionary:
 	var lines: Array = []
 	for tl in TEAM_LINES:
@@ -172,7 +172,8 @@ static func _team_beat(team: Array) -> Dictionary:
 		var n := team.filter(func(r: Variant) -> bool: return str((r as Dictionary).get("club", "")) == GameState.my_club).size()
 		ours_line = "None of ours selected." if n == 0 else "%d of ours selected." % n
 	return {"kind": "team", "award": "All-Australian team", "art": "all_australian", "lines": lines,
-			"captains": " · ".join(parts), "ours_line": ours_line}
+			"captains": "
+".join(parts), "ours_line": ours_line}
 
 
 ## The first of an award's rows, or {} when nobody won it.

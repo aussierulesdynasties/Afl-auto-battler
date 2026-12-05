@@ -126,6 +126,11 @@ func _run() -> void:
 			later.emit_signal("pressed")
 	load("res://scripts/ui/TrainingReportSheet.gd").close_top(current_scene)
 	await _secs(1.0)
+	# The hub's first-visit guide ("Our week") put away, as a coach would.
+	for b in root.find_children("*", "Button", true, false):
+		if (b as Button).text == "Got it" and (b as Button).is_visible_in_tree():
+			(b as Button).emit_signal("pressed")
+	await _secs(1.0)
 	await _shot("hub")
 	router.stack = ["main"]
 	router.go("main")

@@ -177,7 +177,11 @@ func _build() -> void:
 	_band.name = "Band"
 	_band.custom_minimum_size = Vector2(0, band_h)
 	_col.add_child(_band)
-	_art = HonoursArt.view(str(data.get("art", "")), art_h, club, year, str(data.get("award", "")))
+	# An award with no picture yet shows its band bare: its name is the
+	# heading just below, and a stand-in name on the stripes is lost on a
+	# light club colour (Hawthorn's gold).
+	var art_id := str(data.get("art", ""))
+	_art = HonoursArt.view(art_id, art_h, club, year, str(data.get("award", "")) if HonoursArt.has_art(art_id) else "")
 	_art.name = "BeatArt"
 	_band.add_child(_art)
 	_band.resized.connect(_place_art)
