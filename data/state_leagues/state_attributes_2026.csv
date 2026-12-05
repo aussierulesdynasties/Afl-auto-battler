@@ -1,0 +1,1721 @@
+sid,apos,speed_src,speed,endurance,strength,work_rate,kicking,handballing,marking,contested_marking,one_on_one,contested_ball,goalkicking,ruck,vision,reading_play,pressure,forward_craft,discipline,durability
+ADR_andrew_mcpherson,Midfielder,est,56,36,54,18,36,35,30,1,7,35,21,7,33,22,51,3,48,1
+ADR_anthony_long,Gen. Forward,est,62,30,40,12,17,13,18,4,1,6,41,1,20,1,37,21,56,1
+ADR_austin_mcdonald,Midfielder,est,56,36,54,18,36,35,30,1,7,35,21,7,33,22,51,3,48,1
+ADR_blake_drury,Midfielder,est,56,55,54,37,51,35,44,19,26,37,71,13,67,40,52,51,60,92
+ADR_cameron_taheny,Gen. Forward,est,62,40,40,22,29,20,37,10,4,12,75,6,23,12,30,26,75,82
+ADR_dayne_mcgary,Key Defender,est,45,39,42,18,18,10,26,27,56,3,1,2,1,58,30,1,83,41
+ADR_harrison_boyle,Key Defender,est,45,38,42,17,20,15,19,23,55,3,1,3,7,57,34,1,65,52
+ADR_hugh_haysman,Midfielder,est,56,38,54,20,37,36,31,1,9,36,22,8,34,23,53,4,49,1
+ADR_indy_cotton,Gen. Defender,est,62,40,38,20,37,23,41,20,29,6,12,3,10,47,26,1,78,87
+ADR_jake_eime,Gen. Defender,est,62,35,38,15,40,17,40,2,24,3,12,1,10,42,26,1,58,1
+ADR_james_richards,Gen. Forward,est,62,34,40,16,21,8,28,6,1,6,66,2,25,6,29,23,64,36
+ADR_jaxon_bennett,Gen. Forward,est,62,36,40,19,15,10,10,3,1,11,72,5,22,8,48,28,76,52
+ADR_jay_boyle,Midfielder,est,56,34,54,16,33,28,24,4,6,37,1,13,28,20,63,5,39,62
+ADR_jay_o_leary,Gen. Forward,est,62,25,40,7,10,17,13,6,1,4,11,1,9,1,35,14,60,36
+ADR_joseph_haines,Gen. Defender,est,62,36,38,15,36,27,40,1,25,3,1,1,8,42,26,1,63,26
+ADR_kieran_strachan,Key Forward,est,45,33,41,18,27,12,34,43,12,10,75,16,11,1,30,17,50,72
+ADR_lachlan_thomas,Midfielder,est,56,36,54,18,36,35,30,1,7,35,21,7,33,22,51,3,48,1
+ADR_ned_atkinson,Gen. Forward,est,62,35,40,17,17,16,22,6,1,8,75,3,19,7,33,17,73,92
+ADR_reuben_hill,Midfielder,est,56,35,54,17,35,34,28,1,6,34,20,5,32,20,50,2,47,1
+ADR_saxon_evans,Key Defender,est,45,31,42,11,19,5,27,21,48,1,1,1,1,51,21,1,52,1
+ADR_tate_coleman,Gen. Forward,est,62,32,40,15,16,9,12,12,1,9,65,3,14,4,26,22,70,31
+ADR_tom_bell,Key Defender,est,45,43,42,23,31,11,33,33,60,4,52,3,7,63,32,1,39,87
+ADR_william_crane,Midfielder,est,56,36,54,18,24,29,16,1,7,31,47,9,31,22,55,7,48,31
+BOX_alex_lukic,Gen. Forward,est,62,20,40,3,10,8,9,1,1,2,14,1,22,1,28,11,28,14
+BOX_beau_tennant,Key Defender,est,45,37,42,16,18,6,42,31,54,8,18,1,2,56,19,1,35,1
+BOX_blake_simondson,Gen. Forward,est,62,25,40,7,20,15,18,1,1,7,18,1,26,1,31,13,32,10
+BOX_brodie_mclaughlin,Key Forward,est,45,37,41,22,26,7,46,40,16,16,56,2,30,3,24,84,43,88
+BOX_corey_preston,Gen. Forward,est,62,26,40,8,17,11,21,1,1,8,23,1,28,1,31,18,33,18
+BOX_freddie_leeton,Midfielder,est,56,34,54,16,30,37,24,12,5,39,23,1,35,19,45,2,29,1
+BOX_griff_julian,Gen. Defender,est,62,51,38,30,49,30,57,20,40,25,64,1,31,57,28,3,57,44
+BOX_jack_baldwin,Gen. Defender,est,62,41,38,20,28,18,35,10,30,15,61,1,21,47,22,1,47,36
+BOX_jordan_jaworski,Gen. Defender,est,62,32,38,12,26,19,35,2,22,7,14,1,13,39,23,1,39,10
+BOX_josh_galstians,Key Defender,est,45,29,42,9,12,2,28,24,46,1,3,1,1,49,13,1,28,10
+BOX_justin_currie,Gen. Forward,est,62,26,40,9,14,16,10,1,1,8,30,1,28,1,39,16,34,10
+BOX_jye_peacock,Midfielder,est,56,34,54,16,30,37,24,12,5,39,23,1,35,19,45,2,29,1
+BOX_kye_declase,Midfielder,est,56,48,54,30,51,33,51,27,19,53,63,2,49,34,33,22,43,62
+BOX_lane_ward,Midfielder,est,56,31,54,13,24,41,32,9,2,35,1,1,32,16,38,1,26,31
+BOX_max_donohue,Midfielder,est,56,32,54,14,28,35,22,10,3,36,21,1,33,17,43,1,27,1
+BOX_max_pinchbeck,Midfielder,est,56,35,54,17,24,33,18,14,6,40,33,1,36,20,53,7,30,5
+BOX_nick_baring,Midfielder,est,56,32,54,14,28,35,22,10,3,36,21,1,33,17,43,1,27,1
+BOX_sam_sofrinidis,Gen. Defender,est,62,38,38,17,30,27,36,7,27,13,12,2,18,45,38,1,44,57
+BOX_stu_horner,Gen. Defender,est,62,46,38,25,41,38,71,15,35,21,18,2,26,53,30,1,52,88
+BOX_thomas_swainston,Key Forward,est,45,25,41,10,11,4,33,28,4,4,62,1,18,1,22,32,31,18
+BOX_tom_farrer,Midfielder,est,56,40,54,22,38,44,39,19,11,45,29,1,41,25,41,7,35,88
+BOX_trent_bianco,Gen. Defender,est,62,47,38,26,59,38,51,16,36,21,18,2,27,54,32,6,53,92
+BOX_tyler_brown,Gen. Defender,est,62,44,38,23,25,29,31,13,33,18,64,2,24,51,32,1,50,40
+BOX_will_kellar,Midfielder,est,56,35,54,17,26,25,23,14,6,40,44,1,36,21,45,5,30,23
+BOX_will_pewtress,Key Defender,est,45,39,42,18,20,14,38,33,56,10,17,3,4,58,18,1,37,57
+BOX_zac_mcgown,Gen. Defender,est,62,33,38,12,30,18,37,2,22,8,16,1,13,40,22,1,39,5
+BRLR_alex_pope,Gen. Defender,est,62,30,38,10,32,11,32,1,19,5,13,1,10,37,19,1,36,6
+BRLR_archie_smith,Gen. Forward,est,62,27,40,9,21,14,25,1,1,9,22,1,28,1,31,15,34,26
+BRLR_archie_watts,Gen. Defender,est,62,33,38,13,33,16,39,2,22,8,8,1,13,40,25,1,39,16
+BRLR_bailey_hahn,Gen. Defender,est,62,33,38,13,29,16,35,2,22,8,13,1,13,40,28,1,39,16
+BRLR_ben_murphy,Gen. Forward,est,62,28,40,11,16,16,20,2,1,11,26,1,30,1,33,26,36,77
+BRLR_brad_mcdonald,Gen. Defender,est,62,30,38,9,26,6,35,1,19,4,1,3,10,36,22,1,36,36
+BRLR_caylen_murray,Gen. Defender,est,62,36,38,16,35,18,42,6,25,11,17,1,16,43,26,1,42,26
+BRLR_charlie_hewitt,Gen. Forward,est,62,27,40,10,8,13,15,1,1,9,51,1,29,1,24,20,35,21
+BRLR_charlton_offermans,Midfielder,est,56,44,54,26,37,37,26,23,15,49,56,2,45,30,55,15,39,57
+BRLR_connor_freiberg,Ruck,est,32,31,56,17,10,15,9,27,29,42,32,48,29,14,35,9,14,11
+BRLR_cooper_hodge,Midfielder,est,56,40,54,22,30,28,23,18,11,44,54,1,41,25,54,8,35,31
+BRLR_curtis_mccarthy,Gen. Forward,est,62,35,40,18,28,15,29,9,1,17,34,2,37,7,41,38,43,92
+BRLR_dylan_smith,Midfielder,est,56,40,54,22,37,25,51,19,12,45,32,2,41,26,41,13,36,57
+BRLR_ethan_duke,Midfielder,est,56,38,54,20,32,39,38,17,9,43,20,1,39,24,44,11,33,46
+BRLR_fergus_mcfadyen,Key Forward,est,45,31,41,16,17,9,33,34,9,9,70,1,24,1,28,41,37,57
+BRLR_harrison_arnold,Gen. Defender,est,62,40,38,19,48,16,56,9,29,14,21,1,20,46,23,1,46,11
+BRLR_harrison_bridge,Midfielder,est,56,36,54,18,30,22,27,15,7,41,51,1,37,21,36,9,31,26
+BRLR_hunter_moore,Key Defender,est,45,46,42,25,28,5,47,40,63,17,60,1,11,65,19,1,44,46
+BRLR_isaac_waller,Ruck,est,32,34,56,20,9,14,11,30,32,45,62,45,32,17,33,7,17,46
+BRLR_jake_fazldeen,Gen. Forward,est,62,29,40,12,19,13,27,3,1,11,27,1,31,1,31,26,37,57
+BRLR_james_creighton,Gen. Defender,est,62,34,38,13,31,14,48,3,23,8,2,1,14,40,26,1,40,31
+BRLR_kyle_dunkley,Midfielder,est,56,43,54,25,39,35,42,22,14,48,34,1,44,28,51,16,38,82
+BRLR_liam_jones,Gen. Defender,est,62,40,38,20,44,15,62,9,29,15,20,1,20,47,20,1,46,21
+BRLR_matthew_owen,Gen. Defender,est,62,34,38,14,35,19,40,3,23,9,17,1,14,41,18,1,40,6
+BRLR_raphael_geesu,Gen. Forward,est,62,23,40,6,11,13,11,1,1,5,22,1,25,1,36,15,31,6
+BRLR_reece_thompson,Key Forward,est,45,24,41,9,14,7,33,27,3,3,37,1,17,1,23,42,30,11
+BRLR_sam_tilley,Midfielder,est,56,45,54,27,40,52,31,24,16,50,29,1,46,31,57,25,40,67
+BRLR_tahj_abberley,Gen. Defender,est,62,48,38,27,48,20,52,17,37,22,58,1,28,54,25,7,54,92
+BRLR_will_shepherd,Gen. Defender,est,62,34,38,14,34,16,43,4,23,9,20,1,14,41,21,1,40,1
+BRLR_wyatt_greenaway,Gen. Defender,est,62,35,38,14,34,10,47,4,24,10,13,1,15,42,31,1,41,26
+CARR_alwyn_davey,Gen. Forward,est,62,27,40,9,15,14,12,1,1,9,31,1,29,1,31,27,34,28
+CARR_archie_stevens,Midfielder,est,56,32,54,14,24,39,22,11,3,37,20,1,33,17,42,1,27,6
+CARR_charlie_cotter,Gen. Forward,est,62,25,40,7,9,10,9,1,1,7,48,1,27,1,26,15,32,17
+CARR_cody_walker,Midfielder,est,56,38,54,20,39,49,45,16,9,43,1,1,39,23,42,7,33,38
+CARR_cohen_paul,Key Defender,est,45,31,42,10,12,1,36,25,48,2,12,1,1,50,13,1,29,1
+CARR_cooper_vickery,Midfielder,est,56,35,54,17,31,33,42,14,6,40,18,1,36,21,39,4,30,38
+CARR_dane_harvey,Key Defender,est,45,43,42,22,22,13,53,37,60,14,17,2,8,62,31,1,41,92
+CARR_darcy_hogg,Midfielder,est,56,43,54,25,40,58,44,22,14,48,13,1,44,28,46,16,38,71
+CARR_darcy_tucker,Midfielder,est,56,42,54,24,46,51,38,20,13,46,4,2,43,27,53,14,37,55
+CARR_jack_o_sullivan,Midfielder,est,56,36,54,18,32,40,27,15,8,41,25,1,37,22,47,5,32,1
+CARR_jack_sammartino,Gen. Defender,est,62,48,38,28,38,26,43,17,37,23,70,2,28,55,32,4,54,87
+CARR_jaiden_magor,Gen. Forward,est,62,23,40,5,12,9,17,1,1,5,17,1,25,1,34,13,30,12
+CARR_jed_rule,Gen. Defender,est,62,36,38,15,31,17,47,5,25,10,18,1,16,43,20,1,42,17
+CARR_liam_farrar,Key Forward,est,45,33,41,18,22,11,51,36,11,11,41,1,26,1,24,63,39,60
+CARR_logan_prout,Midfielder,est,56,42,54,24,31,24,45,20,13,46,40,2,43,27,51,17,37,92
+CARR_oliver_warburton,Midfielder,est,56,41,54,24,33,47,36,20,13,46,45,1,43,27,34,13,37,49
+CARR_ollie_badr,Key Defender,est,45,29,42,9,11,1,30,24,46,1,6,1,1,49,14,1,28,6
+CARR_ryder_corrigan,Gen. Forward,est,62,28,40,11,10,12,11,2,1,10,48,1,30,1,31,29,36,17
+CARR_sam_paea,Key Forward,est,45,32,41,17,33,10,62,36,11,11,29,3,26,1,30,46,39,49
+CARR_taj_logan,Midfielder,est,56,38,54,20,32,35,32,17,9,43,31,1,39,24,43,11,33,60
+CARR_tom_evans,Gen. Forward,est,62,32,40,14,21,16,26,6,1,14,48,1,34,4,28,28,39,17
+CARR_tom_howard,Key Forward,est,45,30,41,15,16,1,32,33,9,9,62,1,23,1,33,53,36,22
+CARR_tyson_gresham,Gen. Forward,est,62,24,40,6,13,19,17,1,1,6,11,1,26,1,38,13,31,22
+CARR_will_cookson,Gen. Forward,est,62,34,40,17,22,26,25,8,1,16,45,1,36,6,38,23,42,38
+CARR_will_reinhold,Gen. Defender,est,62,37,38,17,28,17,43,6,26,12,19,1,17,44,32,1,43,28
+CAS_braedyn_bowden,Gen. Forward,est,62,21,40,4,10,10,12,1,1,4,17,1,23,1,27,13,29,12
+CAS_brayden_laplanche,Gen. Defender,est,62,33,38,12,34,12,37,2,22,8,16,1,13,40,26,1,39,6
+CAS_clancy_pope,Gen. Forward,est,62,23,40,5,9,16,9,1,1,5,26,1,24,1,31,12,30,12
+CAS_deakyn_smith,Midfielder,est,56,30,54,12,24,35,17,9,1,35,12,1,31,16,46,1,25,12
+CAS_ethan_stanley,Midfielder,est,56,40,54,22,36,39,30,19,11,45,39,1,41,26,40,16,35,92
+CAS_harry_tatterson,Gen. Defender,est,62,33,38,13,27,21,40,2,22,8,13,1,13,40,21,1,39,17
+CAS_jackson_phillips,Key Forward,est,45,25,41,10,17,6,37,28,4,4,41,1,18,1,18,44,31,6
+CAS_jarrod_gatt,Gen. Defender,est,62,46,38,26,40,31,50,16,35,21,48,1,26,53,26,7,52,81
+CAS_jasper_russell,Gen. Defender,est,62,36,38,16,30,22,46,5,25,11,17,1,16,43,24,1,42,22
+CAS_jehi_esler,Key Defender,est,45,31,42,10,12,1,36,25,48,2,12,1,1,50,13,1,29,1
+CAS_jesse_craven,Gen. Forward,est,62,37,40,20,24,29,28,11,1,19,40,1,39,9,54,25,45,71
+CAS_jobe_scapin,Key Forward,est,45,20,41,5,17,16,25,23,1,1,9,2,14,1,25,33,26,55
+CAS_joel_scholtes,Midfielder,est,56,33,54,15,29,37,23,12,4,38,22,1,34,19,44,2,28,1
+CAS_jonah_walker,Key Defender,est,45,31,42,11,13,1,37,26,48,3,13,1,1,51,14,1,30,1
+CAS_lachlan_bryce,Gen. Defender,est,62,34,38,14,32,18,41,4,23,9,18,1,15,41,23,1,40,6
+CAS_louis_hodder,Gen. Forward,est,62,36,40,19,17,24,26,10,1,18,55,1,38,8,38,31,44,44
+CAS_luamon_lual,Gen. Defender,est,62,35,38,15,36,25,41,5,24,10,1,1,16,42,30,1,42,65
+CAS_luis_d_angelo,Midfielder,est,56,46,54,28,28,59,11,25,17,51,70,1,47,31,65,6,41,92
+CAS_luke_cheffers,Gen. Forward,est,62,38,40,21,14,33,16,12,2,20,62,1,40,10,54,25,46,49
+CAS_marcus_krasnadamskis,Ruck,est,32,28,56,13,8,15,7,23,26,38,17,56,26,10,33,1,11,1
+CAS_miller_bergman,Gen. Defender,est,62,47,38,26,50,36,64,16,36,21,19,1,27,53,36,1,53,76
+CAS_nate_pipicelli,Gen. Forward,est,62,28,40,11,11,7,10,2,1,10,53,1,30,1,29,26,36,22
+CAS_oliver_green,Midfielder,est,56,31,54,13,27,34,21,10,2,36,20,1,32,16,42,1,26,1
+CAS_oscar_berry,Key Defender,est,45,45,42,25,15,16,33,39,62,16,68,1,10,64,20,1,43,92
+CAS_riley_bonner,Gen. Defender,est,62,50,38,29,73,38,58,19,39,25,20,2,30,57,35,2,56,71
+CAS_sam_hoghton,Midfielder,est,56,32,54,14,27,27,28,10,3,36,19,1,33,17,37,3,27,22
+CAS_tahj_delarue,Midfielder,est,56,31,54,13,25,35,15,10,2,36,17,1,32,16,51,1,26,22
+CAS_tairon_ah_mu,Key Forward,est,45,25,41,10,14,15,36,28,4,4,28,5,18,1,24,35,31,33
+CAS_toby_sinnema,Midfielder,est,56,41,54,23,39,34,41,20,12,46,35,1,42,26,46,9,36,65
+CAS_tyson_sruk,Midfielder,est,56,36,54,18,31,52,32,15,7,41,1,1,37,21,58,1,31,76
+CAS_wardell_lual,Gen. Defender,est,62,41,38,20,28,17,37,10,30,15,53,1,21,48,28,3,47,28
+CAS_xavier_hampton,Gen. Defender,est,62,35,38,15,35,17,44,4,24,10,21,1,15,42,22,1,41,1
+CLA_adam_boules,Gen. Defender,est,62,35,60,14,29,16,34,4,24,12,1,2,8,42,25,1,66,18
+CLA_alec_waterman,Gen. Forward,est,62,42,91,24,31,29,41,15,6,14,54,5,31,13,38,39,65,88
+CLA_alex_pearce,Gen. Defender,est,62,43,40,23,60,25,61,13,32,9,1,4,15,50,35,1,73,92
+CLA_anthony_davis,Gen. Defender,est,62,45,57,25,50,24,59,14,34,9,16,4,27,52,32,2,67,80
+CLA_austin_van_der_struyf,Gen. Defender,est,62,30,36,9,29,8,30,1,19,1,5,1,5,36,25,1,50,5
+CLA_bailey_banfield,Midfielder,est,56,38,55,20,23,31,16,16,9,27,70,9,16,23,43,2,61,67
+CLA_bailey_rogers,Midfielder,est,56,58,56,40,71,37,69,37,29,53,57,17,61,43,39,23,73,80
+CLA_benjamin_elliott,Midfielder,est,56,49,67,31,48,54,36,27,20,67,48,22,33,34,72,10,16,92
+CLA_benjamin_evans,Gen. Forward,est,62,29,66,11,13,9,13,2,1,8,32,1,21,1,35,8,75,13
+CLA_benji_van_rooyen,Ruck,est,32,29,40,15,14,17,9,25,27,41,10,55,10,12,41,1,30,9
+CLA_blake_panizza,Key Defender,est,45,32,24,11,12,4,30,26,49,1,15,1,1,51,14,1,48,1
+CLA_callan_england,Midfielder,est,56,51,30,34,57,60,35,30,23,65,19,21,39,37,61,5,70,80
+CLA_charlie_anning,Midfielder,est,56,36,58,18,32,32,24,14,7,31,25,5,27,21,47,1,52,1
+CLA_charlie_cossom,Midfielder,est,56,36,14,18,32,32,24,14,7,31,25,5,27,21,47,1,52,1
+CLA_charlie_watson,Key Defender,est,45,33,5,13,13,5,32,28,50,1,16,1,1,52,15,1,49,1
+CLA_clancy_dennis,Key Defender,est,45,40,35,19,24,10,45,34,57,1,4,1,1,59,25,1,66,42
+CLA_clay_michael,Gen. Defender,est,62,31,91,10,31,10,36,1,20,1,7,1,1,37,22,1,59,1
+CLA_declan_hardisty,Gen. Forward,est,62,29,70,12,15,13,24,3,1,7,33,3,2,1,40,2,83,80
+CLA_declan_mountford,Midfielder,est,56,46,43,28,41,24,22,24,17,35,73,12,41,31,61,8,58,88
+CLA_george_gale,Midfielder,est,56,31,30,13,29,33,26,10,2,19,4,4,20,17,32,1,62,26
+CLA_george_graham,Key Defender,est,45,35,60,15,15,8,34,30,52,1,19,1,1,55,18,1,52,1
+CLA_harper_banfield,Midfielder,est,56,39,30,21,33,36,21,17,10,31,41,6,33,24,42,4,57,9
+CLA_heath_mellody,Midfielder,est,56,48,10,30,40,37,35,27,19,47,56,12,39,33,56,11,67,26
+CLA_jack_musika,Gen. Forward,est,62,43,55,25,31,28,23,16,7,19,38,7,39,15,73,24,76,92
+CLA_jaiden_hunter,Key Forward,est,45,39,57,24,27,8,46,42,18,5,74,5,20,5,18,81,69,55
+CLA_jasper_peace,Key Defender,est,45,41,55,20,22,18,53,35,58,1,1,1,3,60,25,1,68,92
+CLA_jay_hill,Gen. Defender,est,62,31,25,10,31,10,36,1,20,1,7,1,1,37,22,1,59,1
+CLA_joe_matthews,Key Defender,est,45,32,59,11,12,4,30,26,49,1,15,1,1,51,14,1,48,1
+CLA_joel_western,Gen. Defender,est,62,41,39,20,27,21,37,10,30,4,50,1,5,47,24,1,81,26
+CLA_joseph_hopkyns,Gen. Defender,est,62,32,51,12,21,10,19,1,21,5,4,2,4,39,33,1,65,34
+CLA_joshua_florido,Midfielder,est,56,36,38,18,32,32,24,14,7,31,25,5,27,21,47,1,52,1
+CLA_joshua_howard,Gen. Forward,est,62,28,53,10,21,18,26,1,1,10,1,4,13,1,46,2,68,63
+CLA_kaleb_germain,Midfielder,est,56,36,39,18,32,32,24,14,7,31,25,5,27,21,47,1,52,1
+CLA_kieran_gowdie,Key Forward,est,45,35,71,20,24,7,37,38,13,13,58,20,21,1,30,45,54,92
+CLA_lachlan_cattalini,Midfielder,est,56,34,38,16,30,30,23,13,5,30,23,3,26,19,45,1,50,1
+CLA_lucas_ravenhill,Key Defender,est,45,32,71,11,12,4,30,26,49,1,15,1,1,51,14,1,48,1
+CLA_max_hansen_knarhoi,Midfielder,est,56,36,51,18,32,32,24,14,7,31,25,5,27,21,47,1,52,1
+CLA_max_minear,Key Defender,est,45,51,61,30,27,24,48,45,68,6,69,6,7,70,24,1,71,67
+CLA_max_rohr,Key Defender,est,45,32,41,11,12,4,30,26,49,1,15,1,1,51,14,1,48,1
+CLA_max_spyvee,Gen. Forward,est,62,31,56,14,20,21,18,5,1,11,11,4,26,3,47,13,73,63
+CLA_oliver_eastland,Ruck,est,32,51,75,37,51,28,41,47,49,73,26,86,36,33,50,8,43,92
+CLA_oliver_sheldrick,Midfielder,est,56,34,84,16,29,28,30,12,5,28,1,10,25,19,48,1,63,92
+CLA_rory_luscombe,Gen. Forward,est,62,29,58,12,11,8,18,3,1,3,48,1,13,1,35,19,68,22
+CLA_samson_jennings_hopkins,Gen. Defender,est,62,32,23,11,23,14,30,1,21,3,4,1,4,39,23,1,65,26
+CLA_samuel_alvarez,Gen. Defender,est,62,53,44,33,68,45,49,23,42,14,70,5,14,60,37,1,69,92
+CLA_samuel_van_rooyen,Key Forward,est,45,29,60,14,14,7,31,32,8,4,67,4,6,1,32,49,39,67
+CLA_talon_delacey,Gen. Forward,est,62,40,64,23,33,33,42,14,5,12,29,4,26,12,51,34,71,92
+CLA_tom_cossom,Midfielder,est,56,34,47,16,30,30,23,13,5,30,23,3,26,19,45,1,50,1
+CLA_tyson_headland,Gen. Forward,est,62,36,30,19,31,19,17,10,1,27,17,10,34,8,47,25,64,92
+CLA_zac_mainwaring,Midfielder,est,56,51,61,33,41,37,31,30,22,42,54,14,54,36,83,37,36,84
+COB_braedyn_gillard,Midfielder,est,56,45,54,28,34,48,43,24,17,50,71,1,47,31,38,2,41,92
+COB_cooper_keogh,Ruck,est,32,38,56,23,11,67,10,33,36,48,1,82,36,20,42,1,21,92
+COB_dane_whitnall,Midfielder,est,56,33,54,15,29,36,23,12,4,38,22,1,34,18,44,1,28,1
+COB_daniel_johnston,Key Forward,est,45,26,41,11,14,15,28,29,5,5,46,7,19,1,20,36,32,36
+COB_declan_willmore,Gen. Defender,est,62,35,38,14,35,17,43,4,24,9,20,1,15,41,21,1,41,1
+COB_dom_payman,Gen. Forward,est,62,26,40,9,13,11,11,1,1,8,38,1,28,1,28,22,34,6
+COB_donovan_toohey,Gen. Defender,est,62,48,38,28,74,29,57,17,37,23,18,1,28,55,35,1,54,92
+COB_flynn_gentile,Midfielder,est,56,42,54,24,45,61,34,20,13,46,1,1,43,27,59,9,37,62
+COB_heath_ramshaw,Midfielder,est,56,40,54,22,47,56,32,18,11,44,19,1,41,25,38,3,35,72
+COB_hugh_allison,Gen. Forward,est,62,37,40,19,21,16,28,11,1,19,67,1,39,9,41,24,44,57
+COB_hugo_brommell,Midfielder,est,56,37,54,19,41,60,23,16,9,42,1,1,39,23,51,7,33,92
+COB_ingo_dammersmith,Gen. Defender,est,62,51,38,30,39,38,75,20,40,25,59,1,31,58,23,1,57,92
+COB_jack_andrew,Gen. Defender,est,62,30,38,10,27,15,32,1,19,5,9,1,11,37,19,1,36,21
+COB_jack_bytel,Midfielder,est,56,44,54,26,58,76,30,23,15,49,1,1,45,30,62,3,39,92
+COB_jaidyn_stephenson,Key Forward,est,45,40,41,25,34,6,50,43,19,19,49,1,34,7,43,83,46,92
+COB_jesse_corigliano,Gen. Defender,est,62,34,38,14,37,14,42,4,23,9,13,1,15,41,24,1,40,21
+COB_joe_furphy,Ruck,est,32,27,56,12,6,16,9,22,25,37,3,63,25,9,30,1,10,26
+COB_joel_trudgeon,Midfielder,est,56,49,54,31,49,65,36,28,20,54,18,1,50,34,77,15,44,92
+COB_jonothan_tomasiello,Midfielder,est,56,33,54,15,29,36,23,12,4,38,22,1,34,18,44,1,28,1
+COB_jordyn_gillard,Midfielder,est,56,31,54,13,27,34,21,10,2,36,20,1,32,16,42,1,26,1
+COB_josh_shepherd,Gen. Forward,est,62,23,40,6,14,10,18,1,1,5,22,1,25,1,28,16,31,6
+COB_josh_walker,Gen. Forward,est,62,28,40,11,14,19,20,2,1,10,33,1,30,1,32,23,36,26
+COB_kyle_weightman,Gen. Forward,est,62,33,40,16,19,19,17,7,1,15,59,1,35,5,24,37,41,36
+COB_lachlan_walker,Midfielder,est,56,43,54,25,48,53,47,21,14,47,18,1,44,28,46,3,38,92
+COB_levy_tejones,Gen. Forward,est,62,25,40,7,12,16,19,1,1,7,21,1,27,1,31,18,32,26
+COB_liam_serong,Key Forward,est,45,19,41,4,11,5,29,23,1,1,29,1,13,1,18,31,26,11
+COB_luke_di_lizio,Key Forward,est,45,23,41,8,14,2,34,27,2,2,41,1,17,1,18,44,29,6
+COB_maison_goodman,Gen. Forward,est,62,40,40,22,15,37,26,14,4,22,70,1,42,12,47,23,47,72
+COB_matt_allison,Key Forward,est,45,34,41,20,21,17,46,38,13,13,63,2,28,1,26,52,41,57
+COB_matt_foley,Gen. Defender,est,62,33,38,12,32,17,35,2,22,7,12,1,13,39,20,1,39,16
+COB_matt_gardner,Midfielder,est,56,33,54,15,29,36,23,12,4,38,22,1,34,18,44,1,28,1
+COB_max_kennedy,Midfielder,est,56,42,54,24,48,57,49,20,13,46,6,1,43,27,42,6,37,82
+COB_max_thompson,Gen. Forward,est,62,31,40,14,20,30,38,5,1,13,22,1,33,3,30,17,39,57
+COB_michael_kiraly,Midfielder,est,56,34,54,16,31,37,22,13,5,39,20,1,35,19,40,6,29,52
+COB_nick_hodgson,Midfielder,est,56,33,54,15,29,36,23,12,4,38,22,1,34,18,44,1,28,1
+COB_rhys_galvin,Gen. Defender,est,62,35,38,14,23,21,31,4,24,9,19,1,15,41,28,1,41,62
+COB_ryan_sturgess,Gen. Defender,est,62,32,38,11,25,28,38,1,21,6,1,1,12,39,16,1,38,82
+COB_ryan_valentine,Key Forward,est,45,31,41,16,13,18,35,34,10,9,59,5,24,1,22,48,37,92
+COB_seb_murphy,Gen. Forward,est,62,36,40,18,27,27,22,10,1,18,37,1,38,8,48,29,43,92
+COB_thomas_barnett,Gen. Defender,est,62,41,38,21,42,32,60,10,30,16,15,1,21,48,19,1,47,67
+COB_tom_legudi,Gen. Defender,est,62,31,38,11,21,24,30,1,20,6,9,1,12,38,27,1,38,26
+COB_will_hoare,Gen. Defender,est,62,39,38,18,40,19,73,8,28,14,1,1,19,46,22,1,45,67
+COB_zane_cochrane,Gen. Defender,est,62,33,38,12,33,14,41,2,22,7,18,1,13,39,19,1,39,1
+COLR_ben_de_bolfo,Gen. Defender,est,62,38,38,18,32,26,69,8,27,13,1,1,19,45,30,1,44,57
+COLR_brady_grey,Midfielder,est,56,35,54,17,37,34,27,13,6,40,10,1,36,20,42,11,30,67
+COLR_brynn_teakle,Gen. Forward,est,62,31,40,13,29,21,35,4,1,13,1,18,32,2,37,12,38,92
+COLR_charles_mccartin,Key Defender,est,45,27,42,7,9,1,33,22,45,1,9,1,1,47,10,1,26,1
+COLR_clancy_snell,Gen. Defender,est,62,28,38,8,24,8,37,1,17,3,10,1,9,35,24,1,35,11
+COLR_eddie_ford,Gen. Defender,est,62,26,38,6,26,8,35,1,15,1,12,1,7,33,13,1,32,1
+COLR_hamish_collins,Gen. Defender,est,62,26,38,5,21,8,25,1,15,1,7,1,6,32,22,1,32,11
+COLR_harrison_kennedy,Midfielder,est,56,34,54,16,31,33,25,13,5,39,18,1,35,19,48,1,29,52
+COLR_harry_mahoney,Gen. Forward,est,62,19,40,2,13,16,8,1,1,1,8,1,21,1,27,10,27,16
+COLR_jack_marks,Gen. Forward,est,62,17,40,1,5,8,4,1,1,1,21,1,19,1,25,9,25,6
+COLR_jacob_watts,Midfielder,est,56,26,54,8,19,30,17,5,1,31,14,1,27,11,39,1,21,6
+COLR_jake_watts,Gen. Defender,est,62,28,38,7,24,12,31,1,17,2,9,1,8,34,20,1,34,11
+COLR_josh_bennetts,Midfielder,est,56,25,54,7,21,28,15,3,1,29,14,1,26,10,36,1,20,1
+COLR_josh_browne,Midfielder,est,56,34,54,17,38,69,18,13,6,39,1,1,36,20,36,4,30,82
+COLR_josiah_landy,Midfielder,est,56,24,54,6,19,32,7,3,1,29,1,1,25,10,43,1,19,21
+COLR_liam_hude,Gen. Forward,est,62,22,40,4,8,11,22,1,1,4,19,1,24,1,27,15,29,16
+COLR_luke_quaynor,Midfielder,est,56,26,54,8,18,27,19,5,1,31,1,1,27,12,45,1,22,41
+COLR_max_mahoney,Gen. Forward,est,62,33,40,15,21,17,26,7,1,15,45,1,35,5,31,31,40,62
+COLR_michael_lewis,Gen. Defender,est,62,28,38,7,22,11,33,1,17,3,9,1,8,35,22,1,34,11
+COLR_ned_byrne,Midfielder,est,56,23,54,5,19,26,13,1,1,27,12,1,24,8,34,1,18,1
+COLR_nick_thompson,Gen. Forward,est,62,22,40,4,8,11,9,1,1,4,37,1,24,1,24,13,29,16
+COLR_noah_mcmenamin,Key Defender,est,45,25,42,5,5,1,25,20,42,1,1,1,1,44,10,1,24,11
+COLR_oskar_faulkhead,Midfielder,est,56,37,54,19,44,48,24,15,8,41,3,1,38,22,46,10,32,92
+COLR_remy_maclean,Key Defender,est,45,24,42,4,6,1,30,19,41,1,6,1,1,43,7,1,23,1
+COLR_rod_ali,Midfielder,est,56,23,54,5,19,26,13,1,1,27,12,1,24,8,34,1,18,1
+COLR_tadhg_mccarthy,Key Defender,est,45,23,42,3,5,1,27,18,40,1,1,1,1,43,7,1,22,6
+COLR_taj_woewodin,Midfielder,est,56,30,54,12,29,37,32,9,1,35,1,1,31,15,37,1,25,72
+COLR_will_phillips,Midfielder,est,56,35,54,17,25,48,27,13,6,39,1,1,36,20,52,9,30,72
+COLR_xavier_laverty,Key Forward,est,45,18,41,3,14,5,25,21,1,1,9,1,11,1,16,41,24,41
+COLR_zavier_maher,Midfielder,est,56,31,54,13,29,34,13,9,2,35,3,1,32,16,50,6,26,46
+CTD_aiden_grace,Gen. Forward,est,62,36,40,18,25,5,25,23,1,6,34,4,24,7,32,55,62,92
+CTD_anzac_lochowiak,Gen. Forward,est,62,40,40,22,28,28,13,21,4,15,57,6,26,12,52,56,40,87
+CTD_austin_kitschke,Key Defender,est,45,40,42,20,32,16,47,31,57,4,1,3,6,60,25,1,61,92
+CTD_beau_thomas,Key Forward,est,45,35,41,20,31,8,23,84,14,19,18,23,37,2,34,38,40,82
+CTD_billy_iles,Gen. Defender,est,62,45,38,25,52,11,47,8,34,5,63,3,19,52,32,1,69,57
+CTD_blake_mcphedran,Midfielder,est,56,31,54,13,31,30,25,1,2,30,16,1,28,17,46,1,43,1
+CTD_brinn_little,Key Defender,est,45,37,42,17,21,10,29,20,54,3,1,3,1,56,43,1,55,87
+CTD_brodie_tuck,Key Defender,est,45,30,42,10,17,3,26,19,47,1,1,1,1,49,19,1,50,1
+CTD_brodie_wills,Key Defender,est,45,37,42,16,24,11,25,20,54,7,1,3,2,56,33,1,59,62
+CTD_callum_mccarty,Midfielder,est,56,41,54,23,34,43,26,1,12,51,2,17,34,26,68,7,64,46
+CTD_chris_hooper,Midfielder,est,56,35,54,17,35,33,28,1,6,33,19,5,31,20,50,1,47,1
+CTD_cody_tape,Midfielder,est,56,35,54,17,35,33,28,1,6,33,19,5,31,20,50,1,47,1
+CTD_cooper_pyman,Midfielder,est,56,35,54,17,35,33,28,1,6,33,19,5,31,20,50,1,47,1
+CTD_daniel_fairbrother,Midfielder,est,56,35,54,17,35,33,28,1,6,33,19,5,31,20,50,1,47,1
+CTD_dayne_posthuma,Gen. Defender,est,62,36,38,16,27,9,25,7,25,8,17,4,14,43,27,1,71,92
+CTD_dusty_geister,Key Forward,est,45,28,41,13,15,5,15,48,6,1,54,1,10,1,20,49,54,11
+CTD_ethan_east,Gen. Forward,est,62,36,40,18,33,10,20,13,1,11,26,4,39,7,44,35,62,57
+CTD_ethan_schwerdt,Midfielder,est,56,35,54,17,35,33,28,1,6,33,19,5,31,20,50,1,47,1
+CTD_finn_reed,Gen. Defender,est,62,36,38,16,36,8,37,12,25,4,1,2,11,43,35,1,65,72
+CTD_george_kendall,Key Defender,est,45,40,42,19,32,10,41,31,57,7,1,4,5,59,25,1,61,92
+CTD_harry_grant,Midfielder,est,56,42,54,24,49,44,41,1,13,51,2,16,35,27,76,7,33,46
+CTD_hayden_henke,Gen. Forward,est,62,22,40,4,9,6,13,1,1,1,22,1,13,1,30,10,43,11
+CTD_hudson_vivian,Gen. Forward,est,62,29,40,12,10,13,15,1,1,4,58,1,17,1,44,13,56,21
+CTD_jack_gordon,Gen. Defender,est,62,35,38,15,32,20,37,1,24,5,10,1,6,42,27,1,68,11
+CTD_jack_saunders,Midfielder,est,56,39,54,21,41,33,28,1,10,38,19,13,36,24,68,6,45,92
+CTD_jack_tomkinson,Key Forward,est,45,34,41,19,17,21,21,33,13,22,73,26,16,1,30,49,35,57
+CTD_james_noack,Key Defender,est,45,29,42,8,16,2,25,18,46,1,1,1,1,48,18,1,49,1
+CTD_jayden_matz,Ruck,est,32,36,56,22,13,21,8,14,34,35,58,50,24,18,40,6,56,52
+CTD_jensen_hargreaves,Midfielder,est,56,33,54,16,33,32,27,1,5,32,18,4,30,19,48,1,45,1
+CTD_jonah_pyman,Midfielder,est,56,33,54,16,33,32,27,1,5,32,18,4,30,19,48,1,45,1
+CTD_jordan_tippins,Gen. Forward,est,62,28,40,11,18,12,18,2,1,9,31,1,20,1,39,16,53,6
+CTD_josh_fahey,Midfielder,est,56,48,54,30,71,35,53,1,19,42,1,14,72,33,69,14,58,92
+CTD_josh_ralph,Midfielder,est,56,33,54,16,30,30,29,1,5,27,18,3,35,19,53,1,46,6
+CTD_joshua_reichelt,Midfielder,est,56,31,54,13,31,30,25,1,2,30,16,1,28,17,46,1,43,1
+CTD_joshua_smith,Key Forward,est,45,25,41,10,16,1,18,47,4,1,43,2,11,1,19,33,48,6
+CTD_kai_pudney,Midfielder,est,56,43,54,25,39,63,47,1,14,41,19,14,26,28,52,3,69,92
+CTD_kobe_annand,Ruck,est,32,41,56,26,22,17,7,19,39,58,71,62,16,23,48,7,50,62
+CTD_kyle_presbury,Midfielder,est,56,41,54,23,46,43,26,12,12,55,1,18,35,26,41,5,66,67
+CTD_leyton_chisholm,Midfielder,est,56,41,54,23,47,46,30,1,12,58,1,19,36,26,66,6,38,92
+CTD_louis_switala,Midfielder,est,56,31,54,13,31,30,25,1,2,30,16,1,28,17,46,1,43,1
+CTD_luca_whitelum,Gen. Defender,est,62,46,38,26,66,19,46,1,36,9,57,4,22,53,35,1,63,87
+CTD_matthew_hamblin,Midfielder,est,56,35,54,17,35,33,28,1,6,33,19,5,31,20,50,1,47,1
+CTD_maximus_monaghan,Gen. Forward,est,62,31,40,13,20,27,32,16,1,13,8,6,22,3,40,11,46,72
+CTD_mihail_lochowiak,Gen. Defender,est,62,35,38,15,37,24,32,1,24,9,9,1,7,42,37,1,48,16
+CTD_mitch_cornolo,Key Defender,est,45,26,42,6,14,1,22,15,43,1,1,1,1,46,16,1,47,1
+CTD_murray_bastick,Gen. Defender,est,62,36,38,15,26,16,24,1,25,6,9,1,10,42,43,1,72,26
+CTD_ryan_lane_ellis,Gen. Forward,est,62,30,40,12,24,11,18,9,1,14,9,3,20,2,51,6,67,36
+CTD_tallan_rosenzweig,Key Forward,est,45,36,41,21,19,20,22,56,14,4,76,4,15,2,26,48,68,92
+CTD_trent_tattoli,Midfielder,est,56,31,54,14,28,28,31,1,3,19,2,7,23,17,36,1,71,46
+CTD_wilson_barry,Midfielder,est,56,37,54,19,34,27,21,1,8,33,51,8,25,22,59,3,47,26
+EFR_alexander_montauban,Gen. Forward,est,62,29,54,11,19,13,28,2,1,7,5,3,25,1,37,10,68,46
+EFR_austin_ball,Gen. Forward,est,62,36,17,18,17,21,24,9,1,10,72,4,13,7,40,22,62,87
+EFR_bailey_morgan,Key Defender,est,45,28,43,7,8,1,26,22,45,1,11,1,1,47,10,1,44,1
+EFR_blake_luxton,Midfielder,est,56,34,1,16,30,30,23,13,5,30,23,3,26,20,45,1,51,1
+EFR_cameron_eardley,Gen. Defender,est,62,43,62,23,73,23,62,12,32,18,1,6,22,50,39,2,31,87
+EFR_chadd_dunscombe,Gen. Defender,est,62,31,95,10,14,14,12,1,20,8,2,2,1,37,33,1,69,62
+EFR_declan_pauline,Gen. Forward,est,62,25,24,7,13,10,15,1,1,5,15,1,14,1,37,6,68,11
+EFR_elijah_burrows,Midfielder,est,56,30,48,12,25,20,22,9,2,20,16,4,30,16,32,1,58,26
+EFR_elijah_stockden,Gen. Forward,est,62,30,51,13,15,22,13,4,1,9,20,2,16,2,45,7,82,57
+EFR_eric_benning,Ruck,est,32,32,56,17,13,15,13,28,30,31,13,46,15,14,47,3,54,26
+EFR_ezra_jones,Gen. Defender,est,62,27,61,6,17,6,21,1,16,1,8,1,1,33,23,1,46,21
+EFR_griffin_vladich,Key Forward,est,45,34,76,19,20,6,35,37,13,3,68,3,16,1,44,48,61,77
+EFR_harper_fox,Gen. Forward,est,62,22,44,4,12,11,6,1,1,9,3,5,8,1,29,1,63,36
+EFR_harrison_marsh,Midfielder,est,56,44,41,26,35,41,39,22,15,50,3,16,42,29,59,11,58,46
+EFR_harry_cox,Midfielder,est,56,32,56,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+EFR_harry_pickett,Gen. Defender,est,62,27,39,6,16,8,23,1,16,1,1,1,1,33,21,1,55,26
+EFR_jack_annison,Midfielder,est,56,32,65,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+EFR_jack_avery,Gen. Forward,est,62,26,66,9,11,10,10,1,1,5,38,1,12,1,31,16,65,6
+EFR_jack_cleaver,Midfielder,est,56,59,62,41,63,46,26,38,30,82,68,25,72,44,90,19,17,87
+EFR_jack_cocking,Gen. Forward,est,62,24,57,6,13,10,15,1,1,3,21,1,14,1,32,9,52,16
+EFR_jake_boniwell,Gen. Defender,est,62,28,75,8,29,8,34,1,17,1,5,1,1,35,19,1,56,1
+EFR_jarrad_jansen,Midfielder,est,56,37,71,19,27,27,13,15,8,46,19,15,27,22,70,9,32,92
+EFR_joel_budarick,Midfielder,est,56,28,69,10,26,19,21,7,1,16,1,5,14,14,39,1,66,82
+EFR_jono_marsh,Gen. Defender,est,62,43,43,22,53,15,66,12,32,6,15,4,20,50,29,1,58,92
+EFR_josh_nathan,Midfielder,est,56,32,57,14,18,29,17,11,3,30,4,5,20,17,66,1,52,26
+EFR_jye_sander,Key Defender,est,45,28,32,7,8,1,26,22,45,1,11,1,1,47,10,1,44,1
+EFR_kaiden_summerell,Gen. Forward,est,62,27,50,9,10,8,12,1,1,4,37,1,16,1,40,13,60,31
+EFR_kaydn_wilson,Midfielder,est,56,32,19,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+EFR_kobe_austin,Key Defender,est,45,40,35,19,14,10,20,34,57,1,62,1,1,59,17,1,48,57
+EFR_kyle_baskerville,Midfielder,est,56,49,63,31,48,60,40,28,20,50,33,16,29,35,77,1,60,57
+EFR_lachlan_bailey,Gen. Defender,est,62,38,27,18,24,14,44,8,27,5,36,3,10,45,31,8,49,92
+EFR_lennon_marlin,Gen. Defender,est,62,46,75,25,47,12,57,15,35,4,49,2,20,53,20,8,79,46
+EFR_liam_robinson,Key Forward,est,45,36,40,21,26,6,48,39,14,3,46,3,24,2,32,65,66,92
+EFR_lincoln_martignago,Midfielder,est,56,32,58,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+EFR_lucas_clarkson,Gen. Defender,est,62,28,12,8,29,8,34,1,17,1,5,1,1,35,19,1,56,1
+EFR_luke_carrello,Midfielder,est,56,34,73,16,31,39,17,13,5,33,1,10,17,19,45,1,72,82
+EFR_luke_strnadica,Ruck,est,32,36,72,21,25,18,18,31,34,44,1,71,14,18,49,1,54,87
+EFR_noah_dean,Gen. Forward,est,62,32,43,14,20,17,24,6,1,15,32,4,12,4,40,13,71,67
+EFR_oliver_mcmanus,Midfielder,est,56,33,29,16,29,29,26,12,5,25,1,7,24,19,45,1,66,52
+EFR_oskar_smartt,Gen. Forward,est,62,39,96,21,33,8,35,12,3,12,43,4,40,10,47,52,43,87
+EFR_phoenix_knight,Gen. Forward,est,62,34,63,16,21,12,22,7,1,10,50,3,22,5,45,20,62,57
+EFR_rhyder_o_brien,Midfielder,est,56,32,38,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+EFR_riaz_mohammad,Midfielder,est,56,32,49,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+EFR_riley_martin,Midfielder,est,56,32,20,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+EFR_toby_alker,Gen. Defender,est,62,31,64,11,21,16,18,1,20,5,1,1,4,38,40,1,60,36
+EFR_tom_grylls,Midfielder,est,56,38,86,20,27,31,18,16,9,38,20,11,29,23,73,1,46,46
+EFR_tom_joyce,Midfielder,est,56,51,91,33,55,60,23,30,23,77,21,24,41,37,67,6,57,57
+EFR_tom_phillips,Gen. Defender,est,62,33,1,13,19,16,26,2,22,7,5,2,6,40,26,1,68,41
+EFR_zac_petersen,Midfielder,est,56,38,48,20,27,22,22,16,9,16,61,4,16,23,44,7,76,41
+EFR_zachary_rankin,Midfielder,est,56,47,40,29,53,29,40,25,18,25,71,8,32,32,40,9,80,92
+EPR_adam_de_masi,Midfielder,est,56,34,61,16,30,30,23,13,6,30,23,4,26,20,45,1,51,1
+EPR_andr_gulluni,Midfielder,est,56,35,32,17,38,18,30,14,6,19,19,4,25,20,45,7,62,27
+EPR_angus_scott,Midfielder,est,56,47,55,29,72,40,64,26,18,43,2,15,42,32,53,3,54,53
+EPR_aniello_pizzolante,Gen. Forward,est,62,32,78,15,24,7,20,6,1,14,25,3,23,4,43,16,78,18
+EPR_axel_walsh,Gen. Defender,est,62,33,39,13,31,11,37,2,22,2,8,5,9,40,28,1,49,10
+EPR_ben_middleton,Key Forward,est,45,33,68,18,23,9,40,37,12,10,55,9,17,1,33,49,52,88
+EPR_bradley_fullgrabe,Key Defender,est,45,36,93,15,11,8,26,30,53,1,8,1,1,55,21,1,64,14
+EPR_brody_delaney,Gen. Forward,est,62,31,30,13,21,12,33,5,1,6,43,1,23,3,26,16,61,14
+EPR_christian_ameduri,Midfielder,est,56,51,76,33,36,33,31,30,23,39,68,13,46,37,87,17,61,49
+EPR_coby_burgiel,Gen. Forward,est,62,34,40,16,30,25,24,8,1,29,1,10,32,6,46,18,58,66
+EPR_cole_trinder,Midfielder,est,56,36,63,18,32,32,25,15,7,32,25,5,28,21,47,1,52,1
+EPR_conor_cole,Midfielder,est,56,36,13,18,32,32,25,15,7,32,25,5,28,21,47,1,52,1
+EPR_cooper_stephens,Midfielder,est,56,44,57,26,32,48,34,22,15,46,60,14,22,29,53,2,42,31
+EPR_corey_watts,Gen. Defender,est,62,35,66,14,25,21,37,4,24,4,6,2,1,41,25,1,68,66
+EPR_damon_freitag,Gen. Forward,est,62,30,62,12,18,14,16,3,1,10,27,4,17,2,36,15,71,5
+EPR_darcy_craven,Gen. Forward,est,62,41,15,23,24,20,28,14,5,18,74,6,22,13,42,28,76,92
+EPR_ethan_regan,Gen. Defender,est,62,34,80,14,33,17,45,4,23,4,7,1,1,41,22,1,63,27
+EPR_garrison_kenh,Midfielder,est,56,35,38,17,31,32,21,13,6,29,22,6,27,20,41,1,58,10
+EPR_hamish_brayshaw,Midfielder,est,56,52,74,34,59,44,58,31,23,75,4,25,61,37,54,7,52,44
+EPR_harrison_macreadie,Gen. Defender,est,62,39,42,19,35,12,52,8,28,5,11,3,6,46,30,1,79,57
+EPR_isaac_parker,Midfielder,est,56,34,57,16,30,30,23,13,6,30,23,4,26,20,45,1,51,1
+EPR_jack_gallagher,Midfielder,est,56,34,51,16,30,30,23,13,6,30,23,4,26,20,45,1,51,1
+EPR_jacob_msando,Gen. Defender,est,62,33,96,13,31,16,35,2,22,3,5,1,2,40,30,1,50,31
+EPR_jacob_spasevski,Ruck,est,32,34,40,20,17,18,12,30,32,40,16,61,20,17,53,1,39,5
+EPR_jake_soutar,Gen. Defender,est,62,50,1,29,45,22,73,19,39,4,68,2,14,57,39,1,73,88
+EPR_james_sturrock,Gen. Defender,est,62,43,63,22,36,27,57,12,32,16,1,6,14,49,32,1,85,83
+EPR_jason_kissack,Midfielder,est,56,38,30,20,34,34,27,17,9,34,27,7,30,24,49,3,55,1
+EPR_jayden_peak,Gen. Forward,est,62,36,53,18,23,20,30,9,1,6,41,3,25,7,44,14,79,75
+EPR_jordyn_baker,Midfielder,est,56,36,4,18,34,36,23,15,8,36,24,8,29,22,44,2,46,5
+EPR_kade_screaigh,Midfielder,est,56,43,34,25,30,29,37,22,15,21,68,8,26,29,42,13,78,53
+EPR_kye_willcocks,Gen. Defender,est,62,41,34,21,57,17,54,11,30,11,1,5,9,48,45,1,62,57
+EPR_liam_mcalister,Midfielder,est,56,36,14,18,32,32,25,15,7,32,25,5,28,21,47,1,52,1
+EPR_liam_tedesco,Midfielder,est,56,53,92,35,63,29,56,32,25,45,33,15,52,39,68,11,79,57
+EPR_luke_foley,Gen. Defender,est,62,43,37,22,62,20,56,12,32,9,1,4,14,49,38,2,67,88
+EPR_marcus_cassidy,Midfielder,est,56,36,61,18,32,32,25,15,7,32,25,5,28,21,47,1,52,1
+EPR_max_donnelly,Gen. Defender,est,62,31,17,11,31,11,37,1,20,1,7,1,2,38,22,1,59,1
+EPR_mitchell_schofield,Key Forward,est,45,38,52,23,37,6,66,42,17,5,45,4,31,5,32,59,64,88
+EPR_riley_saunders,Gen. Defender,est,62,45,82,24,32,29,38,14,34,8,67,4,5,51,35,1,69,70
+EPR_sam_van_diemen,Midfielder,est,56,38,56,20,42,27,38,17,9,21,12,7,33,24,48,11,62,88
+EPR_scott_jones,Ruck,est,32,45,96,30,24,26,30,40,43,48,58,79,21,27,49,2,44,83
+EPR_sebit_kuek,Key Forward,est,45,35,1,20,25,13,47,38,13,15,39,14,25,1,32,46,55,92
+EPR_stanley_wright,Gen. Defender,est,62,50,73,30,62,22,44,19,39,11,65,5,24,57,36,4,65,57
+EPR_stuart_guest,Midfielder,est,56,36,55,18,32,32,25,15,7,32,25,5,28,21,47,1,52,1
+EPR_thomas_graham,Key Forward,est,45,32,45,17,24,5,49,35,11,5,49,5,20,1,23,55,50,57
+EPR_thomas_medhat,Gen. Forward,est,62,40,43,23,25,14,42,14,4,9,68,5,15,12,41,31,81,40
+EPR_tom_north,Midfielder,est,56,48,68,30,51,48,32,27,19,63,11,21,39,34,58,9,70,79
+EPR_tyler_lindberg,Gen. Forward,est,62,41,33,24,33,20,41,15,5,23,41,8,46,13,51,24,55,75
+EPR_william_cassidy,Midfielder,est,56,41,53,23,28,28,20,20,13,41,43,13,22,27,62,10,64,70
+EPR_xavier_milner,Gen. Defender,est,62,36,34,16,32,15,49,5,25,5,7,3,5,43,41,1,45,79
+EPR_zachary_raykos,Midfielder,est,56,47,64,29,39,38,40,26,18,35,68,12,26,33,51,8,74,49
+ESSR_blake_justice,Gen. Defender,est,62,34,38,14,32,19,39,4,23,9,17,1,15,41,21,1,40,6
+ESSR_boston_dowling,Ruck,est,32,39,56,24,20,19,29,34,37,49,44,51,37,21,28,20,22,69
+ESSR_brandon_newton,Midfielder,est,56,39,54,21,35,42,29,18,10,44,28,1,40,24,50,8,34,1
+ESSR_cam_nyko,Midfielder,est,56,37,54,19,36,39,41,15,8,42,18,1,38,22,35,5,32,87
+ESSR_charlie_naish,Key Forward,est,45,24,41,9,19,9,37,27,2,2,30,1,17,1,20,38,30,10
+ESSR_connor_evans,Gen. Forward,est,62,23,40,5,10,15,10,1,1,5,27,1,25,1,27,13,30,10
+ESSR_dante_iacovone,Gen. Defender,est,62,35,38,15,35,17,44,5,24,10,21,1,16,42,22,1,42,1
+ESSR_dayten_uerata,Gen. Forward,est,62,30,40,12,18,18,20,4,1,12,37,1,32,2,36,22,37,19
+ESSR_deacon_kalpakis,Gen. Defender,est,62,42,38,22,34,31,74,12,31,17,17,2,22,49,19,1,48,60
+ESSR_domanic_akuei,Key Defender,est,45,34,42,13,12,11,36,28,51,5,5,1,1,53,18,1,32,15
+ESSR_jace_mcquade,Key Defender,est,45,35,42,15,17,5,41,30,52,7,17,1,1,55,18,1,34,1
+ESSR_jackson_hately,Midfielder,est,56,55,54,37,60,52,46,33,26,59,66,2,56,40,60,15,50,83
+ESSR_jake_egan,Gen. Forward,est,62,26,40,8,20,15,24,1,1,8,12,1,28,1,37,14,33,19
+ESSR_james_allison,Key Defender,est,45,30,42,10,10,7,23,25,47,2,1,1,1,49,17,1,29,19
+ESSR_jared_eckersley,Key Forward,est,45,41,41,26,27,21,53,45,20,20,68,3,35,8,36,66,47,42
+ESSR_jaxon_binns,Gen. Defender,est,62,51,38,30,59,35,56,20,40,26,39,1,31,58,35,9,57,83
+ESSR_keith_robinson,Key Defender,est,45,35,42,15,17,5,41,30,52,7,17,1,1,55,18,1,34,1
+ESSR_kieran_gallagher,Gen. Defender,est,62,42,38,21,37,12,46,11,31,16,54,1,22,49,27,1,48,28
+ESSR_kristian_ferronato,Midfielder,est,56,49,54,31,50,44,22,27,20,53,62,1,50,34,58,20,44,69
+ESSR_lachlan_monteath,Ruck,est,32,29,56,15,12,20,12,25,27,40,17,47,27,12,32,5,12,24
+ESSR_mahmoud_taha,Midfielder,est,56,33,54,15,25,35,18,11,4,37,20,1,34,18,51,1,28,6
+ESSR_max_clohesy,Gen. Defender,est,62,34,38,13,29,22,33,3,23,8,15,1,14,40,23,1,40,10
+ESSR_nathan_wright,Gen. Defender,est,62,37,38,17,37,19,46,7,27,12,23,1,18,44,24,1,44,1
+ESSR_nicholas_staropoli,Key Defender,est,45,36,42,16,21,8,49,31,53,8,6,1,2,56,18,1,35,15
+ESSR_noah_scott,Midfielder,est,56,31,54,13,26,32,28,10,2,36,4,1,32,16,38,4,26,37
+ESSR_riley_leedham,Key Defender,est,45,31,42,11,13,1,34,26,48,3,8,1,1,51,14,1,30,6
+ESSR_ryan_brodie,Gen. Forward,est,62,34,40,16,21,16,29,7,1,16,56,1,36,6,32,20,41,37
+ESSR_shane_clough,Gen. Forward,est,62,25,40,7,13,11,12,1,1,7,29,1,27,1,37,16,32,6
+ESSR_solomon_mckay,Gen. Defender,est,62,45,38,24,43,35,57,14,34,19,19,2,25,51,35,1,51,74
+ESSR_ty_kitchell,Gen. Defender,est,62,42,38,22,26,25,34,12,31,17,62,1,22,49,25,1,48,37
+ESSR_tyler_sellers,Gen. Defender,est,62,53,38,33,60,12,76,22,42,28,72,2,33,60,28,1,59,92
+ESSR_tyson_lever,Midfielder,est,56,39,54,21,35,42,29,18,10,44,28,1,40,24,50,8,34,1
+ESSR_will_bella,Key Forward,est,45,33,41,18,15,17,37,36,12,11,72,13,26,1,26,34,39,37
+ESSR_xavier_o_neill,Midfielder,est,56,55,54,37,53,47,51,33,26,60,73,2,56,40,63,12,50,92
+ESSR_zac_eckersley,Gen. Defender,est,62,33,38,12,25,18,35,2,22,7,6,1,13,39,30,1,39,19
+FOO_bailey_young,Midfielder,est,56,34,54,16,24,40,28,12,5,38,19,1,35,19,43,1,29,26
+FOO_billy_crofts,Midfielder,est,56,44,54,26,32,67,39,22,15,48,6,4,45,29,65,9,39,41
+FOO_chan_hargraves,Gen. Forward,est,62,28,40,11,16,14,9,2,1,10,18,6,30,1,56,15,36,16
+FOO_charlie_di_stefano,Midfielder,est,56,37,54,19,33,40,27,16,8,42,26,1,38,22,48,5,32,1
+FOO_cody_bramble,Gen. Defender,est,62,37,38,16,36,22,42,6,26,11,18,1,17,43,23,1,43,11
+FOO_connor_smith,Gen. Forward,est,62,39,40,22,20,26,27,13,3,21,72,2,41,11,33,33,47,82
+FOO_cooper_craig_peters,Midfielder,est,56,58,54,40,57,68,31,37,29,63,71,3,59,43,79,16,53,77
+FOO_daniel_orgill,Midfielder,est,56,44,54,26,44,35,49,22,15,48,1,2,45,29,84,10,39,92
+FOO_dylan_johnstone,Midfielder,est,56,35,54,17,30,37,37,13,6,39,11,1,36,20,44,2,30,16
+FOO_fred_valpied,Gen. Defender,est,62,37,38,17,40,25,40,7,26,12,2,2,17,44,29,1,43,46
+FOO_ged_saunders,Midfielder,est,56,40,54,22,28,36,39,18,11,44,45,1,41,25,42,7,35,26
+FOO_george_delimitrou,Midfielder,est,56,35,54,17,39,44,41,14,6,40,5,1,36,21,37,1,30,31
+FOO_harrison_hewitt,Gen. Defender,est,62,36,38,16,32,22,44,5,25,11,17,1,16,43,24,1,42,11
+FOO_jack_billings,Gen. Forward,est,62,47,40,29,54,44,52,21,11,29,19,2,49,19,47,47,54,92
+FOO_james_gray,Gen. Forward,est,62,28,40,11,17,19,17,2,1,11,27,1,30,1,43,20,36,11
+FOO_jarrod_gilbee,Midfielder,est,56,40,54,22,35,47,34,19,11,45,28,1,41,25,48,6,35,6
+FOO_jayven_tanner,Key Defender,est,45,34,42,14,16,4,40,29,51,6,16,1,1,54,17,1,33,1
+FOO_kane_sexton,Key Forward,est,45,33,41,18,28,18,48,36,12,11,41,2,26,1,29,47,39,57
+FOO_khaled_el_souki,Gen. Forward,est,62,33,40,16,21,19,19,7,1,15,41,1,35,5,38,35,41,6
+FOO_laird_ramshaw,Gen. Forward,est,62,38,40,21,18,21,23,12,3,20,71,1,40,10,46,27,46,77
+FOO_levi_west,Gen. Forward,est,62,30,40,13,14,20,16,4,1,12,47,1,32,2,35,21,38,11
+FOO_liam_edwards,Gen. Forward,est,62,28,40,11,11,16,15,2,1,10,46,1,30,1,28,25,36,11
+FOO_luca_muratore,Gen. Forward,est,62,37,40,19,17,19,23,11,1,19,64,2,39,9,42,31,44,72
+FOO_nathan_howard,Ruck,est,32,37,56,23,13,20,10,33,35,48,51,50,35,19,34,22,20,21
+FOO_stirling_phipps_parsons,Gen. Forward,est,62,36,40,19,18,14,22,10,1,18,66,3,38,8,36,33,44,41
+FOO_thomas_mcguane,Midfielder,est,56,36,54,18,34,44,31,15,7,41,22,1,37,21,39,1,31,16
+FOO_tristan_maple,Gen. Defender,est,62,52,38,31,42,36,57,21,41,26,70,2,32,58,33,1,58,77
+FOO_xavier_kardachi,Gen. Forward,est,62,28,40,11,21,23,28,2,1,10,15,1,30,1,35,17,36,16
+FRA_angus_grant,Ruck,est,32,26,56,12,10,15,19,22,24,37,2,43,24,8,31,3,9,44
+FRA_bailey_lambert,Gen. Forward,est,62,37,40,20,29,13,38,11,1,19,25,2,39,9,48,43,45,63
+FRA_bailey_lloyd,Gen. Forward,est,62,23,40,5,13,18,15,1,1,5,5,1,24,1,36,10,30,63
+FRA_ben_fergusson,Key Forward,est,45,22,41,8,9,4,24,26,1,1,45,1,16,1,17,48,29,20
+FRA_blake_o_leary,Gen. Forward,est,62,38,40,21,25,26,20,12,3,20,61,2,40,10,37,37,46,44
+FRA_clayton_gay,Key Forward,est,45,22,41,7,12,6,29,26,1,1,40,1,16,1,17,43,29,6
+FRA_corey_ellison,Key Forward,est,45,43,41,28,31,5,53,46,22,22,77,4,36,9,33,83,49,92
+FRA_darby_hipwell,Midfielder,est,56,46,54,28,54,60,36,24,17,51,18,1,47,31,62,8,41,92
+FRA_deng_andrew,Gen. Defender,est,62,35,38,14,30,17,40,4,24,10,15,1,15,42,28,1,41,15
+FRA_george_grey,Midfielder,est,56,46,54,28,44,42,37,24,17,50,38,1,47,31,54,22,41,68
+FRA_harrison_jones,Key Forward,est,45,30,41,15,17,10,34,33,8,8,67,1,23,1,24,39,36,63
+FRA_henry_berenger,Key Defender,est,45,32,42,11,13,1,37,26,49,3,13,1,1,51,14,1,30,1
+FRA_henry_hayes,Gen. Defender,est,62,32,38,11,32,14,40,1,21,6,17,1,12,38,18,1,38,1
+FRA_jackson_voss,Gen. Defender,est,62,56,38,36,74,37,66,26,45,31,49,1,37,63,41,5,62,92
+FRA_jacob_noble,Gen. Defender,est,62,34,38,13,29,15,39,3,23,8,11,1,14,40,31,1,40,25
+FRA_jamie_gilchrist,Midfielder,est,56,31,54,13,27,34,21,9,2,35,20,1,32,16,42,1,26,1
+FRA_joe_lloyd,Gen. Defender,est,62,48,38,27,36,16,61,17,37,23,70,1,28,55,31,1,54,78
+FRA_kade_de_la_rue,Gen. Defender,est,62,29,38,9,22,18,32,1,18,4,9,1,10,36,18,1,35,15
+FRA_kade_foster,Key Forward,est,45,28,41,13,14,6,24,31,7,7,49,1,21,1,24,65,34,25
+FRA_kobe_askew,Midfielder,est,56,35,54,17,25,29,36,14,7,40,34,1,37,21,38,7,31,30
+FRA_lachlan_commons,Gen. Forward,est,62,22,40,5,9,13,9,1,1,4,26,1,24,1,30,14,30,6
+FRA_lachlan_reidy,Midfielder,est,56,45,54,27,38,42,42,24,16,50,45,1,46,30,49,16,40,63
+FRA_lachlan_sharp,Key Forward,est,45,24,41,9,16,1,33,27,3,3,34,1,17,1,26,46,30,15
+FRA_matthew_nelson,Midfielder,est,56,30,54,12,26,33,20,9,1,35,19,1,31,15,41,1,25,1
+FRA_max_gregory,Gen. Defender,est,62,35,38,15,25,24,31,4,24,10,9,1,15,42,38,1,41,63
+FRA_max_williames,Gen. Forward,est,62,24,40,6,11,18,11,1,1,6,21,1,25,1,34,14,31,25
+FRA_nick_burke,Midfielder,est,56,35,54,17,31,39,25,14,6,40,24,1,36,21,46,4,30,1
+FRA_noah_gown,Key Forward,est,45,30,41,15,21,5,42,33,9,9,50,8,24,1,27,43,36,73
+FRA_ollie_moran,Gen. Defender,est,62,46,38,26,58,23,73,15,35,21,18,1,26,53,27,1,52,63
+FRA_oscar_lewis,Gen. Forward,est,62,23,40,6,21,17,17,1,1,5,1,1,25,1,36,9,31,58
+FRA_patrick_cotter,Key Defender,est,45,33,42,13,11,10,30,28,50,5,1,1,1,53,30,1,32,92
+FRA_patrick_dozzi,Midfielder,est,56,39,54,21,33,34,22,18,10,44,55,1,40,24,36,9,34,54
+FRA_sebastian_quirk,Midfielder,est,56,41,54,23,40,52,25,20,12,46,18,1,42,26,63,5,36,92
+FRA_taine_barlow,Gen. Defender,est,62,42,38,22,44,12,67,12,31,17,19,1,22,49,23,9,48,73
+FRA_tarkyn_o_leary,Gen. Forward,est,62,26,40,9,21,19,13,1,1,8,20,1,28,1,34,18,34,73
+FRA_tom_hofert,Ruck,est,32,38,56,24,17,25,20,34,37,49,70,47,36,21,24,6,22,92
+FRA_tomoya_owens,Midfielder,est,56,42,54,24,25,35,32,20,13,46,68,1,43,27,45,2,37,63
+FRA_trent_mynott,Midfielder,est,56,57,54,39,67,51,58,36,28,62,56,1,58,42,53,30,52,78
+FRA_tyson_milne,Gen. Defender,est,62,53,38,32,75,26,68,22,42,28,49,1,33,60,24,5,59,92
+FRA_william_derrington,Gen. Forward,est,62,28,40,10,16,11,19,1,1,10,37,1,30,1,32,18,35,44
+FRA_william_hamill,Gen. Defender,est,62,43,38,22,65,30,57,12,32,17,1,1,23,50,31,1,49,87
+FRA_william_papley,Gen. Forward,est,62,25,40,7,22,11,16,1,1,7,3,1,26,1,45,13,32,49
+GCSR_alexander_sexton,Gen. Defender,est,62,57,38,36,71,44,74,26,46,31,48,2,37,64,29,7,63,92
+GCSR_archie_hill,Gen. Forward,est,62,34,40,16,19,24,31,7,1,16,50,1,35,5,34,20,41,37
+GCSR_ben_woodburn,Midfielder,est,56,33,54,15,29,36,23,12,4,38,22,1,34,18,44,2,28,1
+GCSR_caleb_williams,Key Forward,est,45,22,41,7,16,1,26,25,1,1,40,1,15,1,17,43,28,7
+GCSR_cooper_collins,Gen. Defender,est,62,54,38,34,45,33,72,24,43,29,67,1,34,61,31,9,60,80
+GCSR_david_swallow,Gen. Forward,est,62,30,40,13,16,31,14,4,1,13,39,1,32,2,33,21,38,31
+GCSR_elliott_himmelberg,Key Forward,est,45,27,41,12,14,6,33,30,5,5,57,1,20,1,22,39,33,37
+GCSR_ethan_johnston,Ruck,est,32,27,56,13,8,15,7,23,26,38,17,56,25,10,33,1,11,1
+GCSR_findlay_gray,Gen. Defender,est,62,33,38,12,33,15,42,2,22,7,18,1,13,39,19,1,39,1
+GCSR_grady_turner,Gen. Defender,est,62,33,38,13,33,15,42,3,22,8,19,1,14,40,20,1,39,1
+GCSR_harrison_gray,Gen. Defender,est,62,28,38,8,20,13,22,1,17,3,5,1,8,35,25,1,34,37
+GCSR_harry_heathcote,Key Defender,est,45,32,42,12,13,9,38,27,49,4,4,1,1,52,15,1,31,19
+GCSR_hugh_greenwood,Midfielder,est,56,40,54,22,26,40,18,19,12,45,46,1,42,26,56,16,36,19
+GCSR_isaac_mayne,Midfielder,est,56,38,54,20,25,45,17,17,9,43,53,1,39,24,39,7,33,50
+GCSR_jake_callinan,Gen. Defender,est,62,39,38,18,24,16,31,8,28,13,51,1,19,46,29,1,45,31
+GCSR_james_tsitas,Midfielder,est,56,41,54,23,29,37,32,19,12,45,50,1,42,26,49,5,36,25
+GCSR_jonah_harris,Gen. Forward,est,62,20,40,3,6,7,7,1,1,2,24,1,22,1,28,12,28,13
+GCSR_kane_emery,Gen. Defender,est,62,31,38,11,27,20,30,1,20,6,12,1,11,38,23,1,37,13
+GCSR_lachlan_batchelor,Midfielder,est,56,33,54,15,29,36,23,12,4,38,22,1,34,18,44,2,28,1
+GCSR_lachlan_cramp,Gen. Forward,est,62,18,40,1,10,11,10,1,1,1,7,1,19,1,21,7,25,31
+GCSR_lachlan_jones,Midfielder,est,56,32,54,14,28,35,22,10,3,36,21,1,33,17,43,1,27,1
+GCSR_lachlan_simpson,Gen. Defender,est,62,34,38,14,30,19,37,4,23,9,17,1,15,41,21,1,40,7
+GCSR_leroy_kaesler,Gen. Forward,est,62,28,40,10,18,37,12,2,1,10,22,1,30,1,32,13,35,68
+GCSR_lucas_snowball,Gen. Forward,est,62,35,40,17,16,25,11,8,1,17,50,1,37,7,50,29,42,80
+GCSR_luke_chapman,Midfielder,est,56,38,54,20,22,34,25,17,9,43,53,1,39,23,44,5,33,56
+GCSR_matthew_hoy,Gen. Defender,est,62,33,38,12,32,14,40,2,22,8,16,1,13,40,22,1,39,7
+GCSR_miles_enders,Gen. Forward,est,62,28,40,11,21,17,26,2,1,10,14,1,30,1,38,24,36,43
+GCSR_nicholas_francis,Gen. Defender,est,62,32,38,12,26,19,32,1,21,7,9,1,12,39,28,1,38,37
+GCSR_ryan_gilmore,Key Defender,est,45,47,42,26,20,10,52,41,64,18,55,1,12,66,23,3,45,43
+GCSR_samuel_cilmi,Gen. Forward,est,62,28,40,10,14,11,8,2,1,10,43,1,30,1,37,24,35,37
+GCSR_taj_murray,Gen. Defender,est,62,33,38,13,30,21,36,3,22,8,16,1,14,40,21,1,39,7
+GCSR_thomas_wenzel,Key Defender,est,45,34,42,14,23,4,43,29,51,6,2,1,1,53,16,1,33,31
+GCSR_tommy_bennett,Midfielder,est,56,34,54,16,27,39,35,12,5,38,17,1,35,19,38,1,29,37
+GCSR_willis_del_re,Gen. Defender,est,62,33,38,12,25,25,36,2,22,8,1,1,13,40,26,1,39,68
+GEER_ben_pennisi,Key Forward,est,45,20,41,5,17,3,27,23,1,1,29,1,13,1,17,37,26,19
+GEER_charley_green,Key Forward,est,45,22,41,8,6,1,24,26,1,1,61,1,16,1,13,44,29,24
+GEER_charlie_mckinnon,Gen. Forward,est,62,19,40,2,10,8,15,1,1,1,13,1,21,1,21,14,26,10
+GEER_daniel_capiron,Key Forward,est,45,31,41,16,27,9,54,34,9,9,39,1,24,1,31,38,37,83
+GEER_darcy_edmends,Midfielder,est,56,27,54,9,24,32,22,5,1,31,1,1,28,12,35,1,22,28
+GEER_ethan_liddle,Midfielder,est,56,32,54,14,28,35,22,10,3,37,21,1,33,17,43,1,27,1
+GEER_hunter_gottschling,Midfielder,est,56,29,54,11,24,32,19,7,1,33,17,1,30,14,39,1,24,1
+GEER_hunter_wright,Gen. Defender,est,62,29,38,9,29,11,38,1,18,4,15,1,9,36,16,1,35,1
+GEER_jack_costello,Midfielder,est,56,45,54,27,27,48,35,24,16,50,56,1,46,30,59,9,40,69
+GEER_jack_jovanovic,Gen. Defender,est,62,29,38,9,29,11,38,1,18,4,15,1,9,36,16,1,35,1
+GEER_james_hose,Gen. Forward,est,62,29,40,11,14,17,11,2,1,11,45,1,30,1,40,21,36,15
+GEER_jamieson_ballantyne,Key Forward,est,45,36,41,21,25,22,44,39,15,15,51,1,29,2,29,66,42,92
+GEER_jay_rantall,Midfielder,est,56,46,54,28,32,55,38,24,17,51,47,1,47,31,46,19,41,65
+GEER_jed_henderson,Gen. Defender,est,62,37,38,17,25,20,33,7,26,12,43,1,18,44,26,1,43,15
+GEER_jesse_hart,Gen. Defender,est,62,28,38,8,24,12,33,1,17,3,8,1,8,35,16,1,34,15
+GEER_kobe_george,Gen. Defender,est,62,34,38,14,30,23,53,4,23,9,12,1,15,41,17,1,40,24
+GEER_lachlan_weidemann,Midfielder,est,56,29,54,12,22,33,23,8,1,34,1,1,31,15,50,1,25,60
+GEER_lewis_antonac,Gen. Forward,est,62,24,40,7,12,12,14,1,1,6,21,1,26,1,39,17,32,15
+GEER_mason_williams,Midfielder,est,56,30,54,12,20,35,20,9,1,35,1,1,31,16,52,4,25,46
+GEER_nathan_kreuger,Key Defender,est,45,41,42,21,38,7,66,36,58,12,1,1,6,60,21,1,39,74
+GEER_oscar_pollock,Midfielder,est,56,26,54,9,22,30,17,5,1,31,15,1,28,12,37,1,22,1
+GEER_patrick_kelly,Midfielder,est,56,32,54,14,27,34,14,11,4,37,1,1,34,18,67,3,28,51
+GEER_rory_gunsser,Midfielder,est,56,29,54,11,24,30,22,8,1,34,15,1,30,14,42,1,24,24
+GEER_taj_bond,Ruck,est,32,22,56,8,3,10,1,18,20,33,12,51,20,5,27,1,5,1
+GEER_tanner_lewis,Gen. Forward,est,62,32,40,15,21,28,21,6,1,14,17,3,34,4,43,32,40,42
+GEER_tom_peirce,Gen. Defender,est,62,31,38,11,23,18,39,1,20,6,1,3,12,38,21,1,38,74
+GEER_will_sheahan,Gen. Defender,est,62,29,38,9,24,10,30,1,18,4,10,1,9,36,25,1,35,10
+GEER_will_white,Gen. Forward,est,62,28,40,11,24,23,27,2,1,10,5,1,30,1,36,23,36,37
+GEER_zac_mirkovic,Gen. Defender,est,62,30,38,10,30,12,39,1,19,5,16,1,10,37,17,1,36,1
+GEER_zach_stevens,Gen. Forward,est,62,29,40,11,12,26,18,3,1,11,21,1,31,1,43,22,36,46
+GLG_alex_martini,Gen. Defender,est,62,38,38,18,33,22,39,14,27,7,1,4,12,45,39,1,64,92
+GLG_archer_rouvray,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+GLG_archie_lovelock,Midfielder,est,56,43,54,25,36,39,25,1,14,28,60,10,36,28,49,6,76,87
+GLG_beau_symonds,Key Defender,est,45,39,42,19,25,12,38,21,56,4,1,3,1,58,30,1,74,65
+GLG_benjamin_dewhirst,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+GLG_brad_mccarthy,Midfielder,est,56,43,54,25,40,33,20,1,14,35,60,12,33,29,76,4,59,78
+GLG_cameron_mcgree,Ruck,est,32,43,56,29,34,26,15,13,41,73,75,69,31,26,47,6,13,92
+GLG_charlie_robinson_cay,Key Forward,est,45,26,41,11,20,8,32,36,5,5,42,4,20,1,20,31,35,28
+GLG_connor_mcleod,Midfielder,est,56,40,54,22,45,27,40,1,11,28,21,10,38,25,57,11,58,42
+GLG_cooper_beecken,Gen. Defender,est,62,33,38,13,32,13,29,1,22,3,8,1,8,40,25,1,63,10
+GLG_cooper_horsnell,Gen. Forward,est,62,30,40,12,18,12,18,4,1,6,33,1,22,1,37,18,63,6
+GLG_corey_lyons,Midfielder,est,56,54,54,36,56,54,46,7,25,74,14,24,62,40,66,19,73,87
+GLG_darcy_bailey,Gen. Defender,est,62,38,38,18,48,17,42,10,27,8,1,4,20,45,26,1,60,69
+GLG_darcy_scott,Key Forward,est,45,31,41,16,25,9,25,59,10,8,44,8,24,1,27,38,44,42
+GLG_hayden_brokensha,Midfielder,est,56,37,54,19,37,36,31,1,8,36,22,7,34,22,52,4,49,1
+GLG_hugh_stagg,Gen. Forward,est,62,36,40,18,24,34,18,23,1,18,1,7,33,7,57,14,67,83
+GLG_hunter_window,Midfielder,est,56,44,54,26,34,34,35,9,15,25,66,9,34,29,45,14,76,87
+GLG_isaac_hyatt,Gen. Forward,est,62,31,40,13,19,19,14,2,1,18,29,5,20,3,53,13,52,24
+GLG_jack_mcauley,Gen. Defender,est,62,36,38,16,40,18,41,2,25,4,13,1,10,43,27,1,59,1
+GLG_jake_walker,Gen. Forward,est,62,40,40,22,35,19,20,4,4,34,24,12,47,12,63,11,74,78
+GLG_jake_weidemann,Gen. Defender,est,62,37,38,17,36,29,40,8,26,12,1,6,11,44,25,1,58,65
+GLG_james_langley,Key Defender,est,45,34,42,13,14,14,23,16,51,2,1,1,1,53,15,1,71,24
+GLG_jayga_warmington,Gen. Defender,est,62,35,38,14,39,17,39,1,24,3,11,1,9,42,26,1,58,1
+GLG_joel_thiele,Midfielder,est,56,46,54,28,36,39,32,5,17,47,64,16,45,32,54,11,55,42
+GLG_jonty_scharenberg,Gen. Defender,est,62,44,38,23,57,41,60,10,33,9,1,5,8,51,38,1,68,87
+GLG_joseph_fenwick,Gen. Forward,est,62,28,40,10,16,12,14,10,1,7,22,1,10,1,33,12,72,15
+GLG_kallan_bevan,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+GLG_karl_finlay,Key Forward,est,45,33,41,18,21,11,31,38,12,8,70,13,14,1,27,27,72,83
+GLG_lachlan_hosie,Key Forward,est,45,44,41,29,43,8,49,41,23,27,59,11,44,10,34,83,50,87
+GLG_lachlan_scannell,Gen. Defender,est,62,43,38,22,35,20,35,22,32,19,1,8,21,50,39,1,79,42
+GLG_liam_jones,Midfielder,est,56,37,54,19,37,36,31,1,8,36,22,7,34,22,52,4,49,1
+GLG_liam_mcbean,Key Forward,est,45,41,41,26,38,10,41,68,20,16,52,16,26,8,28,70,57,78
+GLG_lucas_mcinerney,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+GLG_luke_candy,Gen. Forward,est,62,33,40,16,20,16,19,1,1,6,58,1,26,5,31,34,62,19
+GLG_luke_partington,Midfielder,est,56,47,54,30,49,63,36,2,19,65,6,21,48,33,60,12,58,92
+GLG_matthew_allen,Midfielder,est,56,47,54,29,57,29,52,51,18,21,13,8,50,33,52,26,58,92
+GLG_ned_mccarthy,Gen. Defender,est,62,33,38,12,37,15,37,1,22,1,9,1,7,39,24,1,55,1
+GLG_nick_stevens,Midfielder,est,56,36,54,18,36,30,31,1,7,25,20,6,29,21,48,11,61,15
+GLG_patrick_parnell,Gen. Defender,est,62,41,38,21,64,22,47,1,30,9,1,4,18,48,32,1,69,69
+GLG_remi_brown,Gen. Forward,est,62,44,40,27,30,28,30,20,8,23,67,8,33,16,78,30,43,87
+GLG_reuben_brookes,Midfielder,est,56,34,54,16,34,32,27,1,5,32,18,4,30,19,49,1,46,1
+GLG_rex_jones,Key Defender,est,45,34,42,14,16,9,18,25,51,3,1,3,1,53,23,1,61,78
+GLG_riley_jones,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+GLG_rogan_kennedy,Gen. Defender,est,62,35,38,14,39,17,39,1,24,3,11,1,9,42,26,1,58,1
+GLG_tashaun_wright,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+GLG_tim_alver,Midfielder,est,56,33,54,15,35,30,25,1,4,34,17,7,34,18,44,1,39,10
+GLG_tom_corcoran,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+GLG_tom_hancocks,Midfielder,est,56,37,54,19,37,36,31,1,8,36,22,7,34,22,52,4,49,1
+GLG_travis_wilson,Gen. Forward,est,62,27,40,9,13,15,14,1,1,6,16,1,17,1,50,13,56,19
+GLG_william_patton,Gen. Defender,est,62,44,38,23,42,13,32,23,33,7,58,3,5,50,26,1,79,92
+GWSR_aiden_henderson,Key Defender,est,45,28,42,7,10,1,28,22,45,1,5,1,1,47,12,1,26,6
+GWSR_brody_kane,Gen. Forward,est,62,27,40,10,14,7,7,1,1,9,50,1,29,1,30,28,35,21
+GWSR_cameron_edwards,Gen. Defender,est,62,31,38,11,30,13,29,1,20,6,1,1,11,38,26,1,37,62
+GWSR_cooper_french,Key Forward,est,45,23,41,8,13,7,34,26,1,1,34,1,16,1,21,40,29,11
+GWSR_declan_fitzgerald,Midfielder,est,56,30,54,12,30,29,16,9,2,35,17,1,32,16,38,1,26,67
+GWSR_ethan_matthews,Key Forward,est,45,21,41,6,12,4,29,24,1,1,38,1,14,1,14,41,27,6
+GWSR_ethan_roberts,Midfielder,est,56,29,54,11,18,37,10,7,1,33,14,1,30,14,47,1,24,36
+GWSR_harvey_hooper,Midfielder,est,56,51,54,34,54,51,43,30,23,56,41,1,53,37,55,34,47,92
+GWSR_hugo_birks,Key Forward,est,45,35,41,20,22,4,34,38,14,14,70,1,28,1,25,75,41,41
+GWSR_izaac_hughes,Key Forward,est,45,26,41,11,17,5,31,30,5,5,56,1,20,1,17,47,33,11
+GWSR_jac_mifsud,Midfielder,est,56,31,54,13,24,33,16,10,2,36,18,1,32,16,49,1,26,11
+GWSR_jaiden_butson,Gen. Forward,est,62,20,40,2,10,10,10,1,1,2,19,1,22,1,25,12,27,6
+GWSR_james_bell,Midfielder,est,56,50,54,32,44,56,24,28,21,54,65,1,51,35,58,16,45,57
+GWSR_jaxon_east,Midfielder,est,56,34,54,16,39,46,21,13,5,39,2,1,35,19,50,1,29,31
+GWSR_jerome_lawrence,Gen. Forward,est,62,26,40,8,11,12,16,1,1,8,46,1,27,1,23,13,33,26
+GWSR_jim_houston,Key Defender,est,45,30,42,10,9,11,31,24,47,1,1,1,1,49,12,1,28,31
+GWSR_kye_pfrengle,Gen. Defender,est,62,40,38,20,32,32,55,10,29,15,14,1,21,47,33,1,46,92
+GWSR_lachlan_grubb,Gen. Forward,est,62,26,40,8,20,15,22,1,1,8,14,1,28,1,29,21,33,92
+GWSR_lachlan_mcarthur,Gen. Defender,est,62,30,38,10,24,13,29,1,19,5,1,1,10,37,32,1,36,57
+GWSR_louie_montgomery,Midfielder,est,56,45,54,28,38,45,47,24,17,50,51,1,47,31,32,23,41,72
+GWSR_mackenzie_allen,Midfielder,est,56,29,54,11,25,32,19,8,1,34,18,1,30,14,40,1,24,1
+GWSR_matt_belbasis,Gen. Defender,est,62,34,38,14,31,22,40,4,23,9,14,1,15,41,25,1,41,16
+GWSR_mitch_szybkowski,Midfielder,est,56,40,54,22,35,43,20,19,11,45,52,1,41,25,43,4,35,46
+GWSR_nick_kelly,Midfielder,est,56,31,54,13,17,52,24,9,2,35,14,1,32,16,27,1,26,87
+GWSR_reeve_simmons,Ruck,est,32,28,56,14,5,20,1,24,26,39,1,60,26,11,60,1,11,62
+GWSR_riley_dillon,Gen. Forward,est,62,33,40,15,15,22,28,7,1,15,52,1,35,5,30,22,40,67
+GWSR_ryan_hebron,Key Forward,est,45,35,41,20,29,13,47,38,14,14,50,1,29,2,23,69,41,77
+GWSR_sam_mcmeeken,Midfielder,est,56,35,54,17,16,39,16,14,7,40,47,1,37,21,41,6,31,92
+GWSR_taine_moraschi,Gen. Forward,est,62,18,40,1,5,12,8,1,1,1,11,1,20,1,27,8,25,16
+GWSR_toby_hunt,Gen. Defender,est,62,28,38,7,24,12,32,1,17,3,11,1,8,35,17,1,34,6
+GWSR_tom_hitchens,Midfielder,est,56,31,54,13,32,31,31,10,2,36,1,1,32,16,38,4,26,52
+GWSR_trent_dennis_lane,Key Forward,est,45,24,41,9,12,1,35,27,3,3,46,1,17,1,14,50,30,6
+GWSR_william_foster,Key Forward,est,45,15,41,1,10,5,21,19,1,1,14,1,9,1,19,23,21,26
+NAD_alex_hollingworth,Gen. Defender,est,62,35,38,15,39,17,39,1,24,3,11,1,9,42,26,1,58,1
+NAD_alex_spina,Gen. Defender,est,62,54,38,34,64,30,74,16,43,12,68,5,22,61,43,1,70,77
+NAD_amin_naim,Gen. Defender,est,62,35,38,15,39,17,39,1,24,3,11,1,9,42,26,1,58,1
+NAD_angus_schumacher,Midfielder,est,56,52,54,34,63,65,50,17,23,84,1,27,75,37,59,10,18,92
+NAD_antonio_mondello,Gen. Defender,est,62,35,38,15,39,17,39,1,24,3,11,1,9,42,26,1,58,1
+NAD_ben_francou,Midfielder,est,56,34,54,16,34,32,27,1,5,32,18,4,31,19,49,1,46,1
+NAD_blake_oudshoorn_bennier,Gen. Defender,est,62,42,38,21,36,29,41,1,31,10,16,4,19,48,32,2,76,52
+NAD_blayne_o_loughlin,Gen. Forward,est,62,33,40,16,30,27,23,12,1,15,5,6,24,5,43,12,72,67
+NAD_bryce_sanders,Gen. Defender,est,62,35,38,14,27,17,38,1,24,4,8,1,4,42,28,1,74,21
+NAD_charlie_dickeson,Gen. Forward,est,62,39,40,22,25,18,17,8,3,13,55,4,26,11,44,44,80,57
+NAD_charlie_haysman,Gen. Defender,est,62,32,38,11,32,10,33,1,21,2,6,1,7,38,26,1,48,16
+NAD_cody_raak,Gen. Defender,est,62,54,38,33,65,19,75,27,43,5,69,4,17,60,31,19,67,92
+NAD_dyson_hilder,Key Defender,est,45,45,42,24,40,10,50,49,62,8,1,7,4,64,35,1,58,92
+NAD_fergus_lamp_brooks,Gen. Defender,est,62,35,38,15,39,17,39,1,24,3,11,1,9,42,26,1,58,1
+NAD_finn_hayden,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+NAD_frank_szekely,Midfielder,est,56,43,54,25,47,24,35,1,15,25,38,9,50,29,58,25,63,92
+NAD_harrison_magor,Gen. Defender,est,62,43,38,23,50,42,56,8,32,10,15,5,9,50,39,1,50,67
+NAD_harrison_wigg,Gen. Defender,est,62,48,38,28,74,28,67,8,37,17,1,7,35,55,37,1,71,92
+NAD_henry_turner,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+NAD_hugh_payze,Midfielder,est,56,36,54,18,34,33,36,1,8,24,20,9,26,22,43,7,67,52
+NAD_hughen_wissman,Gen. Forward,est,62,41,40,24,29,34,38,12,5,21,75,8,34,13,53,10,45,82
+NAD_jake_cresswell,Gen. Forward,est,62,30,40,12,21,24,21,14,1,11,5,5,17,1,29,22,60,92
+NAD_james_battersby,Midfielder,est,56,42,54,24,39,55,39,3,13,52,1,18,25,27,62,1,65,92
+NAD_james_van_wyk,Ruck,est,32,28,56,13,11,17,4,20,26,41,23,47,11,10,33,1,26,11
+NAD_jay_saunders,Key Defender,est,45,29,42,9,16,2,25,18,46,1,1,1,1,48,18,1,49,1
+NAD_jed_dignan,Gen. Forward,est,62,36,40,19,22,21,24,24,1,13,24,6,31,8,50,14,72,77
+NAD_jeromos_mills_vasas,Key Defender,est,45,33,42,12,21,2,27,22,50,1,1,1,1,52,22,1,58,11
+NAD_josh_gillow,Key Defender,est,45,34,42,14,17,13,22,18,51,4,1,3,1,53,30,1,53,87
+NAD_kalan_caputo,Key Forward,est,45,35,41,20,23,5,27,58,13,4,65,5,17,1,22,57,64,52
+NAD_kelsey_rypstra,Gen. Forward,est,62,30,40,12,18,7,24,1,1,7,40,1,14,1,34,22,61,31
+NAD_kobe_banks,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+NAD_lachlan_gardner,Key Defender,est,45,29,42,9,16,2,25,18,46,1,1,1,1,48,18,1,49,1
+NAD_lachlan_wilsdon,Key Forward,est,45,32,41,17,22,11,24,45,11,9,30,7,16,1,42,35,75,87
+NAD_liam_grubb,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+NAD_luigi_mondello,Midfielder,est,56,37,54,19,37,36,31,1,8,36,22,7,34,22,52,4,49,1
+NAD_luke_haddad,Gen. Defender,est,62,35,38,15,39,17,39,1,24,3,11,1,9,42,26,1,58,1
+NAD_luke_harvey,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+NAD_luke_lawrence,Key Defender,est,45,35,42,15,17,6,15,9,52,6,12,4,5,54,35,1,41,82
+NAD_max_blacker,Gen. Forward,est,62,29,40,11,15,14,16,11,1,5,35,1,17,1,42,20,47,11
+NAD_max_kozlik,Midfielder,est,56,38,54,20,38,37,32,1,10,37,23,9,35,24,53,5,50,1
+NAD_mitch_harvey,Ruck,est,32,51,56,37,33,51,34,44,49,78,74,69,38,34,22,18,33,92
+NAD_owen_kalic,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+NAD_reed_van_huisstede,Key Forward,est,45,32,41,17,18,11,34,34,11,6,59,8,10,1,31,43,67,82
+NAD_ryan_paul,Midfielder,est,56,34,54,16,34,26,25,1,5,27,5,5,26,19,65,1,63,21
+NAD_tadhg_evans,Key Defender,est,45,32,42,12,20,6,28,21,49,1,1,1,1,51,21,1,53,1
+NAD_taj_murray,Ruck,est,32,29,56,15,13,18,5,15,27,44,30,51,17,12,33,1,26,1
+NAD_tom_stevens,Gen. Defender,est,62,37,38,17,32,17,47,1,26,7,10,1,11,44,31,1,64,21
+NAD_tom_tasker,Midfielder,est,56,41,54,23,26,39,27,4,13,36,66,12,28,27,63,8,44,57
+NAD_will_francou,Midfielder,est,56,36,54,18,34,37,27,1,7,28,20,10,32,21,39,12,56,67
+NAD_william_gowers,Gen. Forward,est,62,41,40,24,40,34,35,3,5,30,27,11,40,13,49,9,78,57
+NTHR_adam_tomlinson,Gen. Defender,est,62,41,38,21,46,21,53,11,30,16,24,1,21,48,26,1,47,6
+NTHR_alex_noblett,Gen. Defender,est,62,37,38,17,35,27,45,6,26,12,14,1,17,44,24,1,43,31
+NTHR_alfie_lambert,Midfielder,est,56,35,54,17,31,38,25,13,6,39,24,1,36,20,46,3,30,1
+NTHR_andrew_barker,Key Defender,est,45,34,42,14,16,4,40,29,51,6,16,1,1,53,17,1,33,1
+NTHR_charlie_bolmat,Midfielder,est,56,34,54,16,30,37,24,13,5,39,23,1,35,19,45,2,29,1
+NTHR_darcy_macpherson,Midfielder,est,56,48,54,30,58,58,42,26,19,52,7,2,49,33,69,15,43,72
+NTHR_darcy_szerszyn,Key Defender,est,45,35,42,15,18,5,41,29,52,6,12,1,1,54,16,1,33,6
+NTHR_david_brinker_ritchie,Ruck,est,32,30,56,15,7,17,8,25,28,40,17,61,28,12,39,1,13,11
+NTHR_felix_kneipp,Midfielder,est,56,44,54,26,33,45,34,23,16,49,67,1,46,30,37,12,40,62
+NTHR_gus_papal,Gen. Forward,est,62,24,40,7,18,12,31,1,1,6,14,1,26,1,24,11,32,16
+NTHR_hamish_bird,Gen. Defender,est,62,36,38,16,36,18,45,6,25,11,22,1,17,43,23,1,42,1
+NTHR_hamish_pearce,Midfielder,est,56,35,54,17,31,38,25,13,6,39,24,1,36,20,46,3,30,1
+NTHR_hugh_byrne,Key Defender,est,45,35,42,15,17,12,35,30,52,7,1,1,1,54,21,1,34,62
+NTHR_isaiah_markovsky,Gen. Forward,est,62,26,40,8,16,21,19,1,1,8,9,1,28,1,38,20,33,26
+NTHR_jacob_marron,Key Defender,est,45,35,42,14,17,8,39,29,52,6,12,1,1,54,16,1,33,6
+NTHR_james_tarrant,Key Forward,est,45,39,41,24,29,20,50,42,18,18,59,11,32,5,30,58,45,72
+NTHR_jean_luc_velissaris,Midfielder,est,56,39,54,21,35,43,30,18,10,44,28,1,40,25,50,8,34,1
+NTHR_kieran_rice,Gen. Defender,est,62,40,38,20,44,28,56,10,29,15,13,1,21,47,28,1,47,11
+NTHR_lachlan_gollant,Gen. Forward,est,62,33,40,15,32,17,31,7,1,15,34,3,35,5,27,24,40,52
+NTHR_lachy_brewer,Key Defender,est,45,45,42,24,15,16,37,39,62,16,62,2,10,64,17,1,43,46
+NTHR_matthew_keast,Midfielder,est,56,41,54,23,39,59,36,20,12,46,2,2,42,26,61,5,36,82
+NTHR_mclaren_spiteri,Gen. Defender,est,62,36,38,15,36,21,39,5,25,10,19,1,16,42,21,1,42,6
+NTHR_mitch_grumley,Midfielder,est,56,34,54,16,30,37,24,13,5,39,23,1,35,19,45,2,29,1
+NTHR_ned_la_motte,Midfielder,est,56,35,54,17,31,38,25,13,6,39,24,1,36,20,46,3,30,1
+NTHR_oliver_lowe,Gen. Forward,est,62,47,40,29,39,26,51,21,11,29,67,2,49,19,38,45,54,92
+NTHR_oscar_van_dam,Gen. Defender,est,62,42,38,22,34,29,51,11,31,17,18,1,22,49,40,1,48,82
+NTHR_patrick_fairlie,Midfielder,est,56,44,54,26,38,53,34,23,16,49,33,1,45,30,56,13,40,36
+NTHR_robert_hansen_jr,Gen. Defender,est,62,54,38,34,68,34,51,23,43,29,67,2,34,61,28,7,60,62
+NTHR_ryan_commandeur,Gen. Defender,est,62,34,38,14,32,27,35,4,23,9,13,1,15,41,21,1,40,21
+NTHR_sam_harris,Key Forward,est,45,26,41,11,17,8,34,29,5,5,39,1,19,1,22,46,32,6
+NTHR_samuel_linder,Gen. Defender,est,62,50,38,29,41,29,50,19,39,24,66,1,30,56,34,4,56,57
+NTHR_thomson_dow,Midfielder,est,56,42,54,24,36,73,24,21,13,47,8,2,43,27,60,9,37,72
+NTHR_tyson_scoble,Gen. Forward,est,62,27,40,9,12,12,14,1,1,9,39,1,29,1,31,23,34,6
+NTHR_will_lambert,Gen. Defender,est,62,36,38,16,34,19,39,5,25,11,19,1,16,43,28,1,42,6
+NWD_aaron_francis,Key Defender,est,45,52,42,32,63,30,65,57,69,6,14,4,9,71,28,1,60,87
+NWD_alastair_lord,Gen. Defender,est,62,44,38,24,43,36,42,1,33,16,18,7,18,51,33,2,80,92
+NWD_alec_wright,Gen. Defender,est,62,47,38,26,27,42,40,6,36,13,69,7,12,53,32,1,74,69
+NWD_alex_swinnerton,Gen. Forward,est,62,39,40,22,25,28,17,2,3,15,51,7,42,11,74,25,48,74
+NWD_baynen_lowe,Midfielder,est,56,47,54,29,58,47,37,9,18,53,1,18,61,32,62,19,54,69
+NWD_ben_simpson,Midfielder,est,56,43,54,25,34,44,34,7,14,38,37,14,37,28,64,8,51,78
+NWD_calem_krollig,Gen. Defender,est,62,40,38,20,45,22,45,7,29,8,17,2,15,47,32,1,63,1
+NWD_charlie_molan,Gen. Forward,est,62,42,40,25,24,30,29,22,7,12,77,6,32,14,38,33,68,92
+NWD_connor_ling,Midfielder,est,56,44,54,26,25,55,36,12,15,26,55,10,29,29,52,14,64,92
+NWD_cooper_murley,Gen. Defender,est,62,53,38,32,69,37,48,4,42,13,59,6,28,59,40,5,79,92
+NWD_daniel_gauci,Midfielder,est,56,36,54,18,27,55,33,1,8,32,20,10,33,22,61,1,26,33
+NWD_darcy_speyer,Gen. Defender,est,62,37,38,17,41,19,41,3,26,5,13,1,11,44,28,1,60,1
+NWD_declan_hamilton,Midfielder,est,56,46,54,28,40,51,41,4,17,26,72,10,38,31,42,22,53,78
+NWD_finn_heard,Ruck,est,32,55,56,41,44,33,32,61,53,69,47,55,56,37,64,28,45,92
+NWD_harry_boyd,Ruck,est,32,44,56,29,24,43,19,24,42,71,11,82,24,26,59,10,42,37
+NWD_henry_turner,Midfielder,est,56,41,54,23,41,40,35,2,13,40,26,12,38,27,56,8,53,1
+NWD_isaac_saywell,Gen. Defender,est,62,42,38,21,46,24,46,8,31,9,18,3,16,48,33,1,64,1
+NWD_jack_aherne,Gen. Defender,est,62,40,38,20,45,22,45,7,29,8,17,2,15,47,32,1,63,1
+NWD_jack_heard,Gen. Defender,est,62,42,38,22,46,29,64,13,31,6,1,5,16,49,29,1,71,92
+NWD_jackson_callow,Key Forward,est,45,35,41,20,24,12,20,86,14,9,40,9,15,2,22,70,49,83
+NWD_jacob_kennerley,Gen. Forward,est,62,44,40,26,42,26,38,7,8,18,58,8,42,16,50,29,70,92
+NWD_jake_hill,Midfielder,est,56,40,54,22,40,39,34,1,11,39,25,10,37,26,55,7,52,1
+NWD_jayden_gale,Gen. Forward,est,62,41,40,24,23,17,24,7,5,13,77,6,25,13,42,51,70,92
+NWD_jeff_rozenbilds,Midfielder,est,56,38,54,20,38,37,31,1,9,37,23,8,35,23,53,5,50,1
+NWD_jett_dahlitz,Midfielder,est,56,38,54,20,38,37,31,1,9,37,23,8,35,23,53,5,50,1
+NWD_jim_kelly,Midfielder,est,56,38,54,20,38,37,31,1,9,37,23,8,35,23,53,5,50,1
+NWD_josh_murphy,Gen. Forward,est,62,39,40,21,21,13,18,28,3,7,49,5,21,10,36,50,83,42
+NWD_kade_dittmar,Midfielder,est,56,49,54,32,41,62,34,13,21,63,5,21,50,35,94,13,46,83
+NWD_liam_ling,Midfielder,est,56,35,54,17,29,35,33,1,6,27,9,8,32,20,45,3,61,19
+NWD_mac_seal,Midfielder,est,56,38,54,20,38,37,31,1,9,37,23,8,35,23,53,5,50,1
+NWD_matt_harms,Gen. Forward,est,62,34,40,17,26,15,21,3,1,10,36,4,24,6,40,34,67,28
+NWD_matthew_ling,Gen. Defender,est,62,52,38,32,46,49,54,7,41,18,66,8,31,59,36,9,57,56
+NWD_max_hodges,Gen. Forward,est,62,33,40,15,17,22,15,13,1,7,54,4,16,4,29,32,54,33
+NWD_micah_kretschmer,Midfielder,est,56,38,54,20,38,37,31,1,9,37,23,8,35,23,53,5,50,1
+NWD_mitch_o_neill,Midfielder,est,56,43,54,25,43,41,36,4,14,41,27,13,39,28,58,9,55,1
+NWD_mitchell_nicholas,Gen. Defender,est,62,43,38,23,35,37,53,14,32,12,1,6,22,50,41,1,66,69
+NWD_nik_rokahr,Midfielder,est,56,63,54,45,67,79,49,3,34,78,74,26,71,48,78,6,62,92
+NWD_noah_daw,Key Defender,est,45,42,42,22,32,20,50,38,59,1,1,1,1,61,28,1,66,24
+NWD_oliver_sanders,Gen. Forward,est,62,34,40,16,29,30,34,4,1,10,20,4,29,5,32,22,61,19
+NWD_oscar_hodge,Midfielder,est,56,41,54,23,41,40,35,2,13,40,26,12,38,27,56,8,53,1
+NWD_pierce_seymour,Key Defender,est,45,46,42,26,45,27,63,46,63,5,1,4,16,65,32,1,47,65
+NWD_sam_ainsworth,Key Defender,est,45,33,42,13,20,6,29,22,50,1,1,1,1,52,22,1,54,1
+NWD_sam_simpson,Midfielder,est,56,41,54,23,41,40,35,2,13,40,26,12,38,27,56,8,53,1
+NWD_taj_rahui,Midfielder,est,56,41,54,23,41,40,35,2,13,40,26,12,38,27,56,8,53,1
+NWD_thomas_donnelly,Key Defender,est,45,41,42,21,28,14,39,22,58,7,1,5,9,60,26,1,75,69
+NWD_toby_callow,Gen. Defender,est,62,37,38,17,41,19,41,3,26,5,13,1,11,44,28,1,60,1
+NWD_tom_mccallum,Key Defender,est,45,37,42,16,24,10,33,26,54,2,1,1,1,56,26,1,57,1
+NWD_tristan_binder,Key Forward,est,45,39,41,24,27,6,22,53,18,13,78,14,16,5,29,84,53,87
+NWD_tyson_walls,Midfielder,est,56,41,54,23,41,40,35,2,13,40,26,12,38,27,56,8,53,1
+NWD_will_prescott,Midfielder,est,56,38,54,20,38,37,31,1,9,37,23,8,35,23,53,5,50,1
+PAM_aidan_turner,Midfielder,est,56,34,54,17,34,33,28,1,6,33,19,5,31,20,50,1,46,1
+PAM_bailey_chamberlain,Gen. Forward,est,62,32,40,15,29,30,45,1,1,9,2,4,20,4,35,9,72,82
+PAM_brad_thompson,Gen. Defender,est,62,37,38,17,45,11,46,13,26,4,1,3,10,44,23,1,70,52
+PAM_cody_gilchrist,Ruck,est,32,30,56,16,14,19,6,16,28,45,31,52,18,13,34,1,27,1
+PAM_dakota_sterzl,Midfielder,est,56,32,54,14,33,25,31,14,4,24,1,8,32,18,33,2,53,92
+PAM_damon_pitt,Key Forward,est,45,28,41,13,19,8,22,41,7,4,64,7,13,1,17,37,47,36
+PAM_dougie_cochrane,Gen. Defender,est,62,36,38,16,49,11,35,3,25,8,10,1,12,43,28,1,62,21
+PAM_dylan_whimpress,Key Defender,est,45,31,42,11,14,2,24,8,48,1,1,1,1,51,21,1,67,31
+PAM_fergus_kempe,Gen. Forward,est,62,29,40,11,14,8,17,1,1,1,54,1,19,1,34,23,56,16
+PAM_finn_wakelin,Key Forward,est,45,28,41,13,18,1,17,43,7,4,61,4,18,1,27,55,31,21
+PAM_frazer_driscoll,Gen. Defender,est,62,35,38,14,39,17,39,1,24,2,11,1,9,41,26,1,57,1
+PAM_harrison_elbrow,Gen. Forward,est,62,34,40,17,19,16,23,5,1,8,65,1,24,6,38,22,59,36
+PAM_heath_growden,Gen. Forward,est,62,31,40,13,18,7,18,7,1,4,55,1,20,2,28,34,51,16
+PAM_jake_tarca,Gen. Forward,est,62,36,28,18,19,9,21,10,1,8,68,3,20,8,36,40,63,46
+PAM_jez_mclennan,Gen. Defender,est,62,48,38,27,48,40,70,26,37,24,1,9,23,54,42,1,58,87
+PAM_josh_byrne,Gen. Defender,est,62,35,38,14,39,17,39,1,24,2,11,1,9,41,26,1,57,1
+PAM_keanu_miller,Ruck,est,32,29,56,15,18,15,11,14,27,38,27,45,14,12,41,1,24,6
+PAM_kyan_smith,Key Forward,est,45,32,41,17,24,3,28,30,11,7,72,7,23,1,26,31,71,46
+PAM_kye_dean,Midfielder,est,56,34,54,17,34,33,28,1,6,33,19,5,31,20,50,1,46,1
+PAM_kye_roberts,Key Defender,est,45,41,42,21,19,15,32,9,58,4,59,3,5,61,27,3,47,67
+PAM_lachlan_arnold,Ruck,est,32,25,56,11,9,19,6,6,23,31,6,44,12,8,30,1,43,36
+PAM_lachlan_webb,Gen. Forward,est,62,26,88,8,10,6,8,1,1,3,52,1,11,1,27,18,52,11
+PAM_mack_bowman,Midfielder,est,56,36,54,18,36,34,29,1,7,34,21,6,33,21,51,2,48,1
+PAM_michael_cavallaro,Midfielder,est,56,40,54,22,47,26,41,3,11,33,19,11,34,25,47,10,65,57
+PAM_nicholas_couroupis,Gen. Defender,est,62,42,38,22,41,15,45,11,31,7,49,3,15,49,26,3,58,41
+PAM_nick_moore,Midfielder,est,56,42,54,24,37,32,36,1,13,39,66,13,26,28,63,24,25,57
+PAM_rome_burgoyne,Gen. Defender,est,62,45,38,24,58,24,57,1,34,12,16,5,25,51,32,1,71,77
+PAM_rory_o_driscoll,Gen. Forward,est,62,33,40,16,25,18,38,2,1,13,31,2,24,5,32,21,65,16
+PAM_ryan_carnelly,Gen. Defender,est,62,37,38,17,47,13,36,1,26,7,11,1,7,44,29,1,75,21
+PAM_terrel_rigney,Gen. Forward,est,62,31,40,14,18,15,22,1,1,8,36,1,13,3,33,22,76,36
+PAM_thomas_griffiths,Midfielder,est,56,33,54,15,33,32,27,1,4,32,18,4,30,19,48,1,45,1
+PAM_tyran_hill,Gen. Defender,est,62,34,38,14,32,18,33,1,23,5,10,1,6,41,25,1,64,6
+PAM_zackariah_young,Gen. Defender,est,62,35,38,15,33,16,32,5,24,3,9,1,12,42,34,1,62,26
+PEL_archie_caldow,Midfielder,est,56,32,58,14,27,34,35,11,4,24,2,5,18,18,44,1,56,33
+PEL_ashton_harris,Midfielder,est,56,34,33,16,30,30,23,13,5,30,23,3,26,20,45,1,51,1
+PEL_austin_polmear,Gen. Forward,est,62,32,76,14,18,18,18,5,1,9,58,1,13,3,32,14,66,28
+PEL_bailey_reeves,Midfielder,est,56,38,79,20,34,34,27,17,9,34,27,7,30,23,49,3,54,1
+PEL_benjamin_hancock,Gen. Defender,est,62,40,38,19,26,24,35,9,29,7,16,4,10,46,23,1,91,92
+PEL_blake_morrissy,Midfielder,est,56,38,79,20,34,34,27,17,9,34,27,7,30,23,49,3,54,1
+PEL_bol_makuach,Key Defender,est,45,33,46,13,13,5,32,28,50,1,16,1,1,52,16,1,49,1
+PEL_brody_nascimento,Midfielder,est,56,34,67,16,30,30,23,13,5,30,23,3,26,20,45,1,51,1
+PEL_cooper_gray,Midfielder,est,56,34,53,16,30,30,23,13,5,30,23,3,26,20,45,1,51,1
+PEL_cooper_kelly,Midfielder,est,56,34,73,16,30,30,23,13,5,30,23,3,26,20,45,1,51,1
+PEL_corey_tregenza,Key Forward,est,45,35,69,20,25,7,39,38,14,10,69,7,11,1,26,62,57,69
+PEL_darcy_clarke,Midfielder,est,56,34,1,16,30,30,23,13,5,30,23,3,26,20,45,1,51,1
+PEL_darcy_petersen,Key Defender,est,45,35,47,14,13,6,33,29,52,1,5,1,1,54,15,1,69,19
+PEL_darcy_wallinger,Gen. Defender,est,62,35,61,14,35,14,40,4,24,2,11,1,5,41,26,1,63,1
+PEL_darcy_wills,Gen. Forward,est,62,31,73,14,11,16,10,5,1,10,57,7,12,3,48,17,55,24
+PEL_deian_roberts,Midfielder,est,56,34,86,16,30,30,23,13,5,30,23,3,26,20,45,1,51,1
+PEL_dustin_walters,Gen. Forward,est,62,27,65,10,11,7,13,1,1,7,33,2,10,1,26,24,73,28
+PEL_ethan_gration,Gen. Defender,est,62,35,37,14,35,14,40,4,24,2,11,1,5,41,26,1,63,1
+PEL_floyd_burmeister,Ruck,est,32,29,50,15,10,18,8,25,27,42,12,53,11,11,31,2,36,10
+PEL_jack_ahearn,Gen. Defender,est,62,35,41,14,35,14,40,4,24,2,11,1,5,41,26,1,63,1
+PEL_jack_mathey,Midfielder,est,56,34,48,16,30,30,23,13,5,30,23,3,26,20,45,1,51,1
+PEL_jack_sears,Gen. Forward,est,62,36,70,19,27,25,36,10,1,16,22,7,14,8,43,28,73,69
+PEL_jackson_klepzig,Midfielder,est,56,38,70,20,34,34,27,17,9,34,27,7,30,23,49,3,54,1
+PEL_jacob_hewitt,Midfielder,est,56,43,65,25,31,30,38,22,14,17,72,7,25,28,35,19,75,78
+PEL_jaden_funazzi,Midfielder,est,56,34,44,16,30,30,23,13,5,30,23,3,26,20,45,1,51,1
+PEL_jeremy_caratti,Gen. Defender,est,62,37,38,17,37,17,43,6,26,4,13,1,8,44,28,1,65,1
+PEL_jesse_dunster,Midfielder,est,56,34,64,16,30,30,23,13,5,30,23,3,26,20,45,1,51,1
+PEL_joel_brown,Key Defender,est,45,32,64,11,12,4,30,26,49,1,15,1,1,51,14,1,48,1
+PEL_joel_rush,Midfielder,est,56,38,77,20,34,34,27,17,9,34,27,7,30,23,49,3,54,1
+PEL_jonathon_ietto,Gen. Forward,est,62,26,70,9,13,15,12,1,1,7,20,1,14,1,32,10,73,10
+PEL_josh_beven,Midfielder,est,56,38,52,20,34,34,27,17,9,34,27,7,30,23,49,3,54,1
+PEL_joshua_mathey,Gen. Forward,est,62,35,40,18,12,24,13,9,1,12,61,3,14,7,40,20,82,33
+PEL_kyelan_sanders,Gen. Forward,est,62,33,86,15,15,16,25,6,1,12,41,1,26,4,43,23,53,24
+PEL_lachlan_birch,Midfielder,est,56,36,34,18,32,32,25,14,7,32,25,5,28,21,47,1,52,1
+PEL_lachlan_tardrew,Midfielder,est,56,63,54,45,38,76,34,42,34,74,73,23,46,48,84,12,89,87
+PEL_luen_colton,Gen. Forward,est,62,30,52,12,15,14,16,3,1,11,41,1,15,1,41,19,53,6
+PEL_luke_hutchinson,Gen. Forward,est,62,20,71,2,9,7,12,1,1,5,8,1,6,1,30,12,40,28
+PEL_marcus_fitzgerald,Gen. Defender,est,62,31,54,10,31,10,36,1,20,1,7,1,2,38,22,1,59,1
+PEL_matthew_becker,Gen. Defender,est,62,32,34,12,32,12,38,2,21,1,9,1,3,39,23,1,60,1
+PEL_owen_davidson,Key Defender,est,45,36,34,15,16,8,34,30,53,1,19,1,1,55,18,1,52,1
+PEL_riley_mitchell,Gen. Defender,est,62,31,54,10,31,10,36,1,20,1,7,1,2,38,22,1,59,1
+PEL_scott_tuia,Gen. Forward,est,62,45,55,27,31,38,32,18,9,33,61,11,30,17,40,24,78,74
+PEL_sean_hunter,Gen. Defender,est,62,36,58,16,32,21,46,6,25,6,1,3,16,43,31,1,55,69
+PEL_taj_wyburd,Gen. Forward,est,62,32,67,14,25,24,25,6,1,17,5,6,34,4,46,5,61,46
+PEL_toby_cossor,Ruck,est,32,31,96,17,11,20,12,27,30,33,4,57,9,14,51,1,52,15
+PEL_toby_jenkins,Gen. Forward,est,62,24,57,6,8,7,11,1,1,4,27,1,9,1,29,8,70,10
+PEL_trent_robertson,Key Defender,est,45,33,81,13,13,5,32,28,50,1,16,1,1,52,16,1,49,1
+PEL_tristan_bryce,Midfielder,est,56,45,57,27,31,47,34,24,16,40,33,14,28,30,55,16,71,37
+PEL_will_york,Midfielder,est,56,36,66,18,32,32,25,14,7,32,25,5,28,21,47,1,52,1
+PEL_zach_trevena,Gen. Defender,est,62,37,61,17,37,17,43,6,26,4,13,1,8,44,28,1,65,1
+PER_aaron_clarke,Key Forward,est,45,40,56,25,27,9,53,43,19,2,65,3,19,6,21,84,81,92
+PER_angus_luers,Gen. Forward,est,62,26,38,9,11,11,19,1,1,4,9,1,9,1,41,16,69,24
+PER_archer_gardiner,Midfielder,est,56,35,46,17,19,33,16,14,6,26,19,8,18,20,58,4,68,74
+PER_austin_davis,Midfielder,est,56,41,78,23,50,39,33,20,12,22,10,8,41,26,45,8,72,87
+PER_baxter_gray,Gen. Defender,est,62,32,19,12,24,10,34,2,21,1,6,1,2,39,30,1,72,15
+PER_baxter_philip,Gen. Defender,est,62,49,50,28,48,17,58,18,38,10,69,4,19,55,32,1,71,92
+PER_blake_schlensog,Key Forward,est,45,32,83,17,24,3,56,36,11,4,37,4,12,1,26,60,60,19
+PER_brandan_parfitt,Midfielder,est,56,53,70,35,56,50,24,32,24,64,71,20,61,38,70,11,20,78
+PER_cassius_hill,Midfielder,est,56,34,13,16,30,30,23,13,5,30,23,3,26,19,45,1,50,1
+PER_charlie_constable,Midfielder,est,56,55,47,37,66,69,42,34,26,85,19,26,63,40,50,2,48,92
+PER_charlie_dean,Gen. Defender,est,62,46,32,26,45,19,74,15,35,2,69,2,2,53,25,1,63,92
+PER_cody_lee,Gen. Forward,est,62,24,2,6,11,7,10,1,1,5,27,1,11,1,33,9,57,6
+PER_connor_sing,Key Defender,est,45,38,73,18,15,18,39,33,55,2,1,2,1,57,37,1,47,78
+PER_cooper_moore,Gen. Forward,est,62,30,61,13,15,19,12,4,1,16,36,5,21,2,27,10,75,65
+PER_corey_byrne,Midfielder,est,56,48,63,30,62,43,33,27,19,55,19,17,51,33,44,11,61,83
+PER_dale_sutherland,Midfielder,est,56,34,30,16,30,30,23,13,5,30,23,3,26,19,45,1,50,1
+PER_elijah_scoble,Gen. Defender,est,62,36,39,15,31,17,49,5,25,6,7,2,2,42,23,1,64,65
+PER_freddy_brayshaw,Gen. Forward,est,62,29,55,11,8,11,10,2,1,4,51,1,11,1,40,15,68,33
+PER_indhi_kirk,Midfielder,est,56,38,50,20,35,35,24,17,9,35,21,9,26,24,54,2,61,19
+PER_jack_bodle,Gen. Forward,est,62,32,24,14,18,6,26,6,1,6,33,1,27,4,37,23,72,28
+PER_jack_evans,Gen. Forward,est,62,27,68,9,11,11,8,1,1,10,46,1,12,1,34,14,50,10
+PER_jack_kirby,Midfielder,est,56,34,12,16,30,30,23,13,5,30,23,3,26,19,45,1,50,1
+PER_jack_kluske,Gen. Forward,est,62,36,30,18,32,18,13,10,1,29,17,10,34,8,31,33,71,83
+PER_jacob_roberts,Key Defender,est,45,32,50,11,11,1,25,26,49,1,4,1,1,51,13,1,65,15
+PER_jake_watson,Gen. Defender,est,62,38,46,18,29,25,41,7,27,10,1,4,16,45,28,1,74,78
+PER_james_adams,Midfielder,est,56,32,33,14,28,28,21,11,3,28,21,1,24,18,43,1,49,1
+PER_james_preston_coates,Gen. Defender,est,62,34,70,14,26,13,44,3,23,1,1,1,4,41,34,1,66,28
+PER_jesse_glass_mccasker,Key Forward,est,45,26,58,11,9,6,20,29,5,4,67,7,1,1,19,31,57,33
+PER_jett_hewer,Midfielder,est,56,34,96,16,30,30,23,13,5,30,23,3,26,19,45,1,50,1
+PER_joshua_edwards,Ruck,est,32,45,60,30,24,16,23,41,43,38,68,58,28,27,48,19,58,83
+PER_judd_cheshire,Midfielder,est,56,32,72,14,28,28,21,11,3,28,21,1,24,18,43,1,49,1
+PER_kane_johnston,Key Forward,est,45,36,57,21,28,11,44,39,14,8,54,9,26,2,37,62,41,69
+PER_loch_mactaggart,Midfielder,est,56,32,64,14,28,28,21,11,3,28,21,1,24,18,43,1,49,1
+PER_lochlan_paton,Gen. Forward,est,62,40,67,22,26,17,20,14,4,11,53,4,36,12,51,46,65,69
+PER_luke_hallett,Midfielder,est,56,36,64,18,29,23,25,15,7,29,21,9,21,22,45,3,78,37
+PER_matthew_taylor,Gen. Defender,est,62,41,57,20,61,34,39,10,30,7,1,3,12,48,33,1,67,92
+PER_nate_tomasini,Key Defender,est,45,32,56,12,8,7,29,26,49,1,7,1,1,51,21,1,47,10
+PER_noah_cachard,Midfielder,est,56,37,66,19,36,32,27,16,8,30,1,9,40,22,48,8,61,87
+PER_noah_murray,Midfielder,est,56,32,45,14,28,28,21,11,3,28,21,1,24,18,43,1,49,1
+PER_nyika_john,Midfielder,est,56,39,60,21,34,34,27,17,10,34,28,8,30,24,50,3,55,1
+PER_oscar_hine_baston,Midfielder,est,56,41,69,23,40,37,30,20,12,17,59,6,20,27,44,1,75,83
+PER_preston_cherry_bayles,Midfielder,est,56,34,25,16,30,30,23,13,5,30,23,3,26,19,45,1,50,1
+PER_riley_wills,Midfielder,est,56,38,38,20,30,42,30,17,9,33,1,10,24,23,54,11,64,87
+PER_samuel_cameron,Gen. Forward,est,62,33,85,15,15,17,25,7,1,9,38,1,24,5,37,18,77,19
+PER_seth_clark,Gen. Forward,est,62,28,50,10,15,7,22,2,1,2,45,1,18,1,31,12,58,19
+PER_william_jenkinson,Gen. Defender,est,62,30,26,10,30,10,36,1,19,1,7,1,1,37,21,1,58,1
+PER_william_tilbee,Midfielder,est,56,47,77,29,29,35,37,25,18,41,49,13,30,32,67,15,67,78
+PER_xavier_bianchini,Midfielder,est,56,34,45,16,30,30,23,13,5,30,23,3,26,19,45,1,50,1
+PER_zac_harding,Ruck,est,32,32,71,18,14,31,15,28,30,44,1,63,20,15,48,1,29,78
+PER_zachary_fleiner,Gen. Forward,est,62,27,40,10,20,6,22,1,1,9,5,1,19,1,38,3,82,33
+PTM_alex_tonelli,Gen. Forward,est,62,24,40,7,11,9,10,1,1,6,20,1,26,1,36,27,32,33
+PTM_archi_manton,Gen. Forward,est,62,25,40,7,23,8,22,1,1,7,3,8,27,1,32,16,32,51
+PTM_ben_hobbs,Midfielder,est,56,44,54,26,58,67,27,22,15,48,1,1,45,29,70,4,39,83
+PTM_charlie_clarke,Midfielder,est,56,46,54,29,36,34,26,25,18,51,54,1,48,32,68,25,42,46
+PTM_charlie_connell_tobin,Gen. Defender,est,62,33,38,13,30,16,44,3,22,8,17,1,14,40,23,1,40,6
+PTM_connor_downie,Midfielder,est,56,40,54,22,39,30,41,19,11,45,35,1,41,25,42,10,35,92
+PTM_drew_lloyd,Gen. Forward,est,62,20,40,2,9,9,8,1,1,2,16,1,21,1,29,11,27,10
+PTM_felix_dreher,Gen. Defender,est,62,37,38,16,39,15,44,6,26,11,15,1,17,43,34,1,43,19
+PTM_fletcher_hughes,Ruck,est,32,24,56,10,5,13,1,20,22,35,11,56,22,7,32,1,8,15
+PTM_flynn_penry,Ruck,est,32,37,56,23,18,20,2,33,35,48,34,69,35,19,52,4,20,78
+PTM_fraser_rosman,Gen. Defender,est,62,34,38,14,28,11,41,4,23,9,9,1,15,41,34,1,40,51
+PTM_hamish_morrison,Midfielder,est,56,29,54,11,23,28,21,7,1,33,7,1,30,14,45,1,24,15
+PTM_harry_stubbings,Midfielder,est,56,35,54,17,30,40,34,14,6,40,18,1,36,20,38,2,30,87
+PTM_jack_johnston,Key Defender,est,45,31,42,11,13,5,32,26,48,3,1,1,1,51,18,1,30,19
+PTM_jack_o_sullivan,Gen. Forward,est,62,30,40,12,15,15,14,4,1,12,51,1,32,2,30,29,37,19
+PTM_jack_skinner,Gen. Defender,est,62,31,38,10,31,12,39,1,20,5,16,1,11,37,17,1,37,1
+PTM_jaidi_jackson_leahy,Gen. Forward,est,62,27,40,9,12,12,8,1,1,9,43,1,29,1,40,17,34,10
+PTM_james_lugsdin,Gen. Defender,est,62,34,38,14,27,14,34,4,23,9,35,1,14,41,21,1,40,10
+PTM_james_van_es,Gen. Defender,est,62,34,38,14,27,20,44,3,23,9,1,1,14,41,31,1,40,87
+PTM_joshua_green,Midfielder,est,56,34,54,16,24,63,16,13,5,39,1,1,35,19,53,4,29,83
+PTM_joshua_sparkman,Midfielder,est,56,46,54,28,42,37,43,25,17,51,70,1,47,32,48,1,41,78
+PTM_joshua_tovey,Gen. Forward,est,62,39,40,21,32,44,30,13,3,21,11,1,41,11,60,33,46,87
+PTM_kai_dimattina,Gen. Defender,est,62,37,38,17,29,14,31,7,26,12,50,1,17,44,23,1,43,24
+PTM_kaine_baldwin,Key Forward,est,45,39,41,24,28,12,48,43,18,18,71,1,33,6,37,63,45,92
+PTM_lachlan_rankin,Midfielder,est,56,44,54,26,45,35,24,23,15,49,70,1,45,30,51,1,39,78
+PTM_luca_alessio,Key Forward,est,45,32,41,17,12,8,26,35,11,10,74,3,25,1,34,49,38,69
+PTM_malachi_white,Gen. Forward,est,62,19,40,2,9,9,8,1,1,1,19,1,21,1,25,12,27,6
+PTM_matthew_gahan,Gen. Defender,est,62,41,38,21,56,30,55,10,30,16,1,1,21,48,29,1,47,74
+PTM_matthew_o_brien,Gen. Forward,est,62,21,40,3,12,16,10,1,1,3,16,1,22,1,23,11,28,10
+PTM_max_rider,Gen. Forward,est,62,32,40,14,13,19,19,5,1,14,34,1,33,3,47,29,39,69
+PTM_michael_rudd,Gen. Forward,est,62,33,40,15,22,19,40,7,1,15,35,1,35,5,36,17,40,83
+PTM_ned_hawkins,Midfielder,est,56,40,54,22,23,28,30,18,11,44,63,1,41,25,50,2,35,46
+PTM_oliver_sestan,Gen. Defender,est,62,36,38,16,53,18,44,6,25,11,14,1,17,43,16,1,43,24
+PTM_oliver_withers,Midfielder,est,56,29,54,11,25,32,19,8,1,34,18,1,30,14,40,1,24,1
+PTM_owen_mulady,Midfielder,est,56,34,54,16,24,26,20,13,6,39,20,1,36,20,62,6,30,37
+PTM_patrick_farrant,Key Forward,est,45,24,41,9,23,2,37,27,2,2,23,1,17,1,17,50,30,19
+PTM_riley_polkinghorne,Gen. Forward,est,62,31,40,13,27,20,23,5,1,13,20,1,33,3,43,21,38,92
+PTM_roy_george,Gen. Forward,est,62,27,40,9,24,33,19,1,1,9,1,1,29,1,36,16,34,74
+PTM_ryan_eyre,Key Defender,est,45,35,42,15,20,4,50,30,52,7,5,1,1,54,20,1,34,19
+PTM_sam_grant,Ruck,est,32,37,56,23,17,32,29,33,36,48,1,84,35,20,42,1,21,42
+PTM_thomas_graham,Gen. Defender,est,62,36,38,16,31,20,47,6,25,11,10,1,17,43,30,1,43,87
+PTM_thomas_hird,Midfielder,est,56,48,54,30,53,40,33,27,20,53,39,1,50,34,78,13,44,92
+PTM_tom_highmore,Midfielder,est,56,33,54,15,37,24,44,12,4,38,3,1,34,18,38,6,28,28
+RICR_aaron_sharkie,Gen. Defender,est,62,39,38,19,46,32,51,8,28,14,1,1,19,46,29,1,45,62
+RICR_austin_johnson,Midfielder,est,56,33,54,15,31,33,32,12,4,38,7,1,34,18,48,1,28,21
+RICR_caleb_nancarrow,Key Defender,est,45,37,42,16,12,2,34,31,54,8,42,1,2,56,14,1,35,21
+RICR_daniel_lowther,Gen. Forward,est,62,26,40,8,16,13,25,1,1,8,9,4,28,1,34,17,33,26
+RICR_harry_scott,Midfielder,est,56,46,54,28,32,52,25,25,17,51,58,1,47,31,71,1,41,92
+RICR_james_milner,Gen. Forward,est,62,26,40,9,18,11,16,1,1,9,21,1,28,1,42,20,34,21
+RICR_jay_de_varlet,Gen. Forward,est,62,26,40,9,12,14,10,1,1,8,38,1,28,1,34,22,34,11
+RICR_joel_garner,Midfielder,est,56,39,54,21,37,25,26,18,11,44,32,2,41,25,61,12,35,62
+RICR_joshua_pollocks,Key Forward,est,45,32,41,17,21,11,44,36,11,11,71,2,26,1,26,38,39,46
+RICR_kai_stewart,Gen. Forward,est,62,25,40,8,15,5,15,1,1,7,31,1,27,1,32,24,33,21
+RICR_kane_loftus,Gen. Defender,est,62,41,38,21,32,17,32,10,30,16,52,1,21,48,37,1,47,26
+RICR_lachlan_street,Midfielder,est,56,45,54,27,44,43,33,24,16,50,71,1,46,30,39,2,40,92
+RICR_leo_connolly,Gen. Defender,est,62,37,38,17,58,18,45,6,26,12,1,1,17,44,22,1,43,77
+RICR_liam_george,Midfielder,est,56,34,54,16,26,33,29,12,5,38,28,1,35,19,30,8,29,92
+RICR_mohammed_yassine,Gen. Forward,est,62,35,40,18,17,10,13,9,1,17,66,1,37,7,38,42,43,46
+RICR_mutaz_el_nour,Gen. Defender,est,62,52,38,32,50,18,72,22,41,27,71,1,33,59,35,1,58,92
+RICR_ned_renfree,Gen. Forward,est,62,28,40,10,11,10,17,1,1,10,56,1,29,1,23,18,35,31
+RICR_nick_collier,Midfielder,est,56,48,54,30,40,30,41,26,19,52,70,1,49,33,61,7,43,92
+RICR_nick_guiney,Midfielder,est,56,31,54,14,27,35,22,10,3,36,20,1,33,17,42,1,27,1
+RICR_olli_hotton,Midfielder,est,56,36,54,18,30,62,25,15,7,41,1,1,37,21,56,1,31,92
+RICR_reuben_hanson,Midfielder,est,56,31,54,13,28,38,18,10,3,36,19,1,33,17,43,1,27,6
+RICR_ry_cantwell,Gen. Forward,est,62,27,40,10,12,9,11,1,1,10,51,1,29,1,29,24,35,21
+RICR_sam_phillips,Gen. Defender,est,62,32,38,11,28,12,35,1,21,6,9,1,12,38,28,1,38,31
+RICR_sam_philp,Midfielder,est,56,35,54,17,29,46,18,13,6,39,1,1,36,20,62,6,30,72
+RICR_sam_toner,Key Forward,est,45,31,41,16,31,18,45,35,10,10,33,1,25,1,29,49,38,77
+RICR_sean_lai,Midfielder,est,56,36,54,18,32,20,29,15,7,41,50,1,37,21,35,8,31,26
+RICR_tanner_armstrong,Gen. Defender,est,62,34,38,14,36,17,46,4,23,9,17,1,14,41,17,1,40,6
+RICR_tom_ferguson,Gen. Forward,est,62,27,40,10,20,18,13,1,1,9,33,1,29,1,30,19,35,31
+RICR_tom_mckenzie,Midfielder,est,56,36,54,18,30,37,37,15,7,41,20,1,37,21,42,3,31,57
+RICR_zachary_o_keefe,Midfielder,est,56,35,54,17,39,36,45,13,6,39,3,1,36,20,42,1,30,26
+RICR_zane_greenham,Gen. Defender,est,62,30,38,10,25,15,32,1,19,5,11,1,10,37,21,1,36,11
+RICR_zaydyn_lockwood,Gen. Defender,est,62,41,38,20,19,13,31,10,30,15,65,5,21,48,33,1,47,62
+SAD_angus_bradley,Midfielder,est,56,45,54,27,47,49,42,3,16,45,20,15,41,30,58,4,65,77
+SAD_archie_van_dyk,Gen. Defender,est,62,38,38,18,36,23,43,9,27,3,13,1,15,45,33,1,63,11
+SAD_arie_schoenmaker,Gen. Defender,est,62,41,38,21,66,15,58,6,30,7,1,3,17,48,25,1,68,82
+SAD_arlo_draper,Midfielder,est,56,54,54,36,45,51,43,3,25,65,66,21,42,39,78,14,65,77
+SAD_austin_hogg,Midfielder,est,56,37,54,19,37,36,31,1,8,36,22,8,34,23,52,4,49,1
+SAD_bailey_pilmore,Gen. Forward,est,62,42,40,25,29,22,35,17,6,8,70,4,41,14,37,36,69,41
+SAD_ben_ashley_cooper,Midfielder,est,56,37,54,19,37,36,31,1,8,36,22,8,34,23,52,4,49,1
+SAD_ben_shillabeer,Gen. Forward,est,62,39,40,22,23,9,27,26,3,9,59,6,24,11,44,45,62,82
+SAD_blake_rodrigues,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+SAD_callum_bennett,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+SAD_charlie_duncan,Gen. Defender,est,62,41,38,21,50,25,38,1,30,17,14,5,24,48,32,1,62,31
+SAD_cody_lowe,Key Defender,est,45,34,42,13,21,7,30,23,51,1,1,1,1,53,23,1,54,1
+SAD_cohen_shortridge,Gen. Defender,est,62,35,38,15,39,17,40,1,24,3,12,1,9,42,26,1,58,1
+SAD_corey_grocock,Gen. Forward,est,62,34,40,16,21,17,16,10,1,7,44,1,25,6,51,27,60,16
+SAD_eamon_wilkinson,Gen. Forward,est,62,38,40,20,24,17,29,13,2,8,67,4,31,10,43,35,49,82
+SAD_elliot_dunkin,Gen. Defender,est,62,35,38,15,31,16,28,2,24,6,10,1,6,42,28,1,71,11
+SAD_elliott_duffield,Gen. Defender,est,62,34,38,14,31,17,42,3,23,4,7,1,7,41,22,1,59,36
+SAD_emmanuel_ajang,Gen. Forward,est,62,38,40,21,31,26,39,17,3,16,33,8,30,10,44,29,54,87
+SAD_ethan_johnson,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+SAD_finn_emile_brennan,Midfielder,est,56,44,54,26,53,35,59,2,15,23,39,9,48,29,35,12,65,92
+SAD_harley_sparks,Gen. Defender,est,62,52,38,32,69,49,64,1,41,30,17,11,31,59,50,1,56,92
+SAD_harry_wadewitz,Key Defender,est,45,31,42,11,19,4,27,20,48,1,1,1,1,50,20,1,52,1
+SAD_harvey_lambert,Midfielder,est,56,37,54,19,37,36,31,1,8,36,22,8,34,23,52,4,49,1
+SAD_isaac_birt,Midfielder,est,56,37,54,19,50,23,55,2,8,18,19,7,30,22,34,3,63,92
+SAD_jack_delean,Gen. Forward,est,62,40,40,22,26,9,35,16,4,7,76,4,17,12,35,78,38,92
+SAD_jacob_sheean,Key Defender,est,45,37,42,16,22,8,23,19,54,3,1,5,1,56,30,1,68,52
+SAD_jake_gasper,Midfielder,est,56,39,54,21,38,37,32,1,10,37,23,9,35,24,54,5,50,1
+SAD_jesse_nye,Gen. Forward,est,62,27,40,10,16,11,24,5,1,6,13,1,17,1,45,12,55,26
+SAD_kodah_edwards,Gen. Forward,est,62,33,40,15,27,22,34,2,1,17,15,5,33,5,39,13,57,26
+SAD_kyle_marshall,Key Defender,est,45,36,42,16,20,8,31,29,53,5,1,5,1,55,23,1,58,57
+SAD_lachlan_scott,Key Defender,est,45,31,42,11,14,10,24,9,48,3,1,1,1,50,22,1,46,31
+SAD_luke_bogle,Gen. Forward,est,62,35,40,18,28,20,26,2,1,8,67,3,28,7,45,17,48,36
+SAD_max_clifton,Gen. Defender,est,62,37,38,16,30,17,38,6,26,9,1,5,13,43,28,1,68,46
+SAD_nic_schroder,Key Defender,est,45,38,42,18,22,13,36,27,55,3,1,2,1,58,21,1,75,52
+SAD_nich_weightman,Midfielder,est,56,39,54,21,38,37,32,1,10,37,23,9,35,24,54,5,50,1
+SAD_oliver_davis,Midfielder,est,56,55,54,37,52,64,59,2,26,62,72,21,44,40,77,9,41,92
+SAD_oliver_goss,Midfielder,est,56,36,54,18,36,35,29,1,7,35,21,6,33,21,51,3,48,1
+SAD_olivier_northam,Ruck,est,32,40,56,26,20,32,16,20,38,54,61,55,23,22,51,9,26,72
+SAD_oscar_clavarino,Key Defender,est,45,43,42,23,44,16,69,42,60,3,1,3,7,63,27,1,36,72
+SAD_phillip_moimoi,Gen. Defender,est,62,38,38,18,39,20,37,2,27,6,12,1,9,45,35,1,74,16
+SAD_phoenix_hargrave,Midfielder,est,56,46,54,28,40,43,32,1,17,48,41,16,46,31,52,17,63,52
+SAD_riley_baldi,Midfielder,est,56,40,54,22,42,40,43,5,11,36,19,12,32,25,56,7,39,92
+SAD_ryan_borlace,Key Forward,est,45,30,41,15,20,14,19,30,9,22,37,23,25,1,30,28,47,57
+SAD_sam_foley,Midfielder,est,56,35,54,17,32,23,19,4,7,33,19,9,21,21,63,1,63,26
+SAD_sam_skinner,Gen. Forward,est,62,30,40,13,17,12,19,5,1,7,40,1,17,2,33,19,64,6
+SAD_seamus_mitchell,Key Defender,est,45,39,42,19,35,24,52,17,56,3,1,1,9,58,22,1,42,36
+SAD_tom_gillett,Ruck,est,32,34,56,20,19,23,19,30,32,33,17,36,23,17,39,17,51,41
+SAD_tye_gander,Key Forward,est,45,35,41,20,27,12,36,41,14,4,49,5,27,2,22,53,80,62
+SAD_tye_mcmanus,Gen. Forward,est,62,34,40,17,21,23,23,3,1,18,43,5,17,6,43,13,73,16
+SAD_will_mccarthy,Gen. Defender,est,62,44,38,24,31,28,35,15,33,8,67,3,9,51,34,1,62,77
+SAN_adrian_cole,Gen. Defender,est,62,31,38,11,21,15,32,1,20,6,6,1,11,38,27,1,37,52
+SAN_andreas_stefanakis,Gen. Forward,est,62,42,40,24,40,32,32,15,6,24,31,1,43,13,57,37,49,72
+SAN_andrew_mathieson,Gen. Defender,est,62,32,38,12,32,14,41,1,21,7,18,1,12,39,19,1,38,1
+SAN_ben_hopkins,Gen. Defender,est,62,36,38,16,42,22,48,6,26,11,1,1,17,43,30,1,43,62
+SAN_ben_seers,Gen. Defender,est,62,29,38,8,23,14,29,1,18,3,10,1,9,35,23,1,35,11
+SAN_benjamin_stephenson,Gen. Forward,est,62,27,40,9,15,22,15,1,1,9,20,1,28,1,47,7,34,77
+SAN_blake_watson,Midfielder,est,56,35,54,17,32,45,20,14,7,40,3,1,37,21,53,12,31,57
+SAN_bode_stevens,Midfielder,est,56,38,54,20,22,30,28,16,9,42,56,1,39,23,41,6,33,36
+SAN_brodie_atkins,Midfielder,est,56,31,54,13,23,33,10,9,2,35,1,1,32,16,66,3,26,31
+SAN_brodie_findlay,Ruck,est,32,37,56,23,4,20,6,33,35,48,59,61,35,20,50,1,20,41
+SAN_callum_smith,Midfielder,est,56,31,54,13,24,28,18,9,2,35,4,1,32,16,63,1,26,21
+SAN_charlie_harrop,Gen. Forward,est,62,30,40,12,21,27,34,3,1,12,5,1,31,1,40,19,37,41
+SAN_charlie_orchard,Gen. Forward,est,62,21,40,3,10,16,7,1,1,3,24,1,22,1,26,8,28,16
+SAN_charlie_rozenes,Midfielder,est,56,28,54,10,24,32,18,7,1,33,17,1,29,14,39,1,23,1
+SAN_daniel_pinter,Ruck,est,32,40,56,26,31,32,15,36,38,51,1,69,38,22,72,7,23,87
+SAN_darby_heelis,Midfielder,est,56,34,54,16,27,30,15,13,5,39,51,1,35,20,38,1,29,26
+SAN_darcy_chirgwin,Midfielder,est,56,53,54,35,38,71,26,32,25,58,59,1,54,39,71,25,49,92
+SAN_ethan_williams,Gen. Defender,est,62,50,38,30,54,26,44,19,39,25,68,1,30,57,37,1,56,82
+SAN_flynn_gregor,Gen. Forward,est,62,20,40,2,12,12,12,1,1,2,14,1,21,1,25,9,27,11
+SAN_hamish_murphy,Key Defender,est,45,33,42,12,15,4,37,27,50,4,10,1,1,52,16,1,31,6
+SAN_jack_cheep,Gen. Defender,est,62,28,38,8,25,9,26,1,17,3,8,1,8,35,22,1,34,16
+SAN_jack_ferraro,Key Forward,est,45,32,41,17,25,5,31,36,11,11,71,1,26,1,19,60,39,57
+SAN_jess_gedi,Midfielder,est,56,36,54,18,30,25,22,15,7,41,29,1,37,21,58,10,31,36
+SAN_jesse_wadeisha,Key Defender,est,45,30,42,10,11,1,35,24,47,1,11,1,1,49,12,1,28,1
+SAN_jet_peckett,Midfielder,est,56,35,54,17,29,33,28,13,6,39,4,1,36,20,52,11,30,92
+SAN_jhett_haeata,Midfielder,est,56,34,54,16,35,33,23,12,5,38,19,1,35,19,40,4,29,46
+SAN_josh_hutchings,Gen. Forward,est,62,29,40,12,17,16,21,3,1,11,25,1,31,1,44,21,37,77
+SAN_kayne_watt,Gen. Forward,est,62,25,40,8,13,11,10,1,1,7,43,1,27,1,27,16,33,11
+SAN_kyle_cooper,Midfielder,est,56,43,54,25,35,51,24,21,14,47,35,1,44,28,63,8,38,67
+SAN_kynan_brown,Midfielder,est,56,41,54,23,42,55,23,20,12,46,16,1,42,26,69,2,36,36
+SAN_lachlan_riley,Midfielder,est,56,42,54,24,29,56,18,21,13,47,34,1,43,27,66,7,37,67
+SAN_lachlan_voss,Key Forward,est,45,28,41,13,18,7,27,32,7,7,58,6,22,1,25,42,35,67
+SAN_leon_alao,Gen. Forward,est,62,26,40,8,9,9,10,1,1,8,47,1,27,1,34,14,33,16
+SAN_liam_coghlan,Gen. Defender,est,62,37,38,17,38,22,42,7,26,12,14,1,17,44,32,1,43,31
+SAN_liam_purcell,Key Forward,est,45,26,41,11,16,5,35,29,5,5,42,5,20,1,24,41,32,21
+SAN_matthew_payne,Midfielder,est,56,30,54,12,26,34,21,9,1,35,19,1,31,16,41,1,25,1
+SAN_max_hoult,Key Forward,est,45,18,41,3,9,6,27,21,1,1,18,1,11,1,18,34,24,21
+SAN_mitchell_kirkwood_scott,Gen. Defender,est,62,36,38,16,59,9,48,6,25,11,1,1,17,43,29,1,42,36
+SAN_mitchell_ryan,Gen. Defender,est,62,33,38,12,25,20,30,2,22,8,8,1,13,40,30,1,39,57
+SAN_nathan_philactides,Gen. Defender,est,62,41,38,21,65,33,39,11,30,16,1,1,22,48,37,1,47,92
+SAN_nathan_scollo,Gen. Defender,est,62,35,38,15,36,23,39,4,24,10,2,1,15,42,29,1,41,41
+SAN_noah_sutherland,Gen. Forward,est,62,24,40,7,12,21,11,1,1,6,28,1,26,1,37,4,32,36
+SAN_noah_yze,Key Forward,est,45,32,41,17,24,18,38,35,11,11,40,1,25,1,35,52,38,92
+SAN_owen_bater,Gen. Defender,est,62,43,38,22,22,13,38,12,32,17,69,1,23,49,39,1,49,92
+SAN_ricky_theodoropoulos,Gen. Forward,est,62,32,40,14,17,20,17,6,1,14,54,1,34,4,32,25,39,26
+SAN_tom_o_rourke,Gen. Defender,est,62,31,38,11,27,13,25,1,20,6,6,1,11,38,32,1,37,67
+SAN_trent_marotta,Key Defender,est,45,30,42,10,11,1,35,24,47,1,11,1,1,49,12,1,28,1
+SAN_william_johnson,Gen. Defender,est,62,40,38,19,53,19,36,9,29,14,17,1,20,46,35,1,46,36
+SAN_willis_reidy,Gen. Forward,est,62,36,40,19,18,21,21,10,1,18,66,1,38,8,30,38,44,52
+SAN_zachary_greeves,Gen. Forward,est,62,21,40,3,12,7,19,1,1,3,12,1,22,1,30,9,28,16
+SFR_aaron_drage,Gen. Forward,est,62,39,58,21,41,28,26,12,3,27,5,9,50,11,42,28,63,92
+SFR_aidan_harvey,Ruck,est,32,29,50,15,11,15,14,25,27,26,30,38,10,12,29,4,47,35
+SFR_ashton_ferreira,Gen. Defender,est,62,34,48,14,31,18,28,3,23,8,1,2,12,41,26,3,58,73
+SFR_bailey_harbour,Midfielder,est,56,32,73,14,28,28,21,10,3,27,21,1,23,17,43,1,48,1
+SFR_brandon_donaldson,Gen. Forward,est,62,34,37,16,19,9,18,8,1,6,55,3,19,6,23,31,86,63
+SFR_callum_copeland,Midfielder,est,56,33,77,15,24,25,22,11,4,27,19,6,20,18,48,1,56,15
+SFR_cameron_maynard,Gen. Forward,est,62,27,45,10,16,7,16,1,1,8,39,1,17,1,32,18,55,11
+SFR_chad_pearson,Gen. Defender,est,62,45,56,25,67,19,69,14,34,6,16,3,9,52,35,1,68,92
+SFR_chase_bourne,Midfielder,est,56,39,27,21,37,23,45,18,10,16,52,6,25,24,40,9,58,92
+SFR_cian_bushe_jones,Key Defender,est,45,29,31,9,9,1,28,24,46,1,12,1,1,48,11,1,45,1
+SFR_cohen_frith,Midfielder,est,56,32,74,14,28,28,21,10,3,27,21,1,23,17,43,1,48,1
+SFR_connor_mcdonald,Gen. Defender,est,62,32,29,12,32,12,38,1,21,1,8,1,3,39,23,1,60,1
+SFR_cooper_clarke_dehring,Key Forward,est,45,25,34,10,12,1,27,28,4,1,38,1,7,1,16,45,73,30
+SFR_edward_graham,Key Forward,est,45,23,68,9,19,9,31,27,2,12,9,10,16,1,30,30,32,44
+SFR_ethan_hughes,Gen. Defender,est,62,43,61,22,43,33,66,12,32,5,14,3,8,50,26,1,73,78
+SFR_george_bockman,Midfielder,est,56,32,56,14,28,28,21,10,3,27,21,1,23,17,43,1,48,1
+SFR_glenn_byron,Midfielder,est,56,35,37,18,30,32,23,14,7,31,2,11,28,21,57,3,56,92
+SFR_hamish_free,Ruck,est,32,40,89,26,36,20,15,36,38,63,1,80,46,22,39,3,34,63
+SFR_hayden_eades,Midfielder,est,56,32,15,14,28,28,21,10,3,27,21,1,23,17,43,1,48,1
+SFR_hudson_pivac,Key Defender,est,45,29,40,9,9,1,28,24,46,1,12,1,1,48,11,1,45,1
+SFR_isiah_winder,Midfielder,est,56,48,62,30,60,49,54,27,19,48,22,15,41,33,50,25,35,92
+SFR_jack_green,Midfielder,est,56,36,47,18,29,33,22,15,8,35,24,8,26,22,51,1,53,6
+SFR_jacob_donald,Midfielder,est,56,33,58,15,29,29,22,12,4,29,22,2,25,18,44,1,50,1
+SFR_jacob_sax,Gen. Defender,est,62,38,54,18,35,23,47,8,27,5,10,2,8,45,25,1,70,92
+SFR_jacob_whan,Midfielder,est,56,37,65,19,39,20,43,16,8,19,19,5,34,23,43,3,65,54
+SFR_jake_florenca,Midfielder,est,56,53,72,35,51,67,39,32,24,78,19,25,47,39,73,5,48,92
+SFR_jamaine_jones,Midfielder,est,56,43,62,25,43,26,39,22,15,20,59,7,29,29,52,13,64,78
+SFR_jay_elliott_tideman,Ruck,est,32,26,14,12,10,13,8,22,25,34,8,54,10,9,38,1,29,1
+SFR_jordan_boullineau,Key Forward,est,45,29,53,14,20,7,39,32,8,3,60,3,15,1,36,43,27,73
+SFR_josh_young,Gen. Defender,est,62,32,34,12,32,12,38,1,21,1,8,1,3,39,23,1,60,1
+SFR_kyle_russell,Gen. Forward,est,62,38,86,21,22,15,27,12,2,12,65,5,38,10,42,21,63,54
+SFR_lachlan_princi,Midfielder,est,56,32,44,14,28,28,21,10,3,27,21,1,23,17,43,1,48,1
+SFR_lewis_rayson,Gen. Defender,est,62,43,23,23,48,33,58,13,32,7,1,3,30,50,32,1,71,92
+SFR_lucas_cattalini,Gen. Defender,est,62,29,58,9,27,7,32,1,18,1,4,1,1,36,25,1,56,6
+SFR_lucas_robinson,Midfielder,est,56,47,51,29,29,45,32,25,18,45,66,13,25,32,52,20,59,54
+SFR_matthew_parker,Midfielder,est,56,53,33,36,49,49,42,32,25,53,63,17,57,39,80,16,27,39
+SFR_max_thomas,Gen. Defender,est,62,31,37,11,28,12,36,1,20,1,5,1,5,38,22,1,53,15
+SFR_millar_rank,Midfielder,est,56,33,65,15,29,29,22,12,4,29,22,2,25,18,44,1,50,1
+SFR_mitchell_geier,Gen. Forward,est,62,29,50,12,11,13,17,3,1,8,42,2,10,1,28,18,75,49
+SFR_noah_strom,Key Defender,est,45,47,62,27,21,14,42,42,64,1,63,2,1,66,24,8,67,49
+SFR_riley_colborne,Midfielder,est,56,34,66,16,22,25,20,13,6,15,20,15,24,20,39,3,80,63
+SFR_roan_o_hehir,Gen. Forward,est,62,38,49,20,30,22,24,12,2,28,33,9,39,10,50,18,56,82
+SFR_samuel_otto,Gen. Defender,est,62,42,36,22,25,18,38,11,31,5,63,4,4,49,28,11,64,63
+SFR_taj_longmuir,Midfielder,est,56,33,47,15,29,29,22,12,4,29,22,2,25,18,44,1,50,1
+SFR_tarkyn_etherington,Gen. Defender,est,62,40,39,20,28,23,33,10,29,10,29,3,14,47,35,4,63,58
+SFR_toby_dodds,Gen. Defender,est,62,36,47,16,38,17,39,5,25,3,1,2,2,43,31,1,74,73
+SFR_tom_blechynden,Midfielder,est,56,46,53,28,53,53,45,25,18,50,1,16,54,32,54,1,57,78
+SFR_trey_ruscoe,Key Forward,est,45,31,76,16,26,6,39,34,10,8,37,6,19,1,21,69,44,54
+SFR_west_love,Ruck,est,32,28,62,14,13,12,8,24,26,34,1,48,26,10,28,1,49,35
+SFR_zane_triscari,Midfielder,est,56,32,22,14,28,28,21,10,3,27,21,1,23,17,43,1,48,1
+SOU_angus_scoble,Midfielder,est,56,33,54,15,29,36,23,11,4,38,22,1,34,18,44,1,28,1
+SOU_bailey_rawson,Gen. Forward,est,62,36,40,19,17,22,14,10,1,18,69,1,38,8,48,23,44,62
+SOU_ben_major,Gen. Forward,est,62,22,40,5,14,13,23,1,1,5,9,1,24,1,28,12,30,26
+SOU_boyd_woodcock,Midfielder,est,56,55,54,37,64,46,52,34,26,60,55,3,56,41,54,32,50,41
+SOU_brayden_crossley,Ruck,est,32,45,56,31,37,21,26,41,43,56,19,90,43,28,57,8,29,87
+SOU_brock_aston,Midfielder,est,56,42,54,24,41,54,31,20,13,46,23,3,43,27,51,6,37,41
+SOU_charlie_rowe,Midfielder,est,56,42,54,24,27,39,22,20,13,46,69,1,43,27,46,5,37,77
+SOU_christian_webster,Gen. Defender,est,62,37,38,17,45,18,55,7,26,12,1,1,17,44,27,1,43,87
+SOU_cooper_hamilton,Midfielder,est,56,41,54,23,31,24,28,19,12,45,53,1,42,26,56,11,36,26
+SOU_cooper_macdonald,Gen. Defender,est,62,47,38,26,47,32,69,16,36,21,20,1,27,53,38,1,53,87
+SOU_darby_breeden,Gen. Forward,est,62,29,40,11,16,20,14,3,1,11,34,1,31,1,37,21,36,31
+SOU_elijah_reardon,Midfielder,est,56,34,54,16,39,25,36,12,5,38,1,2,35,19,53,1,29,92
+SOU_finn_hay,Midfielder,est,56,41,54,23,23,22,18,20,12,46,67,1,42,26,65,8,36,67
+SOU_harry_sullivan,Gen. Defender,est,62,31,38,10,27,16,32,1,20,5,8,1,11,37,20,1,37,26
+SOU_hewago_oea,Midfielder,est,56,52,54,34,42,44,45,31,23,57,64,3,53,37,51,35,47,41
+SOU_jackson_mills,Midfielder,est,56,36,54,18,34,33,24,15,7,41,4,2,37,21,65,7,31,41
+SOU_jacob_dawson,Midfielder,est,56,54,54,36,67,77,31,32,25,58,47,2,55,39,50,19,49,87
+SOU_jai_larkins,Gen. Defender,est,62,48,38,28,42,27,56,18,37,23,63,3,29,55,22,5,54,41
+SOU_jesse_joyce,Midfielder,est,56,38,54,20,47,43,36,16,9,42,5,1,39,23,46,4,33,31
+SOU_jezz_butler,Gen. Forward,est,62,24,40,6,17,17,17,1,1,6,6,1,26,1,38,11,31,62
+SOU_joe_kennedy,Gen. Defender,est,62,34,38,14,34,16,43,4,23,9,20,1,15,41,21,1,41,1
+SOU_josh_gore,Gen. Forward,est,62,39,40,21,33,21,38,13,3,21,30,3,41,11,51,36,46,46
+SOU_justin_krok,Midfielder,est,56,33,54,15,29,36,23,11,4,38,22,1,34,18,44,1,28,1
+SOU_luke_coombes,Gen. Forward,est,62,30,40,12,23,11,17,4,1,12,46,1,32,2,30,25,37,11
+SOU_mackenzie_willis,Gen. Defender,est,62,37,38,17,35,19,47,7,26,12,20,1,17,44,29,1,43,6
+SOU_marcus_khoo,Key Defender,est,45,34,42,14,16,4,40,29,51,6,16,1,1,54,17,1,33,1
+SOU_mason_field,Midfielder,est,56,33,54,15,29,36,23,11,4,38,22,1,34,18,44,1,28,1
+SOU_matt_mcguinness,Gen. Forward,est,62,39,40,22,24,20,35,13,4,21,70,3,41,11,35,29,47,57
+SOU_max_hudson,Gen. Defender,est,62,32,38,12,26,15,34,1,21,7,12,1,12,39,25,1,38,16
+SOU_max_mcdonald,Key Defender,est,45,38,42,17,19,8,43,32,55,9,19,1,3,57,20,1,36,1
+SOU_max_pescud,Gen. Forward,est,62,39,40,22,33,28,33,13,3,21,17,1,41,11,48,52,47,82
+SOU_max_spencer,Gen. Defender,est,62,45,38,24,69,18,75,14,34,19,1,2,25,51,31,1,51,87
+SOU_michael_cilmi,Gen. Forward,est,62,30,40,12,17,10,16,4,1,12,45,1,32,2,41,21,37,16
+SOU_michael_manteit,Gen. Defender,est,62,52,38,31,45,30,58,21,41,26,65,3,32,58,32,7,58,46
+SOU_noah_casalini,Gen. Forward,est,62,42,40,24,33,15,38,15,6,24,66,2,43,13,32,43,49,77
+SOU_noah_gadsby,Midfielder,est,56,40,54,22,37,30,39,19,11,45,36,1,41,26,43,13,35,87
+SOU_oscar_wood,Gen. Forward,est,62,30,40,12,17,11,17,3,1,12,44,1,32,2,34,23,37,11
+SOU_preston_cockatoo_collins,Gen. Forward,est,62,30,40,12,26,18,17,3,1,12,22,1,32,2,46,16,37,67
+SOU_rhys_king,Midfielder,est,56,39,54,21,31,35,28,18,10,44,40,1,40,24,47,12,34,11
+SOU_riley_bowman,Key Defender,est,45,40,42,19,26,12,56,34,57,11,8,1,5,59,19,1,38,26
+SOU_ryan_burton,Gen. Defender,est,62,40,38,20,65,28,44,10,29,15,3,1,21,47,26,1,47,36
+SOU_sam_day,Key Forward,est,45,36,41,21,20,18,46,39,15,15,67,7,29,2,23,54,42,72
+SOU_sam_lowson,Gen. Forward,est,62,30,40,13,21,13,18,4,1,12,28,1,32,2,31,39,38,36
+SOU_taine_dawson,Ruck,est,32,29,56,14,12,24,26,25,27,40,1,40,27,11,27,14,12,87
+SOU_tom_berry,Midfielder,est,56,34,54,16,30,39,23,13,5,39,5,1,35,19,51,8,29,31
+SOU_ty_fitzgerald,Midfielder,est,56,33,54,15,29,36,23,11,4,38,22,1,34,18,44,1,28,1
+SOU_zac_foot,Midfielder,est,56,53,54,35,61,59,67,31,24,57,12,2,54,38,58,26,48,92
+SOU_zai_millane,Key Defender,est,45,32,42,11,17,4,35,26,49,3,3,1,1,51,13,1,30,16
+STKR_archie_dollman,Gen. Forward,est,62,19,40,1,10,10,12,1,1,1,8,1,20,1,28,7,26,21
+STKR_bailey_mckenzie,Key Forward,est,45,31,41,16,24,11,33,34,10,10,47,1,25,1,31,57,37,82
+STKR_billy_galimberti,Gen. Defender,est,62,40,38,20,49,30,63,10,29,15,1,1,21,47,24,1,47,77
+STKR_billy_richardson,Key Forward,est,45,26,41,11,19,3,40,29,5,5,29,8,19,1,27,42,32,92
+STKR_blake_chambers,Gen. Defender,est,62,45,38,25,43,26,53,14,34,20,34,1,25,52,33,4,51,72
+STKR_christian_algeri,Midfielder,est,56,35,54,18,33,49,22,14,7,40,1,1,37,21,53,10,31,62
+STKR_daniel_plotkin,Gen. Forward,est,62,23,40,5,8,6,10,1,1,5,35,1,25,1,31,18,30,6
+STKR_elwood_peckett,Midfielder,est,56,28,54,10,24,31,15,6,1,32,16,1,29,13,40,1,23,6
+STKR_ethan_phillips,Gen. Defender,est,62,40,38,20,33,29,64,10,29,15,18,1,21,47,26,1,47,31
+STKR_ethan_warburton,Key Defender,est,45,31,42,11,13,3,38,26,48,3,8,1,1,50,13,1,30,6
+STKR_harry_dixon,Gen. Defender,est,62,31,38,11,28,18,39,1,20,6,13,1,11,38,17,1,37,11
+STKR_isaac_baldwin,Gen. Defender,est,62,29,38,9,21,13,31,1,18,4,9,1,9,36,27,1,35,16
+STKR_jack_behnk,Gen. Forward,est,62,29,40,12,15,14,17,3,1,11,41,1,31,1,32,29,37,36
+STKR_jayden_davey,Gen. Forward,est,62,31,40,13,21,12,16,5,1,13,35,1,33,3,30,42,38,67
+STKR_jett_hartman,Key Defender,est,45,40,42,19,25,12,63,34,57,11,4,1,5,59,18,1,38,46
+STKR_jonah_campigli,Key Forward,est,45,31,41,16,17,7,34,35,10,10,62,1,25,1,32,51,37,57
+STKR_josh_clarke,Midfielder,est,56,37,54,19,49,35,39,16,8,42,1,1,38,22,51,6,32,77
+STKR_josh_kol,Key Defender,est,45,31,42,10,14,1,38,25,48,2,8,1,1,50,13,1,29,6
+STKR_julian_galbally,Ruck,est,32,24,56,9,4,11,3,20,22,35,14,53,22,6,29,1,7,1
+STKR_liam_gunson,Gen. Defender,est,62,34,38,14,34,20,39,3,23,9,1,1,14,41,27,1,40,57
+STKR_mason_szonyi,Gen. Defender,est,62,31,38,11,32,13,36,1,20,6,14,1,11,38,19,1,37,6
+STKR_ned_maginness,Gen. Forward,est,62,38,40,21,18,21,26,12,2,20,59,1,40,10,52,31,46,92
+STKR_noah_bourke,Key Defender,est,45,39,42,18,15,1,46,33,56,10,36,1,4,58,18,1,37,16
+STKR_oliver_wilson,Gen. Defender,est,62,32,38,12,30,17,43,2,21,7,2,1,13,39,28,1,38,26
+STKR_oskar_ainsworth,Key Forward,est,45,18,41,3,9,1,24,22,1,1,34,1,12,1,15,39,25,11
+STKR_reeve_evans,Midfielder,est,56,29,54,11,25,32,19,7,1,34,18,1,30,14,40,1,24,1
+STKR_sacha_levine,Gen. Defender,est,62,30,38,10,30,12,39,1,19,5,16,1,11,37,17,1,37,1
+STKR_tyson_mckenzie,Key Defender,est,45,35,42,15,20,9,51,30,52,7,4,1,1,55,13,1,34,16
+STKR_tyson_nagel,Gen. Forward,est,62,30,40,13,10,15,11,4,1,13,64,1,32,2,28,24,38,46
+STKR_william_mazzeo,Key Forward,est,45,18,41,3,12,1,27,21,1,1,22,1,11,1,20,35,24,16
+STU_alex_holt,Gen. Defender,est,62,44,38,23,52,24,50,1,33,14,1,6,38,50,39,4,58,55
+STU_amos_doyle,Ruck,est,32,39,56,24,21,26,10,18,37,42,50,76,31,21,35,12,32,84
+STU_ash_johnson,Key Forward,est,45,40,41,25,25,9,22,80,19,6,73,7,14,7,28,77,71,34
+STU_casey_voss,Gen. Defender,est,62,46,38,25,62,27,64,11,35,12,1,6,20,52,34,1,76,38
+STU_charlie_fryer,Key Defender,est,45,37,42,17,23,7,42,12,54,10,1,5,4,56,36,1,43,46
+STU_charlie_parker,Midfielder,est,56,38,54,20,44,26,45,11,9,21,1,9,50,23,38,11,57,51
+STU_daniel_fahey_sparks,Ruck,est,32,33,56,19,20,20,17,19,31,49,18,54,24,16,35,7,31,13
+STU_daniel_schoell,Key Forward,est,45,34,41,19,16,12,16,53,13,10,60,17,20,1,31,42,66,30
+STU_eli_anders,Midfielder,est,56,35,54,17,35,33,28,1,6,33,19,5,31,20,50,1,47,1
+STU_gillon_wakelin,Gen. Defender,est,62,34,38,13,38,16,38,1,23,1,10,1,8,40,25,1,56,1
+STU_hamish_anderson,Key Defender,est,45,33,42,13,21,6,29,22,50,1,1,1,1,52,22,1,54,1
+STU_hugo_kittel,Ruck,est,32,34,56,19,14,28,6,16,32,45,31,59,19,16,36,3,41,5
+STU_isaiah_faddoul,Midfielder,est,56,42,54,24,44,26,47,11,13,30,33,8,34,27,41,13,71,18
+STU_jackson_moody,Midfielder,est,56,35,54,17,35,33,28,1,6,33,19,5,31,20,50,1,47,1
+STU_james_white,Midfielder,est,56,38,54,21,33,34,27,1,10,38,40,10,27,24,64,11,37,13
+STU_jared_dakin,Gen. Forward,est,62,46,40,29,38,33,31,8,10,35,72,13,37,18,52,19,75,63
+STU_jed_mcentee,Gen. Forward,est,62,37,40,20,19,24,22,3,1,14,68,6,30,9,40,27,62,51
+STU_joshua_hone,Gen. Forward,est,62,34,40,17,25,13,24,18,1,12,48,6,18,6,37,54,29,92
+STU_kobe_mcentee,Gen. Forward,est,62,32,40,15,19,21,19,3,1,15,26,3,24,4,45,20,61,9
+STU_lachlan_burrows,Key Forward,est,45,30,41,15,23,6,24,32,9,14,40,23,16,1,35,49,37,71
+STU_loch_rawlinson,Gen. Forward,est,62,43,40,25,29,19,38,11,7,12,77,5,33,14,45,34,70,88
+STU_louis_kellaway,Gen. Defender,est,62,37,38,17,32,17,35,1,26,3,31,1,6,44,27,1,68,9
+STU_luca_slade,Midfielder,est,56,46,54,28,51,43,62,9,17,36,19,13,49,31,53,16,52,88
+STU_luke_edmonds,Key Defender,est,45,38,42,17,21,10,30,18,55,4,1,4,1,57,28,1,75,88
+STU_marcus_pavlic,Key Defender,est,45,32,42,12,19,5,28,21,49,1,1,1,1,51,21,1,53,1
+STU_max_barilla,Gen. Defender,est,62,34,38,13,38,16,38,1,23,1,10,1,8,40,25,1,56,1
+STU_max_macdonald,Midfielder,est,56,35,54,17,35,33,28,1,6,33,19,5,31,20,50,1,47,1
+STU_mitch_crowden,Midfielder,est,56,36,54,18,36,47,34,7,8,37,11,11,30,22,46,3,38,13
+STU_morgan_ferres,Gen. Forward,est,62,35,40,18,19,11,24,11,1,5,61,2,18,7,34,43,65,30
+STU_ned_walter,Gen. Defender,est,62,38,38,18,36,30,42,2,27,7,12,1,4,45,38,1,62,13
+STU_nick_sadler,Midfielder,est,56,42,54,24,47,30,47,4,13,23,33,9,41,27,46,7,74,88
+STU_noah_goldie,Key Defender,est,45,33,42,13,21,6,29,22,50,1,1,1,1,52,22,1,54,1
+STU_noah_prenzler,Midfielder,est,56,37,54,19,37,36,30,1,8,36,22,7,34,22,52,4,49,1
+STU_oliver_grivell,Key Forward,est,45,33,41,18,25,11,24,66,12,6,41,6,25,1,22,41,69,92
+STU_oscar_merrett,Midfielder,est,56,37,54,19,37,36,30,1,8,36,22,7,34,22,52,4,49,1
+STU_rory_illman,Gen. Defender,est,62,38,38,18,44,19,41,5,27,14,1,6,14,45,46,1,50,92
+STU_sam_breuer,Mid-Forward,est,56,34,45,17,30,27,14,17,18,32,38,9,27,19,41,14,56,26
+STU_sam_conforti,Gen. Forward,est,62,43,40,26,40,19,34,8,7,18,62,7,54,15,38,44,55,92
+STU_sam_hindes,Key Defender,est,45,33,42,13,21,6,29,22,50,1,1,1,1,52,22,1,54,1
+STU_sam_waltham,Key Defender,est,45,37,42,17,16,15,36,26,54,5,1,3,1,56,21,1,63,80
+STU_sam_white,Midfielder,est,56,35,54,17,35,33,28,1,6,33,19,5,31,20,50,1,47,1
+STU_tadhg_brophy,Key Defender,est,45,30,42,9,17,3,26,19,47,1,1,1,1,49,19,1,50,1
+STU_thomas_mccourt,Gen. Defender,est,62,39,38,18,33,19,38,13,28,8,10,4,6,45,42,1,63,59
+STU_tom_emmett,Key Forward,est,45,39,41,25,35,25,37,80,18,15,47,8,30,6,33,50,42,80
+STU_tom_lewis,Midfielder,est,56,56,54,39,50,71,38,7,28,86,19,27,58,42,93,11,56,80
+STU_tom_turnbull,Midfielder,est,56,35,54,17,35,33,28,1,6,33,19,5,31,20,50,1,47,1
+STU_will_coomblas,Key Defender,est,45,48,42,28,49,14,56,70,65,8,4,5,9,67,24,1,58,92
+STU_will_snelling,Midfielder,est,56,49,54,31,43,77,40,3,20,75,3,25,37,34,93,6,35,71
+STU_willa_taylor,Gen. Defender,est,62,47,38,26,43,28,43,6,36,10,64,5,20,53,38,1,66,46
+STU_zac_becker,Gen. Defender,est,62,46,38,26,60,18,46,40,35,7,17,4,36,53,31,1,58,59
+SUB_ali_al_shuweli,Midfielder,est,56,32,71,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+SUB_ben_sokol,Key Forward,est,45,32,89,17,20,3,38,35,10,1,54,1,12,1,26,53,69,36
+SUB_ben_steinmann,Gen. Defender,est,62,29,46,8,29,8,34,1,18,1,5,1,1,35,20,1,57,1
+SUB_campbell_henderson,Key Forward,est,45,29,55,14,15,3,36,33,8,4,62,3,11,1,24,37,63,26
+SUB_charlie_burke,Midfielder,est,56,30,47,12,27,16,23,8,1,19,1,6,31,15,44,1,55,92
+SUB_connor_faraone,Key Defender,est,45,35,63,15,13,8,32,30,52,1,8,1,1,54,15,1,67,16
+SUB_daniel_gathercole,Gen. Defender,est,62,40,63,20,39,20,46,10,29,9,1,3,20,47,28,1,83,52
+SUB_darcy_moore,Midfielder,est,56,32,46,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+SUB_dylan_prance,Midfielder,est,56,34,51,16,30,30,22,12,5,29,23,3,25,19,45,1,50,1
+SUB_finley_henderson,Ruck,est,32,28,79,14,12,15,10,24,27,36,10,56,12,11,40,1,31,1
+SUB_frazer_rickson,Ruck,est,32,32,58,18,8,37,5,28,30,44,1,61,13,15,71,1,23,72
+SUB_galen_savigni,Gen. Defender,est,62,37,84,17,37,14,51,6,26,6,8,3,11,44,31,1,53,92
+SUB_greg_clark,Midfielder,est,56,49,61,31,40,51,27,28,20,55,59,18,49,35,89,3,19,77
+SUB_hayden_windsor,Key Defender,est,45,29,26,9,10,2,28,24,46,1,13,1,1,49,12,1,46,1
+SUB_hudson_walker,Gen. Forward,est,62,27,45,9,12,18,14,1,1,6,20,1,23,1,41,9,55,36
+SUB_isaac_billing,Midfielder,est,56,34,48,16,30,30,22,12,5,29,23,3,25,19,45,1,50,1
+SUB_jack_mayo,Key Forward,est,45,47,47,32,42,22,67,51,26,31,48,29,31,14,35,67,66,92
+SUB_jack_petruccelle,Gen. Forward,est,62,39,45,21,24,10,31,12,3,13,68,5,32,10,33,41,61,72
+SUB_jacob_blight,Gen. Defender,est,62,37,94,17,35,21,52,6,26,5,8,3,4,44,22,1,63,72
+SUB_jaxon_mcgowan,Gen. Defender,est,62,52,45,32,72,21,45,21,41,11,65,4,27,59,42,1,72,77
+SUB_joel_lucas,Midfielder,est,56,32,6,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+SUB_jordan_faraone,Gen. Forward,est,62,29,56,12,19,12,18,3,1,8,30,1,23,1,34,19,60,6
+SUB_jordan_snadden,Gen. Forward,est,62,33,42,15,16,19,17,6,1,13,51,3,21,5,34,14,69,16
+SUB_joshua_mcelwee,Midfielder,est,56,36,70,18,32,32,25,15,7,32,25,5,28,21,47,1,52,1
+SUB_joshua_robbins,Gen. Forward,est,62,33,57,15,17,27,20,6,1,18,15,6,23,4,53,18,60,77
+SUB_judd_kelman,Midfielder,est,56,36,68,18,31,35,38,15,7,19,18,6,19,22,48,2,65,92
+SUB_kieren_douglas,Gen. Forward,est,62,31,23,13,14,14,13,5,1,6,43,2,16,3,41,21,71,67
+SUB_lachlan_henderson,Key Defender,est,45,37,67,17,19,13,32,32,54,5,1,2,1,56,22,1,56,57
+SUB_lenny_douglas,Midfielder,est,56,32,65,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+SUB_liam_hickmott,Midfielder,est,56,50,62,32,37,67,22,28,21,84,1,26,46,35,91,1,46,92
+SUB_lucas_blair,Gen. Defender,est,62,28,59,8,19,12,19,1,17,1,2,1,1,35,25,1,62,26
+SUB_marlin_corbett,Midfielder,est,56,39,66,21,50,36,33,18,10,28,1,10,49,24,76,1,28,92
+SUB_nicholas_girolami,Key Defender,est,45,42,96,22,33,8,50,37,59,1,33,2,5,62,20,6,38,62
+SUB_noah_hibbins_hargreaves,Gen. Forward,est,62,39,20,21,31,21,33,12,3,13,70,4,18,11,36,19,72,82
+SUB_ollie_moeauri,Midfielder,est,56,32,76,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+SUB_oscar_dees,Midfielder,est,56,32,39,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+SUB_patrick_mullane,Gen. Defender,est,62,36,30,16,27,17,36,5,25,6,8,3,3,43,30,1,74,62
+SUB_regan_mott,Midfielder,est,56,39,54,21,22,21,16,18,10,26,65,7,29,24,55,8,59,57
+SUB_richard_bartlett,Gen. Forward,est,62,31,85,14,14,8,24,5,1,3,61,1,11,3,25,25,69,36
+SUB_rory_murison,Gen. Forward,est,62,36,43,18,14,24,4,9,1,24,68,8,9,7,47,14,74,87
+SUB_ryan_borchet,Key Forward,est,45,36,42,21,19,7,36,39,15,4,74,4,9,2,27,76,69,67
+SUB_rydn_rae_anthonysz,Midfielder,est,56,34,59,16,30,30,22,12,5,29,23,3,25,19,45,1,50,1
+SUB_sonny_siano,Gen. Forward,est,62,36,51,18,23,20,18,9,1,10,46,3,25,8,56,23,63,92
+SUB_stefan_giro,Midfielder,est,56,52,43,34,54,48,28,31,23,53,26,17,60,37,46,30,75,92
+SUB_steven_miller,Ruck,est,32,41,70,27,26,9,28,37,39,43,51,53,21,24,38,22,55,31
+SUB_taj_schofield,Gen. Forward,est,62,33,53,15,25,15,9,7,1,15,50,3,34,5,37,18,53,31
+SUB_tarrant_reimers,Midfielder,est,56,36,96,18,32,32,25,15,7,32,25,5,28,21,47,1,52,1
+SUB_travis_shearer,Midfielder,est,56,32,87,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+SUB_wesley_walley,Midfielder,est,56,34,34,16,30,30,22,12,5,29,23,3,25,19,45,1,50,1
+SUB_wil_hickmott,Gen. Defender,est,62,44,62,23,52,38,47,13,33,16,1,6,34,50,25,1,67,92
+SWA_anthony_stephens,Gen. Defender,est,62,38,36,18,30,12,30,7,27,5,9,2,18,45,42,1,74,77
+SWA_ayden_cartwright,Gen. Forward,est,62,30,38,12,26,18,34,3,1,5,10,1,32,2,31,13,59,21
+SWA_benjamin_hewett,Midfielder,est,56,41,43,23,30,22,35,19,12,19,64,6,20,26,41,8,79,46
+SWA_blake_kelly,Midfielder,est,56,51,51,33,40,50,32,30,22,53,63,16,49,36,48,9,68,46
+SWA_brad_lynch,Gen. Forward,est,62,32,50,15,24,17,28,6,1,13,34,4,18,4,37,17,60,52
+SWA_brandon_erceg,Gen. Defender,est,62,39,45,18,32,21,56,8,28,5,10,2,1,45,26,1,76,72
+SWA_brodyn_fitzgerald,Midfielder,est,56,33,20,15,28,32,24,11,4,27,21,4,20,18,50,1,43,6
+SWA_bryce_watson,Gen. Defender,est,62,45,10,25,50,20,43,15,34,5,67,2,14,52,29,1,64,92
+SWA_caleb_ernst,Key Forward,est,45,25,96,10,17,11,24,29,4,22,41,14,5,1,33,33,16,92
+SWA_chase_loftus,Midfielder,est,56,42,25,24,23,52,15,21,13,53,48,16,28,28,69,9,29,72
+SWA_chayse_martinson,Midfielder,est,56,30,46,12,26,26,19,9,2,26,19,1,22,16,41,1,47,1
+SWA_clint_hinchliffe,Midfielder,est,56,46,58,28,46,53,36,25,17,43,19,14,51,31,37,10,71,92
+SWA_cooper_rullo,Midfielder,est,56,32,7,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+SWA_dylan_matson,Midfielder,est,56,32,30,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+SWA_ethyn_kane,Gen. Defender,est,62,37,11,17,37,11,44,7,26,4,1,2,2,44,39,1,79,52
+SWA_finn_taylor,Midfielder,est,56,30,45,12,26,26,19,9,2,26,19,1,22,16,41,1,47,1
+SWA_harley_cummings,Gen. Forward,est,62,23,16,5,9,6,16,1,1,2,21,1,11,1,27,8,63,21
+SWA_henrick_alforque,Midfielder,est,56,34,42,16,30,30,23,13,5,30,23,3,26,20,45,1,51,1
+SWA_jackson_mclachlan,Gen. Forward,est,62,41,54,23,35,30,28,15,5,20,44,7,39,13,45,23,68,82
+SWA_jake_pasini,Gen. Defender,est,62,34,67,14,36,13,29,3,23,1,7,1,5,41,22,1,76,31
+SWA_jarvis_pina,Gen. Defender,est,62,49,40,29,60,26,54,19,38,13,64,5,18,56,29,1,66,67
+SWA_jehb_o_donohue,Gen. Forward,est,62,31,65,13,23,19,23,5,1,11,25,1,18,3,54,27,40,16
+SWA_jesse_turner,Midfielder,est,56,44,67,26,64,60,54,22,15,23,1,8,39,29,43,4,63,87
+SWA_jez_rigoni,Midfielder,est,56,31,40,13,30,19,31,9,2,12,1,3,27,16,37,1,72,72
+SWA_joshua_cipro,Midfielder,est,56,48,85,30,48,63,43,27,19,62,1,19,38,33,55,5,69,92
+SWA_jovan_petric,Key Forward,est,45,29,29,14,16,3,32,33,8,5,41,4,11,1,27,45,76,52
+SWA_kade_chalcraft,Midfielder,est,56,32,59,14,29,28,27,10,3,24,1,8,24,17,39,6,49,72
+SWA_latrell_yarran,Midfielder,est,56,30,6,12,26,26,19,9,2,26,19,1,22,16,41,1,47,1
+SWA_leigh_kohlmann,Key Forward,est,45,33,67,18,18,1,32,37,12,4,63,3,8,1,19,76,73,72
+SWA_leo_steed,Midfielder,est,56,41,52,23,33,29,35,19,12,24,41,7,30,26,53,11,64,62
+SWA_lewis_tester,Gen. Defender,est,62,30,8,9,23,13,28,1,19,1,4,1,3,36,25,1,55,11
+SWA_lucas_andrews,Midfielder,est,56,30,32,12,26,26,19,9,2,26,19,1,22,16,41,1,47,1
+SWA_lucas_impey,Ruck,est,32,31,92,17,1,23,1,27,29,29,15,71,3,13,53,1,48,72
+SWA_luke_cotellessa,Midfielder,est,56,41,60,23,31,37,30,20,12,36,39,10,34,27,63,7,46,41
+SWA_luke_kelly,Midfielder,est,56,44,73,26,34,38,31,22,15,23,65,6,27,29,43,14,73,57
+SWA_luke_taylor,Gen. Defender,est,62,29,73,9,21,14,22,1,18,4,2,1,1,36,24,1,57,26
+SWA_max_bain,Gen. Defender,est,62,28,4,8,29,8,34,1,17,1,5,1,1,35,19,1,56,1
+SWA_max_chipper,Midfielder,est,56,37,22,19,27,35,21,16,9,27,49,6,29,23,40,3,56,36
+SWA_mccartney_murdoch,Ruck,est,32,25,50,11,9,12,7,21,23,33,7,53,9,8,37,1,28,1
+SWA_nathan_blakely,Ruck,est,32,28,78,13,11,34,14,23,26,38,1,45,10,10,44,1,18,31
+SWA_otis_harvey,Gen. Forward,est,62,36,67,19,23,22,24,10,1,14,48,4,28,8,47,22,63,46
+SWA_sebastian_bright,Gen. Defender,est,62,31,51,10,18,12,20,1,20,3,2,1,4,38,37,1,54,82
+SWA_thomas_cathcart,Key Defender,est,45,29,69,9,12,3,30,24,46,1,4,1,1,48,18,1,33,11
+SWA_tom_smith,Ruck,est,32,24,42,10,7,12,10,20,22,25,5,44,10,7,36,1,29,26
+SWA_tyrone_virgo,Gen. Defender,est,62,31,61,10,31,10,37,1,20,1,7,1,2,38,22,1,59,1
+SWA_will_smith,Key Defender,est,45,29,44,9,9,2,28,24,46,1,13,1,1,49,12,1,46,1
+SWA_william_collins,Key Defender,est,45,35,42,14,21,7,39,29,52,1,1,1,1,54,19,1,35,46
+SWA_william_reidy,Gen. Forward,est,62,39,46,22,25,19,26,13,3,22,53,7,26,11,51,40,52,82
+SWA_zachary_provest,Key Forward,est,45,30,41,15,18,8,34,33,9,3,52,2,18,1,27,40,59,52
+SWA_zane_trew,Midfielder,est,56,42,45,24,39,49,17,20,13,67,1,21,34,27,47,5,56,62
+SYDR_alex_norris,Gen. Defender,est,62,32,38,12,23,19,35,2,21,7,10,1,13,39,30,1,39,28
+SYDR_angus_curry,Midfielder,est,56,31,54,13,23,33,19,9,2,36,18,1,32,16,47,1,26,10
+SYDR_benjamin_pignatelli,Key Forward,est,45,26,41,11,14,1,32,29,5,5,55,1,19,1,22,47,32,10
+SYDR_byron_laws,Key Defender,est,45,31,42,10,10,3,37,25,48,2,4,1,1,50,13,1,29,10
+SYDR_charlie_peters,Gen. Forward,est,62,25,40,8,16,22,13,1,1,7,11,1,27,1,41,12,33,92
+SYDR_conrad_blackwell_smith,Gen. Forward,est,62,24,40,7,13,18,19,1,1,6,21,1,26,1,31,14,32,6
+SYDR_harrison_podmore_taylor,Gen. Forward,est,62,23,40,6,12,11,17,1,1,5,20,1,25,1,29,12,31,28
+SYDR_harry_cameron,Midfielder,est,56,27,54,9,22,32,18,6,1,32,1,1,29,13,37,1,23,42
+SYDR_henry_meaney,Midfielder,est,56,37,54,19,23,38,20,16,8,42,48,1,38,22,51,2,32,19
+SYDR_isaac_luke,Gen. Forward,est,62,22,40,5,10,14,10,1,1,4,26,1,24,1,27,14,30,6
+SYDR_jack_ellwood,Gen. Defender,est,62,32,38,11,29,14,35,1,21,6,15,1,12,38,24,1,38,6
+SYDR_jack_kluske,Midfielder,est,56,35,54,17,30,38,25,13,6,39,24,1,36,20,46,3,30,1
+SYDR_jake_medved,Midfielder,est,56,33,54,15,24,34,19,12,5,38,38,1,34,19,37,4,29,10
+SYDR_jake_sutton,Gen. Forward,est,62,45,40,27,30,30,30,18,9,27,65,1,46,16,46,50,52,51
+SYDR_james_o_loughlin,Gen. Defender,est,62,32,38,11,27,27,32,1,21,7,9,1,12,39,17,1,38,28
+SYDR_james_tidemann,Gen. Forward,est,62,34,40,16,18,25,14,7,1,16,70,1,36,6,38,9,41,69
+SYDR_jedd_longmire,Key Forward,est,45,29,41,14,15,15,24,32,8,8,59,1,22,1,27,46,35,78
+SYDR_joe_harrison,Midfielder,est,56,41,54,23,27,39,30,20,12,46,59,1,42,26,44,6,36,92
+SYDR_julian_callegari,Gen. Forward,est,62,28,40,10,9,21,7,1,1,10,59,1,29,1,31,8,35,33
+SYDR_kaden_harbour,Gen. Forward,est,62,32,40,15,15,10,9,6,1,15,65,1,34,4,36,31,40,42
+SYDR_khy_gibbs,Midfielder,est,56,33,54,15,24,30,34,12,4,38,17,1,34,19,40,4,28,92
+SYDR_koby_grass,Midfielder,est,56,31,54,13,27,35,22,10,3,36,20,1,32,17,42,1,27,1
+SYDR_luke_giacometti,Midfielder,est,56,41,54,23,29,39,19,19,12,45,65,1,42,26,43,6,36,51
+SYDR_max_geddes,Midfielder,est,56,40,54,22,27,40,22,18,11,44,63,1,41,25,37,5,35,37
+SYDR_mitch_mellis,Midfielder,est,56,46,54,28,40,53,21,24,17,50,26,1,47,31,72,24,41,78
+SYDR_nic_shipley,Midfielder,est,56,50,54,32,37,57,25,29,21,55,69,1,51,35,70,8,45,74
+SYDR_nick_andreacchio,Midfielder,est,56,31,54,14,28,34,22,10,3,36,17,1,33,17,45,1,27,28
+SYDR_oscar_clifton,Gen. Forward,est,62,27,40,9,12,20,11,1,1,9,21,4,29,1,41,18,34,24
+SYDR_oscar_davis,Gen. Forward,est,62,23,40,5,12,13,10,1,1,5,21,1,25,1,35,14,30,6
+SYDR_pierce_roseby,Midfielder,est,56,31,54,13,27,35,22,10,3,36,20,1,32,17,42,1,27,1
+SYDR_raymond_murphy,Midfielder,est,56,31,54,13,27,35,22,10,3,36,20,1,32,17,42,1,27,1
+SYDR_tom_forrest,Gen. Defender,est,62,29,38,8,27,14,28,1,18,3,10,1,9,35,16,1,35,10
+SYDR_tom_ryan,Key Forward,est,45,32,41,17,12,10,20,36,11,11,67,18,26,1,39,45,39,87
+SYDR_will_morahan,Gen. Forward,est,62,23,40,6,15,14,19,1,1,6,21,1,25,1,27,14,31,6
+TASD_aiden_begg,Ruck,est,32,35,56,21,18,19,7,31,34,46,33,48,33,18,57,7,19,30
+TASD_archie_wilkinson,Gen. Defender,est,62,44,38,24,27,22,42,13,33,19,71,1,24,51,26,1,50,92
+TASD_bailley_boag,Midfielder,est,56,41,54,23,28,61,19,20,12,46,1,2,42,26,88,6,36,68
+TASD_baker_smith,Key Defender,est,45,32,42,12,14,2,37,27,49,4,13,1,1,51,14,1,31,1
+TASD_baxter_norton,Midfielder,est,56,31,54,13,29,28,28,10,3,36,3,2,33,17,42,6,27,68
+TASD_bradley_cox_goodyer,Midfielder,est,56,36,54,18,43,29,49,15,7,41,1,1,37,21,39,9,31,78
+TASD_brandon_leary,Gen. Forward,est,62,34,40,16,40,33,29,8,1,16,1,1,36,6,49,28,41,92
+TASD_caleb_mitchell,Midfielder,est,56,45,54,27,47,42,32,24,16,50,46,1,46,31,54,14,40,73
+TASD_cameron_owen,Ruck,est,32,31,56,16,16,20,11,26,29,41,1,68,29,13,41,1,14,58
+TASD_charlie_meadows,Key Defender,est,45,32,42,12,14,2,37,27,49,4,13,1,1,51,14,1,31,1
+TASD_daniel_cooney,Gen. Forward,est,62,34,40,16,17,15,23,7,1,16,54,1,36,6,37,33,41,25
+TASD_darcy_gardner,Midfielder,est,56,37,54,19,32,34,18,16,9,42,44,1,38,23,47,8,33,15
+TASD_geordie_payne,Midfielder,est,56,48,54,30,47,34,47,27,19,53,70,1,49,34,45,14,43,82
+TASD_harry_bayles,Gen. Defender,est,62,33,38,13,39,14,39,2,22,8,1,1,13,40,25,1,39,35
+TASD_harry_brereton,Key Forward,est,45,24,41,9,12,2,26,27,2,2,58,1,17,1,16,40,30,15
+TASD_harry_elmer,Midfielder,est,56,40,54,22,31,55,30,19,12,45,1,1,42,26,74,15,36,92
+TASD_hugh_dixon,Key Forward,est,45,42,41,27,38,17,57,45,21,21,40,20,35,8,44,62,48,92
+TASD_jack_callinan,Gen. Defender,est,62,49,38,29,54,16,50,19,38,24,64,1,29,56,30,10,55,92
+TASD_jack_dolliver,Gen. Forward,est,62,32,40,15,12,14,17,6,1,14,55,1,34,4,42,26,40,25
+TASD_jack_miller,Midfielder,est,56,31,54,13,27,34,21,10,2,36,20,1,32,16,42,1,26,1
+TASD_jacob_boyd,Gen. Defender,est,62,37,38,17,37,19,46,7,26,12,23,1,18,44,24,1,44,1
+TASD_jarvis_breen,Midfielder,est,56,31,54,13,27,34,21,10,2,36,20,1,32,16,42,1,26,1
+TASD_jed_hagan,Gen. Forward,est,62,46,40,29,32,18,38,20,10,28,56,1,48,18,56,61,54,92
+TASD_joseph_chaplin,Key Defender,est,45,39,42,18,25,11,46,33,56,10,1,1,4,58,28,1,37,92
+TASD_josh_wolfe,Gen. Forward,est,62,27,40,9,15,13,15,1,1,9,25,1,28,1,32,29,34,11
+TASD_jye_menzie,Gen. Forward,est,62,49,40,31,49,30,48,22,13,31,34,1,50,20,67,50,56,87
+TASD_kai_cameron,Gen. Forward,est,62,31,40,13,12,13,17,4,1,13,41,1,32,2,37,32,38,63
+TASD_khalen_matthews,Key Defender,est,45,30,42,10,12,1,35,25,47,2,11,1,1,49,12,1,29,1
+TASD_lachlan_hay,Gen. Forward,est,62,34,40,17,33,28,25,8,1,16,27,1,36,6,38,29,42,92
+TASD_lucas_wootton,Gen. Forward,est,62,27,40,10,18,11,20,1,1,9,39,1,29,1,27,22,35,11
+TASD_maddox_iverach,Key Forward,est,45,27,41,12,20,10,32,30,6,6,40,1,20,1,30,41,33,58
+TASD_max_geappen,Midfielder,est,56,30,54,12,26,34,21,9,2,35,19,1,32,16,41,1,26,1
+TASD_max_roney,Gen. Defender,est,62,39,38,18,43,22,44,8,28,13,17,1,19,46,36,1,45,20
+TASD_michael_stingel,Midfielder,est,56,32,54,15,28,36,23,11,4,37,21,1,34,18,43,1,28,1
+TASD_nathaniel_sulzberger,Midfielder,est,56,31,54,13,26,39,23,10,2,36,3,1,32,16,44,1,26,39
+TASD_nelson_beikoff_smart,Gen. Defender,est,62,34,38,13,31,23,37,3,23,8,1,1,14,41,25,1,40,44
+TASD_nick_williams,Gen. Defender,est,62,37,38,17,43,22,56,7,26,12,1,1,17,44,26,1,43,92
+TASD_oliver_depaoli_kubank,Midfielder,est,56,30,54,12,26,34,21,9,2,35,19,1,32,16,41,1,26,1
+TASD_oscar_paprotny,Gen. Defender,est,62,39,38,19,30,28,43,8,28,14,14,2,19,46,38,1,45,58
+TASD_patrick_walker,Gen. Defender,est,62,36,38,16,34,22,54,6,25,11,18,1,17,43,18,1,43,11
+TASD_robbie_fox,Midfielder,est,56,48,54,30,41,51,40,27,19,53,68,2,49,33,45,7,43,63
+TASD_rory_wright,Gen. Defender,est,62,44,38,23,36,28,35,13,33,18,61,1,24,51,26,1,50,39
+TASD_rylee_mchenry,Gen. Forward,est,62,23,40,6,11,10,12,1,1,5,27,1,25,1,33,14,31,6
+TASD_sam_green,Gen. Defender,est,62,37,38,17,37,19,46,7,26,12,23,1,18,44,24,1,44,1
+TASD_sam_siggins,Key Forward,est,45,29,41,14,24,11,30,32,8,8,40,7,22,1,20,57,35,49
+TASD_theo_ives,Gen. Defender,est,62,34,38,14,34,16,43,4,23,9,20,1,14,41,21,1,40,1
+TASD_tyler_mcginniss,Gen. Defender,est,62,38,38,18,36,19,52,8,27,13,21,1,19,45,28,1,44,6
+TASD_will_splann,Key Forward,est,45,25,41,10,14,1,27,28,4,4,62,1,18,1,19,40,31,20
+TASD_yor_nyanjok,Key Defender,est,45,32,42,12,14,2,37,27,49,4,13,1,1,51,14,1,31,1
+TASD_zach_adams,Gen. Defender,est,62,55,38,34,50,28,73,24,44,29,70,1,35,62,28,11,61,82
+WAD_archie_walsh,Midfielder,est,56,43,54,25,40,37,42,1,14,25,59,9,27,28,50,9,70,87
+WAD_ben_hogan,Midfielder,est,56,35,54,17,35,34,29,1,7,34,20,6,32,21,50,2,47,1
+WAD_benjamin_ridgway,Midfielder,est,56,53,54,35,44,56,23,8,25,69,70,22,48,39,78,14,51,78
+WAD_brad_rauter,Gen. Defender,est,62,35,38,15,40,17,40,2,24,3,12,1,10,42,27,1,58,1
+WAD_brady_searle,Key Forward,est,45,31,41,16,31,17,25,42,10,9,27,6,31,1,32,53,39,87
+WAD_cade_kennedy,Midfielder,est,56,45,54,27,50,49,33,2,16,47,5,16,53,30,52,6,75,92
+WAD_callum_park,Gen. Defender,est,62,43,38,23,57,28,53,10,32,15,1,6,28,50,26,1,67,78
+WAD_chris_burgess,Key Forward,est,45,41,41,26,47,11,48,63,20,6,67,5,26,7,28,44,69,78
+WAD_cooper_patterson,Ruck,est,32,31,56,17,22,16,3,11,30,45,25,50,25,14,40,1,36,15
+WAD_cormack_o_reilly,Midfielder,est,56,37,54,19,36,35,30,1,8,35,21,7,33,22,52,3,48,1
+WAD_dylan_white,Gen. Defender,est,62,43,38,23,46,22,55,12,32,15,3,6,15,50,39,4,66,92
+WAD_fletcher_dillon,Midfielder,est,56,33,54,15,33,32,26,1,4,32,18,3,30,18,48,1,45,1
+WAD_gus_downs,Gen. Forward,est,62,24,40,7,9,13,10,1,1,4,19,1,18,1,35,10,57,15
+WAD_hamish_dow,Gen. Forward,est,62,27,40,9,19,12,19,1,1,3,34,1,20,1,37,8,46,25
+WAD_hamish_ellem,Key Forward,est,45,33,41,19,31,8,32,64,12,15,11,14,25,1,33,37,66,68
+WAD_harper_ryan,Midfielder,est,56,40,54,22,38,26,32,8,11,20,52,7,31,25,45,6,68,39
+WAD_harry_manolopoulos,Key Defender,est,45,30,42,10,18,4,26,20,47,1,1,1,1,50,20,1,51,1
+WAD_harvey_bock,Gen. Defender,est,62,35,38,14,31,14,39,5,24,4,6,3,1,42,34,1,58,92
+WAD_harvey_griffiths,Gen. Forward,est,62,35,40,17,21,8,17,17,1,4,57,1,21,7,42,29,70,30
+WAD_jake_agnew,Gen. Defender,est,62,34,38,14,39,16,39,1,23,2,11,1,9,41,25,1,57,1
+WAD_jed_obst,Midfielder,est,56,37,54,19,36,35,30,1,8,35,21,7,33,22,52,3,48,1
+WAD_jesse_thackeray,Midfielder,est,56,40,54,23,39,40,21,8,12,46,3,15,27,26,66,13,65,44
+WAD_joel_parker,Midfielder,est,56,43,54,25,33,36,21,9,14,37,39,12,59,28,57,22,41,92
+WAD_jonti_schuback,Gen. Defender,est,62,46,38,25,61,37,72,5,35,12,17,5,15,53,26,1,64,92
+WAD_jonty_koehne,Gen. Forward,est,62,36,40,19,19,16,19,2,1,7,51,4,32,8,54,27,72,49
+WAD_jordan_white,Midfielder,est,56,35,54,17,32,29,30,1,6,34,19,8,29,20,53,2,48,6
+WAD_judd_hansen,Gen. Forward,est,62,36,40,18,22,15,22,13,1,9,39,4,24,7,40,30,77,92
+WAD_jye_sinderberry,Gen. Forward,est,62,35,40,17,20,20,26,11,1,15,61,8,24,6,41,13,46,44
+WAD_kobe_ryan,Midfielder,est,56,58,54,40,58,63,37,4,29,80,60,26,57,43,79,10,60,87
+WAD_lachie_hall,Midfielder,est,56,35,54,17,35,34,29,1,7,34,20,6,32,21,50,2,47,1
+WAD_lachlan_slattery,Key Defender,est,45,31,42,10,20,5,33,14,48,1,1,1,1,50,22,1,38,11
+WAD_lachlan_squire,Midfielder,est,56,36,54,18,31,37,26,1,7,31,21,7,30,21,60,3,49,6
+WAD_lachlan_tredwell,Key Defender,est,45,32,42,11,19,5,28,21,49,1,1,1,1,51,21,1,52,1
+WAD_lincoln_pitt,Ruck,est,32,29,56,14,13,21,6,19,27,42,6,52,15,11,36,3,32,44
+WAD_logan_mccabe,Midfielder,est,56,33,54,15,33,32,26,1,4,32,18,3,30,18,48,1,45,1
+WAD_max_downs,Midfielder,est,56,35,54,17,35,34,29,1,7,34,20,6,32,21,50,2,47,1
+WAD_michael_laudato,Gen. Forward,est,62,31,40,13,19,12,15,10,1,5,45,1,19,3,40,16,59,35
+WAD_mitch_obst,Gen. Forward,est,62,33,40,15,16,20,16,2,1,8,47,4,16,5,51,18,68,63
+WAD_nathan_maunder,Midfielder,est,56,37,54,19,36,35,30,1,8,35,21,7,33,22,52,3,48,1
+WAD_oliver_charlesworth,Gen. Defender,est,62,32,38,12,36,14,37,1,21,1,9,1,6,39,23,1,55,1
+WAD_oscar_kregar,Gen. Defender,est,62,33,38,13,31,16,30,1,22,6,7,1,9,40,25,1,58,25
+WAD_oscar_talbot,Key Defender,est,45,39,42,19,21,11,32,37,56,7,1,4,1,58,24,1,75,92
+WAD_riley_hill,Midfielder,est,56,35,54,17,35,34,29,1,7,34,20,6,32,21,50,2,47,1
+WAD_sam_frost,Midfielder,est,56,47,54,29,48,54,37,1,18,49,58,16,35,32,80,8,27,73
+WAD_samuel_burbridge,Midfielder,est,56,34,54,16,31,32,24,1,5,31,18,6,31,19,54,1,47,6
+WAD_shaun_watson,Key Defender,est,45,36,42,15,24,10,31,21,53,3,1,2,1,55,23,1,55,39
+WAD_tahi_brain,Gen. Forward,est,62,27,40,9,13,9,15,1,1,2,36,1,14,1,37,12,65,11
+WAD_thomas_kain,Key Defender,est,45,30,42,10,18,4,26,20,47,1,1,1,1,50,20,1,51,1
+WAD_tom_morrish,Gen. Defender,est,62,48,38,28,66,21,45,8,37,15,42,6,27,55,35,3,75,92
+WAD_tom_scully,Key Forward,est,45,35,41,20,28,12,21,82,14,11,29,14,19,2,19,52,66,92
+WCR_andries_mercer,Gen. Forward,est,62,25,84,7,14,9,11,1,1,6,17,1,13,1,31,8,70,11
+WCR_archie_watt,Gen. Forward,est,62,29,62,11,12,12,8,3,1,18,53,4,12,1,37,8,55,41
+WCR_caleb_datson,Gen. Forward,est,62,32,85,15,19,15,23,6,1,5,56,2,16,4,22,26,70,92
+WCR_callum_jamieson,Key Forward,est,45,31,59,16,19,13,42,34,10,7,50,4,8,1,27,35,66,52
+WCR_corey_hitchcock,Midfielder,est,56,30,67,12,27,29,26,9,2,18,3,3,17,16,36,1,66,31
+WCR_darby_mccarthy,Gen. Defender,est,62,31,42,11,27,14,32,1,20,1,6,1,1,38,19,1,69,11
+WCR_jack_eastough,Midfielder,est,56,32,67,14,28,28,21,11,3,28,21,1,24,17,43,1,48,1
+WCR_jack_walsh,Midfielder,est,56,28,28,10,26,29,19,7,1,20,2,3,18,13,49,1,33,31
+WCR_james_ewing,Key Defender,est,45,36,45,16,15,12,29,31,53,1,1,1,1,55,19,1,70,72
+WCR_joshua_burke,Key Defender,est,45,42,35,22,18,10,39,37,59,2,40,1,1,62,24,1,65,82
+WCR_justin_prior,Key Forward,est,45,23,62,8,9,1,25,27,2,1,51,1,2,1,17,41,59,11
+WCR_max_mumme,Gen. Defender,est,62,28,41,7,24,8,31,1,17,1,3,1,1,35,19,1,55,6
+WCR_sam_cipriani,Key Forward,est,45,25,66,10,9,3,15,28,3,1,64,1,5,1,21,38,54,36
+WCR_sasha_kernutt,Gen. Forward,est,62,34,44,17,20,12,14,8,1,19,34,6,29,6,40,27,72,82
+WCR_shannon_lucassen,Midfielder,est,56,40,32,22,34,14,29,19,11,21,68,7,32,26,39,14,65,72
+WCR_thomas_edwards_baldwin,Midfielder,est,56,34,54,16,22,29,15,13,6,27,4,9,19,20,46,5,85,62
+WER_ajang_kuol_mun,Ruck,est,32,48,56,34,26,31,13,44,46,59,67,90,46,30,40,10,31,92
+WER_anthony_depasquale,Key Forward,est,45,41,41,26,34,12,51,44,19,19,65,3,34,7,26,78,47,44
+WER_bior_malual,Gen. Defender,est,62,35,38,14,34,16,41,4,24,9,16,1,15,41,22,1,41,11
+WER_brady_wright,Key Forward,est,45,42,41,27,28,6,58,45,21,21,74,3,35,8,28,83,48,78
+WER_caidan_gardiner,Ruck,est,32,29,56,15,9,19,11,25,28,40,15,59,27,12,34,1,13,6
+WER_charlie_lazzaro,Midfielder,est,56,49,54,31,43,66,25,28,20,54,30,1,50,34,86,9,44,92
+WER_cody_bryan,Gen. Forward,est,62,28,40,10,11,10,11,2,1,10,46,1,30,1,34,20,35,11
+WER_cooper_whyte,Midfielder,est,56,43,54,25,31,26,35,22,14,48,64,1,44,28,44,19,38,82
+WER_daly_andrews,Midfielder,est,56,34,54,16,36,37,23,13,5,39,12,1,35,19,45,3,29,15
+WER_dom_brew,Midfielder,est,56,44,54,26,53,54,18,22,15,48,1,2,45,29,91,7,39,82
+WER_eli_pearce,Gen. Forward,est,62,24,40,6,14,22,16,1,1,6,12,3,26,1,29,10,31,20
+WER_emerson_jeka,Gen. Defender,est,62,38,38,18,36,22,51,8,27,13,15,1,18,45,27,1,44,11
+WER_foster_gardiner,Gen. Defender,est,62,35,38,15,31,19,38,4,24,10,18,1,15,42,25,1,41,6
+WER_harry_grintell,Gen. Forward,est,62,30,40,13,31,12,32,4,1,12,7,2,32,2,45,21,38,39
+WER_harry_maguire,Key Forward,est,45,34,41,19,23,13,44,38,13,13,60,5,28,1,18,63,41,54
+WER_harry_miller,Midfielder,est,56,36,54,18,31,39,26,14,7,40,25,1,37,21,47,4,31,1
+WER_jack_riding,Midfielder,est,56,50,54,32,55,52,43,29,21,55,8,2,51,35,78,30,45,92
+WER_jaelen_pavlidis,Gen. Defender,est,62,53,38,33,59,26,75,23,42,28,59,1,33,60,30,1,59,92
+WER_jake_smith,Midfielder,est,56,45,54,27,43,53,53,23,16,49,32,1,46,30,38,11,40,58
+WER_jay_dahlhaus,Gen. Forward,est,62,42,40,24,22,23,27,16,6,24,69,3,44,14,45,44,49,49
+WER_jesse_clark,Gen. Defender,est,62,44,38,23,58,24,76,13,33,19,1,2,24,51,28,1,50,92
+WER_jordan_busuttil,Midfielder,est,56,46,54,29,41,39,25,25,18,51,51,2,48,32,69,15,42,68
+WER_josh_kellett,Gen. Defender,est,62,42,38,21,49,20,57,11,31,17,20,1,22,49,28,1,48,20
+WER_lachie_charleson,Gen. Forward,est,62,31,40,14,20,19,15,5,1,13,30,1,33,3,31,39,38,78
+WER_liam_kershaw,Midfielder,est,56,34,54,16,29,37,24,12,5,38,22,1,35,19,44,2,29,1
+WER_louis_pinnuck,Gen. Defender,est,62,56,38,36,74,17,75,26,45,31,72,2,37,63,28,6,62,92
+WER_mace_cousins,Gen. Defender,est,62,40,38,20,40,22,46,9,29,15,14,1,20,47,40,1,46,82
+WER_massimo_raso,Gen. Forward,est,62,30,40,12,12,28,17,3,1,12,32,1,31,1,32,23,37,44
+WER_micah_robb,Gen. Forward,est,62,30,40,12,15,19,13,3,1,12,23,1,31,1,53,24,37,25
+WER_mitch_lloyd,Gen. Defender,est,62,38,38,18,32,21,53,8,27,13,17,1,19,45,34,1,44,20
+WER_myles_mccluggage,Gen. Defender,est,62,38,38,18,29,16,34,7,27,13,45,1,18,45,24,1,44,15
+WER_nash_king,Midfielder,est,56,29,54,11,26,31,15,7,1,34,9,1,30,14,43,1,24,15
+WER_nicholas_newton,Gen. Defender,est,62,37,38,17,44,23,39,7,26,12,17,1,17,44,24,1,43,15
+WER_noah_tullio,Gen. Forward,est,62,29,40,11,19,27,13,3,1,11,33,1,31,1,28,20,36,82
+WER_ryan_eyers,Key Defender,est,45,50,42,29,23,11,57,44,67,21,69,1,15,69,25,1,48,87
+WER_sam_azzi,Key Defender,est,45,40,42,20,28,10,52,34,57,11,1,2,5,59,27,1,38,92
+WER_sam_donegan,Midfielder,est,56,37,54,19,35,56,21,16,9,42,1,1,38,23,63,5,33,87
+WER_tom_cappellari,Midfielder,est,56,36,54,18,31,39,26,14,7,40,25,1,37,21,47,4,31,1
+WER_tom_simpson,Gen. Defender,est,62,43,38,23,29,17,24,13,32,18,69,2,24,50,35,8,49,68
+WER_tom_webster,Key Defender,est,45,38,42,18,20,8,44,33,55,10,20,1,4,58,21,1,37,1
+WER_will_elliott,Key Forward,est,45,34,41,19,22,10,34,38,13,13,66,12,28,1,26,56,41,82
+WER_will_kliszewski,Key Forward,est,45,19,41,4,12,12,31,22,1,1,20,1,12,1,20,24,25,20
+WER_xavier_ivisic,Midfielder,est,56,45,54,27,30,41,44,24,16,50,69,1,46,30,36,10,40,73
+WER_zane_keighran,Gen. Defender,est,62,45,38,25,55,23,71,14,34,20,20,3,25,52,23,1,51,49
+WIL_aidan_bonar,Gen. Defender,est,62,40,38,20,48,19,66,10,29,15,1,2,20,47,26,1,46,51
+WIL_alex_mirkov,Ruck,est,32,44,56,30,20,24,19,40,43,55,45,90,42,27,39,15,28,87
+WIL_angus_seivers,Key Forward,est,45,31,41,16,22,16,42,34,10,10,55,4,24,1,29,33,37,92
+WIL_bailey_ryan,Gen. Forward,est,62,34,40,16,16,23,19,8,1,16,58,1,36,6,25,38,41,28
+WIL_ben_kennedy,Key Forward,est,45,27,41,12,16,16,32,30,6,6,39,1,21,1,32,40,33,46
+WIL_braydon_preuss,Ruck,est,32,40,56,26,25,10,24,36,38,51,37,67,38,22,35,23,23,60
+WIL_cam_polson,Midfielder,est,56,37,54,19,31,40,34,15,8,41,22,2,38,22,42,5,32,42
+WIL_charlie_faubel,Midfielder,est,56,37,54,19,33,40,27,15,8,42,26,1,38,22,48,5,32,1
+WIL_conor_willis,Gen. Forward,est,62,32,40,15,14,16,11,6,1,15,69,1,34,4,37,19,40,56
+WIL_damon_hollow,Gen. Forward,est,62,33,40,15,30,15,28,6,1,15,30,1,35,5,41,23,40,83
+WIL_darcy_weeks,Midfielder,est,56,31,54,14,27,35,22,10,3,36,20,1,33,17,42,1,27,1
+WIL_david_cuningham,Midfielder,est,56,49,54,31,40,52,32,28,21,54,63,2,51,35,53,20,45,37
+WIL_diesel_moloney,Gen. Forward,est,62,35,40,18,20,12,23,9,1,17,61,1,37,7,37,34,43,87
+WIL_finn_o_dwyer,Gen. Defender,est,62,37,38,17,40,17,47,7,26,12,16,1,18,44,27,1,43,19
+WIL_harry_minton_connell,Midfielder,est,56,38,54,20,39,38,32,16,9,43,22,2,39,23,40,8,33,37
+WIL_hayden_gill,Gen. Defender,est,62,34,38,14,31,18,39,3,23,9,17,1,14,41,24,1,40,6
+WIL_heath_ollington,Gen. Forward,est,62,36,40,18,24,23,25,10,1,18,33,1,38,8,60,25,43,92
+WIL_jack_mchale,Gen. Forward,est,62,35,40,17,33,26,22,9,1,17,33,2,37,7,44,24,42,74
+WIL_jack_toner,Midfielder,est,56,46,54,28,63,56,48,25,17,51,1,2,47,31,61,11,41,69
+WIL_jai_hobson,Key Defender,est,45,32,42,12,13,2,37,26,49,3,13,1,1,51,14,1,30,1
+WIL_jake_greiser,Gen. Defender,est,62,57,38,36,75,24,75,26,46,31,70,2,37,64,23,6,63,83
+WIL_josh_d_intinosante,Gen. Forward,est,62,36,40,19,29,20,22,10,1,18,33,2,38,8,48,39,44,83
+WIL_josh_hamilton,Midfielder,est,56,43,54,25,36,44,37,22,15,48,65,1,44,29,35,3,39,46
+WIL_josh_huxtable,Gen. Forward,est,62,27,40,10,12,13,14,1,1,9,43,1,29,1,35,19,35,15
+WIL_kal_dawson,Key Forward,est,45,43,41,28,29,26,64,47,22,22,77,2,37,10,30,61,50,92
+WIL_kye_turner,Gen. Defender,est,62,39,38,18,38,19,50,8,28,13,15,1,19,46,29,1,45,37
+WIL_lachlan_wilson,Midfielder,est,56,45,54,27,41,41,29,23,16,49,35,1,46,30,74,10,40,51
+WIL_liam_conway,Gen. Forward,est,62,25,40,7,8,18,20,1,1,7,23,1,27,1,32,13,32,19
+WIL_luke_parks,Gen. Defender,est,62,45,38,25,54,22,75,15,34,20,19,2,25,52,26,1,51,83
+WIL_marcus_zipf,Ruck,est,32,25,56,10,7,17,6,20,23,35,12,47,23,7,28,1,8,10
+WIL_matt_hollier,Gen. Defender,est,62,31,38,10,32,14,33,1,20,5,2,1,11,38,20,1,37,28
+WIL_max_philpot,Gen. Defender,est,62,41,38,20,29,26,29,10,30,15,43,2,21,47,29,6,47,92
+WIL_max_stobie,Gen. Forward,est,62,20,40,3,12,11,18,1,1,2,4,1,22,1,26,11,28,33
+WIL_michael_ktona,Midfielder,est,56,34,54,16,29,37,24,12,5,38,22,1,35,19,44,2,29,1
+WIL_mitch_toner,Gen. Forward,est,62,27,40,10,16,13,14,1,1,9,28,1,29,1,42,22,35,6
+WIL_nash_ramage,Gen. Defender,est,62,33,38,13,33,15,42,3,22,8,19,1,13,40,20,1,39,1
+WIL_nathan_colenso,Gen. Forward,est,62,43,40,25,22,29,37,16,7,25,52,2,44,14,48,46,50,87
+WIL_ned_pendergast,Gen. Defender,est,62,37,38,17,44,15,57,6,26,12,1,1,17,44,28,1,43,87
+WIL_rook_barry,Midfielder,est,56,31,54,14,27,35,22,10,3,36,20,1,33,17,42,1,27,1
+WIL_ryan_jacobs,Gen. Defender,est,62,52,38,31,49,28,51,21,41,26,65,1,32,58,42,4,58,51
+WIL_rye_penny,Midfielder,est,56,34,54,16,29,37,24,12,5,38,22,1,35,19,44,2,29,1
+WIL_toby_triffett,Midfielder,est,56,48,54,30,36,76,21,26,19,52,42,1,49,33,70,4,43,78
+WIL_tom_fry,Midfielder,est,56,33,54,15,19,28,21,12,4,38,20,1,34,19,58,3,28,37
+WIL_tom_fullarton,Key Forward,est,45,24,41,9,20,18,32,27,3,3,21,6,17,1,20,34,30,33
+WIL_zac_pritchard,Key Defender,est,45,36,42,16,23,2,44,31,53,8,1,1,2,56,26,1,35,46
+WPR_aaron_black,Midfielder,est,56,34,62,16,32,44,34,13,5,19,1,7,16,19,33,1,74,77
+WPR_aiden_nelson,Gen. Defender,est,62,33,76,13,30,11,32,3,22,1,6,1,4,40,25,1,77,26
+WPR_aven_drewett,Midfielder,est,56,36,28,18,25,30,19,15,7,23,37,1,34,21,50,1,61,11
+WPR_ben_johnson,Gen. Defender,est,62,36,37,16,45,16,38,6,25,6,1,2,14,43,26,1,61,46
+WPR_benjamin_fairbank,Gen. Forward,est,62,25,46,7,11,7,10,1,1,5,28,1,11,1,35,9,65,6
+WPR_chad_mulvogue,Midfielder,est,56,37,65,19,35,42,30,16,8,19,19,7,27,22,44,1,68,87
+WPR_coen_livingstone,Ruck,est,32,33,58,18,15,30,15,29,31,45,6,50,17,15,54,7,23,87
+WPR_conal_lynch,Midfielder,est,56,45,70,27,41,45,55,24,16,20,49,7,39,30,56,7,51,92
+WPR_connor_west,Midfielder,est,56,56,63,38,55,63,37,34,27,59,71,19,59,41,52,14,45,87
+WPR_corey_rundle,Midfielder,est,56,47,40,29,30,32,22,25,18,42,65,13,37,32,64,12,69,77
+WPR_darcy_dixon,Gen. Forward,est,62,27,65,9,18,14,24,1,1,4,13,1,22,1,29,15,60,16
+WPR_darcy_keenan,Gen. Defender,est,62,32,66,12,25,15,31,2,21,2,5,1,1,39,32,1,64,41
+WPR_harvey_spawton_guy,Key Forward,est,45,27,48,12,13,1,23,30,6,1,60,1,10,1,18,54,65,26
+WPR_jack_demarte,Gen. Forward,est,62,32,22,15,28,11,24,6,1,11,14,4,25,4,42,17,76,92
+WPR_jack_wooden,Midfielder,est,56,35,78,17,29,34,18,14,6,40,1,12,28,20,51,1,60,62
+WPR_jayden_rigoll,Midfielder,est,56,36,25,18,35,37,24,15,7,37,1,10,29,21,40,2,68,67
+WPR_john_coleman,Gen. Defender,est,62,28,33,8,28,8,34,1,17,1,4,1,1,35,19,1,56,1
+WPR_jonah_brooks,Midfielder,est,56,36,68,18,21,25,24,15,7,21,49,5,29,21,48,3,56,36
+WPR_joseph_hinder,Gen. Forward,est,62,33,40,15,26,21,26,7,1,11,9,4,23,5,39,10,90,92
+WPR_josh_rotham,Gen. Defender,est,62,37,47,17,39,8,49,7,26,4,1,2,4,44,28,1,89,72
+WPR_joshua_bell,Midfielder,est,56,34,16,16,30,30,23,13,5,30,23,3,26,19,45,1,50,1
+WPR_kai_dehavilland,Midfielder,est,56,40,59,22,31,33,36,19,12,24,61,6,25,26,56,1,49,41
+WPR_kane_bevan,Midfielder,est,56,48,47,30,43,57,34,27,19,55,65,17,41,34,49,12,27,77
+WPR_keegan_knott,Key Forward,est,45,29,47,14,25,3,25,33,8,9,24,5,21,1,23,43,81,72
+WPR_koby_lecras,Gen. Defender,est,62,29,55,8,25,8,33,1,18,1,4,1,1,36,19,1,63,6
+WPR_lachlan_acres,Midfielder,est,56,31,19,14,27,27,20,10,3,27,21,1,23,17,43,1,48,1
+WPR_lochlain_carpenter,Key Forward,est,45,23,44,8,9,4,18,26,2,1,55,1,4,1,16,40,51,16
+WPR_luke_meadows,Midfielder,est,56,41,68,23,43,41,28,20,12,26,56,6,29,26,35,5,58,31
+WPR_luke_michael,Gen. Defender,est,62,34,52,14,37,13,46,3,23,4,8,1,2,41,15,1,66,16
+WPR_matt_galjaardt,Midfielder,est,56,38,51,20,29,33,24,16,9,29,21,9,29,23,53,3,66,41
+WPR_matt_shannon,Gen. Forward,est,62,29,56,12,22,11,20,3,1,12,11,1,22,1,44,14,66,21
+WPR_matthew_mckenzie,Ruck,est,32,32,71,18,12,15,9,28,30,38,32,56,17,15,43,3,30,11
+WPR_max_connell,Gen. Defender,est,62,27,14,6,27,6,32,1,16,1,3,1,1,33,17,1,54,1
+WPR_menno_inverarity,Gen. Defender,est,62,37,55,16,30,22,37,6,26,8,1,3,13,44,33,1,70,62
+WPR_mitch_miller,Midfielder,est,56,30,38,12,26,26,19,9,1,26,19,1,22,15,41,1,46,1
+WPR_nate_dimanlig,Gen. Forward,est,62,26,44,9,15,17,17,1,1,9,10,1,17,1,37,9,64,21
+WPR_nathan_alexandre,Gen. Defender,est,62,39,73,19,34,10,42,8,28,6,11,3,10,46,36,1,83,67
+WPR_peter_young,Key Defender,est,45,29,43,9,9,1,28,24,46,1,12,1,1,48,11,1,45,1
+WPR_riley_sprigg,Ruck,est,32,38,53,24,24,18,36,34,36,29,47,37,17,21,38,18,49,87
+WPR_ryan_gallen,Gen. Forward,est,62,27,39,9,12,13,8,1,1,2,33,1,22,1,23,15,72,36
+WPR_sam_rotham,Gen. Defender,est,62,36,38,15,32,12,36,5,25,1,8,1,1,43,34,1,81,36
+WPR_sandon_page,Gen. Forward,est,62,25,70,7,15,10,18,1,1,4,17,1,13,1,29,7,70,11
+WPR_shane_nelson,Midfielder,est,56,50,36,32,43,68,32,29,21,50,59,16,41,35,38,2,68,82
+WPR_trent_hiscock,Gen. Defender,est,62,24,50,4,18,7,23,1,13,1,1,1,1,31,18,1,45,11
+WPR_tyler_keitel,Key Forward,est,45,45,49,30,51,9,72,48,24,19,38,10,29,11,35,83,66,92
+WPR_tyson_moulton,Gen. Forward,est,62,28,41,11,13,8,14,2,1,7,39,1,16,1,32,18,67,6
+WPR_xavier_vallejo,Midfielder,est,56,34,54,16,30,30,23,13,5,30,23,3,26,19,45,1,50,1
+WPR_zac_guadagnin,Gen. Defender,est,62,38,47,18,51,25,57,8,27,5,1,2,1,45,23,1,67,62
+WPR_zac_sprigg,Key Forward,est,45,26,31,11,17,1,31,29,5,6,60,3,14,1,27,37,28,36
+WPR_zarne_robis,Gen. Defender,est,62,35,1,14,38,7,40,4,24,3,6,2,1,42,21,1,74,82
+WWT_bailey_hann,Gen. Forward,est,62,32,40,14,18,16,17,4,1,9,42,1,19,3,44,18,64,5
+WWT_blake_hansen,Midfielder,est,56,38,54,20,51,36,44,8,9,26,1,10,34,23,45,1,66,75
+WWT_brody_mair,Key Forward,est,45,25,41,10,24,3,32,41,4,4,28,3,16,1,18,28,48,10
+WWT_cameron_fleeton,Gen. Defender,est,62,35,38,15,29,19,30,1,24,4,9,1,4,42,31,1,76,18
+WWT_charlie_mcgrath,Midfielder,est,56,35,54,17,35,34,29,1,7,34,20,6,32,21,50,2,47,1
+WWT_cody_duncan,Key Defender,est,45,30,42,10,18,4,27,20,48,1,1,1,1,50,20,1,51,1
+WWT_connor_ballenden,Key Forward,est,45,42,41,27,31,12,33,85,21,14,63,18,29,9,21,76,50,75
+WWT_daniel_sladojevic,Key Forward,est,45,37,41,22,26,5,34,62,16,5,71,7,12,4,30,68,57,79
+WWT_ethan_ashley,Key Defender,est,45,31,42,11,18,5,27,30,48,1,1,1,1,51,16,1,57,5
+WWT_ethan_grace,Gen. Defender,est,62,46,38,25,68,29,28,1,35,11,34,5,18,53,40,4,74,83
+WWT_harper_montgomery,Gen. Defender,est,62,37,38,17,41,20,42,7,26,11,1,5,16,44,39,1,43,36
+WWT_harrison_dawkins,Key Defender,est,45,41,42,20,26,12,28,46,58,5,1,3,1,60,29,1,72,70
+WWT_harvey_pedler,Gen. Forward,est,62,32,40,15,19,20,24,16,1,8,38,4,28,4,39,18,46,53
+WWT_isaac_edwards,Midfielder,est,56,35,54,17,35,34,29,1,7,34,20,6,32,21,50,2,47,1
+WWT_izaac_niemann,Key Defender,est,45,30,42,10,18,4,27,20,48,1,1,1,1,50,20,1,51,1
+WWT_jack_cook,Midfielder,est,56,43,54,25,39,41,34,3,14,28,68,10,22,28,48,9,64,92
+WWT_jack_hayes,Gen. Forward,est,62,41,40,23,24,24,34,19,5,15,70,9,19,13,42,34,65,79
+WWT_jack_mumford,Gen. Defender,est,62,32,38,12,36,14,37,1,21,1,9,1,6,39,23,1,55,1
+WWT_jack_slattery,Gen. Forward,est,62,25,40,8,13,6,15,7,1,2,30,1,12,1,25,19,57,14
+WWT_jake_andrews,Key Defender,est,45,30,42,10,18,4,27,20,48,1,1,1,1,50,20,1,51,1
+WWT_jake_hall,Gen. Defender,est,62,34,38,14,39,16,39,1,23,2,11,1,9,41,25,1,57,1
+WWT_james_rowe,Mid-Forward,est,56,35,45,18,50,41,24,11,19,45,7,15,38,20,52,24,13,92
+WWT_jay_watson,Gen. Forward,est,62,28,40,11,17,13,16,3,1,8,32,1,18,1,36,17,55,5
+WWT_jett_hasting,Gen. Forward,est,62,36,40,18,25,21,20,9,1,22,34,8,20,8,45,14,78,75
+WWT_jordan_lukac,Ruck,est,32,33,56,19,20,26,13,25,31,51,1,79,29,15,35,4,12,92
+WWT_jordan_moore,Key Defender,est,45,37,42,17,21,15,23,25,54,7,1,4,1,56,27,1,64,79
+WWT_jordan_tilbrook,Gen. Defender,est,62,37,38,17,39,18,36,1,26,4,11,1,11,44,33,1,72,14
+WWT_joseph_sinor,Gen. Defender,est,62,41,38,21,48,32,37,3,30,17,1,7,13,48,49,1,59,88
+WWT_kade_herbert,Midfielder,est,56,49,54,31,51,33,41,9,20,36,44,12,44,34,80,30,52,57
+WWT_kobe_mutch,Midfielder,est,56,46,54,29,45,38,41,1,18,38,58,11,35,32,78,9,57,31
+WWT_lachlan_sands,Midfielder,est,56,33,54,15,33,32,27,1,4,32,18,3,30,18,48,1,45,1
+WWT_liam_ueding,Gen. Defender,est,62,35,38,15,40,18,40,2,24,3,12,1,10,42,27,1,58,1
+WWT_max_litster,Gen. Defender,est,62,38,38,18,33,22,47,8,27,5,9,4,3,45,24,1,73,79
+WWT_mitchell_harris,Key Defender,est,45,36,42,16,18,13,24,32,53,1,1,1,1,56,27,1,65,23
+WWT_nathan_barkla,Midfielder,est,56,37,54,19,36,35,30,1,8,35,21,7,33,22,52,3,49,1
+WWT_nicholas_hayes,Gen. Forward,est,62,42,40,25,25,27,37,15,6,16,77,6,18,14,43,25,79,88
+WWT_oscar_pearce,Gen. Defender,est,62,32,38,11,32,15,32,1,21,2,6,1,9,39,26,1,47,10
+WWT_patrick_toole,Midfielder,est,56,35,54,17,35,34,29,1,7,34,20,6,32,21,50,2,47,1
+WWT_patrick_weckert,Key Forward,est,45,33,41,18,20,11,34,58,12,4,63,4,17,1,30,35,56,53
+WWT_raymond_sumner,Gen. Forward,est,62,27,40,10,13,13,15,2,1,4,38,1,15,1,40,16,54,5
+WWT_riley_knight,Midfielder,est,56,44,54,26,42,49,41,1,15,53,20,18,34,30,68,3,57,66
+WWT_sam_nicholls,Gen. Forward,est,62,38,40,20,22,23,26,7,2,16,41,7,28,9,50,27,72,66
+WWT_sam_rowland,Gen. Defender,est,62,48,38,27,36,33,39,1,37,20,59,8,15,54,53,3,65,92
+WWT_seth_harris,Midfielder,est,56,37,54,19,36,35,30,1,8,35,21,7,33,22,52,3,49,1
+WWT_tariek_newchurch,Midfielder,est,56,37,54,19,36,35,30,1,8,35,21,7,33,22,52,3,49,1
+WWT_tate_delmenico,Gen. Defender,est,62,34,38,14,39,16,39,1,23,2,11,1,9,41,25,1,57,1
+WWT_ted_clohesy,Midfielder,est,56,53,54,35,65,53,44,4,24,80,1,26,68,38,81,7,52,92
+WWT_will_pearce,Mid-Forward,est,56,34,45,16,45,29,29,10,17,43,1,12,43,18,63,11,22,31
+WWT_zac_buck,Gen. Forward,est,62,35,40,17,18,21,16,7,1,14,55,3,21,6,44,24,62,23
+WWT_zane_williams,Gen. Forward,est,62,31,40,13,19,20,16,7,1,19,2,7,22,3,48,13,70,75
