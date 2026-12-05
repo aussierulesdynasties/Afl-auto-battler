@@ -685,6 +685,8 @@ const TWEEN_ASKED_UPSTREAM := {
 	"scripts/ui/UiKit.gd:_after": "a helper's delay, made after the helper asks",
 	"scripts/ui/match/PremiershipCeremony.gd:_at": "a beat's delay; only _beats() calls it, after _start() asks",
 	"scripts/ui/match/PremiershipCeremony.gd:_tw": "the beats' tween; reached only after _start() asks",
+	"scripts/ui/AwardBeat.gd:_at": "a beat's delay; only _beats() calls it, after start() asks",
+	"scripts/ui/AwardBeat.gd:_tw": "the beats' tween; reached only after start() asks",
 }
 
 
