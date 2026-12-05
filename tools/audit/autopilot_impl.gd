@@ -17,10 +17,12 @@ extends RefCounted
 ## Args after the impl name: seeds (comma-separated, default 301) seasons (8).
 ## Lines:
 ##   AP     seed season year club ladder clubs rank22 premier sacked age22 payroll_pct
-##   PLAN   seed season club test resign release   (autopilot's own settling of its undecided players, _fa_close_plan)
+##   PLAN   seed season club test resign release alone   (_fa_close_plan's settling of your undecided players;
+##          alone 1: coach_left_list_alone, so free agency's close settles the club as a rival instead)
 ##   LOST   seed season club my: due22 stayed moved gone | rivals: due22 stayed moved gone clubs
 ##          (out-of-contract best-22 players at season start, where they are a season later)
 ##   CHURN  seed season club my: size in out in_ovr out_ovr | rivals mean: size in out | rivals pooled: in_ovr out_ovr
+##   FA     seed season club signed released   (this off-season's free agents signed and players released by the club)
 ##   MOVED  seed season old_club new_club   (sacked and hired: no PLAN/LOST/CHURN that off-season)
 ##   SUMMARY seed manage coach seasons_played mean_ladder mean_ladder_first_club seasons_first_club flags sacks seconds
 ## godot --headless --path . --script tools/audit/run_audit.gd -- autopilot_impl 301 2
@@ -101,6 +103,7 @@ func _career(seed: int, seasons: int, manage: String, coach: bool) -> void:
 			# off-season, so this season's list lines would mix two clubs.
 			print("MOVED %d %d %s %s" % [seed, y + 1, club, gs.my_club])
 			continue
+		_fa_line(gs, seed, y + 1, club)
 		_lost_line(gs, seed, y + 1, club, due)
 		_churn_line(gs, seed, y + 1, club, before)
 	print("SUMMARY %d %s %d %d %.2f %.2f %d %d %d %d" % [seed, manage, 1 if coach else 0, played,
@@ -116,7 +119,18 @@ func _plan_line(gs, seed: int, season: int) -> void:
 		if k.begins_with("resign"):
 			k = "resign"
 		n[k] = int(n.get(k, 0)) + 1
-	print("PLAN %d %d %s %d %d %d" % [seed, season, gs.my_club, n["test"], n["resign"], n["release"]])
+	print("PLAN %d %d %s %d %d %d %d" % [seed, season, gs.my_club, n["test"], n["resign"], n["release"],
+			1 if gs.coach_left_list_alone() else 0])
+
+
+## The club's free-agent signings and releases this off-season (offseason_log).
+func _fa_line(gs, seed: int, season: int, club: String) -> void:
+	var n := {"signed": 0, "released": 0}
+	for row in gs.offseason_log:
+		var k := str(row.get("kind", ""))
+		if str(row.get("club", "")) == club and n.has(k):
+			n[k] = int(n[k]) + 1
+	print("FA %d %d %s %d %d" % [seed, season, club, n["signed"], n["released"]])
 
 
 ## Every club's out-of-contract best-22 players at the season's start:

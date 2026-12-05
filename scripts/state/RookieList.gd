@@ -320,6 +320,7 @@ static func upgrade(gs, code: String, player_id: String) -> bool:
 	p["salary"] = maxi(int(p.get("salary", 0)), senior_wage(gs.season_year))
 	if code == gs.my_club:
 		gs.add_news("draft", "%s is upgraded to the senior list." % GameDB.player_display_name(p))
+		gs.note_coach_move("upgraded", player_id)
 	gs.mark_dirty()
 	return true
 

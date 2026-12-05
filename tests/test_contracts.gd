@@ -27,6 +27,7 @@ func run() -> void:
 	_t("_test_list_costs")
 	_t("_test_fa_weights")
 	_t("_test_market_test")
+	_t("_test_left_alone_settles_like_a_rival")
 	_t("_test_negotiation_rules")
 	_t("_test_negotiation")
 	_t("_test_refuse_to_resign")
@@ -112,6 +113,74 @@ func _to_offseason() -> void:
 	# answer (ClubMoves._rival_letter). These tests are about his own club's off-season:
 	# he stays put, so the letter is a no and the off-season opens.
 	ClubMoves.settle_letter(GameState)
+
+
+## You have worked your list this off-season, as if you had delisted a player
+## (offseason_log): free agency's close then settles your undecided players by
+## _fa_close_plan, not as a rival's (coach_left_list_alone).
+func _worked_list() -> void:
+	GameState.offseason_log.append({"kind": "released", "club": GameState.my_club, "id": "worked_list"})
+
+
+## Row 163 (director 2026-12-06, "Run it like a rival"): a list left alone all
+## off-season is settled as a rival's when free agency closes. Any re-signing,
+## talks, delisting, trade or free-agent offer of yours counts as working it.
+## Left alone with a spot open and cap room, your club signs a free agent as a
+## rival does; worked, it signs nobody you did not ask for.
+func _test_left_alone_settles_like_a_rival() -> void:
+	_new_season()
+	_to_offseason()
+	GameState.open_offseason()
+	_check(GameState.coach_left_list_alone(), "Nothing done this off-season: the list is left alone")
+	var due: Array = Contracts.expiring(GameState.my_list)
+	_check(not due.is_empty(), "(setup) someone is out of contract (%d)" % due.size())
+	var him: Dictionary = due[0]
+	GameState.offer_contract(str(him["id"]), 1, 1)
+	_check(not GameState.coach_left_list_alone(), "An offer to one of yours counts as working the list")
+	him.erase("talks")
+	him.erase("resigned")
+	_check(GameState.coach_left_list_alone(), "(setup) undone, left alone again")
+	GameState.offseason_log.append({"kind": "trade", "club": "CAR"})
+	_check(not GameState.coach_left_list_alone(), "A trade counts as working the list")
+	GameState.offseason_log.pop_back()
+	GameState.offseason_log.append({"kind": "released", "club": GameState.my_club, "id": "legacy", "story": true})
+	_check(GameState.coach_left_list_alone(), "A man his story took away is not your move")
+	GameState.offseason_log.pop_back()
+	him["retire_talk"] = {"year": GameState.season_year + 1, "stays": true}
+	_check(not GameState.coach_left_list_alone(), "Asking a retiring man to go around again counts as working the list")
+	him.erase("retire_talk")
+	_check(not GameState.free_agents.is_empty(), "(setup) the market has free agents (%d)" % GameState.free_agents.size())
+	GameState.offer_free_agent(str(GameState.free_agents[0]["id"]), 1, 1)
+	_check(not GameState.coach_left_list_alone(), "A free-agent offer of yours counts as working the list, even if he signs elsewhere")
+	# Same seed both times; every line thinned, so a free agent would start for
+	# you (a target, not depth), and cap room to pay him.
+	var signed_by := func(worked: bool) -> int:
+		GameState.reset()
+		GameState.replay_seed = 2027
+		GameState.start_season("GEE", GameDB.club_list("GEE"))
+		_to_offseason()
+		GameState.open_offseason()
+		var me := GameState.my_club
+		GameState.dead_cap.erase(me)
+		GameState.salary_cap += 5000000
+		for role in ["DEF", "MID", "RUCK", "FWD"]:
+			_thin_line(role)
+		if worked:
+			_worked_list()
+		var ours := {}
+		for q in GameState.my_list:
+			ours[str(q["id"])] = true
+		GameState._close_free_agency()
+		_check(not GameState._autopilot, "The close leaves nothing on autopilot")
+		var count := 0
+		for row in GameState.offseason_log:
+			if str(row.get("kind", "")) == "signed" and str(row.get("club", "")) == me and not ours.has(str(row.get("id", ""))):
+				count += 1
+		return count
+	var alone_signed: int = signed_by.call(false)
+	var worked_signed: int = signed_by.call(true)
+	_check(alone_signed > 0, "Left alone with a spot open and cap room, your club signs free agents as a rival does (%d)" % alone_signed)
+	_check(worked_signed == 0, "Worked, it signs no free agent you did not ask for (%d)" % worked_signed)
 
 
 ## L4 (row T1.R26, director 2026-11-10): the list's one-sided options cost
@@ -756,7 +825,9 @@ func _test_offseason_flow() -> void:
 ## rivals may beat it, and he signs with one or the other - he never re-signs
 ## just because you did nothing, and he never falls out of the game. A depth
 ## player you never settle still re-signs when the cap allows. At the list
-## minimum nobody leaves: he re-signs, as a rival's player does.
+## minimum nobody leaves: he re-signs, as a rival's player does. All of it
+## once you have worked your list this off-season (_worked_list); a list
+## left alone is settled as a rival's (_test_left_alone_settles_like_a_rival).
 func _test_market_test() -> void:
 	_new_season()
 	_to_offseason()
@@ -767,6 +838,7 @@ func _test_market_test() -> void:
 	var floor_star: Dictionary = GameState.my_list.filter(func(q): return str(q["id"]) == floor_id)[0]
 	floor_star["contract_years"] = 1
 	floor_star.erase("resigned")
+	_worked_list()
 	GameState._close_free_agency()
 	_check(GameState.my_list.has(floor_star) and bool(floor_star.get("resigned", false))
 			and not floor_star.has("tested"),
@@ -797,6 +869,7 @@ func _test_market_test() -> void:
 		q["contract_years"] = 1
 		q.erase("resigned")
 		q.erase("talks")
+	_worked_list()
 	GameState._close_free_agency()
 	var placed := true
 	var stayed_at_ask := true
