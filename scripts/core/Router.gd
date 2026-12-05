@@ -25,6 +25,7 @@ const SCENES := {
 	"interview": "res://scenes/InterviewScene.tscn",
 	"merger_cut": "res://scenes/MergerCutScene.tscn",
 	"awards_night": "res://scenes/AwardsNightScene.tscn",
+	"brownlow_night": "res://scenes/BrownlowNightScene.tscn",
 }
 
 ## Screens whose opening takes a while on a phone (their _ready builds a lot):

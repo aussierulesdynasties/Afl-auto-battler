@@ -1,97 +1,98 @@
 class_name SeasonAwards
 extends RefCounted
-## Read-only ceremony over the review; stored results remain authoritative.
-## In a season that had AFL Awards night (AwardsNight), this is Brownlow night:
-## the Coleman, the Rising Star, the Golden Fist and the All-Australian team
-## were presented there and are left out here.
+## The awards nights counted or revealed over a screen; stored results remain
+## authoritative. Presentation only: nothing here touches a vote.
 ##
-## Awards night (T5.Q23b): when the season's votes were recorded round by round
-## (AwardsCount), the Brownlow is counted round by round, watched live or a
-## round at a time, with the Coleman Medal named before it and the Rising Star
-## presented at the halfway mark; then the Golden Fist and the All-Australian
-## team; then your club's best and fairest, counted game by game with its
-## finals. Each count ends on the stored winner. A season without the whole
-## record (a save from before it existed, or one loaded part way through)
-## keeps the winner-by-winner reveal. Presentation only: nothing here touches
-## a vote.
+## Two modes (awards season spec 4.4):
+## - "brownlow": Brownlow night in Grand Final week (BrownlowNightScene), the
+##   Brownlow alone, from the home-and-away awards. Its place is kept in
+##   GameState.awards_nights["brownlow_at"]; Done marks the night done.
+## - "season": the night after the Grand Final, over the season review. In a
+##   season with AFL Awards night the Coleman, the Rising Star, the Golden Fist
+##   and the All-Australian team were presented there, and once Brownlow night
+##   has come the Brownlow too: your club's best and fairest remains. A season
+##   without AFL Awards night (an older save already in the finals) keeps the
+##   one night with every award, the Coleman and the Rising Star as their own.
+##
+## When the season's votes were recorded round by round (AwardsCount), the
+## Brownlow is counted round by round, watched live or a round at a time, and
+## your club's best and fairest game by game with its finals. Each count ends on
+## the stored winner. A season without the whole record keeps the
+## winner-by-winner reveal (rule 8.79: no count is rebuilt from totals).
 
-## Opens the season's awards night over host and returns it: the counts when the whole record was
-## kept, else the winner-by-winner reveal.
-static func open(host: Control) -> Control:
-	var aw: Dictionary = GameState.season_awards
-	var year := int(aw.get("year", GameState.season_year))
-	var season: Season = GameState.season
-	var rounds := season.fixture.size() if season != null and not season.fixture.is_empty() else Season.REGULAR_ROUNDS
-	var record: Dictionary = GameState.award_counts
-	var counted := AwardsCount.complete(record, year, GameState.my_club, rounds)
+## Opens a night over host and returns it, or null when it has nothing to show
+## (a sacked coach's post-season night). is_replay: the Brownlow night from its
+## start, writing nothing. on_done: called after Done, once the sheet is gone.
+static func open(host: Control, mode := "season", is_replay := false, on_done := Callable()) -> Control:
+	var brownlow := mode == "brownlow"
+	var night := _night(mode)
+	var aw: Dictionary = night["aw"]
+	var year := int(night["year"])
+	var counted := bool(night["counted"])
+	var stages: Array = night["stages"]
+	if stages.is_empty():
+		return null
 	# A count fills the screen's height, so the controls never jump as the
 	# board grows round by round.
 	var box := UiKit.modal_box(host, 580.0, 0.0, UiKit.AUTO_COLOUR, false, counted)
 	var overlay: Control = box["overlay"]
 	overlay.name = "SeasonAwards"
-	UiKit.close_on_outside_tap(box)
+	# Over the season review a tap outside leaves the night; Brownlow night is
+	# its own screen, and Back leaves it.
+	if not brownlow:
+		UiKit.close_on_outside_tap(box)
 	# Leaving a counted night (a tap outside it, or Back) keeps its place;
 	# Replay awards picks it up there.
 	overlay.set_meta("keeps_place", counted)
 	var body: VBoxContainer = box["body"]
 	var footer: VBoxContainer = box["footer"]
-	var club_award := BestAndFairest.award_name(GameState.my_club)
-	var club_rows: Array = (aw.get("best_and_fairest", {}) as Dictionary).get(GameState.my_club, [])
-	# [title, subtitle, rows, metric, count]: count is "votes" or "bf" for a
-	# stage counted round by round.
-	var stages := []
-	if counted:
-		stages = [
-			["Brownlow Medal", "Home-and-away votes", aw.get("brownlow", []), "votes", "votes"],
-			[Awards.golden_fist_name(int(aw.get("year", GameState.season_year))), "Best defender, finals included", aw.get("golden_fist", []), "fist", ""],
-			["All-Australian", "The season's team", aw.get("all_australian", []), "", ""],
-			[club_award, GameDB.club_name(GameState.my_club), club_rows, "bf", "bf"],
-		]
-	else:
-		stages = [
-			["Brownlow Medal", "Home-and-away votes", aw.get("brownlow", []), "votes", ""],
-			["Coleman Medal", "Home-and-away goals", aw.get("coleman", []), "goals", ""],
-			# The best defender, lockdown or intercept, each judged against his own kind;
-			# the winner's line shows which. Absent in a season played before it existed.
-			[Awards.golden_fist_name(int(aw.get("year", GameState.season_year))), "Best defender, finals included", aw.get("golden_fist", []), "fist", ""],
-			["All-Australian", "The season's team", aw.get("all_australian", []), "", ""],
-			[club_award, GameDB.club_name(GameState.my_club), club_rows, "bf", ""],
-		]
-	stages = stages.filter(func(st): return str(st[3]) != "fist" or not (st[2] as Array).is_empty())
-	# A season with AFL Awards night presented the Coleman, the Golden Fist and
-	# the All-Australian team there: they had their night (spec 4.4).
-	if AwardsNight.held(year):
-		stages = stages.filter(func(st): return not (str(st[3]) in ["goals", "fist"] or str(st[0]) == "All-Australian"))
-	# A replay starts again from Round 1; a night left part way resumes where
-	# it was left (season_awards["count_at"]).
-	var replay := bool(aw.get("presentation_seen", false))
-	var at: Dictionary = {} if replay or not counted else aw.get("count_at", {})
+	# A replay starts again from Round 1 and writes nothing; a night left part
+	# way resumes where it was left.
+	var replay := is_replay if brownlow else bool(aw.get("presentation_seen", false))
+	var at: Dictionary = {}
+	if counted and not replay:
+		at = GameState.awards_nights.get("brownlow_at", {}) if brownlow else aw.get("count_at", {})
 	var state := {"stage": clampi(int(at.get("stage", 0)), 0, stages.size() - 1),
-			"revealed": bool(at.get("revealed", false)), "vignette": null, "view": null,
-			"resume": at, "paused": false}
-	var keep := func() -> void:
-		if not counted or replay:
+			"revealed": bool(at.get("revealed", false)), "medallist": int(at.get("medallist", 0)),
+			"vignette": null, "view": null, "resume": at, "paused": false, "finished": false}
+	# Marks the place for the save. Watched live, the save is marked a round at
+	# a time, not every game; leaving marks it at once (below).
+	var keep := func(settle_now: bool) -> void:
+		if not counted or replay or bool(state["finished"]):
 			return
-		var pos := {"stage": int(state["stage"]), "revealed": bool(state["revealed"])}
+		var pos := {"stage": int(state["stage"]), "revealed": bool(state["revealed"]),
+				"medallist": int(state["medallist"])}
 		var view = state["view"]
-		# Watched live, the place is marked for the save a round at a time (and
-		# at the break), not every game; the latest is always the one held.
 		var settle := true
 		if is_instance_valid(view):
 			var v: AwardsCountView = view
 			pos.merge(v.position())
-			settle = not v.live or v.matches == 0 or v.at_break
-		GameState.season_awards["count_at"] = pos
-		if settle:
+			settle = not v.live or v.matches == 0
+		if brownlow:
+			GameState.awards_nights["brownlow_at"] = pos
+		else:
+			GameState.season_awards["count_at"] = pos
+		if settle or settle_now:
 			GameState.mark_dirty()
+	# However the night is left part way (Back, a tap outside), its place is
+	# saved with the next save.
+	overlay.tree_exiting.connect(func() -> void: keep.call(true))
 	var done := func() -> void:
-		GameState.season_awards["presentation_seen"] = true
-		GameState.season_awards.erase("count_at")
-		# Saved on the way out (the next screen change, or the app closing or
-		# going to the background), not on the tap: a whole season's save held
-		# Skip 0.8-1.2 s (director, 2026-11-25, bug bash batch F).
-		GameState.mark_dirty()
+		if not replay:
+			if brownlow:
+				BrownlowNight.finished()
+			else:
+				GameState.season_awards["presentation_seen"] = true
+				GameState.season_awards.erase("count_at")
+				# Saved on the way out (the next screen change, or the app
+				# closing or going to the background), not on the tap: a whole
+				# season's save held Skip 0.8-1.2 s (director, 2026-11-25, bug
+				# bash batch F).
+				GameState.mark_dirty()
+		state["finished"] = true
 		overlay.queue_free()
+		if on_done.is_valid():
+			on_done.call()
 	var next := UiKit.btn("Reveal results", UiKit.NAME, true)
 	next.name = "AwardsNext"
 	next.custom_minimum_size.y = 48
@@ -103,13 +104,17 @@ static func open(host: Control) -> Control:
 	skip_round.name = "CountSkipRound"
 	var skip_all := UiKit.btn("Skip to the result", UiKit.NAME)
 	skip_all.name = "CountSkipAll"
+	# Brownlow night uncounted: its skip jumps to the medallist.
+	var skip_reveal: Button = null
 	if counted:
-		var skip := UiKit.text_action("Skip to season review", UiKit.SECONDARY)
-		skip.name = "AwardsSkip"
-		skip.custom_minimum_size.y = 48
-		skip.add_theme_color_override("font_color", UiKit.MUTED)
-		skip.pressed.connect(done)
-		footer.add_child(skip)
+		# Brownlow night's own skip is the count's Skip to the result.
+		if not brownlow:
+			var skip := UiKit.text_action("Skip to season review", UiKit.SECONDARY)
+			skip.name = "AwardsSkip"
+			skip.custom_minimum_size.y = 48
+			skip.add_theme_color_override("font_color", UiKit.MUTED)
+			skip.pressed.connect(done)
+			footer.add_child(skip)
 		var controls := UiKit.vbox(UiKit.Space.CLOSE)
 		controls.name = "CountControls"
 		var top := UiKit.hbox(UiKit.Space.CLOSE)
@@ -124,14 +129,20 @@ static func open(host: Control) -> Control:
 			(pair[0] as HBoxContainer).add_child(b)
 		footer.add_child(controls)
 	else:
-		var skip := UiKit.btn("Skip to season review", 14)
+		var skip := UiKit.btn("Skip to the result" if brownlow else "Skip to season review", 14)
 		skip.name = "AwardsSkip"
 		skip.custom_minimum_size.y = 44
-		skip.pressed.connect(done)
+		if brownlow:
+			skip_reveal = skip
+		else:
+			skip.pressed.connect(done)
 		footer.add_child(skip)
 		footer.add_child(next)
+	var last_text := "Done" if brownlow else "Season review"
 	# The buttons say what the count can do from where it stands.
 	var sync := func() -> void:
+		if skip_reveal != null:
+			skip_reveal.visible = not bool(state["revealed"])
 		if not counted:
 			return
 		var view = state["view"]
@@ -155,7 +166,7 @@ static func open(host: Control) -> Control:
 		var stage: Array = stages[int(state["stage"])]
 		var count := str(stage[4])
 		if count != "" and not bool(state["revealed"]):
-			var view := _count_view(count, stage, aw, record)
+			var view := _count_view(count, stage, aw, GameState.award_counts)
 			view.name = "AwardsCount"
 			view.restore(state["resume"] as Dictionary)
 			state["resume"] = {}
@@ -164,7 +175,7 @@ static func open(host: Control) -> Control:
 			state["view"] = view
 			view.moved.connect(func() -> void:
 				sync.call()
-				keep.call())
+				keep.call(false))
 			sync.call()
 			return
 		sync.call()
@@ -176,6 +187,8 @@ static func open(host: Control) -> Control:
 			body.add_child(_words("%d season awards" % year, UiKit.MUTED))
 			next.text = "Reveal team" if metric == "" else "Reveal winner"
 			return
+		var last := int(state["stage"]) == stages.size() - 1
+		next.text = last_text if last else "Next award"
 		if rows.is_empty():
 			body.add_child(_words("No result recorded.", UiKit.MUTED))
 		elif metric == "":
@@ -191,58 +204,25 @@ static func open(host: Control) -> Control:
 				# Each in his club's colour where it reads; yours in bold.
 				var club_code := str(row.get("club", ""))
 				body.add_child(_words(line, StatsSide.ink(club_code), 15, club_code == GameState.my_club))
+		elif metric == "votes":
+			_brownlow_reveal(body, overlay, aw, rows, state, next, last, last_text, count == "")
 		else:
 			# The stored order already includes the engine's tiebreak. Do not
 			# invent shared medals by looking only at a tied displayed total.
 			var winner: Dictionary = rows[0]
-			# The Brownlow goes to the first eligible player (Awards'
-			# brownlow_winner), the medallist every other screen names.
-			if metric == "votes" and not (aw.get("brownlow_winner", {}) as Dictionary).is_empty():
-				winner = aw["brownlow_winner"]
 			var code := str(winner.get("club", GameState.my_club))
-			# Vignettes off (Settings): the winner without the stage.
-			if GameState.vignettes_on():
-				var scene := AwardWinnerVignette.new()
-				scene.name = "AwardWinner"
-				scene.custom_minimum_size = Vector2(0, 240)   # the stage and the room in front of it
-				body.add_child(scene)
-				var jumper := 0
-				for p in GameState.season.lists.get(code, []) if GameState.season != null else []:
-					if str(p.get("id", "")) == str(winner.get("id", "")):
-						jumper = int(p.get("num", 0))
-				scene.setup_winner(code, jumper, str(winner.get("id", "")))
-				state["vignette"] = scene
-			# The winner leads, in his club's colour where it reads.
-			body.add_child(_words(GameState.award_name(winner), StatsSide.ink(code), 24, true))
-			body.add_child(_words("%s · %s" % [GameDB.club_name(code), _figure(winner, metric)], UiKit.TEXT))
-			# The medallist's story, from his draft to tonight (CareerTale;
-			# director 2026-11-10). Nothing when his career has no story yet.
-			if metric == "votes":
-				var story := _medallist_story(code, str(winner.get("id", "")))
-				if story != "":
-					body.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-					var sl := _words(story, UiKit.TEXT)
-					sl.name = "WinnerStory"
-					var sb := UiKit.club_section_body(code, sl, StatsSide.ink(code))
-					sb.name = "WinnerStoryBox"
-					body.add_child(sb)
-					body.add_child(UiKit.spacer(UiKit.Space.CLOSE))
+			_winner(body, winner, code, metric, state)
 			# A counted award has just shown its final count; the placings
 			# follow only the winner-by-winner reveal.
-			if metric != "goals" and rows.size() > 1 and count == "":
+			if metric not in ["goals", "rising"] and rows.size() > 1 and count == "":
 				body.add_child(_words("Final placings", UiKit.TEXT, 15, true))
 				# The Golden Fist names its top three, each with his own counts.
 				var others := rows.filter(func(r): return str(r.get("id", "")) != str(winner.get("id", "")))
 				for i in range(mini(2 if metric == "fist" else 4, others.size())):
 					var row: Dictionary = others[i]
 					var rc := str(row.get("club", ""))
-					body.add_child(_words("%d. %s · %s%s" % [i + 2, GameState.award_name(row),
-							_figure(row, metric),
-							# Brownlow eligibility only: a suspension never touches the club B&F.
-							" (ineligible)" if metric == "votes" and not bool(row.get("brownlow_eligible", true)) else ""],
+					body.add_child(_words("%d. %s · %s" % [i + 2, GameState.award_name(row), _figure(row, metric)],
 							StatsSide.ink(rc), 15, rc == GameState.my_club))
-		var last := int(state["stage"]) == stages.size() - 1
-		next.text = "Season review" if last else "Next award"
 	watch.pressed.connect(func() -> void:
 		var view = state["view"]
 		if is_instance_valid(view):
@@ -256,6 +236,11 @@ static func open(host: Control) -> Control:
 		var view = state["view"]
 		if is_instance_valid(view):
 			(view as AwardsCountView).skip_all())
+	if skip_reveal != null:
+		skip_reveal.pressed.connect(func() -> void:
+			state["revealed"] = true
+			build.call()
+			keep.call(false))
 	next.pressed.connect(func() -> void:
 		var view = state["view"]
 		if is_instance_valid(view) and not (view as AwardsCountView).done():
@@ -263,17 +248,23 @@ static func open(host: Control) -> Control:
 				state["paused"] = true
 			(view as AwardsCountView).next_round()
 			return
+		var stage: Array = stages[int(state["stage"])]
 		if not bool(state["revealed"]):
 			state["revealed"] = true
+			state["medallist"] = 0
+		elif str(stage[3]) == "votes" and int(state["medallist"]) < _medallists(aw).size() - 1:
+			# Joint medallists walk on in turn.
+			state["medallist"] = int(state["medallist"]) + 1
 		else:
 			state["stage"] = int(state["stage"]) + 1
 			state["revealed"] = false
+			state["medallist"] = 0
 			state["paused"] = false
 			if int(state["stage"]) >= stages.size():
 				done.call()
 				return
 		build.call()
-		keep.call())
+		keep.call(false))
 	# The skip rule (director, 2026-11-26): Next moves on from the winner's
 	# first frame, and a tap anywhere else on the sheet puts his walk-on at its
 	# last frame, medal on and arms up. The count's board takes no tap.
@@ -293,6 +284,177 @@ static func open(host: Control) -> Control:
 	return overlay
 
 
+## The Brownlow's awards for Brownlow night: the season's, once it has closed,
+## else the home-and-away awards settled after Round 24.
+static func _brownlow_awards() -> Dictionary:
+	var aw: Dictionary = GameState.season_awards
+	if not aw.is_empty() and int(aw.get("year", 0)) == GameState.season_year:
+		return aw
+	return AwardsNight.awards_for(GameState.season_year)
+
+
+## Whether a night in `mode` has anything to show (a sacked coach's
+## post-season night after Brownlow night has none).
+static func has_night(mode := "season") -> bool:
+	return not (_night(mode)["stages"] as Array).is_empty()
+
+
+## A night's awards, year, whether its count is whole, and its stages.
+static func _night(mode: String) -> Dictionary:
+	var aw: Dictionary = _brownlow_awards() if mode == "brownlow" else GameState.season_awards
+	var year := int(aw.get("year", GameState.season_year))
+	var season: Season = GameState.season
+	var rounds := season.fixture.size() if season != null and not season.fixture.is_empty() else Season.REGULAR_ROUNDS
+	var counted := AwardsCount.complete(GameState.award_counts, year, GameState.my_club, rounds)
+	return {"aw": aw, "year": year, "counted": counted, "stages": _stages(mode, aw, year, counted)}
+
+
+## The night's stages, each [title, subtitle, rows, metric, count]: count is
+## "votes" or "bf" for a stage counted round by round, else "".
+static func _stages(mode: String, aw: Dictionary, year: int, counted: bool) -> Array:
+	var brownlow := ["Brownlow Medal", "Home-and-away votes", aw.get("brownlow", []), "votes", "votes" if counted else ""]
+	if mode == "brownlow":
+		return [brownlow]
+	var club_award := BestAndFairest.award_name(GameState.my_club)
+	var club_rows: Array = (aw.get("best_and_fairest", {}) as Dictionary).get(GameState.my_club, [])
+	var stages := [
+		brownlow,
+		["Coleman Medal", "Home-and-away goals", aw.get("coleman", []), "goals", ""],
+		["Rising Star", "The best young player", aw.get("rising_star", []), "rising", ""],
+		# The best defender, lockdown or intercept, each judged against his own kind;
+		# the winner's line shows which.
+		[Awards.golden_fist_name(year), "Best defender, finals included", aw.get("golden_fist", []), "fist", ""],
+		["All-Australian", "The season's team", aw.get("all_australian", []), "", ""],
+		[club_award, GameDB.club_name(GameState.my_club), club_rows, "bf", "bf" if counted else ""],
+	]
+	# An award with no winner that year (absent in its era) is left out (spec 8).
+	stages = stages.filter(func(st): return str(st[3]) not in ["goals", "rising", "fist"] or not (st[2] as Array).is_empty())
+	# A sacked coach has no club night (spec 8).
+	if GameState.my_club == "":
+		stages = stages.filter(func(st): return str(st[3]) != "bf")
+	# A season with AFL Awards night presented the Coleman, the Rising Star, the
+	# Golden Fist and the All-Australian team there, and the Brownlow on its own
+	# night once that came (spec 4.1, 4.4).
+	if AwardsNight.held(year):
+		var brownlow_came := BrownlowNight.came(year)
+		stages = stages.filter(func(st):
+			var m := str(st[3])
+			return m not in ["goals", "rising", "fist", ""] and (m != "votes" or not brownlow_came))
+	return stages
+
+
+## The Brownlow's medallists, A to Z by name (Awards.brownlow_medallists: the
+## eligible player, or players level, on top).
+static func _medallists(aw: Dictionary) -> Array:
+	var out := Awards.brownlow_medallists(aw)
+	out.sort_custom(func(a, b):
+		var by := GameState.award_name(a).naturalnocasecmp_to(GameState.award_name(b))
+		return by < 0 if by != 0 else str(a.get("id", "")) < str(b.get("id", "")))
+	return out
+
+
+## The Brownlow reveal: the medallist walks on, or joint medallists one after
+## another under "Joint medallists"; the 24 gold sparkles play once, after the
+## last walk-on. An ineligible top poller is named under him. A season revealed
+## winner by winner (no count shown) lists the placings after the last walk-on.
+static func _brownlow_reveal(body: VBoxContainer, overlay: Control, aw: Dictionary, rows: Array,
+		state: Dictionary, next: Button, last: bool, last_text: String, placings: bool) -> void:
+	var medallists := _medallists(aw)
+	var most := _most_votes_line(rows, medallists)
+	if medallists.is_empty():
+		body.add_child(_words("No medal awarded this year.", UiKit.TEXT, 18, true))
+		if most != "":
+			body.add_child(_words(most, UiKit.MUTED))
+		return
+	var i := clampi(int(state["medallist"]), 0, medallists.size() - 1)
+	state["medallist"] = i
+	if medallists.size() > 1:
+		var joint := _words("Joint medallists", UiKit.TEXT, 18, true)
+		joint.name = "JointMedallists"
+		body.add_child(joint)
+	var winner: Dictionary = medallists[i]
+	var code := str(winner.get("club", GameState.my_club))
+	_winner(body, winner, code, "votes", state)
+	var final_walk := i == medallists.size() - 1
+	if not final_walk:
+		next.text = "Next medallist"
+	elif not last:
+		next.text = "Next award"
+	else:
+		next.text = last_text
+	if most != "":
+		var ml := _words(most, UiKit.MUTED)
+		ml.name = "MostVotes"
+		body.add_child(ml)
+	if final_walk and placings:
+		var ids := medallists.map(func(m): return str(m.get("id", "")))
+		var others := rows.filter(func(r): return str(r.get("id", "")) not in ids)
+		if not others.is_empty():
+			body.add_child(_words("Final placings", UiKit.TEXT, 15, true))
+		for k in range(mini(4, others.size())):
+			var row: Dictionary = others[k]
+			var rc := str(row.get("club", ""))
+			body.add_child(_words("%d. %s · %s%s" % [medallists.size() + k + 1, GameState.award_name(row), _figure(row, "votes"),
+					" (ineligible)" if not bool(row.get("brownlow_eligible", true)) else ""],
+					StatsSide.ink(rc), 15, rc == GameState.my_club))
+	# The sparkles, once, after the last walk-on (vignettes off: at once).
+	if final_walk:
+		var scene = state["vignette"]
+		if is_instance_valid(scene):
+			var sparkle := func() -> void:
+				if is_instance_valid(overlay):
+					BrownlowSparkles.play_over(overlay)
+			(scene as AwardWinnerVignette).finished.connect(sparkle, CONNECT_ONE_SHOT)
+		else:
+			BrownlowSparkles.play_over(overlay)
+
+
+## "Most votes: Smith, 31 (ineligible)." when an ineligible player polled more
+## than the medallist, else "".
+static func _most_votes_line(rows: Array, medallists: Array) -> String:
+	if rows.is_empty():
+		return ""
+	var top: Dictionary = rows[0]
+	if bool(top.get("brownlow_eligible", true)):
+		return ""
+	var best := 0 if medallists.is_empty() else int((medallists[0] as Dictionary).get("votes", 0))
+	if int(top.get("votes", 0)) <= best:
+		return ""
+	return "Most votes: %s, %d (ineligible)." % [GameState.award_name(top), int(top.get("votes", 0))]
+
+
+## A winner on stage (vignettes on) with his name, club and figure; the
+## Brownlow medallist's career story under it.
+static func _winner(body: VBoxContainer, winner: Dictionary, code: String, metric: String, state: Dictionary) -> void:
+	# Vignettes off (Settings): the winner without the stage.
+	if GameState.vignettes_on():
+		var scene := AwardWinnerVignette.new()
+		scene.name = "AwardWinner"
+		scene.custom_minimum_size = Vector2(0, 240)   # the stage and the room in front of it
+		body.add_child(scene)
+		var jumper := 0
+		for p in GameState.season.lists.get(code, []) if GameState.season != null else []:
+			if str(p.get("id", "")) == str(winner.get("id", "")):
+				jumper = int(p.get("num", 0))
+		scene.setup_winner(code, jumper, str(winner.get("id", "")))
+		state["vignette"] = scene
+	# The winner leads, in his club's colour where it reads.
+	body.add_child(_words(GameState.award_name(winner), StatsSide.ink(code), 24, true))
+	body.add_child(_words("%s · %s" % [GameDB.club_name(code), _figure(winner, metric)], UiKit.TEXT))
+	# The medallist's story, from his draft to tonight (CareerTale; director
+	# 2026-11-10). Nothing when his career has no story yet.
+	if metric == "votes":
+		var story := _medallist_story(code, str(winner.get("id", "")))
+		if story != "":
+			body.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+			var sl := _words(story, UiKit.TEXT)
+			sl.name = "WinnerStory"
+			var sb := UiKit.club_section_body(code, sl, StatsSide.ink(code))
+			sb.name = "WinnerStoryBox"
+			body.add_child(sb)
+			body.add_child(UiKit.spacer(UiKit.Space.CLOSE))
+
+
 ## The count for a stage: the Brownlow's rounds, or your club's games.
 static func _count_view(count: String, stage: Array, aw: Dictionary, record: Dictionary) -> AwardsCountView:
 	var view := AwardsCountView.new()
@@ -310,22 +472,7 @@ static func _count_view(count: String, stage: Array, aw: Dictionary, record: Dic
 	if count == "votes":
 		view.steps = AwardsCount.brownlow_steps(record)
 		view.art = "league_bnf_medal"
-		view.opening = ["The umpires' votes, read game by game from Round 1."]
-		# The Coleman and the Rising Star had their moment on AFL Awards night.
-		var night := AwardsNight.held(int(aw.get("year", GameState.season_year)))
-		var coleman: Array = [] if night else aw.get("coleman", [])
-		if not coleman.is_empty():
-			var c: Dictionary = coleman[0]
-			view.opening.append("%s kicked %d goals for %s to win the Coleman Medal." % [
-					GameState.award_name(c), int(c.get("goals", 0)), GameDB.club_name(str(c.get("club", "")))])
-		# The Rising Star is presented half way through the count.
-		var rising: Array = [] if night else aw.get("rising_star", [])
-		if not rising.is_empty():
-			view.rising = rising[0]
-			view.break_after = view.steps.size() / 2
-			for n in GameState.rising_star_noms.get("rounds", []):
-				if str(n.get("id", "")) == str(view.rising.get("id", "")):
-					view.rising_round = int(n.get("round", 0))
+		view.opening = ["The umpires' votes, sealed since Round 1, read round by round."]
 	else:
 		view.steps = AwardsCount.club_steps(record)
 		view.art = "club_bnf"
@@ -345,10 +492,14 @@ static func _count_view(count: String, stage: Array, aw: Dictionary, record: Dic
 	return view
 
 
-## A row's figure: "56 votes", "71 goals", or a defender's counts.
+## A row's figure: "56 votes", "71 goals", a defender's counts, or the Rising
+## Star's nomination.
 static func _figure(row: Dictionary, metric: String) -> String:
 	if metric == "fist":
 		return Awards.golden_fist_line(row)
+	if metric == "rising":
+		var line := AwardsNight._rising_line(row)
+		return line.trim_suffix(".") if line != "" else "Rising Star"
 	return "%d %s" % [int(row.get(metric, 0)), "goals" if metric == "goals" else "votes"]
 
 

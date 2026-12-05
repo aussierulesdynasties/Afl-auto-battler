@@ -50,19 +50,23 @@ static func build(host: Control) -> Control:
 		v.add_child(_rising(host))
 		return v
 	# After AFL Awards night (seen, skipped or passed by), its winners are
-	# settled; the Brownlow stays sealed until its own night (spec 4.1, FR-06).
+	# settled; the Brownlow stays sealed until its own night in Grand Final week
+	# is seen, or passed by (spec 4.1, 4.4, FR-06).
 	var ha: Dictionary = GameState.ha_awards
 	var night := AwardsNight.held(GameState.season_year) and int(ha.get("year", 0)) == GameState.season_year
 	if night and not AwardsNight.due():
+		var out := BrownlowNight.result_out()
 		var shown := ha.duplicate()
-		for k in ["brownlow", "brownlow_winner", "brownlow_winners"]:
-			shown.erase(k)
+		if not out:
+			for k in ["brownlow", "brownlow_winner", "brownlow_winners"]:
+				shown.erase(k)
 		var hon := _honours(host, shown)
 		var note := hon.find_child("AwardsAwarded", true, false) as Label
 		if note != null:
-			note.text = "Presented on AFL Awards night. The Brownlow is counted after the Grand Final."
+			note.text = "Presented on AFL Awards night and Brownlow night." if out 					else "Presented on AFL Awards night. The Brownlow is counted in Grand Final week."
 		v.add_child(hon)
-		v.add_child(_sealed())
+		if not out:
+			v.add_child(_sealed(true))
 		v.add_child(_aa(host, ha.get("all_australian", []), true, 0))
 		v.add_child(_rising(host))
 		return v
@@ -91,7 +95,9 @@ static func build(host: Control) -> Control:
 	else:
 		v.add_child(coleman)
 		v.add_child(coaches)
-	v.add_child(_sealed())
+	# A season not yet through its home and away will hold Brownlow night; one
+	# already in the finals when the night came to the game counts after the Grand Final.
+	v.add_child(_sealed(night or not season.is_regular_done()))
 	v.add_child(_rising(host))
 	if played > 0:
 		var min_games := Awards.aa_min_games(played, season.regular_rounds())
@@ -100,12 +106,14 @@ static func build(host: Control) -> Control:
 	return v
 
 
-## The Brownlow, sealed until its count after the Grand Final.
-static func _sealed() -> Control:
+## The Brownlow, sealed until its count: on Brownlow night, in Grand Final
+## week, or after the Grand Final in a season that has no such night.
+static func _sealed(gf_week: bool) -> Control:
 	var brownlow := UiKit.vbox(UiKit.Space.TIGHT)
 	brownlow.name = "BrownlowSealed"
 	_title(brownlow, "Brownlow Medal")
-	brownlow.add_child(_para("The umpires' votes stay sealed until the count after the Grand Final."))
+	brownlow.add_child(_para("The umpires' votes stay sealed until Brownlow night, in Grand Final week." if gf_week
+			else "The umpires' votes stay sealed until the count after the Grand Final."))
 	return brownlow
 
 
@@ -172,19 +180,21 @@ static func _honours(host: Control, aw: Dictionary) -> Control:
 	var note := _para("Awarded. The full placings are in the season review.")
 	note.name = "AwardsAwarded"
 	v.add_child(note)
-	var brownlow: Dictionary = aw.get("brownlow_winner", {})
-	if brownlow.is_empty():
-		brownlow = _first(aw.get("brownlow", []))
+	var medallists := Awards.brownlow_medallists(aw)
+	if medallists.is_empty() and not aw.has("brownlow_winner") and aw.has("brownlow"):
+		medallists = [_first(aw.get("brownlow", []))]  # a save from before the winner was kept
 	# Every figure carries its unit ("56 votes"), in its own right-hand
-	# column. The Rising Star has none.
-	var winners := [
-		["Brownlow Medal", brownlow, "votes", "vote"],
+	# column. The Rising Star has none. Joint medallists take a line each.
+	var winners := []
+	for m in medallists:
+		winners.append(["Brownlow Medal" if medallists.size() == 1 else "Brownlow Medal (joint)", m, "votes", "vote"])
+	winners.append_array([
 		["Coleman Medal", _first(aw.get("coleman", [])), "goals", "goal"],
 		["Coaches Award", _first(aw.get("coaches_award", [])), "coaches", "vote"],
 		["Rising Star", _first(aw.get("rising_star", [])), "", ""],
 		# The best defender: his counts are in the season review, too long for this column.
 		[Awards.GOLDEN_FIST_SHORT, _first(aw.get("golden_fist", [])), "", ""],
-	]
+	])
 	var rows := []
 	var fig_w := 0.0
 	var name_w := 0.0
@@ -207,7 +217,8 @@ static func _honours(host: Control, aw: Dictionary) -> Control:
 		var r: Dictionary = x[1]
 		var b := _player_row(host, str(r.get("id", "")), str(r.get("club", "")), "", str(x[2]), str(x[0]),
 				fig_w, stack, i % 2 == 1)
-		b.name = "Honour_" + str(x[0]).replace(" ", "")
+		var key := "Honour_" + str(x[0]).replace(" (joint)", "").replace(" ", "")
+		b.name = key if not v.has_node(key) else "%s_%d" % [key, i + 1]  # a joint medallist
 		v.add_child(b)
 	return v
 

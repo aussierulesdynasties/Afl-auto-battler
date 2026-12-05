@@ -82,10 +82,14 @@ var _page: VBoxContainer
 var _clock: Timer
 ## Live: puts the next stop line up, one STOP_HOLD after the last.
 var _line_clock: Timer
-## The stop lines' column on the page now, or null.
-var _stops_box: VBoxContainer
-## Stop lines on screen (live, they come up one at a time).
-var _lines_up := 0
+## The stop line's one slot on the page now, or null.
+var _stop_slot: VBoxContainer
+## The stop line in the slot: live, each replaces the last one STOP_HOLD on.
+var _line := 0
+## The last read was a tap (Next round, Skip round): its first line alone, no hold.
+var _tapped := false
+## id -> ineligible, looked up once a night.
+var _out_cache := {}
 ## What has been said once already: the last outright leader ("leader"), the
 ## can't-be-caught line ("caught"), ineligible men shown on top ("out": {id}).
 var _flags := {}
@@ -128,6 +132,7 @@ func restore(at: Dictionary) -> void:
 		matches = clampi(int(at.get("match", 0)), 0, maxi(0, (steps[rounds]["matches"] as Array).size() - 1))
 	skipped = bool(at.get("skipped", false)) and rounds >= steps.size()
 	stop_lines = []
+	_was_at = {}
 	_flags = flags_at(steps, rounds, matches, kind, _ineligible, glance_rounds())
 
 
@@ -153,7 +158,6 @@ func watch() -> void:
 		live = false
 		_clock.stop()
 		_line_clock.stop()
-		_all_lines()
 		_changed()
 		return
 	if done():
@@ -168,14 +172,14 @@ func next_round() -> void:
 	live = false
 	_clock.stop()
 	_line_clock.stop()
-	_read(_to_boundary)
+	_read(_to_boundary, true)
 	_changed()
 
 
 ## The round being read, or the next, at once; a count being watched reads on.
 func skip_round() -> void:
 	_line_clock.stop()
-	_read(_to_boundary)
+	_read(_to_boundary, true)
 	_changed()
 	if live:
 		if done():
@@ -194,6 +198,7 @@ func skip_all() -> void:
 	matches = 0
 	skipped = true
 	stop_lines = []
+	_was_at = {}
 	_changed()
 
 
@@ -201,7 +206,7 @@ func skip_all() -> void:
 func _tick() -> void:
 	if not live:
 		return
-	_read(_item)
+	_read(_item, false)
 	if done():
 		live = false
 	_changed()
@@ -210,42 +215,40 @@ func _tick() -> void:
 
 
 ## Moves the count with `move` and works out the stops that read made. Live,
-## the first line comes up at once and the rest one STOP_HOLD apart; tapped,
-## they are all up at once.
-func _read(move: Callable) -> void:
+## its lines take the one slot in turn, STOP_HOLD apart; a tap shows the first
+## line alone, at once.
+func _read(move: Callable, tapped: bool) -> void:
 	var r0 := rounds
 	var m0 := matches
 	move.call()
 	stop_lines = stops_between(steps, r0, m0, rounds, matches, _flags, kind, _ineligible, GameState.my_club) \
 			if (rounds != r0 or matches != m0) else []
-	_lines_up = mini(1, stop_lines.size()) if live else stop_lines.size()
-	if live and _lines_up < stop_lines.size():
+	_tapped = tapped
+	_line = 0
+	if live and not tapped and stop_lines.size() > 1:
 		_line_clock.start(STOP_HOLD)
 
 
-## Live: the next stop line comes up.
+## Live: the next stop line takes the slot.
 func _next_line() -> void:
-	if _lines_up >= stop_lines.size():
+	if _line + 1 >= stop_lines.size():
 		return
-	_lines_up += 1
-	if is_instance_valid(_stops_box):
-		_stops_box.add_child(_stop_label(stop_lines[_lines_up - 1]))
-	if _lines_up < stop_lines.size():
+	_line += 1
+	if is_instance_valid(_stop_slot):
+		UiKit.clear(_stop_slot)
+		_stop_slot.add_child(_stop_label(stop_lines[_line]))
+	if _line + 1 < stop_lines.size():
 		_line_clock.start(STOP_HOLD)
-
-
-## Every line of the last read up at once (Pause).
-func _all_lines() -> void:
-	_lines_up = stop_lines.size()
 
 
 ## How long, live, before the next read: the beat, and STOP_HOLD for each
-## line the last read stopped on.
+## line the last read stopped on (a tapped read holds for none).
 func _wait() -> float:
-	var hold := STOP_HOLD * stop_lines.size()
+	var hold := 0.0 if _tapped else STOP_HOLD * stop_lines.size()
 	if kind == "bf":
 		return CLUB_PACE + hold
-	if matches == 0 and rounds > 0 and rounds - 1 < glance_rounds():
+	var just_read := rounds - 1 if matches == 0 else rounds
+	if matches == 0 and just_read >= 0 and just_read < glance_rounds():
 		return ROUND_BEAT + hold  # a round read at a glance
 	if matches == 0:
 		return ROUND_PAUSE + GAME_PACE + hold  # a round of the run home just ended
@@ -335,12 +338,15 @@ static func stops_between(st: Array, r0: int, m0: int, r1: int, m1: int, flags: 
 ## The eligible player who can't be caught after reading to (r, m), or "":
 ## his total is above every other eligible player's total plus 3 for each
 ## game that player's club has left to read, and above 3 for each game of the
-## club with the most left (a player yet to poll). `t` is AwardsCount.totals there.
+## club with the most left (a player yet to poll); only while a game is left.
+## `t` is AwardsCount.totals there.
 static func caught(st: Array, r: int, m: int, t: Dictionary, out: Callable) -> String:
 	var left := games_left(st, r, m)
 	var most := 0
 	for c in left:
 		most = maxi(most, int(left[c]))
+	if most <= 0:
+		return ""  # every game read: the final board says it
 	var lead := ""
 	var best := -1
 	for id in t:
@@ -462,7 +468,7 @@ static func _name(id: String) -> String:
 ## latest game, the read's stop lines, the board and earlier games.
 func render() -> void:
 	UiKit.clear(_page)
-	_stops_box = null
+	_stop_slot = null
 	var head := UiKit.heading(title, UiKit.TITLE)
 	head.name = "CountTitle"
 	head.add_theme_color_override("font_color", StatsSide.mine_ink())
@@ -474,13 +480,15 @@ func render() -> void:
 		_was_at = {}
 		return
 	# The last round read stays up under the final count; Skip to the result
-	# shows the final board alone, under its own "Final count".
+	# shows the final board alone, under its own "Final count". A round read at
+	# a glance shows its board alone: its games are not read out.
+	var games := not skipped and current() >= glance_rounds()
 	_round_heading()
-	if not skipped:
+	if games:
 		_latest_game()
 	_stops()
 	_board_section("" if skipped else ("Final count" if done() else "Leaderboard"))
-	if kind == "votes" and not skipped:
+	if kind == "votes" and games:
 		_earlier_games()
 	var now := {}
 	for r in AwardsCount.board(steps, rounds, matches, order):
@@ -488,22 +496,25 @@ func render() -> void:
 	_shown = now
 
 
-## The last read's stop lines over the board, as many as are up.
+## The stop line's one slot over the board, on the Brownlow while it is being
+## read: it holds its place between reads, so the board under it never jumps.
 func _stops() -> void:
-	if stop_lines.is_empty() or skipped:
+	if skipped or kind != "votes" or (done() and stop_lines.is_empty()):
 		return
-	_stops_box = UiKit.vbox(UiKit.Space.SLIM)
-	_stops_box.name = "CountStops"
-	_stops_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_page.add_child(_stops_box)
-	for i in range(mini(_lines_up, stop_lines.size())):
-		_stops_box.add_child(_stop_label(stop_lines[i]))
+	_stop_slot = UiKit.vbox(0)
+	_stop_slot.name = "CountStops"
+	_stop_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stop_slot.custom_minimum_size.y = ceilf(float(UiKit.HEADING) * UiKit.text_scale * 1.4)
+	_page.add_child(_stop_slot)
+	if _line < stop_lines.size():
+		_stop_slot.add_child(_stop_label(stop_lines[_line]))
 
 
 ## One stop line, bold, in the club's colour where it reads.
 func _stop_label(line: Dictionary) -> Label:
 	var club := str(line.get("club", ""))
-	var l := _words(str(line.get("text", "")), StatsSide.mine_ink() if club == GameState.my_club 			else StatsSide.ink(club), UiKit.HEADING, true)
+	var ink := StatsSide.mine_ink() if club == GameState.my_club else StatsSide.ink(club)
+	var l := _words(str(line.get("text", "")), ink, UiKit.HEADING, true)
 	l.name = "CountStop_" + str(line.get("kind", ""))
 	UiKit.reveal(l)
 	return l
@@ -647,7 +658,7 @@ func _board_section(heading: String) -> void:
 	var mine_on := false
 	# The rows sit in a plain control, a row height apart, so each can slide
 	# from where it was on the last board to its new place.
-	var row_h := float(ROW_H_STACK if kind == "votes" else ROW_H)
+	var row_h := _row_h()
 	var lane := Control.new()
 	lane.name = "CountRows"
 	lane.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -664,21 +675,24 @@ func _board_section(heading: String) -> void:
 		lane.add_child(row)
 		at[id] = i
 		var to := row_h * i
-		row.position = Vector2(0.0, to)
+		# Anchored across the lane's width, so a row is as wide as the board from
+		# the first frame, before any resize.
+		row.anchor_left = 0.0
+		row.anchor_right = 1.0
+		row.offset_left = 0.0
+		row.offset_right = 0.0
+		row.offset_top = to
+		row.offset_bottom = to + row_h
 		if slide and int(_was_at.get(id, -1)) != i:
 			var was := int(_was_at.get(id, -1))
 			row.position.y = row_h * was if was >= 0 else row_h * shown
 			if was < 0:
 				row.modulate.a = 0.0
 				row.create_tween().tween_property(row, "modulate:a", 1.0, SLIDE)
-			row.create_tween().tween_property(row, "position:y", to, SLIDE) 					.set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
+			var move := row.create_tween().tween_property(row, "position:y", to, SLIDE)
+			move.set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
 		mine_on = mine_on or str(rows[i]["club"]) == GameState.my_club
 	_was_at = at
-	var fit := func() -> void:
-		for c in lane.get_children():
-			(c as Control).size = Vector2(lane.size.x, row_h)
-	lane.resized.connect(fit)
-	fit.call()
 	if shown < rows.size():
 		var next := int(rows[shown]["total"])
 		var level := 0
@@ -691,10 +705,11 @@ func _board_section(heading: String) -> void:
 			more.name = "CountMore"
 			box.add_child(more)
 	if kind == "votes":
-		_ours_line(box)
+		if GameState.my_club != "":
+			_ours_line(box)
 		if done():
 			_most_votes(box, rows)
-	if kind == "votes" and not mine_on:
+	if kind == "votes" and not mine_on and GameState.my_club != "":
 		for r in rows:
 			if str(r["club"]) == GameState.my_club:
 				box.add_child(_gap(8))
@@ -720,7 +735,7 @@ func _row(r: Dictionary, band: bool) -> Control:
 	flat.content_margin_left = StatsSide.RULE_INSET
 	flat.content_margin_right = UiKit.Space.TIGHT
 	p.add_theme_stylebox_override("panel", flat)
-	p.custom_minimum_size.y = ROW_H_STACK if kind == "votes" else ROW_H
+	p.custom_minimum_size.y = _row_h()
 	var h := UiKit.hbox(UiKit.Space.CLOSE)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(h)
@@ -781,7 +796,8 @@ func _ours_line(box: Control) -> void:
 	if at < 0 or skipped:
 		return
 	var upto := matches if at == rounds else (steps[at]["matches"] as Array).size()
-	var ours := _ours_between(steps, at, 0, at, upto, GameState.my_club) if at == rounds 			else _ours_between(steps, at, 0, at + 1, 0, GameState.my_club)
+	var ours := _ours_between(steps, at, 0, at, upto, GameState.my_club) if at == rounds \
+			else _ours_between(steps, at, 0, at + 1, 0, GameState.my_club)
 	if ours.is_empty():
 		return
 	var parts := []
@@ -793,13 +809,19 @@ func _ours_line(box: Control) -> void:
 	box.add_child(l)
 
 
-## Under the final count: an ineligible man with the most votes is named, so
-## the medal going past him reads as the rule, not a mistake.
+## Under the final count: an ineligible man with more votes than the medallist
+## is named, so the medal going past him reads as the rule, not a mistake. Level
+## with the medallist, the medal does not go past him: nothing is said.
 func _most_votes(box: Control, rows: Array) -> void:
+	var best_in := -1
+	for r in rows:
+		if not _ineligible(str(r["id"])):
+			best_in = int(r["total"])
+			break
 	for r in rows:
 		if int(r["rank"]) != 1:
 			break
-		if _ineligible(str(r["id"])):
+		if _ineligible(str(r["id"])) and int(r["total"]) > best_in:
 			var l := _words("Most votes: %s, %d (ineligible)." % [_name(str(r["id"])), int(r["total"])],
 					UiKit.TEXT, UiKit.SECONDARY)
 			l.name = "CountMostVotes"
@@ -813,6 +835,13 @@ func _most_votes(box: Control, rows: Array) -> void:
 func _ineligible(id: String) -> bool:
 	if eligible.has(id):
 		return not bool(eligible[id])
+	if not _out_cache.has(id):
+		_out_cache[id] = _ineligible_in_lists(id)
+	return bool(_out_cache[id])
+
+
+## His flag in the season's lists, else in the database.
+func _ineligible_in_lists(id: String) -> bool:
 	var season: Season = GameState.season
 	if season != null:
 		for code in season.lists:
@@ -821,6 +850,12 @@ func _ineligible(id: String) -> bool:
 					return bool(p.get("brownlow_ineligible", false))
 	var q = GameDB.player_by_id(id)
 	return q is Dictionary and bool((q as Dictionary).get("brownlow_ineligible", false))
+
+
+## A board row's height: the Brownlow's carries the club under the name; both
+## grow with the coach's text size.
+func _row_h() -> float:
+	return ceilf(float(ROW_H_STACK if kind == "votes" else ROW_H) * UiKit.text_scale)
 
 
 ## "Round 7 · Gather Round" -> "Round 7".
