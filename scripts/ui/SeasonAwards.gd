@@ -131,7 +131,7 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 	else:
 		var skip := UiKit.btn("Skip to the result" if brownlow else "Skip to season review", 14)
 		skip.name = "AwardsSkip"
-		skip.custom_minimum_size.y = 44
+		skip.custom_minimum_size.y = 48
 		if brownlow:
 			skip_reveal = skip
 		else:
@@ -189,7 +189,7 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 			return
 		var last := int(state["stage"]) == stages.size() - 1
 		next.text = last_text if last else "Next award"
-		if rows.is_empty():
+		if rows.is_empty() and metric != "votes":
 			body.add_child(_words("No result recorded.", UiKit.MUTED))
 		elif metric == "":
 			var mine := 0
@@ -330,7 +330,7 @@ static func _stages(mode: String, aw: Dictionary, year: int, counted: bool) -> A
 	# An award with no winner that year (absent in its era) is left out (spec 8).
 	stages = stages.filter(func(st): return str(st[3]) not in ["goals", "rising", "fist"] or not (st[2] as Array).is_empty())
 	# A sacked coach has no club night (spec 8).
-	if GameState.my_club == "":
+	if GameState.my_club == "" or GameState.is_sacked():
 		stages = stages.filter(func(st): return str(st[3]) != "bf")
 	# A season with AFL Awards night presented the Coleman, the Rising Star, the
 	# Golden Fist and the All-Australian team there, and the Brownlow on its own

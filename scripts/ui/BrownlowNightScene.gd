@@ -23,7 +23,11 @@ func _ready() -> void:
 
 ## Back: the night is left as it stands (its place is kept as the sheet goes).
 func handle_back() -> bool:
+	# Taken out of the tree first, so the sheet keeps its place (and marks the
+	# save) before the way back saves.
 	if is_instance_valid(sheet):
+		if sheet.get_parent() != null:
+			sheet.get_parent().remove_child(sheet)
 		sheet.queue_free()
 	_leave()
 	return true

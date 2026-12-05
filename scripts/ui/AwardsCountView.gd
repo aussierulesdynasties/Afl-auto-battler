@@ -130,6 +130,11 @@ func restore(at: Dictionary) -> void:
 	matches = 0
 	if rounds < steps.size():
 		matches = clampi(int(at.get("match", 0)), 0, maxi(0, (steps[rounds]["matches"] as Array).size() - 1))
+	# A save from before the glance rounds may stop part-way through one: the
+	# rest of that round is read with it, as a glance round is.
+	if kind == "votes" and rounds < glance_rounds() and matches > 0:
+		rounds += 1
+		matches = 0
 	skipped = bool(at.get("skipped", false)) and rounds >= steps.size()
 	stop_lines = []
 	_was_at = {}
@@ -504,7 +509,8 @@ func _stops() -> void:
 	_stop_slot = UiKit.vbox(0)
 	_stop_slot.name = "CountStops"
 	_stop_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stop_slot.custom_minimum_size.y = ceilf(float(UiKit.HEADING) * UiKit.text_scale * 1.4)
+	# Room for two lines, so a stop that wraps never moves the board.
+	_stop_slot.custom_minimum_size.y = ceilf(float(UiKit.HEADING) * UiKit.text_scale * 1.4 * 2.0)
 	_page.add_child(_stop_slot)
 	if _line < stop_lines.size():
 		_stop_slot.add_child(_stop_label(stop_lines[_line]))
@@ -625,7 +631,8 @@ func _game(m: Dictionary, teams: bool) -> Control:
 		pts.custom_minimum_size.x = POINTS_W
 		pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		one.add_child(pts)
-		one.add_child(UiKit.line(GameState.award_name({"id": str(vote[0])}), UiKit.BODY,
+		# A long name is cut short so the club beside it stays on a phone.
+		one.add_child(UiKit.ellipsis(GameState.award_name({"id": str(vote[0])}), UiKit.BODY,
 				UiKit.TEXT, mine))
 		if kind == "votes":
 			one.add_child(UiKit.line(GameDB.club_short(club), UiKit.SECONDARY, StatsSide.code_ink(club), mine))
