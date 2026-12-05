@@ -81,11 +81,17 @@ static var _made := {}
 ## times its size so it stays sharp when a PC window scales the screen up.
 static func texture(what: String, px: int, ink: Color, stroke := 2.0) -> Texture2D:
 	var name := str(OF.get(what, OF["other"]))
+	return draw(name, str(LUCIDE[name]), px, ink, stroke)
+
+
+## Any 24-unit line icon's shapes (`name` keys the cache), drawn the same way:
+## the hub's navigation icons (NavIcons) share it.
+static func draw(name: String, shapes: String, px: int, ink: Color, stroke := 2.0) -> Texture2D:
 	var key := "%s|%d|%s|%.2f" % [name, px, ink.to_html(true), stroke]
 	if _made.has(key):
 		return _made[key]
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#%s" stroke-opacity="%.3f" stroke-width="%.2f" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % [
-			ink.to_html(false), ink.a, stroke, str(LUCIDE[name])]
+			ink.to_html(false), ink.a, stroke, shapes]
 	var img := Image.new()
 	if img.load_svg_from_string(svg, float(px) * 3.0 / 24.0) != OK:
 		return null

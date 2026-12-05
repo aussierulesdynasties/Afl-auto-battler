@@ -1642,8 +1642,40 @@ static func nav_bar(row: Control) -> PanelContainer:
 	for b in row.get_children():
 		if b is Button:
 			nav_word(b)
+			nav_icon(b)
 	bar.add_child(row)
 	return bar
+
+
+## How big a navigation icon is drawn above its word (row V7).
+const NAV_ICON := 20
+
+
+## The icon above a word on the hub's foot (row V7; director 2026-11-04: "one
+## icon with its word on each button"), in the word's own ink. A word with no
+## icon keeps its button as it was.
+static func nav_icon(b: Button) -> void:
+	var size := px(NAV_ICON)
+	var tex := NavIcons.texture(b.text, size, TEXT, b)
+	if tex == null:
+		return
+	b.icon = tex
+	# The icon is drawn at 3x: shown smaller it needs its mipmaps, or its edges step.
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.expand_icon = false
+	b.add_theme_constant_override("icon_max_width", size)
+	b.add_theme_constant_override("h_separation", Space.SLIM)
+	# The icon sits at the top of the button and the word is centred below it,
+	# which leaves the pair high on the bar (5 px over the icon, 10 px under the
+	# word at 390 px): 3 px more above centres it.
+	for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
+		var sb := b.get_theme_stylebox(state).duplicate() as StyleBox
+		sb.content_margin_top += roundi(3.0 * text_scale)
+		b.add_theme_stylebox_override(state, sb)
+	for s in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		b.add_theme_color_override(s, Color.WHITE)
 
 
 ## A word on the hub's foot: no surface at rest, the quiet surface while pressed.
