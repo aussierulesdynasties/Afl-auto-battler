@@ -2,23 +2,32 @@ class_name AwardsCountView
 extends VBoxContainer
 ## The awards-night count (T5.Q23b), round by round from the votes each round
 ## really gave (AwardsCount.gd): the Brownlow, or your club's best and fairest.
-## Watched live (the games read out on their own, round after round) or a
-## round at a time; the board holds only the votes read so far. It adds up the
-## record and never works out a vote. Presentation only.
+## Watched live or a round at a time; the board holds only the votes read so
+## far. It adds up the record and never works out a vote. Presentation only.
+##
+## Brownlow night (awards season spec 4.4; director 2026-12-05, "Rounds at a
+## glance, slow finish" and all four stops): live, each round lands whole
+## until the last SLOW_ROUNDS, which are read a game at a time. A read that
+## changes the story stops on a line over the board: an ineligible man on top,
+## a leader who can't be caught, a new leader, and your players polling.
 
-## The position moved: a game or a round read, the break, Watch or Pause.
+## The position moved: a game or a round read, Watch or Pause.
 signal moved
 
-## A game's votes, read out live, long enough to read its three names: a round
-## of nine about 19 s with the pause after it, the season about 7 minutes.
-## Skip round and Next round are the quicker ways through.
+## A round read at a glance, live: the board settles and is read.
+const ROUND_BEAT := 3.0
+## The run home: the season's last rounds are read a game at a time.
+const SLOW_ROUNDS := 4
+## A game's votes in the run home, read out live, long enough to read its three names.
 const GAME_PACE := 2.0
-## The pause after each round, live, before the next is read.
+## The pause after each round of the run home, live, before the next is read.
 const ROUND_PAUSE := 1.0
 ## Your club's count, live: one game at a time.
 const CLUB_PACE := 2.0
-## The Rising Star, held this long before a live count reads on.
-const BREAK_HOLD := 4.0
+## Each stop line holds the count this long, live.
+const STOP_HOLD := 1.5
+## A board row slides to its new place over this long.
+const SLIDE := 0.35
 ## Players on the board; level players at the cut are summed up under it.
 const BOARD_ROWS := 10
 ## A board row is read, not tapped. Your club's count: one line.
@@ -35,8 +44,8 @@ const GAIN_W := 30.0
 const POINTS_W := 12.0
 ## The honour's art height on the opening card (px).
 const ART_H := 120.0
-## The Rising Star's art height at the break (px).
-const BREAK_ART_H := 96.0
+## The order stops play in when several come on one read (spec 4.4).
+const STOP_ORDER := ["ineligible", "caught", "leader", "ours"]
 
 ## "votes" (the Brownlow) or "bf" (your club's best and fairest).
 var kind := "votes"
@@ -46,19 +55,10 @@ var steps: Array = []
 var rounds := 0
 ## Games read of the next step.
 var matches := 0
-## The Rising Star is presented after this many rounds (-1: no break).
-var break_after := -1
-## True while the Rising Star break is up.
-var at_break := false
-## True once the Rising Star break has been shown.
-var break_seen := false
 ## Read on by itself (Watch) or a round a tap.
 var live := false
 ## Skip to the result was taken: the final board alone, no round on it.
 var skipped := false
-## Skip to the result came before the Rising Star: he is presented over the
-## final board.
-var rising_with_result := false
 ## Who is listed first among level totals (ids, A to Z by name): never the
 ## final placings, which would give the result away part way through.
 var order: Array = []
@@ -73,20 +73,29 @@ var subtitle := ""
 var art := ""
 ## The opening card's lines.
 var opening: Array = []
-## The Rising Star ({id, club}) and the round he was nominated in.
-var rising: Dictionary = {}
-## The round the Rising Star was nominated in (0: not said).
-var rising_round := 0
+## The last read's stops, in order: [{kind, text, club}].
+var stop_lines: Array = []
 
 ## The page's column, rebuilt by render.
 var _page: VBoxContainer
 ## The one-shot timer that reads the next game live.
 var _clock: Timer
+## Live: puts the next stop line up, one STOP_HOLD after the last.
+var _line_clock: Timer
+## The stop lines' column on the page now, or null.
+var _stops_box: VBoxContainer
+## Stop lines on screen (live, they come up one at a time).
+var _lines_up := 0
+## What has been said once already: the last outright leader ("leader"), the
+## can't-be-caught line ("caught"), ineligible men shown on top ("out": {id}).
+var _flags := {}
 ## id -> total on the board last drawn, so a total counts up from there.
 var _shown := {}
+## id -> the board row he was drawn in last, so a row slides from there.
+var _was_at := {}
 
 
-## Builds the page's column and the clock that calls _tick.
+## Builds the page's column and the clocks.
 func _init() -> void:
 	add_theme_constant_override("separation", 0)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -98,31 +107,33 @@ func _init() -> void:
 	_clock.one_shot = true
 	_clock.timeout.connect(_tick)
 	add_child(_clock)
+	_line_clock = Timer.new()
+	_line_clock.name = "CountLineClock"
+	_line_clock.one_shot = true
+	_line_clock.timeout.connect(_next_line)
+	add_child(_line_clock)
 
 
-## Where the count has got to, for the save (season_awards["count_at"]).
+## Where the count has got to, for the save.
 func position() -> Dictionary:
-	return {"round": rounds, "match": matches, "break": break_seen, "at_break": at_break,
-			"skipped": skipped, "rising_with_result": rising_with_result}
+	return {"round": rounds, "match": matches, "skipped": skipped}
 
 
-## Back to a saved position, never past the end.
+## Back to a saved position, never past the end. A save from before Brownlow
+## night may hold the old Rising Star break's keys: they are passed over.
 func restore(at: Dictionary) -> void:
 	rounds = clampi(int(at.get("round", 0)), 0, steps.size())
 	matches = 0
 	if rounds < steps.size():
 		matches = clampi(int(at.get("match", 0)), 0, maxi(0, (steps[rounds]["matches"] as Array).size() - 1))
-	break_seen = bool(at.get("break", false)) or (break_after >= 0 and (rounds > break_after
-			or (rounds == break_after and matches > 0)))
-	at_break = bool(at.get("at_break", false)) and break_after >= 0 and rounds == break_after \
-			and matches == 0 and not break_seen
 	skipped = bool(at.get("skipped", false)) and rounds >= steps.size()
-	rising_with_result = bool(at.get("rising_with_result", false)) and skipped and break_after > 0
+	stop_lines = []
+	_flags = flags_at(steps, rounds, matches, kind, _ineligible, glance_rounds())
 
 
-## Every round read and the break past: the board is the final count.
+## Every round read: the board is the final count.
 func done() -> bool:
-	return rounds >= steps.size() and not at_break
+	return rounds >= steps.size()
 
 
 ## The round being read, or the one just read (-1 before Round 1).
@@ -130,11 +141,19 @@ func current() -> int:
 	return rounds if matches > 0 else rounds - 1
 
 
+## How many of the first steps are read at a glance, a round a beat: on the
+## Brownlow every round before the last SLOW_ROUNDS; your club's count none.
+func glance_rounds() -> int:
+	return maxi(0, steps.size() - SLOW_ROUNDS) if kind == "votes" else 0
+
+
 ## Watch, or Pause a count being watched.
 func watch() -> void:
 	if live:
 		live = false
 		_clock.stop()
+		_line_clock.stop()
+		_all_lines()
 		_changed()
 		return
 	if done():
@@ -144,17 +163,19 @@ func watch() -> void:
 
 
 ## A round at a tap: the rest of the round being read, or the next round
-## whole (the break is a stop of its own). A count being watched stops.
+## whole. A count being watched stops.
 func next_round() -> void:
 	live = false
 	_clock.stop()
-	_to_boundary()
+	_line_clock.stop()
+	_read(_to_boundary)
 	_changed()
 
 
 ## The round being read, or the next, at once; a count being watched reads on.
 func skip_round() -> void:
-	_to_boundary()
+	_line_clock.stop()
+	_read(_to_boundary)
 	_changed()
 	if live:
 		if done():
@@ -164,17 +185,15 @@ func skip_round() -> void:
 			_clock.start(_wait())
 
 
-## The rest of the count at once: the final board, with the Rising Star over
-## it when the count had not reached him yet.
+## The rest of the count at once: the final board, with no stops.
 func skip_all() -> void:
 	live = false
 	_clock.stop()
-	rising_with_result = break_after > 0 and not break_seen and not at_break
+	_line_clock.stop()
 	rounds = steps.size()
 	matches = 0
-	at_break = false
-	break_seen = true
 	skipped = true
+	stop_lines = []
 	_changed()
 
 
@@ -182,7 +201,7 @@ func skip_all() -> void:
 func _tick() -> void:
 	if not live:
 		return
-	_item()
+	_read(_item)
 	if done():
 		live = false
 	_changed()
@@ -190,32 +209,55 @@ func _tick() -> void:
 		_clock.start(_wait())
 
 
-## How long, live, before the next game is read.
+## Moves the count with `move` and works out the stops that read made. Live,
+## the first line comes up at once and the rest one STOP_HOLD apart; tapped,
+## they are all up at once.
+func _read(move: Callable) -> void:
+	var r0 := rounds
+	var m0 := matches
+	move.call()
+	stop_lines = stops_between(steps, r0, m0, rounds, matches, _flags, kind, _ineligible, GameState.my_club) \
+			if (rounds != r0 or matches != m0) else []
+	_lines_up = mini(1, stop_lines.size()) if live else stop_lines.size()
+	if live and _lines_up < stop_lines.size():
+		_line_clock.start(STOP_HOLD)
+
+
+## Live: the next stop line comes up.
+func _next_line() -> void:
+	if _lines_up >= stop_lines.size():
+		return
+	_lines_up += 1
+	if is_instance_valid(_stops_box):
+		_stops_box.add_child(_stop_label(stop_lines[_lines_up - 1]))
+	if _lines_up < stop_lines.size():
+		_line_clock.start(STOP_HOLD)
+
+
+## Every line of the last read up at once (Pause).
+func _all_lines() -> void:
+	_lines_up = stop_lines.size()
+
+
+## How long, live, before the next read: the beat, and STOP_HOLD for each
+## line the last read stopped on.
 func _wait() -> float:
-	if at_break:
-		return BREAK_HOLD
+	var hold := STOP_HOLD * stop_lines.size()
 	if kind == "bf":
-		return CLUB_PACE
+		return CLUB_PACE + hold
+	if matches == 0 and rounds > 0 and rounds - 1 < glance_rounds():
+		return ROUND_BEAT + hold  # a round read at a glance
 	if matches == 0:
-		return ROUND_PAUSE + GAME_PACE  # a round just ended
-	return GAME_PACE
+		return ROUND_PAUSE + GAME_PACE + hold  # a round of the run home just ended
+	return GAME_PACE + hold
 
 
-## True when the count has just reached the Rising Star break and it has not shown.
-func _break_due() -> bool:
-	return break_after > 0 and not break_seen and not at_break and rounds == break_after and matches == 0
-
-
-## One game read, or the break begun or ended.
+## One read: a whole round at a glance, else one game.
 func _item() -> void:
-	if at_break:
-		at_break = false
-		break_seen = true
-		return
-	if _break_due():
-		at_break = true
-		return
 	if rounds >= steps.size():
+		return
+	if matches == 0 and rounds < glance_rounds():
+		rounds += 1
 		return
 	matches += 1
 	if matches >= (steps[rounds]["matches"] as Array).size():
@@ -223,14 +265,8 @@ func _item() -> void:
 		matches = 0
 
 
-## Moves to the next round's start, or into or out of the break.
+## Moves to the next round's start.
 func _to_boundary() -> void:
-	if at_break:
-		at_break = false
-		break_seen = true
-	elif _break_due():
-		at_break = true
-		return
 	if rounds < steps.size():
 		rounds += 1
 		matches = 0
@@ -243,33 +279,206 @@ func _changed() -> void:
 
 
 # ---------------------------------------------------------------------------
+# The stops (spec 4.4). Pure: the same steps give the same stops, so a night
+# picked up again rebuilds what it has said from the start (flags_at), and the
+# season measurement (live_seconds) counts them without a screen.
+
+## The stops a read from (r0, m0) to (r1, m1) makes, in STOP_ORDER, as
+## [{kind, text, club}]. `flags` holds what has been said once and is updated.
+## `out` (id -> bool) says a player is ineligible. Your club's count has none
+## yet (Phase 4).
+static func stops_between(st: Array, r0: int, m0: int, r1: int, m1: int, flags: Dictionary,
+		count_kind: String, out: Callable, my_club: String) -> Array:
+	if count_kind != "votes":
+		return []
+	var t := AwardsCount.totals(st, r1, m1)
+	var found := []
+	var top := 0
+	for id in t:
+		top = maxi(top, int(t[id]["total"]))
+	if top <= 0:
+		return found
+	var on_top := []
+	for id in t:
+		if int(t[id]["total"]) == top:
+			on_top.append(str(id))
+	on_top.sort()
+	# An ineligible man on top, outright or level: once each.
+	var shown_out: Dictionary = flags.get("out", {})
+	for id in on_top:
+		if out.call(id) and not shown_out.has(id):
+			shown_out[id] = true
+			found.append({"kind": "ineligible", "club": str(t[id]["club"]),
+					"text": "%s leads, but he can't win it." % _name(id)})
+	flags["out"] = shown_out
+	# The eligible leader no eligible player can reach: once.
+	if not bool(flags.get("caught", false)):
+		var who := caught(st, r1, m1, t, out)
+		if who != "":
+			flags["caught"] = true
+			found.append({"kind": "caught", "club": str(t[who]["club"]), "text": "%s can't be caught." % _name(who)})
+	# A new outright leader; a level top changes nothing.
+	if on_top.size() == 1 and on_top[0] != str(flags.get("leader", "")):
+		flags["leader"] = on_top[0]
+		found.append({"kind": "leader", "club": str(t[on_top[0]]["club"]),
+				"text": "%s hits the front." % _name(on_top[0])})
+	# Your players polling in this read.
+	var ours := _ours_between(st, r0, m0, r1, m1, my_club)
+	if not ours.is_empty():
+		var parts := []
+		for o in ours:
+			parts.append("%d %s: %s" % [int(o[1]), "vote" if int(o[1]) == 1 else "votes", _name(str(o[0]))])
+		found.append({"kind": "ours", "club": my_club, "text": "%s (ours)" % ", ".join(parts)})
+	return found
+
+
+## The eligible player who can't be caught after reading to (r, m), or "":
+## his total is above every other eligible player's total plus 3 for each
+## game that player's club has left to read, and above 3 for each game of the
+## club with the most left (a player yet to poll). `t` is AwardsCount.totals there.
+static func caught(st: Array, r: int, m: int, t: Dictionary, out: Callable) -> String:
+	var left := games_left(st, r, m)
+	var most := 0
+	for c in left:
+		most = maxi(most, int(left[c]))
+	var lead := ""
+	var best := -1
+	for id in t:
+		if out.call(str(id)):
+			continue
+		var tot := int(t[id]["total"])
+		if tot > best or (tot == best and str(id) < lead):
+			best = tot
+			lead = str(id)
+	if lead == "" or best <= 3 * most:
+		return ""
+	for id in t:
+		if str(id) == lead or out.call(str(id)):
+			continue
+		if int(t[id]["total"]) + 3 * int(left.get(str(t[id]["club"]), 0)) >= best:
+			return ""
+	return lead
+
+
+## Club code -> games it has left to read after (r, m).
+static func games_left(st: Array, r: int, m: int) -> Dictionary:
+	var left := {}
+	for i in range(r, st.size()):
+		var ms: Array = st[i]["matches"]
+		for j in range(m if i == r else 0, ms.size()):
+			for side in ["home", "away"]:
+				var c := str(ms[j].get(side, ""))
+				if c != "":
+					left[c] = int(left.get(c, 0)) + 1
+	return left
+
+
+## [[id, votes]] for your club's players who polled from (r0, m0) to (r1, m1),
+## the most first (then by id).
+static func _ours_between(st: Array, r0: int, m0: int, r1: int, m1: int, my_club: String) -> Array:
+	var got := {}
+	var r := r0
+	var m := m0
+	while r < st.size() and (r < r1 or (r == r1 and m < m1)):
+		var ms: Array = st[r]["matches"]
+		if m < ms.size():
+			for v in ms[m]["votes"]:
+				if str(v[2]) == my_club:
+					got[str(v[0])] = int(got.get(str(v[0]), 0)) + int(v[1])
+		m += 1
+		if m >= ms.size():
+			r += 1
+			m = 0
+	var list := []
+	for id in got:
+		list.append([id, int(got[id])])
+	list.sort_custom(func(a, c): return int(a[1]) > int(c[1]) if int(a[1]) != int(c[1]) else str(a[0]) < str(c[0]))
+	return list
+
+
+## What the count has said by (r, m), read from the start the way Watch reads
+## it (a round at a glance, then a game at a time): a night picked up again
+## never says a once-only line twice.
+static func flags_at(st: Array, r: int, m: int, count_kind: String, out: Callable, glance: int) -> Dictionary:
+	var flags := {}
+	var at := [0, 0]
+	while at[0] < r or (at[0] == r and at[1] < m):
+		var nxt := _step(st, at[0], at[1], glance)
+		if nxt[0] > r or (nxt[0] == r and nxt[1] > m):
+			nxt = [r, m]
+		stops_between(st, at[0], at[1], nxt[0], nxt[1], flags, count_kind, out, "")
+		at = nxt
+	return flags
+
+
+## The position one live read on from (r, m).
+static func _step(st: Array, r: int, m: int, glance: int) -> Array:
+	if r >= st.size():
+		return [r, m]
+	if m == 0 and r < glance:
+		return [r + 1, 0]
+	var n := (st[r]["matches"] as Array).size()
+	return [r + 1, 0] if m + 1 >= n else [r, m + 1]
+
+
+## The live length of a whole count watched from Round 1, and its stops by
+## kind: {seconds, stops: {kind: n}}. For the season measurement.
+static func live_seconds(st: Array, out: Callable, my_club: String, count_kind := "votes") -> Dictionary:
+	var glance := maxi(0, st.size() - SLOW_ROUNDS) if count_kind == "votes" else 0
+	var flags := {}
+	var secs := 0.0
+	var kinds := {}
+	var at := [0, 0]
+	while at[0] < st.size():
+		var nxt := _step(st, at[0], at[1], glance)
+		var lines := stops_between(st, at[0], at[1], nxt[0], nxt[1], flags, count_kind, out, my_club)
+		for l in lines:
+			kinds[l["kind"]] = int(kinds.get(l["kind"], 0)) + 1
+		var hold := STOP_HOLD * lines.size()
+		if nxt[0] >= st.size():
+			secs += hold  # the final board: only its lines hold it
+			break
+		if count_kind == "bf":
+			secs += CLUB_PACE + hold
+		elif nxt[1] == 0 and nxt[0] - 1 < glance:
+			secs += ROUND_BEAT + hold
+		elif nxt[1] == 0:
+			secs += ROUND_PAUSE + GAME_PACE + hold
+		else:
+			secs += GAME_PACE + hold
+		at = nxt
+	return {"seconds": secs, "stops": kinds}
+
+
+## A player's name as the awards give it.
+static func _name(id: String) -> String:
+	return GameState.award_name({"id": id})
+
+
+# ---------------------------------------------------------------------------
 # The page.
 
-## Rebuilds the page: the title, then the break card, the opening card, or the round, its latest
-## game, the board and earlier games.
+## Rebuilds the page: the title, then the opening card, or the round, its
+## latest game, the read's stop lines, the board and earlier games.
 func render() -> void:
 	UiKit.clear(_page)
+	_stops_box = null
 	var head := UiKit.heading(title, UiKit.TITLE)
 	head.name = "CountTitle"
 	head.add_theme_color_override("font_color", StatsSide.mine_ink())
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_page.add_child(head)
 	_page.add_child(_words(subtitle, UiKit.MUTED, UiKit.SECONDARY))
-	if at_break:
-		_break_card()
-		_board_section("After %s" % _short(str(steps[rounds - 1]["label"])))
-		return
 	if rounds == 0 and matches == 0:
 		_opening_card()
+		_was_at = {}
 		return
 	# The last round read stays up under the final count; Skip to the result
-	# shows the final board alone, under its own "Final count", with the Rising
-	# Star over it when the count had not reached him.
-	if skipped and rising_with_result:
-		_break_card()
+	# shows the final board alone, under its own "Final count".
 	_round_heading()
 	if not skipped:
 		_latest_game()
+	_stops()
 	_board_section("" if skipped else ("Final count" if done() else "Leaderboard"))
 	if kind == "votes" and not skipped:
 		_earlier_games()
@@ -277,6 +486,27 @@ func render() -> void:
 	for r in AwardsCount.board(steps, rounds, matches, order):
 		now[str(r["id"])] = int(r["total"])
 	_shown = now
+
+
+## The last read's stop lines over the board, as many as are up.
+func _stops() -> void:
+	if stop_lines.is_empty() or skipped:
+		return
+	_stops_box = UiKit.vbox(UiKit.Space.SLIM)
+	_stops_box.name = "CountStops"
+	_stops_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page.add_child(_stops_box)
+	for i in range(mini(_lines_up, stop_lines.size())):
+		_stops_box.add_child(_stop_label(stop_lines[i]))
+
+
+## One stop line, bold, in the club's colour where it reads.
+func _stop_label(line: Dictionary) -> Label:
+	var club := str(line.get("club", ""))
+	var l := _words(str(line.get("text", "")), StatsSide.mine_ink() if club == GameState.my_club 			else StatsSide.ink(club), UiKit.HEADING, true)
+	l.name = "CountStop_" + str(line.get("kind", ""))
+	UiKit.reveal(l)
+	return l
 
 
 ## The opening card: the honour's art and its lines.
@@ -415,11 +645,40 @@ func _board_section(heading: String) -> void:
 			and int(rows[shown - 1]["total"]) != int(rows[0]["total"]):
 		shown -= 1
 	var mine_on := false
+	# The rows sit in a plain control, a row height apart, so each can slide
+	# from where it was on the last board to its new place.
+	var row_h := float(ROW_H_STACK if kind == "votes" else ROW_H)
+	var lane := Control.new()
+	lane.name = "CountRows"
+	lane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lane.clip_contents = true
+	lane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lane.custom_minimum_size.y = row_h * shown
+	box.add_child(lane)
+	var slide := UiKit.motion_on() and not _was_at.is_empty()
+	var at := {}
 	for i in range(shown):
+		var id := str(rows[i]["id"])
 		var row := _row(rows[i], i % 2 == 1)
 		row.name = "CountRow_%d" % (i + 1)
-		box.add_child(row)
+		lane.add_child(row)
+		at[id] = i
+		var to := row_h * i
+		row.position = Vector2(0.0, to)
+		if slide and int(_was_at.get(id, -1)) != i:
+			var was := int(_was_at.get(id, -1))
+			row.position.y = row_h * was if was >= 0 else row_h * shown
+			if was < 0:
+				row.modulate.a = 0.0
+				row.create_tween().tween_property(row, "modulate:a", 1.0, SLIDE)
+			row.create_tween().tween_property(row, "position:y", to, SLIDE) 					.set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
 		mine_on = mine_on or str(rows[i]["club"]) == GameState.my_club
+	_was_at = at
+	var fit := func() -> void:
+		for c in lane.get_children():
+			(c as Control).size = Vector2(lane.size.x, row_h)
+	lane.resized.connect(fit)
+	fit.call()
 	if shown < rows.size():
 		var next := int(rows[shown]["total"])
 		var level := 0
@@ -431,6 +690,10 @@ func _board_section(heading: String) -> void:
 					UiKit.MUTED, UiKit.SECONDARY)
 			more.name = "CountMore"
 			box.add_child(more)
+	if kind == "votes":
+		_ours_line(box)
+		if done():
+			_most_votes(box, rows)
 	if kind == "votes" and not mine_on:
 		for r in rows:
 			if str(r["club"]) == GameState.my_club:
@@ -511,23 +774,37 @@ func _row(r: Dictionary, band: bool) -> Control:
 	return p
 
 
-## The Rising Star, presented at the break in the count.
-func _break_card() -> void:
-	var box := UiKit.vbox(UiKit.Space.CLOSE)
-	box.name = "CountRisingStar"
-	var holder := CenterContainer.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(HonoursArt.view("rising_star", BREAK_ART_H, str(rising.get("club", "")), 0, "Rising Star"))
-	box.add_child(holder)
-	box.add_child(UiKit.heading("Rising Star", UiKit.TITLE))
-	var club := str(rising.get("club", ""))
-	box.add_child(_words(GameState.award_name(rising), StatsSide.ink(club), UiKit.TITLE, true))
-	var line := GameDB.club_name(club)
-	if rising_round > 0:
-		line += " · nominated in Round %d" % rising_round
-	box.add_child(_words(line, UiKit.TEXT, UiKit.BODY))
-	_page.add_child(box)
-	UiKit.reveal(box)
+## "Ours: Smith 2, Jones 1": your players who polled in the round being
+## read, so far; nothing when none did.
+func _ours_line(box: Control) -> void:
+	var at := current()
+	if at < 0 or skipped:
+		return
+	var upto := matches if at == rounds else (steps[at]["matches"] as Array).size()
+	var ours := _ours_between(steps, at, 0, at, upto, GameState.my_club) if at == rounds 			else _ours_between(steps, at, 0, at + 1, 0, GameState.my_club)
+	if ours.is_empty():
+		return
+	var parts := []
+	for o in ours:
+		parts.append("%s %d" % [_name(str(o[0])), int(o[1])])
+	var l := _words("Ours: " + ", ".join(parts), StatsSide.mine_ink(), UiKit.SECONDARY, true)
+	l.name = "CountOurs"
+	box.add_child(_gap(4))
+	box.add_child(l)
+
+
+## Under the final count: an ineligible man with the most votes is named, so
+## the medal going past him reads as the rule, not a mistake.
+func _most_votes(box: Control, rows: Array) -> void:
+	for r in rows:
+		if int(r["rank"]) != 1:
+			break
+		if _ineligible(str(r["id"])):
+			var l := _words("Most votes: %s, %d (ineligible)." % [_name(str(r["id"])), int(r["total"])],
+					UiKit.TEXT, UiKit.SECONDARY)
+			l.name = "CountMostVotes"
+			box.add_child(_gap(4))
+			box.add_child(l)
 
 
 ## Is he ineligible for the Brownlow (suspended this season)? As stored with
