@@ -228,8 +228,7 @@ static func count_honours(gs, players: Dictionary) -> void:
 	var year := int(gs.season_year)
 	var aw: Dictionary = gs.season_awards
 	var hit := {}
-	var brown: Dictionary = aw.get("brownlow_winner", {})
-	if not brown.is_empty():
+	for brown in Awards.brownlow_medallists(aw):  # a joint medal counts for each medallist
 		_bump(hit, str(brown.get("id", "")), "brownlow", "")
 	var ns: Dictionary = aw.get("norm_smith", {})
 	if not ns.is_empty():

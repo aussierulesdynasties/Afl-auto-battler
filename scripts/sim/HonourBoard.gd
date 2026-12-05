@@ -51,10 +51,11 @@ static func roll_years(honour_roll: Array, my_club: String, id: String) -> Dicti
 		if not (e is Dictionary) or str(e.get("my_club", "")) != my_club:
 			continue
 		var year := int(e.get("year", 0))
-		var b: Array = e.get("brownlow", [])
-		if not b.is_empty() and str((b[0] as Dictionary).get("id", "")) == id \
-				and str((b[0] as Dictionary).get("club", my_club)) == my_club:
-			(out["brownlow"] as Array).append(year)
+		for b in e.get("brownlow", []):  # a joint medal is every medallist's
+			if str((b as Dictionary).get("id", "")) == id \
+					and str((b as Dictionary).get("club", my_club)) == my_club:
+				(out["brownlow"] as Array).append(year)
+				break
 		if (e.get("my_aa", []) as Array).has(id):
 			(out["aa"] as Array).append(year)
 	return out
@@ -287,18 +288,19 @@ static func backfill(gs: Object, find: Callable) -> void:
 		var year := int(e.get("year", 0))
 		for key in ["my_bf", "brownlow"]:
 			var w: Array = e.get(key, [])
-			if w.is_empty() or not (w[0] is Dictionary):
-				continue
-			var d: Dictionary = w[0]
-			if key == "brownlow" and str(d.get("club", "")) != my_club:
-				continue
-			var id := str(d.get("id", ""))
-			if id == "" or store.has(id):
-				continue
-			if not winners.has(id):
-				winners[id] = {"name": str(d.get("name", "")), "bf": [], "brownlow": [], "last": 0}
-			(winners[id][("bf" if key == "my_bf" else "brownlow")] as Array).append(year)
-			winners[id]["last"] = maxi(int(winners[id]["last"]), year)
+			# The club B&F names one winner; a joint Brownlow names every medallist.
+			for d in (w.slice(0, 1) if key == "my_bf" else w):
+				if not (d is Dictionary):
+					continue
+				if key == "brownlow" and str(d.get("club", "")) != my_club:
+					continue
+				var id := str(d.get("id", ""))
+				if id == "" or store.has(id):
+					continue
+				if not winners.has(id):
+					winners[id] = {"name": str(d.get("name", "")), "bf": [], "brownlow": [], "last": 0}
+				(winners[id][("bf" if key == "my_bf" else "brownlow")] as Array).append(year)
+				winners[id]["last"] = maxi(int(winners[id]["last"]), year)
 	for id in winners:
 		var p: Dictionary = find.call(id)
 		if not p.is_empty():

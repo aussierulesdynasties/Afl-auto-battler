@@ -323,7 +323,10 @@ static func plain_line(st: Dictionary) -> String:
 ## Rising Star record ({"from": first round recorded, "rounds": [...]}); when
 ## it covers the whole season the winner comes from the nominees, as in the
 ## AFL. A season without a full record (an older save) keeps the old rule:
-## the best of everyone young enough with 8 or more games.
+## the best of everyone young enough with 8 or more games. The Rising Star and
+## the All-Australian team are picked on average game alone, never on the
+## sealed Brownlow votes; a tie on top of the Brownlow is shared by every
+## eligible player on it (director, 2026-12-05, docs/specs/awards-season.spec.md).
 static func season_awards(tally: Dictionary, players: Dictionary, year: int,
 		nominees: Dictionary = {}) -> Dictionary:
 	var rows := _rows(tally, players)
@@ -332,11 +335,17 @@ static func season_awards(tally: Dictionary, players: Dictionary, year: int,
 		if int(a["votes"]) != int(b["votes"]):
 			return int(a["votes"]) > int(b["votes"])
 		return float(a["avg"]) > float(b["avg"]))
-	var brownlow_winner := {}
+	var medallists := []
 	for r in by_votes:
-		if bool(r.get("brownlow_eligible", true)):
-			brownlow_winner = r
+		if not bool(r.get("brownlow_eligible", true)):
+			continue
+		if medallists.is_empty() or int(r["votes"]) == int(medallists[0]["votes"]):
+			medallists.append(r)
+		else:
 			break
+	if not medallists.is_empty() and int(medallists[0]["votes"]) == 0:
+		medallists = []
+	var brownlow_winner: Dictionary = medallists[0] if not medallists.is_empty() else {}
 	var by_coaches := rows.duplicate()
 	by_coaches.sort_custom(func(a, b):
 		if int(a["coaches"]) != int(b["coaches"]):
@@ -352,7 +361,12 @@ static func season_awards(tally: Dictionary, players: Dictionary, year: int,
 	if int(nominees.get("from", 0)) == 1:
 		for n in nominees.get("rounds", []):
 			nominated[str(n.get("id", ""))] = true
-	for r in by_votes:
+	var by_avg := rows.duplicate()
+	by_avg.sort_custom(func(a, b):
+		if float(a["avg"]) != float(b["avg"]):
+			return float(a["avg"]) > float(b["avg"])
+		return str(a["id"]) < str(b["id"]))
+	for r in by_avg:
 		if not nominated.is_empty():
 			if nominated.has(str(r["id"])):
 				rising.append(r)
@@ -377,15 +391,41 @@ static func season_awards(tally: Dictionary, players: Dictionary, year: int,
 		# The vote table stays in raw vote order so an ineligible player never
 		# loses votes or disappears from history. Winner is selected separately.
 		"brownlow": by_votes.slice(0, 10),
+		# The first medallist, for the readers that name one; every medallist
+		# (a shared medal) in brownlow_winners.
 		"brownlow_winner": brownlow_winner,
+		"brownlow_winners": medallists,
 		"coleman": by_goals.slice(0, 10),
 		# No Coaches Award before the coaches voted (2003, EraRules coaches_votes).
 		"coaches_award": by_coaches.slice(0, 10) if EraRules.on("coaches_votes", year) else [],
 		# No Rising Star before it was first presented (1993, EraRules rising_star).
 		"rising_star": rising.slice(0, 3) if EraRules.on("rising_star", year) else [],
 		"best_and_fairest": bf,
-		"all_australian": _all_australian(rows),
+		"all_australian": _captains(_all_australian(rows, AA_MIN_GAMES, false)),
 	}
+
+
+## Every Brownlow medallist of a season's awards: brownlow_winners, or the one
+## brownlow_winner of a season closed before medals were shared. [] for none.
+static func brownlow_medallists(awards: Dictionary) -> Array:
+	if awards.has("brownlow_winners"):
+		return (awards["brownlow_winners"] as Array).duplicate()
+	var one: Dictionary = awards.get("brownlow_winner", {})
+	return [] if one.is_empty() else [one]
+
+
+## The All-Australian captain and vice-captain: the best average game in the
+## team, then the next (director, 2026-12-05: "Best average game in the team").
+## Marks them `captain` and `vice` on `team`; nobody's place changes.
+static func _captains(team: Array) -> Array:
+	var order := team.duplicate()
+	order.sort_custom(func(a, b):
+		if float(a["avg"]) != float(b["avg"]):
+			return float(a["avg"]) > float(b["avg"])
+		return str(a["id"]) < str(b["id"]))
+	for i in range(mini(2, order.size())):
+		(order[i] as Dictionary)["captain" if i == 0 else "vice"] = true
+	return team
 
 
 ## One row per tallied player: his season numbers, position and age.
@@ -410,11 +450,9 @@ static func aa_min_games(rounds: int, season_rounds := Season.REGULAR_ROUNDS) ->
 
 
 ## The All-Australian team if it were picked today, from the tally so far
-## (Season stats > Awards). The same slots and bench as the real team, from
-## players with `min_games` or more. It differs from the final selection in
-## one way: the final team weighs Brownlow votes, but those stay sealed until
-## the count, and a projection ranked by them would let the count leak. So
-## average influence alone ranks the projected team.
+## (Season stats > Awards). The same slots, bench and ranking as the real team
+## (average game; the sealed Brownlow votes never count), from players with
+## `min_games` or more.
 static func projected_all_australian(tally: Dictionary, players: Dictionary, min_games: int) -> Array:
 	return _all_australian(_rows(tally, players), min_games, false)
 
