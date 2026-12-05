@@ -14,7 +14,7 @@ A row starts when everything in its "After:" note is done. Rows in the same step
 1. Put the waiting looks and questions to the director (sections C and H, the 6.34 captures, the hair contact sheets). Start the rows with nothing to wait for: the 3D view's rows 201 and 202 side by side (plan: docs/3D_VIEW_PLAN.md; no new 3D art until 202 is done); V3 and V7. The director's playtests in section B can happen at any time.
 2. The row 34 re-check.
 3. Built: the P-43 press slice of T7.R87 (2026-12-06).
-4. 161 (row 9's feed colours); T2.25; 32, then 128 (both change the save, so one at a time); T8.78 after 128. The director looks at 5 and 16 and playtests 13, 14 and 15.
+4. T2.25; 32, then 128 (both change the save, so one at a time); T8.78 after 128. The director looks at 5 and 16 and playtests 13, 14 and 15.
 5. 133; V6; 159; 163. The director playtests 10 and 35/36.
 6. The rest of T3.R9; 6.49, then the rest of T7.R87 (both edit MatchScene.gd).
 7. The director's final looks and playtests (9, 49/50, 24, 26); V8; 56. Every row outside section Z closes before Z starts.
@@ -90,7 +90,7 @@ Every switch went on for good in #1072 and #1074 (director 2026-11-06: "i dont w
 | 129 | Tasmania on the AFL's real list rules (director 2026-11-09, "do it like this then", "Stars weigh it harder"): rivals' players rated 80+ will not join. Three test careers, 2028: 8-14, 4-18, 4-18 | 1184, 1187 | his playtest of the 2028 start, including the 80 (the agent's number, his to change) and building without the floating compensation year and lists of 48 |
 | 61 | Weather: wet, wind and heat fitted to 2016-25 AFL games (live in 1.0.9). Balance stays his call; the look never touches the sim | #1150 #1089 #1084 | his playtest |
 | 1 | Top three attributes on cards, Needs work benchmark, scout grade word for hidden prospects | #863 | his playtest (row 150 merged: the compact cards show the top three) |
-| 9 | Feed colours: your goals good, goals against bad, behinds and calls neutral | #918 | his playtest, after row 161 (our goals in our club's colour, goals against red, the rest grey) |
+| 9 | Feed colours: your goals good, goals against bad, behinds and calls neutral | #918 | his playtest (row 161 built it: our goals in our club's colour, goals against red, the rest grey, one colour per line) |
 | 10 | Kick range caps receiver choice; Sim the week shares the same pick | #857 #879 | his playtest of an exported-PC full match: collection pauses and far receivers gone (about 12 long collects a match remain from other causes). After: T2.25 |
 | 49, 50 | Match hero, turning point, reasons; club almanac | #853 #855 #890 | his playtest. After: 133 |
 | 35, 36 | Finals cards slice 2 and Grand Final cards | #864 | his playtest of the eight slice-2 cards (A3, A9, A14, A15, A16, B7, B8, B9), including the B8 running debt. After: the row 34 ruling |
