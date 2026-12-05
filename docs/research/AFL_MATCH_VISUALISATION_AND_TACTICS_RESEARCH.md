@@ -8,7 +8,7 @@ Make the match view explain **where the next advantage comes from, who creates i
 
 ARD already has a substantial football simulation, coaching controls, player identities, event logs and a match director. Its principal gap is the connection between those systems: the simulation often changes probabilities while the director independently reconstructs sideways ball movement and off-ball shape. The same generic arrangement can therefore accompany materially different coaching decisions.
 
-Recommended direction: retain the authoritative simulation and add a modest **recorded tactical context and movement-intent layer**. Use it to guide presentation. Do not immediately replace the game with a fully spatial 36-player physics simulation. If geometry is eventually to decide possession and scoring, that is a separate simulation project with substantial balance consequences.
+**Withdrawn (director, 2026-12-05):** the advice below to keep MatchSim as the authority and not build a full spatial simulation is removed. The director wants a spatial sim: "remove that ruling, its outdated, ive said like 1000000000000 times since that i want a spatial sim". The players decide, and the match log records what they did ("the game feeds the match log"). See docs/specs/todo/footballing-brain/overview.md. Its warning still stands: when geometry decides possession and scoring, every match number moves and must be measured against real AFL.
 
 This document contains research and proposed implementation approaches. It changes no roadmap, game code or balance settings. The existing **ARD-M8-003 — Match visualisation authenticity pass**, including its 6 October expansion, already owns much of this work.
 
@@ -246,7 +246,7 @@ Two valid levels must be distinguished:
 1. **Semantic reconstruction:** MatchSim says who acted and what tactical intent applied; the director finds plausible coordinates consistent with the existing event. These coordinates explain, but do not newly decide, the outcome.
 2. **Spatial simulation:** MatchSim evaluates actual lanes, reach and coverage before resolving the action. Geometry then affects football results. This requires new simulation rules and balance validation.
 
-Start with level 1 where the game already knows the relevant information. Do not describe reconstructed coordinates as measured or fully simulated spatial truth. Escalate to level 2 selectively for a genuinely missing mechanic, rather than silently putting outcome logic in the director.
+Level 2 is the director's choice (2026-12-05); level 1 is withdrawn. Never describe reconstructed coordinates as measured or simulated truth.
 
 For old saves/replays, provide a conservative generic fallback. Lack of historical context is preferable to showing a tag, flood or switch that never happened. Snapshot actual assignments at the event/chain boundary, not by reading mutable final state during replay.
 
@@ -313,10 +313,10 @@ For human inspection, use matched screenshots/trail sheets and ask: **can a view
 1. **Audit truth and actor continuity first:** named assignments, handball presentation, set-shot branch continuity, ball collection/flight, restart participants, repeated/distant waits and interchange profile refresh. Coordinate with the existing M8-003 scope.
 2. **Record tactical context in the timeline:** plans, bursts and assignment changes; legal restart participants; selective action intent. Make live/replay/skip use the same state.
 3. **Prototype two unmistakable contrasts:** attacking versus defensive centre support; flood versus ordinary defensive coverage. Include their vulnerabilities. These test the architecture better than implementing fourteen recipes at once.
-4. **Connect corridor/switch/controlled intent to destinations:** use actual simulation decisions; add missing semantic decisions explicitly if required. Keep disposal types and outcomes authoritative.
+4. **Connect corridor/switch/controlled intent to destinations:** use actual simulation decisions.
 5. **Introduce limited hybrid coverage and handovers:** named matchups override slot defaults, then add zone responsibilities and recovery.
 6. **Expand the play library and camera envelopes:** support the user's existing vignettes and success/failure branches, without duplicating their decision resolution.
-7. **Consider selective spatial outcome modelling only after these prototypes:** assess cost, save compatibility and balance before committing.
+7. **Spatial outcome modelling:** chosen by the director (2026-12-05); the footballing-brain spec owns it.
 
 Do not demote the existing extreme-priority fullscreen/readability issue while doing this work. A recognisable football shape still needs a readable display.
 
