@@ -333,7 +333,7 @@ CONTRACTS_PASS = {
         "He leaves our list and becomes a free agent. We get no draft pick if he signs elsewhere.",
         "Our senior list is full at %d. Release a player first.", "\"After our offer: \"",
         "Rivals see our offer and can answer it once. Our second offer is final.",
-        "Our next offer is final. Rivals answer, then he decides.", "Talks broke down. He'll look elsewhere",
+        "Our next offer is final, and can't be lower. Rivals answer, then he decides.", "Talks broke down. He'll look elsewhere",
         "\"We give\"", "\"We get\"", "Nothing yet. Add from our list below.", "Add what we want back. Or put him on the trade table.",
         "Add what we'd give. Or ask their price.", "\"Our list\"", "\"Offers for our players\"",
     ], ["\"Payroll", "list %d\"", "\"You delisted", "signed with you.\"", "\"You can undo", "to allocate for", "bank balance to hoard",

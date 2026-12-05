@@ -675,9 +675,11 @@ func _show_talks() -> void:
 	var less := UiKit.btn("−", UiKit.HEADING)
 	less.name = "SalaryDown"
 	less.custom_minimum_size = Vector2(56, 44)
-	less.disabled = _offer_salary <= Contracts.senior_min()
+	# A free agent's offer can't come down from the one we made (row 227).
+	var floor_salary := maxi(Contracts.senior_min(), GameState.fa_my_offer(_talk_id) if _talk_fa else 0)
+	less.disabled = _offer_salary <= floor_salary
 	less.pressed.connect(func():
-		_offer_salary = maxi(Contracts.senior_min(), _offer_salary - Contracts.salary_step())
+		_offer_salary = maxi(floor_salary, _offer_salary - Contracts.salary_step())
 		_show_talks())
 	srow.add_child(less)
 	var amount := UiKit.lbl(Contracts.money(_offer_salary), 20, UiKit.TEXT, true)
@@ -725,7 +727,7 @@ func _show_talks() -> void:
 	var meet := UiKit.btn("Meet his terms: %s for %d seasons" % [Contracts.money(meet_salary), int(want["years"])], 16)
 	meet.name = "MeetTerms"
 	meet.custom_minimum_size.y = 44
-	meet.disabled = GameState.cap_room() + on_books < meet_salary or blocked
+	meet.disabled = GameState.cap_room() + on_books < meet_salary or blocked or meet_salary < floor_salary
 	meet.pressed.connect(_make_offer.bind(meet_salary, int(want["years"])))
 	box["footer"].add_child(meet)
 	var cancel := UiKit.btn("Cancel", UiKit.NAME)
@@ -774,7 +776,7 @@ func _offers_table(v: VBoxContainer) -> void:
 		v.add_child(said)
 	var stage := GameState.fa_market_stage(_talk_id)
 	var note := "Rivals see our offer and can answer it once. Our second offer is final." if stage == "open" \
-			else ("Our next offer is final. Rivals answer, then he decides." if stage == "final" else "")
+			else ("Our next offer is final, and can't be lower. Rivals answer, then he decides." if stage == "final" else "")
 	if note != "" and not rows.is_empty():
 		v.add_child(_para(note + (" Otherwise he decides when free agency closes." if EraRules.on("free_agency")
 				else " Otherwise he decides when the draft starts."), 12, UiKit.MUTED))
