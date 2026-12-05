@@ -11,7 +11,7 @@ Which build goes to itch next, and when, is in `docs/ITCH_BUILDS.md` (read it on
 A row starts when everything in its "After:" note is done. Rows in the same step run side by side, except rows that edit the same file, which merge one at a time: `tools/lint/copy_voice.py` (its ALLOW counts are exact), `GameState.gd`, `UiKit.gd`, `StoppageVignette.gd`, and the figure shader and sheets.
 
 0. Now, beside everything else: High priority (director 2026-12-04): rows 223-226, his playtest reports. the relationship overhaul in section R, in its own merge order. Row 220, the seed-555 spill. The 3D view (rows 201 and 202; 203 done, #1707; plan docs/3D_VIEW_PLAN.md), then 197 and 198. On hold while the 3D view is worked out (director 2026-11-15, rule 2.76: no new art or features for the current 2D vignettes): 6.40, 6.42, 6.38, 162, 6.58, 6.63, 6.64.
-1. Put the waiting looks and questions to the director (sections C and H, the 6.34 captures, the hair contact sheets). Start the rows with nothing to wait for: the 3D view's rows 201 and 202 side by side (plan: docs/3D_VIEW_PLAN.md; no new 3D art until 202 is done); V3 and V7. The director's playtests in section B can happen at any time.
+1. Put the waiting looks and questions to the director (sections C and H, the 6.34 captures, the hair contact sheets). Start the rows with nothing to wait for: the 3D view's rows 201 and 202 side by side (plan: docs/3D_VIEW_PLAN.md; no new 3D art until 202 is done); V3. The director's playtests in section B can happen at any time.
 2. The row 34 re-check.
 3. The P-43 press slice of T7.R87.
 4. 161 (row 9's feed colours); T2.25; 32, then 128 (both change the save, so one at a time); T8.78 after 128. The director looks at 5 and 16 and playtests 13, 14 and 15.
