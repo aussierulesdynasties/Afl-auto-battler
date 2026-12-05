@@ -296,6 +296,10 @@ func step() -> void:
 	Brains.prepare(self)
 	for p in players:
 		Brains.think(self, p)
+	# His decision may call for one of the pack's starts or turns (BrainsMoves): it begins here and
+	# _clip_step runs it.
+	for p in players:
+		BrainsMoves.begin(self, p)
 	_move()
 	if time >= LONGEST:
 		_finish("fault", -1, "no score or turnover in %d s" % int(LONGEST))
@@ -588,15 +592,29 @@ func _clip_step(p: Dictionary) -> void:
 	var m: Dictionary = p["clip"]
 	var name := str(m["name"])
 	var mv: Dictionary = moves[name]
-	var c1 := clampf(time - float(m["t0"]), 0.0, float(mv["len"]))
+	# A turn plays sped up or slowed to his pace (BrainsMoves, "Same steps, quicker"); the ruck
+	# contest's clips have no rate and play as filmed.
+	var c1 := clampf((time - float(m["t0"])) * float(m.get("rate", 1.0)), 0.0, float(mv["len"]))
 	var h: Vector2 = m["h"]
 	var moved := clip_off(name, h, c1) - clip_off(name, h, float(m["c"]))
 	m["c"] = c1
 	p["pos"] = clamp_in((p["pos"] as Vector2) + moved, -3.0)
 	p["vel"] = moved / STEP
-	p["face"] = h
+	# He faces where the clip's body faces: its start heading turned by the clip's own yaw, as the
+	# oval draws him (Oval3DAnim: atan2(h.x, h.y) + yaw), so a 90 turn leaves him facing his new run.
+	var yaw := atan2(h.x, h.y) + clip_yaw(name, c1)
+	p["face"] = Vector2(sin(yaw), cos(yaw))
 	if c1 >= float(mv["len"]):
 		p.erase("clip")
+
+
+## Clip `name`'s yaw (rad, to his left) at clip second c, from where it began (between frames).
+func clip_yaw(name: String, c: float) -> float:
+	var mv: Dictionary = moves[name]
+	var pts: PackedVector3Array = mv["pts"]
+	var f := clampf(c, 0.0, float(mv["len"])) * float(mv["fps"])
+	var k := mini(int(f), pts.size() - 2)
+	return lerpf(pts[k].z, pts[k + 1].z, f - k)
 
 
 ## Where clip `name` has taken a man facing `h` by clip second c, from where it began (its path's

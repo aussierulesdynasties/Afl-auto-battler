@@ -47,6 +47,10 @@ func setup_brains(sides: Array, rng_seed: int) -> void:
 	for name in [BrainsEngine.RUCK_WIN, BrainsEngine.RUCK_LOSS]:
 		if MatchMotion.moves().has(name):
 			engine.moves[name] = MatchMotion.moves()[name]
+	# The pack's starts and turns, which a man's own decision picks (BrainsMoves).
+	for name in MatchMotion.moves():
+		if str(name).begins_with("start_") or str(name).begins_with("turn_"):
+			engine.moves[name] = MatchMotion.moves()[name]
 	engine.setup(sides, rng_seed)
 	frames = [_snap()]
 	var most := int(BrainsEngine.LONGEST / BrainsEngine.STEP) + 10
@@ -105,7 +109,7 @@ func _snap() -> Dictionary:
 		vel.append(p["vel"])
 		if p.has("clip"):
 			var m: Dictionary = p["clip"]
-			clips[int(p["id"])] = {"name": m["name"], "t0": m["t0"], "h": m["h"]}
+			clips[int(p["id"])] = {"name": m["name"], "t0": m["t0"], "h": m["h"], "rate": float(m.get("rate", 1.0))}
 	return {"t": engine.time, "pos": pos, "vel": vel, "ball": engine.ball.duplicate(), "clips": clips}
 
 
@@ -195,10 +199,11 @@ func _show(at: float) -> void:
 			# The same dictionary on as the clip changes (ruck_win into ruck_loss): the oval carries
 			# the move on into the other clip instead of starting it afresh.
 			if float(mv.get("t0", -1.0)) != float(cl["t0"]):
-				mv = {"h": cl["h"], "rate": 1.0, "t0": cl["t0"]}
+				mv = {"h": cl["h"], "rate": float(cl.get("rate", 1.0)), "t0": cl["t0"]}
 				t["move"] = mv
 			mv["name"] = str(cl["name"])
-			mv["c"] = minf(at - float(cl["t0"]), float((engine.moves[str(cl["name"])] as Dictionary)["len"]))
+			mv["c"] = minf((at - float(cl["t0"])) * float(cl.get("rate", 1.0)),
+					float((engine.moves[str(cl["name"])] as Dictionary)["len"]))
 		else:
 			t.erase("move")
 	var ba: Dictionary = a["ball"]
