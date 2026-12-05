@@ -830,7 +830,79 @@ func _test_press_record() -> void:
 	_check(_state.press_verdict("back") == "early" and _state.press_record_line() == str(MC.RECORD_CLAUSE["early"]),
 			"Before four games the Stats Geek says it is too early")
 	_state.media_conference = {"key": "heavy_loss", "journalist": "muckraker", "options": [{"label": "x", "kind": "back"}]}
-	_check(_state.press_verdict("back") == "" and _state.press_record_line() == "", "Only the Stats Geek reads the record")
+	_check(_state.press_verdict("back", 0) == "early" and _state.press_record_line() == "",
+			"Under four games nobody else's question shows the record")
+	_state.media_conference = {}
+
+
+## (d2) P-43 (director 2026-12-06): the Stats Geek checks every journalist's
+## question, the sizes come from data/press_record_check.json, and backing our
+## kids is read against the players 21 or under who debuted this season.
+func _test_press_record_kids() -> void:
+	var MC = load("res://scripts/sim/MediaConference.gd")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MC.RECORD_PATH))
+	_check(MC.record_odds() == int(data["odds"]) and MC.record_min_games() == int(data["min_games"])
+			and MC.record_odds() == 10 and MC.record_min_games() == 4,
+			"The record check's sizes come from its data file and are today's (10%, four games)")
+	_check(MC.is_kids_claim("young_side", "back") and not MC.is_kids_claim("young_side", "method")
+			and not MC.is_kids_claim("young_side", "criticise") and not MC.is_kids_claim("heavy_loss", "back")
+			and MC.is_kids_claim("debut", "back_named", true) and not MC.is_kids_claim("debut", "back_named", false),
+			"Backing the young side, or a debutant 21 or under by name, claims we back our kids")
+	_check(MC.record_verdict("back", {"w": 6, "l": 3, "young_debuts": 0}, true) == "contradicted"
+			and MC.record_verdict("back", {"w": 2, "l": 7, "young_debuts": 1}, true) == "supported"
+			and MC.record_verdict("back", {"w": 2, "l": 1, "young_debuts": 0}, true) == "early",
+			"The kids claim follows the young debuts, not the wins, and waits four games like the rest")
+	_check(MC.kids_line(0) == MC.KIDS_NONE and MC.kids_line(1) == MC.KIDS_ONE
+			and MC.kids_line(3) == "Three players 21 or under have debuted for you this year.",
+			"The young debuts are quoted as a number")
+	_press_reset()
+	var row: Dictionary = _state.season.ladder["FRE"]
+	row["w"] = 6
+	row["l"] = 3
+	row["d"] = 0
+	for p in _state.my_list:
+		p.erase("firsts")
+	# Margaret asks about the young side; "back" is the kids claim.
+	_state.media_conference = {"key": "young_side", "journalist": "philosopher",
+			"options": [{"label": "a", "kind": "criticise"}, {"label": "b", "kind": "method"}, {"label": "c", "kind": "back"}]}
+	var base: int = MC.chance("back", _state.press_facts(-1))
+	var line: String = _state.press_record_line()
+	_check(_state.young_debuts_this_year() == 0 and _state.press_verdict("back", 2) == "contradicted"
+			and _state.press_chance(2) == clampi(base - 10, MC.ODDS_MIN, MC.ODDS_MAX)
+			and line.contains("Our record: 6-3") and line.contains("Dev Mehta, Ladder Watch: \"%s\"" % MC.KIDS_NONE),
+			"No young debut: backing the kids is contradicted, 10%% less likely, and Dev quotes it (%s)" % line)
+	var fx: Dictionary = MC.effects("back", _state.press_context(2))
+	_check(int(fx["a"]["board"]) == -2 and int(fx["b"]["board"]) == -2,
+			"A contradicted kids claim costs the board a point more either way")
+	var kid: Dictionary = {}
+	for p in _state.my_list:
+		if MC.is_young(float(p.get("age", 30.0))):
+			kid = p
+			break
+	_check(not kid.is_empty(), "Fremantle has a player 21 or under")
+	load("res://scripts/sim/Firsts.gd").note(kid, "debut", int(_state.season_year), "Round 3")
+	line = _state.press_record_line()
+	_check(_state.young_debuts_this_year() == 1 and _state.press_verdict("back", 2) == "supported"
+			and _state.press_chance(2) == clampi(base + 10, MC.ODDS_MIN, MC.ODDS_MAX) and line.contains(MC.KIDS_ONE),
+			"One young debut this year: the kids claim is backed and 10%% more likely (%s)" % line)
+	# A debut last year is not this year's.
+	kid["firsts"]["debut"]["year"] = int(_state.season_year) - 1
+	_check(_state.young_debuts_this_year() == 0, "A debut in an earlier season does not count")
+	# Gary's question is checked too: backing the players at 2-7.
+	row["w"] = 2
+	row["l"] = 7
+	_state.media_conference = {"key": "heavy_loss", "journalist": "muckraker", "options": [{"label": "x", "kind": "back"}]}
+	line = _state.press_record_line()
+	_check(_state.press_verdict("back", 0) == "contradicted" and line.begins_with("Our record: 2-7")
+			and not line.contains("Dev Mehta"),
+			"Gary's question is checked against the record too, with no kids quote (%s)" % line)
+	# A neutral record on someone else's question shows nothing.
+	row["w"] = 4
+	row["l"] = 4
+	_state.season.ladder["FRE"]["pct"] = 100.0
+	_state.media_conference = {"key": "heavy_loss", "journalist": "muckraker", "options": [{"label": "x", "kind": "back"}]}
+	_check(_state.press_verdict("back", 0) == "neutral" and _state.press_record_line() == "",
+			"When the record settles nothing, nobody else's question shows it")
 	_state.media_conference = {}
 
 
@@ -1740,6 +1812,7 @@ func _run() -> void:
 	_t("_test_press_named")
 	_t("_test_press_opinion")
 	_t("_test_press_record")
+	_t("_test_press_record_kids")
 	_t("_test_press_board_reason")
 	_t("_test_press_standout_only")
 	_t("_test_press_old_save")

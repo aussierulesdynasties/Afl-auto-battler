@@ -156,7 +156,8 @@
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You let him put in the extra work"
+						"why": "You let him put in the extra work",
+						"temper": "backed"
 					}
 				],
 				"result": "{name} stays back with the forwards coach again."

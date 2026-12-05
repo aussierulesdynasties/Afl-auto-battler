@@ -214,7 +214,9 @@ func _phone_room() -> MediaConferenceVignette:
 	stage.resized.connect(func():
 		if stage.size.y > 8.0:
 			scene.scene_bottom = stage.size.y)
-	_column = UiKit.vbox(UiKit.Space.OPEN)
+	# Answers closer together than the PC's (director's pick 2026-12-06, "A: closer
+	# together"): the record check's lines on every question still fit, no scroll.
+	_column = UiKit.vbox(UiKit.Space.ROOM)
 	_column.name = "MediaAnswers"
 	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sheet = UiKit.scroll(_column)
@@ -425,7 +427,8 @@ func _question(wide: bool) -> Array:
 			shown.append(group)
 		var b := UiKit.btn(str((opts[i] as Dictionary).get("label", "")), UiKit.H2 if wide else UiKit.BODY)
 		b.name = "MediaAnswer_%d" % i
-		b.custom_minimum_size = Vector2(0, (48 if short else 56) if wide else 48)
+		# 44 on a phone (the same pick): still a thumb's height.
+		b.custom_minimum_size = Vector2(0, (48 if short else 56) if wide else 44)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		NameInk.dress_button(b, _league_names())
