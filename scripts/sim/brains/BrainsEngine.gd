@@ -99,9 +99,10 @@ const BASE := {
 ## The centre ball-up set-up (attacking frame), as MatchDirector.CENTRE has it: four a side in the
 ## square, the wings outside it, six in each arc. The ruckman stands as the laws place him: on his
 ## own side of the centre, outside the 3 m circle and inside the 10 m one; he runs in as the
-## umpire throws it up.
+## umpire throws it up. He stands RUCK_OUT from the centre (director 2026-12-05, "Yes, build that":
+## 3.1 m out on opposite sides, for the ruck_win run-in).
 const CENTRE := {
-	"R": Vector2(-4.0, 0), "C": Vector2(-5, -5), "RR": Vector2(-5, 5), "RV": Vector2(-9, 0),
+	"R": Vector2(-3.1, 0), "C": Vector2(-5, -5), "RR": Vector2(-5, 5), "RV": Vector2(-9, 0),
 	"WL": Vector2(-1, -36), "WR": Vector2(-1, 36),
 	"FB": Vector2(-72, 0), "BPL": Vector2(-68, -15), "BPR": Vector2(-68, 15),
 	"CHB": Vector2(-47, 0), "HBL": Vector2(-51, -22), "HBR": Vector2(-51, 22),
@@ -120,6 +121,11 @@ const SLOT_ORDER := ["R", "C", "RR", "RV", "WL", "WR", "FB", "BPL", "BPR", "CHB"
 		"FF", "FPL", "FPR", "CHF", "HFL", "HFR"]
 
 var rng := RandomNumberGenerator.new()
+## The ruck contest's clips, as MatchMotion.moves() reads them (name -> {fps, len, pts (ahead, right,
+## yaw), tap}): both ruckmen run in on ruck_win at a centre bounce and the one beaten at the tap
+## carries on into ruck_loss (director 2026-12-05). Their men run the clip's own ground path, so the
+## picture and the engine are the same data. Empty (the private clips missing): they run in as before.
+var moves := {}
 var time := 0.0
 ## Every player on the ground; a player's id indexes this array.
 var players: Array = []
@@ -327,6 +333,10 @@ func _move() -> void:
 	for p in players:
 		if not up(p):
 			p["vel"] = Vector2.ZERO
+			p.erase("clip")
+			continue
+		if p.has("clip"):
+			_clip_step(p)
 			continue
 		var pos: Vector2 = p["pos"]
 		var to: Vector2 = clamp_in(p["want"], -3.0)
@@ -482,6 +492,8 @@ func _throw_up() -> void:
 	_launch("bounce", -1, at + Vector2(0.0, UP_BACK), at + drift, dur, GRAVITY * dur * dur / 8.0, THROW_H, 0.0)
 	ball["mode"] = "up"
 	ball["centre"] = bool(stop["centre"])
+	if bool(stop["centre"]):
+		_ruck_run_in()
 	_event("bounce" if bool(stop["centre"]) else "ballup", -1, at)
 	stop = {}
 
@@ -511,8 +523,91 @@ func _hitout() -> void:
 		return
 	var r: Dictionary = players[win]
 	var aim := Brains.tap_aim(self, r, at)
+	# Beaten at the tap: a ruckman still on ruck_win carries on into ruck_loss (the swat; the two
+	# clips are the same frames up to the tap).
+	for p in players:
+		if int(p["id"]) != win and p.has("clip") and str(p["clip"]["name"]) == RUCK_WIN \
+				and moves.has(RUCK_LOSS):
+			p["clip"]["name"] = RUCK_LOSS
 	_event("hitout", win, at)
 	_launch("tap", win, at, aim, 0.45, 0.4, TAP_H, 1.0)
+
+
+## The ruck contest's clips (moves).
+const RUCK_WIN := "ruck_win"
+const RUCK_LOSS := "ruck_loss"
+## Metres from the throw-up's spot within which a ruckman runs in on ruck_win.
+const RUCK_RUN_IN := 10.0
+
+
+## At a centre bounce, each ruckman sets off on ruck_win at the spot the ball will come down to
+## TAP_H, timed so the clip's tap (the tapping palm at its highest) comes on the step the engine
+## takes the hit-out: the ball's flight is stepped ahead exactly as _ball_step will step it.
+func _ruck_run_in() -> void:
+	if not moves.has(RUCK_WIN):
+		return
+	var tap := float((moves[RUCK_WIN] as Dictionary).get("tap", -1.0))
+	if tap < 0.0:
+		return
+	var dur := float(ball["dur"])
+	var u0 := 0.0
+	var k := 0
+	var hi := -1.0
+	while k < 100:
+		k += 1
+		var u := minf(k * STEP, dur) / dur
+		var h := lerpf(float(ball["h0"]), float(ball["h1"]), u) + 4.0 * float(ball["apex"]) * u * (1.0 - u)
+		if u > 0.5 and h <= TAP_H:
+			var lo := maxf(u0, 0.5)
+			hi = u
+			for n in range(20):
+				var mid := (lo + hi) * 0.5
+				var hm := lerpf(float(ball["h0"]), float(ball["h1"]), mid) + 4.0 * float(ball["apex"]) * mid * (1.0 - mid)
+				if hm > TAP_H:
+					lo = mid
+				else:
+					hi = mid
+			break
+		u0 = u
+	if hi < 0.0:
+		return
+	var spot: Vector2 = (ball["from"] as Vector2).lerp(ball["to"], hi)
+	var t0 := time + k * STEP - tap
+	for p in players:
+		var to := spot - (p["pos"] as Vector2)
+		if str(p["slot"]) != "R" or not up(p) or to.length() > RUCK_RUN_IN:
+			continue
+		var h := to.normalized() if to.length() > 0.01 else to_world(int(p["side"]), Vector2.RIGHT)
+		p["clip"] = {"name": RUCK_WIN, "t0": t0, "c": 0.0, "h": h}
+
+
+## A man on a clip (the ruck contest): he waits on his mark until it starts, then runs its own ground
+## path from where he is (what the bodies-apart pass moved him by stays with him); at its end he is
+## off it and his brain has him again.
+func _clip_step(p: Dictionary) -> void:
+	var m: Dictionary = p["clip"]
+	var name := str(m["name"])
+	var mv: Dictionary = moves[name]
+	var c1 := clampf(time - float(m["t0"]), 0.0, float(mv["len"]))
+	var h: Vector2 = m["h"]
+	var moved := clip_off(name, h, c1) - clip_off(name, h, float(m["c"]))
+	m["c"] = c1
+	p["pos"] = clamp_in((p["pos"] as Vector2) + moved, -3.0)
+	p["vel"] = moved / STEP
+	p["face"] = h
+	if c1 >= float(mv["len"]):
+		p.erase("clip")
+
+
+## Where clip `name` has taken a man facing `h` by clip second c, from where it began (its path's
+## ahead and right, between frames; MatchMotion.move_off).
+func clip_off(name: String, h: Vector2, c: float) -> Vector2:
+	var mv: Dictionary = moves[name]
+	var pts: PackedVector3Array = mv["pts"]
+	var f := clampf(c, 0.0, float(mv["len"])) * float(mv["fps"])
+	var k := mini(int(f), pts.size() - 2)
+	var q := pts[k].lerp(pts[k + 1], f - k)
+	return h * q.x + Vector2(-h.y, h.x) * q.y
 
 
 func _arrive() -> void:

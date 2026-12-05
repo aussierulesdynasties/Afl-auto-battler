@@ -44,6 +44,8 @@ const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
+## The tackle keyed by hand from real tackle 4 (Oval3DAnim.OWN_TAKE; MakeHuman CC0 skeleton, no mesh).
+const TACKLE_GLB := "res://assets/oval3d/tackle_clips.glb"
 ## m/s the old body's jog loop was taken to cover at rate 1; the rate now scales from the pace
 ## measured off each body's own loop (Oval3DAnim.loop_speed), this only when it cannot be read.
 const LOOP_SPEED := 5.83
@@ -2916,14 +2918,19 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	# The moves play once each, never looping.
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
+	_read_loops(TACKLE_GLB, [Oval3DAnim.OWN_TAKE + "_tackler", Oval3DAnim.OWN_TAKE + "_tacklee"], key, out,
+			false, true)
 	_loops[key] = out
 	return out
 
 
 ## Copies each clip in names from file's animations (a scene's AnimationPlayer, or an AnimationLibrary)
 ## into out, looping (unless `loop` is false), its tracks pointed at the skeleton at key by bone name. A
-## missing file or clip is skipped.
-static func _read_loops(file: String, names: Array, key: String, out: Dictionary, loop := true) -> void:
+## missing file or clip is skipped. `turns_only` keeps the turns and where his hips are, as the
+## crew's clips do (Oval3DCrew.clips): the bone lengths are the body it was keyed on, and each man
+## keeps his own.
+static func _read_loops(file: String, names: Array, key: String, out: Dictionary, loop := true,
+		turns_only := false) -> void:
 	if not ResourceLoader.exists(file):
 		return
 	var res = load(file)
@@ -2935,6 +2942,11 @@ static func _read_loops(file: String, names: Array, key: String, out: Dictionary
 			if not (src.has_animation(name) if src != null else lib.has_animation(name)):
 				continue
 			var a: Animation = (src.get_animation(name) if src != null else lib.get_animation(name)).duplicate(true)
+			if turns_only:
+				for t in range(a.get_track_count() - 1, -1, -1):
+					var bn := a.track_get_path(t).get_concatenated_subnames()
+					if a.track_get_type(t) == Animation.TYPE_SCALE_3D 							or (a.track_get_type(t) == Animation.TYPE_POSITION_3D and bn != "pelvis"):
+						a.remove_track(t)
 			for t in range(a.get_track_count()):
 				var path := a.track_get_path(t)
 				var bone := path.get_concatenated_subnames()
@@ -3480,6 +3492,10 @@ func _move_umpires(frame_dt: float) -> void:
 			# A goal umpire's flags after his signal: his own, in real time.
 			Oval3DGoalUmpire.step(self, u, frame_dt)
 			continue
+		if u.has("clip") and u.has("back") and str((u["clip"] as Dictionary).get("kind", "")) == "throwup" 				and _ump_back_in(u["back"]) <= UMP_BLEND_OUT / maxf(_ump_tempo, 0.01):
+			# His follow-through gives way to the back-off: out of the throw by the time he
+			# starts back (UMP_BACK_WAIT), not pinned to his mark for the rest of the clip.
+			_end_umpire_clip(u)
 		if u.has("clip"):
 			# A score's signal, a throw-in and a throw-up keep real time: they are the umpire's
 			# own, not the play's, and the pauses run at double speed (rule 2.93); the throws are
@@ -3515,7 +3531,7 @@ func _move_umpires(frame_dt: float) -> void:
 			else:
 				backing = true
 				job = false
-				want = at if director.time - float(b["t0"]) < UMP_BACK_WAIT else b["to"]
+				want = at if _ump_back_in(b) > 0.0 else b["to"]
 				face = b["face"]
 		if job:
 			var m := _stoppage_mark(st)
@@ -3783,6 +3799,12 @@ func _bounce_in(st: Dictionary) -> float:
 ## The clip is over: back to his stand, blended over UMP_BLEND_OUT, his body left where the clip
 ## took it (the bounce runs him in two metres): as the pose blends from the clip's to his stand,
 ## he is carried forward by as much, so his hips never slide back (_umpire_blend_out).
+## Real seconds (the throw-up clip's own clock, _ump_tempo) until the umpire starts backing off
+## after his throw-up (UMP_BACK_WAIT from the let-go); 0 or less once he has started.
+func _ump_back_in(b: Dictionary) -> float:
+	return UMP_BACK_WAIT - (director.time - float(b["t0"])) / maxf(_ump_tempo, 0.01)
+
+
 func _end_umpire_clip(u: Dictionary) -> void:
 	var ap: AnimationPlayer = u["anim"]
 	var skel: Skeleton3D = u["skel"]

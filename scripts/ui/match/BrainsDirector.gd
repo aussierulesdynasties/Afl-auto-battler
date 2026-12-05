@@ -43,6 +43,10 @@ var _next_contact := 0
 ## `rng_seed`, records it, and builds the 36 tokens the oval draws.
 func setup_brains(sides: Array, rng_seed: int) -> void:
 	engine = BrainsEngine.new()
+	# The ruck contest's clips (private; none and the rucks run in as before).
+	for name in [BrainsEngine.RUCK_WIN, BrainsEngine.RUCK_LOSS]:
+		if MatchMotion.moves().has(name):
+			engine.moves[name] = MatchMotion.moves()[name]
 	engine.setup(sides, rng_seed)
 	frames = [_snap()]
 	var most := int(BrainsEngine.LONGEST / BrainsEngine.STEP) + 10
@@ -94,10 +98,15 @@ func setup_brains(sides: Array, rng_seed: int) -> void:
 func _snap() -> Dictionary:
 	var pos := PackedVector2Array()
 	var vel := PackedVector2Array()
+	# The men on a clip (the ruck contest): id -> {name, t0, h}.
+	var clips := {}
 	for p in engine.players:
 		pos.append(p["pos"])
 		vel.append(p["vel"])
-	return {"t": engine.time, "pos": pos, "vel": vel, "ball": engine.ball.duplicate()}
+		if p.has("clip"):
+			var m: Dictionary = p["clip"]
+			clips[int(p["id"])] = {"name": m["name"], "t0": m["t0"], "h": m["h"]}
+	return {"t": engine.time, "pos": pos, "vel": vel, "ball": engine.ball.duplicate(), "clips": clips}
 
 
 ## `dt` picture seconds on: the engine's clock moves with it (after PRE), the tokens and ball are
@@ -178,6 +187,20 @@ func _show(at: float) -> void:
 		t["pos"] = (a["pos"][k] as Vector2).lerp(b["pos"][k], u)
 		# The oval reads a token's speed in director units (picture speed / TEMPO).
 		t["vel"] = (a["vel"][k] as Vector2).lerp(b["vel"][k], u) / TEMPO
+		# On a clip the engine is running him along (the ruck contest), the oval plays that clip
+		# at the engine's own clip second (MatchMotion's move); from the step the clip has started.
+		var cl: Dictionary = (b["clips"] as Dictionary).get(k, {})
+		if not cl.is_empty() and at > float(cl["t0"]):
+			var mv: Dictionary = t.get("move", {})
+			# The same dictionary on as the clip changes (ruck_win into ruck_loss): the oval carries
+			# the move on into the other clip instead of starting it afresh.
+			if float(mv.get("t0", -1.0)) != float(cl["t0"]):
+				mv = {"h": cl["h"], "rate": 1.0, "t0": cl["t0"]}
+				t["move"] = mv
+			mv["name"] = str(cl["name"])
+			mv["c"] = minf(at - float(cl["t0"]), float((engine.moves[str(cl["name"])] as Dictionary)["len"]))
+		else:
+			t.erase("move")
 	var ba: Dictionary = a["ball"]
 	var bb: Dictionary = b["ball"]
 	var m := str(ba["mode"])
@@ -250,13 +273,14 @@ func tackle_ahead() -> Dictionary:
 	return {}
 
 
-## The centre throw-up while the umpire has the ball: {kind, at, in (director seconds), sure}.
+## The centre throw-up, from while the umpire has the ball until the ruck tap: {kind, at, in (director seconds), sure}.
 func stoppage_now() -> Dictionary:
 	var b: Dictionary = frames[mini(int(et / BrainsEngine.STEP), frames.size() - 1)]["ball"]
 	if et > 0.0 and str(b["mode"]) != "dead" and str(b["mode"]) != "up":
 		return {}
 	var up_at := _bounce_t()
-	if up_at < 0.0 or et > up_at + BrainsEngine.STEP:
+	# Held until the ruck tap, as MatchDirector keeps its throw-up phase while the ball is up.
+	if up_at < 0.0 or (et > up_at + BrainsEngine.STEP and str(b["mode"]) != "up"):
 		return {}
 	return {"kind": "throwup", "at": Vector2.ZERO, "ump": Vector2(0.0, BrainsEngine.UP_BACK), "in": maxf(0.0, up_at - et + maxf(0.0, PRE - _clock)) * TEMPO,
 			"sure": true}
