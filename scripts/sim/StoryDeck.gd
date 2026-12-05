@@ -568,9 +568,15 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 		if int(e.get("s", 1)) < 1 or int(e.get("s", 1)) > Bonds.STRENGTH_MAX:
 			errs.append("%s: a bond's strength is 1..%d" % [where, Bonds.STRENGTH_MAX])
 	if e.has("temper"):
-		# Morale only: his opinion of you is sized by his temperament in Opinion itself.
-		if not (str(e["temper"]) in Temperament.LEVERS) or op != "morale" or str(e.get("who", "subject")) != "subject":
-			errs.append("%s: temper sizes his own morale move by one of %s" % [where, ", ".join(Temperament.LEVERS)])
+		# His own morale, or his opinion of you (director 2026-12-06, row 214: the
+		# flat opinion moves are sized by temperament). A group's opinion move is
+		# sized man by man. Not the second player's: the gate would show a number
+		# he never feels.
+		var temper_who := str(e.get("who", "subject"))
+		var temper_ok: bool = (op == "morale" and temper_who == "subject") or (op == "trust"
+				and temper_who in ["subject", "leaders", "indigenous"])
+		if not (str(e["temper"]) in Temperament.LEVERS) or not temper_ok:
+			errs.append("%s: temper sizes his own morale or opinion move by one of %s" % [where, ", ".join(Temperament.LEVERS)])
 	# A permanent mark (director, 2026-11-26): only a trust move can leave one.
 	if e.has("scar") and (not (e["scar"] is bool) or op != "trust"):
 		errs.append("%s: a scar (true or false) marks only a trust move" % where)

@@ -84,7 +84,8 @@
 					{
 						"op": "trust",
 						"d": 3,
-						"why": "You looked after his body"
+						"why": "You looked after his body",
+						"temper": "backed"
 					}
 				],
 				"result": "{name} gets the week off."
@@ -144,7 +145,8 @@
 					{
 						"op": "trust",
 						"d": 3,
-						"why": "You took his word on his body"
+						"why": "You took his word on his body",
+						"temper": "backed"
 					}
 				],
 				"result": "{name} plays."
@@ -317,7 +319,8 @@
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You backed him through a finals fitness test"
+						"why": "You backed him through a finals fitness test",
+						"temper": "backed"
 					}
 				],
 				"result": "{first} gets through the test and he's in."
@@ -339,7 +342,8 @@
 						"op": "trust",
 						"d": -8,
 						"why": "You ruled him out of a final against his word",
-						"scar": true
+						"scar": true,
+						"temper": "dropped"
 					}
 				],
 				"result": "{first} is out. He's filthy, but he'll be right if there's a next week."
@@ -385,7 +389,9 @@
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You gave him his chance to play in the Grand Final"
+						"why": "You gave him his chance to play in the Grand Final",
+						"temper": "backed",
+						"scar": true
 					}
 				],
 				"result": "{name} is cleared to play."
@@ -408,7 +414,8 @@
 						"op": "trust",
 						"d": -8,
 						"why": "You didn't risk him in the Grand Final",
-						"scar": true
+						"scar": true,
+						"temper": "dropped"
 					}
 				],
 				"result": "The side stays as it is. {first} will be in a suit on the bench."

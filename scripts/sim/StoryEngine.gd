@@ -908,7 +908,23 @@ static func effect_d(e: Dictionary, facts: Dictionary) -> int:
 		var mult := float((facts.get("temper", {}) as Dictionary).get(lever, 1.0))
 		if mult != 1.0 and d != 0:
 			d = int(signf(d)) * maxi(1, roundi(absf(d) * mult))
+			# An opinion move never passes the step a card may make (Opinion.card_move).
+			if str(e.get("op", "")) == "trust":
+				d = clampi(d, -Opinion.STEP_MAX, Opinion.STEP_MAX)
 	return d
+
+
+## A group opinion move (the leaders, the Indigenous players) sized for one
+## man by his own temperament, when the card marks a lever.
+static func group_d(e: Dictionary, q: Dictionary) -> int:
+	var d := int(e.get("d", 0))
+	var lever := str(e.get("temper", ""))
+	if lever == "" or d == 0:
+		return d
+	var mult := Temperament.scale(q, lever)
+	if mult == 1.0:
+		return d
+	return clampi(int(signf(d)) * maxi(1, roundi(absf(d) * mult)), -Opinion.STEP_MAX, Opinion.STEP_MAX)
 
 
 ## Fills a card line's {tokens} from the facts, adding {name_s} (his possessive) when the line needs it.
