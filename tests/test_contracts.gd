@@ -29,6 +29,7 @@ func run() -> void:
 	_t("_test_market_test")
 	_t("_test_left_alone_settles_like_a_rival")
 	_t("_test_left_alone_answers_trade_offers")
+	_t("_test_left_alone_asks_veterans")
 	_t("_test_negotiation_rules")
 	_t("_test_negotiation")
 	_t("_test_refuse_to_resign")
@@ -161,6 +162,8 @@ func _test_left_alone_settles_like_a_rival() -> void:
 	him.erase("retire_talk")
 	him["retire_talk"] = {"year": GameState.season_year + 1, "stays": false, "story": true}
 	_check(GameState.coach_left_list_alone(), "A legacy story's retirement is not your move")
+	him["retire_talk"] = {"year": GameState.season_year + 1, "stays": true, "autopilot": true}
+	_check(GameState.coach_left_list_alone(), "Your club asking a veteran for you on autopilot is not your move")
 	GameState.offseason_log.append({"kind": "signed", "club": GameState.my_club, "id": "new_club_signing", "story": true})
 	_check(GameState.coach_left_list_alone(), "A move made for your club that you never answered is not your move")
 	GameState.offseason_log.pop_back()
@@ -205,6 +208,52 @@ func _test_left_alone_settles_like_a_rival() -> void:
 	_check(alone_signed > 0, "Left alone with a spot open and cap room, your club signs free agents as a rival does (%d)" % alone_signed)
 	_check(worked_signed == 0, "Worked, it signs no free agent you did not ask for (%d)" % worked_signed)
 
+
+
+## Row 163 (director 2026-12-06, "Yes, like a rival"): a list left alone asks a
+## retiring veteran still in its side to go around again, by the rule a rival
+## asks by (_decide_retirements): fit, happy and playing, he stays. Worked, the
+## club leaves the ask to you.
+func _test_left_alone_asks_veterans() -> void:
+	var asked := func(worked: bool) -> Dictionary:
+		GameState.reset()
+		GameState.replay_seed = 2027
+		GameState.start_season("GEE", GameDB.club_list("GEE"))
+		_to_offseason()
+		GameState.open_offseason()
+		var year := GameState.season_year + 1
+		var side: Array = Ratings.select_22(GameState.my_list)["ground"]
+		var vet := {}
+		for q in side:
+			if int(q.get("injury_weeks", 0)) == 0 and not q.has("talked_round") and not q.has("retiring") \
+					and Retirement.recent_injuries(q, GameState.season_year, GameState.career_facts) < Retirement.INJURY_LIMIT:
+				vet = GameState.list_player(str(q["id"]))
+				break
+		_check(not vet.is_empty(), "(setup) a fit regular in the side")
+		vet["retiring"] = year
+		vet["morale"] = 80
+		GameState.season_tally[str(vet["id"])] = {"club": GameState.my_club, "games": 20, "goals_ha": 0}
+		_check(Retirement.can_ask(vet, GameState.my_list, year), "(setup) he can be asked")
+		_check(bool(Retirement.answer(vet, GameState.season_year, GameState.season_games(str(vet["id"])),
+				GameState.career_facts)["stays"]), "(setup) asked as a rival asks, he would stay")
+		_check(GameState.retiring_now(vet), "(setup) he is retiring")
+		if worked:
+			_worked_list()
+		else:
+			_check(GameState.coach_left_list_alone(), "(setup) the list is left alone")
+		GameState._close_free_agency()
+		return vet
+	var vet: Dictionary = asked.call(false)
+	var year := GameState.season_year + 1
+	_check(int(vet.get("play_on", 0)) == year and not GameState.retiring_now(vet),
+			"Left alone, your club talks its retiring regular round, as a rival would")
+	_check(bool((vet.get("retire_talk", {}) as Dictionary).get("autopilot", false)),
+			"The ask is marked as the club's, not yours")
+	_check(GameState.my_list.has(vet), "He is still on your list")
+	vet = asked.call(true)
+	year = GameState.season_year + 1
+	_check(GameState.retiring_now(vet) and not vet.has("retire_talk"),
+			"Worked list: the club leaves the ask to you, and he retires")
 
 
 ## Row 163 (director 2026-12-06, "Yes, like a rival"): trades close on a list

@@ -10175,7 +10175,7 @@ func _decide_retirements() -> void:
 			p["retiring"] = year
 			if str(code) == my_club or not Retirement.can_ask(p, list, year):
 				continue
-			var res := Retirement.answer(p, season_year, season_games(str(p["id"])), career_facts)
+			var res := _rival_answer(p)
 			Retirement.apply(p, res, year)
 			if bool(res["stays"]) and int(Rating.ovr(p, 0)) >= NEWS_MIN_OVR:
 				add_news("retirement", "%s (%s) has decided to play on in %d." % [
@@ -13194,6 +13194,11 @@ func draft_list_spots() -> Dictionary:
 	# Players retiring at this rollover hold no place next season, as the
 	# draft counts them (Draft.leaving_senior, leaving_44).
 	var going := my_list.filter(func(q): return retiring_now(q))
+	# Left alone, your club asks its retiring veterans to stay when free
+	# agency closes (_ask_veterans_like_a_rival): one who would stay holds his place.
+	if fa_closed_year != season_year and coach_left_list_alone():
+		var year := season_year + 1
+		going = going.filter(func(q): return not (Retirement.can_ask(q, my_list, year) and bool(_rival_answer(q)["stays"])))
 	var held := RookieList.senior_count(my_list) - RookieList.draft_size(going)
 	var in_44 := RookieList.list_size(my_list) - RookieList.list_size(going)
 	var resign := 0
@@ -13609,6 +13614,8 @@ func _close_free_agency() -> void:
 	open_offseason()
 	var alone := coach_left_list_alone()
 	fa_closed_year = season_year
+	if alone:
+		_ask_veterans_like_a_rival()
 	_story_close()
 	if alone:
 		_answer_offers_like_a_rival()
@@ -13656,7 +13663,8 @@ func coach_left_list_alone() -> bool:
 		# Asked a retiring man to go around again (talk_round), or asked him to
 		# go (CareerEnd). A legacy story's retirement is not yours.
 		var rt: Dictionary = p.get("retire_talk", {})
-		if int(rt.get("year", 0)) == season_year + 1 and not bool(rt.get("story", false)):
+		if int(rt.get("year", 0)) == season_year + 1 and not bool(rt.get("story", false)) \
+				and not bool(rt.get("autopilot", false)):
 			return false
 	for row in offseason_log:
 		# A story's move (a legacy man leaving, a trade he insisted on) is not yours.
@@ -13676,6 +13684,30 @@ func coach_left_list_alone() -> bool:
 ## True only while free agency closes on a club left alone: your club then
 ## bids in the market by the rivals' rules (_open_market, _decide_fa).
 var _autopilot := false
+
+
+## Free agency closes on a club you left alone (row 163, director 2026-12-06,
+## "Yes, like a rival"): each of its retiring veterans you could have talked
+## round is asked to go around again by the rule a rival asks by at the
+## rollover (_decide_retirements): his answer from what is on record, no roll.
+## First, as for a rival, before any trade and re-signing.
+func _ask_veterans_like_a_rival() -> void:
+	var year := season_year + 1
+	for p in my_list.duplicate():
+		if not Retirement.can_ask(p, my_list, year):
+			continue
+		var res := _rival_answer(p)
+		Retirement.apply(p, res, year)
+		(p["retire_talk"] as Dictionary)["autopilot"] = true
+		if bool(res["stays"]) and int(Rating.ovr(p, 0)) >= NEWS_MIN_OVR:
+			add_news("retirement", "%s (%s) has decided to play on in %d." % [
+					GameDB.player_display_name(p), GameDB.club_name(my_club), year])
+
+
+## A retiring veteran's answer when a club asks him as a rival does
+## (_decide_retirements): from what is on record, no roll.
+func _rival_answer(p: Dictionary) -> Dictionary:
+	return Retirement.answer(p, season_year, season_games(str(p["id"])), career_facts)
 
 
 ## Trades close on a club you left alone (row 163, director 2026-12-06, "Yes,
