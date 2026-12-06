@@ -716,8 +716,9 @@ func _tiny_pool(n: int) -> Array:
 ## rookie, taken at the draft by his club or by a rival whose bid was not
 ## matched (row 214 part C), gets what one at yours gets; a reload with the
 ## draft still open neither loses him nor ticks him twice; a Tasmania academy
-## rookie, on a list the rollover does not tick, starts his first season with
-## two too; and points owed from matching a bid survive the reload.
+## rookie (Tasmania's first call, no bid), on a list the rollover does not
+## tick, starts his first season with two too; and points owed from matching a
+## bid survive the reload.
 func _test_tied_rookies_every_club() -> void:
 	_offseason_open()
 	var me: String = GameState.my_club
@@ -737,10 +738,16 @@ func _test_tied_rookies_every_club() -> void:
 	# A Tasmanian in the year before the club's debut goes to its academy.
 	pool[3]["state"] = "TAS"
 	pool[3].erase("tied_club")
-	planted.append({"id": str(pool[3]["id"]), "club": "TAS", "kind": "NGA"})
+	planted.append({"id": str(pool[3]["id"]), "club": "TAS", "kind": "NGA", "first_call": true})
 	_check(GameDB.enter_year("TAS") == GameState.season_year + 1,
 			"The Tasmanian's draft is the year before the club's debut")
 	_check(GameState.begin_intake_draft(), "The draft opens with ties at your club, at rivals and at Tasmania")
+	# Real Tasmania pre-selects its home-state kids before its first four
+	# drafts (2027-2030): no club bids on him.
+	var tas_kid := str(pool[3]["id"])
+	_check(not GameState.draft.picked.has(tas_kid) and not GameState.draft.bid_ties.has(tas_kid)
+			and GameState.drafted_draftees.has(tas_kid) and GameState.bid_tie(pool[1]),
+			"Tasmania's academy kid is its own before the draft; a rival's father-son is open to bids")
 	# Save and reload with the draft open: the ties are in the open draft, some bid on.
 	_check(GameState.save_career() and GameState.load_career() and GameState.draft != null,
 			"A career saved with the draft open reloads with it still open")
@@ -767,11 +774,12 @@ func _test_tied_rookies_every_club() -> void:
 			# In the open draft (row 214 part C): his club's, or the bidder's
 			# when his club did not match.
 			var at := [str(want["club"])]
+			var kind := str(want["kind"]) if bool(want.get("first_call", false)) else "national"
 			for b in draft.bids:
 				if str(b["id"]) == str(want["id"]) and str(b["why"]) != "matched":
 					at.append(str(b["bidder"]))
 			_check(found.size() == 1 and at.has(str(found[0][0])) and int(found[0][1]) == Contracts.ROOKIE_YEARS
-					and str(found[0][2]) == "national",
+					and str(found[0][2]) == kind,
 					"%s rookie tied to %s is on one list (%s) and starts 2028 with two seasons (%s, reloaded: %s)" % [
 						want["kind"], want["club"], ", ".join(at), str(found), str(reloaded)])
 

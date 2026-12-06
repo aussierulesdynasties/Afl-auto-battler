@@ -2368,7 +2368,7 @@ func _assign_family_ties(cls: Array, year: int) -> void:
 	var entries := FamilyTies.listed_entries(everyone, float(year - season_year))
 	entries.append_array(FamilyTies.retired_entries(departed_names, year))
 	FamilyTies.assign(cls, year, career_seed, entries)
-	FamilyTies.assign_fs(cls, year, career_seed, entries, league_lists.keys())
+	FamilyTies.assign_fs(cls, year, career_seed, entries, GameDB.active_clubs(year))
 
 
 ## The seed for a new draft or season: the clock, or with `replay_seed` set,
@@ -2429,6 +2429,9 @@ func begin_real_lists() -> void:
 				# His card, so a later class may hold his son (row 214 part C).
 				var pid := str(p.get("id", ""))
 				if pid != "" and not departed_names.has(pid):
+					# His 2026 games count towards his 100 (start_season adds them for the rest).
+					Career.add_season(p, GameDB.DATA_SEASON, str(p.get("data_club", p.get("club", ""))),
+							int(float(p.get("gm", 0.0))), int(float(p.get("gl", 0.0))))
 					departed_names[pid] = _departed_card(p)
 				continue
 			p["released_by"] = code
@@ -3164,10 +3167,6 @@ func begin_intake_draft() -> bool:
 			# In the open draft, tied to his club: a rival may bid, his club
 			# may match with draft points (row 214 part C, Bible rule 34).
 			bid_ties[str(p["id"])] = {"club": tie, "kind": kind}
-			open_pool.append(p)
-		elif bids_on() and tie == "" and academy != "":
-			ExpansionBuild.ensure_foundation(self, academy)
-			bid_ties[str(p["id"])] = {"club": academy, "kind": "NGA"}
 			open_pool.append(p)
 		elif tie != "" and tied_this_year and league_lists.has(tie):
 			if _tie_fits(tie):
@@ -5937,8 +5936,8 @@ func _spoken_for_elsewhere(p: Dictionary) -> bool:
 	var tie := str(p.get("tied_club", ""))
 	if tie != "" and int(p.get("draft_year", 0)) == season_year:
 		return tie != my_club and not bid_tie(p)   # a bid tie is in the open draft
-	if bids_on():
-		return false   # academy kids are in the open draft too
+	# Tasmania's first call on its home-state kids in its first four drafts
+	# stays: real Tasmania pre-selects them before the 2027-2030 drafts.
 	var academy: String = ExpansionBuild.academy_club(self, p)
 	return academy != "" and academy != my_club
 
@@ -11602,7 +11601,7 @@ func _open_class(year: int, tonight := true) -> Array:
 			continue
 		if tonight and draft_night_open() and draft.picked.has(str(p["id"])):
 			continue   # taken tonight: no pick buys him now
-		if str(p.get("tied_club", "")) != "" and int(p.get("draft_year", 0)) == year:
+		if str(p.get("tied_club", "")) != "" and int(p.get("draft_year", 0)) == year and not bid_tie(p):
 			continue
 		pool.append(p)
 	return pool

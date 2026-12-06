@@ -640,6 +640,7 @@ func _open_combine() -> void:
 	_combine.place = _combine_place
 	_combine.inspect.connect(_open_player)
 	add_child(_combine)
+	_bid_after_close(_combine)
 	FirstVisitIntro.show_if_due(self, "combine")
 
 
@@ -1400,6 +1401,8 @@ func _pc_card_refresh() -> void:
 	line.add_child(facts)
 	var seen := _draft.scouted_copy(p)
 	var kind: PackedStringArray = [str(f["where"]), PlayerProfile.player_type(seen)]
+	if _tie_word(p) != "":
+		kind.insert(1, _tie_word(p))
 	for t in _traits_of(seen):
 		kind.append(_trait_label(str(t)))
 	var kind_l := UiKit.lbl(" · ".join(kind), UiKit.SMALL, UiKit.TEXT)
@@ -1946,7 +1949,8 @@ func _on_pass() -> void:
 	if _held(_draft.user_pass):
 		GameState.mark_dirty()
 		_last_batch_start = before
-		_after_mine(_start_replay.bind(before))
+		var took := before < _draft.pick_history.size() and str(_draft.pick_history[before].get("club", "")) == _club
+		_after_mine(_after_my_pick.bind(before) if took else _start_replay.bind(before))
 
 
 ## Shows a tab.
@@ -2509,6 +2513,7 @@ func _run_rivals(then: Callable) -> void:
 		return
 	if not _spread_rivals() or not _draft.rivals_due():
 		then.call()
+		_bid_if_due.call_deferred()
 		return
 	_rivals_then = then
 	_rivals_running = true
@@ -2569,6 +2574,9 @@ func _process(_delta: float) -> void:
 			_rivals_then = Callable()
 			if then.is_valid():
 				then.call()
+			# A rival's bid on our son stopped the run: its sheet comes up
+			# once any show the run started is done.
+			_bid_if_due.call_deferred()
 
 
 ## Buttons brought up to date a frame once the rivals have picked.
@@ -2674,6 +2682,9 @@ func _after_my_pick(at: int) -> void:
 	if not _night_on() or at >= _draft.pick_history.size():
 		_land_my_pick()
 		return
+	if str(_draft.pick_history[at].get("club", "")) != _club:
+		_start_replay(at)   # our bid, matched: the pick is his club's
+		return
 	_shown_upto = at + 1
 	_stage_pick = at
 	_refresh_shown()
@@ -2714,11 +2725,14 @@ func _replay_step() -> void:
 	if _shown_upto < 0:
 		return
 	_shown_upto += 1
-	if _shown_upto >= _draft.pick_history.size():
+	var ended := _shown_upto >= _draft.pick_history.size()
+	if ended:
 		_shown_upto = -1
 	else:
 		_replay_timer.start(REPLAY_STEP)
 	_refresh_shown(true)
+	if ended:
+		_bid_if_due.call_deferred()   # a bid the replayed picks stopped at
 
 
 ## Whether the board is replaying rival picks.
@@ -2943,6 +2957,11 @@ func handle_back() -> bool:
 	if wait_sheet != null:
 		wait_sheet.queue_free()
 		return true
+	# The bid news closes back to the board, as its own button does.
+	if is_instance_valid(_bid_box) and str(_bid_box.name) == "DraftBidNews":
+		_bid_box.queue_free()
+		_bid_box = null
+		return true
 	# Back first cuts draft night's show to the end: the stage and the replay.
 	if is_instance_valid(_beat) or replaying():
 		_finish_night()
@@ -3012,6 +3031,23 @@ func _tie_kind(kind: String) -> String:
 	return {"FS": "Father-son", "NGA": "Academy"}.get(kind, "Club")
 
 
+## Whether the Combine or a player's sheet is over the board (a bid sheet
+## goes over the recruiting panel: it is answered first).
+func _overlay_up() -> bool:
+	for n in [_combine, _detail]:
+		if is_instance_valid(n) and n.is_inside_tree() and not n.is_queued_for_deletion():
+			return true
+	return false
+
+
+## When `node` (a panel or sheet over the board) closes, any bid waiting for
+## us comes up.
+func _bid_after_close(node: Node) -> void:
+	node.tree_exited.connect(func() -> void:
+		if is_inside_tree() and not is_queued_for_deletion():
+			_bid_if_due.call_deferred())
+
+
 ## Opens the bid sheet when a bid waits for us, or says the bids that
 ## touched us, once the night's stage and replay are done.
 func _bid_if_due() -> void:
@@ -3019,6 +3055,8 @@ func _bid_if_due() -> void:
 		return
 	if _stage_pick >= 0 or _shown_upto >= 0:
 		return   # the show ends first (_finish_replay)
+	if _overlay_up():
+		return   # the panel or sheet over the board closes first (_bid_after_close)
 	if _draft.bid_waiting():
 		_show_bid()
 		return
@@ -3045,7 +3083,9 @@ func _bid_if_due() -> void:
 	ok.name = "BidNewsDone"
 	ok.custom_minimum_size.y = 48
 	var overlay := _bid_box
-	ok.pressed.connect(func(): overlay.queue_free())
+	ok.pressed.connect(func():
+		overlay.queue_free()
+		_bid_box = null)
 	(box["footer"] as VBoxContainer).add_child(ok)
 
 
@@ -3125,9 +3165,8 @@ func _bid_lines(b: Dictionary, p: Dictionary, plan: Dictionary) -> Array:
 	if int(plan["short"]) > 0:
 		out.append("%s points short: off our first pick next year." % Draft._thousands(int(plan["short"])))
 	elif int(plan["change"]) > 0:
-		var kept := int(pays[-1])
-		out.append("Pick %d keeps %s points and moves back to pick %d." % [
-				kept, Draft._thousands(int(plan["change"])), maxi(kept, DraftPoints.pick_for_points(int(plan["change"])))])
+		out.append("Pick %d keeps %s points: now pick %d." % [
+				int(pays[-1]), Draft._thousands(int(plan["change"])), _draft.change_pick_spot(plan, pick - 1)])
 	out.append("Let him go: %s takes him at pick %d." % [GameDB.club_name(str(b["bidder"])), pick])
 	return out
 
@@ -3140,8 +3179,9 @@ func _answer_bid(do_match: bool) -> void:
 	_bid_box = null
 	_close_player()
 	var before := _draft.pick_history.size()
+	var said := _draft.bids.size()
 	if _held(_draft.answer_bid.bind(do_match)):
-		_bids_said = _draft.bids.size()
+		_bids_said = mini(_draft.bids.size(), said + 1)   # ours; any after it is news
 		GameState.mark_dirty()
 		_last_batch_start = before
 		_after_mine(_after_my_pick.bind(before) if do_match else _start_replay.bind(before))
@@ -3217,6 +3257,7 @@ func _open_player(id: String) -> void:
 	var box := UiKit.modal_box(self, 560.0, 0.0)
 	_detail = box["overlay"]
 	_detail.name = "PlayerDetail"
+	_bid_after_close(_detail)
 	var v: VBoxContainer = box["body"]
 	var projected := bool(p.get("projected", false))
 	var scouted := projected and _draft.intake_mode
@@ -4017,7 +4058,9 @@ func _refresh_order() -> void:
 		var comp := _draft.comp_at(index)
 		if not comp.is_empty():
 			var said := "Compensation for losing %s" % str(comp.get("name", "a free agent"))
-			if bool(comp.get("concession", false)):
+			if bool(comp.get("bid_comp", false)):
+				said = "Extra pick: first-round pick pushed back by a bid"
+			elif bool(comp.get("concession", false)):
 				var from := GameDB.club_name(str(comp.get("origin", code)))
 				said = ("Traded by %s for a senior player" % from) if bool(comp.get("traded", false)) \
 						else "%s list-build pick" % from
@@ -4510,7 +4553,7 @@ func _my_picks() -> void:
 		if str(_draft.pick_sequence[index]) != _club:
 			continue
 		var comp := _draft.comp_at(index)
-		var story := ("Compensation for losing %s" % str(comp.get("name", "a free agent"))) if not comp.is_empty() else GameState.pick_story(GameState.season_year, int(_draft.pick_rounds[index]), str(_draft.pick_origin[index]))
+		var story := ("Extra pick: first-round pick pushed back by a bid" if bool(comp.get("bid_comp", false)) else "Compensation for losing %s" % str(comp.get("name", "a free agent"))) if not comp.is_empty() else GameState.pick_story(GameState.season_year, int(_draft.pick_rounds[index]), str(_draft.pick_origin[index]))
 		var taken := ""
 		if index < _draft.pick_index:
 			var entry: Dictionary = by_pick.get(index + 1, {})

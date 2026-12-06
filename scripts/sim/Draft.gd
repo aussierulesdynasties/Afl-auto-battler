@@ -669,8 +669,9 @@ func user_pass() -> bool:
 	if pass_block_reason() != "":
 		return false
 	_pass_why[user_club] = "passed"
-	passed_clubs[user_club] = true
 	_skip_current_pick("passed")
+	if not passed_clubs.has(user_club):
+		_pass_why.erase(user_club)   # the pass took our unbid son: we are still drafting
 	auto_until_user_turn()
 	return true
 
@@ -1005,10 +1006,39 @@ func match_plan(club: String, p: Dictionary, at: int) -> Dictionary:
 		why = "no_room"
 	elif not _can_afford_for(club, p):
 		why = "no_cap"
-	elif not bool(plan["ok"]):
-		why = "no_points"
+	elif not bool(plan["ok"]) or int(bid_deficit.get(club, 0)) + int(plan["short"]) > DraftPoints.MAX_DEFICIT:
+		why = "no_points"   # up to 412 short in all, this draft's bids together
 	plan["why"] = why
 	return plan
+
+
+## Where the pick keeping a matched bid's change lands (a pick number), as
+## _bid_matched moves it: the son's pick goes in at `at`, the other paying
+## picks come out. -1 when no pick keeps change.
+func change_pick_spot(plan: Dictionary, at: int) -> int:
+	if int(plan["change"]) <= 0 or (plan["pays_idx"] as Array).is_empty():
+		return -1
+	# The order as matching would leave it, worked out on copies and put back.
+	var keep_arrays := [pick_sequence, pick_rounds, pick_origin, pick_matched, comp_picks,
+			bid_pick_delta, bid_comp_given, _planned_len]
+	pick_sequence = pick_sequence.duplicate()
+	pick_rounds = pick_rounds.duplicate()
+	pick_origin = pick_origin.duplicate()
+	pick_matched = pick_matched.duplicate()
+	comp_picks = comp_picks.duplicate(true)
+	bid_pick_delta = bid_pick_delta.duplicate()
+	bid_comp_given = bid_comp_given.duplicate()
+	var club := str(pick_sequence[plan["pays_idx"][0]])
+	var spot := _reorder_for_bid(at, club, plan)
+	pick_sequence = keep_arrays[0]
+	pick_rounds = keep_arrays[1]
+	pick_origin = keep_arrays[2]
+	pick_matched = keep_arrays[3]
+	comp_picks = keep_arrays[4]
+	bid_pick_delta = keep_arrays[5]
+	bid_comp_given = keep_arrays[6]
+	_planned_len = keep_arrays[7]
+	return spot + 1 if spot >= 0 else -1
 
 
 ## How many picks matching takes from a club: the picks paid, less the last
@@ -1024,16 +1054,24 @@ static func _picks_spent(plan: Dictionary) -> int:
 func rates_worth(club: String, p: Dictionary, n: int) -> bool:
 	if p.is_empty():
 		return false
-	var mine := _club_worth(club, p) + _eval_error(club, p)
+	var mine := _board_worth(club, p)
 	var ahead := 0
 	for q in pool:
-		if str(q["id"]) == str(p["id"]) or picked.has(str(q["id"])):
+		if str(q["id"]) == str(p["id"]):
 			continue
-		if _club_worth(club, q) + _eval_error(club, q) > mine:
+		if _board_worth(club, q) > mine:
 			ahead += 1
 			if ahead >= n:
 				return false
 	return true
+
+
+## `club`'s board: at the National Draft its scouts' read, as it picks
+## (_ai_score); else its worth and its opinion.
+func _board_worth(club: String, p: Dictionary) -> float:
+	if intake_mode:
+		return DraftScouting.scouted_worth(p, club, seed, AI_POT_WEIGHT_INTAKE, scouting_mult_for(club))
+	return _club_worth(club, p) + _eval_error(club, p)
 
 
 ## `code` calls `p`, tied to another club: a bid. That club matches or lets
@@ -1090,26 +1128,7 @@ func _bid_lost(rec: Dictionary, p: Dictionary, why: String) -> bool:
 func _bid_matched(rec: Dictionary, p: Dictionary, plan: Dictionary) -> void:
 	_pad_matched()
 	var club := str(rec["club"])
-	var at := int(rec["pick"]) - 1
-	if at < _planned_len:
-		bid_pick_delta[club] = int(bid_pick_delta.get(club, 0)) + 1
-	_insert_pick(at, club, current_round(), club)
-	var pays: Array = (plan["pays_idx"] as Array).map(func(k): return int(k) + 1)
-	var change := int(plan["change"])
-	# The last pick paid keeps any points left on it: it slides back to where a
-	# pick worth that many sits, after the others are given up.
-	var keep := int(pays.pop_back()) if change > 0 and not pays.is_empty() else -1
-	pays.sort()
-	pays.reverse()
-	for k in pays:
-		_give_up_pick(int(k), club)
-	if keep >= 0:
-		keep -= pays.size()   # every other paying pick came before it
-		var to := clampi(DraftPoints.pick_for_points(change) - 1, keep, pick_sequence.size() - 1)
-		if keep < _planned_len:
-			to = mini(to, _planned_len - 1)
-		_move_pick(keep, to)
-	_bid_comp_picks(at)
+	_reorder_for_bid(int(rec["pick"]) - 1, club, plan)
 	_bid_resolving = true
 	_draft_pick(club, p)
 	_bid_resolving = false
@@ -1122,6 +1141,39 @@ func _bid_matched(rec: Dictionary, p: Dictionary, plan: Dictionary) -> void:
 	rec["why"] = "matched"
 	bids.append(rec)
 	bid_ties.erase(str(rec["id"]))
+
+
+## The order after `club` matches a bid at index `at` with `plan`: the son's
+## pick goes in at `at`, the paying picks go, the last one keeps any points left
+## and slides back, and the bottom clubs pushed back get their extra picks.
+## Returns the index the pick keeping the change ends at (-1: none).
+func _reorder_for_bid(at: int, club: String, plan: Dictionary) -> int:
+	if at < _planned_len:
+		bid_pick_delta[club] = int(bid_pick_delta.get(club, 0)) + 1
+	_insert_pick(at, club, current_round(), club)
+	var pays: Array = (plan["pays_idx"] as Array).map(func(k): return int(k) + 1)
+	# Picks after the first one paid lost a place and gained one: not pushed back.
+	var pushed_to: int = pays.min() if not pays.is_empty() else -1
+	var change := int(plan["change"])
+	# The last pick paid keeps any points left on it: it slides back to where a
+	# pick worth that many sits, after the others are given up.
+	var keep := int(pays.pop_back()) if change > 0 and not pays.is_empty() else -1
+	pays.sort()
+	pays.reverse()
+	for k in pays:
+		_give_up_pick(int(k), club)
+	var landed := -1
+	if keep >= 0:
+		keep -= pays.size()   # every other paying pick came before it
+		landed = clampi(DraftPoints.pick_for_points(change) - 1, keep, pick_sequence.size() - 1)
+		if keep < _planned_len:
+			landed = mini(landed, _planned_len - 1)
+		_move_pick(keep, landed)
+		landed = maxi(landed, keep)
+	for k in _bid_comp_picks(at, pushed_to):
+		if landed >= 0 and int(k) <= landed:
+			landed += 1   # an extra pick went in ahead of it
+	return landed
 
 
 ## The extra rounds of an older save carry no matched-bid entries: pad them so
@@ -1176,6 +1228,8 @@ func _move_pick(from: int, to: int) -> void:
 	pick_rounds.remove_at(from)
 	pick_origin.remove_at(from)
 	pick_matched.remove_at(from)
+	if to > 0 and to - 1 < pick_rounds.size():
+		rnd = maxi(rnd, int(pick_rounds[to - 1]))   # it sits in the round it lands in
 	for c in comp_picks:
 		if int(c["index"]) > from and int(c["index"]) <= to:
 			c["index"] = int(c["index"]) - 1
@@ -1190,7 +1244,10 @@ func _move_pick(from: int, to: int) -> void:
 ## A matched bid at index `at` pushed back the first-round picks after it: each
 ## club that finished in the bottom five with one of them gets an extra pick at
 ## the start of round two (once a draft).
-func _bid_comp_picks(at: int) -> void:
+## `upto`: the first pick paid for the bid (-1: none); picks from there on were
+## not pushed back. Returns the indices the extra picks went in at, in order.
+func _bid_comp_picks(at: int, upto := -1) -> Array:
+	var added: Array = []
 	var bottom := maxi(1, ladder_pos.size() - 4)
 	var round2 := -1
 	for k in range(at + 1, pick_rounds.size()):
@@ -1198,8 +1255,8 @@ func _bid_comp_picks(at: int) -> void:
 			round2 = k
 			break
 	if round2 < 0:
-		return
-	for k in range(at + 1, round2):
+		return added
+	for k in range(at + 1, round2 if upto < 0 else mini(round2, upto)):
 		var c := str(pick_sequence[k])
 		if int(pick_rounds[k]) != 1 or bid_comp_given.has(c) or int(ladder_pos.get(c, 0)) < bottom:
 			continue
@@ -1207,7 +1264,9 @@ func _bid_comp_picks(at: int) -> void:
 		_insert_pick(round2, c, 2, c)
 		comp_picks.append({"club": c, "index": round2, "round": 2, "after": -1, "value": 0.0,
 				"bid_comp": true})
+		added.append(round2)
 		round2 += 1
+	return added
 
 
 ## One bid in words, facts only: "Carlton bid pick 8 on Sam Ward, a Geelong
@@ -1253,14 +1312,19 @@ func apply_deficits(owed: Dictionary) -> void:
 	if pick_index != 0:
 		return
 	_pad_matched()
+	var firsts: Array = []
 	for club in owed:
-		var short := int(owed[club])
-		var first := -1
 		for k in pick_sequence.size():
 			if str(pick_sequence[k]) == str(club) and not is_matched(k):
-				first = k
+				firsts.append([k, str(club)])
 				break
-		if short <= 0 or first < 0:
+	# The latest first pick moves first: an earlier one moving back never
+	# lifts a later debtor's pick before its points are counted.
+	firsts.sort_custom(func(a, b): return int(a[0]) > int(b[0]))
+	for f in firsts:
+		var first := int(f[0])
+		var short := int(owed[f[1]])
+		if short <= 0:
 			continue
 		var left := DraftPoints.points(first + 1) - short
 		var to := DraftPoints.pick_for_points(maxi(0, left)) - 1
@@ -1625,7 +1689,12 @@ func _pass_end(scan: Dictionary) -> Dictionary:
 	# Down to as many list spots as sons no club bid on: this is the club's
 	# last pick for one of them (real AFL rule), whoever else it rated.
 	var son := _unclaimed_tie(str(scan["code"]))
-	if not son.is_empty() and open_spots(str(scan["code"])) <= _unclaimed_ties(str(scan["code"])) 			and _can_afford_for(str(scan["code"]), son):
+	var ruck := str(scan["forced"])
+	if ruck != "" and not son.is_empty() and not (str(son["role"]) == ruck if bool(scan.get("forced_main", false))
+			else Ratings.plays_role(son, ruck)):
+		son = {}   # the list's one ruck comes first
+	if not son.is_empty() and open_spots(str(scan["code"])) <= _unclaimed_ties(str(scan["code"])) \
+			and _can_afford_for(str(scan["code"]), son):
 		return son
 	_terms_in(scan)
 	var code := str(scan["code"])
@@ -2510,7 +2579,7 @@ func can_pick_player(p: Dictionary) -> bool:
 	if too_old_for_user(p):
 		return false
 	if league_mode:
-		if not is_user_turn() or picked.has(str(p["id"])) or not _can_afford_for(user_club, p):
+		if not is_user_turn() or bid_waiting() or picked.has(str(p["id"])) or not _can_afford_for(user_club, p):
 			return false
 		var forced_role := _forced_role(user_club)
 		return forced_role == "" or Ratings.plays_role(p, forced_role)

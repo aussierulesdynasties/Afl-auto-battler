@@ -47,6 +47,10 @@ func run() -> void:
 	_t("_test_bid_too_short_goes_to_bidder")
 	_t("_test_bid_asks_our_club")
 	_t("_test_our_bid_on_a_rival_son")
+	_t("_test_bid_rates_whole_class")
+	_t("_test_bid_deficit_capped_in_all")
+	_t("_test_deficits_latest_first")
+	_t("_test_pass_takes_unbid_son")
 	_t("_test_unbid_son_takes_last_pick")
 	GameState.replay_seed = 0
 	print(Ran.line("Draft", self))
@@ -1441,6 +1445,9 @@ func _son(d: Draft) -> Dictionary:
 ## The order's four arrays stay the same length after any bid.
 func _order_whole(d: Draft) -> bool:
 	var n := d.pick_sequence.size()
+	for k in range(1, d.pick_rounds.size()):
+		if int(d.pick_rounds[k]) < int(d.pick_rounds[k - 1]):
+			return false   # a pick moved back takes the round it lands in
 	return d.pick_rounds.size() == n and d.pick_origin.size() == n and d.pick_matched.size() == n
 
 
@@ -1475,7 +1482,10 @@ func _test_bid_matched_by_rival() -> void:
 	var later: Array = d._later_picks("D", 0).map(func(k): return int(k) + 1)
 	var d_picks := d.pick_sequence.count("D")
 	var size := d.pick_sequence.size()
+	var spot := d.change_pick_spot(d.match_plan("D", _son(d), 0), 0)
 	_check(d._draft_pick("A", _son(d)), "A's call on the son is a bid")
+	_check(spot > 0 and d.pick_sequence[spot - 1] == "D" and d.pick_matched[spot - 1].is_empty(),
+			"The pick keeping the change is where the bid sheet says: pick %d" % spot)
 	_check(d.drafted_by("fs_son") == "D" and bool(d.pick_details("fs_son").get("matched", false))
 			and str(d.pick_details("fs_son").get("bid_by", "")) == "A", "D matched A's bid and took him")
 	_check(int(d.pick_details("fs_son").get("pick", 0)) == 1, "He went at the bid's pick, 1")
@@ -1543,8 +1553,8 @@ func _test_bid_asks_our_club() -> void:
 		Draft.ask_bids = true
 		_check(d._draft_pick("A", _son(d)), "A's call on our son is a bid")
 		_check(d.bid_waiting() and d.is_user_turn() and not d.rivals_due(), "The bid waits for us")
-		_check(d.pass_block_reason() == "Answer the bid first." and not d.pick(d.pool[0]),
-				"No pass and no other pick while it waits")
+		_check(d.pass_block_reason() == "Answer the bid first." and not d.pick(d.pool[0])
+				and not d.can_pick_player(d.pool[0]), "No pass and no other pick while it waits")
 		Draft.hold_rivals = true
 		_check(d.answer_bid(do_match), "We answer it")
 		Draft.hold_rivals = false
@@ -1595,3 +1605,52 @@ func _test_unbid_son_takes_last_pick() -> void:
 	(_son(d) as Dictionary)["potential"] = 1
 	_check(d.open_spots("D") == 1 and str(d._best_ai_pick("D").get("id", "")) == "fs_son",
 			"With one spot left, D's pick is its unbid son (%d spots)" % d.open_spots("D"))
+
+
+
+## Their scouts rate him against the whole class, picked or not: the weakest
+## of the class is not worth pick 2, however many are already gone.
+func _test_bid_rates_whole_class() -> void:
+	var d := _bid_draft()
+	var weak := Ovr.to({"id": "fs_weak", "name": "Will Weak", "club": "U18", "role": "MID", "role2": "",
+			"potential": 30, "gl": 0, "di": 0}, 30)
+	weak["projected"] = true
+	d.pool.append(weak)
+	for q in d.pool:
+		if str(q["id"]) != "fs_weak":
+			d.picked[str(q["id"])] = q
+	_check(not d.rates_worth("D", weak, 2), "The class's weakest is not worth pick 2, with the rest all gone")
+	_check(d.rates_worth("D", _son(d), 1), "The class's best is worth pick 1")
+
+
+## Owing points already, a club may not go past 412 short in all.
+func _test_bid_deficit_capped_in_all() -> void:
+	var d := _bid_draft()
+	d.pick_sequence[3] = "B"   # D's pick 4 traded away: its next two picks are 65 short
+	d.bid_deficit["D"] = 400
+	_check(d._draft_pick("A", _son(d)), "A's call on the son is a bid")
+	_check(d.drafted_by("fs_son") == "A" and str(d.bids[0]["why"]) == "no_points",
+			"65 short on top of 400 owed is past 412: A takes him")
+
+
+## Two clubs owe points: the later first pick moves first, so the earlier one
+## moving back never lifts it before its own points are counted. D owes 200 off
+## pick 4 (1,962 less 200 is 1,762), C 400 off pick 3 (1,778): both are worth
+## pick 6's place; D does not rise to pick 4 again.
+func _test_deficits_latest_first() -> void:
+	var d := _bid_draft()
+	d.apply_deficits({"C": 400, "D": 200})
+	_check(d.pick_sequence.find("D") == 4 and d.pick_sequence.find("C") == 5 and _order_whole(d),
+			"D's first pick is 5 and C's 6: %s" % str(d.pick_sequence.slice(0, 8)))
+
+
+## Our pass, with a son no club bid on, takes him (the real last-pick rule),
+## and we are still in the draft: a bid on another son of ours can be matched.
+func _test_pass_takes_unbid_son() -> void:
+	var d := _bid_draft()
+	d.user_club = "D"
+	d.pick_index = 3
+	d.existing_sizes["D"] = Contracts.min_list()   # a list long enough to pass
+	var ok := d.user_pass()
+	_check(ok and d.drafted_by("fs_son") == "D", "The pass took our unbid son: %s %s" % [str(ok), d.drafted_by("fs_son")])
+	_check(not d.passed_clubs.has("D"), "Taking him was not a pass: we are still drafting")
