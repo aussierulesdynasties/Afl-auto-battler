@@ -23,12 +23,14 @@ extends RefCounted
 ##          (out-of-contract best-22 players at season start, where they are a season later)
 ##   CHURN  seed season club my: size in out in_ovr out_ovr | rivals mean: size in out | rivals pooled: in_ovr out_ovr
 ##   FA     seed season club signed released   (this off-season's free agents signed and players released by the club)
-##   WHY    seed season club | mine: in_trade in_rival in_fa in_new out_retired out_rival out_gone
-##          played_on retire_due upgraded size pay_pct | rivals mean: the same 12
-##          (one off-season, from the season's end to the next season's start: who came in by a
-##          trade, from a rival's list another way, from the free-agent pool, or new to the game
-##          (draft, rookie, top-up); who left by retiring, to a rival, or out of the game; how many
-##          due to retire played on; rookies moved to the senior list; list size; payroll % of cap)
+##   WHY    seed season club | mine: in_trade in_rival in_fa in_new out_retired out_rival out_released
+##          out_gone out_early played_on retire_due upgraded size pay_pct | rivals mean: the same 14
+##          (season start to the next season's start, so a rival's season-end retirements and
+##          delistings count: who came in by a trade, from the free-agent pool, from a rival's list
+##          another way, or new to the game (draft, rookie, top-up); who left to a rival, by retiring,
+##          delisted to the market, or out of the game another way; out_early: of those leavers, how
+##          many had gone before the off-season opened at your club; how many due to retire played on;
+##          rookies moved to the senior list; list size; payroll % of cap)
 ##   MOVED  seed season old_club new_club   (sacked and hired: no PLAN/LOST/CHURN that off-season)
 ##   SUMMARY seed manage coach seasons_played mean_ladder mean_ladder_first_club seasons_first_club flags sacks seconds
 ## godot --headless --path . --script tools/audit/run_audit.gd -- autopilot_impl 301 2
@@ -71,6 +73,7 @@ func _career(seed: int, seasons: int, manage: String, coach: bool) -> void:
 		var pay := 100.0 * float(Contracts.payroll(gs.season.lists[club])) / maxf(1.0, float(gs.cap_for(club)))
 		var due := _due22(gs)
 		var before := _lists(gs)
+		var start := _pre_offseason(gs)
 		while not gs.season.is_season_over() and not gs.is_sacked():
 			dyn._play_week(gs, club, coach)
 		played += 1
@@ -113,7 +116,7 @@ func _career(seed: int, seasons: int, manage: String, coach: bool) -> void:
 		_fa_line(gs, seed, y + 1, club)
 		_lost_line(gs, seed, y + 1, club, due)
 		_churn_line(gs, seed, y + 1, club, before)
-		_why_line(gs, seed, y + 1, club, pre)
+		_why_line(gs, seed, y + 1, club, start, pre)
 	print("SUMMARY %d %s %d %d %.2f %.2f %d %d %d %d" % [seed, manage, 1 if coach else 0, played,
 			float(ladder_sum) / maxf(1.0, played), float(first_sum) / maxf(1.0, first_n), first_n,
 			flags, sacks, (Time.get_ticks_msec() - t0) / 1000])
@@ -280,10 +283,14 @@ func _pre_offseason(gs) -> Dictionary:
 	return {"club_of": club_of, "due": due, "rookie": rookie, "pool": pool}
 
 
-## Where one off-season's arrivals came from and its departures went, for
-## your club and the mean rival (the WHY line in the header).
-func _why_line(gs, seed: int, season: int, club: String, pre: Dictionary) -> void:
-	var club_of: Dictionary = pre["club_of"]
+## Where one year's arrivals came from and its departures went, season start
+## to season start, for your club and the mean rival (the WHY line in the
+## header). start: _pre_offseason at season start; pre: the same when the
+## season ended, before the off-season opened at your club.
+func _why_line(gs, seed: int, season: int, club: String, start: Dictionary, pre: Dictionary) -> void:
+	const N := 14
+	var club_of: Dictionary = start["club_of"]
+	var pre_club: Dictionary = pre["club_of"]
 	var traded := {}
 	for row in gs.offseason_log:
 		if str(row.get("kind", "")) in ["ai_trade", "trade"]:
@@ -291,6 +298,11 @@ func _why_line(gs, seed: int, season: int, club: String, pre: Dictionary) -> voi
 				traded[str(id)] = true
 			for id in row.get("out", []):
 				traded[str(id)] = true
+	var pool := {}
+	for id in pre["pool"]:
+		pool[id] = true
+	for p in gs.free_agents:
+		pool[str(p["id"])] = true
 	var now := {}
 	var senior := {}
 	for code in gs.season.lists:
@@ -300,7 +312,7 @@ func _why_line(gs, seed: int, season: int, club: String, pre: Dictionary) -> voi
 				senior[str(p["id"])] = true
 	var mine := []
 	var riv := []
-	riv.resize(12)
+	riv.resize(N)
 	riv.fill(0.0)
 	var n := 0
 	for code in gs.season.lists:
@@ -308,47 +320,55 @@ func _why_line(gs, seed: int, season: int, club: String, pre: Dictionary) -> voi
 		if not club_of.values().has(c):
 			continue   # a club new this season
 		var row := []
-		row.resize(12)
+		row.resize(N)
 		row.fill(0.0)
 		for p in gs.season.lists[code]:
 			var id := str(p["id"])
+			var due: bool = start["due"].has(id) or pre["due"].has(id)
 			if str(club_of.get(id, "")) == c:
-				if pre["due"].has(id):
-					row[7] += 1
-				if pre["rookie"].has(id) and senior.has(id):
+				if due:
 					row[9] += 1
+				if start["rookie"].has(id) and senior.has(id):
+					row[11] += 1
 				continue
-			if club_of.has(id):
-				row[0 if traded.has(id) else 1] += 1
+			if traded.has(id):
+				row[0] += 1
 			elif pre["pool"].has(id):
 				row[2] += 1
+			elif club_of.has(id):
+				row[1] += 1
 			else:
 				row[3] += 1
 		for id in club_of:
 			if str(club_of[id]) != c:
 				continue
-			if pre["due"].has(id):
-				row[8] += 1
+			var due: bool = start["due"].has(id) or pre["due"].has(id)
+			if due:
+				row[10] += 1
 			if now.get(id, "") == c:
 				continue
+			if str(pre_club.get(id, "")) != c:
+				row[8] += 1
 			if now.has(id):
 				row[5] += 1
-			elif pre["due"].has(id):
+			elif due:
 				row[4] += 1
-			else:
+			elif pool.has(id):
 				row[6] += 1
-		row[10] = float(gs.season.lists[code].size())
-		row[11] = 100.0 * float(Contracts.payroll(gs.season.lists[code])) / maxf(1.0, float(gs.cap_for(c)))
+			else:
+				row[7] += 1
+		row[12] = float(gs.season.lists[code].size())
+		row[13] = 100.0 * float(Contracts.payroll(gs.season.lists[code])) / maxf(1.0, float(gs.cap_for(c)))
 		if c == club:
 			mine = row
 		else:
 			n += 1
-			for i in 12:
+			for i in N:
 				riv[i] += row[i]
-	for i in 12:
+	for i in N:
 		riv[i] /= maxf(1.0, n)
 	if mine.is_empty():
 		return
-	var fmt := "%d %d %d %d %d %d %d %d %d %d %d %.0f" % mine
+	var fmt := "%d %d %d %d %d %d %d %d %d %d %d %d %d %.0f" % mine
 	print("WHY %d %d %s | %s | %s" % [seed, season, club, fmt,
-			"%.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.1f %.0f" % riv])
+			"%.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.1f %.0f" % riv])

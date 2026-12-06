@@ -65,6 +65,7 @@ private repo `aussierulesdynasties/afl-review-archive`, at the same path: clone 
 | Sky, light, film look | sky shader, sun, film look | `oval3d_sky.gdshader`, `oval3d_film.gdshader`; sun PR #1928 |
 | Umpires | drawn by the match code | `Oval3D.gd`, `Oval3DBuild.gd` |
 | Animation | player loops, tackle pairs (placeholders: 93 clips come from Unreal-only GASP) | `assets/oval3d/player_loops.glb`, `tackle_pairs.json` |
+| Speccy (test, not in the game) | two-man speccy from an AI video read with GEM-X, on the MetaHuman skeleton (2026-12-06). Final look = the two clips plus an IK leg fix in the film script (knee climbs the ladder's back), not baked into the clip | `C:/Users/DANTE/Documents/AFL3D_archive/speccy_2026-12-06/` (this PC; MetaHuman-derived, so never in this repo). Start with its `README.md`: final film, clips, `pair_knee13.json`, `film_ik.gd`, sources and build scripts |
 | Stadium viewer (desktop) | standalone viewer of the ground models | `Documents/GitHub/afl-stadium-viewer` (local edits in stashes 0 and 1) |
 
 ## Stranded or local-only work

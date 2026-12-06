@@ -13528,6 +13528,7 @@ func _close_free_agency() -> void:
 	fa_closed_year = season_year
 	_story_close()
 	if alone:
+		_answer_offers_like_a_rival()
 		_close_like_a_rival()
 	else:
 		_close_your_list()
@@ -13558,7 +13559,8 @@ func _close_free_agency() -> void:
 
 
 ## Did you leave your list alone all off-season? No re-signing, contract
-## talks, delisting, trade or free-agent offer of yours. Then free agency's
+## talks, delisting, trade, trade-table listing, declined trade offer or
+## free-agent offer of yours. Then free agency's
 ## close settles your club as it settles a rival (row 163, director
 ## 2026-12-06, "Run it like a rival"): the same rule keeps or lets go its
 ## out-of-contract players, and it bids for free agents as rivals do.
@@ -13575,11 +13577,13 @@ func coach_left_list_alone() -> bool:
 			return false
 	for row in offseason_log:
 		# A story's move (a legacy man leaving, a trade he insisted on) is not yours.
-		if bool(row.get("story", false)):
+		if bool(row.get("story", false)) or bool(row.get("autopilot", false)):
 			continue
 		var kind := str(row.get("kind", ""))
-		if kind == "trade" or (str(row.get("club", "")) == my_club and kind in ["released", "signed", "fa_bid", "upgraded"]):
+		if kind in ["trade", "offer_declined"] or (str(row.get("club", "")) == my_club 				and kind in ["released", "signed", "fa_bid", "upgraded"]):
 			return false
+	if not trade_table.is_empty():
+		return false
 	for q in free_agents:
 		if not _offer_of(q, my_club).is_empty() or not (q.get("talks", {}) as Dictionary).is_empty():
 			return false
@@ -13589,6 +13593,37 @@ func coach_left_list_alone() -> bool:
 ## True only while free agency closes on a club left alone: your club then
 ## bids in the market by the rivals' rules (_open_market, _decide_fa).
 var _autopilot := false
+
+
+## Trades close on a club you left alone (row 163, director 2026-12-06, "Yes,
+## like a rival"): the offers rivals made it are answered by the rule a rival
+## seller uses (_negotiate's `sells`): a deal goes through only if your club
+## comes out ahead by the trade margin, and the bidder still stands by it
+## (make_trade). The offer worth most to your club is answered first.
+func _answer_offers_like_a_rival() -> void:
+	var prospects := trade_prospects()
+	var rows := []
+	for i in open_trade_offers():
+		var o: Dictionary = trade_offers[i]
+		if str(o.get("canon", "")) != "":
+			continue
+		var gets: Array = _trade_assets(o["give"], str(o["club"]))["assets"]
+		rows.append([i, TradeValue.package(gets.map(func(a): return _worth_to(my_club, a, prospects)))])
+	rows.sort_custom(func(a, b):
+		if float(a[1]) != float(b[1]):
+			return float(a[1]) > float(b[1])
+		return int(a[0]) < int(b[0]))
+	for row in rows:
+		var i := int(row[0])
+		if not open_trade_offers().has(i):
+			continue
+		var o: Dictionary = trade_offers[i]
+		var club := str(o["club"])
+		var gives: Array = _trade_assets(o["take"], my_club)["assets"]
+		var gets: Array = _trade_assets(o["give"], club)["assets"]
+		var ok := bool(_club_verdict(my_club, club, gives, gets, Contracts.TRADE_MARGIN, prospects)["ok"])
+		if ok and bool(accept_trade_offer(i)["ok"]):
+			offseason_log[-1]["autopilot"] = true
 
 
 ## Remembers in the off-season's log (saved) a list move of yours that leaves

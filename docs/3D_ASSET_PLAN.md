@@ -74,7 +74,7 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 | ground ball, gather | standing, running, turning 90 | knock-on, fumble | ground_ball_01, _04, _run_01, _run_grimes_01 | A |
 | mark | chest, overhead, on the lead, intercept | dropped chest, dropped overhead | chest_mark_02, overhead_mark_01, dive_finals_01 | A |
 | pack (contested mark) | pack of 3-4 going up together, one marks | spilled to the ground | none | A |
-| speccy | a ride on a back, front and side | spilled speccy | none | C |
+| speccy | a ride on a back, front and side | spilled speccy | one test pair, not in the game (2026-12-06; see 3D_INVENTORY.md, Animation) | C |
 | smother | arms over a kick | | none | B |
 | spoil | punched from behind | | spoil_rance_01 | B |
 | kick-in | from the square, play on and short | | none | B |
