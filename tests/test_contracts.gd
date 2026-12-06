@@ -28,6 +28,7 @@ func run() -> void:
 	_t("_test_fa_weights")
 	_t("_test_market_test")
 	_t("_test_left_alone_settles_like_a_rival")
+	_t("_test_left_alone_answers_trade_offers")
 	_t("_test_negotiation_rules")
 	_t("_test_negotiation")
 	_t("_test_refuse_to_resign")
@@ -143,6 +144,15 @@ func _test_left_alone_settles_like_a_rival() -> void:
 	GameState.offseason_log.append({"kind": "trade", "club": "CAR"})
 	_check(not GameState.coach_left_list_alone(), "A trade counts as working the list")
 	GameState.offseason_log.pop_back()
+	GameState.offseason_log.append({"kind": "trade", "club": "CAR", "autopilot": true})
+	_check(GameState.coach_left_list_alone(), "A trade made for you on autopilot is not your move")
+	GameState.offseason_log.pop_back()
+	GameState.offseason_log.append({"kind": "offer_declined", "club": "CAR"})
+	_check(not GameState.coach_left_list_alone(), "Turning down a trade offer counts as working the list")
+	GameState.offseason_log.pop_back()
+	GameState.trade_table.append(str(him["id"]))
+	_check(not GameState.coach_left_list_alone(), "Putting a man on the trade table counts as working the list")
+	GameState.trade_table.clear()
 	GameState.offseason_log.append({"kind": "released", "club": GameState.my_club, "id": "legacy", "story": true})
 	_check(GameState.coach_left_list_alone(), "A man his story took away is not your move")
 	GameState.offseason_log.pop_back()
@@ -195,6 +205,82 @@ func _test_left_alone_settles_like_a_rival() -> void:
 	_check(alone_signed > 0, "Left alone with a spot open and cap room, your club signs free agents as a rival does (%d)" % alone_signed)
 	_check(worked_signed == 0, "Worked, it signs no free agent you did not ask for (%d)" % worked_signed)
 
+
+
+## Row 163 (director 2026-12-06, "Yes, like a rival"): trades close on a list
+## left alone, and the offers rivals made it are answered by a rival seller's
+## rule. A deal both clubs come out ahead on (priced as rivals price each
+## other, _negotiate) goes through; a lowball for your best man does not.
+## Worked, no offer is answered for you.
+func _test_left_alone_answers_trade_offers() -> void:
+	var answered := func(worked: bool) -> Dictionary:
+		GameState.reset()
+		GameState.replay_seed = 2027
+		GameState.start_season("GEE", GameDB.club_list("GEE"))
+		_to_offseason()
+		GameState.open_offseason()
+		var me := GameState.my_club
+		for o in GameState.trade_offers:
+			o["status"] = "off"   # the game's own offers aside: this test puts two
+		var prospects := GameState.trade_prospects()
+		var fair := {}
+		for buyer in GameState._club_order("ai_trades"):
+			for target in GameState._fringe(me):
+				if GameState.retiring_now(target):
+					continue
+				var most := GameState._worth_to(buyer, target, prospects) / (1.0 + Contracts.TRADE_MARGIN)
+				var pkg := GameState._negotiate(buyer, me, target, GameState._bids(buyer, most, prospects), prospects)
+				if not pkg.is_empty():
+					fair = {"club": buyer, "give": pkg.map(func(a): return str(a["id"])),
+							"take": [str(target["id"])], "status": "open"}
+					break
+			if not fair.is_empty():
+				break
+		_check(not fair.is_empty(), "(setup) a rival would deal for one of your fringe men")
+		var best: Dictionary = {}
+		for q in GameState.my_list:
+			if not GameState.retiring_now(q) and (best.is_empty() or Rating.ovr(q) > Rating.ovr(best)):
+				best = q
+		var low_club := ""
+		var low := []
+		for club in GameState._club_order("offers"):
+			if club == str(fair.get("club", "")):
+				continue
+			var bids := GameState._bids(club, 1.0e9, prospects)
+			if not bids.is_empty():
+				low_club = club
+				low = (bids[0][0] as Array).map(func(a): return str(a["id"]))
+				break
+		_check(low_club != "", "(setup) a rival has something to offer")
+		_check(bool(GameState.evaluate_trade(low_club, [str(best["id"])], low)["ok"]), "(setup) %s would make the lowball" % low_club)
+		var lowball := {"club": low_club, "give": low, "take": [str(best["id"])], "status": "open"}
+		GameState.trade_offers.append(fair)
+		GameState.trade_offers.append(lowball)
+		if worked:
+			_worked_list()
+		_check(GameState.coach_left_list_alone() != worked, "(setup) the list is %s" % ("worked" if worked else "left alone"))
+		GameState._close_free_agency()
+		var mine := {}
+		for q in GameState.my_list:
+			mine[str(q["id"])] = true
+		var yours := 0
+		var auto := 0
+		for row in GameState.offseason_log:
+			if str(row.get("kind", "")) == "trade":
+				if bool(row.get("autopilot", false)):
+					auto += 1
+				else:
+					yours += 1
+		var went := (GameState.season.lists[str(fair["club"])] as Array).any(func(q): return str(q["id"]) == str(fair["take"][0]))
+		return {"fair": str(fair["status"]) == "accepted" and went and not mine.has(str(fair["take"][0])),
+				"low": str(lowball["status"]) != "open" or not mine.has(str(best["id"])), "yours": yours, "auto": auto}
+	var alone: Dictionary = answered.call(false)
+	_check(bool(alone["fair"]), "Left alone, a deal both clubs come out ahead on goes through")
+	_check(not bool(alone["low"]), "Left alone, a lowball for your best man is turned down")
+	_check(int(alone["auto"]) == 1 and int(alone["yours"]) == 0,
+			"The deal is logged as done for you on autopilot, not as your move (autopilot %d, yours %d)" % [int(alone["auto"]), int(alone["yours"])])
+	var worked: Dictionary = answered.call(true)
+	_check(not bool(worked["fair"]) and not bool(worked["low"]) and int(worked["auto"]) == 0, "Worked, no offer is taken for you")
 
 ## L4 (row T1.R26, director 2026-11-10): the list's one-sided options cost
 ## what the gate says. Under his ask: morale 10 lower all season (rivals too).
