@@ -368,3 +368,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 128: Merged #2566: State career at a standalone state club; the league he coaches develops weekly (row 128 part two).
 - 214: Merged #2568: Club decks: tanking, finals promises, captaincy and contract cards on the new systems (row 214, part B).
 - 163: Merged #2569: Autopilot audit: count where each off-season's arrivals came from and leavers went (row 163).
+- 229: Merged #2570: Brownlow night: the count read round by round in Grand Final week, the medallist's walk-on with sparkles (row 229 phase 3, row V3).
