@@ -499,10 +499,13 @@ func _test_save() -> void:
 			"The night's place survives a save and reload")
 
 
-## Brownlow night after the Grand Final: in a season with AFL Awards night it no
-## longer names the Coleman nor breaks for the Rising Star; in one without, it
-## still does.
+## The season's night after the Grand Final (spec 4.4): its count opens on the
+## umpires' votes alone, with no Coleman line, and never breaks for the Rising
+## Star. A season with AFL Awards night leaves the Brownlow out once its own
+## night came in Grand Final week, and keeps it when that night never came; a
+## season without AFL Awards night keeps every award, the Coleman its own stage.
 func _test_brownlow_night() -> void:
+	var sheet: GDScript = load("res://scripts/ui/SeasonAwards.gd")
 	for held in [true, false]:
 		_state.reset()
 		_state.start_season("COL", _db.club_list("COL"))
@@ -512,13 +515,26 @@ func _test_brownlow_night() -> void:
 		_host = Control.new()
 		_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		root.add_child(_host)
-		var c: Control = load("res://scripts/ui/SeasonAwards.gd").open(_host)
+		var c: Control = sheet.open(_host)
 		await _settle()
 		var view: Variant = SeasonReview.awards_count(self, c, true)
-		var opening := _words(view)
-		_check(opening.contains("to win the Coleman Medal") != held,
-				"Brownlow night names the Coleman only without an AFL night (held %s)" % str(held))
+		_check(view != null and not _words(view).contains("Coleman"),
+				"The count opens on the votes alone, no Coleman line (held %s)" % str(held))
 		await _tap(SeasonReview.count_part(self, "SkipAll", c, true))
-		var star := SeasonReview.count_part(self, "RisingStar", c, true)
-		_check((star == null) == held, "The Rising Star breaks the count only without an AFL night (held %s)" % str(held))
+		_check(SeasonReview.count_part(self, "RisingStar", c, true) == null,
+				"The count never breaks for the Rising Star (held %s)" % str(held))
 		_drop()
+	var y := int(_state.season_year)
+	var aw := {"brownlow": [{"id": "b", "votes": 30}], "coleman": [{"id": "c", "goals": 60}],
+			"rising_star": [{"id": "r"}], "golden_fist": [{"id": "f"}], "all_australian": []}
+	var kinds := func() -> Array:
+		return sheet._stages("season", aw, y, true).map(func(st): return str(st[3]))
+	_state.awards_nights = {"year": y, "afl": "done", "brownlow": "done"}
+	_check("votes" not in kinds.call(), "The season night leaves the Brownlow out once its own night came")
+	_state.awards_nights = {"year": y, "afl": "done"}
+	_check("votes" in kinds.call() and "goals" not in kinds.call(),
+			"A season whose Brownlow night never came keeps the Brownlow, not the Coleman")
+	_state.awards_nights = {}
+	_check("votes" in kinds.call() and "goals" in kinds.call() and "rising" in kinds.call(),
+			"A season without AFL Awards night keeps every award, the Coleman its own stage")
+	_state.awards_nights = {}

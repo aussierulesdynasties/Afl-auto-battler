@@ -6,10 +6,10 @@ extends SceneTree
 ## A season really played from Round 1 (fixed seed), so the names and the spread
 ## of votes are a real count's. Drives the controls by their handlers (the real
 ## taps are proven in tests/run_awards_count_tests.gd). Writes <out>_<shot>.png:
-## opening, live (part way through Round 7), paused, break (the Rising Star at the
-## halfway mark), last_round and last_round_lower (the last round read over the
-## final count), skipped and skipped_lower (Skip to the result before the
-## halfway break: the Rising Star over the final board), winner, club_mid and club_end
+## opening, live (Round 7 read at a glance), paused, run_home (the first round
+## of the run home, read a game at a time), last_round and last_round_lower (the
+## last round read over the final count), skipped and skipped_lower (Skip to the
+## result: the final board alone), winner, club_mid and club_end
 ## (your club's count part way, and at the end with its finals). Never touches a
 ## real save.
 
@@ -64,10 +64,12 @@ func _scroll(c: Node, to: int) -> void:
 	await _frames(6)
 
 
-func _open() -> Control:
+## The sheet in `mode`: "brownlow" (Brownlow night, its count alone) or
+## "season" (the night after the Grand Final: your club's count).
+func _open(mode := "season") -> Control:
 	for n in _host.get_children():
 		n.free()
-	var c: Control = load("res://scripts/ui/SeasonAwards.gd").open(_host)
+	var c: Control = load("res://scripts/ui/SeasonAwards.gd").open(_host, mode)
 	await _frames(8)
 	return c
 
@@ -111,12 +113,13 @@ func _run() -> void:
 	root.add_child(_host)
 	_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# The Brownlow, watched live to Round 7, paused, then a round at a time.
-	var c := await _open()
+	# The Brownlow, watched live to Round 7 (its rounds at a glance), paused,
+	# then a round at a time on to the run home, read a game at a time.
+	var c := await _open("brownlow")
 	await _shot("opening")
 	await _press(c, "CountWatch")
 	Engine.time_scale = 6.0
-	while int(_view(c).current()) < 6 or int(_view(c).get("matches")) < 4:
+	while int(_view(c).current()) < 6:
 		await process_frame
 	Engine.time_scale = 1.0
 	await _secs(0.15)
@@ -124,10 +127,10 @@ func _run() -> void:
 	await _press(c, "CountWatch")
 	await _secs(1.0)
 	await _shot("paused")
-	while not bool(_view(c).get("at_break")) and not _view(c).done():
+	while int(_view(c).get("rounds")) <= int(_view(c).glance_rounds()) and not _view(c).done():
 		await _press(c, "AwardsNext")
 	await _secs(1.0)
-	await _shot("break")
+	await _shot("run_home")
 	while not _view(c).done():
 		await _press(c, "AwardsNext")
 	await _secs(1.0)
@@ -136,8 +139,8 @@ func _run() -> void:
 	await _shot("last_round_lower")
 
 	# Skip to the result, then the winner.
-	_gs.season_awards.erase("count_at")
-	c = await _open()
+	_gs.awards_nights.erase("brownlow_at")
+	c = await _open("brownlow")
 	await _press(c, "CountSkipAll")
 	await _secs(1.0)
 	await _shot("skipped")
@@ -148,7 +151,8 @@ func _run() -> void:
 	await _secs(3.0)
 	await _shot("winner")
 
-	# On to your club's count: past the awards between, then part way and the end.
+	# On to your club's count (the night after the Grand Final): part way and the end.
+	c = await _open()
 	var guard2 := 0
 	while _view(c) == null and guard2 < 20:
 		await _press(c, "AwardsNext")

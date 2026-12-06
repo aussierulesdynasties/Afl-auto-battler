@@ -121,6 +121,10 @@ func _show_week_ask() -> void:
 	if AwardsNight.opens_itself() and not GameState.media_conference_pending() and not _popup_open():
 		_open_awards_night.call_deferred()
 		return
+	# Brownlow night opens the same way, once, in Grand Final week (spec 4.4).
+	if BrownlowNight.opens_itself() and not GameState.media_conference_pending() and not _popup_open():
+		_open_brownlow_night.call_deferred()
+		return
 	# Sacked, the week's asks (carnival, mid-season pick, press) are the club's,
 	# not his: the card is the only thing on the hub.
 	if GameState.is_sacked():
@@ -157,18 +161,30 @@ func _open_awards_night() -> void:
 		Router.go("awards_night")
 
 
-## While AFL Awards night waits (seen or skipped neither), it is the week's
-## first action: a full-width button above the week's row.
+## Opens Brownlow night on the same terms as AFL Awards night above.
+func _open_brownlow_night() -> void:
+	if is_inside_tree() and get_tree().current_scene == self and Router.current() == "hub" 			and BrownlowNight.opens_itself() and not _popup_open():
+		Router.go("brownlow_night")
+
+
+## While AFL Awards night or Brownlow night waits (seen or skipped neither), it
+## is the week's first action: a full-width button above the week's row.
 func _with_night(row: Control) -> Control:
-	if not AwardsNight.due():
+	var night := ""
+	if AwardsNight.due():
+		night = "awards_night"
+	elif BrownlowNight.due():
+		night = "brownlow_night"
+	if night == "":
 		return row
 	var box := UiKit.vbox(UiKit.Space.SLIM)
 	box.name = "AwardsNightBox"
 	box.size_flags_horizontal = row.size_flags_horizontal
 	box.size_flags_vertical = row.size_flags_vertical
 	box.size_flags_stretch_ratio = row.size_flags_stretch_ratio
-	var b := _nav_button("AFL Awards night", func(): Router.go("awards_night"), true)
-	b.name = "AwardsNightButton"
+	var words := "AFL Awards night" if night == "awards_night" else "Brownlow night"
+	var b := _nav_button(words, func(): Router.go(night), true)
+	b.name = "AwardsNightButton" if night == "awards_night" else "BrownlowNightButton"
 	box.add_child(b)
 	box.add_child(row)
 	return box
