@@ -180,7 +180,7 @@ func _ignore_mouse(node: Node) -> void:
 ## The sheet before you sign: the club's 2026, its list and the board's goal
 ## for the year; Take signs, Back closes it.
 func _confirm(code: String) -> void:
-	var name_ := GameDB.club_name(code)
+	var full_name := GameDB.club_name(code)
 	var id := str(GameDB.state_clubs[code]["league"])
 	var n := GameDB.league_clubs(id).size()
 	var rank := int(_ranks_of(id).get(code, 0))
@@ -189,7 +189,7 @@ func _confirm(code: String) -> void:
 	overlay.name = "StatePickSheet"
 	UiKit.close_on_outside_tap(box)
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.club_title("Coach %s?" % name_, UiKit.H1, code, UiKit.PANEL))
+	v.add_child(UiKit.club_title("Coach %s?" % full_name, UiKit.H1, code, UiKit.PANEL))
 	var lines := []
 	var row: Dictionary = GameDB.state_ladder.get(code, {})
 	if not row.is_empty():
