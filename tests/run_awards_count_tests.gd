@@ -66,6 +66,7 @@ func _run() -> void:
 	await _settle()
 
 	await _t("_test_round_at_a_time")
+	await _t("_test_rows_slide_whole")
 	await _t("_test_live")
 	await _t("_test_stops")
 	await _t("_test_pace")
@@ -248,6 +249,34 @@ func _test_round_at_a_time() -> void:
 			"With the count read, the one way on is Reveal winner")
 
 
+## With motion on, a row that changes place slides there and ends as wide as
+## the board, its club and total inside it (clip 6 Dec: a moved row ran past
+## the board and lost both).
+func _test_rows_slide_whole() -> void:
+	var feel = load("res://scripts/ui/Feel.gd")
+	feel.test_motion = true
+	var c := await _open()
+	await _tap(SeasonReview.awards_next(self, c, true))
+	await create_timer(0.6, true, false, true).timeout
+	await _tap(SeasonReview.awards_next(self, c, true))
+	await create_timer(View.SLIDE + 0.3, true, false, true).timeout
+	await _settle(2)
+	var lane := SeasonReview.count_part(self, "Rows", c, true)
+	var bad := []
+	var seen := 0
+	if lane != null:
+		var edge := lane.get_global_rect().end.x + 0.5
+		for row in lane.get_children():
+			seen += 1
+			var total := (row as Node).find_child("Total", true, false) as Control
+			var club := (row as Node).find_child("Club", true, false) as Control
+			if absf((row as Control).size.x - lane.size.x) > 0.5 or total == null or club == null 					or total.get_global_rect().end.x > edge or club.get_global_rect().end.x > edge:
+				bad.append(str(row.name))
+	feel.test_motion = false
+	_check(seen > 0 and bad.is_empty(),
+			"After Round 2 every board row is the board's width, its club and total on it (%d rows; off: %s)" % [seen, str(bad)])
+
+
 ## Live: Watch reads a round at a glance at a time, and turns to Pause; Pause
 ## holds the place; Skip round reads the rest of the round and keeps going; the
 ## run home is read a game at a time; Skip to the result shows the final board,
@@ -427,7 +456,7 @@ func _test_stop_slot() -> void:
 	_check(up.size() == 1 and (up[0] as Label).text == "Second line.", "Live, the next line replaces the last in the slot")
 
 
-## An ineligible man with the most votes: "ineligible" under his name on the
+## An ineligible man with the most votes: "ineligible" beside his club on the
 ## board, named under the final count and at the reveal; the medal goes to
 ## the eligible player below him.
 func _test_ineligible_on_top() -> void:

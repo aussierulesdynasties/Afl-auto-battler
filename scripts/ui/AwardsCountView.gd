@@ -703,7 +703,12 @@ func _board_section(heading: String) -> void:
 		if slide and int(_was_at.get(id, -1)) != i:
 			var was := int(_was_at.get(id, -1))
 			# A new man slides in from under the board's edge (the lane clips).
-			row.position.y = row_h * was if was >= 0 else row_h * shown
+			# It moves by its top and bottom offsets, never `position`: setting
+			# position before the first layout fixes the row's width at its
+			# smallest, so it ran past the lane and lost its club and total.
+			var from := row_h * was if was >= 0 else row_h * shown
+			row.offset_top = from
+			row.offset_bottom = from + row_h
 			# While it moves, a row is solid in the sheet's own colour, and a
 			# man climbing passes over the ones he climbs past: two names never
 			# show through each other. It goes back to its own fill on arrival.
@@ -713,7 +718,9 @@ func _board_section(heading: String) -> void:
 				flat.bg_color = UiKit.PANEL
 			row.z_index = 1 if was < 0 or was > i else 0
 			var t := row.create_tween()
-			t.tween_property(row, "position:y", to, SLIDE) \
+			t.tween_property(row, "offset_top", to, SLIDE) \
+					.set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
+			t.parallel().tween_property(row, "offset_bottom", to + row_h, SLIDE) \
 					.set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
 			t.tween_callback(func() -> void:
 				row.z_index = 0
