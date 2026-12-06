@@ -74,6 +74,9 @@ var _pick_dataset := Datasets.DEFAULT
 ## A start on today's lists after the league grows (row 142: "2028 (tassie),
 ## 2030 (canberra)"): the first season, 2028 or 2030, or 0 for any other start.
 var _pick_future := 0
+## The state league start (TODO row 128): today's real AFL lists run by every
+## club's own staff, and you coach a VFL, SANFL or WAFL club (StatePickScene).
+var _pick_state := false
 ## The web build's one line when the browser refuses to keep the save (P-71), or "".
 var _storage_line := ""
 
@@ -148,6 +151,13 @@ func _ready() -> void:
 		# Back from Choose your club: the options again, for the season picked.
 		_pick_dataset = GameState.dataset if Datasets.ready(GameState.dataset) else Datasets.DEFAULT
 		_mode = "setup"
+		if GameState.new_career_state_requested:
+			# Back from the state club picker: the state start's setup again.
+			GameState.new_career_state_requested = false
+			_pick_state = true
+			_pick_start = "real"
+			_pick_prospect = not GameState.forge_player().is_empty()
+			_pick_club = not GameState.forge_club().is_empty()
 	_pick_board = GameState.new_career_dial(DifficultyDials.BOARD)
 	_pick_rivals = GameState.new_career_dial(DifficultyDials.RIVALS)
 	_pick_tutorials = GameState.new_career_tutorials()
@@ -273,7 +283,8 @@ func _show_home() -> void:
 		var cont := UiKit.btn("Continue", UiKit.H2, true)
 		cont.name = "ResumeCareer" if live else "ContinueCareer"
 		if live:
-			cont.pressed.connect(func(): Router.go("draft" if resume_draft else "hub"))
+			cont.pressed.connect(func(): Router.go("draft" if resume_draft
+					else ("state_hub" if StateJob.on(GameState) or StateJob.over(GameState) else "hub")))
 		else:
 			cont.pressed.connect(_on_continue)
 		col.add_child(cont)
@@ -421,6 +432,7 @@ func _on_new_career() -> void:
 	_pick_club = not GameState.forge_club().is_empty()
 	_pick_dataset = Datasets.DEFAULT
 	_pick_future = 0
+	_pick_state = false
 	_mode = "year" if _has_year_step() else "setup"
 	_render()
 
@@ -447,6 +459,9 @@ const YEAR_WORDS := {
 ## yours); 2030 is Canberra's entry (2027 to 2029 play without you, then any
 ## of the 20 clubs).
 const FUTURE_STARTS := {"2028": "TAS", "2030": "CANB"}
+## The state league start's card (TODO row 128): its id, heading and line.
+const STATE_START := "state"
+const STATE_WORDS := ["A state league club", "Coach a VFL, SANFL or WAFL club and earn an AFL job."]
 ## Each new club's start: its heading and line.
 const FUTURE_WORDS := {
 	"2028": ["Tasmania join", "19 clubs. 2027 plays out without you, then you build Tasmania's first list."],
@@ -465,6 +480,8 @@ func _year_ids() -> Array:
 		later.sort()
 		for i in range(later.size()):
 			ids.insert(at + 1 + i, later[i])
+		# The state league start sits beside today's league: the same 2027.
+		ids.insert(at + 1, STATE_START)
 	return ids
 
 
@@ -481,7 +498,7 @@ func _past_start() -> bool:
 ## Today's league as it starts in 2027: not a past season, and not a start
 ## that waits for Tasmania or Canberra.
 func _today_start() -> bool:
-	return not _past_start() and _pick_future == 0
+	return not _past_start() and _pick_future == 0 and not _pick_state
 
 
 ## The new club a start waits for: "TAS" on the Tasmania start, "CANB" on the
@@ -498,6 +515,8 @@ func _future_club() -> String:
 func _start_year_of(id: String) -> int:
 	if FUTURE_STARTS.has(id):
 		return GameDB.data_enter_year(str(FUTURE_STARTS[id]))
+	if id == STATE_START:
+		return _today_first()
 	return int(Datasets.get_set(id).get("start_year", 0))
 
 
@@ -567,6 +586,9 @@ func _year_button(id: String, tall := false) -> Button:
 	if FUTURE_STARTS.has(id):
 		year = _start_year_of(id)
 		words = FUTURE_WORDS[id]
+	elif id == STATE_START:
+		year = _start_year_of(id)
+		words = STATE_WORDS
 	# A button does not grow with its children: room for the figure above three lines when tall.
 	b.custom_minimum_size = Vector2(0, 136 if tall else 104)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -607,6 +629,20 @@ func _year_button(id: String, tall := false) -> Button:
 ## Takes a start and opens the setup, setting the lists, challenge and Canberra to suit it.
 func _on_pick_year(id: String) -> void:
 	_sim_ahead_ok = false
+	_pick_state = id == STATE_START
+	if _pick_state:
+		# Today's real lists, every AFL club run by its own staff; you take a
+		# state club on the picker. No challenge: a challenge is about your AFL list.
+		if _pick_future > 0:
+			_pick_canberra = false
+		_pick_dataset = Datasets.DEFAULT
+		_pick_future = 0
+		_pick_start = "real"
+		_pick_challenge = "none"
+		_pick_goal = ""
+		_mode = "setup"
+		_render()
+		return
 	if FUTURE_STARTS.has(id):
 		# Today's real lists, played on until the new club joins: Tasmania in
 		# 2028 (director 2026-11-09, "Yes, start 2028"), Canberra in 2030. The
@@ -692,10 +728,10 @@ func _show_setup() -> void:
 		var yr := UiKit.lbl("Starting in %d" % _first_season(), UiKit.NAME, UiKit.MUTED)
 		yr.name = "SetupYear"
 		form.add_child(yr)
-	if _pick_future > 0:
+	if _pick_future > 0 or _pick_state:
 		# A new club's start has one shape (today's real lists), said in one
-		# line in place of the start row.
-		var how := UiKit.lbl(_future_line(), UiKit.SMALL, UiKit.MUTED)
+		# line in place of the start row; so has the state league start.
+		var how := UiKit.lbl(_state_line() if _pick_state else _future_line(), UiKit.SMALL, UiKit.MUTED)
 		how.name = "SetupYearNote"
 		how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		form.add_child(how)
@@ -709,7 +745,7 @@ func _show_setup() -> void:
 			_on_pick_start)
 	# A past start says up front that you replace your club's senior coach.
 	(_start_row.get_node("StartModeNote") as Label).visible = _past_start()
-	_start_row.visible = _pick_future == 0
+	_start_row.visible = _pick_future == 0 and not _pick_state
 	form.add_child(_start_row)
 	# A challenge start (ruling 115): one rule, said here before you begin.
 	_challenge_row = _choice("Challenge", "Challenge",
@@ -853,7 +889,9 @@ func _forged_line() -> String:
 		return "It joins the competition as an extra club and drafts its list in the League Draft like everyone else. Choose it as your club next, or coach against it."
 	var year := _today_first() if _pick_future > 0 else _first_season()
 	var tail := " Choose it as your club next, or coach against it."
-	if _pick_challenge == "rebuild" or _future_club() == "TAS":
+	if _pick_state:
+		tail = " Its own staff run it while you coach in the state leagues."
+	elif _pick_challenge == "rebuild" or _future_club() == "TAS":
 		tail = " You coach against it."
 	# A past season has no draft before it: the picks wait a year (ExpansionBuild).
 	var when := "after its first season" if _past_start() else "before it"
@@ -900,6 +938,10 @@ func _canberra_line(k: String) -> String:
 			return ("You start in %d. Canberra join in 2030, your %s season, and build their first list as a new club." % [
 					first, GameState.ordinal(2030 - first + 1)]) + fixed
 		return ("You start in %d. Canberra never join." % first) + fixed
+	if _pick_state:
+		if k == "yes":
+			return ("Canberra join the AFL in 2030 and build their first list as a new club: %d AFL clubs from 2030." % (n + 2)) + fixed
+		return ("Canberra never join: the AFL grows to %d clubs with Tasmania in 2028." % (n + 1)) + fixed
 	if _future_club() == "TAS":
 		if k == "yes":
 			return ("You take Tasmania in 2028. Canberra join in 2030 and build their first list as a new club: %d clubs from 2030." % (n + 2)) + fixed
@@ -924,6 +966,12 @@ func _real_start_line() -> String:
 		return "Every club keeps its real %d list.%s" % [
 			int(Datasets.get_set(_pick_dataset).get("start_year", 0)), _past_coach_line()]
 	return "Every club starts on its real 2027 list, with its picks from the real 2026 National Draft. You start in the 2027 pre-season, or take Tasmania and start in 2028."
+
+
+## The state league start in one line: the AFL on its real lists without you,
+## and the state club you choose next.
+func _state_line() -> String:
+	return "Every AFL club starts on its real 2027 list and is run by its own staff. You choose a VFL, SANFL or WAFL club next and start in %d." % _today_first()
 
 
 ## A new club's start in one line: what plays without you, and what is yours.
@@ -1113,6 +1161,21 @@ func _start_new_career() -> void:
 		Router.go("draft")
 		return
 	GameState.set_canberra(_pick_canberra)
+	if _pick_state:
+		# The state league start (TODO row 128): the real 2027 lists and the
+		# pre-season with every AFL club run by its own staff, then the state
+		# club picker, which reads each state club's men as they stand for 2027.
+		# No AFL appointment interview: you are not an AFL club's coach.
+		# Nothing is saved until you take a club (GameState.state_picking).
+		GameState.challenge = {}
+		GameState.state_picking = true
+		_bring_forged()
+		GameState.begin_real_lists()
+		ScreenTransition.run("Setting up the %d season..." % _today_first(), func():
+			GameState.draft.start_for_user("")
+			GameState.finish_intake_draft()
+			Router.go("state_pick"))
+		return
 	# A new career opens with the appointment interview (row 119).
 	GameState.interview_due = true
 	if _future_club() == "TAS":

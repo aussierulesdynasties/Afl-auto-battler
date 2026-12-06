@@ -42,6 +42,7 @@ COLOUR_CUES = {
     "CaptaincySheet.gd": [["UiKit.BAD if off_bad", "the reason he can't lead, in words", 1]],
     "EventCardView.gd": [["UiKit.GOOD if str(c.get(\"kind\", \"gain\")) == \"gain\" else UiKit.BAD", "the chip sits under its column's word, Gain or Consequence, and its tip says it in words", 1]],
     "ClubPage.gd": [["UiKit.GOOD if us > them", "Won / Lost / Drew", 1]],
+    "StateHubScene.gd": [["UiKit.GOOD if bool(h[\"met\"]) else UiKit.BAD", "the line says Goal met. / Goal missed: ... in words", 1]],
     "FullTimeMotion.gd": [["margin_colour(up)", "the ladder line says Up / Down in words", 1]],
     "MergerCutScene.gd": [
         ["UiKit.BAD if marked", "the phone row's and the PC card's button says Keep, with the Gain and Cost lines under it; a PC list row crosses his name out", 3],
