@@ -253,6 +253,14 @@ func _test_round_at_a_time() -> void:
 ## the board, its club and total inside it (clip 6 Dec: a moved row ran past
 ## the board and lost both).
 func _test_rows_slide_whole() -> void:
+	for size in [PHONE, Vector2i(320, 640)]:
+		root.size = size
+		await _rows_slide_whole(size)
+	root.size = PHONE
+	await _settle()
+
+
+func _rows_slide_whole(size: Vector2i) -> void:
 	var feel = load("res://scripts/ui/Feel.gd")
 	feel.test_motion = true
 	var c := await _open()
@@ -264,17 +272,22 @@ func _test_rows_slide_whole() -> void:
 	var lane := SeasonReview.count_part(self, "Rows", c, true)
 	var bad := []
 	var seen := 0
+	var view: Variant = SeasonReview.awards_count(self, c, true)
+	var row_h: float = view._row_h() if view != null else -1.0
 	if lane != null:
 		var edge := lane.get_global_rect().end.x + 0.5
 		for row in lane.get_children():
 			seen += 1
 			var total := (row as Node).find_child("Total", true, false) as Control
 			var club := (row as Node).find_child("Club", true, false) as Control
-			if absf((row as Control).size.x - lane.size.x) > 0.5 or total == null or club == null 					or total.get_global_rect().end.x > edge or club.get_global_rect().end.x > edge:
+			if absf((row as Control).size.x - lane.size.x) > 0.5 or total == null or club == null \
+					or total.get_global_rect().end.x > edge or club.get_global_rect().end.x > edge \
+					or absf((row as Control).size.y - row_h) > 0.5:
 				bad.append(str(row.name))
 	feel.test_motion = false
 	_check(seen > 0 and bad.is_empty(),
-			"After Round 2 every board row is the board's width, its club and total on it (%d rows; off: %s)" % [seen, str(bad)])
+			"At %dx%d, after Round 2 every board row is the board's width and %d px high, its club and total on it (%d rows; off: %s)"
+			% [size.x, size.y, row_h, seen, str(bad)])
 
 
 ## Live: Watch reads a round at a glance at a time, and turns to Pause; Pause
@@ -419,7 +432,13 @@ func _test_pace() -> void:
 	# 20 rounds at a glance; run home: 3 rounds of two games and the pause
 	# between rounds, and the last round's first game; two stops (Rowell hits
 	# the front, then can't be caught). 15% quicker than the first build's 80 s.
-	var want: float = 20 * View.ROUND_BEAT + 3 * (2 * View.GAME_PACE + View.ROUND_PAUSE) + View.GAME_PACE 			+ 2 * View.STOP_HOLD
+	_check(absf(View.ROUND_BEAT - 3.0 / 1.15) < 0.02 and absf(View.GAME_PACE - 2.0 / 1.15) < 0.02
+			and absf(View.ROUND_PAUSE - 1.0 / 1.15) < 0.02 and absf(View.STOP_HOLD - 1.5 / 1.15) < 0.02
+			and is_equal_approx(View.CLUB_PACE, 2.0),
+			"Each Brownlow wait is the first build's / 1.15; the club count's pace is unchanged (%.2f %.2f %.2f %.2f %.2f)"
+			% [View.ROUND_BEAT, View.GAME_PACE, View.ROUND_PAUSE, View.STOP_HOLD, View.CLUB_PACE])
+	var want: float = 20 * View.ROUND_BEAT + 3 * (2 * View.GAME_PACE + View.ROUND_PAUSE) + View.GAME_PACE \
+			+ 2 * View.STOP_HOLD
 	_check(is_equal_approx(float(live["seconds"]), want) and absf(want - 80.0 / 1.15) < 0.5
 			and live["stops"] == {"leader": 1, "caught": 1},
 			"A season reads %.1f s live (80 s / 1.15) with its two stops (%s)" % [want, str(live)])
@@ -474,6 +493,22 @@ func _test_ineligible_on_top() -> void:
 	var row = SeasonReview.count_part(self, "Row_1", c, true)
 	_check(row != null and SeasonReview.count_cell(self, row, "Ineligible", true) != null,
 			"The ineligible man on top is marked ineligible on the board")
+	# Below 360 wide "ineligible" sits under his name, whole (director, "B: two lines").
+	root.size = Vector2i(320, 640)
+	var narrow := await _show()
+	await _tap(SeasonReview.count_part(self, "SkipAll", narrow, true))
+	var nrow = SeasonReview.count_part(self, "Row_1", narrow, true)
+	var nm := SeasonReview.count_cell(self, nrow, "Name", true) as Control if nrow != null else null
+	var inel := SeasonReview.count_cell(self, nrow, "Ineligible", true) as Label if nrow != null else null
+	var whole := inel != null and inel.get_theme_font("font").get_string_size(inel.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			inel.get_theme_font_size("font_size")).x <= inel.size.x + 0.5
+	_check(nm != null and inel != null and whole
+			and inel.get_global_rect().position.y >= nm.get_global_rect().end.y - 0.5
+			and (nrow as Control).get_global_rect().grow(0.5).encloses(inel.get_global_rect()),
+			"At 320 wide, \"ineligible\" sits whole under his name, inside his row")
+	root.size = PHONE
+	c = await _show()
+	await _tap(SeasonReview.count_part(self, "SkipAll", c, true))
 	_check((SeasonReview.count_part(self, "MostVotes", c, true) != null) == more,
 			"Under the final count he is named only when he polled more than the medallist (%s)" % str(more))
 	await _tap(SeasonReview.awards_next(self, c, true))
@@ -663,7 +698,7 @@ func _fits(c: Control, size: Vector2i, when: String) -> void:
 			# The name may be cut short ("...") on a phone 360 wide or more; the
 			# club and "ineligible" never, and below 360 not the name either
 			# (director 2026-12-06, "B: two lines": the club goes under it).
-			var narrow: bool = float(size.x) < View.NARROW_W
+			var narrow: bool = size.x < 360
 			for part in ["Name", "Club", "Ineligible"]:
 				var l := SeasonReview.count_cell(self, row, part, true) as Label
 				if l == null:
@@ -678,6 +713,17 @@ func _fits(c: Control, size: Vector2i, when: String) -> void:
 				var under := cl.get_global_rect().position.y >= nm.get_global_rect().end.y - 0.5
 				if under != narrow:
 					off.append("%s club %s the name" % [row.name, "under" if under else "beside"])
+	# No board row sits over another (the board at rest; a climber passes over
+	# only while it slides).
+	var shown := []
+	if view != null:
+		for row in SeasonReview.count_rows(self, view, false):
+			if (row as Control).is_visible_in_tree():
+				var rr := (row as Control).get_global_rect()
+				for other in shown:
+					if (other as Rect2).grow(-0.5).intersects(rr.grow(-0.5)):
+						off.append("%s over another row" % row.name)
+				shown.append(rr)
 	_check(off.is_empty(), "At %dx%d, %s: the board fits the width, club and ineligible whole, under the name below 360 (%s)" % [size.x, size.y, when, str(off)])
 	# On the reference phone the count never scrolls (Director Bible 41).
 	if size == PHONE and view != null:

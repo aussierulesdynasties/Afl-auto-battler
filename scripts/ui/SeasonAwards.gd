@@ -347,6 +347,11 @@ static func _stages(mode: String, aw: Dictionary, year: int, counted: bool) -> A
 ## eligible player, or players level, on top).
 static func _medallists(aw: Dictionary) -> Array:
 	var out := Awards.brownlow_medallists(aw)
+	# A save from before the medallist was kept: the top of the votes, as the
+	# Stats honours read it (StatsAwards._honours).
+	var rows: Array = aw.get("brownlow", [])
+	if out.is_empty() and not aw.has("brownlow_winner") and not rows.is_empty():
+		out = [rows[0]]
 	out.sort_custom(func(a, b):
 		var by := GameState.award_name(a).naturalnocasecmp_to(GameState.award_name(b))
 		return by < 0 if by != 0 else str(a.get("id", "")) < str(b.get("id", "")))
