@@ -365,3 +365,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 163: Merged #2564: Autopilot runs like a rival: a list left alone is settled by the rivals' rule (row 163).
 - 128: Merged #2565: State leagues: start new state seasons at each AFL rollover (row 128).
 - 229: Merged #2561: Awards season phase 2: AFL Awards night, the Rising Star's own beat (rows 223, 229).
+- 128: Merged #2566: State career at a standalone state club; the league he coaches develops weekly (row 128 part two).
