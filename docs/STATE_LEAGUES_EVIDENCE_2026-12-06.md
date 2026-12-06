@@ -65,10 +65,34 @@ worked out once a season and kept; a reserves side's is worked out the week it p
 run all three state seasons finished with a premier (VFL Werribee, SANFL North Adelaide, WAFL South
 Fremantle) before the AFL's season ended.
 
+## Part two: a state career, and the cost once state men develop
+
+Part two gives the state men the game's development: match XP, a week's training, spending and ageing.
+Done every week in all three leagues, that took 15.6% of Sim the week, then 11.6% after same-result
+speed-ups to trait search and ageing. The director's ruling (2026-12-06, "Your league weekly"): the league
+a state coach coaches in develops every week; the other leagues, and all three in an AFL career, bank
+their matches and ageing and pay them at once when their season ends, by the same rules.
+
+Measured with a scratch probe (eight AFL weeks from the 2027 start, seed 4242) and the suites. "His
+matches" are the state coach's own games on the full engine, his week's match as an AFL coach's is, so they
+are counted apart from the leagues' cost:
+
+| Career | Weeks | Sim the week | His matches | State leagues | Share |
+|---|---|---|---|---|---|
+| AFL career (probe) | 8 | 17.6 s | - | 0.73 s | 4.3% |
+| AFL career (state_seasons suite) | 6 | 11.1 s | - | 0.47 s | 4.5% |
+| SANFL coach, Glenelg (probe) | 8 | 19.6 s | 2.5 s | 0.94 s | 5.0% |
+| VFL coach, Werribee (probe) | 8 | 17.1 s | 2.2 s | 1.00 s | 6.3% |
+| VFL coach, Werribee, his whole season (state_career suite) | 28 | 41.1 s | 6.4 s | 3.1 s | 8.2% |
+
+The whole VFL season runs higher because its last weeks fall in the AFL finals, when the AFL plays four
+or two matches a week while the VFL still plays a full week. Other sessions'
+Godot runs were loading the PC; the share is the figure.
+
 ## Not exercised
 
-- The coach's own state games and the AFL letter: part two.
-- State men ageing, developing and retiring, and lists topped up: part two. Until then a later year plays
-  the 2026 men again.
+- The screens of a state career (the start choice, the club picker, the State Hub): part 2b.
+- A coach taking a club mid-season in a league that is banking its season (it pays the bank when he
+  arrives): the code is in, no test reaches it.
 - An AFL man's state games write nothing back to him (stats, form, injuries): as approved for this slice.
 - Tasmania's VFL side stays standalone after the AFL's Tasmania enters in 2028.
