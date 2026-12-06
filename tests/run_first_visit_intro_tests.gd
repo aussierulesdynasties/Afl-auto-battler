@@ -477,6 +477,13 @@ func _test_postseason_not_used_without_you() -> void:
 ## A simmed Grand Final opens the premiers' flag ceremony before the week's
 ## results (director, 2026-11-25): a real tap on its Continue.
 func _past_ceremony(hub: Node) -> void:
+	# The Norm Smith on the dais comes before the cup (awards season spec 4.6).
+	var norm: Variant = hub.get("_norm")
+	if norm != null and is_instance_valid(norm):
+		var nc := (norm as Node).find_child("BeatContinue", true, false) as Control
+		var nwhy: String = await Tap.tap(nc) if nc != null else "no Continue"
+		await _settle()
+		_check(nwhy == "", "The Norm Smith comes first, and its Continue takes a finger's tap (%s)" % nwhy)
 	var cer: Variant = hub.get("_ceremony")
 	if cer == null or not is_instance_valid(cer):
 		return

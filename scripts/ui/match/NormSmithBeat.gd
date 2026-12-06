@@ -72,3 +72,22 @@ static func _siren(host: Control) -> void:
 	p.finished.connect(p.queue_free)
 	p.play()
 	Feel.moved.append("ns_siren")
+
+
+## Leaves the beat for ceremony `cup`, which has just opened over it: the
+## cup's page fades in on top of the beat, and the beat goes once that page is
+## up (or the cup closes, if sooner), so what lies under them (the hub's
+## season-complete card, the result) never shows between the two.
+static func hand_over(b: AwardBeat, cup: Node) -> void:
+	if b == null or not is_instance_valid(b):
+		return
+	b.name = "NormSmithBeat_out"
+	var c := b.find_child("BeatContinue", true, false)
+	if c != null:
+		c.name = "BeatContinue_out"
+	if not b.is_inside_tree():
+		b.queue_free()
+		return
+	b.get_tree().create_timer(PremiershipCeremony.DUR_PAGE + 0.1).timeout.connect(b.queue_free)
+	if cup != null and is_instance_valid(cup):
+		cup.tree_exiting.connect(b.queue_free)

@@ -214,6 +214,20 @@ func _past_norm(n: Node) -> void:
 	_check(why == "" and _norm(n) == null, "A real tap on its Continue leaves it for the cup (%s)" % why)
 
 
+## The Norm Smith `b` just left for the cup on `n`: the cup's page fades in
+## over it and it goes once that page is up, so nothing under the two (the
+## hub's result, full time) shows between them.
+func _handed_over(n: Node, b: Variant, where: String) -> void:
+	var c := _ceremony(n)
+	var ok := is_instance_valid(b) and c != null
+	if ok:
+		var bc := b as Control
+		ok = bc.is_inside_tree() and bc.get_parent() == c.get_parent() and bc.get_index() < c.get_index()
+	_check(ok, "%s: the cup opens over the Norm Smith, which stays under its page as it fades in" % where)
+	await _wait(float(load("res://scripts/ui/match/PremiershipCeremony.gd").DUR_PAGE) + 0.3)
+	_check(not is_instance_valid(b), "...and goes once the page is up")
+
+
 func _alpha_chain(n: Node) -> float:
 	var a := 1.0
 	while n != null:
@@ -681,7 +695,9 @@ func _test_hub_sim_path() -> void:
 	await _settle()
 	_check(_norm(hub) != null and _feel.moved.has("ns_siren") and Hub.round_results(self, hub, true) == null,
 			"The hub's Grand Final: the Norm Smith first, with the siren (%s)" % str(_feel.moved))
+	var nb := _norm(hub)
 	await _past_norm(hub)
+	await _handed_over(hub, nb, "The hub's Grand Final")
 	var c := _ceremony(hub)
 	_check(c != null and not (c.get("heard") as Array).has("siren") and Hub.round_results(self, hub, true) == null,
 			"...then the ceremony, the siren not sounded twice (%s)" % (str(c.get("heard")) if c != null else "none"))
@@ -754,6 +770,7 @@ func _test_norm_smith() -> void:
 	why = await Tap.tap(b.find_child("BeatContinue", true, false) as Control)
 	await _settle()
 	_check(why == "" and _norm(scene) == null and _ceremony(scene) != null, "...and Continue opens the cup (%s)" % why)
+	await _handed_over(scene, b, "The Grand Final watched")
 	scene.queue_free()
 	await _settle()
 	var none: Dictionary = res.duplicate(true)

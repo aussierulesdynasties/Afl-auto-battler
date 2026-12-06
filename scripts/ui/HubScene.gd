@@ -2588,10 +2588,10 @@ func _after_sim() -> void:
 			cup.call(true)
 			return
 		_norm.next.connect(func() -> void:
-			if is_instance_valid(_norm):
-				_norm.queue_free()
+			var was := _norm
 			_norm = null
-			cup.call(false), CONNECT_ONE_SHOT)
+			cup.call(false)
+			NormSmithBeat.hand_over(was, _ceremony), CONNECT_ONE_SHOT)
 		return
 	_show_results(GameState.last_results)
 

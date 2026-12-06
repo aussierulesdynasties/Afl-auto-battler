@@ -4692,10 +4692,10 @@ func _open_ceremony(flag: Dictionary) -> void:
 		_open_cup(flag)
 		return
 	_norm.next.connect(func() -> void:
-		if is_instance_valid(_norm):
-			_norm.queue_free()
+		var was := _norm
 		_norm = null
-		_open_cup(flag), CONNECT_ONE_SHOT)
+		_open_cup(flag)
+		NormSmithBeat.hand_over(was, _ceremony), CONNECT_ONE_SHOT)
 
 
 ## The premiership ceremony, after the Norm Smith.
