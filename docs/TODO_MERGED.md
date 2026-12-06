@@ -376,3 +376,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 214: Merged #2576: Father-son and academy sons bid on with real draft points (row 214 part C).
 - 128: Merged #2578: State league screens: start, Choose your club and the State Hub (row 128 part 2b).
 - 163: Merged #2579: Autopilot asks its retiring veterans to play on like a rival (row 163).
+- 163: Merged #2583: Row 163: write in the re-audit after the veterans change.
