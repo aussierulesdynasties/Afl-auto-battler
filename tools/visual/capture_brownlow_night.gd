@@ -10,7 +10,8 @@ extends SceneTree
 ## and Done back to the hub. Drives the controls by their handlers (the real taps
 ## are proven in tests/run_awards_count_tests.gd). Also writes <out>_<shot>.png
 ## stills: opening, live, run_home, result, medallist, hub_after. Never touches a
-## real save.
+## real save. `--full 1` watches the whole count live instead (no taps), so the
+## clip shows the pace of every round.
 
 var _w := 390
 var _h := 844
@@ -19,6 +20,7 @@ var _out := "brownlow_night"
 var _gs: Node
 var _film := ""   # while filming, every drawn frame is saved as <out>_fNNNN.png
 var _frame := 0
+var _full := false  # --full 1: the whole count live, no rounds tapped through
 
 
 func _initialize() -> void:
@@ -89,6 +91,8 @@ func _run() -> void:
 				_out = str(a[i + 1])
 			"--club":
 				_club = str(a[i + 1])
+			"--full":
+				_full = str(a[i + 1]) == "1"
 			"--size":
 				var wh := str(a[i + 1]).split("x")
 				_w = int(wh[0])
@@ -138,16 +142,17 @@ func _run() -> void:
 	await _secs(0.5)
 	await _shot("live")
 	await _secs(1.0)
-	# A few rounds tapped through, then on to the run home.
-	if bool(_view().live):
-		_press("CountWatch")
-	for i in range(3):
-		await _secs(1.6)
-		_press("AwardsNext")
-	while _view() != null and int(_view().get("rounds")) < int(_view().get("steps").size()) - 1:
-		_press("AwardsNext")
-		await _frames(2)
-	await _secs(1.2)
+	# A few rounds tapped through, then on to the run home (unless --full).
+	if not _full:
+		if bool(_view().live):
+			_press("CountWatch")
+		for i in range(3):
+			await _secs(1.6)
+			_press("AwardsNext")
+		while _view() != null and int(_view().get("rounds")) < int(_view().get("steps").size()) - 1:
+			_press("AwardsNext")
+			await _frames(2)
+		await _secs(1.2)
 	# The last round, a game at a time.
 	if not bool(_view().live):
 		_press("CountWatch")

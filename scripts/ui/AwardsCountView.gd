@@ -14,18 +14,20 @@ extends VBoxContainer
 ## The position moved: a game or a round read, Watch or Pause.
 signal moved
 
-## A round read at a glance, live: the board settles and is read.
-const ROUND_BEAT := 3.0
+## The live waits are 15% quicker than first built (director, 2026-12-06:
+## "speed it up a touch, like 15% faster"): each is the old one / 1.15.
+## A round read at a glance, live: the board settles and is read (was 3.0).
+const ROUND_BEAT := 2.6
 ## The run home: the season's last rounds are read a game at a time.
 const SLOW_ROUNDS := 4
-## A game's votes in the run home, read out live, long enough to read its three names.
-const GAME_PACE := 2.0
-## The pause after each round of the run home, live, before the next is read.
-const ROUND_PAUSE := 1.0
+## A game's votes in the run home, read out live, long enough to read its three names (was 2.0).
+const GAME_PACE := 1.74
+## The pause after each round of the run home, live, before the next is read (was 1.0).
+const ROUND_PAUSE := 0.87
 ## Your club's count, live: one game at a time.
 const CLUB_PACE := 2.0
-## Each stop line holds the count this long, live.
-const STOP_HOLD := 1.5
+## Each stop line holds the count this long, live (was 1.5).
+const STOP_HOLD := 1.3
 ## A board row slides to its new place over this long.
 const SLIDE := 0.35
 ## Players on the board; level players at the cut are summed up under it.
@@ -34,6 +36,12 @@ const BOARD_ROWS := 10
 ## game just read and the stop line fit a phone without scrolling (director,
 ## 2026-12-06: "A: top 10, one line").
 const ROW_H := 32
+## On a phone narrower than this (px), the club and "ineligible" go under the
+## name, so no name is cut to a few letters (director, 2026-12-06, "B: two
+## lines"; phones 360 wide and up keep one line).
+const NARROW_W := 360.0
+## A board row's height on a narrow phone: the name over the club.
+const ROW_H_NARROW := 46
 ## The rank column's width (px).
 const RANK_W := 34.0
 ## The total column's width (px).
@@ -785,17 +793,32 @@ func _row(r: Dictionary, band: bool) -> Control:
 			mine or int(r["rank"]) == 1)
 	who.name = "Name"
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(who)
+	# On a narrow phone the club and "ineligible" sit on a line under the name.
+	var two := kind == "votes" and _narrow()
+	var after: Control = h
+	if two:
+		var both := UiKit.vbox(0)
+		both.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		both.alignment = BoxContainer.ALIGNMENT_CENTER
+		both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		both.add_child(who)
+		var under := UiKit.hbox(UiKit.Space.CLOSE)
+		under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		both.add_child(under)
+		h.add_child(both)
+		after = under
+	else:
+		h.add_child(who)
 	if kind == "votes":
 		var c := UiKit.line(GameDB.club_short(club), UiKit.SECONDARY, StatsSide.code_ink(club), mine)
 		c.name = "Club"
 		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(c)
+		after.add_child(c)
 		if _ineligible(id):
 			var flag := UiKit.line("ineligible", UiKit.SECONDARY, UiKit.MUTED)
 			flag.name = "Ineligible"
 			flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			h.add_child(flag)
+			after.add_child(flag)
 	var total := UiKit.line(str(int(r["total"])), StatsAwards.FIGURE_SIZE, UiKit.TEXT, true)
 	total.name = "Total"
 	total.custom_minimum_size.x = TOTAL_W
@@ -881,7 +904,14 @@ func _ineligible_in_lists(id: String) -> bool:
 
 ## A board row's height, grown with the coach's text size.
 func _row_h() -> float:
-	return ceilf(float(ROW_H) * UiKit.text_scale)
+	var h := ROW_H_NARROW if kind == "votes" and _narrow() else ROW_H
+	return ceilf(float(h) * UiKit.text_scale)
+
+
+## True on a phone narrower than NARROW_W: the Brownlow board's rows take two lines.
+func _narrow() -> bool:
+	var vp := get_viewport() if is_inside_tree() else null
+	return vp != null and vp.get_visible_rect().size.x < NARROW_W
 
 
 ## "Round 7 · Gather Round" -> "Round 7".

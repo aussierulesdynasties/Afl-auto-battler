@@ -416,13 +416,16 @@ func _test_pace() -> void:
 	var none := func(_id: String) -> bool: return false
 	var st := _steps(24, [["r", 36, "AAA"]], [["d", 29, "CCC"]])
 	var live: Dictionary = View.live_seconds(st, none, "")
-	# 20 rounds x 3 s; run home: 3 rounds x (2 + 3) s and the last game 2 s;
-	# two stops (Rowell hits the front, then can't be caught) x 1.5 s.
-	_check(is_equal_approx(float(live["seconds"]), 20 * 3.0 + 3 * 5.0 + 2.0 + 2 * 1.5)
+	# 20 rounds at a glance; run home: 3 rounds of two games and the pause
+	# between rounds, and the last round's first game; two stops (Rowell hits
+	# the front, then can't be caught). 15% quicker than the first build's 80 s.
+	var want: float = 20 * View.ROUND_BEAT + 3 * (2 * View.GAME_PACE + View.ROUND_PAUSE) + View.GAME_PACE 			+ 2 * View.STOP_HOLD
+	_check(is_equal_approx(float(live["seconds"]), want) and absf(want - 80.0 / 1.15) < 0.5
 			and live["stops"] == {"leader": 1, "caught": 1},
-			"A season reads 80 s live with its two stops (%s)" % str(live))
+			"A season reads %.1f s live (80 s / 1.15) with its two stops (%s)" % [want, str(live)])
 	var short := _steps(View.SLOW_ROUNDS, [["r", 3, "AAA"]], [])
-	_check(is_equal_approx(float(View.live_seconds(short, none, "")["seconds"]), 3 * 5.0 + 2.0 + 1.5),
+	_check(is_equal_approx(float(View.live_seconds(short, none, "")["seconds"]),
+			3 * (2 * View.GAME_PACE + View.ROUND_PAUSE) + View.GAME_PACE + View.STOP_HOLD),
 			"A count of %d rounds or fewer is all read a game at a time" % View.SLOW_ROUNDS)
 
 
@@ -657,16 +660,25 @@ func _fits(c: Control, size: Vector2i, when: String) -> void:
 			var total := SeasonReview.count_cell(self, row, "Total", true) as Control
 			if total != null and not rr.grow(0.5).encloses(total.get_global_rect()):
 				off.append("%s total" % row.name)
-			# The name may be cut short ("..."); the club and "ineligible" never.
+			# The name may be cut short ("...") on a phone 360 wide or more; the
+			# club and "ineligible" never, and below 360 not the name either
+			# (director 2026-12-06, "B: two lines": the club goes under it).
+			var narrow: bool = float(size.x) < View.NARROW_W
 			for part in ["Name", "Club", "Ineligible"]:
 				var l := SeasonReview.count_cell(self, row, part, true) as Label
 				if l == null:
 					continue
 				var need := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 						l.get_theme_font_size("font_size")).x
-				if (part != "Name" and need > l.size.x + 0.5) or not rr.grow(0.5).encloses(l.get_global_rect()):
+				if ((part != "Name" or narrow) and need > l.size.x + 0.5) or not rr.grow(0.5).encloses(l.get_global_rect()):
 					off.append("%s %s '%s' %d of %d" % [row.name, part, l.text, l.size.x, need])
-	_check(off.is_empty(), "At %dx%d, %s: the board fits the width, club and ineligible whole (%s)" % [size.x, size.y, when, str(off)])
+			var nm := SeasonReview.count_cell(self, row, "Name", true) as Control
+			var cl := SeasonReview.count_cell(self, row, "Club", true) as Control
+			if nm != null and cl != null:
+				var under := cl.get_global_rect().position.y >= nm.get_global_rect().end.y - 0.5
+				if under != narrow:
+					off.append("%s club %s the name" % [row.name, "under" if under else "beside"])
+	_check(off.is_empty(), "At %dx%d, %s: the board fits the width, club and ineligible whole, under the name below 360 (%s)" % [size.x, size.y, when, str(off)])
 	# On the reference phone the count never scrolls (Director Bible 41).
 	if size == PHONE and view != null:
 		var sc := _scroll_of(view as Control)
