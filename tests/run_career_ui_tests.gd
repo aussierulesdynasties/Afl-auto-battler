@@ -5892,12 +5892,15 @@ func _skip_start_finals(seed: int) -> void:
 
 
 ## AFL Awards night (row 229) opens over the hub the week the home-and-away
-## season ends (proved in tests/run_awards_night_tests.gd). These tests are
-## about that week's own buttons, so the coach has seen it already.
+## season ends, and a club out of the finals has its best-and-fairest night
+## after it (proved in tests/run_awards_night_tests.gd). These tests are
+## about that week's own buttons, so the coach has seen both already.
 func _night_seen() -> void:
 	_check(str(_state.awards_nights.get("afl", "")) in ["due", "opened"],
 			"The last home-and-away round played leaves AFL Awards night waiting (%s)" % str(_state.awards_nights))
 	_state.awards_nights["afl"] = "done"
+	if _state.awards_nights.has("club"):
+		_state.awards_nights["club"] = "done"
 
 
 ## The finals' first training report opens over the hub: closed, as a coach would.
@@ -6262,6 +6265,10 @@ func _test_skip_season() -> void:
 	_check(_skip_shape() == skipped, "A reload keeps the skipped season")
 
 	# The last week's card opens at the end of the skip, as after Sim the week.
+	# The season's nights are seen (they open by themselves, row 229).
+	for k in ["afl", "brownlow", "club"]:
+		if _state.awards_nights.has(k):
+			_state.awards_nights[k] = "done"
 	_state.media_conference = {}
 	_state.week_events = []
 	_router.go("hub")
