@@ -713,9 +713,11 @@ func _tiny_pool(n: int) -> Array:
 
 
 ## Row 86's rule holds for every club and through a save: a father-son or NGA
-## rookie at a rival gets what one at yours gets, a reload with the draft still
-## open neither loses him nor ticks him twice, and a Tasmania academy rookie,
-## on a list the rollover does not tick, starts his first season with two too.
+## rookie, taken at the draft by his club or by a rival whose bid was not
+## matched (row 214 part C), gets what one at yours gets; a reload with the
+## draft still open neither loses him nor ticks him twice; a Tasmania academy
+## rookie, on a list the rollover does not tick, starts his first season with
+## two too; and points owed from matching a bid survive the reload.
 func _test_tied_rookies_every_club() -> void:
 	_offseason_open()
 	var me: String = GameState.my_club
@@ -725,8 +727,8 @@ func _test_tied_rookies_every_club() -> void:
 			active.append(code)
 	var pool: Array = GameState.draftee_pool
 	var planted := [
-		{"id": str(pool[0]["id"]), "club": me, "kind": "father-son"},
-		{"id": str(pool[1]["id"]), "club": str(active[1]), "kind": "father-son"},
+		{"id": str(pool[0]["id"]), "club": me, "kind": "FS"},
+		{"id": str(pool[1]["id"]), "club": str(active[1]), "kind": "FS"},
 		{"id": str(pool[2]["id"]), "club": str(active[2]), "kind": "NGA"},
 	]
 	for i in planted.size():
@@ -739,7 +741,7 @@ func _test_tied_rookies_every_club() -> void:
 	_check(GameDB.enter_year("TAS") == GameState.season_year + 1,
 			"The Tasmanian's draft is the year before the club's debut")
 	_check(GameState.begin_intake_draft(), "The draft opens with ties at your club, at rivals and at Tasmania")
-	# Save and reload with the draft open: the ties have landed, the tick has not.
+	# Save and reload with the draft open: the ties are in the open draft, some bid on.
 	_check(GameState.save_career() and GameState.load_career() and GameState.draft != null,
 			"A career saved with the draft open reloads with it still open")
 	var draft: Draft = GameState.draft
@@ -749,18 +751,29 @@ func _test_tied_rookies_every_club() -> void:
 			draft._skip_current_pick()
 	_check(GameState.finish_intake_draft(), "The rollover commits after the reload")
 	_check(GameState.season_year == 2028, "The career advances a year")
+	# Points a club fell short matching a bid come off its first pick next
+	# year: they are kept in the save until that draft.
+	GameState.bid_owed = {str(active[1]): 65}
 	for reloaded in [false, true]:
 		if reloaded:
 			_check(GameState.save_career() and GameState.load_career(), "The new season saves and reloads")
+			_check(GameState.bid_owed == {str(active[1]): 65}, "The points owed from a bid survive the reload (%s)" % str(GameState.bid_owed))
 		for want in planted:
 			var found := []
 			for code in GameState.league_lists:
 				for q in GameState.league_lists[code]:
 					if str(q["id"]) == str(want["id"]):
 						found.append([str(code), int(q.get("contract_years", 0)), str(q.get("drafted_type", ""))])
-			_check(found == [[str(want["club"]), Contracts.ROOKIE_YEARS, str(want["kind"])]],
-					"%s rookie at %s is on that list once and starts 2028 with two seasons (%s, reloaded: %s)" % [
-						want["kind"], want["club"], str(found), str(reloaded)])
+			# In the open draft (row 214 part C): his club's, or the bidder's
+			# when his club did not match.
+			var at := [str(want["club"])]
+			for b in draft.bids:
+				if str(b["id"]) == str(want["id"]) and str(b["why"]) != "matched":
+					at.append(str(b["bidder"]))
+			_check(found.size() == 1 and at.has(str(found[0][0])) and int(found[0][1]) == Contracts.ROOKIE_YEARS
+					and str(found[0][2]) == "national",
+					"%s rookie tied to %s is on one list (%s) and starts 2028 with two seasons (%s, reloaded: %s)" % [
+						want["kind"], want["club"], ", ".join(at), str(found), str(reloaded)])
 
 
 func _test_career_rollover() -> void:
@@ -790,15 +803,17 @@ func _test_career_rollover() -> void:
 			vet_ovr = int(Ovr.of(p))
 	var season: Season = GameState.season
 	season.round_index = season.fixture.size()  # Fast-forward: the H&A is done.
-	# Generated classes carry no father-son/NGA ties (only the real 2026 class
-	# did, and it joins through the League Draft). Plant one to prove a tie
-	# still lands with its club before the snake starts.
-	var tied: Dictionary = GameState.draftee_pool[0]
+	# Plant a father-son and an academy (NGA) tie to us. From 2015 both go into
+	# the open draft, where any club may bid and we may match with draft points
+	# (row 214 part C, Bible rule 34).
+	# Two of the class's lowest-ranked, so no rival calls them before our pick.
+	var low: Array = GameState.draftee_pool.filter(func(q): return int(q.get("draft_year", 0)) == 2027 and str(q.get("tied_club", "")) == "")
+	low.sort_custom(func(a, b): return int(a.get("draft_rank", 0)) > int(b.get("draft_rank", 0)))
+	var tied: Dictionary = low[0]
 	tied["tied_club"] = me
-	tied["tied_type"] = "father-son"
-	# And an academy (NGA) tie, so both pre-listed kinds are checked at the
-	# rollover below (row 86).
-	var academy: Dictionary = GameState.draftee_pool[1]
+	tied["tied_type"] = "FS"
+	# The academy tie, so both kinds are checked at the rollover below (row 86).
+	var academy: Dictionary = low[1]
 	academy["tied_club"] = me
 	academy["tied_type"] = "NGA"
 	_check(int(tied.get("draft_year", 0)) == 2027 and int(academy.get("draft_year", 0)) == 2027,
@@ -841,8 +856,10 @@ func _test_career_rollover() -> void:
 		if not logged_at.has(i + 1) and not draft._list_full(str(draft.pick_sequence[i])):
 			all_logged = false
 	_check(all_logged, "Rival picks before my turn are all logged (%d of %d)" % [draft.pick_history.size(), draft.pick_index])
-	_check(GameState.intake_assignments.size() > 0,
-			"Father-son/NGA prospects land before the draft starts")
+	_check(draft.bid_ties.get(str(tied["id"]), {}).get("club", "") == me
+			and draft.bid_ties.get(str(academy["id"]), {}).get("club", "") == me
+			and draft._pool_player(str(tied["id"])) == tied and GameState.intake_assignments.filter(func(a): return str(a["player_id"]) in [str(tied["id"]), str(academy["id"])]).is_empty(),
+			"Father-son and academy prospects go into the open draft, tied to us")
 	# A club that comes to the draft with a full senior list takes no national draftee.
 	var full_before := PackedStringArray()
 	# Retirees' places are next season's (Draft.leaving_senior): a club full
@@ -852,6 +869,12 @@ func _test_career_rollover() -> void:
 			full_before.append(str(code))
 	while not draft.is_finished():
 		var candidate := draft._best_ai_pick(draft.current_club())
+		# Our own ties first, so at least one of them is ours unless a rival's
+		# bid took him.
+		for t in [tied, academy]:
+			if draft.current_club() == me and not draft.picked.has(str(t["id"])):
+				candidate = draft._pool_player(str(t["id"]))
+				break
 		if candidate.is_empty() or not draft._draft_pick(draft.current_club(), candidate):
 			draft._skip_current_pick()
 	_check(draft.is_finished(), "Filling every scheduled pick completes the intake")
@@ -873,14 +896,24 @@ func _test_career_rollover() -> void:
 			rookie_years.append(int(p.get("contract_years", 0)))
 	_check(not rookie_years.is_empty() and rookie_years.all(func(y): return y == Contracts.ROOKIE_YEARS),
 			"National-draft rookies start 2028 with two full seasons left (%s)" % str(rookie_years))
-	# Row 86: a father-son or NGA rookie lands through _assign_draftee, not
-	# the snake, and must start next season with the same two years.
+	# Row 86: a father-son or NGA rookie starts next season with two years, like
+	# any national pick. Each tie is ours unless a rival's bid we did not match
+	# took him.
 	var tie_years := []
-	for p in GameState.my_list:
-		if str(p["id"]) == str(tied["id"]) or str(p["id"]) == str(academy["id"]):
-			tie_years.append("%s:%d" % [str(p.get("drafted_type", "")), int(p.get("contract_years", 0))])
-	_check(tie_years.size() == 2 and tie_years.has("father-son:%d" % Contracts.ROOKIE_YEARS)
-			and tie_years.has("NGA:%d" % Contracts.ROOKIE_YEARS),
+	var tie_where := []
+	for t in [tied, academy]:
+		var id := str(t["id"])
+		var by := draft.drafted_by(id)
+		var lost := draft.bids.filter(func(b): return str(b["id"]) == id and str(b["why"]) != "matched")
+		tie_where.append("%s:%s" % [id, by])
+		if by != me and lost.is_empty():
+			tie_where.append("not ours, no bid lost")
+		for p in GameState.my_list:
+			if str(p["id"]) == id:
+				tie_years.append("%s:%d" % [str(p.get("drafted_type", "")), int(p.get("contract_years", 0))])
+	_check(not tie_where.has("not ours, no bid lost"),
+			"Each father-son or academy prospect is ours, or a rival's whose bid we did not match (%s)" % str(tie_where))
+	_check(not tie_years.is_empty() and tie_years.all(func(y): return y == "national:%d" % Contracts.ROOKIE_YEARS),
 			"Father-son and NGA rookies start 2028 with two full seasons left, like a national pick (%s)" % str(tie_years))
 	# The off-season wrap (ARD-M6-007): built once at the rollover, saved,
 	# and shown before Round 1 until you begin the season.
@@ -901,8 +934,8 @@ func _test_career_rollover() -> void:
 	var retired_here := (GameState.intake_summary.get("retired", []) as Array).filter(func(r): return str(r["club"]) == me).size()
 	var retired_wrap := (wrap.get("outs", []) as Array).filter(func(r): return str(r["how"]) == "retired").size()
 	_check(retired_here == retired_wrap, "Every retirement from the list is in the wrap (%d)" % retired_here)
-	_check((wrap.get("ins", []) as Array).any(func(r): return str(r["id"]) == str(tied["id"])),
-			"A father-son signing is in the wrap too")
+	_check(GameState.my_list.has(tied) and (wrap.get("ins", []) as Array).any(func(r): return str(r["id"]) == str(tied["id"])),
+			"Our father-son pick is in the wrap too")
 	_check(str(wrap.get("goal", "")) != "" and str(wrap.get("reason", "")) != "",
 			"The wrap shows the board's goal and why (%s / %s)" % [wrap.get("goal", ""), wrap.get("reason", "")])
 	var ins_before := (wrap.get("ins", []) as Array).size()
@@ -1879,11 +1912,20 @@ func _test_draft_checks_the_cap() -> void:
 	var me: String = GameState.my_club
 	var clubs: Array = GameDB.active_clubs(GameState.season_year)
 	var broke := str(clubs[0]) if str(clubs[0]) != me else str(clubs[1])
-	# No tied (father-son, academy) draftees for the club with no room: a bid
-	# matched is a pick of its own.
+	# No tied (father-son, academy) draftees for the club with no room or for
+	# us: a bid matched is a pick of its own, and matching one can spend ours.
 	for p in GameState.draftee_pool:
-		if str(p.get("tied_club", "")) == broke:
+		if str(p.get("tied_club", "")) in [broke, me]:
 			p["tied_club"] = ""
+	# Our pick comes up only with a senior list spot: the career this suite
+	# shares can reach the draft with ours full, and free agents still sign as
+	# it opens. Four spots spare.
+	var mine: Array = GameState.season.lists[me]
+	while RookieList.draft_size(mine) > RookieList.senior_spots() - 4:
+		for i in range(mine.size() - 1, -1, -1):
+			if not RookieList.is_rookie(mine[i]):
+				mine.remove_at(i)
+				break
 	_check(GameState.begin_intake_draft(), "The draft opens")
 	var draft: Draft = GameState.draft
 	_check(draft.room_year == GameState.season_year + 1 and draft.club_room.size() == clubs.size() and clubs.size() >= 18,

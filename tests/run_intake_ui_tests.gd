@@ -35,6 +35,7 @@ const PARTS := [
 		["_test_draft_night_words"], ["_test_draft_night_screen", Vector2i(390, 844)],
 		["_test_draft_night_screen", Vector2i(1280, 720)], ["_test_trade_picks_sheet", Vector2i(390, 844)],
 		["_test_trade_picks_sheet", Vector2i(1280, 720)], ["_test_full_list_before_and_during_draft"],
+		["_test_bid_sheet_by_taps", true], ["_test_bid_sheet_by_taps", false],
 	],
 ]
 const PART_SIZES := {2: Vector2i(390, 844)}
@@ -436,13 +437,97 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 	if draft.is_user_turn():
 		_check(not pass_b.disabled, "Pass is live once the list reaches the minimum (%s)" % tag)
 		var taken: int = draft.count()
+		# A son of ours no club bid on takes the pick we pass (real AFL rule).
+		var son: Dictionary = draft._unclaimed_tie(draft.user_club)
 		_state.set("_dirty", false)
 		await _press(pass_b, "Pass (%s)" % tag)
 		await _settle()
-		_check(draft.count() == taken and draft.passed_clubs.has(draft.user_club),
-				"A tap on Pass signs nobody and leaves the draft (%s)" % tag)
+		var signed: int = taken + (0 if son.is_empty() else 1)
+		_check(draft.count() == signed and draft.passed_clubs.has(draft.user_club)
+				and (son.is_empty() or draft.drafted_by(str(son["id"])) == draft.user_club),
+				"A tap on Pass leaves the draft, signing only a son no club bid on (%s: %d signed, want %d)" % [tag, draft.count() - taken, signed - taken])
 		_check(bool(_state.get("_dirty")), "Passing is kept: the career is marked for saving (%s)" % tag)
 		_check(draft.is_finished() or not draft.is_user_turn(), "A passed coach is not asked again (%s)" % tag)
+	ui.queue_free()
+	await _settle()
+
+
+## A rival bids on our father-son (row 214 part C): the bid sheet waits on
+## the draft screen, and a finger's tap on Match takes him at the bid's pick,
+## or on Let him go sends him to the bidder. The tie is planted on the man the
+## rival on the clock just before our first pick would take, so our own next
+## picks pay the bid.
+func _test_bid_sheet_by_taps(do_match: bool) -> void:
+	var tag := "Match" if do_match else "Let him go"
+	_offseason_open("FRE")
+	# Three men delisted, so the list has room to match a bid after our own pick.
+	for i in range(3):
+		_state.my_list.pop_back()
+	if not _state.begin_intake_draft():
+		_check(false, "The draft opens for the bid sheet (%s)" % tag)
+		return
+	var draft = _state.draft
+	var me: String = draft.user_club
+	var draft_gd: GDScript = load("res://scripts/sim/Draft.gd")   # by path: it reaches GameDB
+	# Run the draft to a rival with list room on the clock and our pick next
+	# (picks change hands and lists fill on the night: checked pick by pick).
+	var guard := 0
+	while not draft.is_finished() and guard < 300:
+		var on: String = draft.current_club()
+		if on != me and not draft.passed_clubs.has(on) and not draft._list_full(on) 				and draft.pick_index + 1 < draft.pick_sequence.size() and str(draft.pick_sequence[draft.pick_index + 1]) == me:
+			break
+		guard += 1
+		if draft.is_user_turn():
+			draft_gd.hold_rivals = true
+			draft.pick_for_me()
+			draft_gd.hold_rivals = false
+		else:
+			draft._rival_step()
+	var k: int = draft.pick_index + 1
+	var bidder: String = draft.current_club()
+	var son: Dictionary = draft._best_ai_pick(bidder)
+	_check(not draft.is_finished() and bidder != me and not son.is_empty(),
+			"(setup) %s is on the clock at pick %d, just before ours (%s)" % [bidder, k, tag])
+	if son.is_empty() or bidder == me:
+		return
+	var id := str(son["id"])
+	draft.bid_ties[id] = {"club": me, "kind": "FS"}
+	var plan: Dictionary = draft.match_plan(me, son, draft.pick_index)
+	_check(str(plan["why"]) == "", "(setup) Our next picks can pay a bid at pick %d (%s: %s)" % [k, tag, str(plan)])
+	# The bid comes while the draft screen is open, so it waits for us.
+	draft_gd.ask_bids = true
+	draft._rival_step()
+	_check(draft.bid_waiting() and str(draft.pending_bid.get("bidder", "")) == bidder,
+			"%s's call on our son is a bid that waits for us (%s: son taken by %s)" % [bidder, tag, draft.drafted_by(id)])
+	root.size = Vector2i(390, 844)
+	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
+	root.add_child(ui)
+	await _settle()
+	# The bid sheet sits over everything, the recruiting panel included: it is
+	# answered first.
+	var sheet: Control = ui.find_child("DraftBid", true, false)
+	_check(sheet != null and sheet.is_visible_in_tree(), "The bid sheet is on screen (%s)" % tag)
+	if sheet == null:
+		ui.queue_free()
+		return
+	var said := ""
+	for l in sheet.find_children("*", "Label", true, false):
+		said += (l as Label).text + " "
+	_check(said.contains(_db.club_name(bidder)) and said.contains("pick %d" % k),
+			"The sheet says who bid and at what pick (%s: %s)" % [tag, said])
+	var viewport := Rect2(Vector2.ZERO, Vector2(root.size))
+	for bn in ["BidSheet", "BidLetGo", "BidMatch"]:
+		var b: Button = sheet.find_child(bn, true, false)
+		_check(b != null and viewport.grow(1).encloses(b.get_global_rect()) and b.size.y >= 48,
+				"%s is whole on a phone screen and thumb-sized (%s)" % [bn, tag])
+	var answer: Button = sheet.find_child("BidMatch" if do_match else "BidLetGo", true, false)
+	await _press(answer, "%s on the bid sheet" % tag)
+	await _settle()
+	_check(not draft.bid_waiting() and draft.drafted_by(id) == (me if do_match else bidder),
+			"A tap on %s: he goes to %s (%s)" % [tag, me if do_match else bidder, draft.drafted_by(id)])
+	_check(not draft.bids.is_empty() and str(draft.bids[-1]["why"]) == ("matched" if do_match else "passed"),
+			"The bid is recorded as %s (%s)" % ["matched" if do_match else "let go", str(draft.bids[-1].get("why", "-")) if not draft.bids.is_empty() else "-"])
+	_check(int(draft.pick_details(id).get("pick", 0)) == k, "He went at the bid's pick, %d (%s)" % [k, tag])
 	ui.queue_free()
 	await _settle()
 
@@ -864,6 +949,22 @@ func _settle() -> void:
 		await process_frame
 
 
+## A bid that touched our club (row 214 part C) puts its news over the board
+## once the show ends; a finger closes it, as a coach would, before the next tap.
+func _close_bid_news(ui: Control, club_name: String, tag: String) -> void:
+	var news: Control = ui.find_child("DraftBidNews", true, false)
+	if news == null:
+		return
+	var said := ""
+	for l in news.find_children("*", "Label", true, false):
+		said += (l as Label).text + " "
+	_check(said.contains(club_name), "The bid news is about %s (%s: %s)" % [club_name, tag, said])
+	var done: Button = news.find_child("BidNewsDone", true, false)
+	if done != null:
+		await _press(done, "Back to the draft on the bid news (%s)" % tag)
+	await _settle()
+
+
 func _check(condition: bool, message: String) -> void:
 	_checks += 1
 	if not condition:
@@ -1166,6 +1267,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 				"Then the pick log has every pick (%s: %s)" % [tag, picks_tab.text if picks_tab else "-"])
 	# Back cuts the show to the end, beat and replay alike.
 	if draft.is_user_turn():
+		await _close_bid_news(ui, "Fremantle", tag)
 		var pick_me: Button = DraftBoard.pick_for_me_button(self, ui, true)
 		await _press(pick_me, "Pick for me (%s)" % tag)
 		await _settle()
@@ -1177,6 +1279,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	# Back in the middle of the replay finishes it at once.
 	if draft.is_user_turn():
 		var mark: int = draft.pick_history.size()
+		await _close_bid_news(ui, "Fremantle", tag)
 		await _press(DraftBoard.pick_for_me_button(self, ui, true), "Pick for me, to replay (%s)" % tag)
 		await _settle()
 		var beat: Button = DraftBoard.night_stage(self, ui, true)

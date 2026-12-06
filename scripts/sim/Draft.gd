@@ -145,6 +145,32 @@ var order: Array = []             # user's player ids, in pick order
 var pick_history: Array = []
 ## player id -> his pick_history entry.
 var _pick_by_player := {}         # player id -> history entry
+
+# Father-son and academy bids (row 214 part C; DraftPoints has the rules).
+## Prospects tied to a club and open to bids: id -> {"club", "kind": "FS" | "NGA"}.
+## A rival that calls him bids; his club may match (take him at that pick and
+## pay its points with its next picks) or let him go to the bidder.
+var bid_ties := {}
+## Each club's ladder finish this season (1 = minor premier): the price of a bid.
+var ladder_pos := {}
+## A rival's bid on your tied prospect, waiting for your answer: {"pick", "bidder",
+## "club", "id", "kind", "price", "pays", "short", "change"}. {} otherwise.
+var pending_bid := {}
+## Every bid this draft: the pending_bid fields plus "matched" and "why" ("matched",
+## "passed", "no_room", "no_cap", "no_points", "out").
+var bids: Array = []
+## Points each club still owes from matching: they come off its first pick at the next draft.
+var bid_deficit := {}
+## Picks gained (the matched pick) or given up (the picks that paid) inside the
+## planned rounds, for pick_limit: code -> count.
+var bid_pick_delta := {}
+## Bottom-five clubs given their extra pick for a matched bid that pushed theirs back (one each).
+var bid_comp_given := {}
+var _bid_resolving := false
+## While set, a bid on your tied prospect waits for your answer (pending_bid):
+## the draft screen sets it while open. Otherwise (autopilot, a headless run)
+## your recruiters answer it as a rival's would. Static, so a save never holds it.
+static var ask_bids := false
 ## What the coach opened on the board and why rivals passed on it (P-18):
 ## session only, never saved (lead 2026-10-18). The career save writes every
 ## script variable of a draft (CareerSave.object_vars), so these live in a
@@ -477,7 +503,7 @@ func current_round() -> int:
 
 ## Whether your club is on the clock in a league draft.
 func is_user_turn() -> bool:
-	return league_mode and not is_finished() and current_club() == user_club
+	return league_mode and not is_finished() and (current_club() == user_club or bid_waiting())
 
 
 ## Whether every pick is made (or, in the intake, the pool is empty).
@@ -578,6 +604,12 @@ func _note_user_pass(code: String) -> void:
 func _skip_current_pick(why := "no_pick") -> void:
 	if intake_mode and pick_index < pick_sequence.size():
 		var code := str(pick_sequence[pick_index])
+		# A father-son or academy prospect no rival bid on: his club takes him
+		# with its last pick, the one it would pass (real AFL rule).
+		var son := _unclaimed_tie(code)
+		if not son.is_empty() and _draft_pick(code, son):
+			pick_history[-1]["unbid"] = true
+			return
 		# Why this pick passed: the reason the club stopped drafting, else a
 		# full list, else `why` (a rival with nobody it would take, by default).
 		if not _pass_why.has(code):
@@ -612,11 +644,14 @@ func _extend_if_needed() -> void:
 		pick_sequence.append(code)
 		pick_rounds.append(rnd)
 		pick_origin.append(code)
+		pick_matched.append({})
 		added += 1
 
 
 ## Why the coach cannot pass this pick, in words ("" when he can). Intake only.
 func pass_block_reason() -> String:
+	if bid_waiting():
+		return "Answer the bid first."
 	if not intake_mode or not is_user_turn():
 		return "You can only pass on your own pick."
 	var gone := int(leaving.get(user_club, 0))
@@ -644,6 +679,11 @@ func user_pass() -> bool:
 func pick_for_me() -> bool:
 	if not is_user_turn():
 		return false
+	if bid_waiting():
+		# Your recruiters answer the bid as a rival's would: match when they
+		# rate him worth the pick.
+		var b := pending_bid
+		return answer_bid(rates_worth(user_club, _pool_player(str(b["id"])), int(b["pick"])))
 	var p := _best_ai_pick(user_club)
 	if p.is_empty():
 		# Nothing left the club would take (a fourth ruck): pass, as a rival
@@ -744,7 +784,7 @@ func _pass_sig() -> int:
 
 ## True while rivals are on the clock: picks wait to be made before yours.
 func rivals_due() -> bool:
-	if not league_mode or is_finished():
+	if not league_mode or is_finished() or bid_waiting():
 		return false
 	var code := current_club()
 	return code != user_club or passed_clubs.has(code) or _list_full(code)
@@ -761,7 +801,7 @@ static var _run_memo_on := false
 ## clock. False when the run is over: your turn, or the draft is finished.
 func _rival_step(only_due := false) -> bool:
 	_rival_due_pick = false
-	if is_finished():
+	if is_finished() or bid_waiting():
 		return false
 	var code := current_club()
 	if passed_clubs.has(code):
@@ -806,7 +846,8 @@ func _ai_pick_made(code: String, p: Dictionary, why: Dictionary) -> bool:
 	var at := pick_index + 1
 	if not _draft_pick(code, p):
 		return false
-	_note_wanted(code, p, why, at)
+	if drafted_by(str(p["id"])) == code:   # not a bid his club matched or still weighs
+		_note_wanted(code, p, why, at)
 	return true
 
 
@@ -870,6 +911,8 @@ func _draft_pick(code: String, p: Dictionary) -> bool:
 		return false
 	if not _can_afford_for(code, p):
 		return false
+	if not _bid_resolving and tie_of(id) != "" and tie_of(id) != code:
+		return _bid(code, p)
 
 	if intake_mode and club_room.has(code):
 		room_spent[code] = int(room_spent.get(code, 0)) + pick_wage()
@@ -899,6 +942,330 @@ func _draft_pick(code: String, p: Dictionary) -> bool:
 	_take_matched()
 	_extend_if_needed()
 	return true
+
+
+# ---------------------------------------------------------------------------
+# Father-son and academy bids (real 2026 rules; DraftPoints)
+# ---------------------------------------------------------------------------
+## The club a prospect is tied to and open to bids from, "" when none (or that
+## club has no seat at this draft).
+func tie_of(id: String) -> String:
+	var t := str((bid_ties.get(id, {}) as Dictionary).get("club", ""))
+	return t if t != "" and clubs.has(t) else ""
+
+
+## `code`'s father-son or academy prospect still in the pool with no bid on
+## him, {} when none.
+func _unclaimed_tie(code: String) -> Dictionary:
+	for id in bid_ties:
+		if str((bid_ties[id] as Dictionary).get("club", "")) == code and not picked.has(str(id)):
+			return _pool_player(str(id))
+	return {}
+
+
+## How many of `code`'s father-son and academy prospects are still in the
+## pool with no bid on them.
+func _unclaimed_ties(code: String) -> int:
+	var n := 0
+	for id in bid_ties:
+		if str((bid_ties[id] as Dictionary).get("club", "")) == code and not picked.has(str(id)):
+			n += 1
+	return n
+
+
+## A rival's bid on your tied prospect waits for your answer.
+func bid_waiting() -> bool:
+	return not pending_bid.is_empty()
+
+
+## `code`'s later picks after `at`, in order: [index, ...]. A matched pick is not one.
+func _later_picks(code: String, at: int) -> Array:
+	var out: Array = []
+	for k in range(at + 1, pick_sequence.size()):
+		if str(pick_sequence[k]) == code and not is_matched(k):
+			out.append(k)
+	return out
+
+
+## How `club` would match a bid on `p` at pick index `at`: the DraftPoints plan
+## plus "price", "pays_idx" (the paying picks' indices) and "why" ("" when it
+## can match: else no_room, no_cap, no_points or out).
+func match_plan(club: String, p: Dictionary, at: int) -> Dictionary:
+	var bid_no := at + 1
+	var cost := DraftPoints.price(bid_no, int(ladder_pos.get(club, 0)))
+	var later := _later_picks(club, at)
+	var numbers: Array = later.map(func(k): return int(k) + 1)
+	var plan := DraftPoints.plan(cost, bid_no, numbers)
+	plan["price"] = cost
+	plan["pays_idx"] = later.slice(0, (plan["pays"] as Array).size())
+	var why := ""
+	if passed_clubs.has(club) or not clubs.has(club):
+		why = "out"
+	elif _list_full(club) or count_for(club) >= pick_limit(club) + 1 - _picks_spent(plan):
+		why = "no_room"
+	elif not _can_afford_for(club, p):
+		why = "no_cap"
+	elif not bool(plan["ok"]):
+		why = "no_points"
+	plan["why"] = why
+	return plan
+
+
+## How many picks matching takes from a club: the picks paid, less the last
+## one when it keeps points and slides back.
+static func _picks_spent(plan: Dictionary) -> int:
+	var n := (plan["pays"] as Array).size()
+	return n - 1 if n > 0 and int(plan["change"]) > 0 else n
+
+
+## Whether `club`'s scouts rate `p` worth pick `n` or better: no more than n - 1
+## of the whole class ahead of him on its board (director, 2026-12-06: "When
+## their scouts rate him").
+func rates_worth(club: String, p: Dictionary, n: int) -> bool:
+	if p.is_empty():
+		return false
+	var mine := _club_worth(club, p) + _eval_error(club, p)
+	var ahead := 0
+	for q in pool:
+		if str(q["id"]) == str(p["id"]) or picked.has(str(q["id"])):
+			continue
+		if _club_worth(club, q) + _eval_error(club, q) > mine:
+			ahead += 1
+			if ahead >= n:
+				return false
+	return true
+
+
+## `code` calls `p`, tied to another club: a bid. That club matches or lets
+## him go; your club is asked (pending_bid). True: a pick was made or the bid waits.
+func _bid(code: String, p: Dictionary) -> bool:
+	var id := str(p["id"])
+	var club := tie_of(id)
+	var at := pick_index
+	var plan := match_plan(club, p, at)
+	var rec := {"pick": at + 1, "bidder": code, "club": club, "id": id,
+			"kind": str((bid_ties[id] as Dictionary).get("kind", "FS")), "price": int(plan["price"]),
+			"pays": plan["pays"], "short": int(plan["short"]), "change": int(plan["change"])}
+	if str(plan["why"]) != "":
+		return _bid_lost(rec, p, str(plan["why"]))
+	if club == user_club and user_club != "" and ask_bids:
+		pending_bid = rec
+		return true
+	if rates_worth(club, p, at + 1):
+		_bid_matched(rec, p, plan)
+		return true
+	return _bid_lost(rec, p, "passed")
+
+
+## Your answer to the bid waiting on your prospect. False when none waits.
+func answer_bid(do_match: bool) -> bool:
+	if pending_bid.is_empty():
+		return false
+	var rec: Dictionary = pending_bid.duplicate()
+	pending_bid = {}
+	var p := _pool_player(str(rec["id"]))
+	var plan := match_plan(str(rec["club"]), p, int(rec["pick"]) - 1)
+	if do_match and str(plan["why"]) == "":
+		_bid_matched(rec, p, plan)
+	else:
+		_bid_lost(rec, p, "passed" if str(plan["why"]) == "" else str(plan["why"]))
+	auto_until_user_turn()
+	return true
+
+
+## The tied club let him go (or could not match): the bidder takes him.
+func _bid_lost(rec: Dictionary, p: Dictionary, why: String) -> bool:
+	rec["matched"] = false
+	rec["why"] = why
+	bids.append(rec)
+	bid_ties.erase(str(rec["id"]))
+	return _draft_pick(str(rec["bidder"]), p)
+
+
+## The tied club matches: it takes him at the bid's pick, the bidder's pick and
+## every later one slide down one, and its paying picks go (the last one slides
+## back to the points left on it, if any). What it still owes is carried to its
+## first pick next year. A bottom-five club whose first-round pick was pushed
+## back gets an extra pick at the start of round two.
+func _bid_matched(rec: Dictionary, p: Dictionary, plan: Dictionary) -> void:
+	_pad_matched()
+	var club := str(rec["club"])
+	var at := int(rec["pick"]) - 1
+	if at < _planned_len:
+		bid_pick_delta[club] = int(bid_pick_delta.get(club, 0)) + 1
+	_insert_pick(at, club, current_round(), club)
+	var pays: Array = (plan["pays_idx"] as Array).map(func(k): return int(k) + 1)
+	var change := int(plan["change"])
+	# The last pick paid keeps any points left on it: it slides back to where a
+	# pick worth that many sits, after the others are given up.
+	var keep := int(pays.pop_back()) if change > 0 and not pays.is_empty() else -1
+	pays.sort()
+	pays.reverse()
+	for k in pays:
+		_give_up_pick(int(k), club)
+	if keep >= 0:
+		keep -= pays.size()   # every other paying pick came before it
+		var to := clampi(DraftPoints.pick_for_points(change) - 1, keep, pick_sequence.size() - 1)
+		if keep < _planned_len:
+			to = mini(to, _planned_len - 1)
+		_move_pick(keep, to)
+	_bid_comp_picks(at)
+	_bid_resolving = true
+	_draft_pick(club, p)
+	_bid_resolving = false
+	var entry: Dictionary = _pick_by_player.get(str(rec["id"]), {})
+	entry["matched"] = true
+	entry["bid_by"] = str(rec["bidder"])
+	if int(rec["short"]) > 0:
+		bid_deficit[club] = int(bid_deficit.get(club, 0)) + int(rec["short"])
+	rec["matched"] = true
+	rec["why"] = "matched"
+	bids.append(rec)
+	bid_ties.erase(str(rec["id"]))
+
+
+## The extra rounds of an older save carry no matched-bid entries: pad them so
+## the order's arrays stay the same length.
+func _pad_matched() -> void:
+	while pick_matched.size() < pick_sequence.size():
+		pick_matched.append({})
+
+
+## A new pick at `at` for `club` (round `rnd`, from `origin`): every later pick
+## moves down one, compensation picks with them.
+func _insert_pick(at: int, club: String, rnd: int, origin: String) -> void:
+	pick_sequence.insert(at, club)
+	pick_rounds.insert(at, rnd)
+	pick_origin.insert(at, origin)
+	pick_matched.insert(at, {})
+	for c in comp_picks:
+		if int(c["index"]) >= at:
+			c["index"] = int(c["index"]) + 1
+	if at < _planned_len:
+		_planned_len += 1
+
+
+## The pick at `k` is spent paying for a bid: it leaves the order.
+func _give_up_pick(k: int, club: String) -> void:
+	var comp := comp_at(k)
+	var counted := comp.is_empty() and k < _planned_len
+	pick_sequence.remove_at(k)
+	pick_rounds.remove_at(k)
+	pick_origin.remove_at(k)
+	pick_matched.remove_at(k)
+	if not comp.is_empty():
+		comp_picks.erase(comp)
+	for c in comp_picks:
+		if int(c["index"]) > k:
+			c["index"] = int(c["index"]) - 1
+	if k < _planned_len:
+		_planned_len -= 1
+	if counted:
+		bid_pick_delta[club] = int(bid_pick_delta.get(club, 0)) - 1
+
+
+## The pick at `from` moves later, to `to` (same club, round and origin).
+func _move_pick(from: int, to: int) -> void:
+	if to <= from:
+		return
+	var club := str(pick_sequence[from])
+	var rnd := int(pick_rounds[from])
+	var origin := str(pick_origin[from])
+	var comp := comp_at(from)
+	pick_sequence.remove_at(from)
+	pick_rounds.remove_at(from)
+	pick_origin.remove_at(from)
+	pick_matched.remove_at(from)
+	for c in comp_picks:
+		if int(c["index"]) > from and int(c["index"]) <= to:
+			c["index"] = int(c["index"]) - 1
+	pick_sequence.insert(to, club)
+	pick_rounds.insert(to, rnd)
+	pick_origin.insert(to, origin)
+	pick_matched.insert(to, {})
+	if not comp.is_empty():
+		comp["index"] = to
+
+
+## A matched bid at index `at` pushed back the first-round picks after it: each
+## club that finished in the bottom five with one of them gets an extra pick at
+## the start of round two (once a draft).
+func _bid_comp_picks(at: int) -> void:
+	var bottom := maxi(1, ladder_pos.size() - 4)
+	var round2 := -1
+	for k in range(at + 1, pick_rounds.size()):
+		if int(pick_rounds[k]) >= 2:
+			round2 = k
+			break
+	if round2 < 0:
+		return
+	for k in range(at + 1, round2):
+		var c := str(pick_sequence[k])
+		if int(pick_rounds[k]) != 1 or bid_comp_given.has(c) or int(ladder_pos.get(c, 0)) < bottom:
+			continue
+		bid_comp_given[c] = true
+		_insert_pick(round2, c, 2, c)
+		comp_picks.append({"club": c, "index": round2, "round": 2, "after": -1, "value": 0.0,
+				"bid_comp": true})
+		round2 += 1
+
+
+## One bid in words, facts only: "Carlton bid pick 8 on Sam Ward, a Geelong
+## father-son. Geelong matched with picks 15 and 33 (1,355 points; 88 short,
+## off their first pick next year)." `name_of`: player dictionary -> name.
+func bid_line(b: Dictionary, name_of: Callable) -> String:
+	var db: Node = Engine.get_main_loop().root.get_node("GameDB")
+	var club: String = db.club_name(str(b["club"]))
+	var who: String = name_of.call(_pool_player(str(b["id"])))
+	var kind := "father-son" if str(b.get("kind", "FS")) == "FS" else "academy prospect"
+	var head := "%s bid pick %d on %s, a %s %s." % [db.club_name(str(b["bidder"])), int(b["pick"]), who, club, kind]
+	match str(b.get("why", "")):
+		"matched":
+			var pays: Array = b.get("pays", [])
+			var paid := "with pick%s %s" % ["" if pays.size() == 1 else "s", picks_words(pays)] if not pays.is_empty() else "with no pick to give"
+			var short := int(b.get("short", 0))
+			var owed := "" if short <= 0 else "; %s points short, off their first pick next year" % _thousands(short)
+			return "%s %s matched %s (%s points%s)." % [head, club, paid, _thousands(int(b["price"])), owed]
+		"passed":
+			return "%s %s let him go." % [head, club]
+		"no_room":
+			return "%s %s had no list spot to match." % [head, club]
+		"no_cap":
+			return "%s %s had no cap room to match." % [head, club]
+		"no_points":
+			return "%s %s did not hold the picks to match %s points." % [head, club, _thousands(int(b["price"]))]
+	return "%s %s could not match." % [head, club]
+
+
+## 1355 -> "1,355".
+static func _thousands(n: int) -> String:
+	var t := str(absi(n))
+	var out := ""
+	while t.length() > 3:
+		out = "," + t.substr(t.length() - 3) + out
+		t = t.substr(0, t.length() - 3)
+	return ("-" if n < 0 else "") + t + out
+
+
+## Points a club owes from last year come off its first pick (before any pick
+## is made): it slides back to where a pick worth what is left sits.
+func apply_deficits(owed: Dictionary) -> void:
+	if pick_index != 0:
+		return
+	_pad_matched()
+	for club in owed:
+		var short := int(owed[club])
+		var first := -1
+		for k in pick_sequence.size():
+			if str(pick_sequence[k]) == str(club) and not is_matched(k):
+				first = k
+				break
+		if short <= 0 or first < 0:
+			continue
+		var left := DraftPoints.points(first + 1) - short
+		var to := DraftPoints.pick_for_points(maxi(0, left)) - 1
+		to = clampi(to, first, (_planned_len if first < _planned_len else pick_sequence.size()) - 1)
+		_move_pick(first, to)
 
 
 ## The destination club is not p["club"]: that is the player's original club.
@@ -1255,6 +1622,11 @@ func _pass_run(scan: Dictionary, until_usec: int) -> bool:
 
 ## The pass's pick once the pool is read ({} when nobody fits).
 func _pass_end(scan: Dictionary) -> Dictionary:
+	# Down to as many list spots as sons no club bid on: this is the club's
+	# last pick for one of them (real AFL rule), whoever else it rated.
+	var son := _unclaimed_tie(str(scan["code"]))
+	if not son.is_empty() and open_spots(str(scan["code"])) <= _unclaimed_ties(str(scan["code"])) 			and _can_afford_for(str(scan["code"]), son):
+		return son
 	_terms_in(scan)
 	var code := str(scan["code"])
 	var why: Dictionary = scan["why"]
@@ -2088,7 +2460,7 @@ func count() -> int:
 ## Picks a club may make: one a round, plus any compensation picks and picks
 ## it traded for, less those it traded away.
 func pick_limit(code: String) -> int:
-	var n := 0 if guests.has(code) else target_size
+	var n := (0 if guests.has(code) else target_size) + int(bid_pick_delta.get(code, 0))
 	for c in comp_picks:
 		if str(c["club"]) == code:
 			n += 1
@@ -2210,6 +2582,8 @@ func pick_block_reason(p: Dictionary) -> String:
 	if league_mode:
 		if is_finished():
 			return "The draft is complete."
+		if bid_waiting():
+			return "Answer the bid first."
 		if not is_user_turn():
 			return "Not your pick yet - rival clubs are still choosing."
 		if count() >= pick_limit(user_club):
@@ -2237,7 +2611,7 @@ func pick_block_reason(p: Dictionary) -> String:
 ## Takes `p` for your club when you may, then lets the rivals pick up to your next turn in a league draft. False when you may not.
 func pick(p: Dictionary) -> bool:
 	if league_mode:
-		if not is_user_turn():
+		if not is_user_turn() or bid_waiting():
 			return false
 		if not can_pick_player(p):
 			return false

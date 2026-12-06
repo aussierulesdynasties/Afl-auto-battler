@@ -122,24 +122,6 @@
 		]
 	},
 	{
-		"id": "brl_son_of_the_club",
-		"club": "BRL",
-		"controversy": false,
-		"category": "contracts",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"title": ["A son of the club"],
-		"text": ["The son of a former player is a genuine draft prospect, and the Lions hold his father-son rights through Fitzroy, the Bears or the Lions themselves. Claiming him will cost a better pick than the club wanted to spend."],
-		"choices": [
-			{"key": "claim", "label": "Claim him",
-			 "effects": [{"op": "board", "d": 4, "was": "members"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "The pick he cost is gone"}],
-			 "result": "A kid who grew up in the jumper. The old players are thrilled."},
-			{"key": "pass", "label": "Let him go to the draft",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The draft hand stays whole"}, {"op": "board", "d": -2}, {"op": "culture", "strand": "together", "d": -1, "why": "The family and the old players feel let down"}],
-			 "result": "The picks stay whole. The family feels let down."}
-		]
-	},
-	{
 		"id": "brl_northern_help",
 		"club": "BRL",
 		"controversy": false,

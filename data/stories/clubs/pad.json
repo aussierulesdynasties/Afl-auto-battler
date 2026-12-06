@@ -163,23 +163,6 @@
 		]
 	},
 	{
-		"id": "pad_family_name",
-		"club": "PAD",
-		"controversy": false,
-		"category": "contracts",
-		"subject": {"kind": "club"},
-		"title": ["A family name returns"],
-		"text": ["The son of a Port great is coming through the junior grades, and the supporters already have his father's number picked out. The recruiters rate him a maybe."],
-		"choices": [
-			{"key": "commit", "label": "Commit to him early and say so",
-			 "effects": [{"op": "board", "d": 4, "was": "members"}, {"op": "culture", "strand": "together", "d": 1, "why": "Port looks after its families"}, {"op": "odds", "chance": 40, "hit": [{"op": "board", "d": -3}], "hit_result": "He never makes it. The recruiters' doubts were right."}],
-			 "result": "The family name is on the list. The supporters are thrilled."},
-			{"key": "wait", "label": "Keep your options open until the draft",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The list was built on the recruiters' rating, not the surname"}, {"op": "board", "d": -2, "was": "members"}, {"op": "odds", "chance": 25, "hit": [{"op": "morale", "d": -2, "who": "all"}], "hit_result": "A rival takes him, and you hear about it every time he plays."}],
-			 "result": "No promises. The family hears about it from the supporters."}
-		]
-	},
-	{
 		"id": "pad_scarves_up",
 		"club": "PAD",
 		"controversy": false,

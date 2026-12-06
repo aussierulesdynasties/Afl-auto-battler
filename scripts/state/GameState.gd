@@ -237,6 +237,9 @@ var milestone_log := Milestones.empty()   # milestone games (Milestones.gd)
 ## Players who have left the game: id -> his name card (CareerFacts.name_card),
 ## so an honour-roll or record line can still name him.
 var departed_names := {}
+## Draft points each club still owes from matching bids (row 214 part C): club
+## -> points, taken off its first pick at the next National Draft. Saved.
+var bid_owed := {}
 ## The cap, in dollars a year, every club's payroll counts against. Saved.
 var salary_cap := 0              # annual-dollar TPP cap every club's payroll counts against
 ## Players no club kept this off-season. Saved.
@@ -1206,6 +1209,7 @@ func _save_state() -> Dictionary:
 		"milestone_log": milestone_log,
 		"last_finish": _last_finish,
 		"departed_names": departed_names,
+		"bid_owed": bid_owed,
 		"salary_cap": salary_cap,
 		"free_agents": free_agents,
 		"offseason_year": offseason_year,
@@ -1516,6 +1520,7 @@ func _restore_career(state: Dictionary) -> bool:
 	milestone_log = Milestones.normalise(state.get("milestone_log"), self)
 	_last_finish = state.get("last_finish") if state.get("last_finish") is Dictionary else {}
 	departed_names = state.get("departed_names", {})
+	bid_owed = state.get("bid_owed", {})
 	salary_cap = int(state.get("salary_cap", 0))
 	free_agents = state.get("free_agents", [])
 	offseason_year = int(state.get("offseason_year", 0))
@@ -2196,6 +2201,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	career_facts = {}
 	milestone_log = Milestones.empty()
 	departed_names = {}
+	bid_owed = {}
 	coaches = {}
 	coach_archive = {}
 	staff_vacancies = []
@@ -2346,7 +2352,9 @@ func _first_class(year: int) -> Array:
 		return Prospects.age_pool(real, year, {})
 	var generated := Prospects.generate_class(year, career_seed)
 	class_tiers[str(year)] = Prospects.class_tier(career_seed, year)
-	FamilyTies.assign(generated, year, career_seed, FamilyTies.listed_entries(GameDB.players, 0.0))
+	var entries := FamilyTies.listed_entries(GameDB.players, 0.0)
+	FamilyTies.assign(generated, year, career_seed, entries)
+	FamilyTies.assign_fs(generated, year, career_seed, entries, GameDB.active_clubs(year))
 	GameDB.register_draftees(generated)
 	return Prospects.age_pool(generated, year, {})
 
@@ -2360,6 +2368,7 @@ func _assign_family_ties(cls: Array, year: int) -> void:
 	var entries := FamilyTies.listed_entries(everyone, float(year - season_year))
 	entries.append_array(FamilyTies.retired_entries(departed_names, year))
 	FamilyTies.assign(cls, year, career_seed, entries)
+	FamilyTies.assign_fs(cls, year, career_seed, entries, league_lists.keys())
 
 
 ## The seed for a new draft or season: the clock, or with `replay_seed` set,
@@ -2417,6 +2426,10 @@ func begin_real_lists() -> void:
 				continue
 			(league_lists[code] as Array).erase(p)
 			if kind == "retired":
+				# His card, so a later class may hold his son (row 214 part C).
+				var pid := str(p.get("id", ""))
+				if pid != "" and not departed_names.has(pid):
+					departed_names[pid] = _departed_card(p)
 				continue
 			p["released_by"] = code
 			p["comp_eligible"] = false
@@ -2848,6 +2861,19 @@ func _tie_fits(code: String) -> bool:
 	return true
 
 
+## Whether this year's father-son and academy prospects go into the open
+## draft, bid on and matched with draft points (row 214 part C): from 2015, the
+## first draft the AFL ran on its points table (era rules by era).
+func bids_on() -> bool:
+	return season_year >= DraftPoints.BIDS_FROM
+
+
+## Whether `p`, tied to a club, goes into the open draft to be bid on: a
+## father-son or academy tie, with bids on. Any other tie joins before it.
+func bid_tie(p: Dictionary) -> bool:
+	return bids_on() and str(p.get("tied_type", "")) in ["FS", "NGA"]
+
+
 ## The tied prospects of `code` this year that it had no list spot for, by
 ## name: they are in the open draft.
 func ties_without_a_spot(code: String) -> Array:
@@ -2856,7 +2882,7 @@ func ties_without_a_spot(code: String) -> Array:
 		return out
 	for p in draft.pool:
 		if str(p.get("tied_club", "")) == code and int(p.get("draft_year", 0)) == season_year \
-				and not drafted_draftees.has(str(p["id"])):
+				and not drafted_draftees.has(str(p["id"])) and not draft.bid_ties.has(str(p["id"])):
 			out.append(GameDB.player_display_name(p))
 	return out
 
@@ -3127,11 +3153,23 @@ func begin_intake_draft() -> bool:
 
 	intake_assignments = []
 	var open_pool := []
+	# Father-son and academy prospects open to bids: id -> {"club", "kind"}.
+	var bid_ties := {}
 	for p in available:
 		var tie := str(p.get("tied_club", ""))
 		var tied_this_year: bool = int(p.get("draft_year", 0)) == season_year
 		var academy: String = ExpansionBuild.academy_club(self, p)
-		if tie != "" and tied_this_year and league_lists.has(tie):
+		var kind := str(p.get("tied_type", "tied"))
+		if tie != "" and tied_this_year and league_lists.has(tie) and bid_tie(p):
+			# In the open draft, tied to his club: a rival may bid, his club
+			# may match with draft points (row 214 part C, Bible rule 34).
+			bid_ties[str(p["id"])] = {"club": tie, "kind": kind}
+			open_pool.append(p)
+		elif bids_on() and tie == "" and academy != "":
+			ExpansionBuild.ensure_foundation(self, academy)
+			bid_ties[str(p["id"])] = {"club": academy, "kind": "NGA"}
+			open_pool.append(p)
+		elif tie != "" and tied_this_year and league_lists.has(tie):
 			if _tie_fits(tie):
 				_assign_draftee(tie, p, str(p.get("tied_type", "tied")))
 			else:
@@ -3224,6 +3262,15 @@ func begin_intake_draft() -> bool:
 	comps.append_array(new_club_picks)
 	draft.set_pick_owners(draft_pick_owners(season_year))
 	draft.add_compensation(comps)
+	# Bids on tied prospects: priced by where each club finished on the
+	# ladder, and points still owed from last year's matching come off each
+	# club's first pick (DraftPoints).
+	draft.bid_ties = bid_ties
+	var ladder: Array = season.ladder_sorted()
+	for i in ladder.size():
+		draft.ladder_pos[str(ladder[i]["code"])] = i + 1
+	draft.apply_deficits(bid_owed)
+	bid_owed = {}
 	# A joining club's job he took at the season's close starts here, at its
 	# first National Draft, with its picks (ClubMoves, TODO T5.Q25).
 	var leaving := my_club
@@ -3300,6 +3347,16 @@ func finish_intake_draft() -> bool:
 	var passed_line: String = draft.user_passed_line()
 	if passed_line != "":
 		add_news("draft", "National Draft: " + passed_line)
+	# Every bid on a father-son or academy prospect, and what each club still
+	# owes from matching: it comes off its first pick next year.
+	for b in draft.bids:
+		add_news("draft", "National Draft: " + draft.bid_line(b, GameDB.player_display_name))
+	# Our son no club bid on: he took the pick we passed.
+	for e in draft.pick_history:
+		if bool(e.get("unbid", false)) and str(e["club"]) == my_club:
+			add_news("draft", "National Draft: no club bid on %s, so he joined us with pick %d." % [
+					GameDB.player_display_name(draft._pool_player(str(e["player_id"]))), int(e["pick"])])
+	bid_owed = draft.bid_deficit.duplicate()
 	draft = null
 	if opening_draft:
 		# The 2026 National Draft is done: the first season, 2027, starts on
@@ -5879,7 +5936,9 @@ func preseason_prospects() -> Array:
 func _spoken_for_elsewhere(p: Dictionary) -> bool:
 	var tie := str(p.get("tied_club", ""))
 	if tie != "" and int(p.get("draft_year", 0)) == season_year:
-		return tie != my_club
+		return tie != my_club and not bid_tie(p)   # a bid tie is in the open draft
+	if bids_on():
+		return false   # academy kids are in the open draft too
 	var academy: String = ExpansionBuild.academy_club(self, p)
 	return academy != "" and academy != my_club
 
@@ -12125,7 +12184,8 @@ func _log_night_trade(buyer: String, seller: String, pick: Dictionary, pkg: Arra
 ## can be well under what you think the pick is worth). Once per pick of yours;
 ## the offers go off the table when the pick is made. Returns how many came in.
 func make_night_offers() -> int:
-	if not draft_night_open() or not draft.is_user_turn() or night_offers_at == int(draft.pick_index):
+	if not draft_night_open() or not draft.is_user_turn() or draft.bid_waiting() \
+			or night_offers_at == int(draft.pick_index):
 		return 0
 	night_offers_at = int(draft.pick_index)
 	var index := int(draft.pick_index)
@@ -13123,8 +13183,10 @@ func draft_list_spots() -> Dictionary:
 			if not _offer_of(p, my_club).is_empty():
 				maybe += 1
 	var ties := 0
+	# With bids on, a father-son or academy prospect joins at the draft with a
+	# pick, not before it.
 	for p in draftee_pool:
-		if not drafted_draftees.has(str(p["id"])) and str(p.get("tied_club", "")) == my_club \
+		if not drafted_draftees.has(str(p["id"])) and str(p.get("tied_club", "")) == my_club and not bid_tie(p) \
 				and int(p.get("draft_year", 0)) == season_year and in_44 + ties < Contracts.max_list():
 			ties += 1
 	held += ties
@@ -17548,16 +17610,7 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 	var gone_id := str(p.get("id", ""))
 	HonourBoard.leave(self, p, how)
 	if gone_id != "" and not departed_names.has(gone_id):
-		var card := CareerFacts.name_card(p)
-		# What a later generated son needs of him: his age, the year and his club.
-		card["age"] = float(p.get("age", 0.0))
-		card["year"] = season_year
-		card["club"] = str(p.get("club", ""))
-		# A Basketball background passes to a son (Football DNA, #2344).
-		var hoops := FootballDNA.curated_tier(p, "basketball")
-		if hoops > 0:
-			card["basketball"] = hoops
-		departed_names[gone_id] = card
+		departed_names[gone_id] = _departed_card(p)
 	if coaches.is_empty():
 		return
 	var pid := str(p.get("id", ""))
@@ -17567,6 +17620,24 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 	var played := CoachPathway.snapshot(p, season_year, honour_roll)
 	if CoachPathway.interested(pid, played, career_seed):
 		coaches[cid] = CoachPathway.make_coach(p, played, season_year, career_seed)
+
+
+## A departed man's name card, with what a later generated son needs of him:
+## his age, the year, his club, his Basketball background and the clubs he
+## played 100 games for (a father-son tie, FamilyTies).
+func _departed_card(p: Dictionary) -> Dictionary:
+	var card := CareerFacts.name_card(p)
+	card["age"] = float(p.get("age", 0.0))
+	card["year"] = season_year
+	card["club"] = str(p.get("club", ""))
+	# A Basketball background passes to a son (Football DNA, #2344).
+	var hoops := FootballDNA.curated_tier(p, "basketball")
+	if hoops > 0:
+		card["basketball"] = hoops
+	var fs := FamilyTies.fs_clubs(Career.of(p))
+	if not fs.is_empty():
+		card["fs_clubs"] = fs
+	return card
 
 
 ## Every club's tactics for the coming matches (CoachEffects), derived from

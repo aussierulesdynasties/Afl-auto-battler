@@ -250,23 +250,6 @@
 		]
 	},
 	{
-		"id": "ric_son_of_a_tiger",
-		"club": "RIC",
-		"controversy": false,
-		"category": "selection",
-		"subject": {"kind": "club"},
-		"title": ["Son of a Tiger"],
-		"text": ["The son of a club great is eligible as a father-son pick. He's a middling prospect. The supporters want him; the recruiters think the list spot is better spent."],
-		"choices": [
-			{"key": "take", "label": "Take him",
-			 "effects": [{"op": "board", "d": 3, "was": "members"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "A list spot went on a long shot"}, {"op": "odds", "chance": 20, "hit": [{"op": "culture", "strand": "together", "d": 1, "why": "The son of a Tiger made it"}], "hit_result": "He becomes a regular senior player."}],
-			 "result": "The family and the members are delighted."},
-			{"key": "pass", "label": "Pass on him",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The spot went to the recruiters' pick"}, {"op": "board", "d": -4, "was": "members"}],
-			 "result": "The recruiters get their pick. The family and the members are hurt."}
-		]
-	},
-	{
 		"id": "ric_banner_threat",
 		"club": "RIC",
 		"controversy": false,
