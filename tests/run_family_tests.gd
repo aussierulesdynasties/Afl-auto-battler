@@ -50,11 +50,49 @@ func _run() -> void:
 	_rel.set_rows_for_test(null)
 
 	await _t("_test_relations")
+	await _t("_test_father_son_sons")
 	_state.replay_seed = 0
 	print(Ran.line("Family", self))
 	for f in _failures:
 		print("FAIL: ", f)
 	quit(0 if _failures.is_empty() else 1)
+
+
+## Father-son sons in generated classes (row 214 part C; director 2026-12-06:
+## "About 4 a year, as real"): a man with 100 games for a club has his sons
+## tied to it, every club alike, and a class holds about four.
+func _test_father_son_sons() -> void:
+	var fties = load("res://scripts/sim/FamilyTies.gd")
+	var pros = load("res://scripts/sim/Prospects.gd")
+	_check(fties.fs_clubs({"stints": [["FIT", 1990, 1995, 60], ["BRL", 1996, 2000, 50], ["CAR", 2001, 2004, 99]]}) == ["BRL"],
+			"Fitzroy's games count for Brisbane: 110 there makes a father-son club, 99 at Carlton does not")
+	var active: Array = _db.active_clubs(2030)
+	var fathers: Array = []
+	for i in 200:
+		fathers.append({"id": "fs_dad_%d" % i, "age": 42.0 + float(i % 14), "club": str(active[i % active.size()]),
+				"retired": true, "generic": "Sam Dad%d" % i, "real": "", "basketball": 0,
+				"fs": [str(active[i % active.size()])]})
+	var sons := 0
+	var bad := ""
+	var clubs := {}
+	for y in range(2030, 2050):
+		var cls: Array = pros.generate_class(y, 777)
+		sons += int(fties.assign_fs(cls, y, 777, fathers, active))
+		for p in cls:
+			if str(p.get("tied_type", "")) != "FS":
+				continue
+			var dad := ""
+			for t in p.get("family", []):
+				if str(t.get("relation", "")) == "son of":
+					dad = str(t.get("id", ""))
+			var want := str(active[int(dad.trim_prefix("fs_dad_")) % active.size()]) if dad != "" else "-"
+			clubs[str(p["tied_club"])] = true
+			if str(p["tied_club"]) != want or int(p.get("draft_year", 0)) != y:
+				bad = "%s tied to %s, father %s (%d)" % [str(p.get("id", "")), str(p["tied_club"]), dad, y]
+	var a_year := float(sons) / 20.0
+	_check(a_year >= 3.0 and a_year <= 5.0, "About four father-son sons a class (%.1f a year over 20)" % a_year)
+	_check(bad == "", "Each is tied to his father's club, in his own draft year (%s)" % bad)
+	_check(clubs.size() >= 10, "Sons come up across the league, not at one club (%d clubs)" % clubs.size())
 
 
 ## Brothers and families: the shipped rows, both ways round, generated ties and the save (the checks written in _run).

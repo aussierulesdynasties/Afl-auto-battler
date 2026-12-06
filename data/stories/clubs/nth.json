@@ -349,24 +349,6 @@
 		]
 	},
 	{
-		"id": "nth_legends_son",
-		"club": "NTH",
-		"controversy": false,
-		"category": "selection",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"title": ["A great's son at the draft"],
-		"text": ["The son of a club great has nominated for North as a father-son pick. He's rated mid-range, and taking him costs a pick the recruiters wanted for someone better."],
-		"choices": [
-			{"key": "take", "label": "Take him",
-			 "effects": [{"op": "board", "d": 3, "was": "members"}, {"op": "morale", "d": 2, "who": "all"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "A pick went on family, not the best available"}],
-			 "result": "The family and the club are thrilled. The recruiters bite their tongues."},
-			{"key": "draft", "label": "Let him go to the open draft",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The pick stayed for the best talent available"}, {"op": "board", "d": -3, "was": "members"}],
-			 "result": "The pick stays for the best talent. The past players feel slighted."}
-		]
-	},
-	{
 		"id": "nth_small_crowd",
 		"club": "NTH",
 		"controversy": false,

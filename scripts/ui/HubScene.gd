@@ -3144,8 +3144,12 @@ func _start_intake_draft() -> void:
 	# The rollover takes a couple of seconds on a phone: the cover and its
 	# line go up first. The draft screen, when there is one, joins the cover.
 	ScreenTransition.run("Starting the new season...", func():
+		# The draft screen opens next: a rival's bid on our son before our
+		# first pick waits for our answer there (row 214 part C).
+		Draft.ask_bids = true
 		if GameState.begin_intake_draft():
 			Router.go("draft")
 			return
+		Draft.ask_bids = false
 		if GameState.start_next_season():
 			_build())

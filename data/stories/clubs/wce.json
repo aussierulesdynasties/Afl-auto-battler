@@ -370,24 +370,6 @@
 		]
 	},
 	{
-		"id": "wce_father_son",
-		"club": "WCE",
-		"controversy": false,
-		"category": "selection",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"title": ["A son of the club"],
-		"text": ["The son of a former Eagle is old enough for the draft and wants to play for his dad's club. Other recruiters rate him, so he won't come cheap."],
-		"choices": [
-			{"key": "take", "label": "Take him",
-			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "A pick went on a name, not the best player left"}],
-			 "result": "The family is in tears. A pick goes that could have gone elsewhere."},
-			{"key": "let", "label": "Let him go",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The club took the best player on its board"}, {"op": "board", "d": -2, "was": "members"}],
-			 "result": "A club family is left disappointed. The pick stays."}
-		]
-	},
-	{
 		"id": "wce_reunion",
 		"club": "WCE",
 		"controversy": false,

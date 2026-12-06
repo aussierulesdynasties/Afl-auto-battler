@@ -383,27 +383,6 @@
 		]
 	},
 	{
-		"id": "mel_famous_name_son",
-		"club": "MEL",
-		"controversy": false,
-		"category": "contracts",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"title": ["A famous name's son"],
-		"text": ["The son of a club great is eligible as a father-son pick. He's a long way off being a senior player, and the supporters want the name back on the list."],
-		"choices": [
-			{"key": "take", "label": "Take him",
-			 "effects": [{"op": "board", "d": 3, "was": "members"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "A list spot went on a long shot"}],
-			 "result": "The family and the supporters are thrilled. The recruiters wanted someone readier."},
-			{"key": "wait", "label": "A year in the reserves first",
-			 "effects": [{"op": "board", "d": 1, "was": "members"}, {"op": "odds", "chance": 40, "hit": [{"op": "board", "d": -2, "was": "members"}], "miss": [], "hit_result": "Another club moves first and takes him."}],
-			 "result": "A softer commitment. The family feel it's a lesser offer."},
-			{"key": "let", "label": "Let him go elsewhere",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The list spot went on the best player available"}, {"op": "board", "d": -3, "was": "members"}],
-			 "result": "The list spot is kept. The supporters are angry."}
-		]
-	},
-	{
 		"id": "mel_drug_whispers",
 		"club": "MEL",
 		"controversy": true,

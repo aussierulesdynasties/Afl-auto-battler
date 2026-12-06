@@ -317,24 +317,6 @@
 		]
 	},
 	{
-		"id": "gee_son_of_a_cat",
-		"club": "GEE",
-		"controversy": false,
-		"category": "selection",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"title": ["Son of a Cat"],
-		"text": ["The son of a club great is old enough for the draft and can join his dad's old club. The recruiters think he's a middling prospect. The members, and his father, want him in the hoops."],
-		"choices": [
-			{"key": "take", "label": "Take him",
-			 "effects": [{"op": "board", "d": 3, "was": "members"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "A list spot went to a long shot"}],
-			 "result": "The family and the members are delighted. The recruiters think it's a long shot."},
-			{"key": "pass", "label": "Pass on him",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The list spot went to the recruiters' pick"}, {"op": "board", "d": -4, "was": "members"}],
-			 "result": "The spot goes to the recruiters' pick. The family and the members are hurt."}
-		]
-	},
-	{
 		"id": "gee_the_reserves",
 		"club": "GEE",
 		"controversy": false,

@@ -5,8 +5,9 @@ extends RefCounted
 ## the brother of a listed player or the son of an older one (still playing, or
 ## retired). The tie is bio only: it is stored on the draftee as p["family"],
 ## a list of {"relation": "brother" | "son of", "id", "club", "former"}, and
-## the draftee takes the other man's surname. It changes no rating, no draft
-## order and nothing a match reads. The rolls use their own seeded stream, so
+## the draftee takes the other man's surname. It changes no rating and nothing
+## a match reads; a son of a man with 100 games for a club is that club's
+## father-son prospect (assign_fs), bid on at the draft. The rolls use their own seeded stream, so
 ## the football RNG never moves.
 ##
 ## Rates are the director's to call; these are proposals (see the PR body).
@@ -23,6 +24,14 @@ const FATHER_MIN_GAP := 17.0
 const BROTHER_MIN_AGE := 18.0
 ## The most years apart brothers may be.
 const BROTHER_MAX_GAP := 10.0
+## Father-son (row 214 part C, the real AFL rule): a son may join a club his
+## father played this many senior games for, matching any bid with draft points.
+const FS_GAMES := 100
+## Father-son sons in a generated class a year (director, 2026-12-06: "About 4
+## a year, as real"; the real drafts of 2012-2026 took 62 in 15 years).
+const FS_PER_YEAR := 4.0
+## Clubs whose father-son line another carries on (Fitzroy and the Bears: Brisbane).
+const FS_HEIR := {"FIT": "BRL", "BRB": "BRL"}
 
 
 ## Entries for the people a draftee could be related to: {"id", "age" (at the
@@ -33,7 +42,8 @@ static func listed_entries(players: Array, age_shift: float) -> Array:
 		out.append({"id": str(p.get("id", "")), "age": float(p.get("age", 0.0)) + age_shift,
 				"club": str(p.get("club", "")), "retired": false,
 				"generic": str(p.get("generic_name", p.get("name", ""))),
-				"real": _real_last(p), "basketball": FootballDNA.curated_tier(p, "basketball")})
+				"real": _real_last(p), "basketball": FootballDNA.curated_tier(p, "basketball"),
+				"fs": fs_clubs(Career.of(p))})
 	return out
 
 
@@ -47,7 +57,23 @@ static func retired_entries(cards: Dictionary, year: int) -> Array:
 		out.append({"id": str(id), "age": float(c["age"]) + float(year - int(c.get("year", year))),
 				"club": str(c.get("club", "")), "retired": true,
 				"generic": str(c.get("generic_name", "")), "real": _real_last(c),
-				"basketball": int(c.get("basketball", 0))})
+				"basketball": int(c.get("basketball", 0)), "fs": c.get("fs_clubs", [])})
+	return out
+
+
+## The clubs a man played at least FS_GAMES senior games for (his Career
+## record): his sons may join them as father-son picks.
+static func fs_clubs(career: Dictionary) -> Array:
+	var games := {}
+	for s in career.get("stints", []):
+		var club := str(s[0])
+		club = str(FS_HEIR.get(club, club))
+		games[club] = int(games.get(club, 0)) + int(s[3])
+	var out: Array = []
+	for club in games:
+		if int(games[club]) >= FS_GAMES:
+			out.append(club)
+	out.sort()
 	return out
 
 
@@ -103,18 +129,86 @@ static func assign(cls: Array, year: int, career_seed: int, entries: Array) -> i
 			continue
 		var other: Dictionary = cands[int(pick * cands.size()) % cands.size()]
 		used[other["id"]] = true
-		p["family"] = [{"relation": relation, "id": str(other["id"]), "club": str(other["club"]),
-				"former": bool(other["retired"])}]
-		var last := _surname(str(other["generic"]))
-		if last != "":
-			var first := str(p.get("generic_name", "")).get_slice(" ", 0)
-			p["generic_name"] = "%s %s" % [first, last]
-			p["name"] = p["generic_name"]
-		if str(other["real"]) != "":
-			p["family_real_last"] = str(other["real"])
-		# A father's Basketball background passes to his son (Football DNA,
-		# director #2344 sign-off: "inherited by his father-son children").
-		if relation == "son of" and int(other.get("basketball", 0)) > 0:
-			FootballDNA.give(p, "basketball", int(other["basketball"]), false)
+		_relate(p, relation, other)
 		made += 1
 	return made
+
+
+## `p` becomes `other`'s son or brother: the tie, his surname, his Basketball
+## background (a son).
+static func _relate(p: Dictionary, relation: String, other: Dictionary) -> void:
+	p["family"] = [{"relation": relation, "id": str(other["id"]), "club": str(other["club"]),
+			"former": bool(other["retired"])}]
+	var last := _surname(str(other["generic"]))
+	if last != "":
+		var first := str(p.get("generic_name", "")).get_slice(" ", 0)
+		p["generic_name"] = "%s %s" % [first, last]
+		p["name"] = p["generic_name"]
+	if str(other["real"]) != "":
+		p["family_real_last"] = str(other["real"])
+	# A father's Basketball background passes to his son (Football DNA,
+	# director #2344 sign-off: "inherited by his father-son children").
+	if relation == "son of" and int(other.get("basketball", 0)) > 0:
+		FootballDNA.give(p, "basketball", int(other["basketball"]), false)
+
+
+## Father-son ties for a generated class (after assign): every son of a man
+## with FS_GAMES games for a club in `active` is tied to that club, and more
+## sons of such men are made until the class holds about FS_PER_YEAR. Every
+## club alike. Its own seeded stream (two draws a prospect), so the family
+## rolls and the football RNG never move. Returns how many sons are tied.
+static func assign_fs(cls: Array, year: int, career_seed: int, entries: Array, active: Array) -> int:
+	var by_id := {}
+	var fathers: Array = []
+	for e in entries:
+		var clubs := (e.get("fs", []) as Array).filter(func(c): return active.has(str(c)))
+		if clubs.is_empty():
+			continue
+		var f: Dictionary = e.duplicate()
+		f["fs"] = clubs
+		by_id[str(e["id"])] = f
+		fathers.append(f)
+	fathers.sort_custom(func(a, b): return str(a["id"]) < str(b["id"]))
+	var used := {}
+	var made := 0
+	var open: Array = []
+	for p in cls:
+		if not bool(p.get("generated", false)):
+			continue
+		var father_id := ""
+		for t in p.get("family", []):
+			if str(t.get("relation", "")) == "son of":
+				father_id = str(t.get("id", ""))
+		if father_id != "":
+			used[father_id] = true
+			if by_id.has(father_id) and str(p.get("tied_club", "")) == "":
+				_tie_fs(p, by_id[father_id]["fs"], year)
+				made += 1
+			continue
+		if not p.has("family") and not p.has("intl") and str(p.get("tied_club", "")) == "":
+			open.append(p)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(["family_fs", year, career_seed])
+	var rate := clampf((FS_PER_YEAR - float(made)) / maxf(1.0, float(open.size())), 0.0, 1.0)
+	for p in open:
+		var roll := rng.randf()
+		var pick := rng.randf()   # always drawn, as in assign
+		if roll >= rate:
+			continue
+		var age := float(p.get("age", 18.0))
+		var cands := fathers.filter(func(f): return not used.has(f["id"]) 				and float(f["age"]) >= maxf(FATHER_MIN_AGE, age + FATHER_MIN_GAP) and float(f["age"]) <= FATHER_MAX_AGE)
+		if cands.is_empty():
+			continue
+		var father: Dictionary = cands[int(pick * cands.size()) % cands.size()]
+		used[father["id"]] = true
+		_relate(p, "son of", father)
+		_tie_fs(p, father["fs"], year)
+		made += 1
+	return made
+
+
+## `p` is a father-son prospect of one of `clubs` (two or more: one by his id).
+static func _tie_fs(p: Dictionary, clubs: Array, year: int) -> void:
+	p["tied_club"] = str(clubs[posmod(hash([str(p.get("id", "")), year]), clubs.size())])
+	p["tied_type"] = "FS"
+	p["draft_year"] = year

@@ -885,7 +885,7 @@ const NUMBER := -1
 ## missing is fine: the restore has a default for each.
 const STATE_TYPES := {
 	"almanac": TYPE_ARRAY, "award_counts": TYPE_DICTIONARY, "awards_nights": TYPE_DICTIONARY, "backing_talk": TYPE_DICTIONARY,
-	"best23": TYPE_DICTIONARY, "board": TYPE_DICTIONARY, "canberra_on": NUMBER,
+	"best23": TYPE_DICTIONARY, "bid_owed": TYPE_DICTIONARY, "board": TYPE_DICTIONARY, "canberra_on": NUMBER,
 	"captaincy": TYPE_DICTIONARY, "career_facts": TYPE_DICTIONARY, "career_seed": NUMBER,
 	"career_version": NUMBER, "class_tiers": TYPE_DICTIONARY, "club_expect": TYPE_DICTIONARY,
 	"club_goals": TYPE_DICTIONARY, "coach_approach_year": NUMBER, "coach_approaches": TYPE_ARRAY,
