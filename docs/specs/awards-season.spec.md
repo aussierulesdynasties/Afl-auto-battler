@@ -308,7 +308,7 @@ locally before every push (`tools/run_tests.sh <suite>`).
 - [ ] The All-Australian unveiling by line, with captain and vice-captain (4.3), and the results sheet.
 - [ ] Hub: the first action names an unseen night, and the night opens by itself on the hub's first arrival
       that week (`HubScene.gd:2054-2060`). Back via `Router.handle_back`.
-- [ ] Honours art for Coach of the Year and Golden Fist: Blender honours set, one framing, one light
+- [ ] Honours art for Coach of the Year, Golden Fist and the Norm Smith Medal: Blender honours set, one framing, one light
       (style guide 7.3). The name stands in until then.
 - [ ] Tests: real taps at 390 x 844 (first-frame Skip, Continue, tap-to-end, Back keeps place), every mode
       (AC-14), era-absent awards. Captures: each beat's final frame, the AA finale, the results sheet.

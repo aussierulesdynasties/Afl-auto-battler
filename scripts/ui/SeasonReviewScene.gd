@@ -41,20 +41,19 @@ func _ready() -> void:
 			UiKit.restore_places(_root, places))
 	var awards_due := not GameState.season_awards.is_empty() and GameState.season.is_season_over() \
 			and not bool(GameState.season_awards.get("presentation_seen", false))
+	if awards_due and not SeasonAwards.has_night():
+		# Nothing left to present after the season's nights (each came during
+		# the season, or a sacked coach): the review is seen at once, and its
+		# figures count up as they do once a night closes.
+		GameState.season_awards["presentation_seen"] = true
+		GameState.mark_dirty()
+		awards_due = false
 	_awards_up = awards_due
 	_build()
 	_settled = not awards_due
 	if awards_due:
 		_awards_overlay = SeasonAwards.open(self)
-	if awards_due and _awards_overlay == null:
-		# Nothing left to present after the season's nights (a sacked coach):
-		# the review is seen at once.
-		GameState.season_awards["presentation_seen"] = true
-		GameState.mark_dirty()
-		_awards_up = false
-		_settled = true
-		FirstVisitIntro.show_if_due.call_deferred(self, "season_review")
-	elif awards_due:
+	if awards_due and _awards_overlay != null:
 		# Awards night meets him first; the screen's tip follows once the night
 		# is done (left mid-count, it waits for the next visit).
 		_awards_overlay.tree_exited.connect(_after_awards, CONNECT_DEFERRED)
@@ -75,6 +74,15 @@ func _replay_awards_night(year: int) -> void:
 ## Back closes it, as Done does.
 func _replay_brownlow_night() -> void:
 	var night := SeasonAwards.open(self, "brownlow", true)
+	if night != null:
+		night.set_meta("keeps_place", true)
+	_awards_overlay = night
+
+
+## Your club's night again over the review, from its first game; it writes
+## nothing. Back closes it, as Done does.
+func _replay_club_night() -> void:
+	var night := SeasonAwards.open(self, "club", true)
 	if night != null:
 		night.set_meta("keeps_place", true)
 	_awards_overlay = night
@@ -572,6 +580,15 @@ func _awards_panel() -> Control:
 			brownlow_night.custom_minimum_size.y = 44
 			brownlow_night.pressed.connect(_replay_brownlow_night)
 			v.add_child(brownlow_night)
+	# Your club's night, after the match that ended your season, replays on
+	# its own too (spec 4.5); then the night after the Grand Final has nothing
+	# left, and Replay awards goes.
+	if ClubNight.came(year) and SeasonAwards.has_night("club"):
+		var club_night := UiKit.btn("Replay %s night" % BestAndFairest.award_name(GameState.my_club), UiKit.BODY)
+		club_night.name = "ReplayClubNight"
+		club_night.custom_minimum_size.y = 44
+		club_night.pressed.connect(_replay_club_night)
+		v.add_child(club_night)
 	if SeasonAwards.has_night("season"):
 		v.add_child(replay)
 	var intro := UiKit.lbl("Awards night", UiKit.SECONDARY, UiKit.MUTED)

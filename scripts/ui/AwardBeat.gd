@@ -12,6 +12,9 @@ extends Control
 ##
 ## A tap anywhere but a button puts the beat at its final frame; Continue goes
 ## on; Skip the night, there from the first frame, goes to the results sheet.
+## A beat on its own (data "solo": your club's best and fairest, the Norm Smith
+## on the dais) has Continue alone, across the column. Data "eyebrow" names the
+## occasion over the art ("2026 Grand Final"); else "<year> AFL Awards".
 ## Reduced motion and headless runs open on the final frame. Presentation only.
 
 ## Continue.
@@ -104,6 +107,11 @@ static func make(d: Dictionary, y: int) -> AwardBeat:
 	return b
 
 
+## Whether this beat stands alone: Continue only, no Skip the night.
+func is_solo() -> bool:
+	return bool(data.get("solo", false))
+
+
 ## Whether this is the All-Australian finale.
 func is_team() -> bool:
 	return str(data.get("kind", "")) == "team"
@@ -168,7 +176,7 @@ func _build() -> void:
 	_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	_col.add_theme_constant_override("separation", 0)
 	add_child(_col)
-	var eyebrow := UiKit.line("%d AFL Awards" % year, UiKit.SECONDARY, UiKit.MUTED)
+	var eyebrow := UiKit.line(str(data.get("eyebrow", "%d AFL Awards" % year)), UiKit.SECONDARY, UiKit.MUTED)
 	eyebrow.name = "BeatEyebrow"
 	_add(eyebrow, 8)
 	var band_h := TEAM_BAND_H if is_team() else BAND_H
@@ -233,6 +241,7 @@ func _build() -> void:
 	_skip.custom_minimum_size.y = BTN_H
 	_skip.add_theme_color_override("font_color", UiKit.MUTED)
 	_skip.pressed.connect(_on_skip)
+	_skip.visible = not is_solo()
 	add_child(_skip)
 	_continue = UiKit.btn("Continue", UiKit.NAME, true)
 	_continue.name = "BeatContinue"
@@ -286,8 +295,8 @@ func _say(n: int) -> String:
 
 
 # --- The layout (one phone screen, no scroll) --------------------------------------
-## The buttons at the foot (Skip the night left, Continue right), the column
-## centred above them.
+## The buttons at the foot (Skip the night left, Continue right; a beat on
+## its own, Continue across), the column centred above them.
 func _layout() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
@@ -298,8 +307,12 @@ func _layout() -> void:
 	var half := (cw - 8.0) / 2.0
 	_skip.position = Vector2(cx, h - PAD - BTN_H)
 	_skip.size = Vector2(half, BTN_H)
-	_continue.position = Vector2(cx + half + 8.0, h - PAD - BTN_H)
-	_continue.size = Vector2(half, BTN_H)
+	if is_solo():
+		_continue.position = Vector2(cx, h - PAD - BTN_H)
+		_continue.size = Vector2(cw, BTN_H)
+	else:
+		_continue.position = Vector2(cx + half + 8.0, h - PAD - BTN_H)
+		_continue.size = Vector2(half, BTN_H)
 	if _name != null:
 		# The winner's name on one line across the column, however wide the screen.
 		var fs := _name_size(_name.text, cw)
@@ -422,6 +435,11 @@ func _gui_input(event: InputEvent) -> void:
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 		jump_to_rest()
+
+
+## Continue, and Android Back on a beat on its own (it leaves as Continue does).
+func go_on() -> void:
+	_on_next()
 
 
 ## Continue.

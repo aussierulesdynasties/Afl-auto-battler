@@ -9,6 +9,9 @@ extends SceneTree
 ## Android Back leaves, Reduced motion shows the final frame at once, the cup
 ## comes before a legend's farewell and full time opens still after it, another
 ## club's flag plays in its colours, and the hub's sim path opens it first.
+## Before the cup, the Norm Smith Medal on the dais (awards season spec 4.6):
+## its own beat, skippable at frame one with a real tap, Back leaving it for the
+## cup; on the hub's sim path it carries the siren.
 ## Classes are reached through load() and autoload nodes.
 
 const Tap := preload("res://tests/tap.gd")
@@ -94,6 +97,7 @@ func _run() -> void:
 	await _t("_test_other_club_flag")
 	await _t("_test_hub_sim_path")
 	await _t("_test_gf_draw_none")
+	await _t("_test_norm_smith")
 
 	_feel.test_motion = false
 	_feel.force_phone = false
@@ -192,6 +196,22 @@ func _facts_for(premier: String, callouts: Array = LONG) -> Dictionary:
 
 func _ceremony(n: Node) -> Control:
 	return Match.ceremony(self, n, true) as Control
+
+
+## The Norm Smith on the dais, before the cup, or null.
+func _norm(n: Node) -> Control:
+	return n.find_child("NormSmithBeat", true, false) as Control if is_instance_valid(n) else null
+
+
+## A real finger on the Norm Smith's Continue: on to the cup.
+func _past_norm(n: Node) -> void:
+	var b := _norm(n)
+	_check(b != null and _ceremony(n) == null, "The Norm Smith comes first, the cup after it")
+	if b == null:
+		return
+	var why: String = await Tap.tap(b.find_child("BeatContinue", true, false) as Control)
+	await _settle()
+	_check(why == "" and _norm(n) == null, "A real tap on its Continue leaves it for the cup (%s)" % why)
 
 
 func _alpha_chain(n: Node) -> float:
@@ -423,6 +443,7 @@ func _test_layout_forge_club() -> void:
 func _match_area() -> Vector2:
 	var scene := _open_match(_gf([13, 5], [8, 5]))
 	await _settle()
+	await _past_norm(scene)
 	var mc := _ceremony(scene)
 	var area := mc.size if mc != null else Vector2(390, 734)
 	_check(mc != null and area.y > 500.0, "The match's space under the scoreboard (%s)" % str(area))
@@ -501,6 +522,8 @@ func _test_tap_elsewhere() -> void:
 func _test_continue_taps() -> void:
 	for when in [0.0, 3.85, -1.0]:
 		var scene := _open_match(_gf([13, 5], [8, 5]))
+		await _settle()
+		await _past_norm(scene)
 		var c := _ceremony(scene)
 		_check(c != null, "A Grand Final opens the ceremony (at %.2f)" % when)
 		if c == null:
@@ -545,6 +568,10 @@ func _test_back() -> void:
 	var scene := _open_match(_gf([13, 5], [8, 5]))
 	await _wait(0.15)
 	var took: bool = scene.call("handle_back")
+	await _settle()
+	_check(took and _norm(scene) == null and _ceremony(scene) != null, "Back on the match leaves the Norm Smith for the cup")
+	await _wait(0.15)
+	took = scene.call("handle_back")
 	await _settle()
 	_check(took and _ceremony(scene) == null and _feel.moved.has("pc_leave"), "Back on the match leaves the ceremony")
 	var ft: Control = Match.full_time(self, scene, true)
@@ -594,6 +621,8 @@ func _test_cup_before_farewell() -> void:
 			"opp": _opp(res), "mine": mine, "theirs": []}
 	var scene := _open_match(res, fw)
 	await _settle()
+	_check(Match.farewell(self, true) == null, "The Norm Smith comes before the farewell")
+	await _past_norm(scene)
 	var c := _ceremony(scene)
 	_check(c != null and Match.farewell(self, true) == null, "The cup comes first; the farewell waits")
 	if c == null:
@@ -623,6 +652,8 @@ func _test_other_club_flag() -> void:
 	var res := _gf([8, 5], [13, 5])
 	var opp := _opp(res)
 	var scene := _open_match(res)
+	await _settle()
+	await _past_norm(scene)
 	await _wait(2.4)
 	var c := _ceremony(scene)
 	_check(c != null and str(c.get("_premier")) == opp, "Another club's flag gets the ceremony too (%s)" % (str(c.get("_premier")) if c != null else "none"))
@@ -648,9 +679,12 @@ func _test_hub_sim_path() -> void:
 	_feel.clear()
 	hub.call("_after_sim")
 	await _settle()
+	_check(_norm(hub) != null and _feel.moved.has("ns_siren") and Hub.round_results(self, hub, true) == null,
+			"The hub's Grand Final: the Norm Smith first, with the siren (%s)" % str(_feel.moved))
+	await _past_norm(hub)
 	var c := _ceremony(hub)
-	_check(c != null and (c.get("heard") as Array).has("siren") and Hub.round_results(self, hub, true) == null,
-			"The hub's Grand Final: the ceremony first, with the siren (%s)" % (str(c.get("heard")) if c != null else "none"))
+	_check(c != null and not (c.get("heard") as Array).has("siren") and Hub.round_results(self, hub, true) == null,
+			"...then the ceremony, the siren not sounded twice (%s)" % (str(c.get("heard")) if c != null else "none"))
 	if c != null:
 		var why: String = await Tap.tap(Match.ceremony_continue(self, c, true))
 		await _settle()
@@ -664,6 +698,9 @@ func _test_hub_sim_path() -> void:
 	hub.call("_after_sim")
 	await _settle()
 	var took: bool = hub.call("handle_back")
+	await _settle()
+	_check(took and _norm(hub) == null and _ceremony(hub) != null, "Back on the hub's Norm Smith opens the cup")
+	took = hub.call("handle_back")
 	await _settle()
 	_check(took and _ceremony(hub) == null and Hub.round_results(self, hub, true) != null, "Back on the hub's ceremony opens the results")
 	hub.queue_free()
@@ -683,3 +720,43 @@ func _test_gf_draw_none() -> void:
 	_check(played and not _feel.moved.has("ft_still"), "...with its own motion (%s)" % str(_feel.moved))
 	scene.queue_free()
 	await _settle()
+
+
+## The Norm Smith on the dais (spec 4.6): the match's medallist under "Grand
+## Final", his number his goals if he kicked one (else his disposals), no Skip
+## (a beat alone), a tap anywhere at frame one puts it at its final frame, and
+## a real tap on Continue then opens the cup. A match with nobody in it has no
+## medallist and no beat.
+func _test_norm_smith() -> void:
+	var res := _gf([13, 5], [8, 5])
+	var ns: Dictionary = _state.norm_smith_for(res)
+	_check(not ns.is_empty(), "The Grand Final has a medallist")
+	var scene := _open_match(res)
+	await process_frame
+	var b := _norm(scene)
+	_check(b != null and _ceremony(scene) == null, "The Norm Smith opens at the siren, before the cup")
+	if b == null:
+		scene.queue_free()
+		await _settle()
+		return
+	var d: Dictionary = b.get("data")
+	var st: Dictionary = (res.get("players", {}) as Dictionary).get(str(ns.get("id", "")), {})
+	var goals := int(st.get("goals", 0.0))
+	var want := goals if goals > 0 else int(st.get("disposals", 0.0))
+	_check(str(d.get("award", "")) == "Norm Smith Medal" and str(d.get("name", "")) == str(ns.get("name", ""))
+			and str(d.get("eyebrow", "")) == "%d Grand Final" % int(_state.season_year) and int(d.get("num", -2)) == want,
+			"...the medallist, his number and the Grand Final (%s)" % str(d))
+	var skip := b.find_child("SkipNight", true, false) as Control
+	_check(skip == null or not skip.is_visible_in_tree(), "...with no Skip: a beat alone")
+	var why: String = await Tap.tap_at(b, Vector2(b.size.x * 0.5, b.size.y * 0.3), false)
+	await _settle(2)
+	_check(why == "" and bool(b.get("at_rest")), "A tap at frame one puts it at its final frame (%s)" % why)
+	why = await Tap.tap(b.find_child("BeatContinue", true, false) as Control)
+	await _settle()
+	_check(why == "" and _norm(scene) == null and _ceremony(scene) != null, "...and Continue opens the cup (%s)" % why)
+	scene.queue_free()
+	await _settle()
+	var none: Dictionary = res.duplicate(true)
+	none["players"] = {}
+	_check((load("res://scripts/ui/match/NormSmithBeat.gd").data(none, 2026) as Dictionary).is_empty(),
+			"A Grand Final with nobody in it has no beat")

@@ -80,6 +80,7 @@ func _run() -> void:
 	await _t("_test_arrival_moves_once")
 	await _t("_test_chemistry_figure_while_filling")
 	await _t("_test_review_waits_for_awards")
+	await _t("_test_review_after_every_night")
 	await _t("_test_land_hidden")
 	await _t("_test_fulltime_win")
 	await _t("_test_fulltime_loss_silent")
@@ -910,6 +911,35 @@ func _test_review_waits_for_awards() -> void:
 	scene.queue_free()
 	await _settle()
 
+
+
+## A season on the new calendar (awards season spec 4.5): AFL Awards night,
+## Brownlow night and your club's night all came during the season, so the
+## review opens no night of its own and counts at once.
+func _test_review_after_every_night() -> void:
+	var db = root.get_node("GameDB")
+	_state.start_season("COL", db.club_list("COL"))
+	var season = _state.season
+	season.round_index = season.fixture.size()
+	_state.ensure_finals()
+	var guard := 0
+	while not season.is_season_over() and guard < 10:
+		guard += 1
+		_state.advance()
+	_check(season.is_season_over() and not _state.season_awards.is_empty(), "The season is over with its awards")
+	_state.awards_nights = {"year": _state.season_year, "afl": "done", "brownlow": "done", "club": "done"}
+	_state.season_awards["presentation_seen"] = false
+	var scene: Control = load("res://scenes/SeasonReviewScene.tscn").instantiate()
+	root.add_child(scene)
+	await _settle()
+	_check(SeasonReview.awards_night(self, scene, true) == null,
+			"Every night came in the season: the review opens none over itself")
+	var finish: Label = SeasonReview.finish(self, scene, true)
+	_check(finish != null and finish.has_meta("_motion_text"), "The review's finish counts at once")
+	_check(bool(_state.season_awards.get("presentation_seen", false)), "The review is marked seen")
+	scene.queue_free()
+	_state.awards_nights = {}
+	await _settle()
 
 # ---------------------------------------------------------------------------
 # Full time (director, 2026-11-25): the result lands, then the ladder move
