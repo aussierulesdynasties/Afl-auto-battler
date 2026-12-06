@@ -351,7 +351,6 @@ A ConfigFile; every key goes through `scripts/state/GameState.gd::get_setting` a
 | `tutorials`, `controversies`, `supplements` | bool | none | | The defaults for the next career |
 | `board_patience`, `rival_recruiting` | String | normalised by `DifficultyDials.normalize` | | The next career's dials; the old `difficulty` key is read once as a fallback (`scripts/state/GameState.gd::new_career_dial`) |
 | `seen_weekly_loop_intro`, `seen_momentum_intro`, `seen_season_stats_intro`, `seen_training_intro` | bool | none | | Intros already shown |
-| `patch_notes_seen` | String (`PatchNotes.SEEN_KEY`) | none | | |
 | `storage_asked`, `storage_notice_shown` | bool (`WebStorage.ASKED_KEY`, `SHOWN_KEY`) | web only | | Whether the browser was asked to keep the save |
 | `forge_player`, `forge_club` | Dictionary | copied on read and write (`scripts/state/GameState.gd::forge_player`, `forge_club`) | | Club Forge creations kept outside any career |
 
@@ -382,7 +381,7 @@ The shipped data is read-only. `Datasets._TABLE` names, per dataset id (`1990`, 
 | `state_leagues/` | `GameDB.gd` (`STATE_LEAGUES_DIR`) | state club code | State league men (not saved in the AFL lists) | [tools/state_leagues/README.md](../../tools/state_leagues/README.md) |
 | `age_curves.csv`, `fine_wine.csv`, `draftee_ranges.csv` | `Growth.gd` (`CURVES_CSV`, fine wine), `Prospects.gd` (`RANGES_CSV`) | age, rank | Growth and prospect rules | RATING_REBUILD.md |
 | `season_rules.csv`, `league_seasons.csv` | `SeasonRules.gd`, `PlaysLike.gd` | year | Season shape, "Plays like" | none |
-| `tales/`, `arcs/`, and JSON tables (`ai_reasons`, `banners`, `bf_medals`, `culture_effects`, `difficulty_dials`, `fictional_identity`, `forge_locations`, `international_prospects`, `patch_notes`, `preseason`, `weather_by_venue`, ground and kickoff tables) | the script named in each file's constant (for example `Weather.gd`, `ClubForge.gd`, `DifficultyDials.gd`) | id per table | Rules, text and looks | none |
+| `tales/`, `arcs/`, and JSON tables (`ai_reasons`, `banners`, `bf_medals`, `culture_effects`, `difficulty_dials`, `fictional_identity`, `forge_locations`, `international_prospects`, `preseason`, `weather_by_venue`, ground and kickoff tables) | the script named in each file's constant (for example `Weather.gd`, `ClubForge.gd`, `DifficultyDials.gd`) | id per table | Rules, text and looks | none |
 
 `players_2026.csv`, `weights_2026_sources.csv`, `afltables_bio_cache.json`, `raw/` and `research/` are not read by the game; the `tools/` builders use them (`GameDB.gd` header for `players_2026.csv`).
 

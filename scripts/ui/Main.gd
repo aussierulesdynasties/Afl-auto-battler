@@ -15,7 +15,7 @@ var _footer: VBoxContainer
 var _mode := "home"                 # "home" | "year" | "setup"
 ## The How to play panel while it is open.
 var _help_panel: PanelContainer
-## The open confirm, warning or patch notes sheet.
+## The open confirm or warning sheet.
 var _confirm_overlay: Control
 ## The stat guide while it is open.
 var _guide_overlay: Control
@@ -137,7 +137,7 @@ func _notification(what: int) -> void:
 		_fit_logo()
 
 
-## Builds the menu over a faint oval, loads the saved setup choices, shows the patch notes once,
+## Builds the menu over a faint oval, loads the saved setup choices,
 ## asks the browser to keep the save where needed and starts loading the hub in the background.
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -192,7 +192,6 @@ func _ready() -> void:
 		if not UiKit.keyboard_resize(self):
 			_render())
 	_render()
-	_patch_notes_once()
 	if WebStorage.should_ask(WebStorage.on_web(), bool(GameState.get_setting(WebStorage.ASKED_KEY, false))):
 		WebStorage.ask()
 		_wait_for_storage_answer()
@@ -352,19 +351,12 @@ func _show_home() -> void:
 		storage.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		storage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_content.add_child(storage)
-	# The quiet version line. When this version has patch notes it opens them
-	# again (they open by themselves once, the first time the version runs).
-	var build_text := "Build " + BuildInfo.label()
-	if PatchNotes.lines().is_empty():
-		var build := UiKit.lbl(build_text, UiKit.SMALL, UiKit.MUTED)
-		build.name = "BuildLabel"
-		build.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_content.add_child(UiKit.spacer(UiKit.GAP))
-		_content.add_child(build)
-	else:
-		var build := _quiet_btn("%s  ·  %s" % [build_text, PATCH_NOTES_TITLE], "BuildLabel", _show_patch_notes, UiKit.SMALL)
-		build.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		_content.add_child(build)
+	# The quiet version line.
+	var build := UiKit.lbl("Build " + BuildInfo.label(), UiKit.SMALL, UiKit.MUTED)
+	build.name = "BuildLabel"
+	build.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_content.add_child(UiKit.spacer(UiKit.GAP))
+	_content.add_child(build)
 
 
 ## A secondary action that reads as text: no box, muted until pressed.
@@ -1333,7 +1325,7 @@ func _confirm_new_career() -> void:
 
 
 # ---------------------------------------------------------------------------
-# Restore last good save, and the patch notes (row T7.R84)
+# Restore last good save (row T7.R84)
 # ---------------------------------------------------------------------------
 ## The restore link's words.
 const RESTORE_LAST_GOOD := "Restore last good save"
@@ -1341,8 +1333,6 @@ const RESTORE_LAST_GOOD := "Restore last good save"
 const RESTORE_UNREADABLE := "The save before your last one could not be read.\nYour career is unchanged."
 ## The line under Continue after a restore.
 const RESTORED := "Last good save restored."
-## The patch notes sheet's title.
-const PATCH_NOTES_TITLE := "What's new"
 
 
 ## Asks first, naming the save it goes back to. The two saves swap, so the
@@ -1389,46 +1379,7 @@ func _confirm_restore() -> void:
 	box["footer"].add_child(cancel)
 
 
-## The first time a version runs on a device that has run an earlier one, its
-## patch notes open over the menu; the version is recorded so they never open
-## by themselves again. A first run only records the version.
-func _patch_notes_once() -> void:
-	if _mode != "home":
-		return
-	var seen := str(GameState.get_setting(PatchNotes.SEEN_KEY, ""))
-	if seen == PatchNotes.version():
-		return
-	GameState.set_setting(PatchNotes.SEEN_KEY, PatchNotes.version())
-	if PatchNotes.due(seen):
-		_show_patch_notes()
-
-
-## Shows this build's patch notes.
-func _show_patch_notes() -> void:
-	_close_confirm()
-	var box := UiKit.modal_box(self, 460.0)
-	_confirm_overlay = box["overlay"]
-	_confirm_overlay.name = "PatchNotes"
-	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.lbl(PATCH_NOTES_TITLE, 20, UiKit.EMPH, true))
-	v.add_child(UiKit.lbl("Build %s" % PatchNotes.version(), UiKit.SMALL, UiKit.MUTED))
-	var notes := UiKit.vbox(UiKit.Space.PAD)
-	notes.name = "PatchNotesLines"
-	for text in PatchNotes.lines():
-		var line := UiKit.lbl(str(text), UiKit.BODY, UiKit.TEXT)
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		notes.add_child(line)
-	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	v.add_child(notes)
-	v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-	var close := UiKit.btn("Close", UiKit.NAME, true)
-	close.name = "PatchNotesClose"
-	close.custom_minimum_size = Vector2(0, 44)
-	close.pressed.connect(_close_confirm)
-	box["footer"].add_child(close)
-
-
-## Closes the open confirm or notes sheet.
+## Closes the open confirm sheet.
 func _close_confirm() -> void:
 	if is_instance_valid(_confirm_overlay):
 		_confirm_overlay.queue_free()

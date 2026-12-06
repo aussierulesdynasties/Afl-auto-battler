@@ -199,7 +199,6 @@ func _run() -> void:
 	var tag := OS.get_process_id()
 	_state.save_path = "user://test_access_matrix_%d.save" % tag
 	_state.settings_path = "user://test_access_matrix_%d.cfg" % tag
-	_state.set_setting(PatchNotes.SEEN_KEY, PatchNotes.version())
 	_state.delete_saved_career()
 	root.size = Vector2i(390, 844)
 	_make_fixtures()

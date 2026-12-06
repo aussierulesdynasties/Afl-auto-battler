@@ -95,7 +95,7 @@ flowchart TD
 
 The `main` screen in its home mode, and everything that leaves it. One scene draws the home, the year step and the setup by `_mode` (`scripts/ui/Main.gd::_render`).
 
-1. The engine opens `Main.tscn`. `scripts/ui/Main.gd::_ready` seeds the stack with `main`, draws the home (`_show_home`) and starts loading the Hub in the background (`Router.warm("hub")`). The patch notes open over it once per new version (`_patch_notes_once`).
+1. The engine opens `Main.tscn`. `scripts/ui/Main.gd::_ready` seeds the stack with `main`, draws the home (`_show_home`) and starts loading the Hub in the background (`Router.warm("hub")`).
 2. **Continue** appears when a career is in memory or on disk (`_show_home`). With one in memory it pushes `draft` when a draft is still to finish (a chosen club, and no season yet, a club yet to play, or the first off-season open), else `hub`. With one on disk only, `scripts/ui/Main.gd::_on_continue` loads it under the cover (`GameState.load_career`) and pushes `GameState.resume_screen()`: `hub`, or `draft` when the club has yet to play or the first off-season is open (`scripts/state/GameState.gd::resume_screen`). A failed load stays on the menu and shows why (`_show_load_error`).
 3. **Restore last good save** shows when a career is on disk with a backup. Its confirm swaps the two saves and redraws the menu (`_confirm_restore`, `CareerSave.restore_backup`); it changes no screen.
 4. **New career** opens the year step or the setup in place (`_on_new_career`): journey 2.

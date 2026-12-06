@@ -6,8 +6,7 @@ extends SceneTree
 ##    opens, plays on and saves, and each older one is refused in words;
 ##  - "Restore last good save" on the main menu goes back to the save before
 ##    the last one (real taps), and can be undone the same way;
-##  - a version's patch notes open once on the menu, close with a tap, and
-##    never open by themselves again; the quiet version line reopens them.
+##  - the quiet version line on the menu reads this build.
 
 ## The screens' controls, by name, in one place (tests/screens).
 const MainMenu := preload("res://tests/screens/main_menu.gd")
@@ -69,9 +68,7 @@ func _run() -> void:
 	await _t("_test_restore_backup")
 	await _t("_test_restore_when_newest_is_damaged")
 	await _t("_test_restore_from_menu")
-	await _t("_test_patch_notes_rule")
-	await _t("_test_this_version_has_notes")
-	await _t("_test_patch_notes_once")
+	await _t("_test_version_line")
 	_state.delete_saved_career()
 	DirAccess.remove_absolute(_state.settings_path)
 	print(Ran.line("Save release", self))
@@ -293,7 +290,6 @@ func _close_menu(main: Control) -> void:
 
 
 func _test_restore_from_menu() -> void:
-	_state.set_setting(PatchNotes.SEEN_KEY, PatchNotes.version())
 	# One save only: nothing to go back to, so no entry.
 	_state.delete_saved_career()
 	_state.reset()
@@ -376,85 +372,16 @@ func _test_restore_from_menu() -> void:
 
 
 # ---------------------------------------------------------------------------
-# Patch notes
+# The version line
 # ---------------------------------------------------------------------------
-func _test_patch_notes_rule() -> void:
-	var v := PatchNotes.version()
-	_check(not PatchNotes.due("", v), "A first run shows nothing")
-	_check(not PatchNotes.due(v, v), "The same version again shows nothing")
-	_check(PatchNotes.due("0.0.1", v), "A new version after an older one shows its notes")
-	_check(not PatchNotes.due("0.0.1", "9.9.9") and PatchNotes.lines("9.9.9").is_empty(),
-			"A version with no notes shows nothing")
-
-
-## The version in project.godot always has notes, written for a coach.
-func _test_this_version_has_notes() -> void:
-	var v := PatchNotes.version()
-	var lines := PatchNotes.lines()
-	_check(lines.size() >= 1 and lines.size() <= 6,
-			"Version %s has 1 to 6 lines of patch notes in data/patch_notes.json (add them with the version bump)" % v)
-	var tracker := RegEx.new()
-	tracker.compile("#\\d|\\bPR\\b|\\brow \\d|\\bT\\d\\.")
-	for ver in PatchNotes.notes():
-		for text in PatchNotes.notes()[ver]:
-			var s := str(text)
-			_check(s.strip_edges() == s and s.length() >= 20 and s.length() <= 130 and s.ends_with("."),
-					"%s: a note is one plain sentence: %s" % [ver, s])
-			_check(tracker.search(s) == null, "%s: no tracker numbers in a note: %s" % [ver, s])
-
-
-func _test_patch_notes_once() -> void:
+## The menu shows this build, quietly.
+func _test_version_line() -> void:
 	_state.delete_saved_career()
 	_state.reset()
-	var v := PatchNotes.version()
-	# A first run: nothing opens, the version is recorded.
-	DirAccess.remove_absolute(_state.settings_path)
 	var main: Control = await _menu()
-	_check(MainMenu.patch_notes(self, true, main) == null, "A first run opens no patch notes")
-	_check(str(_state.get_setting(PatchNotes.SEEN_KEY, "")) == v, "...and records the version")
-	await _close_menu(main)
-	# The next version's first run: the notes open over the menu.
-	_state.set_setting(PatchNotes.SEEN_KEY, "0.0.1")
-	main = await _menu()
-	for i in range(30):   # the sheet rises into place
+	for i in range(30):
 		await process_frame
-	var sheet := MainMenu.patch_notes(self, true, main) as Control
-	_check(sheet != null and sheet.is_visible_in_tree(), "A new version opens its patch notes on the menu")
-	if sheet == null:
-		await _close_menu(main)
-		return
-	var shown := []
-	for l in MainMenu.patch_notes_lines(self, true, main).get_children():
-		shown.append((l as Label).text)
-	_check(shown == PatchNotes.lines(), "...with this version's lines: %s" % [shown])
-	_check(str(_state.get_setting(PatchNotes.SEEN_KEY, "")) == v, "...and records that they were shown")
-	var close := MainMenu.patch_notes_close(self, true, main) as Button
-	var win := Rect2(Vector2.ZERO, Vector2(root.size))
-	_check(close != null and close.size.y >= 44.0 and win.encloses(close.get_global_rect()),
-			"Close is thumb-sized and on the 390x844 screen")
-	var sc := MainMenu.patch_notes_lines(self, true, main).get_parent().get_parent() as ScrollContainer
-	_check(sc == null or sc.get_v_scroll_bar().max_value <= sc.size.y + 1.0, "The notes fit without scrolling")
-	# The menu under the sheet cannot be tapped through it.
-	var under := MainMenu.new_career_button(self, true, main) as Button
-	var why: String = await Tap.tap(under)
-	_check(why != "" and MainMenu.patch_notes(self, true, main) != null, "The menu under the sheet takes no tap")
-	why = await Tap.tap(close)
-	await process_frame
-	await process_frame
-	_check(why == "", "A tap reaches Close (%s)" % why)
-	_check(MainMenu.patch_notes(self, true, main) == null, "...and the sheet is gone")
-	# The quiet version line opens them again, and Back closes them.
-	var build := MainMenu.build_label(self, true, main) as Button
-	_check(build != null and build.text.begins_with("Build " + v) and build.text.ends_with("What's new")
-			and build.size.y >= 44.0, "The version line reads Build %s and What's new" % v)
-	why = await Tap.tap(build)
-	_check(why == "" and MainMenu.patch_notes(self, true, main) != null, "A tap on it opens the notes again (%s)" % why)
-	_check(main.handle_back(), "Back closes them")
-	await process_frame
-	await process_frame
-	_check(MainMenu.patch_notes(self, true, main) == null, "...and they are gone")
-	await _close_menu(main)
-	# Never again for this version.
-	main = await _menu()
-	_check(MainMenu.patch_notes(self, true, main) == null, "The next visit to the menu opens nothing")
+	var build := MainMenu.build_label(self, true, main) as Label
+	_check(build != null and build.text == "Build " + BuildInfo.label(),
+			"The version line reads Build %s" % BuildInfo.label())
 	await _close_menu(main)

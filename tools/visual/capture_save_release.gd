@@ -3,7 +3,6 @@ extends SceneTree
 ##   menu_restore.png      the menu with "Restore last good save" and the version line
 ##   restore_confirm.png   the sheet that asks before restoring
 ##   menu_restored.png     the menu after the restore
-##   patch_notes.png       this version's patch notes, as they open once
 ##   godot --windowed --path . -s tools/visual/capture_save_release.gd -- --size 390x844 --out <dir>
 
 var _w := 390
@@ -28,7 +27,6 @@ func _run() -> void:
 	await process_frame
 	var state = root.get_node("GameState")
 	var db = root.get_node("GameDB")
-	var notes = load("res://scripts/core/PatchNotes.gd")
 	state.autosave_enabled = false
 	state.save_path = "user://capture_save_release.save"
 	state.settings_path = "user://capture_save_release.cfg"
@@ -56,7 +54,6 @@ func _run() -> void:
 	state.advance()
 	state.save_career()
 	state.reset()
-	state.set_setting(notes.SEEN_KEY, notes.version())
 
 	var main: Control = load("res://scenes/Main.tscn").instantiate()
 	root.add_child(main)
@@ -71,15 +68,6 @@ func _run() -> void:
 	main.queue_free()
 	await _frames(3)
 
-	# A device that last ran an older version: the notes open by themselves.
-	state.set_setting(notes.SEEN_KEY, "0.0.1")
-	main = load("res://scenes/Main.tscn").instantiate()
-	root.add_child(main)
-	await _frames(60)
-	print("patch notes open: ", main.find_child("PatchNotes", true, false) != null)
-	_save(out + "/patch_notes.png")
-	main.queue_free()
-	await _frames(2)
 	state.delete_saved_career()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(state.settings_path))
 	quit()
