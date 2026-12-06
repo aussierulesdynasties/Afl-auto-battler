@@ -348,23 +348,6 @@
 		]
 	},
 	{
-		"id": "gee_waterfront_night",
-		"club": "GEE",
-		"controversy": true,
-		"category": "leadership",
-		"subject": {"kind": "club"},
-		"title": ["A night on the waterfront"],
-		"text": ["After a win, a group of Geelong players stayed out late at a waterfront bar, and a phone video is everywhere by morning. Nothing illegal, but in a town this size everybody saw it."],
-		"choices": [
-			{"key": "fine", "label": "Fines and a public apology",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club made its standards public"}, {"op": "board", "d": 1}, {"op": "morale", "d": -3, "who": "all"}],
-			 "result": "The standards are clear. The group feels hung out to dry."},
-			{"key": "inside", "label": "Handle it inside the club",
-			 "effects": [{"op": "morale", "d": 2, "who": "all"}, {"op": "board", "d": -2}, {"op": "odds", "chance": 25, "hit": [{"op": "board", "d": -3}], "hit_result": "More video comes out, and the board is not happy."}],
-			 "result": "The players trust the coach. The local paper calls it soft."}
-		]
-	},
-	{
 		"id": "gee_taking_unders",
 		"club": "GEE",
 		"controversy": true,

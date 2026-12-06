@@ -47,7 +47,7 @@
 			 "effects": [{"op": "board", "d": 2}, {"op": "culture", "strand": "standards", "d": 2, "why": "The club let outsiders hold it to account"}, {"op": "morale", "d": -3, "who": "all"}, {"op": "slow_start", "chance": 20, "who": "side"}],
 			 "result": "The review starts. The questions don't stop for weeks."},
 			{"key": "inhouse", "label": "Handle it in-house",
-			 "effects": [{"op": "culture", "strand": "together", "d": 2, "why": "The group closed ranks"}, {"op": "board", "d": -2}, {"op": "odds", "chance": 35, "hit": [{"op": "board", "d": -3}], "miss": [], "hit_result": "More came out a week later, and the board was not impressed."}],
+			 "effects": [{"op": "culture", "strand": "together", "d": 2, "why": "The group closed ranks"}, {"op": "board", "d": -2}, {"op": "odds", "chance": 35, "hit": [{"op": "board", "d": -3}], "miss": [], "hit_result": "More came out a week later, and the board was not impressed."}, {"op": "standing", "r": 1, "why": "You handled the team-function report in-house"}, {"op": "trust", "d": 3, "who": "leaders", "temper": "backed", "why": "You kept it inside the club"}],
 			 "result": "The club says little. The players pull tight."},
 			{"key": "front", "label": "Front the media yourself",
 			 "effects": [{"op": "morale", "d": 2, "who": "all"}, {"op": "board", "d": 1}, {"op": "forgo_xp", "d": 2, "who": "side"}],

@@ -403,23 +403,6 @@
 		]
 	},
 	{
-		"id": "nth_off_field_incident",
-		"club": "NTH",
-		"controversy": true,
-		"category": "media",
-		"subject": {"kind": "club"},
-		"title": ["Off-field incident"],
-		"text": ["The papers report that a North player was involved in a late-night incident in the city. The club has to respond before training."],
-		"choices": [
-			{"key": "stand", "label": "Stand him down for a week",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club stood a player down"}, {"op": "board", "d": 3}, {"op": "morale", "d": -3, "who": "all"}],
-			 "result": "The club looks firm. A player misses a game, and the group is split."},
-			{"key": "internal", "label": "Handle it internally",
-			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The club looked after its own"}, {"op": "board", "d": -4}, {"op": "slow_start", "chance": 10, "who": "side"}],
-			 "result": "The players feel protected. The press won't let it go."}
-		]
-	},
-	{
 		"id": "nth_small_crowd",
 		"club": "NTH",
 		"controversy": false,

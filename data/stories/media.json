@@ -1132,5 +1132,180 @@
 				"result": "\"We'll look hard at the list and at how we play. Nobody's spot is safe.\" The players read every word."
 			}
 		]
+	},
+	{
+		"id": "discipline_mad_monday",
+		"category": "media",
+		"controversy": true,
+		"phase": [
+			"season_end"
+		],
+		"subject": {
+			"kind": "club"
+		},
+		"title": [
+			"Mad Monday in the papers"
+		],
+		"text": [
+			"The players' end-of-season celebrations got out of hand, and the photos are in the papers. Nobody was hurt, but the board wants a response."
+		],
+		"choices": [
+			{
+				"key": "fine",
+				"label": "Fine them and say so",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": 2,
+						"why": "The club punished its players in public"
+					},
+					{
+						"op": "board",
+						"d": 2
+					},
+					{
+						"op": "morale",
+						"d": -3,
+						"who": "all"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You came down on the players in public"
+					},
+					{
+						"op": "trust",
+						"d": -2,
+						"who": "leaders",
+						"temper": "discipline",
+						"why": "You hung the players out in public"
+					}
+				],
+				"result": "The fines are public. The group feels hung out to dry."
+			},
+			{
+				"key": "inhouse",
+				"label": "Handle it in-house",
+				"effects": [
+					{
+						"op": "morale",
+						"d": 2,
+						"who": "all"
+					},
+					{
+						"op": "board",
+						"d": -2
+					},
+					{
+						"op": "odds",
+						"chance": 30,
+						"hit": [
+							{
+								"op": "board",
+								"d": -3
+							}
+						],
+						"hit_result": "More photos came out, and the board heard about it from the papers."
+					},
+					{
+						"op": "standing",
+						"r": 1,
+						"why": "You kept Mad Monday inside the club"
+					},
+					{
+						"op": "trust",
+						"d": 3,
+						"who": "leaders",
+						"temper": "backed",
+						"why": "You left Mad Monday to the club to sort out"
+					}
+				],
+				"result": "The players feel backed. The press calls it soft."
+			},
+			{
+				"key": "ban",
+				"label": "Ban the celebration in future",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": 1,
+						"why": "One rule for the whole list"
+					},
+					{
+						"op": "morale",
+						"d": -2,
+						"who": "all"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You laid down one rule for the whole list"
+					}
+				],
+				"result": "No repeat. The players think it's heavy-handed."
+			}
+		],
+		"club_variants": {
+			"BRL": {
+				"title": [
+					"Mad Monday on the front page"
+				],
+				"text": [
+					"End-of-season celebrations got out of hand and footage of Lions players is all over the news. Nobody was hurt, but the board wants a response before the members' night."
+				],
+				"choices": {
+					"fine": {
+						"label": "Public fines and an apology",
+						"result": "The board and the sponsors are satisfied. The group feels hung out to dry."
+					},
+					"inhouse": {
+						"label": "Handle it in-house",
+						"result": "The players trust you to back them."
+					}
+				}
+			},
+			"GWS": {
+				"title": [
+					"After the end-of-season function"
+				],
+				"text": [
+					"Photos and videos from the players' end-of-season function have reached the league. Several Giants players broke the code of conduct, and the club has to decide how hard to come down."
+				],
+				"choices": {
+					"fine": {
+						"label": "Front it and hand out our own penalties",
+						"result": "The board backs the penalties. The playing group closes ranks."
+					},
+					"inhouse": {
+						"label": "Protect the players and wait for the league",
+						"result": "The group feels protected. The board is furious."
+					}
+				}
+			},
+			"MEL": {
+				"title": [
+					"Mad Monday in the papers"
+				],
+				"text": [
+					"The players' end-of-season celebrations have made the front page: photos, a complaint from a pub, a reporter calling. The club is named; the facts are thin."
+				],
+				"choices": {
+					"fine": {
+						"label": "Fine the group and apologise",
+						"result": "The board and the press are satisfied. The players feel hung out to dry."
+					},
+					"inhouse": {
+						"label": "Handle it internally",
+						"result": "The group feels protected."
+					},
+					"ban": {
+						"label": "Ban the celebration in future",
+						"result": "No repeat. The players think it's heavy-handed."
+					}
+				}
+			}
+		}
 	}
 ]
