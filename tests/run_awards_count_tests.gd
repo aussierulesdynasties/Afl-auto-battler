@@ -353,6 +353,16 @@ func _test_live() -> void:
 			"Reveal winner names the stored medallist (%s)" % _name(str(winner["id"])))
 
 
+## A hand-made club count of `n` games, AAA's alone (AwardsCount.club_steps'
+## shape), game 1 holding `first` ([[id, points, club]]), the rest none.
+static func _club_steps(n: int, first: Array) -> Array:
+	var st := []
+	for i in range(n):
+		st.append({"label": "Round %d" % (i + 1), "final": false,
+				"matches": [{"home": "AAA", "away": "BBB", "votes": first if i == 0 else []}]})
+	return st
+
+
 ## A hand-made Brownlow of `n` rounds, two games a round (AAA v BBB, CCC v
 ## DDD); Round 1 holds `first` ([[id, votes, club]] in its first game) and
 ## `second` (its second game), every other game no votes.
@@ -420,6 +430,24 @@ func _test_stops() -> void:
 	var said: Dictionary = View.flags_at(st, 22, 0, "votes", none, 20)
 	_check(bool(said.get("caught", false)) and str(said.get("leader", "")) == "r",
 			"Picked up after Round 22, the night knows what it has already said (%s)" % str(said))
+	# Your club's count (spec 4.5): a man hits the front or can't be caught,
+	# at most 5 votes a game; never "ours" (every man is yours), never
+	# "ineligible". After game 1, Smith 30 and Jones 10: four games left,
+	# 10 + 20 = 30 reaches him; three left, 10 + 15 = 25 doesn't.
+	var five := _club_steps(5, [["a", 30, "AAA"], ["b", 10, "AAA"]])
+	kinds = []
+	var out_a := func(id: String) -> bool: return id == "a"
+	for l in View.stops_between(five, 0, 0, 1, 0, {}, "bf", out_a, "AAA"):
+		kinds.append(l["kind"])
+	_check(kinds == ["leader"], "Club count, four games left: he hits the front, no ours, no ineligible (%s)" % str(kinds))
+	var four := _club_steps(4, [["a", 30, "AAA"], ["b", 10, "AAA"]])
+	kinds = []
+	for l in View.stops_between(four, 0, 0, 1, 0, {}, "bf", none, "AAA"):
+		kinds.append(l["kind"])
+	_check(kinds == ["caught"], "Club count, three games left: he can't be caught (%s)" % str(kinds))
+	_check(View.caught(five, 1, 0, Count.totals(five, 1, 0), none, 5) == ""
+			and View.caught(five, 1, 0, Count.totals(five, 1, 0), none, 3) == "a",
+			"At 5 votes a game Jones can still catch him; at the umpires' 3 he couldn't")
 
 
 ## Watched live, the night's length is its beats: 3 s a round at a glance, 2 s
@@ -601,11 +629,16 @@ func _test_club_count() -> void:
 			"The club count reads a game at a tap; Skip round is not offered (%s)" % _text(SeasonReview.awards_next(self, c, true)))
 	var games: int = view.steps.size()
 	var first := ""
+	var stop := ""
 	var marked := []
 	for i in range(games):
 		await _tap(SeasonReview.awards_next(self, c, true))
 		if i == 0:
 			first = _text(SeasonReview.count_part(self, "RoundLine", c, true))
+			stop = _words(SeasonReview.count_part(self, "Stops", c, true))
+		if i == mini(4, games - 1) or i == games - 1:
+			# A full board under the game's five votes still fits the phone.
+			await _fits(c, PHONE, "the club count, game %d" % (i + 1))
 		if i == 2:
 			# Every name is yours: none is marked out as yours, only the leader in bold.
 			for row in SeasonReview.count_rows(self, view):
@@ -617,6 +650,7 @@ func _test_club_count() -> void:
 				if _bold(l) and not (l as Label).text.is_valid_int():
 					marked.append((l as Label).text)
 	_check(marked.is_empty(), "The club count marks no name out as yours, the leader alone in bold (%s)" % str(marked))
+	_check(stop.contains("hits the front."), "After its first game, the club count stops on who hits the front (%s)" % stop)
 	_check(first.begins_with("v ") and _text(SeasonReview.count_part(self, "Round", c, true)) == Fixture.FINAL_LABEL
 			and _text(SeasonReview.count_part(self, "RoundLine", c, true)) == "v %s" % _db.club_name(Fixture.FINAL_VS)
 			and _text(SeasonReview.count_part(self, "BoardHeading", c, true)) == "Final count",

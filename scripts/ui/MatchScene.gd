@@ -221,6 +221,7 @@ const FullTimeMotion := preload("res://scripts/ui/match/FullTimeMotion.gd")
 var _ft_pending := {}           # full time's motion, waiting on the farewell to end
 ## The premiership ceremony, while it is up.
 var _ceremony: PremiershipCeremony   # the Grand Final's, while it is up
+var _norm: AwardBeat                 # the Norm Smith on the dais, before the cup
 ## A weak reference to a legend's farewell, while it is up.
 var _farewell_ref: WeakRef     # a legend's farewell, while it is up (it frees itself)
 ## The side that kicked the last goal.
@@ -4679,12 +4680,26 @@ func _on_finished() -> void:
 		_open_farewell()
 
 
-## The premiership ceremony over the space under the scoreboard; full time
-## waits under it, hidden.
+## The Norm Smith on the dais, then the premiership ceremony, over the space
+## under the scoreboard (awards season spec 4.6); full time waits under them,
+## hidden.
 func _open_ceremony(flag: Dictionary) -> void:
 	var ov: Variant = _ft_box.get("overlay")
 	if is_instance_valid(ov) and ov is Control:
 		(ov as Control).visible = false
+	_norm = NormSmithBeat.open(_over, _res)
+	if _norm == null:
+		_open_cup(flag)
+		return
+	_norm.next.connect(func() -> void:
+		var was := _norm
+		_norm = null
+		_open_cup(flag)
+		NormSmithBeat.hand_over(was, _ceremony), CONNECT_ONE_SHOT)
+
+
+## The premiership ceremony, after the Norm Smith.
+func _open_cup(flag: Dictionary) -> void:
 	_ceremony = PremiershipCeremony.open(_over, flag, {"pulse": [_score_home, _score_away]})
 	_ceremony.done.connect(_after_ceremony, CONNECT_ONE_SHOT)
 
@@ -5528,7 +5543,11 @@ func _qcell(text: String, w: int, col: Color, fs: int, bold := false) -> Label:
 ## Router back hook. A live match cannot be abandoned half way (the rest of
 ## the round is already on the ladder), so back is swallowed until full time.
 func handle_back() -> bool:
-	# The premiership ceremony: Back leaves it, as Continue does.
+	# The Norm Smith, then the premiership ceremony: Back leaves each, as
+	# Continue does.
+	if _norm != null and is_instance_valid(_norm):
+		_norm.go_on()
+		return true
 	if _ceremony != null and is_instance_valid(_ceremony):
 		_ceremony.finish_now()
 		return true
