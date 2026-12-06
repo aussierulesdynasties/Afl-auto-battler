@@ -146,10 +146,10 @@
 		"text": ["Collingwood, just up the road, has made {name} a big offer. The two clubs have raided each other's lists for generations, and the supporters on both sides remember every one."],
 		"choices": [
 			{"key": "match", "label": "Match it",
-			 "effects": [{"op": "trust", "d": 3, "why": "The club matched Collingwood's offer"}, {"op": "board", "d": -4, "was": "funds"}, {"op": "odds", "chance": 15, "hit": [{"op": "morale", "d": -3, "who": "others"}], "hit_result": "He signs with Collingwood anyway."}],
+			 "effects": [{"op": "trust", "d": 3, "temper": "backed", "why": "The club matched Collingwood's offer"}, {"op": "board", "d": -4, "was": "funds"}, {"op": "odds", "chance": 15, "hit": [{"op": "morale", "d": -3, "who": "others"}], "hit_result": "He signs with Collingwood anyway."}],
 			 "result": "The club digs deep to keep {first} a Tiger."},
 			{"key": "hold", "label": "Hold your offer",
-			 "effects": [{"op": "trust", "d": -2, "why": "The club wouldn't match the offer"}, {"op": "odds", "chance": 50, "hit": [{"op": "culture", "strand": "standards", "d": 1, "why": "The pay structure held, and he stayed"}], "miss": [{"op": "morale", "d": -3, "who": "others"}], "hit_result": "He stays on the club's terms.", "miss_result": "He takes Collingwood's money. The group feels it."}],
+			 "effects": [{"op": "trust", "d": -2, "temper": "backed", "why": "The club wouldn't match the offer"}, {"op": "odds", "chance": 50, "hit": [{"op": "culture", "strand": "standards", "d": 1, "why": "The pay structure held, and he stayed"}], "miss": [{"op": "morale", "d": -3, "who": "others"}], "hit_result": "He stays on the club's terms.", "miss_result": "He takes Collingwood's money. The group feels it."}],
 			 "result": "The club's offer stands as it is."},
 			{"key": "raid", "label": "Go after one of theirs in return",
 			 "effects": [{"op": "board", "d": 1, "was": "members"}, {"op": "culture", "strand": "standards", "d": -1, "why": "It turned into a slanging match with Collingwood"}, {"op": "odds", "chance": 50, "hit": [{"op": "morale", "d": -3, "who": "others"}], "hit_result": "Your own man still goes up the road."}],
@@ -301,24 +301,6 @@
 			{"key": "not", "label": "Not during the season",
 			 "effects": [{"op": "xp", "d": 2, "who": "all"}, {"op": "board", "d": -3}],
 			 "result": "Full focus on footy. Marketing and the board are unhappy."}
-		]
-	},
-	{
-		"id": "ric_tank_whispers",
-		"club": "RIC",
-		"controversy": true,
-		"category": "media",
-		"subject": {"kind": "club"},
-		"when": {"ladder_min": 11, "round_min": 16},
-		"title": ["Out of it in August"],
-		"text": ["Out of finals contention with a month to go, and a journalist asks whether Richmond will look at a few players, meaning a better draft pick."],
-		"choices": [
-			{"key": "kids", "label": "Blood the kids",
-			 "effects": [{"op": "xp", "d": 4, "who": "all"}, {"op": "odds", "chance": 30, "hit": [{"op": "board", "d": -6, "was": "press"}], "hit_result": "The tanking whispers turn into a league investigation story."}],
-			 "result": "The young players get games. The losses pile up."},
-			{"key": "best", "label": "Pick the best side",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club played to win every week"}, {"op": "morale", "d": -1, "who": "all"}],
-			 "result": "No questions to answer. The kids wait their turn."}
 		]
 	},
 	{

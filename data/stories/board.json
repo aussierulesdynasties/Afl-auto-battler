@@ -308,5 +308,291 @@
 		"when": {
 			"fit_count_max": 36
 		}
+	},
+	{
+		"id": "board_losing_for_a_pick",
+		"category": "board",
+		"controversy": true,
+		"subject": {
+			"kind": "club"
+		},
+		"title": [
+			"A few more losses wouldn't hurt"
+		],
+		"text": [
+			"The season is gone and the club is near the bottom. A board member hints that a few more losses would mean a better draft pick."
+		],
+		"when": {
+			"ladder_min": 14,
+			"round_min": 16
+		},
+		"choices": [
+			{
+				"key": "tank",
+				"label": "Rest the senior players and play the kids",
+				"effects": [
+					{
+						"op": "xp",
+						"d": 6,
+						"who": "side"
+					},
+					{
+						"op": "morale",
+						"d": -4,
+						"who": "all"
+					},
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": -3,
+						"why": "The club stopped playing to win"
+					},
+					{
+						"op": "board",
+						"d": 2
+					},
+					{
+						"op": "odds",
+						"chance": 25,
+						"hit": [
+							{
+								"op": "board",
+								"d": -6
+							}
+						],
+						"hit_result": "The league opens an investigation into the club's last month.",
+						"miss": []
+					}
+				],
+				"result": "The kids get senior games. The league starts asking questions."
+			},
+			{
+				"key": "win",
+				"label": "We play to win every week",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": 2,
+						"why": "The club plays to win every week"
+					},
+					{
+						"op": "morale",
+						"d": 2,
+						"who": "all"
+					},
+					{
+						"op": "board",
+						"d": -2
+					},
+					{
+						"op": "standing",
+						"r": 1,
+						"why": "You won't throw games for a pick"
+					}
+				],
+				"result": "The group respects it. The board member is unhappy."
+			},
+			{
+				"key": "silent",
+				"label": "Say nothing",
+				"effects": [
+					{
+						"op": "morale",
+						"d": 1,
+						"who": "all"
+					},
+					{
+						"op": "odds",
+						"chance": 35,
+						"hit": [
+							{
+								"op": "board",
+								"d": -8
+							},
+							{
+								"op": "culture",
+								"strand": "standards",
+								"d": -2,
+								"why": "The coach stayed silent when tanking was raised"
+							}
+						],
+						"miss": [],
+						"hit_result": "Word gets out, and the coach's silence is the story."
+					}
+				],
+				"result": "No confrontation. Someone remembers the silence."
+			}
+		],
+		"club_variants": {
+			"CANB": {
+				"title": [
+					"Losing for a pick"
+				],
+				"text": [
+					"The club is near the bottom, and a talkback host says you ought to rest the stars and finish last for the first pick. A board member has said the same behind closed doors."
+				],
+				"choices": {
+					"tank": {
+						"label": "Rest the senior players",
+						"result": "The kids get senior games. The league starts asking questions."
+					},
+					"win": {
+						"label": "We play to win every week",
+						"result": "The group respects it. The board member is unhappy."
+					}
+				}
+			},
+			"CAR": {
+				"title": [
+					"\"A few more losses wouldn't hurt\""
+				],
+				"text": [
+					"The season is gone and the club is near the bottom. A board member hints that a few more losses would help the draft, and the press are already calling the last game a draft decider."
+				],
+				"choices": {
+					"tank": {
+						"label": "Play the kids and experiment",
+						"result": "The kids get their games. The press scream tanking."
+					},
+					"win": {
+						"label": "Pick the best side and win",
+						"result": "The best side plays and wins. The draft pick slides a few places."
+					}
+				}
+			},
+			"FIT": {
+				"title": [
+					"Losing for the pick"
+				],
+				"text": [
+					"The season is gone, and a board member suggests resting senior players for the last rounds to secure an early pick. The players would know."
+				],
+				"choices": {
+					"tank": {
+						"label": "Rest the seniors for their bodies",
+						"result": "The seniors sit out. The pick looks better. The group knows."
+					},
+					"win": {
+						"label": "Play the best side every week",
+						"result": "The side plays for pride. The pick slides a spot or two."
+					}
+				}
+			},
+			"MEL": {
+				"title": [
+					"The meeting in the back room"
+				],
+				"text": [
+					"The season is gone. A senior figure in the football department calls a meeting and hints that a few more losses would mean a better draft pick. The room goes quiet, and everyone looks at the coach."
+				],
+				"choices": {
+					"tank": {
+						"label": "Play the kids and rest the senior players, openly",
+						"result": "The young players get experience. The senior men aren't happy."
+					},
+					"win": {
+						"label": "Say we play to win, every week",
+						"result": "The group respects it. The football department is put out."
+					},
+					"silent": {
+						"label": "Say nothing",
+						"result": "No confrontation. Someone remembers the silence."
+					}
+				}
+			}
+		}
+	},
+	{
+		"id": "board_promise_finals_next_year",
+		"category": "board",
+		"controversy": false,
+		"phase": [
+			"season_end"
+		],
+		"subject": {
+			"kind": "club"
+		},
+		"title": [
+			"The board wants a timeline"
+		],
+		"text": [
+			"The club missed the finals, and the board wants you to promise September next year."
+		],
+		"when": {
+			"ladder_min": 11
+		},
+		"choices": [
+			{
+				"key": "finals",
+				"label": "Promise finals next year",
+				"effects": [
+					{
+						"op": "board",
+						"d": 5
+					},
+					{
+						"op": "promise",
+						"kind": "finals",
+						"season": "next"
+					}
+				],
+				"result": "The board is happy. Every loss next year will be held up against the promise."
+			},
+			{
+				"key": "plan",
+				"label": "Ask for time to rebuild",
+				"effects": [
+					{
+						"op": "xp",
+						"d": 6,
+						"who": "side"
+					},
+					{
+						"op": "board",
+						"d": -4
+					}
+				],
+				"result": "The young players get their chance. The board's patience runs thin."
+			}
+		],
+		"club_variants": {
+			"HAW": {
+				"title": [
+					"The board won't say rebuild"
+				],
+				"text": [
+					"Hawthorn rarely bottoms out, and the board says it never will. After missing the finals, they want you to promise September next year, not a rebuild."
+				],
+				"choices": {
+					"finals": {
+						"label": "Promise finals",
+						"result": "The board is happy. Every loss next year will be measured against that promise."
+					},
+					"plan": {
+						"label": "Ask for time to rebuild",
+						"result": "The young players get their chance. The board doesn't like the word."
+					}
+				}
+			},
+			"NTH": {
+				"title": [
+					"Years of picks, still no finals"
+				],
+				"text": [
+					"The members' forum turned ugly this week: years of high picks and still no finals. The board wants to hear a timeline."
+				],
+				"choices": {
+					"finals": {
+						"label": "Promise finals next year",
+						"result": "The room calms down. Every loss next year will be held up against the promise."
+					},
+					"plan": {
+						"label": "Defend the rebuild",
+						"result": "The young players feel backed. The board's patience runs thin."
+					}
+				}
+			}
+		}
 	}
 ]

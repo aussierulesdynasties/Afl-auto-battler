@@ -793,6 +793,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			# A dispute left to the captain: held when his Leadership is high enough, or
 			# fairly high and he trusts you (the rule is printed on the choice).
 			"leadership": lead, "captain": Captaincy.role_of(gs.captaincy_record(gs.my_club), id) == "captain",
+			"vice": Captaincy.role_of(gs.captaincy_record(gs.my_club), id) == "vice",
 			"delegate_holds": holds, "holds_at": StoryDeck.HOLDS_AT, "holds_trust_at": StoryDeck.HOLDS_WITH_TRUST,
 			"holds_opinion_at": Trust.band_opinion("trusts"),
 			"last_season": _last_season(gs, p), "finals_games": int(p.get("finals_games", 0)),

@@ -596,7 +596,9 @@ static func actor_b_facts(t: Dictionary, p: Dictionary, players: Array, event_ot
 			return _b_fallback(ab)
 		var nm := str(q.get("name", ""))
 		var first := str(q.get("first", nm))
-		return {"_b_id": bid, "_bind": {"player_b": nm, "first_b": first, "first_b_s": CopyRules.possessive(first), "b_id": bid}}
+		# His levers (player_facts "temper"), so a move on him is sized as he feels it.
+		return {"_b_id": bid, "_bind": {"player_b": nm, "first_b": first, "first_b_s": CopyRules.possessive(first), "b_id": bid,
+				"b_temper": (q.get("temper", {}) as Dictionary).duplicate()}}
 	return _b_fallback(ab)
 
 
@@ -628,7 +630,7 @@ static func _b_fallback(ab: Dictionary) -> Dictionary:
 		return {}
 	var words := str(ab.get("fallback", "a teammate"))
 	return {"_b_id": "", "_bind": {"player_b": words, "first_b": words,
-			"first_b_s": words + "'s", "b_id": ""}}
+			"first_b_s": words + "'s", "b_id": "", "b_temper": {}}}
 
 
 ## The facts for the card's advisors ({advisor_name}, {advisor_role}, and
@@ -926,10 +928,13 @@ static func effect_d(e: Dictionary, facts: Dictionary) -> int:
 	if str(e.get("scale", "")) == "trust":
 		d = Trust.scaled(d, int(facts.get("trust", 0)))
 	# Sized by how he takes it (Temperament.scale, lever `temper`): his own
-	# move only, so the gate shows the number he will feel.
+	# move, or the second player's by his (b_temper), so the gate shows the
+	# number the man will feel.
 	var lever := str(e.get("temper", ""))
-	if lever != "" and str(e.get("who", "subject")) == "subject":
-		var mult := float((facts.get("temper", {}) as Dictionary).get(lever, 1.0))
+	var temper_who := str(e.get("who", "subject"))
+	if lever != "" and (temper_who == "subject" or temper_who == "b"):
+		var levers: Dictionary = facts.get("temper" if temper_who == "subject" else "b_temper", {})
+		var mult := float(levers.get(lever, 1.0))
 		if mult != 1.0 and d != 0:
 			d = int(signf(d)) * maxi(1, roundi(absf(d) * mult))
 			# An opinion move never passes the step a card may make (Opinion.card_move).

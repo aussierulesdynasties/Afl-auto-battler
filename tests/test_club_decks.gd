@@ -32,6 +32,7 @@ func run() -> void:
 	_t("_test_every_choice_plays")
 	_t("_test_shared_kid_cards")
 	_t("_test_shared_cards_play")
+	_t("_test_captaincy_loser")
 	print(Ran.line("Club decks", self))
 
 
@@ -307,10 +308,12 @@ func _test_shared_cards_play() -> void:
 			rival = StoryEngine.spot_holder(f, ctx["players"], {"fit": true}, GameState.story)
 	# What each choice must move (director 2026-12-06): a public fine or a ban = Authority +1,
 	# in-house = Respect +1; picking the kid makes him and the man in his spot rivals;
-	# "Tell him he's next" is a senior-game promise.
-	var standing := {"fine": [0, 1], "inhouse": [1, 0], "ban": [0, 1]}
+	# "Tell him he's next" is a senior-game promise. "We play to win every week" = Respect +1;
+	# promising finals goes on the promise record.
+	var standing := {"fine": [0, 1], "inhouse": [1, 0], "ban": [0, 1], "win": [1, 0], "best": [1, 0]}
 	for id in ["discipline_night_out", "discipline_mad_monday", "selection_reserves_form", "selection_locals_kid",
-			"selection_prize_kid"]:
+			"selection_prize_kid", "board_losing_for_a_pick", "media_tanking_whispers", "members_promise_finals",
+			"board_promise_finals_next_year"]:
 		var t := StoryDeck.by_id(StoryDeck.all(), id)
 		_check(not t.is_empty(), "%s is a shared card" % id)
 		if t.is_empty():
@@ -333,7 +336,8 @@ func _test_shared_cards_play() -> void:
 			_check(str(out) != "" and not str(out).contains("{"), "%s/%d plays: %s" % [id, i, str(out)])
 			var want: Array = [0, 0] if player else standing.get(key, [0, 0])
 			if key == "next":
-				# Any promise made to a player moves the standing by the promise rule (Promises.MADE).
+				# A promise made to a player moves the standing by the promise rule (Promises.MADE);
+				# one to the board or the members moves it only when kept or broken.
 				want = [int(Promises.MADE[0]), int(Promises.MADE[1])]
 			var moved := [Promises.respect(GameState) - r0, Promises.authority(GameState) - a0]
 			_check(moved == want, "%s/%s moves Respect and Authority by %s (%s)" % [id, key, str(want), str(moved)])
@@ -345,6 +349,12 @@ func _test_shared_cards_play() -> void:
 				var told := Promises.open(GameState).filter(
 						func(o): return str(o.get("k", "")) == "senior_game" and str(o.get("who", "")) == str(kid["id"]))
 				_check(not told.is_empty(), "%s/next promises him a senior game" % id)
+			if key == "finals":
+				var season := int(GameState.season_year) + (1 if id == "board_promise_finals_next_year" else 0)
+				var fin := Promises.open(GameState).filter(
+						func(o): return str(o.get("k", "")) == "finals" and int(o.get("season", 0)) == season)
+				_check(not fin.is_empty(),
+						"%s/finals puts finals in %d on the ledger" % [id, season])
 		# Each club's words, built as that club would see them.
 		var subj := {"kind": "club"}
 		if player:
@@ -358,3 +368,58 @@ func _test_shared_cards_play() -> void:
 			for o in built["options"]:
 				words += " %s %s" % [o["label"], o["result"]]
 			_check(not words.contains("{") and str(built["text"]) != "", "%s in %s's words fills every name: %s" % [id, code, words])
+
+
+## The man who misses out on the captaincy thinks less of you, sized by his own
+## temperament (director 2026-12-06: "Yes, sized by temperament").
+func _test_captaincy_loser() -> void:
+	var one_voice := StoryDeck.by_id(_deck("ADE"), "ade_one_voice_or_two")
+	var captains_call := StoryDeck.by_id(_deck("GCS"), "gcs_captains_call")
+	_check(not one_voice.is_empty() and not captains_call.is_empty(), "Both captaincy cards are in their decks")
+	if one_voice.is_empty() or captains_call.is_empty():
+		return
+	var story := StoryEngine.new_state()
+	var players := [
+		{"id": "a", "name": "Al Ames", "first": "Al", "leadership": 90, "vice": false, "temper": {"dropped": 1.5}},
+		{"id": "b", "name": "Bo Bell", "first": "Bo", "leadership": 80, "vice": true, "temper": {"dropped": 1.5}},
+		{"id": "c", "name": "Cy Cole", "first": "Cy", "leadership": 40, "vice": false, "temper": {"dropped": 0.5}}]
+	var other := StoryEngine.actor_b_facts(one_voice, players[0], players, "", story)
+	_check(str(other.get("_b_id", "")) == "b", "The other leader is the next best leader (%s)" % str(other.get("_b_id", "")))
+	# Two vice-captains: the Suns card names the senior one (the better leader).
+	var two_vices: Array = players + [{"id": "e", "name": "Ed Earl", "first": "Ed", "leadership": 60, "vice": true, "temper": {}}]
+	var vice := StoryEngine.actor_b_facts(captains_call, players[2], two_vices, "", story)
+	_check(str(vice.get("_b_id", "")) == "b", "The Suns card names the senior vice-captain (%s)" % str(vice.get("_b_id", "")))
+	# The young star is never already the captain or a vice-captain.
+	var star_where: Dictionary = captains_call["subject"].get("where", {})
+	_check(not StoryEngine.meets({"age": 21, "captain": true, "vice": false}, star_where, {})
+			and not StoryEngine.meets({"age": 21, "captain": false, "vice": true}, star_where, {})
+			and StoryEngine.meets({"age": 21, "captain": false, "vice": false}, star_where, {}),
+			"The Suns card's young star holds no leadership post yet")
+	# The facts come from the club's real captaincy.
+	GameState.reset()
+	GameState.replay_seed = SUITE_SEED
+	GameState.start_season("GCS", GameDB.club_list("GCS"))
+	var rec: Dictionary = GameState.captaincy_record("GCS")
+	_check(not Captaincy.slots(rec).is_empty(), "The Suns have a captain and vice-captains at the start")
+	for q in GameState.my_list:
+		var f := ClubStories.player_fact(GameState, q, false, {}, 99, 0)
+		var role := Captaincy.role_of(rec, str(q["id"]))
+		_check(bool(f.get("captain", false)) == (role == "captain") and bool(f.get("vice", false)) == (role == "vice"),
+				"%s's captain and vice facts match his post (%s)" % [str(q["id"]), role])
+	# Each card's loser, sized as he feels it: a man who takes being passed over hard
+	# (x1.5) loses 6, one who shrugs it off (x0.5) loses 2.
+	var cases := [[one_voice, "one", "b", other, -6], [captains_call, "star", "b", vice, -6],
+			[captains_call, "lifer", "subject", {}, -2]]
+	for c in cases:
+		var t: Dictionary = c[0]
+		var choice: Dictionary = (t["choices"] as Array).filter(func(o): return str(o["key"]) == str(c[1]))[0]
+		var moves := (choice["effects"] as Array).filter(
+				func(e): return str(e["op"]) == "trust" and str(e.get("who", "subject")) == str(c[2]))
+		_check(moves.size() == 1 and str(moves[0].get("temper", "")) == "dropped",
+				"%s/%s: the man who misses out thinks less of you, by how he takes being passed over" % [t["id"], c[1]])
+		if moves.size() != 1:
+			continue
+		var facts := {"temper": players[2]["temper"]}
+		facts.merge((c[3] as Dictionary).get("_bind", {}), true)
+		var d := StoryEngine.effect_d(moves[0], facts)
+		_check(d == int(c[4]), "%s/%s sizes the loser's move by his temperament (%d, want %d)" % [t["id"], c[1], d, c[4]])

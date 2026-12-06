@@ -218,10 +218,10 @@
 		"text": ["A big-spending Melbourne club is whispering to {name}'s management about more money and a better shot at a flag. It's an old North story: develop them, then lose them."],
 		"choices": [
 			{"key": "extend", "label": "Sit him down and extend early",
-			 "effects": [{"op": "morale", "d": 4, "who": "subject"}, {"op": "trust", "d": 3, "why": "The club moved first to keep him"}, {"op": "board", "d": -3, "was": "funds"}],
+			 "effects": [{"op": "morale", "d": 4, "who": "subject"}, {"op": "trust", "d": 3, "temper": "backed", "why": "The club moved first to keep him"}, {"op": "board", "d": -3, "was": "funds"}],
 			 "result": "{first} commits his future. The board has to find the money now."},
 			{"key": "wait", "label": "Trust his loyalty and wait",
-			 "effects": [{"op": "board", "d": 1, "was": "funds"}, {"op": "trust", "d": -2, "why": "The club didn't move first"}, {"op": "slow_start", "chance": 20, "who": "subject"}],
+			 "effects": [{"op": "board", "d": 1, "was": "funds"}, {"op": "trust", "d": -2, "temper": "backed", "why": "The club didn't move first"}, {"op": "slow_start", "chance": 20, "who": "subject"}],
 			 "result": "No money spent yet. {first} feels undervalued, and it shows."}
 		]
 	},
@@ -326,43 +326,6 @@
 			{"key": "closed", "label": "Thank him, but keep selection closed",
 			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "Selection stayed with the coaches"}, {"op": "board", "d": -3, "was": "funds"}],
 			 "result": "The football department respects the line. The donation shrinks, and he's offended."}
-		]
-	},
-	{
-		"id": "nth_bottom_four",
-		"club": "NTH",
-		"controversy": false,
-		"category": "board",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"when": {"ladder_min": 13},
-		"title": ["Get us out of the bottom four"],
-		"text": ["The members' forum turned ugly this week: years of high picks and still no finals. The board wants to hear a timeline."],
-		"choices": [
-			{"key": "promise", "label": "Promise finals next year",
-			 "effects": [{"op": "board", "d": 5}, {"op": "promise", "kind": "finals", "season": "next"}],
-			 "result": "The room calms down. Every loss next year will be held up against the promise."},
-			{"key": "defend", "label": "Defend the rebuild",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The coach backed the young list in public"}, {"op": "morale", "d": 3, "who": "all"}, {"op": "board", "d": -4}],
-			 "result": "The young players feel backed. The board's patience runs thin."}
-		]
-	},
-	{
-		"id": "nth_tanking_whispers",
-		"club": "NTH",
-		"controversy": true,
-		"category": "media",
-		"subject": {"kind": "club"},
-		"when": {"ladder_min": 16, "round_min": 15},
-		"title": ["Tanking whispers"],
-		"text": ["A journalist asks whether the club is managing games for a better draft pick. A rival coach has hinted at it too."],
-		"choices": [
-			{"key": "strongest", "label": "Pick the strongest side every week",
-			 "effects": [{"op": "board", "d": 3}, {"op": "culture", "strand": "standards", "d": 1, "why": "The club picked its strongest side every week"}, {"op": "heavy_legs", "who": "side"}],
-			 "result": "Integrity on the record. Tired senior bodies in a lost season."},
-			{"key": "kids", "label": "Keep playing the kids",
-			 "effects": [{"op": "xp", "d": 8, "who": "side"}, {"op": "board", "d": -4}],
-			 "result": "The young players get senior minutes. The whispers grow."}
 		]
 	},
 	{

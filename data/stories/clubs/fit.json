@@ -305,24 +305,6 @@
 		]
 	},
 	{
-		"id": "fit_losing_for_the_pick",
-		"club": "FIT",
-		"controversy": true,
-		"category": "board",
-		"when": {"ladder_min": 13, "round_min": 16},
-		"subject": {"kind": "club"},
-		"title": ["Losing for the pick"],
-		"text": ["The season is gone, and a board member suggests resting senior players for the last rounds to secure an early pick. The players would know."],
-		"choices": [
-			{"key": "rest", "label": "Rest the seniors for their bodies",
-			 "effects": [{"op": "board", "d": 3}, {"op": "culture", "strand": "standards", "d": -3, "why": "The group knows the club stopped trying to win"}, {"op": "morale", "d": -4, "who": "all"}, {"op": "odds", "chance": 25, "hit": [{"op": "board", "d": -6}], "hit_result": "The press work it out."}],
-			 "result": "The seniors sit out. The pick looks better. The group knows."},
-			{"key": "best", "label": "Play the best side every week",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 3, "why": "You played to win every week"}, {"op": "morale", "d": 3, "who": "all"}, {"op": "board", "d": -2}],
-			 "result": "The side plays for pride. The pick slides a spot or two."}
-		]
-	},
-	{
 		"id": "fit_back_in_their_colours",
 		"club": "FIT",
 		"controversy": false,

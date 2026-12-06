@@ -1307,5 +1307,142 @@
 				}
 			}
 		}
+	},
+	{
+		"id": "media_tanking_whispers",
+		"category": "media",
+		"controversy": true,
+		"subject": {
+			"kind": "club"
+		},
+		"title": [
+			"Tanking whispers"
+		],
+		"text": [
+			"The club sits near the bottom late in the season, and a journalist asks whether it is happy to lose for a better draft pick."
+		],
+		"when": {
+			"ladder_min": 14,
+			"round_min": 15
+		},
+		"choices": [
+			{
+				"key": "best",
+				"label": "Pick the best side every week",
+				"effects": [
+					{
+						"op": "board",
+						"d": 3
+					},
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": 1,
+						"why": "The club played its best side every week"
+					},
+					{
+						"op": "forgo_xp",
+						"d": 5,
+						"who": "side"
+					},
+					{
+						"op": "standing",
+						"r": 1,
+						"why": "You won't throw games for a pick"
+					}
+				],
+				"result": "The senior men play every week. The kids miss games."
+			},
+			{
+				"key": "kids",
+				"label": "Keep playing the kids",
+				"effects": [
+					{
+						"op": "xp",
+						"d": 8,
+						"who": "side"
+					},
+					{
+						"op": "board",
+						"d": -4
+					}
+				],
+				"result": "The young players get senior games. The whispers grow."
+			}
+		],
+		"club_variants": {
+			"GCS": {
+				"title": [
+					"Tanking whispers"
+				],
+				"text": [
+					"The Suns sit near the bottom late in the season, and a southern columnist suggests the club is happy to lose for a top pick. The board wants a clear answer."
+				],
+				"choices": {
+					"best": {
+						"label": "Play the best side every week",
+						"result": "The senior men play every week. The kids miss games."
+					},
+					"kids": {
+						"label": "Say we're developing, no apology",
+						"result": "The young players get their games. The story runs another week."
+					}
+				}
+			},
+			"HAW": {
+				"title": [
+					"Are the Hawks tanking?"
+				],
+				"text": [
+					"A journalist claims the club is resting fit senior players to slide down the ladder for a better pick. The league has asked questions."
+				],
+				"choices": {
+					"best": {
+						"label": "Pick your best side",
+						"result": "The senior men are back. The kids lose their games."
+					},
+					"kids": {
+						"label": "Keep backing the kids",
+						"result": "The kids keep playing. The questions keep coming."
+					}
+				}
+			},
+			"NTH": {
+				"title": [
+					"Tanking whispers"
+				],
+				"text": [
+					"A journalist asks whether the club is managing games for a better draft pick. A rival coach has hinted at it too."
+				],
+				"choices": {
+					"best": {
+						"label": "Pick the strongest side every week",
+						"result": "Integrity on the record. The kids wait their turn in a lost season."
+					},
+					"kids": {
+						"label": "Keep playing the kids",
+						"result": "The young players get senior minutes. The whispers grow."
+					}
+				}
+			},
+			"RIC": {
+				"title": [
+					"Out of it in August"
+				],
+				"text": [
+					"Out of finals contention with a month to go, and a journalist asks whether Richmond will look at a few players, meaning a better draft pick."
+				],
+				"choices": {
+					"best": {
+						"label": "Pick the best side",
+						"result": "No questions to answer. The kids wait their turn."
+					},
+					"kids": {
+						"label": "Blood the kids",
+						"result": "The young players get games. The losses pile up."
+					}
+				}
+			}
+		}
 	}
 ]
