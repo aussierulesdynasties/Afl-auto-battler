@@ -41,6 +41,17 @@ func run() -> void:
 	_t("_test_real_drafts_reasons_change_nothing")
 	_t("_test_rival_pick_reads_whole_pool")
 	_t("_test_rivals_step_same_picks")
+	_t("_test_draft_points")
+	_t("_test_bid_matched_by_rival")
+	_t("_test_bid_short_and_carried")
+	_t("_test_bid_too_short_goes_to_bidder")
+	_t("_test_bid_asks_our_club")
+	_t("_test_our_bid_on_a_rival_son")
+	_t("_test_bid_rates_whole_class")
+	_t("_test_bid_deficit_capped_in_all")
+	_t("_test_deficits_latest_first")
+	_t("_test_pass_takes_unbid_son")
+	_t("_test_unbid_son_takes_last_pick")
 	GameState.replay_seed = 0
 	print(Ran.line("Draft", self))
 
@@ -1407,3 +1418,239 @@ func _test_rivals_step_same_picks() -> void:
 				_check(slices > 10, "%s: the sliced run stopped part way through picks (%d slices)" % [kind, slices])
 		_check(runs[0] == runs[1] and runs[0].length() > 100,
 				"%s Draft: rival picks made a slice at a time are the picks made at once" % kind)
+
+
+# ---------------------------------------------------------------------------
+# Father-son and academy bids (row 214 part C; director 2026-12-06: "Real
+# draft points", "Real 2026 rules", "When their scouts rate him").
+# ---------------------------------------------------------------------------
+## A four-club National Draft with one clear best prospect, tied to D as a
+## father-son. Order A, B, C, D in round one.
+func _bid_draft() -> Draft:
+	var d := _ai_test_intake()
+	var son := Ovr.to({"id": "fs_son", "name": "Sam Son", "club": "U18", "role": "MID", "role2": "",
+			"potential": 99, "gl": 0, "di": 0}, 85)
+	son["projected"] = true
+	d.pool.append(son)
+	d.bid_ties = {"fs_son": {"club": "D", "kind": "FS"}}
+	for c in ["A", "B", "C", "D"]:
+		d.ladder_pos[c] = 6   # fifth to tenth: the bid's own points
+	return d
+
+
+func _son(d: Draft) -> Dictionary:
+	return d._pool_player("fs_son")
+
+
+## The order's four arrays stay the same length after any bid.
+func _order_whole(d: Draft) -> bool:
+	var n := d.pick_sequence.size()
+	for k in range(1, d.pick_rounds.size()):
+		if int(d.pick_rounds[k]) < int(d.pick_rounds[k - 1]):
+			return false   # a pick moved back takes the round it lands in
+	return d.pick_rounds.size() == n and d.pick_origin.size() == n and d.pick_matched.size() == n
+
+
+## The AFL's points table and the 2026 rules for paying a bid.
+func _test_draft_points() -> void:
+	_check(DraftPoints.points(1) == 3000 and DraftPoints.points(54) == 14 and DraftPoints.points(55) == 0,
+			"Pick 1 is 3,000 points, pick 54 is 14, later picks nothing")
+	_check(DraftPoints.price(8, 1) == 1732 and DraftPoints.price(8, 3) == 1587 and DraftPoints.price(8, 6) == 1443
+			and DraftPoints.price(8, 12) == 1299, "A first-round bid: top two +20%, third and fourth +10%, 11th on 10% less")
+	_check(DraftPoints.price(20, 1) == 757 and DraftPoints.price(20, 12) == 681,
+			"After the first round only the 10% discount applies")
+	var short := DraftPoints.plan(1443, 8, [15, 33])
+	_check(short["pays"] == [15, 33] and int(short["short"]) == 88 and bool(short["ok"]),
+			"Picks 15 and 33 (1,355) pay a 1,443 bid 88 short, which is allowed")
+	var change := DraftPoints.plan(1443, 8, [9, 40])
+	_check(change["pays"] == [9, 40] and int(change["change"]) == 150 and int(change["short"]) == 0,
+			"Picks 9 and 40 pay a 1,443 bid with 150 points left on pick 40")
+	var two := DraftPoints.plan(3000, 1, [20, 40, 50])
+	_check((two["pays"] as Array).size() == 2 and not bool(two["ok"]),
+			"A bid at picks 1-36 takes at most two picks, and more than 412 short cannot match")
+	var late := DraftPoints.plan(500, 40, [41, 42, 43, 44])
+	_check(late["pays"] == [41, 42, 43] and int(late["change"]) == 106,
+			"After pick 36 as many picks as it takes pay the bid")
+	_check(DraftPoints.pick_for_points(150) == 45 and DraftPoints.pick_for_points(5) == 55,
+			"150 points left sits at pick 45; below pick 54's 14 is past the table")
+
+
+## A rival calls D's son: D's scouts rate him worth the pick, so D matches and
+## takes him there, paying with its next two picks; A picks again at pick 2.
+func _test_bid_matched_by_rival() -> void:
+	var d := _bid_draft()
+	var later: Array = d._later_picks("D", 0).map(func(k): return int(k) + 1)
+	var d_picks := d.pick_sequence.count("D")
+	var size := d.pick_sequence.size()
+	var spot := d.change_pick_spot(d.match_plan("D", _son(d), 0), 0)
+	_check(d._draft_pick("A", _son(d)), "A's call on the son is a bid")
+	_check(spot > 0 and d.pick_sequence[spot - 1] == "D" and d.pick_matched[spot - 1].is_empty(),
+			"The pick keeping the change is where the bid sheet says: pick %d" % spot)
+	_check(d.drafted_by("fs_son") == "D" and bool(d.pick_details("fs_son").get("matched", false))
+			and str(d.pick_details("fs_son").get("bid_by", "")) == "A", "D matched A's bid and took him")
+	_check(int(d.pick_details("fs_son").get("pick", 0)) == 1, "He went at the bid's pick, 1")
+	_check(d.current_club() == "A" and d.pick_index == 1, "A is still on the clock, now at pick 2")
+	var b: Dictionary = d.bids[0]
+	_check(str(b["why"]) == "matched" and int(b["price"]) == 3000 and b["pays"] == later.slice(0, 2),
+			"The bid cost 3,000 points, paid with D's next two picks %s" % str(later.slice(0, 2)))
+	var got := DraftPoints.points(int(later[0])) + DraftPoints.points(int(later[1]))
+	_check(int(b["change"]) == got - 3000 and int(b["short"]) == 0 and d.bid_deficit.is_empty(),
+			"The points left over stay on the last pick paid; nothing is owed")
+	_check(d.pick_sequence.count("D") == d_picks and _order_whole(d),
+			"D gained the son's pick, gave one pick and kept one with its change: the order stays whole")
+	# Every club here counts as bottom five: A (the bidder), B and C, each pushed
+	# back a pick in round one, get a pick at the start of round two.
+	_check(d.bid_comp_given.keys() == ["A", "B", "C"] and d.pick_sequence.size() == size + 3,
+			"The round-one clubs pushed back get their extra pick (%s)" % str(d.bid_comp_given.keys()))
+	_check(not d.bid_ties.has("fs_son"), "A bid is settled once")
+	var line := d.bid_line(b, func(p): return str(p.get("name", "")))
+	_check(line.contains("bid pick 1 on Sam Son") and line.contains("matched with picks"),
+			"The news line says the bid and how it was paid: %s" % line)
+
+
+## D's next picks fall 65 points short of the bid: D still matches, and the
+## 65 come off its first pick next year, which slides back to its points.
+func _test_bid_short_and_carried() -> void:
+	var d := _bid_draft()
+	d.pick_sequence[3] = "B"   # D's pick 4 traded away
+	d.ladder_pos["D"] = 12     # 11th or lower: 10% off, 2,700 points
+	var later: Array = d._later_picks("D", 0).map(func(k): return int(k) + 1)
+	var owed := 2700 - DraftPoints.points(int(later[0])) - DraftPoints.points(int(later[1]))
+	_check(owed > 0 and owed <= DraftPoints.MAX_DEFICIT, "Set-up: D's next two picks fall %d short" % owed)
+	_check(d._draft_pick("A", _son(d)), "A's call on the son is a bid")
+	var b: Dictionary = d.bids[0]
+	_check(str(b["why"]) == "matched" and int(b["short"]) == owed, "D matched %d points short" % owed)
+	_check(int(d.bid_deficit.get("D", 0)) == owed, "D owes %d points" % owed)
+	# Next year: D's first pick (4, 1,962 points) less 65 is worth 1,897, the
+	# points of a pick between 4 and 5: it slides back to pick 5.
+	var next := _bid_draft()
+	next.pick_sequence[4] = "C"
+	next.apply_deficits({"D": 65})
+	_check(next.pick_sequence[3] == "C" and next.pick_sequence[4] == "D" and _order_whole(next),
+			"Owing 65, D's first pick slides from 4 to 5")
+
+
+## More than 412 short: D cannot match, and the bidder takes him.
+func _test_bid_too_short_goes_to_bidder() -> void:
+	var d := _bid_draft()
+	for k in range(1, d.pick_sequence.size()):
+		if d.pick_sequence[k] == "D" and k < 10:
+			d.pick_sequence[k] = "B"   # D's early picks traded away
+	var later: Array = d._later_picks("D", 0).map(func(k): return int(k) + 1)
+	var short := 3000 - DraftPoints.points(int(later[0])) - DraftPoints.points(int(later[1]))
+	_check(short > DraftPoints.MAX_DEFICIT, "Set-up: D's next two picks fall %d short" % short)
+	_check(d._draft_pick("A", _son(d)), "A's call on the son is a bid")
+	_check(d.drafted_by("fs_son") == "A" and str(d.bids[0]["why"]) == "no_points",
+			"More than 412 short: A takes him at pick 1")
+	_check(d.current_club() == "B", "The draft moves on to B")
+
+
+## Our son: the bid waits for our answer while the draft screen is open.
+func _test_bid_asks_our_club() -> void:
+	for do_match in [false, true]:
+		var d := _bid_draft()
+		d.user_club = "D"
+		Draft.ask_bids = true
+		_check(d._draft_pick("A", _son(d)), "A's call on our son is a bid")
+		_check(d.bid_waiting() and d.is_user_turn() and not d.rivals_due(), "The bid waits for us")
+		_check(d.pass_block_reason() == "Answer the bid first." and not d.pick(d.pool[0])
+				and not d.can_pick_player(d.pool[0]), "No pass and no other pick while it waits")
+		Draft.hold_rivals = true
+		_check(d.answer_bid(do_match), "We answer it")
+		Draft.hold_rivals = false
+		Draft.ask_bids = false
+		_check(d.drafted_by("fs_son") == ("D" if do_match else "A") and not d.bid_waiting(),
+				"Match: he is ours; let him go: he is A's (%s)" % str(do_match))
+		_check(str(d.bids[0]["why"]) == ("matched" if do_match else "passed"), "The bid is recorded")
+	# With the screen shut (autopilot, a headless run) our recruiters answer as a rival's would.
+	var auto := _bid_draft()
+	auto.user_club = "D"
+	_check(auto._draft_pick("A", _son(auto)) and not auto.bid_waiting() and auto.drafted_by("fs_son") == "D",
+			"Unasked, our recruiters match when they rate him worth the pick")
+
+
+## We call a rival's son: his club matches, and we pick again one pick later.
+func _test_our_bid_on_a_rival_son() -> void:
+	var d := _bid_draft()
+	d.user_club = "A"
+	_check(d.pick(_son(d)), "Our pick of D's son is a bid")
+	_check(d.drafted_by("fs_son") == "D" and str(d.bids[0]["bidder"]) == "A", "D matched our bid")
+	_check(d.current_club() == "A" and d.is_user_turn() and d.pick_index == 1,
+			"We are still on the clock, at pick 2")
+
+
+## No rival bids on D's son: when D passes, the pick it passes takes him
+## (real AFL rule: an unbid father-son or academy prospect costs his club its
+## last pick). The coach's Pass does the same for our son.
+func _test_unbid_son_takes_last_pick() -> void:
+	for ours in [false, true]:
+		var d := _bid_draft()
+		if ours:
+			d.user_club = "D"
+			d.existing_sizes["D"] = Contracts.min_list()   # at the minimum, so the coach may pass
+		for c in ["A", "B", "C"]:
+			d._skip_current_pick("passed")
+		_check(d.current_club() == "D" and d.drafted_by("fs_son") == "", "Set-up: no bid, D on the clock (ours: %s)" % str(ours))
+		var at := d.pick_index + 1
+		if ours:
+			_check(d.user_pass(), "We pass (%s)" % d.pass_block_reason())
+		else:
+			d._skip_current_pick("passed")
+		_check(d.drafted_by("fs_son") == "D" and int(d.pick_details("fs_son").get("pick", 0)) == at
+				and d.bids.is_empty(), "Unbid, he joins D with the pick D passed, %d (ours: %s)" % [at, str(ours)])
+	# One list spot left and the son still unbid: a rival's pick is him, even
+	# with better prospects on the board (it is his club's last pick).
+	var d := _bid_draft()
+	d.existing_sizes["D"] = int(d.existing_sizes["D"]) + d.open_spots("D") - 1
+	(_son(d) as Dictionary)["potential"] = 1
+	_check(d.open_spots("D") == 1 and str(d._best_ai_pick("D").get("id", "")) == "fs_son",
+			"With one spot left, D's pick is its unbid son (%d spots)" % d.open_spots("D"))
+
+
+
+## Their scouts rate him against the whole class, picked or not: the weakest
+## of the class is not worth pick 2, however many are already gone.
+func _test_bid_rates_whole_class() -> void:
+	var d := _bid_draft()
+	var weak := Ovr.to({"id": "fs_weak", "name": "Will Weak", "club": "U18", "role": "MID", "role2": "",
+			"potential": 30, "gl": 0, "di": 0}, 30)
+	weak["projected"] = true
+	d.pool.append(weak)
+	for q in d.pool:
+		if str(q["id"]) != "fs_weak":
+			d.picked[str(q["id"])] = q
+	_check(not d.rates_worth("D", weak, 2), "The class's weakest is not worth pick 2, with the rest all gone")
+	_check(d.rates_worth("D", _son(d), 1), "The class's best is worth pick 1")
+
+
+## Owing points already, a club may not go past 412 short in all.
+func _test_bid_deficit_capped_in_all() -> void:
+	var d := _bid_draft()
+	d.pick_sequence[3] = "B"   # D's pick 4 traded away: its next two picks are 65 short
+	d.bid_deficit["D"] = 400
+	_check(d._draft_pick("A", _son(d)), "A's call on the son is a bid")
+	_check(d.drafted_by("fs_son") == "A" and str(d.bids[0]["why"]) == "no_points",
+			"65 short on top of 400 owed is past 412: A takes him")
+
+
+## Two clubs owe points: the later first pick moves first, so the earlier one
+## moving back never lifts it before its own points are counted. D owes 200 off
+## pick 4 (1,962 less 200 is 1,762), C 400 off pick 3 (1,778): both are worth
+## pick 6's place; D does not rise to pick 4 again.
+func _test_deficits_latest_first() -> void:
+	var d := _bid_draft()
+	d.apply_deficits({"C": 400, "D": 200})
+	_check(d.pick_sequence.find("D") == 4 and d.pick_sequence.find("C") == 5 and _order_whole(d),
+			"D's first pick is 5 and C's 6: %s" % str(d.pick_sequence.slice(0, 8)))
+
+
+## Our pass, with a son no club bid on, takes him (the real last-pick rule),
+## and we are still in the draft: a bid on another son of ours can be matched.
+func _test_pass_takes_unbid_son() -> void:
+	var d := _bid_draft()
+	d.user_club = "D"
+	d.pick_index = 3
+	d.existing_sizes["D"] = Contracts.min_list()   # a list long enough to pass
+	var ok := d.user_pass()
+	_check(ok and d.drafted_by("fs_son") == "D", "The pass took our unbid son: %s %s" % [str(ok), d.drafted_by("fs_son")])
+	_check(not d.passed_clubs.has("D"), "Taking him was not a pass: we are still drafting")

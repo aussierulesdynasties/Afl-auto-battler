@@ -1205,13 +1205,7 @@ func is_regular_done() -> bool:
 ## thrown out of the finals (`barred`, YearEvents) is passed over, and the
 ## next club on the ladder takes its place.
 func start_finals(barred: Array = []) -> void:
-	var top := []
-	for row in ladder_sorted():
-		if top.size() >= finalists():
-			break
-		if barred.has(str(row["code"])):
-			continue
-		top.append(row["code"])
+	var top := finals_top(barred)
 	finals = {
 		"week": 1,
 		"top": top,
@@ -1221,6 +1215,19 @@ func start_finals(barred: Array = []) -> void:
 		"runner_up": "",
 		"done": false,
 	}
+
+
+## The clubs the ladder puts in the finals, in order, passing over a club the
+## league has thrown out of them (`barred`): who start_finals takes.
+func finals_top(barred: Array = []) -> Array:
+	var top := []
+	for row in ladder_sorted():
+		if top.size() >= finalists():
+			break
+		if barred.has(str(row["code"])):
+			continue
+		top.append(row["code"])
+	return top
 
 
 ## This finals week's matches, {"tag", "label", "home", "away"}; a side not

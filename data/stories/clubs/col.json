@@ -245,24 +245,6 @@
 		]
 	},
 	{
-		"id": "col_father_son",
-		"club": "COL",
-		"controversy": false,
-		"category": "selection",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"title": ["A premiership hero's son"],
-		"text": ["A premiership hero's son is coming through the draft and can join the club his father played for. The supporters want him; the recruiters rate a different kid higher."],
-		"choices": [
-			{"key": "take", "label": "Take him",
-			 "effects": [{"op": "board", "d": 5, "was": "members"}, {"op": "culture", "strand": "together", "d": 1, "why": "The family line in black and white goes on"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "The recruiters lost the kid they rated higher"}],
-			 "result": "He pulls on his father's colours. The recruiters' pick goes elsewhere."},
-			{"key": "pass", "label": "Let him go",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The recruiters got the kid they rated highest"}, {"op": "board", "d": -6, "was": "members"}, {"op": "odds", "chance": 33, "hit": [{"op": "morale", "d": -2, "who": "all"}], "hit_result": "He's starring for a rival, and the supporters never let you forget it."}],
-			 "result": "The recruiters get their man. The supporters are filthy."}
-		]
-	},
-	{
 		"id": "col_irish_rookie",
 		"advisors": [{"seat": "list_manager"}],
 		"club": "COL",

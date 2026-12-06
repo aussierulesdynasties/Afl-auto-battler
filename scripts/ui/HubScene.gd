@@ -18,6 +18,7 @@ var _root: VBoxContainer
 var _results_overlay: Control
 ## A simmed Grand Final's ceremony, shown before the results.
 var _ceremony: PremiershipCeremony   # a simmed Grand Final's, before the results
+var _norm: AwardBeat                 # its Norm Smith on the dais, before the cup
 ## The press conference laid over a hub built by hand.
 var _media_overlay: Control
 ## The backing talk sheet while it is open.
@@ -125,6 +126,11 @@ func _show_week_ask() -> void:
 	if BrownlowNight.opens_itself() and not GameState.media_conference_pending() and not _popup_open():
 		_open_brownlow_night.call_deferred()
 		return
+	# Your club's best-and-fairest night, after the match that ends your
+	# season, once the league's nights of that week are seen (spec 4.5).
+	if ClubNight.opens_itself() and not GameState.media_conference_pending() and not _popup_open():
+		_open_club_night.call_deferred()
+		return
 	# Sacked, the week's asks (carnival, mid-season pick, press) are the club's,
 	# not his: the card is the only thing on the hub.
 	if GameState.is_sacked():
@@ -167,14 +173,24 @@ func _open_brownlow_night() -> void:
 		Router.go("brownlow_night")
 
 
-## While AFL Awards night or Brownlow night waits (seen or skipped neither), it
-## is the week's first action: a full-width button above the week's row.
+## Opens your club's night on the same terms as AFL Awards night above.
+func _open_club_night() -> void:
+	if is_inside_tree() and get_tree().current_scene == self and Router.current() == "hub" \
+			and ClubNight.opens_itself() and not _popup_open():
+		Router.go("club_night")
+
+
+## While AFL Awards night, Brownlow night or your club's night waits (seen or
+## skipped neither), it is the week's first action: a full-width button above
+## the week's row, one night at a time, the league's first.
 func _with_night(row: Control) -> Control:
 	var night := ""
 	if AwardsNight.due():
 		night = "awards_night"
 	elif BrownlowNight.due():
 		night = "brownlow_night"
+	elif ClubNight.due():
+		night = "club_night"
 	if night == "":
 		return row
 	var box := UiKit.vbox(UiKit.Space.SLIM)
@@ -182,9 +198,11 @@ func _with_night(row: Control) -> Control:
 	box.size_flags_horizontal = row.size_flags_horizontal
 	box.size_flags_vertical = row.size_flags_vertical
 	box.size_flags_stretch_ratio = row.size_flags_stretch_ratio
-	var words := "AFL Awards night" if night == "awards_night" else "Brownlow night"
+	var words: String = {"awards_night": "AFL Awards night", "brownlow_night": "Brownlow night",
+			"club_night": BestAndFairest.award_name(GameState.my_club)}[night]
 	var b := _nav_button(words, func(): Router.go(night), true)
-	b.name = "AwardsNightButton" if night == "awards_night" else "BrownlowNightButton"
+	b.name = {"awards_night": "AwardsNightButton", "brownlow_night": "BrownlowNightButton",
+			"club_night": "ClubNightButton"}[night]
 	box.add_child(b)
 	box.add_child(row)
 	return box
@@ -480,7 +498,9 @@ func _build() -> void:
 		# The decision stays in view whatever the week has to say above it: the
 		# poster leads, the facts follow and Play match never drops off the phone.
 		var actions := _week_actions(season)
-		if actions.get_child_count() > 0:
+		# A night waiting keeps its button even in a week with nothing else to
+		# do (after the Grand Final, a rival board's letter open).
+		if actions.get_child_count() > 0 or AwardsNight.due() or BrownlowNight.due() or ClubNight.due():
 			_root.add_child(_with_night(_with_jobs_note(actions)))
 		_root.add_child(_footer(season))
 		_clear_fold.call_deferred(page, page_scroll)
@@ -2548,17 +2568,30 @@ func _after_sim() -> void:
 	if GameState.last_results.is_empty():
 		_show_week_ask()
 		return
-	# A simmed Grand Final still lands on the ceremony (design bible 161), with
-	# its own siren, before the week's results.
+	# A simmed Grand Final still lands on the ceremony (design bible 161),
+	# before the week's results: the Norm Smith on the dais first, with the
+	# siren, then the cup (awards season spec 4.6).
 	var flag := {}
+	var gf := {}
 	for r in GameState.last_results:
 		if flag.is_empty():
 			flag = PremiershipCeremony.facts(r)
+			gf = r
 	if not flag.is_empty():
-		_ceremony = PremiershipCeremony.open(self, flag, {"siren": true})
-		_ceremony.done.connect(func() -> void:
-			_ceremony = null
-			_show_results(GameState.last_results), CONNECT_ONE_SHOT)
+		var cup := func(siren: bool) -> void:
+			_ceremony = PremiershipCeremony.open(self, flag, {"siren": siren})
+			_ceremony.done.connect(func() -> void:
+				_ceremony = null
+				_show_results(GameState.last_results), CONNECT_ONE_SHOT)
+		_norm = NormSmithBeat.open(self, gf, true)
+		if _norm == null:
+			cup.call(true)
+			return
+		_norm.next.connect(func() -> void:
+			var was := _norm
+			_norm = null
+			cup.call(false)
+			NormSmithBeat.hand_over(was, _ceremony), CONNECT_ONE_SHOT)
 		return
 	_show_results(GameState.last_results)
 
@@ -2605,6 +2638,9 @@ func _close_finals() -> void:
 func handle_back() -> bool:
 	if MatchKickoff.busy:
 		return true     # the side is on its way out
+	if _norm != null and is_instance_valid(_norm):
+		_norm.go_on()              # Back leaves the Norm Smith, as Continue does
+		return true
 	if _ceremony != null and is_instance_valid(_ceremony):
 		_ceremony.finish_now()     # Back leaves the ceremony, as Continue does
 		return true
@@ -3108,8 +3144,12 @@ func _start_intake_draft() -> void:
 	# The rollover takes a couple of seconds on a phone: the cover and its
 	# line go up first. The draft screen, when there is one, joins the cover.
 	ScreenTransition.run("Starting the new season...", func():
+		# The draft screen opens next: a rival's bid on our son before our
+		# first pick waits for our answer there (row 214 part C).
+		Draft.ask_bids = true
 		if GameState.begin_intake_draft():
 			Router.go("draft")
 			return
+		Draft.ask_bids = false
 		if GameState.start_next_season():
 			_build())

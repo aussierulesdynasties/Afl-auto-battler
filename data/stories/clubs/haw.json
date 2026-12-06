@@ -367,23 +367,5 @@
 			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "A commando camp set the standard"}, {"op": "culture", "strand": "together", "d": 1, "why": "They got through the camp together"}, {"op": "sore", "who": "one"}],
 			 "result": "A punishing camp. One of them pulled up sore."}
 		]
-	},
-	{
-		"id": "haw_son_of_a_hawk",
-		"club": "HAW",
-		"controversy": false,
-		"category": "selection",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"title": ["Son of a Hawk"],
-		"text": ["A premiership Hawk's son is eligible as a father-son pick. He's raw and a long way off senior footy, and the members want him in brown and gold."],
-		"choices": [
-			{"key": "take", "label": "Take him",
-			 "effects": [{"op": "board", "d": 4, "was": "members"}, {"op": "culture", "strand": "together", "d": 1, "why": "A premiership family stays in brown and gold"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "A pick went on loyalty, not the best available"}],
-			 "result": "The members are thrilled. The recruiters wanted someone readier."},
-			{"key": "pass", "label": "Pass on him",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The pick went on the best player available"}, {"op": "board", "d": -3, "was": "members"}],
-			 "result": "The pick goes on the best available. The members are not happy."}
-		]
 	}
 ]

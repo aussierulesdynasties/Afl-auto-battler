@@ -365,24 +365,6 @@
 		]
 	},
 	{
-		"id": "ade_great_son",
-		"club": "ADE",
-		"controversy": false,
-		"category": "family",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"title": ["A club great's son"],
-		"text": ["The son of a Crows champion has nominated for the draft as a father-son. He's a project: two years away, maybe three."],
-		"choices": [
-			{"key": "take", "label": "Take him as a father-son",
-			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "The pick could have bought a ready-made player"}],
-			 "result": "The family ties hold. The members love it."},
-			{"key": "pass", "label": "Let him go to the open draft",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "You kept the pick for the best player available"}, {"op": "board", "d": -1, "was": "members"}],
-			 "result": "You keep your pick. It looks cold to the club's old families."}
-		]
-	},
-	{
 		"id": "ade_one_voice_or_two",
 		"club": "ADE",
 		"controversy": false,

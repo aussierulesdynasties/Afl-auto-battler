@@ -181,6 +181,10 @@ func _ready() -> void:
 	if GameState.draft == null:
 		GameState.begin_draft()
 	_draft = GameState.draft
+	# A rival's bid on our father-son or academy prospect waits for our answer
+	# while the draft is on screen (row 214 part C).
+	Draft.ask_bids = true
+	_bids_said = _draft.bids.size()
 	# A new coach faces the press before his first pick, a draft resumed from
 	# a save included (director, 2026-11-11: "its meant to go before the draft").
 	if GameState.interview_before_draft():
@@ -237,6 +241,7 @@ func _intro_key() -> String:
 
 ## Off the draft, colour reads GameState.my_club alone again.
 func _exit_tree() -> void:
+	Draft.ask_bids = false
 	UiKit.club_override = ""
 	UiKit.shade_ground()
 
@@ -635,6 +640,7 @@ func _open_combine() -> void:
 	_combine.place = _combine_place
 	_combine.inspect.connect(_open_player)
 	add_child(_combine)
+	_bid_after_close(_combine)
 	FirstVisitIntro.show_if_due(self, "combine")
 
 
@@ -1227,6 +1233,8 @@ func _pc_player_row(p: Dictionary) -> Control:
 		if str(f["price"]) != "":
 			kind.append(str(f["price"]))
 		kind.append(str(f["where"]))
+		if _tie_word(p) != "":
+			kind.append(_tie_word(p))
 		kind.append(PlayerProfile.player_type(_draft.scouted_copy(p)))
 		var kind_l := UiKit.ellipsis(" · ".join(kind), UiKit.SMALL, UiKit.MUTED)
 		kind_l.name = "Kind_" + id
@@ -1393,6 +1401,8 @@ func _pc_card_refresh() -> void:
 	line.add_child(facts)
 	var seen := _draft.scouted_copy(p)
 	var kind: PackedStringArray = [str(f["where"]), PlayerProfile.player_type(seen)]
+	if _tie_word(p) != "":
+		kind.insert(1, _tie_word(p))
 	for t in _traits_of(seen):
 		kind.append(_trait_label(str(t)))
 	var kind_l := UiKit.lbl(" · ".join(kind), UiKit.SMALL, UiKit.TEXT)
@@ -1939,7 +1949,8 @@ func _on_pass() -> void:
 	if _held(_draft.user_pass):
 		GameState.mark_dirty()
 		_last_batch_start = before
-		_after_mine(_start_replay.bind(before))
+		var took := before < _draft.pick_history.size() and str(_draft.pick_history[before].get("club", "")) == _club
+		_after_mine(_after_my_pick.bind(before) if took else _start_replay.bind(before))
 
 
 ## Shows a tab.
@@ -2329,6 +2340,9 @@ func _player_row(p: Dictionary) -> Control:
 	# His type and traits as your scouts read him (L1).
 	var seen := _draft.scouted_copy(p)
 	var kind: PackedStringArray = [where, PlayerProfile.player_type(seen)]
+	var tie_word := _tie_word(p)
+	if tie_word != "":
+		kind.insert(1, tie_word)
 	for t in _traits_of(seen):
 		kind.append(_trait_label(str(t)))
 	var kind_line := _row_line(" · ".join(kind), UiKit.MUTED)
@@ -2499,6 +2513,7 @@ func _run_rivals(then: Callable) -> void:
 		return
 	if not _spread_rivals() or not _draft.rivals_due():
 		then.call()
+		_bid_if_due.call_deferred()
 		return
 	_rivals_then = then
 	_rivals_running = true
@@ -2559,6 +2574,9 @@ func _process(_delta: float) -> void:
 			_rivals_then = Callable()
 			if then.is_valid():
 				then.call()
+			# A rival's bid on our son stopped the run: its sheet comes up
+			# once any show the run started is done.
+			_bid_if_due.call_deferred()
 
 
 ## Buttons brought up to date a frame once the rivals have picked.
@@ -2664,6 +2682,9 @@ func _after_my_pick(at: int) -> void:
 	if not _night_on() or at >= _draft.pick_history.size():
 		_land_my_pick()
 		return
+	if str(_draft.pick_history[at].get("club", "")) != _club:
+		_start_replay(at)   # our bid, matched: the pick is his club's
+		return
 	_shown_upto = at + 1
 	_stage_pick = at
 	_refresh_shown()
@@ -2704,11 +2725,14 @@ func _replay_step() -> void:
 	if _shown_upto < 0:
 		return
 	_shown_upto += 1
-	if _shown_upto >= _draft.pick_history.size():
+	var ended := _shown_upto >= _draft.pick_history.size()
+	if ended:
 		_shown_upto = -1
 	else:
 		_replay_timer.start(REPLAY_STEP)
 	_refresh_shown(true)
+	if ended:
+		_bid_if_due.call_deferred()   # a bid the replayed picks stopped at
 
 
 ## Whether the board is replaying rival picks.
@@ -2743,6 +2767,7 @@ func _finish_replay() -> void:
 		_refresh_shown()
 		if is_instance_valid(_history_box):
 			_refresh_history()
+	_bid_if_due.call_deferred()
 
 
 ## Cut straight to the end of the night's show: the stage and the replay.
@@ -2932,6 +2957,11 @@ func handle_back() -> bool:
 	if wait_sheet != null:
 		wait_sheet.queue_free()
 		return true
+	# The bid news closes back to the board, as its own button does.
+	if is_instance_valid(_bid_box) and str(_bid_box.name) == "DraftBidNews":
+		_bid_box.queue_free()
+		_bid_box = null
+		return true
 	# Back first cuts draft night's show to the end: the stage and the replay.
 	if is_instance_valid(_beat) or replaying():
 		_finish_night()
@@ -2974,6 +3004,187 @@ func _player_by_id(id: String) -> Dictionary:
 		if str(p["id"]) == id:
 			return p
 	return {}
+
+
+# ---------------------------------------------------------------------------
+# Father-son and academy bids (row 214 part C; director, 2026-12-06: "Real
+# draft points", "Real 2026 rules"). A rival calls our tied prospect: the
+# sheet says the bid, the price and the picks that would pay it, and we match
+# or let him go. Facts only: never which is better.
+# ---------------------------------------------------------------------------
+## The bid sheet while it is open.
+var _bid_box: Control = null
+## How many of the draft's bids the screen has already said.
+var _bids_said := 0
+
+
+## "Father-son · GEE" for a prospect open to bids, else "".
+func _tie_word(p: Dictionary) -> String:
+	var t: Dictionary = _draft.bid_ties.get(str(p.get("id", "")), {})
+	if t.is_empty():
+		return ""
+	return "%s · %s" % [_tie_kind(str(t["kind"])), GameDB.club_short(str(t["club"]))]
+
+
+## "Father-son", "Academy" or "Club" for a tie's kind.
+func _tie_kind(kind: String) -> String:
+	return {"FS": "Father-son", "NGA": "Academy"}.get(kind, "Club")
+
+
+## Whether the Combine or a player's sheet is over the board (a bid sheet
+## goes over the recruiting panel: it is answered first).
+func _overlay_up() -> bool:
+	for n in [_combine, _detail]:
+		if is_instance_valid(n) and n.is_inside_tree() and not n.is_queued_for_deletion():
+			return true
+	return false
+
+
+## When `node` (a panel or sheet over the board) closes, any bid waiting for
+## us comes up.
+func _bid_after_close(node: Node) -> void:
+	node.tree_exited.connect(func() -> void:
+		if is_inside_tree() and not is_queued_for_deletion():
+			_bid_if_due.call_deferred())
+
+
+## Opens the bid sheet when a bid waits for us, or says the bids that
+## touched us, once the night's stage and replay are done.
+func _bid_if_due() -> void:
+	if not is_inside_tree() or _draft == null or is_instance_valid(_bid_box):
+		return
+	if _stage_pick >= 0 or _shown_upto >= 0:
+		return   # the show ends first (_finish_replay)
+	if _overlay_up():
+		return   # the panel or sheet over the board closes first (_bid_after_close)
+	if _draft.bid_waiting():
+		_show_bid()
+		return
+	var lines: Array = []
+	for i in range(_bids_said, _draft.bids.size()):
+		var b: Dictionary = _draft.bids[i]
+		if _club in [str(b["club"]), str(b["bidder"])]:
+			lines.append(_draft.bid_line(b, GameDB.player_display_name))
+			if str(b["bidder"]) == _club and bool(b.get("matched", false)):
+				lines.append("Our pick moves to %d." % (int(b["pick"]) + 1))
+	_bids_said = _draft.bids.size()
+	if lines.is_empty():
+		return
+	var box := UiKit.modal_box(self, 520.0, 0.0)
+	_bid_box = box["overlay"]
+	_bid_box.name = "DraftBidNews"
+	var v: VBoxContainer = box["body"]
+	v.add_child(UiKit.lbl("A bid", 20, UiKit.TEXT, true))
+	for line in lines:
+		var l := UiKit.lbl(str(line), 14, UiKit.TEXT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(l)
+	var ok := UiKit.btn("Back to the draft", UiKit.BODY)
+	ok.name = "BidNewsDone"
+	ok.custom_minimum_size.y = 48
+	var overlay := _bid_box
+	ok.pressed.connect(func():
+		overlay.queue_free()
+		_bid_box = null)
+	(box["footer"] as VBoxContainer).add_child(ok)
+
+
+## The bid on our prospect: who bid, at what pick, what matching costs in
+## points and picks, and what letting him go means.
+func _show_bid() -> void:
+	var b: Dictionary = _draft.pending_bid
+	var p := _player_by_id(str(b["id"]))
+	var plan := _draft.match_plan(_club, p, int(b["pick"]) - 1)
+	var box := UiKit.modal_box(self, 520.0, 0.0)
+	_bid_box = box["overlay"]
+	_bid_box.name = "DraftBid"
+	var v: VBoxContainer = box["body"]
+	var bidder := GameDB.club_name(str(b["bidder"]))
+	var who := GameDB.player_display_name(p)
+	var title := UiKit.lbl("%s bid on %s" % [bidder, who], 20, UiKit.TEXT, true)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(title)
+	for line in _bid_lines(b, p, plan):
+		var l := UiKit.lbl(str(line), 14, UiKit.TEXT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(l)
+	var footer: VBoxContainer = box["footer"]
+	var look := UiKit.btn("His sheet", UiKit.BODY)
+	look.name = "BidSheet"
+	look.custom_minimum_size.y = 48
+	look.pressed.connect(_open_player.bind(str(b["id"])))
+	footer.add_child(look)
+	# Neither answer is the primary button: the choice is ours.
+	var row := UiKit.hbox(UiKit.GAP)
+	footer.add_child(row)
+	var go := UiKit.btn("Let him go", UiKit.BODY)
+	go.name = "BidLetGo"
+	go.custom_minimum_size.y = 48
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.pressed.connect(_answer_bid.bind(false))
+	row.add_child(go)
+	var match_btn := UiKit.btn("Match", UiKit.BODY)
+	match_btn.name = "BidMatch"
+	match_btn.custom_minimum_size.y = 48
+	match_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	match_btn.pressed.connect(_answer_bid.bind(true))
+	row.add_child(match_btn)
+
+
+## The bid sheet's facts, a line each.
+func _bid_lines(b: Dictionary, p: Dictionary, plan: Dictionary) -> Array:
+	var out: Array = []
+	var pick := int(b["pick"])
+	if str(b["kind"]) == "FS":
+		var father := ""
+		for f in p.get("family", []):
+			if str(f.get("relation", "")) == "son of":
+				father = GameDB.player_display_name_by_id(str(f.get("id", "")), "")
+		out.append("Our father-son: son of %s." % father if father != "" else "Our father-son.")
+	else:
+		out.append("From our Next Generation Academy.")
+	var pts := DraftPoints.points(pick)
+	out.append("Their bid: pick %d, worth %s points." % [pick, Draft._thousands(pts)])
+	var price := int(plan["price"])
+	var finish := int(_draft.ladder_pos.get(_club, 0))
+	if price > pts:
+		out.append("We finished %s: we pay %d%% more, %s points." % [
+				GameState.ordinal(finish), roundi(100.0 * (price - pts) / pts), Draft._thousands(price)])
+	elif price < pts:
+		out.append("We finished %s: we pay 10%% less, %s points." % [
+				GameState.ordinal(finish), Draft._thousands(price)])
+	var pays: Array = plan["pays"]
+	if pays.is_empty():
+		out.append("We hold no later pick to pay with.")
+	else:
+		var got := 0
+		for n in pays:
+			got += DraftPoints.points(int(n))
+		out.append("Matching uses %s %s (%s points)." % ["pick" if pays.size() == 1 else "picks",
+				Draft.picks_words(pays), Draft._thousands(got)])
+	if int(plan["short"]) > 0:
+		out.append("%s points short: off our first pick next year." % Draft._thousands(int(plan["short"])))
+	elif int(plan["change"]) > 0:
+		out.append("Pick %d keeps %s points: now pick %d." % [
+				int(pays[-1]), Draft._thousands(int(plan["change"])), _draft.change_pick_spot(plan, pick - 1)])
+	out.append("Let him go: %s takes him at pick %d." % [GameDB.club_name(str(b["bidder"])), pick])
+	return out
+
+
+## Our answer to the bid: he is ours at the bid's pick, or the bidder's. The
+## night goes on as after any pick of ours.
+func _answer_bid(do_match: bool) -> void:
+	if is_instance_valid(_bid_box):
+		_bid_box.queue_free()
+	_bid_box = null
+	_close_player()
+	var before := _draft.pick_history.size()
+	var said := _draft.bids.size()
+	if _held(_draft.answer_bid.bind(do_match)):
+		_bids_said = mini(_draft.bids.size(), said + 1)   # ours; any after it is news
+		GameState.mark_dirty()
+		_last_batch_start = before
+		_after_mine(_after_my_pick.bind(before) if do_match else _start_replay.bind(before))
 
 
 ## Before the National Draft: what the list does well, where it is short,
@@ -3046,6 +3257,7 @@ func _open_player(id: String) -> void:
 	var box := UiKit.modal_box(self, 560.0, 0.0)
 	_detail = box["overlay"]
 	_detail.name = "PlayerDetail"
+	_bid_after_close(_detail)
 	var v: VBoxContainer = box["body"]
 	var projected := bool(p.get("projected", false))
 	var scouted := projected and _draft.intake_mode
@@ -3205,10 +3417,17 @@ func _open_player(id: String) -> void:
 	v.add_child(pl2)
 	if projected:
 		var tie := str(p.get("tied_club", ""))
-		if tie != "":
-			var kind_word: String = {"FS": "Father-son", "NGA": "Next Generation Academy"}.get(
-					str(p.get("tied_type", "")), "Club")
-			v.add_child(UiKit.lbl("%s tie to %s" % [kind_word, GameDB.club_name(tie)], 13, UiKit.TEXT))
+		var bid_tie: Dictionary = _draft.bid_ties.get(str(p["id"]), {})
+		if not bid_tie.is_empty():
+			# Open to bids: the rule in a line (Bible rule 34).
+			var tie_club := GameDB.club_name(str(bid_tie["club"]))
+			var tl := UiKit.lbl("%s tie to %s. Any club may bid; %s may match." % [
+					_tie_kind(str(bid_tie["kind"])), tie_club, tie_club], 13, UiKit.TEXT)
+			tl.name = "DetailTie"
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(tl)
+		elif tie != "":
+			v.add_child(UiKit.lbl("%s tie to %s" % [_tie_kind(str(p.get("tied_type", ""))), GameDB.club_name(tie)], 13, UiKit.TEXT))
 		var note := str(p.get("note", ""))
 		if note != "":
 			var nl := UiKit.lbl(note, UiKit.SECONDARY, UiKit.MUTED)
@@ -3603,6 +3822,9 @@ func _history_row(entry: Dictionary) -> Control:
 	club_row.add_child(UiKit.club_badge(str(entry["club"]), UiKit.SMALL, true))
 	# The club code says who picked him; only your own pick and a release say more.
 	var tag := "Our pick" if mine else ""
+	if bool(entry.get("matched", false)):
+		var bid_word := "matched %s bid" % GameDB.club_short(str(entry.get("bid_by", "")))
+		tag = "Our pick · " + bid_word if mine else bid_word
 	if bool(entry.get("released", false)):
 		tag = "released"
 	if tag != "":
@@ -3836,7 +4058,9 @@ func _refresh_order() -> void:
 		var comp := _draft.comp_at(index)
 		if not comp.is_empty():
 			var said := "Compensation for losing %s" % str(comp.get("name", "a free agent"))
-			if bool(comp.get("concession", false)):
+			if bool(comp.get("bid_comp", false)):
+				said = "Extra pick: first-round pick pushed back by a bid"
+			elif bool(comp.get("concession", false)):
 				var from := GameDB.club_name(str(comp.get("origin", code)))
 				said = ("Traded by %s for a senior player" % from) if bool(comp.get("traded", false)) \
 						else "%s list-build pick" % from
@@ -3911,10 +4135,12 @@ func _refresh_status() -> void:
 	var my_turn := _draft.is_user_turn()
 	if my_turn and _draft.intake_mode:
 		GameState.make_night_offers()
+	if _draft.bid_waiting() or _draft.bids.size() > _bids_said:
+		_bid_if_due.call_deferred()
 	if is_instance_valid(_trade_btn):
 		var offers := GameState.open_trade_offers().size()
 		_trade_btn.text = "Trade picks" if offers == 0 else ("Trade picks (%d offer%s)" % [offers, "" if offers == 1 else "s"])
-		_trade_btn.disabled = done or _draft.passed_clubs.has(_club)
+		_trade_btn.disabled = done or _draft.passed_clubs.has(_club) or _draft.bid_waiting()
 		_trade_btn.tooltip_text = "Offer or accept pick trades. The night waits while we deal." if not _trade_btn.disabled \
 				else "No picks of ours left to trade tonight."
 	_pick_me_btn.disabled = not my_turn
@@ -4327,7 +4553,7 @@ func _my_picks() -> void:
 		if str(_draft.pick_sequence[index]) != _club:
 			continue
 		var comp := _draft.comp_at(index)
-		var story := ("Compensation for losing %s" % str(comp.get("name", "a free agent"))) if not comp.is_empty() else GameState.pick_story(GameState.season_year, int(_draft.pick_rounds[index]), str(_draft.pick_origin[index]))
+		var story := ("Extra pick: first-round pick pushed back by a bid" if bool(comp.get("bid_comp", false)) else "Compensation for losing %s" % str(comp.get("name", "a free agent"))) if not comp.is_empty() else GameState.pick_story(GameState.season_year, int(_draft.pick_rounds[index]), str(_draft.pick_origin[index]))
 		var taken := ""
 		if index < _draft.pick_index:
 			var entry: Dictionary = by_pick.get(index + 1, {})
