@@ -8411,6 +8411,7 @@ func _after_round(results: Array) -> void:
 	_award_coach_of_year()
 	_settle_home_and_away_awards()
 	_mark_brownlow_due()
+	_mark_club_night_due()
 	_round_news(results)
 	_record_match_story(results)
 	Almanac.update_club_records(self, results)
@@ -8599,6 +8600,18 @@ func _settle_home_and_away_awards() -> void:
 func _mark_brownlow_due() -> void:
 	if BrownlowNight.arrives(season, awards_nights, season_year):
 		awards_nights["brownlow"] = "due"
+
+
+## Your club's best-and-fairest night is due after the match that ends your
+## season (spec 4.5), counting that match: its top three are kept with it.
+func _mark_club_night_due() -> void:
+	if not ClubNight.arrives(season, awards_nights, season_year, my_club):
+		return
+	var aw := Awards.season_awards(season_tally, _season_players(), season_year, rising_star_noms)
+	awards_nights["club"] = "due"
+	awards_nights["club_code"] = my_club
+	awards_nights["club_rows"] = (aw.get("best_and_fairest", {}) as Dictionary).get(my_club, [])
+	awards_nights["club_weeks"] = (season.finals.get("weeks", []) as Array).size()
 
 
 ## Every listed player this season, id -> player.

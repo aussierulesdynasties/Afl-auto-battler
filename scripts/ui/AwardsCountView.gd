@@ -301,12 +301,16 @@ func _changed() -> void:
 
 ## The stops a read from (r0, m0) to (r1, m1) makes, in STOP_ORDER, as
 ## [{kind, text, club}]. `flags` holds what has been said once and is updated.
-## `out` (id -> bool) says a player is ineligible. Your club's count has none
-## yet (Phase 4).
+## `out` (id -> bool) says a player is ineligible. Your club's count ("bf",
+## spec 4.5) stops only when a man hits the front or can't be caught: every
+## man in it is yours, and none is ineligible.
 static func stops_between(st: Array, r0: int, m0: int, r1: int, m1: int, flags: Dictionary,
 		count_kind: String, out: Callable, my_club: String) -> Array:
-	if count_kind != "votes":
+	if count_kind not in ["votes", "bf"]:
 		return []
+	var club_count := count_kind == "bf"
+	if club_count:
+		out = func(_id: String) -> bool: return false
 	var t := AwardsCount.totals(st, r1, m1)
 	var found := []
 	var top := 0
@@ -330,7 +334,7 @@ static func stops_between(st: Array, r0: int, m0: int, r1: int, m1: int, flags: 
 	# The eligible leader no eligible player can reach: once.
 	var sealed := ""
 	if not bool(flags.get("caught", false)):
-		sealed = caught(st, r1, m1, t, out)
+		sealed = caught(st, r1, m1, t, out, 5 if club_count else 3)
 		if sealed != "":
 			flags["caught"] = true
 			found.append({"kind": "caught", "club": str(t[sealed]["club"]), "text": "%s can't be caught." % _name(sealed)})
@@ -345,7 +349,7 @@ static func stops_between(st: Array, r0: int, m0: int, r1: int, m1: int, flags: 
 	# Your players best on ground in this read: 3 votes in one game (director,
 	# 2026-12-06: "Only 3-vote games"). The Ours line under the board shows
 	# every vote.
-	var best := _ours_best_between(st, r0, m0, r1, m1, my_club)
+	var best := [] if club_count else _ours_best_between(st, r0, m0, r1, m1, my_club)
 	if not best.is_empty():
 		var parts := []
 		for id in best:
@@ -355,11 +359,12 @@ static func stops_between(st: Array, r0: int, m0: int, r1: int, m1: int, flags: 
 
 
 ## The eligible player who can't be caught after reading to (r, m), or "":
-## his total is above every other eligible player's total plus 3 for each
-## game that player's club has left to read, and above 3 for each game of the
-## club with the most left (a player yet to poll); only while a game is left.
-## `t` is AwardsCount.totals there.
-static func caught(st: Array, r: int, m: int, t: Dictionary, out: Callable) -> String:
+## his total is above every other eligible player's total plus `per` (the most
+## one game gives a man: 3 umpires' votes, 5 in your club's count) for each
+## game that player's club has left to read, and above `per` for each game of
+## the club with the most left (a player yet to poll); only while a game is
+## left. `t` is AwardsCount.totals there.
+static func caught(st: Array, r: int, m: int, t: Dictionary, out: Callable, per := 3) -> String:
 	var left := games_left(st, r, m)
 	var most := 0
 	for c in left:
@@ -375,12 +380,12 @@ static func caught(st: Array, r: int, m: int, t: Dictionary, out: Callable) -> S
 		if tot > best or (tot == best and str(id) < lead):
 			best = tot
 			lead = str(id)
-	if lead == "" or best <= 3 * most:
+	if lead == "" or best <= per * most:
 		return ""
 	for id in t:
 		if str(id) == lead or out.call(str(id)):
 			continue
-		if int(t[id]["total"]) + 3 * int(left.get(str(t[id]["club"]), 0)) >= best:
+		if int(t[id]["total"]) + per * int(left.get(str(t[id]["club"]), 0)) >= best:
 			return ""
 	return lead
 
@@ -534,16 +539,18 @@ func render() -> void:
 	_shown = now
 
 
-## The stop line's one slot over the board, on the Brownlow while it is being
-## read: it holds its place between reads, so the board under it never jumps.
+## The stop line's one slot over the board while a count is being read: it
+## holds its place between reads, so the board under it never jumps.
 func _stops() -> void:
-	if skipped or kind != "votes" or (done() and stop_lines.is_empty()):
+	if skipped or (done() and stop_lines.is_empty()):
 		return
 	_stop_slot = UiKit.vbox(0)
 	_stop_slot.name = "CountStops"
 	_stop_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Room for two lines, so a stop that wraps never moves the board.
-	_stop_slot.custom_minimum_size.y = ceilf(float(UiKit.HEADING) * UiKit.text_scale * 1.4 * 2.0)
+	# Room for two lines, so a stop that wraps never moves the board. Your
+	# club's count keeps one: its stops are short, and its top ten fits a
+	# phone only so (director, 2026-12-06, "Option 1: compact").
+	_stop_slot.custom_minimum_size.y = ceilf(float(UiKit.HEADING) * UiKit.text_scale * 1.4 * (1.0 if kind == "bf" else 2.0))
 	_page.add_child(_stop_slot)
 	if _line < stop_lines.size():
 		_stop_slot.add_child(_stop_label(stop_lines[_line]))
@@ -597,9 +604,20 @@ func _round_heading() -> void:
 	var h := UiKit.heading(big, UiKit.RATING)
 	h.name = "CountRound"
 	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_page.add_child(h)
 	var s := _words(small, UiKit.MUTED, UiKit.SECONDARY)
 	s.name = "CountRoundLine"
+	# Your club's count: the opponent beside the game, so the top ten fits.
+	if kind == "bf" and current() >= 0 and not skipped:
+		h.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var row := UiKit.hbox(UiKit.Space.CLOSE)
+		row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		row.add_child(h)
+		s.size_flags_vertical = Control.SIZE_SHRINK_END
+		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(s)
+		_page.add_child(row)
+		return
+	_page.add_child(h)
 	_page.add_child(s)
 
 
@@ -635,6 +653,19 @@ func _game(m: Dictionary, teams: bool) -> Control:
 	votes.name = "Votes"
 	votes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var list: Array = m.get("votes", [])
+	# Your club's count: its five votes run on, a line or two, so the top
+	# ten fits a phone (director, 2026-12-06, "Option 1: compact").
+	if kind == "bf" and not list.is_empty():
+		var run := HFlowContainer.new()
+		run.add_theme_constant_override("h_separation", 0)
+		run.add_theme_constant_override("v_separation", 0)
+		run.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for i in range(list.size()):
+			var w := "%d %s" % [int(list[i][1]), GameState.award_name({"id": str(list[i][0])})]
+			run.add_child(UiKit.line(w + ("  ·  " if i < list.size() - 1 else ""), UiKit.BODY, UiKit.TEXT))
+		votes.add_child(run)
+		v.add_child(votes)
+		return v
 	if list.is_empty():
 		votes.add_child(UiKit.line("No votes", UiKit.BODY, UiKit.MUTED))
 	for vote in list:

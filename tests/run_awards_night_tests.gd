@@ -7,7 +7,13 @@ extends SceneTree
 ## the results sheet lists every winner; Back keeps the place; a finals week
 ## played ends it; an award with no winner is left out; Brownlow night after
 ## the Grand Final no longer presents what the AFL night did; a replay writes
-## nothing; the night's place survives a save. A Geelong season's record is made
+## nothing; the night's place survives a save. Your club's best-and-fairest
+## night (spec 4.5): a finalist's waits for the final that ends his season and
+## counts it; a club out of the finals has it after AFL Awards night; a sacked
+## coach has none; the next finals week passes it; the hub opens it once, its
+## count reads game by game, Back keeps its place, the winner gets his own beat
+## and then the top three, Done ends it; the season review then opens no night
+## and replays it. A Geelong season's record is made
 ## by hand once (tests/award_count_fixture.gd, plus the awards the AFL night
 ## adds), the end of its home-and-away season is reached the game's own way
 ## (_settle_home_and_away_awards), and that career is put back before each test;
@@ -88,6 +94,10 @@ func _run() -> void:
 	await _t("_test_long_name")
 	await _t("_test_rising_age_moved")
 	await _t("_test_fits_the_screen")
+	await _t("_test_club_night_when")
+	await _t("_test_club_night_after_final")
+	await _t("_test_club_night_screen")
+	await _t("_test_club_night_review")
 
 	print(Ran.line("Awards night", self))
 	for f in _failures:
@@ -187,9 +197,9 @@ func _tap(n: Node) -> String:
 
 ## A fresh device shows the hub's first-visit guide ("Our week") before
 ## anything else; a coach closes it with Got it, and the night opens after it.
-func _guide_away() -> void:
+func _guide_away(key := "awards_night") -> void:
 	for i in range(600):
-		if _router.current() == "awards_night":
+		if _router.current() == key:
 			return
 		var ok := _find(current_scene, "FinishOnboarding")
 		if ok != null and ok.is_visible_in_tree():
@@ -538,3 +548,176 @@ func _test_brownlow_night() -> void:
 	_check("votes" in kinds.call() and "goals" in kinds.call() and "rising" in kinds.call(),
 			"A season without AFL Awards night keeps every award, the Coleman its own stage")
 	_state.awards_nights = {}
+
+
+# ---------------------------------------------------------------------------
+# Your club's night (spec 4.5)
+
+## The career the week its home-and-away season ended, your club put in the
+## top of the ladder (a finalist) or at its foot (out of the finals).
+func _club_fresh(finalist: bool) -> void:
+	_fresh()
+	(_state.season.ladder[CLUB] as Dictionary)["pts"] = 999 if finalist else -1
+
+
+## When your club's night comes: a finalist's waits; a sacked coach has none;
+## out of the finals it comes after Round 24, opening by itself once AFL Awards
+## night is seen; the first finals week played passes it.
+func _test_club_night_when() -> void:
+	var club: GDScript = load("res://scripts/ui/ClubNight.gd")
+	_club_fresh(true)
+	_state._mark_club_night_due()
+	_check(not _state.awards_nights.has("club"), "A finalist's night waits for the match that ends his season")
+	_club_fresh(false)
+	_state.board["sacked"] = true
+	_state._mark_club_night_due()
+	_check(not _state.awards_nights.has("club") and not club.due(), "A sacked coach has no club night")
+	_club_fresh(false)
+	_state._mark_club_night_due()
+	_check(club.state() == "due" and club.due() and int(_state.awards_nights.get("club_weeks", -1)) == 0,
+			"Out of the finals, the night comes after Round 24 (%s)" % str(_state.awards_nights))
+	_check(not club.opens_itself(), "...behind AFL Awards night")
+	# A coach who has left the club since (poached, or sacked then hired) has
+	# no night for it: the night is the club's (Gemini review).
+	_state.my_club = "COL" if CLUB != "COL" else "CAR"
+	_check(club.state() == "" and not club.due() and not club.came(_state.season_year) and club.rows().is_empty(),
+			"After a move to another club the old club's night is gone (%s)" % str(_state.awards_nights))
+	_state.my_club = CLUB
+	_state.awards_nights["afl"] = "done"
+	_check(club.opens_itself(), "...and opens by itself once AFL Awards night is seen")
+	_state.advance()
+	_check(not club.due() and club.came(int(_state.season_year)),
+			"Once the first finals week is played the night has passed (the review replays it)")
+
+
+## A finalist's night (AC-11): after the final that ends his season, counting
+## that final; the next finals week played passes it.
+func _test_club_night_after_final() -> void:
+	var club: GDScript = load("res://scripts/ui/ClubNight.gd")
+	var counts: GDScript = load("res://scripts/sim/AwardsCount.gd")
+	_club_fresh(true)
+	_state.awards_nights["afl"] = "done"
+	# The fixture's record ends on a made-up final: drop it, so only finals
+	# really played are in the count.
+	_state.award_counts["rounds"] = (_state.award_counts["rounds"] as Array).filter(
+			func(r): return not bool((r as Dictionary).get("final", false)))
+	for i in range(8):
+		if _state.awards_nights.has("club") or _state.season.is_season_over():
+			break
+		_state.advance()
+	var weeks := (_state.season.finals.get("weeks", []) as Array).size()
+	_check(club.state() == "due" and club.due() and weeks > 0 and int(_state.awards_nights.get("club_weeks", -1)) == weeks,
+			"The night is due after the final that ends his season (%d finals weeks, %s)" % [weeks, str(_state.awards_nights)])
+	var steps: Array = counts.club_steps(_state.award_counts)
+	_check(not steps.is_empty() and bool((steps.back() as Dictionary).get("final", false)), "Its count ends on a final")
+	if not _state.season.is_season_over():
+		_state.advance()
+		_check(not club.due(), "Once the next finals week is played it has passed")
+
+
+## Your club out of the finals, its night due and AFL Awards night seen.
+func _club_due() -> void:
+	_club_fresh(false)
+	_state._mark_club_night_due()
+	_state.awards_nights["afl"] = "done"
+	# The fixture's season has no match tally: its top three are the record's.
+	_state.awards_nights["club_rows"] = ((_state.ha_awards["best_and_fairest"] as Dictionary)[CLUB] as Array).slice(0, 3)
+
+
+## The night on screen: the hub opens it once; its count reads a game at a
+## time; Back keeps its place and the hub's button picks it up there; the
+## winner's beat, then the top three; Done ends it.
+func _test_club_night_screen() -> void:
+	var club: GDScript = load("res://scripts/ui/ClubNight.gd")
+	_club_due()
+	var rows: Array = _state.awards_nights["club_rows"]
+	var award: String = load("res://scripts/core/BestAndFairest.gd").award_name(CLUB)
+	_router.stack = ["main"]
+	_router.go("hub")
+	await _guide_away("club_night")
+	_check(await _on("club_night"), "The hub opens your club's night by itself (%s)" % _router.current())
+	var view := _find(current_scene, "AwardsCount")
+	_check(view != null and str(view.get("kind")) == "bf", "It counts your club's votes")
+	var next := _find(current_scene, "AwardsNext")
+	for i in range(2):
+		await _tap(next)
+	_check(view != null and int(view.get("rounds")) == 2 and _text(next) == "Next game", "Next game reads a game at a time")
+	_router.handle_back(true)
+	_check(await _on("hub"), "Back returns to the hub (%s)" % _router.current())
+	_check(club.state() == "opened" and int((_state.awards_nights.get("club_at", {}) as Dictionary).get("round", -1)) == 2,
+			"...keeping its place (%s)" % str(_state.awards_nights.get("club_at", {})))
+	await _settle(60)
+	_check(_router.current() == "hub", "The hub does not open it a second time")
+	var card: Control = Hub.event_sheet(self, current_scene, true)
+	if card != null:
+		_check((await _tap(Hub.event_later(self, card, true))) == "", "The week's card is put off with Later")
+	var btn := _find(current_scene, "ClubNightButton")
+	_check(btn != null and btn.is_visible_in_tree() and _text(btn) == award, "The hub offers it while it waits (%s)" % _text(btn))
+	var why := await _tap(btn)
+	_check(why == "" and await _on("club_night"), "Its button opens it again (%s)" % why)
+	view = _find(current_scene, "AwardsCount")
+	_check(view != null and int(view.get("rounds")) == 2, "...where it was left")
+	await _tap(_find(current_scene, "CountSkipAll"))
+	next = _find(current_scene, "AwardsNext")
+	_check(_text(next) == "Reveal winner", "Skip to the result ends on Reveal winner (%s)" % _text(next))
+	await _tap(next)
+	var beat := _find(current_scene, "ClubWinnerBeat")
+	var d: Dictionary = beat.get("data") if beat != null else {}
+	_check(beat != null and str(d.get("award", "")) == award and str(d.get("id", "")) == str((rows[0] as Dictionary)["id"])
+			and int(d.get("num", -1)) == int((rows[0] as Dictionary)["bf"]),
+			"The winner gets his own beat (%s)" % str(d))
+	var skip := _find(beat, "SkipNight")
+	_check(skip == null or not skip.is_visible_in_tree(), "...with no Skip: a beat alone")
+	why = await _tap(_find(beat, "BeatContinue"))
+	var top := _find(current_scene, "ClubTopThree")
+	_check(why == "" and _find(current_scene, "ClubWinnerBeat") == null and top != null
+			and top.get_child_count() == mini(3, rows.size()), "Continue shows the top three (%s)" % _words(top))
+	# Left at the top three, it comes back there, not to his beat again.
+	_router.handle_back(true)
+	_check(await _on("hub"), "Back from the top three returns to the hub (%s)" % _router.current())
+	why = await _tap(_find(current_scene, "ClubNightButton"))
+	_check(why == "" and await _on("club_night") and _find(current_scene, "ClubTopThree") != null
+			and _find(current_scene, "ClubWinnerBeat") == null, "...and reopened, the top three again (%s)" % why)
+	next = _find(current_scene, "AwardsNext")
+	_check(_text(next) == "Done", "...and Done (%s)" % _text(next))
+	why = await _tap(next)
+	_check(why == "" and await _on("hub") and club.state() == "done" and not club.due(), "Done ends the night (%s)" % why)
+	_check(_find(current_scene, "ClubNightButton") == null, "...and the hub no longer offers it")
+	_router.stack = ["main"]
+	_router.go("main")
+	await _settle(10)
+
+
+## After the Grand Final the season review opens no night when your club's
+## came (its award was presented then); a replay of it writes nothing.
+func _test_club_night_review() -> void:
+	var sheet: GDScript = load("res://scripts/ui/SeasonAwards.gd")
+	var y := int(_state.season_year)
+	var aw := {"brownlow": [{"id": "b", "votes": 30}], "best_and_fairest": {CLUB: [{"id": "x", "club": CLUB, "bf": 90}]}}
+	var kinds := func() -> Array:
+		return sheet._stages("season", aw, y, true).map(func(st): return str(st[3]))
+	_state.reset()
+	_state.start_season(CLUB, _db.club_list(CLUB))
+	_state.awards_nights = {"year": y, "afl": "done", "brownlow": "done", "club": "done"}
+	_check(kinds.call().is_empty(), "Once your club's night came, the night after the Grand Final has nothing left (%s)" % str(kinds.call()))
+	_state.awards_nights = {"year": y, "afl": "done", "brownlow": "done"}
+	_check(kinds.call() == ["bf"], "Without it, your club's award stays on that night (%s)" % str(kinds.call()))
+	_state.awards_nights = {}
+	_check("bf" in kinds.call(), "A season without AFL Awards night keeps it")
+	_club_due()
+	_state.awards_nights["club"] = "done"
+	var before: Dictionary = _state.awards_nights.duplicate(true)
+	_drop()
+	_host = Control.new()
+	_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(_host)
+	var c: Control = sheet.open(_host, "club", true)
+	await _settle()
+	_check(c != null and _find(c, "AwardsCount") != null, "A replay opens your club's count from its first game")
+	await _tap(_find(c, "CountSkipAll"))
+	await _tap(_find(c, "AwardsNext"))
+	await _tap(_find(c, "BeatContinue"))
+	await _tap(_find(c, "AwardsNext"))
+	_check(not is_instance_valid(c) or c.is_queued_for_deletion(), "...plays through to Done")
+	_check(_state.awards_nights == before, "...and writes nothing (%s)" % str(_state.awards_nights))
+	_drop()

@@ -400,9 +400,17 @@ func _test_finals_week_by_week() -> void:
 		weeks += 1
 		one_at_a_time = one_at_a_time and (_state.season.is_season_over()
 				or int(_state.season.finals.get("week", 0)) == before + 1)
-		# Grand Final week: the premiers' flag ceremony comes first, then the
-		# week's results (director, 2026-11-25: another club's flag gets the full
-		# ceremony, skippable). A real tap on its Continue.
+		# Grand Final week: the Norm Smith Medal first (awards season spec 4.6),
+		# then the premiers' flag ceremony, then the week's results (director,
+		# 2026-11-25: another club's flag gets the full ceremony, skippable).
+		# A real tap on each Continue.
+		var norm: Variant = hub.get("_norm")
+		if norm != null and is_instance_valid(norm):
+			one_at_a_time = one_at_a_time and _state.season.is_season_over()
+			var ncont: Control = (norm as Node).find_child("BeatContinue", true, false)
+			var nwhy: String = await Tap.tap(ncont) if ncont != null else "no Continue"
+			await _settle()
+			one_at_a_time = one_at_a_time and nwhy == ""
 		var cer: Variant = hub.get("_ceremony")
 		if cer != null and is_instance_valid(cer):
 			one_at_a_time = one_at_a_time and _state.season.is_season_over()
