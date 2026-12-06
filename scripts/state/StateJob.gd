@@ -95,6 +95,17 @@ static func ranks(gs, id: String) -> Dictionary:
 	return out
 
 
+## The goal the board of `code` sets a coach who takes it now (`rank`: its
+## list's place on paper, ranks): what open_board sets in his first year,
+## with no finish of his on record. The club picker shows it before he signs.
+static func first_goal(gs, code: String, rank: int) -> Dictionary:
+	var id := str(GameDB.state_clubs.get(code, {}).get("league", ""))
+	var s: StateSeason = (gs.state_seasons as Dictionary).get(id, null)
+	if s == null:
+		return {}
+	return ClubLife.board_goal(rank, 0, (s.clubs as Array).size(), s.finalists())
+
+
 ## His board for this season, opened once a year with his league's season
 ## (StateLeagues.start; StateJob.begin): the goal from where his list ranks
 ## on paper and last year's finish, by the AFL board's rule

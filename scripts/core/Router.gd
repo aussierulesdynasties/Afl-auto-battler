@@ -26,6 +26,8 @@ const SCENES := {
 	"merger_cut": "res://scenes/MergerCutScene.tscn",
 	"awards_night": "res://scenes/AwardsNightScene.tscn",
 	"brownlow_night": "res://scenes/BrownlowNightScene.tscn",
+	"state_pick": "res://scenes/StatePickScene.tscn",
+	"state_hub": "res://scenes/StateHubScene.tscn",
 }
 
 ## Screens whose opening takes a while on a phone (their _ready builds a lot):
@@ -309,7 +311,7 @@ func handle_back(from_os := false) -> void:
 		"main", "":
 			if from_os:
 				quit_game()
-		"hub", "preseason":
+		"hub", "preseason", "state_hub":
 			to_main_menu(false)
 		"draft":
 			# The draft knows whether it is on Choose your club (one step back is
