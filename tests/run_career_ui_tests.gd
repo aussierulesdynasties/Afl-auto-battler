@@ -5888,6 +5888,16 @@ func _skip_start_finals(seed: int) -> void:
 	_state._settle_week_event()
 	_state.week_events = []
 	_state.media_conference = {}
+	_night_seen()
+
+
+## AFL Awards night (row 229) opens over the hub the week the home-and-away
+## season ends (proved in tests/run_awards_night_tests.gd). These tests are
+## about that week's own buttons, so the coach has seen it already.
+func _night_seen() -> void:
+	_check(str(_state.awards_nights.get("afl", "")) in ["due", "opened"],
+			"The last home-and-away round played leaves AFL Awards night waiting (%s)" % str(_state.awards_nights))
+	_state.awards_nights["afl"] = "done"
 
 
 ## The finals' first training report opens over the hub: closed, as a coach would.
@@ -6337,6 +6347,7 @@ func _test_skip_home_away() -> void:
 	# The last round's press conference comes first, as after Sim the week; then the hub.
 	_state.media_conference = {}
 	_state.week_events = []
+	_night_seen()
 	_router.stack = ["main"]
 	_router.go("hub")
 	await _settle()

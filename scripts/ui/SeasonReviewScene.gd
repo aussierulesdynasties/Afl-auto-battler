@@ -53,6 +53,15 @@ func _ready() -> void:
 		FirstVisitIntro.show_if_due.call_deferred(self, "season_review")
 
 
+## AFL Awards night again over the review, from its first beat; it writes
+## nothing. Back or Done closes it.
+func _replay_awards_night(year: int) -> void:
+	var night := AwardsNight.open(self, true, year)
+	night.set_meta("keeps_place", true)
+	night.closed.connect(night.queue_free)
+	_awards_overlay = night
+
+
 ## When awards night closes: the review arrives now, in place, and the first-visit intro follows.
 func _after_awards() -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
@@ -526,6 +535,16 @@ func _awards_panel() -> Control:
 	replay.name = "ReplayAwards"
 	replay.custom_minimum_size.y = 44
 	replay.pressed.connect(func(): _awards_overlay = SeasonAwards.open(self))
+	# A season with AFL Awards night replays both nights, each from its start
+	# (awards season spec 4.1).
+	var year := int(aw.get("year", GameState.season_year))
+	if AwardsNight.held(year):
+		replay.text = "Replay Brownlow night"
+		var night := UiKit.btn("Replay AFL Awards night", UiKit.BODY)
+		night.name = "ReplayAwardsNight"
+		night.custom_minimum_size.y = 44
+		night.pressed.connect(_replay_awards_night.bind(year))
+		v.add_child(night)
 	v.add_child(replay)
 	var intro := UiKit.lbl("Awards night", UiKit.SECONDARY, UiKit.MUTED)
 	v.add_child(intro)

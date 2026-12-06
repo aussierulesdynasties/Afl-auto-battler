@@ -16,7 +16,7 @@
 # Pull-request suite seconds per shard: 829 828 827 829 829 828 827 828 827 828 828 827
 1: matchup intake_ui_2 ambitions plan_know legacy_start_2020 legacy_players awards roles league_stories full_route year_events state_leagues_gamedb council set_shots
 2: crowd nav_economy pressure load_flair league legacy_2020_long story_culture plays_like match_flow midseason_draft opinion potential bonds player_looks
-3: match_story club_3 expansion_2 expansion_package_3 rookie_list career list_turnover intake_3 predraft_card awards_count back_carries premiership mid_intercepts attributes league_balance
+3: match_story club_3 expansion_2 expansion_package_3 rookie_list career list_turnover intake_3 predraft_card awards_count awards_night back_carries premiership mid_intercepts attributes league_balance
 4: training medical_panel expansion_package_2 scroll finals recruit_undo_2 match_game premade_history international assets career_tale gather_round kick_range remembered
 5: decision_scenes coach_of_year draft_ui career_ui_7 intake legacy_2010_long story ui_motion legacy_2000 big_call team_familiarity family traitlink temperament
 6: club_decks factions career_ui_6 dataset injuries coach_arcs match_motion draft league_news promises namelink newsfront era_football international_tap
