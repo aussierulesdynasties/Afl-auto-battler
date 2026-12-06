@@ -102,7 +102,8 @@ const ODDS_MIN := 5
 const ODDS_MAX := 95
 ## Each club's own deck (TODO row 157), one file per deck: every card names its
 ## deck in `club` and comes up only for that club, in any era. A card marked
-## `controversy` waits behind the Controversies switch.
+## `controversy` waits behind the Controversies switch: a club's own, or a shared
+## one merged from club cards (the nights out, row 214).
 const CLUBS_DIR := "res://data/stories/clubs/"
 ## The decks: every club's code, with the Brisbane Bears apart from the Lions
 ## (ClubStories.deck_code).
@@ -371,8 +372,6 @@ static func _check_card(t: Dictionary) -> Array:
 	var deck := str(t.get("club", ""))
 	if t.has("club") and not CLUB_DECKS.has(deck):
 		errs.append("%s: unknown club deck '%s'" % [id, deck])
-	if bool(t.get("controversy", false)) and deck == "":
-		errs.append("%s: only a club deck's card sits behind the Controversies switch" % id)
 	if bool(t.get("private", false)) and not player:
 		errs.append("%s: a private card must be about a player" % id)
 	for ph in t.get("phase", []):

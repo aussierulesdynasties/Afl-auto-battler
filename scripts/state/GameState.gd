@@ -2109,6 +2109,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	# (a second career in one process played its off-season differently).
 	market_stats = {}
 	_targets_signed = {}
+	_autopilot = false
 	fa_lost = []
 	recruit_undo = []
 	dead_cap = {}
@@ -3593,6 +3594,8 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	season_year = next_year
 	# The clubs as they were this year (the Bears until 1997); today's years change nothing.
 	GameDB.apply_era(season_year)
+	# The state leagues start their new seasons with the AFL's (TODO row 128).
+	StateLeagues.start(self)
 	_flag_list_cut()
 	if my_first_season == 0 and my_club != "" and not sim_ahead:
 		my_first_season = season_year
@@ -9633,65 +9636,7 @@ func open_offseason(keep_staff := false) -> void:
 		Season.beat()
 		if code == my_club:
 			continue
-		var list: Array = season.lists[code]
-		# Its best players first, as a real club settles them: room spent on a
-		# role player re-signed first must not cost it a star (bug bash
-		# 2026-11-23).
-		var due := Contracts.expiring(list).duplicate()
-		due.sort_custom(func(a, b):
-			if Contracts.worth(a) != Contracts.worth(b):
-				return Contracts.worth(a) > Contracts.worth(b)
-			return str(a["id"]) < str(b["id"]))
-		for p in due:
-			if retiring_now(p):
-				continue  # he retires at the rollover: no contract, no free agency
-			if not list.has(p):
-				continue   # already delisted to make cap room for a better player
-			var why := ai_release_reason(code, p)
-			# His real club delisted him now (_real_delistings): so does this one,
-			# even from a short list (the draft fills it).
-			var real_gone := int(p.get("real_end", 0)) == season_year + 1
-			if real_gone:
-				why = "delist"
-			# Talked round this off-season, he cannot be delisted by choice
-			# until the next one: the club keeps him, as yours must.
-			if why == "delist" and ListStings.release_held(p, season_year + 1):
-				why = Contracts.ai_release_reason(p, list, _keep_cap(code, list))
-			if why == "cap" and list.size() > Contracts.min_list():
-				# Before a wanted player walks for want of cap room, the club
-				# delists its least valuable expiring players it does not pick
-				# (ones it could replace or not) - but only when that frees
-				# enough room to keep him. Otherwise it keeps them all.
-				var spares := _cap_spares(code, p)
-				for spare in spares:
-					_release(code, spare, false)
-				if not spares.is_empty():
-					why = ai_release_reason(code, p)
-			# He told the club he plays on next season: it keeps him at his
-			# least rather than delist him the same off-season (bug bash 4,
-			# L4). At the list minimum it keeps one it would delist. Either
-			# way only if he fits: a player who doesn't fit leaves, even at
-			# the minimum, and the draft fills his spot (director,
-			# 2026-11-25, "Hold room").
-			var held := ListStings.release_held(p, season_year + 1)
-			if why == "delist" and (held or (list.size() <= Contracts.min_list() and not real_gone)):
-				why = Contracts.ai_release_reason(p, list, _keep_cap(code, list))
-			if why == "":
-				# Rivals bargain by the same rules: the least he takes for that term
-				# (a club pushing to win now keeps him a little cheaper, as yours does).
-				# Testers leave together later, so count them: the club must still
-				# have a full list for the trade period while they listen.
-				if why == "" and not held and list.size() - int(testers.get(code, 0)) > Contracts.AI_FILL and tests_market(p, list):
-					testing.append(p)
-					testers[code] = int(testers.get(code, 0)) + 1
-					continue
-				var years := Contracts.ai_term(p, list)
-				var least := Contracts.lowest(p, years) - culture_resign_discount(code, p, years)
-				_resign(p, years, least, least)
-			else:
-				# A player they wanted but could not fit can earn them a pick;
-				# one they delisted cannot.
-				_release(code, p, why == "cap")
+		_settle_expiring(code, testing, testers)
 	TradeValue.remember_bars(false)
 	_era_trim_rivals()
 	# Released together, after every club has settled, so one club's tested
@@ -9722,6 +9667,85 @@ func open_offseason(keep_staff := false) -> void:
 	_open_market(free_agents)
 	Season.beat()
 	mark_dirty()
+
+
+## A rival settles its out-of-contract players, best first: re-signs the
+## ones it wants and can fit, sends the ones over TEST_MARKET_AGE it wants
+## to the market (into `testing`, counted per club in `testers`), and
+## delists the rest. Your club settles by the same rule when you leave its
+## list alone all off-season (coach_left_list_alone, row 163).
+func _settle_expiring(code: String, testing: Array, testers: Dictionary) -> void:
+	var list: Array = season.lists[code]
+	# Its best players first, as a real club settles them: room spent on a
+	# role player re-signed first must not cost it a star (bug bash
+	# 2026-11-23).
+	var due := Contracts.expiring(list).duplicate()
+	due.sort_custom(func(a, b):
+		if Contracts.worth(a) != Contracts.worth(b):
+			return Contracts.worth(a) > Contracts.worth(b)
+		return str(a["id"]) < str(b["id"]))
+	for p in due:
+		if retiring_now(p):
+			continue  # he retires at the rollover: no contract, no free agency
+		if not list.has(p):
+			continue   # already delisted to make cap room for a better player
+		var why := ai_release_reason(code, p)
+		# His real club delisted him now (_real_delistings): so does this one,
+		# even from a short list (the draft fills it).
+		var real_gone := int(p.get("real_end", 0)) == season_year + 1
+		if real_gone:
+			why = "delist"
+		# Talked round this off-season, he cannot be delisted by choice
+		# until the next one: the club keeps him, as yours must.
+		if why == "delist" and ListStings.release_held(p, season_year + 1):
+			why = Contracts.ai_release_reason(p, list, _keep_cap(code, list))
+		if why == "cap" and list.size() > Contracts.min_list():
+			# Before a wanted player walks for want of cap room, the club
+			# delists its least valuable expiring players it does not pick
+			# (ones it could replace or not) - but only when that frees
+			# enough room to keep him. Otherwise it keeps them all.
+			var spares := _cap_spares(code, p)
+			for spare in spares:
+				_release(code, spare, false)
+				if code == my_club:
+					HonourBoard.leave(self, spare, "free_agent")
+			if not spares.is_empty():
+				why = ai_release_reason(code, p)
+		# He told the club he plays on next season: it keeps him at his
+		# least rather than delist him the same off-season (bug bash 4,
+		# L4). At the list minimum it keeps one it would delist. Either
+		# way only if he fits: a player who doesn't fit leaves, even at
+		# the minimum, and the draft fills his spot (director,
+		# 2026-11-25, "Hold room").
+		var held := ListStings.release_held(p, season_year + 1)
+		if why == "delist" and (held or (list.size() <= Contracts.min_list() and not real_gone)):
+			why = Contracts.ai_release_reason(p, list, _keep_cap(code, list))
+		if why == "":
+			# One who refuses to re-sign with you (resign_refused) leaves, as
+			# he would have had you asked him: he does not hear the market
+			# with your offer on the table.
+			if code == my_club and resign_refused(p):
+				refuse_resign(p, Contracts.refused_goes())
+				_release(code, p, true, false)
+				HonourBoard.leave(self, p, "free_agent")
+				continue
+			# Rivals bargain by the same rules: the least he takes for that term
+			# (a club pushing to win now keeps him a little cheaper, as yours does).
+			# Testers leave together later, so count them: the club must still
+			# have a full list for the trade period while they listen.
+			if why == "" and not held and list.size() - int(testers.get(code, 0)) > Contracts.AI_FILL and tests_market(p, list):
+				testing.append(p)
+				testers[code] = int(testers.get(code, 0)) + 1
+				continue
+			var years := Contracts.ai_term(p, list)
+			var least := Contracts.lowest(p, years) - culture_resign_discount(code, p, years)
+			_resign(p, years, least, least)
+		else:
+			# A player they wanted but could not fit can earn them a pick;
+			# one they delisted cannot.
+			_release(code, p, why == "cap")
+			if code == my_club:
+				HonourBoard.leave(self, p, "free_agent")
 
 
 ## Out of contract at a rival, in its best 22 and with the service for free
@@ -10573,7 +10597,7 @@ func _open_market(players: Array) -> void:
 		return str(a["id"]) < str(b["id"]))
 	var clubs := []
 	for code in GameDB.active_clubs(season_year):
-		if code != my_club and season.lists.has(code) and RookieList.senior_spot_free(season.lists[code]):
+		if (code != my_club or _autopilot) and season.lists.has(code) and RookieList.senior_spot_free(season.lists[code]):
 			clubs.append(code)
 	# A rival's own out-of-contract player keeps its offer while he listens -
 	# unless the club has since traded for better men and he would no longer get
@@ -10613,7 +10637,8 @@ func _open_market(players: Array) -> void:
 		var ft: float = finish[code]
 		var wanted := []
 		for p in ranked:
-			if str(p.get("released_by", "")) != code and _offer_of(p, code).is_empty() and fa_role(p, code) != "depth":
+			if str(p.get("released_by", "")) != code and _offer_of(p, code).is_empty() and fa_role(p, code) != "depth" \
+					and not _barred_for(code, p):
 				wanted.append(p)
 		wanted.sort_custom(func(a, b):
 			var ga := _gain(a, code)
@@ -10735,7 +10760,8 @@ func _filler_choice(code: String, ranked: Array, targeted: Dictionary, counts: D
 	for any in [false, true]:
 		for p in ranked:
 			var id := str(p["id"])
-			if targeted.has(id) or closed.has(id) or str(p.get("released_by", "")) == code or not _offer_of(p, code).is_empty():
+			if targeted.has(id) or closed.has(id) or str(p.get("released_by", "")) == code or not _offer_of(p, code).is_empty() \
+					or _barred_for(code, p):
 				continue
 			if not any and str(p.get("role", "")) != need and str(p.get("role2", "")) != need:
 				continue
@@ -10787,7 +10813,7 @@ var _fa_phase := {}
 
 ## A rival club's phase for this market, worked out once; "" for your club or a club not in the season.
 func _fa_phase_of(code: String) -> String:
-	if code == my_club or not season.lists.has(code):
+	if (code == my_club and not _autopilot) or not season.lists.has(code):
 		return ""   # your offers are yours to make
 	if not _fa_phase.has(code):
 		_fa_phase[code] = _club_phase(code)
@@ -10801,7 +10827,7 @@ func _rival_round(p: Dictionary, leader: Dictionary) -> Array:
 	var lines := []
 	var moves := []
 	for o in p.get("offers", []):
-		if o == leader or str(o["club"]) == my_club or bool(o.get("withdrawn", false)):
+		if o == leader or (str(o["club"]) == my_club and not _autopilot) or bool(o.get("withdrawn", false)):
 			continue
 		var most := offer_max(p, o)
 		moves.append([o, Contracts.rival_response(p, o, leader, most)])
@@ -10954,10 +10980,13 @@ func offer_free_agent(player_id: String, salary: int, years: int) -> Dictionary:
 			talks["walked"] = true
 			p["talks"] = talks
 			out["reason"] = "Talks have broken down: %s will look elsewhere." % name
+		note_coach_move("fa_bid", str(p["id"]))
 		mark_dirty()
 		return out
-	# A real offer: on the table, beside any rival's.
+	# A real offer: on the table, beside any rival's. Noted after the
+	# snapshot, so undoing it leaves the list untouched again.
 	var snap := RecruitUndo.snapshot(self, player_id)
+	note_coach_move("fa_bid", str(p["id"]))
 	_bars = {}
 	_fa_phase = {}
 	var mine := _offer_of(p, my_club)
@@ -11061,19 +11090,22 @@ func _decide_fa(p: Dictionary) -> String:
 			list = list + (draft.club_lists.get(code, []) as Array)
 		var why_not := RookieList.add_block(list, "senior")
 		var no_spot := why_not != ""
+		# A club left alone bids as a rival (_autopilot): no "why he chose
+		# them over you" for offers you never made.
+		var yours := code == my_club and not _autopilot
 		if no_spot or int(o["salary"]) > _cap_room_of(code):
-			if code == my_club:
+			if yours:
 				mine_out = ("fa_your_44" if why_not == "list" else "fa_your_list") if no_spot else "fa_your_cap"
 			continue
-		if code == my_club:
+		if yours:
 			mine = o
-		if code != my_club and bool(o.get("filler", false)) and list.size() >= Contracts.AI_FILL:
+		if not yours and bool(o.get("filler", false)) and list.size() >= Contracts.AI_FILL:
 			continue
 		valid.append(o)
 	var best := Contracts.best_offer(p, valid)
 	if best.is_empty():
 		return ""
-	if AiReasons.enabled and str(best["club"]) != my_club:
+	if AiReasons.enabled and str(best["club"]) != my_club and not _autopilot:
 		if mine_out != "":
 			fa_last_why = mine_out
 		elif not mine.is_empty():
@@ -11081,7 +11113,7 @@ func _decide_fa(p: Dictionary) -> String:
 		if fa_last_why != "":
 			fa_lost.append({"id": str(p["id"]), "name": GameDB.player_display_name(p),
 					"club": str(best["club"]), "code": fa_last_why})
-	if not bool(best.get("filler", false)) and str(best["club"]) != my_club:
+	if not bool(best.get("filler", false)) and (str(best["club"]) != my_club or _autopilot):
 		_targets_signed[str(best["club"])] = int(_targets_signed.get(str(best["club"]), 0)) + 1
 	_sign_fa(p, str(best["club"]), int(best["salary"]), int(best["years"]))
 	return str(best["club"])
@@ -12665,6 +12697,8 @@ func _story_offers(ids: Array, prospects: Dictionary) -> Dictionary:
 			continue
 		if bool(ask.get("insist", false)):
 			var r := make_trade(str(bids[0][0]), [str(id)], (bids[0][1] as Array).map(func(a): return str(a["id"])))
+			if bool(r["ok"]) and not offseason_log.is_empty():
+				(offseason_log[-1] as Dictionary)["story"] = true
 			if not bool(r["ok"]):
 				trade_requests.erase(str(id))
 				add_news("trade", LegacyRollover.story_stays_line(p, my_club))
@@ -13040,7 +13074,13 @@ func draft_list_spots() -> Dictionary:
 	var resign := 0
 	var maybe := 0
 	if fa_closed_year != season_year:
-		for step in _fa_close_plan():
+		var steps := _fa_close_plan()
+		# Left alone, your club settles them as a rival does when free agency
+		# closes (coach_left_list_alone): each is counted as the rivals' rule
+		# would settle him, kept or let go (ai_release_reason).
+		if coach_left_list_alone():
+			steps = steps.map(func(st): return [st[0], "resign" if ai_release_reason(my_club, st[0]) == "" else "release"])
+		for step in steps:
 			var p: Dictionary = step[0]
 			match str(step[1]):
 				"test":
@@ -13440,32 +13480,13 @@ func _close_free_agency() -> void:
 	if season == null or fa_closed_year == season_year:
 		return
 	open_offseason()
+	var alone := coach_left_list_alone()
 	fa_closed_year = season_year
 	_story_close()
-	var testing := []
-	for step in _fa_close_plan():
-		var p: Dictionary = step[0]
-		var talks: Dictionary = p.get("talks", {})
-		var told := talks.has("refused")
-		if str(step[1]) == "release" and not bool(talks.get("walked", false)) and resign_refused(p):
-			refuse_resign(p, Contracts.refused_goes())
-			told = true
-		match str(step[1]):
-			"resign1":
-				_resign(p, 1)
-			"resign2":
-				_resign(p, 2)
-			"test":
-				_release(my_club, p, true, false)
-				testing.append(p)
-			_:
-				# He walked or refused you, or you could not fit him: you wanted
-				# him, as a rival that runs out of room does. A refusal already
-				# said so in the news.
-				_release(my_club, p, true, not told)
-				HonourBoard.leave(self, p, "free_agent")
-	_market_test(testing)
-	_resolve_market()
+	if alone:
+		_close_like_a_rival()
+	else:
+		_close_your_list()
 	# Nobody signed them: their AFL careers end here, except the best of the
 	# young ones (_fa_staying), who stay in the pool for the Rookie Draft and
 	# the mid-season draft. One of yours who went out of contract left as a
@@ -13490,6 +13511,103 @@ func _close_free_agency() -> void:
 			_career_over(p, "delisted")
 	free_agents = staying
 	mark_dirty()
+
+
+## Did you leave your list alone all off-season? No re-signing, contract
+## talks, delisting, trade or free-agent offer of yours. Then free agency's
+## close settles your club as it settles a rival (row 163, director
+## 2026-12-06, "Run it like a rival"): the same rule keeps or lets go its
+## out-of-contract players, and it bids for free agents as rivals do.
+func coach_left_list_alone() -> bool:
+	if season == null or my_club == "" or not season.lists.has(my_club):
+		return false
+	for p in my_list:
+		if bool(p.get("resigned", false)) or not (p.get("talks", {}) as Dictionary).is_empty():
+			return false
+		# Asked a retiring man to go around again (talk_round), or asked him to
+		# go (CareerEnd). A legacy story's retirement is not yours.
+		var rt: Dictionary = p.get("retire_talk", {})
+		if int(rt.get("year", 0)) == season_year + 1 and not bool(rt.get("story", false)):
+			return false
+	for row in offseason_log:
+		# A story's move (a legacy man leaving, a trade he insisted on) is not yours.
+		if bool(row.get("story", false)):
+			continue
+		var kind := str(row.get("kind", ""))
+		if kind == "trade" or (str(row.get("club", "")) == my_club and kind in ["released", "signed", "fa_bid", "upgraded"]):
+			return false
+	for q in free_agents:
+		if not _offer_of(q, my_club).is_empty() or not (q.get("talks", {}) as Dictionary).is_empty():
+			return false
+	return fa_lost.is_empty()
+
+
+## True only while free agency closes on a club left alone: your club then
+## bids in the market by the rivals' rules (_open_market, _decide_fa).
+var _autopilot := false
+
+
+## Remembers in the off-season's log (saved) a list move of yours that leaves
+## no other mark once it is over: a free-agent offer (he may sign elsewhere)
+## or a rookie upgrade. coach_left_list_alone reads it.
+func note_coach_move(kind: String, player_id: String) -> void:
+	for row in offseason_log:
+		if str(row.get("kind", "")) == kind and str(row.get("id", "")) == player_id:
+			return
+	offseason_log.append({"kind": kind, "club": my_club, "id": player_id})
+
+
+## Your challenge (Youth only, Rebuild) binds what your club signs, on
+## autopilot too; a rival has none.
+func _barred_for(code: String, p: Dictionary) -> bool:
+	return code == my_club and Challenge.block_reason(self, p) != ""
+
+
+## Free agency closes on a club you left alone: its out-of-contract players
+## are settled by the rivals' rule (_settle_expiring), those it sends to the
+## market hear its re-signing offer there, as a rival's do, and the club bids
+## for free agents with its room as every rival does.
+func _close_like_a_rival() -> void:
+	var testing := []
+	TradeValue.remember_bars(true)
+	_settle_expiring(my_club, testing, {})
+	TradeValue.remember_bars(false)
+	for p in testing:
+		_release(my_club, p, true, false)
+		p["home_offer"] = my_club
+		p["home_offer_year"] = season_year
+	_autopilot = true
+	_resolve_market()
+	_autopilot = false
+
+
+## Free agency closes on a list you worked: your undecided players are
+## settled by _fa_close_plan, then the market resolves.
+func _close_your_list() -> void:
+	var testing := []
+	for step in _fa_close_plan():
+		var p: Dictionary = step[0]
+		var talks: Dictionary = p.get("talks", {})
+		var told := talks.has("refused")
+		if str(step[1]) == "release" and not bool(talks.get("walked", false)) and resign_refused(p):
+			refuse_resign(p, Contracts.refused_goes())
+			told = true
+		match str(step[1]):
+			"resign1":
+				_resign(p, 1)
+			"resign2":
+				_resign(p, 2)
+			"test":
+				_release(my_club, p, true, false)
+				testing.append(p)
+			_:
+				# He walked or refused you, or you could not fit him: you wanted
+				# him, as a rival that runs out of room does. A refusal already
+				# said so in the news.
+				_release(my_club, p, true, not told)
+				HonourBoard.leave(self, p, "free_agent")
+	_market_test(testing)
+	_resolve_market()
 
 
 ## An unsigned free agent with a real career ahead joins this off-season's
@@ -13623,7 +13741,7 @@ func _resolve_market() -> void:
 	_targets_signed = {}
 	_open_market(free_agents)
 	for p in free_agents:
-		if int(p.get("market_round", 0)) == 0 and _offer_of(p, my_club).is_empty():
+		if int(p.get("market_round", 0)) == 0 and (_autopilot or _offer_of(p, my_club).is_empty()):
 			var leader := Contracts.best_offer(p, p.get("offers", []))
 			if not leader.is_empty():
 				_rival_round(p, leader)

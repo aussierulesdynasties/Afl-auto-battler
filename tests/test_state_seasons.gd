@@ -28,6 +28,7 @@ func run() -> void:
 	_t("_test_reserves_pool")
 	_t("_test_career_weeks")
 	_t("_test_save_and_old_save")
+	_t("_test_new_year")
 	print(Ran.line("State seasons", self))
 
 
@@ -273,6 +274,28 @@ func _test_save_and_old_save() -> void:
 		var s: StateSeason = GameState.state_seasons.get(id)
 		caught = caught and s != null and s.round_index == int(before[id][0])
 	_check(caught, "An older save starts the state seasons and plays them up to its week")
+
+
+## The rollover starts new state seasons for the new AFL year, and a save still
+## holding an earlier year's starts this year's when it loads.
+func _test_new_year() -> void:
+	_new_career("SYD", 2027)
+	var y := int(GameState.season_year)
+	GameState.season.round_index = GameState.season.fixture.size()
+	_check(GameState.start_next_season(), "The season rolls over")
+	var fresh := GameState.state_seasons.size() == 3
+	for id in GameState.state_seasons:
+		var s: StateSeason = GameState.state_seasons[id]
+		fresh = fresh and s.year == y + 1 and s.round_index == 0 and s.results.is_empty()
+	_check(int(GameState.season_year) == y + 1 and fresh, "Each state league starts the next year's season at Round 1")
+	var state: Dictionary = GameState._save_state()
+	for id in state["state_leagues"]["seasons"]:
+		state["state_leagues"]["seasons"][id]["year"] = y
+	GameState._restore_career(state)
+	var now := GameState.state_seasons.size() == 3
+	for id in GameState.state_seasons:
+		now = now and (GameState.state_seasons[id] as StateSeason).year == y + 1
+	_check(now, "A save holding last year's state seasons starts this year's")
 
 
 func _new_career(club: String, seed: int) -> void:

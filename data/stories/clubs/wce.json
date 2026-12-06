@@ -273,28 +273,11 @@
 		"text": ["Security staff have heard the club's name mentioned around a nightclub crowd with a drug problem. Nothing is proven, and the leaders say the group is fine."],
 		"choices": [
 			{"key": "crack", "label": "Crack down now",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club acted before anything was proven"}, {"op": "board", "d": 1}, {"op": "morale", "d": -3, "who": "all"}],
+			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club acted before anything was proven"}, {"op": "board", "d": 1}, {"op": "morale", "d": -3, "who": "all"}, {"op": "standing", "a": 1, "why": "You cracked down on the nightclub talk"}],
 			 "result": "Testing, curfews and hard talks. The leaders feel mistrusted."},
 			{"key": "trust", "label": "Trust the leaders",
-			 "effects": [{"op": "morale", "d": 1, "who": "all"}, {"op": "culture", "strand": "together", "d": 1, "why": "The leaders were trusted to look after the group"}, {"op": "odds", "chance": 20, "hit": [{"op": "board", "d": -4}, {"op": "culture", "strand": "standards", "d": -2, "why": "It became a scandal the club had been warned about"}], "miss": [], "hit_result": "Later in the season it became a scandal."}],
+			 "effects": [{"op": "morale", "d": 1, "who": "all"}, {"op": "culture", "strand": "together", "d": 1, "why": "The leaders were trusted to look after the group"}, {"op": "odds", "chance": 20, "hit": [{"op": "board", "d": -4}, {"op": "culture", "strand": "standards", "d": -2, "why": "It became a scandal the club had been warned about"}], "miss": [], "hit_result": "Later in the season it became a scandal."}, {"op": "standing", "r": 1, "why": "You trusted the leaders over the nightclub talk"}],
 			 "result": "The leaders own it. The club waits and hopes."}
-		]
-	},
-	{
-		"id": "wce_night_out",
-		"club": "WCE",
-		"controversy": true,
-		"category": "leadership",
-		"subject": {"kind": "club"},
-		"title": ["Trouble on a night out"],
-		"text": ["One of the players was in a scuffle outside a Northbridge venue after the weekend's game. Police took no action, but the footage is all over social media."],
-		"choices": [
-			{"key": "suspend", "label": "Suspend him for a week",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club stood a player down over his conduct"}, {"op": "board", "d": 1}, {"op": "morale", "d": -2, "who": "side"}],
-			 "result": "He sits out a game. The side is a man short of its best."},
-			{"key": "internal", "label": "Deal with it internally",
-			 "effects": [{"op": "morale", "d": 1, "who": "side"}, {"op": "board", "d": -2}, {"op": "odds", "chance": 15, "hit": [{"op": "board", "d": -3}], "miss": [], "hit_result": "More footage surfaced."}],
-			 "result": "He plays. The press says the club hasn't learnt."}
 		]
 	},
 	{
