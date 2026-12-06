@@ -528,8 +528,12 @@ func _test_bid_sheet_by_taps(do_match: bool) -> void:
 	await _settle()
 	_check(not draft.bid_waiting() and draft.drafted_by(id) == (me if do_match else bidder),
 			"A tap on %s: he goes to %s (%s)" % [tag, me if do_match else bidder, draft.drafted_by(id)])
-	_check(not draft.bids.is_empty() and str(draft.bids[-1]["why"]) == ("matched" if do_match else "passed"),
-			"The bid is recorded as %s (%s)" % ["matched" if do_match else "let go", str(draft.bids[-1].get("why", "-")) if not draft.bids.is_empty() else "-"])
+	var his := "-"   # the bid on this son (a later bid on another may follow it)
+	for b in draft.bids:
+		if str(b.get("id", "")) == id:
+			his = str(b.get("why", "-"))
+	_check(his == ("matched" if do_match else "passed"),
+			"The bid is recorded as %s (%s)" % ["matched" if do_match else "let go", his])
 	_check(int(draft.pick_details(id).get("pick", 0)) == k, "He went at the bid's pick, %d (%s)" % [k, tag])
 	ui.queue_free()
 	await _settle()
