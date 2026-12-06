@@ -364,3 +364,11 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 214: Merged #2562: Row 214: the club decks on the new systems.
 - 163: Merged #2564: Autopilot runs like a rival: a list left alone is settled by the rivals' rule (row 163).
 - 128: Merged #2565: State leagues: start new state seasons at each AFL rollover (row 128).
+- 229: Merged #2561: Awards season phase 2: AFL Awards night, the Rising Star's own beat (rows 223, 229).
+- 128: Merged #2566: State career at a standalone state club; the league he coaches develops weekly (row 128 part two).
+- 214: Merged #2568: Club decks: tanking, finals promises, captaincy and contract cards on the new systems (row 214, part B).
+- 163: Merged #2569: Autopilot audit: count where each off-season's arrivals came from and leavers went (row 163).
+- 229: Merged #2570: Brownlow night: the count read round by round in Grand Final week, the medallist's walk-on with sparkles (row 229 phase 3, row V3).
+- 214: Merged #2571: Row 214: your real staff named on 37 club cards.
+- 163: Merged #2572: Autopilot audit: count a rival's season-end departures; record why an untouched club lags (row 163).
+- 163: Merged #2575: Autopilot answers trade offers like a rival (row 163).
