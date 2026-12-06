@@ -23,6 +23,12 @@ extends RefCounted
 ##          (out-of-contract best-22 players at season start, where they are a season later)
 ##   CHURN  seed season club my: size in out in_ovr out_ovr | rivals mean: size in out | rivals pooled: in_ovr out_ovr
 ##   FA     seed season club signed released   (this off-season's free agents signed and players released by the club)
+##   WHY    seed season club | mine: in_trade in_rival in_fa in_new out_retired out_rival out_gone
+##          played_on retire_due upgraded size pay_pct | rivals mean: the same 12
+##          (one off-season, from the season's end to the next season's start: who came in by a
+##          trade, from a rival's list another way, from the free-agent pool, or new to the game
+##          (draft, rookie, top-up); who left by retiring, to a rival, or out of the game; how many
+##          due to retire played on; rookies moved to the senior list; list size; payroll % of cap)
 ##   MOVED  seed season old_club new_club   (sacked and hired: no PLAN/LOST/CHURN that off-season)
 ##   SUMMARY seed manage coach seasons_played mean_ladder mean_ladder_first_club seasons_first_club flags sacks seconds
 ## godot --headless --path . --script tools/audit/run_audit.gd -- autopilot_impl 301 2
@@ -88,6 +94,7 @@ func _career(seed: int, seasons: int, manage: String, coach: bool) -> void:
 		if sacked and not ClubMoves.take_first_offer(gs):
 			print("CAREER_OVER %d no job offered after season %d" % [seed, y + 1])
 			break
+		var pre := _pre_offseason(gs)
 		ClubMoves.settle_letter(gs)
 		if not gs.offseason_open():
 			gs.open_offseason()
@@ -106,6 +113,7 @@ func _career(seed: int, seasons: int, manage: String, coach: bool) -> void:
 		_fa_line(gs, seed, y + 1, club)
 		_lost_line(gs, seed, y + 1, club, due)
 		_churn_line(gs, seed, y + 1, club, before)
+		_why_line(gs, seed, y + 1, club, pre)
 	print("SUMMARY %d %s %d %d %.2f %.2f %d %d %d %d" % [seed, manage, 1 if coach else 0, played,
 			float(ladder_sum) / maxf(1.0, played), float(first_sum) / maxf(1.0, first_n), first_n,
 			flags, sacks, (Time.get_ticks_msec() - t0) / 1000])
@@ -249,3 +257,98 @@ func _rank22(gs) -> int:
 		score[c] = t
 	codes.sort_custom(func(a, b): return float(score[a]) > float(score[b]))
 	return codes.find(gs.my_club) + 1
+
+
+## Every list at the season's end, before the off-season opens: who is where,
+## who is in the free-agent pool, who is due to retire, who is a rookie.
+func _pre_offseason(gs) -> Dictionary:
+	var club_of := {}
+	var due := {}
+	var rookie := {}
+	var year: int = gs.season_year + 1
+	for code in gs.season.lists:
+		for p in gs.season.lists[code]:
+			var id := str(p["id"])
+			club_of[id] = str(code)
+			if Retirement.intends(p, year):
+				due[id] = true
+			if str(p.get("rookie_list", "")) != "":
+				rookie[id] = true
+	var pool := {}
+	for p in gs.free_agents:
+		pool[str(p["id"])] = true
+	return {"club_of": club_of, "due": due, "rookie": rookie, "pool": pool}
+
+
+## Where one off-season's arrivals came from and its departures went, for
+## your club and the mean rival (the WHY line in the header).
+func _why_line(gs, seed: int, season: int, club: String, pre: Dictionary) -> void:
+	var club_of: Dictionary = pre["club_of"]
+	var traded := {}
+	for row in gs.offseason_log:
+		if str(row.get("kind", "")) in ["ai_trade", "trade"]:
+			for id in row.get("in", []):
+				traded[str(id)] = true
+			for id in row.get("out", []):
+				traded[str(id)] = true
+	var now := {}
+	var senior := {}
+	for code in gs.season.lists:
+		for p in gs.season.lists[code]:
+			now[str(p["id"])] = str(code)
+			if str(p.get("rookie_list", "")) == "":
+				senior[str(p["id"])] = true
+	var mine := []
+	var riv := []
+	riv.resize(12)
+	riv.fill(0.0)
+	var n := 0
+	for code in gs.season.lists:
+		var c := str(code)
+		if not club_of.values().has(c):
+			continue   # a club new this season
+		var row := []
+		row.resize(12)
+		row.fill(0.0)
+		for p in gs.season.lists[code]:
+			var id := str(p["id"])
+			if str(club_of.get(id, "")) == c:
+				if pre["due"].has(id):
+					row[7] += 1
+				if pre["rookie"].has(id) and senior.has(id):
+					row[9] += 1
+				continue
+			if club_of.has(id):
+				row[0 if traded.has(id) else 1] += 1
+			elif pre["pool"].has(id):
+				row[2] += 1
+			else:
+				row[3] += 1
+		for id in club_of:
+			if str(club_of[id]) != c:
+				continue
+			if pre["due"].has(id):
+				row[8] += 1
+			if now.get(id, "") == c:
+				continue
+			if now.has(id):
+				row[5] += 1
+			elif pre["due"].has(id):
+				row[4] += 1
+			else:
+				row[6] += 1
+		row[10] = float(gs.season.lists[code].size())
+		row[11] = 100.0 * float(Contracts.payroll(gs.season.lists[code])) / maxf(1.0, float(gs.cap_for(c)))
+		if c == club:
+			mine = row
+		else:
+			n += 1
+			for i in 12:
+				riv[i] += row[i]
+	for i in 12:
+		riv[i] /= maxf(1.0, n)
+	if mine.is_empty():
+		return
+	var fmt := "%d %d %d %d %d %d %d %d %d %d %d %.0f" % mine
+	print("WHY %d %d %s | %s | %s" % [seed, season, club, fmt,
+			"%.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.1f %.0f" % riv])
