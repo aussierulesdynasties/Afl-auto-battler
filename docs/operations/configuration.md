@@ -80,7 +80,7 @@ There is one target, built several ways. Nothing in the repo names a dev, stagin
 
 | Setting | Controls | Value |
 |---|---|---|
-| `application/config/version` | The build number, read by `BuildInfo.label` and `PatchNotes`; the only copy (`tools/check_version.py`) | "0.1.38" |
+| `application/config/version` | The build number, read by `BuildInfo.label`; the only copy (`tools/check_version.py`) | "0.1.38" |
 | `application/run/main_scene` | First scene | `res://scenes/Main.tscn` |
 | `application/run/main_scene.perf_probe` | First scene when the `perf_probe` tag is set (OP-004 in [api-reference.md](../architecture/api-reference.md)) | `res://tools/perf/Oval3DPhone.tscn` |
 | `application/config/quit_on_go_back` | Android Back goes to `Router.handle_back` instead of quitting | false |
@@ -128,7 +128,6 @@ The player's choices, per device and outside any career. [data-model.md](../arch
 | `supplements` | the `controversies` value | `scripts/state/GameState.gd::new_career_supplements` |
 | `board_patience`, `rival_recruiting` | board: `DifficultyDials.default_key`; rivals: from the old `difficulty` key ("normal") | `scripts/state/GameState.gd::new_career_dial` |
 | `seen_<name>_intro` | false | `scripts/state/GameState.gd::intro_due`, `scripts/ui/HubScene.gd::_show_weekly_loop_intro` |
-| `patch_notes_seen` | "" | `scripts/ui/Main.gd` (`PatchNotes.SEEN_KEY`) |
 | `storage_asked`, `storage_notice_shown` | false | `scripts/ui/Main.gd` (`WebStorage.ASKED_KEY`, `SHOWN_KEY`) |
 | `forge_player`, `forge_club` | {} | `scripts/state/GameState.gd::forge_player`, `scripts/state/GameState.gd::forge_club` |
 

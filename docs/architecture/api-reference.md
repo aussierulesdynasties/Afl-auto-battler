@@ -131,7 +131,7 @@ EVENT: launch, main scene (`scripts/ui/Main.gd::_ready`)
 
 - **Triggers when:** `scenes/Main.tscn` opens at launch, or when `Router.go("main")` opens it.
 - **Request / event read:** `GameState.new_career_setup_requested`, the saved new-career choices, and the settings `WebStorage.ASKED_KEY`.
-- **Steps:** puts `"main"` at the bottom of `Router.stack` if the stack is empty, builds the menu, shows the patch notes once (`_patch_notes_once`), asks the browser to keep storage when `WebStorage.should_ask` says so (OP-010), and warms the hub (`Router.warm("hub")`).
+- **Steps:** puts `"main"` at the bottom of `Router.stack` if the stack is empty, builds the menu, asks the browser to keep storage when `WebStorage.should_ask` says so (OP-010), and warms the hub (`Router.warm("hub")`).
 - **Returns:** nothing.
 - **Side effects:** starts a background load of the hub scene (not on the Web; see `Router.load_on_main_thread`).
 - **Errors:** none.

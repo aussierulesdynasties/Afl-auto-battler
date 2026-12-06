@@ -127,11 +127,10 @@ func _part() -> int:
 
 
 ## The settings every journey starts from: no first-visit tips, no week's
-## cards, no patch notes, no vignettes, the preview before a match. Each has
+## cards, no vignettes, the preview before a match. Each has
 ## its own suite; here the route is what is tested.
 func _quiet_settings() -> void:
 	_state.event_sheets = false
-	_state.set_setting(load("res://scripts/core/PatchNotes.gd").SEEN_KEY, load("res://scripts/core/PatchNotes.gd").version())
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		_state.set_setting("seen_%s_intro" % key, true)
 	_state.set_setting("seen_weekly_loop_intro", true)

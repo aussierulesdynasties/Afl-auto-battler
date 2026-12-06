@@ -115,7 +115,7 @@ static func storage_notice(t: SceneTree, hidden := false) -> Control:
 	return S.find(t, "StorageNotice", null, hidden)
 
 
-## The build line (on a release, it opens What's new).
+## The quiet build line.
 static func build_label(t: SceneTree, hidden := false, under: Node = null) -> Control:
 	return S.find(t, "BuildLabel", under, hidden)
 
@@ -181,28 +181,6 @@ static func confirm_restore(t: SceneTree) -> String:
 
 static func cancel_restore(t: SceneTree) -> String:
 	return await S.tap(t, "CancelRestore")
-
-
-## What's new (the patch notes overlay).
-static func patch_notes(t: SceneTree, hidden := false, under: Node = null) -> Control:
-	return S.find(t, "PatchNotes", under, hidden)
-
-
-static func patch_notes_lines(t: SceneTree, hidden := false, under: Node = null) -> Control:
-	return S.find(t, "PatchNotesLines", under, hidden)
-
-
-static func patch_notes_close(t: SceneTree, hidden := false, under: Node = null) -> Control:
-	return S.find(t, "PatchNotesClose", under, hidden)
-
-
-## What's new, from the build line.
-static func open_patch_notes(t: SceneTree) -> String:
-	return await S.tap(t, "BuildLabel")
-
-
-static func close_patch_notes(t: SceneTree) -> String:
-	return await S.tap(t, "PatchNotesClose")
 
 
 ## Stat guide, on How to play.

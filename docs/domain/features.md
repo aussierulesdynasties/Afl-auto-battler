@@ -37,7 +37,7 @@ How to read an entry: one line on what it does, then what the player sees, then 
 | Difficulty dials and career switches | Start a career | `scripts/sim/DifficultyDials.gd` |
 | New-club starts and the years without you | Start a career | `scripts/ui/Main.gd`, `scripts/state/PremadeHistory.gd` |
 | The appointment interview | Start a career | `scripts/ui/InterviewScene.gd`, `scripts/sim/Archetypes.gd` |
-| Patch notes and How to play | Start a career | `scripts/core/PatchNotes.gd` |
+| How to play | Start a career | `scripts/ui/Main.gd`, `scripts/ui/StatGuide.gd` |
 | League redraft and the opening draft | Recruiting and the list | `scripts/ui/DraftScene.gd`, `scripts/sim/Draft.gd` |
 | National Draft night | Recruiting and the list | `scripts/ui/DraftScene.gd`, `scripts/ui/DraftSpotsSheet.gd` |
 | Combine and the pre-draft meeting | Recruiting and the list | `scripts/ui/CombineScreen.gd`, `scripts/sim/Combine.gd` |
@@ -153,9 +153,9 @@ Once the club is taken and before the first pick, the coach gives his name and a
 It can't be skipped: the draft and the hub send you to it while `interview_due` is set.
 Implemented in `scripts/ui/InterviewScene.gd::_reveal`, `scripts/sim/Archetypes.gd::score_interview`, `scripts/state/GameState.gd::finish_interview`.
 
-### Patch notes and How to play
-What changed in this version, in football words, shown once the first time a new version opens; the version line at the foot of the menu opens it again. How to play opens the stat guide.
-Implemented in `scripts/core/PatchNotes.gd::due`, `scripts/ui/Main.gd::_patch_notes_once`, `scripts/ui/Main.gd::_show_help`, `scripts/ui/StatGuide.gd`.
+### How to play
+How to play opens the stat guide. What changed in each version is in the itch devlog, not in the game.
+Implemented in `scripts/ui/Main.gd::_show_help`, `scripts/ui/StatGuide.gd`.
 
 ## Recruiting and the list
 
