@@ -228,6 +228,7 @@ var _alias_next := 0
 var _real_names := {}
 ## The aliases given to state league men.
 var _state_aliases := {}   # alias -> true: labels given to state league men
+var _state_given := {}     # alias -> true: those given to a career's generated state men (state_aliases)
 
 ## The state leagues (TODO row 128): the VFL, SANFL and WAFL of the data season,
 ## loaded only by a dataset whose row names a state_leagues folder (2026). They
@@ -299,6 +300,7 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	_alias_next = 0
 	_real_names = {}
 	_state_aliases = {}
+	_state_given = {}
 	players = _load_players()
 	_apply_list_types(players)
 	_load_appearance()
@@ -2119,6 +2121,30 @@ func assign_aliases(list: Array) -> void:
 			_alias_next += 1
 		list[i]["generic_name"] = label
 		list[i]["name"] = label
+
+
+## Labels a career's generated state men (StateLists.top_up) from the state end of the pool.
+func state_aliases(list: Array) -> void:
+	_assign_state_aliases(list)
+	for p in list:
+		_state_given[str(p["generic_name"])] = true
+
+
+## The labels this career has given its generated state men (saved, so a
+## loaded career names its next ones as it would have unloaded).
+func state_given() -> Array:
+	return _state_given.keys()
+
+
+## Starts a career's generated state labels over from `labels` (a save's, or
+## none for a new career); the 2026 men's labels stay taken.
+func set_state_given(labels: Array) -> void:
+	for k in _state_given:
+		_state_aliases.erase(k)
+	_state_given = {}
+	for k in labels:
+		_state_given[str(k)] = true
+		_state_aliases[str(k)] = true
 
 
 ## State league men draw their labels from the far end of the same pool,

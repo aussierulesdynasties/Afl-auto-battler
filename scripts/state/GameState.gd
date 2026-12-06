@@ -57,6 +57,12 @@ var state_seasons := {}
 ## The ids of the side each AFL club last played, by code: its reserves side
 ## picks from the rest (StateLeagues.side_pool). Saved.
 var state_last_22 := {}
+## Every state club's men this career, by code, once a career changes them
+## (StateLists: XP, training, ageing, turnover). Saved (StateLists.to_save).
+var state_lists := {}
+## A career coaching a state club (StateJob): his club, its board, his
+## state record. {} for an AFL career. Saved.
+var state_job := {}
 ## The draft under way, or null when none is.
 var draft: Draft = null
 ## Every club's list by club code. Saved, with the lists the season already holds written as links.
@@ -1146,6 +1152,8 @@ func _save_state() -> Dictionary:
 		"my_club": my_club,
 		"season": _season_to_save() if season != null else null,
 		"state_leagues": StateLeagues.to_save(self),
+		"state_lists": StateLists.to_save(self),
+		"state_job": state_job,
 		"draft": CareerSave.object_vars(draft) if keep_draft else null,
 		"league_lists": _unlinked_lists(league_lists),
 		"league_links": _linked_codes(league_lists),
@@ -1441,6 +1449,10 @@ func _restore_career(state: Dictionary) -> bool:
 	default_train_plan = str(state.get("default_train_plan", "position"))
 	last_phase = str(state.get("last_phase", ""))
 	last_label = str(state.get("last_label", ""))
+	# The state men and his state job first: a save that catches its state
+	# seasons up plays them.
+	StateLists.restore(self, state.get("state_lists", {}))
+	StateJob.restore(self, state.get("state_job", {}))
 	StateLeagues.restore(self, state.get("state_leagues", {}))
 	last_match = state.get("last_match", {})
 	last_pos_before = int(state.get("last_pos_before", 0))
@@ -2131,6 +2143,9 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	state_seasons = {}
 	state_last_22 = {}
 	state_results = []
+	state_lists = {}
+	state_job = {}
+	GameDB.set_state_given([])
 	draft = null
 	league_lists = {}
 	pending_match = {}
@@ -3215,6 +3230,8 @@ func begin_intake_draft() -> bool:
 	if ClubMoves.apply_move_at_draft(self):
 		draft.scouting_mults.erase(leaving)
 		draft.scouting_mults[my_club] = recruiting_uncertainty_mult()
+	elif StateJob.join_at_draft(self):
+		draft.scouting_mults[my_club] = recruiting_uncertainty_mult()
 	_watch_draft_night()
 	# Played without you, the 2029 draft waits for your club (choosing_club).
 	if not choosing_club():
@@ -3594,7 +3611,9 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	season_year = next_year
 	# The clubs as they were this year (the Bears until 1997); today's years change nothing.
 	GameDB.apply_era(season_year)
-	# The state leagues start their new seasons with the AFL's (TODO row 128).
+	# The state lists turn over (age, the summer, retirements, top-ups), then
+	# the state leagues start their new seasons with the AFL's (TODO row 128).
+	StateLists.turnover(self, next_year)
 	StateLeagues.start(self)
 	_flag_list_cut()
 	if my_first_season == 0 and my_club != "" and not sim_ahead:
@@ -8698,6 +8717,9 @@ func _close_season_awards() -> void:
 	_coaching_offseason()
 	# Coach arcs: a sacked or poached coach changes clubs (ClubMoves).
 	ClubMoves.season_close(self)
+	# A state coach's season closes with the AFL boards': the sack and its
+	# offers, or an AFL board's letter, wait on his answer (StateJob).
+	StateJob.season_close(self)
 	# The off-season opens at his club. A rival board's letter waiting for
 	# his answer holds it: it opens once he answers, at whichever club he is
 	# then at (ClubMoves.accept_letter / decline_letter).
@@ -9557,7 +9579,8 @@ func offseason_without_you() -> bool:
 ## is worth his new price, let the rest go to free agency. Yours wait for you.
 ## `keep_staff`: the season's close already took your staff for the wrap.
 func open_offseason(keep_staff := false) -> void:
-	if season == null or offseason_year == season_year or ClubMoves.letter_open(self):
+	if season == null or offseason_year == season_year or ClubMoves.letter_open(self) \
+			or StateJob.waiting(self):
 		return
 	# Sacked with jobs to choose from: the off-season waits for his choice and
 	# opens at the club he takes (ClubMoves.take_job), never at the one he left.
@@ -15008,6 +15031,8 @@ func focus_trait(p: Dictionary, stat: String) -> Dictionary:
 ## the nearest trait a synergy needs, within AI_TRAIT_REACH points, and keeps
 ## it until he earns it. "" = none. Nothing is told; it is their training.
 const AI_TRAIT_REACH := 6
+## Every trait a synergy needs (Traits.SYNERGIES), worked out once.
+static var _synergy_needs := {}
 
 
 ## A rival player's stat focus (see the comment above AI_TRAIT_REACH): keeps one still open, else picks the
@@ -15019,17 +15044,22 @@ func _ai_trait_focus(p: Dictionary) -> String:
 		if not still.is_empty() and not bool(still["crowded"]):
 			return cur
 		p.erase("train_focus")
-	var wanted := {}
-	for s in Traits.SYNERGIES.values():
-		for t in (s as Dictionary)["needs"]:
-			wanted[str(t)] = true
+	if _synergy_needs.is_empty():
+		for s in Traits.SYNERGIES.values():
+			for t in (s as Dictionary)["needs"]:
+				_synergy_needs[str(t)] = true
 	var best := ""
 	var best_gap := AI_TRAIT_REACH + 1
+	var options = null
 	for n in Traits.near(p):
-		if not wanted.has(str(n["key"])) or int(n["gap"]) >= best_gap:
+		if not _synergy_needs.has(str(n["key"])) or int(n["gap"]) >= best_gap:
 			continue
 		var ft := focus_trait(p, str(n["stat"]))
-		if ft.is_empty() or bool(ft["crowded"]) or not focus_options(p).has(str(n["stat"])):
+		if ft.is_empty() or bool(ft["crowded"]):
+			continue
+		if options == null:
+			options = focus_options(p)
+		if not (options as Array).has(str(n["stat"])):
 			continue
 		best = str(n["stat"])
 		best_gap = int(n["gap"])

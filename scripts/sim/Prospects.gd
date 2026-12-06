@@ -752,7 +752,8 @@ static func class_shifts(tier: String, rank: int) -> Array:
 ## half the list when it has junior teams.
 ## `salt` (the career's seed, in words) gives each career its own players;
 ## without it the list is the same one every time, as it always was.
-static func generate_expansion_list(code: String, year: int, size := 36, salt := "", first_rank := 1) -> Array:
+static func generate_expansion_list(code: String, year: int, size := 36, salt := "", first_rank := 1,
+		aliases := true) -> Array:
 	var rng := _rng_for("expansion-%s-%d%s" % [code, year, salt])
 	var home_teams := []
 	for team in JUNIOR_TEAMS:
@@ -833,7 +834,10 @@ static func generate_expansion_list(code: String, year: int, size := 36, salt :=
 		_mature_entry(p)
 		out.append(p)
 	roll_fine_wine(out, "expansion-%s-%d%s-%d" % [code, year, salt, first_rank])
-	GameDB.assign_aliases(out)
+	# A state list's youngsters (StateLists.top_up) take state labels instead,
+	# so the AFL's labels run as they would without them.
+	if aliases:
+		GameDB.assign_aliases(out)
 	return out
 
 

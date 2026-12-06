@@ -26,10 +26,16 @@ var league := ""
 var weeks: Array = []
 ## Each club's strength this week, by code (set_strengths). Never saved.
 var strengths := {}
-## A standalone club's strength, worked out once a season (StateLeagues.strengths). Never saved.
+## A standalone club's [strength, named ids], worked out once a season in a
+## league that develops once a season (StateLeagues.strengths). Never saved.
 var fixed := {}
 ## Quick-model numbers (GameDB.state_quick), read when the season is made.
 var quick := {}
+## The club a state coach runs in this league (StateJob), "" for none. Never saved.
+var his := ""
+## Decides his club's matches on the full engine: (home, away, edge, seed) ->
+## result (StateJob.play_match). Unset, his matches go on the quick model too. Never saved.
+var his_play := Callable()
 
 ## The league files' finals formats, as SeasonRules brackets.
 const FORMATS := {"wildcard_top10": "wildcard10", "final_five": "mcintyre5"}
@@ -155,7 +161,7 @@ func play_round() -> Array:
 	var round_matches: Array = fixture[round_index]
 	for i in range(round_matches.size()):
 		var m: Dictionary = round_matches[i]
-		var res := quick_result(m["home"], m["away"], 1.0, next_seed(i))
+		var res := decide(m["home"], m["away"], 1.0, next_seed(i))
 		res["round"] = round_index + 1
 		res["label"] = "Round %d" % (round_index + 1)
 		record_regular(res)
@@ -176,11 +182,19 @@ func play_finals_week() -> Array:
 		# Final only a side whose ground it is), as in an AFL final.
 		var at: Array = finals_at_home(m)
 		var edge := (1.0 if bool(at[0]) else 0.0) - (1.0 if bool(at[1]) else 0.0)
-		var res := quick_result(m["home"], m["away"], edge, finals_seed(int(pair[0])))
+		var res := decide(m["home"], m["away"], edge, finals_seed(int(pair[0])))
 		record_final(m, res)
 		played.append(res)
 	complete_finals_week(played)
 	return played
+
+
+## One match: his club's on the full engine (his_play), every other on the
+## quick model, both from the same match seed.
+func decide(home_code: String, away_code: String, edge: float, match_seed: int) -> Dictionary:
+	if his != "" and his_play.is_valid() and (home_code == his or away_code == his):
+		return his_play.call(home_code, away_code, edge, match_seed)
+	return quick_result(home_code, away_code, edge, match_seed)
 
 
 ## One match on the quick model: the margin from the gap in strength and the
