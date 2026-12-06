@@ -374,3 +374,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 163: Merged #2575: Autopilot answers trade offers like a rival (row 163).
 - 229: Merged #2574: Awards season phase 4: your club's best-and-fairest night and the Norm Smith Medal beat (row 229).
 - 214: Merged #2576: Father-son and academy sons bid on with real draft points (row 214 part C).
+- 128: Merged #2578: State league screens: start, Choose your club and the State Hub (row 128 part 2b).
