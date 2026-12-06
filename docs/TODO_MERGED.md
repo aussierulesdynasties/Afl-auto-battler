@@ -372,3 +372,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 214: Merged #2571: Row 214: your real staff named on 37 club cards.
 - 163: Merged #2572: Autopilot audit: count a rival's season-end departures; record why an untouched club lags (row 163).
 - 163: Merged #2575: Autopilot answers trade offers like a rival (row 163).
+- 229: Merged #2574: Awards season phase 4: your club's best-and-fairest night and the Norm Smith Medal beat (row 229).
