@@ -245,8 +245,57 @@ func _test_career_weeks() -> void:
 	_check(again.is_empty(), "A week already played plays nothing again")
 	_check(var_to_str(GameState.season.lists) == lists_now, "Picking the state sides changes no AFL man")
 	_check(afl_before != lists_now, "(the AFL lists did move over six weeks of play)")
+	_check_season_end_development()
 	print("State seasons: six AFL weeks %d ms, of them the state leagues %d ms (%.1f%%)"
 			% [t_afl / 1000, t_state / 1000, 100.0 * t_state / maxf(1.0, t_afl - t_state)])
+
+
+## In an AFL career no state league is coached, so each banks its weeks and
+## develops its men once, at its season's end (director 2026-12-06, "Your
+## league weekly"); its standalone sides stay as picked for the season.
+func _check_season_end_development() -> void:
+	var s: StateSeason = GameState.state_seasons["VFL"]
+	var games := _club_games(s, "WER")
+	var men: Array = StateLists.men(GameState, "WER")
+	_check(games > 0 and men.size() > 30, "Werribee has played (%d) and has its men (%d)" % [games, men.size()])
+	var banked := men.filter(func(p): return int(p.get("dev_games", 0)) == games and int(p.get("xp_games", 0)) == 0)
+	_check(banked.size() == men.size(), "Each Werribee man banks his %d matches for the season's end (%d of %d)"
+			% [games, banked.size(), men.size()])
+	var named := men.filter(func(p): return int(p.get("dev_named", 0)) > 0)
+	_check(named.size() >= 22 and named.size() < men.size(), "Only the men named bank match XP (%d of %d)"
+			% [named.size(), men.size()])
+	var aged := men.all(func(p): return absf(float(p.get("dev_age", 0.0)) - float(men[0].get("dev_age", 0.0))) < 0.0001)
+	_check(aged and float(men[0].get("dev_age", 0.0)) > 0.0, "Each banks the same share of the season's ageing (%.3f)"
+			% float(men[0].get("dev_age", 0.0)))
+	var kept: Array = s.fixed.get("WER", [])
+	var picked := {}
+	var again := StateLeagues.strengths(GameState, ["WER"], picked, s.fixed)
+	_check(kept.size() == 2 and is_equal_approx(float(again["WER"]), float(kept[0])) and picked["WER"] == kept[1],
+			"Werribee's side stays as picked while its men stand still")
+	var ov_before := var_to_str(men.map(func(p): return Rating.ovr(p, 0)))
+	StateLists.develop_season(GameState, "VFL")
+	var paid := []
+	for p in men:
+		if int(p.get("xp_games", 0)) == games and not (p.has("dev_games") or p.has("dev_named") or p.has("dev_age")):
+			paid.append(p)
+	_check(paid.size() == men.size(), "The season's end pays each man his %d matches at once (%d of %d)"
+			% [games, paid.size(), men.size()])
+	var after := var_to_str(men)
+	StateLists.develop_season(GameState, "VFL")
+	_check(var_to_str(men) == after, "Paying twice pays nothing more")
+	_check(var_to_str(men.map(func(p): return Rating.ovr(p, 0))) != ov_before, "(the season's XP and ageing moved ratings)")
+
+
+## Club `code`'s matches so far in state season `s` (rounds and finals).
+func _club_games(s: StateSeason, code: String) -> int:
+	var n := 0
+	for round in s.results:
+		for res in round:
+			n += 1 if str(res.get("home", "")) == code or str(res.get("away", "")) == code else 0
+	for week in s.finals.get("weeks", []):
+		for m in week:
+			n += 1 if str(m.get("home", "")) == code or str(m.get("away", "")) == code else 0
+	return n
 
 
 func _test_save_and_old_save() -> void:

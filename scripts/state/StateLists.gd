@@ -13,6 +13,12 @@ extends RefCounted
 ##               rival's are spent (GameState.ai_spend_xp).
 ##   age_rounds  a little each home-and-away round (Growth.age_round), as
 ##               every AFL list ages.
+## Those two run week by week only in the league a state coach coaches in.
+## Every other league develops once at its season's end (director 2026-12-06,
+## "Your league weekly"): note_week counts each man's matches, the matches he
+## was named for and his share of the season's ageing, and develop_season
+## pays the lot at once by the same rules (the season's XP, spent as an AFL
+## rival's is, then the season's ageing).
 ##   turnover    at each rollover (GameState._start_next_season): age, the
 ##               summer and retirements (Prospects.age_league), then each list
 ##               topped up to its 2026 number of rated men with the game's
@@ -101,6 +107,60 @@ static func age_rounds(gs, id: String, n: int, rounds: int) -> void:
 		Growth.age_round(lists, rounds)
 
 
+## A league that develops once a season: notes, for develop_season, each
+## man's matches in `results` ("dev_games"), the ones his club named him for
+## ("dev_named", `picked` as in grant_week) and his share of the season's
+## ageing ("dev_age": `n` of the `rounds` home-and-away rounds).
+static func note_week(gs, id: String, results: Array, picked: Dictionary, n: int, rounds: int) -> void:
+	ensure(gs)
+	if n > 0:
+		var share := float(n) / float(maxi(1, rounds))
+		for code in GameDB.league_clubs(id):
+			for p in (gs.state_lists as Dictionary).get(str(code), []):
+				p["dev_age"] = float(p.get("dev_age", 0.0)) + share
+	for res in results:
+		for side in ["home", "away"]:
+			var code := str(res.get(side, ""))
+			if not (gs.state_lists as Dictionary).has(code):
+				continue
+			var named: Dictionary = {}
+			for pid in picked.get(code, []):
+				named[str(pid)] = true
+			for p in gs.state_lists[code]:
+				p["dev_games"] = int(p.get("dev_games", 0)) + 1
+				if named.has(str(p["id"])):
+					p["dev_named"] = int(p.get("dev_named", 0)) + 1
+
+
+## Pays every man of league `id` ("" for every league) what note_week noted,
+## at once: a VFL game's match XP for each match he was named for and a week's
+## training for each match his club played (grant_week's amounts, priced at
+## his rating now, which has not moved since), spent as an AFL rival's is
+## (GameState.ai_spend_xp), then the season's ageing in one step
+## (Growth.age_step). Clears the notes, so a second call does nothing.
+## Example: named for 15 of Glenelg's 19 matches, he banks 15 games' match XP
+## and 19 weeks' training, spends it, then ages a whole season.
+static func develop_season(gs, id := "") -> void:
+	ensure(gs)
+	var clubs: Array = codes() if id == "" else GameDB.league_clubs(id)
+	for code in clubs:
+		for p in (gs.state_lists as Dictionary).get(str(code), []):
+			var games := int(p.get("dev_games", 0))
+			if games > 0:
+				var per_point := Growth.xp_per_point(p)
+				p["xp_match"] = float(p.get("xp_match", 0.0)) \
+						+ int(p.get("dev_named", 0)) * Growth.match_xp(p, Growth.VFL_SHARE, per_point)
+				p["xp"] = float(p.get("xp", 0.0)) + games * Growth.train_xp(p, per_point)
+				p["xp_games"] = int(p.get("xp_games", 0)) + games
+				gs.ai_spend_xp(p)
+			var age := float(p.get("dev_age", 0.0))
+			if age > 0.0:
+				Growth.age_step(p, age)
+			p.erase("dev_games")
+			p.erase("dev_named")
+			p.erase("dev_age")
+
+
 ## Generated men made at a rollover beyond each list's need, to choose the
 ## match-day shape from.
 const SPARE := 18
@@ -112,6 +172,8 @@ static func turnover(gs, year: int) -> Dictionary:
 	ensure(gs)
 	if (gs.state_lists as Dictionary).is_empty():
 		return {"retired": 0, "added": 0}
+	# A season that never reached its end still pays what it noted, once.
+	develop_season(gs)
 	var lists := {}
 	for code in codes():
 		if (gs.state_lists as Dictionary).has(code):

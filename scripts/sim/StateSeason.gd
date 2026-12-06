@@ -26,6 +26,9 @@ var league := ""
 var weeks: Array = []
 ## Each club's strength this week, by code (set_strengths). Never saved.
 var strengths := {}
+## A standalone club's [strength, named ids], worked out once a season in a
+## league that develops once a season (StateLeagues.strengths). Never saved.
+var fixed := {}
 ## Quick-model numbers (GameDB.state_quick), read when the season is made.
 var quick := {}
 ## The club a state coach runs in this league (StateJob), "" for none. Never saved.

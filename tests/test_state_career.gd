@@ -120,9 +120,17 @@ func _test_his_season() -> void:
 	_check(same, "His men come back as saved (%d of %d)" % [back.size(), men.size()])
 	if s == null:
 		return
+	var spent0 := StateLeagues.spent_usec
+	var his0 := StateLeagues.his_usec
+	var t0 := Time.get_ticks_usec()
 	while steps < 80 and not s.is_season_over():
 		StateJob.step(GameState)
 		steps += 1
+	var t_all := Time.get_ticks_usec() - t0
+	var t_his := StateLeagues.his_usec - his0
+	var t_state := StateLeagues.spent_usec - spent0 - t_his
+	print("State career: %d weeks %d ms, his matches %d ms, the state leagues %d ms (%.1f%%)"
+			% [steps, t_all / 1000, t_his / 1000, t_state / 1000, 100.0 * t_state / maxf(1.0, t_all - t_state)])
 	_check(s.is_season_over(), "His state season is played out (%d steps)" % steps)
 	var his := []
 	var quick_totals := []
@@ -151,6 +159,28 @@ func _test_his_season() -> void:
 	_check(trained.size() == StateLists.men(GameState, CLUB).size(),
 			"Every Werribee man earned XP in each of the club's %d matches (%d of %d)" % [games, trained.size(),
 			StateLists.men(GameState, CLUB).size()])
+	# A league he does not coach develops once, at its season's end: until
+	# then each man banks his club's matches (director 2026-12-06).
+	var sa: StateSeason = GameState.state_seasons["SANFL"]
+	var alone: Array = GameDB.league_clubs("SANFL").filter(
+			func(c): return str(GameDB.state_clubs.get(c, {}).get("afl_club", "")) == "")
+	var club := str(alone[0]) if not alone.is_empty() else ""
+	var sa_games := 0
+	for round in sa.results:
+		for res in round:
+			sa_games += 1 if str(res.get("home", "")) == club or str(res.get("away", "")) == club else 0
+	for week in sa.finals.get("weeks", []):
+		for m in week:
+			sa_games += 1 if str(m.get("home", "")) == club or str(m.get("away", "")) == club else 0
+	var sa_men: Array = StateLists.men(GameState, club)
+	var counted := sa_men.filter(func(p): return int(p.get("xp_games", 0)) + int(p.get("dev_games", 0)) == sa_games)
+	var banking := sa_men.filter(func(p): return p.has("dev_games"))
+	_check(sa_games >= 18 and counted.size() == sa_men.size() and sa_men.size() > 30,
+			"Each %s man has his club's %d SANFL matches, banked or paid (%d of %d)" % [club, sa_games,
+			counted.size(), sa_men.size()])
+	_check(banking.size() == (0 if sa.is_season_over() else sa_men.size()),
+			"%s's men bank their weeks until the SANFL season ends (%d banking, over: %s)" % [club, banking.size(),
+			sa.is_season_over()])
 
 
 ## His club's finals matches this season (each on the full engine).

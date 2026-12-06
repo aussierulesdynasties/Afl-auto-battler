@@ -17,8 +17,12 @@ extends RefCounted
 ## the side that club last played (its 22 and anyone who came on); before that
 ## club's first game, the side its picker names now stands in. Nothing a state
 ## match does is written back to an AFL man. A club's state men are the
-## career's own (StateLists): they earn XP from each match, train and age, so
-## every club's strength is worked out again each week it plays.
+## career's own (StateLists): they earn XP from each match, train and age.
+## The league a state coach coaches in develops week by week, so every club's
+## strength there is worked out again each week it plays; every other league
+## develops once at its season's end (director 2026-12-06, "Your league
+## weekly", to keep a state round under 5% of Sim the week), so its standalone
+## clubs' sides are picked once a season.
 ##
 ## A state coach's club (StateJob) plays its matches on the full engine
 ## (StateSeason.his_play); his board hears each result (StateJob.after_week).
@@ -81,14 +85,28 @@ static func play_week(gs) -> Array:
 		if due.is_empty():
 			continue
 		var picked := {}
-		s.set_strengths(strengths(gs, due, picked))
+		var weekly := StateJob.league(gs) == str(id)
+		if weekly and not s.fixed.is_empty():
+			# He took a club in a league that was banking its season: it pays
+			# what it banked now, and its sides are picked afresh from here.
+			StateLists.develop_season(gs, str(id))
+			s.fixed.clear()
+		s.set_strengths(strengths(gs, due, picked, {} if weekly else s.fixed))
 		s.his = StateJob.club(gs) if StateJob.league(gs) == str(id) else ""
 		s.his_play = func(h: String, a: String, edge: float, sd: int) -> Dictionary:
-			return StateJob.play_match(gs, h, a, edge, sd)
+			var t1 := Time.get_ticks_usec()
+			var res := StateJob.play_match(gs, h, a, edge, sd)
+			his_usec += Time.get_ticks_usec() - t1
+			return res
 		var before := s.round_index
 		var played := s.play_to(week)
-		StateLists.grant_week(gs, played, picked, s.his)
-		StateLists.age_rounds(gs, str(id), s.round_index - before, s.fixture.size())
+		if weekly:
+			StateLists.grant_week(gs, played, picked, s.his)
+			StateLists.age_rounds(gs, str(id), s.round_index - before, s.fixture.size())
+		else:
+			StateLists.note_week(gs, str(id), played, picked, s.round_index - before, s.fixture.size())
+			if s.is_season_over():
+				StateLists.develop_season(gs, str(id))
 		out.append_array(played)
 	StateJob.after_week(gs, out)
 	spent_usec += Time.get_ticks_usec() - t0
@@ -98,6 +116,9 @@ static func play_week(gs) -> Array:
 ## Time spent in play_week since the game started, in microseconds: what the
 ## state leagues add to a week (measured for TODO row 128). Never saved.
 static var spent_usec := 0
+## The part of spent_usec a state coach's own matches took on the full engine:
+## his week's match, as the AFL coach's is, not the leagues' cost. Never saved.
+static var his_usec := 0
 
 
 ## Remembers the side each AFL club fielded in `results` (who took the field).
@@ -116,16 +137,26 @@ static func note_sides(gs, results: Array) -> void:
 
 ## Each of these state clubs' strength this week (side_strength of side_pool).
 ## `picked` gets each club's side for the week (code -> the ids named).
-static func strengths(gs, codes: Array, picked := {}) -> Dictionary:
+## `fixed`: a league developing once a season keeps each standalone club's
+## [strength, ids] here for the season (its men do not change until its end);
+## a fresh {} keeps nothing.
+static func strengths(gs, codes: Array, picked := {}, fixed := {}) -> Dictionary:
 	var out := {}
 	var his := StateJob.club(gs)
 	for code in codes:
 		var c := str(code)
+		var alone := str(GameDB.state_clubs.get(c, {}).get("afl_club", "")) == ""
+		if alone and fixed.has(c):
+			out[c] = float(fixed[c][0])
+			picked[c] = fixed[c][1]
+			continue
 		# A state coach's club names the side he picked, as his match fields it.
 		var side := Ratings.select_side(side_pool(gs, c), gs.state_job.get("selection", {}) if c == his else {})
 		var men: Array = side["ground"] + side["bench"]
 		out[c] = _average(men)
 		picked[c] = men.map(func(p): return str(p["id"]))
+		if alone:
+			fixed[c] = [out[c], picked[c]]
 	return out
 
 
