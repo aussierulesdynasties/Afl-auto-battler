@@ -53,7 +53,7 @@
 			 "effects": [{"op": "xp", "d": 3, "who": "others"}, {"op": "morale", "d": -2, "who": "all"}],
 			 "result": "{first} leaves on his own terms. Some of the senior group wonder if they're next."},
 			{"key": "coach", "label": "Offer him a coaching role instead",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "A club man stayed in the building"}, {"op": "trust", "d": -3, "why": "He wanted to keep playing"}, {"op": "odds", "chance": 30, "hit": [{"op": "morale", "d": -2, "who": "all"}], "hit_result": "He wanted to play. He signs elsewhere as a player."}],
+			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "A club man stayed in the building"}, {"op": "trust", "d": -3, "temper": "backed", "why": "He wanted to keep playing"}, {"op": "odds", "chance": 30, "hit": [{"op": "morale", "d": -2, "who": "all"}], "hit_result": "He wanted to play. He signs elsewhere as a player."}],
 			 "result": "The offer is on the table for {first}."}
 		]
 	},
@@ -328,13 +328,13 @@
 		"text": ["{name} has told the club he wants a fresh start interstate, and a rival has offered a decent deal. The members are already furious."],
 		"choices": [
 			{"key": "hold", "label": "Hold him to his contract",
-			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "trust", "d": -4, "why": "You held him to his contract"}, {"op": "morale", "d": -2, "who": "others"}, {"op": "odds", "chance": 35, "hit": [{"op": "morale", "d": -4, "who": "subject"}], "hit_result": "His heart isn't in it, and his form drops."}],
+			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "trust", "d": -4, "temper": "backed", "why": "You held him to his contract"}, {"op": "morale", "d": -2, "who": "others"}, {"op": "odds", "chance": 35, "hit": [{"op": "morale", "d": -4, "who": "subject"}], "hit_result": "His heart isn't in it, and his form drops."}],
 			 "result": "{first} stays at Moorabbin, unhappy."},
 			{"key": "trade", "label": "Trade him for the best deal",
 			 "effects": [{"op": "xp", "d": 2, "who": "others"}, {"op": "board", "d": -5, "was": "members"}],
 			 "result": "Something comes back and the room moves on. The side loses its focal point."},
 			{"key": "legends", "label": "Ask the club greats to talk him round",
-			 "effects": [{"op": "odds", "chance": 30, "hit": [{"op": "trust", "d": 4, "why": "The club greats talked him round"}, {"op": "morale", "d": 2, "who": "subject"}], "miss": [{"op": "board", "d": -2, "was": "press"}], "hit_result": "The old boys get through to him. He stays happy.", "miss_result": "It fails in public, and he still wants to go."}],
+			 "effects": [{"op": "odds", "chance": 30, "hit": [{"op": "trust", "d": 4, "temper": "backed", "why": "The club greats talked him round"}, {"op": "morale", "d": 2, "who": "subject"}], "miss": [{"op": "board", "d": -2, "was": "press"}], "hit_result": "The old boys get through to him. He stays happy.", "miss_result": "It fails in public, and he still wants to go."}],
 			 "result": "The club greats sit down with {first}."}
 		]
 	},

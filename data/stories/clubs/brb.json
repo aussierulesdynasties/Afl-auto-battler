@@ -98,10 +98,10 @@
 		"text": ["{name} is one of the kids the Bears have grown. A southern club is in his ear with more money and the promise of a bigger stage."],
 		"choices": [
 			{"key": "match", "label": "Match the money",
-			 "effects": [{"op": "trust", "d": 3, "why": "The club matched the southern offer"}, {"op": "board", "d": -2, "was": "funds"}, {"op": "morale", "d": -1, "who": "others"}],
+			 "effects": [{"op": "trust", "d": 3, "temper": "backed", "why": "The club matched the southern offer"}, {"op": "board", "d": -2, "was": "funds"}, {"op": "morale", "d": -1, "who": "others"}],
 			 "result": "{first} stays. The senior players notice what he's on."},
 			{"key": "sell", "label": "Sell him the home story",
-			 "effects": [{"op": "odds", "chance": 60, "hit": [{"op": "culture", "strand": "together", "d": 1, "why": "A kid chose the Bears over the money"}], "miss": [{"op": "morale", "d": -3, "who": "subject"}, {"op": "trust", "d": -2, "why": "He wanted the club to back him with money"}], "hit_result": "{first} bought the story. He's staying.", "miss_result": "{first} wasn't sold. He's talking about a trade."}],
+			 "effects": [{"op": "odds", "chance": 60, "hit": [{"op": "culture", "strand": "together", "d": 1, "why": "A kid chose the Bears over the money"}], "miss": [{"op": "morale", "d": -3, "who": "subject"}, {"op": "trust", "d": -2, "temper": "backed", "why": "He wanted the club to back him with money"}], "hit_result": "{first} bought the story. He's staying.", "miss_result": "{first} wasn't sold. He's talking about a trade."}],
 			 "result": "No extra money, just the pitch."},
 			{"key": "trade", "label": "Let him go and take the trade",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The trade brings back a pick to build with"}, {"op": "board", "d": -2, "was": "members"}, {"op": "morale", "d": -2, "who": "all"}],
@@ -269,25 +269,6 @@
 			{"key": "suburban", "label": "Train at the suburban ground",
 			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "Match-day work on a hard ground"}, {"op": "culture", "strand": "ambition", "d": 1, "why": "Ready for Round 1"}, {"op": "sore", "who": "one"}],
 			 "result": "Real match-day work. The hard ground took a toll."}
-		]
-	},
-	{
-		"id": "brb_never_seen_september",
-		"club": "BRB",
-		"controversy": false,
-		"category": "members",
-		"phase": ["bonding"],
-		"per_season": 1,
-		"subject": {"kind": "club"},
-		"title": ["September feels a long way off"],
-		"text": ["Finals have been a long way off for the Bears. At the season launch the members want to hear a promise."],
-		"choices": [
-			{"key": "plan", "label": "Promise a plan, not a result",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The coach sold a plan"}],
-			 "result": "The members heard a plan. Some wanted more."},
-			{"key": "finals", "label": "Promise them finals",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The coach promised the members finals"}, {"op": "board", "d": 3}, {"op": "morale", "d": -2, "who": "all"}, {"op": "promise", "kind": "finals"}],
-			 "result": "Finals, the coach said. The players feel the weight of it."}
 		]
 	},
 	{

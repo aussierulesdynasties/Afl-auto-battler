@@ -36,25 +36,6 @@
 		]
 	},
 	{
-		"id": "tas_whole_state",
-		"club": "TAS",
-		"controversy": false,
-		"category": "media",
-		"phase": ["bonding"],
-		"per_season": 1,
-		"subject": {"kind": "club"},
-		"title": ["A whole state of members"],
-		"text": ["The club signs up members in every town on the island, more per head than anywhere in the league. Every one of them wants to know when the cup comes across Bass Strait."],
-		"choices": [
-			{"key": "build", "label": "We're building something that lasts",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "Building something that lasts"}],
-			 "result": "A patient answer. The island wanted more."},
-			{"key": "finals", "label": "We'll play finals this year",
-			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "Finals this year"}, {"op": "board", "d": 3}, {"op": "morale", "d": -3, "who": "all"}],
-			 "result": "The whole state heard it. The players feel the weight of it."}
-		]
-	},
-	{
 		"id": "tas_coming_home",
 		"club": "TAS",
 		"controversy": false,

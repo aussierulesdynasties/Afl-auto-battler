@@ -132,7 +132,7 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		"fit_rank", "talk_case", "kpi", "kpi_or_need", "explain_label", "talk_text", "sore_odds",
 		"sore_pct", "injury_pct", "trial_ovr", "ask", "early_price", "more_seasons", "extension_ok", "intl_extension_ok", "job", "real_named",
 		"form", "form_games", "has_role2", "out_of_side", "starting", "form_low", "role_avg", "role_word", "trial_word", "trial_home", "trial_avg", "trial_par", "trial_tail",
-		"leadership", "captain", "delegate_holds", "holds_at", "holds_trust_at",
+		"leadership", "captain", "vice", "delegate_holds", "holds_at", "holds_trust_at",
 		# His opinion of you out of 100 (Trust.opinion), the opinion the trust rule
 		# starts at, and under 50 the odds he refuses to re-sign (director 2026-11-08).
 		"opinion", "holds_opinion_at", "refuse_line",
@@ -569,11 +569,11 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 	if e.has("temper"):
 		# His own morale, or his opinion of you (director 2026-12-06, row 214: the
 		# flat opinion moves are sized by temperament). A group's opinion move is
-		# sized man by man. Not the second player's: the gate would show a number
-		# he never feels.
+		# sized man by man; the second player's by his own temperament (director
+		# 2026-12-06: the man who misses the captaincy, "Yes, sized by temperament").
 		var temper_who := str(e.get("who", "subject"))
 		var temper_ok: bool = (op == "morale" and temper_who == "subject") or (op == "trust"
-				and temper_who in ["subject", "leaders", "indigenous"])
+				and temper_who in ["subject", "leaders", "indigenous", "b"])
 		if not (str(e["temper"]) in Temperament.LEVERS) or not temper_ok:
 			errs.append("%s: temper sizes his own morale or opinion move by one of %s" % [where, ", ".join(Temperament.LEVERS)])
 	# A permanent mark (director, 2026-11-26): only a trust move can leave one.

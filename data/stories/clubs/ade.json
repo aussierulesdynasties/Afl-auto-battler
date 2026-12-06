@@ -55,7 +55,7 @@
 			 "effects": [{"op": "culture", "strand": "together", "d": 2, "why": "The group moved on clean"}, {"op": "board", "d": -2, "was": "members"}],
 			 "result": "It's done, below value. Supporters reckon the club rolled over."},
 			{"key": "public", "label": "Go public about his contract",
-			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "trust", "d": -5, "why": "You aired his contract in public"}, {"op": "culture", "strand": "together", "d": -1, "why": "The list saw how the club treats a player who wants out"}],
+			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "trust", "d": -5, "temper": "backed", "why": "You aired his contract in public"}, {"op": "culture", "strand": "together", "d": -1, "why": "The list saw how the club treats a player who wants out"}],
 			 "result": "The members side with the club. The rest of the list takes note."}
 		]
 	},
@@ -299,10 +299,10 @@
 		"text": ["{name} still kicks the goals that bring the house down, but his running numbers are falling. He wants two more years."],
 		"choices": [
 			{"key": "two", "label": "Give him two",
-			 "effects": [{"op": "board", "d": 3, "was": "members"}, {"op": "trust", "d": 3, "why": "You gave him the years he asked for"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "Two years for an ageing forward ties up a spot the kids wanted"}],
+			 "effects": [{"op": "board", "d": 3, "was": "members"}, {"op": "trust", "d": 3, "temper": "backed", "why": "You gave him the years he asked for"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "Two years for an ageing forward ties up a spot the kids wanted"}],
 			 "result": "The crowd and the group love it. The second year may be a stretch."},
 			{"key": "one", "label": "Offer him one",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club paid for form, not memories"}, {"op": "trust", "d": -2, "why": "He wanted two years and got one"}],
+			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club paid for form, not memories"}, {"op": "trust", "d": -2, "temper": "backed", "why": "He wanted two years and got one"}],
 			 "result": "A fair deal for both sides. {first} feels a little short-changed."},
 			{"key": "go", "label": "Thank him and let him go",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The spot goes to the next kid"}, {"op": "board", "d": -2, "was": "members"}, {"op": "morale", "d": -2, "who": "all"}],
@@ -389,15 +389,16 @@
 		"phase": ["bonding"],
 		"per_season": 1,
 		"subject": {"kind": "player", "pick": "highest:leadership"},
+		"actor_b": {"role": "teammate", "pick": "highest:leadership"},
 		"title": ["One voice or two"],
-		"text": ["The club has run co-captains before. {name} and another senior player are both ready, and the group is split on who leads."],
+		"text": ["The club has run co-captains before. {name} and {player_b} are both ready, and the group is split on who leads."],
 		"choices": [
 			{"key": "co", "label": "Make them co-captains",
 			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "Two captains, one group"}],
 			 "result": "Two leaders share the armband. The group is settled."},
 			{"key": "one", "label": "Give {name} the captaincy alone",
-			 "effects": [{"op": "trust", "d": 4, "who": "subject", "why": "Given the captaincy alone"}, {"op": "culture", "strand": "standards", "d": 1, "why": "One clear voice"}, {"op": "morale", "d": -2, "who": "others"}],
-			 "result": "{name} leads alone. Some of the group backed the other leader."}
+			 "effects": [{"op": "trust", "d": 4, "who": "subject", "why": "Given the captaincy alone"}, {"op": "culture", "strand": "standards", "d": 1, "why": "One clear voice"}, {"op": "morale", "d": -2, "who": "others"}, {"op": "trust", "d": -4, "who": "b", "temper": "dropped", "why": "Missed out on the captaincy"}],
+			 "result": "{name} leads alone. Some of the group backed {first_b}."}
 		]
 	},
 	{

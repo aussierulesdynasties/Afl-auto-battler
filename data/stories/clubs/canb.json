@@ -85,7 +85,7 @@
 			 "effects": [{"op": "morale", "d": 10, "who": "subject"}, {"op": "culture", "strand": "standards", "d": -1, "why": "A senior game was promised before it was earned"}, {"op": "promise", "kind": "senior_game", "weeks": 0}],
 			 "result": "{first} commits to the club. Now the promise has to be kept."},
 			{"key": "truth", "label": "Tell him the truth: he's a project",
-			 "effects": [{"op": "trust", "d": 2, "why": "You told him straight"}, {"op": "xp", "d": 8, "who": "subject"}, {"op": "morale", "d": -5, "who": "subject"}],
+			 "effects": [{"op": "trust", "d": 2, "temper": "backed", "why": "You told him straight"}, {"op": "xp", "d": 8, "who": "subject"}, {"op": "morale", "d": -5, "who": "subject"}],
 			 "result": "{first} respects the honesty. The league offer is still on the table."}
 		]
 	},
@@ -390,24 +390,6 @@
 			{"key": "gym", "label": "Gym and rest",
 			 "effects": [{"op": "fresh", "who": "side"}, {"op": "board", "d": -2, "was": "members"}],
 			 "result": "The players come back fresh. The local clubs feel used."}
-		]
-	},
-	{
-		"id": "canb_losing_for_a_pick",
-		"club": "CANB",
-		"controversy": true,
-		"category": "board",
-		"when": {"ladder_min": 15, "round_min": 14},
-		"subject": {"kind": "club"},
-		"title": ["Losing for a pick"],
-		"text": ["The club is near the bottom, and a talkback host says you ought to rest the stars and finish last for the first pick. A board member has said the same behind closed doors."],
-		"choices": [
-			{"key": "rest", "label": "Rest the senior players",
-			 "effects": [{"op": "xp", "d": 10, "who": "side"}, {"op": "morale", "d": -8, "who": "all"}, {"op": "culture", "strand": "standards", "d": -3, "why": "The club stopped playing to win"}, {"op": "board", "d": -2}],
-			 "result": "The kids get senior games. The league starts asking questions."},
-			{"key": "win", "label": "We play to win every week",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club plays to win every week"}, {"op": "morale", "d": 3, "who": "all"}, {"op": "board", "d": -3}],
-			 "result": "The group respects it. The board member is unhappy."}
 		]
 	},
 	{

@@ -153,7 +153,7 @@
 			 "effects": [{"op": "morale", "d": 4, "who": "subject"}, {"op": "board", "d": -4, "was": "funds"}],
 			 "result": "{first} stays. The board winces at what he'll be paid in the last years."},
 			{"key": "hold", "label": "Hold your offer",
-			 "effects": [{"op": "board", "d": 2, "was": "funds"}, {"op": "morale", "d": -5, "who": "subject"}, {"op": "trust", "d": -3, "why": "The club wouldn't match the length he was offered"}],
+			 "effects": [{"op": "board", "d": 2, "was": "funds"}, {"op": "morale", "d": -5, "who": "subject"}, {"op": "trust", "d": -3, "temper": "backed", "why": "The club wouldn't match the length he was offered"}],
 			 "result": "No long deal on the books. {first} hears what the club thinks he's worth."}
 		]
 	},
@@ -173,43 +173,6 @@
 			{"key": "keep", "label": "Keep the pick",
 			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club backed its own pathway"}, {"op": "board", "d": -3}],
 			 "result": "The pick stays. The board wanted the window pushed."}
-		]
-	},
-	{
-		"id": "haw_no_rebuild",
-		"club": "HAW",
-		"controversy": false,
-		"category": "board",
-		"phase": ["season_end"],
-		"subject": {"kind": "club"},
-		"when": {"ladder_min": 9},
-		"title": ["The board won't say rebuild"],
-		"text": ["Hawthorn rarely bottoms out, and the board says it never will. After missing the finals, they want you to promise September next year, not a rebuild."],
-		"choices": [
-			{"key": "promise", "label": "Promise finals",
-			 "effects": [{"op": "board", "d": 5}, {"op": "promise", "kind": "finals", "season": "next"}],
-			 "result": "The board is happy. Every loss next year will be measured against that promise."},
-			{"key": "rebuild", "label": "Ask for time to rebuild",
-			 "effects": [{"op": "xp", "d": 6, "who": "side"}, {"op": "board", "d": -5}],
-			 "result": "The young players get their chance. The board doesn't like the word."}
-		]
-	},
-	{
-		"id": "haw_tanking_claims",
-		"club": "HAW",
-		"controversy": true,
-		"category": "media",
-		"subject": {"kind": "club"},
-		"when": {"round_min": 15, "ladder_min": 10},
-		"title": ["Are the Hawks tanking?"],
-		"text": ["A journalist claims the club is resting fit senior players to slide down the ladder for a better pick. The league has asked questions."],
-		"choices": [
-			{"key": "best", "label": "Pick your best side",
-			 "effects": [{"op": "board", "d": 3}, {"op": "culture", "strand": "standards", "d": 1, "why": "The club played its best side every week"}, {"op": "forgo_xp", "d": 4, "who": "side"}],
-			 "result": "The senior men are back. The kids lose their games."},
-			{"key": "kids", "label": "Keep backing the kids",
-			 "effects": [{"op": "xp", "d": 6, "who": "side"}, {"op": "board", "d": -4}, {"op": "odds", "chance": 30, "hit": [{"op": "board", "d": -2, "was": "funds"}], "miss": [], "hit_result": "The league fines the club."}],
-			 "result": "The kids keep playing. The questions keep coming."}
 		]
 	},
 	{
@@ -311,7 +274,7 @@
 			 "effects": [{"op": "morale", "d": 5, "who": "subject"}, {"op": "morale", "d": 2, "who": "others"}, {"op": "culture", "strand": "together", "d": 1, "why": "The club looked after a servant"}, {"op": "odds", "chance": 40, "hit": [{"op": "morale", "d": -4, "who": "subject"}], "miss": [], "hit_result": "{first} struggles to hold his place."}],
 			 "result": "{first} gets one more year. The rooms approve."},
 			{"key": "retire", "label": "Retire him with honour",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club stuck to a year too early"}, {"op": "board", "d": 2}, {"op": "trust", "d": -4, "why": "The club moved him on before he was ready"}, {"op": "morale", "d": -2, "who": "others"}],
+			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club stuck to a year too early"}, {"op": "board", "d": 2}, {"op": "trust", "d": -4, "temper": "backed", "why": "The club moved him on before he was ready"}, {"op": "morale", "d": -2, "who": "others"}],
 			 "result": "A guard of honour and a farewell. The senior men take note."}
 		]
 	},

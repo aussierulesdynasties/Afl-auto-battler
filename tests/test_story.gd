@@ -500,6 +500,8 @@ func _test_choice_stakes_are_stated() -> void:
 				f["name"] = "Sam"
 				f["vice_name"] = "Joe"
 				f["kid_name"] = "Kid"
+				f["first_b"] = "Pat"
+				f["first_b_s"] = "Pat's"
 				f["trial_word"] = "midfielder"
 				f["trial_home"] = "defender"
 				var txt := " ".join(StoryEngine.stakes_lines(c.get("effects", []), f))
@@ -4143,9 +4145,17 @@ func _test_card_bonds_and_temperament() -> void:
 	_check(StoryEngine.group_d(e_grp, {"temperament": ["clubman", "mercurial"]}) == 6
 			and StoryEngine.group_d(e_grp, {"temperament": ["mercenary"]}) == 3
 			and StoryEngine.group_d(e_grp, {"temperament": ["professional"]}) == 4, "A group's opinion move is sized man by man")
-	var b_temper := StoryDeck.validate([_pl_card("t", {"choices": [{"key": "a", "label": "A", "effects": [{"op": "trust", "d": 4, "who": "b", "why": "x", "temper": "backed"}]},
-			{"key": "b", "label": "B", "effects": [{"op": "morale", "d": 1}]}]})])
-	_check(str(b_temper).contains("temper sizes"), "The second player's opinion move is not sized: the gate would show a number he never feels")
+	# The second player's opinion move is sized by his own temperament (director 2026-12-06,
+	# the man who misses the captaincy: "Yes, sized by temperament"); his mood is not.
+	var b_card := _pl_card("t", {"choices": [{"key": "a", "label": "A", "effects": [{"op": "trust", "d": -4, "who": "b", "why": "x", "temper": "dropped"}]},
+			{"key": "b", "label": "B", "effects": [{"op": "morale", "d": 1, "who": "b", "temper": "dropped"}]}]})
+	b_card["actor_b"] = {"role": "teammate"}
+	var b_temper := StoryDeck.validate([b_card])
+	_check(b_temper.filter(func(x): return str(x).contains("temper sizes")).size() == 1,
+			"The second player's opinion move may be sized by temperament, his mood not (%s)" % str(b_temper))
+	_check(StoryEngine.effect_d({"op": "trust", "d": -4, "who": "b", "temper": "dropped"}, {"b_temper": {"dropped": 1.5}}) == -6
+			and StoryEngine.effect_d({"op": "trust", "d": -4, "who": "b", "temper": "dropped"}, {"temper": {"dropped": 1.5}}) == -4,
+			"The second player's move is sized by his temperament, not the subject's")
 
 
 ## Card Pass 1's deck: the retired cards are gone, the 14 homesick cards are
@@ -4177,5 +4187,6 @@ func _test_card_pass_one_deck() -> void:
 			for e in ch.get("effects", []):
 				if str(e.get("op", "")) == "promise":
 					tracked += 1
-	_check(tracked == 11, "Eleven promises the cards used to leave untracked are on the record (%d)" % tracked)
+	# Eleven, less the five club finals promises now two shared cards (row 214 part B: 11 - 4 + 2).
+	_check(tracked == 9, "The promises the cards used to leave untracked are on the record (%d of 9)" % tracked)
 

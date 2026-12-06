@@ -326,40 +326,23 @@
 		]
 	},
 	{
-		"id": "gcs_tanking_whispers",
-		"club": "GCS",
-		"controversy": true,
-		"category": "media",
-		"subject": {"kind": "club"},
-		"when": {"ladder_min": 16, "round_min": 15},
-		"title": ["Tanking whispers"],
-		"text": ["The Suns sit last late in the season, and a southern columnist suggests the club is happy to lose for a top pick. The board wants a clear answer."],
-		"choices": [
-			{"key": "best", "label": "Play the best side every week",
-			 "effects": [{"op": "board", "d": 4}, {"op": "morale", "d": 3, "who": "side"}, {"op": "forgo_xp", "d": 6, "who": "all"}],
-			 "result": "The senior men play every week. The kids miss games."},
-			{"key": "develop", "label": "Say we're developing, no apology",
-			 "effects": [{"op": "xp", "d": 8, "who": "side"}, {"op": "board", "d": -4}],
-			 "result": "The young players get their games. The story runs another week."}
-		]
-	},
-	{
 		"id": "gcs_captains_call",
 		"club": "GCS",
 		"controversy": false,
 		"category": "leadership",
 		"phase": ["bonding"],
 		"per_season": 1,
-		"subject": {"kind": "player", "pick": "highest:overall", "where": {"age_max": 23}},
+		"subject": {"kind": "player", "pick": "highest:overall", "where": {"age_max": 23, "captain": false, "vice": false}},
+		"actor_b": {"role": "teammate", "where": {"vice": true}, "pick": "highest:leadership"},
 		"title": ["Captain's call"],
-		"text": ["The vice-captain is a Coast lifer and next in line for the armband, but {name} is now the best player at the club. The leadership vote is close."],
+		"text": ["The vice-captain, {player_b}, is next in line for the armband, but {name} is now the best player at the club. The leadership vote is close."],
 		"choices": [
-			{"key": "lifer", "label": "Give it to the lifer",
-			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "A Coast lifer leads the Coast"}],
-			 "result": "The lifer gets the armband. The rooms approve."},
+			{"key": "lifer", "label": "Give it to {first_b}",
+			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The next man in line leads the Coast"}, {"op": "trust", "d": -4, "who": "subject", "temper": "dropped", "why": "Missed out on the captaincy"}],
+			 "result": "{first_b} gets the armband. The rooms approve. {first} wanted it."},
 			{"key": "star", "label": "Hand it to {first}",
-			 "effects": [{"op": "morale", "d": 4, "who": "subject"}, {"op": "board", "d": 2}, {"op": "morale", "d": -2, "who": "others"}],
-			 "result": "{first} gets the armband. Some backed the lifer."}
+			 "effects": [{"op": "morale", "d": 4, "who": "subject"}, {"op": "board", "d": 2}, {"op": "morale", "d": -2, "who": "others"}, {"op": "trust", "d": -4, "who": "b", "temper": "dropped", "why": "Missed out on the captaincy"}],
+			 "result": "{first} gets the armband. Some backed {first_b}."}
 		]
 	},
 	{

@@ -580,5 +580,120 @@
 				"result": "One week, then the talk turns to doing it again."
 			}
 		]
+	},
+	{
+		"id": "members_promise_finals",
+		"category": "members",
+		"controversy": false,
+		"phase": [
+			"bonding"
+		],
+		"per_season": 1,
+		"subject": {
+			"kind": "club"
+		},
+		"title": [
+			"The members want a promise"
+		],
+		"text": [
+			"At the season launch the members want to hear when the club will play finals."
+		],
+		"choices": [
+			{
+				"key": "plan",
+				"label": "Promise a plan, not a result",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": 1,
+						"why": "The coach sold a plan"
+					}
+				],
+				"result": "The members heard a plan. Some wanted more."
+			},
+			{
+				"key": "finals",
+				"label": "Promise them finals",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "ambition",
+						"d": 1,
+						"why": "The coach promised the members finals"
+					},
+					{
+						"op": "board",
+						"d": 3
+					},
+					{
+						"op": "morale",
+						"d": -2,
+						"who": "all"
+					},
+					{
+						"op": "promise",
+						"kind": "finals"
+					}
+				],
+				"result": "Finals, the coach said. The players feel the weight of it."
+			}
+		],
+		"club_variants": {
+			"BRB": {
+				"title": [
+					"September feels a long way off"
+				],
+				"text": [
+					"Finals have been a long way off for the Bears. At the season launch the members want to hear a promise."
+				],
+				"choices": {
+					"finals": {
+						"label": "Promise them finals",
+						"result": "Finals, the coach said. The players feel the weight of it."
+					},
+					"plan": {
+						"label": "Promise a plan, not a result",
+						"result": "The members heard a plan. Some wanted more."
+					}
+				}
+			},
+			"COL": {
+				"title": [
+					"Restless for September"
+				],
+				"text": [
+					"The biggest supporter base in the game is restless. At the season launch the members want to hear when the Pies will play finals."
+				],
+				"choices": {
+					"finals": {
+						"label": "Promise them finals",
+						"result": "The members roar. The players feel the weight of it."
+					},
+					"plan": {
+						"label": "Sell them a plan, not a result",
+						"result": "The members heard a plan. They are not patient people."
+					}
+				}
+			},
+			"TAS": {
+				"title": [
+					"A whole state of members"
+				],
+				"text": [
+					"The club signs up members in every town on the island, more per head than anywhere in the league. Every one of them wants to know when the cup comes across Bass Strait."
+				],
+				"choices": {
+					"finals": {
+						"label": "We'll play finals this year",
+						"result": "The whole state heard it. The players feel the weight of it."
+					},
+					"plan": {
+						"label": "We're building something that lasts",
+						"result": "A patient answer. The island wanted more."
+					}
+				}
+			}
+		}
 	}
 ]

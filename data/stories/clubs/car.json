@@ -376,24 +376,6 @@
 		]
 	},
 	{
-		"id": "car_late_season_list_call",
-		"club": "CAR",
-		"controversy": true,
-		"category": "board",
-		"when": {"ladder_min": 14, "round_min": 18},
-		"subject": {"kind": "club"},
-		"title": ["\"A few more losses wouldn't hurt\""],
-		"text": ["The season is gone and the club is near the bottom. A board member hints that a few more losses would help the draft, and the press are already calling the last game a draft decider."],
-		"choices": [
-			{"key": "kids", "label": "Play the kids and experiment",
-			 "effects": [{"op": "xp", "d": 6, "who": "side"}, {"op": "board", "d": 2}, {"op": "culture", "strand": "standards", "d": -2, "why": "The club looked like it stopped trying to win"}, {"op": "odds", "chance": 30, "hit": [{"op": "board", "d": -4}], "hit_result": "The league opens an investigation into the club's last month."}],
-			 "result": "The kids get their games. The press scream tanking."},
-			{"key": "best", "label": "Pick the best side and win",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 3, "why": "You played to win every week"}, {"op": "morale", "d": 2, "who": "all"}, {"op": "board", "d": -2}],
-			 "result": "The best side plays and wins. The draft pick slides a few places."}
-		]
-	},
-	{
 		"id": "car_spoon_decider",
 		"club": "CAR",
 		"controversy": false,
