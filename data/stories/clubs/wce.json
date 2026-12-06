@@ -53,13 +53,14 @@
 	},
 	{
 		"id": "wce_local_pick",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "WCE",
 		"controversy": false,
 		"category": "selection",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
 		"title": ["Local or the best on the board?"],
-		"text": ["At your pick, the best player left is a Victorian. Two spots lower is a West Australian the recruiters rate nearly as highly, and he'll never ask to go home."],
+		"text": ["At your pick, the best player left is a Victorian. Two spots lower is a West Australian your list manager, {list_manager_name}, rates nearly as highly, and he'll never ask to go home."],
 		"choices": [
 			{"key": "best", "label": "Take the best available",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The club took the best player on the board"}, {"op": "odds", "chance": 15, "hit": [{"op": "board", "d": -2, "was": "list"}], "miss": [], "hit_result": "Within a few seasons he asked to go home."}],
@@ -352,12 +353,13 @@
 	},
 	{
 		"id": "wce_kimberley_scouting",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "WCE",
 		"controversy": false,
 		"category": "community",
 		"subject": {"kind": "club"},
 		"title": ["North to the Kimberley"],
-		"text": ["The recruiters want a week in the Kimberley and the Pilbara watching junior and country footy, and the club's Indigenous players want to go with them."],
+		"text": ["Your list manager, {list_manager_name}, wants a week in the Kimberley and the Pilbara watching junior and country footy, and the club's Indigenous players want to go with him."],
 		"choices": [
 			{"key": "fund", "label": "Fund the trip",
 			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The club went north with its Indigenous players"}, {"op": "board", "d": -2, "was": "funds"}, {"op": "odds", "chance": 25, "hit": [{"op": "board", "d": 3, "was": "list"}], "miss": [], "hit_result": "The trip turned up a prospect for next year's draft."}],

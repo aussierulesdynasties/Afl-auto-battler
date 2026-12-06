@@ -165,12 +165,13 @@
 	},
 	{
 		"id": "brb_travel_grind",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "BRB",
 		"controversy": false,
 		"category": "training",
 		"subject": {"kind": "club"},
 		"title": ["Every second week on a plane"],
-		"text": ["Most of the away games are in Melbourne and the players are flying every second week. The fitness staff want to fly down the day before; the money people want same-day flights."],
+		"text": ["Most of the away games are in Melbourne and the players are flying every second week. Your head of high performance, {high_performance_name}, wants to fly down the day before; the money people want same-day flights."],
 		"choices": [
 			{"key": "before", "label": "Fly the day before",
 			 "effects": [{"op": "fresh", "who": "side"}, {"op": "board", "d": -3, "was": "funds"}],
@@ -182,6 +183,7 @@
 	},
 	{
 		"id": "brb_summer_heat",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "BRB",
 		"controversy": false,
 		"category": "training",
@@ -189,7 +191,7 @@
 		"per_season": 1,
 		"subject": {"kind": "club"},
 		"title": ["The Queensland summer"],
-		"text": ["The pre-season is in the Queensland heat and humidity. The fitness staff say the players are getting fitter than any southern club; the medical staff say two of them are cooked."],
+		"text": ["The pre-season is in the Queensland heat and humidity. The senior players say the heat is making the side fitter than any southern club; your head of high performance, {high_performance_name}, says two of the players are cooked."],
 		"choices": [
 			{"key": "dawn", "label": "Move sessions to dawn",
 			 "effects": [{"op": "morale", "d": 2, "who": "all"}],

@@ -113,12 +113,13 @@
 	},
 	{
 		"id": "stk_sand_at_sandringham",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "STK",
 		"controversy": false,
 		"category": "training",
 		"subject": {"kind": "club"},
 		"title": ["Sand at Sandringham"],
-		"text": ["The fitness staff want a session on the beach at Sandringham, then a hit-out on the beach oval next door. The sand builds legs, but it's a hard week to do it."],
+		"text": ["The senior players want a session on the beach at Sandringham, then a hit-out on the beach oval next door. The sand builds legs, but your head of high performance, {high_performance_name}, says it's the wrong week for it: he'd rather a light walk in the water."],
 		"choices": [
 			{"key": "full", "label": "Beach session, full tilt",
 			 "effects": [{"op": "xp", "d": 6, "who": "all"}, {"op": "heavy_legs", "who": "side"}],
@@ -187,13 +188,14 @@
 	},
 	{
 		"id": "stk_local_kid",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "STK",
 		"controversy": false,
 		"category": "selection",
 		"subject": {"kind": "club"},
 		"phase": ["season_end"],
 		"title": ["The local kid"],
-		"text": ["A kid from the local under-18 side, who has trained at Moorabbin since he was fifteen, grew up in a Saints scarf. The recruiters rate him, but not as highly as another player who'll be there at your pick."],
+		"text": ["A kid from the local under-18 side, who has trained at Moorabbin since he was fifteen, grew up in a Saints scarf. Your list manager, {list_manager_name}, rates him, but not as highly as another player who'll be there at your pick."],
 		"choices": [
 			{"key": "local", "label": "Take the local kid",
 			 "effects": [{"op": "board", "d": 3, "was": "members"}, {"op": "morale", "d": 1, "who": "all"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "The pick went to the local kid, not the higher ceiling"}],
@@ -302,13 +304,14 @@
 	},
 	{
 		"id": "stk_marching_in",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "STK",
 		"controversy": false,
 		"category": "members",
 		"subject": {"kind": "club"},
 		"when": {"winning_run_min": 1},
 		"title": ["Marching in after the siren"],
-		"text": ["After a big win, the players want to stay out and sing the song with the cheer squad in the forward pocket. The recovery staff want them in the ice baths."],
+		"text": ["After a big win, the players want to stay out and sing the song with the cheer squad in the forward pocket. Your head of high performance, {high_performance_name}, wants them in the ice baths."],
 		"choices": [
 			{"key": "sing", "label": "Sing with the fans",
 			 "effects": [{"op": "board", "d": 3, "was": "members"}, {"op": "morale", "d": 2, "who": "all"}, {"op": "odds", "chance": 20, "hit": [{"op": "heavy_legs", "who": "side"}], "hit_result": "Recovery runs late, and the legs are heavy next week."}],

@@ -102,13 +102,14 @@
 	},
 	{
 		"id": "gee_local_boy_or_best",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "GEE",
 		"controversy": false,
 		"category": "selection",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
 		"title": ["The local boy or the interstater"],
-		"text": ["With the first pick, the recruiters rate an interstate teenager slightly higher. The local favourite is a Geelong boy whose family have been members for decades."],
+		"text": ["With the first pick, your list manager, {list_manager_name}, rates an interstate teenager slightly higher. The local favourite is a Geelong boy whose family have been members for decades."],
 		"choices": [
 			{"key": "local", "label": "Take the local boy",
 			 "effects": [{"op": "board", "d": 3, "was": "members"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "The club took the lower-rated local boy"}],
@@ -120,13 +121,14 @@
 	},
 	{
 		"id": "gee_state_league_find",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "GEE",
 		"controversy": false,
 		"category": "selection",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
 		"title": ["The state league find"],
-		"text": ["The recruiters love a 24-year-old who has been best on ground every week in the state league. He's ready now. The other option with the same pick is a teenager who might be better in five years."],
+		"text": ["Your list manager, {list_manager_name}, loves a 24-year-old who has been best on ground every week in the state league. He's ready now. The other option with the same pick is a teenager who might be better in five years."],
 		"choices": [
 			{"key": "mature", "label": "Take the mature-age player",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The club picked a player ready for senior footy now"}, {"op": "forgo_xp", "d": 3, "who": "all"}],
@@ -138,12 +140,13 @@
 	},
 	{
 		"id": "gee_rest_the_old_boys",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "GEE",
 		"controversy": false,
 		"category": "selection",
 		"subject": {"kind": "club"},
 		"title": ["Rest the old boys?"],
-		"text": ["Three of the most experienced players are sore after a hard month. It's a short trip and a winnable game. The veterans want to play; the fitness staff want them in the stands."],
+		"text": ["Three of the most experienced players are sore after a hard month. It's a short trip and a winnable game. The veterans want to play; your head of high performance, {high_performance_name}, wants them in the stands."],
 		"choices": [
 			{"key": "rest", "label": "Rest all three",
 			 "effects": [{"op": "fresh", "who": "side"}, {"op": "morale", "d": -2, "who": "side"}],
@@ -158,6 +161,7 @@
 	},
 	{
 		"id": "gee_one_more_crack",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "GEE",
 		"controversy": false,
 		"category": "board",
@@ -165,7 +169,7 @@
 		"subject": {"kind": "club"},
 		"when": {"ladder_max": 4},
 		"title": ["One more crack"],
-		"text": ["The side is a contender. The list manager can trade next year's first-round pick for an established player ready to slot straight in. The board asks the coach: win now, or protect the future?"],
+		"text": ["The side is a contender. Your list manager, {list_manager_name}, can trade next year's first-round pick for an established player ready to slot straight in. The board asks the coach: win now, or protect the future?"],
 		"choices": [
 			{"key": "trade", "label": "Trade the pick",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 2, "why": "The club went all in for another flag"}, {"op": "morale", "d": 2, "who": "side"}, {"op": "forgo_xp", "d": 4, "who": "all"}],

@@ -159,13 +159,14 @@
 	},
 	{
 		"id": "haw_win_now_trade",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "HAW",
 		"controversy": false,
 		"category": "board",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
 		"title": ["Trade the pick, chase the flag"],
-		"text": ["Hawthorn has a habit of trading young picks for proven players when the window is open. The list manager has a mature midfielder lined up for your first-round pick."],
+		"text": ["Hawthorn has a habit of trading young picks for proven players when the window is open. Your list manager, {list_manager_name}, has a mature midfielder lined up for your first-round pick."],
 		"choices": [
 			{"key": "trade", "label": "Do the trade",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 2, "why": "You traded for the flag now"}, {"op": "board", "d": 3}, {"op": "morale", "d": -2, "who": "all"}],

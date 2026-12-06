@@ -126,6 +126,7 @@
 	},
 	{
 		"id": "wbd_local_kid_trial",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "WBD",
 		"controversy": false,
 		"category": "selection",
@@ -133,7 +134,7 @@
 		"per_season": 1,
 		"subject": {"kind": "club"},
 		"title": ["A kid from the western suburbs wants a go"],
-		"text": ["A raw teenager from a local junior club, son of migrants, has been tearing up the local league. The recruiters say he's two years away, maybe more."],
+		"text": ["A raw teenager from a local junior club, son of migrants, has been tearing up the local league. Your list manager, {list_manager_name}, says he's two years away, maybe more."],
 		"choices": [
 			{"key": "reserves", "label": "Let him train with the reserves",
 			 "effects": [{"op": "board", "d": 2}],
@@ -286,13 +287,14 @@
 	},
 	{
 		"id": "wbd_build_or_buy",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "WBD",
 		"controversy": false,
 		"category": "contracts",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
 		"title": ["Build it or buy it?"],
-		"text": ["A proven star at another club wants to come to the Dogs, but the price is the club's first-round pick. The recruiters have always prided themselves on growing their own."],
+		"text": ["A proven star at another club wants to come to the Dogs, but the price is the club's first-round pick. Your list manager, {list_manager_name}, and his recruiters have always prided themselves on growing their own."],
 		"choices": [
 			{"key": "buy", "label": "Pay the price for the star",
 			 "effects": [{"op": "board", "d": 3}, {"op": "culture", "strand": "ambition", "d": 1, "why": "The club went after a proven star"}, {"op": "odds", "chance": 30, "hit": [{"op": "morale", "d": -3, "who": "all"}], "hit_result": "He never quite settles, and the rooms feel it."}],

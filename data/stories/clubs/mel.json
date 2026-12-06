@@ -61,12 +61,13 @@
 	},
 	{
 		"id": "mel_gaelic_trial",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "MEL",
 		"controversy": false,
 		"category": "contracts",
 		"subject": {"kind": "club"},
 		"title": ["A Gaelic star on trial"],
-		"text": ["The recruiters have found a county Gaelic footballer, tall and quick, who has never kicked an oval ball in a game. Melbourne has gone to Ireland for talent before. He'd take a list spot and two years to learn."],
+		"text": ["Your list manager, {list_manager_name}, has found a county Gaelic footballer, tall and quick, who has never kicked an oval ball in a game. Melbourne has gone to Ireland for talent before. He'd take a list spot and two years to learn."],
 		"choices": [
 			{"key": "sign", "label": "Sign him now",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The club backed a rare athlete from Ireland"}, {"op": "odds", "chance": 40, "hit": [{"op": "board", "d": -2, "was": "funds"}], "miss": [], "hit_result": "He goes home inside two years, and the list spot is wasted."}],

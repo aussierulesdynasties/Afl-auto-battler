@@ -91,12 +91,13 @@
 	},
 	{
 		"id": "canb_frost_on_manuka",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "CANB",
 		"controversy": false,
 		"category": "training",
 		"subject": {"kind": "club"},
 		"title": ["Frost on Manuka"],
-		"text": ["It was minus five at seven this morning and the ground is white. The physios want the session moved indoors; the senior players say Canberra teams ought to own the cold."],
+		"text": ["It was minus five at seven this morning and the ground is white. Your head of high performance, {high_performance_name}, wants the session moved indoors; the senior players say Canberra teams ought to own the cold."],
 		"choices": [
 			{"key": "outside", "label": "Train outside, it's our weather",
 			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "Canberra teams own the cold"}, {"op": "xp", "d": 6, "who": "side"}, {"op": "odds", "chance": 15, "hit": [{"op": "heavy_legs", "who": "side"}], "hit_result": "The cold got into their legs by the weekend."}],
