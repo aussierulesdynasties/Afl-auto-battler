@@ -4959,6 +4959,7 @@ func _test_forge_on_every_start() -> void:
 	await _settle()
 	var ids: Array = current_scene.call("_year_ids")
 	var missing := []
+	var state_ids := []
 	for id in ids:
 		if await _open_start(str(id)) != "":
 			missing.append("%s: no tap" % id)
@@ -4972,6 +4973,12 @@ func _test_forge_on_every_start() -> void:
 		# A new club's start plays years without you: its rows are checked
 		# above. Every other start: its League redraft and its real lists.
 		if int(current_scene.get("_pick_future")) > 0:
+			continue
+		# The state league start has one shape, today's real lists, and runs the
+		# 2026 National Draft before Choose your club: checked after the loop,
+		# once the last real-lists start's package is read.
+		if bool(current_scene.get("_pick_state")):
+			state_ids.append(str(id))
 			continue
 		for mode in ["redraft", "real"]:
 			if mode == "real" and await _open_start(str(id)) != "":
@@ -5008,6 +5015,23 @@ func _test_forge_on_every_start() -> void:
 		_check((seen == [[1, 3]] or (waits and seen.is_empty()))
 				and (fst.get("traded_picks", []) as Array).is_empty(),
 				"A Forge club's first draft holds one extra pick, pick 3, kept (%s, waits %s)" % [str(seen), waits])
+	# The state league start (row 128): the Forge club plays the AFL season on
+	# its drafted list, run by its own staff, and the prospect is in the career.
+	var state_missing := []
+	for id in state_ids:
+		if await _open_start(str(id)) != "":
+			state_missing.append("%s: no tap" % id)
+			continue
+		current_scene.set("_pick_prospect", true)
+		current_scene.set("_pick_club", true)
+		current_scene.call("_start_new_career")
+		await _settle()
+		if _state.custom_prospect_id == "":
+			state_missing.append("%s: prospect not in the career" % id)
+		if not _db.club_order.has("PMB") or (_state.league_lists.get("PMB", []) as Array).size() < 20:
+			state_missing.append("%s: club not in the league with its list" % id)
+	_check(state_ids.size() >= 1 and state_missing.is_empty(),
+			"The state league start hosts your Forge prospect and club (%d starts; missing: %s)" % [state_ids.size(), str(state_missing)])
 	_state.set_forge_club({})
 	_state.set_forge_player({})
 	_state.delete_saved_career()

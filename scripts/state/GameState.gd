@@ -12,6 +12,13 @@ extends Node
 ## Transient navigation request. Settings can send the user straight to New
 ## career setup without touching the existing save.
 var new_career_setup_requested := false
+## With it, Back from the state club picker (TODO row 128): the setup opens on
+## the state league start again.
+var new_career_state_requested := false
+## True while a state league start waits on the club picker (TODO row 128):
+## the AFL's 2027 is set up without you, but it is not a career until you take
+## a club, so nothing saves and the old save stays (as sim_ahead's years).
+var state_picking := false
 ## The career's custom prospect (Club Forge, ARD-M7-008): his id once made,
 ## one per career. Followed through drafts and career history.
 var custom_prospect_id := ""
@@ -1002,6 +1009,8 @@ func has_career() -> bool:
 	# and the old save stays, until you choose your club.
 	if sim_ahead and my_club == "":
 		return false
+	if state_picking:
+		return false
 	return season != null or (draft != null and not draft.user_club.is_empty())
 
 
@@ -1341,6 +1350,9 @@ func _save_meta() -> Dictionary:
 		else:
 			stage = season.round_name(season.round_index)
 	var club := my_club if my_club != "" else (draft.user_club if draft != null else "")
+	if club == "" and state_job is Dictionary:
+		# A state league career (TODO row 128): his state club, or his last.
+		club = str((state_job as Dictionary).get("club", ""))
 	return {"club": club, "club_name": GameDB.club_name(club) if club != "" else "",
 			"year": season_year, "stage": stage,
 			"saved_at": Time.get_datetime_string_from_system()}
@@ -1350,6 +1362,9 @@ func _save_meta() -> Dictionary:
 ## hub to go back to yet (no season, a club yet to play, or the off-season
 ## before the opening draft, row 199). Continue and Options both use it.
 func resume_screen() -> String:
+	# A state league career (TODO row 128) has its own hub, its season over or not.
+	if StateJob.on(self) or StateJob.over(self):
+		return "state_hub"
 	return "hub" if season != null and not club_yet_to_play() and first_offseason != 1 else "draft"
 
 
@@ -2291,6 +2306,8 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	last_training_report = {}
 	_xp_grant_key = ""
 	new_career_setup_requested = false
+	new_career_state_requested = false
+	state_picking = false
 	custom_prospect_id = ""
 	custom_prospect_story = {}
 	user_dual_ruck = false
@@ -3833,8 +3850,13 @@ func _add_retired_legends(listed: Dictionary) -> void:
 ## The off-season, wrapped up for your club before Round 1: who came, who
 ## went (and how), staff changes, and what the board expects. Built once at
 ## the rollover from the records the off-season kept, saved, and shown until
-## you begin the season - a reload can neither skip nor repeat it.
+## you begin the season - a reload can neither skip nor repeat it. A state
+## league coach has no AFL club (my_club ""), so no briefing is built: one left
+## unread would greet him at the AFL club a letter takes him to.
 func _build_season_wrap(year: int) -> void:
+	if my_club == "":
+		season_wrap = {}
+		return
 	var ins := []
 	var outs := []
 	var comp_after := {}

@@ -262,6 +262,9 @@ var state_fixtures := {}         # league id -> Array of fixture rows
 ## The quick result model every state match but the coach's own is played on
 ## (data/state_leagues/quick_model.csv, measured by tools/state_leagues/quick_fit.py).
 var state_quick := {}            # key -> float
+## Each state club's finish in the data season's home-and-away ladder
+## (ladders_<season>.csv): the club picker shows it as a fact.
+var state_ladder := {}           # code -> {pos, w, l, d}
 
 
 ## A player's age at the start of the first playable season (START_DATE),
@@ -1887,6 +1890,7 @@ func _load_state_leagues() -> void:
 	state_links = []
 	state_fixtures = {}
 	state_quick = {}
+	state_ladder = {}
 	if STATE_LEAGUES_DIR == "":
 		apply_second_tier(START_YEAR)
 		return
@@ -1927,6 +1931,9 @@ func _load_state_leagues() -> void:
 		state_fixtures[id] = rows
 	for row in _read_dicts("%s/quick_model.csv" % STATE_LEAGUES_DIR):
 		state_quick[str(row["key"])] = float(row["value"])
+	for row in _read_dicts("%s/ladders_%d.csv" % [STATE_LEAGUES_DIR, season]):
+		state_ladder[str(row["club"])] = {"pos": int(row["pos"]), "w": int(row["w"]),
+				"l": int(row["l"]), "d": int(row["d"])}
 	_assign_state_aliases(state_players)
 	if not state_leagues.is_empty():
 		print("GameDB: state leagues %s: %d clubs, %d state-only players, %d AFL links"
