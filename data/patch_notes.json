@@ -96,11 +96,11 @@
 		"Fixed: no more clanger straight after a goal, and the ladder's win-loss column sits beside the club names on a phone."
 	],
 	"0.1.40": [
-		"Player ratings now read each player's last three seasons, so a quiet or injured 2026 no longer sinks a proven player.",
-		"Hugh McCluggage is now rated 84, and the 1990 start's best players rise to match today's top players.",
-		"Older players' potential is now set much closer to what they can still become: Esava Ratugolea's drops from 91 to 79.",
-		"Fixed: the pre-draft check could ask you to delist a player, then refuse, when academy or father-son kids were joining.",
-		"Players running flat out off the ball now sprint properly, and no two players can stand inside each other.",
-		"Fixed: Youth expansion clubs no longer sign players over 24, and going back to the hub no longer opens a second hub."
+		"Awards season: AFL Awards night after Round 24, Brownlow night in Grand Final week, and your club's best-and-fairest night.",
+		"The VFL, SANFL and WAFL now play their seasons beside the AFL's, and you can start a career coaching a state club.",
+		"Father-son and academy sons are now bid on at the National Draft with real draft points, at every club.",
+		"Nobody can tackle a player taking his kick after a mark or free until he plays on, and players can now play on.",
+		"Ratings now read each player's last three seasons, so one quiet or injured year no longer sinks a proven player.",
+		"Fixed: a free-agent offer can't come down, and draftees on their first contract never ask to be traded."
 	]
 }
