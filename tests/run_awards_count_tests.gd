@@ -229,10 +229,8 @@ func _test_round_at_a_time() -> void:
 	_check(int(view.rounds) == glance and SeasonReview.count_part(self, "Latest", c, true) == null,
 			"A tap a round reaches Round %d, still at a glance (%s)" % [glance, _text(SeasonReview.count_part(self, "Round", c, true))])
 	await _tap(SeasonReview.awards_next(self, c, true))
-	var earlier := SeasonReview.count_part(self, "Earlier", c, true)
-	_check(SeasonReview.count_part(self, "Latest", c, true) != null and earlier != null
-			and _words(earlier).contains("Earlier in Round %d" % (glance + 1)),
-			"In the run home the round's last game leads, its other games under the board")
+	_check(SeasonReview.count_part(self, "Latest", c, true) != null and SeasonReview.count_part(self, "Earlier", c, true) == null,
+			"In the run home the game just read leads over the board, no list of earlier games")
 	var at: Dictionary = _state.season_awards.get("count_at", {})
 	_check(int(at.get("round", -1)) == glance + 1 and not at.has("break"),
 			"The night's place is kept as it goes (%s)" % str(at))
@@ -345,8 +343,24 @@ func _test_stops() -> void:
 	_check(kinds == ["ineligible", "leader", "ours"],
 			"One read's lines come ineligible, new leader, ours, in that order (%s)" % str(kinds))
 	var lines: Array = View.stops_between(st, 0, 0, 1, 0, {}, "votes", none, "AAA")
-	_check(str(lines.back()["text"]).begins_with("36 votes: ") and str(lines.back()["text"]).ends_with("(ours)"),
-			"Your player polling reads with his votes (%s)" % str(lines.back()))
+	_check(str(lines.back()["text"]).begins_with("3 votes: ") and str(lines.back()["text"]).ends_with("(ours)"),
+			"Your player best on ground reads with his 3 votes (%s)" % str(lines.back()))
+	# The same man taking the lead and out of reach in one read: one line.
+	kinds = []
+	for l in View.stops_between(st, 0, 0, 22, 0, {}, "votes", none, ""):
+		kinds.append(l["kind"])
+	_check(kinds == ["caught"], "Leader and out of reach on one read: \"can't be caught\" alone (%s)" % str(kinds))
+	# Yours stop the count only for best on ground: 3 votes in one game.
+	var split := _steps(24, [["a", 2, "AAA"]], [["a", 1, "CCC"]])
+	split[0]["matches"][1]["votes"] = [["a", 1, "AAA"]]
+	kinds = []
+	for l in View.stops_between(split, 0, 0, 1, 0, {}, "votes", none, "AAA"):
+		kinds.append(l["kind"])
+	_check(not kinds.has("ours"), "2 votes and 1 vote in two games: no stop for ours (%s)" % str(kinds))
+	var bog := _steps(24, [["a", 3, "AAA"]], [["d", 2, "CCC"]])
+	lines = View.stops_between(bog, 0, 0, 1, 0, {}, "votes", none, "AAA")
+	_check(str(lines.back()["kind"]) == "ours" and str(lines.back()["text"]) == "3 votes: %s (ours)" % View._name("a"),
+			"Best on ground stops the count for ours (%s)" % str(lines.back()))
 	var level := _steps(24, [["r", 30, "AAA"]], [["d", 30, "CCC"]])
 	_check(View.stops_between(level, 0, 0, 1, 0, {}, "votes", none, "").is_empty(), "A level top stops nothing")
 	# AC-05: after Round 22 of 24, every club two games left. Rowell 36,
@@ -572,6 +586,10 @@ func _test_fits_a_phone() -> void:
 		await _fits(c, size, "live")
 		await _tap(SeasonReview.count_part(self, "Watch", c, true))
 		await _fits(c, size, "paused")
+		var view: Variant = SeasonReview.awards_count(self, c, true)
+		while view != null and int(view.rounds) < view.glance_rounds() + 1:
+			await _tap(SeasonReview.awards_next(self, c, true))
+		await _fits(c, size, "the run home")
 		await _tap(SeasonReview.count_part(self, "SkipAll", c, true))
 		await _fits(c, size, "the final count")
 	root.size = PHONE
@@ -610,15 +628,28 @@ func _fits(c: Control, size: Vector2i, when: String) -> void:
 			var total := SeasonReview.count_cell(self, row, "Total", true) as Control
 			if total != null and not rr.grow(0.5).encloses(total.get_global_rect()):
 				off.append("%s total" % row.name)
+			# The name may be cut short ("..."); the club and "ineligible" never.
 			for part in ["Name", "Club", "Ineligible"]:
 				var l := SeasonReview.count_cell(self, row, part, true) as Label
 				if l == null:
 					continue
 				var need := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 						l.get_theme_font_size("font_size")).x
-				if need > l.size.x + 0.5 or not rr.grow(0.5).encloses(l.get_global_rect()):
+				if (part != "Name" and need > l.size.x + 0.5) or not rr.grow(0.5).encloses(l.get_global_rect()):
 					off.append("%s %s '%s' %d of %d" % [row.name, part, l.text, l.size.x, need])
-	_check(off.is_empty(), "At %dx%d, %s: the board fits the width, every name whole (%s)" % [size.x, size.y, when, str(off)])
+	_check(off.is_empty(), "At %dx%d, %s: the board fits the width, club and ineligible whole (%s)" % [size.x, size.y, when, str(off)])
+	# On the reference phone the count never scrolls (Director Bible 41).
+	if size == PHONE and view != null:
+		var sc := _scroll_of(view as Control)
+		var over := sc.get_v_scroll_bar().max_value - sc.size.y if sc != null else 0.0
+		_check(over <= 0.5, "At %dx%d, %s: the page fits without scrolling (%d px over)" % [size.x, size.y, when, over])
+
+
+## The scroll box a control sits in, or null.
+static func _scroll_of(n: Node) -> ScrollContainer:
+	while n != null and not n is ScrollContainer:
+		n = n.get_parent()
+	return n as ScrollContainer
 
 
 ## A night left part way is picked up where it was, after a save and a

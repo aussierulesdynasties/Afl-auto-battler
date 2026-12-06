@@ -30,10 +30,10 @@ const STOP_HOLD := 1.5
 const SLIDE := 0.35
 ## Players on the board; level players at the cut are summed up under it.
 const BOARD_ROWS := 10
-## A board row is read, not tapped. Your club's count: one line.
+## A board row is read, not tapped: one line a man, so the top ten, the
+## game just read and the stop line fit a phone without scrolling (director,
+## 2026-12-06: "A: top 10, one line").
 const ROW_H := 32
-## The Brownlow's: the name over the club.
-const ROW_H_STACK := 46
 ## The rank column's width (px).
 const RANK_W := 34.0
 ## The total column's width (px).
@@ -320,22 +320,28 @@ static func stops_between(st: Array, r0: int, m0: int, r1: int, m1: int, flags: 
 					"text": "%s leads, but he can't win it." % _name(id)})
 	flags["out"] = shown_out
 	# The eligible leader no eligible player can reach: once.
+	var sealed := ""
 	if not bool(flags.get("caught", false)):
-		var who := caught(st, r1, m1, t, out)
-		if who != "":
+		sealed = caught(st, r1, m1, t, out)
+		if sealed != "":
 			flags["caught"] = true
-			found.append({"kind": "caught", "club": str(t[who]["club"]), "text": "%s can't be caught." % _name(who)})
-	# A new outright leader; a level top changes nothing.
+			found.append({"kind": "caught", "club": str(t[sealed]["club"]), "text": "%s can't be caught." % _name(sealed)})
+	# A new outright leader; a level top changes nothing. When the same read
+	# makes him uncatchable, "can't be caught" says it alone (director,
+	# 2026-12-06).
 	if on_top.size() == 1 and on_top[0] != str(flags.get("leader", "")):
 		flags["leader"] = on_top[0]
-		found.append({"kind": "leader", "club": str(t[on_top[0]]["club"]),
-				"text": "%s hits the front." % _name(on_top[0])})
-	# Your players polling in this read.
-	var ours := _ours_between(st, r0, m0, r1, m1, my_club)
-	if not ours.is_empty():
+		if on_top[0] != sealed:
+			found.append({"kind": "leader", "club": str(t[on_top[0]]["club"]),
+					"text": "%s hits the front." % _name(on_top[0])})
+	# Your players best on ground in this read: 3 votes in one game (director,
+	# 2026-12-06: "Only 3-vote games"). The Ours line under the board shows
+	# every vote.
+	var best := _ours_best_between(st, r0, m0, r1, m1, my_club)
+	if not best.is_empty():
 		var parts := []
-		for o in ours:
-			parts.append("%d %s: %s" % [int(o[1]), "vote" if int(o[1]) == 1 else "votes", _name(str(o[0]))])
+		for id in best:
+			parts.append("3 votes: %s" % _name(str(id)))
 		found.append({"kind": "ours", "club": my_club, "text": "%s (ours)" % ", ".join(parts)})
 	return found
 
@@ -407,6 +413,25 @@ static func _ours_between(st: Array, r0: int, m0: int, r1: int, m1: int, my_club
 	return list
 
 
+## Your players with 3 votes in one game read from (r0, m0) up to (r1, m1),
+## in the order read, each once.
+static func _ours_best_between(st: Array, r0: int, m0: int, r1: int, m1: int, my_club: String) -> Array:
+	var best := []
+	var r := r0
+	var m := m0
+	while r < st.size() and (r < r1 or (r == r1 and m < m1)):
+		var ms: Array = st[r]["matches"]
+		if m < ms.size():
+			for v in ms[m]["votes"]:
+				if str(v[2]) == my_club and int(v[1]) >= 3 and not best.has(str(v[0])):
+					best.append(str(v[0]))
+		m += 1
+		if m >= ms.size():
+			r += 1
+			m = 0
+	return best
+
+
 ## What the count has said by (r, m), read from the start the way Watch reads
 ## it (a round at a glance, then a game at a time): a night picked up again
 ## never says a once-only line twice.
@@ -469,8 +494,8 @@ static func _name(id: String) -> String:
 # ---------------------------------------------------------------------------
 # The page.
 
-## Rebuilds the page: the title, then the opening card, or the round, its
-## latest game, the read's stop lines, the board and earlier games.
+## Rebuilds the page: the title, then the subtitle and opening card, or the
+## round, its latest game, the read's stop lines and the board.
 func render() -> void:
 	UiKit.clear(_page)
 	_stop_slot = null
@@ -479,8 +504,10 @@ func render() -> void:
 	head.add_theme_color_override("font_color", StatsSide.mine_ink())
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_page.add_child(head)
-	_page.add_child(_words(subtitle, UiKit.MUTED, UiKit.SECONDARY))
+	# The subtitle opens the night; once the count runs its room goes to the
+	# board, so the run home fits a phone.
 	if rounds == 0 and matches == 0:
+		_page.add_child(_words(subtitle, UiKit.MUTED, UiKit.SECONDARY))
 		_opening_card()
 		_was_at = {}
 		return
@@ -493,8 +520,6 @@ func render() -> void:
 		_latest_game()
 	_stops()
 	_board_section("" if skipped else ("Final count" if done() else "Leaderboard"))
-	if kind == "votes" and games:
-		_earlier_games()
 	var now := {}
 	for r in AwardsCount.board(steps, rounds, matches, order):
 		now[str(r["id"])] = int(r["total"])
@@ -585,24 +610,6 @@ func _latest_game() -> void:
 	UiKit.reveal(game)
 
 
-## Every other game read in the round, in the order they were read.
-func _earlier_games() -> void:
-	var at := current()
-	if at < 0:
-		return
-	var ms: Array = steps[at]["matches"]
-	var upto := (matches if at == rounds else ms.size()) - 1
-	if upto <= 0:
-		return
-	var box := UiKit.vbox(UiKit.GAP)
-	box.name = "CountEarlier"
-	box.add_child(_gap(10))
-	box.add_child(_words("Earlier in %s" % _short(str(steps[at]["label"])), UiKit.TEXT, UiKit.HEADING, true))
-	for j in range(upto):
-		box.add_child(_game(ms[j], true))
-	_page.add_child(box)
-
-
 ## One game: "Carlton v Essendon", then its votes a line each, the most first
 ## ("3  Name  Club"), on the Brownlow your club's names in bold and each club's
 ## short name in that club's ink (your club's own count: every name is yours).
@@ -625,14 +632,17 @@ func _game(m: Dictionary, teams: bool) -> Control:
 	for vote in list:
 		var club := str(vote[2])
 		var mine := kind == "votes" and club == GameState.my_club
-		var one := UiKit.hbox(UiKit.Space.CLOSE)
+		# A line that wraps: a long name with a long club puts the club under
+		# it rather than past the phone's edge.
+		var one := HFlowContainer.new()
+		one.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
+		one.add_theme_constant_override("v_separation", 0)
 		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var pts := UiKit.line(str(int(vote[1])), UiKit.BODY, UiKit.TEXT, true)
 		pts.custom_minimum_size.x = POINTS_W
 		pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		one.add_child(pts)
-		# A long name is cut short so the club beside it stays on a phone.
-		one.add_child(UiKit.ellipsis(GameState.award_name({"id": str(vote[0])}), UiKit.BODY,
+		one.add_child(UiKit.line(GameState.award_name({"id": str(vote[0])}), UiKit.BODY,
 				UiKit.TEXT, mine))
 		if kind == "votes":
 			one.add_child(UiKit.line(GameDB.club_short(club), UiKit.SECONDARY, StatsSide.code_ink(club), mine))
@@ -738,11 +748,11 @@ func _board_section(heading: String) -> void:
 				break
 
 
-## One player on the board: rank, name, total, and what the round being read
-## gave him. On the Brownlow's board his club, and "ineligible" for a player
-## suspended this season, sit under his name so the name shows whole on a
-## phone; your club's own count leaves the club off and marks none out as
-## yours (every name is yours).
+## One player on the board, on one line: rank, name, total, and what the
+## round being read gave him. On the Brownlow's board his club, and
+## "ineligible" for a player suspended this season, follow the name, which is
+## cut short ("...") when the three will not fit; your club's own count leaves
+## the club off and marks none out as yours (every name is yours).
 func _row(r: Dictionary, band: bool) -> Control:
 	var club := str(r["club"])
 	var id := str(r["id"])
@@ -767,26 +777,18 @@ func _row(r: Dictionary, band: bool) -> Control:
 	var who := UiKit.ellipsis(GameState.award_name({"id": id}), UiKit.NAME, UiKit.TEXT,
 			mine or int(r["rank"]) == 1)
 	who.name = "Name"
+	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(who)
 	if kind == "votes":
-		var both := UiKit.vbox(0)
-		both.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		both.alignment = BoxContainer.ALIGNMENT_CENTER
-		both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		both.add_child(who)
-		var under := UiKit.hbox(UiKit.Space.CLOSE)
-		under.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var c := UiKit.line(GameDB.club_short(club), UiKit.SECONDARY, StatsSide.code_ink(club), mine)
 		c.name = "Club"
-		under.add_child(c)
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(c)
 		if _ineligible(id):
 			var flag := UiKit.line("ineligible", UiKit.SECONDARY, UiKit.MUTED)
 			flag.name = "Ineligible"
-			under.add_child(flag)
-		both.add_child(under)
-		h.add_child(both)
-	else:
-		who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(who)
+			flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(flag)
 	var total := UiKit.line(str(int(r["total"])), StatsAwards.FIGURE_SIZE, UiKit.TEXT, true)
 	total.name = "Total"
 	total.custom_minimum_size.x = TOTAL_W
@@ -870,10 +872,9 @@ func _ineligible_in_lists(id: String) -> bool:
 	return q is Dictionary and bool((q as Dictionary).get("brownlow_ineligible", false))
 
 
-## A board row's height: the Brownlow's carries the club under the name; both
-## grow with the coach's text size.
+## A board row's height, grown with the coach's text size.
 func _row_h() -> float:
-	return ceilf(float(ROW_H_STACK if kind == "votes" else ROW_H) * UiKit.text_scale)
+	return ceilf(float(ROW_H) * UiKit.text_scale)
 
 
 ## "Round 7 · Gather Round" -> "Round 7".
