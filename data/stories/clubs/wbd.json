@@ -303,23 +303,6 @@
 		]
 	},
 	{
-		"id": "wbd_little_midfielder",
-		"club": "WBD",
-		"controversy": false,
-		"category": "selection",
-		"subject": {"kind": "player", "pick": "random", "where": {"selected": false, "fit": true}},
-		"title": ["The hard runner in the twos"],
-		"text": ["{name} has been killing it in the reserves, and the critics say he isn't up to the big league. The Dogs have a long line of blokes who proved the critics wrong."],
-		"choices": [
-			{"key": "tag", "label": "Pick him to tag their best midfielder",
-			 "effects": [{"op": "odds", "chance": 35, "hit": [{"op": "trust", "d": 4, "why": "You gave him a job and he did it"}, {"op": "morale", "d": 3, "who": "subject"}], "miss": [{"op": "morale", "d": -3, "who": "subject"}], "hit_result": "He holds his man, and the job is his.", "miss_result": "He gets beaten and goes back to the twos."}],
-			 "result": "{name} gets his chance with the hardest job on the ground."},
-			{"key": "wait", "label": "Keep him in the twos another month",
-			 "effects": [{"op": "xp", "d": 4, "who": "subject"}, {"op": "trust", "d": -2, "why": "He wonders when his chance comes"}],
-			 "result": "{name} keeps building. He wonders when his chance comes."}
-		]
-	},
-	{
 		"id": "wbd_banner_night",
 		"club": "WBD",
 		"controversy": false,
@@ -390,23 +373,6 @@
 		]
 	},
 	{
-		"id": "wbd_nightclub_fight",
-		"club": "WBD",
-		"controversy": true,
-		"category": "media",
-		"subject": {"kind": "club"},
-		"title": ["A late night ends in the paper"],
-		"text": ["Two Dogs players were in a fight outside a city nightclub after a win. Nobody was badly hurt, but it's on the front page."],
-		"choices": [
-			{"key": "suspend", "label": "Suspend both for a week",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club made its standards clear"}, {"op": "board", "d": 2}, {"op": "morale", "d": -3, "who": "all"}],
-			 "result": "The standards are clear. Two players sit out, and the group is split on it."},
-			{"key": "inhouse", "label": "Fine them and handle it in-house",
-			 "effects": [{"op": "morale", "d": 2, "who": "all"}, {"op": "board", "d": -3}],
-			 "result": "Both play. The press say the club has gone soft, and the board agrees."}
-		]
-	},
-	{
 		"id": "wbd_positive_test",
 		"club": "WBD",
 		"controversy": true,
@@ -416,10 +382,10 @@
 		"text": ["A Dogs player has returned a positive test for an illicit drug, and it has leaked before the club can speak. His family is asking the club to protect him."],
 		"choices": [
 			{"key": "standby", "label": "Stand by him and get him help",
-			 "effects": [{"op": "morale", "d": 2, "who": "all"}, {"op": "culture", "strand": "together", "d": 1, "why": "The club looked after one of its own"}, {"op": "board", "d": -4}],
+			 "effects": [{"op": "morale", "d": 2, "who": "all"}, {"op": "culture", "strand": "together", "d": 1, "why": "The club looked after one of its own"}, {"op": "board", "d": -4}, {"op": "standing", "r": 1, "why": "You stood by a player who failed a drug test"}],
 			 "result": "The playing group appreciates the loyalty. The press and parts of the board call it soft."},
 			{"key": "standdown", "label": "Stand him down until it's dealt with",
-			 "effects": [{"op": "board", "d": 2}, {"op": "culture", "strand": "standards", "d": 1, "why": "The club held the line on drugs"}, {"op": "morale", "d": -3, "who": "all"}],
+			 "effects": [{"op": "board", "d": 2}, {"op": "culture", "strand": "standards", "d": 1, "why": "The club held the line on drugs"}, {"op": "morale", "d": -3, "who": "all"}, {"op": "standing", "a": 1, "why": "You stood a player down over a failed drug test"}],
 			 "result": "The board is satisfied. The group thinks the club dropped one of its own."}
 		]
 	},

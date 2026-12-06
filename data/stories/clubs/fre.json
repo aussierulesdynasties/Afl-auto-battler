@@ -251,23 +251,6 @@
 		]
 	},
 	{
-		"id": "fre_kid_or_the_incumbent",
-		"club": "FRE",
-		"controversy": false,
-		"category": "training",
-		"subject": {"kind": "player", "pick": "highest:potential", "where": {"age_max": 20, "selected": false, "fit": true}},
-		"title": ["The kid or the man in form"],
-		"text": ["{name} is raw but ready for senior footy. The senior man in his spot is fit and in form."],
-		"choices": [
-			{"key": "play", "label": "Play {first} alongside him",
-			 "effects": [{"op": "xp", "d": 14, "who": "subject"}, {"op": "morale", "d": 8, "who": "subject"}, {"op": "morale", "d": -2, "who": "others"}],
-			 "result": "{name} gets his game. The seniors notice a kid taking a spot."},
-			{"key": "wait", "label": "He waits his turn in the WAFL",
-			 "effects": [{"op": "xp", "d": 8, "who": "subject"}, {"op": "trust", "d": -2, "why": "He thought he'd earned his chance"}],
-			 "result": "{name} plays another month in the WAFL. He thought he'd earned his chance."}
-		]
-	},
-	{
 		"id": "fre_one_vote_short",
 		"club": "FRE",
 		"controversy": false,

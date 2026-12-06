@@ -11,7 +11,7 @@ extends RefCounted
 ## Entry keys (all saved; older entries may lack any of them):
 ##   year, club, ladder, of, w, l, d, finals_tag, finals_text, finals_w,
 ##   finals_l, premier (code), runner_up (code), flag (bool: your club won it),
-##   bf, brownlow, coleman, golden_fist ([{id, name, club, ...}] 0 or 1 row),
+##   bf, brownlow, coleman, golden_fist ([{id, name, club, ...}] 0 or 1 row; a joint Brownlow has more),
 ##   goalkicker ({id, name, goals} or {}), records ([text]), legends
 ##   ([{id, name, games, goals, why}]), club_records_broken ([text]),
 ##   season_hero ([{id, name, count}], with the match story on),

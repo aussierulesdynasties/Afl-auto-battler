@@ -453,6 +453,9 @@ static func _settle(gs, code: String, st: Dictionary, t: Dictionary) -> void:
 	# A story's man (LegacyRollover.canon_offseason): his club tried to keep
 	# him and could not, or let him go. He goes, and it is paid for him.
 	var story := bool(t.get("canon", false))
+	# Not a move you made (coach_left_list_alone): a story's, a rival's, an
+	# approach for your man you never answered, or your new club's own signing.
+	var not_yours := story or club != str(gs.my_club) or str(t["status"]) == "asked"
 	if not story and (club != str(gs.my_club) or str(t["status"]) == "asked"):
 		var why: String = gs.ai_release_reason(club, p)
 		if why == "cap" and not Expansion.FIRST_CALL_CAP_SQUEEZED:
@@ -470,14 +473,14 @@ static func _settle(gs, code: String, st: Dictionary, t: Dictionary) -> void:
 	p["released_by"] = club
 	p["comp_eligible"] = wanted and gs.comp_tenure_ok(p)
 	gs.offseason_log.append({"kind": "released", "club": club, "id": str(p["id"]), "wanted": wanted,
-			"eligible": bool(p["comp_eligible"]), "to": code})
+			"eligible": bool(p["comp_eligible"]), "to": code, "story": not_yours})
 	gs._record_departure(p, code, int(deal["salary"]), int(deal["years"]))
 	_sign(gs, code, p, int(deal["salary"]), int(deal["years"]))
 	(st["signings"] as Array).append(str(p["id"]))
 	(st["lost"] as Array).append(club)
 	t["status"] = "joined"
 	gs.offseason_log.append({"kind": "signed", "club": code, "id": str(p["id"]),
-			"salary": int(deal["salary"]), "years": int(deal["years"])})
+			"salary": int(deal["salary"]), "years": int(deal["years"]), "story": not_yours})
 	if club == str(gs.my_club) or int(Rating.ovr(p, 0)) >= int(gs.NEWS_MIN_OVR):
 		gs.add_news("expansion", "%s sign %s from %s: %s for %d season%s." % [GameDB.club_name(code),
 				GameDB.player_display_name(p), GameDB.club_name(club), Contracts.money(int(deal["salary"])),

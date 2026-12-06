@@ -2607,5 +2607,289 @@
 				"result": "You give {restless_name} more say. The players notice who moved."
 			}
 		]
+	},
+	{
+		"id": "discipline_night_out",
+		"category": "leadership",
+		"controversy": true,
+		"subject": {
+			"kind": "club"
+		},
+		"title": [
+			"A night out in the papers"
+		],
+		"text": [
+			"A group of players was seen out late two nights before a game, and the photos are in the papers. Nothing illegal, but the board wants a response."
+		],
+		"choices": [
+			{
+				"key": "fine",
+				"label": "Fine them and say so",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": 2,
+						"why": "The club punished its players in public"
+					},
+					{
+						"op": "board",
+						"d": 2
+					},
+					{
+						"op": "morale",
+						"d": -3,
+						"who": "all"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You came down on the players in public"
+					},
+					{
+						"op": "trust",
+						"d": -2,
+						"who": "leaders",
+						"temper": "discipline",
+						"why": "You hung the players out in public"
+					}
+				],
+				"result": "The fines are public. The group feels hung out to dry."
+			},
+			{
+				"key": "inhouse",
+				"label": "Handle it in-house",
+				"effects": [
+					{
+						"op": "morale",
+						"d": 2,
+						"who": "all"
+					},
+					{
+						"op": "board",
+						"d": -2
+					},
+					{
+						"op": "odds",
+						"chance": 30,
+						"hit": [
+							{
+								"op": "board",
+								"d": -3
+							}
+						],
+						"hit_result": "More photos came out, and the board heard about it from the papers."
+					},
+					{
+						"op": "standing",
+						"r": 1,
+						"why": "You kept the players' night out inside the club"
+					},
+					{
+						"op": "trust",
+						"d": 3,
+						"who": "leaders",
+						"temper": "backed",
+						"why": "You left the players' night out to the club to sort out"
+					}
+				],
+				"result": "The players feel backed. The press calls it soft."
+			},
+			{
+				"key": "ban",
+				"label": "Set a club curfew for everyone",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": 1,
+						"why": "One rule for the whole list"
+					},
+					{
+						"op": "morale",
+						"d": -2,
+						"who": "all"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You laid down one rule for the whole list"
+					}
+				],
+				"result": "One rule for the whole list. The players who did nothing feel punished."
+			}
+		],
+		"club_variants": {
+			"BRB": {
+				"title": [
+					"Gold Coast nights"
+				],
+				"text": [
+					"A group of Bears players was seen out late on the coast two nights before a game, and the photos are in the Sunday paper. Nobody broke a law, but the coach has to answer to the board."
+				],
+				"choices": {
+					"fine": {
+						"label": "Fine them and say so",
+						"result": "The fines are public. The group closes ranks."
+					},
+					"inhouse": {
+						"label": "Deal with it behind closed doors",
+						"result": "The players feel backed."
+					},
+					"ban": {
+						"label": "Set a club curfew for everyone",
+						"result": "Everyone's in bed early. The senior players resent being treated like kids."
+					}
+				}
+			},
+			"GCS": {
+				"title": [
+					"Night out gone wrong"
+				],
+				"text": [
+					"A group of Suns players were out late in Surfers Paradise in a game week, and the vision is on the news. The club has to answer for it."
+				],
+				"choices": {
+					"fine": {
+						"label": "Fine them and say so",
+						"result": "The fines are public. The rooms are quiet this week."
+					},
+					"inhouse": {
+						"label": "Handle it in-house",
+						"result": "The players feel backed. The press run the story for a second week."
+					}
+				}
+			},
+			"GEE": {
+				"title": [
+					"A night on the waterfront"
+				],
+				"text": [
+					"After the weekend's game, a group of Geelong players stayed out late at a waterfront bar, and a phone video is everywhere by morning. Nothing illegal, but in a town this size everybody saw it."
+				],
+				"choices": {
+					"fine": {
+						"label": "Fines and a public apology",
+						"result": "The standards are clear. The group feels hung out to dry."
+					},
+					"inhouse": {
+						"label": "Handle it inside the club",
+						"result": "The players trust the coach. The local paper calls it soft."
+					}
+				}
+			},
+			"NTH": {
+				"title": [
+					"Off-field incident"
+				],
+				"text": [
+					"The papers report that a North player was involved in a late-night incident in the city. The club has to respond before training."
+				],
+				"choices": {
+					"fine": {
+						"label": "Fine him and say so",
+						"result": "The club looks firm. The group is split."
+					},
+					"inhouse": {
+						"label": "Handle it internally",
+						"result": "The players feel protected. The press won't let it go."
+					}
+				}
+			},
+			"RIC": {
+				"title": [
+					"Swan Street after dark"
+				],
+				"text": [
+					"After the weekend's game, a group of Richmond players were seen in a Swan Street pub until late, and the photos are doing the rounds. Nothing illegal, but it looks bad."
+				],
+				"choices": {
+					"fine": {
+						"label": "Fines and a public apology",
+						"result": "The fines are public. The group feels hung out to dry."
+					},
+					"inhouse": {
+						"label": "Handle it inside the club",
+						"result": "The players trust you. The press calls it soft."
+					}
+				}
+			},
+			"STK": {
+				"title": [
+					"Nights on Fitzroy Street"
+				],
+				"text": [
+					"Photos have surfaced of a group of Saints players out late on Fitzroy Street in a game week. Nothing illegal, but the papers love it, and the club's name is in every headline."
+				],
+				"choices": {
+					"fine": {
+						"label": "Fine them and say so",
+						"result": "The fines are public. The group is split."
+					},
+					"inhouse": {
+						"label": "Deal with it in-house",
+						"result": "The group closes ranks. The press says the club's soft."
+					},
+					"ban": {
+						"label": "Ban the strip in game weeks for everyone",
+						"result": "One rule for all. The players who did nothing feel punished."
+					}
+				}
+			},
+			"TAS": {
+				"title": [
+					"Small city, big eyes"
+				],
+				"text": [
+					"A group of players were out late at a pub in town, and by morning half the city had seen the photos. Nothing illegal, but in a small city everyone knows whose son was there."
+				],
+				"choices": {
+					"fine": {
+						"label": "Club fines and a public apology",
+						"result": "The club fronts it. The players feel hung out to dry."
+					},
+					"inhouse": {
+						"label": "Deal with it inside the four walls",
+						"result": "The players feel backed. The town is still talking."
+					}
+				}
+			},
+			"WBD": {
+				"title": [
+					"A late night ends in the paper"
+				],
+				"text": [
+					"Two Dogs players were in a fight outside a city nightclub after the weekend's game. Nobody was badly hurt, but it's on the front page."
+				],
+				"choices": {
+					"fine": {
+						"label": "Fine them both and say so",
+						"result": "The standards are clear. The group is split on it."
+					},
+					"inhouse": {
+						"label": "Handle it in-house",
+						"result": "Both play. The press say the club has gone soft, and the board agrees."
+					}
+				}
+			},
+			"WCE": {
+				"title": [
+					"Trouble on a night out"
+				],
+				"text": [
+					"One of the players was in a scuffle outside a Northbridge venue after the weekend's game. Police took no action, but the footage is all over social media."
+				],
+				"choices": {
+					"fine": {
+						"label": "Fine him and say so",
+						"result": "The fine is public. The group feels hung out to dry."
+					},
+					"inhouse": {
+						"label": "Deal with it internally",
+						"result": "He plays. The press says the club hasn't learnt."
+					}
+				}
+			}
+		}
 	}
 ]

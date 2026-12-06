@@ -2519,47 +2519,79 @@ func _test_rings_on_the_oval() -> void:
 	await _settle()
 
 
-## Row 9: your goals read good, goals against read bad, a behind
-## and a coach's call stay neutral.
+## Rows 9 and 161: our goals read in our club's colour, goals against in red,
+## every other line in grey (director 2026-11-10: "your club's colour, not
+## blue"). Collingwood's ink is white, Richmond's yellow: both are checked.
 func _test_feed_colours() -> void:
 	var db = root.get_node("GameDB")
-	_state.reset()
-	_state.start_season("COL", db.club_list("COL"))
-	root.size = Vector2i(420, 860)
-	_check(_state.prepare_interactive_match(), "A live match is prepared (feed colours)")
-	var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
-	root.add_child(m)
-	await _settle()
-	var me := int(m.get("_my_side"))
-	var feed: Node = Match.feed(self, m, true)
-	var head_col := func(row: Node) -> Color:
-		var h: Control = row.get_child(1).get_child(0)
-		return h.get_theme_color("default_color") if h is RichTextLabel else h.get_theme_color("font_color")
 	var ui = load("res://scripts/ui/UiKit.gd")
-	var goal := {"kind": "goal", "q": 1, "min": 3, "name": "Test Kicker", "goals": [1, 0], "behinds": [0, 0], "score": [6, 0]}
-	goal["side"] = me
-	m.call("_feed_add", goal)
-	goal["side"] = 1 - me
-	m.call("_feed_add", goal)
-	var rows := []
-	for c in feed.get_children():
-		if str(c.get_meta("feed_kind", "")) == "goal":
-			rows.append(c)
-	_check(rows.size() == 2, "Both goals reach the feed (%d)" % rows.size())
-	if rows.size() == 2:
-		_check(str(rows[0].get_meta("tone")) == "good" and head_col.call(rows[0]) == ui.GOOD,
-				"Your goal reads in the good colour")
-		_check(str(rows[1].get_meta("tone")) == "bad" and head_col.call(rows[1]) == ui.BAD,
-				"A goal against reads in the bad colour")
-	var behind := {"kind": "behind", "q": 1, "min": 4, "side": me, "name": "Test Kicker", "score": [6, 1]}
-	m.call("_feed_add", behind)
-	var last: Node = feed.get_child(feed.get_child_count() - 1)
-	_check(str(last.get_meta("feed_kind", "")) == "PlayLine"
-			and (last as Control).get_theme_color("default_color" if last is RichTextLabel else "font_color") == ui.TEXT,
-			"Your behind stays neutral")
-	_check(load("res://scripts/ui/match/MatchNotes.gd").feed_tone({"kind": "moment", "side": me}, me) == "neutral", "A coach's call stays neutral")
-	m.queue_free()
-	await _settle()
+	var notes = load("res://scripts/ui/match/MatchNotes.gd")
+	var ink_of := func(c: Node) -> Color:
+		return (c as Control).get_theme_color("default_color" if c is RichTextLabel else "font_color")
+	for club in ["COL", "RIC", "HAW"]:
+		_state.reset()
+		_state.start_season(club, db.club_list(club))
+		root.size = Vector2i(420, 860)
+		_check(_state.prepare_interactive_match(), "A live match is prepared (feed colours, %s)" % club)
+		var m: Control = load("res://scenes/MatchScene.tscn").instantiate()
+		root.add_child(m)
+		await _settle()
+		var me := int(m.get("_my_side"))
+		print("  feed colours: %s plays as side %d" % [club, me])
+		var feed: Node = Match.feed(self, m, true)
+		# Hawthorn's brown looks like the red, so its goals are in its gold (director 2026-12-06).
+		var ours: Color = ui.club_ink_second(club, ui.PANEL) if club == "HAW" else ui.club_ink(club, ui.PANEL)
+		_check(ours != ui.BAD and ours != ui.MUTED, "%s: our club's colour is neither the red nor the grey" % club)
+		var goal := {"kind": "goal", "q": 1, "min": 3, "name": "Test Kicker", "goals": [1, 0], "behinds": [0, 0], "score": [6, 0]}
+		goal["side"] = me
+		m.call("_feed_add", goal)
+		goal["side"] = 1 - me
+		m.call("_feed_add", goal)
+		var rows := []
+		for c in feed.get_children():
+			if str(c.get_meta("feed_kind", "")) == "goal":
+				rows.append(c)
+		_check(rows.size() == 2, "Both goals reach the feed (%d, %s)" % [rows.size(), club])
+		if rows.size() == 2:
+			var head0: Node = rows[0].get_child(1).get_child(0)
+			var head1: Node = rows[1].get_child(1).get_child(0)
+			_check(str(rows[0].get_meta("tone")) == "good" and ink_of.call(head0) == ours,
+					"%s: our goal reads in our club's colour (%s, wanted %s)" % [club, ink_of.call(head0).to_html(false), ours.to_html(false)])
+			_check(str(rows[1].get_meta("tone")) == "bad" and ink_of.call(head1) == ui.BAD,
+					"%s: a goal against reads in red (%s)" % [club, ink_of.call(head1).to_html(false)])
+			# One colour per line (director 2026-12-06): the bar and the scorer's name too.
+			for r in rows:
+				var head: Node = r.get_child(1).get_child(0)
+				_check((r.get_child(0) as ColorRect).color == ink_of.call(head),
+						"%s: a goal row's bar is the line's colour" % club)
+				_check(not (head is RichTextLabel and (head as RichTextLabel).text.contains("[color=")),
+						"%s: a goal row's names are in the line's colour" % club)
+		# A behind, a coach's call, a run of goals, a break and a hint: every other line is
+		# grey. Every text line goes through _feed_text, which sets the grey itself.
+		var before := feed.get_child_count()
+		m.call("_feed_add", {"kind": "behind", "q": 1, "min": 4, "side": me, "name": "Test Kicker", "score": [6, 1]})
+		var named: String = db.player_display_name(_state.pending_sim.squads[1 - me].ground[0])
+		m.call("_feed_add", {"kind": "moment", "q": 1, "min": 5, "side": me,
+				"text": "Coach's call: Go long past %s" % named})
+		for i in 3:
+			m.call("_track_run", me)
+		m.call("_feed_add", {"kind": "quarter", "q": 1, "min": 30, "text": "End of Q1", "score": [6, 1]})
+		m.call("_feed_hint", "Tap a player's name to follow him")
+		var kinds := []
+		for i in range(before, feed.get_child_count()):
+			var c: Node = feed.get_child(i)
+			kinds.append(str(c.get_meta("feed_kind", "")))
+			_check(ink_of.call(c) == ui.MUTED, "%s: a %s reads grey (%s)" % [club,
+					kinds[-1], ink_of.call(c).to_html(false)])
+		var call_row: Node = feed.get_child(before + 1)
+		var call_bb := (call_row as RichTextLabel).text if call_row is RichTextLabel else ""
+		_check(call_bb.contains("[url=") and not call_bb.contains("[color="),
+				"%s: a name in a grey line stays grey and still opens him (%s)" % [club, call_bb])
+		_check(kinds == ["PlayLine", "PlayLine", "RunLine", "BreakLine", "Hint"],
+				"%s: the behind, call, run, break and hint lines reach the feed (%s)" % [club, str(kinds)])
+		_check(notes.feed_tone({"kind": "moment", "side": me}, me) == "neutral", "A coach's call stays neutral")
+		m.queue_free()
+		await _settle()
 
 
 ## The live feed says a first AFL goal for one of yours: the screen is told who it

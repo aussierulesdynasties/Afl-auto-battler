@@ -73,6 +73,10 @@ static func apply_palette() -> void:
 
 ## The share of your club's first colour's saturation the ground takes (shade_ground).
 const CLUB_GROUND := 0.9
+## A club whose ground takes a smaller share: Hawthorn's dark brown at 0.9 read as
+## oxblood, "not really evoking hawthorn vibes"; at a third it is a dark brown
+## (director 2026-12-06, "C: a third": page 180f0b, panel 221712).
+const CLUB_GROUND_SHARE := {"HAW": 0.3}
 ## AFL navy, the ground when no club is yours and no career is saved: 071124.
 const NAVY_HUE := 262.0 / 360.0
 ## AFL navy's saturation on the ground.
@@ -109,7 +113,7 @@ static func shade_ground() -> void:
 	if code != "" and GameDB.clubs.has(code):
 		var first: Color = GameDB.club_colours(code)[0]
 		hue = first.ok_hsl_h
-		sat = CLUB_GROUND * clampf(first.ok_hsl_s, 0.0, 1.0)
+		sat = float(CLUB_GROUND_SHARE.get(code, CLUB_GROUND)) * clampf(first.ok_hsl_s, 0.0, 1.0)
 		ground_club = code
 	INK = Color.from_ok_hsl(hue, sat, INK.ok_hsl_l)
 	BG = Color.from_ok_hsl(hue, sat, BG.ok_hsl_l)
@@ -1641,8 +1645,40 @@ static func nav_bar(row: Control) -> PanelContainer:
 	for b in row.get_children():
 		if b is Button:
 			nav_word(b)
+			nav_icon(b)
 	bar.add_child(row)
 	return bar
+
+
+## How big a navigation icon is drawn above its word (row V7).
+const NAV_ICON := 20
+
+
+## The icon above a word on the hub's foot (row V7; director 2026-11-04: "one
+## icon with its word on each button"), in the word's own ink. A word with no
+## icon keeps its button as it was.
+static func nav_icon(b: Button) -> void:
+	var size := px(NAV_ICON)
+	var tex := NavIcons.texture(b.text, size, TEXT, b)
+	if tex == null:
+		return
+	b.icon = tex
+	# The icon is drawn at 3x: shown smaller it needs its mipmaps, or its edges step.
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.expand_icon = false
+	b.add_theme_constant_override("icon_max_width", size)
+	b.add_theme_constant_override("h_separation", Space.SLIM)
+	# The icon sits at the top of the button and the word is centred below it,
+	# which leaves the pair high on the bar (5 px over the icon, 10 px under the
+	# word at 390 px): 3 px more above centres it.
+	for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
+		var sb := b.get_theme_stylebox(state).duplicate() as StyleBox
+		sb.content_margin_top += roundi(3.0 * text_scale)
+		b.add_theme_stylebox_override(state, sb)
+	for s in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		b.add_theme_color_override(s, Color.WHITE)
 
 
 ## A word on the hub's foot: no surface at rest, the quiet surface while pressed.

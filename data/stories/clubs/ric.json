@@ -304,23 +304,6 @@
 		]
 	},
 	{
-		"id": "ric_swan_street",
-		"club": "RIC",
-		"controversy": true,
-		"category": "leadership",
-		"subject": {"kind": "club"},
-		"title": ["Swan Street after dark"],
-		"text": ["After a big win, a group of Richmond players were seen in a Swan Street pub until late, and the photos are doing the rounds. Nothing illegal, but it looks bad."],
-		"choices": [
-			{"key": "fines", "label": "Fines and a public apology",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club made its standards clear"}, {"op": "morale", "d": -2, "who": "all"}, {"op": "board", "d": 1, "was": "press"}],
-			 "result": "The fines are public. The group feels hung out to dry."},
-			{"key": "inside", "label": "Handle it inside the club",
-			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The club kept it in the family"}, {"op": "board", "d": -2, "was": "press"}, {"op": "odds", "chance": 25, "hit": [{"op": "board", "d": -3}], "hit_result": "More photos come out, and the board is furious."}],
-			 "result": "The players trust you. The press calls it soft."}
-		]
-	},
-	{
 		"id": "ric_tank_whispers",
 		"club": "RIC",
 		"controversy": true,
@@ -371,23 +354,6 @@
 			{"key": "rebuild", "label": "Start the rebuild",
 			 "effects": [{"op": "xp", "d": 4, "who": "all"}, {"op": "morale", "d": -3, "who": "all"}, {"op": "board", "d": -1}],
 			 "result": "A younger list and more picks. The veterans feel pushed out."}
-		]
-	},
-	{
-		"id": "ric_reserves_promotion",
-		"club": "RIC",
-		"controversy": false,
-		"category": "selection",
-		"subject": {"kind": "player", "pick": "highest:potential", "where": {"selected": false, "fit": true, "age_max": 22}},
-		"title": ["Best on ground at Punt Road"],
-		"text": ["{name} has been best on ground for the reserves at Punt Road three weeks running. A trusted veteran is holding the spot ahead of him."],
-		"choices": [
-			{"key": "in", "label": "Bring him in",
-			 "effects": [{"op": "trust", "d": 3, "why": "You rewarded his form"}, {"op": "culture", "strand": "together", "d": -1, "why": "A trusted veteran lost his spot"}, {"op": "odds", "chance": 40, "hit": [{"op": "morale", "d": -3, "who": "subject"}], "hit_result": "He can't hold the spot, and he's back in the reserves within a fortnight."}],
-			 "result": "{first} gets his chance. The veteran is hurt."},
-			{"key": "veteran", "label": "Keep the veteran",
-			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The senior players saw a trusted man backed"}, {"op": "trust", "d": -2, "why": "He was best on ground three weeks running and still missed out"}],
-			 "result": "Experience stays in the side. {first} stews."}
 		]
 	},
 	{

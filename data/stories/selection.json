@@ -672,5 +672,484 @@
 				"result": "{first} does the radio, the TV and the newspaper photo. He's loving every minute."
 			}
 		]
+	},
+	{
+		"id": "selection_reserves_form",
+		"category": "selection",
+		"subject": {
+			"kind": "player",
+			"pick": "highest:potential",
+			"where": {
+				"selected": false,
+				"fit": true
+			}
+		},
+		"actor_b": {
+			"role": "incumbent",
+			"where": {
+				"fit": true
+			}
+		},
+		"title": [
+			"{name} is tearing up the reserves"
+		],
+		"text": [
+			"{name} has torn up the reserves for a month, and he's pushing for a senior game. {player_b} holds the spot ahead of him."
+		],
+		"choices": [
+			{
+				"key": "pick",
+				"label": "Pick him this week",
+				"effects": [
+					{
+						"op": "morale",
+						"d": 5,
+						"who": "subject"
+					},
+					{
+						"op": "morale",
+						"d": -2,
+						"who": "others"
+					},
+					{
+						"op": "bond",
+						"kind": "rival",
+						"s": 1
+					}
+				],
+				"result": "{first} is in. {player_b} makes way and isn't happy."
+			},
+			{
+				"key": "wait",
+				"label": "Make him wait",
+				"effects": [
+					{
+						"op": "xp",
+						"d": 6,
+						"who": "subject"
+					},
+					{
+						"op": "trust",
+						"d": -2,
+						"temper": "dropped",
+						"why": "He was made to wait for his chance"
+					}
+				],
+				"result": "{first} stays in the reserves to keep building. He thought he'd earned his chance."
+			}
+		],
+		"club_variants": {
+			"BRB": {
+				"title": [
+					"The reserves are flying"
+				],
+				"text": [
+					"The reserves are flying, and {name}, one of their best, is pushing for a senior game. {player_b} holds the spot ahead of him."
+				],
+				"choices": {
+					"pick": {
+						"label": "Promote him now",
+						"result": "{first} gets his senior game. {player_b} makes way."
+					},
+					"wait": {
+						"label": "Leave him in the reserves",
+						"result": "{first} stays with the reserves and keeps building."
+					}
+				}
+			},
+			"CAR": {
+				"title": [
+					"{name} is tearing up the reserves"
+				],
+				"text": [
+					{
+						"when": {
+							"age_min": 23
+						},
+						"text": "{name}, a mature-age player, is tearing up the reserves. The reserves coach says he's ready now."
+					},
+					"{name} is tearing up the reserves. The reserves coach says he's ready now."
+				],
+				"choices": {
+					"pick": {
+						"label": "Pick him this week",
+						"result": "{first} is in. {player_b} makes way and isn't happy."
+					},
+					"wait": {
+						"label": "Give it another month",
+						"result": "{first} stays in the reserves for now."
+					}
+				}
+			},
+			"COL": {
+				"title": [
+					"{name} has torn up the reserves"
+				],
+				"text": [
+					"{name} has torn up the reserves for a month. The captain thinks he's ready; the match committee wants one more week."
+				],
+				"choices": {
+					"pick": {
+						"label": "Pick him",
+						"result": "{first} is in. {player_b} is dropped and lets you know about it."
+					},
+					"wait": {
+						"label": "One more week",
+						"result": "The side stays the same. {first} goes back to the reserves."
+					}
+				}
+			},
+			"FRE": {
+				"title": [
+					{
+						"when": {
+							"age_max": 20
+						},
+						"text": "The kid or the man in his spot"
+					},
+					"{name} or the man in his spot"
+				],
+				"text": [
+					{
+						"when": {
+							"age_max": 20
+						},
+						"text": "{name} is raw but ready for senior footy. {player_b} is fit and holds his spot."
+					},
+					"{name} is ready for senior footy. {player_b} is fit and holds his spot."
+				],
+				"choices": {
+					"pick": {
+						"label": "Play {first} in his spot",
+						"result": "{name} gets his game. {player_b} makes way, and the seniors notice."
+					},
+					"wait": {
+						"label": "He waits his turn in the WAFL",
+						"result": "{name} plays another month in the WAFL. He thought he'd earned his chance."
+					}
+				}
+			},
+			"RIC": {
+				"title": [
+					"Best on ground at Punt Road"
+				],
+				"text": [
+					"{name} has been best on ground for the reserves at Punt Road three weeks running. {player_b} is holding the spot ahead of him."
+				],
+				"choices": {
+					"pick": {
+						"label": "Bring him in",
+						"result": "{first} gets his chance. {player_b} is hurt."
+					},
+					"wait": {
+						"label": "Keep {first_b} in the side",
+						"result": "{first_b} stays in the side. {first} stews."
+					}
+				}
+			},
+			"WBD": {
+				"title": [
+					"Killing it in the twos"
+				],
+				"text": [
+					"{name} has been killing it in the reserves, and the critics say he isn't up to the big league. The Dogs have a long line of blokes who proved the critics wrong."
+				],
+				"choices": {
+					"pick": {
+						"label": "Pick him this week",
+						"result": "{name} gets his chance. {player_b} makes way."
+					},
+					"wait": {
+						"label": "Keep him in the twos another month",
+						"result": "{name} keeps building. He wonders when his chance comes."
+					}
+				}
+			}
+		}
+	},
+	{
+		"id": "selection_locals_kid",
+		"category": "selection",
+		"subject": {
+			"kind": "player",
+			"pick": "highest:potential",
+			"where": {
+				"age_max": 20,
+				"selected": false,
+				"fit": true
+			}
+		},
+		"actor_b": {
+			"role": "incumbent",
+			"where": {
+				"fit": true
+			}
+		},
+		"title": [
+			"The locals want {name} picked"
+		],
+		"text": [
+			"The locals have taken {name} up as one of their own and want him in the side. {player_b} holds his spot."
+		],
+		"choices": [
+			{
+				"key": "pick",
+				"label": "Pick him",
+				"effects": [
+					{
+						"op": "morale",
+						"d": 6,
+						"who": "subject"
+					},
+					{
+						"op": "board",
+						"d": 3,
+						"was": "members"
+					},
+					{
+						"op": "slow_start",
+						"chance": 20,
+						"who": "subject"
+					},
+					{
+						"op": "bond",
+						"kind": "rival",
+						"s": 1
+					}
+				],
+				"result": "{first} plays, and the locals love it. He knows how much is riding on it."
+			},
+			{
+				"key": "next",
+				"label": "Tell him he's next",
+				"effects": [
+					{
+						"op": "xp",
+						"d": 7,
+						"who": "subject"
+					},
+					{
+						"op": "morale",
+						"d": -3,
+						"who": "subject"
+					},
+					{
+						"op": "promise",
+						"kind": "senior_game",
+						"weeks": 3
+					}
+				],
+				"result": "{player_b} keeps his spot. {first} waits, and he's been told he's next."
+			}
+		],
+		"club_variants": {
+			"BRL": {
+				"title": [
+					"The papers want him picked"
+				],
+				"text": [
+					"The local papers have taken {name} up as one of their own and want him in the side. He's close, but {player_b} holds his spot."
+				],
+				"choices": {
+					"pick": {
+						"label": "Pick him",
+						"result": "{first} plays and Queensland takes notice. He knows how much is riding on it."
+					},
+					"next": {
+						"label": "Tell him he's next",
+						"result": "{player_b} keeps his spot. {first} waits, and the papers say so."
+					}
+				}
+			},
+			"FIT": {
+				"title": [
+					"The locals want to see {name}"
+				],
+				"text": [
+					"{name} has been impressive at training, and the inner-north locals have taken him as one of their own. They want to see him play."
+				],
+				"choices": {
+					"pick": {
+						"label": "Pick him this week",
+						"result": "The heartland lights up. {first} is raw."
+					}
+				}
+			},
+			"GCS": {
+				"title": [
+					{
+						"when": {
+							"real_named": false
+						},
+						"text": "Grown on the Coast"
+					},
+					"The Coast wants {name} picked"
+				],
+				"text": [
+					{
+						"when": {
+							"real_named": false
+						},
+						"text": "{name} is pushing hard for a senior game. The local paper wants a home-grown story, and he'd be it."
+					},
+					"{name} is pushing hard for a senior game, and the local paper wants him in the side."
+				],
+				"choices": {
+					"pick": {
+						"label": "Pick him and back him",
+						"result": "{first} gets the call. The local fans love it, and he knows how much is riding on it."
+					}
+				}
+			},
+			"GWS": {
+				"title": [
+					{
+						"when": {
+							"games_max": 0
+						},
+						"text": "Marketing wants a debut"
+					},
+					"Marketing wants him picked"
+				],
+				"text": [
+					{
+						"when": {
+							"games_max": 0
+						},
+						"text": "{name} is pushing for a debut, and marketing is begging for it: a young Giant in orange is worth a thousand ads in rugby league country."
+					},
+					"{name} is pushing for a senior game, and marketing is begging for it: a young Giant in orange is worth a thousand ads in rugby league country."
+				],
+				"choices": {
+					"pick": {
+						"label": "Pick {first} this week",
+						"result": "{name} gets his jumper. The occasion might get to him early."
+					}
+				}
+			}
+		}
+	},
+	{
+		"id": "selection_prize_kid",
+		"category": "selection",
+		"phase": [
+			"bonding"
+		],
+		"per_season": 1,
+		"subject": {
+			"kind": "player",
+			"pick": "highest:potential",
+			"where": {
+				"age_max": 19,
+				"new_here": true,
+				"games_max": 0,
+				"fit": true
+			}
+		},
+		"actor_b": {
+			"role": "incumbent",
+			"required": false,
+			"fallback": "the man in his spot",
+			"where": {
+				"fit": true
+			}
+		},
+		"title": [
+			"The whole town wants to see {name}"
+		],
+		"text": [
+			"{name} has just arrived, and the whole town knows his name. The press want him playing in Round 1."
+		],
+		"choices": [
+			{
+				"key": "reserves",
+				"label": "Bring him through the reserves",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": 1,
+						"why": "Even the prize kid earns his spot"
+					}
+				],
+				"result": "{name} will earn it. The press are not happy."
+			},
+			{
+				"key": "start",
+				"label": "Play him from the start",
+				"effects": [
+					{
+						"op": "morale",
+						"d": 4,
+						"who": "subject"
+					},
+					{
+						"op": "board",
+						"d": 2
+					},
+					{
+						"op": "morale",
+						"d": -2,
+						"who": "others"
+					},
+					{
+						"op": "bond",
+						"kind": "rival",
+						"s": 1
+					}
+				],
+				"result": "{name} is in for Round 1. Some senior players wonder why."
+			}
+		],
+		"club_variants": {
+			"CAR": {
+				"title": [
+					"The whole city wants to see {name}"
+				],
+				"text": [
+					"{name} has arrived as the club's prize draftee, and this club has been here before with top picks. The press want him playing in Round 1."
+				],
+				"choices": {
+					"reserves": {
+						"label": "Bring him through the reserves",
+						"result": "{name} will earn it. The press are not happy."
+					},
+					"start": {
+						"label": "Play him from the start",
+						"result": "{name} is in for Round 1. Some senior players wonder why."
+					}
+				}
+			},
+			"TAS": {
+				"title": [
+					{
+						"when": {
+							"real_named": false
+						},
+						"text": "The island's kid"
+					},
+					"The whole state wants to see {name}"
+				],
+				"text": [
+					{
+						"when": {
+							"real_named": false
+						},
+						"text": "{name}, a Tasmanian out of the club's own academy, has made the senior list. The whole state knows his name, and the local paper has him on the front page before he's played a game."
+					},
+					"{name} has made the senior list, and the whole state knows his name. The local paper has him on the front page before he's played a game."
+				],
+				"choices": {
+					"reserves": {
+						"label": "He earns it in the reserves first",
+						"result": "{name} will earn it. The paper is not happy."
+					},
+					"start": {
+						"label": "Pick him for the first game",
+						"result": "{name} is in for Round 1. Some senior players wonder why."
+					}
+				}
+			}
+		}
 	}
 ]
