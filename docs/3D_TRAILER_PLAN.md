@@ -27,9 +27,9 @@ want work to begin before the 3d stuff is polished and release quality".
 
 ## Limits, stated up front
 
-1. **The speccy has no animation yet.** No two-man speccy clip exists (animation thread, 2026-11-23:
-   it needs new motion copied from broadcast footage). The shot waits on that clip being made,
-   played in matches, and the engine producing a speccy we can find in a seeded match.
+1. **The speccy is not in the game yet.** A two-man speccy test clip exists (2026-12-06, made from an
+   AI video; files and how to film it: [3D_INVENTORY.md](3D_INVENTORY.md), Animation). The shot waits on
+   that clip being played in matches, and the engine producing a speccy we can find in a seeded match.
 2. **Goal celebrations do not exist yet.** "A few gestures only", and nobody owns it (release page,
    Animations). The goal-on-the-run shot waits on it.
 3. **A run-down tackle from behind is not built.** Tackles play (12 two-man clips), but a chase that
