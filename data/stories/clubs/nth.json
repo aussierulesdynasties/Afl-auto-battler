@@ -18,12 +18,13 @@
 	},
 	{
 		"id": "nth_open_gates",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "NTH",
 		"controversy": false,
 		"category": "members",
 		"subject": {"kind": "club"},
 		"title": ["Open the gates at Arden Street"],
-		"text": ["The locals are lined up along the Arden Street fence to watch the main session, as they always have. The fitness staff want it closed so they can run the hard stuff without an audience."],
+		"text": ["The locals are lined up along the Arden Street fence to watch the main session, as they always have. Your head of high performance, {high_performance_name}, wants it closed so his staff can run the hard stuff without an audience."],
 		"choices": [
 			{"key": "open", "label": "Keep it open",
 			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "morale", "d": 2, "who": "all"}, {"op": "forgo_xp", "d": 4, "who": "side"}],

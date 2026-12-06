@@ -1,12 +1,13 @@
 [
 	{
 		"id": "col_old_ground",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "COL",
 		"controversy": false,
 		"category": "members",
 		"subject": {"kind": "club"},
 		"title": ["Open the gates at Victoria Park"],
-		"text": ["The members want a session thrown open at Victoria Park, where the old-timers say the club's soul lives. Thousands would come, the deck is rock hard and the fitness staff want a closed, sharp session."],
+		"text": ["The members want a session thrown open at Victoria Park, where the old-timers say the club's soul lives. Thousands would come, the deck is rock hard and your head of high performance, {high_performance_name}, wants a closed, sharp session."],
 		"choices": [
 			{"key": "open", "label": "Open the gates",
 			 "effects": [{"op": "board", "d": 5, "was": "members"}, {"op": "morale", "d": 3, "who": "all"}, {"op": "forgo_xp", "d": 4, "who": "all"}, {"op": "odds", "chance": 20, "hit": [{"op": "heavy_legs", "who": "side"}], "hit_result": "The hard deck takes it out of the legs."}],
@@ -123,13 +124,14 @@
 	},
 	{
 		"id": "col_mcg_blockbuster",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "COL",
 		"controversy": false,
 		"category": "rivals",
 		"when": {"opp_deck": "ESS"},
 		"subject": {"kind": "club"},
 		"title": ["Essendon at a packed MCG"],
-		"text": ["A packed MCG, the Bombers, the whole city watching. The players want a hard week to get up for it; the doctors want them rested."],
+		"text": ["A packed MCG, the Bombers, the whole city watching. The players want a hard week to get up for it; your head of high performance, {high_performance_name}, wants them rested."],
 		"choices": [
 			{"key": "hard", "label": "Train hard into it",
 			 "effects": [{"op": "xp", "d": 5, "who": "side"}, {"op": "odds", "chance": 30, "hit": [{"op": "heavy_legs", "who": "side"}], "hit_result": "The hard week shows in the last quarter."}],
@@ -262,13 +264,14 @@
 	},
 	{
 		"id": "col_irish_rookie",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "COL",
 		"controversy": false,
 		"category": "contracts",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
 		"title": ["A Gaelic footballer wants a go"],
-		"text": ["A Gaelic footballer from Ireland has trained with the club, and the recruiters want to sign him as a project. He's never played a game of Australian football."],
+		"text": ["A Gaelic footballer from Ireland has trained with the club, and your list manager, {list_manager_name}, wants to sign him as a project. He's never played a game of Australian football."],
 		"choices": [
 			{"key": "sign", "label": "Sign him",
 			 "effects": [{"op": "odds", "chance": 33, "hit": [{"op": "culture", "strand": "ambition", "d": 2, "why": "The Irish project came good"}], "hit_result": "He's pushing for a senior game within a couple of seasons."}, {"op": "forgo_xp", "d": 2, "who": "side"}, {"op": "odds", "chance": 33, "hit": [{"op": "morale", "d": -1, "who": "all"}], "hit_result": "He gets homesick and goes back to Ireland."}],

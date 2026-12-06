@@ -53,13 +53,14 @@
 	},
 	{
 		"id": "ess_carlton_week",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "ESS",
 		"controversy": false,
 		"category": "rivals",
 		"when": {"opp_deck": "CAR"},
 		"subject": {"kind": "club"},
 		"title": ["Carlton week"],
-		"text": ["Bombers and Blues, one of the oldest grudges in the game. The players want a full-contact session to get the edge back; the physios want a light week."],
+		"text": ["Bombers and Blues, one of the oldest grudges in the game. The players want a full-contact session to get the edge back; your head of high performance, {high_performance_name}, wants a light week."],
 		"choices": [
 			{"key": "contact", "label": "Go full contact",
 			 "effects": [{"op": "morale", "d": 3, "who": "side"}, {"op": "culture", "strand": "together", "d": 1, "why": "The group got its edge back together"}, {"op": "odds", "chance": 20, "hit": [{"op": "heavy_legs", "who": "side"}], "hit_result": "The bash-and-crash week left the legs heavy."}],
@@ -325,12 +326,13 @@
 	},
 	{
 		"id": "ess_mosquito_fleet",
+		"advisors": [{"seat": "fwd_coach"}],
 		"club": "ESS",
 		"controversy": false,
 		"category": "selection",
 		"subject": {"kind": "club"},
 		"title": ["A new Mosquito Fleet?"],
-		"text": ["The press say your small, quick forwards look like the old Mosquito Fleet. The forwards coach wants a tall target back in the side."],
+		"text": ["The press say your small, quick forwards look like the old Mosquito Fleet. Your forwards coach, {fwd_coach_name}, wants a tall target back in the side."],
 		"choices": [
 			{"key": "small", "label": "Back the small brigade",
 			 "effects": [{"op": "morale", "d": 3, "who": "side"}, {"op": "culture", "strand": "together", "d": -1, "why": "The tall forward feels shut out"}],

@@ -18,13 +18,14 @@
 	},
 	{
 		"id": "syd_character_call",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "SYD",
 		"controversy": false,
 		"category": "selection",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
 		"title": ["Is he a Swans person?"],
-		"text": ["The recruiters love a gifted midfielder who is there for the taking, but every reference check says the same thing: late to training, hard work off the field, sulks when dropped. The leaders want to know if he fits."],
+		"text": ["Your list manager, {list_manager_name}, loves a gifted midfielder who is there for the taking, but every reference check says the same thing: late to training, hard work off the field, sulks when dropped. The leaders want to know if he fits."],
 		"choices": [
 			{"key": "take", "label": "Bring him in and fix him",
 			 "effects": [{"op": "board", "d": 2, "was": "list"}, {"op": "culture", "strand": "standards", "d": -2, "why": "A known bad trainer joined the group"}, {"op": "odds", "chance": 30, "hit": [{"op": "morale", "d": -2, "who": "side"}], "miss": [], "hit_result": "By midseason he's still the same bloke, and the group has noticed."}],
@@ -251,12 +252,13 @@
 	},
 	{
 		"id": "syd_harbour_life",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "SYD",
 		"controversy": false,
 		"category": "training",
 		"subject": {"kind": "club"},
 		"title": ["Beach or gym?"],
-		"text": ["It's a heatwave and the beach is five minutes away. The players want to swap a gym session for an ocean swim and a coffee at Bondi. The fitness staff say the program is the program."],
+		"text": ["It's a heatwave and the beach is five minutes away. The players want to swap a gym session for an ocean swim and a coffee at Bondi. The gym session is on the program, but your head of high performance, {high_performance_name}, reckons the salt water would freshen their legs."],
 		"choices": [
 			{"key": "beach", "label": "Beach session",
 			 "effects": [{"op": "morale", "d": 3, "who": "side"}, {"op": "fresh", "who": "side"}, {"op": "forgo_xp", "d": 2, "who": "side"}],
@@ -321,13 +323,14 @@
 	},
 	{
 		"id": "syd_wa_recruits",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "SYD",
 		"controversy": false,
 		"category": "selection",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
 		"title": ["The West Australian connection"],
-		"text": ["The recruiters say the best value in this draft is in Western Australia. The list manager points out the last batch of West Australians all went home."],
+		"text": ["Your list manager, {list_manager_name}, says the best value in this draft is in Western Australia. The last batch of West Australians all went home."],
 		"choices": [
 			{"key": "wa", "label": "Back the WA kids",
 			 "effects": [{"op": "board", "d": 2, "was": "list"}, {"op": "odds", "chance": 30, "hit": [{"op": "culture", "strand": "together", "d": -1, "why": "One of the WA kids asked to go home"}], "miss": []}],

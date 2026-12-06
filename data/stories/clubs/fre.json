@@ -181,13 +181,14 @@
 	},
 	{
 		"id": "fre_wafl_final",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "FRE",
 		"controversy": false,
 		"category": "selection",
 		"phase": ["finals"],
 		"subject": {"kind": "player", "pick": "random", "where": {"selected": false, "fit": true}},
 		"title": ["A WAFL final or the AFL bench"],
-		"text": ["The club's WAFL side is into its finals and wants {name} to chase a flag. The fitness staff want him fresh on standby in case your own final needs a late change."],
+		"text": ["The club's WAFL side is into its finals and wants {name} to chase a flag. Your head of high performance, {high_performance_name}, wants him fresh on standby in case your own final needs a late change."],
 		"choices": [
 			{"key": "wafl", "label": "He plays the WAFL final",
 			 "effects": [{"op": "xp", "d": 10, "who": "subject"}, {"op": "morale", "d": 6, "who": "subject"}, {"op": "board", "d": 2}, {"op": "slow_start", "chance": 15, "who": "subject"}],
@@ -199,12 +200,13 @@
 	},
 	{
 		"id": "fre_longest_flights",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "FRE",
 		"controversy": false,
 		"category": "health",
 		"subject": {"kind": "club"},
 		"title": ["The longest flights in the league"],
-		"text": ["Another four-hour flight east. The physios want the side to fly over two nights early; the budget says go the day before like everyone else."],
+		"text": ["Another four-hour flight east. Your head of high performance, {high_performance_name}, wants the side to fly over two nights early; the budget says go the day before like everyone else."],
 		"choices": [
 			{"key": "early", "label": "Fly two nights early",
 			 "effects": [{"op": "fresh", "who": "side"}, {"op": "board", "d": -3, "was": "funds"}],
@@ -287,13 +289,14 @@
 	},
 	{
 		"id": "fre_the_ports_own_kid",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "FRE",
 		"controversy": false,
 		"category": "board",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
 		"title": ["The port's own kid"],
-		"text": ["A teenager from one of the old port clubs, East or South Fremantle, is in draft range. The town wants him in purple; the recruiters rate another player slightly higher."],
+		"text": ["A teenager from one of the old port clubs, East or South Fremantle, is in draft range. The town wants him in purple; your list manager, {list_manager_name}, rates another player slightly higher."],
 		"choices": [
 			{"key": "local", "label": "Back the local kid",
 			 "effects": [{"op": "board", "d": 5, "was": "members"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "The club took the local kid over the recruiters' first choice"}],

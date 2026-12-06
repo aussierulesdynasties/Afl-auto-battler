@@ -342,13 +342,14 @@
 	},
 	{
 		"id": "pad_local_league_best",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "PAD",
 		"controversy": false,
 		"category": "contracts",
 		"subject": {"kind": "club"},
 		"phase": ["season_end"],
 		"title": ["The local league's best"],
-		"text": ["A mature-age midfielder has just won the best and fairest in the state league. The Port faithful know him and want him on the list. The recruiters say he's ready-made, with a low ceiling."],
+		"text": ["A mature-age midfielder has just won the best and fairest in the state league. The Port faithful know him and want him on the list. Your list manager, {list_manager_name}, says he's ready-made, with a low ceiling."],
 		"choices": [
 			{"key": "sign", "label": "Give him a list spot",
 			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "A list spot went to a ready-made player, not a kid"}, {"op": "odds", "chance": 30, "hit": [{"op": "morale", "d": 2, "who": "all"}], "hit_result": "He walks straight into the side and stays there."}],
@@ -412,12 +413,13 @@
 	},
 	{
 		"id": "pad_early_approach",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "PAD",
 		"controversy": true,
 		"category": "contracts",
 		"subject": {"kind": "club"},
 		"title": ["An approach the league won't like"],
-		"text": ["The recruiters want to sound out a contracted player at another club through his manager before the trade period opens. Everyone does it, and it's against the rules."],
+		"text": ["Your list manager, {list_manager_name}, wants to sound out a contracted player at another club through his manager before the trade period opens. Everyone does it, and it's against the rules."],
 		"choices": [
 			{"key": "call", "label": "Make the call",
 			 "effects": [{"op": "culture", "strand": "standards", "d": -1, "why": "The club bent the rules to get its man"}, {"op": "odds", "chance": 50, "hit": [{"op": "board", "d": 3}], "hit_result": "Word comes back: he wants to come to Port."}, {"op": "odds", "chance": 25, "hit": [{"op": "board", "d": -5}], "hit_result": "The league finds out. The club cops a fine."}],

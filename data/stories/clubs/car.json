@@ -75,13 +75,14 @@
 	},
 	{
 		"id": "car_open_training",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "CAR",
 		"controversy": false,
 		"category": "members",
 		"when": {"winning_run_min": 1},
 		"subject": {"kind": "club"},
 		"title": ["Thousands want to watch training"],
-		"text": ["After a good win, thousands want to come to Princes Park to watch the group train. The fitness staff want a closed, sharp session."],
+		"text": ["After a good win, thousands want to come to Princes Park to watch the group train. Your head of high performance, {high_performance_name}, wants a closed, sharp session."],
 		"choices": [
 			{"key": "open", "label": "Open the gates",
 			 "effects": [{"op": "morale", "d": 3, "who": "all"}, {"op": "board", "d": 1, "was": "members"}, {"op": "forgo_xp", "d": 3, "who": "side"}],

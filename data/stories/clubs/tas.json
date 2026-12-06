@@ -72,12 +72,13 @@
 	},
 	{
 		"id": "tas_southerly",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "TAS",
 		"controversy": false,
 		"category": "training",
 		"subject": {"kind": "club"},
 		"title": ["A southerly off the mountain"],
-		"text": ["It's sleeting at training, the wind straight off the mountain. The fitness staff want the main session indoors; the senior players reckon this is what makes Tasmanians hard."],
+		"text": ["It's sleeting at training, the wind straight off the mountain. Your head of high performance, {high_performance_name}, wants the main session indoors; the senior players reckon this is what makes Tasmanians hard."],
 		"choices": [
 			{"key": "out", "label": "Out in it",
 			 "effects": [{"op": "morale", "d": 4, "who": "side"}, {"op": "culture", "strand": "standards", "d": 1, "why": "The group trained through the sleet"}, {"op": "odds", "chance": 20, "hit": [{"op": "heavy_legs", "who": "side"}], "miss": []}],
@@ -351,6 +352,7 @@
 	},
 	{
 		"id": "tas_list_spots",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "TAS",
 		"controversy": false,
 		"category": "selection",
@@ -358,7 +360,7 @@
 		"per_season": 1,
 		"subject": {"kind": "club"},
 		"title": ["Room on the list"],
-		"text": ["The club has spots to fill on the list. The recruiters want mature mainland players who can win now; the academy wants them for island kids."],
+		"text": ["The club has spots to fill on the list. Your list manager, {list_manager_name}, wants mature mainland players who can win now; the academy wants them for island kids."],
 		"choices": [
 			{"key": "mature", "label": "Mature bodies",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "Bodies to win now"}],

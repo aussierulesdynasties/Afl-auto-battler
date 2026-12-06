@@ -33,6 +33,7 @@ func run() -> void:
 	_t("_test_shared_kid_cards")
 	_t("_test_shared_cards_play")
 	_t("_test_captaincy_loser")
+	_t("_test_staff_named_on_their_cards")
 	print(Ran.line("Club decks", self))
 
 
@@ -109,8 +110,13 @@ func _test_era_agnostic() -> void:
 
 
 func _ctx(deck: String, controversies := 1) -> Dictionary:
+	# Seated staff, as a real club has (Council.ensure seats the office): cards that name a seat need him.
+	var seated := {"high_performance": {"name": "Sam Hale", "role": "head of high performance"},
+			"list_manager": {"name": "Rob Kerr", "role": "list manager"},
+			"fwd_coach": {"name": "Joe Pratt", "role": "forwards coach"}}
 	return {"seed": 1, "year": 2026, "week": 5, "phase": "regular",
-			"club": {"club_deck": deck, "opp_deck": "", "controversies": controversies, "round": 5}, "players": []}
+			"club": {"club_deck": deck, "opp_deck": "", "controversies": controversies, "round": 5,
+				"advisors": seated}, "players": []}
 
 
 func _can_draw(t: Dictionary, ctx: Dictionary) -> bool:
@@ -423,3 +429,83 @@ func _test_captaincy_loser() -> void:
 		facts.merge((c[3] as Dictionary).get("_bind", {}), true)
 		var d := StoryEngine.effect_d(moves[0], facts)
 		_check(d == int(c[4]), "%s/%s sizes the loser's move by his temperament (%d, want %d)" % [t["id"], c[1], d, c[4]])
+
+
+## The staff cards name your own staff member, and he wants what he would argue
+## for (row 214, director 2026-12-06: "Name him, fix the 8 cards"). Each card's
+## choice the words give him, against the agenda his job holds most often: no
+## other choice suits it by Council.PITCH_MARGIN or more, so his signed line on
+## the card never argues against his own words.
+const STAFF_WANTS := {
+	"ade_forty_degrees": "cut", "brb_travel_grind": "before", "brb_summer_heat": "dawn",
+	"canb_frost_on_manuka": "inside", "car_open_training": "closed", "col_old_ground": "closed",
+	"col_mcg_blockbuster": "fresh", "ess_carlton_week": "light", "fre_wafl_final": "standby",
+	"fre_longest_flights": "early", "gcs_summer_heat": "dawn", "gee_rest_the_old_boys": "rest",
+	"gws_summer_heat": "dawn", "nth_open_gates": "close", "stk_sand_at_sandringham": "walk",
+	"stk_marching_in": "rooms", "syd_harbour_life": "beach", "tas_southerly": "in",
+	"col_irish_rookie": "sign", "fre_the_ports_own_kid": "best", "gee_local_boy_or_best": "interstate",
+	"gee_state_league_find": "mature", "gee_one_more_crack": "trade", "gws_academy_cold_war": "",
+	"haw_win_now_trade": "trade", "mel_gaelic_trial": "sign", "pad_local_league_best": "pass",
+	"pad_early_approach": "call", "stk_local_kid": "best", "syd_character_call": "take",
+	"syd_wa_recruits": "wa", "tas_list_spots": "mature", "wbd_local_kid_trial": "reserves",
+	"wbd_build_or_buy": "build", "wce_local_pick": "local", "wce_kimberley_scouting": "fund",
+	"ess_mosquito_fleet": "tall",
+}
+
+
+func _test_staff_named_on_their_cards() -> void:
+	var by_id := {}
+	for t in StoryDeck.club_decks():
+		by_id[str(t["id"])] = t
+	var unnamed := []
+	var against := []
+	for id in STAFF_WANTS:
+		var t: Dictionary = by_id.get(id, {})
+		var seats: Array = t.get("advisors", [])
+		var seat := str((seats[0] as Dictionary).get("seat", "")) if seats.size() == 1 else ""
+		var text := " ".join(PackedStringArray(t.get("text", [])))
+		if seat == "" or not text.contains("{%s_name}" % seat):
+			unnamed.append(id)
+			continue
+		if str(STAFF_WANTS[id]) == "":
+			continue
+		var job := str(Council.SEAT_JOB[seat])
+		var main := ""
+		for k in Council.agendas():
+			if main == "" or int(Council.agenda(k)["jobs"].get(job, 0)) > int(Council.agenda(main)["jobs"].get(job, 0)):
+				main = k
+		var want := 0
+		var found := false
+		for o in t["choices"]:
+			if str(o["key"]) == str(STAFF_WANTS[id]):
+				want = Council.suits(main, o.get("effects", []))
+				found = true
+		if not found:
+			against.append("%s: no choice %s" % [id, STAFF_WANTS[id]])
+			continue
+		for o in t["choices"]:
+			if Council.suits(main, o.get("effects", [])) - want >= Council.PITCH_MARGIN:
+				against.append("%s: %s (%s) backs %s over %s" % [id, job, main, o["key"], STAFF_WANTS[id]])
+	_check(unnamed.is_empty(), "Every staff card names its staff member's seat in its words: %s" % ", ".join(PackedStringArray(unnamed)))
+	_check(against.is_empty(), "No named staff member's usual view argues against what the card says he wants: %s" % " | ".join(PackedStringArray(against)))
+	# On a real game the card shows the man in the seat.
+	GameState.reset()
+	GameState.replay_seed = SUITE_SEED
+	GameState.start_season("ADE", GameDB.club_list("ADE"))
+	var seated: Dictionary = Council.advisor_seats(GameState)
+	for id in ["ade_forty_degrees", "gee_state_league_find", "ess_mosquito_fleet"]:
+		var seat := str((by_id[id]["advisors"][0] as Dictionary)["seat"])
+		var card := GameState.story_card(id)
+		var who := str((seated.get(seat, {}) as Dictionary).get("name", ""))
+		_check(who != "" and str(card.get("text", "")).contains(who) and not str(card.get("text", "")).contains("{"),
+				"%s names the %s, %s: %s" % [id, seat, who, card.get("text", "")])
+		# And as the deck deals it in a week of its phase (Adelaide's own card).
+		if str(by_id[id].get("club", "")) != "ADE":
+			continue
+		var ctx: Dictionary = ClubStories.context(GameState, "")
+		ctx["phase"] = str((by_id[id]["phase"] as Array)[0])
+		var rng := RandomNumberGenerator.new()
+		var subj := StoryEngine.eligible_subject(by_id[id], ctx, StoryEngine.new_state(), GameState.story_week(), rng)
+		var dealt := StoryEngine.build(StoryDeck.all(), by_id[id], subj, ctx["club"], rng, GameState.story_week()) if not subj.is_empty() else {}
+		_check(str(dealt.get("text", "")).contains(who) and not str(dealt.get("text", "")).contains("{"),
+				"%s as dealt names the %s, %s: %s" % [id, seat, who, dealt.get("text", "(not dealt)")])

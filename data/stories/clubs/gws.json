@@ -19,13 +19,14 @@
 	},
 	{
 		"id": "gws_academy_cold_war",
+		"advisors": [{"seat": "list_manager"}],
 		"club": "GWS",
 		"controversy": false,
 		"category": "rivals",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
 		"title": ["Whose kid is he?"],
-		"text": ["A Sydney teenager has trained in both clubs' programs at one time or another, and the Swans are telling the press he's theirs. The recruiters want to know whether to go public with the Giants' claim."],
+		"text": ["A Sydney teenager has trained in both clubs' programs at one time or another, and the Swans are telling the press he's theirs. Your list manager, {list_manager_name}, wants to know whether to go public with the Giants' claim."],
 		"choices": [
 			{"key": "fight", "label": "Fight for him in public",
 			 "effects": [{"op": "board", "d": 4, "was": "members"}, {"op": "odds", "chance": 30, "hit": [{"op": "morale", "d": -4, "who": "side"}], "hit_result": "The stoush turns ugly in the press, and the players are dragged into it."}],
@@ -233,6 +234,7 @@
 	},
 	{
 		"id": "gws_summer_heat",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "GWS",
 		"controversy": false,
 		"category": "training",
@@ -240,7 +242,7 @@
 		"per_season": 1,
 		"subject": {"kind": "club"},
 		"title": ["Summer in the west"],
-		"text": ["It's 42 degrees at the training base and the fitness staff want the session moved to dawn. Some senior players say they ought to train in the heat: they'll have to play in it."],
+		"text": ["It's 42 degrees at the training base and your head of high performance, {high_performance_name}, wants the session moved to dawn. Some senior players say they ought to train in the heat: they'll have to play in it."],
 		"choices": [
 			{"key": "dawn", "label": "Dawn sessions only",
 			 "effects": [{"op": "morale", "d": 2, "who": "all"}],

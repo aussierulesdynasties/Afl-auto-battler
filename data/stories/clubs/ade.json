@@ -157,12 +157,13 @@
 	},
 	{
 		"id": "ade_forty_degrees",
+		"advisors": [{"seat": "high_performance"}],
 		"club": "ADE",
 		"controversy": false,
 		"category": "training",
 		"subject": {"kind": "club"},
 		"title": ["Forty degrees"],
-		"text": ["Adelaide is in a heatwave and the forecast is 40-plus all week. The fitness staff want the main session kept; the doctor wants it at dawn or cut short."],
+		"text": ["Adelaide is in a heatwave and the forecast is 40-plus all week. The senior players want the full session kept, at dawn or in the heat; your head of high performance, {high_performance_name}, wants it cut short."],
 		"choices": [
 			{"key": "dawn", "label": "Train at dawn, full load",
 			 "effects": [{"op": "xp", "d": 3, "who": "all"}, {"op": "morale", "d": -1, "who": "all"}],

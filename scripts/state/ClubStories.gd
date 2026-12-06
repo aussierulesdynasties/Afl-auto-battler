@@ -1105,6 +1105,13 @@ static func card_for(gs, tid: String, p: Dictionary = {}, extra: Dictionary = {}
 			bind.merge(b["_bind"], true)
 			subj["_b_id"] = b["_b_id"]
 			subj["_bind"] = bind
+	# The council seats it speaks through, named as the deck names them.
+	var adv := StoryEngine.advisor_facts(t, ctx["club"])
+	if not adv.is_empty():
+		subj = subj.duplicate()
+		var ab: Dictionary = (subj.get("_bind", {}) as Dictionary).duplicate()
+		ab.merge(adv, false)
+		subj["_bind"] = ab
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(tid)
 	return StoryEngine.build(deck, t, subj, ctx["club"], rng, gs.story_week())
