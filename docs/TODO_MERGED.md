@@ -370,3 +370,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 163: Merged #2569: Autopilot audit: count where each off-season's arrivals came from and leavers went (row 163).
 - 229: Merged #2570: Brownlow night: the count read round by round in Grand Final week, the medallist's walk-on with sparkles (row 229 phase 3, row V3).
 - 214: Merged #2571: Row 214: your real staff named on 37 club cards.
+- 163: Merged #2572: Autopilot audit: count a rival's season-end departures; record why an untouched club lags (row 163).
