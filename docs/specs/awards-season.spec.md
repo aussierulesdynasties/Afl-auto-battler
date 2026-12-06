@@ -276,12 +276,12 @@ proven by 390 px captures of the real screens. Phases with no look change merge 
 locally before every push (`tools/run_tests.sh <suite>`).
 
 ### Phase 0: row 223, now (look gate)
-- [ ] `AwardsCountView.render()` (`:268-273`): after Skip to the result, draw the board under "Final count"
+- [x] `AwardsCountView.render()` (`:268-273`): after Skip to the result, draw the board under "Final count"
       first, then the Rising Star card under its own "Rising Star" heading.
-- [ ] Update `_test_skip_before_the_break` (`tests/run_awards_count_tests.gd:314`): the card comes after the
+- [x] Update `_test_skip_before_the_break` (`tests/run_awards_count_tests.gd:314`): the card comes after the
       board, under its own heading.
-- [ ] Before/after captures at 390 px with `tools/visual/capture_awards_count.gd` (the skip-before-break shot).
-- [ ] Phase 3 later removes the break altogether. This phase fixes the bug he hit now. Closes row 223.
+- [x] Before/after captures at 390 px with `tools/visual/capture_awards_count.gd` (the skip-before-break shot).
+- [x] Phase 3 later removes the break altogether. This phase fixes the bug he hit now. Closes row 223.
 
 ### Phase 1: the calendar and the award rules (no look change; W7)
 - [x] `GameState._settle_home_and_away_awards()`, beside `_award_coach_of_year()`, the week
@@ -302,42 +302,42 @@ locally before every push (`tools/run_tests.sh <suite>`).
   screens naming joint medallists and the captain with Phases 2 and 3.
 
 ### Phase 2: AFL Awards night (look gate)
-- [ ] New route `awards_night` (`Router.gd`) and `scenes/AwardsNightScene.tscn`: a full-screen occasion page
+- [x] New route `awards_night` (`Router.gd`) and `scenes/AwardsNightScene.tscn`: a full-screen occasion page
       reusing `ClubBackdrop`, `UiKit` type and motion, and `SkipTap`.
-- [ ] `AwardBeat.gd`: the short beat (section 4.2), shared by every night and the Norm Smith.
-- [ ] The All-Australian unveiling by line, with captain and vice-captain (4.3), and the results sheet.
-- [ ] Hub: the first action names an unseen night, and the night opens by itself on the hub's first arrival
+- [x] `AwardBeat.gd`: the short beat (section 4.2), shared by every night and the Norm Smith.
+- [x] The All-Australian unveiling by line, with captain and vice-captain (4.3), and the results sheet.
+- [x] Hub: the first action names an unseen night, and the night opens by itself on the hub's first arrival
       that week (`HubScene.gd:2054-2060`). Back via `Router.handle_back`.
 - [ ] Honours art for Coach of the Year, Golden Fist and the Norm Smith Medal: Blender honours set, one framing, one light
-      (style guide 7.3). The name stands in until then.
-- [ ] Tests: real taps at 390 x 844 (first-frame Skip, Continue, tap-to-end, Back keeps place), every mode
+      (style guide 7.3). The name stands in until then. Moved to TODO row 234 (director 2026-12-06).
+- [x] Tests: real taps at 390 x 844 (first-frame Skip, Continue, tap-to-end, Back keeps place), every mode
       (AC-14), era-absent awards. Captures: each beat's final frame, the AA finale, the results sheet.
 
 ### Phase 3: Brownlow night (look gate; closes row V3)
-- [ ] `AwardsCountView`: rounds-at-a-glance pacing (`ROUND_BEAT := 3.0`, `SLOW_ROUNDS := 4`), board rows that
+- [x] `AwardsCountView`: rounds-at-a-glance pacing (`ROUND_BEAT := 3.0`, `SLOW_ROUNDS := 4`), board rows that
       slide to new places, the "Ours" line, the four stops (`STOP_HOLD := 1.5`) with section 4.4's rules.
       Remove the Rising Star break and the Coleman opening line.
-- [ ] `SeasonAwards` becomes the Brownlow night alone: opening card, count, reveal. The joint reveal walks
+- [x] `SeasonAwards` becomes the Brownlow night alone: opening card, count, reveal. The joint reveal walks
       each medallist on in turn. Add the 24 gold sparkles once (V3).
-- [ ] Arrival: the hub's first arrival in Grand Final week.
-- [ ] Tests: rework `tests/run_awards_count_tests.gd` (the break tests go; pace, stops, joint, eligibility in),
+- [x] Arrival: the hub's first arrival in Grand Final week.
+- [x] Tests: rework `tests/run_awards_count_tests.gd` (the break tests go; pace, stops, joint, eligibility in),
       `tests/award_count_fixture.gd` (a can't-be-caught case and a level finish), `tests/run_back_nav_tests.gd`
       (`:436-460`). Measure the live length over 20 seeded seasons, and the number of stops of each kind.
-- [ ] Clip at game speed for his look (the count is motion, so stills are not enough).
+- [x] Clip at game speed for his look (the count is motion, so stills are not enough).
 
 ### Phase 4: your club's night and the Norm Smith (look gate)
-- [ ] The club best-and-fairest count moves to its own night after your last game (4.5), with the Brownlow's
+- [x] The club best-and-fairest count moves to its own night after your last game (4.5), with the Brownlow's
       stops minus the ineligible one, and a short-beat reveal.
-- [ ] Norm Smith beat before `PremiershipCeremony.open` in `MatchScene.gd:4687` and `HubScene.gd:2511`.
-- [ ] The season review no longer opens a night (except an old-calendar season). "Replay awards" lists the
+- [x] Norm Smith beat before `PremiershipCeremony.open` in `MatchScene.gd:4687` and `HubScene.gd:2511`.
+- [x] The season review no longer opens a night (except an old-calendar season). "Replay awards" lists the
       season's nights. Update `tests/run_ui_motion_tests.gd` `_test_review_waits_for_awards` (`:880-907`).
-- [ ] Tests and captures as in Phase 2. Clip of the dais to the cup.
+- [x] Tests and captures as in Phase 2. Clip of the dais to the cup.
 
 ### Phase 5: records
-- [ ] `docs/systems/STATS_AND_AWARDS.md` (awards night section), `docs/DIRECTOR_BIBLE.md`: record his 10
+- [x] `docs/systems/STATS_AND_AWARDS.md` (awards night section), `docs/DIRECTOR_BIBLE.md`: record his 10
       answers as rulings, and mark stale text (Q23 and item 84 call the round-by-round count unassigned; 5.121's
       "Rising Star within the Brownlow ceremony" is now AFL Awards night).
-- [ ] `docs/TODO.md`: a row for this feature with each phase's finish line; close 223 and V3 when their phases
+- [x] `docs/TODO.md`: a row for this feature with each phase's finish line; close 223 and V3 when their phases
       land.
 
 ## 10. Out of scope
