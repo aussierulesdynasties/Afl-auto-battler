@@ -458,6 +458,24 @@ func _test_overlays() -> void:
 	_check(not is_instance_valid(night) and _router.current() == "season_review"
 			and not bool(_state.season_awards.get("presentation_seen", false)) and int(at.get("round", -1)) == 1,
 			"season review: Android Back closes the awards night and keeps its place (%s)" % str(at))
+	# Brownlow night, in Grand Final week, is its own screen: Back leaves it
+	# for the hub where it stands, and it picks up there when opened again.
+	_fresh_career()
+	load("res://tests/award_count_fixture.gd").build(_state, "COL")
+	await _open("brownlow_night")
+	var bn := current_scene
+	await _click(SeasonReview.awards_next(self, bn, true))
+	await _settle(3)
+	_router.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _settle(8)
+	var kept: Dictionary = _state.awards_nights.get("brownlow_at", {})
+	_check(_router.current() == "hub" and int(kept.get("round", -1)) == 1,
+			"Brownlow night: Android Back goes to the hub and keeps the count's place (%s)" % str(kept))
+	_router.go("brownlow_night")
+	await _settle(8)
+	var rnd = SeasonReview.count_part(self, "Round", current_scene, true)
+	_check(_router.current() == "brownlow_night" and rnd != null and str(rnd.text) == "Round 1",
+			"Brownlow night: opened again, it picks up at Round 1")
 
 
 # ---------------------------------------------------------------------------

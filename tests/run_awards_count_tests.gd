@@ -2,9 +2,10 @@ extends SceneTree
 ## godot --headless --path . --script tests/run_awards_count_tests.gd
 ## Awards night's count (T5.Q23b) on a phone in portrait, 390x844: the
 ## Brownlow counted a round at a tap and live (Watch, Pause, Skip round, Skip
-## to the result), the Rising Star at the halfway break, your club's best and
-## fairest game by game with its final, a night left part way picked up again,
-## and Back. Every control is pressed with a real tap (tests/tap.gd). The
+## to the result), its rounds at a glance and the run home a game at a time,
+## its stops (spec 4.4), Brownlow night on its own with joint medallists, your
+## club's best and fairest game by game with its final, a night left part way
+## picked up again, and Back. Every control is pressed with a real tap (tests/tap.gd). The
 ## season's record is made by hand (tests/award_count_fixture.gd) so the count
 ## is quick and the same every run; the record a played season leaves is
 ## proved in tests/test_awards.gd.
@@ -55,6 +56,7 @@ func _run() -> void:
 	await process_frame
 	_state = root.get_node("GameState")
 	_db = root.get_node("GameDB")
+	View = load("res://scripts/ui/AwardsCountView.gd")
 	_state.autosave_enabled = false
 	_state.save_path = "user://test_awards_count.save"
 	_state.settings_path = "user://test_awards_count.cfg"
@@ -64,8 +66,13 @@ func _run() -> void:
 	await _settle()
 
 	await _t("_test_round_at_a_time")
+	await _t("_test_rows_slide_whole")
 	await _t("_test_live")
-	await _t("_test_skip_before_the_break")
+	await _t("_test_stops")
+	await _t("_test_pace")
+	await _t("_test_stop_slot")
+	await _t("_test_ineligible_on_top")
+	await _t("_test_brownlow_night")
 	await _t("_test_skip_saves_on_the_way_out")
 	await _t("_test_club_count")
 	await _t("_test_fits_a_phone")
@@ -89,8 +96,15 @@ func _run() -> void:
 ## once; a test that saves and loads asks for a `fresh` one of its own
 ## (director 2026-11-14: "shrink the tests").
 var _started := false
+## The count's page script, loaded once the autoloads exist (its statics: the
+## stops and the pace).
+var View: GDScript
 func _open(fresh := false) -> Control:
 	Engine.time_scale = 1.0
+	# The last night goes first: leaving it keeps its place in the season's
+	# awards, which must not land in the season built next.
+	if is_instance_valid(_host):
+		_host.free()
 	if fresh or not _started or _state.my_club != "COL" or _state.season == null:
 		_state.reset()
 		_state.start_season("COL", _db.club_list("COL"))
@@ -99,14 +113,15 @@ func _open(fresh := false) -> Control:
 	return await _show()
 
 
-## The night opened over a fresh screen, on the season as it stands.
-func _show() -> Control:
+## The night opened over a fresh screen, on the season as it stands: the
+## post-season night, or Brownlow night ("brownlow").
+func _show(mode := "season") -> Control:
 	if is_instance_valid(_host):
 		_host.free()
 	_host = Control.new()
 	_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_host)
-	var c: Control = load("res://scripts/ui/SeasonAwards.gd").open(_host)
+	var c: Control = load("res://scripts/ui/SeasonAwards.gd").open(_host, mode)
 	await _settle()
 	return c
 
@@ -181,8 +196,9 @@ func _bold(l: Node) -> bool:
 # ---------------------------------------------------------------------------
 # The tests
 
-## A round at a tap: Round 1, Round 2, on to the halfway break and the Rising
-## Star, then the next round whole; the board holds only the votes read.
+## A round at a tap: Round 1 read whole and at a glance (the board alone),
+## on to the run home, whose rounds show their games; the board holds only the
+## votes read.
 func _test_round_at_a_time() -> void:
 	var c := await _open()
 	var view: Variant = SeasonReview.awards_count(self, c, true)
@@ -190,8 +206,8 @@ func _test_round_at_a_time() -> void:
 	_check(steps.size() == _state.season.fixture.size(),
 			"The Brownlow count reads every home-and-away round (%d)" % steps.size())
 	var opening := _words(view)
-	_check(opening.contains("read game by game from Round 1") and opening.contains("to win the Coleman Medal"),
-			"The night opens on the Brownlow, the Coleman Medal named before it (%s)" % opening.substr(0, 240))
+	_check(opening.contains("sealed since Round 1, read round by round") and not opening.contains("Coleman"),
+			"The night opens on the Brownlow alone (%s)" % opening.substr(0, 240))
 	_check(_text(SeasonReview.awards_next(self, c, true)) == "Next round" and _text(SeasonReview.count_part(self, "Watch", c, true)) == "Watch"
 			and _shown(SeasonReview.count_part(self, "SkipRound", c, true)) and _shown(SeasonReview.count_part(self, "SkipAll", c, true)) and _shown(SeasonReview.awards_skip_button(self, c, true)),
 			"Before the first round: Watch, Skip round, Skip to the result and Next round")
@@ -204,31 +220,22 @@ func _test_round_at_a_time() -> void:
 	var top := await _top(c)
 	_check(top[0] == _name(str(want[0]["id"])) and top[1] == int(want[0]["total"]),
 			"The board holds Round 1's votes only (%s %d)" % [top[0], top[1]])
-	var earlier := SeasonReview.count_part(self, "Earlier", c, true)
-	_check(SeasonReview.count_part(self, "Latest", c, true) != null and earlier != null
-			and _words(earlier).contains("Earlier in Round 1"),
-			"The round's last game leads, the round's other games under the board")
-	await _tap(SeasonReview.awards_next(self, c, true))
-	_check(_text(SeasonReview.count_part(self, "Round", c, true)) == "Round 2", "The next tap reads Round 2 (%s)" % _text(SeasonReview.count_part(self, "Round", c, true)))
-	var half: int = view.break_after
-	for i in range(half - 2):
+	_check(SeasonReview.count_part(self, "Latest", c, true) == null and SeasonReview.count_part(self, "Earlier", c, true) == null
+			and SeasonReview.count_part(self, "Stops", c, true) != null,
+			"A round read at a glance shows its board, not its games; the stop line keeps its place")
+	var glance: int = view.glance_rounds()
+	_check(glance == steps.size() - View.SLOW_ROUNDS, "Every round but the last %d is read at a glance (%d)" % [View.SLOW_ROUNDS, glance])
+	for i in range(glance - 1):
 		await _tap(SeasonReview.awards_next(self, c, true))
-	_check(_text(SeasonReview.count_part(self, "Round", c, true)) == "Round %d" % half and int(view.rounds) == half,
-			"A tap a round reaches Round %d (%s)" % [half, _text(SeasonReview.count_part(self, "Round", c, true))])
+	_check(int(view.rounds) == glance and SeasonReview.count_part(self, "Latest", c, true) == null,
+			"A tap a round reaches Round %d, still at a glance (%s)" % [glance, _text(SeasonReview.count_part(self, "Round", c, true))])
 	await _tap(SeasonReview.awards_next(self, c, true))
-	var star: Dictionary = _state.season_awards["rising_star"][0]
-	var card := _words(SeasonReview.count_part(self, "RisingStar", c, true))
-	_check(card.contains("Rising Star") and card.contains(_name(str(star["id"])))
-			and card.contains("nominated in Round %d" % Fixture.RISING_ROUND)
-			and _text(SeasonReview.count_part(self, "BoardHeading", c, true)) == "After Round %d" % half,
-			"At the halfway break the Rising Star is presented over the board (%s)" % card)
-	await _tap(SeasonReview.awards_next(self, c, true))
-	_check(SeasonReview.count_part(self, "RisingStar", c, true) == null and _text(SeasonReview.count_part(self, "Round", c, true)) == "Round %d" % (half + 1),
-			"Next round after the break reads Round %d" % (half + 1))
+	_check(SeasonReview.count_part(self, "Latest", c, true) != null and SeasonReview.count_part(self, "Earlier", c, true) == null,
+			"In the run home the game just read leads over the board, no list of earlier games")
 	var at: Dictionary = _state.season_awards.get("count_at", {})
-	_check(int(at.get("round", -1)) == half + 1 and bool(at.get("break", false)),
+	_check(int(at.get("round", -1)) == glance + 1 and not at.has("break"),
 			"The night's place is kept as it goes (%s)" % str(at))
-	for i in range(steps.size() - half - 1):
+	for i in range(steps.size() - glance - 1):
 		await _tap(SeasonReview.awards_next(self, c, true))
 	var last: Dictionary = steps[steps.size() - 1]
 	_check(view.done() and _text(SeasonReview.count_part(self, "Round", c, true)) == str(last["label"]).get_slice(" · ", 0)
@@ -242,10 +249,51 @@ func _test_round_at_a_time() -> void:
 			"With the count read, the one way on is Reveal winner")
 
 
-## Live: Watch reads the games on by themselves and turns to Pause; Pause
-## holds the place; Skip round reads the rest of the round and keeps going;
-## the Rising Star break holds, then the count reads on; Skip to the result
-## shows the final board, which reveals the stored winner.
+## With motion on, a row that changes place slides there and ends as wide as
+## the board, its club and total inside it (clip 6 Dec: a moved row ran past
+## the board and lost both).
+func _test_rows_slide_whole() -> void:
+	for size in [PHONE, Vector2i(320, 640)]:
+		root.size = size
+		await _rows_slide_whole(size)
+	root.size = PHONE
+	await _settle()
+
+
+func _rows_slide_whole(size: Vector2i) -> void:
+	var feel = load("res://scripts/ui/Feel.gd")
+	feel.test_motion = true
+	var c := await _open()
+	await _tap(SeasonReview.awards_next(self, c, true))
+	await create_timer(0.6, true, false, true).timeout
+	await _tap(SeasonReview.awards_next(self, c, true))
+	await create_timer(View.SLIDE + 0.3, true, false, true).timeout
+	await _settle(2)
+	var lane := SeasonReview.count_part(self, "Rows", c, true)
+	var bad := []
+	var seen := 0
+	var view: Variant = SeasonReview.awards_count(self, c, true)
+	var row_h: float = view._row_h() if view != null else -1.0
+	if lane != null:
+		var edge := lane.get_global_rect().end.x + 0.5
+		for row in lane.get_children():
+			seen += 1
+			var total := (row as Node).find_child("Total", true, false) as Control
+			var club := (row as Node).find_child("Club", true, false) as Control
+			if absf((row as Control).size.x - lane.size.x) > 0.5 or total == null or club == null \
+					or total.get_global_rect().end.x > edge or club.get_global_rect().end.x > edge \
+					or absf((row as Control).size.y - row_h) > 0.5:
+				bad.append(str(row.name))
+	feel.test_motion = false
+	_check(seen > 0 and bad.is_empty(),
+			"At %dx%d, after Round 2 every board row is the board's width and %d px high, its club and total on it (%d rows; off: %s)"
+			% [size.x, size.y, row_h, seen, str(bad)])
+
+
+## Live: Watch reads a round at a glance at a time, and turns to Pause; Pause
+## holds the place; Skip round reads the rest of the round and keeps going; the
+## run home is read a game at a time; Skip to the result shows the final board,
+## which reveals the stored winner.
 func _test_live() -> void:
 	var c := await _open()
 	var view: Variant = SeasonReview.awards_count(self, c, true)
@@ -253,19 +301,11 @@ func _test_live() -> void:
 	var why := await _tap(SeasonReview.count_part(self, "Watch", c, true))
 	_check(why == "" and view.live and _text(SeasonReview.count_part(self, "Watch", c, true)) == "Pause",
 			"Watch reads the count by itself; the button becomes Pause (%s)" % why)
-	# Round 1 as it is read, a frame at a time: [game, its line].
-	var seen := []
-	await _until(func() -> bool:
-		if int(view.rounds) == 0 and int(view.matches) > 0 \
-				and (seen.is_empty() or int(seen.back()[0]) != int(view.matches)):
-			seen.append([int(view.matches), _text(SeasonReview.count_part(self, "RoundLine", c, true))])
-		return int(view.rounds) > 0)
-	var steady := seen.size() >= 3
-	for i in range(1, seen.size()):
-		steady = steady and int(seen[i][0]) == int(seen[i - 1][0]) + 1 \
-				and str(seen[i][1]).ends_with("game %d of %d" % [int(seen[i][0]), (view.steps[0]["matches"] as Array).size()])
-	_check(steady, "Live, a round's games are read one at a time (%s)" % str(seen))
-	_check(await _until(func() -> bool: return int(view.rounds) >= 3), "Live, the count reads on round after round")
+	var whole := true
+	_check(await _until(func() -> bool:
+		whole = whole and int(view.matches) == 0
+		return int(view.rounds) >= 3), "Live, the count reads on round after round")
+	_check(whole, "Live, a round at a glance lands whole, never a game at a time")
 	why = await _tap(SeasonReview.count_part(self, "Watch", c, true))
 	var at: Dictionary = view.position()
 	_check(why == "" and not view.live and _text(SeasonReview.count_part(self, "Watch", c, true)) == "Resume",
@@ -277,26 +317,31 @@ func _test_live() -> void:
 	Engine.time_scale = 1.0
 	var r := int(view.rounds)
 	why = await _tap(SeasonReview.count_part(self, "SkipRound", c, true))
-	_check(why == "" and int(view.rounds) == r + 1 and int(view.matches) <= 1 and view.live,
-			"Skip round reads the rest of the round at once and the count keeps going (round %d to %d)" % [r, int(view.rounds)])
-	# Skip round on to the last round before halfway (a game read costs a
-	# board drawn again), then live: the break must still hold there.
-	for i in range(int(view.break_after)):
-		if int(view.rounds) >= int(view.break_after) - 1:
-			break
+	_check(why == "" and int(view.rounds) == r + 1 and int(view.matches) == 0 and view.live,
+			"Skip round reads the round at once and the count keeps going (round %d to %d)" % [r, int(view.rounds)])
+	# Skip round on to the run home (a round read costs a board drawn again),
+	# then live: its games are read one at a time.
+	var glance: int = view.glance_rounds()
+	while int(view.rounds) < glance:
 		await _tap(SeasonReview.count_part(self, "SkipRound", c, true))
 	Engine.time_scale = FAST
-	_check(await _until(func() -> bool: return view.at_break) and SeasonReview.count_part(self, "RisingStar", c, true) != null,
-			"Live, the count stops at halfway for the Rising Star")
-	_check(await _until(func() -> bool: return not view.at_break and int(view.matches) > 0)
-			and SeasonReview.count_part(self, "RisingStar", c, true) == null and view.live,
-			"After a moment the count reads on by itself")
+	var seen := []
+	await _until(func() -> bool:
+		if int(view.rounds) == glance and int(view.matches) > 0 \
+				and (seen.is_empty() or int(seen.back()[0]) != int(view.matches)):
+			seen.append([int(view.matches), _text(SeasonReview.count_part(self, "RoundLine", c, true))])
+		return int(view.rounds) > glance)
+	var steady := seen.size() >= 3
+	for i in range(1, seen.size()):
+		steady = steady and int(seen[i][0]) == int(seen[i - 1][0]) + 1 \
+				and str(seen[i][1]).ends_with("game %d of %d" % [int(seen[i][0]), (view.steps[glance]["matches"] as Array).size()])
+	_check(steady, "Live, a round of the run home is read a game at a time (%s)" % str(seen))
 	Engine.time_scale = 1.0
 	why = await _tap(SeasonReview.count_part(self, "SkipAll", c, true))
 	_check(why == "" and view.done() and not view.live and _text(SeasonReview.count_part(self, "Round", c, true)) == "Final count"
 			and SeasonReview.count_part(self, "BoardHeading", c, true) == null and SeasonReview.count_part(self, "Latest", c, true) == null
-			and SeasonReview.count_part(self, "RisingStar", c, true) == null,
-			"Skip to the result after the break shows the final board alone, one Final count (%s)" % why)
+			and SeasonReview.count_part(self, "Stops", c, true) == null,
+			"Skip to the result shows the final board alone, one Final count, no stop line (%s)" % why)
 	var stored: Dictionary = _state.season_awards["brownlow"][0]
 	var top := await _top(c)
 	_check(_leaders(c).has(_name(str(stored["id"]))) and top[1] == int(stored["votes"]),
@@ -308,32 +353,208 @@ func _test_live() -> void:
 			"Reveal winner names the stored medallist (%s)" % _name(str(winner["id"])))
 
 
-## Skip to the result before the halfway break: the Rising Star is still
-## presented, over the final board, and stays there when the night is picked
-## up again after a save; one tap on goes to the winner.
-func _test_skip_before_the_break() -> void:
-	var c := await _open(true)
-	await _tap(SeasonReview.awards_next(self, c, true))
-	var why := await _tap(SeasonReview.count_part(self, "SkipAll", c, true))
+## A hand-made Brownlow of `n` rounds, two games a round (AAA v BBB, CCC v
+## DDD); Round 1 holds `first` ([[id, votes, club]] in its first game) and
+## `second` (its second game), every other game no votes.
+static func _steps(n: int, first: Array, second: Array) -> Array:
+	var st := []
+	for i in range(n):
+		st.append({"label": "Round %d" % (i + 1), "matches": [
+			{"home": "AAA", "away": "BBB", "votes": first if i == 0 else []},
+			{"home": "CCC", "away": "DDD", "votes": second if i == 0 else []}]})
+	return st
+
+
+## The stops (spec 4.4, AC-05), worked on a hand-made season: who hits the
+## front, an ineligible man on top, a level top, your players, the order on
+## one read, each once-only line once, and the leader who can't be caught.
+func _test_stops() -> void:
+	var none := func(_id: String) -> bool: return false
+	var st := _steps(24, [["r", 36, "AAA"]], [["d", 29, "CCC"]])
+	var flags := {}
+	var kinds := []
+	for l in View.stops_between(st, 0, 0, 1, 0, flags, "votes", none, ""):
+		kinds.append(l["kind"])
+	_check(kinds == ["leader"], "Round 1 read: the new outright leader is the one stop (%s)" % str(kinds))
+	_check(View.stops_between(st, 1, 0, 2, 0, flags, "votes", none, "").is_empty(),
+			"The same leader a round on stops nothing")
+	var out_r := func(id: String) -> bool: return id == "r"
+	kinds = []
+	for l in View.stops_between(st, 0, 0, 1, 0, {}, "votes", out_r, "AAA"):
+		kinds.append(l["kind"])
+	_check(kinds == ["ineligible", "leader", "ours"],
+			"One read's lines come ineligible, new leader, ours, in that order (%s)" % str(kinds))
+	var lines: Array = View.stops_between(st, 0, 0, 1, 0, {}, "votes", none, "AAA")
+	_check(str(lines.back()["text"]).begins_with("3 votes: ") and str(lines.back()["text"]).ends_with("(ours)"),
+			"Your player best on ground reads with his 3 votes (%s)" % str(lines.back()))
+	# The same man taking the lead and out of reach in one read: one line.
+	kinds = []
+	for l in View.stops_between(st, 0, 0, 22, 0, {}, "votes", none, ""):
+		kinds.append(l["kind"])
+	_check(kinds == ["caught"], "Leader and out of reach on one read: \"can't be caught\" alone (%s)" % str(kinds))
+	# Yours stop the count only for best on ground: 3 votes in one game.
+	var split := _steps(24, [["a", 2, "AAA"]], [["a", 1, "CCC"]])
+	split[0]["matches"][1]["votes"] = [["a", 1, "AAA"]]
+	kinds = []
+	for l in View.stops_between(split, 0, 0, 1, 0, {}, "votes", none, "AAA"):
+		kinds.append(l["kind"])
+	_check(not kinds.has("ours"), "2 votes and 1 vote in two games: no stop for ours (%s)" % str(kinds))
+	var bog := _steps(24, [["a", 3, "AAA"]], [["d", 2, "CCC"]])
+	lines = View.stops_between(bog, 0, 0, 1, 0, {}, "votes", none, "AAA")
+	_check(str(lines.back()["kind"]) == "ours" and str(lines.back()["text"]) == "3 votes: %s (ours)" % View._name("a"),
+			"Best on ground stops the count for ours (%s)" % str(lines.back()))
+	var level := _steps(24, [["r", 30, "AAA"]], [["d", 30, "CCC"]])
+	_check(View.stops_between(level, 0, 0, 1, 0, {}, "votes", none, "").is_empty(), "A level top stops nothing")
+	# AC-05: after Round 22 of 24, every club two games left. Rowell 36,
+	# Daicos 29: 29 + 6 = 35 < 36, so Rowell can't be caught; Daicos 30 makes 36
+	# and he can.
+	var t: Dictionary = Count.totals(st, 22, 0)
+	_check(View.caught(st, 22, 0, t, none) == "r", "36 against 29 with two games left: can't be caught (AC-05)")
+	var close := _steps(24, [["r", 36, "AAA"]], [["d", 30, "CCC"]])
+	_check(View.caught(close, 22, 0, Count.totals(close, 22, 0), none) == "", "36 against 30 with two games left: he can still be caught (AC-05)")
+	_check(View.caught(st, 21, 1, Count.totals(st, 21, 1), none) == "",
+			"With Daicos's club three games left (29 + 9 = 38), not yet")
+	_check(View.caught(st, 24, 0, Count.totals(st, 24, 0), none) == "", "Every game read: the final board says it, no stop")
+	_check(View.caught(st, 22, 0, t, out_r) == "d",
+			"With the leader ineligible, the eligible man below him is the one who can't be caught")
+	var said: Dictionary = View.flags_at(st, 22, 0, "votes", none, 20)
+	_check(bool(said.get("caught", false)) and str(said.get("leader", "")) == "r",
+			"Picked up after Round 22, the night knows what it has already said (%s)" % str(said))
+
+
+## Watched live, the night's length is its beats: 3 s a round at a glance, 2 s
+## a game in the run home and 1 s more as each of its rounds ends, and 1.5 s
+## for each stop line; the final board holds only for its own lines.
+func _test_pace() -> void:
+	var none := func(_id: String) -> bool: return false
+	var st := _steps(24, [["r", 36, "AAA"]], [["d", 29, "CCC"]])
+	var live: Dictionary = View.live_seconds(st, none, "")
+	# 20 rounds at a glance; run home: 3 rounds of two games and the pause
+	# between rounds, and the last round's first game; two stops (Rowell hits
+	# the front, then can't be caught). 15% quicker than the first build's 80 s.
+	_check(absf(View.ROUND_BEAT - 3.0 / 1.15) < 0.02 and absf(View.GAME_PACE - 2.0 / 1.15) < 0.02
+			and absf(View.ROUND_PAUSE - 1.0 / 1.15) < 0.02 and absf(View.STOP_HOLD - 1.5 / 1.15) < 0.02
+			and is_equal_approx(View.CLUB_PACE, 2.0),
+			"Each Brownlow wait is the first build's / 1.15; the club count's pace is unchanged (%.2f %.2f %.2f %.2f %.2f)"
+			% [View.ROUND_BEAT, View.GAME_PACE, View.ROUND_PAUSE, View.STOP_HOLD, View.CLUB_PACE])
+	var want: float = 20 * View.ROUND_BEAT + 3 * (2 * View.GAME_PACE + View.ROUND_PAUSE) + View.GAME_PACE \
+			+ 2 * View.STOP_HOLD
+	_check(is_equal_approx(float(live["seconds"]), want) and absf(want - 80.0 / 1.15) < 0.5
+			and live["stops"] == {"leader": 1, "caught": 1},
+			"A season reads %.1f s live (80 s / 1.15) with its two stops (%s)" % [want, str(live)])
+	var short := _steps(View.SLOW_ROUNDS, [["r", 3, "AAA"]], [])
+	_check(is_equal_approx(float(View.live_seconds(short, none, "")["seconds"]),
+			3 * (2 * View.GAME_PACE + View.ROUND_PAUSE) + View.GAME_PACE + View.STOP_HOLD),
+			"A count of %d rounds or fewer is all read a game at a time" % View.SLOW_ROUNDS)
+
+
+## The stop line's one slot: each read's first line in it, never more than
+## one; live, the next line takes its place.
+func _test_stop_slot() -> void:
+	var c := await _open()
 	var view: Variant = SeasonReview.awards_count(self, c, true)
-	var star: Dictionary = _state.season_awards["rising_star"][0]
-	var card := _words(SeasonReview.count_part(self, "RisingStar", c, true))
-	_check(why == "" and view.done() and card.contains(_name(str(star["id"])))
-			and card.contains("nominated in Round %d" % Fixture.RISING_ROUND)
-			and _text(SeasonReview.count_part(self, "Round", c, true)) == "Final count" and SeasonReview.count_part(self, "BoardHeading", c, true) == null
-			and _text(SeasonReview.awards_next(self, c, true)) == "Reveal winner",
-			"Skipped before the break, the Rising Star is presented over the final board (%s)" % card)
-	_state.save_career()
-	_host.free()
-	_state.load_career()
+	var with_lines := 0
+	var bad := []
+	while not view.done():
+		await _tap(SeasonReview.awards_next(self, c, true))
+		var slot := SeasonReview.count_part(self, "Stops", c, true)
+		var up: Array = slot.find_children("CountStop_*", "Label", true, false) if slot != null else []
+		if view.done() and (view.stop_lines as Array).is_empty():
+			continue
+		var has_lines := not (view.stop_lines as Array).is_empty()
+		if slot == null or up.size() > 1 or (up.size() == 1) != has_lines \
+				or (up.size() == 1 and (up[0] as Label).text != str(view.stop_lines[0]["text"])):
+			bad.append("round %d: %d up of %s" % [int(view.rounds), up.size(), str(view.stop_lines)])
+		if not up.is_empty():
+			with_lines += 1
+	_check(bad.is_empty() and with_lines > 0,
+			"A tapped read shows its first stop line alone, in the one slot (%d reads with lines; %s)" % [with_lines, str(bad)])
+	view.stop_lines = [{"kind": "leader", "text": "First line.", "club": ""}, {"kind": "ours", "text": "Second line.", "club": ""}]
+	view._line = 0
+	view.render()
+	view._next_line()
+	var slot := SeasonReview.count_part(self, "Stops", c, true)
+	var up: Array = slot.find_children("CountStop_*", "Label", true, false)
+	_check(up.size() == 1 and (up[0] as Label).text == "Second line.", "Live, the next line replaces the last in the slot")
+
+
+## An ineligible man with the most votes: "ineligible" beside his club on the
+## board, named under the final count and at the reveal; the medal goes to
+## the eligible player below him.
+func _test_ineligible_on_top() -> void:
+	await _open()
+	var aw: Dictionary = _state.season_awards
+	var top: Dictionary = aw["brownlow"][0]
+	top["brownlow_eligible"] = false
+	aw["brownlow_winner"] = aw["brownlow"][1]
+	var more := int(top["votes"]) > int(aw["brownlow"][1]["votes"])
+	var c := await _show()
+	await _tap(SeasonReview.count_part(self, "SkipAll", c, true))
+	var row = SeasonReview.count_part(self, "Row_1", c, true)
+	_check(row != null and SeasonReview.count_cell(self, row, "Ineligible", true) != null,
+			"The ineligible man on top is marked ineligible on the board")
+	# Below 360 wide "ineligible" sits under his name, whole (director, "B: two lines").
+	root.size = Vector2i(320, 640)
+	var narrow := await _show()
+	await _tap(SeasonReview.count_part(self, "SkipAll", narrow, true))
+	var nrow = SeasonReview.count_part(self, "Row_1", narrow, true)
+	var nm := SeasonReview.count_cell(self, nrow, "Name", true) as Control if nrow != null else null
+	var inel := SeasonReview.count_cell(self, nrow, "Ineligible", true) as Label if nrow != null else null
+	var whole := inel != null and inel.get_theme_font("font").get_string_size(inel.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			inel.get_theme_font_size("font_size")).x <= inel.size.x + 0.5
+	_check(nm != null and inel != null and whole
+			and inel.get_global_rect().position.y >= nm.get_global_rect().end.y - 0.5
+			and (nrow as Control).get_global_rect().grow(0.5).encloses(inel.get_global_rect()),
+			"At 320 wide, \"ineligible\" sits whole under his name, inside his row")
+	root.size = PHONE
 	c = await _show()
-	_check(SeasonReview.count_part(self, "RisingStar", c, true) != null and _text(SeasonReview.count_part(self, "Round", c, true)) == "Final count",
-			"Picked up again, the skipped night still shows the Rising Star over the final board")
-	why = await _tap(SeasonReview.awards_next(self, c, true))
+	await _tap(SeasonReview.count_part(self, "SkipAll", c, true))
+	_check((SeasonReview.count_part(self, "MostVotes", c, true) != null) == more,
+			"Under the final count he is named only when he polled more than the medallist (%s)" % str(more))
+	await _tap(SeasonReview.awards_next(self, c, true))
 	await _settle()
-	var winner: Dictionary = _state.season_awards["brownlow_winner"]
-	_check(why == "" and SeasonReview.awards_count(self, c, true) == null and _words(c).contains(_name(str(winner["id"]))),
-			"One tap on from there reveals the medallist")
+	var said := _words(c)
+	_check(said.contains(_name(str(aw["brownlow"][1]["id"]))) and said.contains("Most votes: ") == more,
+			"The medal goes to the eligible player below him (%s)" % said.substr(0, 200))
+
+
+## Brownlow night on its own: the count alone, its place kept apart from the
+## post-season night's, no outside tap to leave it, and joint medallists
+## walking on in turn, A to Z, before Done.
+func _test_brownlow_night() -> void:
+	await _open(true)
+	var aw: Dictionary = _state.season_awards
+	var a: Dictionary = aw["brownlow"][0].duplicate()
+	var b: Dictionary = aw["brownlow"][1].duplicate()
+	b["votes"] = int(a["votes"])
+	aw["brownlow_winners"] = [a, b]
+	var c := await _show("brownlow")
+	_state.season_awards.erase("count_at")  # the post-season night just left
+	_check(SeasonReview.awards_count(self, c, true) != null and SeasonReview.awards_skip_button(self, c, true) == null,
+			"Brownlow night opens on the count, with no way to skip the whole night")
+	await _tap(SeasonReview.awards_next(self, c, true))
+	await _tap(SeasonReview.awards_next(self, c, true))
+	_host.free()
+	var at: Dictionary = _state.awards_nights.get("brownlow_at", {})
+	_check(int(at.get("round", -1)) == 2 and not _state.season_awards.has("count_at"),
+			"Left part way, its place is kept with the night, not the season's awards (%s)" % str(at))
+	c = await _show("brownlow")
+	_check(_text(SeasonReview.count_part(self, "Round", c, true)) == "Round 2", "Opened again, it picks up at Round 2")
+	await _tap(SeasonReview.count_part(self, "SkipAll", c, true))
+	await _tap(SeasonReview.awards_next(self, c, true))
+	await _settle()
+	var names := [_name(str(a["id"])), _name(str(b["id"]))]
+	names.sort_custom(func(x, y): return str(x).naturalnocasecmp_to(str(y)) < 0)
+	_check(SeasonReview.awards_count(self, c, true) == null and _words(c).contains("Joint medallists")
+			and _words(c).contains(names[0]) and _text(SeasonReview.awards_next(self, c, true)) == "Next medallist",
+			"Joint medallists: the first by name walks on, then Next medallist (%s)" % names[0])
+	await _tap(SeasonReview.awards_next(self, c, true))
+	await _settle()
+	_check(_words(c).contains(names[1]) and _text(SeasonReview.awards_next(self, c, true)) == "Done",
+			"The second walks on, and Done ends the night (%s)" % names[1])
+	await _tap(SeasonReview.awards_next(self, c, true))
+	await _settle()
+	_check(not is_instance_valid(c), "Done closes Brownlow night")
 
 
 ## Skip answers at once: the night is marked seen and saved on the way out (the
@@ -432,6 +653,10 @@ func _test_fits_a_phone() -> void:
 		await _fits(c, size, "live")
 		await _tap(SeasonReview.count_part(self, "Watch", c, true))
 		await _fits(c, size, "paused")
+		var view: Variant = SeasonReview.awards_count(self, c, true)
+		while view != null and int(view.rounds) < view.glance_rounds() + 1:
+			await _tap(SeasonReview.awards_next(self, c, true))
+		await _fits(c, size, "the run home")
 		await _tap(SeasonReview.count_part(self, "SkipAll", c, true))
 		await _fits(c, size, "the final count")
 	root.size = PHONE
@@ -470,15 +695,48 @@ func _fits(c: Control, size: Vector2i, when: String) -> void:
 			var total := SeasonReview.count_cell(self, row, "Total", true) as Control
 			if total != null and not rr.grow(0.5).encloses(total.get_global_rect()):
 				off.append("%s total" % row.name)
+			# The name may be cut short ("...") on a phone 360 wide or more; the
+			# club and "ineligible" never, and below 360 not the name either
+			# (director 2026-12-06, "B: two lines": the club goes under it).
+			var narrow: bool = size.x < 360
 			for part in ["Name", "Club", "Ineligible"]:
 				var l := SeasonReview.count_cell(self, row, part, true) as Label
 				if l == null:
 					continue
 				var need := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 						l.get_theme_font_size("font_size")).x
-				if need > l.size.x + 0.5 or not rr.grow(0.5).encloses(l.get_global_rect()):
+				if ((part != "Name" or narrow) and need > l.size.x + 0.5) or not rr.grow(0.5).encloses(l.get_global_rect()):
 					off.append("%s %s '%s' %d of %d" % [row.name, part, l.text, l.size.x, need])
-	_check(off.is_empty(), "At %dx%d, %s: the board fits the width, every name whole (%s)" % [size.x, size.y, when, str(off)])
+			var nm := SeasonReview.count_cell(self, row, "Name", true) as Control
+			var cl := SeasonReview.count_cell(self, row, "Club", true) as Control
+			if nm != null and cl != null:
+				var under := cl.get_global_rect().position.y >= nm.get_global_rect().end.y - 0.5
+				if under != narrow:
+					off.append("%s club %s the name" % [row.name, "under" if under else "beside"])
+	# No board row sits over another (the board at rest; a climber passes over
+	# only while it slides).
+	var shown := []
+	if view != null:
+		for row in SeasonReview.count_rows(self, view, false):
+			if (row as Control).is_visible_in_tree():
+				var rr := (row as Control).get_global_rect()
+				for other in shown:
+					if (other as Rect2).grow(-0.5).intersects(rr.grow(-0.5)):
+						off.append("%s over another row" % row.name)
+				shown.append(rr)
+	_check(off.is_empty(), "At %dx%d, %s: the board fits the width, club and ineligible whole, under the name below 360 (%s)" % [size.x, size.y, when, str(off)])
+	# On the reference phone the count never scrolls (Director Bible 41).
+	if size == PHONE and view != null:
+		var sc := _scroll_of(view as Control)
+		var over := sc.get_v_scroll_bar().max_value - sc.size.y if sc != null else 0.0
+		_check(over <= 0.5, "At %dx%d, %s: the page fits without scrolling (%d px over)" % [size.x, size.y, when, over])
+
+
+## The scroll box a control sits in, or null.
+static func _scroll_of(n: Node) -> ScrollContainer:
+	while n != null and not n is ScrollContainer:
+		n = n.get_parent()
+	return n as ScrollContainer
 
 
 ## A night left part way is picked up where it was, after a save and a

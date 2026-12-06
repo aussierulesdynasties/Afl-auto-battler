@@ -46,6 +46,15 @@ func _ready() -> void:
 	_settled = not awards_due
 	if awards_due:
 		_awards_overlay = SeasonAwards.open(self)
+	if awards_due and _awards_overlay == null:
+		# Nothing left to present after the season's nights (a sacked coach):
+		# the review is seen at once.
+		GameState.season_awards["presentation_seen"] = true
+		GameState.mark_dirty()
+		_awards_up = false
+		_settled = true
+		FirstVisitIntro.show_if_due.call_deferred(self, "season_review")
+	elif awards_due:
 		# Awards night meets him first; the screen's tip follows once the night
 		# is done (left mid-count, it waits for the next visit).
 		_awards_overlay.tree_exited.connect(_after_awards, CONNECT_DEFERRED)
@@ -59,6 +68,15 @@ func _replay_awards_night(year: int) -> void:
 	var night := AwardsNight.open(self, true, year)
 	night.set_meta("keeps_place", true)
 	night.closed.connect(night.queue_free)
+	_awards_overlay = night
+
+
+## Brownlow night again over the review, from Round 1; it writes nothing.
+## Back closes it, as Done does.
+func _replay_brownlow_night() -> void:
+	var night := SeasonAwards.open(self, "brownlow", true)
+	if night != null:
+		night.set_meta("keeps_place", true)
 	_awards_overlay = night
 
 
@@ -537,6 +555,8 @@ func _awards_panel() -> Control:
 	replay.pressed.connect(func(): _awards_overlay = SeasonAwards.open(self))
 	# A season with AFL Awards night replays both nights, each from its start
 	# (awards season spec 4.1).
+	# Brownlow night, in Grand Final week, replays on its own; the night after
+	# the Grand Final then holds your club's awards alone.
 	var year := int(aw.get("year", GameState.season_year))
 	if AwardsNight.held(year):
 		replay.text = "Replay Brownlow night"
@@ -545,14 +565,22 @@ func _awards_panel() -> Control:
 		night.custom_minimum_size.y = 44
 		night.pressed.connect(_replay_awards_night.bind(year))
 		v.add_child(night)
-	v.add_child(replay)
+		if BrownlowNight.came(year):
+			replay.text = "Replay " + BestAndFairest.award_name(GameState.my_club)
+			var brownlow_night := UiKit.btn("Replay Brownlow night", UiKit.BODY)
+			brownlow_night.name = "ReplayBrownlowNight"
+			brownlow_night.custom_minimum_size.y = 44
+			brownlow_night.pressed.connect(_replay_brownlow_night)
+			v.add_child(brownlow_night)
+	if SeasonAwards.has_night("season"):
+		v.add_child(replay)
 	var intro := UiKit.lbl("Awards night", UiKit.SECONDARY, UiKit.MUTED)
 	v.add_child(intro)
 	var brownlow: Array = aw.get("brownlow", [])
-	var brownlow_winner: Dictionary = aw.get("brownlow_winner", {})
-	if not brownlow_winner.is_empty():
-		v.add_child(_award_line("Brownlow Medal", brownlow_winner,
-				"%d votes" % int(brownlow_winner["votes"]), true))
+	var medallists := Awards.brownlow_medallists(aw)
+	for m in medallists:
+		v.add_child(_award_line("Brownlow Medal" if medallists.size() == 1 else "Brownlow Medal (joint)", m,
+				"%d votes" % int(m["votes"]), true))
 	if not brownlow.is_empty():
 		var rest := []
 		for r in brownlow.slice(0, 5):
