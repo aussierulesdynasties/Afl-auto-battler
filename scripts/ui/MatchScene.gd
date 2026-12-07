@@ -780,9 +780,10 @@ func _place_bug() -> void:
 
 ## The goal kicker's stat card on the picture's foot (row 207, rules 2.94-2.95), as a TV
 ## broadcast names the man who kicked it: over the bug and Bench row, left-aligned with
-## them. A new goal replaces a card still up. Only on the 3D picture, with its bug.
+## them. A new goal replaces a card still up. Only on the 3D picture, with its bug. It comes
+## up once the goal's replay is over (PitchView.after_goal_replay), never over the replay.
 func _show_stat_card(ev: Dictionary) -> void:
-	if _bug == null or not is_instance_valid(_bug) or not (ev.get("card") is Dictionary):
+	if _skipping or _bug == null or not is_instance_valid(_bug) or not (ev.get("card") is Dictionary):
 		return
 	if str(ev.get("name", "")) == "" or str(ev.get("club", "")) == "":
 		return
@@ -4179,7 +4180,8 @@ func _on_event(ev: Dictionary) -> void:
 		_flash_score(int(ev.get("side", 0)))
 		if not _skipping and _pitch != null:
 			_pitch.goal_3d(int(ev.get("side", 0)), str(ev.get("name", "")), int(ev.get("num", 0)))
-			_show_stat_card(ev)
+			# After the replay, while the players walk back (director, 2026-12-08).
+			_pitch.after_goal_replay(_show_stat_card.bind(ev))
 		_track_run(int(ev.get("side", 0)))
 	_queue_broadcast(ev, event_index)
 

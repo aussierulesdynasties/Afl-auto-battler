@@ -1464,8 +1464,8 @@ func _test_oval_people(res: Dictionary) -> void:
 	pv2.director.actor = int(b["id"])
 	pv2._process(0.5)
 	_check(pv2.caption_text() == str(a["surname"]), "His name stays long enough to read after the ball moves on")
-	# A change of possession in open play says "Turnover" over the winner; a
-	# restart (a ball-up) between the two sides' possessions does not.
+	# A change of possession says nothing over the play (director, 2026-12-08:
+	# "Remove it"): not when the other side wins it, not when it is forced.
 	var pv3 := PitchView.new()
 	pv3.size = Vector2(800, 600)
 	pv3.setup(res)
@@ -1476,33 +1476,22 @@ func _test_oval_people(res: Dictionary) -> void:
 			home = int(t["num"])
 		if int(t["side"]) == 1 and away < 0:
 			away = int(t["num"])
-	pv3._cue_turnover({"kind": "kick", "side": 0, "num": home})
-	_check(pv3.caption_text() == "", "The first possession of a passage is not a turnover")
-	pv3._cue_turnover({"kind": "handball", "side": 1, "num": away})
-	_check(pv3.caption_text() == "Turnover", "The other side winning it in play says Turnover")
-	for i in range(30):
-		pv3._process(0.05)
-	_check(pv3.caption_text() == "", "The word goes after a second or so")
-	pv3._cue_turnover({"kind": "ballup", "side": -1})
-	pv3._cue_turnover({"kind": "kick", "side": 0, "num": home})
-	_check(pv3.caption_text() == "", "Winning a ball-up is not a turnover")
-	pv3._cue_turnover({"kind": "tackle", "side": 1, "num": away})
-	_check(pv3.caption_text() == "", "A tackle alone is not a turnover")
-	pv3._cue_turnover({"kind": "pressure", "side": 1, "num": away})
-	_check(pv3.caption_text() == "Turnover", "A forced turnover always says so")
-	_check(not pv3.shaking(), "A turnover is an ordinary event: no shake")
+	pv3._cue_clanger({"kind": "kick", "side": 0, "num": home})
+	pv3._cue_clanger({"kind": "handball", "side": 1, "num": away})
+	_check(pv3.caption_text() == "", "The other side winning it in play carries no word")
+	pv3._cue_clanger({"kind": "pressure", "side": 1, "num": away})
+	_check(pv3.caption_text() == "", "A forced turnover carries no word")
+	pv3._cue_clanger({"kind": "rebound", "side": 0, "num": home})
+	pv3._cue_clanger({"kind": "mark", "side": 1, "num": away, "intercept": true})
+	_check(pv3.caption_text() == "" and not pv3.shaking(), "A rebound or an intercept mark carries no word and no shake")
 	# A clanger that says why names the cause over the player who erred, and the
-	# turnover that follows does not cover it; one with no cause says nothing.
-	pv3._cue_turnover({"kind": "ballup", "side": -1})
-	pv3._cue_turnover({"kind": "kick", "side": 0, "num": home})
-	for i in range(40):
-		pv3._process(0.05)
-	pv3._cue_turnover({"kind": "clanger", "side": 0, "num": home})
+	# change of possession that follows does not cover it; one with no cause says nothing.
+	pv3._cue_clanger({"kind": "clanger", "side": 0, "num": home})
 	_check(pv3.caption_text() == "", "A clanger with no cause says nothing")
-	pv3._cue_turnover({"kind": "clanger", "side": 0, "num": home, "why": "wet"})
+	pv3._cue_clanger({"kind": "clanger", "side": 0, "num": home, "why": "wet"})
 	_check(pv3.caption_text() == "Slippery ball", "A clanger names why it went astray")
-	pv3._cue_turnover({"kind": "kick", "side": 1, "num": away})
-	_check(pv3.caption_text() == "Slippery ball", "The turnover after it does not cover the cause")
+	pv3._cue_clanger({"kind": "kick", "side": 1, "num": away})
+	_check(pv3.caption_text() == "Slippery ball", "The possession after it does not cover the cause")
 	for i in range(40):
 		pv3._process(0.05)
 	_check(pv3.caption_text() == "", "The cause goes after a second or two")
@@ -1565,8 +1554,8 @@ func _test_oval_people(res: Dictionary) -> void:
 		_check(pv4.shake_offset() == Vector2.ZERO, "With Screen shake off the offset is zero at %s" % [sz])
 		GameState.set_screen_shake_on(true)
 	GameState.set_screen_shake_on(false)
-	pv3._cue_turnover({"kind": "rebound", "side": 0, "num": home})
-	_check(pv3.caption_text() == "Turnover" and not pv3.shaking(), "With it off, the label shows and the screen stays still")
+	pv3._cue_clanger({"kind": "clanger", "side": 0, "num": home, "why": "wet"})
+	_check(pv3.caption_text() == "Slippery ball" and not pv3.shaking(), "With it off, the cause shows and the screen stays still")
 	GameState.set_screen_shake_on(was)
 	pv2._process(0.6)
 	_check(pv2.caption_text() == "", "...and goes")
@@ -3374,7 +3363,7 @@ func _test_clash_kit() -> void:
 	res["away"] = "MEL"
 	pv.setup(res)
 	_check(pv.clash, "The view knows the away side is in its clash strip")
-	# The call over the play ("Turnover", a scorer's name) never covers a disc.
+	# The call over the play (a scorer's name, a clanger's cause) never covers a disc.
 	pv.set_speed(4.0)
 	pv.play()
 	var covered := 0
@@ -4093,9 +4082,18 @@ func _test_three_d_cameras(res: Dictionary) -> void:
 	var was_replay := false
 	var tv: Oval3DBroadcast = pv._tv
 	var goals_seen := {}
+	# The goal kicker's stat card waits for the replay (director, 2026-12-08: "B. After the
+	# replay"): asked for at each goal, as MatchScene asks, it runs with the picture live.
+	var card := {"asked": 0, "ran": 0, "over_replay": 0, "early": 0, "waiting": false}
 	pv.event_played.connect(func(ev: Dictionary) -> void:
 		if str(ev.get("kind", "")) == "goal":
-			goals_seen[goals_seen.size()] = true)
+			goals_seen[goals_seen.size()] = true
+			card["asked"] += 1
+			card["waiting"] = true
+			pv.after_goal_replay(func() -> void:
+				card["ran"] += 1
+				card["waiting"] = false
+				card["over_replay"] += 1 if tv.on_replay() else 0))
 	for i in range(12000):
 		var held_now := tv.replaying and pv.director.bounce_next()
 		var t0 := pv.director.time
@@ -4114,6 +4112,7 @@ func _test_three_d_cameras(res: Dictionary) -> void:
 			ends += 1
 		if tv.replaying and not was_replay:
 			replays += 1
+			card["early"] += 0 if card["waiting"] else 1  # it ran before its goal's replay
 			if replays == 2:
 				# The coach taps the picture during the second one (a real tap): the picture is
 				# live again at once.
@@ -4208,6 +4207,9 @@ func _test_three_d_cameras(res: Dictionary) -> void:
 	goals = goals_seen.size()
 	_check(closes.size() >= 2 and close_ok == closes.size() and close_frames > 0,
 			"Ball-ups show the ruckmen close, from a wing camera (%d ruckmen, %d from the wing)" % [closes.size(), close_ok])
+	_check(card["asked"] > 0 and card["ran"] >= replays and card["over_replay"] == 0 and card["early"] == 0,
+			"A goal's stat card waits for its replay to end (%d goals, %d cards, %d over a replay, %d before one)"
+			% [card["asked"], card["ran"], card["over_replay"], card["early"]])
 	_check(goals > 0 and replays >= mini(goals, 2) and replays <= goals,
 			"A goal gets one replay (%d goals, %d replays)" % [goals, replays])
 	_check(skipped == 1, "A tap on the picture skips the replay: live again at once, with no sting")
