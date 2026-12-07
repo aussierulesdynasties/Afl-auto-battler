@@ -635,6 +635,12 @@ func on_replay() -> bool:
 	return replaying or _wipe >= 0.0
 
 
+## A score's replay is still to come or on the picture: from the ball reaching the goals until
+## the picture is live again (a behind's wait ends when the recorder lets it go).
+func replay_due() -> bool:
+	return on_replay() or _score_t >= 0.0
+
+
 ## A sting is taking the picture into a replay and has not cut yet. The play under it waits
 ## (PitchView): after a goal the ball goes back to the centre on its own, which real TV never
 ## shows; held until the cut, it goes back under the replay (bug bash 2026-11-23: at 2x and over

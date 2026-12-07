@@ -104,12 +104,10 @@ var _hold_serial := 0
 var _held := false
 ## The long press's words: {text, name, at, r}, or empty.
 var tip := {}
-## The word over a player now (a scorer, a turnover, a named player), or empty.
+## The word over a player now (a scorer, a clanger's cause, a named player), or empty.
 var _caption := {}             # {tok, text, left, goal, turnover, side}
-## The side that had the ball at the last possession event, -1 before any.
-var _poss_side := -1           # who had the ball at the last possession event
-## Whether the next possession follows a restart.
-var _restarted := true         # the next possession comes from a restart
+## What runs when the goal's replay is over (after_goal_replay), or an empty Callable.
+var _after_replay := Callable()
 ## Seconds of goal shake left.
 var _shake := 0.0              # seconds of goal shake left
 ## The shake's size as a share of the oval's height.
@@ -120,12 +118,8 @@ var _last_actor := -1
 const CAPTION_GOAL := 1.8
 ## Seconds a ringed player's name stays up when he gets the ball.
 const CAPTION_TOUCH := 1.0
-## A change of possession in open play is said in words over the player who won
-## it (ROADMAP §1.11: a clear turnover cue; tackles where the ball is kept or
-## held in are not turnovers and carry no label).
-const CAPTION_TURNOVER := 1.1
-## A clanger that says why ("Kick to space") over the player who erred: a little
-## longer than "Turnover", it is a sentence.
+## A clanger that says why ("Kick to space") over the player who erred. A plain
+## change of possession carries no word (director, 2026-12-08: "Remove it").
 const CAPTION_WHY := 1.5
 ## The goal's shake, the only one in the game: short, gone in under a fifth of a
 ## second. Its size is a share of the oval's height, so it reads the same on a phone
@@ -138,10 +132,6 @@ const SHAKE_TIME := 0.18
 const SHAKE_SHARE := 0.01
 ## The shake's hard cap in pixels.
 const SHAKE_MAX_PX := 4.0   # and never more than this, on any screen
-## What restarts play: whoever wins the ball after one of these has not turned
-## it over.
-const RESTARTS := ["goal", "behind", "quarter", "ballup", "throwin", "free", "fifty",
-		"last_disposal", "out_on_full"]
 ## The ring is the page's text colour, fixed here so the turf ring never
 ## follows a capture tool's palette tryout.
 const RING_COLOUR := Color(0.945, 0.933, 0.902)
@@ -370,8 +360,6 @@ func setup(p_result: Dictionary) -> void:
 	_mark_ball = Vector2.INF
 	_ev_idx = 0
 	_last_actor = -1
-	_poss_side = -1
-	_restarted = true
 	_cam = Vector2.ZERO
 	_zoom = _target_zoom()
 	set_process(true)
@@ -578,6 +566,18 @@ func show_score_3d(goals: Array, behinds: Array, clock: String) -> void:
 func goal_3d(side: int, who: String, num: int) -> void:
 	if _oval3d != null and _oval3d.screens != null:
 		_oval3d.screens.show_goal(side, who, num)
+
+
+## Runs `then` once the goal's replay is over and the picture is live again (the goal
+## kicker's stat card: director, 2026-12-08, "B. After the replay"); at once with no 3D
+## picture. One waits at a time: a new one replaces it, an empty one clears it.
+func after_goal_replay(then: Callable) -> void:
+	_after_replay = Callable()
+	if _tv == null:
+		if then.is_valid():
+			then.call()
+		return
+	_after_replay = then
 
 
 ## The 3D picture is showing a replay (rule 2.96), not the live play.
@@ -994,7 +994,7 @@ func _process(delta: float) -> void:
 		for ev in out:
 			_track_quarter(ev)
 			_name_the_scorer(ev)
-			_cue_turnover(ev)
+			_cue_clanger(ev)
 			_press_cue(ev)
 			event_played.emit(ev)
 			if str((ev as Dictionary).get("kind", "")) == "final":
@@ -1032,6 +1032,10 @@ func _process(delta: float) -> void:
 		if _siren_replay and not _tv.on_replay():
 			_siren_replay = false
 			finished.emit()
+		if _after_replay.is_valid() and not _tv.replay_due():
+			var then := _after_replay
+			_after_replay = Callable()
+			then.call()
 		_paint_ground_3d()
 		queue_redraw()
 		return
@@ -1174,42 +1178,12 @@ func _press_cue(ev: Dictionary) -> void:
 	_press_banner = {"text": MatchNotes.press_line(code), "left": PRESS_BANNER_SECS, "side": presser}
 
 
-## The ball changed hands in open play: "Turnover" over the player who won it.
-## A forced turnover, a rebound and an intercept mark always are; otherwise
-## the side with the ball changed without a restart in between. A goal's name
-## or a clanger's cause is never covered; a clanger goes to _cue_clanger.
-func _cue_turnover(ev: Dictionary) -> void:
-	var kind := str(ev.get("kind", ""))
-	if RESTARTS.has(kind):
-		_restarted = true
-		return
-	var side := int(ev.get("side", -1))
-	if kind == "clanger":
-		_cue_clanger(ev)
-		return
-	var won := kind == "pressure" or kind == "rebound" \
-			or (kind == "mark" and bool(ev.get("intercept", false)))
-	if side < 0 or not (won or MatchDirector.DISPOSALS.has(kind)):
-		return
-	var flipped := _poss_side >= 0 and side != _poss_side and not _restarted
-	_poss_side = side
-	_restarted = false
-	if not (won or flipped):
-		return
-	if not _caption.is_empty() and (bool(_caption["goal"]) or bool(_caption.get("why", false))):
-		return
-	var tok := director.token_of(ev)
-	if tok < 0 or tok >= director.tokens.size():
-		return
-	_caption = {"tok": tok, "text": "Turnover", "left": CAPTION_TURNOVER, "goal": false,
-			"turnover": true, "side": side}
-
-
 ## A clanger with a cause names it over the player who
 ## erred, underlined in the club that has the ball now. Without a cause it says
-## nothing, as before. A goal's name is never covered, and the turnover that
-## follows does not cover it.
+## nothing, as before. A goal's name is never covered.
 func _cue_clanger(ev: Dictionary) -> void:
+	if str(ev.get("kind", "")) != "clanger":
+		return
 	var words := MatchNotes.clanger_caption(str(ev.get("why", "")))
 	if words == "" or (not _caption.is_empty() and bool(_caption["goal"])):
 		return
@@ -2477,7 +2451,7 @@ func _draw_press_banner() -> void:
 	var font := UiKit.BOLD
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var origin := Vector2(clampf((size.x - width) * 0.5, 4.0, maxf(4.0, size.x - width - 4.0)), float(fs) + 10.0)
-	# Never over the "Turnover" / name caption: if they would meet, the line
+	# Never over the caption (a name, a clanger's cause): if they would meet, the line
 	# steps below it.
 	if _caption_rect != null:
 		var mine := Rect2(origin - Vector2(4, float(fs)), Vector2(width + 8.0, float(fs) + 8.0))
@@ -2530,7 +2504,7 @@ func _draw_caption(tr: float) -> void:
 const CAPTION_GAP := 4.0
 ## How far the caption's box reaches below its baseline.
 const CAPTION_BOX_BELOW := 10.0
-## Where a caption (a scorer's name, "Turnover") is written for the player at
+## Where a caption (a scorer's name, a clanger's cause) is written for the player at
 ## `p`: above him, and above every disc it would otherwise cover, with a clear
 ## gap, so the call never hides the players round the ball (lead, 2026-10-14). If
 ## the pack reaches the top of the view it goes below the pack instead, else as
