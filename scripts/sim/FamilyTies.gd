@@ -2,8 +2,9 @@ class_name FamilyTies
 extends RefCounted
 ## Generated families (director, 2026-10-13: "yes of course", fathers and sons
 ## "doesn't need to be based on reality"). Now and then a generated draftee is
-## the brother of a listed player or the son of an older one (still playing, or
-## retired). The tie is bio only: it is stored on the draftee as p["family"],
+## the brother of a listed player or the son of a retired one (director,
+## 2026-12-07: "Retired, real ages, plus past greats": never a man still on a
+## list). The tie is bio only: it is stored on the draftee as p["family"],
 ## a list of {"relation": "brother" | "son of", "id", "club", "former"}, and
 ## the draftee takes the other man's surname. It changes no rating and nothing
 ## a match reads; a son of a man with 100 games for a club is that club's
@@ -14,12 +15,11 @@ extends RefCounted
 const SON_RATE := 0.03
 ## The chance a draftee is a past player's brother.
 const BROTHER_RATE := 0.04
-## A son drafted at 18 needs a father who is at least about 36.
-const FATHER_MIN_AGE := 36.0
 ## The oldest a father may be.
 const FATHER_MAX_AGE := 56.0
-## The fewest years a father must be older than the son.
-const FATHER_MIN_GAP := 17.0
+## The fewest years a father must be older than the son (director, 2026-12-07):
+## a son drafted at 18 has a father of 43 to 56.
+const FATHER_MIN_GAP := 25.0
 ## The youngest a brother may be.
 const BROTHER_MIN_AGE := 18.0
 ## The most years apart brothers may be.
@@ -35,7 +35,8 @@ const FS_HEIR := {"FIT": "BRL", "BRB": "BRL"}
 
 
 ## Entries for the people a draftee could be related to: {"id", "age" (at the
-## draft), "club", "retired", "generic", "real"}.
+## draft), "club", "retired", "generic", "real"}. A listed man can be a brother,
+## never a father.
 static func listed_entries(players: Array, age_shift: float) -> Array:
 	var out: Array = []
 	for p in players:
@@ -48,13 +49,19 @@ static func listed_entries(players: Array, age_shift: float) -> Array:
 
 
 ## Retired players kept in departed_names (the card carries age, year, club).
+## Past greats who retired before the career began come from PastFathers.
 static func retired_entries(cards: Dictionary, year: int) -> Array:
 	var out: Array = []
 	for id in cards:
 		var c: Dictionary = cards[id]
 		if not c.has("age"):
 			continue
-		out.append({"id": str(id), "age": float(c["age"]) + float(year - int(c.get("year", year))),
+		# A card with his birth date gives his age on draft night; an older
+		# save's card has only the age it was written with.
+		var age := float(c["age"]) + float(year - int(c.get("year", year)))
+		if str(c.get("dob", "")) != "":
+			age = PastFathers.age_in(str(c["dob"]), year)
+		out.append({"id": str(id), "age": age,
 				"club": str(c.get("club", "")), "retired": true,
 				"generic": str(c.get("generic_name", "")), "real": _real_last(c),
 				"basketball": int(c.get("basketball", 0)), "fs": c.get("fs_clubs", [])})
@@ -75,6 +82,13 @@ static func fs_clubs(career: Dictionary) -> Array:
 			out.append(club)
 	out.sort()
 	return out
+
+
+## Whether `e` can be the father of a draftee aged `son_age`: retired, at
+## least FATHER_MIN_GAP years older, and no older than FATHER_MAX_AGE.
+static func can_father(e: Dictionary, son_age: float) -> bool:
+	var a := float(e["age"])
+	return bool(e["retired"]) and a >= son_age + FATHER_MIN_GAP and a <= FATHER_MAX_AGE
 
 
 ## His real surname: the "last" field, else the second word of his real name; empty for a player with no real name.
@@ -115,8 +129,7 @@ static func assign(cls: Array, year: int, career_seed: int, entries: Array) -> i
 		if roll < SON_RATE:
 			relation = "son of"
 			for e in pool:
-				var a: float = e["age"]
-				if not used.has(e["id"]) and a >= maxf(FATHER_MIN_AGE, age + FATHER_MIN_GAP) and a <= FATHER_MAX_AGE:
+				if not used.has(e["id"]) and can_father(e, age):
 					cands.append(e)
 		elif roll < SON_RATE + BROTHER_RATE:
 			relation = "brother"
@@ -154,7 +167,8 @@ static func _relate(p: Dictionary, relation: String, other: Dictionary) -> void:
 
 ## Father-son ties for a generated class (after assign): every son of a man
 ## with FS_GAMES games for a club in `active` is tied to that club, and more
-## sons of such men are made until the class holds about FS_PER_YEAR. Every
+## sons of such men are made until the class holds about FS_PER_YEAR; with
+## too few retired fathers of the right age, fewer or none are made. Every
 ## club alike. Its own seeded stream (two draws a prospect), so the family
 ## rolls and the football RNG never move. Returns how many sons are tied.
 static func assign_fs(cls: Array, year: int, career_seed: int, entries: Array, active: Array) -> int:
@@ -196,7 +210,7 @@ static func assign_fs(cls: Array, year: int, career_seed: int, entries: Array, a
 		if roll >= rate:
 			continue
 		var age := float(p.get("age", 18.0))
-		var cands := fathers.filter(func(f): return not used.has(f["id"]) 				and float(f["age"]) >= maxf(FATHER_MIN_AGE, age + FATHER_MIN_GAP) and float(f["age"]) <= FATHER_MAX_AGE)
+		var cands := fathers.filter(func(f): return not used.has(f["id"]) and can_father(f, age))
 		if cands.is_empty():
 			continue
 		var father: Dictionary = cands[int(pick * cands.size()) % cands.size()]

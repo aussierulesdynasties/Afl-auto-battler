@@ -51,6 +51,7 @@ func _run() -> void:
 
 	await _t("_test_relations")
 	await _t("_test_father_son_sons")
+	await _t("_test_retired_fathers_only")
 	_state.replay_seed = 0
 	print(Ran.line("Family", self))
 	for f in _failures:
@@ -93,6 +94,143 @@ func _test_father_son_sons() -> void:
 	_check(a_year >= 3.0 and a_year <= 5.0, "About four father-son sons a class (%.1f a year over 20)" % a_year)
 	_check(bad == "", "Each is tied to his father's club, in his own draft year (%s)" % bad)
 	_check(clubs.size() >= 10, "Sons come up across the league, not at one club (%d clubs)" % clubs.size())
+
+
+## Who may be a made-up son's father (director, 2026-12-07: "Retired, real
+## ages, plus past greats"): never a man on a list, at least 25 years older
+## than the son and no older than 56; the past greats of data/past_fathers.csv
+## are fathers from the first class, each son tied to a club his father
+## played 100 games for.
+func _test_retired_fathers_only() -> void:
+	var fties = load("res://scripts/sim/FamilyTies.gd")
+	var past = load("res://scripts/sim/PastFathers.gd")
+	var pros = load("res://scripts/sim/Prospects.gd")
+	# The file: real men, read from the legacy data (tools/past_fathers/build.py).
+	_check(past.count() >= 800, "The past fathers file loads (%d men)" % past.count())
+	_check(str(past.card("past_Nathan_Buckley").get("real_name", "")) == "Nathan Buckley"
+			and past.card("past_nobody").is_empty(), "A past father is known by his real name")
+	var year0: int = _db.START_YEAR
+	var by_id := {}
+	for e in past.entries(year0, _db.DATA_SEASON):
+		by_id[str(e["id"])] = e
+	var bucks: Dictionary = by_id.get("past_Nathan_Buckley", {})
+	_check(not bucks.is_empty() and bucks["fs"] == ["COL"] and bool(bucks["retired"])
+			and float(bucks["age"]) > 55.0 and float(bucks["age"]) < 56.0,
+			"Nathan Buckley (born July 1972, 260 games for Collingwood, 20 for Brisbane) is a Collingwood father of 55 on draft night 2027: %s" % str(bucks))
+	_check(by_id.get("past_Michael_Voss", {}).get("fs", []) == ["BRL"],
+			"Michael Voss's Bears games count for Brisbane")
+	_check(past.entries(year0, 2006).filter(func(e): return str(e["id"]) == "past_Michael_Voss").is_empty(),
+			"A career that starts before he retired (2006) does not hold him as a past father")
+	var listed := {}
+	for q in _db.players + _db.list_additions:
+		listed[_rel.key(str(q.get("first", "")), str(q.get("last", "")), str(q.get("dob", "")))] = true
+	var twice := 0
+	for id in by_id:
+		var c: Dictionary = past.card(id)
+		if listed.has(_rel.key(str(c["first"]), str(c["last"]), str(past.dob(id)))):
+			twice += 1
+	_check(past.entries(year0, _db.DATA_SEASON, listed).size() == by_id.size() and twice == 0,
+			"No past father is also on a list")
+	# A still-listed man of the right age is never a father; the same man retired is.
+	var old_hand := {"id": "old_1", "age": 44.0, "club": "GEE", "retired": false, "generic": "Pat Hand",
+			"real": "", "basketball": 0, "fs": ["GEE"]}
+	_check(not fties.can_father(old_hand, 18.0), "A man of 44 still on a list cannot be a father")
+	old_hand["retired"] = true
+	_check(fties.can_father(old_hand, 18.0), "The same man retired can")
+	old_hand["age"] = 42.9
+	_check(not fties.can_father(old_hand, 18.0), "A retired man 24.9 years older than the son cannot")
+	old_hand["age"] = 56.1
+	_check(not fties.can_father(old_hand, 18.0), "Nor a man over 56")
+
+	# The real pool, 20 classes from the first: everyone on a 2026 list (ageing,
+	# never retiring: the worst case for a listed father) and the past greats.
+	var active: Array = _db.active_clubs(year0)
+	var bad := ""
+	var sons := 0
+	var bio_sons := 0
+	var first_sons := 0
+	var brothers := 0
+	var same := true
+	var cand := {}
+	for y in range(year0, year0 + 20):
+		var entries: Array = fties.listed_entries(_db.players, float(y - year0))
+		entries.append_array(past.entries(y, _db.DATA_SEASON, listed))
+		var info := {}
+		for e in entries:
+			info[str(e["id"])] = e
+		cand[y] = entries.filter(func(e): return fties.can_father(e, 18.0) and not (e["fs"] as Array).is_empty()).size()
+		var cls: Array = pros.generate_class(y, 4242)
+		# The same class again (a second generate_class draws new names, so a copy).
+		var twin: Array = cls.duplicate(true)
+		fties.assign(cls, y, 4242, entries)
+		var made: int = fties.assign_fs(cls, y, 4242, entries, active)
+		fties.assign(twin, y, 4242, entries)
+		fties.assign_fs(twin, y, 4242, entries, active)
+		sons += made
+		if y == year0:
+			first_sons = made
+		for i in cls.size():
+			var p: Dictionary = cls[i]
+			if JSON.stringify(p.get("family", [])) != JSON.stringify(twin[i].get("family", [])) \
+					or str(p.get("tied_club", "")) != str(twin[i].get("tied_club", "")):
+				same = false
+			for t in p.get("family", []):
+				if str(t["relation"]) == "brother":
+					brothers += 1
+					continue
+				bio_sons += 1
+				var dad: Dictionary = info[str(t["id"])]
+				if not bool(dad["retired"]) or not str(dad["id"]).begins_with("past_"):
+					bad = "%d: %s is the son of %s, who is on a list" % [y, p["id"], dad["id"]]
+				elif float(dad["age"]) - float(p["age"]) < 25.0 or float(dad["age"]) > 56.0:
+					bad = "%d: father %s is %.1f, son %.1f" % [y, dad["id"], dad["age"], p["age"]]
+				elif str(p.get("tied_type", "")) == "FS" and not (dad["fs"] as Array).has(str(p["tied_club"])):
+					bad = "%d: %s tied to %s, father %s played 100 for %s" % [y, p["id"], p["tied_club"], dad["id"], dad["fs"]]
+				elif not _db.player_display_name(p).ends_with(" " + str(dad["real"])):
+					bad = "%d: %s does not carry his father's surname %s" % [y, _db.player_display_name(p), dad["real"]]
+	print("FATHERS candidates %d: %d, %d: %d; father-son sons %d in 20 classes (%.2f a class), first class %d; bio sons %d, brothers %d"
+			% [year0, cand[year0], year0 + 5, cand[year0 + 5], sons, float(sons) / 20.0, first_sons, bio_sons, brothers])
+	_check(bad == "", "20 classes: every father is retired, 25 or more years older and 56 at most, and his son is tied to his club (%s)" % bad)
+	_check(first_sons >= 1, "Past greats father sons in the first class (%d)" % first_sons)
+	_check(float(sons) / 20.0 >= 3.0 and float(sons) / 20.0 <= 5.0,
+			"About four father-son sons a class with the real pool (%.2f a class over 20)" % (float(sons) / 20.0))
+	_check(brothers > 0, "Listed men are still brothers (%d)" % brothers)
+	_check(same, "The same year and seed give the same fathers and clubs")
+
+	# With no retired father of the right age, no son is made: no falling back on the listed.
+	var only_listed: Array = fties.listed_entries(_db.players, 12.0)
+	var none_cls: Array = pros.generate_class(year0 + 12, 4242)
+	fties.assign(none_cls, year0 + 12, 4242, only_listed)
+	var none_made: int = fties.assign_fs(none_cls, year0 + 12, 4242, only_listed, active)
+	var none_sons := 0
+	for p in none_cls:
+		for t in p.get("family", []):
+			if str(t["relation"]) == "son of":
+				none_sons += 1
+	_check(none_made == 0 and none_sons == 0, "With only listed men (some past 43) there are no sons at all (%d, %d)" % [none_made, none_sons])
+
+	# In a career: the first class is built from the game's own pool, and a son's bio names the past great.
+	_state.replay_seed = 2027
+	_state.reset()
+	var in_game: Array = _state._family_entries(_db.players, 0.0, year0)
+	var first: Array = pros.generate_class(year0, 99)
+	fties.assign(first, year0, 99, in_game)
+	fties.assign_fs(first, year0, 99, in_game, active)
+	var shown := ""
+	for p in first:
+		if str(p.get("tied_type", "")) == "FS":
+			shown = _rel.line(p)
+			var dad_id := str(p["family"][0]["id"])
+			_check(dad_id.begins_with("past_") and shown.begins_with("Son of " + str(past.card(dad_id)["real_name"]) + " (former "),
+					"A first-class son's bio names his father, a past great: " + shown)
+			break
+	_check(shown != "", "The career's own pool gives the first class a father-son son")
+	var pool_bad := ""
+	for p in _state.draftee_pool + _db.late_draftees:
+		for t in p.get("family", []):
+			if str(t.get("relation", "")) == "son of" and bool(p.get("generated", false)) and not str(t["id"]).begins_with("past_"):
+				pool_bad = "%s is the son of %s" % [p["id"], t["id"]]
+	_check(pool_bad == "", "The career's first class holds no son of a listed man (%s)" % pool_bad)
 
 
 ## Brothers and families: the shipped rows, both ways round, generated ties and the save (the checks written in _run).
@@ -297,8 +435,10 @@ func _test_relations() -> void:
 				var ka: float = float(cls[i]["age"])
 				if f["relation"] == "son of":
 					sons += 1
-					if oa < 36.0 or oa - ka < 17.0 or ka < 17.0 or oa > 56.0:
+					if oa - ka < 25.0 or ka < 17.0 or oa > 56.0:
 						bad = "son %s father %.1f son %.1f year %d" % [f["id"], oa, ka, y]
+					if not cards.has(f["id"]):
+						bad = "son of %s, who is still on a list, year %d" % [f["id"], y]
 				else:
 					brothers += 1
 					if oa < 18.0 or absf(oa - ka) > 10.0:
