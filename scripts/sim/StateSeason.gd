@@ -144,6 +144,42 @@ func clubs_due(afl_week: int) -> Array:
 	return out.keys()
 
 
+## Club `code`'s first match among the rounds and finals week due by AFL week
+## `afl_week`, as play_to will decide it: {"home", "away", "edge", "seed",
+## "round", "label", "final"}, the edge and seed those decide gets. {} when it
+## has none due, or when rounds still to play leave the finalists unknown.
+## Changes nothing.
+func next_match_of(code: String, afl_week: int) -> Dictionary:
+	var r := round_index
+	while r < fixture.size() and int(weeks[r]) <= afl_week:
+		var round_matches: Array = fixture[r]
+		for i in range(round_matches.size()):
+			var m: Dictionary = round_matches[i]
+			if str(m["home"]) == code or str(m["away"]) == code:
+				# next_seed reads the round being played.
+				var at := round_index
+				round_index = r
+				var sd := next_seed(i)
+				round_index = at
+				return {"home": str(m["home"]), "away": str(m["away"]), "edge": 1.0, "seed": sd,
+						"round": r + 1, "label": "Round %d" % (r + 1), "final": false}
+		r += 1
+	if round_index < fixture.size() or finals.is_empty() or is_season_over():
+		return {}
+	if finals_afl_week(int(finals["week"])) > afl_week:
+		return {}
+	for pair in _finals_ready():
+		var fm: Dictionary = pair[1]
+		if str(fm["home"]) != code and str(fm["away"]) != code:
+			continue
+		var home_at: Array = finals_at_home(fm)
+		return {"home": str(fm["home"]), "away": str(fm["away"]),
+				"edge": (1.0 if bool(home_at[0]) else 0.0) - (1.0 if bool(home_at[1]) else 0.0),
+				"seed": finals_seed(int(pair[0])), "round": finals_round(), "label": str(fm.get("label", "Final")),
+				"final": true}
+	return {}
+
+
 ## No threads: the quick model is decided here (play_round, play_finals_week).
 func start_week() -> Dictionary:
 	return {}

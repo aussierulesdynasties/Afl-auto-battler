@@ -72,6 +72,18 @@ static func afl_weeks_played(season: Season) -> int:
 	return season.regular_rounds() + fin_week - 1
 
 
+## The AFL weeks played once the coming AFL week is played (the least it can
+## be: a season that ends with it counts every week there is): what play_week
+## reads after it. -1 with no AFL week to come.
+static func next_afl_week(season: Season) -> int:
+	if season == null or season.is_season_over():
+		return -1
+	if not season.is_regular_done():
+		return season.round_index + 1
+	var fin_week := int(season.finals.get("week", 1)) if not season.finals.is_empty() else 1
+	return season.regular_rounds() + fin_week
+
+
 ## Plays every state round and finals week due by the AFL weeks played, after
 ## noting the sides the AFL clubs just played. Returns the state results, in order.
 static func play_week(gs) -> Array:

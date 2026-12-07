@@ -150,6 +150,17 @@ static func confidence(gs) -> int:
 ## finals a side at its own ground has the home edge (`edge`: 1 the home side,
 ## -1 the away side, 0 neither) and a drawn final goes to extra time.
 static func play_match(gs, h: String, a: String, edge: float, match_seed: int) -> Dictionary:
+	# The match he coached from the box (GameState.prepare_state_match) is this
+	# one: its result is recorded here, in place of the engine's run of it.
+	var live := _take_played(gs, h, a, match_seed)
+	if not live.is_empty():
+		return live
+	return pack(h, a, build_match(gs, h, a, edge, match_seed).run())
+
+
+## His club's match, built and not yet run (see play_match): what play_match
+## runs, and what he coaches live (GameState.prepare_state_match).
+static func build_match(gs, h: String, a: String, edge: float, match_seed: int) -> MatchSim:
 	var s := season_of(gs)
 	var finals := s != null and s.is_regular_done()
 	var his := club(gs)
@@ -162,10 +173,39 @@ static func play_match(gs, h: String, a: String, edge: float, match_seed: int) -
 	sim.season_year = int(gs.season_year)
 	sim.finals_mode = finals
 	sim.extra_time_allowed = finals
-	var res: Dictionary = sim.run()
+	return sim
+
+
+## A full-engine result `res` as the state season keeps it.
+static func pack(h: String, a: String, res: Dictionary) -> Dictionary:
 	return {"home": h, "away": a, "score": (res["score"] as Array).duplicate(), "goals": (res["goals"] as Array).duplicate(),
 			"behinds": (res["behinds"] as Array).duplicate(), "winner": int(res["winner"]), "margin": int(res["margin"]),
 			"full": true}
+
+
+## His next match, when the coming AFL week plays it: {"home", "away", "edge",
+## "seed", "round", "label", "final"} as his league's season will decide it
+## (StateSeason.next_match_of), or {} for none (a bye, a week without a state
+## round, his season or the AFL's over, the draft under way).
+static func next_match(gs) -> Dictionary:
+	if not on(gs) or gs.season == null or gs.season.is_season_over() or (gs.draft != null and gs.draft.intake_mode):
+		return {}
+	var s := season_of(gs)
+	if s == null:
+		return {}
+	return s.next_match_of(club(gs), StateLeagues.next_afl_week(gs.season))
+
+
+## The result of the match he coached live, if (h, a, match_seed) is that
+## match ({} when it is not): handed over once, then forgotten.
+static func _take_played(gs, h: String, a: String, match_seed: int) -> Dictionary:
+	var p: Dictionary = gs.state_played
+	if p.is_empty() or str(p.get("home", "")) != h or str(p.get("away", "")) != a or int(p.get("seed", 0)) != match_seed:
+		return {}
+	var out := p.duplicate(true)
+	out.erase("seed")
+	gs.state_played = {}
+	return out
 
 
 ## His board after the week's state matches (`results`): each of his moves it
