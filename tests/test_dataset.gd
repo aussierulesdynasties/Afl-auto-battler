@@ -45,8 +45,11 @@ const GOLDEN_LOAD := "7848a7b816f20f6684c4d73559e1adf8"  # moved with Canberra's
 ## leaves a club the room to fill its list and take three draftees) changes
 ## who the rivals sign before the opening draft. The real 2026 draft order
 ## (2026-11-27: each club opens with the picks it really held, traded and
-## compensation picks included) changes who each club takes.
-const GOLDEN_REAL := "e0684f12611cbd26fdd67ed023f3e6c0"
+## compensation picks included) changes who each club takes. Row 163
+## (2026-12-07, "From day one"): a club whose list is left alone bids from the
+## day the market opens, so this opening (played without the screen) has
+## Geelong sign Taranto and Ugle-Hagan and lose Dempsey and Close to Richmond.
+const GOLDEN_REAL := "88ef8c323c67f4ed3f52f22713865876"
 ## A played match's floating point differs between Windows and Linux builds of
 ## Godot, so the season has one fingerprint per platform; each was taken on
 ## main before the change (Linux: run_on_github run 43024085570). Removing
