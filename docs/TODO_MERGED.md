@@ -390,3 +390,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 133: Merged #2604: Break screen wording: Defensive set-up and Bring the heat, as the director picked.
 - 207: Merged #2605: Match picture: no Turnover caption; a goal kicker's stat card waits for the replay.
 - 202: Merged #2606: 3D 1.0 plan: Marvel harbour plazas merged; reflections wait for his look.
+- 202: Merged #2607: 3D 1.0 plan: Marvel wet paving and glass reflections merged.
