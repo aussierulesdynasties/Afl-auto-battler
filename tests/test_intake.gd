@@ -842,10 +842,12 @@ func _test_career_rollover() -> void:
 			and str(fo[0]) == str(ladder_rev[0]),
 			"The premiers pick last and the runners-up second last (%s)" % str(fo))
 	# Lists start at the minimum (37), so make room on yours for national
-	# picks beside the two ties: drop its weakest men to two under the minimum.
+	# picks beside the two ties: drop its weakest men to five under the minimum.
+	# A club left alone bids for free agents as a rival does (row 163), so it
+	# signs some of those places away before draft night.
 	var mine_low: Array = GameState.my_list.duplicate()
 	mine_low.sort_custom(func(x, y): return int(Ovr.of(x)) < int(Ovr.of(y)))
-	while GameState.my_list.size() > Contracts.min_list() - 2 and not mine_low.is_empty():
+	while GameState.my_list.size() > Contracts.min_list() - 5 and not mine_low.is_empty():
 		var gone: Dictionary = mine_low.pop_front()
 		GameState.my_list.erase(gone)
 		if GameState.season.lists.get(me) != GameState.my_list and GameState.season.lists.has(me):
