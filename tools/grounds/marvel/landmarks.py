@@ -993,67 +993,104 @@ def navy_block_face(g):
     strut(g, "steel_dark", (p0[0], p0[1], D + 14.0), (p1[0], p1[1], D + 14.0), 0.12)    # its bracket to the wall
 
 
+def _obox(g, mat, c, axes, half):
+    """A box at `c` (x, y, z) with its three unit `axes` and half sizes `half`, any way up."""
+    c = np.array(c, float)
+    A = [np.array(a, float) * h for a, h in zip(axes, half)]
+    for i in range(3):
+        j, k = (i + 1) % 3, (i + 2) % 3
+        for s in (-1.0, 1.0):
+            q = [c + s * A[i] + sj * A[j] + sk * A[k] for sj, sk in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            g.poly(mat, _out([tuple(p) for p in q], c))
+
+
+def _limb(g, mat, a, b, ra, rb, n=7):
+    """A round tapering limb from a (radius ra) to b (radius rb)."""
+    a, b = np.array(a, float), np.array(b, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    u = np.cross(d, [0.0, 0.0, 1.0])
+    if np.linalg.norm(u) < 1e-6:
+        u = np.array([1.0, 0.0, 0.0])
+    u /= np.linalg.norm(u)
+    v = np.cross(d, u)
+    ring = lambda p, r: [p + (u * math.cos(2 * math.pi * k / n) + v * math.sin(2 * math.pi * k / n)) * r for k in range(n)]
+    A_, B_ = ring(a, ra), ring(b, rb)
+    mid = (a + b) / 2
+    for k in range(n):
+        q = [A_[k], A_[(k + 1) % n], B_[(k + 1) % n], B_[k]]
+        g.poly(mat, _out([tuple(p) for p in q], mid), axis=None)
+    g.poly(mat, _out([tuple(p) for p in B_], mid))
+
+
+def cow_up_a_tree(g, c, z0):
+    """John Kelly's "Cow Up a Tree" (2000, painted bronze, 8 m): a boxy white cow with black rectangular patches, upside
+    down and tilted with its head end high, wedged between the two arms of a thick bare tree. Proportions measured off
+    the City of Melbourne collection's photos (citycollection.melbourne.vic.gov.au/cow-up-a-tree, 116 px a metre against
+    the 8 m height): trunk 1.2 m across at the ground, fork 2.75 m up, body 3.4 x 1.6 x 1.25 m centred 4.6 m up and
+    tilted 24 degrees, arms to 8.0 and 6.6 m. The photos look west over the harbour and see it side-on, so its length
+    runs north-south, head to the south."""
+    U = np.array([math.sin(math.radians(195.0)), math.cos(math.radians(195.0)), 0.0])   # towards the head
+    Wv = np.array([-U[1], U[0], 0.0])                                                    # towards the esplanade (east)
+    Zh = np.array([0.0, 0.0, 1.0])
+    O = np.array([c[0], c[1], z0])
+    P = lambda u, w, z: tuple(O + U * u + Wv * w + Zh * z)
+    T = "steel_dark_tree"
+    _limb(g, T, P(0, 0, -0.1), P(0, 0, 1.2), 0.6, 0.38, 9)
+    _limb(g, T, P(0, 0, 1.2), P(0.03, 0, 2.85), 0.38, 0.37, 9)
+    for pts in (
+        [(0.05, 0.0, 2.7, 0.30), (1.12, 0.55, 3.45, 0.24), (1.85, 0.82, 6.1, 0.13), (2.6, 0.72, 8.0, 0.03)],       # the tall south arm
+        [(-0.05, 0.0, 2.7, 0.30), (-1.5, 0.6, 4.57, 0.22), (-1.9, 0.82, 5.7, 0.10), (-1.85, 0.8, 6.6, 0.03)],     # the north arm
+        [(0.0, 0.0, 2.7, 0.28), (0.5, -0.82, 3.9, 0.20), (0.9, -0.86, 6.4, 0.08), (1.0, -0.7, 7.3, 0.02)],        # behind the cow
+        [(0.0, 0.0, 2.7, 0.26), (-1.0, -0.82, 4.0, 0.16), (-1.5, -0.86, 5.0, 0.04)],
+        [(1.66, 0.76, 5.4, 0.06), (1.2, 0.9, 6.05, 0.02)], [(-1.7, 0.7, 5.2, 0.05), (-1.2, 0.76, 6.3, 0.02)],     # twigs
+    ):
+        for (u0, w0, za, ra), (u1, w1, zb, rb) in zip(pts[:-1], pts[1:]):
+            _limb(g, T, P(u0, w0, za), P(u1, w1, zb), ra, rb)
+    t_ = math.radians(24.0)
+    A = U * math.cos(t_) + Zh * math.sin(t_)       # along the body, to the head
+    B = -U * math.sin(t_) + Zh * math.cos(t_)      # out of the belly: the legs' way, up
+    C = np.array(P(-0.3, 0.0, 4.57))
+    at = lambda s, t, w: C + A * s + B * t + Wv * w
+    box = lambda mat, s0, s1, t0, t1, w0, w1: _obox(g, mat, at((s0 + s1) / 2, (t0 + t1) / 2, (w0 + w1) / 2), (A, B, Wv),
+                                                   ((s1 - s0) / 2, (t1 - t0) / 2, (w1 - w0) / 2))
+    box("cow_white", -1.7, 1.7, -0.8, 0.8, -0.62, 0.62)
+    e = 0.02
+    for s0, s1, t0, t1 in ((-0.94, 0.33, -0.8 - e, 0.8 + e), (-1.7 - e, -1.3, -0.8 - e, 0.3), (-1.25, -1.0, -0.1, 0.3),
+                           (0.47, 1.23, 0.25, 0.8 + e), (1.09, 1.56, -0.5, -0.1), (0.52, 0.99, -0.75, -0.35)):
+        box("cow_black", s0, s1, t0, t1, -0.62 - e, 0.62 + e)
+    for s0, L in ((0.2, 0.75), (-1.62, 0.8)):      # a front and a hind leg each side, black with white hooves
+        for w0 in (-0.5, 0.2):
+            box("cow_black", s0, s0 + 0.3, 0.8, 0.8 + L - 0.18, w0, w0 + 0.3)
+            box("cow_white", s0 - 0.01, s0 + 0.31, 0.8 + L - 0.18, 0.8 + L, w0 - 0.01, w0 + 0.31)
+    box("cow_black", 1.7, 2.6, -0.45, 0.0, -0.2, 0.2)          # the neck
+    box("cow_black", 2.6, 2.9, -0.5, 0.05, -0.22, 0.22)        # the head, its muzzle white
+    box("cow_white", 2.9, 3.15, -0.45, -0.05, -0.18, 0.18)
+
+
 def pink_plaza(g):
-    """The pink-paved plaza on the water off Harbour Esplanade (OPEN_ITEMS B6), between the two pile fields
-    pink_plaza_south and pink_plaza_north (fit/piles.json): a square of pink paving jutting into the harbour, flat at
-    the promenade's level with a sheer edge to the water, and on it John Kelly's "Cow Up a Tree": a black and white cow
-    upside down in a bare tree, on a round raised lawn in a concrete kerb, with round concrete planters and timber
-    benches (the person's 2014 street views, marvel-complete/refs/pink_plaza; the satellite's square and dark sculpture,
-    board 11). The 2014 white tent was an event marquee and is left out. Outline from the cloud top view of the land
-    there (x -290 to -262, y 121.5 to 147.5)."""
+    """The two pink-paved wharf plazas on the water off Harbour Esplanade (OPEN_ITEMS B6), redrawn 8 Dec 2026 from the
+    Esri satellite of 25 Nov 2025. The 1 Dec build stood the cow on the north plaza (opposite La Trobe Street, where a
+    2018 plan meant to move it); the satellite shows it still on the south plaza's lawn by the ferry jetties, and the
+    north plaza an open paved square. Here: the north plaza to its real skewed outline with its paving, and the cow on
+    the south plaza's four-sided lawn (the south plaza's own paving and round beds are sunset_plaza). Left out, not
+    verified from the ground: the lamp posts, the painted yellow 18 and 08, the event tents."""
     Z = -0.6
-    ring = [(-290.0, 121.5), (-262.0, 121.5), (-262.0, 147.5), (-290.0, 147.5)]
-    g.prism(ring, WATER_Z - 0.5, Z, "concrete_deck", top="plaza_red")
-    c = np.array([-277.0, 134.0])
-    # the lawn mound: a kerb ring 0.45 m high, 9 m across, grass on top
-    g.prism(cylinder_ring(c, 4.5, 28), Z, Z + 0.45, "concrete_deck", top="verge_grass")
-    # the tree: a bare dark trunk with five limbs
-    TRUNK = "steel_dark_tree"
-    z0 = Z + 0.45
-    strut(g, TRUNK, (c[0], c[1], z0), (c[0] + 0.2, c[1], z0 + 3.2), 0.45)
-    limbs = [((0.2, 0.0, 3.2), (-1.6, 0.6, 5.8)), ((0.2, 0.0, 3.2), (1.9, 0.9, 6.2)), ((0.2, 0.0, 3.2), (0.6, -1.8, 5.9)),
-             ((0.2, 0.0, 2.6), (-1.4, -1.0, 4.6)), ((0.2, 0.0, 3.2), (0.4, 1.6, 6.8))]
-    for a_, b_ in limbs:
-        A_ = (c[0] + a_[0], c[1] + a_[1], z0 + a_[2])
-        B_ = (c[0] + b_[0], c[1] + b_[1], z0 + b_[2])
-        strut(g, TRUNK, A_, B_, 0.24)
-        tip = (B_[0] + (B_[0] - A_[0]) * 0.35, B_[1] + (B_[1] - A_[1]) * 0.35, B_[2] + (B_[2] - A_[2]) * 0.25)
-        strut(g, TRUNK, B_, tip, 0.12)
-    # the cow, upside down in the fork, belly to the sky and legs up (refs/pink_plaza/person_2.png: the body about as long as
-    # the limbs that hold it, lying across the fork, the trunk below its middle). White with big black blotches; pc15 read
-    # the first, smaller black cow off to one side as a black block
-    cz = z0 + 3.5
-    def box(mat, x0, x1, y0, y1, za, zb):
-        # laid out along +x, turned to run north-south with its head to the south: the photo, looking east from the
-        # promenade, sees the cow side-on (a cloud check from there saw the first layout end-on, a white box)
-        x0, x1, y0, y1 = y0, y1, -x1, -x0
-        g.prism([(c[0] + x0, c[1] + y0), (c[0] + x1, c[1] + y0), (c[0] + x1, c[1] + y1), (c[0] + x0, c[1] + y1)], za, zb,
-                mat, top=mat, bottom=True)
-    box("cow_white", -1.2, 1.5, -0.6, 0.65, cz, cz + 1.25)             # the body
-    for (x0, x1, y0, y1, za, zb) in ((-0.95, -0.2, -0.62, 0.67, cz + 0.2, cz + 0.85),    # blotches round the barrel
-                                     (0.25, 0.95, -0.62, 0.67, cz + 0.55, cz + 1.27),
-                                     (-0.3, 0.3, -0.62, 0.1, cz - 0.02, cz + 0.45),
-                                     (0.9, 1.52, 0.1, 0.67, cz - 0.02, cz + 0.6),
-                                     (-1.22, -0.7, -0.3, 0.4, cz + 0.7, cz + 1.27)):
-        box("cow_black", x0, x1, y0, y1, za, zb)
-    box("cow_white", 1.45, 2.2, -0.3, 0.35, cz - 0.55, cz + 0.35)      # the head, hanging over the end
-    box("cow_black", 1.6, 2.22, -0.32, 0.37, cz - 0.15, cz + 0.37)     # its black poll and ears
-    for lx in (-1.05, 1.1):
-        for ly in (-0.5, 0.35):
-            box("cow_white", lx, lx + 0.22, ly, ly + 0.22, cz + 1.25, cz + 2.3)   # legs up
-            box("cow_black", lx - 0.01, lx + 0.23, ly - 0.01, ly + 0.23, cz + 2.12, cz + 2.3)  # hooves
-    # a few more twigs, so the crown reads as a dead tree's, not a hand's
-    for k in range(8):
-        a_ = k * 0.785 + 0.3
-        A_ = (c[0] + 0.2 + 0.6 * math.cos(a_), c[1] + 0.6 * math.sin(a_), z0 + 3.6 + 0.3 * (k % 3))
-        B_ = (c[0] + 0.2 + 2.4 * math.cos(a_), c[1] + 2.4 * math.sin(a_), z0 + 5.0 + 0.6 * (k % 3))
-        strut(g, TRUNK, A_, B_, 0.1)
-    # round concrete planters with low shrubs, and timber benches, toward the water side
-    for q in ((-285.5, 125.5), (-285.5, 143.0), (-268.0, 125.0), (-268.0, 143.5)):
-        g.prism(cylinder_ring(q, 0.9, 16), Z, Z + 0.6, "concrete_deck", top="verge_grass")
-        tree(g, q, Z + 0.6, 1.1, 0.7)
-    for (x0, y0, x1, y1) in ((-286.5, 131.0, -285.7, 134.0), (-286.5, 136.0, -285.7, 139.0), (-271.0, 127.2, -268.0, 128.0)):
-        g.prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], Z, Z + 0.45, "log_bench", top="log_bench")   # weathered grey logs
+    g.prism(NORTH_PLAZA, WATER_Z - 0.5, Z, "concrete_deck", top="plaza_north")
+    zl = south_deck_z(*COW_AT)
+    # a sloped granite kerb 0.5 m wide and 0.3 m high, then grass rising gently to the trunk (collection photos)
+    cc = np.mean(np.array(COW_LAWN), axis=0)
+    inner = [tuple(cc + (np.array(q) - cc) * 0.84) for q in COW_LAWN]
+    n = len(COW_LAWN)
+
+    def up(mat, pts):
+        a, b, c = (np.array(q, float) for q in pts[:3])
+        g.poly(mat, pts if np.cross(b - a, c - a)[2] > 0 else pts[::-1])
+
+    for i in range(n):
+        j = (i + 1) % n
+        up("concrete_deck", [(*COW_LAWN[i], zl), (*COW_LAWN[j], zl), (*inner[j], zl + 0.3), (*inner[i], zl + 0.3)])
+        up("verge_grass", [(*inner[i], zl + 0.3), (*inner[j], zl + 0.3), (*COW_AT, zl + 0.55)])
+    cow_up_a_tree(g, COW_AT, zl + 0.5)
 
 
 def strut(g, mat, a, b, r):
@@ -1227,12 +1264,39 @@ def gangway(g, ring, edge):
 WATER_Z = -2.6
 
 
+# the south wharf plaza's deck: level, at the height of Harbour Esplanade's edge beside it (the land there reads
+# -1.0 to -1.1), and following the land where that stands higher (its south-east corner)
+SOUTH_DECK_Z = -1.0
+
+
+def south_deck_z(x, y):
+    return max(float(land.z(x, y)) + 0.04, SOUTH_DECK_Z)
+
+
+def ferry_jetty(g, pontoon, top, foot):
+    """One of the two ferry jetties off the south wharf plaza. OpenStreetMap draws each as one outline: a floating
+    pontoon 3.5 m wide and, at its plaza end, a walkway 2.3 m wide, which is the hinged gangway down from the deck.
+    pontoon: the floating part; top: the gangway's two corners at the plaza; foot: its two corners on the pontoon."""
+    jetty(g, pontoon)
+    a, b = (np.array(q, float) for q in top)
+    c, d = (np.array(q, float) for q in foot)
+    run = (a + b) / 2 - (c + d) / 2
+    run /= np.linalg.norm(run)
+    a, b = a + run * 3.0, b + run * 3.0     # on under the deck's edge (the outline stops 2.5 m short of it)
+    zp, zq = SOUTH_DECK_Z - 0.05 - g.lift, WATER_Z + 0.5 - g.lift
+    quad = [(*a, zp), (*b, zp), (*c, zq), (*d, zq)]
+    p0, p1, p2 = (np.array(q, float) for q in quad[:3])
+    g.poly("concrete_deck", quad if np.cross(p1 - p0, p2 - p0)[2] > 0 else quad[::-1])
+    for hi, lo in ((a, d), (b, c)):
+        strut(g, "steel", np.r_[hi, zp + 1.0], np.r_[lo, zq + 1.0], 0.06)
+
+
 def jetty(g, ring, z=0.5):
     """A floating jetty or pontoon from its OpenStreetMap outline: a concrete deck with its edge."""
     g.prism(ring, WATER_Z - 0.3 - g.lift, WATER_Z + z - g.lift, "concrete_deck", top="concrete_deck")
 
 
-def quay_edge(g, ring, box, width=10.0, back=12.0):
+def quay_edge(g, ring, box, width=10.0, back=12.0, skip=()):
     """pc15 (1 Dec): along NewQuay the land met the water in 5 m stair-steps (the terrain grid, its cells lowered to the
     water by land.newquay_water) and stopped about 5.5 m short of the marina's walkway. A quay wall on OpenStreetMap's
     water line (way 23368547) from under the water to the land, and a paved strip `width` m inland at the land's height
@@ -1255,6 +1319,8 @@ def quay_edge(g, ring, box, width=10.0, back=12.0):
         m = (a + b) / 2
         if water.contains(_Pt(*(m + n * 0.5))):
             n = -n                                  # n points inland
+        if any(k.contains(_Pt(*(m + n * d))) for k in skip for d in (1.0, 5.0, 9.0)):
+            continue                                # a wharf plaza stands here: its own deck is the edge
         # the strip lies a little over the highest land under it (pc16 cloud check: level with the land 12 m in, most of
         # it was buried where the grid's cells by the line still stood high)
         za = max(float(land.z(*(a + n * d))) for d in (0.0, 2.5, 5.0, 7.5, 10.0, back)) + 0.06 - g.lift
@@ -4039,22 +4105,69 @@ def _flag_tex(name, kind, px=120):
     TILE[name] = (1.8, 0.9)
 
 
-def _pier_tex(name, px=20, tile=24.0):
-    """Docklands' Sunset plaza on the pier (photo 1): red-brown pavers crossed by blue-grey diagonal bands, with a
-    pale ring motif."""
-    n = int(tile * px)
-    y, x = np.mgrid[0:n, 0:n] / px
-    img = np.zeros((n, n, 3)) + np.array((168, 98, 82), float)
-    cell = np.floor(x / 0.6) + 41 * np.floor(y / 0.3)
-    img += ((np.sin(cell * 12.9898) * 43758.5453 % 1.0)[..., None] - 0.5) * 16.0
-    img[((x % 0.6) < 0.03) | ((y % 0.3) < 0.03)] -= 18
-    band = (((x + y) % 12.0) < 0.9) | (((x - y) % 12.0) < 0.9)
-    img[band] = (84, 104, 140)
-    r = np.hypot(x - 6.0, y - 18.0)
-    img[(np.abs(r - 3.0) < 0.25)] = (214, 196, 170)
-    img += np.random.default_rng(21).normal(0, 3.0, (n, n, 1))
-    _save(name, img)
-    TILE[name] = (tile, tile)
+def _world_tex(name, x0, y0, tu, tv, px, paint):
+    """A paving sheet drawn in the model's own metres: `paint(d, P)` draws on a PIL image with `P(x, y)` turning a
+    plan point into a pixel, over the window x0..x0+tu, y0..y0+tv. The surface's UVs are its plan x, y, so the sheet
+    is rolled to where those UVs read it; one tile covers the whole plaza and nothing repeats on it."""
+    from PIL import ImageDraw
+    W, H = int(tu * px), int(tv * px)
+    im = Image.new("RGB", (W, H), (0, 0, 0))
+    d = ImageDraw.Draw(im)
+    paint(d, lambda x, y: ((x - x0) * px, H - (y - y0) * px))
+    a = np.asarray(im, float)
+    a += np.random.default_rng(23).normal(0, 3.0, (H // 4 + 1, W // 4 + 1, 1)).repeat(4, 0).repeat(4, 1)[:H, :W]
+    a = np.roll(a, int(round((x0 % tu) * px)), axis=1)
+    a = np.roll(a, -int(round((y0 % tv) * px)), axis=0)
+    _save(name, a)
+    TILE[name] = (tu, tv)
+
+
+# The two paved wharf plazas on Harbour Esplanade, traced on a 5 m grid from the Esri satellite of 25 Nov 2025 (zoom 20,
+# 0.12 m a pixel): colours are the satellite's in sun times 0.88, the factor the Stadium Square paving was matched with
+PLAZA_PINK = (182, 142, 131)
+PLAZA_STRIP = (116, 98, 94)
+PLAZA_BUFF = (172, 157, 128)
+PLAZA_TAN = (140, 124, 100)
+PLAZA_GREY = (116, 108, 100)
+PLAZA_DISC = (108, 98, 91)
+COW_LAWN = [(-207.0, -67.0), (-204.8, -74.0), (-198.8, -73.0), (-201.0, -65.0)]
+COW_AT = (-203.4, -70.2)
+SOUTH_DISCS = ((-201.0, -54.0), (-186.3, -81.5), (-198.3, -87.0))
+NORTH_PLAZA = [(-292.5, 147.0), (-283.0, 120.2), (-257.0, 129.5), (-254.5, 131.5), (-254.5, 157.5), (-265.5, 158.5)]
+
+
+def _pier_tex(name):
+    """The south plaza (the cow's): pink paving crossed by dark strips, buff paving south of the fourth strip and tan
+    south of the fifth."""
+    def paint(d, P):
+        far = 80.0
+        d.rectangle([0, 0, 9999, 9999], fill=PLAZA_PINK)
+        # south of strip 4 (through (-211.5, -83.5) and (-180, -77)): buff; south of strip 5: tan
+        d.polygon([P(-211.5 - far, -83.5 - far * 0.206), P(-180.0 + far, -77.0 + far * 0.206), P(-180.0 + far, -200), P(-211.5 - far, -200)], fill=PLAZA_BUFF)
+        d.polygon([P(-207.5 - far, -93.5 - far * 0.22), P(-183.0 + far, -88.0 + far * 0.22), P(-183.0 + far, -200), P(-207.5 - far, -200)], fill=PLAZA_TAN)
+        w = 7
+        for a, b in (((-220.0, -57.5), (-188.5, -52.5)), ((-219.0, -62.5), (-188.0, -57.5)), ((-214.5, -72.5), (-187.0, -68.3)),
+                     ((-211.5, -83.5), (-180.0, -77.0)), ((-207.5, -93.5), (-183.0, -88.0)),
+                     ((-199.0, -50.0), (-180.0, -76.5)), ((-215.0, -75.0), (-200.0, -97.0))):
+            d.line([P(*a), P(*b)], fill=PLAZA_STRIP, width=w)
+    _world_tex(name, -240.0, -112.0, 72.0, 80.0, 8, paint)
+
+
+def _north_plaza_tex(name):
+    """The north plaza (opposite La Trobe Street): pink panels between dark strips round a grey paved square, a buff
+    band along its north edge and two dark round insets."""
+    def paint(d, P):
+        d.rectangle([0, 0, 9999, 9999], fill=PLAZA_PINK)
+        d.polygon([P(-294.0, 145.0), P(-262.0, 152.5), P(-252.0, 153.5), P(-252.0, 162.0), P(-294.0, 162.0)], fill=PLAZA_BUFF)
+        d.polygon([P(-277.3, 144.7), P(-275.2, 130.2), P(-258.2, 132.9), P(-259.0, 147.8)], fill=PLAZA_GREY)
+        w = 6
+        for a, b in (((-290.9, 145.0), (-277.3, 145.6)), ((-281.5, 146.0), (-258.0, 152.8)), ((-288.2, 136.1), (-276.7, 137.8)),
+                     ((-285.3, 129.6), (-275.2, 131.1)), ((-284.7, 124.3), (-273.2, 125.0)), ((-287.6, 144.7), (-285.3, 129.6)),
+                     ((-277.3, 144.7), (-275.2, 130.2)), ((-261.0, 155.5), (-257.0, 129.7)), ((-275.2, 130.2), (-258.2, 132.9))):
+            d.line([P(*a), P(*b)], fill=PLAZA_STRIP, width=w)
+        for c, r in (((-265.4, 152.3), 2.4), ((-276.6, 126.2), 2.3)):
+            d.ellipse([P(c[0] - r, c[1] + r), P(c[0] + r, c[1] - r)], fill=PLAZA_DISC)
+    _world_tex(name, -300.0, 104.0, 64.0, 64.0, 8, paint)
 
 
 def harbour_textures():
@@ -4071,6 +4184,7 @@ def harbour_textures():
     _flag_tex("flag_aus", "aus")
     _flag_tex("flag_abor", "aboriginal")
     _pier_tex("pier_pave")
+    _north_plaza_tex("plaza_north")
 
 
 def _out(q, ctr):
@@ -4211,8 +4325,8 @@ def west_deck_dressing(g):
 
 
 def sunset_plaza(g):
-    """Docklands' Sunset plaza on the pier (photo 1): its red-brown paving with blue bands, laid as a real surface on
-    the land, and three round planters."""
+    """The south wharf plaza on Harbour Esplanade (the cow's): its pink paving with dark strips, laid as a real surface
+    on the land, and three round planted beds (_pier_tex; Esri satellite, 25 Nov 2025)."""
     ring = ccw([tuple(q) for q in S.SUNSET_PLAZA])
     g.lift = 0.0
     from shapely.geometry import Polygon as _P
@@ -4225,13 +4339,13 @@ def sunset_plaza(g):
                 continue
             pts = list(cell.exterior.coords)[:-1]
             pts = ccw(pts)
-            g.poly("pier_pave", [(x, y, float(land.z(x, y)) + 0.04) for x, y in pts], [(x, y) for x, y in pts])
-    for c in ((-205.0, -60.0), (-198.0, -80.0), (-212.0, -48.0)):
-        if not P.contains(_P(cylinder_ring(c, 2.2, 12))):
-            continue
-        z0 = float(land.z(*c))
-        g.prism(cylinder_ring(c, 2.2, 16), z0, z0 + 0.5, "concrete_deck", top=None)
-        g.cap("roof_garden", cylinder_ring(c, 2.0, 16), z0 + 0.45)
+            g.poly("pier_pave", [(x, y, south_deck_z(x, y)) for x, y in pts], [(x, y) for x, y in pts])
+    # the deck's edge wall down to the water (on the land side it stands inside the land)
+    g.prism(ring, WATER_Z - 0.5, SOUTH_DECK_Z - 0.02, "concrete_deck", top=None)
+    for c in SOUTH_DISCS:   # the three round planted beds, where the 2025 satellite shows them
+        z0 = south_deck_z(*c) - 0.04
+        g.prism(cylinder_ring(c, 2.4, 20), z0, z0 + 0.5, "concrete_deck", top=None)
+        g.cap("roof_garden", cylinder_ring(c, 2.2, 20), z0 + 0.45)
 
 
 def build():
@@ -4286,7 +4400,7 @@ def build():
     navy_block_face(g)
     g.lift = land.base(W["44158938"][1])
     round_office(g, W["44158938"][1], h=21.6)  # six floors in Google Earth's ge_vicpoint_b
-    g.lift = land.base(W["1246185747"][1])
+    g.lift = max(land.base(W["1246185747"][1]), SOUTH_DECK_Z)   # it stands on the south wharf plaza's deck
     ferry(g, W["1246185747"][1])
     # Victoria Point (128 m, 2006): a curved glass tower, recessed balconies behind white slab edges
     # Round 11 (PC check): it read a plain grey slab; Google Earth shows white slab edges and balustrades a floor
@@ -4345,15 +4459,22 @@ def build():
     g.prism(W["992236548"][1], 0.0, 8.0, "podium_glass", top=None)
     g.prism(W["992236548"][1], 8.0, 70.0, "slot_white", top="roof_grey")
     g.lift = 0.0
-    for wid in ("711957749", "711957750"):
-        jetty(g, W[wid][1])
-        gangway(g, W[wid][1], [(-198.1, -34.0), (-223.8, -42.3), (-220.1, -53.6), (-206.7, -92.3), (-202.4, -104.2)])
+    # the two ferry jetties (OpenStreetMap ways 711957749 and 711957750, split into pontoon and gangway)
+    ferry_jetty(g, [(-261.1, -72.3), (-259.9, -75.6), (-245.0, -70.5), (-236.5, -67.6), (-236.8, -66.6),
+                    (-237.7, -64.3), (-246.1, -67.2)],
+                top=[(-220.2, -61.1), (-220.9, -58.8)], foot=[(-237.7, -64.3), (-236.8, -66.6)])
+    ferry_jetty(g, [(-253.9, -107.7), (-216.1, -95.3), (-215.4, -97.4), (-215.0, -98.1), (-252.8, -111.2)],
+                top=[(-209.1, -93.0), (-208.4, -95.2)], foot=[(-215.4, -97.4), (-216.1, -95.3)])
     # NewQuay Marina's walkway and finger pontoons, and the jetty off its south-west corner (OpenStreetMap, from
     # nearmap; they match the Esri z19 image to about a metre). Open water in round 19 (board 11). The boats moored
     # there change from day to day and are not placed.
     for wid in ("111589995", "111589993"):
         pontoons(g, W[wid][1])
     quay_edge(g, W["23368547"][1], (-560.0, -296.0, 60.0, 260.0))
+    # 8 Dec (B6): the same wall and strip along Harbour Esplanade's own edge, by the two wharf plazas
+    from shapely.geometry import Polygon as _Pq
+    quay_edge(g, W["23368547"][1], (-296.0, -150.0, -160.0, 260.0),
+              skip=[_Pq(NORTH_PLAZA).buffer(6.0), _Pq(S.SUNSET_PLAZA).buffer(6.0), _Pq(W["1246185747"][1]).buffer(6.0)])
     gantries(g, W)
     g.lift = land.base(W["33261083"][1])
     southern_cross(g, W["33261083"][1])

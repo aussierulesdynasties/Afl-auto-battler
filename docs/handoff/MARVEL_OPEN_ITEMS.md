@@ -74,3 +74,15 @@ Sources: 3D 1.0 release plan (Marvel row), round 18 NOTES "Still open", the outs
 - Verified on PC (pc16): street props no longer lit as windows at night; coil hook under the roof edge; wet night paving no longer teal (57,60,63, hue 211); facade green lean gone; wet night air no longer a lifted grey wash.
 - Pushed, NOT PC-checked: night fill set halfway (0.415,0.445,0.405) to fix pc16's new mauve cast on grey/roof at night; rain-day overcast light made neutral grey (wet early afternoon air read bluish 61,73,83); NewQuay quay wall + paved strip on the OSM line (cloud: walkway joined, stair-steps gone); cow rebuilt larger, white with black blotches, side-on, in the fork; grey log benches.
 - Still open: E1 wet mirror, E2 dull beige dusk windows, E5 night sawtooth/slivers, B5 columns/trees, D6 sign glass/M slivers/specks, F1 Gate 4 south band, F2 Gate 5 rings, F3 navy lamp, plus a PC check (pc17) of the pushed fixes.
+
+## H. State, 8 Dec 2026 (PC check pc17; archive .claude/review/marvel/lighting/pc17/)
+Closed with a PC render beside the real aerial or photo (boards in pc17/show/):
+- B6 cow plaza: the cow and its tree were on the wrong plaza. Now two plazas as in the Nov 2025 aerial: the south one (pink and tan paving, dark diagonal bands, the cow on a square lawn, the ferry shed, two jetties with sloping gangways, an edge wall down to the water) and the north one (pink paving, grey square). The harbour bed under the south plaza was land; lowered to water (`land.py southwharf`), and the pale stepped fringe and painted footpath on the water are painted out (`surrounds.py southwharf`). Left out, not verifiable from the ground: lamp posts, the painted yellow 18/08, tents.
+- B7/B8 NewQuay: walkway joined to the quay, quay edge straight. The white marks are real mooring piles (aerial). Boats are not modelled.
+- F2 Gate 5 deck rings: real (aerial shows the white rings on the east deck). No change.
+- F3 navy face lamp: dark in the daytime photo; no night photo found, so it stays unlit. No change.
+Still open (shown to the person 8 Dec with pictures):
+- F1 Gate 4 south: the dark band is a real deck band (charcoal bands across the walk); the "darker rounded slab" could not be checked, the aerial is in shadow there.
+- E1 wet mirror and D6 sign glass: both need a reflection pass, a new system, so the person's OK first.
+- E2 dusk windows (towers read beige at twilight), E5 night roof from the air (brown-maroon with cream patches), E3/E4 wet views: all in the shared lighting code, where a change risks the approved views.
+- B5 square columns/trees, D2 whole-ground colour check, D5 sign-off.

@@ -129,8 +129,66 @@ def newquay_water():
     print("NewQuay: lowered", n, "cells to the water")
 
 
+def south_wharf_water():
+    """8 Dec 2026 (Marvel OPEN_ITEMS B6): by the south wharf plaza on Harbour Esplanade the same smoothing left the
+    harbour bed 0.4-1.3 m above the water (model z -2.6) with the water painted on it, which buried the plaza ends of
+    the two ferry jetties (their tops are at -2.1). Inside the harbour (way 23368547), and in the 5 m band behind its
+    line (under the plaza's deck and landmarks.quay_edge's strip), cells within 8 m of the plaza or a jetty go down to
+    the water; from there the drop is graded out over the next 30 m so no step shows. Run after newquay."""
+    sys.path.insert(0, HERE)
+    import landmarks
+    import surrounds
+    from shapely.geometry import Point, Polygon
+    from shapely.ops import unary_union
+    W = landmarks.osm_ways()
+    water = Polygon(W["23368547"][1]).buffer(0)
+    plaza = Polygon(surrounds.SUNSET_PLAZA).buffer(0)
+    near = unary_union([plaza] + [Polygon(W[k][1]).buffer(0) for k in ("711957749", "711957750")])
+    keep = []
+    for tags, ring in W.values():
+        if isinstance(tags, dict) and tags.get("building") and len(ring) >= 3:
+            try:
+                P = Polygon(ring).buffer(0)
+            except Exception:
+                continue
+            if P.distance(near) < 60.0 and not plaza.contains(P.centroid):
+                keep.append(P.buffer(6.0))
+    keep = unary_union(keep) if keep else None
+    b = open(BIN, "rb").read()
+    fh, fs, nf = struct.unpack("<3f", b[:12])
+    nf = int(nf)
+    h = np.frombuffer(b[32:32 + 2 * nf * nf], "<i2").reshape(nf, nf).copy()
+    n = 0
+    for j in range(nf):
+        y = -fh + j * fs
+        if not -160.0 <= y <= 10.0:
+            continue
+        for i in range(nf):
+            x = -fh + i * fs
+            if not -310.0 <= x <= -160.0:
+                continue
+            p = Point(x, y)
+            d = near.distance(p)
+            if d > 38.0:
+                continue
+            wet = water.contains(p) or (water.distance(p) < 5.0 and not (keep is not None and keep.contains(p)))
+            if not wet:
+                continue
+            z0 = FLOOR_Z + h[j, i] / 100.0
+            t = min(max((d - 8.0) / 30.0, 0.0), 1.0)
+            t = t * t * (3.0 - 2.0 * t)
+            z1 = min(z0, -2.6 + (z0 + 2.6) * t)
+            if z1 < z0 - 0.005:
+                h[j, i] = int(round((z1 - FLOOR_Z) * 100))
+                n += 1
+    open(BIN, "wb").write(b[:32] + h.tobytes() + b[32 + 2 * nf * nf:])
+    print("South wharf: lowered", n, "cells towards the water")
+
+
 if __name__ == "__main__" and sys.argv[1:] == ["export"]:
     export()
     newquay_water()
+elif __name__ == "__main__" and sys.argv[1:] == ["southwharf"]:
+    south_wharf_water()
 elif __name__ == "__main__" and sys.argv[1:] == ["newquay"]:
     newquay_water()
