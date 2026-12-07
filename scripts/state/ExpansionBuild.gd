@@ -679,6 +679,9 @@ static func seat_guests(gs, draft: Draft) -> void:
 ## the league; each rival puts up the senior player it would
 ## give for that pick by its own valuation (the one it uses in every trade),
 ## and the new club takes the best of them. Never with your club yet.
+## Only a player in the rival's best 22 answers the pick (director,
+## 2026-12-07, row 235: "Best-22 players only"; a depth ruck with 4 games went
+## for pick 5): the side TradeValue.side_of picks from its list.
 ## `given`: the number the pick was given before another new club's first draft
 ## moved it (Expansion.share_draft), so a save that traded it under that number
 ## never trades it twice.
@@ -713,7 +716,15 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 				/ (1.0 + Contracts.TRADE_MARGIN)
 		var bars := TradeValue.selection_bars(list)
 		var proj := TradeValue.selection_bars(list, true)
+		# The side holds copies of its players (Ratings._for_slot): read who is
+		# in it, and deal in the players on the list.
+		var side := TradeValue.side_of(list)
+		var in_side := {}
+		for s in (side["ground"] as Array) + (side["bench"] as Array):
+			in_side[str(s["id"])] = true
 		for q in list:
+			if not in_side.has(str(q["id"])):
+				continue
 			if float(q.get("age", 0.0)) < Expansion.SENIOR_AGE or float(q.get("age", 0.0)) >= Expansion.TARGET_MAX_AGE \
 					or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])):
 				continue

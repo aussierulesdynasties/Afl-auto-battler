@@ -21,7 +21,8 @@ const PARTS := [
 	# 1: the draft order, the rules and a career with the package, 2027 to 2029.
 	["_test_premier_picks_last", "_test_rules", "_test_canberra_choice", "_test_draft_seats",
 		"_test_two_packages_one_draft", "_test_build_and_entry", "_test_second_year_and_end",
-		"_test_your_player_is_approached", "_test_who_a_rival_keeps", "_test_forge_package"],
+		"_test_your_player_is_approached", "_test_who_a_rival_keeps", "_test_forge_package",
+		"_test_must_trade_pick_best_22_only"],
 	# 2: a build saved and loaded mid-way.
 	["_test_save_round_trip"],
 	# 3: saves made before the package existed.
@@ -324,7 +325,7 @@ func _test_forge_package() -> void:
 	GameState.reset()
 	GameState.career_seed = SUITE_SEED
 	GameState.replay_seed = SUITE_SEED
-	_check(GameState.create_club({"name": "Cronulla", "short": "Sharks", "code": "SHK", "location": "port-melbourne",
+	_check(GameState.create_club({"name": "Coburg", "short": "Sharks", "code": "SHK", "location": "port-melbourne",
 			"primary": "#1B3A8C", "secondary": "#C8102E", "accent": "#FFFFFF", "design": "hoops", "kit": "p/s/a"}) == "",
 			"Forge package: the club is created")
 	var first: Array = Expansion.first_draft_picks("SHK", 19, 4)
@@ -371,6 +372,106 @@ func _test_forge_package() -> void:
 	_check(tas == [1, 4, 5, 7, 9, 11, 13] and mine == [[3, 1]],
 			"Forge package: beside Tasmania's first draft it keeps pick 3, Tasmania's moves to 4 (Tasmania %s, Forge %s)" % [
 				str(tas), str(mine)])
+	_check_place_name()
+	GameState.reset()
+
+
+## Trade lines and news name a club by its place name, a Forge club like any
+## other (director, 2026-12-07, row 235: "Place name"; his club read "Coburg"
+## in the trade list and "the Sharks" elsewhere). The Forge club here is
+## Coburg, nicknamed the Sharks.
+func _check_place_name() -> void:
+	var gs = GameState
+	var got: Dictionary = (gs.season.lists["CAR"] as Array)[0]
+	var gave: Dictionary = (gs.season.lists["SHK"] as Array)[0]
+	gs._log_ai_trade("SHK", "CAR", got, [gave], "")
+	var want := "Coburg get %s from Carlton for %s." % [GameDB.player_display_name(got), GameDB.player_display_name(gave)]
+	var line := str((gs.offseason_log[-1] as Dictionary).get("text", ""))
+	_check(line == want and not line.contains("Sharks"), "Place name: the trade line says Coburg (%s)" % line)
+	var item := str((gs.news[0] as Dictionary)["text"])
+	_check(item == "Trade: " + want, "Place name: the trade's news item says Coburg (%s)" % item)
+	gave["released_by"] = "SHK"
+	gs.free_agents.append(gave)
+	gs.midseason = {"picks": [{"club": "SHK", "name": "Test Man", "from": MidseasonDraft.from_word(gs, gave)}]}
+	MidseasonDraft._finish(gs)
+	item = str((gs.news[0] as Dictionary)["text"])
+	_check(item == "Mid-season rookie draft, 1 pick. Coburg: Test Man (free agent, last at Coburg)."
+			and str((gs.news[0] as Dictionary)["kind"]) == "draft",
+			"Place name: the mid-season draft news says Coburg (%s)" % item)
+	_check(LeagueStories._nick("SHK") == "Coburg" and LeagueStories._nick("CAR") == "Carlton",
+			"Place name: a match report's headline says Coburg and Carlton")
+	var sharks: Array = gs.news.filter(func(n): return str(n["text"]).contains("Sharks"))
+	_check(sharks.is_empty(), "Place name: no news item says Sharks (%s)" % str(sharks.map(func(n): return n["text"])))
+
+
+## A pick Tasmania must trade is answered only by a player in the offering
+## club's best 22 (director, 2026-12-07, row 235: "Best-22 players only"; Liam
+## Reidy, a depth ruck with 4 games in 2026, went for one of them). First with
+## every best-22 player too young to be asked for: depth players of the right
+## age and price are there, and none is taken. Then as the lists stand: the
+## pick brings a best-22 player.
+func _test_must_trade_pick_best_22_only() -> void:
+	_new_career()
+	var gs = GameState
+	# The season is treated as played: picks have a worth once the off-season is open.
+	gs.season.round_index = gs.season.fixture.size()
+	gs.offseason_year = gs.season_year
+	var st := ExpansionBuild.state(gs, "TAS")
+	var picks: Array = Expansion.first_draft_picks("TAS", GameDB.active_clubs(gs.season_year).size(), 3)
+	var entry: Dictionary = picks.filter(func(e): return int(e["pick"]) == 5 and int(e["round"]) == 1)[0]
+	var sides := {}   # club -> {id: true}, its best 22
+	var ages := {}    # id -> his real age
+	for club in gs.season.lists:
+		if str(club) == str(gs.my_club) or str(club) == "TAS":
+			continue
+		var side := TradeValue.side_of(gs.season.lists[club])
+		sides[club] = {}
+		for q in (side["ground"] as Array) + (side["bench"] as Array):
+			sides[club][str(q["id"])] = true
+		for q in gs.season.lists[club]:
+			if (sides[club] as Dictionary).has(str(q["id"])):
+				ages[str(q["id"])] = q["age"]
+				q["age"] = Expansion.SENIOR_AGE - 1.0
+	var prospects: Array = (gs.trade_prospects() as Dictionary).get(str(gs.season_year), [])
+	var depth := 0   # depth players the pick would have bought before the ruling
+	var same_side := true
+	for club in sides:
+		var list: Array = gs.season.lists[club]
+		var side := TradeValue.side_of(list)
+		for q in (side["ground"] as Array) + (side["bench"] as Array):
+			same_side = same_side and (sides[club] as Dictionary).has(str(q["id"]))
+		if list.size() <= Contracts.min_list():
+			continue
+		var phase: String = gs.club_phase(str(club))
+		var most := TradeValue.pick_value([[5, 1.0]], prospects, phase) / (1.0 + Contracts.TRADE_MARGIN)
+		var bars := TradeValue.selection_bars(list)
+		var proj := TradeValue.selection_bars(list, true)
+		for q in list:
+			if (sides[club] as Dictionary).has(str(q["id"])) or float(q["age"]) < Expansion.SENIOR_AGE 					or float(q["age"]) >= Expansion.TARGET_MAX_AGE or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])):
+				continue
+			if float(TradeValue.value(q, {"phase": phase, "bars": bars, "proj": proj, "own": true})["total"]) <= most:
+				depth += 1
+	_check(same_side, "Best 22 only: a club's best 22 is the same whatever its players' ages")
+	_check(depth > 0, "Best 22 only: depth players of the right age and price are there to be asked for (%d)" % depth)
+	var log_before: int = gs.offseason_log.size()
+	var news_before: int = gs.news.size()
+	ExpansionBuild.forced_trade(gs, "TAS", picks, 5)
+	_check(not bool(entry.get("traded", false)) and (st.get("traded_picks", []) as Array).is_empty()
+			and (st["list"] as Array).is_empty() and gs.offseason_log.size() == log_before and gs.news.size() == news_before,
+			"Best 22 only: with no best-22 player to give, no depth player is taken and Tasmania keeps pick 5 (%s)" % str(
+				(st["list"] as Array).map(func(q): return GameDB.player_display_name(q))))
+	for club in sides:
+		for q in gs.season.lists[club]:
+			if ages.has(str(q["id"])):
+				q["age"] = ages[str(q["id"])]
+	ExpansionBuild.forced_trade(gs, "TAS", picks, 5)
+	var got: Array = st["list"]
+	var from := str(entry.get("club", ""))
+	_check(bool(entry.get("traded", false)) and got.size() == 1 and (st["traded_picks"] as Array) == ["%d:5" % int(gs.season_year)],
+			"Best 22 only: a best-22 player can be given, and pick 5 is traded (%d players)" % got.size())
+	_check(got.size() == 1 and sides.has(from) and (sides[from] as Dictionary).has(str(got[0]["id"])),
+			"Best 22 only: the player it brought was in %s's best 22 (%s)" % [GameDB.club_name(from),
+				GameDB.player_display_name(got[0]) if got.size() == 1 else "nobody"])
 	GameState.reset()
 
 

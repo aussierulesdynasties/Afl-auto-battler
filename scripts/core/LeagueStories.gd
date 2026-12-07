@@ -487,9 +487,11 @@ static func _injury_story(inj: Dictionary, results: Array, ctx: Dictionary) -> D
 # ---------------------------------------------------------------------------
 # Words
 # ---------------------------------------------------------------------------
-## A club's short name (GameDB.club_short).
+## A club's name in a headline: its place name, as trade lines and all news
+## say it (director, 2026-12-07, row 235: "Place name"; a Forge club read
+## "Coburg" in a trade and "Sharks" here).
 static func _nick(code: String) -> String:
-	return GameDB.club_short(code)
+	return GameDB.club_name(code)
 
 
 ## The name the game shows for player `id`, found through ctx["player"], or

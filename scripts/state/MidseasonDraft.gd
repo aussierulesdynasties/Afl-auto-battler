@@ -166,7 +166,7 @@ static func pool(gs) -> Array:
 static func from_word(gs, p: Dictionary) -> String:
 	if gs.free_agents.has(p):
 		var by := str(p.get("released_by", ""))
-		return "free agent, last at %s" % GameDB.club_short(by) if by != "" else "free agent"
+		return "free agent, last at %s" % GameDB.club_name(by) if by != "" else "free agent"
 	var team := str(p.get("draft_team", ""))
 	return "passed over in %d%s" % [int(p.get("draft_year", gs.season_year - 1)),
 			", %s" % team if team != "" else ""]
@@ -337,7 +337,7 @@ static func _finish(gs) -> void:
 	else:
 		var bits: PackedStringArray = []
 		for k in picks:
-			bits.append("%s: %s (%s)" % [GameDB.club_short(str(k["club"])), k["name"], k["from"]])
+			bits.append("%s: %s (%s)" % [GameDB.club_name(str(k["club"])), k["name"], k["from"]])
 		gs.add_news("draft", "Mid-season rookie draft, %d pick%s. %s." % [picks.size(),
 				"" if picks.size() == 1 else "s", "; ".join(bits)])
 		if nobody:
