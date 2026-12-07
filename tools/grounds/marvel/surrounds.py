@@ -639,5 +639,38 @@ def main():
     print("surrounds.webp", im.size, "trees", len(t), "building floats", len(b))
 
 
-if __name__ == "__main__":
+def south_wharf_paint():
+    """8 Dec 2026 (Marvel OPEN_ITEMS B6): along Harbour Esplanade, and most of all by the south wharf plaza, the painted ground ran 1-3 m past the wharf's edge
+    over the harbour (the plaza's pavers and the ferry shed's roof, rasterised at 1 m), and drew the jetty's footway as
+    a pale curve on the water beside the modelled jetty. With the harbour bed lowered to the water there
+    (land.south_wharf_water) both showed. Every pixel whose centre is in the harbour or within 2 m of it (OpenStreetMap way
+    23368547; the 2 m lies under the plaza deck and landmarks.quay_edge's strip, so the texture's blur stays off the water) along Harbour Esplanade (300 to 150 m west of the centre,
+    160 m south to 270 m north) is painted water.
+    Run after a repaint (main) and join_band."""
+    import landmarks
+    from shapely.geometry import Point, Polygon
+    water = Polygon(landmarks.osm_ways()["23368547"][1]).buffer(0).buffer(2.0)
+    path = os.path.join(OUT, "surrounds.webp")
+    arr = np.asarray(Image.open(path).convert("RGB"), float).copy()
+    rng = np.random.default_rng(11)
+    # the water's own painted colour and grain, measured on open water just west of the box
+    x0, y0 = (int(v) for v in px(-340.0, -40.0))
+    ref = arr[y0:y0 + 60, x0:x0 + 40].reshape(-1, 3)
+    mean, sd = ref.mean(0), float(ref.std(0).mean())
+    n = 0
+    for e in range(-300, -150):
+        for nn in range(-160, 270):
+            if water.contains(Point(e + 0.5, nn + 0.5)):
+                x, y = (int(v) for v in px(e, nn))
+                y -= 1                              # px's row runs south: the pixel whose centre is nn + 0.5
+                if np.abs(arr[y, x] - mean).max() > 3.0 * sd + 6.0:
+                    arr[y, x] = mean + rng.normal(0.0, sd)
+                    n += 1
+    Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB").save(path, quality=88, method=6)
+    print("south wharf: painted", n, "pixels water")
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["southwharf"]:
+    south_wharf_paint()
+elif __name__ == "__main__":
     main()
