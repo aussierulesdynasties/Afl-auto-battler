@@ -54,6 +54,30 @@ static func from_lists(season_lists: Dictionary, codes := []) -> Dictionary:
 	return _index(lists)
 
 
+## `index` for one line known to name the players `ids` (their ids, on
+## `season_lists`: code -> players): each of them holds his full name in it, for
+## his own club and id, even when another player carries the same name (which
+## `_index` leaves out). `index` itself is returned when it already says so;
+## otherwise a copy, `index` untouched.
+static func naming(index: Dictionary, ids: Array, season_lists: Dictionary) -> Dictionary:
+	var out := index
+	for code in season_lists:
+		for p in season_lists[code]:
+			var id := str(p.get("id", ""))
+			if id == "" or not ids.has(id):
+				continue
+			var full := GameDB.player_display_name(p)
+			if full == "" or full == "Player":
+				continue
+			if str(out.get(full, "")) == str(code) and str(out.get("#" + full, "")) == id:
+				continue
+			if is_same(out, index):
+				out = index.duplicate()
+			out[full] = str(code)
+			out["#" + full] = id
+	return out
+
+
 ## Every player's full name, and his surname when it is long and not a common word, to his club
 ## and id, across lists; names two players share are left out, and the clubs are added.
 static func _index(lists: Array) -> Dictionary:

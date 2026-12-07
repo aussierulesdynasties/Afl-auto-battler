@@ -300,9 +300,15 @@ func _show_season_wrap() -> void:
 		v.add_child(UiKit.lbl("Trade period", 14, UiKit.MUTED, true))
 		# Every club and every player in the club's colours, red clubs too
 		# (director 2026-11-12, row 176). The lists are read after the trade
-		# period, so a traded player wears the club he moved to.
+		# period, so a traded player wears the club he moved to. Each line's players
+		# are known by id ("trade_ids"), so a name two players share is still
+		# coloured (row 235); a wrap saved before the ids has the names alone.
+		var trade_ids: Array = w.get("trade_ids", [])
 		for i in range(trades.size()):
-			var l := NameInk.label(str(trades[i]), _league_names(), 14, UiKit.TEXT, false, true)
+			var names := _league_names()
+			if i < trade_ids.size() and trade_ids[i] is Array and GameState.season != null:
+				names = NameInk.naming(names, trade_ids[i], GameState.season.lists)
+			var l := NameInk.label(str(trades[i]), names, 14, UiKit.TEXT, false, true)
 			l.name = "WrapTrade_%d" % i
 			if l is Label:
 				(l as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
