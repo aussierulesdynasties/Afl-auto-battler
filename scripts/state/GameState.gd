@@ -2390,7 +2390,11 @@ func _family_entries(listed: Array, age_shift: float, year: int) -> Array:
 	entries.append_array(FamilyTies.retired_entries(departed_names, year))
 	var have := {}
 	for p in listed:
-		have[PlayerRelations.key(str(p.get("first", "")), str(p.get("last", "")), str(p.get("dob", "")))] = true
+		have[PastFathers.key(str(p.get("first", "")), str(p.get("last", "")), str(p.get("dob", "")))] = true
+	for id in departed_names:
+		var c: Dictionary = departed_names[id] if departed_names[id] is Dictionary else {}
+		if str(c.get("dob", "")) != "":
+			have[PastFathers.key(str(c.get("first", "")), str(c.get("last", "")), str(c["dob"]))] = true
 	entries.append_array(PastFathers.entries(year, GameDB.DATA_SEASON, have))
 	return entries
 
@@ -17826,6 +17830,9 @@ func _departed_card(p: Dictionary) -> Dictionary:
 	var card := CareerFacts.name_card(p)
 	card["age"] = float(p.get("age", 0.0))
 	card["year"] = season_year
+	# His birth date: a son's father is aged from it (FamilyTies.retired_entries).
+	if str(p.get("dob", "")) != "":
+		card["dob"] = str(p["dob"])
 	card["club"] = str(p.get("club", ""))
 	# A Basketball background passes to a son (Football DNA, #2344).
 	var hoops := FootballDNA.curated_tier(p, "basketball")

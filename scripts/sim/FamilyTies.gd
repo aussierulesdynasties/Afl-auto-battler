@@ -56,7 +56,12 @@ static func retired_entries(cards: Dictionary, year: int) -> Array:
 		var c: Dictionary = cards[id]
 		if not c.has("age"):
 			continue
-		out.append({"id": str(id), "age": float(c["age"]) + float(year - int(c.get("year", year))),
+		# A card with his birth date gives his age on draft night; an older
+		# save's card has only the age it was written with.
+		var age := float(c["age"]) + float(year - int(c.get("year", year)))
+		if str(c.get("dob", "")) != "":
+			age = PastFathers.age_in(str(c["dob"]), year)
+		out.append({"id": str(id), "age": age,
 				"club": str(c.get("club", "")), "retired": true,
 				"generic": str(c.get("generic_name", "")), "real": _real_last(c),
 				"basketball": int(c.get("basketball", 0)), "fs": c.get("fs_clubs", [])})

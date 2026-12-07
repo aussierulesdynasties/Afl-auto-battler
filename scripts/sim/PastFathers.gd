@@ -48,15 +48,15 @@ static func _load() -> void:
 
 ## Father entries (FamilyTies' shape, all retired) for a class drafted in
 ## `year`: every man whose last season was before `before`, at his real age.
-## `listed` holds PlayerRelations keys of men the game already has (on a list
-## or retired in this career): they are left out, so nobody is in the pool twice.
+## `listed` holds key()s of men the game already has (on a list or retired in
+## this career): they are left out, so nobody is in the pool twice.
 static func entries(year: int, before: int, listed := {}) -> Array:
 	_load()
 	var out: Array = []
 	for r in _rows:
 		if int(r["last_season"]) >= before or (r["fs"] as Array).is_empty():
 			continue
-		if listed.has(PlayerRelations.key(str(r["first"]), str(r["last"]), str(r["dob"]))):
+		if listed.has(key(str(r["first"]), str(r["last"]), str(r["dob"]))):
 			continue
 		out.append({"id": str(r["id"]), "age": age_in(str(r["dob"]), year), "club": str(r["club"]),
 				"retired": true, "generic": "", "real": str(r["last"]), "basketball": 0,
@@ -64,10 +64,16 @@ static func entries(year: int, before: int, listed := {}) -> Array:
 	return out
 
 
-## His age in the year a class is drafted, measured as a listed player's is
-## (GameDB.age_at_start, moved on by the years since the game's first season).
+## His age on draft night of `year` (20 November), the day a draftee's own
+## age is counted to (Prospects), so the father-and-son gap is in real years.
 static func age_in(dob: String, year: int) -> float:
-	return GameDB.age_at_start(dob, 0.0) + float(year - GameDB.START_YEAR)
+	return float(Prospects.days_between(dob, "%d-11-20" % year)) / 365.25
+
+
+## One man, by name and birth date (apostrophes and case ignored).
+static func key(first: String, last: String, dob: String) -> String:
+	return "%s|%s|%s" % [first.strip_edges().to_lower().replace("'", ""),
+			last.strip_edges().to_lower().replace("'", ""), dob.strip_edges()]
 
 
 ## The name card of the past father with id `id` (CareerFacts.name_card's
@@ -79,6 +85,12 @@ static func card(id: String) -> Dictionary:
 	var r: Dictionary = _by_id[id]
 	return {"real_name": "%s %s" % [r["first"], r["last"]], "generic_name": "",
 			"first": str(r["first"]), "last": str(r["last"])}
+
+
+## The birth date ("YYYY-MM-DD") of the past father with id `id`, or "".
+static func dob(id: String) -> String:
+	_load()
+	return str((_by_id.get(id, {}) as Dictionary).get("dob", ""))
 
 
 ## How many men the file holds.

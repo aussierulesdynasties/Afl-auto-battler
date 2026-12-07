@@ -12,7 +12,8 @@ already in the repo.
                  for seasons before 1987
   last_season    the last year he is on a list or has a game
   left out       anyone on a 2026 list (data/player_history_2026.csv slug, or the
-                 same name and birth date in data/players_enriched_2026.csv):
+                 same name and birth date in data/players_enriched_2026.csv
+                 or data/list_additions_2026.csv):
                  the game retires those men itself.
 
 Club codes are the game's: Footscray (FOO) is the Western Bulldogs (WBD) and the
@@ -76,6 +77,9 @@ def build():
     listed_slugs = {r["slug"].strip() for r in rows("data", "player_history_2026.csv")}
     listed_people = {(r["first"].strip().lower(), r["last"].strip().lower(), r["dob"].strip())
                      for r in rows("data", "players_enriched_2026.csv")}
+    # Men on a 2026 list who played no 2026 game (the list additions).
+    listed_people |= {(r["first"].strip().lower(), r["last"].strip().lower(), r["dob"].strip())
+                      for r in rows("data", "list_additions_2026.csv")}
     out = []
     for aid in sorted(games):
         if aid not in who or last.get(aid, 0) > LAST_REAL:

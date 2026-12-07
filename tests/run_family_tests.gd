@@ -115,19 +115,19 @@ func _test_retired_fathers_only() -> void:
 		by_id[str(e["id"])] = e
 	var bucks: Dictionary = by_id.get("past_Nathan_Buckley", {})
 	_check(not bucks.is_empty() and bucks["fs"] == ["COL"] and bool(bucks["retired"])
-			and float(bucks["age"]) > 54.0 and float(bucks["age"]) < 55.0,
-			"Nathan Buckley (born 1972, 260 games for Collingwood, 20 for Brisbane) is a Collingwood father of 54: %s" % str(bucks))
+			and float(bucks["age"]) > 55.0 and float(bucks["age"]) < 56.0,
+			"Nathan Buckley (born July 1972, 260 games for Collingwood, 20 for Brisbane) is a Collingwood father of 55 on draft night 2027: %s" % str(bucks))
 	_check(by_id.get("past_Michael_Voss", {}).get("fs", []) == ["BRL"],
 			"Michael Voss's Bears games count for Brisbane")
 	_check(past.entries(year0, 2006).filter(func(e): return str(e["id"]) == "past_Michael_Voss").is_empty(),
 			"A career that starts before he retired (2006) does not hold him as a past father")
 	var listed := {}
-	for q in _db.players:
+	for q in _db.players + _db.list_additions:
 		listed[_rel.key(str(q.get("first", "")), str(q.get("last", "")), str(q.get("dob", "")))] = true
 	var twice := 0
 	for id in by_id:
 		var c: Dictionary = past.card(id)
-		if listed.has(_rel.key(str(c["first"]), str(c["last"]), "")):
+		if listed.has(_rel.key(str(c["first"]), str(c["last"]), str(past.dob(id)))):
 			twice += 1
 	_check(past.entries(year0, _db.DATA_SEASON, listed).size() == by_id.size() and twice == 0,
 			"No past father is also on a list")
