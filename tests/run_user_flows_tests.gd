@@ -506,6 +506,12 @@ func _test_j6_preseason_back_keeps_the_career() -> void:
 ## Hub (season over), Season review, National Draft, the draft by Pick for
 ## me, Finish draft, the new season's hub. Returns the year the draft finished
 ## in, or 0 when the walk broke (its checks say where).
+## The picks your club could use when the draft opened (its open senior list
+## spots against its picks): a club left alone bids for free agents as a rival
+## does (row 163), so it can reach draft night with a full list.
+var _draft_usable := -1
+
+
 func _review_draft_to_new_season(label: String) -> int:
 	if not _put("season_end"):
 		_check(false, "%s: the %s career at season's end is on disk" % [label, CLUB])
@@ -526,6 +532,7 @@ func _review_draft_to_new_season(label: String) -> int:
 			"%s: the National Draft opens (at %s)" % [label, _router.current()])
 	if _router.current() != "draft":
 		return 0
+	_draft_usable = (_state.draft_list_spots()["usable"] as Array).size()
 	await DraftBoard.close_meeting(self)
 	why = await DraftBoard.finish_draft(self, 60)
 	_check(why == "", "%s: Pick for me runs the draft to its end (%s)" % [label, why])
@@ -551,7 +558,10 @@ func _test_j7_season_end_to_next_season() -> void:
 	for p in (_state.season.lists.get(CLUB, []) as Array):
 		if int((p as Dictionary).get("draft_year", 0)) == year:
 			drafted += 1
-	_check(drafted > 0, "J7: %s's new list holds players drafted in %d (%d)" % [CLUB, year, drafted])
+	if _draft_usable > 0:
+		_check(drafted > 0, "J7: %s's new list holds players drafted in %d (%d)" % [CLUB, year, drafted])
+	else:
+		_check(drafted == 0, "J7: with no list spot open on draft night %s drafts nobody in %d (%d)" % [CLUB, year, drafted])
 
 
 ## Negative: a sacked coach's Season review holds the National Draft. Its
