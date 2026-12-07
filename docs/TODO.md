@@ -105,7 +105,7 @@ Every switch went on for good in #1072 and #1074 (director 2026-11-06: "i dont w
 ## C. Needs his look or call (shown, then ask)
 
 - 16 PC bounce scene, after 6.38. 20 Press conference: the black bands were removed in #1120; his look at a capture, after 6.42.
-- 7 Shake on his device.
+- 7 Shake on his device. 26 Season stats hub phone review, after T3.R9.
 - 34 62-line event-card copy sheet (docs/research/event_card_audit_2026-10-12.md): re-check it against the current deck (#1153 and #1205 changed lines and triggers), show him what still applies, record his ruling and apply it.
 - 87 Turnover caption (#617) and the Bring the heat look: show him both again (T2.Q10).
 - V0 What does 'beautiful' mean to you: which two or three screens from shipped games would you sit this game beside?
