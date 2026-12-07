@@ -380,3 +380,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 163: Merged #2585: Row 163: correct the gap line.
 - 235: Merged #2590: Season wrap: a name two players share is coloured in trade lines.
 - 163: Merged #2591: Autopilot audit: a released player counts the same at every club.
+- 235: Merged #2594: Row 235: audit of what each club counted in every rival trade.
