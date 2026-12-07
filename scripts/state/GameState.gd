@@ -3864,6 +3864,10 @@ func _build_season_wrap(year: int) -> void:
 		if str(c["club"]) == my_club:
 			comp_after[str(c["player"])] = int(c["after"])
 	var trade_lines := []
+	# The players each trade line names, by id, line for line: the wrap colours a
+	# name from his id, so a name two players share still wears the right club
+	# (row 235: Max King of St Kilda, with a second Max King at Sydney).
+	var trade_ids := []
 	# The off-season just played was `year - 1`'s: before free agency (2012)
 	# a player let go is delisted and a pick-up comes through the pre-season
 	# draft (bug bash 4, L14).
@@ -3872,6 +3876,11 @@ func _build_season_wrap(year: int) -> void:
 		match str(e.get("kind", "")):
 			"ai_trade", "offer_declined":
 				trade_lines.append(str(e.get("text", "")))
+				var named := []
+				for id in (e.get("in", []) as Array) + (e.get("out", []) as Array) + (e.get("take", []) as Array):
+					if not str(id).begins_with("pick"):
+						named.append(str(id))
+				trade_ids.append(named)
 			"signed":
 				if str(e.get("club", "")) == my_club:
 					ins.append({"id": str(e["id"]), "how": "free agent" if fa else "pre-season draft"})
@@ -3932,6 +3941,7 @@ func _build_season_wrap(year: int) -> void:
 				var c: Dictionary = coaches.get(is_now, {})
 				staff_lines.append("New %s: %s." % [_job_words(job), GameDB.player_display_name(c)])
 	season_wrap = {"year": year, "ins": ins, "outs": outs, "staff": staff_lines, "trades": trade_lines,
+			"trade_ids": trade_ids,
 			"league_coaches": new_senior_coaches(year),
 			"goal": board_goal_text(), "reason": board_goal_reason(), "seen": false}
 
