@@ -2375,21 +2375,33 @@ func _first_class(year: int) -> Array:
 		return Prospects.age_pool(real, year, {})
 	var generated := Prospects.generate_class(year, career_seed)
 	class_tiers[str(year)] = Prospects.class_tier(career_seed, year)
-	var entries := FamilyTies.listed_entries(GameDB.players, 0.0)
+	var entries := _family_entries(GameDB.players, 0.0, year)
 	FamilyTies.assign(generated, year, career_seed, entries)
 	FamilyTies.assign_fs(generated, year, career_seed, entries, GameDB.active_clubs(year))
 	GameDB.register_draftees(generated)
 	return Prospects.age_pool(generated, year, {})
 
 
-## Generated family ties for a new class (bio only; see FamilyTies): relatives
-## come from everyone listed now and from the retired.
+## The people a draftee of the class drafted in `year` could be related to:
+## the `listed` (brothers only), the men who retired in this career, and the
+## past greats who retired before it began (PastFathers).
+func _family_entries(listed: Array, age_shift: float, year: int) -> Array:
+	var entries := FamilyTies.listed_entries(listed, age_shift)
+	entries.append_array(FamilyTies.retired_entries(departed_names, year))
+	var have := {}
+	for p in listed:
+		have[PlayerRelations.key(str(p.get("first", "")), str(p.get("last", "")), str(p.get("dob", "")))] = true
+	entries.append_array(PastFathers.entries(year, GameDB.DATA_SEASON, have))
+	return entries
+
+
+## Generated family ties for a new class (bio only; see FamilyTies): brothers
+## come from everyone listed now, fathers from the retired.
 func _assign_family_ties(cls: Array, year: int) -> void:
 	var everyone: Array = []
 	for code in league_lists:
 		everyone.append_array(league_lists[code])
-	var entries := FamilyTies.listed_entries(everyone, float(year - season_year))
-	entries.append_array(FamilyTies.retired_entries(departed_names, year))
+	var entries := _family_entries(everyone, float(year - season_year), year)
 	FamilyTies.assign(cls, year, career_seed, entries)
 	FamilyTies.assign_fs(cls, year, career_seed, entries, GameDB.active_clubs(year))
 
@@ -7624,7 +7636,8 @@ func season_player_name(player_id: String) -> String:
 				return GameDB.player_display_name(p)
 	if departed_names.get(player_id) is Dictionary:
 		return GameDB.player_display_name(departed_names[player_id])
-	return ""
+	# A past great who is a made-up draftee's father (PastFathers).
+	return GameDB.player_display_name(PastFathers.card(player_id))
 
 
 ## His potential as your club knows it: exact for your own players, a
