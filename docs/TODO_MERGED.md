@@ -383,3 +383,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 235: Merged #2594: Row 235: audit of what each club counted in every rival trade.
 - 128: Merged #2595: Row 128: groundwork for a state coach's own match.
 - 235: Merged #2596: Row 235: Tasmania's must-trade picks take best-22 players only; clubs go by place name.
+- 202: Merged #2597: 3D 1.0 plan: boots now, beards wait with the heads.
