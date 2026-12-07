@@ -499,7 +499,14 @@ func _test_bid_sheet_by_taps(do_match: bool) -> void:
 	_check(str(plan["why"]) == "", "(setup) Our next picks can pay a bid at pick %d (%s: %s)" % [k, tag, str(plan)])
 	# The bid comes while the draft screen is open, so it waits for us.
 	draft_gd.ask_bids = true
+	# This rival keeps its pick: a sale to a club behind it (which may have no
+	# list room) would leave nobody to bid on the son planted on it.
+	var sells: bool = draft.rival_on_clock.is_connected(_state._rival_on_clock)
+	if sells:
+		draft.rival_on_clock.disconnect(_state._rival_on_clock)
 	draft._rival_step()
+	if sells:
+		draft.rival_on_clock.connect(_state._rival_on_clock)
 	_check(draft.bid_waiting() and str(draft.pending_bid.get("bidder", "")) == bidder,
 			"%s's call on our son is a bid that waits for us (%s: son taken by %s)" % [bidder, tag, draft.drafted_by(id)])
 	root.size = Vector2i(390, 844)

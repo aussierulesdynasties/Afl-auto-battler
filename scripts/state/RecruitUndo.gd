@@ -120,6 +120,8 @@ static func restore(gs: Node, snap: Dictionary) -> void:
 	# Market caches are rebuilt from the restored lists on the next pass.
 	gs._bars = {}
 	gs._fa_phase = {}
+	# Places your club held before the action are back on the free agents.
+	gs._holding = -1
 
 
 ## Record a settled action. `kind`: "release", "sign" or "resign".
