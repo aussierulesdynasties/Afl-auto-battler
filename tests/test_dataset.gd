@@ -34,7 +34,7 @@ const SUITE_SEED := 1990
 ## The director's 35 hand-set potentials (2026-12-04, row 224) moved all three again (Windows and Linux from
 ## #2520's CI run 47192650959 and a local run; checked: main's potentials file gives the old values).
 ## The 3-season ratings, raise only (director 2026-12-04) moved all three again.
-const GOLDEN_LOAD := "248e53d1e42249bb85d5dd4dfd3e7b4c"  # moved with Canberra's name and colours (the Owls), the real 2026 draft, the rating rebuild, the Endurance blend, the ratings lock, step 6.2, then the director's 4 Dec potentials, then the 3-season ratings, then McCluggage set to 84
+const GOLDEN_LOAD := "7848a7b816f20f6684c4d73559e1adf8"  # moved with Canberra's name and colours (the Owls), the real 2026 draft, the rating rebuild, the Endurance blend, the ratings lock, step 6.2, then the director's 4 Dec potentials, then the 3-season ratings, then McCluggage set to 84
 ## It moved again with row 199 (2026-11-15): the off-season before the
 ## opening draft closes with the rivals signing free agents, so the lists differ;
 ## the level ladder going A-Z by club (#1633) then changed the order the clubs
@@ -46,7 +46,7 @@ const GOLDEN_LOAD := "248e53d1e42249bb85d5dd4dfd3e7b4c"  # moved with Canberra's
 ## who the rivals sign before the opening draft. The real 2026 draft order
 ## (2026-11-27: each club opens with the picks it really held, traded and
 ## compensation picks included) changes who each club takes.
-const GOLDEN_REAL := "9460f954890285553dc3d33b8388de7f"
+const GOLDEN_REAL := "e0684f12611cbd26fdd67ed023f3e6c0"
 ## A played match's floating point differs between Windows and Linux builds of
 ## Godot, so the season has one fingerprint per platform; each was taken on
 ## main before the change (Linux: run_on_github run 43024085570). Removing
@@ -100,7 +100,7 @@ const TEAM_BOOKKEEPING_PREFIXES := ["d50_end_"]
 ## value twice; also what main gives without #2495).
 ## Protected set kicks and play-on (#2525) redrew both: Windows c4a6256d from a local run of Godot 4.7.2
 ## (same value twice; main gives 5105158e on the same machine), Linux from its full CI run 47360752390.
-const GOLDEN_SEASON := {"Windows": "c4a6256d1b77e02ec5ac4c724f1fbd49", "Linux": "2861fa45216ae3f81b47756567ee1108"}
+const GOLDEN_SEASON := {"Windows": "4b9351031bb467ebc1815e1f853aa62c", "Linux": "c99896f1ca474b5cb1ab5a0a1361112a"}
 
 ## A small league standing in for a legacy set until the 1990 files ship:
 ## 42 real players re-dated to a 1989 data season, a 1990 first season, and

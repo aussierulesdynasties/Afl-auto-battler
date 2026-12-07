@@ -3570,8 +3570,8 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	# players age into their first season with everyone else.
 	for code in GameDB.club_order:
 		if GameDB.enter_year(code) == next_year and ExpansionBuild.enter(self, code):
-			add_news("expansion", "%s (the %s) join the competition for %d, their first season. %s" % [
-					GameDB.club_name(code), GameDB.club_short(code), next_year,
+			add_news("expansion", "%s join the competition for %d, their first season. %s" % [
+					GameDB.club_name(code), next_year,
 					ExpansionBuild.entry_line(self, code)])
 	# A club that entered just now holds real men its year's class has too.
 	_drop_listed_from_pool()
@@ -3660,8 +3660,8 @@ func _start_next_season(next_year: int, signed: int) -> void:
 		if not (league_lists.get(code, []) as Array).is_empty():
 			continue
 		league_lists[code] = Prospects.generate_expansion_list(code, next_year)
-		add_news("expansion", "%s (the %s) join the competition for %d, their first season." % [
-				GameDB.club_name(code), GameDB.club_short(code), next_year])
+		add_news("expansion", "%s join the competition for %d, their first season." % [
+				GameDB.club_name(code), next_year])
 	Season.beat()
 
 	# One array per club from here on: the season, the league lists and your

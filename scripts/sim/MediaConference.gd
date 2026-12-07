@@ -176,9 +176,17 @@ static func pick(ctx: Dictionary, recent: Dictionary) -> Dictionary:
 					_named(named.get("big_win", {}), "back_named", "%s was enormous today.")))
 	elif absi(margin) <= 6:
 		var cv := _turn(asked, "close_game", 3)
-		var cq := _q("close_game", "stats", _close_question(res, side, margin, opp, cv), round_no,
-				"Too many went missing late.", "That's how tight games go.",
-				"The players did everything right.")
+		# A close win is asked and answered as a win (director 2026-12-07: "the
+		# questions and answers are framed as if I lost, when I won").
+		var cq: Dictionary
+		if margin > 0:
+			cq = _q("close_game", "stats", _close_question(res, side, margin, opp, cv), round_no,
+					"We made hard work of that late.", "We held our shape when it got tight.",
+					"The players stood up when it counted.")
+		else:
+			cq = _q("close_game", "stats", _close_question(res, side, margin, opp, cv), round_no,
+					"Too many went missing late.", "That's how tight games go.",
+					"The players did everything right.")
 		cq["qid"] = _close_qid(res, side, margin, cv)
 		candidates.append(cq)
 
@@ -391,8 +399,29 @@ static func _close_qid(res: Dictionary, side: int, margin: int, version := 0) ->
 			if margin > 0 and b - a >= STAT_GAP:
 				return "close_game.lost_%s_won" % k
 	if (res.get("goals", []) as Array).size() >= 2 and (res.get("behinds", []) as Array).size() >= 2:
-		return "close_game.shots" if version == 0 else "close_game.shots.%d" % version
+		var v := _shots_version(res, side, margin, version)
+		return "close_game.shots" if v == 0 else "close_game.shots.%d" % v
 	return "close_game.late"
+
+
+## True when the losing side had as many scoring shots as the winner or more: the
+## only time the "in front of goal" question is asked (director 2026-12-07, row
+## 236, after it was asked of a 15.9 to 14.9 win: "when loser had the shots").
+static func _loser_had_shots(res: Dictionary, side: int, margin: int) -> bool:
+	var goals: Array = res.get("goals", [])
+	var behinds: Array = res.get("behinds", [])
+	if margin == 0 or goals.size() < 2 or behinds.size() < 2:
+		return false
+	var winner := side if margin > 0 else 1 - side
+	return int(goals[1 - winner]) + int(behinds[1 - winner]) >= int(goals[winner]) + int(behinds[winner])
+
+
+## The scoring-shots question's version for this match: `version`, except that the
+## "in front of goal" one (1) gives way to the first when the loser lacked the shots.
+static func _shots_version(res: Dictionary, side: int, margin: int, version: int) -> int:
+	if version == 1 and not _loser_had_shots(res, side, margin):
+		return 0
+	return version
 
 
 ## A named answer's option, {} when nobody fits (no id).
@@ -406,7 +435,8 @@ static func _named(who: Dictionary, kind: String, label: String) -> Dictionary:
 
 ## The Stats Geek's close-game question, from a number that was true of the
 ## match: a big gap in inside 50s or clearances against the result, or else the
-## scoring shots (three versions of that one, taking turns by `version`).
+## scoring shots (three versions of that one, taking turns by `version`). A win
+## is asked as a win and a loss as a loss.
 static func _close_question(res: Dictionary, side: int, margin: int, opp: String, version := 0) -> String:
 	# A draw: nothing decided it.
 	if margin == 0:
@@ -425,14 +455,24 @@ static func _close_question(res: Dictionary, side: int, margin: int, opp: String
 	var goals: Array = res.get("goals", [])
 	var behinds: Array = res.get("behinds", [])
 	if goals.size() >= 2 and behinds.size() >= 2:
-		if version == 1:
-			return "%d.%d to %d.%d against %s. Was that the difference in front of goal?" % [
-					int(goals[side]), int(behinds[side]), int(goals[1 - side]), int(behinds[1 - side]), opp]
-		if version == 2:
-			return "%d point%s in it against %s. Where did the game turn for you?" % [
-					absi(margin), "" if absi(margin) == 1 else "s", opp]
-		return "Scoring shots were %d to %d against %s. What decided it?" % [
-				int(goals[side]) + int(behinds[side]), int(goals[1 - side]) + int(behinds[1 - side]), opp]
+		var won := margin > 0
+		var v := _shots_version(res, side, margin, version)
+		if v == 1:
+			return "%d.%d to %d.%d against %s. Did you %s it in front of goal?" % [
+					int(goals[side]), int(behinds[side]), int(goals[1 - side]), int(behinds[1 - side]), opp,
+					"win" if won else "lose"]
+		var pts := "%d point%s" % [absi(margin), "" if absi(margin) == 1 else "s"]
+		if v == 2:
+			if won:
+				return "You beat %s by %s. Where did you win it?" % [opp, pts]
+			return "%s beat you by %s. Where did the game turn?" % [opp, pts]
+		var mine := int(goals[side]) + int(behinds[side])
+		var theirs := int(goals[1 - side]) + int(behinds[1 - side])
+		if won:
+			return "Scoring shots were %d to %d and you beat %s by %s. What got you home?" % [mine, theirs, opp, pts]
+		return "Scoring shots were %d to %d and %s beat you by %s. What decided it?" % [mine, theirs, opp, pts]
+	if margin > 0:
+		return "It came down to the last few minutes and you held off %s. What got you home?" % opp
 	return "It came down to the last few minutes against %s. What decided it?" % opp
 
 

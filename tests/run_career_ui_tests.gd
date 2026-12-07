@@ -228,7 +228,7 @@ func _test_media_conference_rules() -> void:
 		"milestone": {"club": "COL", "opponent_name": "Carlton", "round": 8, "year": 2027,
 				"milestone": {"name": "Jack Smith", "games": 200}, "result": {"home": "COL", "away": "CAR", "score": [80, 70]}},
 		"close_game": {"club": "COL", "opponent_name": "Carlton", "round": 8, "year": 2027,
-				"result": {"home": "COL", "away": "CAR", "score": [80, 79], "goals": [11, 11], "behinds": [14, 13]}},
+				"result": {"home": "COL", "away": "CAR", "score": [80, 79], "goals": [12, 11], "behinds": [8, 13]}},
 	}
 	for k in third_ctx:
 		var texts := {}
@@ -241,10 +241,28 @@ func _test_media_conference_rules() -> void:
 		_check(texts.size() == 3 and kinds_ok, "%s has three different versions (%s)" % [k, str(texts.keys())])
 	var c1: Dictionary = MCY.pick(third_ctx["close_game"], {"asked": {"close_game": 1}})
 	var c2: Dictionary = MCY.pick(third_ctx["close_game"], {"asked": {"close_game": 2}})
-	_check(str(c1.get("question", "")).begins_with("11.14 to 11.13 against Carlton")
-			and str(c2.get("question", "")).begins_with("1 point in it against Carlton")
+	_check(str(c1.get("question", "")).begins_with("12.8 to 11.13 against Carlton. Did you win it in front of goal?")
+			and str(c2.get("question", "")).begins_with("You beat Carlton by 1 point.")
 			and str(c2.get("qid", "")) == "close_game.shots.2",
 			"The close-game shots question's versions read the scores (%s / %s)" % [str(c1.get("question", "")), str(c2.get("question", ""))])
+	# Row 236 (director 2026-12-07): "in front of goal" is asked only when the loser
+	# had the shots, never of his 15.9 to 14.9 win; a close win reads as a win.
+	var even_ctx := {"club": "COL", "opponent_name": "Carlton", "round": 8, "year": 2027,
+			"result": {"home": "COL", "away": "CAR", "score": [99, 93], "goals": [15, 14], "behinds": [9, 9]}}
+	var even_ok := true
+	for n in range(3):
+		var eq: Dictionary = MCY.pick(even_ctx, {"asked": {"close_game": n}})
+		even_ok = even_ok and str(eq.get("key", "")) == "close_game" \
+				and not str(eq.get("question", "")).contains("in front of goal") \
+				and str(eq.get("qid", "")) != "close_game.shots.1" \
+				and str(((eq.get("options", []) as Array)[0] as Dictionary).get("label", "")) == "We made hard work of that late."
+	_check(even_ok, "A 15.9 to 14.9 win is never asked about accuracy and is answered as a win")
+	var lost_ctx := {"club": "CAR", "opponent_name": "Collingwood", "round": 8, "year": 2027,
+			"result": {"home": "COL", "away": "CAR", "score": [80, 79], "goals": [12, 11], "behinds": [8, 13]}}
+	var l1: Dictionary = MCY.pick(lost_ctx, {"asked": {"close_game": 1}})
+	_check(str(l1.get("question", "")) == "11.13 to 12.8 against Collingwood. Did you lose it in front of goal?"
+			and str(((l1.get("options", []) as Array)[0] as Dictionary).get("label", "")) == "Too many went missing late.",
+			"A close loss with the shots is asked and answered as a loss (%s)" % str(l1.get("question", "")))
 	# The Muckraker quotes a claim back once only.
 	var said_cb := {"year": 2027, "option": 1, "opp": "Essendon", "round": 5}
 	var cb1: Dictionary = MCY.pick(hl_ctx, {"said|big_win": said_cb})
