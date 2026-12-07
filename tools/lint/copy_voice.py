@@ -420,7 +420,7 @@ GATES_PASS = {
         "our shots %s more accurate\\nOur kicks gain %s more ground", "Their pressure bites %s less",
         "we get a %s better chance at every contest", "%s less pressure in our back third",
         "\\n(%s for a list that suits it)", "while we're behind\\nNothing when level or in front",
-        "On top of a High Press, %s more", "With %s on him, about %d, until we call it off",
+        "%s more ball-carrier pressure (only %s in a High Press)", "With %s on him, about %d, until we call it off",
         "none: we have no midfielder on the ground to go to him", "our midfielders play their own game",
         "Skip plays the match on the plan we took in. No tag, no talk.", "\\nFor about %d minutes",
         "Anyone else, about %d", "our share of the ball doesn't grow",
