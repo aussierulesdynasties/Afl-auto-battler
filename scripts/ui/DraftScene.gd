@@ -4391,12 +4391,11 @@ func _recent_trade_row(t: Dictionary) -> Control:
 	return row
 
 
-## The deal in the strip's room: "FRE get pick 18 from GCS for pick 6".
+## The deal on the strip: "Fremantle get pick 18 from Gold Coast for pick 6".
+## Each club by its place name, as every trade line says it (director,
+## 2026-12-07, row 235: "Place name").
 func _trade_short(t: Dictionary) -> String:
-	var text := str(t["text"]).trim_suffix(".")
-	for code in [str(t["buyer"]), str(t["seller"])]:
-		text = text.replace(GameDB.club_name(code), GameDB.club_short(code))
-	return text.replace(" tonight", "")
+	return str(t["text"]).trim_suffix(".").replace(" tonight", "")
 
 
 ## A pick trade in the pick log: "Trade", the buyer's guernsey and the deal in full.

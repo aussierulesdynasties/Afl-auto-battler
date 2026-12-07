@@ -296,7 +296,7 @@ static func season_ban(gs, p: Dictionary) -> void:
 		var q: Dictionary = hit[1]
 		q["season_ban"] = year
 		ids.append(str(q["id"]))
-		names.append("%s (%s)" % [GameDB.player_display_name(q), GameDB.club_short(str(hit[0]))])
+		names.append("%s (%s)" % [GameDB.player_display_name(q), GameDB.club_name(str(hit[0]))])
 	(state(gs)["season_bans"] as Dictionary)[str(year)] = ids
 	if names.is_empty():
 		gs.add_news("league", "None of the banned players is on an AFL list this season.")
