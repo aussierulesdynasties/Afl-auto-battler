@@ -30,6 +30,11 @@ func run() -> void:
 	_t("_test_left_alone_settles_like_a_rival")
 	_t("_test_left_alone_answers_trade_offers")
 	_t("_test_left_alone_asks_veterans")
+	_t("_test_left_alone_holds_places_from_day_one")
+	_t("_test_touching_the_list_cancels_held_places")
+	_t("_test_managed_offseason_is_unchanged")
+	_t("_test_left_alone_shops_once_at_the_close")
+	_t("_test_held_places_survive_a_save")
 	_t("_test_negotiation_rules")
 	_t("_test_negotiation")
 	_t("_test_refuse_to_resign")
@@ -256,6 +261,267 @@ func _test_left_alone_asks_veterans() -> void:
 			"Worked list: the club leaves the ask to you, and he retires")
 
 
+## A seeded off-season your club has left alone, with every line thinned and
+## cap room to pay, so a free agent would start for you: the market's opening
+## day is played again on that list (_open_market_from_day_one).
+func _day_one_start() -> void:
+	GameState.reset()
+	GameState.replay_seed = 2027
+	GameState.start_season("GEE", GameDB.club_list("GEE"))
+	_to_offseason()
+	GameState.open_offseason()
+	_reopen_day_one()
+
+
+## The market's opening day again, on a thinned list with cap room.
+func _reopen_day_one() -> void:
+	GameState.dead_cap.erase(GameState.my_club)
+	GameState.salary_cap += 5000000
+	for role in ["DEF", "MID", "RUCK", "FWD"]:
+		_thin_line(role)
+	for p in GameState.free_agents:
+		for key in ["offers", "chasers", "held", "market_round", "market_log"]:
+			p.erase(key)
+	GameState._bars = {}
+	GameState._fa_phase = {}
+	GameState._open_market_from_day_one()
+
+
+## Does anyone in the game still carry a held place?
+func _any_held() -> bool:
+	for p in GameState.free_agents:
+		if p.has("held"):
+			return true
+	for code in GameState.season.lists:
+		for p in GameState.season.lists[code]:
+			if p.has("held"):
+				return true
+	return false
+
+
+## Is your club's name on any free agent's chasers or offers?
+func _club_on_the_table() -> bool:
+	var me := GameState.my_club
+	for p in GameState.free_agents:
+		if GameState.chased_by(p).has(me) or not GameState._offer_of(p, me).is_empty():
+			return true
+	return false
+
+
+## Free agents your club signed that you never asked for, by id, from the log.
+func _signed_for_you(ours: Dictionary) -> Array:
+	var out := []
+	for row in GameState.offseason_log:
+		if str(row.get("kind", "")) == "signed" and str(row.get("club", "")) == GameState.my_club \
+				and not ours.has(str(row.get("id", ""))):
+			out.append(str(row["id"]))
+	out.sort()
+	return out
+
+
+## Your list's player ids, as a set.
+func _my_ids() -> Dictionary:
+	var out := {}
+	for q in GameState.my_list:
+		out[str(q["id"])] = true
+	return out
+
+
+## Row 163 (director 2026-12-07, "From day one"): from the day the market
+## opens, a club left alone holds its places on free agents as a rival picks
+## its targets (same picker, at most TARGET_CAP chasers, same opening offer).
+## The market you see carries none of it; left alone to the close, the held
+## market is the one that closes and your club signs from it.
+func _test_left_alone_holds_places_from_day_one() -> void:
+	GameState.reset()
+	GameState.replay_seed = 2027
+	GameState.start_season("GEE", GameDB.club_list("GEE"))
+	_to_offseason()
+	GameState.open_offseason()
+	_check(GameState.coach_left_list_alone(), "(setup) nothing done: the list is left alone")
+	_check(GameState.holds_places(), "The off-season's own opening holds your club's places")
+	_reopen_day_one()
+	var me := GameState.my_club
+	var held: Array = GameState.held_places()
+	_check(not held.is_empty(), "Left alone, your club holds places on free agents from day one (%d)" % held.size())
+	var chasing := 0
+	var capped := true
+	var most := 0
+	for p in GameState.free_agents:
+		var rec: Dictionary = (p.get("held", {}) as Dictionary).get("chasers", {})
+		var clubs: Array = rec.get("clubs", [])
+		capped = capped and clubs.size() <= GameState.TARGET_CAP
+		if clubs.has(me):
+			chasing += 1
+			most = maxi(most, clubs.size())
+	_check(chasing > 0 and chasing <= GameState.FA_TARGETS,
+			"It chases as a rival does: its name is among the chasers of %d men, never more than %d" % [chasing, GameState.FA_TARGETS])
+	_check(capped, "No man has more than %d chasers with your club among them (most on one of yours: %d)" % [GameState.TARGET_CAP, most])
+	_check(not _club_on_the_table(), "The market you see carries no bid and no chaser's place of yours")
+	_check(GameState.coach_left_list_alone(), "Holding places is not working your list")
+	_check(not GameState._autopilot, "Nothing is left on autopilot after the market opens")
+	var ours := _my_ids()
+	GameState._close_free_agency()
+	var signed := _signed_for_you(ours)
+	var from_day_one := signed.filter(func(id): return held.has(id))
+	_check(not signed.is_empty(), "Left alone to the close, your club signs free agents (%d)" % signed.size())
+	_check(not from_day_one.is_empty(), "A man it held a place on from day one signs with it (%d of %d held)" % [from_day_one.size(), held.size()])
+	_check(not _any_held() and not GameState.holds_places(), "Nothing is held once free agency has closed")
+	_check(not GameState._autopilot, "The close leaves nothing on autopilot")
+
+
+## Row 163 ("From day one"): the moment you work your list the held places are
+## cancelled: nothing of them remains on any free agent, your club's name is on
+## no chasers, and the market on the table is untouched. After a save and a
+## reload too. The game's own undo (undo_recruit) puts back what it cancelled.
+func _test_touching_the_list_cancels_held_places() -> void:
+	_day_one_start()
+	_check(not GameState.held_places().is_empty(), "(setup) places are held")
+	_check(GameState.save_career(), "(setup) the career saves with places held")
+	_check(GameState.load_career(), "(setup) the career loads")
+	_check(GameState.holds_places() and not GameState.held_places().is_empty(), "The held places are still held after a reload")
+	var table := JSON.stringify(GameState._market_marks())
+	var fa_id := ""
+	for fa in GameState.free_agents:
+		if not bool(GameState.free_agent_terms(str(fa["id"]))["refuse"]):
+			fa_id = str(fa["id"])
+			break
+	_check(fa_id != "", "(setup) a free agent will talk to you")
+	var r: Dictionary = GameState.offer_free_agent(fa_id, 1, 1)
+	_check(not bool(r["ok"]), "(setup) a $1 offer signs nobody")
+	_check(not GameState.coach_left_list_alone(), "(setup) an offer to a free agent is working your list")
+	_check(not GameState.holds_places() and not _any_held(), "Your first offer cancels every held place")
+	_check(not _club_on_the_table(), "Your club's name is on no free agent's chasers")
+	_check(JSON.stringify(GameState._market_marks()) == table, "The offers on the table are as they were")
+	# The game's own undo puts everything back exactly as it stood: the places too.
+	GameState.free_agent(fa_id).erase("talks")
+	GameState.offseason_log = GameState.offseason_log.filter(func(row): return str(row.get("kind", "")) != "fa_bid")
+	_reopen_day_one()
+	var held: Array = GameState.held_places()
+	_check(GameState.holds_places() and not held.is_empty(), "(setup) places are held again")
+	var cut := false
+	for q in GameState.my_list.duplicate():
+		if bool(GameState.release_player(str(q["id"]))["ok"]):
+			cut = true
+			break
+	_check(cut, "(setup) you delist a player")
+	_check(not GameState.holds_places() and not _any_held(), "Delisting a player cancels them")
+	_check(not _club_on_the_table(), "Your club's name is on no chasers after that either")
+	_check(bool(GameState.undo_recruit()["ok"]), "(setup) the delisting is undone")
+	_check(GameState.coach_left_list_alone() and GameState.holds_places() and GameState.held_places() == held,
+			"Undone with the game's own undo, the list is untouched and the places are held as they stood")
+	# Any move coach_left_list_alone counts cancels them.
+	GameState.trade_table.append(str(GameState.my_list[0]["id"]))
+	GameState.mark_dirty()
+	_check(not GameState.holds_places() and not _any_held(), "Putting a man on the trade table cancels them")
+
+
+## Row 163 ("From day one"): a coach who manages his list gets the off-season
+## he always had. The market on the table opens exactly as a market without
+## your club opens, the held places never touch it, and at the close your club
+## signs nobody and trades for nobody you did not ask for.
+func _test_managed_offseason_is_unchanged() -> void:
+	_day_one_start()
+	_check(GameState.holds_places(), "(setup) places are held")
+	var table := JSON.stringify(GameState._market_marks())
+	_worked_list()
+	GameState.mark_dirty()
+	_check(not GameState.holds_places() and not _any_held(), "(setup) worked: the places are cancelled")
+	_check(JSON.stringify(GameState._market_marks()) == table, "Cancelling them changes nothing on the table")
+	# The same opening with your club left out, as it was before places were held.
+	var cap := GameState.salary_cap
+	for p in GameState.free_agents:
+		for key in ["offers", "chasers"]:
+			p.erase(key)
+	GameState._bars = {}
+	GameState._fa_phase = {}
+	GameState._open_market(GameState.free_agents)
+	_check(table.length() > 100, "(setup) the market has offers on the table")
+	_check(JSON.stringify(GameState._market_marks()) == table, "The market you see opened exactly as it opens without your club")
+	_check(GameState.salary_cap == cap, "(setup) nothing else moved")
+	var ours := _my_ids()
+	GameState._close_free_agency()
+	_check(_signed_for_you(ours).is_empty(), "Worked, your club signs no free agent you did not ask for")
+	var auto := 0
+	for row in GameState.offseason_log:
+		if bool(row.get("autopilot", false)) or bool(row.get("shopped", false)):
+			auto += 1
+	_check(auto == 0, "Worked, nothing is done for you on autopilot (%d)" % auto)
+	_check(not _any_held() and not GameState._autopilot, "Nothing held, nothing on autopilot after the close")
+
+
+## Row 163 (director 2026-12-07, "Shop on the last day"): trades close on a
+## list left alone and your club takes one turn as a buyer by the rivals' rule
+## (_buyer_turn): at most one deal, never before the close, never on a list
+## you worked.
+func _test_left_alone_shops_once_at_the_close() -> void:
+	var shopped := func(worked: bool) -> Dictionary:
+		GameState.reset()
+		GameState.replay_seed = 2027
+		# Carlton: in this seeded off-season a rival in its place has a deal to make.
+		GameState.start_season("CAR", GameDB.club_list("CAR"))
+		_to_offseason()
+		GameState.open_offseason()
+		var me := GameState.my_club
+		for o in GameState.trade_offers:
+			o["status"] = "off"   # the offers put to you aside: this test is the club's own buying
+		var early := 0
+		for row in GameState.offseason_log:
+			if bool(row.get("shopped", false)) or (str(row.get("kind", "")) == "trade" and not bool(row.get("story", false))):
+				early += 1
+		_check(early == 0, "Your club buys nobody before the close (%d)" % early)
+		var would: Dictionary = GameState._buyer_turn(me, GameState._club_order("sellers"), GameState.trade_prospects())
+		_check(not would.is_empty(), "(setup) there is a deal your club would make as a buyer, by the rivals' rule")
+		var target_id := str((would.get("target", {}) as Dictionary).get("id", ""))
+		var before := _my_ids()
+		if worked:
+			_worked_list()
+		_check(GameState.coach_left_list_alone() != worked, "(setup) the list is %s" % ("worked" if worked else "left alone"))
+		GameState._close_free_agency()
+		var rows := GameState.offseason_log.filter(func(row): return bool(row.get("shopped", false)))
+		var got := false
+		if rows.size() == 1:
+			var id := str((rows[0]["in"] as Array)[0])
+			got = GameState.my_list.any(func(q): return str(q["id"]) == id) and not before.has(id)
+		return {"n": rows.size(), "got": got, "target": target_id,
+				"same": rows.size() == 1 and str((rows[0]["in"] as Array)[0]) == target_id,
+				"auto": rows.size() == 1 and bool(rows[0].get("autopilot", false)) and str(rows[0].get("kind", "")) == "trade",
+				"has_target": GameState.my_list.any(func(q): return str(q["id"]) == target_id)}
+	var alone: Dictionary = shopped.call(false)
+	_check(int(alone["n"]) == 1, "Left alone, your club makes one deal as a buyer at the close, never two (%d)" % int(alone["n"]))
+	_check(bool(alone["got"]), "The man it bought is on your list")
+	_check(bool(alone["same"]), "He is the man a rival in its place would have bought (%s)" % str(alone["target"]))
+	_check(bool(alone["auto"]), "The deal is logged as your club's trade, made for you")
+	var worked: Dictionary = shopped.call(true)
+	_check(int(worked["n"]) == 0, "Worked, your club buys nobody for you (%d)" % int(worked["n"]))
+	_check(not bool(worked["has_target"]), "The man it would have bought is not on your list")
+
+
+## Row 163 ("From day one"): the held places are in the save. An off-season
+## saved and reloaded with places held closes exactly as one played straight
+## through.
+func _test_held_places_survive_a_save() -> void:
+	var played := func(saved: bool) -> String:
+		_day_one_start()
+		var held: Array = GameState.held_places()
+		_check(not held.is_empty(), "(setup) places are held (%d)" % held.size())
+		if saved:
+			_check(GameState.save_career(), "The career saves mid off-season")
+			_check(GameState.load_career(), "The career loads mid off-season")
+			_check(GameState.holds_places(), "The places are held after the reload")
+			_check(GameState.held_places() == held, "They are the same places")
+			_check(GameState.coach_left_list_alone(), "The list is still left alone after the reload")
+		var ours := _my_ids()
+		GameState._close_free_agency()
+		var ids := _my_ids().keys()
+		ids.sort()
+		return JSON.stringify([_signed_for_you(ours), ids])
+	var straight: String = played.call(false)
+	var reloaded: String = played.call(true)
+	_check(straight.length() > 10, "(setup) the close has a result to compare")
+	_check(straight == reloaded, "Saved and reloaded mid off-season, the close signs the same men")
+
+
 ## Row 163 (director 2026-12-06, "Yes, like a rival"): trades close on a list
 ## left alone, and the offers rivals made it are answered by a rival seller's
 ## rule. A deal both clubs come out ahead on (priced as rivals price each
@@ -315,7 +581,8 @@ func _test_left_alone_answers_trade_offers() -> void:
 		var yours := 0
 		var auto := 0
 		for row in GameState.offseason_log:
-			if str(row.get("kind", "")) == "trade":
+			# The club's own turn as a buyer (_shop_like_a_rival) is another test's.
+			if str(row.get("kind", "")) == "trade" and not bool(row.get("shopped", false)):
 				if bool(row.get("autopilot", false)):
 					auto += 1
 				else:
@@ -2596,6 +2863,10 @@ func _test_draft_night_trades() -> void:
 	_check(not GameState.pick_asset(GameState.pick_id(year + 2, 1, me)).is_empty()
 			and GameState.pick_asset(GameState.pick_id(year + 3, 1, me)).is_empty(),
 			"A pick two drafts out is an asset; three out is not")
+	# He has worked his list, so the close leaves it as he has it: a list left
+	# alone can be filled at the close and have no pick to make on the night.
+	GameState.open_offseason()
+	_worked_list()
 	_check(GameState.begin_intake_draft(), "The national draft opens")
 	var d: Draft = GameState.draft
 	_check(GameState.draft_night_open() and GameState.trade_pick_years() == [year, year + 1, year + 2],

@@ -1076,6 +1076,8 @@ func autosave() -> bool:
 func mark_dirty() -> void:
 	_dirty = true
 	_phase_cache = {}
+	if _holding != 0:
+		_watch_held_places()
 
 
 ## Autosaves only when the career has been marked dirty.
@@ -1728,6 +1730,7 @@ func _restore_career(state: Dictionary) -> bool:
 	# existed gets them dealt here.
 	if not Ambitions.any_dealt(self):
 		Ambitions.ensure(self)
+	_holding = -1   # held places are on the free agents: looked for when next asked
 	return true
 
 
@@ -2147,6 +2150,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	market_stats = {}
 	_targets_signed = {}
 	_autopilot = false
+	_holding = 0
 	fa_lost = []
 	recruit_undo = []
 	dead_cap = {}
@@ -2814,7 +2818,7 @@ func open_first_offseason() -> void:
 	fa_lost = []
 	_bars = {}
 	_fa_phase = {}
-	_open_market(free_agents)
+	_open_market_from_day_one()
 	mark_dirty()
 
 
@@ -9863,7 +9867,7 @@ func open_offseason(keep_staff := false) -> void:
 	fa_lost = []   # the wrap tells this off-season's losses, not last year's
 	_bars = {}
 	_fa_phase = {}
-	_open_market(free_agents)
+	_open_market_from_day_one()
 	Season.beat()
 	mark_dirty()
 
@@ -10747,8 +10751,125 @@ func chased_by(p: Dictionary) -> Array:
 
 ## He has left the free-agent pool: what the market knew of him goes.
 static func clear_market_marks(p: Dictionary) -> void:
-	for key in ["home_offer", "home_offer_year", "chasers"]:
+	for key in ["home_offer", "home_offer_year", "chasers", "held"]:
 		p.erase(key)
+
+
+## 1 while your club holds places in this off-season's market
+## (_open_market_from_day_one), 0 when it holds none, -1 after a load (not
+## looked yet: the places themselves are in the save, on each free agent).
+var _holding := 0
+
+
+## The off-season's market opens (row 163, director 2026-12-07, "From day
+## one"). While you have left your list alone your club holds its places from
+## this day, chosen as a rival chooses its targets: the same picker in the same
+## turn, at most TARGET_CAP chasers a man, the same opening offer. They are
+## kept as the market that stands with your club in it, on each free agent
+## ("held": {"year", "offers", "chasers"}), beside the market you see, which
+## opens exactly as it always has. Left alone to the close, the held market
+## is the one that closes (_bring_held_places); the moment you work your list
+## it is cancelled (_watch_held_places) and nothing of it remains.
+func _open_market_from_day_one() -> void:
+	_drop_held_places()
+	if my_club != "" and season.lists.has(my_club) and coach_left_list_alone():
+		var before := _market_marks()
+		_autopilot = true
+		_open_market(free_agents)
+		_autopilot = false
+		var with_you := _market_marks()
+		_set_market_marks(before)
+		for p in free_agents:
+			var held: Dictionary = with_you.get(str(p["id"]), {})
+			held["year"] = season_year
+			p["held"] = held
+		_bars = {}
+		_fa_phase = {}
+		_holding = 1
+	_open_market(free_agents)
+
+
+## What the market has put on each free agent: id -> {"offers", "chasers"},
+## copies, each key only where he has it.
+func _market_marks() -> Dictionary:
+	var out := {}
+	for p in free_agents:
+		var marks := {}
+		for key in ["offers", "chasers"]:
+			if p.has(key):
+				marks[key] = p[key].duplicate(true)
+		out[str(p["id"])] = marks
+	return out
+
+
+## Puts back on each free agent what _market_marks read.
+func _set_market_marks(marks: Dictionary) -> void:
+	for p in free_agents:
+		var was: Dictionary = marks.get(str(p["id"]), {})
+		for key in ["offers", "chasers"]:
+			if was.has(key):
+				p[key] = was[key].duplicate(true)
+			else:
+				p.erase(key)
+
+
+## Is your club holding places in this off-season's market?
+func holds_places() -> bool:
+	if _holding < 0:
+		_holding = 0
+		for p in free_agents:
+			if int((p.get("held", {}) as Dictionary).get("year", -1)) == season_year:
+				_holding = 1
+				break
+	return _holding == 1
+
+
+## The free agents your club holds a place on while you leave your list alone
+## (the men it has bid for in the held market). Player ids.
+func held_places() -> Array:
+	var out := []
+	for p in free_agents:
+		var held: Dictionary = p.get("held", {})
+		if int(held.get("year", -1)) != season_year:
+			continue
+		for o in held.get("offers", []):
+			if str(o["club"]) == my_club:
+				out.append(str(p["id"]))
+	return out
+
+
+## You worked your list (anything coach_left_list_alone counts): the places
+## your club held are cancelled at once. Read at every change to the career.
+func _watch_held_places() -> void:
+	if season == null or _autopilot or fa_closed_year == season_year or not holds_places():
+		return
+	if not coach_left_list_alone():
+		_drop_held_places()
+
+
+## Cancels every place your club held: the held market goes from every free
+## agent, and the market stands as it opened without your club.
+func _drop_held_places() -> void:
+	for p in free_agents:
+		p.erase("held")
+	_holding = 0
+
+
+## Free agency closes on a club left alone: the market it has held its places
+## in since day one becomes the market. A man who came onto the market later
+## has no held record and keeps the offers he has.
+func _bring_held_places() -> void:
+	for p in free_agents:
+		var held: Dictionary = p.get("held", {})
+		p.erase("held")
+		if int(held.get("year", -1)) != season_year:
+			continue
+		for key in ["offers", "chasers"]:
+			if held.has(key):
+				p[key] = held[key]
+			else:
+				p.erase(key)
+	_holding = 0
 
 
 ## Opens the market for players (see the comment above FA_TARGETS): retiring and really delisted men leave
@@ -12613,30 +12734,49 @@ func _ai_trades(prospects: Dictionary) -> void:
 			if buyer == my_club or out.has(buyer):
 				continue
 			out[buyer] = true
-			var others := []
-			var club_of := {}
-			for code in sellers:
-				if code == my_club or code == buyer:
-					continue
-				for q in _trade_pool(buyer, code):
-					others.append(q)
-					club_of[str(q["id"])] = code
-			var tried := {}
-			for _try in range(TARGET_TRIES):
-				var target := _trade_target(buyer, others, tried)
-				if target.is_empty():
-					break
-				tried[str(target["id"])] = true
-				var seller := str(club_of[str(target["id"])])
-				var most := _worth_to(buyer, target, prospects) / (1.0 + Contracts.TRADE_MARGIN)
-				var pkg := _negotiate(buyer, seller, target, _bids(buyer, most, prospects), prospects)
-				if pkg.is_empty() or _trade_ban_breaks(buyer, seller, pkg, [target]):
-					continue
-				_log_ai_trade(buyer, seller, target, pkg, "")
-				done += 1
-				dealt = true
-				out.erase(buyer)
-				break
+			var deal := _buyer_turn(buyer, sellers, prospects)
+			if deal.is_empty():
+				continue
+			_log_ai_trade(buyer, str(deal["seller"]), deal["target"], deal["pkg"], "")
+			done += 1
+			dealt = true
+			out.erase(buyer)
+
+
+## One club's turn as a buyer in the trade market (_ai_trades): the player it
+## wants most among those on offer at `sellers`, bid for from its own
+## valuation; turned down, its next target, up to TARGET_TRIES. Returns the
+## deal both clubs accept, {"seller", "target", "pkg"}, or {}. Nothing changes
+## hands here.
+func _buyer_turn(buyer: String, sellers: Array, prospects: Dictionary) -> Dictionary:
+	var others := []
+	var club_of := {}
+	for code in sellers:
+		if code == my_club or code == buyer:
+			continue
+		for q in _trade_pool(buyer, code):
+			# Your challenge binds who comes to your club (_barred_for).
+			if _barred_for(buyer, q):
+				continue
+			others.append(q)
+			club_of[str(q["id"])] = code
+	var tried := {}
+	for _try in range(TARGET_TRIES):
+		var target := _trade_target(buyer, others, tried)
+		if target.is_empty():
+			break
+		tried[str(target["id"])] = true
+		var seller := str(club_of[str(target["id"])])
+		var most := _worth_to(buyer, target, prospects) / (1.0 + Contracts.TRADE_MARGIN)
+		var bids := _bids(buyer, most, prospects)
+		if buyer == my_club:
+			# A man you marked untouchable is never part of what your club pays.
+			bids = bids.filter(func(b): return not (b[0] as Array).any(func(a): return untouchable.has(str(a["id"]))))
+		var pkg := _negotiate(buyer, seller, target, bids, prospects)
+		if pkg.is_empty() or _trade_ban_breaks(buyer, seller, pkg, [target]):
+			continue
+		return {"seller": seller, "target": target, "pkg": pkg}
+	return {}
 
 
 ## Would this deal bring a player into a club the league has barred from
@@ -13691,9 +13831,12 @@ func _close_free_agency() -> void:
 	fa_closed_year = season_year
 	if alone:
 		_ask_veterans_like_a_rival()
+	else:
+		_drop_held_places()
 	_story_close()
 	if alone:
 		_answer_offers_like_a_rival()
+		_shop_like_a_rival()
 		_close_like_a_rival()
 	else:
 		_close_your_list()
@@ -13715,7 +13858,7 @@ func _close_free_agency() -> void:
 		HonourBoard.leave(self, p, "free_agent")
 		if staying.has(p):
 			p["fa_kept"] = season_year
-			for key in ["offers", "market_round", "market_log", "talks"]:
+			for key in ["offers", "market_round", "market_log", "talks", "held"]:
 				p.erase(key)
 		else:
 			_career_over(p, "delisted")
@@ -13816,6 +13959,31 @@ func _answer_offers_like_a_rival() -> void:
 			offseason_log[-1]["autopilot"] = true
 
 
+## Trades close on a club you left alone (row 163, director 2026-12-07, "Shop
+## on the last day"): your club takes one turn as a buyer by the rule every
+## rival buys by (_buyer_turn: the same targets, valuation, bids and limits),
+## so at most one deal. The trade is recorded as your club's own trades are
+## (make_trade), marked as made for you.
+func _shop_like_a_rival() -> void:
+	var prospects := trade_prospects()
+	var thaw := _frozen_fingerprint == ""
+	if thaw:
+		_freeze_league(true)
+	var deal := _buyer_turn(my_club, _club_order("sellers"), prospects)
+	if not deal.is_empty():
+		var seller := str(deal["seller"])
+		var pkg: Array = deal["pkg"]
+		var got := [deal["target"]]
+		_execute_trade(my_club, seller, pkg, got)
+		offseason_log.append({"kind": "trade", "club": seller, "in": got.map(func(a): return str(a["id"])),
+				"out": pkg.map(func(a): return str(a["id"])), "autopilot": true, "shopped": true})
+		add_news("trade", "Trade: %s get %s from %s for %s." % [GameDB.club_name(my_club),
+				_names(got), GameDB.club_name(seller), _names(pkg)])
+	if thaw:
+		_freeze_league(false)
+	mark_dirty()
+
+
 ## Remembers in the off-season's log (saved) a list move of yours that leaves
 ## no other mark once it is over: a free-agent offer (he may sign elsewhere)
 ## or a rookie upgrade. coach_left_list_alone reads it.
@@ -13846,6 +14014,7 @@ func _close_like_a_rival() -> void:
 		p["home_offer"] = my_club
 		p["home_offer_year"] = season_year
 	_autopilot = true
+	_bring_held_places()
 	_resolve_market()
 	_autopilot = false
 
@@ -13882,7 +14051,7 @@ func _close_your_list() -> void:
 ## An unsigned free agent with a real career ahead joins this off-season's
 ## draft pool: his last club's claim is gone, any club may draft him.
 func _relist(p: Dictionary) -> void:
-	for key in ["offers", "market_round", "market_log", "talks", "fa_kept", "released_by", "comp_eligible"]:
+	for key in ["offers", "market_round", "market_log", "talks", "fa_kept", "released_by", "comp_eligible", "held"]:
 		p.erase(key)
 	p["club"] = ""
 	p["contract_years"] = 0
