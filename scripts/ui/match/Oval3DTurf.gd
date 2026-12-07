@@ -984,6 +984,8 @@ const NIGHT_ROOF_TINT := Vector3(1.0, 0.95, 1.07)
 const AMB_KEYS := ["amb_down", "amb_low", "amb_level", "amb_high", "amb_up"]
 ## Every stand material light_stands made.
 var _stand_mats: Array[ShaderMaterial] = []
+## The wet square's mirror, at a ground with paving that mirrors (Oval3DMirror.PAVING).
+var mirror: Oval3DMirror
 ## Where the city's office windows start (metres from the centre): inside it the landmark models hold the stadium's own
 ## front (Marvel's Stadium Square glass, tools/grounds/marvel/landmarks.py: its two glass sheets reach 159 m from the
 ## middle of the field, measured on the loaded model), which is no office.
@@ -1042,6 +1044,9 @@ func light_stands(model: Node) -> void:
 				seen[key] = own
 				_stand_mats.append(own)
 			mi.set_surface_override_material(i, seen[key])
+	if mirror == null and Oval3DMirror.has(ground):
+		mirror = Oval3DMirror.new(self)
+		add_child(mirror)
 	_light_stands()
 
 
@@ -1120,6 +1125,8 @@ func _glass_sky() -> void:
 		m.set_shader_parameter("refl_cover", cover)
 		m.set_shader_parameter("refl_energy", e)
 		m.set_shader_parameter("refl_curve", curve)
+	if mirror != null:
+		mirror.push()
 
 
 ## v as a float, or d when it is not a number.

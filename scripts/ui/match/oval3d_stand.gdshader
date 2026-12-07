@@ -57,6 +57,22 @@ uniform vec3 top_light = vec3(0.0);
 // deal darker and mirror the sky in a thin film; walls darken a little where the rain runs down them.
 uniform float wet = 0.0;
 uniform bool glass = false;
+// A wet square's mirror (Oval3DMirror): the square drawn again by the match camera turned over under the paving, at
+// mirror_y in the world. The film of water on the paving at that height shows it in place of the sky's plain colour.
+// The mirror's own camera stands under the paving, and draws nothing that is under it.
+uniform bool mirror = false;
+uniform sampler2D mirror_tex : filter_linear, repeat_disable;
+uniform float mirror_y = 0.0;
+// A ground's front glass (Oval3DMirror `GLASS`): one wide picture of what faces it, taken from the glass looking out.
+// Glass within facing_reach of where it was taken (facing_at) shows the part of it each mirrored ray points at
+// (facing_to: a direction to its place in the picture), and mirrors a fifth of it head-on, not plain glass's
+// twentieth: the real panes are coated, and show about a quarter of the sky's brightness (Marvel's Stadium Square,
+// the 2025 day photo: the sky 0.40 0.56 0.70, the same sky in the glass 0.09 0.17 0.22).
+uniform bool facing = false;
+uniform sampler2D facing_tex : filter_linear, repeat_disable;
+uniform mat4 facing_to;
+uniform vec3 facing_at;
+uniform float facing_reach = 0.0;
 // Glass outside a ground whose roof moves (Oval3DTurf.light_stands, its "outside" meta): the city's offices and flats,
 // whose windows light after dark (oval_night, 0 by day .. 1 at night).
 uniform bool lit_windows = false;
@@ -110,6 +126,10 @@ void fragment() {
 	// indoor greying or shade, and the day's sun on every face that sees the sky (round 19 orbit: shaded as from below,
 	// the trusses read near-black from the helicopter, where the 27 Nov film and the photos show them pale steel).
 	float wy = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+	bool mirror_cam = mirror && CAMERA_POSITION_WORLD.y < mirror_y;
+	if (mirror_cam && wy < mirror_y + 0.05) {
+		discard;
+	}
 	float above = step(0.001, grey_out) * step(wy + 2.0, CAMERA_POSITION_WORLD.y);
 	float seen_over = step(wy + 2.0, CAMERA_POSITION_WORLD.y);
 	a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), soffit ? max(grey_out, 0.85 * seen_over) : grey_out * (1.0 - above));
@@ -150,15 +170,30 @@ void fragment() {
 		// low over the ground the mirrored ray meets the buildings round a square, not the sky: the film mirrors their dark
 		// (the sky to the horizon read as pale frost from the square, PC checks pc4-pc6); from above it shows the sky
 		sky_w = mix(refl_ground.rgb, sky_w, smoothstep(0.15, 0.5, r_y));
-		EMISSION += sky_w * refl_energy * fw * wet_up * 0.35;   // 0.8 read as a pale frosted film on the PC (pc3)
+		vec3 film_c = sky_w * refl_energy * 0.35;   // 0.8 read as a pale frosted film on the PC (pc3)
+		if (mirror && !mirror_cam && abs(wy - mirror_y) < 0.3) {
+			film_c = texture(mirror_tex, vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y)).rgb;
+		}
+		EMISSION += film_c * fw * wet_up;
 	}
 	if (glass) {
 		float fr = 0.05 + 0.95 * pow(1.0 - nv, 5.0);
+		vec3 gp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec4 fp = facing_to * vec4((INV_VIEW_MATRIX * vec4(reflect(-v, NORMAL), 0.0)).xyz, 0.0);
+		vec2 fuv = fp.xy / max(fp.w, 1e-4) * vec2(0.5, -0.5) + 0.5;
+		vec2 fe = min(fuv, 1.0 - fuv);
+		// none of it past the picture's edge or behind its camera; the plain sky takes over there
+		float fk = (facing && distance(gp, facing_at) < facing_reach) ? step(1e-4, fp.w) * smoothstep(0.0, 0.06, min(fe.x, fe.y)) : 0.0;
+		fr = mix(fr, 0.2 + 0.8 * pow(1.0 - nv, 5.0), fk);
 		vec3 sky_c = mix(refl_horizon.rgb, refl_zenith.rgb, smoothstep(0.0, refl_curve, max(r_y, 0.0)));
 		sky_c = mix(sky_c, refl_cloud.rgb, refl_cover * 0.6 * smoothstep(0.0, 0.15, r_y));
 		vec3 seen = mix(refl_ground.rgb, sky_c, smoothstep(-0.03, 0.03, r_y));
 		ALBEDO *= 1.0 - fr;
-		EMISSION = EMISSION * (1.0 - fr) + seen * refl_energy * fr;
+		vec3 mirrored = seen * refl_energy;
+		if (fk > 0.0) {
+			mirrored = mix(mirrored, texture(facing_tex, fuv).rgb, fk);
+		}
+		EMISSION = EMISSION * (1.0 - fr) + mirrored * fr;
 		SPECULAR = 0.0;
 	}
 	vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;

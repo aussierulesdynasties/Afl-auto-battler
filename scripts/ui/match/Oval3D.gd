@@ -311,6 +311,7 @@ func _film() -> void:
 	film.extra_cull_margin = 16384.0
 	film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	film.position = Vector3(0, 0, -1)
+	film.layers = Oval3DMirror.FILM_LAYER   # a layer of its own: the wet square's mirror leaves the film out
 	camera.add_child(film)
 	turf.film = mat
 
