@@ -22,6 +22,7 @@ func run() -> void:
 	checks = 0
 	GameDB.reload()
 	_t("_test_start")
+	_t("_test_live_match")
 	_t("_test_his_season")
 	_t("_test_board_verdict")
 	_t("_test_letter_taken")
@@ -92,6 +93,99 @@ func _test_start() -> void:
 	_check(int(b.get("clubs", 0)) == 22 and int(b.get("year", 0)) == 2027 and str(b.get("goal", {}).get("text", "")) != "",
 			"His board sets a goal for 2027 among the VFL's 22 clubs (%s)" % [b.get("goal", {})])
 	_check(not StateJob.begin(GameState, "SUB"), "A second state job cannot be taken on top")
+
+
+## His match coached live (GameState.prepare_state_match, pending_phase
+## "state") against the same week simmed (StateJob.step), from one save: the
+## match set up is the one his league's season would decide, its result goes on
+## the state ladder where the simmed one would, and the AFL week runs the same.
+func _test_live_match() -> void:
+	_check(GameState.coached_club() == CLUB and GameState.coached_list() == StateLists.men(GameState, CLUB)
+			and GameState.coached_selection() == GameState.state_job.get("selection", {}),
+			"In a state career the club he coaches is his state club, its men and his side")
+	# To the first week he has a state match.
+	var n := 0
+	while n < 12 and StateJob.next_match(GameState).is_empty():
+		StateJob.step(GameState)
+		n += 1
+	var m := StateJob.next_match(GameState)
+	_check(not m.is_empty() and (str(m.get("home", "")) == CLUB or str(m.get("away", "")) == CLUB),
+			"He has a state match to play within %d weeks (%s)" % [n, m])
+	if m.is_empty():
+		return
+	_check(GameState.save_career(), "The career saves before his match")
+	var s := StateJob.season_of(GameState)
+	_check(s.next_match_of(CLUB, 1 << 20) == m,
+			"With every round due (a save catching up) the match to coach is still his first outstanding one")
+	var afl0: Dictionary = (GameState.season.ladder as Dictionary).duplicate(true)
+	var afl_round0: int = GameState.season.round_index
+	var state0: Dictionary = (s.ladder as Dictionary).duplicate(true)
+	var state_round0 := s.round_index
+	# Set up: nothing is recorded anywhere.
+	_check(GameState.prepare_state_match(), "His state match is set up to be coached live")
+	_check(GameState.pending_phase == "state" and GameState.pending_sim != null
+			and str(GameState.pending_match.get("home", "")) == str(m["home"])
+			and str(GameState.pending_match.get("away", "")) == str(m["away"])
+			and int(GameState.pending_match.get("seed", 0)) == int(m["seed"]),
+			"The match set up is his league's next match of his, on its seed (%s)" % [GameState.pending_match])
+	var side := 0 if str(m["home"]) == CLUB else 1
+	_check(GameState.pending_sim.moment_side == side and (GameState.pending_sim.squads[side] as Squad).code == CLUB,
+			"The coach box is his club's")
+	_check(GameState.season.ladder == afl0 and GameState.season.round_index == afl_round0
+			and s.ladder == state0 and s.round_index == state_round0,
+			"Setting the match up records nothing on the AFL or the state ladder")
+	# Coached with every call left alone (the box's defaults).
+	var live: Dictionary = GameState.pending_sim.run()
+	GameState.finish_interactive_match(live)
+	_check(GameState.pending_match.is_empty() and GameState.pending_sim == null and GameState.pending_phase == ""
+			and GameState.state_played.is_empty(), "The match set up is cleared once it is finished")
+	_check(GameState.season.round_index == afl_round0 + 1, "The AFL week is played with it (round %d)" % GameState.season.round_index)
+	var his_live := _his_result(GameState.state_results)
+	_check(not his_live.is_empty() and his_live.get("score", []) == live["score"] and bool(his_live.get("full", false))
+			and his_live.get("goals", []) == live["goals"] and int(his_live.get("round", 0)) == int(m["round"]),
+			"His league records the match he coached (%s, coached %s)" % [his_live.get("score", []), live["score"]])
+	var row: Dictionary = s.ladder.get(CLUB, {})
+	var row0: Dictionary = state0.get(CLUB, {})
+	_check(int(row.get("w", 0)) + int(row.get("l", 0)) + int(row.get("d", 0))
+			== int(row0.get("w", 0)) + int(row0.get("l", 0)) + int(row0.get("d", 0)) + 1,
+			"His match counts once on the state ladder")
+	var no_club := true
+	for res in GameState.last_results:
+		no_club = no_club and str(res["home"]) != CLUB and str(res["away"]) != CLUB
+	_check(no_club and not (GameState.season.ladder as Dictionary).has(CLUB),
+			"His match is nowhere in the AFL round or on the AFL ladder")
+	var afl_live: Dictionary = (GameState.season.ladder as Dictionary).duplicate(true)
+	var state_live: Dictionary = (s.ladder as Dictionary).duplicate(true)
+	# The same week from the same save, the box left empty: the match set up
+	# and run as a simulated match is the simmed one.
+	_check(GameState.load_career(), "The career loads back to before his match")
+	_check(GameState.prepare_state_match(), "His match is set up again from the save")
+	GameState.pending_sim.moment_side = -1
+	var unwatched: Dictionary = GameState.pending_sim.run()
+	GameState.finish_interactive_match(unwatched)
+	s = StateJob.season_of(GameState)
+	var state_unwatched: Dictionary = (s.ladder as Dictionary).duplicate(true)
+	var afl_unwatched: Dictionary = (GameState.season.ladder as Dictionary).duplicate(true)
+	# Sim the week, from the same save.
+	_check(GameState.load_career(), "The career loads back again")
+	_check(StateJob.step(GameState) != "", "Sim the week plays the week")
+	s = StateJob.season_of(GameState)
+	var his_sim := _his_result(GameState.state_results)
+	_check(his_sim.get("score", []) == unwatched["score"] and s.ladder == state_unwatched,
+			"The match set up, played with no coach in the box, is the simmed match: the state ladder is the same (%s, simmed %s)"
+			% [unwatched["score"], his_sim.get("score", [])])
+	_check(GameState.season.ladder == afl_unwatched and GameState.season.ladder == afl_live,
+			"The AFL ladder is the same whether his match is coached or simmed")
+	print("State career: live match %s, coached with the box's defaults %s, simmed %s, state ladders equal %s"
+			% [m, live["score"], his_sim.get("score", []), s.ladder == state_live])
+
+
+## His club's result among `results` ({} for none).
+func _his_result(results: Array) -> Dictionary:
+	for res in results:
+		if str(res.get("home", "")) == CLUB or str(res.get("away", "")) == CLUB:
+			return res
+	return {}
 
 
 ## His club's season: his matches on the full engine, every other on the quick
@@ -255,6 +349,13 @@ func _test_letter_taken() -> void:
 			"The club's senior coach made way (was %s, now %s, his status %s)" % [gone.get("name", "none"),
 			now.get("name", "none"), gone.get("status", "")])
 	_check((GameState.state_job["history"] as Array).size() == 1, "His state season stays on his record")
+	# An AFL career: the club he coaches is his AFL club, and there is no state match to set up.
+	_check(GameState.coached_club() == code and GameState.coached_list() == GameState.my_list
+			and GameState.coached_selection() == GameState.my_selection(),
+			"In an AFL career the club he coaches is his AFL club, its list and his side")
+	_check(StateJob.next_match(GameState).is_empty() and not GameState.prepare_state_match()
+			and GameState.pending_match.is_empty() and GameState.pending_phase == "",
+			"An AFL career has no state match to set up")
 
 
 ## Loaded back to the letter, he turns it down: the off-season and draft run

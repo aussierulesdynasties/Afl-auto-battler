@@ -70,6 +70,10 @@ var state_lists := {}
 ## A career coaching a state club (StateJob): his club, its board, his
 ## state record. {} for an AFL career. Saved.
 var state_job := {}
+## The state match he coached live, until his league's season records it
+## (StateJob.play_match): its result as the season keeps it, with its "seed".
+## {} for none. Not saved.
+var state_played := {}
 ## The draft under way, or null when none is.
 var draft: Draft = null
 ## Every club's list by club code. Saved, with the lists the season already holds written as links.
@@ -86,7 +90,8 @@ var match_way_live := "watch"
 var pending_round_results: Array = []
 ## The round's other matches while they run. Not saved.
 var _others := {}          # the round's other matches, running in the background
-## "regular" or "finals" for the prepared round; "" when none is prepared.
+## "regular" or "finals" for the prepared round, "practice" for the practice
+## match, "state" for a state coach's match; "" when none is prepared.
 var pending_phase := ""
 ## The prepared round's label ("Round 7", "Grand Final"); "" when none is prepared.
 var pending_label := ""
@@ -2165,6 +2170,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	state_results = []
 	state_lists = {}
 	state_job = {}
+	state_played = {}
 	GameDB.set_state_given([])
 	draft = null
 	league_lists = {}
@@ -4455,6 +4461,9 @@ func finish_interactive_match(res: Dictionary) -> void:
 	if pending_phase == "practice":
 		_finish_live_practice(res)
 		return
+	if pending_phase == "state":
+		_finish_state_match(res)
+		return
 	if pending_phase == "finals":
 		_finish_interactive_final(res)
 		return
@@ -6462,6 +6471,62 @@ func _finish_live_practice(res: Dictionary) -> void:
 	_clear_pending()
 	mark_dirty()
 	autosave()
+
+
+# ---------------------------------------------------------------------------
+# The club he coaches: an AFL club, or a state club (StateJob)
+# ---------------------------------------------------------------------------
+## The club he coaches: his state club in a state career, else your AFL club.
+func coached_club() -> String:
+	return StateJob.club(self) if StateJob.on(self) else my_club
+
+
+## The list of the club he coaches: his state club's men in a state career,
+## else your AFL list.
+func coached_list() -> Array:
+	return StateLists.men(self, StateJob.club(self)) if StateJob.on(self) else my_list
+
+
+## The side he has named for the club he coaches ({} = the game's picker).
+func coached_selection() -> Dictionary:
+	if StateJob.on(self):
+		return (state_job.get("selection", {}) as Dictionary).duplicate(true)
+	return my_selection()
+
+
+## Set a state coach's next match up to be coached live from the box: the match
+## his league's season would decide this coming week (StateJob.next_match: the
+## same sides, edge and seed), built and not yet run. Nothing is recorded until
+## it finishes. Returns false when he has no state match to play this week
+## (Sim the week, StateJob.step, plays the week as before).
+func prepare_state_match() -> bool:
+	var m := StateJob.next_match(self)
+	if m.is_empty():
+		return false
+	match_way_live = match_way()
+	_clear_pending()
+	state_played = {}
+	var h := str(m["home"])
+	var a := str(m["away"])
+	pending_sim = StateJob.build_match(self, h, a, float(m["edge"]), int(m["seed"]))
+	pending_match = {"home": h, "away": a, "round": int(m["round"]), "label": str(m["label"]),
+			"seed": int(m["seed"]), "edge": float(m["edge"])}
+	pending_sim.moment_side = 0 if h == StateJob.club(self) else 1
+	pending_sim.always_offer_bounce = bounce_scene_every_match()
+	pending_phase = "state"
+	pending_label = str(m["label"])
+	return true
+
+
+## Finishes his live state match (res): the result waits for his league's
+## season, which records it where it decides his match (StateJob.play_match),
+## then the AFL week is played as Sim the week plays it (StateJob.step), the
+## state round with it. Nothing of his match is written to the AFL season.
+func _finish_state_match(res: Dictionary) -> void:
+	state_played = StateJob.pack(str(pending_match["home"]), str(pending_match["away"]), res)
+	state_played["seed"] = int(pending_match.get("seed", 0))
+	_clear_pending()
+	advance()
 
 
 ## After Round 1 the pre-season's heavy or fresh legs are spent, at every
