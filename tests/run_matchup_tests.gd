@@ -64,6 +64,7 @@ func _run() -> void:
 	await _t("_test_coach_approach_card")
 	await _t("_test_season_wrap")
 	await _t("_test_season_wrap_trades")
+	await _t("_test_season_wrap_shared_name")
 	await _t("_test_season_review_scrolls")
 	await _t("_test_pre_match_scene")
 	_t("_test_pre_match_captions")
@@ -560,6 +561,80 @@ func _test_season_wrap_trades() -> void:
 	for code in ["FRE", "WBD", "STK", "ADE"]:
 		var name := str(db.club_name(code))
 		_check(marked.contains(ink.call(name, CL.colour(code))), "%s is in its colours" % name)
+	hub.queue_free()
+	await _settle()
+
+
+## A name two players share is still coloured on the wrap's trade lines (row
+## 235): the wrap keeps each line's player ids, so St Kilda's Max King wears St
+## Kilda's colours though Sydney has a Max King too. The wrap is the game's own
+## (_build_season_wrap from the off-season's log); a wrap saved before the ids
+## still shows its lines, the shared name plain as it was.
+func _test_season_wrap_shared_name() -> void:
+	var db = root.get_node("GameDB")
+	var CL = load("res://scripts/ui/ClubLink.gd")
+	var NI = load("res://scripts/ui/NameInk.gd")
+	_reset()
+	_state.start_season("STK", db.club_list("STK"))
+	_state.season.round_index = _state.season.fixture.size()
+	_state.open_offseason()
+	_state.offseason_log = []
+	var lists: Dictionary = _state.season.lists
+	# Sydney's Max King has no senior game yet, so he is on the 2026 list file
+	# (GameDB.club_additions), which a real-lists career puts on Sydney's list
+	# (begin_real_lists); this quick start lists the played men only, so he joins here.
+	var listed: Array = db.club_additions("SYD").filter(func(q): return str(db.player_display_name(q)) == "Max King")
+	_check(listed.size() == 1, "Sydney's 2026 list has a Max King yet to play")
+	if not (lists["SYD"] as Array).any(func(p): return str(db.player_display_name(p)) == "Max King"):
+		(lists["SYD"] as Array).append_array(_state._career_copies(listed))
+	var kings := {}
+	for code in ["STK", "SYD"]:
+		for p in lists[code]:
+			if str(db.player_display_name(p)) == "Max King":
+				kings[code] = p
+	_check(kings.has("STK") and kings.has("SYD"), "St Kilda and Sydney each have a Max King: %s" % str(kings.keys()))
+	if kings.size() < 2:
+		return
+	_check(not NI.from_lists(lists).has("Max King"), "The league's names leave the shared name out")
+	var stk_id := str(kings["STK"]["id"])
+	var gives: Array = (lists["FRE"] as Array).filter(func(p): return str(db.player_display_name(p)) != "Max King")
+	gives.sort_custom(func(a, b): return int(Ovr.of(a)) > int(Ovr.of(b)))
+	# Sydney's Max King goes to Fremantle; ours is asked after and stays.
+	_state._log_ai_trade("FRE", "SYD", kings["SYD"], [gives[3]], "")
+	_state.offseason_log.append({"kind": "offer_declined", "club": "ADE", "take": [stk_id],
+			"text": "You turned down Adelaide's offer for Max King."})
+	_state._build_season_wrap(_state.season_year)
+	var w: Dictionary = _state.season_wrap
+	var lines: Array = w.get("trades", [])
+	var ids: Array = w.get("trade_ids", [])
+	_check(lines.size() == 2 and ids.size() == 2, "The wrap keeps a list of ids for each trade line: %s" % str(ids))
+	if lines.size() != 2 or ids.size() != 2:
+		return
+	_check((ids[0] as Array).has(str(kings["SYD"]["id"])) and (ids[1] as Array) == [stk_id],
+			"Each line's ids are the players it names: %s" % str(ids))
+	var ink := func(col: Color) -> String:
+		return "[color=#%s]%s[/color]" % [col.to_html(false), "Max King".replace(" ", NI.NBSP)]
+	root.size = Vector2i(390, 844)
+	var hub: Control = await _open_hub()
+	var moved: Node = Hub.wrap_trade(self, 0, hub, true)
+	var ours: Node = Hub.wrap_trade(self, 1, hub, true)
+	_check(ours is RichTextLabel and (ours as RichTextLabel).text.contains(ink.call(CL.colour("STK"))),
+			"St Kilda's Max King wears St Kilda's colours: %s" % (str((ours as RichTextLabel).text) if ours is RichTextLabel else "no line"))
+	_check(ours is RichTextLabel and (ours as RichTextLabel).text.contains(stk_id), "A tap on his name opens the St Kilda man")
+	_check(moved is RichTextLabel and (moved as RichTextLabel).text.contains(ink.call(CL.colour("FRE"))),
+			"Sydney's Max King wears Fremantle's, the club he moved to: %s" % (str((moved as RichTextLabel).text) if moved is RichTextLabel else "no line"))
+	hub.queue_free()
+	await _settle()
+	# An older save's wrap: no ids. The lines still show, as they did.
+	var old: Dictionary = w.duplicate(true)
+	old.erase("trade_ids")
+	old["seen"] = false
+	_state.season_wrap = old
+	hub = await _open_hub()
+	var plain: Node = Hub.wrap_trade(self, 1, hub, true)
+	_check(plain != null and NI.plain(plain) == str(lines[1]), "A wrap saved without ids still shows the line")
+	_check(plain is RichTextLabel and not (plain as RichTextLabel).text.contains(ink.call(CL.colour("STK"))),
+			"Without ids the shared name is plain, as before")
 	hub.queue_free()
 	await _settle()
 
