@@ -378,3 +378,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 163: Merged #2579: Autopilot asks its retiring veterans to play on like a rival (row 163).
 - 163: Merged #2583: Row 163: write in the re-audit after the veterans change.
 - 163: Merged #2585: Row 163: correct the gap line.
+- 235: Merged #2590: Season wrap: a name two players share is coloured in trade lines.
