@@ -20,7 +20,7 @@ const PLAN_NAMES := {
 const PEP_NAMES := {
 	"steady": "Stay composed",
 	"fire_up": "Fire them up",
-	"calm": "Calm the group",
+	"calm": "Settle the playing group",
 	"heat": "Bring the heat",
 }
 

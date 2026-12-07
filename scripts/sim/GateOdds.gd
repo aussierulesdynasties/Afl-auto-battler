@@ -44,14 +44,14 @@ const PEP_GAIN := {
 	"steady": "no extra wear on the legs\nNo frayed tempers",
 	"fire_up": "a %s better chance at every contest while we're behind\nNothing when level or in front",
 	"calm": "%s fewer clangers from us\nTheir pressure bites %s less\nOur legs tire %s slower",
-	"heat": "%s more pressure on their ball carriers\nOn top of a High Press, %s more",
+	"heat": "%s more ball-carrier pressure (only %s in a High Press)",
 }
 ## What each quarter-time talk costs, at its size.
 const PEP_COST := {
 	"steady": "no lift at the contest\nNo extra pressure",
 	"fire_up": "%s more clangers from us\nOur legs tire %s faster, behind or not",
 	"calm": "our kicks gain %s less ground",
-	"heat": "our legs tire %s faster all quarter",
+	"heat": "players burn through their tank %s faster all quarter",
 }
 
 # Who tags (the pre-bounce and break sheets).
@@ -376,9 +376,9 @@ static func focus_texts(slot: String, who: String) -> Array:
 
 # Defensive set-up (M6), sized for the men in the jobs.
 ## The loose man's gain: how often he gets to their entries.
-const LOOSE_GAIN := "%s gets to about %s of their entries\nHe makes the mark harder when he does"
+const LOOSE_GAIN := "%s impacts about %s of inside 50s, contesting the mark"
 ## The loose man's cost: how often he leaves his own man, and how much more dangerous their shot is when he is late or loses.
-const LOOSE_COST := "%s leaves his man on about %s of entries\nWhen he is late or loses, their shot is up to %s more dangerous"
+const LOOSE_COST := "Zones off %s of inside 50s; beaten, %s easier shots"
 ## The minder's gain: how many fewer contests their loose man reaches.
 const COVER_GAIN := "%s reaches %s fewer contests with %s on him"
 ## The minder's cost: how much less often he is a target inside 50.
@@ -408,7 +408,7 @@ static func defence_texts(key: String, loose: Dictionary, minder: Dictionary, sp
 	if (key == "loose" or key == "both") and not loose.is_empty():
 		gains.append(LOOSE_GAIN % [GameDB.player_display_name(loose), about_pct(loose_reach(loose))])
 		var go := MatchSim.LOOSE_GO * (MatchSim.ROAM_REACH if MatchSim.zone_intercepts else 1.0)
-		costs.append(LOOSE_COST % [GameDB.player_display_name(loose), about_pct(go), pct(float(MatchSim.LOOSE_LATE_SPACE["marked"]))])
+		costs.append(LOOSE_COST % [about_pct(go), pct(float(MatchSim.LOOSE_LATE_SPACE["marked"]))])
 	if (key == "cover" or key == "both") and not minder.is_empty() and not spare.is_empty():
 		var roam := float(MatchSim.MINDER_ROAM["specialist" if Traits.has(minder, "def_forward") else "other"])
 		gains.append(COVER_GAIN % [GameDB.player_display_name(spare), pct(1.0 - roam), GameDB.player_display_name(minder)])
