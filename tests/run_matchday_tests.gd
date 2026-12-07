@@ -1725,7 +1725,7 @@ func _test_loose_interceptor(sz: Vector2i) -> void:
 			if done != null and (done as Control).is_visible_in_tree():
 				await Tap.tap(done)
 				await _settle()
-			_check(note.text.contains("plays loose behind the ball"), "The loose shape names who plays loose (%s: %s)" % [tag, note.text])
+			_check(note.text.contains("sits loose for high balls"), "The loose shape names who plays loose (%s: %s)" % [tag, note.text])
 			# The man a coach would pick is read from the ground at the break: the
 			# quarter Start plays can interchange him off before the check.
 			var want := id if named else str((Mu.interceptor_candidates((sim.squads[me].ground as Array).filter(func(p): return str(p["role"]) == "DEF"))[0] as Dictionary)["id"])
