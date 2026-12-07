@@ -1059,7 +1059,7 @@ static func minder_none_line() -> String:
 ## and the forward sent to theirs. The coach picks the shape; the men are
 ## picked as a coach would (MatchScene).
 const DEFENCE_SETUPS := [["man", "Man on man"], ["loose", "Loose defender"],
-		["cover", "Cover their loose man"], ["both", "Loose + cover"]]
+		["cover", "Cover their loose man"], ["both", "Play a spare and cover their loose man"]]
 
 
 ## The defensive set-up's key from whether you have a loose defender and whether you cover theirs.
@@ -1088,7 +1088,7 @@ static func defence_answer(key: String) -> String:
 static func defence_setup_line(key: String, loose_name: String, minder_name: String, spare_name: String) -> String:
 	var parts := PackedStringArray()
 	if key == "loose" or key == "both":
-		parts.append("%s plays loose behind the ball to attack aerial balls; if he flies and loses, space opens behind him." % loose_name)
+		parts.append("%s sits loose for high balls, risking space out the back." % loose_name)
 	if key == "cover" or key == "both":
 		parts.append("%s goes up the ground with %s and is a target less often himself." % [minder_name, spare_name])
 	if parts.is_empty():
@@ -1105,8 +1105,8 @@ static func tag_question() -> String:
 ## intercepts so far." Nothing hidden: the number is his match stat.
 static func loose_tally_line(who: String, n: int) -> String:
 	if n <= 0:
-		return "%s: no intercepts since the call." % who
-	return "%s: %d intercept%s since the call." % [who, n, "" if n == 1 else "s"]
+		return "%s: no intercepts since the move." % who
+	return "%s: %d intercept%s since the move." % [who, n, "" if n == 1 else "s"]
 
 
 ## A forward's card for the job: where he plays, Defensive forward when he

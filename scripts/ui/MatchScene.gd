@@ -1330,7 +1330,7 @@ const PC_CHOICE_H := 34.0
 
 ## The four pep talks.
 const PEP_TALKS := [
-	["steady", "Stay composed"], ["fire_up", "Fire them up"], ["calm", "Calm the group"],
+	["steady", "Stay composed"], ["fire_up", "Fire them up"], ["calm", "Settle the playing group"],
 	["heat", "Bring the heat"],
 ]
 
@@ -2785,7 +2785,7 @@ func _open_break_sheet(node_name: String, title: String, parts: Array, home: Nod
 			(p as Node).get_parent().remove_child(p)
 		# Best so far: the links sit at the thumb's end with Done, the votes above.
 		(box["footer"] as Node if foot and (p as Node).name == "BreakLinks" else v).add_child(p)
-	var done := UiKit.btn("Done", UiKit.HEADING, true)
+	var done := UiKit.btn("Send them back out" if node_name == "pep" else "Done", UiKit.HEADING, true)
 	done.name = "CallDone"
 	done.custom_minimum_size = Vector2(0, 48)
 	done.pressed.connect(_close_top_break_sheet)
@@ -3064,7 +3064,8 @@ func _calls_record(kind: String) -> Control:
 				row.add_child(dot)
 			# The club in its own ink, both clubs alike (director A1, 2026-10-14), and
 			# named in full as the break's title names it (Fremantle, not Dockers).
-			var nm := UiKit.lbl(GameDB.club_name(code) + ": ", UiKit.SECONDARY, UiKit.club_name_colour(inks[side]), true)
+			var who := GameDB.club_name(code) + ": " if kind == "gameplan" else GameDB.club_short(code) + " call: "
+			var nm := UiKit.lbl(who, UiKit.SECONDARY, UiKit.club_name_colour(inks[side]), true)
 			nm.name = "ClubName%d" % i
 			nm.autowrap_mode = TextServer.AUTOWRAP_OFF
 			row.add_child(nm)

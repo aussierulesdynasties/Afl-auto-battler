@@ -153,8 +153,8 @@ func _test_calls_record() -> void:
 					continue
 				var names := Match.club_names(self, row)
 				var words := Match.call_words(self, row)
-				# Named in full, as the break's title names them (Fremantle, not Dockers).
-				var want_clubs: Array = [db.club_name(mine_code)] if kind != "gameplan" 						else [db.club_name(mine_code), db.club_name(other_code)]
+				# The plans name both clubs in full (Fremantle, not Dockers); the talks say "Demons call", as the scoreboard names us (director, 2026-12-08).
+				var want_clubs: Array = [db.club_short(mine_code) + " call"] if kind != "gameplan" 						else [db.club_name(mine_code), db.club_name(other_code)]
 				var got_clubs := []
 				for n in names:
 					got_clubs.append((n as Label).text.trim_suffix(": "))
