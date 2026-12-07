@@ -378,3 +378,10 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 163: Merged #2579: Autopilot asks its retiring veterans to play on like a rival (row 163).
 - 163: Merged #2583: Row 163: write in the re-audit after the veterans change.
 - 163: Merged #2585: Row 163: correct the gap line.
+- 235: Merged #2590: Season wrap: a name two players share is coloured in trade lines.
+- 163: Merged #2591: Autopilot audit: a released player counts the same at every club.
+- 235: Merged #2594: Row 235: audit of what each club counted in every rival trade.
+- 128: Merged #2595: Row 128: groundwork for a state coach's own match.
+- 235: Merged #2596: Row 235: Tasmania's must-trade picks take best-22 players only; clubs go by place name.
+- 202: Merged #2597: 3D 1.0 plan: boots now, beards wait with the heads.
+- 163: Merged #2598: Row 163: a list left alone bids for free agents from day one and buys once at the close.
