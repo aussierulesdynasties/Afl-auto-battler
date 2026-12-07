@@ -28,7 +28,10 @@ extends RefCounted
 ##          (season start to the next season's start, so a rival's season-end retirements and
 ##          delistings count: who came in by a trade, from the free-agent pool, from a rival's list
 ##          another way, or new to the game (draft, rookie, top-up); who left to a rival, by retiring,
-##          delisted to the market, or out of the game another way; out_early: of those leavers, how
+##          delisted to the market, or out of the game another way; out_released is every man a club
+##          released this off-season who is on no list a season later, whenever he was released:
+##          until 7 Dec 2026 your club's (released at free agency's close) mostly counted as
+##          out_gone, so older WHY lines understate "mine" out_released; out_early: of those leavers, how
 ##          many had gone before the off-season opened at your club; how many due to retire played on;
 ##          rookies moved to the senior list; list size; payroll % of cap)
 ##   MOVED  seed season old_club new_club   (sacked and hired: no PLAN/LOST/CHURN that off-season)
@@ -298,7 +301,16 @@ func _why_line(gs, seed: int, season: int, club: String, start: Dictionary, pre:
 				traded[str(id)] = true
 			for id in row.get("out", []):
 				traded[str(id)] = true
+	# Delisted to the market: a club released him this off-season (the game logs
+	# every release, GameState._release), whenever that was. Rivals release when
+	# the season closes, before `pre` is taken; your club's are released when
+	# free agency closes, after it. Reading the pool at `pre` alone counted only
+	# the rivals' men, and yours as "gone" unless they were kept in the pool.
 	var pool := {}
+	for row in gs.offseason_log:
+		if str(row.get("kind", "")) == "released":
+			pool[str(row.get("id", ""))] = true
+	# Let go during the season, and still unsigned: not in this off-season's log.
 	for id in pre["pool"]:
 		pool[id] = true
 	for p in gs.free_agents:
