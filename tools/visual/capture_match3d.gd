@@ -7,6 +7,8 @@ extends SceneTree
 ##   --weather W the day's look instead of the match's own (wet, perfect, hot, windy; looks only)
 ##   --time T    day, twilight or night instead of the match's own   --quality Q  low, medium, high
 ##   --replay    instead of --at: one frame 1 s into the first goal's replay (rule 2.96)
+##   --cards N   instead of --at: the match at 8x until the game has shown N stat cards; one frame
+##               of each ("PREFIX_cardK.png"), held fully up, and a "CARD" line with its reason.
 ##   --film N    instead of --at: N seconds of the match screen, frame by frame, for Godot's movie
 ##               writer (run with --write-movie OUT.avi --fixed-fps 30); the coach taps the picture
 ##               1 s into the second replay. Prints each camera cut as "CUT frame shot", and each
@@ -38,6 +40,7 @@ func _run() -> void:
 	var quality := ""
 	var replay := false
 	var film := 0.0
+	var cards := 0
 	var windows: Array = []  # [a, b] frame ranges of the film saved as PNGs
 	var a := OS.get_cmdline_user_args()
 	for i in range(a.size()):
@@ -50,6 +53,8 @@ func _run() -> void:
 				_h = int(wh[1])
 			"--replay":
 				replay = true
+			"--cards":
+				cards = int(a[i + 1])
 			"--film":
 				film = float(a[i + 1])
 			"--windows":
@@ -110,6 +115,45 @@ func _run() -> void:
 		print("WEATHER ", w, " ", pitch.time_of_day(w), ": ", rn.amount if rn != null else 0, " drops falling")
 	print("3D on: ", pitch._oval3d != null, " viewport ", pitch._vp3d.size if pitch._vp3d else Vector2i.ZERO,
 			" pitch ", pitch.size)
+	if cards > 0:
+		# The match at 8x, as the coach can watch it, until the game itself has shown
+		# `cards` stat cards: one frame of each, a few frames after it comes up.
+		pitch.set_speed(8.0)
+		var seen := 0
+		var last := 0
+		var wait := -1
+		while seen < cards and not bool(scene.get("_finished")):
+			await process_frame
+			var go = scene.find_child("StartQuarter", true, false)
+			if go != null and go.is_visible_in_tree():
+				go.pressed.emit()
+			var sim = state.pending_sim
+			var mc = scene.find_child("MomentCard", true, false)
+			if mc != null and is_instance_valid(mc) and sim != null and not sim.pending_moment.is_empty():
+				scene.call("_on_moment_choice", int(sim.pending_moment.get("default", 0)))
+			var sc = scene.get("_card")
+			if sc != null and is_instance_valid(sc) and sc.get_instance_id() != last:
+				last = sc.get_instance_id()
+				wait = 6
+				# The card is held fully up for its frame: at 8x it is gone in about half a second.
+				if sc.get("_tween") != null:
+					sc.get("_tween").kill()
+				sc.modulate.a = 1.0
+			if wait > 0:
+				wait -= 1
+			elif wait == 0:
+				wait = -1
+				if sc != null and is_instance_valid(sc):
+					var why = sc.find_child("Why", true, false)
+					var img := root.get_viewport().get_texture().get_image()
+					img.convert(Image.FORMAT_RGB8)
+					img.save_png("%s_card%d.png" % [out, seen])
+					print("CARD ", seen, " period ", pitch.period, " alpha ", sc.modulate.a, " why: ",
+							why.text if why != null else "", " | ", sc.find_child("Name", true, false).text)
+					seen += 1
+					sc.queue_free()
+		quit(0)
+		return
 	if film > 0.0:
 		var shot := ""
 		var zoom := ""  # rule 2.111: "tv" height, "wide" (57 m, sky) or "zooming" between them

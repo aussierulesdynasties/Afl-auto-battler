@@ -2922,6 +2922,98 @@ func _test_stat_card_numbers() -> void:
 			if ev.get("card") is Dictionary and (ev["card"] as Dictionary).has("role"):
 				carded += 1
 	_check(goals > 0 and carded == goals, "Every goal carries its kicker's card (%d of %d)" % [carded, goals])
+	# Big games only (director, 2026-12-08). Goals: "Third, then fifth, then every one".
+	var due := []
+	for n in range(1, 9):
+		if SC.goals_due(n):
+			due.append(n)
+	_check(due == [3, 5, 6, 7, 8], "A goal's card comes at his third, fifth and each after (%s)" % str(due))
+	# Disposals: "25th, then 35th, then every 5".
+	var bars := []
+	var bar: int = SC.next_touch_bar(0)
+	while bar <= 50:
+		bars.append(bar)
+		bar = SC.next_touch_bar(bar)
+	_check(bars == [25, 35, 40, 45, 50], "A disposal card comes at 25, 35 and every five after (%s)" % str(bars))
+	# Milestones: a first career goal, a round-number career goal, a best in a game, a milestone game.
+	_check(SC.goal_milestone(1, {"goals_before": 0}) and not SC.goal_milestone(2, {"goals_before": 0})
+			and not SC.goal_milestone(1, {"goals_before": 7}), "His first career goal is a milestone, once")
+	_check(SC.goal_milestone(2, {"goals_before": 198}) and not SC.goal_milestone(1, {"goals_before": 198}),
+			"His 200th career goal is a milestone")
+	_check(SC.goal_milestone(1, {"goals_before": 40, "milestone_game": true})
+			and not SC.goal_milestone(2, {"goals_before": 40, "milestone_game": true}),
+			"A milestone game: his first goal that day")
+	_check(SC.goal_milestone(4, {"goals_before": 40, "best_goals": 3})
+			and not SC.goal_milestone(3, {"goals_before": 40, "best_goals": 3})
+			and not SC.goal_milestone(2, {"goals_before": 40, "best_goals": 1})
+			and SC.goal_milestone(3, {"goals_before": 40, "best_goals": 1}),
+			"The goal that passes his best, from three up")
+	_check(not SC.goal_milestone(4, {}), "A man the save cannot vouch for has no milestone")
+	# "Shrinks with the match": 5 s at normal speed, 1.25 s at 4x; a slowed match keeps 5 s.
+	_check(is_equal_approx(SC.show_seconds(1.0), 5.0) and is_equal_approx(SC.show_seconds(4.0), 1.25)
+			and is_equal_approx(SC.show_seconds(8.0), 0.625) and is_equal_approx(SC.show_seconds(0.5), 5.0),
+			"The card's seconds shrink with the match's speed")
+	# The match notes each count from 20 up once, climbing, with the man's own numbers.
+	var seen := {}
+	var marks := 0
+	var climbs := true
+	var honest := true
+	for ev: Dictionary in res.get("events", []):
+		for tm: Dictionary in ev.get("touch", []):
+			marks += 1
+			var id := str(tm.get("player_id", ""))
+			climbs = climbs and int(tm["n"]) >= 20 and int(tm["n"]) > int(seen.get(id, 0))
+			honest = honest and str(tm.get("name", "")) != "" and str(tm.get("club", "")) != "" 					and int((tm["card"] as Dictionary).get("disposals", -1)) == int(tm["n"])
+			seen[id] = int(tm["n"])
+	var top := 0
+	for id in res.get("players", {}).keys():
+		top = maxi(top, int(round(float((res["players"][id] as Dictionary).get("disposals", 0)))))
+	_check(marks > 0 and climbs and honest and top >= 20,
+			"From 20 disposals each new count is noted once (%d notes, %d men, most %d)" % [marks, seen.size(), top])
+	# The match screen deals a card only on a big day.
+	var MScene = load("res://scripts/ui/MatchScene.gd")
+	var ms = MScene.new()
+	var touch := func(id: String, n: int) -> Dictionary:
+		return {"kind": "mark", "player_id": "", "touch": [{"player_id": id, "n": n, "name": "A B", "club": "COL",
+				"card": {"role": "MID", "disposals": n}}]}
+	var dealt := []
+	for n in [24, 25, 26, 30, 34, 36, 37, 40]:
+		if not (ms.call("_card_due", touch.call("a", n)) as Dictionary).is_empty():
+			dealt.append(n)
+	_check(dealt == [25, 36, 40], "Disposal cards: his 25th, the count that passes 35, his 40th (%s)" % str(dealt))
+	ms.set("_card_facts", {"b": {"goals_before": 50, "milestone_game": false, "best_goals": 9, "best_disposals": 21}})
+	dealt = []
+	for n in [20, 21, 22, 23, 25]:
+		if not (ms.call("_card_due", touch.call("b", n)) as Dictionary).is_empty():
+			dealt.append(n)
+	_check(dealt == [22, 25], "A best with the ball is carded once, as he passes it (%s)" % str(dealt))
+	var goal := func(id: String, g: int) -> Dictionary:
+		return {"kind": "goal", "player_id": id, "name": "A B", "club": "COL", "card": {"role": "FWD", "goals": g}}
+	dealt = []
+	for g in range(1, 7):
+		if not (ms.call("_card_due", goal.call("c", g)) as Dictionary).is_empty():
+			dealt.append(g)
+	_check(dealt == [3, 5, 6], "Goal cards: his third, fifth and sixth (%s)" % str(dealt))
+	# The card says why it came up (director, 2026-12-08: "whats the point of the cards then").
+	_check(SC.why_goal(1, {"goals_before": 0}) == "First career goal"
+			and SC.why_goal(2, {"goals_before": 198}) == "200th career goal"
+			and SC.why_goal(1, {"goals_before": 40, "milestone_game": true, "game_no": 300}) == "300th game"
+			and SC.why_goal(4, {"goals_before": 40, "best_goals": 3}) == "Career-best 4 goals"
+			and SC.why_goal(3, {}) == "3 goals today",
+			"A goal's card says why: a first, a round number, a milestone game, a best, or his goals today")
+	_check(SC.why_touch(25, false) == "25 disposals today" and SC.why_touch(31, true) == "Career-best 31 disposals"
+			and SC.ordinal(1) == "1st" and SC.ordinal(22) == "22nd" and SC.ordinal(113) == "113th",
+			"A disposals card says why, and counts read 1st, 22nd, 113th")
+	var said := str((ms.call("_card_due", touch.call("d", 25)) as Dictionary).get("why", ""))
+	var kicked: Dictionary = ms.call("_card_due", goal.call("d", 3))
+	_check(said == "25 disposals today" and str(kicked.get("why", "")) == "3 goals today"
+			and kicked.get("card") is Dictionary,
+			"The match screen hands the card its reason (%s, %s)" % [said, str(kicked.get("why", ""))])
+	var built = SC.new().setup("A B", "COL", {"role": "FWD", "goals": 3, "disposals": 5}, "3 goals today")
+	var why_l = built.find_child("Why", true, false)
+	_check(why_l != null and str(why_l.text).to_lower() == "3 goals today", "The reason is written on the card")
+	built.free()
+	ms.free()
 
 
 ## The first player a call offers: the id behind a "<prefix><id>" button.
