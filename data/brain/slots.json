@@ -1,0 +1,4209 @@
+{
+	"FB": {
+		"title": "Full back",
+		"cards": [
+			"A5"
+		],
+		"reads": {
+			"text": "Reads role card A5 (Key back).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "He knows his man's leading patterns and stronger foot.",
+				"src": [
+					"WAFB14"
+				]
+			},
+			{
+				"text": "Runs 9.1% less distance and 20.1% less high-speed running than nomadic players.",
+				"src": [
+					"ESM20"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, backs hold their men goal side.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "man",
+						"until": "cover_behind"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P5": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P6": {
+				"duty": [
+					{
+						"text": "If his man leads, stay goal side and run with him; spoil from behind with a fist when he can't mark it cleanly.",
+						"src": [
+							"WAFB14",
+							"YC24"
+						],
+						"job": "man",
+						"until": "cover_behind"
+					},
+					{
+						"text": "He may leave his man only when cover is left behind.",
+						"src": [
+							"WAFB14"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P7": {
+				"duty": [
+					{
+						"text": "In a one on one, choose early: mark it or spoil it.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "spoil"
+					},
+					{
+						"text": "If a third man is coming, read it.",
+						"src": [
+							"WAFB14"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [
+					{
+						"text": "If his man leads, stay goal side and run with him; spoil from behind with a fist when he can't mark it cleanly.",
+						"src": [
+							"WAFB14",
+							"YC24"
+						],
+						"job": "man",
+						"until": "cover_behind"
+					},
+					{
+						"text": "He may leave his man only when cover is left behind.",
+						"src": [
+							"WAFB14"
+						]
+					},
+					{
+						"text": "Defenders aim to stop the lead and spoil.",
+						"src": [
+							"YC24"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "Defend the line to goal: stand between the ball and the goal, not just near the man.",
+						"src": [
+							"AFLV26"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"BPL": {
+		"title": "Back pocket",
+		"cards": [
+			"A7"
+		],
+		"reads": {
+			"text": "Reads role card A7 (Small / rebounding back).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Teams make 6-8 bounces a game.",
+				"src": [
+					"FW"
+				]
+			},
+			{
+				"text": "The backs together are always 1-2 players up in their own 50.",
+				"src": [
+					"ALX21"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, backs hold their men goal side.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "man",
+						"until": "cover_behind"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P3": {
+				"duty": [
+					{
+						"text": "At a kick-in he is often the short option in the pocket: short left and short right are 42% of kick-ins.",
+						"src": [
+							"TW-KI"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P4": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P5": {
+				"duty": [
+					{
+						"text": "In transition, move first, and bounce down the wing if there is space.",
+						"src": [
+							"AFLV26"
+						],
+						"job": "support"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P6": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [
+					{
+						"text": "If the ball hits the ground in the back 50, attack it hard, and handball or kick out to space on the open side.",
+						"src": [
+							"YC24"
+						],
+						"job": "contest"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [
+					{
+						"text": "Defenders aim to stop the lead and spoil.",
+						"src": [
+							"YC24"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "Defend the line to goal: stand between the ball and the goal, not just near the man.",
+						"src": [
+							"AFLV26"
+						]
+					},
+					{
+						"text": "In transition, move first, and bounce down the wing if there is space.",
+						"src": [
+							"AFLV26"
+						],
+						"job": "support"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"BPR": {
+		"title": "Back pocket",
+		"cards": [
+			"A7"
+		],
+		"reads": {
+			"text": "Reads role card A7 (Small / rebounding back).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Teams make 6-8 bounces a game.",
+				"src": [
+					"FW"
+				]
+			},
+			{
+				"text": "The backs together are always 1-2 players up in their own 50.",
+				"src": [
+					"ALX21"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, backs hold their men goal side.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "man",
+						"until": "cover_behind"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P3": {
+				"duty": [
+					{
+						"text": "At a kick-in he is often the short option in the pocket: short left and short right are 42% of kick-ins.",
+						"src": [
+							"TW-KI"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P4": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P5": {
+				"duty": [
+					{
+						"text": "In transition, move first, and bounce down the wing if there is space.",
+						"src": [
+							"AFLV26"
+						],
+						"job": "support"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P6": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [
+					{
+						"text": "If the ball hits the ground in the back 50, attack it hard, and handball or kick out to space on the open side.",
+						"src": [
+							"YC24"
+						],
+						"job": "contest"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [
+					{
+						"text": "Defenders aim to stop the lead and spoil.",
+						"src": [
+							"YC24"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "Defend the line to goal: stand between the ball and the goal, not just near the man.",
+						"src": [
+							"AFLV26"
+						]
+					},
+					{
+						"text": "In transition, move first, and bounce down the wing if there is space.",
+						"src": [
+							"AFLV26"
+						],
+						"job": "support"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"HBFL": {
+		"title": "Half-back flank",
+		"cards": [
+			"A7"
+		],
+		"reads": {
+			"text": "Reads role card A7 (Small / rebounding back).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Teams make 6-8 bounces a game.",
+				"src": [
+					"FW"
+				]
+			},
+			{
+				"text": "The backs together are always 1-2 players up in their own 50.",
+				"src": [
+					"ALX21"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, backs hold their men goal side.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "man",
+						"until": "cover_behind"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P3": {
+				"duty": [
+					{
+						"text": "At a kick-in he is often the short option in the pocket: short left and short right are 42% of kick-ins.",
+						"src": [
+							"TW-KI"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P4": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P5": {
+				"duty": [
+					{
+						"text": "In transition, move first, and bounce down the wing if there is space.",
+						"src": [
+							"AFLV26"
+						],
+						"job": "support"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P6": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [
+					{
+						"text": "If the ball hits the ground in the back 50, attack it hard, and handball or kick out to space on the open side.",
+						"src": [
+							"YC24"
+						],
+						"job": "contest"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [
+					{
+						"text": "Defenders aim to stop the lead and spoil.",
+						"src": [
+							"YC24"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "Defend the line to goal: stand between the ball and the goal, not just near the man.",
+						"src": [
+							"AFLV26"
+						]
+					},
+					{
+						"text": "In transition, move first, and bounce down the wing if there is space.",
+						"src": [
+							"AFLV26"
+						],
+						"job": "support"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"HBFR": {
+		"title": "Half-back flank",
+		"cards": [
+			"A7"
+		],
+		"reads": {
+			"text": "Reads role card A7 (Small / rebounding back).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Teams make 6-8 bounces a game.",
+				"src": [
+					"FW"
+				]
+			},
+			{
+				"text": "The backs together are always 1-2 players up in their own 50.",
+				"src": [
+					"ALX21"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, backs hold their men goal side.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "man",
+						"until": "cover_behind"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P3": {
+				"duty": [
+					{
+						"text": "At a kick-in he is often the short option in the pocket: short left and short right are 42% of kick-ins.",
+						"src": [
+							"TW-KI"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P4": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P5": {
+				"duty": [
+					{
+						"text": "In transition, move first, and bounce down the wing if there is space.",
+						"src": [
+							"AFLV26"
+						],
+						"job": "support"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P6": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [
+					{
+						"text": "If the ball hits the ground in the back 50, attack it hard, and handball or kick out to space on the open side.",
+						"src": [
+							"YC24"
+						],
+						"job": "contest"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [
+					{
+						"text": "Defenders aim to stop the lead and spoil.",
+						"src": [
+							"YC24"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "Defend the line to goal: stand between the ball and the goal, not just near the man.",
+						"src": [
+							"AFLV26"
+						]
+					},
+					{
+						"text": "In transition, move first, and bounce down the wing if there is space.",
+						"src": [
+							"AFLV26"
+						],
+						"job": "support"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"CB": {
+		"title": "Centre back",
+		"cards": [
+			"A5"
+		],
+		"reads": {
+			"text": "Reads role card A5 (Key back).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "He knows his man's leading patterns and stronger foot.",
+				"src": [
+					"WAFB14"
+				]
+			},
+			{
+				"text": "Runs 9.1% less distance and 20.1% less high-speed running than nomadic players.",
+				"src": [
+					"ESM20"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, backs hold their men goal side.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "man",
+						"until": "cover_behind"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P5": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P6": {
+				"duty": [
+					{
+						"text": "If his man leads, stay goal side and run with him; spoil from behind with a fist when he can't mark it cleanly.",
+						"src": [
+							"WAFB14",
+							"YC24"
+						],
+						"job": "man",
+						"until": "cover_behind"
+					},
+					{
+						"text": "He may leave his man only when cover is left behind.",
+						"src": [
+							"WAFB14"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P7": {
+				"duty": [
+					{
+						"text": "In a one on one, choose early: mark it or spoil it.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "spoil"
+					},
+					{
+						"text": "If a third man is coming, read it.",
+						"src": [
+							"WAFB14"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [
+					{
+						"text": "If his man leads, stay goal side and run with him; spoil from behind with a fist when he can't mark it cleanly.",
+						"src": [
+							"WAFB14",
+							"YC24"
+						],
+						"job": "man",
+						"until": "cover_behind"
+					},
+					{
+						"text": "He may leave his man only when cover is left behind.",
+						"src": [
+							"WAFB14"
+						]
+					},
+					{
+						"text": "Defenders aim to stop the lead and spoil.",
+						"src": [
+							"YC24"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "Defend the line to goal: stand between the ball and the goal, not just near the man.",
+						"src": [
+							"AFLV26"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"C": {
+		"title": "Centre",
+		"cards": [
+			"A9"
+		],
+		"reads": {
+			"text": "Reads role card A9 (Inside midfielder).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Mids focus on keeping their feet and separating from their man.",
+				"src": [
+					"TW-CB"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up the mids set up around the circle: commonly one ahead of the circle, one behind, one level with the ruck on his hitting side.",
+						"src": [
+							"ABC24"
+						]
+					},
+					{
+						"text": "He stays out of the 10 m circle until the ball is thrown up (Law 13.2).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "Fast-feeders fake one way and go the other; push-and-shovers block for them.",
+						"src": [
+							"TW-CB"
+						]
+					},
+					{
+						"text": "If his ruck gets a clean tap to the planned place, he gathers it at speed and handballs a few metres back to a runner.",
+						"src": [
+							"TW-CB",
+							"ABC24"
+						],
+						"job": "contest"
+					},
+					{
+						"text": "If the tap is lost or messy, he pushes wide for a dirty exit.",
+						"src": [
+							"TW-CB"
+						]
+					},
+					{
+						"text": "The real pattern: tap to the ground, 1-4 s of scrapping, a handball, then a hurried kick.",
+						"src": [
+							"GF26"
+						]
+					},
+					{
+						"text": "After a goal the mids huddle and pick the next centre setup.",
+						"src": [
+							"TW-CB"
+						]
+					},
+					{
+						"value": null,
+						"gap": "G2-mid-distance",
+						"text": "How far he stands from the ruck."
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [
+					{
+						"text": "A tagger usually controls his man at stoppages only.",
+						"src": [
+							"TAG26"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P5": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P6": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "The near midfielders turn straight to the man or the space.",
+						"src": [
+							"AFLV26"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"IL": {
+		"title": "Inside mid",
+		"cards": [
+			"A9"
+		],
+		"reads": {
+			"text": "Reads role card A9 (Inside midfielder).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Mids focus on keeping their feet and separating from their man.",
+				"src": [
+					"TW-CB"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up the mids set up around the circle: commonly one ahead of the circle, one behind, one level with the ruck on his hitting side.",
+						"src": [
+							"ABC24"
+						]
+					},
+					{
+						"text": "He stays out of the 10 m circle until the ball is thrown up (Law 13.2).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "Fast-feeders fake one way and go the other; push-and-shovers block for them.",
+						"src": [
+							"TW-CB"
+						]
+					},
+					{
+						"text": "If his ruck gets a clean tap to the planned place, he gathers it at speed and handballs a few metres back to a runner.",
+						"src": [
+							"TW-CB",
+							"ABC24"
+						],
+						"job": "contest"
+					},
+					{
+						"text": "If the tap is lost or messy, he pushes wide for a dirty exit.",
+						"src": [
+							"TW-CB"
+						]
+					},
+					{
+						"text": "The real pattern: tap to the ground, 1-4 s of scrapping, a handball, then a hurried kick.",
+						"src": [
+							"GF26"
+						]
+					},
+					{
+						"text": "After a goal the mids huddle and pick the next centre setup.",
+						"src": [
+							"TW-CB"
+						]
+					},
+					{
+						"value": null,
+						"gap": "G2-mid-distance",
+						"text": "How far he stands from the ruck."
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [
+					{
+						"text": "A tagger usually controls his man at stoppages only.",
+						"src": [
+							"TAG26"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P5": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P6": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "The near midfielders turn straight to the man or the space.",
+						"src": [
+							"AFLV26"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"IR": {
+		"title": "Inside mid",
+		"cards": [
+			"A9"
+		],
+		"reads": {
+			"text": "Reads role card A9 (Inside midfielder).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Mids focus on keeping their feet and separating from their man.",
+				"src": [
+					"TW-CB"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up the mids set up around the circle: commonly one ahead of the circle, one behind, one level with the ruck on his hitting side.",
+						"src": [
+							"ABC24"
+						]
+					},
+					{
+						"text": "He stays out of the 10 m circle until the ball is thrown up (Law 13.2).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "Fast-feeders fake one way and go the other; push-and-shovers block for them.",
+						"src": [
+							"TW-CB"
+						]
+					},
+					{
+						"text": "If his ruck gets a clean tap to the planned place, he gathers it at speed and handballs a few metres back to a runner.",
+						"src": [
+							"TW-CB",
+							"ABC24"
+						],
+						"job": "contest"
+					},
+					{
+						"text": "If the tap is lost or messy, he pushes wide for a dirty exit.",
+						"src": [
+							"TW-CB"
+						]
+					},
+					{
+						"text": "The real pattern: tap to the ground, 1-4 s of scrapping, a handball, then a hurried kick.",
+						"src": [
+							"GF26"
+						]
+					},
+					{
+						"text": "After a goal the mids huddle and pick the next centre setup.",
+						"src": [
+							"TW-CB"
+						]
+					},
+					{
+						"value": null,
+						"gap": "G2-mid-distance",
+						"text": "How far he stands from the ruck."
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [
+					{
+						"text": "A tagger usually controls his man at stoppages only.",
+						"src": [
+							"TAG26"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P5": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P6": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "The near midfielders turn straight to the man or the space.",
+						"src": [
+							"AFLV26"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"WL": {
+		"title": "Wing",
+		"cards": [
+			"A10"
+		],
+		"reads": {
+			"text": "Reads role card A10 (Outside midfielder / wing).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Up to 17 km a game with 2-4 rotations, against 4-6 for mids.",
+				"src": [
+					"WINGART"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts in his wing area: one a side in each (Law 13.1).",
+						"src": [
+							"LAWS26",
+							"RULES"
+						]
+					},
+					{
+						"value": null,
+						"gap": "G2-wing-in",
+						"text": "Which wing goes in after the tap."
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [
+					{
+						"text": "Near side of the stoppage: he joins in as an extra midfielder.",
+						"src": [
+							"WINGART",
+							"DIR-2026-12-05-WINGS"
+						],
+						"job": "wing_join",
+						"side": "near"
+					},
+					{
+						"text": "Near side: if the ball goes past him the wrong way, he sprints back; if his team wins it, he holds and gives numbers going forward.",
+						"src": [
+							"WINGART"
+						],
+						"side": "near"
+					},
+					{
+						"text": "Far side of the stoppage: he holds width and discipline.",
+						"src": [
+							"WINGART",
+							"DIR-2026-12-05-WINGS"
+						],
+						"job": "wing_hold",
+						"side": "far"
+					},
+					{
+						"text": "He watches the whole stoppage and directs teammates.",
+						"src": [
+							"WINGART"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [
+					{
+						"text": "On the far side he is the switch outlet.",
+						"src": [
+							"WINGART"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P5": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P6": {
+				"duty": [
+					{
+						"text": "On the far side he closes the opposition's exits.",
+						"src": [
+							"WINGART"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "On the far side he gets back on a turnover.",
+						"src": [
+							"WINGART"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"WR": {
+		"title": "Wing",
+		"cards": [
+			"A10"
+		],
+		"reads": {
+			"text": "Reads role card A10 (Outside midfielder / wing).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Up to 17 km a game with 2-4 rotations, against 4-6 for mids.",
+				"src": [
+					"WINGART"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts in his wing area: one a side in each (Law 13.1).",
+						"src": [
+							"LAWS26",
+							"RULES"
+						]
+					},
+					{
+						"value": null,
+						"gap": "G2-wing-in",
+						"text": "Which wing goes in after the tap."
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [
+					{
+						"text": "Near side of the stoppage: he joins in as an extra midfielder.",
+						"src": [
+							"WINGART",
+							"DIR-2026-12-05-WINGS"
+						],
+						"job": "wing_join",
+						"side": "near"
+					},
+					{
+						"text": "Near side: if the ball goes past him the wrong way, he sprints back; if his team wins it, he holds and gives numbers going forward.",
+						"src": [
+							"WINGART"
+						],
+						"side": "near"
+					},
+					{
+						"text": "Far side of the stoppage: he holds width and discipline.",
+						"src": [
+							"WINGART",
+							"DIR-2026-12-05-WINGS"
+						],
+						"job": "wing_hold",
+						"side": "far"
+					},
+					{
+						"text": "He watches the whole stoppage and directs teammates.",
+						"src": [
+							"WINGART"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [
+					{
+						"text": "On the far side he is the switch outlet.",
+						"src": [
+							"WINGART"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P5": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P6": {
+				"duty": [
+					{
+						"text": "On the far side he closes the opposition's exits.",
+						"src": [
+							"WINGART"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "On the far side he gets back on a turnover.",
+						"src": [
+							"WINGART"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"RUCK": {
+		"title": "Ruck",
+		"cards": [
+			"A11"
+		],
+		"reads": {
+			"text": "Reads role card A11 (Ruck).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Runs 4.6% less distance and 47.9% less high-speed running than nomadic players.",
+				"src": [
+					"ESM20"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "His side's one nominated ruck: inside the 10 m circle in his defensive half until the ball is thrown up (Laws 13.1(c), 13.2).",
+						"src": [
+							"LAWS26"
+						],
+						"job": "ruck",
+						"until": "ball_past_reach"
+					},
+					{
+						"text": "75-80% of taps go to the planned place.",
+						"src": [
+							"TW-CB"
+						]
+					},
+					{
+						"text": "If his team has no clean tap target, tap to space on the hitting side, or block and let his mids feed.",
+						"src": [
+							"TW-CB",
+							"RUCKS16"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [
+					{
+						"text": "Around the ground he follows the ball to stoppages.",
+						"src": [
+							"RUCK17",
+							"GF21"
+						],
+						"job": "ruck",
+						"until": "ball_past_reach"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [
+					{
+						"text": "Around the ground he is a marking target behind the play.",
+						"src": [
+							"RUCK17",
+							"GF21"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P5": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P6": {
+				"duty": [
+					{
+						"text": "He sits behind the ball as a spare when needed.",
+						"src": [
+							"GF21"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P11": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"HFF": {
+		"title": "Half forward",
+		"cards": [
+			"A3"
+		],
+		"reads": {
+			"text": "Reads role card A3 (Centre half-forward / high half-forward).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "A low-possession role; in the modern role he also defends the opposition's ball movement.",
+				"src": [
+					"TW-HF"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, forwards lead to space.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [
+					{
+						"text": "If his team has the ball in its back half, push up to the wing or centre, and be a kick target or a marking contest at the hit-up point.",
+						"src": [
+							"TW-HF",
+							"ALX19"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P5": {
+				"duty": [
+					{
+						"text": "If his team has the ball in its back half, push up to the wing or centre, and be a kick target or a marking contest at the hit-up point.",
+						"src": [
+							"TW-HF",
+							"ALX19"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P6": {
+				"duty": [
+					{
+						"text": "If the opposition wins the ball he becomes a defender: he guards space and closes the outlets.",
+						"src": [
+							"TW-HF"
+						],
+						"job": "press"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "If the opposition wins the ball he becomes a defender: he guards space and closes the outlets.",
+						"src": [
+							"TW-HF"
+						],
+						"job": "press"
+					},
+					{
+						"text": "If his team wins it back, sprint back towards goal so he isn't left as a high spare.",
+						"src": [
+							"TW-HF"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"HFFL": {
+		"title": "Half-forward flank",
+		"cards": [
+			"A4"
+		],
+		"reads": {
+			"text": "Reads role card A4 (Half-forward flanker).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Built from the high half-forward's card, but wider.",
+				"src": [
+					"TW-HF",
+					"VIS"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, forwards lead to space.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [
+					{
+						"text": "At a forward-50 ball-up he holds a release place at the back of the stoppage.",
+						"src": [
+							"GF21"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [
+					{
+						"text": "As the high half-forward, but wider: he keeps width so the switch has somewhere to go.",
+						"src": [
+							"TW-HF",
+							"VIS"
+						]
+					},
+					{
+						"text": "If his team has the ball in its back half, push up to the wing or centre, and be a kick target or a marking contest at the hit-up point.",
+						"src": [
+							"TW-HF",
+							"ALX19"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P5": {
+				"duty": [
+					{
+						"text": "If his team has the ball in its back half, push up to the wing or centre, and be a kick target or a marking contest at the hit-up point.",
+						"src": [
+							"TW-HF",
+							"ALX19"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P6": {
+				"duty": [
+					{
+						"text": "He pushes up to the wing defensively.",
+						"src": [
+							"TW-HF",
+							"VIS"
+						]
+					},
+					{
+						"text": "If the opposition wins the ball he becomes a defender: he guards space and closes the outlets.",
+						"src": [
+							"TW-HF"
+						],
+						"job": "press"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "If the opposition wins the ball he becomes a defender: he guards space and closes the outlets.",
+						"src": [
+							"TW-HF"
+						],
+						"job": "press"
+					},
+					{
+						"text": "If his team wins it back, sprint back towards goal so he isn't left as a high spare.",
+						"src": [
+							"TW-HF"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"HFFR": {
+		"title": "Half-forward flank",
+		"cards": [
+			"A4"
+		],
+		"reads": {
+			"text": "Reads role card A4 (Half-forward flanker).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Built from the high half-forward's card, but wider.",
+				"src": [
+					"TW-HF",
+					"VIS"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, forwards lead to space.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [
+					{
+						"text": "At a forward-50 ball-up he holds a release place at the back of the stoppage.",
+						"src": [
+							"GF21"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [
+					{
+						"text": "As the high half-forward, but wider: he keeps width so the switch has somewhere to go.",
+						"src": [
+							"TW-HF",
+							"VIS"
+						]
+					},
+					{
+						"text": "If his team has the ball in its back half, push up to the wing or centre, and be a kick target or a marking contest at the hit-up point.",
+						"src": [
+							"TW-HF",
+							"ALX19"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P5": {
+				"duty": [
+					{
+						"text": "If his team has the ball in its back half, push up to the wing or centre, and be a kick target or a marking contest at the hit-up point.",
+						"src": [
+							"TW-HF",
+							"ALX19"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P6": {
+				"duty": [
+					{
+						"text": "He pushes up to the wing defensively.",
+						"src": [
+							"TW-HF",
+							"VIS"
+						]
+					},
+					{
+						"text": "If the opposition wins the ball he becomes a defender: he guards space and closes the outlets.",
+						"src": [
+							"TW-HF"
+						],
+						"job": "press"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P7": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "If the opposition wins the ball he becomes a defender: he guards space and closes the outlets.",
+						"src": [
+							"TW-HF"
+						],
+						"job": "press"
+					},
+					{
+						"text": "If his team wins it back, sprint back towards goal so he isn't left as a high spare.",
+						"src": [
+							"TW-HF"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"FPL": {
+		"title": "Forward pocket",
+		"cards": [
+			"A2"
+		],
+		"reads": {
+			"text": "Reads role card A2 (Small forward).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Most goals come from spills and ground balls: at least 10 of 14 general-play goals.",
+				"src": [
+					"GF21"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, forwards lead to space.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P3": {
+				"duty": [
+					{
+						"text": "At a kick-in, look uninterested, then close the gap the kicker picks.",
+						"src": [
+							"TW-KI"
+						],
+						"job": "press"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P4": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P5": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P6": {
+				"duty": [
+					{
+						"text": "If a defender wins the ball, chase or close him at once, and try to tackle before he disposes.",
+						"src": [
+							"PRESS16",
+							"TW-KI"
+						],
+						"job": "chase"
+					},
+					{
+						"text": "When the ball goes over his head into the back half, he pushes up to the arc or wing to defend.",
+						"src": [
+							"TW-HF"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P7": {
+				"duty": [
+					{
+						"text": "A tall contest is coming in: most marking contests spill, and at least 10 of 14 general-play goals started from a spill or a ground ball.",
+						"src": [
+							"GF21"
+						],
+						"job": "crumb"
+					},
+					{
+						"value": null,
+						"gap": "F11",
+						"text": "How far from the pack he stands."
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [
+					{
+						"text": "A tall contest is coming in: most marking contests spill, and at least 10 of 14 general-play goals started from a spill or a ground ball.",
+						"src": [
+							"GF21"
+						],
+						"job": "crumb"
+					},
+					{
+						"value": null,
+						"gap": "F11",
+						"text": "How far from the pack he stands."
+					},
+					{
+						"text": "If he gets the ball in the pocket under pressure, snap around the body.",
+						"src": [
+							"GF21"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "If a defender wins the ball, chase or close him at once, and try to tackle before he disposes.",
+						"src": [
+							"PRESS16",
+							"TW-KI"
+						],
+						"job": "chase"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"FPR": {
+		"title": "Forward pocket",
+		"cards": [
+			"A2"
+		],
+		"reads": {
+			"text": "Reads role card A2 (Small forward).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Most goals come from spills and ground balls: at least 10 of 14 general-play goals.",
+				"src": [
+					"GF21"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, forwards lead to space.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P3": {
+				"duty": [
+					{
+						"text": "At a kick-in, look uninterested, then close the gap the kicker picks.",
+						"src": [
+							"TW-KI"
+						],
+						"job": "press"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P4": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P5": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P6": {
+				"duty": [
+					{
+						"text": "If a defender wins the ball, chase or close him at once, and try to tackle before he disposes.",
+						"src": [
+							"PRESS16",
+							"TW-KI"
+						],
+						"job": "chase"
+					},
+					{
+						"text": "When the ball goes over his head into the back half, he pushes up to the arc or wing to defend.",
+						"src": [
+							"TW-HF"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P7": {
+				"duty": [
+					{
+						"text": "A tall contest is coming in: most marking contests spill, and at least 10 of 14 general-play goals started from a spill or a ground ball.",
+						"src": [
+							"GF21"
+						],
+						"job": "crumb"
+					},
+					{
+						"value": null,
+						"gap": "F11",
+						"text": "How far from the pack he stands."
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [
+					{
+						"text": "A tall contest is coming in: most marking contests spill, and at least 10 of 14 general-play goals started from a spill or a ground ball.",
+						"src": [
+							"GF21"
+						],
+						"job": "crumb"
+					},
+					{
+						"value": null,
+						"gap": "F11",
+						"text": "How far from the pack he stands."
+					},
+					{
+						"text": "If he gets the ball in the pocket under pressure, snap around the body.",
+						"src": [
+							"GF21"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P11": {
+				"duty": [
+					{
+						"text": "If a defender wins the ball, chase or close him at once, and try to tackle before he disposes.",
+						"src": [
+							"PRESS16",
+							"TW-KI"
+						],
+						"job": "chase"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	},
+	"FF": {
+		"title": "Full forward",
+		"cards": [
+			"A1"
+		],
+		"reads": {
+			"text": "Reads role card A1 (Key forward).",
+			"src": [
+				"REPO-N1-PLAN"
+			]
+		},
+		"notes": [
+			{
+				"text": "Runs 5.8% less distance and 15.6% less high-speed running than nomadic players.",
+				"src": [
+					"ESM20"
+				]
+			},
+			{
+				"text": "Talls are often sent up the ground, with smalls left deep and the ball kicked over the top.",
+				"src": [
+					"SEN25F"
+				]
+			}
+		],
+		"phases": {
+			"P1": {
+				"duty": [
+					{
+						"text": "At the ball-up he starts inside his own 50: six a side in each 50 (Law 13.1).",
+						"src": [
+							"LAWS26"
+						]
+					},
+					{
+						"text": "After the tap, forwards lead to space.",
+						"src": [
+							"WAFB14"
+						],
+						"job": "lead"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P2": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P3": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P4": {
+				"duty": [
+					{
+						"text": "If a teammate looks up with time, lead into the space in front, then turn and fight back for the ball.",
+						"src": [
+							"YC24"
+						],
+						"job": "lead",
+						"until": "beaten_to_lead"
+					},
+					{
+						"text": "If he is beaten to the lead, double back towards goal for the kick over the top.",
+						"src": [
+							"YC24",
+							"SEN25F"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P5": {
+				"duty": [
+					{
+						"text": "If a teammate looks up with time, lead into the space in front, then turn and fight back for the ball.",
+						"src": [
+							"YC24"
+						],
+						"job": "lead",
+						"until": "beaten_to_lead"
+					},
+					{
+						"text": "If he is beaten to the lead, double back towards goal for the kick over the top.",
+						"src": [
+							"YC24",
+							"SEN25F"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P6": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P7": {
+				"duty": [
+					{
+						"text": "The ball is going to a pack: only about 1 in 4 aerial contests is held, the rest go to ground.",
+						"src": [
+							"GF26"
+						],
+						"job": "contest"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P8": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P9": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P10": {
+				"duty": [
+					{
+						"text": "If a teammate looks up with time, lead into the space in front, then turn and fight back for the ball.",
+						"src": [
+							"YC24"
+						],
+						"job": "lead",
+						"until": "beaten_to_lead"
+					},
+					{
+						"text": "If he is beaten to the lead, double back towards goal for the kick over the top.",
+						"src": [
+							"YC24",
+							"SEN25F"
+						]
+					},
+					{
+						"text": "The ball is going to a pack: only about 1 in 4 aerial contests is held, the rest go to ground.",
+						"src": [
+							"GF26"
+						],
+						"job": "contest"
+					},
+					{
+						"text": "He drags his defender away to open space for the smalls.",
+						"src": [
+							"VIS"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P11": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P12": {
+				"duty": [],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				},
+				"unsourced": {
+					"value": null,
+					"gap": "S-slot-duty",
+					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			}
+		}
+	}
+}

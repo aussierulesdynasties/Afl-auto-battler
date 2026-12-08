@@ -474,6 +474,179 @@ def check_team_rates() -> list[str]:
     return problems
 
 
+def check_brain_rules() -> list[str]:
+    """data/brain/ (footballing-brain N1): every source code a line cites is in
+    sources.json; every behaviour code is in the source register of
+    docs/research/AFL_PLAYER_BEHAVIOUR_RESEARCH.md; a method code names a real
+    heading of the methods research and a repo code a real file; no number
+    without a source; every gap line is still null and names a known gap; the
+    positions, plans, ratings, rated positions and traits are the game's own."""
+    folder = os.path.join(ROOT, "data", "brain")
+    if not os.path.isdir(folder):
+        return []
+    problems: list[str] = []
+
+    def read(*parts: str) -> str:
+        with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
+            return f.read()
+
+    files = ["sources", "body", "phases", "slots", "jobs", "on_ball", "adjust"]
+    d = {}
+    for name in files:
+        path = os.path.join(folder, name + ".json")
+        if not os.path.exists(path):
+            problems.append(f"data/brain/{name}.json: missing")
+            continue
+        with open(path, encoding="utf-8") as f:
+            d[name] = json.load(f)
+    if problems:
+        return problems
+    codes = d["sources"].get("codes", {})
+    gaps = d["sources"].get("gaps", {})
+
+    # --- the register -------------------------------------------------------
+    research = read("docs", "research", "AFL_PLAYER_BEHAVIOUR_RESEARCH.md")
+    register: set[str] = set()
+    for row in research.split("# Source register", 1)[-1].splitlines():
+        m = re.match(r"^\| (.+?) \| .+ \|$", row)
+        if m and m.group(1) not in ("Code", "---"):
+            register.update(c.strip() for c in m.group(1).split(","))
+    methods = read("docs", "research", "FOOTBALL_AI_METHODS_RESEARCH.md")
+    headings = {h.lstrip("#").strip() for h in methods.splitlines() if h.startswith("#")}
+    behaviour = 0
+    for code, row in codes.items():
+        kind = row.get("kind")
+        if kind == "behaviour":
+            behaviour += 1
+            if code not in register:
+                problems.append(f"data/brain/sources.json {code}: not in the research source register")
+        elif kind == "method":
+            if row.get("section") not in headings:
+                problems.append(f"data/brain/sources.json {code}: no heading '{row.get('section')}' in {row.get('doc')}")
+        elif kind == "director":
+            if not row.get("words") or not row.get("date"):
+                problems.append(f"data/brain/sources.json {code}: a ruling needs his words and the date")
+        elif kind == "repo":
+            if not os.path.exists(os.path.join(ROOT, *str(row.get("path", "?")).split("/"))):
+                problems.append(f"data/brain/sources.json {code}: no file {row.get('path')}")
+        else:
+            problems.append(f"data/brain/sources.json {code}: unknown kind {kind}")
+    for code in sorted(register - set(codes)):
+        problems.append(f"data/brain/sources.json: register code {code} was not copied in")
+    for i in range(1, 12):
+        if f"F{i}" not in gaps:
+            problems.append(f"data/brain/sources.json: research gap F{i} is missing")
+
+    # --- the lines ----------------------------------------------------------
+    banned = re.compile(r"(?i)\bspots?\b")
+    named: dict[str, set[str]] = {"ratings": set(), "rated_positions": set(), "traits": set()}
+    counts = {"lines": 0, "gaps": 0}
+    # BrainRules.LINE_KEYS: the only keys a line may carry.
+    line_keys = {"id", "text", "value", "unit", "range", "src", "gap", "note", "job", "until", "side"}
+
+    def is_num(v) -> bool:
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+    def walk(node, path: str) -> None:
+        if isinstance(node, dict):
+            if any(k in node for k in ("text", "src", "value", "range", "gap")):
+                counts["lines"] += 1
+                src = node.get("src", [])
+                for code in src:
+                    if code not in codes:
+                        problems.append(f"{path}: unknown source {code}")
+                if "gap" in node:
+                    counts["gaps"] += 1
+                    if node["gap"] not in gaps:
+                        problems.append(f"{path}: unknown gap {node['gap']}")
+                    if node.get("value") is not None:
+                        problems.append(f"{path}: a gap line holds a number")
+                value = node.get("value")
+                if "value" in node and value is None and "gap" not in node:
+                    problems.append(f"{path}: a null value names no gap")
+                if (is_num(value) or "range" in node) and not src:
+                    problems.append(f"{path}: a number with no source")
+                if "value" not in node and "range" not in node and not src and "gap" not in node:
+                    problems.append(f"{path}: a line with no source")
+                for k, v in node.items():
+                    if isinstance(v, str) and banned.search(v):
+                        problems.append(f"{path}: banned word")
+                    # A number sits under value or range only, beside its source.
+                    if k not in line_keys:
+                        problems.append(f"{path}: a line has no '{k}'")
+                    elif k == "range":
+                        if not (isinstance(v, list) and len(v) == 2 and all(is_num(x) for x in v)):
+                            problems.append(f"{path}: a range is two numbers")
+                    elif k == "src":
+                        if not (isinstance(v, list) and all(isinstance(x, str) for x in v)):
+                            problems.append(f"{path}: src is a list of source codes")
+                    elif k == "value":
+                        if v is not None and not is_num(v):
+                            problems.append(f"{path}: value is not a number")
+                    elif not isinstance(v, str):
+                        problems.append(f"{path}: '{k}' is words, never a number or a list")
+                return
+            for k, v in node.items():
+                if k in named:
+                    named[k].update(v.keys() if isinstance(v, dict) else v if isinstance(v, list) else [])
+                walk(v, f"{path}/{k}")
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, f"{path}/{i}")
+        elif isinstance(node, str):
+            if banned.search(node):
+                problems.append(f"{path}: banned word")
+        else:
+            problems.append(f"{path}: a bare number or null outside a line")
+
+    for name in files[1:]:
+        walk(d[name], f"data/brain/{name}.json")
+
+    # --- the game's own lists -------------------------------------------------
+    slots = set(re.findall(r'\{"key": "(\w+)"', read("scripts", "ui", "FormationView.gd")))
+    if set(d["slots"]) != slots:
+        problems.append("data/brain/slots.json: keys differ from FormationView.SLOTS: %s"
+                        % sorted(set(d["slots"]) ^ slots))
+    phases = {"P%d" % i for i in range(1, 13)}
+    if set(d["phases"]) != phases:
+        problems.append("data/brain/phases.json: keys are not P1 to P12")
+    for key, row in d["slots"].items():
+        if set(row.get("phases", {})) != phases:
+            problems.append(f"data/brain/slots.json {key}: phases are not P1 to P12")
+    sim = read("scripts", "sim", "MatchSim.gd")
+    block = sim.split("const PLANS := {", 1)[-1].split("\n}", 1)[0]
+    plans = set(re.findall(r'^\t"(\w+)": \{', block, re.M)) | {"balanced"}
+    if set(d["adjust"].get("plans", {})) != plans:
+        problems.append("data/brain/adjust.json: plans differ from MatchSim.PLANS plus balanced: %s"
+                        % sorted(set(d["adjust"].get("plans", {})) ^ plans))
+
+    def const_list(text: str, name: str) -> set[str]:
+        m = re.search(r"const %s := \[(.*?)\]" % name, text, re.S)
+        return set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
+
+    ratings = const_list(read("scripts", "sim", "Attributes.gd"), "KEYS")
+    positions = const_list(read("scripts", "sim", "Rating.gd"), "POSITIONS")
+    traits_src = read("scripts", "sim", "Traits.gd")
+    traits = set(re.findall(r'^\t"(\w+)": \{"label"', traits_src.split("const DEFS", 1)[-1], re.M))
+    for what, have, known in (("rating", named["ratings"], ratings),
+                              ("rated position", named["rated_positions"], positions),
+                              ("trait", named["traits"], traits)):
+        if not have:
+            problems.append(f"data/brain: names no {what}")
+        for n in sorted(have - known):
+            problems.append(f"data/brain: unknown {what} {n}")
+    loader = read("scripts", "sim", "brain", "BrainRules.gd")
+    if const_list(loader, "SLOT_KEYS") != slots:
+        problems.append("BrainRules.SLOT_KEYS differs from FormationView.SLOTS")
+    if const_list(loader, "LINE_KEYS") != line_keys:
+        problems.append("BrainRules.LINE_KEYS differs from this check's line keys")
+    if const_list(loader, "PLAN_KEYS") != plans:
+        problems.append("BrainRules.PLAN_KEYS differs from MatchSim.PLANS plus balanced")
+    print("  brain rules: %d lines, %d gaps still null, %d behaviour codes in the register"
+          % (counts["lines"], counts["gaps"], behaviour))
+    return problems
+
+
 def main() -> int:
     with open(CSV_PATH, newline="", encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
@@ -550,6 +723,7 @@ def main() -> int:
     problems.extend(check_identity_rules())
     problems.extend(check_bio())
     problems.extend(check_fictional_identity())
+    problems.extend(check_brain_rules())
 
     if problems:
         print(f"\n{len(problems)} problem(s) found:")

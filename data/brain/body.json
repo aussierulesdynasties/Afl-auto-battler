@@ -1,0 +1,190 @@
+{
+	"top_speed_base_kmh": {
+		"value": 32.5,
+		"unit": "km/h",
+		"text": "The top speed a Speed rating of 70 stands for.",
+		"src": [
+			"REPO-SPEED-SCALE"
+		]
+	},
+	"top_speed_base_rating": {
+		"value": 70,
+		"unit": "rating",
+		"text": "The Speed rating that stands for 32.5 km/h.",
+		"src": [
+			"REPO-SPEED-SCALE"
+		]
+	},
+	"top_speed_rating_per_kmh": {
+		"value": 8,
+		"unit": "rating per km/h",
+		"text": "Speed rating points for each km/h of top speed: top speed = 32.5 + (Speed - 70) / 8 km/h.",
+		"src": [
+			"REPO-SPEED-SCALE"
+		]
+	},
+	"sprint_distance_m": {
+		"value": 20,
+		"unit": "m",
+		"text": "The combine sprint the Speed rating is read from.",
+		"src": [
+			"REPO-SPEED-SCALE"
+		]
+	},
+	"sprint_base_s": {
+		"value": 2.8,
+		"unit": "s",
+		"text": "The 20 m time a Speed rating of 90 stands for.",
+		"src": [
+			"REPO-SPEED-SCALE"
+		]
+	},
+	"sprint_base_rating": {
+		"value": 90,
+		"unit": "rating",
+		"text": "The Speed rating that stands for a 2.80 s 20 m.",
+		"src": [
+			"REPO-SPEED-SCALE"
+		]
+	},
+	"sprint_rating_per_s": {
+		"value": 133.3,
+		"unit": "rating per s",
+		"text": "Speed rating points for each second over 20 m: time = 2.80 + (90 - Speed) / 133.3 s.",
+		"src": [
+			"REPO-SPEED-SCALE"
+		]
+	},
+	"sprint_gate_fix_s": {
+		"value": 0.3,
+		"unit": "s",
+		"text": "Added to a timing-gate sprint time before the curve is fitted.",
+		"src": [
+			"VESC21",
+			"DIR-2026-12-05-SPRINT"
+		]
+	},
+	"sprint_curve": {
+		"text": "Speed at time t = top speed x (1 - e^(-t/tau)). tau is fitted so he covers 20 m in his rating's combine time plus the timing-gate fix; his greatest acceleration is top speed / tau.",
+		"src": [
+			"VESC21",
+			"DIR-2026-12-05-SPRINT"
+		]
+	},
+	"think_s": {
+		"value": 0.25,
+		"unit": "s",
+		"text": "He makes a decision every quarter second.",
+		"src": [
+			"M-FM"
+		]
+	},
+	"reaction_s": {
+		"value": 0.7,
+		"unit": "s",
+		"text": "When his target changes he carries his speed and direction this long before he turns (soccer; no AFL figure, gap F7).",
+		"src": [
+			"M-PC"
+		]
+	},
+	"quarter_peak_mps": {
+		"range": [
+			7.0,
+			7.2
+		],
+		"unit": "m/s",
+		"text": "A quarter's peak speed: 7.2 m/s in lost quarters, 7.0 m/s in won quarters. A check, not a setting.",
+		"src": [
+			"WING21"
+		]
+	},
+	"contest_within_m": {
+		"value": 2,
+		"unit": "m",
+		"text": "A player counts as in a contest if he is within this distance at the moment it happens.",
+		"src": [
+			"SPEN19"
+		]
+	},
+	"shepherd_ball_within_m": {
+		"value": 5,
+		"unit": "m",
+		"text": "Shepherding contact is allowed only when the ball is within this distance (Law 18.3.4).",
+		"src": [
+			"LAWS26"
+		]
+	},
+	"commit_in_2s": {
+		"text": "How far a player commits to a ball with 2 s to get there: 0.8 m at 2 m/s, 1.6 m at 4 m/s, 3.7 m at 6 m/s, 5.3 m at 8 m/s.",
+		"src": [
+			"SPEN19"
+		]
+	},
+	"move_while_kick_in_air": {
+		"text": "A player can move about 30 m in the roughly 4 s a kick is in the air.",
+		"src": [
+			"SPEN19"
+		]
+	},
+	"ruck_reach_m": {
+		"value": null,
+		"range": [
+			3.37,
+			3.62
+		],
+		"unit": "m",
+		"gap": "S-ruck-reach",
+		"text": "Running vertical jump reach of the 2015 draft rucks (200-203 cm tall): 337-362 cm.",
+		"src": [
+			"TOPEND15"
+		]
+	},
+	"throw_up_height_m": {
+		"value": null,
+		"gap": "G1-throw-height",
+		"src": [
+			"AFLQ-UMP26"
+		],
+		"text": "The umpire throws it 'twice the height of your rucks and straight'; no height in metres."
+	},
+	"radius_m": {
+		"value": null,
+		"gap": "S-body-radius",
+		"text": "A player's body radius."
+	},
+	"avoidance_m": {
+		"value": null,
+		"gap": "S-avoidance",
+		"text": "How far players keep from each other when running."
+	},
+	"ruck_top_speed": {
+		"value": null,
+		"gap": "G7-ruck-top-speed",
+		"text": "Ruck top speed against other positions: his Speed rating stands until a source says more."
+	},
+	"acceleration_limit": {
+		"value": null,
+		"gap": "G7-accel-braking",
+		"text": "An AFL peak acceleration in m/s2 beyond the sprint curve."
+	},
+	"braking_limit": {
+		"value": null,
+		"gap": "G7-accel-braking",
+		"text": "An AFL braking limit in m/s2 (soccer and American football figures only)."
+	},
+	"gather_reach": {
+		"value": null,
+		"gap": "G7-gather",
+		"text": "How close and how slow a ground ball must be to gather."
+	},
+	"standing_reach": {
+		"value": null,
+		"gap": "G7-standing-reach",
+		"text": "Standing reach by position."
+	},
+	"tackle_start": {
+		"value": null,
+		"gap": "G4-tackle-start",
+		"text": "How far from the carrier a tackle starts."
+	}
+}

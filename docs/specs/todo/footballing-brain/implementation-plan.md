@@ -27,7 +27,7 @@ exact words>"` (CLAUDE.md).
 
 | Ticket | Status | Completed Date | Notes |
 |--------|--------|----------------|-------|
-| N1 | Pending | - | - |
+| N1 | Done | 2026-12-09 | GREEN: `tools/run_tests.sh --quick brain_rules` exit 0, "Brain rules tests: 12 of 12 functions, 391 checks, 0 failures", no SCRIPT ERROR; `validate_data.py` (829 lines, 217 gaps still null, 107 behaviour codes), `check_suite_seeds.sh`, `lint.py`, `check_doc_sizes.py`, histories `--check` all exit 0 |
 | N2 | Pending | - | - |
 | N3 | Pending | - | - |
 
