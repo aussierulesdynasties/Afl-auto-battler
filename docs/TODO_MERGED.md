@@ -385,3 +385,9 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 235: Merged #2596: Row 235: Tasmania's must-trade picks take best-22 players only; clubs go by place name.
 - 202: Merged #2597: 3D 1.0 plan: boots now, beards wait with the heads.
 - 163: Merged #2598: Row 163: a list left alone bids for free agents from day one and buys once at the close.
+- 202: Merged #2601: Marvel: harbour plazas as in the Nov 2025 aerial (cow on the south plaza, jetties, water under the plaza).
+- 202: Merged #2603: Marvel: wet paving and Stadium Square glass reflections.
+- 133: Merged #2604: Break screen wording: Defensive set-up and Bring the heat, as the director picked.
+- 207: Merged #2605: Match picture: no Turnover caption; a goal kicker's stat card waits for the replay.
+- 202: Merged #2606: 3D 1.0 plan: Marvel harbour plazas merged; reflections wait for his look.
+- 202: Merged #2607: 3D 1.0 plan: Marvel wet paving and glass reflections merged.
