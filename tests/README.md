@@ -179,6 +179,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `behaviour_probe` | The behaviour harness (`tools/balance.sh behaviour`): a position log read, checked and refused by name, and scored into known answers from hand-written logs and tests/fixtures/poslog/ |
 | `big_call` | The Hub's weekly "one big call": which beat, press item or approach comes first |
 | `bonds` | Player bonds: seeded by one rule at every club, both sides of a tie, the cap, the fallout of a drop, trade or delisting |
+| `brain_rules` | The brain's rules as data (data/brain/): a source on every line, gaps null and named, every position in every phase, each job's own reasons to end |
 | `break_talks` | Quarter-break talks (BreakTalks): the dice rules, the sit-down and half-time speech, rival clubs |
 | `calls` | The match calls: old calls (main ruck, play-through, rotation) load cleanly and are ignored |
 | `career_highs` | Career highs (CareerHighs.gd): a new best said once in the news and once in the match feed |

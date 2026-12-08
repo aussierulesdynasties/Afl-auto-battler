@@ -1029,6 +1029,8 @@ Notes on the evidence (second pass):
 | WIS10 | Wisbey B, Montgomery PG, Pyne DB, Rattray B, "Quantifying movement demands of AFL football using GPS tracking", J Sci Med Sport 13:531-536 | 2010 | https://unleash.catapult.com/wp-content/uploads/research//AFL/Wisbey%20(2010)%20Quantifying%20movement%20demands%20of%20AFL%20football%20using%20GPS%20tracking.pdf |
 | AFLDC | AFL Draft Combine page | current | https://www.afl.com.au/draft/combine |
 | NIT26 | NIT news, 2026 combine results | 2026 | https://nit.com.au/22-10-2026/27118/ |
+| RUN19-snippet | A search-result snippet beside RUN19 (the distance split by role); the article itself was not read. Weak | unknown | none |
+| DB-1916 | docs/DIRECTOR_BIBLE.md, item "61. Intercept targets" (cited in P11 as "DIRECTOR_BIBLE line 1916"; the line number moves as the file grows), quoting Champion Data | 2025 | none |
 
 Notes on the register:
 - Years for the game reviews and AFLW-DEF are the year of the game or article as best read. Check them before

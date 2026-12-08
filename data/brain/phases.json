@@ -1,0 +1,788 @@
+{
+	"P1": {
+		"name": "Centre ball-up",
+		"facts": [
+			{
+				"text": "The umpire throws the ball up; there is no bounce (Law 12.2.2).",
+				"src": [
+					"LAWS26"
+				]
+			},
+			{
+				"text": "One nominated ruck a side; with none, play restarts at once and the ball must hit the ground first.",
+				"src": [
+					"AFL7"
+				]
+			},
+			{
+				"text": "Six a side in each 50, four a side in the centre square (the ruck one of them), one a side in each wing area (Law 13.1).",
+				"src": [
+					"LAWS26",
+					"RULES"
+				]
+			},
+			{
+				"text": "The ruck stands inside the 10 m circle in his defensive half; he may enter his attacking half or leave the circle only once the ball is thrown up, and nobody else enters the circle before then (Laws 13.1(c), 13.2).",
+				"src": [
+					"LAWS26"
+				]
+			},
+			{
+				"value": 50,
+				"unit": "m",
+				"text": "The centre square is 50 x 50 m (Law 3.5).",
+				"src": [
+					"LAWS26"
+				]
+			},
+			{
+				"value": 3,
+				"unit": "m",
+				"text": "The centre circle is 3 m across (Law 3.5).",
+				"src": [
+					"LAWS26"
+				]
+			},
+			{
+				"value": 10,
+				"unit": "m",
+				"text": "The outer circle is 10 m across (Law 3.5).",
+				"src": [
+					"LAWS26"
+				]
+			},
+			{
+				"value": null,
+				"gap": "P1-mids-count",
+				"text": "Mids a side around the circle."
+			},
+			{
+				"text": "A common setup: one mid ahead of the circle, one behind, one level with the ruck on his hitting side; some clubs put two behind or two ahead.",
+				"src": [
+					"ABC24"
+				]
+			},
+			{
+				"range": [
+					2.5,
+					3.5
+				],
+				"unit": "s",
+				"text": "From the tap to the first clearance kick.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"range": [
+					75,
+					80
+				],
+				"unit": "%",
+				"text": "Taps that go to the planned place.",
+				"src": [
+					"TW-CB"
+				]
+			},
+			{
+				"text": "The first handball usually goes slightly backwards; back-right gets about 10% more first handballs than back-left.",
+				"src": [
+					"ABC24"
+				]
+			},
+			{
+				"text": "Chains that start ahead of the circle do best; centre ball-ups make about 10% of scores.",
+				"src": [
+					"ABC24"
+				]
+			},
+			{
+				"text": "After the tap, forwards lead to space and backs hold their men goal side.",
+				"src": [
+					"WAFB14"
+				]
+			},
+			{
+				"text": "After a goal the mids huddle and pick the next centre setup; clubs run 4-5 main setups.",
+				"src": [
+					"TW-CB"
+				]
+			},
+			{
+				"value": null,
+				"gap": "G2-mid-distance",
+				"text": "How far the mids stand from the ruck."
+			},
+			{
+				"value": null,
+				"gap": "G2-wing-in",
+				"text": "Which wing goes in after the tap."
+			},
+			{
+				"value": null,
+				"gap": "G1-throw-height",
+				"text": "The height of the throw-up in metres."
+			}
+		]
+	},
+	"P2": {
+		"name": "Around-the-ground stoppage (ball-up, throw-in)",
+		"facts": [
+			{
+				"range": [
+					16,
+					20
+				],
+				"unit": "players",
+				"text": "Players within 20-25 m of the stoppage.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"value": 23,
+				"unit": "players",
+				"text": "Median players in the ball's zone at a stoppage in either 50.",
+				"src": [
+					"ALX21"
+				]
+			},
+			{
+				"value": 17,
+				"unit": "players",
+				"text": "Median players in the ball's zone at a midfield stoppage.",
+				"src": [
+					"ALX21"
+				]
+			},
+			{
+				"range": [
+					36,
+					43
+				],
+				"unit": "m",
+				"text": "Team width at contested ball.",
+				"src": [
+					"ALX19"
+				]
+			},
+			{
+				"text": "Each team keeps one player back as a release.",
+				"src": [
+					"GF21"
+				]
+			},
+			{
+				"text": "Inside the forward 50, attackers try to win it with an extra player.",
+				"src": [
+					"YC24"
+				]
+			},
+			{
+				"text": "Defenders guard the goal side and the exit lanes.",
+				"src": [
+					"YC24"
+				]
+			},
+			{
+				"text": "At a stoppage the near-side wing joins in; the far-side wing holds width.",
+				"src": [
+					"WINGART",
+					"DIR-2026-12-05-WINGS"
+				]
+			},
+			{
+				"text": "Throw-ins happen less often in 2026: last disposal out of bounds between the arcs is a free kick.",
+				"src": [
+					"RULES"
+				]
+			},
+			{
+				"value": null,
+				"gap": "P2-defend-detail",
+				"text": "Who guards the goal side and which exit lanes."
+			},
+			{
+				"value": null,
+				"gap": "G7-pack-spacing",
+				"text": "How far players stand from the ruck contest around the ground."
+			}
+		]
+	},
+	"P3": {
+		"name": "Kick-in",
+		"facts": [
+			{
+				"value": 11.4,
+				"unit": "per team per game",
+				"text": "Kick-ins.",
+				"src": [
+					"SHAPE"
+				]
+			},
+			{
+				"value": 91.7,
+				"unit": "%",
+				"text": "Kick-ins played on (clubs 76% to 97%).",
+				"src": [
+					"SHAPE"
+				]
+			},
+			{
+				"value": 42,
+				"unit": "%",
+				"text": "Kick-ins that go short left or short right.",
+				"src": [
+					"TW-KI"
+				]
+			},
+			{
+				"value": 10,
+				"unit": "%",
+				"text": "Kick-ins that go short to the corridor.",
+				"src": [
+					"TW-KI"
+				]
+			},
+			{
+				"value": 24,
+				"unit": "%",
+				"text": "Kick-ins that go long right.",
+				"src": [
+					"TW-KI"
+				]
+			},
+			{
+				"value": 18,
+				"unit": "%",
+				"text": "Kick-ins that go long left.",
+				"src": [
+					"TW-KI"
+				]
+			},
+			{
+				"value": 6,
+				"unit": "%",
+				"text": "Kick-ins that go long to the corridor, the riskiest.",
+				"src": [
+					"TW-KI"
+				]
+			},
+			{
+				"text": "Fast kick-ins: about 60% kept in the midfield and 12% scored from. Slow kick-ins: 56.8% and 9%.",
+				"src": [
+					"TW-KI"
+				]
+			},
+			{
+				"text": "Long kicks aim at the corner of the centre square; the opposition leaves a bait gap; kick-ins are used to slow the game late.",
+				"src": [
+					"TW-KI"
+				]
+			},
+			{
+				"text": "One side went long to a centre pack; the other went short to a pocket, then chipped out.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"value": 1.5,
+				"unit": "s",
+				"text": "How much quicker kick-ins came in 2026.",
+				"src": [
+					"OR26"
+				]
+			}
+		]
+	},
+	"P4": {
+		"name": "Controlled / switch possession",
+		"facts": [
+			{
+				"text": "A switch is a disposal outside the corridor under pressure on one side, followed by a disposal on the other side of the corridor.",
+				"src": [
+					"CD-API"
+				]
+			},
+			{
+				"text": "With the ball the team stretches out (length x width): 82 x 70 m with the ball in its defensive 50, 86 x 71 m in the defensive midfield, 80 x 63 m in the attacking midfield.",
+				"src": [
+					"ALX19"
+				]
+			},
+			{
+				"range": [
+					3,
+					4
+				],
+				"unit": "players",
+				"text": "Players within 20 m of the ball during a switch.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"text": "45-degree kicks: one club made 18.9 a game and went inboard 38% of the time; another 17.8 and 49%.",
+				"src": [
+					"CD-ESPN26"
+				]
+			},
+			{
+				"text": "If the near side is jammed, chip or handball to the open side; once he has the open side, look long down the line or inboard to the corridor.",
+				"src": [
+					"YC24",
+					"ABC15",
+					"ALX19"
+				]
+			},
+			{
+				"value": null,
+				"gap": "F3",
+				"text": "Switches per game."
+			}
+		]
+	},
+	"P5": {
+		"name": "Corridor / fast possession (transition)",
+		"facts": [
+			{
+				"text": "A 'transition game' goes from defensive 50 to forward 50 at least 22.5% of the time; a 'central game' uses the corridor at least 50% of the time coming out of the back half.",
+				"src": [
+					"CD-ESPN26"
+				]
+			},
+			{
+				"range": [
+					3,
+					4
+				],
+				"unit": "disposals",
+				"text": "Disposals in a fast chain from end to end.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"range": [
+					15,
+					20
+				],
+				"unit": "s",
+				"text": "Time a fast chain takes from end to end.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"text": "Turnovers drive scoring: one club kicked 75.2% of its scores from turnovers through five rounds.",
+				"src": [
+					"SEN25T"
+				]
+			},
+			{
+				"text": "Move first in transition, and use the loose player.",
+				"src": [
+					"AFLV26",
+					"YC24"
+				]
+			}
+		]
+	},
+	"P6": {
+		"name": "Defence: zone, press, man, flood",
+		"facts": [
+			{
+				"text": "A rolling zone about 60 m around the ball carrier: one man pressures the carrier; the rest cover space and the short kick, which forces a long high kick to an interceptor.",
+				"src": [
+					"ABC15"
+				]
+			},
+			{
+				"text": "A team either wins the ball back in its front half or retreats; one zone used boxes of three per line.",
+				"src": [
+					"ESPN20"
+				]
+			},
+			{
+				"text": "The press leaves the deepest opponent free.",
+				"src": [
+					"AFLV26"
+				]
+			},
+			{
+				"text": "On their ball the team stays compact: 76 x 54 m (length x width) with the ball in our defensive 50, 80 x 60 m in the defensive midfield, 78 x 67 m in the attacking midfield, 72 x 68 m in our forward 50.",
+				"src": [
+					"ALX19"
+				]
+			},
+			{
+				"range": [
+					1,
+					2
+				],
+				"unit": "players",
+				"text": "Extra players the defending side has in its own 50 in every phase.",
+				"src": [
+					"ALX21"
+				]
+			},
+			{
+				"text": "Pressure weights: corralling 1.2, chasing 1.5, closing 2.75 (another source says 2.25), physical 3.75.",
+				"src": [
+					"PRESS16",
+					"ESS",
+					"AFLPP"
+				]
+			},
+			{
+				"text": "Corralling holds space in front of the carrier; chasing is from behind, gaining ground; closing is close to contact from the front or side; physical is a hand on the player as he disposes.",
+				"src": [
+					"ESS",
+					"AFLPP"
+				]
+			},
+			{
+				"value": 265.6,
+				"unit": "per game",
+				"text": "Pressure acts, 47.7% of them in the defensive half.",
+				"src": [
+					"PRESS"
+				]
+			},
+			{
+				"value": null,
+				"gap": "F2",
+				"text": "Men behind the ball as a count, by tactic."
+			},
+			{
+				"value": null,
+				"gap": "F1",
+				"text": "Distance to the nearest opponent under man-on-man against zone."
+			},
+			{
+				"value": null,
+				"gap": "G4-pressure-distances",
+				"text": "Distances for each pressure type."
+			}
+		]
+	},
+	"P7": {
+		"name": "Contested mark",
+		"facts": [
+			{
+				"text": "About 1 in 4 aerial contests is held.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"range": [
+					9,
+					9.6
+				],
+				"unit": "per team per game",
+				"text": "Contested marks.",
+				"src": [
+					"FW"
+				]
+			},
+			{
+				"text": "Technique: unbalance the opponent with a shove, step across in front, use the near elbow.",
+				"src": [
+					"AFLV26"
+				]
+			},
+			{
+				"value": 2,
+				"unit": "m",
+				"text": "A player counts as in the contest if he is within this distance at the moment it happens.",
+				"src": [
+					"SPEN19"
+				]
+			},
+			{
+				"text": "A defender decides early, mark or spoil; the spoil is the default when the forward has the front position.",
+				"src": [
+					"WAFB14"
+				]
+			},
+			{
+				"text": "Many players lose interest early: faster players commit less to balls they have to turn for.",
+				"src": [
+					"SPEN19"
+				]
+			},
+			{
+				"text": "Judging a high ball shows in the first step, not in a guess of where it lands: expert catchers start later but in the right direction (baseball).",
+				"src": [
+					"OUDE97"
+				]
+			},
+			{
+				"value": null,
+				"gap": "G7-pack-spacing",
+				"text": "Spacing inside a marking pack."
+			}
+		]
+	},
+	"P8": {
+		"name": "Ground ball",
+		"facts": [
+			{
+				"range": [
+					129,
+					131
+				],
+				"unit": "per team per game",
+				"text": "Contested possessions.",
+				"src": [
+					"FW"
+				]
+			},
+			{
+				"text": "The first player there with his feet under him wins it; dives often miss.",
+				"src": [
+					"GF21"
+				]
+			},
+			{
+				"value": 1,
+				"unit": "s",
+				"text": "With no opponent on him he gathers and disposes within this time.",
+				"src": [
+					"WOODS19"
+				]
+			},
+			{
+				"value": null,
+				"gap": "F11",
+				"text": "How close an opponent must be before he soccers it or knocks it on instead of picking it up."
+			},
+			{
+				"value": null,
+				"gap": "G7-gather",
+				"text": "How close and how slow the ball must be to gather."
+			},
+			{
+				"value": null,
+				"gap": "G7-ball-on-turf",
+				"text": "How the ball bounces and rolls on grass."
+			}
+		]
+	},
+	"P9": {
+		"name": "Set shot",
+		"facts": [
+			{
+				"value": 30,
+				"unit": "s",
+				"text": "Time to start the run-up.",
+				"src": [
+					"SETSHOT"
+				]
+			},
+			{
+				"range": [
+					23,
+					43
+				],
+				"unit": "s",
+				"text": "Clock a set shot burns.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"text": "Set-shot angles: in front 10.0%, off-centre 53.7%, 45 degrees 29.6%, pocket 6.7%.",
+				"src": [
+					"SHAPE"
+				]
+			},
+			{
+				"value": 5,
+				"unit": "m",
+				"text": "The man on the mark stands, and so does everyone within this distance.",
+				"src": [
+					"RULES"
+				]
+			},
+			{
+				"range": [
+					1,
+					2
+				],
+				"unit": "s",
+				"text": "Play-on comes this long after the mark.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"range": [
+					6,
+					10
+				],
+				"unit": "s",
+				"text": "Taking the kick takes this long.",
+				"src": [
+					"GF26"
+				]
+			}
+		]
+	},
+	"P10": {
+		"name": "Forward-50 entry",
+		"facts": [
+			{
+				"range": [
+					51.6,
+					53.0
+				],
+				"unit": "per team per game",
+				"text": "Inside 50s.",
+				"src": [
+					"FW"
+				]
+			},
+			{
+				"range": [
+					11.7,
+					12.4
+				],
+				"unit": "per team per game",
+				"text": "Marks inside 50.",
+				"src": [
+					"FW"
+				]
+			},
+			{
+				"range": [
+					10.8,
+					10.9
+				],
+				"unit": "per team per game",
+				"text": "Tackles inside 50.",
+				"src": [
+					"FW"
+				]
+			},
+			{
+				"range": [
+					12,
+					15
+				],
+				"unit": "players",
+				"text": "Players the long drop zone draws within 15 m.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"text": "Shape on our ball in the forward 50: 71 x 61 m (length x width).",
+				"src": [
+					"ALX19"
+				]
+			},
+			{
+				"text": "If the key forward has the front position, kick to his advantage side; if not, kick deep to the pocket for a small to run onto, or wait and go back.",
+				"src": [
+					"SEN25F",
+					"TGT24",
+					"YC24"
+				]
+			},
+			{
+				"text": "Defenders aim to stop the lead and spoil.",
+				"src": [
+					"YC24"
+				]
+			},
+			{
+				"value": null,
+				"gap": "F9",
+				"text": "League average score per inside 50."
+			},
+			{
+				"value": null,
+				"gap": "F11",
+				"text": "Lead distances and spill-zone distances."
+			}
+		]
+	},
+	"P11": {
+		"name": "Transition after a turnover",
+		"facts": [
+			{
+				"text": "Defenders defend the line to goal.",
+				"src": [
+					"AFLV26"
+				]
+			},
+			{
+				"text": "The near midfielders turn straight to the man or the space.",
+				"src": [
+					"AFLV26"
+				]
+			},
+			{
+				"text": "The new attacking team moves first and looks for the spare.",
+				"src": [
+					"AFLV26",
+					"YC24"
+				]
+			},
+			{
+				"range": [
+					63,
+					66
+				],
+				"unit": "per team per game",
+				"text": "Turnovers, with a similar number of intercepts.",
+				"src": [
+					"FW"
+				]
+			},
+			{
+				"text": "About 15 intercept marks a team a game.",
+				"src": [
+					"DB-1916"
+				]
+			}
+		]
+	},
+	"P12": {
+		"name": "Late game / game state",
+		"facts": [
+			{
+				"range": [
+					7,
+					10
+				],
+				"unit": "s",
+				"text": "When leading, the ball is held this long after marks.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"text": "When leading: slow kick-ins.",
+				"src": [
+					"TW-KI"
+				]
+			},
+			{
+				"text": "When well behind: release the tag.",
+				"src": [
+					"TAG26"
+				]
+			},
+			{
+				"text": "Running drops off: distance falls 8% and high-speed running 22.8% from the first quarter to the last.",
+				"src": [
+					"ESM20"
+				]
+			}
+		]
+	}
+}

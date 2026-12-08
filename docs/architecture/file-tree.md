@@ -45,6 +45,8 @@ scripts/
                           6 of the 7 autoloads live here
   sim/                    103 scripts, every one a class_name: the match engine, ratings,
                           season, draft, contracts, relationships and story decks
+    brain/                BrainRules.gd: reads data/brain/ and refuses a line with no source
+                          (footballing-brain N1; nothing moves a player yet)
   state/                  20 scripts: the career in progress (GameState autoload), the save file,
                           rollovers and career-level records
   ui/                     81 scripts: the 20 screen scripts (Main.gd and 19 *Scene.gd),
@@ -58,6 +60,9 @@ data/                     32 CSVs (each with a "keep" .import) and JSON tables r
   state_leagues/          VFL, SANFL and WAFL 2026 data (built by tools/state_leagues/)
   stories/, tales/, arcs/ story card decks and season, career and coach story text
   relations/              ambitions, bonds, agendas, factions, opinion modifiers, temperaments
+  brain/                  what each position does in each phase of play, a source on every line
+                          (sources, body, phases, slots, jobs, on_ball, adjust; checked by
+                          tools/validate_data.py check_brain_rules)
   histories/              4 premade league histories (.hist, binary), shipped through include_filter
   raw/                    source tables the Python tools read (fixtures, standings, attendance)
   research/               research CSV; Godot ignores it (.gdignore)

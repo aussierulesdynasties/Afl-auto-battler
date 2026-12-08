@@ -1,0 +1,309 @@
+{
+	"rule": {
+		"text": "The game plan and the player's identity both drive what he does; the game plan gives it shape and scope.",
+		"src": [
+			"DIR-2026-12-05-SHAPE"
+		]
+	},
+	"plans": {
+		"balanced": {
+			"says": [
+				{
+					"text": "Play it straight. No extra edge, and nothing for them to exploit.",
+					"src": [
+						"REPO-PLAN-COPY"
+					]
+				}
+			],
+			"effects": {
+				"shape": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan moves the team's shape."
+				},
+				"jobs": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan widens or narrows each job."
+				},
+				"on_ball": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan shifts choices on the ball."
+				}
+			}
+		},
+		"attacking": {
+			"says": [
+				{
+					"text": "Go through the corridor.",
+					"src": [
+						"REPO-PLAN-COPY"
+					]
+				}
+			],
+			"phase": "P5",
+			"effects": {
+				"shape": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan moves the team's shape."
+				},
+				"jobs": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan widens or narrows each job."
+				},
+				"on_ball": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan shifts choices on the ball."
+				}
+			}
+		},
+		"defensive": {
+			"says": [
+				{
+					"text": "Hunt the ball high and lock it in their half.",
+					"src": [
+						"REPO-PLAN-COPY"
+					]
+				}
+			],
+			"phase": "P6",
+			"effects": {
+				"shape": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan moves the team's shape."
+				},
+				"jobs": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan widens or narrows each job."
+				},
+				"on_ball": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan shifts choices on the ball."
+				}
+			}
+		},
+		"contest": {
+			"says": [
+				{
+					"text": "Numbers at every contest. It leans on our ball-winners and ruck.",
+					"src": [
+						"REPO-PLAN-COPY"
+					]
+				},
+				{
+					"text": "they put numbers at the stoppages to win the clearances, and the ball moves slower.",
+					"src": [
+						"REPO-PLAN-COPY"
+					]
+				}
+			],
+			"effects": {
+				"shape": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan moves the team's shape."
+				},
+				"jobs": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan widens or narrows each job."
+				},
+				"on_ball": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan shifts choices on the ball."
+				}
+			}
+		},
+		"controlled": {
+			"says": [
+				{
+					"text": "Keep the ball. It leans on our ball users.",
+					"src": [
+						"REPO-PLAN-COPY"
+					]
+				}
+			],
+			"phase": "P4",
+			"effects": {
+				"shape": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan moves the team's shape."
+				},
+				"jobs": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan widens or narrows each job."
+				},
+				"on_ball": {
+					"value": null,
+					"gap": "S-plan-effects",
+					"text": "How far this plan shifts choices on the ball."
+				}
+			}
+		}
+	},
+	"identity": {
+		"rated_positions": {
+			"Key Forward": {
+				"card": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "Which card this rated position reads."
+				},
+				"blend": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "How far it moves him off his position's card."
+				}
+			},
+			"Gen. Forward": {
+				"card": "A2",
+				"why": {
+					"text": "The plan's one example: a small forward picked at full forward works like card A2 (Small forward).",
+					"src": [
+						"REPO-N1-PLAN"
+					]
+				},
+				"blend": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "How far it moves him off his position's card."
+				}
+			},
+			"Key Defender": {
+				"card": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "Which card this rated position reads."
+				},
+				"blend": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "How far it moves him off his position's card."
+				}
+			},
+			"Gen. Defender": {
+				"card": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "Which card this rated position reads."
+				},
+				"blend": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "How far it moves him off his position's card."
+				}
+			},
+			"Midfielder": {
+				"card": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "Which card this rated position reads."
+				},
+				"blend": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "How far it moves him off his position's card."
+				}
+			},
+			"Ruck": {
+				"card": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "Which card this rated position reads."
+				},
+				"blend": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "How far it moves him off his position's card."
+				}
+			},
+			"Mid-Forward": {
+				"card": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "Which card this rated position reads."
+				},
+				"blend": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "How far it moves him off his position's card."
+				}
+			},
+			"Forward-Mid": {
+				"card": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "Which card this rated position reads."
+				},
+				"blend": {
+					"value": null,
+					"gap": "S-identity-effects",
+					"text": "How far it moves him off his position's card."
+				}
+			}
+		},
+		"traits": {
+			"tagger": {
+				"line": {
+					"text": "A tagger follows one star.",
+					"src": [
+						"TAG26",
+						"REPO-TRAITS"
+					],
+					"job": "tag"
+				},
+				"effect": {
+					"value": null,
+					"gap": "S-trait-effects",
+					"text": "What the trait changes."
+				}
+			},
+			"interceptor": {
+				"line": {
+					"text": "An interceptor drifts across to the drop zone when the opposition goes long down the line.",
+					"src": [
+						"ABC15",
+						"SPEN19",
+						"REPO-TRAITS"
+					],
+					"job": "intercept"
+				},
+				"effect": {
+					"value": null,
+					"gap": "S-trait-effects",
+					"text": "What the trait changes."
+				}
+			},
+			"crumber": {
+				"line": {
+					"text": "A crumber works the spill from a tall contest: most general-play goals start from a spill or a ground ball.",
+					"src": [
+						"GF21",
+						"REPO-TRAITS"
+					],
+					"job": "crumb"
+				},
+				"effect": {
+					"value": null,
+					"gap": "S-trait-effects",
+					"text": "What the trait changes."
+				}
+			}
+		},
+		"rating_effects": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much his ratings change each job."
+		}
+	}
+}
