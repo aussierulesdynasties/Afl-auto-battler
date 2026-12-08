@@ -1751,6 +1751,37 @@ func card_line(player: Dictionary) -> Dictionary:
 	return out
 
 
+## The fewest disposals at which an event starts noting a man's count (CareerHighs'
+## floor for a best with the ball; the card's own bar starts at 25).
+const TOUCH_FLOOR := 20
+## Player id -> the highest disposal count an event has noted for him.
+var _touch_seen := {}
+## Player id -> the man, both sides, built on first use by _touch_marks.
+var _touch_men := {}
+
+
+## The men whose disposal count has climbed past the last one noted, TOUCH_FLOOR or
+## more: [{"player_id", "n", "name", "club", "card"}], in the order the match met
+## them. A count taken back and given again is noted once.
+func _touch_marks() -> Array:
+	var out := []
+	for id in player_stats.keys():
+		var n := int(round(float((player_stats[id] as Dictionary).get("disposals", 0.0))))
+		if n < TOUCH_FLOOR or n <= int(_touch_seen.get(id, 0)):
+			continue
+		_touch_seen[id] = n
+		if _touch_men.is_empty():
+			for sq in squads:
+				for q in sq.list + sq.ground + sq.bench:
+					_touch_men[str(q["id"])] = q
+		if not _touch_men.has(str(id)):
+			continue
+		var p: Dictionary = _touch_men[str(id)]
+		out.append({"player_id": str(id), "n": n, "name": GameDB.player_display_name(p),
+				"club": club_of(p), "card": card_line(p)})
+	return out
+
+
 ## Disposal efficiency, 0-100: the share of disposals that kept the ball.
 static func disposal_efficiency(st: Dictionary) -> int:
 	var d := float(st.get("disposals", 0.0))
@@ -1872,6 +1903,12 @@ func _emit(kind: String, side: int, fp: float, actor, text: String) -> void:
 	# draws nothing and changes nothing in the match.
 	if kind == "goal" and actor != null:
 		events[events.size() - 1]["card"] = card_line(actor)
+	# A big day with the ball, for the same card (director, 2026-12-08: "The moment he
+	# gets his 25th"): each man whose count has climbed since the last event, from
+	# TOUCH_FLOOR up. Read only, as the goal's card is.
+	var touched := _touch_marks()
+	if not touched.is_empty():
+		events[events.size() - 1]["touch"] = touched
 	# A score from a turnover: whose intercept it came from.
 	if (kind == "goal" or kind == "behind") and not _chain_from.is_empty() \
 			and int(_chain_from["side"]) == side:

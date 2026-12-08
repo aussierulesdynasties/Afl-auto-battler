@@ -75,7 +75,7 @@ const BOOKKEEPING_KEYS := ["impact_by", "breeze_side"]
 ## the kicker's numbers at that goal and draws nothing, so leaving it out keeps the print.
 ## "to_id" (#2080) names who a kick goes to for the replay, and "run_down" (#2040) is how
 ## far a chase-down runs, drawn from its own stream: neither changes the play.
-const EVENT_BOOKKEEPING_KEYS := ["card", "to_id", "run_down"]
+const EVENT_BOOKKEEPING_KEYS := ["card", "touch", "to_id", "run_down"]
 ## Team counts that record where something happened, not what happened: the
 ## pressure zones (pressure acts in the defensive half, tackles inside 50,
 ## 2026-11-14) are counted without a draw, so leaving them out keeps the print.

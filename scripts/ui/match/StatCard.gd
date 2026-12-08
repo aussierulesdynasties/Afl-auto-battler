@@ -8,7 +8,7 @@ extends VBoxContainer
 ## either side's, as the TV coverage names a goal kicker. It takes no tap.
 
 ## Real seconds a card stays up.
-const SHOW_S := 5.0        # real seconds a card stays up, at any match speed
+const SHOW_S := 5.0        # real seconds a card stays up at normal speed (show_seconds)
 ## Seconds the card takes to fade in.
 const FADE_IN := 0.2
 ## Seconds the card takes to fade out.
@@ -90,9 +90,10 @@ static func text_of(who: String, club: String, card: Dictionary) -> String:
 	return "%s, %s: %s" % [who, club, "   ".join(parts)]
 
 
-## Builds the card for player who of club code: his name and club on the club's colour, then card's
-## numbers with their words on a dark strip. Gives itself; it takes no tap.
-func setup(who: String, code: String, card: Dictionary) -> StatCard:
+## Builds the card for player who of club code: his name and club on the club's colour with why it
+## came up ("300th game", "3 goals today"; "" for none), then card's numbers with their words on a
+## dark strip. Gives itself; it takes no tap.
+func setup(who: String, code: String, card: Dictionary, why := "") -> StatCard:
 	name = "StatCard"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 0)
@@ -129,6 +130,20 @@ func setup(who: String, code: String, card: Dictionary) -> StatCard:
 	UiKit.set_font_size(club_l, WORD_FS, "font_size", true)
 	club_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(club_l)
+	# Why the card came up, on the right of his bar (director, 2026-12-08: "B. On the
+	# name bar"): the card stays the size it was.
+	if why != "":
+		var gap := Control.new()
+		gap.custom_minimum_size.x = UiKit.Space.ROOM
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(gap)
+		var why_l := UiKit.line(why, WORD_FS, Color.WHITE, true)
+		why_l.name = "Why"
+		ClubDuel.on_colour(why_l)
+		UiKit.set_font_size(why_l, WORD_FS, "font_size", true)
+		why_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(why_l)
 	add_child(top)
 	# The three numbers on one line, on a dark strip: the count in the scoreboard
 	# face, its words beside it.
@@ -167,15 +182,85 @@ func setup(who: String, code: String, card: Dictionary) -> StatCard:
 	return self
 
 
-## Up for SHOW_S real seconds, easing in and out; then it frees itself.
-func run() -> void:
+## 1st, 2nd, 3rd, 11th, 200th.
+static func ordinal(n: int) -> String:
+	var t := n % 100
+	if t >= 11 and t <= 13:
+		return "%dth" % n
+	return "%d%s" % [n, ["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"][n % 10]]
+
+
+## Why a goal's card came up, in a few words: the kicker's n-th goal today with what
+## the save knows of him (as goal_milestone). The rarest reason is the one said.
+static func why_goal(n: int, facts: Dictionary) -> String:
+	if facts.has("goals_before"):
+		var total := int(facts["goals_before"]) + n
+		if total == 1:
+			return "First career goal"
+		if total % 100 == 0:
+			return "%s career goal" % ordinal(total)
+	if n == 1 and bool(facts.get("milestone_game", false)) and int(facts.get("game_no", 0)) > 0:
+		return "%s game" % ordinal(int(facts["game_no"]))
+	if facts.has("best_goals") and n == maxi(int(facts["best_goals"]) + 1, int(CareerHighs.FLOORS["goals"])):
+		return "Career-best %d goals" % n
+	return "%d goals today" % n
+
+
+## Why a disposals card came up: his n-th disposal today, `best` when it passed his best in a game.
+static func why_touch(n: int, best: bool) -> String:
+	return ("Career-best %d disposals" if best else "%d disposals today") % n
+
+
+## Seconds a card stays up with the match at `speed` (director, 2026-12-08: "Shrinks
+## with the match"): SHOW_S at normal speed, a quarter of it at 4x. A slowed match
+## keeps SHOW_S.
+static func show_seconds(speed: float) -> float:
+	return SHOW_S / maxf(1.0, speed)
+
+
+## A goal brings its kicker's card up at his third, his fifth and every one after
+## (director, 2026-12-08: "Third, then fifth, then every one").
+static func goals_due(n: int) -> bool:
+	return n == 3 or n >= 5
+
+
+## The disposal count that next brings a man's card up, after the bar `at` he has
+## passed (0 for none yet): 25, then 35, then every five (director, 2026-12-08:
+## "25th, then 35th, then every 5").
+static func next_touch_bar(at: int) -> int:
+	if at < 25:
+		return 25
+	return 35 if at < 35 else at + 5
+
+
+## A milestone at a goal (director, 2026-12-08: all four ticked): the kicker's n-th
+## goal today, with what the save knows of him (GameState.stat_card_facts; {} for a
+## man it cannot vouch for). His first career goal, a round-number career goal, the
+## goal that passes his best in a game, his first goal in a milestone game.
+static func goal_milestone(n: int, facts: Dictionary) -> bool:
+	if n <= 0 or facts.is_empty():
+		return false
+	if facts.has("goals_before"):
+		var total := int(facts["goals_before"]) + n
+		if total == 1 or total % 100 == 0:
+			return true
+	if n == 1 and bool(facts.get("milestone_game", false)):
+		return true
+	return facts.has("best_goals") and n == maxi(int(facts["best_goals"]) + 1, int(CareerHighs.FLOORS["goals"]))
+
+
+## Up for show_seconds(speed) real seconds, easing in and out; then it frees itself.
+## It takes no tap and holds nothing up: the match plays on under it.
+func run(speed := 1.0) -> void:
+	var up := show_seconds(speed)
 	if not UiKit.motion_on():
 		modulate.a = 1.0
-		get_tree().create_timer(SHOW_S).timeout.connect(queue_free)
+		get_tree().create_timer(up).timeout.connect(queue_free)
 		return
+	var k := up / SHOW_S
 	modulate.a = 0.0
 	_tween = create_tween()
-	_tween.tween_property(self, "modulate:a", 1.0, FADE_IN)
-	_tween.tween_interval(SHOW_S - FADE_IN - FADE_OUT)
-	_tween.tween_property(self, "modulate:a", 0.0, FADE_OUT)
+	_tween.tween_property(self, "modulate:a", 1.0, FADE_IN * k)
+	_tween.tween_interval(up - (FADE_IN + FADE_OUT) * k)
+	_tween.tween_property(self, "modulate:a", 0.0, FADE_OUT * k)
 	_tween.tween_callback(queue_free)

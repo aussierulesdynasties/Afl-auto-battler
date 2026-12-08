@@ -580,6 +580,11 @@ func after_goal_replay(then: Callable) -> void:
 	_after_replay = then
 
 
+## Something is waiting for a goal's replay to end (after_goal_replay).
+func waiting_on_replay() -> bool:
+	return _after_replay.is_valid()
+
+
 ## The 3D picture is showing a replay (rule 2.96), not the live play.
 func _replaying() -> bool:
 	return _tv != null and _tv.replaying

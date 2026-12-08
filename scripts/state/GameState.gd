@@ -16068,6 +16068,36 @@ func career_high_candidates() -> Dictionary:
 	return out
 
 
+## Career games a TV stat card marks at the man's first goal that day (director,
+## 2026-12-08: "His milestone game").
+const CARD_GAMES := [100, 200, 300]
+
+
+## What the match about to be played can say of each man in it, both clubs, for his
+## TV stat card's milestones (StatCard.goal_milestone): {id: {"goals_before",
+## "milestone_game"}} for a career on record in full, plus {"best_goals",
+## "best_disposals"} where his bests hold every game (as career_high_candidates).
+## A man the save cannot vouch for is left out.
+func stat_card_facts() -> Dictionary:
+	var out := {}
+	if pending_sim == null or pending_match.is_empty():
+		return out
+	for squad: Squad in pending_sim.squads:
+		for row in squad.ground + squad.bench:
+			var p := _find_player(str(row["id"]))
+			if p.is_empty() or not Career.complete(p):
+				continue
+			var facts := {"goals_before": career_goals_before(p),
+					"milestone_game": CARD_GAMES.has(games_played(p) + 1), "game_no": games_played(p) + 1}
+			var rec := CareerHighs.get_record(p)
+			if CareerHighs.complete(p) and int(rec.get("games", 0)) >= CareerHighs.MIN_GAMES \
+					and int(rec.get("games", 0)) == games_played(p):
+				facts["best_goals"] = CareerHighs.best(p, "goals")
+				facts["best_disposals"] = CareerHighs.best(p, "disposals")
+			out[str(p["id"])] = facts
+	return out
+
+
 ## His career goals before the match being played or just played: the record,
 ## plus this season's goals so far when the record stops short of the season.
 ## `this_match` is what the season's tally already holds of that match (0 before

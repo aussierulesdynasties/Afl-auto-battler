@@ -67,6 +67,13 @@ var _feed_scroll: ScrollContainer
 var _feed_waiting: Label     # a PC, before the bounce: what the feed will hold
 ## The Pause/Play button.
 var _play_btn: Button
+## What the save knows of each man playing, for his stat card's milestones
+## (GameState.stat_card_facts): {id: facts}.
+var _card_facts := {}
+## Player id -> the disposal count that next brings his card up (StatCard.next_touch_bar).
+var _touch_bar := {}
+## Player id -> true once his card has marked a best with the ball today.
+var _touch_best := {}
 ## The speed buttons, in SPEEDS order.
 var _speed_btns: Array = []
 ## True once full time has been reached.
@@ -292,6 +299,7 @@ func _ready() -> void:
 	if _interactive and not _is_practice(_res):
 		_duel_mem["first_goal"] = GameState.first_goal_candidates()
 		_duel_mem["career_high"] = GameState.career_high_candidates()
+		_card_facts = GameState.stat_card_facts()
 	_pitch.event_played.connect(_on_event)
 	_pitch.finished.connect(_on_finished)
 	_pitch.ends_changed.connect(_on_ends_changed)
@@ -789,11 +797,49 @@ func _show_stat_card(ev: Dictionary) -> void:
 		return
 	if _card != null and is_instance_valid(_card):
 		_card.queue_free()
-	_card = StatCard.new().setup(str(ev["name"]), str(ev["club"]), ev["card"])
+	_card = StatCard.new().setup(str(ev["name"]), str(ev["club"]), ev["card"], str(ev.get("why", "")))
 	_pitch.add_child(_card)
 	_pitch.move_child(_card, _bug.get_index())
 	_place_card()
-	_card.run()
+	_card.run(_pitch.speed)
+
+
+## The card this event has earned, as _show_stat_card takes it, or {} (director,
+## 2026-12-08: "Big games only"). A goal: the kicker's third, fifth and every one
+## after, or a milestone (StatCard.goal_milestone). Disposals: the event that takes a
+## man to his 25th, 35th and every fifth after, or past his best in a game. At a goal
+## the kicker's card comes before another man's.
+func _card_due(ev: Dictionary) -> Dictionary:
+	var out := {}
+	for t in ev.get("touch", []):
+		var id := str((t as Dictionary).get("player_id", ""))
+		var n := int((t as Dictionary).get("n", 0))
+		var due := false
+		var best := false
+		var bar := int(_touch_bar.get(id, StatCard.next_touch_bar(0)))
+		while n >= bar:
+			due = true
+			bar = StatCard.next_touch_bar(bar)
+		_touch_bar[id] = bar
+		var facts: Dictionary = _card_facts.get(id, {})
+		if facts.has("best_disposals") and not _touch_best.has(id) and n > int(facts["best_disposals"]) \
+				and n >= int(CareerHighs.FLOORS["disposals"]):
+			_touch_best[id] = true
+			due = true
+			best = true
+		if due and (out.is_empty() or id == str(ev.get("player_id", ""))):
+			out = (t as Dictionary).duplicate()
+			out["why"] = StatCard.why_touch(n, best)
+	if str(ev.get("kind", "")) == "goal" and ev.get("card") is Dictionary:
+		var g := int((ev["card"] as Dictionary).get("goals", 0))
+		var mine := str(ev.get("player_id", ""))
+		var facts: Dictionary = _card_facts.get(mine, {})
+		var at_goal := StatCard.goals_due(g) or StatCard.goal_milestone(g, facts)
+		if at_goal or str(out.get("player_id", "")) == mine:
+			var kicked := ev.duplicate()
+			kicked["why"] = StatCard.why_goal(g, facts) if at_goal else str(out.get("why", ""))
+			return kicked
+	return out
 
 
 ## Places the goal kicker's stat card above the score bug or note, scaled to fit.
@@ -4180,9 +4226,12 @@ func _on_event(ev: Dictionary) -> void:
 		_flash_score(int(ev.get("side", 0)))
 		if not _skipping and _pitch != null:
 			_pitch.goal_3d(int(ev.get("side", 0)), str(ev.get("name", "")), int(ev.get("num", 0)))
-			# After the replay, while the players walk back (director, 2026-12-08).
-			_pitch.after_goal_replay(_show_stat_card.bind(ev))
 		_track_run(int(ev.get("side", 0)))
+	# A man's stat card, on a big day only; a goal's waits for its replay, while the
+	# players walk back (director, 2026-12-08). The count is kept through a skip.
+	var carded := _card_due(ev)
+	if not carded.is_empty() and not _skipping and _pitch != null 			and (str(ev.get("kind", "")) == "goal" or not _pitch.waiting_on_replay()):
+		_pitch.after_goal_replay(_show_stat_card.bind(carded))
 	_queue_broadcast(ev, event_index)
 
 
