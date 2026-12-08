@@ -260,6 +260,7 @@ Test settings: `tools/run_tests.sh`, which runs each suite as `"$GODOT" --headle
 | Before a push | `tools/prepush.sh` | The Godot-free checks CI's lint and plan jobs run, then the suites CI will pick |
 | Suite list | `tools/list_suites.sh`, `python3 tools/select_suites.py --base origin/main` | Every suite; the suites a change selects |
 | Balance | `tools/balance.sh match 1000 [--a-root <main checkout> --b ""]` | Seeded matches against real AFL rates ([tools/balance/README.md](../../tools/balance/README.md)) |
+| Behaviour | `tools/balance.sh behaviour --logs <folder of *.poslog.jsonl>` | Position logs scored against real AFL player behaviour, each ground on its own; no match is played ([tools/balance/README.md](../../tools/balance/README.md#behaviour)) |
 | Lint | `tools/run_screen_lint.sh`, gdlint with `tools/lint/gdlintrc` | Static rules ([tools/lint/README.md](../../tools/lint/README.md)) |
 | Version | `python3 -I tools/bump_version.py`, `python3 -I tools/check_version.py` | Raise the build number; check it has one source |
 | Builds | `tools/export_builds.sh [windows] [android] [web]` | Release builds into `builds/` ([ITCH_BUILDS.md](../ITCH_BUILDS.md)) |

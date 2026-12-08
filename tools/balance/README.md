@@ -67,7 +67,12 @@ GODOT=<godot console exe> tools/balance.sh match 1000 --a "--weather perfect" --
   carrier's nearest opponent; every general-play kick's length, ground made, move across and whether it switches
   play. `shape_report.py` marks each against `afl_shape_rates.json` (each entry names its published source; IN
   within 10% of the range's ends, the director's pass mark of rule 2.86; NEAR within 20%; OUT) and, for a paired run, gives the called side's change
-  B-A with its se. Calls: `--side-plan P` (side `i % 2` plays plan P), `--burst none|stack|flood|push|surge|hold`
+  B-A with its se. Each ground is marked on its own, never pooled (director: "Stretch to each ground"): the file holds
+  the papers' own values and the paper ground's size (`marvel`, 159.5 x 128.8 m); a length reference is the paper's
+  value x the match ground's real length (`data/grounds.json`) / 159.5, a width x its real width / 128.8, an area by
+  both, and a count of men is never stretched. The report's header lists each ground with its stretch and gives each
+  its own section; a ground with no published size is marked as the fallback oval (170.0 x 134.8 m, the length goal
+  line to goal line). Kicks and the paired B-A are over every ground together. Calls: `--side-plan P` (side `i % 2` plays plan P), `--burst none|stack|flood|push|surge|hold`
   (side `i % 2` holds that call all match and makes no call of its own; `none` is the baseline), `--tag none|first`
   (the tag, with the tagger's distance to his man), `--switch none|on` (side `i % 2` puts its best defender on
   the rival's best forward; the report gives that pair's distance, share within 5 m and the defender's distance to
@@ -174,6 +179,52 @@ GODOT=<godot console exe> tools/balance.sh match 1000 --a "--weather perfect" --
   against 2026 (bounded ridge least squares), and `--correct <year run>` takes a Newton step from a year-mode
   run. `--write` rewrites `data/legacy/era_football.csv`.
 - **Runs** land in `.balance/<timestamp>/` (git-ignored, `.gdignore`d).
+
+## Behaviour
+
+Answers "do the 36 men behave like AFL players?" from position logs, before there is a brain to measure
+(footballing-brain N2). No match is played, so the mode takes a folder and no match count:
+
+```bash
+GODOT=<godot console exe> tools/balance.sh behaviour --logs tests/fixtures/poslog
+```
+
+- **Position log** (`*.poslog.jsonl`, `poslog.gd`): one JSON object a line, in time order. A header (`poslog`, `hz` 10,
+  `kind`, `label`, `seed`, `source`, `ground`, `field` [length, width], `goal_x`, `attack`, 36 `players`), then a
+  frame every 0.1 s (`t`, `q`, `p` the 36 men's x and y, `b` the ball, `bs` held, flight, loose or dead, `h` the
+  holder, `poss` the side with the ball) and events (gather, kick, handball, mark, free, hitout, bounce, throwup,
+  clearance, tackle, spoil, intercept, turnover, goal, behind, inside50, rebound50, interchange, setup, end), each
+  written after the frame of its moment. `field` is the ground's real size from `data/grounds.json`, never a 3D
+  model's field; a log with no known ground has `ground` "" and is marked on the fallback oval. `poslog.gd` reads,
+  writes and checks a log, and refuses a bad one with the fault named (35 players, a 0.2 s step, a missing header
+  field, a row out of time order).
+- **Scoring is done in Godot.** `behaviour_score.gd` scores every log in the folder, in name order, through
+  `behaviour_probe.gd` (`measure(log)`, totals only; the same log always gives the same totals). A refused log is
+  named on a `REFUSED` line and fails the run; the others are still reported.
+- **Marking and stretching are done in Python.** `behaviour_report.py` prints a markdown page (also saved to
+  `<run>/behaviour_report.md`), each ground on its own, with the pass mark of the Team shape report
+  (`shape_report.mark`: IN within 10%, NEAR within 20%, edges inclusive, `-` not marked):
+  - **Time on the ball, pressure and marked kicks**, against `afl_behaviour_rates.json`: the share of all disposals
+    in each band from the man's take to his kick or handball (0-1, 1-2, 2-3, over 3 s; general play after a gather,
+    and after a mark or free), general play within 2 s, the opponents within 3 m of the carrier at the disposal
+    (none, 1, 2, 3, more than 3), and the length of marked kicks (a kick by a man who marked the ball that a teammate
+    marks, kicker to receiver).
+  - **On the move** is printed and never marked: the paper coded it by eye and gives no speed, so the report gives
+    the carrier's speed at disposal as a mean, sd and spread beside the real 89.39%.
+  - **Team shape.** Men in the ball's zone is the main score; length and width are labelled a rough check (one
+    match, on one ground). Both come from `shape_probe.side_shape`, the same geometry the Team shape run uses, and
+    are marked against `afl_shape_rates.json` stretched to the log's ground (a count of men never). The centre
+    bounce's men-in-zone count is reported, not marked.
+  - **Top speed** of each of the 36 players (his fastest 0.1 s step; the step across a `setup` is skipped), with the
+    published quarter's peak speed beside it as a check, not marked.
+  - **Section D**: the game's counts from the log's events beside a real team's game, not marked: a log is a passage
+    of play until the brain plays whole matches (N4).
+- **References.** Every value in `afl_behaviour_rates.json` names its source (`src`, a key of `sources`); a value no
+  source gives is null with the gap named, and `not_found` lists what the sources do not say.
+- **Fixtures and tests.** `tests/fixtures/poslog/` holds three short scripted passages (MCG, Marvel Stadium, no
+  ground), written by `python3 -I tests/fixtures/poslog/make_fixtures.py`; they prove the harness runs, and their
+  marks say nothing about the game. `tools/run_tests.sh --quick behaviour_probe` tests the log and the scorer;
+  `python3 -I tools/balance/test_behaviour_report.py` tests the report (the Tests lint job runs it).
 
 ## When to use it
 Any balance-gated TODO row, any change to MatchSim rates or constants, and any feature that touches play:

@@ -1,0 +1,74 @@
+{
+ "_about": "Real-AFL references for tools/balance/behaviour_report.py (footballing-brain N2, tools/balance.sh behaviour). Every value names its source (src, a key of sources); a value no source gives is null with its gap named, never a guess. Team shape (men in the ball's zone, length and width by phase) is in afl_shape_rates.json.",
+ "time_on_ball": {
+  "src": "WOODS19",
+  "bands": ["0-1 s", "1-2 s", "2-3 s", "over 3 s"],
+  "general": [36.57, 25.52, 6.83, 4.32],
+  "after_mark_or_free": [0.85, 3.27, 3.35, 19.15],
+  "note": "Table 2, Elite, time in possession, percent of total disposals: general play, and after a mark or free kick. The eight bands add to 99.86. The paper does not state which band a disposal exactly 1.0, 2.0 or 3.0 s after the take falls in; behaviour_probe.gd puts it in the lower band (its last band is the paper's 'over 3 s', so 3.0 s is not in it)."
+ },
+ "general_within_2s": {
+  "src": "WOODS19",
+  "value": 62.09,
+  "note": "General play, share of all disposals: 36.57 + 25.52. It leaves out the 4.12 after a mark or free within 2 s, so it is not 'all disposals within 2 s'."
+ },
+ "on_the_move": {
+  "src": "WOODS19",
+  "value": 89.39,
+  "stationary": 10.6,
+  "speed_cut": null,
+  "gap": "The paper coded each disposal Dynamic or Stationary by eye from broadcast footage and gives no walking or running speed. With no speed that divides the two, the share of disposals on the move cannot be worked out from positions, so the report gives the carrier's speed at disposal as a spread and leaves the share unmarked.",
+  "note": "Table 2, Elite, percent of total disposals: Dynamic 89.39, Stationary 10.60."
+ },
+ "pressure": {
+  "src": "WOODS19",
+  "labels": ["none", "1", "2", "3", "more than 3"],
+  "values": [35.58, 29.03, 18.06, 9.61, 7.71],
+  "note": "Table 2, Elite, opponents within 3 m of the ball carrier at the disposal, percent of total disposals (the paper's rows <1, 1, 2, 3, >3). The paper does not say whether an opponent exactly 3.0 m away counts; behaviour_probe.gd counts him."
+ },
+ "marked_kick": {
+  "src": "SPEN19",
+  "mean": 25.0,
+  "sd": 11.8,
+  "definition": "A kick by a man who has just marked the ball, whose next transaction is also a mark. The paper: \"only player decisions following a mark were included\"; \"To locate the destination of a player's kick following their mark, the next transaction must also be a mark\"; features \"were extracted for all kicks that were preceded and resulted in a mark\". Length is the straight line from the kicker's place to the receiver's (Table 1).",
+  "gap": "The paper does not say that the mark ending the kick is a teammate's (it calls the kicks passes); behaviour_probe.gd counts a teammate's mark only. It does not say at which instant the receiver's place is read; the probe reads it at the mark.",
+  "note": "Table 2, Decisions column, Distance 25.0 +- 11.8 m, over 60 matches (48.9 +- 14.7 such kicks a match)."
+ },
+ "peak_speed": {
+  "src": "WING21",
+  "lo": 7.0,
+  "hi": 7.2,
+  "note": "A quarter's peak speed averaged over a team: 7.0 m/s (25.3 km/h) in quarters won, 7.2 m/s (25.8 km/h) in quarters lost (Sullivan et al., in the review). A check on the pace of play, not any player's top speed, and not marked: a log shorter than a quarter cannot be set against it."
+ },
+ "section_d": {
+  "disposals": {"label": "Disposals", "events": ["kick", "handball"], "value": 367.2, "src": "FW26"},
+  "kick": {"label": "Kicks", "events": ["kick"], "value": 212.3, "src": "FW26"},
+  "handball": {"label": "Handballs", "events": ["handball"], "value": 154.9, "src": "FW26"},
+  "mark": {"label": "Marks", "events": ["mark"], "value": 91.6, "src": "FW26"},
+  "tackle": {"label": "Tackles", "events": ["tackle"], "value": 57.4, "src": "FW26"},
+  "hitout": {"label": "Hitouts", "events": ["hitout"], "value": 35.7, "src": "FW26"},
+  "clearance": {"label": "Clearances", "events": ["clearance"], "value": 36.1, "src": "FW26"},
+  "inside50": {"label": "Inside 50s", "events": ["inside50"], "value": 53.0, "src": "FW26"},
+  "rebound50": {"label": "Rebound 50s", "events": ["rebound50"], "value": 39.3, "src": "FW26"},
+  "intercept": {"label": "Intercepts", "events": ["intercept"], "value": 65.4, "src": "FW26"},
+  "turnover": {"label": "Turnovers", "events": ["turnover"], "value": 65.1, "src": "FW26"},
+  "free": {"label": "Frees for", "events": ["free"], "value": 18.7, "src": "FW26"},
+  "goal": {"label": "Goals", "events": ["goal"], "value": 12.9, "src": "FW26"},
+  "behind": {"label": "Behinds", "events": ["behind"], "value": 11.6, "src": "FW26"},
+  "spoil": {"label": "Spoils", "events": ["spoil"], "value": 30.73, "src": "SPOIL26"}
+ },
+ "section_d_note": "Per team per game. Not marked: a position log is a passage of play until the brain plays whole matches (footballing-brain N4), and a count over a passage cannot be set against a count a game.",
+ "not_found": [
+  "A speed that divides a disposal on the move from a stationary one (WOODS19 coded it by eye)",
+  "Which band a disposal exactly 1.0, 2.0 or 3.0 s after the take falls in (WOODS19)",
+  "Whether the mark that ends a marked kick must be a teammate's, and when the receiver's place is read (SPEN19)",
+  "A reference for gathers a team a game (a gather here is any take that is not a mark or a free kick; Champion Data's ground-ball get is narrower)"
+ ],
+ "sources": {
+  "WOODS19": "Woods, Jarvis & McKeown 2019, Sports 7(7):159, Table 2 (Elite: 22 AFL games, coded from broadcast footage), every figure a percent of total disposals. https://www.mdpi.com/2075-4663/7/7/159 (also https://researchonline.jcu.edu.au/58920/), read 2026-12-09.",
+  "SPEN19": "Spencer, Jackson, Bedin & Robertson 2019, Front Psychol 10:1777, Materials and Methods (Data and Pre-processing; Statistical Analysis) and Table 2. https://doi.org/10.3389/fpsyg.2019.01777, read 2026-12-09.",
+  "WING21": "Wing, Hart, Ma'ayah & Nosaka 2021, BMC Sports Sci Med Rehabil 13:136 (narrative review), citing Sullivan et al. for peak speed by quarter result. https://pmc.ncbi.nlm.nih.gov/articles/PMC8549340, as recorded in docs/research/AFL_PLAYER_BEHAVIOUR_RESEARCH.md section C2.",
+  "FW26": "Footywire team averages 2026, unweighted mean of the 18 clubs, as recorded in docs/research/AFL_PLAYER_BEHAVIOUR_RESEARCH.md section D (its behinds appear to include rushed behinds). https://www.footywire.com/afl/footy/ft_team_rankings?year=2026&type=TA&sby=2",
+  "SPOIL26": "tools/balance/afl_spoil_zones.json per_team_match.total.mean: Champion Data 2026 via Wheelo, 18 clubs, 436 team-games."
+ }
+}
