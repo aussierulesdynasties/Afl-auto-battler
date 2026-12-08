@@ -52,9 +52,13 @@
 				]
 			},
 			{
-				"value": null,
-				"gap": "P1-mids-count",
-				"text": "Mids a side around the circle."
+				"value": 3,
+				"unit": "mids a side",
+				"text": "Three mids a side around the circle; with the ruck they are the four a side the centre square allows (Law 13.1), and the footage agrees.",
+				"src": [
+					"LAWS26",
+					"GF26"
+				]
 			},
 			{
 				"text": "A common setup: one mid ahead of the circle, one behind, one level with the ruck on his hitting side; some clubs put two behind or two ahead.",
@@ -68,7 +72,7 @@
 					3.5
 				],
 				"unit": "s",
-				"text": "From the tap to the first clearance kick.",
+				"text": "From the umpire's throw to the first clearance kick, when the ball is won cleanly. A check, not a setting.",
 				"src": [
 					"GF26"
 				]
@@ -79,7 +83,7 @@
 					80
 				],
 				"unit": "%",
-				"text": "Taps that go to the planned place.",
+				"text": "Taps aimed at the same agreed place (two assistant coaches' estimates). A check, not a setting.",
 				"src": [
 					"TW-CB"
 				]
@@ -109,19 +113,176 @@
 				]
 			},
 			{
-				"value": null,
-				"gap": "G2-mid-distance",
-				"text": "How far the mids stand from the ruck."
+				"range": [
+					4.3,
+					8.4
+				],
+				"unit": "m",
+				"text": "Measured: the mids stand 4.3-8.4 m from the middle of the centre circle, about one a side on the 10 m circle's edge (the nearest 4.3-4.9 m).",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"text": "Before the tap both wings hold; after it, the wing on the side the tap goes joins the contest and the other holds his width.",
+				"src": [
+					"WINGART",
+					"DIR-2026-12-05-WINGS",
+					"REPO-FR12"
+				]
+			},
+			{
+				"value": 4,
+				"unit": "m",
+				"text": "The throw goes up about 4 m: 'twice the height of your rucks and straight'.",
+				"src": [
+					"AFLQ-UMP26"
+				]
+			},
+			{
+				"range": [
+					1.1,
+					1.3
+				],
+				"unit": "s",
+				"text": "Measured: from the throw to the ruck's hit (fits a 4 m throw hit at 2.7-3.3 m).",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"range": [
+					2,
+					6
+				],
+				"unit": "m",
+				"text": "Measured by eye: the tap comes down 2-6 m from the contest. Its speed is not a number of its own: the flight to where it comes down sets it.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"text": "Every ruck hits back over his right shoulder; his level mid stands on his right.",
+				"src": [
+					"DIR-2026-12-09-HAND"
+				]
+			},
+			{
+				"value": 0.8,
+				"unit": "s",
+				"text": "Measured: from the hit to the first clean gather (one ball-up).",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"value": 2.2,
+				"unit": "s",
+				"text": "Measured: from the hit to the first clearance kick (3 of 4 ball-ups).",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"text": "The first clearance kick is the first kick after the throw; the grand final timings use the same.",
+				"src": [
+					"CDG",
+					"GF26"
+				]
+			},
+			{
+				"value": 21,
+				"unit": "% of centre contests",
+				"text": "Centre contests where at least one ruck jumped: 21% in 2025 (63% in 2023). A check, not a setting.",
+				"src": [
+					"AFL7",
+					"AFLRC26"
+				]
+			},
+			{
+				"value": 28.72,
+				"unit": "% of hit-outs",
+				"text": "A team's hit-outs that went to advantage, 2026 (26.66% in 2025). A check, not a setting.",
+				"src": [
+					"RUCK-RATES"
+				]
+			},
+			{
+				"value": 5,
+				"unit": "m",
+				"text": "The nearest a mid may start: 5 m from the middle of the centre circle, since only the rucks may be inside the 10 m circle before the throw (Law 13.2(b)).",
+				"src": [
+					"LAWS26"
+				]
+			},
+			{
+				"value": 25,
+				"unit": "m",
+				"text": "The furthest a mid may start: inside the centre square, 25 m each way from the middle (Law 13.1).",
+				"src": [
+					"LAWS26"
+				]
+			},
+			{
+				"range": [
+					23.1,
+					28.1
+				],
+				"unit": "m",
+				"text": "Measured: the wings stand 23.1-28.1 m out, in pairs on the square's line.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"range": [
+					40,
+					50
+				],
+				"unit": "m from goal",
+				"text": "The highest forward stands at or a few metres inside the 50 m arc, 40-50 m from goal (every centre bounce of 2021, from tracking).",
+				"src": [
+					"SEAK23"
+				]
+			},
+			{
+				"range": [
+					30,
+					50
+				],
+				"unit": "m from goal",
+				"text": "The other forwards stand 30-50 m from goal (Adelaide's generally 40 m out, Brisbane's 30-50 m, North's deepest about 30 m); tracking finds five places they repeat: left, high, middle, deep and right.",
+				"src": [
+					"AFL-WASH19",
+					"SEAK23"
+				]
+			},
+			{
+				"text": "Since 2026 nobody has to start in the goal square.",
+				"src": [
+					"AFL7",
+					"LAWS26"
+				]
+			},
+			{
+				"text": "Backs stand beside their man or a little goal side of him.",
+				"src": [
+					"AFL-WASH19",
+					"WAFB14"
+				]
+			},
+			{
+				"value": 15,
+				"unit": "m",
+				"text": "Clubs used to play a sweeper about 15 m behind the stoppage; now most narrow-side wings come up into the contest or just off the back of it.",
+				"src": [
+					"WINGART"
+				]
 			},
 			{
 				"value": null,
-				"gap": "G2-wing-in",
-				"text": "Which wing goes in after the tap."
-			},
-			{
-				"value": null,
-				"gap": "G1-throw-height",
-				"text": "The height of the throw-up in metres."
+				"gap": "N3-SLOTS",
+				"text": "Each position's distances after the throw: where the crumber goes, how far the high forward pushes up, how far the wings and mids go in after the hit."
 			}
 		]
 	},
@@ -565,9 +726,38 @@
 				"text": "How close and how slow the ball must be to gather."
 			},
 			{
+				"range": [
+					0.6,
+					1.0
+				],
+				"unit": "m",
+				"text": "The ball bounces at grass height: dropped from 2 m it comes back up 0.6-1.0 m (the AFL turf test).",
+				"src": [
+					"AFLCA18",
+					"DIR-2026-12-09-BOUNCE"
+				]
+			},
+			{
+				"value": 37,
+				"unit": "degrees",
+				"text": "Now and then an oval ball kicks off line as it bounces, up to 37 degrees (after rising 1 m it can be 0.75 m off line); which way comes from the ball's tilt as it lands, not from chance.",
+				"src": [
+					"CROSS",
+					"DIR-2026-12-09-BOUNCE"
+				]
+			},
+			{
 				"value": null,
 				"gap": "G7-ball-on-turf",
-				"text": "How the ball bounces and rolls on grass."
+				"text": "How far the ball rolls on grass."
+			},
+			{
+				"value": 38,
+				"unit": "% of possessions",
+				"text": "Champion Data calls a side's style a 'contested game' when at least 38% of its possessions are won from a contest. A check, not a setting.",
+				"src": [
+					"CD-ESPN26"
+				]
 			}
 		]
 	},

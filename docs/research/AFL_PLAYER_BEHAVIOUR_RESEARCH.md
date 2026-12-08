@@ -1031,6 +1031,8 @@ Notes on the evidence (second pass):
 | NIT26 | NIT news, 2026 combine results | 2026 | https://nit.com.au/22-10-2026/27118/ |
 | RUN19-snippet | A search-result snippet beside RUN19 (the distance split by role); the article itself was not read. Weak | unknown | none |
 | DB-1916 | docs/DIRECTOR_BIBLE.md, item "61. Intercept targets" (cited in P11 as "DIRECTOR_BIBLE line 1916"; the line number moves as the file grows), quoting Champion Data | 2025 | none |
+| RUCK-RATES | In-repo afl_ruck_rates.json and the Wheelo player stats it is built from (Champion Data hit-outs, hit-outs to advantage, ruck contests), heights and weights from data/players_enriched_2026.csv | 2025-26 | tools/balance/ ; docs/research/wheelo/ |
+| SEAK23 | Seakins et al., centre bounce set-ups from 2021 tracking data (9,721 bounces), Sensors 23(10):4891 | 2023 | https://www.mdpi.com/1424-8220/23/10/4891 |
 
 Notes on the register:
 - Years for the game reviews and AFLW-DEF are the year of the game or article as best read. Check them before

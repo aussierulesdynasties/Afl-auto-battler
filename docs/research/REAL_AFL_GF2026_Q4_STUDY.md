@@ -146,6 +146,18 @@ Who won each bounce:
 | 29:01 | Fremantle: Bolton, a 50-55 m kick inside 50 |
 | 31:05 | Fremantle, after which time expired |
 
+**Measured at the centre ball-ups** (added 9 Dec 2026 for the brain's numbers sheet):
+- Method: in each frame the 10 m circle and the centre square's painted lines fix the ground's scale. Only feet on
+  the grass are measured: a man in the air reads several metres too far away from this low camera. A painted line
+  left out of the fit landed within 0.15 m of its true place at 25 m.
+- Mids: 4.3-8.4 m from the middle of the centre circle, about one a side on the 10 m circle's edge; the nearest
+  4.3-4.9 m (00:09.8, 08:34.2, 25:29.5, 29:00.9). Three mids and the ruck a side in the square.
+- Wings: 23.1-28.1 m out, in pairs on the square's line (same frames).
+- Throw to the ruck's hit: 1.1-1.3 s, from sheets at 5 frames a second (fits a 4 m throw hit at 2.7-3.3 m).
+- Hit to the first clean gather: 0.8 s (one ball-up, 08:34).
+- Hit to the first clearance kick: 2.2 s in 3 of the 4 (kicks at 08:37.6, 25:33.0, 29:04.2).
+- The tap comes down 2-6 m from the contest (by eye, same sheets).
+
 **Ball-ups around the ground (at least 10):**
 - Always a throw-up, never a bounce: the umpire throws the ball straight up, one-handed or arm raised (04:11.5,
   17:51.5, 18:02.5, 18:18.5, 18:30.5, 15:19.5, 26:56, 23:07).

@@ -1456,9 +1456,20 @@
 						]
 					},
 					{
+						"range": [
+							4.3,
+							8.4
+						],
+						"unit": "m",
+						"text": "He stands 4.3-8.4 m from the middle of the centre circle; the nearest mid is on the 10 m circle's edge, 4.3-4.9 m out (measured).",
+						"src": [
+							"GF26"
+						]
+					},
+					{
 						"value": null,
-						"gap": "G2-mid-distance",
-						"text": "How far he stands from the ruck."
+						"gap": "N3-SLOTS",
+						"text": "Where he goes after the hit."
 					}
 				],
 				"shape": {
@@ -1695,9 +1706,20 @@
 						]
 					},
 					{
+						"range": [
+							4.3,
+							8.4
+						],
+						"unit": "m",
+						"text": "He stands 4.3-8.4 m from the middle of the centre circle; the nearest mid is on the 10 m circle's edge, 4.3-4.9 m out (measured).",
+						"src": [
+							"GF26"
+						]
+					},
+					{
 						"value": null,
-						"gap": "G2-mid-distance",
-						"text": "How far he stands from the ruck."
+						"gap": "N3-SLOTS",
+						"text": "Where he goes after the hit."
 					}
 				],
 				"shape": {
@@ -1934,9 +1956,20 @@
 						]
 					},
 					{
+						"range": [
+							4.3,
+							8.4
+						],
+						"unit": "m",
+						"text": "He stands 4.3-8.4 m from the middle of the centre circle; the nearest mid is on the 10 m circle's edge, 4.3-4.9 m out (measured).",
+						"src": [
+							"GF26"
+						]
+					},
+					{
 						"value": null,
-						"gap": "G2-mid-distance",
-						"text": "How far he stands from the ruck."
+						"gap": "N3-SLOTS",
+						"text": "Where he goes after the hit."
 					}
 				],
 				"shape": {
@@ -2136,9 +2169,37 @@
 						]
 					},
 					{
+						"text": "Before the tap he holds his place.",
+						"src": [
+							"WINGART",
+							"DIR-2026-12-05-WINGS",
+							"REPO-FR12"
+						]
+					},
+					{
+						"text": "If the tap goes his side, he joins the contest as an extra mid.",
+						"src": [
+							"WINGART",
+							"DIR-2026-12-05-WINGS",
+							"REPO-FR12"
+						],
+						"job": "wing_join",
+						"side": "near"
+					},
+					{
+						"text": "If the tap goes the other side, he holds his width.",
+						"src": [
+							"WINGART",
+							"DIR-2026-12-05-WINGS",
+							"REPO-FR12"
+						],
+						"job": "wing_hold",
+						"side": "far"
+					},
+					{
 						"value": null,
-						"gap": "G2-wing-in",
-						"text": "Which wing goes in after the tap."
+						"gap": "N3-SLOTS",
+						"text": "How far he goes in when he joins."
 					}
 				],
 				"shape": {
@@ -2367,9 +2428,37 @@
 						]
 					},
 					{
+						"text": "Before the tap he holds his place.",
+						"src": [
+							"WINGART",
+							"DIR-2026-12-05-WINGS",
+							"REPO-FR12"
+						]
+					},
+					{
+						"text": "If the tap goes his side, he joins the contest as an extra mid.",
+						"src": [
+							"WINGART",
+							"DIR-2026-12-05-WINGS",
+							"REPO-FR12"
+						],
+						"job": "wing_join",
+						"side": "near"
+					},
+					{
+						"text": "If the tap goes the other side, he holds his width.",
+						"src": [
+							"WINGART",
+							"DIR-2026-12-05-WINGS",
+							"REPO-FR12"
+						],
+						"job": "wing_hold",
+						"side": "far"
+					},
+					{
 						"value": null,
-						"gap": "G2-wing-in",
-						"text": "Which wing goes in after the tap."
+						"gap": "N3-SLOTS",
+						"text": "How far he goes in when he joins."
 					}
 				],
 				"shape": {
@@ -2599,7 +2688,7 @@
 						"until": "ball_past_reach"
 					},
 					{
-						"text": "75-80% of taps go to the planned place.",
+						"text": "His coaches set 75-80% of his taps for the same agreed place (two assistant coaches' estimates).",
 						"src": [
 							"TW-CB"
 						]
@@ -2819,6 +2908,17 @@
 							"WAFB14"
 						],
 						"job": "lead"
+					},
+					{
+						"text": "On a Win Contest plan he is the extra man: after the throw he goes to the ball, making it 6 v 5 once the wings on the tap's side have joined.",
+						"src": [
+							"DIR-2026-12-09-CONTEST"
+						]
+					},
+					{
+						"value": null,
+						"gap": "N3-SLOTS",
+						"text": "How far he pushes up after the throw."
 					}
 				],
 				"shape": {
