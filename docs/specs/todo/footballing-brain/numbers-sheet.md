@@ -17,13 +17,13 @@ names what is missing. In each table the rows run in build order: the ball, then
 | 25 | Tackle timing | 0.5-1 s after a gather in a pack | GF26, GF21 | body `tackle_arrives_s` |
 | 26 | Reaction | 0.7 s | M-PC | body `reaction_s` |
 | 20, 45 | Shepherd | only within 5 m of the ball | LAWS26 | body `shepherd_ball_within_m` |
-| 15 | First clearance kick | the first kick after the throw | CDG, GF26 | P1 |
+| 15 | First clearance kick | the first kick after the throw, as the grand final study times it (Champion Data's clearance can be a handball) | GF26, CD-GLOSS | P1 |
 | - | Mids a side | 3, with the ruck the four the square allows | LAWS26, GF26 | P1 |
 | 28 | Mids' nearest start | 5 m from the middle of the centre circle | LAWS26 | P1 |
 | 29 | Mids' furthest start | 25 m (inside the centre square) | LAWS26 | P1 |
 | 31, 32, 38 | Mids' layout, ruck's start, six a side in each 50 | as the laws and ABC say | ABC24, LAWS26 | P1 |
 | 39 | Highest forward | 40-50 m from goal | SEAK23 | P1 |
-| 40, 41 | Other forwards | 30-50 m from goal, five repeat places; nobody has to start in the goal square | AFL-WASH19, SEAK23; AFL7, LAWS26 | P1 |
+| 40, 41 | Other forwards | 30-50 m from goal (2019 club examples, each with a man in the goal square), five repeat places; nobody has to start in the goal square now | AFL-WASH19, SEAK23; AFL7, LAWS26 | P1 |
 | 42 | Backs | beside or a little goal side of their man | AFL-WASH19, WAFB14 | P1 |
 | 44 | Sweeper | about 15 m behind (clubs used to; wings now come up) | WINGART | P1 |
 
@@ -34,32 +34,34 @@ names what is missing. In each table the rows run in build order: the ball, then
 | 17 | How often bodies and the ball move | every 0.04 s: a setting of the game, not football | M-PC | body `move_step_s` |
 | 18 | Ruck's top speed | his own Speed rating: 32.5 + (Speed - 70) / 8 km/h | REPO-SPEED-SCALE, REPO-FR9 | body `ruck_top_speed` |
 | 22 | Kick, handball or run under pressure | no odds: the position's rule decides, then the totals are checked against real ones | requirements FR-10 | `on_ball.json` `odds` stay empty (F8) |
-| 36 | Which wing joins | before the tap both hold; after it the wing on the tap's side joins, the other holds | WINGART, DIR-2026-12-05-WINGS, REPO-FR12 | P1; WL, WR |
+| 36 | Which wing joins | before the tap both hold; after it the wing on the tap's side joins, the other holds | WINGART, REPO-FR12 | P1; WL, WR |
 | 43, 50 | Each position's jobs after the throw | piece 1's job list | (per job) | `jobs.json` |
 
 ## 3. Measured from the 2026 grand final, last quarter
 
-Method and frame times: `docs/research/REAL_AFL_GF2026_Q4_STUDY.md` section 2.2. All cite GF26.
+All 8 centre ball-ups, each number re-measured by a second reader. Method and frame times:
+`docs/research/REAL_AFL_GF2026_Q4_STUDY.md` section 2.2. All cite GF26. Distances are from the ruck contest; the
+middle value is in the text, the range in the data.
 
 | # | Number | Measured | In data/brain |
 |---|---|---|---|
-| 0 | Throw to the ruck's hit | 1.1-1.3 s | P1 |
-| 8, 7 | Where the tap comes down | 2-6 m from the contest (by eye); its speed is set by that flight | P1 |
-| 16 | Hit to first clean gather | 0.8 s (one ball-up) | P1 |
-| 16 | Hit to first clearance kick | 2.2 s (3 of 4) | P1 |
-| 30 | Mids from the middle | 4.3-8.4 m; the nearest 4.3-4.9 m | P1; C, IL, IR |
-| 37 | Wings | 23.1-28.1 m out, in pairs on the square's line | P1 |
+| 0 | Throw to the ruck's hit | 1.24 s (1.12-1.45 s, 6 throws) | P1 |
+| 8, 7 | Where the hit comes down (the crumbing place); its speed is set by that flight | 1.3 m (0.75-5.03 m, 7) | gap N3-SLOTS (P1) |
+| 16 | Hit to the first man holding the ball | 0.52 s (0.04-3.24 s, 8) | P1 |
+| 16 | Hit to his kick or handball | 2.2 s (1.0-4.4 s, 6; 5 kicks, 1 handball) | P1 |
+| 30 | Mids at the throw | 6.7 m (4.8-8.6 m, 34), on or just outside the 10 m circle | P1; C, IL, IR |
+| 37 | Wings at the throw | 26.2 m (24.0-28.2 m, 15), in pairs on the square's lines | P1 |
 
 ## 4. The director's answers (question box, 9 Dec 2026)
 
 | # | Question | His words | What goes in | Source | In data/brain |
 |---|---|---|---|---|---|
 | 1 | Throw drift | "A. Straight every time" | comes down within 0.3 m of the middle | DIR-2026-12-09-THROW | body `throw_drift_m` |
-| 6 | Bounce | "A. Grass height" | a 2 m drop comes back 0.6-1.0 m; now and then off line up to 37 degrees, from the ball's tilt | AFLCA18, CROSS, DIR-2026-12-09-BOUNCE | P8 |
+| 6 | Bounce | "A. Grass height" | a 2 m drop comes back 0.6-1.0 m; now and then it kicks sideways, up to 37 degrees off straight up, from the ball's tilt | AFLCA18, CROSS, DIR-2026-12-09-BOUNCE | P8 |
 | 6 | Lone dry-day fumble | "A. Yes, now and then" | more at full sprint and on a bounce, less for a good Contested ball player; the rate is still to count | DIR-2026-12-09-FUMBLE | body `lone_fumble`, `lone_fumble_rate` |
 | 4 | Ruck's hitting side | "B. All right-handed" | every ruck hits back over his right shoulder; his level mid stands on his right | DIR-2026-12-09-HAND | `jobs.json` ruck `hitting_side`; P1 |
 | 5 | Untouched tap off the aim | "A. Yes, a little, by Ruck rating" | lands a short way off, less for a higher Ruck rating; spread sized so Gawn's reach his mid about 32 in 100, Cameron's about 25 | DIR-2026-12-09-TAP, RUCK-RATES | `jobs.json` ruck `tap_aim` |
-| 8 | Win Contest at the centre ball-up | "you know the 666 rule?", then "A. 1: the high half-forward" | 6-6-6 until the throw; then the tap-side wings join (5 v 5) and a Win Contest side adds its high half-forward (6 v 5); other plans add no one | DIR-2026-12-09-CONTEST | `adjust.json` each plan `effects.centre_ballup`; HFF |
+| 8 | Win Contest at the centre ball-up | "you know the 666 rule?", then "A. 1: the high half-forward" | 6-6-6 until the throw; then the tap-side wings join (5 v 5) and a Win Contest side adds its high half-forward (6 v 5); other plans add no one | DIR-2026-12-09-CONTEST (the wings: WINGART, REPO-FR12) | `adjust.json` each plan `effects.centre_ballup`; HFF |
 
 **Who wins the hit, from real records (not a question).** Champion Data hit-out win % for every ruck with 25 or more
 contests a game (22 rucks in 2025, 26 in 2026), against height and weight: each extra cm of height is worth 0.8-1.0
@@ -79,7 +81,7 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
 | 35 | First handball after the tap | mostly a few metres back; back-right about 10% more | ABC24 | P1 |
 | 16 | Throw to first clearance kick | 2.5-3.5 s | GF26 | P1 |
 | 23 | Tackles effective | 65.8-74.3% by club | MFC-TKL | body `tackle_effective_pct` |
-| 47 | 'Contested game' | at least 38% of possessions from a contest | CD-ESPN26 | P8 |
+| 47 | 'Contested game' | a match with at least 38% of possessions from a contest | CD-ESPN26 | P8 |
 | 46, 47 | 'Central' and 'transition' game | corridor 50%; defensive 50 to forward 50 22.5% | CD-ESPN26 | P5 |
 | 48 | Team length and width with the ball | 71-86 m by 61-71 m | ALX19 | P4, P10 |
 
@@ -87,10 +89,10 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
 
 | Gap | What | In data/brain |
 |---|---|---|
-| N3-READ | How far off a player's first guess is of where a dropping ball lands, and how that follows his Reading the play rating. No answer yet; wrong first steps on dropping balls are to be counted in the 2026 last quarter and the 2021 highlights | body `read_error` |
-| N3-SLOTS | Each position's distances after the throw: where the crumber goes, the high forward's push up, the wings and mids after the hit | P1; C, IL, IR, WL, WR, HFF |
+| N3-READ | How far off a player's first guess is of where a dropping ball lands, and how that follows his Reading the play rating. No answer from him yet; the footage counts about 4 wrong first steps in 100 but cannot split them between poor and good readers | body `read_error` |
+| N3-SLOTS | Each position's distances after the throw: where the crumber goes, the high forward's push up, the wings and mids after the hit | P1 (two lines); C, IL, IR, WL, WR, HFF |
 | G7-gather | How close and how slow a ball must be to gather, and the lone fumble rate | body `gather_reach`, `lone_fumble_rate` |
-| G7-ball-on-turf | How far the ball rolls on grass (his bounce answer did not cover the roll) | P8 |
+| G7-ball-on-turf | How far the ball rolls on grass (no source gives a roll distance) | P8 |
 
 ## Not placed
 
@@ -98,4 +100,12 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
   empty because the rules test pins them empty, and the 3D view's code is not a registered source.
 - Ruling 2.20 (no goal-square start) and the 27 Nov note that a fumble at full sprint stays loose: only the 9 Dec
   answers are cited as rulings; the goal-square line cites the 2026 laws and AFL7 instead.
-- The nearest measured mid, 4.3 m, is inside the 5 m the law allows (Law 13.2(b)); the legal setup keeps 5 m.
+- Measured in the grand final study but kept for the N3-SLOTS fill (they come after the throw): the rucks' run-in,
+  the mids and wings by the hit, the crumbing place, the release man after the gather, the 8 men within 10 m at the
+  gather, and the forward-back pairs after the throw. Also measured, with no line asking for them yet: the rucks at
+  the throw (4.1 m from the contest) and the holder's own 1.06 s before he disposes.
+- Where the deepest forward starts now that nobody has to start in the goal square: no source (every measurement
+  is from the goal-square years), so no number is placed for him.
+- Gaps this sheet answers, taken out of the register: G1-throw-height (4 m), G2-wing-in (the tap-side rule),
+  G4-tackle-start (about 1 m), G7-ruck-top-speed (his own Speed rating), P1-mids-count (three and the ruck).
+  G2-mid-distance stays open for ball-ups around the ground.

@@ -124,12 +124,12 @@ Final: FRE 12.17 (89), BRI 14.12 (96). The quarter: Fremantle 2.5, Brisbane 5.4.
 ### 2.2 Stoppages
 
 **Centre bounces (8 in the quarter):**
-- Set-up: 4 midfielders per side around the centre square, two ruckmen, and wingers in matched pairs out wide on
-  the square's line (00:04, 17:24, 22:51, 28:42).
+- Set-up: four a side in the centre square (the ruck and three midfielders, as Law 13.1 allows; recounted 9 Dec
+  2026), and wingers in matched pairs out wide on the square's line (00:04, 17:24, 22:51, 28:42).
 - Players stand still, facing the centre, often bent with hands on knees. Opposing midfielders stand shoulder to
   shoulder.
-- The umpire bounces the ball high.
-- Bounce to first clearance kick: 2.5-3.5 s when it is won cleanly (08:34 to 08:37.5; 24:14 to 24:16.5; 29:01 to
+- The umpire throws the ball up high (a throw-up, not a bounce, under the 2026 laws).
+- Throw-up to first clearance kick: 2.5-3.5 s when it is won cleanly (08:34 to 08:37.5; 24:14 to 24:16.5; 29:01 to
   29:04).
 - The ruck tap often goes straight to ground, into a knot of 6-10 players within 10 m (17:29, 25:28, 31:05).
 
@@ -147,16 +147,27 @@ Who won each bounce:
 | 31:05 | Fremantle, after which time expired |
 
 **Measured at the centre ball-ups** (added 9 Dec 2026 for the brain's numbers sheet):
-- Method: in each frame the 10 m circle and the centre square's painted lines fix the ground's scale. Only feet on
-  the grass are measured: a man in the air reads several metres too far away from this low camera. A painted line
-  left out of the fit landed within 0.15 m of its true place at 25 m.
-- Mids: 4.3-8.4 m from the middle of the centre circle, about one a side on the 10 m circle's edge; the nearest
-  4.3-4.9 m (00:09.8, 08:34.2, 25:29.5, 29:00.9). Three mids and the ruck a side in the square.
-- Wings: 23.1-28.1 m out, in pairs on the square's line (same frames).
-- Throw to the ruck's hit: 1.1-1.3 s, from sheets at 5 frames a second (fits a 4 m throw hit at 2.7-3.3 m).
-- Hit to the first clean gather: 0.8 s (one ball-up, 08:34).
-- Hit to the first clearance kick: 2.2 s in 3 of the 4 (kicks at 08:37.6, 25:33.0, 29:04.2).
-- The tap comes down 2-6 m from the contest (by eye, same sheets).
+- Method: all 8 last-quarter centre ball-ups (00:09.6, 08:34.2, 17:29.0, 22:51, 24:14.4, 25:29.5, 29:00.9,
+  31:05.2), fitted frame by frame. In each frame the 10 m circle and the centre square's painted lines fix the
+  ground's scale. Only feet on the grass are measured: a man in the air reads several metres too far away from this
+  low camera. A second reader re-measured every number: 200 checked, 178 confirmed, 5 changed (all at 08:34.2, where
+  the Brisbane ruck held the ball from the hit, so he is the first holder), 17 out of frame or in a cutaway.
+- Each line gives the middle value, then the range and how many were measured. Distances are from the ruck contest.
+- Throw to the ruck's hit: 1.24 s (1.12-1.45 s, 6; two throws were inside TV cutaways).
+- Rucks at the throw: 4.1 m (3.0-4.5, 8); they run in 3.4 m by the take-off.
+- Mids at the throw: 6.7 m (4.8-8.6, 34), all on or just outside the 10 m circle. Three mids and the ruck a side in
+  the square. By the hit: 4.4 m (2.8-7.5, 48); they move in 3.0 m (0.5-4.7) before the hit.
+- Where the hit comes down: 1.3 m (0.75-5.03, 7); at 08:34.2 the ball was held, not tapped.
+- Hit to the first man holding the ball: 0.52 s (0.04-3.24, 8). He disposes of it 1.06 s later (0.85-2.46, 6); hit
+  to that disposal 2.2 s (1.0-4.4, 6): 5 kicks, 1 handball.
+- Wings at the throw: 26.2 m (24.0-28.2, 15), on the square's lines in pairs. By the hit: 24.5 m (21.6-28.7, 16);
+  they creep in 1.1 m (0.5-2.7, 9), then hold 23-27 m off the ball.
+- At the gather: 8 players within 10 m of the ball (7-8, 7), the eight square players and nobody else. At the throw
+  no square player holds off on his defensive side (0 of 8); after the gather a release man sits goal-side 4-6 m off
+  the ball in 3 of 8.
+- Forwards and backs: the TV picture stays on the square. One wide frame (29:00.9, 3.5 s after the throw) shows
+  three forward-back pairs still 28-44 m out, the nearest at the top of the 50 m arc; another (25:29.5, 4.1 s after)
+  has pairs 12-20 m from the contest, where they started unknown.
 
 **Ball-ups around the ground (at least 10):**
 - Always a throw-up, never a bounce: the umpire throws the ball straight up, one-handed or arm raised (04:11.5,

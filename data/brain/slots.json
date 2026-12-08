@@ -1457,11 +1457,11 @@
 					},
 					{
 						"range": [
-							4.3,
-							8.4
+							4.8,
+							8.6
 						],
 						"unit": "m",
-						"text": "He stands 4.3-8.4 m from the middle of the centre circle; the nearest mid is on the 10 m circle's edge, 4.3-4.9 m out (measured).",
+						"text": "At the throw he stands 4.8-8.6 m from the ruck contest, on or just outside the 10 m circle (measured).",
 						"src": [
 							"GF26"
 						]
@@ -1707,11 +1707,11 @@
 					},
 					{
 						"range": [
-							4.3,
-							8.4
+							4.8,
+							8.6
 						],
 						"unit": "m",
-						"text": "He stands 4.3-8.4 m from the middle of the centre circle; the nearest mid is on the 10 m circle's edge, 4.3-4.9 m out (measured).",
+						"text": "At the throw he stands 4.8-8.6 m from the ruck contest, on or just outside the 10 m circle (measured).",
 						"src": [
 							"GF26"
 						]
@@ -1957,11 +1957,11 @@
 					},
 					{
 						"range": [
-							4.3,
-							8.4
+							4.8,
+							8.6
 						],
 						"unit": "m",
-						"text": "He stands 4.3-8.4 m from the middle of the centre circle; the nearest mid is on the 10 m circle's edge, 4.3-4.9 m out (measured).",
+						"text": "At the throw he stands 4.8-8.6 m from the ruck contest, on or just outside the 10 m circle (measured).",
 						"src": [
 							"GF26"
 						]
@@ -2172,7 +2172,6 @@
 						"text": "Before the tap he holds his place.",
 						"src": [
 							"WINGART",
-							"DIR-2026-12-05-WINGS",
 							"REPO-FR12"
 						]
 					},
@@ -2180,7 +2179,6 @@
 						"text": "If the tap goes his side, he joins the contest as an extra mid.",
 						"src": [
 							"WINGART",
-							"DIR-2026-12-05-WINGS",
 							"REPO-FR12"
 						],
 						"job": "wing_join",
@@ -2190,7 +2188,6 @@
 						"text": "If the tap goes the other side, he holds his width.",
 						"src": [
 							"WINGART",
-							"DIR-2026-12-05-WINGS",
 							"REPO-FR12"
 						],
 						"job": "wing_hold",
@@ -2431,7 +2428,6 @@
 						"text": "Before the tap he holds his place.",
 						"src": [
 							"WINGART",
-							"DIR-2026-12-05-WINGS",
 							"REPO-FR12"
 						]
 					},
@@ -2439,7 +2435,6 @@
 						"text": "If the tap goes his side, he joins the contest as an extra mid.",
 						"src": [
 							"WINGART",
-							"DIR-2026-12-05-WINGS",
 							"REPO-FR12"
 						],
 						"job": "wing_join",
@@ -2449,7 +2444,6 @@
 						"text": "If the tap goes the other side, he holds his width.",
 						"src": [
 							"WINGART",
-							"DIR-2026-12-05-WINGS",
 							"REPO-FR12"
 						],
 						"job": "wing_hold",
@@ -2912,7 +2906,9 @@
 					{
 						"text": "On a Win Contest plan he is the extra man: after the throw he goes to the ball, making it 6 v 5 once the wings on the tap's side have joined.",
 						"src": [
-							"DIR-2026-12-09-CONTEST"
+							"DIR-2026-12-09-CONTEST",
+							"WINGART",
+							"REPO-FR12"
 						]
 					},
 					{

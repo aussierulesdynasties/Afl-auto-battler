@@ -739,7 +739,7 @@
 			"date": "2026-12-09",
 			"words": "A. Grass height",
 			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
-			"what": "Bounce: a 2 m drop comes back 0.6-1.0 m, as on the AFL turf test; now and then the ball kicks off line, up to 37 degrees, from its tilt as it lands, not from chance."
+			"what": "Bounce: a 2 m drop comes back 0.6-1.0 m, as on the AFL turf test; now and then the ball kicks sideways, leaving the ground up to 37 degrees off straight up, from its tilt as it lands, not from chance."
 		},
 		"DIR-2026-12-09-HAND": {
 			"kind": "director",
@@ -855,17 +855,9 @@
 			"section": "F",
 			"what": "Exact lead distances, spill-zone distances and the gathering threshold."
 		},
-		"G1-throw-height": {
-			"section": "G1",
-			"what": "The height of the umpire's throw-up in metres (a handbook says 'twice the height of your rucks' [AFLQ-UMP26])."
-		},
 		"G2-mid-distance": {
 			"section": "G2",
-			"what": "How far the midfielders stand from the ruck at a ball-up."
-		},
-		"G2-wing-in": {
-			"section": "G2",
-			"what": "Which wing goes in after the tap at a centre ball-up."
+			"what": "How far the midfielders stand from the ruck at a ball-up around the ground (the centre ball-up is measured [GF26])."
 		},
 		"G3-stoppage-area": {
 			"section": "G3",
@@ -875,10 +867,6 @@
 			"section": "G4",
 			"what": "Distances in metres for each pressure type."
 		},
-		"G4-tackle-start": {
-			"section": "G4",
-			"what": "How far from the carrier a tackle starts."
-		},
 		"G7-split-norms": {
 			"section": "G7",
 			"what": "5 m and 10 m combine sprint norms."
@@ -886,10 +874,6 @@
 		"G7-accel-braking": {
 			"section": "G7",
 			"what": "AFL acceleration or braking in m/s2."
-		},
-		"G7-ruck-top-speed": {
-			"section": "G7",
-			"what": "Ruck top speed against other positions."
 		},
 		"G7-standing-reach": {
 			"section": "G7",
@@ -958,10 +942,6 @@
 		"S-ruck-reach": {
 			"section": "spec",
 			"what": "Which reach inside the sourced range a ruck has, and how it follows his ratings."
-		},
-		"P1-mids-count": {
-			"section": "P1",
-			"what": "How many mids a side stand around the circle at a centre ball-up. The research says 4 [GF26]; the study's own words are 4 midfielders a side around the centre square with the rucks counted apart; the Laws allow four a side in the square, the ruck one of them [LAWS26]. The three do not agree."
 		},
 		"G3-soccer-clearance": {
 			"section": "G3",

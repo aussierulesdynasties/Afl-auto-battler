@@ -84,7 +84,8 @@
 		"unit": "s",
 		"text": "Bodies and the ball move in steps of 0.04 s: a setting of the game, not football (the step of the published pitch-control model). He still decides only every quarter second.",
 		"src": [
-			"M-PC"
+			"M-PC",
+			"M-FM"
 		]
 	},
 	"reaction_s": {
