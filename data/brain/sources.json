@@ -1,0 +1,911 @@
+{
+	"about": "Every source a line in data/brain/ may cite. behaviour: copied from the source register of docs/research/AFL_PLAYER_BEHAVIOUR_RESEARCH.md. method: a section of docs/research/FOOTBALL_AI_METHODS_RESEARCH.md. director: his exact words. repo: a file of this game. gaps: what no source gives; a line that names a gap holds no number.",
+	"codes": {
+		"RULES": {
+			"kind": "behaviour",
+			"source": "In-repo RULES_2026.md, from the 2026 Laws PDF",
+			"year": "2026",
+			"url": "https://resources.afl.com.au/afl/document/2026/02/13/8676d880-481a-4211-a479-305f138ce8b6/Laws-of-Australian-Football-Final-13-February-2026-.pdf"
+		},
+		"AFL7": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, the seven 2026 rule changes explained",
+			"year": "2025",
+			"url": "https://www.afl.com.au/news/1464391/explainer-the-seven-afl-rule-changes-coming-in-for-2026"
+		},
+		"ESPN-R1": {
+			"kind": "behaviour",
+			"source": "ESPN, centre bounce scrapped, sub removed",
+			"year": "2025",
+			"url": "https://www.espn.com/afl/story/_/id/46442874/afl-centre-bounce-scrapped-substitute-rule-removed-changes"
+		},
+		"ESPN-R2": {
+			"kind": "behaviour",
+			"source": "ESPN, last disposal, ruck nominations, protected area",
+			"year": "2025",
+			"url": "https://www.espn.com/afl/story/_/id/46763883/afl-rule-changes-2026-last-disposal-ruck-nominations-goal-square-protected-area"
+		},
+		"OR26": {
+			"kind": "behaviour",
+			"source": "AFL.com.au (Twomey), new rules cut dead time",
+			"year": "2026",
+			"url": "https://www.afl.com.au/news/1475448/new-afl-rules-cut-dead-time-despite-rise-in-match-length/amp"
+		},
+		"HTB24": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, holding-the-ball free kicks rise",
+			"year": "2024",
+			"url": "https://www.afl.com.au/news/1144513/sharp-rise-in-holding-the-ball-free-kicks-after-afl-rule-tweak"
+		},
+		"SETSHOT": {
+			"kind": "behaviour",
+			"source": "Wikipedia, Set shot (30 s to start the approach)",
+			"year": "read 2026",
+			"url": "https://en.wikipedia.org/wiki/Set_shot"
+		},
+		"GF26": {
+			"kind": "behaviour",
+			"source": "In-repo REAL_AFL_GF2026_Q4_STUDY.md",
+			"year": "2026",
+			"url": "docs/research/"
+		},
+		"GF21": {
+			"kind": "behaviour",
+			"source": "In-repo REAL_AFL_GF2021_HIGHLIGHTS_STUDY.md",
+			"year": "2026",
+			"url": "docs/research/"
+		},
+		"VIS": {
+			"kind": "behaviour",
+			"source": "In-repo AFL_MATCH_VISUALISATION_AND_TACTICS_RESEARCH.md",
+			"year": "2026",
+			"url": "docs/research/"
+		},
+		"ROLE": {
+			"kind": "behaviour",
+			"source": "In-repo afl_role_rates / afl_shape_rates / afl_pressure_rates.json (AFL Tables, Wheelo, DFS, Sheehan 2021)",
+			"year": "2024-26",
+			"url": "tools/balance/"
+		},
+		"SHAPE": {
+			"kind": "behaviour",
+			"source": "In-repo afl_role_rates / afl_shape_rates / afl_pressure_rates.json (AFL Tables, Wheelo, DFS, Sheehan 2021)",
+			"year": "2024-26",
+			"url": "tools/balance/"
+		},
+		"PRESS": {
+			"kind": "behaviour",
+			"source": "In-repo afl_role_rates / afl_shape_rates / afl_pressure_rates.json (AFL Tables, Wheelo, DFS, Sheehan 2021)",
+			"year": "2024-26",
+			"url": "tools/balance/"
+		},
+		"FW": {
+			"kind": "behaviour",
+			"source": "Footywire team averages (swap year; add &advv=Y for advanced stats)",
+			"year": "2024-26",
+			"url": "https://www.footywire.com/afl/footy/ft_team_rankings?year=2026&type=TA&sby=2"
+		},
+		"CD-ESPN26": {
+			"kind": "behaviour",
+			"source": "ESPN (Walsh), Champion Data's new 2026 stats",
+			"year": "2026",
+			"url": "https://africa.espn.com/afl/story/_/id/47924207/afl-stats-champion-data-2026-new-statistics-speed-ball-movement-last-touch-rule"
+		},
+		"CD-API": {
+			"kind": "behaviour",
+			"source": "Champion Data API v1.13 release notes (switch definition)",
+			"year": "2023",
+			"url": "https://docs.api.afl.championdata.com/release-notes/V1/v1.13"
+		},
+		"PRESS16": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, The pressure kings",
+			"year": "c.2016",
+			"url": "https://www.afl.com.au/news/92481/the-pressure-kings-who-applies-the-heat-at-your-club"
+		},
+		"WOODS19": {
+			"kind": "behaviour",
+			"source": "Woods, Jarvis, McKeown, Sports 7:159",
+			"year": "2019",
+			"url": "https://researchonline.jcu.edu.au/58920/"
+		},
+		"SPEN19": {
+			"kind": "behaviour",
+			"source": "Spencer et al., Front Psychol 10:1777",
+			"year": "2019",
+			"url": "https://doi.org/10.3389/fpsyg.2019.01777"
+		},
+		"KAS22": {
+			"kind": "behaviour",
+			"source": "Kassem et al., Front Sports Act Living 4:899217",
+			"year": "2022",
+			"url": "https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2022.899217/full"
+		},
+		"WALK24": {
+			"kind": "behaviour",
+			"source": "Walker et al., handball execution, J Sports Sci 42(1):3-8",
+			"year": "2024",
+			"url": "https://www.pubmed.gov/38369857/ ; https://www.deakin.edu.au/about-deakin/news-and-media-releases/articles/deakin-research-reveals-how-to-perform-the-perfect-afl-handball"
+		},
+		"ALX19": {
+			"kind": "behaviour",
+			"source": "Alexander et al., team shape by phase, J Sports Sci",
+			"year": "2019",
+			"url": "https://vuir.vu.edu.au/38278/"
+		},
+		"ALX21": {
+			"kind": "behaviour",
+			"source": "Alexander et al., PLOS ONE e0254591",
+			"year": "2021",
+			"url": "https://doi.org/10.1371/journal.pone.0254591"
+		},
+		"ALX22": {
+			"kind": "behaviour",
+			"source": "Alexander et al., congestion, PLOS ONE e0272657",
+			"year": "2022",
+			"url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0272657"
+		},
+		"ESM20": {
+			"kind": "behaviour",
+			"source": "Esmaeili, Clifton, Aughey, Front Sports Act Living 2:579264",
+			"year": "2020",
+			"url": "https://doi.org/10.3389/fspor.2020.579264"
+		},
+		"WING21": {
+			"kind": "behaviour",
+			"source": "Wing et al., narrative review, BMC SSMR 13:136",
+			"year": "2021",
+			"url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8549340"
+		},
+		"WING22": {
+			"kind": "behaviour",
+			"source": "Wing et al., WAFL phases, BMC SSMR 14:33",
+			"year": "2022",
+			"url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8889669"
+		},
+		"REN22": {
+			"kind": "behaviour",
+			"source": "Rennie et al., Sensors 22:9887",
+			"year": "2022",
+			"url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9785180/"
+		},
+		"JAN21": {
+			"kind": "behaviour",
+			"source": "Janetzki et al., meta-regression 2005-2017",
+			"year": "2021",
+			"url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8081813/"
+		},
+		"RUN19": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, Running amok",
+			"year": "2019",
+			"url": "https://www.afl.com.au/news/133451/running-amok-your-clubs-speed-machines-and-endurance-beasts"
+		},
+		"TW-CB": {
+			"kind": "behaviour",
+			"source": "AFL.com.au (Twomey), The middle men",
+			"year": "2024",
+			"url": "https://www.afl.com.au/news/1110954/the-middle-men-inside-the-organised-chaos-of-a-centre-bounce-battle"
+		},
+		"ABC24": {
+			"kind": "behaviour",
+			"source": "ABC (Atkinson, Lawson), mysteries of centre bounces",
+			"year": "2024",
+			"url": "https://www.abc.net.au/news/2024-04-13/unpacking-the-mysteries-of-afl-centre-bounces/103700434"
+		},
+		"TW-HF": {
+			"kind": "behaviour",
+			"source": "AFL.com.au (Twomey), It's not glamourous",
+			"year": "2024",
+			"url": "https://www.afl.com.au/news/1100132/its-not-glamourous-footys-most-underappreciated-role"
+		},
+		"WINGART": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, How to judge a wing",
+			"year": "2024",
+			"url": "https://www.afl.com.au/news/1145478/how-to-judge-one-of-footys-most-unheralded-roles"
+		},
+		"TW-KI": {
+			"kind": "behaviour",
+			"source": "AFL.com.au (Twomey), The art and science of kick-ins",
+			"year": "2024",
+			"url": "https://www.afl.com.au/news/1130107/mission-impossible-the-art-and-science-of-kick-ins"
+		},
+		"ABC15": {
+			"kind": "behaviour",
+			"source": "ABC (Coventry), West Coast web",
+			"year": "2015",
+			"url": "https://www.abc.net.au/news/2015-10-02/afl-grand-final-west-coast-eagles-hawthorn-tactics/6822532"
+		},
+		"ESPN20": {
+			"kind": "behaviour",
+			"source": "ESPN (Seewang), From the coach's box: game plans",
+			"year": "2020",
+			"url": "https://www.espn.com/afl/story/_/id/29167675/from-afl-coach-box-part-1-game-plans"
+		},
+		"TAG26": {
+			"kind": "behaviour",
+			"source": "AFL.com.au (Schmook), Tag, you're it",
+			"year": "2026",
+			"url": "https://www.afl.com.au/news/1555931/tag-youre-it-inside-footys-ultimate-tactical-battle"
+		},
+		"WAFB14": {
+			"kind": "behaviour",
+			"source": "WA Football, Positional coaching: full back",
+			"year": "2014",
+			"url": "https://wafootball.com.au/?p=18483"
+		},
+		"AFLV26": {
+			"kind": "behaviour",
+			"source": "AFL Victoria Coaching Forum notes (blog)",
+			"year": "2026",
+			"url": "https://aussierulestraining.blogspot.com/2026/03/afl-victoria-coaching-forum-2026-part-1.html"
+		},
+		"YC24": {
+			"kind": "behaviour",
+			"source": "AFL Youth Coaching Curriculum",
+			"year": "2024",
+			"url": "https://play.afl/sites/default/files/2024-03/Youth_Coaching_Curriculum_March24.pdf"
+		},
+		"SEN25F": {
+			"kind": "behaviour",
+			"source": "SEN (Sciberras), the evolving forward role",
+			"year": "2025",
+			"url": "https://www.sen.com.au/news/2025/05/19/the-evolving-forward-role-that-clubs-must-adopt-in-2025"
+		},
+		"SEN25T": {
+			"kind": "behaviour",
+			"source": "SEN, bizarre statistical feats through five rounds",
+			"year": "2025",
+			"url": "https://www.sen.com.au/news/2025/04/15/the-afls-bizarre-statistical-feats-through-five-rounds"
+		},
+		"TGT24": {
+			"kind": "behaviour",
+			"source": "AFL.com.au (Black), Target acquired",
+			"year": "2024",
+			"url": "https://www.afl.com.au/news/1135156/target-acquired-who-your-club-aims-for-inside-50/amp"
+		},
+		"RUCK17": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, Ruck and role",
+			"year": "c.2017",
+			"url": "https://www.afl.com.au/news/42739/ruck-and-role-how-the-position-has-evolved"
+		},
+		"RUCKS16": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, Ruck strategy: the centre bounce ([VIS] S16)",
+			"year": "n.d.",
+			"url": "https://www.afl.com.au/news/538341/ruck-strategy-the-centre-bounce"
+		},
+		"AFLW-DEF": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, AFLW revolution: defence",
+			"year": "2024",
+			"url": "https://www.afl.com.au/aflw/news/1325750/aflw-revolution-defence"
+		},
+		"LAWS26": {
+			"kind": "behaviour",
+			"source": "AFL, Laws of Australian Football 2026 (read directly, clause numbers)",
+			"year": "2026",
+			"url": "https://resources.afl.com.au/afl/document/2026/02/13/8676d880-481a-4211-a479-305f138ce8b6/Laws-of-Australian-Football-Final-13-February-2026-.pdf"
+		},
+		"AFLQ-UMP26": {
+			"kind": "behaviour",
+			"source": "AFL Queensland, Introduction to Umpiring Handbook",
+			"year": "2026",
+			"url": "https://play.afl/sites/default/files/2026-02/Introduction%20to%20Umpiring%20Handbook%202026.pdf"
+		},
+		"AFL-RUCKG": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, Ruck strategy: the centre bounce (undated)",
+			"year": "?",
+			"url": "https://www.afl.com.au/news/538341"
+		},
+		"AFL-WASH19": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, pre-season rules wash-up",
+			"year": "2019",
+			"url": "https://www.afl.com.au/news/133102"
+		},
+		"CD-GLOSS": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, Champion Data stats glossary",
+			"year": "?",
+			"url": "https://www.afl.com.au/news/144837"
+		},
+		"WHEELO-DEF": {
+			"kind": "behaviour",
+			"source": "Wheelo Ratings, stats definitions",
+			"year": "2026",
+			"url": "https://www.wheeloratings.com/afl_stats.html"
+		},
+		"AFLW-GPD": {
+			"kind": "behaviour",
+			"source": "AFL, AFLW game play definitions",
+			"year": "?",
+			"url": "https://www.afl.com.au/aflw/about-aflw/definitions"
+		},
+		"BROWNE19": {
+			"kind": "behaviour",
+			"source": "Browne, Sweeting, Davids, Robertson, Human Movement Science 66 (abstract read via Europe PMC)",
+			"year": "2019",
+			"url": "https://europepmc.org/search?query=Browne%20Sweeting%20Davids%20Robertson%20kicking%20pressure"
+		},
+		"AFL-PRESS16": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, The pressure kings",
+			"year": "c.2016",
+			"url": "https://www.afl.com.au/news/92481"
+		},
+		"MFC-TKL": {
+			"kind": "behaviour",
+			"source": "Melbourne FC, Stats Incredible: tackling the tackle (season not stated)",
+			"year": "?",
+			"url": "https://www.melbournefc.com.au/news/751670"
+		},
+		"ESPN-SK25": {
+			"kind": "behaviour",
+			"source": "ESPN, Champion Data, 61 skills",
+			"year": "2025",
+			"url": "https://africa.espn.com/afl/story/_/id/45546603"
+		},
+		"OUDE97": {
+			"kind": "behaviour",
+			"source": "Oudejans, Michaels, Bakker, Journal of Sports Sciences 15",
+			"year": "1997",
+			"url": "https://research.vu.nl/ws/files/594504/113994.pdf"
+		},
+		"AFL-CP25": {
+			"kind": "behaviour",
+			"source": "AFL.com.au (Schmook), contested possession and winning",
+			"year": "2025",
+			"url": "https://www.afl.com.au/news/1366579"
+		},
+		"ART-BLOG25": {
+			"kind": "behaviour",
+			"source": "Aussie Rules Training blog, playing styles of AFL teams in 2025 (weak: a blog)",
+			"year": "2025",
+			"url": "https://aussierulestraining.blogspot.com/2025/11/playing-styles-of-afl-teams-in-2025.html"
+		},
+		"HAY17": {
+			"kind": "behaviour",
+			"source": "Haycraft et al., Physical characteristics of players within the AFL participation pathways: a systematic review",
+			"year": "2017",
+			"url": "https://europepmc.org/article/PMC/PMC5736505"
+		},
+		"AFL-COMB": {
+			"kind": "behaviour",
+			"source": "AFL, Draft Combine (tests, records)",
+			"year": "2026",
+			"url": "https://www.afl.com.au/draft/combine"
+		},
+		"AFL-RUCK19": {
+			"kind": "behaviour",
+			"source": "AFL.com.au (Guthrie), Athletic ruckmen abound in 2019 draft crop",
+			"year": "2019",
+			"url": "https://www.afl.com.au/news/53919"
+		},
+		"AFL-RUCK13": {
+			"kind": "behaviour",
+			"source": "AFL.com.au (Twomey), Big boys head to draft combine",
+			"year": "2013",
+			"url": "https://www.afl.com.au/news/43574"
+		},
+		"VESC21": {
+			"kind": "behaviour",
+			"source": "Vescovi and Jovanovic, Sprint mechanical characteristics of female soccer players",
+			"year": "2021",
+			"url": "https://europepmc.org/article/PMC/PMC8192793"
+		},
+		"HARP22": {
+			"kind": "behaviour",
+			"source": "Harper et al., Biomechanical and neuromuscular performance requirements of horizontal deceleration",
+			"year": "2022",
+			"url": "https://europepmc.org/article/PMC/PMC9474351"
+		},
+		"PHIL24": {
+			"kind": "behaviour",
+			"source": "Philipp et al., Between-rater reliability for radar deceleration",
+			"year": "2024",
+			"url": "https://europepmc.org/article/PMC/PMC11246955"
+		},
+		"TOPEND15": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2015 AFL draft combine results",
+			"year": "2015",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2015.htm"
+		},
+		"BALL07": {
+			"kind": "behaviour",
+			"source": "Ball, weighted balls and foot-ball interaction (JSSM Suppl 10)",
+			"year": "2007",
+			"url": "https://www.jssm.org/suppls/10/Suppl.10.p44-46.pdf"
+		},
+		"VU-BALL": {
+			"kind": "behaviour",
+			"source": "Farrow, Ball and Westerbeek, VU/AFL ball study, executive summary",
+			"year": "?",
+			"url": "s.afl.com.au (AFL BALL Executive Summary; full URL not kept)"
+		},
+		"ALAM12": {
+			"kind": "behaviour",
+			"source": "Alam et al., Aerodynamics of oval shaped sports balls (AFMC 2012)",
+			"year": "2012",
+			"url": "University of Melbourne AFMC 2012 proceedings, paper 346"
+		},
+		"PEAC17": {
+			"kind": "behaviour",
+			"source": "Peacock, Ball and Taylor, The impact phase of drop punt kicking",
+			"year": "2017",
+			"url": "https://europepmc.org/article/MED/28112577"
+		},
+		"PARR09": {
+			"kind": "behaviour",
+			"source": "Parrington et al., Biomechanical analysis of the handball in Australian football",
+			"year": "2009",
+			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/3225"
+		},
+		"DDL25": {
+			"kind": "behaviour",
+			"source": "DigitallyDownloaded, AFL 26 review",
+			"year": "2025",
+			"url": "https://www.digitallydownloaded.net/2025/05/review-afl-26-sony-playstation-5.html"
+		},
+		"BA23": {
+			"kind": "behaviour",
+			"source": "BigAnt forum, AFL 23 megathread",
+			"year": "2023",
+			"url": "https://board.bigant.com/t/afl-23-megathread/22?page=58"
+		},
+		"STV23": {
+			"kind": "behaviour",
+			"source": "Stevivor, AFL 23 launch issues",
+			"year": "2023",
+			"url": "https://stevivor.com/news/afl-23-launches-on-pc-ps5-with-a-series-of-issues"
+		},
+		"WP23": {
+			"kind": "behaviour",
+			"source": "WellPlayed, AFL 23 review",
+			"year": "2023",
+			"url": "https://www.well-played.com.au/afl-23-review/"
+		},
+		"PS-EVO": {
+			"kind": "behaviour",
+			"source": "Press Start, AFL Evolution review",
+			"year": "2017",
+			"url": "https://press-start.com.au/?p=108493"
+		},
+		"WP-EVO": {
+			"kind": "behaviour",
+			"source": "WellPlayed, AFL Evolution review",
+			"year": "2017",
+			"url": "https://www.well-played.com.au/afl-evolution-review/"
+		},
+		"STV-EVO2": {
+			"kind": "behaviour",
+			"source": "Stevivor, AFL Evolution 2 review",
+			"year": "2019",
+			"url": "https://stevivor.com/reviews/afl-evolution-2-review-improving-but-doesnt-make-the-eight"
+		},
+		"MATT": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, Leigh Matthews' Coaching 101 ([VIS] S26)",
+			"year": "n.d.",
+			"url": "https://www.afl.com.au/news/92370/coaching-101"
+		},
+		"CROSS": {
+			"kind": "behaviour",
+			"source": "Cross R., \"Bounce of an oval shaped football\", Univ. of Sydney (likely Sports Technology)",
+			"year": "~2010",
+			"url": "https://www.physics.usyd.edu.au/~cross/FootballBounce.pdf"
+		},
+		"AFLCA18": {
+			"kind": "behaviour",
+			"source": "AFL & Cricket Australia, Handbook of Testing for Synthetic Turf (field standards)",
+			"year": "2018",
+			"url": "https://polytan.com.au/wp-content/uploads/2023/07/2B_AFL_CA_Testing_Manual_-_Mar_2018_f__AFL_CA_Synthetic_Field_Standards_-1.pdf"
+		},
+		"ISSS": {
+			"kind": "behaviour",
+			"source": "Gabrielsen, ball-roll test document, Int. Soc. Sports Surface Science",
+			"year": "n.d.",
+			"url": "https://www.isss-sportsurfacescience.org/downloads/documents/A7ZD60AH55_Gabrielsen_Ball_Roll.pdf"
+		},
+		"PSU": {
+			"kind": "behaviour",
+			"source": "Brosnan et al., baseball ball-surface COR study, Penn State",
+			"year": "n.d.",
+			"url": "https://plantscience.psu.edu (brosnan3.pdf)"
+		},
+		"PAR": {
+			"kind": "behaviour",
+			"source": "Parrington L., \"A Multidisciplinary Analysis of Handballing in Australian Rules Football\", PhD thesis, Victoria Univ.",
+			"year": "~2014",
+			"url": "https://vuir.vu.edu.au/25919/1/Lucy%20Jane%20Victoria%20Parrington.pdf"
+		},
+		"PRY25": {
+			"kind": "behaviour",
+			"source": "Pryer et al., \"Kinematics and kinetics of pick-up acceleration\", Int J Sports Sci Coach",
+			"year": "2025",
+			"url": "https://doi.org/10.1177/17479541251350474"
+		},
+		"AFLRC26": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, 2026 rule-changes article (centre throw-up)",
+			"year": "2026",
+			"url": "https://www.afl.com.au"
+		},
+		"ALE22": {
+			"kind": "behaviour",
+			"source": "Alexander JP, Jackson KB, Bedin T, Gloster MA, Robertson S, \"Quantifying congestion with player tracking data in Australian football\", PLoS ONE",
+			"year": "2022",
+			"url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0272657"
+		},
+		"GJ22": {
+			"kind": "behaviour",
+			"source": "Gungahlin Jets FC, \"Developing a Pattern of Play\"",
+			"year": "2022",
+			"url": "https://gungahlinjets.com.au/wp-content/uploads/2022/02/Developing-a-Pattern-of-Play.pdf"
+		},
+		"AFLPS": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, \"Pre-season rules wash-up\"",
+			"year": "n.d.",
+			"url": "https://www.afl.com.au/news/133102"
+		},
+		"AFLC13": {
+			"kind": "behaviour",
+			"source": "AFL, \"The Coach\" coaching guide",
+			"year": "2013",
+			"url": "https://s.afl.com.au/staticfile/AFL%20Tenant/WesternBulldogs/Community/Schools%20resources/2013TheCoach.pdf"
+		},
+		"ESS": {
+			"kind": "behaviour",
+			"source": "Essendon FC, pressure article quoting Champion Data points",
+			"year": "n.d.",
+			"url": "https://www.essendonfc.com.au/news/269252/pressure-smith"
+		},
+		"AFLPP": {
+			"kind": "behaviour",
+			"source": "AFL.com.au, pressure points article",
+			"year": "n.d.",
+			"url": "https://www.afl.com.au/news/92481"
+		},
+		"CDG": {
+			"kind": "behaviour",
+			"source": "Champion Data, Official AFL Glossary",
+			"year": "current",
+			"url": "https://www.championdata.com/glossary/afl/"
+		},
+		"ESPN22": {
+			"kind": "behaviour",
+			"source": "ESPN, Champion Data pressure factor article",
+			"year": "2022",
+			"url": "https://www.espn.com/afl/story/_/id/34373379"
+		},
+		"ESPN25": {
+			"kind": "behaviour",
+			"source": "ESPN, \"AFL best players: 61 different skills\"",
+			"year": "2025",
+			"url": "https://africa.espn.com/afl/story/_/id/45546603/afl-best-players-61-different-skills-top-traits-stats-2025"
+		},
+		"JSS23": {
+			"kind": "behaviour",
+			"source": "J Sports Sci paper citing 2019 AFL handball 82% / kick 64%",
+			"year": "2023",
+			"url": "https://informahealthcare.com/doi/full/10.1080/02640414.2023.2279814"
+		},
+		"BRO19": {
+			"kind": "behaviour",
+			"source": "Browne PR, Sweeting AJ, Davids K, Robertson S, Human Movement Science 66:621-630",
+			"year": "2019",
+			"url": "https://shura.shu.ac.uk/24859/"
+		},
+		"TEU21": {
+			"kind": "behaviour",
+			"source": "Teune B, Spencer B, Sweeting A, Woods C, Inness M, Robertson S, \"Application of a continuous pressure metric for Australian football\", J Sports Sci",
+			"year": "2021",
+			"url": "https://vuir.vu.edu.au/41850/4/02640414.2021.pdf"
+		},
+		"HAR19": {
+			"kind": "behaviour",
+			"source": "Harper DJ, Carling C, Kiely J, acceleration/deceleration demands review, Sports Medicine",
+			"year": "2019",
+			"url": "https://clok.uclan.ac.uk/29510/"
+		},
+		"WIS10": {
+			"kind": "behaviour",
+			"source": "Wisbey B, Montgomery PG, Pyne DB, Rattray B, \"Quantifying movement demands of AFL football using GPS tracking\", J Sci Med Sport 13:531-536",
+			"year": "2010",
+			"url": "https://unleash.catapult.com/wp-content/uploads/research//AFL/Wisbey%20(2010)%20Quantifying%20movement%20demands%20of%20AFL%20football%20using%20GPS%20tracking.pdf"
+		},
+		"AFLDC": {
+			"kind": "behaviour",
+			"source": "AFL Draft Combine page",
+			"year": "current",
+			"url": "https://www.afl.com.au/draft/combine"
+		},
+		"NIT26": {
+			"kind": "behaviour",
+			"source": "NIT news, 2026 combine results",
+			"year": "2026",
+			"url": "https://nit.com.au/22-10-2026/27118/"
+		},
+		"RUN19-snippet": {
+			"kind": "behaviour",
+			"source": "A search-result snippet beside RUN19 (the distance split by role); the article itself was not read. Weak",
+			"year": "unknown",
+			"url": "none"
+		},
+		"DB-1916": {
+			"kind": "behaviour",
+			"source": "docs/DIRECTOR_BIBLE.md, item \"61. Intercept targets\" (cited in P11 as \"DIRECTOR_BIBLE line 1916\"; the line number moves as the file grows), quoting Champion Data",
+			"year": "2025",
+			"url": "none"
+		},
+		"M-FM": {
+			"kind": "method",
+			"doc": "docs/research/FOOTBALL_AI_METHODS_RESEARCH.md",
+			"section": "1.1 Football Manager (Sports Interactive)",
+			"what": "Each player makes a decision every quarter second."
+		},
+		"M-PC": {
+			"kind": "method",
+			"doc": "docs/research/FOOTBALL_AI_METHODS_RESEARCH.md",
+			"section": "2.1 Pitch control (Spearman 2017/2018)",
+			"what": "Keep current velocity for a reaction time, then run at top speed; published reaction 0.7 s (soccer)."
+		},
+		"M-SBSP": {
+			"kind": "method",
+			"doc": "docs/research/FOOTBALL_AI_METHODS_RESEARCH.md",
+			"section": "2.6 RoboCup simulation league",
+			"what": "Each player either has an active job or goes to a strategic position: the formation for the situation, adjusted for where the ball is."
+		},
+		"M-COMMIT": {
+			"kind": "method",
+			"doc": "docs/research/FOOTBALL_AI_METHODS_RESEARCH.md",
+			"section": "3.2 Decision frequency, commitment and hysteresis (the 0.1 s jitter problem)",
+			"what": "A lead, a chase, a shepherd or a contest runs until a named event ends it: ball kicked, ball marked, man lost, beaten to it, ball turned over. Inferred there from game-AI sources, not a documented sports-engine fact."
+		},
+		"DIR-2026-12-05-LOG": {
+			"kind": "director",
+			"date": "2026-12-05",
+			"words": "the game is not beholden to a script / the match log doesnt feed the game / the game feeds the match log",
+			"where": "docs/specs/todo/footballing-brain/overview.md and requirements.md"
+		},
+		"DIR-2026-12-05-SHAPE": {
+			"kind": "director",
+			"date": "2026-12-05",
+			"words": "gameplan and player identity should both drive their actions, but gameplan gives it shape and scope",
+			"where": "docs/specs/todo/footballing-brain/overview.md and requirements.md"
+		},
+		"DIR-2026-12-05-WINGS": {
+			"kind": "director",
+			"date": "2026-12-05",
+			"words": "usually theres a wing holding shape on the 'fat side'",
+			"where": "docs/specs/todo/footballing-brain/overview.md and requirements.md"
+		},
+		"DIR-2026-12-05-COMMIT": {
+			"kind": "director",
+			"date": "2026-12-05",
+			"words": "context and nuance matters ... that doesnt mean a player should suddenly do a 180 and act strangely because someone executed a short, lateral handball 80 metres away",
+			"where": "docs/specs/todo/footballing-brain/overview.md and requirements.md"
+		},
+		"DIR-2026-12-05-SPRINT": {
+			"kind": "director",
+			"date": "2026-12-05",
+			"words": "Sprint curve, with fix",
+			"where": "docs/specs/todo/footballing-brain/overview.md and requirements.md"
+		},
+		"DIR-2026-12-05-KICK": {
+			"kind": "director",
+			"date": "2026-12-05",
+			"words": "context matters. so does game style",
+			"where": "docs/specs/todo/footballing-brain/overview.md and requirements.md"
+		},
+		"DIR-2026-12-05-BALL": {
+			"kind": "director",
+			"date": "2026-12-05",
+			"words": "the ball should be where the ball is",
+			"where": "docs/specs/todo/footballing-brain/overview.md and requirements.md"
+		},
+		"DIR-2026-12-05-GROUND": {
+			"kind": "director",
+			"date": "2026-12-05",
+			"words": "Real size",
+			"where": "docs/specs/todo/footballing-brain/overview.md and requirements.md"
+		},
+		"REPO-SPEED-SCALE": {
+			"kind": "repo",
+			"path": "tools/wheelo/attributes.py",
+			"what": "The Speed rating's own scale: rating = 70 + 8 x (top km/h - 32.5) from GPS; rating = 90 - 133.3 x (20 m time - 2.80 s) from the combine (research G7)."
+		},
+		"REPO-RATINGS": {
+			"kind": "repo",
+			"path": "docs/RATING_REBUILD.md",
+			"what": "Section 2, the column 'What it drives in the match' for each of the 18 ratings."
+		},
+		"REPO-PLAN-COPY": {
+			"kind": "repo",
+			"path": "scripts/sim/CoachReport.gd",
+			"what": "PLAN_PARTS: the game's own words for each game plan; and the contest plan's line in scripts/state/GameState.gd."
+		},
+		"REPO-TRAITS": {
+			"kind": "repo",
+			"path": "scripts/sim/Traits.gd",
+			"what": "DEFS: the game's traits and the rating each one reads."
+		},
+		"REPO-FR6": {
+			"kind": "repo",
+			"path": "docs/specs/todo/footballing-brain/requirements.md",
+			"what": "FR-6 Commitment: each job carries its own reasons to end; the ruck's job at a ball-up ends once the ball has gone past his reach; a back minding his man keeps that job through a handball at the other end."
+		},
+		"REPO-N1-PLAN": {
+			"kind": "repo",
+			"path": "docs/specs/todo/footballing-brain/implementation-plan.md",
+			"what": "N1: which role card each position reads, and that his identity moves him off that card where his rated position says so."
+		}
+	},
+	"gaps": {
+		"F1": {
+			"section": "F",
+			"what": "Distance to the nearest opponent under man-on-man against zone, and how far zone gaps open."
+		},
+		"F2": {
+			"section": "F",
+			"what": "Men behind the ball as a count, by tactic. The only proxy is 1-2 extra in the defending 50 [ALX21]."
+		},
+		"F3": {
+			"section": "F",
+			"what": "Switch counts per game (only the definition is published [CD-API])."
+		},
+		"F4": {
+			"section": "F",
+			"what": "Handball lengths."
+		},
+		"F5": {
+			"section": "F",
+			"what": "League-wide time-after-mark figures."
+		},
+		"F6": {
+			"section": "F",
+			"what": "Distance-by-role tables for 2024-26."
+		},
+		"F7": {
+			"section": "F",
+			"what": "Reaction times in milliseconds for on-field AFL actions (only video decision times exist [KAS22])."
+		},
+		"F8": {
+			"section": "F",
+			"what": "Probabilities of kick against handball against run under each pressure level."
+		},
+		"F9": {
+			"section": "F",
+			"what": "League average score per inside 50 (only club figures of about 40-48%)."
+		},
+		"F10": {
+			"section": "F",
+			"what": "The share of kicks 40 m or longer."
+		},
+		"F11": {
+			"section": "F",
+			"what": "Exact lead distances, spill-zone distances and the gathering threshold."
+		},
+		"G1-throw-height": {
+			"section": "G1",
+			"what": "The height of the umpire's throw-up in metres (a handbook says 'twice the height of your rucks' [AFLQ-UMP26])."
+		},
+		"G2-mid-distance": {
+			"section": "G2",
+			"what": "How far the midfielders stand from the ruck at a ball-up."
+		},
+		"G2-wing-in": {
+			"section": "G2",
+			"what": "Which wing goes in after the tap at a centre ball-up."
+		},
+		"G3-stoppage-area": {
+			"section": "G3",
+			"what": "The size of the 'stoppage area' a clearance must clear."
+		},
+		"G4-pressure-distances": {
+			"section": "G4",
+			"what": "Distances in metres for each pressure type."
+		},
+		"G4-tackle-start": {
+			"section": "G4",
+			"what": "How far from the carrier a tackle starts."
+		},
+		"G7-split-norms": {
+			"section": "G7",
+			"what": "5 m and 10 m combine sprint norms."
+		},
+		"G7-accel-braking": {
+			"section": "G7",
+			"what": "AFL acceleration or braking in m/s2."
+		},
+		"G7-ruck-top-speed": {
+			"section": "G7",
+			"what": "Ruck top speed against other positions."
+		},
+		"G7-standing-reach": {
+			"section": "G7",
+			"what": "Standing reach by position."
+		},
+		"G7-ball-on-turf": {
+			"section": "G7",
+			"what": "How an AFL ball bounces and rolls on grass."
+		},
+		"G7-ball-speeds": {
+			"section": "G7",
+			"what": "Handball and hit-out ball speeds."
+		},
+		"G7-gather": {
+			"section": "G7",
+			"what": "How close and how slow a ground ball must be to gather."
+		},
+		"G7-pack-spacing": {
+			"section": "G7",
+			"what": "Spacing inside marking packs and at around-the-ground stoppages."
+		},
+		"A6-counter": {
+			"section": "A6",
+			"what": "How forwards drag the loose man away or force the short kick."
+		},
+		"P2-defend-detail": {
+			"section": "P2",
+			"what": "The detail of defending a stoppage: who guards the goal side and which exit lanes."
+		},
+		"C4-centre-to-ball": {
+			"section": "C4",
+			"what": "The gap from the team's centre to the ball."
+		},
+		"S-slot-duty": {
+			"section": "spec",
+			"what": "The research gives no duty for this position in this phase."
+		},
+		"S-plan-effects": {
+			"section": "spec",
+			"what": "The size of what each game plan changes: not sourced, not ruled."
+		},
+		"S-identity-effects": {
+			"section": "spec",
+			"what": "How far a player's rated position moves him off his position's card, and which card each rated position reads (the plan gives one example only, the small forward): not sourced, not ruled."
+		},
+		"S-trait-effects": {
+			"section": "spec",
+			"what": "What each trait changes in the brain: not sourced, not ruled."
+		},
+		"S-rating-weights": {
+			"section": "spec",
+			"what": "How much each rating counts in a job: not sourced, not ruled."
+		},
+		"S-job-ratings": {
+			"section": "spec",
+			"what": "Which ratings this job reads: docs/RATING_REBUILD.md does not say."
+		},
+		"S-body-radius": {
+			"section": "spec",
+			"what": "A player's body radius: the research gives none."
+		},
+		"S-avoidance": {
+			"section": "spec",
+			"what": "How far players keep from each other when running: the research gives none."
+		},
+		"S-ruck-reach": {
+			"section": "spec",
+			"what": "Which reach inside the sourced range a ruck has, and how it follows his ratings."
+		},
+		"P1-mids-count": {
+			"section": "P1",
+			"what": "How many mids a side stand around the circle at a centre ball-up. The research says 4 [GF26]; the study's own words are 4 midfielders a side around the centre square with the rucks counted apart; the Laws allow four a side in the square, the ruck one of them [LAWS26]. The three do not agree."
+		},
+		"G3-soccer-clearance": {
+			"section": "G3",
+			"what": "Whether a soccer off the ground can earn a clearance."
+		},
+		"G4-disposal-efficiency": {
+			"section": "G4",
+			"what": "League disposal efficiency with and without pressure."
+		}
+	}
+}

@@ -1,0 +1,205 @@
+{
+	"inputs": {
+		"pressure_radius_m": {
+			"value": 3,
+			"unit": "m",
+			"text": "Opponents within this distance of the carrier count as pressure.",
+			"src": [
+				"WOODS19",
+				"TEU21"
+			]
+		},
+		"space": {
+			"text": "Whether he is clear and in space.",
+			"src": [
+				"WOODS19",
+				"GF26"
+			]
+		},
+		"marked": {
+			"text": "Whether he has marked it (or has a free kick) or is in general play.",
+			"src": [
+				"WOODS19"
+			]
+		},
+		"field_position": {
+			"text": "Where he is on the ground: inside 50 with a shot, or not.",
+			"src": [
+				"GF26",
+				"ALX22"
+			]
+		}
+	},
+	"choices": [
+		{
+			"text": "If he is being tackled, or 2 or more opponents are within 3 m, he handballs to the nearest teammate who is clear or running past, or kicks off one step.",
+			"src": [
+				"WOODS19",
+				"WALK24",
+				"GF26",
+				"ALX22"
+			]
+		},
+		{
+			"text": "If he is clear and in space, he runs 2-4 s, may bounce, then kicks.",
+			"src": [
+				"WOODS19",
+				"WALK24",
+				"GF26",
+				"ALX22"
+			]
+		},
+		{
+			"text": "If he has marked in space, he looks for a short kick he can keep; if it is covered, he kicks long down the line or switches.",
+			"src": [
+				"WOODS19",
+				"WALK24",
+				"GF26",
+				"ALX22"
+			]
+		},
+		{
+			"text": "If he is inside 50 with a shot, he takes it.",
+			"src": [
+				"WOODS19",
+				"WALK24",
+				"GF26",
+				"ALX22"
+			]
+		}
+	],
+	"odds": {
+		"kick": {
+			"value": null,
+			"gap": "F8",
+			"text": "The odds he kicks under each pressure level."
+		},
+		"handball": {
+			"value": null,
+			"gap": "F8",
+			"text": "The odds he handballs under each pressure level."
+		},
+		"run": {
+			"value": null,
+			"gap": "F8",
+			"text": "The odds he runs under each pressure level."
+		},
+		"bomb": {
+			"value": null,
+			"gap": "F8",
+			"text": "The odds he bombs it long under each pressure level."
+		}
+	},
+	"pressure": [
+		{
+			"text": "Opponents within 3 m of the carrier: none 35.6%, one 29.0%, two 18.1%, three 9.6%, more than three 7.7%.",
+			"src": [
+				"WOODS19"
+			]
+		},
+		{
+			"text": "Opponents within 3 m of the receiver: uncontested 23.2%, even 47.1%, outnumbered 23.7%, outnumbering 6.0%.",
+			"src": [
+				"WOODS19"
+			]
+		},
+		{
+			"text": "Pressure lowers kick quality more than it stops the kick: kicks still get away with an opponent 1 m away, and only contact within about 1 m stops the disposal.",
+			"src": [
+				"GF21",
+				"GF26"
+			]
+		},
+		{
+			"text": "Chasers 1-3 m behind rarely catch the carrier; at 2-5 m they don't close.",
+			"src": [
+				"GF26",
+				"GF21"
+			]
+		},
+		{
+			"text": "Kick effectiveness: 54% on average, 70% to an open target, 37% under physical pressure.",
+			"src": [
+				"BRO19"
+			],
+			"note": "The research reads the 37% two ways: as kick effectiveness under physical pressure (section G8) and as an association rule, not an efficiency rate (section G4). Not to be used as a rate until that is settled."
+		},
+		{
+			"text": "Handball success depends on the handballer's posture, the pressure on him and the pressure on the receiver; hold time, hand, direction, field position and outnumbering did not matter.",
+			"src": [
+				"WALK24"
+			]
+		}
+	],
+	"hold_time": [
+		{
+			"text": "In general play, as a share of all disposals: 36.6% within 1 s, 25.5% in 1-2 s, 6.8% in 2-3 s, 4.3% after 3 s.",
+			"src": [
+				"WOODS19"
+			]
+		},
+		{
+			"text": "After a mark or free kick: 0.85% within 1 s, 3.3% in 1-2 s, 3.4% in 2-3 s, 19.2% after 3 s.",
+			"src": [
+				"WOODS19"
+			]
+		},
+		{
+			"value": 89.4,
+			"unit": "%",
+			"text": "Disposals made while moving.",
+			"src": [
+				"WOODS19"
+			]
+		},
+		{
+			"text": "In congestion, 1 s or less from gather to disposal; in space, 2-4 s of running, then a kick.",
+			"src": [
+				"GF26"
+			]
+		},
+		{
+			"value": null,
+			"gap": "F5",
+			"text": "League-wide time held after a mark."
+		}
+	],
+	"kick_length": {
+		"marked_kick_mean_m": {
+			"value": 25.0,
+			"unit": "m",
+			"text": "Mean length of a kick that is marked (plus or minus 11.8 m; most often 17.3 m). A target for marked kicks, not a setting.",
+			"src": [
+				"SPEN19"
+			]
+		},
+		"elite_max_m": {
+			"range": [
+				55,
+				63
+			],
+			"unit": "m",
+			"text": "The longest kicks of elite players.",
+			"src": [
+				"SPEN19",
+				"BALL07"
+			]
+		},
+		"depends_on": {
+			"text": "Kick length depends on the situation and the game plan; it is never one fixed length.",
+			"src": [
+				"DIR-2026-12-05-KICK"
+			]
+		},
+		"long_share": {
+			"value": null,
+			"gap": "F10",
+			"text": "The share of kicks 40 m or longer."
+		}
+	},
+	"handball_length": {
+		"value": null,
+		"gap": "F4",
+		"text": "Handball lengths (game handballs run from under 2 m to over 10 m [PARR09])."
+	}
+}

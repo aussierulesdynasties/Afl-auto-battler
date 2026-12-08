@@ -1,0 +1,638 @@
+{
+	"contest": {
+		"starts": [
+			{
+				"text": "A player counts as in the contest if he is within 2 m at the moment it happens.",
+				"src": [
+					"SPEN19"
+				]
+			},
+			{
+				"text": "The ball is going to a pack: only about 1 in 4 aerial contests is held, the rest go to ground.",
+				"src": [
+					"GF26"
+				]
+			}
+		],
+		"ratings": [
+			"contested_marking",
+			"contested_ball",
+			"strength"
+		],
+		"ratings_from": {
+			"text": "Read from what each rating drives in the match.",
+			"src": [
+				"REPO-RATINGS"
+			]
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "ball_marked",
+				"text": "The ball is marked.",
+				"src": [
+					"M-COMMIT"
+				]
+			},
+			{
+				"id": "ball_in_hand",
+				"text": "Someone has gathered it: the first there with his feet under him wins it.",
+				"src": [
+					"GF21"
+				]
+			},
+			{
+				"id": "beaten_to_it",
+				"text": "He is beaten to it.",
+				"src": [
+					"M-COMMIT"
+				]
+			}
+		]
+	},
+	"ruck": {
+		"starts": [
+			{
+				"text": "A ball-up or throw-in where he is his side's ruck: one nominated ruck a side.",
+				"src": [
+					"LAWS26",
+					"AFL7"
+				]
+			},
+			{
+				"text": "Around the ground he follows the ball to stoppages.",
+				"src": [
+					"RUCK17",
+					"GF21"
+				]
+			}
+		],
+		"ratings": [
+			"ruck",
+			"strength"
+		],
+		"ratings_from": {
+			"text": "Read from what each rating drives in the match.",
+			"src": [
+				"REPO-RATINGS"
+			]
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "ball_past_reach",
+				"text": "The ball has gone past his reach.",
+				"src": [
+					"REPO-FR6"
+				]
+			},
+			{
+				"id": "hitout",
+				"text": "The ball is knocked out of the ruck contest.",
+				"src": [
+					"CD-GLOSS"
+				]
+			}
+		]
+	},
+	"lead": {
+		"starts": [
+			{
+				"text": "A teammate looks up with time: lead into the space in front, then turn and fight back for the ball.",
+				"src": [
+					"YC24"
+				]
+			},
+			{
+				"text": "After a centre tap, forwards lead to space.",
+				"src": [
+					"WAFB14"
+				]
+			}
+		],
+		"ratings": [
+			"forward_craft",
+			"speed",
+			"marking"
+		],
+		"ratings_from": {
+			"text": "Read from what each rating drives in the match.",
+			"src": [
+				"REPO-RATINGS"
+			]
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "beaten_to_lead",
+				"text": "He is beaten to the lead: he doubles back towards goal for the kick over the top.",
+				"src": [
+					"YC24",
+					"SEN25F"
+				]
+			},
+			{
+				"id": "ball_kicked",
+				"text": "The ball is kicked.",
+				"src": [
+					"M-COMMIT"
+				]
+			},
+			{
+				"id": "ball_turned_over",
+				"text": "The ball is turned over.",
+				"src": [
+					"M-COMMIT"
+				]
+			}
+		]
+	},
+	"press": {
+		"starts": [
+			{
+				"text": "Their ball: one man pressures the carrier while the rest cover space and the short kick.",
+				"src": [
+					"ABC15"
+				]
+			},
+			{
+				"text": "Pressure from in front or the side: corralling holds space in front of the carrier, closing gets close to contact.",
+				"src": [
+					"ESS",
+					"AFLPP"
+				]
+			},
+			{
+				"text": "At a kick-in, look uninterested, then close the gap the kicker picks.",
+				"src": [
+					"TW-KI"
+				]
+			}
+		],
+		"ratings": [
+			"pressure",
+			"work_rate"
+		],
+		"ratings_from": {
+			"text": "Read from what each rating drives in the match.",
+			"src": [
+				"REPO-RATINGS"
+			]
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "carrier_disposes",
+				"text": "The carrier has kicked or handballed it.",
+				"src": [
+					"M-COMMIT"
+				]
+			},
+			{
+				"id": "ball_won_back",
+				"text": "His team has the ball.",
+				"src": [
+					"M-COMMIT"
+				]
+			}
+		]
+	},
+	"support": {
+		"starts": [
+			{
+				"text": "His team wins it: move first and look for the spare.",
+				"src": [
+					"AFLV26",
+					"YC24"
+				]
+			},
+			{
+				"text": "From a clean tap the first handball goes a few metres back to a runner.",
+				"src": [
+					"TW-CB",
+					"ABC24"
+				]
+			}
+		],
+		"ratings": [
+			"work_rate",
+			"speed"
+		],
+		"ratings_from": {
+			"text": "Read from what each rating drives in the match.",
+			"src": [
+				"REPO-RATINGS"
+			]
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "ball_turned_over",
+				"text": "The ball is turned over.",
+				"src": [
+					"M-COMMIT"
+				]
+			},
+			{
+				"id": "ball_kicked_past",
+				"text": "The ball is kicked on past him.",
+				"src": [
+					"M-COMMIT"
+				]
+			}
+		]
+	},
+	"chase": {
+		"starts": [
+			{
+				"text": "A defender wins the ball: chase or close him at once and try to tackle before he disposes.",
+				"src": [
+					"PRESS16",
+					"TW-KI"
+				]
+			},
+			{
+				"text": "Chasing is pressure from behind, gaining ground.",
+				"src": [
+					"ESS",
+					"AFLPP"
+				]
+			}
+		],
+		"ratings": [
+			"speed",
+			"pressure",
+			"endurance"
+		],
+		"ratings_from": {
+			"text": "Read from what each rating drives in the match.",
+			"src": [
+				"REPO-RATINGS"
+			]
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "carrier_disposes",
+				"text": "The carrier has kicked or handballed it.",
+				"src": [
+					"M-COMMIT"
+				]
+			},
+			{
+				"id": "not_gaining",
+				"text": "He is not gaining: chasers 1-3 m behind rarely catch the carrier, and at 2-5 m they don't close.",
+				"src": [
+					"GF26",
+					"GF21"
+				]
+			},
+			{
+				"id": "man_lost",
+				"text": "He has lost the man.",
+				"src": [
+					"M-COMMIT"
+				]
+			}
+		]
+	},
+	"man": {
+		"starts": [
+			{
+				"text": "His man leads: stay goal side and run with him.",
+				"src": [
+					"WAFB14",
+					"YC24"
+				]
+			},
+			{
+				"text": "After a centre tap, backs hold their men goal side.",
+				"src": [
+					"WAFB14"
+				]
+			}
+		],
+		"ratings": [
+			"one_on_one",
+			"pressure"
+		],
+		"ratings_from": {
+			"text": "Read from what each rating drives in the match.",
+			"src": [
+				"REPO-RATINGS"
+			]
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "cover_behind",
+				"text": "He may leave his man only when cover is left behind.",
+				"src": [
+					"WAFB14"
+				]
+			},
+			{
+				"id": "team_has_ball",
+				"text": "His team wins the ball: move first.",
+				"src": [
+					"AFLV26"
+				]
+			}
+		],
+		"keeps_through": [
+			{
+				"text": "A handball at the other end of the ground: he keeps minding his man.",
+				"src": [
+					"REPO-FR6",
+					"DIR-2026-12-05-COMMIT"
+				]
+			}
+		]
+	},
+	"spoil": {
+		"starts": [
+			{
+				"text": "One on one under a high ball he chooses early, mark it or spoil it; the spoil is the default when the forward has the front position.",
+				"src": [
+					"WAFB14"
+				]
+			},
+			{
+				"text": "If his man leads and he can't mark it cleanly, spoil from behind with a fist.",
+				"src": [
+					"WAFB14",
+					"YC24"
+				]
+			}
+		],
+		"ratings": [
+			"one_on_one"
+		],
+		"ratings_from": {
+			"text": "Read from what each rating drives in the match.",
+			"src": [
+				"REPO-RATINGS"
+			]
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "ball_marked",
+				"text": "The ball is marked.",
+				"src": [
+					"M-COMMIT"
+				]
+			},
+			{
+				"id": "ball_on_ground",
+				"text": "The ball is on the ground: the first there with his feet under him wins it.",
+				"src": [
+					"GF21"
+				]
+			}
+		]
+	},
+	"crumb": {
+		"starts": [
+			{
+				"text": "A tall contest is coming in: most marking contests spill, and at least 10 of 14 general-play goals started from a spill or a ground ball.",
+				"src": [
+					"GF21"
+				]
+			}
+		],
+		"ratings": [
+			"forward_craft"
+		],
+		"ratings_from": {
+			"text": "The crumber trait reads forward_craft.",
+			"src": [
+				"REPO-TRAITS"
+			]
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "mark_held",
+				"text": "The mark is held.",
+				"src": [
+					"M-COMMIT"
+				]
+			},
+			{
+				"id": "defender_wins_it",
+				"text": "A defender wins the ball: chase or close him at once.",
+				"src": [
+					"PRESS16",
+					"TW-KI"
+				]
+			},
+			{
+				"id": "ball_in_hand",
+				"text": "He has gathered it.",
+				"src": [
+					"GF21"
+				]
+			}
+		],
+		"distance": {
+			"value": null,
+			"gap": "F11",
+			"text": "Where he stands at the pack and how far from it (the research card says the front and side, with no source)."
+		}
+	},
+	"intercept": {
+		"starts": [
+			{
+				"text": "The opposition goes long down the line: drift across to the drop zone and take the intercept mark or the third-man spoil.",
+				"src": [
+					"ABC15",
+					"SPEN19"
+				]
+			}
+		],
+		"ratings": [
+			"reading_play"
+		],
+		"ratings_from": {
+			"text": "Read from what each rating drives in the match.",
+			"src": [
+				"REPO-RATINGS"
+			]
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "ball_marked",
+				"text": "The ball is marked.",
+				"src": [
+					"M-COMMIT"
+				]
+			},
+			{
+				"id": "team_has_ball",
+				"text": "His team wins it: he is often the first kick target out of the back half.",
+				"src": [
+					"AFLV26"
+				]
+			}
+		],
+		"keeps_through": [
+			{
+				"text": "The opposition plays short and wide: he holds the hole and does not chase.",
+				"src": [
+					"ABC15"
+				]
+			}
+		]
+	},
+	"tag": {
+		"starts": [
+			{
+				"text": "Follows one star. Taggers mostly control their man at stoppages; some follow him everywhere.",
+				"src": [
+					"TAG26"
+				]
+			}
+		],
+		"ratings": [
+			"pressure"
+		],
+		"ratings_from": {
+			"text": "Read from what each rating drives in the match.",
+			"src": [
+				"REPO-RATINGS"
+			]
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "team_well_behind",
+				"text": "His team is well behind: the tag is released.",
+				"src": [
+					"TAG26"
+				]
+			}
+		]
+	},
+	"wing_join": {
+		"starts": [
+			{
+				"text": "At a stoppage the near-side wing is an extra midfielder.",
+				"src": [
+					"WINGART",
+					"DIR-2026-12-05-WINGS"
+				]
+			}
+		],
+		"ratings": [],
+		"ratings_from": {
+			"value": null,
+			"gap": "S-job-ratings",
+			"text": "Which ratings this job reads."
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "ball_past_wrong_way",
+				"text": "The ball goes past him the wrong way: he sprints back.",
+				"src": [
+					"WINGART"
+				]
+			},
+			{
+				"id": "team_wins_it",
+				"text": "His team wins it: he holds and gives numbers going forward.",
+				"src": [
+					"WINGART"
+				]
+			}
+		]
+	},
+	"wing_hold": {
+		"starts": [
+			{
+				"text": "At a stoppage the far-side wing holds width and discipline.",
+				"src": [
+					"WINGART",
+					"DIR-2026-12-05-WINGS"
+				]
+			}
+		],
+		"ratings": [],
+		"ratings_from": {
+			"value": null,
+			"gap": "S-job-ratings",
+			"text": "Which ratings this job reads."
+		},
+		"weights": {
+			"value": null,
+			"gap": "S-rating-weights",
+			"text": "How much each rating counts."
+		},
+		"ends": [
+			{
+				"id": "turnover",
+				"text": "The ball is turned over: he gets back.",
+				"src": [
+					"WINGART"
+				]
+			},
+			{
+				"id": "switch_to_him",
+				"text": "His team switches play: he is the outlet.",
+				"src": [
+					"WINGART"
+				]
+			}
+		]
+	}
+}
