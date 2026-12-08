@@ -5,9 +5,11 @@ extends RefCounted
 ## T5.r152): p["highs"] = {"full": bool, "games": int, "last": match key,
 ##   "goals": {"n", "year", "label"}, "disposals": {...}, "marks": {...}, "tackles": {...}}.
 ##   full    every senior game he has played is in the record, so its best is
-##           his career best. Only a player whose record began before his first
-##           game has it; a career on imported season totals never does, as
-##           those totals hold no single game.
+##           his career best. A player whose record began before his first
+##           game has it, and so does a real player of today's start, whose
+##           best games before the career come from data/player_bests_2026.csv
+##           (GameDB._apply_bests). A Legacy start's real player has season
+##           totals only, which hold no single game, so he never does.
 ##   games   the senior games the record has seen (a gap clears "full")
 ##   last    the last match recorded, so a round run twice says nothing twice
 ## The record is kept on every player league-wide, so a player who joins you

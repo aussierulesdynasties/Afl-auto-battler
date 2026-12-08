@@ -22,6 +22,17 @@ matches would get `?` (unknown) rather than zero; none does today. When the
 rating model changes, merge only the columns you mean to refresh: a full
 re-run also re-rates past `seasons`, which moves POT.
 
+## Best games (tools/build_bests.py)
+
+`data/player_bests_2026.csv` gives every 2026 player with a senior game his best
+game for goals, disposals, marks and tackles to the end of 2026 (finals included),
+each with its year and round, so the game can say a career best for a man whose
+games were played before the save (director, 2026-12-08: "Collect their real
+bests"). The season pages hold totals only, so this one reads each player's own
+AFL Tables page (one request a player, by the slug in the history file, cached in
+`data/cache/`). The tool checks each page's games to 2025 against the history
+file's and lists any that differ. Legacy starts have no such file.
+
 ## Legacy mode, the 2010s (tools/legacy_2010s/, row 142)
 
 `data/legacy/2010s/` (lists, drafts, moves, ladders and season totals, 2009-2019) comes from

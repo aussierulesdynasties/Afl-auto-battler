@@ -368,6 +368,7 @@ The shipped data is read-only. `Datasets._TABLE` names, per dataset id (`1990`, 
 | `list_types_2026.csv` | `scripts/core/GameDB.gd::_apply_list_types` | `club`, `first`, `last` | Player `list_type` | none |
 | `departures_2026.csv`, `club_moves_2026.csv` | `scripts/core/GameDB.gd::_load_departures`, `_load_club_moves` | `first\|last\|dob` | Real-lists start moves | none |
 | `national_draft_2026.csv` | `scripts/core/GameDB.gd::_load_national_draft` | `pick`; matched on name and dob | Real-lists start picks | DATA_SOURCES.md |
+| `player_bests_2026.csv` | `scripts/core/GameDB.gd::_apply_bests` | `club`, `num` | Player `highs` (best games before the career) | DATA_SOURCES.md |
 | `player_origin_2026.csv`, `player_indigenous_2026.csv` | `scripts/core/GameDB.gd::_apply_origin`, `_apply_indigenous` | `club`, `num`, `first`, `last` | Player `home_state`, `indigenous` | none |
 | `potential_overrides.csv` | `GameDB.gd`, `Potential.gd` | `file\|club\|first\|last` | Player `potential` | none |
 | `player_appearance.csv` | `scripts/core/GameDB.gd::_load_appearance` | `first\|last\|dob` | Looks (not saved) | none |

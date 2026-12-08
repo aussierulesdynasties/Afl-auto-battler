@@ -50,11 +50,17 @@ func _run() -> void:
 	await _t("_test_feed_lines")
 	await _t("_test_match_screen")
 	await _t("_test_played_week")
+	await _t("_test_real_bests")
 	print(Ran.line("Career highs", self))
 	for f in _failures:
 		print("  FAIL: " + f)
 	_state.delete_saved_career()
 	quit(1 if not _failures.is_empty() else 0)
+
+
+## Real players of today's start who must arrive with a whole record (the file
+## holds more; this is the least a healthy load gives).
+const REAL_BESTS_FLOOR := 550
 
 
 func _fresh() -> void:
@@ -73,6 +79,49 @@ func _record(p: Dictionary, games: int, bests: Dictionary) -> void:
 	for stat in bests:
 		rec[stat] = {"n": int(bests[stat]), "year": 2026, "label": "Round 1"}
 	p["highs"] = rec
+
+
+## A real player of today's start arrives with his best games from before the
+## career (director, 2026-12-08: "Collect their real bests"), so a career best
+## can be said for him: data/player_bests_2026.csv, read by GameDB._apply_bests.
+func _test_real_bests() -> void:
+	_fresh()
+	var db = root.get_node("GameDB")
+	var played := 0
+	var whole := 0
+	var off := []
+	var cameron := {}
+	for code in _state.season.lists:
+		for p in _state.season.lists[code]:
+			if not Career.complete(p) or _state.games_played(p) == 0:
+				continue
+			played += 1
+			if not _CH.complete(p):
+				continue
+			whole += 1
+			if int(_CH.get_record(p).get("games", -1)) != _state.games_played(p):
+				off.append(str(p["id"]))
+			if code == "GEE" and db.player_display_name(p) == "Jeremy Cameron":
+				cameron = p
+	print("  real bests: %d of %d players with senior games arrive with a whole record" % [whole, played])
+	_check(whole >= REAL_BESTS_FLOOR, "Real players arrive with their best games (%d of %d)" % [whole, played])
+	_check(off.is_empty(), "Each record counts the games the career counts (%s)" % str(off.slice(0, 8)))
+	_check(not cameron.is_empty() and _CH.best(cameron, "goals") == 11
+			and int(cameron["highs"]["goals"]["year"]) == 2025
+			and str(cameron["highs"]["goals"]["label"]) == "Round 21",
+			"Jeremy Cameron's best is his 11 goals in Round 21, 2025 (%s)" % str(cameron.get("highs", {}).get("goals")))
+	if cameron.is_empty():
+		return
+	var g: int = _state.games_played(cameron)
+	_check(_CH.update(cameron, {"goals": 11}, g, true, 2027, "Round 1", "c1").is_empty(),
+			"Eleven again is not a career best")
+	var got: Array = _CH.update(cameron, {"goals": 12}, g + 1, true, 2027, "Round 2", "c2")
+	_check(got == [["goals", 12]], "Twelve is (%s)" % str(got))
+	# Another career in the same sitting starts from the real bests again.
+	_fresh()
+	for p in _state.season.lists["GEE"]:
+		if db.player_display_name(p) == "Jeremy Cameron":
+			_check(_CH.best(p, "goals") == 11, "A new career starts from his real best, not the last career's")
 
 
 ## The pure rules: baseline, floor, equal, minimum games, imported careers,
@@ -351,10 +400,16 @@ func _test_match_screen() -> void:
 
 
 ## A played week records every player who took the field, at every club, and
-## a first-season week says no career high (nobody has his games yet).
+## a first-season week says a career high only for a man who beat a best he
+## already had (a real player's, from the bests file; nobody else has his games yet).
 func _test_played_week() -> void:
 	_fresh()
 	var before := _highs_news().size()
+	var had := {}
+	for p in _state.my_list:
+		if _CH.complete(p):
+			had[str(p["id"])] = {"goals": _CH.best(p, "goals"), "disposals": _CH.best(p, "disposals"),
+				"marks": _CH.best(p, "marks"), "tackles": _CH.best(p, "tackles")}
 	_state.advance()
 	var res: Dictionary = _state.my_last_result()
 	_check(not res.is_empty(), "(setup) the week was played")
@@ -370,4 +425,11 @@ func _test_played_week() -> void:
 			else:
 				seen += 1
 	_check(seen > 0 and missing == 0, "Everyone who played has a record (%d, %d missing)" % [seen, missing])
-	_check(_highs_news().size() == before, "Nothing said in the first week")
+	var beaten := 0
+	for p in _state.my_list:
+		var was: Dictionary = had.get(str(p["id"]), {})
+		for stat in was:
+			if _CH.best(p, stat) > int(was[stat]):
+				beaten += 1
+	var said := _highs_news().size() - before
+	_check(said <= beaten, "The first week says only bests that were beaten (%d said, %d beaten)" % [said, beaten])

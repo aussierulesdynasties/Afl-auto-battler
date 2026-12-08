@@ -46,6 +46,8 @@ var override_hits := {}
 var override_unmatched: Array = []
 ## Draft pedigree and rated past seasons, built by tools/build_history.py.
 var HISTORY_CSV := "res://data/player_history_2026.csv"
+## Each real player's best game before the career starts, built by tools/build_bests.py.
+var BESTS_CSV := "res://data/player_bests_2026.csv"
 ## How real players look on the vignette figures (Appearance.gd): skin tone and
 ## hair colour, drafted from public photos and reviewed by the director.
 const APPEARANCE_CSV := "res://data/player_appearance.csv"
@@ -311,6 +313,7 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	_attributes = _load_attributes()
 	var unrated := _apply_attributes(players)
 	_apply_history(players)
+	_apply_bests(players)
 	# A listed player his season's file has no row for (a namesake's season
 	# given to him in the list file, or no season found) is rated as the
 	# prospect he would be with no senior record.
@@ -379,6 +382,7 @@ func _use_dataset(id: String, row: Dictionary) -> void:
 	PLAYERS_ENRICHED_CSV = str(row.get("players", ""))
 	DRAFTEES_CSV = str(row.get("draftees", ""))
 	HISTORY_CSV = str(row.get("history", ""))
+	BESTS_CSV = str(row.get("bests", ""))
 	ORIGIN_CSV = str(row.get("origin", ""))
 	INDIGENOUS_CSV = str(row.get("indigenous", ""))
 	LIST_ADDITIONS_CSV = str(row.get("list_additions", ""))
@@ -2326,6 +2330,51 @@ func _apply_history(list: Array) -> void:
 	for p in list:
 		if not p.has("career"):
 			p["career"] = Career.from_source("?")
+
+
+## Reads BESTS_CSV onto the players by club and number, as the career is read:
+## a real player's best game for goals, disposals, marks and tackles before the
+## career starts (director, 2026-12-08: "Collect their real bests"), so his
+## record (CareerHighs) is whole from his first game in the save. `games` is
+## the game's own count of his games so far (career to 2025 plus his data
+## season), which the record checks itself against each week.
+func _apply_bests(list: Array) -> void:
+	if BESTS_CSV == "" or not FileAccess.file_exists(BESTS_CSV):
+		return
+	var rows := _read_rows(BESTS_CSV)
+	if rows.size() < 2:
+		return
+	var header: Array = rows[0]
+	var idx := {}
+	for j in range(header.size()):
+		idx[str(header[j]).strip_edges()] = j
+	for col in ["club", "num", "games"] + CareerHighs.STATS:
+		if not idx.has(col):
+			push_warning("GameDB: %s has no '%s' column; real best games not loaded" % [BESTS_CSV, col])
+			return
+	var by_id := {}
+	for p in list:
+		by_id[str(p["id"])] = p
+	var seen := {}
+	for i in range(1, rows.size()):
+		var cells: Array = rows[i]
+		if cells.size() < header.size():
+			continue
+		var key := "%s_%s" % [str(cells[idx["club"]]), str(cells[idx["num"]])]
+		var nth := int(seen.get(key, 0)) + 1
+		seen[key] = nth
+		var p = by_id.get(key if nth == 1 else "%s_%d" % [key, nth])
+		# The file has a row for every player, so two men on one number stay in step;
+		# a man with no senior game has an empty one.
+		if p == null or not Career.complete(p) or int(str(cells[idx["games"]])) <= 0:
+			continue
+		var rec := {"full": true, "last": "",
+				"games": int(Career.of(p).get("games", 0)) + int(float(p.get("gm", 0.0)))}
+		for stat in CareerHighs.STATS:
+			var parts := str(cells[idx[stat]]).split(":")
+			if parts.size() >= 3:
+				rec[stat] = {"n": int(parts[0]), "year": int(parts[1]), "label": parts[2]}
+		p["highs"] = rec
 
 
 ## Reads HISTORY_CSV onto the players by club and number: draft pick, drafting
