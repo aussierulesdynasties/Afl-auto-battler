@@ -17,8 +17,8 @@
   "value": 89.39,
   "stationary": 10.6,
   "speed_cut": null,
-  "gap": "The paper coded each disposal Dynamic or Stationary by eye from broadcast footage and gives no walking or running speed. With no speed that divides the two, the share of disposals on the move cannot be worked out from positions, so the report gives the carrier's speed at disposal as a spread and leaves the share unmarked.",
-  "note": "Table 2, Elite, percent of total disposals: Dynamic 89.39, Stationary 10.60."
+  "gap": "One analyst coded each disposal Dynamic or Stationary by eye in Sportscode, from three fixed aerial cameras (two behind the goals, one side-on, which the paper calls the broadcast view), and the paper gives no walking or running speed. With no speed that divides the two, the share of disposals on the move cannot be worked out from positions, so the report gives the carrier's speed at disposal as a spread and leaves the share unmarked.",
+  "note": "Table 2, Elite, percent of total disposals: Dynamic 89.39, Stationary 10.60. Table 1, disposal movement, the locomotive state at the disposal: \"Stationary (e.g., walking)\", \"Dynamic (e.g., running)\", so a disposal while walking is Stationary."
  },
  "pressure": {
   "src": "WOODS19",
@@ -38,7 +38,7 @@
   "src": "WING21",
   "lo": 7.0,
   "hi": 7.2,
-  "note": "A quarter's peak speed averaged over a team: 7.0 m/s (25.3 km/h) in quarters won, 7.2 m/s (25.8 km/h) in quarters lost (Sullivan et al., in the review). A check on the pace of play, not any player's top speed, and not marked: a log shorter than a quarter cannot be set against it."
+  "note": "A quarter's average peak speed: 7.0 m/s (25.3 km/h) in quarters won, 7.2 m/s (25.8 km/h) in quarters lost (Sullivan et al., in the review). A check on the pace of play, not any player's top speed, and not marked: a log shorter than a quarter cannot be set against it."
  },
  "section_d": {
   "disposals": {"label": "Disposals", "events": ["kick", "handball"], "value": 367.2, "src": "FW26"},
@@ -65,7 +65,7 @@
   "A reference for gathers a team a game (a gather here is any take that is not a mark or a free kick; Champion Data's ground-ball get is narrower)"
  ],
  "sources": {
-  "WOODS19": "Woods, Jarvis & McKeown 2019, Sports 7(7):159, Table 2 (Elite: 22 AFL games, coded from broadcast footage), every figure a percent of total disposals. https://www.mdpi.com/2075-4663/7/7/159 (also https://researchonline.jcu.edu.au/58920/), read 2026-12-09.",
+  "WOODS19": "Woods, Jarvis & McKeown 2019, Sports 7(7):159, Table 2 (Elite: 22 AFL games; 45 players contracted to one AFL club; filmed by three fixed aerial cameras, two behind the goals and one side-on, the paper's broadcast view; coded by eye in Sportscode by one analyst), every figure a percent of total disposals. Table 1 defines the categories. https://www.mdpi.com/2075-4663/7/7/159 (also https://researchonline.jcu.edu.au/58920/), read 2026-12-09.",
   "SPEN19": "Spencer, Jackson, Bedin & Robertson 2019, Front Psychol 10:1777, Materials and Methods (Data and Pre-processing; Statistical Analysis) and Table 2. https://doi.org/10.3389/fpsyg.2019.01777, read 2026-12-09.",
   "WING21": "Wing, Hart, Ma'ayah & Nosaka 2021, BMC Sports Sci Med Rehabil 13:136 (narrative review), citing Sullivan et al. for peak speed by quarter result. https://pmc.ncbi.nlm.nih.gov/articles/PMC8549340, as recorded in docs/research/AFL_PLAYER_BEHAVIOUR_RESEARCH.md section C2.",
   "FW26": "Footywire team averages 2026, unweighted mean of the 18 clubs, as recorded in docs/research/AFL_PLAYER_BEHAVIOUR_RESEARCH.md section D (its behinds appear to include rushed behinds). https://www.footywire.com/afl/footy/ft_team_rankings?year=2026&type=TA&sby=2",

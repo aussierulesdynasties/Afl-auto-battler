@@ -26,9 +26,10 @@ extends RefCounted
 const SAMPLE := 0.5
 const DT := 1.0 / 15.0
 const ZONES := [[-999.0, -35.0, "d50"], [-35.0, 0.0, "dmid"], [0.0, 35.0, "amid"], [35.0, 999.0, "f50"]]
-## The 50 m arc's distance from the centre that _measure_side counts men in the
-## ball's zone by (as ZONES: the standard oval's, goal lines 85 m out).
-const ARC_X := 35.0
+## The 50 m arc is 50 m out from the goal line (as MatchMotion.gx): _measure_side
+## and the stoppage split count by this ground's arc, GOAL_X - ARC_M from the centre
+## (35 m on the standard oval, goal lines 85 m out, as ZONES).
+const ARC_M := 50.0
 ## The measures each snapshot adds per side (sums; "n" counts snapshots).
 const KEYS := ["len", "wid", "len_p", "wid_p", "area", "spread", "cen_dx", "behind",
 		"own_10", "own_20", "opp_10", "opp_20", "near_opp", "free_5", "carrier_opp", "carrier_n",
@@ -104,7 +105,7 @@ static func _scan_phases(d: MatchDirector, out: Dictionary) -> void:
 ## 23 men in the ball's zone at a stoppage in either 50, 17 in midfield).
 static func _add_stoppage(out: Dictionary, side: int, m: Dictionary, at: Vector2) -> void:
 	_add(out, "stoppage", side, m)
-	_add(out, "stp_50" if absf(at.x) >= 35.0 else "stp_mid", side, m)
+	_add(out, "stp_50" if absf(at.x) >= arc_x() else "stp_mid", side, m)
 
 
 static func _on_contact(d: MatchDirector, c: Dictionary, out: Dictionary) -> void:
@@ -227,8 +228,14 @@ static func _add(out: Dictionary, name: String, side: int, m: Dictionary) -> voi
 		sums[key] += float(m[key])
 
 
-static func _zone_ix(x: float, arc_x := ARC_X) -> int:
-	return 0 if x < -arc_x else (1 if x < 0.0 else (2 if x < arc_x else 3))
+## This ground's 50 m arc, its distance from the centre (MatchMotion.use_field or
+## use_shape set the goal line).
+static func arc_x() -> float:
+	return MatchMotion.GOAL_X - ARC_M
+
+
+static func _zone_ix(x: float, arc: float) -> int:
+	return 0 if x < -arc else (1 if x < 0.0 else (2 if x < arc else 3))
 
 
 ## One side's shape around the ball at `bp`, in its attacking frame.
@@ -248,7 +255,7 @@ static func _measure_side(d: MatchDirector, side: int, bp: Vector2) -> Dictionar
 		var h: Dictionary = d.tokens[int(d.ball["holder"])]
 		if int(h["side"]) == side:
 			carrier = Vector2((h["pos"] as Vector2).x * dirv, (h["pos"] as Vector2).y)
-	return side_shape(own, opp, Vector2(bp.x * dirv, bp.y), ARC_X, carrier)
+	return side_shape(own, opp, Vector2(bp.x * dirv, bp.y), arc_x(), carrier)
 
 
 ## One side's shape around the ball from positions alone: the geometry of

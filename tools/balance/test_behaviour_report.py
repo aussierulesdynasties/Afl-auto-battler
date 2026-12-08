@@ -224,6 +224,106 @@ class BehaviourReport(unittest.TestCase):
         self.assertEqual(REFS["pressure"]["values"], [35.58, 29.03, 18.06, 9.61, 7.71])
         self.assertEqual((REFS["marked_kick"]["mean"], REFS["marked_kick"]["sd"]), (25.0, 11.8))
 
+    def test_behaviour_rows_marked_on_both_sides(self):
+        # Side 0: 37 of its 100 disposals in general play inside 1 s; side 1: none of
+        # its 100. Both sides: 37 of 200 = 18.5%, against the paper's 36.57: 18.5 is
+        # below 36.57 x 0.8 = 29.256, so OUT (side 0's own 37.0 would be IN).
+        text = br.render([row([team(100, gen=(37, 0, 0, 0)), team(100)])], REFS, SHAPE_REFS)
+        got = _cells(text, "General play, 0-1 s")
+        self.assertEqual(len(got), 1)
+        self.assertEqual(got[0][1:6], ["37.0", "0.0", "18.5", "36.57", "OUT"])
+        # 0.0 against 25.52 is OUT too: a row is marked by its value, never IN by default.
+        self.assertEqual(_cells(text, "General play, 1-2 s")[0][3:6], ["0.0", "25.52", "OUT"])
+
+    def test_time_on_ball_rows_against_their_own_references(self):
+        # Each band is printed beside its own published value (WOODS19 Table 2): the four
+        # general-play bands beside the general figures, the four after a mark or free
+        # beside theirs. 100 disposals: 37, 26, 7, 4 in general play (each within 10% of
+        # 36.57, 25.52, 6.83, 4.32: IN); 1, 3, 3, 19 after (1.0 is within 20% of 0.85 but
+        # not 10%: NEAR; 3.0 within 10% of 3.27: IN; 3.0 below 3.35 x 0.9 = 3.015: NEAR;
+        # 19.0 within 10% of 19.15: IN).
+        text = br.render([row([team(100, gen=(37, 26, 7, 4), stop=(1, 3, 3, 19)), team()])], REFS, SHAPE_REFS)
+        for title, key, mine, marks in (("General play", "general", ["37.0", "26.0", "7.0", "4.0"],
+                                          ["IN", "IN", "IN", "IN"]),
+                                         ("After a mark or free", "after_mark_or_free", ["1.0", "3.0", "3.0", "19.0"],
+                                          ["NEAR", "IN", "NEAR", "IN"])):
+            for k, band in enumerate(REFS["time_on_ball"]["bands"]):
+                got = _cells(text, f"{title}, {band}")
+                self.assertEqual(len(got), 1, band)
+                self.assertEqual(got[0][3:6], [mine[k], str(REFS["time_on_ball"][key][k]), marks[k]], f"{title}, {band}")
+
+    def test_pressure_rows_against_their_own_references(self):
+        # 100 disposals with 36, 29, 18, 10 and 7 opponents within 3 m, each beside the
+        # paper's own band (35.58, 29.03, 18.06, 9.61, 7.71): all within 10%, so all IN.
+        text = br.render([row([team(100, pressure=(36, 29, 18, 10, 7)), team()])], REFS, SHAPE_REFS)
+        want = [["36.0", "35.58", "IN"], ["29.0", "29.03", "IN"], ["18.0", "18.06", "IN"], ["10.0", "9.61", "IN"],
+                ["7.0", "7.71", "IN"]]
+        for k, label in enumerate(br.PRESSURE_LABELS):
+            got = _cells(text, label)
+            self.assertEqual(len(got), 1, label)
+            self.assertEqual(got[0][3:6], want[k], label)
+
+    def test_marked_kick_length_against_the_mean(self):
+        # Two marked kicks of 20 and 30 m: mean 25.0 against SPEN19's 25.0 (IN); sd 5.0
+        # against its 11.8 (5.0 is below 11.8 x 0.8 = 9.44: OUT).
+        text = br.render([row([team(2, mk=(2, 50.0, 1300.0)), team()])], REFS, SHAPE_REFS)
+        self.assertEqual(_cells(text, "Marked kick length (m)")[0][3:6], ["25.0", "25.0", "IN"])
+        self.assertEqual(_cells(text, "Marked kick length, sd (m)")[0][3:6], ["5.0", "11.8", "OUT"])
+
+    def test_speed_bands_in_order(self):
+        # One disposal at 7.5 m/s: the 7-8 band holds all of it, every other band none.
+        t = team(1, move=(1, 7.5, 56.25))
+        t["move"]["hist"][7] = 1
+        text = br.render([row([t, team()])], REFS, SHAPE_REFS)
+        heads = _cells(text, "carrier's speed at disposal (m/s)")
+        self.assertEqual(heads[0][1:], br.SPEED_BANDS)
+        got = _cells(text, "percent of disposals")
+        self.assertEqual(len(got), 1)
+        self.assertEqual(got[0][1:], ["0.0"] * 7 + ["100.0"] + ["0.0"] * 3)
+
+    def test_men_in_zone_marked_except_the_centre(self):
+        # A throw-up in either 50 with 23 men in the ball's zone, against Alexander 2021's
+        # 23 (a count, never stretched: 22.5..23.5): IN.
+        b = {"stp_50": [sums(1, in_zone=23.0), sums(1, in_zone=23.0)],
+             "centre": [sums(1, in_zone=23.0), sums(1, in_zone=23.0)]}
+        refs = json.loads(json.dumps(SHAPE_REFS))
+        # The centre bounce is reported, never marked, even where a reference would mark it.
+        refs["phases"]["centre"] = {"in_zone": dict(refs["phases"]["stp_50"]["in_zone"])}
+        text = br.render([row([team(), team()], b)], REFS, refs)
+        stp = _cells(text, "Ball-up or throw-in in either 50")
+        self.assertEqual(len(stp), 1)
+        self.assertEqual(stp[0][2:5], ["23.0", "22.5..23.5", "IN"])
+        centre = _cells(text, "Centre bounce (at the bounce)")
+        self.assertEqual(len(centre), 1)
+        self.assertEqual(centre[0][2:5], ["23.0", "22.5..23.5", "-"])
+
+    def test_shape_mean_is_one_value_a_side_a_log(self):
+        # Side 0: one snapshot with 10 men in the zone; side 1: three with 60 in all
+        # (20 each). One value a side a log: (10 + 20) / 2 = 15.0, never the pooled 70 / 4 = 17.5.
+        b = {"att_amid": [sums(1, in_zone=10.0), sums(3, in_zone=60.0)]}
+        got = br.phase_means([row([team(), team()], b)], "in_zone")
+        self.assertEqual(got["att_amid"]["mean"], 15.0)
+        self.assertEqual(got["att_amid"]["n"], 4)
+
+    def test_grounds_not_pooled_in_the_behaviour_table(self):
+        # An MCG log with all 100 disposals in general play inside 1 s and a fallback-oval
+        # log with none: each ground's table shows its own log (100.0, then 0.0), never
+        # the two pooled (50.0).
+        rows = [row([team(100, gen=(100, 0, 0, 0)), team()], log="a.poslog.jsonl"),
+                row([team(100), team()], ground="", field=[172.6, 134.8], log="b.poslog.jsonl")]
+        got = _cells(br.render(rows, REFS, SHAPE_REFS), "General play, 0-1 s")
+        self.assertEqual(len(got), 2)
+        self.assertEqual([c[3] for c in got], ["100.0", "0.0"])
+
+
+def _cells(text, label):
+    """The cells of each table row of `text` whose first cell is `label`."""
+    out = []
+    for ln in text.splitlines():
+        if ln.startswith(f"| {label} |"):
+            out.append([c.strip() for c in ln.strip().strip("|").split("|")])
+    return out
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

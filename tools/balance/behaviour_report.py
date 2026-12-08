@@ -7,8 +7,8 @@ for each ground on its own:
 
 1. Time on the ball, opponents within 3 m of the carrier and marked-kick length,
    marked against afl_behaviour_rates.json; the carrier's speed at disposal as a
-   spread (the paper's "on the move" was coded by eye and has no speed, so that
-   share is printed and never marked).
+   spread (the paper's "Dynamic" disposals were coded by eye and have no speed, so
+   that share is printed and never marked).
 2. Team shape: men in the ball's zone (the main score) and length and width (a
    rough check), marked against afl_shape_rates.json stretched to the ground.
 3. Each player's top speed, with the published peak speed as a check, not marked.
@@ -238,7 +238,7 @@ def _speed_table(rows, refs):
     out += ["", "| measure | sim | real | mark | source |", "|---|---|---|---|---|",
             f"| Fastest man | {fmt(s['max'], 2)} | - | - | |",
             f"| Median of the {s['n']} top speeds | {fmt(s['median'], 2)} | - | - | |",
-            f"| A quarter's peak speed, averaged over a team | - | {peak['lo']}..{peak['hi']} | - | {peak['src']} |",
+            f"| A quarter's average peak speed | - | {peak['lo']}..{peak['hi']} | - | {peak['src']} |",
             "", f"_{peak['note']}_", ""]
     return out
 

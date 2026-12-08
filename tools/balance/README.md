@@ -197,7 +197,8 @@ GODOT=<godot console exe> tools/balance.sh behaviour --logs tests/fixtures/poslo
   written after the frame of its moment. `field` is the ground's real size from `data/grounds.json`, never a 3D
   model's field; a log with no known ground has `ground` "" and is marked on the fallback oval. `poslog.gd` reads,
   writes and checks a log, and refuses a bad one with the fault named (35 players, a 0.2 s step, a missing header
-  field, a row out of time order).
+  field, a row out of time order, a named ground missing from `data/grounds.json` or whose `field` is not its size
+  there).
 - **Scoring is done in Godot.** `behaviour_score.gd` scores every log in the folder, in name order, through
   `behaviour_probe.gd` (`measure(log)`, totals only; the same log always gives the same totals). A refused log is
   named on a `REFUSED` line and fails the run; the others are still reported.
@@ -212,11 +213,12 @@ GODOT=<godot console exe> tools/balance.sh behaviour --logs tests/fixtures/poslo
   - **On the move** is printed and never marked: the paper coded it by eye and gives no speed, so the report gives
     the carrier's speed at disposal as a mean, sd and spread beside the real 89.39%.
   - **Team shape.** Men in the ball's zone is the main score; length and width are labelled a rough check (one
-    match, on one ground). Both come from `shape_probe.side_shape`, the same geometry the Team shape run uses, and
-    are marked against `afl_shape_rates.json` stretched to the log's ground (a count of men never). The centre
-    bounce's men-in-zone count is reported, not marked.
+    match, on one ground). Both come from `shape_probe.side_shape`, the same geometry the Team shape run uses (both
+    find the ball's zone by the ground's own 50 m line, 50 m in from its goal line), and are marked against
+    `afl_shape_rates.json` stretched to the log's ground (a count of men never). The centre bounce's men-in-zone
+    count is reported, not marked.
   - **Top speed** of each of the 36 players (his fastest 0.1 s step; the step across a `setup` is skipped), with the
-    published quarter's peak speed beside it as a check, not marked.
+    published quarter's average peak speed beside it as a check, not marked.
   - **Section D**: the game's counts from the log's events beside a real team's game, not marked: a log is a passage
     of play until the brain plays whole matches (N4).
 - **References.** Every value in `afl_behaviour_rates.json` names its source (`src`, a key of `sources`); a value no

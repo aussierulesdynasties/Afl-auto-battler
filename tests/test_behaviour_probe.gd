@@ -40,6 +40,20 @@ func run() -> void:
 	_t("_test_section_d_counts_from_events")
 	_t("_test_fixtures_read_write_and_score")
 	_t("_test_shape_probe_unchanged_on_fallback_oval")
+	_t("_test_carrier_speed_at_disposal")
+	_t("_test_top_speed_is_the_fastest_step")
+	_t("_test_centre_bounce_snapshot")
+	_t("_test_throwups_filed_by_where")
+	_t("_test_pressure_three_and_more")
+	_t("_test_marked_kick_from_the_kick")
+	_t("_test_open_play_sampling")
+	_t("_test_width_is_the_widest_pair")
+	_t("_test_attack_from_the_header")
+	_t("_test_disposal_needs_his_own_take")
+	_t("_test_scoring_leaves_the_log_unchanged")
+	_t("_test_event_before_the_first_frame_refused")
+	_t("_test_named_ground_is_its_real_size")
+	_t("_test_shape_run_counts_by_the_grounds_arc")
 	print(Ran.line("Behaviour probe", self))
 
 
@@ -124,23 +138,32 @@ func _event(tenths: int, kind: String, who := -1) -> Dictionary:
 
 
 ## Frames 0..last tenths with everyone still, and `events` ([tenths, kind, who])
-## each written after the frame of its moment. The ball in every frame is where
-## the events put it: loose until someone gets it; in the hands of the man who
-## gathered, marked or was paid it, up to and at the moment he kicks or
-## handballs; then in flight from his boot or hand until the next man has it.
+## each written after the frame of its moment (_moving_log).
 func _event_log(pos: Array, last: int, events: Array) -> Dictionary:
+	return _moving_log(func(_k: int) -> Array: return pos, last, events)
+
+
+## Frames 0..last tenths with the men where `place` puts them (place.call(k): the
+## 36 places in frame k), and `events` ([tenths, kind, who]) each written after
+## the frame of its moment. The ball in every frame is where the events put it:
+## loose until someone gets it; in the hands of the man who gathered, marked or
+## was paid it, up to and at the moment he kicks or handballs; then in flight
+## from his boot or hand until the next man has it.
+func _moving_log(place: Callable, last: int, events: Array) -> Dictionary:
 	var rows := []
 	var holder := -1
 	var side := -1
 	var state := "loose"
 	var ball := Vector2(0.0, 30.0)
 	for k in range(last + 1):
+		var pos: Array = place.call(k)
 		for e in events:
 			if int(e[0]) == k and str(e[1]) in ["gather", "mark", "free"]:
 				holder = int(e[2])
 				side = 0 if holder < 18 else 1
 				state = "held"
-				ball = pos[holder]
+		if holder >= 0:
+			ball = pos[holder]
 		rows.append(_frame(k, pos, ball, state, holder, side))
 		for e in events:
 			if int(e[0]) == k:
@@ -463,3 +486,311 @@ func _test_shape_probe_unchanged_on_fallback_oval() -> void:
 		var got := JSON.stringify(shape.side_shape(own, opp, ball, 35.0, carrier))
 		var want := GOLD_SIDE0 if side == 0 else GOLD_SIDE1
 		_check(got == want, "side %d's shape totals are unchanged on the fallback oval:\n got %s\nwant %s" % [side, got, want])
+
+
+## The carrier's speed at his disposal is his speed over the 0.1 s step into that
+## frame: man 3 runs 0.75 m a frame (7.5 m/s) and handballs at 0.5 s; man 4 stands
+## and kicks at 0.8 s (0 m/s, counted: standing still is a speed).
+func _test_carrier_speed_at_disposal() -> void:
+	var place := func(k: int) -> Array:
+		var pos := _parked()
+		pos[3] = Vector2(0.75 * k, 0.0)
+		return pos
+	var m := _measure(_moving_log(place, 10, [[2, "gather", 3], [5, "handball", 3], [6, "gather", 4], [8, "kick", 4]]))
+	if m.is_empty():
+		return
+	var mv: Dictionary = m["teams"][0]["move"]
+	_check(int(mv["n"]) == 2, "two disposals with a speed, got %s" % str(mv))
+	_check(is_equal_approx(float(mv["speed"]), 7.5) and is_equal_approx(float(mv["speed2"]), 56.25),
+			"speeds 7.5 and 0 m/s: sum 7.5, sum of squares 56.25; got %s" % str(mv))
+	_check(mv["hist"] == [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+			"one disposal in the 0-1 m/s band and one in the 7-8 m/s band, got %s" % str(mv["hist"]))
+	_check(int(m["teams"][1]["move"]["n"]) == 0, "side 1 made no disposal")
+
+
+## Top speed is the fastest step, along the ground and across it: man 5 runs 0.375 m
+## along and 0.5 m across a frame (0.625 m, 6.25 m/s) for half a second, then jogs
+## 0.125 m a frame (1.25 m/s).
+func _test_top_speed_is_the_fastest_step() -> void:
+	var rows := []
+	for k in range(11):
+		var pos := _parked()
+		pos[5] = Vector2(0.375 * k, 0.5 * k) if k <= 5 else Vector2(1.875 + 0.125 * (k - 5), 2.5)
+		rows.append(_frame(k, pos, Vector2(0.0, 30.0), "loose", -1, -1))
+	var m := _measure({"header": _header(), "rows": rows})
+	if m.is_empty():
+		return
+	_check("%.3f" % float(m["top_speed"][5]) == "6.250",
+			"0.375 m along and 0.5 m across in 0.1 s is 6.250 m/s, the fastest step; got %s" % str(m["top_speed"][5]))
+
+
+## A centre bounce (the ball at the centre, loose) files one "centre" snapshot a
+## side: in the layout, seven of each side stand from the centre to 35 m out.
+func _test_centre_bounce_snapshot() -> void:
+	var rows := [_frame(0, _layout(), Vector2.ZERO, "loose", -1, -1), _event(0, "bounce")]
+	var m := _measure({"header": _header(), "rows": rows})
+	if m.is_empty():
+		return
+	var b: Dictionary = m["buckets"]
+	_check(b.has("centre"), "a centre bounce files a 'centre' snapshot, got %s" % str(b.keys()))
+	if not b.has("centre"):
+		return
+	for side in range(2):
+		var c: Dictionary = b["centre"][side]
+		_check(int(c["n"]) == 1 and is_equal_approx(float(c["in_zone"]), 14.0),
+				"side %d: one centre snapshot with 14 men in the ball's zone, got %s" % [side, str(c)])
+		_check(is_equal_approx(float(c["len"]), 85.0) and is_equal_approx(float(c["wid"]), 40.0 if side == 0 else 30.0),
+				"side %d's length and width at the bounce, got %s x %s" % [side, c["len"], c["wid"]])
+
+
+## A throw-up is a "stoppage" snapshot, filed again as stp_50 when the ball is at or
+## past a 50 m arc (35 m out on the fallback oval) and stp_mid when it is not.
+func _test_throwups_filed_by_where() -> void:
+	var rows := [_frame(0, _layout(), Vector2(40.0, 0.0), "loose", -1, -1), _event(0, "throwup"),
+			_frame(1, _layout(), Vector2(10.0, 0.0), "loose", -1, -1), _event(1, "throwup")]
+	var m := _measure({"header": _header(), "rows": rows})
+	if m.is_empty():
+		return
+	var b: Dictionary = m["buckets"]
+	_check(b.has("stoppage") and b.has("stp_50") and b.has("stp_mid"),
+			"throw-ups at 40 m and 10 m out: stoppage, stp_50 and stp_mid; got %s" % str(b.keys()))
+	if not (b.has("stoppage") and b.has("stp_50") and b.has("stp_mid")):
+		return
+	for side in range(2):
+		_check(int(b["stoppage"][side]["n"]) == 2 and int(b["stp_50"][side]["n"]) == 1 and int(b["stp_mid"][side]["n"]) == 1,
+				"side %d: two stoppages, one in a 50 and one in midfield" % side)
+	# At 40 m out side 0's 50 holds 3 of its men (35, 40, 45) and 2 of side 1's (35, 40);
+	# side 1 sees the ball 40 m into its defensive 50: 1 of its men (-40) and 2 of side 0's.
+	_check(is_equal_approx(float(b["stp_50"][0]["in_zone"]), 5.0) and is_equal_approx(float(b["stp_50"][1]["in_zone"]), 3.0),
+			"5 and 3 men in the 50 at the throw-up 40 m out, got %s and %s" % [b["stp_50"][0]["in_zone"], b["stp_50"][1]["in_zone"]])
+	_check(is_equal_approx(float(b["stp_mid"][0]["in_zone"]), 14.0) and is_equal_approx(float(b["stp_mid"][1]["in_zone"]), 14.0),
+			"14 men in the ball's zone at the throw-up 10 m out")
+
+
+## Pressure is counted at the disposal: four opponents 2 m from man 3 when he
+## handballs (more than 3), and three within 3 m of man 4 when he kicks, a fourth
+## 3.5 m away. In the first frame nobody is near either man.
+func _test_pressure_three_and_more() -> void:
+	var place := func(k: int) -> Array:
+		var pos := _parked()
+		pos[3] = Vector2(0.0, 0.0)
+		pos[4] = Vector2(30.0, 0.0)
+		if k >= 1:
+			pos[18] = Vector2(2.0, 0.0)
+			pos[19] = Vector2(0.0, 2.0)
+			pos[20] = Vector2(-2.0, 0.0)
+			pos[21] = Vector2(0.0, -2.0)
+			pos[22] = Vector2(32.0, 0.0)
+			pos[23] = Vector2(30.0, 2.5)
+			pos[24] = Vector2(28.0, 0.0)
+			pos[25] = Vector2(30.0, -3.5)
+		return pos
+	var m := _measure(_moving_log(place, 10, [[2, "gather", 3], [4, "handball", 3], [6, "gather", 4], [8, "kick", 4]]))
+	if m.is_empty():
+		return
+	_check(m["teams"][0]["pressure"] == [0, 0, 0, 1, 1],
+			"one disposal under 3 opponents and one under more than 3, got %s" % str(m["teams"][0]["pressure"]))
+
+
+## A marked kick's length runs from where the kicker kicks it: man 2 marks and
+## kicks from (0, 0), having stood at (-10, 0) in the first frame; man 7 marks it at
+## (25, 0): 25.0 m, not the 35 m from where man 2 first stood.
+func _test_marked_kick_from_the_kick() -> void:
+	var place := func(k: int) -> Array:
+		var pos := _parked()
+		pos[2] = Vector2(-10.0, 0.0) if k == 0 else Vector2(0.0, 0.0)
+		pos[7] = Vector2(25.0, 0.0)
+		return pos
+	var m := _measure(_moving_log(place, 20, [[2, "mark", 2], [5, "kick", 2], [15, "mark", 7]]))
+	if m.is_empty():
+		return
+	var mk: Dictionary = m["teams"][0]["marked_kicks"]
+	_check(int(mk["n"]) == 1 and is_equal_approx(float(mk["len"]), 25.0),
+			"one marked kick of 25.0 m from the kick to the mark, got %s" % str(mk))
+
+
+## Open play is sampled every fifth frame (0.5 s) while the ball is not dead, and
+## filed by who has it: frame 0 loose (con_), frame 5 dead (not sampled), frame 10
+## in side 0's hands (att_ for side 0, def_ for side 1). The ball is 10 m into
+## side 0's half: amid for side 0, dmid for side 1.
+func _test_open_play_sampling() -> void:
+	var pos := _parked()
+	pos[3] = Vector2(10.0, 0.0)
+	var rows := []
+	for k in range(11):
+		if k < 5:
+			rows.append(_frame(k, pos, Vector2(10.0, 0.0), "loose", -1, -1))
+		elif k < 10:
+			rows.append(_frame(k, pos, Vector2(10.0, 0.0), "dead", -1, -1))
+		else:
+			rows.append(_frame(k, pos, Vector2(10.0, 0.0), "held", 3, 0))
+	var m := _measure({"header": _header(), "rows": rows})
+	if m.is_empty():
+		return
+	var b: Dictionary = m["buckets"]
+	var keys := b.keys()
+	keys.sort()
+	_check(keys == ["att_amid", "con_amid", "con_dmid", "def_dmid"],
+			"frames 0 and 10 sampled: con_amid, con_dmid, att_amid, def_dmid; got %s" % str(keys))
+	if keys != ["att_amid", "con_amid", "con_dmid", "def_dmid"]:
+		return
+	_check(int(b["con_amid"][0]["n"]) == 1 and int(b["con_dmid"][1]["n"]) == 1,
+			"the loose ball at frame 0 is a contest for both sides")
+	_check(int(b["att_amid"][0]["n"]) == 1 and int(b["def_dmid"][1]["n"]) == 1,
+			"side 0's ball at frame 10: side 0 attacks, side 1 defends")
+	for side in range(2):
+		var n := 0
+		for name in b:
+			n += int(b[name][side]["n"])
+		_check(n == 2, "side %d: two open-play snapshots in 1.1 s with the dead ball skipped, got %d" % [side, n])
+
+
+## A side's width is from its widest man on one flank to the other: in the layout
+## with man 0 moved out to y = -50, side 0 is 70 m wide (-50 to 20), and 40 m wide
+## from its 10th to its 90th percentile.
+func _test_width_is_the_widest_pair() -> void:
+	var pos := _layout()
+	pos[0] = Vector2(-40.0, -50.0)
+	var m := _measure({"header": _header(), "rows": [_frame(0, pos, Vector2(10.0, 0.0), "held", 10, 0)]})
+	if m.is_empty() or not m["buckets"].has("att_amid"):
+		_check(false, "side 0's ball 10 m past the centre is its att_amid")
+		return
+	var s0: Dictionary = m["buckets"]["att_amid"][0]
+	_check(is_equal_approx(float(s0["wid"]), 70.0) and is_equal_approx(float(s0["wid_p"]), 40.0),
+			"side 0 is 70 m wide and 40 m wide 10th to 90th, got %s and %s" % [s0["wid"], s0["wid_p"]])
+
+
+## The header says which way each side kicks: with attack [-1, 1] side 0 kicks
+## toward -x, so the ball at x = 10 is 10 m into its defensive half.
+func _test_attack_from_the_header() -> void:
+	var head := _header()
+	head["attack"] = [-1, 1]
+	var m := _measure({"header": head, "rows": [_frame(0, _layout(), Vector2(10.0, 0.0), "held", 10, 0)]})
+	if m.is_empty():
+		return
+	var keys: Array = m["buckets"].keys()
+	keys.sort()
+	_check(keys == ["att_dmid", "def_amid"],
+			"side 0 kicking to -x with the ball at x = 10: its att_dmid, side 1's def_amid; got %s" % str(keys))
+
+
+## A disposal is timed only from the same man's take: a handball with no take is in
+## no band, and neither is man 4's handball after man 3's gather.
+func _test_disposal_needs_his_own_take() -> void:
+	var none := _measure(_event_log(_parked(), 10, [[5, "handball", 3]]))
+	if not none.is_empty():
+		var tip: Dictionary = none["teams"][0]["tip"]
+		_check(tip["gen"] == [0, 0, 0, 0] and tip["stop"] == [0, 0, 0, 0] and int(none["teams"][0]["disposals"]) == 1,
+				"a handball with no logged take is a disposal in no band, got %s" % str(tip))
+	var other := _measure(_event_log(_parked(), 10, [[0, "gather", 3], [5, "handball", 4]]))
+	if not other.is_empty():
+		var tip: Dictionary = other["teams"][0]["tip"]
+		_check(tip["gen"] == [0, 0, 0, 0] and tip["stop"] == [0, 0, 0, 0] and int(other["teams"][0]["disposals"]) == 1,
+				"man 4's handball after man 3's gather is in no band, got %s" % str(tip))
+
+
+## measure reads the log and leaves it as it was.
+func _test_scoring_leaves_the_log_unchanged() -> void:
+	var poslog = _script(POSLOG_PATH)
+	var probe = _script(PROBE_PATH)
+	if poslog == null or probe == null:
+		return
+	var log: Dictionary = poslog.read(FIXTURES + "/passage_mcg.poslog.jsonl")
+	_check(str(log.get("error", "?")) == "", "the fixture reads clean: %s" % str(log.get("error", "?")))
+	if str(log.get("error", "?")) != "":
+		return
+	var before := JSON.stringify(log)
+	probe.measure(log)
+	_check(JSON.stringify(log) == before and (log["rows"] as Array).size() > 10, "the log is unchanged after it is scored")
+
+
+func _test_event_before_the_first_frame_refused() -> void:
+	var poslog = _script(POSLOG_PATH)
+	if poslog == null:
+		return
+	var rows := [_event(0, "gather", 3), _frame(0, _parked(), Vector2.ZERO, "loose", -1, -1)]
+	var fault: String = poslog.check({"header": _header(), "rows": rows})
+	_check(fault.contains("before the first frame"), "an event before any frame is refused by name, got '%s'" % fault)
+
+
+## A named ground's field is its real size in data/grounds.json (the MCG 160 x 141 m),
+## and a named ground must be there.
+func _test_named_ground_is_its_real_size() -> void:
+	var poslog = _script(POSLOG_PATH)
+	if poslog == null:
+		return
+	var rows := [_frame(0, _parked(), Vector2.ZERO, "loose", -1, -1)]
+	var head := _header()
+	head["ground"] = "MCG"
+	head["field"] = [160.0, 141.0]
+	head["goal_x"] = 80.0
+	var fault: String = poslog.check({"header": head, "rows": rows})
+	_check(fault == "", "the MCG at 160 x 141 m is a good log, got '%s'" % fault)
+	head["field"] = [170.0, 141.0]
+	fault = poslog.check({"header": head, "rows": rows})
+	_check(fault.contains("field") and fault.contains("MCG") and fault.contains("160"),
+			"the MCG logged as 170 m long is refused by name, got '%s'" % fault)
+	head["field"] = [160.0, 141.0]
+	head["ground"] = "Nowhere Park"
+	fault = poslog.check({"header": head, "rows": rows})
+	_check(fault.contains("Nowhere Park"), "a ground not in data/grounds.json is refused by name, got '%s'" % fault)
+
+
+## The shape run (shape_probe.gd on a director) counts men in the ball's zone by the
+## ground's own 50 m arc, 50 m in from its goal line, as the behaviour run does. On
+## the fallback oval the arc is 35 m out and the totals are the gold ones. On The
+## Gabba (156 m goal line to goal line: goal line 78 m out, arc 28 m) the zone from
+## the centre to the arc holds 6 of each side for side 0 (x 0 to 25) and 5 of each
+## for side 1 (x -5 to -25), and a throw-up 30 m out is in the 50.
+func _test_shape_run_counts_by_the_grounds_arc() -> void:
+	var shape = _script(SHAPE_PATH)
+	if shape == null:
+		return
+	if not _has_static(shape, "arc_x"):
+		_check(false, "shape_probe.gd has no arc_x(): the shape run does not count by the ground's arc")
+		return
+	var d := MatchDirector.new()
+	var pos := _layout()
+	for i in range(36):
+		d.tokens.append({"side": 0 if i < 18 else 1, "pos": pos[i]})
+	d.ball = {"mode": "held", "holder": 10, "pos": Vector2(10.0, 0.0)}
+	var at := Vector2(10.0, 0.0)
+	MatchMotion.use_field(Vector2.ZERO)
+	var std_arc: float = shape.arc_x()
+	var std := [JSON.stringify(shape._measure_side(d, 0, at)), JSON.stringify(shape._measure_side(d, 1, at))]
+	var std_stp := {"buckets": {}}
+	shape._add_stoppage(std_stp, 0, {}, Vector2(30.0, 0.0))
+	MatchMotion.use_field(Vector2(78.0 + MatchMotion.GOAL_IN, 69.0))
+	var gabba_arc: float = shape.arc_x()
+	var gabba: Array = [shape._measure_side(d, 0, at), shape._measure_side(d, 1, at)]
+	var stp := {"buckets": {}}
+	shape._add_stoppage(stp, 0, {}, Vector2(30.0, 0.0))
+	MatchMotion.use_field(Vector2.ZERO)
+	_check(std_arc == 35.0, "the fallback oval's arc is 35 m out, got %s" % std_arc)
+	_check(std[0] == GOLD_SIDE0 and std[1] == GOLD_SIDE1,
+			"the shape run's totals on the fallback oval are the gold ones:\n got %s\n     %s" % std)
+	_check(std_stp["buckets"].has("stp_mid") and not std_stp["buckets"].has("stp_50"),
+			"a throw-up 30 m out on the fallback oval is midfield")
+	_check(is_equal_approx(gabba_arc, 28.0), "The Gabba's arc is 28 m out, got %s" % gabba_arc)
+	_check(is_equal_approx(float(gabba[0]["in_zone"]), 12.0) and is_equal_approx(float(gabba[1]["in_zone"]), 10.0),
+			"on The Gabba 12 and 10 men in the ball's zone, got %s and %s" % [gabba[0]["in_zone"], gabba[1]["in_zone"]])
+	_check(stp["buckets"].has("stp_50") and not stp["buckets"].has("stp_mid"), "a throw-up 30 m out on The Gabba is in the 50")
+	# Everything else is the ground's size and not its arc: unchanged.
+	for side in range(2):
+		var rest: Dictionary = gabba[side].duplicate()
+		rest["in_zone"] = 14
+		_check(JSON.stringify(rest) == (GOLD_SIDE0 if side == 0 else GOLD_SIDE1),
+				"side %d: only the men in the ball's zone change on The Gabba" % side)
+	# The behaviour run on a log at The Gabba (goal line 78 m out) counts the same men.
+	var head := _header()
+	head["ground"] = "The Gabba"
+	head["field"] = [156.0, 138.0]
+	head["goal_x"] = 78.0
+	var m := _measure({"header": head, "rows": [_frame(0, pos, at, "held", 10, 0)]})
+	if m.is_empty() or not (m["buckets"].has("att_amid") and m["buckets"].has("def_dmid")):
+		_check(false, "the log at The Gabba files att_amid and def_dmid")
+		return
+	_check(int(m["buckets"]["att_amid"][0]["in_zone"]) == int(gabba[0]["in_zone"])
+			and int(m["buckets"]["def_dmid"][1]["in_zone"]) == int(gabba[1]["in_zone"]),
+			"the behaviour run counts the same men in the zone at The Gabba as the shape run: %s and %s" % [
+			m["buckets"]["att_amid"][0]["in_zone"], m["buckets"]["def_dmid"][1]["in_zone"]])

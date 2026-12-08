@@ -6,7 +6,8 @@ extends RefCounted
 ##   header  {"poslog":1, "hz":10, "kind", "label", "seed", "source", "ground",
 ##            "field":[length, width], "goal_x", "attack":[1,-1], "players":[36 x {"id","side"}]}
 ##           field is the ground's real size in metres (data/grounds.json), never a
-##           3D model's field; goal_x the goal line's distance from the centre;
+##           3D model's field (a named ground's field must match it, and a named
+##           ground must be in that file); goal_x the goal line's distance from the centre;
 ##           attack the way each side kicks along x; a log with no known ground has
 ##           ground "" and plays on the fallback oval.
 ##   frame   {"t", "q", "p":[72 numbers: x, y of player 0..35], "b":[x, y, z],
@@ -36,6 +37,8 @@ const EVENTS := ["gather", "kick", "handball", "mark", "free", "hitout", "bounce
 ## The events that must name their man: the probe times a possession from the
 ## first three to the same man's kick or handball.
 const NAMED := ["gather", "mark", "free", "kick", "handball"]
+## Where a named ground's real size is read (real_size).
+const SHAPE_PATH := "res://tools/balance/shape_probe.gd"
 
 
 ## The log in the file at `path`: {header, rows, error}; error is "" for a good log.
@@ -160,6 +163,15 @@ static func _check_header(head: Dictionary) -> String:
 	if not (field is Array) or field.size() != 2 or not _is_num(field[0]) or not _is_num(field[1]) \
 			or float(field[0]) <= 0.0 or float(field[1]) <= 0.0:
 		return "header field is [length, width] in metres"
+	# A named ground's field is its real size (shape_probe.real_size, data/grounds.json).
+	var ground := str(head["ground"])
+	if ground != "":
+		var real: Array = load(SHAPE_PATH).real_size(ground)
+		if real.is_empty():
+			return "header ground '%s' has no real size in data/grounds.json" % ground
+		if not is_equal_approx(float(field[0]), float(real[0])) or not is_equal_approx(float(field[1]), float(real[1])):
+			return "header field is %s x %s m but %s is %s x %s m (data/grounds.json)" % [_num(float(field[0])),
+					_num(float(field[1])), ground, _num(float(real[0])), _num(float(real[1]))]
 	if not _is_num(head["goal_x"]) or float(head["goal_x"]) <= 0.0:
 		return "header goal_x is the goal line's distance from the centre, in metres"
 	var attack = head["attack"]
