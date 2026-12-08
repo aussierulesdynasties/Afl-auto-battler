@@ -8,8 +8,41 @@
 #   tools/balance.sh match 1000 --a "--weather wet" --b "--weather perfect"
 #   tools/balance.sh match 1000 --a "--side-plan attacking" --b "--side-plan attacking --coach TA,GAMB"
 #   tools/balance.sh year 1000 --years "1990 2000 2010 2020 2026"   # each season's football against that season's real rates
+#   tools/balance.sh behaviour --logs tests/fixtures/poslog         # position logs scored against real AFL player behaviour
 # Env: GODOT (binary), JOBS (workers, default cores-2), OUT (run dir).
 set -euo pipefail
+# Behaviour mode (footballing-brain N2): no match is played. Every position log
+# (*.poslog.jsonl, tools/balance/poslog.gd) in --logs DIR is scored in Godot
+# (behaviour_score.gd) and marked against real AFL, each ground on its own
+# (behaviour_report.py). It takes no match count, so it is read before "mode n".
+if [ "${1:-}" = "behaviour" ]; then
+  shift; logs=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --logs) logs="${2:-}"; shift $(( $# >= 2 ? 2 : 1 )) ;;
+      *) echo "unknown arg $1"; exit 2 ;;
+    esac
+  done
+  { [ -n "$logs" ] && [ -d "$logs" ]; } || { echo "behaviour: --logs DIR, a folder of *.poslog.jsonl"; exit 2; }
+  root="$(cd "$(dirname "$0")/.." && pwd)"
+  godot="${GODOT:-godot}"
+  out="${OUT:-$root/.balance/$(date +%Y%m%d-%H%M%S)-behaviour}"
+  mkdir -p "$out"; touch "$out/.gdignore"
+  [ -d "$root/.godot/imported" ] || "$godot" --headless --path "$root" --editor --import >/dev/null 2>&1 || true
+  dir="$(cd "$logs" && pwd -W 2>/dev/null || pwd)"
+  f="$(cd "$out" && pwd -W 2>/dev/null || pwd)/a_0.jsonl"
+  ad="$out/appdata_a_0"; mkdir -p "$ad"
+  code=0
+  APPDATA="$(cygpath -w "$ad" 2>/dev/null || echo "$ad")" "$godot" --headless --path "$root" \
+    --script res://tools/balance/balance_worker.gd -- --behaviour --logs "$dir" --out "$f" \
+    >"$out/a_0.log" 2>&1 || code=$?
+  if grep -q "SCRIPT ERROR\|Parse Error" "$out/a_0.log"; then echo "worker failed: $out/a_0.log"; tail -20 "$out/a_0.log"; exit 1; fi
+  # A log poslog.gd refuses is named here and fails the run; the others are still reported.
+  grep "^REFUSED " "$out/a_0.log" || true
+  [ -s "$out/a_0.jsonl" ] || { echo "no position log scored: $out/a_0.log"; tail -20 "$out/a_0.log"; exit 1; }
+  python "$root/tools/balance/behaviour_report.py" --run "$out" | tee "$out/behaviour_report.md"
+  exit "$code"
+fi
 mode="${1:-match}"; n="${2:-1000}"; shift $(( $# >= 2 ? 2 : $# ))
 arm_a=""; arm_b=""; paired=0; a_root=""; years="1990 2000 2010 2020 2026"
 while [ $# -gt 0 ]; do
@@ -43,7 +76,7 @@ shape=0
 if [ "$mode" = "shape" ]; then
   shape=1; mode=match; arm_a="$arm_a --shape"; [ "$paired" = 1 ] && arm_b="$arm_b --shape"
 fi
-[ "$mode" = "match" ] || { echo "modes: match, year, shape"; exit 2; }
+[ "$mode" = "match" ] || { echo "modes: match, year, shape, behaviour"; exit 2; }
 godot="${GODOT:-godot}"
 cores="$(nproc 2>/dev/null || echo 4)"
 jobs="${JOBS:-$(( cores > 3 ? cores - 2 : 1 ))}"

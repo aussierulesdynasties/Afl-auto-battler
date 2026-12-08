@@ -321,6 +321,10 @@ jobs:
       - name: The lints' own tests
         run: python3 -I tools/lint/test_lint.py
 
+      - name: The behaviour report's own tests (tools/balance.sh behaviour)
+        if: success() || failure()
+        run: python3 -I tools/balance/test_behaviour_report.py
+
       - name: Static lints
         if: success() || failure()
         # Every event lints every file the same way (about 30 s): a PR that linted only its own

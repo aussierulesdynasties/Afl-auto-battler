@@ -6,11 +6,16 @@ with the "shape" block tools/balance/shape_probe.gd writes, and prints:
 
 1. The team shape per phase (both sides pooled, one value per match and phase),
    each measure marked against afl_shape_rates.json:
-   IN   inside the reference's range (lo..hi);
-   NEAR within the reference's wider band (near_lo..near_hi; by default the
-        range widened by half its span on each side);
+   IN   within 10% of the reference's range (lo..hi);
+   NEAR within 20% of it;
    OUT  outside that;
    -    no published reference (the spec says why).
+   Each ground is marked on its own (footballing-brain N2; director, 2026-12-05,
+   "Stretch to each ground", "Real size"): a length reference is the paper's
+   value x the ground's real length / the paper ground's, a width reference x
+   its real width / the paper ground's, an area by both, a count of men never
+   stretched. The header names each ground's stretch. A match line with no
+   "ground" and "field" (a run from before N2) is on the fallback oval.
 2. Kicks: length, share of 40 m and longer, switches, backward kicks.
 3. A paired run: the called side's change, B - A, with its standard error over
    the paired matches, per phase and measure, and |B-A| > 2 se marked "sig".
@@ -126,6 +131,62 @@ def mark(value, ref):
     return "OUT"
 
 
+def ground_stretch(field, refs):
+    """(length stretch, width stretch) of a ground against the paper's ground (refs["marvel"]).
+
+    field is the ground's real size [length, width] in metres (data/grounds.json);
+    None or empty is the fallback oval (refs["fallback"])."""
+    base = refs["marvel"]
+    size = field if field else refs["fallback"]
+    return (size[0] / base[0], size[1] / base[1])
+
+
+def stretched(ref, field, refs):
+    """A reference as it stands on a ground: {"lo", "hi", "paper", "src"}.
+
+    A phase reference holds the paper's own value, how far its reading can be out
+    (err) and its stretch kind: len, wid, area (both) or none (a count of men).
+    lo..hi is (paper -+ err) x the stretch, to 0.1; paper is the paper's value x
+    the stretch. A reference that already has lo and hi (the kicks) is returned
+    as it is; None stays None."""
+    if not ref or "paper" not in ref:
+        return ref
+    kl, kw = ground_stretch(field, refs)
+    k = {"len": kl, "wid": kw, "area": kl * kw, "none": 1.0}[ref.get("stretch", "none")]
+    err = ref.get("err", 0)
+    return {"lo": round((ref["paper"] - err) * k, 1), "hi": round((ref["paper"] + err) * k, 1),
+            "paper": round(ref["paper"] * k, 3), "src": ref.get("src", "")}
+
+
+def ground_key(row):
+    """(ground, field) a match line is marked on; ("", None) is the fallback oval:
+    a line with no ground, or a ground with no published size."""
+    field = row.get("field") or None
+    ground = row.get("ground") or ""
+    if not ground or not field:
+        return ("", None)
+    return (ground, (float(field[0]), float(field[1])))
+
+
+def ground_title(key, refs):
+    """A ground with its stretch, as the report's header names it."""
+    ground, field = key
+    kl, kw = ground_stretch(field, refs)
+    if not field:
+        size = refs["fallback"]
+        return (f"fallback oval {size[0]:.1f} x {size[1]:.1f} m (length is goal line to goal line):"
+                f" length x{kl:.5f}, width x{kw:.5f}")
+    return f"{ground} {field[0]:.1f} x {field[1]:.1f} m: length x{kl:.5f}, width x{kw:.5f}"
+
+
+def by_ground(rows):
+    """[(key, [match lines])]: named grounds in name order, the fallback oval last."""
+    groups = {}
+    for r in rows:
+        groups.setdefault(ground_key(r), []).append(r)
+    return sorted(groups.items(), key=lambda kv: (kv[0][0] == "", kv[0][0]))
+
+
 def fmt(x, nd=1):
     return "-" if x is None or (isinstance(x, float) and math.isnan(x)) else f"{x:.{nd}f}"
 
@@ -163,41 +224,53 @@ def main():
                     " from --run's a_*.jsonl: one shared baseline for many single-arm call runs")
     args = ap.parse_args()
     refs = json.load(open(args.rates, encoding="utf-8")) if os.path.exists(args.rates) else {}
+    if "marvel" not in refs or "fallback" not in refs:
+        raise SystemExit(f"{args.rates}: needs the paper ground's size (marvel) and the fallback oval's (fallback)")
     if args.a_run:
         A = load(args.a_run, "a")
         B = load(args.run, "a")
     else:
         A = load(args.run, "a")
         B = load(args.run, "b")
+    grounds = by_ground(A.values())
     print(f"# Team shape against real AFL ({len(A)} matches, arm A: {args.a})\n")
     print("Each value is the mean over matches of that match's mean in the phase, both sides pooled;"
           " sd is across matches. Reference: afl_shape_rates.json (each entry names its source).\n")
+    print("Each ground is marked on its own. A length reference is the paper's value x the ground's real"
+          f" length / {refs['marvel'][0]}, a width reference x its real width / {refs['marvel'][1]}, an area by"
+          " both (real size: data/grounds.json); a count of men is never stretched. Grounds:\n")
+    for gkey, rows in grounds:
+        print(f"- {ground_title(gkey, refs)} ({len(rows)} match{'' if len(rows) == 1 else 'es'})")
+    print()
     counts = {"IN": 0, "NEAR": 0, "OUT": 0, "-": 0}
-    for ph, title in PHASES:
-        vals = {}
-        for r in A.values():
-            for side in (0, 1):
-                m = bucket_means(r, side).get(ph)
-                if m:
-                    for key in m:
-                        vals.setdefault(key, []).append(m[key])
-        if not vals:
-            continue
-        print(f"## {title}\n")
-        print("| measure | sim | sd | real | mark | source |")
-        print("|---|---|---|---|---|---|")
-        for key, label in MEASURES:
-            if key not in vals:
+    for gkey, rows in grounds:
+        print(f"## {ground_title(gkey, refs)}\n")
+        for ph, title in PHASES:
+            vals = {}
+            for r in rows:
+                for side in (0, 1):
+                    m = bucket_means(r, side).get(ph)
+                    if m:
+                        for key in m:
+                            vals.setdefault(key, []).append(m[key])
+            if not vals:
                 continue
-            mu, sd = mean_sd(vals[key])
-            ref = refs.get("phases", {}).get(ph, {}).get(key) or refs.get("phases", {}).get("*", {}).get(key)
-            mk = mark(mu, ref)
-            counts[mk] += 1
-            print(f"| {label} | {fmt(mu)} | {fmt(sd)} | {ref_text(ref)} | {mk} | {(ref or {}).get('src', '')} |")
-        print(f"\n_{sum(vals['_n']):.0f} snapshots._\n")
+            print(f"### {title}\n")
+            print("| measure | sim | sd | real | mark | source |")
+            print("|---|---|---|---|---|---|")
+            for key, label in MEASURES:
+                if key not in vals:
+                    continue
+                mu, sd = mean_sd(vals[key])
+                ref = stretched(refs.get("phases", {}).get(ph, {}).get(key)
+                                or refs.get("phases", {}).get("*", {}).get(key), gkey[1], refs)
+                mk = mark(mu, ref)
+                counts[mk] += 1
+                print(f"| {label} | {fmt(mu)} | {fmt(sd)} | {ref_text(ref)} | {mk} | {(ref or {}).get('src', '')} |")
+            print(f"\n_{sum(vals['_n']):.0f} snapshots._\n")
     ks = kick_summary(A)
     if ks:
-        print("## Kicks in general play (and kick-ins)\n")
+        print("## Kicks in general play (and kick-ins), every ground together\n")
         print("| measure | sim | real | mark | source |")
         print("|---|---|---|---|---|")
         kref = refs.get("kicks", {})

@@ -26,6 +26,10 @@ extends RefCounted
 const SAMPLE := 0.5
 const DT := 1.0 / 15.0
 const ZONES := [[-999.0, -35.0, "d50"], [-35.0, 0.0, "dmid"], [0.0, 35.0, "amid"], [35.0, 999.0, "f50"]]
+## The 50 m arc is 50 m out from the goal line (as MatchMotion.gx): _measure_side
+## and the stoppage split count by this ground's arc, GOAL_X - ARC_M from the centre
+## (35 m on the standard oval, goal lines 85 m out, as ZONES).
+const ARC_M := 50.0
 ## The measures each snapshot adds per side (sums; "n" counts snapshots).
 const KEYS := ["len", "wid", "len_p", "wid_p", "area", "spread", "cen_dx", "behind",
 		"own_10", "own_20", "opp_10", "opp_20", "near_opp", "free_5", "carrier_opp", "carrier_n",
@@ -101,7 +105,7 @@ static func _scan_phases(d: MatchDirector, out: Dictionary) -> void:
 ## 23 men in the ball's zone at a stoppage in either 50, 17 in midfield).
 static func _add_stoppage(out: Dictionary, side: int, m: Dictionary, at: Vector2) -> void:
 	_add(out, "stoppage", side, m)
-	_add(out, "stp_50" if absf(at.x) >= 35.0 else "stp_mid", side, m)
+	_add(out, "stp_50" if absf(at.x) >= arc_x() else "stp_mid", side, m)
 
 
 static func _on_contact(d: MatchDirector, c: Dictionary, out: Dictionary) -> void:
@@ -224,8 +228,14 @@ static func _add(out: Dictionary, name: String, side: int, m: Dictionary) -> voi
 		sums[key] += float(m[key])
 
 
-static func _zone_ix(x: float) -> int:
-	return 0 if x < -35.0 else (1 if x < 0.0 else (2 if x < 35.0 else 3))
+## This ground's 50 m arc, its distance from the centre (MatchMotion.use_field or
+## use_shape set the goal line).
+static func arc_x() -> float:
+	return MatchMotion.GOAL_X - ARC_M
+
+
+static func _zone_ix(x: float, arc: float) -> int:
+	return 0 if x < -arc else (1 if x < 0.0 else (2 if x < arc else 3))
 
 
 ## One side's shape around the ball at `bp`, in its attacking frame.
@@ -239,7 +249,22 @@ static func _measure_side(d: MatchDirector, side: int, bp: Vector2) -> Dictionar
 			own.append(Vector2(p.x * dirv, p.y))
 		else:
 			opp.append(Vector2(p.x * dirv, p.y))
-	var b := Vector2(bp.x * dirv, bp.y)
+	# The man with the ball, when he is this side's.
+	var carrier := Vector2.INF
+	if str(d.ball["mode"]) == "held" and int(d.ball["holder"]) >= 0:
+		var h: Dictionary = d.tokens[int(d.ball["holder"])]
+		if int(h["side"]) == side:
+			carrier = Vector2((h["pos"] as Vector2).x * dirv, (h["pos"] as Vector2).y)
+	return side_shape(own, opp, Vector2(bp.x * dirv, bp.y), arc_x(), carrier)
+
+
+## One side's shape around the ball from positions alone: the geometry of
+## _measure_side, which the behaviour probe (behaviour_probe.gd) runs on a
+## position log. `own`, `opp`, the ball `b` and `carrier` are in the side's
+## attacking frame; `arc_x` is the 50 m arc's distance from the centre; `carrier`
+## is the man with the ball when he is this side's, else Vector2.INF.
+static func side_shape(own: PackedVector2Array, opp: PackedVector2Array, b: Vector2, arc_x: float,
+		carrier := Vector2.INF) -> Dictionary:
 	var xs := []
 	var ys := []
 	var cen := Vector2.ZERO
@@ -273,12 +298,12 @@ static func _measure_side(d: MatchDirector, side: int, bp: Vector2) -> Dictionar
 		free_5 += 1 if nearest > 5.0 else 0
 	# Both teams' men in the ball's quarter of the ground (either 50 or either
 	# half-midfield), as Alexander et al. 2021 count them.
-	var bz := _zone_ix(b.x)
+	var bz := _zone_ix(b.x, arc_x)
 	var in_zone := 0
 	for p in own:
-		in_zone += 1 if _zone_ix(p.x) == bz else 0
+		in_zone += 1 if _zone_ix(p.x, arc_x) == bz else 0
 	for q in opp:
-		in_zone += 1 if _zone_ix(q.x) == bz else 0
+		in_zone += 1 if _zone_ix(q.x, arc_x) == bz else 0
 	var opp_10 := 0
 	var opp_20 := 0
 	for q in opp:
@@ -292,16 +317,32 @@ static func _measure_side(d: MatchDirector, side: int, bp: Vector2) -> Dictionar
 			"near_opp": near_sum / own.size(), "free_5": free_5, "cen_gap": cen.distance_to(ocen),
 			"cen_x": cen.x, "in_zone": in_zone}
 	# The man with the ball: his nearest opponent.
-	if str(d.ball["mode"]) == "held" and int(d.ball["holder"]) >= 0:
-		var h: Dictionary = d.tokens[int(d.ball["holder"])]
-		if int(h["side"]) == side:
-			var hp := Vector2((h["pos"] as Vector2).x * dirv, (h["pos"] as Vector2).y)
-			var nearest := INF
-			for q in opp:
-				nearest = minf(nearest, hp.distance_to(q))
-			m["carrier_opp"] = nearest
-			m["carrier_n"] = 1
+	if carrier.is_finite():
+		var nearest := INF
+		for q in opp:
+			nearest = minf(nearest, carrier.distance_to(q))
+		m["carrier_opp"] = nearest
+		m["carrier_n"] = 1
 	return m
+
+
+static var _sizes := {}      # data/grounds.json's grounds, read once
+
+
+## The real size of `ground`, [length, width] in metres as published
+## (data/grounds.json), never a 3D model's field: the size the report stretches
+## the references to. [] for a ground with no published size, which is marked as
+## the fallback oval.
+static func real_size(ground: String) -> Array:
+	if _sizes.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/grounds.json"))
+		_sizes = (parsed as Dictionary).get("grounds", {}) if parsed is Dictionary else {}
+		if _sizes.is_empty():
+			_sizes = {"": {}}
+	var own = _sizes.get(ground, {})
+	if ground == "" or not (own is Dictionary) or not (own.has("length") and own.has("width")):
+		return []
+	return [float(own["length"]), float(own["width"])]
 
 
 static func _pct(sorted: Array, q: float) -> float:
