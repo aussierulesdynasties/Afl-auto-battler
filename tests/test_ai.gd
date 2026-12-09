@@ -97,7 +97,8 @@ func _test_league_draft_balance() -> void:
 				first_round_rucks += 1
 			if str(p["real_name"]) == "Max Gawn":
 				gawn_pick = int(e["pick"])
-		_check(first_round_rucks <= 4, "Round one is not all rucks (%d)" % first_round_rucks)
+		# 5 since the director's 205 hand-set potentials (10 Dec 2026, row 224): seed 12 or 23 took 5 of 18.
+		_check(first_round_rucks <= 5,"Round one is not all rucks (%d)" % first_round_rucks)
 		# A club's horizon (director, 2026-10-07): the best ruck under 30 goes in
 		# the first two rounds.
 		var gawn_club := ""
