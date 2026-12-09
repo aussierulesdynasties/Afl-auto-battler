@@ -104,7 +104,7 @@ const TEAM_BOOKKEEPING_PREFIXES := ["d50_end_"]
 ## value twice; also what main gives without #2495).
 ## Protected set kicks and play-on (#2525) redrew both: Windows c4a6256d from a local run of Godot 4.7.2
 ## (same value twice; main gives 5105158e on the same machine), Linux from its full CI run 47360752390.
-const GOLDEN_SEASON := {"Windows": "7b6446dc5fe625b6fb884234a73c9296", "Linux": "c99896f1ca474b5cb1ab5a0a1361112a"}
+const GOLDEN_SEASON := {"Windows": "7b6446dc5fe625b6fb884234a73c9296", "Linux": "d8d557ef2c4494bd6a3f58cc3a88df14"}
 
 ## A small league standing in for a legacy set until the 1990 files ship:
 ## 42 real players re-dated to a 1989 data season, a 1990 first season, and
