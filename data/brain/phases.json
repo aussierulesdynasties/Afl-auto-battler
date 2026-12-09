@@ -720,12 +720,6 @@
 				]
 			},
 			{
-				"text": "Judging a high ball shows in the first step, not in a guess of where it lands: expert catchers start later but in the right direction (baseball).",
-				"src": [
-					"OUDE97"
-				]
-			},
-			{
 				"value": null,
 				"gap": "G7-pack-spacing",
 				"text": "Spacing inside a marking pack."
@@ -753,22 +747,18 @@
 				]
 			},
 			{
-				"value": 1,
-				"unit": "s",
-				"text": "With no opponent on him he gathers and disposes within this time.",
-				"src": [
-					"WOODS19"
-				]
-			},
-			{
 				"value": null,
 				"gap": "F11",
 				"text": "How close an opponent must be before he soccers it or knocks it on instead of picking it up."
 			},
 			{
-				"value": null,
-				"gap": "G7-gather",
-				"text": "How close and how slow the ball must be to gather."
+				"value": 5,
+				"unit": "m/s",
+				"text": "A ground ball is taken clean only within arm's reach (83.5 cm) and when it meets his hands at 5 m/s or less; faster, it stays loose. Under that, a lone player still fumbles now and then.",
+				"src": [
+					"TOPEND10",
+					"DIR-2026-12-09-PICKUP"
+				]
 			},
 			{
 				"range": [
@@ -776,7 +766,7 @@
 					1.0
 				],
 				"unit": "m",
-				"text": "The ball bounces as it would on grass: dropped from 2 m it comes back up 0.6-1.0 m (the AFL turf test, which uses a round ball).",
+				"text": "The ball bounces off the ground: dropped from 2 m it comes back up 0.6-1.0 m (the AFL's test for synthetic turf, which uses a round ball; no ball has been measured on real grass).",
 				"src": [
 					"AFLCA18",
 					"DIR-2026-12-09-BOUNCE"
