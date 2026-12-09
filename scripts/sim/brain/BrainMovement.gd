@@ -1,0 +1,126 @@
+class_name BrainMovement
+extends RefCounted
+## How one man's body moves on the ground (footballing-brain N3, TODO row 232).
+## One per man per world, no statics.
+##
+## Sourced:
+## - his top speed from his own Speed rating, 32.5 + (Speed - 70) / 8 km/h
+##   (body.json top_speed_*, REPO-SPEED-SCALE; rucks the same, ruck_top_speed);
+## - the sprint curve speed(t) = top x (1 - e^(-t/tau)), tau fitted to his
+##   rating's 20 m time plus the timing-gate fix (body.json sprint_*,
+##   VESC21, DIR-2026-12-05-SPRINT): from any speed he carries on along the
+##   same curve, from the moment on it that speed belongs to;
+## - when his target changes while he is moving he keeps his speed and
+##   direction for the reaction time, 0.7 s, then runs straight at the new
+##   target (body.json reaction_s, M-PC: "Keep current velocity for a reaction
+##   time, then run at top speed");
+## - never faster than his own rated top speed: the curve never reaches it,
+##   and a speed handed in above it is cut to it.
+## Left out (no line yet, gap G7-accel-braking, S-body-radius, S-avoidance):
+## braking, slowing to a jog, turning time and keeping clear of other men.
+## Two made-up shortcuts stand in for them, each counted so a report shows how
+## often it mattered:
+## - a man who reaches his target this step stops dead on it
+##   (arrivals_unbraked: no braking line);
+## - a man whose line differs from the way to his target turns at once and
+##   keeps his speed, after the reaction carry or at any step (instant_turns:
+##   no turning line).
+## A man with no Speed rating is not moved (speed_of gives NAN; no line gives
+## a default rating). Nothing moves from a data copy the validator refused.
+
+var pos := Vector2.ZERO
+var vel := Vector2.ZERO
+var target := Vector2.ZERO
+## His own top speed in m/s and his sprint curve's tau in s.
+var top := NAN
+var tau := NAN
+var reaction_s := NAN
+## Steps that ended on the target with speed still on (no braking line).
+var arrivals_unbraked := 0
+## Steps where he turned onto a new line at once, speed kept (no turning line).
+var instant_turns := 0
+## Why he cannot move (missing sourced numbers), [] when he can.
+var problems: Array = []
+
+var _carry_left := 0.0
+
+
+## A man with Speed rating `speed_rating` standing at `at`.
+func _init(speed_rating: float, data: BrainData, at: Vector2) -> void:
+	if not data.ok():
+		problems.append("movement: the brain's data did not read clean: %s" % str(data.errors))
+	var body_lines := data.body_lines()
+	top = BrainRules.top_speed_in(body_lines, speed_rating)
+	tau = BrainRules.sprint_tau_in(body_lines, speed_rating)
+	reaction_s = data.need("reaction_s")
+	if is_nan(top) or top <= 0.0 or is_nan(tau) or tau <= 0.0:
+		problems.append("movement: no sourced top speed or sprint curve for Speed %s" % str(speed_rating))
+	if is_nan(reaction_s):
+		problems.append("movement: no sourced reaction_s")
+	pos = at
+	target = at
+
+
+## His Speed rating from a player dictionary (attr.speed), or NAN when he has
+## none: no data/brain line gives a default rating, so a man without one is
+## not moved (his BrainMovement records the problem).
+static func speed_of(player: Dictionary) -> float:
+	var attr = player.get("attr", null)
+	if not (attr is Dictionary) or not (attr as Dictionary).has("speed"):
+		return NAN
+	return float(attr["speed"])
+
+
+## Head for `t`. A new target while he is moving starts the reaction carry.
+func set_target(t: Vector2) -> void:
+	if t == target:
+		return
+	if vel.length() > 0.0:
+		_carry_left = reaction_s
+	target = t
+
+
+## Set his velocity (a hand-over from elsewhere), cut to his own top speed.
+func set_velocity(v: Vector2) -> void:
+	vel = v.limit_length(top)
+
+
+## Move him `dt` seconds.
+func step(dt: float) -> void:
+	if dt <= 0.0 or not problems.is_empty():
+		return
+	vel = vel.limit_length(top)
+	if _carry_left > 0.0:
+		var used := minf(dt, _carry_left)
+		pos += vel * used
+		_carry_left -= used
+		dt -= used
+		if dt <= 0.0:
+			return
+	var to := target - pos
+	var d := to.length()
+	if d <= 0.0:
+		vel = Vector2.ZERO
+		return
+	var dir := to / d
+	var s := vel.length()
+	if s > 0.0 and not (vel / s).is_equal_approx(dir):
+		instant_turns += 1
+	# The moment on his curve that speed belongs to, then dt further along it.
+	var t0 := -tau * log(1.0 - s / top) if s < top else INF
+	var gone := 0.0
+	var s2 := top
+	if is_inf(t0):
+		gone = top * dt
+	else:
+		var e0 := exp(-t0 / tau)
+		var e1 := exp(-(t0 + dt) / tau)
+		gone = top * dt - top * tau * (e0 - e1)
+		s2 = top * (1.0 - e1)
+	if gone >= d:
+		pos = target
+		vel = Vector2.ZERO
+		arrivals_unbraked += 1
+		return
+	pos += dir * gone
+	vel = dir * minf(s2, top)

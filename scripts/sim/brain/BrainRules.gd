@@ -136,26 +136,49 @@ static func number(rules, id: String) -> Variant:
 ## Top speed in m/s for a Speed rating, on the rating's own scale. NAN if a
 ## number it needs is unsourced.
 static func top_speed(speed_rating: float) -> float:
-	var base := _body_number("top_speed_base_kmh")
-	var at := _body_number("top_speed_base_rating")
-	var per := _body_number("top_speed_rating_per_kmh")
-	return (base + (speed_rating - at) / per) / 3.6
+	return top_speed_in(_shipped_body(), speed_rating)
 
 
 ## The time a Speed rating takes over the combine sprint, timing-gate fix added.
 static func sprint_time(speed_rating: float) -> float:
-	var base := _body_number("sprint_base_s")
-	var at := _body_number("sprint_base_rating")
-	var per := _body_number("sprint_rating_per_s")
-	return base + (at - speed_rating) / per + _body_number("sprint_gate_fix_s")
+	return sprint_time_in(_shipped_body(), speed_rating)
 
 
 ## tau of the sprint curve speed(t) = top x (1 - e^(-t/tau)), fitted so he
 ## covers the combine sprint distance in sprint_time(). NAN if it cannot be.
 static func sprint_tau(speed_rating: float) -> float:
-	var top := top_speed(speed_rating)
-	var t := sprint_time(speed_rating)
-	var metres := _body_number("sprint_distance_m")
+	return sprint_tau_in(_shipped_body(), speed_rating)
+
+
+## His speed in m/s `seconds` after a standing start.
+static func sprint_speed(speed_rating: float, seconds: float) -> float:
+	var body_lines := _shipped_body()
+	var tau := sprint_tau_in(body_lines, speed_rating)
+	return top_speed_in(body_lines, speed_rating) * (1.0 - exp(-maxf(seconds, 0.0) / tau))
+
+
+## top_speed() read from `body_lines` (body.json's lines by id), not the
+## shipped cache: a world reads its own frozen copy (BrainData). Pure.
+static func top_speed_in(body_lines: Dictionary, speed_rating: float) -> float:
+	var base := _num(body_lines, "top_speed_base_kmh")
+	var at := _num(body_lines, "top_speed_base_rating")
+	var per := _num(body_lines, "top_speed_rating_per_kmh")
+	return (base + (speed_rating - at) / per) / 3.6
+
+
+## sprint_time() read from `body_lines`. Pure.
+static func sprint_time_in(body_lines: Dictionary, speed_rating: float) -> float:
+	var base := _num(body_lines, "sprint_base_s")
+	var at := _num(body_lines, "sprint_base_rating")
+	var per := _num(body_lines, "sprint_rating_per_s")
+	return base + (at - speed_rating) / per + _num(body_lines, "sprint_gate_fix_s")
+
+
+## sprint_tau() read from `body_lines`. Pure.
+static func sprint_tau_in(body_lines: Dictionary, speed_rating: float) -> float:
+	var top := top_speed_in(body_lines, speed_rating)
+	var t := sprint_time_in(body_lines, speed_rating)
+	var metres := _num(body_lines, "sprint_distance_m")
 	if is_nan(top) or is_nan(t) or is_nan(metres) or t <= 0.0 or top * t <= metres:
 		return NAN
 	# The distance covered falls as tau grows: halve the bracket.
@@ -170,15 +193,13 @@ static func sprint_tau(speed_rating: float) -> float:
 	return (lo + hi) * 0.5
 
 
-## His speed in m/s `seconds` after a standing start.
-static func sprint_speed(speed_rating: float, seconds: float) -> float:
-	var tau := sprint_tau(speed_rating)
-	return top_speed(speed_rating) * (1.0 - exp(-maxf(seconds, 0.0) / tau))
-
-
-static func _body_number(key: String) -> float:
+static func _shipped_body() -> Dictionary:
 	warm()
-	var v = number(_rules.get("body", {}), key)
+	return _rules.get("body", {})
+
+
+static func _num(body_lines: Dictionary, key: String) -> float:
+	var v = number(body_lines, key)
 	return float(v) if v != null else NAN
 
 

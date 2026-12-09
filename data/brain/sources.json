@@ -495,8 +495,8 @@
 		},
 		"CROSS": {
 			"kind": "behaviour",
-			"source": "Cross R., \"Bounce of an oval shaped football\", Univ. of Sydney (likely Sports Technology)",
-			"year": "~2010",
+			"source": "Cross R., \"Bounce of an oval shaped football\", Sports Technology 3(3):168-180 (one non-AFL oval ball on carpet over concrete, read off Figs 3 and 5 of the preprint)",
+			"year": "2010",
 			"url": "https://www.physics.usyd.edu.au/~cross/FootballBounce.pdf"
 		},
 		"BALL2010": {
@@ -813,6 +813,13 @@
 			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
 			"what": "A clean pick-up: he takes a ground ball only within arm's reach, and only when the ball meets his hands at 5 m/s or less (his run plus the ball's roll or drop toward him). Faster, he cannot take it clean and it stays loose. Under the limit he still fumbles now and then."
 		},
+		"DIR-2026-12-09-SIXTH": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "A. In the goal square",
+			"where": "question box, 9 Dec 2026, with the sixth-forward picture; docs/specs/todo/footballing-brain/numbers-sheet.md",
+			"what": "At a centre ball-up the sixth forward (the full forward) starts in the goal square, drawn in its middle about 4.5 m out, where the 2021 tracking study drew him."
+		},
 		"DIR-2026-12-09-CONTEST": {
 			"kind": "director",
 			"date": "2026-12-09",
@@ -869,6 +876,12 @@
 			"kind": "repo",
 			"path": "tools/wheelo/seasons/2026.csv",
 			"what": "GroundBallGets: each real player's 2026 ground ball gets a game (Lachie Neale 8.259, Charlie Cameron 2.444). Of the 472 players with 10 or more games the top tenth starts at 5.96; the league average, weighted by games, is 3.76."
+		},
+		"NIST-GN": {
+			"kind": "behaviour",
+			"source": "NIST, CODATA 2022 value: standard acceleration of gravity g_n = 9.806 65 m s-2 (exact)",
+			"year": "2022",
+			"url": "https://physics.nist.gov/cgi-bin/cuu/Value?gn"
 		}
 	},
 	"gaps": {

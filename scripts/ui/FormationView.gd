@@ -83,9 +83,16 @@ func setup(ground: Array, bench: Array, club: String, chosen := false) -> void:
 	queue_redraw()
 
 
+## Places the players (assign below); the screen's own call.
+func _assign(ground: Array, bench: Array, chosen := false) -> Array:
+	return assign(ground, bench, chosen)
+
+
 ## Places the players: each line to its slots (an auto-picked side sorted by rating, key posts
 ## first; a chosen side in the coach's order), extras into any free slot, then the bench.
-func _assign(ground: Array, bench: Array, chosen := false) -> Array:
+## Static and reads no instance state, so sim code (the players' brain) uses the same
+## placement as the screen with no node made.
+static func assign(ground: Array, bench: Array, chosen := false) -> Array:
 	var by_key := {}
 	for slot in SLOTS:
 		by_key[str(slot["key"])] = slot
