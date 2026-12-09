@@ -646,13 +646,28 @@ func _test_live_spots() -> void:
 		var vig = _scene(m, sim, me, str(kind), Vector2(390, 844))
 		var back: Transform2D = (vig.call("_ground_to_scene") as Transform2D).affine_inverse()
 		var off := 0.0
+		var pushed := 0.0
 		var n := 0
-		for e in (vig.get("_cast") as Array):
+		var cast: Array = vig.get("_cast")
+		for e in cast:
 			if e.has("ump") or not live.has(str(e["id"])):
 				continue
 			n += 1
-			off = maxf(off, (back * (e["at"] as Vector2)).distance_to(live[str(e["id"])]))
+			var spot: Vector2 = back * (e["at"] as Vector2)
+			var d: float = spot.distance_to(live[str(e["id"])])
+			# A man touching another body was nudged apart by the body rule (VignetteExtras.
+			# bodies, director 2026-12-04): he may sit up to one body width off his spot.
+			var touching := false
+			for o in cast:
+				if o != e and spot.distance_to(back * (o["at"] as Vector2)) < X.BODY + 0.01:
+					touching = true
+					break
+			if touching:
+				pushed = maxf(pushed, d)
+			else:
+				off = maxf(off, d)
 		_check(off < 0.01, "%s: every man round the scene stands where the oval has him (%d men, the furthest off %.2f m)" % [kind, n, off])
+		_check(pushed <= X.BODY, "%s: a man nudged apart by another body stays within a body width of his spot (%.2f m)" % [kind, pushed])
 		if str(kind) in ["duel", "hot"]:
 			var about := str(_moment(sim, me, str(kind)).get("player_id", ""))
 			_check(live.has(about), "%s: the oval has the man the call is about" % kind)
