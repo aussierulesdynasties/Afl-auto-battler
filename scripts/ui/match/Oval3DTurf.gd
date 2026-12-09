@@ -444,7 +444,7 @@ func _wet_world(wet: bool) -> void:
 	if wet and slot != VignetteKickoff.NIGHT:
 		fill.visible = true
 		fill.rotation_degrees = Vector3(-58.0, 150.0, 0.0)
-		fill.light_color = Color(0.92, 0.95, 1.0)
+		fill.light_color = Color(0.98, 0.98, 0.98)
 		fill.light_energy = WET_DAY_TOWERS
 
 
@@ -537,7 +537,9 @@ func _tone_to_film() -> void:
 ## (red x1.23), which cast the bowl and the square outside peach (2026-11-30).
 func _balance() -> void:
 	if film != null:
-		film.set_shader_parameter("balance", BALANCE.get(VignetteKickoff.DAY if roof_on() else slot, Vector3.ONE))
+		# E4: a wet overcast day already draws neutral grey cloud, sun and haze (_cloud_light); clear-day BALANCE cools it blue
+		var wet_day := weather == VignetteWeather.WET and not roof_on() and slot != VignetteKickoff.NIGHT
+		film.set_shader_parameter("balance", Vector3.ONE if wet_day else BALANCE.get(VignetteKickoff.DAY if roof_on() else slot, Vector3.ONE))
 
 
 ## The broadcast camera's white balance for each time of day (oval3d_film.gdshader): red, green
@@ -1172,10 +1174,18 @@ func _light_stands() -> void:
 				out_amb.append(-a * 0.75)   # night outside: a quarter of the lamps' fill, the street lights do the rest
 	var e_amb := env.ambient_light_energy * env.ambient_light_sky_contribution
 	var night_roof: Array = amb.duplicate()
+	var night_roof_top: Array = amb.duplicate()
 	if env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR:
 		var c := env.ambient_light_color * env.ambient_light_energy
 		var off := Vector3(c.r * NIGHT_ROOF_TINT.x, c.g * NIGHT_ROOF_TINT.y, c.b * NIGHT_ROOF_TINT.z) - Vector3(c.r, c.g, c.b)
 		night_roof = [amb[0], amb[1], amb[2] + off, amb[3] + off, amb[4] + off]
+		# E5: the roof itself gets no outdoor street light, so its night ambient must balance to neutral grey in linear
+		# space through BALANCE["night"] (sRGB NIGHT_ROOF_TINT left the roof brown-maroon/mauve from the air at night)
+		var lin := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
+		var lum := lin.r * 0.2126 + lin.g * 0.7152 + lin.b * 0.0722
+		var bal: Vector3 = BALANCE[VignetteKickoff.NIGHT]
+		var roff := Vector3(lum / bal.x, lum / bal.y, lum / bal.z) - Vector3(lin.r, lin.g, lin.b)
+		night_roof_top = [amb[0], amb[1], amb[2] + roff, amb[3] + roff, amb[4] + roff]
 	for m in _stand_mats:
 		var own_amb: Array = roof_amb if m.has_meta("roof") and not roof_amb.is_empty() else amb
 		if m.has_meta("outside") and not out_amb.is_empty():
@@ -1183,7 +1193,9 @@ func _light_stands() -> void:
 		# an open roof's top at night, unlit by its rim lamps (_outdoor), and the streets outside: they face the night
 		# sky, not the grass, so the night fill's green bounce comes off them, leaving a neutral dim grey (PC check pc4
 		# found the roof cream-white, with the lamps off it read olive; pc8 found the square's paving teal in rain)
-		if (m.has_meta("roof") or m.has_meta("outside")) and roof_amb.is_empty() and _lamps and slot == VignetteKickoff.NIGHT:
+		if m.has_meta("roof") and roof_amb.is_empty() and _lamps and slot == VignetteKickoff.NIGHT:
+			own_amb = night_roof_top
+		elif m.has_meta("outside") and roof_amb.is_empty() and _lamps and slot == VignetteKickoff.NIGHT:
 			own_amb = night_roof
 		m.set_shader_parameter("grey_out", INDOOR_ROOF_GREY if m.has_meta("roof") and not roof_amb.is_empty() else 0.0)
 		m.set_shader_parameter("top_light", _roof_top if m.has_meta("roof") and not roof_amb.is_empty() else Vector3.ZERO)
@@ -1291,6 +1303,9 @@ func _cloud_light() -> void:
 	# from the air read a flat bluish slate, 61,73,83, sat 0.26)
 	sm.set_shader_parameter("zenith", Color(0.565, 0.57, 0.575))
 	sm.set_shader_parameter("horizon", Color(0.67, 0.67, 0.67))
+	# E4: clear _sky_light's blue seen_zenith/seen_horizon so wet overcast sky reflections and haze stay neutral grey
+	sm.set_shader_parameter("seen_zenith", Color(0.0, 0.0, 0.0, 0.0))
+	sm.set_shader_parameter("seen_horizon", Color(0.0, 0.0, 0.0, 0.0))
 	sm.set_shader_parameter("bowl", Color(0.16, 0.16, 0.17))
 	sm.set_shader_parameter("grass", Color(0.14, 0.2, 0.1))
 	sm.set_shader_parameter("glow_energy", 0.0)

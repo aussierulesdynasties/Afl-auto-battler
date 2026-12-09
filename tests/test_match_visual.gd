@@ -3830,7 +3830,18 @@ func _check_turf3d(oval: Oval3D) -> void:
 	var film_ok: bool = turf.film == null or turf.film.get_shader_parameter("balance") == Oval3DTurf.BALANCE[VignetteKickoff.NIGHT]
 	_check(turf.broadcast == 1.0 and float(turf.mat.get_shader_parameter("true_colour")) == 1.0 and film_ok,
 			"The 3D picture is in broadcast colour: turf colour read once, the night's white balance on the film")
+	# E4: wet overcast day clears blue seen_zenith/seen_horizon, keeps fill neutral and uses neutral camera balance.
+	turf.apply(VignetteWeather.WET, VignetteKickoff.DAY)
+	var wet_sm: ShaderMaterial = turf.env.sky.sky_material if turf.env.sky != null else null
+	var wet_sz = wet_sm.get_shader_parameter("seen_zenith") if wet_sm != null else null
+	var wet_sh = wet_sm.get_shader_parameter("seen_horizon") if wet_sm != null else null
+	var wet_bal_ok: bool = turf.film == null or turf.film.get_shader_parameter("balance") == Vector3.ONE
+	_check(wet_sz is Color and (wet_sz as Color).a == 0.0 and wet_sh is Color and (wet_sh as Color).a == 0.0
+			and turf.fill.light_color.is_equal_approx(Color(0.98, 0.98, 0.98)) and wet_bal_ok,
+			"Wet overcast day clears blue sky overrides and uses neutral balance/fill")
 	turf.apply("", VignetteKickoff.DAY)
+	var day_bal_ok: bool = turf.film == null or turf.film.get_shader_parameter("balance") == Oval3DTurf.BALANCE[VignetteKickoff.DAY]
+	_check(day_bal_ok, "Clear day keeps day white balance")
 	# Each ground's own cut and grass (Oval3DTurf.MOWING); the grass shifts the day's colour, the
 	# weather and light still set it; a ground with no row, or the game's own oval, the default.
 	var keep := turf.ground

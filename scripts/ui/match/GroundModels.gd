@@ -2165,10 +2165,13 @@ const float WINDOW_GLOW = 0.55;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
-// dusk (pc14): a few offices on, each fully lit and most of them warm; by night 38%, warm and cool white
+// dusk (pc14): a few offices on, each fully lit and most of them warm; by night 38%, warm and cool white.
+// E2: dusk_gain boosts lit offices at twilight (0 < oval_night < 1) so they pop against the sky instead of
+// reading dull beige, while remaining exactly 1.0 by day (0) and at full night (1).
 vec3 lit_window(vec2 c) {
 	float on = step(1.0 - 0.38 * min(oval_night * 1.6, 1.0), hash(c + vec2(3.1, 7.7)));
-	return on * sqrt(oval_night) * mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(mix(1.0, 0.55, oval_night * oval_night), hash(c + vec2(1.7, 0.3))));
+	float dusk_gain = 1.0 + 4.0 * oval_night * (1.0 - oval_night);
+	return on * sqrt(oval_night) * dusk_gain * mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(mix(1.0, 0.55, oval_night * oval_night), hash(c + vec2(1.7, 0.3))));
 }
 
 void fragment() {
@@ -2384,7 +2387,8 @@ static func slice_big_meshes(root: Node, at := [SLICE_OVER, SLICES]) -> void:
 const SHELL := {"marvel": {"mesh": "merged", "from": 95.0, "roof": "slab_roof",
 		"walls": ["white", "base", "bluepanel", "podiumpanel", "slate", "curtain",
 				"fcglass", "shopglass", "officeglass", "paleglass", "lobbydark", "tank", "gutter"],
-		"both": ["bowlband", "bowlglass"]}}
+		"both": ["bowlband", "bowlglass", "upperwall"],
+		"roof_mats": ["deck", "endroof"]}}
 ## How far a face must look outward to count as the shell's.
 const SHELL_OUTWARD := 0.35
 ## How many bearings the roof's reach and the back rows are kept by.
@@ -2435,40 +2439,54 @@ static func _split_shell(root: Node3D, slug: String) -> void:
 			continue
 		var xf := root.transform * _to_root(root, mi)   # the field's frame (fit_transform)
 		var walls := PackedByteArray()
+		var mnames := PackedStringArray()
 		walls.resize(mi.mesh.get_surface_count())
+		mnames.resize(mi.mesh.get_surface_count())
+		var roof_mats: Array = SHELL[slug].get("roof_mats", [])
 		for si in range(walls.size()):
 			var sm := mi.get_active_material(si)
+			mnames[si] = sm.resource_name if sm != null else ""
 			walls[si] = 0
-			if sm != null and sm.resource_name in SHELL[slug].get("walls", []):
+			if mnames[si] in SHELL[slug].get("walls", []):
 				walls[si] = 1
-			elif sm != null and sm.resource_name in SHELL[slug].get("both", []):
+			elif mnames[si] in SHELL[slug].get("both", []):
 				walls[si] = 2
+			elif mnames[si] in roof_mats:
+				walls[si] = 3
 		var side := func(arr: Array, t: int, si: int) -> int:
 			if walls[si] == 1:
 				return 1
 			if walls[si] == 2:
 				return 2
+			if walls[si] == 3:
+				return 3
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var ns = arr[Mesh.ARRAY_NORMAL]
 			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 			var c: Vector3 = xf * ((vs[ix[t]] + vs[ix[t + 1]] + vs[ix[t + 2]]) / 3.0)
+			# E5: roof super-trusses (teal above 44 m) and the outer fascia baked into merged belong on
+			# ROOF_LAYER so rim lamps do not blast them bright cream at night.
+			if mnames[si] == "teal" and c.y >= 44.0:
+				return 3
 			var r := Vector2(c.x, c.z)
-			if r.length() < from:
-				return 0
-			var b := int(fposmod(atan2(c.z, c.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
-			if r.length() > rows[b] + SHELL_BEHIND and c.y < rows_y[b] - 1.0:
-				return 1   # behind and below the back row: under the stands, out of the bowl
+			if mnames[si] == "fascia" and r.length() >= 86.0:
+				return 3
 			var n: Vector3
 			if ns != null and (ns as PackedVector3Array).size() == vs.size():
 				n = ns[ix[t]] + ns[ix[t + 1]] + ns[ix[t + 2]]
 			else:
 				n = (vs[ix[t + 2]] - vs[ix[t]]).cross(vs[ix[t + 1]] - vs[ix[t]])
 			n = (xf.basis * n).normalized()
+			if r.length() < from:
+				return 0
+			var b := int(fposmod(atan2(c.z, c.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
+			if r.length() > rows[b] + SHELL_BEHIND and c.y < rows_y[b] - 1.0:
+				return 1   # behind and below the back row: under the stands, out of the bowl
 			if n.dot(Vector3(r.x, 0.0, r.y).normalized()) > SHELL_OUTWARD:
 				return 1
 			return 1 if absf(n.y) > 0.5 and r.length() > reach[b] + 2.0 else 0   # either way: some decks face down in the model
-		var pieces := _slices(mi.mesh, mi, 3, side)
-		if (pieces[1] as ArrayMesh).get_surface_count() == 0:
+		var pieces := _slices(mi.mesh, mi, 4, side)
+		if (pieces[1] as ArrayMesh).get_surface_count() == 0 and (pieces[3] as ArrayMesh).get_surface_count() == 0:
 			continue
 		# a band seen from both sides goes in both: the bowl's copy drawn only from inside, the shell's from outside
 		var faces := {}
@@ -2480,17 +2498,27 @@ static func _split_shell(root: Node3D, slug: String) -> void:
 				am.surface_set_material(am.get_surface_count() - 1, two.surface_get_material(si))
 			if two.surface_get_material(si) != null:
 				faces[two.surface_get_material(si).resource_name] = true
-		var shell := MeshInstance3D.new()
-		shell.name = str(mi.name) + "_shell"
-		shell.mesh = pieces[1]
-		shell.transform = mi.transform
-		shell.material_override = mi.material_override
-		shell.cast_shadow = mi.cast_shadow
-		shell.set_meta("outside", true)
-		shell.set_meta("faces", faces.keys().reduce(func(d: Dictionary, n) -> Dictionary: d[n] = 2; return d, {}))
-		mi.set_meta("faces", faces.keys().reduce(func(d: Dictionary, n) -> Dictionary: d[n] = 1; return d, {}))
-		shell.layers = (shell.layers & ~1) | OUTSIDE_LAYER
-		mi.get_parent().add_child(shell)
+		if (pieces[1] as ArrayMesh).get_surface_count() > 0:
+			var shell := MeshInstance3D.new()
+			shell.name = str(mi.name) + "_shell"
+			shell.mesh = pieces[1]
+			shell.transform = mi.transform
+			shell.material_override = mi.material_override
+			shell.cast_shadow = mi.cast_shadow
+			shell.set_meta("outside", true)
+			shell.set_meta("faces", faces.keys().reduce(func(d: Dictionary, n) -> Dictionary: d[n] = 2; return d, {}))
+			mi.set_meta("faces", faces.keys().reduce(func(d: Dictionary, n) -> Dictionary: d[n] = 1; return d, {}))
+			shell.layers = (shell.layers & ~1) | OUTSIDE_LAYER
+			mi.get_parent().add_child(shell)
+		if (pieces[3] as ArrayMesh).get_surface_count() > 0:
+			var roof_mi := MeshInstance3D.new()
+			roof_mi.name = str(mi.name) + "_roof"
+			roof_mi.mesh = pieces[3]
+			roof_mi.transform = mi.transform
+			roof_mi.material_override = mi.material_override
+			roof_mi.cast_shadow = mi.cast_shadow
+			roof_mi.layers = ROOF_LAYER
+			mi.get_parent().add_child(roof_mi)
 		mi.mesh = pieces[0]
 		for i in range(mi.get_surface_override_material_count()):
 			mi.set_surface_override_material(i, null)   # each piece's surfaces carry their own (_slices)
