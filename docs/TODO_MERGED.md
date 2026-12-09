@@ -402,3 +402,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 232: Merged #2623: Players' brain, piece 3: the ground, the ball, a runner and the legal centre ball-up setup.
 - 202: Merged #2625: 3D 1.0 plan: centre ball-up first code merged.
 - 224: Merged #2627: Hand-set potentials: the 205 the director set on the potentials page.
+- 202: Merged #2632: MCG roof trusses: steel colour matched to the photos.
