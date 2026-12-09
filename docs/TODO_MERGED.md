@@ -399,3 +399,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 232: Merged #2619: Players' brain numbers: citation fixes and the bounce and pick-up answers.
 - 232: Merged #2620: Players' brain numbers: the roll, the lone fumble and whose ground ball figure.
 - 202: Merged #2621: 3D 1.0 plan: centre ball-up numbers sheet merged.
+- 232: Merged #2623: Players' brain, piece 3: the ground, the ball, a runner and the legal centre ball-up setup.
