@@ -4,8 +4,9 @@ extends RefCounted
 ## plays out. When an entry inside 50 goes to a forward who has a direct
 ## opponent, the marking contest is between those two men - his marking and
 ## size against the defender's reading of the ball, his own marking and size -
-## on top of the lines' strength (MatchSim.resolve_forward50). Everywhere else
-## the lines decide as before.
+## on top of the lines' strength (MatchSim.resolve_forward50). Every other
+## forward an entry goes to contests it against his own man from the same start
+## (director, 2026-12-10, row 240).
 ##
 ## Each side sets a direct opponent on the other side's key forwards (at most
 ## KEY_FORWARDS). The default is how a coach sets up before he looks closely:
@@ -35,7 +36,7 @@ const KEY_LEAD := 0.5
 ## A key forward beaten in the air by his man keeps this share of his chance
 ## of scoring from the entry (the ball spills or is cleared).
 const BEATEN_SHOT := 0.5
-## The most a matched forward can mark (the lines alone stop at 0.78).
+## The most any forward can mark from an entry.
 const DUEL_CAP := 0.90
 ## Height evidence runs 0 -> 100 across this range (cm); no height on record
 ## counts as the middle.
@@ -48,12 +49,15 @@ const DUEL_SCALE := 110.0
 ## 8.0 on the old engine scale; the attributes as they are put the matched
 ## defender 15.6 higher in the air (150 matches, 2026-11-26).
 const DUEL_CENTRE := -7.6
-## An entry's marking contest before the match-up (MatchSim.resolve_forward50):
-## a bit under even (0.45 then, so marks inside 50 sat at real AFL's 12.4 a team a
-## game, director 2026-11-21; 0.38 once kicks went longer, row 201 gap 6), moved by the two lines (their forwards' marking against
-## your backs' intercepting, over MARK_LINES points), and a little more for
-## an aerial specialist. The floor is the engine's own.
-const MARK_BASE := 0.38
+## An entry's marking contest before the match-up (MatchSim.resolve_forward50),
+## the same start for every forward against his own man (director, 2026-12-10,
+## row 240: "yes? obviously? otherwise whats the point?"; it was 0.38 for a key
+## forward in a duel and 0.10 for everyone else), moved by the two lines (their
+## forwards' marking against your backs' intercepting, over MARK_LINES points),
+## a little more for an aerial specialist, and the gap in the air between the two
+## men. Set so a team takes as many marks inside 50 as before the change (15.0 to
+## 14.6 a game in 1,000 paired matches; real AFL 12.4). The floor is the engine's own.
+const MARK_BASE := 0.15
 ## The line points that move the chance by 1.0.
 const MARK_LINES := 240.0
 ## The extra chance for an aerial forward.

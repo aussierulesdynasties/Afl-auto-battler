@@ -2801,8 +2801,12 @@ func _credit_entry(side: int, shooter: Dictionary, feeder, defender, line_def, m
 			others[1] = int(others[1]) + 1
 		if minder_dp > 0.0 and not is_nan(their_ev):
 			var m_def := _on_ground(opp, str((duels[opp] as Dictionary).get(mid, "")))
-			var m_roams := not roamer.is_empty() and str(roamer.get("id", "")) != str((m_def if not m_def.is_empty() else line_def).get("id", ""))
-			var his := _entry_ev(side, minder, feeder, m_def if not m_def.is_empty() else line_def, m_def, roamer,
+			# His own man when he has no key duel (every man has a man, row 240).
+			var m_man := m_def if not m_def.is_empty() else _minder_of(opp, minder)
+			if m_man.is_empty():
+				m_man = line_def
+			var m_roams := not roamer.is_empty() and str(roamer.get("id", "")) != str(m_man.get("id", ""))
+			var his := _entry_ev(side, minder, feeder, m_man, m_def, roamer,
 					_roam_chance(opp, false) if m_roams else 0.0, _roam_go_chance(opp, false) if m_roams else 0.0)
 			worth -= minder_dp * (his - their_ev)
 		_credit(side, "minder", worth, mid)
@@ -2874,7 +2878,7 @@ func _entry_ev(side: int, shooter: Dictionary, feeder, defender, matched: Dictio
 		dfd = matched
 		duel_shift = Matchups.mark_shift(shooter, matched)
 	var mark_cap := Matchups.DUEL_CAP
-	var base_m := _entry_mark_base(matched) + (atk.fwd_mark - dfn.def_intercept - ENTRY_LINES_CENTRE) / Matchups.MARK_LINES 			+ 0.06 * _ds(shooter, "aerial") + duel_shift
+	var base_m := _entry_mark_base(matched) + (atk.fwd_mark - dfn.def_intercept - ENTRY_LINES_CENTRE) / Matchups.MARK_LINES 			+ 0.06 * _ds(shooter, "aerial") + _forward_dna_edge(shooter, matched) + duel_shift
 	if matched.is_empty() and defender is Dictionary and not (defender as Dictionary).is_empty():
 		base_m += Matchups.mark_shift(shooter, defender)
 	var spoil_read := dfn.def_intercept
@@ -5110,10 +5114,10 @@ func kick_in_fp(side: int) -> float:
 ## the gap between his game in the air and his man's decides who marks more
 ## (director, 2026-12-10, row 240: "yes? obviously? otherwise whats the point?",
 ## after a key forward started at 0.38 and every other forward at 0.10, so McKay
-## took 6 of Carlton's 12 marks inside 50 a game against a real 1.7). The start is
-## set so a team still takes real AFL's 12.4 marks inside 50 a game (Champion Data
-## 2026; director 2026-11-21: "marks i50 need to go back to afl normal").
-const ENTRY_MAN_BASE := 0.15
+## took 6 of Carlton's 12 marks inside 50 a game against a real 1.7). One number
+## with the match-up odds the coach's swaps read (Matchups.MARK_BASE, where its
+## setting is explained).
+const ENTRY_MAN_BASE := Matchups.MARK_BASE
 ## The two lines' gap an entry reads (the forwards' marking less the backs'
 ## reading of the play): -10.6 on average on the old engine scale, -35.2 on the
 ## attributes as they are (150 matches of 2026 lists, 2026-11-26). The entry
@@ -5227,7 +5231,7 @@ func resolve_forward50(side: int, fp: float, feeder) -> Dictionary:
 	# and his game in the air against that man's (director, 2026-12-10).
 	var mark_cap := Matchups.DUEL_CAP
 	var air_shift := 0.0
-	if matched.is_empty():
+	if matched.is_empty() and defender is Dictionary and not (defender as Dictionary).is_empty():
 		air_shift = Matchups.mark_shift(shooter, defender)
 	var marked := rng.randf() < clampf(
 			_entry_mark_base(matched) + (atk.fwd_mark - dfn.def_intercept - ENTRY_LINES_CENTRE) / Matchups.MARK_LINES + mark_edge + duel_shift + air_shift
@@ -8700,20 +8704,33 @@ func bomb_odds(side: int, shooter: Dictionary) -> Dictionary:
 		if share <= 0.0:
 			continue
 		var att := 0.0 if marker == null else _contest_of(marker, "contested_marking")
-		var p_mark := clampf(PACK_MARK + (att - dfn - PACK_LINES_CENTRE) / 250.0, 0.08, 0.40) if marker != null else 0.0
-		var p_def := clampf(PACK_DEFENCE + (dfn - att + PACK_LINES_CENTRE) / 250.0, 0.15, 0.50)
-		var g := 0.0
-		var b := 0.0
+		# Who he flies against, as _bomb draws him: his own man, or on a helper's
+		# share the best pack defender (_mind_or_help); a free man meets the helper.
+		var against := [[dfn, 1.0]]
 		if marker != null:
-			var mg := _set_goal(clampf(PACK_MARK_ACC * shot_chance(side, marker, true, false) / SET_REF, 0.5, 0.97))
-			g += p_mark * mg
-			b += p_mark * minf(_set_behind(mg), 1.0 - mg)
+			var man := _minder_of(opp, marker)
+			if not man.is_empty():
+				var h := _tv("MAN_HELP_AIR", MAN_HELP_AIR)
+				against = [[_pack_def(man), 1.0 - h], [dfn, h]]
+		var mg := 0.0
+		if marker != null:
+			mg = _set_goal(clampf(PACK_MARK_ACC * shot_chance(side, marker, true, false) / SET_REF, 0.5, 0.97))
 		var deck := _deck_odds(side, "" if marker == null else str(marker["id"]), ctx)
-		var spill := maxf(0.0, 1.0 - p_mark - p_def)
-		g += spill * float(deck["goal"])
-		b += spill * float(deck["behind"])
-		goal += share * g
-		behind += share * b
+		for d in against:
+			var d_def: float = d[0]
+			var d_share: float = d[1]
+			var p_mark := clampf(PACK_MARK + (att - d_def - PACK_LINES_CENTRE) / 250.0, 0.08, 0.40) if marker != null else 0.0
+			var p_def := clampf(PACK_DEFENCE + (d_def - att + PACK_LINES_CENTRE) / 250.0, 0.15, 0.50)
+			var g := 0.0
+			var b := 0.0
+			if marker != null:
+				g += p_mark * mg
+				b += p_mark * minf(_set_behind(mg), 1.0 - mg)
+			var spill := maxf(0.0, 1.0 - p_mark - p_def)
+			g += spill * float(deck["goal"])
+			b += spill * float(deck["behind"])
+			goal += share * d_share * g
+			behind += share * d_share * b
 	return {"goal": PACK_THROUGH * PACK_THROUGH_GOAL + (1.0 - PACK_THROUGH) * goal,
 			"behind": PACK_THROUGH * (1.0 - PACK_THROUGH_GOAL) + (1.0 - PACK_THROUGH) * behind}
 
