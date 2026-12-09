@@ -1,87 +1,244 @@
 club,first,last,potential,note
 MEL,Jake,Bowey,+5%,"Director 2026-10-06: ""buff boweys ovr 5% and his pot 5% too"""
 MEL,Kysaiah,Pickett,90,Director 2026-10-14: buff kozzy pickett his potential should be 90
-MEL,Harvey,Langford,90,Director 2026-10-14: harvey langford should have 90 pot too
-MEL,Koltyn,Tholstrup,80,Director 2026-10-14: tholstrup should have 80 pot
-MEL,Kade,Chandler,80,"Director 2026-12-01 (#2344 list, signed off): October 75 below his rating: held at his rating"
-MEL,Daniel,Turner,80,Director 2026-10-14: Daniel Turner should have 80 pot
-MEL,Caleb,Windsor,78,Director 2026-10-14: caleb windsor should have 78 pot
-NTH,George,Wardlaw,81,Director 2026-10-14: george wardlaw should have 81 pot
-COL,Beau,McCreery,76,"Director 2026-12-01 (#2344 list, signed off): October 70 below his rating: held at his rating"
-HAW,Will,Day,82,Director 2026-10-14: will day should have 82 pot
-HAW,Jack,Ginnivan,75,Director 2026-10-14: ginnivan should have 75 pot
-STK,Nasiah,Wanganeen-Milera,90,Director 2026-10-14: wanganeen milera should have 90 pot
+MEL,Harvey,Langford,92,Director 2026-12-10: hand-set potentials page
+MEL,Koltyn,Tholstrup,83,Director 2026-12-10: hand-set potentials page
+MEL,Kade,Chandler,83,Director 2026-12-10: hand-set potentials page
+MEL,Daniel,Turner,83,Director 2026-12-10: hand-set potentials page
+MEL,Caleb,Windsor,81,Director 2026-12-10: hand-set potentials page
+NTH,George,Wardlaw,83,Director 2026-12-10: hand-set potentials page
+COL,Beau,McCreery,80,Director 2026-12-10: hand-set potentials page
+HAW,Will,Day,88,Director 2026-12-10: hand-set potentials page
+HAW,Jack,Ginnivan,81,Director 2026-12-10: hand-set potentials page
+STK,Nasiah,Wanganeen-Milera,94,Director 2026-12-10: hand-set potentials page
 GWS,Sam,Taylor,85,"Director 2026-12-04 (potential page): 85; before: Director 2026-12-01 (#2344 list, signed off): ""high"", replaces 80"
-GEE,Oliver,Dempsey,80,Director 2026-10-14: oliver dempsey should have 80 pot
-GEE,Sam,De Koning,70,Director 2026-10-14: sam de koning should have 70 pot
+GEE,Oliver,Dempsey,85,Director 2026-12-10: hand-set potentials page
+GEE,Sam,De Koning,79,Director 2026-12-10: hand-set potentials page
 GEE,Toby,Conway,70,Director 2026-10-14: toby conway should have 70 pot
-WBD,Cody,Weightman,77,Director 2026-10-14: cody weightman should be 77 pot
-WBD,Tim,English,72,"Director 2026-12-01 rule (#2344): POT below his rating is held at his rating; was 71"
+WBD,Cody,Weightman,80,Director 2026-12-10: hand-set potentials page
+WBD,Tim,English,80,Director 2026-12-10: hand-set potentials page
 WBD,Marcus,Bontempelli,95,Director 2026-12-04 (potential page): 95; before: Director 2026-10-14: bontempelli should be 95 ovr 95 pot
 PAD,Connor,Rozee,84,Director 2026-12-04 (potential page): 84; before: Director 2026-10-14: rozee should be 83 pot
-PAD,Miles,Bergman,78,Director 2026-10-14: bergman should be 78 pot
+PAD,Miles,Bergman,82,Director 2026-12-10: hand-set potentials page
 PAD,Lachie,Jones,74,"Director 2026-12-01 (#2344 list, signed off): October 70 below his rating: held at his rating"
-SYD,Errol,Gulden,90,Director 2026-10-14: errol gulden should be 90 pot
+SYD,Errol,Gulden,92,Director 2026-12-10: hand-set potentials page
 SYD,Jai,Serong,70,Director 2026-10-14: jai serong should be 70 pot
-GCS,Bailey,Humphrey,80,Director 2026-10-14: bailey humphrey should be 80 pot
+GCS,Bailey,Humphrey,83,Director 2026-12-10: hand-set potentials page
 GCS,Ben,King,85,Director 2026-10-14: ben king should be 85 ovr 85 pot
 GCS,Bodhi,Uwland,90,Director 2026-10-14: bohdi uwlands pot should be 90
-RIC,Sam,Lalor,91,Director 2026-10-14: Sam Lalor should be 91 pot
+RIC,Sam,Lalor,93,Director 2026-12-10: hand-set potentials page
 RIC,Josh,Smillie,70,Director 2026-10-14: smileie should be 70 pot
-RIC,Josh,Gibcus,72,Director 2026-10-14: gibcus should be 72 pot
-ADE,Jordan,Dawson,91,Director 2026-12-04 (potential page): 91; before: Director 2026-10-14: jordan dawson should be 90 ovr 91 pot
-ADE,Izak,Rankine,90,Director 2026-10-14: izak rankine 90 pot
-ADE,Alex,Neal-Bullen,71,"Director 2026-12-01 (#2344 list, signed off): October 70 below his rating: held at his rating"
+RIC,Josh,Gibcus,79,Director 2026-12-10: hand-set potentials page
+ADE,Jordan,Dawson,93,Director 2026-12-10: hand-set potentials page
+ADE,Izak,Rankine,91,Director 2026-12-10: hand-set potentials page
+ADE,Alex,Neal-Bullen,79,Director 2026-12-10: hand-set potentials page
 ADE,Jordon,Butts,70,Director 2026-12-04 (potential page): 70; before: Director 2026-10-14: butts should be 70/70
-FRE,Shai,Bolton,85,Director 2026-10-14: shai bolton should be 85/85
+FRE,Shai,Bolton,88,Director 2026-12-10: hand-set potentials page
 FRE,Patrick,Voss,82,Director 2026-10-14: patrick voss should be 79/82
-FRE,Hayden,Young,90,Director 2026-10-14: hayden young should be 90 pot
-FRE,Murphy,Reid,86,Director 2026-10-14: murphy reid should be 86 pot
+FRE,Hayden,Young,92,Director 2026-12-10: hand-set potentials page
+FRE,Murphy,Reid,90,Director 2026-12-10: hand-set potentials page
 FRE,Caleb,Serong,87,Director 2026-10-14: caleb serong should be 87 pot
-FRE,Jordan,Clark,88,Director 2026-10-14: jordan clark should be 88/88
-FRE,Isaiah,Dudley,75,Director 2026-10-14: isaiah dudley should be 62/75
+FRE,Jordan,Clark,90,Director 2026-12-10: hand-set potentials page
+FRE,Isaiah,Dudley,81,Director 2026-12-10: hand-set potentials page
 WCE,Willem,Duursma,95,Director 2026-10-14: willem duursma should be 70/95
 WCE,Reuben,Ginbey,86,Director 2026-10-14: ginbey should be 76/86
-ESS,Isaac,Kako,80,Director 2026-10-14: isaac kako should be 80 pot
+ESS,Isaac,Kako,83,Director 2026-12-10: hand-set potentials page
 ESS,Nic,Martin,80,Director 2026-10-14: nic martin should be 75/80
 BRL,Darcy,Wilmot,90,"Director 2026-12-01 (#2344 list, signed off): his number, replaces 88"
 BRL,Zac,Bailey,84,"Director 2026-12-01 (#2344 list, signed off): October 80 below his rating: held at his rating"
 BRL,Josh,Dunkley,85,Director 2026-12-04 (potential page): 85; before: Director 2026-10-14: josh dunkley should be 85/85
-BRL,Hugh,McCluggage,85,Director 2026-10-14: hugh mcluggage should be 85/85
-BRL,Jaspa,Fletcher,83,Director 2026-10-14: jaspa fletcher should be 83 pot
-BRL,Levi,Ashcroft,83,Director 2026-10-14: levi ashcroft should be 83 pot
-BRL,Cam,Rayner,75,"Director 2026-12-01 (#2344 list, signed off): October 70 below his rating: held at his rating"
+BRL,Hugh,McCluggage,88,Director 2026-12-10: hand-set potentials page
+BRL,Jaspa,Fletcher,86,Director 2026-12-10: hand-set potentials page
+BRL,Levi,Ashcroft,85,Director 2026-12-10: hand-set potentials page
+BRL,Cam,Rayner,80,Director 2026-12-10: hand-set potentials page
 WCE,Harley,Reid,92,"Director 2026-12-01 (#2344 list, signed off): his number"
 CAR,Sam,Walsh,90,"Director 2026-12-01 (#2344 list, signed off): his number"
 MEL,Jacob,van Rooyen,86,"Director 2026-12-01 (#2344 list, signed off): ""86 at least"""
-MEL,Tom,Sparrow,83,"Director 2026-12-01 (#2344 list, signed off): his number"
+MEL,Tom,Sparrow,85,Director 2026-12-10: hand-set potentials page
 PAD,Mitch,Georgiades,86,"Director 2026-12-01 (#2344 list, signed off): ""high"""
-SYD,Tom,McCartin,85,"Director 2026-12-04 (potential page): 85; before: Director 2026-12-01 (#2344 list, signed off): ""high"""
+SYD,Tom,McCartin,86,Director 2026-12-10: hand-set potentials page
 ADE,Darcy,Fogarty,81,Director 2026-12-04 (potential page): 81
-BRL,Harris,Andrews,90,Director 2026-12-04 (potential page): 90
-BRL,Oscar,Allen,75,Director 2026-12-04 (potential page): 75
-CAR,Harry,McKay,76,"Director 2026-12-04 (potential page): 75, below his rating 76: held at his rating"
-COL,Isaac,Quaynor,80,Director 2026-12-04 (potential page): 80
+BRL,Harris,Andrews,93,Director 2026-12-10: hand-set potentials page
+BRL,Oscar,Allen,79,Director 2026-12-10: hand-set potentials page
+CAR,Harry,McKay,82,Director 2026-12-10: hand-set potentials page
+COL,Isaac,Quaynor,83,Director 2026-12-10: hand-set potentials page
 ESS,Jordan,Ridley,80,Director 2026-12-04 (potential page): 80
-FRE,Andrew,Brayshaw,84,Director 2026-12-04 (potential page): 84
-FRE,Brennan,Cox,80,Director 2026-12-04 (potential page): 80
-FRE,Alex,Pearce,80,Director 2026-12-04 (potential page): 80
-FRE,Sean,Darcy,62,Director 2026-12-04 (potential page): 62
+FRE,Andrew,Brayshaw,86,Director 2026-12-10: hand-set potentials page
+FRE,Brennan,Cox,83,Director 2026-12-10: hand-set potentials page
+FRE,Alex,Pearce,83,Director 2026-12-10: hand-set potentials page
+FRE,Sean,Darcy,70,Director 2026-12-10: hand-set potentials page
 COL,Darcy,Moore,70,Director 2026-12-04 (potential page): 70
 GCS,Sam,Collins,83,Director 2026-12-04 (potential page): 83
-GCS,Charlie,Ballard,77,Director 2026-12-04 (potential page): 77
-GWS,Kieren,Briggs,75,Director 2026-12-04 (potential page): 75
+GCS,Charlie,Ballard,80,Director 2026-12-10: hand-set potentials page
+GWS,Kieren,Briggs,79,Director 2026-12-10: hand-set potentials page
 GWS,Jake,Riccardi,70,Director 2026-12-04 (potential page): 70
 GWS,Jesse,Hogan,75,Director 2026-12-04 (potential page): 75
 HAW,Josh,Battle,82,Director 2026-12-04 (potential page): 82
-HAW,Lloyd,Meek,73,Director 2026-12-04 (potential page): 73
-HAW,Tom,Barrass,83,Director 2026-12-04 (potential page): 83
-MEL,Harrison,Petty,75,Director 2026-12-04 (potential page): 75
+HAW,Lloyd,Meek,77,Director 2026-12-10: hand-set potentials page
+HAW,Tom,Barrass,85,Director 2026-12-10: hand-set potentials page
+MEL,Harrison,Petty,79,Director 2026-12-10: hand-set potentials page
 NTH,Nick,Larkey,84,Director 2026-12-04 (potential page): 84
 PAD,Esava,Ratugolea,79,Director 2026-12-04 (potential page): 79
 PAD,Brandon,Zerk-Thatcher,69,Director 2026-12-04 (potential page): 69
 STK,Callum,Wilkie,85,Director 2026-12-04 (potential page): 85
-STK,Jack,Silvagni,75,Director 2026-12-04 (potential page): 75
+STK,Jack,Silvagni,82,Director 2026-12-10: hand-set potentials page
 STK,Dougal,Howard,71,Director 2026-12-04 (potential page): 71
 SYD,Charlie,Curnow,87,Director 2026-12-04 (potential page): 87
 WCE,Jake,Waterman,81,Director 2026-12-04 (potential page): 81
+FRE,Josh,Treacy,90,Director 2026-12-10: hand-set potentials page
+HAW,Noah,Mraz,90,Director 2026-12-10: hand-set potentials page
+WBD,Ed,Richards,92,Director 2026-12-10: hand-set potentials page
+GCS,Matt,Rowell,92,Director 2026-12-10: hand-set potentials page
+NTH,Paul,Curtis,90,Director 2026-12-10: hand-set potentials page
+FRE,Jye,Amiss,89,Director 2026-12-10: hand-set potentials page
+WBD,Sam,Darcy,95,Director 2026-12-10: hand-set potentials page
+MEL,Max,Gawn,93,Director 2026-12-10: hand-set potentials page
+SYD,Nick,Blakey,89,Director 2026-12-10: hand-set potentials page
+NTH,Tristan,Xerri,87,Director 2026-12-10: hand-set potentials page
+ADE,Josh,Rachele,89,Director 2026-12-10: hand-set potentials page
+SYD,Isaac,Heeney,90,Director 2026-12-10: hand-set potentials page
+ESS,Zach,Merrett,89,Director 2026-12-10: hand-set potentials page
+HAW,James,Sicily,89,Director 2026-12-10: hand-set potentials page
+GEE,Bailey,Smith,89,Director 2026-12-10: hand-set potentials page
+FRE,Luke,Jackson,95,Director 2026-12-10: hand-set potentials page
+SYD,Chad,Warner,88,Director 2026-12-10: hand-set potentials page
+ESS,Sullivan,Robey,88,Director 2026-12-10: hand-set potentials page
+GWS,Lachie,Ash,86,Director 2026-12-10: hand-set potentials page
+ESS,Nate,Caddy,86,Director 2026-12-10: hand-set potentials page
+CAR,Jagga,Smith,89,Director 2026-12-10: hand-set potentials page
+GWS,Clayton,Oliver,85,Director 2026-12-10: hand-set potentials page
+GCS,Christian,Petracca,85,Director 2026-12-10: hand-set potentials page
+HAW,Josh,Weddle,88,Director 2026-12-10: hand-set potentials page
+GWS,Aaron,Cadman,88,Director 2026-12-10: hand-set potentials page
+MEL,Bayley,Fritsch,83,Director 2026-12-10: hand-set potentials page
+ADE,Wayne,Milera,83,Director 2026-12-10: hand-set potentials page
+CAR,Will,Hayward,83,Director 2026-12-10: hand-set potentials page
+RIC,Tim,Taranto,83,Director 2026-12-10: hand-set potentials page
+HAW,Jarman,Impey,83,Director 2026-12-10: hand-set potentials page
+GCS,Mac,Andrew,85,Director 2026-12-10: hand-set potentials page
+HAW,Massimo,D'Ambrosio,83,Director 2026-12-10: hand-set potentials page
+ADE,Daniel,Curtin,84,Director 2026-12-10: hand-set potentials page
+RIC,Sam,Grlj,83,Director 2026-12-10: hand-set potentials page
+GCS,Ben,Long,83,Director 2026-12-10: hand-set potentials page
+STK,Jack,Sinclair,83,Director 2026-12-10: hand-set potentials page
+SYD,Callum,Mills,83,Director 2026-12-10: hand-set potentials page
+BRL,Dayne,Zorko,83,Director 2026-12-10: hand-set potentials page
+CAR,Ashton,Moir,79,Director 2026-12-10: hand-set potentials page
+COL,Jordan,de Goey,83,Director 2026-12-10: hand-set potentials page
+WBD,Bailey,Dale,83,Director 2026-12-10: hand-set potentials page
+RIC,Nick,Vlastuin,80,Director 2026-12-10: hand-set potentials page
+FRE,Luke,Ryan,80,Director 2026-12-10: hand-set potentials page
+COL,Lachie,Schultz,80,Director 2026-12-10: hand-set potentials page
+COL,Brayden,Maynard,80,Director 2026-12-10: hand-set potentials page
+ESS,Sam,Durham,80,Director 2026-12-10: hand-set potentials page
+GEE,Lawson,Humphries,81,Director 2026-12-10: hand-set potentials page
+MEL,Trent,Rivers,81,Director 2026-12-10: hand-set potentials page
+HAW,Josh,Ward,81,Director 2026-12-10: hand-set potentials page
+STK,Mitch,Owens,82,Director 2026-12-10: hand-set potentials page
+ESS,Elijah,Tsatas,77,Director 2026-12-10: hand-set potentials page
+STK,Marcus,Windhager,78,Director 2026-12-10: hand-set potentials page
+MEL,Xavier,Lindsay,80,Director 2026-12-10: hand-set potentials page
+NTH,Zane,Duursma,80,Director 2026-12-10: hand-set potentials page
+PAD,Jordon,Sweet,79,Director 2026-12-10: hand-set potentials page
+COL,Dan,Houston,82,Director 2026-12-10: hand-set potentials page
+GEE,Zach,Guthrie,82,Director 2026-12-10: hand-set potentials page
+SYD,Logan,McDonald,83,Director 2026-12-10: hand-set potentials page
+GCS,Joel,Jeffrey,80,Director 2026-12-10: hand-set potentials page
+COL,Angus,Anderson,79,Director 2026-12-10: hand-set potentials page
+STK,Alix,Tauru,81,Director 2026-12-10: hand-set potentials page
+NTH,Luke,Parker,81,Director 2026-12-10: hand-set potentials page
+STK,Liam,Ryan,81,Director 2026-12-10: hand-set potentials page
+CAR,Oliver,Florent,81,Director 2026-12-10: hand-set potentials page
+WBD,Aaron,Naughton,82,Director 2026-12-10: hand-set potentials page
+ADE,Ben,Keays,80,Director 2026-12-10: hand-set potentials page
+STK,Tom,De Koning,80,Director 2026-12-10: hand-set potentials page
+GCS,Jamarra,Ugle-Hagan,80,Director 2026-12-10: hand-set potentials page
+PAD,Jase,Burgoyne,80,Director 2026-12-10: hand-set potentials page
+FRE,Judd,McVee,80,Director 2026-12-10: hand-set potentials page
+MEL,Blake,Howes,80,Director 2026-12-10: hand-set potentials page
+STK,Mattaes,Phillipou,80,Director 2026-12-10: hand-set potentials page
+STK,Jack,Higgins,80,Director 2026-12-10: hand-set potentials page
+FRE,Michael,Frederick,80,Director 2026-12-10: hand-set potentials page
+MEL,Harry,Sharp,79,Director 2026-12-10: hand-set potentials page
+PAD,Jack,Lukosius,79,Director 2026-12-10: hand-set potentials page
+RIC,Noah,Balta,79,Director 2026-12-10: hand-set potentials page
+STK,Sam,Flanders,79,Director 2026-12-10: hand-set potentials page
+ADE,Hugh,Bond,79,Director 2026-12-10: hand-set potentials page
+GEE,Jhye,Clark,79,Director 2026-12-10: hand-set potentials page
+FRE,Matthew,Johnson,79,Director 2026-12-10: hand-set potentials page
+COL,Sam,Swadling,83,Director 2026-12-10: hand-set potentials page
+MEL,Jake,Lever,79,Director 2026-12-10: hand-set potentials page
+GWS,Jake,Stringer,79,Director 2026-12-10: hand-set potentials page
+WCE,Marcus,Herbert,79,Director 2026-12-10: hand-set potentials page
+STK,Cooper,Sharman,80,Director 2026-12-10: hand-set potentials page
+ADE,Luke,Nankervis,79,Director 2026-12-10: hand-set potentials page
+MEL,Latrelle,Pickett,79,Director 2026-12-10: hand-set potentials page
+HAW,Blake,Hardwick,79,Director 2026-12-10: hand-set potentials page
+CAR,George,Hewett,79,Director 2026-12-10: hand-set potentials page
+ESS,Darcy,Parish,79,Director 2026-12-10: hand-set potentials page
+ESS,Andrew,McGrath,79,Director 2026-12-10: hand-set potentials page
+NTH,Griffin,Logue,79,Director 2026-12-10: hand-set potentials page
+GWS,Lachie,Whitfield,80,Director 2026-12-10: hand-set potentials page
+COL,Josh,Daicos,84,Director 2026-12-10: hand-set potentials page
+MEL,Brody,Mihocek,75,Director 2026-12-10: hand-set potentials page
+BRL,Conor,McKenna,75,Director 2026-12-10: hand-set potentials page
+BRL,Keidean,Coleman,79,Director 2026-12-10: hand-set potentials page
+GEE,Gryan,Miers,79,Director 2026-12-10: hand-set potentials page
+WBD,Rhylee,West,79,Director 2026-12-10: hand-set potentials page
+SYD,James,Rowbottom,79,Director 2026-12-10: hand-set potentials page
+FRE,Jeremy,Sharp,79,Director 2026-12-10: hand-set potentials page
+GCS,Daniel,Rioli,79,Director 2026-12-10: hand-set potentials page
+BRL,Sam,Draper,79,Director 2026-12-10: hand-set potentials page
+GEE,James,Worpel,79,Director 2026-12-10: hand-set potentials page
+COL,Harry,Perryman,79,Director 2026-12-10: hand-set potentials page
+NTH,Jy,Simpkin,79,Director 2026-12-10: hand-set potentials page
+FRE,Neil,Erasmus,79,Director 2026-12-10: hand-set potentials page
+HAW,Calsher,Dear,79,Director 2026-12-10: hand-set potentials page
+GEE,Jack,Martin,79,Director 2026-12-10: hand-set potentials page
+COL,Billy,Frampton,79,Director 2026-12-10: hand-set potentials page
+PAD,Willem,Drew,79,Director 2026-12-10: hand-set potentials page
+HAW,Mabior,Chol,80,Director 2026-12-10: hand-set potentials page
+GEE,Brad,Close,79,Director 2026-12-10: hand-set potentials page
+ESS,Jye,Caldwell,79,Director 2026-12-10: hand-set potentials page
+GCS,Ethan,Read,79,Director 2026-12-10: hand-set potentials page
+GEE,Tom,Atkins,79,Director 2026-12-10: hand-set potentials page
+FRE,Sam,Switkowski,79,Director 2026-12-10: hand-set potentials page
+WCE,Elliot,Yeo,79,Director 2026-12-10: hand-set potentials page
+MEL,Ed,Langdon,79,Director 2026-12-10: hand-set potentials page
+HAW,Conor,Nash,79,Director 2026-12-10: hand-set potentials page
+GEE,Tanner,Bruhn,79,Director 2026-12-10: hand-set potentials page
+STK,Max,King,80,Director 2026-12-10: hand-set potentials page
+ADE,Jake,Soligo,79,Director 2026-12-10: hand-set potentials page
+SYD,Hayden,McLean,79,Director 2026-12-10: hand-set potentials page
+MEL,Matthew,Jefferson,75,Director 2026-12-10: hand-set potentials page
+PAD,Ollie,Wines,78,Director 2026-12-10: hand-set potentials page
+WBD,Rory,Lobb,72,Director 2026-12-10: hand-set potentials page
+BRL,Noah,Answerth,70,Director 2026-12-10: hand-set potentials page
+MEL,Max,Heath,71,Director 2026-12-10: hand-set potentials page
+RIC,Maurice,Rioli,70,Director 2026-12-10: hand-set potentials page
+MEL,Paddy,Cross,70,Director 2026-12-10: hand-set potentials page
+GWS,Toby,McMullin,70,Director 2026-12-10: hand-set potentials page
+GEE,Mark,O'Connor,70,Director 2026-12-10: hand-set potentials page
+RIC,Tom,Lynch,70,Director 2026-12-10: hand-set potentials page
+COL,Scott,Pendlebury,75,Director 2026-12-10: hand-set potentials page
+MEL,Christian,Salem,70,Director 2026-12-10: hand-set potentials page
+GEE,Jake,Kolodjashnij,70,Director 2026-12-10: hand-set potentials page
+ADE,James,Peatling,70,Director 2026-12-10: hand-set potentials page
+WBD,Buku,Khamis,70,Director 2026-12-10: hand-set potentials page
+WCE,Brandon,Starcevich,70,Director 2026-12-10: hand-set potentials page
+STK,Liam,Henry,70,Director 2026-12-10: hand-set potentials page
+MEL,Bailey,Laurie,70,Director 2026-12-10: hand-set potentials page
+BRL,Jarrod,Berry,75,Director 2026-12-10: hand-set potentials page
+NTH,Caleb,Daniel,75,Director 2026-12-10: hand-set potentials page
+MEL,Jai,Culley,70,Director 2026-12-10: hand-set potentials page
+GEE,Oisin,Mullin,70,Director 2026-12-10: hand-set potentials page
+BRL,Darcy,Fort,70,Director 2026-12-10: hand-set potentials page
+GWS,Stephen,Coniglio,70,Director 2026-12-10: hand-set potentials page
+ADE,Isaac,Cumming,70,Director 2026-12-10: hand-set potentials page
+HAW,Ned,Reeves,70,Director 2026-12-10: hand-set potentials page
+FRE,Corey,Wagner,70,Director 2026-12-10: hand-set potentials page
+RIC,Mykelti,Lefau,70,Director 2026-12-10: hand-set potentials page
+ESS,Xavier,Duursma,76,Director 2026-12-10: hand-set potentials page
+FRE,Jaeger,O'Meara,70,Director 2026-12-10: hand-set potentials page
+GEE,Mark,Blicavs,70,Director 2026-12-10: hand-set potentials page
+BRL,Bruce,Reville,70,Director 2026-12-10: hand-set potentials page
