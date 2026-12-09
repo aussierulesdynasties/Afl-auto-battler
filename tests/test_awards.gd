@@ -569,6 +569,8 @@ func _test_full_season() -> void:
 	# week the home-and-away season ends, before a final, and finals never
 	# change them; the season itself is not closed until the Grand Final.
 	var ha: Dictionary = GameState.ha_awards.duplicate(true)
+	# The book as the home-and-away season left it: the Golden Fist is decided from it, before any final.
+	var ha_book: Dictionary = GameState.season_stats.duplicate(true)
 	_check(int(ha.get("year", 0)) == GameDB.START_YEAR and not (ha.get("brownlow_winner", {}) as Dictionary).is_empty()
 			and ha.has("golden_fist") and not (ha.get("all_australian", []) as Array).is_empty(),
 			"The home-and-away awards are settled after the last home-and-away round")
@@ -709,7 +711,7 @@ func _test_full_season() -> void:
 		var q := _find_player(str(r["id"]))
 		if not q.is_empty():
 			fist_players[str(r["id"])] = q
-	var again := Awards.golden_fist(GameState.season_stats, fist_players)
+	var again := Awards.golden_fist(ha_book, fist_players)
 	_check(not again.is_empty() and str(again[0]["id"]) == fist_id,
 			"The same season's book names the same Golden Fist winner (seed %d)" % SUITE_SEED)
 	var roll_fist: Array = (GameState.honour_roll.back() as Dictionary).get("golden_fist", [])
