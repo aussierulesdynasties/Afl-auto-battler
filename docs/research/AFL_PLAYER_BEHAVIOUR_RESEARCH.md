@@ -1015,6 +1015,7 @@ Notes on the evidence (second pass):
 | STV-EVO2 | Stevivor, AFL Evolution 2 review | 2019 | https://stevivor.com/reviews/afl-evolution-2-review-improving-but-doesnt-make-the-eight |
 | MATT | AFL.com.au, Leigh Matthews' Coaching 101 ([VIS] S26) | n.d. | https://www.afl.com.au/news/92370/coaching-101 |
 | CROSS | Cross R., "Bounce of an oval shaped football", Univ. of Sydney (likely Sports Technology) | ~2010 | https://www.physics.usyd.edu.au/~cross/FootballBounce.pdf |
+| BALL2010 | Ball K., "Kick impact characteristics for different rugby league kicks", ISBS 2010 proceedings (grubber 13.7 ± 2.4 m/s, aimed to stop within 15 m) | 2010 | https://ojs.ub.uni-konstanz.de/cpa/article/view/4492/4180 |
 | AFLCA18 | AFL & Cricket Australia, Handbook of Testing for Synthetic Turf (field standards) | 2018 | https://polytan.com.au/wp-content/uploads/2023/07/2B_AFL_CA_Testing_Manual_-_Mar_2018_f__AFL_CA_Synthetic_Field_Standards_-1.pdf |
 | ISSS | Gabrielsen (NBI), Ball Roll, Int. Soc. Sports Surface Science technical meeting | 2004 | https://www.isss-sportsurfacescience.org/downloads/documents/A7ZD60AH55_Gabrielsen_Ball_Roll.pdf.pdf |
 | SALMAN19 | Salman, Kir, Avcioglu, Ozkan, Turkish J Field Crops 24(2):178-184, Table 2 | 2019 | https://dergipark.org.tr/en/download/article-file/849374 |

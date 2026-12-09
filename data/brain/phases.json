@@ -782,9 +782,13 @@
 				]
 			},
 			{
-				"value": null,
-				"gap": "G7-ball-on-turf",
-				"text": "How far the ball rolls on grass."
+				"value": 6.3,
+				"unit": "m/s each second",
+				"text": "A ball rolling along the grass loses 6.3 m/s of speed every second until it stops, as a rugby league grubber does (13.7 m/s off the boot, kicked to stop within 15 m). No AFL ball has been measured rolling on grass.",
+				"src": [
+					"BALL2010",
+					"DIR-2026-12-09-ROLL"
+				]
 			},
 			{
 				"value": 38,

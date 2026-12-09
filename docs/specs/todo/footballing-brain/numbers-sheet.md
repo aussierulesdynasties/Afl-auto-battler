@@ -63,7 +63,9 @@ middle value is in the text, the range in the data.
 |---|---|---|---|---|---|
 | 1 | Throw drift | "A. Straight every time" | comes down within 0.3 m of the middle | DIR-2026-12-09-THROW | body `throw_drift_m` |
 | 6 | Bounce | "A. Grass height"; asked again with the source corrected: "A. Synthetic-turf height" | a 2 m drop comes back 0.6-1.0 m (the AFL's test for synthetic turf, with a round ball; no ball has been measured bouncing on real grass); now and then it kicks sideways, up to 37 degrees off straight up, from the ball's tilt | AFLCA18, CROSS, DIR-2026-12-09-BOUNCE | P8 |
-| 6 | Lone dry-day fumble | "A. Yes, now and then" | more at full sprint and on a bounce, less for a good Contested ball player; no published rate, so the number stays empty | DIR-2026-12-09-FUMBLE | body `lone_fumble`, `lone_fumble_rate` |
+| 6 | Lone dry-day fumble | "A. Yes, now and then"; then "Find a calculation that works based on Ground Ball stats", "6 in 100 (Recommended)", "3. Wet-day formula (Recommended)" | fumbles in 100 lone pick-ups he could take clean = 6 x (1.20 - 0.60 x his ground ball gets a game / 5.96), anything above 5.96 (the 2026 top tenth) counting as 5.96: average player 4.9, Charlie Cameron 5.7, Lachie Neale 3.6. A full sprint onto the ball or a bouncing ball is past the clean pick-up limit and stays loose | DIR-2026-12-09-FUMBLE, REPO-WET-FUMBLE, REPO-GBG26 | body `lone_fumble`, `lone_fumble_rate`, `lone_fumble_scale`, `lone_fumble_full_marks` |
+| 6 | Whose ground ball gets | "B. Real figure first (Recommended)" | the opening lists carry each listed player's real figure; then the game's own record, this season's from his 5th game, last season's before that; a draftee counts as average (3.76) until his 5th game | DIR-2026-12-09-GBSOURCE, REPO-GBG26 | body `lone_fumble_whose_figure` |
+| - | Roll on grass | "A. 6.3 m/s a second (Recommended)" | a rolling ball loses 6.3 m/s every second, as a rugby league grubber does (13.7 m/s, aimed to stop within 15 m). Worked: the middle measured tap lands at about 1.5 m/s and rolls 0.2 m; the longest at about 6 m/s rolls 2.8 m | BALL2010, DIR-2026-12-09-ROLL | P8 |
 | 6 | Clean pick-up | "B. 5 m/s" | within arm's reach (83.5 cm, 2010 draft camp) and the ball meeting his hands at 5 m/s or less (his run plus the ball's roll or drop toward him); faster, it stays loose | TOPEND10, DIR-2026-12-09-PICKUP | body `gather_reach`, `gather_speed_limit`; P8 |
 | 4 | Ruck's hitting side | "B. All right-handed" | every ruck hits back over his right shoulder; his level mid stands on his right | DIR-2026-12-09-HAND | `jobs.json` ruck `hitting_side`; P1 |
 | 5 | Untouched tap off the aim | "A. Yes, a little, by Ruck rating" | lands a short way off, less for a higher Ruck rating; spread sized so Gawn's reach his mid about 32 in 100, Cameron's about 25 | DIR-2026-12-09-TAP, RUCK-RATES | `jobs.json` ruck `tap_aim` |
@@ -96,8 +98,6 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
 | Gap | What | In data/brain |
 |---|---|---|
 | N3-READ | How far off a player's first guess is of where a dropping ball lands, and how that follows his Reading the play rating. No source. In the footage 5 of 134 men started off line (about 4 in 100), but it cannot split them between poor and good readers | body `read_error` |
-| G7-gather | The lone fumble rate: the director asked for a calculation from Ground Ball stats (9 Dec) | body `lone_fumble_rate` |
-| G7-ball-on-turf | How far the ball rolls on grass (no source measures an AFL ball on grass; only soccer-ball tests exist) | P8 |
 
 ## Not placed
 
@@ -109,5 +109,6 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
 - Where the deepest forward starts now that nobody has to start in the goal square: no source (every measurement
   is from the goal-square years), so no number is placed for him.
 - Gaps this sheet answers, taken out of the register: G1-throw-height (4 m), G2-wing-in (the tap-side rule),
-  G4-tackle-start (about 1 m), G7-ruck-top-speed (his own Speed rating), P1-mids-count (three and the ruck).
+  G4-tackle-start (about 1 m), G7-ruck-top-speed (his own Speed rating), P1-mids-count (three and the ruck),
+  G7-ball-on-turf (the bounce and the 6.3 roll), G7-gather (the ground-ball fumble formula).
   G2-mid-distance stays open for ball-ups around the ground.
