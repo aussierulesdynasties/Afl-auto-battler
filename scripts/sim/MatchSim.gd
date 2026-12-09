@@ -1996,11 +1996,6 @@ const FWD_SMALL_CM := 181.0
 const LEAD_UP_SIZES := {"small": 1.25, "general": 1.15, "key": 1.35}
 ## Who is at the fall of the ball when a contest spills or is spoiled.
 const GROUND_SIZES := {"small": 1.8, "general": 1.0, "key": 0.45}
-## His own game in the air moves an unmatched entry's mark chance by
-## (forward_air - FWD_AIR_CENTRE) / FWD_AIR_SCALE.
-const FWD_AIR_CENTRE := 47.2
-## The divisor in the shift above (see FWD_AIR_CENTRE).
-const FWD_AIR_SCALE := 170.0
 ## An unmarked, unspoiled entry hits the deck this often (more off a tall
 ## target), and a ground-ball forward gets the shot instead of the target.
 const SPILL_P := {"key": 0.45, "general": 0.30, "small": 0.18}
@@ -2878,10 +2873,10 @@ func _entry_ev(side: int, shooter: Dictionary, feeder, defender, matched: Dictio
 	if not matched.is_empty():
 		dfd = matched
 		duel_shift = Matchups.mark_shift(shooter, matched)
-	var mark_cap := 0.78 if matched.is_empty() else Matchups.DUEL_CAP
+	var mark_cap := Matchups.DUEL_CAP
 	var base_m := _entry_mark_base(matched) + (atk.fwd_mark - dfn.def_intercept - ENTRY_LINES_CENTRE) / Matchups.MARK_LINES 			+ 0.06 * _ds(shooter, "aerial") + duel_shift
-	if matched.is_empty():
-		base_m += (Matchups.forward_air(shooter) - FWD_AIR_CENTRE) / FWD_AIR_SCALE
+	if matched.is_empty() and defender is Dictionary and not (defender as Dictionary).is_empty():
+		base_m += Matchups.mark_shift(shooter, defender)
 	var spoil_read := dfn.def_intercept
 	if not matched.is_empty():
 		spoil_read = 0.5 * dfn.def_intercept + 0.5 * Matchups.defender_air(matched)
@@ -5111,13 +5106,14 @@ func kick_in_fp(side: int) -> float:
 
 ## Forward-50 entry resolution: contest the mark, then roll for goal / behind /
 ## rebound. This is where almost all of the scoring variance lives.
-## An entry's marking contest starts from Matchups.MARK_BASE when a defender is
-## matched on the forward (the coach's match-up odds), and from far less when he
-## is not: an unmatched entry is a lead into space the backs crowd, held only when
-## the lines or his own game in the air win it. Together they hold real AFL's
-## 12.4 marks inside 50 a team a game (Champion Data 2026; director 2026-11-21:
-## "marks i50 need to go back to afl normal"; it was 25 a game).
-const ENTRY_LEAD_BASE := 0.10
+## Every forward an entry goes to contests it against his man from the same start;
+## the gap between his game in the air and his man's decides who marks more
+## (director, 2026-12-10, row 240: "yes? obviously? otherwise whats the point?",
+## after a key forward started at 0.38 and every other forward at 0.10, so McKay
+## took 6 of Carlton's 12 marks inside 50 a game against a real 1.7). The start is
+## set so a team still takes real AFL's 12.4 marks inside 50 a game (Champion Data
+## 2026; director 2026-11-21: "marks i50 need to go back to afl normal").
+const ENTRY_MAN_BASE := 0.15
 ## The two lines' gap an entry reads (the forwards' marking less the backs'
 ## reading of the play): -10.6 on average on the old engine scale, -35.2 on the
 ## attributes as they are (150 matches of 2026 lists, 2026-11-26). The entry
@@ -5134,10 +5130,10 @@ const ENTRY_LINES_CENTRE := -24.6
 const LOOSE_SHOT := 1.0
 
 
-## The base mark chance of an entry: the match-up's when he has a direct
-## opponent, the lead's otherwise.
-func _entry_mark_base(matched: Dictionary) -> float:
-	return Matchups.MARK_BASE if not matched.is_empty() else _tv("entry_lead", ENTRY_LEAD_BASE)
+## The base mark chance of an entry: the same for every forward, whoever minds him
+## (ENTRY_MAN_BASE). `matched` is kept for the callers' sake.
+func _entry_mark_base(_matched: Dictionary) -> float:
+	return _tv("entry_man", ENTRY_MAN_BASE)
 
 
 ## `side`'s entry inside 50 from `feeder` at `fp`: who it goes to, who meets
@@ -5227,14 +5223,12 @@ func resolve_forward50(side: int, fp: float, feeder) -> Dictionary:
 				"free_side": free_side}
 
 	var mark_edge := Matchups.AERIAL_EDGE * _ds(shooter, "aerial") + _forward_dna_edge(shooter, matched)
-	# A named contest can be lopsided: a great forward on a small defender
-	# marks nearly everything, so its ceiling is higher than the lines'.
-	var mark_cap := 0.78 if matched.is_empty() else Matchups.DUEL_CAP
-	# Unmatched, his own game in the air counts too: a tall marking forward
-	# holds more of them, a small one fewer (a named contest has it already).
+	# Every forward, key or not, against the man at the ball: the same ceiling,
+	# and his game in the air against that man's (director, 2026-12-10).
+	var mark_cap := Matchups.DUEL_CAP
 	var air_shift := 0.0
 	if matched.is_empty():
-		air_shift = (Matchups.forward_air(shooter) - FWD_AIR_CENTRE) / FWD_AIR_SCALE
+		air_shift = Matchups.mark_shift(shooter, defender)
 	var marked := rng.randf() < clampf(
 			_entry_mark_base(matched) + (atk.fwd_mark - dfn.def_intercept - ENTRY_LINES_CENTRE) / Matchups.MARK_LINES + mark_edge + duel_shift + air_shift
 			+ roam_shift, 0.10, mark_cap) * _wx("aerial")
