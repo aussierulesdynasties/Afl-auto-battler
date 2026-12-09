@@ -397,3 +397,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2616: 3D 1.0 plan: footballing brain step 2 merged.
 - 232: Merged #2617: Players' brain, piece 3: every centre ball-up number, with its source.
 - 232: Merged #2619: Players' brain numbers: citation fixes and the bounce and pick-up answers.
+- 232: Merged #2620: Players' brain numbers: the roll, the lone fumble and whose ground ball figure.
