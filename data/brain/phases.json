@@ -752,9 +752,13 @@
 				"text": "How close an opponent must be before he soccers it or knocks it on instead of picking it up."
 			},
 			{
-				"value": null,
-				"gap": "G7-gather",
-				"text": "How close and how slow the ball must be to gather."
+				"value": 5,
+				"unit": "m/s",
+				"text": "A ground ball is taken clean only within arm's reach (83.5 cm) and when it meets his hands at 5 m/s or less; faster, it stays loose. Under that, a lone player still fumbles now and then.",
+				"src": [
+					"TOPEND10",
+					"DIR-2026-12-09-PICKUP"
+				]
 			},
 			{
 				"range": [

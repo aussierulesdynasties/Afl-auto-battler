@@ -214,9 +214,21 @@
 		"text": "An AFL braking limit in m/s2 (soccer and American football figures only)."
 	},
 	"gather_reach": {
-		"value": null,
-		"gap": "G7-gather",
-		"text": "How close and how slow a ground ball must be to gather."
+		"value": 0.835,
+		"unit": "m",
+		"text": "He can take a ground ball only within arm's reach: arm length averaged 83.5 cm at the 2010 AFL draft camp (99 players, 74.7-92.1 cm).",
+		"src": [
+			"TOPEND10",
+			"DIR-2026-12-09-PICKUP"
+		]
+	},
+	"gather_speed_limit": {
+		"value": 5,
+		"unit": "m/s",
+		"text": "He takes it clean only when the ball meets his hands at 5 m/s or less (his run plus the ball's roll or drop toward him); faster, it stays loose.",
+		"src": [
+			"DIR-2026-12-09-PICKUP"
+		]
 	},
 	"gathered_when": {
 		"text": "A ball is gathered once he holds it or otherwise has control of it.",

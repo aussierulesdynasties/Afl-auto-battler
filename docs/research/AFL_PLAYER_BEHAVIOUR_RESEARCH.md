@@ -820,7 +820,9 @@ Codes refer to the source register at the end. "Derived" means my own arithmetic
 - Pick-ups above and below the knee differed by only about 1% in efficiency. [PAR] AFL.
 - Overall handball efficiency in the thesis sample was 84%. The thesis cites Champion Data 2012 at 80%. [PAR] AFL.
 - 65-85% of sprints in AFL games start from a moving start. [PRY25] AFL. This is about running acceleration, not gathering the ball.
-- Not found: pick-up distance or reach; ball-speed limits for a clean gather; gather success rates.
+- Arm length averaged 83.5 cm (74.7-92.1 cm, 99 players) at the 2010 AFL draft camp. [TOPEND10] AFL, secondary source.
+  The director set the pick-up limit on 9 Dec 2026: within arm's reach, and the ball meeting the hands at 5 m/s or less.
+- Not found: a measured reach while bending at speed; a measured ball-speed limit for a clean gather; gather success rates.
 
 **4. Spacing at stoppages, centre ball-ups and packs**
 - Centre square 50 × 50 m; Centre Circle 3 m in diameter; outer Ten Metre Circle 10 m in diameter. [LAWS26] AFL (official). Law 3.5.
@@ -997,6 +999,7 @@ Notes on the evidence (second pass):
 | VESC21 | Vescovi and Jovanovic, Sprint mechanical characteristics of female soccer players | 2021 | https://europepmc.org/article/PMC/PMC8192793 |
 | HARP22 | Harper et al., Biomechanical and neuromuscular performance requirements of horizontal deceleration | 2022 | https://europepmc.org/article/PMC/PMC9474351 |
 | PHIL24 | Philipp et al., Between-rater reliability for radar deceleration | 2024 | https://europepmc.org/article/PMC/PMC11246955 |
+| TOPEND10 | Topend Sports, 2010 AFL draft camp results | 2010 | https://www.topendsports.com/sport/afl/combine/results-2010.htm |
 | TOPEND15 | Topend Sports, 2015 AFL draft combine results | 2015 | https://www.topendsports.com/sport/afl/combine/results-2015.htm |
 | BALL07 | Ball, weighted balls and foot-ball interaction (JSSM Suppl 10) | 2007 | https://www.jssm.org/suppls/10/Suppl.10.p44-46.pdf |
 | VU-BALL | Farrow, Ball and Westerbeek, VU/AFL ball study, executive summary | ? | s.afl.com.au (AFL BALL Executive Summary; full URL not kept) |

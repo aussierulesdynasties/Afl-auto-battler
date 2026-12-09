@@ -403,6 +403,12 @@
 			"year": "2024",
 			"url": "https://europepmc.org/article/PMC/PMC11246955"
 		},
+		"TOPEND10": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2010 AFL draft camp results",
+			"year": "2010",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2010.htm"
+		},
 		"TOPEND15": {
 			"kind": "behaviour",
 			"source": "Topend Sports, 2015 AFL draft combine results",
@@ -755,7 +761,7 @@
 		"DIR-2026-12-09-BOUNCE": {
 			"kind": "director",
 			"date": "2026-12-09",
-			"words": "A. Grass height",
+			"words": "A. Grass height; asked again with the source corrected to synthetic turf: A. Synthetic-turf height",
 			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
 			"what": "Bounce: a 2 m drop comes back 0.6-1.0 m, as in the AFL's test for synthetic turf (a round ball; no ball has been measured on real grass); now and then the ball kicks sideways, leaving the ground up to 37 degrees off straight up, from its tilt as it lands, not from chance."
 		},
@@ -779,6 +785,13 @@
 			"words": "A. Yes, now and then",
 			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
 			"what": "Alone on a dry day a player still fumbles a pick-up now and then."
+		},
+		"DIR-2026-12-09-PICKUP": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "B. 5 m/s",
+			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
+			"what": "A clean pick-up: he takes a ground ball only within arm's reach, and only when the ball meets his hands at 5 m/s or less (his run plus the ball's roll or drop toward him). Faster, he cannot take it clean and it stays loose. Under the limit he still fumbles now and then."
 		},
 		"DIR-2026-12-09-CONTEST": {
 			"kind": "director",
@@ -907,7 +920,7 @@
 		},
 		"G7-gather": {
 			"section": "G7",
-			"what": "How close and how slow a ground ball must be to gather, and how often a clean pick-up is fumbled (research G8.3: no gather success rate found)."
+			"what": "How often a lone player fumbles a pick-up he could take clean (research G8.3: no published rate found; the director asked for a calculation from Ground Ball stats, 9 Dec 2026)."
 		},
 		"G7-pack-spacing": {
 			"section": "G7",
