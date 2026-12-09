@@ -953,11 +953,7 @@
 		},
 		"N3-READ": {
 			"section": "N3",
-			"what": "Read error: how far off a player's first guess of where a dropping ball lands is, and how that depends on his Reading the play rating. Still being measured: wrong first steps on dropping balls are to be counted in the 2026 grand final's last quarter and the 2021 grand final highlights."
-		},
-		"N3-SLOTS": {
-			"section": "N3",
-			"what": "Each position's distances after the throw at a centre ball-up: where the crumber goes, how far the high forward pushes up, how far the wings and mids go in after the hit. Still being measured."
+			"what": "Read error: how far off a player's first guess of where a dropping ball lands is, and how that depends on his Reading the play rating. Counted in the 2026 grand final's last quarter and the 2021 grand final highlights: of 134 men seen clearly near a dropping ball, 102 stepped toward it, 27 held their spot, 3 went sideways and 2 the wrong way (about 4 in 100). The footage cannot split that between poor and good readers."
 		}
 	}
 }

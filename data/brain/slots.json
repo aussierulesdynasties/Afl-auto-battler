@@ -1467,9 +1467,21 @@
 						]
 					},
 					{
-						"value": null,
-						"gap": "N3-SLOTS",
-						"text": "Where he goes after the hit."
+						"range": [
+							2.8,
+							7.5
+						],
+						"unit": "m",
+						"text": "Before the hit he moves in about 3 m, to 4.4 m from the contest in the middle of 48 (measured).",
+						"src": [
+							"GF26"
+						]
+					},
+					{
+						"text": "When the ball is gathered, all eight square players are within 10 m of it; in 3 of 8 ball-ups one of them sits goal-side 4-6 m off the ball as the release man (measured).",
+						"src": [
+							"GF26"
+						]
 					}
 				],
 				"shape": {
@@ -1717,9 +1729,21 @@
 						]
 					},
 					{
-						"value": null,
-						"gap": "N3-SLOTS",
-						"text": "Where he goes after the hit."
+						"range": [
+							2.8,
+							7.5
+						],
+						"unit": "m",
+						"text": "Before the hit he moves in about 3 m, to 4.4 m from the contest in the middle of 48 (measured).",
+						"src": [
+							"GF26"
+						]
+					},
+					{
+						"text": "When the ball is gathered, all eight square players are within 10 m of it; in 3 of 8 ball-ups one of them sits goal-side 4-6 m off the ball as the release man (measured).",
+						"src": [
+							"GF26"
+						]
 					}
 				],
 				"shape": {
@@ -1967,9 +1991,21 @@
 						]
 					},
 					{
-						"value": null,
-						"gap": "N3-SLOTS",
-						"text": "Where he goes after the hit."
+						"range": [
+							2.8,
+							7.5
+						],
+						"unit": "m",
+						"text": "Before the hit he moves in about 3 m, to 4.4 m from the contest in the middle of 48 (measured).",
+						"src": [
+							"GF26"
+						]
+					},
+					{
+						"text": "When the ball is gathered, all eight square players are within 10 m of it; in 3 of 8 ball-ups one of them sits goal-side 4-6 m off the ball as the release man (measured).",
+						"src": [
+							"GF26"
+						]
 					}
 				],
 				"shape": {
@@ -2194,9 +2230,15 @@
 						"side": "far"
 					},
 					{
-						"value": null,
-						"gap": "N3-SLOTS",
-						"text": "How far he goes in when he joins."
+						"range": [
+							0.5,
+							2.7
+						],
+						"unit": "m",
+						"text": "Before the hit he creeps in about 1.1 m, then holds 23-27 m off the ball; when the ball is gathered only the eight square players are within 10 m of it (measured).",
+						"src": [
+							"GF26"
+						]
 					}
 				],
 				"shape": {
@@ -2450,9 +2492,15 @@
 						"side": "far"
 					},
 					{
-						"value": null,
-						"gap": "N3-SLOTS",
-						"text": "How far he goes in when he joins."
+						"range": [
+							0.5,
+							2.7
+						],
+						"unit": "m",
+						"text": "Before the hit he creeps in about 1.1 m, then holds 23-27 m off the ball; when the ball is gathered only the eight square players are within 10 m of it (measured).",
+						"src": [
+							"GF26"
+						]
 					}
 				],
 				"shape": {
@@ -2912,9 +2960,12 @@
 						]
 					},
 					{
-						"value": null,
-						"gap": "N3-SLOTS",
-						"text": "How far he pushes up after the throw."
+						"text": "On any other plan he has no job at the ball-up and takes his place in the team's shape. In the TV picture forwards held well off the contest: in one wide frame 3.5 s after the throw, three forward-back pairs still stood 28-44 m from it, the nearest at the top of the 50 m arc (measured).",
+						"src": [
+							"DIR-2026-12-09-CONTEST",
+							"M-SBSP",
+							"GF26"
+						]
 					}
 				],
 				"shape": {

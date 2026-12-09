@@ -46,11 +46,16 @@ middle value is in the text, the range in the data.
 | # | Number | Measured | In data/brain |
 |---|---|---|---|
 | 0 | Throw to the ruck's hit | 1.24 s (1.12-1.45 s, 6 throws) | P1 |
-| 8, 7 | Where the hit comes down (the crumbing place); its speed is set by that flight | 1.3 m (0.75-5.03 m, 7) | gap N3-SLOTS (P1) |
+| 8, 7 | Where the hit comes down (the crumbing place); its speed is set by that flight | 1.3 m (0.75-5.03 m, 7) | P1 |
 | 16 | Hit to the first man holding the ball | 0.52 s (0.04-3.24 s, 8) | P1 |
 | 16 | Hit to his kick or handball | 2.2 s (1.0-4.4 s, 6; 5 kicks, 1 handball) | P1 |
 | 30 | Mids at the throw | 6.7 m (4.8-8.6 m, 34), on or just outside the 10 m circle | P1; C, IL, IR |
 | 37 | Wings at the throw | 26.2 m (24.0-28.2 m, 15), in pairs on the square's lines | P1 |
+| 30 | Rucks at the throw, and their run-in | 4.1 m (3.0-4.5 m, 8); they run in 3.4 m to take off | P1 |
+| 30 | Mids by the hit | 4.4 m (2.8-7.5 m, 48); they move in 3.0 m (0.5-4.7 m) | P1; C, IL, IR |
+| 37 | Wings by the hit | 24.5 m (21.6-28.7 m, 16); they creep in 1.1 m (0.5-2.7 m), then hold 23-27 m off the ball | P1; WL, WR |
+| - | At the gather | the eight square players within 10 m, nobody else; a release man goal-side 4-6 m off in 3 of 8 | P1; C, IL, IR |
+| 43 | Forwards after the throw | one wide frame 3.5 s after: three forward-back pairs 28-44 m from the contest; another 4.1 s after: 12-20 m, start unknown | P1; HFF (other plans: his place in the shape) |
 
 ## 4. The director's answers (question box, 9 Dec 2026)
 
@@ -90,7 +95,6 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
 | Gap | What | In data/brain |
 |---|---|---|
 | N3-READ | How far off a player's first guess is of where a dropping ball lands, and how that follows his Reading the play rating. No answer from him yet; the footage counts about 4 wrong first steps in 100 but cannot split them between poor and good readers | body `read_error` |
-| N3-SLOTS | Each position's distances after the throw: where the crumber goes, the high forward's push up, the wings and mids after the hit | P1 (two lines); C, IL, IR, WL, WR, HFF |
 | G7-gather | How close and how slow a ball must be to gather, and the lone fumble rate | body `gather_reach`, `lone_fumble_rate` |
 | G7-ball-on-turf | How far the ball rolls on grass (no source gives a roll distance) | P8 |
 
@@ -100,10 +104,7 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
   empty because the rules test pins them empty, and the 3D view's code is not a registered source.
 - Ruling 2.20 (no goal-square start) and the 27 Nov note that a fumble at full sprint stays loose: only the 9 Dec
   answers are cited as rulings; the goal-square line cites the 2026 laws and AFL7 instead.
-- Measured in the grand final study but kept for the N3-SLOTS fill (they come after the throw): the rucks' run-in,
-  the mids and wings by the hit, the crumbing place, the release man after the gather, the 8 men within 10 m at the
-  gather, and the forward-back pairs after the throw. Also measured, with no line asking for them yet: the rucks at
-  the throw (4.1 m from the contest) and the holder's own 1.06 s before he disposes.
+- Measured, with no line asking for it yet: the holder's own 1.06 s before he disposes.
 - Where the deepest forward starts now that nobody has to start in the goal square: no source (every measurement
   is from the goal-square years), so no number is placed for him.
 - Gaps this sheet answers, taken out of the register: G1-throw-height (4 m), G2-wing-in (the tap-side rule),

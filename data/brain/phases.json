@@ -150,9 +150,15 @@
 				]
 			},
 			{
-				"value": null,
-				"gap": "N3-SLOTS",
-				"text": "Where the tap comes down (the crumbing place) is still being measured. Its speed is not a number of its own: the flight to where it comes down sets it."
+				"range": [
+					0.75,
+					5.03
+				],
+				"unit": "m",
+				"text": "Measured: the tap comes down (the crumbing place) 1.3 m from the ruck contest in the middle of 7 taps; at the eighth the ruck held the ball instead. Its speed is not a number of its own: the flight to where it comes down sets it.",
+				"src": [
+					"GF26"
+				]
 			},
 			{
 				"text": "Every ruck hits back over his right shoulder; his level mid stands on his right.",
@@ -279,9 +285,49 @@
 				]
 			},
 			{
-				"value": null,
-				"gap": "N3-SLOTS",
-				"text": "Each position's distances after the throw: where the crumber goes, how far the high forward pushes up, how far the wings and mids go in after the hit."
+				"range": [
+					3.0,
+					4.5
+				],
+				"unit": "m",
+				"text": "Measured: at the throw each ruck stands 4.1 m from the contest in the middle of 8, and runs in 3.4 m to take off.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"range": [
+					2.8,
+					7.5
+				],
+				"unit": "m",
+				"text": "Measured: by the hit the mids stand 4.4 m from the contest in the middle of 48; between the throw and the hit they move in 3.0 m (0.5-4.7 m).",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"range": [
+					21.6,
+					28.7
+				],
+				"unit": "m",
+				"text": "Measured: by the hit the wings stand 24.5 m from the contest in the middle of 16; they creep in 1.1 m (0.5-2.7 m), then hold 23-27 m off the ball.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"text": "Measured: when the ball is gathered, the eight square players are within 10 m of it and nobody else (7 or 8 in each of 7 ball-ups). In 3 of 8, one square player then sits goal-side 4-6 m off the ball as the release man.",
+				"src": [
+					"GF26"
+				]
+			},
+			{
+				"text": "Measured: the TV picture stays on the square. In one wide frame 3.5 s after the throw, three forward-back pairs still stood 28-44 m from the contest, the nearest at the top of the 50 m arc; in another, 4.1 s after, pairs stood 12-20 m from it (where they started is unknown).",
+				"src": [
+					"GF26"
+				]
 			}
 		]
 	},
