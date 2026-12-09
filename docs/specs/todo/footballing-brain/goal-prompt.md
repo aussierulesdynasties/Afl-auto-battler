@@ -32,7 +32,7 @@ Precedence: this file, then the plan, requirements, overview. Text that differs 
 Do not re-ask. All are the director's, 2026-12-05 unless dated.
 - Players' behaviour must first and foremost resemble real AFL. Animation is out of scope; nothing is shaped around the clips we have.
 - The brain plays every match. Unwatched matches may be cheaper only with the same logic and the same results. Cost: "build it, optimise later".
-- First proof: a centre ball-up from the throw to the first clearance kick. AC-4's 2.5-3.5 s is timed from the ruck's tap.
+- First proof: a centre ball-up from the throw to the first clearance kick. AC-4's 2.5-3.5 s is timed from the throw, as the grand final study times it.
 - "i want a spatial sim"; "the ball should be where the ball is": one physical ball, never placed by the log. "the game feeds the match log", never the other way.
 - Tendencies come from the game plan, the player's identity (ratings, rated position, traits) and the position he is picked in (the 18 `FormationView.SLOTS`): "gameplan gives it shape and scope".
 - Each plan's meaning is the game's own copy (copy is the spec), e.g. contest = "Numbers at every contest. It leans on our ball-winners and ruck." (`scripts/sim/CoachReport.gd:51`).

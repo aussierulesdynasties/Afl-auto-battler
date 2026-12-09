@@ -119,7 +119,7 @@ Then every one is legal: one nominated ruck a side, six of each side in each 50 
 ### AC-4 Centre ball-up timing
 Given the same 200 ball-ups,
 When the first clearance kick is made,
-Then the median time from the ruck's tap is 2.5-3.5 s [GF26].
+Then the median time from the umpire's throw is 2.5-3.5 s [GF26].
 
 ### AC-5 Centre ball-up outcomes
 Given the same 200 ball-ups with two equal rucks,
@@ -136,7 +136,7 @@ Given the N3 film,
 When every player's speed is measured from logged positions,
 Then runners at full tilt do 7-9 m/s, no one beats his own rated top speed (FR-9), every player's measured
 speed is printed on the film, and the film's clock
-shows 2.5-3.5 s from tap to first kick (rule 30; fix 4).
+shows 2.5-3.5 s from throw to first kick (rule 30; fix 4).
 
 ### AC-7 Commitment
 Given any player with a job,

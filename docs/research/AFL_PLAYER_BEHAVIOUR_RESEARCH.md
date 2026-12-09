@@ -224,7 +224,7 @@ differently; this is the common pattern.
     [ABC24, 2024].
   - Wings hold the wing lines; forwards and backs hold 6-6-6 ([RULES]).
 - **Outcome.**
-  - From the tap to the first clearance kick takes 2.5-3.5 s [GF26].
+  - From the throw to the first clearance kick takes 2.5-3.5 s [GF26].
   - Back-right gets about 10% more first handballs than back-left, and about 12% more scoring chains
     [ABC24, 2024].
   - Chains that start ahead of the circle do best [ABC24, 2024].
@@ -571,7 +571,7 @@ differently; this is the common pattern.
 - **Video decision time:** about 2.2 s for skilled players [KAS22, 2022].
 - **Reaction time in ms** for on-field AFL actions is UNSOURCED.
 - **Stoppage timing.**
-  - From the tap to the first kick: 2.5-3.5 s [GF26].
+  - From the throw to the first kick: 2.5-3.5 s [GF26].
   - Play-on after a mark: 1-2 s [GF26].
   - 2026 restart target: about 8 s ([RULES]).
 

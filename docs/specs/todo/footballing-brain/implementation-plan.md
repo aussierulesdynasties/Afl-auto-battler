@@ -307,7 +307,7 @@ exists/compile guard:
   second position gives different targets again;
 - (e) the ball is where it is: `tests/picture_truth.gd` ball checks silent on every frame;
 - (f) same seed, same passage: seeds 7, 21 and 3003 step by step, with `randomize()` between runs;
-- (g) median time from the ruck's tap to the first clearance kick 2.5-3.5 s [GF26] (throw to kick printed too),
+- (g) median time from the throw to the first clearance kick 2.5-3.5 s [GF26] (hit to kick printed too),
   seeds 50000-50199;
 - (h) equal rucks each win 40-60% of at least 150 taps; a ruck rated 30 higher wins more (McNemar);
 - (i) no one runs faster than his own rated top speed.
@@ -317,13 +317,13 @@ check, no SCRIPT ERROR.
 
 **Acceptance criteria:**
 - [ ] AC-1, AC-2, AC-3, AC-7, AC-7b, AC-8 (PC half): `tools/run_tests.sh --quick brain_centre` passes
-- [ ] AC-4: median from the tap to the first clearance kick 2.5-3.5 s, from `summary.json`
+- [ ] AC-4: median from the throw to the first clearance kick 2.5-3.5 s, from `summary.json`
 - [ ] AC-5: counted as Champion Data counts a hitout: equal rucks win about the same share and about 21% of
   contests go to neither; the 2026's best regular ruck against an average No. 1 sits near 51.8% against 42.47%
   (`tools/balance/afl_ruck_rates.json`); hitouts to advantage reported against 28.72%; Cameron's 58% [TW-CB]
   reported only; who wins, the exit and first hands vary across the 200 and shift when ratings change
 - [ ] AC-6: on the film, runners at full tilt do 7-9 m/s, no one beats his own rated top speed, every player's
-  m/s is printed, and the clock shows 2.5-3.5 s from tap to first kick
+  m/s is printed, and the clock shows 2.5-3.5 s from throw to first kick
 - [ ] `bash tools/balance.sh behaviour --logs D:/afl-brain/n3`: N2's report runs on the 200 logs
 - [ ] AC-8 phone half: no tool exists to run it (searched `tools/` for adb: 0 files); reported as not checked
 - [ ] AC-12: the director watches the film and says it reads as a centre ball-up. Nothing goes past N3 without it
