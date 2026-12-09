@@ -129,11 +129,26 @@ Not done as of 27 Nov (check `docs/TODO.md` and GitHub for current state):
   flake, and a seeded contracts check that is always skipped. Deleting or merging tests needs Baggins's yes.
 - GitHub's repo size figure still reads about 10 GB because old PR refs keep old files. Cosmetic; leave it.
 
+## 4b. Detail moved here from CLAUDE.md (10 Dec 2026)
+
+- CI is a shared pool of about 20 GitHub runners. A full Tests run needs up to 30 jobs, so every extra push or PR makes
+  every other PR wait. On 26 Nov PRs waited hours for runners while the jobs took about 30 min; each push cancels the
+  run in progress and goes to the back of the queue (45 cancelled PR runs that day).
+- Watchers after a push: cloud `subscribe_pr_activity` or `send_later`; desktop `mcp__ccd_pr__set_monitor` or
+  `Monitor`; or `gh pr checks <n> --watch`.
+- Force-cancel: a branch last synced before 26 Nov keeps running its shards after a plain cancel. Use
+  `POST actions/runs/<id>/force-cancel`, or `gh workflow run repo_hygiene.yml -f force_cancel="<run ids>"` (cloud MCP
+  `actions_run_trigger`), or merge main in (`MERGE_MAIN_OK=1`). Merging a conflicting PR has no override.
+- A cloud session gets Godot and gdlint at start, so run the suites there too.
+- Balance screen: `tools/balance.sh match 1000` takes about 85 s for 1,000 paired matches on 14 parallel Godot
+  workers; the report marks each stat IN/NEAR/OUT of real AFL 2026 team rates and gives B-A with its standard error.
+  There are no feature switches. Improve the harness (modes, stats, references) instead of writing one-off probes.
+
 ---
 
 ## 5. Files worth reading
 
-- [CLAUDE.md](../CLAUDE.md): repo rules, especially the top section and "Getting a PR merged".
+- [CLAUDE.md](../CLAUDE.md): repo rules, especially "PRs and CI".
 - [GROUND_ASSETS.md](GROUND_ASSETS.md) and [EPIC_ASSETS.md](EPIC_ASSETS.md): files that live in private repos.
 - [CI_RUNNER.md](CI_RUNNER.md): the removed PC runners, kept as a record.
 - `tools/ci_health.py`: what the health check looks for.
