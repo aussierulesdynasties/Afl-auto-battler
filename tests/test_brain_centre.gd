@@ -24,6 +24,9 @@ const SEEDS := 200
 ## Float slack for comparing a computed metre or m/s with its expected value.
 ## Test-only numerical setting, not football.
 const EPS := 1e-6
+## Slack for a ball position summed over many float32 steps. Test-only
+## numerical setting, not football.
+const STEP_EPS := 1e-4
 ## Angles sampled round a boundary to measure it here: twice BrainGround's
 ## SAMPLES, so every point it measured is measured again. Test-only numerical
 ## setting, not football.
@@ -219,6 +222,7 @@ func _test_ball_flies_where_gravity_says() -> void:
 	if b_s == null or d == null:
 		return
 	var g := float(d.number("gravity_mps2"))
+	var step := float(d.number("move_step_s"))
 	var ball = b_s.new(d)
 	_check((ball.problems as Array).is_empty(), "ball has its sourced numbers: %s" % str(ball.problems))
 	var from := Vector3(1.0, -2.0, 1.5)
@@ -230,27 +234,27 @@ func _test_ball_flies_where_gravity_says() -> void:
 	var steps := 0
 	var apex := 0.0
 	while int(ball.mode) == b_s.Mode.FLIGHT and steps < 1000:
-		ball.step(0.04)
+		ball.step(step)
 		steps += 1
 		apex = maxf(apex, float(ball.pos.z))
-		var t := minf(steps * 0.04, t_land)
+		var t := minf(steps * step, t_land)
 		var want := from + v * t + Vector3(0.0, 0.0, -0.5 * g * t * t)
-		if steps * 0.04 < t_land:
-			_check(ball.pos.distance_to(want) < 1e-4, "step %d: the ball is where gravity puts it" % steps)
+		if steps * step < t_land:
+			_check(ball.pos.distance_to(want) < STEP_EPS, "step %d: the ball is where gravity puts it" % steps)
 	var land := from + Vector3(v.x, v.y, 0.0) * t_land
 	land.z = 0.0
-	_check(ball.pos.distance_to(land) < 1e-4, "it lands where gravity says, %s (got %s)" % [str(land), str(ball.pos)])
+	_check(ball.pos.distance_to(land) < STEP_EPS, "it lands where gravity says, %s (got %s)" % [str(land), str(ball.pos)])
 	_check(int(ball.mode) == b_s.Mode.LOOSE and ball.landed_unresolved,
 			"after landing it is loose and marked unresolved (no bounce line yet)")
 	_check(not ball.can_gather(ball.pos, Vector3.ZERO), "a ball that landed with no modelled bounce is never gathered")
 	ball.roll(Vector2(ball.pos.x, ball.pos.y), Vector2.ZERO)
 	_check(not ball.landed_unresolved, "a sourced roll clears the unresolved mark")
 	var top_z := from.z + v.z * apex_t - 0.5 * g * apex_t * apex_t
-	_check(apex <= top_z + 1e-6, "it never rises above the gravity apex %.3f m" % top_z)
+	_check(apex <= top_z + EPS, "it never rises above the gravity apex %.3f m" % top_z)
 	var up = b_s.new(d)
 	up.launch(Vector3(0, 0, 2), Vector3(0, 0, 5), true)
 	_check(int(up.mode) == b_s.Mode.UP, "an umpire's throw is mode UP")
-	up.step(0.04)
+	up.step(step)
 	_check(absf(up.pos.x) < EPS and absf(up.pos.y) < EPS, "a straight-up throw has nothing pushing it sideways")
 
 
@@ -259,15 +263,16 @@ func _test_ball_moves_only_by_flight_roll_or_holder() -> void:
 	var d = _d()
 	if b_s == null or d == null:
 		return
+	var step := float(d.number("move_step_s"))
 	var ball = b_s.new(d)
 	var at := Vector3(3.0, 4.0, 0.0)
 	ball.set_dead(at)
-	for i in 250:
-		ball.step(0.04)
+	for i in int(ceil(10.0 / step)):
+		ball.step(step)
 	_check(ball.pos == at and ball.vel == Vector3.ZERO, "a dead ball does not move in 10 s")
 	ball.hold(7, Vector3(1, 1, 1))
-	for i in 25:
-		ball.step(0.04)
+	for i in int(ceil(1.0 / step)):
+		ball.step(step)
 	_check(ball.pos == Vector3(1, 1, 1) and ball.holder == 7, "a held ball moves only when its holder carries it")
 	ball.carry(Vector3(2, 1, 1))
 	_check(ball.pos == Vector3(2, 1, 1), "the holder carries it")
@@ -282,12 +287,13 @@ func _test_ball_roll_and_pick_up() -> void:
 	if b_s == null or d == null:
 		return
 	var decel := float(d.number("roll_decel_mps2"))
+	var step := float(d.number("move_step_s"))
 	var ball = b_s.new(d)
 	ball.roll(Vector2.ZERO, Vector2(decel, 0.0))
-	for i in 50:
-		ball.step(0.04)
+	for i in int(ceil(2.0 / step)):
+		ball.step(step)
 	# From 6.3 m/s it stops after 1 s, 6.3 / 2 = 3.15 m on.
-	_check(absf(float(ball.pos.x) - decel * 0.5) < 1e-4 and ball.vel == Vector3.ZERO,
+	_check(absf(float(ball.pos.x) - decel * 0.5) < STEP_EPS and ball.vel == Vector3.ZERO,
 			"a roll at %.1f m/s stops after 1 s, %.2f m on (got %.4f)" % [decel, decel * 0.5, ball.pos.x])
 	ball.roll(Vector2.ZERO, Vector2.ZERO)
 	var reach := float(d.number("gather_reach"))
@@ -364,7 +370,7 @@ func _test_no_one_faster_than_his_rated_top_speed() -> void:
 	var v0: Vector2 = turn.vel
 	turn.set_target(Vector2(0.0, 100.0))
 	var y0: float = turn.pos.y
-	# Whole steps that end inside the 0.7 s carry (0.7 / 0.04 = 17.5: 17 of them).
+	# Whole steps that end inside the 0.7 s carry (at a 0.04 s step, 17 of them).
 	for i in int(floor(float(d.number("reaction_s")) / step)):
 		turn.step(step)
 	_check(absf(float(turn.pos.y) - y0) < EPS and turn.vel == v0, "for 0.7 s after a new target he carries his line")
@@ -433,7 +439,7 @@ func _test_legal_setup_200_seeds() -> void:
 				if str(m["slot"]) == "FF":
 					var at: Vector2 = m["at"]
 					var goal: Vector2 = g.goal_centre(int(m["side"]))
-					if absf(at.distance_to(goal) - float(d.need("fwd_goal_square_m"))) < 1e-6 and absf(at.y - goal.y) < 1e-6:
+					if absf(at.distance_to(goal) - float(d.need("fwd_goal_square_m"))) < EPS and absf(at.y - goal.y) < EPS:
 						ff_ok += 1
 			if ff_ok != 2:
 				bad.append("%d of 2 full forwards in the middle of the goal square" % ff_ok)
@@ -488,7 +494,7 @@ func _test_setup_check_refuses_illegal() -> void:
 			m["at"] = Vector2(5.0, 0.0)
 	_check(cs.problems_of(g, d, edge, lo).is_empty(), "a mid on the circle's line, 5 m out, is allowed (mid_nearest_m)")
 	var no_ruck: Array = men.filter(func(m): return not (m["slot"] == "RUCK" and m["side"] == 1))
-	_check(str(cs.problems_of(g, d, no_ruck, lo)).contains("rucks, not one"), "the check refuses a side with no ruck")
+	_check(str(cs.problems_of(g, d, no_ruck, lo)).contains("0 rucks, not 1"), "the check refuses a side with no ruck")
 	var no_wing: Array = men.filter(func(m): return not (m["slot"] == "WL" and m["side"] == 1))
 	var lo_wing: Array = lo.duplicate(true)
 	lo_wing.append({"side": 1, "slot": "WL", "why": "test"})

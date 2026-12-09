@@ -49,7 +49,7 @@ const PICKS := [
 	"C ahead, the other inside mid behind",
 	"HFF is the highest forward",
 	"each forward's angle off the line through the goals drawn evenly from 0 to 90 degrees (straight out from goal to square across), on his slot's side; HFF (a middle slot) gets his side by a 50/50 draw",
-	"a forward's draw that lands off the ground or in the square is drawn again (up to 64 times)",
+	"a forward's draw that lands off the ground, outside his 50 or in the square, or a level mid's that lands inside the ten metre circle or outside the square, is drawn again (up to 64 times)",
 	"a back stands on his man's place",
 	"which end of the square's line a pair of wings stands at is drawn 50/50, once for each pair (one wing of each side on each line)",
 ]
@@ -145,12 +145,13 @@ static func problems_of(ground: BrainGround, data: BrainData, men: Array, left_o
 				gone_fwd += 1
 			elif BACKS.has(str(g["slot"])):
 				gone_back += 1
-		var want_men := 18 - gone_fwd - gone_back
+		var want_men := int(data.need("players_a_side")) - gone_fwd - gone_back
 		if mine.size() != want_men:
 			out.append("side %d: %d men on the ground, not %d" % [side, mine.size(), want_men])
 		var rucks: Array = mine.filter(func(m): return str(m["slot"]) == "RUCK")
-		if rucks.size() != 1:
-			out.append("side %d: %d rucks, not one" % [side, rucks.size()])
+		var want_rucks := int(data.need("rucks_a_side"))
+		if rucks.size() != want_rucks:
+			out.append("side %d: %d rucks, not %d" % [side, rucks.size(), want_rucks])
 		var fifty_for := 0
 		var fifty_back := 0
 		var square := 0
@@ -184,13 +185,18 @@ static func problems_of(ground: BrainGround, data: BrainData, men: Array, left_o
 					out.append("side %d ruck: not in the ten metre circle in his defensive half (%s)" % [side, str(p)])
 			elif ground.in_ten_metre_circle(p):
 				out.append("side %d %s: inside the ten metre circle before the throw (%s)" % [side, m["slot"], str(p)])
-		if fifty_for != 6 - gone_fwd or fifty_back != 6 - gone_back:
+		var fifty := int(data.need("fifty_a_side"))
+		var sq_want := int(data.need("square_a_side"))
+		var wing_want := int(data.need("wing_area_a_side"))
+		if fifty_for != fifty - gone_fwd or fifty_back != fifty - gone_back:
 			out.append("side %d: %d in the forward 50 and %d in the back 50, not %d and %d" % [side, fifty_for,
-					fifty_back, 6 - gone_fwd, 6 - gone_back])
-		if square != 4 or not ruck_in_square:
-			out.append("side %d: %d in the centre square (ruck in it: %s), not 4 with the ruck" % [side, square, ruck_in_square])
-		if wing_left != 1 or wing_right != 1:
-			out.append("side %d: %d and %d in the two wing areas, not one in each" % [side, wing_left, wing_right])
+					fifty_back, fifty - gone_fwd, fifty - gone_back])
+		if square != sq_want or not ruck_in_square:
+			out.append("side %d: %d in the centre square (ruck in it: %s), not %d with the ruck" % [side, square,
+					ruck_in_square, sq_want])
+		if wing_left != wing_want or wing_right != wing_want:
+			out.append("side %d: %d and %d in the two wing areas, not %d in each" % [side, wing_left, wing_right,
+					wing_want])
 	return out
 
 
@@ -286,11 +292,20 @@ static func _place_side(ground: BrainGround, n: Dictionary, by_slot: Dictionary,
 	var level_slot := "IL" if hand == "L" else "IR"
 	var ahead_slot := "C"
 	var behind_slot := "IR" if level_slot == "IL" else "IL"
-	var dm := _draw(rng, n["mid"])
-	if dm <= dr:
-		problems.append("side %d %s: drawn %.2f m out, not beyond the ruck's %.2f m, so he cannot stand level with him" % [side, level_slot, dm, dr])
-	else:
-		add.call(level_slot, Vector2(ruck_at.x, _world_y(hand_side, side) * sqrt(dm * dm - dr * dr)))
+	var level_found := false
+	for i in TRIES:
+		var dm := _draw(rng, n["mid"])
+		if dm <= dr:
+			continue
+		var p := Vector2(ruck_at.x, _world_y(hand_side, side) * sqrt(dm * dm - dr * dr))
+		# Checked as stored: a draw on the 5 m line can round to just inside it.
+		if not ground.in_ten_metre_circle(p) and ground.in_centre_square(p):
+			add.call(level_slot, p)
+			level_found = true
+			break
+	if not level_found:
+		problems.append("side %d %s: no place level with the ruck (%.2f m out) between %s and %s m from the middle" % [
+				side, level_slot, dr, n["mid"][0], n["mid"][1]])
 	add.call(ahead_slot, Vector2(s * _draw(rng, n["mid"]), 0.0))
 	add.call(behind_slot, Vector2(-s * _draw(rng, n["mid"]), 0.0))
 	# The wings on the square's lines, each on his own side, at the end his
@@ -318,7 +333,8 @@ static func _place_side(ground: BrainGround, n: Dictionary, by_slot: Dictionary,
 			var ang := rng.randf_range(0.0, PI * 0.5)
 			var across := own if own != 0.0 else (1.0 if rng.randf() < 0.5 else -1.0)
 			var p := goal + Vector2(-s * d * cos(ang), _world_y(across, side) * d * sin(ang))
-			if ground.on_ground(p) and not ground.in_centre_square(p):
+			# Checked as stored: a draw on the 50 m line can round to just past it.
+			if ground.in_fifty(p, side) and not ground.in_centre_square(p):
 				add.call(f, p)
 				found = true
 				break

@@ -9,13 +9,48 @@
 				]
 			},
 			{
+				"id": "players_a_side",
+				"value": 18,
+				"unit": "men a side",
+				"text": "Eighteen a side on the ground at once (Law 5.1).",
+				"src": [
+					"LAWS26"
+				]
+			},
+			{
+				"id": "rucks_a_side",
+				"value": 1,
+				"unit": "rucks a side",
 				"text": "One nominated ruck a side; with none, play restarts at once and the ball must hit the ground first.",
 				"src": [
 					"AFL7"
 				]
 			},
 			{
-				"text": "Six a side in each 50, four a side in the centre square (the ruck one of them), one a side in each wing area (Law 13.1).",
+				"id": "fifty_a_side",
+				"value": 6,
+				"unit": "men a side in each 50",
+				"text": "Six a side in each 50 (Law 13.1).",
+				"src": [
+					"LAWS26",
+					"RULES"
+				]
+			},
+			{
+				"id": "square_a_side",
+				"value": 4,
+				"unit": "men a side in the centre square",
+				"text": "Four a side in the centre square, the ruck one of them (Law 13.1).",
+				"src": [
+					"LAWS26",
+					"RULES"
+				]
+			},
+			{
+				"id": "wing_area_a_side",
+				"value": 1,
+				"unit": "men a side in each wing area",
+				"text": "One a side in each wing area (Law 13.1).",
 				"src": [
 					"LAWS26",
 					"RULES"
