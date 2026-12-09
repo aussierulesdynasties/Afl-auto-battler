@@ -105,6 +105,27 @@ func _test_marvel() -> void:
 	var gr := GroundModels.instantiate("marvel")
 	world.add_child(gr)
 	await process_frame
+	# E5: Marvel outer/fixed roof shell surfaces live on ROOF_LAYER (merged_roof), keeping inner bowl fascia on Layer 1.
+	var roof_mi: MeshInstance3D = gr.find_child("merged_roof", true, false) as MeshInstance3D
+	var inner_mi: MeshInstance3D = gr.find_child("merged", true, false) as MeshInstance3D
+	var roof_mats := []
+	var inner_mats := []
+	if roof_mi != null and roof_mi.mesh != null:
+		for si in roof_mi.mesh.get_surface_count():
+			var sm := roof_mi.mesh.surface_get_material(si)
+			if sm != null:
+				roof_mats.append(sm.resource_name)
+	if inner_mi != null and inner_mi.mesh != null:
+		for si in inner_mi.mesh.get_surface_count():
+			var sm := inner_mi.mesh.surface_get_material(si)
+			if sm != null:
+				inner_mats.append(sm.resource_name)
+	_check(roof_mi != null and roof_mi.layers == GroundModels.ROOF_LAYER
+			and "deck" in roof_mats and "endroof" in roof_mats and "teal" in roof_mats
+			and "fascia" in roof_mats,
+			"Marvel fixed roof plates live on ROOF_LAYER (%s)" % str(roof_mats))
+	_check(inner_mi != null and inner_mi.layers == 1 and "fascia" in inner_mats,
+			"Marvel inner bowl fascia stays on layer 1 (%s)" % str(inner_mats))
 	var o := Oval3DOrbit.plan(world, GroundModels.match_fence(), "marvel")
 	_check(o.r_out > 100.0 and o.r_out < 160.0, "Marvel's outer radius is the stadium's (%.0f m)" % o.r_out)
 	var worst := INF

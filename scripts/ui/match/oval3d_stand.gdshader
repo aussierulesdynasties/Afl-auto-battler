@@ -218,6 +218,7 @@ void fragment() {
 		vec3 col = mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0),
 				step(mix(1.0, 0.55, oval_night * oval_night), fract(sin(dot(c + vec2(1.7, 0.3), vec2(12.9898, 78.233))) * 43758.5453)));
 		float wall = 1.0 - smoothstep(0.3, 0.7, abs(n_y));
-		EMISSION += col * on * pane * wall * sqrt(oval_night) * 0.55;
+		float dusk_gain = 1.0 + 4.0 * oval_night * (1.0 - oval_night);
+		EMISSION += col * on * pane * wall * sqrt(oval_night) * dusk_gain * 0.55;
 	}
 }

@@ -32,6 +32,7 @@ void fragment() {
 		float on = step(1.0 - 0.38 * min(oval_night * 1.6, 1.0), hash(c + vec2(3.1, 7.7)));
 		vec3 col = mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(mix(1.0, 0.55, oval_night * oval_night), hash(c + vec2(1.7, 0.3))));
 		float wall = 1.0 - smoothstep(0.3, 0.7, abs(wn.y));   // walls, not roofs
-		EMISSION = col * on * step(0.5, t.a) * sqrt(oval_night) * WINDOW_GLOW * wall;
+		float dusk_gain = 1.0 + 4.0 * oval_night * (1.0 - oval_night);
+		EMISSION = col * on * step(0.5, t.a) * sqrt(oval_night) * dusk_gain * WINDOW_GLOW * wall;
 	}
 }
