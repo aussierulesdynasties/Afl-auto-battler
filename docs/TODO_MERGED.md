@@ -405,3 +405,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2632: MCG roof trusses: steel colour matched to the photos.
 - 202: Merged #2634: 3D 1.0 plan: Marvel lighting fixes merged (#2631).
 - 202: Merged #2635: MCG: seats pale grey-blue like the real ones, scoreboard back stands upright.
+- 202: Merged #2636: 3D 1.0 plan: MCG roof, seat and scoreboard fixes merged.
