@@ -528,10 +528,20 @@ func _test_wings_split_at_a_stoppage() -> void:
 			if (line.get("src", []) as Array).has("WINGART"):
 				cites = true
 		_check(cites, "job %s starts on [WINGART]" % id)
-	# A centre ball-up has no near side: which wing joins there is a gap.
-	var centre: Dictionary = rules.rules_for("WL", "P1")
-	var gap_named := false
-	for line in centre.get("duty", []):
-		if line.has("value") and line["value"] == null and str(line.get("gap", "")) != "":
-			gap_named = true
-	_check(gap_named, "which wing joins at a centre ball-up stays a named gap")
+	# A centre ball-up has no near side until the tap: then the wing on the
+	# tap's side joins and the other holds [WINGART; FR-12]. How far he goes
+	# in before the gather is measured in the grand final [GF26].
+	for wing in ["WL", "WR"]:
+		var centre: Dictionary = rules.rules_for(wing, "P1")
+		var sides := {}
+		var how_far := false
+		for line in centre.get("duty", []):
+			var job := str(line.get("job", ""))
+			var src: Array = line.get("src", [])
+			if (job == "wing_join" or job == "wing_hold") and src.has("WINGART") and src.has("REPO-FR12"):
+				sides[job] = str(line.get("side", ""))
+			if line.has("range") and src.has("GF26"):
+				how_far = true
+		_check(sides.get("wing_join", "") == "near", "%s joins a centre ball-up after the tap on its side" % wing)
+		_check(sides.get("wing_hold", "") == "far", "%s holds width at a centre ball-up when the tap goes away" % wing)
+		_check(how_far, "%s: how far he goes in at a centre ball-up is measured [GF26]" % wing)

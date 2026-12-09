@@ -643,6 +643,18 @@
 			"year": "2025",
 			"url": "none"
 		},
+		"RUCK-RATES": {
+			"kind": "behaviour",
+			"source": "In-repo afl_ruck_rates.json and the Wheelo player stats it is built from (Champion Data hit-outs, hit-outs to advantage, ruck contests), heights and weights from data/players_enriched_2026.csv",
+			"year": "2025-26",
+			"url": "tools/balance/ ; docs/research/wheelo/"
+		},
+		"SEAK23": {
+			"kind": "behaviour",
+			"source": "Seakins et al., centre bounce set-ups from 2021 tracking data (9,721 bounces), Sensors 23(10):4891",
+			"year": "2023",
+			"url": "https://www.mdpi.com/1424-8220/23/10/4891"
+		},
 		"M-FM": {
 			"kind": "method",
 			"doc": "docs/research/FOOTBALL_AI_METHODS_RESEARCH.md",
@@ -715,6 +727,48 @@
 			"words": "Real size",
 			"where": "docs/specs/todo/footballing-brain/overview.md and requirements.md"
 		},
+		"DIR-2026-12-09-THROW": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "A. Straight every time",
+			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
+			"what": "Throw drift: the throw comes down within 0.3 m of the middle of the centre circle every time."
+		},
+		"DIR-2026-12-09-BOUNCE": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "A. Grass height",
+			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
+			"what": "Bounce: a 2 m drop comes back 0.6-1.0 m, as on the AFL turf test; now and then the ball kicks sideways, leaving the ground up to 37 degrees off straight up, from its tilt as it lands, not from chance."
+		},
+		"DIR-2026-12-09-HAND": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "B. All right-handed",
+			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
+			"what": "The ruck's hitting side: no new player fact; every ruck hits back over his right shoulder and his level mid stands on his right."
+		},
+		"DIR-2026-12-09-TAP": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "A. Yes, a little, by Ruck rating",
+			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
+			"what": "A tap nobody touches lands a short way off the place it was aimed at, less for a higher Ruck rating."
+		},
+		"DIR-2026-12-09-FUMBLE": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "A. Yes, now and then",
+			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
+			"what": "Alone on a dry day a player still fumbles a pick-up now and then."
+		},
+		"DIR-2026-12-09-CONTEST": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "you know the 666 rule? / A. 1: the high half-forward",
+			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
+			"what": "Win Contest at the centre ball-up: 6-6-6 holds until the throw; after it the side sends one extra man, its high half-forward, to the ball."
+		},
 		"REPO-SPEED-SCALE": {
 			"kind": "repo",
 			"path": "tools/wheelo/attributes.py",
@@ -744,6 +798,16 @@
 			"kind": "repo",
 			"path": "docs/specs/todo/footballing-brain/implementation-plan.md",
 			"what": "N1: which role card each position reads, and that his identity moves him off that card where his rated position says so."
+		},
+		"REPO-FR9": {
+			"kind": "repo",
+			"path": "docs/specs/todo/footballing-brain/requirements.md",
+			"what": "FR-9 Body limits: a player's top speed is the one his Speed rating already stands for."
+		},
+		"REPO-FR12": {
+			"kind": "repo",
+			"path": "docs/specs/todo/footballing-brain/requirements.md",
+			"what": "FR-12 Wings: at a stoppage the near-side wing joins it and the far-side wing holds width."
 		}
 	},
 	"gaps": {
@@ -791,17 +855,9 @@
 			"section": "F",
 			"what": "Exact lead distances, spill-zone distances and the gathering threshold."
 		},
-		"G1-throw-height": {
-			"section": "G1",
-			"what": "The height of the umpire's throw-up in metres (a handbook says 'twice the height of your rucks' [AFLQ-UMP26])."
-		},
 		"G2-mid-distance": {
 			"section": "G2",
-			"what": "How far the midfielders stand from the ruck at a ball-up."
-		},
-		"G2-wing-in": {
-			"section": "G2",
-			"what": "Which wing goes in after the tap at a centre ball-up."
+			"what": "How far the midfielders stand from the ruck at a ball-up around the ground (the centre ball-up is measured [GF26])."
 		},
 		"G3-stoppage-area": {
 			"section": "G3",
@@ -811,10 +867,6 @@
 			"section": "G4",
 			"what": "Distances in metres for each pressure type."
 		},
-		"G4-tackle-start": {
-			"section": "G4",
-			"what": "How far from the carrier a tackle starts."
-		},
 		"G7-split-norms": {
 			"section": "G7",
 			"what": "5 m and 10 m combine sprint norms."
@@ -822,10 +874,6 @@
 		"G7-accel-braking": {
 			"section": "G7",
 			"what": "AFL acceleration or braking in m/s2."
-		},
-		"G7-ruck-top-speed": {
-			"section": "G7",
-			"what": "Ruck top speed against other positions."
 		},
 		"G7-standing-reach": {
 			"section": "G7",
@@ -841,7 +889,7 @@
 		},
 		"G7-gather": {
 			"section": "G7",
-			"what": "How close and how slow a ground ball must be to gather."
+			"what": "How close and how slow a ground ball must be to gather, and how often a clean pick-up is fumbled (research G8.3: no gather success rate found)."
 		},
 		"G7-pack-spacing": {
 			"section": "G7",
@@ -895,10 +943,6 @@
 			"section": "spec",
 			"what": "Which reach inside the sourced range a ruck has, and how it follows his ratings."
 		},
-		"P1-mids-count": {
-			"section": "P1",
-			"what": "How many mids a side stand around the circle at a centre ball-up. The research says 4 [GF26]; the study's own words are 4 midfielders a side around the centre square with the rucks counted apart; the Laws allow four a side in the square, the ruck one of them [LAWS26]. The three do not agree."
-		},
 		"G3-soccer-clearance": {
 			"section": "G3",
 			"what": "Whether a soccer off the ground can earn a clearance."
@@ -906,6 +950,10 @@
 		"G4-disposal-efficiency": {
 			"section": "G4",
 			"what": "League disposal efficiency with and without pressure."
+		},
+		"N3-READ": {
+			"section": "N3",
+			"what": "Read error: how far off a player's first guess of where a dropping ball lands is, and how that depends on his Reading the play rating. Counted in the 2026 grand final's last quarter and the 2021 grand final highlights: of 134 men seen clearly near a dropping ball, 102 stepped toward it, 27 held their spot, 3 went sideways and 2 the wrong way (about 4 in 100). The footage cannot split that between poor and good readers."
 		}
 	}
 }

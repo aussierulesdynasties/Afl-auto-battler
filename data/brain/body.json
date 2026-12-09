@@ -79,6 +79,15 @@
 			"M-FM"
 		]
 	},
+	"move_step_s": {
+		"value": 0.04,
+		"unit": "s",
+		"text": "Bodies and the ball move in steps of 0.04 s: a setting of the game, not football (the step of the published pitch-control model). He still decides only every quarter second.",
+		"src": [
+			"M-PC",
+			"M-FM"
+		]
+	},
 	"reaction_s": {
 		"value": 0.7,
 		"unit": "s",
@@ -139,13 +148,43 @@
 			"TOPEND15"
 		]
 	},
+	"ruck_jump_standing_m": {
+		"range": [
+			0.7,
+			0.78
+		],
+		"unit": "m",
+		"text": "A ruck's standing vertical jump: 70-78 cm (two 2013 ruck draft prospects).",
+		"src": [
+			"AFL-RUCK13"
+		]
+	},
+	"ruck_jump_running_m": {
+		"range": [
+			0.85,
+			0.91
+		],
+		"unit": "m",
+		"text": "A ruck's running vertical jump: 85-91 cm (the same two prospects).",
+		"src": [
+			"AFL-RUCK13"
+		]
+	},
 	"throw_up_height_m": {
-		"value": null,
-		"gap": "G1-throw-height",
+		"value": 4,
+		"unit": "m",
+		"text": "The umpire throws it 'twice the height of your rucks and straight': about 4 m.",
 		"src": [
 			"AFLQ-UMP26"
-		],
-		"text": "The umpire throws it 'twice the height of your rucks and straight'; no height in metres."
+		]
+	},
+	"throw_drift_m": {
+		"value": 0.3,
+		"unit": "m",
+		"text": "The throw is straight every time: it comes down within 0.3 m of the middle of the centre circle.",
+		"src": [
+			"DIR-2026-12-09-THROW"
+		]
 	},
 	"radius_m": {
 		"value": null,
@@ -158,9 +197,11 @@
 		"text": "How far players keep from each other when running."
 	},
 	"ruck_top_speed": {
-		"value": null,
-		"gap": "G7-ruck-top-speed",
-		"text": "Ruck top speed against other positions: his Speed rating stands until a source says more."
+		"text": "A ruck's top speed is the one his own Speed rating stands for, on the same scale as every player: 32.5 + (Speed - 70) / 8 km/h.",
+		"src": [
+			"REPO-SPEED-SCALE",
+			"REPO-FR9"
+		]
 	},
 	"acceleration_limit": {
 		"value": null,
@@ -177,14 +218,63 @@
 		"gap": "G7-gather",
 		"text": "How close and how slow a ground ball must be to gather."
 	},
+	"gathered_when": {
+		"text": "A ball is gathered once he holds it or otherwise has control of it.",
+		"src": [
+			"LAWS26"
+		]
+	},
+	"lone_fumble": {
+		"text": "Alone on a dry day he still fumbles a pick-up now and then: more at full sprint and on a bouncing ball, less for a good Contested ball player.",
+		"src": [
+			"DIR-2026-12-09-FUMBLE"
+		]
+	},
+	"lone_fumble_rate": {
+		"value": null,
+		"gap": "G7-gather",
+		"text": "How often a lone player fumbles on a dry day: still to be counted from the 2026 grand final's last quarter."
+	},
 	"standing_reach": {
 		"value": null,
 		"gap": "G7-standing-reach",
 		"text": "Standing reach by position."
 	},
 	"tackle_start": {
+		"value": 1,
+		"unit": "m",
+		"text": "A tackle lands from about 1 m: contact from within about a metre stopped or spoiled the disposal, diving lunges missed by about a metre, and chasers 1-3 m behind rarely caught the runner.",
+		"src": [
+			"GF26",
+			"GF21"
+		]
+	},
+	"tackle_arrives_s": {
+		"range": [
+			0.5,
+			1.0
+		],
+		"unit": "s",
+		"text": "In a pack the tackle arrives 0.5-1 s after a ground gather.",
+		"src": [
+			"GF26",
+			"GF21"
+		]
+	},
+	"tackle_effective_pct": {
+		"range": [
+			65.8,
+			74.3
+		],
+		"unit": "%",
+		"text": "Tackle attempts that are effective, by club (season not stated). A check, not a setting.",
+		"src": [
+			"MFC-TKL"
+		]
+	},
+	"read_error": {
 		"value": null,
-		"gap": "G4-tackle-start",
-		"text": "How far from the carrier a tackle starts."
+		"gap": "N3-READ",
+		"text": "How far off his first guess is of where a dropping ball will land, and how that depends on his Reading the play rating."
 	}
 }

@@ -86,6 +86,47 @@
 			"gap": "S-rating-weights",
 			"text": "How much each rating counts."
 		},
+		"height_worth": {
+			"range": [
+				0.8,
+				1.0
+			],
+			"unit": "hit-out wins per 100 contests per cm",
+			"text": "Each extra cm of height is worth 0.8-1.0 more hit-out wins in every 100 ruck contests (every ruck with 25 or more contests a game: 22 in 2025, 26 in 2026; height and weight together explain 18-33% of the spread between them).",
+			"src": [
+				"RUCK-RATES"
+			]
+		},
+		"weight_worth": {
+			"range": [
+				0.1,
+				0.2
+			],
+			"unit": "hit-out wins per 100 contests per kg",
+			"text": "Weight for his height is worth 0.1-0.2 per kg: next to nothing.",
+			"src": [
+				"RUCK-RATES"
+			]
+		},
+		"who_wins_hit": {
+			"text": "Beyond height, the hit is won by the man himself: his Ruck rating, sized so each real ruck's record comes out. Example, 2026: Ned Reeves (208 cm) won 52.7% of his ruck contests and Tristan Xerri (201 cm) 33.9%; height covers about 6 of that 19-point gap, the Ruck rating the rest.",
+			"src": [
+				"RUCK-RATES"
+			]
+		},
+		"hitting_side": {
+			"text": "Every ruck hits back over his right shoulder.",
+			"src": [
+				"DIR-2026-12-09-HAND"
+			]
+		},
+		"tap_aim": {
+			"text": "A tap nobody touches lands a short way off the place it was aimed at, less for a higher Ruck rating; the spread is sized so Max Gawn's taps reach his mid about 32 in 100 and Darcy Cameron's about 25 (their 2026 hit-outs to advantage).",
+			"src": [
+				"DIR-2026-12-09-TAP",
+				"RUCK-RATES"
+			]
+		},
 		"ends": [
 			{
 				"id": "ball_past_reach",

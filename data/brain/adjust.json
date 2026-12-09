@@ -30,6 +30,12 @@
 					"value": null,
 					"gap": "S-plan-effects",
 					"text": "How far this plan shifts choices on the ball."
+				},
+				"centre_ballup": {
+					"text": "Sends no extra man to the centre ball-up.",
+					"src": [
+						"DIR-2026-12-09-CONTEST"
+					]
 				}
 			}
 		},
@@ -58,6 +64,12 @@
 					"value": null,
 					"gap": "S-plan-effects",
 					"text": "How far this plan shifts choices on the ball."
+				},
+				"centre_ballup": {
+					"text": "Sends no extra man to the centre ball-up.",
+					"src": [
+						"DIR-2026-12-09-CONTEST"
+					]
 				}
 			}
 		},
@@ -86,6 +98,12 @@
 					"value": null,
 					"gap": "S-plan-effects",
 					"text": "How far this plan shifts choices on the ball."
+				},
+				"centre_ballup": {
+					"text": "Sends no extra man to the centre ball-up.",
+					"src": [
+						"DIR-2026-12-09-CONTEST"
+					]
 				}
 			}
 		},
@@ -119,6 +137,14 @@
 					"value": null,
 					"gap": "S-plan-effects",
 					"text": "How far this plan shifts choices on the ball."
+				},
+				"centre_ballup": {
+					"text": "6-6-6 holds until the throw. After it, the wings on the side the tap goes join (5 v 5), and a Win Contest side also sends its high half-forward to the ball (6 v 5).",
+					"src": [
+						"DIR-2026-12-09-CONTEST",
+						"WINGART",
+						"REPO-FR12"
+					]
 				}
 			}
 		},
@@ -147,6 +173,12 @@
 					"value": null,
 					"gap": "S-plan-effects",
 					"text": "How far this plan shifts choices on the ball."
+				},
+				"centre_ballup": {
+					"text": "Sends no extra man to the centre ball-up.",
+					"src": [
+						"DIR-2026-12-09-CONTEST"
+					]
 				}
 			}
 		}
