@@ -394,3 +394,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 207: Merged #2608: Stat cards: big games only, each says why, shrinks with the match.
 - 207: Merged #2610: Career bests: real players arrive with their real best games.
 - 202: Merged #2612: 3D 1.0 plan: footballing brain step 1 merged.
+- 202: Merged #2616: 3D 1.0 plan: footballing brain step 2 merged.

@@ -46,6 +46,10 @@ const LEAGUE_DRAFTEES := [279.0, 595.0, 318.0, 76.0, 7.0, 3.0]
 
 func play(from: int, count: int, out: String, weather: String,
 		sets: Dictionary = {}, echo := false) -> int:
+	# --behaviour --logs DIR (footballing-brain N2): no match is played; every
+	# position log in DIR is scored, one JSON line a log.
+	if OS.get_cmdline_user_args().has("--behaviour"):
+		return _score_logs(out)
 	GameDB.reload()
 	# --tune KEY=V,KEY=V: MatchSim tunables (MatchSim.tune, read through _tv) for
 	# sizing a constant before it is written into the code.
@@ -395,7 +399,12 @@ func play(from: int, count: int, out: String, weather: String,
 			elif tag != "" and str(tag_rec.get("first", "")) != "":
 				r["probe_pair"] = [str(tag_rec["tagger"]) if str(tag_rec["tagger"]) != "" else str(tag_rec["first"]),
 						str(tag_rec["target"])]
-			row["shape"] = load("res://tools/balance/shape_probe.gd").measure(r)
+			var shape_probe = load("res://tools/balance/shape_probe.gd")
+			row["shape"] = shape_probe.measure(r)
+			# The ground the match was on and its real size (data/grounds.json): the
+			# report stretches its references to each ground. [] where none is published.
+			row["ground"] = VignetteGround.ground_of(r)
+			row["field"] = shape_probe.real_size(str(row["ground"]))
 			row["called"] = i % 2
 		var line := JSON.stringify(row)
 		fh.store_line(line)
@@ -403,6 +412,31 @@ func play(from: int, count: int, out: String, weather: String,
 			print("BAL " + line)
 	fh.close()
 	return 0
+
+
+## --behaviour: score every position log in --logs DIR (behaviour_score.gd) and
+## write one JSON line a log to `out`. A refused log is named on a "REFUSED"
+## line and fails the run; the others are still written.
+func _score_logs(out: String) -> int:
+	var args := OS.get_cmdline_user_args()
+	var dir := ""
+	for i in range(args.size() - 1):
+		if str(args[i]) == "--logs":
+			dir = str(args[i + 1])
+	if dir == "":
+		push_error("balance: --behaviour needs --logs DIR")
+		return 2
+	var scored: Dictionary = load("res://tools/balance/behaviour_score.gd").score_dir(dir)
+	var fh := FileAccess.open(out, FileAccess.WRITE)
+	if fh == null:
+		push_error("balance: cannot write " + out)
+		return 1
+	for row in scored["rows"]:
+		fh.store_line(JSON.stringify(row))
+	fh.close()
+	for fault in scored["errors"]:
+		print("REFUSED %s" % str(fault))
+	return 0 if (scored["errors"] as Array).is_empty() else 1
 
 
 ## Set team familiarity on the two sides before kick-off, seeded by the match so

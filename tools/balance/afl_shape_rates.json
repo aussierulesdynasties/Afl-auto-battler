@@ -1,379 +1,389 @@
 {
- "_about": "Real-AFL references for tools/balance/shape_report.py (TODO row 201). Every entry names its source; a measure with no entry has no published number (see not_found). Phases as shape_probe.gd names them: att_ our ball, def_ their ball, con_ loose ball, by where the ball is in our frame.",
+ "_about": "Real-AFL references for tools/balance/shape_report.py and behaviour_report.py (TODO row 201; footballing-brain N2). Every entry names its source; a measure with no entry has no published number (see not_found). Phases as shape_probe.gd names them: att_ our ball, def_ their ball, con_ loose ball, by where the ball is in our frame. A phase entry holds the paper's own value (paper), how far the reading can be out (err) and how it stretches to a match's ground (stretch): len by the ground's real length over the paper ground's (marvel[0]), wid by its real width over marvel[1], area by both, none not at all (a count of men). The reports work out lo..hi = (paper -+ err) x the stretch for each match's own ground (director, 2026-12-05: \"Stretch to each ground\", \"Real size\"), real size from data/grounds.json; a match with no known ground is on the fallback oval (fallback).",
+ "marvel": [
+  159.5,
+  128.8
+ ],
+ "marvel_src": "Alexander 2019: the one match was at Marvel Stadium, 159.5 x 128.8 m. data/grounds.json lists Marvel Stadium at 160 x 129 m, so a match there stretches by x1.00313 and x1.00155, not x1.",
+ "fallback": [
+  170.0,
+  134.8
+ ],
+ "fallback_src": "The game's standard oval, played when a ground has no known size: goal lines 85.0 m from the middle (MatchMotion.STD_GOAL_X), so 170.0 m goal line to goal line, and 134.8 m wide (2 x MatchMotion.STD_HALF_WID). These are the sizes behind the fixed stretch this file carried before N2 (x1.066 length, x1.047 width, x1.115 area).",
  "phases": {
   "att_d50": {
    "len": {
-    "lo": 85.3,
-    "hi": 89.5,
     "paper": 82,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 71.2,
-    "hi": 75.4,
     "paper": 70,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 5666.6,
-    "hi": 6001.3,
     "paper": 5230,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": -36.2,
-    "hi": -32.0,
     "paper": -32,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "in_zone": {
-    "lo": 15.5,
-    "hi": 16.5,
     "paper": 16,
+    "err": 0.5,
+    "stretch": "none",
     "src": "Alexander 2021 (median)"
    }
   },
   "att_dmid": {
    "len": {
-    "lo": 89.5,
-    "hi": 93.8,
     "paper": 86,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 72.2,
-    "hi": 76.4,
     "paper": 71,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 6090.5,
-    "hi": 6425.2,
     "paper": 5610,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": -16.0,
-    "hi": -11.7,
     "paper": -13,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "in_zone": {
-    "lo": 16.5,
-    "hi": 17.5,
     "paper": 17,
+    "err": 0.5,
+    "stretch": "none",
     "src": "Alexander 2021 (median)"
    }
   },
   "att_amid": {
    "len": {
-    "lo": 83.1,
-    "hi": 87.4,
     "paper": 80,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 63.8,
-    "hi": 68.0,
     "paper": 63,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 5242.8,
-    "hi": 5577.4,
     "paper": 4850,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": 12.8,
-    "hi": 17.1,
     "paper": 14,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "in_zone": {
-    "lo": 16.5,
-    "hi": 17.5,
     "paper": 17,
+    "err": 0.5,
+    "stretch": "none",
     "src": "Alexander 2021 (median)"
    }
   },
   "att_f50": {
    "len": {
-    "lo": 73.5,
-    "hi": 77.8,
     "paper": 71,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 61.7,
-    "hi": 65.9,
     "paper": 61,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 4484.2,
-    "hi": 4818.9,
     "paper": 4170,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": 28.8,
-    "hi": 33.0,
     "paper": 29,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "in_zone": {
-    "lo": 18.5,
-    "hi": 19.5,
     "paper": 19,
+    "err": 0.5,
+    "stretch": "none",
     "src": "Alexander 2021 (median)"
    }
   },
   "def_d50": {
    "len": {
-    "lo": 78.9,
-    "hi": 83.1,
     "paper": 76,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 54.4,
-    "hi": 58.6,
     "paper": 54,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 4361.5,
-    "hi": 4696.2,
     "paper": 4060,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": -46.9,
-    "hi": -42.6,
     "paper": -42,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "in_zone": {
-    "lo": 18.5,
-    "hi": 19.5,
     "paper": 19,
+    "err": 0.5,
+    "stretch": "none",
     "src": "Alexander 2021 (median)"
    }
   },
   "def_dmid": {
    "len": {
-    "lo": 83.1,
-    "hi": 87.4,
     "paper": 80,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 60.7,
-    "hi": 64.9,
     "paper": 60,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 5064.3,
-    "hi": 5398.9,
     "paper": 4690,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": -21.3,
-    "hi": -17.1,
     "paper": -18,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "in_zone": {
-    "lo": 16.5,
-    "hi": 17.5,
     "paper": 17,
+    "err": 0.5,
+    "stretch": "none",
     "src": "Alexander 2021 (median)"
    }
   },
   "def_amid": {
    "len": {
-    "lo": 81.0,
-    "hi": 85.3,
     "paper": 78,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 68.0,
-    "hi": 72.2,
     "paper": 67,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 5365.5,
-    "hi": 5700.1,
     "paper": 4960,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": 0.0,
-    "hi": 4.3,
     "paper": 2,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "in_zone": {
-    "lo": 16.5,
-    "hi": 17.5,
     "paper": 17,
+    "err": 0.5,
+    "stretch": "none",
     "src": "Alexander 2021 (median)"
    }
   },
   "def_f50": {
    "len": {
-    "lo": 74.6,
-    "hi": 78.9,
     "paper": 72,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 69.1,
-    "hi": 73.3,
     "paper": 68,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 4963.9,
-    "hi": 5298.5,
     "paper": 4600,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": 26.6,
-    "hi": 30.9,
     "paper": 27,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "in_zone": {
-    "lo": 15.5,
-    "hi": 16.5,
     "paper": 16,
+    "err": 0.5,
+    "stretch": "none",
     "src": "Alexander 2021 (median)"
    }
   },
   "con_d50": {
    "len": {
-    "lo": 65.0,
-    "hi": 69.3,
     "paper": 63,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 35.6,
-    "hi": 39.8,
     "paper": 36,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 2777.5,
-    "hi": 3112.2,
     "paper": 2640,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": -38.4,
-    "hi": -34.1,
     "paper": -34,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    }
   },
   "con_dmid": {
    "len": {
-    "lo": 92.7,
-    "hi": 97.0,
     "paper": 89,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 36.6,
-    "hi": 40.8,
     "paper": 37,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 5064.3,
-    "hi": 5398.9,
     "paper": 4690,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": -22.4,
-    "hi": -18.1,
     "paper": -19,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    }
   },
   "con_amid": {
    "len": {
-    "lo": 92.7,
-    "hi": 97.0,
     "paper": 89,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 39.8,
-    "hi": 44.0,
     "paper": 40,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 4785.4,
-    "hi": 5120.1,
     "paper": 4440,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": -3.2,
-    "hi": 1.1,
     "paper": -1,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    }
   },
   "con_f50": {
    "len": {
-    "lo": 85.3,
-    "hi": 89.5,
     "paper": 82,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    },
    "wid": {
-    "lo": 42.9,
-    "hi": 47.1,
     "paper": 43,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "wid",
+    "src": "Alexander 2019 Fig 2"
    },
    "area": {
-    "lo": 4517.7,
-    "hi": 4852.3,
     "paper": 4200,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 150,
+    "stretch": "area",
+    "src": "Alexander 2019 Fig 2"
    },
    "cen_x": {
-    "lo": 28.8,
-    "hi": 33.0,
     "paper": 29,
-    "src": "Alexander 2019 Fig 2 (scaled)"
+    "err": 2,
+    "stretch": "len",
+    "src": "Alexander 2019 Fig 2"
    }
   },
   "stp_50": {
    "in_zone": {
-    "lo": 22.5,
-    "hi": 23.5,
     "paper": 23,
+    "err": 0.5,
+    "stretch": "none",
     "src": "Alexander 2021 (median)"
    }
   },
   "stp_mid": {
    "in_zone": {
-    "lo": 16.5,
-    "hi": 17.5,
     "paper": 17,
+    "err": 0.5,
+    "stretch": "none",
     "src": "Alexander 2021 (median)"
    }
   }
@@ -492,7 +502,7 @@
   "kick_ins_2026": "DFS Australia kick-in breakdown, 2026, all 18 clubs summed: 4,977 kick-ins in 436 team-games (11.4 per team per game; Hawthorn 9.8 to Richmond 13.7); played on 91.7% (Geelong 76% to GWS 97%)."
  },
  "sources": {
-  "Alexander 2019 Fig 2 (scaled)": "Alexander, Spencer, Sweeting, Mara & Robertson 2019, J Sports Sci, Fig 2 (one team, one match, 10 Hz GPS, Marvel Stadium 159.5 x 128.8 m); read off the figure to +-2 m (+-150 m2) and scaled to this ground (length and centre x1.066, width x1.047, area x1.115); the range is the read error only. https://vuir.vu.edu.au/38278/",
+  "Alexander 2019 Fig 2": "Alexander, Spencer, Sweeting, Mara & Robertson 2019, J Sports Sci, Fig 2 (one team, one match, 10 Hz GPS, Marvel Stadium 159.5 x 128.8 m); read off the figure to +-2 m (+-150 m2); the range is the read error only. One match: a rough check, not the main shape score (footballing-brain fix 5). https://vuir.vu.edu.au/38278/",
   "Alexander 2021 (median)": "Alexander et al. 2021, PLOS ONE e0254591, Fig 6: median players of both teams in the ball's zone (either 50, defensive or attacking midfield) by phase, 12 matches of 2019 at Marvel Stadium, 12 clubs, 10 Hz LPS. Stoppage phase: 23 in either 50, 17 in midfield. The defending team has 1 to 2 more men in its own 50 in every phase. Range = the median's rounding. https://doi.org/10.1371/journal.pone.0254591",
   "Spencer 2019": "Spencer et al. 2019, Front Psychol: kick distance 25.0 +- 11.8 m, density peak 17.3 m",
   "Wheelo 2025-26, clubs low..high": "Wheelo KickMetresGainedPerKick (Champion Data metres gained), 18 clubs lowest..highest weighted by kicks: 2025 25.1..30.1, 2026 25.0..29.0; league 27.0 (tools/wheelo/seasons)",
