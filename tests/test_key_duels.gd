@@ -49,6 +49,14 @@ func run(tree: SceneTree) -> void:
 	_t("_test_duel_handed_on_at_interchange")
 	_t("_test_oval_back_line_by_trade")
 	_t("_test_loose_man_leaves_key_forward_covered")
+	_t("_test_every_man_has_a_man")
+	_t("_test_tag_swaps_onto_tagged")
+	_t("_test_loose_mans_forward_free")
+	_t("_test_resting_key_forward_swap")
+	_t("_test_off_trade_sub_never_on_forward")
+	_t("_test_pairs_match_the_oval")
+	_t("_test_uneven_lines_and_every_call")
+	_t("_test_loose_man_off_back_line_minds")
 	print(Ran.line("Key duels", self))
 	for f in failures:
 		print("  FAIL: " + f)
@@ -502,3 +510,273 @@ func _test_loose_man_leaves_key_forward_covered() -> void:
 						str(fid), int(f.get("height_cm", 0)), str(d[fid]), PlayerProfile.player_type(dp),
 						str(sim.interceptor[side])])
 	_check(seen > 0, "Key forwards with a direct opponent checked: %d" % seen)
+
+
+## Every man has a man (director, 2026-12-10): a sim for the five checks below.
+func _man_sim(seed_n: int) -> MatchSim:
+	return MatchSim.new(Squad.new("CAR", GameDB.club_list("CAR"), true, "CAR"),
+			Squad.new("ADE", GameDB.club_list("ADE"), false, "ADE"), seed_n)
+
+
+## Who minds whom on `side` is one to one, and every minder is on the ground.
+func _one_to_one(sim: MatchSim, side: int, label: String) -> void:
+	var g: Dictionary = sim._guard(side)
+	var seen := {}
+	for t in g:
+		var m := str(g[t])
+		_check(not seen.has(m), "%s: %s minds two men" % [label, m])
+		seen[m] = true
+		_check(not sim._on_ground(side, m).is_empty(), "%s: minder %s is not on the ground" % [label, m])
+		_check(not sim._on_ground(1 - side, str(t)).is_empty(), "%s: %s is minded but not on the ground" % [label, t])
+
+
+## All 18 have a direct opponent at the first bounce: ruck on ruck, every
+## forward on a back by trade, one to one.
+func _test_every_man_has_a_man() -> void:
+	var sim := _man_sim(4)
+	for side in range(2):
+		sim.interceptor[side] = ""
+		var g: Dictionary = sim._guard(side)
+		var ag: Array = (sim.squads[1 - side] as Squad).ground
+		_check(g.size() == ag.size(), "Side %d: %d of %d men have a man" % [side, g.size(), ag.size()])
+		var lines: Dictionary = MatchSim._pair_lines(ag)
+		var in_lines := 0
+		for k in lines:
+			in_lines += (lines[k] as Array).size()
+		_check(in_lines == ag.size(), "Side %d: %d of %d men sit in a line that minds" % [1 - side, in_lines, ag.size()])
+		_one_to_one(sim, side, "Side %d" % side)
+		for t in ag:
+			var m := sim._minder_of(side, t)
+			if m.is_empty():
+				continue
+			if str(t.get("role", "")) == "RUCK":
+				_check(str(m.get("role", "")) == "RUCK", "Side %d: the ruck %s is minded by %s, not a ruck" % [side, t["id"], m["id"]])
+			if str(t.get("role", "")) == "FWD":
+				_check(Matchups.is_defender(m), "Side %d: forward %s is minded by %s, not a back by trade" % [side, t["id"], m["id"]])
+
+
+## The tag (his answer, 10 Dec: "Swap"): the tagger takes the man he tags and
+## the tagged man's old minder takes the tagger's old man.
+func _test_tag_swaps_onto_tagged() -> void:
+	var sim := _man_sim(4)
+	sim.interceptor[0] = ""
+	var before: Dictionary = sim._guard(0).duplicate()
+	var tg = sim.tagger_of(0)
+	_check(tg != null, "Carlton have a tagger")
+	if tg == null:
+		return
+	var tgid := str(tg["id"])
+	var old_man := ""
+	for t in before:
+		if str(before[t]) == tgid:
+			old_man = str(t)
+	var target := ""
+	for p in (sim.squads[1] as Squad).ground:
+		if str(p.get("role", "")) == "MID" and str(p["id"]) != old_man and before.has(str(p["id"])):
+			target = str(p["id"])
+			break
+	var target_minder := str(before.get(target, ""))
+	sim.tactics[0]["tag_id"] = target
+	sim.tactics[0]["tagger_id"] = tgid
+	var after: Dictionary = sim._guard(0)
+	_check(str(after.get(target, "")) == tgid, "The tagger %s minds %s: %s" % [tgid, target, str(after.get(target, ""))])
+	_check(old_man == "" or str(after.get(old_man, "")) == target_minder,
+			"The tagger's old man %s goes to %s: %s" % [old_man, target_minder, str(after.get(old_man, ""))])
+	_one_to_one(sim, 0, "Tag")
+
+
+## The loose man (his answer, 10 Dec: "loose man's forward free"): he minds
+## nobody and his forward has no man.
+func _test_loose_mans_forward_free() -> void:
+	var sim := _man_sim(4)
+	sim.interceptor[0] = ""
+	var before: Dictionary = sim._guard(0).duplicate()
+	var loose := ""
+	var his := ""
+	for t in before:
+		var m := sim._on_ground(0, str(before[t]))
+		if str(m.get("role", "")) == "DEF" and not (sim.duels[0] as Dictionary).values().has(str(m["id"])):
+			loose = str(m["id"])
+			his = str(t)
+			break
+	_check(loose != "", "Carlton have a back off the key forwards to send loose")
+	if loose == "":
+		return
+	sim.interceptor[0] = loose
+	var after: Dictionary = sim._guard(0)
+	_check(not after.has(his), "The loose man's forward %s is free: %s" % [his, str(after.get(his, ""))])
+	_check(not after.values().has(loose), "The loose man %s minds nobody" % loose)
+	_check(after.size() == before.size() - 1, "Only his forward is free: %d of %d minded" % [after.size(), before.size()])
+
+
+## A key forward on the bench (his answer, 10 Dec: "Swap onto other key
+## forward"): his key defender picks up the other key forward.
+func _test_resting_key_forward_swap() -> void:
+	var sim := _man_sim(4)
+	sim.interceptor[0] = ""
+	var d: Dictionary = sim.duels[0]
+	_check(d.size() >= 2, "Carlton have two key-forward match-ups (%d)" % d.size())
+	if d.size() < 2:
+		return
+	var f1 := str(d.keys()[0])
+	var f2 := str(d.keys()[1])
+	var kd1 := str(d[f1])
+	var sq: Squad = sim.squads[1]
+	var gi := -1
+	for i in range(sq.ground.size()):
+		if str(sq.ground[i]["id"]) == f1:
+			gi = i
+	var bi := -1
+	for i in range(sq.bench.size()):
+		if str(sq.bench[i].get("role", "")) != "FWD":
+			bi = i
+			break
+	_check(gi >= 0 and bi >= 0, "Adelaide can rest %s for a non-forward" % f1)
+	if gi < 0 or bi < 0:
+		return
+	sim._swap(1, gi, bi)
+	var g: Dictionary = sim._guard(0)
+	_check(str(g.get(f2, "")) == kd1, "With %s resting, his key defender %s minds %s: %s" % [f1, kd1, f2, str(g.get(f2, ""))])
+	_one_to_one(sim, 0, "Resting key forward")
+	# The contests follow the swap: his marking contests and entries meet kd1.
+	var f2p := sim._on_ground(1, f2)
+	var dm: Dictionary = sim._duel_man(1, f2p)
+	_check(str(dm.get("id", "")) == kd1, "%s's contests go against %s: %s" % [f2, kd1, str(dm.get("id", ""))])
+
+
+## Whoever comes on takes the slot and its man; a man who isn't a back by
+## trade never minds a forward (his answer, 10 Dec: "Replacement takes him if
+## a back"; the Arki Butler ruling).
+func _test_off_trade_sub_never_on_forward() -> void:
+	var sim := _man_sim(4)
+	sim.interceptor[0] = ""
+	var sq: Squad = sim.squads[0]
+	var gi := -1
+	for i in range(sq.ground.size()):
+		if str(sq.ground[i].get("role", "")) == "DEF" and not (sim.duels[0] as Dictionary).values().has(str(sq.ground[i]["id"])):
+			gi = i
+			break
+	_check(gi >= 0, "Carlton have a back off the key forwards")
+	if gi < 0:
+		return
+	sq.bench = [_butler()]
+	sim.energy["BUTLER"] = 100.0
+	sim._swap(0, gi, 0)
+	var g: Dictionary = sim._guard(0)
+	var minded := 0
+	for t in (sim.squads[1] as Squad).ground:
+		if str(t.get("role", "")) != "FWD":
+			continue
+		var m := str(g.get(str(t["id"]), ""))
+		if m == "":
+			continue
+		minded += 1
+		_check(m != "BUTLER", "Arki Butler, on for a back, minds forward %s" % t["id"])
+		_check(Matchups.is_defender(sim._on_ground(0, m)), "Forward %s is minded by %s, not a back by trade" % [t["id"], m])
+	_check(minded > 0, "Forwards minded after the interchange: %d" % minded)
+	_one_to_one(sim, 0, "Interchange")
+
+
+## The sim's pairs are the oval's (MatchDirector.OPPOSITE: full back on full
+## forward, pocket on pocket, flank on flank, wing on wing, centre on centre)
+## at the first bounce, and after a whole match the pairs are still one to
+## one with every man minded but the loose man's forward and a forward no
+## back by trade was spare for.
+func _test_pairs_match_the_oval() -> void:
+	var fresh := _man_sim(4)
+	var start := [MatchSim.opponent_pairs((fresh.squads[0] as Squad).ground, (fresh.squads[1] as Squad).ground),
+			MatchSim.opponent_pairs((fresh.squads[1] as Squad).ground, (fresh.squads[0] as Squad).ground)]
+	var sim := _man_sim(4)
+	var res: Dictionary = sim.run()
+	var md := MatchDirector.new()
+	md.setup(res, res["events"])
+	var compared := 0
+	for t in md.tokens:
+		var mi := int(t.get("slot_match", -1))
+		if mi < 0:
+			continue
+		var o: Dictionary = md.tokens[mi]
+		var side := int(t["side"])
+		compared += 1
+		_check(str((start[side] as Dictionary).get(str(o["pid"]), "")) == str(t["pid"]),
+				"The oval puts %s (%s) on %s (%s); the sim puts %s on him" % [t["pid"], t["slot"], o["pid"], o["slot"],
+				str((start[side] as Dictionary).get(str(o["pid"]), ""))])
+	_check(compared == 36, "Oval pairs compared: %d of 36" % compared)
+	for side in range(2):
+		_one_to_one(sim, side, "Full time, side %d" % side)
+		var g: Dictionary = sim._guard(side)
+		_check(g.size() >= 16, "Full time, side %d: %d of 18 minded" % [side, g.size()])
+
+
+## Lines of different sizes (two wings against one, a second ruck) still pair
+## one to one with all 18 minded; and every coach's call at once (a tag, a
+## loose man, a key forward resting, a non-back on for a back) keeps it one to one.
+func _test_uneven_lines_and_every_call() -> void:
+	var sim := _man_sim(4)
+	var dg: Array = (sim.squads[0] as Squad).ground.duplicate(true)
+	var ag: Array = (sim.squads[1] as Squad).ground.duplicate(true)
+	for p in ag:
+		if str(p.get("role", "")) == "MID" and Roles.on_wing(p):
+			p["line"] = ""
+			break
+	for p in dg:
+		if str(p.get("role", "")) == "MID" and not Roles.on_wing(p):
+			p["role"] = "RUCK"
+			break
+	var g := MatchSim.opponent_pairs(dg, ag)
+	var minders := {}
+	for t in g:
+		minders[str(g[t])] = true
+	_check(g.size() == 18 and minders.size() == 18, "Uneven lines: %d minded by %d men" % [g.size(), minders.size()])
+	sim.interceptor[0] = ""
+	var d: Dictionary = sim.duels[0]
+	var tg = sim.tagger_of(0)
+	if tg != null:
+		for p in (sim.squads[1] as Squad).ground:
+			if str(p.get("role", "")) == "MID":
+				sim.tactics[0]["tag_id"] = str(p["id"])
+				sim.tactics[0]["tagger_id"] = str(tg["id"])
+				break
+	var sq: Squad = sim.squads[0]
+	var gi := -1
+	for i in range(sq.ground.size()):
+		var pid := str(sq.ground[i]["id"])
+		if str(sq.ground[i].get("role", "")) == "DEF" and not d.values().has(pid) and gi < 0:
+			gi = i
+		elif str(sq.ground[i].get("role", "")) == "DEF" and not d.values().has(pid) and sim.interceptor[0] == "":
+			sim.interceptor[0] = pid
+	if gi >= 0:
+		sq.bench = [_butler()]
+		sim.energy["BUTLER"] = 100.0
+		sim._swap(0, gi, 0)
+	var asq: Squad = sim.squads[1]
+	if not d.is_empty():
+		for i in range(asq.ground.size()):
+			if str(asq.ground[i]["id"]) == str(d.keys()[0]) and not asq.bench.is_empty():
+				sim._swap(1, i, 0)
+				break
+	_one_to_one(sim, 0, "Every call at once")
+	var g2: Dictionary = sim._guard(0)
+	_check(g2.size() >= 15, "Every call at once: %d of 18 minded" % g2.size())
+	_check(not g2.values().has(str(sim.interceptor[0])), "The loose man minds nobody")
+
+
+## A loose man who is no longer a back on the ground stops roaming
+## (_roaming_interceptor), so he minds his man again.
+func _test_loose_man_off_back_line_minds() -> void:
+	var sim := _man_sim(4)
+	var sq: Squad = sim.squads[0]
+	var loose := {}
+	for p in sq.ground:
+		if str(p.get("role", "")) == "DEF" and not (sim.duels[0] as Dictionary).values().has(str(p["id"])):
+			loose = p
+			break
+	if loose.is_empty():
+		_check(false, "Carlton have a spare back")
+		return
+	sim.interceptor[0] = str(loose["id"])
+	_check(not sim._guard(0).values().has(str(loose["id"])), "A roaming loose man minds nobody")
+	loose["role"] = "MID"
+	sim._guard_sig[0] = ""
+	_check(sim._guard(0).values().has(str(loose["id"])), "Moved into the midfield he minds a man again")
+	_one_to_one(sim, 0, "Loose man off the back line")

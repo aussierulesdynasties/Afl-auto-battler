@@ -90,7 +90,9 @@ Files:
   source**. There is no shared list of events that ends every job (director, 2026-12-05: "context and nuance
   matters ... a player shouldnt suddenly do a 180 ... because someone executed a short, lateral handball 80 metres
   away"). Example: the ruck's job at a ball-up ends when the ball has gone past his reach; a back minding his man
-  keeps that job through a handball at the other end.
+  keeps that job through a handball at the other end. The `man` job is held by all 18, not only the backs (FR-5a):
+  each player's man is his direct opposite by picked position unless the coach sets a tag, a loose man or a
+  match-up; zone and press jobs sit on top and never clear who his man is.
 - `data/brain/on_ball.json`: research B3 (pressure within 3 m, space, marked or not, field position); the odds
   null under gap F8.
 - `data/brain/adjust.json`: what the plan and identity change. Plan keys from `MatchSim.PLANS` plus "balanced".

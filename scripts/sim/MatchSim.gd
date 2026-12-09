@@ -783,6 +783,9 @@ func _init(home: Squad, away: Squad, seed: int = 0) -> void:
 	# (both landed as seed * 173 + 179), which would replay the chip dice.
 	i50_rng.seed = seed * 179 + 181
 	chip_rng.seed = seed * 173 + 179
+	# Its own seed: whether a player's own man or a helper takes the contest
+	# (every man has a man, director 2026-12-10).
+	man_rng.seed = seed * 277 + 281
 	injury_rng.seed = seed * 13 + 7
 	sub_injury_rng.seed = seed * 223 + 227
 	breeze_side = posmod(hash("breeze|%d" % seed), 2)
@@ -3356,7 +3359,7 @@ func _tackler_score(p: Dictionary) -> float:
 ## One of `side`'s players to press the carrier in `zone`, weighted by his
 ## line's share of the pressing there and his tackling; at a centre bounce
 ## only the four at the bounce.
-func _pick_presser(side: int, zone: int, at_bounce := false):
+func _pick_presser(side: int, zone: int, at_bounce := false, carrier = null):
 	var w: Dictionary = PRESS_ZONES[zone]
 	var group: Array = (squads[side] as Squad).ground
 	if at_bounce:
@@ -3377,7 +3380,13 @@ func _pick_presser(side: int, zone: int, at_bounce := false):
 	# once a player here (bug bash M-10). test_pressure's pick power check counts it.
 	for p in group:
 		weights.append(float(w.get(str(p["role"]), 0.0)) * _tackle_weight(p, pw))
-	return _pick(group, weights)
+	var helper = _pick(group, weights)
+	# The carrier's own man is on him, or a helper (every man has a man). At a
+	# bounce only if his man is one of the four at it.
+	var man := _minder_of(side, carrier)
+	if man.is_empty() or (at_bounce and not group.has(man)):
+		return helper
+	return helper if man_rng.randf() < _tv("MAN_HELP_PRESS", MAN_HELP_PRESS) else man
 
 
 ## pow(his tackler score, pw), kept by player with what it was worked out from: his
@@ -3500,6 +3509,219 @@ func _aerial_defender(def_side: int, fp: float):
 	return _pick(group, weights) if not group.is_empty() else null
 
 
+## Every man has a man (director, 2026-12-10: "every player needs a man, the
+## player in their direct opposite position unless tasked otherwise ... every
+## player, even midfielders, and rucks have to defend their opponent rucks").
+## Each of the 18 minds the man picked in the opposite position: ruck on ruck,
+## the inside mids on each other, wing on wing, each back on the forward in his
+## spot (full back on full forward, pocket on pocket, flank on flank, centre
+## half-back on centre half-forward). The coach's jobs sit on top (his answers,
+## 10 Dec): a key-forward match-up; a tagger swaps onto the man he tags and his
+## old man goes to the tagged player's old minder; the loose man minds nobody,
+## so his forward is free; a forward is always minded by a back by trade.
+## His own man takes most contests; a helper (the line's draw as before: the
+## zone, the loose man) takes the rest, at these shares, fitted so the best
+## players land near their real 2026 numbers.
+const MAN_HELP_AIR := 0.3
+## The same for tackles and pressure on the ball carrier.
+const MAN_HELP_PRESS := 0.45
+## The dice for man or helper, seeded from the match seed.
+var man_rng := RandomNumberGenerator.new()
+## Who minds whom, per defending side: {attacker id: minder id}, kept until the
+## grounds, the match-ups, the tag or the loose man change (_guard_signature).
+var _guard_kept := [{}, {}]
+var _guard_sig := ["", ""]
+
+
+## The opposite-position pairs: {attacker id: minder id}, for `def_ground`
+## minding `atk_ground`. Lines pair in ground order (Ratings.GROUND_SLOTS: the
+## full back first, the centre half-back last; the forwards the same), so each
+## back meets the forward in his spot. Players left over (lines of different
+## sizes) pair in ground order.
+static func opponent_pairs(def_ground: Array, atk_ground: Array) -> Dictionary:
+	var d := _pair_lines(def_ground)
+	var a := _pair_lines(atk_ground)
+	var g := {}
+	var free_d := []
+	var free_a := []
+	for pair in [["RUCK", "RUCK"], ["INSIDE", "INSIDE"], ["WING", "WING"], ["DEF", "FWD"], ["FWD", "DEF"]]:
+		var dl: Array = d[pair[0]]
+		var al: Array = a[pair[1]]
+		for i in range(maxi(dl.size(), al.size())):
+			if i < dl.size() and i < al.size():
+				g[str(al[i]["id"])] = str(dl[i]["id"])
+			elif i < dl.size():
+				free_d.append(dl[i])
+			else:
+				free_a.append(al[i])
+	for i in range(mini(free_d.size(), free_a.size())):
+		g[str(free_a[i]["id"])] = str(free_d[i]["id"])
+	return g
+
+
+## A ground split into the lines that mind each other, in ground order.
+static func _pair_lines(ground: Array) -> Dictionary:
+	var out := {"RUCK": [], "INSIDE": [], "WING": [], "DEF": [], "FWD": []}
+	for p in ground:
+		var role := str(p.get("role", ""))
+		if role == "MID":
+			(out["WING" if Roles.on_wing(p) else "INSIDE"] as Array).append(p)
+		elif out.has(role):
+			(out[role] as Array).append(p)
+	return out
+
+
+## Puts `minder` on `target` in a pairing (`g` attacker -> minder, `rev` the
+## reverse): his old man goes to whoever minded `target`, so it stays one to one.
+static func _guard_assign(g: Dictionary, rev: Dictionary, minder: String, target: String) -> void:
+	var old_target := str(rev.get(minder, ""))
+	var old_minder := str(g.get(target, ""))
+	if old_target == target:
+		return
+	g[target] = minder
+	rev[minder] = target
+	if old_minder != "":
+		if old_target != "":
+			g[old_target] = old_minder
+			rev[old_minder] = old_target
+		else:
+			rev.erase(old_minder)
+	elif old_target != "":
+		g.erase(old_target)
+
+
+## What who-minds-whom on `def_side` is worked out from; a change rebuilds it.
+func _guard_signature(def_side: int) -> String:
+	var parts := PackedStringArray()
+	for s in [def_side, 1 - def_side]:
+		for p in (squads[s] as Squad).ground:
+			parts.append("%s:%s:%s" % [p["id"], p.get("role", ""), p.get("line", "")])
+		parts.append("|")
+	parts.append(str(duels[def_side]))
+	parts.append(_tag_id(def_side))
+	parts.append(str((tactics[def_side] as Dictionary).get("tagger_id", "")))
+	parts.append(str(interceptor[def_side]))
+	return "".join(parts)
+
+
+## Who on `def_side` minds whom on the other side: {attacker id: minder id}.
+## An attacker with no entry is free (the loose man's forward).
+func _guard(def_side: int) -> Dictionary:
+	var sig := _guard_signature(def_side)
+	if sig == str(_guard_sig[def_side]):
+		return _guard_kept[def_side]
+	var atk := 1 - def_side
+	var dg: Array = (squads[def_side] as Squad).ground
+	var ag: Array = (squads[atk] as Squad).ground
+	var g := opponent_pairs(dg, ag)
+	var rev := {}
+	for t in g:
+		rev[g[t]] = t
+	var by_id := {}
+	for p in dg + ag:
+		by_id[str(p["id"])] = p
+	# A forward is minded by a back by trade (the Butler ruling; his answer on the
+	# interchange, 10 Dec): a non-back on a forward swaps with a back by trade
+	# who is minding someone who isn't a forward. With no such back, the forward
+	# goes free (as a resting defender's forward always has): never a non-back on him.
+	for t in ag:
+		if str(t.get("role", "")) != "FWD":
+			continue
+		var m := str(g.get(str(t["id"]), ""))
+		if m != "" and Matchups.is_defender(by_id[m]):
+			continue
+		var moved := false
+		for c in dg:
+			var cid := str(c["id"])
+			var ct := str(rev.get(cid, ""))
+			if Matchups.is_defender(c) and (ct == "" or str((by_id[ct] as Dictionary).get("role", "")) != "FWD"):
+				_guard_assign(g, rev, cid, str(t["id"]))
+				moved = true
+				break
+		if not moved and m != "":
+			g.erase(str(t["id"]))
+			rev.erase(m)
+	# The key-forward match-ups. A key defender whose forward is resting picks up
+	# the other key forward, and that forward's defender takes his man (10 Dec).
+	var taken := {}
+	for fid in (duels[def_side] as Dictionary):
+		var did := str((duels[def_side] as Dictionary)[fid])
+		if not by_id.has(did) or _on_ground(def_side, did).is_empty():
+			continue
+		var on := str(fid)
+		if _on_ground(atk, on).is_empty():
+			on = ""
+			for f2 in (duels[def_side] as Dictionary):
+				if str(f2) != str(fid) and not taken.has(str(f2)) and not _on_ground(atk, str(f2)).is_empty():
+					on = str(f2)
+					break
+		if on == "" or taken.has(on):
+			continue
+		taken[on] = true
+		_guard_assign(g, rev, did, on)
+	# The tag: the tagger takes the man he tags.
+	var tagged := _tag_id(def_side)
+	if tagged != "" and not _on_ground(atk, tagged).is_empty():
+		var tg = tagger_of(def_side)
+		if tg != null:
+			_guard_assign(g, rev, str(tg["id"]), tagged)
+	# The loose man minds nobody: his man is left free.
+	# Only while he roams (a back on the ground, _roaming_interceptor); moved off
+	# the back line he minds his man again.
+	var loose := str(_roaming_interceptor(def_side).get("id", ""))
+	if loose != "" and rev.has(loose):
+		g.erase(rev[loose])
+		rev.erase(loose)
+	_guard_kept[def_side] = g
+	_guard_sig[def_side] = sig
+	return g
+
+
+## The man on `def_side`'s ground who minds `target`; {} when he is free.
+func _minder_of(def_side: int, target) -> Dictionary:
+	if target == null or (target as Dictionary).is_empty():
+		return {}
+	var mid := str(_guard(def_side).get(str(target.get("id", "")), ""))
+	return {} if mid == "" else _on_ground(def_side, mid)
+
+
+## Who contests `target`'s ball for `def_side`: his own man, or on `help_share`
+## of them the helper the line already drew (team defence). A free man always
+## falls to the helper.
+func _mind_or_help(def_side: int, target, helper, help_share: float):
+	var man := _minder_of(def_side, target)
+	if man.is_empty():
+		return helper
+	if helper != null and man_rng.randf() < help_share:
+		return helper
+	return man
+
+
+## An attacker of `atk_side` the ball at `fp` is meant for, by where it lands
+## (AERIAL_ROLES from his side's view), never `not_id`. Drawn on man_rng so the
+## rest of the match draws as before. null with nobody to draw.
+func _area_target(atk_side: int, fp: float, not_id := ""):
+	var roles: Dictionary = AERIAL_ROLES[_aerial_zone(atk_side, fp)]
+	var group := []
+	var weights := []
+	for p in (squads[atk_side] as Squad).ground:
+		if str(p["id"]) == not_id:
+			continue
+		group.append(p)
+		weights.append(float(roles.get(str(p["role"]), 0.0)))
+	var total := 0.0
+	for w in weights:
+		total += w
+	if total <= 0.0:
+		return null
+	var r := man_rng.randf() * total
+	for i in range(group.size()):
+		r -= float(weights[i])
+		if r <= 0.0:
+			return group[i]
+	return group[group.size() - 1]
+
+
 ## Key forward v key defender up the ground (row 94, T8.Q6, director
 ## 2026-11-06). A real match-up goes
 ## where the forward goes: when a general-play marking contest falls to a key
@@ -3512,8 +3734,16 @@ func _aerial_defender(def_side: int, fp: float):
 func _duel_man(side: int, fwd) -> Dictionary:
 	if fwd == null:
 		return {}
-	var did := str((duels[1 - side] as Dictionary).get(str(fwd.get("id", "")), ""))
-	return {} if did == "" else _on_ground(1 - side, did)
+	var d: Dictionary = duels[1 - side]
+	var did := str(d.get(str(fwd.get("id", "")), ""))
+	if did == "":
+		return {}
+	# The other key forward resting: the key defender who swapped onto this one
+	# is his man now (_guard; Director Bible 2.118, 4).
+	var m := _minder_of(1 - side, fwd)
+	if not m.is_empty() and d.values().has(str(m["id"])):
+		return m
+	return _on_ground(1 - side, did)
 
 
 ## One general-play contest between a key forward and his direct opponent, in
@@ -3573,8 +3803,11 @@ func _general_aerial(side: int, mark_fp: float, carrier, gain: float, rushed: bo
 	var defender = null
 	if zone_intercepts:
 		_credit_aerial_loose(opp, mark_fp, receiver)
-		defender = _aerial_defender(opp, mark_fp)
+		# His own man contests it, or a helper (every man has a man).
+		defender = _mind_or_help(opp, receiver, _aerial_defender(opp, mark_fp), _tv("MAN_HELP_AIR", MAN_HELP_AIR))
 	else:
+		# The old contest, kept only for the intercept audit's before/after
+		# (tools/audit/intercept_impl.gd, IC_OLD=1); no match plays it.
 		var old := _by_roles((squads[opp] as Squad).ground, ["DEF", "MID"])
 		if not old.is_empty():
 			defender = _weighted(old, "reading_play", 2.0, opp, "defender")
@@ -3941,7 +4174,8 @@ func _general_aerial_contest(side: int, mark_fp: float, carrier) -> Dictionary:
 	var defs := _by_roles((squads[opp] as Squad).ground, ["DEF"])
 	if defs.is_empty():
 		defs = (squads[opp] as Squad).ground
-	var defender = _weighted(defs, "reading_play", 2.0, opp, "aerial_defender")
+	var defender = _mind_or_help(opp, target, _weighted(defs, "reading_play", 2.0, opp, "aerial_defender"),
+			_tv("MAN_HELP_AIR", MAN_HELP_AIR))
 	# A key forward's contest is against his direct opponent (row 94).
 	var man := _duel_man(side, target)
 	if not man.is_empty():
@@ -4576,7 +4810,7 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 		# goes by his Speed against that man's (see the comment above PLAY_ON_PRESS_MIN).
 		var on_him = null
 		if played_on:
-			on_him = _pick_presser(opp, zone, chain_origin == "centre" and touches == 1)
+			on_him = _pick_presser(opp, zone, chain_origin == "centre" and touches == 1, carrier)
 			pressure *= clampf(_skill(on_him, "speed") / maxf(1.0, _skill(carrier, "speed")),
 					PLAY_ON_PRESS_MIN, PLAY_ON_PRESS_MAX)
 		# One roll, three outcomes: a tackle, a pressured (rushed) disposal,
@@ -4600,7 +4834,7 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 			tackle_cut = 0.0
 			rush_cut = 0.0
 		if press_roll < tackle_cut:
-			var tackler = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1)
+			var tackler = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1, carrier)
 			_maybe_report(opp, tackler, carrier)
 			_t(opp, "tackles")
 			_p(tackler, "tackles")
@@ -4651,7 +4885,7 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 			if lockup_rng.randf() < _tv("TACKLE_SPILL", TACKLE_SPILL) * _wx("tackle_spill"):
 				var rest := _comes_to_rest("tackle", side, fp)
 				var lands := float(rest.get("loose_to", fp))
-				var taker = _aerial_defender(opp, lands)
+				var taker = _mind_or_help(opp, _area_target(side, lands, str(carrier.get("id", ""))), _aerial_defender(opp, lands), _tv("MAN_HELP_AIR", MAN_HELP_AIR))
 				if taker == null:
 					taker = tackler
 				_t(opp, "tackle_spills")
@@ -4670,7 +4904,7 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 			# less ground, and sometimes goes straight to the opposition -
 			# likelier against a strong presser, less likely from a clean
 			# user of the ball.
-			var presser = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1)
+			var presser = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1, carrier)
 			_t(opp, "pressure_acts")
 			_p(presser, "pressure_acts")
 			_press_where(opp, atk_fp, in_d50, false)
@@ -4709,7 +4943,9 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 				# game's intercept marks).
 				var taker = presser
 				if disposal_kind == "kick":
-					var reader = _aerial_defender(opp, fp)
+					# The man of the teammate it was meant for, or a helper.
+					var reader = _mind_or_help(opp, _area_target(side, fp, str(carrier.get("id", ""))),
+							_aerial_defender(opp, fp), _tv("MAN_HELP_AIR", MAN_HELP_AIR))
 					if reader != null:
 						taker = reader
 				_intercept(opp, taker, false)
@@ -4727,7 +4963,7 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 		# the ball live at the contest, so the next chain is won as a loose
 		# ball rather than automatically handed to either side.
 		if disposal_kind == "kick" and not marked and not set_kick:
-			var smotherer = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1)
+			var smotherer = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1, carrier)
 			var smother_p := SMOTHER_BASE * (0.474 + 0.90 * _a(smotherer, "pressure") / 100.0)
 			smother_p *= 1.35 if rushed else 0.85
 			if smother_rng.randf() < minf(SMOTHER_CAP, smother_p):
@@ -4841,7 +5077,7 @@ func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) 
 			# Row 89: a kick through the middle with no contest can be read
 			# and taken outright by one of their midfielders.
 			if aerial.is_empty() and _aerial_zone(opp, fp) == "middle" 					and mid_ic_rng.randf() < _tv("MID_KICK_INTERCEPT", MID_KICK_INTERCEPT):
-				var taken := _mid_kick_intercept(side, fp)
+				var taken := _mid_kick_intercept(side, fp, str(carrier.get("id", "")))
 				if not taken.is_empty():
 					_last_disp["end"] = "aerial"
 					return taken
@@ -4940,12 +5176,13 @@ func resolve_forward50(side: int, fp: float, feeder) -> Dictionary:
 	# Who meets the entry: the better readers more often, but not so much
 	# that one defender takes them all (the best real interceptors average
 	# about 8 a game, Champion Data 2025).
-	var defender = _weighted(dgroup, "reading_play", ENTRY_READ if zone_intercepts else 2.0, opp, "defender")
+	var defender = _mind_or_help(opp, shooter,
+			_weighted(dgroup, "reading_play", ENTRY_READ if zone_intercepts else 2.0, opp, "defender"), _tv("MAN_HELP_AIR", MAN_HELP_AIR))
 	# A forward with a direct opponent contests it with him: their aerial
 	# games decide it on top of the lines (Matchups).
 	_duel = {}
 	var duel_shift := 0.0
-	var matched := _on_ground(opp, str((duels[opp] as Dictionary).get(str(shooter["id"]), "")))
+	var matched := _duel_man(side, shooter)
 	var line_def = defender
 	if not matched.is_empty():
 		defender = matched
@@ -5073,6 +5310,8 @@ func resolve_forward50(side: int, fp: float, feeder) -> Dictionary:
 		# A spoil is the spoiler's one-percenter. The other is still drawn (and
 		# dropped) so every later random number falls where it did.
 		var drawn = _one_percenter(opp)
+		if not (spoilt and not marked and spoiler != null):
+			drawn = _mind_or_help(opp, shooter, drawn, _tv("MAN_HELP_AIR", MAN_HELP_AIR))
 		_p(spoiler if spoilt and not marked and spoiler != null else drawn, "one_percenters")
 
 	# Unmarked and unspoiled, the ball can hit the deck: a ground-ball forward
@@ -5120,6 +5359,9 @@ func resolve_forward50(side: int, fp: float, feeder) -> Dictionary:
 			marked = bool(give["marked"])
 			crumbed = false
 			matched = {}
+			# The man who took the give is met by his own man, or the
+			# passer's defender helping (every man has a man).
+			defender = _mind_or_help(opp, shooter, defender, _tv("MAN_HELP_AIR", MAN_HELP_AIR))
 	var goal_p := shot_chance(side, shooter, marked, spoilt, true, setter, defender)
 	# A Torpedo specialist's kick goes long but wobbles: his shot is a little
 	# better or worse at random (its own dice, so nobody else's rolls move).
@@ -5360,6 +5602,8 @@ func _i50_give(side: int, at_fp: float, holder: Dictionary, defender, marked: bo
 		if taker == null or (taker as Dictionary).is_empty():
 			var backs := _by_roles((squads[opp] as Squad).ground, ["DEF"])
 			taker = backs[0] if not backs.is_empty() else (squads[opp] as Squad).ground[0]
+		# Cut off by the man of the teammate it was meant for, or a helper.
+		taker = _mind_or_help(opp, mate, taker, _tv("MAN_HELP_AIR", MAN_HELP_AIR))
 		_t(side, "clangers")
 		_p(holder, "clangers")
 		_intercept(opp, taker, kick, false)
@@ -6305,7 +6549,8 @@ func _play_one_chain(T: Dictionary) -> void:
 			boundary_throw_in = false
 		elif zone_intercepts and next_side < 0 and not at_centre and not kick_in \
 				and rng.randf() < CLANGER_TAKEN:
-			_clanger_taken(side, fp)
+			var kicker = _last_disp.get("carrier")
+			_clanger_taken(side, fp, str(kicker.get("id", "")) if kicker is Dictionary else "")
 		elif next_side < 0 and not at_centre and not kick_in:
 			# Nobody's: the error leaves it loose for either side, and it comes to rest
 			# where the footage says before anyone has it.
@@ -6319,9 +6564,9 @@ func _play_one_chain(T: Dictionary) -> void:
 ## as in real football, not to a 50/50 loose ball. Whoever is in that part of
 ## the ground takes it (AERIAL_ROLES), an intercept, and the better readers mark
 ## it and take the kick.
-func _clanger_taken(side: int, at: float) -> void:
+func _clanger_taken(side: int, at: float, kicker_id := "") -> void:
 	var opp := 1 - side
-	var taker = _aerial_defender(opp, at)
+	var taker = _mind_or_help(opp, _area_target(side, at, kicker_id), _aerial_defender(opp, at), _tv("MAN_HELP_AIR", MAN_HELP_AIR))
 	if taker == null:
 		return
 	_intercept(opp, taker, false)
@@ -6355,7 +6600,7 @@ var chip_rng := RandomNumberGenerator.new()
 ## The midfield kick-intercept: `side`'s kick at `at` is taken
 ## by one of the other side's midfielders on the ground, the better readers
 ## more often; the better readers also mark it (as a clanger taken does).
-func _mid_kick_intercept(side: int, at: float) -> Dictionary:
+func _mid_kick_intercept(side: int, at: float, kicker_id := "") -> Dictionary:
 	var opp := 1 - side
 	var mids := _by_roles((squads[opp] as Squad).ground, ["MID"])
 	if mids.is_empty():
@@ -6371,6 +6616,15 @@ func _mid_kick_intercept(side: int, at: float) -> Dictionary:
 		if r <= 0.0:
 			taker = p
 			break
+	# The man of the midfielder it was meant for, when he is a midfielder;
+	# otherwise (or on a helper's share) the reader drawn above.
+	var mids_atk := _by_roles((squads[side] as Squad).ground, ["MID"]).filter(
+			func(p): return str(p["id"]) != kicker_id)
+	if not mids_atk.is_empty():
+		var meant = mids_atk[man_rng.randi() % mids_atk.size()]
+		var man := _minder_of(opp, meant)
+		if not man.is_empty() and str(man.get("role", "")) == "MID" and man_rng.randf() >= _tv("MAN_HELP_AIR", MAN_HELP_AIR):
+			taker = man
 	_intercept(opp, taker, false)
 	_kick_marked(opp, taker, at, mid_ic_rng.randf() < _tv("CLANGER_MARKED", CLANGER_MARKED)
 			* (0.624 + 0.8 * _a(taker, "reading_play") / 100.0))
@@ -8322,6 +8576,9 @@ func _bomb(side: int, shooter: Dictionary, defender: Dictionary) -> Dictionary:
 	for p in backs:
 		if _pack_def(p) > _pack_def(back):
 			back = p
+	# In the pack, the marker's own man, or (a helper's share) the best pack defender.
+	if marker != null:
+		back = _mind_or_help(opp, marker, back, _tv("MAN_HELP_AIR", MAN_HELP_AIR))
 	var att := 0.0 if marker == null else _contest_of(marker, "contested_marking")
 	var dfn := _pack_def(back)
 	var r := rng.randf()
