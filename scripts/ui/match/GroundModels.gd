@@ -477,7 +477,8 @@ const SEAT_COLOURS := {
 	# MCG, by tier from Street View on the ground and Google Earth: pale grey-blue lower and middle tiers,
 	# a blue band along the front of the middle tier, grey-blue top tier (grey-green in the Members'
 	# north-west). Empty-seat photo (Commons "MCG stands 2.jpg", 2015): tiers measure hue 203-206,
-	# saturation 0.04-0.07, not cream or cyan (MCG C13, 10 Dec).
+	# saturation 0.04-0.07, not cream or cyan (MCG C13, 10 Dec). The names are the seat files' names
+	# (seats_seat_mcg_<name>.bin): "teal" is the top tier, now grey; "sage" its Members' rows.
 	"seat_mcg_white": Color(0.86, 0.90, 0.97), "seat_mcg_grey": Color(0.72, 0.75, 0.80),
 	"seat_mcg_blue": Color(0.18, 0.32, 0.52), "seat_mcg_teal": Color(0.80, 0.82, 0.84),
 	"seat_mcg_sage": Color(0.50, 0.58, 0.56),
