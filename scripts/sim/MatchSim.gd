@@ -2800,10 +2800,11 @@ func _credit_entry(side: int, shooter: Dictionary, feeder, defender, line_def, m
 			others[0] = float(others[0]) + unminded
 			others[1] = int(others[1]) + 1
 		if minder_dp > 0.0 and not is_nan(their_ev):
-			var m_def := _on_ground(opp, str((duels[opp] as Dictionary).get(mid, "")))
+			# His key defender as the dice find him (a swap while the other key forward rests).
+			var m_def := _duel_man(side, minder)
 			# His own man when he has no key duel (every man has a man, row 240).
 			var m_man := m_def if not m_def.is_empty() else _minder_of(opp, minder)
-			if m_man.is_empty():
+			if m_man.is_empty() and line_def is Dictionary:
 				m_man = line_def
 			var m_roams := not roamer.is_empty() and str(roamer.get("id", "")) != str(m_man.get("id", ""))
 			var his := _entry_ev(side, minder, feeder, m_man, m_def, roamer,
@@ -8710,7 +8711,7 @@ func bomb_odds(side: int, shooter: Dictionary) -> Dictionary:
 		if marker != null:
 			var man := _minder_of(opp, marker)
 			if not man.is_empty():
-				var h := _tv("MAN_HELP_AIR", MAN_HELP_AIR)
+				var h := clampf(_tv("MAN_HELP_AIR", MAN_HELP_AIR), 0.0, 1.0)
 				against = [[_pack_def(man), 1.0 - h], [dfn, h]]
 		var mg := 0.0
 		if marker != null:
