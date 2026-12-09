@@ -1,0 +1,501 @@
+extends RefCounted
+## The players' brain at a centre ball-up (footballing-brain N3, TODO row 232),
+## build steps 2-5: the ground at its real size, the one ball, a man's body
+## moving at no more than his own rated top speed, and the legal setup before
+## the throw. Tests (a) and (c)-(h) wait for the steps that build them. Where
+## a line is missing (an untraced ground's shape, the full forward's place)
+## the classes refuse by name, and these tests check the refusal.
+## Run through tests/run_brain_centre_tests.gd.
+## Seeded by design: every setup draws from a RandomNumberGenerator seeded per
+## test (40000-40199); no match, season or draft is played.
+
+var failures: Array[String] = []
+var checks := 0
+
+const DIR := "res://scripts/sim/brain/"
+const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup"]
+## Test (b)'s grounds (implementation-plan.md, N3). Only Norwood has a traced
+## boundary; the MCG and Bellerive are refused until a line gives their shape.
+const GROUNDS := ["MCG", "Norwood Oval", "Bellerive Oval"]
+const TRACED := "Norwood Oval"
+## Test (b)'s seeds (implementation-plan.md, N3).
+const SEED_FROM := 40000
+const SEEDS := 200
+## Float slack for comparing a computed metre or m/s with its expected value.
+## Test-only numerical setting, not football.
+const EPS := 1e-6
+## Slack for a ball position summed over many float32 steps. Test-only
+## numerical setting, not football.
+const STEP_EPS := 1e-4
+## Angles sampled round a boundary to measure it here: twice BrainGround's
+## SAMPLES, so every point it measured is measured again. Test-only numerical
+## setting, not football.
+const MEASURE_SAMPLES := 7200
+## The movement run: 12 s, with a new target at 4 s. Test settings (long
+## enough to reach full stride and to turn), not football.
+const RUN_S := 12.0
+const TURN_AT_S := 4.0
+
+var _s := {}
+var _data = null
+
+
+func run() -> void:
+	failures.clear()
+	checks = 0
+	_t("_test_classes_load")
+	_t("_test_sourced_lines_read_by_id")
+	_t("_test_ground_real_size")
+	_t("_test_ground_arc_square_and_circle")
+	_t("_test_ball_flies_where_gravity_says")
+	_t("_test_ball_moves_only_by_flight_roll_or_holder")
+	_t("_test_ball_roll_and_pick_up")
+	_t("_test_no_one_faster_than_his_rated_top_speed")
+	_t("_test_static_assign_matches_the_screen")
+	_t("_test_legal_setup_200_seeds")
+	_t("_test_setup_check_refuses_illegal")
+	print(Ran.line("Brain centre", self))
+
+
+func _check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures.append(message)
+		push_error(message)
+
+
+const Ran := preload("res://tests/functions_ran.gd")
+func _t(test: String, args := []) -> Variant:
+	return await Ran.one(self, test, args)
+
+
+## Each class through the exists/compile guard, so a missing class fails as a
+## check, not a script error.
+func _cls(name: String):
+	if _s.has(name):
+		return _s[name]
+	var path: String = DIR + name + ".gd"
+	if not ResourceLoader.exists(path):
+		_check(false, "N3 class missing: %s does not exist yet" % path)
+		return null
+	var s = load(path)
+	if s == null or not s.can_instantiate():
+		_check(false, "N3 class %s failed to compile" % path)
+		return null
+	_s[name] = s
+	return s
+
+
+func _d():
+	if _data != null:
+		return _data
+	var bd = _cls("BrainData")
+	if bd == null:
+		return null
+	_data = bd.load_shipped()
+	_check(_data.ok(), "data/brain and the ground files read clean: %s" % str(_data.errors))
+	return _data
+
+
+func _test_classes_load() -> void:
+	for name in CLASSES:
+		_check(_cls(name) != null, "%s loads" % name)
+
+
+func _test_sourced_lines_read_by_id() -> void:
+	var d = _d()
+	if d == null:
+		return
+	var want := {"gravity_mps2": 9.80665, "fifty_arc_m": 50.0, "goal_post_gap_m": 6.4, "centre_square_m": 50.0,
+			"ten_metre_circle_m": 10.0, "centre_circle_m": 3.0, "mid_nearest_m": 5.0, "mid_furthest_m": 25.0,
+			"roll_decel_mps2": 6.3, "reaction_s": 0.7, "gather_reach": 0.835, "gather_speed_limit": 5.0}
+	for id in want:
+		var v = d.number(id)
+		_check(v != null and absf(float(v) - float(want[id])) < EPS, "line %s reads %s (got %s)" % [id, want[id], str(v)])
+		var src: Array = (d.line(id) as Dictionary).get("src", [])
+		_check(not src.is_empty(), "line %s carries its source" % id)
+	var ranges := {"ruck_at_throw_m": [3.0, 4.5], "mid_at_throw_m": [4.8, 8.6], "wing_at_throw_m": [24.0, 28.2],
+			"fwd_from_goal_m": [30.0, 50.0], "fwd_highest_from_goal_m": [40.0, 50.0], "bounce_back_m": [0.6, 1.0]}
+	for id in ranges:
+		_check(d.range_of(id) == ranges[id], "range %s reads %s (got %s)" % [id, str(ranges[id]), str(d.range_of(id))])
+	# A gap never reads as a number, and a range-only line has no value.
+	_check(d.number("radius_m") == null, "radius_m stays a gap")
+	_check(d.number("braking_limit") == null, "braking_limit stays a gap")
+	_check(d.number("bounce_back_m") == null, "the bounce is a range only, no single value")
+	_check(d.number("no_such_line") == null and d.range_of("no_such_line").is_empty(), "an unknown id reads nothing")
+
+
+func _ground(name: String):
+	var bg = _cls("BrainGround")
+	var d = _d()
+	if bg == null or d == null:
+		return null
+	return bg.named(name, d)
+
+
+func _test_ground_real_size() -> void:
+	var traced := {"MCG": false, "Norwood Oval": true, "Bellerive Oval": false}
+	var size := {"MCG": Vector2(160, 141), "Norwood Oval": Vector2(164, 109), "Bellerive Oval": Vector2(175, 122)}
+	_check(GROUNDS.size() == 3, "three test grounds")
+	for name in GROUNDS:
+		var g = _ground(name)
+		if g == null:
+			return
+		_check(g.has_known_size() and absf(float(g.length) - size[name].x) < EPS and absf(float(g.width) - size[name].y) < EPS,
+				"%s has its published size %s" % [name, str(size[name])])
+		_check(g.has_traced_shape() == traced[name], "%s traced shape: %s" % [name, traced[name]])
+		if not traced[name]:
+			# No line gives an untraced ground's shape: it is not played on a guess.
+			_check(not g.ok() and str(g.problems).contains("no traced boundary"),
+					"%s, untraced, is refused by name: %s" % [name, str(g.problems)])
+			_check(not g.on_ground(Vector2.ZERO), "%s: nothing is on a ground with no shape" % name)
+			continue
+		_check(g.ok(), "%s can be played: %s" % [name, str(g.problems)])
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		var r_max := 0.0
+		for i in MEASURE_SAMPLES:
+			var t := TAU * float(i) / float(MEASURE_SAMPLES)
+			var r := float(g.boundary_at(t))
+			r_max = maxf(r_max, r)
+			var p := Vector2(cos(t), sin(t)) * r
+			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+		var got := hi - lo
+		var want: Vector2 = size[name]
+		# Numerical slack, not football: BrainGround measured the curve at
+		# SAMPLES angles, so each end of each extent may sit up to the chord
+		# error at that spacing, r_max x (1 - cos(TAU / SAMPLES)), short.
+		var slack: float = 2.0 * r_max * (1.0 - cos(TAU / float(_cls("BrainGround").SAMPLES)))
+		_check(absf(got.x - want.x) <= slack and absf(got.y - want.y) <= slack,
+				"%s plays at its published %s x %s m (measured %.5f x %.5f, slack %.5f)" % [name, want.x, want.y,
+				got.x, got.y, slack])
+		_check(float(g.goal_x) > 0.0 and float(g.goal_x) < want.x * 0.5,
+				"%s goal lines inside the ground (goal_x %.2f)" % [name, g.goal_x])
+		_check(g.on_ground(Vector2.ZERO) and not g.on_ground(Vector2(float(g.goal_x) + 0.01, 0.0)),
+				"%s: the middle is on the ground, past the goal line is not" % name)
+	# A copy the validator refused is not played.
+	var d = _d()
+	var bd = _cls("BrainData")
+	var bg = _cls("BrainGround")
+	if d != null and bd != null and bg != null:
+		var bad_rules: Dictionary = (d.rules as Dictionary).duplicate(true)
+		(bad_rules["body"] as Dictionary)["test_unregistered"] = {"value": 1, "unit": "m", "text": "A test line.",
+				"src": ["NO-SUCH-CODE"]}
+		var bad = bd.from_parts(bad_rules, d.grounds, d.boundaries)
+		_check(not bad.ok(), "a line with an unregistered source makes the copy refused")
+		var g2 = bg.named(TRACED, bad)
+		_check(not g2.ok(), "a ground is not played from a refused copy: %s" % str(g2.problems))
+		_check(not (_cls("BrainBall").new(bad).problems as Array).is_empty(), "the ball does not move from a refused copy")
+		_check(not (_cls("BrainMovement").new(70.0, bad, Vector2.ZERO).problems as Array).is_empty(),
+				"no man moves from a refused copy")
+	var unknown = _ground("Riverway Stadium")
+	if unknown != null:
+		_check(not unknown.has_known_size() and not unknown.ok(), "a ground with no published size is not played")
+
+
+func _test_ground_arc_square_and_circle() -> void:
+	var g = _ground(TRACED)
+	if g == null:
+		return
+	var goal: Vector2 = g.goal_centre(1)
+	_check(g.in_fifty(goal + Vector2(-49.99, 0.0), 1), "49.99 m out from the goal is inside the 50")
+	_check(not g.in_fifty(goal + Vector2(-50.01, 0.0), 1), "50.01 m out is outside the 50")
+	var slant := goal + Vector2(-cos(0.6), sin(0.6)) * 49.99
+	_check(g.in_fifty(slant, 1), "a point 49.99 m from the goal's centre at an angle is inside the 50")
+	# 40 m up the ground and 35 m across: inside a straight line drawn 50 m out,
+	# but 53.2 m from the goal's centre, so outside the arc.
+	var corner := goal + Vector2(-40.0, 35.0)
+	_check(g.on_ground(corner) and corner.x >= goal.x - 50.0 and not g.in_fifty(corner, 1),
+			"the arc is a circle about the goal's centre, not a straight line (%.1f m out)" % corner.distance_to(goal))
+	_check(not g.in_fifty(goal + Vector2(-10.0, 0.0), -1), "the +x 50 is not the -x 50")
+	_check(g.in_centre_square(Vector2(24.99, -24.99)) and not g.in_centre_square(Vector2(25.0, 0.0)),
+			"the centre square is 50 x 50 m, a man on its line is not inside")
+	_check(g.in_ten_metre_circle(Vector2(0.0, 4.99)) and not g.in_ten_metre_circle(Vector2(5.01, 0.0)),
+			"the ten metre circle is 10 m across")
+	_check(not g.in_ten_metre_circle(Vector2(5.0, 0.0)), "a man on the circle's line is not inside (mid_nearest_m: 5 m)")
+
+
+func _test_ball_flies_where_gravity_says() -> void:
+	var b_s = _cls("BrainBall")
+	var d = _d()
+	if b_s == null or d == null:
+		return
+	var g := float(d.number("gravity_mps2"))
+	var step := float(d.number("move_step_s"))
+	var ball = b_s.new(d)
+	_check((ball.problems as Array).is_empty(), "ball has its sourced numbers: %s" % str(ball.problems))
+	var from := Vector3(1.0, -2.0, 1.5)
+	var v := Vector3(12.0, 3.0, 9.0)
+	ball.launch(from, v)
+	_check(int(ball.mode) == b_s.Mode.FLIGHT, "a launched ball is in flight")
+	var t_land := (v.z + sqrt(v.z * v.z + 2.0 * g * from.z)) / g
+	var apex_t := v.z / g
+	var steps := 0
+	var apex := 0.0
+	while int(ball.mode) == b_s.Mode.FLIGHT and steps < 1000:
+		ball.step(step)
+		steps += 1
+		apex = maxf(apex, float(ball.pos.z))
+		var t := minf(steps * step, t_land)
+		var want := from + v * t + Vector3(0.0, 0.0, -0.5 * g * t * t)
+		if steps * step < t_land:
+			_check(ball.pos.distance_to(want) < STEP_EPS, "step %d: the ball is where gravity puts it" % steps)
+	var land := from + Vector3(v.x, v.y, 0.0) * t_land
+	land.z = 0.0
+	_check(ball.pos.distance_to(land) < STEP_EPS, "it lands where gravity says, %s (got %s)" % [str(land), str(ball.pos)])
+	_check(int(ball.mode) == b_s.Mode.LOOSE and ball.landed_unresolved,
+			"after landing it is loose and marked unresolved (no bounce line yet)")
+	_check(not ball.can_gather(ball.pos, Vector3.ZERO), "a ball that landed with no modelled bounce is never gathered")
+	ball.roll(Vector2(ball.pos.x, ball.pos.y), Vector2.ZERO)
+	_check(not ball.landed_unresolved, "a sourced roll clears the unresolved mark")
+	var top_z := from.z + v.z * apex_t - 0.5 * g * apex_t * apex_t
+	_check(apex <= top_z + EPS, "it never rises above the gravity apex %.3f m" % top_z)
+	var up = b_s.new(d)
+	up.launch(Vector3(0, 0, 2), Vector3(0, 0, 5), true)
+	_check(int(up.mode) == b_s.Mode.UP, "an umpire's throw is mode UP")
+	up.step(step)
+	_check(absf(up.pos.x) < EPS and absf(up.pos.y) < EPS, "a straight-up throw has nothing pushing it sideways")
+
+
+func _test_ball_moves_only_by_flight_roll_or_holder() -> void:
+	var b_s = _cls("BrainBall")
+	var d = _d()
+	if b_s == null or d == null:
+		return
+	var step := float(d.number("move_step_s"))
+	var ball = b_s.new(d)
+	var at := Vector3(3.0, 4.0, 0.0)
+	ball.set_dead(at)
+	for i in int(ceil(10.0 / step)):
+		ball.step(step)
+	_check(ball.pos == at and ball.vel == Vector3.ZERO, "a dead ball does not move in 10 s")
+	ball.hold(7, Vector3(1, 1, 1))
+	for i in int(ceil(1.0 / step)):
+		ball.step(step)
+	_check(ball.pos == Vector3(1, 1, 1) and ball.holder == 7, "a held ball moves only when its holder carries it")
+	ball.carry(Vector3(2, 1, 1))
+	_check(ball.pos == Vector3(2, 1, 1), "the holder carries it")
+	ball.set_dead(at)
+	ball.carry(Vector3(9, 9, 9))
+	_check(ball.pos == at, "nobody carries a dead ball")
+
+
+func _test_ball_roll_and_pick_up() -> void:
+	var b_s = _cls("BrainBall")
+	var d = _d()
+	if b_s == null or d == null:
+		return
+	var decel := float(d.number("roll_decel_mps2"))
+	var step := float(d.number("move_step_s"))
+	var ball = b_s.new(d)
+	ball.roll(Vector2.ZERO, Vector2(decel, 0.0))
+	for i in int(ceil(2.0 / step)):
+		ball.step(step)
+	# From 6.3 m/s it stops after 1 s, 6.3 / 2 = 3.15 m on.
+	_check(absf(float(ball.pos.x) - decel * 0.5) < STEP_EPS and ball.vel == Vector3.ZERO,
+			"a roll at %.1f m/s stops after 1 s, %.2f m on (got %.4f)" % [decel, decel * 0.5, ball.pos.x])
+	ball.roll(Vector2.ZERO, Vector2.ZERO)
+	var reach := float(d.number("gather_reach"))
+	var limit := float(d.number("gather_speed_limit"))
+	_check(ball.can_gather(Vector3(reach - 0.01, 0, 0), Vector3.ZERO), "inside arm's reach, still: clean")
+	_check(not ball.can_gather(Vector3(reach + 0.01, 0, 0), Vector3.ZERO), "past arm's reach: stays loose")
+	_check(ball.can_gather(Vector3(0.1, 0, 0), Vector3(limit - 0.01, 0, 0)), "meeting it at just under the limit: clean")
+	_check(not ball.can_gather(Vector3(0.1, 0, 0), Vector3(limit + 0.01, 0, 0)), "meeting it faster than the limit: loose")
+	ball.set_dead(Vector3.ZERO)
+	_check(not ball.can_gather(Vector3.ZERO, Vector3.ZERO), "a dead ball is never gathered")
+
+
+## Test (i): no one runs faster than his own rated top speed.
+func _test_no_one_faster_than_his_rated_top_speed() -> void:
+	var m_s = _cls("BrainMovement")
+	var d = _d()
+	if m_s == null or d == null:
+		return
+	var step := float(d.number("move_step_s"))
+	_check(step > 0.0, "the movement step is sourced (%s)" % str(step))
+	# Every Speed rating in the two real squads test (b) fields.
+	var ratings: Array = []
+	for club in ["GEE", "HAW"]:
+		for pl in GameDB.club_list(club):
+			var sp: float = m_s.speed_of(pl)
+			if not is_nan(sp) and not ratings.has(sp):
+				ratings.append(sp)
+	ratings.sort()
+	_check(ratings.size() >= 2, "the GEE and HAW lists give Speed ratings (%d distinct, %s to %s)" % [ratings.size(),
+			str(ratings.front()), str(ratings.back())])
+	var bl: Dictionary = d.body_lines()
+	for r in ratings:
+		var man = m_s.new(r, d, Vector2.ZERO)
+		var top := BrainRules.top_speed_in(bl, r)
+		var tau := BrainRules.sprint_tau_in(bl, r)
+		_check(absf(float(man.top) - top) < EPS, "Speed %d: top %.3f m/s from his rating" % [r, top])
+		man.set_target(Vector2(200.0, 0.0))
+		var fastest := 0.0
+		var over := 0
+		for i in int(RUN_S / step):
+			if i == int(TURN_AT_S / step):
+				man.set_target(Vector2(-50.0, 80.0))
+			var before: Vector2 = man.pos
+			man.step(step)
+			var mps: float = (man.pos - before).length() / step
+			fastest = maxf(fastest, mps)
+			if mps > top + EPS:
+				over += 1
+		_check(over == 0, "Speed %d: no step above his top %.3f m/s (%d steps over)" % [r, top, over])
+		# From rest the sourced curve covers top x (dt - tau (e^-(t-dt)/tau - e^-t/tau))
+		# in the step ending at the turn; he must reach that step's mean speed.
+		var t1 := TURN_AT_S
+		var t0 := t1 - step
+		var curve_mps := top * (step - tau * (exp(-t0 / tau) - exp(-t1 / tau))) / step
+		_check(fastest >= curve_mps - EPS, "Speed %d: he reaches the sprint curve's %.3f m/s at %.0f s (fastest %.3f, top %.3f)" % [
+				r, curve_mps, TURN_AT_S, fastest, top])
+		_check(int(man.instant_turns) > 0, "Speed %d: his instant turn after the carry is counted (%d)" % [r, man.instant_turns])
+	var nobody = m_s.new(m_s.speed_of({"attr": {}}), d, Vector2.ZERO)
+	_check(is_nan(m_s.speed_of({"attr": {}})) and not (nobody.problems as Array).is_empty(),
+			"a man with no Speed rating gets no made-up one and is not moved")
+	var straight = m_s.new(70.0, d, Vector2.ZERO)
+	straight.set_target(Vector2(100.0, 0.0))
+	for i in 25:
+		straight.step(step)
+	_check(int(straight.instant_turns) == 0, "running straight at his target is no turn")
+	var quick = m_s.new(70.0, d, Vector2.ZERO)
+	quick.set_velocity(Vector2(50.0, 0.0))
+	_check(absf(quick.vel.length() - float(quick.top)) < EPS, "a speed handed in above his top is cut to it")
+	# The reaction carry: a new target while moving keeps his line for 0.7 s.
+	var turn = m_s.new(70.0, d, Vector2.ZERO)
+	turn.set_target(Vector2(100.0, 0.0))
+	for i in 50:
+		turn.step(step)
+	var v0: Vector2 = turn.vel
+	turn.set_target(Vector2(0.0, 100.0))
+	var y0: float = turn.pos.y
+	# Whole steps that end inside the 0.7 s carry (at a 0.04 s step, 17 of them).
+	for i in int(floor(float(d.number("reaction_s")) / step)):
+		turn.step(step)
+	_check(absf(float(turn.pos.y) - y0) < EPS and turn.vel == v0, "for 0.7 s after a new target he carries his line")
+	turn.step(step)
+	turn.step(step)
+	_check(float(turn.pos.y) > y0, "then he heads for the new target")
+
+
+func _test_static_assign_matches_the_screen() -> void:
+	var list: Array = GameDB.club_list("GEE")
+	var sq := Squad.new("Geelong", list, true, "GEE")
+	_check(sq.ground.size() == 18, "Geelong fields 18")
+	var placed: Array = FormationView.assign(sq.ground, sq.bench)
+	var fv := FormationView.new()
+	var screen: Array = fv._assign(sq.ground, sq.bench)
+	fv.free()
+	_check(placed.size() == screen.size() and placed.size() == 18 + sq.bench.size(), "same count as the screen")
+	var same := true
+	for i in placed.size():
+		if str(placed[i]["slot"]["key"]) != str(screen[i]["slot"]["key"]) or placed[i]["player"] != screen[i]["player"]:
+			same = false
+	_check(same, "the static assign places every man where the screen does")
+
+
+func _sides() -> Array:
+	var h := Squad.new("Geelong", GameDB.club_list("GEE"), true, "GEE")
+	var a := Squad.new("Hawthorn", GameDB.club_list("HAW"), false, "HAW")
+	return [FormationView.assign(h.ground, h.bench), FormationView.assign(a.ground, a.bench)]
+
+
+## Nobody is left out since the director placed the full forward in the
+## goal square (DIR-2026-12-09-SIXTH).
+func _expected_left_out(left_out: Array) -> bool:
+	return left_out.is_empty()
+
+
+## Test (b): a legal setup on 200 seeds at each of the three grounds. What can
+## be built is checked strictly; what a gap blocks is refused by name and the
+## plan's full finish line is printed as not met.
+func _test_legal_setup_200_seeds() -> void:
+	var cs = _cls("BrainCentreSetup")
+	var d = _d()
+	if cs == null or d == null:
+		return
+	var sides := _sides()
+	var legal := 0
+	var refused_untraced := 0
+	var shown := 0
+	for name in GROUNDS:
+		var g = _ground(name)
+		if g == null:
+			return
+		for i in SEEDS:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = SEED_FROM + i
+			var r: Dictionary = cs.place(g, d, sides[0], sides[1], rng)
+			if not g.has_traced_shape():
+				if str(r["problems"]).contains("no traced boundary") and (r["men"] as Array).is_empty():
+					refused_untraced += 1
+				continue
+			var bad: Array = (r["problems"] as Array) + cs.problems_of(g, d, r["men"], r["left_out"])
+			if not _expected_left_out(r["left_out"]):
+				bad.append("left out %s, not nobody" % str(r["left_out"]))
+			var ff_ok := 0
+			for m in r["men"]:
+				if str(m["slot"]) == "FF":
+					var at: Vector2 = m["at"]
+					var goal: Vector2 = g.goal_centre(int(m["side"]))
+					if absf(at.distance_to(goal) - float(d.need("fwd_goal_square_m"))) < EPS and absf(at.y - goal.y) < EPS:
+						ff_ok += 1
+			if ff_ok != 2:
+				bad.append("%d of 2 full forwards in the middle of the goal square" % ff_ok)
+			if bad.is_empty():
+				legal += 1
+			elif shown < 5:
+				shown += 1
+				_check(false, "%s seed %d: %s" % [name, SEED_FROM + i, str(bad)])
+	_check(legal == SEEDS, "%d of %d Norwood setups legal for every man a line places (seeds %d-%d)" % [legal, SEEDS,
+			SEED_FROM, SEED_FROM + SEEDS - 1])
+	_check(refused_untraced == SEEDS * 2, "%d of %d MCG and Bellerive setups refused by name (no traced boundary)" % [
+			refused_untraced, SEEDS * 2])
+	print("Test (b) as the plan writes it (600 full 6-6-6 setups on the MCG, Norwood and Bellerive): NOT MET. "
+			+ "%d of 600 placed, all 36 men each. Gap: untraced ground's shape (MCG, Bellerive)." % legal)
+
+
+func _test_setup_check_refuses_illegal() -> void:
+	var cs = _cls("BrainCentreSetup")
+	var d = _d()
+	var g = _ground(TRACED)
+	if cs == null or d == null or g == null:
+		return
+	var sides := _sides()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED_FROM
+	var r: Dictionary = cs.place(g, d, sides[0], sides[1], rng)
+	var men: Array = r["men"]
+	var lo: Array = r["left_out"]
+	_check(men.size() == 36 and _expected_left_out(lo) and cs.problems_of(g, d, men, lo).is_empty(),
+			"the seeded setup starts legal, all 36 men placed")
+	var home_goal: Vector2 = g.goal_centre(1)
+	# [who, where he is moved, the words the refusal must hold]
+	var cases := [
+		["a mid inside the ten metre circle", "1:C", Vector2(2.0, 0.0), "inside the ten metre circle"],
+		["a ruck in his attacking half", "-1:RUCK", Vector2(-2.0, 0.0), "defensive half"],
+		["a ruck outside the circle in his own half", "1:RUCK", Vector2(-6.0, 0.0), "ruck: not in the ten metre circle"],
+		["a forward pulled out of the 50", "1:HFFL", Vector2(0.0, 40.0), "forward 50"],
+		["a fifth man in the centre square", "1:WR", Vector2(0.0, 15.0), "centre square"],
+		["a seventh man in a 50", "1:WL", home_goal + Vector2(-10.0, 0.0), "in the forward 50"],
+		["both wings on one side", "1:WR", Vector2(0.0, -40.0), "wing areas"],
+	]
+	for c in cases:
+		var copy: Array = men.duplicate(true)
+		for m in copy:
+			if "%d:%s" % [int(m["side"]), str(m["slot"])] == str(c[1]):
+				m["at"] = c[2]
+		var why: Array = cs.problems_of(g, d, copy, lo)
+		_check(not why.is_empty() and str(why).contains(str(c[3])), "the check refuses %s, saying so: %s" % [c[0], str(why)])
+	var edge: Array = men.duplicate(true)
+	for m in edge:
+		if int(m["side"]) == 1 and str(m["slot"]) == "C":
+			m["at"] = Vector2(5.0, 0.0)
+	_check(cs.problems_of(g, d, edge, lo).is_empty(), "a mid on the circle's line, 5 m out, is allowed (mid_nearest_m)")
+	var no_ruck: Array = men.filter(func(m): return not (m["slot"] == "RUCK" and m["side"] == 1))
+	_check(str(cs.problems_of(g, d, no_ruck, lo)).contains("0 rucks, not 1"), "the check refuses a side with no ruck")
+	var no_wing: Array = men.filter(func(m): return not (m["slot"] == "WL" and m["side"] == 1))
+	var lo_wing: Array = lo.duplicate(true)
+	lo_wing.append({"side": 1, "slot": "WL", "why": "test"})
+	_check(not cs.problems_of(g, d, no_wing, lo_wing).is_empty(), "only a forward or back may be left out by a gap")

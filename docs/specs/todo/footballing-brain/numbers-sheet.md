@@ -67,8 +67,9 @@ middle value is in the text, the range in the data.
 | 6 | Whose ground ball gets | "B. Real figure first (Recommended)" | the opening lists carry each listed player's real figure; then the game's own record, this season's from his 5th game, last season's before that; a draftee counts as average (3.76) until his 5th game | DIR-2026-12-09-GBSOURCE, REPO-GBG26 | body `lone_fumble_whose_figure` |
 | - | Roll on grass | "A. 6.3 m/s a second (Recommended)" | a rolling ball loses 6.3 m/s every second, as a rugby league grubber does (13.7 m/s, aimed to stop within 15 m). Worked: the middle measured tap lands at about 1.5 m/s and rolls 0.2 m; the longest at about 6 m/s rolls 2.8 m | BALL2010, DIR-2026-12-09-ROLL | P8 |
 | 6 | Clean pick-up | "B. 5 m/s" | within arm's reach (83.5 cm, 2010 draft camp) and the ball meeting his hands at 5 m/s or less (his run plus the ball's roll or drop toward him); faster, it stays loose | TOPEND10, DIR-2026-12-09-PICKUP | body `gather_reach`, `gather_speed_limit`; P8 |
-| 4 | Ruck's hitting side | "B. All right-handed" | every ruck hits back over his right shoulder; his level mid stands on his right | DIR-2026-12-09-HAND | `jobs.json` ruck `hitting_side`; P1 |
+| 4 | Ruck's hitting side | "B. All right-handed", reversed at 19:29: "if this will create repetitive ruck contests, reverse my verdict" | A: each ruck his own hand (real players right-handed unless a source says otherwise, new players about 1 in 10 left-handed); his level mid stands on that side | DIR-2026-12-09-HAND | `jobs.json` ruck `hitting_side`; P1 |
 | 5 | Untouched tap off the aim | "A. Yes, a little, by Ruck rating" | lands a short way off, less for a higher Ruck rating; spread sized so Gawn's reach his mid about 32 in 100, Cameron's about 25 | DIR-2026-12-09-TAP, RUCK-RATES | `jobs.json` ruck `tap_aim` |
+| 22 | Where the sixth forward starts | "A. In the goal square" | the full forward starts in the middle of the goal square, about 4.5 m out (where the 2021 tracking study drew its goal-square man) | DIR-2026-12-09-SIXTH, SEAK23 | P1 `fwd_goal_square_m`; FF |
 | 8 | Win Contest at the centre ball-up | "you know the 666 rule?", then "A. 1: the high half-forward" | 6-6-6 until the throw; then the tap-side wings join (5 v 5) and a Win Contest side adds its high half-forward (6 v 5); other plans add no one | DIR-2026-12-09-CONTEST (the wings: WINGART, REPO-FR12) | `adjust.json` each plan `effects.centre_ballup`; HFF |
 
 **Who wins the hit, from real records (not a question).** Champion Data hit-out win % for every ruck with 25 or more
@@ -106,8 +107,6 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
 - Ruling 2.20 (no goal-square start) and the 27 Nov note that a fumble at full sprint stays loose: only the 9 Dec
   answers are cited as rulings; the goal-square line cites the 2026 laws and AFL7 instead.
 - Measured, with no line asking for it yet: the holder's own 1.06 s before he disposes.
-- Where the deepest forward starts now that nobody has to start in the goal square: no source (every measurement
-  is from the goal-square years), so no number is placed for him.
 - Gaps this sheet answers, taken out of the register: G1-throw-height (4 m), G2-wing-in (the tap-side rule),
   G4-tackle-start (about 1 m), G7-ruck-top-speed (his own Speed rating), P1-mids-count (three and the ruck),
   G7-ball-on-turf (the bounce and the 6.3 roll), G7-gather (the ground-ball fumble formula).

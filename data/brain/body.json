@@ -324,5 +324,35 @@
 		"value": null,
 		"gap": "N3-READ",
 		"text": "How far off his first guess is of where a dropping ball will land, and how that depends on his Reading the play rating."
+	},
+	"fifty_arc_m": {
+		"value": 50,
+		"unit": "m",
+		"text": "The Fifty Metre Arc: the line at each end of the ground whose every point is 50 m from the centre of the Goal Line (Laws, Part B definitions; Law 3.5(f)).",
+		"src": [
+			"LAWS26"
+		]
+	},
+	"goal_post_gap_m": {
+		"value": 6.4,
+		"unit": "m",
+		"text": "The two goal posts stand 6.4 m apart, and each behind post 6.4 m beyond its goal post (Law 3.3.1).",
+		"src": [
+			"LAWS26"
+		]
+	},
+	"boundary_meets_behind_posts": {
+		"text": "The Boundary Line runs in an arc from the behind post at one end of the ground to the behind post at the other; the Goal Line and Behind Line close the playing surface between the posts (Laws 3.2(b), 3.5(e)).",
+		"src": [
+			"LAWS26"
+		]
+	},
+	"gravity_mps2": {
+		"value": 9.80665,
+		"unit": "m/s each second",
+		"text": "Gravity pulls a ball in the air down at the standard acceleration of gravity, 9.806 65 m/s each second (exact by definition). Plain physics, not football.",
+		"src": [
+			"NIST-GN"
+		]
 	}
 }

@@ -921,11 +921,11 @@ Codes refer to the source register at the end. "Derived" means my own arithmetic
 - A 2008 AFL GPS report says rucks had a lower top speed in play than all other positions. Search snippet only, unverified.
 - A 2023 UOW study found position had no effect on near-maximal speed exposures. Search snippet only, unverified. This does not conflict with the line above, which is about absolute top speed.
 - The combine measures standing reach; the vertical jump is reach height minus standing reach. [AFLDC] AFL (official).
-- One ruck prospect had a standing reach of 207 cm (2013 profile, search snippet). A single data point.
+- A 2013 ruck prospect's profile (search snippet) gives 207 cm, but checked on 9 Dec 2026 that is his height, not his standing reach; it gives no reach figure.
 - Not found: ruck top speed in m/s or km/h compared with other positions; mean standing reach by position.
 
 Notes on the evidence (second pass):
-- Unverified, search snippet only: GJ22, the AFL Academy "5 m" figure, the 2008 ruck top-speed claim, the 2023 UOW speed-exposure claim, and the 207 cm reach.
+- Unverified, search snippet only: GJ22, the AFL Academy "5 m" figure, the 2008 ruck top-speed claim, and the 2023 UOW speed-exposure claim.
 - Could not be read (paywall, firewall or login): the Edwards ECU force-velocity papers, the Jackson 2024 Swinburne thesis on spatial data, and Champion Data's API docs.
 - The closing-pressure value conflicts: 2.25 [ESS] against 2.75 [AFLPP].
 - No files were written.
@@ -1046,6 +1046,7 @@ Notes on the evidence (second pass):
 | DB-1916 | docs/DIRECTOR_BIBLE.md, item "61. Intercept targets" (cited in P11 as "DIRECTOR_BIBLE line 1916"; the line number moves as the file grows), quoting Champion Data | 2025 | none |
 | RUCK-RATES | In-repo afl_ruck_rates.json and the Wheelo player stats it is built from (Champion Data hit-outs, hit-outs to advantage, ruck contests), heights and weights from data/players_enriched_2026.csv | 2025-26 | tools/balance/ ; docs/research/wheelo/ |
 | SEAK23 | Seakins et al., centre bounce set-ups from 2021 tracking data (9,721 bounces), Sensors 23(10):4891 | 2023 | https://www.mdpi.com/1424-8220/23/10/4891 |
+| NIST-GN | NIST, CODATA 2022 value: standard acceleration of gravity g_n = 9.806 65 m s-2 (exact); plain physics for a ball in the air | 2022 | https://physics.nist.gov/cgi-bin/cuu/Value?gn |
 
 Notes on the register:
 - Years for the game reviews and AFLW-DEF are the year of the game or article as best read. Check them before

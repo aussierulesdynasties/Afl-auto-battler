@@ -9,13 +9,48 @@
 				]
 			},
 			{
+				"id": "players_a_side",
+				"value": 18,
+				"unit": "men a side",
+				"text": "Eighteen a side on the ground at once (Law 5.1).",
+				"src": [
+					"LAWS26"
+				]
+			},
+			{
+				"id": "rucks_a_side",
+				"value": 1,
+				"unit": "rucks a side",
 				"text": "One nominated ruck a side; with none, play restarts at once and the ball must hit the ground first.",
 				"src": [
 					"AFL7"
 				]
 			},
 			{
-				"text": "Six a side in each 50, four a side in the centre square (the ruck one of them), one a side in each wing area (Law 13.1).",
+				"id": "fifty_a_side",
+				"value": 6,
+				"unit": "men a side in each 50",
+				"text": "Six a side in each 50 (Law 13.1).",
+				"src": [
+					"LAWS26",
+					"RULES"
+				]
+			},
+			{
+				"id": "square_a_side",
+				"value": 4,
+				"unit": "men a side in the centre square",
+				"text": "Four a side in the centre square, the ruck one of them (Law 13.1).",
+				"src": [
+					"LAWS26",
+					"RULES"
+				]
+			},
+			{
+				"id": "wing_area_a_side",
+				"value": 1,
+				"unit": "men a side in each wing area",
+				"text": "One a side in each wing area (Law 13.1).",
 				"src": [
 					"LAWS26",
 					"RULES"
@@ -28,6 +63,7 @@
 				]
 			},
 			{
+				"id": "centre_square_m",
 				"value": 50,
 				"unit": "m",
 				"text": "The centre square is 50 x 50 m (Law 3.5).",
@@ -36,6 +72,7 @@
 				]
 			},
 			{
+				"id": "centre_circle_m",
 				"value": 3,
 				"unit": "m",
 				"text": "The centre circle is 3 m across (Law 3.5).",
@@ -44,6 +81,7 @@
 				]
 			},
 			{
+				"id": "ten_metre_circle_m",
 				"value": 10,
 				"unit": "m",
 				"text": "The outer circle is 10 m across (Law 3.5).",
@@ -52,6 +90,7 @@
 				]
 			},
 			{
+				"id": "mids_a_side",
 				"value": 3,
 				"unit": "mids a side",
 				"text": "Three mids a side around the circle; with the ruck they are the four a side the centre square allows (Law 13.1), and the footage agrees.",
@@ -113,6 +152,7 @@
 				]
 			},
 			{
+				"id": "mid_at_throw_m",
 				"range": [
 					4.8,
 					8.6
@@ -161,7 +201,7 @@
 				]
 			},
 			{
-				"text": "Every ruck hits back over his right shoulder; his level mid stands on his right.",
+				"text": "Each ruck hits back over the shoulder of his own hand; his level mid stands on that side (a left-handed ruck's on his left).",
 				"src": [
 					"DIR-2026-12-09-HAND"
 				]
@@ -213,6 +253,7 @@
 				]
 			},
 			{
+				"id": "mid_nearest_m",
 				"value": 5,
 				"unit": "m",
 				"text": "The nearest a mid may start: 5 m from the middle of the centre circle, since only the rucks may be inside the 10 m circle before the throw (Law 13.2(b)).",
@@ -221,6 +262,7 @@
 				]
 			},
 			{
+				"id": "mid_furthest_m",
 				"value": 25,
 				"unit": "m",
 				"text": "The furthest a mid may start: inside the centre square, 25 m each way from the middle (Law 13.1).",
@@ -229,6 +271,7 @@
 				]
 			},
 			{
+				"id": "wing_at_throw_m",
 				"range": [
 					24.0,
 					28.2
@@ -240,6 +283,7 @@
 				]
 			},
 			{
+				"id": "fwd_highest_from_goal_m",
 				"range": [
 					40,
 					50
@@ -251,6 +295,7 @@
 				]
 			},
 			{
+				"id": "fwd_from_goal_m",
 				"range": [
 					30,
 					50
@@ -260,6 +305,17 @@
 				"src": [
 					"AFL-WASH19",
 					"SEAK23"
+				]
+			},
+			{
+				"id": "fwd_goal_square_m",
+				"value": 4.5,
+				"unit": "m from goal",
+				"text": "The sixth forward (the full forward) starts in the goal square, in its middle on the line through the goals, about 4.5 m out (the goal square is 9 m deep; the 2021 tracking study drew its goal-square man there). The rule no longer makes him; the director's ruling keeps him there.",
+				"src": [
+					"DIR-2026-12-09-SIXTH",
+					"SEAK23",
+					"LAWS26"
 				]
 			},
 			{
@@ -285,6 +341,7 @@
 				]
 			},
 			{
+				"id": "ruck_at_throw_m",
 				"range": [
 					3.0,
 					4.5
@@ -761,6 +818,7 @@
 				]
 			},
 			{
+				"id": "bounce_back_m",
 				"range": [
 					0.6,
 					1.0
@@ -773,15 +831,17 @@
 				]
 			},
 			{
+				"id": "bounce_side_deg",
 				"value": 37,
 				"unit": "degrees",
-				"text": "Now and then an oval ball kicks sideways as it bounces: it can leave the ground up to 37 degrees off straight up (after rising 1 m it is about 0.75 m to one side); which way comes from the ball's tilt as it lands, not from chance.",
+				"text": "Now and then an oval ball kicks sideways as it bounces: dropped straight down, it can leave the ground up to 37 degrees off straight up (at the top of a 1 m bounce it is then about 1.5 m to one side); a ball coming in at a slant (22 degrees off straight down in the test) can leave up to about 55 degrees off. Which way comes from the ball's tilt as it lands, not from chance.",
 				"src": [
 					"CROSS",
 					"DIR-2026-12-09-BOUNCE"
 				]
 			},
 			{
+				"id": "roll_decel_mps2",
 				"value": 6.3,
 				"unit": "m/s each second",
 				"text": "A ball rolling along the grass loses 6.3 m/s of speed every second until it stops, as a rugby league grubber does (13.7 m/s off the boot, kicked to stop within 15 m). No AFL ball has been measured rolling on grass.",
