@@ -34,7 +34,8 @@ const SUITE_SEED := 1990
 ## The director's 35 hand-set potentials (2026-12-04, row 224) moved all three again (Windows and Linux from
 ## #2520's CI run 47192650959 and a local run; checked: main's potentials file gives the old values).
 ## The 3-season ratings, raise only (director 2026-12-04) moved all three again.
-const GOLDEN_LOAD := "7848a7b816f20f6684c4d73559e1adf8"  # moved with Canberra's name and colours (the Owls), the real 2026 draft, the rating rebuild, the Endurance blend, the ratings lock, step 6.2, then the director's 4 Dec potentials, then the 3-season ratings, then McCluggage set to 84
+## The director's 205 hand-set potentials (2026-12-10, row 224) moved all three again (Windows from a local run).
+const GOLDEN_LOAD := "26a7e0ffd5c754751cb6baacf1aabf12"  # moved with Canberra's name and colours (the Owls), the real 2026 draft, the rating rebuild, the Endurance blend, the ratings lock, step 6.2, then the director's 4 Dec potentials, then the 3-season ratings, then McCluggage set to 84, then his 10 Dec potentials
 ## It moved again with row 199 (2026-11-15): the off-season before the
 ## opening draft closes with the rivals signing free agents, so the lists differ;
 ## the level ladder going A-Z by club (#1633) then changed the order the clubs
@@ -49,7 +50,7 @@ const GOLDEN_LOAD := "7848a7b816f20f6684c4d73559e1adf8"  # moved with Canberra's
 ## (2026-12-07, "From day one"): a club whose list is left alone bids from the
 ## day the market opens, so this opening (played without the screen) has
 ## Geelong sign Taranto and Ugle-Hagan and lose Dempsey and Close to Richmond.
-const GOLDEN_REAL := "88ef8c323c67f4ed3f52f22713865876"
+const GOLDEN_REAL := "a919321fe89247e2642815136a5d13ae"
 ## A played match's floating point differs between Windows and Linux builds of
 ## Godot, so the season has one fingerprint per platform; each was taken on
 ## main before the change (Linux: run_on_github run 43024085570). Removing
@@ -103,7 +104,7 @@ const TEAM_BOOKKEEPING_PREFIXES := ["d50_end_"]
 ## value twice; also what main gives without #2495).
 ## Protected set kicks and play-on (#2525) redrew both: Windows c4a6256d from a local run of Godot 4.7.2
 ## (same value twice; main gives 5105158e on the same machine), Linux from its full CI run 47360752390.
-const GOLDEN_SEASON := {"Windows": "4b9351031bb467ebc1815e1f853aa62c", "Linux": "c99896f1ca474b5cb1ab5a0a1361112a"}
+const GOLDEN_SEASON := {"Windows": "7b6446dc5fe625b6fb884234a73c9296", "Linux": "c99896f1ca474b5cb1ab5a0a1361112a"}
 
 ## A small league standing in for a legacy set until the 1990 files ship:
 ## 42 real players re-dated to a 1989 data season, a 1990 first season, and
