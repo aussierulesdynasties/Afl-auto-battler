@@ -16,7 +16,7 @@ const SUITE_SEED := 2027
 ## tests/season_golden.gd's digest of the game's league, recorded from the
 ## code before season rules (commit 6e3e96a8). Any change is a change to the
 ## 2026 fixture or finals. The played seasons depend on the ratings data (last
-## redrawn by the 3-season ratings and McCluggage set to 84 (#2521), from its CI run 47294735324; again by the Work Rate anchor 38.1, local run; then by protected set kicks and play-on (#2525), from its full CI run 47360752390; then by every forward contesting the mark inside 50 against his own man from the same start (row 240), local run).
+## redrawn by the 3-season ratings and McCluggage set to 84 (#2521), from its CI run 47294735324; again by the Work Rate anchor 38.1, local run; then by protected set kicks and play-on (#2525), from its full CI run 47360752390; then by every man having a man (row 240) merged with main, from its merge-queue CI run 48382849536; then by every forward contesting the mark inside 50 against his own man from the same start (row 240), local run).
 const GOLDEN := {
 	"fixture:1": "88379d64dfcfdf22f88fcc1bbcc1bab4",
 	"fixture:2": "15aab1f43b8c605b37bc9eef32c73406",

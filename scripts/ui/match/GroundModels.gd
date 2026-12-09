@@ -474,11 +474,13 @@ const SEAT_COLOURS := {
 	"seat_mk_teal": Color8(38, 128, 138), "seat_mk_yellow": Color8(222, 182, 44),
 	# GMHBA, from photo p12: blue and white shells in pairs (tools/grounds/gmhba/post/post.py).
 	"seat_gmhba_blue": Color8(52, 60, 74), "seat_gmhba_white": Color8(172, 176, 180),
-	# MCG, by tier from Street View on the ground and Google Earth: white and light grey lower and
-	# middle tiers, a blue band along the front of the middle tier, teal-blue top tier
-	# (grey-green in the Members' north-west).
-	"seat_mcg_white": Color(0.96, 0.88, 0.80), "seat_mcg_grey": Color(0.76, 0.70, 0.64),
-	"seat_mcg_blue": Color(0.18, 0.32, 0.52), "seat_mcg_teal": Color(0.42, 0.64, 0.66),
+	# MCG, by tier from Street View on the ground and Google Earth: pale grey-blue lower and middle tiers,
+	# a blue band along the front of the middle tier, grey-blue top tier (grey-green in the Members'
+	# north-west). Empty-seat photo (Commons "MCG stands 2.jpg", 2015): tiers measure hue 203-206,
+	# saturation 0.04-0.07, not cream or cyan (MCG C13, 10 Dec). The names are the seat files' names
+	# (seats_seat_mcg_<name>.bin): "teal" is the top tier, now grey; "sage" its Members' rows.
+	"seat_mcg_white": Color(0.86, 0.90, 0.97), "seat_mcg_grey": Color(0.72, 0.75, 0.80),
+	"seat_mcg_blue": Color(0.18, 0.32, 0.52), "seat_mcg_teal": Color(0.80, 0.82, 0.84),
 	"seat_mcg_sage": Color(0.50, 0.58, 0.56),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
