@@ -237,15 +237,51 @@
 		]
 	},
 	"lone_fumble": {
-		"text": "Alone on a dry day he still fumbles a pick-up now and then: more at full sprint and on a bouncing ball, less for a good Contested ball player.",
+		"text": "Alone on a dry day he still fumbles a pick-up he could take clean now and then: fewer for a man who wins more ground balls. A full sprint onto the ball, or a bouncing ball, meets his hands faster than the clean pick-up limit and stays loose.",
 		"src": [
-			"DIR-2026-12-09-FUMBLE"
+			"DIR-2026-12-09-FUMBLE",
+			"DIR-2026-12-09-PICKUP"
 		]
 	},
 	"lone_fumble_rate": {
-		"value": null,
-		"gap": "G7-gather",
-		"text": "How often a lone player fumbles on a dry day: no published rate was found."
+		"value": 6,
+		"unit": "in 100 lone pick-ups",
+		"text": "The starting number his ground balls scale: 6 fumbles in 100 lone dry-day pick-ups he could take clean. The game's wet-day fumble starts from the same 6.",
+		"src": [
+			"REPO-WET-FUMBLE",
+			"DIR-2026-12-09-FUMBLE"
+		]
+	},
+	"lone_fumble_scale": {
+		"range": [
+			0.6,
+			1.2
+		],
+		"unit": "times the starting number",
+		"text": "His ground ball gets a game set how much of the 6 he fumbles, in a straight line as the wet-day fumble does: 1.20 times with none, down to 0.60 times at full marks. Fumbles in 100 = 6 x (1.20 - 0.60 x his ground ball gets a game / 5.96). An average player (3.76 a game in 2026) fumbles 4.9; Charlie Cameron (2.44) 5.7; Lachie Neale (8.26) 3.6.",
+		"src": [
+			"REPO-WET-FUMBLE",
+			"REPO-GBG26",
+			"DIR-2026-12-09-FUMBLE"
+		]
+	},
+	"lone_fumble_full_marks": {
+		"value": 5.96,
+		"unit": "ground ball gets a game",
+		"text": "Full marks: the line for the league's top tenth in 2026 (472 players with 10 or more games; the league average was 3.76). Anything above it counts as 5.96.",
+		"src": [
+			"REPO-GBG26",
+			"DIR-2026-12-09-FUMBLE"
+		]
+	},
+	"lone_fumble_whose_figure": {
+		"value": 5,
+		"unit": "games this season",
+		"text": "Whose ground ball gets: on the opening lists, each listed man's real figure for the season the lists are rated on. From then on the game's own record: this season's figure from his 5th game, last season's before that. A draftee counts as the league average until his 5th game. A Legacy start before 2012 has no real figure, so its men also count as average until their 5th game.",
+		"src": [
+			"REPO-GBG26",
+			"DIR-2026-12-09-GBSOURCE"
+		]
 	},
 	"standing_reach": {
 		"value": null,

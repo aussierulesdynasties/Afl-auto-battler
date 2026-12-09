@@ -499,6 +499,12 @@
 			"year": "~2010",
 			"url": "https://www.physics.usyd.edu.au/~cross/FootballBounce.pdf"
 		},
+		"BALL2010": {
+			"kind": "behaviour",
+			"source": "Ball K., \"Kick impact characteristics for different rugby league kicks\", ISBS 2010 proceedings",
+			"year": "2010",
+			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/4492/4180"
+		},
 		"AFLCA18": {
 			"kind": "behaviour",
 			"source": "AFL & Cricket Australia, Handbook of Testing for Synthetic Turf (field standards)",
@@ -782,9 +788,23 @@
 		"DIR-2026-12-09-FUMBLE": {
 			"kind": "director",
 			"date": "2026-12-09",
-			"words": "A. Yes, now and then",
+			"words": "A. Yes, now and then / Find a calculation that works based on Ground Ball stats / 6 in 100 (Recommended) / 3. Wet-day formula (Recommended)",
 			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
-			"what": "Alone on a dry day a player still fumbles a pick-up now and then."
+			"what": "Alone on a dry day a player still fumbles a pick-up now and then. How often: 6 in 100 to start, scaled by his ground ball gets a game with the game's wet-day fumble formula, scored against the league's top tenth: 6 x (1.20 - 0.60 x his ground ball gets / 5.96)."
+		},
+		"DIR-2026-12-09-ROLL": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "A. 6.3 m/s a second (Recommended)",
+			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
+			"what": "A rolling ball on grass loses 6.3 m/s every second, as a rugby league grubber does."
+		},
+		"DIR-2026-12-09-GBSOURCE": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "B. Real figure first (Recommended)",
+			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
+			"what": "Each listed player's real ground ball gets go on the opening lists; from then on the game's own record, this season's figure from his 5th game and last season's before that. A draftee counts as average until his 5th game."
 		},
 		"DIR-2026-12-09-PICKUP": {
 			"kind": "director",
@@ -839,6 +859,16 @@
 			"kind": "repo",
 			"path": "docs/specs/todo/footballing-brain/requirements.md",
 			"what": "FR-12 Wings: at a stoppage the near-side wing joins it and the far-side wing holds width."
+		},
+		"REPO-WET-FUMBLE": {
+			"kind": "repo",
+			"path": "scripts/sim/MatchSim.gd",
+			"what": "_wet_fumble: a wet day's pick-up fumble, 0.06 x (1.20 - 0.60 x Contested ball / 100); the 0.06 is WEATHER_SIM's wet 'fumble'."
+		},
+		"REPO-GBG26": {
+			"kind": "repo",
+			"path": "tools/wheelo/seasons/2026.csv",
+			"what": "GroundBallGets: each real player's 2026 ground ball gets a game (Lachie Neale 8.259, Charlie Cameron 2.444). Of the 472 players with 10 or more games the top tenth starts at 5.96; the league average, weighted by games, is 3.76."
 		}
 	},
 	"gaps": {
@@ -910,17 +940,9 @@
 			"section": "G7",
 			"what": "Standing reach by position."
 		},
-		"G7-ball-on-turf": {
-			"section": "G7",
-			"what": "How an AFL ball bounces and rolls on grass."
-		},
 		"G7-ball-speeds": {
 			"section": "G7",
 			"what": "Handball and hit-out ball speeds."
-		},
-		"G7-gather": {
-			"section": "G7",
-			"what": "How often a lone player fumbles a pick-up he could take clean (research G8.3: no published rate found; the director asked for a calculation from Ground Ball stats, 9 Dec 2026)."
 		},
 		"G7-pack-spacing": {
 			"section": "G7",
