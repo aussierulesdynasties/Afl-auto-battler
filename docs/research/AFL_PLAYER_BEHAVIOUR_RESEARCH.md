@@ -334,7 +334,8 @@ differently; this is the common pattern.
 - **If-then.**
   - If an opponent is within about 1 m, he soccers it or knocks it on rather than picking it up cleanly.
     That threshold is UNSOURCED.
-  - Otherwise he gathers and disposes within 1 s [WOODS19, 2019].
+  - Otherwise, how fast he gathers and disposes when no one is near him is UNSOURCED. [WOODS19]'s 0-1 s disposals
+    are quick kicks out of congestion and handballs to beat a tackle, not lone pick-ups.
 
 ### P9. Set shot
 - **Clock.** 30 s to start the run-up [SETSHOT]. A set shot burns 23-43 s of clock [GF26].
@@ -740,10 +741,9 @@ instead.
   distances for each pressure type; how far from the carrier a tackle starts.
 
 ### G5. Judging a high ball
-- Expert baseball outfielders were no better than novices at saying where a ball would land. When catching,
-  novices first ran forward on 48% of balls that landed behind them; experts did so once in 180. Experts started
-  later (350 v 265 ms) but in the right direction [OUDE97]. The skill shows in the first step, not in a guess of
-  the landing point.
+- Not found: any AFL measure of how far off a player's first guess of a dropping ball's landing spot is, or how it
+  depends on reading the play. A baseball study was dropped (director, 2026-12-09: "why are you talking about
+  baseball"). The grand final counts are in data/brain/sources.json, gap N3-READ.
 
 ### G6. Game styles
 - A "contested game": 38% or more of possessions won from a contest [CD-ESPN26].
@@ -793,13 +793,18 @@ Codes refer to the source register at the end. "Derived" means my own arithmetic
 - The horizontal bounce ratio vx2/vy1 peaks at 0.46 when the ball leans 50°, which gives a maximum bounce angle of about 37° from vertical. [CROSS] Other code / general.
 - Spin after the bounce is 10-20 rad/s. Effective friction is at most about 0.27-0.30, near 45°. [CROSS] Other code / general.
 - The forward bounce is fastest when the ball leans forward about 45°. A kicked ball that would normally bounce to about 0.5 m can instead rise to 2 m or more, or skid below 0.1 m, depending on its orientation at impact. [CROSS] Qualitative only, not a measured distribution. Other code / general.
-- Abstract quote: "The coefficient of restitution was found to be greater than unity in some cases." [CROSS]
-- The AFL / Cricket Australia synthetic-turf standard is written to mimic natural turf. It tests with a calibrated ROUND ball (about 430 g), not a Sherrin. [AFLCA18] AFL (official), round ball.
+- The introduction notes a ball can bounce "as if its coefficient of restitution (COR) suddenly increased well above unity". [CROSS]
+- The AFL / Cricket Australia standard is for synthetic turf. It tests with a calibrated ROUND ball (about 430 g), not a Sherrin. [AFLCA18] AFL (official), synthetic turf, round ball.
   - Vertical rebound from 2.00 m must be 0.6-1.0 m. Derived: COR = √(h/2) ≈ 0.55-0.71.
   - Ball roll after release from 1.00 m on a 45° ramp must be 4.0-12.0 m. Derived: with a ramp exit speed of about 3.2 m/s [ISSS], v²/(2d) gives an average deceleration of about 0.43-1.28 m/s².
   - Angled rebound at 50 km/h and 15° must keep 45-70% of horizontal speed.
-- Ramp exit speed is about 3.2 m/s for a 1 m drop, and deceleration falls as the ball slows (search snippet only). [ISSS] General, round ball.
-- Baseball, for comparison: COR is 0.479 on natural turf, 0.520 on synthetic and 0.562 on bare basepath, and natural turf varied most. [PSU] Other sport.
+- A ball released from 1 m on the standard ramp meets the surface at about 3.2 m/s, and the slowing gets smaller as the ball slows. [ISSS] General, round ball.
+- Natural grass, third pass (9 Dec 2026). No AFL ball has been measured rolling on grass; these are soccer-ball tests:
+  - Test plots: roll 7.18 m at a 12 mm cut, 6.99 m at 22 mm, 6.51 m at 32 mm (single cells 5.62-8.06 m; ramp height not stated). [SALMAN19] Other code, natural grass.
+  - Professional pitches: 160 mm less roll for each 1 mm of grass height (18-38 mm), and 6-36% more in worn goal areas (abstract only). [REYN04] Other code, natural grass.
+  - FIFA's top band for a natural pitch is 4.0-10.0 m of roll, with grass cut 22-28 mm (cool season). [FIFA-NPR22] Other code, natural grass.
+  - Players accepted any roll from 5 to 10 m on 49 UK natural-turf soccer fields. [CANAWAY90] Other code, natural grass.
+  - On synthetic turf the slowing is about 0.8-1.0 m/s² at about 2.5 m/s, and falls as the ball slows. [KOLITZUS] Other code, synthetic.
 - Not found: COR of an AFL ball on natural grass; rolling or sliding deceleration of an oval ball on grass; a measured distribution of bounce-direction scatter.
 
 **2. Handball and hit-out ball speed**
@@ -810,7 +815,8 @@ Codes refer to the source register at the end. "Derived" means my own arithmetic
 - Not found: a measured handball ball speed; any hit-out (ruck tap) ball speed.
 
 **3. Ground-ball gather**
-- Handballs made after a ground-ball pick-up were 21% less efficient than other handballs. [PAR] AFL.
+- Handball efficiency by how the ball was taken: caught in the air 89% (60% of handballs), picked up below the knee 76% (25%), above the knee 77% (15%); 1,140 handballs from 14 AFL games (thesis Table 2.3; Parrington, Ball & MacMahon 2013, IJPAS 13(3):759-772). The 21% drop in the thesis is for handballs made by a player on the ground. [PAR] AFL.
+- Not found (third pass, 9 Dec 2026): a published rate of fumbles by a player with no one near him.
 - Pick-ups above and below the knee differed by only about 1% in efficiency. [PAR] AFL.
 - Overall handball efficiency in the thesis sample was 84%. The thesis cites Champion Data 2012 at 80%. [PAR] AFL.
 - 65-85% of sprints in AFL games start from a moving start. [PRY25] AFL. This is about running acceleration, not gathering the ball.
@@ -917,7 +923,7 @@ Codes refer to the source register at the end. "Derived" means my own arithmetic
 - Not found: ruck top speed in m/s or km/h compared with other positions; mean standing reach by position.
 
 Notes on the evidence (second pass):
-- Unverified, search snippet only: the ISSS and PSU details, GJ22, the AFL Academy "5 m" figure, the 2008 ruck top-speed claim, the 2023 UOW speed-exposure claim, and the 207 cm reach.
+- Unverified, search snippet only: GJ22, the AFL Academy "5 m" figure, the 2008 ruck top-speed claim, the 2023 UOW speed-exposure claim, and the 207 cm reach.
 - Could not be read (paywall, firewall or login): the Edwards ECU force-velocity papers, the Jackson 2024 Swinburne thesis on spatial data, and Champion Data's API docs.
 - The closing-pressure value conflicts: 2.25 [ESS] against 2.75 [AFLPP].
 - No files were written.
@@ -982,7 +988,6 @@ Notes on the evidence (second pass):
 | AFL-PRESS16 | AFL.com.au, The pressure kings | c.2016 | https://www.afl.com.au/news/92481 |
 | MFC-TKL | Melbourne FC, Stats Incredible: tackling the tackle (season not stated) | ? | https://www.melbournefc.com.au/news/751670 |
 | ESPN-SK25 | ESPN, Champion Data, 61 skills | 2025 | https://africa.espn.com/afl/story/_/id/45546603 |
-| OUDE97 | Oudejans, Michaels, Bakker, Journal of Sports Sciences 15 | 1997 | https://research.vu.nl/ws/files/594504/113994.pdf |
 | AFL-CP25 | AFL.com.au (Schmook), contested possession and winning | 2025 | https://www.afl.com.au/news/1366579 |
 | ART-BLOG25 | Aussie Rules Training blog, playing styles of AFL teams in 2025 (weak: a blog) | 2025 | https://aussierulestraining.blogspot.com/2025/11/playing-styles-of-afl-teams-in-2025.html |
 | HAY17 | Haycraft et al., Physical characteristics of players within the AFL participation pathways: a systematic review | 2017 | https://europepmc.org/article/PMC/PMC5736505 |
@@ -1008,8 +1013,12 @@ Notes on the evidence (second pass):
 | MATT | AFL.com.au, Leigh Matthews' Coaching 101 ([VIS] S26) | n.d. | https://www.afl.com.au/news/92370/coaching-101 |
 | CROSS | Cross R., "Bounce of an oval shaped football", Univ. of Sydney (likely Sports Technology) | ~2010 | https://www.physics.usyd.edu.au/~cross/FootballBounce.pdf |
 | AFLCA18 | AFL & Cricket Australia, Handbook of Testing for Synthetic Turf (field standards) | 2018 | https://polytan.com.au/wp-content/uploads/2023/07/2B_AFL_CA_Testing_Manual_-_Mar_2018_f__AFL_CA_Synthetic_Field_Standards_-1.pdf |
-| ISSS | Gabrielsen, ball-roll test document, Int. Soc. Sports Surface Science | n.d. | https://www.isss-sportsurfacescience.org/downloads/documents/A7ZD60AH55_Gabrielsen_Ball_Roll.pdf |
-| PSU | Brosnan et al., baseball ball-surface COR study, Penn State | n.d. | https://plantscience.psu.edu (brosnan3.pdf) |
+| ISSS | Gabrielsen (NBI), Ball Roll, Int. Soc. Sports Surface Science technical meeting | 2004 | https://www.isss-sportsurfacescience.org/downloads/documents/A7ZD60AH55_Gabrielsen_Ball_Roll.pdf.pdf |
+| SALMAN19 | Salman, Kir, Avcioglu, Ozkan, Turkish J Field Crops 24(2):178-184, Table 2 | 2019 | https://dergipark.org.tr/en/download/article-file/849374 |
+| REYN04 | Reyneri & Bruno, "Effects of Wear and Turf Properties on Playing Quality for Soccer", Acta Hort 661:295-299 | 2004 | https://ishs.org/ishs-article/661_37/ |
+| FIFA-NPR22 | FIFA Natural Pitch Rating System v1.0 | 2022 | https://digitalhub.fifa.com/m/58aa765dd3e85f26/original/FIFA-natural-pitch-rating-system_EN.pdf |
+| CANAWAY90 | Sports Turf Newsletter, "Evaluating Sports field Quality" (summary of Canaway et al. 1990, ASTM STP 1073) | 1995 | https://archive.lib.msu.edu/tic/stnew/article/1995sep4.pdf |
+| KOLITZUS | Kolitzus, "Ball Roll Behavior", Int. Soc. Sports Surface Science | n.d. | https://www.isss-sportsurfacescience.org/downloads/documents/ZPKPAJJUWY_Ball_Roll_BehaviorKS.pdf |
 | PAR | Parrington L., "A Multidisciplinary Analysis of Handballing in Australian Rules Football", PhD thesis, Victoria Univ. | ~2014 | https://vuir.vu.edu.au/25919/1/Lucy%20Jane%20Victoria%20Parrington.pdf |
 | PRY25 | Pryer et al., "Kinematics and kinetics of pick-up acceleration", Int J Sports Sci Coach | 2025 | https://doi.org/10.1177/17479541251350474 |
 | AFLRC26 | AFL.com.au, 2026 rule-changes article (centre throw-up) | 2026 | https://www.afl.com.au |

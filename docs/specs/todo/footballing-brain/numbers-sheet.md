@@ -62,8 +62,8 @@ middle value is in the text, the range in the data.
 | # | Question | His words | What goes in | Source | In data/brain |
 |---|---|---|---|---|---|
 | 1 | Throw drift | "A. Straight every time" | comes down within 0.3 m of the middle | DIR-2026-12-09-THROW | body `throw_drift_m` |
-| 6 | Bounce | "A. Grass height" | a 2 m drop comes back 0.6-1.0 m; now and then it kicks sideways, up to 37 degrees off straight up, from the ball's tilt | AFLCA18, CROSS, DIR-2026-12-09-BOUNCE | P8 |
-| 6 | Lone dry-day fumble | "A. Yes, now and then" | more at full sprint and on a bounce, less for a good Contested ball player; the rate is still to count | DIR-2026-12-09-FUMBLE | body `lone_fumble`, `lone_fumble_rate` |
+| 6 | Bounce | "A. Grass height" | a 2 m drop comes back 0.6-1.0 m (the AFL's test for synthetic turf, with a round ball; no ball has been measured bouncing on real grass); now and then it kicks sideways, up to 37 degrees off straight up, from the ball's tilt | AFLCA18, CROSS, DIR-2026-12-09-BOUNCE | P8 |
+| 6 | Lone dry-day fumble | "A. Yes, now and then" | more at full sprint and on a bounce, less for a good Contested ball player; no published rate, so the number stays empty | DIR-2026-12-09-FUMBLE | body `lone_fumble`, `lone_fumble_rate` |
 | 4 | Ruck's hitting side | "B. All right-handed" | every ruck hits back over his right shoulder; his level mid stands on his right | DIR-2026-12-09-HAND | `jobs.json` ruck `hitting_side`; P1 |
 | 5 | Untouched tap off the aim | "A. Yes, a little, by Ruck rating" | lands a short way off, less for a higher Ruck rating; spread sized so Gawn's reach his mid about 32 in 100, Cameron's about 25 | DIR-2026-12-09-TAP, RUCK-RATES | `jobs.json` ruck `tap_aim` |
 | 8 | Win Contest at the centre ball-up | "you know the 666 rule?", then "A. 1: the high half-forward" | 6-6-6 until the throw; then the tap-side wings join (5 v 5) and a Win Contest side adds its high half-forward (6 v 5); other plans add no one | DIR-2026-12-09-CONTEST (the wings: WINGART, REPO-FR12) | `adjust.json` each plan `effects.centre_ballup`; HFF |
@@ -94,9 +94,9 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
 
 | Gap | What | In data/brain |
 |---|---|---|
-| N3-READ | How far off a player's first guess is of where a dropping ball lands, and how that follows his Reading the play rating. No answer from him yet; the footage counts about 4 wrong first steps in 100 but cannot split them between poor and good readers | body `read_error` |
+| N3-READ | How far off a player's first guess is of where a dropping ball lands, and how that follows his Reading the play rating. No source. In the footage 5 of 134 men started off line (about 4 in 100), but it cannot split them between poor and good readers | body `read_error` |
 | G7-gather | How close and how slow a ball must be to gather, and the lone fumble rate | body `gather_reach`, `lone_fumble_rate` |
-| G7-ball-on-turf | How far the ball rolls on grass (no source gives a roll distance) | P8 |
+| G7-ball-on-turf | How far the ball rolls on grass (no source measures an AFL ball on grass; only soccer-ball tests exist) | P8 |
 
 ## Not placed
 
