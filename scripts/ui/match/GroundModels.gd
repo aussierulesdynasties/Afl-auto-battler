@@ -2464,8 +2464,8 @@ static func _split_shell(root: Node3D, slug: String) -> void:
 			var ns = arr[Mesh.ARRAY_NORMAL]
 			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 			var c: Vector3 = xf * ((vs[ix[t]] + vs[ix[t + 1]] + vs[ix[t + 2]]) / 3.0)
-			# E5: roof super-trusses (teal above 44 m) and flat outer roof-ring coping (concrete above 32 m)
-			# baked into merged belong on ROOF_LAYER so rim lamps do not blast them bright cream at night.
+			# E5: roof super-trusses (teal above 44 m) and the outer fascia baked into merged belong on
+			# ROOF_LAYER so rim lamps do not blast them bright cream at night.
 			if mnames[si] == "teal" and c.y >= 44.0:
 				return 3
 			var r := Vector2(c.x, c.z)
@@ -2477,8 +2477,6 @@ static func _split_shell(root: Node3D, slug: String) -> void:
 			else:
 				n = (vs[ix[t + 2]] - vs[ix[t]]).cross(vs[ix[t + 1]] - vs[ix[t]])
 			n = (xf.basis * n).normalized()
-			if mnames[si] == "concrete" and c.y >= 32.0 and absf(n.y) > 0.5:
-				return 3
 			if r.length() < from:
 				return 0
 			var b := int(fposmod(atan2(c.z, c.x), TAU) / TAU * SHELL_BINS) % SHELL_BINS
