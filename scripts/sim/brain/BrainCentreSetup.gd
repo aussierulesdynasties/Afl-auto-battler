@@ -34,14 +34,15 @@ extends RefCounted
 ## - Each back one arm's reach (gather_reach, TOPEND10) nearer the goal he
 ##   defends than his man, on the line from his man to that goal's middle
 ##   ("close", "slightly goalside" [AFL-WASH19, WAFB14]; the distance
-##   DIR-2026-12-11-BACKS). Nearer goal keeps him inside the 50 m arc and on the
-##   ground wherever his man stands. Who his man is comes from the game's own
+##   DIR-2026-12-11-BACKS). Nearer goal keeps him inside the 50 m arc, and on
+##   an oval on the ground; on a traced line with a dent near the goal he could
+##   step over it, and problems_of names him. Who his man is comes from the game's own
 ##   team sheet: the forward whose slot mirrors his (FormationView.SLOTS, BPL
 ##   against FPR, CB against HFF ...).
 ##
 ## - The sixth forward (FF) in the middle of the goal square, on the line
 ##   through the goals, 4.5 m out (fwd_goal_square_m; DIR-2026-12-09-SIXTH,
-##   SEAK23). The back who mirrors him (FB) stands an arm's reach in front of
+##   SEAK23). The back who mirrors him (FB) stands an arm's reach goal side of
 ##   him, nearer the goal line.
 ##
 ## NOT RULED (each is an agent's pick inside the sourced limits, listed so the

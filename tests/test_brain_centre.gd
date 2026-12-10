@@ -424,12 +424,12 @@ func _test_reaction_from_the_happening() -> void:
 	var v0: Vector2 = turn.vel
 	var y0: float = turn.pos.y
 	turn.react(Vector2(0.0, 100.0), 0.0)
-	for i in whole - 1:
+	for i in whole:
 		turn.step(step)
-	_check(absf(float(turn.pos.y) - y0) < EPS and turn.vel == v0, "for 0.7 s after a tap he carries his line")
+	_check(absf(float(turn.pos.y) - y0) < EPS and turn.vel == v0 and int(turn.instant_turns) == 0,
+			"for all 28 steps (0.7 s) after a tap he carries his line")
 	turn.step(step)
-	turn.step(step)
-	_check(float(turn.pos.y) > y0, "then he heads for the new target")
+	_check(float(turn.pos.y) > y0 and int(turn.instant_turns) == 1, "and on the 29th he heads for the new target")
 	# He sees it at his next think, 0.16 s after the tap: 0.54 s more, not 0.7 s.
 	var late = running.call()
 	var lv: Vector2 = late.vel
@@ -440,8 +440,24 @@ func _test_reaction_from_the_happening() -> void:
 		late.step(step)
 	_check(absf(float(late.pos.y) - ly) < EPS and late.vel == lv, "a man who thinks 0.16 s after the tap carries until 0.7 s after it")
 	late.step(step)
-	late.step(step)
-	_check(float(late.pos.y) > ly, "and turns 0.7 s after the tap, not 0.86 s (turned after %d steps)" % (late_steps + 2))
+	_check(float(late.pos.y) > ly, "and turns in the step where 0.7 s after the tap falls, not 0.86 s (step %d)" % (late_steps + 1))
+	# Something new 0.7 s or more ago, or happening before it happened.
+	for since in [reaction, 1.0]:
+		var old = running.call()
+		var oy: float = old.pos.y
+		old.react(Vector2(0.0, 100.0), since)
+		_check(float(old.carry_left()) == 0.0, "something new %.2f s ago leaves no carry" % since)
+		old.step(step)
+		_check(float(old.pos.y) > oy, "so he turns at once (%.2f s ago)" % since)
+	var ahead = running.call()
+	ahead.react(Vector2(0.0, 100.0), -0.5)
+	_check(absf(float(ahead.carry_left()) - reaction) < EPS, "nothing carries longer than 0.7 s, even from a time not yet come")
+	# A man standing still has no line to carry.
+	var still = m_s.new(70.0, d, Vector2.ZERO)
+	still.react(Vector2(0.0, 100.0), 0.0)
+	_check(float(still.carry_left()) == 0.0, "a man standing still starts no carry")
+	still.step(step)
+	_check(float(still.pos.y) > 0.0, "and sets off for the new target at once")
 	# Re-reckoning with nothing new: no reaction, he turns at once.
 	var recount = running.call()
 	var ry: float = recount.pos.y
@@ -455,12 +471,11 @@ func _test_reaction_from_the_happening() -> void:
 	for i in 10:
 		mid.step(step)
 	mid.set_target(Vector2(0.0, -100.0))
-	for i in whole - 11:
+	for i in whole - 10:
 		mid.step(step)
 	_check(mid.vel == mv, "re-reckoning 0.25 s into a reaction lets it run on")
 	mid.step(step)
-	mid.step(step)
-	_check(mid.vel != mv, "and it ends 0.7 s after the tap, not 0.7 s after the re-reckoning")
+	_check(float(mid.vel.y) < 0.0, "and it ends 0.7 s after the tap, toward the re-reckoned target")
 	# A second happening that changes his run again: the later of the two ends.
 	var twice = running.call()
 	var tv: Vector2 = twice.vel
@@ -468,9 +483,19 @@ func _test_reaction_from_the_happening() -> void:
 	for i in 10:
 		twice.step(step)
 	twice.react(Vector2(0.0, -100.0), 0.0)
-	for i in whole - 1:
+	for i in whole:
 		twice.step(step)
 	_check(twice.vel == tv, "a second happening 0.25 s later carries him until 0.7 s after it")
+	twice.step(step)
+	_check(float(twice.vel.y) < 0.0, "then he heads for the second target")
+	# A second happening whose 0.7 s ends sooner does not cut the first short.
+	var sooner = running.call()
+	sooner.react(Vector2(0.0, 100.0), 0.0)
+	for i in 10:
+		sooner.step(step)
+	var left: float = sooner.carry_left()
+	sooner.react(Vector2(0.0, -100.0), 0.5)
+	_check(float(sooner.carry_left()) == left, "a second happening seen 0.5 s late keeps the first one's longer carry")
 	# A happening that leaves his run as it is: no reaction.
 	var same = running.call()
 	var target: Vector2 = same.target

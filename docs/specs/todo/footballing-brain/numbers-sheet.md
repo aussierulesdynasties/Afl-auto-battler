@@ -24,7 +24,7 @@ names what is missing. In each table the rows run in build order: the ball, then
 | 31, 32, 38 | Mids' layout, ruck's start, six a side in each 50 | as the laws and ABC say | ABC24, LAWS26 | P1 |
 | 39 | Highest forward | 40-50 m from goal | SEAK23 | P1 |
 | 40, 41 | Other forwards | 30-50 m from goal (2019 club examples, each with a man in the goal square), five repeat places; nobody has to start in the goal square now | AFL-WASH19, SEAK23; AFL7, LAWS26 | P1 |
-| 42 | Backs | one arm's reach (0.835 m) goal side of their man, on the line from him to the middle of the goal they defend ("close", "slightly goalside"; the distance is the director's answer) | AFL-WASH19, WAFB14, DIR-2026-12-11-BACKS | P1 |
+| 42 | Backs | one arm's reach (0.835 m) goal side of their man, on the line from him to the middle of the goal they defend ("close", "slightly goalside"; the distance is the director's answer) | AFL-WASH19, WAFB14, DIR-2026-12-11-BACKS | P1; body `gather_reach` |
 | 44 | Sweeper | about 15 m behind (clubs used to; wings now come up) | WINGART | P1 |
 
 ## 2. The spec, rulings and the game's own systems
@@ -105,7 +105,7 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
 - Items 19 and 21, body size and steering (the 3D view's 0.75 m and 0.45 m): `radius_m` and `avoidance_m` stay
   empty because the rules test pins them empty, and the 3D view's code is not a registered source.
 - Ruling 2.20 (no goal-square start) and the 27 Nov note that a fumble at full sprint stays loose: only the 9 Dec
-  answers are cited as rulings; the goal-square line cites the 2026 laws and AFL7 instead.
+  and 11 Dec answers are cited as rulings; the goal-square line cites the 2026 laws and AFL7 instead.
 - Measured, with no line asking for it yet: the holder's own 1.06 s before he disposes.
 - Gaps this sheet answers, taken out of the register: G1-throw-height (4 m), G2-wing-in (the tap-side rule),
   G4-tackle-start (about 1 m), G7-ruck-top-speed (his own Speed rating), P1-mids-count (three and the ruck),

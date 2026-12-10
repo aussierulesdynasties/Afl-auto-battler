@@ -20,7 +20,7 @@ anything.
   (board: Max Holmes chasing Lloyd Meek's tap; the other answer was "only when his job changes"). Meaning: the carry
   starts at a tap, kick, handball, touch, landing, gather or his job changing, only for a man whose run it changes,
   counted from that moment; re-reckoning never restarts it. Holmes keeps his line 0.7 s after the tap and reaches the
-  ball at 3.2 s. Where: `body.json` `reaction_s`; `BrainMovement.react`; `BrainWorld` happenings. Source: transcript
+  ball at 3.2 s. Where: `body.json` `reaction_s`; `BrainMovement.react`; `BrainWorld` happenings (step B, to come). Source: transcript
   c4467b24, 2026-12-10T16:37:42Z.
 - **03:37 · how far a back stands from his man (DIR-2026-12-11-BACKS).** "Arm's reach, goal side (Recommended)"
   (board: Jack Henry on Mitch Lewis; the other answer was two metres goal side). Meaning: at a centre ball-up each
