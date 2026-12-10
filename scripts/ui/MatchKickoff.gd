@@ -57,6 +57,8 @@ static func upcoming_match() -> Dictionary:
 ## play live, so the caller sims the round. `replace`: the match takes this
 ## screen's place in the back stack, so full time's Continue goes to the hub.
 static func start(tree: SceneTree, replace := false) -> bool:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233): the caller's sim shows the note
+		return false
 	if busy:
 		return true
 	var m := upcoming_match()

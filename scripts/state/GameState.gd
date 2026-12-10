@@ -5000,7 +5000,8 @@ func preseason_stop() -> String:
 	# The pre-season match (director, 2026-11-03: the intra-club match and the
 	# practice match are one): the opponent and the trial, then the report.
 	if str(PreSeason.STOPS.get(w, "")) == "practice" and preseason.get("practice") is Dictionary \
-			and not bool((preseason["practice"] as Dictionary).get("seen", false)):
+			and not bool((preseason["practice"] as Dictionary).get("seen", false)) \
+			and MatchSim.ENGINE_ON:   # never with no match engine (row 233): a save stopped here goes on past it
 		return "practice"
 	# The papers, in the quiet last week: the ladder and the story to answer.
 	if str(PreSeason.STOPS.get(w, "")) == "papers" and not papers_record().is_empty() \
@@ -5204,7 +5205,9 @@ func _preseason_week_begin() -> Variant:
 		preseason["trial"] = PreSeason.trial(my_list, career_seed, season_year, my_club)
 		preseason["trial_seen"] = false
 		return "trial"
-	if str(PreSeason.STOPS.get(w, "")) == "practice":
+	# No match engine (the dice were removed, director 2026-12-10; row 233): no
+	# practice match is played at any club, so the week goes on without one.
+	if str(PreSeason.STOPS.get(w, "")) == "practice" and MatchSim.ENGINE_ON:
 		return _ai_practices(clubs)
 	if str(PreSeason.STOPS.get(w, "")) == "papers":
 		_build_papers()
@@ -5843,7 +5846,7 @@ func preseason_advance() -> String:
 		"story":
 			_end_preseason_cards()
 		"practice":
-			if not practice_played():
+			if not practice_played() and MatchSim.ENGINE_ON:
 				sim_practice_match()
 				mark_dirty()
 				autosave()
@@ -15025,6 +15028,11 @@ func sim_week_stops() -> Array:
 func sim_week() -> String:
 	if season == null:
 		return "none"
+	# No match engine (row 233): nothing changes, not even the orders.
+	if not MatchSim.ENGINE_ON:
+		last_results = []
+		last_phase = "no_engine"
+		return "no_engine"
 	var orders := _sim_week_orders()
 	return _sim_week_after(orders, advance())
 
@@ -15033,6 +15041,11 @@ func sim_week() -> String:
 func sim_week_async() -> String:
 	if season == null:
 		return "none"
+	# No match engine (row 233): nothing changes, not even the orders.
+	if not MatchSim.ENGINE_ON:
+		last_results = []
+		last_phase = "no_engine"
+		return "no_engine"
 	var orders := _sim_week_orders()
 	var phase: String = await advance_async()
 	return _sim_week_after(orders, phase)
@@ -17313,6 +17326,9 @@ func skip_season(orders := {}, to := "season") -> Dictionary:
 func skip_begin(orders := {}, to := "season") -> Dictionary:
 	if season == null or is_sacked() or _skip_reached(to):
 		return {"ok": false, "year": season_year, "weeks": 0, "reason": "none", "to": to, "done": true}
+	# No match engine (row 233): the skip ends before it changes anything.
+	if not MatchSim.ENGINE_ON:
+		return {"ok": false, "year": season_year, "weeks": 0, "reason": "no_engine", "to": to, "done": true}
 	_batching = true
 	_skip_orders = SkipOrders.defaults(club_plan)
 	_skip_orders.merge(orders, true)

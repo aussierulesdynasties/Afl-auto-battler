@@ -1311,6 +1311,9 @@ func _with_bulk_skip(b: Button, season: Season) -> Button:
 ## A home-and-away hold: how far to skip. Each answer goes on to the survey for
 ## that skip; Cancel or Android Back closes it.
 func _open_skip_choice() -> void:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233): the note, nothing changed
+		UiKit.no_match_engine(self)
+		return
 	var season: Season = GameState.season
 	if season == null or season.is_season_over() or GameState.is_sacked() or season.is_regular_done():
 		return
@@ -1413,6 +1416,9 @@ static func skip_lines(season: Season, year: int, answers: Dictionary, to := "se
 
 ## Opens the skip survey on the club's current answers, when there is something left to skip.
 func _open_skip_confirm(to := "season") -> void:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233): the note, nothing changed
+		UiKit.no_match_engine(self)
+		return
 	var season: Season = GameState.season
 	if season == null or season.is_season_over() or GameState.is_sacked():
 		return
@@ -2498,6 +2504,9 @@ func _sim_asks_first() -> bool:
 
 ## Sim the week: a card your orders say to ask about opens first; else the confirm, or the sim.
 func _on_sim_round_pressed() -> void:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233): the note, nothing changed
+		UiKit.no_match_engine(self)
+		return
 	# Your standing orders say ask you (P-66): the week waits for the card.
 	var stops := GameState.sim_week_stops()
 	if not stops.is_empty():

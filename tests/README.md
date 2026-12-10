@@ -22,7 +22,9 @@ run; a failing run uploads the logs as an artifact.
 CI runs the suites as twelve parallel shards. `tools/ci_shards.txt` says which suites each
 shard runs, planned from measured timings. Every `tests/run_<name>_tests.gd`
 is a suite, so a new one needs no list entry: `tools/ci_shards.py` puts it on
-the lightest shard until the weekly re-plan. Before the shards, the `lint` job runs the
+the lightest shard until the weekly re-plan. Runners in `tests/engine_off/` are not suites: they
+play matches, and no match is played until the footballing brain does (row 233; the dice were
+removed 2026-12-10). Move one back to `tests/` when the brain can run it. Before the shards, the `lint` job runs the
 static rules that need no Godot (`python3 -I tools/lint/lint.py`, see
 [tools/lint/README.md](../tools/lint/README.md): copy voice, colour cues, type roles, sim
 boundaries, the autoload compile rule, gdlint) and the dataset, suite-seed, intake-harness and

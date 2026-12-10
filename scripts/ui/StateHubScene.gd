@@ -436,6 +436,9 @@ func _action(phase: String, wk: Dictionary) -> Control:
 ## matches with it), "off" plays on to the AFL season's end, "step" runs the
 ## off-season into the next season or the draft. Then it saves and moves on.
 func _run(kind: String) -> void:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233): the note, nothing changed
+		UiKit.no_match_engine(self)
+		return
 	var text := "Playing the week..."
 	if kind == "off":
 		text = "Playing out the %d season..." % int(GameState.season_year)
