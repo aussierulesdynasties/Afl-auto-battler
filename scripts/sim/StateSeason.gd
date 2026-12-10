@@ -105,6 +105,8 @@ func set_strengths(by_code: Dictionary) -> void:
 ## Plays every round and finals week due by AFL week `afl_week`. Returns the
 ## results played, in order.
 func play_to(afl_week: int) -> Array:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233): no round is played, nothing changes
+		return []
 	var out := []
 	while round_index < fixture.size() and int(weeks[round_index]) <= afl_week:
 		out.append_array(play_round())
