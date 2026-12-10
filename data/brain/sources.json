@@ -778,6 +778,34 @@
 			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
 			"what": "The ruck's hitting side, reversed at 19:29 because one side for every ruck repeats every contest: option A, each his own hand (new player fact; real players right-handed unless a source says otherwise; new players about 1 in 10 left-handed). His level mid stands on that side."
 		},
+		"DIR-2026-12-09-DEEP": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "1. Hold up the ground",
+			"where": "question box, 9 Dec 2026; .claude/skills/footybrain/references/rulings.md",
+			"what": "Once the ball is past the middle of our back 50, our forwards (the question: they have no one to mind down there) stop coming back and wait up around the centre square for the rebound."
+		},
+		"DIR-2026-12-09-FOOTYFIRST": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "A. Yes, football first",
+			"where": "question box, 9 Dec 2026; .claude/skills/footybrain/references/rulings.md",
+			"what": "A player plays football first: he minds his man, leads, contests the ball or chases. Only with none of those to do does he drift to his place in the team's shape."
+		},
+		"DIR-2026-12-09-LEAN": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "3. Half",
+			"where": "question box, 9 Dec 2026; .claude/skills/footybrain/references/rulings.md",
+			"what": "When the ball moves across the ground, the team leans half the ball's sideways move toward it (no study measured this)."
+		},
+		"DIR-2026-12-09-SLIDE": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "C. Slide and stretch",
+			"where": "question box, 9 Dec 2026; .claude/skills/footybrain/references/rulings.md",
+			"what": "When the ball moves up or down the ground, the team's centre slides between ALX19's four measured centres, one for each quarter of the ground the ball is in, and shortens and narrows to the study's length and width for that quarter."
+		},
 		"DIR-2026-12-09-TAP": {
 			"kind": "director",
 			"date": "2026-12-09",
@@ -825,7 +853,14 @@
 			"date": "2026-12-09",
 			"words": "you know the 666 rule? / A. 1: the high half-forward",
 			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
-			"what": "Win Contest at the centre ball-up: 6-6-6 holds until the throw; after it the side sends one extra man, its high half-forward, to the ball."
+			"what": "Win Contest at the centre ball-up: 6-6-6 holds until the throw; after it the side sends one extra man, its high half-forward, to the ball. Since DIR-2026-12-11-HHF there are two high half-forwards (the flanks); which one goes is gap S-hhf-extra-man."
+		},
+		"DIR-2026-12-11-HHF": {
+			"kind": "director",
+			"date": "2026-12-11",
+			"words": "btw the high half forwards are only the two positions on the forward half flanks, the centre half forward is generally another key forward or aerially capable forward",
+			"where": "chat, 11 Dec 2026 01:11 AEDT",
+			"what": "The high half-forwards are the two half-forward flanks (HFFL, HFFR). The centre half-forward (HFF) is generally another key forward or an aerially capable forward: he reads the key forward's card (A1)."
 		},
 		"REPO-SPEED-SCALE": {
 			"kind": "repo",
@@ -1020,6 +1055,10 @@
 		"N3-READ": {
 			"section": "N3",
 			"what": "Read error: how far off a player's first guess of where a dropping ball lands is, and how that depends on his Reading the play rating. Counted in the 2026 grand final's last quarter and the 2021 grand final highlights: of 134 men seen clearly near a dropping ball, 102 stepped toward it, 27 held their spot, 3 went sideways and 2 went the wrong way: 5 of 134, about 4 in 100, started off line. The footage cannot split that between poor and good readers."
+		},
+		"S-hhf-extra-man": {
+			"section": "spec",
+			"what": "Which of the two high half-forwards is a Win Contest side's extra man after the throw at a centre ball-up: DIR-2026-12-09-CONTEST names one, DIR-2026-12-11-HHF makes them two. Not ruled."
 		}
 	}
 }

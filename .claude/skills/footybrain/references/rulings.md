@@ -9,13 +9,68 @@ the transcript id and UTC time of his message. Nothing here is an agent's idea. 
 answered are at the end under "Open questions for him": they are not rulings. Search this file before asking him
 anything.
 
+## 11 December 2026
+
+- **01:25 · the MCG plays on its published size.** "omg why is this even a roadblock for us, the dimensions of the
+  ground are easily googlable, its not hidden information" (no aerial showed the AFL line all round: Victoria's is
+  from the cricket season, the footy-season satellite shots leave half the line in shadow). Meaning: no trace; the MCG
+  plays on its published 160 x 141 m as an ellipse, the way Marvel does. Supersedes the 01:14 and 00:33 "trace the
+  MCG". Where: `tools/grounds/boundary/fit_boundary.py` PUBLISHED; `data/ground_boundaries.json` mcg;
+  `tests/test_brain_centre.gd`. Source: transcript c4467b24, 2026-12-10T14:25:00Z.
+- **01:14 · tracing the MCG.** "you can trace the mcg if its brain work, i got confused and thought you were 3d
+  modelling" (after "excuse me, why are you doing mcg work." at 01:09). Meaning: the MCG boundary work for test (b)
+  is brain work, not ground modelling. The trace itself was dropped at 01:25. Source: transcript c4467b24,
+  2026-12-10T14:14:37Z.
+- **01:11 · who the high half-forwards are (DIR-2026-12-11-HHF).** "btw the high half forwards are only the two
+  positions on the forward half flanks, the centre half forward is generally another key forward or aerially capable
+  forward". Meaning: HFFL and HFFR are the high half-forwards; HFF (centre half-forward) reads the key forward's card
+  A1 and does the key forward's jobs, not the link man's. The 9 Dec CONTEST answer named one high half-forward, so
+  which of the two runs in is now open (below). Where: `slots.json` HFF, HFFL, HFFR; `adjust.json` contest
+  `centre_ballup`; `sources.json` DIR-2026-12-11-HHF and gap S-hhf-extra-man; `implementation-plan.md` N1 card list;
+  research cards A1 and A3. Source: transcript c4467b24, 2026-12-10T14:11:08Z.
+- **00:33 · test grounds.** "trace just the mcg and marvel" (asked: the legal-setup test named the MCG, Norwood and
+  Bellerive, only Norwood was traced; A was Norwood, Marvel and Kardinia Park now, B was trace the MCG and Bellerive
+  first). Meaning: test (b) runs on the MCG and Marvel (the MCG on its published size since 01:25, not traced).
+  The question wrongly called Marvel traced: its shut roof hides the painted line from above, so it plays on its
+  real size by his 29 Nov pick (`data/ground_boundaries.json`). Where:
+  `implementation-plan.md` test (b); `tests/test_brain_centre.gd` GROUNDS; TODO row 232. Source: transcript c4467b24,
+  2026-12-10T13:33:19Z.
+- **00:33 · the N3 build order.** "Yes, build it (Recommended)" to the critic-reviewed plan: fix the built pieces
+  first, then a whole ball-up shown from above (numbered dots in club colours, speeds, the ball's height, the clock,
+  real pace, no animation), then the contest, tap, gather and first kick, then the team shape, then 200 ball-ups and
+  the film; "Until there is a real figure, every player reads exactly where the ball will come down" (the read error
+  stays off until a source gives one); each new rule still comes to him with pictures first. Where:
+  `.claude/review/n3_build_proposal.md` (gitignored, not committed). Source: transcript c4467b24,
+  2026-12-10T13:33:19Z.
+
 ## 9 December 2026
 
+- **23:02 · the ball deep in our back 50 (DIR-2026-12-09-DEEP).** "1. Hold up the ground". The option: "our forwards
+  stay up around the centre square, ready for the rebound" (the other: "they keep coming back with the ball, 8.9 m
+  closer to the goal we're defending"; the question said "Our forwards have no one to mind down there"). Meaning:
+  once the ball is past the middle of our back 50, our forwards stop coming back and wait up around the centre
+  square. Where: `sources.json`; the team shape (N3 step D). Source: transcript
+  13a6b2b8, 2026-12-09T12:02:00Z.
+- **22:56 · football first (DIR-2026-12-09-FOOTYFIRST).** "A. Yes, football first". The question: a player minds his
+  man, leads, contests the ball or chases; only with none of those to do does he drift to his place in the team's
+  shape (requirements.md FR-4). Meaning: jobs first, the shape only for a man with no job. Where: `sources.json`;
+  the team shape (N3 step D). Source: transcript 13a6b2b8, 2026-12-09T11:56:02Z.
+- **22:18 · leaning toward the ball's side (DIR-2026-12-09-LEAN).** "3. Half". The option: the team leans half the
+  ball's sideways move (worked: the ball goes 20 m across, the team leans 10 m, the near half-back flanker ends 38 m
+  out and the far one 18 m). No study measured this (ALX19 pooled left and right). Where: `sources.json`; the team
+  shape (N3 step D). Source: transcript 13a6b2b8, 2026-12-09T11:18:13Z.
+- **22:05 · following the ball up and down the ground (DIR-2026-12-09-SLIDE).** "C. Slide and stretch". The option:
+  the team's centre slides between ALX19's four measured centres (one for each quarter of the ground the ball is in)
+  and the team shortens and narrows to the study's length and width for that quarter (worked: the ball goes 20 m back
+  from the centre; a half-back flanker 45 m back and 30 m out goes 13.4 m back and 2 m in). How the team moves
+  between the four is not measured. Where: `sources.json`; the team shape (N3 step D). Source: transcript 13a6b2b8,
+  2026-12-09T11:05:53Z.
 - **19:29 · the ruck's hitting side, reversed (DIR-2026-12-09-HAND).** "if this will create repetitive ruck
   contests, reverse my verdict". It would (the 02:59 option itself said "every centre ball-up leans the same way"), so
   his answer is now "A. Each his own hand": real players right-handed unless a source says otherwise, new players
-  about 1 in 10 left-handed. Replaces the 02:59 entry below. Where: to be changed in `jobs.json:117-122`,
-  `sources.json:774-780`, `numbers-sheet.md:70` in the N3 build. Source: transcript 13a6b2b8, 2026-12-09T08:29:05Z.
+  about 1 in 10 left-handed. Replaces the 02:59 entry below. Where: `jobs.json` ruck `hitting_side`, `sources.json`
+  DIR-2026-12-09-HAND, `numbers-sheet.md` row 4, `phases.json` (the level mid on his ruck's hand side; all four
+  changed); giving each new player his hand is N3 step A (the build proposal). Source: transcript 13a6b2b8, 2026-12-09T08:29:05Z.
 - **17:41 · this skill.** "compile all learnings into /footybrain skill". Meaning: the brain's rulings, rules and
   pitfalls live in this skill. Where: `.claude/skills/footybrain/`.
 - **17:39, 15:20 and 13:58 · keep building.** "keep going on the brain". Meaning: the brain stays the job. Where: not
@@ -63,8 +118,10 @@ anything.
 - **05:00 · keep building.** "keep going".
 - **04:07 · Win Contest at the centre ball-up (DIR-2026-12-09-CONTEST).** "A. 1: the high half-forward". Meaning: a
   Win Contest side sends one extra man to the ball after the throw, its high half-forward (6 v 5 once the tap-side
-  wings join; the wings come from WINGART and REPO-FR12, not his words). Where: `adjust.json:141-147`; `slots.json:2954-2960`; `sources.json:816-822`;
-  `numbers-sheet.md:72`. Not asked: how this sits with his 3 Dec "hover nearby" answer (see Open questions).
+  wings join; the wings come from WINGART and REPO-FR12, not his words). Since 11 Dec (DIR-2026-12-11-HHF) the high
+  half-forwards are the two flanks, so which one runs in is open. Where: `adjust.json` contest `centre_ballup`;
+  `slots.json` HFFL and HFFR P1; `sources.json` DIR-2026-12-09-CONTEST; `numbers-sheet.md:72`. Not asked: how this
+  sits with his 3 Dec "hover nearby" answer (see Open questions).
 - **03:51 · 6-6-6.** "you know the 666 rule?" Meaning: the first contest box miscounted the men; 6-6-6 holds until the
   throw, with the ruck and three mids a side in the square. Where: `numbers-sheet.md:72`.
 - **03:51 · ruck tap aim (DIR-2026-12-09-TAP).** "A. Yes, a little, by Ruck rating". Meaning: an untouched tap lands a
@@ -359,7 +416,9 @@ are not re-asked in the same form. Ask each with a worked example and pictures (
 - Staggered thinks or a common beat.
 - The fallback oval used when a ground has no real size.
 - The tension between the plans' shapes and his SHAPE ruling (to show with N3's film).
-- At a centre ball-up under Win Contest, does the 9 Dec high half-forward run in, against the 3 Dec "hover nearby"
-  answer?
+- At a centre ball-up under Win Contest, one box with pictures when the tap and gather are built: which of the two
+  high half-forwards (the flanks, DIR-2026-12-11-HHF) is the extra man after the throw (gap S-hhf-extra-man); how
+  his run sits with the 3 Dec "hover nearby" answer; and who starts nearest the arc (today the setup picks the
+  centre half-forward, `BrainCentreSetup.gd` PICKS).
 - The seed-555 fold-in box (asked, unanswered).
 - N3-READ (refused at 03:51, "i dont understand, why are you talking about baseball", and at 07:44 with no words).

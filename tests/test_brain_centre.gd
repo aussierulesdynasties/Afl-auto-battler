@@ -3,7 +3,7 @@ extends RefCounted
 ## build steps 2-5: the ground at its real size, the one ball, a man's body
 ## moving at no more than his own rated top speed, and the legal setup before
 ## the throw. Tests (a) and (c)-(h) wait for the steps that build them. Where
-## a line is missing (an untraced ground's shape, the full forward's place)
+## a line is missing (the shape of a ground with no line, the full forward's place)
 ## the classes refuse by name, and these tests check the refusal.
 ## Run through tests/run_brain_centre_tests.gd.
 ## Seeded by design: every setup draws from a RandomNumberGenerator seeded per
@@ -14,10 +14,16 @@ var checks := 0
 
 const DIR := "res://scripts/sim/brain/"
 const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup"]
-## Test (b)'s grounds (implementation-plan.md, N3). Only Norwood has a traced
-## boundary; the MCG and Bellerive are refused until a line gives their shape.
-const GROUNDS := ["MCG", "Norwood Oval", "Bellerive Oval"]
+## Test (b)'s grounds (implementation-plan.md, N3; director 11 Dec: "trace just
+## the mcg and marvel"). Both lines are their published sizes, read like a
+## traced line (data/ground_boundaries.json): Marvel by the director's pick of
+## 29 Nov (the shut roof hides the painted line), the MCG by his words of 11 Dec
+## ("the dimensions of the ground are easily googlable").
+const GROUNDS := ["MCG", "Marvel Stadium"]
+## The traced ground the other tests place on.
 const TRACED := "Norwood Oval"
+## A ground with a published size and no line yet: refused by name.
+const NO_LINE := "SCG"
 ## Test (b)'s seeds (implementation-plan.md, N3).
 const SEED_FROM := 40000
 const SEEDS := 200
@@ -115,7 +121,10 @@ func _test_sourced_lines_read_by_id() -> void:
 		var src: Array = (d.line(id) as Dictionary).get("src", [])
 		_check(not src.is_empty(), "line %s carries its source" % id)
 	var ranges := {"ruck_at_throw_m": [3.0, 4.5], "mid_at_throw_m": [4.8, 8.6], "wing_at_throw_m": [24.0, 28.2],
-			"fwd_from_goal_m": [30.0, 50.0], "fwd_highest_from_goal_m": [40.0, 50.0], "bounce_back_m": [0.6, 1.0]}
+			"fwd_from_goal_m": [30.0, 50.0], "fwd_highest_from_goal_m": [40.0, 50.0], "bounce_back_m": [0.6, 1.0],
+			# The grand final's centre ball-up timings (GF26), the checks the passage is measured against.
+			"throw_to_first_kick_s": [2.5, 3.5], "throw_to_hit_s": [1.12, 1.45], "tap_lands_m": [0.75, 5.03],
+			"hit_to_holder_s": [0.04, 3.24], "hit_to_disposal_s": [1.0, 4.4]}
 	for id in ranges:
 		_check(d.range_of(id) == ranges[id], "range %s reads %s (got %s)" % [id, str(ranges[id]), str(d.range_of(id))])
 	# A gap never reads as a number, and a range-only line has no value.
@@ -134,20 +143,21 @@ func _ground(name: String):
 
 
 func _test_ground_real_size() -> void:
-	var traced := {"MCG": false, "Norwood Oval": true, "Bellerive Oval": false}
-	var size := {"MCG": Vector2(160, 141), "Norwood Oval": Vector2(164, 109), "Bellerive Oval": Vector2(175, 122)}
-	_check(GROUNDS.size() == 3, "three test grounds")
-	for name in GROUNDS:
+	var has_line := {"MCG": true, "Marvel Stadium": true, "Norwood Oval": true, "SCG": false}
+	var size := {"MCG": Vector2(160, 141), "Marvel Stadium": Vector2(160, 129), "Norwood Oval": Vector2(164, 109),
+			"SCG": Vector2(155, 136)}
+	_check(GROUNDS.size() == 2, "two test grounds")
+	for name in GROUNDS + [TRACED, NO_LINE]:
 		var g = _ground(name)
 		if g == null:
 			return
 		_check(g.has_known_size() and absf(float(g.length) - size[name].x) < EPS and absf(float(g.width) - size[name].y) < EPS,
 				"%s has its published size %s" % [name, str(size[name])])
-		_check(g.has_traced_shape() == traced[name], "%s traced shape: %s" % [name, traced[name]])
-		if not traced[name]:
-			# No line gives an untraced ground's shape: it is not played on a guess.
-			_check(not g.ok() and str(g.problems).contains("no traced boundary"),
-					"%s, untraced, is refused by name: %s" % [name, str(g.problems)])
+		_check(g.has_shape() == has_line[name], "%s has a line: %s" % [name, has_line[name]])
+		if not has_line[name]:
+			# A ground with no line is not played on a guess.
+			_check(not g.ok() and str(g.problems).contains("no boundary line"),
+					"%s, with no line, is refused by name: %s" % [name, str(g.problems)])
 			_check(not g.on_ground(Vector2.ZERO), "%s: nothing is on a ground with no shape" % name)
 			continue
 		_check(g.ok(), "%s can be played: %s" % [name, str(g.problems)])
@@ -407,30 +417,25 @@ func _expected_left_out(left_out: Array) -> bool:
 	return left_out.is_empty()
 
 
-## Test (b): a legal setup on 200 seeds at each of the three grounds. What can
-## be built is checked strictly; what a gap blocks is refused by name and the
-## plan's full finish line is printed as not met.
+## Test (b): a legal setup on 200 seeds at each test ground, checked strictly,
+## and a ground with no line refused by name.
 func _test_legal_setup_200_seeds() -> void:
 	var cs = _cls("BrainCentreSetup")
 	var d = _d()
 	if cs == null or d == null:
 		return
 	var sides := _sides()
-	var legal := 0
-	var refused_untraced := 0
+	var total := 0
 	var shown := 0
 	for name in GROUNDS:
 		var g = _ground(name)
 		if g == null:
 			return
+		var legal := 0
 		for i in SEEDS:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = SEED_FROM + i
 			var r: Dictionary = cs.place(g, d, sides[0], sides[1], rng)
-			if not g.has_traced_shape():
-				if str(r["problems"]).contains("no traced boundary") and (r["men"] as Array).is_empty():
-					refused_untraced += 1
-				continue
 			var bad: Array = (r["problems"] as Array) + cs.problems_of(g, d, r["men"], r["left_out"])
 			if not _expected_left_out(r["left_out"]):
 				bad.append("left out %s, not nobody" % str(r["left_out"]))
@@ -448,12 +453,18 @@ func _test_legal_setup_200_seeds() -> void:
 			elif shown < 5:
 				shown += 1
 				_check(false, "%s seed %d: %s" % [name, SEED_FROM + i, str(bad)])
-	_check(legal == SEEDS, "%d of %d Norwood setups legal for every man a line places (seeds %d-%d)" % [legal, SEEDS,
-			SEED_FROM, SEED_FROM + SEEDS - 1])
-	_check(refused_untraced == SEEDS * 2, "%d of %d MCG and Bellerive setups refused by name (no traced boundary)" % [
-			refused_untraced, SEEDS * 2])
-	print("Test (b) as the plan writes it (600 full 6-6-6 setups on the MCG, Norwood and Bellerive): NOT MET. "
-			+ "%d of 600 placed, all 36 men each. Gap: untraced ground's shape (MCG, Bellerive)." % legal)
+		_check(legal == SEEDS, "%d of %d %s setups legal, all 36 men placed (seeds %d-%d)" % [legal, SEEDS, name,
+				SEED_FROM, SEED_FROM + SEEDS - 1])
+		total += legal
+	var none = _ground(NO_LINE)
+	if none != null:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = SEED_FROM
+		var r: Dictionary = cs.place(none, d, sides[0], sides[1], rng)
+		_check(str(r["problems"]).contains("no boundary line") and (r["men"] as Array).is_empty(),
+				"%s, with no line, is refused by name and places nobody: %s" % [NO_LINE, str(r["problems"])])
+	print("Test (b) as the plan writes it (400 full 6-6-6 setups on the MCG and Marvel): %s. %d of 400 placed." % [
+			"MET" if total == SEEDS * GROUNDS.size() else "NOT MET", total])
 
 
 func _test_setup_check_refuses_illegal() -> void:

@@ -45,7 +45,7 @@ Animation is out of scope.
 Each card gives: the job, what he watches, his if-thens, and what makes him change his mind. Teams set roles
 differently; this is the common pattern.
 
-### A1. Key forward (full-forward, the tall target)
+### A1. Key forward (full-forward and centre half-forward, the tall target)
 - **Job.** Be the main inside-50 target, and bring the ball to ground when he can't mark it.
   - Main targets get 70-96 inside-50 targets a season, e.g. Ben King 96 and Curnow 95 [TGT24, 2024].
   - Wheelo key forwards: 1.38 marks on the lead and 3.17 shots a game ([SHAPE], Wheelo 2026).
@@ -80,7 +80,9 @@ differently; this is the common pattern.
 - **Changes his mind when** the ball goes over his head into the back half. He then pushes up to the arc or wing
   to defend (built from [TW-HF]).
 
-### A3. Centre half-forward / high half-forward (the link)
+### A3. High half-forward (the link)
+- **Who.** The two half-forward flanks. The centre half-forward is generally another key forward or an aerially
+  capable forward, so he reads A1 (the director, 11 Dec 2026).
 - **Job.** Lead up the ground to give a kick target in transition, then work back towards goal.
   - In the modern role, he also defends the opposition's ball movement [TW-HF, 2024].
 - **Watches.** The opposition half-back who wants to rebound, and the space in the middle of the ground.
@@ -94,7 +96,7 @@ differently; this is the common pattern.
   premiers ranked in the top 6 for defending ball movement [TW-HF, 2024].
 
 ### A4. Half-forward flanker
-- As A3, but wider. He keeps width so the switch has somewhere to go, and pushes up to the wing defensively.
+- As A3, played from the flank (the flanks are the high half-forwards). He keeps width so the switch has somewhere to go, and pushes up to the wing defensively.
 - At forward-50 ball-ups, he holds a "release" spot at the back of the stoppage [GF21].
 - Built from [TW-HF], [VIS] S12.
 

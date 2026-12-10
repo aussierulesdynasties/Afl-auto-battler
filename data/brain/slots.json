@@ -2917,21 +2917,34 @@
 		}
 	},
 	"HFF": {
-		"title": "Half forward",
+		"title": "Centre half-forward",
 		"cards": [
-			"A3"
+			"A1"
 		],
 		"reads": {
-			"text": "Reads role card A3 (Centre half-forward / high half-forward).",
+			"text": "Reads role card A1 (Key forward): the centre half-forward is generally another key forward or an aerially capable forward.",
 			"src": [
-				"REPO-N1-PLAN"
+				"REPO-N1-PLAN",
+				"DIR-2026-12-11-HHF"
 			]
 		},
 		"notes": [
 			{
-				"text": "A low-possession role; in the modern role he also defends the opposition's ball movement.",
+				"text": "He is not a high half-forward: those are the two half-forward flanks.",
 				"src": [
-					"TW-HF"
+					"DIR-2026-12-11-HHF"
+				]
+			},
+			{
+				"text": "Runs 5.8% less distance and 15.6% less high-speed running than nomadic players.",
+				"src": [
+					"ESM20"
+				]
+			},
+			{
+				"text": "Talls are often sent up the ground, with smalls left deep and the ball kicked over the top.",
+				"src": [
+					"SEN25F"
 				]
 			}
 		],
@@ -2950,22 +2963,6 @@
 							"WAFB14"
 						],
 						"job": "lead"
-					},
-					{
-						"text": "On a Win Contest plan he is the extra man: after the throw he goes to the ball, making it 6 v 5 once the wings on the tap's side have joined.",
-						"src": [
-							"DIR-2026-12-09-CONTEST",
-							"WINGART",
-							"REPO-FR12"
-						]
-					},
-					{
-						"text": "On any other plan he has no job at the ball-up and takes his place in the team's shape. In the TV picture forwards held well off the contest: in one wide frame 3.5 s after the throw, three forward-back pairs still stood 28-44 m from it, the nearest at the top of the 50 m arc (measured).",
-						"src": [
-							"DIR-2026-12-09-CONTEST",
-							"M-SBSP",
-							"GF26"
-						]
 					}
 				],
 				"shape": {
@@ -3006,12 +3003,19 @@
 			"P4": {
 				"duty": [
 					{
-						"text": "If his team has the ball in its back half, push up to the wing or centre, and be a kick target or a marking contest at the hit-up point.",
+						"text": "If a teammate looks up with time, lead into the space in front, then turn and fight back for the ball.",
 						"src": [
-							"TW-HF",
-							"ALX19"
+							"YC24"
 						],
-						"job": "lead"
+						"job": "lead",
+						"until": "beaten_to_lead"
+					},
+					{
+						"text": "If he is beaten to the lead, double back towards goal for the kick over the top.",
+						"src": [
+							"YC24",
+							"SEN25F"
+						]
 					}
 				],
 				"shape": {
@@ -3024,12 +3028,19 @@
 			"P5": {
 				"duty": [
 					{
-						"text": "If his team has the ball in its back half, push up to the wing or centre, and be a kick target or a marking contest at the hit-up point.",
+						"text": "If a teammate looks up with time, lead into the space in front, then turn and fight back for the ball.",
 						"src": [
-							"TW-HF",
-							"ALX19"
+							"YC24"
 						],
-						"job": "lead"
+						"job": "lead",
+						"until": "beaten_to_lead"
+					},
+					{
+						"text": "If he is beaten to the lead, double back towards goal for the kick over the top.",
+						"src": [
+							"YC24",
+							"SEN25F"
+						]
 					}
 				],
 				"shape": {
@@ -3040,23 +3051,6 @@
 				}
 			},
 			"P6": {
-				"duty": [
-					{
-						"text": "If the opposition wins the ball he becomes a defender: he guards space and closes the outlets.",
-						"src": [
-							"TW-HF"
-						],
-						"job": "press"
-					}
-				],
-				"shape": {
-					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
-					"src": [
-						"M-SBSP"
-					]
-				}
-			},
-			"P7": {
 				"duty": [],
 				"shape": {
 					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
@@ -3068,6 +3062,23 @@
 					"value": null,
 					"gap": "S-slot-duty",
 					"text": "No duty in the research for this position in this phase: he holds the shape."
+				}
+			},
+			"P7": {
+				"duty": [
+					{
+						"text": "The ball is going to a pack: only about 1 in 4 aerial contests is held, the rest go to ground.",
+						"src": [
+							"GF26"
+						],
+						"job": "contest"
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
 				}
 			},
 			"P8": {
@@ -3099,6 +3110,44 @@
 				}
 			},
 			"P10": {
+				"duty": [
+					{
+						"text": "If a teammate looks up with time, lead into the space in front, then turn and fight back for the ball.",
+						"src": [
+							"YC24"
+						],
+						"job": "lead",
+						"until": "beaten_to_lead"
+					},
+					{
+						"text": "If he is beaten to the lead, double back towards goal for the kick over the top.",
+						"src": [
+							"YC24",
+							"SEN25F"
+						]
+					},
+					{
+						"text": "The ball is going to a pack: only about 1 in 4 aerial contests is held, the rest go to ground.",
+						"src": [
+							"GF26"
+						],
+						"job": "contest"
+					},
+					{
+						"text": "He drags his defender away to open space for the smalls.",
+						"src": [
+							"VIS"
+						]
+					}
+				],
+				"shape": {
+					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
+					"src": [
+						"M-SBSP"
+					]
+				}
+			},
+			"P11": {
 				"duty": [],
 				"shape": {
 					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
@@ -3110,29 +3159,6 @@
 					"value": null,
 					"gap": "S-slot-duty",
 					"text": "No duty in the research for this position in this phase: he holds the shape."
-				}
-			},
-			"P11": {
-				"duty": [
-					{
-						"text": "If the opposition wins the ball he becomes a defender: he guards space and closes the outlets.",
-						"src": [
-							"TW-HF"
-						],
-						"job": "press"
-					},
-					{
-						"text": "If his team wins it back, sprint back towards goal so he isn't left as a high spare.",
-						"src": [
-							"TW-HF"
-						]
-					}
-				],
-				"shape": {
-					"text": "With no live job he goes to his place in the team's shape: the formation for this phase, adjusted for where the ball is.",
-					"src": [
-						"M-SBSP"
-					]
 				}
 			},
 			"P12": {
@@ -3152,22 +3178,29 @@
 		}
 	},
 	"HFFL": {
-		"title": "Half-forward flank",
+		"title": "Half-forward flank (high half-forward)",
 		"cards": [
+			"A3",
 			"A4"
 		],
 		"reads": {
-			"text": "Reads role card A4 (Half-forward flanker).",
+			"text": "Reads role card A3 (High half-forward, the link) and A4 (Half-forward flanker), which is A3 played from the flank.",
 			"src": [
-				"REPO-N1-PLAN"
+				"REPO-N1-PLAN",
+				"DIR-2026-12-11-HHF"
 			]
 		},
 		"notes": [
 			{
-				"text": "Built from the high half-forward's card, but wider.",
+				"text": "He is one of the two high half-forwards: the high half-forwards are the two half-forward flanks.",
 				"src": [
-					"TW-HF",
-					"VIS"
+					"DIR-2026-12-11-HHF"
+				]
+			},
+			{
+				"text": "A low-possession role; in the modern role he also defends the opposition's ball movement.",
+				"src": [
+					"TW-HF"
 				]
 			}
 		],
@@ -3186,6 +3219,16 @@
 							"WAFB14"
 						],
 						"job": "lead"
+					},
+					{
+						"text": "On a Win Contest plan one of the two high half-forwards is the extra man: after the throw he goes to the ball, making it 6 v 5 once the wings on the tap's side have joined. Which of the two goes is not ruled.",
+						"src": [
+							"DIR-2026-12-09-CONTEST",
+							"DIR-2026-12-11-HHF",
+							"WINGART",
+							"REPO-FR12"
+						],
+						"gap": "S-hhf-extra-man"
 					}
 				],
 				"shape": {
@@ -3228,7 +3271,7 @@
 			"P4": {
 				"duty": [
 					{
-						"text": "As the high half-forward, but wider: he keeps width so the switch has somewhere to go.",
+						"text": "A high half-forward kept wide on his flank: he keeps width so the switch has somewhere to go.",
 						"src": [
 							"TW-HF",
 							"VIS"
@@ -3388,22 +3431,29 @@
 		}
 	},
 	"HFFR": {
-		"title": "Half-forward flank",
+		"title": "Half-forward flank (high half-forward)",
 		"cards": [
+			"A3",
 			"A4"
 		],
 		"reads": {
-			"text": "Reads role card A4 (Half-forward flanker).",
+			"text": "Reads role card A3 (High half-forward, the link) and A4 (Half-forward flanker), which is A3 played from the flank.",
 			"src": [
-				"REPO-N1-PLAN"
+				"REPO-N1-PLAN",
+				"DIR-2026-12-11-HHF"
 			]
 		},
 		"notes": [
 			{
-				"text": "Built from the high half-forward's card, but wider.",
+				"text": "He is one of the two high half-forwards: the high half-forwards are the two half-forward flanks.",
 				"src": [
-					"TW-HF",
-					"VIS"
+					"DIR-2026-12-11-HHF"
+				]
+			},
+			{
+				"text": "A low-possession role; in the modern role he also defends the opposition's ball movement.",
+				"src": [
+					"TW-HF"
 				]
 			}
 		],
@@ -3422,6 +3472,16 @@
 							"WAFB14"
 						],
 						"job": "lead"
+					},
+					{
+						"text": "On a Win Contest plan one of the two high half-forwards is the extra man: after the throw he goes to the ball, making it 6 v 5 once the wings on the tap's side have joined. Which of the two goes is not ruled.",
+						"src": [
+							"DIR-2026-12-09-CONTEST",
+							"DIR-2026-12-11-HHF",
+							"WINGART",
+							"REPO-FR12"
+						],
+						"gap": "S-hhf-extra-man"
 					}
 				],
 				"shape": {
@@ -3464,7 +3524,7 @@
 			"P4": {
 				"duty": [
 					{
-						"text": "As the high half-forward, but wider: he keeps width so the switch has somewhere to go.",
+						"text": "A high half-forward kept wide on his flank: he keeps width so the switch has somewhere to go.",
 						"src": [
 							"TW-HF",
 							"VIS"

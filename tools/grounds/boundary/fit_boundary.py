@@ -17,7 +17,8 @@ smallest order whose fit is within ORDER_SLACK of the best order up to MAX_ORDER
 is never filled with a wiggle). Its error is measured as each traced point's distance to the curve,
 not along the ray.
 
-A ground whose line cannot be traced (Marvel: the shut roof hides it from above) but whose real size is known
+A ground whose line cannot be traced (Marvel: the shut roof hides it from above; the MCG: no aerial shows its AFL
+markings all round) but whose real size is known
 plays on the published size instead (PUBLISHED): an ellipse of that size centred and turned as the model's
 measured fence (GroundModels.FIT), its goal lines MatchMotion.GOAL_IN inside the ends, the fence the FIT
 ellipse. This keeps the model unstretched where the fence less FENCE would give the wrong field.
@@ -60,6 +61,10 @@ PUBLISHED = {
     "marvel": (159.5, 128.8, "Not traced: the shut roof hides the painted line from above, so no aerial shows it. "
                "Director's pick 29 Nov 2026: play Marvel on its real 159.5 x 128.8 m field, not the 168.9 x 139.9 m "
                "that the fence less 6 m gave."),
+    "mcg": (160.0, 141.0, "Not traced: no aerial found shows the AFL markings all round (Victoria's government aerial is "
+            "from the cricket season; the footy-season satellite shots leave half the line in the stands' shadow). "
+            "Director 11 Dec 2026: \"the dimensions of the ground are easily googlable\": play the MCG on its "
+            "published 160 x 141 m field (data/grounds.json)."),
 }
 GOAL_IN = 86.3 - 85.0   # MatchMotion.GOAL_IN: the goal lines this far inside an untraced ground's ends
 ELLIPSE_ORDER = 12      # an ellipse's radius to well under a millimetre
@@ -88,9 +93,17 @@ def ellipse(a, b):
 def published(slug, size, why, row):
     coef, rms, worst = ellipse(size[0] / 2.0, size[1] / 2.0)
     fcoef, frms, fworst = ellipse(row[4], row[5])
+    # The run-off between the line and the model's fence, every 10 degrees round from the +x goal, as for a
+    # traced ground. A published size that reaches the fence cannot be laid in that model: stop, never write it.
+    tt = np.radians(np.arange(0, 360, 10))
+    gap = design(tt, ELLIPSE_ORDER) @ np.array(fcoef) - design(tt, ELLIPSE_ORDER) @ np.array(coef)
+    if gap.min() <= 0.0:
+        sys.exit("%s: the published %.1f x %.1f m line reaches the model's fence (%.2f x %.2f m half-axes; "
+                 "run-off %.2f m at its narrowest)" % (slug, size[0], size[1], row[4], row[5], gap.min()))
     return {"frame": [row[0], row[1], row[3]], "goal_x": round(size[0] / 2.0 - GOAL_IN, 4), "boundary": coef,
             "boundary_fit": {"order": ELLIPSE_ORDER, "rms_m": rms, "max_m": worst},
             "fence": fcoef, "fence_fit": {"order": ELLIPSE_ORDER, "rms_m": frms, "max_m": fworst},
+            "runoff_m": {"min": round(float(gap.min()), 2), "max": round(float(gap.max()), 2)},
             "source": why + " The line is that size as an ellipse, centred and turned as the model's measured fence "
                       "(GroundModels.FIT %s); the goal lines %.1f m inside its ends as on every untraced ground; the "
                       "fence is the model's fence ellipse (%.2f x %.2f m half-axes)." % (slug, GOAL_IN, row[4], row[5])}
@@ -240,7 +253,8 @@ def main():
         if slug in out:
             sys.exit("%s is traced and in PUBLISHED: take it out of PUBLISHED" % slug)
         out[slug] = published(slug, (length, width), why, rows[slug])
-        report.append("%-10s published size %.1f x %.1f m (not traced)" % (slug, length, width))
+        report.append("%-10s published size %.1f x %.1f m (not traced), run-off to the fence %.2f-%.2f m"
+                      % (slug, length, width, out[slug]["runoff_m"]["min"], out[slug]["runoff_m"]["max"]))
     doc = {"_about": "Each traced ground's boundary line as the match plays it (tools/grounds/boundary/fit_boundary.py). "
                      "frame: [x, z, degrees] in the model's glb metres: the goals' midpoint and the line through them. "
                      "boundary/fence: r(t) = a0 + sum(a_k cos kt + b_k sin kt) about that midpoint, t from the +x goal "

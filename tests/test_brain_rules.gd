@@ -15,9 +15,10 @@ const PHASES := ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P
 ## The plan's job list (implementation-plan.md, N1, data/brain/jobs.json).
 const JOBS := ["contest", "ruck", "lead", "press", "support", "chase", "man", "spoil", "crumb",
 		"intercept", "tag", "wing_join", "wing_hold"]
-## Position to role card (implementation-plan.md, N1, data/brain/slots.json).
+## Position to role card (implementation-plan.md, N1, data/brain/slots.json). The centre half-forward
+## reads the key forward's card (DIR-2026-12-11-HHF).
 const CARDS := {"FB": "A5", "CB": "A5", "BPL": "A7", "BPR": "A7", "HBFL": "A7", "HBFR": "A7",
-		"FF": "A1", "HFF": "A3", "HFFL": "A4", "HFFR": "A4", "FPL": "A2", "FPR": "A2",
+		"FF": "A1", "HFF": "A1", "HFFL": "A4", "HFFR": "A4", "FPL": "A2", "FPR": "A2",
 		"C": "A9", "IL": "A9", "IR": "A9", "WL": "A10", "WR": "A10", "RUCK": "A11"}
 const RULE_FILES := ["body", "phases", "slots", "jobs", "on_ball", "adjust"]
 
