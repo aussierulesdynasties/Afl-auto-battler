@@ -105,6 +105,8 @@ func set_strengths(by_code: Dictionary) -> void:
 ## Plays every round and finals week due by AFL week `afl_week`. Returns the
 ## results played, in order.
 func play_to(afl_week: int) -> Array:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233): no round is played, nothing changes
+		return []
 	var out := []
 	while round_index < fixture.size() and int(weeks[round_index]) <= afl_week:
 		out.append_array(play_round())
@@ -228,6 +230,9 @@ func play_finals_week() -> Array:
 ## One match: his club's on the full engine (his_play), every other on the
 ## quick model, both from the same match seed.
 func decide(home_code: String, away_code: String, edge: float, match_seed: int) -> Dictionary:
+	if not MatchSim.ENGINE_ON:   # no match engine (the dice were removed, director 2026-12-10; row 233)
+		push_error(MatchSim.NO_ENGINE_NOTE)
+		return {}
 	if his != "" and his_play.is_valid() and (home_code == his or away_code == his):
 		return his_play.call(home_code, away_code, edge, match_seed)
 	return quick_result(home_code, away_code, edge, match_seed)
@@ -235,19 +240,15 @@ func decide(home_code: String, away_code: String, edge: float, match_seed: int) 
 
 ## One match on the quick model: the margin from the gap in strength and the
 ## home ground edge (`edge`: 1 the home side has it, -1 the away side, 0
-## neither), the total from the two sides' average strength, each with its
-## measured spread; points become goals and behinds at the measured accuracy.
-func quick_result(home_code: String, away_code: String, edge: float, match_seed: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = match_seed
+## neither), the total from the two sides' average strength (the spread was dice,
+## removed 2026-12-10); points become goals and behinds at the measured accuracy.
+func quick_result(home_code: String, away_code: String, edge: float, _match_seed: int) -> Dictionary:
 	var hs := float(strengths.get(home_code, quick.get("total_centre", 58.0)))
 	var aw := float(strengths.get(away_code, quick.get("total_centre", 58.0)))
 	var margin := float(quick.get("slope", 0.0)) * (hs - aw) \
-			+ float(quick.get("home", 0.0)) * edge \
-			+ rng.randfn(0.0, float(quick.get("margin_sd", 0.0)))
+			+ float(quick.get("home", 0.0)) * edge
 	var total := float(quick.get("total_base", 130.0)) \
-			+ float(quick.get("total_slope", 0.0)) * ((hs + aw) / 2.0 - float(quick.get("total_centre", 58.0))) \
-			+ rng.randfn(0.0, float(quick.get("total_sd", 0.0)))
+			+ float(quick.get("total_slope", 0.0)) * ((hs + aw) / 2.0 - float(quick.get("total_centre", 58.0)))
 	total = maxf(total, absf(margin) + 2.0)
 	var hp := maxi(1, roundi((total + margin) / 2.0))
 	var ap := maxi(1, roundi((total - margin) / 2.0))

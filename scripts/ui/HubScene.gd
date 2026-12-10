@@ -1311,6 +1311,9 @@ func _with_bulk_skip(b: Button, season: Season) -> Button:
 ## A home-and-away hold: how far to skip. Each answer goes on to the survey for
 ## that skip; Cancel or Android Back closes it.
 func _open_skip_choice() -> void:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233): the note, nothing changed
+		UiKit.no_match_engine(self)
+		return
 	var season: Season = GameState.season
 	if season == null or season.is_season_over() or GameState.is_sacked() or season.is_regular_done():
 		return
@@ -1413,6 +1416,9 @@ static func skip_lines(season: Season, year: int, answers: Dictionary, to := "se
 
 ## Opens the skip survey on the club's current answers, when there is something left to skip.
 func _open_skip_confirm(to := "season") -> void:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233): the note, nothing changed
+		UiKit.no_match_engine(self)
+		return
 	var season: Season = GameState.season
 	if season == null or season.is_season_over() or GameState.is_sacked():
 		return
@@ -1598,6 +1604,9 @@ func _skip_season(orders := {}, to := "season") -> void:
 			break
 	GameState.skip_finish(job)
 	_build()
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233)
+		UiKit.no_match_engine(self)
+		return
 	# The last week's card and asks come up as after Sim the week.
 	_show_week_ask()
 
@@ -2467,6 +2476,9 @@ func _ladder_grid(_limit: int) -> Control:
 ## 2026-11-07: "It deserves its own place in the pre game flow"); its Continue
 ## starts the match. Skip to full time has no setup to read for, so it starts here.
 func _on_play_pressed() -> void:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233)
+		UiKit.no_match_engine(self)
+		return
 	if MatchKickoff.busy or _upcoming_match().is_empty() or GameState.match_way() == "skip":
 		_on_play_match()
 		return
@@ -2492,6 +2504,9 @@ func _sim_asks_first() -> bool:
 
 ## Sim the week: a card your orders say to ask about opens first; else the confirm, or the sim.
 func _on_sim_round_pressed() -> void:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233): the note, nothing changed
+		UiKit.no_match_engine(self)
+		return
 	# Your standing orders say ask you (P-66): the week waits for the card.
 	var stops := GameState.sim_week_stops()
 	if not stops.is_empty():
@@ -2571,6 +2586,9 @@ func _sim_week() -> void:
 
 ## The simmed week's results; a simmed Grand Final opens its ceremony first.
 func _after_sim() -> void:
+	if GameState.last_phase == "no_engine":
+		UiKit.no_match_engine(self)
+		return
 	if GameState.last_results.is_empty():
 		_show_week_ask()
 		return

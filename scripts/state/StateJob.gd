@@ -546,6 +546,8 @@ static func step(gs) -> String:
 		return "Starting the %d season..." % int(gs.season_year)
 	RookieList.settle(gs)
 	if not gs.season.is_season_over():
+		if not MatchSim.ENGINE_ON:
+			return ""
 		gs.advance()
 		return "Playing %d..." % int(gs.season_year)
 	if waiting(gs):
