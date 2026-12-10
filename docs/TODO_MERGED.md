@@ -414,3 +414,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 232: Merged #2646: Brain: backs an arm's reach goal side; the 0.7 s reaction counts from what happened.
 - 202: Merged #2647: 3D 1.0 plan: centre ball-up legal at the MCG and Marvel.
 - 232: Merged #2648: The players' brain, centre ball-up step B: the world, the view, the log and the picture from above.
+- 202: Merged #2649: 3D 1.0 plan: centre ball-up step B merged.
