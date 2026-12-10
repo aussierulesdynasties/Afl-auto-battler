@@ -79,14 +79,14 @@ Settle each before writing the test or class it names.
 - **Weight is 0 for some men.** The ruck's `weight_worth` is per kg (`jobs.json:100-106`), but
   `scripts/core/GameDB.gd` sets `weight_kg` to 0.0 for draftees (:756, `_load_draftees`) and list additions (:831,
   `_load_list_additions`). No data line says what a 0 means.
-- **Neither side's game plan reaches the tool.** The Win Contest high half-forward (`adjust.json:141-147`,
-  `slots.json:2954-2960`) depends on the plan. MatchSim keeps it in `tactics[side].gameplan` (`MatchSim.gd:67`;
+- **Neither side's game plan reaches the tool.** The Win Contest high half-forward (`adjust.json` contest
+  `centre_ballup`, `slots.json` HFFL and HFFR P1) depends on the plan. MatchSim keeps it in `tactics[side].gameplan` (`MatchSim.gd:67`;
   `set_tactics` :1271; `_plan` :1510); the tool's command (plan:279) has no plan option.
 - **Test (b)'s grounds are the MCG and Marvel** (director 11 Dec: "trace just the mcg and marvel"; Norwood and
-  Bellerive dropped). `data/ground_boundaries.json` has 9 grounds (blacktown, cazalys, gmhba, manuka, north_hobart,
-  norwood, people_first, riverway, marvel); Marvel's is its published size, not a trace (his 29 Nov pick: the shut
-  roof hides the line). The MCG has a real size in `data/grounds.json` but no traced shape yet: trace it from Google
-  Earth (`tools/grounds/boundary/README.md`, `tools/grounds/ge/`), then rerun `fit_boundary.py`.
+  Bellerive dropped). `data/ground_boundaries.json` has 10 grounds (blacktown, cazalys, gmhba, manuka, north_hobart,
+  norwood, people_first, riverway, marvel, mcg). Marvel's and the MCG's are their published sizes, not traces
+  (`fit_boundary.py` PUBLISHED): Marvel by his 29 Nov pick (the shut roof hides the line), the MCG by his 11 Dec
+  "the dimensions of the ground are easily googlable". Don't trace a ground whose published size will do.
 - **plan:248-261's "Still with no source" list predates the numbers sheet** (PRs 2617, 2619, 2620): the hitting
   side, bounce and roll, aim error and the tackle timings now have lines (numbers-sheet.md:16-17, :64-72; GF26 and
   GF21 registered at sources.json:46, :52). Check numbers-sheet.md before treating a plan item as open.

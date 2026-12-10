@@ -11,11 +11,28 @@ anything.
 
 ## 11 December 2026
 
+- **01:25 · the MCG plays on its published size.** "omg why is this even a roadblock for us, the dimensions of the
+  ground are easily googlable, its not hidden information" (no aerial showed the AFL line all round: Victoria's is
+  from the cricket season, the footy-season satellite shots leave half the line in shadow). Meaning: no trace; the MCG
+  plays on its published 160 x 141 m as an ellipse, the way Marvel does. Supersedes the 01:14 and 00:33 "trace the
+  MCG". Where: `tools/grounds/boundary/fit_boundary.py` PUBLISHED; `data/ground_boundaries.json` mcg;
+  `tests/test_brain_centre.gd`. Source: transcript c4467b24, 2026-12-10T14:25:00Z.
+- **01:14 · tracing the MCG.** "you can trace the mcg if its brain work, i got confused and thought you were 3d
+  modelling" (after "excuse me, why are you doing mcg work." at 01:09). Meaning: the MCG boundary work for test (b)
+  is brain work, not ground modelling. The trace itself was dropped at 01:25. Source: transcript c4467b24,
+  2026-12-10T14:14:37Z.
+- **01:11 · who the high half-forwards are (DIR-2026-12-11-HHF).** "btw the high half forwards are only the two
+  positions on the forward half flanks, the centre half forward is generally another key forward or aerially capable
+  forward". Meaning: HFFL and HFFR are the high half-forwards; HFF (centre half-forward) reads the key forward's card
+  A1 and does the key forward's jobs, not the link man's. The 9 Dec CONTEST answer named one high half-forward, so
+  which of the two runs in is now open (below). Where: `slots.json` HFF, HFFL, HFFR; `adjust.json` contest
+  `centre_ballup`; `sources.json` DIR-2026-12-11-HHF and gap S-hhf-extra-man; `implementation-plan.md` N1 card list;
+  research cards A1 and A3. Source: transcript c4467b24, 2026-12-10T14:11:08Z.
 - **00:33 · test grounds.** "trace just the mcg and marvel" (asked: the legal-setup test named the MCG, Norwood and
   Bellerive, only Norwood was traced; A was Norwood, Marvel and Kardinia Park now, B was trace the MCG and Bellerive
-  first). Meaning: test (b) runs on the MCG and Marvel, and the MCG is traced. The question wrongly called Marvel
-  traced: its shut roof hides the painted line from above, so it plays on its real size by his 29 Nov pick
-  (`data/ground_boundaries.json`); a roof-open aerial, if one exists, would let it be traced. Where:
+  first). Meaning: test (b) runs on the MCG and Marvel (the MCG on its published size since 01:25, not traced).
+  The question wrongly called Marvel traced: its shut roof hides the painted line from above, so it plays on its
+  real size by his 29 Nov pick (`data/ground_boundaries.json`). Where:
   `implementation-plan.md` test (b); `tests/test_brain_centre.gd` GROUNDS; TODO row 232. Source: transcript c4467b24,
   2026-12-10T13:33:19Z.
 - **00:33 · the N3 build order.** "Yes, build it (Recommended)" to the critic-reviewed plan: fix the built pieces
@@ -101,8 +118,10 @@ anything.
 - **05:00 · keep building.** "keep going".
 - **04:07 · Win Contest at the centre ball-up (DIR-2026-12-09-CONTEST).** "A. 1: the high half-forward". Meaning: a
   Win Contest side sends one extra man to the ball after the throw, its high half-forward (6 v 5 once the tap-side
-  wings join; the wings come from WINGART and REPO-FR12, not his words). Where: `adjust.json:141-147`; `slots.json:2954-2960`; `sources.json:816-822`;
-  `numbers-sheet.md:72`. Not asked: how this sits with his 3 Dec "hover nearby" answer (see Open questions).
+  wings join; the wings come from WINGART and REPO-FR12, not his words). Since 11 Dec (DIR-2026-12-11-HHF) the high
+  half-forwards are the two flanks, so which one runs in is open. Where: `adjust.json` contest `centre_ballup`;
+  `slots.json` HFFL and HFFR P1; `sources.json` DIR-2026-12-09-CONTEST; `numbers-sheet.md:72`. Not asked: how this
+  sits with his 3 Dec "hover nearby" answer (see Open questions).
 - **03:51 · 6-6-6.** "you know the 666 rule?" Meaning: the first contest box miscounted the men; 6-6-6 holds until the
   throw, with the ruck and three mids a side in the square. Where: `numbers-sheet.md:72`.
 - **03:51 · ruck tap aim (DIR-2026-12-09-TAP).** "A. Yes, a little, by Ruck rating". Meaning: an untouched tap lands a
@@ -397,7 +416,9 @@ are not re-asked in the same form. Ask each with a worked example and pictures (
 - Staggered thinks or a common beat.
 - The fallback oval used when a ground has no real size.
 - The tension between the plans' shapes and his SHAPE ruling (to show with N3's film).
-- At a centre ball-up under Win Contest, does the 9 Dec high half-forward run in, against the 3 Dec "hover nearby"
-  answer?
+- At a centre ball-up under Win Contest, one box with pictures when the tap and gather are built: which of the two
+  high half-forwards (the flanks, DIR-2026-12-11-HHF) is the extra man after the throw (gap S-hhf-extra-man); how
+  his run sits with the 3 Dec "hover nearby" answer; and who starts nearest the arc (today the setup picks the
+  centre half-forward, `BrainCentreSetup.gd` PICKS).
 - The seed-555 fold-in box (asked, unanswered).
 - N3-READ (refused at 03:51, "i dont understand, why are you talking about baseball", and at 07:44 with no words).

@@ -81,7 +81,9 @@ Files:
 - `data/brain/phases.json`: P1 to P12 from the research, each with the shape facts it sources; F-gaps stay null.
 - `data/brain/slots.json`: one entry per `FormationView.SLOTS` key (FB, BPL, BPR, HBFL, HBFR, CB, C, IL, IR, WL,
   WR, RUCK, FF, HFFL, HFFR, FPL, FPR, HFF), the role cards it reads and its duty in each phase. Slot to card: FB
-  and CB A5, BPL/BPR and HBFL/HBFR A7, FF A1, HFF A3, HFFL/HFFR A4, FPL/FPR A2, C/IL/IR A9, WL/WR A10, RUCK A11.
+  and CB A5, BPL/BPR and HBFL/HBFR A7, FF and HFF A1, HFFL/HFFR A3 and A4, FPL/FPR A2, C/IL/IR A9, WL/WR A10, RUCK A11.
+  The director, 11 Dec 2026: "the high half forwards are only the two positions on the forward half flanks, the
+  centre half forward is generally another key forward or aerially capable forward" (DIR-2026-12-11-HHF).
   His identity moves him off that card where his rated position says so (a small forward picked at full forward
   works like A2). Where the research has no duty for a slot in a phase, the cell holds the shape [M-SBSP] and an
   UNSOURCED note, never a guessed duty.
@@ -302,8 +304,8 @@ sees it.
 exists/compile guard:
 - (a) no reading ahead: the log swapped for one that fails on any read; zero reads; `BrainView` holds no log;
 - (b) legal setup, 200 seeds (40000-40199) on the MCG and Marvel (director, 11 Dec: "trace just the mcg and
-  marvel"; Marvel plays on its real size by his 29 Nov pick, its roof hiding the painted line; the MCG is traced in
-  the N3 build): one nominated ruck a side, six of each
+  marvel"; both play on their published sizes: Marvel by his 29 Nov pick, its roof hiding the painted line, the MCG
+  by his 11 Dec "the dimensions of the ground are easily googlable"): one nominated ruck a side, six of each
   side in each 50, four a side in the square;
 - (c) commitment: no job changes without one of that job's own reasons; a handball far from a player whose job it
   does not touch changes nothing for him;

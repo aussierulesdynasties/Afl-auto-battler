@@ -15,12 +15,15 @@ var checks := 0
 const DIR := "res://scripts/sim/brain/"
 const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup"]
 ## Test (b)'s grounds (implementation-plan.md, N3; director 11 Dec: "trace just
-## the mcg and marvel"). Marvel's line is its published size (director's pick
-## 29 Nov: the shut roof hides the painted line; data/ground_boundaries.json),
-## read like a traced line. The MCG is refused until its line is traced.
+## the mcg and marvel"). Both lines are their published sizes, read like a
+## traced line (data/ground_boundaries.json): Marvel by the director's pick of
+## 29 Nov (the shut roof hides the painted line), the MCG by his words of 11 Dec
+## ("the dimensions of the ground are easily googlable").
 const GROUNDS := ["MCG", "Marvel Stadium"]
 ## The traced ground the other tests place on.
 const TRACED := "Norwood Oval"
+## A ground with a published size and no line yet: refused by name.
+const UNTRACED := "SCG"
 ## Test (b)'s seeds (implementation-plan.md, N3).
 const SEED_FROM := 40000
 const SEEDS := 200
@@ -140,10 +143,11 @@ func _ground(name: String):
 
 
 func _test_ground_real_size() -> void:
-	var traced := {"MCG": false, "Marvel Stadium": true, "Norwood Oval": true}
-	var size := {"MCG": Vector2(160, 141), "Marvel Stadium": Vector2(160, 129), "Norwood Oval": Vector2(164, 109)}
+	var traced := {"MCG": true, "Marvel Stadium": true, "Norwood Oval": true, "SCG": false}
+	var size := {"MCG": Vector2(160, 141), "Marvel Stadium": Vector2(160, 129), "Norwood Oval": Vector2(164, 109),
+			"SCG": Vector2(155, 136)}
 	_check(GROUNDS.size() == 2, "two test grounds")
-	for name in GROUNDS + [TRACED]:
+	for name in GROUNDS + [TRACED, UNTRACED]:
 		var g = _ground(name)
 		if g == null:
 			return
@@ -413,30 +417,25 @@ func _expected_left_out(left_out: Array) -> bool:
 	return left_out.is_empty()
 
 
-## Test (b): a legal setup on 200 seeds at each test ground. What can
-## be built is checked strictly; what a gap blocks is refused by name and the
-## plan's full finish line is printed as not met.
+## Test (b): a legal setup on 200 seeds at each test ground, checked strictly,
+## and a ground with no line refused by name.
 func _test_legal_setup_200_seeds() -> void:
 	var cs = _cls("BrainCentreSetup")
 	var d = _d()
 	if cs == null or d == null:
 		return
 	var sides := _sides()
-	var legal := 0
-	var refused_untraced := 0
+	var total := 0
 	var shown := 0
 	for name in GROUNDS:
 		var g = _ground(name)
 		if g == null:
 			return
+		var legal := 0
 		for i in SEEDS:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = SEED_FROM + i
 			var r: Dictionary = cs.place(g, d, sides[0], sides[1], rng)
-			if not g.has_traced_shape():
-				if str(r["problems"]).contains("no traced boundary") and (r["men"] as Array).is_empty():
-					refused_untraced += 1
-				continue
 			var bad: Array = (r["problems"] as Array) + cs.problems_of(g, d, r["men"], r["left_out"])
 			if not _expected_left_out(r["left_out"]):
 				bad.append("left out %s, not nobody" % str(r["left_out"]))
@@ -454,12 +453,18 @@ func _test_legal_setup_200_seeds() -> void:
 			elif shown < 5:
 				shown += 1
 				_check(false, "%s seed %d: %s" % [name, SEED_FROM + i, str(bad)])
-	_check(legal == SEEDS, "%d of %d Marvel setups legal for every man a line places (seeds %d-%d)" % [legal, SEEDS,
-			SEED_FROM, SEED_FROM + SEEDS - 1])
-	_check(refused_untraced == SEEDS, "%d of %d MCG setups refused by name (no traced boundary)" % [
-			refused_untraced, SEEDS])
-	print("Test (b) as the plan writes it (400 full 6-6-6 setups on the MCG and Marvel): NOT MET. "
-			+ "%d of 400 placed, all 36 men each. Gap: the MCG's line is not traced yet." % legal)
+		_check(legal == SEEDS, "%d of %d %s setups legal, all 36 men placed (seeds %d-%d)" % [legal, SEEDS, name,
+				SEED_FROM, SEED_FROM + SEEDS - 1])
+		total += legal
+	var none = _ground(UNTRACED)
+	if none != null:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = SEED_FROM
+		var r: Dictionary = cs.place(none, d, sides[0], sides[1], rng)
+		_check(str(r["problems"]).contains("no traced boundary") and (r["men"] as Array).is_empty(),
+				"%s, with no line, is refused by name and places nobody: %s" % [UNTRACED, str(r["problems"])])
+	print("Test (b) as the plan writes it (400 full 6-6-6 setups on the MCG and Marvel): %s. %d of 400 placed." % [
+			"MET" if total == SEEDS * GROUNDS.size() else "NOT MET", total])
 
 
 func _test_setup_check_refuses_illegal() -> void:

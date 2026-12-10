@@ -17,7 +17,8 @@ smallest order whose fit is within ORDER_SLACK of the best order up to MAX_ORDER
 is never filled with a wiggle). Its error is measured as each traced point's distance to the curve,
 not along the ray.
 
-A ground whose line cannot be traced (Marvel: the shut roof hides it from above) but whose real size is known
+A ground whose line cannot be traced (Marvel: the shut roof hides it from above; the MCG: no aerial shows its AFL
+markings all round) but whose real size is known
 plays on the published size instead (PUBLISHED): an ellipse of that size centred and turned as the model's
 measured fence (GroundModels.FIT), its goal lines MatchMotion.GOAL_IN inside the ends, the fence the FIT
 ellipse. This keeps the model unstretched where the fence less FENCE would give the wrong field.
@@ -60,6 +61,10 @@ PUBLISHED = {
     "marvel": (159.5, 128.8, "Not traced: the shut roof hides the painted line from above, so no aerial shows it. "
                "Director's pick 29 Nov 2026: play Marvel on its real 159.5 x 128.8 m field, not the 168.9 x 139.9 m "
                "that the fence less 6 m gave."),
+    "mcg": (160.0, 141.0, "Not traced: no aerial found shows the AFL markings all round (Victoria's government aerial is "
+            "from the cricket season; the footy-season satellite shots leave half the line in the stands' shadow). "
+            "Director 11 Dec 2026: \"the dimensions of the ground are easily googlable\": play the MCG on its "
+            "published 160 x 141 m field (data/grounds.json)."),
 }
 GOAL_IN = 86.3 - 85.0   # MatchMotion.GOAL_IN: the goal lines this far inside an untraced ground's ends
 ELLIPSE_ORDER = 12      # an ellipse's radius to well under a millimetre

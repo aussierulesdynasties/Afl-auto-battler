@@ -139,12 +139,14 @@
 					"text": "How far this plan shifts choices on the ball."
 				},
 				"centre_ballup": {
-					"text": "6-6-6 holds until the throw. After it, the wings on the side the tap goes join (5 v 5), and a Win Contest side also sends its high half-forward to the ball (6 v 5).",
+					"text": "6-6-6 holds until the throw. After it, the wings on the side the tap goes join (5 v 5), and a Win Contest side also sends one of its two high half-forwards to the ball (6 v 5; which of the two is not ruled).",
 					"src": [
 						"DIR-2026-12-09-CONTEST",
+						"DIR-2026-12-11-HHF",
 						"WINGART",
 						"REPO-FR12"
-					]
+					],
+					"gap": "S-hhf-extra-man"
 				}
 			}
 		},

@@ -13,9 +13,12 @@ extends RefCounted
 ## - A ground with no traced boundary is not played: no line gives its shape,
 ##   and drawing it as an ellipse at its published size would be a guess (an
 ##   agent's proposal the director has not ruled on). ok() is false and
-##   problems names it. Today that is the MCG, one of test (b)'s two grounds
-##   (the MCG and Marvel, director 11 Dec). Marvel's line is its published size
-##   (director's pick 29 Nov, the shut roof hides its painted line).
+##   problems names it. Test (b)'s two grounds (the MCG and Marvel, director
+##   11 Dec) both have a line: their published sizes, written into
+##   data/ground_boundaries.json by tools/grounds/boundary/fit_boundary.py
+##   (Marvel by the director's pick of 29 Nov, the shut roof hides its painted
+##   line; the MCG by his words of 11 Dec, "the dimensions of the ground are
+##   easily googlable").
 ## - A ground with no published size is not played either: has_known_size() is
 ##   false and the fallback oval's size is a gap (the standard oval is not a
 ##   ground).
