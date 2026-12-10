@@ -11,6 +11,21 @@ anything.
 
 ## 11 December 2026
 
+- **03:37 · step B and the 1/40 s step (DIR-2026-12-11-STEP).** "1/40 s step (Recommended)" (asked: build step B, the
+  match world, its position log and the picture from above, with bodies moving every 1/40 s, or keep 1/25 s).
+  Meaning: step B is approved as the revised plan (`.claude/review/n3_step_b_proposal.md` revision 2, after AGY), and
+  `move_step_s` is 0.025 s, so a logged frame, a think and the reaction are 4, 10 and 28 whole steps. Where: `body.json`
+  `move_step_s`. Source: transcript c4467b24, 2026-12-10T16:37:42Z.
+- **03:37 · when the 0.7 s reaction applies (DIR-2026-12-11-REACT).** "When something new happens (Recommended)"
+  (board: Max Holmes chasing Lloyd Meek's tap; the other answer was "only when his job changes"). Meaning: the carry
+  starts at a tap, kick, handball, touch, landing, gather or his job changing, only for a man whose run it changes,
+  counted from that moment; re-reckoning never restarts it. Holmes keeps his line 0.7 s after the tap and reaches the
+  ball at 3.2 s. Where: `body.json` `reaction_s`; `BrainMovement.react`; `BrainWorld` happenings. Source: transcript
+  c4467b24, 2026-12-10T16:37:42Z.
+- **03:37 · how far a back stands from his man (DIR-2026-12-11-BACKS).** "Arm's reach, goal side (Recommended)"
+  (board: Jack Henry on Mitch Lewis; the other answer was two metres goal side). Meaning: at a centre ball-up each
+  back stands one arm's reach (0.835 m, `gather_reach`) nearer the goal he defends, on the line from his man to its
+  middle. Where: `phases.json` P1; `BrainCentreSetup.gd`. Source: transcript c4467b24, 2026-12-10T16:37:42Z.
 - **01:25 · the MCG plays on its published size.** "omg why is this even a roadblock for us, the dimensions of the
   ground are easily googlable, its not hidden information" (no aerial showed the AFL line all round: Victoria's is
   from the cricket season, the footy-season satellite shots leave half the line in shadow). Meaning: no trace; the MCG
@@ -412,7 +427,7 @@ are not re-asked in the same form. Ask each with a worked example and pictures (
 - A tackle before the disposal; a fumble in a pack; F11 (how close before he soccers it).
 - The holder's choice with one opponent within 3 m; what "in space" means.
 - The first holder's 1.06 s (clashes with FR-31); which ball-ups count for AC-4.
-- Who presses; the second forward pocket's place; each back's place.
+- Who presses; the second forward pocket's place; each back's place after the throw (at the throw: DIR-2026-12-11-BACKS).
 - The shape's anchors, each position inside it, and how far the shape slides.
 - Staggered thinks or a common beat.
 - The fallback oval used when a ground has no real size.

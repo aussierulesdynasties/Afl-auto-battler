@@ -15,7 +15,7 @@ names what is missing. In each table the rows run in build order: the ball, then
 | 3 | Ruck's jump | standing 0.70-0.78 m, running 0.85-0.91 m | AFL-RUCK13 | body `ruck_jump_standing_m`, `ruck_jump_running_m` |
 | 24 | Tackle reach | about 1 m | GF26, GF21 | body `tackle_start` |
 | 25 | Tackle timing | 0.5-1 s after a gather in a pack | GF26, GF21 | body `tackle_arrives_s` |
-| 26 | Reaction | 0.7 s | M-PC | body `reaction_s` |
+| 26 | Reaction | 0.7 s, counted from something new that changes his run (a tap, kick, handball, touch, landing, gather, his job changing); re-reckoning never restarts it | M-PC, DIR-2026-12-11-REACT | body `reaction_s` |
 | 20, 45 | Shepherd | only within 5 m of the ball | LAWS26 | body `shepherd_ball_within_m` |
 | 15 | First clearance kick | the first kick after the throw, as the grand final study times it (Champion Data's clearance can be a handball) | GF26, CD-GLOSS | P1 |
 | - | Mids a side | 3, with the ruck the four the square allows | LAWS26, GF26 | P1 |
@@ -24,14 +24,14 @@ names what is missing. In each table the rows run in build order: the ball, then
 | 31, 32, 38 | Mids' layout, ruck's start, six a side in each 50 | as the laws and ABC say | ABC24, LAWS26 | P1 |
 | 39 | Highest forward | 40-50 m from goal | SEAK23 | P1 |
 | 40, 41 | Other forwards | 30-50 m from goal (2019 club examples, each with a man in the goal square), five repeat places; nobody has to start in the goal square now | AFL-WASH19, SEAK23; AFL7, LAWS26 | P1 |
-| 42 | Backs | beside or a little goal side of their man | AFL-WASH19, WAFB14 | P1 |
+| 42 | Backs | one arm's reach (0.835 m) goal side of their man, on the line from him to the middle of the goal they defend ("close", "slightly goalside"; the distance is the director's answer) | AFL-WASH19, WAFB14, DIR-2026-12-11-BACKS | P1 |
 | 44 | Sweeper | about 15 m behind (clubs used to; wings now come up) | WINGART | P1 |
 
 ## 2. The spec, rulings and the game's own systems
 
 | # | Number | Value | Source | In data/brain |
 |---|---|---|---|---|
-| 17 | How often bodies and the ball move | every 0.04 s: a setting of the game, not football | M-PC | body `move_step_s` |
+| 17 | How often bodies and the ball move | every 1/40 s (0.025 s): a setting of the game, not football; a logged frame, a think and the reaction are 4, 10 and 28 whole steps | DIR-2026-12-11-STEP | body `move_step_s` |
 | 18 | Ruck's top speed | his own Speed rating: 32.5 + (Speed - 70) / 8 km/h | REPO-SPEED-SCALE, REPO-FR9 | body `ruck_top_speed` |
 | 22 | Kick, handball or run under pressure | no odds: the position's rule decides, then the totals are checked against real ones | requirements FR-10 | `on_ball.json` `odds` stay empty (F8) |
 | 36 | Which wing joins | before the tap both hold; after it the wing on the tap's side joins, the other holds | WINGART, REPO-FR12 | P1; WL, WR |
