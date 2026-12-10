@@ -34,6 +34,8 @@ docs/RULE_ENFORCEMENT_HOOKS.md, so nobody takes these hooks for more than they a
        the hook checks those words appear in a message the person wrote in this session.
   stop (Stop), in sessions that reply in plain text (the PC terminal, Remote Control):
     checks 1 to 3 on the final reply, blocked once.
+    NOT WIRED IN since 2026-12-10 (director: "remove the hook which causes it"): it made Claude resend
+    whole replies. settings.json no longer calls it.
 
 Every check fails open on a hook error: a broken hook must never stop the work.
 """
