@@ -30,7 +30,7 @@ check below tests the words of a message against the session's own record.
 | 3D work is checked before showing | Images or video of 3D work (stadium, ground, gate, render, orbit, backdrop ...) sent without "checklist passed" and a real-photo side-by-side in the words: refused. |
 | No request without an .md | A decision card when no .md in `/mnt/project-files/` (or the folder in `RULE_GUARD_PROJECT_FILES`) has been linked to the person in this session: refused. When that folder does not exist (the desktop, unless the variable is set) the check does nothing. |
 | No long test or render without the person's go | The full suite, a balance run over 1,000 matches, an animation render, a movie capture, a long CI dispatch (audit, nightly, capture, ground-shots, fault-scan), an export build, or a Godot/Blender/render run allowed over 5 minutes: refused unless the command starts with `GO="<the person's exact words>"` and those words are in a message the person wrote in this session. Applies on the PC's `device_bash` too. |
-| Plain-text replies (PC terminal, Remote Control) | The Stop hook runs the done, evidence, file and thread checks on the final reply and sends Claude back once to correct it. |
+| Plain-text replies (PC terminal, Remote Control) | Not checked. The Stop hook that sent Claude back to correct its final reply was removed (director, 2026-12-10: "stop repeating yourself. remove the hook which causes it"): it made Claude resend whole replies. `rule_guard.py stop` still exists but is not wired in. |
 
 Messages checked: `post_message`, `edit_message`, `message_coordinator`, `message_thread` and
 `send_message` on any MCP server (so the coordinator's messages to the person are covered too).
