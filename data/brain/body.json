@@ -354,5 +354,13 @@
 		"src": [
 			"NIST-GN"
 		]
+	},
+	"left_handed_share": {
+		"value": 0.1,
+		"unit": "share of new players",
+		"text": "A new player is left-handed about 1 time in 10 (the general rate; no AFL count found); a real player is right-handed unless a source says otherwise. Each man's hand is his own and never changes.",
+		"src": [
+			"DIR-2026-12-09-HAND"
+		]
 	}
 }

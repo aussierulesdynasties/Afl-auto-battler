@@ -37,6 +37,13 @@ Melbourne (AEDT, UTC+11). A line marked **Agent's proposal** or **Agent's note**
   ground's real size in `data/grounds.json`, or whose `goal_x` is not above 0 (poslog.gd:162-176).
 - **A player's ground-ball figure** (DIR-2026-12-09-GBSOURCE, `body.json:277-285`): the game keeps it in `StatBook`
   (`ground_ball_gets` in `FIRST_KEYS`, `scripts/sim/StatBook.gd:19`; `per_game`, `StatBook.gd:185`).
+- **A man's hand** (DIR-2026-12-09-HAND; `body.json` `left_handed_share`, 0.1): `BrainData.hand_of`. A "hand" on the
+  player (a source) wins; a real player is right-handed; a new (`generated`) player is left-handed when
+  `BrainData.id_share("hand", id)` (SHA-256 of `"hand|" + id`, first 4 bytes little-endian over 2^32; the test pins
+  D2027_01 at 0.934880891116336) is under the share. A hand that is not R or L, or a new player with no id, refuses
+  (`hand_unknown_why`). Nothing is stored and no dice are drawn. Over 10,200 ids the share is 9.94 in 100; the 2027-2036 classes hold 40 of 514. Real
+  rucks stay right-handed until a source names a left-handed one, so ball-ups between today's real lists still all
+  lean right (AGY, 11 Dec).
 - **Disk:** one test run's last step copied the whole game (4.8 GB) into the temp folder and filled D: at 01:40 on
   9 Dec; the brain test runs then put their temp files on C: (transcript 13a6b2b8, 2026-12-08T14:40-14:43Z). After
   the 13:30 clean-up D: had 86.3 GB free (same transcript, 2026-12-09T02:31Z).

@@ -70,7 +70,8 @@ anything.
   his answer is now "A. Each his own hand": real players right-handed unless a source says otherwise, new players
   about 1 in 10 left-handed. Replaces the 02:59 entry below. Where: `jobs.json` ruck `hitting_side`, `sources.json`
   DIR-2026-12-09-HAND, `numbers-sheet.md` row 4, `phases.json` (the level mid on his ruck's hand side; all four
-  changed); giving each new player his hand is N3 step A (the build proposal). Source: transcript 13a6b2b8, 2026-12-09T08:29:05Z.
+  changed); each new player's hand: `body.json` `left_handed_share`, `BrainData.hand_of` (N3 step A, 11 Dec).
+  Source: transcript 13a6b2b8, 2026-12-09T08:29:05Z.
 - **17:41 · this skill.** "compile all learnings into /footybrain skill". Meaning: the brain's rulings, rules and
   pitfalls live in this skill. Where: `.claude/skills/footybrain/`.
 - **17:39, 15:20 and 13:58 · keep building.** "keep going on the brain". Meaning: the brain stays the job. Where: not

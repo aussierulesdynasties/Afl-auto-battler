@@ -28,9 +28,9 @@ extends RefCounted
 ##   the highest 40-50 m [SEAK23, AFL-WASH19] (fwd_from_goal_m,
 ##   fwd_highest_from_goal_m).
 ## - One mid ahead of the circle, one behind, one level with the ruck [ABC24];
-##   the level mid on the side of the ruck's own hand (DIR-2026-12-09-HAND),
-##   read from the player's "hand" ("R" or "L"); no such fact exists yet, so
-##   every man is right-handed, as the ruling makes every real player.
+##   the level mid on the side of the ruck's own hand (DIR-2026-12-09-HAND,
+##   left_handed_share): BrainData.hand_of, so a real ruck is right-handed
+##   unless a source says otherwise and a new one left-handed about 1 in 10.
 ## - Backs beside their man [AFL-WASH19, WAFB14]; who his man is comes from
 ##   the game's own team sheet: the forward whose slot mirrors his
 ##   (FormationView.SLOTS, BPL against FPR, CB against HFF ...).
@@ -98,9 +98,14 @@ static func place(ground: BrainGround, data: BrainData, home: Array, away: Array
 		var by_slot := _by_slot(pair[0] as Array)
 		if by_slot.size() != 18:
 			problems.append("side %d: %d men in slots, not 18" % [pair[1], by_slot.size()])
-			return out
+			return _refused(out)
 		var side: int = pair[1]
-		var placed := _place_side(ground, n, by_slot, side, wing_end, rng, problems, left_out)
+		var ruck := by_slot["RUCK"] as Dictionary
+		var hand := data.hand_of(ruck)
+		if hand == "":
+			problems.append("side %d: the ruck's hand is not known: %s" % [side, data.hand_unknown_why(ruck)])
+			return _refused(out)
+		var placed := _place_side(ground, n, by_slot, side, hand, wing_end, rng, problems, left_out)
 		for man in placed:
 			if FORWARDS.has(str(man["slot"])):
 				forward_at["%d:%s" % [side, man["slot"]]] = man["at"]
@@ -213,6 +218,9 @@ static func _numbers(data: BrainData) -> Dictionary:
 		"fwd": data.need_range("fwd_from_goal_m"),
 		"high": data.need_range("fwd_highest_from_goal_m"),
 		"square": data.need("fwd_goal_square_m"),
+		# Read here so a missing line refuses every setup, not only one with a
+		# new ruck in it (BrainData.hand_of reads it for each ruck).
+		"left_share": data.need("left_handed_share"),
 	}
 	for k in n:
 		var v = n[k]
@@ -228,6 +236,13 @@ static func _numbers(data: BrainData) -> Dictionary:
 		if float(n[k][0]) > float(n[k][1]):
 			return {}
 	return n
+
+
+## A refused setup places nobody: drop what the home side already placed.
+static func _refused(out: Dictionary) -> Dictionary:
+	(out["men"] as Array).clear()
+	(out["left_out"] as Array).clear()
+	return out
 
 
 static func _by_slot(placed: Array) -> Dictionary:
@@ -276,7 +291,8 @@ static func _world_y(own: float, side: int) -> float:
 	return own * float(side)
 
 
-static func _place_side(ground: BrainGround, n: Dictionary, by_slot: Dictionary, side: int,
+## `hand` is the ruck's own hand, "R" or "L" (BrainData.hand_of).
+static func _place_side(ground: BrainGround, n: Dictionary, by_slot: Dictionary, side: int, hand: String,
 		wing_end: Dictionary, rng: RandomNumberGenerator, problems: Array, left_out: Array) -> Array:
 	var men: Array = []
 	var s := float(side)
@@ -287,7 +303,6 @@ static func _place_side(ground: BrainGround, n: Dictionary, by_slot: Dictionary,
 	var ruck_at := Vector2(-s * dr, 0.0)
 	add.call("RUCK", ruck_at)
 	# The level mid on the side of the ruck's own hand.
-	var hand := str((by_slot["RUCK"] as Dictionary).get("hand", "R"))
 	var hand_side := -1.0 if hand == "L" else 1.0
 	var level_slot := "IL" if hand == "L" else "IR"
 	var ahead_slot := "C"
