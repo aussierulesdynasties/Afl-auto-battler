@@ -41,6 +41,23 @@ const MEASURE_SAMPLES := 7200
 ## enough to reach full stride and to turn), not football.
 const RUN_S := 12.0
 const TURN_AT_S := 4.0
+## The generated draft classes the hand test counts (about 500 new players),
+## and the career they come from. Test settings, not football.
+const HAND_YEARS := [2027, 2036]
+const HAND_SEED := 40000
+## About 1 in 10 over about 500 men: the band the count must land in. A
+## test-only band (three binomial spreads each way), not football.
+const HAND_SHARE_BAND := [0.06, 0.14]
+## The same check over many made-up ids, which catches a lean the draft
+## classes are too small to see: 5,000 ids, three and a half binomial spreads
+## each way. Test settings, not football.
+const HAND_IDS := 5000
+const HAND_IDS_BAND := [0.085, 0.115]
+## One id's share worked out outside the engine (Python's hashlib SHA-256 of
+## "hand|D2027_01", first four bytes little-endian over 2^32): an engine update
+## that moved any man's hand would move this.
+const HAND_PIN_ID := "D2027_01"
+const HAND_PIN := 0.934880891116336
 
 var _s := {}
 var _data = null
@@ -58,6 +75,8 @@ func run() -> void:
 	_t("_test_ball_roll_and_pick_up")
 	_t("_test_no_one_faster_than_his_rated_top_speed")
 	_t("_test_static_assign_matches_the_screen")
+	_t("_test_each_man_his_own_hand")
+	_t("_test_level_mid_on_his_rucks_hand")
 	_t("_test_legal_setup_200_seeds")
 	_t("_test_setup_check_refuses_illegal")
 	print(Ran.line("Brain centre", self))
@@ -114,7 +133,8 @@ func _test_sourced_lines_read_by_id() -> void:
 		return
 	var want := {"gravity_mps2": 9.80665, "fifty_arc_m": 50.0, "goal_post_gap_m": 6.4, "centre_square_m": 50.0,
 			"ten_metre_circle_m": 10.0, "centre_circle_m": 3.0, "mid_nearest_m": 5.0, "mid_furthest_m": 25.0,
-			"roll_decel_mps2": 6.3, "reaction_s": 0.7, "gather_reach": 0.835, "gather_speed_limit": 5.0}
+			"roll_decel_mps2": 6.3, "reaction_s": 0.7, "gather_reach": 0.835, "gather_speed_limit": 5.0,
+			"left_handed_share": 0.1}
 	for id in want:
 		var v = d.number(id)
 		_check(v != null and absf(float(v) - float(want[id])) < EPS, "line %s reads %s (got %s)" % [id, want[id], str(v)])
@@ -409,6 +429,223 @@ func _sides() -> Array:
 	var h := Squad.new("Geelong", GameDB.club_list("GEE"), true, "GEE")
 	var a := Squad.new("Hawthorn", GameDB.club_list("HAW"), false, "HAW")
 	return [FormationView.assign(h.ground, h.bench), FormationView.assign(a.ground, a.bench)]
+
+
+## His 9 Dec ruling (DIR-2026-12-09-HAND): a real player is right-handed
+## unless a source says otherwise; a new player is left-handed about 1 time in
+## 10, always the same hand, from nothing but his id. Without the
+## left_handed_share line nobody's hand is guessed and no ball-up is set up.
+func _test_each_man_his_own_hand() -> void:
+	var d = _d()
+	var bd = _cls("BrainData")
+	var bg = _cls("BrainGround")
+	var cs = _cls("BrainCentreSetup")
+	if d == null or bd == null or bg == null or cs == null:
+		return
+	var real := 0
+	var real_left := 0
+	for code in ["GEE", "HAW"]:
+		for p in GameDB.club_list(code):
+			if bool((p as Dictionary).get("generated", false)):
+				continue
+			real += 1
+			if d.hand_of(p) != "R":
+				real_left += 1
+	_check(real > 0 and real_left == 0, "every real Geelong and Hawthorn player is right-handed (%d of %d not)" % [
+			real_left, real])
+	var sourced: Dictionary = (GameDB.club_list("GEE")[0] as Dictionary).duplicate(true)
+	sourced["hand"] = "L"
+	_check(d.hand_of(sourced) == "L", "a real player a source makes left-handed is left-handed")
+	var made := 0
+	var left := 0
+	var steady := true
+	var a_left: Dictionary = {}
+	var a_right: Dictionary = {}
+	for year in range(int(HAND_YEARS[0]), int(HAND_YEARS[1]) + 1):
+		for p in Prospects.generate_class(year, HAND_SEED):
+			made += 1
+			var h: String = d.hand_of(p)
+			if h != d.hand_of((p as Dictionary).duplicate(true)) or (h != "L" and h != "R"):
+				steady = false
+			if h == "L":
+				left += 1
+				if a_left.is_empty():
+					a_left = p
+			elif a_right.is_empty():
+				a_right = p
+	var share := float(left) / float(maxi(made, 1))
+	print("Hands: %d of %d new players in the %d-%d draft classes are left-handed (%.1f in 100)." % [left, made,
+			HAND_YEARS[0], HAND_YEARS[1], share * 100.0])
+	_check(made > 0 and steady, "each new player has one hand, the same every time he is asked (%d men)" % made)
+	_check(share >= float(HAND_SHARE_BAND[0]) and share <= float(HAND_SHARE_BAND[1]),
+			"about 1 new player in 10 is left-handed: %d of %d" % [left, made])
+	var many_left := 0
+	for i in HAND_IDS:
+		if d.hand_of({"id": "T_%d" % i, "generated": true}) == "L":
+			many_left += 1
+	var many_share := float(many_left) / float(HAND_IDS)
+	_check(many_share >= float(HAND_IDS_BAND[0]) and many_share <= float(HAND_IDS_BAND[1]),
+			"about 1 in 10 over %d made-up ids: %d" % [HAND_IDS, many_left])
+	_check(absf(bd.id_share("hand", HAND_PIN_ID) - HAND_PIN) < 1e-9,
+			"%s's share is %.12f, as worked out outside the engine (%.12f)" % [HAND_PIN_ID,
+			bd.id_share("hand", HAND_PIN_ID), HAND_PIN])
+	if a_left.is_empty() or a_right.is_empty():
+		_check(false, "the classes hold both a left- and a right-handed new player")
+		return
+	# His hand is his own: a new name (a father-son draftee's family name) or a
+	# kicking foot (Club Forge's choice) leaves it.
+	for p in [a_left, a_right]:
+		var other := (p as Dictionary).duplicate(true)
+		var was: String = d.hand_of(p)
+		other["name"] = "Someone Else"
+		other["generic_name"] = "Someone Else"
+		other["foot"] = "R" if was == "L" else "L"
+		_check(d.hand_of(other) == was, "a new %s-handed player keeps his hand with a new name and the other foot" % was)
+	# Nothing to read it from, no guess: a sourced hand that is not R or L, or a
+	# new player with no id.
+	var odd: Dictionary = sourced.duplicate(true)
+	odd["hand"] = "left"
+	_check(d.hand_of(odd) == "" and d.hand_unknown_why(odd).contains("not R or L"),
+			"a sourced hand that is not R or L is not guessed: %s" % d.hand_unknown_why(odd))
+	var no_id: Dictionary = a_left.duplicate(true)
+	no_id.erase("id")
+	_check(d.hand_of(no_id) == "" and d.hand_unknown_why(no_id).contains("no id"),
+			"a new player with no id has no hand guessed: %s" % d.hand_unknown_why(no_id))
+	# A refused side places nobody, the home side's men included: the away ruck
+	# with no id, then an away side a man short.
+	var full = _ground(TRACED)
+	if full != null:
+		for case in ["no id", "not 18"]:
+			var two := _sides()
+			var away: Array = _with_ruck(two[1], no_id) if case == "no id" else _less_one(two[1])
+			var rng_r := RandomNumberGenerator.new()
+			rng_r.seed = SEED_FROM
+			var refused: Dictionary = cs.place(full, d, two[0], away, rng_r)
+			_check((refused["men"] as Array).is_empty() and (refused["left_out"] as Array).is_empty()
+					and str(refused["problems"]).contains(case),
+					"a refused away side (%s) leaves no men placed: %d men, %s" % [case,
+					(refused["men"] as Array).size(), str(refused["problems"])])
+	# No line, no guess.
+	var rules: Dictionary = (d.rules as Dictionary).duplicate(true)
+	(rules["body"] as Dictionary).erase("left_handed_share")
+	var gapped = bd.from_parts(rules, d.grounds, d.boundaries)
+	_check(gapped.hand_of(a_left) == "" and gapped.missing.has("left_handed_share"),
+			"with no left_handed_share line a new player's hand is not guessed")
+	_check(gapped.hand_of(sourced) == "L", "a sourced hand still reads with no left_handed_share line")
+	var g = bg.named(TRACED, gapped)
+	var sides := _sides()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED_FROM
+	var r: Dictionary = cs.place(g, gapped, sides[0], sides[1], rng)
+	_check((r["men"] as Array).is_empty() and str(r["problems"]).contains("left_handed_share"),
+			"no centre ball-up is set up without the left_handed_share line: %s" % str(r["problems"]))
+
+
+## `assigned` (a FormationView.assign() list) with `ruck` in the ruck slot, on
+## a copy: the club's own list is not touched.
+func _with_ruck(assigned: Array, ruck: Dictionary) -> Array:
+	var out: Array = []
+	for e in assigned:
+		var c: Dictionary = (e as Dictionary).duplicate()
+		if not bool(c.get("bench", false)) and str((c["slot"] as Dictionary)["key"]) == "RUCK":
+			c["player"] = ruck.duplicate(true)
+		out.append(c)
+	return out
+
+
+## A copy of the ruck of `assigned` with `hand` as a sourced fact.
+func _ruck_with_hand(assigned: Array, hand: String) -> Dictionary:
+	for e in assigned:
+		if not bool(e.get("bench", false)) and str((e["slot"] as Dictionary)["key"]) == "RUCK":
+			var p: Dictionary = (e["player"] as Dictionary).duplicate(true)
+			p["hand"] = hand
+			return p
+	return {}
+
+
+## `assigned` without its first man on the ground (a copy).
+func _less_one(assigned: Array) -> Array:
+	var out: Array = []
+	var dropped := false
+	for e in assigned:
+		if not dropped and not bool(e.get("bench", false)):
+			dropped = true
+			continue
+		out.append(e)
+	return out
+
+
+## The first left- and right-handed new players of the hand test's draft
+## classes, by hand ({"L": player, "R": player}), with no "hand" on them.
+func _new_men_by_hand(d) -> Dictionary:
+	var out := {}
+	for year in range(int(HAND_YEARS[0]), int(HAND_YEARS[1]) + 1):
+		for p in Prospects.generate_class(year, HAND_SEED):
+			var h: String = d.hand_of(p)
+			if not out.has(h):
+				out[h] = p
+			if out.has("L") and out.has("R"):
+				return out
+	return out
+
+
+## The level mid stands on the side of his ruck's own hand, on either side of
+## the ground and for either hand, whether a source names the ruck's hand or he
+## is a new player whose hand comes from his id; the other inside mid stands
+## behind the ruck.
+func _test_level_mid_on_his_rucks_hand() -> void:
+	var cs = _cls("BrainCentreSetup")
+	var d = _d()
+	var g = _ground(TRACED)
+	if cs == null or d == null or g == null:
+		return
+	var new_men := _new_men_by_hand(d)
+	if not (new_men.has("L") and new_men.has("R")):
+		_check(false, "the draft classes hold a left- and a right-handed new player")
+		return
+	for case in [["sourced", "L", "R"], ["sourced", "R", "L"], ["new", "L", "R"], ["new", "R", "L"]]:
+		var hands := [str(case[1]), str(case[2])]
+		var sides := _sides()
+		var rucks: Array = []
+		for k in 2:
+			var ruck: Dictionary = _ruck_with_hand(sides[k], hands[k]) if case[0] == "sourced" \
+					else (new_men[hands[k]] as Dictionary)
+			if case[0] == "new":
+				_check(not ruck.has("hand") and d.hand_of(ruck) == hands[k],
+						"the new ruck has no hand written on him and reads %s-handed" % hands[k])
+			rucks.append(ruck)
+		var home := _with_ruck(sides[0], rucks[0])
+		var away := _with_ruck(sides[1], rucks[1])
+		var rng := RandomNumberGenerator.new()
+		rng.seed = SEED_FROM
+		var r: Dictionary = cs.place(g, d, home, away, rng)
+		var men: Array = r["men"]
+		_check(men.size() == 36 and cs.problems_of(g, d, men, r["left_out"]).is_empty(),
+				"%s rucks, home %s-handed, away %s-handed: a legal setup: %s" % [case[0], hands[0], hands[1],
+				str(r["problems"])])
+		for k in 2:
+			var side := 1 if k == 0 else -1
+			var at := {}
+			for m in men:
+				if int(m["side"]) == side:
+					at[str(m["slot"])] = m["at"]
+			if not (at.has("RUCK") and at.has("IL") and at.has("IR")):
+				_check(false, "side %d has its ruck and both inside mids placed" % side)
+				continue
+			var hand: String = hands[k]
+			var level := "IL" if hand == "L" else "IR"
+			var behind := "IR" if level == "IL" else "IL"
+			# His own left (-1) or right (1) as he faces the goal he attacks, on
+			# the ground's y: the team sheet's own sides (_slot_side).
+			var own := -1.0 if hand == "L" else 1.0
+			var rk: Vector2 = at["RUCK"]
+			var lv: Vector2 = at[level]
+			var bh: Vector2 = at[behind]
+			_check(absf(lv.x - rk.x) < EPS and signf(lv.y) == own * float(side),
+					"side %d, %s %s-handed ruck: %s level with him, on his %s" % [side, case[0], hand, level,
+					"left" if hand == "L" else "right"])
+			_check(absf(bh.y) < EPS and bh.x * float(side) < rk.x * float(side),
+					"side %d, %s %s-handed ruck: %s behind him" % [side, case[0], hand, behind])
 
 
 ## Nobody is left out since the director placed the full forward in the
