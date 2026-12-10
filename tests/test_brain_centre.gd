@@ -33,6 +33,10 @@ const EPS := 1e-6
 ## Slack for a ball position summed over many float32 steps. Test-only
 ## numerical setting, not football.
 const STEP_EPS := 1e-4
+## Slack for a distance between two placed positions (single-precision
+## Vector2) anywhere on a ground up to 80 m from the centre. Test-only
+## numerical setting, not football.
+const PLACE_EPS := 1e-4
 ## Angles sampled round a boundary to measure it here: twice BrainGround's
 ## SAMPLES, so every point it measured is measured again. Test-only numerical
 ## setting, not football.
@@ -74,6 +78,7 @@ func run() -> void:
 	_t("_test_ball_moves_only_by_flight_roll_or_holder")
 	_t("_test_ball_roll_and_pick_up")
 	_t("_test_no_one_faster_than_his_rated_top_speed")
+	_t("_test_reaction_from_the_happening")
 	_t("_test_static_assign_matches_the_screen")
 	_t("_test_each_man_his_own_hand")
 	_t("_test_level_mid_on_his_rucks_hand")
@@ -365,7 +370,7 @@ func _test_no_one_faster_than_his_rated_top_speed() -> void:
 		var over := 0
 		for i in int(RUN_S / step):
 			if i == int(TURN_AT_S / step):
-				man.set_target(Vector2(-50.0, 80.0))
+				man.react(Vector2(-50.0, 80.0), 0.0)
 			var before: Vector2 = man.pos
 			man.step(step)
 			var mps: float = (man.pos - before).length() / step
@@ -392,21 +397,110 @@ func _test_no_one_faster_than_his_rated_top_speed() -> void:
 	var quick = m_s.new(70.0, d, Vector2.ZERO)
 	quick.set_velocity(Vector2(50.0, 0.0))
 	_check(absf(quick.vel.length() - float(quick.top)) < EPS, "a speed handed in above his top is cut to it")
-	# The reaction carry: a new target while moving keeps his line for 0.7 s.
-	var turn = m_s.new(70.0, d, Vector2.ZERO)
-	turn.set_target(Vector2(100.0, 0.0))
-	for i in 50:
-		turn.step(step)
+
+
+## The director's 11 Dec ruling (DIR-2026-12-11-REACT): the 0.7 s starts only
+## when something new happens that changes his run, counted from the moment it
+## happened; re-reckoning where he is going never restarts or stretches it.
+func _test_reaction_from_the_happening() -> void:
+	var m_s = _cls("BrainMovement")
+	var d = _d()
+	if m_s == null or d == null:
+		return
+	var step := float(d.number("move_step_s"))
+	var reaction := float(d.number("reaction_s"))
+	# The step is 1/40 s (DIR-2026-12-11-STEP): the reaction is 28 whole steps.
+	_check(is_equal_approx(step, 0.025) and roundi(reaction / step) == 28,
+			"the step is 1/40 s and the 0.7 s reaction is 28 whole steps (step %s)" % str(step))
+	var whole := roundi(reaction / step)
+	var running := func():
+		var m = m_s.new(70.0, d, Vector2.ZERO)
+		m.set_target(Vector2(100.0, 0.0))
+		for i in 50:
+			m.step(step)
+		return m
+	# Something new, just now: he carries his line for 0.7 s, then turns.
+	var turn = running.call()
 	var v0: Vector2 = turn.vel
-	turn.set_target(Vector2(0.0, 100.0))
 	var y0: float = turn.pos.y
-	# Whole steps that end inside the 0.7 s carry (at a 0.04 s step, 17 of them).
-	for i in int(floor(float(d.number("reaction_s")) / step)):
+	turn.react(Vector2(0.0, 100.0), 0.0)
+	for i in whole:
 		turn.step(step)
-	_check(absf(float(turn.pos.y) - y0) < EPS and turn.vel == v0, "for 0.7 s after a new target he carries his line")
+	_check(absf(float(turn.pos.y) - y0) < EPS and turn.vel == v0 and int(turn.instant_turns) == 0,
+			"for all 28 steps (0.7 s) after a tap he carries his line")
 	turn.step(step)
-	turn.step(step)
-	_check(float(turn.pos.y) > y0, "then he heads for the new target")
+	_check(float(turn.pos.y) > y0 and int(turn.instant_turns) == 1, "and on the 29th he heads for the new target")
+	# He sees it at his next think, 0.16 s after the tap: 0.54 s more, not 0.7 s.
+	var late = running.call()
+	var lv: Vector2 = late.vel
+	var ly: float = late.pos.y
+	late.react(Vector2(0.0, 100.0), 0.16)
+	var late_steps := int(floor((reaction - 0.16) / step))
+	for i in late_steps:
+		late.step(step)
+	_check(absf(float(late.pos.y) - ly) < EPS and late.vel == lv, "a man who thinks 0.16 s after the tap carries until 0.7 s after it")
+	late.step(step)
+	_check(float(late.pos.y) > ly, "and turns in the step where 0.7 s after the tap falls, not 0.86 s (step %d)" % (late_steps + 1))
+	# Something new 0.7 s or more ago, or happening before it happened.
+	for since in [reaction, 1.0]:
+		var old = running.call()
+		var oy: float = old.pos.y
+		old.react(Vector2(0.0, 100.0), since)
+		_check(float(old.carry_left()) == 0.0, "something new %.2f s ago leaves no carry" % since)
+		old.step(step)
+		_check(float(old.pos.y) > oy, "so he turns at once (%.2f s ago)" % since)
+	var ahead = running.call()
+	ahead.react(Vector2(0.0, 100.0), -0.5)
+	_check(absf(float(ahead.carry_left()) - reaction) < EPS, "nothing carries longer than 0.7 s, even from a time not yet come")
+	# A man standing still has no line to carry.
+	var still = m_s.new(70.0, d, Vector2.ZERO)
+	still.react(Vector2(0.0, 100.0), 0.0)
+	_check(float(still.carry_left()) == 0.0, "a man standing still starts no carry")
+	still.step(step)
+	_check(float(still.pos.y) > 0.0, "and sets off for the new target at once")
+	# Re-reckoning with nothing new: no reaction, he turns at once.
+	var recount = running.call()
+	var ry: float = recount.pos.y
+	recount.set_target(Vector2(0.0, 100.0))
+	recount.step(step)
+	_check(float(recount.pos.y) > ry, "re-reckoning where he is going is no reaction: he turns at once")
+	# Re-reckoning during a reaction neither restarts nor stretches it.
+	var mid = running.call()
+	var mv: Vector2 = mid.vel
+	mid.react(Vector2(0.0, 100.0), 0.0)
+	for i in 10:
+		mid.step(step)
+	mid.set_target(Vector2(0.0, -100.0))
+	for i in whole - 10:
+		mid.step(step)
+	_check(mid.vel == mv, "re-reckoning 0.25 s into a reaction lets it run on")
+	mid.step(step)
+	_check(float(mid.vel.y) < 0.0, "and it ends 0.7 s after the tap, toward the re-reckoned target")
+	# A second happening that changes his run again: the later of the two ends.
+	var twice = running.call()
+	var tv: Vector2 = twice.vel
+	twice.react(Vector2(0.0, 100.0), 0.0)
+	for i in 10:
+		twice.step(step)
+	twice.react(Vector2(0.0, -100.0), 0.0)
+	for i in whole:
+		twice.step(step)
+	_check(twice.vel == tv, "a second happening 0.25 s later carries him until 0.7 s after it")
+	twice.step(step)
+	_check(float(twice.vel.y) < 0.0, "then he heads for the second target")
+	# A second happening whose 0.7 s ends sooner does not cut the first short.
+	var sooner = running.call()
+	sooner.react(Vector2(0.0, 100.0), 0.0)
+	for i in 10:
+		sooner.step(step)
+	var left: float = sooner.carry_left()
+	sooner.react(Vector2(0.0, -100.0), 0.5)
+	_check(float(sooner.carry_left()) == left, "a second happening seen 0.5 s late keeps the first one's longer carry")
+	# A happening that leaves his run as it is: no reaction.
+	var same = running.call()
+	var target: Vector2 = same.target
+	same.react(target, 0.0)
+	_check(float(same.carry_left()) == 0.0, "a happening that does not change where he is going starts no reaction")
 
 
 func _test_static_assign_matches_the_screen() -> void:
@@ -654,6 +748,36 @@ func _expected_left_out(left_out: Array) -> bool:
 	return left_out.is_empty()
 
 
+## The director's 11 Dec ruling (DIR-2026-12-11-BACKS): each back stands one
+## arm's reach nearer the goal he defends than his man, on the line from his man
+## to that goal's middle. "" when all twelve stand so, else the first that
+## does not.
+func _backs_goal_side(cs, g, d, men: Array) -> String:
+	var reach := float(d.need("gather_reach"))
+	var at := {}
+	for m in men:
+		at["%d:%s" % [int(m["side"]), str(m["slot"])]] = m["at"]
+	var mirror: Dictionary = cs._mirror_pairs()
+	var n := 0
+	for m in men:
+		var slot := str(m["slot"])
+		if not mirror.has(slot):
+			continue
+		var side := int(m["side"])
+		var key := "%d:%s" % [-side, str(mirror[slot])]
+		if not at.has(key):
+			return "side %d %s: his man %s is not on the ground" % [side, slot, key]
+		var his: Vector2 = at[key]
+		var goal: Vector2 = g.goal_centre(-side)
+		var back: Vector2 = m["at"]
+		var on_line := absf((goal - his).normalized().cross(back - his)) < PLACE_EPS
+		if not on_line or absf(back.distance_to(his) - reach) > PLACE_EPS \
+				or back.distance_to(goal) >= his.distance_to(goal):
+			return "side %d %s at %s, not %.3f m goal side of his man at %s" % [side, slot, str(back), reach, str(his)]
+		n += 1
+	return "" if n == 12 else "%d of 12 backs checked" % n
+
+
 ## Test (b): a legal setup on 200 seeds at each test ground, checked strictly,
 ## and a ground with no line refused by name.
 func _test_legal_setup_200_seeds() -> void:
@@ -685,6 +809,9 @@ func _test_legal_setup_200_seeds() -> void:
 						ff_ok += 1
 			if ff_ok != 2:
 				bad.append("%d of 2 full forwards in the middle of the goal square" % ff_ok)
+			var backs := _backs_goal_side(cs, g, d, r["men"])
+			if backs != "":
+				bad.append(backs)
 			if bad.is_empty():
 				legal += 1
 			elif shown < 5:

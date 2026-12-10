@@ -80,20 +80,20 @@
 		]
 	},
 	"move_step_s": {
-		"value": 0.04,
+		"value": 0.025,
 		"unit": "s",
-		"text": "Bodies and the ball move in steps of 0.04 s: a setting of the game, not football (the step of the published pitch-control model). He still decides only every quarter second.",
+		"text": "Bodies and the ball move in steps of 1/40 s: a setting of the game, not football. A logged frame (0.1 s), a decision (a quarter second) and the reaction (0.7 s) are 4, 10 and 28 whole steps. He still decides only every quarter second.",
 		"src": [
-			"M-PC",
-			"M-FM"
+			"DIR-2026-12-11-STEP"
 		]
 	},
 	"reaction_s": {
 		"value": 0.7,
 		"unit": "s",
-		"text": "When his target changes he carries his speed and direction this long before he turns (soccer; no AFL figure, gap F7).",
+		"text": "When something new happens that changes where he is going (a tap, kick, handball, touch, the ball landing, a gather, his job changing), he carries his speed and direction until this long after it, then turns (soccer; no AFL figure, gap F7). Re-reckoning where he is going never restarts it.",
 		"src": [
-			"M-PC"
+			"M-PC",
+			"DIR-2026-12-11-REACT"
 		]
 	},
 	"quarter_peak_mps": {

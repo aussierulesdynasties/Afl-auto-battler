@@ -331,10 +331,11 @@
 				]
 			},
 			{
-				"text": "Backs stand beside their man or a little goal side of him.",
+				"text": "Backs stand one arm's reach (gather_reach) goal side of their man, on the line from him to the middle of the goal they defend.",
 				"src": [
 					"AFL-WASH19",
-					"WAFB14"
+					"WAFB14",
+					"DIR-2026-12-11-BACKS"
 				]
 			},
 			{

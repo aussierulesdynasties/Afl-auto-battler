@@ -10,10 +10,13 @@ extends RefCounted
 ##   rating's 20 m time plus the timing-gate fix (body.json sprint_*,
 ##   VESC21, DIR-2026-12-05-SPRINT): from any speed he carries on along the
 ##   same curve, from the moment on it that speed belongs to;
-## - when his target changes while he is moving he keeps his speed and
-##   direction for the reaction time, 0.7 s, then runs straight at the new
-##   target (body.json reaction_s, M-PC: "Keep current velocity for a reaction
-##   time, then run at top speed");
+## - when something new happens that changes where he is going while he is
+##   moving (react), he keeps his speed and direction until the reaction time,
+##   0.7 s, after it happened, then runs straight at the new target (body.json
+##   reaction_s, M-PC: "Keep current velocity for a reaction time, then run at
+##   top speed"; DIR-2026-12-11-REACT: counted from the happening, only for a
+##   man whose run it changes). Re-reckoning where he is going (set_target)
+##   never starts, restarts or stretches it;
 ## - never faster than his own rated top speed: the curve never reaches it,
 ##   and a speed handed in above it is cut to it.
 ## Left out (no line yet, gap G7-accel-braking, S-body-radius, S-avoidance):
@@ -27,6 +30,11 @@ extends RefCounted
 ##   no turning line).
 ## A man with no Speed rating is not moved (speed_of gives NAN; no line gives
 ## a default rating). Nothing moves from a data copy the validator refused.
+
+## Time left over after a carry smaller than this is rounding, not time: 0.7 s
+## less 27 steps of 0.025 s leaves 3.8e-16 s short of the 28th, which would
+## turn him a step early. A setting of the arithmetic, not football.
+const TIME_EPS := 1e-9
 
 var pos := Vector2.ZERO
 var vel := Vector2.ZERO
@@ -71,13 +79,29 @@ static func speed_of(player: Dictionary) -> float:
 	return float(attr["speed"])
 
 
-## Head for `t`. A new target while he is moving starts the reaction carry.
+## Head for `t`, re-reckoned with nothing new happening: no reaction
+## (DIR-2026-12-11-REACT). A reaction already under way runs on to its end.
 func set_target(t: Vector2) -> void:
+	target = t
+
+
+## Head for `t` because something new happened `since_s` seconds ago (a tap,
+## kick, handball, touch, landing, gather, his job changing) and it changed
+## where he is going: he carries his line until reaction_s after it happened,
+## or to the end of a reaction already under way if that is later. A target
+## that does not change is no reaction; a man standing still has no line to
+## carry. Nothing reacts before it happens: a negative `since_s` counts as now.
+func react(t: Vector2, since_s: float) -> void:
 	if t == target:
 		return
-	if vel.length() > 0.0:
-		_carry_left = reaction_s
 	target = t
+	if vel.length() > 0.0:
+		_carry_left = maxf(_carry_left, reaction_s - maxf(since_s, 0.0))
+
+
+## Seconds of reaction carry still to run (0 when he is not reacting).
+func carry_left() -> float:
+	return _carry_left
 
 
 ## Set his velocity (a hand-over from elsewhere), cut to his own top speed.
@@ -95,7 +119,9 @@ func step(dt: float) -> void:
 		pos += vel * used
 		_carry_left -= used
 		dt -= used
-		if dt <= 0.0:
+		if _carry_left <= TIME_EPS:
+			_carry_left = 0.0
+		if dt <= TIME_EPS:
 			return
 	var to := target - pos
 	var d := to.length()

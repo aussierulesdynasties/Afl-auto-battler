@@ -862,6 +862,27 @@
 			"where": "chat, 11 Dec 2026 01:11 AEDT",
 			"what": "The high half-forwards are the two half-forward flanks (HFFL, HFFR). The centre half-forward (HFF) is generally another key forward or an aerially capable forward: he reads the key forward's card (A1)."
 		},
+		"DIR-2026-12-11-STEP": {
+			"kind": "director",
+			"date": "2026-12-11",
+			"words": "1/40 s step (Recommended)",
+			"where": "question box, 11 Dec 2026 03:37 AEDT, the step B plan",
+			"what": "Bodies and the ball move in steps of 1/40 s (0.025 s), not 1/25 s: the 0.1 s position-log frame, the quarter-second think and the 0.7 s reaction are 4, 10 and 28 whole steps, so every think comes exactly 0.25 s after the last and every logged frame is a real moment."
+		},
+		"DIR-2026-12-11-REACT": {
+			"kind": "director",
+			"date": "2026-12-11",
+			"words": "When something new happens (Recommended)",
+			"where": "question box, 11 Dec 2026 03:37 AEDT, with the Question 1 board (Max Holmes chasing Lloyd Meek's tap)",
+			"what": "The 0.7 s reaction starts only when something new happens (a tap, kick, handball, touch, the ball landing, a gather, or his own job changing), and only for a man whose run it changes; it is counted from the moment it happened, and re-reckoning where he is going never restarts it. Worked: Holmes keeps his old line until 0.7 s after the tap and reaches the ball at 3.2 s."
+		},
+		"DIR-2026-12-11-BACKS": {
+			"kind": "director",
+			"date": "2026-12-11",
+			"words": "Arm's reach, goal side (Recommended)",
+			"where": "question box, 11 Dec 2026 03:37 AEDT, with the Question 5 board (Jack Henry on Mitch Lewis)",
+			"what": "At a centre ball-up each back stands one arm's reach (gather_reach, 0.835 m) nearer the goal he defends than his man, on the line from his man to the middle of that goal: close and slightly goal side (AFL-WASH19), close enough to touch him. Beside his man was not offered: no source puts him there, and beside a forward on the 50 m arc it can stand him just outside it."
+		},
 		"REPO-SPEED-SCALE": {
 			"kind": "repo",
 			"path": "tools/wheelo/attributes.py",

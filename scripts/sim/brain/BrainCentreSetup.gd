@@ -31,13 +31,19 @@ extends RefCounted
 ##   the level mid on the side of the ruck's own hand (DIR-2026-12-09-HAND,
 ##   left_handed_share): BrainData.hand_of, so a real ruck is right-handed
 ##   unless a source says otherwise and a new one left-handed about 1 in 10.
-## - Backs beside their man [AFL-WASH19, WAFB14]; who his man is comes from
-##   the game's own team sheet: the forward whose slot mirrors his
-##   (FormationView.SLOTS, BPL against FPR, CB against HFF ...).
+## - Each back one arm's reach (gather_reach, TOPEND10) nearer the goal he
+##   defends than his man, on the line from his man to that goal's middle
+##   ("close", "slightly goalside" [AFL-WASH19, WAFB14]; the distance
+##   DIR-2026-12-11-BACKS). Nearer goal keeps him inside the 50 m arc, and on
+##   an oval on the ground; on a traced line with a dent near the goal he could
+##   step over it, and problems_of names him. Who his man is comes from the game's own
+##   team sheet: the forward whose slot mirrors his (FormationView.SLOTS, BPL
+##   against FPR, CB against HFF ...).
 ##
 ## - The sixth forward (FF) in the middle of the goal square, on the line
 ##   through the goals, 4.5 m out (fwd_goal_square_m; DIR-2026-12-09-SIXTH,
-##   SEAK23). The back who mirrors him (FB) stands on his place.
+##   SEAK23). The back who mirrors him (FB) stands an arm's reach goal side of
+##   him, nearer the goal line.
 ##
 ## NOT RULED (each is an agent's pick inside the sourced limits, listed so the
 ## director can rule; see PICKS). Nothing here decides who wins anything.
@@ -50,7 +56,6 @@ const PICKS := [
 	"HFF is the highest forward",
 	"each forward's angle off the line through the goals drawn evenly from 0 to 90 degrees (straight out from goal to square across), on his slot's side; HFF (a middle slot) gets his side by a 50/50 draw",
 	"a forward's draw that lands off the ground, outside his 50 or in the square, or a level mid's that lands inside the ten metre circle or outside the square, is drawn again (up to 64 times)",
-	"a back stands on his man's place",
 	"which end of the square's line a pair of wings stands at is drawn 50/50, once for each pair (one wing of each side on each line)",
 ]
 ## Lines no data/brain file has yet; what each leaves out.
@@ -110,7 +115,8 @@ static func place(ground: BrainGround, data: BrainData, home: Array, away: Array
 			if FORWARDS.has(str(man["slot"])):
 				forward_at["%d:%s" % [side, man["slot"]]] = man["at"]
 		(out["men"] as Array).append_array(placed)
-	# Backs stand on the place of the forward they mirror.
+	# Each back an arm's reach goal side of the forward he mirrors, on the line
+	# from that forward to the middle of the goal the back defends.
 	var mirror := _mirror_pairs()
 	var kept: Array = []
 	for man in out["men"]:
@@ -120,7 +126,9 @@ static func place(ground: BrainGround, data: BrainData, home: Array, away: Array
 		var his_man := str(mirror[str(man["slot"])])
 		var key := "%d:%s" % [-int(man["side"]), his_man]
 		if forward_at.has(key):
-			man["at"] = forward_at[key]
+			var his_at: Vector2 = forward_at[key]
+			var goal := ground.goal_centre(-int(man["side"]))
+			man["at"] = his_at + (goal - his_at).normalized() * float(n["reach"])
 			kept.append(man)
 		elif UNPLACED.has(his_man):
 			left_out.append({"side": man["side"], "slot": man["slot"],
@@ -218,6 +226,8 @@ static func _numbers(data: BrainData) -> Dictionary:
 		"fwd": data.need_range("fwd_from_goal_m"),
 		"high": data.need_range("fwd_highest_from_goal_m"),
 		"square": data.need("fwd_goal_square_m"),
+		# How far goal side of his man a back stands (DIR-2026-12-11-BACKS).
+		"reach": data.need("gather_reach"),
 		# Read here so a missing line refuses every setup, not only one with a
 		# new ruck in it (BrainData.hand_of reads it for each ruck).
 		"left_share": data.need("left_handed_share"),
@@ -355,7 +365,8 @@ static func _place_side(ground: BrainGround, n: Dictionary, by_slot: Dictionary,
 				break
 		if not found:
 			problems.append("side %d %s: no place on the ground %s-%s m from goal" % [side, f, band[0], band[1]])
-	# The backs take their places once both sides' forwards stand (place()).
+	# The backs take their places once both sides' forwards stand (place()):
+	# added here at the middle, moved there.
 	for b in BACKS:
 		add.call(b, Vector2.ZERO)
 	return men
