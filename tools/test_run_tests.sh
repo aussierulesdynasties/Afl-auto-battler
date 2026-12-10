@@ -12,8 +12,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 bad=0
 
-if SUITES_ONLY=1 tools/run_tests.sh selection > "$tmp/out.txt" 2>&1; then echo "ok: a real suite passes"
-else echo "FAIL: the selection suite should pass"; tail -20 "$tmp/out.txt"; bad=1; fi
+if SUITES_ONLY=1 tools/run_tests.sh brain_rules > "$tmp/out.txt" 2>&1; then echo "ok: a real suite passes"
+else echo "FAIL: the brain_rules suite should pass"; tail -20 "$tmp/out.txt"; bad=1; fi
 
 if RUNNER_DIR=tests/fixtures SUITES_ONLY=1 tools/run_tests.sh uncalled > "$tmp/out.txt" 2>&1; then
 	echo "FAIL: a suite with an uncalled test function passed"; bad=1
