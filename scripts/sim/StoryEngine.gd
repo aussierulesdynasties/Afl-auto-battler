@@ -1665,7 +1665,8 @@ static func _rush_preseason(facts: Dictionary) -> Array:
 	# The pre-season match carries a share of a normal match's risk (GameState._practice_squad).
 	var games := "Round 1"
 	var starts := "it"
-	if int(facts.get("pre_week", 0)) < int(PreSeason.tune("practice_week")):
+	# No pre-season match with no match engine (row 233), so no share of its risk.
+	if MatchSim.ENGINE_ON and int(facts.get("pre_week", 0)) < int(PreSeason.tune("practice_week")):
 		var share := float(PreSeason.tune("practice_injury_rate"))
 		starts = "each match"
 		games += " and %s in the pre-season match" % ("half that" if is_equal_approx(share, 0.5) else "%s of that" % _pct(roundi(share * 100.0)))
