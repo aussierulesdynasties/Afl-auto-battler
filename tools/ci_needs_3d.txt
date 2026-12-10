@@ -3,6 +3,5 @@
 # From a full run with the fetch switched off (run 46876482372, 2026-12-02): a suite that failed or printed SKIP.
 # Suites that open the match screen but pass on its stand-in models stay off (director, 2026-12-02);
 # nightly, capture and ground-shot runs still fetch the files. A new suite that needs them goes here.
-career_ui      # Create a player shows the 3D footballer (assets/oval3d/player_mh.glb)
 ground_seats   # every ground's seats and textures (assets/grounds/)
 orbit          # prints SKIP and checks nothing without Marvel's model

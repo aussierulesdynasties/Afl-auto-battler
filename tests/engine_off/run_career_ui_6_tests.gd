@@ -1,4 +1,4 @@
-extends "res://tests/run_career_ui_tests.gd"
+extends "res://tests/engine_off/run_career_ui_tests.gd"
 ## godot --headless --path . --script tests/run_career_ui_6_tests.gd
 ## Part 6 of the career UI suite: LATER_PARTS row 6 of tests/run_career_ui_tests.gd
 ## (skipping the home-and-away season, with and without the kids), after the same
