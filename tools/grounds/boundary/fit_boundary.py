@@ -93,9 +93,17 @@ def ellipse(a, b):
 def published(slug, size, why, row):
     coef, rms, worst = ellipse(size[0] / 2.0, size[1] / 2.0)
     fcoef, frms, fworst = ellipse(row[4], row[5])
+    # The run-off between the line and the model's fence, every 10 degrees round from the +x goal, as for a
+    # traced ground. A published size that reaches the fence cannot be laid in that model: stop, never write it.
+    tt = np.radians(np.arange(0, 360, 10))
+    gap = design(tt, ELLIPSE_ORDER) @ np.array(fcoef) - design(tt, ELLIPSE_ORDER) @ np.array(coef)
+    if gap.min() <= 0.0:
+        sys.exit("%s: the published %.1f x %.1f m line reaches the model's fence (%.2f x %.2f m half-axes; "
+                 "run-off %.2f m at its narrowest)" % (slug, size[0], size[1], row[4], row[5], gap.min()))
     return {"frame": [row[0], row[1], row[3]], "goal_x": round(size[0] / 2.0 - GOAL_IN, 4), "boundary": coef,
             "boundary_fit": {"order": ELLIPSE_ORDER, "rms_m": rms, "max_m": worst},
             "fence": fcoef, "fence_fit": {"order": ELLIPSE_ORDER, "rms_m": frms, "max_m": fworst},
+            "runoff_m": {"min": round(float(gap.min()), 2), "max": round(float(gap.max()), 2)},
             "source": why + " The line is that size as an ellipse, centred and turned as the model's measured fence "
                       "(GroundModels.FIT %s); the goal lines %.1f m inside its ends as on every untraced ground; the "
                       "fence is the model's fence ellipse (%.2f x %.2f m half-axes)." % (slug, GOAL_IN, row[4], row[5])}
@@ -245,7 +253,8 @@ def main():
         if slug in out:
             sys.exit("%s is traced and in PUBLISHED: take it out of PUBLISHED" % slug)
         out[slug] = published(slug, (length, width), why, rows[slug])
-        report.append("%-10s published size %.1f x %.1f m (not traced)" % (slug, length, width))
+        report.append("%-10s published size %.1f x %.1f m (not traced), run-off to the fence %.2f-%.2f m"
+                      % (slug, length, width, out[slug]["runoff_m"]["min"], out[slug]["runoff_m"]["max"]))
     doc = {"_about": "Each traced ground's boundary line as the match plays it (tools/grounds/boundary/fit_boundary.py). "
                      "frame: [x, z, degrees] in the model's glb metres: the goals' midpoint and the line through them. "
                      "boundary/fence: r(t) = a0 + sum(a_k cos kt + b_k sin kt) about that midpoint, t from the +x goal "

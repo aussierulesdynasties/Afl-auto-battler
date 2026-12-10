@@ -87,6 +87,10 @@ Settle each before writing the test or class it names.
   norwood, people_first, riverway, marvel, mcg). Marvel's and the MCG's are their published sizes, not traces
   (`fit_boundary.py` PUBLISHED): Marvel by his 29 Nov pick (the shut roof hides the line), the MCG by his 11 Dec
   "the dimensions of the ground are easily googlable". Don't trace a ground whose published size will do.
+  `fit_boundary.py` stops if a published line reaches the model's fence (MCG run-off 2.9-7.2 m, Marvel 10.7-11.5 m).
+  For N4 (every match): every other ground with a published size and no line is refused today, and adding each to
+  PUBLISHED needs a FIT row (a 3D model). Give the brain a published-size ellipse straight from grounds.json then,
+  so no ground meets the MCG's roadblock again (AGY, 11 Dec).
 - **plan:248-261's "Still with no source" list predates the numbers sheet** (PRs 2617, 2619, 2620): the hitting
   side, bounce and roll, aim error and the tackle timings now have lines (numbers-sheet.md:16-17, :64-72; GF26 and
   GF21 registered at sources.json:46, :52). Check numbers-sheet.md before treating a plan item as open.
