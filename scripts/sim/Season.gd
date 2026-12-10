@@ -1020,6 +1020,9 @@ var _early := {}
 ## order as play_round / play_finals_week build, so the results are identical.
 func start_week() -> Dictionary:
 	_early = {}
+	# No match engine (the dice were removed, director 2026-12-10; row 233): no match is played.
+	if not MatchSim.ENGINE_ON:
+		return _early
 	if not is_regular_done():
 		if round_index < fixture.size():
 			_early = start_all(_round_sims(), web_cores())
@@ -1064,6 +1067,9 @@ func _take_early(week: String) -> Array:
 
 ## Plays the next home-and-away round (or takes the results already run early), records each match on the ladder and moves to the next round. Returns the results.
 func play_round() -> Array:
+	# No match engine (the dice were removed, director 2026-12-10; row 233): no match is played.
+	if not MatchSim.ENGINE_ON:
+		return []
 	if round_index >= fixture.size():
 		return []
 	var played := _take_early("r%d" % round_index)
@@ -1352,6 +1358,9 @@ func finals_extra_time(m: Dictionary) -> bool:
 
 ## Plays this week's finals (or takes the results already run early), records each one and moves the series on. Returns the results; none once the finals are done.
 func play_finals_week() -> Array:
+	# No match engine (the dice were removed, director 2026-12-10; row 233): no match is played.
+	if not MatchSim.ENGINE_ON:
+		return []
 	if finals.is_empty() or bool(finals["done"]):
 		return []
 	var ready := _finals_ready()

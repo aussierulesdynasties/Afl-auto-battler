@@ -1598,6 +1598,9 @@ func _skip_season(orders := {}, to := "season") -> void:
 			break
 	GameState.skip_finish(job)
 	_build()
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233)
+		UiKit.no_match_engine(self)
+		return
 	# The last week's card and asks come up as after Sim the week.
 	_show_week_ask()
 
@@ -2467,6 +2470,9 @@ func _ladder_grid(_limit: int) -> Control:
 ## 2026-11-07: "It deserves its own place in the pre game flow"); its Continue
 ## starts the match. Skip to full time has no setup to read for, so it starts here.
 func _on_play_pressed() -> void:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233)
+		UiKit.no_match_engine(self)
+		return
 	if MatchKickoff.busy or _upcoming_match().is_empty() or GameState.match_way() == "skip":
 		_on_play_match()
 		return
@@ -2571,6 +2577,9 @@ func _sim_week() -> void:
 
 ## The simmed week's results; a simmed Grand Final opens its ceremony first.
 func _after_sim() -> void:
+	if GameState.last_phase == "no_engine":
+		UiKit.no_match_engine(self)
+		return
 	if GameState.last_results.is_empty():
 		_show_week_ask()
 		return

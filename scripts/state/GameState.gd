@@ -3048,6 +3048,8 @@ func sim_ahead_step() -> String:
 		return ""
 	RookieList.settle(self)
 	if not season.is_season_over():
+		if not MatchSim.ENGINE_ON:
+			return ""
 		advance()
 		return "Playing %d: %s..." % [season_year, _next_week_label()]
 	if begin_intake_draft():
@@ -4372,6 +4374,8 @@ var side_from_match := false
 ## quarter by quarter, with the coach box. Every other match that week is
 ## simulated straight away. Returns false when you have no match to play.
 func prepare_interactive_match() -> bool:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233)
+		return false
 	if season == null or season.is_season_over():
 		return false
 	match_way_live = match_way()
@@ -4603,6 +4607,11 @@ func ensure_finals() -> void:
 func advance_async() -> String:
 	if season == null:
 		return advance()
+	# No match engine (the dice were removed, director 2026-12-10; row 233): the week stops before anything moves.
+	if not MatchSim.ENGINE_ON:
+		last_results = []
+		last_phase = "no_engine"
+		return "no_engine"
 	_advance_prep()
 	ensure_finals()          # a no-op before the finals; advance() does it first there too
 	var job := season.start_week()
@@ -4625,6 +4634,11 @@ func advance() -> String:
 	# keeps moving through Sim the week and a skip.
 	if season == null:
 		return "none"
+	# No match engine (the dice were removed, director 2026-12-10; row 233): the week stops before anything moves.
+	if not MatchSim.ENGINE_ON:
+		last_results = []
+		last_phase = "no_engine"
+		return "no_engine"
 	_advance_prep()
 	_advance_reset()
 	for step in _play_steps():
@@ -6448,6 +6462,8 @@ func practice_news_line() -> String:
 
 ## Your practice match, simmed on the side and the trial as they stand.
 func sim_practice_match() -> bool:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233)
+		return false
 	if preseason_stop() != "practice" or practice_played():
 		return false
 	var built := _practice_mine()
@@ -6458,6 +6474,8 @@ func sim_practice_match() -> bool:
 
 ## sim_practice_match on a thread while frames draw (same match, same result).
 func sim_practice_match_async() -> bool:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233)
+		return false
 	if preseason_stop() != "practice" or practice_played():
 		return false
 	var built := _practice_mine()
@@ -6475,6 +6493,8 @@ var _practice_built := {}     # the live practice match being coached (never sav
 
 ## Set your practice match up to be coached live from the box, like any match.
 func prepare_practice_match() -> bool:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233)
+		return false
 	if preseason_stop() != "practice" or practice_played():
 		return false
 	# The practice match is always watched: Skip does not carry over ("Coach
@@ -6530,6 +6550,8 @@ func coached_selection() -> Dictionary:
 ## it finishes. Returns false when he has no state match to play this week
 ## (Sim the week, StateJob.step, plays the week as before).
 func prepare_state_match() -> bool:
+	if not MatchSim.ENGINE_ON:   # no match engine (row 233)
+		return false
 	var m := StateJob.next_match(self)
 	if m.is_empty():
 		return false
@@ -17304,7 +17326,7 @@ func skip_begin(orders := {}, to := "season") -> Dictionary:
 
 ## Plays the next week of a skip. False once there is nothing left to play.
 func skip_step(job: Dictionary) -> bool:
-	if bool(job.get("done", false)):
+	if bool(job.get("done", false)) or not MatchSim.ENGINE_ON:
 		return false
 	var to := str(job["to"])
 	if season == null or _skip_reached(to) or int(job["weeks"]) >= 80 or is_sacked():
@@ -17320,7 +17342,7 @@ func skip_step(job: Dictionary) -> bool:
 
 ## skip_step with the week's matches on threads while frames keep drawing.
 func skip_step_async(job: Dictionary) -> bool:
-	if bool(job.get("done", false)):
+	if bool(job.get("done", false)) or not MatchSim.ENGINE_ON:
 		return false
 	var to := str(job["to"])
 	if season == null or _skip_reached(to) or int(job["weeks"]) >= 80 or is_sacked():

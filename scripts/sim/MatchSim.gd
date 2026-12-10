@@ -1,7 +1,10 @@
 class_name MatchSim
 extends RefCounted
-## The match engine. Simulates a game as a sequence of possession chains and
-## emits a deterministic, seeded event log that the pitch view replays.
+## The match engine's shell. The dice that played a match were removed
+## (director, 2026-12-10: "remove the dice from the game now so we never have to
+## do this again / i dont care if it breaks the game"). Nothing here rolls a
+## result: the player brain will play matches (docs/TODO.md row 233). What is
+## left is the match's state and the plain rules other systems read.
 ##
 ## Began as a port of tools/sim_harness.py::MatchSim; that Python copy is stale
 ## since 2026-10-08 and is not maintained. This file and Ratings.T are the
@@ -13,8 +16,6 @@ extends RefCounted
 var squads: Array = []                 # [Squad home, Squad away]
 ## Each side's bench at the first bounce: [{id, num, name}]. Presentation only.
 var opening_bench: Array = []
-## The main play dice, seeded from the match seed.
-var rng := RandomNumberGenerator.new()
 ## Each side's team totals: [home, away], stat -> value.
 var team_stats: Array = [{}, {}]
 ## Actual effort, accumulated only while a player is on the ground. Kept
@@ -112,15 +113,7 @@ var _duel := {}
 ## The key forward whose named contest inside 50 was just logged, so the mark
 ## it produced is tagged (event "duel_contest") like the general-play ones.
 var _duel_tag := ""
-## Injuries during the match (Injuries.roll per player, from injury_rng so
-## the play dice are untouched). Planned at the first bounce:
-## [{"side", "id", "q", "min", "weeks", "kind"}]; each happens when its
-## time comes and he is on the ground (_check_injuries).
-var injury_rng := RandomNumberGenerator.new()
-## The substitute's injury roll (2011-15, 2021-25): its own dice, so every
-## other roll in the match draws as before (bug bash P3-8).
-var sub_injury_rng := RandomNumberGenerator.new()
-## The injuries planned at the first bounce (see the comment above injury_rng).
+## The injuries planned at the first bounce.
 var _injury_plan: Array = []
 ## The injuries that happened: [{"side", "id", "q", "min", "weeks", "kind",
 ## "on"}] ("on": who came on for him, "" for none).
@@ -138,17 +131,9 @@ var subbed_off := [[], []]
 var _won_back := {}
 ## Who won the ball back for this chain, kept so a score from it can name him (see the comment above _won_back).
 var _chain_from := {}
-## The ground-ball winner after a spoil is drawn on its own dice, so the
-## carrier stream (rng) is where it was before the spoil had a gatherer.
-var gather_rng := RandomNumberGenerator.new()
-## True while the ground-ball winner after a spoil is drawn, so the draw uses gather_rng.
+## True while the ground-ball winner after a spoil is picked.
 var _gathering := false
-## A centre bounce with no clean clearance: the first man to the ball is one
-## of his side's four at the bounce (director, 2026-11-27, "One of the four"),
-## not credited a clearance. Drawn on its own dice, so the carrier stream
-## (rng) is where it was before.
-var bounce_rng := RandomNumberGenerator.new()
-## True while the first man to a centre bounce with no clean clearance is drawn, so the draw uses bounce_rng.
+## True while the first man to a centre bounce with no clean clearance is picked.
 var _bouncing := false
 ## The first man to the ball at that centre bounce, null when none is set.
 var _centre_first = null
@@ -258,77 +243,14 @@ var talk_log: Array = []
 var _talk_lift := {}
 ## Sides that make no talks (a balance arm's switch; never set in the game).
 var talks_off := [false, false]
-## The dice for match moments.
-var moment_rng := RandomNumberGenerator.new()
-## Stat credits that must not disturb the match's own random sequence (who a
-## free kick was paid to): results are identical with or without them.
-var stat_rng := RandomNumberGenerator.new()
-## Whether a mark inside 50 ends in a set shot and from where (SET_BANDS_ON):
-## its own stream, so the rest of the match draws exactly as before.
-var shot_rng := RandomNumberGenerator.new()
 ## Every kick at goal, for the balance harness (tools/balance): [side, 1 for a
 ## set shot, metres out (-1 where the sim does not place the shot: general
 ## play), result "goal" / "behind" / ""]. Measurement only: no roll reads it.
 var shot_log: Array = []
-## Smothers alter possession but use their own stream, so ordinary disposal
-## outcomes keep the calibration RNG sequence they had before this feature.
-var smother_rng := RandomNumberGenerator.new()
-## The dice for a torpedo's accuracy swing.
-var torpedo_rng := RandomNumberGenerator.new()
-## General-play aerial contests alter real possession outcomes but use their
-## own stream so ordinary non-aerial play keeps its prior RNG ordering.
-var aerial_rng := RandomNumberGenerator.new()
-## Whether a carrier takes on space and runs before he disposes of it: its
-## own stream, so every other roll in the match draws exactly as before.
-var run_rng := RandomNumberGenerator.new()
-## Whether an intercept or a goal-square pack is marked or spilled: it decides
-## who takes the next kick, so it has its own stream and every other roll in
-## the match draws as before.
-var mark_rng := RandomNumberGenerator.new()
-## Spectacular-mark selection is presentation/stat context only.
-var speccy_rng := RandomNumberGenerator.new()
-## Post-free 50m infringements are independent of ordinary play rolls.
-var discipline_rng := RandomNumberGenerator.new()
-## The dice for whether an incident is reported.
-var mro_rng := RandomNumberGenerator.new()
-## The dice for whether a kick-in taker plays on.
-var restart_rng := RandomNumberGenerator.new()
-## The dice for whether a man who has marked or been paid a free plays on
-## (_plays_on): its own stream, so every other roll draws as before.
-var play_on_rng := RandomNumberGenerator.new()
-## The dice for high-contact frees in a tackle.
-var free_rng := RandomNumberGenerator.new()
-## How a broken tackle was broken (_break_kind): its own dice, so the play
-## dice are as they were.
-var break_rng := RandomNumberGenerator.new()
-## Whether a general-play marking contest falls to a key forward leading up
-## at it (_key_lead): its own dice, so every other roll in the
-## match draws as before.
-var lead_rng := RandomNumberGenerator.new()
 ## How many spectacular marks this match may have (speccy_quota).
 var _speccy_quota := 0
 ## Spectacular marks so far.
 var _speccies := 0
-## Boundary law rolls are isolated from the calibrated play RNG. Adding or
-## tuning boundary frequency therefore does not silently re-roll ordinary
-## disposals in chains that stay in play.
-var boundary_rng := RandomNumberGenerator.new()
-## Whether an umpire before 2026 paid insufficient intent: its own dice, drawn
-## only in an era season, so every other roll in the match draws as before.
-var intent_rng := RandomNumberGenerator.new()
-## A contest that locks up into a ball-up (match flow, 2026-10-10): its own
-## stream, so the calibrated play RNG is not re-rolled by it.
-var lockup_rng := RandomNumberGenerator.new()
-## The wet ball's fumbles (row 120): their own stream, drawn only on a wet day,
-## so every other day's dice are where they were.
-var fumble_rng := RandomNumberGenerator.new()
-## Where a ball knocked loose comes to rest (_comes_to_rest): its own stream.
-var loose_rng := RandomNumberGenerator.new()
-## A defender rushing it through near his own goal (_rushed_through).
-var rush_rng := RandomNumberGenerator.new()
-## Whether a held tackle was a run-down (_run_down): its own stream, so every other roll in
-## the match draws exactly as before.
-var rundown_rng := RandomNumberGenerator.new()
 ## The last chain ended in a ball-up called in play (a tackle held, a contest
 ## locked up): the next chain starts at that stoppage.
 var _prev_locked := false
@@ -583,41 +505,6 @@ func _rates() -> Dictionary:
 const WET_FUMBLE_HELD := 0.5
 
 
-## A ground ball fumbled in the wet (row 120, director 2026-11-06), at the first
-## touch of a chain (the only ground-ball gather play_chain has): he wins it
-## off the deck and loses it before he can dispose of it, a clanger, and the
-## ball spills, either into a ball-up or loose for either side to win off the deck. Likelier for a poor
-## contested player; a Wet-weather player fumbles WET_CLANGERS as often, as he
-## makes fewer clangers. {} when he gathers it cleanly. Dice: fumble_rng only.
-func _wet_fumble(side: int, carrier, at_fp: float) -> Dictionary:
-	var p := _wx("fumble", 0.0) * (1.20 - 0.60 * _a(carrier, "contested_ball") / 100.0)
-	if _trait(carrier, "wet_weather"):
-		p *= Traits.WET_CLANGERS
-	if p <= 0.0 or fumble_rng.randf() >= p:
-		return {}
-	# He got to it first (a contested ground-ball get), then lost it before he
-	# could dispose of it: not a disposal.
-	_gain(side, carrier, "gb")
-	_t(side, "clangers")
-	_p(carrier, "clangers")
-	_emit("clanger", side, at_fp, carrier, CLANGER_WHY["wet"] % GameDB.player_display_name(carrier))
-	events[events.size() - 1]["why"] = "wet"
-	events[events.size() - 1]["fumble"] = true
-	_last_disp = {"carrier": carrier, "kind": "", "end": "fumble"}
-	if fumble_rng.randf() < WET_FUMBLE_HELD:
-		return {"outcome": "stoppage", "fp": at_fp, "actor": carrier}
-	var rest := _comes_to_rest("fumble", side, at_fp)
-	(events[events.size() - 1] as Dictionary).merge(rest)
-	return {"outcome": "loose", "fp": float(rest.get("loose_to", at_fp)), "actor": carrier}
-
-
-## Where a ball knocked loose comes to rest (director, 2026-11-17: "the visual sim needs to
-## marry up to the match sim"). Each row is one real loose ball measured off AFL broadcast
-## footage (docs/research/LOOSE_BALL_TRAVEL.md): [metres up the ground toward the goal the
-## side that lost it attacks (negative: back toward its own goal), metres across (negative:
-## to the left as that side attacks), seconds until a player had it, touches before that
-## (knocked on in the scrap, none of them clean)]. The match draws one real ball of its kind:
-## no formula is fitted over them.
 const LOOSE_TRAVEL := {
 	"tackle": [  # Tackle spills: 26 filmed
 		[0.0, 0.5, 0.9, 0], [0.0, -0.5, 0.9, 0], [3.9, 1.4, 1.8, 0], [3.9, -1.4, 1.8, 0], [-1.5, 0.3, 1.4, 0], [-1.5, -0.3, 1.4, 0],
@@ -669,28 +556,6 @@ const LOOSE_TRAVEL := {
 const LOOSE_IN_PLAY := 1.0
 
 
-## The ball lost by `side` at `at_fp` comes loose (`how`: a LOOSE_TRAVEL kind). Returns the
-## fields its loose event carries for the pitch: "loose_how", "loose_to" (where it comes to
-## rest, the next chain's spot), "loose_across" (metres across, + toward the pitch's +y),
-## "loose_s" and "loose_touches". {} when the kind has no footage. Dice: loose_rng only.
-func _comes_to_rest(how: String, side: int, at_fp: float) -> Dictionary:
-	var rows: Array = LOOSE_TRAVEL.get(how, [])
-	if rows.is_empty():
-		return {}
-	var r: Array = rows[loose_rng.randi() % rows.size()]
-	var way := 1.0 if side == 0 else -1.0
-	var lim := float(Ratings.T["goal_line"]) - LOOSE_IN_PLAY
-	return {"loose_how": how, "loose_to": snappedf(clampf(at_fp + float(r[0]) * way, -lim, lim), 0.01),
-			"loose_across": float(r[1]) * way, "loose_s": float(r[2]), "loose_touches": int(r[3])}
-
-
-## Momentum: who has the run of play, -1 (away on top) .. 1 (home on top).
-## A goal swings it to the scorers, a behind a little; the swing shrinks as
-## it nears the cap and a goal the other way pulls it back harder, so it can
-## be arrested and turned. It fades every chain and halves at a break. Its
-## only effect is a small edge in who wins the ball at stoppages and loose
-## balls (contest_winner) - at most about the home-ground edge, for a few
-## minutes. The match screen's meter shows this value.
 var momentum := 0.0
 ## The contest edge at full momentum (tests set 0 to measure without it).
 var momentum_edge := MOMENTUM_EDGE
@@ -749,47 +614,8 @@ func _init(home: Squad, away: Squad, seed: int = 0) -> void:
 			rows.append({"id": str(p["id"]), "num": int(p["num"]), "name": GameDB.player_display_name(p)})
 		opening_bench.append(rows)
 	form = [clampf(home.form, -1.0, 1.0), clampf(away.form, -1.0, 1.0)]
-	rng.seed = seed
-	moment_rng.seed = seed * 7 + 13
-	stat_rng.seed = seed * 11 + 5
-	shot_rng.seed = seed * 13 + 3
-	smother_rng.seed = seed * 23 + 29
-	torpedo_rng.seed = seed * 251 + 257
-	aerial_rng.seed = seed * 73 + 79
-	speccy_rng.seed = seed * 31 + 37
-	mark_rng.seed = seed * 97 + 101
-	run_rng.seed = seed * 83 + 89
-	discipline_rng.seed = seed * 41 + 43
-	mro_rng.seed = seed * 47 + 53
-	restart_rng.seed = seed * 59 + 61
-	play_on_rng.seed = seed * 263 + 269
-	free_rng.seed = seed * 67 + 71
-	break_rng.seed = seed * 101 + 103
 	_speccy_quota = speccy_quota(seed)
-	boundary_rng.seed = seed * 17 + 19
-	intent_rng.seed = seed * 199 + 211
-	lockup_rng.seed = seed * 107 + 109
-	gather_rng.seed = seed * 113 + 127
-	bounce_rng.seed = seed * 239 + 241
-	fumble_rng.seed = seed * 127 + 131
-	loose_rng.seed = seed * 181 + 191
-	rush_rng.seed = seed * 229 + 233
-	rundown_rng.seed = seed * 193 + 197
-	lead_rng.seed = seed * 109 + 113
-	# Its own seed: it once shared lead_rng's, so the mid-kick intercept dice
-	# replayed the key-lead dice. Every stream here needs a seed of its own.
-	mid_ic_rng.seed = seed * 137 + 139
-	# Its own seed: the passes inside 50 (_i50_give). It once shared chip_rng's
-	# (both landed as seed * 173 + 179), which would replay the chip dice.
-	i50_rng.seed = seed * 179 + 181
-	chip_rng.seed = seed * 173 + 179
-	# Its own seed: whether a player's own man or a helper takes the contest
-	# (every man has a man, director 2026-12-10).
-	man_rng.seed = seed * 277 + 281
-	injury_rng.seed = seed * 13 + 7
-	sub_injury_rng.seed = seed * 223 + 227
 	breeze_side = posmod(hash("breeze|%d" % seed), 2)
-	arch_rng.seed = seed * 151 + 157
 	for side in range(2):
 		arch[side] = (squads[side] as Squad).arch.duplicate()
 		var morale := _ar(side, "morale", 0.0)
@@ -824,7 +650,6 @@ func _init(home: Squad, away: Squad, seed: int = 0) -> void:
 				set_interceptor(side, str(best["id"]), false)
 		elif _assisted(side):
 			set_interceptor(side, _assistant_interceptor(side), false)
-	_plan_injuries()
 
 
 ## Deterministic spectacular-mark allowance: 30% none, 60% one, 10% two.
@@ -1045,15 +870,6 @@ func _roam_mark_shift(roamer: Dictionary) -> float:
 	return -LOOSE_MARK_EDGE * _loose_read(roamer)
 
 
-## Whether the spare, as the extra body, gets a fist to a ball the defender
-## in the contest missed: LOOSE_EXTRA scaled by his game in the air.
-func _roam_spoil(roamer: Dictionary) -> bool:
-	return aerial_rng.randf() < _roam_spoil_p(roamer)
-
-
-## The chance the loose defender `roamer` spoils a kick to the contest: his
-## height in the air and his read of the play, plus a little more for an
-## interceptor, held between none and 60%.
 func _roam_spoil_p(roamer: Dictionary) -> float:
 	return clampf(LOOSE_EXTRA * Matchups.defender_air(roamer) / 70.0
 			* (LOOSE_SPOIL_FLOOR + (1.0 - LOOSE_SPOIL_FLOOR) * _loose_read(roamer))
@@ -1498,8 +1314,6 @@ var _side_of_id := {}
 ## marquee game or Gather Round, or a must-win game. A Big Game player lifts
 ## all match in it.
 var big_game := [false, false]
-## The dice for the archetype's extra injuries, seeded from the match seed.
-var arch_rng := RandomNumberGenerator.new()
 ## Each side's coach archetype levers (Archetypes.levers, from Squad.arch, row 119).
 var arch := [{}, {}]
 
@@ -1700,18 +1514,6 @@ func _tag_fresh_of(p: Dictionary) -> float:
 # ---------------------------------------------------------------------------
 # Stat bookkeeping
 # ---------------------------------------------------------------------------
-## How a carrier broke a tackle: "dont_argues" (he fended the tackler off) or
-## "evaded_tackles" (he stepped out of it). Strength leans to the fend, Speed
-## to the evade; an even player is a coin toss (director, 2026-10-08). A record of what happened: the break
-## itself was decided before this, so neither changes the play.
-func _break_kind(carrier: Dictionary) -> String:
-	var lean := (float(carrier["attr"].get("strength", 50)) - float(carrier["attr"].get("speed", 50))) / 100.0
-	var fend := clampf(0.5 + BREAK_LEAN * lean, BREAK_MIN, 1.0 - BREAK_MIN)
-	return "dont_argues" if break_rng.randf() < fend else "evaded_tackles"
-
-
-## How far a contested-over-running gap tilts a broken tackle toward a fend,
-## and the least likely either way stays.
 const BREAK_LEAN := 1.2
 ## The least likely a broken tackle is to go either way (see BREAK_LEAN).
 const BREAK_MIN := 0.12
@@ -2046,48 +1848,6 @@ static var clearance_keeps := true
 const ONE_PCT_ROLES := {"DEF": 1.0, "RUCK": 0.5, "MID": 0.3, "FWD": 0.1}
 
 
-## `_weighted` over a whole group, each player's weight scaled by his line.
-func _weighted_roles(group: Array, key: String, roles: Dictionary, power := 2.0, side := -1, purpose := "",
-		sizes: Dictionary = {}, zone := ""):
-	if group.is_empty():
-		return null
-	var ctx := _pick_ctx(side) if side >= 0 else {}
-	if side >= 0:
-		ctx["zone"] = zone
-	var weights := []
-	var use_ball := key == BALL_USE
-	var sized := not sizes.is_empty()
-	var tactics_on := side >= 0
-	for p in group:
-		var role := str(p["role"])
-		var rating := _ball_use(p) if use_ball else _a(p, key)
-		var w: float = float(roles.get(role, 0.0)) * pow(maxf(1.0, rating), power)
-		if sized and role == "FWD":
-			w *= float(sizes.get(fwd_size(p), 1.0))
-		if tactics_on:
-			w *= _tactic_player_mult(side, p, purpose, ctx)
-		weights.append(w)
-	return _pick(group, weights)
-
-
-## Weighted random pick. Better players at the relevant attribute get the ball
-## more often, squared so the gap is meaningful but not deterministic.
-func _weighted(group: Array, key: String, power := 2.0, side := -1, purpose := ""):
-	if group.is_empty():
-		return null
-	var ctx := _pick_ctx(side) if side >= 0 else {}
-	var weights := []
-	for p in group:
-		var w: float = pow(maxf(1.0, _a(p, key)), power)
-		if side >= 0:
-			w *= _tactic_player_mult(side, p, purpose, ctx)
-		weights.append(w)
-	return _pick(group, weights)
-
-
-## What _tactic_player_mult needs that is the same for every player in one
-## pick - the focus, the tags, the plan. Worked out once a pick, not once a
-## player (finding the tagger walks the whole ground). Pure: no dice.
 func _pick_ctx(side: int) -> Dictionary:
 	var their_tag := _tag_id(1 - side)
 	var tagger_id := ""
@@ -2235,87 +1995,6 @@ func _usage_mult(p: Dictionary, focused: bool, reach := 1.0) -> float:
 	return maxf(0.02, exp(-(over * over) / (width * width)))
 
 
-## One player from `group`, drawn in proportion to `weights` on the bounce,
-## gather or play dice as the moment calls for; the first when no weight is
-## above nothing.
-func _pick(group: Array, weights: Array):
-	var total := 0.0
-	for w in weights:
-		total += w
-	if total <= 0.0:
-		return group[0]
-	var dice: RandomNumberGenerator = bounce_rng if _bouncing else (gather_rng if _gathering else rng)
-	var r := dice.randf() * total
-	var acc := 0.0
-	for i in range(group.size()):
-		acc += weights[i]
-		if r <= acc:
-			return group[i]
-	return group[group.size() - 1]
-
-
-## Which side wins the ball at a stoppage. Field position nudges it (a centre
-## bounce deep in your forward half slightly favours the home structure), and
-## the result is clamped so no list is ever guaranteed the ball.
-func contest_winner(use_fp: bool, fp: float) -> int:
-	var T := _rates()
-	var lim := float(T["contest_clamp"])
-	# Midfield legs scale the contest strength; the Legs line gets the credit.
-	var tags0 := _tag_parts(0)
-	var tags1 := _tag_parts(1)
-	var drag0: float = tags0[0] + tags0[1]
-	var drag1: float = tags1[0] + tags1[1]
-	# A side's tag: what it takes out of their midfield, less what its tagger
-	# gives up of his own game.
-	_credit(0, "tag", (float(tags1[0]) - float(tags0[1])) / float(T["contest_swing"]) * POSSESSION_VALUE, _tag_id(0))
-	_credit(1, "tag", (float(tags0[0]) - float(tags1[1])) / float(T["contest_swing"]) * POSSESSION_VALUE, _tag_id(1))
-	var c0: float = squads[0].contest * _mid_fit(0) - drag0
-	var c1: float = squads[1].contest * _mid_fit(1) - drag1
-	var legs_edge: float = ((c0 + drag0 - c1 - drag1) - (squads[0].contest - squads[1].contest)) / float(T["contest_swing"])
-	_credit(0, "legs", legs_edge * POSSESSION_VALUE)
-	_credit(1, "legs", -legs_edge * POSSESSION_VALUE)
-	var form_edge := FORM_CONTEST * (float(form[0]) - float(form[1]))
-	_credit(0, "form", FORM_CONTEST * float(form[0]) * POSSESSION_VALUE)
-	_credit(1, "form", FORM_CONTEST * float(form[1]) * POSSESSION_VALUE)
-	# Togetherness (row 84): a tight group goes in for each other at the
-	# contest, a group with cliques doesn't. Credited for audits only: the
-	# director wants no match copy for it (2026-11-10), only the culture screen.
-	var tog0 := float((squads[0] as Squad).together)
-	var tog1 := float((squads[1] as Squad).together)
-	_credit(0, "together", tog0 * POSSESSION_VALUE)
-	_credit(1, "together", tog1 * POSSESSION_VALUE)
-	var p_home: float = (0.5
-			+ (c0 - c1) / float(T["contest_swing"])
-			+ home_edge() + form_edge + tog0 - tog1)
-	# The side with the run of play wins a little more of the ball.
-	var run := runaway()
-	p_home += momentum_edge * momentum * (1.0 + runaway_gain * run)
-	if run > 0.0:
-		# A runaway can carry the leader to the contest cap on its own; cap it
-		# here so the coaches' contest calls below still move the odds (the
-		# trailing coach's surge or stack is never swallowed by the cap).
-		p_home = clampf(p_home, 1.0 - lim, lim)
-	var b0 := _contest_bonus(0, not use_fp)
-	var b1 := _contest_bonus(1, not use_fp)
-	p_home += b0 - b1
-	_credit_contest(0, not use_fp)
-	_credit_contest(1, not use_fp)
-	if use_fp:
-		p_home += clampf(fp / 900.0, -0.07, 0.07)
-	p_home = maxf(1.0 - lim, minf(lim, p_home))
-	if not _tap.is_empty():
-		# At a ruck contest the tap, not the list's ruck on paper, is what
-		# the rucks give (the lists' ruck term comes out; see _ruck_tap).
-		p_home -= RUCK_WEIGHT * (float(squads[0].ruck) - float(squads[1].ruck)) / float(T["contest_swing"])
-		p_home = clampf(p_home + float(_tap["edge"]), 0.08, 0.92)
-	return 0 if rng.randf() < p_home else 1
-
-
-## The home-ground edge at stoppages, from side 0's point of view: a club
-## playing at its own home ground (Squad.home) has it. In an ordinary match
-## that is the home side only. At the Grand Final (always the MCG) either
-## club, or both, can be at home - two MCG clubs cancel out, and a club
-## listed in the home slot gets nothing for the slot alone.
 func home_edge() -> float:
 	var bonus := float(Ratings.T["home_ground_bonus"])
 	return (bonus if (squads[0] as Squad).home else 0.0) \
@@ -2468,79 +2147,6 @@ func _clanger_weights(side: int) -> Array:
 	return [weights, w_all / w_base if w_base > 0.0 else 1.0]
 
 
-## Pay a football free with a real cause. Returns the mark after any 50.
-func _award_context_free(receiving_side: int, mark_fp: float, offender, recipient,
-		cause: String, label: String, context := "") -> float:
-	_t(receiving_side, "frees_for")
-	_p(recipient, "frees_for")
-	_t(1 - receiving_side, "frees_against")
-	_p(offender, "frees_against")
-	_t(receiving_side, "free_" + cause)
-	var who := GameDB.player_display_name(recipient) if recipient != null else "the opposition"
-	_emit("free", receiving_side, mark_fp, recipient, "%s · free kick to %s" % [label, who])
-	_free_taker = {"side": receiving_side, "id": "" if recipient == null else str(recipient.get("id", ""))}
-	var ev: Dictionary = events[events.size() - 1]
-	ev["free_cause"] = cause
-	if context != "":
-		ev["free_context"] = context
-	ev["against_id"] = "" if offender == null else str(offender.get("id", ""))
-	ev["against_name"] = "" if offender == null else GameDB.player_display_name(offender)
-	return _maybe_fifty(receiving_side, mark_fp, offender, recipient)
-
-
-## A tackle infringement against the tackler: high contact/rough conduct.
-func _high_contact_free(tackler) -> bool:
-	if tackler == null:
-		return false
-	var discipline := _a(tackler, "discipline")
-	var p := HIGH_CONTACT_BASE * (1.41 - 0.70 * discipline / 100.0)
-	if _trait(tackler, "hothead"):
-		p *= HOTHEAD_FREES
-	var era := _era("free_rate")
-	return free_rng.randf() < clampf(p * era, 0.006, 0.045 * era)
-
-
-## Holding the ball only exists after a legal tackle actually stops the carrier.
-## More prior opportunity (later in the chain) makes it more likely; clean
-## contested/disposal players are a little harder to catch.
-func _holding_ball_free(carrier, touches: int) -> bool:
-	if carrier == null:
-		return false
-	var p := HTB_PRIOR if touches > 1 else HTB_NO_PRIOR
-	p *= 1.129 - 0.30 * _a(carrier, "contested_ball") / 100.0
-	p *= 1.091 - 0.24 * _a(carrier, "handballing") / 100.0
-	# A Hothead fights the tackle instead of getting rid of it (the cap too).
-	var hot := HOTHEAD_FREES if _trait(carrier, "hothead") else 1.0
-	p *= hot
-	var era := _era("free_rate")
-	return free_rng.randf() < clampf(p * era, 0.05, 0.28 * era * hot)
-
-
-## A genuine aerial contest can be infringed by either side. Poor discipline
-## shifts who is more likely to hold/block; it never overwhelms the contest.
-func _marking_free(side: int, attacker, defender) -> Dictionary:
-	if attacker == null or defender == null:
-		return {}
-	var def_p := MARK_FREE_BASE * (1.398 - 0.65 * _a(defender, "discipline") / 100.0)
-	var att_p := MARK_FREE_BASE * 0.70 * (1.411 - 0.65 * _a(attacker, "discipline") / 100.0)
-	if _trait(defender, "hothead"):
-		def_p *= HOTHEAD_FREES
-	if _trait(attacker, "hothead"):
-		att_p *= HOTHEAD_FREES
-	var era := _era("free_rate")
-	def_p *= era
-	att_p *= era
-	var r := free_rng.randf()
-	if r < clampf(def_p, 0.004, 0.035 * era):
-		return {"side": side, "offender": defender, "recipient": attacker,
-				"cause": "marking", "label": "Holding in the marking contest"}
-	if r < clampf(def_p, 0.004, 0.035 * era) + clampf(att_p, 0.003, 0.025 * era):
-		return {"side": 1 - side, "offender": attacker, "recipient": defender,
-				"cause": "marking", "label": "Blocking in the marking contest"}
-	return {}
-
-
-## The share of frees in a chain that began at a ball-up paid as a ruck free.
 const RUCK_FREE_SHARE := 0.90     # of the frees in a chain that began at a ball-up
 ## A ruck free is paid where the ruckmen contested, so only when the chain
 ## ended near it: the ball is not brought back up the ground for it.
@@ -2550,103 +2156,11 @@ const RUCK_FREE_REACH := 15.0
 const F50_MARK_FREE_SHARE := 0.85 # of the frees in the receiving side's forward 50
 
 
-## The free that ends `side`'s chain on a clanger used to be one generic "General
-## infringement". Its rate is unchanged; what it was for now follows where the
-## chain was (ARD-M3-007, docs/archive/FREE_KICKS_2026-10-06.md):
-##  - a chain that began at a ball-up: often the ruck contest itself - one ruck
-##    held or blocked the other, paid at the stoppage, ruck to ruck;
-##  - the ball in the receiving side's forward 50: often a forward held or
-##    blocked in a marking contest by one of `side`'s defenders;
-##  - otherwise the player who erred (`err`) dropped or threw it: incorrect disposal.
-## New picks draw only from free_rng, so the play dice are as they were.
-## {"cause", "label", "offender", "recipient", "fp", "context"}.
-func _chain_free_cause(side: int, err, recipient, start_fp: float, end_fp: float) -> Dictionary:
-	var opp := 1 - side
-	if (chain_origin == "centre" or chain_origin == "stoppage") \
-			and absf(end_fp - start_fp) <= RUCK_FREE_REACH:
-		var mine := _contestant(squads[side])
-		var theirs := _contestant(squads[opp])
-		if not mine.is_empty() and not theirs.is_empty() and _is_ruckman(mine[0]) \
-				and _is_ruckman(theirs[0]) and free_rng.randf() < RUCK_FREE_SHARE:
-			var held := free_rng.randf() < 0.5
-			return {"cause": "ruck_contest", "label": "Holding in the ruck" if held else "Blocking in the ruck",
-					"offender": mine[0], "recipient": theirs[0], "fp": start_fp, "context": "ruck"}
-	var f50 := float(Ratings.T["forward50_line"])
-	var in_their_f50 := end_fp > f50 if opp == 0 else end_fp < -f50
-	if in_their_f50 and free_rng.randf() < F50_MARK_FREE_SHARE:
-		var dfd = _free_pick(squads[side].ground, "DEF", "discipline", true, true)
-		var fwd = _free_pick(squads[opp].ground, "FWD", "contested_marking", false)
-		if dfd != null and fwd != null:
-			return {"cause": "marking", "label": "Holding in the marking contest",
-					"offender": dfd, "recipient": fwd, "fp": end_fp, "context": "forward50"}
-	return {"cause": "incorrect_disposal", "label": "Incorrect disposal",
-			"offender": err, "recipient": recipient, "fp": end_fp, "context": "error"}
-
-
-## One of a side's on-ground players in `role`, weighted on `key` (low values
-## weigh more when `low`; the `offender` of a free weighs a Hothead
-## HOTHEAD_FREES times), drawn from free_rng. null with nobody in the role.
-func _free_pick(ground: Array, role: String, key: String, low: bool, offender := false):
-	var group := []
-	var weights := []
-	var total := 0.0
-	for p in ground:
-		if str(p.get("role", "")) != role:
-			continue
-		var v := _a(p, key)
-		var w := maxf(1.0, (101.0 - v) if low else v)
-		if offender and _trait(p, "hothead"):
-			w *= HOTHEAD_FREES
-		group.append(p)
-		weights.append(w)
-		total += w
-	if group.is_empty():
-		return null
-	var r := free_rng.randf() * total
-	for i in range(group.size()):
-		r -= float(weights[i])
-		if r <= 0.0:
-			return group[i]
-	return group[group.size() - 1]
-
-
-## A free can be marched 50 for dissent, encroachment or delay. We do not
-## pretend to simulate umpire micromanagement: discipline and Hothead only
-## alter a small post-free risk. Returns the new mark for the free.
 static func fifty_mark(receiving_side: int, mark_fp: float, goal_line: float) -> float:
 	var dir := 1.0 if receiving_side == 0 else -1.0
 	return clampf(mark_fp + 50.0 * dir, -goal_line, goal_line)
 
 
-## Whether the free to `receiving_side` is marched 50 against `offender`: a
-## small chance from his discipline, the side's lever and Hothead. When it
-## is, counts it, logs it and returns the new mark; otherwise returns
-## `mark_fp`.
-func _maybe_fifty(receiving_side: int, mark_fp: float, offender, recipient) -> float:
-	if offender == null:
-		return mark_fp
-	var discipline := _a(offender, "discipline")
-	var chance := FIFTY_BASE * (1.396 - 0.70 * discipline / 100.0) * _ar(1 - receiving_side, "fifty")
-	if _trait(offender, "hothead"):
-		chance *= 1.65
-	if discipline_rng.randf() >= clampf(chance, 0.002, 0.035):
-		return mark_fp
-	var new_fp := fifty_mark(receiving_side, mark_fp, float(Ratings.T["goal_line"]))
-	_t(receiving_side, "fifties_for")
-	_t(1 - receiving_side, "fifties_against")
-	_p(offender, "fifties_against")
-	_emit("fifty", receiving_side, new_fp, recipient,
-			"50-metre penalty against %s" % GameDB.player_display_name(offender))
-	var ev: Dictionary = events[events.size() - 1]
-	ev["from_fp"] = mark_fp
-	ev["against_id"] = str(offender.get("id", ""))
-	ev["against_name"] = GameDB.player_display_name(offender)
-	return new_fp
-
-
-## The charge a reported tackle is written up as. Copy only: it reads the
-## incident the sim already rolled (who, when, how bad) and never draws a match
-## random number. The worst tackles (two weeks or more) are dangerous tackles.
 const REPORT_CHARGES := ["rough conduct", "high contact", "a dangerous tackle"]
 ## The charge a reported tackle is written up as: a dangerous tackle for
 ## the worst (severity 0.94 and over), otherwise one picked by a hash of
@@ -2658,60 +2172,6 @@ static func report_charge(offender_id: String, quarter: int, minute: int, severi
 	return str(REPORT_CHARGES[pick])
 
 
-## A tackle can become a reportable rough-conduct incident. It is attached to
-## the real tackler/victim and current quarter/minute; no post-match re-roll.
-func _maybe_report(side: int, offender, victim) -> void:
-	if offender == null or victim == null:
-		return
-	var discipline := _a(offender, "discipline")
-	var chance := REPORT_BASE * (1.352 - 0.60 * discipline / 100.0) * _ar(side, "fifty")
-	if _trait(offender, "hothead"):
-		chance *= 1.75
-	if mro_rng.randf() >= clampf(chance, 0.001, 0.014):
-		return
-	var severity := mro_rng.randf() + (58.6 - discipline) / 500.0 \
-			+ (0.06 if _trait(offender, "hothead") else 0.0)
-	var tribunal_roll := mro_rng.randf()
-	var appeal_roll := mro_rng.randf()
-	var outcome := "no_action"
-	var weeks := 0
-	if severity >= 0.985:
-		outcome = "suspension"
-		weeks = 3
-	elif severity >= 0.94:
-		outcome = "suspension"
-		weeks = 2
-	elif severity >= 0.76:
-		outcome = "suspension"
-		weeks = 1
-	elif severity >= 0.52:
-		outcome = "fine"
-	reports.append({
-		"side": side,
-		"id": str(offender.get("id", "")),
-		"name": GameDB.player_display_name(offender),
-		"victim_id": str(victim.get("id", "")),
-		"victim_name": GameDB.player_display_name(victim),
-		"q": current_quarter,
-		"min": current_minute,
-		"reason": report_charge(str(offender.get("id", "")), current_quarter, current_minute, severity),
-		"outcome": outcome,
-		"weeks": weeks,
-		"tribunal_roll": tribunal_roll,
-		"appeal_roll": appeal_roll,
-		"challenged": false,
-		"appealed": false,
-	})
-
-
-# ---------------------------------------------------------------------------
-# What the coach's structural calls were worth (the full-time summary)
-# ---------------------------------------------------------------------------
-## A general-play marking contest (_general_aerial_contest) with the loose man
-## able to fly in: his worth to his side is the marks he would deny and the
-## balls he would spoil, on the chance he gets there, each about a turnover.
-## A forward sent to him (the defensive forward) is worth the share of that
-## he takes away. Expected, never rolled.
 func _credit_general_loose(side: int, target: Dictionary, defender: Dictionary, roamer: Dictionary) -> void:
 	var opp := 1 - side
 	var mark0 := _general_mark_chance(target, defender, 0.0)
@@ -3356,42 +2816,6 @@ func _tackler_score(p: Dictionary) -> float:
 	return s
 
 
-## One of `side`'s players to press the carrier in `zone`, weighted by his
-## line's share of the pressing there and his tackling; at a centre bounce
-## only the four at the bounce.
-func _pick_presser(side: int, zone: int, at_bounce := false, carrier = null):
-	var w: Dictionary = PRESS_ZONES[zone]
-	var group: Array = (squads[side] as Squad).ground
-	if at_bounce:
-		# The man who wins the ball out of a centre bounce is tackled, pressed or smothered by
-		# one of the other side's four at that bounce (the ruck and three inside mids), as at a
-		# real 6-6-6 bounce: everyone else is held outside the square until the ball is bounced
-		# (director 2026-11-26, "Make all three").
-		var att := _centre_attendees(side)
-		if not att.is_empty():
-			group = att
-	var weights := []
-	# The pick context is still asked once a pick: the spare minder's stand-in is
-	# kept from the first pick that asks for him (_minder_memo).
-	_pick_ctx(side)
-	var pw := _tv("PRESS_PICK_POW", PRESS_PICK_POW)
-	# No tactic moves who tackles: _tactic_player_mult(side, p, "tackler") is 1.0 for
-	# every player (no focus, tag or minder call touches a tackle), so it isn't asked
-	# once a player here (bug bash M-10). test_pressure's pick power check counts it.
-	for p in group:
-		weights.append(float(w.get(str(p["role"]), 0.0)) * _tackle_weight(p, pw))
-	var helper = _pick(group, weights)
-	# The carrier's own man is on him, or a helper (every man has a man). At a
-	# bounce only if his man is one of the four at it.
-	var man := _minder_of(side, carrier)
-	if man.is_empty() or (at_bounce and not group.has(man)):
-		return helper
-	return helper if man_rng.randf() < _tv("MAN_HELP_PRESS", MAN_HELP_PRESS) else man
-
-
-## pow(his tackler score, pw), kept by player with what it was worked out from: his
-## fit, his line on the day (which skills it reads) and the power. A pick a chain
-## asks it of every man on the ground, and those change only between chains.
 var _tackle_kept := {}
 
 
@@ -3492,41 +2916,9 @@ func _aerial_zone(def_side: int, fp: float) -> String:
 	return "middle" if x <= 35.0 else "forward"
 
 
-## The defending player in a general-play aerial contest at `fp`.
-func _aerial_defender(def_side: int, fp: float):
-	var zone := _aerial_zone(def_side, fp)
-	var roles: Dictionary = AERIAL_ROLES[zone]
-	var group: Array = (squads[def_side] as Squad).ground
-	# The loose man reads it only while he plays in the back line (a positional
-	# switch can put him in the midfield and keep him on the ground).
-	var loose := str(_roaming_interceptor(def_side).get("id", ""))
-	var weights := []
-	for p in group:
-		var w := float(roles.get(str(p["role"]), 0.0)) * pow(maxf(1.0, _a(p, "reading_play")), AERIAL_READ)
-		if loose != "" and str(p["id"]) == loose and zone != "forward":
-			w *= 1.0 + LOOSE_READ * _a(p, "reading_play") / 100.0
-		weights.append(w)
-	return _pick(group, weights) if not group.is_empty() else null
-
-
-## Every man has a man (director, 2026-12-10: "every player needs a man, the
-## player in their direct opposite position unless tasked otherwise ... every
-## player, even midfielders, and rucks have to defend their opponent rucks").
-## Each of the 18 minds the man picked in the opposite position: ruck on ruck,
-## the inside mids on each other, wing on wing, each back on the forward in his
-## spot (full back on full forward, pocket on pocket, flank on flank, centre
-## half-back on centre half-forward). The coach's jobs sit on top (his answers,
-## 10 Dec): a key-forward match-up; a tagger swaps onto the man he tags and his
-## old man goes to the tagged player's old minder; the loose man minds nobody,
-## so his forward is free; a forward is always minded by a back by trade.
-## His own man takes most contests; a helper (the line's draw as before: the
-## zone, the loose man) takes the rest, at these shares, fitted so the best
-## players land near their real 2026 numbers.
 const MAN_HELP_AIR := 0.3
 ## The same for tackles and pressure on the ball carrier.
 const MAN_HELP_PRESS := 0.45
-## The dice for man or helper, seeded from the match seed.
-var man_rng := RandomNumberGenerator.new()
 ## Who minds whom, per defending side: {attacker id: minder id}, kept until the
 ## grounds, the match-ups, the tag or the loose man change (_guard_signature).
 var _guard_kept := [{}, {}]
@@ -3685,52 +3077,6 @@ func _minder_of(def_side: int, target) -> Dictionary:
 	return {} if mid == "" else _on_ground(def_side, mid)
 
 
-## Who contests `target`'s ball for `def_side`: his own man, or on `help_share`
-## of them the helper the line already drew (team defence). A free man always
-## falls to the helper.
-func _mind_or_help(def_side: int, target, helper, help_share: float):
-	var man := _minder_of(def_side, target)
-	if man.is_empty():
-		return helper
-	if helper != null and man_rng.randf() < help_share:
-		return helper
-	return man
-
-
-## An attacker of `atk_side` the ball at `fp` is meant for, by where it lands
-## (AERIAL_ROLES from his side's view), never `not_id`. Drawn on man_rng so the
-## rest of the match draws as before. null with nobody to draw.
-func _area_target(atk_side: int, fp: float, not_id := ""):
-	var roles: Dictionary = AERIAL_ROLES[_aerial_zone(atk_side, fp)]
-	var group := []
-	var weights := []
-	for p in (squads[atk_side] as Squad).ground:
-		if str(p["id"]) == not_id:
-			continue
-		group.append(p)
-		weights.append(float(roles.get(str(p["role"]), 0.0)))
-	var total := 0.0
-	for w in weights:
-		total += w
-	if total <= 0.0:
-		return null
-	var r := man_rng.randf() * total
-	for i in range(group.size()):
-		r -= float(weights[i])
-		if r <= 0.0:
-			return group[i]
-	return group[group.size() - 1]
-
-
-## Key forward v key defender up the ground (row 94, T8.Q6, director
-## 2026-11-06). A real match-up goes
-## where the forward goes: when a general-play marking contest falls to a key
-## forward, his direct opponent is the man in it, so the full-time duel line
-## counts every contest the two of them had, not only the entries inside 50.
-
-
-## The direct opponent on the ground for `fwd` (of `side`) in a general-play
-## contest; {} with no match-up or his man off the ground.
 func _duel_man(side: int, fwd) -> Dictionary:
 	if fwd == null:
 		return {}
@@ -3760,134 +3106,10 @@ func _log_duel(side: int, fwd: Dictionary, man: Dictionary, marked: bool, ev: Di
 	ev["duel_contest"] = fid
 
 
-## A key forward leading up at a general-play marking contest in his side's
-## front half: on Matchups.KEY_LEAD of them it falls to one of the
-## side's matched key forwards (the better in the air more often, as inside
-## 50), so he meets his direct opponent up the ground too. Never the kicker
-## (`carrier`): a man cannot lead up at his own kick. {} otherwise.
-func _key_lead(side: int, fp: float, carrier = null) -> Dictionary:
-	if fp * (1.0 if side == 0 else -1.0) <= 0.0:
-		return {}
-	var keys := []
-	var kid := "" if carrier == null else str(carrier.get("id", ""))
-	for fid in (duels[1 - side] as Dictionary):
-		var kf := _on_ground(side, str(fid))
-		if not kf.is_empty() and kf != _spare_minder(side) and str(kf["id"]) != kid:
-			keys.append(kf)
-	if keys.is_empty() or lead_rng.randf() >= Matchups.KEY_LEAD:
-		return {}
-	keys.sort_custom(func(a, b): return Matchups.forward_air(a) > Matchups.forward_air(b))
-	return keys[0] if keys.size() == 1 or lead_rng.randf() < 0.6 else keys[1]
-
-
-## The share of a side's entries inside 50 that look for one of its key
-## forwards (Matchups.KEY_TARGET_DUELS).
 func key_target() -> float:
 	return Matchups.KEY_TARGET_DUELS
 
 
-## General-play aerial contest on an unmarked kick. We only create one when
-## the kick has enough length to plausibly be contested. The defender who wins
-## it either marks it (an intercept: the ball is turned over) or spoils it,
-## which leaves the ball loose.
-func _general_aerial(side: int, mark_fp: float, carrier, gain: float, rushed: bool) -> Dictionary:
-	if rushed or gain < 18.0 or aerial_rng.randf() >= (_tv("AERIAL_CHANCE", AERIAL_CHANCE) if zone_intercepts else 0.22):
-		return {}
-	var opp := 1 - side
-	var receiver = kick_receiver(side, mark_fp - gain * (1.0 if side == 0 else -1.0), mark_fp, carrier)
-	if receiver == null:
-		return {}
-	var lead := _key_lead(side, mark_fp, carrier)
-	if not lead.is_empty():
-		receiver = lead
-	var defender = null
-	if zone_intercepts:
-		_credit_aerial_loose(opp, mark_fp, receiver)
-		# His own man contests it, or a helper (every man has a man).
-		defender = _mind_or_help(opp, receiver, _aerial_defender(opp, mark_fp), _tv("MAN_HELP_AIR", MAN_HELP_AIR))
-	else:
-		# The old contest, kept only for the intercept audit's before/after
-		# (tools/audit/intercept_impl.gd, IC_OLD=1); no match plays it.
-		var old := _by_roles((squads[opp] as Squad).ground, ["DEF", "MID"])
-		if not old.is_empty():
-			defender = _weighted(old, "reading_play", 2.0, opp, "defender")
-	var man := _duel_man(side, receiver)
-	if not man.is_empty():
-		defender = man
-	if defender == null:
-		return {}
-	var receive := _contest_of(receiver, "contested_marking")
-	var stop := _lead_stop(defender)
-	var mark_p := clampf(LEAD_MARK_BASE + (receive - stop) / 240.0
-			+ 0.05 * _ds(receiver, "aerial"), 0.16, 0.55) * _wx("aerial")
-	var roll := aerial_rng.randf()
-	if roll < mark_p:
-		_t(side, "marks")
-		_p(receiver, "marks")
-		var contested := aerial_rng.randf() < 0.55
-		if contested:
-			_t(side, "contested_marks")
-			_p(receiver, "contested_marks")
-		_emit("mark", side, mark_fp, receiver,
-				"%s marks in general play" % GameDB.player_display_name(receiver))
-		var mev: Dictionary = events[events.size() - 1]
-		mev["contested"] = contested
-		mev["general_play"] = true
-		if not man.is_empty():
-			mev["against_id"] = str(man["id"])
-			_log_duel(side, receiver, man, true, mev)
-		return {"outcome": "mark", "actor": receiver, "contested": contested}
-	var spoil_p := clampf(LEAD_SPOIL_BASE + (stop - receive) / 220.0
-			+ 0.07 * _ds(defender, "interceptor"), 0.20, 0.65)
-	if roll < mark_p + spoil_p:
-		var take_p := _tv("INTERCEPT_MARK", INTERCEPT_MARK) * (0.529 + 0.8 * _a(defender, "reading_play") / 100.0) * _wx("aerial")
-		if zone_intercepts and aerial_rng.randf() < take_p:
-			_intercept(opp, defender, false)
-			_won_back["marked"] = true
-			_t(opp, "marks")
-			_p(defender, "marks")
-			_t(opp, "intercept_marks")
-			_p(defender, "intercept_marks")
-			_emit("mark", opp, mark_fp, defender,
-					"%s intercepts it on the mark" % GameDB.player_display_name(defender))
-			var iev: Dictionary = events[events.size() - 1]
-			iev["general_play"] = true
-			iev["intercept"] = true
-			if not man.is_empty():
-				_log_duel(side, receiver, man, false, iev)
-			return {"outcome": "turnover", "fp": mark_fp, "actor": defender}
-		_t(opp, "spoils")
-		_p(defender, "spoils")
-		_log_spoil(opp, mark_fp)
-		_t(opp, "one_percenters")
-		_p(defender, "one_percenters")
-		_emit("spoil", opp, mark_fp, defender,
-				"%s spoils the aerial contest" % GameDB.player_display_name(defender))
-		var sev: Dictionary = events[events.size() - 1]
-		sev["general_play"] = true
-		sev["against_id"] = str(receiver.get("id", ""))
-		if not man.is_empty():
-			_log_duel(side, receiver, man, false, sev)
-		var rest := _comes_to_rest("spoil", side, mark_fp)
-		sev.merge(rest)
-		return {"outcome": "loose", "fp": float(rest.get("loose_to", mark_fp)), "actor": defender}
-	# Neither marked nor spoiled: a contest he did not win, as inside 50.
-	if not man.is_empty():
-		_log_duel(side, receiver, man, false)
-	return {}
-
-
-## Clanger cause (row 12, director 2026-11-04): an error that ends a chain is
-## the last disposal's, and the match says why only when the sim really gave a
-## reason: the wet ball and the wind both raise the clanger rate
-## (WEATHER_RATES), so they are real causes. A rushed touch, a tackle, a kick
-## read and taken or an entry all have their own events and do not raise the
-## roll, so they are never named as the cause. The error is credited to the
-## last carrier, so the player-level clangers stat moves; team totals, score
-## and events do not.
-## The last touch of the chain being played: {"carrier", "kind", "end"} (end:
-## tackle, pressure, aerial or entry when the touch ended that way, else "").
-## Bookkeeping for the clanger's cause only; no dice.
 var _last_disp := {}
 ## The match seed, for the clanger-cause share below (a hash, never the dice).
 var _clanger_seed := 0
@@ -4013,56 +3235,6 @@ func kick_targets(side: int, from_fp: float, kicker: Dictionary) -> Array:
 	return pool
 
 
-## The one receiver choice for a kick, used by every match: watched, Sim the
-## week and AI v AI all run this MatchSim. No kicker: the plain carrier pick.
-func kick_receiver(side: int, from_fp: float, to_fp: float, kicker):
-	if kicker == null:
-		return pick_carrier(side, to_fp)
-	var pool := kick_targets(side, from_fp, kicker)
-	return pick_carrier(side, to_fp, pool if not pool.is_empty() else [])
-
-
-## Who of `side` takes the ball at `fp`, from `among` when given: picked on
-## the rating for the zone (ball use in the back, disposal in the middle,
-## Work Rate in attack, forward craft inside 50) with each line's share and
-## the calls on him. Logs the pick in carry_log.
-func pick_carrier(side: int, fp: float, among: Array = []):
-	var T := _rates()
-	var sq: Squad = squads[side]
-	var atk_fp := fp if side == 0 else -fp
-	var zone: String
-	var key: String
-	var purpose := "carrier"
-	if atk_fp < -10.0:
-		zone = "back"
-		key = BALL_USE
-	elif atk_fp > float(T["forward50_line"]):
-		zone = "inside"
-		key = "forward_craft"
-	elif atk_fp > 5.0:
-		zone = "attack"
-		key = "work_rate"
-		purpose = "transition"
-	else:
-		zone = "middle"
-		key = "disposal"
-		purpose = "transition"
-	var sizes: Dictionary = LEAD_UP_SIZES if zone == "middle" or zone == "attack" else {}
-	var group: Array = sq.ground if among.is_empty() else among
-	var roles: Dictionary = _back_roles(group) if zone == "back" else CARRY_ROLES[zone]
-	var who = _weighted_roles(group, key, roles, _tv("CARRY_PICK_POW", CARRY_PICK_POW), side, purpose, sizes, zone)
-	if who != null:
-		var k := zone + "|" + str(who["role"])
-		carry_log[side][k] = int((carry_log[side] as Dictionary).get(k, 0)) + 1
-	return who
-
-
-## The chance a man who has marked it or been paid a free plays on (_plays_on),
-## at the league's average Speed under a plan with no figure of its own in
-## PLAY_ON_PLAN. Champion Data's "mark play on %" was 25.6% in 2019 and in 2021
-## (via AFL.com.au, "Faster games and more goals", M. Whiting); no figure is
-## published for frees, so they play on as often (director, 2026-12-04: "roughly
-## 25% sounds ok", frees "Same 25.6% as marks").
 const PLAY_ON := 0.256
 ## The play-on chance under a game plan (director, 2026-12-04, "B: wider split":
 ## "this should tie directly into the teams gameplan"). Plans not here use PLAY_ON.
@@ -4101,25 +3273,6 @@ func kick_in_taker(side: int):
 	return best
 
 
-## Whether the kick-in taker plays on from the square: a chance from his
-## Speed, within set bounds. False with no taker.
-func _kick_in_play_on(taker) -> bool:
-	if taker == null:
-		return false
-	# He takes off from the square: a line-breaking run (Speed).
-	var chance := clampf(0.226 + _a(taker, "speed") / 180.0, 0.42, 0.82)
-	return restart_rng.randf() < chance
-
-
-## Whether `side`'s `taker`, who has marked it or been paid a free, plays on
-## instead of going back to take his kick (see the comment above PLAY_ON).
-func _plays_on(side: int, taker: Dictionary) -> bool:
-	return play_on_rng.randf() < play_on_chance(side, taker)
-
-
-## The chance `side`'s `taker` plays on after a mark or a free: his side's game
-## plan's chance (the Slow it down call's while it holds), times his Speed over
-## the league's average.
 func play_on_chance(side: int, taker: Dictionary) -> float:
 	var base := _tv("PLAY_ON", PLAY_ON)
 	if _burst(side, "hold"):
@@ -4152,141 +3305,6 @@ func _general_spoil_chance(target: Dictionary, defender: Dictionary) -> float:
 			GENERAL_SPOIL_MIN, GENERAL_SPOIL_MAX)
 
 
-## A general-play marking contest off `side`'s kick at `mark_fp`: a 15m+ kick
-## in general play can bring two players to the drop. The result is a real
-## mark/spoil/free; a spoil leaves the ball loose rather than gifting
-## possession to the defender. A free, a mark, an intercept, a spoil left
-## loose, or the ball spilling. Logs it and returns the outcome; an empty
-## dictionary when nobody can contest it.
-func _general_aerial_contest(side: int, mark_fp: float, carrier) -> Dictionary:
-	var opp := 1 - side
-	var target = _weighted_roles((squads[side] as Squad).ground, "contested_marking",
-			GENERAL_MARK_ROLES, 2.0, side, "aerial_target")
-	# A man cannot go up for his own kick: draw again among the rest. The first
-	# draw stays, so every match without this case keeps its dice.
-	if target != null and carrier != null and str(target.get("id", "")) == str(carrier.get("id", "")):
-		var others: Array = (squads[side] as Squad).ground.filter(
-				func(p): return str(p.get("id", "")) != str(carrier.get("id", "")))
-		target = _weighted_roles(others, "contested_marking", GENERAL_MARK_ROLES, 2.0, side, "aerial_target")
-	var lead := _key_lead(side, mark_fp, carrier)
-	if not lead.is_empty():
-		target = lead
-	var defs := _by_roles((squads[opp] as Squad).ground, ["DEF"])
-	if defs.is_empty():
-		defs = (squads[opp] as Squad).ground
-	var defender = _mind_or_help(opp, target, _weighted(defs, "reading_play", 2.0, opp, "aerial_defender"),
-			_tv("MAN_HELP_AIR", MAN_HELP_AIR))
-	# A key forward's contest is against his direct opponent (row 94).
-	var man := _duel_man(side, target)
-	if not man.is_empty():
-		defender = man
-	if target == null or defender == null:
-		return {}
-	# The loose interceptor as an extra body (see resolve_forward50).
-	var roaming := false
-	var roamer := _roaming_interceptor(opp)
-	if not roamer.is_empty() and str(roamer.get("id", "")) != str(defender.get("id", "")):
-		_credit_general_loose(side, target, defender, roamer)
-	if not roamer.is_empty() and str(roamer.get("id", "")) != str(defender.get("id", "")) 			and aerial_rng.randf() < _roam_chance(opp):
-		roaming = true
-		_t(opp, "roam_contests")
-		_p(roamer, "roam_contests")
-
-	var infringement := _marking_free(side, target, defender)
-	if not infringement.is_empty():
-		var free_side := int(infringement["side"])
-		var mark := _award_context_free(free_side, mark_fp,
-				infringement["offender"], infringement["recipient"],
-				str(infringement["cause"]), str(infringement["label"]))
-		if roaming:
-			_roam_note(roamer, target, free_side == opp)
-		return {"outcome": "free", "fp": mark, "actor": infringement["recipient"],
-				"free_side": free_side}
-
-	var mark_p := _general_mark_chance(target, defender,
-			_roam_mark_shift(roamer) if roaming else 0.0)
-	if aerial_rng.randf() < mark_p:
-		_t(side, "marks")
-		_p(target, "marks")
-		_t(side, "contested_marks")
-		_p(target, "contested_marks")
-		_emit("mark", side, mark_fp, target,
-				"%s takes a contested mark" % GameDB.player_display_name(target))
-		var mev: Dictionary = events[events.size() - 1]
-		mev["contested"] = true
-		mev["general_play"] = true
-		mev["from_id"] = "" if carrier == null else str(carrier.get("id", ""))
-		if roaming:
-			mev["roaming_interceptor_id"] = str(roamer.get("id", ""))
-			_roam_note(roamer, target, false)
-		elif not man.is_empty():
-			# A third man arriving is not the one-on-one (as inside 50).
-			mev["against_id"] = str(man["id"])
-			_log_duel(side, target, man, true, mev)
-		return {"outcome": "mark", "fp": mark_fp, "actor": target}
-
-	var spoil_p := _general_spoil_chance(target, defender)
-	var spoilt := aerial_rng.randf() < spoil_p
-	# The defender in it missed: the spare, as the extra body, has his own go.
-	if not spoilt and roaming and _roam_spoil(roamer):
-		spoilt = true
-		defender = roamer
-	# An Interceptor who gets to it can hold it, as on a lead
-	# (_general_aerial): without this the extra spoils killed kicks the player would
-	# have intercepted later (bug bash 5). Drawn only for an Interceptor.
-	if spoilt and zone_intercepts and _trait(defender, "interceptor") 			and aerial_rng.randf() < _tv("INTERCEPT_MARK", INTERCEPT_MARK) * _ds(defender, "interceptor") * (0.529 + 0.8 * _a(defender, "reading_play") / 100.0) * _wx("aerial"):
-		_intercept(opp, defender, false)
-		_won_back["marked"] = true
-		_t(opp, "marks")
-		_p(defender, "marks")
-		_t(opp, "intercept_marks")
-		_p(defender, "intercept_marks")
-		_emit("mark", opp, mark_fp, defender,
-				"%s intercepts it on the mark" % GameDB.player_display_name(defender))
-		var iev: Dictionary = events[events.size() - 1]
-		iev["general_play"] = true
-		iev["intercept"] = true
-		if roaming and defender == roamer:
-			_roam_note(roamer, target, true)
-		elif not roaming and not man.is_empty():
-			_log_duel(side, target, man, false, iev)
-		return {"outcome": "turnover", "fp": mark_fp, "actor": defender}
-	if spoilt:
-		_t(opp, "spoils")
-		_p(defender, "spoils")
-		_log_spoil(opp, mark_fp)
-		_t(opp, "one_percenters")
-		_p(defender, "one_percenters")
-		_emit("spoil", opp, mark_fp, defender,
-				"%s spoils the marking contest" % GameDB.player_display_name(defender))
-		var sev: Dictionary = events[events.size() - 1]
-		sev["against_id"] = str(target.get("id", ""))
-		sev["general_play"] = true
-		if roaming:
-			sev["roaming_interceptor"] = defender == roamer
-			if defender == roamer:
-				_roam_note(roamer, target, true)
-		elif not man.is_empty():
-			_log_duel(side, target, man, false, sev)
-		var rest := _comes_to_rest("spoil", side, mark_fp)
-		sev.merge(rest)
-		return {"outcome": "loose", "fp": float(rest.get("loose_to", mark_fp)), "actor": defender}
-	if roaming:
-		_roam_note(roamer, target, false)
-	elif not man.is_empty():
-		# Neither marked nor spoiled: a contest he did not win, as inside 50.
-		_log_duel(side, target, man, false)
-	return {}
-
-
-# ---------------------------------------------------------------------------
-# Stoppage: ruck contest + clearance
-# ---------------------------------------------------------------------------
-## Who goes up at the bounce: the player in the ruck spot if he is a
-## ruckman; if not (the ruck is resting and a midfielder came on in his
-## spot), the ruckman already on the ground - a ruck-forward, say - and only
-## with none out there, the best tap man on the ground (an emergency ruck).
-## Returned as [] or [player] so callers can keep the list shape.
 func _contestant(sq: Squad) -> Array:
 	# No in-match main ruck call (director, 2026-11-03): the ruck picked at
 	# selection stands in the ruck spot and goes up; an old "main_ruck" key
@@ -4372,48 +3390,6 @@ const BULL_STOPPAGE := 0.015
 var _tap := {}
 
 
-## Plays the ruck contest at a stoppage and keeps it in _tap: three chances
-## at a hit-out, whether the first goes to advantage, and the edge that and
-## the bulls give. The ruck contest comes before anyone wins the ball: the two
-## rucks on the ground now (not the starting ruck, who may be resting) contest
-## the taps - three chances at a hit-out, as many as a real ball-up gives - and
-## the first tap won can be to advantage, straight to a team-mate's
-## advantage. A tap to advantage swings the stoppage by TAP_ADV_EDGE; a
-## tap that is not, by nothing - the mids still have to win it. The lists'
-## ruck on paper comes out of the stoppage contest (contest_winner), so on
-## average ruck quality counts about as much as it did (within 10%, at
-## TAP_ADV_SLOPE 0.008; director review 3, 2026-11-28: 0.004 left 80 v 30
-## at about 2.4 points of stoppage edge against the paper term's 3.0).
-func _ruck_tap() -> void:
-	var T := _rates()
-	var ruck := [_contestant(squads[0]), _contestant(squads[1])]
-	var share := _tap_share(ruck)
-	var hits := [0, 0]
-	var first := -1
-	for i in range(3):
-		if rng.randf() < float(T["hitouts_per_stoppage"]) / 3.0:
-			var s := 0 if rng.randf() < share else 1
-			hits[s] += 1
-			if first < 0:
-				first = s
-	var adv := false
-	var edge := 0.0
-	if first >= 0:
-		var r := _ruck_of(ruck[first])
-		var adv_p := clampf(TAP_ADV_BASE + TAP_ADV_SLOPE * (r - 70.0), 0.12, 0.6)
-		# A Tap ruck finds a team-mate's advantage more often.
-		if not (ruck[first] as Array).is_empty():
-			adv_p *= _dna_mult(1.0 + (RUCK_KING_ADV - 1.0) * _ds(ruck[first][0], "tap_ruck"))
-		adv = rng.randf() < adv_p
-		var won := TAP_HIT_EDGE + (TAP_ADV_EDGE if adv else 0.0)
-		edge = won if first == 0 else -won
-	# The bulls at the stoppage win the ball out of it for their side.
-	edge += BULL_STOPPAGE * float(_bulls(0) - _bulls(1))
-	_tap = {"side": first, "hits": hits, "adv": adv, "edge": edge}
-
-
-## Side 0's share of the taps between the two rucks at the bounce. A Ruck
-## king wins RUCK_KING times the hit-outs the ruck would (two cancel out).
 func _tap_share(ruck: Array) -> float:
 	var king0 := _ds(ruck[0][0], "tap_ruck") if not (ruck[0] as Array).is_empty() else 0.0
 	var king1 := _ds(ruck[1][0], "tap_ruck") if not (ruck[1] as Array).is_empty() else 0.0
@@ -4436,77 +3412,6 @@ func _bulls(side: int) -> float:
 			n += _ds(p, "bull")
 	return n
 
-## Returns the player credited with the clearance, or null.
-func _stoppage(side: int, opp: int, from_bounce: bool, in_f50 := false):
-	if not from_bounce:
-		return null
-	var T := _rates()
-	var atk: Squad = squads[side]
-	var dfn: Squad = squads[opp]
-	var ruck_a := _contestant(atk)
-	var ruck_b := _contestant(dfn)
-
-	# The hit-outs of this stoppage, as the tap in _ruck_tap had them: the
-	# deciding tap and any further taps at the same ball-up.
-	var tap := _tap
-	_tap = {}
-	if not tap.is_empty():
-		var hit := {0: int(tap["hits"][0]), 1: int(tap["hits"][1])}
-		# Every tap hit at this ball-up was a contest between the two rucks:
-		# each was in it whoever won it (hit-out win % = hit-outs / contests).
-		var taps := int(hit[0]) + int(hit[1])
-		if taps > 0:
-			for r3 in [ruck_a, ruck_b]:
-				_p((r3 as Array)[0] if not (r3 as Array).is_empty() else null, "ruck_contests", taps)
-		for s2 in [0, 1]:
-			var r: Array = ruck_a if s2 == side else ruck_b
-			if int(hit[s2]) > 0:
-				_t(s2, "hitouts", hit[s2])
-				_p(r[0] if not r.is_empty() else null, "hitouts", hit[s2])
-		var ts := int(tap["side"])
-		if ts >= 0 and bool(tap["adv"]):
-			var r2: Array = ruck_a if ts == side else ruck_b
-			_t(ts, "hitouts_adv")
-			_p(r2[0] if not r2.is_empty() else null, "hitouts_adv")
-
-	# A centre bounce: the ruck and three inside mids from each side attend.
-	var attend := {}
-	if at_centre:
-		_bounce_men = [[], []]
-		for s2 in [side, opp]:
-			attend[s2] = _centre_attendees(s2)
-			_t(s2, "centre_bounces")
-			for p in attend[s2]:
-				_p(p, "cba")
-				(_bounce_men[s2] as Array).append(int(p["num"]))
-	if rng.randf() < float(T["clearance_per_stoppage"]):
-		_t(side, "clearances")
-		var mid
-		if at_centre and not (attend[side] as Array).is_empty():
-			# A centre clearance goes to someone who was there.
-			mid = _weighted(attend[side], "contested_ball", 2.0, side, "clearance")
-		else:
-			mid = _weighted_roles(atk.ground, "contested_ball", CLEARANCE_ROLES_F50 if in_f50 else CLEARANCE_ROLES, 2.0, side, "clearance")
-		_p(mid, "clearances")
-		return mid
-	if at_centre and not (attend[side] as Array).is_empty():
-		# No clean clearance, but the ball is still in the centre square: the
-		# first to it is one of the four who were there.
-		_bouncing = true
-		_centre_first = _weighted(attend[side], "contested_ball", 2.0, side, "clearance")
-		_bouncing = false
-	return null
-
-
-# ---------------------------------------------------------------------------
-# Boundary laws
-# ---------------------------------------------------------------------------
-## 2026 AFL last-disposal rule: a kick or handball that crosses the boundary
-## between the 50m arcs is a free to the opposition. If it was touched or the
-## exit was otherwise contested, it remains a throw-in. Out on the full is a
-## free anywhere on the ground. Before 2026 (`last_disposal` false, EraRules)
-## the same exit is "intent": a throw-in unless the umpire pays insufficient
-## intent, which _boundary_exit rolls (bug bash P1-7).
 static func boundary_restart(cross_fp: float, f50: float, disposal_kind: String,
 		out_on_full: bool, touched: bool, last_disposal := true) -> String:
 	if out_on_full:
@@ -4516,594 +3421,6 @@ static func boundary_restart(cross_fp: float, f50: float, disposal_kind: String,
 	return "throwin"
 
 
-## A disposal leaves the oval. MatchSim has one field-position axis, so the
-## lateral crossing itself is probabilistic; the restart and crossing spot are
-## real state. Returns {} when the ball stays in.
-func _boundary_exit(side: int, cross_fp: float, carrier, disposal_kind: String,
-		rushed: bool, marked: bool) -> Dictionary:
-	if marked:
-		return {}
-	var chance := BOUNDARY_EXIT_P + (BOUNDARY_RUSHED_BONUS if rushed else 0.0)
-	if boundary_rng.randf() >= chance:
-		return {}
-	var out_on_full := disposal_kind == "kick" and boundary_rng.randf() < OUT_ON_FULL_SHARE
-	var touched := not out_on_full and boundary_rng.randf() < BOUNDARY_TOUCHED_SHARE
-	var restart := boundary_restart(cross_fp, float(Ratings.T["forward50_line"]),
-			disposal_kind, out_on_full, touched, EraRules.on("last_disposal"))
-	var intent := false
-	if restart == "intent":
-		intent = intent_rng.randf() < INSUFFICIENT_INTENT_SHARE
-		restart = "free" if intent else "throwin"
-	if restart == "throwin":
-		_emit("throwin", -1, cross_fp, null, "Boundary throw-in")
-		var bev: Dictionary = events[events.size() - 1]
-		bev["last_side"] = side
-		bev["disposal_kind"] = disposal_kind
-		bev["touched"] = touched
-		return {"outcome": "boundary", "fp": cross_fp, "actor": carrier}
-
-	var opp := 1 - side
-	var recipient = _free_to(opp, cross_fp if side == 0 else -cross_fp)
-	_t(opp, "frees_for")
-	_p(recipient, "frees_for")
-	_t(side, "frees_against")
-	_p(carrier, "frees_against")
-	var kind := "out_on_full" if out_on_full else "last_disposal"
-	var who := GameDB.player_display_name(recipient) if recipient != null else "the opposition"
-	var why := "Out on the full" if out_on_full else ("Insufficient intent" if intent else "Last disposal out")
-	_emit(kind, opp, cross_fp, recipient, "%s · free kick to %s" % [why, who])
-	var fev: Dictionary = events[events.size() - 1]
-	fev["against_id"] = "" if carrier == null else str(carrier.get("id", ""))
-	fev["against_name"] = "" if carrier == null else GameDB.player_display_name(carrier)
-	fev["disposal_kind"] = disposal_kind
-	fev["intent"] = intent
-	var restart_fp := _maybe_fifty(opp, cross_fp, carrier, recipient)
-	return {"outcome": "free", "fp": restart_fp, "actor": recipient}
-
-
-# ---------------------------------------------------------------------------
-# One possession chain
-# ---------------------------------------------------------------------------
-## Plays one possession chain for `side` from `fp` (`from_bounce` after a
-## bounce or ball-up, `from_kick_in` after a behind): disposal by disposal,
-## with the pressure, tackles, frees, marking contests and run of the ball,
-## until it is scored from, turned over, locked up, or goes out. Counts the
-## stats and logs the events; returns {outcome, fp, actor, ...}.
-func play_chain(side: int, fp: float, from_bounce: bool, from_kick_in := false) -> Dictionary:
-	var T := _rates()
-	var opp := 1 - side
-	var atk: Squad = squads[side]
-	var dfn: Squad = squads[opp]
-	var dir := 1.0 if side == 0 else -1.0
-	var f50 := float(T["forward50_line"])
-	var gline := float(T["goal_line"])
-
-	_t(side, "chains")
-	_broke_press = -1
-	_exit_open = false
-	_post_exit = false
-	var atk_fp := fp if side == 0 else -fp
-	_centre_first = null
-	var cleared = _stoppage(side, opp, from_bounce, atk_fp >= f50)
-	# A chain that starts inside its forward 50 (a ball-up won there) goes
-	# through the normal entry below on its first disposal, so it can score.
-	var touched_i50 := false
-
-	var touches := 0
-	var max_touches := int(T["max_touches_per_chain"])
-	# The last disposal, until we know where it went: effective if his side
-	# has it next, not if he is caught with it or the chain dies in a
-	# stoppage or an entry is rebounded (disposal efficiency).
-	var pending = null
-	# How the next carrier comes by the ball, from the disposal before it:
-	# "up" uncontested (a handball receive, an uncontested mark), "cp" in a
-	# contest, "gb" a ground ball won in a contest (POSSESSION_GAINS).
-	var next_gain := ""
-	# The last kick, for the next carrier's pick (kick_receiver): its kicker
-	# and where it was kicked from. null after a handball.
-	var last_kicker = null
-	var last_kick_fp := 0.0
-	while touches < max_touches:
-		touches += 1
-		if pending != null:
-			_effective(side, pending)
-			pending = null
-		var is_kick_in := from_kick_in and touches == 1
-		var carrier = kick_in_taker(side) if is_kick_in else kick_receiver(side, last_kick_fp, fp, last_kicker)
-		last_kicker = null
-		if touches == 1 and clearance_keeps and cleared != null and not is_kick_in:
-			carrier = cleared
-		elif touches == 1 and cleared == null and _centre_first != null and not is_kick_in:
-			carrier = _centre_first
-		# He marked it, so he takes the kick; or he won the ground ball off a
-		# spoil, so the first touch is his. The carrier pick is still drawn,
-		# so the rest of the chain's dice are where they were.
-		if touches == 1 and chain_origin == "turnover" and (bool(_chain_from.get("marked", false))
-				or _chain_from.has("gatherer")):
-			var marker := _on_ground(side, str(_chain_from.get("gatherer", _chain_from.get("id", ""))))
-			if not marker.is_empty():
-				carrier = marker
-		# The free was paid to him, so he takes the kick (a teammate 1 m away
-		# took it 242 times in 281 frees over 10 matches, and the 3D drew a
-		# 1 m lob to him: director, 2026-11-27, "Weddles kick is the one that
-		# makes no sense here"). The pick is still drawn, as for a mark.
-		if touches == 1 and chain_origin == "free" and not _free_man.is_empty():
-			carrier = _free_man
-		var kick_in_play_on := _kick_in_play_on(carrier) if is_kick_in else false
-		# The loose ball won off the other side's spoiled, smothered or
-		# astray disposal is an intercept possession (Champion Data), by
-		# whoever is there to take it: a forward in his forward half as much
-		# as a defender down back. Bookkeeping only.
-		if touches == 1 and zone_intercepts and chain_origin == "general" and _ball_lost_by == 1 - side \
-				and _chain_from.is_empty() and not from_bounce and not is_kick_in:
-			_t(side, "intercepts")
-			_p(carrier, "intercepts")
-			_chain_from = {"side": side, "id": str(carrier.get("id", ""))}
-		_chain_touch[str(carrier["id"])] = carrier
-		if _post_exit:
-			var rx_atk := fp * dir
-			var rx_zone := "back" if rx_atk < -10.0 else ("middle" if rx_atk <= 5.0
-					else ("attack" if rx_atk <= f50 else "inside"))
-			var rk := rx_zone + "|" + str(carrier.get("id", ""))
-			post_exit_log[side][rk] = int((post_exit_log[side] as Dictionary).get(rk, 0)) + 1
-			if _exit_open:
-				_exit_open = false
-				exit_rx_log[side][rk] = int((exit_rx_log[side] as Dictionary).get(rk, 0)) + 1
-		# Who a clanger would be blamed on, and how his touch ended (clanger_why).
-		_last_disp = {"carrier": carrier, "kind": "", "end": ""}
-		# The wet ball (row 120): the first touch of a chain, when it is a
-		# ground ball (a loose turnover, a general contest, a stoppage with
-		# no clean clearance), can be fumbled at the gather. Later touches
-		# come by hand or foot, so they are never ground balls.
-		if weather == "wet" and not is_kick_in and touches == 1:
-			if _first_gain(carrier, cleared, is_kick_in) == "gb":
-				var fumbled := _wet_fumble(side, carrier, fp)
-				if not fumbled.is_empty():
-					return fumbled
-		# Champion Data: a kick straight from the goal square is a team
-		# kick-in, not a player disposal. Once the taker plays on it is his
-		# disposal like ordinary play.
-		var counts_disposal := not is_kick_in or kick_in_play_on
-		var got := ""
-		if counts_disposal:
-			_t(side, "disposals")
-			_p(carrier, "disposals")
-			got = next_gain if touches > 1 else _first_gain(carrier, cleared, is_kick_in)
-			_gain(side, carrier, got)
-		if is_kick_in:
-			_t(side, "kick_ins")
-			_p(carrier, "kick_ins")
-			if kick_in_play_on:
-				_t(side, "kick_in_play_ons")
-				_p(carrier, "kick_in_play_ons")
-		pending = carrier if counts_disposal else null
-
-		var disposal_event := -1
-		# Inside his own defensive 50: he looks to clear it (D50_*).
-		var in_d50 := (fp if side == 0 else -fp) <= -f50
-		# Where possessions happen (Champion Data's D50 and F50 possessions):
-		# bookkeeping only.
-		if counts_disposal:
-			if in_d50:
-				_t(side, "poss_d50")
-			elif (fp if side == 0 else -fp) >= f50:
-				_t(side, "poss_f50")
-		var hb_bias: float = (0.888
-				+ 0.30 * (100.0 - _a(carrier, "marking")) / 100.0)
-		var disposal_kind := "handball"
-		var marked := false
-		# Working it around the back (director 2026-11-14, "Yes, build it"):
-		# inside his own 50 a defender often chips it short to a loose
-		# teammate (a switch, a kick to the pocket) instead of clearing it,
-		# so the ball stays in defence for another possession. Its own dice.
-		var chip := in_d50 and not (from_kick_in and touches == 1) \
-				and chip_rng.randf() < _tv("D50_CHIP", D50_CHIP)
-		# Controlled tempo and Slow it down (rule 2.45, row 201 gap 8): between the
-		# 50s the side keeps it, a kick square or back to a loose teammate, who
-		# marks it. Its own dice, rolled only under those calls.
-		var keep := not chip and not in_d50 and not (from_kick_in and touches == 1) \
-				and (fp if side == 0 else -fp) < f50 \
-				and (_plan(side) == "controlled" or _burst(side, "hold")) \
-				and chip_rng.randf() < (_tv("KEEP_HOLD", KEEP_HOLD) if _burst(side, "hold") \
-						else _tv("KEEP_CONTROLLED", KEEP_CONTROLLED))
-		# A kick-in is kicked: no handball roll for its first disposal.
-		var hb_roll := not (from_kick_in and touches == 1) \
-				and rng.randf() < float(T["handball_share"]) * hb_bias \
-				* (_tv("D50_HANDBALL", D50_HANDBALL) if in_d50 else _tv("HB_ROLL", HB_ROLL))
-		if hb_roll and not chip and not keep:
-			_t(side, "handballs")
-			_p(carrier, "handballs")
-			_emit("handball", side, fp, carrier, "%s handballs" % GameDB.player_display_name(carrier))
-			disposal_event = events.size() - 1
-		else:
-			disposal_kind = "kick"
-			last_kicker = carrier
-			last_kick_fp = fp
-			if counts_disposal:
-				_t(side, "kicks")
-				_p(carrier, "kicks")
-			var mark_p: float = (float(T["mark_share_of_kicks"])
-					* (0.681 + 0.50 * _a(carrier, "marking") / 100.0))
-			if chip or keep:
-				mark_p = minf(0.95, mark_p * _tv("D50_CHIP_MARK", D50_CHIP_MARK))
-			marked = false if is_kick_in else rng.randf() < mark_p
-			if marked:
-				_t(side, "marks")
-				_p(carrier, "marks")
-				_emit("mark", side, fp, carrier, "%s marks" % GameDB.player_display_name(carrier))
-			else:
-				_emit("kick", side, fp, carrier, "%s kicks" % GameDB.player_display_name(carrier))
-			disposal_event = events.size() - 1
-			if is_kick_in:
-				var kev: Dictionary = events[events.size() - 1]
-				kev["kick_in"] = true
-				kev["play_on"] = kick_in_play_on
-				kev["kick_in_style"] = "play_on" if kick_in_play_on else "safe"
-		# The laws of the game (director, 2026-12-04: "thats literally the laws of the
-		# game"): a man who has marked it or been paid a free takes his kick, and nobody
-		# may tackle him, rush him or smother it, until he plays on. Once he plays on he
-		# is in open play again, pressured as anyone is. The play-on dice are their own.
-		var set_kick := false
-		var played_on := false
-		if not is_kick_in and (marked or _holds_mark(carrier)):
-			played_on = _plays_on(side, carrier)
-			set_kick = not played_on
-			if disposal_event >= 0:
-				(events[disposal_event] as Dictionary)["play_on"] = played_on
-			if played_on:
-				_t(side, "play_ons")
-				_p(carrier, "play_ons")
-
-		# Pressure comes from whoever is near the ball: their forwards when we
-		# are coming out of defence, their midfield through the middle, their
-		# defenders when we are going forward (PRESS_ZONES).
-		atk_fp = fp if side == 0 else -fp
-		var zone := _press_zone(atk_fp)
-		var pressure: float = (float(T["pressure_base"])
-				* (0.705 + 0.56 * _zone_pressure(opp, zone) / 100.0))
-		# Work Rate (Bible 4.2.30a, plan step 2): their repeat efforts keep the
-		# pressure on past the chain's first disposal, and our runners find
-		# the ball uncontested in space, pressured less (_work_press).
-		pressure *= _work_press(side, opp, zone, touches, got)
-		pressure *= 1.10 if atk_fp < 0.0 else 0.95
-		if in_d50:
-			pressure *= _tv("D50_PRESSURE", D50_PRESSURE)
-		if keep:
-			# Kept to a loose man away from the ball: little pressure on it.
-			pressure *= _tv("KEEP_PRESSURE", KEEP_PRESSURE)
-		if is_kick_in:
-			# The conservative exit buys space; playing on gains ground but
-			# exposes the taker to more immediate pressure.
-			pressure *= 0.68 if not kick_in_play_on else 0.92
-		var p_base := pressure
-		pressure *= _press_on(side, zone)
-		_credit(opp, "gameplan", (pressure - p_base) * TURNOVER_VALUE)
-		if synergies[opp].has("lockdown_unit"):
-			var lock := _spow(opp, "lockdown_unit")
-			_credit(opp, "traits", pressure * (lock - 1.0) * TURNOVER_VALUE)
-			pressure *= lock
-		# Evasion: he steps the tackler, so the pressure on him is less.
-		var ev_m := _dna_mult(1.0 - EVASION * _ds(carrier, "evasion"))
-		if ev_m < 1.0:
-			_credit(side, "traits", pressure * (1.0 - ev_m) * TURNOVER_VALUE)
-			pressure *= ev_m
-		p_base = pressure
-		pressure *= _pv(side, "taken") * _ar(side, "taken")
-		_credit(side, "gameplan", (p_base - pressure) * TURNOVER_VALUE)
-		p_base = pressure
-		pressure *= _pep_mult(side, "taken")
-		_credit(side, "pep", (p_base - pressure) * TURNOVER_VALUE)
-		p_base = pressure
-		pressure *= _pep_heat(opp)
-		_credit(opp, "pep", (pressure - p_base) * TURNOVER_VALUE)
-		if _burst(side, "hold"):
-			_credit(side, "bursts", pressure * (1.0 - HOLD_TAKEN) * TURNOVER_VALUE)
-			pressure *= HOLD_TAKEN
-		# Running machine's second effect: the spare runner takes it in space,
-		# so a receive nobody contested is pressured less.
-		if got == "up" and synergies[side].has("running_machine"):
-			var space := _spow2(side, "running_machine")
-			_credit(side, "traits", pressure * (1.0 - space) * TURNOVER_VALUE)
-			pressure *= space
-
-		# He played on: the man on him is the one who presses him, and the pressure
-		# goes by his Speed against that man's (see the comment above PLAY_ON_PRESS_MIN).
-		var on_him = null
-		if played_on:
-			on_him = _pick_presser(opp, zone, chain_origin == "centre" and touches == 1, carrier)
-			pressure *= clampf(_skill(on_him, "speed") / maxf(1.0, _skill(carrier, "speed")),
-					PLAY_ON_PRESS_MIN, PLAY_ON_PRESS_MAX)
-		# One roll, three outcomes: a tackle, a pressured (rushed) disposal,
-		# or no pressure at all. Both of the first two are pressure acts.
-		var press_roll := rng.randf()
-		var rushed := false
-		var tackled := false
-		# Inside his own 50 the tackle can carry its own discount (D50_TACKLE):
-		# the rushed band keeps its width, so only tackles move.
-		var tackle_cut: float = pressure * _tv("PRESS_TACKLE_SHARE", PRESS_TACKLE_SHARE) * _wx("tackle_share")
-		var rush_cut: float = pressure * (1.0 + _tv("PRESS_RUSH_RATIO", PRESS_RUSH_RATIO))
-		if in_d50:
-			var t_mult: float = (_tv("D50_TACKLE", D50_TACKLE)
-					/ _tv("D50_PRESSURE", D50_PRESSURE))
-			if t_mult != 1.0:
-				var widened := tackle_cut * t_mult
-				rush_cut += widened - tackle_cut
-				tackle_cut = widened
-		if set_kick:
-			# Taking his kick: the roll is still drawn, so the dice after it are as before.
-			tackle_cut = 0.0
-			rush_cut = 0.0
-		if press_roll < tackle_cut:
-			var tackler = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1, carrier)
-			_maybe_report(opp, tackler, carrier)
-			_t(opp, "tackles")
-			_p(tackler, "tackles")
-			_t(opp, "pressure_acts")
-			_p(tackler, "pressure_acts")
-			_press_where(opp, atk_fp, in_d50, true)
-			if in_d50:
-				_t(side, "d50_tackled")
-			tackled = true
-			# High contact belongs to the tackle itself. The ball carrier keeps
-			# possession via a free; the tackler is credited the infringement.
-			if _high_contact_free(tackler):
-				var mark := _award_context_free(side, fp, tackler, carrier,
-						"high_contact", "High contact")
-				return {"outcome": "free", "fp": mark, "actor": carrier, "free_side": side}
-			var retain: float = (float(T["tackle_retention"])
-					* (0.774 + 0.50 * _a(carrier, "strength") / 100.0))
-			retain *= 1.0 + 0.10 * _ds(carrier, "bull")
-			if in_d50:
-				retain = minf(0.95, retain * _tv("D50_TACKLE_RETAIN", D50_TACKLE_RETAIN))
-			if rng.randf() < retain:
-				var before_fp := fp
-				fp = clampf(fp + rng.randf_range(4.0, 12.0) * dir, -gline, gline)
-				_metres(side, carrier, (fp - before_fp) * dir)
-				# Carried out of defensive 50 through the tackle: his rebound 50.
-				_rebound_exit(side, carrier, before_fp * dir, fp * dir, "tackle")
-				var how := _break_kind(carrier)
-				_t(side, how)
-				_p(carrier, how)
-				# He broke the tackle and got it away: his teammate takes it
-				# with nobody contesting it.
-				next_gain = "up"
-				continue
-			_t(opp, "pressure_wins")
-			# A legal tackle that stops him can be holding the ball; otherwise
-			# it remains the ball-up the engine already had.
-			if _holding_ball_free(carrier, touches):
-				var mark := _award_context_free(opp, fp, carrier, tackler,
-						"holding_ball", "Holding the ball")
-				return {"outcome": "free", "fp": mark, "actor": tackler, "free_side": opp}
-			_last_disp["end"] = "tackle"
-			_last_disp["kind"] = disposal_kind
-			# Knocked loose in the tackle: whoever is there for the other side gathers
-			# it off the ground. Otherwise it is held in: a ball-up. A spilled
-			# tackle is not an intercept (row 11): nobody disposed of the ball, so
-			# it counts as a spilled tackle and the gatherer's possession is a
-			# ground ball get (_first_gain, an unmarked turnover).
-			if lockup_rng.randf() < _tv("TACKLE_SPILL", TACKLE_SPILL) * _wx("tackle_spill"):
-				var rest := _comes_to_rest("tackle", side, fp)
-				var lands := float(rest.get("loose_to", fp))
-				var taker = _mind_or_help(opp, _area_target(side, lands, str(carrier.get("id", ""))), _aerial_defender(opp, lands), _tv("MAN_HELP_AIR", MAN_HELP_AIR))
-				if taker == null:
-					taker = tackler
-				_t(opp, "tackle_spills")
-				_won_back = {"side": opp, "id": str(taker.get("id", ""))}
-				_emit("tackle", opp, fp, tackler,
-						"%s tackles %s - it spills free" % [GameDB.player_display_name(tackler), GameDB.player_display_name(carrier)])
-				(events[events.size() - 1] as Dictionary).merge(rest)
-				_run_down(got)
-				return {"outcome": "turnover", "fp": lands, "actor": taker}
-			_emit("tackle", opp, fp, tackler,
-					"%s tackles %s - ball up" % [GameDB.player_display_name(tackler), GameDB.player_display_name(carrier)])
-			_run_down(got)
-			return {"outcome": "stoppage", "fp": fp, "actor": carrier}
-		if press_roll < rush_cut:
-			# Closed down without a tackle: the disposal is rushed. It gains
-			# less ground, and sometimes goes straight to the opposition -
-			# likelier against a strong presser, less likely from a clean
-			# user of the ball.
-			var presser = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1, carrier)
-			_t(opp, "pressure_acts")
-			_p(presser, "pressure_acts")
-			_press_where(opp, atk_fp, in_d50, false)
-			if in_d50:
-				_t(side, "d50_rushed")
-				# Near his own goal he rushes it through (director,
-				# 2026-11-26, P2-1): a behind to them, and we kick in.
-				if (not is_kick_in and atk_fp <= -(gline - _tv("RUSH_DEPTH", RUSH_DEPTH))
-						and rush_rng.randf() < _tv("RUSH_THROUGH", RUSH_THROUGH)):
-					# He runs it over the line, so the kick or handball written
-					# above never happened (director, 2026-11-26, "hed simply run
-					# over the line"): it goes from the log and from the counts.
-					if disposal_event == events.size() - 1:
-						events.remove_at(disposal_event)
-						# Not a kick-in (above), so it was counted as a disposal.
-						for undone in ["kicks" if disposal_kind == "kick" else "handballs", "disposals"]:
-							_t(side, undone, -1.0)
-							_p(carrier, undone, -1.0)
-					return _rushed_through(side, carrier, fp, presser)
-			var turn_p: float = (_tv("PRESS_TURNOVER", PRESS_TURNOVER_FLOW)
-					* (0.766 + 0.40 * _a(presser, "pressure") / 100.0)
-					* _press_ball_use(carrier))
-			if zone == 0 and _pv(opp, "press") > 1.0:
-				turn_p *= PRESS_ZONE_TURNOVER
-			if in_d50:
-				turn_p *= _tv("D50_TURNOVER", D50_TURNOVER)
-			if rng.randf() < turn_p:
-				# Rushed into a pack: sometimes nobody gets it clean and the
-				# umpire calls a ball-up where it locked up.
-				if lockup_rng.randf() < _tv("LOCKUP_PRESS", LOCKUP_PRESS) * _wx("lockup"):
-					return {"outcome": "stoppage", "fp": fp, "actor": presser}
-				_t(opp, "pressure_wins")
-				# A rushed handball is picked off by the man on him; a rushed kick
-				# lands with whoever is in that part of the ground, and the better
-				# readers mark it (match flow, 2026-10-10: these are most of a real
-				# game's intercept marks).
-				var taker = presser
-				if disposal_kind == "kick":
-					# The man of the teammate it was meant for, or a helper.
-					var reader = _mind_or_help(opp, _area_target(side, fp, str(carrier.get("id", ""))),
-							_aerial_defender(opp, fp), _tv("MAN_HELP_AIR", MAN_HELP_AIR))
-					if reader != null:
-						taker = reader
-				_intercept(opp, taker, false)
-				_emit("pressure", opp, fp, presser,
-						"%s forces the turnover" % GameDB.player_display_name(presser))
-				_last_disp["end"] = "pressure"
-				_last_disp["kind"] = disposal_kind
-				if disposal_kind == "kick":
-					_kick_marked(opp, taker, fp, mark_rng.randf() < _tv("PRESS_KICK_MARKED", PRESS_KICK_MARKED)
-							* (0.568 + 0.8 * _a(taker, "reading_play") / 100.0))
-				return {"outcome": "turnover", "fp": fp, "actor": taker}
-			rushed = true
-
-		# A smother is a real blocked kick, not a decorative stat. It leaves
-		# the ball live at the contest, so the next chain is won as a loose
-		# ball rather than automatically handed to either side.
-		if disposal_kind == "kick" and not marked and not set_kick:
-			var smotherer = on_him if on_him != null else _pick_presser(opp, zone, chain_origin == "centre" and touches == 1, carrier)
-			var smother_p := SMOTHER_BASE * (0.474 + 0.90 * _a(smotherer, "pressure") / 100.0)
-			smother_p *= 1.35 if rushed else 0.85
-			if smother_rng.randf() < minf(SMOTHER_CAP, smother_p):
-				_t(opp, "smothers")
-				_p(smotherer, "smothers")
-				_t(opp, "one_percenters")
-				_p(smotherer, "one_percenters")
-				_t(opp, "pressure_acts")
-				_p(smotherer, "pressure_acts")
-				_press_where(opp, atk_fp, in_d50, false)
-				_emit("smother", opp, fp, smotherer,
-						"%s smothers the kick" % GameDB.player_display_name(smotherer))
-				var rest := _comes_to_rest("smother", side, fp)
-				(events[events.size() - 1] as Dictionary).merge(rest)
-				return {"outcome": "loose", "fp": float(rest.get("loose_to", fp)), "actor": smotherer}
-
-		var prev_atk_fp := atk_fp
-		var gain: float = (float(T["metres_gain_mean"])
-				* (0.405 + 0.90 * _a(carrier, "speed") / 100.0))   # running with it (Speed)
-		gain *= _pv(side, "gain") * _pep_mult(side, "gain") * _ar(side, "gain")
-		if synergies[side].has("supply_line"):
-			gain *= _spow(side, "supply_line")
-		gain *= _dna_gain(carrier, in_d50, disposal_kind)
-		# Engine room's second effect: the clearance itself goes further.
-		if touches == 1 and cleared != null and synergies[side].has("engine_room"):
-			gain *= _spow2(side, "engine_room")
-		if _burst(side, "flood") or _burst(side, "hold"):
-			gain *= BACK_GAIN
-		if _burst(side, "push"):
-			gain *= PUSH_GAIN
-		gain *= rng.randf_range(0.45, 1.75)
-		# A kick goes further than a handball (row 201 gap 6).
-		gain *= _tv("KICK_GAIN", KICK_GAIN) if disposal_kind == "kick" else _tv("HANDBALL_GAIN", HANDBALL_GAIN)
-		if disposal_kind == "kick":
-			if chip:
-				# Short and square: it stays in defence.
-				gain = chip_rng.randf_range(_tv("D50_CHIP_MIN", D50_CHIP_MIN), _tv("D50_CHIP_MAX", D50_CHIP_MAX))
-				_t(side, "d50_chips")
-			elif keep:
-				gain = chip_rng.randf_range(_tv("KEEP_MIN", KEEP_MIN), _tv("KEEP_MAX", KEEP_MAX))
-				# Keeping it is the point: it does not use up the chain.
-				max_touches += 1
-			elif in_d50:
-				gain *= _tv("D50_KICK_GAIN", D50_KICK_GAIN)
-			if not chip and not keep and not is_kick_in and (fp if side == 0 else -fp) < f50:
-				gain *= _vision_gain(carrier)
-			gain = minf(gain, kick_range(carrier))
-		if is_kick_in:
-			gain *= 0.82 if not kick_in_play_on else 1.12
-		if rushed:
-			gain *= _tv("PRESS_RUSH_GAIN", PRESS_RUSH_GAIN)
-		elif zone == 0 and _pv(opp, "press") > 1.0 and _broke_press != side:
-			# Out of the back third with nobody on him: the press is broken.
-			_broke_press = side
-			_t(side, "press_broken")
-		fp += gain * dir
-		fp = clampf(fp, -gline, gline)
-		atk_fp = fp if side == 0 else -fp
-		_last_disp["kind"] = disposal_kind
-		_metres(side, carrier, atk_fp - prev_atk_fp)
-		_run_and_carry(side, carrier, atk_fp - prev_atk_fp, rushed or tackled, is_kick_in, disposal_event, prev_atk_fp)
-		# Rebound 50 (Champion Data): his kick or handball takes the ball from
-		# inside his defensive 50 out of it, however his side came by it (a
-		# kick-in, a stoppage, an intercept, a failed entry) and whatever
-		# happens to it next.
-		_rebound_exit(side, carrier, prev_atk_fp, atk_fp, disposal_kind)
-		# By default the next carrier gets it uncontested: a handball
-		# receive, a mark, a kick he gathers with nobody contesting it (the
-		# engine has no contest there; a rushed disposal loses ground, not
-		# the ball). The genuine contests - an aerial ball, a stoppage, a
-		# spill - set their own below and at the chain's start.
-		next_gain = "up"
-
-		# Outside forward 50, a genuine long kick can become a contested
-		# aerial ball. A mark retains it; a spoil makes the next chain loose.
-		if disposal_kind == "kick" and not marked and gain >= 15.0 and atk_fp < f50 				and aerial_rng.randf() < _tv("GENERAL_AERIAL_P", GENERAL_AERIAL_P):
-			var aerial := _general_aerial_contest(side, fp, carrier)
-			if not aerial.is_empty():
-				match str(aerial["outcome"]):
-					"mark":
-						# Only a disposal can be an effective one: a kick-in he
-						# did not play on from is the team's (bug bash P1-5).
-						if counts_disposal:
-							_effective(side, carrier)
-						pending = null
-						next_gain = "cp"  # a contested mark
-						continue
-					"free", "loose":
-						return aerial
-					"turnover":
-						_last_disp["end"] = "aerial"
-						return aerial
-
-		var boundary := _boundary_exit(side, fp, carrier, disposal_kind, rushed, marked)
-		if not boundary.is_empty():
-			return boundary
-
-		if disposal_kind == "kick" and not marked and not is_kick_in:
-			var aerial := _general_aerial(side, fp, carrier, gain, rushed)
-			if not aerial.is_empty():
-				if str(aerial.get("outcome", "")) == "loose":
-					return {"outcome": "loose", "fp": float(aerial.get("fp", fp)), "actor": aerial.get("actor")}
-				if str(aerial.get("outcome", "")) == "turnover":
-					_last_disp["end"] = "aerial"
-					return aerial
-				# A mark keeps the same side's chain alive at the new field
-				# position. It is not another disposal by the original kicker.
-				pending = carrier
-				next_gain = "cp" if bool(aerial.get("contested", false)) else "up"
-				continue
-			# Row 89: a kick through the middle with no contest can be read
-			# and taken outright by one of their midfielders.
-			if aerial.is_empty() and _aerial_zone(opp, fp) == "middle" 					and mid_ic_rng.randf() < _tv("MID_KICK_INTERCEPT", MID_KICK_INTERCEPT):
-				var taken := _mid_kick_intercept(side, fp, str(carrier.get("id", "")))
-				if not taken.is_empty():
-					_last_disp["end"] = "aerial"
-					return taken
-
-		if atk_fp >= f50 and not touched_i50:
-			touched_i50 = true
-			_t(side, "inside50")
-			_p(carrier, "inside50")
-			_emit("inside50", side, fp, carrier,
-					"%s sends it inside 50" % GameDB.player_display_name(carrier))
-			var entry := resolve_forward50(side, fp, carrier)
-			_last_disp["end"] = "entry"
-			# A rebound or a free paid to the defence makes the entry
-			# ineffective. A free to the attacking side still retained the ball.
-			var effective_entry := str(entry["outcome"]) != "turnover"
-			if str(entry["outcome"]) == "free" and int(entry.get("free_side", side)) != side:
-				effective_entry = false
-			if effective_entry and counts_disposal:
-				_effective(side, carrier)
-			return entry
-
-	return {"outcome": "stoppage", "fp": fp, "actor": null}
-
-
-## Where the defending side kicks in from after `side` scores a behind: the
-## middle of the goal square (9 m deep) at the end `side` attacks.
 func kick_in_fp(side: int) -> float:
 	var dir := 1.0 if side == 0 else -1.0
 	return dir * (float(Ratings.T["goal_line"]) - GOAL_SQUARE_DEPTH * 0.5)
@@ -5140,407 +3457,6 @@ func _entry_mark_base(matched: Dictionary) -> float:
 	return Matchups.MARK_BASE if not matched.is_empty() else _tv("entry_lead", ENTRY_LEAD_BASE)
 
 
-## `side`'s entry inside 50 from `feeder` at `fp`: who it goes to, who meets
-## it (his direct opponent, the line, the loose man), then a free, a mark
-## and set shot, a spoil, a spill to the deck, a give-off or a shot in
-## general play. Counts the stats and logs the events; returns the result.
-func resolve_forward50(side: int, fp: float, feeder) -> Dictionary:
-	# The entry (logged just before): a ball spoiled or spilled out of its pack comes to rest
-	# where the footage says, written on it.
-	# (Empty when a test calls this on its own, with no entry logged.)
-	var entry_ev: Dictionary = events[events.size() - 1] if not events.is_empty() else {}
-	var T := _rates()
-	var opp := 1 - side
-	var atk: Squad = squads[side]
-	var dfn: Squad = squads[opp]
-
-	var shooter = _weighted_roles(atk.ground, "forward_craft", SHOT_ROLES, float(T["shooter_power"]), side, "shooter",
-			TARGET_SIZES)
-	# Sides look for their key forwards on the way in: a share of entries go
-	# to one of them (the better one more often), into his match-up.
-	var keys := []
-	for fid in (duels[opp] as Dictionary):
-		var kf := _on_ground(side, str(fid))
-		if not kf.is_empty() and kf != _spare_minder(side):
-			keys.append(kf)
-	if not keys.is_empty() and rng.randf() < key_target():
-		keys.sort_custom(func(a, b): return Matchups.forward_air(a) > Matchups.forward_air(b))
-		shooter = keys[0] if keys.size() == 1 or rng.randf() < 0.6 else keys[1]
-	# What the defensive forward call costs in who gets the entry: the share
-	# he would have had (and his place among the key targets) without it.
-	var minder_dp := _minder_pick_shift(side, keys, T)
-
-	var dgroup := _by_roles(dfn.ground, ["DEF"])
-	if dgroup.is_empty():
-		dgroup = dfn.ground
-	# Who meets the entry: the better readers more often, but not so much
-	# that one defender takes them all (the best real interceptors average
-	# about 8 a game, Champion Data 2025).
-	var defender = _mind_or_help(opp, shooter,
-			_weighted(dgroup, "reading_play", ENTRY_READ if zone_intercepts else 2.0, opp, "defender"), _tv("MAN_HELP_AIR", MAN_HELP_AIR))
-	# A forward with a direct opponent contests it with him: their aerial
-	# games decide it on top of the lines (Matchups).
-	_duel = {}
-	var duel_shift := 0.0
-	var matched := _duel_man(side, shooter)
-	var line_def = defender
-	if not matched.is_empty():
-		defender = matched
-		duel_shift = Matchups.mark_shift(shooter, matched)
-
-	# The loose interceptor can arrive as a third man: an extra body at the
-	# contest, not a replacement. The defender who met the ball (his direct
-	# opponent, or the line's) is still in it; the spare adds his own fist
-	# or hands on top (_roam_spoil, LOOSE_EXTRA). He leaves his post on a
-	# share of entries whatever his read (_roam_go_chance); his read decides
-	# whether he gets there in time. Late, he is not in the contest, but the
-	# space he left is (below). One draw, so a top reader plays as before.
-	var roaming := false
-	var late := false
-	var roamer := _roaming_interceptor(opp)
-	var roam_shift := 0.0
-	var roam_target = shooter
-	if not roamer.is_empty() and str(roamer.get("id", "")) != str(defender.get("id", "")):
-		var u := aerial_rng.randf()
-		if u < _roam_chance(opp):
-			roaming = true
-			roam_shift = _roam_mark_shift(roamer)
-			_t(opp, "roam_contests")
-			_p(roamer, "roam_contests")
-		elif u < _roam_go_chance(opp):
-			late = true
-			_t(opp, "roam_late")
-			_p(roamer, "roam_late")
-
-	# A marking infringement is paid from the contest itself, not from a
-	# post-chain generic dice roll.
-	_credit_entry(side, shooter, feeder, defender, line_def, matched, roamer, minder_dp)
-	var infringement := _marking_free(side, shooter, defender)
-	if not infringement.is_empty():
-		var free_side := int(infringement["side"])
-		var mark_fp := _award_context_free(free_side, fp,
-				infringement["offender"], infringement["recipient"],
-				str(infringement["cause"]), str(infringement["label"]))
-		if roaming:
-			_roam_note(roamer, shooter, free_side == opp)
-		return {"outcome": "free", "fp": mark_fp, "actor": infringement["recipient"],
-				"free_side": free_side}
-
-	var mark_edge := Matchups.AERIAL_EDGE * _ds(shooter, "aerial") + _forward_dna_edge(shooter, matched)
-	# A named contest can be lopsided: a great forward on a small defender
-	# marks nearly everything, so its ceiling is higher than the lines'.
-	var mark_cap := 0.78 if matched.is_empty() else Matchups.DUEL_CAP
-	# Unmatched, his own game in the air counts too: a tall marking forward
-	# holds more of them, a small one fewer (a named contest has it already).
-	var air_shift := 0.0
-	if matched.is_empty():
-		air_shift = (Matchups.forward_air(shooter) - FWD_AIR_CENTRE) / FWD_AIR_SCALE
-	var marked := rng.randf() < clampf(
-			_entry_mark_base(matched) + (atk.fwd_mark - dfn.def_intercept - ENTRY_LINES_CENTRE) / Matchups.MARK_LINES + mark_edge + duel_shift + air_shift
-			+ roam_shift, 0.10, mark_cap) * _wx("aerial")
-	# A third-man arrival is not credited to the direct defender's 1v1 log.
-	# Interceptor contests have their own evidence/stats and story.
-	if not matched.is_empty() and not roaming:
-		var fid := str(shooter["id"])
-		if not duel_log.has(fid):
-			duel_log[fid] = {"side": side, "contests": []}
-		(duel_log[fid]["contests"] as Array).append([current_quarter, str(matched["id"]), marked, false])
-		_duel_tag = fid
-		_duel = {"fwd": fid, "def": str(matched["id"]), "won": "fwd" if marked else "def",
-				"q": current_quarter, "n": (duel_log[fid]["contests"] as Array).size()}
-	var mark_ev := {}
-	if marked:
-		_t(side, "marks")
-		_p(shooter, "marks")
-		# Contested when a defender was at the ball with him: his direct
-		# opponent in a one-on-one, or the spare flying at it. Otherwise he
-		# marked it on the lead (the Stats patch: from the contest, not a roll).
-		var contested := not matched.is_empty() or roaming
-		if contested:
-			_t(side, "contested_marks")
-			_p(shooter, "contested_marks")
-		var speccy := false
-		if contested and _speccies < _speccy_quota:
-			# The quota gives the requested long-run shape: 30% none, 60% one,
-			# 10% up to two (mean 0.8, hard max two). Aerial/marking quality
-			# decides which genuine contested marks earn the spectacular tag.
-			var spectacular_p := clampf(0.28 + (_a(shooter, "contested_marking") - 39.6) / 180.0
-					+ 0.12 * _ds(shooter, "aerial"), 0.16, 0.62)
-			if speccy_rng.randf() < spectacular_p:
-				speccy = true
-				_speccies += 1
-		_emit("mark", side, fp, shooter,
-				"%s takes %smark" % [GameDB.player_display_name(shooter), "a spectacular " if speccy else "the "])
-		var mev: Dictionary = events[events.size() - 1]
-		mark_ev = mev
-		mev["contested"] = contested
-		mev["speccy"] = speccy
-		if contested:
-			# Who was at it with him: his direct opponent, or the spare.
-			mev["against_id"] = str((matched if not matched.is_empty() else defender).get("id", ""))
-		if roaming:
-			mev["roaming_interceptor_id"] = str(roamer.get("id", ""))
-			_roam_note(roamer, shooter, false)
-		if _duel_tag != "":
-			mev["duel_contest"] = _duel_tag
-	_duel_tag = ""
-	var spoil_edge := 0.05 * _ds(defender, "interceptor")
-	var spoil_read := dfn.def_intercept
-	if not matched.is_empty():
-		# His own reading of the ball, alongside the line's.
-		spoil_read = 0.5 * dfn.def_intercept + 0.5 * Matchups.defender_air(matched)
-	# In a named contest the same aerial gap decides whether he gets a fist
-	# to it (Matchups): a defender on top spoils more, one beaten spoils less.
-	var spoilt := rng.randf() < clampf(0.269 + 0.35 * spoil_read / 100.0 + spoil_edge - duel_shift, 0.05, 0.95)
-	# The defender in the contest missed it: the spare, flying in as the extra
-	# body, gets his own fist to it.
-	var spoiler = defender
-	if roaming and not marked and not spoilt and _roam_spoil(roamer):
-		spoilt = true
-		spoiler = roamer
-	if spoilt and not marked and spoiler != null:
-		# He got a fist to it: a spoil (a credit only).
-		_t(opp, "spoils")
-		_p(spoiler, "spoils")
-		_log_spoil(opp, fp, true)
-		if roaming and spoiler == roamer:
-			_roam_note(roamer, shooter, true)
-	if rng.randf() < float(T["one_percenter_share"]):
-		_t(opp, "one_percenters")
-		# A spoil is the spoiler's one-percenter. The other is still drawn (and
-		# dropped) so every later random number falls where it did.
-		var drawn = _one_percenter(opp)
-		if not (spoilt and not marked and spoiler != null):
-			drawn = _mind_or_help(opp, shooter, drawn, _tv("MAN_HELP_AIR", MAN_HELP_AIR))
-		_p(spoiler if spoilt and not marked and spoiler != null else drawn, "one_percenters")
-
-	# Unmarked and unspoiled, the ball can hit the deck: a ground-ball forward
-	# gets to it first (more often off a tall target) and snaps instead.
-	var crumbed := false
-	var ground_lost := false
-	var brought_down = null
-	if not marked and not spoilt and matched.is_empty() 			and rng.randf() < float(SPILL_P.get(fwd_size(shooter) if str(shooter.get("role", "")) == "FWD" else "general", 0.30)):
-		var ground_fwd = _ground_forward(side, str(shooter["id"]))
-		if ground_fwd != null:
-			brought_down = shooter
-			shooter = ground_fwd
-			crumbed = true
-			var size: String = fwd_size(ground_fwd) if str(ground_fwd.get("role", "")) == "FWD" else "general"
-			ground_lost = rng.randf() >= float(GROUND_WIN[size]) * _ground_win_skill(ground_fwd, GROUND_WIN_SPILL)
-	# Spoiled to the deck, or spilled out of the pack: it comes to rest where the footage
-	# says, and the snap, the crumb, the rebound or the ball-up is played from there.
-	if not marked and (spoilt or crumbed):
-		var rest := _comes_to_rest("spoil" if spoilt else "pack_spill", side, fp)
-		entry_ev.merge(rest)
-		fp = float(rest.get("loose_to", fp))
-	# Who set the shot up (the goal assist, and whose Creating counts): the
-	# entry kicker, unless the ball hit the deck. A crumb is the crumber's own
-	# goal (director 2026-11-15: "a crumb goal is self made, it has no
-	# assist"); the forward who brought it down is in the chain, so he has
-	# the score involvement.
-	var setter = feeder
-	if crumbed:
-		setter = null
-		_chain_touch[str(brought_down["id"])] = brought_down
-	# General play inside 50 (director 2026-11-15: "assists need to be
-	# possible from general play in the forward line"): the man with it can
-	# give it off to a teammate in a better spot, a kick to a lead or a
-	# handball to a runner. The giver's Creating decides how often he looks
-	# for it; his ball use and their reading decide whether it gets there.
-	var gave := false  # the man who shoots took a teammate's give, his possession counted there
-	if not ground_lost and (marked or not spoilt):
-		var give := _i50_give(side, fp, shooter, defender, marked, crumbed)
-		if give.has("turnover"):
-			return give["turnover"]
-		if not give.is_empty():
-			gave = true
-			setter = shooter
-			shooter = give["to"]
-			marked = bool(give["marked"])
-			crumbed = false
-			matched = {}
-			# The man who took the give is met by his own man, or the
-			# passer's defender helping (every man has a man).
-			defender = _mind_or_help(opp, shooter, defender, _tv("MAN_HELP_AIR", MAN_HELP_AIR))
-	var goal_p := shot_chance(side, shooter, marked, spoilt, true, setter, defender)
-	# A Torpedo specialist's kick goes long but wobbles: his shot is a little
-	# better or worse at random (its own dice, so nobody else's rolls move).
-	var torp := _ds(shooter, "torpedo")
-	if torp > 0.0:
-		goal_p *= 1.0 + TORPEDO_ACC * torp * (2.0 * torpedo_rng.randf() - 1.0)
-	var behind_p: float = (float(T["inside50_behind"])
-			* (0.823 + 0.40 * _a(shooter, "forward_craft") / 100.0))
-	if ground_lost:
-		goal_p = 0.0  # beaten to it at ground level: the defence clears
-		behind_p = 0.0
-	# If the spare flies and does not kill the ball, or goes and gets there
-	# late, the space behind him is the price of the role: the resulting
-	# chance is slightly more dangerous. A good reader picks his moment, so
-	# leaves less space when he misses.
-	if (roaming or late) and not spoilt:
-		var gap := 1.0 - _loose_read(roamer)
-		if late:
-			goal_p *= 1.0 + float(LOOSE_LATE_SPACE["marked" if marked else "unmarked"]) * gap
-		else:
-			goal_p *= 1.0 + (0.15 if marked else 0.08) * gap
-		behind_p *= 1.0 + 0.05 * gap
-		if roaming and not marked:
-			_roam_note(roamer, roam_target, false)
-	# Beaten in the air by his direct opponent, a key forward rarely gets the
-	# shot himself: the ball spills or the defender clears it.
-	if not matched.is_empty() and not marked:
-		goal_p *= Matchups.BEATEN_SHOT
-		behind_p *= Matchups.BEATEN_SHOT
-	# Row 77: more marks inside 50 go back for the kick, so the general-play
-	# shot off an unmarked entry comes less often (SET_GP_SHOT).
-	if not marked:
-		goal_p *= _tv("SET_GP_SHOT", SET_GP_SHOT)
-		behind_p *= _tv("SET_GP_SHOT", SET_GP_SHOT)
-
-	# A mark inside 50 is a set shot from a distance and angle, or the ball
-	# goes on (SET_BANDS_ON); the chances come from where he kicks from.
-	var set_shot := {}
-	var shot_fp := fp
-	if marked:
-		var split := _set_shot_split(goal_p, behind_p)
-		goal_p = float(split["goal"])
-		behind_p = float(split["behind"])
-		set_shot = split["band"]
-		if not set_shot.is_empty():
-			shot_fp = (1.0 if side == 0 else -1.0) * (float(T["goal_line"]) - float(set_shot["metres"]))
-			# He marked where he kicks from (T2.24): the oval stands the mark on
-			# the band's spot, as the call's own scene does. A tag, no roll.
-			if not mark_ev.is_empty():
-				mark_ev["band"] = str(set_shot["key"])
-
-	if side == moment_side and not set_shot.is_empty() and _moment_ready():
-		var close := current_quarter >= 4 and absi(score(side) - score(opp)) <= 18
-		# Asked about as often as before: a set shot is under half the marks,
-		# and a game has more chains than the 180 this was set for.
-		if moment_rng.randf() < (1.0 if close else 0.49 * 180.0 / float(T["chains_per_game"])
-				* (SET_SHOT_SHARE / set_share())):
-			_offer_set_shot(side, shot_fp, shooter, defender, set_shot, setter)
-			return {"outcome": "moment", "fp": shot_fp, "actor": shooter}
-
-	var roll := rng.randf()
-	if roll < goal_p + behind_p or not set_shot.is_empty():
-		# His shot is a disposal (_shot), so the ball he shoots with is a possession: a
-		# mark is uncontested, the ball won at ground level contested, as a give counts them.
-		if not gave:
-			_gain(side, shooter, "up" if marked else "gb")
-		_shot(side, shooter, not set_shot.is_empty(), "goal" if roll < goal_p else ("behind" if roll < goal_p + behind_p else ""),
-				float(set_shot.get("metres", -1.0)), str(set_shot.get("key", "")))
-	if roll < goal_p:
-		_t(side, "goals")
-		_p(shooter, "goals")
-		_assist(side, setter, shooter)
-		_scored(side, 6, shooter)
-		q_goals[current_quarter - 1][side] += 1
-		_score_run(side)
-		_emit("goal", side, shot_fp, shooter, _scoreline(side, "GOAL"))
-		events[events.size() - 1]["set"] = not set_shot.is_empty()
-		if crumbed:
-			events[events.size() - 1]["crumb"] = true
-		_trait_note(shooter)
-		_tag_shot(not set_shot.is_empty())
-		return {"outcome": "score", "fp": 0.0, "actor": shooter}
-	if roll < goal_p + behind_p:
-		_t(side, "behinds")
-		_p(shooter, "behinds")
-		_scored(side, 1, shooter)
-		q_behinds[current_quarter - 1][side] += 1
-		_emit("behind", side, shot_fp, shooter, _scoreline(side, "Behind"))
-		events[events.size() - 1]["set"] = not set_shot.is_empty()
-		if crumbed:
-			events[events.size() - 1]["crumb"] = true
-		_tag_shot(not set_shot.is_empty())
-		return {"outcome": "behind", "fp": kick_in_fp(side), "actor": shooter}
-
-	# A spoil puts it on the deck rather than in the defender's hands: the
-	# forwards crumb it now and then and snap, otherwise the defence clears.
-	if spoilt and not marked:
-		var crumb := _crumb(side, fp)
-		if not crumb.is_empty():
-			return crumb
-
-	# Spoiled to the deck in the pocket, nobody clean: a ball-up inside 50.
-	if spoilt and not marked and lockup_rng.randf() < _tv("LOCKUP_SPOIL", LOCKUP_SPOIL) * _wx("lockup"):
-		return {"outcome": "stoppage", "fp": fp, "actor": defender}
-	# The defence has it. Its rebound 50 is whoever's kick or handball takes
-	# it out of defensive 50 (play_chain), not the contest's.
-	# The spare wins the contest only when he got the fist to it; reaching
-	# the contest is not winning it. Otherwise the defender in it does. The
-	# intercept is his, as before (the stat definition is unchanged).
-	var taker = roamer if (roaming and spoiler == roamer) else defender
-	_intercept(opp, taker, not spoilt, not matched.is_empty() or roaming)
-	# Spoiled to the deck: whoever wins the ground ball has it, not the
-	# spoiler by right (he can still be the one there). His first touch is
-	# the next chain's first disposal. Drawn on gather_rng, so every other
-	# pick's dice are where they were.
-	if spoilt and not marked and spoiler != null:
-		# The defenders are the ones at the fall of the ball in their own
-		# 50; the best user of it among them tends to get there first.
-		var near := []
-		for p in (squads[opp] as Squad).ground:
-			if str(p["role"]) == "DEF":
-				near.append(p)
-		_gathering = true
-		var gatherer = pick_carrier(opp, fp, near)
-		_gathering = false
-		if gatherer == null:
-			gatherer = taker
-		_won_back["gatherer"] = str(gatherer.get("id", ""))
-		var sn := GameDB.player_display_name(taker)
-		var gn := GameDB.player_display_name(gatherer)
-		_emit("rebound", opp, fp, gatherer,
-				("%s spoils it and wins it off the deck" % sn) if gatherer == taker
-				else ("%s spoils it, %s wins it off the deck" % [sn, gn]))
-		return {"outcome": "turnover", "fp": fp, "actor": gatherer}
-	var tn := GameDB.player_display_name(taker)
-	_emit("rebound", opp, fp, taker, ("%s marks it in defence" % tn) if bool(_won_back.get("marked", false))
-			else ("%s wins it back in defence" % tn))
-	return {"outcome": "turnover", "fp": fp, "actor": taker}
-
-
-## The ball off a spoil, on the ground inside 50: a crumbing forward (the
-## small forwards who hunt it) wins it now and then and snaps. {} when the
-## defence clears it or the snap misses everything.
-func _crumb(side: int, fp: float) -> Dictionary:
-	var crumber = _ground_forward(side)
-	if crumber == null or rng.randf() >= CRUMB_P * (0.618 + 0.6 * _a(crumber, "pressure") / 100.0):
-		return {}
-	var snap := shot_chance(side, crumber, false, false) * CRUMB_SNAP
-	var behind_p: float = float(_rates()["inside50_behind"]) * (0.836 + 0.40 * _a(crumber, "forward_craft") / 100.0)
-	var r := rng.randf()
-	_gain(side, crumber, "gb")
-	_shot(side, crumber, false, "goal" if r < snap else ("behind" if r < snap + behind_p else ""))
-	if r < snap:
-		_t(side, "goals")
-		_p(crumber, "goals")
-		_scored(side, 6, crumber)
-		q_goals[current_quarter - 1][side] += 1
-		_score_run(side)
-		_emit("goal", side, fp, crumber, _scoreline(side, "GOAL"))
-		events[events.size() - 1]["crumb"] = true
-		_trait_note(crumber)
-		_tag_shot(false)
-		return {"outcome": "score", "fp": 0.0, "actor": crumber}
-	if r < snap + behind_p:
-		_t(side, "behinds")
-		_p(crumber, "behinds")
-		_scored(side, 1, crumber)
-		q_behinds[current_quarter - 1][side] += 1
-		_emit("behind", side, fp, crumber, _scoreline(side, "Behind"))
-		events[events.size() - 1]["crumb"] = true
-		_tag_shot(false)
-		return {"outcome": "behind", "fp": kick_in_fp(side), "actor": crumber}
-	return {}
-
-
-## General play inside 50: how often the man with it looks to give it off,
-## by how he has it (a mark, the ball off the deck, a lead), before his
-## Creating (x0.6 at 0 to x1.4 at 100). Tuned so goal assists come to real
-## AFL 2026: 9.49 a team a game, 74% of goals (afl_team_rates.json).
 const I50_GIVE := {"mark": 0.104, "ground": 0.468, "lead": 0.312}
 ## A ball given off off the deck goes by hand this often; from a mark, by foot.
 const I50_HAND_SHARE := 0.70
@@ -5548,96 +3464,8 @@ const I50_HAND_SHARE := 0.70
 const I50_GIVE_REACH := 0.86
 ## A kick to a lead is marked this often (a set shot); otherwise he runs onto it.
 const I50_LEAD_MARK := 0.55
-## The dice for a give-off inside 50, seeded from the match seed.
-var i50_rng := RandomNumberGenerator.new()
 
 
-## Whether the man with the ball inside 50 gives it off to a teammate: {} when
-## he takes it on himself; {"to", "marked"} when it reaches a teammate (a
-## disposal for the giver, a possession and maybe a mark for the receiver);
-## {"turnover": <entry result>} when the defence reads it. Its own dice, so
-## every other draw falls where it did.
-func _i50_give(side: int, at_fp: float, holder: Dictionary, defender, marked: bool, crumbed: bool) -> Dictionary:
-	var how := "mark" if marked else ("ground" if crumbed else "lead")
-	var look := _tv("I50_GIVE_" + how.to_upper(), float(I50_GIVE[how])) * (0.650 + 0.8 * _a(holder, "vision") / 100.0)
-	if i50_rng.randf() >= look:
-		return {}
-	# Who he finds: the forwards and mids on the ground, the better finishers
-	# more often (as the entry's own target is picked).
-	var mates := []
-	var weights := []
-	var total := 0.0
-	for p in (squads[side] as Squad).ground:
-		if str(p["id"]) == str(holder["id"]):
-			continue
-		var w: float = float(SHOT_ROLES.get(str(p["role"]), 0.0)) * pow(maxf(1.0, _a(p, "forward_craft")), 2.0)
-		mates.append(p)
-		weights.append(w)
-		total += w
-	if total <= 0.0:
-		return {}
-	var r := i50_rng.randf() * total
-	var mate: Dictionary = mates[mates.size() - 1]
-	for i in range(mates.size()):
-		r -= float(weights[i])
-		if r <= 0.0:
-			mate = mates[i]
-			break
-	var opp := 1 - side
-	var kick := not crumbed or i50_rng.randf() >= _tv("I50_HAND_SHARE", I50_HAND_SHARE)
-	# His possession before he gives it: a mark is uncontested; the ball won
-	# off the deck (a crumb) or run onto on the lead is a ground ball.
-	_gain(side, holder, "up" if marked else "gb")
-	_t(side, "disposals")
-	_p(holder, "disposals")
-	_t(side, "kicks" if kick else "handballs")
-	_p(holder, "kicks" if kick else "handballs")
-	_chain_touch[str(holder["id"])] = holder
-	var hn := GameDB.player_display_name(holder)
-	var mn := GameDB.player_display_name(mate)
-	var reach := clampf(_tv("I50_GIVE_REACH", I50_GIVE_REACH) + 0.20 * (_a(holder, "disposal") - 40.8) / 100.0
-			- 0.20 * ((squads[opp] as Squad).def_intercept - 58.9) / 100.0, 0.60, 0.97)
-	if i50_rng.randf() >= reach:
-		var taker = defender
-		if taker == null or (taker as Dictionary).is_empty():
-			var backs := _by_roles((squads[opp] as Squad).ground, ["DEF"])
-			taker = backs[0] if not backs.is_empty() else (squads[opp] as Squad).ground[0]
-		# Cut off by the man of the teammate it was meant for, or a helper.
-		taker = _mind_or_help(opp, mate, taker, _tv("MAN_HELP_AIR", MAN_HELP_AIR))
-		_t(side, "clangers")
-		_p(holder, "clangers")
-		_intercept(opp, taker, kick, false)
-		_emit("rebound", opp, at_fp, taker, "%s cuts off %s's %s to %s" % [GameDB.player_display_name(taker), hn,
-				"kick" if kick else "handball", mn])
-		return {"turnover": {"outcome": "turnover", "fp": at_fp, "actor": taker}}
-	_effective(side, holder)
-	_chain_touch[str(mate["id"])] = mate
-	var takes := kick and i50_rng.randf() < _tv("I50_LEAD_MARK", I50_LEAD_MARK)
-	_gain(side, mate, "up")
-	if takes:
-		_t(side, "marks")
-		_p(mate, "marks")
-	_emit("pass", side, at_fp, holder, ("%s kicks to %s on the lead" if kick else "%s handballs to %s") % [hn, mn])
-	events[events.size() - 1]["hand"] = not kick
-	# Who it goes to, for the replay: when he doesn't mark it, the next event may not name
-	# him (a ball-up off his chance), and the view had no one to kick it to.
-	events[events.size() - 1]["to_id"] = str(mate["id"])
-	if takes:
-		_emit("receive", side, at_fp, mate, "%s marks on the lead" % mn)
-	return {"to": mate, "marked": takes}
-
-
-## Who is first to a ball on the deck inside 50: forwards first (small ones
-## most), a mid at the fall of the ball; not `exclude`, who brought it down.
-func _ground_forward(side: int, exclude := ""):
-	var group := []
-	for p in (squads[side] as Squad).ground:
-		if str(p["id"]) != exclude:
-			group.append(p)
-	return _weighted_roles(group, "pressure", CRUMB_ROLES, 2.0, side, "crumb", GROUND_SIZES)
-
-
-## Who crumbs off a spoil: forwards first, a mid at the fall of the ball.
 const CRUMB_ROLES := {"FWD": 1.0, "MID": 0.15, "RUCK": 0.1, "DEF": 0.03}
 ## The share of spoils that do not score which are crumbed, before the
 ## crumber's Pressure.
@@ -5674,37 +3502,6 @@ func bounce_attendees(side: int) -> Dictionary:
 			"mids": _centre_attendees(side).slice(ruck.size())}
 
 
-## Possession won from the opposition (a forced turnover, a rebound out of
-## defence): an intercept, and an intercept mark when he took it cleanly -
-## judged from stat_rng, so play is unchanged.
-func _intercept(side: int, who, could_mark: bool, contested := false) -> void:
-	if who == null or (who as Dictionary).is_empty():
-		return
-	_t(side, "intercepts")
-	_p(who, "intercepts")
-	_won_back = {"side": side, "id": str(who.get("id", ""))}
-	# Whether he marked it or gathered it off the spill: a better reader of
-	# the ball marks more of them. A mark is a mark: he takes the next kick
-	# (the next chain starts from him, _chain_from["marked"]).
-	# could_mark: it came off the other side's kick inside 50.
-	if could_mark and mark_rng.randf() < 0.35 * (0.441 + _a(who, "reading_play") / 100.0) * _wx("aerial"):
-		_t(side, "marks")
-		_p(who, "marks")
-		_won_back["marked"] = true
-		_won_back["contested"] = contested
-		if zone_intercepts:
-			_t(side, "intercept_marks")
-			_p(who, "intercept_marks")
-		if contested:
-			_t(side, "contested_marks")
-			_p(who, "contested_marks")
-
-
-## How a chain's first carrier came by the ball (POSSESSION_GAINS): the
-## clearing player won it at the stoppage; a teammate he fed received it; no
-## clearance means a scramble on the ground. A free is won in a contest; an
-## intercept is a contested ball unless he marked it. A kick-in played on is
-## an uncontested possession; a kick-in kicked straight in is not one.
 func _first_gain(carrier, cleared, is_kick_in: bool) -> String:
 	if is_kick_in:
 		return "up"
@@ -5751,61 +3548,12 @@ const BOUNCE_EVERY := 15.0
 ## above BOUNCE_EVERY).
 const RUN_P := 0.03
 
-## Sometimes gives `side`'s `carrier` a run with the ball before his
-## disposal (see the comment above BOUNCE_EVERY): only with space, going
-## forward from outside his forward 50, likelier and longer the quicker he
-## is. Writes the run on event `ev` and counts his bounces.
-func _run_and_carry(side: int, carrier, gained: float, pressed: bool, is_kick_in: bool, ev: int, atk_fp: float) -> void:
-	if carrier == null or pressed or is_kick_in or gained <= 0.0:
-		return
-	if atk_fp >= float(_rates()["forward50_line"]):
-		return
-	var carry := _a(carrier, "speed") / 100.0
-	if run_rng.randf() >= RUN_P * (0.073 + 1.4 * carry) * _wx("run"):
-		return
-	# Rounded first, so the bounces credited are the ones the event's run says (29.96 m
-	# was one bounce in the stats and two on the event).
-	var run := snappedf(run_rng.randf_range(10.0, 25.0) + 20.0 * carry * run_rng.randf(), 0.1)
-	var n := int(run / BOUNCE_EVERY)
-	if ev >= 0 and ev < events.size():
-		(events[ev] as Dictionary)["run"] = run
-	if n > 0:
-		_t(side, "running_bounces", n)
-		_p(carrier, "running_bounces", n)
-
-
-## Run-downs (director, 2026-11-23: "we need some really cool chase down tackles from behind";
-## he chose to have the engine give some tackles a run). A carrier who took the ball in space
-## sometimes runs with it before the tackler catches him. As with _run_and_carry, the run is
-## ground covered across the field, not gained: the tackle's field position is unchanged and the
-## match plays exactly as before. The tackle event carries "run_down" (metres; not "run", which is a carrier's run and his bounces) for the pitch, which
-## draws the carrier running that far before he is caught from behind.
 const RUN_DOWN_P := 0.25
 ## The shortest run before a run-down tackle, in metres.
 const RUN_DOWN_MIN := 8.0
 ## The longest run before a run-down tackle, in metres.
 const RUN_DOWN_MAX := 18.0
 
-## Sometimes turns the tackle just logged into a run-down from behind (see
-## the comment above RUN_DOWN_P): only when the carrier took the ball
-## uncontested (`got` "up"). Writes the run on the event.
-func _run_down(got: String) -> void:
-	if got != "up" or events.is_empty():
-		return
-	if rundown_rng.randf() >= RUN_DOWN_P:
-		return
-	(events[events.size() - 1] as Dictionary)["run_down"] = snappedf(rundown_rng.randf_range(RUN_DOWN_MIN, RUN_DOWN_MAX), 0.1)
-
-
-## A kick at goal: shots, and set shots apart. `result` is "goal", "behind"
-## or "" (it missed everything or fell short). `spot` is where a set shot came
-## from, for the balance harness only: a SET_BANDS_ON key ("pocket" is the tight
-## angle), "free" for a free kick, "lead" for a played-on mark, "" otherwise.
-## A general-play shot is logged only when the sim plays one out: an unmarked
-## entry that scores nothing is not told apart from no shot at all.
-## A shot on goal is a kick, so it is a disposal as Champion Data counts it, and a goal is an
-## effective one (a behind or a miss is not). `counted`: the caller already counted the kick
-## (a crumb off a pack, counted as he gathers and snaps).
 func _shot(side: int, shooter, set_shot: bool, result: String, metres := -1.0, spot := "",
 		counted := false) -> void:
 	if shooter == null:
@@ -5868,26 +3616,6 @@ func runaway() -> float:
 	return clampf((lead - runaway_lead) / RUNAWAY_SPAN, 0.0, 1.0)
 
 
-## Who made the spoil, smother or shepherd: mostly defenders, sometimes a
-## ruck or a mid back helping. A credit only, drawn from stat_rng.
-func _one_percenter(side: int):
-	var group: Array = (squads[side] as Squad).ground
-	var total := 0.0
-	var weights := []
-	for p in group:
-		var x := float(ONE_PCT_ROLES.get(str(p["role"]), 0.0)) * (0.5 + _a(p, "one_on_one") / 100.0)
-		weights.append(x)
-		total += x
-	var r := stat_rng.randf() * total
-	for i in range(group.size()):
-		r -= float(weights[i])
-		if r <= 0.0:
-			return group[i]
-	return group[group.size() - 1]
-
-
-## A goal assist: the last disposal to the goalkicker, only when the goal
-## is kicked (never for the kicker himself).
 func _assist(side: int, from, to) -> void:
 	if from == null or (from as Dictionary).is_empty() or str(from["id"]) == str(to["id"]):
 		return
@@ -5895,28 +3623,6 @@ func _assist(side: int, from, to) -> void:
 	_p(from, "goal_assists")
 
 
-## Who a free kick was paid to: an opponent at the contest, weighted like the
-## pressure (who is near the ball in that zone). Drawn from stat_rng, so the
-## match itself plays out exactly as before.
-func _free_to(side: int, against_fp: float):
-	var w: Dictionary = PRESS_ZONES[_press_zone(against_fp)]
-	var group: Array = (squads[side] as Squad).ground
-	var total := 0.0
-	var weights := []
-	for p in group:
-		var x := float(w.get(str(p["role"]), 0.0)) + 0.05
-		weights.append(x)
-		total += x
-	var r := stat_rng.randf() * total
-	for i in range(group.size()):
-		r -= float(weights[i])
-		if r <= 0.0:
-			return group[i]
-	return group[group.size() - 1]
-
-
-## Marks the score just logged as a set shot (from a mark) or a shot in
-## open play, so the match view stages one and not the other.
 func _tag_shot(set_shot: bool) -> void:
 	(events[events.size() - 1] as Dictionary)["set_shot"] = set_shot
 
@@ -6048,146 +3754,10 @@ func _scoreline(side: int, prefix: String) -> String:
 # ---------------------------------------------------------------------------
 # Driver
 # ---------------------------------------------------------------------------
-## Plays the whole match, four quarters and extra time when a final needs
-## it, and returns the result.
-func run() -> Dictionary:
-	while current_quarter <= 4:
-		run_quarter()
-	if needs_extra_time():
-		run_extra_time()
-	return result()
-
-
-## Play a whole quarter. A live match can instead step through it with
-## begin_quarter() / continue_quarter() / end_quarter(), stopping for moments;
-## anything still pending here takes the default call.
-func run_quarter() -> Dictionary:
-	if not _q_active:
-		begin_quarter()
-	while not continue_quarter():
-		resolve_moment(int(pending_moment.get("default", 0)))
-	return end_quarter()
-
-
-## Whether a quarter is under way (begun and not yet ended).
 func quarter_in_progress() -> bool:
 	return _q_active
 
 
-## Starts the quarter: plays a weather turn announced at the break, rests
-## the legs at a break, lets the AI sides pick their plans and rotations,
-## records the plans in force, and sets up a centre bounce.
-func begin_quarter() -> void:
-	# A turn announced at this break plays from this bounce (row 160).
-	_apply_weather_turn()
-	var T := _rates()
-	_fit_cache.clear()
-	# A tired-star call lasts to the break.
-	_held.clear()
-	if current_quarter > 1:
-		for id in energy:
-			energy[id] = minf(float(energy_caps.get(id, 100.0)), float(energy[id]) + ENERGY_BREAK_RECOVER)
-	# AI clubs pick their plan for the quarter from the score and what they
-	# have seen (no dice: replays are unchanged). Why each plays his plan
-	# (ai_why) is read at the same moment, for the break sheet; "" for a side
-	# you coach.
-	var why := ["", ""]
-	for side in range(2):
-		if (squads[side] as Squad).ai_plans:
-			why[side] = ai_why(side)
-			set_tactics(side, ai_tactics(side))
-			if current_quarter > 1:
-				_ai_rematch(side)
-		if str(season_plans[side]) != "":
-			set_rotation_policy(side, auto_rotation(side, str(season_plans[side])))
-	# Snapshot the plans in force this quarter - after the AI has picked its
-	# own, so the break says what they actually ran, not last quarter's plan.
-	# Before any rolls; duplicates only, no RNG draws.
-	tactics_history.append({
-		"quarter": current_quarter,
-		"plans": [(tactics[0] as Dictionary).duplicate(), (tactics[1] as Dictionary).duplicate()],
-		"rotations": [str(rotation_policy[0]), str(rotation_policy[1])],
-		"why": why,
-	})
-	_q_active = true
-	_q_i = 0
-	_q_count = floori(float(T["chains_per_game"]) / 4.0)
-	_moments_this_q = 0
-	# Every quarter starts with a centre bounce.
-	at_centre = true
-	kick_in = false
-	boundary_throw_in = false
-
-
-## Play on until the quarter's chains are done (true) or a moment needs the
-## coach (false: see pending_moment, then resolve_moment()).
-func continue_quarter() -> bool:
-	var T := _rates()
-	while _q_i < _q_count:
-		if not pending_moment.is_empty():
-			return false
-		current_minute = (current_quarter - 1) * 30 + int(30 * _q_i / maxi(1, _q_count)) + 1
-		if moment_side >= 0 and _boundary_moment():
-			return false
-		_rival_ballup()
-		_q_i += 1
-		_play_one_chain(T)
-		if not pending_moment.is_empty():
-			return false
-	return pending_moment.is_empty()
-
-
-## Ends the quarter: momentum eases, the calls end, the quarter's numbers
-## are kept and its event logged. At the breaks the three-quarter-time sub
-## is made, the talks and assistant calls happen; after the fourth, full
-## time or extra time. Returns the result so far.
-func end_quarter() -> Dictionary:
-	var quarter := current_quarter
-	_q_active = false
-	momentum *= MOMENTUM_BREAK
-	# A moment card's call is for a passage of play: the break ends it.
-	bursts = [{}, {}]
-	quarter_teams.append({
-		"quarter": quarter,
-		"team": [team_stats[0].duplicate(), team_stats[1].duplicate()],
-		"players": player_stats.duplicate(true),
-		"score": [score(0), score(1)],
-		"goals": [goals(0), goals(1)],
-		"behinds": [behinds(0), behinds(1)],
-		"impact": impact.duplicate(true),
-	})
-	_emit("quarter", -1, fp, null, "End of Q%d · %s %d.%d (%d) · %s %d.%d (%d)" % [
-		quarter, squads[0].name, goals(0), behinds(0), score(0),
-		squads[1].name, goals(1), behinds(1), score(1)])
-	# A talk lifts one quarter only.
-	_talk_lift.clear()
-	_fit_cache.clear()
-	current_quarter += 1
-	if quarter == 3:
-		_three_quarter_sub()
-	if quarter < 4:
-		for side in range(2):
-			if moment_side != side and not bool(talks_off[side]):
-				_auto_talks(side)
-	if quarter < 4:
-		for side in range(2):
-			if _assisted(side):
-				_assistant_calls(side)
-	if quarter == 4:
-		if needs_extra_time():
-			# No siren: the pitch keeps going into extra time.
-			_emit("quarter", -1, 0.0, null,
-					"Scores level at full time · we are going to extra time!")
-		else:
-			_emit_full_time("Full time")
-	return result()
-
-
-# ---------------------------------------------------------------------------
-# Quarter-break talks (BreakTalks, director 2026-11-21)
-# ---------------------------------------------------------------------------
-## True at a break the coach can still sit down with a player: quarter, half
-## and three-quarter time, once each.
 func can_sit_down(side: int) -> bool:
 	return _at_talk_break() and _talk_at(side, "sit").is_empty()
 
@@ -6246,122 +3816,11 @@ func talk_ok(side: int, id: String) -> bool:
 	return false
 
 
-## Sit down with one player: the dice roll now, and the lift is his for the
-## next quarter. {} when the break has had its sit-down or he is not there.
-func sit_down(side: int, id: String) -> Dictionary:
-	if not can_sit_down(side) or not talk_ok(side, id):
-		return {}
-	return _talk(side, "sit", id)
-
-
-## The half-time speech: the dice roll now, and the lift is everyone's.
-func give_speech(side: int) -> Dictionary:
-	if not can_speak(side):
-		return {}
-	return _talk(side, "speech", "")
-
-
-## Rolls a talk of `kind` ("sit" with `id`, or "speech") on its own dice,
-## logs it, and gives its lift for the next quarter to him or to the whole
-## side. Returns the talk.
-func _talk(side: int, kind: String, id: String) -> Dictionary:
-	# Its own dice, seeded by the match, the break, the side and the kind: the
-	# match's own streams draw nothing, and a replay rolls the same.
-	var dice_rng := RandomNumberGenerator.new()
-	dice_rng.seed = hash("talk|%d|%d|%d|%s" % [_clanger_seed, current_quarter, side, kind])
-	var dice := [dice_rng.randi_range(1, 6), dice_rng.randi_range(1, 6)]
-	var e := talk_edge(side, kind, id)
-	var key := BreakTalks.band(dice, e)
-	var lift := BreakTalks.lift(kind, key)
-	var t := {"kind": kind, "side": side, "q": current_quarter, "id": id, "dice": dice,
-			"edge": e, "band": key, "lift": lift}
-	talk_log.append(t)
-	var who: Array = []
-	if kind == "sit":
-		who = [id]
-	else:
-		for p in (squads[side] as Squad).ground + (squads[side] as Squad).bench:
-			who.append(str(p["id"]))
-	for pid in who:
-		_talk_lift[pid] = float(_talk_lift.get(pid, 0.0)) + lift
-	_fit_cache.clear()
-	return t
-
-
-## A side with nobody at the break: its coach sits down with his best player on
-## the ground (by rating) and speaks at half time. Every club gets the same.
-func _auto_talks(side: int) -> void:
-	var best := {}
-	for p in (squads[side] as Squad).ground:
-		if best.is_empty() or int(Rating.ovr(p, 0)) > int(Rating.ovr(best, 0)):
-			best = p
-	if not best.is_empty():
-		sit_down(side, str(best["id"]))
-	if can_speak(side):
-		give_speech(side)
-
-
-## True once a finals match is level after four quarters and extra time has
-## not been played yet.
 func needs_extra_time() -> bool:
 	return finals_mode and extra_time_allowed and not extra_time_played and current_quarter > 4 \
 			and score(0) == score(1)
 
 
-## AFL finals extra time: two short halves (three minutes plus time on),
-## then, if still level, the next score wins. Only ever runs after Q4 of a
-## level final, so home-and-away matches and calibration are untouched.
-func run_extra_time() -> Dictionary:
-	if not needs_extra_time():
-		return result()
-	extra_time_played = true
-	current_quarter = 5
-	q_goals.append([0, 0])
-	q_behinds.append([0, 0])
-	var T := _rates()
-	var per_half: int = maxi(4, roundi(float(T["chains_per_game"]) / 4.0 * 0.15))
-	at_centre = true
-	kick_in = false
-	boundary_throw_in = false
-	_play_chains(per_half, 120, 4)
-	_emit("quarter", -1, fp, null, "Extra time, half time - %s %d | %s %d" % [
-			squads[0].name, score(0), squads[1].name, score(1)])
-	at_centre = true
-	kick_in = false
-	boundary_throw_in = false
-	_play_chains(per_half, 124, 4)
-	if score(0) == score(1):
-		_emit("quarter", -1, fp, null, "Still level - next score wins!")
-		# A new period: it opens with a centre bounce like any other.
-		at_centre = true
-		kick_in = false
-		boundary_throw_in = false
-		var guard := 0
-		while score(0) == score(1) and guard < golden_point_chains:
-			current_minute = 128 + int(guard / 4)
-			_play_one_chain(T)
-			guard += 1
-		if score(0) == score(1):
-			# A final can't end level: past the cap, the side with more
-			# inside-50s (home side on a tie) is awarded a rushed behind.
-			var i50_0 := float(team_stats[0].get("inside50", 0.0))
-			var i50_1 := float(team_stats[1].get("inside50", 0.0))
-			var side := 1 if i50_1 > i50_0 else 0
-			_t(side, "behinds")
-			_t(side, "rushed_behinds")
-			# Awarded, not played: no chain earned it, so the last chain's
-			# touches and origin get no credit for it.
-			_chain_touch = {}
-			chain_origin = "awarded"
-			_scored(side, 1, null)
-			q_behinds[current_quarter - 1][side] += 1
-			_emit("behind", side, fp, null, _scoreline(side, "Rushed behind"))
-	_emit_full_time("Full time (after extra time)")
-	return result()
-
-
-## The most chains of next-score-wins before the side with more inside-50s
-## is awarded a rushed behind.
 const GOLDEN_POINT_CHAINS := 60
 ## The golden-point cap for this match (tests lower it to reach the fallback).
 var golden_point_chains := GOLDEN_POINT_CHAINS
@@ -6374,214 +3833,6 @@ func _emit_full_time(prefix: String) -> void:
 			squads[1].name, goals(1), behinds(1), score(1)])
 
 
-## Play `count` possession chains, stamping minutes across `span` minutes
-## from `minute_base`. Shared by the four quarters and extra time; the RNG
-## call order is exactly the original quarter loop's.
-func _play_chains(count: int, minute_base: int, span: int) -> void:
-	var T := _rates()
-	for i in range(count):
-		current_minute = minute_base + int(span * i / maxi(1, count)) + 1
-		_play_one_chain(T)
-
-
-## Plays one chain and what follows it: the restart (centre bounce, ball-up,
-## throw-in or kick-in) and its ruck contest, the chain itself, who has the
-## ball next and from where, and the end-of-chain clanger or free.
-func _play_one_chain(T: Dictionary) -> void:
-	_note_tactics()
-	# Every restart is a new chain: a free kick's set shot never inherits a
-	# broken press from the chain before (qa, W7 of #647).
-	_broke_press = -1
-	# A kick-in after a behind is not a stoppage: no ruck contest, no clearance.
-	# A boundary throw-in is: it always starts with a contested stoppage.
-	var from_kick_in := kick_in
-	var from_boundary := boundary_throw_in
-	kick_in = false
-	boundary_throw_in = false
-	# The stoppage roll is drawn exactly as before, so the play RNG stays where
-	# it was; it no longer turns a won ball into a ball-up: after an intercept
-	# or a free the winner plays on (match flow, director 2026-10-10). A ball-up
-	# called in play (a tackle held, a contest locked up) always is one.
-	var roll := 1.0
-	if not (at_centre or from_boundary) and not from_kick_in:
-		roll = rng.randf()
-	var won_ball := _prev_end == "turnover" or _prev_end == "free"
-	var locked := _prev_locked
-	var stoppage := at_centre or from_boundary or locked \
-			or (not won_ball and roll < float(T["stoppage_share"]))
-	_prev_locked = false
-	var side: int
-	var start_fp: float
-	if stoppage:
-		# A centre bounce only after a score or at the start of a quarter;
-		# any other stoppage is a ball-up where play stopped, logged so the
-		# pitch can stage it there.
-		start_fp = 0.0 if at_centre else fp
-		_ruck_tap()
-		side = contest_winner(false, start_fp)
-		if not at_centre and not from_boundary:
-			# Boundary exits already logged the throw-in when the ball crossed;
-			# this chain is just the contested restart at that same spot.
-			_emit("ballup", -1, start_fp, null, "Ball-up")
-	else:
-		start_fp = fp
-		side = next_side if next_side >= 0 else contest_winner(true, fp)
-
-	if stoppage:
-		chain_origin = "centre" if at_centre else "stoppage"
-	elif from_kick_in:
-		chain_origin = "kick_in"
-	elif _prev_end == "free" or _prev_end == "turnover":
-		chain_origin = _prev_end
-	else:
-		chain_origin = "general"
-	if audit_chains_on:
-		var ak := "%s <- %s, %s" % [chain_origin, _prev_end if _prev_end != "" else "-",
-				"flip" if (_audit_last_side >= 0 and side != _audit_last_side) else "keep"]
-		audit_chains[ak] = int(audit_chains.get(ak, 0)) + 1
-		_audit_last_side = side
-	_chain_touch = {}
-	_chain_from = _won_back if chain_origin == "turnover" else {}
-	_won_back = {}
-	_ball_lost_by = _lost_by if chain_origin == "general" else -1
-	_lost_by = -1
-	var res := {}
-	_last_disp = {}
-	var taker := _free_set_taker(side, start_fp) if chain_origin == "free" else {}
-	_free_man = {}
-	if chain_origin == "free" and taker.is_empty() and int(_free_taker.get("side", -1)) == side:
-		_free_man = _on_ground(side, str(_free_taker.get("id", "")))
-	_free_taker = {}
-	if not taker.is_empty():
-		res = _free_set_shot(side, start_fp, taker)
-	else:
-		res = play_chain(side, start_fp, stoppage, from_kick_in)
-	var outcome: String = res["outcome"]
-	fp = res["fp"]
-	# How a chain ends when the ball finishes in its own defensive 50: bookkeeping.
-	if (fp if side == 0 else -fp) <= -float(T["forward50_line"]):
-		_t(side, "d50_end_" + outcome)
-	if outcome == "moment":
-		# The chain ends on the coach's call: resolve_moment() finishes it.
-		return
-
-	# Goal: centre bounce. Behind: the other side kicks in (fp is already the
-	# goal square). A free goes to whoever it was paid to: usually the other
-	# side, but a free to the side in possession (high contact on the
-	# carrier, a forward held in a marking contest) keeps the ball with it.
-	# A boundary exit restarts with a contested throw-in at the same fp.
-	at_centre = (outcome == "score")
-	kick_in = (outcome == "behind")
-	boundary_throw_in = (outcome == "boundary")
-	next_side = (1 - side) if ["turnover", "behind", "free"].has(outcome) else -1
-	if outcome == "free" and res.has("free_side"):
-		next_side = int(res["free_side"])
-	if res.has("next_side"):
-		next_side = int(res["next_side"])  # a rushed behind: the side that conceded it kicks in
-	_prev_end = outcome
-	_prev_locked = outcome == "stoppage" and res.get("actor") != null
-	if outcome == "loose":
-		_lost_by = side
-	if outcome == "score":
-		fp = 0.0
-	# A ball-up called in play (a tackle held, a contest locked up) is how the
-	# chain ended: no end-of-chain error turns it into a turnover or a free.
-	# A goal ends the chain too: the ball is dead and the centre bounce follows, so
-	# nobody gives away a clanger after it (director, 2026-12-02, row 217).
-	if ["boundary", "free", "loose", "score"].has(outcome) or _prev_locked:
-		_after_chain()
-		return
-
-	# End-of-chain error: a clanger, sometimes a free kick against.
-	var cw := _clanger_weights(side)
-	var clanger_p := float(T["clanger_per_chain"]) / HOTHEAD_BASE
-	var hot_mult := float(cw[1])
-	_credit(side, "traits", -clanger_p * (hot_mult - 1.0) * CLANGER_VALUE)
-	clanger_p *= hot_mult
-	var cl_mult := _pv(side, "clangers") * _ar(side, "clangers")
-	_credit(side, "gameplan", clanger_p * (1.0 - cl_mult) * CLANGER_VALUE)
-	clanger_p *= cl_mult
-	var pep_cl := _pep_mult(side, "clangers")
-	_credit(side, "pep", clanger_p * (1.0 - pep_cl) * CLANGER_VALUE)
-	clanger_p *= pep_cl
-	var form_cl := 1.0 - FORM_COMPOSURE * float(form[side])
-	_credit(side, "form", clanger_p * (1.0 - form_cl) * CLANGER_VALUE)
-	clanger_p *= form_cl
-	if _burst(side, "hold"):
-		_credit(side, "bursts", clanger_p * (1.0 - HOLD_CLANGERS) * CLANGER_VALUE)
-		clanger_p *= HOLD_CLANGERS
-	clanger_p *= _clanger_ball_use(side)
-	if rng.randf() < clanger_p:
-		var err = _pick(squads[side].ground, cw[0])
-		# Row 12: the error is the last disposal's (when the chain ran out on
-		# one), and the line says why. The pick above is still drawn, so the
-		# dice are where they were.
-		var cause := ""
-		if not _last_disp.is_empty():
-			cause = clanger_why(_last_disp, weather, outcome)
-			if cause != "" and float(absi(hash([_clanger_seed, events.size()])) % 1000) / 1000.0 >= clanger_blame_share(weather):
-				cause = ""
-			# Only his own side's player can be blamed (the chain may have changed hands).
-			if cause != "" and (squads[side].ground.has(_last_disp["carrier"])
-					or squads[side].bench.has(_last_disp["carrier"])):
-				err = _last_disp["carrier"]
-			else:
-				cause = ""
-		_t(side, "clangers")
-		_p(err, "clangers")
-		var clanger_line: String = CLANGER_WHY[cause] if cause != "" else "%s gives away a clanger"
-		_emit("clanger", side, fp, err, clanger_line % GameDB.player_display_name(err))
-		var cev: Dictionary = events[events.size() - 1]
-		if cause != "":
-			cev["why"] = cause
-		_lost_by = side
-		# After a behind the kick-in comes first, and after a goal the centre
-		# bounce (director, 2026-11-03): no free is paid over either.
-		if not kick_in and not at_centre and free_rng.randf() < float(T["clanger_is_free"]) * GENERIC_FREE_MULT:
-			var recipient = _free_to(1 - side, fp if side == 0 else -fp)
-			next_side = 1 - side
-			_prev_end = "free"
-			var why := _chain_free_cause(side, err, recipient, start_fp, fp)
-			fp = _award_context_free(1 - side, float(why["fp"]), why["offender"], why["recipient"],
-					str(why["cause"]), str(why["label"]), str(why["context"]))
-			# Play restarts from the free (and any 50), not another bounce.
-			at_centre = false
-			boundary_throw_in = false
-		elif zone_intercepts and next_side < 0 and not at_centre and not kick_in \
-				and rng.randf() < CLANGER_TAKEN:
-			var kicker = _last_disp.get("carrier")
-			_clanger_taken(side, fp, str(kicker.get("id", "")) if kicker is Dictionary else "")
-		elif next_side < 0 and not at_centre and not kick_in:
-			# Nobody's: the error leaves it loose for either side, and it comes to rest
-			# where the footage says before anyone has it.
-			var rest := _comes_to_rest("fumble", side, fp)
-			cev.merge(rest)
-			fp = float(rest.get("loose_to", fp))
-	_after_chain()
-
-
-## The director (2026-10-06): a kick that turns it over goes to the other side,
-## as in real football, not to a 50/50 loose ball. Whoever is in that part of
-## the ground takes it (AERIAL_ROLES), an intercept, and the better readers mark
-## it and take the kick.
-func _clanger_taken(side: int, at: float, kicker_id := "") -> void:
-	var opp := 1 - side
-	var taker = _mind_or_help(opp, _area_target(side, at, kicker_id), _aerial_defender(opp, at), _tv("MAN_HELP_AIR", MAN_HELP_AIR))
-	if taker == null:
-		return
-	_intercept(opp, taker, false)
-	next_side = opp
-	_prev_end = "turnover"
-	_kick_marked(opp, taker, at, rng.randf() < _tv("CLANGER_MARKED", CLANGER_MARKED)
-			* (0.6 + 0.8 * _a(taker, "reading_play") / 100.0))
-
-
-## Row 89 (director, 2026-11-06, T8.Q8: midfield intercepts 1.4 a game against
-## real 2.5): of general-play kicks that land in the middle third with no
-## aerial contest, the share one of the other side's midfielders reads and
-## takes outright. Tuned with tools/balance.sh toward Champion Data 2025.
-## Retuned with every feature on (2026-11-06): 0.04 gives midfielders 2.58 a game over 1,000 matches
-## (real 2.5), from 3.03 at 0.10.
 const MID_KICK_INTERCEPT := 0.04
 ## The share of a chain's time a midfield intercept gives back (it cut the
 ## passage short). Measured: none drops disposals; a whole chain lifts
@@ -6590,56 +3841,8 @@ const MID_GIVE_BACK := 0.5
 ## The chain time owed back by midfield intercepts; a whole chain is given
 ## back once it reaches 1.
 var _mid_give_back := 0.0
-## The dice for a midfield intercept, seeded from the match seed.
-var mid_ic_rng := RandomNumberGenerator.new()
-## The dice for a defender's chip and a kept kick, seeded from the match
-## seed.
-var chip_rng := RandomNumberGenerator.new()
 
 
-## The midfield kick-intercept: `side`'s kick at `at` is taken
-## by one of the other side's midfielders on the ground, the better readers
-## more often; the better readers also mark it (as a clanger taken does).
-func _mid_kick_intercept(side: int, at: float, kicker_id := "") -> Dictionary:
-	var opp := 1 - side
-	var mids := _by_roles((squads[opp] as Squad).ground, ["MID"])
-	if mids.is_empty():
-		return {}
-	# Its own dice, so the rest of the match draws as it would have.
-	var total := 0.0
-	for p in mids:
-		total += pow(maxf(1.0, _a(p, "reading_play")), AERIAL_READ)
-	var r := mid_ic_rng.randf() * total
-	var taker = mids[mids.size() - 1]
-	for p in mids:
-		r -= pow(maxf(1.0, _a(p, "reading_play")), AERIAL_READ)
-		if r <= 0.0:
-			taker = p
-			break
-	# The man of the midfielder it was meant for, when he is a midfielder;
-	# otherwise (or on a helper's share) the reader drawn above.
-	var mids_atk := _by_roles((squads[side] as Squad).ground, ["MID"]).filter(
-			func(p): return str(p["id"]) != kicker_id)
-	if not mids_atk.is_empty():
-		var meant = mids_atk[man_rng.randi() % mids_atk.size()]
-		var man := _minder_of(opp, meant)
-		if not man.is_empty() and str(man.get("role", "")) == "MID" and man_rng.randf() >= _tv("MAN_HELP_AIR", MAN_HELP_AIR):
-			taker = man
-	_intercept(opp, taker, false)
-	_kick_marked(opp, taker, at, mid_ic_rng.randf() < _tv("CLANGER_MARKED", CLANGER_MARKED)
-			* (0.624 + 0.8 * _a(taker, "reading_play") / 100.0))
-	# The passage it cut short did not use all its share of the quarter: that
-	# time is played (MID_GIVE_BACK of a chain each), so the match keeps its
-	# length of play.
-	_mid_give_back += _tv("MID_GIVE_BACK", MID_GIVE_BACK)
-	if _mid_give_back >= 1.0:
-		_mid_give_back -= 1.0
-		_q_count += 1
-	return {"outcome": "turnover", "fp": at, "actor": taker}
-
-
-## A kick that turned over, taken by `taker`: when `marked`, he took it on the
-## mark (an intercept mark, and he takes the next kick).
 func _kick_marked(side: int, taker, at: float, marked: bool) -> void:
 	if not marked:
 		return
@@ -7289,46 +4492,6 @@ func _after_chain() -> void:
 			_auto_rotate(side)
 
 
-## Who will be hurt in this match, and when: one Injuries.roll per player
-## in the 23 (the same chance as the old after-the-siren roll), at a minute
-## of the four quarters.
-func _plan_injuries() -> void:
-	for side in range(2):
-		var sq: Squad = squads[side]
-		for p in sq.ground + sq.bench:
-			var inj := Injuries.roll(injury_rng, p)
-			# A Hardline coach's extra injuries come off their own dice, so a
-			# match without one plays out exactly as before (row 119).
-			if inj.is_empty() and _ar(side, "inj") > 1.0 and arch_rng.randf() < _ar(side, "inj") - 1.0:
-				inj = Injuries.roll(arch_rng, p)
-			if inj.is_empty():
-				continue
-			inj["side"] = side
-			inj["id"] = str(p["id"])
-			inj["at"] = injury_rng.randi_range(2, 118)
-			_injury_plan.append(inj)
-	# The substitute gets the same roll and minute as everyone, and is hurt
-	# only if he is on by that minute: his share of the match (on at
-	# three-quarter time, about a quarter of the chance) (director,
-	# 2026-11-26: "His share of the match"; bug bash P3-8).
-	for side in range(2):
-		for p in (squads[side] as Squad).sub:
-			var inj := Injuries.roll(sub_injury_rng, p)
-			if inj.is_empty() and _ar(side, "inj") > 1.0 and sub_injury_rng.randf() < _ar(side, "inj") - 1.0:
-				inj = Injuries.roll(sub_injury_rng, p)
-			if inj.is_empty():
-				continue
-			inj["side"] = side
-			inj["id"] = str(p["id"])
-			inj["at"] = sub_injury_rng.randi_range(2, 118)
-			inj["sub"] = true
-			_injury_plan.append(inj)
-
-
-## An injury whose time has come: on the ground, he goes off for good and
-## the best bench player for his spot comes on (none left: he plays on
-## hurt). One resting on the bench who has played takes no further part; one
-## yet to come on is hurt when he does.
 func _check_injuries() -> void:
 	# A substitute whose minute came before he did is not hurt (P3-8): checked
 	# first, so a man going off hurt at the same moment doesn't bring him on to it.
@@ -8163,60 +5326,6 @@ func _on_ground(side: int, id: String) -> Dictionary:
 	return {}
 
 
-## A marked shot inside 50: take it, play on to a teammate, or bomb it long.
-func _offer_set_shot(side: int, p_fp: float, shooter: Dictionary, defender, band: Dictionary, feeder = null) -> void:
-	var spot := str(band["spot"])
-	var dfn: Squad = squads[1 - side]
-	var shot_goal := float(band["goal"])
-	var shot_behind := float(band["behind"])
-	var mate := {}
-	for p in _by_roles((squads[side] as Squad).ground, ["FWD", "MID"]):
-		if str(p["id"]) != str(shooter["id"]) and (mate.is_empty() or _a(p, "forward_craft") > _a(mate, "forward_craft")):
-			mate = p
-	var pass_p := clampf(0.522 + 0.35 * _a(shooter, "disposal") / 100.0
-			- 0.25 * dfn.def_intercept / 100.0, 0.35, 0.85)
-	var mate_goal := _set_goal(clampf(shot_chance(side, mate, true, false) * 1.3, 0.05, 0.9)) if not mate.is_empty() else 0.0
-	var bomb_goal := clampf(0.302 + 0.20 * (squads[side] as Squad).fwd_mark / 100.0
-			- 0.12 * dfn.def_intercept / 100.0, 0.1, 0.5)
-	var options := [
-		{"key": "shoot", "label": "Take the shot",
-			"detail": chance_words(shot_goal) + ".",
-			"goal": shot_goal, "behind": shot_behind},
-	]
-	if not mate.is_empty():
-		options.append({"key": "pass", "label": "Play on to %s" % GameDB.player_display_name(mate),
-			"detail": "%s, then he shoots from closer: %s." % [pass_words(pass_p), chance_words(mate_goal).to_lower()],
-			"goal": pass_p * mate_goal, "pass": pass_p, "mate_goal": mate_goal,
-			"mate_id": str(mate["id"])})
-	# "goal" and "behind" are what the coach's default and the Moments line
-	# weigh (_option_points), unchanged; the card shows the pack's real dice
-	# (bomb_odds) under their own keys.
-	var pack := bomb_odds(side, shooter)
-	options.append({"key": "bomb", "label": "Bomb it to the goal square",
-		"detail": "Into the pack. A forward might mark it or a crumber snap it. More often the defence clears it.",
-		"goal": bomb_goal, "behind": 0.30,
-		"show_goal": float(pack["goal"]), "show_behind": float(pack["behind"])})
-	# Each option's gain and cost with the odds it plays at (M7, director 2026-11-10).
-	for o in options:
-		var gc := GateOdds.set_shot_lines(o)
-		o["gain"] = gc[0]
-		o["cost"] = gc[1]
-	_fire({"kind": "set_shot", "default": 0, "player_id": str(shooter["id"]), "band_key": str(band["key"]),
-		"defender_id": "" if defender == null else str(defender["id"]), "fp": p_fp,
-		"feeder_id": "" if feeder == null else str(feeder["id"]),
-		"title": "%s marks %s" % [GameDB.player_display_name(shooter), spot],
-		"text": "Your call. %s is %s, and %s." % [GameDB.player_display_name(shooter),
-			kick_words(shooter), legs_words(float(energy.get(str(shooter["id"]), 100.0)))],
-		"options": options})
-
-
-## Set shots by where they are kicked from. `acc` is the AFL rate for the
-## band (AFL.com.au / Champion Data, 2024 season: 92.2% of set shots from
-## 15-30 m directly in front were goals, 73.9% from 30-40 m), `share` how
-## often a set shot comes from there. An ordinary kick in an ordinary match
-## converts at `acc`; this kicker, his legs, the plans and the defence scale
-## it through the marked-entry chance they already give (SET_REF is that
-## chance for an ordinary league shot, measured).
 const SET_REF := 0.34
 ## The set-shot share the coach's set-shot call was sized for: the call comes
 ## up SET_SHOT_SHARE / set_share() as often per marked entry, so it is asked
@@ -8281,40 +5390,6 @@ static func set_bands(goal_p: float) -> Array:
 	return out
 
 
-## A mark inside 50: a set shot from one of SET_BANDS_ON, or the ball goes on.
-## The split keeps the entry's expected goals and behinds exactly what they
-## were, so scoring across the league is unchanged; only where they come
-## from moves. {"band": {} or the band, "goal", "behind"}.
-func _set_shot_split(goal_p: float, behind_p: float) -> Dictionary:
-	var bands := set_bands(goal_p)
-	var share := set_share()
-	var e_goal := 0.0
-	var e_behind := 0.0
-	for b in bands:
-		e_goal += float(b["share"]) * float(b["goal"])
-		e_behind += float(b["share"]) * float(b["behind"])
-	if shot_rng.randf() < share:
-		var r := shot_rng.randf()
-		var pick: Dictionary = bands[bands.size() - 1]
-		for b in bands:
-			r -= float(b["share"])
-			if r < 0.0:
-				pick = b
-				break
-		# The wet makes the kick itself harder (row 120), after the expected
-		# value above, so the general-play shot does not make it back.
-		if _wx("set_acc") != 1.0 or _wx("miss_behind") != 1.0:
-			pick = pick.duplicate()
-			pick["goal"] = _set_goal(float(pick["goal"]))
-			pick["behind"] = _set_behind(float(pick["goal"]))
-		return {"band": pick, "goal": pick["goal"], "behind": pick["behind"]}
-	var rest := 1.0 - share
-	return {"band": {},
-			"goal": maxf(0.0, (goal_p - share * e_goal) / rest),
-			"behind": maxf(0.0, (behind_p - share * e_behind) / rest)}
-
-
-## A shot's chance in a coach's words, never a percentage.
 static func chance_words(p: float) -> String:
 	if p >= 0.65:
 		return "He kicks these most days"
@@ -8358,93 +5433,6 @@ static func legs_words(e: float) -> String:
 	return "his legs are gone"
 
 
-## Apply the coach's call for the pending moment. Returns the resolved
-## moment (with "choice" and "outcome"), and play can continue.
-func resolve_moment(choice: int) -> Dictionary:
-	if pending_moment.is_empty():
-		return {}
-	var m := pending_moment
-	pending_moment = {}
-	var options: Array = m.get("options", [])
-	# A call whose default is -1 (the two-choice centre ball-up) can be left
-	# unanswered: nothing changes.
-	choice = clampi(choice, -1 if int(m.get("default", 0)) < 0 else 0, maxi(0, options.size() - 1))
-	var opt: Dictionary = options[choice] if choice >= 0 and not options.is_empty() 			else ({"key": "none", "label": "No call"} if choice < 0 else {})
-	var side := int(m.get("side", moment_side))
-	var key := str(opt.get("key", ""))
-	var outcome := ""
-	var points := 0
-	match str(m.get("kind", "")):
-		"set_shot":
-			# The call is worth its expected points against the one the coach
-			# did not take (the default, Take the shot), from the chances
-			# the card already worked out.
-			var opts: Array = m.get("options", [])
-			var dflt := int(m.get("default", 0))
-			if dflt >= 0 and dflt < opts.size():
-				_credit(side, "moments", _option_points(opt) - _option_points(opts[dflt]))
-			var res := _resolve_shot(side, m, opt)
-			outcome = str(res["text"])
-			points = int(res["points"])
-		"tired":
-			# Both answers hold to the break (the siren in the last quarter).
-			var star_id := str(m["player_id"])
-			var star_name := GameDB.player_display_name(_on_ground(side, star_id))
-			if star_name == "":
-				star_name = "The player"
-			m["disp_at"] = {star_id: float((player_stats.get(star_id, {}) as Dictionary).get("disposals", 0.0))}
-			if key == "rest":
-				var gi := -1
-				var sq: Squad = squads[side]
-				for i in range(sq.ground.size()):
-					if str((sq.ground[i] as Dictionary)["id"]) == star_id:
-						gi = i
-				var bi := -1
-				for i in range(sq.bench.size()):
-					if str((sq.bench[i] as Dictionary)["id"]) == str(m.get("sub_id", "")):
-						bi = i
-				if bi < 0 and gi >= 0:
-					bi = _bench_for(side, str((sq.ground[gi] as Dictionary)["role"]), 0.0)
-				if gi >= 0 and bi >= 0:
-					var on_id := str((sq.bench[bi] as Dictionary)["id"])
-					_swap(side, gi, bi)
-					_held[star_id] = "rest"
-					m["on_id"] = on_id
-					m["disp_at"][on_id] = float((player_stats.get(on_id, {}) as Dictionary).get("disposals", 0.0))
-					outcome = "%s comes on; %s sits out %s." % [GameDB.player_display_name(_on_ground(side, on_id)), star_name,
-							"the rest of the match" if current_quarter >= 4 else "the rest of the quarter"]
-				else:
-					outcome = "No one on the bench to bring on."
-			else:
-				_held[star_id] = "keep"
-				outcome = "%s stays out there to the %s." % [star_name, "final siren" if current_quarter >= 4 else "break"]
-		"hot":
-			if key == "tag":
-				var t: Dictionary = (tactics[side] as Dictionary).duplicate()
-				t["tag_id"] = str(m["player_id"])
-				tactics[side] = t
-				outcome = "Tag on. We can call it off at the break."
-			else:
-				outcome = "We leave the set-up as it is."
-		"momentum", "bounce":
-			if BURSTS.has(key):
-				_set_burst(side, key)
-				outcome = "%s %s." % [str(BURSTS[key]["label"]), str(BURSTS[key]["for"])]
-			else:
-				outcome = "No change."
-	m["choice"] = choice
-	m["call"] = key
-	m["choice_label"] = str(opt.get("label", ""))
-	m["outcome"] = outcome
-	m["points"] = points
-	moments.append(m)
-	_emit("moment", side, fp, null, "Coach's call: %s - %s" % [m["choice_label"], outcome])
-	return m
-
-
-## A set-shot option's expected points, from its card: 6 a goal, 1 a behind.
-## Play on: the pass has to land, then his teammate shoots; 0.6 of his
-## misses are behinds, as _resolve_shot plays it.
 func _option_points(o: Dictionary) -> float:
 	var g := float(o.get("goal", 0.0))
 	if str(o.get("key", "")) == "pass":
@@ -8452,54 +5440,6 @@ func _option_points(o: Dictionary) -> float:
 	return g * 6.0 + float(o.get("behind", 0.0))
 
 
-## Plays the set-shot call `opt` for moment `m`: the bomb into the pack, a
-## pass to a teammate on the lead (who may be intercepted), or the shot.
-## Returns the result.
-func _resolve_shot(side: int, m: Dictionary, opt: Dictionary) -> Dictionary:
-	var opp := 1 - side
-	var shooter := _on_ground(side, str(m["player_id"]))
-	if shooter.is_empty():
-		shooter = (squads[side] as Squad).ground[0]
-	var defender := _on_ground(opp, str(m.get("defender_id", "")))
-	_chain_touch[str(shooter["id"])] = shooter
-	var key := str(opt.get("key", "shoot"))
-	fp = float(m.get("fp", fp))
-	var kicker := shooter
-	# Who gets the assist if it goes through: whoever kicked it in to him,
-	# or the man who played on and passed.
-	var assist = _on_ground(side, str(m.get("feeder_id", "")))
-	var goal_p := float(opt.get("goal", 0.3))
-	var behind_p := float(opt.get("behind", 0.2))
-	_set_choice = {"key": key}
-	if key == "bomb":
-		return _bomb(side, shooter, defender)
-	if key == "pass":
-		_t(side, "disposals")
-		_t(side, "kicks")
-		_p(shooter, "disposals")
-		_p(shooter, "kicks")
-		var mate := _on_ground(side, str(opt.get("mate_id", "")))
-		_emit("pass", side, fp, shooter, "%s plays on and looks for %s" % [GameDB.player_display_name(shooter),
-				GameDB.player_display_name(shooter if mate.is_empty() else mate)])
-		if rng.randf() >= float(opt.get("pass", 0.6)):
-			return _shot_turnover(side, defender, "%s's pass is intercepted" % GameDB.player_display_name(shooter))
-		kicker = shooter if mate.is_empty() else mate
-		assist = shooter
-		goal_p = float(opt.get("mate_goal", 0.5))
-		behind_p = (1.0 - goal_p) * 0.6 * _wx("miss_behind")
-		# He leads up into space nearer goal and marks it there.
-		fp = _closer_spot(side, fp, PASS_GAIN)
-		_t(side, "marks")
-		_p(kicker, "marks")
-		_emit("receive", side, fp, kicker, "%s marks on the lead" % GameDB.player_display_name(kicker))
-		_set_choice["passer_id"] = str(shooter["id"])
-		_set_choice["to_id"] = str(kicker["id"])
-	return _set_result(side, kicker, assist, defender, goal_p, behind_p, false,
-			"lead" if key == "pass" else str(m.get("band_key", "")))
-
-
-## Where a teammate leads to: `gain` metres nearer goal, no closer than 10 m
-## and no further than 30 m out.
 func _closer_spot(side: int, from_fp: float, gain: float) -> float:
 	var dir := 1.0 if side == 0 else -1.0
 	var gl := float(Ratings.T["goal_line"])
@@ -8511,40 +5451,6 @@ func _closer_spot(side: int, from_fp: float, gain: float) -> float:
 const PASS_GAIN := 15.0
 
 
-## A set shot's result: a goal, a behind or the defence rebounds it. Shared by
-## the three calls; `crumb` marks a snap off the deck.
-func _set_result(side: int, kicker: Dictionary, assist, defender: Dictionary, goal_p: float,
-		behind_p: float, crumb: bool, spot := "", counted := false) -> Dictionary:
-	var roll := rng.randf()
-	_shot(side, kicker, not crumb, "goal" if roll < goal_p else ("behind" if roll < goal_p + behind_p else ""),
-			float(Ratings.T["goal_line"]) - (fp if side == 0 else -fp), spot, counted)
-	if roll < goal_p:
-		_t(side, "goals")
-		_p(kicker, "goals")
-		_assist(side, assist, kicker)
-		_scored(side, 6, kicker)
-		q_goals[current_quarter - 1][side] += 1
-		_score_run(side)
-		_emit("goal", side, fp, kicker, _scoreline(side, "GOAL"))
-		_tag_result(crumb)
-		_trait_note(kicker)
-		_tag_shot(not crumb)
-		_end_moment_chain("score", 0.0, side)
-		return {"points": 6, "text": "GOAL to %s!" % GameDB.player_display_name(kicker)}
-	if roll < goal_p + behind_p:
-		_t(side, "behinds")
-		_p(kicker, "behinds")
-		_scored(side, 1, kicker)
-		q_behinds[current_quarter - 1][side] += 1
-		_emit("behind", side, fp, kicker, _scoreline(side, "Behind"))
-		_tag_result(crumb)
-		_tag_shot(not crumb)
-		_end_moment_chain("behind", kick_in_fp(side), side)
-		return {"points": 1, "text": "Just a behind from %s." % GameDB.player_display_name(kicker)}
-	return _shot_turnover(side, defender, "%s's shot is rebounded" % GameDB.player_display_name(kicker))
-
-
-## The last event is a set shot's score (or a snap off the pack): flag it.
 func _tag_result(crumb: bool) -> void:
 	var ev: Dictionary = events[events.size() - 1]
 	ev["set"] = not crumb
@@ -8554,179 +5460,6 @@ func _tag_result(crumb: bool) -> void:
 		ev["crumb"] = true
 
 
-## Bombed into the goal square: a pack forms. A forward marks it and goes
-## back; or it is spoiled to the deck, where a crumber may snap it (or it is
-## rushed through, or the defence gathers); or the defence marks or punches
-## it clear; or it sails over everyone. Odds from the two sides' marking in
-## the pack, calibrated (PACK_*) to keep the old bomb's goal rate.
-func _bomb(side: int, shooter: Dictionary, defender: Dictionary) -> Dictionary:
-	var opp := 1 - side
-	var dir := 1.0 if side == 0 else -1.0
-	var sq_fp := dir * (float(Ratings.T["goal_line"]) - GOAL_SQUARE_DEPTH)
-	var name := GameDB.player_display_name(shooter)
-	var fwds := []
-	for p in _by_roles((squads[side] as Squad).ground, ["FWD", "RUCK"]):
-		if str(p["id"]) != str(shooter["id"]):
-			fwds.append(p)
-	var marker = _weighted(fwds, "contested_marking", 2.0, side, "shooter")
-	var backs := _by_roles((squads[opp] as Squad).ground, ["DEF"])
-	if backs.is_empty():
-		backs = (squads[opp] as Squad).ground
-	var back: Dictionary = backs[0]
-	for p in backs:
-		if _pack_def(p) > _pack_def(back):
-			back = p
-	# In the pack, the marker's own man, or (a helper's share) the best pack defender.
-	if marker != null:
-		back = _mind_or_help(opp, marker, back, _tv("MAN_HELP_AIR", MAN_HELP_AIR))
-	var att := 0.0 if marker == null else _contest_of(marker, "contested_marking")
-	var dfn := _pack_def(back)
-	var r := rng.randf()
-	# Over everyone: his own kick, so his shot.
-	if r < PACK_THROUGH:
-		_pack_event(side, sq_fp, shooter, "through", {}, "%s's kick sails over the pack" % name)
-		fp = sq_fp
-		return _set_result(side, shooter, null, back, PACK_THROUGH_GOAL, 1.0 - PACK_THROUGH_GOAL, false)
-	_t(side, "disposals")
-	_t(side, "kicks")
-	_p(shooter, "disposals")
-	_p(shooter, "kicks")
-	fp = sq_fp
-	var p_mark := clampf(PACK_MARK + (att - dfn - PACK_LINES_CENTRE) / 250.0, 0.08, 0.40) if marker != null else 0.0
-	var p_def := clampf(PACK_DEFENCE + (dfn - att + PACK_LINES_CENTRE) / 250.0, 0.15, 0.50)
-	r = rng.randf()
-	if r < p_mark:
-		_t(side, "marks")
-		_p(marker, "marks")
-		_t(side, "contested_marks")
-		_p(marker, "contested_marks")
-		_pack_event(side, sq_fp, marker, "marked", {"marker_id": str(marker["id"])},
-				"%s marks in the goal square" % GameDB.player_display_name(marker))
-		var g := _set_goal(clampf(PACK_MARK_ACC * shot_chance(side, marker, true, false) / SET_REF, 0.5, 0.97))
-		return _set_result(side, marker, shooter, back, g, _set_behind(g), false)
-	if r < p_mark + p_def:
-		# The defence wins it: a mark, or a fist that clears it - a good
-		# marker takes it, others punch it clear.
-		var back_marks := mark_rng.randf() < clampf(0.30 + (_a(back, "contested_marking") - 51.5) / 150.0, 0.15, 0.75)
-		if back_marks:
-			_t(opp, "marks")
-			_p(back, "marks")
-			_t(opp, "contested_marks")
-			_p(back, "contested_marks")
-			_pack_event(side, sq_fp, back, "defence", {"defender_id": str(back["id"])},
-					"%s marks in the goal square" % GameDB.player_display_name(back))
-		else:
-			_t(opp, "spoils")
-			_p(back, "spoils")
-			_log_spoil(opp, fp, true)
-			_t(opp, "one_percenters")
-			_p(back, "one_percenters")
-			_pack_event(side, sq_fp, back, "defence", {"defender_id": str(back["id"])},
-					"%s punches it clear of the pack" % GameDB.player_display_name(back))
-		return _shot_turnover(side, back, "Into the pack - the defence wins it", back_marks)
-	# Spoiled to the deck: first to it is a forward, more often than not.
-	_t(opp, "spoils")
-	_p(back, "spoils")
-	_log_spoil(opp, fp, true)
-	_t(opp, "one_percenters")
-	_p(back, "one_percenters")
-	var crumber = _ground_forward(side, "" if marker == null else str(marker["id"]))
-	var gathers: bool = crumber != null and rng.randf() < PACK_CRUMB * (0.618 + 0.6 * _a(crumber, "pressure") / 100.0)
-	_pack_event(side, sq_fp, back, "spoiled",
-			{"spoiler_id": str(back["id"]), "crumber_id": str(crumber["id"]) if gathers else ""},
-			"%s spoils it to the deck%s" % [GameDB.player_display_name(back),
-				(" and %s gathers" % GameDB.player_display_name(crumber)) if gathers else ""])
-	# It comes to rest where the footage says: the snap, the rushed behind or the
-	# rebound is played from there.
-	var rest := _comes_to_rest("spoil", side, sq_fp)
-	(events[events.size() - 1] as Dictionary).merge(rest)
-	if not rest.is_empty():
-		fp = float(rest["loose_to"])
-	if gathers:
-		_t(side, "disposals")
-		_t(side, "kicks")
-		_p(crumber, "disposals")
-		_p(crumber, "kicks")
-		var snap := shot_chance(side, crumber, false, false) * CRUMB_SNAP
-		var bh: float = float(_rates()["inside50_behind"]) * (0.836 + 0.40 * _a(crumber, "forward_craft") / 100.0)
-		return _set_result(side, crumber, null, back, snap, bh, true, "", true)
-	if rng.randf() < PACK_RUSHED:
-		# Rushed through for a behind: no one's shot.
-		_scored(side, 1, null)
-		_t(side, "behinds")
-		_t(side, "rushed_behinds")
-		q_behinds[current_quarter - 1][side] += 1
-		_emit("behind", side, fp, null, _scoreline(side, "Rushed behind"))
-		events[events.size() - 1]["rushed"] = true
-		events[events.size() - 1]["setshot"] = false
-		_tag_shot(false)
-		_end_moment_chain("behind", kick_in_fp(side), side)
-		return {"points": 1, "text": "Rushed through for a behind."}
-	return _shot_turnover(side, back, "Spoiled, and the defence gathers")
-
-
-## What a bomb to the goal square comes to before a die is rolled: the chance
-## of a goal and of a behind, from the same PACK_* numbers, players and weights
-## _bomb rolls with, averaged over who flies for it and who is at the fall of
-## the ball. For the set-shot card only. Pure: no dice, nothing changed.
-func bomb_odds(side: int, shooter: Dictionary) -> Dictionary:
-	var opp := 1 - side
-	var fwds := []
-	for p in _by_roles((squads[side] as Squad).ground, ["FWD", "RUCK"]):
-		if str(p["id"]) != str(shooter["id"]):
-			fwds.append(p)
-	var backs := _by_roles((squads[opp] as Squad).ground, ["DEF"])
-	if backs.is_empty():
-		backs = (squads[opp] as Squad).ground
-	var back: Dictionary = backs[0]
-	for p in backs:
-		if _pack_def(p) > _pack_def(back):
-			back = p
-	var dfn := _pack_def(back)
-	var ctx := _pick_ctx(side)
-	# Who flies for it, weighted as _weighted(fwds, "contested_marking", 2.0, side, "shooter").
-	var markers := []
-	var total := 0.0
-	for p in fwds:
-		var w: float = pow(maxf(1.0, _a(p, "contested_marking")), 2.0) * _tactic_player_mult(side, p, "shooter", ctx)
-		markers.append([p, w])
-		total += w
-	if markers.is_empty():
-		markers.append([null, 1.0])
-		total = 1.0
-	elif total <= 0.0:
-		# _pick takes the first man when nobody carries a weight.
-		markers = [[fwds[0], 1.0]]
-		total = 1.0
-	var goal := 0.0
-	var behind := 0.0
-	for row in markers:
-		var marker = row[0]
-		var share: float = float(row[1]) / total
-		if share <= 0.0:
-			continue
-		var att := 0.0 if marker == null else _contest_of(marker, "contested_marking")
-		var p_mark := clampf(PACK_MARK + (att - dfn - PACK_LINES_CENTRE) / 250.0, 0.08, 0.40) if marker != null else 0.0
-		var p_def := clampf(PACK_DEFENCE + (dfn - att + PACK_LINES_CENTRE) / 250.0, 0.15, 0.50)
-		var g := 0.0
-		var b := 0.0
-		if marker != null:
-			var mg := _set_goal(clampf(PACK_MARK_ACC * shot_chance(side, marker, true, false) / SET_REF, 0.5, 0.97))
-			g += p_mark * mg
-			b += p_mark * minf(_set_behind(mg), 1.0 - mg)
-		var deck := _deck_odds(side, "" if marker == null else str(marker["id"]), ctx)
-		var spill := maxf(0.0, 1.0 - p_mark - p_def)
-		g += spill * float(deck["goal"])
-		b += spill * float(deck["behind"])
-		goal += share * g
-		behind += share * b
-	return {"goal": PACK_THROUGH * PACK_THROUGH_GOAL + (1.0 - PACK_THROUGH) * goal,
-			"behind": PACK_THROUGH * (1.0 - PACK_THROUGH_GOAL) + (1.0 - PACK_THROUGH) * behind}
-
-
-## A bomb spoiled to the deck: the chance it ends in a goal and in a behind
-## (a crumber's snap, or rushed through), averaged over who is at the fall of
-## the ball, weighted as _ground_forward picks him. Pure: no dice.
 func _deck_odds(side: int, exclude: String, ctx: Dictionary) -> Dictionary:
 	var pick_ctx := ctx.duplicate()
 	pick_ctx["zone"] = ""
@@ -8806,56 +5539,6 @@ static func free_set_acc(metres: float) -> float:
 	return float(pts[pts.size() - 1][1])
 
 
-## A shot from a free kick at `at_fp` by `taker`: a goal, a behind, or short
-## for the defence to gather. Counts it, logs it and returns the outcome.
-func _free_set_shot(side: int, at_fp: float, taker: Dictionary) -> Dictionary:
-	_t(side, "chains")
-	_chain_touch[str(taker["id"])] = taker
-	fp = at_fp
-	var metres := float(Ratings.T["goal_line"]) - (at_fp if side == 0 else -at_fp)
-	var goal_p := _set_goal(free_set_acc(metres) * shot_chance(side, taker, true, false) / SET_REF)
-	var behind_p := _set_behind(goal_p)
-	var roll := rng.randf()
-	# His shot, as any set shot is counted (shots, set shots, their result).
-	_shot(side, taker, true, "goal" if roll < goal_p else ("behind" if roll < goal_p + behind_p else ""), metres, "free")
-	if roll < goal_p:
-		_t(side, "goals")
-		_p(taker, "goals")
-		_scored(side, 6, taker)
-		q_goals[current_quarter - 1][side] += 1
-		_score_run(side)
-		_emit("goal", side, fp, taker, _scoreline(side, "GOAL"))
-		events[events.size() - 1]["set"] = true
-		events[events.size() - 1]["from_free"] = true
-		_trait_note(taker)
-		_tag_shot(true)
-		return {"outcome": "score", "fp": 0.0, "actor": taker}
-	if roll < goal_p + behind_p:
-		_t(side, "behinds")
-		_p(taker, "behinds")
-		_scored(side, 1, taker)
-		q_behinds[current_quarter - 1][side] += 1
-		_emit("behind", side, fp, taker, _scoreline(side, "Behind"))
-		events[events.size() - 1]["set"] = true
-		events[events.size() - 1]["from_free"] = true
-		_tag_shot(true)
-		return {"outcome": "behind", "fp": kick_in_fp(side), "actor": taker}
-	# Short or out on the full: the defence has it.
-	var opp := 1 - side
-	var backs := _by_roles((squads[opp] as Squad).ground, ["DEF"])
-	var back = _weighted(backs if not backs.is_empty() else (squads[opp] as Squad).ground, "marking", 2.0, opp, "defender")
-	# Not a mark (could_mark is false): the copy must not call it one. The
-	# rebound 50 is whoever's disposal takes it out of defensive 50.
-	_intercept(opp, back, false)
-	_emit("rebound", opp, fp, back, "%s's set shot falls short; %s gathers it" % [
-			GameDB.player_display_name(taker), GameDB.player_display_name(back)])
-	events[events.size() - 1]["from_free"] = true
-	return {"outcome": "turnover", "fp": fp, "actor": back}
-
-
-## The goal-square pack (_bomb). Calibrated by tools/audit/setshot_calls_impl.gd so
-## a bomb still scores about what it did before the pack (0.26 + 0.20 forward
-## marking - 0.12 defence intercept, out of 100).
 const PACK_THROUGH := 0.08       # sails over everyone
 ## The share of kicks over the pack that go through for a goal.
 const PACK_THROUGH_GOAL := 0.55  # and through the big sticks, else a behind
@@ -8878,28 +5561,6 @@ const PACK_RUSHED := 0.60        # not gathered: rushed through, else they clear
 const PACK_LINES_CENTRE := -15.9
 
 
-## A set-shot moment ending with the defence winning it back through
-## `defender` (marked in the pack when `marked`): logs the rebound, ends
-## the chain and returns {points 0, text}.
-func _shot_turnover(side: int, defender: Dictionary, text: String, marked := false) -> Dictionary:
-	var opp := 1 - side
-	# The rebound 50 is whoever's disposal takes it out of defensive 50.
-	if not defender.is_empty():
-		_intercept(opp, defender, false)
-		if marked:
-			# He marked it in the pack: the kick out is his.
-			_won_back["marked"] = true
-			_won_back["contested"] = true
-		var dn := GameDB.player_display_name(defender)
-		_emit("rebound", opp, fp, defender, ("%s marks it in defence" % dn) if marked
-				else ("%s wins it back in defence" % dn))
-	_end_moment_chain("turnover", fp, side)
-	return {"points": 0, "text": text + " - no score."}
-
-
-## Ends a moment's chain on `outcome` at `new_fp`: sets the restart (centre
-## bounce after a score, kick-in after a behind, the other side after a
-## turnover) and runs the after-chain upkeep.
 func _end_moment_chain(outcome: String, new_fp: float, side: int) -> void:
 	_set_choice = {}
 	fp = new_fp
@@ -8914,7 +5575,6 @@ func _end_moment_chain(outcome: String, new_fp: float, side: int) -> void:
 func _score_run(side: int) -> void:
 	_run[side] += 1
 	_run[1 - side] = 0
-
 
 
 # ---------------------------------------------------------------------------
@@ -9286,3 +5946,60 @@ static func tag_order(ground: Array, legs: Dictionary = {}, keep := Callable()) 
 		return str(a[2]) < str(b[2]))
 	return rows.map(func(r): return r[3])
 
+
+# ---------------------------------------------------------------------------
+# No match engine (director, 2026-12-10). The dice are gone; until the player
+# brain plays matches (row 233) these stop at once and play nothing.
+# ---------------------------------------------------------------------------
+## False until the player brain plays a match. Screens read it to say so.
+const ENGINE_ON := false
+## What the match screen says while there is no engine.
+const NO_ENGINE_NOTE := "The match engine is being rebuilt. Matches can't be played yet."
+
+
+func _no_engine() -> void:
+	push_error("MatchSim: no match engine (the dice were removed, director 2026-12-10; row 233)")
+
+
+func run() -> Dictionary:
+	_no_engine()
+	return {}
+
+
+func run_quarter() -> Dictionary:
+	_no_engine()
+	return {}
+
+
+func begin_quarter() -> void:
+	_no_engine()
+
+
+func continue_quarter() -> bool:
+	_no_engine()
+	return false
+
+
+func end_quarter() -> Dictionary:
+	_no_engine()
+	return {}
+
+
+func sit_down(_side: int, _id: String) -> Dictionary:
+	_no_engine()
+	return {}
+
+
+func give_speech(_side: int) -> Dictionary:
+	_no_engine()
+	return {}
+
+
+func run_extra_time() -> Dictionary:
+	_no_engine()
+	return {}
+
+
+func resolve_moment(_choice: int) -> Dictionary:
+	_no_engine()
+	return {}

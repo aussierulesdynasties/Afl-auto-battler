@@ -31,7 +31,7 @@ from ci_shards import ROOT, discover
 
 # The always-on set: the broadest quick suites (measured seconds in tools/ci_suite_timings.json),
 # so a break the walker cannot see still shows up in a PR run.
-SMOKE = ("chronology", "career_ui", "ratings")
+SMOKE = ("chronology", "characterize_features", "career_tale")
 
 REACH = 1  # a suite covers a script its own files name (a hop of 1), not what that script calls in turn
 FOLLOWED = (".gd", ".tscn", ".tres", ".gdshader", ".uid")

@@ -33,7 +33,6 @@ TALES = ["data/tales/career.json", "data/tales/league.json", "data/tales/season.
 MARKS = ["/100", "!"]
 ## Known marks, per file: [count, marks, why they stay]. Exact, like ALLOW.
 MARKS_ALLOW = {
-    "scripts/sim/MatchSim.gd": [3, "!", "the broadcaster's feed: a goal, extra time, next score wins"],
     "data/stories/clubs/haw.json": [1, "!", "the card's title is the speech it is about: \"Do something!\""],
     "scripts/ui/SaveFiles.gd": [1, "!", "JavaScript (the web file picker), never shown"],
     "scripts/core/ScreenLayout.gd": [1, "!", "JavaScript (the touch probe), never shown"],
@@ -430,7 +429,7 @@ GATES_PASS = {
     "scripts/sim/MatchSim.gd": [[
         "He kicks these most days", "one of our best kicks for goal", "Stack the centre bounce",
         "\"Centre bounce · %s %s\"", "Their midfielder is hurting us on the scoreboard.", "Back our defenders",
-        "Tag on. We can call it off at the break.", "Our stars stay on until they are cooked.",
+        "Our stars stay on until they are cooked.",
     ], ["He should kick it", "one of your best kicks", "Stack the stoppage", "Centre ball-up - ",
         "hurting you on the scoreboard", "Back your defenders", "You can call it off at the break", "your stars"]],
     "scripts/sim/CoachReport.gd": [[
