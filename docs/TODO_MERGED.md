@@ -408,3 +408,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2636: 3D 1.0 plan: MCG roof, seat and scoreboard fixes merged.
 - 233: Merged #2640: Remove the dice: no match is played until the footballing brain plays every match.
 - 240: Merged #2640: Remove the dice: no match is played until the footballing brain plays every match.
+- 232: Merged #2641: Players' brain, centre ball-up: real timings labelled, high half-forwards on the flanks, the MCG on its published size.
