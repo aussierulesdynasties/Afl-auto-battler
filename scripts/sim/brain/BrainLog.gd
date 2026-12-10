@@ -30,6 +30,13 @@ const SOURCE := "brain"
 const QUARTER := 1
 const SUFFIX := ".poslog.jsonl"
 const JOBS_SUFFIX := ".jobs.jsonl"
+## The position log's event words, and those that must name their man: the
+## same lists as poslog.EVENTS and poslog.NAMED (a test keeps them the same;
+## this file never loads tools/). The world writes only these to the log.
+const EVENTS := ["gather", "kick", "handball", "mark", "free", "hitout", "bounce", "throwup", "clearance",
+		"tackle", "spoil", "intercept", "turnover", "goal", "behind", "inside50", "rebound50", "interchange",
+		"setup", "end"]
+const NAMED := ["gather", "mark", "free", "kick", "handball"]
 
 var _header := {}
 var _rows: Array = []
@@ -69,8 +76,8 @@ func frame(t: float, places: PackedVector2Array, ball_at: Vector3, mode: int, ho
 			"bs": _state(mode), "h": h, "poss": _sides[h] if h >= 0 and h < _sides.size() else -1})
 
 
-## Something that happened at `t` (`kind`, a position-log event word), by man
-## `who` or nobody (-1).
+## Something that happened at `t` (`kind`, one of EVENTS), by man `who` or
+## nobody (-1); one of NAMED always names its man.
 func event(t: float, kind: String, who: int) -> void:
 	var row := {"t": snappedf(t, MS), "e": kind}
 	if who >= 0:

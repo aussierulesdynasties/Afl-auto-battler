@@ -19,11 +19,14 @@ extends RefCounted
 ## 1. thinks: every man due thinks, in man order, each from his own BrainView of
 ##    the world as it stood at the start of the step. He thinks every quarter
 ##    second (body.json think_s, M-FM), 10 whole steps, man k first at the first
-##    step at or after k x 0.25 / 36 s, so three or four men think a step. His
-##    mind gives back {target}; at his first think after something new happened
-##    (happen) the new target is a reaction counted from the newest such
-##    happening (BrainMovement.react, DIR-2026-12-11-REACT), else he just heads
-##    for it (set_target).
+##    step at or after k x 0.25 / 36 s: man 0 alone at step 0, then three or
+##    four men a step. His view's news is what has happened (happen) since his
+##    last think. His mind gives back {target}, and react_at when the new target
+##    answers one of those happenings: its time. Then he reacts, carrying his
+##    line until 0.7 s after that happening (BrainMovement.react,
+##    DIR-2026-12-11-REACT); else he just heads for it (set_target), which never
+##    starts or stretches a carry, so a man re-reckoning a moving target never
+##    stops because something happened elsewhere.
 ## 2. every man moves one step;
 ## 3. the ball: a held ball goes with its holder at the height he took it, any
 ##    other ball moves by itself (BrainBall.step);
@@ -35,8 +38,10 @@ extends RefCounted
 ## order. The world hands its log things and never reads it back, so a run with
 ## a log, with none, or with one that keeps nothing plays the same to the bit.
 ##
-## A mind is any object with think(i, view, ground, dice) -> {target: Vector2}.
-## A mind that gives back no target stops the world, with the problem named.
+## A mind is any object with think(i, view, ground, dice) -> {target: Vector2,
+## react_at: float (optional)}. A mind that gives back no finite target, or a
+## react_at that is not the time of something new to him, stops the world, with
+## the problem named.
 
 const MEN := 36
 const A_SIDE := 18
@@ -56,12 +61,12 @@ var dice_seed := 0
 var label := ""
 ## Why the world was not built or has stopped, [] while it runs.
 var problems: Array = []
-## Everything new that has happened: {t, kind, i}, oldest first.
+## Everything that has happened: read-only {t, kind, i}, oldest first.
 var happenings: Array = []
 
 var _dice: RandomNumberGenerator
 var _minds: Array = []
-## Handed begin, frame, event and job only; never read.
+## Handed begin, frame and event (job from step C) only; never read.
 var _log = null
 var _roster: Array = []
 ## Each man's first think step, and how many happenings he had seen at his last.
@@ -143,20 +148,32 @@ func now() -> float:
 	return float(steps) * step_s
 
 
-## The world as it stands now, as a mind sees it.
-func view() -> BrainView:
+## The world as it stands now, as man `k`'s mind would see it at a think now
+## (with no man, no news).
+func view(k := -1) -> BrainView:
 	if not ok():
 		return null
-	return _view_of(_places(), _speeds())
+	return _view_of(_places(), _speeds(), _news(k))
 
 
-## Something new happened now (`kind`, by man `who` or nobody): each man's next
-## think answers it (see the class notes). The log is told.
+## Something happened now (`kind`, by man `who` or nobody): it is news to every
+## man at his next think (see the class notes). A position-log event word
+## (BrainLog.EVENTS) goes to the log too; anything else (a landing, a touch) is
+## for the minds only. A gather, kick, handball, mark or free always names its
+## man: one that does not, or names no man of the world, stops the world.
 func happen(kind: String, who := -1) -> void:
 	if not ok():
 		return
-	happenings.append({"t": now(), "kind": kind, "i": who})
-	if _log != null:
+	if who < -1 or who >= MEN:
+		problems.append("world: a %s at %.3f s by man %d, who is not in the match" % [kind, now(), who])
+		return
+	if who < 0 and BrainLog.NAMED.has(kind):
+		problems.append("world: a %s at %.3f s names no man" % [kind, now()])
+		return
+	var h := {"t": now(), "kind": kind, "i": who}
+	h.make_read_only()
+	happenings.append(h)
+	if _log != null and BrainLog.EVENTS.has(kind):
 		_log.event(now(), kind, who)
 
 
@@ -175,7 +192,7 @@ func step() -> void:
 		var places := _places()
 		var speeds := _speeds()
 		for k in due:
-			if not _think(k, _view_of(places.duplicate(), speeds.duplicate())):
+			if not _think(k, _view_of(places.duplicate(), speeds.duplicate(), _news(k))):
 				return
 	for m in men:
 		(m["move"] as BrainMovement).step(step_s)
@@ -190,24 +207,49 @@ func step() -> void:
 
 
 ## Man `k` thinks from `seen`; false (and the world stops) when his mind gives
-## back no target.
+## back no finite target, or answers something that is not new to him.
 func _think(k: int, seen: BrainView) -> bool:
 	var intent = _minds[k].think(k, seen, ground, _dice)
-	if not (intent is Dictionary) or not ((intent as Dictionary).get("target") is Vector2):
-		problems.append("world: man %d's mind gave back no target at %.3f s: %s" % [k, now(), str(intent)])
+	if not (intent is Dictionary) or not ((intent as Dictionary).get("target") is Vector2) \
+			or not (intent["target"] as Vector2).is_finite():
+		problems.append("world: man %d's mind gave back no finite target at %.3f s: %s" % [k, now(), str(intent)])
 		return false
 	var mv: BrainMovement = men[k]["move"]
 	var to: Vector2 = intent["target"]
-	if happenings.size() > _heard[k]:
-		mv.react(to, now() - float(happenings.back()["t"]))
+	if (intent as Dictionary).has("react_at"):
+		var at = intent["react_at"]
+		if not _is_news_at(k, at):
+			problems.append("world: man %d's mind answers a happening at %s s, which is not new to him at %.3f s" % [
+					k, str(at), now()])
+			return false
+		mv.react(to, now() - float(at))
 	else:
 		mv.set_target(to)
 	_heard[k] = happenings.size()
 	return true
 
 
-func _view_of(places: PackedVector2Array, speeds: PackedVector2Array) -> BrainView:
-	return BrainView.new(now(), steps, _roster, places, speeds, ball.pos, ball.vel, ball.mode, ball.holder)
+## True when `at` is the time of something that happened since man `k` last
+## thought.
+func _is_news_at(k: int, at) -> bool:
+	if typeof(at) != TYPE_FLOAT and typeof(at) != TYPE_INT:
+		return false
+	for n in range(_heard[k], happenings.size()):
+		if float(happenings[n]["t"]) == float(at):
+			return true
+	return false
+
+
+## What has happened since man `k` last thought, read-only (nothing for no man).
+func _news(k: int) -> Array:
+	var out: Array = happenings.slice(_heard[k]) if k >= 0 and k < MEN else []
+	out.make_read_only()
+	return out
+
+
+func _view_of(places: PackedVector2Array, speeds: PackedVector2Array, new_to_him: Array) -> BrainView:
+	return BrainView.new(now(), steps, _roster, places, speeds, ball.pos, ball.vel, ball.mode, ball.holder,
+			new_to_him)
 
 
 func _places() -> PackedVector2Array:

@@ -18,12 +18,14 @@ extends SceneTree
 ##
 ## The whole ground is on the left, home kicking to the right. Each group of
 ## men too close to tell apart there gets a letter, a back standing on his man
-## is drawn over him with a ring, and the group gets a close-up on the right,
-## each drawn large enough that no two of its discs touch, every man in it named
-## by the team screen's short position name; no man is ever drawn away from
-## where the log has him. An arrow shows where a man is running, one
-## second of it at his speed, measured from the frame before as the position-log
-## reader measures it; the first frame has none.
+## is drawn over him with a ring, and the group gets a close-up on the right
+## showing only its own men, drawn large enough that no two of their discs
+## touch, each named by the team screen's short position name; a group no
+## close-up can show that way stops the picture, named. No man is ever drawn
+## away from where the log has him. An arrow from the edge of a man's disc shows
+## where he is running, one second of it at his speed (written past its head
+## where it has room), measured from the frame before as the behaviour probe
+## measures it (none across a set-up); the first frame has none.
 
 const SIZE := Vector2i(1920, 1080)
 ## The whole ground's panel, and the column for the title, close-ups and key.
@@ -40,17 +42,20 @@ const MIN_VIEW_H := 60.0
 const MAX_EXTRA_H := 40.0
 ## Grass round the whole ground, in metres.
 const MARGIN_M := 4.0
-## A man: the game's own disc (PitchView.paint_disc) this many pixels across the
-## radius, big enough for his number at the game's 13 px reading floor.
+## A man: the game's own disc (PitchView.paint_disc), this radius in pixels, big
+## enough for his number at the game's 13 px reading floor.
 const DISC_PX := 12.0
-## Close-ups: at least this many pixels a metre, more until the group's closest
-## two discs stand CLEAR diameters apart, as long as the group fits.
+## Close-ups: this many pixels a metre, more until the group's closest two
+## discs stand CLEAR diameters apart, as far as the side column and the
+## smallest scale bar allow.
 const LOUPE_PX_M := 30.0
 const CLEAR := 1.3
 ## Room kept round a close-up's discs (their shadows fall below them).
 const LOUPE_PAD := 6.0
-## A scale bar's longest length.
+## A scale bar's longest length, and its lengths in metres, longest first, down
+## to the millimetre the log keeps each place to.
 const BAR_MAX_PX := 45.0
+const BAR_STEPS := [1.0, 0.5, 0.25, 0.1, 0.05, 0.025, 0.01, 0.005, 0.0025, 0.001]
 ## An arrow is this many seconds of running; below STILL_MPS a man is standing.
 const ARROW_S := 1.0
 const STILL_MPS := 0.3
@@ -78,8 +83,11 @@ var _pv
 var _font: Font
 var _head: Dictionary = {}
 var _frame: Dictionary = {}
-## The frame 0.1 s before, {} for the first.
+## The frame 0.1 s before, {} for the first and for the first after a set-up.
 var _prev: Dictionary = {}
+var _after_setup := false
+## [home club, away club] (codes), from the log's players by side.
+var _clubs: Array = []
 ## [home kit, away kit], as the game's discs wear them (PitchView.kits_for).
 var _kits: Array = []
 var _post_gap := NAN
@@ -172,9 +180,18 @@ func _load(path: String, seconds: float) -> String:
 		return "%s: %s" % [path, str(read["error"])]
 	_head = read["header"]
 	var frames: Array = []
+	# Each frame: was there a set-up since the frame before? (The step across
+	# one is no run, as the behaviour probe reads it.)
+	var fresh: Array = []
+	var placed := false
 	for row in read["rows"]:
-		if (row as Dictionary).has("p"):
-			frames.append(row)
+		var r: Dictionary = row
+		if r.has("p"):
+			frames.append(r)
+			fresh.append(placed)
+			placed = false
+		elif str(r.get("e", "")) == "setup":
+			placed = true
 	var k := -1
 	for n in frames.size():
 		if absf(float(frames[n]["t"]) - seconds) < FRAME_S * 0.5:
@@ -182,7 +199,8 @@ func _load(path: String, seconds: float) -> String:
 	if k < 0:
 		return "%s has no frame at %.1f s" % [path, seconds]
 	_frame = frames[k]
-	_prev = frames[k - 1] if k > 0 else {}
+	_after_setup = k > 0 and bool(fresh[k])
+	_prev = frames[k - 1] if k > 0 and not _after_setup else {}
 	_ground = load("res://scripts/sim/brain/BrainGround.gd").named(str(_head["ground"]), _data)
 	if not _ground.ok():
 		return "the ground cannot be drawn: %s" % str(_ground.problems)
@@ -202,6 +220,7 @@ func _load(path: String, seconds: float) -> String:
 			home = str(p["club"])
 		elif int(p["side"]) == 1 and away == "":
 			away = str(p["club"])
+	_clubs = [home, away]
 	_kits = _pv.kits_for(home, away)
 	_shape()
 	_scale = minf(MAIN.size.x / (_ground.length + 2.0 * MARGIN_M), MAIN.size.y / (_ground.width + 2.0 * MARGIN_M))
@@ -282,14 +301,17 @@ static func _places(row: Dictionary) -> PackedVector2Array:
 	return out
 
 
-## Where each close-up goes. Each group gets its own scale (its closest two
-## discs CLEAR apart, never under LOUPE_PX_M) and the box that scale needs for
-## the group and its caption; the boxes go in letter order, left to right, a
-## new row when one is full, each row's spare width shared out. Empty when they
-## cannot all fit.
-func _layout() -> Array:
+## Where each close-up goes: {boxes, fault}. Each group gets its own scale: its
+## closest two discs CLEAR apart and never under LOUPE_PX_M, but no more than
+## the side column's width and height and the smallest scale bar allow; a group
+## whose discs would still touch, or whose names run past the column, is a
+## fault, named. The boxes go in letter order, left to right, a new row when
+## one is full, each row's spare width shared out; a fault when they cannot all
+## fit.
+func _layout() -> Dictionary:
 	var pos := _places(_frame)
 	var edge := 2.0 * DISC_PX + 2.0 * LOUPE_PAD
+	var room := SIDE.size.y - TITLE_H - KEY_H - 2.0 * GAP
 	var sizes: Array = []
 	_loupe_px.clear()
 	for n in _groups.size():
@@ -297,15 +319,27 @@ func _layout() -> Array:
 		var lo: Vector2 = pos[int(group[0])]
 		var hi: Vector2 = lo
 		var nearest := INF
+		var pair := [-1, -1]
 		for a in group:
 			lo = lo.min(pos[a])
 			hi = hi.max(pos[a])
 			for b in group:
-				if a != b:
-					nearest = minf(nearest, pos[a].distance_to(pos[b]))
-		var px_m := maxf(LOUPE_PX_M, 2.0 * DISC_PX * CLEAR / maxf(nearest, 0.01))
+				if a != b and pos[a].distance_to(pos[b]) < nearest:
+					nearest = pos[a].distance_to(pos[b])
+					pair = [int(a), int(b)]
+		if nearest < 0.0005:
+			return _laid_fault("close-up %s: %s and %s stand on the same spot, to the millimetre" % [_letter(n),
+					_name_of(pair[0]), _name_of(pair[1])])
+		var px_m := minf(maxf(LOUPE_PX_M, 2.0 * DISC_PX * CLEAR / nearest), BAR_MAX_PX / float(BAR_STEPS.back()))
 		if hi.x > lo.x:
 			px_m = minf(px_m, (SIDE.size.x - edge) / (hi.x - lo.x))
+		if hi.y > lo.y:
+			px_m = minf(px_m, (room - CAPTION_H - edge) / (hi.y - lo.y))
+		if px_m * nearest < 2.0 * DISC_PX:
+			return _laid_fault("close-up %s: %s and %s are %.3f m apart in a group %.1f m across, too close to show apart"
+					% [_letter(n), _name_of(pair[0]), _name_of(pair[1]), nearest, (hi - lo).length()])
+		if _caption_w(n, pos, px_m) > SIDE.size.x:
+			return _laid_fault("close-up %s: the names of its %d men run past the side column" % [_letter(n), group.size()])
 		_loupe_px.append(px_m)
 		var w := maxf(MIN_LOUPE_W, maxf(_caption_w(n, pos, px_m), (hi.x - lo.x) * px_m + edge))
 		sizes.append(Vector2(minf(w, SIDE.size.x), CAPTION_H + maxf(MIN_VIEW_H, (hi.y - lo.y) * px_m + edge)))
@@ -327,9 +361,9 @@ func _layout() -> Array:
 			h = maxf(h, sizes[n].y)
 		heights.append(h)
 		total += h
-	var room := SIDE.size.y - TITLE_H - KEY_H - 2.0 * GAP - float(maxi(rows.size() - 1, 0)) * GAP
+	room -= float(maxi(rows.size() - 1, 0)) * GAP
 	if total > room:
-		return []
+		return _laid_fault("%d close groups are too many for the close-ups" % _groups.size())
 	var extra := 0.0 if rows.is_empty() else minf(MAX_EXTRA_H, (room - total) / float(rows.size()))
 	var out: Array = []
 	out.resize(sizes.size())
@@ -352,7 +386,12 @@ func _layout() -> Array:
 			widest = maxf(widest, w)
 		above = widest
 		y += float(heights[k]) + extra + GAP
-	return out
+	return {"boxes": out, "fault": ""}
+
+
+func _laid_fault(why: String) -> Dictionary:
+	_loupe_px.clear()
+	return {"boxes": [], "fault": why}
 
 
 ## How wide a close-up's caption runs: its first line with the scale bar, or
@@ -369,9 +408,10 @@ func _caption_w(n: int, pos: PackedVector2Array, px_m: float) -> float:
 
 ## Lay the panels out, let them draw, and save the picture to `png`.
 func _capture(png: String) -> String:
-	var boxes := _layout()
-	if boxes.size() != _groups.size():
-		return "%d close groups are too many for the close-ups" % _groups.size()
+	var laid := _layout()
+	if str(laid["fault"]) != "":
+		return str(laid["fault"])
+	var boxes: Array = laid["boxes"]
 	# The game saves power by drawing only when something changes
 	# (project.godot run/low_processor_mode): a picture taker must draw every frame.
 	OS.low_processor_usage_mode = false
@@ -423,10 +463,20 @@ func _paint_main(ci: Control) -> void:
 	for g in _groups:
 		for i in g:
 			grouped[i] = true
+	# Words go where nothing is drawn: the ball's height first, then the
+	# speeds where they have room. Arrows under the discs, words over everything.
+	var taken: Array = []
+	for i in pos.size():
+		taken.append(_disc_box(xf * pos[i]))
+	for n in _groups.size():
+		taken.append(Rect2(_tag_at(xf, _groups[n], pos) - Vector2(8, 9), Vector2(16, 18)))
+	var speeds: Array = [_ball_words(xf, 5.0, taken)]
 	if not _prev.is_empty():
 		var was := _places(_prev)
 		for i in pos.size():
-			_paint_arrow(ci, xf, pos[i], (pos[i] - was[i]) / FRAME_S)
+			var said := _paint_arrow(ci, xf, pos[i], (pos[i] - was[i]) / FRAME_S, taken)
+			if not said.is_empty():
+				speeds.append(said)
 	# Backs last, so a back standing on his man is drawn over him, ringed.
 	var order: Array = []
 	for back in [false, true]:
@@ -441,10 +491,22 @@ func _paint_main(ci: Control) -> void:
 			ci.draw_arc(p, DISC_PX + 2.0, 0.0, TAU, 32, TEXT, 2.0, true)
 	_paint_ball(ci, xf, 5.0)
 	for n in _groups.size():
-		var top := INF
-		for i in _groups[n]:
-			top = minf(top, (xf * pos[i]).y)
-		_tag(ci, Vector2((xf * _centre(_groups[n], pos)).x, top - DISC_PX - 11.0), _letter(n))
+		_tag(ci, _tag_at(xf, _groups[n], pos), _letter(n))
+	for said in speeds:
+		if not said.is_empty():
+			_text_centred(ci, said[0], said[1], FONT_NUM, TEXT, OUTLINE)
+
+
+func _disc_box(at: Vector2) -> Rect2:
+	return Rect2(at - Vector2.ONE * DISC_PX, Vector2.ONE * 2.0 * DISC_PX)
+
+
+## Where a group's letter goes: over its middle, above its highest disc.
+func _tag_at(xf: Transform2D, group: Array, pos: PackedVector2Array) -> Vector2:
+	var top := INF
+	for i in group:
+		top = minf(top, (xf * pos[i]).y)
+	return Vector2((xf * _centre(group, pos)).x, top - DISC_PX - 11.0)
 
 
 func _paint_loupe(ci: Control, n: int) -> void:
@@ -460,11 +522,16 @@ func _paint_loupe(ci: Control, n: int) -> void:
 	var xf := Transform2D(0.0, Vector2(px_m, px_m), 0.0, view.get_center() - (lo + hi) * 0.5 * px_m)
 	ci.draw_rect(Rect2(Vector2.ZERO, ci.size), BG)
 	_paint_ground(ci, xf, 2.0)
-	for i in pos.size():
-		var p := xf * pos[i]
-		if view.grow(DISC_PX).has_point(p):
-			_pv.paint_disc(ci, p, DISC_PX, _kits[_side(i)], _num_of(i), _pv.number_size(DISC_PX), true)
+	# Only the group's own men, the ones its caption names.
+	var taken: Array = [Rect2(0.0, 0.0, ci.size.x, CAPTION_H)]
+	for i in group:
+		_pv.paint_disc(ci, xf * pos[int(i)], DISC_PX, _kits[_side(int(i))], _num_of(int(i)),
+				_pv.number_size(DISC_PX), true)
+		taken.append(_disc_box(xf * pos[int(i)]))
 	_paint_ball(ci, xf, 4.0)
+	var said := _ball_words(xf, 4.0, taken)
+	if not said.is_empty():
+		_text_centred(ci, said[0], said[1], FONT_NUM, TEXT, OUTLINE)
 	# The caption: letter, how close, the scale; then who is in it, home men
 	# then away men, each left to right. His number on his disc ties the two.
 	ci.draw_rect(Rect2(0.0, 0.0, ci.size.x, CAPTION_H), BG)
@@ -491,8 +558,8 @@ func _names(group: Array, pos: PackedVector2Array) -> String:
 
 
 func _paint_title(ci: Control) -> void:
-	var home := str(_gdb.club_name(str(_head["players"][0]["club"])))
-	var away := str(_gdb.club_name(str(_head["players"][18]["club"])))
+	var home := str(_gdb.club_name(str(_clubs[0])))
+	var away := str(_gdb.club_name(str(_clubs[1])))
 	var clock := "%.1f s" % float(_frame["t"])
 	ci.draw_string(_font, Vector2(0, 30), "%s v %s" % [home, away], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_TITLE, TEXT)
 	ci.draw_string(_font, Vector2(0, 30), clock, HORIZONTAL_ALIGNMENT_RIGHT, ci.size.x, FONT_TITLE, TEXT)
@@ -500,7 +567,9 @@ func _paint_title(ci: Control) -> void:
 			_num(_ground.length), _num(_ground.width), home, str(int(_head["seed"]))], HORIZONTAL_ALIGNMENT_LEFT,
 			ci.size.x, FONT_SUB, TEXT_DIM)
 	var third := "The first frame: no arrows yet."
-	if not _prev.is_empty():
+	if _after_setup:
+		third = "The first frame since the players were set up: no arrows yet."
+	elif not _prev.is_empty():
 		var best := -1
 		var top := -1.0
 		var pos := _places(_frame)
@@ -517,8 +586,8 @@ func _paint_title(ci: Control) -> void:
 func _paint_key(ci: Control) -> void:
 	var words := ("Each disc is a man in his club's guernsey, with his number; a disc marks where he stands, not his "
 			+ "size. A letter marks men too close to tell apart here (a ringed back is drawn over his man): each has a "
-			+ "close-up above, drawn larger to the scale in its corner, naming the men in it. An arrow is one second of "
-			+ "running at his speed now. "
+			+ "close-up above, drawn larger to the scale in its corner, showing only the men it names. An arrow from a "
+			+ "disc's edge is one second of running at his speed now. "
 			+ "The red dot is the ball.")
 	ci.draw_multiline_string(_font, Vector2(0, 18), words, HORIZONTAL_ALIGNMENT_LEFT, ci.size.x, FONT_KEY, -1,
 			TEXT_DIM)
@@ -554,34 +623,93 @@ func _paint_ground(ci: Control, xf: Transform2D, width: float) -> void:
 			ci.draw_circle(xf * Vector2(gx, y), maxf(2.0, 0.25 * s), TEXT)
 
 
-func _paint_arrow(ci: Control, xf: Transform2D, at: Vector2, v: Vector2) -> void:
+## A man's running: one second of it at his speed, drawn from the edge of his
+## disc, so a slow man's arrow never shrinks back under it. Gives back his
+## speed and where it goes, just past the head, when it has room there clear of
+## every box in `taken` (discs, letters, speeds already placed; it adds its
+## own); else [], as for one of two men running side by side, whose arrow's
+## length still shows it.
+func _paint_arrow(ci: Control, xf: Transform2D, at: Vector2, v: Vector2, taken: Array) -> Array:
 	var speed := v.length()
 	if speed < STILL_MPS:
-		return
-	var from := xf * at
-	var to := xf * (at + v * ARROW_S)
-	var dir := (to - from).normalized()
-	ci.draw_line(from + dir * DISC_PX, to, TEXT, 2.0, true)
+		return []
+	var dir := (xf * (at + v) - xf * at).normalized()
+	var from := xf * at + dir * DISC_PX
+	var to := from + dir * speed * ARROW_S * xf.get_scale().x
+	ci.draw_line(from, to, TEXT, 2.0, true)
 	var side := Vector2(-dir.y, dir.x) * 4.0
 	ci.draw_colored_polygon(PackedVector2Array([to + dir * 6.0, to + side, to - side]), TEXT)
-	_text_centred(ci, to + dir * 14.0, "%.1f" % speed, FONT_NUM, TEXT, OUTLINE)
+	var words := "%.1f" % speed
+	var size := Vector2(_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_NUM).x + 6.0,
+			float(FONT_NUM) + 4.0)
+	var where := to + dir * 14.0
+	var box := Rect2(where - size * 0.5, size)
+	if not _is_clear(box, taken):
+		return []
+	taken.append(box)
+	return [where, words]
 
 
 ## The ball: a red dot, and when it is off the ground its shadow on the grass
-## and its height in metres beside it.
+## under it (its height goes beside it: _ball_words).
 func _paint_ball(ci: Control, xf: Transform2D, r: float) -> void:
-	var b: Array = _frame["b"]
-	var on := xf * Vector2(float(b[0]), float(b[1]))
-	var z := float(b[2])
-	if z > 0.05:
+	var on := xf * _ball_on()
+	if _ball_z() > 0.05:
 		ci.draw_circle(on, r, SHADOW)
-		var up := on - Vector2(0.0, z * xf.get_scale().x * 0.5)
-		ci.draw_circle(up, r, BALL)
-		ci.draw_arc(up, r, 0.0, TAU, 24, TEXT, 1.0, true)
-		_text_centred(ci, up + Vector2(r + 18.0, 0.0), "%.1f m" % z, FONT_NUM, TEXT, OUTLINE)
-	else:
-		ci.draw_circle(on, r, BALL)
-		ci.draw_arc(on, r, 0.0, TAU, 24, TEXT, 1.0, true)
+	var up := _ball_up(xf)
+	ci.draw_circle(up, r, BALL)
+	ci.draw_arc(up, r, 0.0, TAU, 24, TEXT, 1.0, true)
+
+
+func _ball_on() -> Vector2:
+	return Vector2(float(_frame["b"][0]), float(_frame["b"][1]))
+
+
+func _ball_z() -> float:
+	return float(_frame["b"][2])
+
+
+## Where the ball is drawn: off the ground, lifted above its shadow by half
+## its height; on it, where it lies.
+func _ball_up(xf: Transform2D) -> Vector2:
+	if _ball_z() <= 0.05:
+		return xf * _ball_on()
+	return xf * _ball_on() - Vector2(0.0, _ball_z() * xf.get_scale().x * 0.5)
+
+
+## The ball's height in metres while it is off the ground, and where it goes:
+## the first spot round the ball, nearest first, clear of every box in `taken`
+## (it adds its own). [] on the ground. It always shows: with no clear spot it
+## goes on the right.
+func _ball_words(xf: Transform2D, r: float, taken: Array) -> Array:
+	if _ball_z() <= 0.05:
+		return []
+	var up := _ball_up(xf)
+	var words := "%.1f m" % _ball_z()
+	var size := Vector2(_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_NUM).x + 6.0,
+			float(FONT_NUM) + 4.0)
+	var where := up + Vector2(r + size.x * 0.5 + 2.0, 0.0)
+	var found := false
+	for ring in [1.0, 1.7, 2.4]:
+		for k in 8:
+			var dir := Vector2.RIGHT.rotated(k * TAU / 8.0)
+			var reach := Vector2(r + size.x * 0.5 + 2.0, r + size.y * 0.5 + 2.0) * float(ring)
+			var at := up + dir * reach
+			if _is_clear(Rect2(at - size * 0.5, size), taken):
+				where = at
+				found = true
+				break
+		if found:
+			break
+	taken.append(Rect2(where - size * 0.5, size))
+	return [where, words]
+
+
+func _is_clear(box: Rect2, taken: Array) -> bool:
+	for other in taken:
+		if (other as Rect2).intersects(box):
+			return false
+	return true
 
 
 func _tag(ci: Control, at: Vector2, letter: String) -> void:
@@ -619,8 +747,8 @@ func _is_back(i: int) -> bool:
 	return str(_slots.get(str(_head["players"][i]["slot"]), {}).get("role", "")) == "DEF"
 
 
-## A scale bar at the close-up's top right: the longest of 1, 0.5, 0.25 or
-## 0.1 m that fits, with its length.
+## A scale bar at the close-up's top right: the longest of BAR_STEPS that fits,
+## with its length.
 func _paint_scale_bar(ci: Control, px_m: float) -> void:
 	var metres := _bar_metres(px_m)
 	var right := ci.size.x - 8.0
@@ -634,14 +762,18 @@ func _paint_scale_bar(ci: Control, px_m: float) -> void:
 
 
 static func _bar_metres(px_m: float) -> float:
-	for m in [1.0, 0.5, 0.25]:
-		if float(m) * px_m <= BAR_MAX_PX:
+	for m in BAR_STEPS:
+		if float(m) * px_m <= BAR_MAX_PX + 1e-6:
 			return float(m)
-	return 0.1
+	return float(BAR_STEPS.back())
 
 
 static func _bar_words(metres: float) -> String:
-	return "%s m" % (_num(metres) if metres >= 1.0 else str(metres))
+	if metres >= 0.1 - 1e-9:
+		return "%s m" % (_num(metres) if metres >= 1.0 else str(metres))
+	if metres >= 0.01 - 1e-9:
+		return "%s cm" % _num(metres * 100.0)
+	return "%s mm" % _num(metres * 1000.0)
 
 
 ## How close a group stands, in words.

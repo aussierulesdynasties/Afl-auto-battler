@@ -6,9 +6,9 @@ extends RefCounted
 ## its own view never reaches the next man's or the world.
 ##
 ## Holds no object: the men's places and speeds are this view's own copies, the
-## ball is its numbers, and the roster is 36 read-only entries {id, side, slot,
-## number, name, club, hand}. Man i is the world's man i: home 0-17, away 18-35,
-## each side in the team screen's slot order.
+## ball is its numbers, the roster is 36 read-only entries {id, side, slot,
+## number, name, club, hand}, and the news is read-only. Man i is the world's
+## man i: home 0-17, away 18-35, each side in the team screen's slot order.
 
 ## The clock in seconds, and the step it is the start of.
 var t := 0.0
@@ -20,13 +20,17 @@ var ball_vel := Vector3.ZERO
 ## BrainBall.Mode, and the man holding it (HELD) or -1.
 var ball_mode := 0
 var ball_holder := -1
+## What has happened since this man last thought (all of it at his first
+## think), oldest first: read-only {t, kind, i}, i the man who did it or -1. A
+## mind whose new target answers one of these gives its t back as react_at.
+var news: Array = []
 
 var _pos := PackedVector2Array()
 var _vel := PackedVector2Array()
 
 
 func _init(at_t: float, at_steps: int, men: Array, places: PackedVector2Array, speeds: PackedVector2Array,
-		at_ball: Vector3, ball_speed: Vector3, mode: int, holder: int) -> void:
+		at_ball: Vector3, ball_speed: Vector3, mode: int, holder: int, new_to_him: Array) -> void:
 	t = at_t
 	steps = at_steps
 	roster = men
@@ -36,6 +40,7 @@ func _init(at_t: float, at_steps: int, men: Array, places: PackedVector2Array, s
 	ball_vel = ball_speed
 	ball_mode = mode
 	ball_holder = holder
+	news = new_to_him
 
 
 ## Where man `i` stands, in metres.
