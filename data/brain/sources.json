@@ -778,6 +778,34 @@
 			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
 			"what": "The ruck's hitting side, reversed at 19:29 because one side for every ruck repeats every contest: option A, each his own hand (new player fact; real players right-handed unless a source says otherwise; new players about 1 in 10 left-handed). His level mid stands on that side."
 		},
+		"DIR-2026-12-09-DEEP": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "1. Hold up the ground",
+			"where": "question box, 9 Dec 2026; .claude/skills/footybrain/references/rulings.md",
+			"what": "With the ball deep in our back 50, our forwards (no one to mind down there) stay up around the centre square, ready for the rebound, instead of coming back with the ball."
+		},
+		"DIR-2026-12-09-FOOTYFIRST": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "A. Yes, football first",
+			"where": "question box, 9 Dec 2026; .claude/skills/footybrain/references/rulings.md",
+			"what": "A player plays football first: he minds his man, leads, contests the ball or chases. Only with none of those to do does he drift to his place in the team's shape."
+		},
+		"DIR-2026-12-09-LEAN": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "3. Half",
+			"where": "question box, 9 Dec 2026; .claude/skills/footybrain/references/rulings.md",
+			"what": "When the ball moves across the ground, the team leans half the ball's sideways move toward it (no study measured this)."
+		},
+		"DIR-2026-12-09-SLIDE": {
+			"kind": "director",
+			"date": "2026-12-09",
+			"words": "C. Slide and stretch",
+			"where": "question box, 9 Dec 2026; .claude/skills/footybrain/references/rulings.md",
+			"what": "When the ball moves up or down the ground, the team slides between ALX19's four spots for the quarter the ball is in, and shortens and narrows to the study's length and width for that quarter."
+		},
 		"DIR-2026-12-09-TAP": {
 			"kind": "director",
 			"date": "2026-12-09",

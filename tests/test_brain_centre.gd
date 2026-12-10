@@ -115,7 +115,10 @@ func _test_sourced_lines_read_by_id() -> void:
 		var src: Array = (d.line(id) as Dictionary).get("src", [])
 		_check(not src.is_empty(), "line %s carries its source" % id)
 	var ranges := {"ruck_at_throw_m": [3.0, 4.5], "mid_at_throw_m": [4.8, 8.6], "wing_at_throw_m": [24.0, 28.2],
-			"fwd_from_goal_m": [30.0, 50.0], "fwd_highest_from_goal_m": [40.0, 50.0], "bounce_back_m": [0.6, 1.0]}
+			"fwd_from_goal_m": [30.0, 50.0], "fwd_highest_from_goal_m": [40.0, 50.0], "bounce_back_m": [0.6, 1.0],
+			# The grand final's centre ball-up timings (GF26), the checks the passage is measured against.
+			"throw_to_first_kick_s": [2.5, 3.5], "throw_to_hit_s": [1.12, 1.45], "tap_lands_m": [0.75, 5.03],
+			"hit_to_holder_s": [0.04, 3.24], "hit_to_disposal_s": [1.0, 4.4]}
 	for id in ranges:
 		_check(d.range_of(id) == ranges[id], "range %s reads %s (got %s)" % [id, str(ranges[id]), str(d.range_of(id))])
 	# A gap never reads as a number, and a range-only line has no value.

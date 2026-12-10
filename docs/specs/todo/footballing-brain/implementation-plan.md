@@ -301,7 +301,8 @@ sees it.
 **RED:** `tests/test_brain_centre.gd` and `tests/run_brain_centre_tests.gd`, loading every class through the
 exists/compile guard:
 - (a) no reading ahead: the log swapped for one that fails on any read; zero reads; `BrainView` holds no log;
-- (b) legal setup, 200 seeds (40000-40199) on the MCG, Norwood and Bellerive: one nominated ruck a side, six of each
+- (b) legal setup, 200 seeds (40000-40199) on the MCG and Marvel (director, 11 Dec: "trace just the mcg and
+  marvel"; Marvel is already traced, the MCG is traced in the N3 build): one nominated ruck a side, six of each
   side in each 50, four a side in the square;
 - (c) commitment: no job changes without one of that job's own reasons; a handball far from a player whose job it
   does not touch changes nothing for him;
