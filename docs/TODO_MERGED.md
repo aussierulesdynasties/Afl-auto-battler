@@ -412,3 +412,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2643: 3D 1.0 plan: dice engine removed, matches wait for the brain.
 - 232: Merged #2644: Brain: each new player has his own hand; the level mid stands on his ruck's side.
 - 232: Merged #2646: Brain: backs an arm's reach goal side; the 0.7 s reaction counts from what happened.
+- 202: Merged #2647: 3D 1.0 plan: centre ball-up legal at the MCG and Marvel.
