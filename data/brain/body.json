@@ -341,6 +341,14 @@
 			"LAWS26"
 		]
 	},
+	"goal_square_m": {
+		"value": 9,
+		"unit": "m",
+		"text": "The Goal Square: two lines at right angles to the Goal Line, 9 m out from each goal post, joined by a straight line, the Kick-Off Line (Law 3.4).",
+		"src": [
+			"LAWS26"
+		]
+	},
 	"boundary_meets_behind_posts": {
 		"text": "The Boundary Line runs in an arc from the behind post at one end of the ground to the behind post at the other; the Goal Line and Behind Line close the playing surface between the posts (Laws 3.2(b), 3.5(e)).",
 		"src": [
