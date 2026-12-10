@@ -783,7 +783,7 @@
 			"date": "2026-12-09",
 			"words": "1. Hold up the ground",
 			"where": "question box, 9 Dec 2026; .claude/skills/footybrain/references/rulings.md",
-			"what": "With the ball deep in our back 50, our forwards (no one to mind down there) stay up around the centre square, ready for the rebound, instead of coming back with the ball."
+			"what": "Once the ball is past the middle of our back 50, our forwards (the question: they have no one to mind down there) stop coming back and wait up around the centre square for the rebound."
 		},
 		"DIR-2026-12-09-FOOTYFIRST": {
 			"kind": "director",
@@ -804,7 +804,7 @@
 			"date": "2026-12-09",
 			"words": "C. Slide and stretch",
 			"where": "question box, 9 Dec 2026; .claude/skills/footybrain/references/rulings.md",
-			"what": "When the ball moves up or down the ground, the team slides between ALX19's four spots for the quarter the ball is in, and shortens and narrows to the study's length and width for that quarter."
+			"what": "When the ball moves up or down the ground, the team's centre slides between ALX19's four measured centres, one for each quarter of the ground the ball is in, and shortens and narrows to the study's length and width for that quarter."
 		},
 		"DIR-2026-12-09-TAP": {
 			"kind": "director",

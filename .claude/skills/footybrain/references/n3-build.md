@@ -82,10 +82,11 @@ Settle each before writing the test or class it names.
 - **Neither side's game plan reaches the tool.** The Win Contest high half-forward (`adjust.json:141-147`,
   `slots.json:2954-2960`) depends on the plan. MatchSim keeps it in `tactics[side].gameplan` (`MatchSim.gd:67`;
   `set_tactics` :1271; `_plan` :1510); the tool's command (plan:279) has no plan option.
-- **Two of test (b)'s three grounds have no traced boundary.** `data/ground_boundaries.json` traces 9 grounds
-  (blacktown, cazalys, gmhba, manuka, north_hobart, norwood, people_first, riverway, marvel). The MCG and Bellerive
-  have a real size in `data/grounds.json` but no traced shape, and plan:265-266 names the fallback oval only "where
-  no size is known".
+- **Test (b)'s grounds are the MCG and Marvel** (director 11 Dec: "trace just the mcg and marvel"; Norwood and
+  Bellerive dropped). `data/ground_boundaries.json` has 9 grounds (blacktown, cazalys, gmhba, manuka, north_hobart,
+  norwood, people_first, riverway, marvel); Marvel's is its published size, not a trace (his 29 Nov pick: the shut
+  roof hides the line). The MCG has a real size in `data/grounds.json` but no traced shape yet: trace it from Google
+  Earth (`tools/grounds/boundary/README.md`, `tools/grounds/ge/`), then rerun `fit_boundary.py`.
 - **plan:248-261's "Still with no source" list predates the numbers sheet** (PRs 2617, 2619, 2620): the hitting
   side, bounce and roll, aim error and the tackle timings now have lines (numbers-sheet.md:16-17, :64-72; GF26 and
   GF21 registered at sources.json:46, :52). Check numbers-sheet.md before treating a plan item as open.

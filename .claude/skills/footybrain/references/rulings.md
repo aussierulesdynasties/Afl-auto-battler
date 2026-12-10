@@ -12,21 +12,27 @@ anything.
 ## 11 December 2026
 
 - **00:33 · test grounds.** "trace just the mcg and marvel" (asked: the legal-setup test named the MCG, Norwood and
-  Bellerive, and only Norwood was traced). Meaning: test (b) runs on the MCG and Marvel; the MCG gets traced, Marvel
-  already is, Bellerive is not traced for N3. Where: `implementation-plan.md` test (b); TODO row 232. Source:
-  transcript c4467b24, 2026-12-10T13:33:19Z.
+  Bellerive, only Norwood was traced; A was Norwood, Marvel and Kardinia Park now, B was trace the MCG and Bellerive
+  first). Meaning: test (b) runs on the MCG and Marvel, and the MCG is traced. The question wrongly called Marvel
+  traced: its shut roof hides the painted line from above, so it plays on its real size by his 29 Nov pick
+  (`data/ground_boundaries.json`); a roof-open aerial, if one exists, would let it be traced. Where:
+  `implementation-plan.md` test (b); `tests/test_brain_centre.gd` GROUNDS; TODO row 232. Source: transcript c4467b24,
+  2026-12-10T13:33:19Z.
 - **00:33 · the N3 build order.** "Yes, build it (Recommended)" to the critic-reviewed plan: fix the built pieces
   first, then a whole ball-up shown from above (numbered dots in club colours, speeds, the ball's height, the clock,
   real pace, no animation), then the contest, tap, gather and first kick, then the team shape, then 200 ball-ups and
-  the film; each new rule still comes to him with pictures first. Where: the build proposal (not in the repo).
-  Source: transcript c4467b24, 2026-12-10T13:33:19Z.
+  the film; "Until there is a real figure, every player reads exactly where the ball will come down" (the read error
+  stays off until a source gives one); each new rule still comes to him with pictures first. Where:
+  `.claude/review/n3_build_proposal.md` (gitignored, not committed). Source: transcript c4467b24,
+  2026-12-10T13:33:19Z.
 
 ## 9 December 2026
 
 - **23:02 · the ball deep in our back 50 (DIR-2026-12-09-DEEP).** "1. Hold up the ground". The option: "our forwards
   stay up around the centre square, ready for the rebound" (the other: "they keep coming back with the ball, 8.9 m
-  closer to the goal we're defending"). Meaning: with the ball deep in our back 50, our forwards (no one to mind down
-  there) stay up around the centre square. Where: `sources.json`; the team shape (N3 step D). Source: transcript
+  closer to the goal we're defending"; the question said "Our forwards have no one to mind down there"). Meaning:
+  once the ball is past the middle of our back 50, our forwards stop coming back and wait up around the centre
+  square. Where: `sources.json`; the team shape (N3 step D). Source: transcript
   13a6b2b8, 2026-12-09T12:02:00Z.
 - **22:56 · football first (DIR-2026-12-09-FOOTYFIRST).** "A. Yes, football first". The question: a player minds his
   man, leads, contests the ball or chases; only with none of those to do does he drift to his place in the team's
@@ -37,17 +43,17 @@ anything.
   out and the far one 18 m). No study measured this (ALX19 pooled left and right). Where: `sources.json`; the team
   shape (N3 step D). Source: transcript 13a6b2b8, 2026-12-09T11:18:13Z.
 - **22:05 · following the ball up and down the ground (DIR-2026-12-09-SLIDE).** "C. Slide and stretch". The option:
-  the team slides between ALX19's four spots (where its centre sits for each quarter of the ground the ball is in) and
-  shortens and narrows to the study's length and width for that quarter (worked: the ball goes 20 m back from the
-  centre; a half-back flanker 45 m back and 30 m out goes 13.4 m back and 2 m in). How the team moves between the four
-  spots is not measured. Where: `sources.json`; the team shape (N3 step D). Source: transcript 13a6b2b8,
+  the team's centre slides between ALX19's four measured centres (one for each quarter of the ground the ball is in)
+  and the team shortens and narrows to the study's length and width for that quarter (worked: the ball goes 20 m back
+  from the centre; a half-back flanker 45 m back and 30 m out goes 13.4 m back and 2 m in). How the team moves
+  between the four is not measured. Where: `sources.json`; the team shape (N3 step D). Source: transcript 13a6b2b8,
   2026-12-09T11:05:53Z.
 - **19:29 · the ruck's hitting side, reversed (DIR-2026-12-09-HAND).** "if this will create repetitive ruck
   contests, reverse my verdict". It would (the 02:59 option itself said "every centre ball-up leans the same way"), so
   his answer is now "A. Each his own hand": real players right-handed unless a source says otherwise, new players
   about 1 in 10 left-handed. Replaces the 02:59 entry below. Where: `jobs.json` ruck `hitting_side`, `sources.json`
-  DIR-2026-12-09-HAND, `numbers-sheet.md` row 4 (all three changed); picking a new player's hand is built with the
-  contest (N3 step C). Source: transcript 13a6b2b8, 2026-12-09T08:29:05Z.
+  DIR-2026-12-09-HAND, `numbers-sheet.md` row 4, `phases.json` (the level mid on his ruck's hand side; all four
+  changed); giving each new player his hand is N3 step A (the build proposal). Source: transcript 13a6b2b8, 2026-12-09T08:29:05Z.
 - **17:41 · this skill.** "compile all learnings into /footybrain skill". Meaning: the brain's rulings, rules and
   pitfalls live in this skill. Where: `.claude/skills/footybrain/`.
 - **17:39, 15:20 and 13:58 · keep building.** "keep going on the brain". Meaning: the brain stays the job. Where: not

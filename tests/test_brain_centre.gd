@@ -14,9 +14,12 @@ var checks := 0
 
 const DIR := "res://scripts/sim/brain/"
 const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup"]
-## Test (b)'s grounds (implementation-plan.md, N3). Only Norwood has a traced
-## boundary; the MCG and Bellerive are refused until a line gives their shape.
-const GROUNDS := ["MCG", "Norwood Oval", "Bellerive Oval"]
+## Test (b)'s grounds (implementation-plan.md, N3; director 11 Dec: "trace just
+## the mcg and marvel"). Marvel's line is its published size (director's pick
+## 29 Nov: the shut roof hides the painted line; data/ground_boundaries.json),
+## read like a traced line. The MCG is refused until its line is traced.
+const GROUNDS := ["MCG", "Marvel Stadium"]
+## The traced ground the other tests place on.
 const TRACED := "Norwood Oval"
 ## Test (b)'s seeds (implementation-plan.md, N3).
 const SEED_FROM := 40000
@@ -137,10 +140,10 @@ func _ground(name: String):
 
 
 func _test_ground_real_size() -> void:
-	var traced := {"MCG": false, "Norwood Oval": true, "Bellerive Oval": false}
-	var size := {"MCG": Vector2(160, 141), "Norwood Oval": Vector2(164, 109), "Bellerive Oval": Vector2(175, 122)}
-	_check(GROUNDS.size() == 3, "three test grounds")
-	for name in GROUNDS:
+	var traced := {"MCG": false, "Marvel Stadium": true, "Norwood Oval": true}
+	var size := {"MCG": Vector2(160, 141), "Marvel Stadium": Vector2(160, 129), "Norwood Oval": Vector2(164, 109)}
+	_check(GROUNDS.size() == 2, "two test grounds")
+	for name in GROUNDS + [TRACED]:
 		var g = _ground(name)
 		if g == null:
 			return
@@ -410,7 +413,7 @@ func _expected_left_out(left_out: Array) -> bool:
 	return left_out.is_empty()
 
 
-## Test (b): a legal setup on 200 seeds at each of the three grounds. What can
+## Test (b): a legal setup on 200 seeds at each test ground. What can
 ## be built is checked strictly; what a gap blocks is refused by name and the
 ## plan's full finish line is printed as not met.
 func _test_legal_setup_200_seeds() -> void:
@@ -451,12 +454,12 @@ func _test_legal_setup_200_seeds() -> void:
 			elif shown < 5:
 				shown += 1
 				_check(false, "%s seed %d: %s" % [name, SEED_FROM + i, str(bad)])
-	_check(legal == SEEDS, "%d of %d Norwood setups legal for every man a line places (seeds %d-%d)" % [legal, SEEDS,
+	_check(legal == SEEDS, "%d of %d Marvel setups legal for every man a line places (seeds %d-%d)" % [legal, SEEDS,
 			SEED_FROM, SEED_FROM + SEEDS - 1])
-	_check(refused_untraced == SEEDS * 2, "%d of %d MCG and Bellerive setups refused by name (no traced boundary)" % [
-			refused_untraced, SEEDS * 2])
-	print("Test (b) as the plan writes it (600 full 6-6-6 setups on the MCG, Norwood and Bellerive): NOT MET. "
-			+ "%d of 600 placed, all 36 men each. Gap: untraced ground's shape (MCG, Bellerive)." % legal)
+	_check(refused_untraced == SEEDS, "%d of %d MCG setups refused by name (no traced boundary)" % [
+			refused_untraced, SEEDS])
+	print("Test (b) as the plan writes it (400 full 6-6-6 setups on the MCG and Marvel): NOT MET. "
+			+ "%d of 400 placed, all 36 men each. Gap: the MCG's line is not traced yet." % legal)
 
 
 func _test_setup_check_refuses_illegal() -> void:
