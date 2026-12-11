@@ -8,7 +8,8 @@ extends SceneTree
 ## time of day (VignetteKickoff.TIMES) under the real sun over the ground in round 12, a weather (perfect, wet, windy,
 ## hot) and, at a ground whose roof moves, the roof open or shut.
 ## GROUND_LOOK_EXPOSURE=k (default 1) multiplies the drawn light by k before the film, as a camera opened up would.
-## Looks are judged at 1, the game's own exposure; 3.5 only reproduces the approved MCC board t66d (11 Dec 2026).
+## When fitting paint to a photo, set it to that photo's own exposure (photo 01 of the MCC, exposed for the shade, is
+## 3.5: the approved board t66d, 11 Dec 2026); judge the match look at 1, the game's own exposure.
 
 
 func _initialize() -> void:
