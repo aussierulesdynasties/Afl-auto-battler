@@ -5,6 +5,13 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 TILE = json.load(open(os.path.join(HERE, 'tex', 'tiles.json')))
 MATS = {}
+GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15}  # round 2: the glass glowed to 5x the photo's brightness, so
+# only the concourse glows: its shopfronts, downlights and screens
+# The share of the sky's light that reaches a wall deep under the MCC's slabs (glTF occlusion; the game's stand shader
+# and material multiply the sky light and its reflection by it). Without it the walls took the open sky's blue as if
+# nothing hung over them (round 5: concourse 60,72,88 against photo 01's 45,47,46; the glass's darkest tenth could
+# not get below the sky's reflection). Each reads tex/occ_<name>.png (paint5.py).
+OCC = {'mcc_conc': 0.3, 'mcc_ceil': 0.3,'mcc_glaze': 0.35, 'mcc_glaze_b': 0.35, 'mcc_lounge': 0.35}
 SPECIAL = {'glass': dict(rough=0.08, metal=0.0), 'steel_galv': dict(rough=0.35, metal=0.6),
            'steel_white': dict(rough=0.4), 'roof_grey': dict(rough=0.45, metal=0.35),
            'roof_tan': dict(rough=0.5, metal=0.2), 'roof_white': dict(rough=0.45, metal=0.25),
@@ -29,6 +36,31 @@ def mat(name):
             except Exception:
                 pass
         m.use_backface_culling = False
+    if name in ('mcc_mesh', 'mcc_bx_gl', 'mcc_rglass'):  # the MCC's glass (drum stairs, the L3 box, L3's rail):
+        # see-through (glTF BLEND), the texture's alpha
+        nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
+        for attr, val in (('blend_method', 'BLEND'), ('surface_render_method', 'BLENDED')):
+            try:
+                setattr(m, attr, val)
+            except Exception:
+                pass
+        m.use_backface_culling = False
+    if name in ('tier_rail', 'tier_rail_mcc', 'tier_rail_mcc2', 'tier_rail_l4'):  # cut-out (glTF MASK): each pixel solid or gone. Blended, the rail drew as a grey veil
+        rd = nt.nodes.new('ShaderNodeMath'); rd.operation = 'ROUND'
+        nt.links.new(t.outputs['Alpha'], rd.inputs[0]); nt.links.new(rd.outputs[0], b.inputs['Alpha'])
+        m.use_backface_culling = False
+    if name in GLOW:  # lit from within (photo 01's MCC concourse and glass): the texture as emission, GLOW its strength
+        nt.links.new(t.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = GLOW[name]
+    if name in OCC:  # glTF occlusion: the exporter reads the R channel linked into a 'glTF Material Output' group
+        g = bpy.data.node_groups.get('glTF Material Output')
+        if g is None:
+            g = bpy.data.node_groups.new('glTF Material Output', 'ShaderNodeTree')
+            g.interface.new_socket(name='Occlusion', in_out='INPUT', socket_type='NodeSocketFloat')
+        gn = nt.nodes.new('ShaderNodeGroup'); gn.node_tree = g
+        ot = nt.nodes.new('ShaderNodeTexImage'); ot.image = bpy.data.images.load(os.path.join(HERE, 'tex', 'occ_' + name + '.png'))
+        ot.image.colorspace_settings.name = 'Non-Color'
+        sp = nt.nodes.new('ShaderNodeSeparateColor')
+        nt.links.new(ot.outputs['Color'], sp.inputs['Color']); nt.links.new(sp.outputs['Red'], gn.inputs['Occlusion'])
     MATS[name] = m
     return m
 

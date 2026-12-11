@@ -50,15 +50,17 @@ def words(d, ws, font, cx, cy, width, fill, space):
         x += space
 
 
-def sign_mcc(L=22.0, H=3.0):
-    """the whole fascia height is the white band; letters ~0.9 m high, crests ~1.4 m, at both ends"""
-    W, Hp = int(L * PPM), int(H * PPM); im = Image.new('RGB', (W, Hp), (236, 238, 236)); d = ImageDraw.Draw(im)
-    d.rectangle((0, Hp - int(0.10 * PPM), W, Hp), fill=(206, 210, 212)); d.rectangle((0, 0, W, int(0.06 * PPM)), fill=(214, 216, 218))
+def sign_mcc(L=23.96, H=0.92):
+    """the plate in front of the MCC's bank (build.py MCC 'plate'), laid out as photo 01 shows it at 1:1: capitals 0.66
+    of the plate's height, the words from 0.13 to 0.85 of its length, a crest 0.8 of its height centred at 0.090 and
+    0.881, 0.45 m between words"""
+    ppm = 200; W, Hp = int(L * ppm), int(H * ppm); im = Image.new('RGB', (W, Hp), (236, 238, 236)); d = ImageDraw.Draw(im)
+    d.rectangle((0, Hp - int(0.04 * ppm), W, Hp), fill=(206, 210, 212)); d.rectangle((0, 0, W, int(0.03 * ppm)), fill=(214, 216, 218))
     for x in np.arange(0, L, 2.4):  # panel joints
-        d.line((x * PPM, 0, x * PPM, Hp), fill=(220, 222, 222), width=2)
-    monogram(d, int(1.1 * PPM), Hp // 2, int(1.4 * PPM)); monogram(d, W - int(1.1 * PPM), Hp // 2, int(1.4 * PPM))
-    f = ImageFont.truetype(os.path.join(FD, 'DejaVuSerif-Bold.ttf'), int(0.95 * PPM))
-    words(d, ['MELBOURNE', 'CRICKET', 'CLUB'], f, W / 2, Hp / 2 + 4, (L - 4.6) * PPM, (32, 40, 78), 0.6 * PPM)
+        d.line((x * ppm, 0, x * ppm, Hp), fill=(220, 222, 222), width=2)
+    for u in (0.090, 0.881): monogram(d, int(u * W), Hp // 2, int(0.8 * Hp))
+    f = ImageFont.truetype(os.path.join(FD, 'DejaVuSerif-Bold.ttf'), int(0.9 * Hp))  # cap height 0.73 of the size
+    words(d, ['MELBOURNE', 'CRICKET', 'CLUB'], f, 0.49 * W, Hp / 2 + 2, 0.72 * W, (32, 40, 78), 0.45 * ppm)
     im.save(OUT + 'sign_mcc.png'); TILE['sign_mcc'] = (L, H)
 
 
