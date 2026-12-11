@@ -79,6 +79,10 @@ uniform bool lit_windows = false;
 uniform int faces = 0;   // a sheet drawn twice (GroundModels.SHELL "both"): 1 its front face only, 2 its back only
 uniform float windows_from = 0.0;   // no office windows inside this many metres of the centre (the stadium's own glass)
 global uniform float oval_night;
+// A paint warmed against the day's blue sky light (GroundModels.night_tint) is taken back to its grey under the night
+// lamps; a room behind the glass (GroundModels.LIT_ROOMS) is lit after dark, its own paint as the room seen through.
+uniform vec3 night_tint = vec3(1.0);
+uniform float lit_room = 0.0;
 uniform vec4 refl_zenith : source_color = vec4(0.22, 0.43, 0.78, 1.0);
 uniform vec4 refl_horizon : source_color = vec4(0.68, 0.78, 0.88, 1.0);
 uniform vec4 refl_ground : source_color = vec4(0.3, 0.3, 0.28, 1.0);
@@ -136,6 +140,7 @@ void fragment() {
 	float wn_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float wet_up = wet * smoothstep(0.5, 0.95, wn_y);
 	a.rgb *= mix(1.0, 0.35, wet_up) * mix(1.0, 0.85, wet * (1.0 - smoothstep(0.5, 0.95, abs(wn_y))));
+	a.rgb *= mix(vec3(1.0), night_tint, oval_night);
 	ALBEDO = a.rgb;
 	ROUGHNESS = roughness_v;
 	float ao = use_ao ? texture(ao_tex, UV * uv_scale.xy + uv_offset.xy).r : 1.0;
@@ -220,5 +225,8 @@ void fragment() {
 		float wall = 1.0 - smoothstep(0.3, 0.7, abs(n_y));
 		float dusk_gain = 1.0 + 4.0 * oval_night * (1.0 - oval_night);
 		EMISSION += col * on * pane * wall * sqrt(oval_night) * dusk_gain * 0.55;
+	}
+	if (lit_room > 0.0 && oval_night > 0.0) {
+		EMISSION += a.rgb * vec3(1.0, 0.88, 0.7) * lit_room * oval_night;
 	}
 }

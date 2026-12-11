@@ -344,13 +344,99 @@ const MATERIAL_FIX := {
 		"roof_teal": {"albedo_color": Color(0.72, 0.86, 0.8)},
 		# The north stands' masts and ties: pale painted tubes in Google Earth, not dark galvanised.
 		"steel_galv": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
-		# The front of each tier: Street View and a photo sphere on the ground show a pale concrete
-		# parapet over a thin dark ribbon, not the near-black band the texture paints.
-		"tier_fascia": {"albedo_color": Color(2.2, 2.2, 2.1)},
 		# PC GPU check against the 2022-26 photos (2026-11-30): the six light towers are painted white, they rendered
 		# grey; the stair towers are raw grey precast (Gates 4, 5, 7), they rendered near white.
 		"paint_white": {"albedo_color": Color(1.8, 1.8, 1.8)},
 		"fac_stair": {"albedo_color": Color(0.92, 0.88, 0.82)},
+		# The MCC's walls under its slabs, matched to photo 01 from its own spot (fence camera, step 1), each measured on
+		# its own pixels: glass about (69, 75, 76), the concourse's ceiling (45, 44, 45), the soffits of L3 and the lounge
+		# (62, 65, 58), the dark recess behind the L4 drums (42, 43, 47), the concourse's back (55, 53, 51). Little light
+		# reaches them, and no grazing reflection (specular 0: at those angles it mirrored the grass and turned them
+		# cyan), so each is scaled per channel until it lands on the photo. Faces that look down and faces that look out
+		# take different light, so each kind has its own (one fit for both turned the upright ones maroon).
+		"mcc_glaze": {"albedo_color": Color(1.383, 1.458, 1.66), "metallic_specular": 0.0},
+		"mcc_lounge": {"albedo_color": Color(1.383, 1.458, 1.66), "metallic_specular": 0.0},
+		# the glazed bay right of the centre pier (build.py MCC glaze_b): photo 01 / t15-t16 there, about (1.35, 1.45, 1.95) times the rest
+		"mcc_glaze_b": {"albedo_color": Color(1.87, 2.13, 3.24), "metallic_specular": 0.0},
+		"mcc_dark": {"albedo_color": Color(2.40, 1.56, 1.60), "metallic_specular": 0.0},
+		"mcc_soffit": {"albedo_color": Color(2.74, 2.06, 1.97), "metallic_specular": 0.0},
+		"mcc_recess": {"albedo_color": Color(1.16, 1.04, 0.68), "metallic_specular": 0.0},
+		# (t62i) x photo / t62h at (850, 540): (36, 37, 41) vs (40, 46, 54), blue (Baggins: neutral grey)
+		"mcc_rback": {"albedo_color": Color(1.30, 0.94, 0.74), "metallic_specular": 0.0},
+		"mcc_rback2": {"albedo_color": Color(2.12, 1.74, 1.63), "metallic_specular": 0.0},
+		"mcc_hplate": {"metallic_specular": 0.0},
+		"mcc_conc": {"albedo_color": Color(2.03, 2.10, 1.75), "metallic_specular": 0.0},
+		"mcc_ceil": {"albedo_color": Color(2.40, 1.56, 1.60), "metallic_specular": 0.0},
+		"mcc_pier": {"metallic_specular": 0.0},
+		"mcc_rpier": {"metallic_specular": 0.0},
+		"mcc_gpier": {"metallic_specular": 0.0},
+		# The MCC's pale concrete: the afternoon light turns its whites cyan, (217, 230, 230) on the white band where
+		# photo 01 has (228-235, 237-243, 244-249) (x 570-1500, y 380-520), and the paint cannot lean further blue (its
+		# blue is at 255), so the white takes the rest here; the end wall rendered (169, 180, 191) against (178, 190, 199)
+		# at x 0-175, y 640-800. No sheen: it was worth 3 levels (t60s).
+		"mcc_white": {"albedo_color": Color(1.06, 1.035, 1.065), "metallic_specular": 0.0},
+		"mcc_l1wall": {"albedo_color": Color(1.06, 1.035, 1.065), "metallic_specular": 0.0},
+		"mcc_drum": {"metallic_specular": 0.0},
+		"mcc_slab": {"metallic_specular": 0.0},
+		"mcc_step": {"metallic_specular": 0.0},
+		"mcc_step_r": {"metallic_specular": 0.0},
+		"mcc_step_m": {"metallic_specular": 0.0},
+		"mcc_slab_d": {"metallic_specular": 0.0},
+		"mcc_box_s": {"metallic_specular": 0.0},
+		"mcc_box_t": {"metallic_specular": 0.0},
+		"mcc_cheek": {"albedo_color": Color(1.05, 1.055, 1.04), "metallic_specular": 0.0},
+		"mcc_cheek_d": {"metallic_specular": 0.0},
+		"mcc_wall": {"metallic_specular": 0.0},
+		"mcc_box": {"metallic_specular": 0.0},
+		"mcc_tread": {"metallic_specular": 0.0},
+		"mcc_tread_riser": {"metallic_specular": 0.0},
+		"mcc_cage": {"metallic_specular": 0.0},
+		"mcc_void": {"metallic_specular": 0.0},
+		"mcc_hoop": {"metallic_specular": 0.0},
+		# (t62e) t62d's lifts read the ceiling teal and the cheek's foot red: each scaled to the photo's colour there
+		"mcc_void_c": {"albedo_color": Color(3.15, 2.0, 1.76), "metallic_specular": 0.0},
+		"mcc_void_e": {"albedo_color": Color(1.69, 1.46, 1.51), "metallic_specular": 0.0},
+		"mcc_soffit_e": {"albedo_color": Color(2.98, 2.45, 2.25), "metallic_specular": 0.0},
+		# The cage and drum glass, blended and drawn after the film (render priority MAX; the film is MAX - 1). The film
+		# redraws the screen as it was copied before any see-through surface, so a blended pane drawn before it vanished
+		# (t21), and dithered in the opaque pass it read as TV static (t62h, Baggins and both Sonnets). Lit as the rest, so
+		# it dims at night with the stand; the film's grade and grain are not on it.
+		"mcc_mesh": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX,
+				"metallic_specular": 0.0},
+		# L3's front rail glass, the same way (t62i); a faint tint, no lift (t62l: t62k's lift read as a milky veil)
+		"mcc_rglass": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX,
+				"metallic_specular": 0.0},
+		"mcc_slab_l": {"metallic_specular": 0.0},
+		"mcc_cagegl": {"metallic_specular": 0.0},
+		"mcc_l4sof": {"albedo_color": Color(2.52, 1.99, 2.29), "metallic_specular": 0.0},
+		# L3's left end (t62e): the glazed box, the stair's angled wall, the corridor, the lounge's pier, door and wall
+		"mcc_bx_w": {"metallic_specular": 0.0},
+		"mcc_bx_e": {"metallic_specular": 0.0},
+		"mcc_bx_fr": {"metallic_specular": 0.0},
+		"mcc_col_w": {"metallic_specular": 0.0},
+		"mcc_bx_up": {"metallic_specular": 0.0},
+		"mcc_swedge": {"metallic_specular": 0.0},
+		"mcc_bx_ct": {"metallic_specular": 0.0},
+		"mcc_bx_sof": {"metallic_specular": 0.0},
+		"mcc_bx_tan": {"metallic_specular": 0.0},
+		"mcc_bx_in": {"metallic_specular": 0.0},
+		"mcc_bx_c": {"metallic_specular": 0.0},
+		"mcc_bx_b": {"metallic_specular": 0.0},
+		"mcc_bx_gl": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX,
+				"metallic_specular": 0.0},
+		"mcc_slot": {"metallic_specular": 0.0},
+		"mcc_rail_k": {"metallic_specular": 0.0},
+		"mcc_riser_d": {"metallic_specular": 0.0},
+		"mcc_cwall_d": {"metallic_specular": 0.0},
+		"mcc_hstep": {"metallic_specular": 0.0},
+		"mcc_swall": {"metallic_specular": 0.0},
+		"mcc_cwall": {"metallic_specular": 0.0},
+		"mcc_lpier": {"metallic_specular": 0.0},
+		"mcc_door": {"metallic_specular": 0.0},
+		"mcc_lwall": {"metallic_specular": 0.0},
+		# the lounge's soffit over the box, in shade: mcc_soffit_e's lift times photo / render (77, 85, 98) / (142, 126, 132),
+		# then (t62g) / (66, 85, 105)
+		"mcc_soffit_b": {"albedo_color": Color(1.88, 1.64, 1.58), "metallic_specular": 0.0},
 	},
 	# Optus (2026-11-21, against Google Earth): the white PTFE roof is matte; built at roughness 0.6 it
 	# took the sky's blue from every angle. The bronze fins (tools/grounds/optus/bronze.py) carry the slate
@@ -382,6 +468,25 @@ const MATERIAL_FIX := {
 		"podium": {"metallic": 0.0, "roughness": 1.0, "albedo_color": Color(0.62, 0.58, 0.52)},
 	},
 }
+
+## The MCC's rooms behind the glass, lit after dark (the stand shader's lit_room: their own paint, warm, times this).
+## mcc_glaze_b's paint is about 1.46 x mcc_glaze's (MATERIAL_FIX), so its share is smaller for the same light.
+## (t65c) 0.42 of t65b's: there the night glass clipped to white over 27-36% of L2 and red over 63-82% (both Sonnets).
+const LIT_ROOMS := {"mcc_glaze": 0.25, "mcc_glaze_b": 0.17, "mcc_lounge": 0.35}
+## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
+## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
+## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by
+## its own colour in MATERIAL_FIX (red over green by 1.15 or more: the soffits, ceilings, voids) taken back to grey.
+const NIGHT_GREY := Vector3(0.91, 1.06, 1.03)
+static func night_tint(mat: String) -> Vector3:
+	if not mat.begins_with("mcc_") or LIT_ROOMS.has(mat):
+		return Vector3.ONE
+	var fix: Dictionary = MATERIAL_FIX["mcg"].get(mat, {})
+	var c: Color = fix.get("albedo_color", Color.WHITE)
+	if c.r < 1.15 * c.g:
+		return NIGHT_GREY
+	var lum := 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
+	return NIGHT_GREY * Vector3(lum / c.r, lum / c.g, lum / c.b)
 
 ## The pre-game scene's opening shot at each ground, set by the director in the ground inspector (C copies
 ## it): [x, y, z, facing, looking] exactly as the inspector prints them, in the ground's own metres (x along
@@ -474,22 +579,76 @@ const SEAT_COLOURS := {
 	"seat_mk_teal": Color8(38, 128, 138), "seat_mk_yellow": Color8(222, 182, 44),
 	# GMHBA, from photo p12: blue and white shells in pairs (tools/grounds/gmhba/post/post.py).
 	"seat_gmhba_blue": Color8(52, 60, 74), "seat_gmhba_white": Color8(172, 176, 180),
-	# MCG, by tier from Street View on the ground and Google Earth: pale grey-blue lower and middle tiers,
-	# a blue band along the front of the middle tier, grey-blue top tier (grey-green in the Members'
-	# north-west). Empty-seat photo (Commons "MCG stands 2.jpg", 2015): tiers measure hue 203-206,
-	# saturation 0.04-0.07, not cream or cyan (MCG C13, 10 Dec). The names are the seat files' names
-	# (seats_seat_mcg_<name>.bin): "teal" is the top tier, now grey; "sage" its Members' rows.
-	"seat_mcg_white": Color(0.86, 0.90, 0.97), "seat_mcg_grey": Color(0.72, 0.75, 0.80),
+	# MCG, by tier from Street View on the ground and Google Earth: navy lower tier, pale grey-blue middle tier,
+	# a blue band along the front of the middle tier, grey-blue top tier; the MCC all green. Empty-seat photo
+	# (Commons "MCG stands 2.jpg", 2015): tiers measure hue 196-206, saturation 0.04-0.07, not cream or cyan
+	# (MCG C13, 10 Dec). The names are the seat files' names (seats_seat_mcg_<name>.bin): "teal" is the top tier,
+	# now grey.
+	"seat_mcg_white": Color(0.86, 0.90, 0.97),
 	"seat_mcg_blue": Color(0.18, 0.32, 0.52), "seat_mcg_teal": Color(0.80, 0.82, 0.84),
-	"seat_mcg_sage": Color(0.50, 0.58, 0.56),
+	# The bottom tier (seats -3.4 to 4.9 m up; the middle tier starts at 9.3 m), all but the MCC: slate
+	# navy, the same photo's bottom tier, seat tops (59,68,91) in the shade of the tier above, hue 223, saturation
+	# 0.35 (director, 10 Dec).
+	"seat_mcg_navy": Color(0.225, 0.24, 0.33),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
 	# roof shut, photos read red 1.2-1.4x the grey with green and blue at about half, saturation 0.65; 196,28,36 rendered
 	# 2.05x and 0.30 (PC check 29 Nov, archive round19/seat_red). This red renders as the photos read.
 	"seat_marvel_mred": Color8(134, 48, 47), "seat_marvel_mwhite": Color8(232, 232, 228),
-	# The front of the lower tier from the Members' round to the north: green (a photo sphere on the ground).
-	"seat_mcg_green": Color(0.46, 0.70, 0.58),
+	# The MCC (north-west; each tier to its own aisle: lower 286.7-8.2, middle 287.0-7.7, top 288.9-8.0), one teal-green
+	# seat in the director's photo of the MCC tiers under the MELBOURNE CRICKET CLUB sign (10 Dec). By level, each fitted to photo 01's seat-coloured pixels (people masked out, step1/seatfit.py): the
+	# light differs level to level (L1 in the sun, L2 and L3 under the slab above, L4 open), and the photo's seats read
+	# pale teal, not green: L4 152,189,182, L3 99,135,144, L2 113,151,165, L1 164,205,218 (t17 one-green renders
+	# 116,146,139 / 127,158,150 / 162,191,183 / 68,118,127). "green" is L4 (and any green past the MCC).
+	# (t64) each scaled by photo 01 over the t63d render, the medians at L4 x 300-900 y 40-200, L3 x 1500-2400 y 730-840
+	# (game 640-740), L2 x 300-1400 y 1250-1400 (game 1150-1300), L1 x 2400-2700 y 1850-1940: L4 149,178,171 against
+	# 137,166,159; L3 73,103,104 against 73,82,83 (no green); L2 103,138,148 against 81,116,128; L1 205,227,242 against
+	# 158,182,185 (photo 01's L1 is pale ice-mint, the game's was grey).
+	# (t64b) L3 and L2 again on seat-only boxes (the t64 boxes above took in glass): L3 x 1200-1390 y 860-950 and
+	# x 800-900 y 900-960, photo 93,136,141 against t64's 103,162,169; L2 x 1100-1300 y 1300-1400 and x 2000-2300
+	# y 1250-1350, photo 118,160,172 against 146,183,190
+	# (t64c) The game's sun never reaches L1 or L4 (traced, step1/sunray.py: the roof and the slab above take it), so
+	# each is fitted to photo 01's seats in shade, not its sunlit patches: L4 x 1300-1600 y 20-120, photo 117,158,148
+	# against t64b's 161,190,178; L1 low left, photo 142,175,189 against 195,217,226 (photo 01's low right is in sun).
+	# L1 is graded by the light that reaches each seat, as the mobile renderer has no ambient occlusion: traced from
+	# the model alone (step1/skyvis2.py, aosplit.py), the rear rows under the L2 slab (l1r, 0.34 of the front rows'
+	# light) and the middle rows (l1m, 0.75); blue_l1 is photo 01's scattered blue seats (90,123,178, about 3%).
+	# (t64c) L2 and L3 two-tone, as photo 01 reads them up close: each row a dark green band over pale mint (the
+	# backrests' tops over the folded pans in front of them), where one teal read flat. Backrest the photo's darkest
+	# fifth, pan its lightest, people-free patches (step1/patch.py): L3 x 620-760 y 905-985 53,94,87 / 135,182,184;
+	# L2 x 1417-1457 y 1305-1333 87,129,135 / 167,212,220 (the backrest a little lighter, a person's shade in that fifth)
+	# (t65) L1's middle and rear rows the photo's dark green, binned by that light (step1/l1bin.py): B 0.25-0.5 photo
+	# about 45,66,60 where t64c read 56,82,96; a fourth group l1t (B 0.50-0.55) for the row the front rows' paint lit to
+	# 143,175,192 against the photo's 108,130,142. L3's backrest lifted to the photo's 75,115,110 (t64c 57,108,109).
+	# blue_l1 40% less saturated, about 1.5% of L1, mostly on the right as in photo 01 (aosplit.py).
+	# (t65b) the groups row by row (aosplit.py: the light averaged along each row), l1m and l1r by photo over t65 at their
+	# own seats (step1/l1grp.py): l1m 45,71,63 where t65 read 57,77,91 (blue-slate), l1r 41,48,46 where it read 40,51,49.
+	# (t65c) l1m's rows by frame band (step1/l1rows.py, y 1680-1740): t65b rendered them grass green 73,122,85 where the
+	# photo's are teal 47-56,76-88,69-81, so x0.68, 0.66, 0.88. l1r's top rows navy-slate 58,74,88 where the photo's are
+	# 43,66,61 (Sonnet, x 1700 y 1680): x0.85, 0.97, 0.76 (half way to the full ratio: the walkway regroups those rows)
+	# (t66b) the front block by three boxes across it (step1/box3.py): left 142,181,190 against 145,179,195, centre
+	# 154,199,209 against 155,189,205, so green +3% (l1, l1t); the right's 204,229,244 is photo 01's sunlit patch, left
+	# to the light. Behind the walkway l1m and l1r by photo over t66 at their rows: the photo's dark green 45,66,60.
+	"seat_mcg_green": Color(0.467, 0.607, 0.585), "seat_mcg_green_l3": Color(0.233, 0.333, 0.293),
+	"seat_mcg_green_l2": Color(0.317, 0.460, 0.487), "seat_mcg_green_l1": Color(0.579, 0.697, 0.748),
+	"seat_mcg_green_l1m": Color(0.165, 0.198, 0.154), "seat_mcg_green_l1r": Color(0.164, 0.162, 0.124),
+	"seat_mcg_green_l1t": Color(0.437, 0.518, 0.553),
+	"seat_mcg_blue_l1": Color(0.392, 0.450, 0.582),
+	# The MCC's five-row bank above the MELBOURNE CRICKET CLUB plate: paler mint than the tiers below. Photo 01 reads it
+	# 1.4x the L2 seats (183,217,216 against 115,153,165) where the game, one green throughout, read it alike (115,154,153).
+	# Bluer since t60g: it rendered yellow there (159,186,178 / 182,199,183 at x 450-520 y 690-740 / x 520-560
+	# y 610-650, photo 155,190,196 / 162,197,197).
+	"seat_mcg_mint": Color(0.67, 0.755, 0.765),
+	# The MCC's seats are tip-up, folded when empty (seat_tmpl_seat_mcg_*.bin the backrest; leg_tmpl.bin the folded
+	# pan and its stem, legs_seat_mcg_pan_*.bin): the pan's underside about 0.65 of its backrest in photo 14.
+	# (t64) each scaled with its tier's backrest
+	"seat_mcg_pan_green": Color(0.300, 0.393, 0.384), "seat_mcg_pan_mint": Color(0.437, 0.49, 0.495),
+	"seat_mcg_pan_green_l1": Color(0.377, 0.451, 0.489), "seat_mcg_pan_green_l2": Color(0.516, 0.661, 0.690),
+	"seat_mcg_pan_green_l1m": Color(0.107, 0.128, 0.100), "seat_mcg_pan_green_l1r": Color(0.106, 0.105, 0.081),
+	"seat_mcg_pan_green_l1t": Color(0.285, 0.335, 0.361),
+	"seat_mcg_pan_blue_l1": Color(0.235, 0.270, 0.349),
+	"seat_mcg_pan_green_l3": Color(0.435, 0.587, 0.594),
 	"seat_green": Color(0.314, 0.549, 0.455), "seat_teal": Color(0.384, 0.620, 0.541),
 	"seat_blue": Color(0.2, 0.318, 0.467), "seat_paleblue": Color(0.482, 0.612, 0.714),
 	"seat_mint": Color(0.502, 0.706, 0.655), "seat_dkgreen": Color(0.039, 0.243, 0.125),
