@@ -586,28 +586,44 @@ _arc(0.8,0.12+0.27,0.07,MLA)
 # 120, 112, 96; beams 116, 122, 108 from 108, 109, 96): membrane_lit_under 136, 117, 96 and membrane_lit_truss 133, 124, 104.
 MTU=mat('membrane_lit_truss',0.6)
 for _t in ARCH:_arc(_t,0.12+0.11,0.1,MTU)   # in the steel's paint, a shade greyer than the fabric: 2a's olive-grey crease
-# Under each truss its ladder (photos 2a and 3a): two rails 0.9 m apart just under the fabric, rungs every 0.4 m, and a
-# pale bottom chord 0.7 m under the rails on slim posts every 2 m, the gap between open (2a shows no zigzag). No lilac
-# (3a). The row of bright slots in 2a (~15 px a slot at ~40 px a metre; its brightest pixels 199, 183, 165) is the lit
-# fabric seen between the rungs: a strip of it between the rails, just above the rungs (membrane_lit_slot 165, 144, 129,
-# the fabric's paint by the same ratio); the fabric's own pillows rise away from the truss, so without it the slots
-# showed only the steel's rails beyond (render v7: 156, 155, 131).
-MSL=mat('membrane_lit_slot',0.6)
+# Each truss (photo 2a at full resolution, trusses 40 and 41 straightened into strips through its camera, columns
+# aligned; truss 41 read row by row at 43 px a metre up): a dark box beam against the fabric, 0.57 m deep and 0.6 m
+# wide, body 91, 84, 70; a dark edge 0.12 m along its top, then on each side a row of bright slots 0.16 m tall, every
+# 0.48 m and lit for half of it (207-212, 203-206, 191-195); under the box two near-white tubes: a thin one right under
+# it (8 px, 197, 193, 182) and a thick one (14 px, 192, 180, 163) its centre 0.58 m below the box, joined by a V of
+# struts every 10 m. No lilac (3a). (Round t1's single tube 0.22 m under the box rendered the fabric's colour and
+# vanished; two faint rails, v8, read as see-through strips.) Paint by the steel's response (tex 79, 74, 62 renders
+# 76, 77, 70; tex 153, 139, 121 renders 159, 147, 127): box 95, 81, 62; slots 191, 188, 179; tubes 188, 176, 164.
+MSL=mat('membrane_lit_slot',0.6);MBX=mat('membrane_lit_box',0.6);MCH=mat('membrane_lit_chord',0.6)
 for bi in range(NB):
     i=bi*K;o=RF[i];n=INS[i];sd=Vector((-EN[i][1],EN[i][0],0));L_=(n-o).length
     def ub(t,off,dz=0.0,o=o,n=n,sd=sd,i=i):
         p=o.lerp(n,t)+sd*off;return Vector((p.x,p.y,VL(i,t)-0.12-0.12+dz))
+    BT,BB,BW=0.12,-0.45,0.3   # box top (against the fabric), bottom, half width
     ns=max(8,int(L_/1.0))
     for k in range(ns):
-        t0,t1=k/ns,(k+1)/ns
-        face([bm.verts.new(ub(t0,-0.36,0.1)),bm.verts.new(ub(t1,-0.36,0.1)),
-              bm.verts.new(ub(t1,0.36,0.1)),bm.verts.new(ub(t0,0.36,0.1))],MSL,[(0,t0*L_/4),(0,t1*L_/4),(1,t1*L_/4),(1,t0*L_/4)],Vector((0,0,-1)))
-    for sg in(-0.45,0.45):tube(ub(0,sg),ub(1,sg),0.12,MTU)
-    for k in range(int(L_/0.4)+1):
-        t=k*0.4/L_;tube(ub(t,-0.45),ub(t,0.45),0.06,MTU)
-    nb=int(L_/2.0);tube(ub(0,0,-0.7),ub(1,0,-0.7),0.13,MTU)
-    for k in range(1,nb):
-        tube(ub(k/nb,0,-0.7),ub(k/nb,0),0.04,MTU)
+        t0,t1=k/ns,(k+1)/ns;uvs=[(0,0),(1,0),(1,1),(0,1)]
+        for sg in(-1,1):
+            face([bm.verts.new(ub(t0,sg*BW,BT)),bm.verts.new(ub(t1,sg*BW,BT)),bm.verts.new(ub(t1,sg*BW,BB)),bm.verts.new(ub(t0,sg*BW,BB))],MBX,uvs,sd*sg)
+        face([bm.verts.new(ub(t0,-BW,BB)),bm.verts.new(ub(t1,-BW,BB)),bm.verts.new(ub(t1,BW,BB)),bm.verts.new(ub(t0,BW,BB))],MBX,uvs,Vector((0,0,-1)))
+    for k in range(int(L_/0.48)):
+        t0=(k*0.48+0.12)/L_;t1=t0+0.24/L_
+        for sg in(-1,1):
+            w=sg*(BW+0.005)
+            face([bm.verts.new(ub(t0,w,BT-0.12)),bm.verts.new(ub(t1,w,BT-0.12)),bm.verts.new(ub(t1,w,BT-0.28)),bm.verts.new(ub(t0,w,BT-0.28))],MSL,[(0,0),(1,0),(1,1),(0,1)],sd*sg)
+    TU=BB-0.09;TZ=BB-0.58
+    tube(ub(0,0,TU),ub(1,0,TU),0.09,MCH);tube(ub(0,0,TZ),ub(1,0,TZ),0.15,MCH)
+    for s in range(5,int(L_),10):
+        t=s/L_;dt=0.4/L_
+        for e in(-dt,dt):tube(ub(t+e,0,TU),ub(t,0,TZ),0.05,MCH)
+    # at the inner edge the thick tube climbs to the rim's own chord (below), a post and a brace (photo 2a: each truss
+    # runs into the rim, no square end)
+    RC=-0.51   # the rim chord's centre, 0.75 m under the edge (ub adds -0.24)
+    tube(ub(1,0,TZ),ub(1,0,RC),0.06,MCH);tube(ub(1-1.2/L_,0,TZ),ub(1,0,RC),0.05,MCH)
+# the rim's chord (photo 2a near right, full resolution): a pale tube ringing the opening 0.3 m under the rim's white
+# edge, hung from it on short brackets every 2 m; every truss's box and thin tube run into it
+_ring(INS,lambda i:IZ-0.75,0.15,MCH)
+for i in range(0,N,2):tube(Vector((INS[i].x,INS[i].y,IZ-0.75)),Vector((INS[i].x,INS[i].y,IZ-0.3)),0.04,MCH)
 def box(q,d,a,b,z0,z1,mi):   # an upright box at q: a half-depth along d, b half-width across it
     sd=Vector((-d.y,d.x,0));pts=[q+d*a_+sd*b_ for a_,b_ in((-a,-b),(a,-b),(a,b),(-a,b))]
     lo=[P(p_,z0) for p_ in pts];hi=[P(p_,z1) for p_ in pts]
@@ -1076,7 +1092,7 @@ _cn=me.corner_normals
 _ln=[]
 for _p in me.polygons:
     if _la is not None and _la.data[_p.index].value:_ln+=[tuple(OUT(_la.data[_p.index].value-1))]*_p.loop_total
-    elif _p.material_index in (MTU,MLA):
+    elif _p.material_index in (MTU,MLA,MBX,MSL,MCH):
         _n=(_p.normal+Vector((0,0,-0.35))).normalized();_ln+=[tuple(_n)]*_p.loop_total
     else:_ln+=[tuple(_cn[k].vector) for k in range(_p.loop_start,_p.loop_start+_p.loop_total)]
 me.normals_split_custom_set(_ln)
