@@ -367,8 +367,8 @@ const MATERIAL_FIX := {
 		# soffit to photo 07's dark neutral grey (24, 26, 25) by the turf ratio (r2: 04's brown read orange)
 		# (r3) all by the turf ratio: the upper recess 07's dark green (11, 37, 11), the lower one under L2a and L3's
 		# landings 07's blue-black (10, 20, 25); the blue block's treads navy under L3's clear blue (30, 85, 120), darker
-		# under L2a's (20, 37, 90); the fascias light grey, L3's and the boards over L2b in shade (92, 125, 128), the
-		# ledges below sunlit (165, 172, 142)
+		# under L2a's (20, 37, 90); the ledges below sunlit light grey (165, 172, 142). (r4) Row by row: L3's fascia 07's
+		# cool grey in shade (122, 149, 149; it was sage), the board row over L2b its mixed boards' blue-grey (75, 101, 120)
 		"sw_recess": {"albedo_color": Color(0.46, 0.86, 0.08), "metallic_specular": 0.0},
 		"sw_recess_lo": {"albedo_color": Color(0.37, 0.58, 0.36), "metallic_specular": 0.0},
 		"sw_soffit": {"albedo_color": Color(1.9, 1.76, 1.55), "metallic_specular": 0.0},
@@ -376,7 +376,8 @@ const MATERIAL_FIX := {
 		"sw_tread_riser": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},
 		"sw_tread2": {"albedo_color": Color(0.2, 0.25, 0.9), "metallic_specular": 0.0},
 		"sw_tread2_riser": {"albedo_color": Color(0.2, 0.25, 0.9), "metallic_specular": 0.0},
-		"sw_fascia3": {"albedo_color": Color(0.336, 0.457, 0.35), "metallic_specular": 0.0},
+		"sw_fascia3": {"albedo_color": Color(0.374, 0.477, 0.498), "metallic_specular": 0.0},
+		"sw_board": {"albedo_color": Color(0.27, 0.286, 0.35), "metallic_specular": 0.0},
 		"sw_fascia": {"albedo_color": Color(0.64, 0.71, 0.63), "metallic_specular": 0.0},
 		# (t62i) x photo / t62h at (850, 540): (36, 37, 41) vs (40, 46, 54), blue (Baggins: neutral grey)
 		"mcc_rback": {"albedo_color": Color(1.30, 0.94, 0.74), "metallic_specular": 0.0},
@@ -611,12 +612,14 @@ const SEAT_COLOURS := {
 	# daylight) as a ratio to that photo's own sunlit turf: L3 clear mid blue under the roof, L2b bright mid blue, L2a
 	# navy. L1 pale grey-blue from photo 05 (2024, the stand's own sign in frame): (96, 103, 103) under floodlight, over
 	# its turf (79, 105, 38) a ratio of 1.50, 0.96, 7.0 in linear light, the hue 07's L1 has too (1.68, 1.23, 6.96); the
-	# navy was a 2015 photo's. The right block (r) past bearing 194 is 07's beige-tan on every band. A band's render is
-	# its seats over a floor of aisles and rails: game = a + b x albedo.
-	"seat_mcg_sw_l3": Color(0.02, 0.11, 0.24), "seat_mcg_sw_l3r": Color(0.064, 0.062, 0.046),
-	"seat_mcg_sw_l2b": Color(0.2, 0.251, 0.586), "seat_mcg_sw_l2br": Color(0.62, 0.55, 0.40),
-	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.064, 0.062, 0.046),
-	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51), "seat_mcg_sw_l1r": Color(0.44, 0.42, 0.40),
+	# navy was a 2015 photo's. The right block (r) past bearing 194 is 07's beige-tan on L2b and L1, its L3 a mauve-grey
+	# (110, 106, 110 below the roof's shadow, rows 795-815), and L2a navy right across (rows 925-940). A band's render
+	# is its seats over a floor of aisles and rails: game = a + b x albedo. L2b pale blue so the band as a whole (seats,
+	# navy treads and its front walkway) fits 07's pale blue-white field, one median over rows 884-900.
+	"seat_mcg_sw_l3": Color(0.02, 0.11, 0.24), "seat_mcg_sw_l3r": Color(0.14, 0.135, 0.14),
+	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color(0.62, 0.55, 0.40),
+	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.03, 0.05, 0.25),
+	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51), "seat_mcg_sw_l1r": Color(0.44, 0.46, 0.40),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,

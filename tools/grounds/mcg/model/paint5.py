@@ -534,8 +534,9 @@ d = np.hypot(xx - 3.0, yy - 0.45); a[(d < 0.32) & (d > 0.24), :3] = (140, 138, 1
 for n in ('sw_recess', 'sw_recess_lo', 'sw_soffit', 'sw_tread', 'sw_tread_riser', 'sw_tread2', 'sw_tread2_riser'):
     a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (30, 32, 35)); save(n, a, (2.0, 1.0))
 # (r2) its fascias and board row: plain light-grey concrete, lifted to photo 07 in GroundModels.gd (sw_fascia3 the L3
-# fascia, the boards over L2b and the roof's inner edge, all in the upper stand's shade; sw_fascia the sunlit ledges)
-for n in ('sw_fascia', 'sw_fascia3'):
+# fascia and the roof's inner edge, in the upper stand's shade; sw_board the board row over L2b; sw_fascia the sunlit
+# ledges)
+for n in ('sw_fascia', 'sw_fascia3', 'sw_board'):
     a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (200, 200, 196)); save(n, a, (2.0, 1.0))
 a, p = img(1.0, 1.0); rows(a, p, 0, 1.0, (250, 248, 240)); save('sw_lamp', a, (1.0, 1.0))
 for n, v in (('mcc_conc', 0.3), ('mcc_ceil', 0.3),('mcc_glaze', 0.35), ('mcc_glaze_b', 0.35), ('mcc_lounge', 0.35)):  # occlusion maps (mb.py OCC)

@@ -434,13 +434,14 @@ def warne_extras(mb, A, Bs, seatq):
     E, F = (ba, A['rf']), (bb, Bs['rf'])
     def quad(d0, h0_, d1, h1_, m): mb.face([P(E, d0, h0_), P(F, d0, h0_), P(F, d1, h1_), P(E, d1, h1_)], m)
     # (r2) L2b's fascia a plain light ledge (photo 07 rows 902-912); over its back row, on the wall up to L3's fascia,
-    # the board row (rows 869-880): plain light panels about 5 m long with a grey joint, leaving 07's thin dark recess
-    pan = 'conc_grey' if int(round(A['b'] / 0.5)) % 6 == 5 else 'sw_fascia3'
+    # (r4) the board row (07 rows 869-877, its mixed boards a dark blue-grey in the upper stand's shade), 1.4 m tall
+    # so 07's dark recess runs down to row 868
     quad(dw0, h0, dw0, hw0, 'sw_recess'); quad(dw0, hw0, dl, hl, 'sw_fascia'); quad(db, hb, d3, hb, 'conc_grey')
-    quad(d3 - 0.03, hb, d3 - 0.03, hb + 2.15, pan)  # to 16.3 m: 07's 13 px recess left under L3's fascia
+    quad(d3 - 0.03, hb, d3 - 0.03, hb + 1.4, 'sw_board')
     rm = A['rf'] + dl; tw = TILE.get('tier_rail', (2.0, 1.0))[0]; ua = ba * math.pi / 180 * rm / tw
     ub = ua + (bb - ba) * math.pi / 180 * rm / tw
-    mb.face([P(E, dl - 0.15, hl), P(F, dl - 0.15, hl), P(F, dl - 0.15, hl + 1.0), P(E, dl - 0.15, hl + 1.0)], 'tier_rail',
+    # (r4) its front lip 0.5 m, as the bowl's other tier lips: 07 shows the seats down to the fascia (rows 878-899)
+    mb.face([P(E, dl - 0.15, hl), P(F, dl - 0.15, hl), P(F, dl - 0.15, hl + 0.5), P(E, dl - 0.15, hl + 0.5)], 'tier_rail',
             uv=[(ua, 0), (ub, 0), (ub, 1), (ua, 1)])
     sec = lambda s: dict(b=s['b'], nrow={7: max(1, int(round((db - dl) / ROW)))},
                          S={6: (s['rf'] + dl, Z(hl)), 7: (s['rf'] + db, Z(hb))})
@@ -1323,8 +1324,10 @@ def seat_steps(mb, A, Bs, k, tn, sm, seatq, skip=0, l2b=False):
     # (t64b) nor on its sunlit L1: pale between the seats in photo 01 (x 2300-2700 y 1780-1960), where the dark tread
     # drew each aisle as a chain of dark notches (t63e, rayhit.py at x 690 y 1840: tread_dark_riser)
     tm = 'mcc_tread' if k in (3, 11) and in_mcc(A['b']) else warne_tread(A['b']) if k != 3 else 'tread_dark'
-    if tm == 'sw_tread' and k == 7:  # (r3) L2a's navy, far darker than L3's clear blue; sunlit L2b's grey, as 07's
-        tm = 'tread_dark' if l2b else 'sw_tread2'
+    # (r4) L2a's navy, far darker than L3's clear blue, and right across the stand (07 rows 925-940 past the tan line);
+    # L2b's blue block the same navy (its grey treads read as a grey tier; L3's paint read teal in its sun, p2g)
+    if k == 7 and warne_w(A['b']) >= 0.5 and (tm == 'sw_tread' or not l2b):
+        tm = 'sw_tread2'
     ba, bb = A['b'], A['b'] + ((Bs['b'] - A['b']) % 360)
     if st:  # L4's upstand: its back face down to the dropped front row and its top, from the fascia's edge back
         dz = L4_DROP
