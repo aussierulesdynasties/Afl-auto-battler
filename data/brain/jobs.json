@@ -122,10 +122,11 @@
 			]
 		},
 		"tap_aim": {
-			"text": "A tap nobody touches lands a short way off the place it was aimed at, less for a higher Ruck rating; the spread is sized so Max Gawn's taps reach his mid about 32 in 100 and Darcy Cameron's about 25 (their 2026 hit-outs to advantage).",
+			"text": "Each ruck aims his tap back over his hitting shoulder at his level mid, where the mid stands at the hit, allowing for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
 			"src": [
-				"DIR-2026-12-09-TAP",
-				"RUCK-RATES"
+				"DIR-2026-12-12-AIM",
+				"DIR-2026-12-09-HAND",
+				"DIR-2026-12-11-HIT"
 			]
 		},
 		"ends": [

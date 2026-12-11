@@ -1019,6 +1019,10 @@ Notes on the evidence (second pass):
 | CROSS | Cross R., "Bounce of an oval shaped football", Univ. of Sydney (likely Sports Technology) | ~2010 | https://www.physics.usyd.edu.au/~cross/FootballBounce.pdf |
 | BALL2010 | Ball K., "Kick impact characteristics for different rugby league kicks", ISBS 2010 proceedings (grubber 13.7 ± 2.4 m/s, aimed to stop within 15 m) | 2010 | https://ojs.ub.uni-konstanz.de/cpa/article/view/4492/4180 |
 | AFLCA18 | AFL & Cricket Australia, Handbook of Testing for Synthetic Turf (field standards) | 2018 | https://polytan.com.au/wp-content/uploads/2023/07/2B_AFL_CA_Testing_Manual_-_Mar_2018_f__AFL_CA_Synthetic_Field_Standards_-1.pdf |
+| MENDES13 | Mendes et al., "The Variability of the Serve Toss in Tennis Under the Influence of Artificial Crosswind", J Sports Sci Med 12(2):309-315 (toss start 180.20 cm SD 8.12, peak 297.97 cm SD 28.13) | 2013 | https://www.jssm.org/jssm-12-309.xml-Fulltext |
+| VINT04 | Vint & Hinrichs, front-row volleyball attack, ISBS 2004 Ottawa pp. 135-138 (hand 11.9 m/s, ball 19.4 m/s) | 2004 | https://ojs.ub.uni-konstanz.de/cpa/article/view/1257 |
+| COLEMAN97 | Coleman, "A three-dimensional kinematic analysis of the volleyball jump serve", ISBS 1997 (hand 16.3 m/s, ball 23.7 m/s) | 1997 | https://ojs.ub.uni-konstanz.de/cpa/article/view/3718 |
+| BUCHHOLZ88 | Buchholz, Frederick & Armstrong, "An investigation of human palmar skin friction and the effects of materials, pinch force and moisture", Ergonomics 31(3):317-325 (suede 0.39 dry) | 1988 | https://stacks.cdc.gov/view/cdc/185560/cdc_185560_DS1.pdf |
 | ISSS | Gabrielsen (NBI), Ball Roll, Int. Soc. Sports Surface Science technical meeting | 2004 | https://www.isss-sportsurfacescience.org/downloads/documents/A7ZD60AH55_Gabrielsen_Ball_Roll.pdf.pdf |
 | SALMAN19 | Salman, Kir, Avcioglu, Ozkan, Turkish J Field Crops 24(2):178-184, Table 2 | 2019 | https://dergipark.org.tr/en/download/article-file/849374 |
 | REYN04 | Reyneri & Bruno, "Effects of Wear and Turf Properties on Playing Quality for Soccer", Acta Hort 661:295-299 | 2004 | https://ishs.org/ishs-article/661_37/ |

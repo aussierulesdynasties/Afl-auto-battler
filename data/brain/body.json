@@ -255,27 +255,28 @@
 		]
 	},
 	"throw_release_m": {
-		"value": 2.0,
+		"value": 1.8,
 		"unit": "m",
-		"text": "The ball leaves the umpire's raised hand about 2.0 m up. An estimate: the grand final film shows the arm raised but cannot measure the height; the top of the throw (throw_top_m) is fitted together with it.",
+		"text": "The ball leaves the umpire's hand 1.80 m up: where a tennis player's ball toss starts (180.2 cm on average over 240 serves by 12 experienced players). No umpire's release has been measured.",
 		"src": [
-			"GF26"
+			"MENDES13"
 		]
 	},
-	"throw_top_m": {
-		"value": 4.8,
-		"unit": "m",
-		"text": "The top of the throw, 4.8 m on average: fitted with the 2.0 m release so the rucks' hit comes 1.24 s after the throw in the middle, as measured at the grand final (1.12-1.45 s over 6 throws). Above the umpiring handbook's 'about 4 m' (throw_up_height_m), which is advice to umpires, not a measurement.",
+	"throw_top_ratio": {
+		"value": 2.0,
+		"unit": "x the two rucks' mean height",
+		"text": "The umpire throws it 'twice the height of your rucks and straight': each throw is aimed at a top twice the mean height of the two rucks (4.10 m for two 205 cm rucks).",
 		"src": [
-			"GF26"
+			"AFLQ-UMP26"
 		]
 	},
 	"throw_top_sd_m": {
-		"value": 0.3,
+		"value": 0.281,
 		"unit": "m",
-		"text": "How much one throw's top differs from the next: a spread of 0.30 m, fitted so the hit times spread like the grand final's 1.12-1.45 s.",
+		"text": "How far one throw's top lands from its aim: a spread of 0.281 m, as the tops of tennis ball tosses spread over 240 serves by 12 experienced players, so the differences between throwers are in it.",
 		"src": [
-			"GF26"
+			"MENDES13",
+			"DIR-2026-12-12-SPREAD"
 		]
 	},
 	"throw_up_height_m": {
@@ -292,6 +293,47 @@
 		"text": "The throw is straight every time: it comes down within 0.3 m of the middle of the centre circle.",
 		"src": [
 			"DIR-2026-12-09-THROW"
+		]
+	},
+	"throw_hold": {
+		"text": "The umpire holds the ball point up as he throws it: its long axis straight up, not turning. It flies so until a ruck hits it.",
+		"src": [
+			"DIR-2026-12-12-HOLD"
+		]
+	},
+	"palm_rebound": {
+		"value": 1.5,
+		"unit": "x the speed palm and ball close at",
+		"text": "The ball springs off the ruck's palm: along the palm's push it leaves 1.5 times as fast as palm and ball were closing. Volleyball strikes send the ball off 1.45 (jump serve: hand 16.3 m/s, ball 23.7 m/s) to 1.63 (spike: hand 11.9 m/s, ball 19.4 m/s) times the hand's speed.",
+		"src": [
+			"VINT04",
+			"COLEMAN97",
+			"DIR-2026-12-12-PALM"
+		]
+	},
+	"palm_friction": {
+		"value": 0.39,
+		"unit": "friction ratio",
+		"text": "The palm's grip on the ball: dry skin on leather holds with friction 0.39 (7 people's washed and dried finger pads pinching suede, a brushed leather; no ball leather has a dry figure). Across the palm the hit changes the ball's speed by at most 0.39 of its change along the push; up to that the ball rolls off the palm, and the roll sets it turning.",
+		"src": [
+			"BUCHHOLZ88"
+		]
+	},
+	"tap_arm_max_mps": {
+		"value": 10.4,
+		"unit": "m/s",
+		"text": "The fastest a ruck's arm moves at the hit: an elite AFL player's hand reaches 10.4 m/s handballing as fast as he can.",
+		"src": [
+			"PARR09"
+		]
+	},
+	"tap_arm_cv": {
+		"value": 0.06,
+		"unit": "share of his arm speed (one spread)",
+		"text": "A ruck's arm speed varies from hit to hit by 6% (one spread), as an elite AFL player's handball does (9.8 +/- 0.6 m/s over his accurate handballs). Each ruck aims his tap allowing for all of his own leap and run-in; it misses only by this.",
+		"src": [
+			"PARR09",
+			"DIR-2026-12-12-AIM"
 		]
 	},
 	"radius_m": {

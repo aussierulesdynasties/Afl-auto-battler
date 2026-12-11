@@ -511,6 +511,30 @@
 			"year": "2018",
 			"url": "https://polytan.com.au/wp-content/uploads/2023/07/2B_AFL_CA_Testing_Manual_-_Mar_2018_f__AFL_CA_Synthetic_Field_Standards_-1.pdf"
 		},
+		"MENDES13": {
+			"kind": "behaviour",
+			"source": "Mendes P.C., Fuentes J.P., Mendes R., Martins F.M.L., Clemente F.M. & Couceiro M.S., \"The Variability of the Serve Toss in Tennis Under the Influence of Artificial Crosswind\", J Sports Sci Med 12(2):309-315 (12 experienced male players, 240 serves a condition; Table 1, no wind, height: toss start 180.20 cm (SD 8.12), peak 297.97 cm (SD 28.13))",
+			"year": "2013",
+			"url": "https://www.jssm.org/jssm-12-309.xml-Fulltext"
+		},
+		"VINT04": {
+			"kind": "behaviour",
+			"source": "Vint P.F. & Hinrichs R.N., \"Factors related to the development of ball speed and to the incidence of one-legged landings in the front-row volleyball attack\", ISBS 2004 Ottawa, pp. 135-138 (9 players of the 1999 USA A2 women's national team, 32 attacks: hand 11.9 +/- 0.9 m/s at contact, ball 19.4 +/- 2.3 m/s after)",
+			"year": "2004",
+			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/1257"
+		},
+		"COLEMAN97": {
+			"kind": "behaviour",
+			"source": "Coleman S.G., \"A three-dimensional kinematic analysis of the volleyball jump serve\", ISBS 1997 (11 international players of Great Britain, one serve each: hand 16.3 +/- 1.5 m/s at impact, ball 23.7 +/- 2.1 m/s after)",
+			"year": "1997",
+			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/3718"
+		},
+		"BUCHHOLZ88": {
+			"kind": "behaviour",
+			"source": "Buchholz B., Frederick L.J. & Armstrong T.J., \"An investigation of human palmar skin friction and the effects of materials, pinch force and moisture\", Ergonomics 31(3):317-325 (4 male and 3 female subjects; Table 2, suede: static friction 0.39 +/- 0.06 dry, 0.66 +/- 0.11 moist)",
+			"year": "1988",
+			"url": "https://stacks.cdc.gov/view/cdc/185560/cdc_185560_DS1.pdf"
+		},
 		"ISSS": {
 			"kind": "behaviour",
 			"source": "Gabrielsen (NBI), Ball Roll, Int. Soc. Sports Surface Science technical meeting",
@@ -964,6 +988,41 @@
 			"words": "A+. Ruck adds reach",
 			"where": "question box, 11 Dec 2026 22:57 AEDT, board n3_qc1_short_board",
 			"what": "Who wins the rucks' hit: the first hand to the ball wins it; two hands there within a split second send it loose; there is no chance in it. Each Ruck point above the No. 1 rucks' average adds a sliver of reach and each point below takes some away, sized so the 18 real No. 1 rucks come out near their 2026 hit-out records."
+		},
+		"DIR-2026-12-12-GF": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Grand Final data may only be used to check that results look right across many simulated ball-ups (distributions and ranges), never as a value written into the code or an exact test target.",
+			"where": "chat, 12 Dec 2026 02:48 AEDT, the step C2 rework order",
+			"what": "Grand final figures are checks across many simulated ball-ups (distributions and ranges), never a setting in the code or an exact test target."
+		},
+		"DIR-2026-12-12-PALM": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Springs off, 1.5x (Recommended)",
+			"where": "question box, 12 Dec 2026 04:22 AEDT, board q1_contact",
+			"what": "The ball springs off the ruck's palm: along the push it leaves 1.5 times as fast as palm and ball close, as volleyball hand strikes measure."
+		},
+		"DIR-2026-12-12-SPREAD": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "28 cm, like different people (Recommended)",
+			"where": "question box, 12 Dec 2026 04:22 AEDT, board q2_throw",
+			"what": "One throw's top lands about its aim with the spread measured across 12 tennis players' ball tosses, 0.281 m, so the differences between umpires are in it."
+		},
+		"DIR-2026-12-12-HOLD": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Point up",
+			"where": "question box, 12 Dec 2026 04:22 AEDT, board q4_hold",
+			"what": "The umpire holds the ball point up as he throws it up: long axis straight up, not turning."
+		},
+		"DIR-2026-12-12-AIM": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "is this a script or natural football ? / Natural, no link (Recommended)",
+			"where": "question box, 12 Dec 2026 04:22 and 04:47 AEDT, boards q3_rating and q3b_rating",
+			"what": "Every ruck hits by the same physics and allows for all of his own leap and run-in; his taps miss only by his arm speed varying 6% from hit to hit. His Ruck rating does not steer the tap; it wins the hit through reach. Replaces DIR-2026-12-09-TAP's 'a little, by Ruck rating' for the tap."
 		}
 	},
 	"gaps": {
