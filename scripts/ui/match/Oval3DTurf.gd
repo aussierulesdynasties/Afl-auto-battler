@@ -386,6 +386,10 @@ const CITY_GLOW_AT := {"barossa": 0.25}
 ## photo 3a's spot (3a: 24). At 2.3 they stand 4.2 and 22, the one sky between the two photos' cameras (2.8: 3.5 and
 ## 17; 11 Dec 2026). A wet night's lit cloud keeps its own.
 const NIGHT_SKY_CLEAR := 2.3
+## The clear night's sky colour in the match (VignetteGround.SKY's brightness): navy toward slate, between the night
+## photos' skies (05 at the MCG a blue-grey, 3a at Optus a navy). At VignetteGround.SKY the night's warm white balance
+## turned it a grey-mauve at both grounds (11 Dec 2026).
+const NIGHT_SKY := Color(0.015, 0.0333, 0.0385)
 ## The city's glow, a sphere drawn round the camera; made the first night it is needed.
 var _glow: MeshInstance3D
 ## The last oval_night set (_windows): the wet film mirrors the city's glow by it.
@@ -402,7 +406,7 @@ func _windows(k: float) -> void:
 		if env != null and not _stand_mats.is_empty():
 			_glass_sky()
 		if env != null and wet_kit > 0.5 and env.fog_enabled:
-			env.fog_light_color = Oval3DRain.haze_colour(k)
+			_rain_haze(k)
 	RenderingServer.global_shader_parameter_set("oval_city", float(CITY_GLOW_AT.get(ground, 1.0)))
 	if _glow == null and k > 0.0 and oval != null:
 		var sphere := SphereMesh.new()
@@ -440,6 +444,7 @@ func _wet_world(wet: bool) -> void:
 	RenderingServer.global_shader_parameter_set("oval_wet", wet_kit)
 	_windows(1.0 if slot == VignetteKickoff.NIGHT else 0.0)
 	Oval3DRain.haze(env, wet, maxf(_night_k, 0.0))
+	_rain_haze(maxf(_night_k, 0.0))
 	if not wet and oval.get("_far_view") == true:   # dry again: the surroundings' haze, not none
 		oval.call("_backdrop_haze")
 	var level := str(oval.get("quality")) if oval.get("quality") != null else ""
@@ -455,6 +460,9 @@ func _wet_world(wet: bool) -> void:
 		fill.rotation_degrees = Vector3(-58.0, 150.0, 0.0)
 		fill.light_color = Color(0.98, 0.98, 0.98)
 		fill.light_energy = WET_DAY_TOWERS
+		# the towers and the roof's lamps are on under the rain's cloud, as at a late game (the Gabba's overcast photo,
+		# 4.09 pm in rain: every head and the roof-edge lamps lit)
+		_set_towers(maxf(_tower_level, float(TOWERS_ON[VignetteKickoff.TWILIGHT])))
 
 
 ## The air's own haze on a dry day (the York Park QA, 2026-11-22: far hills stayed as dark as
@@ -466,11 +474,42 @@ func _wet_world(wet: bool) -> void:
 ## it (warm at a late game, gone at night). A wet day keeps the rain's grey (Oval3DRain.haze).
 ## Cheap on a phone: one exponential per pixel.
 const HAZE_DENSITY := 3.0e-5
+## The rain's mist by day (_rain_haze), lit by the cloud: the far stands at about a fifth of the turf under a white sky,
+## as the overcast Adelaide photo has them (0.17 to 0.21; the Gabba's 0.51 to 0.92).
+const RAIN_DAY_HAZE := 0.025
 
 
 ## The dry day's haze: exponential fog at HAZE_DENSITY in the seen sky's horizon colour and
 ## brightness; none without a drawn sky, and the rain's grey left as it is on a wet day under an
 ## open sky.
+## The rain's haze in daylight is the cloud's own light: the drawn sky's horizon at its brightness on screen, as a dry
+## day's haze is, going to the rain's dark grey (Oval3DRain.haze_colour) as night comes (share k). At the rain's dark
+## grey by day the far stands under a white sky went near-black, where the overcast Gabba and Adelaide photos keep
+## theirs at a fifth to nine-tenths of the turf (MCG from photo 07's spot, 11 Dec 2026). Lit that bright, the mist is
+## thinner (RAIN_DAY_HAZE); toward night its thickness and its light (thickness times brightness) each go to the night's,
+## so a late game in rain (a quarter night) isn't the day's bright mist at near the night's thickness (it fogged the
+## stands to the turf's brightness).
+func _rain_haze(k: float) -> void:
+	if not env.fog_enabled:
+		return
+	var night := Oval3DRain.haze_colour(k)
+	var sm: ShaderMaterial = env.sky.sky_material if env.sky != null and env.background_mode == Environment.BG_SKY else null
+	if sm == null or k >= 1.0:
+		env.fog_light_color = night
+		env.fog_light_energy = 1.0
+		env.fog_density = Oval3DRain.HAZE_DENSITY
+		return
+	var hc = _sky_param(sm, "seen_horizon")
+	if hc == null or (hc as Color).a == 0.0:
+		hc = _sky_param(sm, "horizon")
+	var e := float(_sky_param(sm, "energy")) * _num(_sky_param(sm, "view"), 1.0)
+	var t := clampf(k, 0.0, 1.0)
+	var dens := lerpf(RAIN_DAY_HAZE, Oval3DRain.HAZE_DENSITY, t)
+	env.fog_density = dens
+	env.fog_light_color = Color(hc as Color, 1.0).lerp(night, t)
+	env.fog_light_energy = lerpf(RAIN_DAY_HAZE * e, Oval3DRain.HAZE_DENSITY, t) / dens
+
+
 func _haze() -> void:
 	if weather == VignetteWeather.WET and not roof_on():   # under a shut roof no rain's grey is drawn (apply's wet)
 		return
@@ -665,7 +704,7 @@ func _night(wet: bool) -> void:
 	env.sky = null
 	env.background_mode = Environment.BG_COLOR
 	var sky: Array = VignetteWeather.sky(weather, slot)
-	env.background_color = sky[1] if sky.size() > 1 else VignetteGround.SKY
+	env.background_color = sky[1] if sky.size() > 1 else NIGHT_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	# The backdrop is one flat colour, not a sky: mirrored in the turf at a low angle it
 	# lays a grey film over the grass. The wet sheen comes from the lights instead.

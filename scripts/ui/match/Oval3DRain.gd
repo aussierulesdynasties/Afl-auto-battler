@@ -112,6 +112,10 @@ static func haze_colour(night: float) -> Color:
 	return Color(0.15, 0.151, 0.153).lerp(Color(0.035, 0.031, 0.027), clampf(night, 0.0, 1.0))
 
 
+## The haze's thickness (at night; a lit day's mist is thinner, Oval3DTurf._rain_haze).
+const HAZE_DENSITY := 0.55
+
+
 ## Rain haze: depth fog that starts 40 m from the camera and thickens to the far stands, so the
 ## men stay clear and only the distance greys (cheap on a phone). The prototype's values.
 ## Turns env's depth fog on or off; on, it runs from 40 m to 280 m in haze_colour(night) and touches
@@ -121,7 +125,7 @@ static func haze(env: Environment, on: bool, night := 0.0) -> void:
 	if not on:
 		return
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_density = 0.55
+	env.fog_density = HAZE_DENSITY
 	env.fog_depth_begin = 40.0
 	env.fog_depth_end = 280.0
 	env.fog_depth_curve = 1.0
