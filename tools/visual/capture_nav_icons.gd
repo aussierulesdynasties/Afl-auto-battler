@@ -66,6 +66,12 @@ func _run() -> void:
 
 	# The hub once the season is over: Season review, Training, Coaching, Main menu.
 	_fresh(state, _clubs[0])
+	# The season below is played week by week: none is until the players' brain plays matches
+	# (the dice are gone, row 233), so this loop would never end. Stop here, plainly.
+	if not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_nav_icons: needs played matches; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	while not state.season.is_regular_done():
 		state.advance()
 	state.ensure_finals()

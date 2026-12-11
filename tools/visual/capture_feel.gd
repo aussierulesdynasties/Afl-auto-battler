@@ -92,11 +92,15 @@ func _run() -> void:
 	await process_frame
 	var args := _args()
 	var effect := str(args.get("effect", "hub"))
-	# "break" stands in a played match: none until the players' brain plays matches (row 233).
-	if effect == "break" and not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
-		push_error("capture_feel: \"break\" needs a played match; none until the players' brain plays matches (row 233)")
-		quit(1)
-		return
+	# "break" stands in a played match, "result" shows the round just played, and go:season_review
+	# and go:offseason play the whole season first (a loop that would never end): no match is played
+	# until the players' brain plays them (row 233).
+	if not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		for e in effect.split(","):
+			if e in ["break", "result", "go:season_review", "go:offseason"]:
+				push_error("capture_feel: \"%s\" needs played matches; none until the players' brain plays matches (row 233)" % e)
+				quit(1)
+				return
 	var out := str(args.get("out", "/tmp/feel"))
 	var secs := float(args.get("secs", "3"))
 	_rounds = int(args.get("rounds", "6"))
