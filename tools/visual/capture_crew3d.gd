@@ -26,12 +26,20 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out := str(args[0]) if args.size() > 0 else "user://crew3d"
 	var seed := int(args[1]) if args.size() > 1 else 31
+	# The crew at work films a played match: none until the players' brain plays matches (row 233).
+	# "portraits" (each role standing, close) needs no match.
+	if not (args.size() > 2 and str(args[2]) == "portraits") and not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_crew3d: the crew at work needs a played match; none until the players' brain plays matches (row 233). \"portraits\" works.")
+		quit(1)
+		return
 	DirAccess.make_dir_recursive_absolute(out)
 	var gdb = root.get_node("GameDB")
 	var Squad_ = load("res://scripts/sim/Squad.gd")
 	var Sim = load("res://scripts/sim/MatchSim.gd")
+	# No match is played (the dice are gone, row 233): the two teams are named and stand in
+	# their places on an empty log; nothing is rolled.
 	var res: Dictionary = Sim.new(Squad_.new("FRE", gdb.club_list("FRE"), true, "FRE"),
-			Squad_.new("STK", gdb.club_list("STK"), false, "STK"), seed).run()
+			Squad_.new("STK", gdb.club_list("STK"), false, "STK"), seed).result()
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(900, 900)
 	var pv = load("res://scripts/ui/PitchView.gd").new()

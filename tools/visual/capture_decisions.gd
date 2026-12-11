@@ -44,6 +44,11 @@ func _run() -> void:
 				var wh := str(a[i + 1]).split("x")
 				W = int(wh[0])
 				H = int(wh[1])
+	# --live reads a played match: none until the players' brain plays matches (row 233).
+	if live_after >= 0.0 and not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_decisions: --live needs a played match; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	await process_frame
 	DirAccess.make_dir_recursive_absolute(out)
 	var state = root.get_node("GameState")

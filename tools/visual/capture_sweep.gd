@@ -36,6 +36,11 @@ func _run() -> void:
 			"--size":
 				var wh := str(a[i + 1]).split("x")
 				_size = Vector2i(int(wh[0]), int(wh[1]))
+	# The match screen needs a played match: none until the players' brain plays matches (row 233).
+	if screen == "match" and not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_sweep: the match screen needs a played match; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	await process_frame
 	_state = root.get_node("GameState")
 	var db: Node = root.get_node("GameDB")

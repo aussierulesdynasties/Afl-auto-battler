@@ -22,7 +22,9 @@ func _run() -> void:
 	for pair in PAIRS:
 		var h: String = pair[0]
 		var a: String = pair[1]
-		var res: Dictionary = Sim.new(Squad_.new(h, gdb.club_list(h), true, h), Squad_.new(a, gdb.club_list(a), false, a), 31).run()
+		# No match is played (the dice are gone, row 233): the two teams are named and stand in
+		# their places on an empty log; nothing is rolled.
+		var res: Dictionary = Sim.new(Squad_.new(h, gdb.club_list(h), true, h), Squad_.new(a, gdb.club_list(a), false, a), 31).result()
 		res["home"] = h
 		res["away"] = a
 		for sz in SIZES:

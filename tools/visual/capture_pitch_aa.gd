@@ -6,6 +6,8 @@ extends SceneTree
 ## Writes <out>_off.png, <out>_on.png and <out>_crops.png, and prints
 ## AA_TIME lines (mean CPU and GPU render ms over --frames, default 300).
 ##   --seed N (default 42)   --kind K (default goal): the frame is just before it
+## Until the players' brain plays matches (row 233) no match is played and the log is empty: the
+## frame is the opening one, the men in their places, whatever --kind says.
 ##   --w W --h H (default 412 x 915, a phone in portrait)
 
 func _initialize() -> void:
@@ -32,7 +34,9 @@ func _run() -> void:
 	var sim = load("res://scripts/sim/MatchSim.gd").new(
 			squad_script.new("GEE", db.club_list("GEE"), true, "GEE"),
 			squad_script.new("COL", db.club_list("COL"), false, "COL"), int(args.get("seed", "42")))
-	var res: Dictionary = sim.run()
+	# No match is played (the dice are gone, row 233): the two teams are named and stand in
+	# their places on an empty log; nothing is rolled.
+	var res: Dictionary = sim.result()
 	res["home"] = "GEE"
 	res["away"] = "COL"
 	root.size = Vector2i(w, h)
@@ -49,6 +53,8 @@ func _run() -> void:
 		if str(res["events"][i]["kind"]) == str(args.get("kind", "goal")):
 			target = maxi(0, i - 2)
 			break
+	if res["events"].is_empty():
+		print("AA no match played (row 233): the opening frame, not one before a %s" % str(args.get("kind", "goal")))
 	var guard := 0
 	while pitch.current_index() < target and guard < 200000:
 		pitch._process(1.0 / 60.0)
