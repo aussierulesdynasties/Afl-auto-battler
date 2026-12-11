@@ -648,9 +648,13 @@ func _test_ball_bounces_as_the_turf_test() -> void:
 		widest = maxf(widest, e.pos.distance_to(ends[0].pos))
 	print("  a turning ball after 8 s stepped three ways: %d bounces each, ends %.3f m apart (single-precision rounding, magnified by its turning at each bounce)" % [
 			int(ends[0].landings), widest])
-	_check(ends.all(func(e): return int(e.landings) == int(ends[0].landings) and int(e.mode) == b_s.Mode.LOOSE
-			and e.vel.length() < EPS), "stepped three ways it bounces as often and stops: %s" % str(
-			ends.map(func(e): return "%s after %d" % [str(e.pos), int(e.landings)])))
+	var all_stop := true
+	var stops: Array = []
+	for e in ends:
+		all_stop = all_stop and int(e.landings) == int(ends[0].landings) and int(e.mode) == b_s.Mode.LOOSE \
+				and e.vel.length() < EPS
+		stops.append("%s after %d" % [str(e.pos), int(e.landings)])
+	_check(all_stop, "stepped three ways it bounces as often and stops: %s" % str(stops))
 	_check(int(ends[0].mode) == b_s.Mode.LOOSE and ends[0].vel.length() < EPS and int(ends[0].landings) >= 3,
 			"after %d bounces it rolls, and after 8 s it has stopped: mode %d, %s m/s" % [int(ends[0].landings),
 			int(ends[0].mode), str(ends[0].vel)])
