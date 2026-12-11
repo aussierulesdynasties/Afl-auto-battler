@@ -271,6 +271,7 @@ func apply(p_weather: String, p_slot: String) -> void:
 	# Under a shut roof the roof's lights do the same at any hour.
 	var turf_slot := VignetteKickoff.DAY if (slot == VignetteKickoff.NIGHT and _towers() != null) or indoor else slot
 	var g: Array = VignetteWeather.grass(turf_w, VignetteGround.GRASS, turf_slot)
+	var apron := Color.BLACK
 	if wet:
 		# The flat views darken wet turf to show the wet; here the sheen shows it, so the
 		# colour goes half as dark (fully, the lit ground reads near black).
@@ -278,22 +279,37 @@ func apply(p_weather: String, p_slot: String) -> void:
 		# green, darker. So the dry colour, a shade darker and greyer (measured: without the grey, soaked turf under
 		# lights goes neon once the sheen is kept to the puddles).
 		var dry: Array = VignetteWeather.grass("", VignetteGround.GRASS, turf_slot)
-		var grey := 0.08 if turf_slot == VignetteKickoff.DAY else 0.3
-		g = dry.map(func(c: Color) -> Color:
+		# By day and late the rain photo's muted olive (WET_TURF_HUE); under the night's warm balance that olive drew
+		# yellow (174, 171, 98), so the night keeps the dry colour a shade greyer.
+		var night := slot == VignetteKickoff.NIGHT
+		var hue := Color.WHITE if night else WET_TURF_HUE
+		var fit := 0.08 if night else WET_TURF_FIT
+		var soak := func(c: Color) -> Color:
 			var l := c.get_luminance()
-			return c.lerp(Color(l, l, l), grey) * 0.95)
+			return c.lerp(Color(hue.r * l, hue.g * l, hue.b * l), fit) * 0.95
+		g = dry.map(soak)
+		# the grass past the boundary is soaked the same (it stood bright saturated green in the frame's corners)
+		apron = soak.call(VignetteWeather.grass("", [VignetteGround.APRON], turf_slot)[0])
 	mat.set_shader_parameter("grass_a", g[0] * _tint)
 	mat.set_shader_parameter("grass_b", g[1] * _tint)
-	var apron: Color = VignetteWeather.grass(turf_w, [VignetteGround.APRON], turf_slot)[0]
+	if not wet:
+		apron = VignetteWeather.grass(turf_w, [VignetteGround.APRON], turf_slot)[0]
 	mat.set_shader_parameter("apron_col", apron * _tint)
 	var worn: Color = VignetteGround.WORN[1]
 	mat.set_shader_parameter("worn_col", VignetteWeather.daylit(Color(worn.r, worn.g, worn.b), turf_slot))
 	mat.set_shader_parameter("wet", 1.0 if wet else 0.0)
+	# a wet day's grass brightens towards a glancing look (WET_TURF_MIRROR); not at night
+	var mirror_on := wet and slot != VignetteKickoff.NIGHT
+	mat.set_shader_parameter("wet_sky", WET_TURF_MIRROR["share"] if mirror_on else 0.0)
+	mat.set_shader_parameter("wet_sky_pow", WET_TURF_MIRROR["pow"])
+	mat.set_shader_parameter("wet_sky_max", WET_TURF_MIRROR["max"])
+	mat.set_shader_parameter("wet_sky_dim", WET_TURF_MIRROR["dim"] if mirror_on else 1.0)
 	mat.set_shader_parameter("hot", 1.0 if hot else 0.0)
 	mat.set_shader_parameter("wind", VignetteWeather.wind(turf_w))
 	mat.set_shader_parameter("wind_dir", Vector2(1.0, 0.25).normalized())
 	# Under lights the stripes stand out more than in flat daylight.
 	mat.set_shader_parameter("stripe_amount", lerpf(0.24, 0.16, d))
+	mat.set_shader_parameter("stripe_contrast", WET_STRIPE_CONTRAST if wet else STRIPE_CONTRAST)
 
 	# A hot day's ground is still a watered AFL ground: the fine day's green with some dried
 	# patches (the full straw look goes lime under the TV tone, rule 2.81; approved hot sky, 2.84).
@@ -307,6 +323,7 @@ func apply(p_weather: String, p_slot: String) -> void:
 		# 17b and 17c: the day's full stripes, then a fifth of them, read as wide dark bands from the wing).
 		mat.set_shader_parameter("grass_b", (g[0] as Color).lerp(g[1], 0.2) * _tint)
 		mat.set_shader_parameter("stripe_amount", INDOOR_STRIPES)
+		mat.set_shader_parameter("stripe_contrast", 1.0)
 	_copy_look()
 
 	# Rule 2.81, the TV broadcast tone: AgX with a footy-TV grade (contrast up a tenth, colour up
@@ -390,6 +407,19 @@ const NIGHT_SKY_CLEAR := 2.3
 ## photos' skies (05 at the MCG a blue-grey, 3a at Optus a navy). At VignetteGround.SKY the night's warm white balance
 ## turned it a grey-mauve at both grounds (11 Dec 2026).
 const NIGHT_SKY := Color(0.015, 0.0333, 0.0385)
+## A ground's clear night sky fitted to its own night photo (the backdrop's glow_share, lift and sky_tint). In linear
+## light against the turf the MCG's sky from photo 07's spot already stood at photo 05's (top 0.14, low 0.25 against 0.22,
+## 0.26), but rose 1.8 times from the top of the frame to the roofline where 05 rises 1.2: less of the city's glow, and
+## the light it took added evenly in 05's blue-grey. Optus's from photo 3a's spot stood 1.45 times 3a's against the turf
+## and grey-brown low down (25, 35, 52 high, 41, 48, 59 low) where 3a is navy (14, 27, 45 and 24, 38, 64), with the same
+## rise (11 Dec 2026). "gain": the MCG's sky drawn at photo 05's own level on screen (39, 45, 58), not at its ratio to
+## the turf: the night turf is held near a fine day's (rules 2.112, 2.114), about four times 05's, and at 05's ratio the
+## sky read as a dusk slate (80, 92, 117) over the stands (jury w7, 12 Dec 2026). So dark, the film's cool lows drew it
+## navy (28, 40, 64); its tint brings back 05's blue-grey.
+const NIGHT_SKY_FIT := {
+	"mcg": {"glow": 0.3, "lift": Vector3(0.0055, 0.0064, 0.0104), "gain": 0.25, "tint": Vector3(1.42, 1.18, 0.89)},
+	"optus": {"tint": Vector3(0.47, 0.68, 1.0)},
+}
 ## The city's glow, a sphere drawn round the camera; made the first night it is needed.
 var _glow: MeshInstance3D
 ## The last oval_night set (_windows): the wet film mirrors the city's glow by it.
@@ -427,7 +457,12 @@ func _windows(k: float) -> void:
 		# while the sky is drawn it carries the glow itself (oval3d_sky.gdshader)
 		_glow.visible = k > 0.0 and env.background_mode == Environment.BG_COLOR
 		(_glow.material_override as ShaderMaterial).set_shader_parameter("backdrop", env.background_color)
-		(_glow.material_override as ShaderMaterial).set_shader_parameter("clear_gain", NIGHT_SKY_CLEAR)
+		var fit: Dictionary = NIGHT_SKY_FIT.get(ground, {})
+		(_glow.material_override as ShaderMaterial).set_shader_parameter("clear_gain",
+				NIGHT_SKY_CLEAR * float(fit.get("gain", 1.0)))
+		(_glow.material_override as ShaderMaterial).set_shader_parameter("glow_share", float(fit.get("glow", 1.0)))
+		(_glow.material_override as ShaderMaterial).set_shader_parameter("lift", fit.get("lift", Vector3.ZERO))
+		(_glow.material_override as ShaderMaterial).set_shader_parameter("sky_tint", fit.get("tint", Vector3.ONE))
 
 
 ## How lit the city's windows are with the sun alt degrees up: none from 10 up, all from 4 below.
@@ -445,6 +480,9 @@ func _wet_world(wet: bool) -> void:
 	_windows(1.0 if slot == VignetteKickoff.NIGHT else 0.0)
 	Oval3DRain.haze(env, wet, maxf(_night_k, 0.0))
 	_rain_haze(maxf(_night_k, 0.0))
+	if _towers() != null:
+		# the heads' haze shows against the dark cloud late and at night, hardly against a day's bright deck
+		_towers().set_rain(wet, 1.0 - 0.7 * VignetteKickoff.daylight(slot))
 	if not wet and oval.get("_far_view") == true:   # dry again: the surroundings' haze, not none
 		oval.call("_backdrop_haze")
 	var level := str(oval.get("quality")) if oval.get("quality") != null else ""
@@ -474,21 +512,24 @@ func _wet_world(wet: bool) -> void:
 ## it (warm at a late game, gone at night). A wet day keeps the rain's grey (Oval3DRain.haze).
 ## Cheap on a phone: one exponential per pixel.
 const HAZE_DENSITY := 3.0e-5
-## The rain's mist by day (_rain_haze), lit by the cloud: the far stands at about a fifth of the turf under a white sky,
-## as the overcast Adelaide photo has them (0.17 to 0.21; the Gabba's 0.51 to 0.92).
-const RAIN_DAY_HAZE := 0.025
+## The rain's mist by day and late (_rain_haze): a grey veil lit by the cloud and the towers that adds light with
+## distance. In the MCG rain photo (1 Apr 2024, from high behind the western goals) the far stands sit at 1.0 to 1.65
+## times the mid turf and the far turf at 1.5, the near turf darker (0.6); the game drew the far stands at 0.3 to 0.9,
+## deep navy, behind a mist of 0.025. Its thickness (of the depth haze's 40 to 280 m), its colour (a neutral grey: a
+## warm one washed the stands beige) and its light, a level in the world like the turf's (not set for the exposure), so
+## the veil keeps its share of the turf at any exposure. Thin enough that the far tiers, their seats and the lit strip
+## under the roof still read through it, as in the photo.
+const RAIN_DAY_HAZE := 0.6
+const RAIN_HAZE_COLOUR := Color(1.0, 1.0, 1.0)
+const RAIN_HAZE_TARGET := 0.26
 
 
 ## The dry day's haze: exponential fog at HAZE_DENSITY in the seen sky's horizon colour and
 ## brightness; none without a drawn sky, and the rain's grey left as it is on a wet day under an
 ## open sky.
-## The rain's haze in daylight is the cloud's own light: the drawn sky's horizon at its brightness on screen, as a dry
-## day's haze is, going to the rain's dark grey (Oval3DRain.haze_colour) as night comes (share k). At the rain's dark
-## grey by day the far stands under a white sky went near-black, where the overcast Gabba and Adelaide photos keep
-## theirs at a fifth to nine-tenths of the turf (MCG from photo 07's spot, 11 Dec 2026). Lit that bright, the mist is
-## thinner (RAIN_DAY_HAZE); toward night its thickness and its light (thickness times brightness) each go to the night's,
-## so a late game in rain (a quarter night) isn't the day's bright mist at near the night's thickness (it fogged the
-## stands to the turf's brightness).
+## The rain's haze in daylight and late is the lit veil of the rain photo (RAIN_DAY_HAZE, RAIN_HAZE_COLOUR at
+## RAIN_HAZE_TARGET on screen), going to the rain's dark grey (Oval3DRain.haze_colour) as night comes (share k): toward
+## night its thickness and its light (thickness times brightness) each go to the night's.
 func _rain_haze(k: float) -> void:
 	if not env.fog_enabled:
 		return
@@ -499,14 +540,11 @@ func _rain_haze(k: float) -> void:
 		env.fog_light_energy = 1.0
 		env.fog_density = Oval3DRain.HAZE_DENSITY
 		return
-	var hc = _sky_param(sm, "seen_horizon")
-	if hc == null or (hc as Color).a == 0.0:
-		hc = _sky_param(sm, "horizon")
-	var e := float(_sky_param(sm, "energy")) * _num(_sky_param(sm, "view"), 1.0)
+	var e := RAIN_HAZE_TARGET / RAIN_HAZE_COLOUR.get_luminance()
 	var t := clampf(k, 0.0, 1.0)
 	var dens := lerpf(RAIN_DAY_HAZE, Oval3DRain.HAZE_DENSITY, t)
 	env.fog_density = dens
-	env.fog_light_color = Color(hc as Color, 1.0).lerp(night, t)
+	env.fog_light_color = RAIN_HAZE_COLOUR.lerp(night, t)
 	env.fog_light_energy = lerpf(RAIN_DAY_HAZE * e, Oval3DRain.HAZE_DENSITY, t) / dens
 
 
@@ -655,7 +693,21 @@ const EXPOSURE_WET := {"day": 1.0, "twilight": 0.6, "night": 1.0}
 ## The overcast you see on a wet day, on screen (_sky_view): near white, as a deck of cloud is in the photos, the turf
 ## under it about a fifth of its brightness (Gabba 3 Feb 2008 and Adelaide Oval 27 Nov 2008, Flickr CC BY-SA, turf to sky
 ## 0.19 and 0.16; the game 0.19 from photo 07's spot, where 0.5 drew a dark slate sky and 1.49).
-const WET_SKY_TARGET := 3.0
+## Late in rain the sky behind the towers is dark cloud, not a white deck: in the MCG rain photo (1 Apr 2024, from high
+## behind the western goals, towers on) the cloud at the top of the frame is 0.75 times the mid turf and the lit rain over
+## the far roof 1.6 times, where the game drew both at about 8. The day keeps its brighter deck; only the light differs.
+## On screen, so set for each look's own exposure (EXPOSURE_WET). Under a full deck the cloud against the turf hardly
+## changes with the sun's height, so the wet day holds the late photo's ratios too (at 2.2 the day's sky stood 4.9 to
+## 5.9 times the turf, white, the towers and roofline lost in it).
+const WET_SKY_TARGET := {"day": 0.37, "twilight": 0.2}
+## The rain's cloud as seen (_cloud_light): dark textured grey (lit tops, darker bellies), blue-grey and darker upward
+## (zenith; the photo's top of frame 106, 112, 121) and lit a neutral grey low down by the towers' light in the rain
+## (rim, at rim_energy), so it rises about twice from the top of the frame to the roofline, as in the rain photo (at 1.0
+## the roofline stood 2.0 times the turf against 1.59). The top of the frame is low cloud, lit mostly by that light on its
+## underside, so how high it reaches up the cloud (cloud_rim_reach) sets the top: at the clear sky's 0.5 the top stood 0.5
+## times the turf against the photo's 0.75, whatever the cloud's own paint (doubled, 0.55).
+const WET_SKY_PAINT := {"lit": Color(0.21, 0.225, 0.267), "dark": Color(0.075, 0.087, 0.111),
+		"zenith": Color(0.19, 0.2, 0.225), "rim": Color(0.8, 0.8, 0.79), "rim_energy": 0.85, "cloud_rim_reach": 0.58}
 
 
 ## How far a ground's own towers are up in each look (Oval3DTowers): full at night; at a late
@@ -705,15 +757,20 @@ func _night(wet: bool) -> void:
 	env.background_mode = Environment.BG_COLOR
 	var sky: Array = VignetteWeather.sky(weather, slot)
 	env.background_color = sky[1] if sky.size() > 1 else NIGHT_SKY
+	if wet:
+		# rain cloud lit from below is a neutral grey, not the wet palette's brown (MCG from photo 07's spot, 11 Dec 2026)
+		var l := env.background_color.get_luminance()
+		env.background_color = Color(l, l, l * 1.03)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	# The backdrop is one flat colour, not a sky: mirrored in the turf at a low angle it
 	# lays a grey film over the grass. The wet sheen comes from the lights instead.
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	sun.rotation_degrees = Vector3(-58.0, 150.0, 0.0)
+	var pitch: float = NIGHT_PITCH.get(ground, -58.0)
+	sun.rotation_degrees = Vector3(pitch, 150.0, 0.0)
 	sun.light_color = Color(0.97, 1.0, 0.97)
 	sun.light_energy = 1.6
 	fill.visible = true
-	fill.rotation_degrees = Vector3(-58.0, -30.0, 0.0)
+	fill.rotation_degrees = Vector3(pitch, -30.0, 0.0)
 	fill.light_color = Color(0.92, 0.95, 1.0)
 	fill.light_energy = 0.5
 	# pc14 (Marvel): the old green fill (0.4, 0.46, 0.4) leaned the facades green after dark (+3); pc16: a neutral one
@@ -729,8 +786,19 @@ func _night(wet: bool) -> void:
 		sun.light_energy *= 0.85
 		sun.light_color = sun.light_color.lerp(Color(0.93, 0.95, 1.0), 0.4)
 		env.ambient_light_energy *= 1.1
+	var tint: Vector3 = NIGHT_LIGHT.get(ground, Vector3.ONE)
+	if tint != Vector3.ONE:
+		sun.light_color = _tinted(sun.light_color, tint)
+		fill.light_color = _tinted(fill.light_color, tint)
+		env.ambient_light_color = _tinted(env.ambient_light_color, tint)
 	if _towers() != null:
 		_tower_night(wet)
+
+
+## A light's colour times `t`, worked in linear light.
+static func _tinted(c: Color, t: Vector3) -> Color:
+	var l := c.srgb_to_linear()
+	return Color(l.r * t.x, l.g * t.y, l.b * t.z).linear_to_srgb()
 
 
 ## The even fill's colour under the shut roof.
@@ -754,6 +822,26 @@ const INDOOR_LIGHT_ENERGY := 0.7
 const INDOOR_FILL_ENERGY := 0.45
 ## How much the mown stripes show under the shut roof (stripe_amount; 0.16-0.24 outdoors).
 const INDOOR_STRIPES := 0.04
+## The share of the cut's light/dark difference drawn under an open sky (the shader's stripe_contrast). Measured in linear
+## light down a strip of turf, light band over dark: the photos read 1.06 (MCG 05, night), 1.07 and 1.08 (Optus 2a, shade
+## and sun), where the full cut drew 1.26 to 1.28 (MCG day and night, Optus day) and 1.47 (Optus night) (11 Dec 2026).
+## The shut roof's cut is fitted to its own photo and keeps the full share.
+const STRIPE_CONTRAST := 0.27
+## Soaked turf in heavy rain shows almost no cut (the MCG rain photo, 1 Apr 2024, Flickr CC BY-SA, from high behind the
+## western goals: a muted mid green, the bands barely there).
+const WET_STRIPE_CONTRAST := 0.1
+## Soaked turf's colour, as a multiple of each band's own brightness: the rain photo's muted olive (mid turf 115, 134, 65,
+## where the game's wet turf drew 85, 127, 46 by day and 66, 93, 40 late, a third too green). WET_TURF_FIT is the share
+## of the dry colour taken to it; the 0.95 keeps soaked grass a shade darker.
+const WET_TURF_HUE := Color(0.88, 1.075, 0.606)
+const WET_TURF_FIT := 0.8
+## A wet day's turf from the rain photo's spot (wet_mcg_2024-04-01): near the camera 0.60 of the mid turf, the far side
+## 1.53 (ours 0.93 and 1.24, the haze giving 0.22 of the far's; with no haze the turf drew flat, 0.95 and 1.02). The
+## soaked grass brightens the flatter the eye meets its water, in its own green (oval3d_ground wet_sky): dim the grass
+## seen straight down, share and pow the curve, max its ceiling. Fitted on both wet looks with the mid turf's
+## brightness held (late: far 1.60; early afternoon: 1.44). The near turf meets the eye at nearly the mid turf's angle
+## from this spot, so the angle takes it only to about 0.83.
+const WET_TURF_MIRROR := {"share": 1.6, "pow": 2.0, "max": 5.0, "dim": 0.33}
 
 
 ## The shut roof's look: the day's sun kept for the roof's top, the sky's light read (the night's
@@ -1055,6 +1143,23 @@ const STAND_SHADER := preload("res://scripts/ui/match/oval3d_stand.gdshader")
 ## Share of the sun a translucent roof membrane passes to its underside (a PTFE sheet passes about 10-15%;
 ## tuned by eye against the Gabba's 2019 photo sphere).
 const MEMBRANE_THROUGH := 0.45
+## A ground's night light, red, green and blue in linear light, at the same brightness (its luminance 1): photo 3a (Optus,
+## 22 May 2026 night) has the bowl a neutral grey under the LED floodlights (median sRGB 113, 112, 103), where the night's
+## warm film balance left the game's bowl rosy-brown (187, 169, 160) and its turf too red (11 Dec 2026).
+const NIGHT_LIGHT := {"optus": Vector3(0.853, 1.048, 0.992)}
+## How steeply a ground's night lights come down (the main set's and the weaker set's pitch; -58 elsewhere). Optus's
+## lamps ring the roof's inner edge and light every side of the bowl alike; from behind the far wing at 58 degrees the
+## near and middle rings faced them head-on and drew 0.64 to 0.98 of the turf against photo 3a's 0.36 to 0.53 (11 Dec 2026).
+const NIGHT_PITCH := {"optus": -75.0}
+## The seating bowl under a translucent roof (its seats, and the model's materials named in "mats") takes the light the
+## lit membrane above it gives off, as a share of what lights the membrane: by day the sun through the fabric
+## (`through`), after dark the floodlit bowl off its underside ("night", linear: photo 3a's cool grey-white). Only higher than "from" m,
+## the tier open to the membrane (Optus: the middle tier's seats end at 19.7 m, the upper tier's start at 20; the middle
+## tier sits under the upper one, and lit as well it washed out pale pink). The engine lights
+## a seat from the sky and the sun alone, so in the roof's shadow the upper tier read near black (Optus from photo 3a's
+## spot by day, upper tier to sunlit turf 0.017; the 2021 and 2025 day photos from high up show every row, 0.15 to 0.30).
+const ROOF_FILL := {"optus": {"from": 19.85, "mats": ["seats", "terrace", "riser", "aisle", "aisle_step"],
+		"day": 1.5, "night": Vector3(0.168, 0.279, 0.552)}}
 ## The share of the night's fill an open roof's top keeps, in red, green and blue: measured to a neutral grey through
 ## the night's camera (lavapipe, 2026-12-01: the fill as it is read olive (50, 55, 43); this reads (50, 50, 50)).
 const NIGHT_ROOF_TINT := Vector3(1.0, 0.95, 1.07)
@@ -1062,6 +1167,10 @@ const NIGHT_ROOF_TINT := Vector3(1.0, 0.95, 1.07)
 const AMB_KEYS := ["amb_down", "amb_low", "amb_level", "amb_high", "amb_up"]
 ## Every stand material light_stands made.
 var _stand_mats: Array[ShaderMaterial] = []
+## The seats under a translucent roof (ROOF_FILL), one material a colour.
+var _roof_seats: Array[ShaderMaterial] = []
+## The near seats' shader (GroundModels.SEAT_NEAR_SHADER), for the seats under a translucent roof.
+const SEAT_SHADER := preload("res://scripts/ui/match/seat_near.gdshader")
 ## The wet square's mirror, at a ground with paving that mirrors (Oval3DMirror.PAVING).
 var mirror: Oval3DMirror
 ## Where the city's office windows start (metres from the centre): inside it the landmark models hold the stadium's own
@@ -1127,6 +1236,32 @@ func light_stands(model: Node) -> void:
 	if mirror == null and Oval3DMirror.has(ground):
 		mirror = Oval3DMirror.new(self)
 		add_child(mirror)
+	# the seats under a translucent roof (ROOF_FILL): drawn by the near seats' shader, which lights them as their own
+	# material did and adds the membrane's light by height
+	_roof_seats.clear()
+	if ROOF_FILL.has(ground):
+		var own := {}
+		for mmi: MultiMeshInstance3D in model.find_children("*", "MultiMeshInstance3D", true, false):
+			if not mmi.has_meta("seats"):
+				continue
+			var done := mmi.material_override as ShaderMaterial   # a model lit before keeps its seats' shader
+			if done != null and done.shader == SEAT_SHADER:
+				if not _roof_seats.has(done):
+					_roof_seats.append(done)
+				continue
+			var sm := mmi.material_override as StandardMaterial3D
+			if sm == null:
+				continue
+			if not own.has(sm):
+				var nm := ShaderMaterial.new()
+				nm.shader = SEAT_SHADER
+				nm.set_shader_parameter("albedo", sm.albedo_color)
+				nm.set_shader_parameter("fade_from", 1e6)   # no far rows here: every seat stays drawn
+				nm.set_shader_parameter("fade_to", 2e6)
+				nm.set_shader_parameter("roof_from", float(ROOF_FILL[ground]["from"]))
+				own[sm] = nm
+				_roof_seats.append(nm)
+			mmi.material_override = own[sm]
 	_light_stands()
 
 
@@ -1288,6 +1423,25 @@ func _light_stands() -> void:
 		if m.resource_name.begins_with("membrane_lit"):
 			var sun_e := sun.light_energy if sun != null and sun.visible else 0.0
 			m.set_shader_parameter("through", Vector3.ONE * MEMBRANE_THROUGH * sun_e)
+	_roof_fill()
+
+
+## The seating bowl under a translucent roof (ROOF_FILL), lit by the membrane above it. Set on every look drawn: the sun
+## moves with the clock.
+func _roof_fill() -> void:
+	var sun_e := sun.light_energy if sun != null and sun.visible else 0.0
+	if not ROOF_FILL.has(ground):
+		return
+	var fill_at: Dictionary = ROOF_FILL[ground]
+	var lit := Vector3.ONE * MEMBRANE_THROUGH * sun_e * float(fill_at["day"])
+	if slot == VignetteKickoff.NIGHT:
+		lit = fill_at["night"]
+	for m in _roof_seats:
+		m.set_shader_parameter("roof_fill", lit)
+	for m in _stand_mats:
+		if (fill_at["mats"] as Array).has(m.resource_name):
+			m.set_shader_parameter("roof_fill", lit)
+			m.set_shader_parameter("roof_from", float(fill_at["from"]))
 
 
 ## The sky's light (its cosine-weighted mean, as the engine lights a face from the sky) for a face
@@ -1396,8 +1550,13 @@ func _cloud_light() -> void:
 	sm.set_shader_parameter("zenith", Color(0.565, 0.57, 0.575))
 	sm.set_shader_parameter("horizon", Color(0.67, 0.67, 0.67))
 	# E4: clear _sky_light's blue seen_zenith/seen_horizon so wet overcast sky reflections and haze stay neutral grey
-	sm.set_shader_parameter("seen_zenith", Color(0.0, 0.0, 0.0, 0.0))
-	sm.set_shader_parameter("seen_horizon", Color(0.0, 0.0, 0.0, 0.0))
+	# The seen cloud darkens upward and glows low down where the towers light the rain (WET_SKY_PAINT); the light it
+	# throws on the ground (zenith, horizon) stays the overcast's.
+	sm.set_shader_parameter("seen_zenith", Color(WET_SKY_PAINT["zenith"], 1.0))
+	sm.set_shader_parameter("seen_horizon", Color(0.67, 0.67, 0.67, 1.0))
+	sm.set_shader_parameter("rim", WET_SKY_PAINT["rim"])
+	sm.set_shader_parameter("rim_energy", WET_SKY_PAINT["rim_energy"])
+	sm.set_shader_parameter("cloud_rim_reach", WET_SKY_PAINT["cloud_rim_reach"])
 	sm.set_shader_parameter("bowl", Color(0.16, 0.16, 0.17))
 	sm.set_shader_parameter("grass", Color(0.14, 0.2, 0.1))
 	sm.set_shader_parameter("glow_energy", 0.0)
@@ -1409,8 +1568,8 @@ func _cloud_light() -> void:
 	sun.directional_shadow_max_distance = 160.0
 	_stand_shade(false)
 	env.adjustment_color_correction = null
-	_sky_look({"cover": 1.0, "cloud_size": 1.6, "cloud_lit": Color(0.655, 0.66, 0.665), "cloud_dark": Color(0.415, 0.42, 0.425),
-			"cloud_sun": 0.15, "target": WET_SKY_TARGET})
+	_sky_look({"cover": 1.0, "cloud_size": 1.6, "cloud_lit": WET_SKY_PAINT["lit"], "cloud_dark": WET_SKY_PAINT["dark"],
+			"cloud_sun": 0.15, "target": WET_SKY_TARGET.get(slot, WET_SKY_TARGET[VignetteKickoff.DAY])})
 
 
 ## Sets each of a look's sky settings; "target" is kept for _sky_view.
@@ -1442,8 +1601,10 @@ func _sky_view() -> void:
 		var lum := 0.2126 * hz.r + 0.7152 * hz.g + 0.0722 * hz.b
 		sm.set_shader_parameter("view", float(sm.get_meta("target"))
 				/ (env.tonemap_exposure * float(sm.get_shader_parameter("energy")) * lum))
-	# A ground with its surroundings hazes them into the horizon you see (Oval3D._backdrop_view).
-	if env.fog_enabled:
+	# A ground with its surroundings hazes them into the horizon you see (Oval3D._backdrop_view); in rain the rain's veil.
+	if env.fog_enabled and wet_kit > 0.5:
+		_rain_haze(maxf(_night_k, 0.0))
+	elif env.fog_enabled:
 		env.fog_light_color = Color(hz.r, hz.g, hz.b)
 		var v = sm.get_shader_parameter("view")
 		env.fog_light_energy = float(sm.get_shader_parameter("energy")) * (float(v) if v != null else 1.0)
@@ -1620,7 +1781,8 @@ var _live_sky: Sky
 var _live_mat: ShaderMaterial
 
 ## The turf settings a look keeps and blends.
-const TURF_KEYS := ["grass_a", "grass_b", "apron_col", "worn_col", "stripe_amount", "hot"]
+const TURF_KEYS := ["grass_a", "grass_b", "apron_col", "worn_col", "stripe_amount", "stripe_contrast", "hot",
+		"wet_sky", "wet_sky_pow", "wet_sky_max", "wet_sky_dim"]
 ## The environment settings a look keeps.
 const ENV_KEYS := ["background_mode", "background_color", "ambient_light_source", "ambient_light_color",
 		"ambient_light_energy", "ambient_light_sky_contribution", "reflected_light_source"]
@@ -1890,6 +2052,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 		_light_stands()   # the drawn look's own light on the stands (it calls _glass_sky)
 	else:
 		_glass_sky()
+		_roof_fill()
 	_windows(windows_at(alt))
 
 

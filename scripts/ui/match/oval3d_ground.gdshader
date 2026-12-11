@@ -28,10 +28,21 @@ uniform vec3 apron_col : source_color = vec3(0.13, 0.32, 0.14);
 uniform vec3 worn_col : source_color = vec3(0.38, 0.36, 0.22);
 uniform vec3 mud_col : source_color = vec3(0.31, 0.25, 0.17);
 uniform float wet = 0.0;        // 0 dry .. 1 soaked
+// A wet day under cloud: soaked grass reads darker looking down on it near the camera and brighter towards the far
+// side, where the eye meets its water at a glancing angle (the rain photo: far turf 1.53 of the mid turf, near 0.60),
+// and every level keeps the same green. So the grass's own colour is scaled by the angle, the paint left white:
+// wet_sky_dim + wet_sky * (1 - cos)^wet_sky_pow, at most wet_sky_max more (wet_sky 0, dim 1: dry looks and the night).
+// A light added from the sky instead turned the far turf khaki and lost its lines.
+uniform float wet_sky = 0.0;
+uniform float wet_sky_pow = 2.0;     // how fast it brightens towards a glancing look
+uniform float wet_sky_dim = 1.0;     // the grass seen straight down
+uniform float wet_sky_max = 5.0;     // the most it adds
 uniform float hot = 0.0;        // 0 .. 1 dried out
 uniform float wind = 0.0;       // 0 calm .. 1 strong breeze
 uniform vec2 wind_dir = vec2(1.0, 0.0);
 uniform float stripe_amount = 0.16;
+// The share of the bands' difference drawn (1 the full cut); see the use in fragment().
+uniform float stripe_contrast = 1.0;
 // The ground's cut (Oval3DTurf.MOWING): 0 across the ground, 1 along it, 2 checkerboard,
 // 3 diagonal, 4 diamonds; the bands' width in metres.
 uniform int mow_pattern = 0;
@@ -179,6 +190,8 @@ void fragment() {
 		vec2 m2 = mow_pass(p, d1, -n1, look, mw);
 		stripe = clamp(0.5 + (m1.x - 0.5) * 0.6 + (m2.x - 0.5) * 0.6, 0.0, 1.0);
 	}
+	// How far apart the light and dark bands sit, colour and shade together (Oval3DTurf.STRIPE_CONTRAST).
+	stripe = 0.5 + (stripe - 0.5) * stripe_contrast;
 	vec3 grass = mix(to_srgb(grass_a), to_srgb(grass_b), stripe);
 	// The flat views' turf colours are strong; lit in 3D they go neon. Turf on a broadcast
 	// is a muted green (red about 0.6 of green): take a quarter of the colour toward grey.
@@ -257,6 +270,12 @@ void fragment() {
 	ink *= 1.0 - 0.55 * clamp(churn * wet + thin * 0.5, 0.0, 1.0) * step(1.0, speck);
 	col = mix(col, vec3(0.96, 0.96, 0.93), ink * 0.92);
 	ALBEDO = lin(col) * mix(1.0, turf_gain, true_colour);
+	if (wet_sky > 0.0) {
+		// the grass's own green, darker looking down on it and brighter towards a glancing look (the photo's three
+		// levels keep one hue); the paint on top keeps its white (the photo's far lines stay clear)
+		float gain = wet_sky_dim + min(wet_sky * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), wet_sky_pow), wet_sky_max);
+		ALBEDO *= mix(gain, 1.0, ink * 0.92);
+	}
 	// Dry turf is matte; wet blades hold a film of water that catches the lights. Paint and
 	// mud lie flat; the blades' normals give the grain its light and shade.
 	// Water sits in patches (the low spots): the sheen there, the rest just dark and damp.

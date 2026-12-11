@@ -107,9 +107,10 @@ func place() -> void:
 
 ## The haze's own grey follows the light: a neutral overcast grey by day (it leaned blue, and
 ## the day read cold), sinking to a dim warm grey after dark (pc14: a fixed day grey lifted the
-## night stands into a pale wash). night is the windows' own 0..1 (Oval3DTurf._windows).
+## night stands into a pale wash). night is the windows' own 0..1 (Oval3DTurf._windows). After dark a neutral grey, the
+## towers' light in the falling rain (a warmer, darker one left the far stands saturated navy through it, 11 Dec 2026).
 static func haze_colour(night: float) -> Color:
-	return Color(0.15, 0.151, 0.153).lerp(Color(0.035, 0.031, 0.027), clampf(night, 0.0, 1.0))
+	return Color(0.15, 0.151, 0.153).lerp(Color(0.05, 0.05, 0.051), clampf(night, 0.0, 1.0))
 
 
 ## The haze's thickness (at night; a lit day's mist is thinner, Oval3DTurf._rain_haze).

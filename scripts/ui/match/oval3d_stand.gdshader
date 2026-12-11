@@ -43,6 +43,10 @@ uniform float ref_scale = 1.0;
 // A translucent roof membrane's underside (the Gabba's PTFE, a material named "membrane_lit*"): the sun
 // shining through it, as its own light, with no grey correction (Oval3DTurf._light_stands sets it from the sun).
 uniform vec3 through = vec3(0.0);
+// A seating bowl's surfaces under a translucent roof (Oval3DTurf.ROOF_FILL): the light the lit membrane above gives off,
+// higher than roof_from in the world (the tiers the roof covers).
+uniform vec3 roof_fill = vec3(0.0);
+uniform float roof_from = 1e6;
 // A shut roof's top in daylight (Oval3DTurf._roof_top): the day's sun on the faces seen turned up (NORMAL faces the
 // camera on either side here, cull_disabled), which the roof's own lamps below leave unlit; faces seen from below
 // (its underside) take none of it.
@@ -167,6 +171,7 @@ void fragment() {
 	fix *= 1.0 - above;
 	float top = mix(max(n_y, 0.0), clamp(0.35 + 0.65 * n_y, 0.0, 1.0), above);
 	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0) + a.rgb * top_light * top;
+	EMISSION += a.rgb * roof_fill * ao * smoothstep(roof_from - 0.3, roof_from + 0.3, wy);
 	if (wet_up > 0.0) {
 		// the film of water: the sky it faces, by Schlick's share (water's 0.02 head-on)
 		float fw = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
