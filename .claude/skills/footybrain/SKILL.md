@@ -118,9 +118,14 @@ chat its not a suggestion, its a demand".
   ball; a free kick for "dropping the ball"; the 3 Dec "Backs up" and "Turnover" boxes.
 - Drafted but unasked questions are under "Open questions for him" in `references/rulings.md`; they are not rulings.
 
-## 5. The Gemini loop
+## 5. The critic loop
 
-"use Gemini as a sounding board for each build ... Repeat the cycle until the job is complete" (1 Dec); "make sure to
+**Now (11 Dec 2026, step C):** with AGY's Gemini allowance used up for the week, the director: "screw agy, just spawn
+yourself a haiku and a sonnet critic, brief them well". The critics are two of Claude's own agents, one on Haiku and
+one on Sonnet, each briefed on the whole job (his critic words, his standing rules, every file the proposal builds
+on, the questions) and run side by side. The cycle below is unchanged; only who critiques changed.
+
+Before 11 Dec: "use Gemini as a sounding board for each build ... Repeat the cycle until the job is complete" (1 Dec); "make sure to
 bounce the ideas off of gemini for review" (9 Dec, brain). Cycle: proposal (in a file; send the path), Gemini says what
 to change, build the revised proposal, Gemini critiques the finished work and lists fixes, fix, repeat until the job
 is complete (memory `gemini-propose-build-critique-loop.md:11-18`). The stopped 5 Dec brains attempt

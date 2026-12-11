@@ -938,6 +938,32 @@
 			"source": "NIST, CODATA 2022 value: standard acceleration of gravity g_n = 9.806 65 m s-2 (exact)",
 			"year": "2022",
 			"url": "https://physics.nist.gov/cgi-bin/cuu/Value?gn"
+		},
+		"GRYKO18": {
+			"kind": "behaviour",
+			"source": "Gryko et al., Anthropometric Variables and Somatotype of Young and Professional Male Basketball Players, Sports 6(1):9 (professional centres: 199.8 cm tall, 44.09 cm across the shoulders)",
+			"year": "2018",
+			"url": "https://www.mdpi.com/2075-4663/6/1/9"
+		},
+		"TAI20": {
+			"kind": "behaviour",
+			"source": "Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off)",
+			"year": "2020",
+			"url": "https://www.mdpi.com/2076-3417/10/1/309"
+		},
+		"DIR-2026-12-11-RUNIN": {
+			"kind": "director",
+			"date": "2026-12-11",
+			"words": "then have them start to run in right as the umpire goes to bounce it. you dont need clips, you know the timing goal, just measure it and move on",
+			"where": "chat, 11 Dec 2026 16:20 AEDT, the step C plan",
+			"what": "Each ruck starts his run as the umpire goes to throw, a set time before the ball leaves the hand, sized so a ruck 4.1 m out at the release reaches 0.7 m out about 0.80 s after it, as the grand final's rucks did: 0.40 s before the release."
+		},
+		"DIR-2026-12-11-HIT": {
+			"kind": "director",
+			"date": "2026-12-11",
+			"words": "A+. Ruck adds reach",
+			"where": "question box, 11 Dec 2026 22:57 AEDT, board n3_qc1_short_board",
+			"what": "Who wins the rucks' hit: the first hand to the ball wins it; two hands there within a split second send it loose; there is no chance in it. Each Ruck point above the No. 1 rucks' average adds a sliver of reach and each point below takes some away, sized so the 18 real No. 1 rucks come out near their 2026 hit-out records."
 		}
 	},
 	"gaps": {
@@ -1060,10 +1086,6 @@
 		"S-avoidance": {
 			"section": "spec",
 			"what": "How far players keep from each other when running: the research gives none."
-		},
-		"S-ruck-reach": {
-			"section": "spec",
-			"what": "Which reach inside the sourced range a ruck has, and how it follows his ratings."
 		},
 		"G3-soccer-clearance": {
 			"section": "G3",

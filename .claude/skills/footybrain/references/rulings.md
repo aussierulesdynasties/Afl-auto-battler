@@ -11,6 +11,24 @@ anything.
 
 ## 11 December 2026
 
+- **22:57 · who wins the tap when both hands get there (DIR-2026-12-11-HIT).** "A+. Ruck adds reach" (asked: when
+  both rucks get a hand to the ball at nearly the same moment, who wins the hit; board
+  `.claude/review/n3_qc1_short_board.png`; the others were A, first hand wins; B, each jump a little early or late by
+  chance; D, clearly first wins and a close tap is a draw weighted to height and Ruck rating). Meaning: the hand that
+  reaches the ball first wins the tap, and two hands there within a split second send it loose; no chance in it; each
+  Ruck point above the No. 1 rucks' average adds a sliver of reach (below it takes some away), sized so the 18 real
+  No. 1 rucks come out near their 2026 records (fitted on the Ruck ratings that read each ruck's own hit-outs: Gawn's
+  Ruck 83, his overall 93; the board's note that A+ still needed re-sizing was wrong). Where: `jobs.json` ruck `who_wins_hit`, `body.json` (C1). Source: transcript c4467b24,
+  2026-12-11T11:57:31Z.
+- **16:20 · when the rucks start their run at a centre ball-up (DIR-2026-12-11-RUNIN).** "then have them start to run
+  in right as the umpire goes to bounce it. you dont need clips, you know the timing goal, just measure it and move on"
+  (asked: the game's rucks start from a standstill as the ball leaves the hand and need 1.10 s from 4.1 m out to 0.7 m
+  out; the Grand Final rucks took 0.80 s; re-cut clips to time the real run start, work it out, or leave it).
+  Meaning: each ruck starts his run as the umpire goes to throw, a set time before the ball leaves the hand, sized so a
+  ruck 4.1 m out at the release reaches 0.7 m out 0.80 s after it (GF26). Measured in the prototype: 0.40 s before the
+  release for a Speed 34 ruck (most rucks); he is then running 2.6 m/s at the release, 0.55 m on from where he
+  started. No new clips. Where: `body.json` (C1), `.claude/review/n3c_proto/q5_game.py`. Source: transcript c4467b24,
+  2026-12-11T05:20:16Z.
 - **03:37 · step B and the 1/40 s step (DIR-2026-12-11-STEP).** "1/40 s step (Recommended)" (asked: build step B, the
   match world, its position log and the picture from above, with bodies moving every 1/40 s, or keep 1/25 s).
   Meaning: step B is approved as the revised plan (`.claude/review/n3_step_b_proposal.md` revision 2, after AGY), and
@@ -26,6 +44,16 @@ anything.
   (board: Jack Henry on Mitch Lewis; the other answer was two metres goal side). Meaning: at a centre ball-up each
   back stands one arm's reach (0.835 m, `gather_reach`) nearer the goal he defends, on the line from his man to its
   middle. Where: `phases.json` P1; `BrainCentreSetup.gd`. Source: transcript c4467b24, 2026-12-10T16:37:42Z.
+  Why the back is placed from his man, 11 Dec 13:55: "the simple fix is to have the defender just stand with his
+  opponent, the forward standing zone at centre bounce is more likely to change than the defenders". Meaning: the
+  forward picks his spot and the back goes with him; never give a back a spot of his own at the throw. Already so:
+  `BrainCentreSetup.place()` stands both sides' forwards first, then each back off his man. Source: transcript
+  c4467b24, 2026-12-11T02:55Z.
+- **13:56 · man first, zone on top.** "'fixed zones' doesnt really mesh with football / yes, players play in
+  defensive zones and guard grass, but their first priority is still to mind their opponent" (said of my own working
+  note "follow his forward rather than hold a fixed zone"). Meaning: no player is given a fixed zone; guarding grass
+  sits on top of minding his man, as FR-5a already says. After the throw a back stays with his man first; how far he
+  leaves him to guard grass is still open. Source: transcript c4467b24, 2026-12-11T02:56Z.
 - **01:25 · the MCG plays on its published size.** "omg why is this even a roadblock for us, the dimensions of the
   ground are easily googlable, its not hidden information" (no aerial showed the AFL line all round: Victoria's is
   from the cricket season, the footy-season satellite shots leave half the line in shadow). Meaning: no trace; the MCG
@@ -420,14 +448,14 @@ are not re-asked in the same form. Ask each with a worked example and pictures (
 
 - Does a lone fumble book a clanger?
 - Does the wet-day fumble stack on a lone pick-up fumble?
-- How Ruck and Strength weigh in the ruck contest.
+- How Strength weighs in the ruck contest (Ruck adds reach: DIR-2026-12-11-HIT; weight counts only when they meet in the air).
 - Tap aim for rucks other than Gawn and Darcy Cameron.
 - The bounce-height draw and the ball's tilt.
-- Ruck reach and jump; the umpire's release height; the tap's flight; handball speed.
+- The umpire's release height (the game uses 2.0 m, an estimate fitted together with the throw's top to the grand final's 1.24 s from throw to hit: `throw_release_m`); the tap's flight; handball speed.
 - A tackle before the disposal; a fumble in a pack; F11 (how close before he soccers it).
 - The holder's choice with one opponent within 3 m; what "in space" means.
 - The first holder's 1.06 s (clashes with FR-31); which ball-ups count for AC-4.
-- Who presses; the second forward pocket's place; each back's place after the throw (at the throw: DIR-2026-12-11-BACKS).
+- Who presses; the second forward pocket's place; how far a back leaves his man to guard grass after the throw (his man comes first, 11 Dec; at the throw: DIR-2026-12-11-BACKS).
 - The shape's anchors, each position inside it, and how far the shape slides.
 - Staggered thinks or a common beat.
 - The fallback oval used when a ground has no real size.

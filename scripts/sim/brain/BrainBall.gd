@@ -14,8 +14,9 @@ extends RefCounted
 ## gather_speed_limit; TOPEND10, DIR-2026-12-09-PICKUP).
 ## Left out, each a gap with no line yet: air drag; the bounce (only a range,
 ## 0.6-1.0 m back from a 2 m drop, and the sideways kick's tilt has no model);
-## what speed a landing ball keeps to roll on; the throw-up's release height and
-## its drift inside 0.3 m. A ball that lands therefore stops where it lands and
+## what speed a landing ball keeps to roll on. (The throw-up's release, top and
+## drift are BrainRuckContest's; this ball only flies it.) A ball that lands
+## therefore stops where it lands and
 ## is marked landed_unresolved, so no report mistakes it for a modelled bounce,
 ## and nobody can gather it (can_gather refuses): the made-up stop never
 ## decides who gets the ball. Only a sourced move (a roll, a hold, a new
