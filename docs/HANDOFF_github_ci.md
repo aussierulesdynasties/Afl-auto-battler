@@ -43,9 +43,9 @@ Also from him, not in CLAUDE.md:
   anything destructive. Ask only when the choice is truly his (money, game design).
 - **Long runs go on GitHub** (his pick, 26 Nov): push a branch and read its checks, or use the
   nightly's manual run for long suites. Short runs go ahead locally. (Balance screens are measured
-  locally: CLAUDE.md "Balance is measured locally", 2026-11-04.)
+  locally with `tools/balance.sh match 1000`, 2026-11-04.)
 - **Watch your PR continuously until it merges** (27 Nov): after a push, keep checking every minute or
-  two and start the fix the moment a job fails. (The tools that wake you: CLAUDE.md "Getting a PR merged".)
+  two and start the fix the moment a job fails. (The tools that wake you: section 4b.)
 - **No eye-emoji reactions.**
 - **Never rebase or force-push a shared branch.** Merge main in instead.
 - The GitHub Support request about the repo size figure was dropped. Don't raise it.
