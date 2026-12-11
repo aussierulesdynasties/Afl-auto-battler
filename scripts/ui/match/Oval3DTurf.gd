@@ -209,7 +209,7 @@ func _copy_look() -> void:
 				f.set_shader_parameter(u["name"], mat.get_shader_parameter(u["name"]))
 	if _bmat == null:
 		return
-	for k in ["grass_a", "grass_b", "wet", "hot", "wind", "wind_dir", "true_colour", "turf_gain"]:
+	for k in ["grass_a", "grass_b", "wet", "hot", "wind", "wind_dir", "true_colour", "turf_gain", "turf_fit"]:
 		_bmat.set_shader_parameter(k, mat.get_shader_parameter(k))
 
 
@@ -309,7 +309,11 @@ func apply(p_weather: String, p_slot: String) -> void:
 	mat.set_shader_parameter("wind_dir", Vector2(1.0, 0.25).normalized())
 	# Under lights the stripes stand out more than in flat daylight.
 	mat.set_shader_parameter("stripe_amount", lerpf(0.24, 0.16, d))
-	mat.set_shader_parameter("stripe_contrast", WET_STRIPE_CONTRAST if wet else STRIPE_CONTRAST)
+	var stripe_fit: float = (STRIPE_FIT.get(ground, {}) as Dictionary).get(slot, 1.0)
+	mat.set_shader_parameter("stripe_contrast", WET_STRIPE_CONTRAST if wet else STRIPE_CONTRAST * stripe_fit)
+	# a dry ground's own turf colour in this look (the wet look has its own, WET_TURF_HUE)
+	var fit_v: Vector3 = (TURF_FIT.get(ground, {}) as Dictionary).get(slot, Vector3.ONE)
+	mat.set_shader_parameter("turf_fit", Vector3.ONE if wet or indoor else fit_v)
 
 	# A hot day's ground is still a watered AFL ground: the fine day's green with some dried
 	# patches (the full straw look goes lime under the TV tone, rule 2.81; approved hot sky, 2.84).
@@ -830,6 +834,23 @@ const STRIPE_CONTRAST := 0.27
 ## Soaked turf in heavy rain shows almost no cut (the MCG rain photo, 1 Apr 2024, Flickr CC BY-SA, from high behind the
 ## western goals: a muted mid green, the bands barely there).
 const WET_STRIPE_CONTRAST := 0.1
+## A dry ground's own share of STRIPE_CONTRAST in a look, fitted to its photo's cut: Optus at night drew 1.134 light over
+## dark against photo 3a's 1.080, and 1.083 at 0.4. Optus by day is measured across the picture, not down one strip (a
+## straight strip lines up with a straight cut but crosses a checker): the 90th over the 10th percentile of linear light,
+## smoothed 0.6% and detrended over 6% of the width; photo 2a reads 1.132 in the stand's shade and 1.135 in the sun, the
+## game 1.121 and 1.082 at 1.0, 1.138 and 1.129 at 2.5 (12 Dec 2026).
+const STRIPE_FIT := {"optus": {"day": 2.5, "twilight": 2.5, "night": 0.4}}
+## A dry ground's turf colour in each look, fitted to its photos from their own spots (oval3d_ground.gdshader turf_fit:
+## a multiplier on red, green and blue with the brightness kept; slots VignetteKickoff's). Turf medians, sRGB red/green
+## and blue/green, game before -> photo: MCG day 0.71, 0.39 -> 0.86, 0.57 (the MCG day photo R1; Optus 2a's shade reads
+## 0.88, 0.57); MCG night 0.78, 0.49 -> 0.73, 0.28 (photo 05; the game now 0.74, 0.29 at its ruled brightness, rule
+## 2.114); Optus day sun 0.77, 0.40 -> 1.06, 0.56 and shade 0.54, 0.29 -> 0.88, 0.57 (photo 2a, its own sun); Optus night
+## 0.73, 0.38 -> 0.62, 0.27 (photo 3a; the game now 0.61, 0.26). Each frame from its photo's own spot (12 Dec 2026). The
+## late look keeps the day's.
+const TURF_FIT := {
+	"mcg": {"day": Vector3(1.3, 1.0, 1.42), "twilight": Vector3(1.3, 1.0, 1.42), "night": Vector3(0.92, 1.0, 0.57)},
+	"optus": {"day": Vector3(1.5, 1.0, 1.46), "twilight": Vector3(1.5, 1.0, 1.46), "night": Vector3(0.78, 1.0, 0.73)},
+}
 ## Soaked turf's colour, as a multiple of each band's own brightness: the rain photo's muted olive (mid turf 115, 134, 65,
 ## where the game's wet turf drew 85, 127, 46 by day and 66, 93, 40 late, a third too green). WET_TURF_FIT is the share
 ## of the dry colour taken to it; the 0.95 keeps soaked grass a shade darker.
@@ -1782,7 +1803,7 @@ var _live_mat: ShaderMaterial
 
 ## The turf settings a look keeps and blends.
 const TURF_KEYS := ["grass_a", "grass_b", "apron_col", "worn_col", "stripe_amount", "stripe_contrast", "hot",
-		"wet_sky", "wet_sky_pow", "wet_sky_max", "wet_sky_dim"]
+		"wet_sky", "wet_sky_pow", "wet_sky_max", "wet_sky_dim", "turf_fit"]
 ## The environment settings a look keeps.
 const ENV_KEYS := ["background_mode", "background_color", "ambient_light_source", "ambient_light_color",
 		"ambient_light_energy", "ambient_light_sky_contribution", "reflected_light_source"]
