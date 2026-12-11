@@ -419,3 +419,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2652: MCG: the MCC rebuilt from photo 01 (approved 11 Dec); seat rule takes legs too; ground look tool runs with no match.
 - 233: Merged #2653: Capture tools: draw grounds with no match; match-only tools stop cleanly (row 233).
 - 202: Merged #2654: Capture tools: an exposure knob for ground stills, 1 by default (Part of row 202).
+- 202: Merged #2657: 3D 1.0 plan: MCC stand approved and merged, Optus up for look.
