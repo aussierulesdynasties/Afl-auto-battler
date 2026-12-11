@@ -545,7 +545,15 @@ oc=Vector((SH.OC[0],SH.OC[1],0))
 # the rim (photo 3a, under the near rim): one level ring beam, light grey, tall enough to close each vault's end, so
 # from below the opening reads as a smooth ellipse; a thin lilac LED line along its foot, and behind it, on the beam's
 # underside, the lamps' warm strip (white by day: photo 2a's thin bright band)
-wall(INS,c(IZ-0.3),c(IZ+0.45),MW,1e6,1e6,outward=False,ctr=oc)
+wall(INS,c(IZ-0.3),c(IZ-0.15),MW,1e6,1e6,outward=False,ctr=oc)
+# above that thin pale edge, the floodlight gantry's girder (photo 2a near right, full resolution): a dark slate box,
+# ~1 m deep, with a walkway deck on top (2a 60-93 grey against the sky; it was a white band, the biggest rim fault)
+MGT=mat('optus_gantry',0.6)
+# Round rim+pods 2 (jury: the solid 1 m band read as a flat ribbon; 2a shows an open walkway, sky between its posts):
+# a 0.35 m girder, the deck on it, and above the deck only posts and two rails (_gantry_rails below)
+GZ=IZ+0.2
+wall(INS,c(IZ-0.15),c(GZ),MGT,1e6,1e6,outward=False,ctr=oc)
+flat(INS,c(GZ),[INS[i]+_ro(i)*1.3 for i in range(N)],c(GZ),MGT)
 _INB=[INS[i]+_ro(i)*0.2 for i in range(N)];MRB=mat('optus_rimlight',0.5,tex='white')
 flat(INS,c(IZ-0.3),_INB,c(IZ-0.3),MRB,up=False)
 _lil=[INS[i]-_ro(i)*0.06 for i in range(N)]
@@ -619,11 +627,18 @@ for bi in range(NB):
     # at the inner edge the thick tube climbs to the rim's own chord (below), a post and a brace (photo 2a: each truss
     # runs into the rim, no square end)
     RC=-0.51   # the rim chord's centre, 0.75 m under the edge (ub adds -0.24)
-    tube(ub(1,0,TZ),ub(1,0,RC),0.06,MCH);tube(ub(1-1.2/L_,0,TZ),ub(1,0,RC),0.05,MCH)
+    tube(ub(1,0,TZ),ub(1,0,RC),0.06,MGT);tube(ub(1-1.2/L_,0,TZ),ub(1,0,RC),0.05,MGT)
 # the rim's chord (photo 2a near right, full resolution): a pale tube ringing the opening 0.3 m under the rim's white
 # edge, hung from it on short brackets every 2 m; every truss's box and thin tube run into it
-_ring(INS,lambda i:IZ-0.75,0.15,MCH)
-for i in range(0,N,2):tube(Vector((INS[i].x,INS[i].y,IZ-0.75)),Vector((INS[i].x,INS[i].y,IZ-0.3)),0.04,MCH)
+# Round rim+pods 2: 2a reads this tube grey (112, 104, 80) under a thin pale line, not a thick cream band: thinner,
+# in a grey paint (the lit steel's response is near one to one), brackets in the gantry's slate
+MRT=mat('membrane_lit_rimtube',0.6)
+_ring(INS,lambda i:IZ-0.75,0.1,MRT)
+for i in range(0,N,2):tube(Vector((INS[i].x,INS[i].y,IZ-0.75)),Vector((INS[i].x,INS[i].y,IZ-0.3)),0.04,MGT)
+# between the chord and the edge, the dark rib ladder (2a): slate diagonals zig-zagging from bracket to bracket
+for i in range(0,N,2):
+    j=(i+2)%N;a_,b_=(IZ-0.68,IZ-0.34) if (i//2)%2 else (IZ-0.34,IZ-0.68)
+    tube(Vector((INS[i].x,INS[i].y,a_)),Vector((INS[j].x,INS[j].y,b_)),0.035,MGT)
 def box(q,d,a,b,z0,z1,mi):   # an upright box at q: a half-depth along d, b half-width across it
     sd=Vector((-d.y,d.x,0));pts=[q+d*a_+sd*b_ for a_,b_ in((-a,-b),(a,-b),(a,b),(-a,b))]
     lo=[P(p_,z0) for p_ in pts];hi=[P(p_,z1) for p_ in pts]
@@ -634,39 +649,95 @@ def box(q,d,a,b,z0,z1,mi):   # an upright box at q: a half-depth along d, b half
 # every other truss where the photo cannot see. Each is a curved louvred shell (photo 3a, near rim): a tall white
 # blade bent round the pitch, convex face to the stands, its face a grid of pale louvre panels (two across, four
 # down), hung from the rim beam with its back 0.3 m behind the edge.
+# Round rim+pods 1 (photo 2a near right, full resolution, 21 px a metre there): the pod is short and wide, 2.2 m tall
+# and ~2.7 m across (it was a 3.1 m upright column), its top tight under the rim, its face leaning in toward the pitch
+# at the foot (2a sees it as a trapezoid, wider at the top), its concave inside a dark cabinet (2a's dark wing).
+# Round rim+pods 2 (2a full resolution, the pod at truss 41): the white CONVEX face is toward the pitch (r1 had it
+# backwards, so 2a's camera saw the dark inside), its far wing curving away into shade; narrower at the foot (a "D"
+# seen side on); two small dark grilles side by side low in the middle of the face.
 def pod(i):
-    ro=_ro(i);sd=Vector((-ro.y,ro.x,0));R=2.0;cc=IN[i]+ro*(0.3-R);A=0.6;na=8;z0,z1=IZ-3.4,IZ-0.3
-    arc=lambda a,r:cc+(ro*math.cos(a)+sd*math.sin(a))*r
+    ro=_ro(i);sd=Vector((-ro.y,ro.x,0));R=2.0;cc=IN[i]+ro*(0.3+R);A=0.75;na=10;z0,z1=IZ-2.5,IZ-0.3;LEAN=0.5
+    def arc(a,r,z):   # the face leans in at the foot (LEAN m nearer the pitch) and narrows to 0.7 of its top width
+        aa=a*(0.7+0.3*(z-z0)/(z1-z0))
+        return cc-ro*(LEAN*(z1-z)/(z1-z0))+(-ro*math.cos(aa)+sd*math.sin(aa))*r
     ang=[-A+2*A*k/na for k in range(na+1)]
-    for rr,w in((R,1),(R-0.14,-1)):   # the shell's two faces
+    nrm=lambda a,w:(-ro*math.cos(a)+sd*math.sin(a))*w
+    for rr,w,mi in((R,1,MPD),(R-0.14,-1,MGT)):   # the white face and the dark cabinet behind it
         for k in range(na):
-            a0,a1=ang[k],ang[k+1];p0,p1=arc(a0,rr),arc(a1,rr)
-            face([P(p0,z0),P(p1,z0),P(p1,z1),P(p0,z1)],MPD,[(k/na,0),((k+1)/na,0),((k+1)/na,1),(k/na,1)],
-                 (ro*math.cos((a0+a1)/2)+sd*math.sin((a0+a1)/2))*w)
+            a0,a1=ang[k],ang[k+1]
+            face([P(arc(a0,rr,z0),z0),P(arc(a1,rr,z0),z0),P(arc(a1,rr,z1),z1),P(arc(a0,rr,z1),z1)],mi,
+                 [(k/na,0),((k+1)/na,0),((k+1)/na,1),(k/na,1)],nrm((a0+a1)/2,w))
     for a in(-A,A):   # its side edges
-        p0,p1=arc(a,R),arc(a,R-0.14);face([P(p0,z0),P(p1,z0),P(p1,z1),P(p0,z1)],MPD,None,sd*(1 if a>0 else -1))
+        face([P(arc(a,R,z0),z0),P(arc(a,R-0.14,z0),z0),P(arc(a,R-0.14,z1),z1),P(arc(a,R,z1),z1)],MPD,None,sd*(1 if a>0 else -1))
     for zz,wz in((z0,-1),(z1,1)):   # bottom and top edges
         for k in range(na):
             a0,a1=ang[k],ang[k+1]
-            face([P(arc(a0,R),zz),P(arc(a1,R),zz),P(arc(a1,R-0.14),zz),P(arc(a0,R-0.14),zz)],MPD,None,Vector((0,0,wz)))
-    zs=[z0+0.25+k*(z1-z0-0.5)/4 for k in range(5)]
-    for col in(0,1):   # louvre panels 2 cm proud of the convex face, lit like it after dark (3a: small slots, no grid)
-        a0,a1=(-A+0.08,-0.04) if col==0 else (0.04,A-0.08)
-        for rw in range(4):
-            za,zb=zs[rw]+0.08,zs[rw+1]-0.08
-            for k in range(3):
-                b0,b1=a0+(a1-a0)*k/3,a0+(a1-a0)*(k+1)/3;p0,p1=arc(b0,R+0.02),arc(b1,R+0.02)
-                face([P(p0,za),P(p1,za),P(p1,zb),P(p0,zb)],MPD,[(0,0),(1,0),(1,1),(0,1)],ro*math.cos((b0+b1)/2)+sd*math.sin((b0+b1)/2))
+            face([P(arc(a0,R,zz),zz),P(arc(a1,R,zz),zz),P(arc(a1,R-0.14,zz),zz),P(arc(a0,R-0.14,zz),zz)],MPD,None,Vector((0,0,wz)))
+    za,zb=z0+0.45,z0+1.05
+    for b0,b1 in((-0.28,-0.04),(0.04,0.28)):   # the two grilles, 2 cm proud
+        for k in range(2):
+            c0,c1=b0+(b1-b0)*k/2,b0+(b1-b0)*(k+1)/2
+            face([P(arc(c0,R+0.02,za),za),P(arc(c1,R+0.02,za),za),P(arc(c1,R+0.02,zb),zb),P(arc(c0,R+0.02,zb),zb)],MLV,
+                 [(0,0),(1,0),(1,1),(0,1)],nrm((c0+c1)/2,1))
+    for sg in(-1,1):   # hung from the girder on two dark straps
+        q=arc(sg*0.4,R-0.07,z1);tube(Vector((q.x,q.y,z1)),Vector((q.x,q.y,IZ-0.15)),0.04,MGT)
 PODS={41,43,45,47,49,1,3,5,8,11}|set(range(13,40,2))
 # the floodlight row on the inner rim: a light grey open gantry with a dense row of lamp heads on posts standing
 # clear against the sky, their faces catching the sun (photo 2a near right), over the rim's thin bright band
 MCW=mat('catwalk',0.7,tex='steel')
 for bi in sorted(PODS):pod(bi*K)
-for i in range(N):   # a head every metre, alternate ones 0.3 m higher: by day a jumbled single row with sky between
-    q=INS[i]+_ro(i)*0.4;zh=IZ+(1.5 if i%2 else 1.8)   # (photo 2a), after dark, lit and overlapping, a near-continuous
-    tube(Vector((q.x,q.y,IZ+1.1)),Vector((q.x,q.y,zh)),0.05,MCW);box(q,_ro(i),0.25,0.45,zh,zh+0.8,MLP)   # ring (3a):
-    # each head 0.9 m wide and 0.8 m tall, so after dark the row reads as one blazing band right round the opening
-_ring(INS,lambda i:IZ+1.45,0.07,MCW)   # the catwalk's rail among the posts
+# Round rim+pods 1 (photo 2a near right, full resolution): each floodlight is a pale grey case (2a 150-214) with a
+# finned face, ~0.7 m wide and 0.55 m tall, tipped 35 deg down toward the pitch on a dark stalk off the girder's deck;
+# two staggered rows (front low, back high), so by day a jumble with sky and dark steel between, after dark (only the
+# finned faces glow, optus_lamp) a dense band right round the opening (3a)
+MLC=mat('optus_lamp_case',0.5)
+def obox(c,f,s,u,hf,hs,hu,mi):   # a box centred at c on the axes f (forward), s (side), u (up), half sizes hf hs hu
+    vs=[c+f*a+s*b+u*d for a in(-hf,hf) for b in(-hs,hs) for d in(-hu,hu)];vv=[bm.verts.new(v) for v in vs]
+    for ids,n in(((4,6,7,5),f),((0,1,3,2),-f),((2,3,7,6),s),((0,4,5,1),-s),((1,5,7,3),u),((0,2,6,4),-u)):
+        face([vv[k] for k in ids],mi,None,n)
+# Round rim+pods 2 (jury: one tidy row of identical dark-faced teeth; 2a is a dense, irregular two-tier cluster, a
+# bumpy silhouette about twice as tall, pale heads): two heads at most stations, at varied heights and aims, faces
+# near upright (tilted 12 deg, so by day they take the sky's light and read pale, as 2a's), slats in the case's paint
+# between narrow lit lines (the night glow keeps its lines)
+import random as _rd_;_rng=_rd_.Random(202)
+for i in range(N):
+    ro=_ro(i);sd=Vector((-ro.y,ro.x,0))
+    for back in((0,1) if _rng.random()<0.8 else (_rng.randrange(2),)):
+        q=INS[i]+ro*(1.0 if back else 0.4)+sd*_rng.uniform(-0.25,0.25)
+        zh=GZ+(2.0 if back else 1.25)+_rng.uniform(-0.25,0.35)
+        tl=math.radians(_rng.uniform(5,20));yw=_rng.uniform(-0.25,0.25)
+        fo=(-ro*math.cos(yw)+sd*math.sin(yw));so=Vector((-fo.y,fo.x,0))
+        f=fo*math.cos(tl)-Vector((0,0,1))*math.sin(tl);u=fo*math.sin(tl)+Vector((0,0,1))*math.cos(tl)
+        c_=Vector((q.x,q.y,zh))
+        tube(Vector((q.x,q.y,GZ)),c_-u*0.25,0.04,MGT)   # stalk
+        obox(c_,f,so,u,0.15,0.28,0.22,MLC)
+        for k in range(3):   # the finned face: three thin lit lines 1 cm proud of the case's front
+            z0_=-0.15+k*0.12;fc=c_+f*0.16
+            face([bm.verts.new(fc+so*a+u*b) for a,b in((-0.24,z0_),(0.24,z0_),(0.24,z0_+0.04),(-0.24,z0_+0.04))],MLP,None,f)
+# the walkway's open rail (2a: posts and two rails with sky between, no solid band)
+_ring(INS,lambda i:GZ+1.1,0.04,MGT);_ring(INS,lambda i:GZ+0.55,0.03,MGT)
+for i in range(0,N,3):tube(Vector((INS[i].x,INS[i].y,GZ)),Vector((INS[i].x,INS[i].y,GZ+1.1)),0.035,MGT)
+# the lower lamp platform under the roof's back at truss 41-42 (photo 2a near right, full resolution: a 14 m pale grey
+# walkway hung under the fabric with a rail and a row of six lamp heads aimed at the pitch; located by marching 2a's
+# camera rays through its ends to where they pass ~2 m under the fabric: 39.5, -96.5 to 37.5, -107.0, fabric 38-40 m)
+_pa,_pb=Vector((39.5,-96.5,0)),Vector((37.5,-107.0,0));_pz=37.2
+_pd=(_pb-_pa).normalized();_pn=Vector((-_pd.y,_pd.x,0))
+if _pn.dot(oc-_pa)<0:_pn=-_pn   # toward the pitch
+_pc=Vector(((_pa.x+_pb.x)/2,(_pa.y+_pb.y)/2,_pz));_pl=(_pb-_pa).length/2
+obox(_pc,_pn,_pd,Vector((0,0,1)),0.8,_pl,0.12,MCW)   # the deck
+for sg in(-1,1):
+    tube(_pc+_pn*0.8*sg-_pd*_pl+Vector((0,0,1.0)),_pc+_pn*0.8*sg+_pd*_pl+Vector((0,0,1.0)),0.04,MCW)   # rails
+    for k in range(5):
+        p=_pc+_pn*0.8*sg+_pd*_pl*(-1+k/2);tube(p,p+Vector((0,0,1.0)),0.035,MCW)
+for k in range(3):   # hangers to the fabric's steel
+    p=_pc+_pd*_pl*(-0.9+k*0.9);tube(p+Vector((0,0,1.0)),p+Vector((0,0,2.8)),0.05,MCW)
+for k in range(6):
+    p=_pc+_pn*0.45+_pd*_pl*(-0.85+k*0.34)+Vector((0,0,0.55));tl=math.radians(25)
+    f=_pn*math.cos(tl)-Vector((0,0,1))*math.sin(tl);u=_pn*math.sin(tl)+Vector((0,0,1))*math.cos(tl)
+    obox(p,f,_pd,u,0.15,0.28,0.22,MLC)
+    for j in range(3):
+        z0_=-0.15+j*0.12;fc=p+f*0.16
+        face([bm.verts.new(fc+_pd*a+u*b) for a,b in((-0.24,z0_),(0.24,z0_),(0.24,z0_+0.04),(-0.24,z0_+0.04))],MLP,None,f)
 # primary trusses (white, photo 2a): a triangular lattice in each valley, square to the edge, ending at the membrane's tip (Google Earth
 # close views: the lattice stops at the gutter line, 2026-11-22 overlay)
 for bi in range(NB):
@@ -683,9 +754,11 @@ for bi in range(NB):
         tube(at(t0,0.25),at(t1,0.25),0.3,MW)
         tube(at(t0,top(t0),-HW),at(t0,top(t0),HW),0.12,MW)
         tube(at(t0,top(t0),-HW if s_%2 else HW),at(t1,top(t1),HW if s_%2 else -HW),0.11,MW)
-    tube(at(1,top(1),-HW),at(1,top(1),HW),0.08,MW)
-    for sg in(-1,1):tube(at(0,0.0,sg*HW),at(0,top(0),sg*HW),0.15,MW);tube(at(1,0.0,sg*HW*0.5),at(1,top(1),sg*HW),0.15,MW)
-_ring(INS,lambda i:IZ+0.9,0.12,MCW)   # the gantry's walkway, open: a slim chord, sky through it
+    # the lattice's end at the rim (round rim+pods 2: white, it drew a bright V at every truss along the rim, the
+    # brightest thing there; 2a shows none) in the gantry's slate
+    tube(at(1,top(1),-HW),at(1,top(1),HW),0.08,MGT)
+    for sg in(-1,1):tube(at(0,0.0,sg*HW),at(0,top(0),sg*HW),0.15,MW);tube(at(1,0.0,sg*HW*0.5),at(1,top(1),sg*HW),0.15,MGT)
+_ring([INS[i]+_ro(i)*1.3 for i in range(N)],lambda i:GZ,0.08,MGT)   # the gantry deck's back edge, dark
 
 # --- HALO, the rooftop climb's platform on the west roof (survey/halo.json, traced off the straight-down Google Earth
 # shot): a deck whose outline is the hull of the lean-out ring and the half-round lookout, an open centre in the ring,
