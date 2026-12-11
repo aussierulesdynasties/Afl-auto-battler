@@ -6,10 +6,13 @@ extends RefCounted
 ## its own.
 ##
 ## The throw: straight up from the umpire's raised hand (body.json
-## throw_release_m, an estimate the film cannot measure) to a top drawn about
-## throw_top_m with spread throw_top_sd_m (both fitted to the grand final's
-## 1.24 s from throw to hit, GF26). It comes down within throw_drift_m of the
-## middle (DIR-2026-12-09-THROW), anywhere inside that circle alike.
+## throw_release_m, where a tennis ball toss starts, MENDES13), held point up
+## and not turning (throw_hold, DIR-2026-12-12-HOLD), aimed at a top
+## throw_top_ratio times the two rucks' mean height ("twice the height of your
+## rucks", AFLQ-UMP26); the top it reaches is drawn about that aim with spread
+## throw_top_sd_m (tennis tosses across 12 players, MENDES13,
+## DIR-2026-12-12-SPREAD). It comes down within throw_drift_m of the middle
+## (DIR-2026-12-09-THROW), anywhere inside that circle alike.
 ##
 ## The run: each ruck starts ruck_runin_lead_s before the ball leaves the hand
 ## (DIR-2026-12-11-RUNIN) and runs straight in on the line through the goals,
@@ -44,7 +47,9 @@ extends RefCounted
 ## Time runs in the world's steps; a first touch inside a step is put on the
 ## straight line between the step's two ends.
 ##
-## It ends at the hit; where the tap sends the ball is BrainWorld's (step C2).
+## It ends at the hit; where the tap sends the ball is BrainTap's (step C2),
+## from the ball at the touch and the winner's body then (body_at_touch: his
+## speed over the ground and, in the air, up or down).
 ## The rucks stay the contest's until both have landed.
 ##
 ## Settings of the arithmetic, not football: the planner tries take-offs every
@@ -96,6 +101,8 @@ class Ruck:
 	var speed := 0.0
 	var f0 := NAN
 	var touch := INF
+	## His body's velocity at his first touch (x in, y 0, z up).
+	var body_touch := Vector3.ZERO
 	var in_air := false
 	var landed := false
 
@@ -156,6 +163,7 @@ var steps := 0
 var _g := NAN
 var _arm := NAN
 var _z0 := NAN
+var _top_ratio := NAN
 var _top_mean := NAN
 var _top_sd := NAN
 var _drift_max := NAN
@@ -188,7 +196,7 @@ func _init(data: BrainData, step_s: float, home: Dictionary, away: Dictionary) -
 	_g = data.need("gravity_mps2")
 	_arm = data.need("gather_reach")
 	_z0 = data.need("throw_release_m")
-	_top_mean = data.need("throw_top_m")
+	_top_ratio = data.need("throw_top_ratio")
 	_top_sd = data.need("throw_top_sd_m")
 	_drift_max = data.need("throw_drift_m")
 	_off = data.need("ruck_takeoff_out_m")
@@ -238,6 +246,7 @@ func _init(data: BrainData, step_s: float, home: Dictionary, away: Dictionary) -
 	if not problems.is_empty():
 		_men.clear()
 		return
+	_top_mean = _top_ratio * (float(home["height_cm"]) + float(away["height_cm"])) / 200.0
 	if str(home["hand"]) == str(away["hand"]):
 		layout = "shoulder"
 		window_s = same
@@ -323,6 +332,17 @@ func jumped_running(i: int) -> bool:
 ## His first touch of the ball, s after the release; INF if none yet.
 func touch(i: int) -> float:
 	return (_men[i] as Ruck).touch
+
+
+## His body's velocity at his first touch: in over the ground along x, and up
+## (or down) while in the air; zero before he touches.
+func body_at_touch(i: int) -> Vector3:
+	return (_men[i] as Ruck).body_touch
+
+
+## The aim of the throw's top, m: throw_top_ratio times the rucks' mean height.
+func top_aim() -> float:
+	return _top_mean
 
 
 ## His reach at full stretch, standing, in m.
@@ -415,6 +435,8 @@ func step() -> void:
 		var f := dx * dx + by * by + dz * dz - _arm * _arm
 		if live and m.touch == INF and f <= 0.0:
 			m.touch = t - _dt + _dt * m.f0 / (m.f0 - f) if (not is_nan(m.f0) and m.f0 > 0.0) else t
+			var air := m.touch >= m.take_off and m.touch - m.take_off <= m.air_s
+			m.body_touch = Vector3(-m.sgn * m.speed, 0.0, m.vz - _g * (m.touch - m.take_off) if air else 0.0)
 		m.f0 = f if live else NAN
 	if result == "":
 		result = _settle(t, live)

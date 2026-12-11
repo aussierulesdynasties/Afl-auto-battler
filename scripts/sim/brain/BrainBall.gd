@@ -6,30 +6,40 @@ extends RefCounted
 ## who holds it. Nothing else moves it, and in DEAD mode nothing moves it at all.
 ##
 ## Position x, y on the ground (BrainGround's frame), z height above the grass,
-## in metres; velocity in m/s.
+## in metres; velocity in m/s. The ball's long axis is `axis` (a unit vector,
+## either end) and its turning `spin` (rad/s, about the line through its middle
+## that spin points along); in flight it turns at that rate and nothing slows it.
 ##
 ## Sourced: gravity (body.json gravity_mps2, NIST-GN); the roll slowing by 6.3
 ## m/s each second (phases.json P8 roll_decel_mps2, BALL2010,
 ## DIR-2026-12-09-ROLL); the clean pick-up limits (body.json gather_reach,
-## gather_speed_limit; TOPEND10, DIR-2026-12-09-PICKUP); the bounce (P8, the
-## AFL's synthetic-turf test AFLCA18 with a round ball, DIR-2026-12-09-BOUNCE).
+## gather_speed_limit; TOPEND10, DIR-2026-12-09-PICKUP); the ball itself and its
+## bounce (P8, CROSS, AFLCA18, DIR-2026-12-09-BOUNCE).
 ##
-## The bounce, each time the ball meets the grass (step C2):
-## - up: dropped from bounce_drop_m (2 m) the test ball comes back
-##   bounce_back_m (0.6-1.0 m), so it leaves the grass at sqrt(back / drop) of
-##   the speed it came down at;
-## - along: it keeps bounce_along_keep (45-70%) of its speed along the ground;
-## - sideways: it leaves up to bounce_side_deg (37 degrees) off straight up:
-##   its speed up times tan(the angle), in some direction along the ground.
-## The ball's tilt and spin are not followed, so each bounce draws them from
-## the dice it was handed (use_dice), four draws in this order: how high
-## within bounce_back_m, how much it keeps within bounce_along_keep, how far
-## off straight up (0 to 37 degrees, each alike), which way (each alike). A
-## ball that must bounce with no dice stops, with the problem named: there is
-## no default bounce. A bounce that would rise less than ROLL_BELOW_M rolls
-## along the grass instead.
-## Left out, each a gap with no line yet: air drag; spin; a ball on real grass
-## (no ball has been measured on it); a held ball fumbled.
+## The bounce, each time the ball meets the grass, from its tilt as it lands,
+## its turning and the turf (the P8 bounce-model line). No dice: the same ball
+## landing the same way bounces the same way.
+## - tilt: how far its long axis stands off flat, 0 lying flat to 90 point down;
+## - up: it leaves the grass at the share of its speed down that Cross's ball
+##   kept at that tilt (bounce_up_ratio_tNN, read on the straight line between
+##   the two nearest tilts), set inside the turf test: Cross's lowest share
+##   becomes the share that brings a ball dropped from turf_test_drop_m back
+##   up the low end of turf_test_back_m, his highest the high end, and those
+##   between on the straight line;
+## - sideways: toward the way its upper end leans, at Cross's kick for that
+##   tilt (bounce_kick_ratio_tNN) times its speed down, set the same way (times
+##   the turf's up share over Cross's);
+## - along: the turf grips the ball where it touches, the height of its middle
+##   above the grass below it (h, from its half-length and half-width at that
+##   tilt), until it rolls off the grass: its speed there and its turning
+##   (ball_mass_kg, ball_inertia_kgm2) share the grip, so a ball landing with
+##   no turning keeps m h^2 / (I + m h^2) of its speed along the ground; then it
+##   turns as it rolls.
+## A bounce that would rise less than ROLL_BELOW_M rolls along the grass
+## instead (its turning is kept, its tilt no longer followed).
+## Left out, each a gap with no line yet: air drag; turning about the long axis;
+## the ball's turning changing how high it bounces; a ball on real grass (Cross
+## dropped onto carpet); a held ball fumbled.
 ##
 ## Who can take it (can_take): an umpire's throw nobody may touch but the two
 ## rucks (BrainRuckContest), a dead or held ball nobody. A ball in the air that
@@ -45,10 +55,20 @@ enum Mode { DEAD, UP, FLIGHT, LOOSE, HELD }
 
 ## A bounce that would rise less than this rolls instead (1 cm).
 const ROLL_BELOW_M := 0.01
+## The line ids of Cross's table, each followed by its tilt in whole degrees.
+const UP_PREFIX := "bounce_up_ratio_t"
+const KICK_PREFIX := "bounce_kick_ratio_t"
+## Straight up in this frame (z is height; Godot's Vector3.UP is y, along the
+## ground here).
+const STRAIGHT_UP := Vector3(0.0, 0.0, 1.0)
 
 var mode: int = Mode.DEAD
 var pos := Vector3.ZERO
 var vel := Vector3.ZERO
+## Its long axis, a unit vector.
+var axis := STRAIGHT_UP
+## Its turning, rad/s.
+var spin := Vector3.ZERO
 ## The id of the man holding it in HELD mode, else -1.
 var holder := -1
 ## True once the ball in the air has bounced off the grass since it was last
@@ -63,33 +83,64 @@ var _g := NAN
 var _roll_decel := NAN
 var _reach := NAN
 var _gather_limit := NAN
-var _drop := NAN
-var _back: Array = []
-var _keep: Array = []
-var _side_deg := NAN
-var _dice: RandomNumberGenerator = null
+var _m := NAN
+var _i := NAN
+var _a := NAN
+var _b := NAN
+## Cross's table, by tilt: degrees, up share, kick share.
+var _tilts: Array = []
+var _ups: Array = []
+var _kicks: Array = []
+var _up_min := NAN
+var _up_max := NAN
+## The turf's up shares at Cross's lowest and highest.
+var _turf_lo := NAN
+var _turf_hi := NAN
 
 
 func _init(data: BrainData) -> void:
 	if not data.ok():
 		problems.append("ball: the brain's data did not read clean: %s" % str(data.errors))
+	var ids := ["gravity_mps2", "roll_decel_mps2", "gather_reach", "gather_speed_limit", "turf_test_drop_m",
+			"turf_test_back_m", "ball_mass_kg", "ball_inertia_kgm2", "ball_long_semi_m", "ball_short_semi_m"]
 	_g = data.need("gravity_mps2")
 	_roll_decel = data.need("roll_decel_mps2")
 	_reach = data.need("gather_reach")
 	_gather_limit = data.need("gather_speed_limit")
-	_drop = data.need("bounce_drop_m")
-	_back = data.need_range("bounce_back_m")
-	_keep = data.need_range("bounce_along_keep")
-	_side_deg = data.need("bounce_side_deg")
-	for id in ["gravity_mps2", "roll_decel_mps2", "gather_reach", "gather_speed_limit", "bounce_drop_m",
-			"bounce_back_m", "bounce_along_keep", "bounce_side_deg"]:
+	var drop := data.need("turf_test_drop_m")
+	var back := data.need_range("turf_test_back_m")
+	_m = data.need("ball_mass_kg")
+	_i = data.need("ball_inertia_kgm2")
+	_a = data.need("ball_long_semi_m")
+	_b = data.need("ball_short_semi_m")
+	for id in data.ids_starting(UP_PREFIX):
+		var tilt := str(id).substr(UP_PREFIX.length())
+		ids.append(id)
+		ids.append(KICK_PREFIX + tilt)
+		_tilts.append(float(tilt) if tilt.is_valid_int() else NAN)
+		_ups.append(data.need(id))
+		_kicks.append(data.need(KICK_PREFIX + tilt))
+	for id in ids:
 		if data.missing.has(id):
 			problems.append("ball: no sourced %s" % id)
-
-
-## The dice each bounce draws from (the world's own).
-func use_dice(dice: RandomNumberGenerator) -> void:
-	_dice = dice
+	for id in data.ids_starting(KICK_PREFIX):
+		if not ids.has(id):
+			problems.append("ball: %s has no %s line to go with it" % [id, UP_PREFIX + str(id).substr(KICK_PREFIX.length())])
+	if not problems.is_empty():
+		return
+	if _tilts.size() < 2 or float(_tilts[0]) != 0.0 or float(_tilts[-1]) != 90.0:
+		problems.append("ball: Cross's bounce table must run from 0 to 90 degrees of tilt, it has %s" % str(_tilts))
+		return
+	_up_min = INF
+	_up_max = -INF
+	for u in _ups:
+		_up_min = minf(_up_min, float(u))
+		_up_max = maxf(_up_max, float(u))
+	if not (_up_min > 0.0 and _up_max > _up_min and drop > 0.0 and float(back[0]) > 0.0):
+		problems.append("ball: the bounce lines give no way to set Cross's shares inside the turf test")
+		return
+	_turf_lo = sqrt(float(back[0]) / drop)
+	_turf_hi = sqrt(float(back[1]) / drop)
 
 
 ## Dead at `at`: play has stopped.
@@ -97,16 +148,25 @@ func set_dead(at: Vector3) -> void:
 	mode = Mode.DEAD
 	pos = at
 	vel = Vector3.ZERO
+	spin = Vector3.ZERO
 	holder = -1
 	has_bounced = false
 
 
-## In the air from `from` at `velocity`: UP for an umpire's throw, else FLIGHT.
-## Not a bounce: a ball launched again has not bounced.
-func launch(from: Vector3, velocity: Vector3, thrown_up := false) -> void:
+## Its long axis along `long_axis` (an umpire holds it point up to throw it).
+func point(long_axis: Vector3) -> void:
+	if long_axis.length() > 0.0:
+		axis = long_axis.normalized()
+
+
+## In the air from `from` at `velocity`, turning at `turning`: UP for an
+## umpire's throw, else FLIGHT. Not a bounce: a ball launched again has not
+## bounced.
+func launch(from: Vector3, velocity: Vector3, thrown_up := false, turning := Vector3.ZERO) -> void:
 	mode = Mode.UP if thrown_up else Mode.FLIGHT
 	pos = from
 	vel = velocity
+	spin = turning
 	holder = -1
 	has_bounced = false
 
@@ -116,6 +176,7 @@ func roll(from: Vector2, velocity: Vector2) -> void:
 	mode = Mode.LOOSE
 	pos = Vector3(from.x, from.y, 0.0)
 	vel = Vector3(velocity.x, velocity.y, 0.0)
+	spin = Vector3.ZERO
 	holder = -1
 	has_bounced = false
 
@@ -126,6 +187,7 @@ func hold(id: int, at: Vector3) -> void:
 	holder = id
 	pos = at
 	vel = Vector3.ZERO
+	spin = Vector3.ZERO
 	has_bounced = false
 
 
@@ -142,9 +204,9 @@ func open_to_all() -> void:
 		mode = Mode.FLIGHT
 
 
-## Move the ball `dt` seconds. Exact for constant gravity and a constant roll
-## slowdown, so the step size never changes where it ends up (each bounce is
-## taken at the moment it meets the grass, inside the step).
+## Move the ball `dt` seconds. Exact for constant gravity, constant turning and
+## a constant roll slowdown, so the step size never changes where it ends up
+## (each bounce is taken at the moment it meets the grass, inside the step).
 func step(dt: float) -> void:
 	if dt <= 0.0 or not problems.is_empty():
 		return
@@ -172,6 +234,31 @@ func landing(from: Vector3, velocity: Vector3) -> Dictionary:
 	if t < 0.0:
 		return {}
 	return {"at": Vector3(from.x + velocity.x * t, from.y + velocity.y * t, 0.0), "t": t}
+
+
+## Cross's [up share, kick share] at `tilt` degrees, on the straight line
+## between the two nearest tilts of his table.
+func cross_at(tilt: float) -> Array:
+	var t := clampf(tilt, 0.0, 90.0)
+	for k in range(1, _tilts.size()):
+		if t <= float(_tilts[k]):
+			var lo := float(_tilts[k - 1])
+			var u := (t - lo) / (float(_tilts[k]) - lo)
+			return [lerpf(float(_ups[k - 1]), float(_ups[k]), u), lerpf(float(_kicks[k - 1]), float(_kicks[k]), u)]
+	return [float(_ups[-1]), float(_kicks[-1])]
+
+
+## The turf's up share for Cross's up share `cross_up` (see the class notes).
+func turf_up(cross_up: float) -> float:
+	return _turf_lo + (cross_up - _up_min) / (_up_max - _up_min) * (_turf_hi - _turf_lo)
+
+
+## The height of its middle above the grass when it rests on it at `tilt`
+## degrees.
+func middle_height(tilt: float) -> float:
+	var s := sin(deg_to_rad(tilt))
+	var c := cos(deg_to_rad(tilt))
+	return sqrt(_a * _a * s * s + _b * _b * c * c)
 
 
 ## True when a man standing at `body`, running at `body_vel`, whose hands reach
@@ -206,29 +293,42 @@ func _fly(dt: float) -> float:
 	if to_ground.is_empty() or float(to_ground["t"]) > dt:
 		pos += vel * dt + Vector3(0.0, 0.0, -0.5 * _g * dt * dt)
 		vel.z -= _g * dt
+		_turn(dt)
 		return 0.0
 	var t := float(to_ground["t"])
 	pos = to_ground["at"]
 	vel.z -= _g * t
+	_turn(t)
 	landings += 1
 	_bounce()
 	return dt - t
 
 
-## Off the grass (see the class notes): the four draws, then up again, or
-## rolling when it would rise less than ROLL_BELOW_M.
+## Its long axis turned by `dt` s of its turning.
+func _turn(dt: float) -> void:
+	var w := spin.length()
+	if w > 0.0 and dt > 0.0:
+		axis = axis.rotated(spin / w, w * dt).normalized()
+
+
+## Off the grass (see the class notes): up again, or rolling when it would rise
+## less than ROLL_BELOW_M.
 func _bounce() -> void:
-	if _dice == null:
-		problems.append("ball: it met the grass at %s with no dice to draw its bounce" % str(pos))
-		vel = Vector3.ZERO
-		mode = Mode.LOOSE
-		return
-	var back := _dice.randf_range(float(_back[0]), float(_back[1]))
-	var keep := _dice.randf_range(float(_keep[0]), float(_keep[1]))
-	var off := deg_to_rad(_dice.randf_range(0.0, _side_deg))
-	var way := _dice.randf_range(0.0, TAU)
-	var up := sqrt(back / _drop) * absf(vel.z)
-	var flat := Vector2(vel.x, vel.y) * keep + Vector2(cos(way), sin(way)) * up * tan(off)
+	var down := absf(vel.z)
+	var tilt := rad_to_deg(asin(clampf(absf(axis.z), 0.0, 1.0)))
+	var cross := cross_at(tilt)
+	var up_share := turf_up(float(cross[0]))
+	var kick := float(cross[1]) * up_share / float(cross[0])
+	var up := up_share * down
+	var h := middle_height(tilt)
+	var flat := Vector2(vel.x, vel.y)
+	var slip := flat + Vector2(-h * spin.y, h * spin.x)
+	flat -= slip / (1.0 + _m * h * h / _i)
+	var upper := axis if axis.z >= 0.0 else -axis
+	var lean := Vector2(upper.x, upper.y)
+	if lean.length_squared() > 0.0:
+		flat += lean.normalized() * kick * down
+	spin = Vector3(-flat.y / h, flat.x / h, 0.0)
 	pos.z = 0.0
 	if up * up / (2.0 * _g) < ROLL_BELOW_M:
 		vel = Vector3(flat.x, flat.y, 0.0)

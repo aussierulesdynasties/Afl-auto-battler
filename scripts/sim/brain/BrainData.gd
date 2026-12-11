@@ -81,6 +81,16 @@ func range_of(id: String) -> Array:
 	return [float(r[0]), float(r[1])]
 
 
+## Every line id that starts with `prefix`, sorted.
+func ids_starting(prefix: String) -> Array:
+	var out: Array = []
+	for id in _lines:
+		if str(id).begins_with(prefix):
+			out.append(str(id))
+	out.sort()
+	return out
+
+
 ## number(id) as a float, or NAN with `id` recorded in `missing`.
 func need(id: String) -> float:
 	var v = number(id)

@@ -8,7 +8,9 @@ extends RefCounted
 ## answers, and the position log piece 2 reads and measures (tests (a), (f) and
 ## (i) in the world); and step C1: the centre ball-up's throw and the two rucks'
 ## hit (BrainRuckContest), checked against the reference port it was written
-## from and in the world, with test (h). Tests (c)-(e) and (g) wait for the
+## from and in the world, with test (h); and step C2: the ball's bounce from its
+## tilt, turning and the turf, and the winner's tap from his palm, push and
+## body (BrainTap), in the world. Tests (c)-(e) and (g) wait for the
 ## steps that build them. Where a line is missing (the shape of a ground with no
 ## line, a ruck with no known weight) the classes refuse by name, and these
 ## tests check the refusal.
@@ -22,7 +24,7 @@ var checks := 0
 
 const DIR := "res://scripts/sim/brain/"
 const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup", "BrainWorld",
-		"BrainView", "BrainLog", "BrainRuckContest"]
+		"BrainView", "BrainLog", "BrainRuckContest", "BrainTap"]
 ## The position-log checker piece 2 reads with (tools only; tests may load it,
 ## the brain never does).
 const POSLOG := "res://tools/balance/poslog.gd"
@@ -104,27 +106,27 @@ const RUCK_GOLDEN := [
 		[4.943025582528576, -0.1777798672203321, -0.078584635260526,
 			[4.384271555967536, 7.66519012348825, 0.9590425738328703, 200.72717821956763, 58.67257773842765, 97.30152758018087, "L"],
 			[3.730234937865415, 7.657908010036444, 0.9579711700612334, 197.28813997051563, 82.42096175300165, 98.94819538228694, "L"],
-			[0.8529360570886624, 0.9531563053189294, 1.3346708782856134, 1.3418346169666504, false, "home"], "shoulder home LL"],
+			[0.9769360570886624, 0.9791563053189294, 1.3660606651168354, 1.3677198254873741, false, "home"], "shoulder home LL"],
 		[5.098499888301282, -0.18771401346312033, -0.07401087058973939,
 			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
 			[4.214466801550766, 8.165627192056467, 1.0225111437010312, 208.4806068328392, 45.64740737375311, 87.72011612475518, "R"],
-			[0.9880597957253712, 0.9841661405499484, 1.3764444160579552, 1.3730813826521329, false, "away"], "shoulder away RR"],
+			[1.0140597957253712, 1.0101661405499485, 1.4017444393497378, 1.3983390364397281, false, "away"], "shoulder away RR"],
 		[4.9, 0.0, 0.12,
 			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
 			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
-			[0.9240597957253712, 0.9240597957253712, 1.313260835322046, 1.313260835322046, false, "loose"], "shoulder loose RR"],
+			[0.9500597957253711, 0.9500597957253711, 1.3393376855608543, 1.3393376855608543, false, "loose"], "shoulder loose RR"],
 		[4.646037015423169, -0.18394505900806113, 0.14054714793328668,
 			[4.247552438024967, 8.76748432971193, 1.074683140537247, 202.70091271487388, 84.33495280842305, 103.6938535455616, "R"],
 			[4.167162609814865, 9.165911410649915, 1.0963087995201857, 196.07380364099419, 42.139166827592966, 102.98854254858551, "L"],
-			[0.7902767934272514, 0.8242847308105878, 1.208955818841547, 1.2352923443467199, true, "home"], "chest home RL"],
-		[4.64718622558581, -0.023066522564498287, -0.2836997794310485,
-			[4.3066518886830165, 8.828378394676559, 1.078622203969521, 210.55504385238467, 61.11004579883522, 112.02507817991136, "L"],
-			[3.9374408199891286, 9.137973392433043, 1.0951047240667826, 202.09160341361218, 87.43192003530397, 102.18422495153528, "R"],
-			[0.7975724346006707, 0.7867680429964736, 1.2106694271671299, 1.2042608258334988, true, "loose"], "chest loose LR"],
+			[0.8022767934272514, 0.8362847308105879, 1.2364255535651205, 1.2623377929888286, true, "home"], "chest home RL"],
+		[4.336074334548614, -0.11349488947033066, -0.17271442078207236,
+			[3.411072209217497, 7.657743824809145, 0.9579469625757677, 206.32897800912224, 48.55602117552206, 96.24263476190093, "L"],
+			[3.9919816288080012, 8.683085136680091, 1.068832189530664, 208.77591688799643, 81.43555918232107, 101.74570143260044, "R"],
+			[0.6901949729302823, 0.7497480951891244, 1.1127536941572833, 1.1154648872843886, true, "loose"], "chest loose LR"],
 		[4.374090862619543, 0.10924386972235291, -0.16647395420060374,
 			[4.496484300694626, 8.43286437777701, 1.0487340097620228, 203.49614358751546, 79.74697191342209, 93.34488698991657, "R"],
 			[3.344498852411858, 8.86772503732283, 1.0810432038531346, 211.9267579081554, 90.4129329695717, 94.4583165104665, "L"],
-			[0.8470403392148063, 0.6407388126817419, 1.1551288159939737, 1.0619129849259994, true, "away"], "chest away RL"],
+			[0.8470403392148063, 0.668738812681742, 1.1882758522595913, 1.0926293533735296, true, "away"], "chest away RL"],
 ]
 ## Slack for a take-off or touch time against the port's: both are worked in
 ## doubles from the same formulas. A test-only numerical setting, not football.
@@ -141,39 +143,43 @@ const RUCK_SEED := 41000
 const RUCK_STD := [205.0, 78.0, 34.0, 100.0]
 ## Test (h)'s lower Ruck rating; the higher is 30 more.
 const RUCK_LOW := 60.0
-## The port's figures over 40,000 ball-ups each (port_figures.py, kept with
-## game_port.py), both men's distances drawn across ruck_at_throw_m: [home wins
-## less away wins, its standard error, the loose share, its standard error],
-## as shares of all ball-ups.
+## The port's figures over 40,000 ball-ups each (regen.py, the handbook throw:
+## released 1.80 m up, its top drawn about twice the rucks' mean height with
+## spread 0.281 m; kept with game_port.py), both men's distances drawn across
+## ruck_at_throw_m: [home wins less away wins, its standard error, the loose
+## share, its standard error], as shares of all ball-ups.
 const RUCK_REF := {
-	"equal_shoulder": [-0.000575, 0.004221299176127534, 0.287225, 0.0022623372835134463],
-	"equal_chest": [-0.0093, 0.004432165131174604, 0.21415, 0.0020511568534609926],
-	"height_211_199": [0.97895, 0.001020501071777977, 0.0, 0.0],
-	"speed_60_34": [-0.113725, 0.004023498553420269, 0.339525, 0.0023677403488083317],
-	"weight_111_84": [0.1862, 0.00436041729654399, 0.2048, 0.0020177769946156093],
+	"equal_shoulder": [-0.001675, 0.0049705940147405925, 0.011725, 0.000538226819635551],
+	"equal_chest": [-0.00585, 0.0046353688566822815, 0.1405, 0.0017375251796736644],
+	"height_211_199": [0.666025, 0.003729563310144366, 2.5e-05, 2.499968749804685e-05],
+	"speed_60_34": [0.094025, 0.004939216282405033, 0.015325, 0.0006142097437968565],
+	"weight_111_84": [0.052375, 0.00463055574249733, 0.139575, 0.0017327277582975926],
 }
 ## How far (in standard errors, the port's and this run's together) a share may
 ## sit off the port's. A test-only band, not football.
 const RUCK_SES := 3.0
-## The grand final's throw-to-hit time that throw_top_m is fitted to (GF26), and
-## the slack on the middle one. The slack is a test setting.
-const GF_HIT_S := 1.24
-const HIT_SLACK_S := 0.03
+## The port's middle throw-to-hit time over the same 40,000 ball-ups of two
+## standard rucks, shoulder to shoulder and chest to chest (RUCK_STD), and the
+## slack on this run's middle one (2,000 ball-ups). The slack is a test setting.
+const RUCK_HIT_REF := {"shoulder": 1.0228165293197535, "chest": 1.0241704028799432}
+const HIT_SLACK_S := 0.01
 ## The frame-rate check: 40 ball-ups (seeds 41000-41039), 3 s each. Test
 ## settings, not football.
 const FRAME_SEEDS := 40
 const FRAME_STEPS := 120
-## Step C2: the bounce's dice and how many drops are measured; the ball-ups
-## the tap is checked on; the ball-ups the first holder is timed on, and how
-## long after the hit to wait for him.
-const BOUNCE_SEED := 42000
-const BOUNCE_N := 400
+## Step C2: the ball-ups the tap is checked on; the ball-ups the first holder
+## is timed on, and how long after the hit to wait for him. Test settings.
 const TAP_SEEDS := 60
 const HOLD_SEEDS := 200
 const HOLD_WAIT_S := 6.0
-## The grand final's hit to the first man holding the ball (GF26): the middle
-## of 8 and the 8 measured.
-const GF_HOLD_S := 0.52
+## How close the push he planned must land the ball to his aim: what the
+## planner's passes leave over. A test-only slack, not football.
+const TAP_AIM_M := 0.05
+## When the step-size check looks at a turning ball: just after its first
+## bounce (at 1.1 s). Later bounces read a tilt turned in single precision
+## hundreds of times at up to 50 turns a second, so rounding grows from bounce
+## to bounce; the end is printed. A test setting, not football.
+const BOUNCE_LOOK_S := 1.2
 
 var _s := {}
 var _data = null
@@ -278,15 +284,18 @@ func _test_sourced_lines_read_by_id() -> void:
 	var want := {"gravity_mps2": 9.80665, "fifty_arc_m": 50.0, "goal_post_gap_m": 6.4, "centre_square_m": 50.0,
 			"ten_metre_circle_m": 10.0, "centre_circle_m": 3.0, "mid_nearest_m": 5.0, "mid_furthest_m": 25.0,
 			"roll_decel_mps2": 6.3, "reaction_s": 0.7, "gather_reach": 0.835, "gather_speed_limit": 5.0,
-			"left_handed_share": 0.1, "bounce_drop_m": 2.0, "bounce_side_deg": 37.0, "tap_lands_m": 1.3}
+			"left_handed_share": 0.1, "turf_test_drop_m": 2.0, "throw_release_m": 1.8, "throw_top_ratio": 2.0,
+			"throw_top_sd_m": 0.281, "palm_rebound": 1.5, "palm_friction": 0.39, "tap_arm_max_mps": 10.4,
+			"tap_arm_cv": 0.06, "ball_mass_kg": 0.433, "ball_long_semi_m": 0.143, "ball_short_semi_m": 0.09,
+			"ball_inertia_kgm2": 0.00385, "bounce_up_ratio_t00": 0.815, "bounce_kick_ratio_t50": 0.46}
 	for id in want:
 		var v = d.number(id)
 		_check(v != null and absf(float(v) - float(want[id])) < EPS, "line %s reads %s (got %s)" % [id, want[id], str(v)])
 		var src: Array = (d.line(id) as Dictionary).get("src", [])
 		_check(not src.is_empty(), "line %s carries its source" % id)
 	var ranges := {"ruck_at_throw_m": [3.0, 4.5], "mid_at_throw_m": [4.8, 8.6], "wing_at_throw_m": [24.0, 28.2],
-			"fwd_from_goal_m": [30.0, 50.0], "fwd_highest_from_goal_m": [40.0, 50.0], "bounce_back_m": [0.6, 1.0],
-			"bounce_along_keep": [0.45, 0.7],
+			"fwd_from_goal_m": [30.0, 50.0], "fwd_highest_from_goal_m": [40.0, 50.0], "turf_test_back_m": [0.6, 1.0],
+			"turf_test_along_keep": [0.45, 0.7],
 			# The grand final's centre ball-up timings (GF26), the checks the passage is measured against.
 			"throw_to_first_kick_s": [2.5, 3.5], "throw_to_hit_s": [1.12, 1.45], "tap_lands_m": [0.75, 5.03],
 			"hit_to_holder_s": [0.04, 3.24], "hit_to_disposal_s": [1.0, 4.4]}
@@ -295,8 +304,13 @@ func _test_sourced_lines_read_by_id() -> void:
 	# A gap never reads as a number, and a range-only line has no value.
 	_check(d.number("radius_m") == null, "radius_m stays a gap")
 	_check(d.number("braking_limit") == null, "braking_limit stays a gap")
-	_check(d.number("bounce_back_m") == null and d.number("bounce_along_keep") == null,
-			"the bounce is ranges only, no single value")
+	_check(d.number("turf_test_back_m") == null and d.number("turf_test_along_keep") == null
+			and d.number("tap_lands_m") == null, "the turf test and the grand final's taps are ranges only, no single value")
+	_check(d.number("throw_hold") == null and not (d.line("throw_hold") as Dictionary).is_empty(),
+			"how the umpire holds the ball is words, no number")
+	var tilts: Array = d.ids_starting("bounce_up_ratio_t")
+	_check(tilts.size() == 11 and tilts[0] == "bounce_up_ratio_t00" and tilts[-1] == "bounce_up_ratio_t90",
+			"Cross's table is found by its ids, sorted, 0 to 90 degrees: %s" % str(tilts))
 	_check(d.number("no_such_line") == null and d.range_of("no_such_line").is_empty(), "an unknown id reads nothing")
 
 
@@ -409,9 +423,6 @@ func _test_ball_flies_where_gravity_says() -> void:
 	var apex_t := v.z / g
 	var steps := 0
 	var apex := 0.0
-	var dice := RandomNumberGenerator.new()
-	dice.seed = BOUNCE_SEED
-	ball.use_dice(dice)
 	while float(steps + 1) * step < t_land and steps < 1000:
 		ball.step(step)
 		steps += 1
@@ -486,107 +497,171 @@ func _test_ball_roll_and_pick_up() -> void:
 	_check(not ball.can_gather(Vector3.ZERO, Vector3.ZERO), "a dead ball is never gathered")
 
 
-## Every bounce is as the AFL's turf test says: dropped from bounce_drop_m it
-## comes back up bounce_back_m, no more than bounce_side_deg off straight up,
-## and keeps bounce_along_keep of its speed along the ground; each bounce is the
-## four draws, in their order (how high, how much it keeps, how far off, which
-## way), and over BOUNCE_N drops how high, how far off and which way spread over
-## their ranges. A ball with no dice stops at the grass and says why; the step
-## size never changes where it ends up; a bouncing ball settles into a roll and
-## stops.
+## Every bounce is the P8 bounce model (BrainBall's notes), with no dice:
+## Cross's table is read by tilt, on the straight line between his tilts; a
+## ball dropped still from turf_test_drop_m at each of his tilts comes back up
+## inside turf_test_back_m (his lowest share at its low end, his highest at its
+## high end) and kicks toward the way its upper end leans at his kick share; a
+## ball landing with no turning keeps m h^2 / (I + m h^2) of its speed along the
+## ground, inside turf_test_along_keep (a check), and leaves turning as it
+## rolls; one already rolling as it lands keeps all of it; the same landing
+## bounces the same; in flight it turns at its turning; the step size never
+## changes where it ends up; a bouncing ball settles into a roll and stops. A
+## ball whose data lacks a line of Cross's table says which.
 func _test_ball_bounces_as_the_turf_test() -> void:
 	var b_s = _cls("BrainBall")
+	var bd = _cls("BrainData")
 	var d = _d()
-	if b_s == null or d == null:
+	if b_s == null or bd == null or d == null:
 		return
 	var g := float(d.number("gravity_mps2"))
 	var step := float(d.number("move_step_s"))
-	var drop := float(d.number("bounce_drop_m"))
-	var back: Array = d.range_of("bounce_back_m")
-	var keep: Array = d.range_of("bounce_along_keep")
-	var side_deg := float(d.number("bounce_side_deg"))
-	var side := deg_to_rad(side_deg)
-	var dice := RandomNumberGenerator.new()
-	dice.seed = BOUNCE_SEED
-	var t_drop := sqrt(2.0 * drop / g)
+	var drop := float(d.number("turf_test_drop_m"))
+	var back: Array = d.range_of("turf_test_back_m")
+	var keep: Array = d.range_of("turf_test_along_keep")
+	var m := float(d.number("ball_mass_kg"))
+	var inertia := float(d.number("ball_inertia_kgm2"))
+	var a := float(d.number("ball_long_semi_m"))
+	var b := float(d.number("ball_short_semi_m"))
+	var table := {}
+	for id in d.ids_starting("bounce_up_ratio_t"):
+		var tilt := str(id).substr("bounce_up_ratio_t".length())
+		table[int(tilt)] = [float(d.number(id)), float(d.number("bounce_kick_ratio_t" + tilt))]
+	var probe = b_s.new(d)
+	_check((probe.problems as Array).is_empty() and table.size() == 11,
+			"the ball has its bounce lines and Cross's 11 tilts: %s %s" % [str(probe.problems), str(table.keys())])
+	if not (probe.problems as Array).is_empty() or table.size() != 11:
+		return
 	var bad := ""
-	var lo := INF
-	var hi := 0.0
-	var widest := 0.0
-	var quarters := {}
-	for n in BOUNCE_N:
+	var lo_c := INF
+	var hi_c := -INF
+	for t in table:
+		lo_c = minf(lo_c, float(table[t][0]))
+		hi_c = maxf(hi_c, float(table[t][0]))
+		var got: Array = probe.cross_at(float(t))
+		if absf(float(got[0]) - float(table[t][0])) > EPS or absf(float(got[1]) - float(table[t][1])) > EPS:
+			bad = "at %d degrees %s, Cross %s" % [t, str(got), str(table[t])]
+	var mid: Array = probe.cross_at(26.0)
+	_check(bad == "" and absf(float(mid[0]) - lerpf(table[20][0], table[32][0], 0.5)) < EPS
+			and absf(float(mid[1]) - lerpf(table[20][1], table[32][1], 0.5)) < EPS,
+			"Cross's shares are read at his tilts, and halfway between 20 and 32 degrees halfway between: %s %s" % [bad,
+			str(mid)])
+	_check(absf(probe.turf_up(lo_c) - sqrt(float(back[0]) / drop)) < EPS
+			and absf(probe.turf_up(hi_c) - sqrt(float(back[1]) / drop)) < EPS,
+			"Cross's lowest up share (%.3f) is the turf test's low end, his highest (%.3f) its high end" % [lo_c, hi_c])
+	# Dropped still at each of his tilts, leaning toward +x.
+	var t_drop := sqrt(2.0 * drop / g)
+	var down := g * t_drop
+	var highs := {}
+	bad = ""
+	for t in table:
+		var r := deg_to_rad(float(t))
 		var ball = b_s.new(d)
-		ball.use_dice(dice)
+		ball.point(Vector3(cos(r), 0.0, sin(r)))
 		ball.launch(Vector3(0.0, 0.0, drop), Vector3.ZERO)
 		ball.step(t_drop + 1e-9)
-		var up := float(ball.vel.z)
+		var up_t: float = probe.turf_up(float(table[t][0]))
+		var want := Vector3(float(table[t][1]) * up_t / float(table[t][0]) * down, 0.0, up_t * down)
+		var high := float(ball.vel.z) * float(ball.vel.z) / (2.0 * g)
+		highs[t] = snappedf(high, 0.001)
+		if bad == "" and (int(ball.landings) != 1 or not ball.has_bounced or ball.vel.distance_to(want) > STEP_EPS
+				or high < float(back[0]) - STEP_EPS or high > float(back[1]) + STEP_EPS):
+			bad = "%d degrees: %s, want %s (back up %.4f m)" % [t, str(ball.vel), str(want), high]
+	_check(bad == "" and absf(float(highs[50]) - float(back[0])) < 0.002 and absf(float(highs[0]) - float(back[1])) < 0.002,
+			"dropped still from %.1f m at each of Cross's tilts it comes back %s m up and kicks toward its upper end: %s %s" % [
+			drop, str(back), bad, str(highs)])
+	# Landing along the ground with no turning: the turf's grip.
+	var keeps: Array = []
+	bad = ""
+	for t in [0, 40, 90]:
+		var r := deg_to_rad(float(t))
+		var h := sqrt(a * a * sin(r) * sin(r) + b * b * cos(r) * cos(r))
+		var k := m * h * h / (inertia + m * h * h)
+		keeps.append(snappedf(k, 0.001))
+		var ball = b_s.new(d)
+		ball.point(Vector3(cos(r), 0.0, sin(r)))
+		ball.launch(Vector3(0.0, 0.0, 0.5), Vector3(0.0, 5.0, -3.0))
+		ball.step(0.5)
+		var fall := sqrt(9.0 + 2.0 * g * 0.5)
+		var up_t: float = probe.turf_up(float(probe.cross_at(float(t))[0]))
+		var kick := float(probe.cross_at(float(t))[1]) * up_t / float(probe.cross_at(float(t))[0]) * fall
+		var b2 = b_s.new(d)
+		b2.point(Vector3(cos(r), 0.0, sin(r)))
+		b2.launch(Vector3(0.0, 0.0, 0.5), Vector3(0.0, 5.0, -3.0))
+		b2.step(0.5)
 		var flat := Vector2(ball.vel.x, ball.vel.y)
-		var high := up * up / (2.0 * g)
-		var off := atan2(flat.length(), up)
-		lo = minf(lo, high)
-		hi = maxf(hi, high)
-		widest = maxf(widest, off)
-		quarters[int(floor(fposmod(flat.angle(), TAU) / (TAU / 4.0)))] = true
-		if bad == "" and (int(ball.landings) != 1 or not ball.has_bounced or int(ball.mode) != b_s.Mode.FLIGHT
-				or high < float(back[0]) - 1e-6 or high > float(back[1]) + 1e-6 or off > side + 1e-9):
-			bad = "drop %d: landings %d, mode %d, back up %.4f m, %.2f degrees off straight up" % [n,
-					int(ball.landings), int(ball.mode), high, rad_to_deg(off)]
-	_check(bad == "", "dropped from %.1f m, every bounce comes back %s m up, within %.0f degrees of straight up: %s" % [
-			drop, str(back), side_deg, bad])
-	_check(lo < float(back[0]) + 0.02 and hi > float(back[1]) - 0.02,
-			"how high spreads over the whole range: %.3f-%.3f m in %d drops" % [lo, hi, BOUNCE_N])
-	_check(widest > side - deg_to_rad(2.0) and quarters.size() == 4,
-			"how far off straight up reaches %.1f degrees, and it kicks off every way (%d quarters)" % [
-			rad_to_deg(widest), quarters.size()])
-	# The four draws, in order, from the same dice: a ball skimming in.
-	var twin := RandomNumberGenerator.new()
-	twin.seed = BOUNCE_SEED + 1
-	var mine := RandomNumberGenerator.new()
-	mine.seed = BOUNCE_SEED + 1
-	var skim = b_s.new(d)
-	skim.use_dice(mine)
-	var v_in := Vector3(8.0, 3.0, 0.0)
-	skim.launch(Vector3(0.0, 0.0, drop), v_in)
-	skim.step(t_drop + 1e-9)
-	var b := twin.randf_range(float(back[0]), float(back[1]))
-	var k := twin.randf_range(float(keep[0]), float(keep[1]))
-	var o := deg_to_rad(twin.randf_range(0.0, side_deg))
-	var w := twin.randf_range(0.0, TAU)
-	var u := sqrt(b / drop) * g * t_drop
-	var f := Vector2(v_in.x, v_in.y) * k + Vector2(cos(w), sin(w)) * u * tan(o)
-	_check(Vector3(f.x, f.y, u - g * 1e-9).distance_to(skim.vel) < STEP_EPS,
-			"a bounce is the four draws in order: %s m/s back up keeping %.2f of its run, %.1f degrees off (got %s)" % [
-			str(Vector3(f.x, f.y, u)), k, rad_to_deg(o), str(skim.vel)])
+		var slip := flat + Vector2(-h * float(ball.spin.y), h * float(ball.spin.x))
+		if bad == "" and (int(ball.landings) != 1 or flat.distance_to(Vector2(kick, 5.0 * k)) > STEP_EPS
+				or slip.length() > STEP_EPS or ball.vel != b2.vel or ball.spin != b2.spin):
+			bad = "%d degrees: along %s (want %s), slip %s; twin %s %s" % [t, str(flat), str(Vector2(kick, 5.0 * k)),
+					str(slip), str(b2.vel), str(b2.spin)]
+	print("  the turf's grip on a ball landing with no turning: keeps %s of its speed along the ground at 0, 40 and 90 degrees (turf test %s)" % [
+			str(keeps), str(keep)])
+	_check(bad == "" and keeps.all(func(k): return float(k) >= float(keep[0]) and float(k) <= float(keep[1])),
+			"landing with no turning, the turf grips it until it rolls: it keeps %s, inside the turf test's %s, plus its kick, and the same landing bounces the same: %s" % [
+			str(keeps), str(keep), bad])
+	# Already rolling as it lands (lying flat, so no kick): the turf has nothing to grip.
+	var rolling = b_s.new(d)
+	rolling.point(Vector3(0.0, 1.0, 0.0))
+	rolling.launch(Vector3(0.0, 0.0, 0.5), Vector3(5.0, 0.0, -3.0), false, Vector3(0.0, 5.0 / b, 0.0))
+	rolling.step(0.5)
+	_check(int(rolling.landings) == 1 and absf(float(rolling.vel.x) - 5.0) < STEP_EPS and absf(float(rolling.vel.y)) < STEP_EPS,
+			"a flat ball already rolling as it lands keeps all its speed along the ground: %s" % str(rolling.vel))
+	# Turning in flight: a quarter of a turn a second about y, for half a second.
+	var turning = b_s.new(d)
+	turning.point(Vector3(1.0, 0.0, 0.0))
+	turning.launch(Vector3(0.0, 0.0, 5.0), Vector3.ZERO, false, Vector3(0.0, PI / 2.0, 0.0))
+	turning.step(0.25)
+	turning.step(0.25)
+	_check(turning.axis.distance_to(Vector3(cos(PI / 4.0), 0.0, -sin(PI / 4.0))) < STEP_EPS,
+			"in flight it turns at its turning: lying along x, a quarter turn a second about y for 0.5 s stands it 45 degrees: %s" % str(
+			turning.axis))
 	var low = b_s.new(d)
-	low.use_dice(dice)
 	low.launch(Vector3(0.0, 0.0, -1e-6), Vector3(3.0, 0.0, -2.0))
 	low.step(step)
 	_check(int(low.landings) == 1 and float(low.pos.z) >= 0.0 and low.has_bounced,
 			"a step that ends a micron under the grass, still falling, bounces at once: %s, %d landings" % [
 			str(low.pos), int(low.landings)])
-	var bare = b_s.new(d)
-	bare.launch(Vector3(0.0, 0.0, drop), Vector3.ZERO)
-	bare.step(t_drop + 0.1)
-	var stopped: Vector3 = bare.pos
-	bare.step(1.0)
-	_check(str(bare.problems).contains("no dice") and bare.pos == stopped,
-			"a ball with no dice to draw its bounce from stops there and says why: %s" % str(bare.problems))
+	# Stepped at 1/40 s, 1/120 s and 0.4 s (several bounces in one step), looked
+	# at 1.2 s, just after its first bounce, and at 8 s.
 	var ends: Array = []
-	for n_steps in [320, 960, 16]:   # 1/40 s, 1/120 s, and half a second (several bounces in one step)
-		var r := RandomNumberGenerator.new()
-		r.seed = BOUNCE_SEED + 2
+	var firsts: Array = []
+	for n_steps in [320, 960, 20]:
+		var dt := 8.0 / float(n_steps)
 		var ball = b_s.new(d)
-		ball.use_dice(r)
-		ball.launch(Vector3(0.0, 0.0, 1.5), Vector3(6.0, 2.0, 4.0))
+		ball.point(Vector3(1.0, 0.5, 1.0))
+		ball.launch(Vector3(0.0, 0.0, 1.5), Vector3(6.0, 2.0, 4.0), false, Vector3(3.0, -8.0, 0.0))
 		for n in n_steps:
-			ball.step(8.0 / float(n_steps))
+			ball.step(dt)
+			if n + 1 == roundi(BOUNCE_LOOK_S / dt):
+				firsts.append([ball.pos, ball.vel, ball.axis, ball.spin, int(ball.landings)])
 		ends.append(ball)
-	_check(ends.all(func(e): return e.pos.distance_to(ends[0].pos) < STEP_EPS and int(e.landings) == int(ends[0].landings)),
-			"stepped at 1/40 s, 1/120 s or 1/2 s it bounces the same and ends at the same place: %s" % str(
+	var same := true
+	for f in firsts:
+		same = same and int(f[4]) == 1 and (f[0] as Vector3).distance_to(firsts[0][0]) < STEP_EPS
+		same = same and (f[1] as Vector3).distance_to(firsts[0][1]) < STEP_EPS and (f[2] as Vector3).distance_to(
+				firsts[0][2]) < STEP_EPS and (f[3] as Vector3).distance_to(firsts[0][3]) < STEP_EPS
+	_check(same, "stepped at 1/40 s, 1/120 s or 0.4 s it meets the grass and bounces the same: at %.1f s %s" % [
+			BOUNCE_LOOK_S, str(firsts)])
+	var widest := 0.0
+	for e in ends:
+		widest = maxf(widest, e.pos.distance_to(ends[0].pos))
+	print("  a turning ball after 8 s stepped three ways: %d bounces each, ends %.3f m apart (single-precision rounding, magnified by its turning at each bounce)" % [
+			int(ends[0].landings), widest])
+	_check(ends.all(func(e): return int(e.landings) == int(ends[0].landings) and int(e.mode) == b_s.Mode.LOOSE
+			and e.vel.length() < EPS), "stepped three ways it bounces as often and stops: %s" % str(
 			ends.map(func(e): return "%s after %d" % [str(e.pos), int(e.landings)])))
 	_check(int(ends[0].mode) == b_s.Mode.LOOSE and ends[0].vel.length() < EPS and int(ends[0].landings) >= 3,
 			"after %d bounces it rolls, and after 8 s it has stopped: mode %d, %s m/s" % [int(ends[0].landings),
 			int(ends[0].mode), str(ends[0].vel)])
+	var short_rules: Dictionary = (d.rules as Dictionary).duplicate(true)
+	var p8: Array = (short_rules["phases"]["P8"] as Dictionary)["facts"]
+	for f in p8.duplicate():
+		if str((f as Dictionary).get("id", "")) == "bounce_up_ratio_t50":
+			p8.erase(f)
+	var short_ball = b_s.new(bd.from_parts(short_rules, d.grounds, d.boundaries))
+	_check(str(short_ball.problems).contains("bounce_kick_ratio_t50 has no bounce_up_ratio_t50"),
+			"a ball whose data lacks a line of Cross's table says which: %s" % str(short_ball.problems))
 
 
 ## Who can take the ball (BrainBall.can_take), for a man of 185 cm whose hands
@@ -605,9 +680,6 @@ func _test_ball_taken_from_the_air_and_off_the_ground() -> void:
 	var limit := float(d.number("gather_speed_limit"))
 	var top := float(d.number("ruck_standing_reach_ratio")) * 1.85
 	var ball = b_s.new(d)
-	var dice := RandomNumberGenerator.new()
-	dice.seed = BOUNCE_SEED
-	ball.use_dice(dice)
 	ball.launch(Vector3(0.0, 0.0, 1.2), Vector3(20.0, 0.0, -2.0))
 	_check(ball.can_take(Vector2(0.3, 0.0), Vector2.ZERO, top),
 			"a ball in the air at 20 m/s, 0.3 m from a still man, is his, as a handball is")
@@ -622,8 +694,9 @@ func _test_ball_taken_from_the_air_and_off_the_ground() -> void:
 	ball.open_to_all()
 	_check(int(ball.mode) == b_s.Mode.FLIGHT and ball.can_take(Vector2.ZERO, Vector2.ZERO, top),
 			"a throw the rucks did not hit is anyone's within reach")
-	# Skimming in at 20 m/s from 0.3 m it meets the grass after 0.25 s and leaves
-	# it at 9-15 m/s: looked at 0.01 s after the bounce.
+	# Skimming in at 20 m/s from 0.3 m, point down (a ball points straight up
+	# until something turns it), it meets the grass after 0.25 s and leaves it at
+	# about 14 m/s along the grass: looked at 0.01 s after the bounce.
 	ball.launch(Vector3(0.0, 0.0, 0.3), Vector3(20.0, 0.0, 0.0))
 	ball.step(sqrt(0.6 / g) + 0.01)
 	var on := Vector2(ball.pos.x, ball.pos.y)
@@ -631,7 +704,7 @@ func _test_ball_taken_from_the_air_and_off_the_ground() -> void:
 	_check(ball.has_bounced and int(ball.mode) == b_s.Mode.FLIGHT, "it bounced")
 	_check(not ball.can_take(on, Vector2.ZERO, top),
 			"a still man cannot take a bouncing ball going past at %.1f m/s" % ball.vel.length())
-	# Running with it, only its 1.3-1.7 m/s back up meets his hands.
+	# Running with it, only its 1.6 m/s back up meets his hands.
 	_check(absf(float(ball.vel.z)) < limit - 1.0 and ball.can_take(on, with, top),
 			"a man running with it takes it (it meets his hands at %.2f m/s)" % absf(float(ball.vel.z)))
 	ball.roll(Vector2.ZERO, Vector2(limit - 0.1, 0.0))
@@ -1921,11 +1994,7 @@ func _test_world_ball_in_play_logged() -> void:
 	var step_s := float(w.step_s)
 	var bad := ""
 	var logged := {}   # "mode:word" for each ball mode and the word the log gave it
-	# The two balls bounce from dice of their own, the same.
-	for ball in [w.ball, alone]:
-		var dice := RandomNumberGenerator.new()
-		dice.seed = BOUNCE_SEED
-		ball.use_dice(dice)
+	# The two balls bounce alike: the same physics, no dice.
 	# A second each: the umpire's throw (in the air all of it), a kick that
 	# bounces after 0.75 s, a roll that stops after 0.8 s; the kick and the roll
 	# out wide near the boundary, where no man stands.
@@ -2222,19 +2291,27 @@ func _test_ruck_equal_rucks_even() -> void:
 
 
 ## From the throw to the hit, the middle ball-up of 2,000 comes within
-## 0.03 s of the grand final's 1.24 s (GF26, the time throw_top_m is fitted
-## to), shoulder to shoulder and chest to chest.
+## HIT_SLACK_S of the port's middle (RUCK_HIT_REF), shoulder to shoulder and
+## chest to chest. The share inside the grand final's throw_to_hit_s is printed
+## (a check across many ball-ups, DIR-2026-12-12-GF), not tested.
 func _test_ruck_hit_time() -> void:
 	var std := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3])
 	var lefty := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3], "L")
-	if std.is_empty():
+	var d = _d()
+	if std.is_empty() or d == null:
 		return
-	for pair in [[std, std, "shoulder to shoulder"], [lefty, std, "chest to chest"]]:
+	var gf: Array = d.range_of("throw_to_hit_s")
+	for pair in [[std, std, "shoulder"], [lefty, std, "chest"]]:
 		var r := _ball_ups(pair[0], pair[1], RUCK_N, RUCK_SEED + 1)
-		var mid := _median(r["hits"]) if not (r["hits"] as Array).is_empty() else NAN
-		_check(r["bad"] == "" and absf(mid - GF_HIT_S) <= HIT_SLACK_S,
-				"%s, the middle hit comes %.3f s after the throw, within %.2f s of %.2f s %s" % [pair[2], mid,
-				HIT_SLACK_S, GF_HIT_S, str(r["bad"])])
+		var hits: Array = r["hits"]
+		var mid := _median(hits) if not hits.is_empty() else NAN
+		var inside := hits.filter(func(h): return float(h) >= float(gf[0]) and float(h) <= float(gf[1])).size()
+		print("  throw to hit, %s to %s: %.3f s in the middle of %d (port %.3f s); %.1f in 100 inside the grand final's %s s" % [
+				pair[2], pair[2], mid, hits.size(), float(RUCK_HIT_REF[pair[2]]),
+				100.0 * float(inside) / maxf(float(hits.size()), 1.0), str(gf)])
+		_check(r["bad"] == "" and absf(mid - float(RUCK_HIT_REF[pair[2]])) <= HIT_SLACK_S,
+				"%s to %s, the middle hit comes %.3f s after the throw, within %.2f s of the port's %.3f s %s" % [
+				pair[2], pair[2], mid, HIT_SLACK_S, float(RUCK_HIT_REF[pair[2]]), str(r["bad"])])
 
 
 ## The same ball-up turned half round (the two men's places swapped,
@@ -2312,9 +2389,11 @@ func _test_ruck_speed_and_weight() -> void:
 ## The hands set how the rucks meet. The same hitting hand (right
 ## and right, or left and left) passes shoulder to shoulder with the dead-heat
 ## window; opposite hands meet chest to chest with ruck_clash_chest_s, and two
-## identical rucks who meet that way send about 21 in 100 loose (RUCK-RATES:
-## the window's own sizing), the reference port's shares within three
-## standard errors. Shoulder to shoulder, identical rucks are the port's too.
+## identical rucks who meet that way send the reference port's share loose,
+## within three standard errors (the window was sized to RUCK-RATES' 21 in 100
+## under the old throw; under the handbook throw the port gives about 14: a
+## finding for the director, not resized here). Shoulder to shoulder,
+## identical rucks are the port's too.
 func _test_ruck_hands_set_the_layout() -> void:
 	var d = _d()
 	var r_hand := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3])
@@ -2386,8 +2465,9 @@ func _test_world_ball_up() -> void:
 		back = back and absf(absf(at.y) - half) < EPS and absf(at.x) > absf(set_at[k].x) + EPS \
 				and signf(at.x) == signf(set_at[k].x)
 	_check(_frame_is_world(log.rows()[0], w, bb) == "" and back and start[rucks[0]].x < 0.0
-			and int(w.ball.mode) == bb.Mode.DEAD and w.ball.pos == rc.release_at,
-			"the first frame shows the rucks back where their run starts (%s, %s; set at %s, %s), the ball in the umpire's hand" % [
+			and int(w.ball.mode) == bb.Mode.DEAD and w.ball.pos == rc.release_at and w.ball.axis == bb.STRAIGHT_UP
+			and w.ball.spin == Vector3.ZERO,
+			"the first frame shows the rucks back where their run starts (%s, %s; set at %s, %s), the ball in the umpire's hand, point up" % [
 			str(start[rucks[0]]), str(start[rucks[1]]), str(set_at[0]), str(set_at[1])])
 	var still := true
 	var closing := true
@@ -2478,15 +2558,12 @@ func _test_world_ball_up_refuses_by_name() -> void:
 				"ruck")), sides[1], "the home ruck has no ruck"],
 	]
 	var no_tap_rules: Dictionary = (d.rules as Dictionary).duplicate(true)
-	var p1: Array = (no_tap_rules["phases"]["P1"] as Dictionary)["facts"]
-	for f in p1.duplicate():
-		if str((f as Dictionary).get("id", "")) == "tap_lands_m":
-			p1.erase(f)
+	(no_tap_rules["body"] as Dictionary).erase("palm_rebound")
 	var no_tap = bd.from_parts(no_tap_rules, d.grounds, d.boundaries)
 	var no_tap_w = bw.make(no_tap, _cls("BrainGround").named(WORLD_GROUND, no_tap), sides[0], sides[1], WORLD_SEED,
 			minds, null, true)
-	_check(no_tap_w != null and not no_tap_w.ok() and _said(no_tap_w).contains("no sourced tap_lands_m"),
-			"no ball-up is played with no sourced tap, and it says why: %s" % (_said(no_tap_w) if no_tap_w != null else "null"))
+	_check(no_tap_w != null and not no_tap_w.ok() and _said(no_tap_w).contains("tap: no sourced palm_rebound"),
+			"no ball-up is played with no sourced palm, and it says why: %s" % (_said(no_tap_w) if no_tap_w != null else "null"))
 	for c in cases:
 		var w = bw.make(d, g, c[1], c[2], WORLD_SEED, minds, null, true)
 		_check(w != null and not w.ok() and (w.men as Array).is_empty() and _said(w).contains(str(c[3])),
@@ -2532,19 +2609,36 @@ func _test_world_ball_up_frame_rate() -> void:
 ## side. Test settings, not football.
 ## The tap (step C2; Geelong v Hawthorn on the MCG, TAP_SEEDS ball-ups, nobody
 ## but the rucks moving): at the step the hit is known the winner's tap has left
-## from where the ball was at his touch, still falling as it was, headed for
-## his level mid (on his own hand's side), to come down tap_lands_m from there;
-## with no winner the throw flies on as thrown, now anyone's.
+## from where the ball was at his touch (its velocity then, his body's then),
+## aimed at his level mid (on his own hand's side) where the mid stands, at the
+## velocity and turning the palm law gives (BrainTap's notes, worked again here
+## from palm_rebound, palm_friction and the ball's lines); the ball is where
+## that flight puts it now; his push is never past tap_arm_max_mps; the push he
+## planned lands the ball within TAP_AIM_M of his aim, so only his arm's
+## variation misses. With no winner the throw flies on as thrown, now anyone's.
+## Where the taps come down from the hit is printed beside the grand final's
+## tap_lands_m (a check across many ball-ups, DIR-2026-12-12-GF), not tested.
 func _test_world_tap_toward_the_level_mid() -> void:
 	var bb = _cls("BrainBall")
+	var bt = _cls("BrainTap")
 	var d = _d()
-	if bb == null or d == null:
+	if bb == null or bt == null or d == null:
 		return
-	var tap := float(d.number("tap_lands_m"))
+	var tapper = bt.new(d)
+	var k_up := float(d.number("palm_rebound"))
+	var mu := float(d.number("palm_friction"))
+	var arm_max := float(d.number("tap_arm_max_mps"))
+	var m := float(d.number("ball_mass_kg"))
+	var r := float(d.number("ball_short_semi_m"))
+	var inertia := float(d.number("ball_inertia_kgm2"))
+	var gf: Array = d.range_of("tap_lands_m")
 	var bad := ""
 	var won := 0
 	var loose := 0
-	var fastest := 0.0
+	var out_of_reach := 0
+	var worst_aim := 0.0
+	var dists: Array = []
+	var misses: Array = []
 	for s in TAP_SEEDS:
 		var w = _whole(_world(PlanMind.new(), RUCK_SEED + s, null, [], WORLD_GROUND, true), "the tap")
 		if w == null:
@@ -2557,7 +2651,8 @@ func _test_world_tap_toward_the_level_mid() -> void:
 		var now := float(rc.now_s())
 		if rc.result == "loose":
 			loose += 1
-			if bad == "" and (int(w.ball.mode) != bb.Mode.FLIGHT or w.ball.pos.distance_to(rc.ball_at(now)) > STEP_EPS):
+			if bad == "" and (int(w.ball.mode) != bb.Mode.FLIGHT or w.ball.pos.distance_to(rc.ball_at(now)) > STEP_EPS
+					or not (w.last_tap as Dictionary).is_empty()):
 				bad = "seed %d: loose, the ball %s mode %d, as thrown %s" % [RUCK_SEED + s, str(w.ball.pos),
 						int(w.ball.mode), str(rc.ball_at(now))]
 			continue
@@ -2568,29 +2663,71 @@ func _test_world_tap_toward_the_level_mid() -> void:
 		var k := 0 if rc.result == "home" else 1
 		var ruck: int = w.HOME_RUCK if k == 0 else w.AWAY_RUCK
 		var mid: int = k * 18 + _slot_index("IL" if str(w.men[ruck]["hand"]) == "L" else "IR")
-		var hit: Vector3 = rc.ball_at(rc.touch(k))
-		var down: Dictionary = w.ball.landing(w.ball.pos, w.ball.vel)
-		var lands: Vector3 = down.get("at", Vector3.INF)
-		var along := Vector2(lands.x - hit.x, lands.y - hit.y)
-		var way: Vector2 = ((w.men[mid]["move"].pos as Vector2) - Vector2(hit.x, hit.y)).normalized()
-		var falling: float = rc.ball_vel_at(now).z
-		fastest = maxf(fastest, Vector2(w.ball.vel.x, w.ball.vel.y).length())
-		if bad == "" and (int(w.ball.mode) != bb.Mode.FLIGHT or absf(along.length() - tap) > STEP_EPS
-				or along.normalized().distance_to(way) > STEP_EPS or absf(float(w.ball.vel.z) - falling) > STEP_EPS):
-			bad = "seed %d: %s's tap from %s comes down %s (%.4f m), his level mid %d at %s; falling %.3f, as thrown %.3f" % [
-					RUCK_SEED + s, rc.result, str(hit), str(lands), along.length(), mid, str(w.men[mid]["move"].pos),
-					float(w.ball.vel.z), falling]
-	print("  taps (%d ball-ups): %d hit, %d loose; the fastest along the ground %.1f m/s" % [TAP_SEEDS, won, loose,
-			fastest])
-	_check(bad == "" and won > 0, "%d taps each come down %.1f m from the hit toward the winner's level mid, still falling as they were (the fastest along the ground %.1f m/s); %d loose fly on as thrown: %s" % [
-			won, tap, fastest, loose, bad])
+		var lt: Dictionary = w.last_tap
+		if lt.is_empty():
+			bad = "seed %d: %s won the hit and no tap was made" % [RUCK_SEED + s, rc.result] if bad == "" else bad
+			continue
+		var t: float = rc.touch(k)
+		var from: Vector3 = rc.ball_at(t)
+		var v_in: Vector3 = rc.ball_vel_at(t)
+		var body: Vector3 = rc.body_at_touch(k)
+		var aim: Vector2 = w.men[mid]["move"].pos
+		# The palm law, worked again.
+		var nrm: Vector3 = lt["n"]
+		var palm: Vector3 = nrm * float(lt["arm"]) + body
+		var close := (palm - v_in).dot(nrm)
+		var dvn := k_up * maxf(close, 0.0)
+		var want_v := v_in + nrm * dvn
+		var rel := (palm - v_in) - nrm * close
+		var want_spin := Vector3.ZERO
+		if rel.length() > 0.0:
+			var dvt := minf(rel.length() / (1.0 + m * r * r / inertia), mu * dvn)
+			want_v += rel.normalized() * dvt
+			want_spin = rel.normalized().cross(nrm) * (dvt * m * r / inertia)
+		# The same flight from the touch, in a ball of its own.
+		var alone = bb.new(d)
+		alone.point(bb.STRAIGHT_UP)
+		alone.launch(from, want_v, false, want_spin)
+		alone.step(now - t)
+		var planned: Vector2 = tapper.lands(from, tapper.hit(v_in, nrm, nrm * float(lt["planned"]) + body)["vel"])
+		var aim_off := planned.distance_to(aim)
+		if float(lt["planned"]) >= arm_max - EPS:
+			out_of_reach += 1
+		else:
+			worst_aim = maxf(worst_aim, aim_off)
+		var lands: Vector2 = tapper.lands(from, want_v)
+		dists.append(lands.distance_to(Vector2(from.x, from.y)))
+		misses.append(lands.distance_to(aim))
+		if bad == "" and (float(lt["t"]) != t or (lt["from"] as Vector3).distance_to(from) > STEP_EPS
+				or (lt["in"] as Vector3).distance_to(v_in) > STEP_EPS or (lt["body"] as Vector3).distance_to(body) > STEP_EPS
+				or (lt["aim"] as Vector2).distance_to(aim) > PLACE_EPS or absf(nrm.length() - 1.0) > STEP_EPS
+				or (lt["vel"] as Vector3).distance_to(want_v) > STEP_EPS or (lt["spin"] as Vector3).distance_to(want_spin) > STEP_EPS
+				or float(lt["arm"]) > arm_max + EPS or float(lt["arm"]) < 0.0 or float(lt["planned"]) > arm_max + EPS
+				or int(w.ball.mode) != bb.Mode.FLIGHT or w.ball.pos.distance_to(alone.pos) > STEP_EPS
+				or w.ball.vel.distance_to(alone.vel) > STEP_EPS or w.ball.axis.distance_to(alone.axis) > STEP_EPS
+				or (float(lt["planned"]) < arm_max - EPS and aim_off > TAP_AIM_M)):
+			bad = "seed %d: %s's tap %s; touch %.4f s at %s, in %s, body %s, aim %s; palm law %s spin %s; planned lands %s (%.3f m off); ball %s, alone %s" % [
+					RUCK_SEED + s, rc.result, str(lt), t, str(from), str(v_in), str(body), str(aim), str(want_v),
+					str(want_spin), str(planned), aim_off, str(w.ball.pos), str(alone.pos)]
+	dists.sort()
+	misses.sort()
+	var inside := dists.filter(func(x): return float(x) >= float(gf[0]) and float(x) <= float(gf[1])).size()
+	print("  taps (%d ball-ups): %d hit, %d loose, %d past his fastest push; planned landings within %.3f m of the aim" % [
+			TAP_SEEDS, won, loose, out_of_reach, worst_aim])
+	if not dists.is_empty():
+		print("  where they come down from the hit: %.2f m in the middle, %.2f-%.2f m; %d of %d inside the grand final's %s m; off the aim %.2f m in the middle, %.2f m at most" % [
+				_median(dists), float(dists[0]), float(dists.back()), inside, dists.size(), str(gf), _median(misses),
+				float(misses.back())])
+	_check(bad == "" and won > 0, "%d taps each leave as the palm law says, aimed at the winner's level mid with his planned push landing within %.2f m of it, his push never past %.1f m/s; %d loose fly on as thrown: %s" % [
+			won, TAP_AIM_M, arm_max, loose, bad])
 
 
-## Hit to the first man holding the ball (GF26: 0.52 s in the middle of 8,
-## 0.04-3.24 s), over HOLD_SEEDS ball-ups, with the hitting side's level mid
+## Hit to the first man holding the ball, over HOLD_SEEDS ball-ups, with the hitting side's level mid
 ## sent from the hit to where the ball comes down and every other man holding
 ## his place (ReadMind: a stand-in for the mids' jobs, step C3). Every tap is
-## held within HOLD_WAIT_S; the times are reported beside the grand final's.
+## held within HOLD_WAIT_S; the times are printed beside the grand final's
+## hit_to_holder_s (a check across many ball-ups, DIR-2026-12-12-GF), not
+## tested.
 func _test_world_hit_to_first_holder() -> void:
 	var bb = _cls("BrainBall")
 	var d = _d()
@@ -2643,9 +2780,10 @@ func _test_world_hit_to_first_holder() -> void:
 	times.sort()
 	var mid_s: float = times[times.size() / 2] if not times.is_empty() else NAN
 	var gf: Array = d.range_of("hit_to_holder_s")
-	print("  hit to first holder (%d taps): %.2f s in the middle, %.2f-%.2f s; GF26 %.2f s, %s s; by %s; %d in a pack; not held %s" % [
+	var inside := times.filter(func(x): return float(x) >= float(gf[0]) and float(x) <= float(gf[1])).size()
+	print("  hit to first holder (%d taps): %.2f s in the middle, %.2f-%.2f s; %d inside the grand final's %s s; by %s; %d in a pack; not held %s" % [
 			times.size(), mid_s, times[0] if not times.is_empty() else NAN, times.back() if not times.is_empty() else NAN,
-			GF_HOLD_S, str(gf), str(by), packs, str(unheld)])
+			inside, str(gf), str(by), packs, str(unheld)])
 	_check(bad == "" and unheld.is_empty() and not times.is_empty(),
 			"every tap is held within %.0f s of the hit (%d taps): %s %s" % [HOLD_WAIT_S, times.size(), bad, str(unheld)])
 

@@ -25,13 +25,16 @@ extends RefCounted
 ## hand, then "hitout" by the winner, or "no_hitout" (for the minds only)
 ## when neither ruck wins it.
 ##
-## The hit (step C2). The winner taps it toward his level mid (the mid level
-## with him on his own hand's side, BrainCentreSetup): from where the ball was
-## at his touch it is pushed along the ground, still falling as it was, so that
-## it comes down tap_lands_m (1.3 m, GF26's middle tap) from there. The way it
-## goes is from the ball to where that mid is when the hit is known (at most a
-## step after the touch). With no winner the throw flies on as thrown, and
-## anyone may take it. Until then nobody but the two rucks touches the throw.
+## The hit (step C2). The umpire holds the ball point up (body.json
+## throw_hold). The winner taps it toward his level mid (the mid level with him
+## on his own hand's side, BrainCentreSetup) where that mid is when the hit is
+## known (at most a step after the touch): BrainTap works out his palm and push
+## from the ball where it was at his touch, its velocity then and his own body's
+## then (BrainRuckContest.body_at_touch), and the ball leaves from there at the
+## velocity and turning the hit gives it, then flies on to now. Where it comes
+## down, and who gets there first, is the physics': no line says how far a tap
+## goes. With no winner the throw flies on as thrown, and anyone may take it.
+## Until then nobody but the two rucks touches the throw.
 ##
 ## Who takes the ball: each step, once it has moved, every man whose hands
 ## reach it (BrainBall.can_take; nobody while the contest is still to say who
@@ -69,8 +72,8 @@ extends RefCounted
 ##    handed a frame of the world as it now stands.
 ##
 ## One set of dice per world: the setup draws first, then the throw (a
-## ball-up only), then the minds in man order and the ball's bounces, as they
-## come. The world hands its log things and never reads it back, so a run with
+## ball-up only), then the minds in man order and the tap's one draw of the
+## winner's arm speed, as they come. The ball's bounces draw nothing. The world hands its log things and never reads it back, so a run with
 ## a log, with none, or with one that keeps nothing plays the same to the bit.
 ##
 ## A mind is any object with think(i, view, ground, dice) -> {target: Vector2,
@@ -108,6 +111,9 @@ var throw_step := -1
 ## Takes where more than one man could have taken the ball and the nearest did
 ## (a stand-in until the pack gather, step C3).
 var pack_gathers := 0
+## The ball-up's tap once made, for tests and films: {t (s after the release),
+## from, aim, n, planned, arm, body, in, vel, spin}; {} before it.
+var last_tap: Dictionary = {}
 
 var _dice: RandomNumberGenerator
 var _minds: Array = []
@@ -120,8 +126,8 @@ var _heard := PackedInt32Array()
 var _hit_told := false
 ## Each man's highest reach, standing, in m.
 var _reach_top := PackedFloat64Array()
-## How far the tap comes down from the hit, m (a ball-up only).
-var _tap_m := NAN
+## The ball-up's tap (a ball-up only).
+var _tapper: BrainTap = null
 
 
 ## The world for `home` v `away` (FormationView.assign lists) on `on`, its dice
@@ -167,7 +173,6 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 		return
 	men = built
 	ball = b
-	ball.use_dice(_dice)
 	if ball_up:
 		_centre_ball_up()
 		if not problems.is_empty():
@@ -300,15 +305,18 @@ func _centre_ball_up() -> void:
 	if not c.ok():
 		problems.append_array(c.problems)
 		return
-	_tap_m = data.need("tap_lands_m")
-	if is_nan(_tap_m) or _tap_m <= 0.0:
-		problems.append("world: no sourced tap_lands_m, so no tap can be made")
+	var tapper := BrainTap.new(data)
+	if not tapper.ok():
+		problems.append_array(tapper.problems)
 		return
+	_tapper = tapper
+	last_tap = {}
 	c.throw_up(_dice)
 	ruck_contest = c
 	throw_step = steps + c.release_step
 	_hit_told = false
 	ball.set_dead(c.release_at)
+	ball.point(BrainBall.STRAIGHT_UP)
 	_place_rucks()
 
 
@@ -343,22 +351,25 @@ func _tell_hit() -> void:
 
 
 ## Side `k`'s ruck taps it (0 home, 1 away; see the class notes): from where
-## the throw was at his touch, toward his level mid where he is now, to come
-## down tap_lands_m from there; then flown on to now.
+## the throw was at his touch, aimed at his level mid where he is now; then
+## flown on to now.
 func _tap(k: int) -> void:
 	var rc := ruck_contest
 	var t := rc.touch(k)
 	var at := rc.ball_at(t)
-	var falling := rc.ball_vel_at(t).z
+	var v_in := rc.ball_vel_at(t)
+	var body := rc.body_at_touch(k)
 	var ruck: int = HOME_RUCK if k == 0 else AWAY_RUCK
 	var mid: int = k * A_SIDE + BrainRules.SLOT_KEYS.find("IL" if str(men[ruck]["hand"]) == "L" else "IR")
-	var way: Vector2 = (men[mid]["move"] as BrainMovement).pos - Vector2(at.x, at.y)
-	var down := ball.landing(at, Vector3(0.0, 0.0, falling))
-	if way == Vector2.ZERO or down.is_empty() or float(down["t"]) <= 0.0:
-		problems.append("world: the tap at %.3f s has nowhere to go (his level mid under the ball, or the ball on the grass)" % now())
+	var aim: Vector2 = (men[mid]["move"] as BrainMovement).pos
+	var made := _tapper.tap(at, v_in, body, aim, _dice)
+	if made.is_empty():
+		problems.append("world: the tap at %.3f s has nowhere to go (his level mid under the ball)" % now())
 		return
-	var push := way.normalized() * (_tap_m / float(down["t"]))
-	ball.launch(at, Vector3(push.x, push.y, falling))
+	ball.launch(at, made["vel"], false, made["spin"])
+	last_tap = {"t": t, "from": at, "aim": aim, "n": made["n"], "planned": made["planned"], "arm": made["arm"],
+			"body": body, "in": v_in, "vel": made["vel"], "spin": made["spin"]}
+	last_tap.make_read_only()
 	ball.step(rc.now_s() - t)
 
 
