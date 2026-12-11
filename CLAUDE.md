@@ -37,3 +37,11 @@ Short and plain. No jargon or bare PR numbers. Times in Melbourne time.
 ## Session length
 Sessions don't compact. Near the context limit a hook makes you write the handoff, then the session ends. The next
 session picks up from the handoff.
+
+## Where things live
+- Every PR body has its own line naming its work-list row: "Closes row N", "Part of row N" or "No row: <why>". Check
+  it with `python tools/roadmap_close.py --check --body-file <body>` before opening the PR (CI checks it).
+- MetaHuman files and ground models live in private repos, never this public one: `tools/epic_assets.sh fetch`
+  (docs/EPIC_ASSETS.md); publish grounds with `tools/ground_assets.sh`, never `git add` (docs/GROUND_ASSETS.md).
+- Review boards, films, reference photos and aerials go to the private repo `aussierulesdynasties/afl-review-archive`
+  (same `.claude/review/` paths), never this repo.
