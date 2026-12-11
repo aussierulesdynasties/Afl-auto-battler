@@ -420,3 +420,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 233: Merged #2653: Capture tools: draw grounds with no match; match-only tools stop cleanly (row 233).
 - 202: Merged #2654: Capture tools: an exposure knob for ground stills, 1 by default (Part of row 202).
 - 202: Merged #2657: 3D 1.0 plan: MCC stand approved and merged, Optus up for look.
+- 233: Merged #2656: Nightly: skip the long suites switched off with the dice.
