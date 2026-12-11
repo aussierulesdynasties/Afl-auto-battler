@@ -215,16 +215,22 @@ REC=RING(lambda i:-5.0)
 # The strip's wall and its ledge have their own materials ("strip", "ledge"): the game draws them, and the glass, from
 # outside only (Oval3DTurf.ONE_SIDED), so from inside the bowl the sky shows under the roof as in photo 2a.
 MSTR=mat('strip',tex='dark');MLDG=mat('ledge',0.5,tex='white')
-ga=GR[GROWS];ra=[P(REC[i],ZGT_[i]) for i in range(N)];rb=[P(REC[i],ZS_[i]) for i in range(N)];fa=[P(RF[i],ZS_[i]) for i in range(N)]
+ga=GR[GROWS];ra=[P(REC[i],ZGT_[i]) for i in range(N)];rb=[P(REC[i],ZS_[i]) for i in range(N)]
 for i in range(N):
     j=(i+1)%N
     face([ga[i],ga[j],ra[j],ra[i]],MLDG,[(0,0),(1,0),(1,1),(0,1)],Vector((0,0,1)))
     face([ra[i],ra[j],rb[j],rb[i]],MSTR,[(0,0),(1,0),(1,1),(0,1)],OUT(i))
-    face([rb[i],rb[j],fa[j],fa[i]],MX,[(0,0),(1,0),(1,1),(0,1)],Vector((0,0,-1)))
+# (no ceiling over the strip: from inside, photo 2a shows sky up to the roof's arched lower edge, and the fabric's
+# underside covers it from outside below)
+# Under each arch foot a white V and a post: two struts from the truss strip's outer corners and one from its middle
+# meet in front of the glass ~3.7 m lower (photo 2a far end at 3x: the legs drop ~30 px, converging, to the stand's back)
 for b in range(NB):
-    i=b*K;q=FP(i,ZGT_[i],-0.2);q2=Vector((EP[i][0]-0.4*EN[i][0],EP[i][1]-0.4*EN[i][1],0))
-    tube(Vector((q.x,q.y,ZGT_[i])),Vector((q2.x,q2.y,ZS_[i])),0.22,MW)
-wall(RF,lambda i:ZS_[i],lambda i:ZF_[i],MW,1e6,1e6)
+    i=b*K;sd=Vector((-EN[i][1],EN[i][0],0));zb=max(HB[i]+0.3,ZGT_[i]-2.8);q=FP(i,zb,-0.8);bot=Vector((q.x,q.y,zb))
+    zf=ZF_[i]-3.67;ft=Vector((EP[i][0]-0.4*EN[i][0],EP[i][1]-0.4*EN[i][1],zf))
+    for sg in(-1,1):tube(bot,ft+sd*sg*2.2,0.16,MW)
+    tube(bot,ft,0.13,MW)
+MFAS=mat('fascia',0.5,tex='white')   # drawn from outside only (Oval3DTurf.ONE_SIDED): from inside it would close the arches
+wall(RF,lambda i:ZS_[i],lambda i:ZF_[i],MFAS,1e6,1e6)
 # --- glazing frames as geometry; the glass textures (bronze.py glass, storey, entrance) carry only the glass's tone.
 # Glass band over the bronze: a white head rail under the glass head, a pale louvre band at the foot of each 2.2 m
 # floor and mullions every 1.63 m (Google Earth 060/000), all standing proud of the glass. Storey under the bronze:
@@ -485,54 +491,96 @@ _env=lambda t:min(1.0,t/0.1,(1.0-t)/0.25)
 RPJ=json.load(open(os.path.join(me_dir,'survey','roof_profile.json')))
 DIP=lambda t:float(_np0.interp(t,RPJ['t'],RPJ['valley']));DIPM=lambda t:float(_np0.interp(t,RPJ['t'],RPJ['mid']))
 ZR=lambda i,t:ZF_[i]+(IZ-ZF_[i])*t-DIP(t)
-for k in range(T+1):
-    t=k/T;row=[]
-    for i in range(N):
-        p=RF[i].lerp(INS[i],t)
-        bul=(DIP(t)-DIPM(t))*math.sin(math.pi*(i%K)/K)**0.6
-        row.append(bm.verts.new((p.x,p.y,ZR(i,t)+bul)))
-    rows.append(row)
+# The lower edge (photo 2a, far end, through its solved camera at ~8.7 px a metre): it rises in an arch over each bay,
+# its feet at the trusses ~3.3 m under the fascia's top and its crown ~1.2 m under it, with sky under every arch; it
+# eases into the measured profile by t=0.2. Each panel is pillowed between the cross arches (ribs) every 0.2 of the way in.
+TB=0.2;RIBS=(0.2,0.4,0.6,0.8)
+def _sm(x):x=min(1.0,max(0.0,x));return x*x*(3-2*x)
+# Each truss is a flat lattice strip under the fabric (photo 2a far end, at 3x: ~43 px = ~5 m wide at the arch feet,
+# ~25 px = ~3 m further in); the fabric springs from the strip's two edges, so the vault spans edge to edge.
+HWT=lambda t:0.8+1.6*(1-min(t/0.5,1.0))**1.5   # the strip's half-width: 2.4 m at the feet, 0.8 m from half-way in
+_bso=[(RF[(i+1)%N]-RF[i]).length for i in range(N)];_bsi=[(INS[(i+1)%N]-INS[i]).length for i in range(N)]
+def _s(i,t):   # 0 on the truss strip, rising to 1 mid-bay
+    v=i%K;d=min(v,K-v);wv=HWT(t)/(_bso[i]*(1-t)+_bsi[i]*t)
+    return math.sin(math.pi/2*min(1.0,max(0.0,(d-wv)/(K/2-wv))))
+def ZM(i,t):   # the membrane's height at ring vertex i, t of the way from the fascia (0) to the inner edge (1)
+    s=_s(i,t)
+    zg=ZR(i,t)+(DIP(t)-DIPM(t))*s**0.6
+    if t>=TB:zg+=0.35*math.sin(math.pi*((t-TB)%0.2)/0.2)*s**0.6
+    if t<TB:   # the lower edge's arch: feet 3.3 m under the fascia's top, crown 0.1 m under it (2a at 3x: rise ~17 px)
+        e=ZF_[i]-3.3+3.2*s**0.5;w=_sm(t/TB);zg=e*(1-w)+zg*w
+    return zg
+T=40;TT=[k/T for k in range(T+1)]
+rows=[[bm.verts.new((RF[i].lerp(INS[i],t).x,RF[i].lerp(INS[i],t).y,ZM(i,t))) for i in range(N)] for t in TT]
 for k in range(T):
     for i in range(N):
         j=(i+1)%N;vs=[rows[k][i],rows[k][j],rows[k+1][j],rows[k+1][i]]
         u0=(i%K)/K;u1=(i%K+1)/K
-        face(vs,MR,[(u0,1-k/T),(u1,1-k/T),(u1,1-(k+1)/T),(u0,1-(k+1)/T)],Vector((0,0,1)))
-_ur=[[bm.verts.new((RF[i].lerp(INS[i],k/T).x,RF[i].lerp(INS[i],k/T).y,ZR(i,k/T)-1.0-0.2*(1-k/T))) for i in range(N)] for k in range(T+1)]
-for k in range(T):   # underside: 1.0-1.2 m under the membrane's valley line, following its dip
+        face(vs,MR,[(u0,1-TT[k]),(u1,1-TT[k]),(u1,1-TT[k+1]),(u0,1-TT[k+1])],Vector((0,0,1)))
+# underside: the fabric seen from below, 0.12 m under its top (the top is drawn from above only, Oval3DTurf.ONE_SIDED).
+# "membrane_lit": the game passes the sun through it (MEMBRANE_THROUGH), so by day it glows; its texture is what the
+# fabric lets through, per bay (ribs, truss seams, brighter toward the inner edge).
+MLU=mat('membrane_lit_under',0.9)
+_ur=[[bm.verts.new((RF[i].lerp(INS[i],t).x,RF[i].lerp(INS[i],t).y,ZM(i,t)-0.12)) for i in range(N)] for t in TT]
+for k in range(T):
     for i in range(N):
-        j=(i+1)%N;face([_ur[k][i],_ur[k+1][i],_ur[k+1][j],_ur[k][j]],MU,[(0,0),(1,0),(1,1),(0,1)],Vector((0,0,-1)))
+        j=(i+1)%N;u0=(i%K)/K;u1=(i%K+1)/K
+        face([_ur[k][i],_ur[k+1][i],_ur[k+1][j],_ur[k][j]],MLU,[(u0,TT[k]),(u0,TT[k+1]),(u1,TT[k+1]),(u1,TT[k])],Vector((0,0,-1)))
 oc=Vector((SH.OC[0],SH.OC[1],0))
 wall(INS,c(IZ-1.0),c(IZ+0.2),MW,1e6,1e6,outward=False,ctr=oc)
 _ring=lambda R,z,r,m:[tube(Vector((R[i].x,R[i].y,z(i))),Vector((R[(i+1)%N].x,R[(i+1)%N].y,z((i+1)%N))),r,m) for i in range(N)]
-for bi in range(NB):   # a floodlight bank under each truss's tip
-    i=bi*K;q=IN[i]+_ro(i)*0.8;d=_ro(i);sd=Vector((-d.y,d.x,0))
-    pts=[q+d*a_+sd*b_ for a_,b_ in((-0.5,-1.6),(0.5,-1.6),(0.5,1.6),(-0.5,1.6))]
-    lo4=[P(p_,IZ-2.4) for p_ in pts];hi4=[P(p_,IZ-1.0) for p_ in pts]
+# (the cross arches between trusses show only as faint seams through the fabric, in its texture: photo 2a near side,
+# the bold dotted beams are the trusses)
+# Under each truss its lattice strip, white, just under the fabric: two chords at the strip's edges, rungs ~1.25 m apart
+# and a zigzag (photo 2a: a pale ladder-like strip in every valley, wide at the arch feet, narrowing inward).
+for bi in range(NB):
+    i=bi*K;o=RF[i];n=INS[i];sd=Vector((-EN[i][1],EN[i][0],0))
+    def ub(t,off,o=o,n=n,sd=sd,i=i):
+        p=o.lerp(n,t)+sd*off;return Vector((p.x,p.y,ZM(i,t)-0.37))
+    ns=32
+    for s_ in range(ns):
+        t0,t1=s_/ns,(s_+1)/ns;h0,h1=HWT(t0),HWT(t1)
+        for sg in(-1,1):tube(ub(t0,sg*h0),ub(t1,sg*h1),0.2,MW)
+        tube(ub(t0,-h0),ub(t0,h0),0.1,MW)
+        tube(ub(t0,-h0 if s_%2 else h0),ub(t1,h1 if s_%2 else -h1),0.07,MW)
+    tube(ub(1,-HWT(1)),ub(1,HWT(1)),0.1,MW)
+def box(q,d,a,b,z0,z1,mi):   # an upright box at q: a half-depth along d, b half-width across it
+    sd=Vector((-d.y,d.x,0));pts=[q+d*a_+sd*b_ for a_,b_ in((-a,-b),(a,-b),(a,b),(-a,b))]
+    lo=[P(p_,z0) for p_ in pts];hi=[P(p_,z1) for p_ in pts]
     for e in range(4):
-        f_=(e+1)%4;nn=((pts[e]+pts[f_])/2-q).normalized()
-        face([lo4[e],lo4[f_],hi4[f_],hi4[e]],MST,[(0,0),(1,0),(1,1),(0,1)],nn)
-    face(lo4[::-1],MW,[(0,0),(1,0),(1,1),(0,1)],Vector((0,0,-1)))
-# primary trusses: a triangular lattice in each valley, square to the edge, ending at the membrane's tip (Google Earth
+        f_=(e+1)%4;face([lo[e],lo[f_],hi[f_],hi[e]],mi,[(0,0),(1,0),(1,1),(0,1)],((pts[e]+pts[f_])/2-q).normalized())
+    face(lo[::-1],mi,[(0,0),(1,0),(1,1),(0,1)],Vector((0,0,-1)));face(hi,mi,[(0,0),(1,0),(1,1),(0,1)],Vector((0,0,1)))
+# white lamp pods hanging under the inner edge at the trusses photo 2a shows them on (41-49, 1-11, every 2 or 3);
+# every other truss where the photo cannot see
+PODS={41,43,45,47,49,1,3,5,8,11}|set(range(13,40,2))
+for bi in sorted(PODS):
+    i=bi*K;box(IN[i]+_ro(i)*1.6,_ro(i),0.7,0.9,IZ-3.4,IZ-0.4,MW)
+# the floodlight row on the inner rim: a dark steel catwalk with a dense row of small lamp heads on posts standing
+# clear against the sky (photo 2a near right), over the rim's thin bright band
+MCW=mat('catwalk',0.7,tex='dark')
+for i in range(N):
+    q=INS[i]+_ro(i)*0.4
+    tube(Vector((q.x,q.y,IZ+1.1)),Vector((q.x,q.y,IZ+1.75)),0.05,MCW);box(q,_ro(i),0.18,0.22,IZ+1.75,IZ+2.15,MW)
+_ring(INS,lambda i:IZ+1.45,0.07,MCW)   # the catwalk's rail among the posts
+# primary trusses (white, photo 2a): a triangular lattice in each valley, square to the edge, ending at the membrane's tip (Google Earth
 # close views: the lattice stops at the gutter line, 2026-11-22 overlay)
 for bi in range(NB):
     i=bi*K;o=RF[i];n=INS[i];sd=Vector((-EN[i][1],EN[i][0],0))
     def at(t,dz=0.0,off=0.0,o=o,n=n,sd=sd,i=i):
-        p=o.lerp(n,t)+sd*off;return Vector((p.x,p.y,ZF_[i]+(IZ-ZF_[i])*t-DIP(t)+dz))
+        p=o.lerp(n,t)+sd*off;return Vector((p.x,p.y,ZM(i,t)+dz))   # on the valley line, arch feet and all
     top=lambda t:(0.6+2.6*min(t/0.3,1.0) if t<0.3 else 3.2-2.3*(t-0.3)/0.7)
     nseg=16;HW=1.2
     for s_ in range(nseg):
         t0,t1=s_/nseg,(s_+1)/nseg;tm=(t0+t1)/2
         for sg in(-1,1):
-            tube(at(t0,top(t0),sg*HW),at(t1,top(t1),sg*HW),0.3,MST)
-            tube(at(t0,top(t0),sg*HW),at(tm,0.25),0.13,MST);tube(at(tm,0.25),at(t1,top(t1),sg*HW),0.13,MST)
-        tube(at(t0,0.25),at(t1,0.25),0.3,MST)
-        tube(at(t0,top(t0),-HW),at(t0,top(t0),HW),0.12,MST)
-        tube(at(t0,top(t0),-HW if s_%2 else HW),at(t1,top(t1),HW if s_%2 else -HW),0.11,MST)
-    tube(at(1,top(1),-HW),at(1,top(1),HW),0.08,MST)
-    for sg in(-1,1):tube(at(0,0.0,sg*HW),at(0,top(0),sg*HW),0.15,MST);tube(at(1,0.0,sg*HW*0.5),at(1,top(1),sg*HW),0.15,MST)
-_ring(INS,lambda i:IZ+0.9,0.35,MST)
-_GT=[RF[i].lerp(INS[i],0.05) for i in range(N)]
-_ring(_GT,lambda i:ZF_[i]+(IZ-ZF_[i])*0.05-DIP(0.05)+0.35,0.18,MW)
+            tube(at(t0,top(t0),sg*HW),at(t1,top(t1),sg*HW),0.3,MW)
+            tube(at(t0,top(t0),sg*HW),at(tm,0.25),0.13,MW);tube(at(tm,0.25),at(t1,top(t1),sg*HW),0.13,MW)
+        tube(at(t0,0.25),at(t1,0.25),0.3,MW)
+        tube(at(t0,top(t0),-HW),at(t0,top(t0),HW),0.12,MW)
+        tube(at(t0,top(t0),-HW if s_%2 else HW),at(t1,top(t1),HW if s_%2 else -HW),0.11,MW)
+    tube(at(1,top(1),-HW),at(1,top(1),HW),0.08,MW)
+    for sg in(-1,1):tube(at(0,0.0,sg*HW),at(0,top(0),sg*HW),0.15,MW);tube(at(1,0.0,sg*HW*0.5),at(1,top(1),sg*HW),0.15,MW)
+_ring(INS,lambda i:IZ+0.9,0.35,MCW)   # the catwalk
 
 # --- HALO, the rooftop climb's platform on the west roof (survey/halo.json, traced off the straight-down Google Earth
 # shot): a deck whose outline is the hull of the lean-out ring and the half-round lookout, an open centre in the ring,
