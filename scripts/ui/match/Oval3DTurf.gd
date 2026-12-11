@@ -801,6 +801,10 @@ func _outside_look(now: Dictionary) -> void:
 
 ## Whether the outside's slot and stands' light have been set since the last apply.
 var _outside_lit := false
+## The look (slot and ambient source) the stands' light was last worked out for (_light_stands). Following the clock
+## builds the night's look last, so under an open sky the stands kept the night's light by day: no grey correction,
+## every face turned down took the grass's full green (Optus's roof steel, R-day r2, 11 Dec 2026).
+var _stands_for: Array = []
 
 
 ## Lamps all round (_lamps): the stadium throws no shadow. Under the sun its shadows are back.
@@ -1143,6 +1147,7 @@ static func _num(v: Variant, d: float) -> float:
 ## sky's light outside; a neutral night grey on an open roof's top and the streets at night; and
 ## the sun a lit membrane lets through.
 func _light_stands() -> void:
+	_stands_for = [slot, env.ambient_light_source]
 	_glass_sky()
 	if _stand_mats.is_empty():
 		return
@@ -1792,7 +1797,10 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 	env.tonemap_exposure = exposure
 	_tone_to_film()
 	_haze()
-	_glass_sky()
+	if _stands_for != [slot, env.ambient_light_source]:
+		_light_stands()   # the drawn look's own light on the stands (it calls _glass_sky)
+	else:
+		_glass_sky()
 	_windows(windows_at(alt))
 
 
