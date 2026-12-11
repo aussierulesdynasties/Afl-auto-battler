@@ -152,76 +152,179 @@ a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (93, 86, 107)); save('mcc_panel', a, (2
 # (painted warmer than that: the shade renders it cyan, t4 99,117,120 against the photo's 90,94,87 under L3)
 # (t64c) less green: t64b rendered it (86, 92, 87) against the photo's (88, 88, 86) (pxcol.py)
 a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (82, 67, 57)); save('mcc_grey', a, (2.0, 1.0))
-# The glazed storey (photo 01: median about (85, 87, 87), its darkest tenth about 55, its brightest 130): dark glass
-# mirroring the bowl across, so soft bands of reflected seats and stands in it, pale frames every 1.5 m and a transom
-# at door height. The walls deep under the slabs take only part of the sky's light (mb.py OCC), so the tile is
-# painted brighter than it renders. Fitted on rounds 4-5 (the light there renders R x1.24, G x1.51, B x1.69, plus the
-# sky's reflection): these are the albedos that land on the photo's tenth, median and top tenth.
-def glass(n, tw, th, rooms=(3,), lit=0.0, crowd=1.0, pitch=(0.1, 0.15), frame=0.12):
-    # Photo 01 at 1:1: most panes mirror the stand across the ground, its seat rows running across the pane at a slant
-    # (each pane at its own angle), brighter at the top where the upper tiers and roof show; the rest show the room
-    # behind: its ceiling and downlights along the top, a lit back wall at counter height. No noise: random speckle
-    # and pale panes (t9) read as grey camouflage blotches; rooms painted near black (t10) read as black boxes.
-    # A room in each pane of `rooms`, `lit` lifting it: (t64b) the L2 storey rendered median (71, 78, 85), top tenth
-    # (132, 142, 141), fine contrast 19.1 (step1 pct.py, x 1150-2650 y 1030-1110) where photo 01 has (96, 103, 113),
-    # (229, 238, 247) and 8.2: lit rooms between soft reflections, not a crowd of crisp heads. `crowd` scales the heads'
-    # contrast, `pitch` the mirrored rows' spacing (m).
-    a, p = img(tw, th); h, w = a.shape[:2]
-    yy, xx = np.mgrid[0:h, 0:w] / p; up = 1 - yy / th  # up: 0 at the pane's foot, 1 at its top (row 0 is the top)
-    slant = R.choice([-1, 1]) * R.uniform(0.25, 0.45); fline = R.uniform(0.35, 0.65)
-    t = np.zeros((h, w))
-    tint = np.ones((h, w, 3))
-    for i, x0 in enumerate(np.arange(0, tw, 1.5)):
-        c = (xx >= x0) & (xx < x0 + 1.5); u = xx - x0
-        if i in rooms:  # the room behind: the ceiling 0.35 m with a downlight every 0.75 m, the back wall lit
-            t[c] = 0.24 + lit + 0.08 * up[c]  # from 0.6 to 1.1 m
-            t[c & (up > 1 - 0.35 / th)] = 0.45 + lit; t[c & (yy > th - 1.1) & (yy < th - 0.6)] = 0.42 + lit
-            # (t64b) a door's dark frame in the lit room (photo 01's L3 lounge: dark-framed glass doors, x 700-950
-            # y 760-860), 0.9 m wide from the floor to 2.1 m
-            if lit or frame != 0.12:  # (t64c) 3 cm wide, mid grey (t64b's 6 cm near-black read as a corridor's outlines)
-                fr = (np.abs(u - 0.3) < 0.015) | (np.abs(u - 1.2) < 0.015) | ((np.abs(yy - (th - 2.1)) < 0.015) & (u > 0.3) & (u < 1.2))
-                t[c & fr & (yy > th - 2.115)] = frame
-            for lx in (0.375, 1.125):
-                d = np.hypot(u - lx, (yy - 0.2) * 1.6); t[c & (d < 0.05)] = 1.0
-        else:  # the stand mirrored: its rows small and many (0.1-0.15 m apart in the glass) at the pane's own slant
-            # (photo 01: about 0.5 either way, pane to pane), a dark gap under each, and the dark line of a tier front
-            # across it. On the rows the crowd: a head and shoulders every 0.075 m or so, each its own shade (dark hair
-            # and coats, pale shirts and faces, a club's yellow, a red scarf), round, at random along each row. Seats
-            # drawn as even blocks a half seat apart row to row (t15) read as a brick wall.
-            # (t64c) one slant and one tier line running on across the panes, as one stand mirrored in one wall (photo
-            # 01 at 1:1, step1/pgl2_64b.png); each pane its own slant made chevrons pane to pane, read as bookshelves
-            s = slant + R.uniform(-0.04, 0.04); pt = R.uniform(*pitch); ph = 0.0
-            yf = fline * th; lift = R.uniform(-0.03, 0.03)  # each pane a little lighter or darker
-            yr = yy + s * xx + ph; v = (yr % pt) / pt; ri = (yr // pt).astype(int) + 60
-            sh = R.uniform(0, 0.075, 400); su = u + sh[ri % 400]; ci = (su // 0.075).astype(int) + 60; key = (ri % 400, ci % 60)
-            cx, cv = R.uniform(0.03, 0.045, (400, 60)), R.uniform(0.45, 0.65, (400, 60))
-            rx, rv = R.uniform(0.024, 0.036, (400, 60)), R.uniform(0.3, 0.45, (400, 60))
-            pal = np.array([-0.26, -0.13, 0.02, 0.13, 0.2, 0.06, 0.04]); k = R.choice(7, (400, 60), p=[.35, .22, .17, .14, .06, .04, .02])
-            k[R.random((400, 60)) > 0.85] = -1  # an empty seat
-            head = (((su % 0.075) - cx[key]) / rx[key]) ** 2 + ((v - cv[key]) / rv[key]) ** 2 < 1
-            who = np.where(head, k[key], -1)
-            t[c] = (0.33 + 0.5 * lit + 0.38 * up + lift + crowd * np.where(v < 0.3, -0.08, 0.02)
-                    + crowd * np.where(who >= 0, pal[np.maximum(who, 0)], 0) - 0.08 * (abs(yr - s * x0 - yf) < 0.05))[c]
-            tint[c & (who == 5)] = (1.15, 1.05, 0.75); tint[c & (who == 6)] = (1.2, 0.88, 0.82)  # yellow, red
-    t = np.clip(t, 0, 1)[:, :, None]  # 0 the darkest tenth, 0.5 the median, 1 the top tenth
-    # Solved through the film (step1 glassfit2.py) from two renders, this ramp's (32, 26, 12) / (80, 67, 53) /
-    # (142, 137, 167) and one with the glass painted black (it rendered near black, 6, 18, 28: no light floor), for the
-    # photo's darkest tenth (35, 37, 38), median (69, 75, 76) and top tenth (155, 162, 170)
-    dk, md, br = np.array((15, 8, 0)), np.array((67, 53, 31)), np.array((195, 167, 167))
-    a[:, :, :3] = np.where(t < 0.5, dk + (md - dk) * t * 2, md + (br - md) * (t - 0.5) * 2); a[:, :, 3] = 255
-    a[:, :, :3] *= tint
-    # (t64c) thin neutral pale mullions (photo 01: hairline pale grey; the 6 cm warm ones read as beige bars)
-    for x in np.arange(0, tw, 1.5): bar(a, p, x, 0.035, (140, 136, 140))
-    rows(a, p, max(0.0, th - 2.13), max(0.05, th - 2.1), (140, 136, 140)); rows(a, p, 0.0, 0.05, (140, 136, 140))
-    save(n, a, (tw, th))
-# (t64c) photo 01's true medians (t64b's were read off the unscaled 6016 photo, a wrong spot): the L2 storey (72, 77, 81),
-# top tenth 126, fine contrast 14.4 (x 1150-2650 y 1025-1100), where t64 (no rooms lit, crowd 1) rendered (72, 79, 85)
-# and 19.1, t64b (102, 108, 117) and 14.0. So unlit, the crowd between the two, and only one room in eight: the photo's
-# storey is mirror nearly pane to pane. The L3 lounge (56, 61, 64), top tenth 99 (x 700-1100 y 760-830): dark glass
-# doors, a little of the room behind, frames mid grey.
-glass('mcc_glaze', 12.0, 2.0, rooms=(3,), crowd=0.7, pitch=(0.13, 0.2))
-glass('mcc_glaze_b', 12.0, 2.0, rooms=(5,), crowd=0.7, pitch=(0.13, 0.2))  # the bay right of the centre pier (build.py MCC glaze_b)
-glass('mcc_lounge', 12.0, 2.8, rooms=(1, 4), crowd=0.7, pitch=(0.13, 0.2), frame=0.3)  # the lounge's glass behind L3
+# The glazed storey over L2 and the lounge's glass behind L3, as photo 01 shows them (t65, Round C): not one pattern
+# repeated pane to pane (t64c: an even speckled reflection, pale pixels 4-6% where the photo has 26-42%), but each thing
+# at its own bearing, as the concourse's back wall: the stand across mirrored in the glass, brightest where the photo is,
+# and through it the rooms: their dark ceilings and downlights, pale wall returns and door frames, the lobby's doors and
+# exit sign, framed pictures on a green wall; in panes 1.25 m wide, each a little tilted from the next, between thin
+# pale frames. Empty rooms: (t65b) people, banners and loose shapes read as cut-outs and blocks, and the crowd is gone.
+# One tile spans an eleventh of the wall's circle (u = bearing x radius, build.py run), so each lands where the photo has
+# it. Read off the photo at the fence camera (step1/glbox.py on gl2_tab.txt, gl3_tab.txt: boxes in bearing and height,
+# each its photo median; reflmeas.py: the mirrored stand's median in bands, bucket by bucket, its 10th and 90th
+# percentile L). The photo's storey is 2.55 m sill to head where the game's is 2.28 (build.py MCC glaze), so its heights
+# are scaled to the game's. Painted in the photo's colours, then through the glass's response (glassfit2.py: the
+# darkest tenth, median and top tenth knots) and each bearing's own gain (the light under the slab differs along it:
+# t64c rendered x0.93 at 319.5, x0.81 at 333.5, x0.70 at 345 of the fit; the bay right of the centre pier x1.12-1.29).
+GSPAN = 360.0 / 11; GB0 = 315.5  # the tile's bearings: GB0 to GB0 + GSPAN
+_RK = ((6, 35, 69, 155), (18, 37, 75, 162), (38, 76, 170)); _PK = ((0, 15, 67, 195), (0, 8, 53, 167), (0, 31, 167))
+def gpaint(T):  # render-space colour (photo 01) to the glass's paint, per channel; above the top knot on its last slope
+    out = np.empty_like(T)
+    for ch in range(3):
+        r, q = np.array(_RK[ch], float), np.array(_PK[ch], float); s = (q[-1] - q[-2]) / (r[-1] - r[-2])
+        out[..., ch] = np.where(T[..., ch] > r[-1], q[-1] + (T[..., ch] - r[-1]) * s, np.interp(T[..., ch], r, q))
+    return np.clip(out, 0, 255)
+def gwall(d, top, foot, ppm, grid, hband, hmap, boxes, ceil=0.0, seed=7):
+    """the wall d m behind the fence, its v fitted from foot(b) to top: (render-space image, column bearings).
+    grid: (bearing, band colours top first..., p10, p90) from reflmeas.py over photo heights hband; hmap: photo height
+    to the game's; ceil: the dark ceiling strip's depth under the head (m), a downlight in it each pane"""
+    rr = 74.51 + d; W = 2 * np.pi * rr / 11; w = int(W * ppm); fmin = min(foot(b) for b in np.arange(GB0, GB0 + GSPAN, 0.5))
+    h = int((top - fmin) * ppm); rg = np.random.default_rng(seed)
+    bc = GB0 + (((np.arange(w) + 0.5) / w * GSPAN - GB0) % GSPAN)  # each column's bearing
+    fb = np.array([foot(b) for b in bc]); H = top - (np.arange(h)[:, None] + 0.5) / h * (top - fb[None, :])  # each pixel's height
+    S = bc * np.pi / 180 * rr; B = np.broadcast_to(bc, (h, w))  # metres along the wall
+    # the mirrored stand: each band's median, bearing to bearing and up the wall
+    G = np.array([g[0] for g in grid]); nb = len(grid[0]) - 3
+    cols = np.array([[g[1 + k] for k in range(nb)] for g in grid], float)[:, ::-1]  # (n, nb, 3), foot first
+    cb = np.stack([np.stack([np.interp(bc, G, cols[:, k, ch]) for ch in range(3)], -1) for k in range(nb)])  # (nb, w, 3)
+    hc = [hmap(hband[0] + (k + 0.5) * (hband[1] - hband[0]) / nb) for k in range(nb)]
+    t = np.clip((H - hc[0]) / (hc[-1] - hc[0]) * (nb - 1), 0, nb - 1); i0 = np.minimum(t.astype(int), nb - 2); f = (t - i0)[..., None]
+    X = np.arange(w)[None, :].repeat(h, 0)
+    T = cb[i0, X] * (1 - f) + cb[i0 + 1, X] * f
+    # its rows at one slant, a dark gap under each, the seats' pale tops, a head here and there; as strong as the
+    # photo's spread there (p90 - p10 over the median)
+    spread = np.interp(bc, G, [(g[-1] - g[-2]) / max(30.0, np.mean(g[1:1 + nb])) for g in grid])
+    # (t65 look) soft: at full strength the rows read as hatching and the heads as a barcode (gtest/look_l2.png)
+    amp = np.clip(spread / 2.2, 0.2, 0.7)[None, :]
+    # (t65b) each seat or person across its own shade, a seat wide (0.075 m) by a row (0.16 m), rows offset half a seat,
+    # a dark gap under half of them, in fuller and emptier patches 0.7 m by 0.5 m: t65's one dark gap and pale top a row,
+    # unbroken along the wall, read as diagonal hatching (t65_glR.png) where photo 01's mirrored stand is mottled
+    # (t65b) in panes 1.25 m wide (photo 01: a thin pale frame every 60-80 px at the frame's scale, 57 px/m at L2), each
+    # pane a little tilted from the next: its reflection shifted and its brightness off by up to 12%, edge to hard edge
+    PW = 1.25; pn = (S // PW).astype(int); po = rg.uniform(-0.12, 0.12, 4000)[pn % 4000]
+    pt = 0.16; yr = H - 0.12 * S[None, :] + rg.uniform(0, 0.5, 4000)[pn % 4000][None, :]
+    v = (yr % pt) / pt; ri = (yr // pt).astype(int) + 4000
+    S2 = np.broadcast_to(S, (h, w)); ci = ((S2 + 0.0375 * (ri % 2)) // 0.075).astype(int)
+    key = (ri % 400, ci % 2000); m = rg.normal(0, 0.28, (400, 2000))[key]
+    m = np.where((v < 0.22) & (rg.random((400, 2000)) < 0.5)[key], -0.3, m)
+    m += rg.uniform(-0.2, 0.2, (100, 300))[(yr // 0.5).astype(int) % 100, (S2 // 0.7).astype(int) % 300]
+    inn = np.zeros((h, w), bool)  # what is inside, seen through the glass: the reflection over it fainter
+    def at(b0, b1, h0, h1):
+        return (B >= b0) & (B < b1) & (H >= h0) & (H < h1)
+    mdeg = 180 / (np.pi * rr)  # one metre along the wall, in degrees
+    # (t65b) no people, banners or loose shapes: t65's read as paper cut-outs, white streaks and placeholder blocks
+    for k, b0, b1, h0, h1, col in boxes:
+        h0, h1 = hmap(h0), hmap(h1)
+        if k == 'fr':  # a door frame seen through the glass, half its colour over the room's (t65: hard white lines on
+            b1 = max(b1, b0 + 0.035 * mdeg); s = at(b0, b1, h0, h1)  # black that read as goalposts)
+            T[s] = 0.55 * np.array(col, float) + 0.45 * T[s]; inn |= s; continue
+        T[at(b0, b1, h0, h1)] = col; inn |= at(b0, b1, h0, h1)
+        if k == 'dl':  # downlights along the ceiling, every 0.6 m
+            hm = 0.5 * (h0 + h1); n = (S - b0 / mdeg) % 0.6
+            T[at(b0, b1, h0, h1) & (np.hypot(n - 0.3, (H - hm) * 2.0) < 0.05)] = (240, 230, 200)
+    T = T * ((1 + amp * m * np.where(inn, 0.35, 1.0)) * (1 + po[None, :]))[..., None]
+    if ceil > 0:  # the room's dark ceiling under the head, a downlight in it mid-pane
+        cs = H > top - ceil; T[cs] = (36, 37, 39)
+        T[cs & (np.hypot((S % PW) - PW / 2, (H - (top - ceil / 2)) * 1.6) < 0.06)] = (240, 230, 200)
+    T[np.broadcast_to((S % PW) < 0.045, (h, w))] = (150, 152, 150)  # the pane frames, thin and pale
+    return T, bc, W, (top - fmin)
+def gsave(n, T, bc, W, th, gain):  # render-space image over each column's gain (bearings, (r, g, b) ratios), painted
+    Gb = np.array([g[0] for g in gain]); gr = np.stack([np.interp(bc, Gb, [g[1][ch] for g in gain]) for ch in range(3)], -1)
+    P_ = gpaint(T / gr[None, :, :])
+    Image.fromarray(P_.astype(np.uint8), 'RGB').save(OUT + n + '.png'); TILE[n] = (W, th)
+# the mirrored stand in the storey (reflmeas.py 26.8 13.35 15.8 3: bearing, top, middle, foot band, p10, p90 of L)
+G2 = ((318.78, (67, 68, 79), (148, 150, 163), (105, 118, 116), 54, 182), (319.43, (102, 100, 104), (95, 101, 103), (84, 89, 86), 67, 186),
+      (320.10, (133, 130, 135), (64, 72, 65), (59, 68, 64), 51, 182), (320.76, (105, 112, 120), (82, 91, 78), (87, 103, 99), 61, 154),
+      (322.75, (90, 93, 88), (108, 111, 109), (114, 102, 91), 43, 121), (323.41, (82, 85, 78), (106, 109, 106), (118, 120, 119), 46, 123),
+      (324.08, (55, 58, 54), (48, 48, 51), (53, 57, 61), 38, 121), (324.74, (75, 78, 65), (49, 50, 53), (63, 69, 73), 38, 140),
+      (325.40, (72, 76, 64), (44, 45, 49), (33, 33, 39), 32, 136), (326.05, (84, 92, 92), (154, 163, 169), (72, 84, 84), 57, 196),
+      (326.70, (78, 83, 84), (123, 131, 135), (97, 110, 106), 63, 202), (327.35, (83, 87, 83), (99, 106, 106), (139, 154, 154), 62, 202),
+      (329.96, (69, 73, 73), (99, 103, 99), (90, 92, 89), 50, 127), (330.61, (80, 83, 78), (87, 89, 86), (106, 112, 111), 59, 134),
+      (331.26, (80, 83, 79), (80, 78, 78), (97, 104, 109), 55, 127), (331.91, (78, 81, 82), (106, 107, 95), (107, 113, 116), 61, 133),
+      (332.55, (66, 70, 74), (80, 83, 89), (82, 86, 94), 51, 121), (333.18, (62, 67, 72), (66, 69, 81), (70, 70, 76), 46, 110),
+      (333.82, (75, 78, 84), (68, 72, 80), (81, 84, 95), 49, 132), (334.45, (66, 63, 61), (56, 58, 67), (73, 73, 80), 41, 126),
+      (335.08, (51, 49, 45), (40, 40, 42), (67, 73, 74), 35, 107), (336.97, (49, 53, 56), (85, 99, 111), (55, 59, 66), 42, 117),
+      (337.60, (60, 68, 69), (82, 95, 107), (59, 63, 71), 44, 108), (338.23, (61, 68, 70), (81, 90, 97), (64, 73, 90), 47, 111),
+      (338.85, (71, 82, 94), (72, 77, 81), (65, 67, 77), 48, 107), (339.46, (59, 63, 64), (73, 76, 74), (76, 83, 91), 45, 106),
+      (340.07, (63, 70, 75), (70, 80, 91), (78, 80, 87), 46, 107), (340.68, (63, 69, 70), (69, 78, 87), (56, 61, 64), 43, 100),
+      (341.28, (66, 74, 72), (66, 73, 80), (69, 68, 72), 48, 104), (341.89, (43, 46, 44), (46, 48, 46), (38, 38, 41), 34, 91),
+      (343.68, (66, 74, 77), (84, 91, 94), (75, 79, 81), 46, 113), (344.27, (66, 74, 73), (67, 75, 77), (70, 75, 79), 47, 111),
+      (344.87, (67, 77, 80), (58, 63, 67), (56, 58, 65), 38, 101), (345.45, (45, 47, 45), (35, 36, 36), (44, 46, 51), 28, 79),
+      (346.04, (45, 47, 44), (30, 29, 31), (55, 59, 67), 27, 87), (346.61, (47, 49, 46), (30, 30, 32), (47, 50, 50), 27, 62),
+      (347.16, (49, 49, 46), (38, 40, 36), (54, 56, 55), 27, 131))
+# what is in it (glbox.py on gl2_tab.txt): kind, bearings, photo heights (a band: two ends and its depth), photo colour
+GB2 = (('b', 318.573, 321.716, 13.345, 14.488, (87, 93, 86)),  # the left bay's room: its green wall, framed pictures
+       ('pic', 318.700, 319.173, 13.899, 14.424, (94, 104, 95)), ('pic', 320.161, 320.437, 13.882, 14.461, (99, 112, 102)),
+       ('pic', 320.459, 320.713, 13.862, 14.440, (108, 119, 108)), ('pic', 320.769, 321.012, 13.826, 14.402, (105, 121, 114)),
+       ('pic', 321.066, 321.321, 13.834, 14.394, (114, 123, 109)),
+       ('b', 322.413, 323.524, 13.150, 15.969, (101, 102, 98)), ('b', 322.390, 322.844, 13.177, 14.428, (44, 45, 49)),  # a pale wall, its doorway
+       # the lobby: a pale bulkhead, dark glass, the exit sign, the transom, the glass doors and their frames
+       ('b', 323.492, 325.703, 15.417, 15.847, (78, 81, 68)), ('b', 323.512, 325.721, 14.342, 15.417, (42, 43, 46)),
+       ('b', 323.968, 324.168, 14.420, 14.622, (93, 129, 102)), ('b', 323.528, 325.735, 14.170, 14.342, (175, 180, 182)),
+       ('b', 323.565, 325.749, 13.197, 14.169, (53, 57, 61)),
+       ('fr', 324.066, 324.088, 13.243, 14.220, (160, 165, 168)), ('fr', 324.551, 324.573, 13.204, 15.424, (160, 165, 168)),
+       ('fr', 324.655, 324.678, 13.197, 14.169, (160, 165, 168)), ('fr', 325.136, 325.158, 13.160, 15.368, (160, 165, 168)),
+       ('b', 327.553, 328.315, 13.080, 15.720, (111, 116, 104)), ('b', 328.057, 328.253, 14.030, 15.487, (46, 45, 46)),  # pale wall, dark slot
+       ('b', 328.965, 329.367, 13.181, 15.722, (77, 79, 79)), ('fr', 329.378, 329.400, 13.161, 15.696, (150, 152, 150)),
+       ('b', 334.666, 335.488, 13.336, 15.336, (50, 49, 47)), ('dl', 334.676, 335.456, 14.936, 15.168, (54, 47, 43)),  # a dark room, its lights
+       ('b', 341.710, 342.671, 13.230, 14.768, (43, 43, 44)), ('dl', 341.733, 342.485, 14.660, 14.838, (39, 40, 40)),  # the right bay's dark room
+       ('fr', 342.512, 342.572, 13.184, 14.655, (150, 152, 150)),
+       ('b', 345.358, 346.884, 14.037, 14.373, (33, 34, 34)), ('dl', 345.358, 346.884, 14.127, 14.351, (31, 32, 33)))  # far right's ceiling
+h2 = lambda h: float(np.clip(13.30 + (h - 13.30) * 2.28 / 2.55, 13.30, 15.58))  # the photo's storey to the game's
+T, bc, W, th = gwall(26.8, 15.58, lambda b: 13.30, 80, G2, (13.35, 15.8), h2, GB2, ceil=0.22)
+gsave('mcc_glaze', T, bc, W, th, ((319.5, (0.93, 0.89, 0.86)), (331.0, (0.87, 0.83, 0.79)), (333.5, (0.81, 0.77, 0.74)), (345.0, (0.70, 0.65, 0.63))))
+gsave('mcc_glaze_b', T, bc, W, th, ((339.0, (1.12, 1.15, 1.29)),))  # the bay right of the centre pier (build.py MCC glaze_b)
+# the lounge behind L3 (reflmeas.py 29.2 18.9 20.9 2; glbox.py on gl3_tab.txt): dark rooms and ceilings, the bar's glass
+# doors with pale frames and transom, exit signs, downlights; on the left the pale sky mirrored
+G3 = ((317.62, (112, 123, 140), (116, 125, 139), 85, 157), (318.27, (109, 124, 133), (115, 129, 135), 80, 165),
+      (318.92, (105, 112, 109), (114, 119, 118), 72, 138), (319.57, (135, 144, 145), (155, 167, 175), 84, 179),
+      (320.22, (73, 77, 72), (80, 79, 76), 57, 165), (320.87, (61, 60, 57), (37, 38, 42), 34, 89),
+      (321.53, (64, 64, 59), (72, 70, 65), 51, 90), (322.18, (70, 71, 60), (40, 41, 44), 36, 96),
+      (322.83, (91, 93, 77), (44, 45, 45), 36, 113), (323.49, (89, 90, 76), (48, 58, 54), 37, 119),
+      (324.14, (83, 86, 73), (39, 40, 42), 36, 103), (324.80, (83, 92, 89), (46, 61, 55), 39, 120),
+      (325.44, (57, 67, 76), (59, 64, 70), 36, 106), (326.08, (50, 56, 67), (64, 65, 71), 36, 104),
+      (326.73, (47, 50, 50), (56, 57, 61), 38, 102), (327.37, (83, 85, 73), (99, 100, 89), 47, 111),
+      (328.01, (54, 54, 51), (59, 65, 61), 44, 103), (328.65, (70, 66, 54), (80, 89, 96), 43, 111),
+      (329.29, (57, 55, 50), (87, 96, 102), 45, 179), (329.93, (50, 51, 49), (94, 102, 108), 44, 195),
+      (330.57, (48, 50, 48), (92, 94, 95), 42, 192), (331.20, (48, 51, 50), (79, 84, 85), 40, 189),
+      (331.84, (47, 47, 45), (46, 54, 50), 36, 192), (332.47, (40, 39, 42), (86, 89, 79), 36, 185),
+      (333.09, (38, 38, 41), (52, 53, 54), 34, 103), (333.71, (41, 41, 44), (46, 47, 49), 35, 85),
+      (334.33, (77, 80, 68), (100, 100, 85), 41, 108), (334.95, (47, 48, 47), (56, 64, 60), 42, 99),
+      (335.57, (43, 44, 44), (82, 95, 102), 35, 113), (336.19, (44, 46, 44), (53, 60, 54), 35, 95),
+      (336.80, (42, 45, 43), (77, 90, 99), 34, 99), (337.42, (37, 37, 40), (74, 87, 97), 34, 102),
+      (338.03, (42, 42, 41), (52, 56, 58), 34, 90), (338.64, (41, 41, 42), (78, 87, 95), 34, 108),
+      (339.24, (39, 37, 39), (79, 88, 95), 33, 103), (339.84, (37, 37, 39), (76, 86, 96), 33, 120),
+      (340.43, (39, 40, 40), (73, 83, 91), 34, 98), (341.03, (42, 44, 42), (66, 72, 74), 35, 111),
+      (341.62, (59, 61, 54), (69, 57, 53), 34, 88), (342.20, (38, 40, 39), (41, 44, 42), 31, 69),
+      (342.79, (48, 46, 42), (50, 57, 54), 36, 87), (343.37, (42, 43, 39), (39, 42, 41), 33, 75),
+      (343.95, (41, 43, 39), (67, 75, 83), 36, 92), (344.53, (41, 42, 39), (50, 49, 43), 35, 85),
+      (345.10, (41, 43, 40), (48, 47, 39), 33, 83), (345.67, (42, 42, 39), (47, 49, 43), 25, 75))
+GB3 = (('b', 320.115, 321.750, 18.943, 20.458, (65, 64, 59)), ('b', 320.661, 321.097, 18.949, 20.313, (35, 35, 40)),  # a dark room, its door
+       ('b', 320.088, 327.046, 20.111, 20.630, (67, 73, 72)),  # the dark ceiling across
+       ('b', 321.773, 324.486, 18.985, 19.848, (42, 44, 45)), ('b', 321.761, 324.476, 19.848, 19.907, (150, 152, 150)),  # the doors, their transom
+       ('fr', 321.801, 321.823, 19.143, 20.347, (150, 152, 150)), ('fr', 322.205, 322.227, 19.143, 20.347, (150, 152, 150)),
+       ('fr', 322.730, 322.752, 19.143, 20.347, (150, 152, 150)), ('fr', 323.223, 323.245, 19.143, 20.347, (150, 152, 150)),
+       ('fr', 323.277, 323.299, 19.143, 20.347, (150, 152, 150)), ('fr', 323.792, 323.814, 18.901, 20.084, (150, 152, 150)),
+       ('b', 322.571, 322.768, 20.278, 20.428, (72, 116, 73)), ('b', 323.852, 324.071, 19.177, 19.369, (68, 99, 66)),  # exit signs
+       ('b', 324.482, 327.063, 19.087, 19.378, (57, 57, 58)),  # the bar's counter
+       ('b', 327.726, 333.199, 19.932, 20.350, (50, 51, 48)), ('dl', 328.851, 329.172, 20.251, 20.449, (69, 57, 47)),  # ceiling, a light
+       ('b', 333.203, 334.189, 18.624, 19.967, (46, 46, 48)),  # a dark room
+       ('b', 334.740, 336.495, 19.950, 20.543, (42, 44, 43)), ('b', 336.481, 341.024, 20.293, 21.056, (60, 59, 56)),  # the right's ceilings
+       ('b', 336.490, 341.028, 19.786, 20.293, (37, 36, 39)), ('b', 341.707, 345.293, 19.762, 20.837, (42, 43, 39)),
+       ('dl', 344.429, 344.717, 20.294, 20.436, (40, 42, 37)), ('dl', 343.611, 343.852, 19.998, 20.141, (61, 52, 41)),
+       ('b', 341.715, 342.302, 19.129, 20.102, (42, 43, 42)))
+_L3B = ((322.4, 17.9), (332.1, 18.05), (338.7, 18.15), (342.6, 17.95))  # build.py MCC L3back: the lounge's foot
+T, bc, W, th = gwall(29.2, 20.98, lambda b: float(np.interp(b, *zip(*_L3B))), 80, G3, (18.9, 20.9),
+                     lambda h: float(np.clip(h, 17.9, 20.98)), GB3, seed=11)
+# (t65c) its gain, as t65b rendered it against photo 01 (step1/gainfix2.py on reflmeas.py 29.2 18.9 20.9 2, both bands,
+# in the paint's own terms since the response bends: t65's x0.3-0.55 at the right end painted it gold, 145,108,31
+# where the photo is 44,45,40), buckets clear of the pier and the V-struts
+gsave('mcc_lounge', T, bc, W, th, ((320.6, (0.62, 0.76, 0.76)), (321.9, (0.74, 0.77, 0.77)), (323.2, (0.67, 0.66, 0.71)),
+                                   (324.5, (0.83, 0.82, 0.77)), (325.8, (0.88, 0.84, 0.77)), (327.1, (0.88, 0.90, 0.83)),
+                                   (328.3, (0.96, 0.90, 0.80)), (329.6, (0.84, 0.80, 0.77)), (330.9, (0.78, 0.76, 0.73)),
+                                   (332.2, (0.77, 0.78, 0.70)), (333.4, (0.75, 0.72, 0.71)), (335.9, (0.78, 0.78, 0.74)),
+                                   (337.1, (0.76, 0.76, 0.73)), (338.3, (0.78, 0.77, 0.74)), (339.5, (0.90, 0.85, 0.77)),
+                                   (341.9, (0.80, 0.70, 0.59)), (343.1, (0.72, 0.66, 0.56)), (344.2, (0.78, 0.68, 0.57)),
+                                   (345.4, (0.75, 0.66, 0.50))))
 # The concourse's back wall (build.py MCC conc: 30 m behind the fence, from 6.0 m up to its top, mcc_ctop: 9.6 m on the
 # left, 9.0 m on the right), painted with what photo 01 shows there and nothing else, each at its own bearing
 # (step1/conc_boxes2.txt, read off the photo at the fence camera, box2bh.py; colours step1/boxph2.py): the dark wall,

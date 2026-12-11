@@ -468,6 +468,24 @@ const MATERIAL_FIX := {
 	},
 }
 
+## The MCC's rooms behind the glass, lit after dark (the stand shader's lit_room: their own paint, warm, times this).
+## mcc_glaze_b's paint is about 1.46 x mcc_glaze's (MATERIAL_FIX), so its share is smaller for the same light.
+const LIT_ROOMS := {"mcc_glaze": 0.6, "mcc_glaze_b": 0.41, "mcc_lounge": 0.8}
+## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
+## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
+## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by
+## its own colour in MATERIAL_FIX (red over green by 1.15 or more: the soffits, ceilings, voids) taken back to grey.
+const NIGHT_GREY := Vector3(0.91, 1.06, 1.03)
+static func night_tint(mat: String) -> Vector3:
+	if not mat.begins_with("mcc_") or LIT_ROOMS.has(mat):
+		return Vector3.ONE
+	var fix: Dictionary = MATERIAL_FIX["mcg"].get(mat, {})
+	var c: Color = fix.get("albedo_color", Color.WHITE)
+	if c.r < 1.15 * c.g:
+		return NIGHT_GREY
+	var lum := 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
+	return NIGHT_GREY * Vector3(lum / c.r, lum / c.g, lum / c.b)
+
 ## The pre-game scene's opening shot at each ground, set by the director in the ground inspector (C copies
 ## it): [x, y, z, facing, looking] exactly as the inspector prints them, in the ground's own metres (x along
 ## the ground, y up from the turf, z across it; facing in degrees clockwise from looking up the ground to -z,
@@ -598,10 +616,19 @@ const SEAT_COLOURS := {
 	# backrests' tops over the folded pans in front of them), where one teal read flat. Backrest the photo's darkest
 	# fifth, pan its lightest, people-free patches (step1/patch.py): L3 x 620-760 y 905-985 53,94,87 / 135,182,184;
 	# L2 x 1417-1457 y 1305-1333 87,129,135 / 167,212,220 (the backrest a little lighter, a person's shade in that fifth)
-	"seat_mcg_green": Color(0.467, 0.607, 0.585), "seat_mcg_green_l3": Color(0.177, 0.313, 0.290),
+	# (t65) L1's middle and rear rows the photo's dark green, binned by that light (step1/l1bin.py): B 0.25-0.5 photo
+	# about 45,66,60 where t64c read 56,82,96; a fourth group l1t (B 0.50-0.55) for the row the front rows' paint lit to
+	# 143,175,192 against the photo's 108,130,142. L3's backrest lifted to the photo's 75,115,110 (t64c 57,108,109).
+	# blue_l1 40% less saturated, about 1.5% of L1, mostly on the right as in photo 01 (aosplit.py).
+	# (t65b) the groups row by row (aosplit.py: the light averaged along each row), l1m and l1r by photo over t65 at their
+	# own seats (step1/l1grp.py): l1m 45,71,63 where t65 read 57,77,91 (blue-slate), l1r 41,48,46 where it read 40,51,49.
+	# (t65c) l1m's rows by frame band (step1/l1rows.py, y 1680-1740): t65b rendered them grass green 73,122,85 where the
+	# photo's are teal 47-56,76-88,69-81, so x0.68, 0.66, 0.88
+	"seat_mcg_green": Color(0.467, 0.607, 0.585), "seat_mcg_green_l3": Color(0.233, 0.333, 0.293),
 	"seat_mcg_green_l2": Color(0.317, 0.460, 0.487), "seat_mcg_green_l1": Color(0.588, 0.677, 0.752),
-	"seat_mcg_green_l1m": Color(0.440, 0.507, 0.562), "seat_mcg_green_l1r": Color(0.203, 0.233, 0.259),
-	"seat_mcg_blue_l1": Color(0.353, 0.450, 0.670),
+	"seat_mcg_green_l1m": Color(0.187, 0.275, 0.226), "seat_mcg_green_l1r": Color(0.212, 0.206, 0.223),
+	"seat_mcg_green_l1t": Color(0.444, 0.503, 0.556),
+	"seat_mcg_blue_l1": Color(0.392, 0.450, 0.582),
 	# The MCC's five-row bank above the MELBOURNE CRICKET CLUB plate: paler mint than the tiers below. Photo 01 reads it
 	# 1.4x the L2 seats (183,217,216 against 115,153,165) where the game, one green throughout, read it alike (115,154,153).
 	# Bluer since t60g: it rendered yellow there (159,186,178 / 182,199,183 at x 450-520 y 690-740 / x 520-560
@@ -612,8 +639,9 @@ const SEAT_COLOURS := {
 	# (t64) each scaled with its tier's backrest
 	"seat_mcg_pan_green": Color(0.300, 0.393, 0.384), "seat_mcg_pan_mint": Color(0.437, 0.49, 0.495),
 	"seat_mcg_pan_green_l1": Color(0.383, 0.438, 0.491), "seat_mcg_pan_green_l2": Color(0.516, 0.661, 0.690),
-	"seat_mcg_pan_green_l1m": Color(0.287, 0.328, 0.367), "seat_mcg_pan_green_l1r": Color(0.132, 0.151, 0.169),
-	"seat_mcg_pan_blue_l1": Color(0.212, 0.270, 0.402),
+	"seat_mcg_pan_green_l1m": Color(0.122, 0.178, 0.147), "seat_mcg_pan_green_l1r": Color(0.138, 0.134, 0.146),
+	"seat_mcg_pan_green_l1t": Color(0.289, 0.325, 0.363),
+	"seat_mcg_pan_blue_l1": Color(0.235, 0.270, 0.349),
 	"seat_mcg_pan_green_l3": Color(0.435, 0.587, 0.594),
 	"seat_green": Color(0.314, 0.549, 0.455), "seat_teal": Color(0.384, 0.620, 0.541),
 	"seat_blue": Color(0.2, 0.318, 0.467), "seat_paleblue": Color(0.482, 0.612, 0.714),
