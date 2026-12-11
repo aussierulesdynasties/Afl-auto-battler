@@ -1183,7 +1183,8 @@ const NIGHT_PITCH := {"optus": -75.0}
 ## tier sits under the upper one, and lit as well it washed out pale pink). The engine lights
 ## a seat from the sky and the sun alone, so in the roof's shadow the upper tier read near black (Optus from photo 3a's
 ## spot by day, upper tier to sunlit turf 0.017; the 2021 and 2025 day photos from high up show every row, 0.15 to 0.30).
-const ROOF_FILL := {"optus": {"from": 19.85, "mats": ["seats", "terrace", "riser", "aisle", "aisle_step"],
+const ROOF_FILL := {"optus": {"from": 19.85, "mats": ["seats", "terrace", "riser", "aisle", "aisle_step",
+		"aisle_step_up", "optus_tread"],
 		"day": 1.5, "night": Vector3(0.168, 0.279, 0.552)}}
 ## The share of the night's fill an open roof's top keeps, in red, green and blue: measured to a neutral grey through
 ## the night's camera (lavapipe, 2026-12-01: the fill as it is read olive (50, 55, 43); this reads (50, 50, 50)).
