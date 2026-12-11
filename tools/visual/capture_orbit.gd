@@ -38,8 +38,10 @@ func _run() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var gdb = root.get_node("GameDB")
 	var Squad_ = load("res://scripts/sim/Squad.gd")
+	# No match is played (the dice are gone, row 233): the two teams are named and stand in
+	# their places on an empty log; nothing is rolled.
 	var res: Dictionary = load("res://scripts/sim/MatchSim.gd").new(Squad_.new("COL", gdb.club_list("COL"), true, "COL"),
-			Squad_.new("CAR", gdb.club_list("CAR"), false, "CAR"), 31).run()
+			Squad_.new("CAR", gdb.club_list("CAR"), false, "CAR"), 31).result()
 	for name in GroundModels.grounds():
 		if GroundModels.slug_for(name) == g:
 			g = name

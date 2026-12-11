@@ -40,8 +40,10 @@ func _run() -> void:
 	O3.hair_glb = "res://__no_hair_shells__.glb"
 	var gdb = root.get_node("GameDB")
 	var Squad_ = load("res://scripts/sim/Squad.gd")
+	# No match is played (the dice are gone, row 233): the two teams are named and stand in
+	# their places on an empty log; nothing is rolled.
 	var res: Dictionary = load("res://scripts/sim/MatchSim.gd").new(Squad_.new("MEL", gdb.club_list("MEL"), true, "MEL"),
-			Squad_.new("FRE", gdb.club_list("FRE"), false, "FRE"), 31).run()
+			Squad_.new("FRE", gdb.club_list("FRE"), false, "FRE"), 31).result()
 	var d = load("res://scripts/ui/match/MatchDirector.gd").new()
 	d.setup(res, res["events"])
 	var oval = load("res://scripts/ui/match/Oval3D.gd").new()

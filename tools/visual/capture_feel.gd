@@ -92,6 +92,11 @@ func _run() -> void:
 	await process_frame
 	var args := _args()
 	var effect := str(args.get("effect", "hub"))
+	# "break" stands in a played match: none until the players' brain plays matches (row 233).
+	if effect == "break" and not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_feel: \"break\" needs a played match; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	var out := str(args.get("out", "/tmp/feel"))
 	var secs := float(args.get("secs", "3"))
 	_rounds = int(args.get("rounds", "6"))

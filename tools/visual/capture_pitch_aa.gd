@@ -32,7 +32,9 @@ func _run() -> void:
 	var sim = load("res://scripts/sim/MatchSim.gd").new(
 			squad_script.new("GEE", db.club_list("GEE"), true, "GEE"),
 			squad_script.new("COL", db.club_list("COL"), false, "COL"), int(args.get("seed", "42")))
-	var res: Dictionary = sim.run()
+	# No match is played (the dice are gone, row 233): the two teams are named and stand in
+	# their places on an empty log; nothing is rolled.
+	var res: Dictionary = sim.result()
 	res["home"] = "GEE"
 	res["away"] = "COL"
 	root.size = Vector2i(w, h)
