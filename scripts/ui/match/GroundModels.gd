@@ -473,6 +473,11 @@ const MATERIAL_FIX := {
 ## mcc_glaze_b's paint is about 1.46 x mcc_glaze's (MATERIAL_FIX), so its share is smaller for the same light.
 ## (t65c) 0.42 of t65b's: there the night glass clipped to white over 27-36% of L2 and red over 63-82% (both Sonnets).
 const LIT_ROOMS := {"mcc_glaze": 0.25, "mcc_glaze_b": 0.17, "mcc_lounge": 0.35}
+## A material's own light after dark, linear (the stand shader's night_glow, times oval_night): none by day. Optus
+## (photo 3a, night): the floodlight heads round the roof's inner edge a near-continuous white ring, the LED strips on
+## the inner rim and along the trusses lilac, the speaker pods bright white.
+const NIGHT_GLOW := {"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.55, 0.3, 1.1),
+		"optus_pod": Color(0.5, 0.52, 0.56)}
 ## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
 ## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by

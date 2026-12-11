@@ -988,6 +988,12 @@ const MEMBRANE_THROUGH := 0.45
 ## bright crest along each pillow, darker toward the valleys and the trusses). Under 1: the sky's light comes through
 ## too, from every way at once.
 const THROUGH_TILT := {"optus": 0.8}
+## After dark the floodlit field lights a membrane's underside from below (linear, a face square to the bowl), from a
+## point this far under the field's middle; with it the night leaves out the sun's glow through the fabric (the night's
+## main light stands in for the towers, not a sun). Photo 3a (Optus, 22 May 2026 night): the underside a cool grey-white,
+## each pillow lit by its tilt to the bowl. A ground not listed keeps the sun's glow at night.
+const UNDER_NIGHT := {"optus": Vector3(0.245, 0.41, 0.66)}
+const UNDER_FROM := Vector3(0.0, -60.0, 0.0)
 ## The share of the night's fill an open roof's top keeps, in red, green and blue: measured to a neutral grey through
 ## the night's camera (lavapipe, 2026-12-01: the fill as it is read olive (50, 55, 43); this reads (50, 50, 50)).
 const NIGHT_ROOF_TINT := Vector3(1.0, 0.95, 1.07)
@@ -1057,6 +1063,8 @@ func light_stands(model: Node) -> void:
 					own.set_meta("glass", true)
 				own.set_shader_parameter("night_tint", GroundModels.night_tint(m.resource_name))
 				own.set_shader_parameter("lit_room", float(GroundModels.LIT_ROOMS.get(m.resource_name, 0.0)))
+				var glow: Color = GroundModels.NIGHT_GLOW.get(m.resource_name, Color.BLACK)
+				own.set_shader_parameter("night_glow", Vector3(glow.r, glow.g, glow.b))
 				own.set_shader_parameter("lit_windows", windows)
 				own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
 				seen[key] = own
@@ -1234,7 +1242,10 @@ func _membrane_sun() -> void:
 	var to_sun := sun.global_transform.basis.z.normalized() if sun != null and sun.is_inside_tree() else Vector3.UP
 	for m in _stand_mats:
 		if m.resource_name.begins_with("membrane_lit"):
-			m.set_shader_parameter("through", Vector3.ONE * MEMBRANE_THROUGH * sun_e)
+			var night := slot == VignetteKickoff.NIGHT and UNDER_NIGHT.has(ground)
+			m.set_shader_parameter("through", Vector3.ZERO if night else Vector3.ONE * MEMBRANE_THROUGH * sun_e)
+			m.set_shader_parameter("under_light", UNDER_NIGHT[ground] if night else Vector3.ZERO)
+			m.set_shader_parameter("under_from", UNDER_FROM)
 			m.set_shader_parameter("sun_to", to_sun)
 			m.set_shader_parameter("through_tilt", float(THROUGH_TILT.get(ground, 0.0)))
 

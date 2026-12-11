@@ -527,6 +527,9 @@ for k in range(T):
 # "membrane_lit": the game passes the sun through it (MEMBRANE_THROUGH), so by day it glows; its texture is what the
 # fabric lets through, per bay (ribs, truss seams, brighter toward the inner edge).
 MLU=mat('membrane_lit_under',0.9)
+# white by day; after dark the game lights them (GroundModels.NIGHT_GLOW): the floodlight heads, the lilac LED band on
+# the inner rim and a thin lilac line under each truss, the speaker pods (photo 3a, night)
+MLP=mat('optus_lamp',0.5,tex='white');MLL=mat('optus_lilac',0.5,tex='white');MPD=mat('optus_pod',0.5,tex='white')
 _ur=[[bm.verts.new((RF[i].lerp(INS[i],t).x,RF[i].lerp(INS[i],t).y,ZM(i,t)-0.12)) for i in range(N)] for t in TT]
 for k in range(T):
     for i in range(N):
@@ -535,7 +538,7 @@ for k in range(T):
 # (smooth: the game passes the sun through by each point's tilt to it, Oval3DTurf.THROUGH_TILT, so the pillows' light
 # and shade come from their shape; flat facets would stripe it)
 oc=Vector((SH.OC[0],SH.OC[1],0))
-wall(INS,c(IZ-0.35),c(IZ+0.15),MW,1e6,1e6,outward=False,ctr=oc)   # the rim: a thin bright band (photo 2a)
+wall(INS,c(IZ-0.35),c(IZ+0.15),MLL,1e6,1e6,outward=False,ctr=oc)   # the rim: a thin bright band (photo 2a), lilac at night (3a)
 _ring=lambda R,z,r,m:[tube(Vector((R[i].x,R[i].y,z(i))),Vector((R[(i+1)%N].x,R[(i+1)%N].y,z((i+1)%N))),r,m) for i in range(N)]
 # (the cross arches between trusses show only as faint seams through the fabric, in its texture: photo 2a near side,
 # the bold dotted beams are the trusses)
@@ -548,7 +551,8 @@ for bi in range(NB):
     ns=16   # an open lattice: the fabric shows through between the chords (photo 2a)
     for s_ in range(ns):
         t0,t1=s_/ns,(s_+1)/ns;h0,h1=HWT(t0),HWT(t1)
-        for sg in(-1,1):tube(ub(t0,sg*h0),ub(t1,sg*h1),0.15,MW)
+        for sg in(-1,1):tube(ub(t0,sg*h0),ub(t1,sg*h1),0.15,MW)   # chords: grey-white at night too (3a)
+        tube(ub(t0,0)-Vector((0,0,0.3)),ub(t1,0)-Vector((0,0,0.3)),0.05,MLL)   # a thin lilac LED line under the strip (3a)
         tube(ub(t0,-h0),ub(t0,h0),0.08,MW)
         tube(ub(t0,-h0 if s_%2 else h0),ub(t1,h1 if s_%2 else -h1),0.06,MW)
     tube(ub(1,-HWT(1)),ub(1,HWT(1)),0.1,MW)
@@ -562,13 +566,13 @@ def box(q,d,a,b,z0,z1,mi):   # an upright box at q: a half-depth along d, b half
 # every other truss where the photo cannot see
 PODS={41,43,45,47,49,1,3,5,8,11}|set(range(13,40,2))
 for bi in sorted(PODS):
-    i=bi*K;box(IN[i]+_ro(i)*1.6,_ro(i),0.7,0.9,IZ-3.4,IZ-0.4,MW)
+    i=bi*K;box(IN[i]+_ro(i)*1.6,_ro(i),0.7,0.9,IZ-3.4,IZ-0.4,MPD)
 # the floodlight row on the inner rim: a light grey open gantry with a dense row of lamp heads on posts standing
 # clear against the sky, their faces catching the sun (photo 2a near right), over the rim's thin bright band
 MCW=mat('catwalk',0.7,tex='steel')
-for i in range(0,N,2):   # a head every ~1.9 m in two staggered rows, not a fence (photo 2a: single heads with sky between)
-    q=INS[i]+_ro(i)*0.4;zh=IZ+(1.7 if (i//2)%2 else 2.2)
-    tube(Vector((q.x,q.y,IZ+1.1)),Vector((q.x,q.y,zh)),0.05,MCW);box(q,_ro(i),0.22,0.22,zh,zh+0.4,MW)
+for i in range(N):   # a head every metre, alternate ones 0.3 m higher: by day a jumbled single row with sky between
+    q=INS[i]+_ro(i)*0.4;zh=IZ+(1.5 if i%2 else 1.8)   # (photo 2a), after dark, lit and overlapping, a near-continuous
+    tube(Vector((q.x,q.y,IZ+1.1)),Vector((q.x,q.y,zh)),0.05,MCW);box(q,_ro(i),0.25,0.3,zh,zh+0.5,MLP)   # ring (3a)
 _ring(INS,lambda i:IZ+1.45,0.07,MCW)   # the catwalk's rail among the posts
 # primary trusses (white, photo 2a): a triangular lattice in each valley, square to the edge, ending at the membrane's tip (Google Earth
 # close views: the lattice stops at the gutter line, 2026-11-22 overlay)

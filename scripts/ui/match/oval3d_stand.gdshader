@@ -48,6 +48,12 @@ uniform vec3 through = vec3(0.0);
 // sun_to is the way to the sun in the world; a level panel keeps the plain glow.
 uniform vec3 sun_to = vec3(0.0, 1.0, 0.0);
 uniform float through_tilt = 0.0;
+// After dark the floodlit field lights a membrane's underside from below (Oval3DTurf.UNDER_NIGHT; 0 by day): each face
+// takes it as it turns to under_from (a point under the field's middle), so the pillows show by their tilt to the bowl.
+uniform vec3 under_light = vec3(0.0);
+uniform vec3 under_from = vec3(0.0);
+// A material's own light after dark (GroundModels.NIGHT_GLOW, linear): floodlight heads, LED strips. None by day.
+uniform vec3 night_glow = vec3(0.0);
 // A shut roof's top in daylight (Oval3DTurf._roof_top): the day's sun on the faces seen turned up (NORMAL faces the
 // camera on either side here, cull_disabled), which the roof's own lamps below leave unlit; faces seen from below
 // (its underside) take none of it.
@@ -174,7 +180,9 @@ void fragment() {
 	// the fabric's top faces away from the underside seen (NORMAL faces the camera)
 	vec3 top_n = -normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float thr = mix(1.0, max(dot(top_n, sun_to), 0.0) / max(sun_to.y, 0.15), through_tilt);
-	EMISSION = fix * ao + a.rgb * through * thr * step(n_y, 0.0) + a.rgb * top_light * top;
+	vec3 under_to = normalize(under_from - (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	vec3 under = under_light * max(dot(-top_n, under_to), 0.0);
+	EMISSION = fix * ao + a.rgb * (through * thr + under) * step(n_y, 0.0) + a.rgb * top_light * top;
 	if (wet_up > 0.0) {
 		// the film of water: the sky it faces, by Schlick's share (water's 0.02 head-on)
 		float fw = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
@@ -234,6 +242,7 @@ void fragment() {
 		float dusk_gain = 1.0 + 4.0 * oval_night * (1.0 - oval_night);
 		EMISSION += col * on * pane * wall * sqrt(oval_night) * dusk_gain * 0.55;
 	}
+	EMISSION += night_glow * oval_night;
 	if (lit_room > 0.0 && oval_night > 0.0) {
 		EMISSION += a.rgb * vec3(1.0, 0.88, 0.7) * lit_room * oval_night;
 	}
