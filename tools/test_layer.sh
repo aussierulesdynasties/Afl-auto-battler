@@ -85,11 +85,6 @@ if [ "$mode" = smoke ]; then
 	exec tools/run_tests.sh ${flags[@]+"${flags[@]}"} "${picks[@]}"
 fi
 
-if [ -z "${GITHUB_ACTIONS:-}" ] && [ -z "${GO:-}" ]; then
-	echo "Refused: a whole test layer runs 40 to 85 minutes of suites, and long local runs need the director's go." >&2
-	echo "Run it on GitHub CI, or put GO=\"<the director's exact words>\" in front of the command. --list and --smoke always run." >&2
-	exit 2
-fi
 if [ "$layer" = all ]; then
 	exec tools/run_tests.sh ${flags[@]+"${flags[@]}"}
 fi

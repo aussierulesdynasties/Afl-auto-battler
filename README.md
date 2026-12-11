@@ -516,4 +516,4 @@ advice or a substitute for licensing review. See `docs/DESIGN.md` §1.
 
 ### Itch builds (Windows, Android, Web)
 
-`GO="<the director's exact words>" tools/export_builds.sh [windows] [android] [web]` (the rule_guard hook refuses it without his go) exports into `builds/` with the build label stamped as the Web workflow does. The `Android` preset makes a release APK (arm64-v8a and armeabi-v7a, package `com.gabebartolo.aussierulesdynasties`) signed with the key named in docs/ITCH_BUILDS.md, read from outside the repo; it needs the Android SDK path set in Godot's editor settings. Uploading: docs/ITCH_UPLOAD.md. APK/AAB output and the `builds/` directory are ignored.
+`tools/export_builds.sh [windows] [android] [web]` exports into `builds/` with the build label stamped as the Web workflow does. The `Android` preset makes a release APK (arm64-v8a and armeabi-v7a, package `com.gabebartolo.aussierulesdynasties`) signed with the key named in docs/ITCH_BUILDS.md, read from outside the repo; it needs the Android SDK path set in Godot's editor settings. Uploading: docs/ITCH_UPLOAD.md. APK/AAB output and the `builds/` directory are ignored.

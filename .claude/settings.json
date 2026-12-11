@@ -41,23 +41,12 @@
         ]
       },
       {
-        "matcher": "Bash|mcp__.*__(post_message|edit_message|message_coordinator|message_thread|send_message|device_bash)|mcp__.*__.*decision.*",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/rule_guard.py\" pretool",
-            "timeout": 30
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/pr_guard.py\" stop",
-            "timeout": 30
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/git_guard.py\"",
+            "timeout": 10
           }
         ]
       }

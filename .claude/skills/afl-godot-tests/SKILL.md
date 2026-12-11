@@ -26,16 +26,13 @@ SUITE_TIMEOUT=900 tools/run_tests.sh --quick matchday assets
 - **Name the suites you touched** (1-3 while iterating). `tests/README.md` maps
   suites to areas; `tools/prepush.sh` names the ones CI will pick. A full local
   run (~20 min, no suite named) is for wide changes or for checking `main`
-  itself, and needs the director's go: start the command with
-  `GO="<the director's exact words>"` (rule_guard, docs/RULE_ENFORCEMENT_HOOKS.md).
+  itself,; prefer CI for it.
 - **`--quick`** (first argument) is the local loop: no re-import when `.godot`
   exists and no dataset, seeds, export or harness checks; CI runs those. Drop
   it after pulling new assets or scripts other agents added (the import must
   rerun). `SUITES_ONLY=1` alone skips only the extras.
 - **Long runs go in the background** (`run_in_background`), one long Godot run
-  per agent at a time. A background Godot or run_tests run, or one allowed over
-  5 minutes, needs the director's go: `GO="<the director's exact words>"` at the
-  start of the command. Record the task id or PID. Stop only what you started:
+  per agent at a time. Record the task id or PID. Stop only what you started:
   never `taskkill /IM` or kill Godot by image name - the other agents' runs die
   too.
 
@@ -120,10 +117,9 @@ before every suite run, so a runner that would hang fails in a second.
 ## Suites on GitHub
 
 - **Run it on GitHub, not on the PC (director, 2026-11-10: "utilise github as much as possible").** `run_on_github.yml`
-  runs long suites, balance screens and history regeneration on any branch: `GO="<the director's exact words>"
-  gh workflow run run_on_github.yml --ref <branch> -f what=suites -f suites="story preseason"`, `-f what=balance
-  -f base=main`, `-f what=histories`. It is a long CI run, so it needs the director's go as `GO="..."`, like
-  audits (afl-audit-runs). A local Godot only when a job needs a window or a fast loop.
+  runs long suites, balance screens and history regeneration on any branch: `gh workflow run
+  run_on_github.yml --ref <branch> -f what=suites -f suites="story preseason"`, `-f what=balance
+  -f base=main`, `-f what=histories`. A local Godot only when a job needs a window or a fast loop.
 - What CI runs on a PR, on main and nightly (a green PR has not run the long suites), and red or
   cancelled runs: afl-ci-merge-hygiene.
 

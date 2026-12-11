@@ -89,8 +89,7 @@ What each step does, and the line you must read:
 
 0. Director: "always use upto date assets and lighting/shaders, otherwise we are iterating in the dark". Before every
    film: `git fetch` and merge origin/main into the branch (guernseys, grounds, lighting), keeping the local TEMP edits:
-   `MERGE_MAIN_OK=1 git merge origin/main` (pr_guard refuses a clean merge of main without it; the film needs main's
-   assets).
+   `git merge origin/main` (the film needs main's assets).
    Then `bash tools/epic_assets.sh fetch`: the crowd bodies and injury clips live in the private repo since 28 Nov
    (#2321), so a merge of main deletes them and the crowd fails to draw ("No crowd is drawn" in the log).
 1. `godot --headless --path . --import` after every head rebuild and every merge. Without it Godot films the OLD import of the glb.
@@ -100,9 +99,7 @@ What each step does, and the line you must read:
    OUT=<scratchpad>/<film>; mkdir -p $OUT
    FOLLOW=<pid> GPU_SLOT_OWNER=heads-<name> bash C:/kt/gpu_slot.sh $G --path . --script tools/visual/capture_builds3d.gd -- $OUT match heads > $OUT/log.txt 2>&1
    ```
-   The log must say `FOLLOW <pid>` and `SHOT ... done`. Run in the foreground within 5 minutes; a background or
-   longer Godot run needs the director's go, as `GO="<the director's exact words>"` at the start of the command
-   (rule_guard, docs/RULE_ENFORCEMENT_HOOKS.md).
+   The log must say `FOLLOW <pid>` and `SHOT ... done`.
 3. Make the mp4 with `bash D:/AflMH/Scripts/mkmp4.sh <film dir> <out.mp4>` (three views side by side, 30 fps, real speed).
 4. Look at every frame yourself, running and standing still: does the head belong to the body, any line at the
    jaw or neck, hair reads as hair, nothing floating or clipping. Fix the class of fault and refilm before sending.

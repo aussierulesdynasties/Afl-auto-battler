@@ -138,7 +138,7 @@ Not done as of 27 Nov (check `docs/TODO.md` and GitHub for current state):
   `Monitor`; or `gh pr checks <n> --watch`.
 - Force-cancel: a branch last synced before 26 Nov keeps running its shards after a plain cancel. Use
   `POST actions/runs/<id>/force-cancel`, or `gh workflow run repo_hygiene.yml -f force_cancel="<run ids>"` (cloud MCP
-  `actions_run_trigger`), or merge main in (`MERGE_MAIN_OK=1`). Merging a conflicting PR has no override.
+  `actions_run_trigger`), or merge main in. Merging a conflicting PR is refused.
 - A cloud session gets Godot and gdlint at start, so run the suites there too.
 - Balance screen: `tools/balance.sh match 1000` takes about 85 s for 1,000 paired matches on 14 parallel Godot
   workers; the report marks each stat IN/NEAR/OUT of real AFL 2026 team rates and gives B-A with its standard error.
@@ -152,7 +152,7 @@ Not done as of 27 Nov (check `docs/TODO.md` and GitHub for current state):
 - [GROUND_ASSETS.md](GROUND_ASSETS.md) and [EPIC_ASSETS.md](EPIC_ASSETS.md): files that live in private repos.
 - [CI_RUNNER.md](CI_RUNNER.md): the removed PC runners, kept as a record.
 - `tools/ci_health.py`: what the health check looks for.
-- `.claude/hooks/pr_guard.py` and `rule_guard.py`: hooks that refuse risky actions
-  ([RULE_ENFORCEMENT_HOOKS.md](RULE_ENFORCEMENT_HOOKS.md)); CLAUDE.md names their overrides.
+- `.claude/hooks/pr_guard.py` (merging a conflicting or unproven-workflow PR) and `git_guard.py` (force-push and
+  destructive git): hooks that refuse real damage ([RULE_ENFORCEMENT_HOOKS.md](RULE_ENFORCEMENT_HOOKS.md)).
 - `tools/balance/README.md`: the balance harness.
 - Skills in `.claude/skills/`: `afl-ci-merge-hygiene`, `afl-godot-tests`, `afl-team-pr`, `afl-handoff`.
