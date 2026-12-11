@@ -39,10 +39,8 @@ func _run() -> void:
 	for name in GroundModels.grounds():
 		if GroundModels.slug_for(name) == slug:
 			g = name
-	var gdb = root.get_node("GameDB")
-	var Squad_ = load("res://scripts/sim/Squad.gd")
-	var res: Dictionary = load("res://scripts/sim/MatchSim.gd").new(Squad_.new("SYD", gdb.club_list("SYD"), true, "SYD"),
-			Squad_.new("COL", gdb.club_list("COL"), false, "COL"), 31).run()
+	# No match is played (the dice are gone, row 233): the ground is drawn with no events.
+	var res: Dictionary = {"home": "SYD", "away": "COL", "venue": g, "events": []}
 	var d = load("res://scripts/ui/match/MatchDirector.gd").new()
 	d.setup(res, res["events"])
 	var oval = load("res://scripts/ui/match/Oval3D.gd").new()
