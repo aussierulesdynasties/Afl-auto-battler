@@ -7,11 +7,10 @@ intake harness), with a pass/fail table at the end:
 ```sh
 GODOT=/path/to/godot tools/run_tests.sh ai save  # just some suites
 tools/run_tests.sh --verbose ai                  # every step and suite line (default: failures and one summary line)
-GO="<the director's exact words>" GODOT=/path/to/godot tools/run_tests.sh  # everything
+GODOT=/path/to/godot tools/run_tests.sh  # everything (long: prefer CI)
 ```
 
-The full run needs the director's go: the `rule_guard.py` hook refuses it, and any suite run in the
-background or with a Bash timeout over 5 minutes, without `GO="<his words>"` (docs/RULE_ENFORCEMENT_HOOKS.md).
+The full run takes a long time on this PC; run only the suites your change touches and let CI run the rest.
 
 GitHub Actions (`.github/workflows/tests.yml`) runs the same script on every
 pull request and every push to `main`, with Godot 4.7.2 downloaded and cached.

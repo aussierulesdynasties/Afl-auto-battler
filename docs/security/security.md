@@ -16,7 +16,7 @@ sources:
   - tools/export_builds.sh
   - .github/workflows/*.yml
   - .claude/hooks/pr_guard.py
-  - .claude/hooks/rule_guard.py
+  - .claude/hooks/git_guard.py
   - .claude/settings.json
 related:
   - architecture/api-reference.md
@@ -39,7 +39,7 @@ A single-player, offline Godot 4.7 game: one process works on its own `user://` 
 - `scripts/core/Router.gd`, `scripts/core/WebStorage.gd`, `scripts/core/ScreenLayout.gd`: the JavaScript bridge on the Web build.
 - `export_presets.cfg`, `tools/export_builds.sh`: build contents, permissions and signing-credential supply.
 - `.github/workflows/*.yml`: CI token scopes.
-- `.claude/hooks/pr_guard.py`, `.claude/hooks/rule_guard.py`, `.claude/settings.json`: guards on Claude sessions.
+- `.claude/hooks/pr_guard.py`, `.claude/hooks/git_guard.py`, `.claude/settings.json`: guards on Claude sessions.
 
 > Related: the [API reference](../architecture/api-reference.md) (the operations OP-001 to OP-025, each with `Auth: none`), the [data model](../architecture/data-model.md) (the save envelope and stores), the [external integrations](../architecture/external-integrations.md) (CI credentials, the ground-pack host, the private asset repo) and the [user model](../domain/user-model.md) (one actor, the local player).
 
@@ -65,7 +65,7 @@ There is one principal: whoever holds the device ([user model](../domain/user-mo
 | Android permissions and build contents | `export_presets.cfg` | yes, at build time | at export |
 | Signing credentials from the environment | `tools/export_builds.sh` | yes, at build time | at Android export |
 | CI token scopes | each workflow's top-level `permissions:` | yes | each CI run |
-| Agent command guards | `.claude/hooks/pr_guard.py::pretool`, `.claude/hooks/rule_guard.py::pretool` | for Claude sessions only | before each matching tool call |
+| Agent command guards | `.claude/hooks/pr_guard.py::pretool`, `.claude/hooks/git_guard.py` | for Claude sessions only | before each matching tool call |
 
 ## Authentication and verification gates
 
@@ -159,7 +159,7 @@ Not present. There are no other users to report, block or ban.
 - **Save decoding** refuses objects by default and treats anything without a readable `state` as no save.
 - **Pack mounting** never replaces a build file (`replace_files` false).
 - **CI tokens.** All 15 files in `.github/workflows/` declare a top-level `permissions:` block, most of them `contents: read`. The housekeeping workflows add write scopes they name in that block. None uses `pull_request_target`, and the `${{ github.event.* }}` values that reach a `run:` step are PR numbers, SHAs, the draft flag and the head repo name, never a title or body. Fork pull requests get no secrets and never run on the self-hosted runners ([integrations](../architecture/external-integrations.md#self-hosted-runners-the-directors-pc)).
-- **Agent guards.** `.claude/settings.json` runs `.claude/hooks/pr_guard.py` (`start`, `pretool`, `stop`) and `.claude/hooks/rule_guard.py` (`pretool`) on Claude sessions. `pretool` refuses merges of conflicting or unproven PRs, risky pushes, run cancels and long runs, each with a reason; `permissions.deny` blocks the Blender MCP tools. These bind Claude sessions only, and documented override variables lift some refusals ([RULE_ENFORCEMENT_HOOKS.md](../RULE_ENFORCEMENT_HOOKS.md)).
+- **Agent guards.** `.claude/settings.json` runs `.claude/hooks/pr_guard.py` (`start`, `pretool`) and `.claude/hooks/git_guard.py` on Claude sessions. They refuse merges of conflicting or unproven PRs, force-pushes and destructive git commands, each with a reason; `permissions.deny` blocks the Blender MCP tools. These bind Claude sessions only ([RULE_ENFORCEMENT_HOOKS.md](../RULE_ENFORCEMENT_HOOKS.md)).
 
 ## Gotchas for implementers
 

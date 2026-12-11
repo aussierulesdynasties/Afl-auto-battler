@@ -95,7 +95,7 @@ captures/                 committed screen captures; Godot ignores it (.gdignore
   actions/                2 composite actions: epic-assets, godot-import-cache
   hygiene/                retire_branches.tsv, the branch list Repo hygiene reads
 .claude/
-  hooks/                  pr_guard.py and rule_guard.py (wired in settings.json), install_godot.sh
+  hooks/                  pr_guard.py and git_guard.py (wired in settings.json), rule_guard.py (unwired), install_godot.sh
   skills/                 10 project skills (afl-*)
   agents/                 3 agent definitions
   settings.json           the project's Claude Code settings and hooks
@@ -213,7 +213,7 @@ Every file in `scenes/` has a key, and every key has a file. Screen flow is docu
 | `tools/ci_shards.txt` | Which suites each CI shard runs |
 | `tools/lint/gdlintrc`, `tools/lint/gdlint_baseline.txt` | gdlint settings and its accepted baseline |
 | `tools/ground_assets.lock`, `tools/epic_assets.lock` | The pinned private-repo files to fetch |
-| `.claude/settings.json` | Claude Code settings, wiring `pr_guard.py` and `rule_guard.py` |
+| `.claude/settings.json` | Claude Code settings, wiring `pr_guard.py` and `git_guard.py` |
 
 ## Gotchas for implementers
 

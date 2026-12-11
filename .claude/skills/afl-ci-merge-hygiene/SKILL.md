@@ -21,8 +21,8 @@ lessons belong in the claude-kit repo.
   changed. Drafts run nothing; docs-only changes skip the game tests.
 - **Long suites never run on a PR or a main push**: the suites in `tools/ci_long_suites.txt`
   (matchday, career, save, story, preseason, balance, league_balance ...) run in `nightly.yml` at
-  03:00 Melbourne. A green PR has not run them; dispatch `nightly.yml --ref <branch>` (a long CI
-  run: it needs the director's go, `GO="<the director's exact words>"`) when your change reaches them.
+  03:00 Melbourne. A green PR has not run them; dispatch `nightly.yml --ref <branch>` when your
+  change reaches them.
 - **A push to main runs the full wall** (minus the long suites), unless `tools/ci_same_tree.sh`
   finds the tree already tested on its PR.
 - **Concurrency (2026-11-26, "Tests only, web build nightly")**: a newer push to a PR cancels its
@@ -34,8 +34,7 @@ lessons belong in the claude-kit repo.
 
 1. **Never push while your CI runs.** A push cancels the PR's run and throws away its work. A
    docs-only commit on a PR whose shards are running cancels them too (#522). Batch edits, push
-   once. Check `gh run list --branch <b> --limit 2`. (pr_guard refuses a second push within 20 min:
-   `PUSH_AGAIN_OK=1` once the earlier run has finished or failed.)
+   once. Check `gh run list --branch <b> --limit 2`.
 2. **Run `tools/prepush.sh`** (the lint and plan checks CI runs, ~40 s, no Godot; it names the
    suites CI will pick), then those suites locally (afl-godot-tests).
 3. **After a merge of `origin/main`, run the suites main just brought in**, not only yours. A merge
@@ -65,8 +64,8 @@ lessons belong in the claude-kit repo.
   exists only on main (2026-11-12). Pull-request CI already tests the merge of your branch
   with current main, so a clean sync proves nothing new: it re-ran ~40 min of CI per push,
   and half of the 54 clean syncs of 2026-11-10/11 turned a green branch red with main's own
-  breakage. pr_guard refuses a clean merge of main; when the branch needs main's code, use
-  `MERGE_MAIN_OK=1 git merge origin/main`. When main's breakage is fixed, re-run your check
+  breakage. Merge main only when the branch needs main's code or
+  conflicts. When main's breakage is fixed, re-run your check
   (`gh run rerun <id> --failed`); do not merge main to pick the fix up.
 - **Another session's PR** (CLAUDE.md rule 2): a red or conflicting PR is fixed at once by
   whoever sees it, even one another session drives. Merge their pushes in, never force-push.
@@ -101,7 +100,7 @@ lessons belong in the claude-kit repo.
 | Sheet and figures out of step (inferred from the fix commit) | kit-sleeves-v2 `assets` | regenerate together |
 | UI check at two sizes (cause not yet investigated) | stats-book "players kept" 1280x720 + 390x844 | run the suite at both sizes locally |
 | Push cancels running CI | 41 cancelled; 20 are `main` | one push per CI cycle |
-| Data/ratings change reshuffles seeded line-ups | #530 rating lift: match_game, selection, training, potential | full suite before pushing (with the director's go, `GO="..."`); measure with/without before touching a check |
+| Data/ratings change reshuffles seeded line-ups | #530 rating lift: match_game, selection, training, potential | full suite before pushing; measure with/without before touching a check |
 | Bot-opened close PR's Tests run held at `action_required`; required `test` never reports | #1060-#1113 BLOCKED for a day (2026-11-06) | roadmap_close.yml approves the held run; by hand: `gh api -X POST repos/<repo>/actions/runs/<id>/approve` |
 | New `data/*.csv` without a `keep` import | #546: `dataset and harness checks` (check_export_data.sh) | commit `<file>.csv.import` with `importer="keep"`; a local Godot import can write `csv_translation`, so open the file and check |
 
