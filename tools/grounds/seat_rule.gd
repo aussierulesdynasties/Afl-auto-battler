@@ -198,6 +198,31 @@ func check(slug: String, parent: Node, write := false) -> Dictionary:
 			var fh := FileAccess.open(path, FileAccess.WRITE)
 			fh.store_buffer((kept[f] as PackedFloat32Array).to_byte_array())
 			fh.close()
+		# A removed seat's legs (legs_*.bin, one per seat at the seat's own origin) go with it: left alone they
+		# stood as bare stems where the seat had been.
+		var gone := {}
+		for k in spots.size():
+			if not keep[k]:
+				var b: PackedFloat32Array = bufs[spots[k][0]]
+				var i := int(spots[k][1]) * 12
+				gone[Vector3i(roundi(b[i + 3] * 1000.0), roundi(b[i + 7] * 1000.0), roundi(b[i + 11] * 1000.0))] = true
+		for f in DirAccess.get_files_at(dir):
+			if not (f.begins_with("legs_") and f.ends_with(".bin")):
+				continue
+			var lb := FileAccess.get_file_as_bytes(dir + f).to_float32_array()
+			var lk := PackedFloat32Array()
+			for i in range(0, lb.size() - 11, 12):
+				if not gone.has(Vector3i(roundi(lb[i + 3] * 1000.0), roundi(lb[i + 7] * 1000.0), roundi(lb[i + 11] * 1000.0))):
+					lk.append_array(lb.slice(i, i + 12))
+			if lk.size() == lb.size():
+				continue
+			var lpath := ProjectSettings.globalize_path(dir + f)
+			if lk.is_empty():
+				DirAccess.remove_absolute(lpath)
+				continue
+			var lh := FileAccess.open(lpath, FileAccess.WRITE)
+			lh.store_buffer(lk.to_byte_array())
+			lh.close()
 	var out_spots := []
 	for k in spots.size():
 		if not keep[k]:
