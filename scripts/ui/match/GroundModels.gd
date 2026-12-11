@@ -342,6 +342,28 @@ const MATERIAL_FIX := {
 		"roof_white": {"metallic": 0.0, "roughness": 0.9, "albedo_color": Color(0.84, 0.84, 0.8)},
 		"roof_grey": {"metallic": 0.0, "roughness": 0.9, "albedo_color": Color(0.8, 0.8, 0.76)},
 		"roof_teal": {"albedo_color": Color(0.72, 0.86, 0.8)},
+		# The north roof all the way round, the MCC's roof top too (Google Earth 2026): one pale band, a warm pale sheet
+		# (Earth 196, 198, 192 ponsford, 206, 205, 200 olympic) and a near-white mint inner band (191, 205, 199 and
+		# 189, 202, 197), fitted per channel on the whole band in both views (three fits); matte, so the sky's blue does not tint it at
+		# a low angle (r2: a dark blue-teal band, 108, 148, 157, over a grey-blue sheet). The walkways along the masts: the
+		# sheet's own colour, a shade darker.
+		"roof_north": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(1.111, 1.118, 1.171)},
+		"roof_mint": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(1.228, 1.164, 1.205)},
+		"roof_walk": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.944, 0.95, 0.995)},
+		# The roof's underside from the field (photo R2, 2022, overcast; judged in the wet light): the sheet dark grey,
+		# the north's (59, 59, 58); the Warne side's in four strips front to back fitted to R2's left roof rows (76 to 34, neutral grey; one paint read warm
+		# and flat, 44, 40, 38); its trusses and lamp gantry black steel (49, 48, 52); the north's
+		# clear band pale (210, 205, 199) with the sky through it; the turf's bounce had turned the plain soffit a flat green
+		# (25, 38, 36). Each name keeps "soffit": the stand shader greys a soffit sliver seen from above (t66d) and the
+		# night roof lights are placed on soffit surfaces (Oval3DTowers).
+		"roof_soffit_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.65, 1.36, 1.48)},
+		"roof_soffit_s0": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(2.17, 1.83, 2.09)},
+		"roof_soffit_s1": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.76, 1.45, 1.61)},
+		"roof_soffit_s2": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.32, 1.08, 1.21)},
+		"roof_soffit_s3": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(0.97, 0.79, 0.89)},
+		"roof_soffit_c": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(5.37, 4.69, 5.47)},
+		# its steel: a shade darker than the sheet, as in R2 (plain dark steel read near black, 3.2 read paler than the sheet)
+		"roof_rafter": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(2.0, 1.78, 1.6)},
 		# The north stands' masts and ties: pale painted tubes in Google Earth, not dark galvanised.
 		"steel_galv": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
 		# PC GPU check against the 2022-26 photos (2026-11-30): the six light towers are painted white, they rendered
