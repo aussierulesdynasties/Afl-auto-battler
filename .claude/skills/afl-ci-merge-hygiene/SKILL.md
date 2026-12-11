@@ -9,6 +9,8 @@ Built from 150 Tests runs (85 green, 22 red, 41 cancelled) and kept current sinc
 "Seen so far" table whenever you meet a new cause - that is how this skill stays true. General
 lessons belong in the claude-kit repo.
 
+The rules (merge every green PR yourself, fix a red PR at once even another session's, push once, never force-push, watch your PR until it lands): CLAUDE.md "PRs and CI"; why, and the lessons behind them: docs/HANDOFF_github_ci.md. This skill is the mechanics only.
+
 ## What CI runs (tests.yml, nightly.yml, tools/select_suites.py)
 
 - `tests.yml`: `plan` and `lint` (tools/lint, ~1 min) -> twelve `shard` jobs (`tools/ci_shards.py`
@@ -32,9 +34,8 @@ lessons belong in the claude-kit repo.
 
 ## Before you push
 
-1. **Never push while your CI runs.** A push cancels the PR's run and throws away its work. A
-   docs-only commit on a PR whose shards are running cancels them too (#522). Batch edits, push
-   once. Check `gh run list --branch <b> --limit 2`.
+1. **A push cancels the PR's running CI** and throws away its work; a docs-only commit cancels the
+   shards too (#522). Check `gh run list --branch <b> --limit 2` before pushing.
 2. **Run `tools/prepush.sh`** (the lint and plan checks CI runs, ~40 s, no Godot; it names the
    suites CI will pick), then those suites locally (afl-godot-tests).
 3. **After a merge of `origin/main`, run the suites main just brought in**, not only yours. A merge
@@ -67,8 +68,6 @@ lessons belong in the claude-kit repo.
   breakage. Merge main only when the branch needs main's code or
   conflicts. When main's breakage is fixed, re-run your check
   (`gh run rerun <id> --failed`); do not merge main to pick the fix up.
-- **Another session's PR** (CLAUDE.md rule 2): a red or conflicting PR is fixed at once by
-  whoever sees it, even one another session drives. Merge their pushes in, never force-push.
 
 ## When a run is red - triage in this order
 
@@ -86,7 +85,7 @@ lessons belong in the claude-kit repo.
    not a fix. Record it below.
 6. **Two similar failed fixes** -> stop; get new evidence (diff of the sheet,
    the exact numbers, last green sha) before a third push.
-7. Fix it yourself and push the fix, on any session's PR (CLAUDE.md rule 2); report the merge.
+7. Fix it and push the fix (CLAUDE.md "PRs and CI"), on any session's PR; report the merge.
 
 ## Seen so far
 

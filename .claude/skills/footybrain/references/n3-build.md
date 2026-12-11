@@ -138,7 +138,7 @@ From PR 2613's body (piece 2, merged 9 Dec 06:04):
 
 ## Open points (not ruled by him)
 
-- **Can the N3 PR merge before his film verdict?** CLAUDE.md rule 1, "Look gate stays" (2 Dec): "a PR that changes
+- **Can the N3 PR merge before his film verdict?** CLAUDE.md "PRs and CI" (look gate, 2 Dec): "a PR that changes
   how something looks waits for his approval of the look (green CI is not enough); everything else merges at once".
   AC-12: "Nothing goes past N3 without it" (plan:329). Which one governs the N3 PR is not ruled.
 - **Agent's proposal: rules switched OFF for N3.** The 9 Dec gap audit (an agents' workflow in transcript 13a6b2b8,
