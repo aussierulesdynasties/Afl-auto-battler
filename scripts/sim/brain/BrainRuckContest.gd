@@ -44,8 +44,8 @@ extends RefCounted
 ## Time runs in the world's steps; a first touch inside a step is put on the
 ## straight line between the step's two ends.
 ##
-## It ends at the hit. The ball flies on as thrown (where the tap sends it is
-## step C2), and the rucks stay the contest's until both have landed.
+## It ends at the hit; where the tap sends the ball is BrainWorld's (step C2).
+## The rucks stay the contest's until both have landed.
 ##
 ## Settings of the arithmetic, not football: the planner tries take-offs every
 ## PLAN_STEP s over PLAN_SPAN s from his earliest, then every FINE_STEP s
@@ -335,6 +335,17 @@ func done() -> bool:
 	return ok() and result != "" and (_men[0] as Ruck).landed and (_men[1] as Ruck).landed
 
 
+## Where the thrown ball is `t` s after the release (straight from the hand,
+## drifting at an even pace to where it comes down).
+func ball_at(t: float) -> Vector3:
+	return Vector3(drift.x * t / lands_s, drift.y * t / lands_s, _z0 + _v0 * t - 0.5 * _g * t * t)
+
+
+## The thrown ball's velocity `t` s after the release.
+func ball_vel_at(t: float) -> Vector3:
+	return Vector3(drift.x / lands_s, drift.y / lands_s, _v0 - _g * t)
+
+
 ## Seconds after the release at the end of the last step (negative before it).
 func now_s() -> float:
 	return float(steps - release_step) * _dt
@@ -383,6 +394,7 @@ func step() -> void:
 				b.h = 0.0
 		if a.in_air or b.in_air:
 			met = true
+	# In full floats here: a Vector3 is single precision.
 	var bx := drift.x * t / lands_s
 	var by := drift.y * t / lands_s
 	var bz := _z0 + _v0 * t - 0.5 * _g * t * t
