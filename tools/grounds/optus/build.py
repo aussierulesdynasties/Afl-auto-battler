@@ -494,8 +494,10 @@ DIP=lambda t:float(_np0.interp(t,RPJ['t'],RPJ['valley']));DIPM=lambda t:float(_n
 ZR=lambda i,t:ZF_[i]+(IZ-ZF_[i])*t-DIP(t)
 # The lower edge (photo 2a, far end, through its solved camera at ~8.7 px a metre): it rises in an arch over each bay,
 # its feet at the trusses ~3.3 m under the fascia's top and its crown ~1.2 m under it, with sky under every arch; it
-# eases into the measured profile by t=0.2. Each panel is pillowed between the cross arches (ribs) every 0.2 of the way in.
-TB=0.2;RIBS=(0.2,0.4,0.6,0.8)
+# eases into the measured profile by t=0.2. Three steel cross arches a bay (LSAA: "a barrel vault supported by three
+# arches"), where photo 2a at full resolution shows them through the camera solve: t 0.18, 0.49 and 0.8 of the way in
+# (about 13 m apart), and the rim beam at the inner edge. The fabric pillows up between them.
+TB=0.2;ARCH=(0.18,0.49,0.8);_PS=ARCH+(1.0,)
 def _sm(x):x=min(1.0,max(0.0,x));return x*x*(3-2*x)
 # Each truss is a flat lattice strip under the fabric (photo 2a far end, at 3x: ~43 px = ~5 m wide at the arch feet,
 # ~25 px = ~3 m further in); the fabric springs from the strip's two edges, so the vault spans edge to edge.
@@ -513,11 +515,12 @@ def ZM(i,t):   # the membrane's height at ring vertex i, t of the way from the f
     # arch across each bay like the edge), flattening toward the inner edge, whose rim runs level
     rise=max(ZR(i,t)+DIP(t)-DIPM(t)-VL(i,t),2.6-2.1*max(0.0,(t-TB)/(1-TB)))
     zg=VL(i,t)+rise*s**0.6
-    if t>=TB:zg+=0.35*math.sin(math.pi*((t-TB)%0.2)/0.2)*s**0.6
+    for a_,b_ in zip(_PS,_PS[1:]):   # each panel pillows up between its two arches
+        if a_<=t<=b_:zg+=0.15*math.sin(math.pi*(t-a_)/(b_-a_))*s**0.6
     if t<TB:   # the lower edge's arch: feet 3.3 m under the fascia's top, crown 0.7 m under it (2a at 3x: rise ~17 px)
         e=VL(i,t)+2.6*s**0.5;w=_sm(t/TB);zg=e*(1-w)+zg*w
     return zg
-T=40;TT=[k/T for k in range(T+1)]
+TT=sorted(set([round(k/40,4) for k in range(41)]+list(ARCH)));T=len(TT)-1   # a row on every arch, so each panel's kink is crisp
 rows=[[bm.verts.new((RF[i].lerp(INS[i],t).x,RF[i].lerp(INS[i],t).y,ZM(i,t))) for i in range(N)] for t in TT]
 for k in range(T):
     for i in range(N):
@@ -549,23 +552,62 @@ _lil=[INS[i]-_ro(i)*0.06 for i in range(N)]
 _ring=lambda R,z,r,m:[tube(Vector((R[i].x,R[i].y,z(i))),Vector((R[(i+1)%N].x,R[(i+1)%N].y,z((i+1)%N))),r,m) for i in range(N)]
 _ring(_lil,lambda i:IZ-0.24,0.07,MLL)   # the lilac LED line
 # the lilac after dark follows each bay's arch on the fabric's underside (photo 3a: purple arcs from truss to truss at
-# the rim's end and on the cross arch behind it; the trusses themselves carry none). By day the white tube is lost in
-# the white fabric. (Elsewhere the cross arches show only as faint seams in the fabric's texture: photo 2a.)
-for _t in (0.8,0.96):
-    _ring([RF[i].lerp(INS[i],_t) for i in range(N)],lambda i,_t=_t:ZM(i,_t)-0.2,0.07,MLL)
-# Under each truss its lattice strip, white, just under the fabric: two chords at the strip's edges, rungs ~1.25 m apart
-# and a zigzag (photo 2a: a pale ladder-like strip in every valley, wide at the arch feet, narrowing inward).
+# the rim's end and on the cross arch behind it; the trusses themselves carry none). By day the tube is lost in the
+# fabric. The one at 0.8 runs along the steel arch's underside (below). They are lit as the fabric is and in its
+# paint (membrane_lit_lilac, tex 136, 117, 96): white, they showed as white dashes between the trusses once the fabric
+# was fitted to photo 2a's tan (render v6). Their lilac after dark is the same glow (GroundModels.NIGHT_GLOW).
+MLA=mat('membrane_lit_lilac',0.6)
+# The arcs and arches run smooth from truss to truss: each follows its bay as a half sine, VL at the trusses to the
+# fabric's height mid-bay, drawn in 4 pieces a ring segment, eased just under the fabric where the sine would pass it.
+# (Following the fabric's own rows, which lie flat across each truss strip and then rise steeply, every arc kinked in an
+# S where it crossed a beam: render v7u.)
+def _arc(t,off,r,m,sub=4):
+    def z(i,f):
+        j=(i+1)%N;d=(i%K)+f;vl=VL(i,t)*(1-f)+VL(j,t)*f;im=(i//K)*K+K//2
+        zs=vl+(ZM(im,t)-VL(im,t))*math.sin(math.pi*d/K)-off
+        zc=ZM(i,t)*(1-f)+ZM(j,t)*f-0.12-r-0.02   # the fabric's underside, between its two rows
+        k_=0.12;m_=min(zs,zc)   # a smooth min: never above the fabric
+        return m_-k_*math.log(math.exp(-(zs-m_)/k_)+math.exp(-(zc-m_)/k_))
+    pts=[]
+    for i in range(N):
+        a=RF[i].lerp(INS[i],t);b=RF[(i+1)%N].lerp(INS[(i+1)%N],t)
+        for q in range(sub):
+            f=q/sub;p=a.lerp(b,f);pts.append(Vector((p.x,p.y,z(i,f))))
+    for k in range(len(pts)):tube(pts[k],pts[(k+1)%len(pts)],r,m)
+_arc(0.96,0.2,0.07,MLA)
+_arc(0.8,0.12+0.27,0.07,MLA)
+# The cross arches (photo 2a at full resolution: faint olive-grey creases in the fabric, a change of shade and no line;
+# photo 3a: a rib carrying the lilac), 0.2 m round just under the fabric, in the steel's paint (a shade greyer than the
+# fabric; in the fabric's own paint, render v5, each drew a light line with a dark edge). The steel under the fabric
+# (below) is lit as the fabric is ("membrane_lit": the light the sheet passes
+# by day, the bowl's after dark): photo 2a's beams, sampled along trusses 39-43 through its camera, read pale warm grey
+# 143, 139, 117 beside the fabric's 164, 148, 123; as plain shaded steel (render v2) they read near-black 44, 56, 62.
+# Paint fitted to those two by the render's own response (render v7, sampled the same way: fabric 145, 142, 123 from tex
+# 120, 112, 96; beams 116, 122, 108 from 108, 109, 96): membrane_lit_under 136, 117, 96 and membrane_lit_truss 133, 124, 104.
+MTU=mat('membrane_lit_truss',0.6)
+for _t in ARCH:_arc(_t,0.12+0.11,0.1,MTU)   # in the steel's paint, a shade greyer than the fabric: 2a's olive-grey crease
+# Under each truss its ladder (photos 2a and 3a): two rails 0.9 m apart just under the fabric, rungs every 0.4 m, and a
+# pale bottom chord 0.7 m under the rails on slim posts every 2 m, the gap between open (2a shows no zigzag). No lilac
+# (3a). The row of bright slots in 2a (~15 px a slot at ~40 px a metre; its brightest pixels 199, 183, 165) is the lit
+# fabric seen between the rungs: a strip of it between the rails, just above the rungs (membrane_lit_slot 165, 144, 129,
+# the fabric's paint by the same ratio); the fabric's own pillows rise away from the truss, so without it the slots
+# showed only the steel's rails beyond (render v7: 156, 155, 131).
+MSL=mat('membrane_lit_slot',0.6)
 for bi in range(NB):
-    i=bi*K;o=RF[i];n=INS[i];sd=Vector((-EN[i][1],EN[i][0],0))
-    def ub(t,off,o=o,n=n,sd=sd,i=i):
-        p=o.lerp(n,t)+sd*off;return Vector((p.x,p.y,VL(i,t)-0.37))
-    ns=16   # an open lattice: the fabric shows through between the chords (photo 2a)
-    for s_ in range(ns):
-        t0,t1=s_/ns,(s_+1)/ns;h0,h1=HWT(t0),HWT(t1)
-        for sg in(-1,1):tube(ub(t0,sg*h0),ub(t1,sg*h1),0.15,MW)   # chords: grey-white at night too, no lilac (3a)
-        tube(ub(t0,-h0),ub(t0,h0),0.08,MW)
-        tube(ub(t0,-h0 if s_%2 else h0),ub(t1,h1 if s_%2 else -h1),0.06,MW)
-    tube(ub(1,-HWT(1)),ub(1,HWT(1)),0.1,MW)
+    i=bi*K;o=RF[i];n=INS[i];sd=Vector((-EN[i][1],EN[i][0],0));L_=(n-o).length
+    def ub(t,off,dz=0.0,o=o,n=n,sd=sd,i=i):
+        p=o.lerp(n,t)+sd*off;return Vector((p.x,p.y,VL(i,t)-0.12-0.12+dz))
+    ns=max(8,int(L_/1.0))
+    for k in range(ns):
+        t0,t1=k/ns,(k+1)/ns
+        face([bm.verts.new(ub(t0,-0.36,0.1)),bm.verts.new(ub(t1,-0.36,0.1)),
+              bm.verts.new(ub(t1,0.36,0.1)),bm.verts.new(ub(t0,0.36,0.1))],MSL,[(0,t0*L_/4),(0,t1*L_/4),(1,t1*L_/4),(1,t0*L_/4)],Vector((0,0,-1)))
+    for sg in(-0.45,0.45):tube(ub(0,sg),ub(1,sg),0.12,MTU)
+    for k in range(int(L_/0.4)+1):
+        t=k*0.4/L_;tube(ub(t,-0.45),ub(t,0.45),0.06,MTU)
+    nb=int(L_/2.0);tube(ub(0,0,-0.7),ub(1,0,-0.7),0.13,MTU)
+    for k in range(1,nb):
+        tube(ub(k/nb,0,-0.7),ub(k/nb,0),0.04,MTU)
 def box(q,d,a,b,z0,z1,mi):   # an upright box at q: a half-depth along d, b half-width across it
     sd=Vector((-d.y,d.x,0));pts=[q+d*a_+sd*b_ for a_,b_ in((-a,-b),(a,-b),(a,b),(-a,b))]
     lo=[P(p_,z0) for p_ in pts];hi=[P(p_,z1) for p_ in pts]
@@ -1025,15 +1067,20 @@ bm.to_mesh(me);bm.free()
 # rows of bright ledges and darker blades shimmered into moire rings (2x supersampling removes them; the texture alone
 # does not cause them). Ledges first (175b3d4c), then the blades too (rings left in the north view's low sun): both keep
 # their shape (silhouette, shadow) but are lit with the facade's own outward, level normal.
+# The steel under the fabric (membrane_lit_truss) takes the fabric's light only on faces turned down (the stand shader's
+# step on the normal's height): a level side face flipped on rounding and drew a near-black line along every chord and
+# rail (render v4, 44, 57, 58 where photo 2a's beams are pale), so its normals lean 0.35 down. Every other face keeps
+# its own corner normals (the fabric's smooth shading kept).
 _la=me.attributes.get('ledge')
-if _la is not None:
-    _ln=[]
-    for _p in me.polygons:
-        if _la.data[_p.index].value:_n=OUT(_la.data[_p.index].value-1)
-        else:_n=_p.normal
-        _ln+=[tuple(_n)]*_p.loop_total
-    me.normals_split_custom_set(_ln)
-    me.attributes.remove(me.attributes['ledge'])
+_cn=me.corner_normals
+_ln=[]
+for _p in me.polygons:
+    if _la is not None and _la.data[_p.index].value:_ln+=[tuple(OUT(_la.data[_p.index].value-1))]*_p.loop_total
+    elif _p.material_index in (MTU,MLA):
+        _n=(_p.normal+Vector((0,0,-0.35))).normalized();_ln+=[tuple(_n)]*_p.loop_total
+    else:_ln+=[tuple(_cn[k].vector) for k in range(_p.loop_start,_p.loop_start+_p.loop_total)]
+me.normals_split_custom_set(_ln)
+if _la is not None:me.attributes.remove(me.attributes['ledge'])
 # ---------- real seats: pan + back per seat (0.44 m wide, 0.5 m pitch, 6 cm gap), on every row of both tiers.
 # Aisles and the vomitory stay where the stand texture paints them (bay metres 0 and 7.4, upper tier offset 3.7).
 # Colours: paint_tex's tier colours, each seat pushed toward grey-blue or tan, half each (Commons 032, 005).

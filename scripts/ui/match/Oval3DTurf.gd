@@ -984,15 +984,17 @@ const STAND_SHADER := preload("res://scripts/ui/match/oval3d_stand.gdshader")
 ## tuned by eye against the Gabba's 2019 photo sphere).
 const MEMBRANE_THROUGH := 0.45
 ## How far a ground's lit membrane glows by each panel's tilt to the sun (the stand shader's through_tilt): 0 the same
-## all over (the Gabba's sheet, tuned flat), 1 as the sun falls on the fabric's top (Optus's pillowed bays, photo 2a: a
-## bright crest along each pillow, darker toward the valleys and the trusses). Under 1: the sky's light comes through
-## too, from every way at once.
-const THROUGH_TILT := {"optus": 0.8}
+## all over (the Gabba's sheet, tuned flat), 1 as the sun falls on the fabric's top. Under 1: the sky's light comes
+## through too, from every way at once. Optus 0.3: photo 2a at full resolution shows each vault panel evenly lit across
+## the bay; at 0.8 every barrel striped light and dark along its length (render v2, 11 Dec 2026).
+const THROUGH_TILT := {"optus": 0.3}
 ## After dark the floodlit field lights a membrane's underside from below (linear, a face square to the bowl), from a
 ## point this far under the field's middle; with it the night leaves out the sun's glow through the fabric (the night's
 ## main light stands in for the towers, not a sun). Photo 3a (Optus, 22 May 2026 night): the underside a cool grey-white,
 ## each pillow lit by its tilt to the bowl (its median sRGB about 107, 109, 112). A ground not listed keeps the sun's glow at night.
-const UNDER_NIGHT := {"optus": Vector3(0.28, 0.465, 0.92)}
+## Optus's fabric paint was refitted to photo 2a's day underside (vault item, 11 Dec 2026: 184, 168, 136 to 136, 117, 96),
+## so its night light moved by the inverse linear ratio and the night look stays as fitted (0.28, 0.465, 0.92 before).
+const UNDER_NIGHT := {"optus": Vector3(0.545, 1.024, 1.936)}
 const UNDER_FROM := Vector3(0.0, -60.0, 0.0)
 ## The share of the night's fill an open roof's top keeps, in red, green and blue: measured to a neutral grey through
 ## the night's camera (lavapipe, 2026-12-01: the fill as it is read olive (50, 55, 43); this reads (50, 50, 50)).
