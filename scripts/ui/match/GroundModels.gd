@@ -666,10 +666,11 @@ const SEAT_COLOURS := {
 	# Optus: each tier's colour pushed grey-blue or tan (optus build.py). Each tier fitted to photo 2a's empty seats
 	# from the photo's own spot: the seats' colour over the turf's (sunlit turf for the sunlit middle tier, shaded
 	# turf for the rest), as the photo shows it, judged on the whole band, treads included. Warm grey-lilac lower
-	# tier, peach-tan middle, warm brown-tan upper under the roof.
+	# tier, peach-tan middle. The upper tier under the roof: pale sand seats in a dark-gap lattice (pale and dark
+	# patches, as 2a's sunlit upper rows show them) over dark treads, fitted to 2a's sunlit medians.
 	"seat_lo_blue": Color(0.540, 0.534, 0.611), "seat_lo_tan": Color(0.602, 0.546, 0.544),
 	"seat_mid_blue": Color(0.592, 0.547, 0.585), "seat_mid_tan": Color(0.645, 0.558, 0.518),
-	"seat_up_blue": Color(0.290, 0.266, 0.265), "seat_up_tan": Color(0.334, 0.273, 0.231),
+	"seat_up_pale": Color(0.278, 0.238, 0.209), "seat_up_dark": Color(0.180, 0.160, 0.144),
 	# ENGIE Stadium: red tip-up seats on black shells with the odd orange one under the roofs, orange with
 	# some red at the open north-east end (a photo sphere in the stands, Jan 2019).
 	"seat_engie_red": Color8(206, 44, 40), "seat_engie_orange": Color8(232, 112, 36),
