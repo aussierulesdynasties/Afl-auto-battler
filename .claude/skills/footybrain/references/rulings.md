@@ -17,8 +17,8 @@ anything.
   chance; D, clearly first wins and a close tap is a draw weighted to height and Ruck rating). Meaning: the hand that
   reaches the ball first wins the tap, and two hands there within a split second send it loose; no chance in it; each
   Ruck point above the No. 1 rucks' average adds a sliver of reach (below it takes some away), sized so the 18 real
-  No. 1 rucks come out near their 2026 records, re-sized to the Ruck ratings that read each ruck's own hit-outs
-  (Gawn 93). Where: `jobs.json` ruck `who_wins_hit`, `body.json` (C1). Source: transcript c4467b24,
+  No. 1 rucks come out near their 2026 records (fitted on the Ruck ratings that read each ruck's own hit-outs: Gawn's
+  Ruck 83, his overall 93; the board's note that A+ still needed re-sizing was wrong). Where: `jobs.json` ruck `who_wins_hit`, `body.json` (C1). Source: transcript c4467b24,
   2026-12-11T11:57:31Z.
 - **16:20 · when the rucks start their run at a centre ball-up (DIR-2026-12-11-RUNIN).** "then have them start to run
   in right as the umpire goes to bounce it. you dont need clips, you know the timing goal, just measure it and move on"
@@ -448,10 +448,10 @@ are not re-asked in the same form. Ask each with a worked example and pictures (
 
 - Does a lone fumble book a clanger?
 - Does the wet-day fumble stack on a lone pick-up fumble?
-- How Ruck and Strength weigh in the ruck contest.
+- How Strength weighs in the ruck contest (Ruck adds reach: DIR-2026-12-11-HIT; weight counts only when they meet in the air).
 - Tap aim for rucks other than Gawn and Darcy Cameron.
 - The bounce-height draw and the ball's tilt.
-- Ruck reach and jump; the umpire's release height; the tap's flight; handball speed.
+- The umpire's release height (the game uses 2.0 m, an estimate fitted together with the throw's top to the grand final's 1.24 s from throw to hit: `throw_release_m`); the tap's flight; handball speed.
 - A tackle before the disposal; a fumble in a pack; F11 (how close before he soccers it).
 - The holder's choice with one opponent within 3 m; what "in space" means.
 - The first holder's 1.06 s (clashes with FR-31); which ball-ups count for AC-4.

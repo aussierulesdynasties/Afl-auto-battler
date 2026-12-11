@@ -136,16 +136,15 @@
 		]
 	},
 	"ruck_reach_m": {
-		"value": null,
 		"range": [
 			3.37,
 			3.62
 		],
 		"unit": "m",
-		"gap": "S-ruck-reach",
-		"text": "Running vertical jump reach of the 2015 draft rucks (200-203 cm tall): 337-362 cm.",
+		"text": "Running vertical jump reach of the 2015 draft rucks (200-203 cm tall): 337-362 cm. A check, not a setting: each ruck's reach comes from his height, his Ruck rating and his jump (ruck_standing_reach_ratio, ruck_reach_per_rating_cm, ruck_jump_running_m); a 201 cm ruck of average Ruck rating reaches 2.68 + 0.88 = 3.56 m.",
 		"src": [
-			"TOPEND15"
+			"TOPEND15",
+			"DIR-2026-12-11-HIT"
 		]
 	},
 	"ruck_jump_standing_m": {
@@ -154,10 +153,12 @@
 			0.78
 		],
 		"unit": "m",
-		"text": "A ruck's standing vertical jump: 70-78 cm (two 2013 ruck draft prospects).",
+		"text": "A ruck's standing vertical jump: 70-78 cm (two 2013 ruck draft prospects). Every ruck jumps the middle, 74 cm, when he takes off from a standstill; his Ruck rating changes his reach instead (DIR-2026-12-11-HIT).",
 		"src": [
-			"AFL-RUCK13"
-		]
+			"AFL-RUCK13",
+			"DIR-2026-12-11-HIT"
+		],
+		"value": 0.74
 	},
 	"ruck_jump_running_m": {
 		"range": [
@@ -165,9 +166,116 @@
 			0.91
 		],
 		"unit": "m",
-		"text": "A ruck's running vertical jump: 85-91 cm (the same two prospects).",
+		"text": "A ruck's running vertical jump: 85-91 cm (the same two prospects). Every ruck jumps the middle, 88 cm, when he takes off running; his Ruck rating changes his reach instead (DIR-2026-12-11-HIT).",
 		"src": [
-			"AFL-RUCK13"
+			"AFL-RUCK13",
+			"DIR-2026-12-11-HIT"
+		],
+		"value": 0.88
+	},
+	"ruck_standing_reach_ratio": {
+		"value": 1.333,
+		"unit": "x his height",
+		"text": "A ruck's standing reach is 1.333 times his height: at the 2015 draft combine Gach Nyuon (201 cm) reached 362 cm with a 94 cm jump, so 268 cm standing (1.333x), and Mabior Chol (200 cm) 357 cm with a 90 cm jump, 267 cm standing (1.335x).",
+		"src": [
+			"TOPEND15"
+		]
+	},
+	"ruck_reach_per_rating_cm": {
+		"value": 0.115,
+		"unit": "cm of height per Ruck point",
+		"text": "Each Ruck point above the No. 1 rucks' average reaches as if he were 0.115 cm taller, each point below 0.115 cm shorter: sized so the 18 real No. 1 rucks come out near their 2026 hit-out records. Max Gawn (Ruck 83) reaches as if he were 1 cm taller.",
+		"src": [
+			"DIR-2026-12-11-HIT",
+			"RUCK-RATES"
+		]
+	},
+	"ruck_rating_mean": {
+		"value": 74.72,
+		"unit": "Ruck rating",
+		"text": "The average Ruck rating of the 18 clubs' No. 1 rucks in 2026: the rating that adds no reach and takes none away.",
+		"src": [
+			"DIR-2026-12-11-HIT",
+			"RUCK-RATES"
+		]
+	},
+	"ruck_half_width_m": {
+		"value": 0.22,
+		"unit": "m",
+		"text": "Half a ruck's shoulder width: professional basketball centres (199.8 cm on average) measure 44.09 cm across the shoulders. Two rucks who meet chest to chest stop with their middles 0.44 m apart.",
+		"src": [
+			"GRYKO18"
+		]
+	},
+	"ruck_runin_lead_s": {
+		"value": 0.4,
+		"unit": "s",
+		"text": "Each ruck starts his run in as the umpire goes to throw: 0.40 s before the ball leaves the hand, sized so a ruck 4.1 m out at the release reaches 0.7 m out about 0.80 s after it, as in the grand final.",
+		"src": [
+			"DIR-2026-12-11-RUNIN",
+			"GF26"
+		]
+	},
+	"ruck_takeoff_out_m": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "A ruck leaves the ground no further than 0.7 m from the middle of the contest: in the grand final the rucks stood 4.1 m out at the throw and had run in 3.4 m when they jumped.",
+		"src": [
+			"GF26"
+		]
+	},
+	"ruck_air_carry": {
+		"value": 0.36,
+		"range": [
+			0.36,
+			0.64
+		],
+		"unit": "of his run-in speed",
+		"text": "In the air a ruck who jumped running keeps moving in at 0.36 of the speed he ran at. College basketball players running in at about 4.1 m/s changed speed by 1.47 m/s (\"60%\") from touch-down to take-off: read as 1.47 m/s kept, 0.36; as 60% lost, 0.40; as 1.47 m/s lost, 0.64. The game uses 0.36, the reading that keeps the grand final's take-off and hit times.",
+		"src": [
+			"TAI20",
+			"GF26"
+		]
+	},
+	"ruck_clash_chest_s": {
+		"value": 0.0077,
+		"unit": "s",
+		"text": "Two hands on the ball within 0.0077 s of each other send it loose (DIR-2026-12-11-HIT: a split second), when the rucks hit with opposite hands and so meet chest to chest. Sized so two identical rucks who meet that way send 21 in 100 loose: 21% of ruck contests in 2026 were won by neither ruck.",
+		"src": [
+			"DIR-2026-12-11-HIT",
+			"RUCK-RATES"
+		]
+	},
+	"ruck_clash_same_hands_s": {
+		"value": 1e-06,
+		"unit": "s",
+		"text": "When both rucks hit with the same hand (both right-handed, say), they pass shoulder to shoulder, each hand reaching on its own side of the ball: they never meet, and the ball goes loose from two hands only on a dead heat, within a millionth of a second (DIR-2026-12-11-HIT). Most loose balls then come from a throw neither hand reaches.",
+		"src": [
+			"DIR-2026-12-11-HIT"
+		]
+	},
+	"throw_release_m": {
+		"value": 2.0,
+		"unit": "m",
+		"text": "The ball leaves the umpire's raised hand about 2.0 m up. An estimate: the grand final film shows the arm raised but cannot measure the height; the top of the throw (throw_top_m) is fitted together with it.",
+		"src": [
+			"GF26"
+		]
+	},
+	"throw_top_m": {
+		"value": 4.8,
+		"unit": "m",
+		"text": "The top of the throw, 4.8 m on average: fitted with the 2.0 m release so the rucks' hit comes 1.24 s after the throw in the middle, as measured at the grand final (1.12-1.45 s over 6 throws). Above the umpiring handbook's 'about 4 m' (throw_up_height_m), which is advice to umpires, not a measurement.",
+		"src": [
+			"GF26"
+		]
+	},
+	"throw_top_sd_m": {
+		"value": 0.3,
+		"unit": "m",
+		"text": "How much one throw's top differs from the next: a spread of 0.30 m, fitted so the hit times spread like the grand final's 1.12-1.45 s.",
+		"src": [
+			"GF26"
 		]
 	},
 	"throw_up_height_m": {
