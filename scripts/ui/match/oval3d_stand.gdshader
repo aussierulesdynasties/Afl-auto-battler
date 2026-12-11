@@ -43,6 +43,11 @@ uniform float ref_scale = 1.0;
 // A translucent roof membrane's underside (the Gabba's PTFE, a material named "membrane_lit*"): the sun
 // shining through it, as its own light, with no grey correction (Oval3DTurf._light_stands sets it from the sun).
 uniform vec3 through = vec3(0.0);
+// How far that glow follows the fabric's tilt to the sun (Oval3DTurf.THROUGH_TILT; 0 the same all over): the sun comes
+// through as it falls on the fabric's top, so a pillow's crest square to the sun passes the most and its flanks less.
+// sun_to is the way to the sun in the world; a level panel keeps the plain glow.
+uniform vec3 sun_to = vec3(0.0, 1.0, 0.0);
+uniform float through_tilt = 0.0;
 // A shut roof's top in daylight (Oval3DTurf._roof_top): the day's sun on the faces seen turned up (NORMAL faces the
 // camera on either side here, cull_disabled), which the roof's own lamps below leave unlit; faces seen from below
 // (its underside) take none of it.
@@ -166,7 +171,10 @@ void fragment() {
 	fix += f * sky_fix(r_y) * ref_scale * (1.0 - roughness_v * 0.6);
 	fix *= 1.0 - above;
 	float top = mix(max(n_y, 0.0), clamp(0.35 + 0.65 * n_y, 0.0, 1.0), above);
-	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0) + a.rgb * top_light * top;
+	// the fabric's top faces away from the underside seen (NORMAL faces the camera)
+	vec3 top_n = -normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float thr = mix(1.0, max(dot(top_n, sun_to), 0.0) / max(sun_to.y, 0.15), through_tilt);
+	EMISSION = fix * ao + a.rgb * through * thr * step(n_y, 0.0) + a.rgb * top_light * top;
 	if (wet_up > 0.0) {
 		// the film of water: the sky it faces, by Schlick's share (water's 0.02 head-on)
 		float fw = 0.02 + 0.98 * pow(1.0 - nv, 5.0);

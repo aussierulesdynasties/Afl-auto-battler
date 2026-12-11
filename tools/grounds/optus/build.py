@@ -498,17 +498,23 @@ TB=0.2;RIBS=(0.2,0.4,0.6,0.8)
 def _sm(x):x=min(1.0,max(0.0,x));return x*x*(3-2*x)
 # Each truss is a flat lattice strip under the fabric (photo 2a far end, at 3x: ~43 px = ~5 m wide at the arch feet,
 # ~25 px = ~3 m further in); the fabric springs from the strip's two edges, so the vault spans edge to edge.
-HWT=lambda t:0.8+1.6*(1-min(t/0.5,1.0))**1.5   # the strip's half-width: 2.4 m at the feet, 0.8 m from half-way in
+HWT=lambda t:1.5-0.9*t   # the strip's half-width, a straight taper: 3 m wide at the feet to 1.2 m at the inner edge
 _bso=[(RF[(i+1)%N]-RF[i]).length for i in range(N)];_bsi=[(INS[(i+1)%N]-INS[i]).length for i in range(N)]
 def _s(i,t):   # 0 on the truss strip, rising to 1 mid-bay
     v=i%K;d=min(v,K-v);wv=HWT(t)/(_bso[i]*(1-t)+_bsi[i]*t)
     return math.sin(math.pi/2*min(1.0,max(0.0,(d-wv)/(K/2-wv))))
+# Each valley (truss line) runs straight from its arch foot, 3.3 m under the fascia's top, to the inner edge (photo 2a:
+# the trusses read dead straight; the surveyed valley's ~2 m bend made them S-shaped). Mid-bay keeps the survey.
+VL=lambda i,t:ZF_[i]-3.3+(IZ-ZF_[i]+3.3)*t
 def ZM(i,t):   # the membrane's height at ring vertex i, t of the way from the fascia (0) to the inner edge (1)
     s=_s(i,t)
-    zg=ZR(i,t)+(DIP(t)-DIPM(t))*s**0.6
+    # a barrel vault: every cross arch rises over its valley as the lower edge's arch does (photo 2a far end: the ribs
+    # arch across each bay like the edge), flattening toward the inner edge, whose rim runs level
+    rise=max(ZR(i,t)+DIP(t)-DIPM(t)-VL(i,t),2.6-2.1*max(0.0,(t-TB)/(1-TB)))
+    zg=VL(i,t)+rise*s**0.6
     if t>=TB:zg+=0.35*math.sin(math.pi*((t-TB)%0.2)/0.2)*s**0.6
-    if t<TB:   # the lower edge's arch: feet 3.3 m under the fascia's top, crown 0.1 m under it (2a at 3x: rise ~17 px)
-        e=ZF_[i]-3.3+3.2*s**0.5;w=_sm(t/TB);zg=e*(1-w)+zg*w
+    if t<TB:   # the lower edge's arch: feet 3.3 m under the fascia's top, crown 0.7 m under it (2a at 3x: rise ~17 px)
+        e=VL(i,t)+2.6*s**0.5;w=_sm(t/TB);zg=e*(1-w)+zg*w
     return zg
 T=40;TT=[k/T for k in range(T+1)]
 rows=[[bm.verts.new((RF[i].lerp(INS[i],t).x,RF[i].lerp(INS[i],t).y,ZM(i,t))) for i in range(N)] for t in TT]
@@ -525,9 +531,11 @@ _ur=[[bm.verts.new((RF[i].lerp(INS[i],t).x,RF[i].lerp(INS[i],t).y,ZM(i,t)-0.12))
 for k in range(T):
     for i in range(N):
         j=(i+1)%N;u0=(i%K)/K;u1=(i%K+1)/K
-        face([_ur[k][i],_ur[k+1][i],_ur[k+1][j],_ur[k][j]],MLU,[(u0,TT[k]),(u0,TT[k+1]),(u1,TT[k+1]),(u1,TT[k])],Vector((0,0,-1)))
+        face([_ur[k][i],_ur[k+1][i],_ur[k+1][j],_ur[k][j]],MLU,[(u0,TT[k]),(u0,TT[k+1]),(u1,TT[k+1]),(u1,TT[k])],Vector((0,0,-1))).smooth=True
+# (smooth: the game passes the sun through by each point's tilt to it, Oval3DTurf.THROUGH_TILT, so the pillows' light
+# and shade come from their shape; flat facets would stripe it)
 oc=Vector((SH.OC[0],SH.OC[1],0))
-wall(INS,c(IZ-1.0),c(IZ+0.2),MW,1e6,1e6,outward=False,ctr=oc)
+wall(INS,c(IZ-0.35),c(IZ+0.15),MW,1e6,1e6,outward=False,ctr=oc)   # the rim: a thin bright band (photo 2a)
 _ring=lambda R,z,r,m:[tube(Vector((R[i].x,R[i].y,z(i))),Vector((R[(i+1)%N].x,R[(i+1)%N].y,z((i+1)%N))),r,m) for i in range(N)]
 # (the cross arches between trusses show only as faint seams through the fabric, in its texture: photo 2a near side,
 # the bold dotted beams are the trusses)
@@ -536,13 +544,13 @@ _ring=lambda R,z,r,m:[tube(Vector((R[i].x,R[i].y,z(i))),Vector((R[(i+1)%N].x,R[(
 for bi in range(NB):
     i=bi*K;o=RF[i];n=INS[i];sd=Vector((-EN[i][1],EN[i][0],0))
     def ub(t,off,o=o,n=n,sd=sd,i=i):
-        p=o.lerp(n,t)+sd*off;return Vector((p.x,p.y,ZM(i,t)-0.37))
-    ns=32
+        p=o.lerp(n,t)+sd*off;return Vector((p.x,p.y,VL(i,t)-0.37))
+    ns=16   # an open lattice: the fabric shows through between the chords (photo 2a)
     for s_ in range(ns):
         t0,t1=s_/ns,(s_+1)/ns;h0,h1=HWT(t0),HWT(t1)
-        for sg in(-1,1):tube(ub(t0,sg*h0),ub(t1,sg*h1),0.2,MW)
-        tube(ub(t0,-h0),ub(t0,h0),0.1,MW)
-        tube(ub(t0,-h0 if s_%2 else h0),ub(t1,h1 if s_%2 else -h1),0.07,MW)
+        for sg in(-1,1):tube(ub(t0,sg*h0),ub(t1,sg*h1),0.15,MW)
+        tube(ub(t0,-h0),ub(t0,h0),0.08,MW)
+        tube(ub(t0,-h0 if s_%2 else h0),ub(t1,h1 if s_%2 else -h1),0.06,MW)
     tube(ub(1,-HWT(1)),ub(1,HWT(1)),0.1,MW)
 def box(q,d,a,b,z0,z1,mi):   # an upright box at q: a half-depth along d, b half-width across it
     sd=Vector((-d.y,d.x,0));pts=[q+d*a_+sd*b_ for a_,b_ in((-a,-b),(a,-b),(a,b),(-a,b))]
@@ -555,12 +563,12 @@ def box(q,d,a,b,z0,z1,mi):   # an upright box at q: a half-depth along d, b half
 PODS={41,43,45,47,49,1,3,5,8,11}|set(range(13,40,2))
 for bi in sorted(PODS):
     i=bi*K;box(IN[i]+_ro(i)*1.6,_ro(i),0.7,0.9,IZ-3.4,IZ-0.4,MW)
-# the floodlight row on the inner rim: a dark steel catwalk with a dense row of small lamp heads on posts standing
-# clear against the sky (photo 2a near right), over the rim's thin bright band
-MCW=mat('catwalk',0.7,tex='dark')
-for i in range(N):
-    q=INS[i]+_ro(i)*0.4
-    tube(Vector((q.x,q.y,IZ+1.1)),Vector((q.x,q.y,IZ+1.75)),0.05,MCW);box(q,_ro(i),0.18,0.22,IZ+1.75,IZ+2.15,MW)
+# the floodlight row on the inner rim: a light grey open gantry with a dense row of lamp heads on posts standing
+# clear against the sky, their faces catching the sun (photo 2a near right), over the rim's thin bright band
+MCW=mat('catwalk',0.7,tex='steel')
+for i in range(0,N,2):   # a head every ~1.9 m in two staggered rows, not a fence (photo 2a: single heads with sky between)
+    q=INS[i]+_ro(i)*0.4;zh=IZ+(1.7 if (i//2)%2 else 2.2)
+    tube(Vector((q.x,q.y,IZ+1.1)),Vector((q.x,q.y,zh)),0.05,MCW);box(q,_ro(i),0.22,0.22,zh,zh+0.4,MW)
 _ring(INS,lambda i:IZ+1.45,0.07,MCW)   # the catwalk's rail among the posts
 # primary trusses (white, photo 2a): a triangular lattice in each valley, square to the edge, ending at the membrane's tip (Google Earth
 # close views: the lattice stops at the gutter line, 2026-11-22 overlay)
@@ -580,7 +588,7 @@ for bi in range(NB):
         tube(at(t0,top(t0),-HW if s_%2 else HW),at(t1,top(t1),HW if s_%2 else -HW),0.11,MW)
     tube(at(1,top(1),-HW),at(1,top(1),HW),0.08,MW)
     for sg in(-1,1):tube(at(0,0.0,sg*HW),at(0,top(0),sg*HW),0.15,MW);tube(at(1,0.0,sg*HW*0.5),at(1,top(1),sg*HW),0.15,MW)
-_ring(INS,lambda i:IZ+0.9,0.35,MCW)   # the catwalk
+_ring(INS,lambda i:IZ+0.9,0.12,MCW)   # the gantry's walkway, open: a slim chord, sky through it
 
 # --- HALO, the rooftop climb's platform on the west roof (survey/halo.json, traced off the straight-down Google Earth
 # shot): a deck whose outline is the hull of the lean-out ring and the half-round lookout, an open centre in the ring,

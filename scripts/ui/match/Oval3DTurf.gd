@@ -983,6 +983,11 @@ const STAND_SHADER := preload("res://scripts/ui/match/oval3d_stand.gdshader")
 ## Share of the sun a translucent roof membrane passes to its underside (a PTFE sheet passes about 10-15%;
 ## tuned by eye against the Gabba's 2019 photo sphere).
 const MEMBRANE_THROUGH := 0.45
+## How far a ground's lit membrane glows by each panel's tilt to the sun (the stand shader's through_tilt): 0 the same
+## all over (the Gabba's sheet, tuned flat), 1 as the sun falls on the fabric's top (Optus's pillowed bays, photo 2a: a
+## bright crest along each pillow, darker toward the valleys and the trusses). Under 1: the sky's light comes through
+## too, from every way at once.
+const THROUGH_TILT := {"optus": 0.8}
 ## The share of the night's fill an open roof's top keeps, in red, green and blue: measured to a neutral grey through
 ## the night's camera (lavapipe, 2026-12-01: the fill as it is read olive (50, 55, 43); this reads (50, 50, 50)).
 const NIGHT_ROOF_TINT := Vector3(1.0, 0.95, 1.07)
@@ -1218,9 +1223,20 @@ func _light_stands() -> void:
 		# A lit membrane (the Gabba's roof, from below) is not a grey underside: the sun comes through it,
 		# so it reads bright cream as the 2019 photo sphere shows. It keeps the grey correction (without it
 		# the grass's green bounce tinted the cream olive).
+	_membrane_sun()
+
+
+## A lit membrane (the Gabba's roof, from below) is not a grey underside: the sun comes through it, so it reads bright
+## cream as the 2019 photo sphere shows. It keeps the grey correction (without it the grass's green bounce tinted the
+## cream olive). Set on every look drawn: the sun moves with the clock.
+func _membrane_sun() -> void:
+	var sun_e := sun.light_energy if sun != null and sun.visible else 0.0
+	var to_sun := sun.global_transform.basis.z.normalized() if sun != null and sun.is_inside_tree() else Vector3.UP
+	for m in _stand_mats:
 		if m.resource_name.begins_with("membrane_lit"):
-			var sun_e := sun.light_energy if sun != null and sun.visible else 0.0
 			m.set_shader_parameter("through", Vector3.ONE * MEMBRANE_THROUGH * sun_e)
+			m.set_shader_parameter("sun_to", to_sun)
+			m.set_shader_parameter("through_tilt", float(THROUGH_TILT.get(ground, 0.0)))
 
 
 ## The sky's light (its cosine-weighted mean, as the engine lights a face from the sky) for a face
@@ -1806,6 +1822,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 		_light_stands()   # the drawn look's own light on the stands (it calls _glass_sky)
 	else:
 		_glass_sky()
+		_membrane_sun()
 	_windows(windows_at(alt))
 
 
