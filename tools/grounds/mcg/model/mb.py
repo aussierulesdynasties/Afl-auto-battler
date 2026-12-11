@@ -9,7 +9,7 @@ TILE = json.load(open(os.path.join(HERE, 'tex', 'tiles.json')))
 # along its masts; the roof's underside (photo R2): its sheet each side, the clear band, rafters and lamps.
 ALIAS = {'roof_north': 'roof_white', 'roof_mint': 'roof_teal', 'roof_walk': 'roof_white', 'roof_soffit_n': 'roof_soffit',
          'roof_soffit_s0': 'roof_soffit', 'roof_soffit_s1': 'roof_soffit', 'roof_soffit_s2': 'roof_soffit',
-         'roof_soffit_s3': 'roof_soffit', 'roof_soffit_c': 'roof_soffit', 'roof_rafter': 'steel_dark', 'roof_lamp': 'roof_white'}
+         'roof_soffit_s3': 'roof_soffit', 'roof_soffit_c': 'roof_soffit', 'roof_rafter': 'steel_dark', 'roof_rafter_n': 'steel_dark', 'roof_lamp': 'roof_white'}
 for _k, _v in ALIAS.items():
     TILE.setdefault(_k, TILE[_v])
 MATS = {}

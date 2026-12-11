@@ -364,6 +364,9 @@ const MATERIAL_FIX := {
 		"roof_soffit_c": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(5.37, 4.69, 5.47)},
 		# its steel: a shade darker than the sheet, as in R2 (plain dark steel read near black, 3.2 read paler than the sheet)
 		"roof_rafter": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(2.0, 1.78, 1.6)},
+		# the north's steel under its glass: R2's dark steel there reads 57-59 (median below 80, x 1100-1368 y 90-225 of
+		# 1368); 2.0 read 44-45 (12 Dec, round 2)
+		"roof_rafter_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(3.0, 2.67, 2.4)},
 		# The north stands' masts and ties: pale painted tubes in Google Earth, not dark galvanised.
 		"steel_galv": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
 		# PC GPU check against the 2022-26 photos (2026-11-30): the six light towers are painted white, they rendered
