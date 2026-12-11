@@ -475,9 +475,10 @@ const MATERIAL_FIX := {
 const LIT_ROOMS := {"mcc_glaze": 0.25, "mcc_glaze_b": 0.17, "mcc_lounge": 0.35}
 ## A material's own light after dark, linear (the stand shader's night_glow, times oval_night): none by day. Optus
 ## (photo 3a, night): the floodlight heads round the roof's inner edge a near-continuous white ring, the LED strips on
-## the inner rim and along the trusses lilac, the speaker pods bright white.
-const NIGHT_GLOW := {"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.55, 0.3, 1.1),
-		"optus_pod": Color(0.5, 0.52, 0.56)}
+## the inner rim and along the trusses lilac, the speaker pods bright white, and a warm cream strip under the rim
+## beam where the lamps light it.
+const NIGHT_GLOW := {"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.45, 0.18, 1.1),
+		"optus_pod": Color(1.1, 1.12, 1.15), "optus_rimlight": Color(1.3, 1.2, 0.95)}
 ## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
 ## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by

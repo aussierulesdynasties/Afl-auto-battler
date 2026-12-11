@@ -991,8 +991,8 @@ const THROUGH_TILT := {"optus": 0.8}
 ## After dark the floodlit field lights a membrane's underside from below (linear, a face square to the bowl), from a
 ## point this far under the field's middle; with it the night leaves out the sun's glow through the fabric (the night's
 ## main light stands in for the towers, not a sun). Photo 3a (Optus, 22 May 2026 night): the underside a cool grey-white,
-## each pillow lit by its tilt to the bowl. A ground not listed keeps the sun's glow at night.
-const UNDER_NIGHT := {"optus": Vector3(0.245, 0.41, 0.66)}
+## each pillow lit by its tilt to the bowl (its median sRGB about 107, 109, 112). A ground not listed keeps the sun's glow at night.
+const UNDER_NIGHT := {"optus": Vector3(0.28, 0.465, 0.92)}
 const UNDER_FROM := Vector3(0.0, -60.0, 0.0)
 ## The share of the night's fill an open roof's top keeps, in red, green and blue: measured to a neutral grey through
 ## the night's camera (lavapipe, 2026-12-01: the fill as it is read olive (50, 55, 43); this reads (50, 50, 50)).

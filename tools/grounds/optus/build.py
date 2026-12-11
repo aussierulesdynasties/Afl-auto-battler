@@ -478,9 +478,10 @@ def _inner_hit(i):
 IN=[_inner_hit(i) for i in range(N)]
 
 # roof membrane: one barrel vault a bay (LSAA: "a conventional barrel vault supported by three arches"), from the
-# fascia to the inner edge, scalloped back between the trusses' tips. The scallop is centred on the measured curve
-# (its mean offset is zero), so the edge Google Earth traces sits on inner_c: tips 0.5 m in front, mid-bay 0.3 m behind.
-SCAL=0.8
+# fascia to the inner edge, scalloped back a little between the trusses' tips. The scallop is centred on the measured
+# curve (its mean offset is zero), so the edge Google Earth traces sits on inner_c. Photo 3a (night, under the near rim)
+# reads the edge as a smooth ellipse with only shallow bays: tips 0.16 m in front, mid-bay 0.09 m behind.
+SCAL=0.25
 _ro=lambda i:(RF[i]-IN[i]).normalized()
 INS=[IN[i]+_ro(i)*SCAL*(math.sin(math.pi*(i%K)/K)-2/math.pi) for i in range(N)]
 T=14;rows=[]
@@ -538,10 +539,20 @@ for k in range(T):
 # (smooth: the game passes the sun through by each point's tilt to it, Oval3DTurf.THROUGH_TILT, so the pillows' light
 # and shade come from their shape; flat facets would stripe it)
 oc=Vector((SH.OC[0],SH.OC[1],0))
-wall(INS,c(IZ-0.35),c(IZ+0.15),MLL,1e6,1e6,outward=False,ctr=oc)   # the rim: a thin bright band (photo 2a), lilac at night (3a)
+# the rim (photo 3a, under the near rim): one level ring beam, light grey, tall enough to close each vault's end, so
+# from below the opening reads as a smooth ellipse; a thin lilac LED line along its foot, and behind it, on the beam's
+# underside, the lamps' warm strip (white by day: photo 2a's thin bright band)
+wall(INS,c(IZ-0.3),c(IZ+0.45),MW,1e6,1e6,outward=False,ctr=oc)
+_INB=[INS[i]+_ro(i)*0.2 for i in range(N)];MRB=mat('optus_rimlight',0.5,tex='white')
+flat(INS,c(IZ-0.3),_INB,c(IZ-0.3),MRB,up=False)
+_lil=[INS[i]-_ro(i)*0.06 for i in range(N)]
 _ring=lambda R,z,r,m:[tube(Vector((R[i].x,R[i].y,z(i))),Vector((R[(i+1)%N].x,R[(i+1)%N].y,z((i+1)%N))),r,m) for i in range(N)]
-# (the cross arches between trusses show only as faint seams through the fabric, in its texture: photo 2a near side,
-# the bold dotted beams are the trusses)
+_ring(_lil,lambda i:IZ-0.24,0.07,MLL)   # the lilac LED line
+# the lilac after dark follows each bay's arch on the fabric's underside (photo 3a: purple arcs from truss to truss at
+# the rim's end and on the cross arch behind it; the trusses themselves carry none). By day the white tube is lost in
+# the white fabric. (Elsewhere the cross arches show only as faint seams in the fabric's texture: photo 2a.)
+for _t in (0.8,0.96):
+    _ring([RF[i].lerp(INS[i],_t) for i in range(N)],lambda i,_t=_t:ZM(i,_t)-0.2,0.07,MLL)
 # Under each truss its lattice strip, white, just under the fabric: two chords at the strip's edges, rungs ~1.25 m apart
 # and a zigzag (photo 2a: a pale ladder-like strip in every valley, wide at the arch feet, narrowing inward).
 for bi in range(NB):
@@ -551,8 +562,7 @@ for bi in range(NB):
     ns=16   # an open lattice: the fabric shows through between the chords (photo 2a)
     for s_ in range(ns):
         t0,t1=s_/ns,(s_+1)/ns;h0,h1=HWT(t0),HWT(t1)
-        for sg in(-1,1):tube(ub(t0,sg*h0),ub(t1,sg*h1),0.15,MW)   # chords: grey-white at night too (3a)
-        tube(ub(t0,0)-Vector((0,0,0.3)),ub(t1,0)-Vector((0,0,0.3)),0.05,MLL)   # a thin lilac LED line under the strip (3a)
+        for sg in(-1,1):tube(ub(t0,sg*h0),ub(t1,sg*h1),0.15,MW)   # chords: grey-white at night too, no lilac (3a)
         tube(ub(t0,-h0),ub(t0,h0),0.08,MW)
         tube(ub(t0,-h0 if s_%2 else h0),ub(t1,h1 if s_%2 else -h1),0.06,MW)
     tube(ub(1,-HWT(1)),ub(1,HWT(1)),0.1,MW)
@@ -562,17 +572,42 @@ def box(q,d,a,b,z0,z1,mi):   # an upright box at q: a half-depth along d, b half
     for e in range(4):
         f_=(e+1)%4;face([lo[e],lo[f_],hi[f_],hi[e]],mi,[(0,0),(1,0),(1,1),(0,1)],((pts[e]+pts[f_])/2-q).normalized())
     face(lo[::-1],mi,[(0,0),(1,0),(1,1),(0,1)],Vector((0,0,-1)));face(hi,mi,[(0,0),(1,0),(1,1),(0,1)],Vector((0,0,1)))
-# white lamp pods hanging under the inner edge at the trusses photo 2a shows them on (41-49, 1-11, every 2 or 3);
-# every other truss where the photo cannot see
+# white speaker pods hanging under the inner edge at the trusses photo 2a shows them on (41-49, 1-11, every 2 or 3);
+# every other truss where the photo cannot see. Each is a curved louvred shell (photo 3a, near rim): a tall white
+# blade bent round the pitch, convex face to the stands, its face a grid of pale louvre panels (two across, four
+# down), hung from the rim beam with its back 0.3 m behind the edge.
+def pod(i):
+    ro=_ro(i);sd=Vector((-ro.y,ro.x,0));R=2.0;cc=IN[i]+ro*(0.3-R);A=0.6;na=8;z0,z1=IZ-3.4,IZ-0.3
+    arc=lambda a,r:cc+(ro*math.cos(a)+sd*math.sin(a))*r
+    ang=[-A+2*A*k/na for k in range(na+1)]
+    for rr,w in((R,1),(R-0.14,-1)):   # the shell's two faces
+        for k in range(na):
+            a0,a1=ang[k],ang[k+1];p0,p1=arc(a0,rr),arc(a1,rr)
+            face([P(p0,z0),P(p1,z0),P(p1,z1),P(p0,z1)],MPD,[(k/na,0),((k+1)/na,0),((k+1)/na,1),(k/na,1)],
+                 (ro*math.cos((a0+a1)/2)+sd*math.sin((a0+a1)/2))*w)
+    for a in(-A,A):   # its side edges
+        p0,p1=arc(a,R),arc(a,R-0.14);face([P(p0,z0),P(p1,z0),P(p1,z1),P(p0,z1)],MPD,None,sd*(1 if a>0 else -1))
+    for zz,wz in((z0,-1),(z1,1)):   # bottom and top edges
+        for k in range(na):
+            a0,a1=ang[k],ang[k+1]
+            face([P(arc(a0,R),zz),P(arc(a1,R),zz),P(arc(a1,R-0.14),zz),P(arc(a0,R-0.14),zz)],MPD,None,Vector((0,0,wz)))
+    zs=[z0+0.25+k*(z1-z0-0.5)/4 for k in range(5)]
+    for col in(0,1):   # louvre panels 2 cm proud of the convex face, lit like it after dark (3a: small slots, no grid)
+        a0,a1=(-A+0.08,-0.04) if col==0 else (0.04,A-0.08)
+        for rw in range(4):
+            za,zb=zs[rw]+0.08,zs[rw+1]-0.08
+            for k in range(3):
+                b0,b1=a0+(a1-a0)*k/3,a0+(a1-a0)*(k+1)/3;p0,p1=arc(b0,R+0.02),arc(b1,R+0.02)
+                face([P(p0,za),P(p1,za),P(p1,zb),P(p0,zb)],MPD,[(0,0),(1,0),(1,1),(0,1)],ro*math.cos((b0+b1)/2)+sd*math.sin((b0+b1)/2))
 PODS={41,43,45,47,49,1,3,5,8,11}|set(range(13,40,2))
-for bi in sorted(PODS):
-    i=bi*K;box(IN[i]+_ro(i)*1.6,_ro(i),0.7,0.9,IZ-3.4,IZ-0.4,MPD)
 # the floodlight row on the inner rim: a light grey open gantry with a dense row of lamp heads on posts standing
 # clear against the sky, their faces catching the sun (photo 2a near right), over the rim's thin bright band
 MCW=mat('catwalk',0.7,tex='steel')
+for bi in sorted(PODS):pod(bi*K)
 for i in range(N):   # a head every metre, alternate ones 0.3 m higher: by day a jumbled single row with sky between
     q=INS[i]+_ro(i)*0.4;zh=IZ+(1.5 if i%2 else 1.8)   # (photo 2a), after dark, lit and overlapping, a near-continuous
-    tube(Vector((q.x,q.y,IZ+1.1)),Vector((q.x,q.y,zh)),0.05,MCW);box(q,_ro(i),0.25,0.3,zh,zh+0.5,MLP)   # ring (3a)
+    tube(Vector((q.x,q.y,IZ+1.1)),Vector((q.x,q.y,zh)),0.05,MCW);box(q,_ro(i),0.25,0.45,zh,zh+0.8,MLP)   # ring (3a):
+    # each head 0.9 m wide and 0.8 m tall, so after dark the row reads as one blazing band right round the opening
 _ring(INS,lambda i:IZ+1.45,0.07,MCW)   # the catwalk's rail among the posts
 # primary trusses (white, photo 2a): a triangular lattice in each valley, square to the edge, ending at the membrane's tip (Google Earth
 # close views: the lattice stops at the gutter line, 2026-11-22 overlay)
