@@ -43,7 +43,7 @@ NAMESAKES = [
     ("Archie", "Roberts", "ESS", "2005-11-18", 184),
     ("Arthur", "Jones", "WBD", "2003-07-18", 180),
     ("Bailey", "Williams", "WBD", "1997-10-10", 187),
-    ("Bailey", "Williams", "WCE", "2000-04-17", 199),
+    ("Bailey", "Williams", "WCE", "2000-04-17", 201),  # 201 on his club's list (Footywire); AFL Tables has 199
     ("Billy", "Wilson", "CAR", "2005-06-16", 183),
     ("Callum", "Brown", "GWS", "2000-08-15", 188),
     ("Charlie", "Cameron", "BRL", "1994-07-05", 181),
