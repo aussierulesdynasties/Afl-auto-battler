@@ -346,7 +346,10 @@ func apply(p_weather: String, p_slot: String) -> void:
 	tower.visible = false
 	tower.light_cull_mask = 0xFFFFF
 	sun.light_angular_distance = 0.0
-	sun.directional_shadow_max_distance = 160.0
+	# the day sun's shadow reaches the far stands, as the late game's does: at 160 m from the eye the far side's seats
+	# and roofs lay outside it, so the sun lit them through their own roofs (photo 02's Ponsford stand sits wholly in its
+	# roof's shade at 3.46 pm AEDT; the game drew its middle deck 84/101/111, in shade 71/90/102) (12 Dec 2026)
+	sun.directional_shadow_max_distance = 320.0
 	_stand_shade(false)
 	sun.visible = true
 	if slot == VignetteKickoff.NIGHT:
@@ -842,8 +845,9 @@ const WET_STRIPE_CONTRAST := 0.1
 const STRIPE_FIT := {"optus": {"day": 2.5, "twilight": 2.5, "night": 0.4}}
 ## A dry ground's turf colour in each look, fitted to its photos from their own spots (oval3d_ground.gdshader turf_fit:
 ## a multiplier on red, green and blue with the brightness kept; slots VignetteKickoff's). Turf medians, sRGB red/green
-## and blue/green, game before -> photo: MCG day 0.71, 0.39 -> 0.86, 0.57 (the MCG day photo R1; Optus 2a's shade reads
-## 0.88, 0.57); MCG night 0.78, 0.49 -> 0.73, 0.28 (photo 05; the game now 0.74, 0.29 at its ruled brightness, rule
+## and blue/green, game before -> photo: MCG day 0.71, 0.39 -> 0.86, 0.57 (photo R1, taken 35 min after sunset under the
+## lights, so its colour only: sunlit photo 07, 11 am, reads 0.93, 0.56; Optus 2a's shade reads 0.88, 0.57); MCG night
+## 0.78, 0.49 -> 0.73, 0.28 (photo 05; the game now 0.74, 0.29 at its ruled brightness, rule
 ## 2.114); Optus day sun 0.77, 0.40 -> 1.06, 0.56 and shade 0.54, 0.29 -> 0.88, 0.57 (photo 2a, its own sun); Optus night
 ## 0.73, 0.38 -> 0.62, 0.27 (photo 3a; the game now 0.61, 0.26). Each frame from its photo's own spot (12 Dec 2026). The
 ## late look keeps the day's.
@@ -2009,6 +2013,9 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 		sun.shadow_caster_mask = ALL_CASTERS
 		if not night_b:
 			_set_light(sun, day_sun, 1.0)
+			# the day sun throws its shadows again: the night look, built last (follow_clock), turns them off with the sun
+			# (_tower_night), so every ground with towers drew its whole day without one (12 Dec 2026)
+			sun.shadow_enabled = bool(a.get("sun_shadow", true))
 			fill.visible = false
 			tower.light_cull_mask = 0xFFFFF
 			if rim_t > 0.0:
