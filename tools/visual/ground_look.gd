@@ -7,6 +7,8 @@ extends SceneTree
 ## GROUND_LOOK_LIGHTS="time/weather[/open|shut];..." draws every camera in each light, NAME_time_weather[_roof].png: a
 ## time of day (VignetteKickoff.TIMES) under the real sun over the ground in round 12, a weather (perfect, wet, windy,
 ## hot) and, at a ground whose roof moves, the roof open or shut.
+## GROUND_LOOK_EXPOSURE=k (default 1) multiplies the drawn light by k before the film, as a camera opened up would.
+## Looks are judged at 1, the game's own exposure; 3.5 only reproduces the approved MCC board t66d (11 Dec 2026).
 
 
 func _initialize() -> void:
@@ -70,6 +72,9 @@ func _run() -> void:
 			tag = "_" + "_".join(l)
 			for i in 20:
 				await process_frame
+		var exposure := OS.get_environment("GROUND_LOOK_EXPOSURE")
+		if exposure != "" and oval.turf.film != null:  # after each light, as t66d's capture set it
+			oval.turf.film.set_shader_parameter("pre_gain", float(exposure))
 		await _shoot(args, fit, cam, out, tag)
 	quit(0)
 
