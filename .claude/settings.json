@@ -15,6 +15,15 @@
     },
     {
       "serverName": "claude.ai ElevenLabs"
+    },
+    {
+      "serverName": "claude.ai ElevenLabs (2)"
+    },
+    {
+      "serverName": "claude.ai DaVinci AI"
+    },
+    {
+      "serverName": "claude.ai Claude Docs"
     }
   ],
   "hooks": {
