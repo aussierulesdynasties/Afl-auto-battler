@@ -227,6 +227,7 @@ func run() -> void:
 	_t("_test_world_ball_up")
 	_t("_test_world_ball_up_refuses_by_name")
 	_t("_test_world_ball_up_frame_rate")
+	_t("_test_tap_palm_law")
 	_t("_test_world_tap_toward_the_level_mid")
 	_t("_test_world_hit_to_first_holder")
 	print(Ran.line("Brain centre", self))
@@ -2608,9 +2609,106 @@ func _test_world_ball_up_frame_rate() -> void:
 	_check(bad.is_empty(), "at 60 and 120 frames a second every ball-up plays as stepped straight: %s" % str(bad))
 
 
-## A new target in the middle of the ground at every think, from the world's own
-## dice: within 60% of the way to each goal line and 30% of the width either
-## side. Test settings, not football.
+## The palm law (BrainTap.hit) against what any hit must obey, not its own
+## formula again: along the palm the ball separates (palm_rebound - 1) times as
+## fast as they closed; about the point where they touch (on its side, a
+## half-width from its middle) the ball's turning is what the push across the
+## palm gave it (that push and the push along the palm both act through that
+## point, so they turn nothing about it); seen from the palm, the ball leaves
+## with no more energy than it came in with. A push across the palm that the
+## grip can afford ends with the ball rolling off the palm (where they touch,
+## it moves across with the palm); one it cannot afford is palm_friction times
+## the push along it. A palm moving away does nothing. A tap aimed where the
+## ball already is is refused, with no draw from the dice; a tap or a throw
+## with any of its lines missing is refused by name.
+func _test_tap_palm_law() -> void:
+	var bt = _cls("BrainTap")
+	var bd = _cls("BrainData")
+	var rc_s = _cls("BrainRuckContest")
+	var d = _d()
+	if bt == null or bd == null or rc_s == null or d == null:
+		return
+	var tapper = bt.new(d)
+	_check(tapper.ok(), "a tap can be made from the shipped lines: %s" % str(tapper.problems))
+	var k_up := float(d.number("palm_rebound"))
+	var mu := float(d.number("palm_friction"))
+	var m := float(d.number("ball_mass_kg"))
+	var r := float(d.number("ball_short_semi_m"))
+	var inertia := float(d.number("ball_inertia_kgm2"))
+	var tilt := deg_to_rad(40.0)
+	var up_n := Vector3(cos(tilt), 0.0, sin(tilt))
+	# [what, face, palm velocity, ball velocity, the grip can afford the roll-off]
+	var cases := [
+		["straight into the palm", up_n, up_n * 2.0, up_n * -1.5, true],
+		["falling past a palm pushing flat", Vector3(1.0, 0.0, 0.0), Vector3(3.0, 0.0, 0.0), Vector3(0.0, 0.0, -2.0),
+				true],
+		["falling fast past a palm barely pushing", Vector3(1.0, 0.0, 0.0), Vector3(0.2, 0.0, 0.0),
+				Vector3(0.0, 0.0, -5.0), false],
+		["across a tilted palm with his body moving", up_n, up_n * 3.0 + Vector3(-1.2, 0.4, 0.0),
+				Vector3(0.3, -0.5, -2.5), true],
+	]
+	for c in cases:
+		var n: Vector3 = c[1]
+		var palm: Vector3 = c[2]
+		var v_in: Vector3 = c[3]
+		var out: Dictionary = tapper.hit(v_in, n, palm)
+		var v_out: Vector3 = out["vel"]
+		var w: Vector3 = out["spin"]
+		var close := (palm - v_in).dot(n)
+		var apart := (v_out - palm).dot(n)
+		_check(close > 0.0 and absf(apart - (k_up - 1.0) * close) < EPS,
+				"%s: they close at %.3f m/s and separate at %.3f, palm_rebound %.2f less one times it" % [c[0], close,
+				apart, k_up])
+		var c_pt := -n * r
+		var turn_left := inertia * w - m * c_pt.cross(v_out - v_in)
+		_check(turn_left.length() < EPS, "%s: about where they touch, its turning is the push across's own (%s left over)" % [
+				c[0], str(turn_left)])
+		var e_in := 0.5 * m * (v_in - palm).length_squared()
+		var e_out := 0.5 * m * (v_out - palm).length_squared() + 0.5 * inertia * w.length_squared()
+		_check(e_out <= e_in + EPS, "%s: seen from the palm it leaves with %.4f J, came in with %.4f J" % [c[0], e_out,
+				e_in])
+		var dv := v_out - v_in
+		var dv_n := dv.dot(n)
+		var dv_t := (dv - n * dv_n).length()
+		var slip := (v_out + w.cross(c_pt)) - palm
+		slip -= n * slip.dot(n)
+		if c[4]:
+			_check(dv_t < mu * dv_n and slip.length() < EPS,
+					"%s: the grip affords it (%.3f of %.3f m/s), and it rolls off the palm (still slipping %.6f m/s)" % [
+					c[0], dv_t, mu * dv_n, slip.length()])
+		else:
+			_check(absf(dv_t - mu * dv_n) < EPS and slip.length() > 0.1,
+					"%s: the grip gives out at palm_friction times the push along (%.3f, %.3f m/s), and it slips off (%.3f m/s)" % [
+					c[0], dv_t, mu * dv_n, slip.length()])
+	var away: Dictionary = tapper.hit(Vector3(0.0, 0.0, -2.0), Vector3(1.0, 0.0, 0.0), Vector3(-1.0, 0.0, 0.0))
+	_check((away["vel"] as Vector3).is_equal_approx(Vector3(0.0, 0.0, -2.0)) and (away["spin"] as Vector3) == Vector3.ZERO,
+			"a palm moving away from the ball does nothing to it: %s" % str(away))
+	var dice := RandomNumberGenerator.new()
+	dice.seed = RUCK_SEED
+	var before := dice.state
+	var under: Dictionary = tapper.tap(Vector3(1.0, 2.0, 3.5), Vector3(0.0, 0.0, -2.0), Vector3.ZERO, Vector2(1.0, 2.0),
+			dice)
+	_check(under.is_empty() and dice.state == before,
+			"a tap aimed where the ball already is is refused, and draws nothing: %s" % str(under))
+	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "ball_mass_kg",
+			"ball_short_semi_m", "ball_inertia_kgm2", "throw_top_ratio"]:
+		var rules: Dictionary = (d.rules as Dictionary).duplicate(true)
+		(rules["body"] as Dictionary).erase(id)
+		var p8: Array = (rules["phases"]["P8"] as Dictionary)["facts"]
+		for f in p8.duplicate():
+			if str((f as Dictionary).get("id", "")) == id:
+				p8.erase(f)
+		var short = bd.from_parts(rules, d.grounds, d.boundaries)
+		var said := ""
+		if id == "throw_top_ratio":
+			var rc = rc_s.new(short, float(d.number("move_step_s")), _ruck(205.0, 78.0, 34.0, 100.0),
+					_ruck(205.0, 78.0, 34.0, 100.0))
+			said = str(rc.problems)
+		else:
+			said = str(bt.new(short).problems)
+		_check(said.contains(id), "with no %s line it is refused by name: %s" % [id, said])
+
+
 ## The tap (step C2; Geelong v Hawthorn on the MCG, TAP_SEEDS ball-ups, nobody
 ## but the rucks moving): at the step the hit is known the winner's tap has left
 ## from where the ball was at his touch (its velocity then, his body's then),

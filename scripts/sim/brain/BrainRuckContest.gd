@@ -436,7 +436,10 @@ func step() -> void:
 		if live and m.touch == INF and f <= 0.0:
 			m.touch = t - _dt + _dt * m.f0 / (m.f0 - f) if (not is_nan(m.f0) and m.f0 > 0.0) else t
 			var air := m.touch >= m.take_off and m.touch - m.take_off <= m.air_s
-			m.body_touch = Vector3(-m.sgn * m.speed, 0.0, m.vz - _g * (m.touch - m.take_off) if air else 0.0)
+			# His speed in at the touch itself, not at the step's end: a touch
+			# just before his take-off is still at his run-in speed.
+			var run_in := m.h if air else (m.ground_v(m.touch) if m.touch < m.take_off else 0.0)
+			m.body_touch = Vector3(-m.sgn * run_in, 0.0, m.vz - _g * (m.touch - m.take_off) if air else 0.0)
 		m.f0 = f if live else NAN
 	if result == "":
 		result = _settle(t, live)

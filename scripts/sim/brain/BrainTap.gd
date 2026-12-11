@@ -33,7 +33,9 @@ extends RefCounted
 ##
 ## Left out, each a gap with no line yet: air drag (the tap lands as if in
 ## still air); the ball's turning as it meets the palm (the umpire's throw does
-## not turn, DIR-2026-12-12-HOLD); his palm's give.
+## not turn, DIR-2026-12-12-HOLD); his palm's give; the ball's shape at the palm
+## (every touch is on its side, a half-width ball_short_semi_m from its middle,
+## though a palm tilted well up meets the upright ball nearer its end).
 ##
 ## Settings of the arithmetic, not football: PLAN_TOP_DEG, PLAN_STEP_DEG,
 ## HALVINGS, PASSES, NEAR_M.
