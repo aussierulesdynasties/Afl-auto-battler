@@ -417,3 +417,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2649: 3D 1.0 plan: centre ball-up step B merged.
 - 200: Merged #2650: Ruck reads each ruck's own hit-out numbers (Gawn 93); every listed player at his club's published height.
 - 202: Merged #2652: MCG: the MCC rebuilt from photo 01 (approved 11 Dec); seat rule takes legs too; ground look tool runs with no match.
+- 233: Merged #2653: Capture tools: draw grounds with no match; match-only tools stop cleanly (row 233).
