@@ -421,3 +421,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2654: Capture tools: an exposure knob for ground stills, 1 by default (Part of row 202).
 - 202: Merged #2657: 3D 1.0 plan: MCC stand approved and merged, Optus up for look.
 - 233: Merged #2656: Nightly: skip the long suites switched off with the dice.
+- 232: Merged #2662: Brain: the rucks' contest for the umpire's throw (centre ball-up, step C1).
