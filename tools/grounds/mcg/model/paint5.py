@@ -528,6 +528,16 @@ for xc, col in ((0.45, (28, 35, 16)), (1.0, (55, 40, 48)), (1.55, (28, 35, 16)))
     a[np.hypot(xx - xc, yy - 0.6) < 0.18, :3] = col
 a[int(0.06 * p):int(0.94 * p), int(2.1 * p):int(3.9 * p), :3] = (48, 44, 60)
 d = np.hypot(xx - 3.0, yy - 0.45); a[(d < 0.32) & (d > 0.24), :3] = (140, 138, 150); save('mcc_tv', a, (4.0, 1.0))
+# The Shane Warne Stand (photo 07 from its own spot): its recesses (under L2a, under L2b's front, behind L2b's back row)
+# and the roof's underside over it are near black in the photo, (18, 48, 17) and (28, 39, 34); flat dark paint, each
+# lifted to the photo in GroundModels.gd. Its soffit's lamp row: white lamps, lit (mb.py GLOW).
+for n in ('sw_recess', 'sw_recess_lo', 'sw_soffit', 'sw_tread', 'sw_tread_riser', 'sw_tread2', 'sw_tread2_riser'):
+    a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (30, 32, 35)); save(n, a, (2.0, 1.0))
+# (r2) its fascias and board row: plain light-grey concrete, lifted to photo 07 in GroundModels.gd (sw_fascia3 the L3
+# fascia, the boards over L2b and the roof's inner edge, all in the upper stand's shade; sw_fascia the sunlit ledges)
+for n in ('sw_fascia', 'sw_fascia3'):
+    a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (200, 200, 196)); save(n, a, (2.0, 1.0))
+a, p = img(1.0, 1.0); rows(a, p, 0, 1.0, (250, 248, 240)); save('sw_lamp', a, (1.0, 1.0))
 for n, v in (('mcc_conc', 0.3), ('mcc_ceil', 0.3),('mcc_glaze', 0.35), ('mcc_glaze_b', 0.35), ('mcc_lounge', 0.35)):  # occlusion maps (mb.py OCC)
     Image.fromarray(np.full((4, 4, 3), int(round(v * 255)), np.uint8), 'RGB').save(OUT + 'occ_' + n + '.png')  # RGB: the glb's webp takes no 1-channel image
 json.dump(TILE, open(OUT + 'tiles.json', 'w'))

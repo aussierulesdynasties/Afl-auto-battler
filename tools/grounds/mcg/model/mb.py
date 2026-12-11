@@ -5,8 +5,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 TILE = json.load(open(os.path.join(HERE, 'tex', 'tiles.json')))
 MATS = {}
-GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15}  # round 2: the glass glowed to 5x the photo's brightness, so
-# only the concourse glows: its shopfronts, downlights and screens
+GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15, 'sw_lamp': 2.0}  # round 2: the glass glowed to 5x the
+# photo's brightness, so only the concourse glows: its shopfronts, downlights and screens (and the Shane Warne Stand's
+# lamps over its L3 portals)
 # The share of the sky's light that reaches a wall deep under the MCC's slabs (glTF occlusion; the game's stand shader
 # and material multiply the sky light and its reflection by it). Without it the walls took the open sky's blue as if
 # nothing hung over them (round 5: concourse 60,72,88 against photo 01's 45,47,46; the glass's darkest tenth could

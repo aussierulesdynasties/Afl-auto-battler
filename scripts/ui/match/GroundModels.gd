@@ -361,6 +361,23 @@ const MATERIAL_FIX := {
 		"mcc_dark": {"albedo_color": Color(2.40, 1.56, 1.60), "metallic_specular": 0.0},
 		"mcc_soffit": {"albedo_color": Color(2.74, 2.06, 1.97), "metallic_specular": 0.0},
 		"mcc_recess": {"albedo_color": Color(1.16, 1.04, 0.68), "metallic_specular": 0.0},
+		# The Shane Warne Stand from photo 07's own spot: its recesses (18, 48, 17) and the roof's underside over it
+		# (28, 39, 34), both near black; the bowl's tier wall and soffit rendered them (109, 119, 130) and (201, 193, 207)
+		# (p2, exposure 1, sun-balance light) the recess x photo/game in linear light: (18, 78, 28) to (18, 48, 17); the
+		# soffit to photo 07's dark neutral grey (24, 26, 25) by the turf ratio (r2: 04's brown read orange)
+		# (r3) all by the turf ratio: the upper recess 07's dark green (11, 37, 11), the lower one under L2a and L3's
+		# landings 07's blue-black (10, 20, 25); the blue block's treads navy under L3's clear blue (30, 85, 120), darker
+		# under L2a's (20, 37, 90); the fascias light grey, L3's and the boards over L2b in shade (92, 125, 128), the
+		# ledges below sunlit (165, 172, 142)
+		"sw_recess": {"albedo_color": Color(0.46, 0.86, 0.08), "metallic_specular": 0.0},
+		"sw_recess_lo": {"albedo_color": Color(0.37, 0.58, 0.36), "metallic_specular": 0.0},
+		"sw_soffit": {"albedo_color": Color(1.9, 1.76, 1.55), "metallic_specular": 0.0},
+		"sw_tread": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},
+		"sw_tread_riser": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},
+		"sw_tread2": {"albedo_color": Color(0.2, 0.25, 0.9), "metallic_specular": 0.0},
+		"sw_tread2_riser": {"albedo_color": Color(0.2, 0.25, 0.9), "metallic_specular": 0.0},
+		"sw_fascia3": {"albedo_color": Color(0.336, 0.457, 0.35), "metallic_specular": 0.0},
+		"sw_fascia": {"albedo_color": Color(0.64, 0.71, 0.63), "metallic_specular": 0.0},
 		# (t62i) x photo / t62h at (850, 540): (36, 37, 41) vs (40, 46, 54), blue (Baggins: neutral grey)
 		"mcc_rback": {"albedo_color": Color(1.30, 0.94, 0.74), "metallic_specular": 0.0},
 		"mcc_rback2": {"albedo_color": Color(2.12, 1.74, 1.63), "metallic_specular": 0.0},
@@ -590,6 +607,16 @@ const SEAT_COLOURS := {
 	# navy, the same photo's bottom tier, seat tops (59,68,91) in the shade of the tier above, hue 223, saturation
 	# 0.35 (director, 10 Dec).
 	"seat_mcg_navy": Color(0.225, 0.24, 0.33),
+	# The Shane Warne Stand (bearings 69-239) band by band, each fitted at exposure 1 to photo 07 (the spot, same
+	# daylight) as a ratio to that photo's own sunlit turf: L3 clear mid blue under the roof, L2b bright mid blue, L2a
+	# navy. L1 pale grey-blue from photo 05 (2024, the stand's own sign in frame): (96, 103, 103) under floodlight, over
+	# its turf (79, 105, 38) a ratio of 1.50, 0.96, 7.0 in linear light, the hue 07's L1 has too (1.68, 1.23, 6.96); the
+	# navy was a 2015 photo's. The right block (r) past bearing 194 is 07's beige-tan on every band. A band's render is
+	# its seats over a floor of aisles and rails: game = a + b x albedo.
+	"seat_mcg_sw_l3": Color(0.02, 0.11, 0.24), "seat_mcg_sw_l3r": Color(0.064, 0.062, 0.046),
+	"seat_mcg_sw_l2b": Color(0.2, 0.251, 0.586), "seat_mcg_sw_l2br": Color(0.62, 0.55, 0.40),
+	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.064, 0.062, 0.046),
+	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51), "seat_mcg_sw_l1r": Color(0.44, 0.42, 0.40),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
