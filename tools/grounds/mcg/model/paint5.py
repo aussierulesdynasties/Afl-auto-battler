@@ -45,8 +45,10 @@ def glazing(a, ppm, top_m, bot_m, post_every=None, mullions=True):
 # the MCC: white band 0.9 m, a shadow line, then the glazed boxes (posts about every 8 m in the photo)
 a, p = img(8.0, 3.0); rows(a, p, 0, 0.9, (226, 228, 224)); rows(a, p, 0, 0.04, (150, 152, 150))
 glazing(a, p, 0.9, 3.0, 8.0); rows(a, p, 0.9, 0.95, (70, 72, 74)); save('fascia_mcc', a, (8.0, 3.0))
-# every other stand: the same pale band (the 2015 photo's band, signage there), then the glazed boxes
-a, p = img(8.0, 3.0); rows(a, p, 0, 0.9, (204, 206, 206)); rows(a, p, 0, 0.04, (140, 142, 142))
+# every other stand: the band (signage there), then the glazed boxes. (j2) Photo R2, the Ponsford's own front close
+# up: the band dark grey (50, 48, 53) against its seats' (160, 151, 147), not white; the j1 render drew the old pale
+# band level with its seats, so the band is scaled by that ratio in linear light
+a, p = img(8.0, 3.0); rows(a, p, 0, 0.9, (64, 62, 68)); rows(a, p, 0, 0.04, (40, 40, 44))
 glazing(a, p, 0.9, 3.0, 8.0); rows(a, p, 0.9, 0.95, (70, 72, 74)); save('tier_fascia', a, (8.0, 3.0))
 # the metre below (down to the lower tier's back row): the same glass, a dark sill at its foot
 a, p = img(2.0, 1.0); glazing(a, p, 0, 1.0, mullions=False); rows(a, p, 0.85, 1.0, (40, 43, 47)); save('tier_wall', a, (2.0, 1.0))
@@ -541,5 +543,20 @@ for n in ('sw_fascia', 'sw_fascia3', 'sw_board'):
 a, p = img(1.0, 1.0); rows(a, p, 0, 1.0, (250, 248, 240)); save('sw_lamp', a, (1.0, 1.0))
 for n, v in (('mcc_conc', 0.3), ('mcc_ceil', 0.3),('mcc_glaze', 0.35), ('mcc_glaze_b', 0.35), ('mcc_lounge', 0.35)):  # occlusion maps (mb.py OCC)
     Image.fromarray(np.full((4, 4, 3), int(round(v * 255)), np.uint8), 'RGB').save(OUT + 'occ_' + n + '.png')  # RGB: the glb's webp takes no 1-channel image
+# (j1) the two video screens' housings, from photo R2 (sRGB medians): the frame (54, 53, 58), the mullions and ledge
+# (34, 40, 50) and (30, 31, 38), the open bays over the face (35, 41, 50) low to (49, 57, 66) high; the stair towers'
+# louvres pale slats on dark gaps (the zone reads 72-92 grey), their glass the overcast sky's near white (233-240)
+# between thin dark mullions
+a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (54, 53, 58)); save('scr_frame', a, (2.0, 1.0))
+a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (33, 38, 46)); save('scr_dark', a, (2.0, 1.0))
+a, p = img(4.0, 8.0, 32); hh = np.linspace(0, 1, a.shape[0])[:, None]  # u 4 m, v 0-1 up the bay (mb UVs)
+a[:, :, :3] = (np.array([49, 57, 66]) * (1 - hh) + np.array([35, 41, 50]) * hh)[:, None, :]; a[:, :, 3] = 255
+save('scr_bay', a, (4.0, 1.0))
+a, p = img(2.0, 0.35); rows(a, p, 0, 0.35, (48, 50, 56)); rows(a, p, 0.05, 0.17, (196, 196, 200)); save('scr_louvre', a, (2.0, 0.35))
+# (j2) R2's tower column (x 730-790): pale glass (230-245) with a thin dark transom about every 1.2 m and a dark
+# floor band about 1 m deep every few storeys (rows 790-840, 1040-1100), not one clean white sheet
+a, p = img(1.5, 3.6); rows(a, p, 0, 3.6, (220, 222, 226)); rows(a, p, 0, 0.9, (50, 52, 56))
+for z in (1.5, 2.6): rows(a, p, z, z + 0.07, (62, 64, 70))
+a[:, :int(0.08 * p), :3] = (62, 64, 70); save('scr_glass', a, (1.5, 3.6))
 json.dump(TILE, open(OUT + 'tiles.json', 'w'))
 print('tier fronts painted')

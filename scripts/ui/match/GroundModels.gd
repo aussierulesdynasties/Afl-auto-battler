@@ -369,7 +369,9 @@ const MATERIAL_FIX := {
 		# landings 07's blue-black (10, 20, 25); the blue block's treads navy under L3's clear blue (30, 85, 120), darker
 		# under L2a's (20, 37, 90); the ledges below sunlit light grey (165, 172, 142). (r4) Row by row: L3's fascia 07's
 		# cool grey in shade (122, 149, 149; it was sage), the board row over L2b its mixed boards' blue-grey (75, 101, 120)
-		"sw_recess": {"albedo_color": Color(0.46, 0.86, 0.08), "metallic_specular": 0.0},
+		# (j2) photo R2, the stand's west end close up: these recesses dark neutral grey (22, 22, 24), not green; R2 render
+		# j1 drew them (13, 46, 6) under the old lift (the turf's bounce light), so each channel x R2 / j1 in linear light
+		"sw_recess": {"albedo_color": Color(0.92, 0.25, 0.40), "metallic_specular": 0.0},
 		"sw_recess_lo": {"albedo_color": Color(0.37, 0.58, 0.36), "metallic_specular": 0.0},
 		"sw_soffit": {"albedo_color": Color(1.9, 1.76, 1.55), "metallic_specular": 0.0},
 		"sw_tread": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},

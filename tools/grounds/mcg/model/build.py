@@ -123,13 +123,26 @@ def step_sections(s):
     return [(bowl, 'conc_grey'), (roof, 'roof_fascia')]
 
 
+def screen_end(b):
+    """at a screen's end bearing b: its stair tower's outline in that radial plane, (r, z), and which side of the
+    step lies under the screen ('A' below b, 'B' above it, None if no screen ends here)"""
+    for S in D.get('screens', []):
+        for e, side, T in ((S['b0'], 'B', S['towers'][0]), (S['b1'], 'A', S['towers'][1])):
+            if abs(e - b) < 1e-6:
+                r0, r1 = tower_r(S, T); return [(r0, T[2]), (r1, T[2]), (r1, T[3]), (r0, T[3])], side
+    return None, None
+
+
 def step_end_walls(mb, A, B):
     """the vertical end wall at a roof step: what each side's upper stand and roof has that the other side's
     doesn't, as flat faces in the step's radial plane, seen from both sides (no overlapping faces). A video
-    screen box that ends at the step has its own end face there, so that part is left to it."""
+    screen's stair tower that stands at the step has its own side face there, so that part is left to it; the
+    screen's side has no roof, so the other side's roof is closed whole."""
     SA, SB = step_sections(A), step_sections(B)
-    box = [[(S['rf'], S['zf']), (S['rb'], S['zbk']), (S.get('rtb', S['rb']), S['zt']), (S['rf'], S['zt'])]
-           for S in D.get('screens', []) if abs(S['b0'] - A['b']) < 1e-6 or abs(S['b1'] - A['b']) < 1e-6]
+    tw, side = screen_end(A['b'])
+    if side == 'A': SA = SA[:1]
+    if side == 'B': SB = SB[:1]
+    box = [tw] if tw else []
     for own, other, s in ((SA, SB, A), (SB, SA, B)):
         for P, m in own:
             pieces = [P]
@@ -141,6 +154,56 @@ def step_end_walls(mb, A, B):
             for p in pieces:
                 pts = [(*pol(s['b'], r), z) for r, z in p]
                 mb.face(pts, m); mb.face(pts[::-1], m)
+
+
+def _tris(P):
+    """simple polygon P (list of (r, z)) as triangles, by ear clipping"""
+    V = [p for i, p in enumerate(P) if math.dist(p, P[i - 1]) > 1e-4]
+    if _area(V) < 0: V = V[::-1]
+    def cr(a, b, c): return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    out = []
+    while len(V) > 3:
+        for i in range(len(V)):
+            a, b, c = V[i - 1], V[i], V[(i + 1) % len(V)]; k = cr(a, b, c)
+            if abs(k) < 1e-9: V.pop(i); break  # collinear (or a spike): drop the middle point
+            if k < 0 or any(cr(a, b, p) > 0 and cr(b, c, p) > 0 and cr(c, a, p) > 0 for p in V if p not in (a, b, c)):
+                continue
+            out.append([a, b, c]); V.pop(i); break
+        else:
+            break
+    if len(V) == 3 and abs(_area(V)) > 1e-6: out.append(V)
+    return out
+
+
+def section_outline(s):
+    """a section's whole stand at its own bearing, in (r, z): the profile from the fence's foot to the soffit, the
+    upper back wall, and down to the foot; at the Shane Warne Stand L2b between L2a and the wall behind it"""
+    S = s['S']; z1 = s['h'] - s['ed'][1]; z0 = S[0][1]
+    wa = backr(s['b'], max(min(s['rfp'], s['rout']) - 1.5, S[12][0]))
+    P = [p[:2] for p in S[:13]]
+    if s['ww'] >= 1:
+        Z = lambda h: h - 4.2; dw0, hw0, dl, hl, db, hb = WARNE['L2b']; rf = s['rf']
+        P = P[:8] + [(rf + dw0, Z(WARNE['L2a'][3])), (rf + dw0, Z(hw0)), (rf + dl, Z(hl)), (rf + db, Z(hb)),
+                     (rf + WARNE['wall3'][0], Z(hb))] + P[9:]
+    return P + [(wa, z1), (wa, z0)]
+
+
+def warne_cap(mb, A, B):
+    """the Shane Warne Stand's end wall at a stair tower (photo R2): what each side's whole stand has that the other's
+    doesn't, flat in the step's radial plane and seen from both sides, less the tower; the screen's side has no roof,
+    so the other side's roof is closed whole there"""
+    tw, side = screen_end(A['b'])
+    cut = (_tris(tw) if tw else [])
+    roof = step_sections(B if side == 'A' else A)[1][0]  # the roof of the side not under the screen
+    rp = [roof]
+    for Q in cut: rp = [x for p in rp for x in _minus(p, Q)]
+    for s, other in ((A, B), (B, A)):
+        pieces = _tris(section_outline(s))
+        for Q in _tris(section_outline(other)) + cut + [roof]:
+            pieces = [x for p in pieces for x in _minus(p, Q)]
+        for p, m in [(p, 'conc_grey') for p in pieces] + ([(p, 'roof_fascia') for p in rp] if s is A else []):
+            pts = [(*pol(s['b'], r), z) for r, z in p]
+            mb.face(pts, m); mb.face(pts[::-1], m)
 
 
 def polar_of_poly(P, bs):
@@ -396,7 +459,10 @@ def mcc_join(b, step):  # (weight, the MCC's end bearing) for a bowl strip next 
 # The bowl's one tier row stood L1 3.8 m too tall and L3 too short, with three bands where the stand has four.
 # (s2) A band's top edge in the photo is its back row's seat backs, 0.85 m over the tread: s1 built the treads to those
 # edges, and every back row stood a seat too high (L2a's seats filled the dark gap under L2b, L3's under the roof).
-WARNE = dict(b=(69.0, 73.0, 235.0, 239.0),  # blended in over the first and last 4 degrees (Olympic, the screen)
+# (j1) its ends hard, at each screen's stair tower (photo R2: its tiers stop clean at a vertical wall and the glass
+# tower); blended in over 4 degrees, they drew a jagged diagonal staircase and a slanted navy wedge
+WARNE_ENDS = (70.25, 233.75)
+WARNE = dict(b=(70.24, 70.26, 233.74, 233.76),
              L1=(20.0, 4.55), floor1=21.5, recess=(19.8, 7.3), L2a=(19.4, 8.0, 24.0, 9.85),
              L2b=(24.6, 11.8, 24.2, 12.8, 27.2, 14.15),  # its wall foot (on L2a's back floor) to fascia, lip, back row
              wall3=(27.9, 17.6), L3=(27.5, 18.6), L3back=(45.0, 30.35),
@@ -1620,7 +1686,9 @@ def bowl_all(col):
         c = 2 * math.pi * r; return c / max(1, round(c / t))
     # the left end's steps in L4 split their strips as a roof step does: each side's own rows up to the bearing, an end
     # wall there (a strip lofted between 29 and 33 rows skewed every row, t45)
-    for A, Bs, cap in step_pairs(secs, [e for e, _ in MCC['left']]):  # every zone's end (t55: the bank's at 317.1)
+    for A, Bs, cap in step_pairs(secs, [e for e, _ in MCC['left']] + list(WARNE_ENDS)):  # every zone's end (t55: the bank's at 317.1)
+        if cap and A['ww'] != Bs['ww']:  # the Shane Warne Stand's end at a stair tower: one whole end wall, no rails
+            warne_cap(mb, A, Bs); continue
         # a strip in a drum's slot: no recess wall or fascia (k 9, 10), no L4 rail, L4's front rows cut (mcc_slot)
         sw = (Bs['b'] - A['b']) % 360
         slot = mcc_slot_of(A['b'] + 0.5 * sw) if A['mcc'] and Bs['mcc'] and not cap else None
@@ -1882,7 +1950,7 @@ def bowl_all(col):
     mp.build(col)
     # roof
     mr = MB('roof')
-    for A, Bs, cap in step_pairs(secs):
+    for A, Bs, cap in step_pairs(secs, WARNE_ENDS):  # (j1) the Shane Warne Stand's roof ends at its stair towers
         if cap or (in_screen(A['b']) and in_screen(Bs['b'])): continue  # a step's end wall: step_end_walls  # the screen box replaces the roof here
         def ring(s, r, z): return (*pol(s['b'], r), z)
         mclear = D.get('roof_clear_w', 0.0)
@@ -2237,26 +2305,82 @@ def in_screen(b):
     return any(S['b0'] <= b % 360 <= S['b1'] for S in D.get('screens', []))
 
 
+def tower_r(S, T):
+    """a stair tower's front and back radius: its back tower_d behind the screen's face where the housing meets it, its
+    front (j2) out at the top tier's lip (T[4]): photo R2, the tower is the stand's end wall, standing between the
+    Warne's tiers and the screen's from the box level up, not hidden behind the top tier's seats"""
+    bc = 0.5 * (S['hb0'] + S['hb1']); hb = S['hb0'] if T[0] < bc else S['hb1']
+    r0 = S['rf'] / math.cos(math.radians(hb - bc)) - 0.3
+    return (T[4] if len(T) > 4 else r0), r0 + S['tower_d']
+
+
 def screens_all(col):
-    """The two video screens: a box at roof level, LED face to the field, clad back and five posts on top."""
-    mb = MB('screens'); P3 = lambda b, r, z: (*pol(b, r), z)
+    """The two video screens, from photo R2's own spot (its LED face, 25.2 x 13.2 m, sets the scale): a flat housing
+    built into the stand's top, about three seat bays wide. The face in a dark steel frame, open dark bays over it
+    behind a ledge, mullions at thirds, up past the roof line; a stair tower each side, louvred at the top and glazed
+    below; the clad back sloping down behind, and five posts (or the flagpoles) on top. In the housing's own frame:
+    e across it (bearing increasing), d out from the centre along its middle bearing."""
+    mb = MB('screens')
     for S in D['screens']:
-        bs = np.linspace(S['b0'], S['b1'], 9)
-        rtb = S.get('rtb', S['rb'])  # back edge of the flat top; the clad back slopes from there down to rb (GE 3D)
-        for b0, b1 in zip(bs, bs[1:]):
-            mb.face([P3(b0, S['rf'], S['zf']), P3(b0, S['rf'], S['zt']), P3(b1, S['rf'], S['zt']), P3(b1, S['rf'], S['zf'])], 'screen')
-            mb.face([P3(b1, S['rb'], S['zbk']), P3(b1, rtb, S['zt']), P3(b0, rtb, S['zt']), P3(b0, S['rb'], S['zbk'])], 'fac_blue')
-            mb.face([P3(b0, S['rf'], S['zt']), P3(b0, rtb, S['zt']), P3(b1, rtb, S['zt']), P3(b1, S['rf'], S['zt'])], 'steel_dark')
-            mb.face([P3(b0, S['rb'], S['zbk']), P3(b0, S['rf'], S['zf']), P3(b1, S['rf'], S['zf']), P3(b1, S['rb'], S['zbk'])], 'steel_dark')
-        for b, sg in ((S['b0'], 1), (S['b1'], -1)):
-            q = [P3(b, S['rf'], S['zf']), P3(b, S['rb'], S['zbk']), P3(b, rtb, S['zt']), P3(b, S['rf'], S['zt'])]
-            mb.face(q if sg > 0 else q[::-1], 'glass')
-        if S.get('flagpoles'):  # the SW box carries the five flagpoles at their surveyed spots
+        bc = 0.5 * (S['hb0'] + S['hb1']); kb = math.radians(bc)
+        u = (math.sin(kb), math.cos(kb)); t = (math.cos(kb), -math.sin(kb))
+        F = lambda e, d, z: (d * u[0] + e * t[0], d * u[1] + e * t[1], z)
+        ta, tb = math.tan(math.radians(S['hb0'] - bc)), math.tan(math.radians(S['hb1'] - bc))
+        rf, rtb, rb = S['rf'], S['rtb'], S['rb']; zs, zf, zc, zt, zbk = S['zskirt'], S['zf'], S['zface'], S['zt'], S['zbk']
+        fw = S['frame']; ea, eb = rf * ta, rf * tb  # the housing's ends on the face plane (the towers' radial planes)
+        def front(e0, e1, z0, z1, m, d=rf):  # a face across the housing at depth d, facing the field
+            mb.face([F(e0, d, z0), F(e1, d, z0), F(e1, d, z1), F(e0, d, z1)], m)
+        def side(e0, d0, e1, d1, z0, z1, m):  # a face along d (a reveal), from (e0, d0) to (e1, d1)
+            mb.face([F(e0, d0, z0), F(e1, d1, z0), F(e1, d1, z1), F(e0, d0, z1)], m)
+        front(ea, eb, zs, zf, 'scr_frame')                                   # the frame under the face, on the seats
+        front(ea + fw, eb - fw, zf, zc, 'screen')                            # the LED face (the live score's)
+        front(ea, ea + fw, zf, zc, 'scr_frame'); front(eb - fw, eb, zf, zc, 'scr_frame')
+        zr, zl = zc + 0.6, zc + S['ledge']                                   # the frame's top rail; the ledge
+        front(ea, eb, zc, zr, 'scr_frame')
+        dB = rf + S['bay_d']                                                 # the open bays' back
+        front(ea * dB / rf, eb * dB / rf, zr, zt - 0.8, 'scr_bay', d=dB)
+        front(ea, eb, zt - 0.8, zt, 'scr_frame')                             # the housing's top beam
+        W = eb - ea; posts = [ea, ea + W / 3, ea + 2 * W / 3, eb]            # end posts and the mullions at thirds
+        for k, e in enumerate(posts):
+            w = fw if k in (0, 3) else 0.6; e0 = e if k == 0 else (e - w if k == 3 else e - w / 2)
+            front(e0, e0 + w, zr, zt - 0.8, 'scr_dark')
+            side(e0, rf, e0, dB, zr, zt - 0.8, 'scr_dark'); side(e0 + w, dB, e0 + w, rf, zr, zt - 0.8, 'scr_dark')
+        for e0, e1 in zip(posts, posts[1:]):                                 # the ledge across each bay, 0.4 m proud
+            front(e0, e1, zl, zl + 0.35, 'scr_dark', d=rf - 0.4)
+            mb.face([F(e0, rf - 0.4, zl + 0.35), F(e1, rf - 0.4, zl + 0.35), F(e1, dB, zl + 0.35), F(e0, dB, zl + 0.35)], 'scr_dark')
+            mb.face([F(e0, dB, zl), F(e1, dB, zl), F(e1, rf - 0.4, zl), F(e0, rf - 0.4, zl)], 'scr_dark')
+        mb.face([F(ea, rf, zr), F(eb, rf, zr), F(eb * dB / rf, dB, zr), F(ea * dB / rf, dB, zr)], 'scr_dark')  # the bays' floor
+        mb.face([F(ea * dB / rf, dB, zt - 0.8), F(eb * dB / rf, dB, zt - 0.8), F(eb, rf, zt - 0.8), F(ea, rf, zt - 0.8)], 'scr_dark')
+        mb.face([F(ea, rf, zt), F(eb, rf, zt), F(eb * rtb / rf, rtb, zt), F(ea * rtb / rf, rtb, zt)][::-1], 'scr_frame')  # top
+        mb.face([F(ea * rtb / rf, rtb, zt), F(eb * rtb / rf, rtb, zt), F(eb * rb / rf, rb, zbk), F(ea * rb / rf, rb, zbk)][::-1], 'fac_blue')
+        mb.face([F(ea * rb / rf, rb, zbk), F(eb * rb / rf, rb, zbk), F(eb, rf, zs), F(ea, rf, zs)][::-1], 'scr_dark')  # underside
+        # the ends: in each tower's radial plane, the part the tower doesn't cover
+        for hb, T in ((S['hb0'], S['towers'][0]), (S['hb1'], S['towers'][1])):
+            c = math.cos(math.radians(hb - bc))
+            end = [(rf / c, zs), (rb / c, zbk), (rtb / c, zt), (rf / c, zt)]
+            r0, r1 = tower_r(S, T)
+            for p in _minus(end, [(r0, T[2]), (r1, T[2]), (r1, T[3]), (r0, T[3])]):
+                pts = [(*pol(hb, r), z) for r, z in p]; mb.face(pts, 'scr_frame'); mb.face(pts[::-1], 'scr_frame')
+        # the stair towers: polar boxes between their bearings, louvred over zl_t, glazed under it, a frame-dark top
+        for T in S['towers']:
+            b0, b1, z0, z1 = T[:4]; r0, r1 = tower_r(S, T); zl_ = S['louvre_z']
+            for za, zb_, m in ((z0, min(zl_, z1), 'scr_glass'), (max(zl_, z0), z1, 'scr_louvre')):
+                if zb_ <= za: continue
+                for q in ([(b0, r0), (b1, r0)], [(b1, r1), (b0, r1)], [(b0, r1), (b0, r0)], [(b1, r0), (b1, r1)]):
+                    (pa, ra), (pb, rb_) = q
+                    mb.face([(*pol(pa, ra), za), (*pol(pb, rb_), za), (*pol(pb, rb_), zb_), (*pol(pa, ra), zb_)], m)
+            mb.face([(*pol(b0, r0), z1), (*pol(b0, r1), z1), (*pol(b1, r1), z1), (*pol(b1, r0), z1)], 'scr_frame')
+            mb.face([(*pol(b0, r0), z0), (*pol(b1, r0), z0), (*pol(b1, r1), z0), (*pol(b0, r1), z0)], 'scr_dark')
+            # (j2) its dark steel corner columns, about 0.8 m wide, framing the glass (R2: x 646-700 and 840-880)
+            db = math.degrees(0.8 / r0); rp = r0 - 0.05
+            for pa, pb in ((b0, b0 + db), (b1 - db, b1)):
+                mb.face([(*pol(pa, rp), z0), (*pol(pb, rp), z0), (*pol(pb, rp), z1), (*pol(pa, rp), z1)], 'scr_frame')
+        if S.get('flagpoles'):  # the SW housing carries the five flagpoles at their surveyed spots
             pts = [(x, y) for x, y in D['flagpoles']]
         else:
-            pts = [pol(S['b0'] + (S['b1'] - S['b0']) * (0.15 + 0.7 * k / (S['posts'] - 1)), rtb - 1.0) for k in range(S['posts'])]
+            pts = [F(ea + (eb - ea) * (0.15 + 0.7 * k / (S['posts'] - 1)), rtb - 1.0, 0)[:2] for k in range(S['posts'])]
         for x, y in pts:
-            r = math.hypot(x, y); z0 = S['zt'] - max(0.0, r - rtb) / max(S['rb'] - rtb, 1e-6) * (S['zt'] - S['zbk'])
+            d = x * u[0] + y * u[1]; z0 = zt - max(0.0, d - rtb) / max(rb - rtb, 1e-6) * (zt - zbk)
             mb.beam((x, y, z0), (x, y, S['post_top']), 0.25, 0.25, 'steel_galv')  # from the top, or the sloped back behind it  # poles: GE f045 (NE), f225 (SW)
     mb.build(col)
 
@@ -2322,6 +2446,7 @@ def struct_all(col):
     T = D['trusses']; rs = periodic(T['r_start']); mb = MB('trusses')
     feet = []
     for b in T['b']:
+        if any(S['b0'] <= b <= S['b1'] for S in D.get('screens', [])): continue  # (j1) inside a screen's housing or tower
         o = ro(b)[0]; h = rh(b)[0]; r0 = rs(b)[0]; top = P3(b, o - 1.0, h + T['top'])
         mb.beam(P3(b, r0, zroof(b, r0) + 0.3), top, 0.9, 0.9, 'steel_blue')
         sp = T['splay']; zf = h - T['foot']
