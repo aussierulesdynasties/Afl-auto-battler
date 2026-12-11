@@ -45,6 +45,11 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out := str(args[0])
 	var mode := str(args[1])
+	# "match" and "heads" film a played match: none until the players' brain plays matches (row 233).
+	if mode != "lineup" and not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_builds3d: \"%s\" needs a played match; none until the players' brain plays matches (row 233)" % mode)
+		quit(1)
+		return
 	var flat := args.size() > 2 and str(args[2]) == "flat"
 	_gen = str(args[2]) if args.size() > 2 and str(args[2]).begins_with("gen") else ""
 	if args.size() > 2 and str(args[2]) == "heads":
@@ -75,8 +80,10 @@ func _run() -> void:
 		for i in range(home_list.size()):
 			if str(home_list[i].get("id", "")) == _follow:
 				home_list[i] = Ovr.to(home_list[i].duplicate(true), 99)
+	# No match is played (the dice are gone, row 233): the two teams are named and stand in
+	# their places on an empty log; nothing is rolled.
 	var res: Dictionary = load("res://scripts/sim/MatchSim.gd").new(Squad_.new(_home, home_list, true, _home),
-			Squad_.new(_away, gdb.club_list(_away), false, _away), 31).run()
+			Squad_.new(_away, gdb.club_list(_away), false, _away), 31).result()
 	_make_clouds()
 	await _clouds.changed
 	if mode == "lineup":
