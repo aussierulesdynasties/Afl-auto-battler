@@ -90,6 +90,9 @@ save('tier_rail_l4', a, (2.8, 0.45), alpha=True)
 # (t60) the photo's whites are cool, (229, 239, 249) on the walkway wall; (226, 228, 224) rendered them green-white
 # (210, 227, 219), so the paint leans blue to cancel the light's green
 a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (246, 240, 255)); save('mcc_white', a, (2.0, 1.0))
+# (t66b) L1's walkway wall and its stair heads: a dimmer lilac grey than the slab whites, photo 01 about 214 in
+# luminance at x 1500-1700 y 1759-1792 where mcc_white rendered 236 (step1/colprof.py)
+a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (209, 214, 240)); save('mcc_l1wall', a, (2.0, 1.0))
 # the infill panel under the bank's front rail: the shadow under the front row's seats, photo 01 (91, 104, 118) at
 # x 300-400, y 762-778 (the panel's own band); (135, 141, 157) rendered (138, 161, 176) there, a pale board (t60g)
 a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (89, 91, 105)); save('mcc_infill', a, (2.0, 1.0))

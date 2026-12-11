@@ -1155,6 +1155,63 @@ def rows_of(ra, za, rb, zb):
 
 
 L4_DROP, L4_SET = 0.3, 0.1  # the MCC's L4 front row: 0.3 m under the slab edge, 0.1 m back from it
+# (t65c) L1's cross walkway (photo 01, step1/onplane.py and invpx.py): the front block rises to 4.0 m at 15 m back, a
+# walkway floor 15-16.4 m (people stand on it, x 300-2400 y 1790-1815), a pale wall up to 5.3 m (its top y 1782 at
+# x 300), then about 7 rows to L1's back. From the MCC's left end it runs past the frame's left edge; at the right it
+# ramps up and ends between 350.6 deg (x 2465) and 354.2 (x 2820), seats unbroken beyond
+# (t66b) not lower: a floor at 3.5 m showed its top as a pale band twice the photo's wall (y 1780-1845 against
+# 1759-1792); at 4.0 the front block's back hides it, as in the photo
+MCC_WALK = (15.0, 16.4, 4.0, 5.3, (306.0, 308.0), (350.6, 354.2))
+# its stairs up to the rear rows (photo 01 at y 1700-1830, step1/ph_sh1.png, ph_sh2.png; invpx.py at 16.5 m): each a
+# flight along the wall, behind its line, rising with the bearing from the walkway to the first rear row, then a
+# landing: (foot, landing, end) bearings, from frame x (0, 120, 240), (440, 600, 760), (1000, 1070, 1130),
+# (1185, 1360, 1440), (1640, 1834, 1984). Grey treads between pale walls under a black rail (Baggins, both Sonnets, t66)
+MCC_FLIGHTS = ((321.6, 323.06, 324.52), (326.9, 328.82, 330.75), (333.6, 334.43, 335.14), (335.79, 337.86, 338.8),
+               (341.11, 343.34, 345.06))
+# the front block's aisles meet the flights' feet (Baggins, t66: aisles lined up with the stair heads)
+D['aisles']['t1'] = [{326.0: 326.9, 333.1: 333.6, 339.3: 341.11}.get(a, a) for a in D['aisles']['t1']]
+
+
+# the camera canopy in front of L1 (photo 01 at x 1295-2830 y 1925-1970, step1/ph_can_a.png, ph_can_b.png): a thin
+# white-framed glass roof seen nearly edge on, on black posts, a camera hung under it. Its ends read square in the
+# photo, so it is shallow; invpx.py at d -0.3: (bearing, top, underside) at its ends over the fence's top (the
+# model's z -4.2; the posts down past the field at -5.3), its posts' bearings, the camera's
+# (t66b rendered it 11 px low: up 0.08 m) Its glass rises 0.15 m to the back, left open between a white mullion each
+# degree and a back rail: the seats show through it in the photo (t66c's solid top read as a white slab)
+MCC_CANOPY = dict(d=(-0.3, 1.2), rise=0.15, ends=((355.86, 2.84, 2.63), (379.06, 2.61, 2.50)),
+                  posts=(359.34, 361.17, 367.29, 372.67, 374.36), cam=373.57)
+
+
+def mcc_canopy(mb, fb):
+    C = MCC_CANOPY; (d0, d1), ((b0, t0, u0), (b1, t1, u1)), rs = C['d'], C['ends'], C['rise']
+    at = lambda b, d: pol(b % 360, fb(b % 360)[0] + d)
+    zt = lambda b: float(np.interp(b, (b0, b1), (t0, t1))) - 4.2; zu = lambda b: float(np.interp(b, (b0, b1), (u0, u1))) - 4.2
+    bs = np.linspace(b0, b1, int(b1 - b0) + 2)
+    for a, b in zip(bs, bs[1:]):
+        mb.face([(*at(a, d0), zu(a)), (*at(b, d0), zu(b)), (*at(b, d0), zt(b)), (*at(a, d0), zt(a))], 'mcc_white')
+        mb.face([(*at(b, d0), zu(b)), (*at(a, d0), zu(a)), (*at(a, d0), zt(a)), (*at(b, d0), zt(b))], 'mcc_white')
+        mb.beam((*at(a, d1), zt(a) + rs), (*at(b, d1), zt(b) + rs), 0.08, 0.08, 'mcc_white')
+    for e in bs: mb.beam((*at(e, d0), zt(e) - 0.03), (*at(e, d1), zt(e) + rs), 0.06, 0.06, 'mcc_white')
+    for b in C['posts']: mb.beam((*at(b, d0 + 0.1), -5.6), (*at(b, d0 + 0.1), zu(b)), 0.15, 0.15, 'mcc_rail_k')
+    b = C['cam']; mb.beam((*at(b, d0 + 0.3), zu(b)), (*at(b, d0 + 0.3), zu(b) - 0.25), 0.03, 0.03, 'mcc_rail_k')
+    mb.beam((*at(b, d0 + 0.3), zu(b) - 0.25), (*at(b, d0 + 0.3), zu(b) - 0.42), 0.14, 0.14, 'mcc_rail_k')
+
+
+def mcc_flight(b):  # a walkway stair's height at bearing b, 0 at its foot to 1 on its landing; None off them
+    u = MCC['b0'] + mcc_rel(b)
+    for f, l, e in MCC_FLIGHTS:
+        if f <= u < e: return min(1.0, (u - f) / (l - f))
+    return None
+
+
+def mcc_walk(b, k, n):
+    """the walkway's first row on L1 at bearing b (its two rows j0, j0 + 1, the wall the riser of j0 + 2) and its
+    weight 0..1 (ramping in and out at its ends); (None, 0) where it isn't"""
+    if k != 3 or not in_mcc(b) or n < 12: return None, 0.0
+    d0, _, _, _, (a0, a1), (c0, c1) = MCC_WALK
+    w = float(np.interp(MCC['b0'] + mcc_rel(b), [a0, a1, c0, c1], [0.0, 1.0, 1.0, 0.0]))
+    if w <= 0: return None, 0.0
+    return int(round((d0 - 1.5) / ((MCC['L1'][0] - 1.5) / n))), w
 
 
 def row_z(b, k, n, za, zb, skip=0):
@@ -1171,6 +1228,16 @@ def row_z(b, k, n, za, zb, skip=0):
         if dr and j == 0: z0 = z1 = za - dr
         elif dr and j == 1: z0 = za - dr
         out.append((z0, z1))
+    j0, w = mcc_walk(b, k, n)
+    if j0 is not None:  # L1's walkway: the front block up to its floor, the floor, the wall, the rear block's rows
+        zw, zr = za + MCC_WALK[2], za + MCC_WALK[3]; tw = []
+        for j in range(n):
+            if j == 0: tw.append((za, za))
+            elif j < j0: tw.append((za + (j - 1) * (zw - za) / (j0 - 1), za + j * (zw - za) / (j0 - 1)))
+            elif j < j0 + 2: tw.append((zw, zw))
+            elif j == j0 + 2: tw.append((zw, zr))
+            else: tw.append((zr + (j - j0 - 3) * (zb - zr) / (n - j0 - 3), zr + (j - j0 - 2) * (zb - zr) / (n - j0 - 3)))
+        out = [(p0 + w * (q0 - p0), p1 + w * (q1 - p1)) for (p0, p1), (q0, q1) in zip(out, tw)]
     return out, (L4_SET if dr else 0)
 
 
@@ -1192,16 +1259,45 @@ def seat_steps(mb, A, Bs, k, tn, sm, seatq, skip=0):
         dz = L4_DROP
         mb.face([(*pol(ba, ra + st), za - dz), (*pol(bb, qa + st), wa - dz), (*pol(bb, qa + st), wa), (*pol(ba, ra + st), za)], 'mcc_white')
         mb.face([(*pol(ba, ra), za), (*pol(ba, ra + st), za), (*pol(bb, qa + st), wa), (*pol(bb, qa), wa)], 'mcc_white')
+    jw, ww = mcc_walk(A['b'], k, n)
+    fl = jw is not None and ww > 0.5 and mcc_flight(0.5 * (ba + bb)) is not None
+    if fl:  # a walkway stair in this strip: its two rows a sloped flight from the walkway to the first rear row
+        ta, tb = (mcc_flight(ba) or 0.0, mcc_flight(bb - 1e-6) or 0.0)
+        fa, fb = ZA[jw][1] + ta * (ZA[jw + 2][1] - ZA[jw][1]), ZB[jw][1] + tb * (ZB[jw + 2][1] - ZB[jw][1])
+        r0, r1, s0, s1 = ra + (jw + 2) * dH, ra + (jw + 4) * dH, qa + (jw + 2) * eH, qa + (jw + 4) * eH
+        mb.face([(*pol(ba, r0), ZA[jw][1]), (*pol(bb, s0), ZB[jw][1]), (*pol(bb, s0), fb), (*pol(ba, r0), fa)], 'mcc_l1wall')
+        mb.face([(*pol(ba, r0), fa), (*pol(bb, s0), fb), (*pol(bb, s1), fb), (*pol(ba, r1), fa)], 'mcc_step_m')
+        za4, zb4 = ZA[jw + 3][1], ZB[jw + 3][1]
+        if za4 > fa or zb4 > fb:
+            mb.face([(*pol(ba, r1), fa), (*pol(bb, s1), fb), (*pol(bb, s1), max(zb4, fb)), (*pol(ba, r1), max(za4, fa))], 'mcc_l1wall')
+        for e, rr, f, z4 in ((ba, (r0, r1), fa, za4), (bb, (s0, s1), fb, zb4)):  # its ends, both ways (solid)
+            q = [(*pol(e, rr[0]), ZA[jw][1]), (*pol(e, rr[1]), ZA[jw][1]), (*pol(e, rr[1]), max(z4, f)), (*pol(e, rr[0]), f)]
+            mb.face(q, 'mcc_l1wall'); mb.face(q[::-1], 'mcc_l1wall')
+        pa, pb = pol(ba, r0 + 0.1), pol(bb, s0 + 0.1)  # its rail, 0.9 m over the flight's front edge
+        mb.beam((*pa, fa + 0.9), (*pb, fb + 0.9), 0.04, 0.04, 'mcc_rail_k')
+        if math.floor(ba / 1.0) != math.floor(bb / 1.0): mb.beam((*pa, fa), (*pa, fa + 0.9), 0.04, 0.04, 'mcc_rail_k')
     for j in range(skip, n):
+        if fl and jw + 2 <= j < jw + 4: continue
         (z0, z1), (y0, y1) = ZA[j], ZB[j]
         r0, r1, s0, s1 = ra + j * dH, ra + (j + 1) * dH, qa + j * eH, qa + (j + 1) * eH
         if j == 0: r0, s0 = r0 + st, s0 + st
+        wall = jw is not None and j == jw + 2  # (t65c) the walkway's back wall: pale, as photo 01's (183-198, 201-216,
+        # 232-239 at x 300-2400 y 1782-1815)
         if z1 > z0 or y1 > y0:  # over a slot the first riser is the top of its white back wall (a grey one read as
             # a sign board hung in the gap, t20)
             mb.face([(*pol(ba, r0), z0), (*pol(bb, s0), y0), (*pol(bb, s0), y1), (*pol(ba, r0), z1)],
-                    'mcc_white' if skip and j == skip else tm + '_riser')
+                    'mcc_l1wall' if wall else 'mcc_white' if skip and j == skip else tm + '_riser')
         mb.face([(*pol(ba, r0), z1), (*pol(bb, s0), y1), (*pol(bb, s1), y1), (*pol(ba, r1), z1)], tm)
+        if jw is not None and jw <= j < jw + 2: continue  # the walkway's floor: no seats
         seatq.append((tn, j, ba, bb, r0, s0, z1, y1, dH, eH, sm))
+    if jw is not None and ww > 0.5:  # its rails (photo 01): a black rail 0.9 m up along the front block's back (y
+        # 1815-1820), a low one on the wall's top (y 1762-1770); a post every degree (about 1.7 m)
+        for j, dz, o in ((jw, 0.9, 0.08),) + (() if fl else ((jw + 2, 0.25, 0.1),)):
+            zj, yj = (ZA[j - 1][1], ZB[j - 1][1]) if j == jw else (ZA[j][1], ZB[j][1])
+            pa, pb = pol(ba, ra + j * dH + o), pol(bb, qa + j * eH + o)
+            mb.beam((*pa, zj + dz), (*pb, yj + dz), 0.04, 0.04, 'mcc_rail_k')
+            if math.floor(ba / 1.0) != math.floor(bb / 1.0):
+                mb.beam((*pa, zj), (*pa, zj + dz), 0.04, 0.04, 'mcc_rail_k')
 
 
 SEATW = 0.52  # seat pitch along the row (the painted tile's 23 seats per 12 m)
@@ -1515,6 +1611,7 @@ def bowl_all(col):
         # radial step between neighbouring footprint radii shows as a wall (handled by the quad above)
     facade_all(mb, secs, fb, ri, ro, rh, tiers, matat)
     mcc_features(mb, fb)
+    mcc_canopy(mb, fb)
     # aisle stairs: a radial strip per aisle on each tier at the bearings read off the photos (mcg.json aisles),
     # lifted 3 cm off the seats; dark concrete through navy seats, pale through grey and MCC green (photos).
     # Top tier: each aisle has a short cross landing at z ~20.7 (the "+" in every far-side photo).
@@ -1543,7 +1640,11 @@ def bowl_all(col):
             # stairs, nosing lines, x 1300-1575 y 180-386 at drum 1's head; game aisle_light (158, 184, 175) in shade)
             # (t64b) and on every MCC tier: photo 01's L3 stair is white steps beside a black rail (x 870-930 y 860-1000)
             three = lean or in_mcc(ab)
+            jw_, _ = mcc_walk(ab, k1, nr)  # (t65c) L1's walkway rows: its floor, no stair or hoops on them
+            if jw_ is not None and mcc_flight(ab) is not None: jw_ = (jw_, 4)  # nor on a walkway stair's rows
+            elif jw_ is not None: jw_ = (jw_, 2)
             for j in range(sk, nr):  # stepped stair over the stepped rows: riser + tread per row, 3 cm proud
+                if jw_ is not None and jw_[0] <= j < jw_[0] + jw_[1]: continue
                 dd = math.degrees(aw / 2 / (ra + j * dH)); r0 = ra + j * dH - 0.03 + (st if j == 0 else 0); r1 = ra + (j + 1) * dH
                 z0, z1 = RZ[j][0], RZ[j][1] + 0.03; aj = aisle_at(ab, tn, ra + (j + 0.5) * dH)  # this row's bearing
                 if three:  # (t61) L4's far-left aisle: three steps to each row, each sheared along the lean so the stair
@@ -1605,6 +1706,7 @@ def bowl_all(col):
                 # (t64b) on every tier now (Sonnet and sonnet 2, t63c: black hooped rails on every aisle; photo 01's L3
                 # and L1 stairs have black rails, x 870-930 y 860-1000 and x 900-1050 y 1745-1790)
                 for j in range(sk + (4 if far else 0), nr):
+                    if jw_ is not None and jw_[0] <= j < jw_[0] + jw_[1]: continue
                     rr = ra + j * dH + (st if j == 0 else 0); z0 = RZ[j][1]
                     dl = math.degrees((aw / 2 + 0.04) / rr)  # (t61) one slim hoop, its feet on the row's tread edge
                     u0, u1 = [pol(aisle_at(ab, tn, rr + o) - dl, rr + o) for o in (0.08, 0.36)]
