@@ -992,6 +992,9 @@ var mirror: Oval3DMirror
 ## front (Marvel's Stadium Square glass, tools/grounds/marvel/landmarks.py: its two glass sheets reach 159 m from the
 ## middle of the field, measured on the loaded model), which is no office.
 const WINDOWS_FROM := {"marvel": 162.0}
+## Glass and the open strip over it, drawn from outside only (their faces look out): from inside the bowl the sky
+## shows through them under the roof, as through the real glass (Optus, photo 2a: sky under the roof's arches).
+const ONE_SIDED := {"optus": {"glass": 1, "strip": 1, "ledge": 1}}
 
 
 ## Gives a ground model's surfaces the stands' light (called once the model is built). Surfaces the
@@ -1012,6 +1015,8 @@ func light_stands(model: Node) -> void:
 			var windows := outside and mi.has_meta("windows")   # an office block's glass (GroundModels.WINDOWED)
 			# a sheet drawn twice, inside and out (GroundModels.SHELL "both"): 1 its inside face only, 2 its outside
 			var faces := int((mi.get_meta("faces", {}) as Dictionary).get(m.resource_name, 0))
+			if faces == 0:
+				faces = int((ONE_SIDED.get(ground, {}) as Dictionary).get(m.resource_name, 0))
 			var key: Array = [m, roof, outside, windows, faces]
 			if not seen.has(key):
 				var own := ShaderMaterial.new()
