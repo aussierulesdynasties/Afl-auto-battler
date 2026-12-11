@@ -11,6 +11,9 @@ render_mode unshaded, depth_draw_always, cull_disabled, fog_disabled, shadows_di
 #include "res://scripts/ui/match/oval3d_city_glow.gdshaderinc"
 
 uniform vec4 backdrop : source_color = vec4(0.0, 0.0, 0.0, 1.0);   // the environment's night colour
+// How much brighter a clear night's sky is drawn than its colours (Oval3DTurf.NIGHT_SKY_CLEAR); a wet night's cloud
+// keeps its own.
+uniform float clear_gain = 1.0;
 
 varying vec3 dir;
 
@@ -22,5 +25,5 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = backdrop.rgb + city_glow(normalize(dir));
+	ALBEDO = (backdrop.rgb + city_glow(normalize(dir))) * mix(clear_gain, 1.0, oval_wet);
 }

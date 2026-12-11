@@ -317,6 +317,7 @@ func apply(p_weather: String, p_slot: String) -> void:
 	env.adjustment_saturation = 1.2
 	env.adjustment_color_correction = null
 	sun.shadow_enabled = true
+	sun.shadow_caster_mask = ALL_CASTERS
 	sun.light_cull_mask = 0xFFFFF
 	fill.light_cull_mask = 0xFFFFF
 	# the clock's lamp light (_write) is off until the clock sets it: left on from an open roof's dusk, it lit the shut
@@ -356,6 +357,8 @@ func apply(p_weather: String, p_slot: String) -> void:
 	# The broadcast colour's turf is lighter under the towers than by day; brought back to a
 	# fine day's open grass, as the rule above asks.
 	exposure *= lerpf(1.0, float(EXPOSURE_BROADCAST.get(slot, 1.0)), broadcast)
+	if slot == VignetteKickoff.NIGHT and _towers() != null:
+		exposure *= TOWER_NIGHT_OPEN
 	env.tonemap_exposure = exposure
 	_exposure = exposure
 	mat.set_shader_parameter("true_colour", broadcast)
@@ -378,6 +381,11 @@ var wet_kit := 0.0
 const CITY_GLOW := preload("res://scripts/ui/match/oval3d_city_glow.gdshader")
 ## How much city lights a ground's night sky (1 in town): Barossa Park stands among the vineyards.
 const CITY_GLOW_AT := {"barossa": 0.25}
+## How much brighter the clear night's sky (its colour and the city's glow) is drawn: in-frame the turf stood 10.5 times
+## the sky at the MCG from photo 07's spot (photo 05, sky clear of the towers' flare: 3.9) and 72 times at Optus from
+## photo 3a's spot (3a: 24). At 2.3 they stand 4.2 and 22, the one sky between the two photos' cameras (2.8: 3.5 and
+## 17; 11 Dec 2026). A wet night's lit cloud keeps its own.
+const NIGHT_SKY_CLEAR := 2.3
 ## The city's glow, a sphere drawn round the camera; made the first night it is needed.
 var _glow: MeshInstance3D
 ## The last oval_night set (_windows): the wet film mirrors the city's glow by it.
@@ -415,6 +423,7 @@ func _windows(k: float) -> void:
 		# while the sky is drawn it carries the glow itself (oval3d_sky.gdshader)
 		_glow.visible = k > 0.0 and env.background_mode == Environment.BG_COLOR
 		(_glow.material_override as ShaderMaterial).set_shader_parameter("backdrop", env.background_color)
+		(_glow.material_override as ShaderMaterial).set_shader_parameter("clear_gain", NIGHT_SKY_CLEAR)
 
 
 ## How lit the city's windows are with the sun alt degrees up: none from 10 up, all from 4 below.
@@ -549,8 +558,10 @@ func _balance() -> void:
 const BALANCE := {"day": Vector3(0.948, 1.0, 1.052), "twilight": Vector3(0.95, 1.0, 1.06), "night": Vector3(1.229, 1.0, 0.931)}
 ## How bright the turf is drawn once its colour is read right (oval3d_ground.gdshader's
 ## true_colour): the grass's colour was turned to linear twice, which made it near black-green;
-## read once it is several times lighter, and this brings open grass to a broadcast's brightness.
-var turf_gain := 0.65
+## read once it is several times lighter, and this brings open grass to a broadcast's brightness. 0.65 drew the sunlit
+## turf too dark for its sky and stands; at 1.3, with the sun at 3.2, the shaded MCC sign stands 0.77 of the sunlit turf
+## (photo 11: 0.79) and the sky 1.15 of it (photo 07: 1.08), from the photos' own spots (11 Dec 2026).
+var turf_gain := 1.3
 ## 0 is rule 2.81's look as approved; 1 the broadcast colour: the turf's colour read right
 ## (turf_gain) and the camera's white balance (BALANCE). The director's pick, rule 2.114.
 var broadcast := 1.0:
@@ -578,6 +589,11 @@ func _sky_tint() -> void:
 const EXPOSURE := {"day": 1.0, "twilight": 1.5, "night": 1.91}
 ## The broadcast colour's factor on each look's exposure (night only).
 const EXPOSURE_BROADCAST := {"night": 0.72}
+## How much further a night under a ground's own towers opens up, with the towers' light cut to match
+## (Oval3DTowers.CENTRE_LIGHT): the stands, lit only by the spill, come up to the turf as in the night photos. A roofed
+## ground's lamps light its stands as well as its turf, so its night keeps EXPOSURE (Optus, photo 3a's spot: opened up,
+## its turf ran to G 227 against the photo's 180).
+const TOWER_NIGHT_OPEN := 2.8
 ## The towers' light on a wet day or twilight, lit early under the cloud (the night's are 1.6 and 0.5).
 const WET_DAY_TOWERS := 0.35
 ## A wet night's exposure against a clear night's, for a camera outside a shut roof.
@@ -591,7 +607,16 @@ const WET_LOW_SUN := 0.88
 ## Rain at dusk is the same cloud as rain by day with less light behind it: its look opens up by no more than a wet
 ## day's (PC check pc4, 2026-12-01: at 1.25 on twilight's 1.5 the wet dusk drew brighter than a wet early afternoon,
 ## frame mean 106 against 93).
-const EXPOSURE_WET := {"day": 1.25, "twilight": 0.75, "night": 1.84}
+## A wet day now keeps the day's exposure (11 Dec 2026, MCG from photo 07's spot: at 1.25 under the day's stronger sun the
+## open grass ran to 91, 128, 53 against the overcast photos' 77, 108, 50 and 96, 105, 56); at 1.0 it is 79, 114, 44. The
+## dusk keeps its share of it (0.9 of a wet day's, as before). A wet night keeps the night's exposure: at 1.84 its turf
+## under the towers ran half as bright again as a clear night's (linear Y 0.59 against 0.38) and above a fine day's; soaked
+## grass under the same towers is no brighter (11 Dec 2026, MCG from photo 07's spot: at 1.0 it is 0.38).
+const EXPOSURE_WET := {"day": 1.0, "twilight": 0.6, "night": 1.0}
+## The overcast you see on a wet day, on screen (_sky_view): near white, as a deck of cloud is in the photos, the turf
+## under it about a fifth of its brightness (Gabba 3 Feb 2008 and Adelaide Oval 27 Nov 2008, Flickr CC BY-SA, turf to sky
+## 0.19 and 0.16; the game 0.19 from photo 07's spot, where 0.5 drew a dark slate sky and 1.49).
+const WET_SKY_TARGET := 3.0
 
 
 ## How far a ground's own towers are up in each look (Oval3DTowers): full at night; at a late
@@ -657,6 +682,10 @@ func _night(wet: bool) -> void:
 	# 0.18). Halfway between, and the rain's blue on the main light kept small (the wet paving read teal)
 	env.ambient_light_color = Color(0.415, 0.445, 0.405)
 	env.ambient_light_energy = 0.35
+	# Lamps ring the bowl and light the grass from every side, so the stands and the roof throw no one hard shadow
+	# across it: only the men, the umpires and the ball keep theirs (Optus at night from photo 3a's spot, 11 Dec 2026:
+	# a jagged roof shadow lay over a third of the pitch, where the photo is evenly lit).
+	sun.shadow_caster_mask = Oval3DTowers.SHADOW_LAYER
 	if wet:
 		sun.light_energy *= 0.85
 		sun.light_color = sun.light_color.lerp(Color(0.93, 0.95, 1.0), 0.4)
@@ -728,6 +757,8 @@ func _indoor() -> void:
 	_set_towers(0.0)
 
 
+## Every layer throws the sun's shadow (the light's own default).
+const ALL_CASTERS := 0xFFFFFFFF
 ## The street light's colour outside at night.
 const STREET_LIGHT := Color(1.0, 0.95, 0.88)   # the square's white LED poles (2024-25 night photos read white)
 ## The street light's energy outside at night.
@@ -934,7 +965,9 @@ func _sky_light(hot: bool) -> void:
 		sm.set_shader_parameter("energy", 1.2)
 		sm.set_shader_parameter("zenith", HOT_LIGHT_ZENITH)
 		sm.set_shader_parameter("horizon", Color(0.82, 0.86, 0.9))
-		sun.light_energy = 1.6
+		# The sun to its sky light as on a fine day (11 Dec 2026, MCG from photo 07's spot: at 4.5, 18% of the stands
+		# blew to white; now 12%, a fine day's 10%, the turf a little brighter than a fine day's).
+		sun.light_energy = 2.74
 		sun.light_color = Color(1.0, 0.96, 0.88)
 		_sky_look({"cover": 0.06, "sun_halo": 1.2, "target": 0.7, "seen_horizon": Color(0.66, 0.78, 0.92, 1.0),
 				"seen_zenith": Color(0.2, 0.42, 0.82, 1.0), "sky_curve": 0.45})
@@ -942,7 +975,7 @@ func _sky_light(hot: bool) -> void:
 		# A fine winter's day: blue, a few fair-weather clouds, the sun's glare round it.
 		sun.basis = _real_sun(52.0)
 		sm.set_shader_parameter("energy", 1.4)
-		sun.light_energy = 1.15
+		sun.light_energy = 3.2
 		sun.light_color = Color(1.0, 0.95, 0.86)
 		# The seen sky as approved (rule 2.84); its light a paler, greyer blue (DAY_LIGHT_ZENITH).
 		sm.set_shader_parameter("zenith", DAY_LIGHT_ZENITH)
@@ -959,7 +992,7 @@ func _sky_light(hot: bool) -> void:
 ## really does over the ground at a twilight bounce (_real_sun): low in the north-west in winter.
 func _late_game() -> void:
 	var sm: ShaderMaterial = env.sky.sky_material
-	sun.light_energy = 1.2
+	sun.light_energy = 3.35
 	sun.basis = _real_sun(22.0)
 	sun.light_color = Color(1.0, 0.9, 0.76)
 	sun.directional_shadow_max_distance = 320.0
@@ -1157,8 +1190,8 @@ func _light_stands() -> void:
 	if env.ambient_light_source == Environment.AMBIENT_SOURCE_SKY and env.sky != null:
 		var sm: ShaderMaterial = env.sky.sky_material
 		var e := env.ambient_light_energy * env.ambient_light_sky_contribution
-		var grey := stand_light(sm, e, STAND_GREEN)
-		var sky := stand_light(sm, e, 1.0)
+		var grey := stand_light(sm, e, STAND_GREEN, true)
+		var sky := stand_light(sm, e, 1.0, true)
 		for k in amb.size():
 			amb[k] = grey[k] - sky[k]
 	elif roof_on():
@@ -1221,16 +1254,25 @@ func _light_stands() -> void:
 ## The sky's light (its cosine-weighted mean, as the engine lights a face from the sky) for a face
 ## turned straight down, half down, level, half up and straight up, with the grass below the
 ## horizon keeping `green` of its colour (1 as it is). The sky as oval3d_sky.gdshader draws its light map.
-func stand_light(sm: ShaderMaterial, scale := 1.0, green := 1.0) -> Array:
+func stand_light(sm: ShaderMaterial, scale := 1.0, green := 1.0, linear := false) -> Array:
 	var zenith: Color = _sky_param(sm, "zenith")
 	var horizon: Color = _sky_param(sm, "horizon")
 	var bowl: Color = _sky_param(sm, "bowl")
 	var grass: Color = _sky_param(sm, "grass")
+	if linear:
+		# as the renderer lights: the sky's colours are source_color, so the light map is worked out in linear light,
+		# and the stand shader adds amb_* to linear light; a difference taken on the colours as written took out green
+		# in the wrong proportion and turned soffits purple (the MCC, 11 Dec 2026)
+		zenith = zenith.srgb_to_linear()
+		horizon = horizon.srgb_to_linear()
+		bowl = bowl.srgb_to_linear()
+		grass = grass.srgb_to_linear()
 	var bowl_top: float = _sky_param(sm, "bowl_top")
 	var energy: float = _sky_param(sm, "energy")
-	var g_energy: float = _sky_param(sm, "grass_energy")
+	var g_energy: float = _num(_sky_param(sm, "grass_energy"), 1.0)
+	var tint: float = _num(_sky_param(sm, "light_tint"), 1.0)
 	var gl := grass.get_luminance()
-	var grey := (Color(gl, gl, gl) * _bounce_tint(green)).lerp(grass, green)
+	var grey := (Color(gl, gl, gl) * _bounce_tint(green, linear)).lerp(grass, green)
 	var out := []
 	for ny in [-1.0, -0.5, 0.0, 0.5, 1.0]:
 		var n := Vector3(sqrt(1.0 - ny * ny), ny, 0.0)
@@ -1249,6 +1291,10 @@ func stand_light(sm: ShaderMaterial, scale := 1.0, green := 1.0) -> Array:
 				var up := horizon.lerp(zenith, smoothstep(bowl_top, 0.75, y))
 				var c := bowl.lerp(up, smoothstep(bowl_top - 0.02, bowl_top + 0.02, y))
 				c = (grey * g_energy).lerp(c, smoothstep(-0.02, 0.02, y))
+				# the light map keeps light_tint of its colour (the broadcast colour, _sky_tint): without it the grey
+				# correction took out green the light no longer held and turned soffits purple (the MCC, 11 Dec 2026)
+				var cl := c.get_luminance()
+				c = Color(cl, cl, cl).lerp(c, tint)
 				sum += c * w
 				wsum += w
 		var e := sum / wsum * energy * scale
@@ -1266,10 +1312,10 @@ const STAND_BOUNCE := 1.3
 ## on the PC GPU, 2026-11-23: a white wall facing away from the sun read clearly blue, NAB's fins
 ## 96 112 142, where a real shaded white wall in daylight is near-neutral grey). Only the stands'
 ## grey bounce takes it (green < 1).
-func _bounce_tint(green: float) -> Color:
+func _bounce_tint(green: float, linear := false) -> Color:
 	if green >= 1.0 or sun == null or not sun.visible:
 		return Color(1, 1, 1)
-	var c := sun.light_color
+	var c := sun.light_color.srgb_to_linear() if linear else sun.light_color
 	var l := c.get_luminance()
 	return Color(c.r / l, c.g / l, c.b / l) * STAND_BOUNCE if l > 0.001 else Color(1, 1, 1)
 
@@ -1325,7 +1371,7 @@ func _cloud_light() -> void:
 	_stand_shade(false)
 	env.adjustment_color_correction = null
 	_sky_look({"cover": 1.0, "cloud_size": 1.6, "cloud_lit": Color(0.655, 0.66, 0.665), "cloud_dark": Color(0.415, 0.42, 0.425),
-			"cloud_sun": 0.15, "target": 0.5})
+			"cloud_sun": 0.15, "target": WET_SKY_TARGET})
 
 
 ## Sets each of a look's sky settings; "target" is kept for _sky_view.
@@ -1599,7 +1645,8 @@ static func look_weights(alt: float, no_night := false) -> Array:
 ## What one look sets, read back after apply().
 func _snap() -> Dictionary:
 	var s := {"turf": {}, "env": {}, "shade": _shade, "exposure": _exposure, "towers": _tower_level,
-			"sun_on": sun.visible, "sun_shadow": sun.shadow_enabled, "lamps": _lamps, "cull": sun.light_cull_mask,
+			"sun_on": sun.visible, "sun_shadow": sun.shadow_enabled, "caster": sun.shadow_caster_mask, "lamps": _lamps,
+			"cull": sun.light_cull_mask,
 			"out_on": outdoor.visible, "out": _light(outdoor), "out_shadow": outdoor.shadow_enabled,
 			"sun": _light(sun), "fill": _light(fill), "fill_on": fill.visible}
 	for k in TURF_KEYS:
@@ -1721,6 +1768,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 		_set_light(sun, a["sun"], 1.0)
 		sun.visible = a.get("sun_on", true)
 		sun.shadow_enabled = a.get("sun_shadow", true)
+		sun.shadow_caster_mask = a.get("caster", ALL_CASTERS)
 		fill.visible = a["fill_on"]
 		_set_light(fill, a["fill"], 1.0)
 	else:
@@ -1736,6 +1784,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 				and _looks.has(VignetteKickoff.NIGHT)
 		var rim_t := TWILIGHT_LAMPS * (1.0 - smoothstep(2.0, GOLDEN_FROM, alt)) if rim else 0.0
 		var bowl_only := 0xFFFFF & ~GroundModels.OUTSIDE_LAYER & ~GroundModels.ROOF_LAYER
+		sun.shadow_caster_mask = ALL_CASTERS
 		if not night_b:
 			_set_light(sun, day_sun, 1.0)
 			fill.visible = false
@@ -1762,6 +1811,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 				_set_light(tower, b["sun"], lamp_t)
 			else:
 				_set_light(sun, b["sun"], t)
+				sun.shadow_caster_mask = b.get("caster", ALL_CASTERS)
 				_set_light(tower, day_sun, up)
 			sun.shadow_enabled = sun.light_energy > 0.01
 			tower.shadow_enabled = false

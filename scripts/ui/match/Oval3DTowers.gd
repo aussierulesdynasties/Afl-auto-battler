@@ -32,7 +32,10 @@ const ATTEN := 0.55
 ## The light the towers together put on the middle of the ground. Measured with
 ## tools/visual/capture_night3d.gd: open grass under the MCG's towers a little brighter and
 ## yellower than a fine day's (rule 2.81), as lit turf reads on a night broadcast.
-const CENTRE_LIGHT := 1.5
+## Cut to a third with the night's exposure opened 2.8 times (Oval3DTurf.TOWER_NIGHT_OPEN), 11 Dec 2026: the stands
+## catch only the ambient spill, so at 1.5 the turf ran far too bright for them (turf to the MCG's top deck 3.06, 2.31
+## before the day's turf gain, against 1.63 in the real night photos); now 1.67, the night turf near the day's.
+const CENTRE_LIGHT := 0.48
 ## The share of all the towers' light carried by the shadow-throwing beams, shared among those
 ## that throw one (the rest is every tower's spill). Each shadow takes its beam's light out of
 ## the turf behind a man, so with the beams carrying most of the light each shadow reads, faintly,
