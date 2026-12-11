@@ -597,17 +597,15 @@ const SEAT_COLOURS := {
 	"seat_mk_teal": Color8(38, 128, 138), "seat_mk_yellow": Color8(222, 182, 44),
 	# GMHBA, from photo p12: blue and white shells in pairs (tools/grounds/gmhba/post/post.py).
 	"seat_gmhba_blue": Color8(52, 60, 74), "seat_gmhba_white": Color8(172, 176, 180),
-	# MCG, by tier from Street View on the ground and Google Earth: navy lower tier, pale grey-blue middle tier,
-	# a blue band along the front of the middle tier, grey-blue top tier; the MCC all green. Empty-seat photo
-	# (Commons "MCG stands 2.jpg", 2015): tiers measure hue 196-206, saturation 0.04-0.07, not cream or cyan
-	# (MCG C13, 10 Dec). The names are the seat files' names (seats_seat_mcg_<name>.bin): "teal" is the top tier,
-	# now grey.
-	"seat_mcg_white": Color(0.86, 0.90, 0.97),
-	"seat_mcg_blue": Color(0.18, 0.32, 0.52), "seat_mcg_teal": Color(0.80, 0.82, 0.84),
-	# The bottom tier (seats -3.4 to 4.9 m up; the middle tier starts at 9.3 m), all but the MCC: slate
-	# navy, the same photo's bottom tier, seat tops (59,68,91) in the shade of the tier above, hue 223, saturation
-	# 0.35 (director, 10 Dec).
-	"seat_mcg_navy": Color(0.225, 0.24, 0.33),
+	# The Ponsford and Olympic stands (bearings 239-305 and 16-69) by tier, l1 lower to l3 top, one pale warm grey
+	# in both: two close empty photos of 2022 (Olympic R1, Ponsford R2, dusk, no sun on the stands) read lower
+	# 210,206,210 and 167,161,165, middle 187,180,176 and 115,106,100, top 210,202,198 and 144,133,124. Fitted in the
+	# overcast light (the photos' light: no sun on seats or grass) to their seat-to-turf ratio (lower 2.6, middle 1.4,
+	# top 2.1), then scaled down, hue kept, until the sunlit seats' brightest tenth stays at or under 240 (Ponsford
+	# morning, Olympic twilight); the ratio still short is light. Hue halfway to the photos' with blue trimmed a little:
+	# the sky's blue in shade and the twilight sun's tan pull opposite ways.
+	"seat_mcg_po_l1": Color(0.675, 0.655, 0.637), "seat_mcg_po_l2": Color(0.70, 0.657, 0.601),
+	"seat_mcg_po_l3": Color(0.624, 0.586, 0.533),
 	# The Shane Warne Stand (bearings 69-239) band by band, each fitted at exposure 1 to photo 07 (the spot, same
 	# daylight) as a ratio to that photo's own sunlit turf: L3 clear mid blue under the roof, L2b bright mid blue, L2a
 	# navy. L1 pale grey-blue from photo 05 (2024, the stand's own sign in frame): (96, 103, 103) under floodlight, over
