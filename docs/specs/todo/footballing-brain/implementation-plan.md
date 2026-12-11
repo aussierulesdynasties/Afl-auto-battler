@@ -81,7 +81,9 @@ Files:
 - `data/brain/phases.json`: P1 to P12 from the research, each with the shape facts it sources; F-gaps stay null.
 - `data/brain/slots.json`: one entry per `FormationView.SLOTS` key (FB, BPL, BPR, HBFL, HBFR, CB, C, IL, IR, WL,
   WR, RUCK, FF, HFFL, HFFR, FPL, FPR, HFF), the role cards it reads and its duty in each phase. Slot to card: FB
-  and CB A5, BPL/BPR and HBFL/HBFR A7, FF A1, HFF A3, HFFL/HFFR A4, FPL/FPR A2, C/IL/IR A9, WL/WR A10, RUCK A11.
+  and CB A5, BPL/BPR and HBFL/HBFR A7, FF and HFF A1, HFFL/HFFR A3 and A4, FPL/FPR A2, C/IL/IR A9, WL/WR A10, RUCK A11.
+  The director, 11 Dec 2026: "the high half forwards are only the two positions on the forward half flanks, the
+  centre half forward is generally another key forward or aerially capable forward" (DIR-2026-12-11-HHF).
   His identity moves him off that card where his rated position says so (a small forward picked at full forward
   works like A2). Where the research has no duty for a slot in a phase, the cell holds the shape [M-SBSP] and an
   UNSOURCED note, never a guessed duty.
@@ -90,7 +92,9 @@ Files:
   source**. There is no shared list of events that ends every job (director, 2026-12-05: "context and nuance
   matters ... a player shouldnt suddenly do a 180 ... because someone executed a short, lateral handball 80 metres
   away"). Example: the ruck's job at a ball-up ends when the ball has gone past his reach; a back minding his man
-  keeps that job through a handball at the other end.
+  keeps that job through a handball at the other end. The `man` job is held by all 18, not only the backs (FR-5a):
+  each player's man is his direct opposite by picked position unless the coach sets a tag, a loose man or a
+  match-up; zone and press jobs sit on top and never clear who his man is.
 - `data/brain/on_ball.json`: research B3 (pressure within 3 m, space, marked or not, field position); the odds
   null under gap F8.
 - `data/brain/adjust.json`: what the plan and identity change. Plan keys from `MatchSim.PLANS` plus "balanced".
@@ -299,7 +303,9 @@ sees it.
 **RED:** `tests/test_brain_centre.gd` and `tests/run_brain_centre_tests.gd`, loading every class through the
 exists/compile guard:
 - (a) no reading ahead: the log swapped for one that fails on any read; zero reads; `BrainView` holds no log;
-- (b) legal setup, 200 seeds (40000-40199) on the MCG, Norwood and Bellerive: one nominated ruck a side, six of each
+- (b) legal setup, 200 seeds (40000-40199) on the MCG and Marvel (director, 11 Dec: "trace just the mcg and
+  marvel"; both play on their published sizes: Marvel by his 29 Nov pick, its roof hiding the painted line, the MCG
+  by his 11 Dec "the dimensions of the ground are easily googlable"): one nominated ruck a side, six of each
   side in each 50, four a side in the square;
 - (c) commitment: no job changes without one of that job's own reasons; a handball far from a player whose job it
   does not touch changes nothing for him;

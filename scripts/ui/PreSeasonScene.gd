@@ -281,7 +281,9 @@ func _hero(stop: String) -> String:
 func _hero_sub(stop: String) -> String:
 	match stop:
 		"meetings":
-			return "Tap a name to open his meeting, or tick players to give them one stat focus together. A position change starts at the practice match."
+			# No practice match with no match engine (row 233), so no start for a position change.
+			return "Tap a name to open his meeting, or tick players to give them one stat focus together." + (
+					" A position change starts at the practice match." if MatchSim.ENGINE_ON else "")
 		"plan":
 			return "It runs through summer and the season. Each plan books its own weeks of running. The other weeks are ours to fill."
 		"trial":
@@ -298,7 +300,7 @@ func _hero_sub(stop: String) -> String:
 	var w := GameState.preseason_week() + 1
 	if w <= 3:
 		return "One job this week. The time trial follows week 3."
-	return "One job this week. The practice match follows week 7."
+	return "One job this week. The practice match follows week 7." if MatchSim.ENGINE_ON else "One job this week."
 
 
 # ---------------------------------------------------------------------------
@@ -1326,7 +1328,8 @@ func _meeting_learn(p: Dictionary) -> Control:
 			GameState.set_player_plan(pid, key)
 		_build()))
 	if current != "":
-		var what := UiKit.lbl(GameState.train_plan_description(current) + " It starts at the practice match.",
+		var what := UiKit.lbl(GameState.train_plan_description(current) + (" It starts at the practice match." if MatchSim.ENGINE_ON
+				else " It starts once matches are played again."),
 				UiKit.SECONDARY, UiKit.TEXT)
 		what.name = "MeetLearnWhat"
 		what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1940,7 +1943,10 @@ func _on_sim_pressed() -> void:
 	sheet.name = "PreSeasonSimConfirm"
 	var v: VBoxContainer = box["body"]
 	v.add_child(UiKit.heading("Sim to Round 1?", UiKit.H1))
-	var why := UiKit.lbl("The weeks, the time trial, the practice match and the papers play out without you. Our booked running comes first, then drilling our game plan, then bonding. The practice match result goes in the news.", UiKit.BODY, UiKit.TEXT)
+	var why_text := "The weeks, the time trial, the practice match and the papers play out without you. Our booked running comes first, then drilling our game plan, then bonding. The practice match result goes in the news."
+	if not MatchSim.ENGINE_ON:   # no practice match with no match engine (row 233)
+		why_text = "The weeks, the time trial and the papers play out without you. Our booked running comes first, then drilling our game plan, then bonding."
+	var why := UiKit.lbl(why_text, UiKit.BODY, UiKit.TEXT)
 	why.name = "PreSeasonSimWhy"
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(why)

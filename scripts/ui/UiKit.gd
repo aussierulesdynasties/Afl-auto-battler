@@ -2295,6 +2295,23 @@ static func cover(parent: Control, scrim := 0.78) -> ColorRect:
 ## `wash` tints the top of the sheet; by default your club's colour (match
 ## day passes the opponent's, from `opponent_wash`). `scrim` is how much of the
 ## page behind it is dimmed (a sheet full of its own facts asks for more).
+## The one line shown wherever a match would be played while there is no match
+## engine (the dice were removed, director 2026-12-10; docs/TODO.md row 233).
+static func no_match_engine(parent: Control) -> Control:
+	var box := modal_box(parent, 420.0, 0.0)
+	var overlay: Control = box["overlay"]
+	overlay.name = "NoMatchEngine"
+	var line := lbl(MatchSim.NO_ENGINE_NOTE, BODY, TEXT)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	(box["body"] as Control).add_child(line)
+	var ok := btn("OK", NAME, true)
+	ok.name = "NoMatchEngineOk"
+	ok.custom_minimum_size = Vector2(0, 48)
+	ok.pressed.connect(overlay.queue_free)
+	(box["footer"] as Control).add_child(ok)
+	return overlay
+
+
 static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AUTO_COLOUR, bottom := false, fill := false, scrim := 0.78) -> Dictionary:
 	var overlay := cover(parent, scrim)
 	var margin := MarginContainer.new()

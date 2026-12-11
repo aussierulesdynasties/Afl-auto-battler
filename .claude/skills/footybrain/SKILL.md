@@ -232,8 +232,8 @@ timeout 290 bash tools/run_tests.sh --quick brain_rules behaviour_probe
   it and quote it.
 - A researcher's file:line (off by 1-5): re-read each cited line.
 - An unregistered code (ESPN2, ABC): register it first.
-- A rule wrapped round his answer (`slots.json:2963`: on other plans the high half-forward has "no job", under his
-  contest code): write only what he said.
+- A rule wrapped round his answer (`slots.json` HFF P1 said on other plans the high half-forward had "no job", under
+  his contest code; removed 11 Dec): write only what he said.
 - Crediting him a choice: `MatchMotion.gd:374` credits him with "Yes, both" for MOVE_QUIT, and `requirements.md:57`
   (FR-12) credits "director, 2026-12-05" with the near-side wing joining, while his WINGS words are only "yes usually
   theres a wing holding shape on the 'fat side', yorue right" (5 Dec 22:30; transcript 7431eeff, 11:30:48 UTC). The

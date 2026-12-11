@@ -8,13 +8,15 @@ extends RefCounted
 ## the traced boundaries' own frame (data/ground_boundaries.json, "frame").
 ##
 ## - Size: the published length and width from data/grounds.json.
-## - Shape: where the ground's boundary is traced (data/ground_boundaries.json),
-##   that Fourier radius stretched to the published size (see PICKS).
-## - A ground with no traced boundary is not played: no line gives its shape,
-##   and drawing it as an ellipse at its published size would be a guess (an
-##   agent's proposal the director has not ruled on). ok() is false and
-##   problems names it. Today that is the MCG and Bellerive, two of test (b)'s
-##   three grounds.
+## - Shape: the ground's boundary line in data/ground_boundaries.json, a
+##   Fourier radius stretched to the published size (see PICKS). The line is
+##   traced from an aerial, or for a ground on fit_boundary.py's published-size
+##   list an ellipse of its published length and width: Marvel (the director's
+##   pick of 29 Nov; the shut roof hides its painted line) and the MCG (his
+##   words of 11 Dec, "the dimensions of the ground are easily googlable").
+## - A ground with no line in that file is not played: ok() is false and
+##   problems names it. Giving it one is fit_boundary.py's job, not this
+##   file's.
 ## - A ground with no published size is not played either: has_known_size() is
 ##   false and the fallback oval's size is a gap (the standard oval is not a
 ##   ground).
@@ -28,6 +30,7 @@ const PICKS := [
 	"a traced boundary is stretched by separate x and y factors so its full length and width match the published figures",
 	"the published length and width are read as boundary to boundary",
 	"the goal lines' half distance (goal_x) is scaled by the x factor",
+	"on a published-size ground the goal lines sit 1.3 m inside its ends, as on every ground with no traced line (MatchMotion.GOAL_IN): the MCG's are 157.4 m apart, its arcs 3.7 m from the centre square",
 ]
 
 ## Angles sampled round a traced boundary to measure its length and width. A
@@ -50,7 +53,7 @@ var centre_circle_m := NAN
 ## Why this ground cannot be played, as sentences ([] when it can).
 var problems: Array = []
 
-var _traced := false
+var _shaped := false
 var _coef := PackedFloat64Array()
 var _sx := 1.0
 var _sy := 1.0
@@ -78,8 +81,8 @@ func _init(ground_name: String, shape_slug: String, data: BrainData) -> void:
 	if shape is Dictionary and (shape as Dictionary).get("boundary", null) is Array \
 			and float((shape as Dictionary).get("goal_x", 0.0)) > 0.0:
 		_coef = PackedFloat64Array(shape["boundary"])
-		_traced = _coef.size() >= 3 and _coef.size() % 2 == 1
-	if _traced:
+		_shaped = _coef.size() >= 3 and _coef.size() % 2 == 1
+	if _shaped:
 		var lo := Vector2(INF, INF)
 		var hi := Vector2(-INF, -INF)
 		for i in SAMPLES:
@@ -91,7 +94,7 @@ func _init(ground_name: String, shape_slug: String, data: BrainData) -> void:
 		_sy = width / (hi.y - lo.y)
 		goal_x = float(shape["goal_x"]) * _sx
 	else:
-		problems.append("%s: no traced boundary, and no line gives its shape (gap: untraced ground's shape)" % ground_name)
+		problems.append("%s: no boundary line, so nothing gives its shape (gap: the shape of a ground with no line)" % ground_name)
 		return
 	for id in ["fifty_arc_m", "centre_square_m", "ten_metre_circle_m", "centre_circle_m"]:
 		if data.missing.has(id):
@@ -108,8 +111,8 @@ func has_known_size() -> bool:
 	return length > 0.0 and width > 0.0
 
 
-func has_traced_shape() -> bool:
-	return _traced
+func has_shape() -> bool:
+	return _shaped
 
 
 ## The x and y stretch applied to the traced shape (1, 1 when untraced).
@@ -129,7 +132,7 @@ func goal_centre(side: int) -> Vector2:
 
 ## True inside the boundary line, the goal lines and the behind lines.
 func on_ground(p: Vector2) -> bool:
-	if not _traced or absf(p.x) > goal_x:
+	if not _shaped or absf(p.x) > goal_x:
 		return false
 	var q := Vector2(p.x / _sx, p.y / _sy)
 	return q.length() <= _radius(atan2(q.y, q.x))
@@ -157,7 +160,7 @@ func in_ten_metre_circle(p: Vector2) -> bool:
 ## The boundary's distance from the origin along angle `t` (radians from +x),
 ## in real metres.
 func boundary_at(t: float) -> float:
-	if not _traced:
+	if not _shaped:
 		return 0.0
 	var d := Vector2(cos(t), sin(t))
 	# Along d in real metres is along (d.x / sx, d.y / sy) in the traced frame.

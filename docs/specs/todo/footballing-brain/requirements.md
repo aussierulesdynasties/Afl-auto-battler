@@ -31,6 +31,18 @@ like AFL. The coach who skips the match: his result comes from the same football
   pocket, wing, centre...) (director, 2026-12-05). When the play offers a job (contest, lead, press, support,
   chase), the brain shall choose who takes it from these and from where each player is, within the scope the game
   plan sets.
+- **FR-5a Every man has a man.** Every one of the 18 on the ground shall have a direct opponent: the player picked in
+  the directly opposite position (full back on full forward, back pocket on forward pocket, half-back flank on
+  half-forward flank, centre half-back on centre half-forward, wing on wing, centre on centre, ruck on ruck, the
+  on-ballers on each other), unless the coach gives him another job (a tag, a loose man, a set match-up). Team
+  defence and zones sit on top of this; they never take away his accountability for his man. Who a player minds and
+  who wins a given contest are kept apart: his man contests most balls, a helper (the zone, the loose man) sometimes
+  wins one and is credited with it (director, 2026-12-10: "Man first, help sometimes"; Director Bible 2.118, which also
+  holds the tag, loose man and interchange hand-offs). Midfielders mind
+  their opponent midfielders and rucks defend the opposing ruck. Director, 2026-12-10: "every player needs a man,
+  the player in their direct opposite position unless tasked otherwise. sure, teams play team defence, they play to
+  the zone, but they should still have a man who they track on defence and are accountable for / every player,
+  even midfielders, and rucks have to defend their opponent rucks."
 - **FR-6 Commitment.** While a player holds a job, he shall keep it until something happens that bears on that
   job; no one changes course over play that has nothing to do with him. Director, 2026-12-05: "context and nuance
   matters ... that doesnt mean a player should suddenly do a 180 and act strangely because someone executed a

@@ -80,20 +80,20 @@
 		]
 	},
 	"move_step_s": {
-		"value": 0.04,
+		"value": 0.025,
 		"unit": "s",
-		"text": "Bodies and the ball move in steps of 0.04 s: a setting of the game, not football (the step of the published pitch-control model). He still decides only every quarter second.",
+		"text": "Bodies and the ball move in steps of 1/40 s: a setting of the game, not football. A logged frame (0.1 s), a decision (a quarter second) and the reaction (0.7 s) are 4, 10 and 28 whole steps. He still decides only every quarter second.",
 		"src": [
-			"M-PC",
-			"M-FM"
+			"DIR-2026-12-11-STEP"
 		]
 	},
 	"reaction_s": {
 		"value": 0.7,
 		"unit": "s",
-		"text": "When his target changes he carries his speed and direction this long before he turns (soccer; no AFL figure, gap F7).",
+		"text": "When something new happens that changes where he is going (a tap, kick, handball, touch, the ball landing, a gather, his job changing), he carries his speed and direction until this long after it, then turns (soccer; no AFL figure, gap F7). Re-reckoning where he is going never restarts it.",
 		"src": [
-			"M-PC"
+			"M-PC",
+			"DIR-2026-12-11-REACT"
 		]
 	},
 	"quarter_peak_mps": {
@@ -341,6 +341,14 @@
 			"LAWS26"
 		]
 	},
+	"goal_square_m": {
+		"value": 9,
+		"unit": "m",
+		"text": "The Goal Square: two lines at right angles to the Goal Line, 9 m out from each goal post, joined by a straight line, the Kick-Off Line (Law 3.4).",
+		"src": [
+			"LAWS26"
+		]
+	},
 	"boundary_meets_behind_posts": {
 		"text": "The Boundary Line runs in an arc from the behind post at one end of the ground to the behind post at the other; the Goal Line and Behind Line close the playing surface between the posts (Laws 3.2(b), 3.5(e)).",
 		"src": [
@@ -353,6 +361,14 @@
 		"text": "Gravity pulls a ball in the air down at the standard acceleration of gravity, 9.806 65 m/s each second (exact by definition). Plain physics, not football.",
 		"src": [
 			"NIST-GN"
+		]
+	},
+	"left_handed_share": {
+		"value": 0.1,
+		"unit": "share of new players",
+		"text": "A new player is left-handed about 1 time in 10 (the general rate; no AFL count found); a real player is right-handed unless a source says otherwise. Each man's hand is his own and never changes.",
+		"src": [
+			"DIR-2026-12-09-HAND"
 		]
 	}
 }

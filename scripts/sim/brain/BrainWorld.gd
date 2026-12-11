@@ -1,0 +1,336 @@
+class_name BrainWorld
+extends RefCounted
+## One brain match's world (footballing-brain N3 step B, TODO row 232): the 36
+## men, the one ball and the clock on one ground, run in steps of 1/40 s
+## (body.json move_step_s, DIR-2026-12-11-STEP). One per match, no statics.
+##
+## Built from the legal centre setup (BrainCentreSetup.place, then its own check
+## problems_of) or not at all: a world that cannot be played whole holds no men
+## and says why (data that did not read clean, a setup refused or faulted, a man
+## left out, a man with no Speed rating or no known hand, a ball that cannot
+## move, the wrong minds). Never half-built.
+##
+## The men are numbered home 0-17 then away 18-35, each side in the team
+## screen's slot order (BrainRules.SLOT_KEYS); home is side 1 and kicks to +x.
+## Each man is {side, slot, player, id, name, number, club, hand, move}, move
+## his BrainMovement.
+##
+## Each step, in this order:
+## 1. thinks: every man due thinks, in man order, each from his own BrainView of
+##    the world as it stood at the start of the step. He thinks every quarter
+##    second (body.json think_s, M-FM), 10 whole steps, man k first at the first
+##    step at or after k x 0.25 / 36 s: man 0 alone at step 0, then three or
+##    four men a step. His view's news is what has happened (happen) since his
+##    last think. His mind gives back {target}, and react_at when the new target
+##    answers one of those happenings: its time. Then he reacts, carrying his
+##    line until 0.7 s after that happening (BrainMovement.react,
+##    DIR-2026-12-11-REACT); else he just heads for it (set_target), which never
+##    starts or stretches a carry, so a man re-reckoning a moving target never
+##    stops because something happened elsewhere.
+## 2. every man moves one step;
+## 3. the ball: a held ball goes with its holder at the height he took it, any
+##    other ball moves by itself (BrainBall.step);
+## 4. contacts: none yet (step C);
+## 5. the clock moves on a step; every 0.1 s the log, if there is one, is handed
+##    a frame of the world as it now stands.
+##
+## One set of dice per world: the setup draws first, then the minds in man
+## order. The world hands its log things and never reads it back, so a run with
+## a log, with none, or with one that keeps nothing plays the same to the bit.
+##
+## A mind is any object with think(i, view, ground, dice) -> {target: Vector2,
+## react_at: float (optional)}. A mind that gives back no finite target, or a
+## react_at that is not the time of something new to him, stops the world, with
+## the problem named.
+
+const MEN := 36
+const A_SIDE := 18
+
+var data: BrainData
+var ground: BrainGround
+## 36 men in the order above; [] when the world was not built.
+var men: Array = []
+var ball: BrainBall
+## Steps run, the step's length in seconds, and steps between one man's thinks
+## and between logged frames.
+var steps := 0
+var step_s := NAN
+var think_every := 0
+var log_every := 0
+var dice_seed := 0
+var label := ""
+## Why the world was not built or has stopped, [] while it runs.
+var problems: Array = []
+## Everything that has happened: read-only {t, kind, i}, oldest first.
+var happenings: Array = []
+
+var _dice: RandomNumberGenerator
+var _minds: Array = []
+## Handed begin, frame and event (job from step C) only; never read.
+var _log = null
+var _roster: Array = []
+## Each man's first think step, and how many happenings he had seen at his last.
+var _first := PackedInt32Array()
+var _heard := PackedInt32Array()
+
+
+## The world for `home` v `away` (FormationView.assign lists) on `on`, its dice
+## seeded with `with_seed`, man i decided by `minds[i]`, frames handed to
+## `to_log` or to nobody.
+static func make(brain_data: BrainData, on: BrainGround, home: Array, away: Array, with_seed: int,
+		minds: Array, to_log = null) -> BrainWorld:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = with_seed
+	var placed := BrainCentreSetup.place(on, brain_data, home, away, dice)
+	return BrainWorld.new(brain_data, on, placed, dice, minds, to_log)
+
+
+## The world from a setup already placed (`placed`, BrainCentreSetup.place's
+## result) with the dice that placed it; make() is the usual way in.
+func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: RandomNumberGenerator, minds: Array,
+		to_log = null) -> void:
+	data = brain_data
+	ground = on
+	_dice = dice
+	dice_seed = int(dice.seed)
+	if not data.ok():
+		problems.append("world: the brain's data did not read clean: %s" % str(data.errors))
+		return
+	if not (placed.get("problems", []) as Array).is_empty():
+		problems.append_array(placed["problems"])
+		return
+	var left_out: Array = placed.get("left_out", [])
+	if not left_out.is_empty():
+		problems.append("world: the setup left out %s; a world plays all 36" % str(left_out))
+		return
+	var faults := BrainCentreSetup.problems_of(ground, data, placed.get("men", []), left_out)
+	if not faults.is_empty():
+		for f in faults:
+			problems.append("world: the setup breaks the centre bounce rules: %s" % str(f))
+		return
+	_timing()
+	_check_minds(minds)
+	var built := _men_of(placed.get("men", []))
+	var b := BrainBall.new(data)
+	problems.append_array(b.problems)
+	if not problems.is_empty():
+		return
+	men = built
+	ball = b
+	_minds = minds.duplicate()
+	_log = to_log
+	_heard.resize(MEN)
+	_heard.fill(0)
+	_first.resize(MEN)
+	for k in MEN:
+		_first[k] = ceili(float(k * think_every) / float(MEN))
+	var roster: Array = []
+	for m in men:
+		var r := {"id": m["id"], "side": m["side"], "slot": m["slot"], "number": m["number"], "name": m["name"],
+				"club": m["club"], "hand": m["hand"]}
+		r.make_read_only()
+		roster.append(r)
+	roster.make_read_only()
+	_roster = roster
+	label = "%s v %s, %s, seed %d" % [men[0]["club"], men[A_SIDE]["club"], ground.name, dice_seed]
+	if _log != null:
+		_log.begin(ground, label, dice_seed, _roster)
+		_hand_frame()
+
+
+## True when the world was built whole and has not stopped.
+func ok() -> bool:
+	return problems.is_empty() and men.size() == MEN
+
+
+## The clock, in seconds.
+func now() -> float:
+	return float(steps) * step_s
+
+
+## The world as it stands now, as man `k`'s mind would see it at a think now
+## (with no man, no news).
+func view(k := -1) -> BrainView:
+	if not ok():
+		return null
+	return _view_of(_places(), _speeds(), _news(k))
+
+
+## Something happened now (`kind`, by man `who` or nobody): it is news to every
+## man at his next think (see the class notes). A position-log event word
+## (BrainLog.EVENTS) goes to the log too; anything else (a landing, a touch) is
+## for the minds only. A gather, kick, handball, mark or free always names its
+## man: one that does not, or names no man of the world, stops the world.
+func happen(kind: String, who := -1) -> void:
+	if not ok():
+		return
+	if who < -1 or who >= MEN:
+		problems.append("world: a %s at %.3f s by man %d, who is not in the match" % [kind, now(), who])
+		return
+	if who < 0 and BrainLog.NAMED.has(kind):
+		problems.append("world: a %s at %.3f s names no man" % [kind, now()])
+		return
+	var h := {"t": now(), "kind": kind, "i": who}
+	h.make_read_only()
+	happenings.append(h)
+	if _log != null and BrainLog.EVENTS.has(kind):
+		_log.event(now(), kind, who)
+
+
+## Run one step (see the class notes for the order).
+func step() -> void:
+	if not ok():
+		return
+	var due: Array = []
+	for k in MEN:
+		if steps >= _first[k] and (steps - _first[k]) % think_every == 0:
+			due.append(k)
+	if not due.is_empty():
+		# One picture of now for the step, and each man his own copy of it: a
+		# packed array handed on in GDScript is shared, not copied, so without
+		# duplicate() what one mind wrote to its view the next man would read.
+		var places := _places()
+		var speeds := _speeds()
+		for k in due:
+			if not _think(k, _view_of(places.duplicate(), speeds.duplicate(), _news(k))):
+				return
+	for m in men:
+		(m["move"] as BrainMovement).step(step_s)
+	if ball.mode == BrainBall.Mode.HELD:
+		var at: Vector2 = (men[ball.holder]["move"] as BrainMovement).pos
+		ball.carry(Vector3(at.x, at.y, ball.pos.z))
+	else:
+		ball.step(step_s)
+	steps += 1
+	if _log != null and steps % log_every == 0:
+		_hand_frame()
+
+
+## Man `k` thinks from `seen`; false (and the world stops) when his mind gives
+## back no finite target, or answers something that is not new to him.
+func _think(k: int, seen: BrainView) -> bool:
+	var intent = _minds[k].think(k, seen, ground, _dice)
+	if not (intent is Dictionary) or not ((intent as Dictionary).get("target") is Vector2) \
+			or not (intent["target"] as Vector2).is_finite():
+		problems.append("world: man %d's mind gave back no finite target at %.3f s: %s" % [k, now(), str(intent)])
+		return false
+	var mv: BrainMovement = men[k]["move"]
+	var to: Vector2 = intent["target"]
+	if (intent as Dictionary).has("react_at"):
+		var at = intent["react_at"]
+		if not _is_news_at(k, at):
+			problems.append("world: man %d's mind answers a happening at %s s, which is not new to him at %.3f s" % [
+					k, str(at), now()])
+			return false
+		mv.react(to, now() - float(at))
+	else:
+		mv.set_target(to)
+	_heard[k] = happenings.size()
+	return true
+
+
+## True when `at` is the time of something that happened since man `k` last
+## thought.
+func _is_news_at(k: int, at) -> bool:
+	if typeof(at) != TYPE_FLOAT and typeof(at) != TYPE_INT:
+		return false
+	for n in range(_heard[k], happenings.size()):
+		if float(happenings[n]["t"]) == float(at):
+			return true
+	return false
+
+
+## What has happened since man `k` last thought, read-only (nothing for no man).
+func _news(k: int) -> Array:
+	var out: Array = happenings.slice(_heard[k]) if k >= 0 and k < MEN else []
+	out.make_read_only()
+	return out
+
+
+func _view_of(places: PackedVector2Array, speeds: PackedVector2Array, new_to_him: Array) -> BrainView:
+	return BrainView.new(now(), steps, _roster, places, speeds, ball.pos, ball.vel, ball.mode, ball.holder,
+			new_to_him)
+
+
+func _places() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(MEN)
+	for i in MEN:
+		out[i] = (men[i]["move"] as BrainMovement).pos
+	return out
+
+
+func _speeds() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(MEN)
+	for i in MEN:
+		out[i] = (men[i]["move"] as BrainMovement).vel
+	return out
+
+
+func _hand_frame() -> void:
+	_log.frame(now(), _places(), ball.pos, ball.mode, ball.holder)
+
+
+## The step, and the think and log frame as whole numbers of steps; a problem
+## for any that is missing or not whole.
+func _timing() -> void:
+	step_s = data.need("move_step_s")
+	var think_s := data.need("think_s")
+	if is_nan(step_s) or step_s <= 0.0 or is_nan(think_s):
+		problems.append("world: no sourced move_step_s or think_s")
+		return
+	think_every = _whole(think_s, "a think (think_s)")
+	log_every = _whole(1.0 / float(BrainLog.HZ), "a logged frame (0.1 s)")
+
+
+func _whole(seconds: float, what: String) -> int:
+	var n := roundi(seconds / step_s)
+	if n < 1 or not is_equal_approx(float(n) * step_s, seconds):
+		problems.append("world: %s is not a whole number of %s s steps" % [what, str(step_s)])
+		return 0
+	return n
+
+
+func _check_minds(minds: Array) -> void:
+	if minds.size() != MEN:
+		problems.append("world: it needs 36 minds, one a man; it was given %d" % minds.size())
+		return
+	for k in MEN:
+		var mind = minds[k]
+		if not (mind is Object) or mind == null or not (mind as Object).has_method("think"):
+			problems.append("world: man %d's mind cannot think" % k)
+
+
+## The placed men in the world's order, each with his body; [] with problems
+## named when any man cannot be played.
+func _men_of(placed_men: Array) -> Array:
+	var by := {}
+	for m in placed_men:
+		by["%d:%s" % [int(m["side"]), str(m["slot"])]] = m
+	var out: Array = []
+	for side in [1, -1]:
+		for slot in BrainRules.SLOT_KEYS:
+			var key := "%d:%s" % [side, slot]
+			if not by.has(key):
+				problems.append("world: side %d has no %s" % [side, slot])
+				continue
+			var m: Dictionary = by[key]
+			var p: Dictionary = m["player"]
+			var who := "%s (side %d %s)" % [str(p.get("name", "?")), side, slot]
+			var speed := BrainMovement.speed_of(p)
+			if is_nan(speed):
+				problems.append("world: %s has no Speed rating" % who)
+				continue
+			var hand := data.hand_of(p)
+			if hand == "":
+				problems.append("world: %s has no known hand: %s" % [who, data.hand_unknown_why(p)])
+				continue
+			var mv := BrainMovement.new(speed, data, m["at"])
+			if not mv.problems.is_empty():
+				problems.append_array(mv.problems)
+				continue
+			out.append({"side": side, "slot": slot, "player": p, "id": str(p.get("id", "")),
+					"name": str(p.get("name", "")), "number": int(p.get("num", -1)), "club": str(p.get("club", "")),
+					"hand": hand, "move": mv})
+	return out

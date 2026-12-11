@@ -645,14 +645,32 @@ func _test_live_spots() -> void:
 	for kind in KINDS + ["bounce"]:
 		var vig = _scene(m, sim, me, str(kind), Vector2(390, 844))
 		var back: Transform2D = (vig.call("_ground_to_scene") as Transform2D).affine_inverse()
+		# The placement rule is unchanged: every man stands where the oval has him. The body
+		# rule (VignetteExtras.bodies, director 2026-12-04) is measured on top of it: a man
+		# whose live spot is inside a body width of another man's may be nudged off his spot
+		# by at most the overlap, (BODY - that gap); a man clear of everyone stays put.
+		var cast: Array = vig.get("_cast")
+		var from := {}
+		for o in cast:
+			from[o] = live.get(str(o["id"]), back * (o["at"] as Vector2)) if not o.has("ump") else back * (o["at"] as Vector2)
 		var off := 0.0
 		var n := 0
-		for e in (vig.get("_cast") as Array):
+		for e in cast:
 			if e.has("ump") or not live.has(str(e["id"])):
 				continue
 			n += 1
-			off = maxf(off, (back * (e["at"] as Vector2)).distance_to(live[str(e["id"])]))
-		_check(off < 0.01, "%s: every man round the scene stands where the oval has him (%d men, the furthest off %.2f m)" % [kind, n, off])
+			var mine: Vector2 = live[str(e["id"])]
+			var gap := INF
+			for o in cast:
+				if o != e:
+					gap = minf(gap, mine.distance_to(from[o]))
+			# Men the scene later cut from view still pushed him before they went.
+			for id in live:
+				if str(id) != str(e["id"]):
+					gap = minf(gap, mine.distance_to(live[id]))
+			var allow := maxf(0.0, X.BODY - gap)
+			off = maxf(off, (back * (e["at"] as Vector2)).distance_to(mine) - allow)
+		_check(off < 0.01, "%s: every man round the scene stands where the oval has him, bar the body rule's nudge (%d men, the furthest off %.2f m)" % [kind, n, off])
 		if str(kind) in ["duel", "hot"]:
 			var about := str(_moment(sim, me, str(kind)).get("player_id", ""))
 			_check(live.has(about), "%s: the oval has the man the call is about" % kind)

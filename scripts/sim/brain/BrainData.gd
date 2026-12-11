@@ -99,6 +99,47 @@ func need_range(id: String) -> Array:
 	return r
 
 
+## The hand a man hits with, "R" or "L" (DIR-2026-12-09-HAND): a "hand" on
+## the player (a source) wins; a real player is right-handed; a generated
+## player is left-handed when id_share("hand", his id) is below
+## left_handed_share. "" when it cannot be known (hand_unknown_why says why):
+## a sourced hand that is not R or L, a generated player with no id, or a
+## missing left_handed_share line (recorded in `missing`). Nothing is stored
+## and no dice are drawn, so no other draw moves and an old save's new players
+## have their hand at once.
+func hand_of(p: Dictionary) -> String:
+	var sourced := str(p.get("hand", ""))
+	if sourced != "":
+		return sourced if sourced == "R" or sourced == "L" else ""
+	if not bool(p.get("generated", false)):
+		return "R"
+	var id := str(p.get("id", ""))
+	if id == "":
+		return ""
+	var share := need("left_handed_share")
+	if is_nan(share):
+		return ""
+	return "L" if id_share("hand", id) < share else "R"
+
+
+## Why hand_of(p) gave "", as words for a refusal.
+func hand_unknown_why(p: Dictionary) -> String:
+	var sourced := str(p.get("hand", ""))
+	if sourced != "" and sourced != "R" and sourced != "L":
+		return "his sourced hand \"%s\" is not R or L" % sourced
+	if sourced == "" and bool(p.get("generated", false)) and str(p.get("id", "")) == "":
+		return "he is a new player with no id"
+	return "missing sourced lines %s" % str(missing)
+
+
+## A fixed share in [0, 1) for one fact of one man, from his id alone: the
+## first four bytes of a SHA-256 digest, which no engine update can change.
+## `what` keeps each fact's share apart from every other's.
+static func id_share(what: String, id: String) -> float:
+	var digest := ("%s|%s" % [what, id]).sha256_buffer()
+	return float(digest.decode_u32(0)) / 4294967296.0
+
+
 ## body.json's lines by id, a copy (for BrainRules' *_in body maths).
 func body_lines() -> Dictionary:
 	return (rules.get("body", {}) as Dictionary).duplicate(true)

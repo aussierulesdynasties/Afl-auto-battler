@@ -401,3 +401,17 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2621: 3D 1.0 plan: centre ball-up numbers sheet merged.
 - 232: Merged #2623: Players' brain, piece 3: the ground, the ball, a runner and the legal centre ball-up setup.
 - 202: Merged #2625: 3D 1.0 plan: centre ball-up first code merged.
+- 224: Merged #2627: Hand-set potentials: the 205 the director set on the potentials page.
+- 202: Merged #2632: MCG roof trusses: steel colour matched to the photos.
+- 202: Merged #2634: 3D 1.0 plan: Marvel lighting fixes merged (#2631).
+- 202: Merged #2635: MCG: seats pale grey-blue like the real ones, scoreboard back stands upright.
+- 202: Merged #2636: 3D 1.0 plan: MCG roof, seat and scoreboard fixes merged.
+- 233: Merged #2640: Remove the dice: no match is played until the footballing brain plays every match.
+- 240: Merged #2640: Remove the dice: no match is played until the footballing brain plays every match.
+- 232: Merged #2641: Players' brain, centre ball-up: real timings labelled, high half-forwards on the flanks, the MCG on its published size.
+- 202: Merged #2643: 3D 1.0 plan: dice engine removed, matches wait for the brain.
+- 232: Merged #2644: Brain: each new player has his own hand; the level mid stands on his ruck's side.
+- 232: Merged #2646: Brain: backs an arm's reach goal side; the 0.7 s reaction counts from what happened.
+- 202: Merged #2647: 3D 1.0 plan: centre ball-up legal at the MCG and Marvel.
+- 232: Merged #2648: The players' brain, centre ball-up step B: the world, the view, the log and the picture from above.
+- 202: Merged #2649: 3D 1.0 plan: centre ball-up step B merged.

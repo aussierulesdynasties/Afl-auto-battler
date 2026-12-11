@@ -37,6 +37,13 @@ Melbourne (AEDT, UTC+11). A line marked **Agent's proposal** or **Agent's note**
   ground's real size in `data/grounds.json`, or whose `goal_x` is not above 0 (poslog.gd:162-176).
 - **A player's ground-ball figure** (DIR-2026-12-09-GBSOURCE, `body.json:277-285`): the game keeps it in `StatBook`
   (`ground_ball_gets` in `FIRST_KEYS`, `scripts/sim/StatBook.gd:19`; `per_game`, `StatBook.gd:185`).
+- **A man's hand** (DIR-2026-12-09-HAND; `body.json` `left_handed_share`, 0.1): `BrainData.hand_of`. A "hand" on the
+  player (a source) wins; a real player is right-handed; a new (`generated`) player is left-handed when
+  `BrainData.id_share("hand", id)` (SHA-256 of `"hand|" + id`, first 4 bytes little-endian over 2^32; the test pins
+  D2027_01 at 0.934880891116336) is under the share. A hand that is not R or L, or a new player with no id, refuses
+  (`hand_unknown_why`). Nothing is stored and no dice are drawn. Over 10,200 ids the share is 9.94 in 100; the 2027-2036 classes hold 40 of 514. Real
+  rucks stay right-handed until a source names a left-handed one, so ball-ups between today's real lists still all
+  lean right (AGY, 11 Dec).
 - **Disk:** one test run's last step copied the whole game (4.8 GB) into the temp folder and filled D: at 01:40 on
   9 Dec; the brain test runs then put their temp files on C: (transcript 13a6b2b8, 2026-12-08T14:40-14:43Z). After
   the 13:30 clean-up D: had 86.3 GB free (same transcript, 2026-12-09T02:31Z).
@@ -79,13 +86,18 @@ Settle each before writing the test or class it names.
 - **Weight is 0 for some men.** The ruck's `weight_worth` is per kg (`jobs.json:100-106`), but
   `scripts/core/GameDB.gd` sets `weight_kg` to 0.0 for draftees (:756, `_load_draftees`) and list additions (:831,
   `_load_list_additions`). No data line says what a 0 means.
-- **Neither side's game plan reaches the tool.** The Win Contest high half-forward (`adjust.json:141-147`,
-  `slots.json:2954-2960`) depends on the plan. MatchSim keeps it in `tactics[side].gameplan` (`MatchSim.gd:67`;
+- **Neither side's game plan reaches the tool.** The Win Contest high half-forward (`adjust.json` contest
+  `centre_ballup`, `slots.json` HFFL and HFFR P1) depends on the plan. MatchSim keeps it in `tactics[side].gameplan` (`MatchSim.gd:67`;
   `set_tactics` :1271; `_plan` :1510); the tool's command (plan:279) has no plan option.
-- **Two of test (b)'s three grounds have no traced boundary.** `data/ground_boundaries.json` traces 9 grounds
-  (blacktown, cazalys, gmhba, manuka, north_hobart, norwood, people_first, riverway, marvel). The MCG and Bellerive
-  have a real size in `data/grounds.json` but no traced shape, and plan:265-266 names the fallback oval only "where
-  no size is known".
+- **Test (b)'s grounds are the MCG and Marvel** (director 11 Dec: "trace just the mcg and marvel"; Norwood and
+  Bellerive dropped). `data/ground_boundaries.json` has 10 grounds (blacktown, cazalys, gmhba, manuka, north_hobart,
+  norwood, people_first, riverway, marvel, mcg). Marvel's and the MCG's are their published sizes, not traces
+  (`fit_boundary.py` PUBLISHED): Marvel by his 29 Nov pick (the shut roof hides the line), the MCG by his 11 Dec
+  "the dimensions of the ground are easily googlable". Don't trace a ground whose published size will do.
+  `fit_boundary.py` stops if a published line reaches the model's fence (MCG run-off 2.9-7.2 m, Marvel 10.7-11.5 m).
+  For N4 (every match): every other ground with a published size and no line is refused today, and adding each to
+  PUBLISHED needs a FIT row (a 3D model). Give the brain a published-size ellipse straight from grounds.json then,
+  so no ground meets the MCG's roadblock again (AGY, 11 Dec).
 - **plan:248-261's "Still with no source" list predates the numbers sheet** (PRs 2617, 2619, 2620): the hitting
   side, bounce and roll, aim error and the tackle timings now have lines (numbers-sheet.md:16-17, :64-72; GF26 and
   GF21 registered at sources.json:46, :52). Check numbers-sheet.md before treating a plan item as open.

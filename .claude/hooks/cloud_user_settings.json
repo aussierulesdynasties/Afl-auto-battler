@@ -37,15 +37,6 @@
             "timeout": 30
           }
         ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ \"$CLAUDE_PROJECT_DIR\" = \"__REPO__\" ] || python3 \"__REPO__/.claude/hooks/rule_guard.py\" stop",
-            "timeout": 30
-          }
-        ]
       }
     ]
   }

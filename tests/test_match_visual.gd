@@ -2723,7 +2723,7 @@ func _test_traced_boundaries() -> void:
 					bad += 1
 		_check(bad == 0, "%s: inside, clamp, normal and width agree on the traced line all the way round (%d misses)" % [slug, bad])
 	# An untraced ground keeps its ellipse exactly.
-	MatchMotion.use_field(GroundModels.field_for("MCG"))
+	MatchMotion.use_field(GroundModels.field_for("SCG"))
 	var ell := (MatchMotion.HALF_WID - 4.0) * sqrt(maxf(0.0, 1.0 - pow(31.0 / (MatchMotion.HALF_LEN - 1.0), 2.0)))
 	_check(not MatchMotion.shaped() and MatchMotion.edge_y(31.0, -1.0, 4.0, 1.0) == ell,
 			"An untraced ground plays on the same ellipse as before, to the last bit")

@@ -2,22 +2,40 @@ extends RefCounted
 ## The players' brain at a centre ball-up (footballing-brain N3, TODO row 232),
 ## build steps 2-5: the ground at its real size, the one ball, a man's body
 ## moving at no more than his own rated top speed, and the legal setup before
-## the throw. Tests (a) and (c)-(h) wait for the steps that build them. Where
-## a line is missing (an untraced ground's shape, the full forward's place)
-## the classes refuse by name, and these tests check the refusal.
+## the throw; and step B: the world that runs them together over time (the 36
+## men, the ball, the clock, each man thinking every quarter second), the view
+## each man thinks from, the reaction counted from the happening his mind
+## answers, and the position log piece 2 reads and measures (tests (a), (f) and
+## (i) in the world). Tests (c)-(e), (g) and (h) wait for the steps that build
+## them. Where a line is missing (the shape of a ground with no line) the
+## classes refuse by name, and these tests check the refusal.
 ## Run through tests/run_brain_centre_tests.gd.
 ## Seeded by design: every setup draws from a RandomNumberGenerator seeded per
-## test (40000-40199); no match, season or draft is played.
+## test (40000-40199; the world's passages 40000, 7, 21 and 3003); no match,
+## season or draft is played.
 
 var failures: Array[String] = []
 var checks := 0
 
 const DIR := "res://scripts/sim/brain/"
-const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup"]
-## Test (b)'s grounds (implementation-plan.md, N3). Only Norwood has a traced
-## boundary; the MCG and Bellerive are refused until a line gives their shape.
-const GROUNDS := ["MCG", "Norwood Oval", "Bellerive Oval"]
+const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup", "BrainWorld",
+		"BrainView", "BrainLog"]
+## The position-log checker piece 2 reads with (tools only; tests may load it,
+## the brain never does).
+const POSLOG := "res://tools/balance/poslog.gd"
+## The behaviour probe piece 2 measures a position log with (tools only, as
+## POSLOG).
+const PROBE := "res://tools/balance/behaviour_probe.gd"
+## Test (b)'s grounds (implementation-plan.md, N3; director 11 Dec: "trace just
+## the mcg and marvel"). Both lines are their published sizes, read like a
+## traced line (data/ground_boundaries.json): Marvel by the director's pick of
+## 29 Nov (the shut roof hides the painted line), the MCG by his words of 11 Dec
+## ("the dimensions of the ground are easily googlable").
+const GROUNDS := ["MCG", "Marvel Stadium"]
+## The traced ground the other tests place on.
 const TRACED := "Norwood Oval"
+## A ground with a published size and no line yet: refused by name.
+const NO_LINE := "SCG"
 ## Test (b)'s seeds (implementation-plan.md, N3).
 const SEED_FROM := 40000
 const SEEDS := 200
@@ -27,6 +45,10 @@ const EPS := 1e-6
 ## Slack for a ball position summed over many float32 steps. Test-only
 ## numerical setting, not football.
 const STEP_EPS := 1e-4
+## Slack for a distance between two placed positions (single-precision
+## Vector2) anywhere on a ground up to 80 m from the centre. Test-only
+## numerical setting, not football.
+const PLACE_EPS := 1e-4
 ## Angles sampled round a boundary to measure it here: twice BrainGround's
 ## SAMPLES, so every point it measured is measured again. Test-only numerical
 ## setting, not football.
@@ -35,6 +57,38 @@ const MEASURE_SAMPLES := 7200
 ## enough to reach full stride and to turn), not football.
 const RUN_S := 12.0
 const TURN_AT_S := 4.0
+## The generated draft classes the hand test counts (about 500 new players),
+## and the career they come from. Test settings, not football.
+const HAND_YEARS := [2027, 2036]
+const HAND_SEED := 40000
+## About 1 in 10 over about 500 men: the band the count must land in. A
+## test-only band (three binomial spreads each way), not football.
+const HAND_SHARE_BAND := [0.06, 0.14]
+## The same check over many made-up ids, which catches a lean the draft
+## classes are too small to see: 5,000 ids, three and a half binomial spreads
+## each way. Test settings, not football.
+const HAND_IDS := 5000
+const HAND_IDS_BAND := [0.085, 0.115]
+## One id's share worked out outside the engine (Python's hashlib SHA-256 of
+## "hand|D2027_01", first four bytes little-endian over 2^32): an engine update
+## that moved any man's hand would move this.
+const HAND_PIN_ID := "D2027_01"
+const HAND_PIN := 0.934880891116336
+## Step B's passage: 10 s of 1/40 s steps on the MCG, Geelong v Hawthorn, seed
+## 40000; test (f)'s seeds, each run twice. Test settings, not football.
+const PASSAGE_STEPS := 400
+const WORLD_GROUND := "MCG"
+const WORLD_SEED := 40000
+const SAME_SEEDS := [7, 21, 3003]
+## The position log's own resolution: positions to the millimetre (poslog
+## version 1 frames come every 0.1 s). A setting of the log, not football.
+const LOG_MM := 0.001
+## The held-ball test: the height the test hands him the ball at, and where it
+## sends him. Test settings, not football.
+const HELD_Z := 1.0
+const HOLD_RUN := Vector2(0.0, 30.0)
+## How far the reaction test sends each man. A test setting, not football.
+const RUN_M := 30.0
 
 var _s := {}
 var _data = null
@@ -51,9 +105,25 @@ func run() -> void:
 	_t("_test_ball_moves_only_by_flight_roll_or_holder")
 	_t("_test_ball_roll_and_pick_up")
 	_t("_test_no_one_faster_than_his_rated_top_speed")
+	_t("_test_reaction_from_the_happening")
 	_t("_test_static_assign_matches_the_screen")
+	_t("_test_each_man_his_own_hand")
+	_t("_test_level_mid_on_his_rucks_hand")
 	_t("_test_legal_setup_200_seeds")
 	_t("_test_setup_check_refuses_illegal")
+	_t("_test_world_refuses_by_name")
+	_t("_test_world_men_in_slot_order")
+	_t("_test_world_thinks_on_time")
+	_t("_test_view_reaches_nothing")
+	_t("_test_log_is_a_position_log")
+	_t("_test_same_seed_same_passage")
+	_t("_test_no_reading_ahead")
+	_t("_test_world_no_one_faster_than_top")
+	_t("_test_world_held_ball_goes_with_holder")
+	_t("_test_world_reaction_from_a_happening")
+	_t("_test_world_stops_on_a_bad_intent")
+	_t("_test_world_ball_in_play_logged")
+	_t("_test_world_events_reach_the_probe")
 	print(Ran.line("Brain centre", self))
 
 
@@ -108,14 +178,18 @@ func _test_sourced_lines_read_by_id() -> void:
 		return
 	var want := {"gravity_mps2": 9.80665, "fifty_arc_m": 50.0, "goal_post_gap_m": 6.4, "centre_square_m": 50.0,
 			"ten_metre_circle_m": 10.0, "centre_circle_m": 3.0, "mid_nearest_m": 5.0, "mid_furthest_m": 25.0,
-			"roll_decel_mps2": 6.3, "reaction_s": 0.7, "gather_reach": 0.835, "gather_speed_limit": 5.0}
+			"roll_decel_mps2": 6.3, "reaction_s": 0.7, "gather_reach": 0.835, "gather_speed_limit": 5.0,
+			"left_handed_share": 0.1}
 	for id in want:
 		var v = d.number(id)
 		_check(v != null and absf(float(v) - float(want[id])) < EPS, "line %s reads %s (got %s)" % [id, want[id], str(v)])
 		var src: Array = (d.line(id) as Dictionary).get("src", [])
 		_check(not src.is_empty(), "line %s carries its source" % id)
 	var ranges := {"ruck_at_throw_m": [3.0, 4.5], "mid_at_throw_m": [4.8, 8.6], "wing_at_throw_m": [24.0, 28.2],
-			"fwd_from_goal_m": [30.0, 50.0], "fwd_highest_from_goal_m": [40.0, 50.0], "bounce_back_m": [0.6, 1.0]}
+			"fwd_from_goal_m": [30.0, 50.0], "fwd_highest_from_goal_m": [40.0, 50.0], "bounce_back_m": [0.6, 1.0],
+			# The grand final's centre ball-up timings (GF26), the checks the passage is measured against.
+			"throw_to_first_kick_s": [2.5, 3.5], "throw_to_hit_s": [1.12, 1.45], "tap_lands_m": [0.75, 5.03],
+			"hit_to_holder_s": [0.04, 3.24], "hit_to_disposal_s": [1.0, 4.4]}
 	for id in ranges:
 		_check(d.range_of(id) == ranges[id], "range %s reads %s (got %s)" % [id, str(ranges[id]), str(d.range_of(id))])
 	# A gap never reads as a number, and a range-only line has no value.
@@ -134,20 +208,21 @@ func _ground(name: String):
 
 
 func _test_ground_real_size() -> void:
-	var traced := {"MCG": false, "Norwood Oval": true, "Bellerive Oval": false}
-	var size := {"MCG": Vector2(160, 141), "Norwood Oval": Vector2(164, 109), "Bellerive Oval": Vector2(175, 122)}
-	_check(GROUNDS.size() == 3, "three test grounds")
-	for name in GROUNDS:
+	var has_line := {"MCG": true, "Marvel Stadium": true, "Norwood Oval": true, "SCG": false}
+	var size := {"MCG": Vector2(160, 141), "Marvel Stadium": Vector2(160, 129), "Norwood Oval": Vector2(164, 109),
+			"SCG": Vector2(155, 136)}
+	_check(GROUNDS.size() == 2, "two test grounds")
+	for name in GROUNDS + [TRACED, NO_LINE]:
 		var g = _ground(name)
 		if g == null:
 			return
 		_check(g.has_known_size() and absf(float(g.length) - size[name].x) < EPS and absf(float(g.width) - size[name].y) < EPS,
 				"%s has its published size %s" % [name, str(size[name])])
-		_check(g.has_traced_shape() == traced[name], "%s traced shape: %s" % [name, traced[name]])
-		if not traced[name]:
-			# No line gives an untraced ground's shape: it is not played on a guess.
-			_check(not g.ok() and str(g.problems).contains("no traced boundary"),
-					"%s, untraced, is refused by name: %s" % [name, str(g.problems)])
+		_check(g.has_shape() == has_line[name], "%s has a line: %s" % [name, has_line[name]])
+		if not has_line[name]:
+			# A ground with no line is not played on a guess.
+			_check(not g.ok() and str(g.problems).contains("no boundary line"),
+					"%s, with no line, is refused by name: %s" % [name, str(g.problems)])
 			_check(not g.on_ground(Vector2.ZERO), "%s: nothing is on a ground with no shape" % name)
 			continue
 		_check(g.ok(), "%s can be played: %s" % [name, str(g.problems)])
@@ -335,7 +410,7 @@ func _test_no_one_faster_than_his_rated_top_speed() -> void:
 		var over := 0
 		for i in int(RUN_S / step):
 			if i == int(TURN_AT_S / step):
-				man.set_target(Vector2(-50.0, 80.0))
+				man.react(Vector2(-50.0, 80.0), 0.0)
 			var before: Vector2 = man.pos
 			man.step(step)
 			var mps: float = (man.pos - before).length() / step
@@ -362,21 +437,110 @@ func _test_no_one_faster_than_his_rated_top_speed() -> void:
 	var quick = m_s.new(70.0, d, Vector2.ZERO)
 	quick.set_velocity(Vector2(50.0, 0.0))
 	_check(absf(quick.vel.length() - float(quick.top)) < EPS, "a speed handed in above his top is cut to it")
-	# The reaction carry: a new target while moving keeps his line for 0.7 s.
-	var turn = m_s.new(70.0, d, Vector2.ZERO)
-	turn.set_target(Vector2(100.0, 0.0))
-	for i in 50:
-		turn.step(step)
+
+
+## The director's 11 Dec ruling (DIR-2026-12-11-REACT): the 0.7 s starts only
+## when something new happens that changes his run, counted from the moment it
+## happened; re-reckoning where he is going never restarts or stretches it.
+func _test_reaction_from_the_happening() -> void:
+	var m_s = _cls("BrainMovement")
+	var d = _d()
+	if m_s == null or d == null:
+		return
+	var step := float(d.number("move_step_s"))
+	var reaction := float(d.number("reaction_s"))
+	# The step is 1/40 s (DIR-2026-12-11-STEP): the reaction is 28 whole steps.
+	_check(is_equal_approx(step, 0.025) and roundi(reaction / step) == 28,
+			"the step is 1/40 s and the 0.7 s reaction is 28 whole steps (step %s)" % str(step))
+	var whole := roundi(reaction / step)
+	var running := func():
+		var m = m_s.new(70.0, d, Vector2.ZERO)
+		m.set_target(Vector2(100.0, 0.0))
+		for i in 50:
+			m.step(step)
+		return m
+	# Something new, just now: he carries his line for 0.7 s, then turns.
+	var turn = running.call()
 	var v0: Vector2 = turn.vel
-	turn.set_target(Vector2(0.0, 100.0))
 	var y0: float = turn.pos.y
-	# Whole steps that end inside the 0.7 s carry (at a 0.04 s step, 17 of them).
-	for i in int(floor(float(d.number("reaction_s")) / step)):
+	turn.react(Vector2(0.0, 100.0), 0.0)
+	for i in whole:
 		turn.step(step)
-	_check(absf(float(turn.pos.y) - y0) < EPS and turn.vel == v0, "for 0.7 s after a new target he carries his line")
+	_check(absf(float(turn.pos.y) - y0) < EPS and turn.vel == v0 and int(turn.instant_turns) == 0,
+			"for all 28 steps (0.7 s) after a tap he carries his line")
 	turn.step(step)
-	turn.step(step)
-	_check(float(turn.pos.y) > y0, "then he heads for the new target")
+	_check(float(turn.pos.y) > y0 and int(turn.instant_turns) == 1, "and on the 29th he heads for the new target")
+	# He sees it at his next think, 0.16 s after the tap: 0.54 s more, not 0.7 s.
+	var late = running.call()
+	var lv: Vector2 = late.vel
+	var ly: float = late.pos.y
+	late.react(Vector2(0.0, 100.0), 0.16)
+	var late_steps := int(floor((reaction - 0.16) / step))
+	for i in late_steps:
+		late.step(step)
+	_check(absf(float(late.pos.y) - ly) < EPS and late.vel == lv, "a man who thinks 0.16 s after the tap carries until 0.7 s after it")
+	late.step(step)
+	_check(float(late.pos.y) > ly, "and turns in the step where 0.7 s after the tap falls, not 0.86 s (step %d)" % (late_steps + 1))
+	# Something new 0.7 s or more ago, or happening before it happened.
+	for since in [reaction, 1.0]:
+		var old = running.call()
+		var oy: float = old.pos.y
+		old.react(Vector2(0.0, 100.0), since)
+		_check(float(old.carry_left()) == 0.0, "something new %.2f s ago leaves no carry" % since)
+		old.step(step)
+		_check(float(old.pos.y) > oy, "so he turns at once (%.2f s ago)" % since)
+	var ahead = running.call()
+	ahead.react(Vector2(0.0, 100.0), -0.5)
+	_check(absf(float(ahead.carry_left()) - reaction) < EPS, "nothing carries longer than 0.7 s, even from a time not yet come")
+	# A man standing still has no line to carry.
+	var still = m_s.new(70.0, d, Vector2.ZERO)
+	still.react(Vector2(0.0, 100.0), 0.0)
+	_check(float(still.carry_left()) == 0.0, "a man standing still starts no carry")
+	still.step(step)
+	_check(float(still.pos.y) > 0.0, "and sets off for the new target at once")
+	# Re-reckoning with nothing new: no reaction, he turns at once.
+	var recount = running.call()
+	var ry: float = recount.pos.y
+	recount.set_target(Vector2(0.0, 100.0))
+	recount.step(step)
+	_check(float(recount.pos.y) > ry, "re-reckoning where he is going is no reaction: he turns at once")
+	# Re-reckoning during a reaction neither restarts nor stretches it.
+	var mid = running.call()
+	var mv: Vector2 = mid.vel
+	mid.react(Vector2(0.0, 100.0), 0.0)
+	for i in 10:
+		mid.step(step)
+	mid.set_target(Vector2(0.0, -100.0))
+	for i in whole - 10:
+		mid.step(step)
+	_check(mid.vel == mv, "re-reckoning 0.25 s into a reaction lets it run on")
+	mid.step(step)
+	_check(float(mid.vel.y) < 0.0, "and it ends 0.7 s after the tap, toward the re-reckoned target")
+	# A second happening that changes his run again: the later of the two ends.
+	var twice = running.call()
+	var tv: Vector2 = twice.vel
+	twice.react(Vector2(0.0, 100.0), 0.0)
+	for i in 10:
+		twice.step(step)
+	twice.react(Vector2(0.0, -100.0), 0.0)
+	for i in whole:
+		twice.step(step)
+	_check(twice.vel == tv, "a second happening 0.25 s later carries him until 0.7 s after it")
+	twice.step(step)
+	_check(float(twice.vel.y) < 0.0, "then he heads for the second target")
+	# A second happening whose 0.7 s ends sooner does not cut the first short.
+	var sooner = running.call()
+	sooner.react(Vector2(0.0, 100.0), 0.0)
+	for i in 10:
+		sooner.step(step)
+	var left: float = sooner.carry_left()
+	sooner.react(Vector2(0.0, -100.0), 0.5)
+	_check(float(sooner.carry_left()) == left, "a second happening seen 0.5 s late keeps the first one's longer carry")
+	# A happening that leaves his run as it is: no reaction.
+	var same = running.call()
+	var target: Vector2 = same.target
+	same.react(target, 0.0)
+	_check(float(same.carry_left()) == 0.0, "a happening that does not change where he is going starts no reaction")
 
 
 func _test_static_assign_matches_the_screen() -> void:
@@ -401,36 +565,278 @@ func _sides() -> Array:
 	return [FormationView.assign(h.ground, h.bench), FormationView.assign(a.ground, a.bench)]
 
 
+## His 9 Dec ruling (DIR-2026-12-09-HAND): a real player is right-handed
+## unless a source says otherwise; a new player is left-handed about 1 time in
+## 10, always the same hand, from nothing but his id. Without the
+## left_handed_share line nobody's hand is guessed and no ball-up is set up.
+func _test_each_man_his_own_hand() -> void:
+	var d = _d()
+	var bd = _cls("BrainData")
+	var bg = _cls("BrainGround")
+	var cs = _cls("BrainCentreSetup")
+	if d == null or bd == null or bg == null or cs == null:
+		return
+	var real := 0
+	var real_left := 0
+	for code in ["GEE", "HAW"]:
+		for p in GameDB.club_list(code):
+			if bool((p as Dictionary).get("generated", false)):
+				continue
+			real += 1
+			if d.hand_of(p) != "R":
+				real_left += 1
+	_check(real > 0 and real_left == 0, "every real Geelong and Hawthorn player is right-handed (%d of %d not)" % [
+			real_left, real])
+	var sourced: Dictionary = (GameDB.club_list("GEE")[0] as Dictionary).duplicate(true)
+	sourced["hand"] = "L"
+	_check(d.hand_of(sourced) == "L", "a real player a source makes left-handed is left-handed")
+	var made := 0
+	var left := 0
+	var steady := true
+	var a_left: Dictionary = {}
+	var a_right: Dictionary = {}
+	for year in range(int(HAND_YEARS[0]), int(HAND_YEARS[1]) + 1):
+		for p in Prospects.generate_class(year, HAND_SEED):
+			made += 1
+			var h: String = d.hand_of(p)
+			if h != d.hand_of((p as Dictionary).duplicate(true)) or (h != "L" and h != "R"):
+				steady = false
+			if h == "L":
+				left += 1
+				if a_left.is_empty():
+					a_left = p
+			elif a_right.is_empty():
+				a_right = p
+	var share := float(left) / float(maxi(made, 1))
+	print("Hands: %d of %d new players in the %d-%d draft classes are left-handed (%.1f in 100)." % [left, made,
+			HAND_YEARS[0], HAND_YEARS[1], share * 100.0])
+	_check(made > 0 and steady, "each new player has one hand, the same every time he is asked (%d men)" % made)
+	_check(share >= float(HAND_SHARE_BAND[0]) and share <= float(HAND_SHARE_BAND[1]),
+			"about 1 new player in 10 is left-handed: %d of %d" % [left, made])
+	var many_left := 0
+	for i in HAND_IDS:
+		if d.hand_of({"id": "T_%d" % i, "generated": true}) == "L":
+			many_left += 1
+	var many_share := float(many_left) / float(HAND_IDS)
+	_check(many_share >= float(HAND_IDS_BAND[0]) and many_share <= float(HAND_IDS_BAND[1]),
+			"about 1 in 10 over %d made-up ids: %d" % [HAND_IDS, many_left])
+	_check(absf(bd.id_share("hand", HAND_PIN_ID) - HAND_PIN) < 1e-9,
+			"%s's share is %.12f, as worked out outside the engine (%.12f)" % [HAND_PIN_ID,
+			bd.id_share("hand", HAND_PIN_ID), HAND_PIN])
+	if a_left.is_empty() or a_right.is_empty():
+		_check(false, "the classes hold both a left- and a right-handed new player")
+		return
+	# His hand is his own: a new name (a father-son draftee's family name) or a
+	# kicking foot (Club Forge's choice) leaves it.
+	for p in [a_left, a_right]:
+		var other := (p as Dictionary).duplicate(true)
+		var was: String = d.hand_of(p)
+		other["name"] = "Someone Else"
+		other["generic_name"] = "Someone Else"
+		other["foot"] = "R" if was == "L" else "L"
+		_check(d.hand_of(other) == was, "a new %s-handed player keeps his hand with a new name and the other foot" % was)
+	# Nothing to read it from, no guess: a sourced hand that is not R or L, or a
+	# new player with no id.
+	var odd: Dictionary = sourced.duplicate(true)
+	odd["hand"] = "left"
+	_check(d.hand_of(odd) == "" and d.hand_unknown_why(odd).contains("not R or L"),
+			"a sourced hand that is not R or L is not guessed: %s" % d.hand_unknown_why(odd))
+	var no_id: Dictionary = a_left.duplicate(true)
+	no_id.erase("id")
+	_check(d.hand_of(no_id) == "" and d.hand_unknown_why(no_id).contains("no id"),
+			"a new player with no id has no hand guessed: %s" % d.hand_unknown_why(no_id))
+	# A refused side places nobody, the home side's men included: the away ruck
+	# with no id, then an away side a man short.
+	var full = _ground(TRACED)
+	if full != null:
+		for case in ["no id", "not 18"]:
+			var two := _sides()
+			var away: Array = _with_ruck(two[1], no_id) if case == "no id" else _less_one(two[1])
+			var rng_r := RandomNumberGenerator.new()
+			rng_r.seed = SEED_FROM
+			var refused: Dictionary = cs.place(full, d, two[0], away, rng_r)
+			_check((refused["men"] as Array).is_empty() and (refused["left_out"] as Array).is_empty()
+					and str(refused["problems"]).contains(case),
+					"a refused away side (%s) leaves no men placed: %d men, %s" % [case,
+					(refused["men"] as Array).size(), str(refused["problems"])])
+	# No line, no guess.
+	var rules: Dictionary = (d.rules as Dictionary).duplicate(true)
+	(rules["body"] as Dictionary).erase("left_handed_share")
+	var gapped = bd.from_parts(rules, d.grounds, d.boundaries)
+	_check(gapped.hand_of(a_left) == "" and gapped.missing.has("left_handed_share"),
+			"with no left_handed_share line a new player's hand is not guessed")
+	_check(gapped.hand_of(sourced) == "L", "a sourced hand still reads with no left_handed_share line")
+	var g = bg.named(TRACED, gapped)
+	var sides := _sides()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED_FROM
+	var r: Dictionary = cs.place(g, gapped, sides[0], sides[1], rng)
+	_check((r["men"] as Array).is_empty() and str(r["problems"]).contains("left_handed_share"),
+			"no centre ball-up is set up without the left_handed_share line: %s" % str(r["problems"]))
+
+
+## `assigned` (a FormationView.assign() list) with `ruck` in the ruck slot, on
+## a copy: the club's own list is not touched.
+func _with_ruck(assigned: Array, ruck: Dictionary) -> Array:
+	var out: Array = []
+	for e in assigned:
+		var c: Dictionary = (e as Dictionary).duplicate()
+		if not bool(c.get("bench", false)) and str((c["slot"] as Dictionary)["key"]) == "RUCK":
+			c["player"] = ruck.duplicate(true)
+		out.append(c)
+	return out
+
+
+## A copy of the ruck of `assigned` with `hand` as a sourced fact.
+func _ruck_with_hand(assigned: Array, hand: String) -> Dictionary:
+	for e in assigned:
+		if not bool(e.get("bench", false)) and str((e["slot"] as Dictionary)["key"]) == "RUCK":
+			var p: Dictionary = (e["player"] as Dictionary).duplicate(true)
+			p["hand"] = hand
+			return p
+	return {}
+
+
+## `assigned` without its first man on the ground (a copy).
+func _less_one(assigned: Array) -> Array:
+	var out: Array = []
+	var dropped := false
+	for e in assigned:
+		if not dropped and not bool(e.get("bench", false)):
+			dropped = true
+			continue
+		out.append(e)
+	return out
+
+
+## The first left- and right-handed new players of the hand test's draft
+## classes, by hand ({"L": player, "R": player}), with no "hand" on them.
+func _new_men_by_hand(d) -> Dictionary:
+	var out := {}
+	for year in range(int(HAND_YEARS[0]), int(HAND_YEARS[1]) + 1):
+		for p in Prospects.generate_class(year, HAND_SEED):
+			var h: String = d.hand_of(p)
+			if not out.has(h):
+				out[h] = p
+			if out.has("L") and out.has("R"):
+				return out
+	return out
+
+
+## The level mid stands on the side of his ruck's own hand, on either side of
+## the ground and for either hand, whether a source names the ruck's hand or he
+## is a new player whose hand comes from his id; the other inside mid stands
+## behind the ruck.
+func _test_level_mid_on_his_rucks_hand() -> void:
+	var cs = _cls("BrainCentreSetup")
+	var d = _d()
+	var g = _ground(TRACED)
+	if cs == null or d == null or g == null:
+		return
+	var new_men := _new_men_by_hand(d)
+	if not (new_men.has("L") and new_men.has("R")):
+		_check(false, "the draft classes hold a left- and a right-handed new player")
+		return
+	for case in [["sourced", "L", "R"], ["sourced", "R", "L"], ["new", "L", "R"], ["new", "R", "L"]]:
+		var hands := [str(case[1]), str(case[2])]
+		var sides := _sides()
+		var rucks: Array = []
+		for k in 2:
+			var ruck: Dictionary = _ruck_with_hand(sides[k], hands[k]) if case[0] == "sourced" \
+					else (new_men[hands[k]] as Dictionary)
+			if case[0] == "new":
+				_check(not ruck.has("hand") and d.hand_of(ruck) == hands[k],
+						"the new ruck has no hand written on him and reads %s-handed" % hands[k])
+			rucks.append(ruck)
+		var home := _with_ruck(sides[0], rucks[0])
+		var away := _with_ruck(sides[1], rucks[1])
+		var rng := RandomNumberGenerator.new()
+		rng.seed = SEED_FROM
+		var r: Dictionary = cs.place(g, d, home, away, rng)
+		var men: Array = r["men"]
+		_check(men.size() == 36 and cs.problems_of(g, d, men, r["left_out"]).is_empty(),
+				"%s rucks, home %s-handed, away %s-handed: a legal setup: %s" % [case[0], hands[0], hands[1],
+				str(r["problems"])])
+		for k in 2:
+			var side := 1 if k == 0 else -1
+			var at := {}
+			for m in men:
+				if int(m["side"]) == side:
+					at[str(m["slot"])] = m["at"]
+			if not (at.has("RUCK") and at.has("IL") and at.has("IR")):
+				_check(false, "side %d has its ruck and both inside mids placed" % side)
+				continue
+			var hand: String = hands[k]
+			var level := "IL" if hand == "L" else "IR"
+			var behind := "IR" if level == "IL" else "IL"
+			# His own left (-1) or right (1) as he faces the goal he attacks, on
+			# the ground's y: the team sheet's own sides (_slot_side).
+			var own := -1.0 if hand == "L" else 1.0
+			var rk: Vector2 = at["RUCK"]
+			var lv: Vector2 = at[level]
+			var bh: Vector2 = at[behind]
+			_check(absf(lv.x - rk.x) < EPS and signf(lv.y) == own * float(side),
+					"side %d, %s %s-handed ruck: %s level with him, on his %s" % [side, case[0], hand, level,
+					"left" if hand == "L" else "right"])
+			_check(absf(bh.y) < EPS and bh.x * float(side) < rk.x * float(side),
+					"side %d, %s %s-handed ruck: %s behind him" % [side, case[0], hand, behind])
+
+
 ## Nobody is left out since the director placed the full forward in the
 ## goal square (DIR-2026-12-09-SIXTH).
 func _expected_left_out(left_out: Array) -> bool:
 	return left_out.is_empty()
 
 
-## Test (b): a legal setup on 200 seeds at each of the three grounds. What can
-## be built is checked strictly; what a gap blocks is refused by name and the
-## plan's full finish line is printed as not met.
+## The director's 11 Dec ruling (DIR-2026-12-11-BACKS): each back stands one
+## arm's reach nearer the goal he defends than his man, on the line from his man
+## to that goal's middle. "" when all twelve stand so, else the first that
+## does not.
+func _backs_goal_side(cs, g, d, men: Array) -> String:
+	var reach := float(d.need("gather_reach"))
+	var at := {}
+	for m in men:
+		at["%d:%s" % [int(m["side"]), str(m["slot"])]] = m["at"]
+	var mirror: Dictionary = cs._mirror_pairs()
+	var n := 0
+	for m in men:
+		var slot := str(m["slot"])
+		if not mirror.has(slot):
+			continue
+		var side := int(m["side"])
+		var key := "%d:%s" % [-side, str(mirror[slot])]
+		if not at.has(key):
+			return "side %d %s: his man %s is not on the ground" % [side, slot, key]
+		var his: Vector2 = at[key]
+		var goal: Vector2 = g.goal_centre(-side)
+		var back: Vector2 = m["at"]
+		var on_line := absf((goal - his).normalized().cross(back - his)) < PLACE_EPS
+		if not on_line or absf(back.distance_to(his) - reach) > PLACE_EPS \
+				or back.distance_to(goal) >= his.distance_to(goal):
+			return "side %d %s at %s, not %.3f m goal side of his man at %s" % [side, slot, str(back), reach, str(his)]
+		n += 1
+	return "" if n == 12 else "%d of 12 backs checked" % n
+
+
+## Test (b): a legal setup on 200 seeds at each test ground, checked strictly,
+## and a ground with no line refused by name.
 func _test_legal_setup_200_seeds() -> void:
 	var cs = _cls("BrainCentreSetup")
 	var d = _d()
 	if cs == null or d == null:
 		return
 	var sides := _sides()
-	var legal := 0
-	var refused_untraced := 0
+	var total := 0
 	var shown := 0
 	for name in GROUNDS:
 		var g = _ground(name)
 		if g == null:
 			return
+		var legal := 0
 		for i in SEEDS:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = SEED_FROM + i
 			var r: Dictionary = cs.place(g, d, sides[0], sides[1], rng)
-			if not g.has_traced_shape():
-				if str(r["problems"]).contains("no traced boundary") and (r["men"] as Array).is_empty():
-					refused_untraced += 1
-				continue
 			var bad: Array = (r["problems"] as Array) + cs.problems_of(g, d, r["men"], r["left_out"])
 			if not _expected_left_out(r["left_out"]):
 				bad.append("left out %s, not nobody" % str(r["left_out"]))
@@ -443,17 +849,26 @@ func _test_legal_setup_200_seeds() -> void:
 						ff_ok += 1
 			if ff_ok != 2:
 				bad.append("%d of 2 full forwards in the middle of the goal square" % ff_ok)
+			var backs := _backs_goal_side(cs, g, d, r["men"])
+			if backs != "":
+				bad.append(backs)
 			if bad.is_empty():
 				legal += 1
 			elif shown < 5:
 				shown += 1
 				_check(false, "%s seed %d: %s" % [name, SEED_FROM + i, str(bad)])
-	_check(legal == SEEDS, "%d of %d Norwood setups legal for every man a line places (seeds %d-%d)" % [legal, SEEDS,
-			SEED_FROM, SEED_FROM + SEEDS - 1])
-	_check(refused_untraced == SEEDS * 2, "%d of %d MCG and Bellerive setups refused by name (no traced boundary)" % [
-			refused_untraced, SEEDS * 2])
-	print("Test (b) as the plan writes it (600 full 6-6-6 setups on the MCG, Norwood and Bellerive): NOT MET. "
-			+ "%d of 600 placed, all 36 men each. Gap: untraced ground's shape (MCG, Bellerive)." % legal)
+		_check(legal == SEEDS, "%d of %d %s setups legal, all 36 men placed (seeds %d-%d)" % [legal, SEEDS, name,
+				SEED_FROM, SEED_FROM + SEEDS - 1])
+		total += legal
+	var none = _ground(NO_LINE)
+	if none != null:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = SEED_FROM
+		var r: Dictionary = cs.place(none, d, sides[0], sides[1], rng)
+		_check(str(r["problems"]).contains("no boundary line") and (r["men"] as Array).is_empty(),
+				"%s, with no line, is refused by name and places nobody: %s" % [NO_LINE, str(r["problems"])])
+	print("Test (b) as the plan writes it (400 full 6-6-6 setups on the MCG and Marvel): %s. %d of 400 placed." % [
+			"MET" if total == SEEDS * GROUNDS.size() else "NOT MET", total])
 
 
 func _test_setup_check_refuses_illegal() -> void:
@@ -499,3 +914,936 @@ func _test_setup_check_refuses_illegal() -> void:
 	var lo_wing: Array = lo.duplicate(true)
 	lo_wing.append({"side": 1, "slot": "WL", "why": "test"})
 	_check(not cs.problems_of(g, d, no_wing, lo_wing).is_empty(), "only a forward or back may be left out by a gap")
+
+
+# Step B: the world, the view, the log (n3_step_b_proposal.md rev 2, approved
+# by the director 11 Dec: "1/40 s step (Recommended)").
+
+## Step B's world on `ground_name`, from the two team sheets the game's own team
+## screen deals (Geelong v Hawthorn unless `sides` is given), its dice seeded
+## with `seed`, every man decided by `mind`, handing its frames to `log` (or to
+## nobody). Null when a class is missing.
+func _world(mind, dice_seed := WORLD_SEED, log = null, sides := [], ground_name := WORLD_GROUND):
+	var bw = _cls("BrainWorld")
+	var d = _d()
+	var g = _ground(ground_name)
+	if bw == null or d == null or g == null:
+		return null
+	var two: Array = sides if not sides.is_empty() else _sides()
+	return bw.make(d, g, two[0], two[1], dice_seed, _minds(mind), log)
+
+
+## The same mind for all 36 men.
+func _minds(mind) -> Array:
+	var out: Array = []
+	for i in 36:
+		out.append(mind)
+	return out
+
+
+func _log():
+	var bl = _cls("BrainLog")
+	return bl.new() if bl != null else null
+
+
+## A world that built whole, else a failed check naming why (and null).
+func _whole(w, what: String):
+	if w == null:
+		return null
+	if not w.ok():
+		_check(false, "%s: the world was not built: %s" % [what, str(w.problems)])
+		return null
+	return w
+
+
+## A world's problems as they were written, one a line (str() of the list
+## escapes each apostrophe, so "man 0's mind" would never match).
+func _said(w) -> String:
+	return "\n".join(PackedStringArray(w.problems))
+
+
+## Where `key` stands in the team screen's slot order (FormationView.SLOTS).
+func _slot_index(key: String) -> int:
+	for i in FormationView.SLOTS.size():
+		if str(FormationView.SLOTS[i]["key"]) == key:
+			return i
+	return -1
+
+
+## `assigned` with the man in `slot` changed by `change` (on a copy of him; the
+## club's own list is not touched).
+func _with_change(assigned: Array, slot: String, change: Callable) -> Array:
+	var out: Array = []
+	for e in assigned:
+		var c: Dictionary = (e as Dictionary).duplicate()
+		if not bool(c.get("bench", false)) and str((c["slot"] as Dictionary)["key"]) == slot:
+			var p: Dictionary = (c["player"] as Dictionary).duplicate(true)
+			change.call(p)
+			c["player"] = p
+		out.append(c)
+	return out
+
+
+## Every man's position and speed, and the ball's, exactly.
+func _state(w) -> Array:
+	var pos := PackedVector2Array()
+	var vel := PackedVector2Array()
+	for m in w.men:
+		pos.append(m["move"].pos)
+		vel.append(m["move"].vel)
+	return [pos, vel, w.ball.pos, w.ball.vel, int(w.ball.mode), int(w.ball.holder), int(w.steps)]
+
+
+## True when `v` is, or holds, an object.
+func _reaches_object(v) -> bool:
+	match typeof(v):
+		TYPE_OBJECT:
+			return v != null
+		TYPE_ARRAY:
+			for x in v:
+				if _reaches_object(x):
+					return true
+		TYPE_DICTIONARY:
+			for k in v:
+				if _reaches_object(k) or _reaches_object(v[k]):
+					return true
+	return false
+
+
+## A world that cannot be played whole is not built: no men, and it says why.
+## The setup's own check (problems_of) is run on the placing too, so a placing
+## that breaks the centre-bounce rules is refused even where place() let it by.
+func _test_world_refuses_by_name() -> void:
+	var bw = _cls("BrainWorld")
+	var bd = _cls("BrainData")
+	var cs = _cls("BrainCentreSetup")
+	var d = _d()
+	var g = _ground(WORLD_GROUND)
+	if bw == null or bd == null or cs == null or d == null or g == null:
+		return
+	var sides := _sides()
+	var minds := _minds(PlanMind.new())
+	var cases := []   # [what, the world, words its refusal must hold]
+	var bad_rules: Dictionary = (d.rules as Dictionary).duplicate(true)
+	(bad_rules["body"] as Dictionary)["test_unregistered"] = {"value": 1, "unit": "m", "text": "A test line.",
+			"src": ["NO-SUCH-CODE"]}
+	var bad = bd.from_parts(bad_rules, d.grounds, d.boundaries)
+	cases.append(["data that did not read clean", bw.make(bad, _cls("BrainGround").named(WORLD_GROUND, bad),
+			sides[0], sides[1], WORLD_SEED, minds, null), "did not read clean"])
+	# A step of 0.04 s: a quarter second is 6.25 of them, a logged frame 2.5.
+	var odd_rules: Dictionary = (d.rules as Dictionary).duplicate(true)
+	((odd_rules["body"] as Dictionary)["move_step_s"] as Dictionary)["value"] = 0.04
+	var odd = bd.from_parts(odd_rules, d.grounds, d.boundaries)
+	cases.append(["a step that does not divide a think", bw.make(odd, _cls("BrainGround").named(WORLD_GROUND, odd),
+			sides[0], sides[1], WORLD_SEED, minds, null), "not a whole number of 0.04 s steps"])
+	cases.append(["a ground with no line", bw.make(d, _ground(NO_LINE), sides[0], sides[1], WORLD_SEED, minds, null),
+			"no boundary line"])
+	cases.append(["a side a man short", bw.make(d, g, sides[0], _less_one(sides[1]), WORLD_SEED, minds, null),
+			"not 18"])
+	var no_speed := _with_change(sides[0], "C", func(p): (p["attr"] as Dictionary).erase("speed"))
+	cases.append(["a man with no Speed rating", bw.make(d, g, no_speed, sides[1], WORLD_SEED, minds, null),
+			"no Speed rating"])
+	var no_hand := _with_change(sides[1], "WL", func(p): p["hand"] = "X")
+	cases.append(["a man with no hand", bw.make(d, g, sides[0], no_hand, WORLD_SEED, minds, null), "hand"])
+	cases.append(["35 minds", bw.make(d, g, sides[0], sides[1], WORLD_SEED, minds.slice(1), null), "36 minds"])
+	var dumb := minds.duplicate()
+	dumb[5] = RefCounted.new()
+	cases.append(["a mind that cannot think", bw.make(d, g, sides[0], sides[1], WORLD_SEED, dumb, null), "think"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = WORLD_SEED
+	var placed: Dictionary = cs.place(g, d, sides[0], sides[1], rng)
+	var inside: Dictionary = placed.duplicate(true)
+	for m in inside["men"]:
+		if int(m["side"]) == 1 and str(m["slot"]) == "C":
+			m["at"] = Vector2(2.0, 0.0)
+	cases.append(["a mid inside the ten metre circle", bw.new(d, g, inside, rng, minds, null),
+			"inside the ten metre circle"])
+	var short: Dictionary = placed.duplicate(true)
+	short["men"] = (short["men"] as Array).filter(func(m): return not (int(m["side"]) == 1 and str(m["slot"]) == "FF"))
+	(short["left_out"] as Array).append({"side": 1, "slot": "FF", "why": "a test gap"})
+	cases.append(["a man left out by a gap", bw.new(d, g, short, rng, minds, null), "left out"])
+	for c in cases:
+		var w = c[1]
+		_check(w != null and not w.ok() and (w.men as Array).is_empty() and str(w.problems).contains(str(c[2])),
+				"no world is built from %s, and it says why: %s" % [c[0], str(w.problems) if w != null else "null"])
+	var good = bw.make(d, g, sides[0], sides[1], WORLD_SEED, minds, null)
+	_check(good.ok() and (good.men as Array).size() == 36, "the same sheets whole build a world of 36: %s" % str(
+			good.problems))
+
+
+## The 36 men are numbered home 0-17 then away 18-35, each side in the team
+## screen's slot order (FormationView.SLOTS) whichever hand each ruck has (the
+## setup lists the inside mids in an order that depends on it), each standing
+## where the setup placed him, with his player record, name, number, club and
+## hand.
+func _test_world_men_in_slot_order() -> void:
+	var cs = _cls("BrainCentreSetup")
+	var d = _d()
+	var g = _ground(WORLD_GROUND)
+	if cs == null or d == null or g == null:
+		return
+	var sides := _sides()
+	for hands in [["R", "R"], ["L", "R"], ["R", "L"]]:
+		var home := _with_ruck(sides[0], _ruck_with_hand(sides[0], hands[0]))
+		var away := _with_ruck(sides[1], _ruck_with_hand(sides[1], hands[1]))
+		var w = _whole(_world(PlanMind.new(), WORLD_SEED, null, [home, away]), "rucks %s" % str(hands))
+		if w == null:
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = WORLD_SEED
+		var placed: Dictionary = cs.place(g, d, home, away, rng)
+		var at := {}
+		for m in placed["men"]:
+			at["%d:%s" % [int(m["side"]), str(m["slot"])]] = m["at"]
+		var bad: Array = []
+		for i in 36:
+			var m: Dictionary = w.men[i]
+			var side := 1 if i < 18 else -1
+			var slot := str(FormationView.SLOTS[i % 18]["key"])
+			var p: Dictionary = m.get("player", {})
+			if int(m.get("side", 0)) != side or str(m.get("slot", "")) != slot:
+				bad.append("man %d is %s:%s, not %d:%s" % [i, str(m.get("side")), str(m.get("slot")), side, slot])
+			elif m["move"].pos != at.get("%d:%s" % [side, slot], Vector2.INF):
+				bad.append("man %d (%d:%s) is not where the setup placed him" % [i, side, slot])
+			elif p.is_empty() or str(m.get("name")) != str(p.get("name")) or int(m.get("number", -1)) != int(p.get("num")) \
+					or str(m.get("club")) != str(p.get("club")) or str(m.get("hand")) != d.hand_of(p):
+				bad.append("man %d's name, number, club or hand is not his player's" % i)
+		_check(bad.is_empty(), "rucks %s and %s: men 0-35 in slot order, each where the setup placed him: %s" % [
+				hands[0], hands[1], str(bad.slice(0, 4))])
+
+
+## Each man thinks every quarter second, exactly 10 steps apart; man k first at
+## the first step at or after k x 0.25 / 36 s: man 0 alone at step 0, then three
+## or four men a step; in man order, each from a view of the world as it stands
+## at the start of the step, the ball in the air and on the ground included. A
+## view a mind keeps is never changed by the world running on (checked at the
+## end against what the world was at each step).
+func _test_world_thinks_on_time() -> void:
+	var d = _d()
+	var mind := LogMind.new()
+	var w = _whole(_world(mind), "thinks")
+	if d == null or w == null:
+		return
+	# A kick from the centre, so every view has a moving ball to get right: in
+	# the air for about two seconds, then on the grass.
+	w.ball.launch(Vector3(0.0, 0.0, 1.8), Vector3(3.0, 1.0, 9.0))
+	var step_s := float(d.need("move_step_s"))
+	var every := roundi(float(d.need("think_s")) / step_s)
+	_check(every == 10 and absf(every * step_s - float(d.need("think_s"))) < EPS,
+			"a think is 10 whole steps of %s s" % str(step_s))
+	var truth: Array = []   # each step's [positions, speeds] before it ran
+	var by_step: Array = []   # each step's thinkers, in the order they thought
+	var thinks := {}   # man -> the steps he thought at
+	var order_ok := true
+	var view_ok := true
+	for n in every * 41:
+		var st := _state(w)
+		truth.append(st)
+		var before: int = mind.seen.size()
+		w.step()
+		var here: Array = []
+		for k in range(before, mind.seen.size()):
+			var i: int = mind.seen[k][0]
+			var v = mind.seen[k][1]
+			if not here.is_empty() and i <= int(here.back()):
+				order_ok = false
+			here.append(i)
+			if not thinks.has(i):
+				thinks[i] = []
+			thinks[i].append(n)
+			if int(v.steps) != n or float(v.t) != float(n) * step_s:
+				view_ok = false
+		by_step.append(here)
+	var bad: Array = []
+	for k in 36:
+		var at: Array = thinks.get(k, [])
+		var first := ceili(float(k * every) / 36.0)
+		var counted := at.filter(func(n): return n >= every and n < every * 41).size()
+		if at.is_empty() or int(at[0]) != first:
+			bad.append("man %d first thinks at step %s, not %d" % [k, str(at.slice(0, 1)), first])
+		elif counted != 40:
+			bad.append("man %d thinks %d times in 400 steps, not 40" % [k, counted])
+		else:
+			for j in range(1, at.size()):
+				if int(at[j]) - int(at[j - 1]) != every:
+					bad.append("man %d thinks %d steps after his last" % [k, int(at[j]) - int(at[j - 1])])
+					break
+	_check(bad.is_empty(), "every man thinks every 10 steps from k x 0.25 / 36 s, 40 times in 400: %s" % str(
+			bad.slice(0, 4)))
+	_check(by_step[0] == [0], "man 0 thinks alone at step 0: %s" % str(by_step[0]))
+	var crowd := true
+	for n in range(1, by_step.size()):
+		if (by_step[n] as Array).size() < 3 or (by_step[n] as Array).size() > 4:
+			crowd = false
+	_check(crowd, "three or four men think on each step after the first")
+	_check(order_ok, "the men think in man order within a step")
+	_check(view_ok, "each mind is handed the view of the step it thinks at")
+	var kept := true
+	var modes := {}
+	for e in mind.seen:
+		var v = e[1]
+		var st: Array = truth[int(v.steps)]
+		for i in 36:
+			if v.pos_of(i) != (st[0] as PackedVector2Array)[i] or v.vel_of(i) != (st[1] as PackedVector2Array)[i]:
+				kept = false
+		if v.ball_pos != st[2] or v.ball_vel != st[3] or int(v.ball_mode) != int(st[4]) or int(v.ball_holder) != int(st[5]):
+			kept = false
+		modes[int(v.ball_mode)] = true
+	var bb = _cls("BrainBall")
+	_check(kept, "every view kept by a mind still shows the world, the ball too, as it stood at the start of its step")
+	_check(bb != null and modes.has(bb.Mode.FLIGHT) and modes.has(bb.Mode.LOOSE),
+			"the views saw the ball in the air and on the grass: %s" % str(modes.keys()))
+
+
+## Test (a), part 1: the view holds no way into the world. No field of it is, or
+## holds, an object (the world, its log, the ball, a man's movement); its
+## roster cannot be written; and what one man's mind does to its view never
+## reaches the next man's view or the world.
+func _test_view_reaches_nothing() -> void:
+	var vandal := VandalMind.new()
+	var w = _whole(_world(vandal), "the view")
+	if w == null:
+		return
+	var v = w.view()
+	_check(v != null and v.has_method("pos_of") and v.has_method("vel_of"), "the view gives each man's place and speed")
+	if v == null:
+		return
+	var named: Array = []
+	var reaching: Array = []
+	for p in v.get_property_list():
+		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			named.append(str(p["name"]))
+			if _reaches_object(v.get(str(p["name"]))):
+				reaching.append(str(p["name"]))
+	for need in ["t", "steps", "roster", "ball_pos", "ball_vel", "ball_mode", "ball_holder", "news"]:
+		_check(named.has(need), "the view has %s" % need)
+	_check((v.news as Array).is_empty() and (v.news as Array).is_read_only(),
+			"a view for no man has no news, and no mind can write it")
+	_check(reaching.is_empty(), "no field of the view reaches an object (the world, log, ball or a movement): %s" % str(
+			reaching))
+	var roster: Array = v.roster
+	var locked := roster.is_read_only() and roster.size() == 36
+	for r in roster:
+		locked = locked and (r as Dictionary).is_read_only()
+		for key in ["side", "slot", "number", "hand", "club"]:
+			locked = locked and (r as Dictionary).has(key)
+	_check(locked, "the roster is 36 men (side, slot, number, hand, club) that no mind can write")
+	for n in 20:
+		w.step()
+	var far := 0
+	for m in w.men:
+		if (m["move"].pos as Vector2).length() > 1000.0:
+			far += 1
+	_check(vandal.thinks > 0 and vandal.spoilt > 0 and vandal.spoilt_seen == 0 and far == 0,
+			"a mind that spoils its view (%d times) never reaches another man's view (%d spoilt numbers seen) or the world" % [
+			vandal.spoilt, vandal.spoilt_seen])
+
+
+## The log is a position log piece 2 reads (poslog version 1). Its header names
+## the ground at its real size, the clubs and the seed, and home as side 0
+## kicking to +x; a frame every 0.1 s from 0.0 s, each the world as it stands
+## after that step, positions to the millimetre; it writes a file the
+## position-log reader opens, and job changes go to a file of their own.
+func _test_log_is_a_position_log() -> void:
+	var poslog = load(POSLOG)
+	var d = _d()
+	var bb = _cls("BrainBall")
+	if poslog == null or d == null or bb == null:
+		return
+	var step_s := float(d.need("move_step_s"))
+	var every := roundi(0.1 / step_s)
+	_check(every == 4 and absf(every * step_s - 0.1) < EPS, "a logged frame is 4 whole steps")
+	for name in GROUNDS:
+		var log = _log()
+		var w = _whole(_world(DiceMind.new(), WORLD_SEED, log, [], name), "the %s log" % name)
+		if w == null or log == null:
+			continue
+		var g = w.ground
+		var frames := 1
+		var bad := _frame_is_world(log.rows().back(), w, bb)
+		for n in PASSAGE_STEPS:
+			w.step()
+			if w.steps % every == 0:
+				frames += 1
+				var why := _frame_is_world(log.rows().back(), w, bb)
+				if bad == "":
+					bad = why
+		_check(bad == "", "%s: each logged frame is the world after its step: %s" % [name, bad])
+		var whole := {"header": log.header(), "rows": log.rows()}
+		var fault: String = poslog.check(whole)
+		_check(fault == "", "the %s log passes the position-log check: %s" % [name, fault])
+		var back: Dictionary = poslog.parse(log.text())
+		_check(str(back["error"]) == "" and (back["rows"] as Array).size() == frames and frames == 101,
+				"%s: the log's text reads back, %d frames from 0.0 to 10.0 s: %s" % [name, frames, str(back["error"])])
+		var head: Dictionary = log.header()
+		_check(str(head.get("kind")) == "brain" and str(head.get("source")) == "brain" and str(head.get("ground")) == name
+				and head.get("field") == [g.length, g.width] and float(head.get("goal_x", 0.0)) == float(g.goal_x)
+				and head.get("attack") == [1, -1] and int(head.get("seed", -1)) == WORLD_SEED,
+				"%s: the header names the brain, the ground at its real size, the attack and the seed: %s" % [name,
+				str(head).left(300)])
+		var label := str(head.get("label", ""))
+		_check(label.contains("GEE v HAW") and label.contains(name) and label.contains(str(WORLD_SEED)),
+				"%s: the label names the clubs, the ground and the seed: %s" % [name, label])
+		var players: Array = head.get("players", [])
+		var who_ok := players.size() == 36
+		for i in players.size():
+			var p: Dictionary = players[i]
+			var m: Dictionary = w.men[i]
+			who_ok = who_ok and int(p.get("side", -1)) == (0 if i < 18 else 1) \
+					and str(p.get("id")) == str(m["player"]["id"]) and str(p.get("name")) == str(m["name"]) \
+					and int(p.get("num", -1)) == int(m["number"]) and str(p.get("slot")) == str(m["slot"]) \
+					and str(p.get("club")) == str(m["club"]) and str(p.get("hand")) == str(m["hand"])
+		_check(who_ok, "%s: the header lists the 36 men in the world's order, home side 0, with id, name, number, "
+				% name + "slot, club and hand")
+	var log = _log()
+	var w = _whole(_world(DiceMind.new(), WORLD_SEED, log), "the written log")
+	if w == null:
+		return
+	for n in 40:
+		w.step()
+	log.job(w.now(), 6, "test job", "a test reason")
+	var path := "user://brain_world_test.poslog.jsonl"
+	var jobs_path := "user://brain_world_test.jobs.jsonl"
+	var wrote: String = log.write(path)
+	var read: Dictionary = poslog.read(path)
+	_check(wrote == "" and str(read["error"]) == "" and (read["rows"] as Array).size() == 11,
+			"the log writes a file the position-log reader opens (11 frames to 1.0 s): %s %s" % [wrote,
+			str(read["error"])])
+	var jf := FileAccess.open(jobs_path, FileAccess.READ)
+	var jobs: Array = []
+	if jf != null:
+		for line in jf.get_as_text().split("\n", false):
+			jobs.append(JSON.parse_string(line))
+		jf.close()
+	_check(jobs.size() == 1 and jobs[0] is Dictionary and int(jobs[0].get("i", -1)) == 6
+			and str(jobs[0].get("job")) == "test job" and str(jobs[0].get("why")) == "a test reason"
+			and absf(float(jobs[0].get("t", -1.0)) - 1.0) < EPS,
+			"a job change goes to its own file {t, i, job, why}: %s" % str(jobs))
+	for p in [path, jobs_path]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+
+
+## "" when frame `row` is the world `w` as it stands now, to the millimetre,
+## else what differs.
+func _frame_is_world(row, w, bb) -> String:
+	var t: float = float(w.steps) * float(w.step_s)
+	if not (row is Dictionary) or (row as Dictionary).has("e"):
+		return "the last row at step %d is not a frame" % int(w.steps)
+	if absf(float(row["t"]) - t) > LOG_MM / 2.0:
+		return "the frame at step %d says t=%s, not %s" % [int(w.steps), str(row["t"]), str(t)]
+	var p: Array = row["p"]
+	for i in 36:
+		var at: Vector2 = w.men[i]["move"].pos
+		if absf(float(p[2 * i]) - at.x) > LOG_MM / 2.0 + EPS or absf(float(p[2 * i + 1]) - at.y) > LOG_MM / 2.0 + EPS:
+			return "t=%s man %d logged (%s, %s), world %s" % [str(t), i, str(p[2 * i]), str(p[2 * i + 1]), str(at)]
+	var b: Array = row["b"]
+	var ball: Vector3 = w.ball.pos
+	for k in 3:
+		if absf(float(b[k]) - ball[k]) > LOG_MM / 2.0 + EPS:
+			return "t=%s ball logged %s, world %s" % [str(t), str(b), str(ball)]
+	var words := {bb.Mode.DEAD: "dead", bb.Mode.UP: "flight", bb.Mode.FLIGHT: "flight", bb.Mode.LOOSE: "loose",
+			bb.Mode.HELD: "held"}
+	var holder := int(w.ball.holder) if int(w.ball.mode) == bb.Mode.HELD else -1
+	var poss := -1 if holder < 0 else (0 if int(w.men[holder]["side"]) == 1 else 1)
+	if str(row["bs"]) != str(words[int(w.ball.mode)]) or int(row["h"]) != holder or int(row["poss"]) != poss:
+		return "t=%s ball state %s/%s/%s, world %s/%d/%d" % [str(t), str(row["bs"]), str(row["h"]), str(row["poss"]),
+				str(words[int(w.ball.mode)]), holder, poss]
+	return ""
+
+
+## Test (f): the same seed gives the same passage. Each of three seeds is run
+## twice, the engine's own dice stirred between, and the two logs are equal
+## byte for byte; different seeds give different passages.
+func _test_same_seed_same_passage() -> void:
+	var texts := {}
+	for s in SAME_SEEDS:
+		var runs: Array = []
+		for k in 2:
+			randomize()
+			var log = _log()
+			var w = _whole(_world(DiceMind.new(), s, log), "seed %d" % s)
+			if w == null or log == null:
+				return
+			for n in PASSAGE_STEPS:
+				w.step()
+			runs.append(log.text())
+		_check(str(runs[0]) != "" and runs[0] == runs[1], "seed %d: two runs give the same log, byte for byte" % s)
+		texts[s] = runs[0]
+	_check(texts[SAME_SEEDS[0]] != texts[SAME_SEEDS[1]] and texts[SAME_SEEDS[1]] != texts[SAME_SEEDS[2]],
+			"different seeds give different passages")
+
+
+## Test (a), part 2: the world never reads its log. The same passage with the
+## real log, with no log, and with a log that keeps nothing and has nothing to
+## read ends with every man and the ball in the same place at the same speed,
+## to the last bit.
+func _test_no_reading_ahead() -> void:
+	var sink := SinkLog.new()
+	var ends: Array = []
+	for log in [_log(), null, sink]:
+		var w = _whole(_world(DiceMind.new(), WORLD_SEED, log), "no reading ahead")
+		if w == null:
+			return
+		for n in PASSAGE_STEPS:
+			w.step()
+		ends.append(_state(w))
+	_check(ends[0] == ends[1] and ends[1] == ends[2],
+			"the passage ends the same to the last bit with the log, with none, and with one that keeps nothing")
+	_check(int(sink.calls["begin"]) == 1 and int(sink.calls["frame"]) == 101,
+			"the world hands its log the header once and a frame every 0.1 s: %s" % str(sink.calls))
+
+
+## Test (i) in the world: over the 10 s passage, read from the logged frames, no
+## man covers more ground in 0.1 s than his own rated top speed allows (each end
+## of a step logged to the millimetre: each up to half a millimetre out along
+## and across, so the distance between them up to root 2 millimetres out).
+func _test_world_no_one_faster_than_top() -> void:
+	var log = _log()
+	var w = _whole(_world(DiceMind.new(), WORLD_SEED, log), "top speeds")
+	if w == null or log == null:
+		return
+	for n in PASSAGE_STEPS:
+		w.step()
+	var frames: Array = (log.rows() as Array).filter(func(r): return not (r as Dictionary).has("e"))
+	var gap := 4.0 * float(w.step_s)
+	var bad: Array = []
+	var fastest := 0.0
+	for f in range(1, frames.size()):
+		var p0: Array = frames[f - 1]["p"]
+		var p1: Array = frames[f]["p"]
+		for i in 36:
+			var gone := Vector2(float(p1[2 * i]) - float(p0[2 * i]), float(p1[2 * i + 1]) - float(p0[2 * i + 1])).length()
+			var top: float = w.men[i]["move"].top
+			fastest = maxf(fastest, gone / gap / top)
+			if gone > top * gap + sqrt(2.0) * LOG_MM + EPS:
+				bad.append("man %d %.3f m in 0.1 s at t=%s (top %.2f m/s)" % [i, gone, str(frames[f]["t"]), top])
+	_check(bad.is_empty() and fastest > 0.5,
+			"no man above his own top speed over the 10 s, from the logged frames (fastest %.0f%% of his own): %s" % [
+			fastest * 100.0, str(bad.slice(0, 4))])
+
+
+## A held ball goes with the man who holds it, at the height he took it, step
+## by step, and the log says who has it.
+func _test_world_held_ball_goes_with_holder() -> void:
+	var bb = _cls("BrainBall")
+	var mind := PlanMind.new()
+	var log = _log()
+	var w = _whole(_world(mind, WORLD_SEED, log), "the held ball")
+	if bb == null or w == null or log == null:
+		return
+	var c := _slot_index("C")
+	var start: Vector2 = w.men[c]["move"].pos
+	w.ball.hold(c, Vector3(start.x, start.y, HELD_Z))
+	mind.targets[c] = start + HOLD_RUN
+	var bad := ""
+	for n in 80:
+		w.step()
+		var at: Vector2 = w.men[c]["move"].pos
+		if bad == "" and (int(w.ball.mode) != bb.Mode.HELD or int(w.ball.holder) != c
+				or Vector2(w.ball.pos.x, w.ball.pos.y) != at or w.ball.pos.z != HELD_Z):
+			bad = "step %d: ball %s %s, holder %s at %s" % [n, str(w.ball.mode), str(w.ball.pos), str(w.ball.holder),
+					str(at)]
+	var ran: float = (w.men[c]["move"].pos as Vector2).distance_to(start)
+	_check(bad == "" and ran > 5.0, "the ball stays in the centre's hands as he runs %.1f m: %s" % [ran, bad])
+	var last: Dictionary = log.rows().back()
+	_check(str(last.get("bs")) == "held" and int(last.get("h", -1)) == c and int(last.get("poss", -1)) == 0,
+			"the log says the home centre holds it: %s" % str(last).left(120))
+
+
+## The reaction in the world (DIR-2026-12-11-REACT, "When something new happens
+## (Recommended)"): each man's view hands him what has happened since his last
+## think, read-only. A man whose mind answers a happening (react_at, its time)
+## with a new target carries his line until 0.7 s after that happening,
+## wherever his think falls; one whose answer leaves his target as it was does
+## not carry; a target changed with no answer turns him at once, even while
+## another man is still carrying from the same happening; and a mind that
+## answers something its man has already heard stops the world. Two happenings
+## before one think: each man carries from the one his mind answers. A word only
+## the minds hear never reaches the position log.
+func _test_world_reaction_from_a_happening() -> void:
+	var d = _d()
+	var mind := PlanMind.new()
+	var w = _whole(_world(mind), "the reaction")
+	if d == null or w == null:
+		return
+	var step_s := float(d.need("move_step_s"))
+	var whole := roundi(float(d.need("reaction_s")) / step_s)
+	var a := _slot_index("HFFL")
+	var b := 18 + _slot_index("HFFR")
+	var c := _slot_index("WR")
+	for i in [a, b, c]:
+		mind.targets[i] = (w.men[i]["move"].pos as Vector2) + Vector2(RUN_M if i != b else -RUN_M, 0.0)
+	for n in 40:
+		w.step()
+	var running := true
+	for i in [a, b, c]:
+		running = running and (w.men[i]["move"].vel as Vector2).length() > 0.0
+	_check(running, "the three men are running before the happening")
+	var at_h: int = w.steps
+	var t_h: float = w.now()
+	w.happen("test")
+	mind.targets[a] = (w.men[a]["move"].pos as Vector2) + Vector2(0.0, RUN_M)
+	mind.answers[a] = t_h
+	mind.answers[b] = t_h
+	var thought_a := -1
+	var carry_a := -1.0
+	var news_a: Array = []
+	var thought_b := -1
+	var carry_b := -1.0
+	var before := Vector2.ZERO
+	var after := Vector2.ZERO
+	# c's target changes, with no answer, 10 steps in: inside a's 0.7 s.
+	var c_at := at_h + 10
+	var turns_c := -1
+	var thought_c := -1
+	var carry_c := -1.0
+	var turned_c := false
+	for n in whole + 2:
+		w.step()
+		if thought_a < 0 and int(mind.thought.get(a, -1)) >= at_h:
+			thought_a = int(mind.thought[a])
+			carry_a = w.men[a]["move"].carry_left()
+			news_a = mind.heard[a]
+		if thought_b < 0 and int(mind.thought.get(b, -1)) >= at_h:
+			thought_b = int(mind.thought[b])
+			carry_b = w.men[b]["move"].carry_left()
+		if w.steps == c_at:
+			turns_c = int(w.men[c]["move"].instant_turns)
+			mind.targets[c] = (w.men[c]["move"].pos as Vector2) + Vector2(0.0, -RUN_M)
+		if thought_c < 0 and turns_c >= 0 and int(mind.thought.get(c, -1)) >= c_at:
+			thought_c = int(mind.thought[c])
+			carry_c = w.men[c]["move"].carry_left()
+			turned_c = int(w.men[c]["move"].instant_turns) > turns_c and (w.men[c]["move"].vel as Vector2).y < 0.0
+		if w.steps == at_h + whole:
+			before = (w.men[a]["move"].vel as Vector2).normalized()
+		if w.steps == at_h + whole + 1:
+			after = (w.men[a]["move"].vel as Vector2).normalized()
+	var heard_ok := news_a.size() == 1 and news_a.is_read_only() and (news_a[0] as Dictionary).is_read_only() \
+			and str(news_a[0]["kind"]) == "test" and float(news_a[0]["t"]) == t_h and int(news_a[0]["i"]) == -1
+	_check(heard_ok, "his view hands him the happening, read-only, at his next think: %s" % str(news_a))
+	var want := float(whole - (thought_a - at_h) - 1) * step_s
+	_check(thought_a >= at_h and absf(carry_a - want) < EPS,
+			"he answers it %d steps after and carries to 0.7 s after it (%.3f s left after his step, want %.3f)" % [
+			thought_a - at_h, carry_a, want])
+	_check(before.x > 0.999 and after.y > 0.95,
+			"he holds his old line to 0.7 s after the happening, then turns (%s, then %s)" % [str(before), str(after)])
+	_check(thought_b >= at_h and carry_b == 0.0,
+			"a man whose answer leaves his target as it was does not carry: %.3f s" % carry_b)
+	_check(thought_c > c_at - 1 and thought_c < at_h + whole and carry_c == 0.0 and turned_c,
+			"a target changed with no answer, at step %d inside the 0.7 s, turns him at once with no carry" % thought_c)
+	# c answers the happening again at a later think: he heard it at his first.
+	mind.answers[c] = t_h
+	var every := roundi(float(d.need("think_s")) / step_s)
+	for n in every:
+		w.step()
+	_check(not w.ok() and _said(w).contains("man %d's mind answers a happening" % c)
+			and _said(w).contains("not new to him"),
+			"answering what he has already heard stops the world, naming him: %s" % str(w.problems))
+	# Two happenings before one think, 3 steps apart: men e and f first think at
+	# step 4, so both next think at step 44, after one at step 40 and one at 43.
+	var log = _log()
+	var mind2 := PlanMind.new()
+	var w2 = _whole(_world(mind2, WORLD_SEED, log), "two happenings")
+	if w2 == null or log == null:
+		return
+	var pair: Array = []
+	for k in 36:
+		if ceili(float(k * every) / 36.0) == 4 and pair.size() < 2:
+			pair.append(k)
+	if pair.size() < 2:
+		_check(false, "two men first think at step 4")
+		return
+	for i in pair:
+		mind2.targets[i] = (w2.men[i]["move"].pos as Vector2) + Vector2(RUN_M, 0.0)
+	for n in 40:
+		w2.step()
+	var first_at: int = w2.steps
+	var t1: float = w2.now()
+	w2.happen("first")
+	for n in 3:
+		w2.step()
+	var second_at: int = w2.steps
+	var t2: float = w2.now()
+	w2.happen("second")
+	for i in pair:
+		mind2.targets[i] = (w2.men[i]["move"].pos as Vector2) + Vector2(0.0, RUN_M)
+	mind2.answers[pair[0]] = t1
+	mind2.answers[pair[1]] = t2
+	var got := {}   # man -> [the step he thought at, carry left after it, his news]
+	for n in every:
+		w2.step()
+		for i in pair:
+			if not got.has(i) and int(mind2.thought.get(i, -1)) >= second_at:
+				got[i] = [int(mind2.thought[i]), w2.men[i]["move"].carry_left(), mind2.heard[i]]
+	if got.size() < 2:
+		_check(false, "both men think after the second happening: %s" % str(got.keys()))
+		return
+	var e: Array = got[pair[0]]
+	var f: Array = got[pair[1]]
+	var want_e := float(whole - (int(e[0]) - first_at) - 1) * step_s
+	var want_f := float(whole - (int(f[0]) - second_at) - 1) * step_s
+	_check((e[2] as Array).size() == 2 and str(e[2][0]["kind"]) == "first" and str(e[2][1]["kind"]) == "second",
+			"his view hands him both happenings since his last think, oldest first: %s" % str(e[2]))
+	_check(absf(float(e[1]) - want_e) < EPS and absf(float(f[1]) - want_f) < EPS and w2.ok(),
+			"two happenings before one think: the man answering the first carries to 0.7 s after it (%.3f s, want %.3f), "
+			% [float(e[1]), want_e] + "the man answering the second to 0.7 s after that (%.3f s, want %.3f)" % [
+			float(f[1]), want_f])
+	var rows: Array = log.rows()
+	var fault: String = load(POSLOG).check({"header": log.header(), "rows": rows})
+	_check(fault == "" and rows.all(func(r): return not (r as Dictionary).has("e")),
+			"words only the minds hear never reach the position log, which stays one: %s" % fault)
+
+
+## A mind that gives back no finite target, or answers what is not new to its
+## man, stops the world at once, before the step runs, naming the man; so does
+## a happening by a man who is not in the match, or a gather, kick, handball,
+## mark or free that names no man. The same answer to a happening that is new
+## to him runs on.
+func _test_world_stops_on_a_bad_intent() -> void:
+	var cases := [
+		["no intent at all", 5, false],
+		["an intent with no target", {}, false],
+		["a target that is not a number", {"target": Vector2(NAN, 0.0)}, false],
+		["a target at infinity", {"target": Vector2(INF, 0.0)}, false],
+		["an answer to nothing that happened", {"target": Vector2.ZERO, "react_at": 0.0}, false],
+		["an answer that is not a time", {"target": Vector2.ZERO, "react_at": "0"}, true],
+	]
+	for c in cases:
+		var w = _whole(_world(SameMind.new(c[1])), str(c[0]))
+		if w == null:
+			return
+		if bool(c[2]):
+			w.happen("test")
+		w.step()
+		_check(not w.ok() and int(w.steps) == 0 and _said(w).contains("man 0's mind"),
+				"%s stops the world at man 0's first think, before the step runs: %s" % [c[0], str(w.problems)])
+	var fine = _whole(_world(SameMind.new({"target": Vector2.ZERO, "react_at": 0.0})), "a real answer")
+	if fine == null:
+		return
+	fine.happen("test")
+	fine.step()
+	_check(fine.ok() and int(fine.steps) == 1, "the same answer to a happening new to him runs on: %s" % str(
+			fine.problems))
+	for c in [["a kick by no man", "kick", -1, "names no man"], ["a kick by man 40", "kick", 40, "not in the match"],
+			["a landing by man -2", "landing", -2, "not in the match"]]:
+		var w = _whole(_world(PlanMind.new()), str(c[0]))
+		if w == null:
+			return
+		w.happen(str(c[1]), int(c[2]))
+		w.step()
+		_check(not w.ok() and (w.happenings as Array).is_empty() and int(w.steps) == 0
+				and _said(w).contains(str(c[3])),
+				"%s stops the world, naming it: %s" % [c[0], str(w.problems)])
+
+
+## A ball in play is the world's own ball, stepped as a ball alone would be,
+## and the log says what it is doing, with no man and no side: thrown up or
+## kicked, "flight"; landed or rolling, "loose". In an away man's hands it is
+## "held", by him, with the away side (poss 1).
+func _test_world_ball_in_play_logged() -> void:
+	var bb = _cls("BrainBall")
+	var d = _d()
+	var log = _log()
+	var w = _whole(_world(PlanMind.new(), WORLD_SEED, log), "the ball in play")
+	if bb == null or d == null or w == null or log == null:
+		return
+	var alone = bb.new(d)
+	var step_s := float(w.step_s)
+	var bad := ""
+	var logged := {}   # "mode:word" for each ball mode and the word the log gave it
+	# A second each: the umpire's throw (in the air all of it), a kick that
+	# lands after 0.75 s, a roll that stops after 0.8 s.
+	var moves := [
+		func(ball): ball.launch(Vector3(0.0, 0.0, 1.8), Vector3(0.0, 0.0, 6.0), true),
+		func(ball): ball.launch(Vector3(0.0, 0.0, 0.5), Vector3(10.0, 2.0, 3.0)),
+		func(ball): ball.roll(Vector2(7.5, 1.5), Vector2(5.0, 0.0)),
+	]
+	for move in moves:
+		move.call(w.ball)
+		move.call(alone)
+		for n in 40:
+			w.step()
+			alone.step(step_s)
+			if bad == "" and (w.ball.pos != alone.pos or w.ball.vel != alone.vel or int(w.ball.mode) != int(alone.mode)
+					or bool(w.ball.landed_unresolved) != bool(alone.landed_unresolved)):
+				bad = "step %d: the world's ball %s %s mode %d, a ball alone %s %s mode %d" % [int(w.steps),
+						str(w.ball.pos), str(w.ball.vel), int(w.ball.mode), str(alone.pos), str(alone.vel), int(alone.mode)]
+			if w.steps % 4 == 0:
+				var row: Dictionary = log.rows().back()
+				var why := _frame_is_world(row, w, bb)
+				if bad == "" and why != "":
+					bad = why
+				if bad == "" and (int(row["h"]) != -1 or int(row["poss"]) != -1):
+					bad = "t=%s: a free ball logged with holder %s, side %s" % [str(row["t"]), str(row["h"]), str(row["poss"])]
+				logged["%d:%s" % [int(w.ball.mode), str(row["bs"])]] = true
+	_check(bad == "", "the ball in play is stepped as a ball alone would be, and each frame logs it: %s" % bad)
+	var want := ["%d:flight" % bb.Mode.UP, "%d:flight" % bb.Mode.FLIGHT, "%d:loose" % bb.Mode.LOOSE]
+	_check(logged.keys().size() == 3 and want.all(func(k): return logged.has(k)),
+			"thrown up and kicked are logged as flight, landed and rolling as loose: %s" % str(logged.keys()))
+	var away := 18 + _slot_index("C")
+	var at: Vector2 = w.men[away]["move"].pos
+	w.ball.hold(away, Vector3(at.x, at.y, HELD_Z))
+	for n in 4:
+		w.step()
+	var last: Dictionary = log.rows().back()
+	_check(str(last.get("bs")) == "held" and int(last.get("h", -1)) == away and int(last.get("poss", -1)) == 1,
+			"the log says the away centre holds it, for the away side: %s" % str(last).left(120))
+
+
+## The world's happenings reach the position log as its events, and the log is
+## one the behaviour probe reads (piece 2): the bounce at 0.0 s, a "centre"
+## set-up for both sides; an away man's gather and handball, his side's events
+## and its one disposal; a word only the minds hear never reaches it. The
+## world's event words are the position log's own, and the probe's top speeds
+## read from the log are each man's own, to the millimetre the log keeps.
+func _test_world_events_reach_the_probe() -> void:
+	var poslog = load(POSLOG)
+	var probe = load(PROBE)
+	var bl = _cls("BrainLog")
+	if poslog == null or probe == null or bl == null:
+		return
+	_check(bl.EVENTS == poslog.EVENTS and bl.NAMED == poslog.NAMED,
+			"the brain's event words, and those that name their man, are the position log's")
+	var log = _log()
+	var w = _whole(_world(DiceMind.new(), WORLD_SEED, log), "events")
+	if w == null or log == null:
+		return
+	var away := 18 + _slot_index("C")
+	w.happen("bounce")
+	w.happen("test")
+	for n in PASSAGE_STEPS:
+		if n == 40:
+			w.happen("gather", away)
+		elif n == 50:
+			w.happen("handball", away)
+		w.step()
+	var rows: Array = log.rows()
+	var events: Array = rows.filter(func(r): return (r as Dictionary).has("e"))
+	var whole := {"header": log.header(), "rows": rows}
+	var fault: String = poslog.check(whole)
+	_check(fault == "" and w.ok(), "the log with its events passes the position-log check: %s" % fault)
+	var said: Array = events.map(func(r): return "%s@%.3f:%s" % [str(r["e"]), float(r["t"]), str(int(r["i"])) if (r as Dictionary).has("i") else "-"])
+	_check(said == ["bounce@0.000:-", "gather@1.000:%d" % away, "handball@1.250:%d" % away],
+			"the bounce, the gather and the handball are logged at their times, by their men: %s" % str(said))
+	var m: Dictionary = probe.measure(whole)
+	var frames := rows.size() - events.size()
+	var home: Dictionary = m["teams"][0]
+	var them: Dictionary = m["teams"][1]
+	var centre: Array = (m["buckets"] as Dictionary).get("centre", [])
+	_check(int(m["frames"]) == frames and frames == 101 and int(them["events"].get("gather", 0)) == 1
+			and int(them["events"].get("handball", 0)) == 1 and int(them["disposals"]) == 1
+			and int(home["disposals"]) == 0 and (home["events"] as Dictionary).is_empty()
+			and centre.size() == 2 and int(centre[0]["n"]) == 1 and int(centre[1]["n"]) == 1,
+			"the probe reads the frames, one centre set-up for each side, the away gather and handball: %s %s" % [
+			str(them["events"]), str(m["buckets"].keys())])
+	var slack := sqrt(2.0) * LOG_MM / 0.1 + EPS
+	var over: Array = []
+	var quickest := 0.0
+	for i in 36:
+		var top: float = w.men[i]["move"].top
+		quickest = maxf(quickest, float(m["top_speed"][i]) / top)
+		if float(m["top_speed"][i]) > top + slack:
+			over.append("man %d %.3f m/s (top %.3f)" % [i, float(m["top_speed"][i]), top])
+	_check(over.is_empty() and quickest > 0.5,
+			"the probe's top speeds are each man's own, never above it (fastest %.0f%% of his own): %s" % [
+			quickest * 100.0, str(over.slice(0, 4))])
+
+
+# Step B's test minds (tests only, never shipped). The world hands each the
+# man's number, the view of now, the ground and the world's own dice, and takes
+# back an intent {target}, with react_at when the target answers a happening.
+
+## A new target in the middle of the ground at every think, from the world's own
+## dice: within 60% of the way to each goal line and 30% of the width either
+## side. Test settings, not football.
+class DiceMind extends RefCounted:
+	const ALONG := 0.6
+	const ACROSS := 0.3
+
+	func think(_i: int, _view, ground, dice: RandomNumberGenerator) -> Dictionary:
+		return {"target": Vector2(dice.randf_range(-ALONG, ALONG) * float(ground.goal_x),
+				dice.randf_range(-ACROSS, ACROSS) * float(ground.width))}
+
+
+## The dice mind, keeping every view it is handed with the man it was for.
+class LogMind extends DiceMind:
+	var seen: Array = []
+
+	func think(i: int, view, ground, dice: RandomNumberGenerator) -> Dictionary:
+		seen.append([i, view])
+		return super.think(i, view, ground, dice)
+
+
+## Each man to the target the test sets for him (where he stands when it sets
+## none), answering the happening the test names for him at his next think
+## only; noting the step he last thought at and the news he was handed.
+class PlanMind extends RefCounted:
+	var targets := {}
+	var thought := {}
+	## Man -> the time of the happening his next think answers (used once).
+	var answers := {}
+	## Man -> the news his last think was handed.
+	var heard := {}
+
+	func think(i: int, view, _ground, _dice) -> Dictionary:
+		thought[i] = int(view.steps)
+		heard[i] = view.news
+		var out := {"target": targets.get(i, view.pos_of(i))}
+		if answers.has(i):
+			out["react_at"] = answers[i]
+			answers.erase(i)
+		return out
+
+
+## Gives back the same intent at every think, whatever it is.
+class SameMind extends RefCounted:
+	var intent
+
+	func _init(given) -> void:
+		intent = given
+
+	func think(_i: int, _view, _ground, _dice):
+		return intent
+
+
+## Reads its view, then spoils every number in it: counts the spoilt numbers it
+## ever reads (there must be none: one man's mind never changes what the next
+## man reads).
+class VandalMind extends RefCounted:
+	const SPOILT := Vector2(1.0e6, 1.0e6)
+	var thinks := 0
+	var spoilt := 0
+	var spoilt_seen := 0
+
+	func think(i: int, view, _ground, _dice) -> Dictionary:
+		thinks += 1
+		var here: Vector2 = view.pos_of(i)
+		for j in 36:
+			if view.pos_of(j) == SPOILT or view.vel_of(j) == SPOILT:
+				spoilt_seen += 1
+		for p in view.get_property_list():
+			var name := str(p["name"])
+			if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and typeof(view.get(name)) == TYPE_PACKED_VECTOR2_ARRAY:
+				var a: PackedVector2Array = view.get(name)
+				a.fill(SPOILT)
+				view.set(name, a)
+				spoilt += 1
+		return {"target": here}
+
+
+## A log that keeps nothing and has nothing to read: only the four calls a world
+## may make of its log, each counted.
+class SinkLog extends RefCounted:
+	var calls := {"begin": 0, "frame": 0, "event": 0, "job": 0}
+
+	func begin(_ground, _label, _seed, _roster) -> void:
+		calls["begin"] += 1
+
+	func frame(_t, _pos, _ball_pos, _ball_mode, _holder) -> void:
+		calls["frame"] += 1
+
+	func event(_t, _kind, _who) -> void:
+		calls["event"] += 1
+
+	func job(_t, _who, _job, _why) -> void:
+		calls["job"] += 1
