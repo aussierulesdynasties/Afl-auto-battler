@@ -113,7 +113,7 @@ weighted sum of that position's 2026 regulars on these weights, so a position's 
 (`Rating.MU`). A Key Forward climbs at 0.80 of the slope (`Rating.FACTOR`; director, 30 Nov: key forwards were
 over-rated). The two dual roles are blends (`Rating.BLENDS`, `BLEND_MAIN` 0.7): a Mid-Forward is rated 70% as a
 Midfielder and 30% as a Gen. Forward, a Forward-Mid the other way round (director, 1 Dec: "70/30"); their columns
-below are those blends. Example (`Rating.gd`): Max Gawn's Ruck sum of 66.3 reads 70 + 1.15 × 17.4 = 90. Worked out
+below are those blends. Example (`Rating.gd`): Max Gawn's Ruck sum of 69.1 reads 70 + 1.15 × 20.2 = 93 (his number, director 11 Dec 2026). Worked out
 when shown or used, never saved, never fed back. A point of XP costs its weight times the slope
 (`Growth.xp_per_point`). Durability weighs 0 (priced in Worth instead).
 

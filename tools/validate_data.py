@@ -38,22 +38,24 @@ import enrich_from_open_sources as enrich  # noqa: E402
 # Every 2026 player AFL Tables disambiguates from a namesake (its player page
 # carries a number: Jack_Henry1.html), with the date of birth and height from
 # that page. A name-only join once gave each of these someone else's height.
+# Heights are his club's published list (Footywire, 11 Dec 2026) where it lists
+# him: AFL Tables keeps the figure from early in a career and does not update it.
 # (first, last, club, dob, height_cm)
 NAMESAKES = [
     ("Archie", "Roberts", "ESS", "2005-11-18", 184),
     ("Arthur", "Jones", "WBD", "2003-07-18", 180),
-    ("Bailey", "Williams", "WBD", "1997-10-10", 187),
-    ("Bailey", "Williams", "WCE", "2000-04-17", 201),  # 201 on his club's list (Footywire); AFL Tables has 199
+    ("Bailey", "Williams", "WBD", "1997-10-10", 190),
+    ("Bailey", "Williams", "WCE", "2000-04-17", 201),
     ("Billy", "Wilson", "CAR", "2005-06-16", 183),
     ("Callum", "Brown", "GWS", "2000-08-15", 188),
-    ("Charlie", "Cameron", "BRL", "1994-07-05", 181),
+    ("Charlie", "Cameron", "BRL", "1994-07-05", 180),
     ("Charlie", "West", "COL", "2006-02-01", 194),
-    ("Harry", "Jones", "ESS", "2001-02-25", 194),
-    ("Jack", "Buckley", "GWS", "1997-12-17", 193),
+    ("Harry", "Jones", "ESS", "2001-02-25", 196),
+    ("Jack", "Buckley", "GWS", "1997-12-17", 195),
     ("Jack", "Carroll", "STK", "2002-12-20", 188),
     ("Jack", "Dalton", "HAW", "2007-04-05", 178),
     ("Jack", "Graham", "WCE", "1998-02-25", 181),
-    ("Jack", "Henry", "GEE", "1998-08-29", 191),
+    ("Jack", "Henry", "GEE", "1998-08-29", 192),
     ("Jack", "Ross", "RIC", "2000-09-03", 187),
     ("Jack", "Williams", "WCE", "2003-12-01", 198),
     ("Jamie", "Elliott", "COL", "1992-08-21", 178),
