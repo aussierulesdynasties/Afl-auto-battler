@@ -375,6 +375,7 @@ const MATERIAL_FIX := {
 		# blue is at 255), so the white takes the rest here; the end wall rendered (169, 180, 191) against (178, 190, 199)
 		# at x 0-175, y 640-800. No sheen: it was worth 3 levels (t60s).
 		"mcc_white": {"albedo_color": Color(1.06, 1.035, 1.065), "metallic_specular": 0.0},
+		"mcc_drum": {"metallic_specular": 0.0},
 		"mcc_slab": {"metallic_specular": 0.0},
 		"mcc_step": {"metallic_specular": 0.0},
 		"mcc_step_r": {"metallic_specular": 0.0},
@@ -580,8 +581,27 @@ const SEAT_COLOURS := {
 	# light differs level to level (L1 in the sun, L2 and L3 under the slab above, L4 open), and the photo's seats read
 	# pale teal, not green: L4 152,189,182, L3 99,135,144, L2 113,151,165, L1 164,205,218 (t17 one-green renders
 	# 116,146,139 / 127,158,150 / 162,191,183 / 68,118,127). "green" is L4 (and any green past the MCC).
-	"seat_mcg_green": Color(0.59, 0.68, 0.655), "seat_mcg_green_l3": Color(0.35, 0.45, 0.48),
-	"seat_mcg_green_l2": Color(0.41, 0.54, 0.59), "seat_mcg_green_l1": Color(0.63, 0.68, 0.705),
+	# (t64) each scaled by photo 01 over the t63d render, the medians at L4 x 300-900 y 40-200, L3 x 1500-2400 y 730-840
+	# (game 640-740), L2 x 300-1400 y 1250-1400 (game 1150-1300), L1 x 2400-2700 y 1850-1940: L4 149,178,171 against
+	# 137,166,159; L3 73,103,104 against 73,82,83 (no green); L2 103,138,148 against 81,116,128; L1 205,227,242 against
+	# 158,182,185 (photo 01's L1 is pale ice-mint, the game's was grey).
+	# (t64b) L3 and L2 again on seat-only boxes (the t64 boxes above took in glass): L3 x 1200-1390 y 860-950 and
+	# x 800-900 y 900-960, photo 93,136,141 against t64's 103,162,169; L2 x 1100-1300 y 1300-1400 and x 2000-2300
+	# y 1250-1350, photo 118,160,172 against 146,183,190
+	# (t64c) The game's sun never reaches L1 or L4 (traced, step1/sunray.py: the roof and the slab above take it), so
+	# each is fitted to photo 01's seats in shade, not its sunlit patches: L4 x 1300-1600 y 20-120, photo 117,158,148
+	# against t64b's 161,190,178; L1 low left, photo 142,175,189 against 195,217,226 (photo 01's low right is in sun).
+	# L1 is graded by the light that reaches each seat, as the mobile renderer has no ambient occlusion: traced from
+	# the model alone (step1/skyvis2.py, aosplit.py), the rear rows under the L2 slab (l1r, 0.34 of the front rows'
+	# light) and the middle rows (l1m, 0.75); blue_l1 is photo 01's scattered blue seats (90,123,178, about 3%).
+	# (t64c) L2 and L3 two-tone, as photo 01 reads them up close: each row a dark green band over pale mint (the
+	# backrests' tops over the folded pans in front of them), where one teal read flat. Backrest the photo's darkest
+	# fifth, pan its lightest, people-free patches (step1/patch.py): L3 x 620-760 y 905-985 53,94,87 / 135,182,184;
+	# L2 x 1417-1457 y 1305-1333 87,129,135 / 167,212,220 (the backrest a little lighter, a person's shade in that fifth)
+	"seat_mcg_green": Color(0.467, 0.607, 0.585), "seat_mcg_green_l3": Color(0.177, 0.313, 0.290),
+	"seat_mcg_green_l2": Color(0.317, 0.460, 0.487), "seat_mcg_green_l1": Color(0.588, 0.677, 0.752),
+	"seat_mcg_green_l1m": Color(0.440, 0.507, 0.562), "seat_mcg_green_l1r": Color(0.203, 0.233, 0.259),
+	"seat_mcg_blue_l1": Color(0.353, 0.450, 0.670),
 	# The MCC's five-row bank above the MELBOURNE CRICKET CLUB plate: paler mint than the tiers below. Photo 01 reads it
 	# 1.4x the L2 seats (183,217,216 against 115,153,165) where the game, one green throughout, read it alike (115,154,153).
 	# Bluer since t60g: it rendered yellow there (159,186,178 / 182,199,183 at x 450-520 y 690-740 / x 520-560
@@ -589,9 +609,12 @@ const SEAT_COLOURS := {
 	"seat_mcg_mint": Color(0.67, 0.755, 0.765),
 	# The MCC's seats are tip-up, folded when empty (seat_tmpl_seat_mcg_*.bin the backrest; leg_tmpl.bin the folded
 	# pan and its stem, legs_seat_mcg_pan_*.bin): the pan's underside about 0.65 of its backrest in photo 14.
-	"seat_mcg_pan_green": Color(0.38, 0.44, 0.43), "seat_mcg_pan_mint": Color(0.437, 0.49, 0.495),
-	"seat_mcg_pan_green_l1": Color(0.41, 0.44, 0.46), "seat_mcg_pan_green_l2": Color(0.27, 0.35, 0.38),
-	"seat_mcg_pan_green_l3": Color(0.23, 0.29, 0.31),
+	# (t64) each scaled with its tier's backrest
+	"seat_mcg_pan_green": Color(0.300, 0.393, 0.384), "seat_mcg_pan_mint": Color(0.437, 0.49, 0.495),
+	"seat_mcg_pan_green_l1": Color(0.383, 0.438, 0.491), "seat_mcg_pan_green_l2": Color(0.516, 0.661, 0.690),
+	"seat_mcg_pan_green_l1m": Color(0.287, 0.328, 0.367), "seat_mcg_pan_green_l1r": Color(0.132, 0.151, 0.169),
+	"seat_mcg_pan_blue_l1": Color(0.212, 0.270, 0.402),
+	"seat_mcg_pan_green_l3": Color(0.435, 0.587, 0.594),
 	"seat_green": Color(0.314, 0.549, 0.455), "seat_teal": Color(0.384, 0.620, 0.541),
 	"seat_blue": Color(0.2, 0.318, 0.467), "seat_paleblue": Color(0.482, 0.612, 0.714),
 	"seat_mint": Color(0.502, 0.706, 0.655), "seat_dkgreen": Color(0.039, 0.243, 0.125),

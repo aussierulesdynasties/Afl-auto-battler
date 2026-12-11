@@ -524,6 +524,22 @@ def mcc_span(mb, E, F, sm, seatq):
         # (t62i) six rows: photo 01 at x 480-660 (step1/prows_62h.png) has six and a part row at the doors, t62h five
         run([(d3 + 0.1, h3b), (d3 + 0.1, h3b - L3WELL)], ['conc_light'])  # the coping's back, down to the front row
         steps(d3 + 0.1, h3b - L3WELL, l3d, mcc_l3h, 6, 'm3', flat0=True)                          # L3 seats
+        for ab in L3_AISLES:  # (t64c) L3's stair: white steps up its rows, a black rail on its left (photo 01 at x 890-1075
+            # y 870-995, bearing 326.4-326.8 by rayhit.py on its risers; t64b had none, Sonnet). Seats keep off it (seats3d)
+            if (ab - ba) % 360 >= bb - ba: continue
+            t_ = ((ab - ba) % 360) / (bb - ba); rf_ = E['rf'] + t_ * (F['rf'] - E['rf']); d0_, d1_ = d3 + 0.1, l3d
+            dH_ = (d1_ - d0_) / 6; za_, zb_ = h3b - L3WELL, H(mcc_l3h, dict(b=ab, rf=rf_)); dV_ = (zb_ - za_) / 5
+            sd = lambda d, side: dict(b=ab + side * math.degrees(0.6 / (M['R0'] + d)), rf=rf_)
+            for j in range(6):
+                r0_, r1_ = d0_ + j * dH_ - 0.03, d0_ + (j + 1) * dH_; z0_ = za_ + max(j - 1, 0) * dV_; z1_ = za_ + j * dV_ + 0.03
+                L_, R_ = sd(r0_, -1), sd(r0_, 1); L1_, R1_ = sd(r1_, -1), sd(r1_, 1)
+                if z1_ > z0_ + 0.04: mb.face([P(L_, r0_, z0_), P(R_, r0_, z0_), P(R_, r0_, z1_), P(L_, r0_, z1_)], 'mcc_step_m')
+                mb.face([P(L_, r0_, z1_), P(R_, r0_, z1_), P(R1_, r1_, z1_), P(L1_, r1_, z1_)], 'mcc_white')
+            # the rail: 0.9 m over the nosings on the stair's left edge, a post at each end
+            a_, b_ = sd(d0_, -1), sd(d1_ - dH_ / 2, -1); za1, zb1 = za_ + 0.9, za_ + 5 * dV_ + 0.9
+            mb.beam(P(a_, d0_, za1), P(b_, d1_ - dH_ / 2, zb1), 0.04, 0.04, 'mcc_rail_k')
+            for e_, d_, z_ in ((a_, d0_, za_), (b_, d1_ - dH_ / 2, za_ + 5 * dV_)):
+                mb.beam(P(e_, d_, z_), P(e_, d_, z_ + 0.9), 0.04, 0.04, 'mcc_rail_k')
     bmid = 0.5 * (ba + bb)
     b0d, b1d, btop, nb = mcc_v(bmid, 'bank')
     pl0, pl1 = M['plate']; on_plate = rel(pl0) <= bm < rel(pl1)
@@ -613,6 +629,7 @@ MCC_OUT = []  # (b0, b1, xy polygon): footprints no seat may stand in (the stair
 MCC_OUT3 = []  # the same for L4's seats: the drums' slots, from mcc_features
 MCC_OUTL3 = []  # the same for L3's seats: its left end's stair and box, from mcc_features
 SLOT = {}  # drum index -> its slot as the loft cut it (bearings, depth, heights), for mcc_features
+L3_AISLES = [326.5]  # (t64c) L3's stair bearings (mcc_span)
 DRUM_AISLES = []  # each drum aisle's bearing, an aisle of the bank's rows for respace (straight seat ends at its rails)
 
 
@@ -709,7 +726,7 @@ def mcc_features(mb, fb):
         # inside above them (photo 01), so the cylinder stops at the knee (tk) and at the flight's back (f1)
         qa = math.asin(tk / rad); qb = 1.5 * math.pi - math.asin((f1 - dc) / rad)
         arc = [L(rad * math.sin(q), dc - rad * math.cos(q)) for q in np.linspace(qa, qb, 30)]
-        mb.prism(arc + [L(tk, f1)], Z(btop - 1.5), Z(htop), 'mcc_white', top='conc_light')
+        mb.prism(arc + [L(tk, f1)], Z(btop - 1.5), Z(htop), 'mcc_drum', top='conc_light')
         mb.face([L(tl, f1 - 0.01) + (Z(btop),), L(tl, f1 - 0.01) + (Z(htop),), L(tk, f1 - 0.01) + (Z(htop),),
                  L(tk, f1 - 0.01) + (Z(btop),)], 'mcc_recess')
         pr = rad + 0.3; MCC_OUT.append((bc - 3.0, bc + 3.0, [(c[0] + pr * math.cos(2 * math.pi * k / 24), c[1] + pr * math.sin(2 * math.pi * k / 24)) for k in range(24)]))
@@ -1167,7 +1184,9 @@ def seat_steps(mb, A, Bs, k, tn, sm, seatq, skip=0):
     ZA, st = row_z(A['b'], k, n, za, zb, skip); ZB, _ = row_z(A['b'], k, n, wa, wb, skip)
     # gaps between seats read dark in the photos, but not on the MCC's L4: pale concrete between its rows (photo 01,
     # z_seam_ph; dark treads made 40% of the tier navy, t45)
-    tm = 'mcc_tread' if k == 11 and in_mcc(A['b']) else 'tread_dark'
+    # (t64b) nor on its sunlit L1: pale between the seats in photo 01 (x 2300-2700 y 1780-1960), where the dark tread
+    # drew each aisle as a chain of dark notches (t63e, rayhit.py at x 690 y 1840: tread_dark_riser)
+    tm = 'mcc_tread' if k in (3, 11) and in_mcc(A['b']) else 'tread_dark'
     ba, bb = A['b'], A['b'] + ((Bs['b'] - A['b']) % 360)
     if st:  # L4's upstand: its back face down to the dropped front row and its top, from the fascia's edge back
         dz = L4_DROP
@@ -1299,6 +1318,7 @@ def seats3d(seatq, D, col):
     AW = D.get('aisle_w', 1.2); g0, g1 = D.get('gangway_t3', (20.4, 21.2)); GW = D.get('gangway_w', 3.6)
     AIS = {tn: np.array(v, float) for tn, v in D.get('aisles', {}).items()}
     if DRUM_AISLES: AIS['mbk'] = np.concatenate([AIS.get('mbk', np.zeros(0)), DRUM_AISLES])  # the bank's only aisles
+    AIS['m3'] = np.array(L3_AISLES, float)
     acc = {}; P = []
     for tn, j, ba, bb, r0, s0, z1, y1, dH, eH, sm in seatq:
         rm = 0.5 * (r0 + s0); L = math.radians(bb - ba) * rm; a0 = acc.get((tn, j), 0.0)
@@ -1521,7 +1541,8 @@ def bowl_all(col):
             aw = L4AISLE_W if lean else AW
             # (t63) every MCC L4 aisle as the far-left one: one block a row read as tan zig-zag blocks (photo 01: white
             # stairs, nosing lines, x 1300-1575 y 180-386 at drum 1's head; game aisle_light (158, 184, 175) in shade)
-            three = lean or (tn == 't3' and in_mcc(ab))
+            # (t64b) and on every MCC tier: photo 01's L3 stair is white steps beside a black rail (x 870-930 y 860-1000)
+            three = lean or in_mcc(ab)
             for j in range(sk, nr):  # stepped stair over the stepped rows: riser + tread per row, 3 cm proud
                 dd = math.degrees(aw / 2 / (ra + j * dH)); r0 = ra + j * dH - 0.03 + (st if j == 0 else 0); r1 = ra + (j + 1) * dH
                 z0, z1 = RZ[j][0], RZ[j][1] + 0.03; aj = aisle_at(ab, tn, ra + (j + 0.5) * dH)  # this row's bearing
@@ -1543,7 +1564,8 @@ def bowl_all(col):
                         mb.face([(*pol(ba_ - da_, qa - 0.01), hb - 0.035), (*pol(ba_ + da_, qa - 0.01), hb - 0.035),
                                  (*pol(ba_ + da_, qa - 0.01), hb), (*pol(ba_ - da_, qa - 0.01), hb)], 'mcc_white')
                         mb.face([(*pol(ba_ - da_, qa), hb), (*pol(ba_ + da_, qa), hb), (*pol(bb_ + db_, qb), hb),
-                                 (*pol(bb_ - db_, qb), hb)], 'mcc_step')
+                                 (*pol(bb_ - db_, qb), hb)], 'mcc_step' if tn == 't3' else 'mcc_white')  # (t64c) L1's and
+                        # L2's in deep shade: white, or the stair hardly showed between the hoops (Sonnet, t64b)
                         # (t62c) the photo's thin dark line down the stair's left edge, where the rows drop to it (photo 01
                         # at x 150-330, y 280-470; sonnet 2's item 8): the step's left 8 cm in shade
                         ea_, eb_ = math.degrees(0.08 / qa), math.degrees(0.08 / qb)
@@ -1580,13 +1602,20 @@ def bowl_all(col):
                 # has the Coca-Cola wall, the stand end's job); above the wall's top (y 465) the photo's stair has them
                 # at every row end, and without them the seat stalks by the aisle showed (t60c, step1/cg_hole.png)
                 far = mcc_rel(ab) < mcc_rel(MCC['left'][0][0])
-                for j in range(sk + (4 if far else 0), nr) if tn == 't3' else ():
+                # (t64b) on every tier now (Sonnet and sonnet 2, t63c: black hooped rails on every aisle; photo 01's L3
+                # and L1 stairs have black rails, x 870-930 y 860-1000 and x 900-1050 y 1745-1790)
+                for j in range(sk + (4 if far else 0), nr):
                     rr = ra + j * dH + (st if j == 0 else 0); z0 = RZ[j][1]
                     dl = math.degrees((aw / 2 + 0.04) / rr)  # (t61) one slim hoop, its feet on the row's tread edge
                     u0, u1 = [pol(aisle_at(ab, tn, rr + o) - dl, rr + o) for o in (0.08, 0.36)]
                     # 0.6 m: photo 01's L4 hoops ~18 px tall, t61's 0.85 m ~30 (pfar_61.png). (t62c) galvanised grey, as
-                    # the photo's (step1/paisle_62b.png: thin grey hoops; steel_dark read as thick black ones)
-                    hoop(mb, u0, u1, z0, 0.6, w=0.018, m='mcc_hoop')
+                    # the photo's (step1/paisle_62b.png: thin grey hoops; steel_dark read as thick black ones); below L4
+                    # black, as the photo's
+                    # (t64c) L4's black and over the seat backs (photo 01 x 1250-1650 y 150-420: dark hoops standing
+                    # clear of the seats; t64b's 0.6 m grey ones hid behind them). L1's and L2's slimmer and lower: the
+                    # 0.6 m hoops read as black dotted chains down every aisle (Sonnet, t64b)
+                    if tn == 't3': hoop(mb, u0, u1, z0, 0.9, w=0.018, m='mcc_rail_k')
+                    else: hoop(mb, u0, u1, z0, 0.45, w=0.011, m='mcc_rail_k')
                 runs = []
             for j0, j1 in runs:
                 if j1 - j0 < 2: continue

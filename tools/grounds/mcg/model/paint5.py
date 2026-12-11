@@ -104,7 +104,11 @@ a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (30, 32, 35)); save('mcc_dark', a, (2.0
 # (t63d) less green: t63c's pier (168, 189, 193) against photo 01's (174, 184, 192) at x 1200-1240 y 420-460
 a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (164, 160, 171)); save('mcc_wall', a, (2.0, 1.0))
 # (t63e) the recess wall behind a drum's slot: photo 01 (69, 74, 85) at x 1290-1330 y 460-500, mcc_wall's shade ratio
-a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (68, 65, 77)); save('mcc_well', a, (2.0, 1.0))
+# (t64) warmer: (68, 65, 77) rendered (75, 91, 112), blue (t63e), so scaled by photo over game
+a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (62, 51, 57)); save('mcc_well', a, (2.0, 1.0))
+# (t64) the drums' cylinders: photo 01 (221, 231, 241) at x 1075-1170 y 507-533, where mcc_white rendered them clipped
+# (242, 249, 255); the L4 fascia beside them stays mcc_white, which matches (236, 243, 255 against 235, 242, 248)
+a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (232, 221, 242)); save('mcc_drum', a, (2.0, 1.0))
 # the core's stair housing: neutral pale concrete (photo 01: its faces 0.69-0.80 of the white soffit beside it, with no
 # tint of their own; mcc_wall rendered it (158, 178, 179) against the white's (204, 224, 209), blue-grey, t50)
 # (t61c) rendered x(0.98, 1.05, 1.03) at t61b, green against the photo's blue-lit front (178, 194, 214); its side in
@@ -146,28 +150,37 @@ a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (30, 32, 35)); save('mcc_soffit', a, (2
 a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (93, 86, 107)); save('mcc_panel', a, (2.0, 1.0))
 # the grey strip under L2's white band (photo 01, about (85, 88, 87))
 # (painted warmer than that: the shade renders it cyan, t4 99,117,120 against the photo's 90,94,87 under L3)
-a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (80, 70, 58)); save('mcc_grey', a, (2.0, 1.0))
+# (t64c) less green: t64b rendered it (86, 92, 87) against the photo's (88, 88, 86) (pxcol.py)
+a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (82, 67, 57)); save('mcc_grey', a, (2.0, 1.0))
 # The glazed storey (photo 01: median about (85, 87, 87), its darkest tenth about 55, its brightest 130): dark glass
 # mirroring the bowl across, so soft bands of reflected seats and stands in it, pale frames every 1.5 m and a transom
 # at door height. The walls deep under the slabs take only part of the sky's light (mb.py OCC), so the tile is
 # painted brighter than it renders. Fitted on rounds 4-5 (the light there renders R x1.24, G x1.51, B x1.69, plus the
 # sky's reflection): these are the albedos that land on the photo's tenth, median and top tenth.
-def glass(n, tw, th, room=3):
+def glass(n, tw, th, rooms=(3,), lit=0.0, crowd=1.0, pitch=(0.1, 0.15), frame=0.12):
     # Photo 01 at 1:1: most panes mirror the stand across the ground, its seat rows running across the pane at a slant
     # (each pane at its own angle), brighter at the top where the upper tiers and roof show; the rest show the room
     # behind: its ceiling and downlights along the top, a lit back wall at counter height. No noise: random speckle
     # and pale panes (t9) read as grey camouflage blotches; rooms painted near black (t10) read as black boxes.
-    # One room in the tile's eight panes (pane `room`): photo 01 shows one in about fifteen across the L2 storey, and a
-    # random quarter (t14) drew runs of three dark rooms side by side, 40% of the storey.
+    # A room in each pane of `rooms`, `lit` lifting it: (t64b) the L2 storey rendered median (71, 78, 85), top tenth
+    # (132, 142, 141), fine contrast 19.1 (step1 pct.py, x 1150-2650 y 1030-1110) where photo 01 has (96, 103, 113),
+    # (229, 238, 247) and 8.2: lit rooms between soft reflections, not a crowd of crisp heads. `crowd` scales the heads'
+    # contrast, `pitch` the mirrored rows' spacing (m).
     a, p = img(tw, th); h, w = a.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w] / p; up = 1 - yy / th  # up: 0 at the pane's foot, 1 at its top (row 0 is the top)
+    slant = R.choice([-1, 1]) * R.uniform(0.25, 0.45); fline = R.uniform(0.35, 0.65)
     t = np.zeros((h, w))
     tint = np.ones((h, w, 3))
     for i, x0 in enumerate(np.arange(0, tw, 1.5)):
         c = (xx >= x0) & (xx < x0 + 1.5); u = xx - x0
-        if i == room:  # the room behind: the ceiling 0.35 m with a downlight every 0.75 m, the back wall lit
-            t[c] = 0.24 + 0.08 * up[c]  # from 0.6 to 1.1 m
-            t[c & (up > 1 - 0.35 / th)] = 0.45; t[c & (yy > th - 1.1) & (yy < th - 0.6)] = 0.42
+        if i in rooms:  # the room behind: the ceiling 0.35 m with a downlight every 0.75 m, the back wall lit
+            t[c] = 0.24 + lit + 0.08 * up[c]  # from 0.6 to 1.1 m
+            t[c & (up > 1 - 0.35 / th)] = 0.45 + lit; t[c & (yy > th - 1.1) & (yy < th - 0.6)] = 0.42 + lit
+            # (t64b) a door's dark frame in the lit room (photo 01's L3 lounge: dark-framed glass doors, x 700-950
+            # y 760-860), 0.9 m wide from the floor to 2.1 m
+            if lit or frame != 0.12:  # (t64c) 3 cm wide, mid grey (t64b's 6 cm near-black read as a corridor's outlines)
+                fr = (np.abs(u - 0.3) < 0.015) | (np.abs(u - 1.2) < 0.015) | ((np.abs(yy - (th - 2.1)) < 0.015) & (u > 0.3) & (u < 1.2))
+                t[c & fr & (yy > th - 2.115)] = frame
             for lx in (0.375, 1.125):
                 d = np.hypot(u - lx, (yy - 0.2) * 1.6); t[c & (d < 0.05)] = 1.0
         else:  # the stand mirrored: its rows small and many (0.1-0.15 m apart in the glass) at the pane's own slant
@@ -175,9 +188,11 @@ def glass(n, tw, th, room=3):
             # across it. On the rows the crowd: a head and shoulders every 0.075 m or so, each its own shade (dark hair
             # and coats, pale shirts and faces, a club's yellow, a red scarf), round, at random along each row. Seats
             # drawn as even blocks a half seat apart row to row (t15) read as a brick wall.
-            s = R.choice([-1, 1]) * R.uniform(0.2, 0.55); pt = R.uniform(0.1, 0.15); ph = R.uniform(0, pt)
-            yf = R.uniform(0.35, 0.65) * th; lift = R.uniform(-0.05, 0.05)  # each pane a little lighter or darker
-            yr = yy + s * u + ph; v = (yr % pt) / pt; ri = (yr // pt).astype(int) + 60
+            # (t64c) one slant and one tier line running on across the panes, as one stand mirrored in one wall (photo
+            # 01 at 1:1, step1/pgl2_64b.png); each pane its own slant made chevrons pane to pane, read as bookshelves
+            s = slant + R.uniform(-0.04, 0.04); pt = R.uniform(*pitch); ph = 0.0
+            yf = fline * th; lift = R.uniform(-0.03, 0.03)  # each pane a little lighter or darker
+            yr = yy + s * xx + ph; v = (yr % pt) / pt; ri = (yr // pt).astype(int) + 60
             sh = R.uniform(0, 0.075, 400); su = u + sh[ri % 400]; ci = (su // 0.075).astype(int) + 60; key = (ri % 400, ci % 60)
             cx, cv = R.uniform(0.03, 0.045, (400, 60)), R.uniform(0.45, 0.65, (400, 60))
             rx, rv = R.uniform(0.024, 0.036, (400, 60)), R.uniform(0.3, 0.45, (400, 60))
@@ -185,8 +200,8 @@ def glass(n, tw, th, room=3):
             k[R.random((400, 60)) > 0.85] = -1  # an empty seat
             head = (((su % 0.075) - cx[key]) / rx[key]) ** 2 + ((v - cv[key]) / rv[key]) ** 2 < 1
             who = np.where(head, k[key], -1)
-            t[c] = (0.33 + 0.38 * up + lift + np.where(v < 0.3, -0.08, 0.02) + np.where(who >= 0, pal[np.maximum(who, 0)], 0)
-                    - 0.2 * (abs(yr - yf) < 0.05))[c]
+            t[c] = (0.33 + 0.5 * lit + 0.38 * up + lift + crowd * np.where(v < 0.3, -0.08, 0.02)
+                    + crowd * np.where(who >= 0, pal[np.maximum(who, 0)], 0) - 0.08 * (abs(yr - s * x0 - yf) < 0.05))[c]
             tint[c & (who == 5)] = (1.15, 1.05, 0.75); tint[c & (who == 6)] = (1.2, 0.88, 0.82)  # yellow, red
     t = np.clip(t, 0, 1)[:, :, None]  # 0 the darkest tenth, 0.5 the median, 1 the top tenth
     # Solved through the film (step1 glassfit2.py) from two renders, this ramp's (32, 26, 12) / (80, 67, 53) /
@@ -195,12 +210,18 @@ def glass(n, tw, th, room=3):
     dk, md, br = np.array((15, 8, 0)), np.array((67, 53, 31)), np.array((195, 167, 167))
     a[:, :, :3] = np.where(t < 0.5, dk + (md - dk) * t * 2, md + (br - md) * (t - 0.5) * 2); a[:, :, 3] = 255
     a[:, :, :3] *= tint
-    for x in np.arange(0, tw, 1.5): bar(a, p, x, 0.06, (150, 128, 112))  # pale grey frames
-    rows(a, p, max(0.0, th - 2.15), max(0.05, th - 2.1), (150, 128, 112)); rows(a, p, 0.0, 0.07, (150, 128, 112))
+    # (t64c) thin neutral pale mullions (photo 01: hairline pale grey; the 6 cm warm ones read as beige bars)
+    for x in np.arange(0, tw, 1.5): bar(a, p, x, 0.035, (140, 136, 140))
+    rows(a, p, max(0.0, th - 2.13), max(0.05, th - 2.1), (140, 136, 140)); rows(a, p, 0.0, 0.05, (140, 136, 140))
     save(n, a, (tw, th))
-glass('mcc_glaze', 12.0, 2.0)
-glass('mcc_glaze_b', 12.0, 2.0, room=5)  # the bay right of the centre pier (build.py MCC glaze_b)
-glass('mcc_lounge', 12.0, 2.8, room=6)  # the lounge's glass behind L3 (photo 01, about (65, 72, 73))
+# (t64c) photo 01's true medians (t64b's were read off the unscaled 6016 photo, a wrong spot): the L2 storey (72, 77, 81),
+# top tenth 126, fine contrast 14.4 (x 1150-2650 y 1025-1100), where t64 (no rooms lit, crowd 1) rendered (72, 79, 85)
+# and 19.1, t64b (102, 108, 117) and 14.0. So unlit, the crowd between the two, and only one room in eight: the photo's
+# storey is mirror nearly pane to pane. The L3 lounge (56, 61, 64), top tenth 99 (x 700-1100 y 760-830): dark glass
+# doors, a little of the room behind, frames mid grey.
+glass('mcc_glaze', 12.0, 2.0, rooms=(3,), crowd=0.7, pitch=(0.13, 0.2))
+glass('mcc_glaze_b', 12.0, 2.0, rooms=(5,), crowd=0.7, pitch=(0.13, 0.2))  # the bay right of the centre pier (build.py MCC glaze_b)
+glass('mcc_lounge', 12.0, 2.8, rooms=(1, 4), crowd=0.7, pitch=(0.13, 0.2), frame=0.3)  # the lounge's glass behind L3
 # The concourse's back wall (build.py MCC conc: 30 m behind the fence, from 6.0 m up to its top, mcc_ctop: 9.6 m on the
 # left, 9.0 m on the right), painted with what photo 01 shows there and nothing else, each at its own bearing
 # (step1/conc_boxes2.txt, read off the photo at the fence camera, box2bh.py; colours step1/boxph2.py): the dark wall,
