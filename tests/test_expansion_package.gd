@@ -578,13 +578,20 @@ func _test_second_year_and_end() -> void:
 	_check(kept > 0, "Tasmania's signings are on its list in 2028 (%d)" % kept)
 	# 2028 -> 2029: the second draft carries one extra pick, pick 5.
 	GameState.season.round_index = GameState.season.fixture.size()
+	# Points a club still owes from last year's bid matching come off its first pick, which
+	# slides back (Draft.apply_deficits); any other pick only moves up as those slide past it.
+	# So an extra pick sits later than its number only when its holder owes points.
+	var owed: Dictionary = GameState.bid_owed.duplicate()
 	_check(GameState.begin_intake_draft(), "The 2028 draft opens")
-	var extra := []
+	var extra := []   # [holder, number given, where it sits]
 	for c in GameState.draft.comp_picks:
 		if bool(c.get("concession", false)):
-			extra.append([str(c["club"]), int(c["index"]) + 1])
-	_check(extra.size() == 2 and str(extra[0][0]) != "TAS" and int(extra[0][1]) == 5 and str(extra[1][0]) == "TAS" and int(extra[1][1]) == 9,
-			"The second draft: Tasmania trades pick 5 and holds pick 9 on top of its own (%s)" % str(extra))
+			extra.append([str(c["club"]), int(c["pick"]), int(c["index"]) + 1])
+	extra.sort_custom(func(a, b): return int(a[1]) < int(b[1]))
+	var placed := extra.all(func(e): return int(e[2]) <= int(e[1]) or owed.has(str(e[0])))
+	_check(extra.size() == 2 and str(extra[0][0]) != "TAS" and int(extra[0][1]) == 5 and str(extra[1][0]) == "TAS" and int(extra[1][1]) == 9
+			and placed,
+			"The second draft: Tasmania trades pick 5 and holds pick 9 on top of its own (%s; owed %s)" % [str(extra), str(owed)])
 	_run_draft()
 	GameState.finish_intake_draft()
 	var st: Dictionary = GameState.expansion["TAS"]
