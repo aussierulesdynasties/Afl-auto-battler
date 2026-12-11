@@ -379,6 +379,16 @@ def in_mcc(b):
     return mcc_rel(b) < (MCC['b1'] - MCC['b0']) % 360
 
 
+MCC_JOIN = 6.0  # the Ponsford and the Olympic ramp into the MCC's end sections over their last 6 degrees (Google
+# Earth wing_west, wing_east: their tiers run on into the MCC's, with no vertical step at its ends)
+
+
+def mcc_join(b, step):  # (weight, the MCC's end bearing) for a bowl strip next to the MCC; weight 1 at the last strip
+    a = (MCC['b0'] - b) % 360 - step; c = (b - MCC['b1']) % 360
+    if a < c: return float(np.clip(1 - a / MCC_JOIN, 0, 1)), MCC['b0']
+    return float(np.clip(1 - c / MCC_JOIN, 0, 1)), MCC['b1'] - step
+
+
 # The Shane Warne Stand's four seat bands (photo 07 from its own spot, lens-corrected camera cam07d; photo 04 for the
 # order): L1, L2a over a dark recess, the short L2b band behind its own fascia, and the deep L3 under the roof. As (d
 # metres behind the fence, h metres above the turf): the heights are photo 07's band edges at the stand's centre
@@ -1585,6 +1595,13 @@ def bowl_all(col):
             # (p1) the wall over L3's back row up to the roof: the photo's dark gantry zone (07 rows 705-722), not the
             # bowl's pale concrete, which drew a white strip that hid the lamp row in front of it
             if ww >= 0.5: S[12] = (*S[12][:2], 'sw_soffit')
+        elif mcc_join(b, STEP)[0] > 0:  # the bowl's own materials; the MCC's are mapped along its rail
+            mw, me = mcc_join(b, STEP); G = mcc_profile(me, rf, rtb, matat); Z = lambda h: h - 4.2
+            # the recess band and the top tier's lip run on into the MCC's glazed storey and L3's lip (Earth: one
+            # unbroken upper tier there), not up its recess wall to L4's front, which drew a dark wedge (s1a)
+            G[8:11] = [(rf + MCC['glaze'][0], Z(MCC['L2back'][1]), 'conc_grey'),
+                       (rf + MCC['glaze'][0], Z(MCC['glaze'][1]), 'tier_wall'), (rf + MCC['L3'][0], Z(MCC['L3'][2]), 'tier_fascia')]
+            S = [(p[0] + mw * (q[0] - p[0]), p[1] + mw * (q[1] - p[1]), p[2]) for p, q in zip(S[:12], G)] + S[12:]
         secs.append(dict(b=b, S=S, ww=ww, ed=edge(b), dk=matat('deck', b) if 'deck' in mats else 'conc_light', rin=rin, rout=rout, h=h, rfp=rfp, zfac=zfac, tw=tw_(b)[0], fm=fseg[3], fs0=fseg[0], fend=fseg[4] if len(fseg) > 4 else fseg[3],
                          rf=rf, mcc=in_mcc(b), seat_mid=matat('t2', b)))
     mb = MB('bowl')
