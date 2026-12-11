@@ -337,7 +337,14 @@ MCC_FEAT = dict(conc_pillars=((320.40, 320.90), (322.66, 323.17), (330.00, 330.5
                 # and the knee at -0.23 on the drum's top, step1/inv.py t29; the flight's tuple is the landing's left
                 # end, the knee, the going, front and back depth, the landing's top). The top row is empty from the
                 # aisle to t 1.85, then a low rail with a plate before its first seats (t 1.95-3.1)
-                aisle=(-0.8, 0.2), flight=(-1.6, -0.23, 0.23, 28.07, 29.6, 23.2), slot=(0.9, 1.4, 1), wall=(2.92, 29.21),
+                # (t63) the slot from -0.15: three strips, open over the drum's back, where photo 01 shows the inner
+                # flight's white treads through the cage (x 1131-1194, y 455-499); at 0.9 the L4 soffit sat 0.76 m over
+                # the drum's top there and the cage read as a flat grey pane (rayhit.py at x 1160 y 470: mcc_l4sof).
+                # The camera sees through the cage to lower bearings (327.75 at the glass, 327.26 behind), so the strip
+                # over the drum's centre opens too (at 0.4, t63's first try, its soffit still filled the cage)
+                # (t63d) from -0.65: photo 01's handrail climbs gently across the whole drum, x 1040-1193 rising 43 px;
+                # from -0.15 the flight was 2.6 m and rose 60 px in 76 (t63c)
+                aisle=(-0.8, 0.2), flight=(-1.6, -0.23, 0.23, 28.07, 29.6, 23.2), slot=(-0.65, 1.4, 1), wall=(2.92, 29.21),
                 landing=(1.85, 1.95, 3.1, 27.3, 22.78),
                 # at drums 1 and 3 (not 2) the aisle's right side opens down the bank: no seats in rows 1-3 over each
                 # (row, t from, t to), a plate on the first seat past rows 1 and 2's gaps (photo 01 at x 1022-1088 and
@@ -581,7 +588,10 @@ def mcc_span(mb, E, F, sm, seatq):
         # 23.05 m up at 28.45 m, step1/invpx.py)
         rail(b1d + 0.05, btop + 0.72, 0.06, 'steel_galv')
     F4, w4, lip4 = mcc_v(bmid, 'L4')
-    if rec > F4 + 0.05 and not mcc_m(bmid) and mcc_slot_of(ba) is None:
+    # (t63) the slot by the strip's middle, as the loft takes it: by its start, drum 1's strip at 328.5 lost its soffit and
+    # fascia while the loft kept it whole, a hole to the far end's housing and glass (rayhit.py at x 1300 y 440: backglass
+    # at r 132), the "slab jumble" beside the drum
+    if rec > F4 + 0.05 and not mcc_m(bmid) and mcc_slot_of(bmid) is None:
         # (t62) the recess runs 1.9 m back under L4's front: its grey soffit, then the white fascia (photo 01 at x 700: the
         # fascia to y 514, the soffit (91, 94, 101) to 533, a dark edge at 535; with the wall at 29.6 the soffit did not
         # show and the wall read as a flat black band, t61e). Not in a drum's slot, where the stair goes up through it
@@ -626,13 +636,32 @@ def mcc_slot(mb, A, Bs, i, left, right):
         G[nm] = (e['b'], ra, za, ra + m * dH, za + (m - 1) * dV, e['rf'] + MCC['L4'][0] + 0.2, dV)  # (t62) not the deeper recess
     P = lambda s, r, z: (*pol(G[s][0], r), z)
     (_, raA, zaA, rdA, ztA, rcA, dvA), (_, raB, zaB, rdB, ztB, rcB, _) = G['A'], G['B']
-    mb.face([P('A', rcA, bt), P('B', rcB, bt), P('B', rcB, ht), P('A', rcA, ht)], 'mcc_white')  # the recess's face
+    # the recess's face, dark (t63c: white it read as the pier 60 px wider than photo 01's, x 1278-1337 dark there)
+    mb.face([P('A', rcA, bt), P('B', rcB, bt), P('B', rcB, ht), P('A', rcA, ht)], 'mcc_recess')
     mb.face([P('A', rcA, ht), P('B', rcB, ht), P('B', rdB, ht), P('A', rdA, ht)], 'conc_light')  # floor
     mb.face([P('A', rdA, ht), P('B', rdB, ht), P('B', rdB, ztB), P('A', rdA, ztA)], 'mcc_white')  # back wall
-    for s, on in (('B', right),):  # no left cheek: over the return wall's raked top the photo has L4's seats (t38)
+    # (t63d) the recess's back wall under the rows left standing (the loft drops k 9 in a slot): without it a ray in under
+    # the next strip's soffit ran on under L4's rows to the far end's glass, a white patch right of drum 1's pier at x
+    # 1256-1337 y 420-510 (rayhit.py at x 1300 y 470: backglass at r 132; photo 01 (69, 74, 85) there)
+    W = {}
+    for nm, e in (('A', A), ('B', Bs)):
+        (ra, za), rb = e['S'][10][:2], e['S'][11][0]; rr = e['rf'] + mcc_v(e['b'], 'recess')
+        W[nm] = (rr, za + math.floor((rr - ra) / ((rb - ra) / n)) * G[nm][6] - 0.02)  # under the row standing over it
+    if W['A'][0] > rdA + 0.05 and W['B'][0] > rdB + 0.05:
+        # (t63e) its own mid grey, lit from the stair well: mcc_recess rendered (31, 38, 38) there (t63d)
+        mb.face([P('A', W['A'][0], ht), P('B', W['B'][0], ht), P('B', *W['B']), P('A', *W['A'])], 'mcc_well')
+    # (t38 had no left cheek, its slot right of the drum over the return wall; t63's starts over the drum's centre, where
+    # photo 01 has the stair well's white side wall with the handrail climbing it, x 1075-1137 y 405-445, and without
+    # it the cut rows' ends showed as a yellow block, rayhit.py at x 1178 y 414: mcc_tread_riser)
+    for s, on in (('A', left), ('B', right)):
         if not on: continue
-        _, ra, za, rd, zt, _, _ = G[s]; w = [P(s, ra, ht), P(s, rd, ht), P(s, rd, zt + 0.9), P(s, ra, za + 0.9)]
-        mb.face(w, 'mcc_white')  # one face: the material draws both sides (a reversed copy z-fought it, as the coping's)
+        # (t63c) the left one only to the cut rows' tops: 0.9 m over them it stood as a white tooth over L4's front
+        # at each drum (t63b, pdrums_63b.png), where the photo's seats run on to the handrail
+        up = 0.05 if s == 'A' else 0.9
+        _, ra, za, rd, zt, _, _ = G[s]; w = [P(s, ra, ht), P(s, rd, ht), P(s, rd, zt + up), P(s, ra, za + up)]
+        # one face: the material draws both sides (a reversed copy z-fought it, as the coping's). (t63d) grey, the pier's
+        # (photo 01 (174, 184, 192) at x 1200-1240 y 420-460; white it read as a post at the rail's end)
+        mb.face(w, 'mcc_wall')
     sl = SLOT.setdefault(i, dict(b0=A['b'], b1=Bs['b'], ra=raA - A['rf'], rd=rdA - A['rf'], top=ztA + 4.2, dV=dvA))
     if left: sl['b0'] = A['b']
     if right: sl['b1'] = Bs['b']
@@ -761,7 +790,8 @@ def mcc_features(mb, fb):
             mb.beam((*p[:2], Z(h0 + rh)), (*q[:2], Z(h1 + rh)), 0.06, 0.06, 'steel_dark')
             mb.beam((*p[:2], Z(h0 + 0.1)), (*q[:2], Z(h1 + 0.1)), 0.05, 0.05, 'steel_dark')
             mb.face([(*p[:2], Z(h0 + 0.1)), (*q[:2], Z(h1 + 0.1)), (*q[:2], Z(h1 + rh)), (*p[:2], Z(h0 + rh))], 'mcc_mesh')
-            if k < 3: mb.beam((*p[:2], Z(h0)), (*p[:2], Z(h0 + rh)), 0.06, 0.06, 'steel_dark')
+            # (t63) posts round the drum too, every fourth panel (photo 01: the cage's dark frame at x 978, 1040, 1100, 1190)
+            if k < 3 or (k - 3) % 4 == 0: mb.beam((*p[:2], Z(h0)), (*p[:2], Z(h0 + rh)), 0.06, 0.06, 'steel_dark')
         p, h = path[-1]; mb.beam((*p[:2], Z(h)), (*p[:2], Z(h + rh)), 0.06, 0.06, 'steel_dark')
         # two struts from the rake's rails down to round feet on the steps' side, right of the rails' foot (photo 01,
         # step1/inv.py t29: from the top rail at t -0.65 to a foot at -0.08, 23.5 m; the bottom rail's at -0.87 to -0.55,
@@ -783,12 +813,19 @@ def mcc_features(mb, fb):
         if s is None: continue
         tw, dw = F['wall']; tw0 = (rad - 0.05) * math.sin(pb); fd, rd, top = M['L4'][0], s['rd'], s['top']
         tb_ = lambda b: float(np.dot(np.array(at(b, fd)) - c, et))  # a bearing's t in the drum's frame
-        b0, b1 = s['b0'], s['b0'] + (s['b1'] - s['b0']) % 360; ts, te = -0.2, tb_(b1) - 0.05
+        # (t63) the flight starts at the slot's left side, in the open (from -0.2 its first steps stood under L4's soffit)
+        # (t63e) no clamp at -0.2: it held the flight's foot there after the slot widened (t63d rose 60 px in 76)
+        b0, b1 = s['b0'], s['b0'] + (s['b1'] - s['b0']) % 360; ts, te = max(-rad, tb_(b0) + 0.05), tb_(b1) - 0.05
         n_ = max(1, round((top - htop) / 0.17)); go, ri = (te - ts) / n_, (top - htop) / n_
         nz = lambda t: htop + (t - ts) / (te - ts) * (top - htop)  # the flight's nosing line
+        # (t63d) the steps' sides grey with a white nosing band on each: the camera is under them and sees only their
+        # sides, which all white against the white back wall read as one flat pane through the cage (t63c (186, 193,
+        # 203); photo 01 white treads with grey between, x 1157-1187 y 467-493)
         for k in range(n_):
-            mb.prism([L(ts + k * go, fd), L(ts + (k + 1) * go, fd), L(ts + (k + 1) * go, rd), L(ts + k * go, rd)],
-                     Z(htop - 0.05), Z(htop + (k + 1) * ri), 'mcc_white', top='conc_light')
+            t0_, t1_, hk = ts + k * go, ts + (k + 1) * go, htop + (k + 1) * ri
+            mb.prism([L(t0_, fd), L(t1_, fd), L(t1_, rd), L(t0_, rd)], Z(htop - 0.05), Z(hk), 'mcc_wall', top='conc_light')
+            mb.face([L(t0_, fd - 0.005) + (Z(hk - 0.07),), L(t1_, fd - 0.005) + (Z(hk - 0.07),), L(t1_, fd - 0.005) + (Z(hk),),
+                     L(t0_, fd - 0.005) + (Z(hk),)], 'mcc_white')
         rprism([(*L(tw0, dw), Z(nz(tw0))), (*L(tw, dw), Z(nz(min(tw, te)))), (*L(tw, fd - 0.02), Z(nz(min(tw, te)))),
                 (*L(tw0, fd - 0.02), Z(nz(tw0)))], Z(btop - 0.05), 'mcc_wall')
         for k, so, sz in F['sign']:
@@ -798,6 +835,8 @@ def mcc_features(mb, fb):
         # the handrail on the steps' front edge, just behind the wall's top; posts on round feet on the treads
         hb = lambda t, h: (*L(t, fd + 0.08), Z(h)); tread = lambda t: htop + min(n_, int((t - ts) / go) + 1) * ri
         mb.beam(hb(ts + 0.3, nz(ts + 0.3) + 0.9), hb(te, nz(te) + 0.9), 0.05, 0.05, 'steel_dark')
+        # (t63d) and a wall rail on the flight's back side (photo 01: two rails climb it; t63c had the front one only)
+        mb.beam((*L(ts + 0.3, rd - 0.08), Z(nz(ts + 0.3) + 0.9)), (*L(te, rd - 0.08), Z(nz(te) + 0.9)), 0.05, 0.05, 'steel_dark')
         for tt in (ts + 0.3, tw0 - 0.1, 0.5 * (tw0 + te)):
             mb.beam(hb(tt, tread(tt)), hb(tt, nz(tt) + 0.9), 0.04, 0.04, 'steel_dark')
             mb.cyl(L(tt, fd + 0.08), 0.06, Z(tread(tt)), Z(tread(tt) + 0.03), 'steel_dark', n=12)
@@ -1413,6 +1452,9 @@ def bowl_all(col):
             if cap and abs(ra - rb) < 0.01 and abs(za - zb) < 0.01: continue
             if k == 6 and A['mcc']: continue  # the MCC's L2 rail is mcc_extras' (on the slab's coping, or the panel's)
             if k == 10 and slot is not None: continue
+            # (t63e) nor on the strip right of a slot: the stair comes out there, over the pier, onto L4's aisle (photo 01
+            # at x 1265-1300 y 375-395 the rail breaks; t63d ran it on across the stair's head, ptop_63d.png)
+            if k == 10 and A['mcc'] and mcc_slot_of(A['b'] - 0.5 * sw) is not None: continue
             # (L4's front at the MCC: a low two-rail with posts 1.4 m apart, photo 01 over the drums; 0.57 m drew twice
             # its posts, t36, and the bank's 1 m panels stood twice its height, t38)
             rm_ = ('tier_rail_l4' if k == 10 and A['mcc'] else 'tier_rail_mcc') if A['S'][k][2] == 'fascia_mcc' or A['mcc'] else 'tier_rail'
@@ -1477,18 +1519,23 @@ def bowl_all(col):
             RZ, st = row_z(ab, k1, nr, za, zb, sk)
             lean = tn == 't3' and abs(ab - MCC_FEAT['l4aisle'][0]) < 0.01
             aw = L4AISLE_W if lean else AW
+            # (t63) every MCC L4 aisle as the far-left one: one block a row read as tan zig-zag blocks (photo 01: white
+            # stairs, nosing lines, x 1300-1575 y 180-386 at drum 1's head; game aisle_light (158, 184, 175) in shade)
+            three = lean or (tn == 't3' and in_mcc(ab))
             for j in range(sk, nr):  # stepped stair over the stepped rows: riser + tread per row, 3 cm proud
                 dd = math.degrees(aw / 2 / (ra + j * dH)); r0 = ra + j * dH - 0.03 + (st if j == 0 else 0); r1 = ra + (j + 1) * dH
                 z0, z1 = RZ[j][0], RZ[j][1] + 0.03; aj = aisle_at(ab, tn, ra + (j + 0.5) * dH)  # this row's bearing
-                if lean:  # (t61) L4's far-left aisle: three steps to each row, each sheared along the lean so the stair
+                if three:  # (t61) L4's far-left aisle: three steps to each row, each sheared along the lean so the stair
                     # runs as one straight band: pale grey risers under a fine white nosing (photo 01 along the aisle at
                     # y 250-340: a nosing every 7.25 px against the seat rows' 21, so three a row, nosings (222, 232, 240)
                     # over risers (180, 194, 200); t60h's one block a row read as a sawtooth, t61's two a row as broad white
                     # bands 13.5 px apart, step1/lineprof.py). The first two stand on the row in front, the third's riser
                     # on the row's own front (behind the tier's riser they would hide)
                     g = (r1 - r0) / 3.0; hs = [z0 + (k + 1) * (z1 - z0) / 3.0 for k in range(3)]
-                    for k in range(3):
-                        qa, qb, ha, hb = r0 - (2 - k) * g, r0 - (1 - k) * g, (hs[k - 1] if k else z0), hs[k]
+                    # (t63) the stair's first row has no row in front to stand on: one riser from its foot (its first
+                    # two steps hung past L4's front at the drums' heads, a grey stepped block, rayhit.py at x 1240 y 440)
+                    for k in (range(3) if j > sk or lean else (2,)):
+                        qa, qb, ha, hb = r0 - (2 - k) * g, r0 - (1 - k) * g, (hs[k - 1] if k and (j > sk or lean) else z0), hs[k]
                         ba_, bb_ = aisle_at(ab, tn, qa), aisle_at(ab, tn, qb)
                         da_, db_ = math.degrees(aw / 2 / qa), math.degrees(aw / 2 / qb)
                         mb.face([(*pol(ba_ - da_, qa), ha), (*pol(ba_ + da_, qa), ha), (*pol(ba_ + da_, qa), hb - 0.035),

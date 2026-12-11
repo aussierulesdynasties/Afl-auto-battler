@@ -360,7 +360,7 @@ const MATERIAL_FIX := {
 		"mcc_glaze_b": {"albedo_color": Color(1.87, 2.13, 3.24), "metallic_specular": 0.0},
 		"mcc_dark": {"albedo_color": Color(2.40, 1.56, 1.60), "metallic_specular": 0.0},
 		"mcc_soffit": {"albedo_color": Color(2.74, 2.06, 1.97), "metallic_specular": 0.0},
-		"mcc_recess": {"albedo_color": Color(1.64, 1.15, 1.03), "metallic_specular": 0.0},
+		"mcc_recess": {"albedo_color": Color(1.16, 1.04, 0.68), "metallic_specular": 0.0},
 		# (t62i) x photo / t62h at (850, 540): (36, 37, 41) vs (40, 46, 54), blue (Baggins: neutral grey)
 		"mcc_rback": {"albedo_color": Color(1.30, 0.94, 0.74), "metallic_specular": 0.0},
 		"mcc_rback2": {"albedo_color": Color(2.12, 1.74, 1.63), "metallic_specular": 0.0},

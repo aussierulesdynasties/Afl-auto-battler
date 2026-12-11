@@ -101,7 +101,10 @@ a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (30, 32, 35)); save('mcc_dark', a, (2.0
 # against the drum's own (227, 237, 246); mcc_white rendered them as bright as the drum, t31 218, 236, 227; drums 2
 # and 3's walls (151, 158, 165) and (163, 171, 180); t32's (178, 175, 187) rendered x1.0, x1.10, x1.07). Cool grey,
 # not lilac: the stair core's box reads (144, 152, 162) in the photo, (166, 157, 168) a lilac prism (t46)
-a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (158, 164, 172)); save('mcc_wall', a, (2.0, 1.0))
+# (t63d) less green: t63c's pier (168, 189, 193) against photo 01's (174, 184, 192) at x 1200-1240 y 420-460
+a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (164, 160, 171)); save('mcc_wall', a, (2.0, 1.0))
+# (t63e) the recess wall behind a drum's slot: photo 01 (69, 74, 85) at x 1290-1330 y 460-500, mcc_wall's shade ratio
+a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (68, 65, 77)); save('mcc_well', a, (2.0, 1.0))
 # the core's stair housing: neutral pale concrete (photo 01: its faces 0.69-0.80 of the white soffit beside it, with no
 # tint of their own; mcc_wall rendered it (158, 178, 179) against the white's (204, 224, 209), blue-grey, t50)
 # (t61c) rendered x(0.98, 1.05, 1.03) at t61b, green against the photo's blue-lit front (178, 194, 214); its side in
@@ -282,7 +285,10 @@ a, p = img(2.0, 2.0); rows(a, p, 0, 2.0, (126, 121, 115)); save('mcc_gpier', a, 
 # (t62e) half cover of a cool grey: the photo's glass darkens and cools the seats behind it (0.83, 0.85, 0.88 of their
 # colour beside it); t62d's 35% of pale grey did not show (Baggins's item 4: the cage read as a bare frame)
 # (t62i) blended now, drawn after the film (GroundModels): the dither read as TV static (t62h)
-a, p = img(1.0, 1.0); rows(a, p, 0, 1.0, (120, 136, 152)); a[:, :, 3] = 128; save('mcc_mesh', a, (1.0, 1.0), alpha=True)
+# (t63) tinted perspex: photo 01's cage (149, 156, 164) at x 1120-1180 y 452-480 with the treads behind it light, where
+# t62m's (120, 136, 152) at 128 read as a flat dark pane (85, 98, 106) over L4's soffit; t63b's (176, 186, 196) at 56
+# over the opened stair well (215, 223, 234), too bright; t63d's (105, 112, 122) at 110 still (184, 191, 200)
+a, p = img(1.0, 1.0); rows(a, p, 0, 1.0, (100, 106, 116)); a[:, :, 3] = 155; save('mcc_mesh', a, (1.0, 1.0), alpha=True)
 # L3's front rail glass (t62i): photo 01 reads the front row through it paler and bluer than the row over it (106, 138,
 # 153) against (73, 112, 106) at x 1340-1440, y 850-935: the sky in the glass
 # (t62k) paler, lifted in GroundModels: t62j's dimmed the rows behind it, (87, 123, 132) against the row over it (96, 138,
@@ -358,7 +364,8 @@ a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (88, 89, 88)); save('mcc_riser_d', a, (
 # return wall beside each drum
 a, p = img(0.4, 0.14); rows(a, p, 0, 0.14, (38, 122, 204)); rows(a, p, 0.04, 0.06, (230, 236, 242)); rows(a, p, 0.08, 0.10, (230, 236, 242))
 a[:, :3, :3] = (38, 122, 204); a[:, -3:, :3] = (38, 122, 204); save('mcc_plate', a, (0.4, 0.14))
-a, p = img(0.5, 0.4); rows(a, p, 0, 0.4, (242, 242, 238)); save('mcc_sign', a, (0.5, 0.4))
+# (t63d) cool white: (242, 242, 238) rendered pale yellow in L4's shade (t63c, pd1 x 1695-1780)
+a, p = img(0.5, 0.4); rows(a, p, 0, 0.4, (230, 238, 250)); save('mcc_sign', a, (0.5, 0.4))
 # the sign plate on the stair housing's side (photo 01 at x 495-525, y 562-580): near-black, a thin pale frame and two
 # lines of pale lettering (t54's steel_dark read blue)
 a, p = img(0.65, 0.24); rows(a, p, 0, 0.24, (24, 25, 27))
