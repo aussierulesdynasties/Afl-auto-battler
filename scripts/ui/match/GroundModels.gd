@@ -613,10 +613,10 @@ const SEAT_COLOURS := {
 	# navy. L1 pale grey-blue from photo 05 (2024, the stand's own sign in frame): (96, 103, 103) under floodlight, over
 	# its turf (79, 105, 38) a ratio of 1.50, 0.96, 7.0 in linear light, the hue 07's L1 has too (1.68, 1.23, 6.96); the
 	# navy was a 2015 photo's. The right block (r) past bearing 194 is 07's beige-tan on L2b and L1, its L3 a mauve-grey
-	# (110, 106, 110 below the roof's shadow, rows 795-815), and L2a navy right across (rows 925-940). A band's render
+	# (shaded rows 740-815 a mean of 89, 86, 86: R 3 over G, the hue of a warm grey), and L2a navy right across (rows 925-940). A band's render
 	# is its seats over a floor of aisles and rails: game = a + b x albedo. L2b pale blue so the band as a whole (seats,
 	# navy treads and its front walkway) fits 07's pale blue-white field, one median over rows 884-900.
-	"seat_mcg_sw_l3": Color(0.02, 0.11, 0.24), "seat_mcg_sw_l3r": Color(0.14, 0.135, 0.14),
+	"seat_mcg_sw_l3": Color(0.02, 0.11, 0.24), "seat_mcg_sw_l3r": Color(0.163, 0.129, 0.134),
 	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color(0.62, 0.55, 0.40),
 	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.03, 0.05, 0.25),
 	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51), "seat_mcg_sw_l1r": Color(0.44, 0.46, 0.40),
