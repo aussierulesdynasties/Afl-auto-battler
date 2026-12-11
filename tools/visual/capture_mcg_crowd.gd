@@ -39,8 +39,10 @@ func _run() -> void:
 	OS.low_processor_usage_mode = false
 	var gdb = root.get_node("GameDB")
 	var Squad_ = load("res://scripts/sim/Squad.gd")
+	# No match is played (the dice are gone, row 233): the two teams are named and stand in
+	# their places on an empty log; nothing is rolled.
 	var res: Dictionary = load("res://scripts/sim/MatchSim.gd").new(Squad_.new(home, gdb.club_list(home), true, home),
-			Squad_.new(away, gdb.club_list(away), false, away), 31).run()
+			Squad_.new(away, gdb.club_list(away), false, away), 31).result()
 	var d = load("res://scripts/ui/match/MatchDirector.gd").new()
 	d.setup(res, res["events"])
 	var oval = load("res://scripts/ui/match/Oval3D.gd").new()

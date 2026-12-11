@@ -12,6 +12,11 @@ extends SceneTree
 ## --warm: call PreMatchVignette.warm() first (when it exists) so the fix can be measured.
 
 func _initialize() -> void:
+	# No match is played until the players' brain plays matches (the dice are gone, row 233).
+	if not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("perf_banner: needs a played match; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	_run.call_deferred()
 
 

@@ -7,6 +7,9 @@ extends SceneTree
 ## GROUND_LOOK_LIGHTS="time/weather[/open|shut];..." draws every camera in each light, NAME_time_weather[_roof].png: a
 ## time of day (VignetteKickoff.TIMES) under the real sun over the ground in round 12, a weather (perfect, wet, windy,
 ## hot) and, at a ground whose roof moves, the roof open or shut.
+## GROUND_LOOK_EXPOSURE=k (default 1) multiplies the drawn light by k before the film, as a camera opened up would.
+## When fitting paint to a photo, set it to that photo's own exposure (photo 01 of the MCC, exposed for the shade, is
+## 3.5: the approved board t66d, 11 Dec 2026); judge the match look at 1, the game's own exposure.
 
 
 func _initialize() -> void:
@@ -39,10 +42,8 @@ func _run() -> void:
 	for name in GroundModels.grounds():
 		if GroundModels.slug_for(name) == slug:
 			g = name
-	var gdb = root.get_node("GameDB")
-	var Squad_ = load("res://scripts/sim/Squad.gd")
-	var res: Dictionary = load("res://scripts/sim/MatchSim.gd").new(Squad_.new("SYD", gdb.club_list("SYD"), true, "SYD"),
-			Squad_.new("COL", gdb.club_list("COL"), false, "COL"), 31).run()
+	# No match is played (the dice are gone, row 233): the ground is drawn with no events.
+	var res: Dictionary = {"home": "SYD", "away": "COL", "venue": g, "events": []}
 	var d = load("res://scripts/ui/match/MatchDirector.gd").new()
 	d.setup(res, res["events"])
 	var oval = load("res://scripts/ui/match/Oval3D.gd").new()
@@ -72,6 +73,9 @@ func _run() -> void:
 			tag = "_" + "_".join(l)
 			for i in 20:
 				await process_frame
+		var exposure := OS.get_environment("GROUND_LOOK_EXPOSURE")
+		if exposure != "" and oval.turf.film != null:  # after each light, as t66d's capture set it
+			oval.turf.film.set_shader_parameter("pre_gain", float(exposure))
 		await _shoot(args, fit, cam, out, tag)
 	quit(0)
 
