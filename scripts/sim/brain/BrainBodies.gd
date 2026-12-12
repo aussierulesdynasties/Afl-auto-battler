@@ -11,12 +11,16 @@ extends RefCounted
 ## How one step is settled, once every man has run it: the two men deepest inside
 ## one another are parted first, along the line between them, half each, and so on
 ## until nobody is inside anybody. Nobody is listed first in this, so no side and
-## no position gains. They also share the speed they met at: each is left with
-## half of it along that line and keeps all of his speed across it, which is what
-## takes a man running past round the other's shoulder. Two men who ran through
-## each other inside one step are put back the way they came.
+## no position gains. Two men who ran through each other inside one step are put
+## back the way they came.
 ##
 ## Stand-ins, not his words:
+## - what meeting does to their speed: they share what they met at, each left with
+##   half of it along the line between them and all of his own across it, which is
+##   what takes a man running past round the other's shoulder;
+## - two partings exactly as deep as each other: the pair nearer one end of the
+##   ground goes first. Two men on the very same point part along the ground, the
+##   lower number toward that end (no setup allows it, so it never arises);
 ## - no man is moved further in a step than his own top speed would carry him, so
 ##   a slow man shoved from behind holds the quicker one up;
 ## - a man `fixed` this step (a ruck the ruck contest is moving) gives nothing, and
