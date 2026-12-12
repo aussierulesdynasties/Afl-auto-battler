@@ -2960,7 +2960,17 @@ func choose_real_club(code: String) -> void:
 	my_club = code
 	my_list = league_lists[code]
 	draft.scouting_mults[code] = recruiting_uncertainty_mult()
+	# Trades first, then the draft (director, 2026-12-12: "Yes, trades first"),
+	# as the real AFL runs them: where the first off-season opens, the rival
+	# picks wait for it to close (close_first_offseason), so each club drafts
+	# to the list its trades and signings left it. Made here, before those
+	# trades, a club's picks were not on the list the trades counted, and
+	# Adelaide drafted 4 at 37, traded to 41 and began 2027 on 45.
+	var trades_first := not real_after_draft and first_offseason == 0
+	var held := Draft.hold_rivals
+	Draft.hold_rivals = held or trades_first
 	draft.start_for_user(code)
+	Draft.hold_rivals = held
 	var no_spot_line := _ties_without_a_spot_line(code)
 	if no_spot_line != "":
 		add_news("draft", no_spot_line)
@@ -3034,6 +3044,10 @@ func close_first_offseason() -> void:
 			_draft_sees_list(str(code))
 	_draft_sees_44()
 	draft.set_pick_owners(draft_pick_owners(season_year))
+	# The draft starts now, on the traded lists: the rival picks up to your
+	# first one (choose_real_club held them). The draft screen spreads them
+	# over frames (Draft.hold_rivals, DraftScene._close_first_offseason).
+	draft.auto_until_user_turn()
 	mark_dirty()
 
 
@@ -3514,11 +3528,14 @@ func begin_intake_draft() -> bool:
 ## class, age the whole league (growth, decline, retirements), then build the
 ## next season on those lists.
 func finish_intake_draft() -> bool:
-	if draft == null or not draft.intake_mode or not draft.is_finished():
+	if draft == null or not draft.intake_mode:
 		return false
 	# A draft run without the screen (a headless career) closes the off-season
-	# before it (row 199) here, as the screen's Start does before the first pick.
+	# before it (row 199) here, as the screen's Start does before the first
+	# pick: the rival picks it held then run (trades first, then the draft).
 	close_first_offseason()
+	if not draft.is_finished():
+		return false
 	# This year's picks are spent.
 	for key in pick_owner.keys():
 		if int(str(key).split(":")[0]) <= season_year:

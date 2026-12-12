@@ -63,6 +63,7 @@ func _start() -> Dictionary:
 	for p in GameDB.club_list(CLUB) + GameDB.club_additions(CLUB):
 		want[str(p["id"])] = true
 	GameState.choose_real_club(CLUB)
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	var guard := 0
 	while GameState.draft != null and not GameState.draft.is_finished() and guard < 400:
 		guard += 1

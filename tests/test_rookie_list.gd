@@ -580,6 +580,7 @@ func _test_real_lists_start() -> void:
 	for code in gs.league_lists:
 		rookies_before[code] = RookieList.cat_a_count(gs.league_lists[code])
 	gs.choose_real_club(CLUB)
+	gs.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	while not draft.is_finished():
 		var candidate := draft._best_ai_pick(draft.current_club())
 		if candidate.is_empty() or not draft._draft_pick(draft.current_club(), candidate):
@@ -1268,10 +1269,8 @@ func _test_the_44_real_lists() -> void:
 	if draft == null:
 		return
 	var start := {}
-	var start_ids := {}
 	for code in gs.league_lists:
 		start[code] = RookieList.list_size(gs.league_lists[code])
-		start_ids[code] = (gs.league_lists[code] as Array).map(func(q): return str(q["id"]))
 	var wce: Array = gs.league_lists["WCE"]
 	var wce_ties: Array = gs.intake_assignments.filter(func(a): return str(a["club"]) == "WCE")
 	_check(int(start["WCE"]) == 44 and wce_ties.size() == 1 and draft.open_spots("WCE") == 0,
@@ -1284,31 +1283,16 @@ func _test_the_44_real_lists() -> void:
 	gs.choose_real_club("WCE")
 	_check(gs.news.any(func(n): return str(n.get("text", n)).contains("No list spot for")),
 			"Taking West Coast, the news names the tied players it had no spot for")
-	# The off-season closes before the first pick, as the draft screen's Start
-	# and sim_ahead_step close it, so its trades and signings reach the draft's
-	# count of the 44. Picked first, a club drafted to the 44 on the list it
-	# had before the close added to it (Adelaide 45, 12 Dec rescale).
+	# Taking West Coast opens the off-season, and the rivals' picks wait for
+	# it: trades first, then the draft (director, 2026-12-12). Drafted before
+	# the trades, Adelaide took 4 at 37, traded to 41 and began on 45.
 	gs.close_first_offseason()
-	var after_close := {}
-	for code in gs.league_lists:
-		after_close[code] = RookieList.list_size(gs.league_lists[code])
 	while not draft.is_finished():
 		var candidate := draft._best_ai_pick(draft.current_club())
 		if candidate.is_empty() or not draft._draft_pick(draft.current_club(), candidate):
 			draft._skip_current_pick()
 	_check(draft.count_for("WCE") == 0 and draft.user_passed_line().contains("44"),
 			"West Coast's picks pass, and the line says why (%s)" % draft.user_passed_line())
-	var after_picks := {}
-	var draft_view := {}
-	for code in after_close:
-		after_picks[code] = draft.list_now(code)
-		var how := PackedStringArray()
-		for e in draft.pick_history:
-			if str(e["club"]) == str(code):
-				how.append("%d%s" % [int(e["pick"]), "m" if bool(e.get("matched", false)) else ""])
-		draft_view[code] = "44 seen %d, leaving %d, senior seen %d of %d, picks %s" % [
-				int(draft.list_44.get(code, -1)), int(draft.leaving_44.get(code, 0)),
-				int(draft.existing_sizes.get(code, -1)), draft.list_cap(), ",".join(how)]
 	_check(gs.finish_intake_draft(), "The opening National Draft commits")
 	RookieList.settle(gs)
 	var bad := PackedStringArray()
@@ -1316,14 +1300,7 @@ func _test_the_44_real_lists() -> void:
 	for code in gs.season.lists:
 		var list: Array = gs.season.lists[code]
 		if RookieList.list_size(list) > maxi(Contracts.MAX_LIST, int(start.get(code, 0))):
-			var joined := PackedStringArray()
-			for q in list:
-				if not (start_ids.get(code, []) as Array).has(str(q["id"])):
-					joined.append("%s %s/%s/%s" % [str(q["id"]), str(q.get("drafted_type", "-")),
-							str(q.get("rookie_list", "S")), str(q.get("drafted_year", "-"))])
-			bad.append("%s %d (started %d, %d after the close, %d after the picks; draft: %s; joined: %s)" % [code,
-					RookieList.list_size(list), int(start.get(code, 0)), int(after_close.get(code, -1)),
-					int(after_picks.get(code, -1)), str(draft_view.get(code, "")), ", ".join(joined)])
+			bad.append("%s %d (started %d)" % [code, RookieList.list_size(list), int(start.get(code, 0))])
 		var roles := {"RUCK": 0, "MID": 0, "DEF": 0, "FWD": 0}
 		for p in list:
 			if roles.has(str(p["role"])):

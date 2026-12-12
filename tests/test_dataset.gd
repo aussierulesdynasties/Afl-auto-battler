@@ -227,6 +227,7 @@ func _real_print() -> String:
 	GameState.career_seed = 4242
 	GameState.begin_real_lists()
 	GameState.choose_real_club("GEE")
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	var guard := 0
 	while not GameState.draft.is_finished() and guard < 400:
 		guard += 1
@@ -825,6 +826,7 @@ func _start_1990(club: String) -> Dictionary:
 	for p in GameDB.club_list(club) + GameDB.club_additions(club):
 		want[str(p["id"])] = true
 	GameState.choose_real_club(club)
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	var guard := 0
 	while GameState.draft != null and not GameState.draft.is_finished() and guard < 400:
 		guard += 1

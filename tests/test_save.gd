@@ -1081,6 +1081,7 @@ func _test_player_club_follows_list() -> void:
 	GameState.replay_seed = SUITE_SEED
 	GameState.begin_real_lists()
 	GameState.choose_real_club("GEE")
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	guard = 0
 	while not GameState.draft.is_finished() and guard < 400:
 		guard += 1
@@ -1383,6 +1384,7 @@ func _test_honoured_ratings_survive_reload() -> void:
 	GameState.career_seed = SUITE_SEED
 	GameState.begin_real_lists()
 	GameState.choose_real_club("BRL")
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	var guard := 0
 	while GameState.draft != null and not GameState.draft.is_finished() and guard < 400:
 		guard += 1

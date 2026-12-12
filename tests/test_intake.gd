@@ -1579,6 +1579,7 @@ func _test_real_lists_start() -> void:
 	_check(GameState.save_career() and GameState.load_career() and GameState.opening_draft
 			and GameState.draft != null and GameState.draft.intake_mode and GameState.start_mode == "real",
 			"A real-lists career saves and resumes mid-draft")
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	# A founding club whose real senior list is already full (38) takes no
 	# national draftee in the opening draft: it passes.
 	var full_before := PackedStringArray()
@@ -2027,6 +2028,7 @@ func _test_real_opening_picks() -> void:
 	_check(str(d.pick_sequence[7]) == "RIC" and str(comp.get("name", "")) == "Butters",
 			"Pick 8 is the compensation pick for Butters, held by Richmond (%s)" % str(comp))
 	GameState.choose_real_club("MEL")
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	d = GameState.draft
 	var first: Dictionary = d.pick_history[0] if not d.pick_history.is_empty() else {}
 	_check(bool(first.get("matched", false)) and str(first.get("club", "")) == "PAD" and int(first.get("pick", 0)) == 1
