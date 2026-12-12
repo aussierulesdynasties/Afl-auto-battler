@@ -221,10 +221,11 @@ func _copy_look() -> void:
 ## (13 Dec 2026), so the mown bands' middle colour stands for every grass pixel.
 func _fit_scales() -> void:
 	var fit := _v3(_turf_param("turf_fit"))
-	var tc := float(_turf_param("true_colour"))
+	# the shader's defaults again where the renderer can't give them (a headless run has none)
+	var tc := _num(_turf_param("true_colour"), 0.0)
 	var srgb := tc > 0.5
 	var warm := Vector3.ONE.lerp(_v3(_turf_param("turf_warm")), tc)
-	var sat := float(_turf_param("saturation"))
+	var sat := _num(_turf_param("saturation"), 0.72)
 	var mid := (_shader_colour(_turf_param("grass_a"), srgb) + _shader_colour(_turf_param("grass_b"), srgb)) * 0.5
 	var grey := mid.dot(Vector3(0.3, 0.59, 0.11))
 	mid = Vector3(grey, grey, grey).lerp(mid, sat) * warm
@@ -751,6 +752,10 @@ const EXPOSURE_WET := {"day": 1.0, "twilight": 0.6, "night": 1.0}
 ## Under cloud, the grass's bounce against the sky's own grass colour (_cloud_light): the turf's own throw-back, measured
 ## with grey cards (photo R2's spot, 13 Dec 2026).
 const WET_GRASS_BOUNCE := 4.9
+## By day the same (_sky_light, fine and hot): at 1 a grey card facing down over the open turf drew 0.051 of a flat one
+## in the sun, against the 0.51 the turf itself reads as; at 7.8 it is the turf's own (grey cards at photo 01's light,
+## 13 Dec 2026; the stands see it only where the grass is in view, grass_view).
+const DAY_GRASS_BOUNCE := 7.8
 ## The overcast you see on a wet day, on screen (_sky_view): near white, as a deck of cloud is in the photos, the turf
 ## under it about a fifth of its brightness (Gabba 3 Feb 2008 and Adelaide Oval 27 Nov 2008, Flickr CC BY-SA, turf to sky
 ## 0.19 and 0.16; the game 0.19 from photo 07's spot, where 0.5 drew a dark slate sky and 1.49).
@@ -1169,6 +1174,7 @@ func _sky_light(hot: bool) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	sm.set_shader_parameter("grass_energy", DAY_GRASS_BOUNCE)
 	if hot:
 		# The sun high and hard, the sky pale with glare, cloudless.
 		sun.basis = _real_sun(68.0)
@@ -1253,6 +1259,11 @@ const NIGHT_ROOF_TINT := Vector3(1.0, 0.95, 1.07)
 const AMB_KEYS := ["amb_down", "amb_low", "amb_level", "amb_high", "amb_up"]
 ## Every stand material light_stands made.
 var _stand_mats: Array[ShaderMaterial] = []
+## How much open grass a face turned down sees through the ground's stands (tools/grounds/bake_grass_view.gd): the
+## ground's grid {tex, at, size}, read when its stands are lit; empty for a ground without one, whose stands keep the
+## sky's light as before.
+var _grass_view := {}
+static var _grass_views := {}   # slug -> grid, read once a run
 ## The seats under a translucent roof (ROOF_FILL), one material a colour.
 var _roof_seats: Array[ShaderMaterial] = []
 ## The near seats' shader (GroundModels.SEAT_NEAR_SHADER), for the seats under a translucent roof.
@@ -1319,6 +1330,13 @@ func light_stands(model: Node) -> void:
 				seen[key] = own
 				_stand_mats.append(own)
 			mi.set_surface_override_material(i, seen[key])
+	_grass_view = grass_view(ground)
+	for m in _stand_mats:
+		m.set_shader_parameter("use_grass_view", not _grass_view.is_empty())
+		if not _grass_view.is_empty():
+			m.set_shader_parameter("grass_view", _grass_view["tex"])
+			m.set_shader_parameter("grass_view_at", _grass_view["at"])
+			m.set_shader_parameter("grass_view_size", _grass_view["size"])
 	if mirror == null and Oval3DMirror.has(ground):
 		mirror = Oval3DMirror.new(self)
 		add_child(mirror)
@@ -1371,6 +1389,33 @@ static func _atlas(own: ShaderMaterial, m: BaseMaterial3D) -> void:
 	own.set_shader_parameter("atlas", true)
 	own.set_shader_parameter("atlas_rect", rects)
 	own.set_shader_parameter("atlas_avg", avgs)
+
+
+## A ground's grass-view grid (tools/grounds/bake_grass_view.gd writes it): {tex: the share of open grass a face turned
+## down sees, a byte a 2 m cell, at: its corner in the world, size: its size in metres}; empty without one.
+static func grass_view(slug: String) -> Dictionary:
+	if _grass_views.has(slug):
+		return _grass_views[slug]
+	var out := {}
+	var path := "res://assets/grounds/%s/%s_grass_view.bin" % [slug, slug]
+	if slug != "" and FileAccess.file_exists(path):
+		var b := FileAccess.get_file_as_bytes(path)
+		var f := b.slice(0, 16).to_float32_array()
+		var n := b.slice(16, 32).to_int32_array()
+		var count := n[0] * n[1] * n[2] if n.size() == 4 else 0
+		var cells := b.slice(32).decompress(count, FileAccess.COMPRESSION_ZSTD) if count > 0 else PackedByteArray()
+		if count > 0 and cells.size() == count:
+			var slices: Array[Image] = []
+			for iy in n[1]:
+				slices.append(Image.create_from_data(n[0], n[2], false, Image.FORMAT_R8,
+						cells.slice(iy * n[2] * n[0], (iy + 1) * n[2] * n[0])))
+			var tex := ImageTexture3D.new()
+			tex.create(Image.FORMAT_R8, n[0], n[2], n[1], false, slices)
+			out = {"tex": tex, "at": Vector3(f[0], f[1], f[2]), "size": Vector3(n[0], n[1], n[2]) * f[3]}
+		else:
+			push_warning("grass view %s unreadable" % path)
+	_grass_views[slug] = out
+	return out
 
 
 ## What the glass mirrors (oval3d_stand.gdshader `glass`): the sky as it is drawn now, or the night's dark.
@@ -1445,6 +1490,8 @@ func _light_stands() -> void:
 	if _stand_mats.is_empty():
 		return
 	var amb: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	var occ: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # the grass a face turned down cannot see (grass_view):
+	# for its light straight down and half down, and level (for the light it mirrors)
 	var roof_amb: Array = []
 	var out_amb: Array = []
 	if env.ambient_light_source == Environment.AMBIENT_SOURCE_SKY and env.sky != null:
@@ -1454,6 +1501,16 @@ func _light_stands() -> void:
 		var sky := stand_light(sm, e, 1.0, true)
 		for k in amb.size():
 			amb[k] = grey[k] - sky[k]
+		if not _grass_view.is_empty():
+			# A face that sees none of the grass ends at the stands' band in its place. The renderer lights by the sky at
+			# its full energy: ambient_light_energy counts only when the sky's share is under 1 (Godot's Environment
+			# docs), so this is worked out at the sky's share and takes off what the face gets now (sky and amb_*); at
+			# `e` it cut 40% of the grass's light (the Warne soffit moved by nothing, 13 Dec 2026).
+			var s := env.ambient_light_sky_contribution
+			var under := stand_light(sm, s, STAND_GREEN, true, true)
+			var now := stand_light(sm, s, 1.0, true)
+			for k in occ.size():
+				occ[k] = under[k] - now[k] - amb[k]
 	elif roof_on():
 		# Under the shut roof the even fill is the light the field and stands throw back: a face turned down (the
 		# roof's underside, a tier's soffit) gets little of it, so the roof reads dark over the lit bowl (the 2019
@@ -1501,6 +1558,11 @@ func _light_stands() -> void:
 		m.set_shader_parameter("top_light", _roof_top if m.has_meta("roof") and not roof_amb.is_empty() else Vector3.ZERO)
 		for k in AMB_KEYS.size():
 			m.set_shader_parameter(AMB_KEYS[k], own_amb[k])
+		# only under the open sky's light: the shut roof's and the night's fills hold no grass
+		var occ_on := own_amb == amb and not _grass_view.is_empty()
+		m.set_shader_parameter("occ_down", occ[0] if occ_on else Vector3.ZERO)
+		m.set_shader_parameter("occ_low", occ[1] if occ_on else Vector3.ZERO)
+		m.set_shader_parameter("occ_level", occ[2] if occ_on else Vector3.ZERO)
 		var sky_lit := env.ambient_light_source == Environment.AMBIENT_SOURCE_SKY
 		m.set_shader_parameter("ref_scale", 1.0 / e_amb if e_amb > 0.001 and sky_lit else 0.0)
 		# A lit membrane (the Gabba's roof, from below) is not a grey underside: the sun comes through it,
@@ -1533,7 +1595,9 @@ func _roof_fill() -> void:
 ## The sky's light (its cosine-weighted mean, as the engine lights a face from the sky) for a face
 ## turned straight down, half down, level, half up and straight up, with the grass below the
 ## horizon keeping `green` of its colour (1 as it is). The sky as oval3d_sky.gdshader draws its light map.
-func stand_light(sm: ShaderMaterial, scale := 1.0, green := 1.0, linear := false) -> Array:
+## With `stands_under`, the stands' band (bowl) takes the grass's place below the horizon: what a face sees where the
+## seats and concrete hide the grass (grass_view).
+func stand_light(sm: ShaderMaterial, scale := 1.0, green := 1.0, linear := false, stands_under := false) -> Array:
 	var zenith: Color = _sky_param(sm, "zenith")
 	var horizon: Color = _sky_param(sm, "horizon")
 	var bowl: Color = _sky_param(sm, "bowl")
@@ -1569,7 +1633,7 @@ func stand_light(sm: ShaderMaterial, scale := 1.0, green := 1.0, linear := false
 					continue
 				var up := horizon.lerp(zenith, smoothstep(bowl_top, 0.75, y))
 				var c := bowl.lerp(up, smoothstep(bowl_top - 0.02, bowl_top + 0.02, y))
-				c = (grey * g_energy).lerp(c, smoothstep(-0.02, 0.02, y))
+				c = (bowl if stands_under else grey * g_energy).lerp(c, smoothstep(-0.02, 0.02, y))
 				# the light map keeps light_tint of its colour (the broadcast colour, _sky_tint): without it the grey
 				# correction took out green the light no longer held and turned soffits purple (the MCC, 11 Dec 2026)
 				var cl := c.get_luminance()
