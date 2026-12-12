@@ -24,7 +24,7 @@ var checks := 0
 
 const DIR := "res://scripts/sim/brain/"
 const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup", "BrainWorld",
-		"BrainView", "BrainLog", "BrainRuckContest", "BrainTap"]
+		"BrainView", "BrainLog", "BrainRuckContest", "BrainTap", "BrainPlayer"]
 ## The position-log checker piece 2 reads with (tools only; tests may load it,
 ## the brain never does).
 const POSLOG := "res://tools/balance/poslog.gd"
@@ -215,6 +215,12 @@ const FRAME_STEPS := 120
 const TAP_SEEDS := 60
 const HOLD_SEEDS := 200
 const HOLD_WAIT_S := 6.0
+## Step C3: the ball-ups the jobs are read over, and the dead heats with the
+## band the home side's wins must land in (four binomial spreads each way).
+## Test settings, not football.
+const JOB_SEEDS := 30
+const DEAD_HEATS := 200
+const DEAD_HEAT_BAND := [72, 128]
 ## How close the push he planned must land the ball to his aim: what the
 ## planner's passes leave over. A test-only slack, not football.
 const TAP_AIM_M := 0.05
@@ -283,6 +289,14 @@ func run() -> void:
 	_t("_test_tap_palm_law")
 	_t("_test_world_tap_toward_the_level_mid")
 	_t("_test_world_hit_to_first_holder")
+	_t("_test_body_runs_with_a_moving_place")
+	_t("_test_dead_heat_favours_nobody")
+	_t("_test_every_man_his_job_at_the_ball_up")
+	_t("_test_every_job_end_is_known")
+	_t("_test_far_off_handball_changes_nothing")
+	_t("_test_back_runs_with_his_man")
+	_t("_test_jobs_play_the_same_twice")
+	_t("_test_ball_won_by_the_men_at_it")
 	print(Ran.line("Brain centre", self))
 
 
@@ -1383,7 +1397,24 @@ func _world(mind, dice_seed := WORLD_SEED, log = null, sides := [], ground_name 
 	if bw == null or d == null or g == null:
 		return null
 	var two: Array = sides if not sides.is_empty() else _sides()
-	return bw.make(d, g, two[0], two[1], dice_seed, _minds(mind), log, ball_up)
+	return bw.make(d, g, two[0], two[1], dice_seed, mind if mind is Array else _minds(mind), log, ball_up)
+
+
+## The 36 men's own minds (BrainPlayer) for `sides` (Geelong v Hawthorn when
+## none are given), [] with a failed check when they cannot be made.
+func _players(sides := []) -> Array:
+	var bp = _cls("BrainPlayer")
+	var d = _d()
+	if bp == null or d == null:
+		return []
+	var two: Array = sides if not sides.is_empty() else _sides()
+	var made: Array = bp.both_sides(d, two[0], two[1])
+	var bad := ""
+	for m in made:
+		if not (m.problems as Array).is_empty():
+			bad = str(m.problems)
+	_check(made.size() == 36 and bad == "", "all 36 men have a mind of their own: %d, %s" % [made.size(), bad])
+	return made if made.size() == 36 and bad == "" else []
 
 
 ## The same mind for all 36 men.
@@ -1571,9 +1602,11 @@ func _test_world_men_in_slot_order() -> void:
 				hands[0], hands[1], str(bad.slice(0, 4))])
 
 
-## Each man thinks every quarter second, exactly 10 steps apart; man k first at
-## the first step at or after k x 0.25 / 36 s: man 0 alone at step 0, then three
-## or four men a step; in man order, each from a view of the world as it stands
+## Each man thinks every quarter second, exactly 10 steps apart, and always at
+## the same moment as the man in his position on the other side (with the home
+## men a fixed moment earlier, identical teams were 1,066 to 934 at 2,000
+## ball-ups: the home side heard the tap first); slot k first at the first step
+## at or after k x 0.25 / 18 s; in man order, each from a view of the world as it stands
 ## at the start of the step, the ball in the air and on the ground included. A
 ## view a mind keeps is never changed by the world running on (checked at the
 ## end against what the world was at each step).
@@ -1616,7 +1649,8 @@ func _test_world_thinks_on_time() -> void:
 	var bad: Array = []
 	for k in 36:
 		var at: Array = thinks.get(k, [])
-		var first := ceili(float(k * every) / 36.0)
+		# The same moment as the man in his position on the other side.
+		var first := ceili(float((k % 18) * every) / 18.0)
 		var counted := at.filter(func(n): return n >= every and n < every * 41).size()
 		if at.is_empty() or int(at[0]) != first:
 			bad.append("man %d first thinks at step %s, not %d" % [k, str(at.slice(0, 1)), first])
@@ -1627,14 +1661,16 @@ func _test_world_thinks_on_time() -> void:
 				if int(at[j]) - int(at[j - 1]) != every:
 					bad.append("man %d thinks %d steps after his last" % [k, int(at[j]) - int(at[j - 1])])
 					break
-	_check(bad.is_empty(), "every man thinks every 10 steps from k x 0.25 / 36 s, 40 times in 400: %s" % str(
+	_check(bad.is_empty(), "every man thinks every 10 steps from k x 0.25 / 18 s (k his slot), 40 times in 400: %s" % str(
 			bad.slice(0, 4)))
-	_check(by_step[0] == [0], "man 0 thinks alone at step 0: %s" % str(by_step[0]))
-	var crowd := true
-	for n in range(1, by_step.size()):
-		if (by_step[n] as Array).size() < 3 or (by_step[n] as Array).size() > 4:
-			crowd = false
-	_check(crowd, "three or four men think on each step after the first")
+	_check(by_step[0] == [0, 18], "the two full backs think first, together: %s" % str(by_step[0]))
+	var apart := ""
+	for n in by_step.size():
+		var both: Array = by_step[n]
+		var home := both.filter(func(i): return i < 18)
+		if home.map(func(i): return i + 18) != both.filter(func(i): return i >= 18) or both.size() < 2 or both.size() > 4:
+			apart = "step %d: %s" % [n, str(both)]
+	_check(apart == "", "each man thinks with his opposite number, two or four men a step: %s" % apart)
 	_check(order_ok, "the men think in man order within a step")
 	_check(view_ok, "each mind is handed the view of the step it thinks at")
 	var kept := true
@@ -2007,7 +2043,7 @@ func _test_world_reaction_from_a_happening() -> void:
 		return
 	var pair: Array = []
 	for k in 36:
-		if ceili(float(k * every) / 36.0) == 4 and pair.size() < 2:
+		if ceili(float((k % 18) * every) / 18.0) == 4 and pair.size() < 2:
 			pair.append(k)
 	if pair.size() < 2:
 		_check(false, "two men first think at step 4")
@@ -3429,6 +3465,338 @@ func _test_world_hit_to_first_holder() -> void:
 			inside, str(gf), str(by), packs, str(unheld)])
 	_check(bad == "" and unheld.is_empty() and not times.is_empty(),
 			"every tap is held within %.0f s of the hit (%d taps): %s %s" % [HOLD_WAIT_S, times.size(), bad, str(unheld)])
+
+
+## A place that moves (step C3): a man running at it catches it and then goes
+## with it at its pace, never stopping dead and never above his own top speed;
+## one slower than the place drops behind it; a place that stands still is
+## reached as before.
+func _test_body_runs_with_a_moving_place() -> void:
+	var bm = _cls("BrainMovement")
+	var d = _d()
+	if bm == null or d == null:
+		return
+	var dt := 1.0 / 40.0
+	var pace := Vector2(5.0, 0.0)
+	var mv = bm.new(70.0, d, Vector2.ZERO)
+	var place := Vector2(2.0, 1.0)
+	mv.set_target(place, pace)
+	var slowest := INF
+	var fastest := 0.0
+	var caught := -1.0
+	for n in 400:
+		# Re-reckoned every quarter second, as the world's minds do.
+		if n % 10 == 0:
+			mv.set_target(place, pace)
+		mv.step(dt)
+		place += pace * dt
+		fastest = maxf(fastest, mv.vel.length())
+		if caught < 0.0 and mv.pos.distance_to(place) < 0.01:
+			caught = float(n) * dt
+		elif caught >= 0.0:
+			slowest = minf(slowest, mv.vel.length())
+	_check(caught >= 0.0 and mv.pos.distance_to(place) < 0.01 and absf(slowest - 5.0) < 0.01 and fastest <= mv.top + EPS,
+			"he catches a place moving at 5 m/s (%.2f s) and stays in it without stopping: slowest after %.3f m/s, off it %.3f m, fastest %.2f of %.2f m/s" % [
+			caught, slowest, mv.pos.distance_to(place), fastest, mv.top])
+	var slow = bm.new(40.0, d, Vector2.ZERO)
+	var away := Vector2(1.0, 0.0)
+	var quick := Vector2(slow.top + 1.0, 0.0)
+	for n in 400:
+		slow.set_target(away, quick)
+		slow.step(dt)
+		away += quick * dt
+	_check(slow.pos.distance_to(away) > 5.0 and slow.vel.length() <= slow.top + EPS,
+			"a man slower than the place drops behind it: %.1f m after 10 s at %.2f of %.2f m/s" % [
+			slow.pos.distance_to(away), slow.vel.length(), slow.top])
+	var still = bm.new(70.0, d, Vector2.ZERO)
+	still.set_target(Vector2(3.0, 0.0))
+	for n in 200:
+		still.step(dt)
+	_check(still.pos == Vector2(3.0, 0.0) and still.vel == Vector2.ZERO, "a place that stands still is reached and stood in: %s at %s" % [
+			str(still.pos), str(still.vel)])
+
+
+## Two men the same distance from the same ball in the same step: neither side
+## may gain by being listed first (the lower number used to take every one).
+func _test_dead_heat_favours_nobody() -> void:
+	var home := 0
+	var away := 0
+	for s in DEAD_HEATS:
+		var w = _whole(_world(PlanMind.new(), WORLD_SEED + s), "the dead heat")
+		if w == null:
+			return
+		var at := Vector2(0.0, 0.0)
+		(w.men[6]["move"]).pos = at + Vector2(-0.5, 0.0)
+		(w.men[18 + 6]["move"]).pos = at + Vector2(0.5, 0.0)
+		for k in [6, 24]:
+			(w.men[k]["move"]).set_target((w.men[k]["move"]).pos)
+		w.ball.roll(at, Vector2.ZERO)
+		w.step()
+		if int(w.ball.holder) == 6:
+			home += 1
+		elif int(w.ball.holder) == 24:
+			away += 1
+	_check(home + away == DEAD_HEATS and home >= DEAD_HEAT_BAND[0] and home <= DEAD_HEAT_BAND[1],
+			"a dead heat is a coin toss: home took %d and away %d of %d" % [home, away, DEAD_HEATS])
+
+
+## Each man's job from his position's own duty (slots.json P1): a back minds
+## his man and a ruck contests from the start, a mid goes in at the throw, the
+## wing on the side the ball comes down joins and the other holds, both clubs
+## alike, and nobody is given a job his position does not have before the ball
+## is gathered. Every change is in the log once, by a job jobs.json has.
+func _test_every_man_his_job_at_the_ball_up() -> void:
+	var d = _d()
+	var bb = _cls("BrainBall")
+	if d == null or bb == null or _cls("BrainPlayer") == null:
+		return
+	var known: Dictionary = d.rules["jobs"]
+	var bad: Array = []
+	var joins := 0
+	for s in JOB_SEEDS:
+		var log = _log()
+		var w = _whole(_world(_players(), RUCK_SEED + s, log, [], WORLD_GROUND, true), "the jobs")
+		if w == null:
+			return
+		var land = null
+		for n in RUCK_MAX_STEPS + 240:
+			w.step()
+			if land == null and (w.happenings as Array).any(func(h): return str(h["kind"]) in ["hitout", "no_hitout"]):
+				land = w.ball.landing(w.ball.pos, w.ball.vel)["at"]
+			if int(w.ball.mode) == bb.Mode.HELD:
+				break
+		if not w.ok() or land == null:
+			bad.append("seed %d: %s" % [s, _said(w)])
+			continue
+		var gathered := _time_of(w, "gather")
+		var hit := maxf(_time_of(w, "hitout"), _time_of(w, "no_hitout"))
+		var thrown := _time_of(w, "throwup")
+		var had := {}
+		for r in log.jobs():
+			var name := str(r["job"])
+			if name != "" and not known.has(name):
+				bad.append("seed %d: no job called %s" % [s, name])
+			if float(r["t"]) < gathered or gathered < 0.0:
+				if not had.has(int(r["i"])):
+					had[int(r["i"])] = []
+				(had[int(r["i"])] as Array).append([name, float(r["t"])])
+		for k in 36:
+			var slot := str(w.men[k]["slot"])
+			var mine: Array = had.get(k, [])
+			var names := mine.map(func(x): return x[0])
+			var want: Array = []
+			match slot:
+				"FB", "BPL", "BPR", "HBFL", "HBFR", "CB":
+					want = ["man"]
+				"RUCK":
+					want = ["ruck", "contest"]
+				"C", "IL", "IR":
+					want = ["contest"]
+					if not mine.is_empty() and float(mine[0][1]) < thrown - LOG_MM:
+						bad.append("seed %d: %s went in before the throw" % [s, slot])
+				"WL", "WR":
+					var near: bool = float(land.y) * float((w.men[k]["move"]).pos.y) > 0.0
+					want = ["wing_join"] if near else ["wing_hold"]
+					joins += 1 if near else 0
+					if not mine.is_empty() and float(mine[0][1]) < hit - LOG_MM:
+						bad.append("seed %d: the wing moved before the tap" % s)
+			# A man who had not thought again by the gather has not had his last job yet.
+			if names != want.slice(0, names.size()) or (names.size() < want.size() and gathered - hit > 0.25 + 0.025):
+				bad.append("seed %d: man %d (%s) had %s, not %s" % [s, k, slot, str(names), str(want)])
+	_check(bad.is_empty() and joins > 0, "every man does his own position's job at %d ball-ups (%d near wings joined): %s" % [
+			JOB_SEEDS, joins, str(bad.slice(0, 4))])
+
+
+## The time `kind` first happened in `w`, -1 when it has not.
+func _time_of(w, kind: String) -> float:
+	for h in w.happenings:
+		if str(h["kind"]) == kind:
+			return float(h["t"])
+	return -1.0
+
+
+## A job ends only on its own list in jobs.json: every end on it is either one
+## a man can tell yet (BrainPlayer.SEEN) or named as waiting for a later step
+## (BrainPlayer.LATER), never both, and a mind given a job with an end it does
+## not know refuses by name.
+func _test_every_job_end_is_known() -> void:
+	var bp = _cls("BrainPlayer")
+	var bd = _cls("BrainData")
+	var d = _d()
+	if bp == null or bd == null or d == null:
+		return
+	var bad: Array = []
+	var ids := 0
+	for name in d.rules["jobs"]:
+		for e in (d.rules["jobs"][name] as Dictionary).get("ends", []):
+			ids += 1
+			var id := str(e["id"])
+			if (bp.SEEN as Array).has(id) == (bp.LATER as Array).has(id):
+				bad.append("%s: %s" % [name, id])
+	_check(ids > 0 and bad.is_empty(), "each of the %d job ends is known, once: %s" % [ids, str(bad)])
+	var odd = bd.load_shipped()
+	((odd.rules["jobs"]["man"] as Dictionary)["ends"] as Array).append({"id": "made_up", "text": "x", "src": ["LAWS26"]})
+	var two := _sides()
+	var said := ""
+	for m in bp.both_sides(odd, two[0], two[1]):
+		said += str(m.problems)
+	_check(said.contains("made_up"), "a job with an end nobody knows is refused by name: %s" % said.substr(0, 160))
+
+
+## FR-6 and his 5 Dec ruling (a player does not "suddenly do a 180" for "a
+## short, lateral handball 80 metres away"): the same ball-up with a handball
+## by the far full back thrown in mid-play is the same to the bit, and no job
+## changes for it.
+func _test_far_off_handball_changes_nothing() -> void:
+	if _cls("BrainPlayer") == null:
+		return
+	var ends: Array = []
+	for with_handball in [false, true]:
+		var log = _log()
+		var w = _whole(_world(_players(), RUCK_SEED, log, [], WORLD_GROUND, true), "the far-off handball")
+		if w == null:
+			return
+		for n in 70:
+			if with_handball and n == 45:
+				w.happen("handball", 18)
+			w.step()
+		_check(w.ok(), "the passage runs on: %s" % _said(w))
+		ends.append([_state(w), log.jobs_text()])
+	_check(ends[0] == ends[1], "a far-off handball changes nobody's run and nobody's job")
+
+
+## A back stays an arm's reach goal side of his man and runs with him
+## (jobs.json `man`): his man leads up the ground, across it and back to goal;
+## the back never stops dead while his man runs, stays goal side of him, and a
+## back as quick as his man is never left more than a stride or two behind.
+func _test_back_runs_with_his_man() -> void:
+	var d = _d()
+	if d == null or _cls("BrainPlayer") == null:
+		return
+	var quick := func(p): (p["attr"] as Dictionary)["speed"] = 75
+	var two := _sides()
+	two = [_with_change(two[0], "FF", quick), _with_change(two[1], "FB", quick)]
+	var ff := _slot_index("FF")
+	var fb := 18 + _slot_index("FB")
+	var minds := _players(two)
+	if minds.is_empty():
+		return
+	var lead := PlanMind.new()
+	minds[ff] = lead
+	var w = _whole(_world(minds, WORLD_SEED, null, two), "the back and his man")
+	if w == null:
+		return
+	var reach := float(d.number("gather_reach"))
+	var goal: Vector2 = w.ground.goal_centre(1)
+	var start: Vector2 = (w.men[ff]["move"]).pos
+	var furthest := 0.0
+	var stops := 0
+	# Steps on the wrong side of him while he leads up and across, and once he
+	# has doubled back towards goal (where a forward can beat his man).
+	var wrong := [0, 0]
+	var ran := 0.0
+	for n in 400:
+		lead.targets[ff] = start + (Vector2(-25.0, 0.0) if n < 160 else (Vector2(-25.0, 20.0) if n < 280 else Vector2.ZERO))
+		w.step()
+		var his: Vector2 = (w.men[ff]["move"]).pos
+		var mine: Vector2 = (w.men[fb]["move"]).pos
+		ran += (w.men[ff]["move"]).vel.length() * float(w.step_s)
+		furthest = maxf(furthest, his.distance_to(mine))
+		if (w.men[ff]["move"]).vel.length() > 3.0 and (w.men[fb]["move"]).vel.length() < 0.5:
+			stops += 1
+		if mine.distance_to(goal) > his.distance_to(goal) + 0.5:
+			wrong[0 if n < 280 else 1] += 1
+	# He thinks a quarter second apart, so a turn costs him up to that at his
+	# man's pace on top of the arm's reach he stands off.
+	var most := reach + 0.25 * float((w.men[ff]["move"]).top) * 2.0
+	_check(w.ok() and ran > 40.0 and stops == 0 and furthest <= most,
+			"the back goes with his man over %.0f m: never more than %.2f m off him (%.2f allowed), stopped dead %d steps: %s" % [
+			ran, furthest, most, stops, _said(w)])
+	_check(wrong[0] == 0, "he stays goal side of him up the ground and across: %d of 280 steps more than half a metre wrong side (%d of 120 once he doubles back)" % [
+			wrong[0], wrong[1]])
+
+
+## The same teams, ground and seed give the same passage and the same jobs with
+## the 36 men's own minds; another seed does not; and nobody passes his own top
+## speed (FR-14, test (a) and (f) again with real minds).
+func _test_jobs_play_the_same_twice() -> void:
+	if _cls("BrainPlayer") == null:
+		return
+	var seen: Array = []
+	var over := ""
+	for s in [RUCK_SEED + 3, RUCK_SEED + 3, RUCK_SEED + 4]:
+		var log = _log()
+		var w = _whole(_world(_players(), s, log, [], WORLD_GROUND, true), "the same twice")
+		if w == null:
+			return
+		for n in 160:
+			w.step()
+			for m in w.men:
+				if (m["move"]).vel.length() > (m["move"]).top + EPS:
+					over = "%s at %.2f m/s" % [str(m["name"]), (m["move"]).vel.length()]
+		seen.append([_state(w), log.text(), log.jobs_text()])
+	_check(seen[0] == seen[1], "the same seed gives the same passage and the same jobs")
+	_check(seen[0] != seen[2], "another seed gives another passage")
+	_check(over == "", "nobody runs faster than his own top speed: %s" % over)
+
+
+## Hit to the first man holding the ball with every man's own mind, over
+## HOLD_SEEDS ball-ups: every ball is gathered within HOLD_WAIT_S, only ever by
+## a man whose job is at the ball (a ruck, a mid or the near wing). The times,
+## who wins it and how many reach it together are printed beside the grand
+## final's (a check across many ball-ups, DIR-2026-12-12-GF), not tested.
+func _test_ball_won_by_the_men_at_it() -> void:
+	var bb = _cls("BrainBall")
+	var d = _d()
+	if bb == null or d == null or _cls("BrainPlayer") == null:
+		return
+	var two := _sides()
+	var times: Array = []
+	var by := {}
+	var sides := [0, 0]
+	var tap_kept := 0
+	var tapped := 0
+	var packs := 0
+	var near: Array = []
+	var bad: Array = []
+	for s in HOLD_SEEDS:
+		var w = _whole(_world(_players(two), RUCK_SEED + s, null, two, WORLD_GROUND, true), "who wins it")
+		if w == null:
+			return
+		for n in RUCK_MAX_STEPS + roundi(HOLD_WAIT_S / float(w.step_s)):
+			w.step()
+			if not w.ok() or int(w.ball.mode) == bb.Mode.HELD:
+				break
+		var who := int(w.ball.holder)
+		if not w.ok() or who < 0:
+			bad.append("seed %d: %s" % [RUCK_SEED + s, "not held" if w.ok() else _said(w)])
+			continue
+		var slot := str(w.men[who]["slot"])
+		by[slot] = int(by.get(slot, 0)) + 1
+		sides[0 if who < 18 else 1] += 1
+		packs += int(w.pack_gathers)
+		if not slot in ["RUCK", "C", "IL", "IR", "WL", "WR"]:
+			bad.append("seed %d: gathered by %s" % [RUCK_SEED + s, slot])
+		var hit := maxf(_time_of(w, "hitout"), _time_of(w, "no_hitout"))
+		times.append(_time_of(w, "gather") - hit)
+		for h in w.happenings:
+			if str(h["kind"]) == "hitout":
+				tapped += 1
+				tap_kept += 1 if (int(h["i"]) < 18) == (who < 18) else 0
+		var close := 0
+		for m in w.men:
+			close += 1 if (m["move"]).pos.distance_to(Vector2(w.ball.pos.x, w.ball.pos.y)) <= 10.0 else 0
+		near.append(close)
+	times.sort()
+	near.sort()
+	var gf: Array = d.range_of("hit_to_holder_s")
+	print("  hit to first holder, every man his own job (%d ball-ups): %.2f s in the middle, %.2f-%.2f s (grand final %s); home %d away %d; the tapping side kept %d of %d; by %s; %d reached together; men within 10 m %d in the middle, %d-%d" % [
+			times.size(), _median(times), times[0] if not times.is_empty() else NAN, times.back() if not times.is_empty() else NAN,
+			str(gf), sides[0], sides[1], tap_kept, tapped, str(by), packs,
+			near[near.size() / 2] if not near.is_empty() else 0, near[0] if not near.is_empty() else 0,
+			near.back() if not near.is_empty() else 0])
+	_check(bad.is_empty() and times.size() == HOLD_SEEDS, "every ball is won by a man whose job is at it, within %.0f s (%d ball-ups): %s" % [
+			HOLD_WAIT_S, times.size(), str(bad.slice(0, 4))])
 
 
 class DiceMind extends RefCounted:

@@ -45,22 +45,33 @@ extends RefCounted
 ## step's path.
 ## His hands reach from the grass to ruck_standing_reach_ratio times his
 ## height: the ruck's ratio (TOPEND15) stands in for every man until a line
-## gives other men's (gap G7-standing-reach). When more than one can, the
-## nearest takes it (the pack gather is step C3; each such take is counted in
-## pack_gathers). He holds it ("gather", by him) where it was.
+## gives other men's (gap G7-standing-reach). When more than one can in the
+## same step (a fortieth of a second), the nearest takes it, and a dead heat
+## between them is a coin toss from the world's dice, so no side gains by being
+## listed first; each such take is counted in pack_gathers (what else happens in
+## a split-second gather is the director's to say). He holds it ("gather", by
+## him) where it was.
+##
+## Nothing keeps two men out of one another's way yet (gaps S-body-radius,
+## S-avoidance): only the two rucks meet chest to chest.
+##
+## His job: a mind may give back {job, why} with his target. The world keeps
+## it, and hands the log each change; it never reads it to decide anything.
 ##
 ## Each step, in this order:
 ## 1. thinks: every man due thinks, in man order, each from his own BrainView of
 ##    the world as it stood at the start of the step. He thinks every quarter
-##    second (body.json think_s, M-FM), 10 whole steps, man k first at the first
-##    step at or after k x 0.25 / 36 s: man 0 alone at step 0, then three or
-##    four men a step. His view's news is what has happened (happen) since his
+##    second (body.json think_s, M-FM), 10 whole steps, each man at the same
+##    moment as the man in his position on the other side, so neither side hears
+##    of anything first: the man in slot k of each side first at the first step
+##    at or after k x 0.25 / 18 s. His view's news is what has happened (happen) since his
 ##    last think. His mind gives back {target}, and react_at when the new target
 ##    answers one of those happenings: its time. Then he reacts, carrying his
 ##    line until 0.7 s after that happening (BrainMovement.react,
 ##    DIR-2026-12-11-REACT); else he just heads for it (set_target), which never
 ##    starts or stretches a carry, so a man re-reckoning a moving target never
-##    stops because something happened elsewhere.
+##    stops because something happened elsewhere. A target that itself moves (the
+##    place beside a man he is minding) comes with its velocity, `going`.
 ## 2. every man moves one step: the rucks in a ball-up by its contest, which
 ##    also settles their only contact so far (chest to chest), and nobody else
 ##    before the throw;
@@ -80,9 +91,9 @@ extends RefCounted
 ## keeps nothing plays the same to the bit.
 ##
 ## A mind is any object with think(i, view, ground, dice) -> {target: Vector2,
-## react_at: float (optional)}. A mind that gives back no finite target, or a
-## react_at that is not the time of something new to him, stops the world, with
-## the problem named.
+## going: Vector2, react_at: float, job: String, why: String (all optional)}. A
+## mind that gives back no finite target or going, or a react_at that is not the
+## time of something new to him, stops the world, with the problem named.
 
 const MEN := 36
 const A_SIDE := 18
@@ -120,7 +131,7 @@ var last_tap: Dictionary = {}
 
 var _dice: RandomNumberGenerator
 var _minds: Array = []
-## Handed begin, frame and event (job from step C) only; never read.
+## Handed begin, frame, event and job only; never read.
 var _log = null
 var _roster: Array = []
 ## Each man's first think step, and how many happenings he had seen at his last.
@@ -129,6 +140,8 @@ var _heard := PackedInt32Array()
 var _hit_told := false
 ## Each man's highest reach, standing, in m.
 var _reach_top := PackedFloat64Array()
+## Each man's job as his mind last gave it ("" for none).
+var _jobs := PackedStringArray()
 ## The ball-up's tap (a ball-up only).
 var _tapper: BrainTap = null
 
@@ -186,9 +199,10 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 	_log = to_log
 	_heard.resize(MEN)
 	_heard.fill(0)
+	_jobs.resize(MEN)
 	_first.resize(MEN)
 	for k in MEN:
-		_first[k] = ceili(float(k * think_every) / float(MEN))
+		_first[k] = ceili(float((k % A_SIDE) * think_every) / float(A_SIDE))
 	var roster: Array = []
 	for m in men:
 		var r := {"id": m["id"], "side": m["side"], "slot": m["slot"], "number": m["number"], "name": m["name"],
@@ -206,6 +220,11 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 ## True when the world was built whole and has not stopped.
 func ok() -> bool:
 	return problems.is_empty() and men.size() == MEN
+
+
+## Man `k`'s job as his mind last gave it, "" for none.
+func job_of(k: int) -> String:
+	return _jobs[k] if k >= 0 and k < _jobs.size() else ""
 
 
 ## The clock, in seconds.
@@ -382,7 +401,7 @@ func _take() -> void:
 		return
 	if ruck_contest != null and ruck_contest.result == "":
 		return
-	var best := -1
+	var best: Array = []
 	var best_d := INF
 	var can := 0
 	var on := Vector2(ball.pos.x, ball.pos.y)
@@ -396,14 +415,17 @@ func _take() -> void:
 		var d := on.distance_to(mv.pos)
 		if d < best_d:
 			best_d = d
-			best = i
-	if best < 0:
+			best = [i]
+		elif d == best_d:
+			best.append(i)
+	if best.is_empty():
 		return
 	if can > 1:
 		pack_gathers += 1
-	var by: Vector2 = (men[best]["move"] as BrainMovement).pos
-	ball.hold(best, Vector3(by.x, by.y, ball.pos.z))
-	happen("gather", best)
+	var who: int = best[0] if best.size() == 1 else best[_dice.randi_range(0, best.size() - 1)]
+	var by: Vector2 = (men[who]["move"] as BrainMovement).pos
+	ball.hold(who, Vector3(by.x, by.y, ball.pos.z))
+	happen("gather", who)
 
 
 ## Man `k` thinks from `seen`; false (and the world stops) when his mind gives
@@ -416,15 +438,23 @@ func _think(k: int, seen: BrainView) -> bool:
 		return false
 	var mv: BrainMovement = men[k]["move"]
 	var to: Vector2 = intent["target"]
+	var with = (intent as Dictionary).get("going", Vector2.ZERO)
+	if not (with is Vector2) or not (with as Vector2).is_finite():
+		problems.append("world: man %d's mind gave back a target going nowhere finite at %.3f s: %s" % [k, now(), str(with)])
+		return false
+	if (intent as Dictionary).has("job") and str(intent["job"]) != _jobs[k]:
+		_jobs[k] = str(intent["job"])
+		if _log != null:
+			_log.job(now(), k, _jobs[k], str((intent as Dictionary).get("why", "")))
 	if (intent as Dictionary).has("react_at"):
 		var at = intent["react_at"]
 		if not _is_news_at(k, at):
 			problems.append("world: man %d's mind answers a happening at %s s, which is not new to him at %.3f s" % [
 					k, str(at), now()])
 			return false
-		mv.react(to, now() - float(at))
+		mv.react(to, now() - float(at), with)
 	else:
-		mv.set_target(to)
+		mv.set_target(to, with)
 	_heard[k] = happenings.size()
 	return true
 
