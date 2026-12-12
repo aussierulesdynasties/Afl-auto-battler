@@ -954,6 +954,16 @@
 			"path": "docs/specs/todo/footballing-brain/requirements.md",
 			"what": "FR-12 Wings: at a stoppage the near-side wing joins it and the far-side wing holds width."
 		},
+		"REPO-BALL-WINNERS26": {
+			"kind": "repo",
+			"path": "data/attributes_2026.csv",
+			"what": "The 127 men rated 50 or more at Contested ball: their Vision starts its bottom tenth at 38, is 53 in the middle and starts its top tenth at 73; their middle Pressure is 67."
+		},
+		"REPO-HANDBALL26": {
+			"kind": "repo",
+			"path": "docs/research/wheelo/afl_player_stats_2026.json",
+			"what": "HandballEfficiency against the Handballing rating in data/attributes_2026.csv for the 479 men with 40 or more handballs, each counted by how many he gave: 82.5 in 100 at a rating of 47.9, and 1.72 in 100 more for every 10 points (a straight line, correlation 0.44)."
+		},
 		"REPO-WET-FUMBLE": {
 			"kind": "repo",
 			"path": "scripts/sim/MatchSim.gd",
@@ -1154,12 +1164,26 @@
 			"where": "question box, 13 Dec 2026 about 06:00 AEDT, and two messages just after it",
 			"what": "The man with the ball and exactly one opponent within 3 m. Option A was 'Backs his legs (Recommended)': quicker than his man (the higher Speed), he runs, and gets rid of it when a second opponent is within 3 m or after 2 to 4 seconds. His words add the strong man, who takes the tackle on, and that a man takes his opponent on only when he has no better option at that moment: an open team-mate in a good position comes first. How the builder reads the rest, which he has not been asked: 'his direct opponent' is the one man within 3 m, whoever he is; 'strong' is the higher Strength; his 'might' and 'may' are every time, by any edge at all (gap S-edge-size); a man both quicker and stronger uses his legs; a team-mate level or behind is no better option, so he gets it only when the man with it is neither or his run is up; 'a good position' is nearer the goal they kick to than he is, within a handball, and he looks again every time he thinks, running or not. The forward on a lead and Vision wait for leads (gap F11) and the flight of a kick (gap S-first-kick)."
 		},
+		"DIR-2026-12-13-MISSED": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "B. Vision and who's on him",
+			"where": "question box, 13 Dec 2026 about 07:40 AEDT",
+			"what": "How often a man with one opponent on him misses the open team-mate. Option B: by his Vision, and 'a hard presser makes him miss more. With Viney (Pressure 95) on him, Daicos misses 9 in 100, not 6', with a table (usual presser, then Viney): Warner 5 and 7, Daicos 6 and 9, Neale 9 and 12, Pendlebury 12 and 17, Oliver 14 and 19, Crisp 20 and 28, Coleman-Jones 29 and 41. He was told: one look each time he wins the ball; when he misses, he does what he would do with nobody open; the only real figure is a video test (92 and 76 in 100 right), so the numbers are a starting point to check once full matches play; and the downside, that big pressers count three times."
+		},
+		"DIR-2026-12-13-ASTRAY": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Handballing + who's on him (Recommended)",
+			"where": "question box, 13 Dec 2026 about 07:46 AEDT",
+			"what": "How often a man nobody has caught handballs it straight to the tackler. Option A: 'Daicos (73) gives it to Viney 6 times in 100, Dangerfield (26) 10. Against an average presser it's 4 and 7.' He was told: the real season's handballs come off 82 times in 100 and good handballers only a little oftener; counting a third of the failures as the man's own fault is the builder's; all handballs together stay at the real 82, these taking the place of some an opponent now gets a hand on; a caught man keeps his own rule; shanked kicks come once kicks fly."
+		},
 		"DIR-2026-12-13-MISTAKES": {
 			"kind": "director",
 			"date": "2026-12-13",
 			"words": "but these are split second decisions, and athletic feats, nobody is perfect and people make mistakes, a man might take on the tackler when he could have passed it to the open man, lose the footy and turn it over, that is the nature of the game / or, he may correctly spot the open man but shank the kick, or handball it accidentally straight to his would be tackler (intercept)",
 			"where": "message, 13 Dec 2026 about 06:15 AEDT, while the first holder's choice was being built",
-			"what": "Two mistakes a man with the ball makes: the wrong choice (he takes the tackler on with an open man there to use), and the right choice badly done (a shanked kick, a handball straight to the tackler). He said neither how often nor which rating decides it."
+			"what": "Two mistakes a man with the ball makes: the wrong choice (he takes the tackler on with an open man there to use), and the right choice badly done (a shanked kick, a handball straight to the tackler). He said neither how often nor which rating decides it: he was asked, and answered in DIR-2026-12-13-MISSED and DIR-2026-12-13-ASTRAY. The shanked kick waits for the first kick's flight (gap S-first-kick)."
 		},
 		"DIR-2026-12-13-LOOSE": {
 			"kind": "director",
@@ -1292,14 +1316,6 @@
 		"S-caught-when": {
 			"section": "spec",
 			"what": "How long after a man is caught the ball comes out or is called held: not sourced, not ruled. His 0.7 s reaction stands in."
-		},
-		"S-choice-mistakes": {
-			"section": "spec",
-			"what": "How often a man with the ball misses the better option, and which rating decides it: not sourced, not ruled."
-		},
-		"S-disposal-mistakes": {
-			"section": "spec",
-			"what": "How often a handball or kick he means well goes astray, where it goes and which rating decides it. Walker 2024 and Browne 2019 give success rates, not where the ball went."
 		},
 		"S-good-position": {
 			"section": "spec",

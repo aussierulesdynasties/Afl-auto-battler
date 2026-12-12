@@ -60,7 +60,9 @@ extends RefCounted
 ## and while nobody has caught him: he runs, handballs to the team-mate he names, as fast as
 ## a caught man's handball, or kicks. The 0.7 s nobody but the man it is meant for is
 ## ready for a handball, and the hand an opponent can get in on it, are the same as out of
-## a tackle (the builder's reading: his words were about the tackle). A kick ends play in this world (`over`): how it flies
+## a tackle (the builder's reading: his words were about the tackle). Now and then a
+## handball goes straight to the nearest opponent within 3 m, who has it (body.json
+## handball_astray, DIR-2026-12-13-ASTRAY); the luck of it is drawn as it leaves his hands. A kick ends play in this world (`over`): how it flies
 ## and where to wait for a source (gap S-first-kick). When a tackler's go and his own 0.7 s
 ## fall in the same step, the tackler has his go first.
 ##
@@ -249,6 +251,17 @@ var _spill_pace: Array = []
 var _handball_aimed: Array = []
 var _handball_most := NAN
 var _g := NAN
+## A handball straight to the tackler (body.json handball_astray): whether the one in the
+## air is; how near he must be, in m; how many of a man's handballs come off at one rating
+## and how many more a point above it; how many of the rest are his own doing; and a usual
+## presser.
+var _astray := false
+var _near_m := NAN
+var _hb_good := NAN
+var _hb_rating := NAN
+var _hb_per_point := NAN
+var _hb_fault := NAN
+var _usual_pressure := NAN
 ## Each man's job as his mind last gave it ("" for none).
 var _jobs := PackedStringArray()
 ## The ball-up's tap (a ball-up only).
@@ -319,7 +332,8 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 	var roster: Array = []
 	for m in men:
 		var r := {"id": m["id"], "side": m["side"], "slot": m["slot"], "number": m["number"], "name": m["name"],
-				"club": m["club"], "hand": m["hand"], "speed": m["speed"], "strength": _strength[roster.size()]}
+				"club": m["club"], "hand": m["hand"], "speed": m["speed"], "strength": _strength[roster.size()],
+				"pressure": _pressure[roster.size()], "vision": m["vision"]}
 		r.make_read_only()
 		roster.append(r)
 	roster.make_read_only()
@@ -541,7 +555,7 @@ func _take() -> void:
 	for i in MEN:
 		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
 			continue
-		if early and i != _meant_for and ((i < A_SIDE) == (_meant_for < A_SIDE) or i == _let_go_by):
+		if early and i != _meant_for and (_astray or (i < A_SIDE) == (_meant_for < A_SIDE) or i == _let_go_by):
 			continue
 		var mv: BrainMovement = men[i]["move"]
 		if ball.can_take(mv.pos, mv.vel, _reach_top[i]):
@@ -563,6 +577,7 @@ func _take() -> void:
 	ball.hold(who, Vector3(by.x, by.y, ball.pos.z))
 	_holder = -1   # a new gather is a new tackle, even by the man who just lost it
 	_out_from = -1
+	_astray = false
 	_plan = ""
 	happen("gather", who)
 
@@ -635,8 +650,42 @@ func _play_it() -> void:
 	if _plan == "kick":
 		over = "kick"
 		happen("kick", _holder)
-	elif _plan == "handball" and _handball_to(_holder, _plan_to):
+	elif _plan == "handball" and _can_reach(_plan_to):
+		var theirs := _nearest_of_theirs(_holder)
+		_astray = theirs >= 0 and _dice.randf() < astray_chance(_handballing[_holder], _pressure[theirs]) \
+				and _handball_to(_holder, theirs)
+		if not _astray:
+			_handball_to(_holder, _plan_to)
 		_let_go_by = -1
+
+
+## How often a man of `handballing` whom nobody has caught handballs it straight to one of
+## `pressure` (body.json handball_astray).
+func astray_chance(handballing: float, pressure: float) -> float:
+	var good := _hb_good + _hb_per_point * (handballing - _hb_rating)
+	return clampf((1.0 - good) * _hb_fault * pressure / _usual_pressure, 0.0, 1.0)
+
+
+## The opponent nearest to man `him` and within pressure_radius_m of him, -1 for none.
+func _nearest_of_theirs(him: int) -> int:
+	var near := INF
+	var who := -1
+	for i in range(A_SIDE, MEN) if him < A_SIDE else range(A_SIDE):
+		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
+			continue
+		var off := (men[i]["move"] as BrainMovement).pos.distance_to((men[him]["move"] as BrainMovement).pos)
+		if off <= _near_m and off < near:
+			near = off
+			who = i
+	return who
+
+
+## True when the hardest handball from where the ball is gets to man `who`.
+func _can_reach(who: int) -> bool:
+	if ruck_contest != null and (who == HOME_RUCK or who == AWAY_RUCK):
+		return false
+	var mate: BrainMovement = men[who]["move"]
+	return BrainBall.handball_velocity(Vector2(ball.pos.x, ball.pos.y), mate.pos, mate.vel, 0.0, _handball_most, _g) != Vector3.ZERO
 
 
 ## Man `him`, caught, handballs to his nearest team-mate (see the class notes); false, and
@@ -785,6 +834,16 @@ func _timing() -> void:
 	if is_nan(_g) or _handball_aimed.is_empty() or is_nan(_handball_most) or is_nan(_reach_in) or _spill_pace.is_empty():
 		problems.append("world: no sourced gravity_mps2, handball_aimed_mps, handball_most_mps, handball_reach_in_share or spill_pace_mps")
 		return
+	_near_m = data.need("pressure_radius_m")
+	_hb_good = data.need("handball_good_share")
+	_hb_rating = data.need("handball_good_rating")
+	_hb_per_point = data.need("handball_good_per_point")
+	_hb_fault = data.need("handball_own_fault_share")
+	_usual_pressure = data.need("usual_pressure")
+	if is_nan(_near_m + _hb_good + _hb_rating + _hb_per_point + _hb_fault + _usual_pressure):
+		problems.append("world: no sourced pressure_radius_m, handball_good_share, handball_good_rating, handball_good_per_point, "
+				+ "handball_own_fault_share or usual_pressure")
+		return
 	react_steps = _whole(reaction, "a reaction (reaction_s)")
 
 
@@ -841,9 +900,14 @@ func _men_of(placed_men: Array) -> Array:
 			var pressure := _rating_of(p, "pressure")
 			var strength := _rating_of(p, "strength")
 			var handballing := _rating_of(p, "handballing")
-			if is_nan(contested) or is_nan(pressure) or is_nan(strength) or is_nan(handballing):
-				problems.append("world: %s has no %s rating above nothing" % [who, "Contested ball" if is_nan(contested)
-						else ("Pressure" if is_nan(pressure) else ("Strength" if is_nan(strength) else "Handballing"))])
+			var vision := _rating_of(p, "vision")
+			var lacks := ""
+			for r in [["Contested ball", contested], ["Pressure", pressure], ["Strength", strength], ["Handballing", handballing],
+					["Vision", vision]]:
+				if lacks == "" and is_nan(r[1]):
+					lacks = r[0]
+			if lacks != "":
+				problems.append("world: %s has no %s rating above nothing" % [who, lacks])
 				continue
 			var hand := data.hand_of(p)
 			if hand == "":
@@ -863,7 +927,7 @@ func _men_of(placed_men: Array) -> Array:
 				continue
 			out.append({"side": side, "slot": slot, "player": p, "id": str(p.get("id", "")),
 					"name": str(p.get("name", "")), "number": int(p.get("num", -1)), "club": str(p.get("club", "")),
-					"hand": hand, "speed": speed, "move": mv})
+					"hand": hand, "speed": speed, "vision": vision, "move": mv})
 			_reach_top.append(ratio * float(tall) / 100.0)
 			_hip.append(ratio * float(tall) / 100.0 - 2.0 * arm)
 			_handballing.append(handballing)

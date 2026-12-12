@@ -239,6 +239,10 @@ const PACK_SPREADS := 3.0
 ## The tackle (DIR-2026-12-13-TACKLE): how often each is played, and a rating so
 ## small that the other man always wins. Test settings, not football.
 const TACKLES := 2000
+## Times a man is asked whether he sees the open man.
+const LOOKS := 4000
+## Handballs given to see how many go straight to the tackler.
+const STRAYS := 1000
 const NEXT_TO_NOTHING := 1.0e-9
 const TACKLE_SEEDS := 100
 ## Ball-ups played to their end, and how long each may take, in steps (30 s).
@@ -330,6 +334,8 @@ func run() -> void:
 	_t("_test_every_man_has_the_right_man")
 	_t("_test_a_new_throw_hands_the_jobs_out_again")
 	_t("_test_what_he_does_goes_by_who_is_near_him")
+	_t("_test_he_can_miss_the_open_man")
+	_t("_test_a_handball_can_go_straight_to_the_tackler")
 	_t("_test_how_long_he_runs_with_it")
 	_t("_test_the_world_does_what_he_decides")
 	_t("_test_every_ball_up_comes_to_an_end")
@@ -1577,7 +1583,7 @@ func _test_world_refuses_by_name() -> void:
 	cases.append(["a man with no Speed rating", bw.make(d, g, no_speed, sides[1], WORLD_SEED, minds, null),
 			"no Speed rating"])
 	for rating in [["contested_ball", "Contested ball"], ["pressure", "Pressure"], ["strength", "Strength"],
-			["handballing", "Handballing"]]:
+			["handballing", "Handballing"], ["vision", "Vision"]]:
 		for wrong in [null, "eighty", 0, -5, NAN, INF]:
 			var no_rating := _with_change(sides[1], "IL", func(p):
 				(p["attr"] as Dictionary).erase(rating[0])
@@ -1586,7 +1592,8 @@ func _test_world_refuses_by_name() -> void:
 			cases.append(["a man whose %s is %s" % [rating[1], str(wrong)],
 					bw.make(d, g, sides[0], no_rating, WORLD_SEED, minds, null), "no %s rating" % rating[1]])
 	for gone in ["tackle_reach", "tackle_next_man_share", "handball_aimed_mps", "handball_most_mps",
-			"handball_reach_in_share", "spill_pace_mps"]:
+			"handball_reach_in_share", "spill_pace_mps", "handball_good_share", "handball_good_rating",
+			"handball_good_per_point", "handball_own_fault_share", "usual_pressure"]:
 		var no_line: Dictionary = (d.rules as Dictionary).duplicate(true)
 		(no_line["body"] as Dictionary).erase(gone)
 		var less = bd.from_parts(no_line, d.grounds, d.boundaries)
@@ -4392,7 +4399,9 @@ func _he_stands(w) -> Variant:
 
 
 ## A world of the men's own minds with man `h` holding the ball and everyone in `there`
-## ([man, place, Speed, Strength]) standing where it says, the rest far from all of them.
+## ([man, place, Speed, Strength], then Vision and Pressure if it matters) standing where it
+## says, the rest far from all of them. Nobody presses, so nobody misses an open man,
+## unless the test says he does.
 func _choice_world(h: int, there: Array):
 	var rules = _cls("BrainRules")
 	var two := _sides()
@@ -4404,7 +4413,9 @@ func _choice_world(h: int, there: Array):
 		var side := 0 if int(t[0]) < 18 else 1
 		two[side] = _with_change(two[side], str(rules.SLOT_KEYS[int(t[0]) % 18]), func(p):
 			(p["attr"] as Dictionary)["speed"] = t[2]
-			(p["attr"] as Dictionary)["strength"] = t[3])
+			(p["attr"] as Dictionary)["strength"] = t[3]
+			(p["attr"] as Dictionary)["vision"] = t[4] if (t as Array).size() > 4 else 50
+			(p["attr"] as Dictionary)["pressure"] = t[5] if (t as Array).size() > 5 else NEXT_TO_NOTHING)
 	var w = _whole(_world(_players(two), WORLD_SEED, null, two), "a choice")
 	if w == null:
 		return null
@@ -4468,6 +4479,120 @@ func _test_what_he_does_goes_by_who_is_near_him() -> void:
 			else:
 				ok = ok and int(out.get("to", -1)) == (mates[c[6]] if int(c[6]) >= 0 else -1) and out["target"] == at
 			_check(ok, "%s, %s: he does %s, %s" % ["home" if side == 1 else "away", c[0], c[5], str(out)])
+
+
+## With one man on him he can miss the open man: by his Vision and that man's Pressure
+## (DIR-2026-12-13-MISSED, "B. Vision and who's on him"), as often as the box's table said.
+## When he does he does what he would with nobody open: the quicker runs, the stronger takes
+## him on, the man who is neither kicks, though a clear mate stands behind him. One look
+## each time he wins the ball: it stands however often he thinks, and the next gather is a
+## new one. With two on him, or nobody, he never misses.
+func _test_he_can_miss_the_open_man() -> void:
+	var d = _d()
+	var pl = _cls("BrainPlayer")
+	if d == null or pl == null:
+		return
+	var m = pl.new(d, 6, "C", _sides()[0][0]["player"], 24)
+	for c in [[87, 5, 7], [82, 6, 9], [70, 9, 12], [61, 12, 17], [56, 14, 19], [44, 20, 28], [32, 29, 41]]:
+		var usual: float = m.miss_chance(float(c[0]), 67.0) * 100.0
+		var viney: float = m.miss_chance(float(c[0]), 95.0) * 100.0
+		_check(absf(usual - float(c[1])) <= 0.5 and absf(viney - float(c[2])) <= 0.5,
+				"Vision %d: told %d in 100 and %d with Viney on him, the game has %.1f and %.1f" % [c[0], c[1], c[2], usual, viney])
+	_check(m.miss_chance(99.0, 67.0) > 0.0 and m.miss_chance(1.0, 99.0) <= 1.0, "nobody sees everything, and nobody misses more than always")
+	var at := Vector2(3.0, 2.0)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = WORLD_SEED
+	for side in [1, -1]:
+		var h := 6 if side == 1 else 24
+		var o := 24 if side == 1 else 6
+		var off := Vector2(0.0, 2.0)
+		for c in [["quicker", 80, 40, Vector2(6.0, -1.0), "run", 1], ["stronger", 60, 80, Vector2(6.0, -1.0), "run", 1],
+				["neither, a mate clear behind", 60, 40, Vector2(-6.0, -1.0), "kick", 1], ["two on him", 80, 80, Vector2(6.0, -1.0), "", 2]]:
+			var there := [[h, at * side, c[1], c[2], 44, 50], [o, (at + off) * side, 70, 50, 50, 95],
+					[h + 1, (at + (c[3] as Vector2)) * side, 70, 50]]
+			if int(c[5]) == 2:
+				there.append([o + 1, (at + Vector2(-2.9, 0.0)) * side, 50, 50, 50, 95])
+			var w = _choice_world(h, there)
+			if w == null:
+				return
+			var mind = w._minds[h]
+			var missed := 0
+			var other := {}
+			var moved := 0
+			for n in LOOKS:
+				w.happen("gather", h)
+				var out: Dictionary = mind.think(h, w.view(h), w.ground, dice)
+				w._heard[h] = (w.happenings as Array).size()
+				if str(out["ball"]) != "handball":
+					missed += 1
+					other[str(out["ball"])] = int(other.get(str(out["ball"]), 0)) + 1
+				for q in 2:
+					if str((mind.think(h, w.view(h), w.ground, dice) as Dictionary)["ball"]) != str(out["ball"]):
+						moved += 1
+			var p: float = mind.miss_chance(44.0, 95.0) if int(c[5]) == 1 else 0.0
+			_check(w.ok() and absf(missed - p * LOOKS) <= PACK_SPREADS * sqrt(LOOKS * p * (1.0 - p)) and moved == 0
+					and (p == 0.0 or other.keys() == [c[4]]),
+					"%s, %s: he misses the open man %d times in %d (%.0f expected) and then does %s; he changes his mind %d times" % [
+							"home" if side == 1 else "away", c[0], missed, LOOKS, p * LOOKS, str(other), moved])
+
+
+## A man nobody has caught can handball it straight to the nearest of theirs within 3 m of
+## him, by his Handballing and that man's Pressure (DIR-2026-12-13-ASTRAY, "A. Handballing +
+## who's on him (Recommended)"), as often as the box said; that man has it, whoever else is
+## there. With nobody that near, or the man he names out of reach, it never does.
+func _test_a_handball_can_go_straight_to_the_tackler() -> void:
+	var d = _d()
+	var bb = _cls("BrainBall")
+	if d == null or bb == null:
+		return
+	var mid := Vector2(3.0, 2.0)
+	for c in [["Daicos, Viney 2 m off", 73, 95, [Vector2(0.0, 2.0)], 0, 6], ["Dangerfield, Viney 2 m off", 26, 95, [Vector2(0.0, 2.0)], 0, 10],
+			["Daicos, a usual presser", 73, 67, [Vector2(0.0, 2.0)], 0, 4], ["Dangerfield, a usual presser", 26, 67, [Vector2(0.0, 2.0)], 0, 7],
+			["two of theirs, the second on the list nearer", 26, 95, [Vector2(0.0, 2.8), Vector2(-1.6, 0.0)], 1, 10],
+			["nobody within 3 m", 26, 95, [Vector2(0.0, 3.1)], -1, 0]]:
+		for side in [-1, 1]:
+			var h := 24 if side == -1 else 6
+			var o := 6 if side == -1 else 24
+			var there := [[h, mid, 50, 99, c[1], 50], [h + 1, mid + Vector2(4.0, 0.0), 50, 50],
+					[h + 2, mid + (c[3][maxi(c[4], 0)] as Vector2) * 1.2, 50, 50, 50, 99]]   # a mate at that man's elbow
+			for n in (c[3] as Array).size():
+				there.append([o + n, mid + (c[3][n] as Vector2), c[2], 50])
+			for k in 36:
+				if not there.any(func(t): return int(t[0]) == k):
+					there.append([k, Vector2(-40.0 if k < 18 else 40.0, 20.0 - 2.5 * (k % 18)), 50, 50])
+			var w = _tackle_world(h, there)
+			if w == null:
+				return
+			w._minds[0].plays[h] = {"ball": "handball", "to": h + 1}
+			var p: float = w.astray_chance(float(c[1]), float(c[2])) if int(c[4]) >= 0 else 0.0
+			_check(absf(p * 100.0 - float(c[5])) <= 0.5, "%s: told %d in 100, the game has %.1f" % [c[0], c[5], p * 100.0])
+			if c[0].begins_with("Daicos") or c[0].ends_with("usual presser"):
+				continue
+			var won := {}
+			for n in STRAYS:
+				_stand(w, there)
+				_hand_ball(w, h)
+				w._holder = h
+				w._held_from = w.steps + 1 - w.react_steps
+				w._took_at = HELD_Z
+				w.gone_at = range(36)   # every tackler has had his go
+				w.caught_by = -1
+				w._plan = "handball"
+				w._plan_by = h
+				w._plan_to = h + 1
+				w.step()
+				for q in 40:
+					if int(w.ball.mode) == bb.Mode.HELD or not w.ok():
+						break
+					w.step()
+				won[int(w.ball.holder)] = int(won.get(int(w.ball.holder), 0)) + 1
+				(w.happenings as Array).clear()
+				w._heard.fill(0)
+			var to := o + maxi(c[4], 0)
+			var got := int(won.get(to, 0))
+			_check(w.ok() and got + int(won.get(h + 1, 0)) == STRAYS and absf(got - p * STRAYS) <= PACK_SPREADS * sqrt(STRAYS * p * (1.0 - p)),
+					"%s, %s: %d of %d go straight to him, %.0f expected: %s %s" % ["home" if side == 1 else "away", c[0], got, STRAYS,
+							p * STRAYS, str(won), _said(w)])
 
 
 ## He runs for 2 to 4 s (body.json carry_s) from when he has had his 0.7 s, then gets rid

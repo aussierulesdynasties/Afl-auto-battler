@@ -47,8 +47,11 @@ extends RefCounted
 ##   good position (nearer the goal they kick to than he is, a stand-in, gap
 ##   S-good-position), whom he handballs it to; with none he takes the man on, with his
 ##   legs if he is the quicker, or else through him if he is the stronger; if he is neither,
-##   or has run his 2 to 4 s, he gets rid of it as in a crowd. Seeing a forward on a lead
-##   waits for leads (gap F11) and the flight of a kick (gap S-first-kick).
+##   or has run his 2 to 4 s, he gets rid of it as in a crowd. He can miss the open man
+##   (body.json miss_open, DIR-2026-12-13-MISSED): one look each time he wins the ball, by
+##   his Vision and the Pressure of the man on him, and then he does what he would with
+##   nobody open. Seeing a forward on a lead waits for leads (gap F11) and the flight of a
+##   kick (gap S-first-kick).
 ## Which way he runs is a stand-in too (gap S-carry-way): away from his man and at goal in
 ## equal parts on his legs, else straight at goal.
 ## A man with no live job stands where he is: his place in the team's shape is
@@ -117,6 +120,13 @@ var _g := NAN
 ## When he gathered it, and when his run with it is up (INF before it starts).
 var _got_at := 0.0
 var _run_up := INF
+## Missing the open man (body.json miss_open): [low, high] of how often, the two Vision
+## ratings those are for, high share first, and a usual presser; and how good his one look
+## since he gathered it was, from 0 (he misses) to 1, NAN before he has taken it.
+var _miss: Array = []
+var _miss_vision: Array = []
+var _usual := NAN
+var _look := NAN
 
 
 ## The 36 minds for `home` v `away` (FormationView.assign lists; the bench is
@@ -184,6 +194,11 @@ func _init(data: BrainData, me: int, slot: String, player: Dictionary, opposite:
 	_g = data.need("gravity_mps2")
 	if is_nan(_crowd) or is_nan(_clear) or _carry.is_empty() or is_nan(_react) or is_nan(_most) or is_nan(_g):
 		problems.append("mind %d: no sourced pressure_radius_m, clear_of_m, carry_s, reaction_s, handball_most_mps or gravity_mps2" % me)
+	_miss = data.need_range("miss_open_share")
+	_miss_vision = data.need_range("miss_open_vision")
+	_usual = data.need("usual_pressure")
+	if _miss.is_empty() or _miss_vision.is_empty() or is_nan(_usual):
+		problems.append("mind %d: no sourced miss_open_share, miss_open_vision or usual_pressure" % me)
 	_ball = BrainBall.new(data)
 	problems.append_array(_ball.problems)
 	var duties = ((data.rules["slots"] as Dictionary)[slot] as Dictionary)["phases"][PHASE].get("duty", [])
@@ -228,6 +243,7 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 				if h["kind"] == "gather" and int(h["i"]) == _me:
 					_got_at = at
 					_run_up = INF
+					_look = NAN
 			"handball", "spill":
 				out_at = float(h["t"])
 	if job != "":
@@ -295,6 +311,7 @@ func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary)
 	var here := view.pos_of(_me)
 	var goal := ground.goal_centre(_side)
 	var near := _theirs_within(view, here, _crowd)
+	var blind := near.size() == 1 and _misses(view, near[0], dice)
 	if near.size() < 2 and view.t < _run_up:
 		var runs := near.is_empty()
 		var way := (goal - here).normalized()
@@ -302,7 +319,7 @@ func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary)
 			out["why"] = "nobody is near him: he runs"
 		else:
 			var better := _mate_in_the_clear(view, here, goal)
-			if better >= 0:
+			if better >= 0 and not blind:
 				out["ball"] = "handball"
 				out["to"] = better
 				out["why"] = "a team-mate in the clear is nearer goal: he gives it to him"
@@ -316,16 +333,32 @@ func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary)
 			elif float(me["strength"]) > float(his["strength"]):
 				runs = true
 				out["why"] = "one man near and he is the stronger: he takes him on"
+			if runs and better >= 0:
+				out["why"] += " (he misses the open man)"
 		if runs:
 			if is_inf(_run_up):
 				_run_up = maxf(view.t, _got_at + _react) + dice.randf_range(float(_carry[0]), float(_carry[1]))
 			out["ball"] = "run"
 			out["target"] = here + way * here.distance_to(goal)
 			return
-	var to := -1 if near.is_empty() else _mate_in_the_clear(view, here)
+	var to := -1 if near.is_empty() or blind else _mate_in_the_clear(view, here)
 	out["ball"] = "kick" if to < 0 else "handball"
 	out["to"] = to
 	out["why"] = "he gets rid of it: %s" % ("he kicks it" if to < 0 else "to a team-mate in the clear")
+
+
+## True when, with man `k` on him, he misses the open man (body.json miss_open): one look
+## each time he wins the ball, its luck drawn the first time he needs it.
+func _misses(view: BrainView, k: int, dice) -> bool:
+	if is_nan(_look):
+		_look = dice.randf()
+	return _look < miss_chance(float(view.roster[_me]["vision"]), float(view.roster[k]["pressure"]))
+
+
+## How often a man of `vision` misses the open man with one of `pressure` on him.
+func miss_chance(vision: float, pressure: float) -> float:
+	var along := (vision - float(_miss_vision[0])) / (float(_miss_vision[1]) - float(_miss_vision[0]))
+	return minf(float(_miss[1]) * pow(float(_miss[0]) / float(_miss[1]), along) * pressure / _usual, 1.0)
 
 
 ## The other side's men within `m` metres of `from`.

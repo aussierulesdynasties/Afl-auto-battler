@@ -722,13 +722,13 @@
 		"note": "The director asked for spills closer to real footy; these two figures, every way away from the tackler being as likely as any other, and the half of each man's pace are the builder's pick, not his and not measured. They are judged by how long the ball is loose and how far it goes beside 26 filmed tackle spills (docs/research/LOOSE_BALL_TRAVEL.md), a check, not a setting."
 	},
 	"handball_reach_in_share": {
-		"value": 0.4,
+		"value": 0.25,
 		"unit": "of his Contested ball",
-		"text": "A handball is the waiting man's, but an opponent within reach of it as it gets there may get a hand in: his Contested ball counts this much of the waiting man's, the builder's starting figure. With it Oliver (89) at Pendlebury's (53) elbow takes it 40 times in 100.",
+		"text": "A handball is the waiting man's, but an opponent within reach of it as it gets there may get a hand in: his Contested ball counts this much of the waiting man's, the builder's starting figure. With it Oliver (89) at Pendlebury's (53) elbow takes it 30 times in 100.",
 		"src": [
 			"DIR-2026-12-13-LOOSE"
 		],
-		"note": "The director asked for handballs out of a tackle to be closer to real footy; the figure, the way it works, and using it for a handball by a man nobody has caught are the builder's pick, not his. It is judged by how many handballs out of a tackle reach his own side; 82 in 100 of all AFL handballs do (JSS23), a check, not a setting. The tackler's arms are full and team-mates leave it to him."
+		"note": "The director asked for handballs out of a tackle to be closer to real footy; the figure, the way it works, and using it for a handball by a man nobody has caught are the builder's pick, not his. It is judged by how many of all handballs reach his own side, those he gives straight to the tackler (handball_astray) among them; 82 in 100 AFL handballs do (JSS23), a check, not a setting. It was 0.4 until those were added. The tackler's arms are full and team-mates leave it to him."
 	},
 	"loose_hands": {
 		"text": "When the ball comes out of a tackle nobody can put his hands on it until he has had his 0.7 s to react (reaction_s), but the man a handball is meant for, who is waiting for it, and (the builder's reading) an opponent who can get a hand in on that handball (handball_reach_in_share). A handball by a man nobody has caught goes by the same (the builder's reading too). Without it a spill is picked up in 0.02 s and a handball that got away goes to the other side half the time.",
@@ -758,13 +758,86 @@
 		],
 		"note": "The study's 2 m is who is in a contest for a kick; reading the rest as clear is the builder's. A team-mate running past (on_ball.json) is not told from any other yet."
 	},
-	"choice_mistakes": {
-		"text": "He does not always see or take the better option: at times he takes the tackler on with an open man there to use, and loses it. How often and from which rating is open.",
-		"gap": "S-choice-mistakes"
+	"miss_open": {
+		"text": "With exactly one opponent within 3 m a man with the ball can miss the open team-mate, and then does what he would do with nobody open. He gets one look each time he wins the ball. How often he misses goes by his Vision and, in proportion, by the Pressure of the man on him: the more of it, the more he misses.",
+		"src": [
+			"DIR-2026-12-13-MISSED"
+		],
+		"note": "In a crowd of two or more he never misses a clear team-mate: the director was asked only about one man on him."
 	},
-	"disposal_mistakes": {
-		"text": "He does not always do it well: a kick can come off the side of the boot, a handball can go straight to the tackler. How often, where it goes and from which rating is open.",
-		"gap": "S-disposal-mistakes"
+	"miss_open_share": {
+		"range": [
+			0.08,
+			0.24
+		],
+		"unit": "of his looks",
+		"text": "How often he misses the open man with a usual presser on him: the second at the lower Vision of miss_open_vision, the first at the higher, and between and beyond by the same ratio for each point, so that nobody ever sees everything. Daicos (82) 6 in 100, Crisp (44) 20.",
+		"src": [
+			"DIR-2026-12-13-MISSED",
+			"KAS22"
+		],
+		"note": "The two figures are what skilled and less skilled players got wrong in a video test (92 and 76 in 100 right, Woods 2016 as KAS22 gives it). No source found says how often it happens in matches; the director was told so, and that it is checked once full matches play."
+	},
+	"miss_open_vision": {
+		"range": [
+			38,
+			73
+		],
+		"unit": "Vision",
+		"text": "The two Vision ratings miss_open_share is for: where the bottom and the top tenth of the league's ball winners begin.",
+		"src": [
+			"REPO-BALL-WINNERS26",
+			"DIR-2026-12-13-MISSED"
+		]
+	},
+	"usual_pressure": {
+		"value": 67,
+		"unit": "Pressure",
+		"text": "A usual presser: the middle Pressure rating of the league's ball winners. A man on him with more makes him miss the open man, or handball it to the tackler, oftener in proportion: Viney (95) 1.42 times as often.",
+		"src": [
+			"REPO-BALL-WINNERS26",
+			"DIR-2026-12-13-MISSED"
+		]
+	},
+	"handball_astray": {
+		"text": "A handball by a man nobody has caught can go straight to the nearest opponent within 3 m of him, who has it. How often goes by his Handballing and, in proportion, by that man's Pressure (usual_pressure).",
+		"src": [
+			"DIR-2026-12-13-ASTRAY"
+		],
+		"note": "The director was asked about one opponent near him; with more, it goes to the nearest of them, the builder's reading. A caught man's handball keeps its own rule (caught_goes). A shanked kick waits for the first kick's flight (gap S-first-kick)."
+	},
+	"handball_good_share": {
+		"value": 0.825,
+		"unit": "of his handballs",
+		"text": "How many handballs come off for a man of handball_good_rating, over the whole 2026 season.",
+		"src": [
+			"REPO-HANDBALL26"
+		]
+	},
+	"handball_good_rating": {
+		"value": 47.9,
+		"unit": "Handballing",
+		"text": "The Handballing rating of the usual 2026 handball, each player counted as often as he gave one.",
+		"src": [
+			"REPO-HANDBALL26"
+		]
+	},
+	"handball_good_per_point": {
+		"value": 0.00172,
+		"unit": "of his handballs a point",
+		"text": "How many more of his handballs come off for each point of Handballing. The gap is small: 78 in 100 at 20, 87 at 73.",
+		"src": [
+			"REPO-HANDBALL26"
+		]
+	},
+	"handball_own_fault_share": {
+		"value": 0.3333,
+		"unit": "of the handballs that do not come off",
+		"text": "How many of the handballs that do not come off are the man's own doing and go straight to the tackler, the builder's starting figure. With it and a usual presser Daicos (73) does it 4 times in 100 and Dangerfield (26) 7; with Viney (95) on them 6 and 10.",
+		"src": [
+			"DIR-2026-12-13-ASTRAY"
+		],
+		"note": "No source found says why handballs fail. The director was told a third was the builder's, and that all handballs together are kept at the real 82 in 100 (handball_reach_in_share)."
 	},
 	"good_position": {
 		"text": "An open team-mate is in a good position when he is nearer the goal they kick to than the man with it, and near enough for a handball. His words give no measure.",
