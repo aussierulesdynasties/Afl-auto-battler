@@ -537,10 +537,9 @@ for n in ('sw_soffit', 'sw_tread', 'sw_tread_riser', 'sw_tread2', 'sw_tread2_ris
 # (r3's lift 0.46, 0.86, 0.08 and 0.37, 0.58, 0.36 on 30, 32, 35) was a light cast, not paint. The recess left of the
 # box under L3 (x 5-100, y 1395-1470): brown-black 30, 26, 23 (sw_recess, sw_recess_lo); the glazed wall under L2b's
 # ledge behind L2a's top row (x 200-600, y 1655-1700): 11, 14, 18 (sw_recess_glz); L2b's ledge face, a plain dark
-# ribbon board (x 150-600, y 1605-1640): 52, 49, 51 (sw_ribbon, no lettering); (e5) L2a's front band, the same plain
-# dark board (x 40-600, y 1836-1862): 47, 45, 51 (sw_ribbon2a, no lettering; build.py WARNE_L2ARIB)
-for n, c in (('sw_recess', (30, 26, 23)), ('sw_recess_lo', (30, 26, 23)), ('sw_recess_glz', (11, 14, 18)), ('sw_ribbon', (52, 49, 51)),
-             ('sw_ribbon2a', (47, 45, 51))):
+# ribbon board (x 150-600, y 1605-1640): 52, 49, 51 (sw_ribbon, no lettering); (e5) L2a's front band is the same board
+# (x 40-600, y 1836-1862: 47, 45, 51, within 10%) and takes this paint (build.py WARNE_L2ARIB)
+for n, c in (('sw_recess', (30, 26, 23)), ('sw_recess_lo', (30, 26, 23)), ('sw_recess_glz', (11, 14, 18)), ('sw_ribbon', (52, 49, 51))):
     a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, c); save(n, a, (2.0, 1.0))
 # (r2) its fascias and board row: plain light-grey concrete, lifted to photo 07 in GroundModels.gd (sw_fascia3 the L3
 # fascia and the roof's inner edge, in the upper stand's shade; sw_board the board row over L2b; sw_fascia the sunlit

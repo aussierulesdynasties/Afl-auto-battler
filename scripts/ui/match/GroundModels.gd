@@ -401,7 +401,6 @@ const MATERIAL_FIX := {
 		"sw_recess_lo": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_recess_glz": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_ribbon": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
-		"sw_ribbon2a": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_soffit": {"albedo_color": Color(1.9, 1.76, 1.55), "metallic_specular": 0.0},
 		"sw_tread": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},
 		"sw_tread_riser": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},
