@@ -358,7 +358,7 @@ static func load_lines(average_wage: int, years: int, shape: String) -> Array:
 
 ## [gain, the odds, the pick, the cap room] for signing while `over` past the cap.
 static func over_lines(gs, over: int) -> Array:
-	return [GateOdds.gain(OVER_GAIN % Contracts.money(over)),
+	return [GateOdds.gain(OVER_GAIN),
 			GateOdds.cost(OVER_COST % found_chance(over, int(gs.salary_cap))),
 			GateOdds.cost(OVER_PICK),
 			GateOdds.cost(OVER_FINE % [Contracts.money(over * FINE_TIMES), Contracts.money_year + 1])]

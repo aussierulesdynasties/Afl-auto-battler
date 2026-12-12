@@ -254,6 +254,9 @@ func _test_loaded_deals_later() -> void:
 	for q in GameState.my_list:
 		q["contract_years"] = 1
 	_check(CapRules.later_line(GameState, "GEE", {}, 2000000, 4, "back") == "", "With later caps clear it is allowed")
+	var lines := CapRules.over_lines(GameState, 500000)
+	_check(lines.size() == 4 and str(lines[0]).contains("we sign him") and str(lines[3]).contains(Contracts.money(1000000)),
+			"The breach says its gain, odds, pick and fine %s" % [lines])
 	_check(Contracts.salary_score(1800000) > Contracts.salary_score(1600000), "A dearer offer counts as dearer past $1.49m")
 
 

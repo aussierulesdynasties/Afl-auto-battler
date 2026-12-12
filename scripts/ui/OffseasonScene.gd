@@ -783,10 +783,13 @@ func _show_talks() -> void:
 	var meet := UiKit.btn("Meet his terms: %s for %d seasons" % [Contracts.money(meet_salary), int(want["years"])], 16)
 	meet.name = "MeetTerms"
 	meet.custom_minimum_size.y = 44
+	# The room held to fill the list counts here too, as the offer itself counts it.
 	var meet_short := meet_salary - GameState.cap_room() - on_books
+	if CapRules.most_over(GameState) > 0:
+		meet_short = _over_with(meet_salary - on_books) - CapRules.chosen_over(GameState, GameState.my_club)
 	meet.disabled = meet_short > 0 or blocked or meet_salary < floor_salary
 	if meet_short > 0 and not blocked:
-		var short_l := _para("His terms are %s past our cap room." % Contracts.money(meet_short), 13, UiKit.TEXT)
+		var short_l := _para("His terms end us %s over the cap with our list filled." % Contracts.money(meet_short), 13, UiKit.TEXT)
 		short_l.name = "MeetShort"
 		box["footer"].add_child(short_l)
 	meet.pressed.connect(_make_offer.bind(meet_salary, int(want["years"])))

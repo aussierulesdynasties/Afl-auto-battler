@@ -103,7 +103,7 @@ func _clubs(gs) -> Dictionary:
 		var ovrs: Array = ((side["ground"] as Array) + (side["bench"] as Array)).map(func(p): return float(Ovr.of(p)))
 		var wages: Array = list.map(func(p): return int(p.get("salary", 0)))
 		out[str(code)] = {"ovr22": _mean(ovrs), "pay": Contracts.payroll(list),
-				"pct": 100.0 * Contracts.payroll(list) / maxf(1.0, gs.cap_for(str(code))),
+				"pct": 100.0 * Contracts.payroll(list) / maxf(1.0, float(gs.salary_cap)),
 				"rich": wages.filter(func(w): return w >= 1000000).size(), "top": wages.max(),
 				"phase": str(gs._club_phase(str(code))),
 				"dials": "%d/%d/%d" % ClubBudget.AREA_ORDER.map(func(a): return gs.club_budget_level(str(code), a))}
@@ -187,7 +187,7 @@ func _year_lines(gs, seed: int, year: int, clubs: Dictionary, order: Array, prem
 		top = maxi(top, int(c["top"]))
 		print("CLUB %d %d %s%s %s %.1f %.2f %d %.1f %d %s" % [seed, year, code, "*" if code == gs.my_club else "",
 				c["phase"], c["pct"], c["pay"] / 1e6, c["rich"], c["ovr22"], order.find(code) + 1, c["dials"]])
-	print("YEAR %d %d %.2f %.1f %.1f %.1f %d %d %s %.1f" % [seed, year, gs.cap_for(gs.my_club) / 1e6, _mean(pct),
+	print("YEAR %d %d %.2f %.1f %.1f %.1f %d %d %s %.1f" % [seed, year, gs.salary_cap / 1e6, _mean(pct),
 			pct.min(), pct.max(), rich, top / 1000, premier, ovr.max() - ovr.min()])
 
 
