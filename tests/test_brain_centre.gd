@@ -3773,7 +3773,7 @@ func _test_a_tackle_goes_by_pressure_against_strength() -> void:
 		["Viney by himself on Daicos", 24, [[24, mid, 66, 50], [7, down, 95, 79]]],
 		["Daicos by himself on Viney", 7, [[7, mid, 95, 79], [24, down, 66, 50]]],
 		["the better tackler second", 6, [[6, mid, 50, 80], [24, up, 20, 50], [25, down, 90, 50]]],
-		["the better tackler first", 6, [[6, mid, 50, 80], [24, up, 90, 50], [25, down, 20, 50]]],
+		["the better tackler first, though listed last", 6, [[6, mid, 50, 80], [24, down, 20, 50], [25, up, 90, 50]]],
 		["three on him", 24, [[24, mid, 50, 90], [6, up, 60, 50], [7, down, 70, 50], [8, mid + Vector2(0.9, 0.0), 80, 50]]],
 		["a team-mate beside him and a man just over a metre off", 24,
 				[[24, mid, 50, 60], [25, up, 99, 99], [6, down, 60, 50], [7, mid + Vector2(1.02, 0.0), 99, 50]]],
@@ -3923,9 +3923,10 @@ func _test_a_caught_man_stays_put() -> void:
 					tackles))
 			# The ball knocked free, he is nobody's captive.
 			w.ball.roll(Vector2(0.0, 45.0), Vector2.ZERO)
+			var at_once: bool = not w.is_caught(6)
 			for n in 40:
 				w.step()
-			_check(not w.is_caught(6) and (w.men[6]["move"]).pos.x > (at_catch as Vector2).x + 1.0,
+			_check(at_once and not w.is_caught(6) and (w.men[6]["move"]).pos.x > (at_catch as Vector2).x + 1.0,
 					"the ball gone, he runs again: %s" % str((w.men[6]["move"]).pos))
 		else:
 			_check(w.ok() and int(w.caught_by) == -1 and at_catch == null and tackles.is_empty()
@@ -3987,6 +3988,26 @@ func _test_the_nearest_man_goes_at_the_holder() -> void:
 	_check(bad.is_empty() and when.size() == TACKLE_SEEDS and caught > 0 and caught < TACKLE_SEEDS,
 			"somebody goes at every man who gathers it, and some break it (%d ball-ups): %s" % [when.size(), str(bad.slice(0, 4))])
 	_check(int(pressing.get(1, 0)) > TACKLE_SEEDS / 2, "mostly one man goes at him: %s" % str(pressing))
+	# He is suddenly beside another of theirs, who was minding his man: that one goes.
+	var w = _whole(_world(_players(two), RUCK_SEED, null, two, WORLD_GROUND, true), "a new nearest man")
+	if w == null:
+		return
+	for n in RUCK_MAX_STEPS + roundi(HOLD_WAIT_S / float(w.step_s)):
+		w.step()
+		if not w.ok() or int(w.ball.mode) == bb.Mode.HELD:
+			break
+	for n in 20:
+		w.step()
+	var h := int(w.ball.holder)
+	var back := (18 if h < 18 else 0) + _slot_index("CB")
+	var before: String = w.job_of(back)
+	var mv = w.men[h]["move"]
+	mv.pos = (w.men[back]["move"]).pos + Vector2(0.0, 2.0)
+	mv.set_target(mv.pos)
+	for n in 14:
+		w.step()
+	_check(w.ok() and before == "man" and w.job_of(back) == "press",
+			"the man now nearest goes at him: he had \"%s\", now \"%s\" %s" % [before, w.job_of(back), _said(w)])
 
 
 ## Each man's job from his position's own duty (slots.json P1): a back minds
