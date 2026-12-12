@@ -159,9 +159,23 @@
 					8.6
 				],
 				"unit": "m",
-				"text": "Measured at the throw: the mids stand 4.8-8.6 m from the ruck contest, all on or just outside the 10 m circle (6.7 m in the middle of 34 measured).",
+				"text": "Measured at the throw: the mids stand 4.8-8.6 m from the ruck contest, all on or just outside the 10 m circle (6.7 m in the middle of 34 measured). A check across many ball-ups, not a setting.",
 				"src": [
-					"GF26"
+					"GF26",
+					"DIR-2026-12-12-GF"
+				]
+			},
+			{
+				"id": "mid_back_m",
+				"range": [
+					0,
+					3
+				],
+				"unit": "m back from the 10 m circle's edge",
+				"text": "At the throw each mid stands somewhere from toes on the 10 m circle's edge to 3 m back, different every ball-up: 3 m is how far a mid runs from a stand (sprint_curve) in the second or so between the throw and the hit, so the furthest back still reaches the circle as it is tapped. The mid behind his ruck stands at least an arm's length (gather_reach) further back than the edge.",
+				"src": [
+					"DIR-2026-12-12-MIDPLACE",
+					"LAWS26"
 				]
 			},
 			{
@@ -198,9 +212,10 @@
 					5.03
 				],
 				"unit": "m",
-				"text": "Measured: the tap comes down (the crumbing place) 1.3 m from the ruck contest in the middle of 7 taps; at the eighth the ruck held the ball instead. Its speed is not a number of its own: the flight to where it comes down sets it.",
+				"text": "Measured: the tap comes down (the crumbing place) 1.3 m from the ruck contest in the middle of 7 taps; at the eighth the ruck held the ball instead. A check across many ball-ups, not a setting: where a tap comes down is the hit's own flight.",
 				"src": [
-					"GF26"
+					"GF26",
+					"DIR-2026-12-12-GF"
 				]
 			},
 			{
@@ -282,9 +297,18 @@
 					28.2
 				],
 				"unit": "m",
-				"text": "Measured at the throw: the wings stand 24.0-28.2 m from the ruck contest, in pairs on the square's lines (26.2 m in the middle of 15 measured).",
+				"text": "Measured at the throw: the wings stand 24.0-28.2 m from the ruck contest, in pairs on the square's lines (26.2 m in the middle of 15 measured). A check across many ball-ups, not a setting.",
 				"src": [
-					"GF26"
+					"GF26",
+					"DIR-2026-12-12-GF"
+				]
+			},
+			{
+				"id": "wing_starts",
+				"text": "At the throw each wing stands on the edge of the centre square level with the ball, 25 m out, beside his opponent, each an arm's length (gather_reach) on his own defensive side.",
+				"src": [
+					"DIR-2026-12-12-WINGPLACE",
+					"LAWS26"
 				]
 			},
 			{
@@ -353,9 +377,18 @@
 					4.5
 				],
 				"unit": "m",
-				"text": "Measured: at the throw each ruck stands 4.1 m from the contest in the middle of 8, and runs in 3.4 m to take off.",
+				"text": "Measured: at the throw each ruck stands 4.1 m from the contest in the middle of 8, and runs in 3.4 m to take off. A check across many ball-ups, not a setting.",
 				"src": [
-					"GF26"
+					"GF26",
+					"DIR-2026-12-12-GF"
+				]
+			},
+			{
+				"id": "ruck_starts",
+				"text": "As the umpire goes to throw each ruck stands with his heels on the back of the 10 m circle, in his defensive half: his middle half a body's width (ruck_half_width_m) inside the line, 4.78 m from the middle, the longest run-up the Laws allow.",
+				"src": [
+					"DIR-2026-12-12-RUCKPLACE",
+					"LAWS26"
 				]
 			},
 			{
@@ -824,26 +857,279 @@
 				]
 			},
 			{
-				"id": "bounce_back_m",
+				"id": "turf_test_back_m",
 				"range": [
 					0.6,
 					1.0
 				],
 				"unit": "m",
-				"text": "The ball bounces off the ground: dropped from 2 m it comes back up 0.6-1.0 m (the AFL's test for synthetic turf, which uses a round ball; no ball has been measured on real grass).",
+				"text": "The turf test: dropped from 2 m a ball comes back up 0.6-1.0 m (the AFL's test for synthetic turf, which uses a round ball; no ball has been measured on real grass). How fast a bounce leaves the ground going up is set inside this.",
 				"src": [
 					"AFLCA18",
 					"DIR-2026-12-09-BOUNCE"
 				]
 			},
 			{
-				"id": "bounce_side_deg",
-				"value": 37,
-				"unit": "degrees",
-				"text": "Now and then an oval ball kicks sideways as it bounces: dropped straight down, it can leave the ground up to 37 degrees off straight up (at the top of a 1 m bounce it is then about 1.5 m to one side); a ball coming in at a slant (22 degrees off straight down in the test) can leave up to about 55 degrees off. Which way comes from the ball's tilt as it lands, not from chance.",
+				"id": "turf_test_drop_m",
+				"value": 2.0,
+				"unit": "m",
+				"text": "The turf test lets the ball go 2.00 m above the surface and measures how high it comes back.",
+				"src": [
+					"AFLCA18"
+				]
+			},
+			{
+				"text": "How a ball bounces comes from its tilt as it lands, its turning and the turf (DIR-2026-12-09-BOUNCE). Up: the share of its speed down that Cross's ball kept at that tilt, set inside the turf test's 0.6-1.0 m from a 2 m drop. Sideways: toward the way its upper end leans, at Cross's kick for that tilt (an oval ball dropped straight down leaves up to about 37 degrees off straight up). Along the ground: the turf grips it until it rolls off the grass, then it turns as it rolls. Between Cross's tilts it is read on the straight line between the two nearest. Left out: carpet in Cross's drops, not turf; turning about the long axis; the same turning weight end over end and side over side.",
 				"src": [
 					"CROSS",
+					"AFLCA18",
 					"DIR-2026-12-09-BOUNCE"
+				]
+			},
+			{
+				"id": "ball_mass_kg",
+				"value": 0.433,
+				"unit": "kg",
+				"text": "The ball weighs 433 g: the oval football Cross measured (286 x 180 mm; no Sherrin has been measured bouncing).",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "ball_long_semi_m",
+				"value": 0.143,
+				"unit": "m",
+				"text": "Half the ball's length: 143 mm (286 mm end to end).",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "ball_short_semi_m",
+				"value": 0.09,
+				"unit": "m",
+				"text": "Half the ball's width: 90 mm (180 mm across).",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "ball_inertia_kgm2",
+				"value": 0.00385,
+				"unit": "kg m2",
+				"text": "How hard the ball is to turn end over end: 0.00385 kg m2 about a line across its middle, measured by swinging it as a pendulum.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_up_ratio_t00",
+				"value": 0.815,
+				"unit": "of its speed down",
+				"text": "Dropped lying flat (0 degrees of tilt) onto carpet, Cross's ball left the ground going up at 0.815 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_kick_ratio_t00",
+				"value": 0.0,
+				"unit": "of its speed down",
+				"text": "Dropped lying flat (0 degrees of tilt), it kicked sideways, toward the way its upper end leant, at 0 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_up_ratio_t20",
+				"value": 0.695,
+				"unit": "of its speed down",
+				"text": "Dropped at 20 degrees of tilt onto carpet, Cross's ball left the ground going up at 0.695 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_kick_ratio_t20",
+				"value": 0.33,
+				"unit": "of its speed down",
+				"text": "Dropped at 20 degrees of tilt, it kicked sideways, toward the way its upper end leant, at 0.33 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_up_ratio_t32",
+				"value": 0.65,
+				"unit": "of its speed down",
+				"text": "Dropped at 32 degrees of tilt onto carpet, Cross's ball left the ground going up at 0.65 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_kick_ratio_t32",
+				"value": 0.38,
+				"unit": "of its speed down",
+				"text": "Dropped at 32 degrees of tilt, it kicked sideways, toward the way its upper end leant, at 0.38 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_up_ratio_t40",
+				"value": 0.59,
+				"unit": "of its speed down",
+				"text": "Dropped at 40 degrees of tilt onto carpet, Cross's ball left the ground going up at 0.59 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_kick_ratio_t40",
+				"value": 0.44,
+				"unit": "of its speed down",
+				"text": "Dropped at 40 degrees of tilt, it kicked sideways, toward the way its upper end leant, at 0.44 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_up_ratio_t45",
+				"value": 0.61,
+				"unit": "of its speed down",
+				"text": "Dropped at 45 degrees of tilt onto carpet, Cross's ball left the ground going up at 0.61 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_kick_ratio_t45",
+				"value": 0.43,
+				"unit": "of its speed down",
+				"text": "Dropped at 45 degrees of tilt, it kicked sideways, toward the way its upper end leant, at 0.43 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_up_ratio_t50",
+				"value": 0.56,
+				"unit": "of its speed down",
+				"text": "Dropped at 50 degrees of tilt onto carpet, Cross's ball left the ground going up at 0.56 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_kick_ratio_t50",
+				"value": 0.46,
+				"unit": "of its speed down",
+				"text": "Dropped at 50 degrees of tilt, it kicked sideways, toward the way its upper end leant, at 0.46 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_up_ratio_t55",
+				"value": 0.59,
+				"unit": "of its speed down",
+				"text": "Dropped at 55 degrees of tilt onto carpet, Cross's ball left the ground going up at 0.59 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_kick_ratio_t55",
+				"value": 0.42,
+				"unit": "of its speed down",
+				"text": "Dropped at 55 degrees of tilt, it kicked sideways, toward the way its upper end leant, at 0.42 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_up_ratio_t60",
+				"value": 0.6,
+				"unit": "of its speed down",
+				"text": "Dropped at 60 degrees of tilt onto carpet, Cross's ball left the ground going up at 0.6 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_kick_ratio_t60",
+				"value": 0.405,
+				"unit": "of its speed down",
+				"text": "Dropped at 60 degrees of tilt, it kicked sideways, toward the way its upper end leant, at 0.405 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_up_ratio_t65",
+				"value": 0.66,
+				"unit": "of its speed down",
+				"text": "Dropped at 65 degrees of tilt onto carpet, Cross's ball left the ground going up at 0.66 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_kick_ratio_t65",
+				"value": 0.34,
+				"unit": "of its speed down",
+				"text": "Dropped at 65 degrees of tilt, it kicked sideways, toward the way its upper end leant, at 0.34 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_up_ratio_t80",
+				"value": 0.7,
+				"unit": "of its speed down",
+				"text": "Dropped at 80 degrees of tilt onto carpet, Cross's ball left the ground going up at 0.7 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_kick_ratio_t80",
+				"value": 0.23,
+				"unit": "of its speed down",
+				"text": "Dropped at 80 degrees of tilt, it kicked sideways, toward the way its upper end leant, at 0.23 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_up_ratio_t90",
+				"value": 0.74,
+				"unit": "of its speed down",
+				"text": "Dropped point down (90 degrees of tilt) onto carpet, Cross's ball left the ground going up at 0.74 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "bounce_kick_ratio_t90",
+				"value": 0.0,
+				"unit": "of its speed down",
+				"text": "Dropped point down (90 degrees of tilt), it kicked sideways, toward the way its upper end leant, at 0 of the speed it came down at.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "turf_test_along_keep",
+				"range": [
+					0.45,
+					0.7
+				],
+				"unit": "share of its speed along the ground",
+				"text": "On the turf test a bouncing ball keeps 45-70% of its speed along the ground (a round ball meeting the surface at 50 km/h, 15 degrees off flat; no ball has been measured on real grass). A check, not a setting.",
+				"src": [
+					"AFLCA18"
 				]
 			},
 			{

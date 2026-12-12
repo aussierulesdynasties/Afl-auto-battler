@@ -1,0 +1,185 @@
+class_name BrainTap
+extends RefCounted
+## The winning ruck's tap at a centre ball-up (footballing-brain N3 step C2,
+## TODO row 232). One per ball-up, no statics. Nothing here moves the ball:
+## BrainWorld launches it with what tap() gives back.
+##
+## The hit (body.json palm_rebound, palm_friction; DIR-2026-12-12-PALM): his
+## palm, its face out along n, moving at palm velocity (his arm's push along n
+## plus his body's own velocity), meets the ball moving at v_in.
+## - along n the ball springs off: it leaves palm_rebound times as fast as palm
+##   and ball were closing (nothing when they are not closing);
+## - across the palm it rolls off: the palm's slide across the ball changes the
+##   ball's speed until it rolls off the palm (the ball's mass and turning
+##   weight, ball_mass_kg and ball_inertia_kgm2, about a lever of its
+##   half-width ball_short_semi_m), but by no more than palm_friction times the
+##   change along n; that roll sets it turning.
+##
+## The aim (jobs.json ruck tap_aim; DIR-2026-12-12-AIM): he aims back over his
+## hitting shoulder at his level mid, where the mid stands at the hit, allowing
+## for all of his own leap and run-in. He picks the least arm speed that lands
+## the ball there:
+## 1. in the upright plane through the ball and the aim, his palm tilted th up
+##    from flat (0 to PLAN_TOP_DEG, every PLAN_STEP_DEG), the least push (up to
+##    tap_arm_max_mps, PARR09) that lands it at least as far as the aim; when no
+##    tilt gets there, his fastest push at the tilt that lands it furthest;
+## 2. then PASSES times in the whole ground: he turns his palm by the angle the
+##    ball would land off the line to the aim and scales his push by the square
+##    root of how far short or long it would land (never past his fastest).
+## Then his arm speed varies from hit to hit (tap_arm_cv, PARR09): one draw
+## from the world's dice, his push times (1 + a normal draw with that spread),
+## never below nothing nor past his fastest. That is the only way he misses. His
+## Ruck rating plays no part: it won him the hit, through reach.
+##
+## Left out, each a gap with no line yet: air drag (the tap lands as if in
+## still air); the ball's turning as it meets the palm (the umpire's throw does
+## not turn, DIR-2026-12-12-HOLD); his palm's give; the ball's shape at the palm
+## (every touch is on its side, a half-width ball_short_semi_m from its middle,
+## though a palm tilted well up meets the upright ball nearer its end).
+##
+## Settings of the arithmetic, not football: PLAN_TOP_DEG, PLAN_STEP_DEG,
+## HALVINGS, PASSES, NEAR_M.
+
+const PLAN_TOP_DEG := 85.0
+const PLAN_STEP_DEG := 0.5
+const HALVINGS := 30
+const PASSES := 12
+## A planned landing closer than this to the ball counts as this far when he
+## scales his push (no dividing by nothing).
+const NEAR_M := 0.1
+
+## Why no tap can be made (missing sourced numbers), [] when it can.
+var problems: Array = []
+
+var _g := NAN
+var _rebound := NAN
+var _friction := NAN
+var _arm_max := NAN
+var _arm_cv := NAN
+var _m := NAN
+var _r := NAN
+var _i := NAN
+
+
+func _init(data: BrainData) -> void:
+	if not data.ok():
+		problems.append("tap: the brain's data did not read clean: %s" % str(data.errors))
+		return
+	_g = data.need("gravity_mps2")
+	_rebound = data.need("palm_rebound")
+	_friction = data.need("palm_friction")
+	_arm_max = data.need("tap_arm_max_mps")
+	_arm_cv = data.need("tap_arm_cv")
+	_m = data.need("ball_mass_kg")
+	_r = data.need("ball_short_semi_m")
+	_i = data.need("ball_inertia_kgm2")
+	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "ball_mass_kg",
+			"ball_short_semi_m", "ball_inertia_kgm2"]:
+		if data.missing.has(id):
+			problems.append("tap: no sourced %s" % id)
+
+
+## True when a tap can be made.
+func ok() -> bool:
+	return problems.is_empty()
+
+
+## The ball after his palm, face out along unit `n` and moving at `palm`, meets
+## it moving at `v_in` (see the class notes): {vel, spin}.
+func hit(v_in: Vector3, n: Vector3, palm: Vector3) -> Dictionary:
+	var close := (palm - v_in).dot(n)
+	var dvn := _rebound * maxf(close, 0.0)
+	var vel := v_in + n * dvn
+	var rel := (palm - v_in) - n * close
+	var spin := Vector3.ZERO
+	var rl := rel.length()
+	if rl > 0.0:
+		var dvt := minf(rl / (1.0 + _m * _r * _r / _i), _friction * dvn)
+		vel += rel / rl * dvt
+		spin = rel.cross(n) / rl * (dvt * _m * _r / _i)
+	return {"vel": vel, "spin": spin}
+
+
+## Where a ball leaving `from` at `vel` first meets the grass, under gravity
+## alone; `from` itself when it never rises off it.
+func lands(from: Vector3, vel: Vector3) -> Vector2:
+	var disc := vel.z * vel.z + 2.0 * _g * maxf(from.z, 0.0)
+	var t := maxf((vel.z + sqrt(disc)) / _g, 0.0)
+	return Vector2(from.x + vel.x * t, from.y + vel.y * t)
+
+
+## His aim for a ball at `from` moving at `v_in`, his body moving at `body`, to
+## come down at `aim` (see the class notes, 1 and 2): {n, arm}, the palm's face
+## and his push; {} when the aim is where the ball already is.
+func plan(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2) -> Dictionary:
+	var flat := Vector2(from.x, from.y)
+	var to := aim - flat
+	var far := to.length()
+	if not ok() or far <= 0.0:
+		return {}
+	var e1 := Vector3(to.x / far, to.y / far, 0.0)
+	var e2 := Vector3(-e1.y, e1.x, 0.0)
+	# 1: in the upright plane through the ball and the aim.
+	var v2 := e1 * v_in.dot(e1) + Vector3(0.0, 0.0, v_in.z)
+	var b2 := e1 * body.dot(e1) + Vector3(0.0, 0.0, body.z)
+	var best_th := NAN
+	var best_s := INF
+	var reach_th := 0.0
+	var reach_d := -INF
+	var steps := int(round(PLAN_TOP_DEG / PLAN_STEP_DEG))
+	for k in steps + 1:
+		var th := deg_to_rad(float(k) * PLAN_STEP_DEG)
+		var n := e1 * cos(th) + Vector3(0.0, 0.0, sin(th))
+		var top := _along(from, v2, n, _arm_max, b2, flat, e1)
+		if top > reach_d:
+			reach_d = top
+			reach_th = th
+		var hi := minf(best_s, _arm_max)
+		if (_along(from, v2, n, hi, b2, flat, e1) if hi < _arm_max else top) < far:
+			continue
+		var lo := 0.0
+		for h in HALVINGS:
+			var mid := 0.5 * (lo + hi)
+			if _along(from, v2, n, mid, b2, flat, e1) < far:
+				lo = mid
+			else:
+				hi = mid
+		if hi < best_s:
+			best_s = hi
+			best_th = th
+	if is_nan(best_th):
+		best_th = reach_th
+		best_s = _arm_max
+	# 2: in the whole ground, turning his palm and scaling his push.
+	var ph := 0.0
+	var s := best_s
+	var n3 := Vector3.ZERO
+	for p in PASSES:
+		n3 = (e1 * cos(ph) + e2 * sin(ph)) * cos(best_th) + Vector3(0.0, 0.0, sin(best_th))
+		var off: Vector2 = lands(from, hit(v_in, n3, n3 * s + body)["vel"]) - flat
+		ph -= atan2(off.dot(Vector2(e2.x, e2.y)), off.dot(Vector2(e1.x, e1.y)))
+		s = clampf(s * sqrt(far / maxf(NEAR_M, off.length())), 0.0, _arm_max)
+	n3 = (e1 * cos(ph) + e2 * sin(ph)) * cos(best_th) + Vector3(0.0, 0.0, sin(best_th))
+	return {"n": n3, "arm": s}
+
+
+## The tap (see the class notes): his plan, then the one draw of his arm speed
+## from `dice`, then the hit. {n, planned, arm, palm, vel, spin}; {} when the
+## aim is where the ball already is (no draw is made).
+func tap(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, dice: RandomNumberGenerator) -> Dictionary:
+	var p := plan(from, v_in, body, aim)
+	if p.is_empty():
+		return {}
+	var n: Vector3 = p["n"]
+	var planned := float(p["arm"])
+	var arm := clampf(planned * (1.0 + dice.randfn(0.0, _arm_cv)), 0.0, _arm_max)
+	var palm := n * arm + body
+	var out := hit(v_in, n, palm)
+	return {"n": n, "planned": planned, "arm": arm, "palm": palm, "vel": out["vel"], "spin": out["spin"]}
+
+
+## How far along the line to the aim (unit `e1`, from `flat`) the ball lands
+## when his palm, face `n`, pushes at `s` on top of `body`.
+func _along(from: Vector3, v_in: Vector3, n: Vector3, s: float, body: Vector3, flat: Vector2, e1: Vector3) -> float:
+	var at := lands(from, hit(v_in, n, n * s + body)["vel"])
+	return (at - flat).dot(Vector2(e1.x, e1.y))

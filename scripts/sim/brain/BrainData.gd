@@ -81,6 +81,16 @@ func range_of(id: String) -> Array:
 	return [float(r[0]), float(r[1])]
 
 
+## Every line id that starts with `prefix`, sorted.
+func ids_starting(prefix: String) -> Array:
+	var out: Array = []
+	for id in _lines:
+		if str(id).begins_with(prefix):
+			out.append(str(id))
+	out.sort()
+	return out
+
+
 ## number(id) as a float, or NAN with `id` recorded in `missing`.
 func need(id: String) -> float:
 	var v = number(id)
@@ -130,6 +140,28 @@ func hand_unknown_why(p: Dictionary) -> String:
 	if sourced == "" and bool(p.get("generated", false)) and str(p.get("id", "")) == "":
 		return "he is a new player with no id"
 	return "missing sourced lines %s" % str(missing)
+
+
+## A man's best running leap, m (DIR-2026-12-12-LEAP): his own line,
+## ruck_leap_m, or ruck_jump_running_m, the middle of what is published for a
+## ruck, for anyone who has none. Nothing is stored on him, so an old save has
+## it at once.
+func leap_of(p: Dictionary) -> float:
+	var own = number(_own_line("ruck_leap_m", p))
+	return float(own) if own != null else need("ruck_jump_running_m")
+
+
+## How much higher a man's hand gets than his height says, m: his own line,
+## ruck_arms_m, or nothing.
+func arms_of(p: Dictionary) -> float:
+	var own = number(_own_line("ruck_arms_m", p))
+	return float(own) if own != null else 0.0
+
+
+## The id of one man's own line for `what`: his real name and his birth date,
+## which hold when he changes club or number and tell two men of one name apart.
+static func _own_line(what: String, p: Dictionary) -> String:
+	return "%s %s %s" % [what, str(p.get("real_name", "")), str(p.get("dob", ""))]
 
 
 ## A fixed share in [0, 1) for one fact of one man, from his id alone: the

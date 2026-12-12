@@ -141,7 +141,7 @@
 			3.62
 		],
 		"unit": "m",
-		"text": "Running vertical jump reach of the 2015 draft rucks (200-203 cm tall): 337-362 cm. A check, not a setting: each ruck's reach comes from his height, his Ruck rating and his jump (ruck_standing_reach_ratio, ruck_reach_per_rating_cm, ruck_jump_running_m); a 201 cm ruck of average Ruck rating reaches 2.68 + 0.88 = 3.56 m.",
+		"text": "Running vertical jump reach of the 2015 draft rucks (200-203 cm tall): 337-362 cm. A check, not a setting: each ruck's reach comes from his height, his arms, his Ruck rating and his jump; a 201 cm ruck of average Ruck rating at a best leap of 88 cm reaches 2.68 + 0.88 = 3.56 m.",
 		"src": [
 			"TOPEND15",
 			"DIR-2026-12-11-HIT"
@@ -153,10 +153,9 @@
 			0.78
 		],
 		"unit": "m",
-		"text": "A ruck's standing vertical jump: 70-78 cm (two 2013 ruck draft prospects). Every ruck jumps the middle, 74 cm, when he takes off from a standstill; his Ruck rating changes his reach instead (DIR-2026-12-11-HIT).",
+		"text": "A ruck's standing vertical jump: 70-78 cm (two 2013 ruck draft prospects), 14 cm under the same two men's running jumps. From a standstill every ruck gets that 14 cm less than he would have running.",
 		"src": [
-			"AFL-RUCK13",
-			"DIR-2026-12-11-HIT"
+			"AFL-RUCK13"
 		],
 		"value": 0.74
 	},
@@ -166,10 +165,9 @@
 			0.91
 		],
 		"unit": "m",
-		"text": "A ruck's running vertical jump: 85-91 cm (the same two prospects). Every ruck jumps the middle, 88 cm, when he takes off running; his Ruck rating changes his reach instead (DIR-2026-12-11-HIT).",
+		"text": "A ruck's best running vertical jump: 85-91 cm (the same two prospects). The middle, 88 cm, stands in as the best leap of any ruck with no line of his own (ruck_leap_m ...).",
 		"src": [
-			"AFL-RUCK13",
-			"DIR-2026-12-11-HIT"
+			"AFL-RUCK13"
 		],
 		"value": 0.88
 	},
@@ -207,75 +205,251 @@
 			"GRYKO18"
 		]
 	},
-	"ruck_runin_lead_s": {
-		"value": 0.4,
-		"unit": "s",
-		"text": "Each ruck starts his run in as the umpire goes to throw: 0.40 s before the ball leaves the hand, sized so a ruck 4.1 m out at the release reaches 0.7 m out about 0.80 s after it, as in the grand final.",
+	"ruck_run_in": {
+		"text": "Each ruck times his own run: he starts so that, for the throw the umpire aims, the top of his leap meets the falling ball over the middle (chest to chest, where the two will meet). How far back he stands, his Speed and his reach say when that is: from 4.78 m out Max Gawn (209 cm, Speed 34) goes about half a second before the ball leaves the hand. Once it is thrown he times the rest of his run to the ball itself: for one going higher than the aim he stops building speed and holds his pace, for a lower one he runs flat out. Only for a ball so high that even the pace he had at the throw gets him there early does he stop under it and jump from a stand. He jumps when his hand gets to it soonest, from wherever his run has brought him.",
 		"src": [
 			"DIR-2026-12-11-RUNIN",
-			"GF26"
-		]
-	},
-	"ruck_takeoff_out_m": {
-		"value": 0.7,
-		"unit": "m",
-		"text": "A ruck leaves the ground no further than 0.7 m from the middle of the contest: in the grand final the rucks stood 4.1 m out at the throw and had run in 3.4 m when they jumped.",
-		"src": [
-			"GF26"
+			"DIR-2026-12-12-RUNOWN"
 		]
 	},
 	"ruck_air_carry": {
-		"value": 0.36,
-		"range": [
-			0.36,
-			0.64
-		],
+		"value": 0.64,
 		"unit": "of his run-in speed",
-		"text": "In the air a ruck who jumped running keeps moving in at 0.36 of the speed he ran at. College basketball players running in at about 4.1 m/s changed speed by 1.47 m/s (\"60%\") from touch-down to take-off: read as 1.47 m/s kept, 0.36; as 60% lost, 0.40; as 1.47 m/s lost, 0.64. The game uses 0.36, the reading that keeps the grand final's take-off and hit times.",
+		"text": "In the air a ruck who jumped running keeps moving in at 0.64 of the speed he ran at. College basketball players running in at 3.96-4.31 m/s lost 1.47 m/s of it from touch-down to take-off, 0.36 of it. Read as the loss because it fits the paper's own conversion rate, run-in speed lost over upward speed gained, 47.9-52.3%: 1.47 is 49% of the 3 m/s or so it says they gained.",
 		"src": [
-			"TAI20",
-			"GF26"
+			"TAI20"
 		]
 	},
-	"ruck_clash_chest_s": {
-		"value": 0.0077,
-		"unit": "s",
-		"text": "Two hands on the ball within 0.0077 s of each other send it loose (DIR-2026-12-11-HIT: a split second), when the rucks hit with opposite hands and so meet chest to chest. Sized so two identical rucks who meet that way send 21 in 100 loose: 21% of ruck contests in 2026 were won by neither ruck.",
+	"ruck_leap_share": {
+		"range": [
+			0.618,
+			0.818
+		],
+		"unit": "of his best leap",
+		"text": "What a ruck usually gets of his best leap in a match, by craft: 61.8% for the lowest Ruck rating of the 18 No. 1 rucks and 81.8% for the highest (ruck_leap_share_ratings), straight in between and never outside. Professional volleyball men average 61.8% of their best over a season of match jumps and 81.8% on their hardest. That craft decides who gets which is a guess he was told of. Max Gawn: 81.8% of 70 cm is 57 cm; Mitchell Edwards: 61.8% of 94 cm is 58 cm.",
 		"src": [
-			"DIR-2026-12-11-HIT",
+			"DIR-2026-12-12-CRAFT",
+			"REBELO26"
+		]
+	},
+	"ruck_leap_share_ratings": {
+		"range": [
+			59,
+			83
+		],
+		"unit": "Ruck rating",
+		"text": "The lowest and highest Ruck ratings of the 18 clubs' No. 1 rucks in 2026 (Mitchell Edwards, Max Gawn): the ends of ruck_leap_share.",
+		"src": [
+			"DIR-2026-12-12-CRAFT",
 			"RUCK-RATES"
 		]
 	},
-	"ruck_clash_same_hands_s": {
-		"value": 1e-06,
-		"unit": "s",
-		"text": "When both rucks hit with the same hand (both right-handed, say), they pass shoulder to shoulder, each hand reaching on its own side of the ball: they never meet, and the ball goes loose from two hands only on a dead heat, within a millionth of a second (DIR-2026-12-11-HIT). Most loose balls then come from a throw neither hand reaches.",
+	"ruck_leap_sd": {
+		"value": 0.098,
+		"unit": "of his best leap",
+		"text": "How much one jump differs from his usual, as a spread (about two in three land inside it): 9.8% of his best leap, 7 to 9 cm. Professional volleyball men's match jumps from moderate intensity up (three of the five zones) come to 69.5 +- 9.8% of their best, worked out from the paper's table. A ruck finds out what he got once he is in the air.",
 		"src": [
-			"DIR-2026-12-11-HIT"
+			"DIR-2026-12-12-CRAFT",
+			"REBELO26"
+		]
+	},
+	"ruck_hand_sd_s": {
+		"value": 0.059,
+		"unit": "s",
+		"text": "How far out a ruck's hand is in time, as a spread: 0.059 s, which is 0.047 s out on average. Half the time he is early and his hand waits for the ball; half the time he is late, and the ball has dropped about 20 cm by an average miss. Seven university volleyballers pressing a button as a light reached its mark were 39.4, 49.3 and 53.8 ms out at three speeds. People hitting a real falling ball with a bat were only about 7 ms out; he was told that and picked this.",
+		"src": [
+			"DIR-2026-12-12-CLOSER",
+			"KIM23"
+		]
+	},
+	"ruck_clash_s": {
+		"value": 0.0159,
+		"unit": "s",
+		"text": "Two hands on the ball within 0.0159 s of each other send it loose, however the rucks meet. Sized so the 18 clubs' No. 1 rucks, each against the other 17, leave 21 ball-ups in 100 to neither: 21% of ruck contests in 2026 were won by neither ruck.",
+		"src": [
+			"DIR-2026-12-12-CLOSER",
+			"RUCK-RATES"
+		]
+	},
+	"ruck_leap_m Max Gawn 1991-12-30": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Max Gawn's best running leap, 70 cm. Placed, not measured: the director says he hasn't the best leap, and so does Gawn.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Lloyd Meek 1998-04-22": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Lloyd Meek's best running leap, 70 cm. Placed, not measured: his draft notes say not a high leap.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Darcy Cameron 1995-07-18": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Darcy Cameron's best running leap, 70 cm. A guess: no jump found; a knee injury, and he has stayed down at times.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Toby Nankervis 1994-08-12": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Toby Nankervis's best running leap, 70 cm. A guess: no jump found; a knee injury.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Marc Pittonet 1996-06-03": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Marc Pittonet's best running leap, 70 cm. A guess: no jump found; a knee injury.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Kieren Briggs 1999-10-06": {
+		"value": 0.78,
+		"unit": "m",
+		"text": "Kieren Briggs's best running leap, 78 cm. Placed, not measured: his draft notes say strong rather than athletic.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Jordon Sweet 1998-02-02": {
+		"value": 0.78,
+		"unit": "m",
+		"text": "Jordon Sweet's best running leap, 78 cm. A guess: nothing found.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Lachlan McAndrew 2000-05-26": {
+		"value": 0.78,
+		"unit": "m",
+		"text": "Lachlan McAndrew's best running leap, 78 cm. A guess: nothing found.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Luke Jackson 2001-09-29": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Luke Jackson's best running leap, 90 cm. Placed, not measured: rival ruck Reilly O'Brien named him as a pure jumper.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Tom De Koning 1999-07-16": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Tom De Koning's best running leap, 90 cm. Placed, not measured: O'Brien named him too, and AAP calls him a premier leaper.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Sam Draper 1998-09-28": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Sam Draper's best running leap, 90 cm. Placed, not measured: a pogo-like jump at his best, though he has ruptured an Achilles.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Ned Moyle 2002-02-15": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Ned Moyle's best running leap, 90 cm. Placed, not measured: his football boss and Jeff White both say he can jump.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Tristan Xerri 1999-03-15": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Tristan Xerri's best running leap, 90 cm. Placed, not measured: his vertical jump was listed as a strength when he was drafted.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Tim English 1997-08-10": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Tim English's best running leap, 90 cm. Placed, not measured: AFL.com.au credits his leap for his marking.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Bailey Williams 2000-04-17": {
+		"value": 0.94,
+		"unit": "m",
+		"text": "Bailey Williams's best running leap, 94 cm. Measured: the best running jump at the 2018 draft combine (West Coast's Bailey J. Williams).",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND18"
+		]
+	},
+	"ruck_leap_m Mitchell Edwards 2005-06-02": {
+		"value": 0.94,
+		"unit": "m",
+		"text": "Mitchell Edwards's best running leap, 94 cm. Measured: fifth of all players at the 2023 draft combine.",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND23"
+		]
+	},
+	"ruck_leap_m Brodie Grundy 1994-04-15": {
+		"value": 0.85,
+		"unit": "m",
+		"text": "Brodie Grundy's best running leap, 85 cm. Measured: equal seventh of all players at the 2011 draft combine, aged 17.",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND11"
+		]
+	},
+	"ruck_leap_m Nick Bryan 2001-10-22": {
+		"value": 0.85,
+		"unit": "m",
+		"text": "Nick Bryan's best running leap, 85 cm. Measured: equal seventh of all players at the 2019 draft combine.",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND19"
+		]
+	},
+	"ruck_arms_m Max Gawn 1991-12-30": {
+		"value": 0.04,
+		"unit": "m",
+		"text": "Max Gawn's arms: his hand gets 4 cm higher than his height says. The director: \"just really long arms and natural height\". The 4 cm is not measured.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
 		]
 	},
 	"throw_release_m": {
-		"value": 2.0,
+		"value": 1.8,
 		"unit": "m",
-		"text": "The ball leaves the umpire's raised hand about 2.0 m up. An estimate: the grand final film shows the arm raised but cannot measure the height; the top of the throw (throw_top_m) is fitted together with it.",
+		"text": "The ball leaves the umpire's hand 1.80 m up: where a tennis player's ball toss starts (180.2 cm on average over 240 serves by 12 experienced players). No umpire's release has been measured.",
 		"src": [
-			"GF26"
+			"MENDES13"
 		]
 	},
-	"throw_top_m": {
-		"value": 4.8,
-		"unit": "m",
-		"text": "The top of the throw, 4.8 m on average: fitted with the 2.0 m release so the rucks' hit comes 1.24 s after the throw in the middle, as measured at the grand final (1.12-1.45 s over 6 throws). Above the umpiring handbook's 'about 4 m' (throw_up_height_m), which is advice to umpires, not a measurement.",
+	"throw_top_ratio": {
+		"value": 2.0,
+		"unit": "x the two rucks' mean height",
+		"text": "The umpire throws it 'twice the height of your rucks and straight': each throw is aimed at a top twice the mean height of the two rucks (4.10 m for two 205 cm rucks).",
 		"src": [
-			"GF26"
+			"AFLQ-UMP26"
 		]
 	},
 	"throw_top_sd_m": {
-		"value": 0.3,
+		"value": 0.281,
 		"unit": "m",
-		"text": "How much one throw's top differs from the next: a spread of 0.30 m, fitted so the hit times spread like the grand final's 1.12-1.45 s.",
+		"text": "How far one throw's top lands from its aim: a spread of 0.281 m, as the tops of tennis ball tosses spread over 240 serves by 12 experienced players, so the differences between throwers are in it.",
 		"src": [
-			"GF26"
+			"MENDES13",
+			"DIR-2026-12-12-SPREAD"
 		]
 	},
 	"throw_up_height_m": {
@@ -292,6 +466,47 @@
 		"text": "The throw is straight every time: it comes down within 0.3 m of the middle of the centre circle.",
 		"src": [
 			"DIR-2026-12-09-THROW"
+		]
+	},
+	"throw_hold": {
+		"text": "The umpire holds the ball point up as he throws it: its long axis straight up, not turning. It flies so until a ruck hits it.",
+		"src": [
+			"DIR-2026-12-12-HOLD"
+		]
+	},
+	"palm_rebound": {
+		"value": 1.5,
+		"unit": "x the speed palm and ball close at",
+		"text": "The ball springs off the ruck's palm: along the palm's push it leaves 1.5 times as fast as palm and ball were closing. Volleyball strikes send the ball off 1.45 (jump serve: hand 16.3 m/s, ball 23.7 m/s) to 1.63 (spike: hand 11.9 m/s, ball 19.4 m/s) times the hand's speed.",
+		"src": [
+			"VINT04",
+			"COLEMAN97",
+			"DIR-2026-12-12-PALM"
+		]
+	},
+	"palm_friction": {
+		"value": 0.39,
+		"unit": "friction ratio",
+		"text": "The palm's grip on the ball: dry skin on leather holds with friction 0.39 (7 people's washed and dried finger pads pinching suede, a brushed leather; no ball leather has a dry figure). Across the palm the hit changes the ball's speed by at most 0.39 of its change along the push; up to that the ball rolls off the palm, and the roll sets it turning.",
+		"src": [
+			"BUCHHOLZ88"
+		]
+	},
+	"tap_arm_max_mps": {
+		"value": 10.4,
+		"unit": "m/s",
+		"text": "The fastest a ruck's arm moves at the hit: an elite AFL player's hand reaches 10.4 m/s handballing as fast as he can.",
+		"src": [
+			"PARR09"
+		]
+	},
+	"tap_arm_cv": {
+		"value": 0.06,
+		"unit": "share of his arm speed (one spread)",
+		"text": "A ruck's arm speed varies from hit to hit by 6% (one spread), as an elite AFL player's handball does (9.8 +/- 0.6 m/s over his accurate handballs). Each ruck aims his tap allowing for all of his own leap and run-in; it misses only by this.",
+		"src": [
+			"PARR09",
+			"DIR-2026-12-12-AIM"
 		]
 	},
 	"radius_m": {

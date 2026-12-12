@@ -50,7 +50,10 @@ scripts/
                           copy of it and the grounds; BrainGround.gd, the ground at its real size;
                           BrainBall.gd, the one ball; BrainMovement.gd, a man's body at no more
                           than his rated top speed; BrainCentreSetup.gd, the legal setup before
-                          a centre throw (N3, steps 2-5)
+                          a centre throw (N3, steps 2-5); BrainWorld.gd, the 36 men, the ball and
+                          the clock over time, with BrainLog.gd and BrainView.gd (step B);
+                          BrainRuckContest.gd, the throw and the rucks' hit (C1); BrainTap.gd,
+                          the winner's tap from his palm, push and body (C2)
   state/                  20 scripts: the career in progress (GameState autoload), the save file,
                           rollovers and career-level records
   ui/                     81 scripts: the 20 screen scripts (Main.gd and 19 *Scene.gd),

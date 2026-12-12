@@ -17,14 +17,37 @@ extends RefCounted
 ##
 ## A world made with ball_up starts with a centre ball-up (step C1,
 ## BrainRuckContest): the umpire's throw drawn from the world's dice once the
-## setup has drawn, before any mind; the two rucks start their run in
-## ruck_runin_lead_s before the ball leaves the umpire's hand, everyone else
+## setup has drawn, before any mind; the clock starts as the first ruck starts
+## his run, which each times himself (BrainRuckContest) and which from the back
+## of the circle comes before the ball leaves the umpire's hand; everyone else
 ## stands where the setup put him until it does. From then on the contest
 ## moves the two rucks, not their own BrainMovement, until the hit is settled
 ## and both are back on the ground: "throwup" happens as the ball leaves the
 ## hand, then "hitout" by the winner, or "no_hitout" (for the minds only)
-## when neither ruck wins it. Where the hit sends the ball is step C2: until
-## then the ball flies on as thrown.
+## when neither ruck wins it.
+##
+## The hit (step C2). The umpire holds the ball point up (body.json
+## throw_hold). The winner taps it toward his level mid (the mid level with him
+## on his own hand's side, BrainCentreSetup) where that mid is when the hit is
+## known (at most a step after the touch): BrainTap works out his palm and push
+## from the ball where it was at his touch, its velocity then and his own body's
+## then (BrainRuckContest.body_at_touch), and the ball leaves from there at the
+## velocity and turning the hit gives it, then flies on to now. Where it comes
+## down, and who gets there first, is the physics': no line says how far a tap
+## goes. With no winner the throw flies on as thrown, and anyone may take it.
+## Until then nobody but the two rucks touches the throw.
+##
+## Who takes the ball: each step, once it has moved, every man whose hands
+## reach it (BrainBall.can_take; nobody while the contest is still to say who
+## hit it, and the rucks not while the contest holds them). It is looked at
+## once a step, so a ball passing a man faster than an arm a step (40 m/s at
+## 1/40 s) can go by between looks; a tap never does, a kick will need the
+## step's path.
+## His hands reach from the grass to ruck_standing_reach_ratio times his
+## height: the ruck's ratio (TOPEND15) stands in for every man until a line
+## gives other men's (gap G7-standing-reach). When more than one can, the
+## nearest takes it (the pack gather is step C3; each such take is counted in
+## pack_gathers). He holds it ("gather", by him) where it was.
 ##
 ## Each step, in this order:
 ## 1. thinks: every man due thinks, in man order, each from his own BrainView of
@@ -43,13 +66,18 @@ extends RefCounted
 ##    before the throw;
 ## 3. the ball: a held ball goes with its holder at the height he took it, any
 ##    other ball moves by itself (BrainBall.step);
-## 4. the clock moves on a step; the throw leaves the hand, and the hit is told,
-##    at the step they fall on; every 0.1 s the log, if there is one, is handed
-##    a frame of the world as it now stands.
+## 4. the clock moves on a step; the throw leaves the hand, and the hit is told
+##    (and the tap made), at the step they fall on; "landing" (for the minds
+##    only) when the ball met the grass in the step; then a man whose hands
+##    reach the free ball takes it; every 0.1 s the log, if there is one, is
+##    handed a frame of the world as it now stands.
 ##
-## One set of dice per world: the setup draws first, then the throw (a
-## ball-up only), then the minds in man order. The world hands its log things and never reads it back, so a run with
-## a log, with none, or with one that keeps nothing plays the same to the bit.
+## One set of dice per world: the setup draws first, then the throw and how each
+## ruck jumps and times his hand at it (a ball-up only, BrainRuckContest), then
+## the minds in man order and the tap's one draw of the winner's arm speed, as
+## they come. The ball's bounces draw nothing. The world hands its log things
+## and never reads it back, so a run with a log, with none, or with one that
+## keeps nothing plays the same to the bit.
 ##
 ## A mind is any object with think(i, view, ground, dice) -> {target: Vector2,
 ## react_at: float (optional)}. A mind that gives back no finite target, or a
@@ -83,6 +111,12 @@ var happenings: Array = []
 var ruck_contest: BrainRuckContest = null
 ## The step at which the ball-up's throw leaves the hand, -1 with none.
 var throw_step := -1
+## Takes where more than one man could have taken the ball and the nearest did
+## (a stand-in until the pack gather, step C3).
+var pack_gathers := 0
+## The ball-up's tap once made, for tests and films: {t (s after the release),
+## from, aim, n, planned, arm, body, in, vel, spin}; {} before it.
+var last_tap: Dictionary = {}
 
 var _dice: RandomNumberGenerator
 var _minds: Array = []
@@ -93,6 +127,10 @@ var _roster: Array = []
 var _first := PackedInt32Array()
 var _heard := PackedInt32Array()
 var _hit_told := false
+## Each man's highest reach, standing, in m.
+var _reach_top := PackedFloat64Array()
+## The ball-up's tap (a ball-up only).
+var _tapper: BrainTap = null
 
 
 ## The world for `home` v `away` (FormationView.assign lists) on `on`, its dice
@@ -185,8 +223,8 @@ func view(k := -1) -> BrainView:
 
 ## Something happened now (`kind`, by man `who` or nobody): it is news to every
 ## man at his next think (see the class notes). A position-log event word
-## (BrainLog.EVENTS) goes to the log too; anything else (a landing, a touch) is
-## for the minds only. A gather, kick, handball, mark or free always names its
+## (BrainLog.EVENTS) goes to the log too; anything else (a landing, a touch,
+## no_hitout) is for the minds only. A gather, kick, handball, mark or free always names its
 ## man: one that does not, or names no man of the world, stops the world.
 func happen(kind: String, who := -1) -> void:
 	if not ok():
@@ -230,6 +268,7 @@ func step() -> void:
 	if ruck_contest != null:
 		ruck_contest.step()
 		_place_rucks()
+	var landed := ball.landings
 	if ball.mode == BrainBall.Mode.HELD:
 		var at: Vector2 = (men[ball.holder]["move"] as BrainMovement).pos
 		ball.carry(Vector3(at.x, at.y, ball.pos.z))
@@ -241,6 +280,13 @@ func step() -> void:
 		happen("throwup")
 	if ruck_contest != null:
 		_tell_hit()
+	if not ball.problems.is_empty():
+		problems.append_array(ball.problems)
+	if not ok():
+		return
+	if ball.landings != landed:
+		happen("landing")
+	_take()
 	if _log != null and steps % log_every == 0:
 		_hand_frame()
 
@@ -257,24 +303,31 @@ func _centre_ball_up() -> void:
 		var attr = p.get("attr", null)
 		who.append({"out_m": absf(mv.pos.x), "top": mv.top, "tau": mv.tau, "height_cm": p.get("height_cm", null),
 				"ruck": (attr as Dictionary).get("ruck", null) if attr is Dictionary else null,
-				"weight_kg": p.get("weight_kg", null), "hand": m["hand"], "side": m["side"]})
+				"weight_kg": p.get("weight_kg", null), "hand": m["hand"], "side": m["side"],
+				"leap_m": data.leap_of(p), "arm_m": data.arms_of(p)})
 	var c := BrainRuckContest.new(data, step_s, who[0], who[1])
 	if not c.ok():
 		problems.append_array(c.problems)
 		return
+	var tapper := BrainTap.new(data)
+	if not tapper.ok():
+		problems.append_array(tapper.problems)
+		return
+	_tapper = tapper
+	last_tap = {}
 	c.throw_up(_dice)
 	ruck_contest = c
 	throw_step = steps + c.release_step
 	_hit_told = false
 	ball.set_dead(c.release_at)
+	ball.point(BrainBall.STRAIGHT_UP)
 	_place_rucks()
 
 
 ## The rucks where the contest has them; handed back to their own movement
-## once it is done. From the umpire's step on, the contest moves them: each
-## stands back where his run-in started (his setup spot plus the ground his
-## lead covers) and half a shoulder off the line, so the setup's ruck spot is
-## not where he is when the ball goes up. The setup's mids keep their own spots.
+## once it is done. Each stands as far out as the setup put him until he starts
+## his run, but half a shoulder off the line through the goals, so his hitting
+## shoulder is on it.
 func _place_rucks() -> void:
 	for k in 2:
 		var mv: BrainMovement = men[HOME_RUCK if k == 0 else AWAY_RUCK]["move"]
@@ -288,13 +341,69 @@ func _tell_hit() -> void:
 		_hit_told = true
 		match ruck_contest.result:
 			"home":
+				_tap(0)
 				happen("hitout", HOME_RUCK)
 			"away":
+				_tap(1)
 				happen("hitout", AWAY_RUCK)
 			_:
+				ball.open_to_all()
 				happen("no_hitout")
 	if ruck_contest.done():
 		ruck_contest = null
+
+
+## Side `k`'s ruck taps it (0 home, 1 away; see the class notes): from where
+## the throw was at his touch, aimed at his level mid where he is now; then
+## flown on to now.
+func _tap(k: int) -> void:
+	var rc := ruck_contest
+	var t := rc.touch(k)
+	var at := rc.ball_at(t)
+	var v_in := rc.ball_vel_at(t)
+	var body := rc.body_at_touch(k)
+	var ruck: int = HOME_RUCK if k == 0 else AWAY_RUCK
+	var mid: int = k * A_SIDE + BrainRules.SLOT_KEYS.find("IL" if str(men[ruck]["hand"]) == "L" else "IR")
+	var aim: Vector2 = (men[mid]["move"] as BrainMovement).pos
+	var made := _tapper.tap(at, v_in, body, aim, _dice)
+	if made.is_empty():
+		problems.append("world: the tap at %.3f s has nowhere to go (his level mid under the ball)" % now())
+		return
+	ball.launch(at, made["vel"], false, made["spin"])
+	last_tap = {"t": t, "from": at, "aim": aim, "n": made["n"], "planned": made["planned"], "arm": made["arm"],
+			"body": body, "in": v_in, "vel": made["vel"], "spin": made["spin"]}
+	last_tap.make_read_only()
+	ball.step(rc.now_s() - t)
+
+
+## A free ball goes to a man whose hands reach it (see the class notes).
+func _take() -> void:
+	if ball.mode != BrainBall.Mode.FLIGHT and ball.mode != BrainBall.Mode.LOOSE:
+		return
+	if ruck_contest != null and ruck_contest.result == "":
+		return
+	var best := -1
+	var best_d := INF
+	var can := 0
+	var on := Vector2(ball.pos.x, ball.pos.y)
+	for i in MEN:
+		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
+			continue
+		var mv: BrainMovement = men[i]["move"]
+		if not ball.can_take(mv.pos, mv.vel, _reach_top[i]):
+			continue
+		can += 1
+		var d := on.distance_to(mv.pos)
+		if d < best_d:
+			best_d = d
+			best = i
+	if best < 0:
+		return
+	if can > 1:
+		pack_gathers += 1
+	var by: Vector2 = (men[best]["move"] as BrainMovement).pos
+	ball.hold(best, Vector3(by.x, by.y, ball.pos.z))
+	happen("gather", best)
 
 
 ## Man `k` thinks from `seen`; false (and the world stops) when his mind gives
@@ -393,9 +502,15 @@ func _check_minds(minds: Array) -> void:
 			problems.append("world: man %d's mind cannot think" % k)
 
 
-## The placed men in the world's order, each with his body; [] with problems
-## named when any man cannot be played.
+## The placed men in the world's order, each with his body and his reach; []
+## with problems named when any man cannot be played.
 func _men_of(placed_men: Array) -> Array:
+	var ratio := data.need("ruck_standing_reach_ratio")
+	var arm := data.need("gather_reach")
+	if is_nan(ratio) or ratio <= 0.0 or is_nan(arm) or arm <= 0.0:
+		problems.append("world: no sourced ruck_standing_reach_ratio or gather_reach, so nobody's reach is known")
+		return []
+	_reach_top.clear()
 	var by := {}
 	for m in placed_men:
 		by["%d:%s" % [int(m["side"]), str(m["slot"])]] = m
@@ -417,6 +532,13 @@ func _men_of(placed_men: Array) -> Array:
 			if hand == "":
 				problems.append("world: %s has no known hand: %s" % [who, data.hand_unknown_why(p)])
 				continue
+			var tall = p.get("height_cm", null)
+			if not (tall is int or tall is float) or is_nan(float(tall)) or float(tall) <= 0.0:
+				problems.append("world: %s has no known height_cm, so his reach is not known" % who)
+				continue
+			if ratio * float(tall) / 100.0 <= arm:
+				problems.append("world: %s at %s cm reaches no higher than an arm, %.2f m" % [who, str(tall), arm])
+				continue
 			var mv := BrainMovement.new(speed, data, m["at"])
 			if not mv.problems.is_empty():
 				problems.append_array(mv.problems)
@@ -424,4 +546,5 @@ func _men_of(placed_men: Array) -> Array:
 			out.append({"side": side, "slot": slot, "player": p, "id": str(p.get("id", "")),
 					"name": str(p.get("name", "")), "number": int(p.get("num", -1)), "club": str(p.get("club", "")),
 					"hand": hand, "move": mv})
+			_reach_top.append(ratio * float(tall) / 100.0)
 	return out

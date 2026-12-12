@@ -1019,6 +1019,10 @@ Notes on the evidence (second pass):
 | CROSS | Cross R., "Bounce of an oval shaped football", Univ. of Sydney (likely Sports Technology) | ~2010 | https://www.physics.usyd.edu.au/~cross/FootballBounce.pdf |
 | BALL2010 | Ball K., "Kick impact characteristics for different rugby league kicks", ISBS 2010 proceedings (grubber 13.7 ± 2.4 m/s, aimed to stop within 15 m) | 2010 | https://ojs.ub.uni-konstanz.de/cpa/article/view/4492/4180 |
 | AFLCA18 | AFL & Cricket Australia, Handbook of Testing for Synthetic Turf (field standards) | 2018 | https://polytan.com.au/wp-content/uploads/2023/07/2B_AFL_CA_Testing_Manual_-_Mar_2018_f__AFL_CA_Synthetic_Field_Standards_-1.pdf |
+| MENDES13 | Mendes et al., "The Variability of the Serve Toss in Tennis Under the Influence of Artificial Crosswind", J Sports Sci Med 12(2):309-315 (toss start 180.20 cm SD 8.12, peak 297.97 cm SD 28.13) | 2013 | https://www.jssm.org/jssm-12-309.xml-Fulltext |
+| VINT04 | Vint & Hinrichs, front-row volleyball attack, ISBS 2004 Ottawa pp. 135-138 (hand 11.9 m/s, ball 19.4 m/s) | 2004 | https://ojs.ub.uni-konstanz.de/cpa/article/view/1257 |
+| COLEMAN97 | Coleman, "A three-dimensional kinematic analysis of the volleyball jump serve", ISBS 1997 (hand 16.3 m/s, ball 23.7 m/s) | 1997 | https://ojs.ub.uni-konstanz.de/cpa/article/view/3718 |
+| BUCHHOLZ88 | Buchholz, Frederick & Armstrong, "An investigation of human palmar skin friction and the effects of materials, pinch force and moisture", Ergonomics 31(3):317-325 (suede 0.39 dry) | 1988 | https://stacks.cdc.gov/view/cdc/185560/cdc_185560_DS1.pdf |
 | ISSS | Gabrielsen (NBI), Ball Roll, Int. Soc. Sports Surface Science technical meeting | 2004 | https://www.isss-sportsurfacescience.org/downloads/documents/A7ZD60AH55_Gabrielsen_Ball_Roll.pdf.pdf |
 | SALMAN19 | Salman, Kir, Avcioglu, Ozkan, Turkish J Field Crops 24(2):178-184, Table 2 | 2019 | https://dergipark.org.tr/en/download/article-file/849374 |
 | REYN04 | Reyneri & Bruno, "Effects of Wear and Turf Properties on Playing Quality for Soccer", Acta Hort 661:295-299 | 2004 | https://ishs.org/ishs-article/661_37/ |
@@ -1050,7 +1054,13 @@ Notes on the evidence (second pass):
 | SEAK23 | Seakins et al., centre bounce set-ups from 2021 tracking data (9,721 bounces), Sensors 23(10):4891 | 2023 | https://www.mdpi.com/1424-8220/23/10/4891 |
 | NIST-GN | NIST, CODATA 2022 value: standard acceleration of gravity g_n = 9.806 65 m s-2 (exact); plain physics for a ball in the air | 2022 | https://physics.nist.gov/cgi-bin/cuu/Value?gn |
 | GRYKO18 | Gryko et al., Anthropometric Variables and Somatotype of Young and Professional Male Basketball Players, Sports 6(1):9 (professional centres: 199.8 cm tall, 44.09 cm across the shoulders) | 2018 | https://www.mdpi.com/2075-4663/6/1/9 |
-| TAI20 | Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off) | 2020 | https://www.mdpi.com/2076-3417/10/1/309 |
+| TAI20 | Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off; run-in speed lost over upward speed gained 47.9-52.3%) | 2020 | https://www.mdpi.com/2076-3417/10/1/309 |
+| TOPEND11 | Topend Sports, 2011 AFL draft combine results (running vertical jump: Brodie Grundy 85 cm, equal seventh) | 2011 | https://www.topendsports.com/sport/afl/combine/results-2011.htm |
+| TOPEND18 | Topend Sports, 2018 AFL draft combine results (running vertical jump: Bailey Williams 94 cm, first) | 2018 | https://www.topendsports.com/sport/afl/combine/results-2018.htm |
+| TOPEND19 | Topend Sports, 2019 AFL draft combine results (running vertical jump: Nick Bryan 85 cm, equal seventh) | 2019 | https://www.topendsports.com/sport/afl/combine/results-2019.htm |
+| TOPEND23 | Topend Sports, 2023 AFL draft combine results (Mitchell Edwards: running vertical jump 94 cm, fifth; standing 78 cm) | 2023 | https://www.topendsports.com/sport/afl/combine/results-2023.htm |
+| REBELO26 | Rebelo et al., jump intensity zones in professional volleyball matches, Biology of Sport 43:647-657 (13 men, 43 matches: a jump is 61.8 +- 17.3% of his best; the very high zone 81.8 +- 4.6%) | 2026 | https://doi.org/10.5114/biolsport.2026.156230 |
+| KIM23 | Kim, Coincidence anticipation timing requirements across different stimulus speeds in various sports: a pilot study, The Sport Journal (seven university volleyballers pressing a button as a light arrives: 39.4, 49.3 and 53.8 ms out on average at 3, 6 and 9 mph) | 2023 | https://thesportjournal.org/article/coincidence-anticipation-timing-requirements-across-different-stimulus-speeds-in-various-sports-a-pilot-study/ |
 
 Notes on the register:
 - Years for the game reviews and AFLW-DEF are the year of the game or article as best read. Check them before

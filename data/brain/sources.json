@@ -511,6 +511,30 @@
 			"year": "2018",
 			"url": "https://polytan.com.au/wp-content/uploads/2023/07/2B_AFL_CA_Testing_Manual_-_Mar_2018_f__AFL_CA_Synthetic_Field_Standards_-1.pdf"
 		},
+		"MENDES13": {
+			"kind": "behaviour",
+			"source": "Mendes P.C., Fuentes J.P., Mendes R., Martins F.M.L., Clemente F.M. & Couceiro M.S., \"The Variability of the Serve Toss in Tennis Under the Influence of Artificial Crosswind\", J Sports Sci Med 12(2):309-315 (12 experienced male players, 240 serves a condition; Table 1, no wind, height: toss start 180.20 cm (SD 8.12), peak 297.97 cm (SD 28.13))",
+			"year": "2013",
+			"url": "https://www.jssm.org/jssm-12-309.xml-Fulltext"
+		},
+		"VINT04": {
+			"kind": "behaviour",
+			"source": "Vint P.F. & Hinrichs R.N., \"Factors related to the development of ball speed and to the incidence of one-legged landings in the front-row volleyball attack\", ISBS 2004 Ottawa, pp. 135-138 (9 players of the 1999 USA A2 women's national team, 32 attacks: hand 11.9 +/- 0.9 m/s at contact, ball 19.4 +/- 2.3 m/s after)",
+			"year": "2004",
+			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/1257"
+		},
+		"COLEMAN97": {
+			"kind": "behaviour",
+			"source": "Coleman S.G., \"A three-dimensional kinematic analysis of the volleyball jump serve\", ISBS 1997 (11 international players of Great Britain, one serve each: hand 16.3 +/- 1.5 m/s at impact, ball 23.7 +/- 2.1 m/s after)",
+			"year": "1997",
+			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/3718"
+		},
+		"BUCHHOLZ88": {
+			"kind": "behaviour",
+			"source": "Buchholz B., Frederick L.J. & Armstrong T.J., \"An investigation of human palmar skin friction and the effects of materials, pinch force and moisture\", Ergonomics 31(3):317-325 (4 male and 3 female subjects; Table 2, suede: static friction 0.39 +/- 0.06 dry, 0.66 +/- 0.11 moist)",
+			"year": "1988",
+			"url": "https://stacks.cdc.gov/view/cdc/185560/cdc_185560_DS1.pdf"
+		},
 		"ISSS": {
 			"kind": "behaviour",
 			"source": "Gabrielsen (NBI), Ball Roll, Int. Soc. Sports Surface Science technical meeting",
@@ -947,23 +971,143 @@
 		},
 		"TAI20": {
 			"kind": "behaviour",
-			"source": "Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off)",
+			"source": "Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off; run-in speed lost over upward speed gained 47.9-52.3%)",
 			"year": "2020",
 			"url": "https://www.mdpi.com/2076-3417/10/1/309"
+		},
+		"TOPEND11": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2011 AFL draft combine results (running vertical jump: Brodie Grundy 85 cm, equal seventh)",
+			"year": "2011",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2011.htm"
+		},
+		"TOPEND18": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2018 AFL draft combine results (running vertical jump: Bailey Williams 94 cm, first)",
+			"year": "2018",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2018.htm"
+		},
+		"TOPEND19": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2019 AFL draft combine results (running vertical jump: Nick Bryan 85 cm, equal seventh)",
+			"year": "2019",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2019.htm"
+		},
+		"TOPEND23": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2023 AFL draft combine results (Mitchell Edwards: running vertical jump 94 cm, fifth; standing 78 cm)",
+			"year": "2023",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2023.htm"
+		},
+		"REBELO26": {
+			"kind": "behaviour",
+			"source": "Rebelo et al., jump intensity zones in professional volleyball matches, Biology of Sport 43:647-657 (13 men, 43 matches: a jump is 61.8 +- 17.3% of his best; the very high zone 81.8 +- 4.6%)",
+			"year": "2026",
+			"url": "https://doi.org/10.5114/biolsport.2026.156230"
+		},
+		"KIM23": {
+			"kind": "behaviour",
+			"source": "Kim, Coincidence anticipation timing requirements across different stimulus speeds in various sports: a pilot study, The Sport Journal (seven university volleyballers pressing a button as a light arrives: 39.4, 49.3 and 53.8 ms out on average at 3, 6 and 9 mph)",
+			"year": "2023",
+			"url": "https://thesportjournal.org/article/coincidence-anticipation-timing-requirements-across-different-stimulus-speeds-in-various-sports-a-pilot-study/"
 		},
 		"DIR-2026-12-11-RUNIN": {
 			"kind": "director",
 			"date": "2026-12-11",
 			"words": "then have them start to run in right as the umpire goes to bounce it. you dont need clips, you know the timing goal, just measure it and move on",
 			"where": "chat, 11 Dec 2026 16:20 AEDT, the step C plan",
-			"what": "Each ruck starts his run as the umpire goes to throw, a set time before the ball leaves the hand, sized so a ruck 4.1 m out at the release reaches 0.7 m out about 0.80 s after it, as the grand final's rucks did: 0.40 s before the release."
+			"what": "Each ruck starts his run as the umpire goes to throw, a set time before the ball leaves the hand, sized then to the grand final's rucks (0.40 s). The size was taken out on 12 Dec (DIR-2026-12-12-RUNOWN); his words still hold: the run starts as the umpire goes to throw."
 		},
 		"DIR-2026-12-11-HIT": {
 			"kind": "director",
 			"date": "2026-12-11",
 			"words": "A+. Ruck adds reach",
 			"where": "question box, 11 Dec 2026 22:57 AEDT, board n3_qc1_short_board",
-			"what": "Who wins the rucks' hit: the first hand to the ball wins it; two hands there within a split second send it loose; there is no chance in it. Each Ruck point above the No. 1 rucks' average adds a sliver of reach and each point below takes some away, sized so the 18 real No. 1 rucks come out near their 2026 hit-out records."
+			"what": "Who wins the rucks' hit: the first hand to the ball wins it; two hands there within a split second send it loose; as ruled then there was no chance in it (since 12 Dec his jump and his timing vary: DIR-2026-12-12-CRAFT, DIR-2026-12-12-CLOSER). Each Ruck point above the No. 1 rucks' average adds a sliver of reach and each point below takes some away, sized so the 18 real No. 1 rucks come out near their 2026 hit-out records."
+		},
+		"DIR-2026-12-12-GF": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Grand Final data may only be used to check that results look right across many simulated ball-ups (distributions and ranges), never as a value written into the code or an exact test target.",
+			"where": "chat, 12 Dec 2026 02:48 AEDT, the step C2 rework order",
+			"what": "Grand final figures are checks across many simulated ball-ups (distributions and ranges), never a setting in the code or an exact test target."
+		},
+		"DIR-2026-12-12-PALM": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Springs off, 1.5x (Recommended)",
+			"where": "question box, 12 Dec 2026 04:22 AEDT, board q1_contact",
+			"what": "The ball springs off the ruck's palm: along the push it leaves 1.5 times as fast as palm and ball close, as volleyball hand strikes measure."
+		},
+		"DIR-2026-12-12-SPREAD": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "28 cm, like different people (Recommended)",
+			"where": "question box, 12 Dec 2026 04:22 AEDT, board q2_throw",
+			"what": "One throw's top lands about its aim with the spread measured across 12 tennis players' ball tosses, 0.281 m, so the differences between umpires are in it."
+		},
+		"DIR-2026-12-12-HOLD": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Point up",
+			"where": "question box, 12 Dec 2026 04:22 AEDT, board q4_hold",
+			"what": "The umpire holds the ball point up as he throws it up: long axis straight up, not turning."
+		},
+		"DIR-2026-12-12-AIM": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "is this a script or natural football ? / Natural, no link (Recommended)",
+			"where": "question box, 12 Dec 2026 04:22 and 04:47 AEDT, boards q3_rating and q3b_rating",
+			"what": "Every ruck hits by the same physics and allows for all of his own leap and run-in; his taps miss only by his arm speed varying 6% from hit to hit. His Ruck rating does not steer the tap; it wins the hit through reach. Replaces DIR-2026-12-09-TAP's 'a little, by Ruck rating' for the tap."
+		},
+		"DIR-2026-12-12-RUNOWN": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Yes, remove them",
+			"where": "chat, 12 Dec 2026 17:01 AEDT, asked whether the six grand final numbers (the ruck's early start, take-off distance and speed kept in the air, plus where the rucks, mids and wings start) should come out of step C1 as well",
+			"what": "The six come out. For the run-in, as the question put it: each ruck times his run from his own speed and the ball's flight."
+		},
+		"DIR-2026-12-12-RUCKPLACE": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A. Back of the circle (Recommended)",
+			"where": "question box, 12 Dec 2026 17:28 AEDT, board c1_places_board, part 1",
+			"what": "Each ruck stands with his heels on the back of the 10 m circle every time, the longest run-up the Laws allow."
+		},
+		"DIR-2026-12-12-MIDPLACE": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "B. Edge to 3 m back (Recommended)",
+			"where": "question box, 12 Dec 2026 17:28 AEDT, board c1_places_board, part 2",
+			"what": "Each mid stands from the 10 m circle's edge to 3 m back, different every ball-up: one ahead, one behind his ruck, one where his ruck taps it."
+		},
+		"DIR-2026-12-12-WINGPLACE": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A. Level with the ball (Recommended)",
+			"where": "question box, 12 Dec 2026 17:28 AEDT, board c1_places_board, part 3",
+			"what": "Each wing stands on the centre square's edge level with the ball, beside his opponent, each an arm's length on his own defensive side, every time."
+		},
+		"DIR-2026-12-12-LEAP": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "ye gawn doesnt have the best leap, just really long arms and natural height / D. His own, and it varies (Recommended)",
+			"where": "chat, 12 Dec 2026 18:33 AEDT / question box, 12 Dec 2026 19:02 AEDT, board on the ruck's leap",
+			"what": "Each ruck has his own leap and arm length, and no two of his jumps are the same. Where a man's leap is not published it is placed from what is printed about him; the sort of the 18 was shown to him (board ruck_leap_sort) and kept. How much a jump varies was set by DIR-2026-12-12-CRAFT."
+		},
+		"DIR-2026-12-12-CRAFT": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A: but make it closer to real results",
+			"where": "question box, 12 Dec 2026 20:51 AEDT, board ruck_craft_board",
+			"what": "Option A, leap and craft: the top-rated ruck gets 82% of his best leap, the lowest 62%, and a ruck's jumps vary about his usual one. The Ruck rating standing for craft, and who gets 62 or 82%, are a guess he was told is a guess. How to bring it closer to real results: DIR-2026-12-12-CLOSER."
+		},
+		"DIR-2026-12-12-CLOSER": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A. Both changes (Recommended)",
+			"where": "question box, 12 Dec 2026 21:54 AEDT, board ruck_closer_board",
+			"what": "Two changes on top of DIR-2026-12-12-CRAFT. Any contest can spill: if both hands get there at almost the same moment the ball goes loose, however the rucks meet. Hands get mistimed: each ruck is out by about 47 thousandths of a second on average; half the time he is early and his hand waits, half the time he is late and the ball has dropped. Replaces DIR-2026-12-11-HIT's 'no chance in it' and its split second for chest to chest only."
 		}
 	},
 	"gaps": {

@@ -9,6 +9,18 @@ the transcript id and UTC time of his message. Nothing here is an agent's idea. 
 answered are at the end under "Open questions for him": they are not rulings. Search this file before asking him
 anything.
 
+## 12 December 2026
+
+- **01:59 · the ball after the hit (step C2): not a pick.** "IS THIS MATCH LOG SCRIPT OR FOOTBALL?", the same words
+  in all three boxes (asked, board `.claude/review/n3_c2_board.png`: 1, does the tap push the ball sideways while it
+  keeps falling, A, or stop it dead and push it out flat, B; 2, is a tapped ball in the air taken as a handball is,
+  every time for now, A, or only at 18 km/h or less, B; 3, does a bounce lean by chance, 0-37 degrees, A, or go
+  straight up every time, B). He chose none of the options. The agent's reading, not his words: this is the game's
+  football, not the match log (9 Dec: "im fucking sick of match log"), so each is built as real football does it ("do
+  what happens IRL"), which is A in all three; no `DIR-` code is cited for it. Where: `BrainBall.gd`, `BrainWorld.gd`,
+  phases.json `tap_lands_m`, `bounce_drop_m`, `bounce_along_keep`, `bounce_side_deg` (C2). Source: transcript
+  c4467b24, 2026-12-11T14:59:54Z.
+
 ## 11 December 2026
 
 - **22:57 · who wins the tap when both hands get there (DIR-2026-12-11-HIT).** "A+. Ruck adds reach" (asked: when
@@ -450,8 +462,8 @@ are not re-asked in the same form. Ask each with a worked example and pictures (
 - Does the wet-day fumble stack on a lone pick-up fumble?
 - How Strength weighs in the ruck contest (Ruck adds reach: DIR-2026-12-11-HIT; weight counts only when they meet in the air).
 - Tap aim for rucks other than Gawn and Darcy Cameron.
-- The bounce-height draw and the ball's tilt.
-- The umpire's release height (the game uses 2.0 m, an estimate fitted together with the throw's top to the grand final's 1.24 s from throw to hit: `throw_release_m`); the tap's flight; handball speed.
+- The bounce-height draw and the ball's tilt (C2 draws each alike within the turf test's ranges; the tilt is not followed).
+- The umpire's release height (the game uses 2.0 m, an estimate fitted together with the throw's top to the grand final's 1.24 s from throw to hit: `throw_release_m`); handball speed.
 - A tackle before the disposal; a fumble in a pack; F11 (how close before he soccers it).
 - The holder's choice with one opponent within 3 m; what "in space" means.
 - The first holder's 1.06 s (clashes with FR-31); which ball-ups count for AC-4.

@@ -109,9 +109,11 @@
 			]
 		},
 		"who_wins_hit": {
-			"text": "The first hand to the ball wins the hit; two hands there within a split second send it loose; there is no chance in it. Beyond height, the man himself counts: each Ruck point above the No. 1 rucks' average adds a sliver of reach (ruck_reach_per_rating_cm), sized so each real ruck's record comes out. Example, 2026: Ned Reeves (208 cm) won 52.7% of his ruck contests and Tristan Xerri (201 cm) 33.9%; height covers about 6 of that 19-point gap, the Ruck rating the rest.",
+			"text": "The first hand to the ball wins the hit; two hands there within a split second send it loose; which hand is first turns on each man's reach, his own leap, how much of it his craft gets him, and how well he times it that day. Each Ruck point above the No. 1 rucks' average adds a sliver of reach (ruck_reach_per_rating_cm). Example, 2026: Ned Reeves (208 cm) won 52.7% of his ruck contests and Tristan Xerri (201 cm) 33.9%; height covers about 6 of that 19-point gap.",
 			"src": [
 				"DIR-2026-12-11-HIT",
+				"DIR-2026-12-12-CRAFT",
+				"DIR-2026-12-12-CLOSER",
 				"RUCK-RATES"
 			]
 		},
@@ -122,10 +124,11 @@
 			]
 		},
 		"tap_aim": {
-			"text": "A tap nobody touches lands a short way off the place it was aimed at, less for a higher Ruck rating; the spread is sized so Max Gawn's taps reach his mid about 32 in 100 and Darcy Cameron's about 25 (their 2026 hit-outs to advantage).",
+			"text": "Each ruck aims his tap back over his hitting shoulder at his level mid, where the mid stands at the hit, allowing for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
 			"src": [
-				"DIR-2026-12-09-TAP",
-				"RUCK-RATES"
+				"DIR-2026-12-12-AIM",
+				"DIR-2026-12-09-HAND",
+				"DIR-2026-12-11-HIT"
 			]
 		},
 		"ends": [
