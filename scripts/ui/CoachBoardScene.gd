@@ -1,8 +1,10 @@
 extends Control
-## The coach board (row 191, step 1): every coach out of work or at another
-## club on one screen, read only. Each row shows his job, his grades, his
-## contract and one line on whether he would come to us; tap his name for his
-## profile, Watch to keep him on your watchlist. Reached from Staff.
+## The coach board (row 191): every coach out of work or at another club on
+## one screen. Each row shows his job, his grades, his contract and one line on
+## whether he would come to us; tap his name for his profile, Watch to keep him
+## on your watchlist. In the window (season close to Round 1) a coach out of
+## work can be signed into an open job from his row (step 2), and a rival's
+## coach approached for one (step 3). Reached from Staff.
 
 ## The page's column.
 var _root: VBoxContainer
@@ -10,6 +12,8 @@ var _root: VBoxContainer
 var _sheet: Control
 ## The filter showing (CoachBoard.FILTERS key).
 var _filter := "all"
+## The answer to your last approach, shown under the title until you leave.
+var _answer := ""
 
 
 ## Back to the main menu with no season; otherwise builds the board over your club's backdrop.
@@ -44,6 +48,17 @@ func _build() -> void:
 	ctx.name = "BoardContext"
 	ctx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(ctx)
+	var window := UiKit.lbl(CoachBoard.window_line(GameState.coach_window_open(),
+			GameState.staff_vacancies.size()), UiKit.SECONDARY, UiKit.MUTED)
+	window.name = "BoardWindow"
+	window.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(window)
+	if _answer != "":
+		var ans := UiKit.lbl(_answer, UiKit.BODY, UiKit.EMPH, true)
+		ans.name = "BoardAnswer"
+		ans.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+		body.add_child(ans)
 	body.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	body.add_child(UiKit.choice_grid("BoardFilter", CoachBoard.FILTERS, _filter, 4, func(key):
 		_filter = str(key)
@@ -102,6 +117,24 @@ func _coach_row(c: Dictionary) -> Control:
 	come.name = "BoardCome_" + cid
 	come.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(come)
+	for job in GameState.coach_sign_jobs(cid):
+		var sign := UiKit.btn(CoachBoard.sign_label(str(job)), 14)
+		sign.name = "BoardSign_%s_%s" % [cid, str(job)]
+		sign.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		sign.custom_minimum_size = Vector2(200, 44)
+		sign.pressed.connect(func():
+			GameState.sign_free_coach(cid, str(job))
+			_build())
+		info.add_child(sign)
+	for job in GameState.coach_approach_jobs(cid):
+		var ask := UiKit.btn(CoachBoard.approach_label(str(job)), 14)
+		ask.name = "BoardApproach_%s_%s" % [cid, str(job)]
+		ask.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		ask.custom_minimum_size = Vector2(240, 44)
+		ask.pressed.connect(func():
+			_answer = str(GameState.approach_coach(cid, str(job)).get("line", ""))
+			_build())
+		info.add_child(ask)
 	var on := CoachBoard.watched(c)
 	var w := UiKit.btn("Watching" if on else "Watch", 14)
 	w.name = "BoardWatch_" + cid
