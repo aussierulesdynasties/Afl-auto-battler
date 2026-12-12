@@ -548,9 +548,11 @@ for n, v in (('mcc_conc', 0.3), ('mcc_ceil', 0.3),('mcc_glaze', 0.35), ('mcc_gla
 # louvres pale slats on dark gaps (the zone reads 72-92 grey), their glass the overcast sky's near white (233-240)
 # between thin dark mullions
 a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (54, 53, 58)); save('scr_frame', a, (2.0, 1.0))
-a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (33, 38, 46)); save('scr_dark', a, (2.0, 1.0))
+# (j3) the head over the face a deep black hood (Sonnet's j2 review of R2: no grey louvre box): its posts, ledge and
+# bays near black, the bays 3.5 m deep (mcg.json bay_d)
+a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (22, 23, 27)); save('scr_dark', a, (2.0, 1.0))
 a, p = img(4.0, 8.0, 32); hh = np.linspace(0, 1, a.shape[0])[:, None]  # u 4 m, v 0-1 up the bay (mb UVs)
-a[:, :, :3] = (np.array([49, 57, 66]) * (1 - hh) + np.array([35, 41, 50]) * hh)[:, None, :]; a[:, :, 3] = 255
+a[:, :, :3] = (np.array([18, 19, 22]) * (1 - hh) + np.array([10, 10, 12]) * hh)[:, None, :]; a[:, :, 3] = 255
 save('scr_bay', a, (4.0, 1.0))
 a, p = img(2.0, 0.35); rows(a, p, 0, 0.35, (48, 50, 56)); rows(a, p, 0.05, 0.17, (196, 196, 200)); save('scr_louvre', a, (2.0, 0.35))
 # (j2) R2's tower column (x 730-790): pale glass (230-245) with a thin dark transom about every 1.2 m and a dark
@@ -558,5 +560,56 @@ a, p = img(2.0, 0.35); rows(a, p, 0, 0.35, (48, 50, 56)); rows(a, p, 0.05, 0.17,
 a, p = img(1.5, 3.6); rows(a, p, 0, 3.6, (220, 222, 226)); rows(a, p, 0, 0.9, (50, 52, 56))
 for z in (1.5, 2.6): rows(a, p, z, z + 0.07, (62, 64, 70))
 a[:, :int(0.08 * p), :3] = (62, 64, 70); save('scr_glass', a, (1.5, 3.6))
+# (j3) the box storeys under L3 (build.py BOX), photo R2's sRGB medians x 1.25 (the j2 render's ratio there). Image row 0
+# is each band's top; the banded ones fit their band exactly (v 0-1).
+for n, c in (('tier_band', (47, 45, 50)), ('recess_soffit', (38, 36, 35)),
+             ('void_ceil', (22, 21, 22)), ('recess_col', (81, 78, 75)), ('void_col', (23, 22, 23))):
+    a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, tuple(int(1.25 * v) for v in c)); save(n, a, (2.0, 1.0))
+# (k) L3's lip the red sign ribbon right across the stand (R2 rows 1346-1380, x 846-2500: red (178, 86, 89), white
+# lettering about a fifth of it, one sign every 4.75 m), x 1.25 as the bands round it. Our own words on it, no sponsor:
+# a ringed dot and the game's name (Dynasties), as R2's logo and name
+from PIL import ImageDraw, ImageFont
+a, p = img(4.75, 1.0); rows(a, p, 0, 1.0, tuple(min(255, int(1.25 * v)) for v in (178, 86, 89)))
+im = Image.fromarray(a.astype(np.uint8), 'RGBA'); d = ImageDraw.Draw(im); H = a.shape[0]
+f = ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../assets/fonts/BarlowCondensed-Bold.ttf'), int(0.62 * H))
+cx, cy, rr = int(0.32 * p), H // 2, int(0.26 * H)
+d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(250, 250, 250)); d.ellipse((cx - rr // 2, cy - rr // 2, cx + rr // 2, cy + rr // 2), fill=tuple(int(1.25 * v) for v in (178, 86, 89)))
+d.text((cx + rr + int(0.12 * p), cy), 'DYNASTIES', font=f, fill=(250, 250, 250), anchor='lm')
+save('tier_ribbon', np.asarray(im).astype(float), (4.75, 1.0))
+# the glazed boxes, 2.44 m: a dark transom 0.5 m, dark glass (22, 24, 25) framed every 4.6 m, a pale balustrade at its foot
+a, p = img(4.6, 2.44); rows(a, p, 0, 2.44, (28, 30, 31)); rows(a, p, 0, 0.5, (58, 56, 56))
+a[int(0.5 * p):, :int(0.12 * p), :3] = (58, 56, 56); rows(a, p, 2.3, 2.38, (150, 150, 146)); save('box_glass', a, (4.6, 1.0))
+# their floor slab, 0.8 m of pale concrete (124, 111, 103), a shadow line under its top edge
+a, p = img(4.6, 0.8); rows(a, p, 0, 0.8, (155, 139, 129)); rows(a, p, 0, 0.05, (110, 100, 94)); save('box_slab', a, (4.6, 1.0))
+# the recess's back wall, 2.9 m: dark (60, 57, 51) with the lit windows (194, 205, 196) of the rooms behind
+a, p = img(4.6, 2.9); rows(a, p, 0, 2.9, (75, 71, 64)); a[int(0.9 * p):int(2.3 * p), int(0.5 * p):int(3.9 * p), :3] = (190, 200, 192)
+a[int(0.9 * p):int(2.3 * p), int(2.15 * p):int(2.25 * p), :3] = (75, 71, 64); save('recess_wall', a, (4.6, 1.0))
+# the lower recess's back, 3.3 m: near black (22, 21, 22), lit glass doors in it
+a, p = img(6.0, 3.3); rows(a, p, 0, 3.3, (27, 26, 27)); a[int(0.9 * p):, int(1.0 * p):int(3.4 * p), :3] = (120, 126, 120)
+a[int(0.9 * p):, int(2.15 * p):int(2.25 * p), :3] = (27, 26, 27); save('void_back', a, (6.0, 1.0))
+# (k2) the SW stair tower's front (build.py screens_all), one tile its whole width (3.9 m) from z 6.3 (row bottom) to
+# 40.6 (row 0), louvres over it. Bands from photo R2 down the tower's centre (screens: profile on its face plane, the
+# solved R2 camera; sRGB medians, x 1.25 as the box bands): glass in two columns with transoms (rows 1.15, 1.4, 1.2, 0.65 m
+# in its four runs; R2 236-250 there, the sky through it), dark spandrels 36.8-38.3, 30.4-31.7, 24.0-25.5 (55, 52, 60), then the
+# base: slab 17.3-19.7 (106, 96, 93), the glazed lobby 15.0-17.3 (grey (150, 152, 147) over bright (235, 239, 242)),
+# the dark lobby 12.0-15.0 (55, 50, 48), a pale balustrade 11.0-12.0 (213, 211, 217), shaded concrete 9.2-11.0
+# (78, 70, 68) over a shadow line (50, 44, 41), the lit soffit 7.3-8.6 (227, 214, 208), black 6.3-7.3 (23, 22, 26)
+TW, TH = 3.9, 34.3; a, p = img(TW, TH, 48); Z = lambda z: 40.6 - z  # metres down from the tile's top
+K = lambda c: tuple(min(255, int(1.25 * v)) for v in c)
+def tglass(z0, z1, row):
+    t0, t1 = Z(z1), Z(z0); rows(a, p, t0, t1, (150, 154, 160)); i0, i1 = int(t0 * p), int(t1 * p)
+    a[i0:i1, :, :3] += (np.linspace(34, -6, i1 - i0)[:, None, None] * np.linspace(1.0, 0.6, a.shape[1])[None, :, None])
+    for k in range(int((z1 - z0) / row) + 1): rows(a, p, t0 + k * row, min(t1, t0 + k * row + 0.06), (68, 70, 74))
+    for x in (0.0, TW / 2 - 0.04, TW - 0.08): a[i0:i1, int(x * p):int((x + 0.08) * p), :3] = (68, 70, 74)
+tglass(38.3, 40.6, 1.15); rows(a, p, Z(38.3), Z(36.8), (50, 52, 56))
+tglass(31.7, 36.8, 1.4); rows(a, p, Z(31.7), Z(30.4), (50, 52, 56))
+tglass(25.5, 30.4, 1.2); rows(a, p, Z(25.5), Z(24.0), K((55, 52, 60)))
+tglass(19.7, 24.0, 0.65)
+for z0, z1, c in ((17.3, 19.7, (106, 96, 93)), (16.0, 17.3, (150, 152, 147)), (15.0, 16.0, (192, 195, 197)),
+                  (12.0, 15.0, (55, 50, 48)), (11.0, 12.0, (190, 188, 193)), (9.2, 11.0, (78, 70, 68)),
+                  (8.6, 9.2, (50, 44, 41)), (7.3, 8.6, (196, 186, 181)), (6.3, 7.3, (23, 22, 26))):
+    rows(a, p, Z(z1), Z(z0), K(c))
+for x in (0.0, TW / 2 - 0.05, TW - 0.1): a[int(Z(17.3) * p):int(Z(15.0) * p), int(x * p):int((x + 0.1) * p), :3] = K((60, 58, 56))
+save('twr_front', a, (TW, 1.0))
 json.dump(TILE, open(OUT + 'tiles.json', 'w'))
 print('tier fronts painted')

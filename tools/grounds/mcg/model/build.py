@@ -188,20 +188,38 @@ def section_outline(s):
     return P + [(wa, z1), (wa, z0)]
 
 
-def warne_cap(mb, A, B):
+def warne_cap(mb, A, B, roof=True, bowl=True):
     """the Shane Warne Stand's end wall at a stair tower (photo R2): what each side's whole stand has that the other's
     doesn't, flat in the step's radial plane and seen from both sides, less the tower; the screen's side has no roof,
-    so the other side's roof is closed whole there"""
+    so the other side's roof is closed whole there. (k) Also a stand's end at a tower's notch (roof False: both sides
+    under the screen). The roof's end in front of the tower dark, as R2's open truss end there: closed in its light
+    grey it read as an angled slab jutting in front of the column (j3c)"""
     tw, side = screen_end(A['b'])
+    if tw is None:  # (k) the notch's far end: the tower's side face is its own
+        for S in D.get('screens', []):
+            for T in S['towers']:
+                if T[2] <= 0 and min(abs((A['b'] - e + 180) % 360 - 180) for e in T[:2]) < 1e-6:
+                    r0, r1 = tower_r(S, T); tw = [(r0, T[2]), (r1, T[2]), (r1, T[3]), (r0, T[3])]
     cut = (_tris(tw) if tw else [])
-    roof = step_sections(B if side == 'A' else A)[1][0]  # the roof of the side not under the screen
-    rp = [roof]
+    rf_ = step_sections(B if side == 'A' else A)[1][0]  # the roof of the side not under the screen
+    rp = [rf_] if roof else []
     for Q in cut: rp = [x for p in rp for x in _minus(p, Q)]
+    r0t = min(r for r, _ in tw) if tw else None
+    rq = []
+    for p in rp:  # split at the tower's front: in front of it dark
+        if r0t is None: rq.append((p, 'roof_fascia')); continue
+        a, b = (r0t, -100.0), (r0t, 100.0)
+        rq += [(q, 'sw_soffit') for q in [_clip(p, a, b, True)] if len(q) >= 3 and abs(_area(q)) > 1e-3]  # r < r0t
+        rq += [(q, 'roof_fascia') for q in [_clip(p, a, b, False)] if len(q) >= 3 and abs(_area(q)) > 1e-3]
+    if not bowl:  # (k2) the roof's end alone (the bowl runs on past it to the slot)
+        for p, m in rq:
+            pts = [(*pol(A['b'], r), z) for r, z in p]; mb.face(pts, m); mb.face(pts[::-1], m)
+        return
     for s, other in ((A, B), (B, A)):
         pieces = _tris(section_outline(s))
-        for Q in _tris(section_outline(other)) + cut + [roof]:
+        for Q in _tris(section_outline(other)) + cut + ([rf_] if roof else []):
             pieces = [x for p in pieces for x in _minus(p, Q)]
-        for p, m in [(p, 'conc_grey') for p in pieces] + ([(p, 'roof_fascia') for p in rp] if s is A else []):
+        for p, m in [(p, 'conc_grey') for p in pieces] + (rq if s is A else []):
             pts = [(*pol(s['b'], r), z) for r, z in p]
             mb.face(pts, m); mb.face(pts[::-1], m)
 
@@ -461,8 +479,9 @@ def mcc_join(b, step):  # (weight, the MCC's end bearing) for a bowl strip next 
 # edges, and every back row stood a seat too high (L2a's seats filled the dark gap under L2b, L3's under the roof).
 # (j1) its ends hard, at each screen's stair tower (photo R2: its tiers stop clean at a vertical wall and the glass
 # tower); blended in over 4 degrees, they drew a jagged diagonal staircase and a slanted navy wedge
-WARNE_ENDS = (70.25, 233.75)
-WARNE = dict(b=(70.24, 70.26, 233.74, 233.76),
+WARNE_ENDS = (70.25, 233.75)  # the roof's ends; (k2) the bowl's right end is the slot's left edge at L2's lip
+WARNE_BOWL = (70.25, 235.37)
+WARNE = dict(b=(70.24, 70.26, 235.36, 235.38),
              L1=(20.0, 4.55), floor1=21.5, recess=(19.8, 7.3), L2a=(19.4, 8.0, 24.0, 9.85),
              L2b=(24.6, 11.8, 24.2, 12.8, 27.2, 14.15),  # its wall foot (on L2a's back floor) to fascia, lip, back row
              wall3=(27.9, 17.6), L3=(27.5, 18.6), L3back=(45.0, 30.35),
@@ -1578,12 +1597,13 @@ def seats3d(seatq, D, col):
                 if (da < aisle_hw(AIS, tn, AW) + SEATW / 2).any(): ok = False
                 if tn == 't3' and g0 - 0.3 <= z <= g1 + 0.3 and dm < GW / 2 + SEATW / 2: ok = False
             if ok and mcc_out(b, r, tn, z): ok = False  # none inside the MCC's stair drums and block, nor L4's slots
+            if ok and tcol_out(b, r, z): ok = False  # (k) nor over L1 in a stair tower's notch
             P.append((b % 360, r, z, h, sm, ok, tn, j))
             s += SEATW
         acc[(tn, j)] = a0 + L
     # again after respacing: a run that ends at a slot within 0.9 m of the drum's aisle was stretched to that aisle,
     # and its last seat stood in the slot (t24)
-    P = [p for p in respace(P, AIS, AW, GW, g0, g1) if not mcc_out(p[0], p[1], p[5], p[2])]
+    P = [p for p in respace(P, AIS, AW, GW, g0, g1) if not mcc_out(p[0], p[1], p[5], p[2]) and not tcol_out(p[0], p[1], p[2])]
     names = sorted(set(p[4] for p in P)); idx = {m: i for i, m in enumerate(names)}
     b = np.radians(np.array([p[0] for p in P])); r = np.array([p[1] for p in P]); z = np.array([p[2] for p in P])
     sc = np.clip(np.array([p[3] for p in P]) / ROW, 0.6, 1.0); mi = np.array([idx[p[4]] for p in P])
@@ -1616,6 +1636,203 @@ def seats3d(seatq, D, col):
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new('seats', me); (col or bpy.context.scene.collection).objects.link(ob)
     print('seats3d', N, 'seats', len(FF), 'faces')
+
+
+# (j3) Photo R2, the Ponsford's front close up at its own scale (43.5 px/m at L3): two box storeys, not one. Under L3's
+# lip a dark band (where the red ribbon goes), the glazed boxes (a dark transom, dark glass framed about every 4.6 m, a
+# pale balustrade), their pale floor slab, then an open recess under them: a dark soffit sloping up inwards, a back wall
+# with lit windows about 6 m in, concrete columns. Under L2's dark front band a second, lower recess over L1's back rows:
+# near black, lit doors at its back, dark columns. On the front plane, metres above L2's back (z2) at the full profile
+# (7.0 m from z2 to the ribbon): the soffit's back 2.9, its front 3.76, the slab's top 4.56; D the recess's depth.
+BOX = dict(D=6.0, wall=2.9, soffit=3.76, slab=4.56, H=7.0, D2=3.5)
+BOX_COLS = (236.54, 243.65)  # R2's columns under the SW screen (x 1005, 1620); along the Ponsford they stand at L3's aisles
+BOX_FIT = ('box_glass', 'box_slab', 'recess_wall', 'void_back')  # painted to fit their band exactly (v 0-1)
+
+
+def box_path(X, k):
+    """(r, z, material) path that replaces strip k of section X with the box storeys' recesses (j3): k 9 the upper one
+    (floor, back wall, soffit, slab, glass), k 5 the lower one (floor behind L1's back row, back wall, ceiling). Its
+    depth scales with X['bx'], so it closes to a flat wall where the Ponsford ramps into the MCC."""
+    S = X['S']; bx = X['bx']
+    if k == 9:
+        F, z2 = S[8][0], S[8][1]; s = (S[9][1] - z2) / BOX['H']; dd = BOX['D'] * bx
+        return [(F, z2, None), (F + dd, z2, 'conc_grey'), (F + dd, z2 + BOX['wall'] * s, 'recess_wall'),
+                (F, z2 + BOX['soffit'] * s, 'recess_soffit'), (F, z2 + BOX['slab'] * s, 'box_slab'), (F, S[9][1], 'box_glass')]
+    r4, z1, zc = S[4][0], S[4][1], S[5][1]; back = r4 + BOX['D2'] * bx; r3 = min(S[3][0], back)
+    return [(r3, z1, None), (back, z1, 'conc_grey'), (back, zc, 'void_back'), (r4, zc, 'void_ceil')]
+
+
+def box_faces(mb, A, B, k):
+    """strip k between sections A and B as box_path's faces, u along the bowl and v up each band, as the tier faces"""
+    PA, PB = box_path(A, k), box_path(B, k); kk = math.pi / 180; sw = (B['b'] - A['b']) % 360
+    for i in range(1, len(PA)):
+        m = PA[i][2]; tu, tv = TILE.get(m, (1, 1)); rm = 0.5 * (PA[i - 1][0] + PA[i][0])
+        ua = A['b'] * kk * rm / tu; ub = ua + sw * kk * rm / tu
+        va = 1.0 if m in BOX_FIT else math.hypot(PA[i][0] - PA[i - 1][0], PA[i][1] - PA[i - 1][1]) / tv
+        vb = 1.0 if m in BOX_FIT else math.hypot(PB[i][0] - PB[i - 1][0], PB[i][1] - PB[i - 1][1]) / tv
+        p0 = (*pol(A['b'], PA[i - 1][0]), PA[i - 1][1]); p1 = (*pol(A['b'], PA[i][0]), PA[i][1])
+        q0 = (*pol(B['b'], PB[i - 1][0]), PB[i - 1][1]); q1 = (*pol(B['b'], PB[i][0]), PB[i][1])
+        mb.face([p0, q0, q1, p1], m, uv=[(ua, 0), (ub, 0), (ub, vb), (ua, va)])
+
+
+def box_ends(mb, X):
+    """the box storeys' recesses closed at a step where they end (a stair tower's bearing), seen from both sides"""
+    for k in (5, 9):
+        P = [p[:2] for p in box_path(X, k)]
+        pts = [(*pol(X['b'], r), z) for r, z in P]; mb.face(pts, 'conc_grey'); mb.face(pts[::-1], 'conc_grey')
+
+
+def box_cols(mb, A, B, cols):
+    """(j3) R2's columns in both recesses at the given bearings: 0.75 m square concrete under the slab, near the front;
+    dark ones at the lower recess's back"""
+    sw = (B['b'] - A['b']) % 360
+    for cb in cols:
+        da = (cb - A['b']) % 360
+        if sw <= 0 or da >= sw: continue
+        t = da / sw; PA9, PB9, PA5, PB5 = box_path(A, 9), box_path(B, 9), box_path(A, 5), box_path(B, 5)
+        L = lambda P, Q, i, c: P[i][c] * (1 - t) + Q[i][c] * t
+        r = L(PA9, PB9, 0, 0) + 0.6; z0 = L(PA9, PB9, 0, 1); z1 = L(PA9, PB9, 3, 1) - 0.1
+        mb.beam((*pol(cb, r), z0), (*pol(cb, r), z1), 0.75, 0.75, 'recess_col')
+        r = L(PA5, PB5, 1, 0) - 0.5; z0 = L(PA5, PB5, 1, 1); z1 = L(PA5, PB5, 2, 1)
+        mb.beam((*pol(cb, r), z0), (*pol(cb, r), z1), 0.6, 0.6, 'void_col')
+
+
+TCOLS = []  # (k) each notch's (b0, b1, the height of L1's back): seats3d leaves none over L1 in it
+
+
+def notches():
+    """(k) R2: the left stair tower is one straight glazed column from L1's back to the roof, the stands either side
+    stopping flat against it. So it stands on the housing's face plane the whole way up (screens_all draws it) and the
+    tiers in front of it, L2 up, are cut away in its bearings: (b0, b1, the tower's front radius) per ground-reaching
+    tower. Its edges cast back with the solved R2 camera (screens/k_edges.py, x 675 and 825 at four heights on the
+    face plane) sit 0.3 deg right of the model's, the housing's left edge by the same amount: the camera's offset, so
+    the model's bearings stand (its width 1.85 deg against the photo's 1.95)"""
+    return [(T[0], T[1], tower_r(S, T)[0]) for S in D.get('screens', []) for T in S['towers']
+            if T[2] <= 0 and abs(T[0] - SLOT['tower']) > 1e-6]  # (k2) the SW tower's is the skewed slot (SLOT)
+
+
+# (k2) Photo R2: the slot between the Shane Warne Stand and the Ponsford, in front of the SW stair tower, has straight
+# edges in plan at every level (photo x 690 and 830; screens/k1_slot.py), not radial ones: the camera's 0.3 deg offset
+# taken out, each edge from the tower's front corner (r 120.9) in to L2's lip. Everything of the bowl over L1's back
+# (z > zc) between them is cut away (ClipMB); the stands' ends are their own cross-sections along each edge.
+SLOT = dict(tower=233.75, L=((233.75, 120.9), (235.37, 100.0)), R=((235.6, 120.9), (236.98, 100.4)), rin=98.0,
+            zc=1.4, floor_r=102.4, wsec=234.5, psec=236.3)
+
+
+def _line_r(L, r):
+    """the plan point on the straight line through L's two (bearing, radius) points at radius r"""
+    p0, p1 = np.array(pol(*L[0])), np.array(pol(*L[1])); d = p1 - p0
+    a, b, c = d @ d, 2 * p0 @ d, p0 @ p0 - r * r; t = (-b - math.sqrt(max(b * b - 4 * a * c, 0))) / (2 * a)
+    if not (-0.5 < t < 2.0): t = (-b + math.sqrt(max(b * b - 4 * a * c, 0))) / (2 * a)
+    return p0 + t * d
+
+
+def slot_quad(rin=None, rout=None):
+    """the slot's plan quad (xy, counter-clockwise): each edge line from rin to rout"""
+    rin = SLOT['rin'] if rin is None else rin; rout = SLOT['L'][0][1] if rout is None else rout
+    q = [_line_r(SLOT['L'], rin), _line_r(SLOT['R'], rin), _line_r(SLOT['R'], rout), _line_r(SLOT['L'], rout)]
+    return [tuple(p) for p in q] if _area(q) > 0 else [tuple(p) for p in q[::-1]]
+
+
+def slot_planes():
+    """the slot prism as half-spaces (n, d), inside where n.p < d: the four plan edges (the tower's front pushed 0.2 m
+    into the tower so nothing is left on its face) and z > zc"""
+    q = slot_quad(rout=SLOT['L'][0][1] + 0.2); P = []
+    for i in range(4):
+        a, b = np.array(q[i]), np.array(q[(i + 1) % 4]); e = b - a; n = np.array([e[1], -e[0], 0.0]) / np.hypot(*e)
+        P.append((n, float(n[:2] @ a)))  # counter-clockwise: outward normal on the right of a->b
+    P.append((np.array([0, 0, -1.0]), -SLOT['zc']))
+    return P
+
+
+def in_slot(b, r, z, m=0.0):
+    """is (b, r, z) inside the slot prism, grown by m metres in plan"""
+    if z <= SLOT['zc']: return False
+    p = np.array(pol(b, r)); q = slot_quad()
+    for i in range(4):
+        a, c = np.array(q[i]), np.array(q[(i + 1) % 4]); e = c - a
+        if (e[0] * (p[1] - a[1]) - e[1] * (p[0] - a[0])) / np.hypot(*e) < -m: return False
+    return True
+
+
+class ClipMB(MB):
+    """(k2) a mesh builder that cuts every face it is given out of a convex prism (half-spaces), keeping what lies
+    outside; uv interpolated along the cut. raw() adds a face uncut (the slot's own walls and floor)"""
+    def __init__(s, name, planes):
+        MB.__init__(s, name); s.planes = planes; s.eps = 1e-4
+        xy = np.array([np.array(pol(*SLOT['L'][0])), np.array(pol(*SLOT['R'][1])), *[np.array(p) for p in slot_quad()]])
+        s.lo, s.hi = xy.min(0) - 1.0, xy.max(0) + 1.0
+
+    def raw(s, pts, m, uv=None):
+        MB.face(s, pts, m, uv)
+
+    def face(s, pts, m, uv=None):
+        P = np.array(pts, float)
+        if P[:, 2].max() <= SLOT['zc'] or (P[:, :2].max(0) < s.lo).any() or (P[:, :2].min(0) > s.hi).any():
+            return MB.face(s, pts, m, uv)
+        U = np.array(uv, float) if uv is not None else None
+        cur = (P, U)
+        for n, d in s.planes:
+            P_, U_ = cur; dist = P_ @ n - d
+            if (dist >= -s.eps).all(): return MB.face(s, [tuple(p) for p in P_], m, None if U_ is None else [tuple(u) for u in U_])
+            if (dist <= s.eps).all(): continue
+            for keep_out in (True, False):
+                out_p, out_u = [], []
+                for i in range(len(P_)):
+                    j = (i + 1) % len(P_); di, dj = dist[i], dist[j]
+                    if (di >= 0) == keep_out or di == 0:
+                        out_p.append(P_[i]); out_u.append(None if U_ is None else U_[i])
+                    if (di > 0 and dj < 0) or (di < 0 and dj > 0):
+                        t = di / (di - dj); out_p.append(P_[i] + t * (P_[j] - P_[i]))
+                        out_u.append(None if U_ is None else U_[i] + t * (U_[j] - U_[i]))
+                if keep_out:
+                    if len(out_p) >= 3: MB.face(s, [tuple(p) for p in out_p], m, None if U_ is None else [tuple(u) for u in out_u])
+                else:
+                    cur = (np.array(out_p), None if U_ is None else np.array(out_u))
+            if len(cur[0]) < 3: return
+        # what is left lies inside the prism: cut away
+
+
+def slot_walls(mb, secs):
+    """(k2) the slot's own faces: each stand's end as its cross-section (the section at SLOT wsec / psec) laid along
+    its edge line, from rin to the tower's front, over zc, seen from both sides; the slot's floor at zc from L1's back
+    to the tower, and its riser down to L1's back"""
+    rin, rout, zc = SLOT['rin'], SLOT['L'][0][1], SLOT['zc']
+    for key, bs in (('L', SLOT['wsec']), ('R', SLOT['psec'])):
+        s = min(secs, key=lambda A: abs((A['b'] - bs + 180) % 360 - 180))
+        for tri in _tris(section_outline(s)):
+            p = _clip(tri, (rin, 0), (rin, 1), False)  # r > rin
+            p = _clip(p, (rout, 0), (rout, 1), True) if len(p) >= 3 else p  # r < rout
+            p = _clip(p, (0, zc), (1, zc), True) if len(p) >= 3 else p  # z > zc
+            if len(p) < 3 or abs(_area(p)) < 1e-3: continue
+            pts = [(*_line_r(SLOT[key], r), z) for r, z in p]
+            mb.raw(pts, 'conc_grey'); mb.raw(pts[::-1], 'conc_grey')
+    q = slot_quad(rin=SLOT['floor_r'])
+    mb.raw([(x, y, zc) for x, y in q], 'conc_grey')
+    a, b = tuple(_line_r(SLOT['L'], SLOT['floor_r'])), tuple(_line_r(SLOT['R'], SLOT['floor_r'])); z1 = zc - 0.3
+    mb.raw([(*a, z1), (*b, z1), (*b, zc), (*a, zc)], 'conc_grey'); mb.raw([(*a, zc), (*b, zc), (*b, z1), (*a, z1)], 'conc_grey')
+
+
+def in_notch(b):
+    """the tower's front radius if bearing b lies strictly inside a notch, else None"""
+    for b0, b1, r0 in notches():
+        if 1e-6 < (b - b0) % 360 < (b1 - b0) - 1e-6: return r0
+    return None
+
+
+def tower_columns(mb, secs):
+    """(k) the seats left out of each notch: L2's and L3's, over L1's back (L2 overhangs L1's last rows)"""
+    for b0, b1, _ in notches():
+        ss = [A for A in secs if in_notch(A['b']) is not None]
+        if ss: TCOLS.append((b0, b1, max(A['S'][3][1] for A in ss) + 1.0))
+
+
+def tcol_out(b, r, z):
+    """is a seat at (b, r, z) in a notch, over L1 (tower_columns), or (k2) in the SW tower's slot, half a seat in"""
+    if in_slot(b, r, z, 0.3): return True
+    for b0, b1, zl in TCOLS:
+        if (b - b0) % 360 <= (b1 - b0) + 0.3 * 180 / math.pi / max(r, 1) and z > zl: return True
+    return False
 
 
 def bowl_all(col):
@@ -1668,32 +1885,56 @@ def bowl_all(col):
             G[8:11] = [(rf + MCC['glaze'][0], Z(MCC['L2back'][1]), 'conc_grey'),
                        (rf + MCC['glaze'][0], Z(MCC['glaze'][1]), 'tier_wall'), (rf + MCC['L3'][0], Z(MCC['L3'][2]), 'tier_fascia')]
             S = [(p[0] + mw * (q[0] - p[0]), p[1] + mw * (q[1] - p[1]), p[2]) for p, q in zip(S[:12], G)] + S[12:]
-        secs.append(dict(b=b, S=S, ww=ww, ed=edge(b), dk=matat('deck', b) if 'deck' in mats else 'conc_light', rin=rin, rout=rout, h=h, rfp=rfp, zfac=zfac, tw=tw_(b)[0], fm=fseg[3], fs0=fseg[0], fend=fseg[4] if len(fseg) > 4 else fseg[3],
+        # (j3) the box storeys where the tier rows raise L3's lip to R2's (mcg.json: 13.8 one storey, 17.2 two), fading
+        # out over the MCC's join; their bands: L2's front and L3's ribbon both dark (R2: (47, 45, 50), (46, 45, 45))
+        bx = 0.0 if in_mcc(b) or ww >= 0.5 else float(np.clip((zt3 - 13.8) / 3.4, 0, 1)) * (1 - mcc_join(b, STEP)[0])
+        if bx >= 0.5: S[6] = (*S[6][:2], 'tier_band'); S[10] = (*S[10][:2], 'tier_ribbon')
+        # (j3) under a screen the wall over L3's back row is the housing's dark frame (R2), not the bowl's pale concrete,
+        # which drew a pale ledge under the face
+        if in_screen(b) and ww < 0.5: S[12] = (*S[12][:2], 'scr_frame')
+        rn = in_notch(b)
+        if rn is not None:  # (k) a tower's notch: L1, then its back floor on to the tower's front, nothing over it
+            bx = 0.0; S = S[:4] + [(rn, S[3][1], 'conc_grey')] * (len(S) - 4)
+        secs.append(dict(b=b, S=S, ww=ww, bx=bx, notch=rn, ed=edge(b), dk=matat('deck', b) if 'deck' in mats else 'conc_light', rin=rin, rout=rout, h=h, rfp=rfp, zfac=zfac, tw=tw_(b)[0], fm=fseg[3], fs0=fseg[0], fend=fseg[4] if len(fseg) > 4 else fseg[3],
                          rf=rf, mcc=in_mcc(b), seat_mid=matat('t2', b)))
-    mb = MB('bowl')
+    mb = ClipMB('bowl', slot_planes())  # (k2) the SW tower's slot cut out of all of it
     n = len(secs); seatq = []
     for k in SEATK:  # rows per section from the tier depth averaged over +-5 deg, so the row count changes rarely
-        dep = np.array([A['S'][k][0] - A['S'][k - 1][0] for A in secs]); w = int(round(5 / STEP))
-        sm_ = np.array([dep[[(i + d) % n for d in range(-w, w + 1)]].mean() for i in range(n)])
+        # (k) a notch's collapsed tiers left out of the average
+        dep = np.array([A['S'][k][0] - A['S'][k - 1][0] if A['notch'] is None else np.nan for A in secs]); w = int(round(5 / STEP))
+        sm_ = np.array([np.nanmean(dep[[(i + d) % n for d in range(-w, w + 1)]]) for i in range(n)])
         for A, v in zip(secs, sm_): A.setdefault('nrow', {})[k] = max(1, int(round(v / ROW)))
     for A in secs:  # the MCC's L4 exactly its grid's rows (an average across the left end's step tore them, t45)
         if A['mcc']: A['nrow'][11] = mcc_l4grid()[0] + mcc_m(A['b'])
-    RL = {k: float(np.mean([A['S'][k][0] for A in secs])) for k in (6, 10)}  # each tier lip's mean radius (rail u)
+    ns = [A for A in secs if A['notch'] is None]  # (k) a notch's collapsed tiers would move every rail's pattern
+    RL = {k: float(np.mean([A['S'][k][0] for A in ns])) for k in (6, 10)}  # each tier lip's mean radius (rail u)
     # the tier fronts (glass k 5, 9; band k 6, 10) take u from one radius per segment too: each strip's own radius made
     # the pale posts and band edges jump back and forth at every 0.5 deg strip
-    RM = {k: float(np.mean([0.5 * (A['S'][k - 1][0] + A['S'][k][0]) for A in secs])) for k in (5, 6, 9, 10)}
+    RM = {k: float(np.mean([0.5 * (A['S'][k - 1][0] + A['S'][k][0]) for A in ns])) for k in (5, 6, 9, 10)}
+    BCOLS = list(BOX_COLS) + [a for a in D['aisles']['t3'] if min(abs(a - c) for c in BOX_COLS) > 2]
     def ring(r, t):  # tile width nudged so a whole number of tiles goes round: no cut panel at 0/360 (inside the MCC)
         c = 2 * math.pi * r; return c / max(1, round(c / t))
     # the left end's steps in L4 split their strips as a roof step does: each side's own rows up to the bearing, an end
     # wall there (a strip lofted between 29 and 33 rows skewed every row, t45)
-    for A, Bs, cap in step_pairs(secs, [e for e, _ in MCC['left']] + list(WARNE_ENDS)):  # every zone's end (t55: the bank's at 317.1)
+    NB = [e for b0, b1, _ in notches() for e in (b0, b1)]
+    for A, Bs, cap in step_pairs(secs, [e for e, _ in MCC['left']] + list(WARNE_BOWL) + NB):  # every zone's end (t55: the bank's at 317.1)
+        if cap and (A['bx'] > 0) != (Bs['bx'] > 0): box_ends(mb, A if A['bx'] > 0 else Bs)
         if cap and A['ww'] != Bs['ww']:  # the Shane Warne Stand's end at a stair tower: one whole end wall, no rails
-            warne_cap(mb, A, Bs); continue
+            warne_cap(mb, A, Bs, roof=abs(A['b'] - WARNE_BOWL[1]) > 1e-6); continue  # (k2) the slot's: no roof
+        if cap and (A['notch'] is None) != (Bs['notch'] is None):  # (k) the stand's flat end at its tower's notch
+            warne_cap(mb, A, Bs, roof=False); continue
+        nt = not cap and A['notch'] is not None and Bs['notch'] is not None
         # a strip in a drum's slot: no recess wall or fascia (k 9, 10), no L4 rail, L4's front rows cut (mcc_slot)
         sw = (Bs['b'] - A['b']) % 360
         slot = mcc_slot_of(A['b'] + 0.5 * sw) if A['mcc'] and Bs['mcc'] and not cap else None
+        box = not cap and A['bx'] > 0 and Bs['bx'] > 0
+        if box: box_cols(mb, A, Bs, BCOLS)
         for k in range(1, len(A['S'])):
             m = A['S'][k][2]
+            if nt and k > 4: continue  # (k) the notch's collapsed tiers
+            if box and k == 4: continue  # (j3) L1's back rows run on under the lower recess, open to the field
+            if box and k in (5, 9):
+                box_faces(mb, A, Bs, k); continue
             if cap and (k > 10 or (A['S'][k][:2] == Bs['S'][k][:2] and A['S'][k - 1][:2] == Bs['S'][k - 1][:2])):
                 continue  # same either side of the step, or part of the upper stand (step_end_walls below)
             if slot is not None and k in (9, 10): continue
@@ -1735,6 +1976,7 @@ def bowl_all(col):
             off = 0.04 if k == 10 and A['mcc'] else 0.15
             (la, za), (lb, zb) = A['S'][k][:2], Bs['S'][k][:2]; ra, rb = la - off, lb - off
             if cap and abs(ra - rb) < 0.01 and abs(za - zb) < 0.01: continue
+            if nt: continue  # (k) no lip in a tower's notch
             if k == 6 and A['mcc']: continue  # the MCC's L2 rail is mcc_extras' (on the slab's coping, or the panel's)
             if k == 10 and slot is not None: continue
             # (t63e) nor on the strip right of a slot: the stair comes out there, over the pier, onto L4's aisle (photo 01
@@ -1779,6 +2021,11 @@ def bowl_all(col):
         for za, zb, m in back_bands(A['b'], fz, A['h'] - A['ed'][1]):
             mb.face([(*pol(A['b'], wa), za), (*pol(A['b'], wa), zb), (*pol(Bs['b'], wb), zb), (*pol(Bs['b'], wb), za)], m)
         # radial step between neighbouring footprint radii shows as a wall (handled by the quad above)
+    tower_columns(mb, secs)
+    # (k2) the roof's end at the SW tower (the bowl no longer steps there), the slot's own walls and floor
+    X = next(A for A in secs if 0 <= (WARNE_ENDS[1] - A['b']) % 360 < STEP)
+    warne_cap(mb, dict(X, b=WARNE_ENDS[1]), dict(X, b=WARNE_ENDS[1]), bowl=False)
+    slot_walls(mb, secs)
     facade_all(mb, secs, fb, ri, ro, rh, tiers, matat)
     mcc_features(mb, fb)
     mcc_canopy(mb, fb)
@@ -1791,6 +2038,7 @@ def bowl_all(col):
     g0, g1 = D.get('gangway_t3', (20.4, 21.2)); GW = D.get('gangway_w', 3.6)
     for tn, k1 in (('t1', 3), ('t2', 7), ('t3', 11)):
         for ab in D.get('aisles', {}).get(tn, []):
+            if k1 > 3 and in_notch(ab) is not None: continue  # (k) no L2 or L3 in a tower's notch
             # the stair's foot and head at its own bearing, between the two sections either side of it: taken from the
             # nearest section alone it sat a few cm off the lip's line and its foot poked through the tier rail
             f = (ab % 360) / STEP; A = secs[int(f) % n]; B_ = secs[(int(f) + 1) % n]; t = f - int(f)
@@ -2306,9 +2554,9 @@ def in_screen(b):
 
 
 def tower_r(S, T):
-    """a stair tower's front and back radius: its back tower_d behind the screen's face where the housing meets it, its
-    front (j2) out at the top tier's lip (T[4]): photo R2, the tower is the stand's end wall, standing between the
-    Warne's tiers and the screen's from the box level up, not hidden behind the top tier's seats"""
+    """a stair tower's front and back radius: its front on the housing's face plane, its back tower_d behind it. (j3) Not
+    out at the top tier's lip (j2's T[4]): R2's towers stand flush with the screen's frame, the right one over the
+    seats from the face's foot, the left one on down to the ground, and the lip-line front hung over the score"""
     bc = 0.5 * (S['hb0'] + S['hb1']); hb = S['hb0'] if T[0] < bc else S['hb1']
     r0 = S['rf'] / math.cos(math.radians(hb - bc)) - 0.3
     return (T[4] if len(T) > 4 else r0), r0 + S['tower_d']
@@ -2364,15 +2612,32 @@ def screens_all(col):
         # the stair towers: polar boxes between their bearings, louvred over zl_t, glazed under it, a frame-dark top
         for T in S['towers']:
             b0, b1, z0, z1 = T[:4]; r0, r1 = tower_r(S, T); zl_ = S['louvre_z']
-            for za, zb_, m in ((z0, min(zl_, z1), 'scr_glass'), (max(zl_, z0), z1, 'scr_louvre')):
+            # (k) the ground-reaching tower's glass dark below L2's back, a storey a band (R2: its foot between the
+            # stands), pale over it
+            zg = periodic(D['tiers'])(0.5 * (b0 + b1))[6] if z0 <= 0 else z0
+            bands = ((z0, zg, 'box_glass'), (zg, min(zl_, z1), 'scr_glass'), (max(zl_, z0), z1, 'scr_louvre'))
+            slot = abs(b0 - SLOT['tower']) < 1e-6
+            if slot:  # (k2) R2's SW tower: a base wall, an open storey 3.3-6.3 (R2: trees and sky through it), then its
+                # front's bands (paint5 twr_front, z 6.3-40.6), louvres over 40.6 (R2); its other faces glass
+                bands = ((z0, 3.3, 'conc_grey'), (6.3, 40.6, 'twr_front'), (40.6, z1, 'scr_louvre'))
+                mb.face([(*pol(b0, r0), 3.3), (*pol(b1, r0), 3.3), (*pol(b1, r1), 3.3), (*pol(b0, r1), 3.3)][::-1], 'conc_grey')
+                mb.face([(*pol(b0, r0), 6.3), (*pol(b1, r0), 6.3), (*pol(b1, r1), 6.3), (*pol(b0, r1), 6.3)], 'scr_dark')
+            for za, zb_, m in bands:
                 if zb_ <= za: continue
-                for q in ([(b0, r0), (b1, r0)], [(b1, r1), (b0, r1)], [(b0, r1), (b0, r0)], [(b1, r0), (b1, r1)]):
+                for qi, q in enumerate(([(b0, r0), (b1, r0)], [(b1, r1), (b0, r1)], [(b0, r1), (b0, r0)], [(b1, r0), (b1, r1)])):
                     (pa, ra), (pb, rb_) = q
-                    mb.face([(*pol(pa, ra), za), (*pol(pb, rb_), za), (*pol(pb, rb_), zb_), (*pol(pa, ra), zb_)], m)
+                    pts = [(*pol(pa, ra), za), (*pol(pb, rb_), za), (*pol(pb, rb_), zb_), (*pol(pa, ra), zb_)]
+                    if m == 'twr_front':
+                        if qi == 0: mb.face(pts, m, uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
+                        else: mb.face(pts, 'scr_glass')
+                    elif m == 'box_glass':
+                        w = math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) / 4.6; v = (zb_ - za) / 3.3
+                        mb.face(pts, m, uv=[(0, 0), (w, 0), (w, v), (0, v)])
+                    else: mb.face(pts, m)
             mb.face([(*pol(b0, r0), z1), (*pol(b0, r1), z1), (*pol(b1, r1), z1), (*pol(b1, r0), z1)], 'scr_frame')
             mb.face([(*pol(b0, r0), z0), (*pol(b1, r0), z0), (*pol(b1, r1), z0), (*pol(b0, r1), z0)], 'scr_dark')
             # (j2) its dark steel corner columns, about 0.8 m wide, framing the glass (R2: x 646-700 and 840-880)
-            db = math.degrees(0.8 / r0); rp = r0 - 0.05
+            db = math.degrees((0.4 if slot else 0.8) / r0); rp = r0 - 0.05  # (k2) R2: ~0.4-0.55 m on the SW tower
             for pa, pb in ((b0, b0 + db), (b1 - db, b1)):
                 mb.face([(*pol(pa, rp), z0), (*pol(pb, rp), z0), (*pol(pb, rp), z1), (*pol(pa, rp), z1)], 'scr_frame')
         if S.get('flagpoles'):  # the SW housing carries the five flagpoles at their surveyed spots
