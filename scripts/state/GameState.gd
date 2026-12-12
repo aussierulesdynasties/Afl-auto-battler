@@ -12160,6 +12160,14 @@ func draft_spot(year: int, rnd: int, origin: String) -> int:
 	var n := order.size()
 	var i := order.find(origin)
 	var regular := (rnd - 1) * n + i + 1
+	# A pick the league took is never made: the ones behind it move up.
+	for key in pick_owner:
+		if str(pick_owner[key]) != Draft.FORFEIT:
+			continue
+		var gone := str(key).split(":")
+		var seat := order.find(str(gone[2]))
+		if int(gone[0]) == year and seat >= 0 and (int(gone[1]) - 1) * n + seat < (rnd - 1) * n + i:
+			regular -= 1
 	# A new club's extra picks come first: every pick behind them is later.
 	var ahead := ExpansionBuild.picks_ahead(self, year, regular, n)
 	# So do this off-season's free-agency compensation picks, placed as
@@ -12266,7 +12274,10 @@ func draft_pick_owners(year: int) -> Dictionary:
 		var parts := str(key).split(":")
 		# A pick held by a club no longer in the league (Fitzroy after 1996)
 		# goes back to the club it came from.
-		if int(parts[0]) == year and active.has(str(pick_owner[key])) \
+		# One the league took (Draft.FORFEIT) stays lost.
+		if int(parts[0]) == year and str(pick_owner[key]) == Draft.FORFEIT:
+			out["%s:%s" % [parts[1], parts[2]]] = Draft.FORFEIT
+		elif int(parts[0]) == year and active.has(str(pick_owner[key])) \
 				and not LegacyRollover.merged_away(self, str(pick_owner[key])):
 			out["%s:%s" % [parts[1], parts[2]]] = str(pick_owner[key])
 	return out
