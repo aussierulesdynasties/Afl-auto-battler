@@ -13,6 +13,9 @@ const INTAKE_SORTS := [["overall", "Best scouted"], ["potential", "Highest upsid
 ## How many rows a list builds at a time.
 const PAGE_SIZE := 60
 
+## What the board says of a pick the AFL gave a struggling club (AflHelp).
+const AFL_HELP_PICK := "Extra pick: AFL help"
+
 ## The draft being shown (GameState.draft).
 var _draft: Draft
 ## The recruiting meeting, while it is open.
@@ -4064,6 +4067,8 @@ func _refresh_order() -> void:
 			var said := "Compensation for losing %s" % str(comp.get("name", "a free agent"))
 			if bool(comp.get("bid_comp", false)):
 				said = "Extra pick: first-round pick pushed back by a bid"
+			elif bool(comp.get("afl_help", false)):
+				said = AFL_HELP_PICK
 			elif bool(comp.get("concession", false)):
 				var from := GameDB.club_name(str(comp.get("origin", code)))
 				said = ("Traded by %s for a senior player" % from) if bool(comp.get("traded", false)) \
@@ -4556,7 +4561,7 @@ func _my_picks() -> void:
 		if str(_draft.pick_sequence[index]) != _club:
 			continue
 		var comp := _draft.comp_at(index)
-		var story := ("Extra pick: first-round pick pushed back by a bid" if bool(comp.get("bid_comp", false)) else "Compensation for losing %s" % str(comp.get("name", "a free agent"))) if not comp.is_empty() else GameState.pick_story(GameState.season_year, int(_draft.pick_rounds[index]), str(_draft.pick_origin[index]))
+		var story := ("Extra pick: first-round pick pushed back by a bid" if bool(comp.get("bid_comp", false)) else AFL_HELP_PICK if bool(comp.get("afl_help", false)) else "Compensation for losing %s" % str(comp.get("name", "a free agent"))) if not comp.is_empty() else GameState.pick_story(GameState.season_year, int(_draft.pick_rounds[index]), str(_draft.pick_origin[index]))
 		var taken := ""
 		if index < _draft.pick_index:
 			var entry: Dictionary = by_pick.get(index + 1, {})

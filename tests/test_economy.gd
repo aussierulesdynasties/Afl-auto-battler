@@ -22,6 +22,9 @@ func run() -> void:
 	_t("_test_breach_found_or_not")
 	_t("_test_lost_pick_at_the_draft")
 	_t("_test_over_the_cap_offer")
+	_t("_test_afl_help_count")
+	_t("_test_afl_help_pick")
+	_t("_test_money_questions")
 	_t("_test_rival_shapes")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
@@ -123,6 +126,138 @@ func _test_lost_pick_at_the_draft() -> void:
 			if int(d.pick_rounds[i]) == 1 and str(d.pick_origin[i]) == club and d.comp_at(i).is_empty():
 				own += 1
 		_check(own == 0 and not d.pick_sequence.has(YearEvents.FORFEIT), "%s has no first-round pick of its own at the draft" % club)
+
+
+## Sets every club's wins this season: `few` for those named, ten for the rest.
+func _wins(few: Dictionary) -> void:
+	for code in GameState.season.ladder:
+		GameState.season.ladder[code]["w"] = int(few.get(str(code), 10))
+
+
+## AFL help (row 195): three seasons running under five wins, counted from the real 2026
+## ladder, yours and a rival's alike; help starts the count again.
+func _test_afl_help_count() -> void:
+	_career("ESS")
+	GameState.start_mode = "real"
+	_check(AflHelp.book(GameState)["bad"] == {"ESS": 1, "RIC": 1, "WCE": 1},
+			"2026 counts: Essendon, Richmond and West Coast won under five %s" % AflHelp.book(GameState)["bad"])
+	var helped := {}
+	for year in range(2027, 2033):
+		GameState.season_year = year
+		_wins({"ESS": 4, "RIC": 4, "WCE": 5 if year == 2027 else 4})
+		AflHelp.settle_season(GameState)
+		AflHelp.settle_season(GameState)   # a second settle of one season changes nothing
+		for code in AflHelp.helped(GameState, year):
+			helped["%s %d" % [code, year]] = true
+		if year == 2029:
+			var before: Dictionary = GameState.afl_help.duplicate(true)
+			_check(GameState.save_career() and GameState.load_career() and GameState.afl_help == before,
+					"The count survives save and load")
+			GameState.season_year = year
+	var got := helped.keys()
+	got.sort()
+	_check(got == ["ESS 2028", "ESS 2031", "RIC 2028", "RIC 2031", "WCE 2030"],
+			"Help lands after the third season and then every third; five wins starts the count again %s" % [got])
+	_career("ESS")
+	GameState.start_mode = "redraft"
+	_check((AflHelp.book(GameState)["bad"] as Dictionary).is_empty(), "A redrafted league starts level")
+	GameState.season_year = 1995
+	AflHelp.settle_season(GameState)
+	_check(GameState.afl_help.is_empty(), "Legacy seasons have no AFL help")
+
+
+## The help pick is the last of round one at the National Draft, even when the league has
+## taken a first-round pick, and pushes round two back.
+func _test_afl_help_pick() -> void:
+	for lost in ["", "COL"]:
+		_career("ESS")
+		GameState.season.round_index = GameState.season.fixture.size()
+		_wins({"ESS": 3, "WCE": 2})
+		GameState.afl_help = {"year": int(GameState.season_year) - 1, "bad": {"ESS": 2, "WCE": 2}, "given": {}}
+		GameState.open_offseason()
+		var year := int(GameState.season_year)
+		GameState.pick_owner = {}
+		GameState.compensation = []
+		if lost != "":
+			YearEvents.lose_pick(GameState, lost, year, 1, "")
+		var order: Array = GameState.intake_order()
+		var last_one := str(order[-1])
+		var with_help := [GameState.draft_spot(year, 1, last_one), GameState.draft_spot(year, 2, str(order[0]))]
+		var book: Dictionary = GameState.afl_help
+		GameState.afl_help = {}
+		var without := [GameState.draft_spot(year, 1, last_one), GameState.draft_spot(year, 2, str(order[0]))]
+		GameState.afl_help = book
+		var listed: Array = GameState.draft_list_spots()["picks"]
+		_check(with_help == [without[0], int(without[1]) + 2], "Two help picks push round two back two and leave round one alone")
+		_check(GameState.begin_intake_draft(), "The National Draft opens")
+		if GameState.draft == null:
+			continue
+		var d = GameState.draft
+		var want := ["ESS", "WCE"]
+		want.sort_custom(func(a, b): return order.find(a) < order.find(b))
+		var at := []
+		var firsts := []   # every club's own first-round pick
+		for k in d.pick_sequence.size():
+			if bool(d.comp_at(k).get("afl_help", false)):
+				at.append(k)
+			elif d.comp_at(k).is_empty() and int(d.pick_rounds[k]) == 1:
+				firsts.append(k)
+		_check(firsts.size() == order.size() - (1 if lost != "" else 0) and at.size() == 2
+				and at.map(func(k): return str(d.pick_sequence[k])) == want
+				and at == [firsts[-1] + 1, firsts[-1] + 2] and int(d.pick_rounds[at[1] + 1]) == 2
+				and at[0] == int(with_help[0]) and listed.has(int(at[want.find("ESS")]) + 1),
+				"The help picks come last in round one, the lower club first, at the numbers the off-season lists %s (%s lost)" % [listed, lost])
+
+
+## The three money questions (director 2026-12-13), each from the facts and each with three answers.
+func _test_money_questions() -> void:
+	var base := {"club": "GEE", "opponent_name": "Carlton", "round": 5, "year": 2029,
+			"result": {"home": "GEE", "away": "CAR", "score": [90, 75]}}
+	var cases := [
+		[{"breach": "$1.1m"}, "over_cap", "$1.1m"],
+		[{"afl_help": {"name": "Geelong", "mine": true}}, "afl_help", "gave you"],
+		[{"afl_help": {"name": "West Coast", "mine": false}}, "afl_help", "West Coast got"],
+		[{"contract": {"name": "Sam Reid", "wage": "$1.2m", "great": true}}, "big_contract", "best today"],
+		[{"contract": {"name": "Sam Reid", "wage": "$1.2m", "great": false}}, "big_contract", "good enough"],
+	]
+	_check(MediaConference.pick(base, {}).is_empty(), "With no money news an ordinary win asks nothing")
+	for c in cases:
+		var ctx: Dictionary = base.merged(c[0])
+		var q := MediaConference.pick(ctx, {})
+		_check(str(q.get("key", "")) == c[1] and str(q.get("question", "")).contains(c[2])
+				and (q.get("options", []) as Array).map(func(o): return o["kind"]) == ["criticise", "method", "back"],
+				"%s is asked with the three usual answers (%s)" % [c[1], q.get("question", "")])
+		var again := MediaConference.pick(ctx.merged({"round": 15}, true), {str(c[1]): {"year": 2029, "round": 5}})
+		_check(again.is_empty() == (str(c[1]) != "big_contract"), "%s: the off-season's news is asked once a season" % c[1])
+	# The facts come from the career itself.
+	_career("GEE")
+	var year := int(GameState.season_year)
+	_check(GameState._press_breach() == "" and GameState._press_help().is_empty(), "No breach and no help: nothing to ask")
+	GameState.cap_book["GEE"] = {"year": year, "bank": {}, "fine": 1100000, "over": 0}
+	GameState.afl_help = {"year": year - 1, "bad": {}, "given": {"WCE": year - 1}}
+	_check(GameState._press_breach() == "$1.1m" and GameState._press_help() == {"name": GameDB.club_name("WCE"), "mine": false},
+			"Last season's fine and a rival's help reach the press")
+	var men: Array = GameState.my_list.slice(0, 22)
+	for p in men:
+		p["salary"] = 400000
+	var roster := []
+	var stats := {}
+	for i in men.size():
+		roster.append({"id": str(men[i]["id"]), "name": "x"})
+		stats[str(men[i]["id"])] = {"disposals": 40 - i}
+	var res := {"roster": [roster, []], "players": stats}
+	var asked := []
+	for i in [0, 10, 21]:
+		men[i]["salary"] = 1200000
+		asked.append(GameState._press_contract(res, 0, {}).get("great", "none"))
+		men[i]["salary"] = 400000
+	for i in [18, 21]:
+		men[i]["salary"] = 1000000 + i * 100000
+	_check(GameState._press_contract(res, 0, {}).get("wage", "") == Contracts.money(int(men[21]["salary"])),
+			"Two big earners among the worst: the lowest rated is asked about")
+	_check(GameState._press_contract(res, 0, {str(men[21]["id"]): true, str(men[18]["id"]): true}).is_empty(),
+			"A player hurt in the match is never asked about as poor")
+	_check(asked == [true, "none", false], "A $1.2m player is asked about when he's best or among the worst, not in between %s" % [asked])
 
 
 ## The rivals not holding the split their phase calls for: a step up in one area, a

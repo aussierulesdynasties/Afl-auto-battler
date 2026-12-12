@@ -439,13 +439,8 @@ func set_real_order(slots: Array) -> void:
 	_build_sequence(comp_picks.filter(func(c): return not bool(c.get("real", false))))
 
 
-## Slot this year's compensation picks into the order (before any pick is
-## made). `comps` = [{"club", "after", "value", ...}]; a pick after a regular
-## pick the draft would not reach lands at the end of the draft. Ties at one spot: higher value
-## first, then the club lower on the ladder (earlier in round one).
-func add_compensation(comps: Array) -> void:
-	if pick_index != 0:
-		return
+## Extra picks in the order they are made (add_compensation says how ties run).
+static func sort_extras(comps: Array, order: Array) -> Array:
 	var sorted := comps.duplicate()
 	sorted.sort_custom(func(a, b):
 		if int(a["after"]) != int(b["after"]):
@@ -456,8 +451,18 @@ func add_compensation(comps: Array) -> void:
 			return int(a.get("pick", 0)) < int(b.get("pick", 0))
 		if float(a.get("value", 0.0)) != float(b.get("value", 0.0)):
 			return float(a.get("value", 0.0)) > float(b.get("value", 0.0))
-		return draft_order.find(str(a["club"])) < draft_order.find(str(b["club"])))
-	_build_sequence(sorted)
+		return order.find(str(a["club"])) < order.find(str(b["club"])))
+	return sorted
+
+
+## Slot this year's compensation picks into the order (before any pick is
+## made). `comps` = [{"club", "after", "value", ...}]; a pick after a regular
+## pick the draft would not reach lands at the end of the draft. Ties at one spot: higher value
+## first, then the club lower on the ladder (earlier in round one).
+func add_compensation(comps: Array) -> void:
+	if pick_index != 0:
+		return
+	_build_sequence(sort_extras(comps, draft_order))
 
 
 ## A seat at the intake draft for a club that is not playing yet (a new club
@@ -1258,7 +1263,8 @@ func _bid_comp_picks(at: int, upto := -1) -> Array:
 		return added
 	for k in range(at + 1, round2 if upto < 0 else mini(round2, upto)):
 		var c := str(pick_sequence[k])
-		if int(pick_rounds[k]) != 1 or bid_comp_given.has(c) or int(ladder_pos.get(c, 0)) < bottom:
+		if int(pick_rounds[k]) != 1 or bid_comp_given.has(c) or int(ladder_pos.get(c, 0)) < bottom \
+				or bool(comp_at(k).get("afl_help", false)):   # an extra pick earns no extra pick
 			continue
 		bid_comp_given[c] = true
 		_insert_pick(round2, c, 2, c)

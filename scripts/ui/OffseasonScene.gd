@@ -364,6 +364,10 @@ func _compensation_lines(body: VBoxContainer) -> void:
 					Contracts.pick_words(int(c["after"]), clubs), str(c["name"]), GameDB.club_name(str(c["to"]))], 13, UiKit.TEXT)
 			got.name = "CompReceived"
 			body.add_child(got)
+	if AflHelp.helped(GameState, GameState.season_year).has(GameState.my_club):
+		var help := _para("The AFL gives us an extra pick at the end of round one.", 13, UiKit.TEXT)
+		help.name = "AflHelpPick"
+		body.add_child(help)
 
 
 ## What happens to a man left unsigned. No free agency before 2012 (EraRules

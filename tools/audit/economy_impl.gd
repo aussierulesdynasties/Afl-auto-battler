@@ -19,6 +19,7 @@ extends RefCounted
 ##   YEAR  seed year cap_m pay_mean pay_low pay_high over_1m top_wage_k premier spread(best-worst ovr22)
 ##   CAP   seed year clubs_over over_k found carried fined under_floor front back   (the season's cap tools, CapRules:
 ##         clubs past the cap and their names, last season's breaches found, clubs with carried room, deals paid unevenly)
+##   HELP  seed year clubs_under_5_wins helped running_count your_club   (AFL help, AflHelp)
 ##   MONEY seed year revenue_m(low/mean/high) limit_m wages_m dials_m tax_k left_m(low/mean/high) taxed repeat over_ask steps
 ##         (club money as the season starts, ClubMoney: means over every club in 2027 dollars; over_ask is the coaches
 ##         who started a job this season on more than 5% past their ask, steps the departments by level, Minimal to Elite)
@@ -77,6 +78,8 @@ func _career(seed: int, seasons: int) -> void:
 			best_run = maxi(best_run, int(run4[code]))
 		_year_lines(gs, seed, year, clubs, order, premier)
 		_cap_line(gs, seed, year)
+		var few: Array = gs.season.ladder_sorted().filter(func(r): return int(r["w"]) < AflHelp.WINS).map(
+				func(r): return "%s:%d" % [r["code"], int(r["w"])])
 		_money_line(gs, seed, year)
 		_why_line(gs, seed, year)
 		var stars := _stars(gs)   # before the close: it opens the off-season, and rivals re-sign at once
@@ -92,6 +95,7 @@ func _career(seed: int, seasons: int) -> void:
 		if not dyn._offseason(gs, gs.my_club, dyn._manage(gs, gs.my_club, "list")):
 			print("STOPPED %d off-season %d did not complete" % [seed, year])
 			break
+		_help_line(gs, seed, year, few)
 		_stars_line(gs, seed, year, stars)
 	var most: int = flags.values().max()
 	print("SUMMARY %d %d %.1f %.1f %.1f %d %d %d %.2f" % [seed, seasons, _mean(pays), pays.min(), pays.max(),
@@ -281,6 +285,12 @@ func _cap_line(gs, seed: int, year: int) -> void:
 				front += 1 if int(w[0]) > int(w[-1]) else 0
 				back += 1 if int(w[0]) < int(w[-1]) else 0
 	print("CAP %d %d over=%s found=%s carried=%d under_floor=%d front=%d back=%d" % [seed, year, over, found, carried, under, front, back])
+
+
+## AFL help (row 195): clubs under five wins this season, and those helped after it.
+func _help_line(gs, seed: int, year: int, few: Array) -> void:
+	print("HELP %d %d under5=%s helped=%s count=%s yours=%s" % [seed, year, few, AflHelp.helped(gs, year),
+			gs.afl_help.get("bad", {}), gs.my_club])
 
 
 ## Club revenue, coach wages, departments and tax (row 193), every club.
