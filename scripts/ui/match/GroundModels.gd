@@ -3394,6 +3394,23 @@ static func _front_only(model: Node, names: Array) -> void:
 		if not faces.is_empty():
 			mi.set_meta("faces", faces)
 
+## A multiply (BLEND_MODE_MUL) material's colour for the renderer in use. Cause: the Mobile renderer stores the picture
+## at half its light (its luminance multiplier, 0.5, so a 10-bit target has headroom) and a surface's own output is
+## halved with it, so a multiply there scales what is behind by half its colour: the MCG's clear band read 0.29 of the
+## sky on Mobile and 0.58 on Forward+ in the same frame (film hidden), for a sheet of 0.546. Doubled in linear light on
+## Mobile; Forward+ and Compatibility (web) store full light and are unchanged. Another rendering method warns, so a
+## renderer change is seen rather than silently drawing the band at half or double.
+static func mul_colour(c: Color) -> Color:
+	match RenderingServer.get_current_rendering_method():
+		"forward_plus", "gl_compatibility", "dummy":
+			return c
+		"mobile":
+			var l := c.srgb_to_linear()
+			return Color(l.r * 2.0, l.g * 2.0, l.b * 2.0, l.a).linear_to_srgb()
+	push_warning("mul_colour: rendering method %s not measured; multiply colour left as is" % RenderingServer.get_current_rendering_method())
+	return c
+
+
 ## MATERIAL_FIX: each named material on `model` gets its own copy with the listed values.
 static func _fix_materials(model: Node, fixes: Dictionary) -> void:
 	var done := {}
@@ -3409,6 +3426,8 @@ static func _fix_materials(model: Node, fixes: Dictionary) -> void:
 				var f: Dictionary = fixes[m.resource_name]
 				for k: String in f:
 					own.set(k, f[k])
+				if own.blend_mode == BaseMaterial3D.BLEND_MODE_MUL:
+					own.albedo_color = mul_colour(own.albedo_color)
 				done[m] = own
 			mi.set_surface_override_material(i, done[m])
 
