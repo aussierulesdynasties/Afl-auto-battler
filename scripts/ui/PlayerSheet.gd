@@ -839,7 +839,7 @@ static func synergy_fit_block(v: Control, p: Dictionary, size: int) -> void:
 const LINE_WORDS := {"DEF": "Back", "MID": "Midfield", "FWD": "Forward", "RUCK": "Ruck"}
 
 
-## "Forward 65, Ruck 47.": his OVR in each line he plays, best first; "" when
+## "Forward 74, Ruck 61.": his OVR in each line he plays, best first; "" when
 ## he plays one line or rates the same in all of them.
 static func line_ratings_text(p: Dictionary) -> String:
 	var lines := Rating.line_ovrs(p)

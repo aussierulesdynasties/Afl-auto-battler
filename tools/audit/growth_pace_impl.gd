@@ -1,14 +1,14 @@
 extends RefCounted
-## The director's pace (Growth.PACE, 2026-11-17): a kid at 60 who plays every
+## The director's pace (Growth.PACE, 2026-11-17): a kid at 71 who plays every
 ## ordinary game reaches his potential after 65 / 100 / 125 / 140 / 150 games.
 ## Grows one player per role and potential by the game's own grant and
 ## spending (Growth.match_xp, train_xp, GameState._spend_banks), no club
 ## multipliers, and prints the games he took. Arms: by position, and his
 ## training third all off-position (a focus on speed, outside every rating:
-## the director's 225 games to 85).
+## the director's 225 games to 89).
 ## Run: godot --headless --path . --script tools/audit/run_audit.gd -- growth_pace_impl
 const ROLES := ["MID", "FWD", "DEF", "RUCK"]
-const POTS := [65, 70, 72, 75, 80, 85, 90, 95]
+const POTS := [74, 78, 79, 82, 85, 89, 92, 96]
 const OFF := {"MID": "speed", "FWD": "speed", "DEF": "speed", "RUCK": "speed"}   # outside every rating
 
 
@@ -39,7 +39,7 @@ func _games(src: Dictionary, pot: int, arm: String) -> String:
 	p.erase("peak_year")
 	var role := str(p["role"])
 	for k in p["attr"]:
-		p["attr"][k] = 60      # every attribute 60 reads OVR 60
+		p["attr"][k] = 60      # every attribute 60 (his start OVR is printed: "from")
 	var start := int(Rating.ovr(p))
 	p["potential"] = pot
 	p["xp"] = 0.0

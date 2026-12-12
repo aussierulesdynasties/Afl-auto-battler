@@ -1398,6 +1398,13 @@ func _restore_career(state: Dictionary) -> bool:
 		return false
 	Season.beat()
 	reset(ds)
+	# A save from before the 12 Dec rescale (career format 3) holds its OVRs
+	# and POTs on the 1 Dec scale: moved onto this one first, before any step
+	# below reads them (the money fix prices draft picks off their OVR; the
+	# state leagues may play their weeks on load).
+	if int(state.get("career_version", 0)) < 3:
+		Season.beat()
+		_migrate_ovr_scale(state)
 	# A save from a build that could show generated names (before 2026-11-12)
 	# may have written them into its news, stories and records: swapped once.
 	if int(state.get("names_real", 0)) < 1:
@@ -1761,8 +1768,180 @@ func _mark_unicorns() -> void:
 
 
 ## Career records (Career.gd) arrived with save format 1; a listed player's
-## club field following his list (a league re-draft) with save format 2.
-const CAREER_VERSION := 2
+## club field following his list (a league re-draft) with save format 2; OVR
+## and POT on the 12 Dec scale (_migrate_ovr_scale) with save format 3.
+const CAREER_VERSION := 3
+## A point of the 1 Dec OVR scale is this many points of the 12 Dec one (Rating).
+const OVR_STEP := 0.72
+
+
+## An OVR or POT level on the 1 Dec scale read on the 12 Dec one:
+## 78 + 0.72 x (v - 70). An int comes back a rounded int, a float to 2 decimals.
+## Example: 70 -> 78, 50 -> 64, 88 -> 91.
+static func _ovr_1dec_to_12dec(v: Variant) -> Variant:
+	var x := Rating.MID + OVR_STEP * (float(v) - 70.0)
+	if v is int:
+		return roundi(x)
+	return snappedf(x, 0.01)
+
+
+## A gap between two OVRs on the 1 Dec scale read on the 12 Dec one (x 0.72):
+## an int stays an int, and a gap of a point or more never reads 0.
+static func _ovr_gap_1dec_to_12dec(v: Variant) -> Variant:
+	var x := float(v) * OVR_STEP
+	if v is int:
+		var n := roundi(x)
+		if n == 0 and absi(int(v)) >= 1:
+			n = signi(int(v))
+		return n
+	return snappedf(x, 0.01)
+
+
+## A save from before the 12 Dec rescale (career format under 3) holds every
+## OVR and POT it wrote on the 1 Dec scale (average regular 70). Moves them onto
+## this one (_ovr_1dec_to_12dec), in the saved state itself, before anything
+## reads it: every player anywhere in the save (lists, pools, the draft, the
+## state lists, the medical retirees) and the state fields that keep an OVR.
+## OVR itself is read from the attributes, never saved, so it needs nothing.
+## Draft caches of worths are dropped and worked out again.
+static func _migrate_ovr_scale(state: Dictionary) -> void:
+	var players: Array = []
+	_collect_save_players(state, players)
+	for p in players:
+		(p as Dictionary).erase("__ovr12")
+		_migrate_player_ovr(p)
+	# Starters' OVR sums by position: [sum, games] -> 78n + 0.72 x (sum - 70n).
+	var pos_ovrs_saved = state.get("pos_ovrs")
+	if pos_ovrs_saved is Dictionary:
+		for role in pos_ovrs_saved:
+			var row = pos_ovrs_saved[role]
+			if row is Array and (row as Array).size() >= 2:
+				var n := float(row[1])
+				row[0] = roundi(OVR_STEP * float(row[0]) + Rating.SCALE_ZERO * n)
+	for key in ["last_medical", "medical_retired", "intake_assignments"]:
+		_migrate_overall_rows(state.get(key))
+	var summary = state.get("intake_summary")
+	if summary is Dictionary:
+		_migrate_overall_rows(summary.get("retired"))
+		# [club, id, OVR change]
+		for b in summary.get("breakouts", []):
+			if b is Array and (b as Array).size() >= 3:
+				b[2] = _ovr_gap_1dec_to_12dec(b[2])
+	# The last training: rises [id, from, to].
+	var ltr = state.get("last_training_report")
+	if ltr is Dictionary and ltr.get("auto") is Dictionary:
+		for r in (ltr["auto"] as Dictionary).get("rises", []):
+			if r is Array and (r as Array).size() >= 3:
+				for i in [1, 2]:
+					if float(r[i]) > 0.0:
+						r[i] = _ovr_1dec_to_12dec(r[i])
+	# The training block's start-of-block OVRs and its report's risers and fallers.
+	var block = state.get("training_block")
+	if block is Dictionary and block.get("players") is Dictionary:
+		for id in block["players"]:
+			var snap = block["players"][id]
+			if snap is Dictionary and float(snap.get("ovr", 0)) > 0.0:
+				snap["ovr"] = _ovr_1dec_to_12dec(snap["ovr"])
+	var report = state.get("training_report")
+	if report is Dictionary:
+		for key in ["risers", "fallers"]:
+			for r in report.get(key, []):
+				if not (r is Dictionary):
+					continue
+				for k in ["ovr0", "ovr1"]:
+					if float(r.get(k, 0)) > 0.0:
+						r[k] = _ovr_1dec_to_12dec(r[k])
+	# Your scouts' first read of each prospect on your list: [lo, hi] ranges.
+	var scouted = state.get("scouting_list")
+	if scouted is Array:
+		for e in scouted:
+			if e is Dictionary and e.get("first") is Dictionary:
+				for k in ["overall", "potential"]:
+					_migrate_ovr_range((e["first"] as Dictionary).get(k))
+	# Your last match's sides, as the review shows them.
+	var lm = state.get("last_match")
+	if lm is Dictionary:
+		for side in lm.get("roster", []):
+			_migrate_overall_rows(side)
+	# The draft: its log, the matched-bid men, and caches of worths.
+	var dr = state.get("draft")
+	if dr is Dictionary:
+		_migrate_overall_rows(dr.get("pick_history"))
+		_migrate_overall_rows(dr.get("pick_matched"))
+		for slot in dr.get("real_slots", []):
+			if slot is Dictionary and slot.get("matched") is Dictionary:
+				_migrate_overall_rows([slot["matched"]])
+		if dr.has("_ai_cache_at"):
+			dr["_ai_cache_at"] = -1
+		for k in ["_ai_avail", "_ai_share", "_horizon_cache"]:
+			if dr.has(k):
+				dr[k] = {}
+
+
+## Every player dict under `v` (a saved state), each once however often it is
+## referenced: marked "__ovr12" while collected (_migrate_ovr_scale clears it).
+static func _collect_save_players(v: Variant, out: Array) -> void:
+	if v is Dictionary:
+		var d: Dictionary = v
+		if CareerSave._is_player(d):
+			if not d.has("__ovr12"):
+				d["__ovr12"] = true
+				out.append(d)
+			return
+		for k in d:
+			var x = d[k]
+			if x is Dictionary or x is Array:
+				_collect_save_players(x, out)
+	elif v is Array:
+		for x in v:
+			if x is Dictionary or x is Array:
+				_collect_save_players(x, out)
+
+
+## One saved player's OVR-scale fields onto the 12 Dec scale: his POT, his
+## OVR at the season's start, his real peak and rated seasons, his learning
+## project's start, his Form games, his breakouts and his class's extra POT room.
+static func _migrate_player_ovr(p: Dictionary) -> void:
+	for k in ["potential", "season_start_ov", "real_peak"]:
+		if p.has(k) and float(p[k]) > 0.0:
+			p[k] = _ovr_1dec_to_12dec(p[k])
+	var proj = p.get("project")
+	if proj is Dictionary:
+		for k in ["start_own", "start_there"]:
+			if float(proj.get(k, 0)) > 0.0:
+				proj[k] = _ovr_1dec_to_12dec(proj[k])
+	var form = p.get("worth_form")
+	if form is Array:
+		for i in range((form as Array).size()):
+			form[i] = snappedf(float(_ovr_1dec_to_12dec(float(form[i]))), 0.1)
+	# [year, rating, games]
+	for year_row in p.get("history", []):
+		if year_row is Array and (year_row as Array).size() >= 2 and float(year_row[1]) > 0.0:
+			year_row[1] = _ovr_1dec_to_12dec(year_row[1])
+	# [year, OVR change]
+	for b in p.get("breakouts", []):
+		if b is Array and (b as Array).size() >= 2:
+			b[1] = _ovr_gap_1dec_to_12dec(b[1])
+	if p.has("class_ceiling"):
+		p["class_ceiling"] = _ovr_gap_1dec_to_12dec(float(p["class_ceiling"]))
+
+
+## Each row's "overall" (a saved OVR) onto the 12 Dec scale; 0 (none) stays 0.
+static func _migrate_overall_rows(rows: Variant) -> void:
+	if not (rows is Array):
+		return
+	for r in rows:
+		if r is Dictionary and float((r as Dictionary).get("overall", 0)) > 0.0:
+			r["overall"] = _ovr_1dec_to_12dec(r["overall"])
+
+
+## A saved [lo, hi] read onto the 12 Dec scale; [0, 0] (no read) stays.
+static func _migrate_ovr_range(rg: Variant) -> void:
+	if not (rg is Array):
+		return
+	for i in range((rg as Array).size()):
+		if float(rg[i]) > 0.0:
+			rg[i] = _ovr_1dec_to_12dec(rg[i])
 
 
 ## A Legacy foundation rookie saved before F-044 was fixed holds
@@ -1965,7 +2144,7 @@ func _migrate_money_units() -> void:
 				for p in draft.club_lists[code]:
 					draft.club_spend[code] = int(draft.club_spend[code]) + Ratings.value_of(p)
 			for entry in draft.pick_history:
-				entry["value"] = Ratings.salary_value(int(entry.get("overall", 50)))
+				entry["value"] = Ratings.salary_value(int(entry.get("overall", 64)))
 
 
 ## Deletes the career file at save_path.
@@ -2781,7 +2960,17 @@ func choose_real_club(code: String) -> void:
 	my_club = code
 	my_list = league_lists[code]
 	draft.scouting_mults[code] = recruiting_uncertainty_mult()
+	# Trades first, then the draft (director, 2026-12-12: "Yes, trades first"),
+	# as the real AFL runs them: where the first off-season opens, the rival
+	# picks wait for it to close (close_first_offseason), so each club drafts
+	# to the list its trades and signings left it. Made here, before those
+	# trades, a club's picks were not on the list the trades counted, and
+	# Adelaide drafted 4 at 37, traded to 41 and began 2027 on 45.
+	var trades_first := not real_after_draft and first_offseason == 0
+	var held := Draft.hold_rivals
+	Draft.hold_rivals = held or trades_first
 	draft.start_for_user(code)
+	Draft.hold_rivals = held
 	var no_spot_line := _ties_without_a_spot_line(code)
 	if no_spot_line != "":
 		add_news("draft", no_spot_line)
@@ -2855,6 +3044,13 @@ func close_first_offseason() -> void:
 			_draft_sees_list(str(code))
 	_draft_sees_44()
 	draft.set_pick_owners(draft_pick_owners(season_year))
+	# The draft starts now, on the traded lists: the rival picks up to your
+	# first one (choose_real_club held them). The draft screen spreads them
+	# over frames (Draft.hold_rivals, DraftScene._close_first_offseason).
+	# Only once your club is in the draft: the years played without you
+	# (sim_ahead_step) start it themselves, matched bids first.
+	if my_club != "" and draft.user_club == my_club:
+		draft.auto_until_user_turn()
 	mark_dirty()
 
 
@@ -3335,11 +3531,14 @@ func begin_intake_draft() -> bool:
 ## class, age the whole league (growth, decline, retirements), then build the
 ## next season on those lists.
 func finish_intake_draft() -> bool:
-	if draft == null or not draft.intake_mode or not draft.is_finished():
+	if draft == null or not draft.intake_mode:
 		return false
 	# A draft run without the screen (a headless career) closes the off-season
-	# before it (row 199) here, as the screen's Start does before the first pick.
+	# before it (row 199) here, as the screen's Start does before the first
+	# pick: the rival picks it held then run (trades first, then the draft).
 	close_first_offseason()
+	if not draft.is_finished():
+		return false
 	# This year's picks are spent.
 	for key in pick_owner.keys():
 		if int(str(key).split(":")[0]) <= season_year:
@@ -6213,10 +6412,11 @@ func practice_trial_gap_pct(invites: Array) -> int:
 				break
 		if at < 0:
 			continue
-		var starter := float(Rating.ovr(sq.ground[at]))
+		# On the part above Rating.SCALE_ZERO, so the 12 Dec rescale left the percentage as it was.
+		var starter := float(Rating.ovr(sq.ground[at])) - Rating.SCALE_ZERO
 		var slot := Ratings._for_slot(g, str(sq.ground[at]["role"]))
 		if starter > 0.0:
-			total += maxf(0.0, (starter - float(Rating.ovr(slot))) / starter * 100.0)
+			total += maxf(0.0, (starter + Rating.SCALE_ZERO - float(Rating.ovr(slot))) / starter * 100.0)
 			n += 1
 	return roundi(total / float(n)) if n > 0 else 0
 
@@ -7677,7 +7877,7 @@ func season_player_name(player_id: String) -> String:
 ## recruiters' range for anyone else (DraftScouting.pot_read). {"mid",
 ## "range", "exact"}; "text" is ready to show ("82" or "78-84").
 func pot_view(p: Dictionary) -> Dictionary:
-	var pot := maxi(int(Rating.ovr(p, 50)), int(p.get("potential", Rating.ovr(p, 50))))
+	var pot := maxi(int(Rating.ovr(p, 64)), int(p.get("potential", Rating.ovr(p, 64))))
 	if not list_player(str(p.get("id", ""))).is_empty():
 		return {"mid": pot, "range": [pot, pot], "exact": true, "text": str(pot)}
 	var r := DraftScouting.pot_read(p, my_club, career_seed,
@@ -7971,8 +8171,8 @@ const TRAIN_PLANS := [
 ## Who may try (director, 2026-10-06): a plausible move only (his rating there
 ## within PROJECT_REACH of his own); the job follows his size - key forward,
 ## key defender and ruck take height, a small forward or small defender has
-## to be small; POT 70+ for a second position and POT 88+ for a third (director 2026-11-26; made
-## rarer by the director, 2026-10-06, so Unicorns stay rare).
+## to be small; POT 78+ for a second position and POT 91+ for a third (director 2026-11-26,
+## 70 and 88 before the 12 Dec rescale; made rarer by the director, 2026-10-06, so Unicorns stay rare).
 ## Three positions across forward, midfield and back make him a Unicorn
 ## (Traits). One project per player a season, PROJECT_MAX a club at once.
 ## The price is explicit (director, 2026-11-17): while he learns, all his XP,
@@ -7986,7 +8186,7 @@ const LEARN_PREFIX := "learn_"
 ## Weeks a learning project runs.
 const PROJECT_WEEKS := 8
 ## How far below his own rating his rating in the new position may be for a project to start.
-const PROJECT_REACH := 6
+const PROJECT_REACH := 4
 ## He earns the position when his rating there is within PROJECT_PASS of his
 ## own. Tightened from 3 to 1 (row 93, T8.Q15, director 2026-11-06: "Tighten
 ## pass margin"; reach and the price unchanged): at 3 about 92% of projects
@@ -7995,12 +8195,14 @@ const PROJECT_REACH := 6
 ## learning check judged without the out-of-position cut and the headline OVR
 ## (best eligible position) as his own, 236 verdicts (passmargin_impl seeds
 ## 301-304, one season each) passed 35.6% at 1, 44.1% at 2, 55.5% at 3.
-const PROJECT_PASS := 2
+## 2 on 28 Nov; 1 on 12 Dec with the rescale, the same margin on the new scale.
+const PROJECT_PASS := 1
 ## Projects a club may run at once.
 const PROJECT_MAX := 2
-# Positions he has -> POT to learn another (director 2026-11-26: "third-position POT at 88").
+# Positions he has -> POT to learn another (director 2026-11-26: "third-position POT at 88",
+# 91 since the 12 Dec rescale).
 ## The potential needed to learn another position, by the positions he has now.
-const PROJECT_POT := {1: 70, 2: 88}
+const PROJECT_POT := {1: 78, 2: 91}
 ## Most positions a player can hold.
 const MAX_POSITIONS := 3
 ## Least height (cm) to learn key forward.
@@ -8230,7 +8432,9 @@ const DEV_PROMISE_STING := 12
 ## there) at the end of his week 1 to 4 (tools/audit/taketalk_impl.gd, 12 seeds
 ## of 3 seasons, every club's projects). TAKE_PCT[week - 1][gap] is the percent
 ## that learned it; a gap under 0 counts as 0 and one over TAKE_GAP_MAX as it.
-const TAKE_GAP_MAX := 5
+## The columns are gaps on the 1 Dec scale (0 to 5): a gap now is read at
+## gap / OVR_STEP, between columns, so the 12 Dec rescale left the odds as they were.
+const TAKE_GAP_MAX := 4
 ## Percent of projects that took, by week (row) and gap (column); see the comment above TAKE_GAP_MAX.
 const TAKE_PCT := [
 	[100, 100, 85, 67, 27, 0],
@@ -8267,7 +8471,11 @@ func take_odds(p: Dictionary) -> String:
 		return ""
 	var w := clampi(int((p["project"] as Dictionary).get("weeks", 1)), 1, DEV_TALK_WEEKS)
 	var gap := clampi(int(Rating.ovr(p, 0)) - rating_as(p, role), 0, TAKE_GAP_MAX)
-	return odds_in_ten(int(TAKE_PCT[w - 1][gap]))
+	var row: Array = TAKE_PCT[w - 1]
+	var col := minf(float(gap) / OVR_STEP, float(row.size() - 1))
+	var lo := floori(col)
+	var hi := mini(lo + 1, row.size() - 1)
+	return odds_in_ten(roundi(lerpf(float(row[lo]), float(row[hi]), col - float(lo))))
 
 
 ## A percent as the cards say odds: "about 6 in 10"; the ends stay true
@@ -10036,8 +10244,8 @@ func _era_trim(code: String, announce := true) -> void:
 
 ## The player of list kind `kind` ("" senior, "A" Category A rookie) a rival
 ## delists first. Least worth goes first: rating blended with potential and
-## discounted for age (Contracts.worth), never rating alone, so a 69 at 20
-## with 75 to come stays ahead of a 70 at 35 (director, 2026-11-13: "smart
+## discounted for age (Contracts.worth), never rating alone, so a 77 at 20
+## with 82 to come stays ahead of a 78 at 35 (director, 2026-11-13: "smart
 ## delistings, not binary ones").
 func _least_worth(list: Array, kind: String) -> Dictionary:
 	var worst := {}
@@ -12624,7 +12832,7 @@ func _trade_target(club: String, from_list: Array, skip: Dictionary) -> Dictiona
 		var age := float(p.get("age", 30.0))
 		var wants := false
 		if phase == "rebuilding":
-			wants = age <= 23.0 and TradeValue.future_rating(p) >= TradeValue.now_rating(p) + 5.0 \
+			wants = age <= 23.0 and TradeValue.future_rating(p) >= TradeValue.now_rating(p) + 3.6 \
 					and TradeValue.fit(p, bars) >= 0.8
 		else:
 			wants = age <= 31.0 and TradeValue.fit(p, bars) >= 1.15
@@ -13265,7 +13473,7 @@ func _worth_to(club: String, asset: Dictionary, prospects: Dictionary, seen := f
 	var own := (season.lists[club] as Array).has(asset)
 	var bars := TradeValue.selection_bars((season.lists[club] as Array).filter(func(q): return q != asset))
 	var growing := phase == "rebuilding" and float(asset.get("age", 30.0)) <= 23.0 \
-			and TradeValue.future_rating(asset) >= TradeValue.now_rating(asset) + 5.0
+			and TradeValue.future_rating(asset) >= TradeValue.now_rating(asset) + 3.6
 	if not own and TradeValue.fit(asset, bars) < 0.6 and not growing:
 		return 0.0
 	var games := -1
@@ -14477,10 +14685,11 @@ func _note_position_ratings(res: Dictionary) -> void:
 
 ## One game on the OVR scale for Form (Contracts.form): his Player Rating
 ## against the season's average for starters in that line, times that line's
-## average OVR. -1 until the line has FORM_SCALE_GAMES games this season.
+## average OVR (its part above Rating.SCALE_ZERO, so the 12 Dec rescale left
+## Form as it was). -1 until the line has FORM_SCALE_GAMES games this season.
 const FORM_SCALE_GAMES := 50
-## One game on the OVR scale for Form (see the comment above FORM_SCALE_GAMES), clamped 1 to 99,
-## or -1 until the line has enough games.
+## One game on the OVR scale for Form (see the comment above FORM_SCALE_GAMES), clamped 28.32 to
+## 98.88 (1 to 99 before the 12 Dec rescale), or -1 until the line has enough games.
 func form_game(role: String, rating: int) -> float:
 	var row: Array = pos_ratings.get(role, [0, 0])
 	var orow: Array = pos_ovrs.get(role, [0, 0])
@@ -14488,7 +14697,7 @@ func form_game(role: String, rating: int) -> float:
 		return -1.0
 	var mean_rating := float(row[0]) / float(row[1])
 	var mean_ovr := float(orow[0]) / float(orow[1])
-	return clampf(mean_ovr * float(rating) / mean_rating, 1.0, 99.0)
+	return clampf((mean_ovr - Rating.SCALE_ZERO) * float(rating) / mean_rating + Rating.SCALE_ZERO, 28.32, 98.88)
 
 
 ## The three games are played: his average Player Rating over them against
@@ -14640,12 +14849,12 @@ func _as_selection(ground: Array, bench: Array) -> Dictionary:
 ##   rest   the same with anyone who needs a break left out, if the list can
 ##          cover him
 ##   youth  the best side, then up to three young players (21 and under) in
-##          for the lowest-rated older starter in their line, when within 6 of him
+##          for the lowest-rated older starter in their line, when within 4 of him
 ##   mine   your saved Best 23, with anyone unavailable replaced by the best
 ##          available player of his line
 const YOUTH_AGE := 21
 ## How far below the older starter a young player may be rated and still come in on the youth pick.
-const YOUTH_GAP := 6
+const YOUTH_GAP := 4
 ## Most young players the youth pick brings in.
 const YOUTH_MAX := 3
 
@@ -15568,7 +15777,7 @@ func development_state(p: Dictionary) -> String:
 	if bool(p.get("rehab", false)):
 		return "Rehab year"
 	var gap := int(p.get("potential", Rating.ovr(p, 0))) - int(Rating.ovr(p, 0))
-	if gap >= 3:
+	if gap >= 2:
 		return "Developing"
 	if gap >= 1:
 		return "Near his potential"
@@ -15882,7 +16091,7 @@ func set_new_career_dial(dial: String, key: String) -> void:
 ## Most items the news feed keeps.
 const MAX_NEWS := 120
 ## Rival releases, signings and development only make the news from here up.
-const NEWS_MIN_OVR := 72
+const NEWS_MIN_OVR := 79
 
 
 ## Puts an item at the top of the news feed, {year, when, kind, text} plus extra, dated by when_label or
@@ -16251,7 +16460,7 @@ func _round_news(results: Array) -> void:
 func _development_pick(code: String, p: Dictionary, best: Dictionary) -> Dictionary:
 	var start := int(p.get("season_start_ov", Rating.ovr(p, 0)))
 	var ov := int(Rating.ovr(p, 0))
-	if ov < NEWS_MIN_OVR or ov - start < 2 \
+	if ov < NEWS_MIN_OVR or ov - start < 1 \
 			or int(p.get("news_year", 0)) == season_year:
 		return best
 	if not best.is_empty() and int(Rating.ovr(best["p"])) >= ov:
@@ -16718,7 +16927,7 @@ func faction_answer(club: String, f: Dictionary, how: String) -> Dictionary:
 
 ## The rating at which being left out stings as "one of our best", the same
 ## line the morale sting uses (ClubLife.morale_after_match).
-const OPINION_STAR_OVR := 78
+const OPINION_STAR_OVR := 84
 
 
 ## Every rival club's players take the week the way yours do

@@ -199,19 +199,20 @@ func _test_projection_model() -> void:
 	_check(ranges_ok and lines.size() == 4 and int(lines.get("RUCK", 0)) == 2,
 			"Twelve types, each with all %d ranges, across the four lines (%s)" % [Prospects.ATTR_KEYS.size(), str(lines)])
 	# His pick's level (director 2026-11-26): pick 1 at 61, the first round
-	# 57 down to 53, later picks 51 down to 45, never rising with the pick.
-	_check(is_equal_approx(Prospects.pick_level(1), 61.0) and is_equal_approx(Prospects.pick_level(10), 55.0)
-			and is_equal_approx(Prospects.pick_level(19), 51.0) and is_equal_approx(Prospects.pick_level(60), 45.0),
-			"Pick levels: 1 = 61, 10 = 55, 19 = 51, 60 = 45 (%.1f, %.1f, %.1f, %.1f)" % [
+	# 57 down to 53, later picks 51 down to 45, never rising with the pick;
+	# on the 12 Dec scale 71.52, 68.64 down to 65.76, 64.32 down to 60.
+	_check(is_equal_approx(Prospects.pick_level(1), 71.52) and is_equal_approx(Prospects.pick_level(10), 67.2)
+			and is_equal_approx(Prospects.pick_level(19), 64.32) and is_equal_approx(Prospects.pick_level(60), 60.0),
+			"Pick levels: 1 = 71.52, 10 = 67.2, 19 = 64.32, 60 = 60 (%.2f, %.2f, %.2f, %.2f)" % [
 				Prospects.pick_level(1), Prospects.pick_level(10), Prospects.pick_level(19), Prospects.pick_level(60)])
 	var falling := true
 	for r in range(2, 90):
 		if Prospects.pick_level(r) > Prospects.pick_level(r - 1):
 			falling = false
-	_check(falling and is_equal_approx(Prospects.pick_level(0), 45.0) and is_equal_approx(Prospects.pick_level(90), 45.0),
+	_check(falling and is_equal_approx(Prospects.pick_level(0), 60.0) and is_equal_approx(Prospects.pick_level(90), 60.0),
 			"A later pick never sits higher; no rank and a rank past 60 read as a late pick")
 	# A Wing at pick 10: every attribute around his baseline at that level,
-	# each drawn on its own, and his OVR read from them lands near 55.
+	# each drawn on its own, and his OVR read from them lands near 67.2.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
 	var wing := Prospects.type_named("Wing")
@@ -240,7 +241,7 @@ func _test_projection_model() -> void:
 	_check(inside, "200 Wings at pick 10 sit around their baseline at that level")
 	_check(kick_up_hand_down > 20 and kick_up_hand_down < kick_up,
 			"Each attribute is drawn on its own: a Wing's Kicking above its middle leaves his Handball either side (%d of %d)" % [kick_up_hand_down, kick_up])
-	_check(absf(raws / 200.0 - 55.0) <= 1.0, "A Wing at pick 10 reads %.1f on average, his pick's 55" % (raws / 200.0))
+	_check(absf(raws / 200.0 - 67.2) <= 0.72, "A Wing at pick 10 reads %.1f on average, his pick's 67.2" % (raws / 200.0))
 	_check(Prospects.days_between("2000-01-01", "2001-01-01") == 366,
 			"Date maths honours the leap year")
 	_check(Prospects.days_between("2008-02-28", "2008-03-01") == 2,
@@ -608,9 +609,9 @@ func _test_draft_rules() -> void:
 	_check(h.is_user_turn(), "After one pick it is your turn again in round two")
 	# Rucks: AI stops at two, a third late or as a project, never a fourth.
 	var r := _blank(["A", "B"], {"A": 40, "B": 40}, 6, {"A": {"RUCK": 2, "MID": 10, "DEF": 14, "FWD": 14}, "B": {"RUCK": 3, "MID": 10, "DEF": 14, "FWD": 13}})
-	var raw := Ovr.to({"potential": 70}, 60)
+	var raw := Ovr.to({"potential": 78}, 71)
 	_check(is_equal_approx(r._intake_ruck_need("A", raw), Draft.INTAKE_RUCK_THIRD), "A third ruck early is marked down")
-	_check(is_equal_approx(r._intake_ruck_need("A", Ovr.to({"potential": 85}, 60)), Draft.INTAKE_COVERED), "A third ruck who is a clear project is not")
+	_check(is_equal_approx(r._intake_ruck_need("A", Ovr.to({"potential": 89}, 71)), Draft.INTAKE_COVERED), "A third ruck who is a clear project is not")
 	_check(r._intake_ruck_need("B", raw) == 0.0, "A fourth ruck is never wanted")
 	# One ruck on every list, at the National Draft too (director, 2026-11-26):
 	# a club with no ruck and one place left must take a ruck, yours included,
@@ -656,7 +657,7 @@ func _test_draft_rules() -> void:
 	var heeney: Dictionary = GameDB.player_by_id("SYD_5")
 	if not gawn.is_empty():
 		var dd := Draft.new([gawn, heeney], ["A", "B"], 1)
-		_check(dd.horizon_worth(gawn, "now") > float(Ovr.of(gawn)) - 4.0,
+		_check(dd.horizon_worth(gawn, "now") > float(Ovr.of(gawn)) - 2.88,
 				"A win-now club values a 35-year-old star near his rating (%.1f, OVR %d)" % [dd.horizon_worth(gawn, "now"), int(Ovr.of(gawn))])
 		# Gawn carries Fine Wine (the director's list), so the discount is
 		# measured on the same rating without it; the trait must lift it.
@@ -664,7 +665,7 @@ func _test_draft_rules() -> void:
 		plain.erase("fine_wine")
 		plain["real_name"] = "Not On The List"
 		var dp := Draft.new([plain, heeney], ["A", "B"], 1)
-		_check(dp.horizon_worth(plain, "build") < float(Ovr.of(plain)) - 5.0,
+		_check(dp.horizon_worth(plain, "build") < float(Ovr.of(plain)) - 3.6,
 				"A building club still discounts a 35-year-old star without Fine Wine (%.1f, OVR %d)" % [dp.horizon_worth(plain, "build"), int(Ovr.of(plain))])
 		if Traits.fine_wine(gawn):
 			_check(dd.horizon_worth(gawn, "build") > dp.horizon_worth(plain, "build"), "Fine Wine lifts what a building club sees in him (%.1f against %.1f)" % [dd.horizon_worth(gawn, "build"), dp.horizon_worth(plain, "build")])
@@ -708,7 +709,7 @@ func _tiny_pool(n: int) -> Array:
 			"role2": "",
 			"value": 2,
 			"gl": i, "di": 100 - i, "gm": 0.0,
-		}, 70 - i))
+		}, 78 - i))
 	return out
 
 
@@ -1113,12 +1114,12 @@ func _test_class_tiers() -> void:
 		for p in cls.slice(0, 20):
 			t += float(Ovr.of(p)) if key == "overall" else float(p[key])
 		return t / 20.0
-	_check(float(top.call(sup, "overall")) > float(top.call(nor, "overall")) + 1.0
-			and float(top.call(sup, "potential")) > float(top.call(nor, "potential")) + 2.0,
+	_check(float(top.call(sup, "overall")) > float(top.call(nor, "overall")) + 0.72
+			and float(top.call(sup, "potential")) > float(top.call(nor, "potential")) + 1.44,
 			"A superdraft's top 20 rate higher now and higher later")
 	var tail_rookies := true
 	for p in sup.slice(sup.size() - 5):
-		if int(Ovr.of(p)) > 64:
+		if int(Ovr.of(p)) > 74:
 			tail_rookies = false
 	_check(tail_rookies, "A superdraft still has ordinary late picks")
 	var untouched := true
@@ -1167,7 +1168,7 @@ func _test_retirement_talk() -> void:
 		_tally(str(p["id"]), 18)
 	sore["injury_weeks"] = 4
 	sore["injury_kind"] = "hamstring"
-	Ovr.to(fringe, 40)
+	Ovr.to(fringe, 56)
 	sore["contract_years"] = 1
 	# A rival veteran out of contract and retiring: not for free agency. He is his
 	# club's best fit non-ruck (so in its best 23 and over his position's bar:
@@ -1334,20 +1335,20 @@ func _test_custom_prospect() -> void:
 	for s in range(1, 401):
 		var c := Prospects.make_custom(spec, GameState.season_year, s * 7919)
 		ovr.append(int(Ovr.of(c)))
-		stars += 1 if int(c["potential"]) >= 85 else 0
-		gen += 1 if int(c["potential"]) >= 92 else 0
+		stars += 1 if int(c["potential"]) >= 89 else 0
+		gen += 1 if int(c["potential"]) >= 94 else 0
 	ovr.sort()
 	# Against the generated classes' own band across several careers (a class's
 	# tier moves its top and bottom a little).
 	var cls_ovr := []
 	for cs in [11, 22, 33, 44, 55]:
 		cls_ovr.append_array(Prospects.generate_class(GameState.season_year, cs).map(func(x): return int(Ovr.of(x))))
-	_check(int(ovr[0]) >= int(cls_ovr.min()) - 2 and int(ovr[-1]) <= int(cls_ovr.max()) + 2,
+	_check(int(ovr[0]) >= int(cls_ovr.min()) - 1 and int(ovr[-1]) <= int(cls_ovr.max()) + 1,
 			"Custom prospects stay inside a class's power band (%d-%d vs %d-%d)" % [ovr[0], ovr[-1], cls_ovr.min(), cls_ovr.max()])
 	# His attributes are his type's ranges at his talent (RATING_REBUILD §4).
-	_check(BalanceGate.held(int(ovr[40]) >= 36, "custom prospect 10th percentile OVR"), "Even a modest one is a usable role-player prospect (10th percentile OVR %d)" % ovr[40])
+	_check(BalanceGate.held(int(ovr[40]) >= 54, "custom prospect 10th percentile OVR"), "Even a modest one is a usable role-player prospect (10th percentile OVR %d)" % ovr[40])
 	_check(BalanceGate.held(stars > 8 and stars < 140 and gen < 20, "custom prospect star and generational rates"),
-			"A star is uncommon and a generational ceiling rare (%d of 400 at POT 85+, %d at 92+)" % [stars, gen])
+			"A star is uncommon and a generational ceiling rare (%d of 400 at POT 89+, %d at 94+)" % [stars, gen])
 
 	# Strengths reshape him, at the same overall.
 	var m := spec.duplicate(true)
@@ -1578,6 +1579,7 @@ func _test_real_lists_start() -> void:
 	_check(GameState.save_career() and GameState.load_career() and GameState.opening_draft
 			and GameState.draft != null and GameState.draft.intake_mode and GameState.start_mode == "real",
 			"A real-lists career saves and resumes mid-draft")
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	# A founding club whose real senior list is already full (38) takes no
 	# national draftee in the opening draft: it passes.
 	var full_before := PackedStringArray()
@@ -1757,7 +1759,7 @@ func _test_draftee_types() -> void:
 ## Row 104 (4.Q10): generated players carry the special traits at the
 ## real players' rates. Eight seeded classes (career seed 9000 + year), each grown five
 ## seasons by the development rules; a trait's "matched" share weights the grown players
-## in each 4-point OVR band by the real 2026 players' mix (the in-career league is
+## in each 3-point OVR band (4 before the 12 Dec rescale) by the real 2026 players' mix (the in-career league is
 ## re-anchored to the 2026 spread every rollover). tools/audit/gen_traits_impl runs the
 ## full 13-trait table on 30 classes.
 func _test_gen_traits_rates() -> void:
@@ -1781,7 +1783,7 @@ func _test_gen_traits_rates() -> void:
 	var real_hot := 0
 	var real_bull := 0
 	for p in real:
-		var b := int(Ovr.of(p)) / 4
+		var b := int(Ovr.of(p)) / 3
 		bands[b] = int(bands.get(b, 0)) + 1
 		real_hot += 1 if Traits.of(p).has("hothead") else 0
 		real_bull += 1 if Traits.of(p).has("bull") else 0
@@ -1828,13 +1830,13 @@ func _test_gen_traits_rates() -> void:
 	_check(again[0]["attr"]["discipline"] == on["disc"][0] and again[1]["attr"]["discipline"] == on["disc"][1],
 			"A seeded class rolls the same temperaments every time")
 
-## The share of grown players with trait t, each 4-point OVR band weighted by the real
+## The share of grown players with trait t, each 3-point OVR band weighted by the real
 ## players in it (bands with no grown player left out).
 func _matched_share(grown: Array, t: String, bands: Dictionary) -> float:
 	var have := {}
 	var tot := {}
 	for q in grown:
-		var b := int(Ovr.of(q)) / 4
+		var b := int(Ovr.of(q)) / 3
 		tot[b] = int(tot.get(b, 0)) + 1
 		if Traits.of(q).has(t):
 			have[b] = int(have.get(b, 0)) + 1
@@ -2026,6 +2028,7 @@ func _test_real_opening_picks() -> void:
 	_check(str(d.pick_sequence[7]) == "RIC" and str(comp.get("name", "")) == "Butters",
 			"Pick 8 is the compensation pick for Butters, held by Richmond (%s)" % str(comp))
 	GameState.choose_real_club("MEL")
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	d = GameState.draft
 	var first: Dictionary = d.pick_history[0] if not d.pick_history.is_empty() else {}
 	_check(bool(first.get("matched", false)) and str(first.get("club", "")) == "PAD" and int(first.get("pick", 0)) == 1

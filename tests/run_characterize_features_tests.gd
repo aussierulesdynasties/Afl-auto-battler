@@ -233,27 +233,29 @@ func _test_rehab_pull() -> void:
 	_check(is_equal_approx(Pot.rehab_pull(40.0), 0.36), "40: still the floor (%s)" % Pot.rehab_pull(40.0))
 
 
-## The best season from peak_from_year on, eased 1.5 a year past 29; 0 with none.
+## The best season from peak_from_year on, eased 1.08 a year past 29 (1.5
+## before the 12 Dec rescale); 0 with none.
 func _test_recent_peak() -> void:
 	var y: int = Pot.peak_from_year
 	_check(y == 2023, "Recent seasons start at 2023 for the 2026 data (%d)" % y)
-	var hist := [[y - 1, 90, 20], [y, 80, 20], [y + 1, 82, 15]]
-	_check(is_equal_approx(Pot.recent_peak({"age": 29.0, "history": hist}), 82.0), "An older better season does not count: 82")
-	_check(is_equal_approx(Pot.recent_peak({"age": 31.0, "history": hist}), 79.0), "At 31 the peak eases by 3: 79")
-	_check(is_equal_approx(Pot.recent_peak({"age": 25.0, "history": [[y - 1, 90, 20]]}), 0.0), "Only old seasons: 0")
+	var hist := [[y - 1, 92, 20], [y, 85, 20], [y + 1, 86, 15]]
+	_check(is_equal_approx(Pot.recent_peak({"age": 29.0, "history": hist}), 86.0), "An older better season does not count: 86")
+	_check(is_equal_approx(Pot.recent_peak({"age": 31.0, "history": hist}), 83.84), "At 31 the peak eases by 2.16: 83.84")
+	_check(is_equal_approx(Pot.recent_peak({"age": 25.0, "history": [[y - 1, 92, 20]]}), 0.0), "Only old seasons: 0")
 	_check(is_equal_approx(Pot.recent_peak({"age": 25.0}), 0.0), "No history: 0")
 
 
-## A national-draft pick pulls a young player's ceiling toward 90 - 0.3 per
-## pick after the first, half way at 19, none from 25.
+## A national-draft pick pulls a young player's ceiling toward 92.4 - 0.216
+## per pick after the first (90 and 0.3 before the 12 Dec rescale), half way
+## at 19, none from 25.
 func _test_pedigree_potential() -> void:
 	var p := {"drafted_type": "national", "age": 19.0, "drafted_pick": 1}
-	_check(is_equal_approx(Pot.pedigree_potential(p, 70.0), 80.0), "Pick 1 at 19: half way from 70 to 90 (%s)" % Pot.pedigree_potential(p, 70.0))
+	_check(is_equal_approx(Pot.pedigree_potential(p, 78.0), 85.2), "Pick 1 at 19: half way from 78 to 92.4 (%s)" % Pot.pedigree_potential(p, 78.0))
 	var q := {"drafted_type": "national", "age": 22.0, "drafted_pick": 30}
-	_check(is_equal_approx(Pot.pedigree_potential(q, 70.0), 70.0 + 11.3 * 0.25), "Pick 30 at 22: a quarter of the way to 81.3")
-	_check(is_equal_approx(Pot.pedigree_potential({"drafted_type": "national", "age": 25.0, "drafted_pick": 1}, 70.0), 70.0), "No pull from 25")
-	_check(is_equal_approx(Pot.pedigree_potential({"drafted_type": "rookie", "age": 19.0, "drafted_pick": 1}, 70.0), 70.0), "A rookie listing gets none")
-	_check(is_equal_approx(Pot.pedigree_potential({"drafted_type": "national", "age": 19.0, "drafted_pick": 60}, 80.0), 80.0),
+	_check(is_equal_approx(Pot.pedigree_potential(q, 78.0), 78.0 + 8.136 * 0.25), "Pick 30 at 22: a quarter of the way to 86.136")
+	_check(is_equal_approx(Pot.pedigree_potential({"drafted_type": "national", "age": 25.0, "drafted_pick": 1}, 78.0), 78.0), "No pull from 25")
+	_check(is_equal_approx(Pot.pedigree_potential({"drafted_type": "rookie", "age": 19.0, "drafted_pick": 1}, 78.0), 78.0), "A rookie listing gets none")
+	_check(is_equal_approx(Pot.pedigree_potential({"drafted_type": "national", "age": 19.0, "drafted_pick": 60}, 85.2), 85.2),
 			"A ceiling under his potential leaves it alone")
 
 

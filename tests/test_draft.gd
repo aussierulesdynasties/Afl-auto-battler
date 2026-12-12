@@ -82,7 +82,7 @@ func _pool() -> Array:
 			"role": ["DEF", "MID", "RUCK", "FWD", "MID"][i % 5],
 			"gl": i,
 			"di": 100 - i,
-		}, 80 - i))
+		}, 85 - i))
 	return out
 
 
@@ -148,7 +148,7 @@ func _dual(id: String, role: String, role2 := "") -> Dictionary:
 			"gl": 0, "di": 0,
 			"attr": {"ruck": 10, "contested_ball": 50, "kicking": 50, "handballing": 50, "speed": 50, "work_rate": 50,
 				"strength": 50, "endurance": 60, "reading_play": 40, "one_on_one": 40, "pressure": 40, "forward_craft": 40,
-				"contested_marking": 40, "marking": 40, "goalkicking": 50, "vision": 40, "discipline": 50, "durability": 60}}, 60)
+				"contested_marking": 40, "marking": 40, "goalkicking": 50, "vision": 40, "discipline": 50, "durability": 60}}, 71)
 
 
 ## Needs follow who can actually play a role (primary or secondary, the rule
@@ -190,7 +190,7 @@ func _test_dual_position_coverage() -> void:
 		side.append(_dual("d%d" % i, "DEF"))
 	for i in range(6):
 		var m := _dual("m%d" % i, "MID")
-		Ovr.to(m, 70)  # pure midfielders first, as select_22 fills lines greedily
+		Ovr.to(m, 78)  # pure midfielders first, as select_22 fills lines greedily
 		side.append(m)
 	side.append(_dual("r0", "RUCK"))
 	for i in range(6):
@@ -835,8 +835,8 @@ func _test_asset_valuation() -> void:
 		var role: String = ["MID", "DEF", "FWD", "RUCK"][i % 4]
 		pool.append(Ovr.to({"id": "pr_%d" % i, "name": "Prospect %d" % i, "club": "U18",
 				"role": "MID" if i == 0 else role, "role2": "",
-				"potential": 92 if i == 0 else 74,
-				"gl": 0, "di": 0}, 78 if i == 0 else 66 - i / 3))
+				"potential": 94 if i == 0 else 82,
+				"gl": 0, "di": 0}, 84 if i == 0 else 71 - i / 4))
 	var clubs := ["A", "B", "C", "D"]
 	var sizes := {}
 	var counts := {}
@@ -856,7 +856,7 @@ func _test_asset_valuation() -> void:
 		n += 1
 		if str(c["id"]) == "pr_0":
 			at = n
-	_check(at >= 1 and at <= 2, "A 78/92 prospect goes at the top even to clubs full of midfielders (pick %d)" % at)
+	_check(at >= 1 and at <= 2, "A 84/94 prospect goes at the top even to clubs full of midfielders (pick %d)" % at)
 
 	# Career draft: clubs agree on the proven best, and scarcity waits.
 	var real := Draft.new(GameDB.all_players_sorted() + GameDB.all_draftees_sorted(),
@@ -886,14 +886,15 @@ func _test_asset_valuation() -> void:
 			"From round two a ruck's scarcity counts in full, other positions' still ramping")
 	real.pick_index = real.clubs.size() * Draft.AI_VORP_FULL_ROUNDS
 	_check(is_equal_approx(real._vorp_weight(), Draft.AI_VORP_WEIGHT), "From the third round it counts in full")
-	# "Credible" is the consensus top eight, or anyone within 4 worth points of
-	# the eighth. Worth ranks 7 to 12 sit within about 1.5 points, so a hard
+	# "Credible" is the consensus top eight, or anyone within 2.88 worth points
+	# of the eighth (4 before the 12 Dec rescale; worth is in OVR points).
+	# Worth ranks 7 to 12 sit within about 1.1 points, so a hard
 	# top-eight cut moved with every POT edit: over 400 seeds the hard cut was
 	# 83.5% before the director's potentials (11 of 12 passed by luck) and
-	# 72.5% after (Duursma 70/95, Langford, Wanganeen-Milera now go first
+	# 72.5% after (Duursma 78/96, Langford, Wanganeen-Milera now go first
 	# sometimes, as the AI values POT). Within 4 points it is 95.5%
 	# (tools/audit/firstpick_impl.gd, run 38555585565). The bar stays 11 of 12.
-	var cut_worth: float = real._worth(by_worth[7]) - 4.0
+	var cut_worth: float = real._worth(by_worth[7]) - 2.88
 	var top := {}
 	for i in range(by_worth.size()):
 		if i < 8 or real._worth(by_worth[i]) >= cut_worth:
@@ -1074,7 +1075,7 @@ func _test_finished_list_reachability() -> void:
 
 
 ## A fake player already on a club's list, for the P-18 fixtures.
-func _held(id: String, role: String, ovr := 60) -> Dictionary:
+func _held(id: String, role: String, ovr := 71) -> Dictionary:
 	return Ovr.to({"id": id, "name": id, "last": id, "club": "ORIGINAL", "role": role,
 		"age": 25.0}, ovr)
 
@@ -1273,7 +1274,8 @@ func _ai_test_pool() -> Array:
 	for i in range(24):
 		pool.append(Ovr.to({"id": "bf_%d" % i, "name": "P %d" % i, "club": "U18",
 				"role": ["MID", "DEF", "FWD", "RUCK"][i % 4], "role2": "",
-				"potential": 65 + (i * 11) % 25, "gl": 0, "di": 0}, 50 + (i * 7) % 20))
+				"potential": roundi(78.0 + 0.72 * ((i * 11) % 25 - 5)), "gl": 0, "di": 0},
+				roundi(78.0 + 0.72 * ((i * 7) % 20 - 20))))
 	return pool
 
 
@@ -1429,7 +1431,7 @@ func _test_rivals_step_same_picks() -> void:
 func _bid_draft() -> Draft:
 	var d := _ai_test_intake()
 	var son := Ovr.to({"id": "fs_son", "name": "Sam Son", "club": "U18", "role": "MID", "role2": "",
-			"potential": 99, "gl": 0, "di": 0}, 85)
+			"potential": 99, "gl": 0, "di": 0}, 89)
 	son["projected"] = true
 	d.pool.append(son)
 	d.bid_ties = {"fs_son": {"club": "D", "kind": "FS"}}
@@ -1613,7 +1615,7 @@ func _test_unbid_son_takes_last_pick() -> void:
 func _test_bid_rates_whole_class() -> void:
 	var d := _bid_draft()
 	var weak := Ovr.to({"id": "fs_weak", "name": "Will Weak", "club": "U18", "role": "MID", "role2": "",
-			"potential": 30, "gl": 0, "di": 0}, 30)
+			"potential": 46, "gl": 0, "di": 0}, 46)
 	weak["projected"] = true
 	d.pool.append(weak)
 	for q in d.pool:

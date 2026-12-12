@@ -419,7 +419,7 @@
   "trigger": {
    "kind": "protege",
    "age_max": 20,
-   "potential_min": 80,
+   "potential_min": 85,
    "hero_count_min": 3
   },
   "max_seasons": 6,

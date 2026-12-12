@@ -352,7 +352,7 @@ func _probes(gs, seed: int, user: String) -> void:
 		# 2. An old star for their best kid (22 or under, the most POT), and
 		# the same kid for your best spare; both sides then tracked.
 		var kids: Array = list.filter(func(q): return float(q.get("age", 30.0)) <= 22.0 \
-				and int(q.get("potential", 0)) - int(Ovr.of(q)) >= 6)
+				and int(q.get("potential", 0)) - int(Ovr.of(q)) >= 4)
 		kids.sort_custom(func(a, b): return int(a.get("potential", 0)) > int(b.get("potential", 0)))
 		if not kids.is_empty() and not vets.is_empty():
 			var kid: Dictionary = kids[0]

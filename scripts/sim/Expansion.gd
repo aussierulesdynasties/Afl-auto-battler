@@ -38,7 +38,7 @@ const FIRST_WINDOW := 18
 ## A rival's player this good will not join a side yet to play: squeezed at his
 ## club, he goes to the open market instead (director, 2026-11-09, "Stars weigh
 ## it harder").
-const STAR_STAYS_OVERALL := 80
+const STAR_STAYS_OVERALL := 85
 ## Drafts with first call on home-state prospects, from the first one.
 const ACADEMY_DRAFTS := 4
 ## A Club Forge club's own package (director, 2026-12-05, row 228: two new
@@ -64,8 +64,8 @@ const TARGET_MAX_AGE := 30.0
 const FOUNDATION_SIZE := 30
 ## The most a state-league signing can improve past his rating, by age:
 ## [oldest age, points]. They are who they are; the club's stars come from
-## the draft and from rival clubs.
-const FOUNDATION_ROOM := [[22.0, 4], [24.0, 3], [26.0, 2], [99.0, 1]]
+## the draft and from rival clubs. 4, 3, 2 and 1 before the 12 Dec rescale.
+const FOUNDATION_ROOM := [[22.0, 2.88], [24.0, 2.16], [26.0, 1.44], [99.0, 0.72]]
 ## Sign-on money outside the cap: the pool for the first two seasons, and the
 ## most of it one season can use (the AFL's figures for Tasmania, in 2027
 ## dollars; both move with the cap).
@@ -145,13 +145,13 @@ static func foundation_list(code: String, year: int, career_seed: int) -> Array:
 			p["draft_state"] = home
 			p["state"] = home
 	for p in out:
-		var ovr := int(Rating.ovr(p, 50))
-		var room := 1
+		var ovr := int(Rating.ovr(p, 64))
+		var room := 0.72
 		for band in FOUNDATION_ROOM:
 			if float(p.get("age", 25.0)) <= float(band[0]):
-				room = int(band[1])
+				room = float(band[1])
 				break
-		p["potential"] = clampi(mini(int(p.get("potential", ovr)), ovr + room), ovr, 99)
+		p["potential"] = clampi(mini(int(p.get("potential", ovr)), int(round(float(ovr) + room))), ovr, 99)
 		p["note"] = "State-league signing, %d" % year
 	return out
 

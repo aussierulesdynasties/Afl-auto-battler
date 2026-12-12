@@ -160,7 +160,7 @@ func _test_1990_contracts() -> void:
 ## Offers weigh the same in any era, and the club budget shows in 1990 dollars.
 func _test_1990_talks_and_budget() -> void:
 	_career(1990)
-	var p := Ovr.to({"age": 26.0}, 75)
+	var p := Ovr.to({"age": 26.0}, 82)
 	var ask := Contracts.asking_salary(p)
 	var score_1990 := Contracts.salary_score(ask)
 	Contracts.money_year = 2027

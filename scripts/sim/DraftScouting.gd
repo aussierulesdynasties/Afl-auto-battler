@@ -6,9 +6,9 @@ extends RefCounted
 ## estimates without changing the prospect underneath.
 
 ## The spread of the OVR read.
-const OVR_SD := 2.2
+const OVR_SD := 1.584
 ## The spread of the POT read.
-const POT_SD := 3.5
+const POT_SD := 2.52
 ## The largest error, in spreads.
 const ERROR_CLAMP := 2.4
 ## The spread of a combine ability read.
@@ -53,7 +53,7 @@ static func focus_mult(p: Dictionary, club: String) -> float:
 
 ## The club's read of a prospect: OVR and POT midpoints and ranges, wider for an unsure prospect, an international or a larger uncertainty, tighter for a club that saw him in its pre-season match.
 static func projection(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> Dictionary:
-	var ov := int(Rating.ovr(p, 50))
+	var ov := int(Rating.ovr(p, 64))
 	var pot := maxi(ov, int(p.get("potential", ov)))
 	var certainty := _certainty(p)
 	# A club that saw him in its pre-season match reads him more tightly
@@ -63,10 +63,11 @@ static func projection(p: Dictionary, club: String, seed: int, uncertainty_mult 
 		u *= InternationalProspects.SCOUT_UNCERTAINTY   # raw and unfamiliar: a wider read
 	var ov_mid := clampi(int(round(float(ov) + _normal(_key(p, club, seed, "ovr")) * OVR_SD * certainty * u)), 1, 99)
 	var pot_mid := clampi(int(round(float(pot) + _normal(_key(p, club, seed, "pot")) * POT_SD * certainty * u)), ov_mid, 99)
-	var base_ov_half := 2 if certainty < 0.82 else 3
-	var base_pot_half := 3 if certainty < 0.82 else 4
-	var ov_half := maxi(1, int(round(float(base_ov_half) * u)))
-	var pot_half := maxi(2, int(round(float(base_pot_half) * u)))
+	# The half widths in OVR points (2|3 and 3|4 before the 12 Dec rescale).
+	var base_ov_half := 1.44 if certainty < 0.82 else 2.16
+	var base_pot_half := 2.16 if certainty < 0.82 else 2.88
+	var ov_half := maxi(1, int(round(base_ov_half * u)))
+	var pot_half := maxi(1, int(round(base_pot_half * u)))
 	return {
 		"overall_mid": ov_mid,
 		"potential_mid": pot_mid,
@@ -98,7 +99,7 @@ static func scouted_worth(p: Dictionary, club: String, seed: int, pot_weight: fl
 ## prospect's; every senior game narrows it, to under a third by 150 games,
 ## and the recruiting budget sharpens or blurs it ({"mid", "range"}).
 static func pot_read(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> Dictionary:
-	var ov := int(Rating.ovr(p, 50))
+	var ov := int(Rating.ovr(p, 64))
 	var pot := maxi(ov, int(p.get("potential", ov)))
 	var games := float((p.get("career", {}) as Dictionary).get("games", p.get("gm", 0.0)))
 	var sd := POT_SD * clampf(1.0 - games / 150.0, 0.3, 1.0) * maxf(0.25, float(uncertainty_mult))

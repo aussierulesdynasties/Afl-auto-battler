@@ -152,22 +152,25 @@ static func fold_football(allocation: Dictionary) -> Dictionary:
 
 
 ## The furthest a prospect's true rating fell outside the scouts' range, per
-## funding level (measured, tools/measure_scout_miss.gd).
-const SCOUT_WORST_MISS := [7, 6, 5, 4]
+## funding level (measured, tools/measure_scout_miss.gd: 7, 6, 5 and 4 on the
+## 1 Dec scale, 0.72 of that since the 12 Dec rescale).
+const SCOUT_WORST_MISS := [5, 4, 4, 3]
 
 ## Your recruiters' POT range on another club's player or a free agent, per
 ## funding level: about one read in this many has his true potential outside
 ## it, and by at most this much. Measured over 35 off-seasons of six seeded
 ## careers, every club as the reader, 457,871 reads a level
 ## (tools/balance/rival_reads.gd): 19.5%, 16.2%, 13.1% and 10.6% miss, the
-## worst by 7, 5, 5 and 3. The worst is also the most the read can miss by
+## worst by 7, 5, 5 and 3 on the 1 Dec scale (5, 4, 3 and 3 since the 12 Dec
+## rescale, the limits of DraftScouting.pot_read at POT_SD 2.52; the miss
+## rates are the 1 Dec measurement until it is run again). The worst is also the most the read can miss by
 ## (DraftScouting.pot_read). The reads sharpen as a player's games add up, so
 ## they miss a little more often early in a career (1 in 4 to 1 in 8 at the
 ## first off-season). tests/test_workload.gd holds both figures to the
 ## measured counts (tools/balance/rival_reads_measured.json) and to the reads.
 const RIVAL_POT_MISS_IN := [5, 6, 8, 9]
 ## The most a read of another club's player misses by at each level (see the comment above RIVAL_POT_MISS_IN).
-const RIVAL_POT_WORST_MISS := [7, 5, 5, 3]
+const RIVAL_POT_WORST_MISS := [5, 4, 3, 3]
 ## The same reads on a player under 50 games: about one in this many misses,
 ## at every funding level (143,164 reads a level: 27.2%, 26.7%, 22.8% and
 ## 22.7%). Named in the same line so the coach sees the bigger miss on young

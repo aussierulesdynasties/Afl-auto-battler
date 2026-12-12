@@ -18,12 +18,12 @@ func _summ(label: String, list: Array) -> void:
 		r["ovr"] += float(Ovr.of(p))
 		r["pot"] += float(pot)
 		r["gap"] += float(pot - int(Ovr.of(p)))
-		if pot >= 85: r["pot85"] += 1
+		if pot >= 89: r["pot85"] += 1
 		r["maxpot"] = maxi(int(r["maxpot"]), pot)
 	for b in ["18-21", "22-26", "27-30"]:
 		if bands.has(b):
 			var r: Dictionary = bands[b]
-			print("%s age %s: n=%d meanOVR=%.1f meanPOT=%.1f meanHeadroom=%.1f POT85+=%d maxPOT=%d" % [label, b, r["n"],
+			print("%s age %s: n=%d meanOVR=%.1f meanPOT=%.1f meanHeadroom=%.1f POT89+=%d maxPOT=%d" % [label, b, r["n"],
 				r["ovr"] / r["n"], r["pot"] / r["n"], r["gap"] / r["n"], r["pot85"], r["maxpot"]])
 
 func run() -> void:

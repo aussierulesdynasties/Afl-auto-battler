@@ -149,11 +149,11 @@ func _has_match(gs, user: String) -> bool:
 ## here as his expected rating next season (expected_overall). Simple,
 ## stated rules, not an optimiser:
 ##   contracts  keep an expiring player who will be in next season's best 26,
-##              or a kid (22 or under) with six points or more to grow;
+##              or a kid (22 or under) with four points or more to grow;
 ##              offer his asking price (meet a counter) over the term he
 ##              asks for; let the rest go;
 ##   trades     ("full") from each rival, the best player 30 or under who
-##              would walk into next season's side (3 points or more above
+##              would walk into next season's side (2.16 points or more above
 ##              its 22nd best): open with the pick a contender misses least,
 ##              ask what they would need (trade_counter, the trade screen's
 ##              question) and agree up to twice if it is spare - a pick, or a
@@ -220,7 +220,7 @@ func _trade_up(gs, user: String, mgmt: Dictionary) -> void:
 		var target := {}
 		for q in gs.season.lists.get(club, []):
 			var v := expected_overall(q, 1)
-			if v >= line22 + 3.0 and float(q.get("age", 30.0)) <= 30.0 \
+			if v >= line22 + 2.16 and float(q.get("age", 30.0)) <= 30.0 \
 					and (target.is_empty() or v > expected_overall(target, 1)):
 				target = q
 		if target.is_empty():
@@ -267,7 +267,7 @@ func _trade_up(gs, user: String, mgmt: Dictionary) -> void:
 			if c.is_empty() or not (c.get("theirs", []) as Array).has(tid):
 				break
 			# Agree if what they add is spare, or one of your starters the
-			# target is clearly better than (3 points or more next season):
+			# target is clearly better than (2.16 points or more next season):
 			# a lesser player and a pick for a better one.
 			var agree := true
 			for id in c["mine"]:
@@ -278,7 +278,7 @@ func _trade_up(gs, user: String, mgmt: Dictionary) -> void:
 					agree = false
 				elif not _spare(q, line26):
 					var upgrade := not _kid(q) and not given_starter \
-							and expected_overall(q, 1) <= expected_overall(target, 1) - 3.0
+							and expected_overall(q, 1) <= expected_overall(target, 1) - 2.16
 					given_starter = given_starter or upgrade
 					agree = agree and upgrade
 			if not agree:
@@ -286,9 +286,9 @@ func _trade_up(gs, user: String, mgmt: Dictionary) -> void:
 			pkg = (c["mine"] as Array).duplicate()
 
 
-## A kid still growing: 22 or under with six points or more to his POT.
+## A kid still growing: 22 or under with four points or more to his POT.
 static func _kid(q: Dictionary) -> bool:
-	return float(q.get("age", 25.0)) <= 22.0 and int(q.get("potential", 0)) - int(Ovr.of(q, 0)) >= 6
+	return float(q.get("age", 25.0)) <= 22.0 and int(q.get("potential", 0)) - int(Ovr.of(q, 0)) >= 4
 
 
 ## A player a club can spare: outside next season's best 26, and not a kid.
@@ -384,7 +384,7 @@ func _snapshot(gs, user: String) -> Dictionary:
 			"size": list.size(),
 			"payroll": Contracts.payroll(list),
 			"synergies": Traits.active(sq.ground),
-			"stars": ovrs.filter(func(v): return v >= 80.0).size(),
+			"stars": ovrs.filter(func(v): return v >= 85.0).size(),
 			"morale22": morale22(sq),
 		}
 	var by_strength := codes.duplicate()
@@ -425,17 +425,17 @@ static func expected_overall(p: Dictionary, years: int) -> float:
 		age += 1.0
 		var d := 0.0
 		if age <= 20.0:
-			d = 4.25
+			d = 3.06
 		elif age <= 23.0:
-			d = 2.5
+			d = 1.8
 		elif age <= 27.0:
-			d = 1.0
+			d = 0.72
 		elif age <= 30.0:
 			d = 0.0
 		elif age <= 33.0:
-			d = -1.5
+			d = -1.08
 		else:
-			d = -3.75
+			d = -2.7
 		if d > 0.0:
 			d = minf(d, maxf(0.0, pot - ov))
 		ov += d
@@ -559,8 +559,8 @@ func _draft_check(gs, d: Draft) -> Dictionary:
 # The junk-for-stars exploit (`manage` = "exploit")
 # ---------------------------------------------------------------------------
 ## The familiar management-sim exploit, played as hard as the trade screen
-## allows: from every rival, its best young talent (24 or under, rated 80 or
-## with a POT of 86 or more), offered for bundles of your ordinary players
+## allows: from every rival, its best young talent (24 or under, rated 85 or
+## with a POT of 90 or more), offered for bundles of your ordinary players
 ## (outside next season's 26, not kids) and your older ones (30 and over,
 ## starters included), two to five at a time, plus a late pick, keeping
 ## your first-round picks and your young starters. Every bundle the club
@@ -571,7 +571,7 @@ func _exploit(gs, user: String, mgmt: Dictionary) -> void:
 			continue
 		var targets: Array = (gs.season.lists.get(club, []) as Array).filter(func(q):
 			return float(q.get("age", 30.0)) <= 24.0 \
-					and (int(Ovr.of(q)) >= 80 or int(q.get("potential", 0)) >= 86))
+					and (int(Ovr.of(q)) >= 85 or int(q.get("potential", 0)) >= 90))
 		targets.sort_custom(func(a, b): return int(a.get("potential", 0)) > int(b.get("potential", 0)))
 		for target in targets.slice(0, 2):
 			var line26 := nth_value(gs.my_list, 25)
