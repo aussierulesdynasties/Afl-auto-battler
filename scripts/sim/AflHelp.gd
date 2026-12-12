@@ -1,7 +1,7 @@
 class_name AflHelp
 extends RefCounted
 ## AFL help (row 195; director 2026-12-12): a club that wins under WINS games YEARS seasons
-## running gets a pick at the end of round one. Every club by the same rule, yours included.
+## running gets a pick at the end of round one and MONEY more for football for a year. Every club by the same rule, yours included.
 ## - The count starts with the real 2026 ladder (a career from the real lists).
 ## - Help starts the count again ("Start counting again", 2026-12-13): helped after 2028,
 ##   a club next qualifies after 2031.
@@ -13,6 +13,8 @@ extends RefCounted
 
 const WINS := 5
 const YEARS := 3
+## The season's extra football money, in 2027 dollars.
+const MONEY := 500000
 
 
 ## The count as it stands. Before its first season is counted, a career from the real
@@ -48,8 +50,8 @@ static func settle_season(gs) -> void:
 			bad[code] = run
 			continue
 		given[code] = year
-		gs.add_news("club", "The AFL gives %s an extra pick at the end of round one, after %s seasons running under %s wins." % [
-				GameDB.club_name(code), MatchNotes.count_word(YEARS), MatchNotes.count_word(WINS)])
+		gs.add_news("club", "The AFL gives %s an extra pick at the end of round one and %s more for football, after %s seasons running under %s wins." % [
+				GameDB.club_name(code), ClubMoney.text(MONEY, year + 1), MatchNotes.count_word(YEARS), MatchNotes.count_word(WINS)])
 	gs.afl_help = {"year": year, "bad": bad, "given": given}
 
 
@@ -57,6 +59,11 @@ static func settle_season(gs) -> void:
 static func helped(gs, year: int) -> Array:
 	var given: Dictionary = (gs.afl_help as Dictionary).get("given", {})
 	return given.keys().filter(func(code): return int(given[code]) == year)
+
+
+## What the AFL adds to `club`'s football money in `year`: the season after it was helped.
+static func money(gs, club: String, year: int) -> int:
+	return MONEY if helped(gs, year - 1).has(club) else 0
 
 
 ## This off-season's help picks as the draft takes its extra picks (Draft.add_compensation):

@@ -19,6 +19,7 @@ extends RefCounted
 ##   YEAR  seed year cap_m pay_mean pay_low pay_high over_1m top_wage_k premier spread(best-worst ovr22)
 ##   CAP   seed year clubs_over over_k found carried fined under_floor front back   (the season's cap tools, CapRules:
 ##         clubs past the cap and their names, last season's breaches found, clubs with carried room, deals paid unevenly)
+##   PITCH seed year asked(club:chance y/n) confidence(low/mean/high) raised_goals clubs_with_help_money   (BoardPitch)
 ##   HELP  seed year clubs_under_5_wins helped running_count your_club   (AFL help, AflHelp)
 ##   MONEY seed year revenue_m(low/mean/high) limit_m wages_m dials_m tax_k left_m(low/mean/high) taxed repeat over_ask steps
 ##         (club money as the season starts, ClubMoney: means over every club in 2027 dollars; over_ask is the coaches
@@ -81,6 +82,7 @@ func _career(seed: int, seasons: int) -> void:
 		var few: Array = gs.season.ladder_sorted().filter(func(r): return int(r["w"]) < AflHelp.WINS).map(
 				func(r): return "%s:%d" % [r["code"], int(r["w"])])
 		_money_line(gs, seed, year)
+		_pitch_line(gs, seed, year)
 		_why_line(gs, seed, year)
 		var stars := _stars(gs)   # before the close: it opens the off-season, and rivals re-sign at once
 		gs._close_season_awards()
@@ -136,6 +138,7 @@ func _season(gs, clubs: Dictionary, per_point: float) -> void:
 		gs.season.recalc_ladder()
 		gs.last_phase = "regular"
 		MidseasonDraft.after_round(gs)
+		BoardPitch.after_round(gs, played)
 		_train(gs, played)
 		Growth.age_round(gs.season.lists, gs.season.regular_rounds())
 	gs.ensure_finals()
@@ -149,6 +152,7 @@ func _season(gs, clubs: Dictionary, per_point: float) -> void:
 		gs.season.complete_finals_week(week)
 		gs.last_phase = "done" if gs.season.is_season_over() else "finals"
 		_train(gs, week)
+		BoardPitch.after_round(gs, week)
 
 
 func _result(gs, m: Dictionary, clubs: Dictionary, per_point: float) -> Dictionary:
@@ -291,6 +295,20 @@ func _cap_line(gs, seed: int, year: int) -> void:
 func _help_line(gs, seed: int, year: int, few: Array) -> void:
 	print("HELP %d %d under5=%s helped=%s count=%s yours=%s" % [seed, year, few, AflHelp.helped(gs, year),
 			gs.afl_help.get("bad", {}), gs.my_club])
+
+
+## The pitches for this season (row 195): who asked its board, at what chance, and what it said.
+func _pitch_line(gs, seed: int, year: int) -> void:
+	var asked := []
+	for code in gs.season.clubs:
+		var a := BoardPitch.asked(gs, str(code), year)
+		if not a.is_empty():
+			asked.append("%s:%d%s" % [code, int(a["chance"]), "y" if bool(a["yes"]) else "n"])
+	var conf: Array = gs.season.clubs.map(func(c): return BoardPitch.confidence(gs, str(c)))
+	print("PITCH %d %d asked=%s confidence=%d/%.0f/%d raised=%s help=%s" % [seed, year, asked, conf.min(), _mean(conf), conf.max(),
+			gs.club_goals.keys().filter(func(c): return bool(gs.club_goals[c].get("raised", false))).map(
+				func(c): return "%s:%s" % [c, gs.club_goals[c]["key"]]),
+			gs.season.clubs.filter(func(c): return AflHelp.money(gs, str(c), year) > 0)])
 
 
 ## Club revenue, coach wages, departments and tax (row 193), every club.

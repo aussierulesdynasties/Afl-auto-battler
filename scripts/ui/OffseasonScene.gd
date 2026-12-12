@@ -280,7 +280,14 @@ func _undo_row(hv: VBoxContainer) -> void:
 ## The Budget tab: our football department's money, the three departments with Lower and
 ## Raise, what each coach is paid, and what every club spends (DepartmentMoney).
 func _budget(body: VBoxContainer) -> void:
-	DepartmentMoney.fill(body, _wide(), _change_budget)
+	DepartmentMoney.fill(body, _wide(), _change_budget, _ask_board)
+
+
+## Asks the board for more money; its answer shows on the tab.
+func _ask_board() -> void:
+	GameState.pitch_board()
+	_notice = ""
+	_build()
 
 
 ## Sets a department's level, keeps any refusal as the notice and rebuilds.

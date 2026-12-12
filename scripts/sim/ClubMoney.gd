@@ -189,10 +189,15 @@ static func fine_cut(gs, club: String, year: int) -> int:
 	return int(round(cut * 1000000.0))
 
 
-## What `club` may spend on football in `year`, tax included, after any fine.
+## One season's extra on `club`'s limit in `year`: AFL help and what its board gave it.
+static func extra(gs, club: String, year: int) -> int:
+	return AflHelp.money(gs, club, year) + BoardPitch.money(gs, club, year)
+
+
+## What `club` may spend on football in `year`, tax included, after any fine and extra.
 static func limit_for(gs, club: String, year: int) -> int:
 	var league: Array = gs.season.clubs.map(func(code): return revenue(gs, str(code)))
-	return limit(revenue(gs, club), league) - fine_cut(gs, club, year)
+	return limit(revenue(gs, club), league) - fine_cut(gs, club, year) + extra(gs, club, year)
 
 
 ## Whether `club` was past the soft cap the season before `year`.
@@ -201,9 +206,9 @@ static func repeated(gs, club: String, year: int) -> bool:
 
 
 ## The most `club` can spend on wages and departments in `year` and still pay the tax
-## on it inside its limit.
-static func spendable(gs, club: String, year: int) -> int:
-	var most := limit_for(gs, club, year)
+## on it inside its limit. `more`: with that much more to spend.
+static func spendable(gs, club: String, year: int, more := 0) -> int:
+	var most := limit_for(gs, club, year) + more
 	if not capped(year) or most <= SOFT_CAP:
 		return most
 	return SOFT_CAP + int((most - SOFT_CAP) / (1.0 + (TAX_REPEAT if repeated(gs, club, year) else TAX)))
@@ -214,9 +219,9 @@ static func tax_for(gs, club: String, year: int, spent: int) -> int:
 	return tax(spent, repeated(gs, club, year)) if capped(year) else 0
 
 
-## What coach wages leave `club`'s three departments in `year`, in $m.
-static func dial_room_m(gs, club: String, year: int) -> float:
-	return (spendable(gs, club, year) - wages(gs, club)) / 1000000.0
+## What coach wages leave `club`'s three departments in `year`, in $m. `more`: with that much more to spend.
+static func dial_room_m(gs, club: String, year: int, more := 0) -> float:
+	return (spendable(gs, club, year, more) - wages(gs, club)) / 1000000.0
 
 
 ## What `club` spends on football in the season set: wages and its departments.
