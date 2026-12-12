@@ -747,6 +747,9 @@ const WET_LOW_SUN := 0.88
 ## under the towers ran half as bright again as a clear night's (linear Y 0.59 against 0.38) and above a fine day's; soaked
 ## grass under the same towers is no brighter (11 Dec 2026, MCG from photo 07's spot: at 1.0 it is 0.38).
 const EXPOSURE_WET := {"day": 1.0, "twilight": 0.6, "night": 1.0}
+## Under cloud, the grass's bounce against the sky's own grass colour (_cloud_light): the turf's own throw-back, measured
+## with grey cards (photo R2's spot, 13 Dec 2026).
+const WET_GRASS_BOUNCE := 4.9
 ## The overcast you see on a wet day, on screen (_sky_view): near white, as a deck of cloud is in the photos, the turf
 ## under it about a fifth of its brightness (Gabba 3 Feb 2008 and Adelaide Oval 27 Nov 2008, Flickr CC BY-SA, turf to sky
 ## 0.19 and 0.16; the game 0.19 from photo 07's spot, where 0.5 drew a dark slate sky and 1.49).
@@ -1639,8 +1642,16 @@ func _cloud_light() -> void:
 	sm.set_shader_parameter("rim", WET_SKY_PAINT["rim"])
 	sm.set_shader_parameter("rim_energy", WET_SKY_PAINT["rim_energy"])
 	sm.set_shader_parameter("cloud_rim_reach", WET_SKY_PAINT["cloud_rim_reach"])
-	sm.set_shader_parameter("bowl", Color(0.16, 0.16, 0.17))
+	# The light below the rim is what the ground and the stands throw back, so it is set from them, not fitted: grey
+	# cards in photo R2's frame (sun off, rain off; 13 Dec 2026) read the turf as a 0.42 grey and the seats as about
+	# 0.34 under this overcast, but a card facing down got 0.05 of a card lying flat, the bounce near a ninth of what
+	# that turf throws back, so every underside, ledge and lower tier went near black (and blue, the film's cool lows).
+	# The grass's bounce (WET_GRASS_BOUNCE) at 4.9 makes the card facing down 0.42 of the flat one, as the turf is; the bowl
+	# (the stands below the rim) at 0.25 is the seats' 0.34 under their own light. The turf faces up and never sees
+	# either, so the open grass's brightness (EXPOSURE_WET) is unchanged.
+	sm.set_shader_parameter("bowl", Color(0.25, 0.25, 0.266))
 	sm.set_shader_parameter("grass", Color(0.14, 0.2, 0.1))
+	sm.set_shader_parameter("grass_energy", WET_GRASS_BOUNCE)
 	sm.set_shader_parameter("glow_energy", 0.0)
 	sm.set_shader_parameter("stars", 0.0)
 	sun.light_energy = 0.45
