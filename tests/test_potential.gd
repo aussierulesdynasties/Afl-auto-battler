@@ -188,6 +188,9 @@ func _test_growth_pace() -> void:
 			base = (p as Dictionary).duplicate(true)
 			break
 	base["id"] = "pace_mid"
+	# A plain midfielder: the first one in the data may be a utility, whose
+	# headline OVR carries Rating.UTILITY_BONUS on top of his attributes.
+	base.erase("utility")
 	base["gm"] = 18.0
 	base["sample"] = 18.0
 	Ovr.to(base, 71)
