@@ -1299,8 +1299,16 @@ func _test_the_44_real_lists() -> void:
 	_check(draft.count_for("WCE") == 0 and draft.user_passed_line().contains("44"),
 			"West Coast's picks pass, and the line says why (%s)" % draft.user_passed_line())
 	var after_picks := {}
+	var draft_view := {}
 	for code in after_close:
 		after_picks[code] = draft.list_now(code)
+		var how := PackedStringArray()
+		for e in draft.pick_history:
+			if str(e["club"]) == str(code):
+				how.append("%d%s" % [int(e["pick"]), "m" if bool(e.get("matched", false)) else ""])
+		draft_view[code] = "44 seen %d, leaving %d, senior seen %d of %d, picks %s" % [
+				int(draft.list_44.get(code, -1)), int(draft.leaving_44.get(code, 0)),
+				int(draft.existing_sizes.get(code, -1)), draft.list_cap(), ",".join(how)]
 	_check(gs.finish_intake_draft(), "The opening National Draft commits")
 	RookieList.settle(gs)
 	var bad := PackedStringArray()
@@ -1313,9 +1321,9 @@ func _test_the_44_real_lists() -> void:
 				if not (start_ids.get(code, []) as Array).has(str(q["id"])):
 					joined.append("%s %s/%s/%s" % [str(q["id"]), str(q.get("drafted_type", "-")),
 							str(q.get("rookie_list", "S")), str(q.get("drafted_year", "-"))])
-			bad.append("%s %d (started %d, %d after the close, %d after the picks; joined: %s)" % [code,
+			bad.append("%s %d (started %d, %d after the close, %d after the picks; draft: %s; joined: %s)" % [code,
 					RookieList.list_size(list), int(start.get(code, 0)), int(after_close.get(code, -1)),
-					int(after_picks.get(code, -1)), ", ".join(joined)])
+					int(after_picks.get(code, -1)), str(draft_view.get(code, "")), ", ".join(joined)])
 		var roles := {"RUCK": 0, "MID": 0, "DEF": 0, "FWD": 0}
 		for p in list:
 			if roles.has(str(p["role"])):
