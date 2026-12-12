@@ -473,6 +473,13 @@ const MATERIAL_FIX := {
 ## mcc_glaze_b's paint is about 1.46 x mcc_glaze's (MATERIAL_FIX), so its share is smaller for the same light.
 ## (t65c) 0.42 of t65b's: there the night glass clipped to white over 27-36% of L2 and red over 63-82% (both Sonnets).
 const LIT_ROOMS := {"mcc_glaze": 0.25, "mcc_glaze_b": 0.17, "mcc_lounge": 0.35}
+## A material's own light after dark, linear (the stand shader's night_glow, times oval_night): none by day. Optus
+## (photo 3a, night): the floodlight heads round the roof's inner edge a near-continuous white ring, the LED strips on
+## the inner rim and along the trusses lilac, the speaker pods bright white, and a warm cream strip under the rim
+## beam where the lamps light it.
+const NIGHT_GLOW := {"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.45, 0.18, 1.1),
+		"membrane_lit_lilac": Color(0.45, 0.18, 1.1),
+		"optus_pod": Color(1.1, 1.12, 1.15), "optus_rimlight": Color(1.3, 1.2, 0.95)}
 ## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
 ## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by
@@ -656,11 +663,18 @@ const SEAT_COLOURS := {
 	"s_blue": Color(0.211, 0.28, 0.448), "s_orange": Color(0.785, 0.426, 0.158),
 	"s_grey": Color(0.64, 0.648, 0.663), "s_maroon": Color(0.443, 0.129, 0.16),
 	"s_gold": Color(0.863, 0.649, 0.129), "s_teal": Color(0.135, 0.479, 0.456),
-	# Optus: each tier's colour pushed grey-blue or tan (optus build.py), the whole bowl then scaled (two passes) so the
-	# sunlit west seats match Google Earth's colour on a PC render under the same sun (tools/grounds/optus).
-	"seat_lo_blue": Color(0.411, 0.544, 0.550), "seat_lo_tan": Color(0.459, 0.556, 0.489),
-	"seat_mid_blue": Color(0.475, 0.580, 0.518), "seat_mid_tan": Color(0.518, 0.592, 0.457),
-	"seat_up_blue": Color(0.330, 0.473, 0.510), "seat_up_tan": Color(0.378, 0.485, 0.450),
+	# Optus, fitted to photo 2a's empty seats from the photo's own spot. Middle tier: each seat grey-blue or tan
+	# (optus build.py), peach-tan overall. Upper tier under the roof: pale sand seats with the odd dark one
+	# (optus/seat_classes.py: one coin per seat, share PROVISIONAL until a held-out close view agrees). The dark seats
+	# warm brown as 2a's: there they render 0.56/0.56/0.57 of the pale seats per channel (sRGB, same box), and drew
+	# 0.59/0.64/0.71 (neutral grey), so the dark paint's channels times 0.949/0.875/0.803 (photo over game).
+	# The lower tier is one grey-blue class (optus/seat_classes.py: 2a in shade and the 2022 near seats show one seat
+	# colour; 2a's tan in the sun is sun between the roof's shadow stripes). Fitted per channel, in linear light, to 2a's
+	# shaded lower seats (58/62/72; the old grey-blue drew 58/74/94, too blue under a sky that is itself less blue than
+	# the photo's, so paint, not light). PROVISIONAL until the sky item: refit then, as the balustrade's clear share.
+	"seat_lo_grey": Color(0.540, 0.454, 0.475),
+	"seat_mid_blue": Color(0.592, 0.547, 0.585), "seat_mid_tan": Color(0.645, 0.558, 0.518),
+	"seat_up_pale": Color(0.278, 0.238, 0.209), "seat_up_dark": Color(0.171, 0.140, 0.116),
 	# ENGIE Stadium: red tip-up seats on black shells with the odd orange one under the roofs, orange with
 	# some red at the open north-east end (a photo sphere in the stands, Jan 2019).
 	"seat_engie_red": Color8(206, 44, 40), "seat_engie_orange": Color8(232, 112, 36),

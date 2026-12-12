@@ -801,6 +801,10 @@ func _outside_look(now: Dictionary) -> void:
 
 ## Whether the outside's slot and stands' light have been set since the last apply.
 var _outside_lit := false
+## The look (slot and ambient source) the stands' light was last worked out for (_light_stands). Following the clock
+## builds the night's look last, so under an open sky the stands kept the night's light by day: no grey correction,
+## every face turned down took the grass's full green (Optus's roof steel, R-day r2, 11 Dec 2026).
+var _stands_for: Array = []
 
 
 ## Lamps all round (_lamps): the stadium throws no shadow. Under the sun its shadows are back.
@@ -979,6 +983,19 @@ const STAND_SHADER := preload("res://scripts/ui/match/oval3d_stand.gdshader")
 ## Share of the sun a translucent roof membrane passes to its underside (a PTFE sheet passes about 10-15%;
 ## tuned by eye against the Gabba's 2019 photo sphere).
 const MEMBRANE_THROUGH := 0.45
+## How far a ground's lit membrane glows by each panel's tilt to the sun (the stand shader's through_tilt): 0 the same
+## all over (the Gabba's sheet, tuned flat), 1 as the sun falls on the fabric's top. Under 1: the sky's light comes
+## through too, from every way at once. Optus 0.3: photo 2a at full resolution shows each vault panel evenly lit across
+## the bay; at 0.8 every barrel striped light and dark along its length (render v2, 11 Dec 2026).
+const THROUGH_TILT := {"optus": 0.3}
+## After dark the floodlit field lights a membrane's underside from below (linear, a face square to the bowl), from a
+## point this far under the field's middle; with it the night leaves out the sun's glow through the fabric (the night's
+## main light stands in for the towers, not a sun). Photo 3a (Optus, 22 May 2026 night): the underside a cool grey-white,
+## each pillow lit by its tilt to the bowl (its median sRGB about 107, 109, 112). A ground not listed keeps the sun's glow at night.
+## Optus's fabric paint was refitted to photo 2a's day underside (vault item, 11 Dec 2026: 184, 168, 136 to 136, 117, 96),
+## so its night light moved by the inverse linear ratio and the night look stays as fitted (0.28, 0.465, 0.92 before).
+const UNDER_NIGHT := {"optus": Vector3(0.545, 1.024, 1.936)}
+const UNDER_FROM := Vector3(0.0, -60.0, 0.0)
 ## The share of the night's fill an open roof's top keeps, in red, green and blue: measured to a neutral grey through
 ## the night's camera (lavapipe, 2026-12-01: the fill as it is read olive (50, 55, 43); this reads (50, 50, 50)).
 const NIGHT_ROOF_TINT := Vector3(1.0, 0.95, 1.07)
@@ -992,6 +1009,16 @@ var mirror: Oval3DMirror
 ## front (Marvel's Stadium Square glass, tools/grounds/marvel/landmarks.py: its two glass sheets reach 159 m from the
 ## middle of the field, measured on the loaded model), which is no office.
 const WINDOWS_FROM := {"marvel": 162.0}
+## Glass, the open strip over it and the roof's fascia, drawn from outside only (their faces look out): from inside the
+## bowl the sky shows through them under the roof, as through the real glass (Optus, photo 2a: sky under the roof's arches).
+const ONE_SIDED := {"optus": {"glass": 1, "strip": 1, "ledge": 1, "fascia": 1}}
+## Clear glass with open sky behind it, by ground and material: the share of that sky it lets through. Optus's
+## balustrade on the upper tier's top edge (photo 2a: the strip, posts and all, reads 0.78-0.80 of the open sky under
+## the arches beside it; drawn as plain glass it read navy 57/88/113, 0.52x the photo's 142/163/176, and left out it
+## showed the bare sky, 1.39x). The share is in linear light: at 0.69 the strip read 0.90-0.96 of the game's own sky
+## beside it on screen, so 0.85 less on screen, ~0.70 in linear: 0.47. The open wall beside each big screen is the same
+## glass (photo 2a: sky and mullions through it), so it starts at the same share.
+const CLEAR_GLASS := {"optus": {"optus_bandglass": 0.47, "optus_wingglass": 0.47}}
 
 
 ## Gives a ground model's surfaces the stands' light (called once the model is built). Surfaces the
@@ -1012,6 +1039,8 @@ func light_stands(model: Node) -> void:
 			var windows := outside and mi.has_meta("windows")   # an office block's glass (GroundModels.WINDOWED)
 			# a sheet drawn twice, inside and out (GroundModels.SHELL "both"): 1 its inside face only, 2 its outside
 			var faces := int((mi.get_meta("faces", {}) as Dictionary).get(m.resource_name, 0))
+			if faces == 0:
+				faces = int((ONE_SIDED.get(ground, {}) as Dictionary).get(m.resource_name, 0))
 			var key: Array = [m, roof, outside, windows, faces]
 			if not seen.has(key):
 				var own := ShaderMaterial.new()
@@ -1041,8 +1070,11 @@ func light_stands(model: Node) -> void:
 						and absf(m.roughness - 0.35) < 0.005):
 					own.set_shader_parameter("glass", true)
 					own.set_meta("glass", true)
+					own.set_shader_parameter("clear", float((CLEAR_GLASS.get(ground, {}) as Dictionary).get(m.resource_name, 0.0)))
 				own.set_shader_parameter("night_tint", GroundModels.night_tint(m.resource_name))
 				own.set_shader_parameter("lit_room", float(GroundModels.LIT_ROOMS.get(m.resource_name, 0.0)))
+				var glow: Color = GroundModels.NIGHT_GLOW.get(m.resource_name, Color.BLACK)
+				own.set_shader_parameter("night_glow", Vector3(glow.r, glow.g, glow.b))
 				own.set_shader_parameter("lit_windows", windows)
 				own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
 				seen[key] = own
@@ -1143,6 +1175,7 @@ static func _num(v: Variant, d: float) -> float:
 ## sky's light outside; a neutral night grey on an open roof's top and the streets at night; and
 ## the sun a lit membrane lets through.
 func _light_stands() -> void:
+	_stands_for = [slot, env.ambient_light_source]
 	_glass_sky()
 	if _stand_mats.is_empty():
 		return
@@ -1208,9 +1241,23 @@ func _light_stands() -> void:
 		# A lit membrane (the Gabba's roof, from below) is not a grey underside: the sun comes through it,
 		# so it reads bright cream as the 2019 photo sphere shows. It keeps the grey correction (without it
 		# the grass's green bounce tinted the cream olive).
+	_membrane_sun()
+
+
+## A lit membrane (the Gabba's roof, from below) is not a grey underside: the sun comes through it, so it reads bright
+## cream as the 2019 photo sphere shows. It keeps the grey correction (without it the grass's green bounce tinted the
+## cream olive). Set on every look drawn: the sun moves with the clock.
+func _membrane_sun() -> void:
+	var sun_e := sun.light_energy if sun != null and sun.visible else 0.0
+	var to_sun := sun.global_transform.basis.z.normalized() if sun != null and sun.is_inside_tree() else Vector3.UP
+	for m in _stand_mats:
 		if m.resource_name.begins_with("membrane_lit"):
-			var sun_e := sun.light_energy if sun != null and sun.visible else 0.0
-			m.set_shader_parameter("through", Vector3.ONE * MEMBRANE_THROUGH * sun_e)
+			var night := slot == VignetteKickoff.NIGHT and UNDER_NIGHT.has(ground)
+			m.set_shader_parameter("through", Vector3.ZERO if night else Vector3.ONE * MEMBRANE_THROUGH * sun_e)
+			m.set_shader_parameter("under_light", UNDER_NIGHT[ground] if night else Vector3.ZERO)
+			m.set_shader_parameter("under_from", UNDER_FROM)
+			m.set_shader_parameter("sun_to", to_sun)
+			m.set_shader_parameter("through_tilt", float(THROUGH_TILT.get(ground, 0.0)))
 
 
 ## The sky's light (its cosine-weighted mean, as the engine lights a face from the sky) for a face
@@ -1792,7 +1839,11 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 	env.tonemap_exposure = exposure
 	_tone_to_film()
 	_haze()
-	_glass_sky()
+	if _stands_for != [slot, env.ambient_light_source]:
+		_light_stands()   # the drawn look's own light on the stands (it calls _glass_sky)
+	else:
+		_glass_sky()
+		_membrane_sun()
 	_windows(windows_at(alt))
 
 

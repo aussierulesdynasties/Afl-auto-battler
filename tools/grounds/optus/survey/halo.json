@@ -1,6 +1,7 @@
-{"note": "HALO rooftop platform, digitised 2026-11-22 from the calibrated straight-down Google Earth shot g_-75_+0 (0.20 m a pixel at roof height). Model metres. A ring that leans out past the west roof edge (open centre), a deck running in along the bay to a half-round lookout over the seats, an oval opening in the deck, a lift/stair drum.",
+{"note": "HALO rooftop platform, digitised 2026-11-22 from the calibrated straight-down Google Earth shot g_-75_+0 (0.20 m a pixel at roof height). Model metres. A ring that leans out past the west roof edge (open centre), a deck running in along the bay to a half-round lookout over the seats, an oval opening in the deck, a lift/stair drum. The lookout refitted 2026-12-12 to a closer straight-down shot (0.095 m a pixel at deck height): a D-shaped walk, 1.2 m wide on its arms and 2.1 m at its tip, round a see-through grating floor over the seats; it starts at cut_x (the deck's east end).",
  "ring": {"c": [-162.3, -32.3], "r_out": 8.1, "r_in": 6.3},
- "end": {"c": [-122.6, -25.2], "r": 7.0},
+ "deck_end": {"c": [-122.6, -25.2], "r": 7.0},
+ "end": {"c": [-121.1, -24.1], "r": 6.2, "cut_x": -123.0, "grate_c": [-122.0, -24.1], "grate_r": 4.9, "bar": 0.03, "pitch": 0.5, "cross": 1.5},
  "opening": {"a": [-141.8, -28.0], "b": [-129.6, -27.6], "r": 6.0},
  "drum": {"c": [-151.2, -29.7], "r": 1.8, "h": 2.4},
  "deck_top": 43.0, "deck_thick": 0.9, "rail_h": 1.2}
