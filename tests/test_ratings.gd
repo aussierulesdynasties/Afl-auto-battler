@@ -69,10 +69,15 @@ func _flat(x: int) -> Dictionary:
 	return a
 
 
-## Eight positions (the two dual roles blends of two), each weighting real
-## attributes, each adding to 100.
+## Nine positions (the two dual roles blends of two; the Wing, director 12
+## Dec 2026, a midfield position), each weighting real attributes, each
+## adding to 100.
 func _test_weights() -> void:
-	_check(Rating.POSITIONS.size() == 8, "eight AFL positions (%d)" % Rating.POSITIONS.size())
+	_check(Rating.POSITIONS.size() == 9, "nine AFL positions (%d)" % Rating.POSITIONS.size())
+	_check(Rating.line_of("Wing") == "MID" and (Rating.LINE_POSITIONS["MID"] as Array).has("Wing")
+			and Rating.natural_lines("Wing") == ["MID"], "a Wing is a midfield position")
+	_check(Rating.spot_position("Wing", "DEF") == "Gen. Defender" and Rating.spot_position("Wing", "FWD") == "Mid-Forward",
+			"a Wing in the back line counts as a general defender, up forward as a Mid-Forward")
 	for apos in Rating.POSITIONS:
 		var w: Dictionary = Rating.WEIGHTS.get(apos, {})
 		var total := 0.0

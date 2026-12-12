@@ -16,6 +16,7 @@ func run() -> void:
 	_t("_test_identity")
 	_t("_test_vocabulary")
 	_t("_test_wing_marking")
+	_t("_test_position_wings")
 	_t("_test_named_wings")
 	_t("_test_named_players")
 	_t("_test_engine_rewards_wings")
@@ -77,6 +78,12 @@ func _test_identity() -> void:
 			"The wing flags a ball-winner, not a runner")
 	_check(Roles.fit_note(runner, "MID") == "" and Roles.fit_note(bull, "MID") == "",
 			"The centre square gives no advice")
+	# A Wing by his AFL position (director, 12 Dec 2026) is a natural wing,
+	# however much of the stoppage ball he wins.
+	var placed := bull.duplicate(true)
+	placed["apos"] = "Wing"
+	_check(Roles.is_wing(placed) and Roles.label(placed) == "Wing" and Roles.fit_note(placed, "WING") == "",
+			"A Wing by AFL position is a natural wing (%s)" % Roles.label(placed))
 
 
 func _test_vocabulary() -> void:
@@ -116,6 +123,28 @@ func _test_wing_marking() -> void:
 		if p.has("line"):
 			leaked = true
 	_check(not leaked, "Marking wings never writes onto the list players")
+
+
+## The Wings by AFL position (director, 12 Dec 2026) take the wings before
+## the rest of the midfield, the better runner first; a named wing still
+## comes first of all.
+func _test_position_wings() -> void:
+	var ground := []
+	for id in ["A1", "B1", "C1", "D1", "E1"]:
+		ground.append(_mid(id, 60, 60, 40))
+	var ball_winner: Dictionary = ground[4]
+	ball_winner["attr"]["contested_ball"] = 95
+	Roles.mark_wings(ground)
+	_check(not Roles.on_wing(ball_winner), "A ball-winner is kept off the wing")
+	ball_winner["apos"] = "Wing"
+	Roles.mark_wings(ground)
+	var wings := 0
+	for p in ground:
+		wings += 1 if Roles.on_wing(p) else 0
+	_check(Roles.on_wing(ball_winner) and wings == Roles.WING_SLOTS, "A Wing by AFL position plays on a wing (%d wings)" % wings)
+	Roles.mark_wings(ground, [str(ground[0]["id"]), str(ground[1]["id"])])
+	_check(not Roles.on_wing(ball_winner) and Roles.on_wing(ground[0]) and Roles.on_wing(ground[1]),
+			"The two named wings come before him")
 
 
 func _test_named_wings() -> void:
@@ -523,9 +552,9 @@ func _test_identities() -> void:
 	for n in ["Harris Andrews", "Sam De Koning", "Jake Lever"]:
 		_check(lab.call(n) == "Key defender", "%s is a key defender (%s)" % [n, lab.call(n)])
 	_check(lab.call("Gryan Miers") == "Small forward", "Gryan Miers is a small forward (%s)" % lab.call("Gryan Miers"))
-	# Ed Langdon left this list on 1 Dec 2026: his attributes make him a
-	# General Defender (roles from attributes, #2344).
-	for n in ["Harvey Langford", "Xavier Duursma"]:
+	# Ed Langdon, a General Defender on his attributes from 1 Dec 2026
+	# (#2344), is a Wing by his AFL position from 12 Dec 2026 (director).
+	for n in ["Harvey Langford", "Xavier Duursma", "Ed Langdon"]:
 		_check(lab.call(n) == "Wing", "%s is a wing (%s)" % [n, lab.call(n)])
 	for n in ["Clayton Oliver", "Patrick Cripps"]:
 		_check(lab.call(n) == "Inside midfielder", "%s is an inside midfielder (%s)" % [n, lab.call(n)])
@@ -575,8 +604,11 @@ func _test_listed_second_positions() -> void:
 		var listed := str(p.get("real_pos", ""))
 		if listed == "FWD" or listed == "DEF":
 			ld += 1
-			# A Mid/Fwd (roles from attributes, #2344 1 Dec) plays both lines.
-			if str(p["role"]) != listed and str(p["role"]) != "RUCK" and not Rating.natural_lines(Rating.apos_of(p)).has(listed):
+			# A Mid/Fwd (roles from attributes, #2344 1 Dec) plays both lines; a
+			# Wing CD lists as a defender keeps the back line as his second
+			# (director, 12 Dec 2026).
+			var wing_back := Rating.apos_of(p) == "Wing" and Rating.second_lines(p).has(listed)
+			if str(p["role"]) != listed and str(p["role"]) != "RUCK" and not Rating.natural_lines(Rating.apos_of(p)).has(listed) and not wing_back:
 				misread += "%s (%s reads %s) " % [p.get("real_name", ""), listed, p["role"]]
 	_check(ld >= 400, "The 2026 lists name their forwards and defenders (%d)" % ld)
 	_check(misread == "", "Every listed forward and defender plays his listed line: %s" % misread)

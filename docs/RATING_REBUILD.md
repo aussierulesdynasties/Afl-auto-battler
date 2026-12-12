@@ -92,16 +92,20 @@ the recipes alone.
 | Old spread | Marking, Endurance and Work Rate keep the new order of the players on the 30 Nov file's spread, 1-92; a Speed over 70 keeps 22/28 of what is over 70 | 1 Dec, #2415 |
 | His list | 72 players' weighted skills moved together until the overall read the number the director gave or passed | 1 Dec, #2415 |
 | Volume | Kicking and Handballing: 60% the recipe, 40% kicks or handballs a game (5+ games) | 1 Dec, #2415 |
-| Roles | 59 players rated at a position other than Wheelo's: 7 his calls, 48 by the shape of their skills, 4 in the file only | 1 Dec, #2415 |
+| Roles | 67 players rated at a position other than Wheelo's: 7 his calls, 14 Wings (his call, 12 Dec; the four Champion Data lists as defenders keep the back line as their second), 42 by the shape of their skills, 4 in the file only | 1 Dec, #2415; 12 Dec |
 | Landing | 36 players' last point or two onto the signed-off list, on one skill (two take more) | 1 Dec, #2415 |
-| Three seasons | Every skill but Speed reads 2026 (half), 2025 and 2024 (a quarter each), by games, where that lifts the overall; 232 players, only men with a 2026 season | 4 Dec, #2521 |
-| After | McCluggage 84; five rucks' Ruck on their own hit-out numbers, Gawn 93 | 4 Dec, #2521; 11 Dec, #2650 |
+| After | McCluggage's skills up 9; five rucks' Ruck on their own hit-out numbers. The shape stays; the overall is the three seasons' (Gawn 95) | 4 Dec, #2521; 11 Dec, #2650 |
+| Three seasons | Every player with a season in 2024-26 (720 of 724) lands on his three-season overall. His skills are as the recipes rate each season; a season of under 6 games is left out unless it is all he has; 2026 weighs half, 2025 0.3, 2024 0.2, each times its games out of 22; his games (Durability) are a tenth of the overall; each position's regulars (12+ games in 2026) keep the average they read on 12 Dec; a Wing reads his Wing weights alone. Speed never moves: his other weighted skills move together, whole points, until the game's overall reads it, then a last point on one skill. Replaces the 4 Dec lift-only raise (#2521) | 12 Dec |
+| Picks | The director's own overalls, landed the same way, last: Dawson 89, Xerri 84, Elliott 83, Idun 83, McCreery 81, Hill 80 and Acres 76 (both Wings) (`picks.csv`) | 12 Dec |
 
 The one-off decisions are tables in `tools/wheelo/start_2026/`, a reason on each row. `heights.csv` there holds the
 heights these ratings were worked out on, for the 178 players whose height the 11 Dec club lists changed.
-`python3 tools/wheelo/attributes.py 2026 --diff` shows how a rebuild differs from the file (nothing, as of 12 Dec); it
-needs the speed records in `C:/kt/speed`. Change a 2026 rating in these tables or steps, never in the file alone.
-The list's skill moves were worked out on the 1 Dec weights: new weights need them worked out again.
+`python3 tools/wheelo/attributes.py 2026 --diff` shows how a rebuild differs from the file (nothing, as of 12 Dec).
+Speed comes from the speed records in `C:/kt/speed`; where they are not, a rebuild keeps the file's Speed and
+speed_src, so it gives the same file anywhere. Change a 2026 rating in these tables or steps, never in the file alone.
+The list's skill moves were worked out on the 1 Dec weights. For the 720 players the three seasons land, the list,
+landing and after rows now leave only the shape they give his skills (and any Speed they move); their overalls
+(on the 1 Dec scale) no longer decide his.
 
 **In-match modifiers:** fitness (energy ×0.80-1.05), form, wet weather and opponent pressure. **No out-of-position
 cut (director ruling on #2344, 30 Nov 2026):** a player in another line plays with his own attributes; `Rating.cut`
@@ -112,7 +116,10 @@ positional distance. Sizes (director, question box): 5% a step along KD, GD, Mid
 into or out of the ruck 25%; except KD to KF or KF to KD (swingman) 10%, and KD or KF moved to Mid 20%. Each
 Technical and Footy IQ attribute plays at (1 - cut) while he is there. Which position a spot counts as (director, 2026-11-25, question box: "The line decides"): in each line, whichever position of that line is closest to his own (forward line KF, Gen Fwd or Mid-Fwd; midfield Mid or Mid-Fwd; back line KD or GD; ruck Ruck), so no cut inside his own line. A KD or KF anywhere in the midfield takes 20% (same day: "20%, as you ruled").
 
-**Lines.** His line is his AFL position's: KD and GD back, Mid and Mid-Fwd midfield, Gen Fwd and KF forward, Ruck ruck (in 2026 the club listing agrees for every player). Since #2415 there are eight positions: a Mid-Forward counts in the midfield and the forward line, a Forward-Mid in the forward line (`Rating.LINE_OF`, `Rating.LINE_POSITIONS`). His second line (director, 2026-11-25, question box: "Where CD rated him"): a line Champion Data rated him in for a season of 5+ games in the three seasons before the data season, other than his own, the one with more games if two (`line2` in the attributes files). Wheelo keeps no position for 2012 or 2014-18, nor before 2012, so the 1990-2020 starts have none.
+**Lines.** His line is his AFL position's: KD and GD back, Mid and Mid-Fwd midfield, Gen Fwd and KF forward, Ruck ruck (in 2026 the club listing agrees for every player). Since #2415 there are eight positions: a Mid-Forward counts in the midfield and the forward line, a Forward-Mid in the forward line (`Rating.LINE_OF`, `Rating.LINE_POSITIONS`). Since 12 Dec 2026 there are nine: the Wing (director) is a midfield position
+on its own weights, next to Midfielder in `Rating.ORDER`; in the back line a Wing counts as a Gen. Defender, up
+forward as a Mid-Forward. A Wing by position is a natural wing (`Roles.is_wing`) and takes a wing spot before the
+rest of the midfield (`Roles.mark_wings`); a generated player is never one. His second line (director, 2026-11-25, question box: "Where CD rated him"): a line Champion Data rated him in for a season of 5+ games in the three seasons before the data season, other than his own, the one with more games if two (`line2` in the attributes files). Wheelo keeps no position for 2012 or 2014-18, nor before 2012, so the 1990-2020 starts have none.
 
 | From \ to | KD | GD | Mid | Mid-Fwd | Gen Fwd | KF | Ruck |
 |---|---|---|---|---|---|---|---|
@@ -133,7 +140,8 @@ weighted sum of that position's 2026 regulars on these weights, so a position's 
 (`Rating.MU`). A Key Forward climbs at 0.80 of the slope (`Rating.FACTOR`; director, 30 Nov: key forwards were
 over-rated). The two dual roles are blends (`Rating.BLENDS`, `BLEND_MAIN` 0.7): a Mid-Forward is rated 70% as a
 Midfielder and 30% as a Gen. Forward, a Forward-Mid the other way round (director, 1 Dec: "70/30"); their columns
-below are those blends. Example (`Rating.gd`): Max Gawn's Ruck sum of 69.1 reads 78 + 0.828 × 20.2 = 95 (93 on the 1 Dec scale, his number, director 11 Dec 2026). Worked out
+below are those blends. The Wing's MU (50.58) is its 14 players' mean weighted sum on their three-season skills
+(12 Dec 2026). Example (`Rating.gd`): Max Gawn's Ruck sum of 69.1 reads 78 + 0.828 × 20.2 = 95 (93 on the 1 Dec scale, his number, director 11 Dec 2026). Worked out
 when shown or used, never saved, never fed back. A point of XP costs its weight times the slope
 (`Growth.xp_per_point`). Durability weighs 0 (priced in Worth instead).
 
@@ -146,28 +154,28 @@ the end segments' slopes past the ends, within 1-99. Past 72 the climb flattens 
 weighted sum of 63.5 reads 72 + 3.5 × 9 ÷ 7 = 76.5, OVR 77. A point of XP costs its weight times the stretch's slope
 where he is (`Growth.xp_per_point`). Durability weighs 0 (priced in Worth instead). Work Rate has no starting weight; Phase 4 measures one.
 
-| Attribute | KD | GD | Mid | Mid-Fwd | Fwd-Mid | Gen Fwd | KF | Ruck |
-|---|---|---|---|---|---|---|---|---|
-| Speed | 8 | 6 | 8 | 8.3 | 8.7 | 9 |  |  |
-| Endurance | 2 | 2 | 7 | 5.5 | 3.5 | 2 | 2 | 5 |
-| Strength | 11 |  | 3 | 2.1 | 0.9 |  | 8 | 4 |
-| Work Rate |  | 8 | 11 | 9.2 | 6.8 | 5 |  | 10 |
-| Kicking | 11 | 11 | 14 | 12.2 | 9.8 | 8 | 5 | 6 |
-| Handballing | 8 | 5 | 11 | 7.7 | 3.3 |  |  | 6 |
-| Marking | 11 | 10 | 4 | 5.5 | 7.5 | 9 | 13 | 5 |
-| Contested marking | 10 | 2 |  | 2.4 | 5.6 | 8 | 22 | 10 |
-| One-on-one defence | 17 | 12 |  |  |  |  |  |  |
-| Contested ball |  |  | 24 | 16.8 | 7.2 |  |  | 15 |
-| Goalkicking |  |  | 2 | 5.3 | 9.7 | 13 | 22 |  |
-| Ruck |  |  |  |  |  |  |  | 29 |
-| Vision |  | 4 | 3 | 4.2 | 5.8 | 7 |  | 6 |
-| Reading the play | 17 | 22 |  |  |  |  |  |  |
-| Pressure | 3 | 14 | 11 | 13.1 | 15.9 | 18 | 1 | 4 |
-| Forward craft |  |  |  | 5.4 | 12.6 | 18 | 25 |  |
-| Discipline | 2 | 4 | 2 | 2.3 | 2.7 | 3 | 2 |  |
+| Attribute | KD | GD | Mid | Wing | Mid-Fwd | Fwd-Mid | Gen Fwd | KF | Ruck |
+|---|---|---|---|---|---|---|---|---|---|
+| Speed | 8 | 6 | 8 | 14 | 8.3 | 8.7 | 9 |  |  |
+| Endurance | 2 | 2 | 7 | 18 | 5.5 | 3.5 | 2 | 2 | 5 |
+| Strength | 11 |  | 3 |  | 2.1 | 0.9 |  | 8 | 4 |
+| Work Rate |  | 8 | 11 | 22 | 9.2 | 6.8 | 5 |  | 10 |
+| Kicking | 11 | 11 | 14 | 14 | 12.2 | 9.8 | 8 | 5 | 6 |
+| Handballing | 8 | 5 | 11 | 4 | 7.7 | 3.3 |  |  | 6 |
+| Marking | 11 | 10 | 4 | 8 | 5.5 | 7.5 | 9 | 13 | 5 |
+| Contested marking | 10 | 2 |  |  | 2.4 | 5.6 | 8 | 22 | 10 |
+| One-on-one defence | 17 | 12 |  |  |  |  |  |  |  |
+| Contested ball |  |  | 24 |  | 16.8 | 7.2 |  |  | 15 |
+| Goalkicking |  |  | 2 |  | 5.3 | 9.7 | 13 | 22 |  |
+| Ruck |  |  |  |  |  |  |  |  | 29 |
+| Vision |  | 4 | 3 | 8 | 4.2 | 5.8 | 7 |  | 6 |
+| Reading the play | 17 | 22 |  | 4 |  |  |  |  |  |
+| Pressure | 3 | 14 | 11 | 6 | 13.1 | 15.9 | 18 | 1 | 4 |
+| Forward craft |  |  |  |  | 5.4 | 12.6 | 18 | 25 |  |
+| Discipline | 2 | 4 | 2 | 2 | 2.3 | 2.7 | 3 | 2 |  |
 
-These are the director's weights of 1 Dec 2026 (his per-weight notes on #2344, recalculated; `Rating.WEIGHTS`, #2415);
-each position sums to 100. They replace the 2026-11-25 starting table and its Phase 4 measuring plan (per position,
+These are the director's weights of 1 Dec 2026 (his per-weight notes on #2344, recalculated; `Rating.WEIGHTS`, #2415),
+and the Wing's of 12 Dec 2026; each position sums to 100. They replace the 2026-11-25 starting table and its Phase 4 measuring plan (per position,
 +10 on one attribute for every player there, 1,000 paired matches, the margin each attribute buys its weight). Phase 8 recalibrates colour cuts and grades to the stretched scale. Thresholds on it
 (director, 2026-11-26): star and extension 85, news 79, replacement player 71, POT to learn a third position 91, POT
 caps 96 for midfielders and 94 for everyone else.
