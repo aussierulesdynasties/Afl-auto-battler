@@ -246,6 +246,8 @@ var recruit_undo: Array = []
 var dead_cap := {}
 ## Each club's carried room, cap penalty and chosen overspend for the season (CapRules).
 var cap_book := {}
+## Each club's run of seasons under five wins, and who the AFL helped when (AflHelp).
+var afl_help := {}
 ## Milestone games (Milestones). Saved.
 var milestone_log := Milestones.empty()   # milestone games (Milestones.gd)
 ## Players who have left the game: id -> his name card (CareerFacts.name_card),
@@ -1291,6 +1293,7 @@ func _save_state() -> Dictionary:
 		"career_seed": career_seed,
 		"dead_cap": dead_cap,
 		"cap_book": cap_book,
+		"afl_help": afl_help,
 		"conditioning": conditioning,
 		"preseason": preseason,
 		"captaincy": captaincy,
@@ -1650,6 +1653,7 @@ func _restore_career(state: Dictionary) -> bool:
 	career_seed = int(state.get("career_seed", 0))
 	dead_cap = (state.get("dead_cap", {}) as Dictionary).duplicate(true)
 	cap_book = (state.get("cap_book", {}) as Dictionary).duplicate(true)
+	afl_help = (state.get("afl_help", {}) as Dictionary).duplicate(true)
 	conditioning = state.get("conditioning", {})
 	preseason = state.get("preseason", {})
 	# Saves from before the one pre-season match (director, 2026-11-03) may hold
@@ -2345,6 +2349,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	recruit_undo = []
 	dead_cap = {}
 	cap_book = {}
+	afl_help = {}
 	_bars = {}
 	_fa_phase = {}
 	_repl_class = {}
@@ -3513,6 +3518,7 @@ func begin_intake_draft() -> bool:
 		if active.has(str(c["club"])):
 			comps.append(c)
 	comps.append_array(new_club_picks)
+	comps.append_array(AflHelp.picks(self, order))
 	draft.set_pick_owners(draft_pick_owners(season_year))
 	draft.add_compensation(comps)
 	# Bids on tied prospects: priced by where each club finished on the
@@ -10076,6 +10082,7 @@ func open_offseason(keep_staff := false) -> void:
 		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
 	_factions_season_end()
 	CapRules.settle_season(self)   # what each club paid this season, before the money moves on
+	AflHelp.settle_season(self)
 	offseason_year = season_year
 	# Every deal from here is for next season, so the cap is next season's
 	# (1990's off-season signs under 1991's $1.6m, 2020's under 2021's
@@ -12103,6 +12110,9 @@ func draft_spot(year: int, rnd: int, origin: String) -> int:
 		for c in compensation:
 			if active.has(str(c["club"])) and int(c["after"]) < regular:
 				ahead += 1
+		for c in AflHelp.picks(self, order):
+			if int(c["after"]) < regular:
+				ahead += 1
 	return regular + ahead
 
 
@@ -13850,6 +13860,7 @@ func draft_list_spots(moved := false) -> Dictionary:
 	for pk in club_picks(my_club):
 		if int(pk["year"]) == season_year and int(pk.get("spot", 0)) > 0:
 			picks.append(int(pk["spot"]))
+	picks.append_array(_extra_spots(my_club))
 	picks.sort()
 	var left := mini(int(out["cap"]) - held, Contracts.max_list() - in_44)
 	var open := maxi(0, left)
@@ -13868,6 +13879,27 @@ func draft_list_spots(moved := false) -> Dictionary:
 		var after := draft_list_spots(true)
 		if int(after["open"]) - int(after["over"]) < left:
 			return after
+	return out
+
+
+## The overall numbers of a club's extra picks in this off-season's draft (free-agency
+## compensation and AFL help), as begin_intake_draft places them.
+func _extra_spots(code: String) -> Array:
+	if offseason_year != season_year:
+		return []
+	var order := _draft_order()
+	var active := GameDB.active_clubs(season_year)
+	var extras: Array = compensation.filter(func(c): return active.has(str(c["club"]))) + AflHelp.picks(self, order)
+	if not extras.any(func(c): return str(c["club"]) == code):
+		return []
+	var new_clubs: Dictionary = ExpansionBuild._year_picks(self, season_year, order.size(), 4)
+	for club in new_clubs:
+		extras.append_array(new_clubs[club])
+	extras = Draft.sort_extras(extras, order)
+	var out := []
+	for i in extras.size():
+		if str(extras[i]["club"]) == code:
+			out.append(int(extras[i]["after"]) + i + 1)
 	return out
 
 
@@ -17219,6 +17251,7 @@ func _prepare_media_conference(results: Array) -> void:
 			break
 		won_run += 1
 	media_conference = MediaConference.pick({
+		"contract": _press_contract(res, side, hurt), "breach": _press_breach(), "afl_help": _press_help(),
 		"result": res, "club": my_club, "opponent_name": GameDB.club_name(opp),
 		"round": round_no, "injuries": injuries, "star": star, "year": season_year, "young": young,
 		"named": _press_named(res, side, hurt), "debut": debut, "milestone": milestone, "final": fin,
@@ -17240,6 +17273,36 @@ func _prepare_media_conference(results: Array) -> void:
 		# the question itself stays as it was.
 		var j := str(media_conference.get("journalist", ""))
 		media_conference["lead"] = MediaConference.lead_in(j, press_standing(j))
+
+
+## A player of yours on $1m or more who was your best today, or one of your lowest rated
+## (director 2026-12-13, "A big contract"): {"name", "wage", "great"}, or {}.
+func _press_contract(res: Dictionary, side: int, hurt: Dictionary) -> Dictionary:
+	var rated := MatchNotes.rated_players(res, side)
+	# The best first, then the lowest rated up. Nobody hurt in the match had a poor game.
+	var at := [0] + range(rated.size() - 1, maxi(0, rated.size() - 1 - MediaConference.POOR_LAST), -1)
+	for i in at:
+		if i >= rated.size():
+			continue
+		var p := list_player(str(rated[i]["id"]))
+		if not p.is_empty() and not hurt.has(str(rated[i]["id"])) and int(p.get("salary", 0)) >= MediaConference.BIG_WAGE:
+			return {"name": GameDB.player_display_name(p), "wage": Contracts.money(int(p["salary"])), "great": i == 0}
+	return {}
+
+
+## What the AFL took off this season's cap for last season's breach, in words, or "".
+func _press_breach() -> String:
+	var fine := int(CapRules.entry(self, my_club).get("fine", 0))
+	return Contracts.money(fine) if fine > 0 else ""
+
+
+## Whom the AFL helped last off-season: your club first, else a rival. {"name", "mine"} or {}.
+func _press_help() -> Dictionary:
+	var clubs := AflHelp.helped(self, season_year - 1)
+	if clubs.is_empty():
+		return {}
+	var mine := clubs.has(my_club)
+	return {"name": GameDB.club_name(my_club if mine else str(clubs[0])), "mine": mine}
 
 
 ## Who a named answer can be about, per question: after a heavy loss your

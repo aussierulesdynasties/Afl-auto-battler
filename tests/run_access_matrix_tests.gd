@@ -142,7 +142,7 @@ const HOOKS := {
 ## (director, 2026-12-03, "Acceptable, note it"): every one is taken from the file.
 const FIELDS := ["my_club", "season_year", "start_mode", "offseason_year", "fa_closed_year",
 		"first_offseason", "opening_draft", "interview_due", "salary_cap", "dead_cap",
-		"department_budget", "department_budget_year", "rival_budgets", "cap_book", "compensation", "pick_owner",
+		"department_budget", "department_budget_year", "rival_budgets", "cap_book", "afl_help", "compensation", "pick_owner",
 		"xp_grant_key", "challenge", "board", "coach_arcs"]
 
 ## The careers each column starts from, as backup bytes, and the backup the rows load.
@@ -291,6 +291,7 @@ func _mark_backup_fields() -> void:
 	_state.department_budget_year = 2025
 	_state.rival_budgets = {BACKUP_CLUB: {"recruiting": 0, "development": 0, "high_performance": 0}}
 	_state.cap_book = {BACKUP_CLUB: {"year": 2025, "bank": {"2024": 100000}, "fine": 0, "over": 0}}
+	_state.afl_help = {"year": 2025, "bad": {BACKUP_CLUB: 2}, "given": {}}
 	_state.compensation = [{"club": BACKUP_CLUB, "player": "access_matrix_comp", "name": "Access Row",
 			"to": "MEL", "salary": 1, "years": 1, "value": 1, "after": 1}]
 	_state.pick_owner = {"2027:1:%s" % BACKUP_CLUB: "MEL"}

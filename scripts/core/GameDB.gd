@@ -528,8 +528,8 @@ var LADDER_PATH := "res://data/ladder_2026.csv"
 const LEGACY_LADDERS := "res://data/legacy/%ds/ladders.csv"
 
 
-## A real season's final ladder: rows of {"pos", "club", "finals"} in ladder
-## order. The data season reads the dataset's own ladder, any other season
+## A real season's final ladder: rows of {"pos", "club", "finals", "w"} in ladder
+## order ("w" is -1 where the file has no wins). The data season reads the dataset's own ladder, any other season
 ## its decade's file. [] when no file has that season.
 func ladder_of(season: int) -> Array:
 	var out := []
@@ -561,7 +561,8 @@ func _read_ladder(path: String, season: int) -> Array:
 		if at.has("year") and int(row[at["year"]]) != season:
 			continue
 		out.append({"pos": int(row[at["pos"]]), "club": club_code(str(row[at["club"]]).strip_edges()),
-				"finals": str(row[at["finals"]]).strip_edges() if at.has("finals") else ""})
+				"finals": str(row[at["finals"]]).strip_edges() if at.has("finals") else "",
+				"w": int(row[at["w"]]) if at.has("w") else -1})
 	out.sort_custom(func(a, b): return int(a["pos"]) < int(b["pos"]))
 	return out
 
