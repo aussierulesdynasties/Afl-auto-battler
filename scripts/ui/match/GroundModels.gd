@@ -631,15 +631,14 @@ const SEAT_COLOURS := {
 	"seat_mk_teal": Color8(38, 128, 138), "seat_mk_yellow": Color8(222, 182, 44),
 	# GMHBA, from photo p12: blue and white shells in pairs (tools/grounds/gmhba/post/post.py).
 	"seat_gmhba_blue": Color8(52, 60, 74), "seat_gmhba_white": Color8(172, 176, 180),
-	# The Ponsford and Olympic stands (bearings 239-305 and 16-69) by tier, l1 lower to l3 top, one pale warm grey
-	# in both: two close empty photos of 2022 (Olympic R1, Ponsford R2, dusk, no sun on the stands) read lower
-	# 210,206,210 and 167,161,165, middle 187,180,176 and 115,106,100, top 210,202,198 and 144,133,124. Fitted in the
-	# overcast light (the photos' light: no sun on seats or grass) to their seat-to-turf ratio (lower 2.6, middle 1.4,
-	# top 2.1), then scaled down, hue kept, until the sunlit seats' brightest tenth stays at or under 240 (Ponsford
-	# morning, Olympic twilight); the ratio still short is light. Hue halfway to the photos' with blue trimmed a little:
-	# the sky's blue in shade and the twilight sun's tan pull opposite ways.
-	"seat_mcg_po_l1": Color(0.675, 0.655, 0.637), "seat_mcg_po_l2": Color(0.70, 0.657, 0.601),
-	"seat_mcg_po_l3": Color(0.624, 0.586, 0.533),
+	# The Ponsford and Olympic stands (bearings 235-305 and 16-69) by tier, l1 lower to l3 top, one pink-grey seat in
+	# both: (e4) photo R2's (2022, overcast) sRGB medians of each tier's seat patches, as e1 read the Warne's right
+	# block, the true colour with no lift: lower (159, 152, 154), top (160, 151, 147). The middle tier sits under L3's
+	# overhang (its patches read 114, 105, 98: shade and warm downlights, the light's), so it takes the open tiers'
+	# mean. Olympic R1 (dusk) reads the same hue (lower 210, 206, 210). Was (0.675, 0.655, 0.637), (0.70, 0.657,
+	# 0.601), (0.624, 0.586, 0.533): a fit with the light in it.
+	"seat_mcg_po_l1": Color8(159, 152, 154), "seat_mcg_po_l2": Color8(160, 152, 151),
+	"seat_mcg_po_l3": Color8(160, 151, 147),
 	# The Shane Warne Stand (bearings 69-239) band by band, each fitted at exposure 1 to photo 07 (the spot, same
 	# daylight) as a ratio to that photo's own sunlit turf: L3 clear mid blue under the roof, L2b bright mid blue, L2a
 	# navy. L1 pale grey-blue from photo 05 (2024, the stand's own sign in frame): (96, 103, 103) under floodlight, over
