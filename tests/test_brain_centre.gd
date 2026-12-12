@@ -268,6 +268,8 @@ func run() -> void:
 	_t("_test_each_ruck_his_own_leap")
 	_t("_test_ruck_craft_sets_his_usual_jump")
 	_t("_test_ruck_jump_and_hand_vary")
+	_t("_test_ruck_hand_after_the_ball_is_down")
+	_t("_test_ruck_jump_from_a_stand")
 	_t("_test_ruck_craft_leap_and_arms_win_hits")
 	_t("_test_ruck_equal_rucks_even")
 	_t("_test_ruck_hit_time")
@@ -2812,6 +2814,62 @@ func _test_ruck_jump_and_hand_vary() -> void:
 			off.append("%s go together: %.3f" % [pair[0], link])
 	_check(off.is_empty(), "over %d throws each jump and each hand varies by its line, on its own: %s" % [RUCK_DRAWS,
 			str(off)])
+
+
+## A hand that would get there once the ball is down never touches it: 2
+## thousandths of a second before the ball lands he still wins the hit, 2
+## after it nobody has. The landing is inside one of the world's steps each
+## time, so the step that sees it ends later than that hand would come.
+func _test_ruck_hand_after_the_ball_is_down() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var step := float(d.need("move_step_s"))
+	var back := _circle_back(d)
+	var man := _ruck(205.0, 78.0, 34.0, 100.0)
+	var close := 0.002
+	var tried := 0
+	var bad: Array = []
+	for i in 40:
+		var top := 3.9 + 0.01 * i
+		var rc = _contest(man, man, back, back)
+		rc.throw_up_to(top, Vector2.ZERO)
+		while not rc.done():
+			rc.step()
+		var past := fposmod(rc.lands_s, step)
+		if past < 2.0 * close or past > step - 2.0 * close:
+			continue
+		tried += 1
+		for side in [-1.0, 1.0]:
+			var late = _contest(man, man, back, back)
+			# The other man's hand is a second late: no part of it.
+			late.throw_up_to(top, Vector2.ZERO, [0.0, 0.0], [rc.lands_s + side * close - rc.in_reach(0), 1.0])
+			while not late.done():
+				late.step()
+			if (late.touch(0) < INF) != (side < 0.0) or late.result != ("home" if side < 0.0 else "loose"):
+				bad.append("top %.2f m, hand %+.3f s from the landing: touch %.4f, %s" % [top, side * close, late.touch(0),
+						late.result])
+	_check(bad.is_empty() and tried >= 20, "a hand there before the ball is down hits it, one after does not (%d throws): %s" % [
+			tried, str(bad.slice(0, 4))])
+
+
+## From a stand every jump is the difference between the two published jumps
+## less (ruck_jump_running_m, ruck_jump_standing_m): a ruck already under the
+## ball, with no run, against one running in.
+func _test_ruck_jump_from_a_stand() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var man := _ruck(205.0, 78.0, 34.0, 100.0)
+	var less := float(d.need("ruck_jump_running_m")) - float(d.need("ruck_jump_standing_m"))
+	for off in [0.0, 0.06, -0.06]:
+		var rc = _contest(man, man, 0.0, _circle_back(d))
+		rc.throw_up_to(rc.top_aim(), Vector2.ZERO, [off, off])
+		_check(less > 0.0 and not rc.jumped_running(0) and rc.jumped_running(1)
+				and absf(rc.jump_now(0) - (rc.usual_jump(0) + off - less)) < EPS
+				and absf(rc.jump_now(1) - (rc.usual_jump(1) + off)) < EPS,
+				"%+.2f m on his usual %.3f m: from a stand he gets %.3f m, running %.3f m" % [off, rc.usual_jump(0),
+				rc.jump_now(0), rc.jump_now(1)])
 
 
 func _mean(values: Array) -> float:
