@@ -186,3 +186,36 @@ static func watch_lines(before: Dictionary, coaches: Dictionary, my_club: String
 			var at := GameDB.club_short(club)
 			out.append("On your watchlist: %s's contract at %s ends after %d." % [name, at, year + 1])
 	return out
+
+
+## The jobs among a club's open ones that a coach out of work would take, in
+## job order. The senior coach's job is never on it: that's you.
+static func sign_jobs(c: Dictionary, my_club: String, open: Array, year: int) -> Array:
+	var out := []
+	if not OUT_OF_WORK.has(str(c.get("status", ""))):
+		return out
+	for job in Coaches.JOBS:
+		if job == "SC" or not open.has(job):
+			continue
+		if CoachMarket.would_take(c, my_club, str(job), year):
+			out.append(str(job))
+	return out
+
+
+## The button that signs him: "Sign as forwards coach".
+static func sign_label(job: String) -> String:
+	return "Sign as %s" % _job_words(job)
+
+
+## The news when you sign a coach out of work.
+static func signed_line(c: Dictionary, job: String) -> String:
+	return "We have signed %s as our %s." % [GameDB.player_display_name(c), _job_words(job)]
+
+
+## The line under the filters: when you can sign a coach, and what stops you.
+static func window_line(window_open: bool, open_jobs: int) -> String:
+	if not window_open:
+		return "Signing opens at season close and runs to Round 1."
+	if open_jobs == 0:
+		return "No coaching job is open at our club right now."
+	return "Coaches out of work can be signed into our open jobs."

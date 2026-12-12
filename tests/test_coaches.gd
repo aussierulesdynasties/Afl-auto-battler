@@ -41,6 +41,7 @@ func run() -> void:
 	_t("_test_movement_is_visible")
 	_t("_test_board")
 	_t("_test_board_watch_lines")
+	_t("_test_board_sign")
 	# Return visits: the first-visit intros (FirstVisitIntro.gd) have their own suite.
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		GameState.set_setting("seen_%s_intro" % key, true)
@@ -50,6 +51,7 @@ func run() -> void:
 	await _t("_test_ui_first_staff")
 	await _t("_test_ui_pc")
 	await _t("_test_ui_board")
+	await _t("_test_ui_board_sign")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Coaches", self))
@@ -845,3 +847,90 @@ func _test_ui_board() -> void:
 	scene.queue_free()
 	await tree.process_frame
 	GameState.set_coach_watched(sa, false)
+
+
+## A coach out of work in a free coach's open job, the job opened by releasing
+## our forwards coach (row 191, step 2). Returns his cid, or "" when none fits.
+func _free_coach_for(job: String) -> String:
+	for c in GameState.coach_board("free"):
+		if GameState.coach_sign_jobs(str(c["cid"])).has(job):
+			return str(c["cid"])
+	return ""
+
+
+## Step 2: in the window you sign a coach out of work into an open job, by the
+## same rule as the market (CoachMarket.would_take); outside it you can't.
+func _test_board_sign() -> void:
+	_new_career("CAR")
+	GameState.season.round_index = 1
+	_check(not GameState.coach_window_open(), "Mid-season the window is shut")
+	var any_free := str(GameState.coach_board("free")[0]["cid"])
+	_check(GameState.coach_sign_jobs(any_free).is_empty(), "Mid-season nobody can be signed")
+	_check(CoachBoard.window_line(false, 0) == "Signing opens at season close and runs to Round 1.",
+			"The board says when signing opens")
+	_offseason_career("CAR")
+	_check(GameState.coach_window_open(), "After the season the window is open")
+	var fwd := str(Coaches.staff(GameState.coaches, "CAR").get("FWD", ""))
+	_check(_free_coach_for("FWD") == "", "With no job open, nobody can be signed")
+	GameState.release_staff(fwd)
+	_check(GameState._vacancy_open("FWD"), "Releasing our forwards coach opens his job")
+	var cid := _free_coach_for("FWD")
+	_check(cid != "", "A coach out of work would take the open forwards job")
+	if cid == "":
+		return
+	var c := GameState.coach(cid)
+	_check(CoachMarket.would_take(c, "CAR", "FWD", GameState.season_year),
+			"He is offered only what he would take on the market")
+	var rival := str(Coaches.staff(GameState.coaches, "GEE").get("FWD", ""))
+	_check(GameState.coach_sign_jobs(rival).is_empty(), "A rival's coach can't be signed (that's approaching, step 3)")
+	_check(not GameState.coach_sign_jobs(cid).has("SC"), "The senior coach's job is never offered")
+	_check(not GameState.sign_free_coach(cid, "MID"), "A job that isn't open can't be filled")
+	var line := CoachBoard.signed_line(c, "FWD")
+	_check(GameState.sign_free_coach(cid, "FWD"), "Sign puts him in the job")
+	_check(str(Coaches.staff(GameState.coaches, "CAR").get("FWD", "")) == cid,
+			"He is our forwards coach")
+	_check(str(c.get("status", "")) == "club" and str(c.get("club", "")) == "CAR", "His record says so too")
+	_check(not GameState._vacancy_open("FWD"), "The job is no longer open")
+	var said := false
+	for n in GameState.news:
+		if str(n.get("text", "")) == line:
+			said = true
+	_check(said, "The news says we signed him (%s)" % line)
+	var on := false
+	for b in GameState.coach_board("all"):
+		if str(b["cid"]) == cid:
+			on = true
+	_check(not on, "He leaves the board")
+	_check(not GameState.sign_free_coach(cid, "FWD"), "He can't be signed twice")
+	_check(line.length() <= 70, "The news line is short (%s)" % line)
+
+
+## The board's Sign button, in the window with a job open.
+func _test_ui_board_sign() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	_offseason_career("CAR")
+	GameState.release_staff(str(Coaches.staff(GameState.coaches, "CAR").get("FWD", "")))
+	var cid := _free_coach_for("FWD")
+	_check(cid != "", "Someone out of work would take the forwards job")
+	tree.root.size = Vector2i(390, 844)
+	var scene: Control = load("res://scenes/CoachBoardScene.tscn").instantiate()
+	tree.root.add_child(scene)
+	for i in range(3):
+		await tree.process_frame
+	var window := scene.find_child("BoardWindow", true, false) as Label
+	_check(window != null and window.text == CoachBoard.window_line(true, 1), "The board says jobs are open")
+	var signs := scene.find_children("BoardSign_*", "Button", true, false)
+	_check(signs.size() == GameState.coach_board("free").filter(func(c):
+			return GameState.coach_sign_jobs(str(c["cid"])).has("FWD")).size(),
+			"Every coach who would take the job has a Sign button (%d)" % signs.size())
+	var b := scene.find_child("BoardSign_%s_FWD" % cid, true, false) as Button
+	_check(b != null and b.text == "Sign as forwards coach", "His row offers the forwards job")
+	if b != null:
+		await _press(b, "Sign as forwards coach")
+		await tree.process_frame
+	_check(str(Coaches.staff(GameState.coaches, "CAR").get("FWD", "")) == cid, "Pressing Sign signs him")
+	_check(scene.find_children("BoardSign_*", "Button", true, false).is_empty(), "With the job filled, no Sign buttons are left")
+	window = scene.find_child("BoardWindow", true, false) as Label
+	_check(window != null and window.text == CoachBoard.window_line(true, 0), "The board says no job is open")
+	scene.queue_free()
+	await tree.process_frame

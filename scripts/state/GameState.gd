@@ -17828,7 +17828,7 @@ func coach(cid: String) -> Dictionary:
 
 
 ## The coach board (CoachBoard, row 191): coaches out of work and at rival
-## clubs, for a filter in CoachBoard.FILTERS. Nobody moves from here.
+## clubs, for a filter in CoachBoard.FILTERS.
 func coach_board(filter := "all") -> Array:
 	var out := CoachBoard.entries(coaches, my_club, filter)
 	# Same as the Staff screen: fill in a term or record a new game hasn't set yet.
@@ -17843,6 +17843,34 @@ func set_coach_watched(cid: String, on: bool) -> void:
 		return
 	CoachBoard.set_watched(coaches[cid], on)
 	_dirty = true
+
+
+## The coach market's window (row 191, director 11 Dec): from season close to
+## Round 1. The board stays open all year; signings wait for the window.
+func coach_window_open() -> bool:
+	return season != null and (season.is_season_over() or season.round_index == 0)
+
+
+## The open jobs at your club a coach out of work would take now, in job
+## order (CoachBoard.sign_jobs). Empty outside the window.
+func coach_sign_jobs(cid: String) -> Array:
+	if not coach_window_open() or not coaches.has(cid):
+		return []
+	var open := []
+	for v in staff_vacancies:
+		open.append(str(v["job"]))
+	return CoachBoard.sign_jobs(coaches[cid], my_club, open, season_year)
+
+
+## Signs a coach out of work into one of your open jobs (row 191, step 2), with
+## a line in the news. False when he can't be signed for it now. Marks dirty.
+func sign_free_coach(cid: String, job: String) -> bool:
+	if not coach_sign_jobs(cid).has(job):
+		return false
+	var c: Dictionary = coaches[cid]
+	appoint_staff(job, cid)
+	add_news("coaching", CoachBoard.signed_line(c, job))
+	return true
 
 
 ## Your council as the cards' advisors name it, {seat: {"name", "role"}}
