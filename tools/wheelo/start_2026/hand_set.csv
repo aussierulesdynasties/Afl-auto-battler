@@ -1,0 +1,115 @@
+step,club,first,last,overall,changes,why
+list,PAD,Aliir,Aliir,84,speed-1 endurance-1 strength-1 kicking-1 handballing-1 marking-1 contested_marking-1 one_on_one-1 reading_play-1 pressure-1 discipline-1,he passed this number; the new skills had moved it
+list,FRE,Andrew,Brayshaw,82,speed+4 endurance+4 strength+4 work_rate+4 kicking+4 handballing+4 marking+4 contested_ball+4 goalkicking+4 vision+4 pressure+4 discipline+4,his number
+list,WBD,Bailey,Dale,79,speed-2 endurance-2 work_rate-2 kicking-2 handballing-2 marking-2 contested_marking-2 one_on_one-2 vision-2 reading_play-2 pressure-2 discipline-2,he passed this number; the new skills had moved it
+list,GEE,Bailey,Smith,86,speed-5 endurance-5 strength-5 work_rate-5 kicking-5 handballing-5 marking-5 contested_ball-5 goalkicking-5 vision-5 pressure-5 discipline-5,his number
+list,GCS,Ben,King,83,endurance+5 strength+5 kicking+5 marking+5 contested_marking+5 pressure+5 forward_craft+5 discipline+5,his number
+list,GCS,Bodhi,Uwland,82,speed-1 endurance-1 work_rate-1 kicking-1 handballing-1 marking-1 contested_marking-1 one_on_one-1 vision-1 reading_play-1 pressure-1 discipline-1,his number
+list,GWS,Brent,Daniels,79,speed+5 endurance+5 strength+5 work_rate+5 kicking+5 handballing+5 marking+5 contested_marking+5 contested_ball+5 goalkicking+5 vision+5 pressure+3 forward_craft+5 discipline+5,he passed this number; the new skills had moved it
+list,SYD,Brodie,Grundy,84,endurance-1 strength-1 work_rate-1 kicking-1 handballing-1 marking-1 contested_marking-1 contested_ball-1 ruck-1 vision-1 pressure-1,he passed this number; the new skills had moved it
+list,FRE,Caleb,Serong,82,speed+2 endurance+2 strength+2 work_rate+2 kicking+2 handballing+2 marking+2 contested_ball+2 goalkicking+2 vision+2 pressure+2 discipline+2,his number
+list,SYD,Chad,Warner,82,speed-2 endurance-2 strength-2 work_rate-2 kicking-2 handballing-2 marking-2 contested_marking-2 contested_ball-2 goalkicking-2 vision-2 pressure-2 forward_craft-2 discipline-2,he passed this number; the new skills had moved it
+list,BRL,Charlie,Cameron,80,speed-6 endurance-6 work_rate-6 kicking-6 marking-6 contested_marking-6 goalkicking-6 vision-6 pressure-6 forward_craft-6 discipline-6,his number
+list,SYD,Charlie,Curnow,85,endurance-3 strength-3 kicking-3 marking-3 contested_marking-3 goalkicking-3 pressure-3 forward_craft-3 discipline-3,he passed this number; the new skills had moved it
+list,GWS,Connor,Idun,82,speed+2 work_rate+2 kicking+2 handballing+2 marking+2 contested_marking+2 one_on_one+2 vision+2 reading_play+2 pressure+2 discipline+2,his number
+list,COL,Darcy,Cameron,78,endurance-1 strength-1 work_rate-1 kicking-1 handballing-1 marking-1 contested_marking-1 contested_ball-1 ruck-1 vision-1 pressure-1,he passed this number; the new skills had moved it
+list,ADE,Darcy,Fogarty,80,endurance-2 strength-2 kicking-2 marking-2 contested_marking-2 goalkicking-2 pressure-2 forward_craft-2 discipline-2,his number
+list,BRL,Darcy,Wilmot,80,speed+2 endurance+2 work_rate+2 kicking+2 handballing+2 marking+2 contested_marking+2 one_on_one+2 vision+2 reading_play+3 pressure+2 discipline+2,his number
+list,HAW,Dylan,Moore,78,speed+1 endurance+1 work_rate+1 kicking+1 marking+1 contested_marking+1 goalkicking+1 vision+1 pressure+1 forward_craft+1 discipline+1,he passed this number; the new skills had moved it
+list,WBD,Ed,Richards,88,speed-2 endurance-2 strength-2 work_rate-2 kicking-2 handballing-2 marking-2 contested_ball-2 goalkicking-2 vision-2 pressure-2 discipline-2,he passed this number; the new skills had moved it
+list,SYD,Errol,Gulden,85,speed-1 endurance-1 strength-1 work_rate-1 kicking-1 handballing-1 marking-1 contested_ball-1 goalkicking-1 vision-1 pressure-1 discipline-1,he passed this number; the new skills had moved it
+list,PAD,Esava,Ratugolea,77,speed-4 endurance-4 strength-4 kicking-4 handballing-4 marking-4 contested_marking-4 one_on_one-4 reading_play-4 pressure-4 discipline-4,his number
+list,WCE,Harley,Reid,84,contested_ball-1,he passed this number; the new skills had moved it
+list,BRL,Harris,Andrews,89,speed-1 endurance-1 strength-1 kicking-1 handballing-1 marking-1 contested_marking-1 one_on_one-1 reading_play-1 pressure-1 discipline-1,he passed this number; the new skills had moved it
+list,NTH,Harry,Sheezel,85,speed+4 endurance+4 strength+4 work_rate+4 kicking+4 handballing+4 marking+4 contested_ball+4 goalkicking+4 vision+4 pressure+4 discipline+4,he passed this number; the new skills had moved it
+list,STK,Hugo,Garcia,79,speed+3 endurance+3 strength+3 work_rate+3 kicking+3 handballing+3 marking+3 contested_ball+3 goalkicking+3 vision+3 pressure+3 discipline+3,he passed this number; the new skills had moved it
+list,SYD,Isaac,Heeney,88,speed+1 endurance+1 strength+1 work_rate+1 kicking+1 handballing+1 marking+1 contested_ball+1 goalkicking+1 vision+1 pressure+1 discipline+1,he passed this number; the new skills had moved it
+list,ADE,Izak,Rankine,86,endurance+5 strength+5 work_rate+5 kicking+5 handballing+5 marking+5 contested_marking+5 contested_ball+5 goalkicking+5 vision+5 pressure+5 forward_craft+5 discipline+5,his number
+list,RIC,Jack,Ross,78,speed+1 endurance+1 strength+1 work_rate+1 kicking+1 handballing+1 marking+1 contested_ball+1 goalkicking+1 vision+1 pressure+1 discipline+1,he passed this number; the new skills had moved it
+list,MEL,Jack,Steele,80,speed+1 endurance+1 strength+1 work_rate+1 kicking+1 handballing+1 marking+1 contested_ball+1 goalkicking+1 vision+1 pressure+1 discipline+1,his number
+list,CAR,Jacob,Weitering,85,speed+6 endurance+6 strength+6 kicking+6 handballing+6 marking+6 contested_marking+6 reading_play+6 pressure+6 discipline+6,his number
+list,HAW,Jai,Newcombe,84,speed+1 endurance+1 strength+1 work_rate+1 kicking+1 handballing+1 marking+1 contested_ball+1 goalkicking+1 vision+1 pressure+1 discipline+1,his number
+list,WCE,Jake,Waterman,78,endurance+1 strength+1 kicking+1 marking+1 contested_marking+1 goalkicking+1 pressure+1 forward_craft+1 discipline+1,he passed this number; the new skills had moved it
+list,HAW,James,Sicily,87,speed+2 endurance+2 strength+2 kicking+2 handballing+2 marking+2 contested_marking+2 one_on_one+2 pressure+2 discipline+2,he passed this number; the new skills had moved it
+list,GEE,Jeremy,Cameron,81,endurance+6 strength+6 kicking+6 marking+6 contested_marking+6 goalkicking+6 pressure+6 forward_craft+6 discipline+6,his number
+list,COL,Jeremy,Howe,80,speed+1 endurance+1 strength+1 kicking+1 handballing+1 marking+1 contested_marking+1 one_on_one+1 reading_play+1 pressure+1 discipline+1,he passed this number; the new skills had moved it
+list,COL,Jordan,de Goey,79,speed+4 endurance+4 work_rate+4 kicking+4 marking+4 contested_marking+4 goalkicking+4 vision+4 pressure+4 forward_craft+4 discipline+4,he passed this number; the new skills had moved it
+list,PAD,Jordon,Sweet,78,endurance-2 strength-2 work_rate-2 kicking-2 handballing-2 marking-2 contested_marking-2 contested_ball-2 ruck-2 vision-2 pressure-2,he passed this number; the new skills had moved it
+list,HAW,Josh,Battle,80,speed+2 strength+2 kicking+2 handballing+2 marking+2 contested_marking+2 one_on_one+3 reading_play+2 pressure+2 discipline+2,his number
+list,FRE,Josh,Treacy,83,endurance-1 strength-1 kicking-1 marking-1 contested_marking-1 goalkicking-1 pressure-1 forward_craft-1 discipline-1,he passed this number; the new skills had moved it
+list,ADE,Josh,Worrell,80,speed-3 endurance-3 work_rate-3 kicking-3 handballing-3 marking-3 contested_marking-3 one_on_one-3 vision-3 reading_play-3 pressure-3 discipline-3,his number
+list,FRE,Jye,Amiss,82,endurance-2 strength-2 kicking-2 marking-2 contested_marking-2 goalkicking-2 pressure-2 forward_craft-2 discipline-2,he passed this number; the new skills had moved it
+list,MEL,Kade,Chandler,80,speed+1 endurance+1 work_rate+1 kicking+1 marking+1 contested_marking+1 goalkicking+1 vision+1 pressure+1 forward_craft+1 discipline+1,he passed this number; the new skills had moved it
+list,BRL,Kai,Lohmann,80,speed-5 endurance-5 work_rate-5 kicking-5 marking-5 contested_marking-5 goalkicking-5 vision-5 pressure-5 forward_craft-5 discipline-5,his number
+list,MEL,Kysaiah,Pickett,88,speed+4 endurance+7 strength+7 work_rate+7 kicking+7 handballing+7 marking+7 contested_marking+7 contested_ball+7 goalkicking+7 vision+7 pressure+7 forward_craft+7 discipline+7,his number
+list,GWS,Lachie,Ash,81,speed-3 endurance-3 work_rate-3 kicking-3 handballing-3 marking-3 contested_marking-3 one_on_one-3 vision-3 reading_play-3 pressure-3 discipline-3,his number
+list,BRL,Lachie,Neale,86,speed+3 endurance+3 strength+2 work_rate+3 kicking+3 handballing+3 marking+3 contested_ball+3 goalkicking+3 vision+3 pressure+3 discipline+3,he passed this number; the new skills had moved it
+list,NTH,Luke,Davies-Uniacke,84,speed-1 endurance-1 strength-1 work_rate-1 kicking-1 handballing-1 marking-1 contested_ball-1 goalkicking-1 vision-1 pressure-1 discipline-1,he passed this number; the new skills had moved it
+list,WBD,Marcus,Bontempelli,91,speed-1 endurance-1 strength-1 work_rate-1 kicking-1 handballing-1 marking-1 contested_ball-1 goalkicking-1 vision-1 pressure-1 discipline-1,his number
+list,GCS,Matt,Rowell,85,speed+1 endurance+1 strength+1 work_rate+1 kicking+1 handballing+1 marking+1 contested_ball+1 goalkicking+1 vision+1 discipline+1,his number
+list,MEL,Max,Gawn,90,endurance-6 strength-6 work_rate-6 kicking-6 handballing-6 marking-6 contested_marking-6 contested_ball-6 ruck-6 vision-6 pressure-6,his number
+list,STK,Max,Hall,82,contested_ball-2,he passed this number; the new skills had moved it
+list,GEE,Max,Holmes,85,speed-2 endurance-2 strength-2 work_rate-2 kicking-2 handballing-2 marking-2 contested_ball-2 goalkicking-2 vision-2 pressure-2 discipline-2,he passed this number; the new skills had moved it
+list,PAD,Mitch,Georgiades,78,endurance-1 strength-1 kicking-1 marking-1 contested_marking-1 goalkicking-1 pressure-1 forward_craft-1 discipline-1,he passed this number; the new skills had moved it
+list,SYD,Nick,Blakey,85,speed-1 endurance-1 work_rate-1 kicking-1 handballing-1 marking-1 contested_marking-1 one_on_one-1 vision-1 reading_play-1 pressure-1 discipline-1,he passed this number; the new skills had moved it
+list,CAR,Nick,Haynes,79,speed+2 endurance+2 work_rate+2 kicking+2 handballing+2 marking+2 contested_marking+2 one_on_one+2 vision+2 reading_play+2 pressure+2 discipline+2,he passed this number; the new skills had moved it
+list,HAW,Nick,Watson,88,speed-2 endurance-2 work_rate-2 kicking-2 marking-2 contested_marking-2 goalkicking-2 vision-2 pressure-2 forward_craft-3 discipline-2,his number
+list,GCS,Noah,Anderson,86,speed-1 endurance-1 strength-1 work_rate-1 kicking-1 handballing-1 marking-1 contested_ball-1 goalkicking-1 vision-1 pressure-1 discipline-1,he passed this number; the new skills had moved it
+list,GEE,Oliver,Henry,80,speed-2 endurance-2 work_rate-2 kicking-2 marking-2 contested_marking-2 goalkicking-2 vision-2 pressure-2 forward_craft-1 discipline-2,his number
+list,CAR,Patrick,Cripps,83,speed+4 endurance+4 strength+4 work_rate+4 kicking+4 handballing+4 marking+4 contested_ball+2 goalkicking+4 vision+4 pressure+4 discipline+4,his number
+list,GEE,Patrick,Dangerfield,81,speed+1 endurance+1 work_rate+1 kicking+1 marking+1 contested_marking+1 goalkicking+1 vision+1 pressure+1 forward_craft+1 discipline+1,his number
+list,BRL,Ryan,Lester,80,speed+1 endurance+1 work_rate+1 kicking+1 handballing+1 marking+1 contested_marking+1 one_on_one+1 vision+1 reading_play+1 pressure+1 discipline+1,he passed this number; the new skills had moved it
+list,GWS,Sam,Taylor,78,speed+1 endurance+1 strength+1 kicking+1 handballing+1 marking+1 contested_marking+1 reading_play+1 pressure+1 discipline+1,he passed this number; the new skills had moved it
+list,CAR,Sam,Walsh,81,speed+2 endurance+2 strength+2 work_rate+2 kicking+2 handballing+2 marking+2 contested_ball+2 goalkicking+2 vision+2 pressure+2 discipline+2,he passed this number; the new skills had moved it
+list,FRE,Shai,Bolton,83,speed+2 endurance+2 strength+2 work_rate+2 kicking+2 handballing+2 marking+2 contested_ball+2 goalkicking+2 vision+2 pressure+2 discipline+2,his number
+list,RIC,Toby,Nankervis,79,endurance+1 strength+1 work_rate+1 kicking+1 handballing+1 marking+1 contested_marking+1 contested_ball+1 ruck+1 vision+1 pressure+1,he passed this number; the new skills had moved it
+list,SYD,Tom,Papley,82,speed+1 endurance+1 work_rate+1 kicking+1 marking+1 contested_marking+1 goalkicking+1 vision+1 pressure+1 forward_craft+1 discipline+1,he passed this number; the new skills had moved it
+list,MEL,Tom,Sparrow,80,speed+1 endurance+1 strength+1 work_rate+1 kicking+1 handballing+1 marking+1 contested_ball+1 goalkicking+1 vision+1 discipline+1,his number
+list,GCS,Touk,Miller,80,speed+4 endurance+4 strength+4 work_rate+4 kicking+4 handballing+4 marking+4 contested_marking+4 contested_ball+4 goalkicking+4 vision+4 pressure+4 forward_craft+4 discipline+4,his number
+list,ADE,Wayne,Milera,81,speed+2 endurance+2 work_rate+2 kicking+2 handballing+2 marking+2 contested_marking+2 one_on_one+2 vision+2 reading_play+2 pressure+2 discipline+2,his number
+list,BRL,Will,Ashcroft,85,speed+2 endurance+2 strength+2 work_rate+2 kicking+2 handballing+2 marking+2 contested_ball+2 goalkicking+2 vision+2 pressure+2 discipline+2,his number
+list,CAR,Will,Hayward,79,speed+1 endurance+1 work_rate+1 kicking+1 marking+1 contested_marking+1 goalkicking+1 vision+1 pressure+1 forward_craft+1 discipline+1,he passed this number; the new skills had moved it
+list,ESS,Zach,Merrett,85,speed+4 endurance+4 strength+4 work_rate+4 kicking+4 handballing+4 marking+4 contested_ball+4 goalkicking+4 vision+4 pressure+4 discipline+4,his number
+list,PAD,Zak,Butters,90,speed+2 endurance+2 strength+2 work_rate+2 kicking+2 handballing+2 marking+2 contested_ball+2 goalkicking+2 vision+2 pressure+2 discipline+2,his number
+landing,ADE,Sam,Berry,73,goalkicking-1,the last point onto the signed-off list
+landing,ADE,Rory,Laird,71,handballing+1,the last point onto the signed-off list
+landing,ADE,Brayden,Cook,66,vision-1,the last point onto the signed-off list
+landing,ADE,Luke,Nankervis,67,vision+1,the last point onto the signed-off list
+landing,ADE,Isaac,Cumming,60,contested_ball-3,the last point onto the signed-off list
+landing,COL,Jordan,de Goey,79,kicking-7 handballing-8 forward_craft-4,the last point onto the signed-off list
+landing,ESS,Sam,Durham,74,vision+1,the last point onto the signed-off list
+landing,ESS,Jacob,Farrow,66,contested_marking+1,the last point onto the signed-off list
+landing,ESS,Dyson,Sharp,63,contested_ball-1,the last point onto the signed-off list
+landing,GCS,Bodhi,Uwland,82,vision-1,the last point onto the signed-off list
+landing,GCS,Christian,Petracca,77,contested_ball-3,the last point onto the signed-off list
+landing,GWS,Toby,Bedford,64,contested_ball-2,the last point onto the signed-off list
+landing,GWS,Harry,Rowston,58,strength-1,the last point onto the signed-off list
+landing,HAW,Josh,Ward,70,endurance-1,the last point onto the signed-off list
+landing,HAW,Will,McCabe,58,contested_ball-2,the last point onto the signed-off list
+landing,MEL,Caleb,Windsor,62,kicking-4,the last point onto the signed-off list
+landing,MEL,Latrelle,Pickett,59,work_rate-1,the last point onto the signed-off list
+landing,NTH,Jy,Simpkin,70,contested_marking+1,the last point onto the signed-off list
+landing,NTH,Tristan,Xerri,82,pressure-1,the last point onto the signed-off list
+landing,NTH,Lachy,Dovaston,62,work_rate-1,the last point onto the signed-off list
+landing,PAD,Jason,Horne-Francis,79,strength-1,the last point onto the signed-off list
+landing,PAD,Christian,Moraes,52,contested_ball-4,the last point onto the signed-off list
+landing,PAD,Jackson,Mead,58,forward_craft-2,the last point onto the signed-off list
+landing,PAD,Jack,Lukosius,71,goalkicking-2,the last point onto the signed-off list
+landing,RIC,Sam,Grlj,60,vision-1,the last point onto the signed-off list
+landing,RIC,Ben,Miller,73,speed-1,the last point onto the signed-off list
+landing,RIC,Sam,Cumming,62,handballing-1,the last point onto the signed-off list
+landing,RIC,Sam,Lalor,73,forward_craft-3,the last point onto the signed-off list
+landing,STK,Bradley,Hill,74,contested_marking-1,the last point onto the signed-off list
+landing,STK,Darcy,Wilson,73,contested_ball-2,the last point onto the signed-off list
+landing,STK,Tobie,Travaglia,60,vision-1,the last point onto the signed-off list
+landing,WCE,Bailey,Williams,79,kicking-4 handballing-4,the 1 Dec model read Jack Williams' season for him
+landing,WCE,Jack,Graham,68,contested_ball-2,the last point onto the signed-off list
+landing,WCE,Elijah,Hewett,57,contested_marking-1,the last point onto the signed-off list
+landing,WCE,Sandy,Brock,65,speed+1,the last point onto the signed-off list
+landing,WBD,Joel,Freijah,71,contested_ball-1,the last point onto the signed-off list
+after,BRL,Hugh,McCluggage,84,speed+9 endurance+9 strength+9 work_rate+9 kicking+9 handballing+9 marking+9 contested_marking+9 contested_ball+9 goalkicking+9 vision+9 pressure+9 forward_craft+9 discipline+9,director 4 Dec
+after,COL,Darcy,Cameron,80,ruck+1,director 11 Dec: Ruck on his own hit-out numbers
+after,MEL,Max,Gawn,93,endurance+2 strength+2 work_rate+2 kicking+2 handballing+2 marking+2 contested_marking+2 contested_ball+2 ruck+6 vision+2 pressure+2,"director 11 Dec: Ruck on his own hit-out numbers, and 93 overall"
+after,PAD,Jordon,Sweet,78,endurance-1 strength-1 work_rate-1 kicking-1 handballing-1 marking-1 contested_marking-1 contested_ball-1 ruck+2 vision-1 pressure-1,director 11 Dec: Ruck on his own hit-out numbers
+after,RIC,Toby,Nankervis,83,endurance+1 strength+1 work_rate+1 kicking+1 handballing+1 marking+1 contested_marking+1 contested_ball+1 ruck-1 vision+1 pressure+1,director 11 Dec: Ruck on his own hit-out numbers
+after,SYD,Brodie,Grundy,85,endurance-1 strength-1 work_rate-1 kicking-1 handballing-1 marking-1 contested_marking-1 contested_ball-1 ruck+1 vision-1 pressure-1,director 11 Dec: Ruck on his own hit-out numbers

@@ -157,6 +157,44 @@ static func would_take(c: Dictionary, club: String, job: String, year: int) -> b
 	return true
 
 
+## Approached by `club` for `job` (row 191, director 11 Dec): a coach at
+## another club listens to a step up by the usual rule (would_take), or to the
+## same level of job once his contract has a year or less left. A club that
+## sacked him or let him go waits as it would for a coach out of work.
+static func would_listen(c: Dictionary, club: String, job: String, year: int) -> bool:
+	if would_take(c, club, job, year):
+		return true
+	if str(c.get("status", "")) != "club" or str(c.get("club", "")) == club:
+		return false
+	if move_kind(str(c["job"]), job) != "lateral":
+		return false
+	if int(c.get("contract_to", year + 2)) > year + 1:
+		return false
+	var probe := c.duplicate()
+	probe["status"] = "free"
+	return would_take(probe, club, job, year)
+
+
+## A club fills a job a coach has just left mid-window (you took him): the
+## best coach out of work who would take it, or a new coach when nobody
+## would. Nobody is taken from a third club, so nothing chains on. Returns his cid.
+static func fill_club_job(coaches: Dictionary, club: String, job: String, year: int, seed: int) -> String:
+	var best := ""
+	var best_score := -INF
+	for cid in coaches:
+		var c: Dictionary = coaches[cid]
+		if str(c.get("status", "")) == "club" or not would_take(c, club, job, year):
+			continue
+		var s := hire_score(c, club, job, year, seed)
+		if s > best_score:
+			best_score = s
+			best = str(cid)
+	if best == "":
+		best = str(_generate(coaches, year, seed, {"emergency": 0}, job)["cid"])
+	_appoint(coaches[best], club, job, year, seed)
+	return best
+
+
 ## Credible for a senior coaching job.
 static func sc_eligible(c: Dictionary, year: int) -> bool:
 	if bool(c.get("former_sc", false)):
