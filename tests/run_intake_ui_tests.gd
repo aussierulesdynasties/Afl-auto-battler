@@ -486,13 +486,13 @@ func _test_bid_sheet_by_taps(do_match: bool) -> void:
 			draft_gd.hold_rivals = false
 		else:
 			draft._rival_step()
-	print("DBG %s idx %d of %d finished %s guard %d me %s" % [tag, draft.pick_index, draft.pick_sequence.size(), str(draft.is_finished()), guard, me])
-	print("DBG seq ", draft.pick_sequence)
-	print("DBG passed ", draft.passed_picks)
+	push_error("DBG %s idx %d of %d finished %s guard %d me %s" % [tag, draft.pick_index, draft.pick_sequence.size(), str(draft.is_finished()), guard, me])
+	push_error("DBG seq " + str(draft.pick_sequence))
+	push_error("DBG passed " + str(draft.passed_picks))
 	for c in draft.existing_sizes.keys():
-		print("DBG club %s size %d leaving %d drafted %d open %d" % [c, int(draft.existing_sizes.get(c, 0)), int(draft.leaving_senior.get(c, 0)), draft.count_for(c), draft.open_spots(c)])
+		push_error("DBG club %s size %d leaving %d drafted %d open %d" % [c, int(draft.existing_sizes.get(c, 0)), int(draft.leaving_senior.get(c, 0)), draft.count_for(c), draft.open_spots(c)])
 	for h in draft.pick_history:
-		print("DBG pick ", h.get("club", ""), " ", h.get("pick", ""), " ", h.get("name", h.get("id", "")))
+		push_error("DBG pick " + str(h))
 	var k: int = draft.pick_index + 1
 	var bidder: String = draft.current_club()
 	var son: Dictionary = draft._best_ai_pick(bidder)
