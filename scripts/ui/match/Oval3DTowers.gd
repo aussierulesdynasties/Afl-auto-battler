@@ -212,8 +212,15 @@ static func throws_shadow(n: Node) -> void:
 ## How many towers throw the men's shadows (Oval3DQuality "tower_shadows"), at most four (the
 ## renderer draws four directional shadows at once).
 func set_shadows(n: int) -> void:
-	_shadows = clampi(n, 0, 4)
+	_shadows = shadows_for(RenderingServer.get_current_rendering_method(), n)
 	set_level(level)
+
+
+## The shadowed beams a renderer gets: none on the web build (Compatibility), which lit the field with every shadowed
+## beam ~4.6x its unshadowed light (night play view 1.7x the phone's, measured 13 Dec 2026); its towers light by their
+## spill alone, as a tower without a shadowed beam does.
+static func shadows_for(method: String, n: int) -> int:
+	return 0 if method == "gl_compatibility" else clampi(n, 0, 4)
 
 
 ## How far the lights are up: 0 off, 1 a night game. The heads glow whenever they are on.
