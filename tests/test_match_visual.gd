@@ -3830,15 +3830,19 @@ func _check_turf3d(oval: Oval3D) -> void:
 	var film_ok: bool = turf.film == null or turf.film.get_shader_parameter("balance") == Oval3DTurf.BALANCE[VignetteKickoff.NIGHT]
 	_check(turf.broadcast == 1.0 and float(turf.mat.get_shader_parameter("true_colour")) == 1.0 and film_ok,
 			"The 3D picture is in broadcast colour: turf colour read once, the night's white balance on the film")
-	# E4: wet overcast day clears blue seen_zenith/seen_horizon, keeps fill neutral and uses neutral camera balance.
+	# E4: a wet overcast day's seen sky is neutral grey cloud (no clear day's blue left in it), darker upward; the fill is
+	# neutral and the camera balance neutral.
 	turf.apply(VignetteWeather.WET, VignetteKickoff.DAY)
 	var wet_sm: ShaderMaterial = turf.env.sky.sky_material if turf.env.sky != null else null
 	var wet_sz = wet_sm.get_shader_parameter("seen_zenith") if wet_sm != null else null
 	var wet_sh = wet_sm.get_shader_parameter("seen_horizon") if wet_sm != null else null
 	var wet_bal_ok: bool = turf.film == null or turf.film.get_shader_parameter("balance") == Vector3.ONE
-	_check(wet_sz is Color and (wet_sz as Color).a == 0.0 and wet_sh is Color and (wet_sh as Color).a == 0.0
+	# grey, at most a slight blue (the rain photo's top of frame 106, 112, 121), never warm or green
+	var grey := func(c) -> bool: return c is Color and c.b - c.r > -0.01 and c.b - c.r < 0.05 \
+			and absf(c.g - c.r) < 0.02 and c.g <= c.b + 0.01
+	_check(grey.call(wet_sz) and grey.call(wet_sh) and (wet_sz as Color).r < (wet_sh as Color).r
 			and turf.fill.light_color.is_equal_approx(Color(0.98, 0.98, 0.98)) and wet_bal_ok,
-			"Wet overcast day clears blue sky overrides and uses neutral balance/fill")
+			"Wet overcast day: grey cloud (slightly blue at most) darker upward, neutral balance/fill")
 	turf.apply("", VignetteKickoff.DAY)
 	var day_bal_ok: bool = turf.film == null or turf.film.get_shader_parameter("balance") == Oval3DTurf.BALANCE[VignetteKickoff.DAY]
 	_check(day_bal_ok, "Clear day keeps day white balance")

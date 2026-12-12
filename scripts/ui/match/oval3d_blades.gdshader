@@ -14,6 +14,7 @@ uniform vec3 grass_b : source_color = vec3(0.18, 0.43, 0.19);
 uniform float true_colour = 0.0;
 uniform float turf_gain = 1.0;
 uniform vec3 turf_warm = vec3(1.08, 1.0, 0.76);
+uniform vec3 turf_fit = vec3(1.0);
 uniform float wet = 0.0;
 uniform float hot = 0.0;
 uniform float wind = 0.0;
@@ -81,6 +82,9 @@ void vertex() {
 	}
 	tint = mix(vec3(dot(tint, vec3(0.3, 0.59, 0.11))), tint, 0.72);
 	tint *= mix(vec3(1.0), turf_warm, true_colour);
+	vec3 f = tint * turf_fit;   // the turf's own fit (oval3d_ground.gdshader), brightness kept
+	const vec3 W = vec3(0.2126, 0.7152, 0.0722);
+	tint = f * pow(dot(pow(max(tint, vec3(0.0)), vec3(2.2)), W) / max(dot(pow(max(f, vec3(0.0)), vec3(2.2)), W), 1e-6), 1.0 / 2.2);
 	tint *= hue < 0.08 ? vec3(1.5, 1.2, 0.7) : vec3(0.85 + 0.35 * hash1(seed * 13.0));
 	tint = mix(tint, tint * vec3(1.3, 1.2, 0.75), hot * step(0.6, hash1(seed * 17.0)));
 }

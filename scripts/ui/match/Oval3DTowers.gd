@@ -32,7 +32,10 @@ const ATTEN := 0.55
 ## The light the towers together put on the middle of the ground. Measured with
 ## tools/visual/capture_night3d.gd: open grass under the MCG's towers a little brighter and
 ## yellower than a fine day's (rule 2.81), as lit turf reads on a night broadcast.
-const CENTRE_LIGHT := 1.5
+## Cut to a third with the night's exposure opened 2.8 times (Oval3DTurf.TOWER_NIGHT_OPEN), 11 Dec 2026: the stands
+## catch only the ambient spill, so at 1.5 the turf ran far too bright for them (turf to the MCG's top deck 3.06, 2.31
+## before the day's turf gain, against 1.63 in the real night photos); now 1.67, the night turf near the day's.
+const CENTRE_LIGHT := 0.48
 ## The share of all the towers' light carried by the shadow-throwing beams, shared among those
 ## that throw one (the rest is every tower's spill). Each shadow takes its beam's light out of
 ## the turf behind a man, so with the beams carrying most of the light each shadow reads, faintly,
@@ -52,6 +55,11 @@ const GLOW_SIZE := 34.0
 ## redraws the screen and would paint over anything see-through drawn before it), like the club
 ## rings, and still hidden behind a stand or a roof in front of them.
 const GLOW_PRIORITY := Material.RENDER_PRIORITY_MAX
+## In rain each head's light spreads into a wide bright haze (the MCG rain photo, 1 Apr 2024, from high behind the
+## western goals: a glow about 60 m across round each lit head, against 34 m of halo in dry air): the glow's size and
+## its halo's strength while it rains (set_rain).
+const RAIN_GLOW_GROW := 3.0
+const RAIN_HALO := 0.6
 ## The roof-line lights (m across).
 const DOT_SIZE := 1.6
 ## The least gap between two roof-line lights (m).
@@ -85,6 +93,17 @@ var _roofline: MultiMeshInstance3D
 var _shadows := 4
 ## How far the lights are up: 0 off, 1 a night game (set_level).
 var level := 0.0
+## Whether it is raining (set_rain): the heads' glow spreads.
+var rain := false
+## How strongly the rain's glow shows (set_rain): 1 against a dark sky, less against a day's bright cloud.
+var rain_glow := 1.0
+
+
+## Rain on or off: the heads' glow spreads into the falling water (RAIN_GLOW_GROW, RAIN_HALO), at strength glow.
+func set_rain(on: bool, glow := 1.0) -> void:
+	rain = on
+	rain_glow = glow
+	set_level(level)
 
 
 ## The towers for a ground model laid in `oval` (GroundModels.instantiate's root).
@@ -236,8 +255,12 @@ func set_level(k: float) -> void:
 		beams[i].light_energy = (total * share / n if beam else 0.0) * _beam_k[i] * level
 	for g in _glows:
 		g.visible = on
+		(g.mesh as QuadMesh).size = Vector2.ONE * GLOW_SIZE * (RAIN_GLOW_GROW if rain else 1.0)
 	if _glow_mat != null:
-		_glow_mat.set_shader_parameter("strength", minf(1.0, level * 4.0))
+		# in rain the heads burn full and their light spreads wide in the falling water
+		_glow_mat.set_shader_parameter("strength", rain_glow if rain else minf(1.0, level * 4.0))
+		_glow_mat.set_shader_parameter("halo_amount", RAIN_HALO if rain else 0.45)
+		_glow_mat.set_shader_parameter("cone", 1.0 if rain else 0.0)
 	if _roofline != null:
 		_roofline.visible = on
 	for l in _lamps:

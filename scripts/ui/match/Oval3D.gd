@@ -279,11 +279,11 @@ func build(p_director: MatchDirector, home: String, away: String) -> void:
 	mat.roughness = 0.6
 	ball.material_override = mat
 	add_child(ball)
-	if towers != null:
-		# The men, the umpires and the ball throw the towers' shadows (the stadium does not).
-		for p in players + umpires:
-			Oval3DTowers.throws_shadow(p["node"])
-		Oval3DTowers.throws_shadow(ball)
+	# The men, the umpires and the ball throw the night lights' shadows, the towers' and a roofed ground's rim lamps'
+	# (Oval3DTurf._night); the stadium does not.
+	for p in players + umpires:
+		Oval3DTowers.throws_shadow(p["node"])
+	Oval3DTowers.throws_shadow(ball)
 	camera = Camera3D.new()
 	camera.fov = 30.0
 	camera.far = maxf(_far_m if _far_view else 0.0, GroundModels.view_far(GroundModels.slug_for(ground) if ground != "" else ""))
