@@ -765,7 +765,15 @@ const DAY_GRASS_BOUNCE := 7.8
 ## On screen, so set for each look's own exposure (EXPOSURE_WET). Under a full deck the cloud against the turf hardly
 ## changes with the sun's height, so the wet day holds the late photo's ratios too (at 2.2 the day's sky stood 4.9 to
 ## 5.9 times the turf, white, the towers and roofline lost in it).
-const WET_SKY_TARGET := {"day": 0.37, "twilight": 0.2}
+## The day's deck is as bright from the top of the frame to the roofline: photo R2 (grey day, 2022) reads 248 to 250
+## top to bottom and the 2019 overcast MCG photo (J. S. Barber, CC BY 2.0) 0.98 top over low, where the deck lit only
+## low by the rim drew 0.71. The day's light reaches up the whole deck (WET_DAY_RIM_REACH; the rain at dusk keeps
+## WET_SKY_PAINT's) and its target drops so the deck over the roofline keeps its brightness (0.099 linear from R2's spot,
+## 13 Dec 2026); the deck's level against the stands was already past R2's floor (sky 6.7 times the beam face, the
+## photo's sky at clip: at least 3.2), so only the slope changes. The seen sky is not in the light (the cubemap pass):
+## the stands read the same before and after.
+const WET_SKY_TARGET := {"day": 0.222, "twilight": 0.2}
+const WET_DAY_RIM_REACH := 2.5
 ## The rain's cloud as seen (_cloud_light): dark textured grey (lit tops, darker bellies), blue-grey and darker upward
 ## (zenith; the photo's top of frame 106, 112, 121) and lit a neutral grey low down by the towers' light in the rain
 ## (rim, at rim_energy), so it rises about twice from the top of the frame to the roofline, as in the rain photo (at 1.0
@@ -1708,7 +1716,7 @@ func _cloud_light() -> void:
 	sm.set_shader_parameter("seen_horizon", Color(0.67, 0.67, 0.67, 1.0))
 	sm.set_shader_parameter("rim", WET_SKY_PAINT["rim"])
 	sm.set_shader_parameter("rim_energy", WET_SKY_PAINT["rim_energy"])
-	sm.set_shader_parameter("cloud_rim_reach", WET_SKY_PAINT["cloud_rim_reach"])
+	sm.set_shader_parameter("cloud_rim_reach", WET_SKY_PAINT["cloud_rim_reach"] if slot == VignetteKickoff.TWILIGHT else WET_DAY_RIM_REACH)
 	# The light below the rim is what the ground and the stands throw back, so it is set from them, not fitted: grey
 	# cards in photo R2's frame (sun off, rain off; 13 Dec 2026) read the turf as a 0.42 grey and the seats as about
 	# 0.34 under this overcast, but a card facing down got 0.05 of a card lying flat, the bounce near a ninth of what
