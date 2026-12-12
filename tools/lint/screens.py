@@ -37,6 +37,7 @@ def check_font_size_one_place(root):
 ## cue that says the same thing, how many lines it is on]. The count pins each part to its
 ## lines, so a new line that happens to contain one still has to be read and counted.
 COLOUR_CUES = {
+    "DepartmentMoney.gd": [["return UiKit.BAD", "the tax's block and dot sit beside its row, which says Tax and the amount", 1]],
     "BenchDrawer.gd": [["UiKit.BAD if mark == PlayerMarks.HURT", "the line under the name says Injured: ... or Tired: ..., beside his mark", 1]],
     "PreSeasonScene.gd": [["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1]],
     "CaptaincySheet.gd": [["UiKit.BAD if off_bad", "the reason he can't lead, in words", 1]],
@@ -92,7 +93,7 @@ COLOUR_CUES = {
         ["return [\"Re-signed\"", "the row says Re-signed", 1],
         ["return [\"Talks broke down\"", "the row says Talks broke down", 1],
         ["terms[\"refuse\"]", "his reason in words", 1],
-        ["room_after >= 0 else UiKit.BAD", "none, over the cap", 1],
+        ["over <= 0 else UiKit.BAD", "none, over the cap", 1],
         ["verdict[\"ok\"]", "the club's reason in words", 1]],
     "OptionsSheet.gd": [["UiKit.BAD if bad", "the status line in words", 1]],
     "PlayerSheet.gd": [

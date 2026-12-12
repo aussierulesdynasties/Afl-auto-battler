@@ -833,7 +833,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	if gs.season != null:
 		left = maxi(0, gs.season.regular_rounds() - gs.season.round_index)
 	out["wait_price"] = ClubLife.wait_words(p, int(round(
-			Growth.points_per_game(int(p.get("potential", Rating.ovr(p, 60)))) * float(left))))
+			Growth.points_per_game(int(p.get("potential", Rating.ovr(p, 71)))) * float(left))))
 	# His learning project, for the development talk (T5.r93).
 	out.merge(project_facts(gs, p), true)
 	# The result of his role trial, for the card that reports it.

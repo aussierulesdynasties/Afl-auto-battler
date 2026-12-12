@@ -16,6 +16,7 @@ const SCENES := {
 	"offseason": "res://scenes/OffseasonScene.tscn",
 	"training": "res://scenes/TrainingScene.tscn",
 	"staff": "res://scenes/StaffScene.tscn",
+	"coach_board": "res://scenes/CoachBoardScene.tscn",
 	"coaching": "res://scenes/CoachingScene.tscn",
 	"season_review": "res://scenes/SeasonReviewScene.tscn",
 	"forge": "res://scenes/ClubForgeScene.tscn",

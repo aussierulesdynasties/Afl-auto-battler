@@ -1049,7 +1049,7 @@ func _test_player_club_follows_list() -> void:
 	var backed_id := str(backed_p["id"])
 	_check(GameState.save_career(), "The re-draft career saves")
 	var state: Dictionary = CareerSave.read(GameState.save_path)
-	_check(int(state.get("career_version", 0)) == 2, "A new save is format 2")
+	_check(int(state.get("career_version", 0)) == 3, "A new save is format 3 (OVR and POT on the 12 Dec scale)")
 	var meta: Dictionary = CareerSave.read_meta(GameState.save_path)
 	state["career_version"] = 1
 	CareerSave.write(state, meta, GameState.save_path)
@@ -1071,16 +1071,17 @@ func _test_player_club_follows_list() -> void:
 	for p in GameState.my_list:
 		if str(p["id"]) == backed_id:
 			_check(Backing.memory_bits(p) == kept, "A second load leaves the run as it was")
-	# A format 2 save is left as it is.
+	# A format 3 save is left as it is.
 	GameState.season.lists["COL"][0]["club"] = "GEE"
 	_check(GameState.save_career(), "The migrated career saves again")
 	_check(GameState.load_career() and str(GameState.season.lists["COL"][0]["club"]) == "GEE",
-			"A format 2 save is not migrated a second time")
+			"A format 3 save is not migrated a second time")
 	# A real-lists career already agrees: the migration has nothing to change.
 	GameState.reset()
 	GameState.replay_seed = SUITE_SEED
 	GameState.begin_real_lists()
 	GameState.choose_real_club("GEE")
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	guard = 0
 	while not GameState.draft.is_finished() and guard < 400:
 		guard += 1
@@ -1383,6 +1384,7 @@ func _test_honoured_ratings_survive_reload() -> void:
 	GameState.career_seed = SUITE_SEED
 	GameState.begin_real_lists()
 	GameState.choose_real_club("BRL")
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	var guard := 0
 	while GameState.draft != null and not GameState.draft.is_finished() and guard < 400:
 		guard += 1

@@ -14,6 +14,14 @@ var failures: Array[String] = []
 
 ## Seeded: every random draw (premade histories, the draft) runs from SUITE_SEED.
 const SUITE_SEED := 2027
+
+## Known broken: the 2028 and 2030 starts play from shipped histories, and the
+## one real rating scale (CAREER_VERSION 3, 12 Dec 2026) made them stale. None
+## can be remade while no match is played (MatchSim.ENGINE_ON, docs/TODO.md
+## row 233). Director, 2026-12-12: mark these starts known broken until the
+## brain plays matches and the histories are remade; then call this in run()
+## again and empty this list.
+const HISTORY_STARTS_OFF := ["_test_premade_histories"]
 const NAMES := {"FRE": "Fremantle", "GEE": "Geelong", "MEL": "Melbourne", "STK": "St Kilda"}
 
 
@@ -50,12 +58,13 @@ func run(tree: SceneTree) -> void:
 	_t("_test_whose_pick")
 	_t("_test_payoff_and_failure_apart")
 	_t("_test_writes_nothing")
-	await _t("_test_premade_histories")
+	# The premade histories test is known broken for now (HISTORY_STARTS_OFF).
 	_tree.root.size = Vector2i(390, 844)
 	await _settle()
 	await _t("_test_sheet_shows_it_once")
 	GameState.delete_saved_career()
-	print(Ran.line("Career tale", self))
+	print("Career tale: known broken, not run until matches return: " + ", ".join(PackedStringArray(HISTORY_STARTS_OFF)))
+	print(Ran.line("Career tale", self, [], HISTORY_STARTS_OFF))
 	for f in failures:
 		print("  FAIL: " + f)
 

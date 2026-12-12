@@ -109,11 +109,14 @@ static func is_mid(p: Dictionary) -> bool:
 	return str(p.get("role", "")) == "MID" or Traits.plays(p, "MID")
 
 
-## A natural wing: a midfielder whose running game (against other 2026
-## midfielders) clearly outweighs his ball-winning.
+## A natural wing: a Wing by his AFL position (director, 12 Dec 2026), or a
+## midfielder whose running game (against other 2026 midfielders) clearly
+## outweighs his ball-winning.
 static func is_wing(p: Dictionary) -> bool:
 	if not is_mid(p) or str(p.get("role", "")) == "RUCK":
 		return false
+	if Rating.apos_of(p) == "Wing":
+		return true
 	if float(p.get("gm", 0.0)) >= WING_STAT_GAMES:
 		var gms := float(p["gm"])
 		if float(p.get("cl", 0.0)) / gms >= WING_NEVER_CLEARANCES 				or float(p.get("cp", 0.0)) / gms >= WING_NEVER_CONTESTED:
@@ -226,6 +229,8 @@ static func label(p: Dictionary) -> String:
 		return ""
 	var role := str(p.get("role", ""))
 	if role == "MID":
+		if Rating.apos_of(p) == "Wing":
+			return "Wing"
 		if is_tagger(p):
 			return "Tagger"
 		if is_wing(p):
@@ -301,8 +306,9 @@ static func is_key_post(p: Dictionary, line: String) -> bool:
 
 
 ## Which of the midfielders on the ground play the wings: the named ones
-## first, then the best runners among the rest. Marks copy["line"] = "WING"
-## on the slot copies (never the list player). `ground` holds slot copies.
+## first, then the Wings by AFL position (the better runner first), then the
+## best runners among the rest. Marks copy["line"] = "WING" on the slot
+## copies (never the list player). `ground` holds slot copies.
 static func mark_wings(ground: Array, named: Array = []) -> void:
 	var mids := []
 	for p in ground:
@@ -313,6 +319,18 @@ static func mark_wings(ground: Array, named: Array = []) -> void:
 	for p in mids:
 		if named.has(str(p["id"])) and wings.size() < WING_SLOTS:
 			wings.append(p)
+	var natural := []
+	for p in mids:
+		if not wings.has(p) and Rating.apos_of(p) == "Wing":
+			natural.append(p)
+	natural.sort_custom(func(a, b):
+		if not is_equal_approx(wing_fit(a), wing_fit(b)):
+			return wing_fit(a) > wing_fit(b)
+		return str(a["id"]) < str(b["id"]))
+	for p in natural:
+		if wings.size() >= WING_SLOTS or mids.size() - wings.size() <= 1:
+			break
+		wings.append(p)
 	var rest := []
 	for p in mids:
 		if not wings.has(p):
