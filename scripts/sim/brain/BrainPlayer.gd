@@ -190,7 +190,7 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 				why = "his %s is over: %s" % [job, str(id).replace("_", " ")]
 				job = ""
 				break
-	if job == "man" and _holding(view) == -_side and _is_nearest_to(view, view.ball_holder):
+	if job != "" and job != "press" and _holding(view) == -_side and _is_nearest_to(view, view.ball_holder):
 		job = "press"
 		why = "their ball: he is nearest now, he goes at the man with it"
 	if job == "":

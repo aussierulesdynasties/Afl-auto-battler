@@ -57,12 +57,13 @@ extends RefCounted
 ## The tackle (body.json tackle_goes, DIR-2026-12-13-TACKLE): once the other side
 ## has had its 0.7 s to react to the gather (reaction_s), every one of them within
 ## a metre of the man with the ball (tackle_reach, middle to middle) has one go at
-## him, the nearest first, and a man who gets there later has his as he arrives.
+## him, the nearest first (a stand-in, gap S-tackle-order), and a man who gets
+## there later has his as he arrives.
 ## His chance is his Pressure's share of his Pressure and the holder's Strength,
 ## from the world's dice; each further man on the same holder counts
 ## tackle_next_man_share of what the man before him did. The first go that works
-## catches him ("tackle", by the tackler): he stays where he is, whatever his mind
-## wants, until the ball leaves his hands. One that does not is a "broken_tackle"
+## catches him ("tackle", by the tackler): he goes nowhere of his own, whatever his
+## mind wants, until the ball leaves his hands; men running into him still shove him. One that does not is a "broken_tackle"
 ## (for the minds only) and that man has no second go at him. What a caught man
 ## can do with the ball is the next step's. Free kicks for a tackle are not played yet.
 ##
@@ -340,6 +341,8 @@ func step() -> void:
 		ruck_contest.step()
 		_place_rucks()
 	bodies.part(_moves, began, step_s, [HOME_RUCK, AWAY_RUCK] if ruck_contest != null else [])
+	if is_caught(_holder):
+		(men[_holder]["move"] as BrainMovement).stop()   # shoved, he picks up no pace of his own
 	var landed := ball.landings
 	if ball.mode == BrainBall.Mode.HELD:
 		var at: Vector2 = (men[ball.holder]["move"] as BrainMovement).pos

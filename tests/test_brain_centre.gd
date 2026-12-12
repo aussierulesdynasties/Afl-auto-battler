@@ -3757,7 +3757,8 @@ func _hand_ball(w, holder: int) -> void:
 ## share of his Pressure and the man's Strength, the nearest first, and each
 ## further man counting half as much as the one before him (DIR-2026-12-13-TACKLE,
 ## "A: but tune it so its not a constant stoppage fest ... give diminishing
-## returns to the second tackler's tackle contribution"). The board's example,
+## returns to the second tackler's tackle contribution"; the half is the builder's
+## starting figure, not his). The board's example,
 ## Sparrow 94 and Viney 95 on Daicos 50, is here. The man's own side and anyone
 ## over a metre off have none.
 func _test_a_tackle_goes_by_pressure_against_strength() -> void:
@@ -3932,6 +3933,20 @@ func _test_a_caught_man_stays_put() -> void:
 			_check(w.ok() and int(w.caught_by) == -1 and at_catch == null and tackles.is_empty()
 					and (w.gone_at as Array).size() == (1 if case == "broken" else 0),
 					"%s: nobody catches him: %s" % [case, str(w.gone_at)])
+	# Another man runs into him once he is caught: shoved, he picks up no pace of his own.
+	var w = _tackle_world(6, [[6, from, 50, NEXT_TO_NOTHING], [24, from + Vector2(0.0, 0.6), 50, 50],
+			[25, from + Vector2(9.0, 0.0), 50, 50]], {25: from + Vector2(-9.0, 0.0)})
+	if w == null:
+		return
+	var quickest := 0.0
+	var shoved := 0.0
+	for n in 100:
+		w.step()
+		if w.is_caught(6):
+			quickest = maxf(quickest, (w.men[6]["move"]).vel.length())
+			shoved = maxf(shoved, (w.men[6]["move"]).pos.distance_to(from))
+	_check(w.ok() and w.is_caught(6) and shoved > 0.01 and quickest == 0.0 and (w.men[6]["move"]).carry_left() == 0.0,
+			"a caught man run into picks up no pace: %.2f m/s, shoved %.2f m" % [quickest, shoved])
 	_check(runs.size() == 3 and (runs[1] as Vector2).distance_to(runs[2]) < 0.05,
 			"a man who breaks a tackle runs on as if nobody had touched him: %s" % str(runs))
 
@@ -3988,7 +4003,8 @@ func _test_the_nearest_man_goes_at_the_holder() -> void:
 	_check(bad.is_empty() and when.size() == TACKLE_SEEDS and caught > 0 and caught < TACKLE_SEEDS,
 			"somebody goes at every man who gathers it, and some break it (%d ball-ups): %s" % [when.size(), str(bad.slice(0, 4))])
 	_check(int(pressing.get(1, 0)) > TACKLE_SEEDS / 2, "mostly one man goes at him: %s" % str(pressing))
-	# He is suddenly beside another of theirs, who was minding his man: that one goes.
+	# He is suddenly beside another of theirs, who was minding his man, or holding
+	# his wing: that one goes.
 	var w = _whole(_world(_players(two), RUCK_SEED, null, two, WORLD_GROUND, true), "a new nearest man")
 	if w == null:
 		return
@@ -3999,15 +4015,17 @@ func _test_the_nearest_man_goes_at_the_holder() -> void:
 	for n in 20:
 		w.step()
 	var h := int(w.ball.holder)
-	var back := (18 if h < 18 else 0) + _slot_index("CB")
-	var before: String = w.job_of(back)
-	var mv = w.men[h]["move"]
-	mv.pos = (w.men[back]["move"]).pos + Vector2(0.0, 2.0)
-	mv.set_target(mv.pos)
-	for n in 14:
-		w.step()
-	_check(w.ok() and before == "man" and w.job_of(back) == "press",
-			"the man now nearest goes at him: he had \"%s\", now \"%s\" %s" % [before, w.job_of(back), _said(w)])
+	var their := 18 if h < 18 else 0
+	var wing := their + _slot_index("WL" if w.job_of(their + _slot_index("WL")) == "wing_hold" else "WR")
+	for k in [[their + _slot_index("CB"), "man"], [wing, "wing_hold"]]:
+		var before: String = w.job_of(k[0])
+		var mv = w.men[h]["move"]
+		mv.pos = (w.men[k[0]]["move"]).pos + Vector2(0.0, 2.0)
+		mv.set_target(mv.pos)
+		for n in 14:
+			w.step()
+		_check(w.ok() and before == k[1] and w.job_of(k[0]) == "press",
+				"the man now nearest goes at him: he had \"%s\", now \"%s\" %s" % [before, w.job_of(k[0]), _said(w)])
 
 
 ## Each man's job from his position's own duty (slots.json P1): a back minds

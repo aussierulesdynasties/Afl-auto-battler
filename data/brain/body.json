@@ -632,13 +632,13 @@
 		]
 	},
 	"tackle_goes": {
-		"text": "Once the other side has had its 0.7 s to react to the gather (reaction_s), every one of them within a metre (tackle_reach) of the man with the ball has one go at him, the nearest first. His chance is his Pressure's share of his Pressure and the man's Strength: Viney (95) catches Nick Daicos (50) 66 times in 100. Caught, he cannot run on or kick; one who breaks it plays on.",
+		"text": "Once the other side has had its 0.7 s to react to the gather (reaction_s), every one of them within a metre (tackle_reach) of the man with the ball has one go at him (who goes first: tackle_order). His chance is his Pressure's share of his Pressure and the man's Strength: Viney (95) catches Nick Daicos (50) 66 times in 100. Caught, he cannot run on or kick; one who breaks it plays on.",
 		"src": [
 			"DIR-2026-12-13-TACKLE",
 			"DIR-2026-12-11-REACT",
 			"REPO-RATINGS"
 		],
-		"note": "His table gives Speed and Endurance a fifth of tackling each. They count here only by who gets there. Being heavier does not count by itself: Strength, which is half weight for height, does."
+		"note": "His table gives Speed and Endurance a fifth of tackling each. They count here only by who gets there. Being heavier does not count by itself: Strength does, which is half weight for height and half contested possessions. A new gather, even by the man who just lost it, gives every tackler a new go."
 	},
 	"tackle_reach": {
 		"value": 1,
@@ -647,7 +647,11 @@
 		"src": [
 			"DIR-2026-12-13-TACKLE"
 		],
-		"note": "He was told 'within a metre' when he picked. An arm's reach (gather_reach, 0.835 m) and half a man's width (0.22 m) come to 1.06 m, the same thing. The films' tackle_start is only a check on it."
+		"note": "He was told 'within a metre' when he picked. An arm's reach (gather_reach, 0.835 m) and half a man's width (0.22 m, half of solid bodies' 0.44) come to 1.06 m, about the same. The films' tackle_start is not read by the game."
+	},
+	"tackle_order": {
+		"text": "Men who can all have a go at the same moment go nearest first, and a man who arrives later goes after them. Only the first counts in full, so the order matters: the director ruled on the second tackler, not on which man is second.",
+		"gap": "S-tackle-order"
 	},
 	"tackle_next_man_share": {
 		"value": 0.5,

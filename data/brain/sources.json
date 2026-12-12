@@ -962,7 +962,7 @@
 		"REPO-CENTRE-CLEARED26": {
 			"kind": "repo",
 			"path": "docs/research/wheelo/afl_player_stats_2026.json",
-			"what": "Centre clearances by both sides over centre ball-ups a match: 87.67% of 29.39 in 2026, 84.72% of 28.0 in the 2025 file."
+			"what": "Centre clearances over centre ball-ups, all season: each player's CentreClearances a game times his Matches, summed, over CentreBounceAttendances summed the same way and divided by the 8 men at each. 87.67% of 29.39 a match in 2026, 84.72% of 28.0 in the 2025 file."
 		},
 		"REPO-HITOUT-FIRST26": {
 			"kind": "repo",
@@ -1145,7 +1145,7 @@
 			"date": "2026-12-13",
 			"words": "A: but tune it so its not a constant stoppage fest, make it match real afl as closely as you can. If gang tackling proves too effective maybe make it increase the likelihood of giving away a freekick, and give diminishing returns to the second tackler's tackle contribution",
 			"where": "question box, 13 Dec 2026 about 03:15 AEDT, board n3_tackle_board",
-			"what": "Option A was 'Every tackler has a go': each tackler's Pressure against the man's Strength, shared out like the Contested ball rule. He was told caught means he can't run on or kick it; that whether he still handballs away, it spills or it is a ball-up is the next question; that a tackler needs 0.7 s to react once the ball is won and has to be within a metre; and that a single tackle sticks 53 times in 100 where a club counts 66 to 74 as effective. How much less the second tackler counts is his to tune: he gave no number."
+			"what": "Option A was 'Every tackler has a go': each tackler's Pressure against the man's Strength, shared out like the Contested ball rule. The board showed each man's go by itself: Sparrow catches Daicos 65 times in 100, Viney 66, one or both 88. He was told caught means he can't run on or kick it; that whether he still handballs away, it spills or it is a ball-up is the next question; that a tackler needs 0.7 s to react once the ball is won and has to be within a metre; and that a single tackle sticks 53 times in 100 where a club counts 66 to 74 as effective. How much less the second tackler counts is his to tune: he gave no number."
 		}
 	},
 	"gaps": {
@@ -1260,6 +1260,10 @@
 		"S-job-ratings": {
 			"section": "spec",
 			"what": "Which ratings this job reads: docs/RATING_REBUILD.md does not say."
+		},
+		"S-tackle-order": {
+			"section": "spec",
+			"what": "Which of several men near the holder is the first tackler, who counts in full: not sourced, not ruled. The nearest goes first."
 		},
 		"S-press-who": {
 			"section": "spec",
