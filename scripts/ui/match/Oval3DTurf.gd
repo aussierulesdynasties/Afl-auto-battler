@@ -1338,6 +1338,7 @@ func light_stands(model: Node) -> void:
 				seen[key] = own
 				_stand_mats.append(own)
 			mi.set_surface_override_material(i, seen[key])
+	_seats_as_stands(model)
 	_grass_view = grass_view(ground)
 	for m in _stand_mats:
 		m.set_shader_parameter("use_grass_view", not _grass_view.is_empty())
@@ -1375,6 +1376,36 @@ func light_stands(model: Node) -> void:
 				_roof_seats.append(nm)
 			mmi.material_override = own[sm]
 	_light_stands()
+
+
+## The seats (GroundModels._instances, one plain material a colour) lit as the stands they sit in: the stand shader's
+## light (oval3d_seat_light.gdshaderinc), so the grass's bounce reaches them as it reaches the concrete beside them (amb_*: greyed where the stands are in
+## view; grass_view under a slab). On their plain material they took the sky's whole light map, grass x the bounce
+## below every face's horizon, with none of that: at photo 01's spot a grey card on the MCC's seats read green 1.55 of
+## red, the white beams beside them 1.08 as in the photo, and the seats under the L2 and L3 slabs drew as much light
+## as the open L4 (13 Dec 2026). A ground whose seats light a translucent roof keeps theirs (ROOF_FILL, seat_near).
+const SEAT_LIT_SHADER := preload("res://scripts/ui/match/oval3d_seat.gdshader")
+const SEAT_SHEET_SHADER := preload("res://scripts/ui/match/oval3d_seat_sheet.gdshader")
+
+
+func _seats_as_stands(model: Node) -> void:
+	if ROOF_FILL.has(ground):
+		return
+	var own := {}
+	for mmi: MultiMeshInstance3D in model.find_children("*", "MultiMeshInstance3D", true, false):
+		var sm := mmi.material_override as StandardMaterial3D
+		if not mmi.has_meta("seats") or sm == null:
+			continue
+		if not own.has(sm):
+			var m := ShaderMaterial.new()
+			m.shader = SEAT_SHEET_SHADER if sm.cull_mode == BaseMaterial3D.CULL_DISABLED else SEAT_LIT_SHADER
+			m.resource_name = "seats"
+			m.set_shader_parameter("albedo_col", sm.albedo_color)
+			m.set_shader_parameter("roughness_v", sm.roughness)
+			m.set_shader_parameter("specular_v", sm.metallic_specular)
+			own[sm] = m
+			_stand_mats.append(m)
+		mmi.material_override = own[sm]
 
 
 ## A sheet of many materials (tools/grounds/atlas_glb.py, its glTF extras "atlas"): the stand shader reads each
