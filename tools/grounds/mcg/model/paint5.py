@@ -575,7 +575,10 @@ box(16.25, 16.31, MUL[0], MUL[-1], (52, 51, 52))
 # from the beam's bottom edge straight down to the glass top (x 300: 1383-1413, x 450: 1388-1419; flat 20-22, a lamp
 # fitting on it), where e4 rendered the slab's underside dark (12 px) over a lit concrete head (12 px, 131-158 at x2.9);
 # R2's own colour there, as the box's other lines (glass, mullions, sill) took theirs: 21, 22, 24
-box(17.66, BOXH[1], BOXB[0], BOXB[1], (21, 22, 24))
+# (s2) fitted after the film on R2's own frame (43fdc94f; a2463daa's card: 1.25x the beam's light there): 21 rendered
+# 0-6 raw where R2 reads 20-22 (display x2.339 -> raw 9); the same face's glass, sill and concrete render at ~0.15 of their
+# paint (linear), so raw 9 needs 36: the photo's black level and flare are in its 20-22, the film's toe crushes 21 to 0
+box(17.66, BOXH[1], BOXB[0], BOXB[1], (36, 37, 41))
 save('sw_box', a, (BOXW, BOXH[1] - BOXH[0]))
 # (e2) the slab's underside over the set-back wall: the box's true concrete (its darkness is the light's)
 a, p = img(2.0, 2.0); rows(a, p, 0, 1.0, (145, 135, 133)); save('sw_conc', a, (2.0, 2.0))

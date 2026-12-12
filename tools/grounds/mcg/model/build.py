@@ -254,6 +254,31 @@ def sec_tab(name, default):
 
 SEATK = {3: 't1', 7: 't2', 11: 't3'}
 ROW = 0.8  # row pitch up the rake (horizontal), as the painted rows had
+# (s2) one row profile per tier per stand, (going, rise) in m, the same along the whole stand: rows climb from each
+# section's front at these steps and end where the tier runs out (a flat landing to its back), so a row is the same
+# height in every strip. Per-strip row counts (depth / ROW) gave neighbouring strips different rises: rows broke and
+# overlapped at 22 of 63 strip joins on the Ponsford's L3 (the director's "seats in ponsford look crazy", step1/seams.py).
+# Ponsford (photo R2, po_seats/pitch2.py, fitl3.py): L3 35 rows ribbon to parapet, rows 0.895 of the old 0.81/0.585 in
+# every window (no curve), the top tread under the wall's top (stand_top, z 35.3) -> 0.65 / 0.514; L2 14 rows (0.81 of
+# the old size) over its 4.0 m -> 0.60 / 0.2857; L1 unreadable in R2 (blur, dark under L2): its old even rows.
+# Olympic, Warne: each tier's old bulk rows (no photo read here): named on the s2 board. The Warne's L2a: its 6 rows
+# (photo 07 shows the 6th at b215-228) in its lowest height, 1.74 m at the SW end under e6's raised lip (1.85 elsewhere:
+# a 0.11 m step at the back there); its rise from 1.85 lost the SW end's 6th row.
+ROWPROF = {('P', 3): (18.5 / 23, 5.3 / 23), ('P', 7): (8.4 / 14, 4.0 / 14), ('P', 11): (0.65, 0.514),
+           ('O', 3): (18.5 / 23, 5.3 / 23), ('O', 7): (8.4 / 11, 4.1 / 11), ('O', 11): (22.04 / 28, 19.2 / 28),
+           ('W', 3): (18.5 / 23, 4.55 / 23), ('W', 7): (4.6 / 6, 1.735 / 6), ('W', 11): (17.5 / 22, 11.75 / 22)}
+PON_L3_ROWS = 35  # (s2) R2's rows from the ribbon to the parapet: the Ponsford's L3 back follows them (b250-298)
+
+
+def row_prof(b, k):  # (s2) a tier's (going, rise) at bearing b, None in the MCC (its own rows, row_z) and over its joins:
+    # there the tier's front ramps 4.8 m down into the MCC's, so one profile's rows ended 2-4 m under the back (a wall)
+    if k not in SEATK or in_mcc(b) or (warne_w(b) < 0.5 and mcc_join(b, 0.5)[0] > 0): return None
+    s = 'W' if warne_w(b) >= 0.5 else 'P' if 180 <= b % 360 < 310 else 'O'
+    return ROWPROF[(s, k)]
+
+
+def prof_rows(ra, za, rb, zb, G, R):  # (s2) whole rows of (G, R) that fit from a tier's front to its back
+    return max(0, min(int((zb - za) / R + 1e-6), int((rb - ra) / G + 1e-6)))
 
 
 # The MCC's centre (step 1 of the MCC plan): its own stack, as (d metres behind the fence, h metres above the turf).
@@ -542,6 +567,24 @@ WARNE_RIBBON = (227.5, 235.37)
 # ledge ribbon's strip edge (no strip split of its own: a split cost 406 triangles)
 WARNE_L2ARIB = (WARNE_RIBBON[0], 235.37)
 WARNE_L2ARIB_H = 0.8
+# (e6) L2a's lip at the SW end (63cd0d37: a gap within each photo to an unchanged surface; R2 wins): L2b's ledge face's
+# bottom down to L2a's lip, R2 3.79 / 3.80 / 3.83 m at b231 / 232.5 / 234 (07 4.00 / 4.02 / 3.97), the model's 4.64
+# (e5/gap2.py): the lip and the recess's foot 0.83 m up, L2a's back row unchanged. West of R2's frame only 07 reads it
+# (e5/gap3.py): its own gap 3.6-4.1 m at b208-229.5 against the model's 4.48-4.66, so the lip stands 0.39-0.90 m (mean
+# 0.62) too low there as well: the tier rose with its back floor (WARNE_L2AB, e3) and its lip was left; built as that
+# raise, up to R2's 0.83 across R2's frame (a ramp from 228.67 drew a slope where R2's band runs straight). b200-207:
+# 07's edges there could not be picked; the lip follows L2AB's measured step at b200
+WARNE_L2ALIP = [(199.5, 0.0), (200.5, 0.55), (227.5, 0.72), (229.5, 0.83), (236.0, 0.83)]
+# (e6) L2b under the box (63cd0d37: one measuring round; e5/l2b_rel3.py, eye check e5/l2b_crop.jpg), within each photo
+# from the ledge face's top (R2 wins): 6 rows (07 6, or 7 with a 2 px sliver), the front row's seat tops 0.24 m over the
+# ledge's top (07 0.18), 0.40 m rise per row (07 0.39-0.42; its rays near level, so its rise barely depends on depth).
+# The 07 + R2 pair's rays run near-parallel there (crossings at r 96-98, in front of the ledge), so no depth from them:
+# the stand's 0.8 m rows. The ledge stands 0.62 m over the front tread, a parapet whose back face sits 0.05 m behind the
+# fascia's foot (the fascia leans 0.4 m out at its top, so a thinner parapet's tread would poke through it)
+WARNE_L2BBOX = dict(n=6, rise=0.40, seat=0.24, back=0.05)
+
+
+def warne_lip(b): return _pw(WARNE_L2ALIP, b, 1)  # (e6) L2a lip's raise (m) at bearing b
 
 
 def in_box(b): return WARNE_BOX[0] < b % 360 < WARNE_BOX[1]
@@ -606,8 +649,8 @@ def warne_profile(b, rf, rtb, matat, fasc, fasc3):
     return [(rf, -5.3, None), (rf, -4.2, 'fence'), (rf + 1.5, -4.2, 'conc_grey'),
             (rf + W['L1'][0], Z(W['L1'][1]), matat('t1', b)),                    # L1
             (rf + W['floor1'], Z(W['L1'][1]), 'conc_grey'),                      # its back gangway
-            (rf + W['recess'][0], Z(W['recess'][1]), 'sw_recess_lo'),            # the dark recess under L2a, leaning out
-            (rf + d2, Z(h2), fasc),                                              # L2a's fascia
+            (rf + W['recess'][0], Z(W['recess'][1] + warne_lip(b)), 'sw_recess_lo'),  # the dark recess under L2a, leaning out
+            (rf + d2, Z(h2 + warne_lip(b)), fasc),                               # L2a's fascia
             (rf + e2, Z(g2), matat('t2', b)),                                    # L2a
             (rf + dw, Z(g2), 'conc_grey'),                                       # floor under L2b
             (rf + dwt, Z(hw), 'sw_recess'),                                      # wall behind L2b, up to L3's soffit
@@ -648,19 +691,57 @@ def warne_extras(mb, A, Bs, seatq):
     if WARNE_L2ARIB[0] - 0.01 <= ba and bb <= WARNE_L2ARIB[1] + 0.01:
         (dr, hr), (df, hf) = WARNE['recess'], WARNE['L2a'][:2]; hb2 = hf - WARNE_L2ARIB_H
         dlean = lambda h: df + (dr - df) * (hf - h) / (hf - hr) - 0.03
-        quad(d0(dlean(hb2)), hb2, d0(dlean(hf)), hf, 'sw_ribbon')
+        lift = lambda v: (lambda e: v + warne_lip(e['b']))  # (e6) with the lip, the lean unchanged
+        quad(d0(dlean(hb2)), lift(hb2), d0(dlean(hf)), lift(hf), 'sw_ribbon')
     # (d1c) the board row lies on the wall, leaning with it where L3 moved (upright, the leaning wall hid it from b217)
     wt = lambda v: (lambda e: e['wb'] + v)
-    quad(s0(db), hb, w0(0.0), hb, 'conc_grey')
-    if not (A.get('box') and Bs.get('box')): quad(w0(-0.03), hb, wt(-0.03), hb + 1.4, 'sw_board')  # (e1) the box's face covers it
+    box = bool(A.get('box') and Bs.get('box')); X = WARNE_L2BBOX; dp, dbx = dw0 + X['back'], dw0 + X['back'] + X['n'] * ROW
+    if box:  # (e6) the parapet's top and back face, the floor behind the back row at its own height, to the box's wall
+        for e, S in ((E, A['S']), (F, Bs['S'])): e.update(warne_l2bx(e['hl'])); e['wk'] = wall(S, e['rf'], e['bt'])
+        ft, bt = (lambda e: e['ft']), (lambda e: e['bt'])
+        quad(s0(dl), hl, s0(dp), hl, 'conc_grey'); quad(s0(dp), hl, s0(dp), ft, 'conc_grey')
+        quad(s0(dbx), bt, (lambda e: e['wk']), bt, 'conc_grey')
+    else:
+        quad(s0(db), hb, w0(0.0), hb, 'conc_grey')
+        quad(w0(-0.03), hb, wt(-0.03), hb + 1.4, 'sw_board')  # (e1) in the box, the box's face covers it
     rm = A['rf'] + dl + E['s']; tw = TILE.get('tier_rail', (2.0, 1.0))[0]; ua = ba * math.pi / 180 * rm / tw
     ub = ua + (bb - ba) * math.pi / 180 * rm / tw
     # (r4) its front lip 0.5 m, as the bowl's other tier lips: 07 shows the seats down to the fascia (rows 878-899)
     mb.face([P(E, s0(dl - 0.15), hl), P(F, s0(dl - 0.15), hl), P(F, s0(dl - 0.15), hl5), P(E, s0(dl - 0.15), hl5)],
             'tier_rail', uv=[(ua, 0), (ub, 0), (ub, 1), (ua, 1)])
-    sec = lambda s: dict(b=s['b'], nrow={7: max(1, int(round((db - dl) / ROW)))},
-                         S={6: (s['rf'] + dl + warne_l3d(s['b']), Z(warne_l2bh(s['b'])[1])), 7: (s['rf'] + db + warne_l3d(s['b']), Z(hb))})
-    seat_steps(mb, sec(A), sec(Bs), 7, 't2', A['seat_mid'], seatq, l2b=True)
+    def sec(s):
+        s3 = warne_l3d(s['b']); h = warne_l2bh(s['b'])[1]
+        if box:  # (e6) za one rise under the front tread (row_z lifts row 0 by one rise); its riser is the parapet's face
+            x = warne_l2bx(h); return dict(b=s['b'], nrow={7: X['n']}, nofront=True,
+                                           S={6: (s['rf'] + dp + s3, Z(x['ft'] - X['rise'])), 7: (s['rf'] + dbx + s3, Z(x['bt']))})
+        return dict(b=s['b'], nrow={7: max(1, int(round((db - dl) / ROW)))},
+                    S={6: (s['rf'] + dl + s3, Z(h)), 7: (s['rf'] + db + s3, Z(hb))})
+    # (s2) only the box's strips take its two aisles (l2bx); elsewhere the Warne's L2b keeps the stand's aisles (07 shows
+    # a stair at each bay; with them on every strip its rows ran unbroken from b70 to the box)
+    seat_steps(mb, sec(A), sec(Bs), 7, 't2', A['seat_mid'], seatq, l2b=True, l2bx=box)
+    # (e6) the box's two ends: each profile closed down to the ledge's bottom (the stair corner's side keeps the old rows;
+    # the two overlap in the same concrete), so neither shows an open end. The stair corner's in its bearing's plane; the
+    # slot's on the slot's edge line, as slot_walls lays the stand's end (a radial face there stood out into the slot)
+    for e, S in ((E, A['S']), (F, Bs['S'])):
+        if not box or not any(abs((e['b'] - bc + 180) % 360 - 180) < 1e-4 for bc in WARNE_BOX): continue
+        at = (lambda r, z: (*pol(e['b'], r), Z(z))) if abs(e['b'] - WARNE_BOX[0]) < 1e-4 else (lambda r, z: (*_line_r(SLOT['L'], r), Z(z)))
+        rf, s3, hw_, hl_ = e['rf'], e['s'], e['hw'], e['hl']
+        old_n = max(1, int(round((db - dl) / ROW))); dV, dH = (hb - hl_) / old_n, (db - dl) / old_n
+        old = [(rf + dw0 + s3, hw_), (rf + dl + s3, hl_)]
+        for j in range(old_n): old += [(rf + dl + s3 + j * dH, hl_ + (j + 1) * dV), (rf + dl + s3 + (j + 1) * dH, hl_ + (j + 1) * dV)]
+        wo = rf + wall(S, rf, hb); old += [(wo, hb), (wo, hw_)]
+        x = warne_l2bx(hl_); new = [(rf + dw0 + s3, hw_), (rf + dl + s3, hl_), (rf + dp + s3, hl_)]
+        for j in range(X['n']):
+            r0, r1, t = rf + dp + s3 + j * ROW, rf + dp + s3 + (j + 1) * ROW, x['ft'] + j * X['rise']
+            new += [(r0, t), (r1, t)]
+        wn = rf + wall(S, rf, x['bt']); new += [(wn, x['bt']), (wn, hw_)]
+        for poly in (old, new):
+            for tri in _tris(poly):
+                pts = [at(r, z) for r, z in tri]; mb.raw(pts, 'conc_grey'); mb.raw(pts[::-1], 'conc_grey')
+
+
+def warne_l2bx(hl):  # (e6) L2b's rows in the box: its front and back treads (m above the turf) from the ledge's top hl
+    X = WARNE_L2BBOX; ft = hl + X['seat'] - WARNE_SEATTOP; return dict(ft=ft, bt=ft + (X['n'] - 1) * X['rise'])
 
 
 def warne_box(mb, A, Bs):
@@ -1549,15 +1630,51 @@ def row_z(b, k, n, za, zb, skip=0):
     return out, (L4_SET if dr else 0)
 
 
-def seat_steps(mb, A, Bs, k, tn, sm, seatq, skip=0, l2b=False):
+L2B_KEY = 100  # (s2) L2b's seat rows keyed 100 + j (L2a's are j: one key merged the two tiers' rows and staggered both)
+L2BX_KEY = 200  # (s2) L2b's rows in the box keyed 200 + j: L2B_AISLES and the slot-end stair
+# (s2) L2b's two ends: the stair corner's wall (228.67, no aisle) and the slot-end stair, 234.9 to the slot's edge 235.37
+# (R2: unbroken rows from the corner to a stair at the slot end; mcg.json's L2 aisle at 233.8 cut every box row, E6 fault 2)
+L2B_STAIR = (234.9, 235.37)
+L2B_AISLES = [228.67, 0.5 * (L2B_STAIR[0] + L2B_STAIR[1])]
+PON_PITCH = 0.50  # (s2) the Ponsford's seat pitch along its L2 and L3 rows (photo R2)
+
+
+def l2b_hw(r):  # (s2) L2B_AISLES' half widths (m) at radius r: none at the corner's wall, the stair's own
+    return np.array([0.0, math.radians(0.5 * (L2B_STAIR[1] - L2B_STAIR[0])) * r])
+
+
+def prof_close(mb, ba, bb, PA, PB, n, nA, nB, G, R, tm):
+    """(s2) a profiled strip's back: from its last row a landing to the tier's back and a riser up to it; at an end that
+    holds more rows than the strip (its neighbour draws them), each such row's side closed in the end's radial plane"""
+    (ra, za, rb, zb), (qa, wa, qb, wb) = PA, PB
+    rn, sn, zn, yn = ra + n * G, qa + n * G, za + n * R, wa + n * R
+    if rb - rn > 1e-3 or qb - sn > 1e-3:
+        mb.face([(*pol(ba, rn), zn), (*pol(bb, sn), yn), (*pol(bb, qb), yn), (*pol(ba, rb), zn)], tm)
+    if zb - zn > 1e-3 or wb - yn > 1e-3:
+        mb.face([(*pol(ba, rb), zn), (*pol(bb, qb), yn), (*pol(bb, qb), wb), (*pol(ba, rb), zb)], tm + '_riser')
+    for e, (r_, z_, rb_), ne in ((ba, (ra, za, rb), nA), (bb, (qa, wa, qb), nB)):
+        for j in range(n, ne):  # the band between row j's riser foot and its tread, from its riser back to the tier's back
+            q = [(*pol(e, r_ + j * G), z_ + j * R), (*pol(e, rb_), z_ + j * R), (*pol(e, rb_), z_ + (j + 1) * R),
+                 (*pol(e, r_ + j * G), z_ + (j + 1) * R)]
+            mb.face(q, tm + '_riser'); mb.face(q[::-1], tm + '_riser')
+
+
+def seat_steps(mb, A, Bs, k, tn, sm, seatq, skip=0, l2b=False, l2bx=False):
     """one strip of a seating tier as concrete steps (riser + tread per row), and its rows queued for seats3d.
     Rows are counted at A's profile and the same count used at Bs, so neighbouring strips meet edge to edge.
     skip: the front rows left out (a drum's slot, mcc_slot). l2b: the Shane Warne Stand's L2b (warne_extras), which
-    shares k 7 with L2a."""
+    shares k 7 with L2a; l2bx: an L2b strip in the box (its own two aisles, the slot-end stair)."""
     (ra, za), (rb, zb) = A['S'][k - 1][:2], A['S'][k][:2]; (qa, wa), (qb, wb) = Bs['S'][k - 1][:2], Bs['S'][k][:2]
-    n = A['nrow'][k]
-    dH, eH = (rb - ra) / n, (qb - qa) / n
-    ZA, st = row_z(A['b'], k, n, za, zb, skip); ZB, _ = row_z(A['b'], k, n, wa, wb, skip)
+    pf = None if l2b else row_prof(A['b'], k)
+    if pf is not None:  # (s2) the stand's one profile: rows the same height in every strip, the strip's rows where both
+        # its ends hold them; each end's rows past that are closed side-on, a landing runs to the back (prof_close)
+        G, R = pf; nA, nB = prof_rows(ra, za, rb, zb, G, R), prof_rows(qa, wa, qb, wb, G, R); n = min(nA, nB)
+        dH = eH = G; st = 0
+        ZA = [(za + j * R, za + (j + 1) * R) for j in range(n)]; ZB = [(wa + j * R, wa + (j + 1) * R) for j in range(n)]
+    else:
+        n = A['nrow'][k]
+        dH, eH = (rb - ra) / n, (qb - qa) / n
+        ZA, st = row_z(A['b'], k, n, za, zb, skip); ZB, _ = row_z(A['b'], k, n, wa, wb, skip)
     # gaps between seats read dark in the photos, but not on the MCC's L4: pale concrete between its rows (photo 01,
     # z_seam_ph; dark treads made 40% of the tier navy, t45)
     # (t64b) nor on its sunlit L1: pale between the seats in photo 01 (x 2300-2700 y 1780-1960), where the dark tread
@@ -1596,13 +1713,32 @@ def seat_steps(mb, A, Bs, k, tn, sm, seatq, skip=0, l2b=False):
         if j == 0: r0, s0 = r0 + st, s0 + st
         wall = jw is not None and j == jw + 2  # (t65c) the walkway's back wall: pale, as photo 01's (183-198, 201-216,
         # 232-239 at x 300-2400 y 1782-1815)
-        if z1 > z0 or y1 > y0:  # over a slot the first riser is the top of its white back wall (a grey one read as
+        if (z1 > z0 or y1 > y0) and not (j == 0 and A.get('nofront')):  # (e6) nofront: L2b's parapet is that face; over a slot the first riser is the top of its white back wall (a grey one read as
             # a sign board hung in the gap, t20)
             mb.face([(*pol(ba, r0), z0), (*pol(bb, s0), y0), (*pol(bb, s0), y1), (*pol(ba, r0), z1)],
                     'mcc_l1wall' if wall else 'mcc_white' if skip and j == skip else tm + '_riser')
         mb.face([(*pol(ba, r0), z1), (*pol(bb, s0), y1), (*pol(bb, s1), y1), (*pol(ba, r1), z1)], tm)
         if jw is not None and jw <= j < jw + 2: continue  # the walkway's floor: no seats
-        seatq.append((tn, j, ba, bb, r0, s0, z1, y1, dH, eH, sm))
+        # (s2) L2b's rows their own keys: sharing L2a's (k 7, rows 0-5) seats3d laid and respaced the two tiers as one row
+        seatq.append((tn, j + (L2BX_KEY if l2bx else L2B_KEY if l2b else 0), ba, bb, r0, s0, z1, y1, dH, eH, sm))
+    if pf is not None:
+        prof_close(mb, ba, bb, (ra, za, rb, zb), (qa, wa, qb, wb), n, nA, nB, G, R, tm)
+    if l2bx and bb > L2B_STAIR[0] and ba < L2B_STAIR[1]:  # (s2) L2b's slot-end stair: two grey steps to each row, 3 cm
+        # proud of the rows (as the stand's aisle stairs, aisle_dark: the Warne's are grey concrete, photo 04)
+        e0, e1 = max(ba, L2B_STAIR[0]), min(bb, L2B_STAIR[1]); t0, t1 = (e0 - ba) / (bb - ba), (e1 - ba) / (bb - ba)
+        TU = TILE.get('aisle_dark', (1.2, 3.2))[0]; uw = math.radians(e1 - e0) * (ra + qa) / 2 / TU
+        lerp = lambda p, q, t: p + (q - p) * t
+        for j in range(skip, n):
+            (z0, z1), (y0, y1) = ZA[j], ZB[j]
+            for s in (0, 1):
+                f0, f1 = [lerp(ra + j * dH, qa + j * eH, t) + s * lerp(dH, eH, t) / 2 for t in (t0, t1)]
+                g0_, g1_ = [lerp(ra + j * dH, qa + j * eH, t) + (s + 1) * lerp(dH, eH, t) / 2 for t in (t0, t1)]
+                lo0, lo1 = [lerp(lerp(z0, z1, s / 2), lerp(y0, y1, s / 2), t) for t in (t0, t1)]
+                hi0, hi1 = [lerp(lerp(z0, z1, (s + 1) / 2), lerp(y0, y1, (s + 1) / 2), t) + 0.03 for t in (t0, t1)]
+                mb.face([(*pol(e0, f0 - 0.03), lo0), (*pol(e1, f1 - 0.03), lo1), (*pol(e1, f1 - 0.03), hi1), (*pol(e0, f0 - 0.03), hi0)],
+                        'aisle_dark', uv=[(0, 0), (uw, 0), (uw, 0.1), (0, 0.1)])
+                mb.face([(*pol(e0, f0 - 0.03), hi0), (*pol(e1, f1 - 0.03), hi1), (*pol(e1, g1_), hi1), (*pol(e0, g0_), hi0)],
+                        'aisle_dark', uv=[(0, 0.1), (uw, 0.1), (uw, 0.225), (0, 0.225)])
     if jw is not None and ww > 0.5:  # its rails (photo 01): a black rail 0.9 m up along the front block's back (y
         # 1815-1820), a low one on the wall's top (y 1762-1770); a post every degree (about 1.7 m)
         for j, dz, o in ((jw, 0.9, 0.08),) + (() if fl else ((jw + 2, 0.25, 0.1),)):
@@ -1639,12 +1775,13 @@ def respace(P, AIS, AW, GW, g0, g1):
             else: cur.append(p)
         if cur: runs.append(cur)
     for run in runs:
-        tn = run[0][6]; r = run[0][1]; z = run[0][2]; ab = aisles_at(AIS, tn, r)
+        tn = run[0][6]; r = run[0][1]; z = run[0][2]; l2 = run[0][7] >= L2BX_KEY
+        ab = np.array(L2B_AISLES) if l2 else aisles_at(AIS, tn, r)
         if ab is None or not len(ab) or len(run) < 2:
             out += [q[:5] + (tn,) for q in run]; continue
         b0, b1 = run[0][0], run[-1][0]
         il, ih = np.argmin((b0 - ab) % 360), np.argmin((ab - b1) % 360); lo, hi = ab[il], ab[ih]
-        gw = tn == 't3' and g0 - 0.3 <= z <= g1 + 0.3; hws = aisle_hw(AIS, tn, AW)
+        gw = tn == 't3' and g0 - 0.3 <= z <= g1 + 0.3; hws = l2b_hw(r) if l2 else aisle_hw(AIS, tn, AW)
         hwl, hwr = (GW / 2, GW / 2) if gw else (hws[il], hws[ih])
         eL = lo + math.degrees(hwl / r); eR = hi - math.degrees(hwr / r)
         span = (eR - eL) % 360; gl = ((b0 - eL + 180) % 360 - 180) * math.pi / 180 * r; gr = ((eR - b1 + 180) % 360 - 180) * math.pi / 180 * r
@@ -1670,7 +1807,11 @@ def respace(P, AIS, AW, GW, g0, g1):
             continue
         if not (okl and okr):
             out += [q[:5] + (tn,) for q in run]; continue
-        k = max(1, int(math.radians(span) * r / SEATW))
+        # (s2) the Ponsford's seats at R2's pitch along the row (po_seats/colpitch.py: L3 0.52 front, 0.49 middle and
+        # back; L2 0.50): each row's own count aisle to aisle, so the back rows hold more seats, as the photo's
+        pp = PON_PITCH if tn in ('t2', 't3') and not l2 and warne_w(run[0][0]) < 0.5 and 180 <= run[0][0] % 360 < 310 \
+            and not in_mcc(run[0][0]) else None
+        k = max(1, int(round(math.radians(span) * r / pp))) if pp else max(1, int(math.radians(span) * r / SEATW))
         for i in range(k):
             b = (eL + span * (i + 0.5) / k) % 360; q = run[min(len(run) - 1, int(i * len(run) / k))]
             out.append((b, q[1], q[2], q[3], q[4], tn))
@@ -1735,7 +1876,10 @@ def seats3d(seatq, D, col):
         while s < a0 + L:
             t = (s - a0) / L; b = ba + t * (bb - ba); r = r0 + t * (s0 - r0); z = z1 + t * (y1 - z1); h = dH + t * (eH - dH)
             ok = True
-            if tn in AIS and len(AIS[tn]):
+            if j >= L2BX_KEY:  # (s2) L2b's rows in the box: from the stair corner's wall to the slot-end stair, no stand aisle
+                da = np.abs((np.array(L2B_AISLES) - b + 180) % 360 - 180) * math.pi / 180 * r
+                if (da < l2b_hw(r) + SEATW / 2).any() or (b - L2B_STAIR[0]) % 360 < 180: ok = False
+            elif tn in AIS and len(AIS[tn]):
                 ais = aisles_at(AIS, tn, r) if tn == 't3' and abs((b - MCC_FEAT['l4aisle'][0] + 180) % 360 - 180) < 6 else AIS[tn]
                 da = np.abs((ais - b + 180) % 360 - 180) * math.pi / 180 * r; dm = da.min()
                 if (da < aisle_hw(AIS, tn, AW) + SEATW / 2).any(): ok = False
@@ -2001,6 +2145,11 @@ def bowl_all(col):
         ww = warne_w(b)
         if ww > 0: rtb += ww * (warne_rtb(rf, rout) - rtb)
         d1, z1, d2, zb2, zt2, e2, z2, d3, zb3, zt3, zback, zfac = tiers(b)
+        pcap = None
+        if ww <= 0 and not in_mcc(b) and 245 <= b < 305 and abs(zback - 33.0) < 1e-6:
+            # (s2) the Ponsford's L3 back up to R2's 35th row (it stopped ~5 rows short, 40-60 px under the parapet); over
+            # the MCC's join the blend below carries it on to the MCC's (stopped at the join, it left a 1.9 m step at b299)
+            G3, R3 = ROWPROF[('P', 11)]; rtb = rf + d3 - 0.4 + PON_L3_ROWS * G3; zback = pcap = zt3 + PON_L3_ROWS * R3
         fseg = facseg(b); zfac = fseg[2]
         fasc = matat('fascia', b) if 'fascia' in mats else 'tier_fascia'  # tier-front band per sector (white at the MCC)
         # the top tier's front its own: the MCC's white band ends at the aisle where that tier's green ends (mcg.json)
@@ -2029,6 +2178,9 @@ def bowl_all(col):
             G[8:11] = [(rf + MCC['glaze'][0], Z(MCC['L2back'][1]), 'conc_grey'),
                        (rf + MCC['glaze'][0], Z(MCC['glaze'][1]), 'tier_wall'), (rf + MCC['L3'][0], Z(MCC['L3'][2]), 'tier_fascia')]
             S = [(p[0] + mw * (q[0] - p[0]), p[1] + mw * (q[1] - p[1]), p[2]) for p, q in zip(S[:12], G)] + S[12:]
+            if pcap is not None:  # (s2) L3's back no higher than the Ponsford's 35th row: ramped on to the MCC's 36.2 its
+                # back rows' seats met the roof's rafters (b302, b304; a14aad1f's underside 40.74 at r134)
+                S[11] = (S[11][0], min(S[11][1], pcap), S[11][2])
         # (j3) the box storeys where the tier rows raise L3's lip to R2's (mcg.json: 13.8 one storey, 17.2 two), fading
         # out over the MCC's join; their bands: L2's front and L3's ribbon both dark (R2: (47, 45, 50), (46, 45, 45))
         bx = 0.0 if in_mcc(b) or ww >= 0.5 else float(np.clip((zt3 - 13.8) / 3.4, 0, 1)) * (1 - mcc_join(b, STEP)[0])
@@ -2050,6 +2202,15 @@ def bowl_all(col):
         for A, v in zip(secs, sm_): A.setdefault('nrow', {})[k] = max(1, int(round(v / ROW)))
     for A in secs:  # the MCC's L4 exactly its grid's rows (an average across the left end's step tore them, t45)
         if A['mcc']: A['nrow'][11] = mcc_l4grid()[0] + mcc_m(A['b'])
+        for k in SEATK:  # (s2) a profiled tier: the rows its own profile fits (the aisle stairs climb the same rows)
+            pf = row_prof(A['b'], k)
+            if pf is not None: A['nrow'][k] = max(1, prof_rows(*A['S'][k - 1][:2], *A['S'][k][:2], *pf))
+    if os.environ.get('MCG_SECS_DUMP'):  # measuring aid: every section's profile points, then stop
+        import pickle
+        with open(os.environ['MCG_SECS_DUMP'], 'wb') as fh:
+            pickle.dump([dict(b=A['b'], S=[tuple(p[:2]) for p in A['S']], rf=A['rf'], ww=A['ww'], mcc=A['mcc'], notch=A['notch'],
+                              box=A['box'], bx=A['bx'], nrow=dict(A['nrow'])) for A in secs], fh)
+        raise SystemExit('secs dumped')
     ns = [A for A in secs if A['notch'] is None]  # (k) a notch's collapsed tiers would move every rail's pattern
     RL = {k: float(np.mean([A['S'][k][0] for A in ns])) for k in (6, 10)}  # each tier lip's mean radius (rail u)
     # the tier fronts (glass k 5, 9; band k 6, 10) take u from one radius per segment too: each strip's own radius made
@@ -2191,13 +2352,18 @@ def bowl_all(col):
             A = A if t < 0.5 else B_
             # the Shane Warne Stand's aisles are grey concrete steps (photo 04), not the bowl's white ones
             m = 'aisle_dark' if matat(tn, ab) in ('seat_navy', 'seat_slate') or warne_w(ab) >= 0.5 else 'aisle_light'
-            nr = A['nrow'][k1]; dH, dV = (rb - ra) / nr, (zb - za) / nr
+            # (s2) the Ponsford's and the Olympic's stairs pale concrete: their seats are R2's pink-grey now (the seat
+            # files, E4), not the slate their material's name says; R2's L3 stair reads 1.24x its seats, aisle_dark 0.49x
+            if warne_w(ab) < 0.5 and not in_mcc(ab) and (235.37 <= ab % 360 < 305 or 16 <= ab % 360 < 69): m = 'aisle_light'
+            pf = row_prof(ab, k1)  # (s2) a profiled tier's stair climbs its rows' own steps
+            if pf is not None: dH, dV = pf; nr = max(1, prof_rows(ra, za, rb, zb, dH, dV))
+            else: nr = A['nrow'][k1]; dH, dV = (rb - ra) / nr, (zb - za) / nr
             # over a drum's slot its first rows are cut (mcc_slot): the stair starts on the first row left standing
             # (its steps over the cut rows floated over the drum as a beige box, t22)
             sk = MCC_FEAT['slot'][2] if tn == 't3' and mcc_slot_of(ab) is not None else 0
             # each step on its own row's tread (row_z): in the MCC the front row sits on the slab, a row lower than
             # the even rise put it, and on L4 lower still behind the upstand
-            RZ, st = row_z(ab, k1, nr, za, zb, sk)
+            RZ, st = ([(za + j * dV, za + (j + 1) * dV) for j in range(nr)], 0) if pf is not None else row_z(ab, k1, nr, za, zb, sk)
             lean = tn == 't3' and abs(ab - MCC_FEAT['l4aisle'][0]) < 0.01
             aw = L4AISLE_W if lean else AW
             # (t63) every MCC L4 aisle as the far-left one: one block a row read as tan zig-zag blocks (photo 01: white
