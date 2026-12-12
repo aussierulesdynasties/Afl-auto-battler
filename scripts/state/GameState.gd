@@ -18071,6 +18071,85 @@ func coach_sign_jobs(cid: String) -> Array:
 	return CoachBoard.sign_jobs(coaches[cid], my_club, open, season_year)
 
 
+## Your open jobs, in staff_vacancies order.
+func _my_open_jobs() -> Array:
+	var open := []
+	for v in staff_vacancies:
+		open.append(str(v["job"]))
+	return open
+
+
+## The filled job at your club worth making room in for this coach now
+## (CoachBoard.room_job, row 191 step 4), "" when none. Outside the window, "".
+func coach_room_job(cid: String) -> String:
+	if not coach_window_open() or not coaches.has(cid):
+		return ""
+	var open := _my_open_jobs()
+	var held := {}
+	var staff := Coaches.staff(coaches, my_club)
+	for job in staff:
+		if not open.has(str(job)):
+			held[str(job)] = str(staff[job])
+	var fits := coach_sign_jobs(cid) + coach_approach_jobs(cid)
+	return CoachBoard.room_job(coaches[cid], my_club, held, fits, season_year)
+
+
+## What the coach in your `job` would do to make room, before you go ahead
+## (CoachBoard.room_answer): {"cid", "move", "line"}; {} when nobody holds it.
+func coach_room_answer(job: String) -> Dictionary:
+	var cid := str(Coaches.staff(coaches, my_club).get(job, ""))
+	if cid == "" or job == "SC":
+		return {}
+	var inc: Dictionary = coaches[cid]
+	CoachMarket.ensure_fields(inc, season_year)
+	var out := CoachBoard.room_answer(inc, _my_open_jobs(), season_year)
+	out["cid"] = cid
+	return out
+
+
+## Goes after a coach for a filled job (row 191, step 4): the coach in it moves
+## down or leaves as his answer said, and the newcomer is signed (out of work)
+## or approached (a rival's). If the rival's club keeps him, the coach in the
+## job stays where he is. {"joined", "line"}; {} when it can't go ahead now.
+## Marks dirty.
+func coach_room_go(cid: String, job: String) -> Dictionary:
+	if job == "" or coach_room_job(cid) != job:
+		return {}
+	var c: Dictionary = coaches[cid]
+	if CoachBoard.OUT_OF_WORK.has(str(c.get("status", ""))):
+		var room := _make_room(job)
+		appoint_staff(job, cid)
+		var signed := CoachBoard.signed_line(c, job)
+		add_news("coaching", signed)
+		return {"joined": true, "line": "%s %s" % [signed, room]}
+	return _approach(cid, job, true)
+
+
+## The coach in your `job` makes room: he takes the lower open job he agreed
+## to, or leaves the club as one you let go (his players take it, his loyalty
+## goes). Out of season too, unlike release_staff: the window runs to Round 1.
+## Returns the news line.
+func _make_room(job: String) -> String:
+	var ans := coach_room_answer(job)
+	if ans.is_empty():
+		return ""
+	var icid := str(ans["cid"])
+	var inc: Dictionary = coaches[icid]
+	var move := str(ans["move"])
+	if move != "":
+		CoachMarket.appoint_mine(coaches, icid, my_club, move, season_year, career_seed)
+		_let_down(move, icid)
+		_close_vacancy(move)
+	else:
+		CoachMarket.release(coaches, icid, season_year)
+		Council.staff_gone(self, my_club, job, GameDB.player_display_name(inc), "sacked")
+		relations.erase(Council.KEY_PREFIX + icid)
+	var line := CoachBoard.made_room_line(inc, move)
+	add_news("coaching", line)
+	_dirty = true
+	return line
+
+
 ## Signs a coach out of work into one of your open jobs (row 191, step 2), with
 ## a line in the news. False when he can't be signed for it now. Marks dirty.
 func sign_free_coach(cid: String, job: String) -> bool:
@@ -18102,6 +18181,11 @@ func coach_approach_jobs(cid: String) -> Array:
 func approach_coach(cid: String, job: String) -> Dictionary:
 	if not coach_approach_jobs(cid).has(job):
 		return {}
+	return _approach(cid, job, false)
+
+
+## The approach itself; `room`: make room in the filled job if he comes.
+func _approach(cid: String, job: String, room: bool) -> Dictionary:
 	var c: Dictionary = coaches[cid]
 	var home := str(c.get("club", ""))
 	var old_job := str(c.get("job", ""))
@@ -18114,10 +18198,15 @@ func approach_coach(cid: String, job: String) -> Dictionary:
 		CoachBoard.mark_turned_down(c, my_club, season_year)
 		line = CoachBoard.stayed_line(c, home, offer, result)
 	else:
+		var made := _make_room(job) if room else ""
 		appoint_staff(job, cid)
 		CoachMarket.fill_club_job(coaches, home, old_job, season_year, career_seed)
 		line = CoachBoard.joined_line(c, home, job)
 		joined = true
+		if made != "":
+			add_news("coaching", line)
+			_dirty = true
+			return {"joined": true, "line": "%s %s" % [line, made]}
 	add_news("coaching", line)
 	_dirty = true
 	return {"joined": joined, "line": line}

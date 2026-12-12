@@ -423,3 +423,7 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 233: Merged #2656: Nightly: skip the long suites switched off with the dice.
 - 232: Merged #2662: Brain: the rucks' contest for the umpire's throw (centre ball-up, step C1).
 - 202: Merged #2665: 3D 1.0 plan: centre ball-up step C1, the rucks' contest.
+- 191: Merged #2672: Coach board and watchlist (row 191, step 1).
+- 191: Merged #2675: Sign a free coach and approach a rival's from the coach board (row 191, steps 2 and 3).
+- 200: Merged #2677: Ratings builder: a rebuild gives the game's 2026 ratings file exactly (part of row 200).
+- 191: Merged #2678: Coach market step 4: go after a coach for a filled job.
