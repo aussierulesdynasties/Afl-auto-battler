@@ -109,8 +109,23 @@ func _run_draft() -> void:
 
 ## From the last _rollover: the numbers the bottom four clubs' own first-round
 ## picks were given before the draft (GameState.draft_spot, what a trade
-## screen shows), then where those picks really fell.
+## screen shows), then where those picks really fell. _expected is the first half
+## moved on by the bids matched before your pick (_after_bids).
 var _numbered := ""
+var _expected := ""
+
+
+## Where pick number `at` ends after the bids matched so far: each puts a pick in and
+## takes the paying ones out. A pick that paid goes: "spent".
+func _after_bids(at: int) -> String:
+	for b in GameState.draft.bids:
+		if not bool(b.get("matched", false)):
+			continue
+		var pays: Array = (b["pays"] as Array).map(func(n): return int(n))
+		if pays.has(at):
+			return "spent"
+		at += (1 if at >= int(b["pick"]) else 0) - pays.filter(func(n): return n < at).size()
+	return str(at)
 
 
 ## The season is treated as played; the off-season and draft run as a career's do.
@@ -125,9 +140,13 @@ func _rollover() -> Array:
 		GameState.start_next_season()
 		return []
 	var fell := PackedStringArray()
-	for code in order:
-		fell.append(str(GameState.draft.pick_origin.find(str(code)) + 1))
+	var expect := PackedStringArray()
+	for i in order.size():
+		expect.append(_after_bids(int(said[i])))
+		# A pick spent on a bid has left its place: what is left of it is another pick.
+		fell.append("spent" if expect[i] == "spent" else str(GameState.draft.pick_origin.find(str(order[i])) + 1))
 	_numbered = " ".join(said) + " / " + " ".join(fell)
+	_expected = "2 4 6 8 / " + " ".join(expect)
 	_run_draft()
 	var history: Array = GameState.draft.pick_history.duplicate()
 	GameState.finish_intake_draft()
@@ -495,7 +514,7 @@ func _test_build_and_entry() -> void:
 		rivals_before += (GameState.season.lists[code] as Array).size()
 	var history := _rollover()
 	_check(GameState.season_year == 2028 and GameState.season.ladder.has("TAS"), "On: Tasmania is on the 2028 ladder")
-	_check(_numbered == "2 4 6 8 / 2 4 6 8", "On: the last four clubs' first picks are numbered 2, 4, 6, 8 before the draft and fall there (%s)" % _numbered)
+	_check(_numbered == _expected, "On: the last four clubs' first picks are numbered 2, 4, 6, 8 before the draft and fall there, moved only by matched bids (%s, expected %s)" % [_numbered, _expected])
 	var tas: Array = GameState.season.lists["TAS"]
 	var st: Dictionary = GameState.expansion.get("TAS", {})
 	_check(bool(st.get("package", false)) and (st.get("list", [1]) as Array).is_empty(),
