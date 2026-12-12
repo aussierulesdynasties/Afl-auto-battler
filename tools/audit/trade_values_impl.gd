@@ -92,7 +92,7 @@ func _career(seed: int, seasons: int) -> void:
 		gs.draft = d
 		gs.start_season(user, [])
 	for y in range(seasons):
-		while not gs.season.is_season_over():
+		while OS.get_environment("TV_SKIP") != "1" and not gs.season.is_season_over():
 			gs.advance()
 		var before := _orders()
 		var rookies := {}
