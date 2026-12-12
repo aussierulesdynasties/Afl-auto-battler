@@ -18,7 +18,13 @@ void vertex() {
 	dir = normalize(VERTEX);
 	vec3 v = (VIEW_MATRIX * vec4(dir, 0.0)).xyz;
 	POSITION = PROJECTION_MATRIX * vec4(v, 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// The web build (Compatibility) keeps reversed depth in -1..+1: its far plane is -1. At 0 the sphere stood just in
+	// front of the camera and painted the backdrop over the whole night match (13 Dec 2026).
+	POSITION.z = -POSITION.w * (1.0 - 1e-6);
+#else
 	POSITION.z = POSITION.w * 1e-6;   // the far plane (reversed depth): behind every building and hill
+#endif
 }
 
 void fragment() {
