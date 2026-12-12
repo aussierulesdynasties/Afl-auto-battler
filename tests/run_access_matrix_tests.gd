@@ -142,7 +142,7 @@ const HOOKS := {
 ## (director, 2026-12-03, "Acceptable, note it"): every one is taken from the file.
 const FIELDS := ["my_club", "season_year", "start_mode", "offseason_year", "fa_closed_year",
 		"first_offseason", "opening_draft", "interview_due", "salary_cap", "dead_cap",
-		"department_budget", "department_budget_year", "compensation", "pick_owner",
+		"department_budget", "department_budget_year", "rival_budgets", "compensation", "pick_owner",
 		"xp_grant_key", "challenge", "board", "coach_arcs"]
 
 ## The careers each column starts from, as backup bytes, and the backup the rows load.
@@ -289,6 +289,7 @@ func _mark_backup_fields() -> void:
 	_state.salary_cap = int(_state.salary_cap) + 12345
 	_state.dead_cap = {BACKUP_CLUB: {"year": int(_state.season_year), "amount": 54321}}
 	_state.department_budget_year = 2025
+	_state.rival_budgets = {BACKUP_CLUB: {"recruiting": 0, "development": 0, "high_performance": 0}}
 	_state.compensation = [{"club": BACKUP_CLUB, "player": "access_matrix_comp", "name": "Access Row",
 			"to": "MEL", "salary": 1, "years": 1, "value": 1, "after": 1}]
 	_state.pick_owner = {"2027:1:%s" % BACKUP_CLUB: "MEL"}
@@ -763,7 +764,7 @@ func _test_object_rows() -> void:
 # Field rows: the career's state fields a backup or an earlier save brings in
 # ---------------------------------------------------------------------------
 func _test_field_rows() -> void:
-	_check(FIELDS.size() == 18, "18 state fields in the table (%d)" % FIELDS.size())
+	_check(FIELDS.size() == 19, "19 state fields in the table (%d)" % FIELDS.size())
 	for col in COLS:
 		# OP-013: Load a backup, then open it as the menu does.
 		_check(_put(col), "OP-013-%s: the career loads" % col)

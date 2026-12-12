@@ -97,6 +97,40 @@ static func remaining_m(allocation: Dictionary) -> float:
 	return ANNUAL_M - total_m(allocation)
 
 
+## An allocation stepped down until it fits `cap` ($m): the best-funded area
+## loses a step first, the earlier one in screen order on a tie.
+static func fit_to(allocation: Dictionary, cap: float) -> Dictionary:
+	var out := allocation.duplicate()
+	while total_m(out) > cap + 0.001:
+		var top := ""
+		for area in AREA_ORDER:
+			if int(out[area]) > 0 and (top == "" or int(out[area]) > int(out[top])):
+				top = area
+		if top == "":
+			break
+		out[top] = int(out[top]) - 1
+	return out
+
+
+## The area a rival spends the spare step on, by where the club stands
+## (TradeValue.phase). Director, 2026-12-12, "One step up": a contender funds
+## High performance, a rebuilder Development, the rest Recruiting.
+const PHASE_AREA := {
+	"contending": "high_performance",
+	"rebuilding": "development",
+	"building": "recruiting",
+}
+
+
+## A rival's allocation for a year with `cap` $m to spend: Standard in every
+## area and one step up in its phase's area, inside the same budget as yours.
+static func ai_allocation(phase: String, cap := ANNUAL_M) -> Dictionary:
+	var out := defaults()
+	var area := str(PHASE_AREA.get(phase, "recruiting"))
+	out[area] = clamp_level(STANDARD + 1)
+	return fit_to(out, cap)
+
+
 ## The scouts' range width at a level.
 static func scouting_mult(level: int) -> float:
 	return float(SCOUT_UNCERTAINTY[clamp_level(level)])

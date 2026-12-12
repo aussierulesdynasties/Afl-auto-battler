@@ -92,7 +92,7 @@ static func week(gs) -> void:
 		var seed: int = gs.prospect_read_seed()
 		for code in gs.season.lists:
 			if str(code) != str(gs.my_club):
-				watched[str(code)] = _rival_picks(class_now, str(code), seed)
+				watched[str(code)] = _rival_picks(class_now, str(code), seed, gs.club_scouting_mult(str(code)))
 	for p in class_now:
 		var id := str(p.get("id", ""))
 		for club in watched:
@@ -103,11 +103,11 @@ static func week(gs) -> void:
 
 
 ## The LIMIT prospects a rival's recruiters rate highest, by its own read
-## (Standard recruiting, as on draft night): {id: true}.
-static func _rival_picks(class_now: Array, club: String, seed: int) -> Dictionary:
+## (at its own Recruiting level, as on draft night): {id: true}.
+static func _rival_picks(class_now: Array, club: String, seed: int, mult := 1.0) -> Dictionary:
 	var order := []
 	for p in class_now:
-		order.append([DraftScouting.scouted_worth(p, club, seed, Draft.AI_POT_WEIGHT_INTAKE), str(p.get("id", ""))])
+		order.append([DraftScouting.scouted_worth(p, club, seed, Draft.AI_POT_WEIGHT_INTAKE, mult), str(p.get("id", ""))])
 	order.sort_custom(func(a, b):
 		if not is_equal_approx(float(a[0]), float(b[0])):
 			return float(a[0]) > float(b[0])

@@ -66,7 +66,7 @@ static func state(gs) -> Dictionary:
 	for k in ["done"]:
 		if not gs.year_events.has(k):
 			gs.year_events[k] = []
-	for k in ["trade_bans", "finals_bans", "budget_cuts", "recorded", "season_bans"]:
+	for k in ["trade_bans", "finals_bans", "budget_cuts", "rival_cuts", "recorded", "season_bans"]:
 		if not gs.year_events.has(k):
 			gs.year_events[k] = {}
 	return gs.year_events
@@ -172,6 +172,11 @@ static func _penalty(gs, p: Dictionary) -> void:
 				# In that season's dollars (bug bash 4, L6), like every other budget line.
 				gs.add_news("board", "The fine comes out of next season's football budget: the board has %s to spend, not %s." % [
 						ClubBudget.money_m(ClubBudget.ANNUAL_M - float(cuts[into]), int(into)), ClubBudget.money_m(ClubBudget.ANNUAL_M, int(into))])
+			else:
+				var theirs: Dictionary = state(gs)["rival_cuts"]
+				var slot := "%d|%s" % [int(gs.season_year) + 1, club]
+				theirs[slot] = snappedf(float(theirs.get(slot, 0.0)) + fine_cut_m(int(p.get("amount", 0)), int(gs.season_year)), 0.1)
+				gs.refit_rival_budget(club)
 		"lose_pick":
 			lose_pick(gs, club, int(p.get("year", gs.season_year)), int(p.get("round", 1)), str(p.get("to", "")))
 		"finals_ban":
@@ -255,6 +260,13 @@ static func budget_cut_m(gs, year: int) -> float:
 	if not (gs.year_events is Dictionary):
 		return 0.0
 	return float((gs.year_events.get("budget_cuts", {}) as Dictionary).get(str(year), 0.0))
+
+
+## A league fine's cut to a rival's budget for `year`, in $m (0 without one).
+static func rival_cut_m(gs, club: String, year: int) -> float:
+	if not (gs.year_events is Dictionary):
+		return 0.0
+	return float((gs.year_events.get("rival_cuts", {}) as Dictionary).get("%d|%s" % [year, club], 0.0))
 
 
 ## The players a season ban names, found on this season's AFL lists by
