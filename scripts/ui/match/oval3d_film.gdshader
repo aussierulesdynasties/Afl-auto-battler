@@ -34,6 +34,9 @@ uniform vec3 grade = vec3(1.0); // brightness, contrast, saturation
 // 2.81's tone as approved, unbalanced; 1 the balanced picture.
 uniform vec3 balance = vec3(1.0);
 uniform float broadcast = 0.0;
+// The drawn light times this before the film's look (1 in the game): a still matched to a photo's exposure
+// (tools/visual GROUND_LOOK_EXPOSURE) opens up as a camera would, its lifted blacks staying as approved.
+uniform float pre_gain = 1.0;
 
 vec3 allenwp_curve(vec3 x) {
 	const float xo = 0.18;
@@ -82,8 +85,8 @@ void fragment() {
 	// Scaled down for the phone they lost the film grain haze he picked (director 2026-11-19).
 	float scale = max(VIEWPORT_SIZE.x / 1080.0, 1.0);
 	float frame = floor(TIME * 30.0);
-	vec3 c = texture(screen_tex, uv).rgb;
-	vec3 bloom = textureLod(screen_tex, uv, 4.5).rgb;
+	vec3 c = texture(screen_tex, uv).rgb * pre_gain;
+	vec3 bloom = textureLod(screen_tex, uv, 4.5).rgb * pre_gain;
 	// No lens softening (director 2026-11-22, "Drop the blur, keep the rest"): at the phone's
 	// size, players about 35 px tall, mixing in a blurred copy smeared their outlines and left a
 	// skin-coloured halo on the grass round each one.
