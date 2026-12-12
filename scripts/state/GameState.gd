@@ -1779,6 +1779,8 @@ func ensure_temperaments() -> int:
 ## A save from before born Unicorns (2026-10-08): the hand-picked ones get
 ## their flag back wherever they now play. A Unicorn made by training under
 ## the old rule stays a player of his learned positions, without the trait.
+## Since 2026-12-13 only GameDB.UNICORNS keep it: Sam Darcy, Xavier Ladbrook
+## and any draft-class Unicorn in an older save lose it on load.
 func _mark_unicorns() -> void:
 	var all: Array = my_list + free_agents + GameDB.draftees
 	if season != null:

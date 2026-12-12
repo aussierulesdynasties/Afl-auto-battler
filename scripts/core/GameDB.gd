@@ -685,22 +685,26 @@ func all_draftees_sorted() -> Array:
 	return out
 
 
-## The Unicorns at the start of a career, picked by the director
-## (2026-10-08): real players and the 2026 draft class, by their own names.
+## The Unicorns, picked by the director, by their own names: only utilities
+## who can ruck (director 2026-12-13: "Our unicorn badge should only apply to
+## utilities who can ruck"). Each is in UTILITIES with RUCK among his lines.
+## Sam Darcy and Xavier Ladbrook lost it that day, and no draft class makes one.
 ## Traits.is_unicorn reads the flag this sets.
-const UNICORNS := ["Luke Jackson", "Sam Darcy", "Mark Blicavs", "Xavier Ladbrook"]
+const UNICORNS := ["Mark Blicavs", "Rory Lobb", "Luke Jackson"]
 
 
 ## Flag the hand-picked Unicorns among `list` by real name (a player keeps
-## his name wherever the draft sends him), never a generated player. A save
-## from before the flag gets it back on load (GameState).
+## his name wherever the draft sends him), and take it off everyone else,
+## generated players included. A save from before gets the same list on load
+## (GameState): a Unicorn not on it loses the trait.
 func mark_unicorns(list: Array) -> void:
 	pristine = false
 	for p in list:
-		if bool(p.get("generated", false)):
-			continue
-		if UNICORNS.has("%s %s" % [str(p.get("first", "")), str(p.get("last", ""))]):
+		var named := UNICORNS.has("%s %s" % [str(p.get("first", "")), str(p.get("last", ""))])
+		if named and not bool(p.get("generated", false)):
 			p["unicorn"] = true
+		else:
+			p.erase("unicorn")
 
 
 ## The utilities (director 2026-12-13): players a club throws wherever it
