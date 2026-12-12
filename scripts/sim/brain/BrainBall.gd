@@ -55,9 +55,9 @@ enum Mode { DEAD, UP, FLIGHT, LOOSE, HELD }
 
 ## A bounce that would rise less than this rolls instead (1 cm).
 const ROLL_BELOW_M := 0.01
-## Goes at working out where a handball meets a running team-mate: a setting of the
-## arithmetic, not football.
-const LEAD_GOES := 6
+## Times the search for a handball's flight halves what is left to search: a setting of
+## the arithmetic, not football (forty take it far below a millimetre).
+const HALVINGS := 40
 ## The line ids of Cross's table, each followed by its tilt in whole degrees.
 const UP_PREFIX := "bounce_up_ratio_t"
 const KICK_PREFIX := "bounce_kick_ratio_t"
@@ -361,16 +361,31 @@ func _roll(dt: float) -> void:
 ## `run`: at `aimed` m/s, or harder when he is too far for that, never over `most`; ZERO
 ## when even that does not get there. `g` is gravity.
 static func handball_velocity(from: Vector2, at: Vector2, run: Vector2, aimed: float, most: float, g: float) -> Vector3:
-	var to := at - from
-	var pace := aimed
-	var tilt := 0.0
-	# Where he will be depends on how long it takes to get there, and that on where
-	# he will be: a few goes settle it.
-	for n in LEAD_GOES:
-		pace = maxf(aimed, sqrt(g * to.length()))
-		if pace > most:
-			return Vector3.ZERO
-		tilt = 0.5 * asin(minf(g * to.length() / (pace * pace), 1.0))
-		to = at + run * (to.length() / (pace * cos(tilt))) - from
-	var flat := to.normalized() * pace * cos(tilt)
-	return Vector3(flat.x, flat.y, pace * sin(tilt))
+	var off := at - from
+	if off == Vector2.ZERO:
+		return Vector3.ZERO
+	# In the air for t seconds and taken as high as it left, the ball goes off + run * t
+	# along the ground and leaves going up at g * t / 2. By s = 1 / t, the pace that takes
+	# has one least; past it, the greater s is, the flatter, the sooner and the harder.
+	var pace := func(s: float) -> float:
+		return Vector3(off.x * s + run.x, off.y * s + run.y, g / (2.0 * s)).length()
+	var low := g / (2.0 * most)   # any longer in the air and going up alone takes the most he has
+	var high := (most + run.length()) / off.length()   # any sooner and the ground it covers does
+	for n in HALVINGS:
+		var s := (low + high) * 0.5
+		if off.length_squared() * s + off.dot(run) < g * g / (4.0 * s * s * s):
+			low = s
+		else:
+			high = s
+	if pace.call(high) > most:
+		return Vector3.ZERO
+	low = high
+	if pace.call(low) < aimed:
+		high = (aimed + run.length()) / off.length()
+		for n in HALVINGS:
+			var s := (low + high) * 0.5
+			if pace.call(s) < aimed:
+				low = s
+			else:
+				high = s
+	return Vector3(off.x * low + run.x, off.y * low + run.y, g / (2.0 * low))

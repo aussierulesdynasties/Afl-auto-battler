@@ -53,12 +53,14 @@ extends RefCounted
 ## way as a stand-in. Each such take is counted in pack_gathers. A man there by himself
 ## takes it, no dice. It never spills: spills come with the tackle. He holds it
 ## ("gather", by him) where it was, and has it at his hip, an arm below his shoulder
-## standing, by the time a tackler can have a go at him.
+## standing, by the time a tackler can have a go at him (a stand-in, gap S-carry-height).
 ##
 ## What the man with it does (on_ball.json choices, DIR-2026-12-13-HOLDER) is his own
 ## mind's to say, and the world does it once he has had his 0.7 s to react to gathering it
 ## and while nobody has caught him: he runs, handballs to the team-mate he names, as fast as
-## a caught man's handball, or kicks. A kick ends play in this world (`over`): how it flies
+## a caught man's handball, or kicks. The 0.7 s nobody but the man it is meant for is
+## ready for a handball, and the hand an opponent can get in on it, are the same as out of
+## a tackle (the builder's reading: his words were about the tackle). A kick ends play in this world (`over`): how it flies
 ## and where to wait for a source (gap S-first-kick). When a tackler's go and his own 0.7 s
 ## fall in the same step, the tackler has his go first.
 ##

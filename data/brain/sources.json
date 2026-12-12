@@ -1152,7 +1152,7 @@
 			"date": "2026-12-13",
 			"words": "a: yeah, a fast player will use his legs, a powerful player might try to break the tackle or fend off the tackler / a player who is neither fast or strong relative to his direct opponent would probably try to quickly dispose of it / that said, both the strong and the fast man may decide to simply kick or handball if they have an open teammate in a good position or if their vision is good enough to spot a forward on a lead inside 50, for example / what i mean by that is, a player wont try to take on the tackler just because they can, they will do it if they dont have a better option at that moment",
 			"where": "question box, 13 Dec 2026 about 06:00 AEDT, and two messages just after it",
-			"what": "The man with the ball and exactly one opponent within 3 m. Option A was 'Backs his legs (Recommended)': quicker than his man (the higher Speed), he runs, and gets rid of it when a second opponent is within 3 m or after 2 to 4 seconds. His words add the strong man, who takes the tackle on, and that a man takes his opponent on only when he has no better option at that moment: an open team-mate in a good position comes first. How the builder reads the rest, which he has not been asked: 'strong' is the higher Strength; 'a good position' is nearer the goal they kick to than he is, within a handball, and he looks again every time he thinks, running or not. The forward on a lead and Vision wait for leads (gap F11) and the flight of a kick (gap S-first-kick)."
+			"what": "The man with the ball and exactly one opponent within 3 m. Option A was 'Backs his legs (Recommended)': quicker than his man (the higher Speed), he runs, and gets rid of it when a second opponent is within 3 m or after 2 to 4 seconds. His words add the strong man, who takes the tackle on, and that a man takes his opponent on only when he has no better option at that moment: an open team-mate in a good position comes first. How the builder reads the rest, which he has not been asked: 'his direct opponent' is the one man within 3 m, whoever he is; 'strong' is the higher Strength; his 'might' and 'may' are every time, by any edge at all (gap S-edge-size); a man both quicker and stronger uses his legs; a team-mate level or behind is no better option, so he gets it only when the man with it is neither or his run is up; 'a good position' is nearer the goal they kick to than he is, within a handball, and he looks again every time he thinks, running or not. The forward on a lead and Vision wait for leads (gap F11) and the flight of a kick (gap S-first-kick)."
 		},
 		"DIR-2026-12-13-MISTAKES": {
 			"kind": "director",
@@ -1308,6 +1308,14 @@
 		"S-carry-way": {
 			"section": "spec",
 			"what": "Which way a man runs with the ball: not sourced, not ruled. Away from his man and at goal in equal parts stands in for the quick man, straight at goal for the strong man and a man with nobody near."
+		},
+		"S-carry-height": {
+			"section": "spec",
+			"what": "How high a man carries the ball, and a handball or a spill leaves him: not sourced, not ruled. His hip, an arm below his shoulder as he stands, stands in."
+		},
+		"S-edge-size": {
+			"section": "spec",
+			"what": "How much quicker or stronger than his man a man with the ball has to be to take him on, and how often he does: the director said 'might' and 'may' and gave no measure. Any edge, every time, stands in; with both, his legs."
 		},
 		"S-first-kick": {
 			"section": "spec",

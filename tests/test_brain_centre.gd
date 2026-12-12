@@ -320,6 +320,7 @@ func run() -> void:
 	_t("_test_a_tackler_reacts_then_has_one_go")
 	_t("_test_a_caught_man_stays_put")
 	_t("_test_a_caught_man_handballs_hangs_on_or_spills")
+	_t("_test_a_handball_meets_a_running_man")
 	_t("_test_his_handball_goes_to_his_nearest_team_mate")
 	_t("_test_one_of_theirs_may_get_a_hand_in_on_a_handball")
 	_t("_test_a_spill_runs_on_and_nobody_grabs_it_at_once")
@@ -3246,9 +3247,9 @@ func _test_world_ball_up_frame_rate() -> void:
 				var bank := 0
 				var frame: int = 120 / int(fps)
 				var tick := roundi(float(w.step_s) * 120.0)
-				while int(w.steps) < FRAME_STEPS:
+				while int(w.steps) < FRAME_STEPS and w.over == "":
 					bank += frame
-					while bank >= tick and int(w.steps) < FRAME_STEPS:
+					while bank >= tick and int(w.steps) < FRAME_STEPS and w.over == "":
 						bank -= tick
 						w.step()
 			ends.append([str((w.happenings as Array).map(func(h): return [h["kind"], h["t"], h["i"]])), _state(w)])
@@ -4041,6 +4042,47 @@ func _caught(w, h: int, t: int, there: Array) -> void:
 	w._caught_from = w.steps + 1 - w.react_steps
 
 
+## Wherever his team-mate is and whichever way he runs, a handball comes down to the height
+## it left at just where that man is then, at the pace aimed unless only a harder one gets
+## there; one that cannot be given is one no time in the air would have made.
+func _test_a_handball_meets_a_running_man() -> void:
+	var d = _d()
+	var bb = _cls("BrainBall")
+	if d == null or bb == null:
+		return
+	var g := float(d.number("gravity_mps2"))
+	var most := float(d.number("handball_most_mps"))
+	var from := Vector2(3.0, -2.0)
+	var worst := 0.0
+	var given := 0
+	var bad: Array = []
+	for far in [0.5, 2.0, 4.0, 6.0, 8.0, 11.0]:
+		for fast in [0.0, 3.0, 6.0, 8.5]:
+			for turn in 8:
+				for aimed in [0.0, 7.1, 7.7]:
+					var off := Vector2(far, 0.0).rotated(0.3)
+					var run := Vector2(fast, 0.0).rotated(0.3 + float(turn) * PI / 4.0)
+					var out: Vector3 = bb.handball_velocity(from, from + off, run, aimed, most, g)
+					var least := INF   # the least pace that meets him, trying every time in the air
+					for n in range(1, 2200):
+						var t := float(n) * 0.001
+						least = minf(least, Vector3(off.x / t + run.x, off.y / t + run.y, g * t * 0.5).length())
+					if out == Vector3.ZERO:
+						if least <= most:
+							bad.append([far, fast, turn, aimed, "not given", least])
+						continue
+					given += 1
+					var t := 2.0 * out.z / g
+					worst = maxf(worst, (Vector2(out.x, out.y) * t).distance_to(off + run * t))
+					var want := maxf(aimed, least)   # trying every millisecond can miss the very least by a hair
+					if out.length() > want + 0.001 or out.length() < want - 0.01 or out.length() > most + 0.001:
+						bad.append([far, fast, turn, aimed, out.length(), least])
+	_check(bad.is_empty() and given > 300 and worst < 0.001, "%d handballs meet their man, %.5f m off at worst: %s" % [
+			given, worst, str(bad.slice(0, 4))])
+	var flat: Vector3 = bb.handball_velocity(from, from + Vector2(4.0, 0.0), Vector2.ZERO, 7.4, most, g)
+	_check(2.0 * flat.z / g < 0.62, "of the two ways there he takes the quick flat one: %.2f s in the air" % (2.0 * flat.z / g))
+
+
 ## The handball: 0.7 s after he is caught and no sooner, to the nearest of his own side
 ## who is not in the ruck contest, at the pace of a hand that is aiming (7.1-7.7 m/s)
 ## or as hard as the distance needs, never over 10.4; it meets a man running across in
@@ -4056,6 +4098,7 @@ func _test_his_handball_goes_to_his_nearest_team_mate() -> void:
 	var most := float(d.number("handball_most_mps"))
 	for c in [["beside him", Vector2(0.9, 0.0), Vector2.ZERO], ["4 m off", Vector2(0.0, -4.0), Vector2.ZERO],
 			["running across 3 m off", Vector2(3.0, -2.0), Vector2(0.0, 6.0)],
+			["running at him", Vector2(9.0, 0.0), Vector2(-6.0, 0.0)],
 			["8 m off", Vector2(-8.0, 0.0), Vector2.ZERO], ["13 m off", Vector2(-13.0, 0.0), Vector2.ZERO]]:
 		# One of theirs at his mate's elbow, and one in the way.
 		var at: Vector2 = mid + c[1]
@@ -4094,7 +4137,7 @@ func _test_his_handball_goes_to_his_nearest_team_mate() -> void:
 		_check(w.ok() and out == w.react_steps and said.size() >= 2 and said[0] == ["handball", 24]
 				and (said[1] == ["gather", 25] or (slow and said[1] == ["gather", 6])) and slow == (c[0] == "8 m off"),
 				"%s: it goes 0.7 s after he is caught, and to him: step %d, %s %s" % [c[0], out, str(said), _said(w)])
-		var needs := sqrt(float(d.number("gravity_mps2")) * (c[1] as Vector2).length())
+		var needs := sqrt(float(d.number("gravity_mps2")) * (c[1] as Vector2).length()) if run == Vector2.ZERO else 0.0
 		_check(pace >= maxf(float(aimed[0]), needs) - 0.05 and pace <= maxf(float(aimed[1]), needs) + 0.05 and pace <= most,
 				"%s: it leaves at %.2f m/s, %.2f s in the air" % [c[0], pace, flown * float(w.step_s)])
 
@@ -4383,6 +4426,8 @@ func _test_what_he_does_goes_by_who_is_near_him() -> void:
 	var cases := [   # [what, his Speed, his Strength, his men's [place, Speed, Strength], team-mates' places, what he does, to whom or which way]
 		["two on him, a nearer mate marked and one clear behind", 90, 90, [[off, 50, 50], [Vector2(-2.9, 0.0), 50, 50], [Vector2(-4.0, -3.5), 50, 50]],
 				[Vector2(-4.0, -2.0), Vector2(-6.0, 1.0)], "handball", 1],
+		["two on him, two mates clear, the further one first on the list", 90, 90, [[off, 50, 50], [Vector2(-2.9, 0.0), 50, 50]],
+				[Vector2(-7.0, -5.0), Vector2(1.0, -4.0)], "handball", 1],
 		["two on him, his only clear mate 12 m off", 90, 90, [[off, 50, 50], [Vector2(-2.9, 0.0), 50, 50]], [Vector2(-12.0, 0.0)], "kick", -1],
 		["two on him, his mate with a man 2.1 m from him", 90, 90, [[off, 50, 50], [Vector2(-2.9, 0.0), 50, 50], [Vector2(-8.1, 0.0), 50, 50]],
 				[Vector2(-6.0, 0.0)], "handball", 0],
@@ -4453,12 +4498,25 @@ func _test_how_long_he_runs_with_it() -> void:
 	_check(ran[0] >= float(span[0]) and ran[-1] <= float(span[1]) and ran[0] < float(span[0]) + 0.05 and ran[-1] > float(span[1]) - 0.05
 			and absf(_median(ran) - (float(span[0]) + float(span[1])) * 0.5) < 0.2,
 			"his runs go from %.2f to %.2f s, %.2f in the middle" % [ran[0], ran[-1], _median(ran)])
+	# Thinking as often as men do, his run still ends when it was to: no think puts it off.
+	w.happen("gather", 6)
+	mind.think(6, w.view(6), w.ground, dice)
+	w._heard[6] = (w.happenings as Array).size()
+	var ends: float = mind._run_up
+	var off_by := 0.0
+	for n in 8:
+		for q in int(w.think_every):
+			w.step()
+		_stand(w, [[6, at, 90, 50]])
+		mind.think(6, w.view(6), w.ground, dice)
+		off_by = maxf(off_by, absf(mind._run_up - ends))
+	_check(w.ok() and ends < INF and off_by == 0.0, "he thinks again as he runs: his run ends when it was to, %.3f s off %s" % [off_by, _said(w)])
 	# Up, with nobody near, and with one near and a mate behind him.
 	var him := [24, at + Vector2(0.0, 2.0), 70, 50]
 	var behind := [7, at + Vector2(-6.0, -1.0), 70, 50]
 	var ahead := [7, at + Vector2(6.0, -1.0), 70, 50]
 	var second := [25, at + Vector2(0.0, -2.5), 70, 50]
-	for c in [["nobody near", [[6, at, 90, 50]], "kick", -1], ["one near", [[6, at, 90, 50], him, behind], "handball", 7]]:
+	for c in [["nobody near", [[6, at, 90, 50]], "kick", -1], ["nobody near, a mate clear behind", [[6, at, 90, 50], behind], "kick", -1], ["one near", [[6, at, 90, 50], him, behind], "handball", 7]]:
 		var v = _choice_world(6, c[1])
 		if v == null:
 			return
