@@ -4,6 +4,7 @@ import bpy, math, json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from mb import MB, rect, ccw, TILE, mat
+import roof_truss
 D = json.load(open(os.path.join(HERE, 'mcg.json')))
 
 
@@ -115,12 +116,13 @@ def _minus(P, Q):
 def step_sections(s):
     """the two solid cross-sections of a section's upper stand at its own bearing, in (r, z): the top tier and the
     wall behind it up to the roof soffit, and the roof itself (inner fascia, top, outer fascia, soffit)"""
-    S = s['S']; z1 = s['h'] - s['ed'][1]
+    S = s['S']; z1 = s['h'] - s['ed'][1]; zt = stand_top(s['b'], s['h'])
     wa = backr(s['b'], max(min(s['rfp'], s['rout']) - 1.5, S[12][0]))
-    bowl = [S[10][:2], S[11][:2], S[12][:2], (wa, z1), (wa, S[10][1])]
-    FI = D.get('roof_fascia_in', 1.0)
+    bowl = [S[10][:2], S[11][:2], S[12][:2], (wa, zt), (wa, S[10][1])]
+    FI = fi(s['b'])
     roof = [(s['rin'], s['h'] - FI), (s['rin'], s['h']), (s['rout'], s['h'] - s['ed'][0]), (s['rout'], z1)]
-    return [(bowl, 'conc_grey'), (roof, 'roof_fascia')]
+    # the north roof's end at its step: dark steel as its front edge (photo R2: no pale end on the roof right of the screen)
+    return [(bowl, 'conc_grey'), (roof, 'roof_rafter_n' if north_roof(s['b']) else 'roof_fascia')]
 
 
 def step_end_walls(mb, A, B):
@@ -1485,7 +1487,7 @@ def bowl_all(col):
         r = polar_of_poly(D['osm'][k], bs); fp = np.fmax(fp, r)
     secs = []
     for i, b in enumerate(bs):
-        rf = fb(b)[0]; rin = ri(b)[0]; rout = ro(b)[0]; h = rh(b)[0]; rtb = tb_(b)[0] - 8  # top tier's back row
+        rf = fb(b)[0]; rin = ri(b)[0]; rout = ro(b)[0]; h = rh(b)[0] + lip(b); rtb = tb_(b)[0] - 8  # top tier's back row
         if in_mcc(b): rtb = max(rtb, rf + MCC['L4'][0] + mcc_l4grid()[0] * mcc_l4grid()[1])  # one back row (one grid)
         d1, z1, d2, zb2, zt2, e2, z2, d3, zb3, zt3, zback, zfac = tiers(b)
         fseg = facseg(b); zfac = fseg[2]
@@ -1498,8 +1500,8 @@ def bowl_all(col):
         S = [(rf, -5.3, None), (rf, -4.2, 'fence'), (rf + 1.5, -4.2, 'conc_grey'), (rf + d1, z1, matat('t1', b)),
              (rf + d2, z1, 'conc_grey'), (rf + d2, zb2, 'tier_wall'), (rf + d2 - 0.4, zt2, fasc),
              (rf + e2, z2, matat('t2', b)), (rf + d3, z2, 'conc_grey'), (rf + d3, zb3, 'tier_wall'),
-             (rf + d3 - 0.4, zt3, fasc3),(rtb, zback, matat('t3', b)), (rtb, h - edge(b)[1], 'conc_grey'),
-             (max(rtb, min(rfp, rout, screen_rb(b) - 0.3)), h - edge(b)[1], 'roof_soffit')]
+             (rf + d3 - 0.4, zt3, fasc3),(rtb, zback, matat('t3', b)), (rtb, max(zback, stand_top(b, h)), 'conc_grey'),
+             (max(rtb, min(rfp, rout, screen_rb(b) - 0.3)), max(zback, stand_top(b, h)), und(b))]
         if in_mcc(b): S = mcc_profile(b, rf, rtb, matat) + S[12:]
         secs.append(dict(b=b, S=S, ed=edge(b), dk=matat('deck', b) if 'deck' in mats else 'conc_light', rin=rin, rout=rout, h=h, rfp=rfp, zfac=zfac, tw=tw_(b)[0], fm=fseg[3], fs0=fseg[0], fend=fseg[4] if len(fseg) > 4 else fseg[3],
                          rf=rf, mcc=in_mcc(b), seat_mid=matat('t2', b)))
@@ -1606,7 +1608,7 @@ def bowl_all(col):
         wa = max(min(A['rfp'], A['rout']) - 1.5, A['S'][12][0]); wb = max(min(Bs['rfp'], Bs['rout']) - 1.5, Bs['S'][12][0])
         wa = backr(A['b'], wa); wb = backr(Bs['b'], wb)  # set-back stand wall (north gate terrace)
         fz = A['zfac']
-        for za, zb, m in back_bands(A['b'], fz, A['h'] - A['ed'][1]):
+        for za, zb, m in back_bands(A['b'], fz, stand_top(A['b'], A['h'])):
             mb.face([(*pol(A['b'], wa), za), (*pol(A['b'], wa), zb), (*pol(Bs['b'], wb), zb), (*pol(Bs['b'], wb), za)], m)
         # radial step between neighbouring footprint radii shows as a wall (handled by the quad above)
     facade_all(mb, secs, fb, ri, ro, rh, tiers, matat)
@@ -1770,14 +1772,27 @@ def bowl_all(col):
         if cap or (in_screen(A['b']) and in_screen(Bs['b'])): continue  # a step's end wall: step_end_walls  # the screen box replaces the roof here
         def ring(s, r, z): return (*pol(s['b'], r), z)
         mclear = D.get('roof_clear_w', 0.0)
-        FI = D.get('roof_fascia_in', 1.0)  # inner roof edge depth: a slim ~1 m beam (ground photo s10), not a 3 m band
+        nn = north_roof(A['b'])  # the Northern Stand outside the MCC (the MCC keeps its approved roof)
+        FI = fi(A['b'])  # inner roof edge depth: a thin lip, not a 3 m band (fi)
+        band = nn or in_mcc(A['b'])  # one mint band and sheet all the way round the north, the MCC's roof top too (r3)
         tw = lambda s: min(s['tw'], s['rout'] - s['rin'] - 1) if s['tw'] > 0.5 else 0.0
         zr = lambda s, r: s['h'] - s['ed'][0] * (r - s['rin']) / (s['rout'] - s['rin'])
-        for (ra, za, rb, zb_, m) in [(lambda s: s['rin'], lambda s: s['h'] - FI, lambda s: s['rin'], lambda s: s['h'], 'roof_fascia'),
-                                     (lambda s: s['rin'], lambda s: s['h'], lambda s: s['rin'] + tw(s), lambda s: zr(s, s['rin'] + tw(s)), 'roof_teal'),
+        # the underside (photo R2, 2022): dark grey; on the north the band's clear sheets read pale from below
+        zs = lambda s, r: s['h'] - s['ed'][1] + (r - s['rout']) * (s['ed'][1] - FI) / (s['rin'] - s['rout'])
+        cut = band and not in_mcc(A['b']) and tw(A) > 0.5 and tw(Bs) > 0.5  # the MCC keeps one flat soffit (t66d)
+        # (12 Dec) seen from below the north's clear band ends at its lamp gantry, 14 m out (photo R2 on the flat
+        # underside: 13.5-15.4 m; Google Earth's 17 m mint band is the top's), and the corner at the roof step, up to the
+        # skewed end rafter, is dark steel (R2: no pale glass there)
+        twu = lambda s: min(tw(s), D.get('roof_band_under_north', 99.0))
+        cm = 'roof_rafter_n' if (A['b'] - D['roof_steps'][1]) % 360 <D.get('roof_corner_dark_deg', 0.0) else 'roof_soffit_c'
+        under = [(lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], lambda s: s['rin'] + twu(s), lambda s: zs(s, s['rin'] + twu(s)), und(A['b'])),
+                 (lambda s: s['rin'] + twu(s), lambda s: zs(s, s['rin'] + twu(s)), lambda s: s['rin'], lambda s: s['h'] - FI, cm)] if cut else \
+                south_under(zs) if south(A['b']) else \
+                [(lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], lambda s: s['rin'], lambda s: s['h'] - FI, und(A['b']))]
+        for (ra, za, rb, zb_, m) in [(lambda s: s['rin'], lambda s: s['h'] - FI, lambda s: s['rin'], lambda s: s['h'], 'roof_rafter_n' if nn else 'roof_fascia'),
+                                     (lambda s: s['rin'], lambda s: s['h'], lambda s: s['rin'] + tw(s), lambda s: zr(s, s['rin'] + tw(s)), 'roof_mint' if band else 'roof_teal'),
                                      (lambda s: s['rin'] + tw(s), lambda s: zr(s, s['rin'] + tw(s)), lambda s: s['rout'], lambda s: s['h'] - s['ed'][0], matat('roof', A['b'])),
-                                     (lambda s: s['rout'], lambda s: s['h'] - s['ed'][0], lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], 'roof_fascia'),
-                                     (lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], lambda s: s['rin'], lambda s: s['h'] - FI, 'roof_soffit')]:
+                                     (lambda s: s['rout'], lambda s: s['h'] - s['ed'][0], lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], 'roof_fascia')] + under:
             mr.face([ring(A, ra(A), za(A)), ring(A, rb(A), zb_(A)), ring(Bs, rb(Bs), zb_(Bs)), ring(Bs, ra(Bs), za(Bs))][::-1], m)
         ka, kb = skirt(A['b']), skirt(Bs['b'])
         if ka and kb:  # lower outer band past the roof's back edge (GE 3D: 31-34 m out to ~128 m, 210-228 deg)
@@ -1787,16 +1802,32 @@ def bowl_all(col):
             ba, bb = ring(A, A['rout'], A['h'] - A['ed'][1]), ring(Bs, Bs['rout'], Bs['h'] - Bs['ed'][1])
             mr.face([ta, oa, ob, tb_][::-1], matat('roof', A['b']))
             mr.face([oa, ua, ub, ob][::-1], 'roof_fascia')
-            mr.face([ua, ba, bb, ub][::-1], 'roof_soffit')
-    # dark gutter walkway along each truss line, inner teal edge to the outer fascia (GE n_n: ~0.9 m wide)
-    STEP = D.get('step', 0.5)
+            mr.face([ua, ba, bb, ub][::-1], und(A['b']))
+    # gutter walkway along each truss line, inner teal edge to the outer fascia (GE n_n: ~0.9 m wide): dark on the
+    # south roofs; on the north a faint line in the sheet's own colour (Google Earth 2026; dark bars cut the band up, r2)
+    STEP = D.get('step', 0.5); s0, s1 = D['roof_steps']
+    masts = set(mast_bearings())
     for tb in list(D['trusses']['b']) + mast_bearings():
-        if in_screen(tb): continue
+        if in_screen(tb) or (tb in masts and s0 < tb % 360 < s1): continue
         A = secs[int(round(tb / STEP)) % n]
         r0 = A['rin'] + (min(A['tw'], A['rout'] - A['rin'] - 1) if A['tw'] > 0.5 else 0.0); r1 = A['rout']
         zr = lambda r: A['h'] - A['ed'][0] * (r - A['rin']) / (A['rout'] - A['rin']) + 0.08
         da = math.degrees(0.45 / max(r0, 1)); db = math.degrees(0.45 / r1)
-        mr.face([(*pol(tb - da, r0), zr(r0)), (*pol(tb + da, r0), zr(r0)), (*pol(tb + db, r1), zr(r1)), (*pol(tb - db, r1), zr(r1))][::-1], 'steel_dark')
+        mr.face([(*pol(tb - da, r0), zr(r0)), (*pol(tb + da, r0), zr(r0)), (*pol(tb + db, r1), zr(r1)), (*pol(tb - db, r1), zr(r1))][::-1], 'roof_walk' if tb in masts else 'steel_dark')
+    # the mint band's ribs, the MCC's too: bars in the sheet's pale colour across the band about every 2.4 m (Google
+    # Earth 2026, olympic and north views: faint light lines across the mint; white bars read as stripes, r2), none
+    # past the roof's ends at the screens' outer towers (roof_steps)
+    RP, RW = D.get('roof_rib_pitch', 2.4), D.get('roof_rib_w', 0.3)
+    b = 246.0
+    while b < 425.0:
+        A = secs[int(round(b / STEP)) % n]
+        if (north_roof(b) or in_mcc(b)) and not in_screen(b) and not s0 < b % 360 < s1 and A['tw'] > 0.5:
+            r0 = A['rin']; r1 = r0 + min(A['tw'], A['rout'] - A['rin'] - 1)
+            zr = lambda r: A['h'] - A['ed'][0] * (r - A['rin']) / (A['rout'] - A['rin']) + 0.06
+            da = math.degrees(RW / 2 / r0); db = math.degrees(RW / 2 / r1)
+            mr.face([(*pol(b - da, r0), zr(r0)), (*pol(b + da, r0), zr(r0)), (*pol(b + db, r1), zr(r1)), (*pol(b - db, r1), zr(r1))][::-1], 'roof_north')
+        b += math.degrees(RP / max(A['rin'], 1))
+    roof_under(mr, secs, n, STEP)
     mr.build(col)
     struct_all(col)
     screens_all(col)
@@ -2049,21 +2080,44 @@ def gss_fold():
 
 
 def mast_bearings():
-    """Bearings of the Northern Stand roof masts: one every M['arc'] metres of outer roof edge from M['b0']."""
-    M = D['masts']; ro = periodic(D['roof_outer']); bs = []
-    span = lambda b: (b % 360) >= M['lo'] or (b % 360) <= M['hi']
-    for sgn in (1, -1):
-        b = M['b0']
-        while span(b):
-            if b % 360 not in bs: bs.append(b % 360)
-            b += sgn * math.degrees(M['arc'] / ro(b)[0])
-    return bs
+    """Bearings of the Northern Stand roof masts (measured on Google Earth: roof_truss.BS)."""
+    return roof_truss.mast_bearings()
+
+
+def lip(b):
+    """How far the roof's front edge is raised at bearing b over roof_h, its back edge staying put (mcg.json roof_lip:
+    runs of [b, dz], interpolated along each run, 0 outside). Photo R2 (2022): the Warne roof's front edge beside the
+    west screen sits 35 px (1.4 m at 112 m) above ours, the lamp row with it; the truss booms above the roof keep their
+    height, so the edge hides them as in R2. A run must end before a roof step (roof_steps): past it, it would lift
+    the next roof's end and bare the step's face."""
+    for run in D.get('roof_lip', []):
+        bb, dd = zip(*run)
+        if bb[0] <= b % 360 <= bb[-1]: return float(np.interp(b % 360, bb, dd))
+    return 0.0
 
 
 def edge(b):
+    """(front-to-back drop of the roof's top, of its underside) at bearing b: a raised front edge (lip) adds to both."""
+    L = lip(b)
     for b0, b1, dt, db in D.get('roof_edge', []):
-        if b0 <= b % 360 < b1: return dt, db
-    return 2.0, 4.5
+        if b0 <= b % 360 < b1: return dt + L, db + L
+    # the north roof, the MCC's too: 0.8 m from front to back edge (Google Earth 2026 side views, ponsford and olympic:
+    # 0.5-1.7 m; it was 2.0, which showed less of the roof's top from the stands' far side). The MCC keeps 2.0, as in its
+    # approved frame t66d (director 11 Dec 2026).
+    if in_mcc(b): return 2.0 + L, 4.5 + L
+    # (12 Dec) the north's underside is nearly flat: photo R2 (2022) puts the sheet's back edge right of the west screen
+    # at z 37.0 on the R2 camera's rays (x 1100-1300 of 1368, y 360-365), where a 4.5 m drop drew it 67 px low and
+    # the clear band 55 px too tall (roof_under_drop_north)
+    if north_roof(b): return 0.8 + L, D.get('roof_under_drop_north', 4.5) + L
+    return 0.8 + L, 4.5 + L
+
+
+def stand_top(b, h):
+    """The stand's top (its back wall and top tier's back) under the roof at bearing b, roof height h: the roof's back
+    underside, except on the north, where photo R2 shows an open strip of sky between the wall's top (z ~35.2) and the
+    now nearly flat roof (z ~37.0) (stand_top_drop_north; roof_under posts it)."""
+    if north_roof(b) and 'stand_top_drop_north' in D: return h - lip(b) - D['stand_top_drop_north']  # h has the lip in it
+    return h - edge(b)[1]
 
 
 def back_bands(b, z0, z1):
@@ -2099,6 +2153,219 @@ def skirt(b):
         bb, rr, zz = zip(*run)
         if bb[0] <= b % 360 <= bb[-1]: return float(np.interp(b % 360, bb, rr)), float(np.interp(b % 360, bb, zz))
     return None
+
+
+def north_roof(b):
+    """The Northern Stand's roof outside the MCC: from the Ponsford-side screen round to the Olympic-side screen."""
+    b %= 360
+    return (246.0 <= b < 360.0 or b < 65.0) and not in_mcc(b)
+
+
+def und(b):
+    """The roof's underside paint (photo R2, 2022): the north's sheet darker than the Warne side's. The MCC keeps its
+    approved flat soffit (t66d, director 11 Dec 2026). The Warne side's sheet runs light at the front to dark at the back
+    in four strips (soffit_s0 front .. s3 back, south_under); its back-edge pieces take the back strip's paint."""
+    if in_mcc(b): return 'roof_soffit'
+    return 'roof_soffit_n' if north_roof(b) else 'roof_soffit_s3'
+
+
+def south_under(zs, n=4):
+    """The Warne side's underside in n strips, back to front, for roof()'s face list: photo R2 (2022, overcast) reads the
+    sheet's rows light at the front (76) to dark at the back (34), the light the field throws up fading under the roof.
+    Each strip (r_a, z_a, r_b, z_b, paint) is a share of the sheet from the back edge (rout) to the front (rin)."""
+    out = []
+    for k in range(n):
+        fa, fb = k / n, (k + 1) / n
+        ra = lambda s, f=fa: s['rout'] + f * (s['rin'] - s['rout'])
+        rb = lambda s, f=fb: s['rout'] + f * (s['rin'] - s['rout'])
+        out.append((ra, lambda s, ra=ra: zs(s, ra(s)), rb, lambda s, rb=rb: zs(s, rb(s)), 'roof_soffit_s%d' % (n - 1 - k)))
+    return out
+
+
+def south(b):
+    """The Warne side's roof: neither the Northern Stand's nor the MCC's."""
+    return not north_roof(b) and not in_mcc(b)
+
+
+def fi(b):
+    """The roof's front edge depth (its inner fascia). Photo R2 (2022, the Warne roof beside the west screen): a thin pale
+    lip, about 8 px of 2196 at 119 m, so 0.4 m, over the dark sheet; it was 1.0 m, a tall pale wall. The north's thin
+    gutter is Google Earth's (2026); the MCC keeps its approved 1.0 m (t66d)."""
+    if north_roof(b): return D.get('roof_fascia_in_north', 0.3)
+    if in_mcc(b): return D.get('roof_fascia_in', 1.0)
+    return D.get('roof_fascia_in_south', 0.4)
+
+
+def roof_under(mr, secs, n, STEP):
+    """The roof's underside seen from the field (photo R2, Ponsford side, 2022, overcast): steel rafters front to back,
+    deep at each mast or truss and lighter between, purlins across them, and a row of floodlights. R2 (2736 px): on the
+    Warne side the lamps run along the front edge, on the north where the clear band meets the dark sheet, about
+    every 2 m (30 px between lamps against ~250 px between trusses) with gaps at the trusses."""
+    s0, s1 = D['roof_steps']
+    deep = set(round(x, 2) for x in mast_bearings() + list(D['trusses']['b']))
+    def at(b):
+        A = secs[int(round(b / STEP)) % n]
+        f_ = fi(b)
+        tw = min(A['tw'], A['rout'] - A['rin'] - 1) if A['tw'] > 0.5 else 0.0
+        zs = lambda r: A['h'] - A['ed'][1] + (r - A['rout']) * (A['ed'][1] - f_) / (A['rin'] - A['rout'])
+        return A, tw, zs
+    P3 = lambda b, r, z: (*pol(b, r), z)
+    # rafters: one every ~5 m along the front edge, the deep ones on the truss and mast lines. The Warne side has none
+    # between its trusses: R2 shows the bare ribbed sheet there (south_trusses).
+    bs = sorted(deep | set(np.round(np.arange(0.0, 360.0, 2.3), 2)))
+    keep = []
+    for b in bs:
+        if any(abs((b - d + 180) % 360 - 180) < 1.0 for d in deep) and round(b, 2) not in deep: continue
+        if in_screen(b) or abs((b - s0 + 180) % 360 - 180) < 0.6 or abs((b - s1 + 180) % 360 - 180) < 0.6: continue
+        if in_mcc(b): continue  # the MCC keeps its approved flat soffit (t66d)
+        keep.append(b)
+    # R2: a truss also closes the roof's end against each screen
+    ends = [e for S in D.get('screens', []) for e in (S['b0'] - 0.5, S['b1'] + 0.5) if south(e)]
+    south_trusses(mr, at, P3, [b for b in keep if south(b) and round(b, 2) in deep] + ends)
+    south_gantry(mr, at, P3, list(deep) + [e for S in D.get('screens', []) for e in (S['b0'] - 0.5, S['b1'] + 0.5)])
+    north_under(mr, at, P3, keep, deep)
+
+
+def north_under(mr, at, P3, keep, deep):
+    """The Northern Stand's roof from below outside the MCC (photo R2, 2022, right of the west screen; measured on the
+    R2 camera's rays, 12 Dec 2026): black steel and pale glass under a nearly flat sheet (edge). A deep box rafter on
+    each mast line and one closing the roof's end at each screen, 4.8 deg off radial with its front end toward the
+    stand's middle (mast 255.8 and the end rafter both measure it; the Olympic side mirrored, its twin); across the clear
+    band three heavy dark purlins (R2: four rows of wide panels) and thin glazing bars every 1.2 m; the
+    lamps in threes on a dark gantry where the band meets the sheet; thin posts in the open strip
+    between the back wall's top and the roof (stand_top)."""
+    s0, s1 = D['roof_steps']; M = 'roof_rafter_n'
+    SK = math.tan(math.radians(D.get('rafter_skew_north', 0.0)))
+    TWU = D.get('roof_band_under_north', 99.0)
+    near_step = lambda b, d: abs((b - s0 + 180) % 360 - 180) < d or abs((b - s1 + 180) % 360 - 180) < d
+    ok = lambda b: north_roof(b) and not in_screen(b)
+
+    def front_b(b, r0, r1):  # the front end's bearing of a rafter whose back end is at bearing b
+        sg = 1.0 if b % 360 > 180 else -1.0  # the Ponsford side's front ends lean to higher bearings, the Olympic's lower
+        return b + sg * math.degrees((r1 - r0) * SK / r0)
+
+    raf = []  # (back bearing, front bearing, r0, r1) of each deep rafter
+    nends = [e for S in D.get('screens', []) for e in (S['b0'] - 0.3, S['b1'] + 0.3) if north_roof(e)]
+    for b in [x for x in keep if round(x, 2) in deep and ok(x)] + nends:
+        A, tw, zs = at(b); r0, r1 = A['rin'] + 0.4, A['rout'] - 0.3
+        bf = front_b(b, r0, r1); F, twf, zsf = at(bf)
+        mr.beam(P3(bf, r0, zsf(r0) - 0.72), P3(b, r1, zs(r1) - 0.72), 0.6, 1.4, M)
+        raf.append((b, bf, r0, r1))
+
+    def raf_gap(b, r):  # metres along the arc at radius r from bearing b to the nearest deep rafter
+        g = 1e9
+        for bb, bf, r0, r1 in raf:
+            t = min(1.0, max(0.0, (r1 - r) / (r1 - r0))); br = bb + (bf - bb) * t
+            g = min(g, abs((b - br + 180) % 360 - 180) * math.pi / 180 * r)
+        return g
+    # purlins between neighbouring rafter lines: three heavy ones across the clear band, one across the dark sheet behind
+    # (R2: one dark line across the sheet; three read as pale stripes, v3)
+    # (R2: a row of glass runs right up to the dark front fascia, no edge beam under it)
+    for b0, b1 in zip(keep, keep[1:] + [keep[0] + 360]):
+        if b1 - b0 > 4.0 or not ok(b0) or not ok(b1 % 360): continue
+        A, tw, zs = at(b0); B, twb, zsb = at(b1)
+        if tw < 0.5 or twb < 0.5: continue
+        wa, wb = min(tw, TWU), min(twb, TWU)
+        rows = [(A['rin'] + wa * j / 4, B['rin'] + wb * j / 4, 0.35, 0.6) for j in (1, 2, 3)]
+        rows += [(A['rin'] + wa + (A['rout'] - A['rin'] - wa) * j / 4, B['rin'] + wb + (B['rout'] - B['rin'] - wb) * j / 4, 0.2, 0.3) for j in (2,)]
+        for ra, rb, w, dz in rows:
+            mr.beam(P3(b0, ra, zs(ra) - dz / 2 - 0.02), P3(b1, rb, zsb(rb) - dz / 2 - 0.02), w, dz, M)
+    # walk the north at fine steps: glazing bars, the gantry and its lamps, the open strip's posts
+    b, gprev, nb, ng, npo = 246.0, None, 0.0, 0.0, 0.0
+    while b < 425.0:
+        bb = b % 360; A, tw, zs = at(bb); rin = A['rin']; step = math.degrees(0.1 / rin)
+        good = ok(bb) and tw > 0.5 and not near_step(bb, 0.6)
+        if good and nb <= 0:  # a thin glazing bar across the clear band, skewed as the rafters
+            r0, r1 = rin + 0.3, rin + min(tw, TWU); bf = front_b(bb, rin + 0.4, A['rout'] - 0.3)
+            t = lambda r: bb + (bf - bb) * (A['rout'] - 0.3 - r) / (A['rout'] - 0.3 - rin - 0.4)
+            mr.beam(P3(t(r0), r0, zs(r0) - 0.1), P3(t(r1), r1, zs(r1) - 0.1), 0.08, 0.16, M)
+            nb = 1.2
+        rg = rin + min(tw, TWU); zg = zs(rg) - 0.3
+        if good:
+            if gprev is not None:
+                mr.beam(gprev, P3(bb, rg, zg), 0.5, 0.5, M)  # the gantry
+            gprev = P3(bb, rg, zg)
+        else:
+            gprev = None
+        if good and ng <= 0:  # a group of three lamps, 0.95 m apart, a group every 3.2 m (R2: 22 and 75 px of 1368)
+            for k in range(3):
+                bl = bb + math.degrees(k * 0.95 / rg)
+                if not ok(bl % 360) or raf_gap(bl, rg) < 1.2: continue
+                h = math.degrees(0.4 / rg); zl = zg - 0.6; rl = rg - 0.3
+                mr.beam(P3(bl - h, rl, zl), P3(bl + h, rl, zl), 0.45, 0.75, 'roof_rafter')  # its housing
+                # the lit face, 0.75 m square, toward the field and tipped down 25 deg, wholly in front of the housing
+                # (its face at rl - 0.225; a face reaching back into the box showed only its bottom slit, v1)
+                rf = rl - 0.225 - 0.32 - 0.03
+                c = [P3(bl - h * 0.94, rf, zl - 0.34), P3(bl + h * 0.94, rf, zl - 0.34),
+                     P3(bl + h * 0.94, rf + 0.32, zl + 0.34), P3(bl - h * 0.94, rf + 0.32, zl + 0.34)]
+                nrm = np.cross(np.subtract(c[1], c[0]), np.subtract(c[2], c[0]))
+                mr.face(c if nrm[:2] @ (-np.array(pol(bl, 1.0))) > 0 else c[::-1], 'roof_lamp')
+            ng = 3.2
+        if good and npo <= 0 and 'stand_top_drop_north' in D:  # the open strip's thin posts (R2: about every 0.8 m)
+            wa = backr(bb, max(min(A['rfp'], A['rout']) - 1.5, A['S'][12][0])); zt = stand_top(bb, A['h'])
+            if zs(wa) > zt + 0.2:
+                mr.beam(P3(bb, wa, zt), P3(bb, wa, zs(wa)), 0.1, 0.1, M)
+            npo = 0.8
+        nb -= 0.1; ng -= 0.1; npo -= 0.1
+        b += step
+
+
+def south_trusses(mr, at, P3, bs):
+    """The Warne roof's trusses under its sheet (photo R2, 2022: deep black lattices front to back at each frame, about
+    2.8 m deep at the front edge tapering to 1.6 m at the back, 1.4 m wide): four chords, a vertical and a diagonal on
+    each side at every 2.5 m panel, cross ties under the bottom."""
+    W, M = 1.4, 'roof_rafter'
+    for b in bs:
+        A, tw, zs = at(b); r0, r1 = A['rin'] + 0.15, A['rout'] - 0.3
+        k = max(2, int(round((r1 - r0) / 2.5)))
+        rr = [r0 + (r1 - r0) * j / k for j in range(k + 1)]
+        dep = lambda r: 2.8 + (1.6 - 2.8) * (r - r0) / (r1 - r0)
+        for sd in (-1, 1):
+            o = lambda r: b + sd * math.degrees(W / 2 / r)
+            top = [P3(o(r), r, zs(r) - 0.15) for r in rr]
+            bot = [P3(o(r), r, zs(r) - dep(r)) for r in rr]
+            for j in range(k):
+                mr.beam(top[j], top[j + 1], 0.25, 0.25, M)
+                mr.beam(bot[j], bot[j + 1], 0.25, 0.25, M)
+                mr.beam(top[j] if j % 2 == 0 else bot[j], bot[j + 1] if j % 2 == 0 else top[j + 1], 0.14, 0.14, M)
+            for j in range(k + 1):
+                mr.beam(top[j], bot[j], 0.16, 0.16, M)
+        for r in rr:
+            mr.beam(P3(b - math.degrees(W / 2 / r), r, zs(r) - dep(r)), P3(b + math.degrees(W / 2 / r), r, zs(r) - dep(r)), 0.14, 0.14, M)
+
+
+def south_gantry(mr, at, P3, deep):
+    """The Warne roof's lamp gantry (photo R2, 2022): a black lattice girder hung across the trusses at the roof's middle
+    depth, level with their bottom chords, a walkway rail on it, and a bank of floodlights along it facing the field,
+    about 0.65 m wide, 0.55 m tall and every 1.2 m (12 across the 13 m between two frames), none inside a truss."""
+    s0, s1 = D['roof_steps']; M = 'roof_rafter'
+    b, prev = 0.0, None
+    while b < 360.0:
+        A, tw, zs = at(b)
+        rg = A['rin'] + 0.38 * (A['rout'] - A['rin'])  # R2: the lamp row sits about 132 px under the front lip
+        dr = 1.7
+        zg = zs(rg) - dr
+        ok = south(b) and not in_screen(b) and not (abs(b - s0) < 0.8 or abs(b - s1) < 0.8)
+        here = (b, rg, zg)
+        if ok and prev is not None:
+            pb, pr, pz = prev
+            mr.beam(P3(pb, pr, pz), P3(b, rg, zg), 0.9, 0.15, M)                      # the walkway
+            mr.beam(P3(pb, pr + 0.4, pz + 1.0), P3(b, rg + 0.4, zg + 1.0), 0.08, 0.08, M)  # its rail
+            mr.beam(P3(pb, pr, pz - 0.9), P3(b, rg, zg - 0.9), 0.2, 0.2, M)            # the girder's bottom chord
+            mr.beam(P3(pb, pr, pz), P3(b, rg, zg - 0.9), 0.1, 0.1, M)                   # its brace
+            mr.beam(P3(b, rg + 0.4, zg), P3(b, rg + 0.4, zg + 1.0), 0.06, 0.06, M)     # a rail post
+        if ok and min(abs((b - d + 180) % 360 - 180) * math.pi / 180 * rg for d in deep) > 1.1:
+            h = math.degrees(0.42 / rg)
+            mr.beam(P3(b - h, rg - 0.05, zg + 0.45), P3(b + h, rg - 0.05, zg + 0.45), 0.6, 0.8, M)  # the lamp's housing
+            # its lit face, toward the field and tipped down 25 deg (R2: each lamp about 0.8 m by 0.7 m)
+            rl = rg - 0.56  # wholly in front of the housing (its face is at rg - 0.35), or the box swallows it
+            c = [P3(b - h * 0.95, rl, zg + 0.1), P3(b + h * 0.95, rl, zg + 0.1),
+                 P3(b + h * 0.95, rl + 0.18, zg + 0.8), P3(b - h * 0.95, rl + 0.18, zg + 0.8)]
+            nrm = np.cross(np.subtract(c[1], c[0]), np.subtract(c[2], c[0]))
+            inward = -np.array(pol(b, 1.0))
+            mr.face(c if nrm[:2] @ inward > 0 else c[::-1], 'roof_lamp')
+        prev = here if ok else None
+        b += math.degrees(1.2 / rg)
 
 
 def in_screen(b):
@@ -2185,7 +2452,7 @@ def struct_all(col):
     """Blue cantilever trusses (east and south roofs) and the Northern Stand's white masts with stays and bracing."""
     ri = periodic(D['roof_inner']); ro = periodic(D['roof_outer']); rh = periodic(D['roof_h'])
     def zroof(b, r):
-        a, o, h = ri(b)[0], ro(b)[0], rh(b)[0]; return h - edge(b)[0] * (r - a) / (o - a)
+        a, o, h = ri(b)[0], ro(b)[0], rh(b)[0] + lip(b); return h - edge(b)[0] * (r - a) / (o - a)
     P3 = lambda b, r, z: (*pol(b, r), z)
     T = D['trusses']; rs = periodic(T['r_start']); mb = MB('trusses')
     feet = []
@@ -2202,29 +2469,7 @@ def struct_all(col):
         mb.beam(P3(b1 + math.degrees(T['splay'] / o1), o1 - 1.0, z1), P3(bm, om - 1.0, zm), 0.35, 0.35, 'steel_blue')
         mb.beam(P3(b2 - math.degrees(T['splay'] / o2), o2 - 1.0, z2), P3(bm, om - 1.0, zm), 0.35, 0.35, 'steel_blue')
     mb.build(col)
-    M = D['masts']; mt = periodic(M['top']); mm = MB('masts')
-    def span(b):  # inside the Northern Stand arc lo..360..hi
-        b %= 360; return b >= M['lo'] or b <= M['hi']
-    bs = []
-    for sgn in (1, -1):
-        b = M['b0']
-        while span(b):
-            if b % 360 not in [x % 360 for x in bs]: bs.append(b % 360)
-            b += sgn * math.degrees(M['arc'] / ro(b)[0])
-    bs = sorted(bs, key=lambda q: (q - M['lo']) % 360)
-    tops = []
-    for b in bs:
-        o = ro(b)[0]; zt = mt(b)[0]; tp = P3(b, o, zt); tops.append((b, o, zt))
-        mm.beam(P3(b, o, M['z0']), tp, 1.0, 0.8, 'steel_galv')
-        ri_ = o - M['stay_in']; mm.beam(tp, P3(b, ri_, zroof(b, ri_) + 0.2), 0.25, 0.25, 'steel_galv')
-    for (b1, o1, z1), (b2, o2, z2) in zip(tops, tops[1:]):
-        zl = M['z0'] + 1.0; zu = min(rh(b1)[0], rh(b2)[0]) - 4.5
-        mm.beam(P3(b1, o1, zl), P3(b2, o2, zu), 0.3, 0.3, 'steel_galv')
-        mm.beam(P3(b1, o1, zu), P3(b2, o2, zl), 0.3, 0.3, 'steel_galv')
-        bm = b1 + ((b2 - b1 + 180) % 360 - 180) / 2; om = ro(bm)[0]; ap = P3(bm, om, zroof(bm, om) - 1.0)
-        mm.beam(P3(b1, o1, z1), ap, 0.3, 0.3, 'steel_galv'); mm.beam(P3(b2, o2, z2), ap, 0.3, 0.3, 'steel_galv')  # V stays
-        mm.beam(P3(b1, o1, z1), P3(b2, o2, z2), 0.25, 0.25, 'steel_galv')  # tie along the mast tops
-    mm.build(col)
+    roof_truss.build(MB, D, periodic, pol, zroof, col)  # the Northern Stand's white frame (roof_truss.py)
 
 
 gss_fold()  # once, when the module loads, before any build reads the footprint or the blocks

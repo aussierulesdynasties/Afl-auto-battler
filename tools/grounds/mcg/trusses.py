@@ -6,7 +6,8 @@ they are deep steel lattices, pale grey with a blue light box on each mast. This
 mast and boom from the model and builds them again as square lattices, with the back stay
 Google Earth shows from each mast's head down to the stand's back wall (four chords, a zigzag brace
 on every face), writing assets/grounds/mcg/trusses.bin: per vertex x, y, z, normal, colour (float32,
-glTF metres), with the stays that hold the north roofs to their masts. GroundModels.PARTS hides the model's own beams and draws these instead.
+glTF metres). GroundModels.PARTS hides the model's own beams and draws these instead. The Northern Stand's white
+frame is built in the model itself (model/roof_truss.py).
 
     python3 tools/grounds/mcg/trusses.py
 """
@@ -26,8 +27,8 @@ OUT = os.path.join(ROOT, "assets", "grounds", "mcg", "trusses.bin")
 # The south and east roofs' frames (Great Southern / Shane Warne Stand) are painted teal-blue: every recent photo from
 # the ground shows it (Gate 7 and Gate 4 2025-26, the south plaza 2025-07-23; sampled lit 20,110,140, overcast 38,75,96).
 # Google Earth's mesh washes them out to pale grey, which is what these were first built to (fault list 2026-11-30).
-STEEL = (0.026, 0.135, 0.17)   # the photos' painted steel (4 photos, blue pixels sat > 0.4): hue 203-207, sat 0.57-0.71, value 0.34-0.46; main's (0.05, 0.22, 0.34) rendered 208 / 0.68 / 0.55 (too bright), this renders 207 / 0.66 / 0.44 (south view, clear day)
-PALE = (0.84, 0.83, 0.80)      # the north stands' stays: pale tubes, as the masts they hang from (Gate 3 photo)
+STEEL = (0.018, 0.09, 0.15)    # painted blue (photo 22; Google Earth hue 204): (0.026, 0.135, 0.17) rendered teal, hue 189 at
+                               # value 0.53 in the olympic view (morning, 2026-12-12) where Earth reads 204 / 0.39
 NODE = STEEL                   # the plate at each boom's tip: the frame's own paint, not a separate blue box
 MAST_W = 2.0                   # lattice section, m a side
 BOOM_W = 1.6
@@ -122,39 +123,6 @@ def ties(tris):
             verts.append(list(p) + list(n / ln) + list(STEEL))
 
 
-def north_stays(masts, roof):
-    """The north stands' masts each hold their roof's front edge on a pair of stays (Google Earth:
-    pale tubes from each mast's head down to the front edge). The model has the masts only."""
-    P = masts.reshape(-1, 3)
-    bear = np.degrees(np.arctan2(P[:, 0], -P[:, 2])) % 360
-    R = roof.reshape(-1, 3)
-    rb = np.degrees(np.arctan2(R[:, 0], -R[:, 2])) % 360
-    rr = np.hypot(R[:, 0], R[:, 2])
-    order = np.argsort(bear)
-    groups, cur = [], [order[0]]
-    for i in range(1, len(order)):
-        if bear[order[i]] - bear[order[i - 1]] > 1.0:
-            groups.append(cur)
-            cur = []
-        cur.append(order[i])
-    groups.append(cur)
-    n = 0
-    for g in groups:
-        Q = P[g]
-        if Q[:, 1].max() - Q[:, 1].min() < 20.0:
-            continue
-        top = Q[np.argmax(Q[:, 1])]
-        b = math.degrees(math.atan2(top[0], -top[2])) % 360
-        for side in (-1.6, 1.6):
-            near = np.abs((rb - (b + side) + 180) % 360 - 180) < 0.8
-            if not near.any():
-                continue
-            k = np.where(near)[0][np.argmin(rr[near])]
-            box(top - np.array([0.0, 0.6, 0.0]), R[k], 0.32, PALE)
-            n += 1
-    return n
-
-
 def main():
     _, meshes = load(GLB)
     tris = np.concatenate([t for name, mat, t in meshes if name == "trusses"])
@@ -179,9 +147,6 @@ def main():
         # The plate at the boom's tip, seen from above as a dash at each frame.
         d = (head - front) / np.linalg.norm(head - front)
         box(front - d * 0.3 + np.array([0, 0.6, 0]), front + d * 1.2 + np.array([0, 0.6, 0]), 0.9, NODE)
-    masts = np.concatenate([t for name, mat, t in meshes if name == "masts"])
-    roof = np.concatenate([t for name, mat, t in meshes if name == "roof"])
-    print("north stays", north_stays(masts, roof))
     a = np.array(verts, "<f4")
     a.tofile(OUT)
     print("frames", len(fr), "triangles", len(a) // 3)
