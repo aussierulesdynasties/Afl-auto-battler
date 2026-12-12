@@ -429,3 +429,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 191: Merged #2678: Coach market step 4: go after a coach for a filled job.
 - 191: Merged #2681: Coach market step 5: rival clubs work the market by your rules.
 - 191: Merged #2684: Director Bible: coach market revamp rule (4.64a).
+- 200: Merged #2679: Ratings: three-season blend for every player, and a Wing position.
