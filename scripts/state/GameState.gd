@@ -3047,7 +3047,10 @@ func close_first_offseason() -> void:
 	# The draft starts now, on the traded lists: the rival picks up to your
 	# first one (choose_real_club held them). The draft screen spreads them
 	# over frames (Draft.hold_rivals, DraftScene._close_first_offseason).
-	draft.auto_until_user_turn()
+	# Only once your club is in the draft: the years played without you
+	# (sim_ahead_step) start it themselves, matched bids first.
+	if my_club != "" and draft.user_club == my_club:
+		draft.auto_until_user_turn()
 	mark_dirty()
 
 
