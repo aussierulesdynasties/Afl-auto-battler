@@ -23,6 +23,18 @@ extends RefCounted
 ## Aggregate downloaded logs: python tools/audit/list_churn_agg.py run_*/audit.log
 
 var dyn = load("res://tools/balance/dynasty.gd").new()
+var _desc := {}
+var _now_desc := {}
+
+
+## Scratch: one WHO line per player who left or arrived (name, rating, age, position).
+func _d(q: Dictionary) -> String:
+	return "%s | rated %d | age %.0f | %s" % [GameDB.player_display_name(q), int(Rating.ovr(q, 0)),
+			float(q.get("age", 0.0)), str(q.get("apos", q.get("role", "")))]
+
+
+func _who(seed: int, year: int, code: String, kind: String, desc: String) -> void:
+	print("WHO seed %d year %d club %s %s | %s" % [seed, year, code, kind, desc])
 
 
 func run() -> void:
@@ -73,6 +85,8 @@ func _career(seed: int, seasons: int) -> void:
 			before = {}
 			for code in gs.season.lists:
 				before[str(code)] = _ids(gs.season.lists[code])
+				for q in gs.season.lists[code]:
+					_desc[str(q["id"])] = _d(q)
 			gs.advance()
 		var year: int = gs.season_year
 		gs.open_offseason()
@@ -119,6 +133,8 @@ func _career(seed: int, seasons: int) -> void:
 				continue
 			var was: Dictionary = before[code]
 			var now := _ids(gs.season.lists[code])
+			for q in gs.season.lists[code]:
+				_now_desc[str(q["id"])] = _d(q)
 			var a := {"delisted": 0, "walked": 0, "retired": 0, "traded_out": 0,
 					"drafted": 0, "traded_in": 0, "signed": 0, "kept": 0}
 			# Released into the market and back on this club's list by the
@@ -131,21 +147,28 @@ func _career(seed: int, seasons: int) -> void:
 					continue
 				if retired.has(id):
 					a["retired"] += 1
+					_who(seed, year, code, "retired", _desc.get(id, id))
 				elif traded.has(id) and not walked.has(id):
 					a["traded_out"] += 1
+					_who(seed, year, code, "traded_out", _desc.get(id, id))
 				elif walked.has(id) and bool(walked[id]):
 					a["walked"] += 1
+					_who(seed, year, code, "walked", _desc.get(id, id))
 				else:
 					a["delisted"] += 1
+					_who(seed, year, code, "delisted", _desc.get(id, id))
 			for id in now:
 				if was.has(id):
 					continue
 				if drafted.has(id) and str(drafted[id]) == code:
 					a["drafted"] += 1
+					_who(seed, year, code, "drafted", _now_desc.get(id, id))
 				elif traded.has(id):
 					a["traded_in"] += 1
+					_who(seed, year, code, "traded_in", _now_desc.get(id, id))
 				else:
 					a["signed"] += 1
+					_who(seed, year, code, "signed", _now_desc.get(id, id))
 			var out_n: int = a["delisted"] + a["walked"] + a["retired"] + a["traded_out"]
 			var in_n: int = a["drafted"] + a["traded_in"] + a["signed"]
 			print("CHURN seed %d year %d club %s user %d | before %d after %d | delisted %d walked %d retired %d traded_out %d | drafted %d traded_in %d signed %d | out %d in %d | kept %d" % [

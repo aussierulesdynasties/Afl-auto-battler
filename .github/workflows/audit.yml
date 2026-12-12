@@ -130,6 +130,7 @@ jobs:
             --script tools/audit/run_audit.gd -- "$IMPL" $ARGS > audit.log 2>&1
           code=$?
           echo "exit=$code" >> audit.log
+          grep -v -E "^\s*$" audit.log | tail -n 4000   # scratch: show the log in the job log
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
 
