@@ -55,6 +55,9 @@ enum Mode { DEAD, UP, FLIGHT, LOOSE, HELD }
 
 ## A bounce that would rise less than this rolls instead (1 cm).
 const ROLL_BELOW_M := 0.01
+## Goes at working out where a handball meets a running team-mate: a setting of the
+## arithmetic, not football.
+const LEAD_GOES := 6
 ## The line ids of Cross's table, each followed by its tilt in whole degrees.
 const UP_PREFIX := "bounce_up_ratio_t"
 const KICK_PREFIX := "bounce_kick_ratio_t"
@@ -352,3 +355,22 @@ func _roll(dt: float) -> void:
 	var s2 := maxf(s - _roll_decel * used, 0.0)
 	pos += Vector3(d.x, d.y, 0.0) * gone
 	vel = Vector3(d.x, d.y, 0.0) * s2
+
+
+## How a handball from `from` leaves the hand to meet a man at `at` who keeps running at
+## `run`: at `aimed` m/s, or harder when he is too far for that, never over `most`; ZERO
+## when even that does not get there. `g` is gravity.
+static func handball_velocity(from: Vector2, at: Vector2, run: Vector2, aimed: float, most: float, g: float) -> Vector3:
+	var to := at - from
+	var pace := aimed
+	var tilt := 0.0
+	# Where he will be depends on how long it takes to get there, and that on where
+	# he will be: a few goes settle it.
+	for n in LEAD_GOES:
+		pace = maxf(aimed, sqrt(g * to.length()))
+		if pace > most:
+			return Vector3.ZERO
+		tilt = 0.5 * asin(minf(g * to.length() / (pace * pace), 1.0))
+		to = at + run * (to.length() / (pace * cos(tilt))) - from
+	var flat := to.normalized() * pace * cos(tilt)
+	return Vector3(flat.x, flat.y, pace * sin(tilt))

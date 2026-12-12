@@ -727,6 +727,47 @@
 			"DIR-2026-12-13-LOOSE"
 		]
 	},
+	"carry_s": {
+		"range": [
+			2.0,
+			4.0
+		],
+		"unit": "s",
+		"text": "How long a man runs with the ball, from when he starts, before he gets rid of it, when nobody makes him do it sooner.",
+		"src": [
+			"DIR-2026-12-13-HOLDER",
+			"WOODS19"
+		],
+		"note": "The director was told 2 to 4 seconds and kept it. In general play 6.8 in 100 disposals come 2-3 s after the gather and 4.3 after 3 s (WOODS19). The grand final study's own 2-4 s (on_ball.json hold_time) is a check, not this line's source."
+	},
+	"clear_of_m": {
+		"value": 2.0,
+		"unit": "m",
+		"text": "A team-mate is in the clear when no opponent is this close to him: a man within 2 m counts as in the contest.",
+		"src": [
+			"SPEN19"
+		]
+	},
+	"choice_mistakes": {
+		"text": "He does not always see or take the better option: at times he takes the tackler on with an open man there to use, and loses it. How often and from which rating is open.",
+		"gap": "S-choice-mistakes"
+	},
+	"disposal_mistakes": {
+		"text": "He does not always do it well: a kick can come off the side of the boot, a handball can go straight to the tackler. How often, where it goes and from which rating is open.",
+		"gap": "S-disposal-mistakes"
+	},
+	"good_position": {
+		"text": "An open team-mate is in a good position when he is nearer the goal they kick to than the man with it, and near enough for a handball. His words give no measure.",
+		"gap": "S-good-position"
+	},
+	"carry_way": {
+		"text": "Which way he runs with it: quicker than his man, away from him and towards the goal he kicks to, the two in equal parts; stronger, or with nobody near, straight at that goal. No source found says.",
+		"gap": "S-carry-way"
+	},
+	"kick_off_boot": {
+		"text": "How long a kick takes from making up his mind to leaving the boot, how hard it goes and where to: no source found says for a kick out of a ball-up. The ball-up is over as he kicks it.",
+		"gap": "S-first-kick"
+	},
 	"tackle_arrives_s": {
 		"range": [
 			0.5,

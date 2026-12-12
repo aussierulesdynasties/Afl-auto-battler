@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## Holds no object: the men's places and speeds are this view's own copies, the
 ## ball is its numbers, the roster is 36 read-only entries {id, side, slot,
-## number, name, club, hand}, and the news is read-only. Man i is the world's
+## number, name, club, hand, speed, strength} (the ratings: every man knows who is
+## quick and who is strong), and the news is read-only. Man i is the world's
 ## man i: home 0-17, away 18-35, each side in the team screen's slot order.
 
 ## The clock in seconds, and the step it is the start of.

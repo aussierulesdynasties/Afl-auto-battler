@@ -38,6 +38,19 @@ extends RefCounted
 ## - once the ball is won, each other man of the side without it minds his opposite
 ##   (FR-5a), so the carrier's own man goes to him too. A man who is not a back stands
 ##   as a back does: a stand-in, no source says how he should (gap S-mind-stance).
+## With the ball in his hands he has no job: he chooses (on_ball.json choices), afresh each
+## time he thinks, by who is within 3 m of him (WOODS19):
+## - two or more: he handballs to the nearest team-mate in the clear, nobody within 2 m of
+##   him (SPEN19), or kicks if there is none he can reach;
+## - nobody: he runs, and kicks once he has run 2 to 4 s;
+## - one (DIR-2026-12-13-HOLDER): a better option first, a team-mate in the clear and in a
+##   good position (nearer the goal they kick to than he is, a stand-in, gap
+##   S-good-position), whom he handballs it to; with none he takes the man on, with his
+##   legs if he is the quicker, or else through him if he is the stronger; if he is neither,
+##   or has run his 2 to 4 s, he gets rid of it as in a crowd. Seeing a forward on a lead
+##   waits for leads (gap F11) and the flight of a kick (gap S-first-kick).
+## Which way he runs is a stand-in too (gap S-carry-way): away from his man and at goal in
+## equal parts on his legs, else straight at goal.
 ## A man with no live job stands where he is: his place in the team's shape is
 ## step D's.
 ##
@@ -92,6 +105,18 @@ var _thrown := false
 var _hit := false
 ## The man he is going at with the ball, -1 for none.
 var _going_at := -1
+## With the ball: how near an opponent crowds him and how near one takes a team-mate out of
+## the clear, in m; how long he runs with it, [low, high] in s; his reaction, in s; the
+## hardest he can handball, in m/s; and gravity.
+var _crowd := NAN
+var _clear := NAN
+var _carry: Array = []
+var _react := NAN
+var _most := NAN
+var _g := NAN
+## When he gathered it, and when his run with it is up (INF before it starts).
+var _got_at := 0.0
+var _run_up := INF
 
 
 ## The 36 minds for `home` v `away` (FormationView.assign lists; the bench is
@@ -151,6 +176,14 @@ func _init(data: BrainData, me: int, slot: String, player: Dictionary, opposite:
 	_edge = data.need("mid_nearest_m") + data.need("ruck_half_width_m")
 	if is_nan(_reach) or is_nan(_decel) or is_nan(_edge):
 		problems.append("mind %d: no sourced gather_reach, roll_decel_mps2, mid_nearest_m or ruck_half_width_m" % me)
+	_crowd = data.need("pressure_radius_m")
+	_clear = data.need("clear_of_m")
+	_carry = data.need_range("carry_s")
+	_react = data.need("reaction_s")
+	_most = data.need("handball_most_mps")
+	_g = data.need("gravity_mps2")
+	if is_nan(_crowd) or is_nan(_clear) or _carry.is_empty() or is_nan(_react) or is_nan(_most) or is_nan(_g):
+		problems.append("mind %d: no sourced pressure_radius_m, clear_of_m, carry_s, reaction_s, handball_most_mps or gravity_mps2" % me)
 	_ball = BrainBall.new(data)
 	problems.append_array(_ball.problems)
 	var duties = ((data.rules["slots"] as Dictionary)[slot] as Dictionary)["phases"][PHASE].get("duty", [])
@@ -168,15 +201,16 @@ func _init(data: BrainData, me: int, slot: String, player: Dictionary, opposite:
 
 
 ## What he does now (BrainWorld's mind): his target, the speed that target
-## itself moves at, his job and why, and the happening he answers.
-func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
+## itself moves at, his job and why, what he does with the ball if he has it, and the
+## happening he answers.
+func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 	var here := view.pos_of(_me)
 	if not problems.is_empty():
 		return {"target": here, "job": "", "why": str(problems[0])}
 	var was := job
 	# The latest thing he has not answered that could change where he runs.
 	var at := -1.0
-	# When the ball last left a tackled man's hands.
+	# When the ball last left a man's hands.
 	var out_at := -1.0
 	for h in view.news:
 		match str(h["kind"]):
@@ -191,6 +225,9 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 				at = float(h["t"])
 			"landing", "gather":
 				at = float(h["t"])
+				if h["kind"] == "gather" and int(h["i"]) == _me:
+					_got_at = at
+					_run_up = INF
 			"handball", "spill":
 				out_at = float(h["t"])
 	if job != "":
@@ -218,6 +255,8 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 			if view.ball_holder >= 0:
 				out["target"] = view.pos_of(view.ball_holder)
 				out["going"] = view.vel_of(view.ball_holder)
+	if view.ball_mode == BrainBall.Mode.HELD and view.ball_holder == _me:
+		_with_the_ball(view, ground, dice, out)
 	if at >= 0.0 and (job != was or job == "contest" or job == "wing_join"):
 		out["react_at"] = at
 	elif job != was and out_at >= 0.0 and _holding(view) == 0:
@@ -249,6 +288,73 @@ func _take_job(view: BrainView, here: Vector2) -> void:
 		var near := _comes_down(view).y * here.y > 0.0
 		job = "wing_join" if near else "wing_hold"
 		why = "the ball is coming down on his side" if near else "the ball is coming down on the other side"
+
+
+## What he does with the ball (see the class notes), into `out`.
+func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary) -> void:
+	var here := view.pos_of(_me)
+	var goal := ground.goal_centre(_side)
+	var near := _theirs_within(view, here, _crowd)
+	if near.size() < 2 and view.t < _run_up:
+		var runs := near.is_empty()
+		var way := (goal - here).normalized()
+		if runs:
+			out["why"] = "nobody is near him: he runs"
+		else:
+			var better := _mate_in_the_clear(view, here, goal)
+			if better >= 0:
+				out["ball"] = "handball"
+				out["to"] = better
+				out["why"] = "a team-mate in the clear is nearer goal: he gives it to him"
+				return
+			var me: Dictionary = view.roster[_me]
+			var his: Dictionary = view.roster[near[0]]
+			if float(me["speed"]) > float(his["speed"]):
+				runs = true
+				way = ((here - view.pos_of(near[0])).normalized() + way).normalized()
+				out["why"] = "one man near and he is the quicker: he backs his legs"
+			elif float(me["strength"]) > float(his["strength"]):
+				runs = true
+				out["why"] = "one man near and he is the stronger: he takes him on"
+		if runs:
+			if is_inf(_run_up):
+				_run_up = maxf(view.t, _got_at + _react) + dice.randf_range(float(_carry[0]), float(_carry[1]))
+			out["ball"] = "run"
+			out["target"] = here + way * here.distance_to(goal)
+			return
+	var to := -1 if near.is_empty() else _mate_in_the_clear(view, here)
+	out["ball"] = "kick" if to < 0 else "handball"
+	out["to"] = to
+	out["why"] = "he gets rid of it: %s" % ("he kicks it" if to < 0 else "to a team-mate in the clear")
+
+
+## The other side's men within `m` metres of `from`.
+func _theirs_within(view: BrainView, from: Vector2, m: float) -> Array:
+	var out: Array = []
+	for i in view.roster.size():
+		if int(view.roster[i]["side"]) != _side and view.pos_of(i).distance_to(from) <= m:
+			out.append(i)
+	return out
+
+
+## His nearest team-mate in the clear whom a handball from `here` can reach, -1 for none;
+## with a `goal`, only one nearer to it than he is.
+func _mate_in_the_clear(view: BrainView, here: Vector2, goal := Vector2.INF) -> int:
+	var best := -1
+	var best_d := INF
+	for i in view.roster.size():
+		if i == _me or int(view.roster[i]["side"]) != _side:
+			continue
+		var at := view.pos_of(i)
+		var d := at.distance_to(here)
+		if d >= best_d or (goal.is_finite() and at.distance_to(goal) >= here.distance_to(goal)):
+			continue
+		if not _theirs_within(view, at, _clear).is_empty() \
+				or BrainBall.handball_velocity(here, at, view.vel_of(i), 0.0, _most, _g) == Vector3.ZERO:
+			continue
+		best = i
+		best_d = d
+	return best
 
 
 ## True when nobody on his side is nearer man `k` than he is (the first listed of

@@ -184,6 +184,14 @@ func _index() -> void:
 		for k in body_file:
 			if body_file[k] is Dictionary:
 				_lines[str(k)] = body_file[k]
+	var on_ball = rules.get("on_ball", {})
+	var inputs = (on_ball as Dictionary).get("inputs", {}) if on_ball is Dictionary else {}
+	if inputs is Dictionary:
+		for k in inputs:
+			if _lines.has(str(k)):
+				errors.append("data/brain: line id %s is used twice" % str(k))
+			elif inputs[k] is Dictionary:
+				_lines[str(k)] = inputs[k]
 	var phases = rules.get("phases", {})
 	if not (phases is Dictionary):
 		return
