@@ -10017,7 +10017,8 @@ func _bill_with(cid: String, job: String, over: float) -> int:
 	if str(c.get("club", "")) == my_club and str(c.get("job", "")) != job:
 		bill -= ClubMoney.paid_to(c)
 	bill += ClubMoney.offer(ClubMoney.coach_ask(c, job), over)
-	var ans := coach_room_answer(job) if not _vacancy_open(job) and str(c.get("job", "")) != job else {}
+	var resigning := str(c.get("club", "")) == my_club and str(c.get("job", "")) == job
+	var ans := coach_room_answer(job) if not _vacancy_open(job) and not resigning else {}
 	if str(ans.get("move", "")) != "":
 		bill += ClubMoney.coach_ask(coaches[str(ans["cid"])], str(ans["move"]))
 	return bill
@@ -18795,6 +18796,11 @@ func auto_fill_staff(job: String) -> void:
 	_dirty = true
 
 
+## Whether Auto-fill has a coach we can pay for `job`.
+func can_auto_fill(job: String) -> bool:
+	return CoachMarket.auto_pick(coaches, my_club, job, season_year, career_seed, _staff_most(job)) != ""
+
+
 ## Removes the open job from staff_vacancies.
 func _close_vacancy(job: String) -> void:
 	for i in range(staff_vacancies.size() - 1, -1, -1):
@@ -18886,12 +18892,20 @@ func _expire_my_promises() -> void:
 			CoachMarket.break_promise(c)
 
 
-## A season never starts a staff member short: open jobs are auto-filled.
+## A season never starts a staff member short: open jobs are auto-filled. Left until then
+## with no money for anyone, a department pays for it and the news says so.
 func _fill_open_staff() -> void:
 	var guard := 0
+	_ensure_department_budget()
+	var split := department_budget.duplicate()
 	while not staff_vacancies.is_empty() and guard < 12:
 		guard += 1
 		auto_fill_staff(str(staff_vacancies[0]["job"]))
+	_ensure_department_budget()
+	for area in ClubBudget.AREA_ORDER:
+		if int(department_budget[area]) < int(split[area]):
+			add_news("coaching", "%s drops to %s to pay the coaches the club signed for us." % [
+					ClubBudget.AREA_LABEL[area], ClubBudget.level_label(int(department_budget[area]))])
 
 
 # ---------------------------------------------------------------------------

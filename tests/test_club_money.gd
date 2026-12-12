@@ -21,6 +21,8 @@ func run() -> void:
 	_t("_test_over_the_ask")
 	_t("_test_rival_pays_over")
 	_t("_test_drop_one_first")
+	_t("_test_making_room_is_costed")
+	_t("_test_auto_fill_is_costed")
 	_t("_test_a_new_season")
 	_t("_test_save_and_reload")
 	_t("_test_old_save")
@@ -268,6 +270,47 @@ func _test_drop_one_first() -> void:
 	_check(str(c.get("club", "")) == "GCS" and int(ClubMoney.book(GameState, "GCS", GameState.money_year())["left"]) >= 0,
 			"Now he signs, inside the limit")
 	_check(not bool(GameState.set_department_budget("recruiting", 3).get("ok", true)), "And the department can't go back up past what is left")
+
+
+## What a signing leaves is what it really leaves, the man who steps down to make room included,
+## and when the newcomer held the same job at his old club.
+func _test_making_room_is_costed() -> void:
+	_offseason("COL")
+	var staff := GameState.club_staff("COL")
+	GameState.release_staff(str(staff["FWD"]["cid"]))
+	var sa: Dictionary = staff["SA"]
+	sa["rep"] = 0   # he would step down
+	_check(str(GameState.coach_room_answer("SA").get("move", "")) == "FWD", "Our senior assistant would step down to forwards coach")
+	var tried := 0
+	for c in GameState.coach_board("rivals"):
+		var cid := str(c["cid"])
+		if str(c["job"]) != "SA" or GameState.coach_room_job(cid) != "SA" or GameState.coach_offer_weight(cid, "SA") >= 50:
+			continue
+		var said := GameState.coach_left(cid, "SA")
+		var out := GameState.coach_room_go(cid, "SA")
+		_check(bool(out.get("joined", false)) and str(sa["job"]) == "FWD", "A rival's senior assistant takes the job and ours steps down")
+		_check(int(ClubMoney.book(GameState, "COL", GameState.money_year())["left"]) == said, "What is left is what the offer said")
+		tried += 1
+		break
+	_check(tried == 1, "A rival's senior assistant would come")
+
+
+## Auto-fill takes only a coach we can pay. Left open to Round 1 the club fills the job, the
+## money still adds up, and the news says which department paid.
+func _test_auto_fill_is_costed() -> void:
+	_offseason("GCS")
+	var staff := GameState.club_staff("GCS")
+	GameState.release_staff(str(staff["SA"]["cid"]))
+	_check(GameState.can_auto_fill("SA"), "With money left Auto-fill has someone")
+	(staff["MID"] as Dictionary)["wage"] = 1500000
+	var room := GameState.department_room_m()
+	staff["MID"]["wage"] = int(staff["MID"]["wage"]) + int((room - ClubBudget.total_m(GameState.department_budget)) * 1000000.0) - 20000
+	_check(not GameState.can_auto_fill("SA"), "With $20k left it has nobody")
+	var before := ClubBudget.total_m(GameState.department_budget)
+	GameState._fill_open_staff()
+	_check(GameState.club_staff("GCS").has("SA") and ClubBudget.total_m(GameState.department_budget) < before
+			and int(ClubMoney.book(GameState, "GCS", GameState.money_year())["left"]) >= 0, "The club fills it and a department pays")
+	_check(GameState.news.any(func(n): return str(n.get("text", "")).contains("to pay the coaches the club signed for us")), "The news says which")
 
 
 ## Every rival's coaches and departments fit its money once the market has run.

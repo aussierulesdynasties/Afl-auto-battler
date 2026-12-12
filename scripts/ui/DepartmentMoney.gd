@@ -275,9 +275,9 @@ static func _coaches() -> Control:
 	var year := gs.money_year()
 	var box := _box("Coach wages", "BudgetCoaches")
 	var v := box.get_child(0) as VBoxContainer
-	v.add_child(_row("You, senior coach", ClubMoney.text(ClubMoney.YOUR_WAGE, year), "Wage_SC"))
-	var yours := _para("A fifth of a senior coach's wage sits outside the soft cap, so yours counts as %s." \
-			% ClubMoney.text(ClubMoney.counted(ClubMoney.YOUR_WAGE, "SC"), year), UiKit.FINE, UiKit.MUTED)
+	v.add_child(_row("You, senior coach", ClubMoney.text(ClubMoney.counted(ClubMoney.YOUR_WAGE, "SC"), year), "Wage_SC"))
+	var yours := _para("You're paid %s. A fifth of a senior coach's wage sits outside the soft cap." \
+			% ClubMoney.text(ClubMoney.YOUR_WAGE, year), UiKit.FINE, UiKit.MUTED)
 	yours.name = "WageYours"
 	v.add_child(yours)
 	var staff := gs.club_staff(gs.my_club)

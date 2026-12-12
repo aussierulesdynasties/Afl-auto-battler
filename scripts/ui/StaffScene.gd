@@ -452,6 +452,11 @@ func _vacancy_card(job: String, vac: Dictionary) -> Control:
 		GameState.auto_fill_staff(job)
 		_build())
 	v.add_child(auto)
+	if not GameState.can_auto_fill(job):
+		auto.disabled = true
+		var none := UiKit.lbl("Nobody we can pay. %s" % CoachOffer.short_rule(), UiKit.SMALL, UiKit.EMPH, true)
+		none.name = "AutoFillShort_" + job
+		v.add_child(none)
 	return _padded(v)
 
 

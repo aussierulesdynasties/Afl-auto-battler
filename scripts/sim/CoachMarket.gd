@@ -1488,30 +1488,35 @@ static func appoint_mine(coaches: Dictionary, cid: String, my_club: String, job:
 	return left
 
 
-## Auto-fill: the best on the shortlist (the AI's pick) the club can pay, or a
-## generated coach when nobody is free. `most`: what the club may pay all its
-## coaches (2027 dollars).
+## Auto-fill: auto_pick's choice, or a generated coach when there is none.
 static func auto_fill(coaches: Dictionary, my_club: String, job: String, year: int, seed: int,
 		most := 1000000000) -> String:
+	var cid := auto_pick(coaches, my_club, job, year, seed, most)
+	if cid == "":
+		cid = str(_generate(coaches, year, seed, {}, job)["cid"])
+	return appoint_mine(coaches, cid, my_club, job, year, seed)
+
+
+## Who Auto-fill takes for your `job`: the coach the club promised it to, else the best on
+## the shortlist (the AI's pick), of those it can pay. `most`: what the club may pay all
+## its coaches (2027 dollars). "" when there is nobody.
+static func auto_pick(coaches: Dictionary, my_club: String, job: String, year: int, seed: int,
+		most := 1000000000) -> String:
 	var paid := ClubMoney.staff_wages(coaches, my_club, job)
-	var sl := shortlist(coaches, my_club, job, year, seed, coaches.size()).filter(func(k):
+	var fits := func(k) -> bool:
 		var c: Dictionary = coaches[k]
 		var others := paid - (ClubMoney.paid_to(c) if str(c.get("club", "")) == my_club else 0)
-		return others + ClubMoney.coach_ask(c, job) <= most)
+		return others + ClubMoney.coach_ask(c, job) <= most
 	# The club keeps a promise it made, as every club does.
 	for k in coaches:
 		var h: Dictionary = coaches[k]
 		if str(h.get("status", "")) == "club" and str(h.get("club", "")) == my_club and holds_promise(h, my_club) \
-				and str(h["promise"]["job"]) == job:
-			sl = [k]
-			break
-	var cid := ""
-	if sl.is_empty():
-		var log := {}
-		cid = str(_generate(coaches, year, seed, log, job)["cid"])
-	else:
-		cid = str(sl[0])
-	return appoint_mine(coaches, cid, my_club, job, year, seed)
+				and str(h["promise"]["job"]) == job and fits.call(k):
+			return str(k)
+	for k in shortlist(coaches, my_club, job, year, seed, coaches.size()):
+		if fits.call(k):
+			return str(k)
+	return ""
 
 
 ## Your assistant at the end of his term, in his own words: how long he will
