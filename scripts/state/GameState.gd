@@ -248,6 +248,8 @@ var dead_cap := {}
 var cap_book := {}
 ## Each club's run of seasons under five wins, and who the AFL helped when (AflHelp).
 var afl_help := {}
+## Rival boards' confidence and each club's off-season pitch for money (BoardPitch).
+var board_pitch := {}
 ## Every club's revenue and whether it has been past the football department's soft
 ## cap (ClubMoney, row 193). Saved.
 var club_money := {}
@@ -1297,6 +1299,7 @@ func _save_state() -> Dictionary:
 		"dead_cap": dead_cap,
 		"cap_book": cap_book,
 		"afl_help": afl_help,
+		"board_pitch": board_pitch,
 		"club_money": club_money,
 		"conditioning": conditioning,
 		"preseason": preseason,
@@ -1657,6 +1660,7 @@ func _restore_career(state: Dictionary) -> bool:
 	dead_cap = (state.get("dead_cap", {}) as Dictionary).duplicate(true)
 	cap_book = (state.get("cap_book", {}) as Dictionary).duplicate(true)
 	afl_help = (state.get("afl_help", {}) as Dictionary).duplicate(true)
+	board_pitch = (state.get("board_pitch", {}) as Dictionary).duplicate(true)
 	conditioning = state.get("conditioning", {})
 	preseason = state.get("preseason", {})
 	# Saves from before the one pre-season match (director, 2026-11-03) may hold
@@ -2354,6 +2358,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	dead_cap = {}
 	cap_book = {}
 	afl_help = {}
+	board_pitch = {}
 	club_money = {}
 	_bars = {}
 	_fa_phase = {}
@@ -8856,6 +8861,7 @@ func _after_round(results: Array) -> void:
 	OwnProspect.check(self)
 	_draft_class_news()
 	_board_after_round(results)
+	BoardPitch.after_round(self, results)
 	_card_promises_after_round(results)
 	_rival_morale_after_round(results)
 	_opinion_after_round(results)
@@ -9171,6 +9177,7 @@ func _close_season_awards() -> void:
 	# stays the newest item in the feed.
 	_close_season_achievements()
 	_board_season_end()
+	BoardPitch.after_season(self)
 	ClubMoney.settle_season(self)   # revenue moves with the finish before anyone hires on it
 	_coaching_offseason()
 	# Coach arcs: a sacked or poached coach changes clubs (ClubMoves).
@@ -9956,6 +9963,46 @@ func _set_rival_budgets(year: int, missing := false) -> void:
 		rival_budgets[club] = ClubBudget.ai_allocation(_club_phase(club), ClubMoney.dial_room_m(self, club, year))
 
 
+## Each rival asks its board for more money when that is what pays for its next department
+## step (BoardPitch), before it sets its split.
+func _rival_pitches(year: int) -> void:
+	var yes := []
+	for code in season.clubs:
+		var club := str(code)
+		if club == my_club or (season.lists.get(club, []) as Array).is_empty() or not BoardPitch.asked(self, club, year).is_empty() \
+				or not BoardPitch.buys_a_step(self, club, _club_phase(club), year):
+			continue
+		if BoardPitch.ask(self, club, year)["yes"]:
+			yes.append(GameDB.club_name(club))
+	if not yes.is_empty():
+		add_news("club", "Boards that gave their club %s more for football, and a harder goal: %s." % [
+				ClubMoney.text(BoardPitch.ASK, year), ", ".join(yes)])
+
+
+## Whether you can ask the board for more money now (BoardPitch): once an off-season, before the draft.
+func can_pitch_board() -> bool:
+	return offseason_open() and not board.is_empty() and not is_sacked() \
+			and BoardPitch.asked(self, my_club, season_year + 1).is_empty()
+
+
+## Asks the board. Returns the pitch (BoardPitch.ask), {} when you can't.
+func pitch_board() -> Dictionary:
+	if not can_pitch_board():
+		return {}
+	var a := BoardPitch.ask(self, my_club, season_year + 1)
+	var sum := ClubMoney.text(BoardPitch.ASK, season_year + 1)
+	board["why"] = "The board gave you %s more for football and raised next season's goal." % sum if a["yes"] \
+			else "You asked for %s more and the board said no." % sum
+	add_news("board", "%s board: %s" % [GameDB.club_name(my_club), str(board["why"])])
+	mark_dirty()
+	return a
+
+
+## Whether `club` met `goal`: by its finals once they are over, by the ladder until then.
+func club_goal_met(club: String, goal: Dictionary, position: int, wins: int, clubs: int) -> bool:
+	return ClubLife.goal_met(goal, position, wins, clubs, ClubMoney.finish_of(self, club) if season.is_season_over() else "?")
+
+
 ## A fine, or a coach signed once the off-season has set next year's splits, still
 ## comes off a rival's, as _ensure_department_budget takes it off yours.
 func refit_rival_budget(club: String) -> void:
@@ -10179,6 +10226,7 @@ func open_offseason(keep_staff := false) -> void:
 	# become permanent upgrades or compound into a tech tree.
 	department_budget = ClubBudget.defaults()
 	department_budget_year = season_year + 1
+	_rival_pitches(season_year + 1)
 	_set_rival_budgets(season_year + 1)
 	offseason_log = []
 	compensation = []
@@ -16805,6 +16853,9 @@ func _open_board_season() -> void:
 		var code := str(ranks[i][0])
 		club_expect[code] = i + 1
 		club_goals[code] = ClubLife.board_goal(i + 1, int(_last_finish.get(code, 0)), ranks.size(), season.finalists())
+		if BoardPitch.granted(self, code, season_year):
+			club_goals[code] = ClubLife.raised(club_goals[code], ranks.size(), season.finalists(),
+					str(BoardPitch.asked(self, code, season_year).get("least", "")))
 		if code == my_club:
 			rank = i + 1
 	if board.is_empty():
@@ -17759,7 +17810,7 @@ func _board_season_end() -> void:
 		return
 	var row := my_ladder_row()
 	var goal: Dictionary = board.get("goal", {})
-	var met := ClubLife.goal_met(goal, my_position(), int(row.get("w", 0)), season.clubs.size())
+	var met := club_goal_met(my_club, goal, my_position(), int(row.get("w", 0)), season.clubs.size())
 	var conf := ClubLife.after_season(board_confidence(), met, premier() == my_club)
 	var end := ClubLife.season_end(conf, met, bool(board.get("warned", false)),
 			int(board.get("poor_seasons", 0)), difficulty_rules())
@@ -18589,7 +18640,7 @@ func _coach_market_ctx(the_coaches: Dictionary, archive: Dictionary) -> Dictiona
 		var code := str(row["code"])
 		var goal: Dictionary = club_goals.get(code, ClubLife.board_goal(int(club_expect.get(code, ClubLife.default_rank(club_count))), 0, club_count, season.finalists()))
 		var pos := i + 1
-		var met := ClubLife.goal_met(goal, pos, int(row.get("w", 0)), club_count)
+		var met := club_goal_met(code, goal, pos, int(row.get("w", 0)), club_count)
 		results[code] = {"met": met, "finals": pos <= season.finalists(),
 				"severe": not met and pos >= table.size() - 2 and int(club_expect.get(code, club_count)) <= 10}
 	return {"coaches": the_coaches, "archive": archive,

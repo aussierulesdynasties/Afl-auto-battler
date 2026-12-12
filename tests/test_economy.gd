@@ -25,6 +25,11 @@ func run() -> void:
 	_t("_test_afl_help_count")
 	_t("_test_afl_help_pick")
 	_t("_test_money_questions")
+	_t("_test_help_money")
+	_t("_test_raised_goals")
+	_t("_test_last_season_sets_the_step")
+	_t("_test_board_pitch")
+	_t("_test_rival_pitches")
 	_t("_test_rival_shapes")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
@@ -258,6 +263,174 @@ func _test_money_questions() -> void:
 	_check(GameState._press_contract(res, 0, {str(men[21]["id"]): true, str(men[18]["id"]): true}).is_empty(),
 			"A player hurt in the match is never asked about as poor")
 	_check(asked == [true, "none", false], "A $1.2m player is asked about when he's best or among the worst, not in between %s" % [asked])
+
+
+## AFL help's money: on the limit for the one season after, a rival's split set from it.
+func _test_help_money() -> void:
+	_career("ESS")
+	_wins({"ESS": 3, "WCE": 2})
+	GameState.afl_help = {"year": int(GameState.season_year) - 1, "bad": {"ESS": 2, "WCE": 2}, "given": {}}
+	var next := int(GameState.season_year) + 1
+	GameState.open_offseason()
+	for club in ["ESS", "WCE", "GEE"]:
+		var want := 0 if club == "GEE" else AflHelp.MONEY
+		_check(AflHelp.money(GameState, club, next) == want and AflHelp.money(GameState, club, next - 1) == 0
+				and AflHelp.money(GameState, club, next + 1) == 0, "%s: %d of help, that one season" % [club, want])
+	var with_help := ClubMoney.limit_for(GameState, "ESS", next)
+	var rival: Dictionary = GameState.rival_budgets["WCE"]
+	_check(ClubBudget.total_m(rival) <= ClubMoney.dial_room_m(GameState, "WCE", next) + 0.001, "West Coast's split fits its money")
+	var dial := ClubMoney.dial_room_m(GameState, "WCE", next)
+	GameState.afl_help["given"] = {}
+	_check(ClubMoney.dial_room_m(GameState, "WCE", next) < dial - 0.25, "Help leaves West Coast's departments more to spend")
+	_check(with_help - ClubMoney.limit_for(GameState, "ESS", next) == 500000, "Help is $500k on our limit")
+
+
+## Each goal has one above it, up to the flag; the steps over top four are finals results.
+func _test_raised_goals() -> void:
+	var g := ClubLife.board_goal(18, 0, 19, 10)
+	var keys := []
+	for i in 7:
+		keys.append(g["key"])
+		g = ClubLife.raised(g, 19, 10)
+	_check(keys == ClubLife.GOAL_LADDER and str(g["key"]) == "flag", "Each yes asks one step more, the flag at most %s" % [keys])
+	var finishes := ["", "prelim", "grand_final", "flag"]
+	for i in 3:
+		var goal := ClubLife.raised({"key": ClubLife.GOAL_LADDER[3 + i]}, 19, 10)
+		_check(finishes.map(func(f): return ClubLife.goal_met(goal, 1, 22, 19, f)) == range(4).map(func(k): return k > i),
+				"%s is met by that finals result or better" % goal["text"])
+		_check(ClubLife.goal_met(goal, 4, 14, 19) and not ClubLife.goal_met(goal, 5, 14, 19), "Before the finals it reads as top four")
+		_check(ClubLife.goal_steps(goal) == [2, -3] and ClubLife.goal_phrase(goal) != "the season's goal"
+				and ClubLife.goal_reason(goal, 3, 19).contains("asks more"), "It has its own words")
+
+
+## Last season sets the step: one better than the finish, and one step up at the least.
+func _test_last_season_sets_the_step() -> void:
+	for case in [[19, 3, "", "top12"], [17, 7, "", "top12"], [13, 9, "", "finals"], [8, 12, "", "top4"], [4, 14, "", "prelim"],
+			[6, 13, "prelim", "grand_final"], [2, 16, "grand_final", "flag"], [1, 18, "flag", "flag"]]:
+		var got := ClubLife.one_better(case[0], case[1], 19, 10, case[2])
+		_check(got == case[3], "%s with %d wins, finals '%s': one better is %s (got %s)" % [case[0], case[1], case[2], case[3], got])
+	for case in [["top4", "grand_final", "grand_final"], ["finals", "flag", "flag"], ["finals", "top12", "top4"], ["top4", "", "prelim"]]:
+		_check(ClubLife.raised({"key": case[0]}, 19, 10, case[1])["key"] == case[2], "Normally %s, at least %s: the goal is %s" % case)
+	_career("GEE")
+	GameState.season.finals = {"done": true, "premier": "HAW", "runner_up": "GEE", "slots": {"L_PF1": "COL"}, "week": 5}
+	_check(BoardPitch.least(GameState, "GEE") == "flag" and BoardPitch.least(GameState, "COL") == "grand_final"
+			and BoardPitch.least(GameState, "HAW") == "flag", "Read from the finals, yours and a rival's alike")
+
+
+## Your pitch: the board's confidence is the chance, a no costs 5, a yes is $500k and a goal
+## one step up for one season; once an off-season, and a reload can't change the answer.
+func _test_board_pitch() -> void:
+	_career("GEE")
+	_check(not GameState.can_pitch_board() and GameState.pitch_board().is_empty(), "No pitch during the season")
+	GameState.open_offseason()
+	var next := int(GameState.season_year) + 1
+	var before := ClubMoney.limit_for(GameState, "GEE", next)
+	GameState.board["confidence"] = 0
+	var no := GameState.pitch_board()
+	_check(not no["yes"] and GameState.board_confidence() == 0 and ClubMoney.limit_for(GameState, "GEE", next) == before,
+			"No confidence: no money, and it can't fall below 0")
+	_check(not GameState.can_pitch_board() and GameState.pitch_board().is_empty(), "One ask an off-season")
+	var yeses := 0
+	for i in 400:
+		GameState.career_seed = i
+		GameState.board_pitch = {}
+		GameState.board["confidence"] = 60
+		var a := GameState.pitch_board()
+		yeses += 1 if a["yes"] else 0
+		if i < 12:
+			var after := GameState.board_confidence()
+			GameState.board["confidence"] = 60
+			var again := BoardPitch.ask(GameState, "GEE", next)
+			_check(after == (60 if a["yes"] else 55) and again["yes"] == a["yes"],
+					"A yes keeps confidence, a no costs 5, and asking again gives the same answer")
+	_check(absi(yeses - 240) < 40, "60%% confidence is a 60%% chance (%d of 400)" % yeses)
+	GameState.board_pitch = {}
+	GameState.board["confidence"] = 100
+	_check(GameState.pitch_board()["yes"] and ClubMoney.limit_for(GameState, "GEE", next) == before + 500000, "A yes is $500k on our limit")
+	var kept: Dictionary = GameState.board_pitch.duplicate(true)
+	_check(GameState.save_career() and GameState.load_career() and BoardPitch.granted(GameState, "GEE", next)
+			and GameState.board_pitch.keys() == kept.keys() and not GameState.can_pitch_board(), "The answer survives save and load")
+	var plain := {}
+	for year in [next, next + 1]:
+		GameState.season_year = year
+		GameState._open_board_season()
+		plain[year] = GameState.board["goal"]
+	_check(bool(plain[next].get("raised", false)) and not plain[next + 1].has("raised")
+			and ClubLife.GOAL_LADDER.find(plain[next]["key"]) == maxi(ClubLife.GOAL_LADDER.find(plain[next + 1]["key"]) + 1,
+					ClubLife.GOAL_LADDER.find(str(kept["asked"]["GEE"]["least"]))),
+			"The goal is up that season and back to normal the next (%s, %s)" % [plain[next]["text"], plain[next + 1]["text"]])
+	_check(ClubMoney.limit_for(GameState, "GEE", next + 1) == before, "The money is for one season")
+
+
+## Rivals: their boards move by your rules, and a club asks when the money buys a step.
+func _test_rival_pitches() -> void:
+	_career("GEE")
+	var club := "NTH"
+	GameState.club_goals[club] = {"key": "finals", "text": "Make the finals", "pos": 10}
+	BoardPitch.after_round(GameState, [{"home": club, "away": "GEE", "score": [50, 100]}])
+	var yours := ClubLife.after_match(ClubLife.START_CONFIDENCE, -50, [2, -2], 1)
+	_check(BoardPitch.confidence(GameState, club) == int(yours["confidence"]) and int(yours["confidence"]) < 80,
+			"A thrashing moves North's board as it would yours")
+	_check(not (GameState.board_pitch["boards"] as Dictionary).has("GEE"), "Yours is the board itself")
+	_check(GameState.save_career() and GameState.load_career() and BoardPitch.confidence(GameState, club) == int(yours["confidence"])
+			and int(BoardPitch.rival_board(GameState, club)["losing"]) == 1, "A rival's board survives save and load")
+	_rival_season_end(club)
+	for cid in GameState.coaches:
+		var c: Dictionary = GameState.coaches[cid]
+		if str(c.get("club", "")) == club and str(c.get("job", "")) == "SC":
+			c["status"] = "free"
+	_check(BoardPitch.confidence(GameState, club) == ClubLife.START_CONFIDENCE, "A new senior coach starts with a fresh board")
+	var asks := 0
+	for seed in 3:
+		_career("GEE")
+		GameState.career_seed = seed
+		GameState.open_offseason()
+		var next := int(GameState.season_year) + 1
+		var wrong := []
+		for code in GameState.season.clubs:
+			if code == "GEE":
+				continue
+			var a := BoardPitch.asked(GameState, code, next)
+			var split: Dictionary = GameState.rival_budgets[code]
+			if ClubBudget.total_m(split) > ClubMoney.dial_room_m(GameState, code, next) + 0.001:
+				wrong.append(code + " over its money")
+			if a.is_empty():
+				continue
+			asks += 1
+			var kept: Dictionary = GameState.board_pitch["asked"]
+			var mine: Dictionary = kept[code]
+			kept.erase(code)
+			var bought := BoardPitch.buys_a_step(GameState, code, GameState._club_phase(code), next)
+			var without := ClubBudget.total_m(ClubBudget.ai_allocation(GameState._club_phase(code), ClubMoney.dial_room_m(GameState, code, next)))
+			kept[code] = mine
+			if not bought or (ClubBudget.total_m(split) > without + 0.001) != bool(a["yes"]):
+				wrong.append("%s %s" % [code, a])
+		_check(wrong.is_empty(), "Every rival that asked needed it, a yes bought the step and a no didn't %s" % [wrong])
+	_check(asks > 0, "Some rivals ask (%d over three off-seasons)" % asks)
+
+
+## A rival's board at season's end: its goal by its finals when it was raised that far,
+## the flag's bonus, and as patient as yours (called from _test_rival_pitches).
+func _rival_season_end(club: String) -> void:
+	var was: Dictionary = GameState.season.finals.duplicate(true)
+	for code in GameState.season.ladder:
+		GameState.season.ladder[code]["pts"] = 88 if str(code) == club else 40
+	var goal := {"key": "grand_final", "text": "Make the Grand Final", "pos": 4, "finish": "grand_final", "raised": true}
+	GameState.club_goals[club] = goal
+	for case in [["", 25, false], ["L_PF1", 25, false], ["runner_up", 70, true], ["premier", 100, true]]:
+		var f := {"done": true, "premier": "GEE", "runner_up": "HAW", "slots": {}, "week": 5}
+		if str(case[0]).begins_with("L_"):
+			f["slots"] = {case[0]: club}
+		elif str(case[0]) != "":
+			f[case[0]] = club
+		GameState.season.finals = f
+		GameState.board_pitch["boards"] = {club: BoardPitch.rival_board(GameState, "none").merged(
+				{"conf": 50, "coach": BoardPitch.rival_board(GameState, club)["coach"]}, true)}
+		BoardPitch.after_season(GameState)
+		var end := ClubLife.season_end(int(case[1]), case[2], false, 0, GameState.difficulty_rules())
+		_check(BoardPitch.confidence(GameState, club) == int(end["confidence"]),
+				"Grand Final goal, finish '%s': the board goes from 50 to %d (got %d)" % [case[0], end["confidence"], BoardPitch.confidence(GameState, club)])
+	GameState.season.finals = was
 
 
 ## The rivals not holding the split their phase calls for: a step up in one area, a
