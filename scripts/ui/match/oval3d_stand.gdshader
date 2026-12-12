@@ -68,6 +68,9 @@ uniform vec3 top_light = vec3(0.0);
 // deal darker and mirror the sky in a thin film; walls darken a little where the rain runs down them.
 uniform float wet = 0.0;
 uniform bool glass = false;
+// Clear glass with open sky behind it (Oval3DTurf.CLEAR_GLASS: a balustrade against the gap under a roof): in place of
+// its own paint it shows the sky on along the view, this share of it, under the same reflection.
+uniform float clear = 0.0;
 // A wet square's mirror (Oval3DMirror): the square drawn again by the match camera turned over under the paving, at
 // mirror_y in the world. The film of water on the paving at that height shows it in place of the sky's plain colour.
 // The mirror's own camera stands under the paving, and draws nothing that is under it.
@@ -215,6 +218,13 @@ void fragment() {
 			mirrored = mix(mirrored, texture(facing_tex, fuv).rgb, fk);
 		}
 		EMISSION = EMISSION * (1.0 - fr) + mirrored * fr;
+		if (clear > 0.0) {
+			float t_y = (INV_VIEW_MATRIX * vec4(-v, 0.0)).y;   // the view ray on past the pane
+			vec3 sky_t = mix(refl_horizon.rgb, refl_zenith.rgb, smoothstep(0.0, refl_curve, max(t_y, 0.0)));
+			sky_t = mix(sky_t, refl_cloud.rgb, refl_cover * 0.6 * smoothstep(0.0, 0.15, t_y));
+			ALBEDO = vec3(0.0);
+			EMISSION = sky_t * refl_energy * clear * (1.0 - fr) + mirrored * fr;
+		}
 		SPECULAR = 0.0;
 	}
 	vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;

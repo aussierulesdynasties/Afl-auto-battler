@@ -1476,9 +1476,15 @@ def _vn(u,v):
     return (g(i,j)*(1-fu)+g(i+1,j)*fu)*(1-fv)+(g(i,j+1)*(1-fu)+g(i+1,j+1)*fu)*fv
 # r2b round 2 (Baggins: the field's 1.5 m x 1.8-row scale read as camouflage, blotches metres across; 2a's dark seats
 # are singles, pairs and short runs): a field about two seats long and one row deep, half its weight a coin per seat.
+# Per seat (12 Dec, orchestrator 63cd0d37 on the director's form): 2a counted per seat, not per pixel, has ~7% dark
+# seats, singles and pairs (the old 42% was a share of dark PIXELS, row-gap shadows included; at 42% even a plain coin
+# joins them into blobs). Now one independent coin per seat, PROVISIONAL (seat_classes.py deals the shipped seat files
+# by the same rule; the field above stays for reference). 5%: 2a's near tier with the spectators taken out at 1:1 has
+# 29 dark of ~538 seats (5.4%; 2.8% if its quarter-seat specks are gap shadow), mix 0.79 singles / 0.21 pairs, the
+# coin's own; a held-out close view settles the specks.
 _UR=np.random.default_rng(12)
-def _upnoise(bm_,r):return 0.5*_vn(bm_/0.9,float(r))+0.5*float(_UR.random())
-UPDARK=0.42
+def _upnoise(bm_,r):return float(_UR.random())
+UPDARK=0.05
 def _seats(Ra,za,Rb,zb,rowsn,tier_of,aoff,vom,sel=lambda i:True,aw=0.6,skip=None,loge=False):
     """aw: an aisle's half width (bay metres); skip(i,row): no seat there (row 1 = the front row)"""
     zl=za if isinstance(za,list) else [za]*N
@@ -1528,6 +1534,7 @@ def _seats(Ra,za,Rb,zb,rowsn,tier_of,aoff,vom,sel=lambda i:True,aw=0.6,skip=None
                 j=(i+1)%N;p=R[i].lerp(R[j],f);fw=-(p-oc);fw.z=0;fw.normalize()
                 SEAT.append((p.x,p.y,pzv[i]+f*(pzv[j]-pzv[i]),fw.x,fw.y))
                 if tn=='up':SMAT.append(('up',_upnoise(float(np.interp(s,cs,bayv)),r)))
+                elif tn=='lo':SMAT.append('seat_lo_grey')   # one grey-blue class (seat_classes.py)
                 else:SMAT.append('seat_%s_%s'%(tn,'blue' if _R.random()<0.5 else 'tan'))
 _seats(LA,ZL0,LB,ZL1,15,lambda r:'lo',0.0,False,skip=_intun)
 # r2b (Baggins 2): the middle tier's aisles as narrow as the upper's (2a: narrow grey stairs that hardly read)
@@ -1559,7 +1566,8 @@ SE=np.array(SEAT,float)
 # six plastics: the lower and middle tiers' colour pushed grey-blue or tan, the upper tier's pale and dark (the game
 # sets each one's colour by name, GroundModels.gd; these are only the .blend's preview)
 _TL=[];_TLc=[]
-for tn in ('lo','mid'):
+_TL.append('seat_lo_grey');_TLc.append(np.array(_TC['lo'])/255+0.075*0.85*_AX)
+for tn in ('mid',):
     b=np.array(_TC[tn])/255
     for sgn in (1,-1):_TL.append('seat_%s_%s'%(tn,'blue' if sgn>0 else 'tan'));_TLc.append(b+sgn*0.075*0.85*_AX)
 _TL+=['seat_up_pale','seat_up_dark'];_TLc+=[np.array((151,132,115))/255,np.array((89,78,68))/255]

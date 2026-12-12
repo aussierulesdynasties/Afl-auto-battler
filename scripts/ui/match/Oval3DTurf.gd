@@ -1012,6 +1012,12 @@ const WINDOWS_FROM := {"marvel": 162.0}
 ## Glass, the open strip over it and the roof's fascia, drawn from outside only (their faces look out): from inside the
 ## bowl the sky shows through them under the roof, as through the real glass (Optus, photo 2a: sky under the roof's arches).
 const ONE_SIDED := {"optus": {"glass": 1, "strip": 1, "ledge": 1, "fascia": 1}}
+## Clear glass with open sky behind it, by ground and material: the share of that sky it lets through. Optus's
+## balustrade on the upper tier's top edge (photo 2a: the strip, posts and all, reads 0.78-0.80 of the open sky under
+## the arches beside it; drawn as plain glass it read navy 57/88/113, 0.52x the photo's 142/163/176, and left out it
+## showed the bare sky, 1.39x). The share is in linear light: at 0.69 the strip read 0.90-0.96 of the game's own sky
+## beside it on screen, so 0.85 less on screen, ~0.70 in linear: 0.47.
+const CLEAR_GLASS := {"optus": {"optus_bandglass": 0.47}}
 
 
 ## Gives a ground model's surfaces the stands' light (called once the model is built). Surfaces the
@@ -1063,6 +1069,7 @@ func light_stands(model: Node) -> void:
 						and absf(m.roughness - 0.35) < 0.005):
 					own.set_shader_parameter("glass", true)
 					own.set_meta("glass", true)
+					own.set_shader_parameter("clear", float((CLEAR_GLASS.get(ground, {}) as Dictionary).get(m.resource_name, 0.0)))
 				own.set_shader_parameter("night_tint", GroundModels.night_tint(m.resource_name))
 				own.set_shader_parameter("lit_room", float(GroundModels.LIT_ROOMS.get(m.resource_name, 0.0)))
 				var glow: Color = GroundModels.NIGHT_GLOW.get(m.resource_name, Color.BLACK)

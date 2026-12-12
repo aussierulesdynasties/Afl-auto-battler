@@ -663,14 +663,18 @@ const SEAT_COLOURS := {
 	"s_blue": Color(0.211, 0.28, 0.448), "s_orange": Color(0.785, 0.426, 0.158),
 	"s_grey": Color(0.64, 0.648, 0.663), "s_maroon": Color(0.443, 0.129, 0.16),
 	"s_gold": Color(0.863, 0.649, 0.129), "s_teal": Color(0.135, 0.479, 0.456),
-	# Optus: each tier's colour pushed grey-blue or tan (optus build.py). Each tier fitted to photo 2a's empty seats
-	# from the photo's own spot: the seats' colour over the turf's (sunlit turf for the sunlit middle tier, shaded
-	# turf for the rest), as the photo shows it, judged on the whole band, treads included. Warm grey-lilac lower
-	# tier, peach-tan middle. The upper tier under the roof: pale sand seats in a dark-gap lattice (pale and dark
-	# patches, as 2a's sunlit upper rows show them) over dark treads, fitted to 2a's sunlit medians.
-	"seat_lo_blue": Color(0.540, 0.534, 0.611), "seat_lo_tan": Color(0.602, 0.546, 0.544),
+	# Optus, fitted to photo 2a's empty seats from the photo's own spot. Middle tier: each seat grey-blue or tan
+	# (optus build.py), peach-tan overall. Upper tier under the roof: pale sand seats with the odd dark one
+	# (optus/seat_classes.py: one coin per seat, share PROVISIONAL until a held-out close view agrees). The dark seats
+	# warm brown as 2a's: there they render 0.56/0.56/0.57 of the pale seats per channel (sRGB, same box), and drew
+	# 0.59/0.64/0.71 (neutral grey), so the dark paint's channels times 0.949/0.875/0.803 (photo over game).
+	# The lower tier is one grey-blue class (optus/seat_classes.py: 2a in shade and the 2022 near seats show one seat
+	# colour; 2a's tan in the sun is sun between the roof's shadow stripes). Fitted per channel, in linear light, to 2a's
+	# shaded lower seats (58/62/72; the old grey-blue drew 58/74/94, too blue under a sky that is itself less blue than
+	# the photo's, so paint, not light). PROVISIONAL until the sky item: refit then, as the balustrade's clear share.
+	"seat_lo_grey": Color(0.540, 0.454, 0.475),
 	"seat_mid_blue": Color(0.592, 0.547, 0.585), "seat_mid_tan": Color(0.645, 0.558, 0.518),
-	"seat_up_pale": Color(0.278, 0.238, 0.209), "seat_up_dark": Color(0.180, 0.160, 0.144),
+	"seat_up_pale": Color(0.278, 0.238, 0.209), "seat_up_dark": Color(0.171, 0.140, 0.116),
 	# ENGIE Stadium: red tip-up seats on black shells with the odd orange one under the roofs, orange with
 	# some red at the open north-east end (a photo sphere in the stands, Jan 2019).
 	"seat_engie_red": Color8(206, 44, 40), "seat_engie_orange": Color8(232, 112, 36),
