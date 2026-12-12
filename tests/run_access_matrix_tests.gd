@@ -766,7 +766,7 @@ func _test_object_rows() -> void:
 # Field rows: the career's state fields a backup or an earlier save brings in
 # ---------------------------------------------------------------------------
 func _test_field_rows() -> void:
-	_check(FIELDS.size() == 20, "20 state fields in the table (%d)" % FIELDS.size())
+	_check(FIELDS.size() == 21, "21 state fields in the table (%d)" % FIELDS.size())
 	for col in COLS:
 		# OP-013: Load a backup, then open it as the menu does.
 		_check(_put(col), "OP-013-%s: the career loads" % col)
