@@ -430,3 +430,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 191: Merged #2681: Coach market step 5: rival clubs work the market by your rules.
 - 191: Merged #2684: Director Bible: coach market revamp rule (4.64a).
 - 200: Merged #2679: Ratings: three-season blend for every player, and a Wing position.
+- 195: Merged #2696: AFL help: an extra pick after three seasons under five wins, and money questions from the press.
