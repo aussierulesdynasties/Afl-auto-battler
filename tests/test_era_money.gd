@@ -96,7 +96,12 @@ func _test_era_caps() -> void:
 ## Outside the era record every money rule is the identity: nothing moves.
 func _test_today_is_untouched() -> void:
 	var saved := Contracts.money_year
-	for y in [0, 2026, 2027, 2030]:
+	# After 2027 wages follow the cap (economy plan, director 2026-12-12).
+	Contracts.money_year = 2030
+	var grown := float(Contracts.salary_cap_for_year(2030)) / float(Contracts.CAP_2027)
+	_check(Contracts.era_scale(2030) == 1.0 and grown > 1.0
+			and absf(float(Contracts.pay(1000000)) / 1000000.0 - grown) < 0.001, "2030: wages grow with the cap")
+	for y in [0, 2026, 2027]:
 		Contracts.money_year = y
 		_check(Contracts.era_scale(y) == 1.0, "%d scales by exactly 1" % y)
 		_check(Contracts.dollars(1234567) == 1234567 and Contracts.senior_min() == Contracts.SENIOR_MIN_2027
@@ -164,7 +169,8 @@ func _test_1990_talks_and_budget() -> void:
 	var ask := Contracts.asking_salary(p)
 	var score_1990 := Contracts.salary_score(ask)
 	Contracts.money_year = 2027
-	var score_2027 := Contracts.salary_score(Contracts.asking_salary(p))
+	# Legacy seasons keep the old price curve, so its twin is read off that one.
+	var score_2027 := Contracts.salary_score(Ratings.salary_value(clampi(int(round(Contracts.worth(p))), 1, 99)))
 	Contracts.money_year = 1990
 	_check(absf(score_1990 - score_2027) < 0.05,
 			"A 1990 offer weighs as its 2027 twin (%.3f vs %.3f)" % [score_1990, score_2027])
@@ -183,7 +189,7 @@ func _test_2027_career_unchanged() -> void:
 	var bad := []
 	for code in GameState.season.lists:
 		for p in GameState.season.lists[code]:
-			if Contracts.asking_salary(p) < Ratings.salary_value(clampi(roundi(Contracts.worth(p)), 1, 99)):
+			if Contracts.asking_salary(p) < Ratings.market_value(clampi(roundi(Contracts.worth(p)), 1, 99)):
 				bad.append(str(p["id"]))
 	_check(bad.is_empty(), "Every 2027 asking price is today's model: %s" % str(bad.slice(0, 5)))
 

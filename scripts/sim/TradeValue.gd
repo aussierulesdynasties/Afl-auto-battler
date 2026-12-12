@@ -135,8 +135,10 @@ static func availability(p: Dictionary, games: int) -> float:
 ## on the market's 1-10 scale (Contracts.salary_score: a point is about
 ## $120k), so a few thousand dollars either way counts for nothing.
 static func contract_factor(p: Dictionary) -> float:
-	var fair := Ratings.salary_value(roundi(rating(p)))
-	var paid := int(p.get("salary", fair))
+	var ovr := roundi(rating(p))
+	# A Legacy season keeps the old 2027 price until its own money is worked out (row 194).
+	var fair := Ratings.salary_value(ovr) if EraRules.is_era(Contracts.money_year) else Contracts.pay(Contracts.market_price(ovr))
+	var paid := CapRules.average(p, fair)
 	var years := float(clampi(int(p.get("contract_years", 1)), 1, 4))
 	var gap := Contracts.salary_score(fair) - Contracts.salary_score(paid)
 	return 1.0 + 0.03 * clampf(gap, -4.0, 4.0) * minf(years, 3.0) / 3.0

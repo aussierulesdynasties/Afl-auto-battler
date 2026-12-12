@@ -17,6 +17,9 @@ extends RefCounted
 ##   CLUB  seed year club phase pay_pct pay_m over_1m ovr22 ladder dials(R/D/H)  (pay and phase as the season starts;
 ##         the dials were set from where the club stood as the off-season opened)
 ##   YEAR  seed year cap_m pay_mean pay_low pay_high over_1m top_wage_k premier spread(best-worst ovr22)
+##   CAP   seed year clubs_over over_k found carried fined under_floor front back   (the season's cap tools, CapRules:
+##         clubs past the cap and their names, last season's breaches found, clubs with carried room, deals paid unevenly)
+##   WHY   seed year list ovr | group n pay ask   (rivals a club: pay and today's asking price, % of the cap)
 ##   STARS seed year stars kept out_of_contract kept_of_those   (the league's 40 best under 33, at rivals)
 ##   SUMMARY seed seasons pay_mean pay_low pay_high premiers most_flags best_run_top4 pay_vs_ladder
 const Ovr := preload("res://tests/ovr.gd")
@@ -70,6 +73,8 @@ func _career(seed: int, seasons: int) -> void:
 			run4[code] = int(run4.get(code, 0)) + 1 if order.find(code) < 4 else 0
 			best_run = maxi(best_run, int(run4[code]))
 		_year_lines(gs, seed, year, clubs, order, premier)
+		_cap_line(gs, seed, year)
+		_why_line(gs, seed, year)
 		var stars := _stars(gs)   # before the close: it opens the off-season, and rivals re-sign at once
 		gs._close_season_awards()
 		for code in clubs:
@@ -184,6 +189,94 @@ func _year_lines(gs, seed: int, year: int, clubs: Dictionary, order: Array, prem
 				c["phase"], c["pct"], c["pay"] / 1e6, c["rich"], c["ovr22"], order.find(code) + 1, c["dials"]])
 	print("YEAR %d %d %.2f %.1f %.1f %.1f %d %d %s %.1f" % [seed, year, gs.cap_for(gs.my_club) / 1e6, _mean(pct),
 			pct.min(), pct.max(), rich, top / 1000, premier, ovr.max() - ovr.min()])
+
+
+## Who is paid under his price as the season starts, rivals only: each group's players a club,
+## share of the cap, and its pay against what the same players would ask today.
+func _why_line(gs, seed: int, year: int) -> void:
+	var pay := {}
+	var ask := {}
+	var heads := {}
+	var clubs := 0
+	var ovr := 0.0
+	var men := 0
+	for code in gs.season.lists:
+		if str(code) == gs.my_club:
+			continue
+		clubs += 1
+		for p in gs.season.lists[code]:
+			var wage := int(p.get("salary", 0))
+			var group := "senior"
+			if str(p.get("drafted_type", "")) != "" and year - int(p.get("drafted_year", 0)) <= 3:
+				group = "draftee"
+			elif wage <= int(Contracts.senior_min() * 1.1):
+				group = "minimum"
+			pay[group] = int(pay.get(group, 0)) + wage
+			ask[group] = int(ask.get(group, 0)) + Contracts.asking_salary(p)
+			heads[group] = int(heads.get(group, 0)) + 1
+			ovr += float(Rating.ovr(p, 50))
+			men += 1
+	var bits := []
+	for g in ["draftee", "minimum", "senior"]:
+		bits.append("%s n=%.1f pay=%.1f ask=%.1f" % [g, float(heads.get(g, 0)) / clubs,
+				100.0 * int(pay.get(g, 0)) / clubs / gs.salary_cap, 100.0 * int(ask.get(g, 0)) / clubs / gs.salary_cap])
+	print("WHY %d %d list=%.1f ovr=%.1f | %s" % [seed, year, float(men) / clubs, ovr / men, " | ".join(PackedStringArray(bits))])
+	_parts_line(gs, seed, year)
+
+
+## What moves the asking price, over every rival player: the lists priced on rating and on worth (% of the cap), then
+## the points age, form, potential and durability each add to or take off his rating.
+func _parts_line(gs, seed: int, year: int) -> void:
+	var sum := {"rated": 0.0, "asked": 0.0, "age": 0.0, "old": 0.0, "form": 0.0, "pot": 0.0, "durable": 0.0, "dur": 0.0, "unhappy": 0.0}
+	var men := 0.0
+	var clubs := 0.0
+	for code in gs.season.lists:
+		if str(code) == gs.my_club:
+			continue
+		clubs += 1.0
+		for p in gs.season.lists[code]:
+			var ov := float(Rating.ovr(p, 50))
+			var age := float(p.get("age", 25.0))
+			var dur := float((p.get("attr", {}) as Dictionary).get("durability", 75))
+			men += 1.0
+			sum["rated"] += Contracts.pay(Contracts.market_price(int(ov)))
+			sum["asked"] += Contracts.asking_salary(p)
+			sum["age"] += age
+			sum["old"] -= 1.5 * maxf(0.0, age - 29.0)
+			sum["form"] += 0.2 * (Contracts.form(p) - ov)
+			sum["pot"] += 0.3 * (maxf(ov, float(p.get("potential", ov))) - ov)
+			sum["dur"] += dur
+			sum["durable"] += ov * (Contracts.durability_factor(dur) - 1.0)
+			sum["unhappy"] += 1.0 if ClubLife.morale(p) < 40 else 0.0
+	print("PARTS %d %d rated=%.1f asked=%.1f | age=%.1f old=%.2f form=%.2f pot=%.2f dur=%.1f durable=%.2f unhappy=%.1f" % [seed, year,
+			100.0 * sum["rated"] / clubs / gs.salary_cap, 100.0 * sum["asked"] / clubs / gs.salary_cap, sum["age"] / men, sum["old"] / men,
+			sum["form"] / men, sum["pot"] / men, sum["dur"] / men, sum["durable"] / men, 100.0 * sum["unhappy"] / men])
+
+
+## The season's use of the cap tools (row 194), every club.
+func _cap_line(gs, seed: int, year: int) -> void:
+	var over := []
+	var carried := 0
+	var found := []
+	var under := 0
+	var front := 0
+	var back := 0
+	for code in gs.season.lists:
+		var list: Array = gs.season.lists[code]
+		var bill: int = Contracts.payroll(list) + gs.dead_for(code)
+		var e: Dictionary = CapRules.entry(gs, str(code))
+		if bill > gs.cap_for(code):
+			over.append("%s:%d/%d" % [code, (bill - gs.cap_for(code)) / 1000, int(e.get("over", 0)) / 1000])
+		if int(e.get("fine", 0)) > 0:
+			found.append("%s:%d" % [code, int(e["fine"]) / 1000])
+		carried += 1 if CapRules.bank_room(gs, str(code)) > 0 else 0
+		under += 1 if bill < CapRules.floor_pay(gs, str(code)) else 0
+		for p in list:
+			var w := CapRules.wages_of(p)
+			if w.size() > 1:
+				front += 1 if int(w[0]) > int(w[-1]) else 0
+				back += 1 if int(w[0]) < int(w[-1]) else 0
+	print("CAP %d %d over=%s found=%s carried=%d under_floor=%d front=%d back=%d" % [seed, year, over, found, carried, under, front, back])
 
 
 ## The league's 40 best under 33 at rival clubs: {id: {club, due}}.

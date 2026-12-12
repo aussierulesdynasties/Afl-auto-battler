@@ -74,7 +74,7 @@ static func _who(p: Dictionary) -> String:
 static func _delist_rule(p: Dictionary) -> String:
 	var left := _seasons_left(p)
 	var who := _who(p)
-	var pay := int(p.get("salary", 0))
+	var pay := roundi(float(CapRules.owed_after(p, left)) / maxi(1, left))
 	if left <= 0:
 		return "%s is gone at season's end. He is out of contract, so nothing is owed. The list's morale drops %d." % [who, -DELIST_MORALE]
 	return "%s is gone at season's end. Half of what's left on his deal stays on next season's cap: %d %s x %s left = %s. The list's morale drops %d." % [
@@ -88,10 +88,10 @@ static func _seasons_left(p: Dictionary) -> int:
 	return maxi(0, int(p.get("real_end_years", p.get("contract_years", 1))) - 1)
 
 
-## The dead money a delisting leaves: his salary times the seasons left after
-## this one times ListStings.RELEASE_DEAD_SHARE, rounded.
+## The dead money a delisting leaves: what his deal pays over the seasons left after
+## this one (a loaded deal's own wages) times ListStings.RELEASE_DEAD_SHARE, rounded.
 static func _dead(p: Dictionary) -> int:
-	return int(round(float(p.get("salary", 0)) * _seasons_left(p) * ListStings.RELEASE_DEAD_SHARE))
+	return int(round(float(CapRules.owed_after(p, _seasons_left(p))) * ListStings.RELEASE_DEAD_SHARE))
 
 
 ## The "Re-sign him for a year" option, with his asking price in its rule. No effects listed.

@@ -556,7 +556,7 @@ func _test_build_and_entry() -> void:
 	_check(relief >= 0 and relief <= Contracts.indexed_money_2027(Expansion.SIGN_ON_SEASON_MAX, 2028),
 			"On: this season's sign-on money is set, inside the limit (%d)" % relief)
 	_check(GameState.cap_for("TAS") == GameState.salary_cap + relief, "On: Tasmania's cap carries its sign-on money")
-	_check(GameState.cap_for("GEE") == GameState.salary_cap, "On: no other club's cap moves")
+	_check(GameState.cap_for("GEE") == GameState.salary_cap + CapRules.shift(GameState, "GEE"), "On: no other club's cap moves")
 	_check(not GameState.expansion.has("CANB") and not GameState.season.ladder.has("CANB"),
 			"On: Canberra, not chosen, builds nothing")
 	var comp_ok := true
@@ -613,7 +613,7 @@ func _test_second_year_and_end() -> void:
 	var second := int(st["relief"].get("2029", 0))
 	var third := Expansion.tapered_relief(second, 3, ExpansionBuild._signing_salaries(GameState, "TAS"))
 	_check(GameState.season_year == 2030 and int((st["relief"] as Dictionary).get("2030", -1)) == third
-			and GameState.cap_for("TAS") == GameState.salary_cap + third,
+			and GameState.cap_for("TAS") == GameState.salary_cap + third + CapRules.shift(GameState, "TAS"),
 			"Its third season keeps two thirds of the second season's sign-on money (%d of %d)" % [third, second])
 	_check(second == 0 or (third > 0 and third < second), "The third season's money is less than the second's, not nothing (%d, %d)" % [third, second])
 	var tas_pay := Contracts.payroll(GameState.season.lists.get("TAS", [])) + GameState.dead_for("TAS")
@@ -627,10 +627,10 @@ func _test_second_year_and_end() -> void:
 			and (second == 0 or (fourth > 0 and (fourth < third or fourth == paid))),
 			"Its fourth season keeps one third (%d; third %d, second %d, signings paid %d)" % [fourth, third, second, paid])
 	_check(ExpansionBuild._relief_in(GameState, "TAS", 2032) == 0, "From its fifth season Tasmania's cap is everyone's cap")
-	_check(GameState.cap_for("GEE") == GameState.salary_cap, "No other club's cap moves in 2030")
+	_check(GameState.cap_for("GEE") == GameState.salary_cap + CapRules.shift(GameState, "GEE"), "No other club's cap moves in 2030")
 	# A save from before the money stepped down has no 2030 figure: same answer.
 	(st["relief"] as Dictionary).erase("2030")
-	_check(GameState.cap_for("TAS") == GameState.salary_cap + third, "A save without a third-season figure works it out the same")
+	_check(GameState.cap_for("TAS") == GameState.salary_cap + third + CapRules.shift(GameState, "TAS"), "A save without a third-season figure works it out the same")
 	(st["relief"] as Dictionary)["2030"] = third
 	_check(ExpansionBuild.building(GameState).is_empty() and ExpansionBuild.first_season(GameState).is_empty(),
 			"From its third season Tasmania is treated like every other club")

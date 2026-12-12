@@ -2119,7 +2119,7 @@ func _test_compensation_rules() -> void:
 	var notes := []
 	for ovr in range(55, 93):
 		var q := Ovr.to({"id": "c_s",  "age": 26.0}, ovr)
-		var after := Contracts.compensation_after(Contracts.compensation_value(q, Ratings.salary_value(ovr), 3), clubs)
+		var after := Contracts.compensation_after(Contracts.compensation_value(q, Ratings.market_value(ovr), 3), clubs)
 		if prev > 0 and after > 0 and (absi(after - prev) > 3 or after > prev):
 			smooth = false
 			notes.append("%d:%d->%d" % [ovr, prev, after])
@@ -2539,7 +2539,7 @@ func _test_trade_value() -> void:
 			"A 34-year-old is worth well under a player in his prime of the same rating")
 	# His contract moves his value a little, by how far it is from his
 	# market price in real money - not all or nothing.
-	var fair := Ratings.salary_value(80)
+	var fair := Ratings.market_value(80)
 	var deal := func(salary: int) -> float:
 		return TradeValue.contract_factor(Ovr.to({"salary": salary, "contract_years": 3}, 80))
 	_check(is_equal_approx(deal.call(fair), 1.0) and absf(deal.call(fair - 5000) - 1.0) < 0.005
