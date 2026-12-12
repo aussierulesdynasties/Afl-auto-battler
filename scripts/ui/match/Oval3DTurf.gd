@@ -994,7 +994,9 @@ const THROUGH_TILT := {"optus": 0.3}
 ## each pillow lit by its tilt to the bowl (its median sRGB about 107, 109, 112). A ground not listed keeps the sun's glow at night.
 ## Optus's fabric paint was refitted to photo 2a's day underside (vault item, 11 Dec 2026: 184, 168, 136 to 136, 117, 96),
 ## so its night light moved by the inverse linear ratio and the night look stays as fitted (0.28, 0.465, 0.92 before).
-const UNDER_NIGHT := {"optus": Vector3(0.545, 1.024, 1.936)}
+## Again on 13 Dec (Build 2, the fabric's true colour from photo 2022: the bay texture's mean 135, 116, 95 to 132, 129,
+## 115, linear x0.952, 1.255, 1.494): 0.545, 1.024, 1.936 before.
+const UNDER_NIGHT := {"optus": Vector3(0.572, 0.816, 1.296)}
 const UNDER_FROM := Vector3(0.0, -60.0, 0.0)
 ## The share of the night's fill an open roof's top keeps, in red, green and blue: measured to a neutral grey through
 ## the night's camera (lavapipe, 2026-12-01: the fill as it is read olive (50, 55, 43); this reads (50, 50, 50)).

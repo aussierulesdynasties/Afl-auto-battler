@@ -544,11 +544,14 @@ ZR=lambda i,t:ZF_[i]+(IZL[i]-ZF_[i])*t-DIP(t)
 # eases into the measured profile by t=0.2. Three steel cross arches a bay (LSAA: "a barrel vault supported by three
 # arches"), where photo 2a at full resolution shows them through the camera solve: t 0.18, 0.49 and 0.8 of the way in
 # (about 13 m apart), and the rim beam at the inner edge. The fabric pillows up between them.
-TB=0.2;ARCH=(0.18,0.49,0.8);_PS=ARCH+(1.0,)
+TB=0.2;ARCH=(0.21,0.58,0.87);_PS=ARCH+(1.0,)   # seam positions accepted (12 Dec, 2a + 2022 seam profiles)
 def _sm(x):x=min(1.0,max(0.0,x));return x*x*(3-2*x)
 # Each truss is a flat lattice strip under the fabric (photo 2a far end, at 3x: ~43 px = ~5 m wide at the arch feet,
 # ~25 px = ~3 m further in); the fabric springs from the strip's two edges, so the vault spans edge to edge.
-HWT=lambda t:1.5-0.9*t   # the strip's half-width, a straight taper: 3 m wide at the feet to 1.2 m at the inner edge
+# Build 2 (13 Dec): photo 2022 at 5x, three trusses at the screen end, edge to edge at four heights: the game's strip
+# read 1.3-1.8x narrower than the photo's (1.8x at the feet); photo 2a's near trusses, edge-on at the inner edge, read 20 px
+# deep against 21 at the old taper: fitted to both, 5.2 m wide at the feet to 1.3 m at the inner edge (2a: ~5 m at the feet).
+HWT=lambda t:2.6-1.95*t   # the strip's half-width, a straight taper
 _bso=[(RF[(i+1)%N]-RF[i]).length for i in range(N)];_bsi=[(INS[(i+1)%N]-INS[i]).length for i in range(N)]
 def _s(i,t):   # 0 on the truss strip, rising to 1 mid-bay
     v=i%K;d=min(v,K-v);wv=HWT(t)/(_bso[i]*(1-t)+_bsi[i]*t)
@@ -630,7 +633,7 @@ def _arc(t,off,r,m,sub=4):
             f=q/sub;p=a.lerp(b,f);pts.append(Vector((p.x,p.y,z(i,f))))
     for k in range(len(pts)):tube(pts[k],pts[(k+1)%len(pts)],r,m)
 _arc(0.96,0.2,0.07,MLA)
-_arc(0.8,0.12+0.27,0.07,MLA)
+_arc(ARCH[2],0.12+0.27,0.07,MLA)
 # The cross arches (photo 2a at full resolution: faint olive-grey creases in the fabric, a change of shade and no line;
 # photo 3a: a rib carrying the lilac), 0.2 m round just under the fabric, in the steel's paint (a shade greyer than the
 # fabric; in the fabric's own paint, render v5, each drew a light line with a dark edge). The steel under the fabric
@@ -639,6 +642,19 @@ _arc(0.8,0.12+0.27,0.07,MLA)
 # 143, 139, 117 beside the fabric's 164, 148, 123; as plain shaded steel (render v2) they read near-black 44, 56, 62.
 # Paint fitted to those two by the render's own response (render v7, sampled the same way: fabric 145, 142, 123 from tex
 # 120, 112, 96; beams 116, 122, 108 from 108, 109, 96): membrane_lit_under 136, 117, 96 and membrane_lit_truss 133, 124, 104.
+# Build 2 (12 Dec): ONE paint for the three cross arches, fitted to the MEAN of both photos' seam profiles (detrended,
+# c22/seam3c.py): photo 2a +13.4/+1.8/+2.5% and 2022 -2.6/-4.7/-10.3% at the three arches, mean 0.0%; 133, 124, 104
+# read +10.3%, x0.85 read +4.7%, x0.725 (96, 90, 75) read -1.1% on main's light but -4.3% on the light update it ships
+# with (director, 13 Dec: the two go in together), so x0.835: 111, 104, 87. The 2a-vs-2022 split is the light's.
+# Build 2c (13 Dec, the orchestrator's ruling on 2658's light): the fabric and the truss are painted their TRUE colour,
+# from photo 2022 (the more neutral light; photo 2a's warm roof is its yellow cricket ground bouncing up, not paint):
+# R/G 1.00, B/G 0.91; their level set so both photos' views sit within 10% on luminance. The photos' views differ by
+# 18.5% (2022 186, 2a 157) and the game draws 2a 3% brighter than 2022, so about -10% / +10% is the only fit: 2022
+# reads 168/169/151 (lum -9.7%), 2a 178/174/150 (+10.2%). Fabric underside: the shipped bay texture (ribs and truss
+# seams per bay, membrane_lit_under, 256 x 1024, mean 135, 116, 95) recoloured x0.976, 1.108, 1.210: mean 132, 129, 115.
+# Arches keep their ratio to the fabric: 116, 113, 101. Truss panel the photo's own white the same way: 177, 173, 178
+# (2022 -6/-7%, 2a +8%); rail box at its old ratio to the panel (0.52): 92, 90, 93; rungs and diagonals at the photo's
+# rung dip, 0.77 of the panel: 136, 133, 137 (they were the grey strut paint, read dark).
 MTU=mat('membrane_lit_truss',0.6)
 for _t in ARCH:_arc(_t,0.12+0.11,0.1,MTU)   # in the steel's paint, a shade greyer than the fabric: 2a's olive-grey crease
 # Each truss (photo 2a at full resolution, trusses 40 and 41 straightened into strips through its camera, columns
@@ -649,33 +665,46 @@ for _t in ARCH:_arc(_t,0.12+0.11,0.1,MTU)   # in the steel's paint, a shade grey
 # struts every 10 m. No lilac (3a). (Round t1's single tube 0.22 m under the box rendered the fabric's colour and
 # vanished; two faint rails, v8, read as see-through strips.) Paint by the steel's response (tex 79, 74, 62 renders
 # 76, 77, 70; tex 153, 139, 121 renders 159, 147, 127): box 95, 81, 62; slots 191, 188, 179; tubes 188, 176, 164.
-MSL=mat('membrane_lit_slot',0.6);MBX=mat('membrane_lit_box',0.6);MCH=mat('membrane_lit_chord',0.6)
+# Build 2 (13 Dec): each truss is a wide ladder, not one centre box (photo 2022 at 2x, the screen end: two dark grey
+# rails along the strip's edges HWT, grey rungs and diagonals, and between them white panels, 222-233 neutral against the
+# fabric's ~190/192/178, x1.18; photo 2a near right: two slotted rows per truss, the rails' sides, a bright band between).
+# Rails: the old box section (0.57 m deep, dark, lit slots every 0.48 m), 0.44 m wide. Panels lit as the fabric
+# (membrane_lit), painted the photo's own white (Build 2c, above).
+MSL=mat('membrane_lit_slot',0.6);MBX=mat('membrane_lit_box',0.6);MPN=mat('membrane_lit_panel',0.9)
+MLT=mat('membrane_lit_lattice',0.6)   # rungs and diagonals, lit as the panel they sit under
 for bi in range(NB):
     i=bi*K;o=RF[i];n=INS[i];sd=Vector((-EN[i][1],EN[i][0],0));L_=(n-o).length
     def ub(t,off,dz=0.0,o=o,n=n,sd=sd,i=i):
         p=o.lerp(n,t)+sd*off;return Vector((p.x,p.y,VL(i,t)-0.12-0.12+dz))
-    BT,BB,BW=0.12,-0.45,0.3   # box top (against the fabric), bottom, half width
-    ns=max(8,int(L_/1.0))
+    BT,BB,RW=0.12,-0.45,0.22   # rail top (against the fabric), bottom, half width (photo 2022 5x: ~14% of the truss)
+    rc=lambda t,sg:sg*(HWT(t)-RW)   # a rail's centre line
+    ns=max(8,int(L_/1.0));uvs=[(0,0),(1,0),(1,1),(0,1)]
     for k in range(ns):
-        t0,t1=k/ns,(k+1)/ns;uvs=[(0,0),(1,0),(1,1),(0,1)]
+        t0,t1=k/ns,(k+1)/ns
         for sg in(-1,1):
-            face([bm.verts.new(ub(t0,sg*BW,BT)),bm.verts.new(ub(t1,sg*BW,BT)),bm.verts.new(ub(t1,sg*BW,BB)),bm.verts.new(ub(t0,sg*BW,BB))],MBX,uvs,sd*sg)
-        face([bm.verts.new(ub(t0,-BW,BB)),bm.verts.new(ub(t1,-BW,BB)),bm.verts.new(ub(t1,BW,BB)),bm.verts.new(ub(t0,BW,BB))],MBX,uvs,Vector((0,0,-1)))
+            for e in(-1,1):
+                face([bm.verts.new(ub(t0,rc(t0,sg)+e*RW,BT)),bm.verts.new(ub(t1,rc(t1,sg)+e*RW,BT)),bm.verts.new(ub(t1,rc(t1,sg)+e*RW,BB)),bm.verts.new(ub(t0,rc(t0,sg)+e*RW,BB))],MBX,uvs,sd*e)
+            face([bm.verts.new(ub(t0,rc(t0,sg)-RW,BB)),bm.verts.new(ub(t1,rc(t1,sg)-RW,BB)),bm.verts.new(ub(t1,rc(t1,sg)+RW,BB)),bm.verts.new(ub(t0,rc(t0,sg)+RW,BB))],MBX,uvs,Vector((0,0,-1)))
+        # the white panel between the rails, mid-depth, seen from below
+        face([bm.verts.new(ub(t0,rc(t0,-1)+RW,-0.15)),bm.verts.new(ub(t1,rc(t1,-1)+RW,-0.15)),bm.verts.new(ub(t1,rc(t1,1)-RW,-0.15)),bm.verts.new(ub(t0,rc(t0,1)-RW,-0.15))],MPN,uvs,Vector((0,0,-1)))
     for k in range(int(L_/0.48)):
         t0=(k*0.48+0.12)/L_;t1=t0+0.24/L_
         for sg in(-1,1):
-            w=sg*(BW+0.005)
-            face([bm.verts.new(ub(t0,w,BT-0.12)),bm.verts.new(ub(t1,w,BT-0.12)),bm.verts.new(ub(t1,w,BT-0.28)),bm.verts.new(ub(t0,w,BT-0.28))],MSL,[(0,0),(1,0),(1,1),(0,1)],sd*sg)
-    TU=BB-0.09;TZ=BB-0.58
-    tube(ub(0,0,TU),ub(1,0,TU),0.09,MCH);tube(ub(0,0,TZ),ub(1,0,TZ),0.15,MCH)
-    for s in range(5,int(L_),10):
-        t=s/L_;dt=0.4/L_
-        for e in(-dt,dt):tube(ub(t+e,0,TU),ub(t,0,TZ),0.05,MCH)
-    # at the inner edge the thick tube climbs to the rim's own chord (below), a post and a brace (photo 2a: each truss
-    # runs into the rim, no square end)
+            for e in(-1,1):
+                w=e*(RW+0.005)
+                face([bm.verts.new(ub(t0,rc(t0,sg)+w,BT-0.12)),bm.verts.new(ub(t1,rc(t1,sg)+w,BT-0.12)),bm.verts.new(ub(t1,rc(t1,sg)+w,BT-0.28)),bm.verts.new(ub(t0,rc(t0,sg)+w,BT-0.28))],MSL,uvs,sd*e)
+    # grey rungs just under the panels, and one diagonal a bay zig-zagging rail to rail (photo 2022 at 5x, down the
+    # screen-end truss's centre: a rung every ~12.5 px, seven bays rim to feet; photo 2a near: slate diagonals)
+    NBY=7
+    for k in range(1,NBY):
+        t=k/NBY;tube(ub(t,rc(t,-1)+RW,-0.19),ub(t,rc(t,1)-RW,-0.19),0.05,MLT)
+    for k in range(NBY):
+        t0,t1=k/NBY,(k+1)/NBY;sg=1 if k%2 else -1
+        tube(ub(t0,rc(t0,sg)-sg*RW,-0.19),ub(t1,rc(t1,-sg)+sg*RW,-0.19),0.03,MLT)   # 2022 5x: fainter than the rungs
+    # at the inner edge each rail runs into the rim's own chord (below) on a short brace (photo 2a: no square end)
     RC=-0.51   # the rim chord's centre, 0.75 m under the edge (ub adds -0.24)
     _rc=Vector((RIM[i].x,RIM[i].y,ub(1,0,RC).z))   # on the rim beam, RIMW in front of the fabric's edge
-    tube(ub(1,0,TZ),_rc,0.06,MGT);tube(ub(1-1.2/L_,0,TZ),_rc,0.05,MGT)
+    for sg in(-1,1):tube(ub(1,rc(1,sg),BB+0.1),_rc,0.06,MGT)
 # the rim's chord (photo 2a near right, full resolution): a pale tube ringing the opening 0.3 m under the rim's white
 # edge, hung from it on short brackets every 2 m; every truss's box and thin tube run into it
 # Round rim+pods 2: 2a reads this tube grey (112, 104, 80) under a thin pale line, not a thick cream band: thinner,
@@ -1444,7 +1473,7 @@ _cn=me.corner_normals
 _ln=[]
 for _p in me.polygons:
     if _la is not None and _la.data[_p.index].value:_ln+=[tuple(OUT(_la.data[_p.index].value-1))]*_p.loop_total
-    elif _p.material_index in (MTU,MLA,MBX,MSL,MCH):
+    elif _p.material_index in (MTU,MLA,MBX,MSL,MPN):
         _n=(_p.normal+Vector((0,0,-0.35))).normalized();_ln+=[tuple(_n)]*_p.loop_total
     else:_ln+=[tuple(_cn[k].vector) for k in range(_p.loop_start,_p.loop_start+_p.loop_total)]
 me.normals_split_custom_set(_ln)
