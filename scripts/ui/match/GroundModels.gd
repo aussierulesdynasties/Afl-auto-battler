@@ -354,14 +354,15 @@ const MATERIAL_FIX := {
 		# the north's (59, 59, 58); the Warne side's in four strips front to back fitted to R2's left roof rows (76 to 34, neutral grey; one paint read warm
 		# and flat, 44, 40, 38); its trusses and lamp gantry black steel (49, 48, 52); the north's
 		# clear band pale (210, 205, 199) with the sky through it; the turf's bounce had turned the plain soffit a flat green
-		# (25, 38, 36). Each name keeps "soffit": the stand shader greys a soffit sliver seen from above (t66d) and the
+		# (25, 38, 36). Paints are neutral grey (the sheet's true colour): a light's cast is fixed in the light, never
+		# cancelled in paint (a tint tuned in the wet light turned the underside lilac in sun, 12 Dec). Each name keeps "soffit": the stand shader greys a soffit sliver seen from above (t66d) and the
 		# night roof lights are placed on soffit surfaces (Oval3DTowers).
-		"roof_soffit_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.65, 1.36, 1.48)},
-		"roof_soffit_s0": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(2.17, 1.83, 2.09)},
-		"roof_soffit_s1": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.76, 1.45, 1.61)},
-		"roof_soffit_s2": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.32, 1.08, 1.21)},
-		"roof_soffit_s3": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(0.97, 0.79, 0.89)},
-		"roof_soffit_c": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(5.37, 4.69, 5.47)},
+		"roof_soffit_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.43, 1.43, 1.43)},
+		"roof_soffit_s0": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.921, 1.921, 1.921)},
+		"roof_soffit_s1": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.527, 1.527, 1.527)},
+		"roof_soffit_s2": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.14, 1.14, 1.14)},
+		"roof_soffit_s3": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(0.835, 0.835, 0.835)},
+		"roof_soffit_c": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(4.891, 4.891, 4.891)},
 		# its steel: a shade darker than the sheet, as in R2 (plain dark steel read near black, 3.2 read paler than the sheet)
 		"roof_rafter": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(2.0, 1.78, 1.6)},
 		# the north's steel under its glass: R2's dark steel there reads 57-59 (median below 80, x 1100-1368 y 90-225 of
