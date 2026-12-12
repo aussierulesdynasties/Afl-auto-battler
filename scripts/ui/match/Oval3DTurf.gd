@@ -1560,6 +1560,8 @@ func _light_stands() -> void:
 			m.set_shader_parameter(AMB_KEYS[k], own_amb[k])
 		# only under the open sky's light: the shut roof's and the night's fills hold no grass
 		var occ_on := own_amb == amb and not _grass_view.is_empty()
+		# the whole grid off where it is off: its mirrored-light term would otherwise still darken a shut roof
+		m.set_shader_parameter("use_grass_view", occ_on)
 		m.set_shader_parameter("occ_down", occ[0] if occ_on else Vector3.ZERO)
 		m.set_shader_parameter("occ_low", occ[1] if occ_on else Vector3.ZERO)
 		m.set_shader_parameter("occ_level", occ[2] if occ_on else Vector3.ZERO)
