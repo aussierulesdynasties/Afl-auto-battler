@@ -28,10 +28,10 @@ extends RefCounted
 ## Once it is thrown he can see the ball's own flight and times his run to
 ## that: for a ball going higher than the aim he stops building speed and holds
 ## the pace he has, so the top of his leap meets this ball (_hold_pace); for a
-## lower one he runs flat out. He never slows: no line gives a man's braking
-## (gap G7-accel-braking). Should even the pace he had at the throw bring him
-## in too soon, he stops dead under the ball, the same stand-in as
-## BrainMovement's.
+## lower one he runs flat out. He never slows before he leaves the ground: no
+## line gives a man's braking (gap G7-accel-braking). Should even the pace he
+## had at the throw bring him in too soon (a ball more than three spreads over
+## the aim), he stops dead under it, the same stand-in as BrainMovement's.
 ##
 ## The jump: once it is thrown he picks his take-off, from the release to the
 ## landing: the one that gets a hand to the ball soonest, knowing the ball's

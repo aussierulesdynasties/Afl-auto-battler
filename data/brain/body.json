@@ -208,7 +208,7 @@
 		]
 	},
 	"ruck_run_in": {
-		"text": "Each ruck times his own run: he starts so that, for the throw the umpire aims, the top of his leap meets the falling ball over the middle (chest to chest, where the two will meet). How far back he stands, his Speed and his reach say when that is: from 4.78 m out Max Gawn (209 cm, Speed 34) goes about half a second before the ball leaves the hand. Once it is thrown he times the rest of his run to the ball itself: for one going higher than the aim he stops building speed and holds his pace, for a lower one he runs flat out. He jumps when his hand gets to it soonest, from wherever his run has brought him.",
+		"text": "Each ruck times his own run: he starts so that, for the throw the umpire aims, the top of his leap meets the falling ball over the middle (chest to chest, where the two will meet). How far back he stands, his Speed and his reach say when that is: from 4.78 m out Max Gawn (209 cm, Speed 34) goes about half a second before the ball leaves the hand. Once it is thrown he times the rest of his run to the ball itself: for one going higher than the aim he stops building speed and holds his pace, for a lower one he runs flat out. Only for a ball so high that even the pace he had at the throw gets him there early does he stop under it and jump from a stand. He jumps when his hand gets to it soonest, from wherever his run has brought him.",
 		"src": [
 			"DIR-2026-12-11-RUNIN",
 			"DIR-2026-12-12-RUNOWN"
@@ -234,7 +234,7 @@
 	"ruck_clash_same_hands_s": {
 		"value": 1e-06,
 		"unit": "s",
-		"text": "When both rucks hit with the same hand (both right-handed, say), they pass shoulder to shoulder, each hand reaching on its own side of the ball: they never meet, and the ball goes loose from two hands only on a dead heat, within a millionth of a second (DIR-2026-12-11-HIT). Most loose balls then come from a throw neither hand reaches.",
+		"text": "When both rucks hit with the same hand (both right-handed, say), they pass shoulder to shoulder, each hand reaching on its own side of the ball: they never meet, and the ball goes loose from two hands only on a dead heat, within a millionth of a second (DIR-2026-12-11-HIT). Two identical rucks who pass that way send fewer than 1 in 100 loose.",
 		"src": [
 			"DIR-2026-12-11-HIT"
 		]
