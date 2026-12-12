@@ -4,7 +4,9 @@ extends Control
 ## whether he would come to us; tap his name for his profile, Watch to keep him
 ## on your watchlist. In the window (season close to Round 1) a coach out of
 ## work can be signed into an open job from his row (step 2), and a rival's
-## coach approached for one (step 3). Reached from Staff.
+## coach approached for one (step 3). For a filled job, his row first shows
+## what the coach in it would do, with Go ahead and Cancel (step 4). Reached
+## from Staff.
 
 ## The page's column.
 var _root: VBoxContainer
@@ -14,6 +16,8 @@ var _sheet: Control
 var _filter := "all"
 ## The answer to your last approach, shown under the title until you leave.
 var _answer := ""
+## The coach you're making room for and the filled job: [cid, job], or [].
+var _room := []
 
 
 ## Back to the main menu with no season; otherwise builds the board over your club's backdrop.
@@ -135,6 +139,19 @@ func _coach_row(c: Dictionary) -> Control:
 			_answer = str(GameState.approach_coach(cid, str(job)).get("line", ""))
 			_build())
 		info.add_child(ask)
+	var room := GameState.coach_room_job(cid)
+	if room != "":
+		if _room == [cid, room]:
+			info.add_child(_room_panel(cid, room))
+		else:
+			var go := UiKit.btn(CoachBoard.room_label(c, room), 14)
+			go.name = "BoardRoom_%s_%s" % [cid, room]
+			go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			go.custom_minimum_size = Vector2(260, 44)
+			go.pressed.connect(func():
+				_room = [cid, room]
+				_build())
+			info.add_child(go)
 	var on := CoachBoard.watched(c)
 	var w := UiKit.btn("Watching" if on else "Watch", 14)
 	w.name = "BoardWatch_" + cid
@@ -145,6 +162,35 @@ func _coach_row(c: Dictionary) -> Control:
 		_build())
 	h.add_child(w)
 	return h
+
+
+## Making room (step 4): what the coach in the job would do, then Go ahead
+## or Cancel. Nothing moves until Go ahead.
+func _room_panel(cid: String, job: String) -> Control:
+	var box := UiKit.vbox(UiKit.Space.HAIR)
+	box.name = "BoardRoomPanel_" + cid
+	var ans := UiKit.lbl(str(GameState.coach_room_answer(job).get("line", "")), UiKit.SMALL, UiKit.TEXT)
+	ans.name = "BoardRoomAnswer_" + cid
+	ans.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(ans)
+	var row := UiKit.hbox(UiKit.GAP)
+	var go := UiKit.btn("Go ahead", 14)
+	go.name = "BoardRoomGo_" + cid
+	go.custom_minimum_size = Vector2(140, 44)
+	go.pressed.connect(func():
+		_room = []
+		_answer = str(GameState.coach_room_go(cid, job).get("line", ""))
+		_build())
+	row.add_child(go)
+	var no := UiKit.btn("Cancel", 14)
+	no.name = "BoardRoomCancel_" + cid
+	no.custom_minimum_size = Vector2(120, 44)
+	no.pressed.connect(func():
+		_room = []
+		_build())
+	row.add_child(no)
+	box.add_child(row)
+	return box
 
 
 ## Router back hook: close a profile first, then leave.
