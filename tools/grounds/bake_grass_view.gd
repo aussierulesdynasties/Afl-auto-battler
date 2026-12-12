@@ -7,8 +7,9 @@ extends SceneTree
 ## hitting the model. The stand shader (oval3d_stand.gdshader, grass_view) gives the rest of that light the stands' own.
 ## Only cells holding a face turned down (and their neighbours) are cast; every other cell is open (1).
 ##   godot --headless --path . --script tools/grounds/bake_grass_view.gd -- "Ground name" [cell metres] [rays]
-## Writes assets/grounds/<slug>/<slug>_grass_view.bin (the grid's place and size, then a byte a cell), a ground file:
-## publish it with tools/ground_assets.sh (docs/GROUND_ASSETS.md). Bake again whenever the model changes.
+## Writes assets/grounds/<slug>/<slug>_grass_view.bin (the model's hash, the grid's place and size, then a byte a cell), a
+## ground file: publish it with tools/ground_assets.sh (docs/GROUND_ASSETS.md). Bake again whenever the model changes:
+## tests/run_grass_view_tests.gd fails on a grid baked for another model.
 
 const FENCE_MARGIN := 10.0   # the turf runs this far past the boundary line to the fence (metres)
 const BOWL_RADIUS := 260.0   # faces further out than this from the centre spot are not the stands (metres)
@@ -150,9 +151,14 @@ func _run() -> void:
 				if done % 5000 == 0:
 					print("%d / %d cells, %.0f s" % [done, todo, (Time.get_ticks_msec() - t1) / 1000.0])
 	print("cast %d cells x %d rays in %.1f s" % [done, dirs.size(), (Time.get_ticks_msec() - t1) / 1000.0])
-	# the file (Oval3DTurf.grass_view reads it): origin x, y, z and cell (float32), cells across x, up y and along z
-	# (int32), the rays a cell, then the cells (x fastest, then z, then y) packed with zstd
-	var head := PackedFloat32Array([lo.x, lo.y, lo.z, cell]).to_byte_array()
+	# the file (Oval3DTurf.read_grass_view reads it): GRASS_VIEW_MAGIC and the hash of the model it was baked from (a test
+	# fails when the model changes and the grid is not baked again), origin x, y, z and cell (float32), cells across x, up y
+	# and along z (int32), the rays a cell, then the cells (x fastest, then z, then y) packed with zstd
+	var turf_script: Script = load("res://scripts/ui/match/Oval3DTurf.gd")
+	var model_hash: String = turf_script.call("grass_view_model_hash", slug)
+	var head := PackedByteArray(turf_script.get_script_constant_map()["GRASS_VIEW_MAGIC"])
+	head.append_array(model_hash.hex_decode())
+	head.append_array(PackedFloat32Array([lo.x, lo.y, lo.z, cell]).to_byte_array())
 	head.append_array(PackedInt32Array([dims.x, dims.y, dims.z, dirs.size()]).to_byte_array())
 	head.append_array(vals.compress(FileAccess.COMPRESSION_ZSTD))
 	var path := "res://assets/grounds/%s/%s_grass_view.bin" % [slug, slug]
@@ -165,6 +171,6 @@ func _run() -> void:
 	for i in vals.size():
 		if want[i] == 1 and vals[i] < 64:
 			lows += 1
-	print("saved %s err %d, %d bytes: %d cells cast, %d see under a quarter of the turf, total %.1f s" % [path, err,
-			head.size(), done, lows, (Time.get_ticks_msec() - t0) / 1000.0])
+	print("saved %s err %d, %d bytes: %d cells cast, %d see under a quarter of the turf, model %s, total %.1f s" % [path,
+			err, head.size(), done, lows, model_hash.left(12), (Time.get_ticks_msec() - t0) / 1000.0])
 	quit(0)

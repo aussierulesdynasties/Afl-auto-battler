@@ -1432,29 +1432,85 @@ static func _atlas(own: ShaderMaterial, m: BaseMaterial3D) -> void:
 
 ## A ground's grass-view grid (tools/grounds/bake_grass_view.gd writes it): {tex: the share of open grass a face turned
 ## down sees, a byte a 2 m cell, at: its corner in the world, size: its size in metres}; empty without one.
+## A grid baked for one model is wrong for any other: a test (tests/run_grass_view_tests.gd) fails on a grid whose model
+## hash is not the model's now, and a debug run warns (the grid stays on: a stale grid is still nearer than none).
 static func grass_view(slug: String) -> Dictionary:
 	if _grass_views.has(slug):
 		return _grass_views[slug]
 	var out := {}
-	var path := "res://assets/grounds/%s/%s_grass_view.bin" % [slug, slug]
+	var path := grass_view_path(slug)
 	if slug != "" and FileAccess.file_exists(path):
-		var b := FileAccess.get_file_as_bytes(path)
-		var f := b.slice(0, 16).to_float32_array()
-		var n := b.slice(16, 32).to_int32_array()
-		var count := n[0] * n[1] * n[2] if n.size() == 4 else 0
-		var cells := b.slice(32).decompress(count, FileAccess.COMPRESSION_ZSTD) if count > 0 else PackedByteArray()
-		if count > 0 and cells.size() == count:
+		var g := read_grass_view(FileAccess.get_file_as_bytes(path))
+		if g.has("cells"):
+			var n: Vector3i = g["dims"]
+			var cells: PackedByteArray = g["cells"]
 			var slices: Array[Image] = []
-			for iy in n[1]:
-				slices.append(Image.create_from_data(n[0], n[2], false, Image.FORMAT_R8,
-						cells.slice(iy * n[2] * n[0], (iy + 1) * n[2] * n[0])))
+			for iy in n.y:
+				slices.append(Image.create_from_data(n.x, n.z, false, Image.FORMAT_R8,
+						cells.slice(iy * n.z * n.x, (iy + 1) * n.z * n.x)))
 			var tex := ImageTexture3D.new()
-			tex.create(Image.FORMAT_R8, n[0], n[2], n[1], false, slices)
-			out = {"tex": tex, "at": Vector3(f[0], f[1], f[2]), "size": Vector3(n[0], n[1], n[2]) * f[3]}
+			tex.create(Image.FORMAT_R8, n.x, n.z, n.y, false, slices)
+			out = {"tex": tex, "at": g["at"], "size": Vector3(n) * float(g["cell"])}
+			if OS.is_debug_build():
+				var now := grass_view_model_hash(slug)
+				if now != "" and g["model"] != now:
+					push_warning("grass view %s was baked for another model (%s, the model now %s): bake it again with "
+							% [path, str(g["model"]).left(12) if g["model"] != "" else "no hash", now.left(12)]
+							+ "tools/grounds/bake_grass_view.gd; the grid stays on")
 		else:
 			push_warning("grass view %s unreadable" % path)
 	_grass_views[slug] = out
 	return out
+
+
+## Where a ground's grass-view grid lives.
+static func grass_view_path(slug: String) -> String:
+	return "res://assets/grounds/%s/%s_grass_view.bin" % [slug, slug]
+
+
+## The four bytes a grid carrying its model's hash starts with ("GV2" and a nought); a grid without them is the first
+## layout (13 Dec 2026), its cells straight after the header.
+const GRASS_VIEW_MAGIC := [71, 86, 50, 0]
+
+
+## A grid file read: {at, cell, dims, rays, cells, model (its model's hash as hex, "" in the first layout)}; empty when
+## it can't be read. Layout: [GRASS_VIEW_MAGIC, the model hash's 32 bytes], then origin x, y, z and cell (float32), cells
+## across x, up y and along z and the rays a cell (int32), then the cells (x fastest, then z, then y) packed with zstd.
+static func read_grass_view(b: PackedByteArray) -> Dictionary:
+	var model := ""
+	var at := 0
+	if b.size() >= 36 and Array(b.slice(0, 4)) == GRASS_VIEW_MAGIC:
+		model = b.slice(4, 36).hex_encode()
+		at = 36
+	if b.size() < at + 32:
+		return {}
+	var f := b.slice(at, at + 16).to_float32_array()
+	var n := b.slice(at + 16, at + 32).to_int32_array()
+	var count := n[0] * n[1] * n[2]
+	if count <= 0:
+		return {}
+	var cells := b.slice(at + 32).decompress(count, FileAccess.COMPRESSION_ZSTD)
+	if cells.size() != count:
+		return {}
+	return {"at": Vector3(f[0], f[1], f[2]), "cell": f[3], "dims": Vector3i(n[0], n[1], n[2]), "rays": n[3], "cells": cells,
+			"model": model}
+
+
+## The hash of the model a ground's grid is baked from: SHA-256 over each of its folder's glb files (name and own SHA-256,
+## in name order). "" when the folder has none (an exported game keeps only their imported copies).
+static func grass_view_model_hash(slug: String) -> String:
+	var dir := "res://assets/grounds/%s/" % slug
+	var names: Array[String] = []
+	for f in DirAccess.get_files_at(dir):
+		if f.get_extension() == "glb":
+			names.append(f)
+	if names.is_empty():
+		return ""
+	names.sort()
+	var parts := PackedStringArray()
+	for f in names:
+		parts.append("%s %s" % [f, FileAccess.get_sha256(dir + f)])
+	return "\n".join(parts).sha256_text()
 
 
 ## What the glass mirrors (oval3d_stand.gdshader `glass`): the sky as it is drawn now, or the night's dark.
