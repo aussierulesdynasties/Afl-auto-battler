@@ -58,16 +58,14 @@ uniform float turf_gain = 1.0;
 // Broadcast turf is a yellower green than the flat views' palette (TV open grass about
 // (70, 120, 40)): with true_colour, the grass's colour times this (sRGB).
 uniform vec3 turf_warm = vec3(1.08, 1.0, 0.76);
-// A ground's own turf colour in each look (Oval3DTurf.TURF_FIT), fitted to its photos: a multiplier on the grass's
-// colour that keeps its brightness (the linear luminance it is drawn at held), so only the hue and the strength of the
-// green move.
+// The turf's colour in each look (Oval3DTurf.TURF_FIT): a multiplier on the grass's colour that keeps its brightness
+// (the linear luminance it is drawn at held), so only the hue and the strength of the green move. `turf_fit` is the
+// look's own multiplier (kept and blended by Oval3DTurf); the grass draws `turf_fit_k` and the apron `apron_fit_k`, the
+// same with the brightness hold folded in, worked out once on the CPU (Oval3DTurf._fit_scales), not per pixel.
 uniform vec3 turf_fit = vec3(1.0);
+uniform vec3 turf_fit_k = vec3(1.0);
+uniform vec3 apron_fit_k = vec3(1.0);
 vec3 to_srgb(vec3 c) { return true_colour > 0.5 ? pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)) : c; }
-vec3 fit_turf(vec3 c) {
-	const vec3 W = vec3(0.2126, 0.7152, 0.0722);
-	vec3 f = c * turf_fit;
-	return f * pow(dot(pow(max(c, vec3(0.0)), vec3(2.2)), W) / max(dot(pow(max(f, vec3(0.0)), vec3(2.2)), W), 1e-6), 1.0 / 2.2);
-}
 // Wear over the ground: R thin grass, G churned; UV 0..1 across the whole plane.
 uniform sampler2D wear_map : filter_linear, repeat_disable;
 uniform vec2 wear_half = vec2(93.3, 74.4);
@@ -206,7 +204,7 @@ void fragment() {
 	// is a muted green (red about 0.6 of green): take a quarter of the colour toward grey.
 	grass = mix(vec3(dot(grass, vec3(0.3, 0.59, 0.11))), grass, saturation);
 	grass *= mix(vec3(1.0), turf_warm, true_colour);
-	grass = fit_turf(grass);
+	grass *= turf_fit_k;
 	grass *= 1.0 + stripe_amount * (stripe - 0.5) * (1.0 - 0.5 * wet);
 
 	// The blades: the tile at its own size, and again larger and offset so it never repeats
@@ -239,7 +237,7 @@ void fragment() {
 	float gust = texture(patches_tex, (p - wind_dir * TIME * 6.0) / 40.0).g;
 	grass *= 1.0 + wind * 0.12 * (gust - 0.5) * 2.0;
 
-	vec3 col = e > 1.0 ? fit_turf(to_srgb(apron_col) * mix(vec3(1.0), turf_warm, true_colour)) * (0.86 + 0.28 * broad) * blade : grass;
+	vec3 col = e > 1.0 ? to_srgb(apron_col) * mix(vec3(1.0), turf_warm, true_colour) * apron_fit_k * (0.86 + 0.28 * broad) * blade : grass;
 
 	// Wear: thin pale grass where play has been; churned to mud in the wet.
 	vec2 wuv = p / (2.0 * wear_half) + 0.5;

@@ -203,14 +203,64 @@ func _make_blades() -> void:
 ## The standing blades take the turf's colours and weather; so does any other piece of turf
 ## (Oval3D's apron skirt round a ground model), whole.
 func _copy_look() -> void:
+	_fit_scales()
 	for f in _followers:
 		for u in mat.shader.get_shader_uniform_list():
 			if not str(u["name"]) in ["fence_clip", "fen_n"]:
 				f.set_shader_parameter(u["name"], mat.get_shader_parameter(u["name"]))
 	if _bmat == null:
 		return
-	for k in ["grass_a", "grass_b", "wet", "hot", "wind", "wind_dir", "true_colour", "turf_gain", "turf_fit"]:
+	for k in ["grass_a", "grass_b", "wet", "hot", "wind", "wind_dir", "true_colour", "turf_gain", "turf_fit_k"]:
 		_bmat.set_shader_parameter(k, mat.get_shader_parameter(k))
+
+
+## The look's turf colour (turf_fit) with its brightness hold folded in, for the grass (turf_fit_k) and the apron
+## (apron_fit_k): worked out here once a look, not on every turf pixel, the largest area of a phone's frame. The hold
+## depends only on the grass's hue, which moves under 0.1% across the mown bands, below one step of an 8-bit colour
+## (13 Dec 2026), so the mown bands' middle colour stands for every grass pixel.
+func _fit_scales() -> void:
+	var fit := _v3(_turf_param("turf_fit"))
+	var tc := float(_turf_param("true_colour"))
+	var srgb := tc > 0.5
+	var warm := Vector3.ONE.lerp(_v3(_turf_param("turf_warm")), tc)
+	var sat := float(_turf_param("saturation"))
+	var mid := (_shader_colour(_turf_param("grass_a"), srgb) + _shader_colour(_turf_param("grass_b"), srgb)) * 0.5
+	var grey := mid.dot(Vector3(0.3, 0.59, 0.11))
+	mid = Vector3(grey, grey, grey).lerp(mid, sat) * warm
+	var apron := _shader_colour(_turf_param("apron_col"), srgb) * warm
+	mat.set_shader_parameter("turf_fit_k", fit * _fit_hold(mid, fit))
+	mat.set_shader_parameter("apron_fit_k", fit * _fit_hold(apron, fit))
+
+
+## A turf uniform as the shader sees it: the value set, or the shader's own default.
+func _turf_param(n: StringName) -> Variant:
+	var v: Variant = mat.get_shader_parameter(n)
+	return v if v != null else RenderingServer.shader_get_parameter_default(mat.shader.get_rid(), n)
+
+
+## A colour or vector uniform as a Vector3.
+static func _v3(v: Variant) -> Vector3:
+	if v is Color:
+		return Vector3((v as Color).r, (v as Color).g, (v as Color).b)
+	return v as Vector3 if v is Vector3 else Vector3.ONE
+
+
+## A source_color uniform as oval3d_ground reads it: handed over linear, then to_srgb's 2.2 power when srgb.
+static func _shader_colour(v: Variant, srgb: bool) -> Vector3:
+	var c := _v3(v)
+	var l := Color(c.x, c.y, c.z).srgb_to_linear()
+	if not srgb:
+		return Vector3(l.r, l.g, l.b)
+	return Vector3(pow(maxf(l.r, 0.0), 1.0 / 2.2), pow(maxf(l.g, 0.0), 1.0 / 2.2), pow(maxf(l.b, 0.0), 1.0 / 2.2))
+
+
+## How much a colour times fit must be scaled to keep the colour's own linear luminance (the 2.2 power the shader
+## draws it at).
+static func _fit_hold(c: Vector3, fit: Vector3) -> float:
+	var f := c * fit
+	var lc := 0.2126 * pow(maxf(c.x, 0.0), 2.2) + 0.7152 * pow(maxf(c.y, 0.0), 2.2) + 0.0722 * pow(maxf(c.z, 0.0), 2.2)
+	var lf := 0.2126 * pow(maxf(f.x, 0.0), 2.2) + 0.7152 * pow(maxf(f.y, 0.0), 2.2) + 0.0722 * pow(maxf(f.z, 0.0), 2.2)
+	return pow(lc / maxf(lf, 1e-6), 1.0 / 2.2)
 
 
 ## A traced ground's fence (GroundModels.match_fence_shape): the standing blades stop at it, not at the
@@ -848,14 +898,16 @@ const STRIPE_FIT := {"optus": {"day": 2.5, "twilight": 2.5, "night": 0.4}}
 ## and blue/green, game before -> photo: MCG day 0.71, 0.39 -> 0.86, 0.57 (photo R1, taken 35 min after sunset under the
 ## lights, so its colour only: sunlit photo 07, 11 am, reads 0.93, 0.56; Optus 2a's shade reads 0.88, 0.57); MCG night
 ## 0.78, 0.49 -> 0.73, 0.28 (photo 05; the game now 0.74, 0.29 at its ruled brightness, rule
-## 2.114); Optus night 0.73, 0.38 -> 0.62, 0.27 (photo 3a; the game now 0.61, 0.26). Each frame from its photo's own
-## spot (12 Dec 2026). The late look keeps the day's. By day every ground's turf is the broadcast's (DAY_TURF_FIT, rule
-## 2.114): cricket photos are never the turf spec (Optus 2a, Jan 2018, reads a yellow R/G 1.15 in the sun; the First
-## Test 2022 a green 0.70; Optus's own fit to 2a drew the game yellow at both).
+## 2.114). Each frame from its photo's own spot (12 Dec 2026). The late look keeps the day's. Every ground's turf is
+## the broadcast's (DAY_TURF_FIT, NIGHT_TURF_FIT, rule 2.114), its grass's own tint (GRASS_TINT) the one difference:
+## no ground gets a colour fitted to its own photos, and cricket photos are never the turf spec (Optus 2a, Jan 2018,
+## reads a yellow R/G 1.15 in the sun; the First Test 2022 a green 0.70; Optus's own fit to 2a drew the game yellow).
 const DAY_TURF_FIT := Vector3(1.3, 1.0, 1.42)
+## The night's, as DAY_TURF_FIT (photo 05).
+const NIGHT_TURF_FIT := Vector3(0.92, 1.0, 0.57)
 const TURF_FIT := {
-	"mcg": {"day": DAY_TURF_FIT, "twilight": DAY_TURF_FIT, "night": Vector3(0.92, 1.0, 0.57)},
-	"optus": {"day": DAY_TURF_FIT, "twilight": DAY_TURF_FIT, "night": Vector3(0.78, 1.0, 0.73)},
+	"mcg": {"day": DAY_TURF_FIT, "twilight": DAY_TURF_FIT, "night": NIGHT_TURF_FIT},
+	"optus": {"day": DAY_TURF_FIT, "twilight": DAY_TURF_FIT, "night": NIGHT_TURF_FIT},
 }
 ## Soaked turf's colour, as a multiple of each band's own brightness: the rain photo's muted olive (mid turf 115, 134, 65,
 ## where the game's wet turf drew 85, 127, 46 by day and 66, 93, 40 late, a third too green). WET_TURF_FIT is the share
