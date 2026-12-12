@@ -43,9 +43,9 @@ func _test_rival_budgets() -> void:
 	GameState.season.round_index = GameState.season.fixture.size()
 	GameState.rival_budgets["MEL"] = {"recruiting": 0, "development": 0, "high_performance": 0}
 	GameState.open_offseason()
-	_check(_rivals_off_their_phase(GameState.season_year + 1).is_empty() and GameState.season.clubs.size() == 18
+	_check(_rivals_off_their_phase(GameState.season_year + 1, true).is_empty() and GameState.season.clubs.size() == 18
 			and GameState.rival_budgets["MEL"] != {"recruiting": 0, "development": 0, "high_performance": 0},
-			"The off-season sets all 17 rivals' splits afresh, Melbourne's stripped one included %s" % [_rivals_off_their_phase(GameState.season_year + 1)])
+			"The off-season sets all 17 rivals' splits afresh, Melbourne's stripped one included %s" % [_rivals_off_their_phase(GameState.season_year + 1, true)])
 	var before: Dictionary = GameState.rival_budgets.duplicate(true)
 	_check(GameState.save_career() and GameState.load_career() and GameState.rival_budgets == before,
 			"Rivals' splits survive save and load")
@@ -92,15 +92,18 @@ func _test_rival_scouts_at_the_draft() -> void:
 
 
 ## The rivals not holding the split their phase calls for: a step up in one area, stepped
-## down only when coach wages leave too little for it.
-func _rivals_off_their_phase(year: int) -> Array:
+## down only when coach wages leave too little for it. `any_phase`: any phase's split will do,
+## for once retirements have moved where a club stands since its split was set.
+func _rivals_off_their_phase(year: int, any_phase := false) -> Array:
 	var off := []
 	for code in GameState.season.clubs:
 		if str(code) == GameState.my_club:
 			continue
 		var room := ClubMoney.dial_room_m(GameState, str(code), year)
-		var want := ClubBudget.ai_allocation(GameState._club_phase(str(code)), room)
-		if GameState.rival_budgets.get(code, {}) != want or ClubBudget.total_m(want) > room + 0.001:
+		var phases: Array = ClubBudget.PHASE_AREA.keys() if any_phase else [GameState._club_phase(str(code))]
+		var wants := phases.map(func(ph): return ClubBudget.ai_allocation(ph, room))
+		var got: Dictionary = GameState.rival_budgets.get(code, {})
+		if not wants.has(got) or ClubBudget.total_m(got) > room + 0.001:
 			off.append(code)
 	return off
 

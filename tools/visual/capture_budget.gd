@@ -166,10 +166,19 @@ func _hub(state, db, club: String, out: String) -> void:
 	state.coach_approaches = [
 		{"cid": str(staff["MID"]["cid"]), "from_job": "MID", "club": rival, "job": "SA", "over": 0.0},
 		{"cid": str(staff["FWD"]["cid"]), "from_job": "FWD", "club": rival, "job": "SA", "over": 0.2}]
+	state.set_setting("seen_weekly_loop_intro", true)
 	var h = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(h)
 	for i in range(6):
 		await process_frame
+	# The week's event cards sit over the Hub: put each one off.
+	for n in 6:
+		for b in h.find_children("*", "Button", true, false):
+			if (b as Button).text == "Later":
+				b.emit_signal("pressed")
+				break
+		for i in range(40):
+			await process_frame
 	var card := h.find_child("CoachApproaches", true, false) as Control
 	if card == null:
 		print("CoachApproaches: missing")

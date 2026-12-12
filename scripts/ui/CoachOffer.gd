@@ -57,6 +57,7 @@ static func offers(cid: String, job: String, go: Callable) -> Control:
 	v.name = "Offers_" + cid
 	var c: Dictionary = GameState.coaches.get(cid, {})
 	var club := GameDB.club_short(str(c.get("club", "")))
+	v.add_child(_line("Our offer: %s." % CoachBoard.job_words(job), "OfferJob", UiKit.TEXT, true))
 	v.add_child(_line("How he weighs the %s, out of 100. At %d or more, he stays." % [club, int(CoachMarket.STAY_BAR * 100.0)],
 			"OfferRule", UiKit.MUTED))
 	var want := ClubMoney.coach_ask(c, job)
@@ -72,8 +73,9 @@ static func offers(cid: String, job: String, go: Callable) -> Control:
 		var words := UiKit.vbox(0)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.add_child(_line("%s: %s a season" % [str(OFFERS[i][1]), ClubMoney.text(wage, _year())], "OfferCost", UiKit.TEXT, true))
-		words.add_child(_line("Weighs them at %d: %s. %s" % [weight,
-				"stays" if weight >= int(CoachMarket.STAY_BAR * 100.0) else "comes", after_line(cid, job, over)], "OfferOdds", UiKit.TEXT))
+		words.add_child(_line("Weighs them at %d: %s." % [weight,
+				"stays" if weight >= int(CoachMarket.STAY_BAR * 100.0) else "comes"], "OfferOdds", UiKit.TEXT))
+		words.add_child(_line(after_line(cid, job, over), "OfferLeft", UiKit.TEXT))
 		row.add_child(words)
 		var b := UiKit.btn("Offer", UiKit.SECONDARY)
 		b.name = "OfferGo_%s_%d" % [cid, i]
