@@ -32,7 +32,9 @@ extends RefCounted
 ##   his place and has no job yet;
 ## - press: once the other side has the ball, one man goes straight at the man
 ##   with it (ABC15): the nearest of his side, each man judging it afresh as he
-##   thinks, a stand-in, as no source says which man goes (gap S-press-who);
+##   thinks, a stand-in, as no source says which man goes (gap S-press-who). Once
+##   that man no longer has it his job is over, and he takes the one his position
+##   gives him with the ball loose, or with the next man who has it;
 ## - once the ball is won, each other man of the side without it minds his opposite
 ##   (FR-5a), so the carrier's own man goes to him too. A man who is not a back stands
 ##   as a back does: a stand-in, no source says how he should (gap S-mind-stance).
@@ -41,7 +43,8 @@ extends RefCounted
 ##
 ## He answers a happening (0.7 s of his old line, BrainMovement.react) only when
 ## it changes where he runs (DIR-2026-12-11-REACT): the hit, the ball landing
-## and a gather, for a man going at the ball or given another job by it; and his
+## and a gather, for a man going at the ball or given another job by it; a handball
+## or a spill out of a tackle, for a man given another job by it; and his
 ## own job changing with nothing else new. A back re-reckoning a man who is
 ## running never does.
 ##
@@ -50,10 +53,10 @@ extends RefCounted
 
 ## The ends he can tell now.
 const SEEN := ["hitout", "ball_past_reach", "ball_in_hand", "beaten_to_it", "team_has_ball", "team_wins_it",
-		"ball_won_back", "ball_past_wrong_way"]
-## The ends that wait for a later step (marks, kicks, handballs, leads, spoils, the
+		"ball_won_back", "ball_past_wrong_way", "carrier_disposes"]
+## The ends that wait for a later step (marks, kicks, leads, spoils, the
 ## help behind a back), so never come yet.
-const LATER := ["ball_marked", "cover_behind", "carrier_disposes", "ball_turned_over", "ball_kicked",
+const LATER := ["ball_marked", "cover_behind", "ball_turned_over", "ball_kicked",
 		"ball_kicked_past", "beaten_to_lead", "turnover", "switch_to_him", "not_gaining", "man_lost", "ball_on_ground",
 		"mark_held", "defender_wins_it", "team_well_behind"]
 const PHASE := "P1"
@@ -87,6 +90,8 @@ var _ball: BrainBall = null
 ## What he has heard: the throw, the hit (or that nobody hit it).
 var _thrown := false
 var _hit := false
+## The man he is going at with the ball, -1 for none.
+var _going_at := -1
 
 
 ## The 36 minds for `home` v `away` (FormationView.assign lists; the bench is
@@ -171,6 +176,8 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 	var was := job
 	# The latest thing he has not answered that could change where he runs.
 	var at := -1.0
+	# When the ball last left a tackled man's hands.
+	var out_at := -1.0
 	for h in view.news:
 		match str(h["kind"]):
 			"throwup":
@@ -184,6 +191,8 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 				at = float(h["t"])
 			"landing", "gather":
 				at = float(h["t"])
+			"handball", "spill":
+				out_at = float(h["t"])
 	if job != "":
 		for id in _ends[job]:
 			if _has_come(str(id), view, ground):
@@ -195,6 +204,8 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 		why = "their ball: he is nearest now, he goes at the man with it"
 	if job == "":
 		_take_job(view, here)
+	if job == "press" and was != "press":
+		_going_at = view.ball_holder
 	var out := {"target": here, "job": job, "why": why}
 	match job:
 		"contest", "wing_join":
@@ -209,6 +220,8 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 				out["going"] = view.vel_of(view.ball_holder)
 	if at >= 0.0 and (job != was or job == "contest" or job == "wing_join"):
 		out["react_at"] = at
+	elif job != was and out_at >= 0.0 and _holding(view) == 0:
+		out["react_at"] = out_at
 	elif job != was and was != "":
 		out["react_at"] = view.t
 	return out
@@ -270,6 +283,8 @@ func _has_come(id: String, view: BrainView, ground: BrainGround) -> bool:
 			return held == -_side
 		"team_has_ball", "team_wins_it", "ball_won_back":
 			return held == _side
+		"carrier_disposes":
+			return view.ball_holder != _going_at
 		"ball_past_wrong_way":
 			var home := ground.goal_centre(-_side)
 			return held == -_side and Vector2(view.ball_pos.x, view.ball_pos.y).distance_to(home) \

@@ -1140,6 +1140,13 @@
 			"where": "question box, 13 Dec 2026 about 01:50 AEDT, board n3_pack_board",
 			"what": "When two or three men reach the ball at the same moment, each man's chance is his Contested ball rating's share of theirs. He was told that being 10 cm closer then counts for nothing, that it never spills (spills would come with the tackle), that the side winning the tap gets the ball 48 times in 100 (37 before, 46 in the real 2026 season, a check only), and that this is only who gets hands on it first."
 		},
+		"DIR-2026-12-13-CAUGHT": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Handball first (Recommended)",
+			"where": "question box, 13 Dec 2026 about 04:45 AEDT, board n3_tackled_ball_board",
+			"what": "The option: he tries the handball, his Handballing against the tackler's Pressure; if that fails, Contested ball against Pressure decides held or spilt. Daicos caught by Viney: away 43, spills 31, held 26; Neale 39, 31, 30. He was told a handball goes to the man's nearest team-mate, higher ratings are better for him, a held ball is a ball-up, and holding-the-ball frees wait until he can run with it. He was not told how fast a handball travels, how long after the tackle it comes out, or how a spill runs."
+		},
 		"DIR-2026-12-13-TACKLE": {
 			"kind": "director",
 			"date": "2026-12-13",
@@ -1260,6 +1267,18 @@
 		"S-job-ratings": {
 			"section": "spec",
 			"what": "Which ratings this job reads: docs/RATING_REBUILD.md does not say."
+		},
+		"S-caught-when": {
+			"section": "spec",
+			"what": "How long after a man is caught the ball comes out or is called held: not sourced, not ruled. His 0.7 s reaction stands in."
+		},
+		"S-spill-pace": {
+			"section": "spec",
+			"what": "How fast and which way a ball leaves a tackled man's hands when it spills: not sourced, not ruled. The two men's shared pace as the tackle landed stands in; the 26 filmed tackle spills in docs/research/LOOSE_BALL_TRAVEL.md are a check."
+		},
+		"S-loose-hands": {
+			"section": "spec",
+			"what": "How soon a man can put his hands on a ball that has just come out of a tackle: not sourced, not ruled. The 0.7 s reaction stands in for everyone but the man a handball is meant for. Filmed tackle spills are gathered 1.2 s later in the middle of 26, 0.2-3.0 s (docs/research/LOOSE_BALL_TRAVEL.md), a check."
 		},
 		"S-tackle-order": {
 			"section": "spec",

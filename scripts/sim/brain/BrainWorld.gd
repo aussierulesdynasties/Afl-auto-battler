@@ -7,8 +7,8 @@ extends RefCounted
 ## Built from the legal centre setup (BrainCentreSetup.place, then its own check
 ## problems_of) or not at all: a world that cannot be played whole holds no men
 ## and says why (data that did not read clean, a setup refused or faulted, a man
-## left out, a man with no Speed, Contested ball, Pressure or Strength rating or
-## no known hand, a ball that cannot move, the wrong minds). Never half-built.
+## left out, a man with no Speed, Contested ball, Pressure, Strength or Handballing
+## rating or no known hand, a ball that cannot move, the wrong minds). Never half-built.
 ##
 ## The men are numbered home 0-17 then away 18-35, each side in the team
 ## screen's slot order (BrainRules.SLOT_KEYS); home is side 1 and kicks to +x.
@@ -52,7 +52,8 @@ extends RefCounted
 ## for nothing. His words are about two or three men; four or more share it the same
 ## way as a stand-in. Each such take is counted in pack_gathers. A man there by himself
 ## takes it, no dice. It never spills: spills come with the tackle. He holds it
-## ("gather", by him) where it was.
+## ("gather", by him) where it was, and has it at his hip, an arm below his shoulder
+## standing, by the time a tackler can have a go at him.
 ##
 ## The tackle (body.json tackle_goes, DIR-2026-12-13-TACKLE): once the other side
 ## has had its 0.7 s to react to the gather (reaction_s), every one of them within
@@ -64,8 +65,23 @@ extends RefCounted
 ## tackle_next_man_share of what the man before him did. The first go that works
 ## catches him ("tackle", by the tackler): he goes nowhere of his own, whatever his
 ## mind wants, until the ball leaves his hands; men running into him still shove him. One that does not is a "broken_tackle"
-## (for the minds only) and that man has no second go at him. What a caught man
-## can do with the ball is the next step's. Free kicks for a tackle are not played yet.
+## (for the minds only) and that man has no second go at him. Free kicks for
+## a tackle are not played yet.
+##
+## What a caught man does with it (body.json caught_goes, DIR-2026-12-13-CAUGHT),
+## 0.7 s after he is caught (a stand-in, gap S-caught-when). First the handball: his
+## chance is his Handballing's share of his Handballing and the tackler's Pressure,
+## and it goes to the nearest team-mate ("handball", by him): BrainBall flies it to
+## where that man will be if he keeps his line, as fast as a man's hand moves when he
+## aims, or faster when he is too far for that, up to flat out. With nobody near enough
+## for that he has no handball. If he has not got it away he hangs on: his Contested
+## ball's share of his Contested ball and the tackler's Pressure. Held, it is a ball-up
+## ("ball_up", by him, for films and tests): play is over in this world (`over`), which steps no more.
+## Else it spills ("spill", by him, for the minds only): it drops from his hands at the
+## pace the two of them had together as the tackle landed, half of each man's, and the
+## fall and the bounces are the ball's own. However it came out, nobody can put his
+## hands on it until he has had his 0.7 s to react, but the man a handball is meant
+## for, who is waiting for it (body.json loose_hands, a stand-in, gap S-loose-hands).
 ##
 ## Bodies are solid (BrainBodies, DIR-2026-12-13-SOLID): two men stop at shoulder
 ## width, each giving way equally, and a man running past slides around. While
@@ -95,20 +111,20 @@ extends RefCounted
 ## 2. every man moves one step: the rucks in a ball-up by its contest, which
 ##    also settles the two of them meeting chest to chest, and nobody else
 ##    before the throw; then any two men inside one another are parted;
-## 3. the ball: a held ball goes with its holder at the height he took it, any
+## 3. the ball: a held ball goes with its holder, up or down to his hip, any
 ##    other ball moves by itself (BrainBall.step);
 ## 4. the clock moves on a step; the throw leaves the hand, and the hit is told
 ##    (and the tap made), at the step they fall on; "landing" (for the minds
 ##    only) when the ball met the grass in the step; then a man whose hands
 ##    reach the free ball takes it; then the tacklers have their goes at the man
-##    with it; every 0.1 s the log, if there is one, is handed a frame of the
+##    with it, or the man caught with it does what he can; every 0.1 s the log, if there is one, is handed a frame of the
 ##    world as it now stands.
 ##
 ## One set of dice per world: the setup draws first, then the throw and how each
 ## ruck jumps and times his hand at it (a ball-up only, BrainRuckContest), then
 ## the minds in man order, the tap's one draw of the winner's arm speed, one
-## draw each time two or more men share a ball, and one for each go at a tackle, as
-## they come. The ball's bounces draw nothing. The world hands its log things and
+## draw each time two or more men share a ball, and one for each go at a tackle and
+## each try at a handball and at hanging on, and how hard the handball is hit, as they come. The ball's bounces draw nothing. The world hands its log things and
 ## never reads it back, so a run with a log, with none, or with one that keeps
 ## nothing plays the same to the bit.
 ##
@@ -122,6 +138,9 @@ const A_SIDE := 18
 ## The two rucks: the RUCK slot of each side (BrainRules.SLOT_KEYS).
 const HOME_RUCK := 11
 const AWAY_RUCK := A_SIDE + 11
+## Goes at working out where a handball meets a running team-mate: a setting of the
+## arithmetic, not football.
+const LEAD_GOES := 6
 
 var data: BrainData
 var ground: BrainGround
@@ -153,6 +172,9 @@ var pack_gathers := 0
 ## had a go at him, in order.
 var caught_by := -1
 var gone_at: Array = []
+## Why play is over in this world, "" while it goes on: "ball-up" once a caught man
+## is held with it.
+var over := ""
 ## The 0.7 s reaction in steps.
 var react_steps := 0
 ## The ball-up's tap once made, for tests and films: {t (s after the release),
@@ -172,10 +194,14 @@ var _heard := PackedInt32Array()
 var _hit_told := false
 ## Each man's highest reach, standing, in m.
 var _reach_top := PackedFloat64Array()
-## Each man's Contested ball, Pressure and Strength ratings.
+## How high each man carries the ball, in m, and how high the holder took it.
+var _hip := PackedFloat64Array()
+var _took_at := 0.0
+## Each man's Contested ball, Pressure, Strength and Handballing ratings.
 var _contested := PackedFloat64Array()
 var _pressure := PackedFloat64Array()
 var _strength := PackedFloat64Array()
+var _handballing := PackedFloat64Array()
 ## The man the tacklers are going at (-1 for none), and the step he had the ball by.
 var _holder := -1
 var _held_from := 0
@@ -183,6 +209,17 @@ var _held_from := 0
 ## the one before him.
 var _tackle_m := NAN
 var _next_man := NAN
+## The step he was caught by, and the pace the two of them had together then.
+var _caught_from := 0
+var _caught_pace := Vector2.ZERO
+## The step the ball last left a tackled man's hands by, -1 once somebody has it, and
+## the man it was meant for (-1 for nobody).
+var _out_from := -1
+var _meant_for := -1
+## How fast a handball leaves the hand, in m/s: [low, high] when he aims, and flat out.
+var _handball_aimed: Array = []
+var _handball_most := NAN
+var _g := NAN
 ## Each man's job as his mind last gave it ("" for none).
 var _jobs := PackedStringArray()
 ## The ball-up's tap (a ball-up only).
@@ -315,7 +352,7 @@ func happen(kind: String, who := -1) -> void:
 
 ## Run one step (see the class notes for the order).
 func step() -> void:
-	if not ok():
+	if not ok() or over != "":
 		return
 	var due: Array = []
 	for k in MEN:
@@ -346,7 +383,8 @@ func step() -> void:
 	var landed := ball.landings
 	if ball.mode == BrainBall.Mode.HELD:
 		var at: Vector2 = (men[ball.holder]["move"] as BrainMovement).pos
-		ball.carry(Vector3(at.x, at.y, ball.pos.z))
+		var up := clampf(float(steps + 1 - _held_from) / float(react_steps), 0.0, 1.0) if ball.holder == _holder else 0.0
+		ball.carry(Vector3(at.x, at.y, lerpf(_took_at, _hip[ball.holder], up) if up > 0.0 else ball.pos.z))
 	else:
 		ball.step(step_s)
 	steps += 1
@@ -363,6 +401,7 @@ func step() -> void:
 		happen("landing")
 	_take()
 	_tackle()
+	_get_rid()
 	if _log != null and steps % log_every == 0:
 		_hand_frame()
 
@@ -463,6 +502,8 @@ func _take() -> void:
 	for i in MEN:
 		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
 			continue
+		if _out_from >= 0 and i != _meant_for and steps - _out_from < react_steps:
+			continue
 		var mv: BrainMovement = men[i]["move"]
 		if ball.can_take(mv.pos, mv.vel, _reach_top[i]):
 			there.append(i)
@@ -481,6 +522,7 @@ func _take() -> void:
 	var by: Vector2 = (men[who]["move"] as BrainMovement).pos
 	ball.hold(who, Vector3(by.x, by.y, ball.pos.z))
 	_holder = -1   # a new gather is a new tackle, even by the man who just lost it
+	_out_from = -1
 	happen("gather", who)
 
 
@@ -489,6 +531,7 @@ func _tackle() -> void:
 	if ball.mode != BrainBall.Mode.HELD or ball.holder != _holder:
 		_holder = ball.holder if ball.mode == BrainBall.Mode.HELD else -1
 		_held_from = steps
+		_took_at = ball.pos.z
 		caught_by = -1
 		gone_at = []
 	if _holder < 0 or caught_by >= 0 or steps - _held_from < react_steps:
@@ -510,10 +553,66 @@ func _tackle() -> void:
 		gone_at.append(i)
 		if _dice.randf() < chance:
 			caught_by = i
+			_caught_from = steps
+			_caught_pace = (him.vel + (men[i]["move"] as BrainMovement).vel) * 0.5
 			him.stop()
 			happen("tackle", i)
 			return
 		happen("broken_tackle", i)
+
+
+## The caught man gets rid of it, is held with it, or spills it (see the class notes).
+func _get_rid() -> void:
+	if not is_caught(_holder) or steps - _caught_from < react_steps:
+		return
+	var him := _holder
+	var against := _pressure[caught_by]
+	if _dice.randf() < _handballing[him] / (_handballing[him] + against) and _handball(him):
+		return
+	if _dice.randf() < _contested[him] / (_contested[him] + against):
+		ball.set_dead(ball.pos)
+		over = "ball-up"
+		happen("ball_up", him)
+		return
+	ball.launch(ball.pos, Vector3(_caught_pace.x, _caught_pace.y, 0.0))
+	_out_from = steps
+	_meant_for = -1
+	happen("spill", him)
+
+
+## Man `him` handballs to his nearest team-mate (see the class notes); false, and the
+## ball still in his hands, when nobody is near enough to reach.
+func _handball(him: int) -> bool:
+	var from := Vector2(ball.pos.x, ball.pos.y)
+	var mate: BrainMovement = null
+	var who := -1
+	for i in MEN:
+		if i == him or (i < A_SIDE) != (him < A_SIDE):
+			continue
+		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
+			continue
+		var mv: BrainMovement = men[i]["move"]
+		if mate == null or mv.pos.distance_to(from) < mate.pos.distance_to(from):
+			mate = mv
+			who = i
+	var aimed := _dice.randf_range(float(_handball_aimed[0]), float(_handball_aimed[1]))
+	var to := mate.pos - from
+	var pace := aimed
+	var tilt := 0.0
+	# Where he will be depends on how long it takes to get there, and that on where
+	# he will be: a few goes settle it.
+	for n in LEAD_GOES:
+		pace = maxf(aimed, sqrt(_g * to.length()))
+		if pace > _handball_most:
+			return false
+		tilt = 0.5 * asin(minf(_g * to.length() / (pace * pace), 1.0))
+		to = mate.pos + mate.vel * (to.length() / (pace * cos(tilt))) - from
+	var flat := to.normalized() * pace * cos(tilt)
+	ball.launch(ball.pos, Vector3(flat.x, flat.y, pace * sin(tilt)))
+	_out_from = steps
+	_meant_for = who
+	happen("handball", him)
+	return true
 
 
 ## Man `k` thinks from `seen`; false (and the world stops) when his mind gives
@@ -608,6 +707,12 @@ func _timing() -> void:
 	if is_nan(reaction) or is_nan(_tackle_m) or is_nan(_next_man):
 		problems.append("world: no sourced reaction_s, tackle_reach or tackle_next_man_share")
 		return
+	_g = data.need("gravity_mps2")
+	_handball_aimed = data.need_range("handball_aimed_mps")
+	_handball_most = data.need("handball_most_mps")
+	if is_nan(_g) or _handball_aimed.is_empty() or is_nan(_handball_most):
+		problems.append("world: no sourced gravity_mps2, handball_aimed_mps or handball_most_mps")
+		return
 	react_steps = _whole(reaction, "a reaction (reaction_s)")
 
 
@@ -638,6 +743,8 @@ func _men_of(placed_men: Array) -> Array:
 		problems.append("world: no sourced ruck_standing_reach_ratio or gather_reach, so nobody's reach is known")
 		return []
 	_reach_top.clear()
+	_hip.clear()
+	_handballing.clear()
 	_contested.clear()
 	_pressure.clear()
 	_strength.clear()
@@ -661,9 +768,10 @@ func _men_of(placed_men: Array) -> Array:
 			var contested := _rating_of(p, "contested_ball")
 			var pressure := _rating_of(p, "pressure")
 			var strength := _rating_of(p, "strength")
-			if is_nan(contested) or is_nan(pressure) or is_nan(strength):
+			var handballing := _rating_of(p, "handballing")
+			if is_nan(contested) or is_nan(pressure) or is_nan(strength) or is_nan(handballing):
 				problems.append("world: %s has no %s rating above nothing" % [who, "Contested ball" if is_nan(contested)
-						else ("Pressure" if is_nan(pressure) else "Strength")])
+						else ("Pressure" if is_nan(pressure) else ("Strength" if is_nan(strength) else "Handballing"))])
 				continue
 			var hand := data.hand_of(p)
 			if hand == "":
@@ -673,8 +781,9 @@ func _men_of(placed_men: Array) -> Array:
 			if not (tall is int or tall is float) or is_nan(float(tall)) or float(tall) <= 0.0:
 				problems.append("world: %s has no known height_cm, so his reach is not known" % who)
 				continue
-			if ratio * float(tall) / 100.0 <= arm:
-				problems.append("world: %s at %s cm reaches no higher than an arm, %.2f m" % [who, str(tall), arm])
+			if ratio * float(tall) / 100.0 <= 2.0 * arm:
+				problems.append("world: %s at %s cm reaches no higher than two arms, %.2f m, so he cannot carry the ball" % [
+						who, str(tall), 2.0 * arm])
 				continue
 			var mv := BrainMovement.new(speed, data, m["at"])
 			if not mv.problems.is_empty():
@@ -684,6 +793,8 @@ func _men_of(placed_men: Array) -> Array:
 					"name": str(p.get("name", "")), "number": int(p.get("num", -1)), "club": str(p.get("club", "")),
 					"hand": hand, "move": mv})
 			_reach_top.append(ratio * float(tall) / 100.0)
+			_hip.append(ratio * float(tall) / 100.0 - 2.0 * arm)
+			_handballing.append(handballing)
 			_contested.append(contested)
 			_pressure.append(pressure)
 			_strength.append(strength)

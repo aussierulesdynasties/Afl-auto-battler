@@ -662,6 +662,52 @@
 		],
 		"note": "He asked for diminishing returns and for stoppages to match real AFL; the half is the builder's starting figure, not his and not measured. It is to be set against the real figure (centre_cleared_pct) once the man with the ball can run, handball or kick. His other idea, more free kicks against a gang tackle, is held until that shows it is needed."
 	},
+	"caught_goes": {
+		"text": "Caught with it, he tries the handball first: his chance is his Handballing's share of his Handballing and the tackler's Pressure. If he cannot get it away, his Contested ball's share of his Contested ball and the tackler's Pressure says whether he hangs on, and then it is a ball-up; if he does not, it spills. Viney (95) on Nick Daicos (73 and 78): away 43 times in 100, spills 31, held 26.",
+		"src": [
+			"DIR-2026-12-13-CAUGHT",
+			"REPO-RATINGS"
+		],
+		"note": "Holding the ball is not played yet: the law asks whether he had his chance, so it waits until he can run with it. Every held ball is a ball-up until then."
+	},
+	"caught_when": {
+		"text": "How long after he is caught the ball comes out, or is called held: his 0.7 s reaction (reaction_s), as no source found says.",
+		"gap": "S-caught-when"
+	},
+	"handball_to": {
+		"text": "A caught man's handball goes to his nearest team-mate, to where that man will be if he keeps his line.",
+		"src": [
+			"DIR-2026-12-13-CAUGHT"
+		]
+	},
+	"handball_aimed_mps": {
+		"range": [
+			7.1,
+			7.7
+		],
+		"unit": "m/s",
+		"text": "How fast a handball leaves the hand when he aims it at a man: hand speed in an accuracy task. No handball's ball speed has been measured, so the hand's stands for it (gap G7-ball-speeds).",
+		"src": [
+			"PAR"
+		],
+		"note": "Which measured speed applies is the builder's starting pick, not the director's. When the man is too far for it he hits it harder, up to handball_most_mps."
+	},
+	"handball_most_mps": {
+		"value": 10.4,
+		"unit": "m/s",
+		"text": "The hardest he can hit a handball: an elite AFL player's hand reaches 10.4 m/s flat out. In the air that carries a ball about 11 m, as far as game handballs go (under 2 m to over 10 m).",
+		"src": [
+			"PARR09"
+		]
+	},
+	"spill_pace": {
+		"text": "A ball that spills in a tackle drops from his hands at the pace the two men had together as the tackle landed, half of each man's, as solid bodies each give half. How far it runs after that is its own fall, bounce and roll.",
+		"gap": "S-spill-pace"
+	},
+	"loose_hands": {
+		"text": "When the ball comes out of a tackle nobody can put his hands on it until he has had his 0.7 s to react (reaction_s), but the man a handball is meant for, who is waiting for it. Without that a spill is picked up in 0.02 s and a handball that got away goes to the other side half the time.",
+		"gap": "S-loose-hands"
+	},
 	"tackle_arrives_s": {
 		"range": [
 			0.5,
