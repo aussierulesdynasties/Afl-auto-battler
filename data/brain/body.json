@@ -700,13 +700,32 @@
 			"PARR09"
 		]
 	},
-	"spill_pace": {
-		"text": "A ball that spills in a tackle drops from his hands at the pace the two men had together as the tackle landed, half of each man's, as solid bodies each give half. How far it runs after that is its own fall, bounce and roll.",
-		"gap": "S-spill-pace"
+	"spill_pace_mps": {
+		"range": [
+			0.0,
+			4.0
+		],
+		"unit": "m/s",
+		"text": "How fast a spill squirts out of his hands, away from the tackler and any way but back through him, on top of the pace the two of them had together as the tackle landed, half of each man's.",
+		"src": [
+			"DIR-2026-12-13-LOOSE"
+		],
+		"note": "The director asked for spills closer to real footy; these two figures are the builder's pick, not his and not measured. They are judged by how long the ball is loose and how far it goes beside 26 filmed tackle spills (docs/research/LOOSE_BALL_TRAVEL.md), a check, not a setting."
+	},
+	"handball_reach_in_share": {
+		"value": 0.4,
+		"unit": "of his Contested ball",
+		"text": "A handball out of a tackle is the waiting man's, but an opponent within reach of it as it gets there may get a hand in: his Contested ball counts this much of the waiting man's. Oliver (89) at Pendlebury's (53) elbow takes it 40 times in 100.",
+		"src": [
+			"DIR-2026-12-13-LOOSE"
+		],
+		"note": "The director asked for handballs closer to real footy; the figure and the way it works are the builder's pick, not his. It is judged by how many handballs out of a tackle reach his own side; 82 in 100 of all AFL handballs do (JSS23), a check, not a setting. The tackler's arms are full and team-mates leave it to him."
 	},
 	"loose_hands": {
-		"text": "When the ball comes out of a tackle nobody can put his hands on it until he has had his 0.7 s to react (reaction_s), but the man a handball is meant for, who is waiting for it. Without that a spill is picked up in 0.02 s and a handball that got away goes to the other side half the time.",
-		"gap": "S-loose-hands"
+		"text": "When the ball comes out of a tackle nobody can put his hands on it until he has had his 0.7 s to react (reaction_s), but the man a handball is meant for, who is waiting for it, and an opponent who can get a hand in on that handball (handball_reach_in_share). Without it a spill is picked up in 0.02 s and a handball that got away goes to the other side half the time.",
+		"src": [
+			"DIR-2026-12-13-LOOSE"
+		]
 	},
 	"tackle_arrives_s": {
 		"range": [

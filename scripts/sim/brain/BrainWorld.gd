@@ -77,11 +77,15 @@ extends RefCounted
 ## for that he has no handball. If he has not got it away he hangs on: his Contested
 ## ball's share of his Contested ball and the tackler's Pressure. Held, it is a ball-up
 ## ("ball_up", by him, for films and tests): play is over in this world (`over`), which steps no more.
-## Else it spills ("spill", by him, for the minds only): it drops from his hands at the
-## pace the two of them had together as the tackle landed, half of each man's, and the
-## fall and the bounces are the ball's own. However it came out, nobody can put his
+## Else it spills ("spill", by him, for the minds only): it squirts out of his hands away
+## from the tackler, any way but back through him (body.json spill_pace_mps), on top of
+## the pace the two of them had together as the tackle landed, half of each man's, and
+## the fall and the bounces are the ball's own. However it came out, nobody can put his
 ## hands on it until he has had his 0.7 s to react, but the man a handball is meant
-## for, who is waiting for it (body.json loose_hands, a stand-in, gap S-loose-hands).
+## for, who is waiting for it (DIR-2026-12-13-LOOSE). An opponent who can reach that
+## handball as it gets to him may get a hand in: his Contested ball counts
+## handball_reach_in_share of itself beside the waiting man's. The tackler, his arms
+## full, and the waiting man's own side leave it alone.
 ##
 ## Bodies are solid (BrainBodies, DIR-2026-12-13-SOLID): two men stop at shoulder
 ## width, each giving way equally, and a man running past slides around. While
@@ -124,8 +128,9 @@ extends RefCounted
 ## ruck jumps and times his hand at it (a ball-up only, BrainRuckContest), then
 ## the minds in man order, the tap's one draw of the winner's arm speed, one
 ## draw each time two or more men share a ball, and one for each go at a tackle and
-## each try at a handball and at hanging on, and how hard the handball is hit, as they come. The ball's bounces draw nothing. The world hands its log things and
-## never reads it back, so a run with a log, with none, or with one that keeps
+## each try at a handball and at hanging on, how hard the handball is hit, and which way
+## and how hard a spill squirts out, as they come. The ball's bounces draw nothing. The
+## world hands its log things and never reads it back, so a run with a log, with none, or with one that keeps
 ## nothing plays the same to the bit.
 ##
 ## A mind is any object with think(i, view, ground, dice) -> {target: Vector2,
@@ -216,6 +221,12 @@ var _caught_pace := Vector2.ZERO
 ## the man it was meant for (-1 for nobody).
 var _out_from := -1
 var _meant_for := -1
+## The man who had caught him, whose arms are round him; how much an opponent reaching
+## in on a handball counts beside the man it is meant for; and how fast a spill squirts
+## out, [low, high] in m/s.
+var _let_go_by := -1
+var _reach_in := NAN
+var _spill_pace: Array = []
 ## How fast a handball leaves the hand, in m/s: [low, high] when he aims, and flat out.
 var _handball_aimed: Array = []
 var _handball_most := NAN
@@ -497,27 +508,37 @@ func _take() -> void:
 		return
 	if ruck_contest != null and ruck_contest.result == "":
 		return
+	# Just out of a tackle, only the man a handball is meant for is ready for it.
+	var early := _out_from >= 0 and steps - _out_from < react_steps
+	if early:
+		if _meant_for < 0:
+			return
+		var his: BrainMovement = men[_meant_for]["move"]
+		if not ball.can_take(his.pos, his.vel, _reach_top[_meant_for]):
+			return
 	var there := PackedInt32Array()
+	var counts := PackedFloat64Array()
 	var ratings := 0.0
 	for i in MEN:
 		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
 			continue
-		if _out_from >= 0 and i != _meant_for and steps - _out_from < react_steps:
+		if early and i != _meant_for and ((i < A_SIDE) == (_meant_for < A_SIDE) or i == _let_go_by):
 			continue
 		var mv: BrainMovement = men[i]["move"]
 		if ball.can_take(mv.pos, mv.vel, _reach_top[i]):
 			there.append(i)
-			ratings += _contested[i]
+			counts.append(_contested[i] * (_reach_in if early and i != _meant_for else 1.0))
+			ratings += counts[counts.size() - 1]
 	if there.is_empty():
 		return
 	var who := there[there.size() - 1]
 	if there.size() > 1:
 		pack_gathers += 1
 		var roll := _dice.randf() * ratings
-		for i in there:
-			roll -= _contested[i]
+		for n in there.size():
+			roll -= counts[n]
 			if roll < 0.0:
-				who = i
+				who = there[n]
 				break
 	var by: Vector2 = (men[who]["move"] as BrainMovement).pos
 	ball.hold(who, Vector3(by.x, by.y, ball.pos.z))
@@ -566,6 +587,7 @@ func _get_rid() -> void:
 	if not is_caught(_holder) or steps - _caught_from < react_steps:
 		return
 	var him := _holder
+	_let_go_by = caught_by
 	var against := _pressure[caught_by]
 	if _dice.randf() < _handballing[him] / (_handballing[him] + against) and _handball(him):
 		return
@@ -574,7 +596,10 @@ func _get_rid() -> void:
 		over = "ball-up"
 		happen("ball_up", him)
 		return
-	ball.launch(ball.pos, Vector3(_caught_pace.x, _caught_pace.y, 0.0))
+	var off: Vector2 = (men[him]["move"] as BrainMovement).pos - (men[caught_by]["move"] as BrainMovement).pos
+	var way := off.normalized().rotated(_dice.randf_range(-0.5 * PI, 0.5 * PI))
+	var run := _caught_pace + way * _dice.randf_range(float(_spill_pace[0]), float(_spill_pace[1]))
+	ball.launch(ball.pos, Vector3(run.x, run.y, 0.0))
 	_out_from = steps
 	_meant_for = -1
 	happen("spill", him)
@@ -710,8 +735,10 @@ func _timing() -> void:
 	_g = data.need("gravity_mps2")
 	_handball_aimed = data.need_range("handball_aimed_mps")
 	_handball_most = data.need("handball_most_mps")
-	if is_nan(_g) or _handball_aimed.is_empty() or is_nan(_handball_most):
-		problems.append("world: no sourced gravity_mps2, handball_aimed_mps or handball_most_mps")
+	_reach_in = data.need("handball_reach_in_share")
+	_spill_pace = data.need_range("spill_pace_mps")
+	if is_nan(_g) or _handball_aimed.is_empty() or is_nan(_handball_most) or is_nan(_reach_in) or _spill_pace.is_empty():
+		problems.append("world: no sourced gravity_mps2, handball_aimed_mps, handball_most_mps, handball_reach_in_share or spill_pace_mps")
 		return
 	react_steps = _whole(reaction, "a reaction (reaction_s)")
 

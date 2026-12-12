@@ -318,6 +318,7 @@ func run() -> void:
 	_t("_test_a_caught_man_stays_put")
 	_t("_test_a_caught_man_handballs_hangs_on_or_spills")
 	_t("_test_his_handball_goes_to_his_nearest_team_mate")
+	_t("_test_one_of_theirs_may_get_a_hand_in_on_a_handball")
 	_t("_test_a_spill_runs_on_and_nobody_grabs_it_at_once")
 	_t("_test_the_ball_out_of_a_tackle_changes_their_jobs")
 	_t("_test_the_nearest_man_goes_at_the_holder")
@@ -1576,7 +1577,8 @@ func _test_world_refuses_by_name() -> void:
 					(p["attr"] as Dictionary)[rating[0]] = wrong)
 			cases.append(["a man whose %s is %s" % [rating[1], str(wrong)],
 					bw.make(d, g, sides[0], no_rating, WORLD_SEED, minds, null), "no %s rating" % rating[1]])
-	for gone in ["tackle_reach", "tackle_next_man_share", "handball_aimed_mps", "handball_most_mps"]:
+	for gone in ["tackle_reach", "tackle_next_man_share", "handball_aimed_mps", "handball_most_mps",
+			"handball_reach_in_share", "spill_pace_mps"]:
 		var no_line: Dictionary = (d.rules as Dictionary).duplicate(true)
 		(no_line["body"] as Dictionary).erase(gone)
 		var less = bd.from_parts(no_line, d.grounds, d.boundaries)
@@ -4035,8 +4037,8 @@ func _caught(w, h: int, t: int, there: Array) -> void:
 ## The handball: 0.7 s after he is caught and no sooner, to the nearest of his own side
 ## who is not in the ruck contest, at the pace of a hand that is aiming (7.1-7.7 m/s)
 ## or as hard as the distance needs, never over 10.4; it meets a man running across in
-## stride, and is his even with one of theirs at his elbow unless it hangs in the air
-## past that man's 0.7 s (8 m off). A man 13 m off is too far.
+## stride, and is his even with one of theirs at his elbow who never wins a ball, unless
+## it hangs in the air past that man's 0.7 s (8 m off). A man 13 m off is too far.
 func _test_his_handball_goes_to_his_nearest_team_mate() -> void:
 	var d = _d()
 	var bb = _cls("BrainBall")
@@ -4052,7 +4054,7 @@ func _test_his_handball_goes_to_his_nearest_team_mate() -> void:
 		var at: Vector2 = mid + c[1]
 		var run: Vector2 = c[2]
 		var there := [[24, mid, 50, NEXT_TO_NOTHING, 99, 99], [7, mid + Vector2(0.0, 0.6), 50, 50],
-				[25, at, 50, 50], [6, at + Vector2(0.3, 0.6), NEXT_TO_NOTHING, 50]]
+				[25, at, 50, 50], [6, at + Vector2(0.3, 0.6), NEXT_TO_NOTHING, 50, 50, NEXT_TO_NOTHING]]
 		for k in 18:
 			if k != 6 and k != 7:
 				there.append([18 + k, Vector2(-40.0, 20.0 - 2.5 * k), 50, 50])
@@ -4090,7 +4092,58 @@ func _test_his_handball_goes_to_his_nearest_team_mate() -> void:
 				"%s: it leaves at %.2f m/s, %.2f s in the air" % [c[0], pace, flown * float(w.step_s)])
 
 
-## A spill drops from his hands at half the pace of each of them as the tackle landed,
+## A handball on its way to him is the waiting man's, but one of theirs who can reach it
+## too may get a hand in: his Contested ball counts handball_reach_in_share of the
+## waiting man's (DIR-2026-12-13-LOOSE, "a: but tune to be closer to real"), each such man
+## the same. The tackler, his arms full, and team-mates count for nothing, and nor does a
+## man of theirs just out of reach. A spill gives nobody a hand on it for that 0.7 s.
+func _test_one_of_theirs_may_get_a_hand_in_on_a_handball() -> void:
+	var d = _d()
+	var bb = _cls("BrainBall")
+	if d == null or bb == null:
+		return
+	var share := float(d.number("handball_reach_in_share"))
+	var mid := Vector2(3.0, 2.0)
+	var mate := mid + Vector2(0.7, 0.0)
+	for c in [["one at his elbow", [[6, mate + Vector2(0.0, 0.5), 80]]], ["two", [[6, mate + Vector2(0.0, 0.5), 80], [8, mate + Vector2(0.0, -0.5), 40]]],
+			["one just out of reach", [[6, mate + Vector2(1.5, 0.0), 99]]]]:
+		var there := [[24, mid, 50, 50, 99, 50], [7, mid + Vector2(-0.6, 0.0), 50, 50, 50, 99], [25, mate, 50, 50, 50, 60],
+				[26, mid + Vector2(0.0, 0.75), 50, 50, 50, 99]]
+		for o in c[1]:
+			there.append([o[0], o[1], 50, 50, 50, o[2]])
+		for k in 36:
+			if not there.any(func(t): return int(t[0]) == k):
+				there.append([k, Vector2(-40.0 if k < 18 else 40.0, 20.0 - 2.5 * (k % 18)), 50, 50])
+		var w = _tackle_world(24, there)
+		if w == null:
+			return
+		w._pressure[7] = NEXT_TO_NOTHING
+		var won := {}
+		for n in TACKLES:
+			_caught(w, 24, 7, there)
+			w.over = ""
+			w.step()
+			for q in 8:
+				if int(w.ball.mode) != bb.Mode.HELD:
+					w.step()
+			won[int(w.ball.holder)] = int(won.get(int(w.ball.holder), 0)) + 1
+			(w.happenings as Array).clear()
+			w._heard.fill(0)
+		var sum := 60.0
+		var in_reach: Array = (c[1] as Array).filter(func(o): return (o[1] as Vector2).distance_to(mate) < 1.0)
+		for o in in_reach:
+			sum += share * float(o[2])
+		var ok: bool = w.ok()
+		var says: Array = []
+		for m in [[25, 60.0]] + in_reach.map(func(o): return [o[0], share * float(o[2])]):
+			var p := float(m[1]) / sum
+			says.append("man %d %d, %.0f expected" % [int(m[0]), int(won.get(int(m[0]), 0)), p * TACKLES])
+			ok = ok and absf(float(won.get(int(m[0]), 0)) - p * TACKLES) <= PACK_SPREADS * sqrt(TACKLES * p * (1.0 - p)) + 0.5
+		_check(ok and won.size() == in_reach.size() + 1, "%s, %d handballs: %s; %s %s" % [c[0], TACKLES, ", ".join(says), str(won), _said(w)])
+
+
+## A spill squirts out of his hands away from the tackler, any way but back through him,
+## as fast as spill_pace_mps says on top of half the pace of each of them as the tackle landed,
 ## and nobody gets a hand on it for 0.7 s, however near; then whoever can reach it may.
 ## Held instead, play is over in that world and no step moves it on.
 func _test_a_spill_runs_on_and_nobody_grabs_it_at_once() -> void:
@@ -4099,6 +4152,7 @@ func _test_a_spill_runs_on_and_nobody_grabs_it_at_once() -> void:
 		return
 	var from := Vector2(-20.0, 5.0)
 	var none := NEXT_TO_NOTHING
+	var quick: Array = _d().range_of("spill_pace_mps")
 	for ends in ["spill", "ball_up"]:
 		# Both run up the ground, he at his own pace and the tackler across at him.
 		var there := [[6, from, 50, none, none, none if ends == "spill" else 99], [24, from + Vector2(0.0, 0.9), 50, 50]]
@@ -4128,8 +4182,11 @@ func _test_a_spill_runs_on_and_nobody_grabs_it_at_once() -> void:
 			if out < 0.0 and kind == ends:
 				out = w.now()
 				if ends == "spill":
-					_check(Vector2(w.ball.vel.x, w.ball.vel.y).distance_to(both) < EPS and w.ball.vel.z == 0.0
-							and w.ball.pos.z > 0.7 and w.ball.pos.z < 1.0, "it drops from his hip at that pace: %s" % str(w.ball.vel))
+					var squirt := Vector2(w.ball.vel.x, w.ball.vel.y) - both
+					var off: Vector2 = (w.men[6]["move"]).pos - (w.men[24]["move"]).pos
+					_check(squirt.length() > float(quick[0]) - EPS and squirt.length() < float(quick[1]) + EPS and squirt.dot(off) >= -EPS
+							and w.ball.vel.z == 0.0 and w.ball.pos.z > 0.7 and w.ball.pos.z < 1.0,
+							"it squirts out from his hip, away from the tackler: %s beside their %s, he is %s off him" % [str(w.ball.vel), str(both), str(off)])
 			if out >= 0.0 and kind == "gather" and taken < 0.0:
 				taken = w.now()
 		_check(w.ok() and out > 0.0, "it ends in a %s: %s" % [ends, _said(w)])
