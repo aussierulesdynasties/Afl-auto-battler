@@ -493,6 +493,7 @@ func _test_bid_sheet_by_taps(do_match: bool) -> void:
 		push_error("DBG club %s size %d leaving %d drafted %d open %d" % [c, int(draft.existing_sizes.get(c, 0)), int(draft.leaving_senior.get(c, 0)), draft.count_for(c), draft.open_spots(c)])
 	for h in draft.pick_history:
 		push_error("DBG pick " + str(h))
+	_check(false, "DBG forced so the log shows")
 	var k: int = draft.pick_index + 1
 	var bidder: String = draft.current_club()
 	var son: Dictionary = draft._best_ai_pick(bidder)
