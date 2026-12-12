@@ -425,7 +425,14 @@ WARNE_HEAD = 2.4
 # 12.60, flat, built at 12.45 (top 0.8 above, as e2); L2a's back (its top row's seat tops, same photos, same
 # corrections): +0.56 at b202-207, +0.74 at b226, +0.70 at b229-231 over the model's 9.85, its front unchanged (07 lip
 # within 3 px); within each photo the ledge-to-seat-top gap (camera residual cancels) is 1.09-1.37 m (box/l2a/clear.py)
-WARNE_L2BH = [(199.5, 11.8, 12.8), (200.5, 12.45, 13.25), (236.0, 12.45, 13.25)]
+# (e4, 63cd0d37: neither the midpoint nor one photo's absolute height) the ledge set RELATIVE to L2a's top row: its
+# seat tops (tread + 0.86, the seat's own height) plus the ledge-to-seat-top gap read within one photo, where the
+# camera's own error cancels (box/l2a/clear.py): 07 at b200-227 (b202 1.37, b207 1.18, b226 1.09), R2 from b227.5
+# (b229 1.24, b231 1.21); the seat rule then decides every seat
+WARNE_L2BH = [(199.5, 11.8, 12.8)]  # to the step at b200, 07 at the stand's centre (bottom, top)
+WARNE_L2GAP = [(200.5, 1.37), (202.0, 1.37), (207.0, 1.18), (226.0, 1.09), (229.0, 1.24), (231.0, 1.21)]
+WARNE_L2FACE = 0.8  # the ledge face's height from b200.5 (e2: both photos)
+WARNE_SEATTOP = 0.86  # the game seat's top over its tread (seat_tmpl.bin y 0.435 over its origin at tread + 0.425)
 WARNE_L2AB = [(199.5, 0.0), (200.5, 0.55), (230.0, 0.72), (236.0, 0.72)]  # L2a's back floor raise (m) per bearing
 # (e3) L2b's ledge face carries a plain dark ribbon board in R2 (2022; 52, 49, 51, no lettering), from R2's frame edge
 # (b227.5, the strip edge) to the box's end; 07's pale cream is 2013's fittings
@@ -445,7 +452,10 @@ def _pw(tab, b, i):  # piecewise straight between a table's bearings, held past 
 
 
 def warne_l2bh(b):  # L2b's ledge face bottom and top (m above the turf) at bearing b
-    return _pw(WARNE_L2BH, b, 1), _pw(WARNE_L2BH, b, 2)
+    b = b % 360; b0, lo, hi = WARNE_L2BH[0]; b1 = WARNE_L2GAP[0][0]
+    rel = warne_g2(max(b, b1)) + WARNE_SEATTOP + _pw(WARNE_L2GAP, max(b, b1), 1)
+    f = float(np.clip((b - b0) / (b1 - b0), 0, 1)); bot = lo + (rel - lo) * f
+    return bot, bot + (hi - lo) + (WARNE_L2FACE - (hi - lo)) * f
 
 
 def warne_g2(b):  # (e3) L2a's back floor (m above the turf) at bearing b
