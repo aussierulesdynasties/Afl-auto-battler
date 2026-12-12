@@ -492,7 +492,14 @@ IN=[_inner_hit(i) for i in range(N)]
 # The rim is not level (S3 round 1): over the south-east, photo 2a's near rim stands up to 1.75 m above the surveyed
 # 41 m (2a's camera checked on the fence, the far rim and the upper tier's top rail, all within 7 px), and Google Earth
 # hovers there read ~43 m against ~41 m elsewhere (survey/hover_res.json). Per-station rise, knots station:metres.
-_dzk=[(580,0.0),(600,1.0),(617,1.75),(632,1.0),(645,0.6),(655,0.55),(664,0.4),(674,0.1),(690,0.0)]
+# The same hovers read 43 m in one more unbroken run, bearings 225-255 (south-west; 41 at 220, 42 at 260): the rim
+# rises there too (S3d, 12 Dec 2026): the measured 2 m, full from 225 to 255 and back to 0 at the next readings (220, 260).
+# (Lone 42 m readings elsewhere are the hovers' 1 m step, not a rise.) Measured, not fitted: the sun moves all day, and only
+# the real rim casts right at every hour. Photo 2a's x 0.70-0.80 (cast from 230-240) land on the photo with it; x 0.45-0.65
+# (cast from 244-255) then reach up to 1 deg past it, a separate cause still to find.
+_SWR=float(os.environ.get('OPTUS_SW_RISE','2.0'))   # A/B test: 0 = the rim as before
+_dzk=[(423,0.0),(435,_SWR),(502,_SWR),(513,0.0),
+      (580,0.0),(600,1.0),(617,1.75),(632,1.0),(645,0.6),(655,0.55),(664,0.4),(674,0.1),(690,0.0)]
 _dz=_np0.interp(range(N),[k for k,_ in _dzk],[v for _,v in _dzk])
 _dz=_np0.convolve(_np0.r_[_dz[-6:],_dz,_dz[:6]],_np0.ones(13)/13,'valid')
 IZL=[IZ+float(_dz[i]) for i in range(N)];GZL=[z+0.2 for z in IZL]
@@ -512,14 +519,14 @@ INS=[IN[i]+_ro(i)*SCAL*(math.sin(math.pi*(i%K)/K)-2/math.pi) for i in range(N)]
 # fabric's bright edge, which the dark steel beyond it does not show from above). The rim beam, its white band, the
 # lilac line, the chord, the pods and the lamps sit on RIM, RIMW m field-side of the fabric's edge; the walkway deck
 # runs from RIM back over the gap (and over the fabric, 1.3 m deep at least, where RIMW is small).
-# Kept only where the turf agrees (S3d bearing test, photo 2a): the 2a lit area's west-end tips are cast from bearings
-# 286-296 and all three tips come nearer the photo with the move; its middle edge and east-end tips are cast from 219-251,
-# where the tips improve but four edge points overshoot by 0.6-1.85 deg at the same bearings, so that part is held
-# back until something else explains it. Full move at 280-305, tapering to none at 262 and 322; untested elsewhere.
+# Applied all round: the turf agrees (S3d re-test, photo 2a, camera fitted to the photo). The 2a lit area's west tips
+# (cast from bearings 286-296) and its middle edge x 0.55-0.88 (cast from 219-251) both come nearer the photo: on 13
+# columns x 5 samples over one truss period, each on the photo's own mid-penumbra row, the east half's mean sun-degree miss
+# goes 1.42 -> 0.77 and its edge-row miss 19.9 -> 10.8 px. (An earlier "overshoot at 219-251" came from test points that
+# sat 10-27 px inside the photo's full shade.)
 def _rwin(a):
     if os.environ.get('OPTUS_NO_RWIN'):return 0.0   # A/B test: the gantry as on main
-    b=(90.0-math.degrees(a))%360.0
-    return 0.0 if b<=262 or b>=322 else (b-262)/18 if b<280 else 1.0 if b<=305 else (322-b)/17
+    return 1.0
 def RIMW(i):
     a=math.atan2(INS[i].y-SH.OC[1],INS[i].x-SH.OC[0]);return _rwin(a)*max(0.0,0.911-1.046*math.cos(a)+0.115*math.sin(a))
 RIM=[INS[i]-_ro(i)*RIMW(i) for i in range(N)]
