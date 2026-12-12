@@ -1282,6 +1282,11 @@ func _test_the_44_real_lists() -> void:
 	gs.choose_real_club("WCE")
 	_check(gs.news.any(func(n): return str(n.get("text", n)).contains("No list spot for")),
 			"Taking West Coast, the news names the tied players it had no spot for")
+	# The off-season closes before the first pick, as the draft screen's Start
+	# and sim_ahead_step close it, so its trades and signings reach the draft's
+	# count of the 44. Picked first, a club drafted to the 44 on the list it
+	# had before the close added to it (Adelaide 45, 12 Dec rescale).
+	gs.close_first_offseason()
 	while not draft.is_finished():
 		var candidate := draft._best_ai_pick(draft.current_club())
 		if candidate.is_empty() or not draft._draft_pick(draft.current_club(), candidate):
