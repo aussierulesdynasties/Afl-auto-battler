@@ -42,7 +42,7 @@ func _test_rival_budgets() -> void:
 			and ClubBudget.ai_allocation("building", 6.75) == {"recruiting": 2, "development": 2, "high_performance": 1}
 			and ClubBudget.ai_allocation("rebuilding", 6.75) == {"recruiting": 2, "development": 2, "high_performance": 1},
 			"With the money a club takes a second step: Development, or Recruiting for a rebuilder")
-	_check(ClubBudget.ai_allocation("contending", 6.74) == one, "A dollar short of two it keeps one")
+	_check(ClubBudget.ai_allocation("contending", 6.7499) == one, "$100 short of two it keeps one")
 	GameState.reset()
 	GameState.start_season("GEE", GameDB.club_list("GEE"))
 	_check(_rivals_off_their_phase(GameState.season_year).is_empty() and GameState.season.clubs.size() == 18,

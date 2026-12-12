@@ -91,7 +91,7 @@ static func total_m(allocation: Dictionary) -> float:
 ## loses a step first, the earlier one in screen order on a tie.
 static func fit_to(allocation: Dictionary, cap: float) -> Dictionary:
 	var out := allocation.duplicate()
-	while total_m(out) > cap + 0.001:
+	while total_m(out) > cap + 0.000001:
 		var top := ""
 		for area in AREA_ORDER:
 			if int(out[area]) > 0 and (top == "" or int(out[area]) > int(out[top])):
@@ -123,7 +123,7 @@ static func ai_allocation(phase: String, cap := INF) -> Dictionary:
 	out[area] = clamp_level(STANDARD + 1)
 	var two := out.duplicate()
 	two["recruiting" if area == "development" else "development"] = clamp_level(STANDARD + 1)
-	return two if total_m(two) <= cap + 0.001 else fit_to(out, cap)
+	return two if total_m(two) <= cap + 0.000001 else fit_to(out, cap)
 
 
 ## The scouts' range width at a level.

@@ -10049,7 +10049,7 @@ func can_set_department_budget(area: String, level: int) -> bool:
 	_ensure_department_budget()
 	var trial: Dictionary = department_budget.duplicate()
 	trial[area] = level
-	return level <= int(department_budget[area]) or ClubBudget.total_m(trial) <= department_room_m() + 0.001
+	return level <= int(department_budget[area]) or ClubBudget.total_m(trial) <= department_room_m() + 0.000001
 
 
 ## Set one department for the coming season. The allocation can only be
