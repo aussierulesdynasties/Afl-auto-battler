@@ -83,6 +83,7 @@ func _career(seed: int, seasons: int) -> void:
 		RookieList.settle(gs)
 		# Scratch: no match engine (row 233), so LC_SKIP=1 goes straight to the off-season.
 		if OS.get_environment("LC_SKIP") == "1":
+			gs.season.round_index = gs.season.fixture.size()   # the home and away rounds count as played
 			for code in gs.season.lists:
 				before[str(code)] = _ids(gs.season.lists[code])
 				for q in gs.season.lists[code]:
