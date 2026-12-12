@@ -424,3 +424,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 232: Merged #2662: Brain: the rucks' contest for the umpire's throw (centre ball-up, step C1).
 - 202: Merged #2665: 3D 1.0 plan: centre ball-up step C1, the rucks' contest.
 - 191: Merged #2672: Coach board and watchlist (row 191, step 1).
+- 191: Merged #2675: Sign a free coach and approach a rival's from the coach board (row 191, steps 2 and 3).
