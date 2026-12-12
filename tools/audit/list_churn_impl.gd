@@ -81,7 +81,14 @@ func _career(seed: int, seasons: int) -> void:
 		# players there.
 		var before := {}
 		RookieList.settle(gs)
-		while not gs.season.is_season_over():
+		# Scratch: no match engine (row 233), so LC_SKIP=1 goes straight to the off-season.
+		if OS.get_environment("LC_SKIP") == "1":
+			for code in gs.season.lists:
+				before[str(code)] = _ids(gs.season.lists[code])
+				for q in gs.season.lists[code]:
+					_desc[str(q["id"])] = _d(q)
+				print("LIST seed %d year %d club %s size %d" % [seed, gs.season_year, str(code), gs.season.lists[code].size()])
+		while OS.get_environment("LC_SKIP") != "1" and not gs.season.is_season_over():
 			before = {}
 			for code in gs.season.lists:
 				before[str(code)] = _ids(gs.season.lists[code])
