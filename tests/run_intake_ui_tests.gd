@@ -444,8 +444,10 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 		await _settle()
 		var signed: int = taken + (0 if son.is_empty() else 1)
 		# Taking him is our last pick, as for a rival: we stay in the draft until
-		# a pass takes nobody.
-		_check(draft.count() == signed and draft.passed_clubs.has(draft.user_club) == son.is_empty()
+		# a pass takes nobody, or he fills the list and our later picks pass by themselves.
+		var out_now: bool = draft.passed_clubs.has(draft.user_club)
+		var filled: bool = draft._list_full(draft.user_club) and str(draft._pass_why.get(draft.user_club, "")) == "list_full"
+		_check(draft.count() == signed and (out_now if son.is_empty() else (not out_now or filled))
 				and (son.is_empty() or draft.drafted_by(str(son["id"])) == draft.user_club),
 				"A tap on Pass leaves the draft, or signs a son no club bid on (%s: %d signed, want %d)" % [tag, draft.count() - taken, signed - taken])
 		_check(bool(_state.get("_dirty")), "Passing is kept: the career is marked for saving (%s)" % tag)
@@ -463,8 +465,11 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 func _test_bid_sheet_by_taps(do_match: bool) -> void:
 	var tag := "Match" if do_match else "Let him go"
 	_offseason_open("FRE")
-	# Three men delisted, so the list has room to match a bid after our own pick.
-	for i in range(3):
+	# Six men delisted, so the list has room to match a bid after our own pick
+	# (three left none on the 12 Dec three-season ratings, where Fremantle
+	# keeps three more men through the off-season, and the draft ended with
+	# every list full at pick 53).
+	for i in range(6):
 		_state.my_list.pop_back()
 	if not _state.begin_intake_draft():
 		_check(false, "The draft opens for the bid sheet (%s)" % tag)
@@ -499,16 +504,15 @@ func _test_bid_sheet_by_taps(do_match: bool) -> void:
 	_check(str(plan["why"]) == "", "(setup) Our next picks can pay a bid at pick %d (%s: %s)" % [k, tag, str(plan)])
 	# The bid comes while the draft screen is open, so it waits for us.
 	draft_gd.ask_bids = true
-	# This rival keeps its pick: a sale to a club behind it (which may have no
-	# list room) would leave nobody to bid on the son planted on it.
-	var sells: bool = draft.rival_on_clock.is_connected(_state._rival_on_clock)
-	if sells:
-		draft.rival_on_clock.disconnect(_state._rival_on_clock)
-	draft._rival_step()
-	if sells:
-		draft.rival_on_clock.connect(_state._rival_on_clock)
+	# The rival calls our son itself, with its own pick (no sale, no second
+	# weighing of the pool): the screen's bid sheet is what this test is for.
+	# Left to its own step, the rival passed him over in a CI shard on the
+	# 12 Dec ratings while the same suite alone saw the bid (PR 2679).
+	var at: int = draft.pick_index
+	draft._ai_pick_made(bidder, son, {})
 	_check(draft.bid_waiting() and str(draft.pending_bid.get("bidder", "")) == bidder,
-			"%s's call on our son is a bid that waits for us (%s: son taken by %s)" % [bidder, tag, draft.drafted_by(id)])
+			"%s's call on our son is a bid that waits for us (%s: son taken by %s, pick %d then %d, %s on the clock)" % [
+				bidder, tag, draft.drafted_by(id), at + 1, draft.pick_index + 1, draft.current_club()])
 	root.size = Vector2i(390, 844)
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)

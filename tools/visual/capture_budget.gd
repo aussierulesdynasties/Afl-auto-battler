@@ -3,8 +3,9 @@ extends SceneTree
 ## (390x844) and a PC (1600x900):
 ##   godot --path . --script tools/visual/capture_budget.gd -- --out /tmp/budget [--club COL]
 ## Writes <out>_phone.png (the Budget tab a screen at a time, then after Raise on
-## High performance), <out>_pc.png, <out>_board.png and <out>_staff.png (the coach
-## board and Staff, phone), and prints the book each was taken on.
+## High performance), <out>_pc.png, <out>_board.png (the last frame short of money),
+## <out>_staff.png and <out>_hub.png (rivals after our coaches, phone), and prints the
+## book each was taken on.
 
 const W := 390
 const H := 844
@@ -130,8 +131,57 @@ func _run() -> void:
 				_list(s).scroll_vertical += int(at.global_position.y) - 400
 			shots.append(await _shot())
 			break
+	# The same board with our coaches on more than leaves room for another.
+	for job in state.club_staff(club):
+		if job != "SC":
+			state.club_staff(club)[job]["wage"] = 900000
+	s.queue_free()
+	await process_frame
+	s = load("res://scenes/CoachBoardScene.tscn").instantiate()
+	root.add_child(s)
+	for i in range(4):
+		await process_frame
+	for b in s.find_children("BoardApproach_*", "Button", true, false):
+		b.emit_signal("pressed")
+		for i in range(4):
+			await process_frame
+		var offers := s.find_child("Offers_*", true, false) as Control
+		if offers != null:
+			_list(s).scroll_vertical += int(offers.global_position.y) - 400
+		shots.append(await _shot())
+		break
 	_sheet(shots, out + "_board.png")
+	s.queue_free()
+	await _hub(state, db, club, out)
 	quit(0)
+
+
+## The Hub with rivals after two of our coaches: one at his ask, one paying 20% over it.
+func _hub(state, db, club: String, out: String) -> void:
+	state.reset()
+	state.start_season(club, db.club_list(club))
+	state.season.round_index = state.season.fixture.size()
+	var staff: Dictionary = state.club_staff(club)
+	var rival := "MEL" if club != "MEL" else "ESS"
+	state.coach_approaches = [
+		{"cid": str(staff["MID"]["cid"]), "from_job": "MID", "club": rival, "job": "SA", "over": 0.0},
+		{"cid": str(staff["FWD"]["cid"]), "from_job": "FWD", "club": rival, "job": "SA", "over": 0.2}]
+	var h = load("res://scenes/HubScene.tscn").instantiate()
+	root.add_child(h)
+	for i in range(6):
+		await process_frame
+	var card := h.find_child("CoachApproaches", true, false) as Control
+	if card == null:
+		print("CoachApproaches: missing")
+		return
+	var sc := _list(h)
+	if sc != null:
+		sc.scroll_vertical += int(card.global_position.y) - 100
+	var shots := [await _shot()]
+	if sc != null:
+		sc.scroll_vertical += 700
+		shots.append(await _shot())
+	_sheet(shots, out + "_hub.png")
 
 
 ## The scene's main list a screenful at a time, at most `most` frames.

@@ -199,7 +199,7 @@ func _test_facts() -> void:
 	for i in range(mine.size()):
 		var p: Dictionary = mine[i]
 		p["age"] = 31.0 + float(i % 8)
-		Ovr.to(p, 30 + (i * 7) % 50)
+		Ovr.to(p, roundi(49.2 + 0.72 * ((i * 7) % 50)))
 	var predicted := {}
 	for p in mine:
 		predicted[str(p["id"])] = bool(_fact(p)["last_season"])
@@ -363,7 +363,7 @@ func _weeks_of(id: String) -> Array:
 				club["finals_week"] = fw
 				club["finals_bye"] = bye
 				var p := {"id": "p1", "name": "Sam Test", "first": "Sam", "age": 20.0, "games": 250, "fit": true, "selected": true,
-						"overall": 70, "potential": 80, "pot_gap": 10, "morale": 50, "trust": 0, "fit_rank": 2, "captain": true,
+						"overall": 78, "potential": 85, "pot_gap": 7, "morale": 50, "trust": 0, "fit_rank": 2, "captain": true,
 						"real_named": false}
 				_satisfy((t.get("subject", {}) as Dictionary).get("where", {}), p)
 				if p.has("selected") and (t["subject"].get("where", {}) as Dictionary).get("selected", true) == false:

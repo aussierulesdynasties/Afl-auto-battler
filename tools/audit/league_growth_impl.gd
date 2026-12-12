@@ -2,7 +2,7 @@ extends RefCounted
 ## The league over seasons under his training and potential design (director
 ## 2026-11-17). Measurement only. An autopilot career from the real 2026 lists
 ## (every draft by the AI). Prints, per season:
-##   LG|seed|year|phase|players|mean OVR|sd|80+|85+|90+|max|mean best-23 over clubs
+##   LG|seed|year|phase|players|mean OVR|sd|85+|89+|92+|max|mean best-23 over clubs
 ##       phase S = season start (after the intake), E = season end
 ##   GROW|seed|year|age band|players|mean in-season change (S to E)|share that rose
 ##   SUMMER|seed|year|age band|players|mean summer change (E to next S)|share that fell
@@ -69,9 +69,9 @@ func _snap(year: int, phase: String) -> Dictionary:
 	var mx := 0
 	for o in ovs:
 		v += (float(o) - m) * (float(o) - m)
-		n80 += 1 if o >= 80 else 0
-		n85 += 1 if o >= 85 else 0
-		n90 += 1 if o >= 90 else 0
+		n80 += 1 if o >= 85 else 0
+		n85 += 1 if o >= 89 else 0
+		n90 += 1 if o >= 92 else 0
 		mx = maxi(mx, o)
 	print("LG|%d|%d|%s|%d|%.2f|%.2f|%d|%d|%d|%d|%.2f" % [seed_n, year, phase, ovs.size(), m,
 			sqrt(v / maxf(1.0, ovs.size())), n80, n85, n90, mx, best / maxf(1.0, clubs)])

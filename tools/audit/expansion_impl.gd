@@ -118,11 +118,11 @@ func _entry(seed: int) -> void:
 		for p in arr:
 			var o := int(Ovr.of(p))
 			best = maxi(best, o)
-			if o >= 80: n80 += 1
-			if o >= 75: n75 += 1
-			if o >= 70: n70 += 1
+			if o >= 85: n80 += 1
+			if o >= 82: n75 += 1
+			if o >= 78: n70 += 1
 			if float(p.get("age", 0.0)) < 22.0: young += 1
-			if int(p.get("potential", o)) >= 85: pot85 += 1
+			if int(p.get("potential", o)) >= 89: pot85 += 1
 		var sizes := 0.0
 		var l80 := 0.0
 		var k := 0
@@ -132,9 +132,9 @@ func _entry(seed: int) -> void:
 			k += 1
 			sizes += float((lists[c] as Array).size())
 			for p in lists[c]:
-				if int(Ovr.of(p)) >= 80: l80 += 1.0
+				if int(Ovr.of(p)) >= 85: l80 += 1.0
 		_build_line(seed, code, arr)
-		print("ENTRY %d %d %s | list %d (rivals %.1f) | best 22 %.1f (rivals %.1f), rank %d of %d | best player %d | 80+ %d (rivals %.1f) | 75+ %d | 70+ %d | under 22 %d | POT 85+ %d | best-22 age %.1f" % [
+		print("ENTRY %d %d %s | list %d (rivals %.1f) | best 22 %.1f (rivals %.1f), rank %d of %d | best player %d | 85+ %d (rivals %.1f) | 82+ %d | 78+ %d | under 22 %d | POT 89+ %d | best-22 age %.1f" % [
 				seed, year, code, arr.size(), sizes / maxf(1.0, k), _strength(arr), _league_mean(lists, code),
 				_rank_of(code, lists), lists.size(), best, n80, l80 / maxf(1.0, k), n75, n70, young, pot85, _mean_age(arr)])
 
@@ -403,11 +403,11 @@ func _lists() -> void:
 			var pot := int(p.get("potential", Ovr.of(p)))
 			pots.append("%d>%d@%d" % [int(Ovr.of(p)), pot, int(float(p.get("age", 0.0)))])
 			if float(p.get("age", 0.0)) < 22.0: young += 1
-			if pot >= 80: p80 += 1
-			if pot >= 85: p85 += 1
+			if pot >= 85: p80 += 1
+			if pot >= 89: p85 += 1
 			if i < 22: top += float(pot)
 			ovr += float(Ovr.of(p))
-		print("LIST %s %d | players %d | mean OVR %.1f | under 22 %d | POT 80+ %d | POT 85+ %d | mean POT of the best 22 by POT %.1f | OVR>POT@age %s" % [
+		print("LIST %s %d | players %d | mean OVR %.1f | under 22 %d | POT 85+ %d | POT 89+ %d | mean POT of the best 22 by POT %.1f | OVR>POT@age %s" % [
 				code, year, arr.size(), ovr / float(arr.size()), young, p80, p85, top / 22.0, str(pots)])
 
 
