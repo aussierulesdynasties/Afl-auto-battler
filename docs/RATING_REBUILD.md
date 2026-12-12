@@ -83,6 +83,26 @@ contested possessions x (100 - CP rate) / CP rate. A combine 20 m time with no G
 line, 2.80 s = 90 and 3.10 s = 50, whatever his position (director, question box). Speed records spell clubs as a
 code, a name or not at all: a name two listed players share matches only a record whose club is his.
 
+**The 2026 start's own steps (`tools/wheelo/finish_2026.py`, 12 Dec 2026).** `data/attributes_2026.csv` is the recipes
+above and then these, in this order. Until 12 Dec they lived only in the file, so a rebuild undid them. Past starts are
+the recipes alone.
+
+| Step | What it does | Decided |
+|---|---|---|
+| Old spread | Marking, Endurance and Work Rate keep the new order of the players on the 30 Nov file's spread, 1-92; a Speed over 70 keeps 22/28 of what is over 70 | 1 Dec, #2415 |
+| His list | 72 players' weighted skills moved together until the overall read the number the director gave or passed | 1 Dec, #2415 |
+| Volume | Kicking and Handballing: 60% the recipe, 40% kicks or handballs a game (5+ games) | 1 Dec, #2415 |
+| Roles | 59 players rated at a position other than Wheelo's: 7 his calls, 48 by the shape of their skills, 4 in the file only | 1 Dec, #2415 |
+| Landing | 36 players' last point or two onto the signed-off list, on one skill (two take more) | 1 Dec, #2415 |
+| Three seasons | Every skill but Speed reads 2026 (half), 2025 and 2024 (a quarter each), by games, where that lifts the overall; 232 players, only men with a 2026 season | 4 Dec, #2521 |
+| After | McCluggage 84; five rucks' Ruck on their own hit-out numbers, Gawn 93 | 4 Dec, #2521; 11 Dec, #2650 |
+
+The one-off decisions are tables in `tools/wheelo/start_2026/`, a reason on each row. `heights.csv` there holds the
+heights these ratings were worked out on, for the 178 players whose height the 11 Dec club lists changed.
+`python3 tools/wheelo/attributes.py 2026 --diff` shows how a rebuild differs from the file (nothing, as of 12 Dec); it
+needs the speed records in `C:/kt/speed`. Change a 2026 rating in these tables or steps, never in the file alone.
+The list's skill moves were worked out on the 1 Dec weights: new weights need them worked out again.
+
 **In-match modifiers:** fitness (energy ×0.80-1.05), form, wet weather and opponent pressure. **No out-of-position
 cut (director ruling on #2344, 30 Nov 2026):** a player in another line plays with his own attributes; `Rating.cut`
 and `Rating.line_cut` return 0 (#2415). Which position a spot counts as still follows "The line decides"

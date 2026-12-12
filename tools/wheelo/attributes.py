@@ -43,13 +43,19 @@ Speed, Strength and Work Rate are the director's own rules of 2026-11-25:
              + 20% uncontested possessions, each a game, measured against
              what his position, height and weight usually produce.
 
+The 2026 start then takes its own steps (the 1 Dec 2026 build, the director's
+list, the three-season raise): finish_2026.py. With them the file rebuilds
+exactly as the game has it, given the speed records in C:/kt/speed.
+
     python3 tools/wheelo/attributes.py            # writes the file
     python3 tools/wheelo/attributes.py --check    # prints the sanity sample
+    python3 tools/wheelo/attributes.py 2026 --diff  # writes nothing: how a rebuild differs from the file
 Stdlib only.
 """
 from __future__ import annotations
 
 import csv
+import functools
 import os
 import sys
 from collections import defaultdict
@@ -60,11 +66,13 @@ sys.path.insert(0, HERE)
 
 import wheelo as W  # noqa: E402
 import model as M  # noqa: E402
+import finish_2026  # noqa: E402
 XMAX = M.XMAX
 
 sys.path.insert(0, os.path.join(ROOT, "tools", "legacy_1990s"))
 import build_start as B  # noqa: E402
 
+_ME = sys.modules[__name__]   # finish_2026 works on this module's seasons
 DATA = os.path.join(ROOT, "data")
 # start -> (season rated, players file, list additions' stats, list additions'
 # bodies, output), under data/. The players file is its own body file.
@@ -708,12 +716,20 @@ def build(start: str, ref: dict | None = None):
     """The start's rows, and info. ref: 2026's position averages (0..1), for an
     attribute none of the start's seasons recorded."""
     players, missed = listed_players(start)
-    return rate(players, missed, STARTS[start][0], ref)
+    if start != "2026":
+        return rate(players, missed, STARTS[start][0], ref)
+    finish_2026.rated_heights(players)
+    rows, info = rate(players, missed, STARTS[start][0], ref)
+    three, _info = rate(players, missed, STARTS[start][0], ref, functools.partial(finish_2026.three_seasons, _ME))
+    finish_2026.finish(_ME, rows, three)
+    return rows, info
 
 
-def rate(players, missed, data_season: int, ref: dict | None = None):
+def rate(players, missed, data_season: int, ref: dict | None = None, seasons=None):
     """Rows of the 18 attributes for [(list row, body row, season, found)],
-    and info; data_season is the last season a speed record may come from."""
+    and info; data_season is the last season a speed record may come from.
+    seasons(year, player id, metrics) gives the metrics he is rated on:
+    two_seasons unless another is given."""
     names = defaultdict(int)
     for r, _b, _y, _g in players:
         names[W.norm(r["first"] + r["last"])] += 1
@@ -724,7 +740,7 @@ def rate(players, missed, data_season: int, ref: dict | None = None):
         s = season(year)
         m, pos = got["m"], got["pos"] or nearest_position(year, r)
         h, kg = _f(body.get("height_cm")), _f(body.get("weight_kg"))
-        m = two_seasons(year, got.get("id"), m)
+        m = (seasons or two_seasons)(year, got.get("id"), m)
         a01 = {k: blend(s, m, pos, rec) for k, rec in s.RECIPES.items()}
         if year >= W.FIRST and h and h < SMALL_CM:
             fc = blend(s, m, pos, SMALL_FORWARD_CRAFT)
@@ -869,9 +885,28 @@ def rate(players, missed, data_season: int, ref: dict | None = None):
     return out, info
 
 
+COLS = ["club", "first", "last", "src", "apos", "line2", "speed_src"] + ATTRS
+
+
+def diff(start: str, rows) -> int:
+    """Print how these rows differ from the start's file; how many players do."""
+    was = {finish_2026.key(r): r for r in read(os.path.join(DATA, STARTS[start][4]))}
+    now = {finish_2026.key(r): r for r in rows}
+    n = 0
+    for k in list(now) + [k for k in was if k not in now]:
+        a, b = was.get(k), now.get(k)
+        d = ["not in the %s" % ("file" if a is None else "rebuild")] if a is None or b is None else [
+            "%s %s -> %s" % (c, a[c], b[c]) for c in COLS if a[c] != str(b[c])]
+        if d:
+            n += 1
+            print("  %s: %s" % (" ".join(k), ", ".join(d)))
+    print("start %s: %d of %d players differ from the file" % (start, n, len(now)))
+    return n
+
+
 def write(start: str, rows):
     path = os.path.join(DATA, STARTS[start][4])
-    cols = ["club", "first", "last", "src", "apos", "line2", "speed_src"] + ATTRS
+    cols = COLS
     with open(path, "w", newline="", encoding="utf-8") as fh:
         wr = csv.DictWriter(fh, fieldnames=cols, lineterminator="\n", extrasaction="ignore")
         wr.writeheader()
@@ -915,7 +950,7 @@ def check(start, rows, info):
 
 def main():
     want = [a for a in sys.argv[1:] if a in STARTS or a == "entry"] or list(STARTS) + ["entry"]
-    ref = None
+    ref, differ = None, 0
     for start in ["2026"] + [s for s in STARTS if s != "2026"]:
         if start != "2026" and start not in want:
             continue
@@ -924,10 +959,15 @@ def main():
             ref = info["means"]
             if "2026" not in want:
                 continue
+        if "--diff" in sys.argv:
+            differ += diff(start, rows)
+            continue
         if "--check" not in sys.argv:
             path = write(start, rows)
             print("wrote %s: %d players" % (os.path.relpath(path, ROOT), len(rows)))
         check(start, rows, info)
+    if "--diff" in sys.argv:
+        sys.exit(1 if differ else 0)
     if "entry" in want:
         rows, missed = build_entry(ref)
         if "--check" not in sys.argv:
