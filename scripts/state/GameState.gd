@@ -13549,11 +13549,16 @@ func draft_spots_line(going: int = -1) -> String:
 ## {"cap", "held", "open", "picks": [pick numbers, in order], "usable",
 ##  "passing", "retiring", "resign" (undecided players who re-sign as the
 ##  draft opens), "maybe" (players testing the market or holding your offer,
-##  each of whom takes a spot if he signs with you), "ties", "live"}
-func draft_list_spots() -> Dictionary:
+##  each of whom takes a spot if he signs with you), "ties", "live", "over"
+##  (players past the cap)}
+## A list left alone is settled as a rival's, until your first move settles it
+## by your plan (coach_left_list_alone). When that leaves too few spots, you must
+## move, so the count is the one that holds once you have (`moved`): the number
+## the gate asks for is the number it takes.
+func draft_list_spots(moved := false) -> Dictionary:
 	var out := {"cap": RookieList.senior_spots(), "held": 0, "open": 0, "picks": [], "usable": [],
 			"passing": [], "retiring": 0, "resign": 0, "maybe": 0, "ties": 0, "live": false,
-			"list": 0, "list_cap": Contracts.max_list(), "by_44": false}
+			"list": 0, "list_cap": Contracts.max_list(), "by_44": false, "over": 0}
 	if season == null or my_club == "":
 		return out
 	out["retiring"] = my_list.filter(func(q): return retiring_now(q)).size()
@@ -13574,12 +13579,13 @@ func draft_list_spots() -> Dictionary:
 		out["list"] = draft.list_now(my_club)
 		out["by_44"] = draft.full_at_44(my_club)
 		return out
+	var alone := not moved and coach_left_list_alone()
 	# Players retiring at this rollover hold no place next season, as the
 	# draft counts them (Draft.leaving_senior, leaving_44).
 	var going := my_list.filter(func(q): return retiring_now(q))
 	# Left alone, your club asks its retiring veterans to stay when free
 	# agency closes (_ask_veterans_like_a_rival): one who would stay holds his place.
-	if fa_closed_year != season_year and coach_left_list_alone():
+	if fa_closed_year != season_year and alone:
 		var year := season_year + 1
 		going = going.filter(func(q): return not (Retirement.can_ask(q, my_list, year) and bool(_rival_answer(q)["stays"])))
 	var held := RookieList.senior_count(my_list) - RookieList.draft_size(going)
@@ -13591,7 +13597,7 @@ func draft_list_spots() -> Dictionary:
 		# Left alone, your club settles them as a rival does when free agency
 		# closes (coach_left_list_alone): each is counted as the rivals' rule
 		# would settle him, kept or let go (ai_release_reason).
-		if coach_left_list_alone():
+		if alone:
 			steps = steps.map(func(st): return [st[0], "resign" if ai_release_reason(my_club, st[0]) == "" else "release"])
 		for step in steps:
 			var p: Dictionary = step[0]
@@ -13626,7 +13632,9 @@ func draft_list_spots() -> Dictionary:
 		if int(pk["year"]) == season_year and int(pk.get("spot", 0)) > 0:
 			picks.append(int(pk["spot"]))
 	picks.sort()
-	var open := maxi(0, mini(int(out["cap"]) - held, Contracts.max_list() - in_44))
+	var left := mini(int(out["cap"]) - held, Contracts.max_list() - in_44)
+	var open := maxi(0, left)
+	out["over"] = maxi(0, -left)
 	out["list"] = in_44
 	out["by_44"] = Contracts.max_list() - in_44 < int(out["cap"]) - held
 	out["held"] = held
@@ -13637,6 +13645,10 @@ func draft_list_spots() -> Dictionary:
 	out["picks"] = picks
 	out["usable"] = picks.slice(0, mini(open, picks.size()))
 	out["passing"] = picks.slice(mini(open, picks.size()))
+	if alone and fa_closed_year != season_year and open < mini(DRAFT_MIN_TAKE, picks.size()):
+		var after := draft_list_spots(true)
+		if int(after["open"]) - int(after["over"]) < left:
+			return after
 	return out
 
 
@@ -13671,7 +13683,7 @@ func draft_room_short() -> int:
 	var s := draft_list_spots()
 	if bool(s["live"]):
 		return 0
-	return maxi(0, mini(DRAFT_MIN_TAKE, (s["picks"] as Array).size()) - int(s["open"]))
+	return maxi(0, mini(DRAFT_MIN_TAKE, (s["picks"] as Array).size()) - int(s["open"]) + int(s["over"]))
 
 
 ## The gate's line (director, 2026-11-12): "Clubs must take at least three
