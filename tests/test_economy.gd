@@ -31,7 +31,7 @@ func run() -> void:
 	print(Ran.line("Economy", self))
 
 
-## Row 192: every rival splits the same $10.5m from where it stands, and the
+## Row 192: every rival splits its money from where it stands, and the
 ## split reaches its scouting, its young players and its legs.
 func _test_rival_budgets() -> void:
 	# The director's three choices, 2026-12-12 ("One step up"), written out.
@@ -40,14 +40,23 @@ func _test_rival_budgets() -> void:
 			and int(ClubBudget.ai_allocation("rebuilding")["development"]) == up
 			and int(ClubBudget.ai_allocation("building")["recruiting"]) == up,
 			"A contender funds High performance, a rebuilder Development, the rest Recruiting")
+	# 2026-12-13, "Second step if paid for", "Development next": two steps cost $6.75m.
+	var one := {"recruiting": 1, "development": 1, "high_performance": 2}
+	_check(ClubBudget.ai_allocation("contending", 6.75) == {"recruiting": 1, "development": 2, "high_performance": 2}
+			and ClubBudget.ai_allocation("building", 6.75) == {"recruiting": 2, "development": 2, "high_performance": 1}
+			and ClubBudget.ai_allocation("rebuilding", 6.75) == {"recruiting": 2, "development": 2, "high_performance": 1},
+			"With the money a club takes a second step: Development, or Recruiting for a rebuilder")
+	_check(ClubBudget.ai_allocation("contending", 6.7499) == one, "$100 short of two it keeps one")
 	GameState.reset()
 	GameState.start_season("GEE", GameDB.club_list("GEE"))
-	_check(_rivals_fit_their_phase() == 17, "At a career's start all 17 rivals have one area a step up, by where they stand")
+	_check(_rivals_off_their_phase(GameState.season_year).is_empty() and GameState.season.clubs.size() == 18,
+			"At a career's start all 17 rivals fund what their phase calls for and their money allows %s" % [_rivals_off_their_phase(GameState.season_year)])
 	GameState.season.round_index = GameState.season.fixture.size()
 	GameState.rival_budgets["MEL"] = {"recruiting": 0, "development": 0, "high_performance": 0}
 	GameState.open_offseason()
-	_check(_rivals_one_step_up() == 17,
-			"The off-season sets all 17 rivals' splits afresh, Melbourne's stripped one included")
+	_check(_rivals_off_their_phase(GameState.season_year + 1, true).is_empty() and GameState.season.clubs.size() == 18
+			and GameState.rival_budgets["MEL"] != {"recruiting": 0, "development": 0, "high_performance": 0},
+			"The off-season sets all 17 rivals' splits afresh, Melbourne's stripped one included %s" % [_rivals_off_their_phase(GameState.season_year + 1, true)])
 	var before: Dictionary = GameState.rival_budgets.duplicate(true)
 	_check(GameState.save_career() and GameState.load_career() and GameState.rival_budgets == before,
 			"Rivals' splits survive save and load")
@@ -251,32 +260,22 @@ func _test_money_questions() -> void:
 	_check(asked == [true, "none", false], "A $1.2m player is asked about when he's best or among the worst, not in between %s" % [asked])
 
 
-## How many rivals have one area a step over Standard, spending the whole budget.
-func _rivals_one_step_up() -> int:
-	var n := 0
+## The rivals not holding the split their phase calls for: a step up in one area, a
+## second where its money covers one, stepped down only when coach wages leave too little
+## for it. `any_phase`: any phase's split will do, for once retirements have moved where a
+## club stands since its split was set.
+func _rivals_off_their_phase(year: int, any_phase := false) -> Array:
+	var off := []
 	for code in GameState.season.clubs:
 		if str(code) == GameState.my_club:
 			continue
-		var levels: Array = (GameState.rival_budgets.get(str(code), {}) as Dictionary).values()
-		levels.sort()
-		if levels == [ClubBudget.STANDARD, ClubBudget.STANDARD, ClubBudget.STANDARD + 1]:
-			n += 1
-	return n
-
-
-## How many rivals hold exactly the split their phase calls for, inside the budget.
-func _rivals_fit_their_phase() -> int:
-	var n := 0
-	for code in GameState.season.clubs:
-		if str(code) == GameState.my_club:
-			continue
-		var got: Dictionary = GameState.rival_budgets.get(str(code), {})
-		var area: String = ClubBudget.PHASE_AREA[GameState._club_phase(str(code))]
-		var want := ClubBudget.defaults()
-		want[area] = ClubBudget.STANDARD + 1
-		if got == want and is_equal_approx(ClubBudget.total_m(got), ClubBudget.ANNUAL_M):
-			n += 1
-	return n
+		var room := ClubMoney.dial_room_m(GameState, str(code), year)
+		var phases: Array = ClubBudget.PHASE_AREA.keys() if any_phase else [GameState._club_phase(str(code))]
+		var wants := phases.map(func(ph): return ClubBudget.ai_allocation(ph, room))
+		var got: Dictionary = GameState.rival_budgets.get(code, {})
+		if not wants.has(got) or ClubBudget.total_m(got) > room + 0.001:
+			off.append(code)
+	return off
 
 
 func _test_rival_budget_fine() -> void:
@@ -289,14 +288,14 @@ func _test_rival_budget_fine() -> void:
 	_check(cut > 0.0 and is_equal_approx(YearEvents.rival_cut_m(GameState, "ESS", year), 0.0)
 			and is_equal_approx(YearEvents.budget_cut_m(GameState, year), 0.0),
 			"A fine on Melbourne cuts Melbourne's budget and no one else's")
-	_check(ClubBudget.total_m(GameState.rival_budgets["MEL"]) <= ClubBudget.ANNUAL_M - cut + 0.001
-			and is_equal_approx(ClubBudget.total_m(GameState.rival_budgets["ESS"]), ClubBudget.ANNUAL_M),
+	_check(ClubBudget.total_m(GameState.rival_budgets["MEL"]) <= ClubMoney.dial_room_m(GameState, "MEL", year) + 0.001
+			and ClubMoney.limit_for(GameState, "MEL", year) == ClubMoney.limit_for(GameState, "MEL", year + 1) - int(round(cut * 1000000.0)),
 			"Melbourne's split fits what the fine leaves")
 	# Fined after the off-season has set next year's splits.
 	GameState.department_budget_year = year
 	YearEvents._penalty(GameState, {"op": "fine", "club": "ESS", "amount": 500000})
 	_check(ClubBudget.total_m(GameState.rival_budgets["ESS"])
-			<= ClubBudget.ANNUAL_M - YearEvents.rival_cut_m(GameState, "ESS", year) + 0.001,
+			<= ClubMoney.dial_room_m(GameState, "ESS", year) + 0.001,
 			"A fine that lands after the splits are set still comes off Essendon's")
 
 

@@ -20,6 +20,9 @@ extends RefCounted
 ##   CAP   seed year clubs_over over_k found carried fined under_floor front back   (the season's cap tools, CapRules:
 ##         clubs past the cap and their names, last season's breaches found, clubs with carried room, deals paid unevenly)
 ##   HELP  seed year clubs_under_5_wins helped running_count your_club   (AFL help, AflHelp)
+##   MONEY seed year revenue_m(low/mean/high) limit_m wages_m dials_m tax_k left_m(low/mean/high) taxed repeat over_ask steps
+##         (club money as the season starts, ClubMoney: means over every club in 2027 dollars; over_ask is the coaches
+##         who started a job this season on more than 5% past their ask, steps the departments by level, Minimal to Elite)
 ##   WHY   seed year list ovr | group n pay ask   (rivals a club: pay and today's asking price, % of the cap)
 ##   STARS seed year stars kept out_of_contract kept_of_those   (the league's 40 best under 33, at rivals)
 ##   SUMMARY seed seasons pay_mean pay_low pay_high premiers most_flags best_run_top4 pay_vs_ladder
@@ -77,6 +80,7 @@ func _career(seed: int, seasons: int) -> void:
 		_cap_line(gs, seed, year)
 		var few: Array = gs.season.ladder_sorted().filter(func(r): return int(r["w"]) < AflHelp.WINS).map(
 				func(r): return "%s:%d" % [r["code"], int(r["w"])])
+		_money_line(gs, seed, year)
 		_why_line(gs, seed, year)
 		var stars := _stars(gs)   # before the close: it opens the off-season, and rivals re-sign at once
 		gs._close_season_awards()
@@ -287,6 +291,35 @@ func _cap_line(gs, seed: int, year: int) -> void:
 func _help_line(gs, seed: int, year: int, few: Array) -> void:
 	print("HELP %d %d under5=%s helped=%s count=%s yours=%s" % [seed, year, few, AflHelp.helped(gs, year),
 			gs.afl_help.get("bad", {}), gs.my_club])
+
+
+## Club revenue, coach wages, departments and tax (row 193), every club.
+func _money_line(gs, seed: int, year: int) -> void:
+	var sums := {"revenue": [], "limit": [], "wages": [], "dials": [], "tax": [], "left": []}
+	var taxed := []
+	var again := 0
+	var steps := [0, 0, 0, 0]
+	for code in gs.season.lists:
+		var book := ClubMoney.book(gs, str(code), year)
+		sums["revenue"].append(ClubMoney.revenue(gs, str(code)) / 1e6)
+		for k in book:
+			sums[k].append(int(book[k]) / 1e6)
+		if int(book["tax"]) > 0:
+			taxed.append(str(code))
+			again += 1 if ClubMoney.repeated(gs, str(code), year) else 0
+		for area in ClubBudget.AREA_ORDER:
+			steps[gs.club_budget_level(str(code), area)] += 1
+	var over_ask := 0
+	for cid in gs.coaches:
+		var c: Dictionary = gs.coaches[cid]
+		var stints: Array = c.get("stints", [])
+		if str(c.get("status", "")) == "club" and not stints.is_empty() and int(stints[-1][2]) == year \
+				and int(c.get("wage", 0)) > ClubMoney.coach_ask(c, str(c["job"])) * 1.05:
+			over_ask += 1
+	var rng3 := func(k: String) -> String: return "%.2f/%.2f/%.2f" % [sums[k].min(), _mean(sums[k]), sums[k].max()]
+	print("MONEY %d %d revenue=%s limit=%s wages=%s dials=%s tax=%d left=%s taxed=%s repeat=%d over_ask=%d steps=%s" % [seed, year,
+			rng3.call("revenue"), rng3.call("limit"), rng3.call("wages"), rng3.call("dials"), roundi(_mean(sums["tax"]) * 1000),
+			rng3.call("left"), taxed, again, over_ask, steps])
 
 
 ## The league's 40 best under 33 at rival clubs: {id: {club, due}}.

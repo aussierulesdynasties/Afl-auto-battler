@@ -248,6 +248,9 @@ var dead_cap := {}
 var cap_book := {}
 ## Each club's run of seasons under five wins, and who the AFL helped when (AflHelp).
 var afl_help := {}
+## Every club's revenue and whether it has been past the football department's soft
+## cap (ClubMoney, row 193). Saved.
+var club_money := {}
 ## Milestone games (Milestones). Saved.
 var milestone_log := Milestones.empty()   # milestone games (Milestones.gd)
 ## Players who have left the game: id -> his name card (CareerFacts.name_card),
@@ -1294,6 +1297,7 @@ func _save_state() -> Dictionary:
 		"dead_cap": dead_cap,
 		"cap_book": cap_book,
 		"afl_help": afl_help,
+		"club_money": club_money,
 		"conditioning": conditioning,
 		"preseason": preseason,
 		"captaincy": captaincy,
@@ -1586,7 +1590,6 @@ func _restore_career(state: Dictionary) -> bool:
 	# A save from before rivals had budgets: Standard until the next off-season or new season sets them.
 	rival_budgets = state.get("rival_budgets", {})
 	Season.beat()
-	_ensure_department_budget()
 	season_wrap = state.get("season_wrap", {})
 	offseason_log = state.get("offseason_log", [])
 	trade_offers = state.get("trade_offers", [])
@@ -1732,6 +1735,7 @@ func _restore_career(state: Dictionary) -> bool:
 				continue
 			bare.append(club)
 		CoachMarket.staff_new_clubs(coaches, bare, my_club, season_year - 1, career_seed)
+	_load_club_money(state)
 	Season.beat()
 	# A card drawn before the story deck (2026-10-11) has no template behind
 	# it: this week's card is drawn again from the deck, once.
@@ -2350,6 +2354,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	dead_cap = {}
 	cap_book = {}
 	afl_help = {}
+	club_money = {}
 	_bars = {}
 	_fa_phase = {}
 	_repl_class = {}
@@ -4490,9 +4495,12 @@ func start_season(club_code: String, list: Array, save := true) -> void:
 			if job != "SC":
 				staff_vacancies.append({"job": job, "reason": ""})
 	CoachMarket.staff_new_clubs(coaches, bare, my_club, season_year - 1, career_seed)
-	_ensure_department_budget()
+	ClubMoney.open(self)
+	for cid in coaches:
+		CoachMarket.ensure_fields(coaches[cid], season_year)
 	if department_budget_year <= 0:
 		department_budget_year = season_year
+	_ensure_department_budget()
 	_set_rival_budgets(season_year, true)
 	_open_board_season()
 	_captaincy_refresh()
@@ -4602,6 +4610,7 @@ func prepare_interactive_match() -> bool:
 	preseason_sim_to_round1()
 	_merger_cut_by_club()
 	_staff_before_round_one()
+	ClubMoney.lock_season(self)
 	_settle_week_event()
 	YearEvents.settle_top_up(self)
 	MidseasonDraft.settle(self)
@@ -4884,6 +4893,7 @@ func _advance_prep() -> void:
 	preseason_sim_to_round1()
 	_merger_cut_by_club()
 	_staff_before_round_one()
+	ClubMoney.lock_season(self)
 	Season.beat()
 	_settle_week_event()
 	Season.beat()
@@ -9161,6 +9171,7 @@ func _close_season_awards() -> void:
 	# stays the newest item in the feed.
 	_close_season_achievements()
 	_board_season_end()
+	ClubMoney.settle_season(self)   # revenue moves with the finish before anyone hires on it
 	_coaching_offseason()
 	# Coach arcs: a sacked or poached coach changes clubs (ClubMoves).
 	ClubMoves.season_close(self)
@@ -9889,8 +9900,25 @@ func cap_room() -> int:
 # ---------------------------------------------------------------------------
 # Annual club department budget
 # ---------------------------------------------------------------------------
-## Cleans department_budget: folds an old Football line, clamps every area, and steps the best-funded
-## area down until the allocation fits a year cut by a fine.
+## The clubs' money from a save. One from before row 193 gets every club's revenue and
+## what its coaches would ask for the jobs they hold; the season it was in keeps its split.
+func _load_club_money(state: Dictionary) -> void:
+	club_money = (state.get("club_money", {}) as Dictionary).duplicate(true)
+	if season == null:
+		return
+	if club_money.is_empty():
+		for cid in coaches:
+			CoachMarket.ensure_fields(coaches[cid], season_year)
+		ClubMoney.open(self)
+		club_money["kept"] = season_year
+		if season_closed() and department_budget_year > season_year:
+			_set_rival_budgets(season_year + 1)
+	_ensure_department_budget()
+
+
+## Cleans department_budget: folds an old Football line, clamps every area and, until Round 1,
+## steps the best-funded area down until the allocation fits what our money leaves after coach
+## wages. Once the season is under way its split stands.
 func _ensure_department_budget() -> void:
 	# A save from before row 99 still holds the Football department line.
 	if department_budget.has(ClubBudget.OLD_FOOTBALL):
@@ -9898,12 +9926,11 @@ func _ensure_department_budget() -> void:
 	var clean := ClubBudget.defaults()
 	for area in ClubBudget.AREA_ORDER:
 		clean[area] = ClubBudget.clamp_level(int(department_budget.get(area, ClubBudget.STANDARD)))
-	# A fine's cut can leave the allocation over the year's budget: the
-	# best-funded area steps down until it fits. Without a cut the
-	# allocation is left as it was (set_department_budget already keeps it
-	# legal).
-	var cap := department_budget_annual_m()
-	department_budget = ClubBudget.fit_to(clean, cap) if cap < ClubBudget.ANNUAL_M else clean
+	department_budget = clean
+	if season == null or my_club == "" or club_money.is_empty() or int(club_money.get("kept", 0)) >= department_budget_year:
+		return
+	if season_closed() or season.round_index == 0:
+		department_budget = ClubBudget.fit_to(clean, department_room_m())
 
 
 ## The funding level `club` has set for `area`: yours from your budget, a
@@ -9916,8 +9943,8 @@ func club_budget_level(club: String, area: String) -> int:
 
 
 ## Every club splits its budget for football year `year` from where it stands
-## now, as anyone can see it (_club_phase), inside the same money as yours. A
-## league fine comes off a rival's as it does off yours. `missing`: only the
+## now, as anyone can see it (_club_phase), inside what its own money leaves
+## after coach wages (ClubMoney), as yours is. `missing`: only the
 ## clubs without a split (a career's start, a new club's first season).
 func _set_rival_budgets(year: int, missing := false) -> void:
 	if not missing:
@@ -9926,16 +9953,15 @@ func _set_rival_budgets(year: int, missing := false) -> void:
 		var club := str(code)
 		if rival_budgets.has(club) or (season.lists.get(club, []) as Array).is_empty():
 			continue
-		rival_budgets[club] = ClubBudget.ai_allocation(_club_phase(club),
-				ClubBudget.ANNUAL_M - YearEvents.rival_cut_m(self, club, year))
+		rival_budgets[club] = ClubBudget.ai_allocation(_club_phase(club), ClubMoney.dial_room_m(self, club, year))
 
 
-## A fine that lands once the off-season has set next year's splits still comes
-## off a rival's, as _ensure_department_budget takes it off yours.
+## A fine, or a coach signed once the off-season has set next year's splits, still
+## comes off a rival's, as _ensure_department_budget takes it off yours.
 func refit_rival_budget(club: String) -> void:
 	if department_budget_year == season_year + 1 and rival_budgets.has(club):
 		rival_budgets[club] = ClubBudget.fit_to(rival_budgets[club],
-				ClubBudget.ANNUAL_M - YearEvents.rival_cut_m(self, club, department_budget_year))
+				ClubMoney.dial_room_m(self, club, department_budget_year))
 
 
 ## Each club's scouts read prospects as sharply as its own Recruiting money buys.
@@ -9961,16 +9987,65 @@ func department_budget_spent_m() -> float:
 	return ClubBudget.total_m(department_budget)
 
 
-## The year's budget less the allocation, in millions.
+## What coach wages and the allocation leave of our money, tax counted, in millions.
 func department_budget_remaining_m() -> float:
-	return department_budget_annual_m() - department_budget_spent_m()
+	return department_room_m() - department_budget_spent_m()
 
 
-## What the board gives for the football year being set: $10.5m, less a
-## league fine's cut (YearEvents) that year.
-func department_budget_annual_m() -> float:
-	var year := season_year + (1 if season_closed() else 0)
-	return ClubBudget.ANNUAL_M - YearEvents.budget_cut_m(self, year)
+## The football year the money on screen is for: the coming one once the season has closed.
+func money_year() -> int:
+	return season_year + (1 if season_closed() else 0)
+
+
+## What coach wages leave the three departments, in millions (ClubMoney.dial_room_m).
+func department_room_m() -> float:
+	return ClubMoney.dial_room_m(self, my_club, money_year())
+
+
+## How many dollars (2027) short we are of going after `cid` for `job` at `over` his ask,
+## 0 when there is room. Departments are lowered first: none drops by itself.
+func coach_short(cid: String, job: String, over := 0.0) -> int:
+	var bill := _bill_with(cid, job, over) + ClubMoney.dials(self, my_club)
+	return 0 if bill <= ClubMoney.spendable(self, my_club, money_year()) else maxi(1, -coach_left(cid, job, over))
+
+
+## What we would have left (2027 dollars, tax counted) with him in `job` at `over` his ask;
+## below 0 when we can't pay him.
+func coach_left(cid: String, job: String, over := 0.0) -> int:
+	return int(ClubMoney.book(self, my_club, money_year(), _bill_with(cid, job, over))["left"])
+
+
+## Our coach wages with `cid` in `job`. A promotion frees his old wage, and the coach he
+## replaces frees his, less what a lower job would pay him.
+func _bill_with(cid: String, job: String, over: float) -> int:
+	var c: Dictionary = coaches.get(cid, {})
+	var bill := ClubMoney.staff_wages(coaches, my_club, job) + ClubMoney.counted(ClubMoney.YOUR_WAGE, "SC")
+	if str(c.get("club", "")) == my_club and str(c.get("job", "")) != job:
+		bill -= ClubMoney.paid_to(c)
+	bill += ClubMoney.offer(ClubMoney.coach_ask(c, job), over)
+	var resigning := str(c.get("club", "")) == my_club and str(c.get("job", "")) == job
+	var ans := coach_room_answer(job) if not _vacancy_open(job) and not resigning else {}
+	if str(ans.get("move", "")) != "":
+		bill += ClubMoney.coach_ask(coaches[str(ans["cid"])], str(ans["move"]))
+	return bill
+
+
+## What we may still pay all our assistants when the club fills a job for us, $150k
+## held for each other open one.
+func _staff_most(job: String) -> int:
+	var others := staff_vacancies.filter(func(v): return str(v["job"]) != job).size()
+	return ClubMoney.spendable(self, my_club, money_year()) - ClubMoney.dials(self, my_club) \
+			- ClubMoney.counted(ClubMoney.YOUR_WAGE, "SC") - others * ClubMoney.ASSISTANT_MIN
+
+
+## What raising `area` a level takes from what we have left, tax counted (2027 dollars);
+## what lowering it one gives back when `by` is -1.
+func department_step_cost(area: String, by := 1) -> int:
+	var now := ClubMoney.book(self, my_club, money_year())
+	var level := department_budget_level(area)
+	var step := int(round((ClubBudget.cost_m(level + by) - ClubBudget.cost_m(level)) * 1000000.0))
+	var then := ClubMoney.book(self, my_club, money_year(), int(now["wages"]), int(now["dials"]) + step)
+	return absi(int(now["left"]) - int(then["left"]))
 
 
 ## Whether area may be set to level within this year's budget.
@@ -9980,7 +10055,7 @@ func can_set_department_budget(area: String, level: int) -> bool:
 	_ensure_department_budget()
 	var trial: Dictionary = department_budget.duplicate()
 	trial[area] = level
-	return ClubBudget.total_m(trial) <= department_budget_annual_m() + 0.001
+	return level <= int(department_budget[area]) or ClubBudget.total_m(trial) <= department_room_m() + 0.000001
 
 
 ## Set one department for the coming season. The allocation can only be
@@ -9991,10 +10066,10 @@ func set_department_budget(area: String, level: int) -> Dictionary:
 		return {"ok": false, "reason": "Department funding is set during the off-season."}
 	if not ClubBudget.valid_area(area) or level < 0 or level >= ClubBudget.LEVELS.size():
 		return {"ok": false, "reason": "Unknown funding level."}
-	if department_budget_annual_m() < ClubBudget.ANNUAL_M and not can_set_department_budget(area, level):
-		return {"ok": false, "reason": "That allocation would exceed this year's $%.1fm club budget, after the league's fine." 				% department_budget_annual_m()}
 	if not can_set_department_budget(area, level):
-		return {"ok": false, "reason": "That allocation would exceed the %s annual club budget." % ClubBudget.money_m(ClubBudget.ANNUAL_M)}
+		return {"ok": false, "reason": "%s costs %s more. We have %s left." % [ClubBudget.level_label(level),
+				ClubMoney.text(department_step_cost(area, level - department_budget_level(area)), money_year()),
+				ClubMoney.text(int(ClubMoney.book(self, my_club, money_year())["left"]), money_year())]}
 	department_budget[area] = level
 	department_budget_year = season_year + 1
 	mark_dirty()
@@ -10081,6 +10156,7 @@ func open_offseason(keep_staff := false) -> void:
 	for ev in Ambitions.season_end(self):
 		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
 	_factions_season_end()
+	ClubMoney.settle_season(self)
 	CapRules.settle_season(self)   # what each club paid this season, before the money moves on
 	AflHelp.settle_season(self)
 	offseason_year = season_year
@@ -18327,8 +18403,9 @@ func coach_room_answer(job: String) -> Dictionary:
 ## or approached (a rival's). If the rival's club keeps him, the coach in the
 ## job stays where he is. {"joined", "line"}; {} when it can't go ahead now.
 ## Marks dirty.
-func coach_room_go(cid: String, job: String) -> Dictionary:
-	if job == "" or coach_room_job(cid) != job:
+## `over`: how far over his ask we go for a rival's coach.
+func coach_room_go(cid: String, job: String, over := 0.0) -> Dictionary:
+	if job == "" or coach_room_job(cid) != job or coach_short(cid, job, over) > 0:
 		return {}
 	var c: Dictionary = coaches[cid]
 	if CoachBoard.OUT_OF_WORK.has(str(c.get("status", ""))):
@@ -18337,7 +18414,7 @@ func coach_room_go(cid: String, job: String) -> Dictionary:
 		var signed := CoachBoard.signed_line(c, job)
 		add_news("coaching", signed)
 		return {"joined": true, "line": "%s %s" % [signed, room]}
-	return _approach(cid, job, true)
+	return _approach(cid, job, true, over)
 
 
 ## The coach in your `job` makes room: he takes the lower open job he agreed
@@ -18368,7 +18445,7 @@ func _make_room(job: String) -> String:
 ## Signs a coach out of work into one of your open jobs (row 191, step 2), with
 ## a line in the news. False when he can't be signed for it now. Marks dirty.
 func sign_free_coach(cid: String, job: String) -> bool:
-	if not coach_sign_jobs(cid).has(job):
+	if not coach_sign_jobs(cid).has(job) or coach_short(cid, job) > 0:
 		return false
 	var c: Dictionary = coaches[cid]
 	appoint_staff(job, cid)
@@ -18392,30 +18469,49 @@ func coach_approach_jobs(cid: String) -> Array:
 ## season); if he stays, he turns us down for the rest of the window. If he
 ## comes, his club fills the job he left from coaches out of work.
 ## {"joined": bool, "line": the answer in football terms}; {} when he can't
-## be approached for it now. Marks dirty.
-func approach_coach(cid: String, job: String) -> Dictionary:
-	if not coach_approach_jobs(cid).has(job):
+## be approached for it now or we can't pay him. `over`: how far over his ask we
+## go, 0 to ClubMoney.OVER_ASK_MAX. Marks dirty.
+func approach_coach(cid: String, job: String, over := 0.0) -> Dictionary:
+	if not coach_approach_jobs(cid).has(job) or coach_short(cid, job, over) > 0:
 		return {}
-	return _approach(cid, job, false)
+	return _approach(cid, job, false, over)
+
+
+## How he weighs his own club against our offer, of 100: he stays at 50 or more
+## (CoachMarket.STAY_BAR). No roll.
+func coach_offer_weight(cid: String, job: String, over := 0.0) -> int:
+	var c: Dictionary = coaches.get(cid, {})
+	var ask := ClubMoney.coach_ask(c, job)
+	return int(round(100.0 * CoachMarket.stay_chance(c, CoachBoard.counter_offer(c), job, season_year,
+			_club_season(str(c.get("club", ""))), ClubMoney.over_ask_points(over))))
+
+
+## `club`'s season as its coaches weigh it: goal met, finals, a flag.
+func _club_season(club: String) -> Dictionary:
+	var r: Dictionary = (_coach_market_ctx({}, {})["results"] as Dictionary).get(club, {}).duplicate()
+	r["flag"] = premier() == club
+	return r
 
 
 ## The approach itself; `room`: make room in the filled job if he comes.
-func _approach(cid: String, job: String, room: bool) -> Dictionary:
+func _approach(cid: String, job: String, room: bool, over := 0.0) -> Dictionary:
 	var c: Dictionary = coaches[cid]
 	var home := str(c.get("club", ""))
 	var old_job := str(c.get("job", ""))
-	var result: Dictionary = (_coach_market_ctx({}, {})["results"] as Dictionary).get(home, {}).duplicate()
-	result["flag"] = premier() == home
+	var result := _club_season(home)
+	var ask := ClubMoney.coach_ask(c, job)
 	var offer := CoachBoard.counter_offer(c)
 	var line := ""
 	var joined := false
-	if CoachMarket.ai_counter(c, job, season_year, result):
+	if CoachMarket.ai_counter(c, job, season_year, result, ClubMoney.over_ask_points(over)):
 		CoachBoard.mark_turned_down(c, my_club, season_year)
 		line = CoachBoard.stayed_line(c, home, offer, result)
 	else:
 		var made := _make_room(job) if room else ""
-		appoint_staff(job, cid)
-		CoachMarket.fill_club_job(coaches, home, old_job, season_year, career_seed)
+		appoint_staff(job, cid, over)
+		CoachMarket.fill_club_job(coaches, home, old_job, season_year, career_seed,
+				ClubMoney.wage_limit(self, home, money_year()))
+		refit_rival_budget(home)
 		line = CoachBoard.joined_line(c, home, job)
 		joined = true
 		if made != "":
@@ -18447,7 +18543,7 @@ func _coaching_offseason() -> void:
 	var promised := {}
 	for a in coach_approaches:
 		if not bool(a.get("kept", false)):
-			promised[str(a["cid"])] = [str(a["club"]), str(a["job"])]
+			promised[str(a["cid"])] = [str(a["club"]), str(a["job"]), float(a.get("over", 0.0))]
 	ctx["promised"] = promised
 	# The Council first: a member at the end of his tether walks out, at every
 	# club (Council.season_end); then the market moves everyone else.
@@ -18479,11 +18575,7 @@ func _coaching_offseason() -> void:
 ## Your club's season as a coach weighs it when a rival approaches him
 ## (CoachMarket.stay_chance): board goal met, finals, a flag.
 func _my_coach_result() -> Dictionary:
-	if season == null:
-		return {}
-	var r: Dictionary = (_coach_market_ctx({}, {})["results"] as Dictionary).get(my_club, {}).duplicate()
-	r["flag"] = premier() == my_club
-	return r
+	return {} if season == null else _club_season(my_club)
 
 
 ## The market's view of the season just played: each club's board goal met
@@ -18502,7 +18594,8 @@ func _coach_market_ctx(the_coaches: Dictionary, archive: Dictionary) -> Dictiona
 				"severe": not met and pos >= table.size() - 2 and int(club_expect.get(code, club_count)) <= 10}
 	return {"coaches": the_coaches, "archive": archive,
 			"year": season_year, "my_club": my_club, "clubs": GameDB.active_clubs(season_year + 1),
-			"results": results, "premier": premier(), "seed": career_seed}
+			"results": results, "premier": premier(), "seed": career_seed,
+			"money": {} if the_coaches.is_empty() else ClubMoney.market_money(self, season_year + 1)}
 
 
 ## Your coaches no rival may take: everyone but those you let go or did not
@@ -18538,7 +18631,8 @@ func _find_coach_approaches() -> void:
 		var n: Dictionary = copy.get(cid, {})
 		if str(n.get("status", "")) == "club" and str(n.get("club", "")) not in ["", my_club]:
 			coach_approaches.append({"cid": cid, "from_job": str(c.get("job", "")), "club": str(n["club"]),
-					"job": str(n["job"]), "choice": "", "kept": false, "text": ""})
+					"job": str(n["job"]), "choice": "", "kept": false, "text": "",
+					"over": float(n.get("over_ask", 0.0))})
 	for a in coach_approaches:
 		add_news("coaching", "%s want your %s, %s, as their %s." % [GameDB.club_name(str(a["club"])),
 				CoachMarket._job_word(str(a["from_job"])), _coach_name(coaches[str(a["cid"])]),
@@ -18565,7 +18659,14 @@ func approach_weight(i: int, choice: String) -> int:
 		return 0
 	var a: Dictionary = coach_approaches[i]
 	var c: Dictionary = coaches.get(str(a["cid"]), {})
-	return int(round(100.0 * CoachMarket.stay_chance(c, choice, str(a["job"]), season_year, _my_coach_result())))
+	return int(round(100.0 * CoachMarket.stay_chance(c, choice, str(a["job"]), season_year, _my_coach_result(),
+			_approach_points(a))))
+
+
+## The points a rival's money over his ask takes off his weighing (ClubMoney.over_ask_points).
+func _approach_points(a: Dictionary) -> int:
+	var ask := ClubMoney.coach_ask(coaches.get(str(a["cid"]), {}), str(a["job"]))
+	return ClubMoney.over_ask_points(float(a.get("over", 0.0)))
 
 
 ## Why you can't offer him senior assistant, or "" when you can.
@@ -18579,7 +18680,15 @@ func approach_promote_block(i: int) -> String:
 	if staff.has("SA"):
 		var sa: Dictionary = coaches.get(str(staff["SA"]), {})
 		return "%s is your senior assistant." % _coach_name(sa)
-	return ""
+	return "We can't pay him, even with every department at Minimal." if approach_promote_short(i) else ""
+
+
+## Whether his senior assistant's wage is past what we could pay next season with every
+## department at Minimal: rivals answer before the off-season, when next year's are still to set.
+func approach_promote_short(i: int) -> bool:
+	var year := season_year + 1
+	var dials := int(round(ClubBudget.AREA_ORDER.size() * ClubBudget.cost_m(0) * 1000000.0))
+	return _bill_with(str(coach_approaches[i]["cid"]), "SA", 0.0) + dials > ClubMoney.spendable(self, my_club, year)
 
 
 ## Answer approach `i`: "promote" (senior assistant), "stay" (ask him to
@@ -18600,7 +18709,7 @@ func answer_approach(i: int, choice: String) -> String:
 	a["choice"] = choice
 	if choice == "go":
 		a["text"] = "%s will join %s after the season. You wished him well." % [who, rival]
-	elif CoachMarket.stays(c, choice, str(a["job"]), season_year, career_seed, _my_coach_result()):
+	elif CoachMarket.stays(c, choice, str(a["job"]), season_year, career_seed, _my_coach_result(), _approach_points(a)):
 		a["kept"] = true
 		if choice == "promote":
 			var old := str(c.get("job", ""))
@@ -18744,12 +18853,12 @@ func staff_shortlist(job: String) -> Array:
 	return out
 
 
-## Appoint a coach to one of your open jobs. Promoting your own assistant
-## opens his old job instead.
-func appoint_staff(job: String, cid: String) -> void:
-	if not coaches.has(cid):
+## Appoint a coach to one of your open jobs, if we can pay him (coach_short).
+## Promoting your own assistant opens his old job instead.
+func appoint_staff(job: String, cid: String, over := 0.0) -> void:
+	if not coaches.has(cid) or coach_short(cid, job, over) > 0:
 		return
-	var left := CoachMarket.appoint_mine(coaches, cid, my_club, job, season_year, career_seed)
+	var left := CoachMarket.appoint_mine(coaches, cid, my_club, job, season_year, career_seed, over)
 	_let_down(job, cid)
 	_close_vacancy(job)
 	if left != "":
@@ -18761,12 +18870,17 @@ func appoint_staff(job: String, cid: String) -> void:
 ## Fills your open staff job from the market; when that moves a coach of yours up, his old job opens.
 ## Marks dirty.
 func auto_fill_staff(job: String) -> void:
-	var left := CoachMarket.auto_fill(coaches, my_club, job, season_year, career_seed)
+	var left := CoachMarket.auto_fill(coaches, my_club, job, season_year, career_seed, _staff_most(job))
 	_let_down(job, str(Coaches.staff(coaches, my_club).get(job, "")))
 	_close_vacancy(job)
 	if left != "":
 		staff_vacancies.append({"job": left, "reason": "Filled from within: his old job is open."})
 	_dirty = true
+
+
+## Whether Auto-fill has a coach we can pay for `job`.
+func can_auto_fill(job: String) -> bool:
+	return CoachMarket.auto_pick(coaches, my_club, job, season_year, career_seed, _staff_most(job)) != ""
 
 
 ## Removes the open job from staff_vacancies.
@@ -18817,21 +18931,26 @@ func expiring_staff() -> Array:
 	return out
 
 
-## Re-sign your expiring assistant on his terms (CoachMarket.assistant_stance).
+## Re-sign your expiring assistant on his terms (CoachMarket.assistant_stance) and his
+## ask now. Nothing happens when we can't pay it (coach_short).
 func resign_staff(cid: String) -> void:
 	if not coaches.has(cid):
 		return
 	var c: Dictionary = coaches[cid]
-	if str(c.get("club", "")) != my_club or not expiring_staff().has(c):
+	if str(c.get("club", "")) != my_club or not expiring_staff().has(c) or coach_short(cid, str(c["job"])) > 0:
 		return
 	CoachMarket.resign(c, season_year)
 	_dirty = true
 
 
 ## At the rollover an assistant you did not decide on stays, on his terms -
-## as an expiring player you leave alone is re-signed.
+## as an expiring player you leave alone is re-signed. One we can't pay leaves.
 func _settle_staff_contracts() -> void:
 	for c in expiring_staff():
+		if coach_short(str(c["cid"]), str(c["job"])) > 0:
+			add_news("coaching", "%s leaves: his new deal was more than our football department had left." % _coach_name(c))
+			release_staff(str(c["cid"]))
+			continue
 		CoachMarket.resign(c, season_year)
 
 
@@ -18855,12 +18974,20 @@ func _expire_my_promises() -> void:
 			CoachMarket.break_promise(c)
 
 
-## A season never starts a staff member short: open jobs are auto-filled.
+## A season never starts a staff member short: open jobs are auto-filled. Left until then
+## with no money for anyone, a department pays for it and the news says so.
 func _fill_open_staff() -> void:
 	var guard := 0
+	_ensure_department_budget()
+	var split := department_budget.duplicate()
 	while not staff_vacancies.is_empty() and guard < 12:
 		guard += 1
 		auto_fill_staff(str(staff_vacancies[0]["job"]))
+	_ensure_department_budget()
+	for area in ClubBudget.AREA_ORDER:
+		if int(department_budget[area]) < int(split[area]):
+			add_news("coaching", "%s drops to %s to pay the coaches the club signed for us." % [
+					ClubBudget.AREA_LABEL[area], ClubBudget.level_label(int(department_budget[area]))])
 
 
 # ---------------------------------------------------------------------------

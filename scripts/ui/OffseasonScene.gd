@@ -277,76 +277,10 @@ func _undo_row(hv: VBoxContainer) -> void:
 	row.add_child(b)
 
 
-## The Budget tab: the year's budget, spent and left, and each department with Lower and Raise.
+## The Budget tab: our football department's money, the three departments with Lower and
+## Raise, what each coach is paid, and what every club spends (DepartmentMoney).
 func _budget(body: VBoxContainer) -> void:
-	var year := GameState.department_budget_year if GameState.department_budget_year > 0 \
-			else GameState.season_year + 1
-	body.add_child(UiKit.lbl("Club budget · %d" % year, UiKit.NAME, UiKit.EMPH, true))
-	body.add_child(_para(
-			"We have %s to spend on the football year. It resets next off-season. Nothing carries over." \
-			% ClubBudget.money_m(ClubBudget.ANNUAL_M, year), 13, UiKit.MUTED))
-	var spent := GameState.department_budget_spent_m()
-	var remaining := GameState.department_budget_remaining_m()
-	var summary := UiKit.lbl("%s spent  ·  %s left" % [ClubBudget.money_m(spent, year), ClubBudget.money_m(maxf(0.0, remaining), year)],
-			14, UiKit.TEXT, true)
-	summary.name = "BudgetSummary"
-	body.add_child(summary)
-	# A league fine (YearEvents) cuts this year's budget: say so beside the total.
-	var fine_cut := ClubBudget.ANNUAL_M - GameState.department_budget_annual_m()
-	if fine_cut > 0.001:
-		var fine := _para("The league's fine takes %s off our budget this year." % ClubBudget.money_m(fine_cut, year), 13, UiKit.BAD)
-		fine.name = "BudgetFine"
-		body.add_child(fine)
-	body.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-
-	for area in ClubBudget.AREA_ORDER:
-		var level := GameState.department_budget_level(area)
-		var card := UiKit.panel(UiKit.PANEL, UiKit.GAP, 8)
-		card.name = "Budget_" + area
-		body.add_child(card)
-		var v := UiKit.vbox(UiKit.Space.TIGHT)
-		card.add_child(v)
-		var head := UiKit.hbox(UiKit.GAP)
-		v.add_child(head)
-		var label := UiKit.lbl(str(ClubBudget.AREA_LABEL[area]), UiKit.BODY, UiKit.TEXT, true)
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(label)
-		head.add_child(UiKit.line("%s · %s" % [
-				ClubBudget.level_label(level), ClubBudget.money_m(ClubBudget.cost_m(level), year)], 13, UiKit.MUTED, true))
-
-		var current := _para(ClubBudget.benefit_text(area, level), 13, UiKit.TEXT)
-		current.name = "BudgetBenefit_" + area
-		v.add_child(current)
-
-		var next_text := UiKit.lbl("", 12, UiKit.MUTED)
-		next_text.name = "BudgetNext_" + area
-		next_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if level < ClubBudget.LEVELS.size() - 1:
-			next_text.text = "Raise to %s (%s). %s" % [
-					ClubBudget.level_label(level + 1), ClubBudget.money_m(ClubBudget.cost_m(level + 1), year),
-					ClubBudget.benefit_text(area, level + 1)]
-		else:
-			next_text.text = "Fully funded."
-		v.add_child(next_text)
-
-		var controls := UiKit.hbox(UiKit.Space.CLOSE)
-		v.add_child(controls)
-		var lower := UiKit.btn("Lower", UiKit.SECONDARY)
-		lower.name = "BudgetLower_" + area
-		lower.custom_minimum_size.y = 44
-		lower.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lower.disabled = level <= 0
-		lower.pressed.connect(_change_budget.bind(area, level - 1))
-		controls.add_child(lower)
-
-		var raise := UiKit.btn("Raise", UiKit.SECONDARY)
-		raise.name = "BudgetRaise_" + area
-		raise.custom_minimum_size.y = 44
-		raise.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		raise.disabled = level >= ClubBudget.LEVELS.size() - 1 \
-				or not GameState.can_set_department_budget(area, level + 1)
-		raise.pressed.connect(_change_budget.bind(area, level + 1))
-		controls.add_child(raise)
+	DepartmentMoney.fill(body, _wide(), _change_budget)
 
 
 ## Sets a department's level, keeps any refusal as the notice and rebuilds.
