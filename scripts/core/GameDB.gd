@@ -708,7 +708,8 @@ func mark_unicorns(list: Array) -> void:
 ## a season's line only shows where a player starts. Keyed by his club in the
 ## data season and his real name (two Bailey Williamses), each with the lines
 ## he plays: 3+ seasons of 5+ games there since 2019, Daicos's by the
-## director's word. A utility's headline OVR is Rating.UTILITY_BONUS higher,
+## director's word. Luke Jackson's too (director 2026-12-13: "an inside
+## mid/ruck/keyfwd"). A utility's headline OVR is Rating.UTILITY_BONUS higher,
 ## and selection can pick him in each of his lines (Ratings.second_positions).
 const UTILITIES := {
 	"ADE|Isaac Cumming": ["DEF", "MID"],
@@ -722,6 +723,7 @@ const UTILITIES := {
 	"COL|Nick Daicos": ["DEF", "MID", "FWD"],
 	"ESS|Andrew McGrath": ["DEF", "MID"],
 	"FRE|Hayden Young": ["DEF", "MID"],
+	"FRE|Luke Jackson": ["MID", "RUCK", "FWD"],
 	"GCS|Daniel Rioli": ["DEF", "FWD"],
 	"GCS|Lachie Weller": ["DEF", "MID"],
 	"GEE|Jack Bowes": ["DEF", "MID"],
