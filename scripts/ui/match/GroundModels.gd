@@ -672,9 +672,14 @@ const SEAT_COLOURS := {
 	# colour; 2a's tan in the sun is sun between the roof's shadow stripes). Fitted per channel, in linear light, to 2a's
 	# shaded lower seats (58/62/72; the old grey-blue drew 58/74/94, too blue under a sky that is itself less blue than
 	# the photo's, so paint, not light). PROVISIONAL until the sky item: refit then, as the balustrade's clear share.
-	"seat_lo_grey": Color(0.540, 0.454, 0.475),
+	# Upper and lower refit 13 Dec: empty seats (crowd 1,500) at 2a's spot against 2a, same box per tier, per
+	# channel in linear light, each game read first divided by a true neutral card (linear 0.2591) set in that box
+	# under the same light, so only paint is fitted (the cards: upper 0.95 of lower, both a little yellow, B/G 0.85,
+	# which is the light's); the frame's exposure from the lower tier. The upper seats drew neutral grey (Lab a/b
+	# about 1) where 2a's are warm sand (+5/+10); the lower seats mauve (a +6.9 against +3.8, B over G).
+	"seat_lo_grey": Color(0.517, 0.463, 0.434),
 	"seat_mid_blue": Color(0.592, 0.547, 0.585), "seat_mid_tan": Color(0.645, 0.558, 0.518),
-	"seat_up_pale": Color(0.278, 0.238, 0.209), "seat_up_dark": Color(0.171, 0.140, 0.116),
+	"seat_up_pale": Color(0.355, 0.271, 0.204), "seat_up_dark": Color(0.223, 0.162, 0.113),
 	# ENGIE Stadium: red tip-up seats on black shells with the odd orange one under the roofs, orange with
 	# some red at the open north-east end (a photo sphere in the stands, Jan 2019).
 	"seat_engie_red": Color8(206, 44, 40), "seat_engie_orange": Color8(232, 112, 36),
