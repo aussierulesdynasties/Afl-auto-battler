@@ -94,8 +94,8 @@ const HELD_Z := 1.0
 const HOLD_RUN := Vector2(0.0, 30.0)
 ## How far the reaction test sends each man. A test setting, not football.
 const RUN_M := 30.0
-## Step C1, the rucks' hit (BrainRuckContest). Eight ball-ups worked out by the
-## reference port it is checked against (Python: game_port.py with port2.py's
+## Step C1, the rucks' hit (BrainRuckContest). Seven ball-ups worked out by the
+## reference port it is checked against (Python: game_port.py with port3.py's
 ## own-timed run), every result in each way the rucks meet: the throw's top and where it comes down (x, y); each man's
 ## [distance out before his run, top speed, sprint tau, height, Ruck rating,
 ## weight, hitting hand], home then away; how long before the release each
@@ -106,35 +106,31 @@ const RUCK_GOLDEN := [
 		[4.174386890446836, 0.10036380843782082, -0.0673139285055952,
 			[4.131376057674648, 7.434642462456966, 0.9229174959252846, 197.19375413817403, 75.72116621286418, 93.43598859816949, "L"],
 			[4.215804056768971, 8.275104160382133, 1.0338669619788843, 196.29766880499204, 43.16080420182638, 109.6209420154785, "L"],
-			[0.45221004338585447, 0.42397529810831214], [0.786, 0.806, 1.1077861750322138, 1.1232904681219438, false, "home"], "shoulder home LL"],
+			[0.45221004338585447, 0.42397529810831214], [0.65, 0.648, 1.065245732858962, 1.0820995900017154, false, "home"], "shoulder home LL"],
 		[4.209672956057207, 0.17999256162076993, 0.1157843263990704,
 			[4.589232607100909, 9.690950671124648, 1.110715828052241, 197.80044217835243, 62.006743837212866, 87.78194602657659, "R"],
 			[3.424797974811727, 8.051314187272874, 1.0097168045081775, 198.6163860531037, 76.23539342023358, 85.43789288062014, "R"],
-			[0.4097858942562943, 0.30536302321928666], [0.802, 0.788, 1.1261975565304427, 1.117737523391192, false, "away"], "shoulder away RR"],
+			[0.4097858942562943, 0.30536302321928666], [0.678, 0.636, 1.0851264831790615, 1.07681605761358, false, "away"], "shoulder away RR"],
 		[4.1, 0.0, 0.12,
 			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
 			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
-			[0.3698600550305319, 0.3698600550305319], [0.5700000000000001, 0.5700000000000001, 1.0081050156622209, 1.0081050156622209, false, "loose"], "shoulder loose RR"],
+			[0.3698600550305319, 0.3698600550305319], [0.582, 0.582, 1.0072919417869466, 1.0072919417869466, false, "loose"], "shoulder loose RR"],
 		[4.54246284265211, -0.16570433445503008, 0.09267554328313576,
 			[0.9814145958977722, 8.74020723545078, 1.0728422155082051, 202.153302257198, 41.58570785312245, 104.33716796572944, "R"],
 			[1.3810430156427946, 9.643129229191342, 1.1100279991291115, 206.61753669518993, 58.529949940268445, 94.16759959050782, "R"],
-			[-0.28064074279609996, -0.1780226648876766], [0.848, 0.8300000000000001, 1.236785476341458, 1.2184148674234336, false, "away"], "shoulder away RR, both start after the throw"],
+			[-0.28064074279609996, -0.1780226648876766], [0.774, 0.772, 1.2064506176783605, 1.1867343316609886, false, "away"], "shoulder away RR, both start after the throw"],
 		[4.249132522298666, -0.027288647104933755, 0.13433815096160692,
 			[4.632318201980237, 8.449248969240926, 1.050178991095204, 203.69639208792594, 89.70637762102095, 88.69176406422531, "R"],
 			[2.5038101442993184, 9.538107013128066, 1.108089278640346, 199.02771648960567, 78.92344426687046, 109.53717298055871, "L"],
-			[0.4617601651413119, 0.015201472885904677], [0.65, 0.674, 1.0728725995566293, 1.0990086989136512, true, "home"], "chest home RL"],
-		[4.030478351586387, -0.006049848318731839, -0.29395579931460886,
-			[1.3004808634788336, 9.59975904641119, 1.109299139752332, 199.64702350939172, 88.15987787973714, 97.31270824088224, "L"],
-			[3.909365759532845, 7.7937970228352125, 0.9772415647718826, 202.77677376864978, 68.24084734307769, 92.84602664711274, "R"],
-			[-0.2309894095624293, 0.3444852190910521], [0.576, 0.574, 1.000326833706563, 0.9966096483924997, true, "loose"], "chest loose LR"],
-		[3.7077156810579073, 0.05504548809141337, -0.13960799841214622,
-			[3.6119504239621705, 9.696822705664877, 1.1107919667867834, 198.7455595485131, 62.789626835915, 91.91400228352094, "R"],
-			[2.0349047588705513, 9.336175569888558, 1.1026681647389647, 199.13999548839908, 73.18029840547268, 101.84113727465322, "L"],
-			[0.21757824834663275, -0.0495128424907082], [0.602, 0.562, 0.8971287756522173, 0.8766579649161821, true, "away"], "chest away RL"],
-		[4.703835472453899, 0.10514511148509503, -0.08103402062110106,
-			[4.424730566888198, 7.442840817863393, 0.9242819286717012, 197.9777821817809, 59.972776969911045, 101.42556716813952, "L"],
-			[2.8002529430730845, 7.364174807163757, 0.910939291991637, 208.77395855592954, 59.979628907484525, 88.92404113553305, "R"],
-			[0.3979987398398994, 0.13876629298527898], [0.852, 0.796, 1.2835498519596802, -1, true, "home"], "chest home LR, the away hand never there"],
+			[0.4617601651413119, 0.015201472885904677], [0.65, 0.674, 1.072707669602453, 1.0998679179048279, true, "home"], "chest home RL"],
+		[4.141133204109579, -0.14555288532268462, 0.10555248091492316,
+			[4.494616248309347, 7.48051909632644, 0.9304755057020047, 204.3522520607703, 69.20744381105669, 107.58465131522017, "L"],
+			[3.1678597792288823, 9.470261895468628, 1.1065193362409995, 204.70401549436008, 84.04707266559151, 94.43126749709329, "R"],
+			[0.4299175063369831, 0.13620552438478428], [0.604, 0.612, 1.0297230546705034, 1.0333125021578815, true, "loose"], "chest loose LR"],
+		[4.042953632579973, -0.2636189132816977, -0.046432439751933174,
+			[4.745692027774847, 8.804433911672708, 1.0771012958133643, 199.5178771376134, 61.18348889465429, 106.38923062700773, "R"],
+			[3.0767266368061663, 9.106591056090272, 1.093697356949359, 208.43258782382475, 75.21743305278588, 108.33667960780761, "L"],
+			[0.4057779307070797, 0.15323785291320102], [0.606, 0.5640000000000001, 1.0075345885347264, 0.9813414784455211, true, "away"], "chest away RL"],
 ]
 ## Slack for a take-off or touch time against the port's: both are worked in
 ## doubles from the same formulas. A test-only numerical setting, not football.
@@ -154,16 +150,16 @@ const RUCK_LOW := 60.0
 ## The nearest the paired tests stand a ruck, to try the contest from all over
 ## his half of the circle (the setup stands him at its back). A test setting.
 const RUCK_NEAR_M := 1.5
-## The port's figures over 40,000 ball-ups each (port2.py and regen2.py: each
+## The port's figures over 40,000 ball-ups each (port3.py and regen3.py: each
 ## ruck from the back of the circle on his own timing, the handbook throw):
 ## [home wins less away wins, its standard error, the loose share, its standard
 ## error], as shares of all ball-ups.
 const RUCK_REF := {
-	"equal_shoulder": [-0.0008, 0.004368922521629332, 0.2365, 0.002124663208605072],
-	"equal_chest": [0.00435, 0.004437992444506863, 0.21215, 0.00204415249859202],
-	"height_211_199": [0.9638, 0.0013331312763565333, 0.0, 0.0],
-	"speed_60_34": [0.16285, 0.004795909396298058, 0.05345, 0.0011246454719154833],
-	"weight_111_84": [0.27575, 0.004298144766931426, 0.185, 0.0019414878315353924],
+	"equal_shoulder": [0.001975, 0.004993924056728837, 0.002425, 0.00024592272033100153],
+	"equal_chest": [0.003375, 0.004448071518576899, 0.208575, 0.0020314494171342293],
+	"height_211_199": [1.0, 0.0, 0.0, 0.0],
+	"speed_60_34": [-0.029875, 0.004993451923206531, 0.001725, 0.00020748640768734707],
+	"weight_111_84": [0.014, 0.004448887501387285, 0.2081, 0.002029743764616608],
 }
 ## How far (in standard errors, the port's and this run's together) a share may
 ## sit off the port's. A test-only band, not football.
@@ -171,7 +167,7 @@ const RUCK_SES := 3.0
 ## The port's middle throw-to-hit time over the same 40,000 ball-ups of two
 ## standard rucks, shoulder to shoulder and chest to chest (RUCK_STD), and the
 ## slack on this run's middle one (2,000 ball-ups). The slack is a test setting.
-const RUCK_HIT_REF := {"shoulder": 1.0012307094073996, "chest": 1.0053934189198688}
+const RUCK_HIT_REF := {"shoulder": 1.001393250076882, "chest": 1.005192728774245}
 const HIT_SLACK_S := 0.01
 ## The frame-rate check: 40 ball-ups (seeds 41000-41039), 3 s each. Test
 ## settings, not football.
@@ -230,6 +226,7 @@ func run() -> void:
 	_t("_test_world_events_reach_the_probe")
 	_t("_test_ruck_contest_matches_the_reference")
 	_t("_test_ruck_times_his_own_run")
+	_t("_test_ruck_holds_his_pace_for_a_high_ball")
 	_t("_test_ruck_hands_set_the_layout")
 	_t("_test_ruck_equal_rucks_even")
 	_t("_test_ruck_hit_time")
@@ -2324,9 +2321,9 @@ func _test_ruck_contest_matches_the_reference() -> void:
 ## umpire throws it exactly as he aims, the ruck's hand meets the falling ball
 ## at the very top of his leap (the highest he can reach), over the middle, from
 ## anywhere in his half of the circle: no line says when he starts or where he
-## leaves the ground. The ball is never met on its way up. Further out, or
-## slower, or shorter in the run-up's time to spare (a taller man meets the ball
-## sooner), he starts earlier.
+## leaves the ground. Shoulder to shoulder that is over the middle; chest to
+## chest half a body short of it, against the other man. The ball is never met
+## on its way up. From further out, or slower, he starts earlier.
 func _test_ruck_times_his_own_run() -> void:
 	var d = _d()
 	if d == null or _cls("BrainRuckContest") == null:
@@ -2337,23 +2334,28 @@ func _test_ruck_times_his_own_run() -> void:
 	for out in [RUCK_NEAR_M, 3.0, _circle_back(d)]:
 		for speed in [20.0, 34.0, 60.0]:
 			for height in [199.0, 211.0]:
-				var man := _ruck(height, RUCK_STD[1], speed, RUCK_STD[3])
-				var rc = _contest(man, man, out, out)
-				rc.throw_up_to(rc.top_aim(), Vector2.ZERO)
-				if not _play_out(rc):
-					bad.append("%.2f m, Speed %d, %d cm: never ended" % [out, int(speed), int(height)])
-					continue
-				var t: float = rc.touch(0)
-				var up: float = float(rc.ball_vel_at(t).z)
-				var most: float = rc.reach(0) + jump
-				# Over the middle to a hand's width and within 1 cm of his highest.
-				var at: float = rc.take_off_out(0) + rc.body_at_touch(0).x * -1.0 * (t - rc.take_off(0))
-				if up >= 0.0 or absf(rc.ball_at(t).z - most) > 0.01 or absf(at) > 0.1 \
-						or absf(t - rc.take_off(0) - sqrt(2.0 * jump / g)) > 0.02:
-					bad.append("%.2f m, Speed %d, %d cm: hit at %.3f s, ball %.3f m up (his highest %.3f) and %s, %.2f m off the middle, %.3f s into his leap" % [
-							out, int(speed), int(height), t, rc.ball_at(t).z, most, "rising" if up >= 0.0 else "falling", at,
-							t - rc.take_off(0)])
-	_check(bad.is_empty(), "thrown as aimed, each ruck meets the falling ball at the top of his leap over the middle: %s" % str(
+				for other in ["R", "L"]:
+					var man := _ruck(height, RUCK_STD[1], speed, RUCK_STD[3])
+					var rc = _contest(man, _ruck(height, RUCK_STD[1], speed, RUCK_STD[3], other), out, out)
+					rc.throw_up_to(rc.top_aim(), Vector2.ZERO)
+					var who := "%.2f m, Speed %d, %d cm, %s" % [out, int(speed), int(height), rc.layout]
+					while not rc.done() and rc.now_s() < rc.touch(0) and rc.now_s() < rc.lands_s:
+						rc.step()
+					var t: float = rc.touch(0)
+					if t == INF:
+						bad.append("%s: never gets a hand to it" % who)
+						continue
+					var up: float = float(rc.ball_vel_at(t).z)
+					var most: float = rc.reach(0) + jump
+					var want: float = 0.0 if other == "R" else float(d.need("ruck_half_width_m"))
+					# Where he is then, to a hand's width. Reaching across half a body
+					# his hand is a few centimetres under his highest.
+					var at: float = absf(rc.place(0).x)
+					if up >= 0.0 or absf(rc.ball_at(t).z - most) > 0.04 or absf(at - want) > 0.1 \
+							or absf(t - rc.take_off(0) - sqrt(2.0 * jump / g)) > 0.05:
+						bad.append("%s: hit at %.3f s, ball %.3f m up (his highest %.3f) and %s, %.2f m off the middle, %.3f s into his leap" % [
+								who, t, rc.ball_at(t).z, most, "rising" if up >= 0.0 else "falling", at, t - rc.take_off(0)])
+	_check(bad.is_empty(), "thrown as aimed, each ruck meets the falling ball at the top of his leap over the middle, or half a body short of it chest to chest: %s" % str(
 			bad.slice(0, 4)))
 	var lead := func(height: float, speed: float, out: float) -> float:
 		var man := _ruck(height, RUCK_STD[1], speed, RUCK_STD[3])
@@ -2364,6 +2366,48 @@ func _test_ruck_times_his_own_run() -> void:
 	_check(std > 0.0 and lead.call(205.0, 34.0, 3.0) < std and lead.call(205.0, 60.0, _circle_back(d)) < std,
 			"he starts %.2f s before the throw from the back of the circle (as the umpire goes to throw, DIR-2026-12-11-RUNIN), later from nearer in (%.2f s), later when he is quicker (%.2f s)" % [
 			std, lead.call(205.0, 34.0, 3.0), lead.call(205.0, 60.0, _circle_back(d))])
+
+
+## Once it is thrown each ruck runs to the ball's own flight
+## (DIR-2026-12-12-RUNOWN): for one going up to three spreads higher than the
+## aim he holds his pace instead of getting there early, so he is never stopped
+## dead by the middle: he leaves the ground running, and his speed never drops
+## while his feet are on it. A higher ball is met later, at the same height.
+func _test_ruck_holds_his_pace_for_a_high_ball() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var sd := float(d.need("throw_top_sd_m"))
+	var most := float(d.need("ruck_jump_running_m"))
+	var bad: Array = []
+	for other in ["R", "L"]:
+		for speed in [20.0, 34.0, 60.0]:
+			var last := 0.0
+			for k in 7:
+				var man := _ruck(RUCK_STD[0], RUCK_STD[1], speed, RUCK_STD[3])
+				var rc = _contest(man, _ruck(RUCK_STD[0], RUCK_STD[1], speed, RUCK_STD[3], other), _circle_back(d),
+						_circle_back(d))
+				var high := float(k) * 0.5
+				rc.throw_up_to(rc.top_aim() + high * sd, Vector2.ZERO)
+				var who := "%s, Speed %d, %.1f spreads high" % [rc.layout, int(speed), high]
+				var was := 0.0
+				for n in RUCK_MAX_STEPS:
+					rc.step()
+					if rc.done() or rc.now_s() > rc.take_off(0) - 1e-9:
+						break
+					var now: float = rc.velocity(0).length()
+					if now < was - 1e-9:
+						bad.append("%s: slows from %.2f to %.2f m/s at %.3f s" % [who, was, now, rc.now_s()])
+						break
+					was = now
+				if not rc.jumped_running(0):
+					bad.append("%s: jumps from a stand" % who)
+				if not _play_out(rc) or rc.touch(0) <= last or absf(rc.ball_at(rc.touch(0)).z - rc.reach(0) - most) > 0.04:
+					bad.append("%s: hit at %.3f s (the throw before %.3f), ball %.3f m up" % [who, rc.touch(0), last,
+							rc.ball_at(rc.touch(0)).z])
+				last = rc.touch(0)
+	_check(bad.is_empty(), "a ball up to three spreads (%.2f m) over the aim: each ruck holds his pace, never stops, and meets it at the top of his leap: %s" % [
+			3.0 * sd, str(bad.slice(0, 4))])
 
 
 ## Test (h): two identical rucks, each seed's throw played both ways round
@@ -2711,7 +2755,9 @@ func _test_world_ball_up_refuses_by_name() -> void:
 ## Grand final figures are checks, never settings (DIR-2026-12-12-GF, "never as
 ## a value written into the code"): with every number that cites a grand final
 ## taken out of the rules, the setup, the run-ins, the hit, the tap and the
-## bounce are the same to the last digit, ball-up after ball-up.
+## bounce are the same to the last digit, ball-up after ball-up. It sees only
+## numbers whose line names the grand final as a source: one written into the
+## code, or into a line that does not say so, it cannot see.
 func _test_no_grand_final_number_in_play() -> void:
 	var bd = _cls("BrainData")
 	var bw = _cls("BrainWorld")

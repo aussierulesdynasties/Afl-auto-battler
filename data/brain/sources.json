@@ -971,7 +971,7 @@
 		},
 		"TAI20": {
 			"kind": "behaviour",
-			"source": "Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off)",
+			"source": "Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off; run-in speed lost over upward speed gained 47.9-52.3%)",
 			"year": "2020",
 			"url": "https://www.mdpi.com/2076-3417/10/1/309"
 		},

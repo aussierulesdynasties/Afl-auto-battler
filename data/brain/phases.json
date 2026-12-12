@@ -172,7 +172,7 @@
 					3
 				],
 				"unit": "m back from the 10 m circle's edge",
-				"text": "At the throw each mid stands somewhere from toes on the 10 m circle's edge to 3 m back, different every ball-up: 3 m is how far a mid runs from a stand in the second or so between the throw and the hit, so the furthest back still reaches the circle as it is tapped. The mid behind his ruck stands at least an arm's length (gather_reach) further back than the edge.",
+				"text": "At the throw each mid stands somewhere from toes on the 10 m circle's edge to 3 m back, different every ball-up: 3 m is how far a mid runs from a stand (sprint_curve) in the second or so between the throw and the hit, so the furthest back still reaches the circle as it is tapped. The mid behind his ruck stands at least an arm's length (gather_reach) further back than the edge.",
 				"src": [
 					"DIR-2026-12-12-MIDPLACE",
 					"LAWS26"
