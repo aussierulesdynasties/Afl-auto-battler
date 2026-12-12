@@ -1696,6 +1696,7 @@ func _restore_career(state: Dictionary) -> bool:
 	_migrate_train_plans()
 	_migrate_injury_logs()
 	_mark_unicorns()
+	_mark_utilities()
 	_backfill_potential()
 	ensure_contracts()
 	if season != null and board.is_empty() and my_club != "":
@@ -1780,6 +1781,17 @@ func _mark_unicorns() -> void:
 		for code in season.lists:
 			all.append_array(season.lists[code])
 	GameDB.mark_unicorns(all)
+
+
+## A save from before utilities (2026-12-13): the hand-picked ones get their
+## lines wherever they now play, by their data-season club (GameDB.UTILITIES).
+## A POT under the new OVR comes up to it.
+func _mark_utilities() -> void:
+	var all: Array = my_list + free_agents + GameDB.draftees
+	if season != null:
+		for code in season.lists:
+			all.append_array(season.lists[code])
+	GameDB.mark_utilities(all)
 
 
 ## Career records (Career.gd) arrived with save format 1; a listed player's

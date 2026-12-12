@@ -320,6 +320,9 @@ static func _positions(p: Dictionary) -> Array:
 		for line in UNICORN_LINES:
 			if not out.has(line):
 				out.append(line)
+	for line in p.get("utility", []):
+		if not out.has(str(line)):
+			out.append(str(line))
 	return out
 
 

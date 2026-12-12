@@ -138,6 +138,10 @@ static func second_positions(p: Dictionary) -> Array:
 		for line in Traits.UNICORN_LINES:
 			if line != own and not out.has(line):
 				out.append(line)
+	# A utility plays each of his lines (GameDB.UTILITIES).
+	for line in p.get("utility", []):
+		if str(line) != str(p.get("own_role", p.get("role", ""))) and not out.has(str(line)):
+			out.append(str(line))
 	return out
 
 

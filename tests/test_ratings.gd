@@ -34,6 +34,7 @@ func run() -> void:
 	_t("_test_draftee_hybrids")
 	_t("_test_selection_and_pay_read_it")
 	_t("_test_save_carries_no_ovr")
+	_t("_test_utilities")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Ratings", self))
@@ -438,3 +439,41 @@ func _test_save_carries_no_ovr() -> void:
 	var q := GameState.list_player(id)
 	_check(not q.is_empty() and not q.has("overall"), "the stray OVR is not written, so a loaded player has none")
 	_check(int(Rating.ovr(q)) == right, "his OVR reads the same after a load (%d, was %d)" % [int(Rating.ovr(q)), right])
+
+
+## The utilities (director 2026-12-13): 27 hand-picked players, each +2 on his
+## headline OVR and pickable in each of his lines. Keyed by club and name, so
+## West Coast's Bailey Williams (a ruck) is not the Bulldogs' half back.
+func _test_utilities() -> void:
+	var found := {}
+	var holmes := {}
+	var wce_williams := {}
+	for p in GameDB.players:
+		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p["first"]), str(p["last"])]
+		if p.has("utility"):
+			found[key] = p
+		if key == "GEE|Max Holmes":
+			holmes = p
+		if key == "WCE|Bailey Williams":
+			wce_williams = p
+	_check(found.size() == GameDB.UTILITIES.size() and GameDB.UTILITIES.size() == 27,
+			"All 27 utilities load at the start (%d found)" % found.size())
+	_check(not holmes.is_empty() and not holmes.has("utility"), "Max Holmes, a pure mid, is not a utility")
+	_check(not wce_williams.is_empty() and not wce_williams.has("utility"),
+			"West Coast's Bailey Williams is not the Bulldogs' utility")
+	var daicos: Dictionary = found.get("COL|Nick Daicos", {})
+	_check(not daicos.is_empty() and int(Rating.ovr(daicos)) == mini(99, int(Rating.ovr_at_own(daicos)) + 2),
+			"Nick Daicos's headline OVR is 2 over his midfield one (%s)" % str(Rating.ovr(daicos, -1)))
+	_check(Ratings.positions(daicos).has("DEF") and Ratings.positions(daicos).has("FWD"),
+			"Daicos can be picked at half back and forward (%s)" % str(Ratings.positions(daicos)))
+	_check(Rating.at_line(daicos, "DEF") == Rating.best_in_line(daicos["attr"], "DEF"),
+			"In defence he rates his best there")
+	_check(int(daicos.get("potential", 0)) >= int(Rating.ovr(daicos)), "His POT is at least his OVR")
+	var fake := {"first": "Nick", "last": "Daicos", "data_club": "COL", "generated": true}
+	GameDB.mark_utilities([fake])
+	_check(not fake.has("utility"), "A generated player who shares the name is not one")
+	var old_save := {"first": "Jordan", "last": "Dawson", "data_club": "ADE", "apos": "Midfielder",
+			"attr": daicos["attr"].duplicate(), "potential": int(Rating.ovr_at_own(daicos))}
+	GameDB.mark_utilities([old_save])
+	_check(old_save.has("utility") and int(old_save["potential"]) == int(Rating.ovr(old_save)),
+			"A save from before: his POT comes up to his new OVR (%d)" % int(old_save["potential"]))
