@@ -36,6 +36,13 @@ func _test_rival_budgets() -> void:
 			and int(ClubBudget.ai_allocation("rebuilding")["development"]) == up
 			and int(ClubBudget.ai_allocation("building")["recruiting"]) == up,
 			"A contender funds High performance, a rebuilder Development, the rest Recruiting")
+	# 2026-12-13, "Second step if paid for", "Development next": two steps cost $6.75m.
+	var one := {"recruiting": 1, "development": 1, "high_performance": 2}
+	_check(ClubBudget.ai_allocation("contending", 6.75) == {"recruiting": 1, "development": 2, "high_performance": 2}
+			and ClubBudget.ai_allocation("building", 6.75) == {"recruiting": 2, "development": 2, "high_performance": 1}
+			and ClubBudget.ai_allocation("rebuilding", 6.75) == {"recruiting": 2, "development": 2, "high_performance": 1},
+			"With the money a club takes a second step: Development, or Recruiting for a rebuilder")
+	_check(ClubBudget.ai_allocation("contending", 6.74) == one, "A dollar short of two it keeps one")
 	GameState.reset()
 	GameState.start_season("GEE", GameDB.club_list("GEE"))
 	_check(_rivals_off_their_phase(GameState.season_year).is_empty() and GameState.season.clubs.size() == 18,
@@ -91,8 +98,8 @@ func _test_rival_scouts_at_the_draft() -> void:
 			"Melbourne's scouts read wide, Essendon's sharp and yours by your own budget")
 
 
-## The rivals not holding the split their phase calls for: a step up in one area, stepped
-## down only when coach wages leave too little for it. `any_phase`: any phase's split will do,
+## The rivals not holding the split their phase calls for: a step up in one area, a
+## second where its money covers one, stepped down only when coach wages leave too little for it. `any_phase`: any phase's split will do,
 ## for once retirements have moved where a club stands since its split was set.
 func _rivals_off_their_phase(year: int, any_phase := false) -> Array:
 	var off := []

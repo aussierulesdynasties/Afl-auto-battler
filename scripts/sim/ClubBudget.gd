@@ -114,12 +114,16 @@ const PHASE_AREA := {
 
 ## A rival's allocation for a year with `cap` $m left for its departments
 ## (ClubMoney.dial_room_m): Standard in every area and one step up in its phase's
-## area, stepped down until it fits.
+## area, stepped down until it fits. With the money for a second step it lifts
+## Development too, or Recruiting when Development is its phase's area (director,
+## 2026-12-13, "Second step if paid for", "Development next").
 static func ai_allocation(phase: String, cap := INF) -> Dictionary:
 	var out := defaults()
 	var area := str(PHASE_AREA.get(phase, "recruiting"))
 	out[area] = clamp_level(STANDARD + 1)
-	return fit_to(out, cap)
+	var two := out.duplicate()
+	two["recruiting" if area == "development" else "development"] = clamp_level(STANDARD + 1)
+	return two if total_m(two) <= cap + 0.001 else fit_to(out, cap)
 
 
 ## The scouts' range width at a level.
