@@ -531,13 +531,46 @@ d = np.hypot(xx - 3.0, yy - 0.45); a[(d < 0.32) & (d > 0.24), :3] = (140, 138, 1
 # The Shane Warne Stand (photo 07 from its own spot): its recesses (under L2a, under L2b's front, behind L2b's back row)
 # and the roof's underside over it are near black in the photo, (18, 48, 17) and (28, 39, 34); flat dark paint, each
 # lifted to the photo in GroundModels.gd. Its soffit's lamp row: white lamps, lit (mb.py GLOW).
-for n in ('sw_recess', 'sw_recess_lo', 'sw_soffit', 'sw_tread', 'sw_tread_riser', 'sw_tread2', 'sw_tread2_riser'):
+for n in ('sw_soffit', 'sw_tread', 'sw_tread_riser', 'sw_tread2', 'sw_tread2_riser'):
     a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (30, 32, 35)); save(n, a, (2.0, 1.0))
+# (e3) its recesses in their true colours from photo R2 (2022, overcast), no lift in GroundModels.gd: 07's dark green
+# (r3's lift 0.46, 0.86, 0.08 and 0.37, 0.58, 0.36 on 30, 32, 35) was a light cast, not paint. The recess left of the
+# box under L3 (x 5-100, y 1395-1470): brown-black 30, 26, 23 (sw_recess, sw_recess_lo); the glazed wall under L2b's
+# ledge behind L2a's top row (x 200-600, y 1655-1700): 11, 14, 18 (sw_recess_glz); L2b's ledge face, a plain dark
+# ribbon board (x 150-600, y 1605-1640): 52, 49, 51 (sw_ribbon, no lettering)
+for n, c in (('sw_recess', (30, 26, 23)), ('sw_recess_lo', (30, 26, 23)), ('sw_recess_glz', (11, 14, 18)), ('sw_ribbon', (52, 49, 51))):
+    a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, c); save(n, a, (2.0, 1.0))
 # (r2) its fascias and board row: plain light-grey concrete, lifted to photo 07 in GroundModels.gd (sw_fascia3 the L3
 # fascia and the roof's inner edge, in the upper stand's shade; sw_board the board row over L2b; sw_fascia the sunlit
 # ledges)
-for n in ('sw_fascia', 'sw_fascia3', 'sw_board'):
+for n in ('sw_fascia', 'sw_board'):
     a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (200, 200, 196)); save(n, a, (2.0, 1.0))
+# (e1) L3's beam: its true grey, photo R2's median over the beam face (overcast, x 20-670 y 1350-1388: 154, 143, 141),
+# no lift in GroundModels.gd (the teal was a lift on a light grey); its darkness in shade is the light's, not the paint's
+a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (154, 143, 141)); save('sw_fascia3', a, (2.0, 1.0))
+# (e1) the box storey under L3 at the SW end (build.py WARNE_BOX, b228.67-235.68), one picture across the whole box:
+# R2's grey-beige concrete (its spandrel's median 145, 135, 133) from L2b's back floor (14.15) to the beam (17.95), the
+# head 17.3-17.95 included; dark tinted glass 16.0-17.3 (R2 median 82, 80, 83) between the first and last mullions,
+# a transom at 16.4, mullions at R2's bearings (42, 41, 42), a dark sill line 15.94-16.0 (R2's darkest row, 52, 51, 52);
+# (e2) the wall stands 2.4 m further back, under L3's slab (build.py WARNE_HEAD: one setback fits both photos' lines,
+# rms 0.07 m), so its lines are their true heights there, not the face-plane heights e1 painted: concrete head 17.66 to
+# the slab (17.95; its darkness in R2 is the slab's shade, the light's), glass 16.31-17.66 in two pane rows (R2's lower
+# row, not 07's 2013 sign: fittings follow R2), transom 16.82, sill line 16.25-16.31, concrete below; mullions at R2's
+# x on the set-back wall (box/mull2.py), the picture 12.9 m wide there
+BOXB = (228.67, 235.68); BOXH = (14.15, 17.95); BOXW = 12.9
+a, p = img(BOXW, BOXH[1] - BOXH[0], 100); y = lambda h: (BOXH[1] - h) / (BOXH[1] - BOXH[0]) * a.shape[0]
+x = lambda b: (b - BOXB[0]) / (BOXB[1] - BOXB[0]) * a.shape[1]
+MUL = (228.86, 230.56, 231.34, 232.18, 232.97, 233.8, 234.59, 235.38)
+def box(h0, h1, b0, b1, col):  # paint heights h0-h1 (m) over bearings b0-b1
+    a[int(round(y(h1))):int(round(y(h0))), int(round(x(b0))):int(round(x(b1))), :3] = col
+a[:, :, 3] = 255; a[:, :, :3] = (145, 135, 133)
+box(16.31, 17.66, MUL[0], MUL[-1], (82, 80, 83)); box(16.79, 16.85, MUL[0], MUL[-1], (42, 41, 42))
+dm = 0.04 / (BOXW / (BOXB[1] - BOXB[0]))  # half a mullion's 8 cm, in degrees
+for m in MUL: box(16.31, 17.66, m - dm, m + dm, (42, 41, 42))
+box(16.25, 16.31, MUL[0], MUL[-1], (52, 51, 52))
+save('sw_box', a, (BOXW, BOXH[1] - BOXH[0]))
+# (e2) the slab's underside over the set-back wall: the box's true concrete (its darkness is the light's)
+a, p = img(2.0, 2.0); rows(a, p, 0, 1.0, (145, 135, 133)); save('sw_conc', a, (2.0, 2.0))
 a, p = img(1.0, 1.0); rows(a, p, 0, 1.0, (250, 248, 240)); save('sw_lamp', a, (1.0, 1.0))
 for n, v in (('mcc_conc', 0.3), ('mcc_ceil', 0.3),('mcc_glaze', 0.35), ('mcc_glaze_b', 0.35), ('mcc_lounge', 0.35)):  # occlusion maps (mb.py OCC)
     Image.fromarray(np.full((4, 4, 3), int(round(v * 255)), np.uint8), 'RGB').save(OUT + 'occ_' + n + '.png')  # RGB: the glb's webp takes no 1-channel image

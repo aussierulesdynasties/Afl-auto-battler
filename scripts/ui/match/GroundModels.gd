@@ -395,14 +395,22 @@ const MATERIAL_FIX := {
 		# landings 07's blue-black (10, 20, 25); the blue block's treads navy under L3's clear blue (30, 85, 120), darker
 		# under L2a's (20, 37, 90); the ledges below sunlit light grey (165, 172, 142). (r4) Row by row: L3's fascia 07's
 		# cool grey in shade (122, 149, 149; it was sage), the board row over L2b its mixed boards' blue-grey (75, 101, 120)
-		"sw_recess": {"albedo_color": Color(0.46, 0.86, 0.08), "metallic_specular": 0.0},
-		"sw_recess_lo": {"albedo_color": Color(0.37, 0.58, 0.36), "metallic_specular": 0.0},
+		# (e3) the recesses, the glazed wall under L2b's ledge and its ribbon board: photo R2's true colours, painted in
+		# paint5.py, no lift (07's dark green was r3's lift, 0.46, 0.86, 0.08 / 0.37, 0.58, 0.36: a light cast, not paint)
+		"sw_recess": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
+		"sw_recess_lo": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
+		"sw_recess_glz": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
+		"sw_ribbon": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_soffit": {"albedo_color": Color(1.9, 1.76, 1.55), "metallic_specular": 0.0},
 		"sw_tread": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},
 		"sw_tread_riser": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},
 		"sw_tread2": {"albedo_color": Color(0.2, 0.25, 0.9), "metallic_specular": 0.0},
 		"sw_tread2_riser": {"albedo_color": Color(0.2, 0.25, 0.9), "metallic_specular": 0.0},
-		"sw_fascia3": {"albedo_color": Color(0.374, 0.477, 0.498), "metallic_specular": 0.0},
+		# (e1) L3's beam and the SW end's box storey, (e2) the slab's underside over the box: their true colours in the
+		# paint (photo R2), no lift
+		"sw_fascia3": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
+		"sw_box": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
+		"sw_conc": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_board": {"albedo_color": Color(0.27, 0.286, 0.35), "metallic_specular": 0.0},
 		"sw_fascia": {"albedo_color": Color(0.64, 0.71, 0.63), "metallic_specular": 0.0},
 		# (t62i) x photo / t62h at (850, 540): (36, 37, 41) vs (40, 46, 54), blue (Baggins: neutral grey)
@@ -642,8 +650,10 @@ const SEAT_COLOURS := {
 	# (shaded rows 740-815 a mean of 89, 86, 86: R 3 over G, the hue of a warm grey), and L2a navy right across (rows 925-940). A band's render
 	# is its seats over a floor of aisles and rails: game = a + b x albedo. L2b pale blue so the band as a whole (seats,
 	# navy treads and its front walkway) fits 07's pale blue-white field, one median over rows 884-900.
-	"seat_mcg_sw_l3": Color(0.02, 0.11, 0.24), "seat_mcg_sw_l3r": Color(0.163, 0.129, 0.134),
-	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color(0.62, 0.55, 0.40),
+	# (e1) the right block's L3 and L2b: photo R2's mauve-pink (2022, overcast), the sRGB medians of its seat patches
+	# (L3 x 120-570 y 1200-1320, L2b x 150-620 y 1520-1560), the true colour with no lift
+	"seat_mcg_sw_l3": Color(0.02, 0.11, 0.24), "seat_mcg_sw_l3r": Color8(147, 125, 122),
+	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color8(148, 128, 128),
 	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.03, 0.05, 0.25),
 	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51), "seat_mcg_sw_l1r": Color(0.44, 0.46, 0.40),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
