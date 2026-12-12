@@ -4090,6 +4090,28 @@ func _test_two_men_meet_shoulder_to_shoulder() -> void:
 			"each gives half of the 10 cm: the runner at %.4f, the man standing at %.4f" % [runner.pos.x, stander.pos.x])
 	_check(absf(runner.vel.x - 3.0) < EPS and absf(stander.vel.x - 3.0) < EPS,
 			"and half of the speed they met at: %.3f and %.3f m/s" % [runner.vel.x, stander.vel.x])
+	# A man who runs into a ruck in the air gives it all: the contest has the ruck.
+	var jumper = bm.new(60.0, d, Vector2(wide + 0.05, 0.0))
+	var mid = bm.new(80.0, d, Vector2(0.15, 0.0))
+	mid.set_velocity(Vector2(6.0, 0.0))
+	bodies.part([mid, jumper], PackedVector2Array([Vector2.ZERO, Vector2(wide + 0.05, 0.0)]), dt, [1])
+	_check(absf(mid.pos.x - 0.05) < 0.001 and absf(mid.vel.x) < EPS and jumper.pos == Vector2(wide + 0.05, 0.0)
+			and jumper.vel == Vector2.ZERO, "a jumping ruck is not moved: the mid at %.4f, the ruck at %.4f" % [
+			mid.pos.x, jumper.pos.x])
+	var up = _whole(_world(PlanMind.new(), RUCK_SEED, null, [], WORLD_GROUND, true), "a man under a jumping ruck")
+	if up == null:
+		return
+	while up.ok() and up.steps <= up.throw_step:
+		up.step()
+	var under = up.men[6]["move"]
+	var rc = up.ruck_contest
+	under.pos = (rc.place(0) as Vector2) + Vector2(-0.3, 0.0)
+	under.set_target(under.pos)
+	up.step()
+	_check(up.ruck_contest == rc and (up.men[11]["move"]).pos.distance_to(rc.place(0)) < PLACE_EPS
+			and under.pos.distance_to(rc.place(0)) >= wide - SOLID_EPS,
+			"in a ball-up the ruck's jump goes on as it was and the man under him is moved: %.4f m off it, %.4f m apart" % [
+			(up.men[11]["move"]).pos.distance_to(rc.place(0)), under.pos.distance_to(rc.place(0))])
 	# The fastest two men there are, 0.44 m apart, flat out at each other: one
 	# step would put each where the other was.
 	var one = bm.new(99.0, d, Vector2(0.24, 0.001))
@@ -4237,6 +4259,7 @@ func _test_nobody_inside_anybody_at_the_ball_up() -> void:
 	var left := 0
 	var touched := 0
 	var rucks_off := 0.0
+	var ball_off := 0.0
 	for s in SOLID_SEEDS:
 		var w = _whole(_world(_players(), RUCK_SEED + s, null, [], WORLD_GROUND, true), "solid bodies")
 		if w == null:
@@ -4246,7 +4269,9 @@ func _test_nobody_inside_anybody_at_the_ball_up() -> void:
 			var at: Array = w.men.map(func(m): return m["move"].pos)
 			var rc = w.ruck_contest
 			w.step()
-			after += 1 if w.ball.holder >= 0 else 0
+			if w.ball.holder >= 0:
+				after += 1
+				ball_off = maxf(ball_off, Vector2(w.ball.pos.x, w.ball.pos.y).distance_to((w.men[w.ball.holder]["move"]).pos))
 			for i in 36:
 				var mv = w.men[i]["move"]
 				var jumping: bool = rc != null and (i == 11 or i == 29)
@@ -4267,6 +4292,7 @@ func _test_nobody_inside_anybody_at_the_ball_up() -> void:
 	_check(touched > SOLID_SEEDS, "men do meet at the ball-ups: %d steps of two men touching" % touched)
 	_check(least >= wide - SOLID_EPS and left == 0, "nobody is inside anybody: closest %.4f m (%s), %d left so" % [least, who, left])
 	_check(fastest <= 0.001, "nobody is pushed along faster than his own top speed: %.4f m/s over" % fastest)
+	_check(ball_off < PLACE_EPS, "a man who is bumped keeps the ball with him: %.4f m off" % ball_off)
 	_check(rucks_off < PLACE_EPS, "the rucks' own jump is the contest's alone: %.6f m off" % rucks_off)
 
 
