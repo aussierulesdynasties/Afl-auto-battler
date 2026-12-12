@@ -215,7 +215,8 @@ func _copy_look() -> void:
 
 
 ## The look's turf colour (turf_fit) with its brightness hold folded in, for the grass (turf_fit_k) and the apron
-## (apron_fit_k): worked out here once a look, not on every turf pixel, the largest area of a phone's frame. The hold
+## (apron_fit_k): worked out here on the CPU, not on every turf pixel, the largest area of a phone's frame. It runs from
+## _copy_look: when a look is applied, and once each in-game minute while _write blends one look into the next. The hold
 ## depends only on the grass's hue, which moves under 0.1% across the mown bands, below one step of an 8-bit colour
 ## (13 Dec 2026), so the mown bands' middle colour stands for every grass pixel.
 func _fit_scales() -> void:
