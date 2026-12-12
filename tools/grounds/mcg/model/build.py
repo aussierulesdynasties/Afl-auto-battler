@@ -125,10 +125,60 @@ def step_sections(s):
     return [(bowl, 'conc_grey'), (roof, 'roof_rafter_n' if north_roof(s['b']) else 'roof_fascia')]
 
 
+def _l4_prof(s, eps):
+    """the L4 tier's top at a step's section as seat_steps builds it (upstand, one flat tread a row, vertical risers,
+    then the back floor and the wall to the stand top), as (r0, r1, z0, z1) pieces, its floor z and its back r;
+    evaluated just to one side of the step's bearing (eps) so the zone's own rows are used"""
+    S = s['S']; n = s['nrow'][11]; (ra, za), (rb, zb) = S[10][:2], S[11][:2]; dH = (rb - ra) / n
+    Z, st = row_z(s['b'] + eps, 11, n, za, zb)
+    wa = backr(s['b'], max(min(s['rfp'], s['rout']) - 1.5, S[12][0])); zt = stand_top(s['b'], s['h'])
+    seg = [(ra, ra + st, za, za)] if st else []
+    seg += [(ra + j * dH + (st if j == 0 else 0), ra + (j + 1) * dH, Z[j][1], Z[j][1]) for j in range(n)]
+    seg += [(rb, S[12][0], Z[-1][1], S[12][1]), (S[12][0], wa, S[12][1], zt)]
+    return [g for g in seg if g[1] > g[0] + 1e-6], S[10][1]
+
+
+def l4_step_wall(mb, A, B):
+    """(D, 13 Dec) the L4 end wall at the left end's step (320.45): each side's stepped tier top minus the other's,
+    column by column between every riser of both sides. The bowls' straight outlines (step_end_walls) left slivers
+    open between them and the real treads, and the match camera saw the back glass through them (rt2/jnE, ac/ray.py)."""
+    PA, fa = _l4_prof(A, -1e-4); PB, fb = _l4_prof(B, 1e-4)
+    def top(P, r):
+        for r0, r1, z0, z1 in P:
+            if r0 <= r < r1: return z0 + (z1 - z0) * (r - r0) / (r1 - r0)
+        return None
+    rs = sorted({round(x, 6) for P in (PA, PB) for g in P for x in g[:2]}); nq = 0
+    for r0, r1 in zip(rs, rs[1:]):
+        sl = [P for P in (PA, PB) if top(P, r0 + 1e-7) is not None and top(P, r1 - 1e-7) is not None
+              and abs(top(P, r0 + 1e-7) - top(P, r1 - 1e-7)) > 1e-6]
+        nsub = 8 if sl else 1  # sloped pieces (back floor, back wall) in eighths, so a crossing leaves no wedge
+        for i in range(nsub):
+            u0, u1 = r0 + (r1 - r0) * i / nsub, r0 + (r1 - r0) * (i + 1) / nsub; e = 1e-7 * (r1 - r0)
+            ends = []
+            for r in (u0 + e, u1 - e):
+                ta, tb = top(PA, r), top(PB, r)
+                ends.append((ta, tb))
+            for (P1, f1, i1), (P2, f2, i2) in (((PA, fa, 0), (PB, fb, 1)), ((PB, fb, 1), (PA, fa, 0))):
+                lo, hi = [], []
+                for (ta, tb) in ends:
+                    t1, t2 = (ta, tb) if i1 == 0 else (tb, ta)
+                    if t1 is None: lo = None; break
+                    l = f1 if t2 is None else max(f1, t2) if t2 < t1 else None
+                    if l is None: lo = None; break
+                    lo.append(l); hi.append(t1)
+                if lo is None or min(h - l for h, l in zip(hi, lo)) < 1e-3: continue
+                pts = [(*pol(A['b'], u0), lo[0]), (*pol(A['b'], u1), lo[1]), (*pol(A['b'], u1), hi[1]), (*pol(A['b'], u0), hi[0])]
+                mb.face(pts, 'mcc_white'); mb.face(pts[::-1], 'mcc_white'); nq += 1
+    mid = 0.5 * (PA[0][0] + PA[-1][1])
+    print('L4_STEP_WALL b %.2f quads %d  top at r %.1f: A %.2f B %.2f (turf = model + 4.2)' % (A['b'], nq, mid, top(PA, mid) + 4.2, top(PB, mid) + 4.2))
+
+
 def step_end_walls(mb, A, B):
     """the vertical end wall at a roof step: what each side's upper stand and roof has that the other side's
     doesn't, as flat faces in the step's radial plane, seen from both sides (no overlapping faces). A video
     screen box that ends at the step has its own end face there, so that part is left to it."""
+    l4x = A.get('mcc') and B.get('mcc') and abs(A['b'] % 360 - MCC['left'][-1][0]) < 1e-3 and mcc_l4w(A['b'] + 1e-3) > 0
+    if l4x: l4_step_wall(mb, A, B)
     SA, SB = step_sections(A), step_sections(B)
     box = [[(S['rf'], S['zf']), (S['rb'], S['zbk']), (S.get('rtb', S['rb']), S['zt']), (S['rf'], S['zt'])]
            for S in D.get('screens', []) if abs(S['b0'] - A['b']) < 1e-6 or abs(S['b1'] - A['b']) < 1e-6]
@@ -140,6 +190,12 @@ def step_end_walls(mb, A, B):
             # the MCC's (its L4 steps down at the left end): white, as its band; in grey it lay on the cap's white front
             # in the same plane and flickered as a strip of thin lines (t50, zR x 580-610)
             if s.get('mcc') and m == 'conc_grey': m = 'mcc_white'
+            if m == 'mcc_white' and P is own[0][0] and min(abs(s['b'] % 360 - e) for e, _ in MCC['left'][:-1]) < 1e-3:
+                # (D, 13 Dec) the left end's inner zone steps (317.10, 318.78): treads flush both sides (rt2/ac/bound.py:
+                # 0.00 m, d 29.6-51.2), so the bowl outlines' difference is a 143-165 m2 wall under the rake, never seen
+                # (removed: no change in photo 01's frame or the broadcast band, rt2/nowallC). 320.45's real step stays.
+                pieces = []
+            if l4x and P is own[0][0]: pieces = []  # the stepped wall above replaces the bowls' straight difference
             for p in pieces:
                 pts = [(*pol(s['b'], r), z) for r, z in p]
                 mb.face(pts, m); mb.face(pts[::-1], m)
@@ -271,6 +327,15 @@ def mcc_m(b):  # the whole rows L4 comes down by in front of the middle's at bea
 
 
 def mcc_v(b, k):  # MCC[k] at bearing b: the first left-end zone it falls in, else the middle's
+    v = _mcc_v(b, k); o = mcc_l4dz(b)
+    if o and k == 'L4' and v is not None: return (v[0], v[1] + o, v[2] + o)
+    if o and k in ('bank', 'rwall') and v is not None and mcc_rel(b) < mcc_rel(MCC['left'][-1][0]):
+        # the left end's bank climbs to L4's front and its walkway wall sits under it (photo 01): they go with L4
+        return (v[0], v[1], v[2] + o, v[3]) if k == 'bank' else (v[0], v[1] + o, v[2] + o)
+    return v
+
+
+def _mcc_v(b, k):
     for e, o in MCC['left']:
         if mcc_rel(b) < mcc_rel(e):
             if k == 'L4' and 'L4m' in o:  # m rows on the middle's grid: front and lip, the white wall under it
@@ -414,7 +479,7 @@ def mcc_profile(b, rf, rtb, matat):
             (rf + mcc_v(b, 'recess'), Z(M['L2back'][1]), 'conc_grey'),      # floor behind the glazed storey
             (rf + mcc_v(b, 'recess'), Z(mcc_v(b, 'L4')[1]), mcc_rwall(b)),  # back wall up to the L4 front (the recess)
             (rf + mcc_v(b, 'L4')[0], Z(mcc_v(b, 'L4')[2]), 'mcc_white'),    # L4 front
-            (rtb, Z(M['L4top']), matat('t3', b))]                           # L4
+            (rtb, Z(mcc_l4back(b)), matat('t3', b))]                        # L4 (photo 01's rows, flat back: mcc_l4new)
 
 
 def mcc_extras(mb, A, Bs, seatq):
@@ -1223,6 +1288,8 @@ def row_z(b, k, n, za, zb, skip=0):
     tier's back over n - 1 steps, as mcc_span's steps(flat0). On L4 (k 11) the front row sits L4_DROP below the slab
     edge, behind the white upstand that carries the low rail (photo 01: only the seat backs show over it)."""
     f0 = 1 if in_mcc(b) and n > 1 else 0
+    w4 = mcc_l4w(b) if k == 11 and f0 else 0.0
+    if w4 > 0: zb = MCC['L4top'] - 4.2  # the approved straight rake, blended with the measured rows below
     dV = (zb - za) / (n - f0); dr = L4_DROP if f0 and k == 11 and not skip and not mcc_v(b, 'flat') else 0
     out = []
     for j in range(n):
@@ -1230,6 +1297,10 @@ def row_z(b, k, n, za, zb, skip=0):
         if dr and j == 0: z0 = z1 = za - dr
         elif dr and j == 1: z0 = za - dr
         out.append((z0, z1))
+    if w4 > 0:  # the measured L4 (mcc_l4new): each row 0.526 up from the last, flat from the last row to the glass
+        tr = mcc_l4new(b, za + 4.2, not mcc_v(b, 'flat'))[0]
+        new = [out[0] if dr else (za, za)] + [(tr[j - 1] - 4.2 if j > 1 or not dr else za - dr, tr[j] - 4.2) for j in range(1, n)]
+        out = [(w4 * q0 + (1 - w4) * p0, w4 * q1 + (1 - w4) * p1) for (p0, p1), (q0, q1) in zip(out, new)]
     j0, w = mcc_walk(b, k, n)
     if j0 is not None:  # L1's walkway: the front block up to its floor, the floor, the wall, the rear block's rows
         zw, zr = za + MCC_WALK[2], za + MCC_WALK[3]; tw = []
@@ -1503,6 +1574,8 @@ def bowl_all(col):
              (rf + d3 - 0.4, zt3, fasc3),(rtb, zback, matat('t3', b)), (rtb, max(zback, stand_top(b, h)), 'conc_grey'),
              (max(rtb, min(rfp, rout, screen_rb(b) - 0.3)), max(zback, stand_top(b, h)), und(b))]
         if in_mcc(b): S = mcc_profile(b, rf, rtb, matat) + S[12:]
+        if os.environ.get('DBG_MCC') and in_mcc(b) and 303 < b % 360 < 333:
+            print('DBG b %.2f rf %.2f rtb %.2f d %.2f zback %.2f stand_top %.2f L4 %.2f S11-14 %s' % (b, rf, rtb, rtb - rf, zback, stand_top(b, h), Z4 if (Z4 := mcc_l4top(b) - 4.2) else 0, [(round(p[0], 2), round(p[1], 2), p[2]) for p in S[11:15]]))
         secs.append(dict(b=b, S=S, ed=edge(b), dk=matat('deck', b) if 'deck' in mats else 'conc_light', rin=rin, rout=rout, h=h, rfp=rfp, zfac=zfac, tw=tw_(b)[0], fm=fseg[3], fs0=fseg[0], fend=fseg[4] if len(fseg) > 4 else fseg[3],
                          rf=rf, mcc=in_mcc(b), seat_mid=matat('t2', b)))
     mb = MB('bowl')
@@ -1610,6 +1683,11 @@ def bowl_all(col):
         fz = A['zfac']
         for za, zb, m in back_bands(A['b'], fz, stand_top(A['b'], A['h'])):
             mb.face([(*pol(A['b'], wa), za), (*pol(A['b'], wa), zb), (*pol(Bs['b'], wb), zb), (*pol(Bs['b'], wb), za)], m)
+        if A['mcc'] and mcc_shaft(A['b']) and mcc_shaft(Bs['b']):  # the clear strip from the wall's top to the underside
+            zu = lambda s, r: s['h'] - s['ed'][1] + (r - s['rout']) * (s['ed'][1] - fi(s['b'])) / (s['rin'] - s['rout'])
+            q = [(*pol(A['b'], wa), stand_top(A['b'], A['h'])), (*pol(A['b'], wa), zu(A, wa)),
+                 (*pol(Bs['b'], wb), zu(Bs, wb)), (*pol(Bs['b'], wb), stand_top(Bs['b'], Bs['h']))]
+            mb.face(q, 'backglass'); mb.face(q[::-1], 'backglass')
         # radial step between neighbouring footprint radii shows as a wall (handled by the quad above)
     facade_all(mb, secs, fb, ri, ro, rh, tiers, matat)
     mcc_features(mb, fb)
@@ -1645,8 +1723,11 @@ def bowl_all(col):
             jw_, _ = mcc_walk(ab, k1, nr)  # (t65c) L1's walkway rows: its floor, no stair or hoops on them
             if jw_ is not None and mcc_flight(ab) is not None: jw_ = (jw_, 4)  # nor on a walkway stair's rows
             elif jw_ is not None: jw_ = (jw_, 2)
+            jc4 = (mcc_l4new(ab, mcc_v(ab, 'L4')[2], not mcc_v(ab, 'flat'))[1]
+                   if tn == 't3' and in_mcc(ab) and mcc_l4w(ab) >= 1 else None)  # the measured L4's flat back: no steps
             for j in range(sk, nr):  # stepped stair over the stepped rows: riser + tread per row, 3 cm proud
                 if jw_ is not None and jw_[0] <= j < jw_[0] + jw_[1]: continue
+                if jc4 is not None and j > jc4: continue
                 dd = math.degrees(aw / 2 / (ra + j * dH)); r0 = ra + j * dH - 0.03 + (st if j == 0 else 0); r1 = ra + (j + 1) * dH
                 z0, z1 = RZ[j][0], RZ[j][1] + 0.03; aj = aisle_at(ab, tn, ra + (j + 0.5) * dH)  # this row's bearing
                 if three:  # (t61) L4's far-left aisle: three steps to each row, each sheared along the lean so the stair
@@ -2104,7 +2185,12 @@ def edge(b):
     # the north roof, the MCC's too: 0.8 m from front to back edge (Google Earth 2026 side views, ponsford and olympic:
     # 0.5-1.7 m; it was 2.0, which showed less of the roof's top from the stands' far side). The MCC keeps 2.0, as in its
     # approved frame t66d (director 11 Dec 2026).
-    if in_mcc(b): return 2.0 + L, 4.5 + L
+    if in_mcc(b):
+        g = mcc_shaft(b)
+        if g:  # the measured back over the broadcast's sun shaft (mcc_shaft), joined to the approved drops beyond it
+            w, ztop, zbot, rim, h = g
+            return w * (h - rim) + (1 - w) * 2.0 + L, w * (h - ztop) + (1 - w) * 4.5 + L
+        return 2.0 + L, 4.5 + L
     # (12 Dec) the north's underside is nearly flat: photo R2 (2022) puts the sheet's back edge right of the west screen
     # at z 37.0 on the R2 camera's rays (x 1100-1300 of 1368, y 360-365), where a 4.5 m drop drew it 67 px low and
     # the clear band 55 px too tall (roof_under_drop_north)
@@ -2117,7 +2203,107 @@ def stand_top(b, h):
     underside, except on the north, where photo R2 shows an open strip of sky between the wall's top (z ~35.2) and the
     now nearly flat roof (z ~37.0) (stand_top_drop_north; roof_under posts it)."""
     if north_roof(b) and 'stand_top_drop_north' in D: return h - lip(b) - D['stand_top_drop_north']  # h has the lip in it
+    g = mcc_shaft(b) if in_mcc(b) else None
+    if g:  # the MCC's back wall stops at the clear strip's foot; clear glass (mcc_strip_glass) fills it to the roof
+        w, ztop, zbot, rim, hh = g
+        return w * zbot + (1 - w) * (h - edge(b)[1])
     return h - edge(b)[1]
+
+
+TURF = -4.2  # model height of the turf (GroundModels FIT): a height measured above the turf is that + TURF here
+
+
+def mcc_shaft(b):
+    """The MCC's back over the broadcast's sun shaft (mcg.json mcc_shaft; COL v MEL broadcast, sun 16.46 deg up from
+    318 at clock 15:16, measured 12 Dec 2026, rt2/gsens.py, bdisc.py, prof5.py): a strip of clear glass at the roof's
+    back end, centred 40.5 m above the turf, its clear height per bearing from the shaft's peak brightness on the turf
+    (0.35-0.99 m); the underside's back edge at the strip's top; the roof's top at its back edge where Google Earth's
+    outside views (Jan 2026, ge/s3/tri.py, triangulated on the roof's rim) put it. Returns (w, underside back edge z,
+    strip foot z, rim z, roof h) in model metres, w the share of the measured back (1 inside b0-b1, falling to 0 over
+    'taper' degrees past each end, where the approved back takes over), or None."""
+    S = D.get('mcc_shaft')
+    if not S: return None
+    bb = b % 360; b0, b1, tp = S['b0'], S['b1'], S['taper']
+    if not (b0 - tp < bb < b1 + tp): return None
+    w = 1.0 if b0 <= bb <= b1 else (1.0 - (b0 - bb) / tp if bb < b0 else 1.0 - (bb - b1) / tp)
+    rb, rv = zip(*S['rim'])
+    h = float(np.interp(bb, *zip(*[(p[0], p[1]) for p in sorted(D['roof_h'])]))) + lip(b)
+    if 'top' in S:  # photo 02 (cam02_s3c, p02/l4meas.py): the strip's top on the glass plane; its foot the top row's seat backs
+        tb, tv = zip(*S['top'])
+        return w, float(np.interp(bb, tb, tv)) + TURF, mcc_l4top(bb, measured=True) + 0.86 + TURF, float(np.interp(bb, rb, rv)) + TURF, h
+    cb, cv = zip(*S['clear'])
+    c = float(np.interp(bb, cb, cv)); zc = S['centre'] + TURF
+    return w, zc + c / 2, zc - c / 2, float(np.interp(bb, rb, rv)) + TURF, h
+
+
+def mcc_l4top(b, measured=False):
+    """L4's back row floor above the turf at bearing b: photo 02's measurement (mcg.json mcc_shaft l4top: the sight line
+    over the top row's seat backs at the back row, d 52.5, less the 0.86 m seat) over mcc_shaft's bearings, tapering to
+    MCC['L4top'] (photo 01) past each end; measured=True gives the measured value unblended"""
+    S = D.get('mcc_shaft')
+    if not S or 'l4top' not in S: return MCC['L4top']
+    bb = b % 360; lb, lv = zip(*S['l4top']); m = float(np.interp(bb, lb, lv))
+    if measured: return m
+    b0, b1, tp = S['b0'], S['b1'], S['taper']
+    if not (b0 - tp < bb < b1 + tp): return MCC['L4top']
+    w = 1.0 if b0 <= bb <= b1 else (1.0 - (b0 - bb) / tp if bb < b0 else 1.0 - (bb - b1) / tp)
+    return w * m + (1 - w) * MCC['L4top']
+
+
+L4_OFF, L4_RISE, L4_ROWS = 0.12, 0.507, 25
+# (C, 13 Dec 2026, 63cd0d37) photo 01's ratios, photo 02's own heights, Earth's plan. Photo 01's absolute heights hang
+# from an assumed turn and the broadcast camera's L2 fascia, so they do not set height. L4's front (the slab top, the lip)
+# is photo 02's slab top at d 29.4 (p02/samept.py), the nearest reading past its ends (flagged: 02 sees it only at
+# 328.3-333.8); its band and the left end's lips, bank top and walkway wall move with it (01's offsets to the middle).
+# Rows 1+ from the lip + 0.12 (01's own offset, chain front 25.25 over band top 25.13). Rise 0.66 x 0.787 = 0.519 (01:
+# R/D 0.65-0.67, D at d_low 29.4) put the top backs 0.29-0.44 over 02's strip-bottom line at 320-332, so it is lowered
+# to 0.507, the most that keeps every middle bin within 0.16 (p02/p02C.py). Plan grid kept at 0.798 a row. Flat floor
+# from the last row to Earth's glass line (d 56.1-57.7), a gap neither photo shows: unverified.
+L4_02 = ((328.31, 24.61), (329.88, 24.55), (331.65, 24.23), (333.81, 23.96))
+
+
+def mcc_l4dz(b):
+    """L4's height shift at bearing b: photo 02's slab top less the approved lip (25.13), weighted by mcc_l4w"""
+    w = mcc_l4w(b)
+    if w <= 0: return 0.0
+    bb = b % 360; xs, ys = zip(*L4_02)
+    # (D, 13 Dec 2026, 63cd0d37 rulings (d) and (d')) Left of 320.45 (the left end's zones, whose bank photo 01 sees run
+    # on at its 0.50 rake; 02's strip line there passes them at today's lip) the offset is 0: bank untouched. The middle
+    # takes 02's nearest slab reading from 320.45: a ramp from 0 put its top backs 0.21-0.52 over 02's strip line at
+    # 320-329 (p02/p02D.py), so 02 measures the middle down by 320. The step at 320.45 (1.65 -> 2.17 m) keeps its wall.
+    a0 = MCC['left'][-1][0]
+    if mcc_rel(bb) < mcc_rel(a0): return 0.0
+    return w * (float(np.interp(bb, xs, ys)) - MCC['L4'][2])
+# (i) L4 as photo 01 measures it over mcc_shaft's bearings (rt2/prof/chain.py, cnt_band.py, 12 Dec 2026): from the middle's
+# front (25.25 above turf, the row over the white band) each row 0.526 m up, 25 rows to the last one before the glass
+# (counted in two bands at x 700-1250, 6016 frame, 24 even steps; the left end's lowered front rows come down 5 more), then
+# a flat floor from the last row's tread to the glass. The left end's zones (their own lip) take the same rise to the same
+# last height. Past the ends the approved straight rake (L4top) takes over over mcc_shaft's taper.
+
+
+def mcc_l4w(b):
+    """the measured L4's share at bearing b: 1 over mcc_shaft's b0-b1, falling to 0 over its taper"""
+    S = D.get('mcc_shaft')
+    if not S or 'l4top' not in S: return 0.0
+    bb = b % 360; b0, b1, tp = S['b0'], S['b1'], S['taper']
+    if not (b0 - tp < bb < b1 + tp): return 0.0
+    return 1.0 if b0 <= bb <= b1 else (1.0 - (b0 - bb) / tp if bb < b0 else 1.0 - (bb - b1) / tp)
+
+
+def mcc_l4new(b, lip, middle, n=40):
+    """the measured L4's tread heights above turf, rows 0..n-1, and the last seated row jc: the middle from L4_FRONT,
+    a left-end zone from its own lip; flat at the last row's tread from jc on"""
+    front = MCC['L4'][2] + mcc_l4dz(b) + L4_OFF; top = front + (L4_ROWS - 1) * L4_RISE
+    base = front if middle else lip; jc = L4_ROWS - 1 if middle else int(math.floor((top - lip) / L4_RISE + 0.05))
+    return [lip] + [base + min(j, jc) * L4_RISE for j in range(1, n)], jc
+
+
+def mcc_l4back(b):
+    """L4's back floor above turf at bearing b (the tier's back corner): the measured flat back blended to L4top"""
+    w = mcc_l4w(b)
+    if w <= 0: return MCC['L4top']
+    tr, jc = mcc_l4new(b, mcc_v(b, 'L4')[2], not mcc_v(b, 'flat'))
+    return w * tr[jc] + (1 - w) * MCC['L4top']
 
 
 def back_bands(b, z0, z1):

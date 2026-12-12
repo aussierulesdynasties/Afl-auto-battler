@@ -154,6 +154,22 @@ class MB:
         s.face(P[::-1], m); s.face(Q, m)
 
     def build(s, col=None):
+        # (step 1, 12 Dec; Boards A/B) the MCC's 'backglass' faces (bearings 305-16) go into their own
+        # mesh 'nocast_mccglass_<name>', which GroundModels renders with no sun shadow (clear glass passes the sun)
+        import os
+        if os.environ.get('NOCAST_MCC_GLASS', '1') != '0' and not s.name.startswith('nocast'):
+            g = MB('nocast_mccglass_' + s.name); keep = []
+            for f, m, uv in zip(s.F, s.M, s.UV):
+                cx = sum(s.V[i][0] for i in f) / len(f); cy = sum(s.V[i][1] for i in f) / len(f)
+                b = math.degrees(math.atan2(cx, cy)) % 360
+                if m == 'backglass' and (b >= 305.0 or b < 16.0):
+                    g.face([s.V[i] for i in f], m, uv)
+                else:
+                    keep.append((f, m, uv))
+            if g.F:
+                print('NOCAST_MCC_GLASS', s.name, len(g.F), 'faces')
+                s.F = [k[0] for k in keep]; s.M = [k[1] for k in keep]; s.UV = [k[2] for k in keep]
+                g.build(col)
         me = bpy.data.meshes.new(s.name); me.from_pydata(s.V, [], s.F); me.update()
         names = sorted(set(s.M))
         for n in names:
