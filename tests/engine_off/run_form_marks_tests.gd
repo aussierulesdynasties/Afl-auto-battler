@@ -85,7 +85,7 @@ func _fresh(club: String) -> void:
 ## The same player, match and career roll the same game; the rating is on the
 ## senior scale and the words are football's.
 func _test_game_is_seeded() -> void:
-	var p := Ovr.to({"id": "x", "role": "FWD"}, 70)
+	var p := Ovr.to({"id": "x", "role": "FWD"}, 78)
 	var a: Dictionary = _rf.game(p, _rf.seed_for(1, "2026|R1", "x"))
 	var b: Dictionary = _rf.game(p, _rf.seed_for(1, "2026|R1", "x"))
 	_check(a == b, "One seed, one game (%s, %s)" % [str(a), str(b)])
@@ -99,7 +99,7 @@ func _test_game_is_seeded() -> void:
 	_check(differs, "Another week rolls another game")
 	var mean := sum / 200.0
 	_check(mean > 40.0 and mean < 140.0, "A forward's twos game rates on the senior scale (mean %.1f)" % mean)
-	var ruck: Dictionary = _rf.game(Ovr.to({"id": "r", "role": "RUCK"}, 72), 99)
+	var ruck: Dictionary = _rf.game(Ovr.to({"id": "r", "role": "RUCK"}, 79), 99)
 	_check(int(ruck["h"]) >= 10 and _rf.line(ruck).contains("hitouts"), "A ruck's line counts his hitouts (%s)" % _rf.line(ruck))
 	var words: String = _rf.line({"pts": 80, "d": 22, "g": 3, "h": 0})
 	_check(words == "Kicked 3 and 22 touches in the twos", "The line in football words (%s)" % words)

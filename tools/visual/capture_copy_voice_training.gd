@@ -182,7 +182,7 @@ func _run() -> void:
 	if _want("potential"):
 		_fresh(intro_keys)
 		var t: Dictionary = _best()
-		t["potential"] = int(Ovr.of(t)) - 3
+		t["potential"] = int(Ovr.of(t)) - 2
 		var ui9: Node = await _open()
 		ui9.call("_open_player", str(t["id"]))
 		ui9.set("_advanced", true)

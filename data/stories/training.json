@@ -67,7 +67,7 @@
 				"backed": false,
 				"back_wait": false,
 				"age_max": 21,
-				"pot_gap_min": 8
+				"pot_gap_min": 6
 			},
 			"pick": "highest:overall"
 		},
@@ -131,7 +131,7 @@
 			"where": {
 				"fit": true,
 				"age_max": 25,
-				"pot_gap_min": 4
+				"pot_gap_min": 3
 			},
 			"pick": "random"
 		},

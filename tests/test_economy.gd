@@ -152,17 +152,18 @@ func _t(test: String, args := []) -> Variant:
 
 ## The agreed prices, the league's bill at them, and prices that grow with the cap.
 func _test_new_prices() -> void:
-	var agreed := {93: 1480000, 90: 1270000, 87: 1120000, 84: 990000, 81: 850000, 78: 710000, 75: 620000,
-			72: 520000, 69: 430000, 66: 335000}
+	# On the 12 Dec rating scale, and scaled again to 97% of the caps on those ratings.
+	var agreed := {95: 1645000, 92: 1355000, 90: 1205000, 88: 1075000, 86: 930000, 84: 790000,
+			82: 695000, 79: 545000, 77: 455000, 75: 360000}
 	for ovr in agreed:
 		_check(Ratings.market_value(ovr) == agreed[ovr], "A %d costs %d (%d)" % [ovr, agreed[ovr], Ratings.market_value(ovr)])
 	_career("GEE")
 	var bill := 0
 	for code in GameState.season.lists:
 		for p in GameState.season.lists[code]:
-			bill += Ratings.market_value(int(Rating.ovr(p, 50)))
+			bill += Ratings.market_value(int(Rating.ovr(p, 64)))
 	var share := float(bill) / float(Contracts.CAP_2027 * GameState.season.lists.size())
-	_check(share > 0.93 and share < 1.01, "All the lists at the new prices cost about 97%% of the caps (%.3f)" % share)
+	_check(share > 0.95 and share < 0.99, "All the lists at the new prices cost about 97%% of the caps (%.3f)" % share)
 	var held := Contracts.money_year
 	Contracts.money_year = 2027
 	var now := Contracts.market_price(90)

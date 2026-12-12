@@ -132,7 +132,7 @@ static func _round(gs) -> int:
 
 
 ## How the read has changed since he was listed, in words: "" when it has not.
-## "Listed after Round 3: OVR was 57-65, POT was 64-76".
+## "Listed after Round 3: OVR was 69-74, POT was 74-82".
 static func change_text(entry: Dictionary, now: Dictionary) -> String:
 	var first: Dictionary = entry.get("first", {})
 	var parts := []

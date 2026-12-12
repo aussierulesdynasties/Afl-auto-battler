@@ -214,7 +214,7 @@ func _why_line(gs, seed: int, year: int) -> void:
 			pay[group] = int(pay.get(group, 0)) + wage
 			ask[group] = int(ask.get(group, 0)) + Contracts.asking_salary(p)
 			heads[group] = int(heads.get(group, 0)) + 1
-			ovr += float(Rating.ovr(p, 50))
+			ovr += float(Rating.ovr(p, 64))
 			men += 1
 	var bits := []
 	for g in ["draftee", "minimum", "senior"]:
@@ -235,18 +235,18 @@ func _parts_line(gs, seed: int, year: int) -> void:
 			continue
 		clubs += 1.0
 		for p in gs.season.lists[code]:
-			var ov := float(Rating.ovr(p, 50))
+			var ov := float(Rating.ovr(p, 64))
 			var age := float(p.get("age", 25.0))
 			var dur := float((p.get("attr", {}) as Dictionary).get("durability", 75))
 			men += 1.0
 			sum["rated"] += Contracts.pay(Contracts.market_price(int(ov)))
 			sum["asked"] += Contracts.asking_salary(p)
 			sum["age"] += age
-			sum["old"] -= 1.5 * maxf(0.0, age - 29.0)
+			sum["old"] -= 1.08 * maxf(0.0, age - 29.0)
 			sum["form"] += 0.2 * (Contracts.form(p) - ov)
 			sum["pot"] += 0.3 * (maxf(ov, float(p.get("potential", ov))) - ov)
 			sum["dur"] += dur
-			sum["durable"] += ov * (Contracts.durability_factor(dur) - 1.0)
+			sum["durable"] += (ov - Rating.SCALE_ZERO) * (Contracts.durability_factor(dur) - 1.0)
 			sum["unhappy"] += 1.0 if ClubLife.morale(p) < 40 else 0.0
 	print("PARTS %d %d rated=%.1f asked=%.1f | age=%.1f old=%.2f form=%.2f pot=%.2f dur=%.1f durable=%.2f unhappy=%.1f" % [seed, year,
 			100.0 * sum["rated"] / clubs / gs.salary_cap, 100.0 * sum["asked"] / clubs / gs.salary_cap, sum["age"] / men, sum["old"] / men,

@@ -68,8 +68,8 @@ func _run() -> void:
 	print("logical ", root.content_scale_size, " window ", root.size)
 	var made := 0
 	for p in state.my_list:
-		if made < 3 and int(p.get("potential", 0)) < 95:
-			p["potential"] = 95
+		if made < 3 and int(p.get("potential", 0)) < 96:
+			p["potential"] = 96
 			made += 1
 	for i in range(4):
 		state.advance()
