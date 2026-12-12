@@ -151,6 +151,7 @@ Core keys in full:
 | `interview_due` | bool | written only when true | state | The new coach's interview is still to come |
 | `salary_cap` | int (dollars a year) | none on load; two old-save fixes in `_restore_career` | money | Set from `scripts/sim/Contracts.gd::salary_cap_for_year` at career start and rollover |
 | `dead_cap` | Dictionary code -> `{year, amount}` | none | money | Released contracts still counting against a club's cap (ListCosts) |
+| `cap_book` | Dictionary code -> `{year, bank, fine, over}` (dollars; `bank` is season -> room) | `{}`: nothing banked, no penalty | money | Each club's unspent cap room by the season it came from (good for four), breach penalty and chosen overspend for `year` (`CapRules`). A loaded deal is on the player: `wages`, one a season from the one `salary` is for |
 | `department_budget`, `department_budget_year` | Dictionary; int | defaults from `ClubBudget.defaults()`, then `_ensure_department_budget` | money | A yearly allocation, not cash carried over (comment) |
 | `rival_budgets` | Dictionary code -> `{recruiting, development, high_performance}` levels | `{}`: Standard at every rival until the next off-season or new season | money | Every club's own department split (`ClubBudget.ai_allocation`), set at career start and each off-season |
 | `compensation` | Array of `{club, player, name, to, salary, years, value, after}` | none | money | Free-agency compensation picks for the next National Draft |

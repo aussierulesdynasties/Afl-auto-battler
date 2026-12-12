@@ -57,6 +57,8 @@ var _talk_fa := false   # talking to a free agent rather than your own player
 var _offer_salary := 0
 ## The years on offer in the talks.
 var _offer_years := 0
+## How the deal is paid: CapRules.SHAPES.
+var _offer_shape := "even"
 ## The player's last reply in the talks.
 var _talk_reply := ""
 ## The free agent list's sort key.
@@ -140,6 +142,12 @@ func _build() -> void:
 		var cut_l := _para(cut, 13, UiKit.TEXT)
 		cut_l.name = "PayCutNote"
 		hv.add_child(cut_l)
+	# Room carried over, a penalty, and the odds of a breach we've chosen.
+	var book := CapRules.book_line(GameState)
+	if book != "":
+		var book_l := _para(book, 13, UiKit.TEXT)
+		book_l.name = "CapBook"
+		hv.add_child(book_l)
 	# Your challenge's rule, said where it bites: who you may bring in.
 	if Challenge.kind(GameState) in ["youth", "rebuild"]:
 		var rule := _para(Challenge.stated_line(GameState), 13, UiKit.EMPH)
@@ -578,12 +586,14 @@ func _open_talks(player_id: String, free_agent := false) -> void:
 	_offer_salary = int(talks.get("counter", want["salary"]))
 	# Never carry the last player's term into these talks.
 	_offer_years = 0
+	_offer_shape = "even"
 	if free_agent:
 		# Start from your standing offer, if you have one on the table.
 		for row in GameState.fa_offers(player_id):
 			if bool(row["mine"]):
 				_offer_salary = int(row["salary"])
 				_offer_years = int(row["years"])
+				_offer_shape = str(row.get("shape", "even"))
 	if not free_agent or _offer_years <= 0:
 		_offer_years = int(talks.get("years", want["years"]))
 	_show_talks()
@@ -669,7 +679,15 @@ func _show_talks() -> void:
 	v.add_child(UiKit.choice_grid("Term", term_opts, str(_offer_years), 4, func(k: String):
 		_offer_years = int(k)
 		_show_talks()))
-	v.add_child(UiKit.lbl("Salary a season", 14, UiKit.EMPH, true))
+	# Uneven seasons for the same total (CapRules), where the deal allows it.
+	if not CapRules.can_load(_offer_salary, _offer_years):
+		_offer_shape = "even"
+	else:
+		v.add_child(UiKit.lbl("How it's paid", 14, UiKit.EMPH, true))
+		v.add_child(UiKit.choice_grid("Shape", CapRules.SHAPES, _offer_shape, 3, func(k: String):
+			_offer_shape = k
+			_show_talks()))
+	v.add_child(UiKit.lbl("Salary a season" if _offer_shape == "even" else "Average salary a season", 14, UiKit.EMPH, true))
 	var srow := UiKit.hbox(UiKit.GAP)
 	v.add_child(srow)
 	var less := UiKit.btn("−", UiKit.HEADING)
@@ -697,10 +715,47 @@ func _show_talks() -> void:
 	# Your own player's current salary is already on the books; a free
 	# agent's is not.
 	var on_books := 0 if _talk_fa else int(p.get("salary", 0))
-	var room_after := GameState.cap_room() + on_books - _offer_salary
+	var first := CapRules.first_wage(_offer_salary, _offer_years, _offer_shape)
+	var room_after := GameState.cap_room() + on_books - first
+	var seasons := CapRules.season_line(_offer_salary, _offer_years, _offer_shape)
+	if seasons != "":
+		var paid := _para(seasons, 14, UiKit.TEXT)
+		paid.name = "LoadSeasons"
+		v.add_child(paid)
+		var ll := CapRules.load_lines(_offer_salary, _offer_years, _offer_shape)
+		v.add_child(UiKit.stake_row(str(ll[0]), "LoadGain"))
+		v.add_child(UiKit.stake_row(str(ll[1]), "LoadCost"))
+	# Past the cap, the room held to fill the list counted (CapRules.over_after).
+	var over := _over_with(first - on_books)
+	var can_breach := over > 0 and over <= CapRules.most_over(GameState)
 	var blocked := bool(terms.get("refuse", false)) or (_talk_fa and not RookieList.senior_spot_free(GameState.my_list))
-	v.add_child(_para("Cap room after this deal: %s" % room_after_words(room_after), 14,
-			UiKit.TEXT if room_after >= 0 else UiKit.BAD))
+	# One figure: what is left, or how far over the filled list ends.
+	var held := over + room_after
+	var after := "Cap room after this deal in %d: %s" % [Contracts.money_year, room_after_words(room_after)]
+	if over > 0 and held > 0:
+		after = "With our list filled, we end %s over the %d cap." % [Contracts.money(over), Contracts.money_year]
+	elif held > 0:
+		after += ", with %s of it held to fill our list" % Contracts.money(held)
+	var after_l := _para(after, 14, UiKit.TEXT if over <= 0 else UiKit.BAD)
+	after_l.name = "RoomAfter"
+	v.add_child(after_l)
+	var next_year := _para(CapRules.next_year_line(GameState, GameState.my_club, p,
+			CapRules.schedule(_offer_salary, _offer_years, _offer_shape)), 14, UiKit.TEXT)
+	next_year.name = "NextYearCap"
+	v.add_child(next_year)
+	if can_breach:
+		var ol := CapRules.over_lines(GameState, over)
+		v.add_child(UiKit.stake_row(str(ol[0]), "OverGain"))
+		v.add_child(UiKit.stake_row(str(ol[1]), "OverCost"))
+		v.add_child(UiKit.stake_row(str(ol[2]), "OverPick"))
+		v.add_child(UiKit.stake_row(str(ol[3]), "OverFine"))
+	elif over > 0 and CapRules.most_over(GameState) > 0:
+		v.add_child(_para("No club can go more than %s over." % Contracts.money(CapRules.most_over(GameState)), 13, UiKit.BAD))
+	var later := CapRules.later_line(GameState, GameState.my_club, p, _offer_salary, _offer_years, _offer_shape)
+	if later != "":
+		var later_l := _para(later, 13, UiKit.BAD)
+		later_l.name = "LaterOver"
+		v.add_child(later_l)
 	if _talk_fa:
 		var best_other := 0
 		for row in GameState.fa_offers(_talk_id):
@@ -717,17 +772,26 @@ func _show_talks() -> void:
 			v.add_child(UiKit.stake_row(str(hl[0]), "HaggleGain"))
 			v.add_child(UiKit.stake_row(str(hl[1]), "HaggleCost"))
 	var final := _talk_fa and GameState.fa_market_stage(_talk_id) == "final"
-	var offer := UiKit.btn("%s %s for %d season%s" % ["Final offer:" if final else "Offer", Contracts.money(_offer_salary), _offer_years,
-			"" if _offer_years == 1 else "s"], 16, true)
+	var offer := UiKit.btn("%s %s for %d season%s%s" % ["Final offer:" if final else "Offer", Contracts.money(_offer_salary), _offer_years,
+			"" if _offer_years == 1 else "s", ", over the cap" if can_breach else ""], 16, true)
 	offer.name = "MakeOffer"
 	offer.custom_minimum_size.y = 44
-	offer.disabled = room_after < 0 or blocked
-	offer.pressed.connect(_make_offer.bind(_offer_salary, _offer_years))
+	var no_room := over > 0 if CapRules.most_over(GameState) > 0 else room_after < 0
+	offer.disabled = (no_room and not can_breach) or blocked or later != ""
+	offer.pressed.connect(_make_offer.bind(_offer_salary, _offer_years, _offer_shape, can_breach))
 	box["footer"].add_child(offer)
 	var meet := UiKit.btn("Meet his terms: %s for %d seasons" % [Contracts.money(meet_salary), int(want["years"])], 16)
 	meet.name = "MeetTerms"
 	meet.custom_minimum_size.y = 44
-	meet.disabled = GameState.cap_room() + on_books < meet_salary or blocked or meet_salary < floor_salary
+	# The room held to fill the list counts here too, as the offer itself counts it.
+	var meet_short := meet_salary - GameState.cap_room() - on_books
+	if CapRules.most_over(GameState) > 0:
+		meet_short = _over_with(meet_salary - on_books) - CapRules.chosen_over(GameState, GameState.my_club)
+	meet.disabled = meet_short > 0 or blocked or meet_salary < floor_salary
+	if meet_short > 0 and not blocked:
+		var short_l := _para("His terms end us %s over the cap with our list filled." % Contracts.money(meet_short), 13, UiKit.TEXT)
+		short_l.name = "MeetShort"
+		box["footer"].add_child(short_l)
 	meet.pressed.connect(_make_offer.bind(meet_salary, int(want["years"])))
 	box["footer"].add_child(meet)
 	var cancel := UiKit.btn("Cancel", UiKit.NAME)
@@ -735,6 +799,13 @@ func _show_talks() -> void:
 	cancel.custom_minimum_size.y = 44
 	cancel.pressed.connect(_close_talks)
 	box["footer"].add_child(cancel)
+
+
+## How far past our cap a deal adding `more` this coming season leaves us
+## (CapRules.over_after), 0 or less when it fits.
+func _over_with(more: int) -> int:
+	var size := Contracts.next_size(GameState.my_list) + (1 if _talk_fa else 0)
+	return CapRules.over_after(GameState, GameState.my_club, more, size)
 
 
 ## The offers on the table, his view of each, and where the talks stand.
@@ -783,9 +854,9 @@ func _offers_table(v: VBoxContainer) -> void:
 
 
 ## Makes the offer and shows the answer: the talks stay open on a tabled or countered offer.
-func _make_offer(salary: int, years: int) -> void:
-	var r := GameState.offer_free_agent(_talk_id, salary, years) if _talk_fa \
-			else GameState.offer_contract(_talk_id, salary, years)
+func _make_offer(salary: int, years: int, shape := "even", over_ok := false) -> void:
+	var r := GameState.offer_free_agent(_talk_id, salary, years, shape, over_ok) if _talk_fa \
+			else GameState.offer_contract(_talk_id, salary, years, shape, over_ok)
 	if str(r.get("answer", "")) == "table":
 		_talk_reply = str(r["reason"])
 		# Your offer stands; the stepper starts from it for any final offer.

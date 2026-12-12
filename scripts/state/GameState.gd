@@ -244,6 +244,8 @@ var recruit_undo: Array = []
 ## Released contracts still on a club's cap for the coming season (ListCosts,
 ## row T1.R26 L4): club code -> {"year": season, "amount": dollars}.
 var dead_cap := {}
+## Each club's carried room, cap penalty and chosen overspend for the season (CapRules).
+var cap_book := {}
 ## Milestone games (Milestones). Saved.
 var milestone_log := Milestones.empty()   # milestone games (Milestones.gd)
 ## Players who have left the game: id -> his name card (CareerFacts.name_card),
@@ -1288,6 +1290,7 @@ func _save_state() -> Dictionary:
 		"draft_meeting_year": draft_meeting_year,
 		"career_seed": career_seed,
 		"dead_cap": dead_cap,
+		"cap_book": cap_book,
 		"conditioning": conditioning,
 		"preseason": preseason,
 		"captaincy": captaincy,
@@ -1639,6 +1642,7 @@ func _restore_career(state: Dictionary) -> bool:
 	# Saves from before class tiers use seed 0: still one fixed roll per year.
 	career_seed = int(state.get("career_seed", 0))
 	dead_cap = (state.get("dead_cap", {}) as Dictionary).duplicate(true)
+	cap_book = (state.get("cap_book", {}) as Dictionary).duplicate(true)
 	conditioning = state.get("conditioning", {})
 	preseason = state.get("preseason", {})
 	# Saves from before the one pre-season match (director, 2026-11-03) may hold
@@ -2161,6 +2165,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	fa_lost = []
 	recruit_undo = []
 	dead_cap = {}
+	cap_book = {}
 	_bars = {}
 	_fa_phase = {}
 	_repl_class = {}
@@ -9862,6 +9867,7 @@ func open_offseason(keep_staff := false) -> void:
 	for ev in Ambitions.season_end(self):
 		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
 	_factions_season_end()
+	CapRules.settle_season(self)   # what each club paid this season, before the money moves on
 	offseason_year = season_year
 	# Every deal from here is for next season, so the cap is next season's
 	# (1990's off-season signs under 1991's $1.6m, 2020's under 2021's
@@ -9869,6 +9875,7 @@ func open_offseason(keep_staff := false) -> void:
 	salary_cap = Contracts.salary_cap_for_year(season_year + 1)
 	for code in season.lists:
 		ListCosts.season_over(season.lists[code], season_year)
+		CapRules.season_over(season.lists[code])
 	ListCosts.season_over(free_agents, season_year)
 	for code in dead_cap.keys():
 		if int((dead_cap[code] as Dictionary).get("year", 0)) <= season_year:
@@ -9986,6 +9993,11 @@ func _settle_expiring(code: String, testing: Array, testers: Dictionary) -> void
 		# until the next one: the club keeps him, as yours must.
 		if why == "delist" and ListStings.release_held(p, season_year + 1):
 			why = Contracts.ai_release_reason(p, list, _keep_cap(code, list))
+		var shape := ""
+		if why == "cap" and Contracts.needed(p, list):
+			shape = _cap_shape(code, p, list)   # a back-loaded deal may fit
+			if shape != "":
+				why = ""
 		if why == "cap" and list.size() > Contracts.min_list():
 			# Before a wanted player walks for want of cap room, the club
 			# delists its least valuable expiring players it does not pick
@@ -9998,6 +10010,10 @@ func _settle_expiring(code: String, testing: Array, testers: Dictionary) -> void
 					HonourBoard.leave(self, spare, "free_agent")
 			if not spares.is_empty():
 				why = ai_release_reason(code, p)
+		# No other way to keep one of its best 22: a club pushing for a flag
+		# goes past the cap for him, at the odds you would face.
+		if why == "cap" and _goes_over(code, p, list):
+			why = ""
 		# He told the club he plays on next season: it keeps him at his
 		# least rather than delist him the same off-season (bug bash 4,
 		# L4). At the list minimum it keeps one it would delist. Either
@@ -10026,13 +10042,35 @@ func _settle_expiring(code: String, testing: Array, testers: Dictionary) -> void
 				continue
 			var years := Contracts.ai_term(p, list)
 			var least := Contracts.lowest(p, years) - culture_resign_discount(code, p, years)
-			_resign(p, years, least, least)
+			_resign(p, years, least, least, shape if shape != "" else _cap_shape(code, p, list))
 		else:
 			# A player they wanted but could not fit can earn them a pick;
 			# one they delisted cannot.
 			_release(code, p, why == "cap")
 			if code == my_club:
 				HonourBoard.leave(self, p, "free_agent")
+
+
+## How a rival pays a man it re-signs at its price (CapRules.rival_shape), "" when no
+## shape fits the room it has for him.
+func _cap_shape(code: String, p: Dictionary, list: Array) -> String:
+	var years := Contracts.ai_term(p, list)
+	var price := Contracts.ai_price(p, list) - culture_resign_discount(code, p, years)
+	var paid := int(p.get("salary", 0))
+	return CapRules.rival_shape(self, code, price, years, _keep_cap(code, list) - Contracts.payroll(list) + paid, paid, p)
+
+
+## A contending rival goes past its cap to keep one of its best 22 when nothing else
+## keeps him, up to the limit every club has. True when it has chosen to.
+## Never yours: a club you left alone gambles no pick you did not agree to.
+func _goes_over(code: String, p: Dictionary, list: Array) -> bool:
+	if code == my_club or not Contracts.needed(p, list) or _club_phase(code) != "contending":
+		return false
+	var over := CapRules.over_after(self, code, Contracts.ai_price(p, list) - int(p.get("salary", 0)), Contracts.next_size(list))
+	if over > CapRules.most_over(self):
+		return false
+	CapRules.choose_over(self, code, over)
+	return true
 
 
 ## Out of contract at a rival, in its best 22 and with the service for free
@@ -10450,14 +10488,15 @@ func talk_round(player_id: String) -> Dictionary:
 ## given). The contract ticks at the rollover, so it is stored as years + 1.
 ## Under his ask he carries a sting sized by the share of the gap to
 ## `floor_price` saved (the least he takes on that term; Contracts.lowest when
-## not given), the same rule for every club (ListStings.haggle_points).
-func _resign(p: Dictionary, years: int, salary := -1, floor_price := -1) -> void:
+## not given), the same rule for every club (ListStings.haggle_points). `shape`:
+## how the seasons are paid, `salary` being their average (CapRules.schedule).
+func _resign(p: Dictionary, years: int, salary := -1, floor_price := -1, shape := "even") -> void:
 	var ask := Contracts.asking_salary(p)
 	if salary > 0 and salary < ask:
 		p["haggle_sting"] = season_year + 1
 		p["haggle_points"] = ListStings.haggle_points(salary, ask,
 				floor_price if floor_price >= 0 else Contracts.lowest(p, years))
-	p["salary"] = salary if salary > 0 else ask
+	CapRules.sign(p, salary if salary > 0 else ask, years, shape)
 	p["contract_years"] = years + 1
 	p["resigned"] = true
 	p.erase("talks")
@@ -10512,6 +10551,7 @@ func _release(code: String, p: Dictionary, wanted := false, announce := true) ->
 	# Re-signed this off-season and let go: that deal is gone with him, and a
 	# club that takes him later must not carry it past the rollover.
 	p.erase("resigned")
+	p.erase("wages")
 	free_agents.append(p)
 	offseason_log.append({"kind": "released", "club": code, "id": str(p["id"]), "wanted": wanted,
 			"eligible": bool(p["comp_eligible"])})
@@ -10574,7 +10614,9 @@ func refuse_resign(p: Dictionary, tail: String) -> String:
 ## Offer your expiring player `salary` a season for `years` seasons. Returns
 ## {"ok", "answer": "accept" | "counter" | "walk" | "", "salary", "reason"}.
 ## The cap is checked first, so an offer you cannot afford costs nothing.
-func offer_contract(player_id: String, salary: int, years: int) -> Dictionary:
+## `salary` is the average of a loaded deal (`shape`, CapRules.schedule).
+## `over_ok`: sign past the cap, within CapRules.BREACH_MAX, at the odds shown.
+func offer_contract(player_id: String, salary: int, years: int, shape := "even", over_ok := false) -> Dictionary:
 	var over := _career_over_refusal()
 	if not over.is_empty():
 		return over
@@ -10593,11 +10635,16 @@ func offer_contract(player_id: String, salary: int, years: int) -> Dictionary:
 	salary = maxi(Contracts.senior_min(), salary)
 	# The offer stands alone on one side of each check, as offer_free_agent's
 	# does: adding it to the payroll could wrap a huge salary negative (F-066).
+	var first := CapRules.first_wage(salary, years, shape)
 	var room := cap_room() + int(p.get("salary", 0))
-	if salary > room:
-		return {"ok": false, "answer": "", "reason": "Not enough cap room for %s a season." % Contracts.money(salary)}
-	if salary > room - held_room(Contracts.next_size(my_list)):
+	var past_cap := first - (room - held_room(Contracts.next_size(my_list)))
+	if not (over_ok and past_cap <= CapRules.most_over(self)) and past_cap > CapRules.chosen_over(self, my_club):
+		if first > room:
+			return {"ok": false, "answer": "", "reason": "Not enough cap room for %s a season." % Contracts.money(first)}
 		return {"ok": false, "answer": "", "code": "held_room", "reason": HELD_ROOM_LINE}
+	var later := CapRules.later_line(self, my_club, p, salary, years, shape)
+	if later != "":
+		return {"ok": false, "answer": "", "code": "later_cap", "reason": later}
 	# Under 50, he may refuse you whatever you offer (director 2026-11-08).
 	if resign_refused(p):
 		refuse_resign(p, Contracts.refused_goes())
@@ -10609,7 +10656,9 @@ func offer_contract(player_id: String, salary: int, years: int) -> Dictionary:
 	var out := {"ok": false, "answer": str(reply["answer"]), "salary": int(reply["salary"])}
 	match str(reply["answer"]):
 		"accept":
-			_resign(p, years, salary, Contracts.lowest(p, years) - culture_resign_discount(my_club, p, years))
+			_resign(p, years, salary, Contracts.lowest(p, years) - culture_resign_discount(my_club, p, years), shape)
+			if past_cap > 0:
+				CapRules.choose_over(self, my_club, past_cap)
 			out["ok"] = true
 			out["reason"] = "%s re-signs for %d season%s at %s." % [name, years, "" if years == 1 else "s", Contracts.money(salary)]
 		"counter":
@@ -10759,15 +10808,15 @@ func _finish_t(code: String) -> float:
 ## holds to fill the rest of its list (held_room) with him on it.
 func _cap_room_of(code: String) -> int:
 	var list: Array = season.lists.get(code, [])
-	return cap_for(code) - Contracts.payroll(list) - dead_for(code) - held_room(Contracts.next_size(list) + 1)
+	return _trade_cap(code) - Contracts.payroll(list) - held_room(Contracts.next_size(list) + 1)
 
 
 ## The cap `code` works under: the league's, plus a new club's sign-on money
 ## in its first two seasons, stepping down over the next two, or a Forge
 ## club's 15% more in its first five (ExpansionBuild.relief; nothing for
-## anyone else).
+## anyone else), and the room carried over or lost from last season (CapRules).
 func cap_for(code: String) -> int:
-	return salary_cap + ExpansionBuild.relief(self, code)
+	return salary_cap + ExpansionBuild.relief(self, code) + CapRules.shift(self, code)
 
 
 ## Money is in this season's dollars, and in next season's once the
@@ -11058,7 +11107,7 @@ func _open_market(players: Array) -> void:
 				continue
 			var role := fa_role(p, code)
 			var open := Contracts.opening_offer(p, role)
-			if int(open["salary"]) > Contracts.club_max(p, role, room, _fa_phase_of(code)):
+			if int(open["salary"]) > Contracts.club_max(p, role, _stretch(room, role, int(open["years"])), _fa_phase_of(code)):
 				continue
 			aims -= 1
 			if not chasing.has(code):
@@ -11207,7 +11256,8 @@ func offer_max(p: Dictionary, o: Dictionary) -> int:
 	var room := _cap_room_of(str(o["club"]))
 	if bool(o.get("filler", false)):
 		return Contracts.club_max(p, "depth", room, _fa_phase_of(str(o["club"])))
-	return Contracts.club_max(p, str(o.get("role", "depth")), room, _fa_phase_of(str(o["club"])))
+	var role := str(o.get("role", "depth"))
+	return Contracts.club_max(p, role, _stretch(room, role, int(o["years"])), _fa_phase_of(str(o["club"])))
 
 
 ## A club's phase for this market (_club_phase), read once per off-season
@@ -11289,7 +11339,7 @@ func fa_offers(player_id: String) -> Array:
 			view = "Behind, but " + view.left(1).to_lower() + view.substr(1)
 		elif i > 0:
 			view = "Behind."
-		out.append({"club": str(o["club"]), "name": club_name, "salary": int(o["salary"]), "years": int(o["years"]),
+		out.append({"club": str(o["club"]), "name": club_name, "salary": int(o["salary"]), "years": int(o["years"]), "shape": str(o.get("shape", "even")),
 				"view": view, "leading": i == 0, "mine": str(o["club"]) == my_club,
 				"worth": Contracts.worth_to_him(p, o)})
 	return out
@@ -11321,7 +11371,7 @@ func fa_market_stage(player_id: String) -> String:
 ## he chooses when free agency closes. Cap room alone never signs anyone.
 ## Returns {"ok", "answer": "signed" | "table" | "lost" | "counter" | "walk" |
 ## "reject" | "", "salary", "reason", "responses": [lines]}.
-func offer_free_agent(player_id: String, salary: int, years: int) -> Dictionary:
+func offer_free_agent(player_id: String, salary: int, years: int, shape := "even", over_ok := false) -> Dictionary:
 	var over := _career_over_refusal()
 	if not over.is_empty():
 		return over
@@ -11366,10 +11416,15 @@ func offer_free_agent(player_id: String, salary: int, years: int) -> Dictionary:
 	if bool(terms["refuse"]):
 		return {"ok": false, "answer": "reject", "code": str(terms["code"]),
 				"reason": AiReasons.line(str(terms["code"]), {"player": name})}
-	if salary > cap_room():
-		return {"ok": false, "answer": "", "reason": "Not enough cap room for %s a season." % Contracts.money(salary)}
-	if salary > cap_room() - held_room(Contracts.next_size(my_list) + 1):
+	var first := CapRules.first_wage(salary, years, shape)
+	var past_cap := first - (cap_room() - held_room(Contracts.next_size(my_list) + 1))
+	if not (over_ok and past_cap <= CapRules.most_over(self)) and past_cap > CapRules.chosen_over(self, my_club):
+		if first > cap_room():
+			return {"ok": false, "answer": "", "reason": "Not enough cap room for %s a season." % Contracts.money(first)}
 		return {"ok": false, "answer": "", "code": "held_room", "reason": HELD_ROOM_LINE}
+	var later := CapRules.later_line(self, my_club, p, salary, years, shape)
+	if later != "":
+		return {"ok": false, "answer": "", "code": "later_cap", "reason": later}
 	var reply := Contracts.respond(p, salary, years, int(talks.get("failed", 0)))
 	if str(reply["answer"]) != "accept":
 		var out := {"ok": false, "answer": str(reply["answer"]), "salary": int(reply["salary"])}
@@ -11401,6 +11456,9 @@ func offer_free_agent(player_id: String, salary: int, years: int) -> Dictionary:
 		(p["offers"] as Array).append(mine)
 	mine["salary"] = salary
 	mine["years"] = years
+	mine["shape"] = shape
+	if past_cap > 0:
+		CapRules.choose_over(self, my_club, past_cap)
 	mine["role"] = fa_role(p, my_club)
 	mine["finish_t"] = _finish_t(my_club)
 	mine["amb"] = culture_effect(my_club, "free_agent_score")
@@ -11409,7 +11467,7 @@ func offer_free_agent(player_id: String, salary: int, years: int) -> Dictionary:
 		if str(o["club"]) != my_club and not bool(o.get("withdrawn", false)):
 			rivals_left = true
 	if not rivals_left:
-		_sign_fa(p, my_club, salary, years)
+		_sign_fa(p, my_club, salary, years, shape)
 		RecruitUndo.push(self, snap, "sign", p)
 		mark_dirty()
 		return {"ok": true, "answer": "signed", "salary": salary,
@@ -11497,7 +11555,7 @@ func _decide_fa(p: Dictionary) -> String:
 		# A club left alone bids as a rival (_autopilot): no "why he chose
 		# them over you" for offers you never made.
 		var yours := code == my_club and not _autopilot
-		if no_spot or int(o["salary"]) > _cap_room_of(code):
+		if no_spot or _offer_shape(o) == "":
 			if yours:
 				mine_out = ("fa_your_44" if why_not == "list" else "fa_your_list") if no_spot else "fa_your_cap"
 			continue
@@ -11519,17 +11577,42 @@ func _decide_fa(p: Dictionary) -> String:
 					"club": str(best["club"]), "code": fa_last_why})
 	if not bool(best.get("filler", false)) and (str(best["club"]) != my_club or _autopilot):
 		_targets_signed[str(best["club"])] = int(_targets_signed.get(str(best["club"]), 0)) + 1
-	_sign_fa(p, str(best["club"]), int(best["salary"]), int(best["years"]))
+	_sign_fa(p, str(best["club"]), int(best["salary"]), int(best["years"]), _offer_shape(best))
 	return str(best["club"])
+
+
+## How `o`'s club pays him if he takes it now, "" when it no longer fits: as you
+## offered, or as a rival works it out (CapRules.rival_shape).
+func _offer_shape(o: Dictionary) -> String:
+	var code := str(o["club"])
+	var room := _cap_room_of(code)
+	var salary := int(o["salary"])
+	if code == my_club and not _autopilot:
+		var shape := str(o.get("shape", "even"))
+		return shape if CapRules.first_wage(salary, int(o["years"]), shape) <= room else ""
+	if bool(o.get("filler", false)) or str(o.get("role", "")) != "ground":
+		return "even" if salary <= room else ""
+	return CapRules.rival_shape(self, code, salary, int(o["years"]), room)
+
+
+## The most a rival with `room` can offer a man for its side: a back-loaded deal
+## costs less in its first season (CapRules), so it can stretch that far.
+func _stretch(room: int, role: String, years: int) -> int:
+	if role != "ground" or years < 2 or not CapRules.on(Contracts.money_year):
+		return room
+	return int(float(room) / (1.0 - CapRules.LOAD))
 
 
 ## He joins `code` on the contract he chose; his old club's compensation (if
 ## any) comes from this contract.
-func _sign_fa(p: Dictionary, code: String, salary: int, years: int) -> void:
+func _sign_fa(p: Dictionary, code: String, salary: int, years: int, shape := "even") -> void:
 	_record_departure(p, code, salary, years)
+	var lost := code != my_club and not _offer_of(p, my_club).is_empty()
 	_join(code, p)
-	_resign(p, years, salary)
+	_resign(p, years, salary, -1, shape)
 	p.erase("offers")
+	if lost:
+		CapRules.drop_chosen(self, my_club)
 	p.erase("market_round")
 	p.erase("market_log")
 	clear_market_marks(p)
@@ -12034,9 +12117,10 @@ func evaluate_trade(club: String, mine: Array, theirs: Array) -> Dictionary:
 			_trade_cap(club), my_list, _trade_cap(my_club), float(difficulty_rules()["trade_margin"]), ctx)
 
 
-## The most a club's list may be paid after a trade: its cap less its dead cap.
+## The most a club's list may be paid after a trade: its cap less its dead cap,
+## and as far past it as the club has chosen to go (CapRules.choose_over).
 func _trade_cap(code: String) -> int:
-	return cap_for(code) - dead_for(code)
+	return cap_for(code) - dead_for(code) + CapRules.chosen_over(self, code)
 
 
 ## Hold room (director, 2026-11-25): every offer, re-sign, signing and trade
@@ -13947,6 +14031,7 @@ func _close_free_agency() -> void:
 		else:
 			_career_over(p, "delisted")
 	free_agents = staying
+	CapRules.settle_chosen(self)
 	mark_dirty()
 
 

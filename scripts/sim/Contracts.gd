@@ -129,7 +129,12 @@ static func dollars(amount: int, year := -1) -> int:
 ## 1990 club carried 52 under its $1.5m cap, so each man drew less of it
 ## (audit 2026-11-15: era starts opened over the cap). Players only: club
 ## departments stay at dollars().
+##
+## After 2027 pay grows with the cap (FUTURE_GROWTH): before 12 Dec 2026 it
+## stood still, and lists slid from 94% of the cap to 55% in ten seasons.
 static func pay_scale(year: int) -> float:
+	if year > 2027:
+		return float(salary_cap_for_year(year)) / float(CAP_2027)
 	var s := era_scale(year)
 	if s == 1.0:
 		return 1.0
@@ -137,7 +142,7 @@ static func pay_scale(year: int) -> float:
 
 
 ## `amount` 2027 model dollars of player pay in `year`'s dollars (default:
-## the season being played), to the nearest $1k. Unchanged outside the era.
+## the season being played), to the nearest $1k. Unchanged in 2026 and 2027.
 static func pay(amount: int, year := -1) -> int:
 	var s := pay_scale(money_year if year < 0 else year)
 	if s == 1.0:
@@ -210,7 +215,9 @@ static func old_points_to_salary(points: int) -> int:
 static func salary_score(salary: int) -> float:
 	# Read in 2027 dollars, so an era season's offers weigh the same.
 	var s := float(salary) / pay_scale(money_year)
-	return clampf(1.0 + 9.0 * (s - 155000.0) / (1250000.0 - 155000.0), 1.0, 12.0)
+	# The real spread of pay runs past the old curve's top (12, about $1.49m), so a dearer
+	# offer still counts as dearer. Legacy keeps the old top.
+	return clampf(1.0 + 9.0 * (s - 155000.0) / (1250000.0 - 155000.0), 1.0, 12.0 if EraRules.is_era(money_year) else 30.0)
 
 
 ## First contracts for a list: younger players on longer deals. Seeded by
@@ -365,11 +372,18 @@ static func asking_after(p: Dictionary, lift: int) -> int:
 	return asking_at(p, clampi(int(round(worth(p) + up * dur)), 1, 99))
 
 
+## The 2027 price of a new contract at `ovr`: the real spread of AFL pay
+## (Ratings.market_value). A Legacy season keeps the old curve until Legacy's
+## own money is worked out (row 194, "After: Legacy L3 era money").
+static func market_price(ovr: int) -> int:
+	return Ratings.salary_value(ovr) if EraRules.is_era(money_year) else Ratings.market_value(ovr)
+
+
 ## What he would ask at an OVR of `ovr` (ClubLife.wait_words: his rating at
 ## the off-season). OVR is read from the attributes, so a later rating is
 ## passed in, never written onto him.
 static func asking_at(p: Dictionary, ovr: int) -> int:
-	var price := pay(Ratings.salary_value(ovr))
+	var price := pay(market_price(ovr))
 	# An unhappy player wants paying to stay.
 	if ClubLife.morale(p) < 40:
 		price = ceili(price * 1.25)
