@@ -781,10 +781,10 @@ func _test_full_list_before_and_during_draft() -> void:
 	# start. Once the coach has delisted enough, the draft starts.
 	var held: int = (spots["picks"] as Array).size()
 	var short: int = _state.draft_room_short()
-	_check(held >= 2 and short == mini(3, held) - int(spots["open"]),
+	_check(held >= 2 and short == mini(3, held) - int(spots["open"]) + int(spots["over"]),
 			"The list is short of the rule by %d (%s)" % [short, str(spots)])
-	var words := ["no", "one", "two", "three"]
-	var want_gate := "Clubs must take at least three players. Delist %s to make room, or trade the picks." % words[mini(short, 3)]
+	var words := ["no", "one", "two", "three", "four", "five", "six"]
+	var want_gate := "Clubs must take at least three players. Delist %s to make room, or trade the picks." % words[mini(short, 6)]
 	for round_trip in ["delist", "trade", "start"]:
 		if round_trip == "start":
 			# The coach delists the players the gate asked for.
