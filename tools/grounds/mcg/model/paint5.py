@@ -578,7 +578,8 @@ box(16.25, 16.31, MUL[0], MUL[-1], (52, 51, 52))
 # (s2) fitted after the film on R2's own frame (43fdc94f; a2463daa's card: 1.25x the beam's light there): 21 rendered
 # 0-6 raw where R2 reads 20-22 (display x2.339 -> raw 9); the same face's glass, sill and concrete render at ~0.15 of their
 # paint (linear), so raw 9 needs 36: the photo's black level and flare are in its 20-22, the film's toe crushes 21 to 0
-box(17.66, BOXH[1], BOXB[0], BOXB[1], (36, 37, 41))
+# (b2, 13 Dec) paints <= 1: the s2 fit (36, 37, 41) was against the current light; back to R2's own 21, 22, 24. Refit after the light
+box(17.66, BOXH[1], BOXB[0], BOXB[1], (21, 22, 24))
 save('sw_box', a, (BOXW, BOXH[1] - BOXH[0]))
 # (e2) the slab's underside over the set-back wall: the box's true concrete (its darkness is the light's)
 a, p = img(2.0, 2.0); rows(a, p, 0, 1.0, (145, 135, 133)); save('sw_conc', a, (2.0, 2.0))
@@ -604,31 +605,34 @@ for z in (1.5, 2.6): rows(a, p, z, z + 0.07, (62, 64, 70))
 a[:, :int(0.08 * p), :3] = (62, 64, 70); save('scr_glass', a, (1.5, 3.6))
 # (j3) the box storeys under L3 (build.py BOX), photo R2's sRGB medians x 1.25 (the j2 render's ratio there). Image row 0
 # is each band's top; the banded ones fit their band exactly (v 0-1).
+# (b2, 13 Dec) paints <= 1: the x1.25 lift reversed in the space it was applied (sRGB tile values), BK = 1.0, every
+# lifted value below back to R2's median. Refit after the light.
+BK = 1.0
 for n, c in (('tier_band', (47, 45, 50)), ('recess_soffit', (38, 36, 35)),
              ('void_ceil', (22, 21, 22)), ('recess_col', (81, 78, 75)), ('void_col', (23, 22, 23))):
-    a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, tuple(int(1.25 * v) for v in c)); save(n, a, (2.0, 1.0))
+    a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, tuple(int(BK * v) for v in c)); save(n, a, (2.0, 1.0))
 # (k) L3's lip the red sign ribbon right across the stand (R2 rows 1346-1380, x 846-2500: red (178, 86, 89), white
 # lettering about a fifth of it, one sign every 4.75 m), x 1.25 as the bands round it. Our own words on it, no sponsor:
 # a ringed dot and the game's name (Dynasties), as R2's logo and name
 from PIL import ImageDraw, ImageFont
-a, p = img(4.75, 1.0); rows(a, p, 0, 1.0, tuple(min(255, int(1.25 * v)) for v in (178, 86, 89)))
+a, p = img(4.75, 1.0); rows(a, p, 0, 1.0, tuple(min(255, int(BK * v)) for v in (178, 86, 89)))
 im = Image.fromarray(a.astype(np.uint8), 'RGBA'); d = ImageDraw.Draw(im); H = a.shape[0]
 f = ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../assets/fonts/BarlowCondensed-Bold.ttf'), int(0.62 * H))
 cx, cy, rr = int(0.32 * p), H // 2, int(0.26 * H)
-d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(250, 250, 250)); d.ellipse((cx - rr // 2, cy - rr // 2, cx + rr // 2, cy + rr // 2), fill=tuple(int(1.25 * v) for v in (178, 86, 89)))
+d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(250, 250, 250)); d.ellipse((cx - rr // 2, cy - rr // 2, cx + rr // 2, cy + rr // 2), fill=tuple(int(BK * v) for v in (178, 86, 89)))
 d.text((cx + rr + int(0.12 * p), cy), 'DYNASTIES', font=f, fill=(250, 250, 250), anchor='lm')
 save('tier_ribbon', np.asarray(im).astype(float), (4.75, 1.0))
 # the glazed boxes, 2.44 m: a dark transom 0.5 m, dark glass (22, 24, 25) framed every 4.6 m, a pale balustrade at its foot
-a, p = img(4.6, 2.44); rows(a, p, 0, 2.44, (28, 30, 31)); rows(a, p, 0, 0.5, (58, 56, 56))
-a[int(0.5 * p):, :int(0.12 * p), :3] = (58, 56, 56); rows(a, p, 2.3, 2.38, (150, 150, 146)); save('box_glass', a, (4.6, 1.0))
+a, p = img(4.6, 2.44); rows(a, p, 0, 2.44, (22, 24, 25)); rows(a, p, 0, 0.5, (46, 45, 45))
+a[int(0.5 * p):, :int(0.12 * p), :3] = (46, 45, 45); rows(a, p, 2.3, 2.38, (120, 120, 117)); save('box_glass', a, (4.6, 1.0))
 # their floor slab, 0.8 m of pale concrete (124, 111, 103), a shadow line under its top edge
-a, p = img(4.6, 0.8); rows(a, p, 0, 0.8, (155, 139, 129)); rows(a, p, 0, 0.05, (110, 100, 94)); save('box_slab', a, (4.6, 1.0))
+a, p = img(4.6, 0.8); rows(a, p, 0, 0.8, (124, 111, 103)); rows(a, p, 0, 0.05, (88, 80, 75)); save('box_slab', a, (4.6, 1.0))
 # the recess's back wall, 2.9 m: dark (60, 57, 51) with the lit windows (194, 205, 196) of the rooms behind
-a, p = img(4.6, 2.9); rows(a, p, 0, 2.9, (75, 71, 64)); a[int(0.9 * p):int(2.3 * p), int(0.5 * p):int(3.9 * p), :3] = (190, 200, 192)
-a[int(0.9 * p):int(2.3 * p), int(2.15 * p):int(2.25 * p), :3] = (75, 71, 64); save('recess_wall', a, (4.6, 1.0))
+a, p = img(4.6, 2.9); rows(a, p, 0, 2.9, (60, 57, 51)); a[int(0.9 * p):int(2.3 * p), int(0.5 * p):int(3.9 * p), :3] = (190, 200, 192)
+a[int(0.9 * p):int(2.3 * p), int(2.15 * p):int(2.25 * p), :3] = (60, 57, 51); save('recess_wall', a, (4.6, 1.0))
 # the lower recess's back, 3.3 m: near black (22, 21, 22), lit glass doors in it
-a, p = img(6.0, 3.3); rows(a, p, 0, 3.3, (27, 26, 27)); a[int(0.9 * p):, int(1.0 * p):int(3.4 * p), :3] = (120, 126, 120)
-a[int(0.9 * p):, int(2.15 * p):int(2.25 * p), :3] = (27, 26, 27); save('void_back', a, (6.0, 1.0))
+a, p = img(6.0, 3.3); rows(a, p, 0, 3.3, (22, 21, 22)); a[int(0.9 * p):, int(1.0 * p):int(3.4 * p), :3] = (120, 126, 120)
+a[int(0.9 * p):, int(2.15 * p):int(2.25 * p), :3] = (22, 21, 22); save('void_back', a, (6.0, 1.0))
 # (k2) the SW stair tower's front (build.py screens_all), one tile its whole width (3.9 m) from z 6.3 (row bottom) to
 # 40.6 (row 0), louvres over it. Bands from photo R2 down the tower's centre (screens: profile on its face plane, the
 # solved R2 camera; sRGB medians, x 1.25 as the box bands): glass in two columns with transoms (rows 1.15, 1.4, 1.2, 0.65 m
@@ -642,38 +646,45 @@ a[int(0.9 * p):, int(2.15 * p):int(2.25 * p), :3] = (27, 26, 27); save('void_bac
 # ~1.31 m, 0.2 m dark rails at 39.8 and 33.1 on both; the SW tower a dark floor band 30.6-31.9 and base band 24.2-25.7,
 # one mullion 0.75 m in from its left in the glass; the short tower a base band 26.3-27.9. Below 24 the k2 bands stand
 # (R2 agrees there; their x1.25 lift waits for the paint refit)
-TW, TR, TH = 3.9, 3.17, 34.3; a, p = img(TW + TR, TH, 48); Z = lambda z: 40.6 - z  # metres down from the tile's top
-K = lambda c: tuple(min(255, int(1.25 * v)) for v in c); STEEL = (62, 58, 58)
-L_, R_ = slice(0, int(TW * p)), slice(int(TW * p), a.shape[1])
-def band(xs, z0, z1, c): a[int(Z(z1) * p):max(int(Z(z1) * p) + 1, int(Z(z0) * p)), xs, :3] = c; a[:, :, 3] = 255
-for z0, z1, c in ((39.9, 40.6, (243, 243, 241)), (33.2, 39.7, (243, 242, 240)), (31.9, 33.0, (232, 229, 228)),
-                  (25.7, 30.6, (233, 231, 231)), (39.7, 39.9, (60, 58, 61)), (33.0, 33.2, (62, 56, 55)),
-                  (30.6, 31.9, (43, 43, 48)), (24.2, 25.7, (57, 55, 61))): band(L_, z0, z1, c)
-for z in (38.5, 37.2, 35.85, 34.5, 29.3, 27.97, 26.67): band(L_, z - 0.025, z + 0.025, STEEL)
-for z0, z1 in ((25.7, 30.6), (31.9, 33.0), (33.2, 39.7), (39.9, 40.6)):
-    a[int(Z(z1) * p):int(Z(z0) * p), int(0.75 * p):int(0.82 * p), :3] = STEEL
-# (b1d) re-measured on R2's whole display frame (rays on the short tower's front, z = h - 4.2): the glass runs 27.3-40.1
-# (b1 had 27.9-40.6, ~32 display px high), dark (45, 44, 49) over it to the louvres, a base band 26.3-27.3; ten panes,
-# transoms every ~1.27 m (photo display y 495-917); no 0.2 m rail at 33.1 (the photo's glass is unbroken there)
-for z0, z1, c in ((33.0, 40.1, (238, 232, 227)), (27.3, 33.0, (247, 245, 242)), (40.1, 40.6, (45, 44, 49)),
-                  (26.3, 27.3, (117, 110, 105))): band(R_, z0, z1, c)
-for z in (38.89, 37.61, 36.38, 35.10, 33.82, 32.61, 31.26, 30.03, 28.70): band(R_, z - 0.025, z + 0.025, STEEL)
-# (b1d) the SW tower's top run: R2 shows its left part (display x 700-750 over y 400-500, z 39.0-40.6) as the dark frame
-# (98, 96, 104) and a pale grid facade (136, 135, 144) beside the glass, not glass; below z 39 the Warne roof's end hides it
-XS = lambda u0, u1: slice(int(u0 * p), int(u1 * p))
-band(XS(0.0, 1.35), 39.0, 40.6, (136, 135, 144)); band(XS(1.35, 1.6), 39.0, 40.6, (98, 96, 104))
-def tglass(z0, z1, row):  # k2's lowest glass run, SW tower only
-    t0, t1 = Z(z1), Z(z0); i0, i1 = int(t0 * p), int(t1 * p); a[i0:i1, L_, :3] = (150, 154, 160)
-    a[i0:i1, L_, :3] += (np.linspace(34, -6, i1 - i0)[:, None, None] * np.linspace(1.0, 0.6, int(TW * p))[None, :, None])
-    for k in range(int((z1 - z0) / row) + 1): a[int((t0 + k * row) * p):int(min(t1, t0 + k * row + 0.06) * p), L_, :3] = (68, 70, 74)
-    for x in (0.0, TW / 2 - 0.04, TW - 0.08): a[i0:i1, int(x * p):int((x + 0.08) * p), :3] = (68, 70, 74)
-tglass(19.7, 24.0, 0.65)
-for z0, z1, c in ((17.3, 19.7, (106, 96, 93)), (16.0, 17.3, (150, 152, 147)), (15.0, 16.0, (192, 195, 197)),
-                  (12.0, 15.0, (55, 50, 48)), (11.0, 12.0, (190, 188, 193)), (9.2, 11.0, (78, 70, 68)),
-                  (8.6, 9.2, (50, 44, 41)), (7.3, 8.6, (196, 186, 181)), (6.3, 7.3, (23, 22, 26))):
-    band(L_, z0, z1, K(c))
-for x in (0.0, TW / 2 - 0.05, TW - 0.1): a[int(Z(17.3) * p):int(Z(15.0) * p), int(x * p):int((x + 0.1) * p), :3] = K((60, 58, 56))
-save('twr_front', a, (TW + TR, 1.0))
+def paint_twr(TOP):  # (b2) the atlas from z 6.3 to TOP: 40.6 here (its old size, so the tiles after it keep their grain), 41.0 at the
+    # file's end (R2: both towers' glass and dark band up to the louvres' foot at 41.0, rays on the slot tower's front)
+    global a, p, Z, L_, R_, K, STEEL, XS, TW, TR, TH
+    TW, TR = 3.9, 3.17; TH = TOP - 6.3; a, p = img(TW + TR, TH, 48); Z = lambda z: TOP - z  # metres down from the tile's top
+    K = lambda c: tuple(min(255, int(BK * v)) for v in c); STEEL = (62, 58, 58)
+    L_, R_ = slice(0, int(TW * p)), slice(int(TW * p), a.shape[1])
+    def band(xs, z0, z1, c): a[int(Z(z1) * p):max(int(Z(z1) * p) + 1, int(Z(z0) * p)), xs, :3] = c; a[:, :, 3] = 255
+    for z0, z1, c in ((39.9, min(TOP, 41.0), (243, 243, 241)), (41.0, TOP, (45, 44, 49)), (33.2, 39.7, (243, 242, 240)), (31.9, 33.0, (232, 229, 228)),
+                      (25.7, 30.6, (233, 231, 231)), (39.7, 39.9, (60, 58, 61)), (33.0, 33.2, (62, 56, 55)),
+                      (30.6, 31.9, (43, 43, 48)), (24.2, 25.7, (57, 55, 61))): band(L_, z0, z1, c)
+    for z in (38.5, 37.2, 35.85, 34.5, 29.3, 27.97, 26.67): band(L_, z - 0.025, z + 0.025, STEEL)
+    for z0, z1 in ((25.7, 30.6), (31.9, 33.0), (33.2, 39.7), (39.9, min(TOP, 41.0))):
+        a[int(Z(z1) * p):int(Z(z0) * p), int(0.75 * p):int(0.82 * p), :3] = STEEL
+    # (b1d) re-measured on R2's whole display frame (rays on the short tower's front, z = h - 4.2): the glass runs 27.3-40.1
+    # (b1 had 27.9-40.6, ~32 display px high), dark (45, 44, 49) over it to the louvres, a base band 26.3-27.3; ten panes,
+    # transoms every ~1.27 m (photo display y 495-917); no 0.2 m rail at 33.1 (the photo's glass is unbroken there)
+    for z0, z1, c in ((33.0, 40.1, (238, 232, 227)), (27.3, 33.0, (247, 245, 242)), (40.1, TOP, (45, 44, 49)),
+                      (27.05, 27.3, (114, 109, 106)), (26.3, 27.05, (128, 114, 105))): band(R_, z0, z1, c)
+    # (b2r2) the foot: R2 display y 972-983 a grey sill, 984-1016 a cream face (medians) across the column's whole width
+    for z in (38.89, 37.61, 36.38, 35.10, 33.82, 32.61, 31.26, 30.03, 28.70): band(R_, z - 0.025, z + 0.025, STEEL)
+    # (b1d) the SW tower's top run: R2 shows its left part (display x 700-750 over y 400-500, z 39.0-40.6) as the dark frame
+    # (98, 96, 104) and a pale grid facade (136, 135, 144) beside the glass, not glass; below z 39 the Warne roof's end hides it
+    XS = lambda u0, u1: slice(int(u0 * p), int(u1 * p))
+    if TOP <= 40.6: band(XS(0.0, 1.35), 39.0, 40.6, (136, 135, 144)); band(XS(1.35, 1.6), 39.0, 40.6, (98, 96, 104))
+    # (b2) gone at TOP 41.0: R2's 'grid facade' there is the Warne roof's end truss (a diagonal lattice with the sky through it,
+    # display x 690-750, y 350-500) in front of the tower, the roof's to build; the tower's own front there is its glass
+    def tglass(z0, z1, row):  # k2's lowest glass run, SW tower only
+        t0, t1 = Z(z1), Z(z0); i0, i1 = int(t0 * p), int(t1 * p); a[i0:i1, L_, :3] = (150, 154, 160)
+        a[i0:i1, L_, :3] += (np.linspace(34, -6, i1 - i0)[:, None, None] * np.linspace(1.0, 0.6, int(TW * p))[None, :, None])
+        for k in range(int((z1 - z0) / row) + 1): a[int((t0 + k * row) * p):int(min(t1, t0 + k * row + 0.06) * p), L_, :3] = (68, 70, 74)
+        for x in (0.0, TW / 2 - 0.04, TW - 0.08): a[i0:i1, int(x * p):int((x + 0.08) * p), :3] = (68, 70, 74)
+    tglass(19.7, 24.0, 0.65)
+    for z0, z1, c in ((17.3, 19.7, (106, 96, 93)), (16.0, 17.3, (150, 152, 147)), (15.0, 16.0, (192, 195, 197)),
+                      (12.0, 15.0, (55, 50, 48)), (11.0, 12.0, (190, 188, 193)), (9.2, 11.0, (78, 70, 68)),
+                      (8.6, 9.2, (50, 44, 41)), (7.3, 8.6, (196, 186, 181)), (6.3, 7.3, (23, 22, 26))):
+        band(L_, z0, z1, K(c))
+    for x in (0.0, TW / 2 - 0.05, TW - 0.1): a[int(Z(17.3) * p):int(Z(15.0) * p), int(x * p):int((x + 0.1) * p), :3] = K((60, 58, 56))
+    save('twr_front', a, (TW + TR, 1.0))
+paint_twr(40.6)
 # (b1d, painted last: its grain draw leaves the other tiles as they were) the fascia under each face, its top 1.6 m (build.py screens_all: u across 28 m centred on the housing's middle,
 # v up to the face's foot). Photo R2 display y 1025-1080: grey (55, 53, 55), faint joints every ~1.5 m, louvred vent grilles
 # (39, 37, 42) ~1.33 m wide from 0.25 m under the face, centred 0, +-6.0 and +-10.5 m from the middle (x 947, 1132, 1382,
@@ -684,5 +695,77 @@ for e in (-10.5, -6.0, 0.0, 6.0, 10.5):
     x0, x1 = int((14.0 + e - 0.665) * p), int((14.0 + e + 0.665) * p); a[int(0.25 * p):, x0:x1, :3] = (39, 37, 42)
     for k in range(int(0.25 * p) + 2, a.shape[0], 3): a[k:k + 1, x0:x1, :3] = (30, 29, 33)
 save('scr_fascia', a, (28.0, 1.6))
+# (b2, 13 Dec, painted last so every tile above keeps its seeded grain) the Ponsford box band's detail from photo R2 (display
+# x 1000-1600, y 1383-1575; the zoom at ~2x shows a mullion every ~4.6 m, as the tile). Colours are R2's own medians (no lift).
+# The glazed boxes: the interior behind the glass, low in it (2.05-2.3 m down the 2.44 m band, ~17% of that strip lit
+# above 80): seat groups (40, 52, 48) with pale frames (175, 178, 168), at fixed spots (no random draw)
+a, p = img(4.6, 2.44); rows(a, p, 0, 2.44, (22, 24, 25)); rows(a, p, 0, 0.5, (46, 45, 45))
+for u0, u1 in ((0.45, 1.55), (2.35, 2.95), (3.45, 4.25)):
+    a[int(1.75 * p):int(2.3 * p), int(u0 * p):int(u1 * p), :3] = (40, 52, 48)
+    a[int(1.75 * p):int(1.8 * p), int(u0 * p):int(u1 * p), :3] = (175, 178, 168)
+    for u in np.arange(u0, u1 - 0.05, 0.55): a[int(1.75 * p):int(2.05 * p), int(u * p):int((u + 0.05) * p), :3] = (175, 178, 168)
+a[int(0.5 * p):, :int(0.12 * p), :3] = (46, 45, 45); rows(a, p, 2.3, 2.38, (120, 120, 117)); save('box_glass', a, (4.6, 1.0))
+# the floor slab: one sign every 13.8 m (R2: ~0.6 m panels, one per 8-15 m, ~3.2 m wide), the game's own name on it, no sponsor
+a, p = img(13.8, 0.8); rows(a, p, 0, 0.8, (124, 111, 103)); rows(a, p, 0, 0.05, (88, 80, 75))
+x0, x1, y0, y1 = int(1.0 * p), int(4.2 * p), int(0.12 * p), int(0.72 * p); a[y0:y1, x0:x1, :3] = (32, 84, 160)
+im = Image.fromarray(a.astype(np.uint8), 'RGBA'); d = ImageDraw.Draw(im)
+# the game's ringed-dot mark (the ribbon's) alone: R2 shows the panel ~42 render px wide, too small for a word (b2r2: 'DYNASTIES'
+# read as a smudge)
+# (b2r2b: a thin ring blurred away in the shipped 512 px tile's mips) a broad ring: white disc 0.5 m, a 0.16 m dot
+cx, cy, rr = (x0 + x1) // 2, (y0 + y1) // 2, int(0.25 * p); ri = int(0.08 * p)
+d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(240, 240, 240)); d.ellipse((cx - ri, cy - ri, cx + ri, cy + ri), fill=(32, 84, 160))
+save('box_slab', np.asarray(im).astype(float), (13.8, 1.0))
+# the soffit (build.py box_faces: u metres along the bowl, v metres up its slope from the back wall, image bottom = the back):
+# R2's dark concrete (38, 36, 35), a row of round downlights ~0.8 m out from the back about every 3.75 m (display ~155 px
+# apart), small dark speaker boxes further out between them
+a, p = img(3.75, 7.0, 64); rows(a, p, 0, 7.0, (38, 36, 35)); H = a.shape[0]
+yy, xx = np.mgrid[0:H, 0:a.shape[1]]; m = (xx - 0.3 * p) ** 2 + (yy - (H - 0.8 * p)) ** 2 < (0.13 * p) ** 2  # (b2r2: 0.09 m did not show)
+# (b2r2) the downlights are real lamps now (build.py box_lamps, box_lamp emissive in GroundModels.gd), not paint
+a[H - int(2.75 * p):H - int(2.45 * p), int(2.0 * p):int(2.35 * p), :3] = (20, 20, 22)
+save('recess_soffit', a, (3.75, 7.0))
+# (b2) the stair towers' fronts up to 41.42 (build.py TWR_TOP): both towers' glass to the louvres' foot at 41.0 (R2), dark
+# over it to 41.42 where the louvre tile's first dark band starts
+paint_twr(41.42)
+# the louvres (build.py: wall v = z / 1.22, absolute height): R2 both towers, a pale pair (0.245 m, a 0.12 m dark line, 0.245 m)
+# every 1.22 m centred at z 42.33 + 1.22 k (photo pale ~200-238, dark ~46-59), dark 0.61 m between
+a, p = img(2.0, 1.22); rows(a, p, 0, 1.22, (50, 50, 56)); c = 1.22 - (42.33 % 1.22)  # the pair's centre, metres down from the top
+for t0, t1 in ((c - 0.305, c - 0.06), (c + 0.06, c + 0.305)): rows(a, p, t0, t1, (215, 215, 218))
+save('scr_louvre', a, (2.0, 1.22))
+# (b2r2, 13 Dec, painted last) the box level as photo R2 shows it (build.py BOX_U_R: u = bearing in radians x R, metres;
+# R2 display x to u by rays on the model, +30 px for the model's box columns; b2r2/maps.py). One long tile each, 45 m:
+# R2's own run where R2 sees it (u 487-532 wall, 463-505 slab), the same run on round the rest of the stand.
+LW = 45.0
+def ucols(u0, u1, ppm):  # absolute u metres -> this tile's columns (wrapping)
+    return [int(((u0 + i / ppm) % LW) * ppm) for i in range(max(1, int(round((u1 - u0) * ppm))))]
+# the back wall, 2.9 m (image row 0 its top): R2 medians (display y 1588-1665): cream (82, 79, 72); doors 2.35 m high, a
+# poster panel 1.95 m (R2's own picture there: its median, no picture), a dark screen high up, the lit glass run (a dark
+# 0.36 m transom, panes (193, 204, 196), mullions at R2's own places), dark glass boxes (27, 30, 26)
+a, p = img(LW, 2.9, 12); rows(a, p, 0, 2.9, (82, 79, 72)); H = a.shape[0]; T = lambda m: int(m * p)
+def wsec(u0, u1, c, top=0.0, bot=2.9):
+    for x in ucols(u0, u1, p): a[T(top):T(bot), x, :3] = c
+for u0, u1, c in ((486.964, 487.668, (203, 212, 212)), (487.668, 488.607, (167, 132, 90)), (490.838, 491.707, (20, 20, 22)),
+                  (492.438, 493.433, (64, 64, 64)), (495.085, 496.916, (75, 75, 74))): wsec(u0, u1, c, 0.55)
+wsec(495.95, 496.03, (50, 50, 50), 0.55); wsec(493.504, 495.014, (41, 52, 65), 0.95); wsec(499.453, 500.255, (29, 29, 33), 0.05, 0.9)
+wsec(502.802, 509.921, (193, 204, 196), 0.36); wsec(502.802, 509.921, (37, 39, 33), 0.0, 0.36)
+for u0, u1 in ((502.802, 502.872), (503.273, 503.297), (504.003, 504.285), (505.506, 505.576), (506.868, 507.056), (508.37, 508.441),
+               (509.587, 509.611), (509.754, 509.921)): wsec(u0, u1, (40, 40, 40), 0.36)
+wsec(509.921, 529.441, (27, 30, 26)); wsec(529.441, 530.018, (193, 204, 196), 0.36); wsec(529.441, 530.018, (37, 39, 33), 0.0, 0.36)
+wsec(530.018, 531.632, (27, 30, 26)); a[:, :, 3] = 255
+save('recess_wall', a, (LW, 1.0))
+# the slab, 0.8 m: R2's signs at their own places and widths (display y 1480-1505 medians), the game's ringed mark centred
+# on each (no sponsor): dark (37, 35, 39), blue (0, 78, 137), blue (16, 84, 121), red (110, 40, 52), grey (59, 56, 57),
+# pink (157, 90, 93)
+a, p = img(LW, 0.8, 12); rows(a, p, 0, 0.8, (124, 111, 103)); rows(a, p, 0, 0.05, (88, 80, 75))
+signs = ((463.039, 466.75, (37, 35, 39)), (476.869, 480.488, (0, 78, 137)), (481.41, 485.087, (16, 84, 121)),
+         (494.153, 497.807, (110, 40, 52)), (498.227, 501.93, (59, 56, 57)), (502.299, 504.738, (157, 90, 93)))
+y0, y1 = int(0.12 * p), int(0.72 * p)
+for u0, u1, c in signs:
+    for x in ucols(u0, u1, p): a[y0:y1, x, :3] = c
+    xc, yc = int((((u0 + u1) / 2) % LW) * p), (y0 + y1) / 2
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]; rr = (xx + 0.5 - xc) ** 2 + (yy + 0.5 - yc) ** 2
+    a[rr < (0.25 * p) ** 2, :3] = (240, 240, 240); a[rr < (0.08 * p) ** 2, :3] = c
+save('box_slab', a, (LW, 1.0))
+# the downlights' own colour (R2: their lit pixels' median (253, 217, 183)); GroundModels.gd lights them
+a, p = img(1.0, 1.0, 16); rows(a, p, 0, 1.0, (253, 217, 183)); save('box_lamp', a, (1.0, 1.0))
 json.dump(TILE, open(OUT + 'tiles.json', 'w'))
 print('tier fronts painted')

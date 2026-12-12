@@ -372,7 +372,9 @@ const MATERIAL_FIX := {
 		"steel_galv": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
 		# PC GPU check against the 2022-26 photos (2026-11-30): the six light towers are painted white, they rendered
 		# grey; the stair towers are raw grey precast (Gates 4, 5, 7), they rendered near white.
-		"paint_white": {"albedo_color": Color(1.8, 1.8, 1.8)},
+		# (b2, 13 Dec) paints <= 1: was 1.8 (linear, on the white tile's 238 = 0.855 -> 1.54, above white); the tile is
+		# the paint. Refit after the light.
+		"paint_white": {"albedo_color": Color(1.0, 1.0, 1.0)},
 		"fac_stair": {"albedo_color": Color(0.92, 0.88, 0.82)},
 		# The MCC's walls under its slabs, matched to photo 01 from its own spot (fence camera, step 1), each measured on
 		# its own pixels: glass about (69, 75, 76), the concourse's ceiling (45, 44, 45), the soffits of L3 and the lounge
@@ -401,9 +403,15 @@ const MATERIAL_FIX := {
 		"sw_recess_lo": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_recess_glz": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_ribbon": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
-		"sw_soffit": {"albedo_color": Color(1.9, 1.76, 1.55), "metallic_specular": 0.0},
-		"sw_tread": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},
-		"sw_tread_riser": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},
+		# (b2, 13 Dec) paints <= 1, each channel clamped at 1.0 (was sw_soffit 1.9, 1.76, 1.55; sw_tread and its riser
+		# 0.45, 1.3, 2.0). Refit after the light.
+		"sw_soffit": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
+		# (b2r2) the box level's downlights (build.py box_lamps) are lamps, lit in daylight as photo R2 shows them: their own
+		# light, R2's lit pixels' median (253, 217, 183), whatever the sun does; no paint under it
+		"box_lamp": {"albedo_color": Color(0.0, 0.0, 0.0), "metallic_specular": 0.0, "emission_enabled": true,
+			"emission": Color8(253, 217, 183), "emission_energy_multiplier": 1.0},
+		"sw_tread": {"albedo_color": Color(0.45, 1.0, 1.0), "metallic_specular": 0.0},
+		"sw_tread_riser": {"albedo_color": Color(0.45, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_tread2": {"albedo_color": Color(0.2, 0.25, 0.9), "metallic_specular": 0.0},
 		"sw_tread2_riser": {"albedo_color": Color(0.2, 0.25, 0.9), "metallic_specular": 0.0},
 		# (e1) L3's beam and the SW end's box storey, (e2) the slab's underside over the box: their true colours in the
