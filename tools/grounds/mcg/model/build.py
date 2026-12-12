@@ -379,6 +379,75 @@ def in_mcc(b):
     return mcc_rel(b) < (MCC['b1'] - MCC['b0']) % 360
 
 
+# The Shane Warne Stand's four seat bands (photo 07 from its own spot, lens-corrected camera cam07d; photo 04 for the
+# order): L1, L2a over a dark recess, the short L2b band behind its own fascia, and the deep L3 under the roof. As (d
+# metres behind the fence, h metres above the turf): the heights are photo 07's band edges at the stand's centre
+# (bearing 180) cut at these radii (z moves under 0.6 m for 5 m of radius); the radii from the row counts (0.8 m rows).
+# The bowl's one tier row stood L1 3.8 m too tall and L3 too short, with three bands where the stand has four.
+# (s2) A band's top edge in the photo is its back row's seat backs, 0.85 m over the tread: s1 built the treads to those
+# edges, and every back row stood a seat too high (L2a's seats filled the dark gap under L2b, L3's under the roof).
+WARNE = dict(b=(69.0, 73.0, 235.0, 239.0),  # blended in over the first and last 4 degrees (Olympic, the screen)
+             L1=(20.0, 4.55), floor1=21.5, recess=(19.8, 7.3), L2a=(19.4, 8.0, 24.0, 9.85),
+             L2b=(24.6, 11.8, 24.2, 12.8, 27.2, 14.15),  # its wall foot (on L2a's back floor) to fascia, lip, back row
+             wall3=(27.9, 17.6), L3=(27.5, 18.6), L3back=(45.0, 30.35),
+             lamps=2.0,  # the roof soffit's lamp row over L3's back row (photo 07, row 722): one every 2 m
+             tan=194.0)  # the beige-tan block from this bearing on (photo 07 column ~1600; seat_warne4.py)
+
+
+def warne_w(b):  # the four-band section's weight at bearing b: 1 on the stand, ramping to 0 at its ends
+    b0, b1, b2, b3 = WARNE['b']; b = b % 360
+    return float(np.clip((b - b0) / (b1 - b0), 0, 1) * np.clip((b3 - b) / (b3 - b2), 0, 1))
+
+
+def warne_tread(b):  # (r3) the blue block's treads over L1 dark navy: the grey ones held L3's red at 51 against
+    # photo 07's 30, and L2a far lighter than its navy (each band renders its seats over what shows between them); its
+    # tier lips stay grey concrete, as 07's (navy, the sunlit lips read as teal bands and L2b's hid its seats, p2f)
+    return 'sw_tread' if warne_w(b) >= 0.5 and b % 360 < WARNE['tan'] else 'tread_dark'
+
+
+def warne_rtb(rf, rout):  # L3's back row: 45 m back, under the roof's back edge (the bowl's tier_back stops at 39)
+    return min(rf + WARNE['L3back'][0], rout - 1.0)
+
+
+def warne_profile(b, rf, rtb, matat, fasc, fasc3):
+    """the 14-point section's first 12 (same roles as the bowl's: k 3/7/11 seat tiers L1/L2a/L3, k 6/10 rail lips);
+    L2b, between L2a and L3, is warne_extras' job"""
+    Z = lambda h: h - 4.2; W = WARNE; d2, h2, e2, g2 = W['L2a']; dw, hw = W['wall3']
+    return [(rf, -5.3, None), (rf, -4.2, 'fence'), (rf + 1.5, -4.2, 'conc_grey'),
+            (rf + W['L1'][0], Z(W['L1'][1]), matat('t1', b)),                    # L1
+            (rf + W['floor1'], Z(W['L1'][1]), 'conc_grey'),                      # its back gangway
+            (rf + W['recess'][0], Z(W['recess'][1]), 'sw_recess_lo'),            # the dark recess under L2a, leaning out
+            (rf + d2, Z(h2), fasc),                                              # L2a's fascia
+            (rf + e2, Z(g2), matat('t2', b)),                                    # L2a
+            (rf + dw, Z(g2), 'conc_grey'),                                       # floor under L2b
+            (rf + dw, Z(hw), 'sw_recess'),                                       # wall behind L2b, up to L3's soffit
+            (rf + W['L3'][0], Z(W['L3'][1]), fasc3),                             # L3's fascia (the stand's name sign)
+            (rtb, Z(W['L3back'][1]), matat('t3', b))]                            # L3
+
+
+def warne_extras(mb, A, Bs, seatq):
+    """L2b for one strip: its wall from L2a's back floor, fascia, rail, stepped rows (seats queued for seats3d) and
+    the floor behind its back row"""
+    Z = lambda h: h - 4.2; dw0, hw0, dl, hl, db, hb = WARNE['L2b']; d3 = WARNE['wall3'][0]; h0 = WARNE['L2a'][3]
+    ba, bb = A['b'], A['b'] + ((Bs['b'] - A['b']) % 360)
+    P = lambda e, d, h: (*pol(e[0], e[1] + d), Z(h))
+    E, F = (ba, A['rf']), (bb, Bs['rf'])
+    def quad(d0, h0_, d1, h1_, m): mb.face([P(E, d0, h0_), P(F, d0, h0_), P(F, d1, h1_), P(E, d1, h1_)], m)
+    # (r2) L2b's fascia a plain light ledge (photo 07 rows 902-912); over its back row, on the wall up to L3's fascia,
+    # (r4) the board row (07 rows 869-877, its mixed boards a dark blue-grey in the upper stand's shade), 1.4 m tall
+    # so 07's dark recess runs down to row 868
+    quad(dw0, h0, dw0, hw0, 'sw_recess'); quad(dw0, hw0, dl, hl, 'sw_fascia'); quad(db, hb, d3, hb, 'conc_grey')
+    quad(d3 - 0.03, hb, d3 - 0.03, hb + 1.4, 'sw_board')
+    rm = A['rf'] + dl; tw = TILE.get('tier_rail', (2.0, 1.0))[0]; ua = ba * math.pi / 180 * rm / tw
+    ub = ua + (bb - ba) * math.pi / 180 * rm / tw
+    # (r4) its front lip 0.5 m, as the bowl's other tier lips: 07 shows the seats down to the fascia (rows 878-899)
+    mb.face([P(E, dl - 0.15, hl), P(F, dl - 0.15, hl), P(F, dl - 0.15, hl + 0.5), P(E, dl - 0.15, hl + 0.5)], 'tier_rail',
+            uv=[(ua, 0), (ub, 0), (ub, 1), (ua, 1)])
+    sec = lambda s: dict(b=s['b'], nrow={7: max(1, int(round((db - dl) / ROW)))},
+                         S={6: (s['rf'] + dl, Z(hl)), 7: (s['rf'] + db, Z(hb))})
+    seat_steps(mb, sec(A), sec(Bs), 7, 't2', A['seat_mid'], seatq, l2b=True)
+
+
 def mcc_l3h(b):  # L3's back-row height at bearing b (MCC['L3back'] table, held flat past its ends)
     t = MCC['L3back'][1]; u = MCC['b0'] + mcc_rel(b)
     return float(np.interp(u, [p[0] for p in t], [p[1] for p in t]))
@@ -1241,10 +1310,11 @@ def row_z(b, k, n, za, zb, skip=0):
     return out, (L4_SET if dr else 0)
 
 
-def seat_steps(mb, A, Bs, k, tn, sm, seatq, skip=0):
+def seat_steps(mb, A, Bs, k, tn, sm, seatq, skip=0, l2b=False):
     """one strip of a seating tier as concrete steps (riser + tread per row), and its rows queued for seats3d.
     Rows are counted at A's profile and the same count used at Bs, so neighbouring strips meet edge to edge.
-    skip: the front rows left out (a drum's slot, mcc_slot)."""
+    skip: the front rows left out (a drum's slot, mcc_slot). l2b: the Shane Warne Stand's L2b (warne_extras), which
+    shares k 7 with L2a."""
     (ra, za), (rb, zb) = A['S'][k - 1][:2], A['S'][k][:2]; (qa, wa), (qb, wb) = Bs['S'][k - 1][:2], Bs['S'][k][:2]
     n = A['nrow'][k]
     dH, eH = (rb - ra) / n, (qb - qa) / n
@@ -1253,7 +1323,11 @@ def seat_steps(mb, A, Bs, k, tn, sm, seatq, skip=0):
     # z_seam_ph; dark treads made 40% of the tier navy, t45)
     # (t64b) nor on its sunlit L1: pale between the seats in photo 01 (x 2300-2700 y 1780-1960), where the dark tread
     # drew each aisle as a chain of dark notches (t63e, rayhit.py at x 690 y 1840: tread_dark_riser)
-    tm = 'mcc_tread' if k in (3, 11) and in_mcc(A['b']) else 'tread_dark'
+    tm = 'mcc_tread' if k in (3, 11) and in_mcc(A['b']) else warne_tread(A['b']) if k != 3 else 'tread_dark'
+    # (r4) L2a's navy, far darker than L3's clear blue, and right across the stand (07 rows 925-940 past the tan line);
+    # L2b's blue block the same navy (its grey treads read as a grey tier; L3's paint read teal in its sun, p2g)
+    if k == 7 and warne_w(A['b']) >= 0.5 and (tm == 'sw_tread' or not l2b):
+        tm = 'sw_tread2'
     ba, bb = A['b'], A['b'] + ((Bs['b'] - A['b']) % 360)
     if st:  # L4's upstand: its back face down to the dropped front row and its top, from the fascia's edge back
         dz = L4_DROP
@@ -1487,6 +1561,8 @@ def bowl_all(col):
     for i, b in enumerate(bs):
         rf = fb(b)[0]; rin = ri(b)[0]; rout = ro(b)[0]; h = rh(b)[0]; rtb = tb_(b)[0] - 8  # top tier's back row
         if in_mcc(b): rtb = max(rtb, rf + MCC['L4'][0] + mcc_l4grid()[0] * mcc_l4grid()[1])  # one back row (one grid)
+        ww = warne_w(b)
+        if ww > 0: rtb += ww * (warne_rtb(rf, rout) - rtb)
         d1, z1, d2, zb2, zt2, e2, z2, d3, zb3, zt3, zback, zfac = tiers(b)
         fseg = facseg(b); zfac = fseg[2]
         fasc = matat('fascia', b) if 'fascia' in mats else 'tier_fascia'  # tier-front band per sector (white at the MCC)
@@ -1501,7 +1577,15 @@ def bowl_all(col):
              (rf + d3 - 0.4, zt3, fasc3),(rtb, zback, matat('t3', b)), (rtb, h - edge(b)[1], 'conc_grey'),
              (max(rtb, min(rfp, rout, screen_rb(b) - 0.3)), h - edge(b)[1], 'roof_soffit')]
         if in_mcc(b): S = mcc_profile(b, rf, rtb, matat) + S[12:]
-        secs.append(dict(b=b, S=S, ed=edge(b), dk=matat('deck', b) if 'deck' in mats else 'conc_light', rin=rin, rout=rout, h=h, rfp=rfp, zfac=zfac, tw=tw_(b)[0], fm=fseg[3], fs0=fseg[0], fend=fseg[4] if len(fseg) > 4 else fseg[3],
+        elif ww > 0:  # the Shane Warne Stand's four bands, blended point by point into the bowl's three at its ends
+            # (r2) its fascias light-grey concrete (photo 07 rows 840-852 and 902-912), not the bowl's near-black band
+            G = warne_profile(b, rf, rtb, matat, 'sw_fascia', 'sw_fascia3')
+            S = [(p[0] + ww * (q[0] - p[0]), p[1] + ww * (q[1] - p[1]), q[2] if ww >= 0.5 else p[2])
+                 for p, q in zip(S[:12], G)] + S[12:]
+            # (p1) the wall over L3's back row up to the roof: the photo's dark gantry zone (07 rows 705-722), not the
+            # bowl's pale concrete, which drew a white strip that hid the lamp row in front of it
+            if ww >= 0.5: S[12] = (*S[12][:2], 'sw_soffit')
+        secs.append(dict(b=b, S=S, ww=ww, ed=edge(b), dk=matat('deck', b) if 'deck' in mats else 'conc_light', rin=rin, rout=rout, h=h, rfp=rfp, zfac=zfac, tw=tw_(b)[0], fm=fseg[3], fs0=fseg[0], fend=fseg[4] if len(fseg) > 4 else fseg[3],
                          rf=rf, mcc=in_mcc(b), seat_mid=matat('t2', b)))
     mb = MB('bowl')
     n = len(secs); seatq = []
@@ -1600,6 +1684,7 @@ def bowl_all(col):
         if cap:
             step_end_walls(mb, A, Bs); continue
         if A['mcc'] and Bs['mcc']: mcc_extras(mb, A, Bs, seatq)
+        if A['ww'] >= 1 and Bs['ww'] >= 1: warne_extras(mb, A, Bs, seatq)
         if slot is not None:
             mcc_slot(mb, A, Bs, slot, mcc_slot_of(A['b'] - 0.5 * sw) != slot, mcc_slot_of(Bs['b'] + 0.5 * sw) != slot)
         # upper back wall: deck up to the roof's outer fascia, set 1.5 m in from the roof edge
@@ -1626,7 +1711,8 @@ def bowl_all(col):
             f = (ab % 360) / STEP; A = secs[int(f) % n]; B_ = secs[(int(f) + 1) % n]; t = f - int(f)
             (ra, za), (rb, zb) = [tuple(A['S'][k][c] * (1 - t) + B_['S'][k][c] * t for c in (0, 1)) for k in (k1 - 1, k1)]
             A = A if t < 0.5 else B_
-            m = 'aisle_dark' if matat(tn, ab) in ('seat_navy', 'seat_slate') else 'aisle_light'
+            # the Shane Warne Stand's aisles are grey concrete steps (photo 04), not the bowl's white ones
+            m = 'aisle_dark' if matat(tn, ab) in ('seat_navy', 'seat_slate') or warne_w(ab) >= 0.5 else 'aisle_light'
             nr = A['nrow'][k1]; dH, dV = (rb - ra) / nr, (zb - za) / nr
             # over a drum's slot its first rows are cut (mcc_slot): the stair starts on the first row left standing
             # (its steps over the cut rows floated over the drum as a beige box, t22)
@@ -1721,14 +1807,27 @@ def bowl_all(col):
                 runs = []
             for j0, j1 in runs:
                 if j1 - j0 < 2: continue
-                mb.beam((*pol(ab, ra + j0 * dH), za + j0 * dV + 0.9), (*pol(ab, ra + j1 * dH), za + j1 * dV + 0.9), 0.05, 0.05, 'steel_white')
+                # (r2) the Shane Warne Stand's rails dark (photo 07: thin grey stair lines, no white bar)
+                mb.beam((*pol(ab, ra + j0 * dH), za + j0 * dV + 0.9), (*pol(ab, ra + j1 * dH), za + j1 * dV + 0.9), 0.05, 0.05,
+                        'mcc_rail_k' if warne_w(ab) >= 0.5 else 'steel_white')
             if tn == 't3':  # cross landing: a flat walkway on the rows whose tread lies in the gangway band
                 # plain concrete treads on the landing rows (the stair texture's nosings and rail showed as dark notches)
                 dg = math.degrees(GW / 2 / ra); m = 'tread_dark' if m == 'aisle_dark' else 'tread_light'
+                sw = warne_w(ab) >= 0.5
+                if sw: m = 'sw_recess_lo'  # (r2) dark landings: photo 07 has no pale cross at its L3 aisles
                 for j in land:
                     z1 = za + (j + 1) * dV; r0 = ra + j * dH - 0.02; r1 = ra + (j + 1) * dH
                     mb.face([(*pol(ab - dg, r0), z1 + 0.04), (*pol(ab + dg, r0), z1 + 0.04), (*pol(ab + dg, r1), z1 + 0.04),
                              (*pol(ab - dg, r1), z1 + 0.04)], m)
+                if sw and land:  # (r2) the portal at each L3 aisle, mid-height (photo 07): a dark box on the two rows
+                    # behind the landing, its mouth facing the field, a light-grey lid and a lamp over the mouth
+                    j = max(land) + 1; rq0 = ra + j * dH; rq1 = ra + (j + 2) * dH; zq0 = za + j * dV; zq1 = zq0 + 2.4
+                    pq = [pol(ab + s * math.degrees(GW / 2 / r_), r_) for r_, s in ((rq0, -1), (rq0, 1), (rq1, 1), (rq1, -1))]
+                    mb.prism(pq, zq0, zq1, 'sw_recess_lo', top='sw_fascia')
+                    dl_ = math.degrees(0.3 / rq0)
+                    f = [(*pol(ab - dl_, rq0 - 0.03), zq1 - 0.35), (*pol(ab + dl_, rq0 - 0.03), zq1 - 0.35),
+                         (*pol(ab + dl_, rq0 - 0.03), zq1 - 0.15), (*pol(ab - dl_, rq0 - 0.03), zq1 - 0.15)]
+                    mb.face(f, 'sw_lamp'); mb.face(f[::-1], 'sw_lamp')
     # the ground's own name signs (mcg.json signs: centre bearing, length m, texture), hand-drawn in signs.py, fixed
     # 5 cm proud of the top tier's front fascia and centred on it (MCC: members' upper tier, photo commons
     # MCC 050425.jpg; Shane Warne Stand: south top-tier front)
@@ -1773,11 +1872,14 @@ def bowl_all(col):
         FI = D.get('roof_fascia_in', 1.0)  # inner roof edge depth: a slim ~1 m beam (ground photo s10), not a 3 m band
         tw = lambda s: min(s['tw'], s['rout'] - s['rin'] - 1) if s['tw'] > 0.5 else 0.0
         zr = lambda s, r: s['h'] - s['ed'][0] * (r - s['rin']) / (s['rout'] - s['rin'])
-        for (ra, za, rb, zb_, m) in [(lambda s: s['rin'], lambda s: s['h'] - FI, lambda s: s['rin'], lambda s: s['h'], 'roof_fascia'),
+        # (r2) over the Shane Warne Stand the inner edge is a thin light-grey fascia (photo 07), not the cream band
+        for (ra, za, rb, zb_, m) in [(lambda s: s['rin'], lambda s: s['h'] - FI, lambda s: s['rin'], lambda s: s['h'],
+                                      'sw_fascia3' if A['ww'] >= 0.5 else 'roof_fascia'),
                                      (lambda s: s['rin'], lambda s: s['h'], lambda s: s['rin'] + tw(s), lambda s: zr(s, s['rin'] + tw(s)), 'roof_teal'),
                                      (lambda s: s['rin'] + tw(s), lambda s: zr(s, s['rin'] + tw(s)), lambda s: s['rout'], lambda s: s['h'] - s['ed'][0], matat('roof', A['b'])),
                                      (lambda s: s['rout'], lambda s: s['h'] - s['ed'][0], lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], 'roof_fascia'),
-                                     (lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], lambda s: s['rin'], lambda s: s['h'] - FI, 'roof_soffit')]:
+                                     (lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], lambda s: s['rin'], lambda s: s['h'] - FI,
+                                      'sw_soffit' if A['ww'] >= 0.5 else 'roof_soffit')]:
             mr.face([ring(A, ra(A), za(A)), ring(A, rb(A), zb_(A)), ring(Bs, rb(Bs), zb_(Bs)), ring(Bs, ra(Bs), za(Bs))][::-1], m)
         ka, kb = skirt(A['b']), skirt(Bs['b'])
         if ka and kb:  # lower outer band past the roof's back edge (GE 3D: 31-34 m out to ~128 m, 210-228 deg)
@@ -1797,6 +1899,19 @@ def bowl_all(col):
         zr = lambda r: A['h'] - A['ed'][0] * (r - A['rin']) / (A['rout'] - A['rin']) + 0.08
         da = math.degrees(0.45 / max(r0, 1)); db = math.degrees(0.45 / r1)
         mr.face([(*pol(tb - da, r0), zr(r0)), (*pol(tb + da, r0), zr(r0)), (*pol(tb + db, r1), zr(r1)), (*pol(tb - db, r1), zr(r1))][::-1], 'steel_dark')
+    # the Shane Warne Stand's lamp row: lamps hung 0.3 m under the soffit, 1 m in front of L3's back row (photo 07,
+    # row 722), each a 0.45 m box seen from the field and from below
+    s_ = 0.0; FI = D.get('roof_fascia_in', 1.0)
+    for A in secs:
+        if A['ww'] < 1 or in_screen(A['b']): continue
+        r = A['S'][11][0] - 1.0; s_ += math.radians(STEP) * r
+        if s_ < WARNE['lamps']: continue
+        s_ = 0.0; zs = A['h'] - FI + (A['ed'][1] - FI) * -(r - A['rin']) / (A['rout'] - A['rin']) - 0.3
+        hw = math.degrees(0.225 / r)
+        q = lambda e, rr, z: (*pol(A['b'] + e, rr), z)
+        for f in ([q(-hw, r, zs - 0.45), q(hw, r, zs - 0.45), q(hw, r, zs), q(-hw, r, zs)],
+                  [q(-hw, r, zs - 0.45), q(-hw, r + 0.45, zs - 0.45), q(hw, r + 0.45, zs - 0.45), q(hw, r, zs - 0.45)]):
+            mr.face(f, 'sw_lamp'); mr.face(f[::-1], 'sw_lamp')  # both sides: lit whichever way the exporter turns them
     mr.build(col)
     struct_all(col)
     screens_all(col)
