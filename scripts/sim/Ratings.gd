@@ -170,6 +170,24 @@ static func salary_value(overall: int) -> int:
 	# (2026 lists: $346m against $355m before; $411m unmoved).
 	var points := [[60.0, 155000], [69.36, 255000], [74.4, 335000], [77.28, 415000],
 			[80.88, 515000], [85.2, 740000], [88.8, 875000], [92.4, 1030000], [98.88, 1250000]]
+	return _on_curve(points, overall)
+
+
+## What a new contract costs in 2027 dollars, by rating: the real spread of AFL
+## pay (afl.com.au, 2025 pay bands), scaled so the 18 lists of 2027 together
+## cost about 97% of their caps (director, 2026-12-12, "Real AFL shape"). Stars
+## cost far more than on the opening contracts above (salary_value), which stay
+## as signed. The points moved with the 12 Dec rescale, as salary_value's did, and
+## every price rose 9%, because the new ratings had the lists at 89% of the caps.
+static func market_value(overall: int) -> int:
+	return _on_curve([[67.92, 155000], [70.8, 200000], [72.96, 265000], [75.12, 365000], [77.28, 470000],
+			[79.44, 565000], [81.6, 675000], [83.76, 775000], [85.92, 925000], [88.08, 1080000],
+			[90.24, 1220000], [92.4, 1385000], [94.56, 1615000], [98.88, 1910000]], overall)
+
+
+## The pay at `overall` on a curve of [rating, dollars] points, smooth between
+## them, to the nearest $5k.
+static func _on_curve(points: Array, overall: int) -> int:
 	if float(overall) <= float(points[0][0]):
 		return int(points[0][1])
 	for i in range(1, points.size()):

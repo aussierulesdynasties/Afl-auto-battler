@@ -444,11 +444,10 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 		await _settle()
 		var signed: int = taken + (0 if son.is_empty() else 1)
 		# Taking him is our last pick, as for a rival: we stay in the draft until
-		# a pass takes nobody.
-		# Signing him can fill our list, and a full list is out of the draft
-		# too (on the 12 Dec three-season ratings Fremantle keeps three more men).
-		var out: bool = son.is_empty() or draft._list_full(draft.user_club)
-		_check(draft.count() == signed and draft.passed_clubs.has(draft.user_club) == out
+		# a pass takes nobody, or he fills the list and our later picks pass by themselves.
+		var out_now: bool = draft.passed_clubs.has(draft.user_club)
+		var filled: bool = draft._list_full(draft.user_club) and str(draft._pass_why.get(draft.user_club, "")) == "list_full"
+		_check(draft.count() == signed and (out_now if son.is_empty() else (not out_now or filled))
 				and (son.is_empty() or draft.drafted_by(str(son["id"])) == draft.user_club),
 				"A tap on Pass leaves the draft, or signs a son no club bid on (%s: %d signed, want %d)" % [tag, draft.count() - taken, signed - taken])
 		_check(bool(_state.get("_dirty")), "Passing is kept: the career is marked for saving (%s)" % tag)
@@ -786,10 +785,10 @@ func _test_full_list_before_and_during_draft() -> void:
 	# start. Once the coach has delisted enough, the draft starts.
 	var held: int = (spots["picks"] as Array).size()
 	var short: int = _state.draft_room_short()
-	_check(held >= 2 and short == mini(3, held) - int(spots["open"]),
+	_check(held >= 2 and short == mini(3, held) - int(spots["open"]) + int(spots["over"]),
 			"The list is short of the rule by %d (%s)" % [short, str(spots)])
-	var words := ["no", "one", "two", "three"]
-	var want_gate := "Clubs must take at least three players. Delist %s to make room, or trade the picks." % words[mini(short, 3)]
+	var words := ["no", "one", "two", "three", "four", "five", "six"]
+	var want_gate := "Clubs must take at least three players. Delist %s to make room, or trade the picks." % words[mini(short, 6)]
 	for round_trip in ["delist", "trade", "start"]:
 		if round_trip == "start":
 			# The coach delists the players the gate asked for.

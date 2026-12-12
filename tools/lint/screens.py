@@ -92,7 +92,7 @@ COLOUR_CUES = {
         ["return [\"Re-signed\"", "the row says Re-signed", 1],
         ["return [\"Talks broke down\"", "the row says Talks broke down", 1],
         ["terms[\"refuse\"]", "his reason in words", 1],
-        ["room_after >= 0 else UiKit.BAD", "none, over the cap", 1],
+        ["over <= 0 else UiKit.BAD", "none, over the cap", 1],
         ["verdict[\"ok\"]", "the club's reason in words", 1]],
     "OptionsSheet.gd": [["UiKit.BAD if bad", "the status line in words", 1]],
     "PlayerSheet.gd": [

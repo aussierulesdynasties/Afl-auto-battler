@@ -109,8 +109,23 @@ func _run_draft() -> void:
 
 ## From the last _rollover: the numbers the bottom four clubs' own first-round
 ## picks were given before the draft (GameState.draft_spot, what a trade
-## screen shows), then where those picks really fell.
+## screen shows), then where those picks really fell. _expected is the first half
+## moved on by the bids matched before your pick (_after_bids).
 var _numbered := ""
+var _expected := ""
+
+
+## Where pick number `at` ends after the bids matched so far: each puts a pick in and
+## takes the paying ones out. A pick that paid goes: "spent".
+func _after_bids(at: int) -> String:
+	for b in GameState.draft.bids:
+		if not bool(b.get("matched", false)):
+			continue
+		var pays: Array = (b["pays"] as Array).map(func(n): return int(n))
+		if pays.has(at):
+			return "spent"
+		at += (1 if at >= int(b["pick"]) else 0) - pays.filter(func(n): return n < at).size()
+	return str(at)
 
 
 ## The season is treated as played; the off-season and draft run as a career's do.
@@ -125,9 +140,13 @@ func _rollover() -> Array:
 		GameState.start_next_season()
 		return []
 	var fell := PackedStringArray()
-	for code in order:
-		fell.append(str(GameState.draft.pick_origin.find(str(code)) + 1))
+	var expect := PackedStringArray()
+	for i in order.size():
+		expect.append(_after_bids(int(said[i])))
+		# A pick spent on a bid has left its place: what is left of it is another pick.
+		fell.append("spent" if expect[i] == "spent" else str(GameState.draft.pick_origin.find(str(order[i])) + 1))
 	_numbered = " ".join(said) + " / " + " ".join(fell)
+	_expected = "2 4 6 8 / " + " ".join(expect)
 	_run_draft()
 	var history: Array = GameState.draft.pick_history.duplicate()
 	GameState.finish_intake_draft()
@@ -495,7 +514,7 @@ func _test_build_and_entry() -> void:
 		rivals_before += (GameState.season.lists[code] as Array).size()
 	var history := _rollover()
 	_check(GameState.season_year == 2028 and GameState.season.ladder.has("TAS"), "On: Tasmania is on the 2028 ladder")
-	_check(_numbered == "2 4 6 8 / 2 4 6 8", "On: the last four clubs' first picks are numbered 2, 4, 6, 8 before the draft and fall there (%s)" % _numbered)
+	_check(_numbered == _expected, "On: the last four clubs' first picks are numbered 2, 4, 6, 8 before the draft and fall there, moved only by matched bids (%s, expected %s)" % [_numbered, _expected])
 	var tas: Array = GameState.season.lists["TAS"]
 	var st: Dictionary = GameState.expansion.get("TAS", {})
 	_check(bool(st.get("package", false)) and (st.get("list", [1]) as Array).is_empty(),
@@ -556,7 +575,7 @@ func _test_build_and_entry() -> void:
 	_check(relief >= 0 and relief <= Contracts.indexed_money_2027(Expansion.SIGN_ON_SEASON_MAX, 2028),
 			"On: this season's sign-on money is set, inside the limit (%d)" % relief)
 	_check(GameState.cap_for("TAS") == GameState.salary_cap + relief, "On: Tasmania's cap carries its sign-on money")
-	_check(GameState.cap_for("GEE") == GameState.salary_cap, "On: no other club's cap moves")
+	_check(GameState.cap_for("GEE") == GameState.salary_cap + CapRules.shift(GameState, "GEE"), "On: no other club's cap moves")
 	_check(not GameState.expansion.has("CANB") and not GameState.season.ladder.has("CANB"),
 			"On: Canberra, not chosen, builds nothing")
 	var comp_ok := true
@@ -613,7 +632,7 @@ func _test_second_year_and_end() -> void:
 	var second := int(st["relief"].get("2029", 0))
 	var third := Expansion.tapered_relief(second, 3, ExpansionBuild._signing_salaries(GameState, "TAS"))
 	_check(GameState.season_year == 2030 and int((st["relief"] as Dictionary).get("2030", -1)) == third
-			and GameState.cap_for("TAS") == GameState.salary_cap + third,
+			and GameState.cap_for("TAS") == GameState.salary_cap + third + CapRules.shift(GameState, "TAS"),
 			"Its third season keeps two thirds of the second season's sign-on money (%d of %d)" % [third, second])
 	_check(second == 0 or (third > 0 and third < second), "The third season's money is less than the second's, not nothing (%d, %d)" % [third, second])
 	var tas_pay := Contracts.payroll(GameState.season.lists.get("TAS", [])) + GameState.dead_for("TAS")
@@ -627,10 +646,10 @@ func _test_second_year_and_end() -> void:
 			and (second == 0 or (fourth > 0 and (fourth < third or fourth == paid))),
 			"Its fourth season keeps one third (%d; third %d, second %d, signings paid %d)" % [fourth, third, second, paid])
 	_check(ExpansionBuild._relief_in(GameState, "TAS", 2032) == 0, "From its fifth season Tasmania's cap is everyone's cap")
-	_check(GameState.cap_for("GEE") == GameState.salary_cap, "No other club's cap moves in 2030")
+	_check(GameState.cap_for("GEE") == GameState.salary_cap + CapRules.shift(GameState, "GEE"), "No other club's cap moves in 2030")
 	# A save from before the money stepped down has no 2030 figure: same answer.
 	(st["relief"] as Dictionary).erase("2030")
-	_check(GameState.cap_for("TAS") == GameState.salary_cap + third, "A save without a third-season figure works it out the same")
+	_check(GameState.cap_for("TAS") == GameState.salary_cap + third + CapRules.shift(GameState, "TAS"), "A save without a third-season figure works it out the same")
 	(st["relief"] as Dictionary)["2030"] = third
 	_check(ExpansionBuild.building(GameState).is_empty() and ExpansionBuild.first_season(GameState).is_empty(),
 			"From its third season Tasmania is treated like every other club")
