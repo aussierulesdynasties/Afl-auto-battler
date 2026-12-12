@@ -636,22 +636,36 @@ a[int(0.9 * p):, int(2.15 * p):int(2.25 * p), :3] = (27, 26, 27); save('void_bac
 # base: slab 17.3-19.7 (106, 96, 93), the glazed lobby 15.0-17.3 (grey (150, 152, 147) over bright (235, 239, 242)),
 # the dark lobby 12.0-15.0 (55, 50, 48), a pale balustrade 11.0-12.0 (213, 211, 217), shaded concrete 9.2-11.0
 # (78, 70, 68) over a shadow line (50, 44, 41), the lit soffit 7.3-8.6 (227, 214, 208), black 6.3-7.3 (23, 22, 26)
-TW, TH = 3.9, 34.3; a, p = img(TW, TH, 48); Z = lambda z: 40.6 - z  # metres down from the tile's top
-K = lambda c: tuple(min(255, int(1.25 * v)) for v in c)
-def tglass(z0, z1, row):
-    t0, t1 = Z(z1), Z(z0); rows(a, p, t0, t1, (150, 154, 160)); i0, i1 = int(t0 * p), int(t1 * p)
-    a[i0:i1, :, :3] += (np.linspace(34, -6, i1 - i0)[:, None, None] * np.linspace(1.0, 0.6, a.shape[1])[None, :, None])
-    for k in range(int((z1 - z0) / row) + 1): rows(a, p, t0 + k * row, min(t1, t0 + k * row + 0.06), (68, 70, 74))
+# (b1) one atlas for both R2 towers' fronts (build.py screens_all UVs): u 0-TW the SW (slot) tower, TW-TW+TR the short
+# tower at the housing's other end (its v from z 26.3). From photo R2, heights on each front's plane anchored on the
+# face's foot (z 26.3), true sRGB medians (no lift): ONE frosted pane across (no centre mullion), 5 cm transoms every
+# ~1.31 m, 0.2 m dark rails at 39.8 and 33.1 on both; the SW tower a dark floor band 30.6-31.9 and base band 24.2-25.7,
+# one mullion 0.75 m in from its left in the glass; the short tower a base band 26.3-27.9. Below 24 the k2 bands stand
+# (R2 agrees there; their x1.25 lift waits for the paint refit)
+TW, TR, TH = 3.9, 3.17, 34.3; a, p = img(TW + TR, TH, 48); Z = lambda z: 40.6 - z  # metres down from the tile's top
+K = lambda c: tuple(min(255, int(1.25 * v)) for v in c); STEEL = (62, 58, 58)
+L_, R_ = slice(0, int(TW * p)), slice(int(TW * p), a.shape[1])
+def band(xs, z0, z1, c): a[int(Z(z1) * p):max(int(Z(z1) * p) + 1, int(Z(z0) * p)), xs, :3] = c; a[:, :, 3] = 255
+for z0, z1, c in ((39.9, 40.6, (243, 243, 241)), (33.2, 39.7, (243, 242, 240)), (31.9, 33.0, (232, 229, 228)),
+                  (25.7, 30.6, (233, 231, 231)), (39.7, 39.9, (60, 58, 61)), (33.0, 33.2, (62, 56, 55)),
+                  (30.6, 31.9, (43, 43, 48)), (24.2, 25.7, (57, 55, 61))): band(L_, z0, z1, c)
+for z in (38.5, 37.2, 35.85, 34.5, 29.3, 27.97, 26.67): band(L_, z - 0.025, z + 0.025, STEEL)
+for z0, z1 in ((25.7, 30.6), (31.9, 33.0), (33.2, 39.7), (39.9, 40.6)):
+    a[int(Z(z1) * p):int(Z(z0) * p), int(0.75 * p):int(0.82 * p), :3] = STEEL
+for z0, z1, c in ((33.2, 40.6, (238, 232, 227)), (27.9, 33.0, (247, 245, 242)), (39.6, 39.8, (50, 46, 48)),
+                  (33.0, 33.2, (62, 58, 56)), (26.3, 27.9, (117, 110, 105))): band(R_, z0, z1, c)
+for z in (38.3, 37.0, 35.7, 34.4, 31.8, 30.5, 29.2): band(R_, z - 0.025, z + 0.025, STEEL)
+def tglass(z0, z1, row):  # k2's lowest glass run, SW tower only
+    t0, t1 = Z(z1), Z(z0); i0, i1 = int(t0 * p), int(t1 * p); a[i0:i1, L_, :3] = (150, 154, 160)
+    a[i0:i1, L_, :3] += (np.linspace(34, -6, i1 - i0)[:, None, None] * np.linspace(1.0, 0.6, int(TW * p))[None, :, None])
+    for k in range(int((z1 - z0) / row) + 1): a[int((t0 + k * row) * p):int(min(t1, t0 + k * row + 0.06) * p), L_, :3] = (68, 70, 74)
     for x in (0.0, TW / 2 - 0.04, TW - 0.08): a[i0:i1, int(x * p):int((x + 0.08) * p), :3] = (68, 70, 74)
-tglass(38.3, 40.6, 1.15); rows(a, p, Z(38.3), Z(36.8), (50, 52, 56))
-tglass(31.7, 36.8, 1.4); rows(a, p, Z(31.7), Z(30.4), (50, 52, 56))
-tglass(25.5, 30.4, 1.2); rows(a, p, Z(25.5), Z(24.0), K((55, 52, 60)))
 tglass(19.7, 24.0, 0.65)
 for z0, z1, c in ((17.3, 19.7, (106, 96, 93)), (16.0, 17.3, (150, 152, 147)), (15.0, 16.0, (192, 195, 197)),
                   (12.0, 15.0, (55, 50, 48)), (11.0, 12.0, (190, 188, 193)), (9.2, 11.0, (78, 70, 68)),
                   (8.6, 9.2, (50, 44, 41)), (7.3, 8.6, (196, 186, 181)), (6.3, 7.3, (23, 22, 26))):
-    rows(a, p, Z(z1), Z(z0), K(c))
+    band(L_, z0, z1, K(c))
 for x in (0.0, TW / 2 - 0.05, TW - 0.1): a[int(Z(17.3) * p):int(Z(15.0) * p), int(x * p):int((x + 0.1) * p), :3] = K((60, 58, 56))
-save('twr_front', a, (TW, 1.0))
+save('twr_front', a, (TW + TR, 1.0))
 json.dump(TILE, open(OUT + 'tiles.json', 'w'))
 print('tier fronts painted')
