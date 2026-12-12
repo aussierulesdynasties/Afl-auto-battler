@@ -24,6 +24,11 @@ var _m: Control
 
 
 func _initialize() -> void:
+	# No match is played until the players' brain plays matches (the dice are gone, row 233).
+	if not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("trace_stall_live: needs a played match; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	_run.call_deferred()
 
 

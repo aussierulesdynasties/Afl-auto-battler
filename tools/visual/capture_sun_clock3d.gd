@@ -34,8 +34,10 @@ func _run() -> void:
 	var gdb = root.get_node("GameDB")
 	var Squad_ = load("res://scripts/sim/Squad.gd")
 	var Sim = load("res://scripts/sim/MatchSim.gd")
+	# No match is played (the dice are gone, row 233): the two teams are named and stand in
+	# their places on an empty log; nothing is rolled.
 	var res: Dictionary = Sim.new(Squad_.new("FRE", gdb.club_list("FRE"), true, "FRE"),
-			Squad_.new("STK", gdb.club_list("STK"), false, "STK"), 31).run()
+			Squad_.new("STK", gdb.club_list("STK"), false, "STK"), 31).result()
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = SIZE
 	DisplayServer.window_set_size(SIZE)
