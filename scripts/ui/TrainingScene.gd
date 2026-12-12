@@ -595,7 +595,7 @@ func _pc_item(it: Array, colw: float) -> Control:
 		pos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		face.add_child(pos)
 	var rise := _last_rise(id)
-	var ovr := UiKit.line(("▲ " if rise.size() > 0 else "") + str(int(Rating.ovr(p))), 13,
+	var ovr := UiKit.line(("▲ " if rise.size() > 0 else "") + str(Rating.shown(Rating.ovr(p))), 13,
 			UiKit.GOOD if rise.size() > 0 else UiKit.TEXT, true)
 	ovr.name = "Rating"
 	ovr.custom_minimum_size.x = 38
@@ -654,11 +654,11 @@ func _pc_player(page: bool) -> Control:
 	var who := UiKit.line("%s  ·  %s" % [Ratings.role_tag(p), duty if duty != "" else "Not yet played"], 13, UiKit.MUTED)
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(who)
-	var ovr := UiKit.line("OVR %d" % int(Rating.ovr(p)), 22, UiKit.EMPH, true)
+	var ovr := UiKit.line("OVR %d" % Rating.shown(Rating.ovr(p)), 22, UiKit.EMPH, true)
 	ovr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(ovr)
 	var rise := _last_rise(_selected)
-	var state := UiKit.line(GameState.development_state(p) + ("  ·  up from %d last game" % int(rise[0]) if rise.size() > 0 else ""), 14,
+	var state := UiKit.line(GameState.development_state(p) + ("  ·  up from %d last game" % Rating.shown(rise[0]) if rise.size() > 0 else ""), 14,
 			UiKit.GOOD if rise.size() > 0 else UiKit.TEXT)
 	state.name = "DevState"
 	state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -694,7 +694,7 @@ func _pc_player(page: bool) -> Control:
 		chip_row.add_child(chips)
 	if stats:
 		# His potential sits on the traits line, so the stats get its room.
-		var pot := UiKit.line("Potential %d  ·  %s" % [int(p.get("potential", Rating.ovr(p))), _potential_note(p)], 12, UiKit.MUTED)
+		var pot := UiKit.line("Potential %d  ·  %s" % [Rating.shown(p.get("potential", Rating.ovr(p))), _potential_note(p)], 12, UiKit.MUTED)
 		pot.name = "PotentialLine"
 		pot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		chip_row.add_child(pot)
@@ -1034,8 +1034,8 @@ func _learn_picker(p: Dictionary, on_pick: Callable) -> Control:
 ## The line after a focus change: his OVR rise, banked development spent, or
 ## that it starts after the next game.
 func _spend_notice(gains: Dictionary, ov_before: int, ov_after: int) -> String:
-	if ov_after > ov_before:
-		return "Focus changed. Banked development lifted his OVR from %d to %d." % [ov_before, ov_after]
+	if Rating.shown(ov_after) > Rating.shown(ov_before):
+		return "Focus changed. Banked development lifted his OVR from %d to %d." % [Rating.shown(ov_before), Rating.shown(ov_after)]
 	if not gains.is_empty():
 		return "Focus changed. Banked development went straight into it."
 	return "Focus changed. It starts after the next game."
@@ -1432,7 +1432,7 @@ func _player_card(p: Dictionary) -> Control:
 	var ovr_word := UiKit.line("OVR", CARD_FS, UiKit.MUTED)
 	ovr_word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.add_child(ovr_word)
-	var ovr := UiKit.line(("▲ " if rise.size() > 0 else "") + str(int(Rating.ovr(p))), UiKit.NAME,
+	var ovr := UiKit.line(("▲ " if rise.size() > 0 else "") + str(Rating.shown(Rating.ovr(p))), UiKit.NAME,
 			UiKit.GOOD if rise.size() > 0 else UiKit.TEXT, true)
 	ovr.name = "Rating"
 	ovr.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1746,7 +1746,8 @@ func _rise_row(r: Dictionary, lead: bool, fresh: bool) -> Control:
 ## [from, to] if training lifted his OVR after the last game, else [].
 func _last_rise(id: String) -> Array:
 	for r in (GameState.last_training_report.get("auto", {}) as Dictionary).get("rises", []):
-		if str(r[0]) == id:
+		# Only a lift the shown number moves by (Rating.shown).
+		if str(r[0]) == id and Rating.shown(r[2]) > Rating.shown(r[1]):
 			return [int(r[1]), int(r[2])]
 	return []
 
@@ -1813,10 +1814,10 @@ func _detail_panel() -> Control:
 			13, UiKit.MUTED))
 	var standing := UiKit.hbox(UiKit.Space.ROOM)
 	body.add_child(standing)
-	standing.add_child(UiKit.line("OVR %d" % int(Rating.ovr(p)), 22, UiKit.EMPH, true))
+	standing.add_child(UiKit.line("OVR %d" % Rating.shown(Rating.ovr(p)), 22, UiKit.EMPH, true))
 	var rise := _last_rise(_selected)
 	var state := GameState.development_state(p)
-	var state_l := UiKit.lbl(state + ("  ·  up from %d last game" % int(rise[0]) if rise.size() > 0 else ""), 14,
+	var state_l := UiKit.lbl(state + ("  ·  up from %d last game" % Rating.shown(rise[0]) if rise.size() > 0 else ""), 14,
 			UiKit.GOOD if rise.size() > 0 else UiKit.TEXT)
 	state_l.name = "DevState"
 	state_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1843,7 +1844,7 @@ func _detail_panel() -> Control:
 		_build())
 	body.add_child(adv)
 	if _advanced:
-		var pot := UiKit.lbl("Potential %d  ·  %s" % [int(p.get("potential", Rating.ovr(p))), _potential_note(p)],
+		var pot := UiKit.lbl("Potential %d  ·  %s" % [Rating.shown(p.get("potential", Rating.ovr(p))), _potential_note(p)],
 				12, UiKit.MUTED)
 		pot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.add_child(pot)
@@ -2007,7 +2008,7 @@ func _stat_focus_panel(p: Dictionary) -> Control:
 			var before := int(Rating.ovr(GameState.list_player(pid), 0))
 			if GameState.set_stat_focus(pid, chosen):
 				var after := int(Rating.ovr(GameState.list_player(pid), 0))
-				_focus_notice = "Banked development lifted his OVR from %d to %d." % [before, after] if after > before else ""
+				_focus_notice = "Banked development lifted his OVR from %d to %d." % [Rating.shown(before), Rating.shown(after)] if Rating.shown(after) > Rating.shown(before) else ""
 			_focus_choice = ""
 			_build())
 		v.add_child(lock)
@@ -2044,10 +2045,10 @@ static func _project_line(p: Dictionary) -> String:
 	var there := GameState.rating_as(p, role)
 	var own := int(Rating.ovr(p, 0))
 	var head := "%s. As a %s he rates %d. In his own position, %d. " % [
-		GameState.project_progress(p), str(GameState.LEARN_JOBS[job]["word"]), there, own]
+		GameState.project_progress(p), str(GameState.LEARN_JOBS[job]["word"]), Rating.shown(there), Rating.shown(own)]
 	if there >= own - GameState.PROJECT_PASS:
 		return head + "That is up to the standard. He can be picked there after week %d." % GameState.PROJECT_WEEKS
-	return head + "Get within %d by week %d and he can be picked there." % [GameState.PROJECT_PASS, GameState.PROJECT_WEEKS]
+	return head + "Get within %d by week %d and he can be picked there." % [Rating.shown_gap(GameState.PROJECT_PASS), GameState.PROJECT_WEEKS]
 
 
 ## "Contested 72 · Disposal 64": what his plan is spending on.
@@ -2133,7 +2134,7 @@ func _background_line(p: Dictionary) -> String:
 	var seasons: PackedStringArray = []
 	for season in p.get("history", []):
 		if int(season[0]) >= 2023:
-			seasons.append("%d  %d" % [int(season[0]), int(season[1])])
+			seasons.append("%d  %d" % [int(season[0]), Rating.shown(season[1])])
 	if not seasons.is_empty():
 		bits.append("Rated " + " · ".join(seasons))
 	return "  ·  ".join(bits)

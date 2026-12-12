@@ -847,7 +847,7 @@ func _list_row(id: String) -> Button:
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t.custom_minimum_size.x = 30
 	face.add_child(t)
-	var figs := "%d/%d" % [int(Rating.ovr(p)), pot(p)] if _shows_condition() else "%d" % int(Rating.ovr(p))
+	var figs := "%d/%d" % [Rating.shown(Rating.ovr(p)), Rating.shown(pot(p))] if _shows_condition() else "%d" % Rating.shown(Rating.ovr(p))
 	var nums := UiKit.lbl(figs, 13, UiKit.TEXT, true)
 	nums.autowrap_mode = TextServer.AUTOWRAP_OFF
 	nums.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1103,13 +1103,13 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 		var tag := Ratings.role_tag(p)
 		if stacked and tag.length() > 8:
 			tag = str(p.get("role", tag))
-		var nums := "%d" % int(Rating.ovr(p))
+		var nums := "%d" % Rating.shown(Rating.ovr(p))
 		if _shows_condition():
 			# His potential beside his rating (director, 2026-11-15: "a lot of
 			# players just want to play the highest upside team for development
 			# purposes"), as OVR/POT, named in the key under the oval. A second
 			# position gives way to his main one when both won't fit the tile.
-			nums = "%d/%d" % [int(Rating.ovr(p)), pot(p)]
+			nums = "%d/%d" % [Rating.shown(Rating.ovr(p)), Rating.shown(pot(p))]
 			var room := UiKit.px(70) - 12.0
 			if UiKit.FONT.get_string_size("%s %s" % [tag, nums], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(11)).x > room:
 				tag = str(p.get("role", tag))
@@ -1192,7 +1192,7 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 		# the surname, never a name cut short (the full name stays the tooltip).
 		n.resized.connect(func():
 			n.text = BenchDrawer._fit_name(full_name, n.size.x, n.get_theme_font_size("font_size")))
-		var ovr := UiKit.lbl("%d" % int(Rating.ovr(p)), 14, UiKit.TEXT, true)
+		var ovr := UiKit.lbl("%d" % Rating.shown(Rating.ovr(p)), 14, UiKit.TEXT, true)
 		ovr.autowrap_mode = TextServer.AUTOWRAP_OFF
 		ovr.custom_minimum_size.x = 26
 		ovr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1209,7 +1209,7 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 			# muted, so the rating he plays at this week still reads first.
 			var figs := UiKit.hbox(0)
 			figs.add_child(ovr)
-			var pot_l := UiKit.lbl("/%d" % pot(p), 14, UiKit.MUTED)
+			var pot_l := UiKit.lbl("/%d" % Rating.shown(pot(p)), 14, UiKit.MUTED)
 			pot_l.name = "Pot_" + id
 			pot_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 			figs.add_child(pot_l)

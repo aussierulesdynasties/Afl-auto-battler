@@ -3458,7 +3458,7 @@ func _test_trial_rating_and_old_cards() -> void:
 	var p := _trial_candidate()
 	var role := ClubStories.trial_role(p)
 	var card := GameState.story_card("media_papers_again", p)
-	_check(role != "" and int(card["facts"]["trial_ovr"]) == GameState.rating_as(p, role),
+	_check(role != "" and int(card["facts"]["trial_ovr"]) == Rating.shown(GameState.rating_as(p, role)),
 			"A role trial's cost quotes his rating in that spot (%s: %s)" % [role, str(card["facts"].get("trial_ovr", ""))])
 	_start()
 	var q: Dictionary = {}

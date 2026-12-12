@@ -145,8 +145,8 @@ static func _player_row(host: Control, body: VBoxContainer, e: Dictionary, rose:
 	var o0 := int(e["ovr0"])
 	var o1 := int(e["ovr1"])
 	var head := GameDB.player_display_name(p)
-	if o0 != o1:
-		head += "  OVR %d to %d" % [o0, o1]
+	if Rating.shown(o0) != Rating.shown(o1):
+		head += "  OVR %d to %d" % [Rating.shown(o0), Rating.shown(o1)]
 	v.add_child(_name_button(host, str(e["id"]), head, func():
 		PlayerSheet.open(host, GameState.list_player(str(e["id"])))))
 	var parts := []

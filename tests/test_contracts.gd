@@ -4360,7 +4360,7 @@ func _test_opposition_pot() -> void:
 	GameState.start_season("COL", GameDB.club_list("COL"))
 	var own: Dictionary = GameState.my_list[0]
 	var ov := GameState.pot_view(own)
-	_check(bool(ov["exact"]) and str(ov["text"]) == str(maxi(int(Ovr.of(own)), int(own.get("potential", Ovr.of(own))))),
+	_check(bool(ov["exact"]) and str(ov["text"]) == str(Rating.shown(maxi(int(Ovr.of(own)), int(own.get("potential", Ovr.of(own)))))),
 			"Your own player's POT is exact (%s)" % str(ov["text"]))
 	var fresh := {}
 	var veteran := {}

@@ -495,7 +495,8 @@ static func wait_words(p: Dictionary, lift: int) -> String:
 	var more := Contracts.asking_after(p, lift) - Contracts.asking_salary(p)
 	if lift <= 0 or more <= 0:
 		return WAIT_FLAT
-	return WAIT_LIFT % [lift, "point" if lift == 1 else "points", Contracts.money(more)]
+	var shown_lift := Rating.shown_gap(lift)
+	return WAIT_LIFT % [shown_lift, "point" if shown_lift == 1 else "points", Contracts.money(more)]
 
 
 ## Seasons an early extension runs, counting this one: younger players sign

@@ -1864,7 +1864,7 @@ static func _trial_cost_words(e: Dictionary, facts: Dictionary) -> String:
 	var head := "%s %s away from his usual spot" % [_count(n).capitalize(), "game" if n == 1 else "games"]
 	if not facts.has("trial_ovr"):
 		return head + "."
-	return "%s: he rates {trial_ovr} as a {trial_word}, against {overall} as a {trial_home}." % head
+	return "%s: he rates {trial_ovr} as a {trial_word}, against {overall_shown} as a {trial_home}." % head
 
 
 ## A count from one to six in words; outside that range it is kept to one or six.

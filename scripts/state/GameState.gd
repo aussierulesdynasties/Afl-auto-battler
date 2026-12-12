@@ -7679,12 +7679,12 @@ func season_player_name(player_id: String) -> String:
 func pot_view(p: Dictionary) -> Dictionary:
 	var pot := maxi(int(Rating.ovr(p, 50)), int(p.get("potential", Rating.ovr(p, 50))))
 	if not list_player(str(p.get("id", ""))).is_empty():
-		return {"mid": pot, "range": [pot, pot], "exact": true, "text": str(pot)}
+		return {"mid": pot, "range": [pot, pot], "exact": true, "text": str(Rating.shown(pot))}
 	var r := DraftScouting.pot_read(p, my_club, career_seed,
 			ClubBudget.scouting_mult(department_budget_level("recruiting")))
 	var rg: Array = r["range"]
 	return {"mid": int(r["mid"]), "range": rg, "exact": false,
-			"text": str(rg[0]) if int(rg[0]) == int(rg[1]) else DraftScouting.range_text(rg)}
+			"text": str(Rating.shown(rg[0])) if int(rg[0]) == int(rg[1]) else DraftScouting.range_text(rg)}
 
 
 ## Anyone in the game by id: your list, the season's lists, then the free
@@ -8502,7 +8502,7 @@ func reserves_summary_line() -> String:
 ## `training_rise_lines` (director, 2026-10-19: name every one, no "N more").
 func training_summary_line() -> String:
 	var auto: Dictionary = last_training_report.get("auto", {})
-	var rises: Array = auto.get("rises", [])
+	var rises: Array = training_rise_rows()
 	var traits: Array = auto.get("traits", []) + auto.get("lost", [])
 	if rises.is_empty() and traits.is_empty():
 		return ""
@@ -8543,12 +8543,18 @@ func training_rise_lines() -> PackedStringArray:
 	return out
 
 
-## The same risers as data, in the same order: {id, name, from, to}.
+## The same risers as data, in the same order: {id, name, from, to}, from and
+## to on the shown scale.
 func training_rise_rows() -> Array:
 	var rises: Array = (last_training_report.get("auto", {}) as Dictionary).get("rises", [])
 	var rows: Array = []
 	for r in rises:
-		rows.append({"id": str(r[0]), "name": _short_name(str(r[0])), "from": int(r[1]), "to": int(r[2])})
+		# On the shown scale (Rating.shown); a lift too small to move the
+		# shown number is not a rise the player can see.
+		var from := Rating.shown(r[1])
+		var to := Rating.shown(r[2])
+		if to > from:
+			rows.append({"id": str(r[0]), "name": _short_name(str(r[0])), "from": from, "to": to})
 	rows.sort_custom(func(x, y):
 		var dx: int = int(x["to"]) - int(x["from"])
 		var dy: int = int(y["to"]) - int(y["from"])
@@ -10477,7 +10483,7 @@ func _release(code: String, p: Dictionary, wanted := false, announce := true) ->
 		# Before free agency (Legacy, to 2011) a released player is delisted:
 		# any club may still sign him, as the pre-season draft allowed.
 		var line := "%s let %s (OVR %d) go to free agency." if EraRules.on("free_agency") 				else "%s delisted %s (OVR %d)."
-		add_news("contract", line % [GameDB.club_name(code), GameDB.player_display_name(p), int(Rating.ovr(p))])
+		add_news("contract", line % [GameDB.club_name(code), GameDB.player_display_name(p), Rating.shown(Rating.ovr(p))])
 
 
 ## Your expiring player at his asking price for `years` seasons. It is
@@ -11506,7 +11512,7 @@ func _sign_fa(p: Dictionary, code: String, salary: int, years: int) -> void:
 		var signed_line := "%s sign free agent %s (OVR %d): %s for %d season%s." if EraRules.on("free_agency") \
 				else "%s take delisted %s (OVR %d) in the pre-season draft: %s for %d season%s."
 		add_news("contract", signed_line % [GameDB.club_name(code),
-				GameDB.player_display_name(p), int(Rating.ovr(p)), Contracts.money(salary), years, "" if years == 1 else "s"])
+				GameDB.player_display_name(p), Rating.shown(Rating.ovr(p)), Contracts.money(salary), years, "" if years == 1 else "s"])
 
 
 ## Puts p on code's list: clears his market marks, ends a learning project and his training plans, gives
@@ -15179,7 +15185,7 @@ func _plan_row(key: String) -> Dictionary:
 				# The sizes the project runs on (row T1.R26 C2): PROJECT_PASS.
 				"text": "%d weeks training as %s %s alongside his own position: his development splits between the two, so his own rating grows more slowly. If his rating there ends within %d of his own, he can be picked there too; if not, it has not taken." % [
 					PROJECT_WEEKS, "an" if word.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a", word,
-					PROJECT_PASS],
+					Rating.shown_gap(PROJECT_PASS)],
 				"weights": row["weights"]}
 	for row in TRAIN_PLANS:
 		if str(row["key"]) == key:
@@ -15698,7 +15704,7 @@ func _train_rivals(results: Array) -> void:
 		var start := int(bp["season_start_ov"])
 		add_news("development", "%s (%s) has lifted to OVR %d, up %d this season." % [
 				GameDB.player_display_name(bp), GameDB.club_name(str(best["code"])),
-				int(Rating.ovr(bp)), int(Rating.ovr(bp)) - start])
+				Rating.shown(Rating.ovr(bp)), Rating.shown(Rating.ovr(bp)) - Rating.shown(start)])
 
 
 ## Spend a rival player's XP: his position, or the stat a trait needs

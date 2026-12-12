@@ -643,13 +643,23 @@ func _test_training_news() -> void:
 	var ov := int(Ovr.of(p))
 	var out := GameState.apply_train_plans()
 	var rose := false
+	var seen := false
 	for r in out["rises"]:
 		if str(r[0]) == str(p["id"]) and int(r[1]) == ov and int(r[2]) > ov:
 			rose = true
+			seen = Rating.shown(r[2]) > Rating.shown(r[1])
 	_check(rose, "A rating rise is reported with before and after")
 	GameState.last_training_report = {"auto": out}
 	var line := GameState.training_summary_line()
+	if not seen:
+		# His lift is too small to move the shown number: report a clear one.
+		GameState.last_training_report = {"auto": {"rises": [[str(p["id"]), 70, 72]], "traits": [], "at_pot": []}}
+		line = GameState.training_summary_line()
 	_check(line.begins_with("Training:") and line.contains("OVR"), "The summary line reports it (%s)" % line)
+	# A lift too small to move the shown number is not news (director, 12 Dec 2026).
+	GameState.last_training_report = {"auto": {"rises": [[str(p["id"]), 71, 72]], "traits": [], "at_pot": []}}
+	_check(Rating.shown(71) == Rating.shown(72) and GameState.training_rise_lines().is_empty(),
+			"A rise the shown scale cannot see is not listed")
 	# Every riser is named with his from-to, however many (director, 2026-10-19).
 	var many := []
 	for q in GameState.my_list.slice(0, 13):
@@ -658,7 +668,7 @@ func _test_training_news() -> void:
 	var names := GameState.training_rise_lines()
 	var all_named := names.size() == 13
 	for q in GameState.my_list.slice(0, 13):
-		all_named = all_named and names.has("%s 70 to 71" % GameDB.player_display_name(q))
+		all_named = all_named and names.has("%s %d to %d" % [GameDB.player_display_name(q), Rating.shown(70), Rating.shown(71)])
 	_check(all_named, "All 13 risers are named with from and to (%d listed)" % names.size())
 	_check(not GameState.training_summary_line().contains("more"), "The summary never says 'N more'")
 	GameState.last_training_report = {"auto": {"points": 5, "rises": [], "traits": []}}
@@ -808,7 +818,7 @@ func _test_learning_a_position() -> void:
 	var line: String = load("res://scripts/ui/TrainingScene.gd")._project_line(cand)
 	var ahead := GameState.rating_as(cand, role) >= int(Ovr.of(cand)) - GameState.PROJECT_PASS
 	_check(line.begins_with("Week 0 of %d" % GameState.PROJECT_WEEKS)
-			and line.contains("up to the standard" if ahead else "within %d by week" % GameState.PROJECT_PASS),
+			and line.contains("up to the standard" if ahead else "within %d by week" % Rating.shown_gap(GameState.PROJECT_PASS)),
 			"Training shows the standard he is chasing, or that he has reached it (%s)" % line)
 	# The price (director 2026-11-17): while he learns, both his banks split
 	# four ways, a quarter to each of the top two stats of his own position

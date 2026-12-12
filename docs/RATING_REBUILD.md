@@ -152,6 +152,12 @@ each position sums to 100. They replace the 2026-11-25 starting table and its Ph
 (director, 2026-11-26): star and extension 80, news 72, replacement player 60, POT to learn a third position 88, POT
 caps 95 for midfielders and 92 for everyone else.
 
+**Shown scale (director, 12 Dec 2026).** He kept the 1 Dec weights after his 31-player Ratings benchmark and chose
+"Move everything": every OVR and POT the player reads is `Rating.shown(x) = 78 + 0.72 x (x - 70)`, rounded, 1-99, and a
+gap of points is `Rating.shown_gap`. Engine OVR, POT, the hand-set potentials and every threshold above stay on the
+engine scale, so matches, drafts and development play exactly as before; the conversion happens only where a number
+becomes text. Against his targets the shown scale averages 2.6 points off (the raw scale, 6.1).
+
 ## 4. Generation, progression, economy
 
 **Draftees.** One of the 12 types each. Ranges: each attribute's 10th-90th percentile among real

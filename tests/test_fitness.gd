@@ -405,7 +405,7 @@ func _rotation_copy(dev: String) -> void:
 			and dev.contains(lines[0]) and dev.contains(lines[1]) and dev.contains(lines[2]),
 			"Develop and manage carries its rotation gain, cost and the days it does not decide (%s)" % dev)
 	_check(lines[0].contains("drop to %d%%, not %d%%" % [int(P["hard"]["role"]), int(P["normal"]["role"])])
-			and lines[1].contains("OVR %d and up" % MatchSim.STAR_OVR)
+			and lines[1].contains("OVR %d and up" % Rating.shown(MatchSim.STAR_OVR))
 			and lines[1].contains("rest at %d%%, not %d%%" % [int(P["hard"]["star"]), int(P["normal"]["star"])])
 			and lines[2].contains("within %d points" % MatchSim.AUTO_RIDE_MARGIN)
 			and lines[2].contains("down to %d%%" % int(P["stars"]["star"])),

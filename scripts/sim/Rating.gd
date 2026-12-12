@@ -3,7 +3,9 @@ extends RefCounted
 ## A player's OVR, read through one door (Director Bible 4.2.30a,
 ## docs/RATING_REBUILD.md §3): "Make OVR Strictly a Read-Only Derived Output".
 ## OVR at a position = 70 + K × (Σ weight × attribute ÷ 100 - MU[position]),
-## rounded, his AFL position's weights unless a position is named. Worked out
+## rounded, his AFL position's weights unless a position is named. This is the
+## engine scale; the player reads it through `shown` (78 + 0.72 x (OVR - 70)).
+## Worked out
 ## whenever it is read, never saved, never fed back into anything that sets an
 ## attribute.
 ## Only player dictionaries come here. A snapshot that keeps an "overall" of
@@ -163,6 +165,31 @@ const FACTOR := {"Key Forward": 0.8}
 const OVR_MIN := 25.0
 ## The highest OVR.
 const OVR_MAX := 99.0
+
+## The shown scale (director, 12 Dec 2026: his 31-player Ratings benchmark,
+## "Move everything"). Every OVR and POT the player reads is this map of the
+## engine number above: shown = 78 + 0.72 x (OVR - 70), rounded. The engine
+## scale, every rule, threshold and hand-set potential on it stay as they are,
+## so matches play the same; only the numbers on screen move. Example: Max
+## Gawn's engine 93 shows 95, a 59 shows 70, the lowest engine OVR (46) shows 61.
+## Convert only where a number becomes text, never before logic reads it.
+const SHOWN_MID := 78.0
+## Shown points per engine OVR point.
+const SHOWN_PER_POINT := 0.72
+
+
+## An engine OVR or POT as the player reads it.
+static func shown(ovr: Variant) -> int:
+	return clampi(int(round(SHOWN_MID + SHOWN_PER_POINT * (float(ovr) - 70.0))), 1, 99)
+
+
+## A gap of engine OVR points (a threshold's margin, a lift) as shown points,
+## at least 1 when the gap is.
+static func shown_gap(points: Variant) -> int:
+	var d := float(points)
+	if d == 0.0:
+		return 0
+	return int(signf(d)) * maxi(1, int(round(absf(d) * SHOWN_PER_POINT)))
 
 
 ## The OVR these attributes make at `apos`.

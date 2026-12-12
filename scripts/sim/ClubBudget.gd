@@ -182,7 +182,7 @@ static func benefit_text(area: String, level: int) -> String:
 		# The miss share and the worst miss are measured (tools/measure_scout_miss.gd,
 		# ten draft classes, 514 prospects): funding narrows the scouts' ranges,
 		# so about the same share of reads miss at every level, by less.
-		var miss := "about 1 read in 7 misses his true rating, by up to %d. Other clubs' players: about 1 POT read in %d misses (1\u00a0in\u00a0%d under 50 games), by up to %d" 				% [SCOUT_WORST_MISS[level], RIVAL_POT_MISS_IN[level], RIVAL_POT_YOUNG_MISS_IN[level], RIVAL_POT_WORST_MISS[level]]
+		var miss := "about 1 read in 7 misses his true rating, by up to %d. Other clubs' players: about 1 POT read in %d misses (1\u00a0in\u00a0%d under 50 games), by up to %d" 				% [Rating.shown_gap(SCOUT_WORST_MISS[level]), RIVAL_POT_MISS_IN[level], RIVAL_POT_YOUNG_MISS_IN[level], Rating.shown_gap(RIVAL_POT_WORST_MISS[level])]
 		if level == 0:
 			return "Prospect scouts' ranges are 25% wider than standard: " + miss + "."
 		if level == 1:

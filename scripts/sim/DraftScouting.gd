@@ -107,11 +107,12 @@ static func pot_read(p: Dictionary, club: String, seed: int, uncertainty_mult :=
 	return {"mid": mid, "range": [maxi(ov, mid - half), mini(99, mid + half)]}
 
 
-## A range as "low-high"; "-" when there is none.
+## An engine OVR or POT range as the player reads it, "low-high" on the shown
+## scale (Rating.shown); "-" when there is none. Only engine ranges come here.
 static func range_text(values: Array) -> String:
-	if values.size() < 2:
+	if values.size() < 2 or (int(values[0]) == 0 and int(values[1]) == 0):
 		return "-"
-	return "%d-%d" % [int(values[0]), int(values[1])]
+	return "%d-%d" % [Rating.shown(values[0]), Rating.shown(values[1])]
 
 
 ## A short Combine report built only from attributes the football model

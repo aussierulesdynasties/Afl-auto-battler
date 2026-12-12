@@ -553,7 +553,7 @@ func _test_event_decisions() -> void:
 	Ovr.to(up, 84 + 3)
 	var rise := Contracts.asking_salary(up) - Contracts.asking_salary(flat)
 	var waits := ClubLife.wait_words(flat, 3)
-	_check(waits.contains("about 3 points") and waits.contains(Contracts.money(rise))
+	_check(waits.contains("about %d points" % Rating.shown_gap(3)) and waits.contains(Contracts.money(rise))
 			and ClubLife.wait_words(flat, 0) == ClubLife.WAIT_FLAT
 			and RegEx.create_from_string("[0-9]").search(ClubLife.WAIT_LIFT + ClubLife.WAIT_FLAT) == null,
 			"Waiting says how far his development should lift his price this season (%s)" % waits)

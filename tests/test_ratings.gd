@@ -34,6 +34,7 @@ func run() -> void:
 	_t("_test_draftee_hybrids")
 	_t("_test_selection_and_pay_read_it")
 	_t("_test_save_carries_no_ovr")
+	_t("_test_shown_scale")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Ratings", self))
@@ -225,7 +226,7 @@ func _test_dual_roles() -> void:
 	_check(Rating.at_line(wright, "RUCK") == ruck, "in the ruck he counts as a ruck (%d)" % Rating.at_line(wright, "RUCK"))
 	_check(int(Rating.ovr(wright)) == kf, "his headline OVR is his key forward OVR (%d)" % int(Rating.ovr(wright)))
 	var card := PlayerSheet.line_ratings_text(wright)
-	_check(card == "Forward %d, Ruck %d." % [kf, ruck] or card == "Ruck %d, Forward %d." % [ruck, kf],
+	_check(card == "Forward %d, Ruck %d." % [Rating.shown(kf), Rating.shown(ruck)] or card == "Ruck %d, Forward %d." % [Rating.shown(ruck), Rating.shown(kf)],
 			"his card shows both lines, best first (%s)" % card)
 	_check(str(jackson.get("role2", "")) == "FWD",
 			"Luke Jackson's goals (%s in %s games) make him a ruck-forward" % [jackson.get("gl"), jackson.get("gm")])
@@ -431,3 +432,19 @@ func _test_save_carries_no_ovr() -> void:
 	var q := GameState.list_player(id)
 	_check(not q.is_empty() and not q.has("overall"), "the stray OVR is not written, so a loaded player has none")
 	_check(int(Rating.ovr(q)) == right, "his OVR reads the same after a load (%d, was %d)" % [int(Rating.ovr(q)), right])
+
+
+## The shown scale (director, 12 Dec 2026, "Move everything"): every OVR and
+## POT the player reads is 78 + 0.72 x (OVR - 70), rounded, 1-99, and it never
+## reorders players; gaps shrink the same way but a real gap never reads as 0.
+func _test_shown_scale() -> void:
+	_check(Rating.shown(70) == 78 and Rating.shown(46) == 61 and Rating.shown(93) == 95 and Rating.shown(99) == 99,
+			"70 reads 78, 46 reads 61, 93 reads 95, 99 reads 99 (%d, %d, %d, %d)" % [
+				Rating.shown(70), Rating.shown(46), Rating.shown(93), Rating.shown(99)])
+	_check(Rating.shown(-50) == 1 and Rating.shown(200) == 99, "The shown number stays 1-99")
+	var never_down := true
+	for x in range(1, 99):
+		never_down = never_down and Rating.shown(x + 1) >= Rating.shown(x)
+	_check(never_down, "A higher OVR never shows lower")
+	_check(Rating.shown_gap(0) == 0 and Rating.shown_gap(1) == 1 and Rating.shown_gap(-1) == -1
+			and Rating.shown_gap(10) == 7, "Gaps shrink, and a real gap never reads as 0")
