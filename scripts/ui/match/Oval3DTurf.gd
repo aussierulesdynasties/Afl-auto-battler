@@ -848,12 +848,14 @@ const STRIPE_FIT := {"optus": {"day": 2.5, "twilight": 2.5, "night": 0.4}}
 ## and blue/green, game before -> photo: MCG day 0.71, 0.39 -> 0.86, 0.57 (photo R1, taken 35 min after sunset under the
 ## lights, so its colour only: sunlit photo 07, 11 am, reads 0.93, 0.56; Optus 2a's shade reads 0.88, 0.57); MCG night
 ## 0.78, 0.49 -> 0.73, 0.28 (photo 05; the game now 0.74, 0.29 at its ruled brightness, rule
-## 2.114); Optus day sun 0.77, 0.40 -> 1.06, 0.56 and shade 0.54, 0.29 -> 0.88, 0.57 (photo 2a, its own sun); Optus night
-## 0.73, 0.38 -> 0.62, 0.27 (photo 3a; the game now 0.61, 0.26). Each frame from its photo's own spot (12 Dec 2026). The
-## late look keeps the day's.
+## 2.114); Optus night 0.73, 0.38 -> 0.62, 0.27 (photo 3a; the game now 0.61, 0.26). Each frame from its photo's own
+## spot (12 Dec 2026). The late look keeps the day's. By day every ground's turf is the broadcast's (DAY_TURF_FIT, rule
+## 2.114): cricket photos are never the turf spec (Optus 2a, Jan 2018, reads a yellow R/G 1.15 in the sun; the First
+## Test 2022 a green 0.70; Optus's own fit to 2a drew the game yellow at both).
+const DAY_TURF_FIT := Vector3(1.3, 1.0, 1.42)
 const TURF_FIT := {
-	"mcg": {"day": Vector3(1.3, 1.0, 1.42), "twilight": Vector3(1.3, 1.0, 1.42), "night": Vector3(0.92, 1.0, 0.57)},
-	"optus": {"day": Vector3(1.5, 1.0, 1.46), "twilight": Vector3(1.5, 1.0, 1.46), "night": Vector3(0.78, 1.0, 0.73)},
+	"mcg": {"day": DAY_TURF_FIT, "twilight": DAY_TURF_FIT, "night": Vector3(0.92, 1.0, 0.57)},
+	"optus": {"day": DAY_TURF_FIT, "twilight": DAY_TURF_FIT, "night": Vector3(0.78, 1.0, 0.73)},
 }
 ## Soaked turf's colour, as a multiple of each band's own brightness: the rain photo's muted olive (mid turf 115, 134, 65,
 ## where the game's wet turf drew 85, 127, 46 by day and 66, 93, 40 late, a third too green). WET_TURF_FIT is the share
