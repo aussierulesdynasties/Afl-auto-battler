@@ -292,6 +292,7 @@ func run() -> void:
 	_t("_test_body_runs_with_a_moving_place")
 	_t("_test_dead_heat_favours_nobody")
 	_t("_test_every_man_his_job_at_the_ball_up")
+	_t("_test_mid_goes_where_the_ball_will_be")
 	_t("_test_every_job_end_is_known")
 	_t("_test_far_off_handball_changes_nothing")
 	_t("_test_back_runs_with_his_man")
@@ -3508,6 +3509,21 @@ func _test_body_runs_with_a_moving_place() -> void:
 	_check(slow.pos.distance_to(away) > 5.0 and slow.vel.length() <= slow.top + EPS,
 			"a man slower than the place drops behind it: %.1f m after 10 s at %.2f of %.2f m/s" % [
 			slow.pos.distance_to(away), slow.vel.length(), slow.top])
+	# A place coming at him faster than he can run: he turns with it at no more
+	# than his own top speed.
+	var met = bm.new(70.0, d, Vector2.ZERO)
+	var at_him := Vector2(6.0, 0.0)
+	var rush := Vector2(-met.top - 3.0, 0.0)
+	var over := 0.0
+	var turned := false
+	for n in 40:
+		met.set_target(at_him, rush)
+		met.step(dt)
+		at_him += rush * dt
+		over = maxf(over, met.vel.length() - met.top)
+		turned = turned or met.vel.x < 0.0
+	_check(turned and over <= EPS, "a place that runs at him faster than he can go never takes him over his top speed: %.2f m/s over, turned %s" % [
+			over, str(turned)])
 	var still = bm.new(70.0, d, Vector2.ZERO)
 	still.set_target(Vector2(3.0, 0.0))
 	for n in 200:
@@ -3615,6 +3631,74 @@ func _time_of(w, kind: String) -> float:
 	return -1.0
 
 
+## Once it is hit a mid goes to where the ball in the air will come down, worked
+## out here from gravity alone, answering the hit; and at a rolling ball to the
+## first place on its way he can be at as soon as it is (run here with his own
+## BrainMovement: he is there in time, and one look earlier he would be late), or
+## where it stops when he can catch it nowhere before that.
+func _test_mid_goes_where_the_ball_will_be() -> void:
+	var d = _d()
+	var bm = _cls("BrainMovement")
+	if d == null or bm == null or _cls("BrainPlayer") == null:
+		return
+	var mid := _slot_index("IL")
+	var minds := _players()
+	var w = _whole(_world(minds, WORLD_SEED), "where he goes")
+	if w == null or minds.is_empty():
+		return
+	w.happen("throwup")
+	w.happen("hitout", w.HOME_RUCK)
+	var g := float(d.number("gravity_mps2"))
+	var from := Vector3(0.4, -0.2, 3.1)
+	var v := Vector3(3.0, 4.0, 1.5)
+	w.ball.launch(from, v)
+	var fall := (v.z + sqrt(v.z * v.z + 2.0 * g * from.z)) / g
+	var want := Vector2(from.x + v.x * fall, from.y + v.y * fall)
+	var out: Dictionary = minds[mid].think(mid, w.view(mid), w.ground, null)
+	_check(str(out["job"]) == "contest" and (out["target"] as Vector2).distance_to(want) < STEP_EPS
+			and float(out.get("react_at", -1.0)) == w.now(),
+			"he goes to where it comes down, %s, answering the hit: %s" % [str(want), str(out)])
+	var decel := float(d.number("roll_decel_mps2"))
+	var bad := ""
+	var meets := 0
+	var stops_at := 0
+	for c in [[Vector2(2.0, 1.2), 6.0], [Vector2(2.5, -1.0), 6.0], [Vector2(6.0, 2.0), 8.0], [Vector2(-9.0, 9.0), 4.0]]:
+		var pace := float(c[1])
+		w.men[mid]["move"].pos = c[0]
+		w.men[mid]["move"].vel = Vector2.ZERO
+		w.ball.roll(Vector2.ZERO, Vector2(pace, 0.0))
+		var to: Vector2 = minds[mid].think(mid, w.view(mid), w.ground, null)["target"]
+		var roll_s := pace / decel
+		var end := pace * pace / (2.0 * decel)
+		if absf(to.x - end) < STEP_EPS:
+			stops_at += 1
+			if _arrival(bm, d, w.men[mid]["player"], c[0], Vector2(end * 0.98, 0.0)) < roll_s * 0.8:
+				bad = "%s: waits for it to stop when he can meet it" % str(c)
+			continue
+		meets += 1
+		# When the ball is there: x = pace t - decel t^2 / 2, the earlier root.
+		var t := (pace - sqrt(maxf(pace * pace - 2.0 * decel * to.x, 0.0))) / decel
+		var sooner := t - 0.05
+		var at := Vector2(pace * sooner - 0.5 * decel * sooner * sooner, 0.0)
+		if absf(to.y) > STEP_EPS or _arrival(bm, d, w.men[mid]["player"], c[0], to) > t + 0.051 \
+				or _arrival(bm, d, w.men[mid]["player"], c[0], at) <= sooner:
+			bad = "%s: goes to %s, where the ball is at %.2f s" % [str(c), str(to), t]
+	_check(bad == "" and meets > 0 and stops_at > 0, "he meets a rolling ball at the first place he can (%d), or goes where it stops (%d): %s" % [
+			meets, stops_at, bad])
+
+
+## How long `player` takes from a stand at `from` to `to`, run on his own
+## BrainMovement in hundredths of a second.
+func _arrival(bm, d, player: Dictionary, from: Vector2, to: Vector2) -> float:
+	var mv = bm.new(bm.speed_of(player), d, from)
+	mv.set_target(to)
+	for n in 1000:
+		if mv.pos.distance_to(to) < STEP_EPS:
+			return float(n) * 0.01
+		mv.step(0.01)
+	return INF
+
+
 ## A job ends only on its own list in jobs.json: every end on it is either one
 ## a man can tell yet (BrainPlayer.SEEN) or named as waiting for a later step
 ## (BrainPlayer.LATER), never both, and a mind given a job with an end it does
@@ -3656,8 +3740,9 @@ func _test_far_off_handball_changes_nothing() -> void:
 		var w = _whole(_world(_players(), RUCK_SEED, log, [], WORLD_GROUND, true), "the far-off handball")
 		if w == null:
 			return
-		for n in 70:
-			if with_handball and n == 45:
+		# Before the hit and again after it, when men are running at the ball.
+		for n in 90:
+			if with_handball and n in [45, 62, 75]:
 				w.happen("handball", 18)
 			w.step()
 		_check(w.ok(), "the passage runs on: %s" % _said(w))

@@ -141,9 +141,11 @@
 				]
 			},
 			{
-				"text": "After the tap, forwards lead to space and backs hold their men goal side.",
+				"text": "After the tap, backs hold their men goal side.",
 				"src": [
-					"WAFB14"
+					"WAFB14",
+					"YC24",
+					"DIR-2026-12-11-BACKS"
 				]
 			},
 			{

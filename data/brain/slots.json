@@ -36,7 +36,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"WAFB14",
+							"YC24",
+							"DIR-2026-12-11-BACKS"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -281,7 +283,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"WAFB14",
+							"YC24",
+							"DIR-2026-12-11-BACKS"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -506,7 +510,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"WAFB14",
+							"YC24",
+							"DIR-2026-12-11-BACKS"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -731,7 +737,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"WAFB14",
+							"YC24",
+							"DIR-2026-12-11-BACKS"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -956,7 +964,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"WAFB14",
+							"YC24",
+							"DIR-2026-12-11-BACKS"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -1181,7 +1191,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"WAFB14",
+							"YC24",
+							"DIR-2026-12-11-BACKS"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -2958,10 +2970,8 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
-						"src": [
-							"WAFB14"
-						],
+						"text": "After the tap a forward leads. Where to and when: no source found says (the page once cited for it does not).",
+						"gap": "F11",
 						"job": "lead"
 					}
 				],
@@ -3214,10 +3224,8 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
-						"src": [
-							"WAFB14"
-						],
+						"text": "After the tap a forward leads. Where to and when: no source found says (the page once cited for it does not).",
+						"gap": "F11",
 						"job": "lead"
 					},
 					{
@@ -3467,10 +3475,8 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
-						"src": [
-							"WAFB14"
-						],
+						"text": "After the tap a forward leads. Where to and when: no source found says (the page once cited for it does not).",
+						"gap": "F11",
 						"job": "lead"
 					},
 					{
@@ -3712,10 +3718,8 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
-						"src": [
-							"WAFB14"
-						],
+						"text": "After the tap a forward leads. Where to and when: no source found says (the page once cited for it does not).",
+						"gap": "F11",
 						"job": "lead"
 					}
 				],
@@ -3950,10 +3954,8 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
-						"src": [
-							"WAFB14"
-						],
+						"text": "After the tap a forward leads. Where to and when: no source found says (the page once cited for it does not).",
+						"gap": "F11",
 						"job": "lead"
 					}
 				],
@@ -4194,10 +4196,8 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
-						"src": [
-							"WAFB14"
-						],
+						"text": "After the tap a forward leads. Where to and when: no source found says (the page once cited for it does not).",
+						"gap": "F11",
 						"job": "lead"
 					}
 				],

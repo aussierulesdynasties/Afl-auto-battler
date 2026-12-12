@@ -157,10 +157,8 @@
 				]
 			},
 			{
-				"text": "After a centre tap, forwards lead to space.",
-				"src": [
-					"WAFB14"
-				]
+				"text": "After a centre tap a forward leads. Where to and when: no source found says (the page once cited for it does not).",
+				"gap": "F11"
 			}
 		],
 		"ratings": [
@@ -377,7 +375,9 @@
 			{
 				"text": "After a centre tap, backs hold their men goal side.",
 				"src": [
-					"WAFB14"
+					"WAFB14",
+					"YC24",
+					"DIR-2026-12-11-BACKS"
 				]
 			}
 		],
