@@ -652,9 +652,16 @@ for z0, z1, c in ((39.9, 40.6, (243, 243, 241)), (33.2, 39.7, (243, 242, 240)), 
 for z in (38.5, 37.2, 35.85, 34.5, 29.3, 27.97, 26.67): band(L_, z - 0.025, z + 0.025, STEEL)
 for z0, z1 in ((25.7, 30.6), (31.9, 33.0), (33.2, 39.7), (39.9, 40.6)):
     a[int(Z(z1) * p):int(Z(z0) * p), int(0.75 * p):int(0.82 * p), :3] = STEEL
-for z0, z1, c in ((33.2, 40.6, (238, 232, 227)), (27.9, 33.0, (247, 245, 242)), (39.6, 39.8, (50, 46, 48)),
-                  (33.0, 33.2, (62, 58, 56)), (26.3, 27.9, (117, 110, 105))): band(R_, z0, z1, c)
-for z in (38.3, 37.0, 35.7, 34.4, 31.8, 30.5, 29.2): band(R_, z - 0.025, z + 0.025, STEEL)
+# (b1d) re-measured on R2's whole display frame (rays on the short tower's front, z = h - 4.2): the glass runs 27.3-40.1
+# (b1 had 27.9-40.6, ~32 display px high), dark (45, 44, 49) over it to the louvres, a base band 26.3-27.3; ten panes,
+# transoms every ~1.27 m (photo display y 495-917); no 0.2 m rail at 33.1 (the photo's glass is unbroken there)
+for z0, z1, c in ((33.0, 40.1, (238, 232, 227)), (27.3, 33.0, (247, 245, 242)), (40.1, 40.6, (45, 44, 49)),
+                  (26.3, 27.3, (117, 110, 105))): band(R_, z0, z1, c)
+for z in (38.89, 37.61, 36.38, 35.10, 33.82, 32.61, 31.26, 30.03, 28.70): band(R_, z - 0.025, z + 0.025, STEEL)
+# (b1d) the SW tower's top run: R2 shows its left part (display x 700-750 over y 400-500, z 39.0-40.6) as the dark frame
+# (98, 96, 104) and a pale grid facade (136, 135, 144) beside the glass, not glass; below z 39 the Warne roof's end hides it
+XS = lambda u0, u1: slice(int(u0 * p), int(u1 * p))
+band(XS(0.0, 1.35), 39.0, 40.6, (136, 135, 144)); band(XS(1.35, 1.6), 39.0, 40.6, (98, 96, 104))
 def tglass(z0, z1, row):  # k2's lowest glass run, SW tower only
     t0, t1 = Z(z1), Z(z0); i0, i1 = int(t0 * p), int(t1 * p); a[i0:i1, L_, :3] = (150, 154, 160)
     a[i0:i1, L_, :3] += (np.linspace(34, -6, i1 - i0)[:, None, None] * np.linspace(1.0, 0.6, int(TW * p))[None, :, None])
@@ -667,5 +674,15 @@ for z0, z1, c in ((17.3, 19.7, (106, 96, 93)), (16.0, 17.3, (150, 152, 147)), (1
     band(L_, z0, z1, K(c))
 for x in (0.0, TW / 2 - 0.05, TW - 0.1): a[int(Z(17.3) * p):int(Z(15.0) * p), int(x * p):int((x + 0.1) * p), :3] = K((60, 58, 56))
 save('twr_front', a, (TW + TR, 1.0))
+# (b1d, painted last: its grain draw leaves the other tiles as they were) the fascia under each face, its top 1.6 m (build.py screens_all: u across 28 m centred on the housing's middle,
+# v up to the face's foot). Photo R2 display y 1025-1080: grey (55, 53, 55), faint joints every ~1.5 m, louvred vent grilles
+# (39, 37, 42) ~1.33 m wide from 0.25 m under the face, centred 0, +-6.0 and +-10.5 m from the middle (x 947, 1132, 1382,
+# 1627, 1817 over the face's 862-1905 = 25.2 m)
+a, p = img(28.0, 1.6, 32); rows(a, p, 0, 1.6, (55, 53, 55))
+for k in range(-9, 10): x = int((14.0 + 1.5 * k) * p); a[:, x:x + 1, :3] = (47, 46, 49)
+for e in (-10.5, -6.0, 0.0, 6.0, 10.5):
+    x0, x1 = int((14.0 + e - 0.665) * p), int((14.0 + e + 0.665) * p); a[int(0.25 * p):, x0:x1, :3] = (39, 37, 42)
+    for k in range(int(0.25 * p) + 2, a.shape[0], 3): a[k:k + 1, x0:x1, :3] = (30, 29, 33)
+save('scr_fascia', a, (28.0, 1.6))
 json.dump(TILE, open(OUT + 'tiles.json', 'w'))
 print('tier fronts painted')

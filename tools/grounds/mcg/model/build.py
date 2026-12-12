@@ -2205,7 +2205,9 @@ def bowl_all(col):
         # and hid its lowest 1.7 m from R2's spot (rays: face from y 499 to 947, photo 494 to 1024; under the photo's face
         # a dark band ~50 px, then L3's back row at ~1075)
         if in_screen(b) and ww < 0.5:
-            zf_ = min(s_['zf'] for s_ in D['screens'] if s_['b0'] <= b % 360 <= s_['b1'])
+            # (b1d) and no higher than the fascia's foot (zf - 1.6): at r 120.5 it stood 0.13 m in front of the housing's
+            # fascia (screens_all) and hid its vents
+            zf_ = min(s_['zf'] for s_ in D['screens'] if s_['b0'] <= b % 360 <= s_['b1']) - 1.6
             S[12] = (S[12][0], max(S[11][1], min(S[12][1], zf_)), 'scr_frame')
         rn = in_notch(b)
         if rn is not None:  # (k) a tower's notch: L1, then its back floor on to the tower's front, nothing over it
@@ -2481,7 +2483,9 @@ def bowl_all(col):
                 # plain concrete treads on the landing rows (the stair texture's nosings and rail showed as dark notches)
                 dg = math.degrees(GW / 2 / ra); m = 'tread_dark' if m == 'aisle_dark' else 'tread_light'
                 sw = warne_w(ab) >= 0.5
-                if sw: m = 'sw_recess_lo'  # (r2) dark landings: photo 07 has no pale cross at its L3 aisles
+                # (r2) dark landings: photo 07 has no pale cross at its L3 aisles; (b1d) but R2's two by the slot (moved
+                # down with gband) are its pale stair's concrete: the dark tread drew a bar across the stair under each portal
+                if sw and not SW_GW_R2[0] <= ab % 360 < SW_GW_R2[1]: m = 'sw_recess_lo'
                 for j in land:
                     z1 = za + (j + 1) * dV; r0 = ra + j * dH - 0.02; r1 = ra + (j + 1) * dH
                     mb.face([(*pol(ab - dg, r0), z1 + 0.04), (*pol(ab + dg, r0), z1 + 0.04), (*pol(ab + dg, r1), z1 + 0.04),
@@ -2490,7 +2494,9 @@ def bowl_all(col):
                     # behind the landing, its mouth facing the field, a light-grey lid and a lamp over the mouth
                     j = max(land) + 1; rq0 = ra + j * dH; rq1 = ra + (j + 2) * dH; zq0 = za + j * dV; zq1 = zq0 + 2.4
                     # (b1) R2 (2022, it wins over 07): the portal ~1.9 m wide on the stair's line, a white lintel ~0.4 m
-                    # over its mouth (x 25-95, 566-636), no lamp
+                    # over its mouth (x 25-95, 566-636), no lamp. (b1d) On every Warne L3 portal: 07 (2013) shows them all
+                    # ~3.6 m, the slot's two too, so they changed by 2022; refs3/06 (2022) shows the others ~2.0 m (a white
+                    # panel 40 px over the mouth, seats ~10 px each at 0.5 m), dark, black rails, no lamp
                     PW = 1.9
                     pq = [pol(ab + s * math.degrees(PW / 2 / r_), r_) for r_, s in ((rq0, -1), (rq0, 1), (rq1, 1), (rq1, -1))]
                     mb.prism(pq, zq0, zq1, 'sw_recess_lo', top='sw_fascia')
@@ -3175,7 +3181,10 @@ def screens_all(col):
             mb.face([F(e0, d, z0), F(e1, d, z0), F(e1, d, z1), F(e0, d, z1)], m)
         def side(e0, d0, e1, d1, z0, z1, m):  # a face along d (a reveal), from (e0, d0) to (e1, d1)
             mb.face([F(e0, d0, z0), F(e1, d1, z0), F(e1, d1, z1), F(e0, d0, z1)], m)
-        front(ea, eb, zs, zf, 'scr_frame')                                   # the frame under the face, on the seats
+        front(ea, eb, zs, zf - 1.6, 'scr_frame')                             # the frame under the face, on the seats
+        # (b1d) its top 1.6 m the fascia with its vent grilles (paint5 scr_fascia, 28 m across centred on e = 0; R2)
+        mb.face([F(ea, rf, zf - 1.6), F(eb, rf, zf - 1.6), F(eb, rf, zf), F(ea, rf, zf)], 'scr_fascia',
+                uv=[((ea + 14) / 28, 0), ((eb + 14) / 28, 0), ((eb + 14) / 28, 1), ((ea + 14) / 28, 1)])
         front(ea + fw, eb - fw, zf, zc, 'screen')                            # the LED face (the live score's)
         front(ea, ea + fw, zf, zc, 'scr_frame'); front(eb - fw, eb, zf, zc, 'scr_frame')
         zr, zl = zc + 0.6, zc + S['ledge']                                   # the frame's top rail; the ledge
