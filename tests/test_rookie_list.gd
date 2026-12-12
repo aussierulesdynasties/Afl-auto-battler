@@ -589,9 +589,6 @@ func _test_real_lists_start() -> void:
 		var took := draft.count_for(str(code))
 		_check(took == 0 or before + took <= RookieList.SENIOR_SPOTS,
 				"%s: the opening draft stops at a full senior list (%d kept + %d picks)" % [code, before, took])
-	var after_picks := {}
-	for code in after_close:
-		after_picks[code] = draft.list_now(code)
 	_check(gs.finish_intake_draft(), "The opening National Draft commits")
 	_check(int(gs.rookie_draft.get("year", 0)) == GameDB.START_YEAR and gs.season_year == GameDB.START_YEAR,
 			"The Rookie Draft follows the opening National Draft (%s)" % str(gs.rookie_draft.get("year")))
