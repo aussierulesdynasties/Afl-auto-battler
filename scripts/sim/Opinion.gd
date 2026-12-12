@@ -380,7 +380,7 @@ static func mark_text(b: Dictionary) -> String:
 
 ## The mark a fit man left out takes: in a final, or as one of the club's best
 ## (rated `star_ovr` or more, the morale sting's line), or plain.
-static func drop_mark(ovr: int, final: bool, star_ovr := 78) -> String:
+static func drop_mark(ovr: int, final: bool, star_ovr := 84) -> String:
 	return "dropped_final" if final else ("dropped_star" if ovr >= star_ovr else "dropped")
 
 

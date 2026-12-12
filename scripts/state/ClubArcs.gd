@@ -329,7 +329,7 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 		"protege":
 			for p in players:
 				var backed := bool(p.get("backed", false)) or (gs.story.get("arcs", {}) as Dictionary).has("backed_kid|" + str(p["id"]))
-				if backed and float(p.get("age", 99)) <= float(tr.get("age_max", 20)) and int(p.get("potential", 0)) >= int(tr.get("potential_min", 80)):
+				if backed and float(p.get("age", 99)) <= float(tr.get("age_max", 20)) and int(p.get("potential", 0)) >= int(tr.get("potential_min", 85)):
 					return _player_hit(p)
 			# Or a kid the match stories keep naming the hero (plan step 1b).
 			if tr.has("hero_count_min"):

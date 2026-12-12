@@ -161,7 +161,7 @@ func _run() -> void:
 		var src: Dictionary = db.club_list(code)[0].duplicate(true)
 		src["id"] = "capture_vet_" + code
 		src["age"] = 29.0
-		Ovr.to(src, 90)
+		Ovr.to(src, 92)
 		src["club"] = ""
 		src["released_by"] = code
 		vets.append(src)

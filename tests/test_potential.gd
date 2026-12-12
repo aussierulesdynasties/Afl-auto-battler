@@ -95,14 +95,14 @@ func _test_history_and_pedigree() -> void:
 	# 2026 attributes (the rebuild deletes Ratings.rate_on_record,
 	# docs/RATING_REBUILD.md §1); his record shows in his POT, above it.
 	# Darcy Moore left the list with the 3-season ratings (#2521): they count
-	# his 2024 and 2025, so his rating already meets his POT (81, 81).
+	# his 2024 and 2025, so his rating already meets his POT (86, 86).
 	for name in ["Connor Rozee", "Sam Darcy"]:
 		var p := _real(name)
 		_check(int(p["potential"]) > int(Ovr.of(p)),
 				"%s's record lifts his POT above his short 2026 (%d now, POT %d)" % [
 				name, int(Ovr.of(p)), int(p["potential"])])
 	# The rehab year is for the one whose best season still sits well above
-	# that record: Sam Darcy (95 in 2025 on 17 games, 76 the year before).
+	# that record: Sam Darcy (96 in 2025 on 17 games, 82 the year before).
 	var darcy := _real("Sam Darcy")
 	_check(bool(darcy.get("rehab", false)) and int(darcy["potential"]) > int(Ovr.of(darcy)),
 			"Sam Darcy is flagged for a rehab year (%d now, POT %d)" % [
@@ -113,7 +113,7 @@ func _test_history_and_pedigree() -> void:
 	# Pedigree: the same young player with a top pick gets a higher ceiling.
 	var young := {}
 	for p in GameDB.players:
-		if float(p["age"]) <= 21.0 and int(Ovr.of(p)) < 70 and not p.has("history"):
+		if float(p["age"]) <= 21.0 and int(Ovr.of(p)) < 78 and not p.has("history"):
 			young = p.duplicate(true)
 			break
 	if not young.is_empty():
@@ -162,18 +162,26 @@ func _test_summer_adds_nothing() -> void:
 
 ## His pace (director 2026-11-17): a kid at 60 who plays every ordinary game
 ## reaches potential 65 / 70 / 75 / 80 / 85+ after 65 / 100 / 125 / 140 / 150
-## games, the same rate for the same potential, the 65 rate below 65.
+## games, the same rate for the same potential, the 65 rate below 65. On the
+## 12 Dec scale: a kid at 70.8, potentials 74.4 / 78 / 81.6 / 85.2 / 88.8+; a
+## whole POT between two rows reads its games off the straight line.
 func _test_growth_pace() -> void:
-	_check(Growth.games_to_potential(65) == 65.0 and Growth.games_to_potential(70) == 100.0
-			and Growth.games_to_potential(75) == 125.0 and Growth.games_to_potential(80) == 140.0
-			and Growth.games_to_potential(85) == 150.0 and Growth.games_to_potential(95) == 150.0,
-			"The pace table is his (%s)" % str([Growth.games_to_potential(65), Growth.games_to_potential(70),
-			Growth.games_to_potential(75), Growth.games_to_potential(80), Growth.games_to_potential(85), Growth.games_to_potential(95)]))
-	_check(absf(Growth.games_to_potential(72) - 110.0) < 0.01, "Between rows the games fill in evenly (72: %.1f)" % Growth.games_to_potential(72))
-	_check(Growth.points_per_game(60) == Growth.points_per_game(65), "Under 65 a game earns what a potential-65 game earns")
-	_check(absf(Growth.points_per_game(95) * 150.0 - 35.0) < 0.01, "Potential 95 earns 35 points in 150 games")
-	# Played out with the real grant and spending: a potential-85 midfielder
-	# at 60 gets there in about 150 games.
+	_check(Growth.PACE == [[74.4, 65], [78.0, 100], [81.6, 125], [85.2, 140], [88.8, 150]]
+			and is_equal_approx(Growth.DRAFT_BASE, 70.8), "The pace table is his, on the 12 Dec scale (%s from %.2f)" % [
+			str(Growth.PACE), Growth.DRAFT_BASE])
+	# 75: 65 + 35 x 0.6 / 3.6; 82: 125 + 15 x 0.4 / 3.6; 85: 125 + 15 x 3.4 / 3.6.
+	var want := {75: 70.83, 78: 100.0, 82: 126.67, 85: 139.17, 89: 150.0, 96: 150.0}
+	var got := {}
+	var pace_ok := true
+	for pot in want:
+		got[pot] = snappedf(Growth.games_to_potential(pot), 0.01)
+		pace_ok = pace_ok and absf(Growth.games_to_potential(pot) - float(want[pot])) < 0.01
+	_check(pace_ok, "Between rows the games fill in evenly, and 89 and up take 150 (%s)" % str(got))
+	_check(Growth.points_per_game(71) == Growth.points_per_game(74), "Under 74.4 a game earns what a potential-74.4 game earns")
+	_check(absf(Growth.points_per_game(96) * 150.0 - 25.2) < 0.01,
+			"Potential 96 earns 25.2 points in 150 games (95 earned 35 on the 1 Dec scale)")
+	# Played out with the real grant and spending: a potential-89 midfielder
+	# at 71 gets there in about 150 games.
 	var base: Dictionary = {}
 	for p in GameDB.players:
 		if str(p.get("role", "")) == "MID" and not (p.get("attr", {}) as Dictionary).is_empty():
@@ -182,24 +190,26 @@ func _test_growth_pace() -> void:
 	base["id"] = "pace_mid"
 	base["gm"] = 18.0
 	base["sample"] = 18.0
-	Ovr.to(base, 60)
-	base["potential"] = 85
+	Ovr.to(base, 71)
+	base["potential"] = 89
 	base["xp"] = 0.0
 	base["xp_match"] = 0.0
 	var games := 0
-	while int(Rating.ovr(base)) < 85 and games < 400:
+	while int(Rating.ovr(base)) < 89 and games < 400:
 		Growth.play_games(base, 1)
 		games += 1
-	_check(games >= 140 and games <= 160, "A potential-85 midfielder from 60 reaches 85 after about 150 games (%d)" % games)
+	_check(games >= 140 and games <= 160, "A potential-89 midfielder from 71 reaches 89 after about 150 games (%d)" % games)
 
 
 ## His last season (director 2026-11-17): from his last season on, the
-## season's gains all go and he falls 2, then 3. Before that the age curves
+## season's gains all go and he falls 1.44, then 2.16 (2 and 3 before the
+## 12 Dec rescale), whole points 1 then 2. Before that the age curves
 ## move him (RATING_REBUILD §4, in place of the take-back past his peak).
 func _test_summer_fall() -> void:
 	var k := "kicking"
 	# A Midfielder: a Mid-Forward's blended OVR can skip a number (Jordan
-	# Dawson's 3-season attributes go 79 to 77), so his fall can't land on 3.
+	# Dawson's 3-season attributes did, on the 1 Dec scale), so his fall
+	# can't land on 2.
 	var old: Dictionary = (_real("Zach Merrett") as Dictionary).duplicate(true)
 	old["id"] = "falls"
 	old["career_last"] = 2035.0
@@ -214,7 +224,7 @@ func _test_summer_fall() -> void:
 	var ov2 := int(Rating.ovr_at_own(old))
 	Growth.summer(old, 2036)
 	var second := ov2 - int(Rating.ovr_at_own(old))
-	_check(first >= 2 and second == 3, "From his last season he falls: the season's gains and 2, then 3 (%d, %d)" % [first, second])
+	_check(first >= 1 and second == 2, "From his last season he falls: the season's gains and 1, then 2 (%d, %d)" % [first, second])
 	var before: Dictionary = (_real("Jordan Dawson") as Dictionary).duplicate(true)
 	before["id"] = "not_yet"
 	before["career_last"] = 2035.0
@@ -311,7 +321,7 @@ func _test_breakouts() -> void:
 		p["id"] = "breaks_%d" % year
 		p["apos"] = "Midfielder"
 		for key in p["attr"]:
-			p["attr"][key] = 54      # reads about OVR 72, inside the breakout band
+			p["attr"][key] = 54      # reads about OVR 80, inside the breakout band
 		var was: Dictionary = (p["attr"] as Dictionary).duplicate()
 		if Growth.breakouts("AAA", [p], year).is_empty():
 			continue
@@ -331,19 +341,20 @@ func _test_breakouts() -> void:
 ## never shorter than the seasons he has played plus one; a Fine Wine player
 ## rolls from Fine Wine careers, which run longer.
 func _test_career_rolls() -> void:
-	var real := {"id": "real_last", "real_last": 2010, "potential": 80}
+	var real := {"id": "real_last", "real_last": 2010, "potential": 85}
 	_check(Growth.career_last(real, 2005) == 2010.0, "A real player's own last season stands")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var plain := 0.0
 	var fine := 0.0
 	var short := 0
-	# POT 70: about the 90th percentile of the real peaks in classes.csv on
-	# the attributes' scale (RATING_REBUILD), as 85 was on the old one.
+	# POT 78: about the 90th percentile of the real peaks in classes.csv on
+	# the attributes' scale (RATING_REBUILD), as 85 was on the old one (70
+	# before the 12 Dec rescale).
 	for i in range(300):
-		plain += float(Growth.roll_seasons(70, false, 1, rng))
-		fine += float(Growth.roll_seasons(70, true, 1, rng))
-		if Growth.roll_seasons(80, false, 12, rng) < 12:
+		plain += float(Growth.roll_seasons(78, false, 1, rng))
+		fine += float(Growth.roll_seasons(78, true, 1, rng))
+		if Growth.roll_seasons(85, false, 12, rng) < 12:
 			short += 1
 	plain /= 300.0
 	fine /= 300.0
@@ -352,7 +363,7 @@ func _test_career_rolls() -> void:
 
 
 ## Row 65 (director 4.Q9, 2026-11-04): picks 1-5 about 60-62 and picks 6-20 about
-## 55-58, balance-gated: since the rating rebuild a draftee is his type's ranges
+## 55-58 (70.8-72.6 and 67.2-69.36 on the 12 Dec scale), balance-gated: since the rating rebuild a draftee is his type's ranges
 ## at his talent (RATING_REBUILD §4), so the bands are measured here, not set.
 ## Bands by consensus rank, for twelve generated classes as a career drafts them
 ## (after their pool year) and the real 2026 class.
@@ -385,8 +396,8 @@ func _test_draftee_bands() -> void:
 		var mid: float = now["mid_o"] / maxf(1.0, now["mid_n"])
 		var late: float = now["late_o"] / maxf(1.0, now["late_n"])
 		_check(top > mid and mid > late, "%s: talent runs in rank order (picks 1-5 %.1f, 6-20 %.1f, 21-40 %.1f)" % [arm[0], top, mid, late])
-		_check(BalanceGate.held(top >= 60.0 and top <= 62.5, "picks 1-5 draftee band"), "%s: picks 1-5 start about 60-62 (%.1f)" % [arm[0], top])
-		_check(BalanceGate.held(mid >= 55.0 and mid <= 58.0, "picks 6-20 draftee band"), "%s: picks 6-20 start about 55-58 (%.1f)" % [arm[0], mid])
+		_check(BalanceGate.held(top >= 70.8 and top <= 72.6, "picks 1-5 draftee band"), "%s: picks 1-5 start about 71-73 (%.1f)" % [arm[0], top])
+		_check(BalanceGate.held(mid >= 67.2 and mid <= 69.36, "picks 6-20 draftee band"), "%s: picks 6-20 start about 67-69 (%.1f)" % [arm[0], mid])
 	# The pool year (row 65): a generated class is drafted at the rating it was made with, a year
 	# older. Passed over, he plays no AFL games, so he earns no XP and stays
 	# where he is (director 2026-11-17: a player grows only from the XP he earns).
@@ -440,7 +451,7 @@ func _test_draftee_potential() -> void:
 		for x in a:
 			t += float(x)
 		return t / maxf(1.0, float(a.size()))
-	_check(avg.call(top) > avg.call(late) + 5.0, "Top-10 picks carry more POT than late picks")
+	_check(avg.call(top) > avg.call(late) + 3.6, "Top-10 picks carry more POT than late picks")
 	var gen := Prospects.generate_class(2027)
 	var all_ok := true
 	for p in gen:

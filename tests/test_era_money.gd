@@ -160,7 +160,10 @@ func _test_1990_contracts() -> void:
 ## Offers weigh the same in any era, and the club budget shows in 1990 dollars.
 func _test_1990_talks_and_budget() -> void:
 	_career(1990)
-	var p := Ovr.to({"age": 26.0}, 75)
+	# An 82 before the 12 Dec rescale reads 87 on the one real scale (the same
+	# player, the same price): a lower one's 1990 price rounds to the nearest
+	# offer step by more than the check allows.
+	var p := Ovr.to({"age": 26.0}, 87)
 	var ask := Contracts.asking_salary(p)
 	var score_1990 := Contracts.salary_score(ask)
 	Contracts.money_year = 2027

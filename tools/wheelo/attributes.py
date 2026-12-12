@@ -44,8 +44,9 @@ Speed, Strength and Work Rate are the director's own rules of 2026-11-25:
              what his position, height and weight usually produce.
 
 The 2026 start then takes its own steps (the 1 Dec 2026 build, the director's
-list, the three-season raise): finish_2026.py. With them the file rebuilds
-exactly as the game has it, given the speed records in C:/kt/speed.
+list, the three seasons, the Wings): finish_2026.py. With them the file rebuilds
+exactly as the game has it: Speed from the speed records in C:/kt/speed, or
+the file's own where they are not.
 
     python3 tools/wheelo/attributes.py            # writes the file
     python3 tools/wheelo/attributes.py --check    # prints the sanity sample
@@ -55,7 +56,6 @@ Stdlib only.
 from __future__ import annotations
 
 import csv
-import functools
 import os
 import sys
 from collections import defaultdict
@@ -720,8 +720,7 @@ def build(start: str, ref: dict | None = None):
         return rate(players, missed, STARTS[start][0], ref)
     finish_2026.rated_heights(players)
     rows, info = rate(players, missed, STARTS[start][0], ref)
-    three, _info = rate(players, missed, STARTS[start][0], ref, functools.partial(finish_2026.three_seasons, _ME))
-    finish_2026.finish(_ME, rows, three)
+    finish_2026.finish(_ME, rows)
     return rows, info
 
 

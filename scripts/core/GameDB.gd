@@ -2492,14 +2492,17 @@ func _report_unmatched_overrides() -> Array:
 
 
 ## Hand-set potentials, matched on club + first + last name: a number, or a
-## relative row (+5% or -5%) that scales the POT he would otherwise have. An
-## unmatched row is reported rather than silently ignored, so a typo is easy to spot.
+## relative row (+5% or -5%) that scales the POT he would otherwise have (its
+## part above Rating.SCALE_ZERO, so +5% lifts him as it did before the 12 Dec
+## rescale). An unmatched row is reported rather than silently ignored, so a
+## typo is easy to spot.
 func _apply_potential_overrides(list: Array) -> void:
 	_each_override_row(POTENTIAL_CSV, "potential", list, func(p, cell):
 		var text: String = str(cell).strip_edges()
 		if (text.begins_with("+") or text.begins_with("-")) and text.ends_with("%"):
 			var mult := 1.0 + text.trim_suffix("%").to_float() / 100.0
-			Potential.set_override(p, int(round(float(p.get("potential", Rating.ovr(p))) * mult)))
+			var pot := float(p.get("potential", Rating.ovr(p)))
+			Potential.set_override(p, int(round((pot - Rating.SCALE_ZERO) * mult + Rating.SCALE_ZERO)))
 		else:
 			Potential.set_override(p, int(text)))
 

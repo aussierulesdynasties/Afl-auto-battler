@@ -254,15 +254,15 @@ beside the rating on your list, in Training (with his draft pedigree and
 recent seasons) and on the draft board, which can also sort by
 **Highest potential**.
 
-- **Draftees** get more room the earlier they rank: about +22 above their
-  projection for the top pick, about +8 at the end of the class.
-- **AFL players** get the highest of: age headroom (+16 at 20, +8 at 24,
+- **Draftees** get more room the earlier they rank: about +16 above their
+  projection for the top pick, about +6 at the end of the class.
+- **AFL players** get the highest of: age headroom (+12 at 20, +6 at 24,
   nothing from 29); their **recent peak**, the best 2023-25 season (8+
   games) rated with the same model, eased a little past 29; and their
   **draft pedigree**, which pulls a young national-draft pick's ceiling
-  toward what that pick is expected to become (pick 1 about 90, pick 30
-  about 81), fading out by 25.
-- **Injured stars.** A player on fewer than 12 games in 2026 who rated 12+
+  toward what that pick is expected to become (pick 1 about 92, pick 30
+  about 86), fading out by 25.
+- **Injured stars.** A player on fewer than 12 games in 2026 who rated 9+
   higher in a recent season is rated on a small sample, not his real level.
   He gets a **rehab year**: at the next rollover he closes 90% of the gap to
   his POT, whatever his age. The shipped data finds Connor Rozee, Darcy Moore
@@ -271,7 +271,7 @@ recent seasons) and on the draft board, which can also sort by
 There is no growth toward POT in the off-season: a player's rating moves only
 by the XP he earns, two-thirds from matches and one-third from training, and
 each attribute also moves a little with his age (`Growth.gd`). A player who
-plays every ordinary game reaches his POT on a set pace (150 games at 85 and
+plays every ordinary game reaches his POT on a set pace (150 games at 89 and
 up). Training is priced by his current level, not by his POT.
 `data/potential_overrides.csv` (club, first, last, potential) sets a POT by
 hand for anyone the data gets wrong.
@@ -280,8 +280,8 @@ hand for anyone the data gets wrong.
 
 OVR is worked out from attributes, with each position's own weights
 (`scripts/sim/Rating.gd`, docs/RATING_REBUILD.md). `Rating.stretch` puts every
-position on one scale: OVR = 70 + K x FACTOR x (weighted sum - MU[position]),
-within 25-99, where MU is that position's 2026 average (key forwards climb at
+position on one scale: OVR = 78 + K x FACTOR x (weighted sum - MU[position]),
+within 46-99 (K 0.828; rescaled 12 Dec 2026), where MU is that position's 2026 average (key forwards climb at
 0.8 of the slope). The scale keeps the order within a position, so team
 selection and the match engine (which rolls attributes, not ratings) are unchanged.
 

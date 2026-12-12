@@ -206,10 +206,10 @@ func _test_rules() -> void:
 	for p in a + b:
 		var room := int(p["potential"]) - int(Ovr.of(p))
 		best = maxi(best, int(p["potential"]))
-		if room < 0 or room > 4:
+		if room < 0 or room > 3:
 			roomy += "%s +%d " % [str(p["id"]), room]
-	_check(roomy == "", "No state-league signing can improve more than four points (%s)" % roomy)
-	_check(best < 80, "No state-league signing has a star's ceiling (best %d)" % best)
+	_check(roomy == "", "No state-league signing can improve more than three points (four before the 12 Dec rescale) (%s)" % roomy)
+	_check(best < 85, "No state-league signing has a star's ceiling (best %d)" % best)
 	var picks: Array = Expansion.first_draft_picks("TAS", 18, 3)
 	var afters := []
 	for e in picks:
@@ -250,8 +250,8 @@ func _test_draft_seats() -> void:
 	var clubs := GameDB.active_clubs(2027)
 	var pool := []
 	for i in range(54):
-		pool.append(Ovr.to({"id": "T%02d" % i,  "potential": 80, "role": ["MID", "DEF", "FWD", "RUCK"][i % 4],
-				"role2": "", "age": 18.0, "value": 3, "name": "T%02d" % i, "club": ""}, 70 - i / 2))
+		pool.append(Ovr.to({"id": "T%02d" % i,  "potential": 85, "role": ["MID", "DEF", "FWD", "RUCK"][i % 4],
+				"role2": "", "age": 18.0, "value": 3, "name": "T%02d" % i, "club": ""}, roundi(78.0 - 0.72 * (i / 2))))
 	var d := Draft.build_intake(pool, clubs.duplicate(), clubs.duplicate(), 7, {}, {}, {})
 	d.add_guest("TAS", 30, {"RUCK": 3, "MID": 10, "DEF": 9, "FWD": 8}, [])
 	var picks: Array = Expansion.first_draft_picks("TAS", clubs.size(), d.target_size)
@@ -284,8 +284,8 @@ func _test_two_packages_one_draft() -> void:
 	_check(clubs.size() == 19 and clubs.has("TAS"), "Tasmania plays in the 2029 draft's order (%d clubs)" % clubs.size())
 	var pool := []
 	for i in range(80):
-		pool.append(Ovr.to({"id": "T%02d" % i,  "potential": 80, "role": ["MID", "DEF", "FWD", "RUCK"][i % 4],
-				"role2": "", "age": 18.0, "value": 3, "name": "T%02d" % i, "club": ""}, 70 - i / 2))
+		pool.append(Ovr.to({"id": "T%02d" % i,  "potential": 85, "role": ["MID", "DEF", "FWD", "RUCK"][i % 4],
+				"role2": "", "age": 18.0, "value": 3, "name": "T%02d" % i, "club": ""}, roundi(78.0 - 0.72 * (i / 2))))
 	var d := Draft.build_intake(pool, clubs.duplicate(), clubs.duplicate(), 7, {}, {}, {})
 	d.add_guest("CANB", 30, {"RUCK": 3, "MID": 10, "DEF": 9, "FWD": 8}, [])
 	var first: Array = Expansion.first_draft_picks("CANB", clubs.size(), d.target_size)
@@ -750,13 +750,13 @@ func _test_who_a_rival_keeps() -> void:
 		if case == "let go":
 			for q in list:
 				if q != p:
-					Ovr.to(q, maxi(int(Ovr.of(q)), int(Ovr.of(p)) + 8))
+					Ovr.to(q, maxi(int(Ovr.of(q)), int(Ovr.of(p)) + 6))
 					q["potential"] = maxi(int(q.get("potential", 0)), int(Ovr.of(q)))
 			# A competent club delists him only for someone better (#888): a free
 			# agent at his position who beats him.
 			var fa: Dictionary = p.duplicate(true)
 			fa["id"] = "FA_" + str(p["id"])
-			Ovr.to(fa, int(Ovr.of(p)) + 6)
+			Ovr.to(fa, int(Ovr.of(p)) + 4)
 			fa["potential"] = maxi(int(fa.get("potential", 0)), int(Ovr.of(fa)))
 			GameState.free_agents.append(fa)
 			# Last season's free agents leave the market before the new club's
@@ -774,14 +774,14 @@ func _test_who_a_rival_keeps() -> void:
 					d["role2"] = role
 				if str(d.get("role", "")) == role or str(d.get("role2", "")) == role:
 					# His durability too: worth counts it once (Contracts.durability_factor,
-					# ratings decision 3), and a fragile prospect 6 better can still trail him.
+					# ratings decision 3), and a fragile prospect 4 better can still trail him.
 					var da: Dictionary = d["attr"]
 					da["durability"] = maxi(int(da.get("durability", 75)), int((p["attr"] as Dictionary).get("durability", 75)))
-					Ovr.to(d, maxi(int(Ovr.of(d)), int(Ovr.of(p)) + 6))
-					d["potential"] = maxi(int(d.get("potential", 0)), maxi(int(Ovr.of(d)), int(p.get("potential", 0)) + 6))
+					Ovr.to(d, maxi(int(Ovr.of(d)), int(Ovr.of(p)) + 4))
+					d["potential"] = maxi(int(d.get("potential", 0)), maxi(int(Ovr.of(d)), int(p.get("potential", 0)) + 4))
 		elif case.begins_with("cap"):
-			Ovr.to(p, maxi(int(Ovr.of(p)), 84))
-			p["potential"] = maxi(int(p.get("potential", 0)), 86)
+			Ovr.to(p, maxi(int(Ovr.of(p)), 88))
+			p["potential"] = maxi(int(p.get("potential", 0)), 90)
 			var others := 0
 			for q in list:
 				if q != p:

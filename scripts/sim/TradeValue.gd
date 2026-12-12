@@ -22,9 +22,10 @@ static var package_weights := [1.0, 0.6, 0.35, 0.2, 0.1]
 
 
 ## Value of a rating: steep, so stars are worth far more than the sum of
-## ordinary players.
+## ordinary players. Read on the part above Rating.SCALE_ZERO (the 1 Dec
+## curve was (rating / 70) ^ 5), so the 12 Dec rescale left every value as it was.
 static func curve(rating: float) -> float:
-	return pow(maxf(1.0, rating) / 70.0, 5.0)
+	return pow(maxf(0.72, rating - Rating.SCALE_ZERO) / 50.4, 5.0)
 
 
 ## His rating for the coming season. A star in his rehab year (back from an
@@ -32,20 +33,20 @@ static func curve(rating: float) -> float:
 ## his POT at the next rollover, by the rule every club's players follow
 ## (Potential.REHAB_PULL): judge him on that, not on the season he missed.
 static func rating(p: Dictionary) -> float:
-	var ovr := float(Rating.ovr(p, 50))
+	var ovr := float(Rating.ovr(p, 64))
 	if bool(p.get("rehab", false)):
 		ovr += maxf(0.0, float(p.get("potential", ovr)) - ovr) * Potential.REHAB_PULL
 	return ovr
 
 
-## His football now: rating less an ageing decline past 30.
+## His football now: rating less an ageing decline past 30 (0.72 a year).
 ## Form (Contracts.form) takes a fifth of it, as in the plan's AI selection
 ## (RATING_REBUILD.md Economy: 0.8 x OVR + 0.2 x Form); under five games
 ## Form is his OVR, so nothing moves.
 static func now_rating(p: Dictionary) -> float:
 	var r := rating(p)
-	r += 0.2 * (Contracts.form(p) - float(Rating.ovr(p, 50)))
-	return r - 1.0 * maxf(0.0, float(p.get("age", 25.0)) - 30.0)
+	r += 0.2 * (Contracts.form(p) - float(Rating.ovr(p, 64)))
+	return r - 0.72 * maxf(0.0, float(p.get("age", 25.0)) - 30.0)
 
 
 ## What he could become: the rating the game's own development rule
@@ -59,11 +60,11 @@ const GROWTH_TO_AGE := 28.0
 const GROWTH_COUNTED := 0.6
 
 
-## His rating now plus the counted share of his projected gain, less a point for each year past 30.
+## His rating now plus the counted share of his projected gain, less 0.72 for each year past 30.
 static func future_rating(p: Dictionary) -> float:
 	var ovr := rating(p)
 	var age := float(p.get("age", 25.0))
-	return ovr + projected_gain(p, ovr) * GROWTH_COUNTED * proven(p) - 1.0 * maxf(0.0, age - 30.0)
+	return ovr + projected_gain(p, ovr) * GROWTH_COUNTED * proven(p) - 0.72 * maxf(0.0, age - 30.0)
 
 
 ## The rise from `from` to his projected rating at GROWTH_TO_AGE (none from
@@ -86,7 +87,7 @@ const _OUTLOOK_MEMO_MAX := 50000
 
 
 static func _outlook_end(p: Dictionary, age: float, years: int) -> float:
-	var r := float(Rating.ovr(p, 50))
+	var r := float(Rating.ovr(p, 64))
 	var key := [r, float(p.get("potential", r)), age, bool(p.get("rehab", false)),
 			Traits.fine_wine(p), Rating.apos_of(p), years]
 	if _outlook_memo.has(key):
@@ -255,7 +256,7 @@ static func fit(p: Dictionary, bars: Dictionary) -> float:
 		if r != "" and bars.has(r):
 			gain = maxi(gain, ovr - int(bars[r]))
 	if gain > 0:
-		return 0.8 + 0.5 * clampf(float(gain) / 10.0, 0.0, 1.0)
+		return 0.8 + 0.5 * clampf(float(gain) / 7.2, 0.0, 1.0)
 	if ovr > int(bars.get("bench", 0)):
 		return 0.65
 	return 0.4
@@ -280,7 +281,7 @@ static func value(p: Dictionary, ctx: Dictionary) -> Dictionary:
 	# A rebuilding club guards the young talent it already has: giving away
 	# a player with real growth ahead of him costs it a quarter more.
 	if bool(ctx.get("own", false)) and str(ctx.get("phase", "")) == "rebuilding" \
-			and future_rating(p) >= now_rating(p) + 5.0:
+			and future_rating(p) >= now_rating(p) + 3.6:
 		total *= 1.25
 	return {"now": now, "future": future, "total": total}
 

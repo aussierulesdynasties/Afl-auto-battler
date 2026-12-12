@@ -782,8 +782,8 @@ func _test_real_money_scale() -> void:
 	_new_season()
 	_check(GameState.salary_cap == Contracts.CAP_2027,
 			"A 2027 career uses the real $18.44m AFL cap (%d)" % GameState.salary_cap)
-	_check(Ratings.salary_value(40) == Contracts.SENIOR_MIN_2027
-			and Ratings.salary_value(90) >= 1000000,
+	_check(Ratings.salary_value(56) == Contracts.SENIOR_MIN_2027
+			and Ratings.salary_value(92) >= 1000000,
 			"The salary curve runs from the senior floor to $1m+ stars")
 	_check(Contracts.money(155000) == "$155k" and Contracts.money(1200000) == "$1.2m"
 			and Contracts.money(Contracts.CAP_2027).begins_with("$18.44m"),
@@ -822,7 +822,7 @@ func _test_first_contracts_fit_the_cap() -> void:
 	var list := []
 	for i in range(40):
 		# Pay is read from his OVR (Ratings.value_of): the ten best paid are the ten best.
-		list.append(Ovr.to({"id": "FIT_%d" % i, "age": 26.0}, 85 if i < 10 else 62))
+		list.append(Ovr.to({"id": "FIT_%d" % i, "age": 26.0}, 89 if i < 10 else 72))
 	var fresh := Contracts.assign_initial(list)
 	_check(fresh.size() == 40, "Every player without a contract gets one (%d)" % fresh.size())
 	var priced := Contracts.payroll(list)
@@ -918,13 +918,13 @@ func _test_offseason_books_are_next_seasons() -> void:
 ## delisted him, and his contract ends then (_test_real_delistings; found
 ## 2026-11-15: a 1990 start retired 12 a club, nine of them 26 or younger).
 func _test_real_retirements_are_retirements() -> void:
-	var vet := Ovr.to({"id": "rr_vet", "age": 31.0,  "real_last": 1990}, 70)
-	var kid := Ovr.to({"id": "rr_kid", "age": 22.0,  "real_last": 1990}, 50)
+	var vet := Ovr.to({"id": "rr_vet", "age": 31.0,  "real_last": 1990}, 78)
+	var kid := Ovr.to({"id": "rr_kid", "age": 22.0,  "real_last": 1990}, 64)
 	# Due in 1992 at the latest (his real last season, one late at most).
 	_check(Prospects.should_retire(vet, 1992), "A 31-year-old whose real career ended in 1990 retires by 1992")
 	_check(not Prospects.should_retire(kid, 1992),
 			"A 22-year-old whose real career ended in 1990 (delisted) is not retired by the record")
-	var edge := Ovr.to({"id": "rr_edge", "age": Prospects.REAL_RETIRE_AGE + 2.0,  "real_last": 1990}, 60)
+	var edge := Ovr.to({"id": "rr_edge", "age": Prospects.REAL_RETIRE_AGE + 2.0,  "real_last": 1990}, 71)
 	_check(Prospects.should_retire(edge, 1992), "Aged %d in his last real season, it was his retirement" % int(Prospects.REAL_RETIRE_AGE))
 
 
@@ -935,12 +935,12 @@ func _test_real_retirements_are_retirements() -> void:
 ## off-season at every club. A rival lets him go, even one of its best; on
 ## your list he is out of contract and you decide.
 func _test_real_delistings() -> void:
-	var kid := Ovr.to({"id": "rd_kid", "age": 22.0,  "real_last": 1990}, 50)
-	var vet := Ovr.to({"id": "rd_vet", "age": 31.0,  "real_last": 1990}, 70)
+	var kid := Ovr.to({"id": "rd_kid", "age": 22.0,  "real_last": 1990}, 64)
+	var vet := Ovr.to({"id": "rd_vet", "age": 31.0,  "real_last": 1990}, 78)
 	_check(Prospects.real_delisting_due(kid, 1992) and not Prospects.real_delisting_due(kid, 1990),
 			"A 22-year-old whose real career ended in 1990 is delisted by 1992, not before his last season")
 	_check(not Prospects.real_delisting_due(vet, 1992), "A 31-year-old's last real season is his retirement, not a delisting")
-	_check(not Prospects.real_delisting_due(Ovr.to({"id": "rd_none", "age": 22.0}, 50), 1992),
+	_check(not Prospects.real_delisting_due(Ovr.to({"id": "rd_none", "age": 22.0}, 64), 1992),
 			"A player with no real record is the sim's")
 	_new_season()
 	var rival := ""
@@ -1313,17 +1313,17 @@ func _test_market_test() -> void:
 ## ARD-M6-004: what a player wants is shown; how far he bends follows his
 ## leverage and the term; the same offer always gets the same answer.
 func _test_negotiation_rules() -> void:
-	var star := Ovr.to({"id": "n_star",  "potential": 86, "age": 26.0, "morale": 70}, 84)
-	var regular := Ovr.to({"id": "n_reg",  "potential": 72, "age": 27.0, "morale": 70}, 70)
-	var fringe := Ovr.to({"id": "n_fringe",  "potential": 55, "age": 31.0, "morale": 70}, 52)
-	var kid := Ovr.to({"id": "n_kid",  "potential": 85, "age": 21.0, "morale": 70}, 66)
+	var star := Ovr.to({"id": "n_star",  "potential": 90, "age": 26.0, "morale": 70}, 89)
+	var regular := Ovr.to({"id": "n_reg",  "potential": 79, "age": 27.0, "morale": 70}, 78)
+	var fringe := Ovr.to({"id": "n_fringe",  "potential": 67, "age": 31.0, "morale": 70}, 65)
+	var kid := Ovr.to({"id": "n_kid",  "potential": 89, "age": 21.0, "morale": 70}, 75)
 	_check(int(Contracts.wants(regular)["years"]) == 3 and int(Contracts.wants(fringe)["years"]) == 2
 			and int(Contracts.wants(regular)["salary"]) == Contracts.asking_salary(regular),
 			"He asks his price over three seasons, or two once he is 30")
 	_check(Contracts.leverage(star) > Contracts.leverage(kid) and Contracts.leverage(kid) > Contracts.leverage(fringe)
 			and Contracts.stance(star).contains("won't take less") and Contracts.stance(fringe).contains("fighting"),
 			"Better and younger players have more leverage, and he says so")
-	var min_wage := Ovr.to({"id": "n_min",  "potential": 40, "age": 32.0, "morale": 70}, 40)
+	var min_wage := Ovr.to({"id": "n_min",  "potential": 56, "age": 32.0, "morale": 70}, 56)
 	_check(Contracts.asking_salary(min_wage) == Contracts.SENIOR_MIN_2027
 			and Contracts.stance(min_wage).contains("fighting"),
 			"A minimum-wage fringe player is fighting for a spot, not firm on his worth")
@@ -1334,13 +1334,15 @@ func _test_negotiation_rules() -> void:
 			and Contracts.lowest(fringe, 2) < Contracts.asking_salary(fringe),
 			"A star won't take less; others give a little for security; a short deal costs one $25k step")
 	# No cliff: leverage moves smoothly with rating, and one rating point never
-	# moves his lowest price by more than a point.
+	# moves his lowest price by more than a point. One point is worth 1/0.72 of
+	# a point before the 12 Dec rescale, so the steps allowed are 0.05 and
+	# $200k over 0.72.
 	var smooth := true
 	var prev := {}
-	for ovr in range(55, 92):
+	for ovr in range(67, 95):
 		var q := Ovr.to({"id": "n_s",  "potential": ovr, "age": 26.0, "morale": 70}, ovr)
 		if not prev.is_empty():
-			if Contracts.leverage(q) - Contracts.leverage(prev) > 0.05 or absi(Contracts.lowest(q, 3) - Contracts.lowest(prev, 3)) > 200000:
+			if Contracts.leverage(q) - Contracts.leverage(prev) > 0.07 or absi(Contracts.lowest(q, 3) - Contracts.lowest(prev, 3)) > 280000:
 				smooth = false
 		prev = q
 	_check(smooth, "Leverage and price scale smoothly with rating: no threshold where the rules change")
@@ -1609,7 +1611,7 @@ func _test_opinion_never_drifts() -> void:
 ## Part 2: a free agent weighs your club against his options, from facts the
 ## player can see. Cap room alone never signs anyone.
 func _test_free_agent_terms() -> void:
-	var p := Ovr.to({"id": "fa_t",  "potential": 72, "age": 27.0, "morale": 70}, 70)
+	var p := Ovr.to({"id": "fa_t",  "potential": 79, "age": 27.0, "morale": 70}, 78)
 	var bench := Contracts.free_agent_terms(p, {"in_best22": false, "rivals": 1})
 	_check(bool(bench["refuse"]) and str(bench["reasons"]).contains("best 23"),
 			"He won't sit outside your best 23 while a club that would play him has an offer")
@@ -1710,7 +1712,7 @@ func _test_free_agents() -> void:
 	# A generated player goes through exactly the same market.
 	var gen: Dictionary = (GameDB.draftees[0] as Dictionary).duplicate(true)
 	gen["id"] = "fa_generated"
-	Ovr.to(gen, 84)
+	Ovr.to(gen, 88)
 	gen["age"] = 24.0
 	gen["contract_years"] = 0
 	gen["released_by"] = str(keys[0])
@@ -1729,7 +1731,7 @@ func _test_free_agents() -> void:
 	for q in GameState.my_list:
 		if str(q["role"]) == "RUCK":
 			saved[str(q["id"])] = int(Ovr.of(q))
-			Ovr.to(q, 40)
+			Ovr.to(q, 56)
 	var all_ovr := []
 	for q in GameState.my_list:
 		all_ovr.append(int(Ovr.of(q)))
@@ -1743,7 +1745,7 @@ func _test_free_agents() -> void:
 			break
 	if not big.is_empty():
 		big["id"] = "fa_ruck"
-		Ovr.to(big, cut - 5)
+		Ovr.to(big, cut - 4)
 		big.erase("role2")
 		GameState._bars = {}
 		_check(GameState.fa_role(big, me) == "ground",
@@ -2095,15 +2097,15 @@ func _offer_book() -> String:
 ## bigger deal earns an earlier pick; nothing jumps between neighbours.
 func _test_compensation_rules() -> void:
 	var clubs := 18
-	var star := Ovr.to({"id": "c_star",  "age": 25.0}, 86)
-	var fringe := Ovr.to({"id": "c_fringe",  "age": 30.0}, 56)
+	var star := Ovr.to({"id": "c_star",  "age": 25.0}, 90)
+	var fringe := Ovr.to({"id": "c_fringe",  "age": 30.0}, 68)
 	var v_star := Contracts.compensation_value(star, Contracts.old_points_to_salary(9), 3)
 	var v_fringe := Contracts.compensation_value(fringe, Contracts.old_points_to_salary(3), 1)
 	var a_star := Contracts.compensation_after(v_star, clubs)
 	var a_fringe := Contracts.compensation_after(v_fringe, clubs)
 	_check(a_star > 0 and (a_fringe == 0 or a_fringe > a_star),
 			"Losing a star earns a far better pick than losing a fringe player (after %d v %d)" % [a_star, a_fringe])
-	var mid := Ovr.to({"id": "c_mid",  "age": 27.0}, 72)
+	var mid := Ovr.to({"id": "c_mid",  "age": 27.0}, 79)
 	var base := Contracts.compensation_value(mid, Contracts.old_points_to_salary(6), 2)
 	var young := mid.duplicate()
 	young["age"] = 23.0
@@ -2111,16 +2113,16 @@ func _test_compensation_rules() -> void:
 			and Contracts.compensation_value(mid, Contracts.old_points_to_salary(6), 4) > base,
 			"A younger player, a bigger salary and a longer deal each earn more")
 	# No cliffs: walk the ratings with the salary the market would pay; the
-	# pick never moves more than three spots for one rating point, never gets
-	# worse as the player gets better, and only fades out near the end of
-	# the second round.
+	# pick never moves more than four spots for one rating point (three before
+	# the 12 Dec rescale made a point 1/0.72 as big), never gets worse as the
+	# player gets better, and only fades out near the end of the second round.
 	var smooth := true
 	var prev := -1
 	var notes := []
-	for ovr in range(55, 93):
+	for ovr in range(67, 95):
 		var q := Ovr.to({"id": "c_s",  "age": 26.0}, ovr)
 		var after := Contracts.compensation_after(Contracts.compensation_value(q, Ratings.salary_value(ovr), 3), clubs)
-		if prev > 0 and after > 0 and (absi(after - prev) > 3 or after > prev):
+		if prev > 0 and after > 0 and (absi(after - prev) > 4 or after > prev):
 			smooth = false
 			notes.append("%d:%d->%d" % [ovr, prev, after])
 		if prev > 0 and after == 0:
@@ -2392,17 +2394,17 @@ func _padded(list: Array) -> Array:
 
 func _test_trade_value() -> void:
 	GameDB.reload()
-	# The phone-playtest case: Adelaide gave Arki Butler (72 OVR / 92 POT, 19)
-	# for Jordon Sweet and Ryan Lester. Rebuilt as it was then: Sweet a 72
-	# ruck, Adelaide down to two rucks, the easiest trade margin.
+	# The phone-playtest case: Adelaide gave Arki Butler (79 OVR / 94 POT, 19;
+	# 72 / 92 before the 12 Dec rescale) for Jordon Sweet and Ryan Lester.
+	# Rebuilt as it was then: Sweet a 79 ruck, Adelaide down to two rucks, the easiest trade margin.
 	var ade: Array = GameDB.club_list("ADE").duplicate()
 	var butler := _with(_by_name(GameDB.draftees, "Butler", "Arki"),
-			{"potential": 92, "age": 19.0, "salary": Contracts.old_points_to_salary(2), "contract_years": 2, "club": "ADE", "overall": 72})
+			{"potential": 94, "age": 19.0, "salary": Contracts.old_points_to_salary(2), "contract_years": 2, "club": "ADE", "overall": 79})
 	ade.append(butler)
 	var rucks := ade.filter(func(q): return str(q["role"]) == "RUCK")
 	rucks.sort_custom(func(x, y): return int(Ovr.of(x)) < int(Ovr.of(y)))
 	ade.erase(rucks[0])
-	var sweet := _with(_by_name(GameDB.club_list("PAD"), "Sweet", "Jord"), {"overall": 72})
+	var sweet := _with(_by_name(GameDB.club_list("PAD"), "Sweet", "Jord"), {"overall": 79})
 	var lester := _by_name(GameDB.club_list("BRL"), "Lester", "Ryan")
 	_check(not butler.is_empty() and not sweet.is_empty() and not lester.is_empty(), "The playtest players are in the data")
 	var all_no := true
@@ -2419,7 +2421,7 @@ func _test_trade_value() -> void:
 	# Bundles of ordinary or older players for a club's best young player.
 	var gee: Array = GameDB.club_list("GEE")
 	# (Not a star in his rehab year: his rating is about to jump.)
-	var ordinary := gee.filter(func(q): return int(Ovr.of(q)) >= 58 and int(Ovr.of(q)) <= 68 and float(q["age"]) >= 26.0 \
+	var ordinary := gee.filter(func(q): return int(Ovr.of(q)) >= 69 and int(Ovr.of(q)) <= 77 and float(q["age"]) >= 26.0 \
 			and not bool(q.get("rehab", false)))
 	var bundles_refused := true
 	var tried := 0
@@ -2428,16 +2430,16 @@ func _test_trade_value() -> void:
 		var young := list.filter(func(q): return float(q["age"]) <= 22.0)
 		young.sort_custom(func(x, y): return TradeValue.future_rating(x) > TradeValue.future_rating(y))
 		# Since #1718 a hand-set potential is a rehab pull only after a short season, so few
-		# real kids clear the bar: make each club's best one elite (72 OVR / 92 POT at 20,
-		# 50 senior games: a future rating of 82.8) so every club tests the promise.
-		if not young.is_empty() and TradeValue.future_rating(young[0]) < 78.0:
+		# real kids clear the bar: make each club's best one elite (79 OVR / 94 POT at 20,
+		# 50 senior games: a future rating of about 87) so every club tests the promise.
+		if not young.is_empty() and TradeValue.future_rating(young[0]) < 83.76:
 			var career: Dictionary = (young[0].get("career", {}) as Dictionary).duplicate(true)
 			career["games"] = 50
-			var elite := _with(young[0], {"overall": 72, "potential": 92, "age": 20.0, "rehab": false, "career": career})
+			var elite := _with(young[0], {"overall": 79, "potential": 94, "age": 20.0, "rehab": false, "career": career})
 			list[list.find(young[0])] = elite
 			young[0] = elite
 		# Elite young talent only: a solid package can fairly buy a lesser one.
-		if young.is_empty() or ordinary.size() < 4 or TradeValue.future_rating(young[0]) < 78.0:
+		if young.is_empty() or ordinary.size() < 4 or TradeValue.future_rating(young[0]) < 83.76:
 			continue
 		tried += 1
 		for k in [2, 3, 4]:
@@ -2448,19 +2450,19 @@ func _test_trade_value() -> void:
 			"Bundles of two to four ordinary or older players never buy a club's elite young player (%d clubs)" % tried)
 	# A star in his rehab year (an injury-shortened season, shown on his
 	# profile) is judged on the rating he comes back at, not the one he
-	# carries now: the long-save probe saw a 62-rated, 92-POT 23-year-old
-	# sold for two fringe players and a second-round pick, then rated 86.
+	# carries now: the long-save probe saw a 71-rated, 94-POT 23-year-old
+	# sold for two fringe players and a second-round pick, then rated 90.
 	var rehab := {}
 	var rehab_club := ""
 	for code in GameDB.CLUB_ORDER:
 		for q in GameDB.club_list(code):
-			if bool(q.get("rehab", false)) and int(q["potential"]) - int(Ovr.of(q)) >= 15 \
+			if bool(q.get("rehab", false)) and int(q["potential"]) - int(Ovr.of(q)) >= 11 \
 					and (rehab.is_empty() or int(q["potential"]) > int(rehab["potential"])):
 				rehab = q
 				rehab_club = code
 	var back := float(Ovr.of(rehab, 0)) + (float(rehab.get("potential", 0)) - float(Ovr.of(rehab, 0))) * Potential.REHAB_PULL
 	_check(not rehab.is_empty() and absf(TradeValue.rating(rehab) - back) < 0.01
-			and TradeValue.now_rating(rehab) >= float(Ovr.of(rehab)) + 10.0,
+			and TradeValue.now_rating(rehab) >= float(Ovr.of(rehab)) + 7.2,
 			"A star in his rehab year is valued at the rating he comes back at (%s, %.0f)" % [
 			GameDB.player_display_name(rehab) if not rehab.is_empty() else "none", back])
 	var fringe := ordinary.slice(0, 2)
@@ -2474,7 +2476,7 @@ func _test_trade_value() -> void:
 	# Quality-aware needs: a club with a poor ruckman pays more for a good one;
 	# a club whose ruck is better than him barely wants him.
 	var base: Array = GameDB.club_list("COL")
-	var ruck := _with(base.filter(func(q): return str(q["role"]) == "RUCK")[0], {"id": "t_ruck",  "age": 26.0, "role2": "", "overall": 76})
+	var ruck := _with(base.filter(func(q): return str(q["role"]) == "RUCK")[0], {"id": "t_ruck",  "age": 26.0, "role2": "", "overall": 82})
 	var weakest := ""
 	var strongest := ""
 	for code in GameDB.CLUB_ORDER:
@@ -2491,22 +2493,22 @@ func _test_trade_value() -> void:
 	_check(needy >= 1.2 and full <= 0.65, "A club short of a ruckman values a good one far more than a club with a better one (%.2f v %.2f)" % [needy, full])
 	# A position he learned in training counts in a trade like his own: a
 	# forward who can also play back is worth more to a club short in defence.
-	var bars := {"FWD": 90, "MID": 90, "DEF": 50, "RUCK": 90, "bench": 60}
-	var versatile := Ovr.to({"id": "t_learn", "role": "FWD", "role2": "MID",  "age": 25.0, "potential": 72}, 70)
+	var bars := {"FWD": 92, "MID": 92, "DEF": 64, "RUCK": 92, "bench": 71}
+	var versatile := Ovr.to({"id": "t_learn", "role": "FWD", "role2": "MID",  "age": 25.0, "potential": 79}, 78)
 	var before_learning := TradeValue.fit(versatile, bars)
 	versatile["learned"] = ["DEF"]
 	_check(TradeValue.fit(versatile, bars) > before_learning,
 			"A learned position counts in a trade (%.2f v %.2f)" % [TradeValue.fit(versatile, bars), before_learning])
 	# A strong, young forward line: another forward wouldn't get a game.
-	var fwd_bar := int(TradeValue.selection_bars(base).get("FWD", 60))
-	var forward := _with(base.filter(func(q): return str(q["role"]) == "FWD")[0], {"id": "t_fwd",  "age": 28.0, "role2": "", "overall": fwd_bar + 3})
-	var young_line := base.map(func(q): return _with(q, {"age": 21.0, "potential": int(Ovr.of(q)) + 15}) if str(q["role"]) == "FWD" else q)
+	var fwd_bar := int(TradeValue.selection_bars(base).get("FWD", 71))
+	var forward := _with(base.filter(func(q): return str(q["role"]) == "FWD")[0], {"id": "t_fwd",  "age": 28.0, "role2": "", "overall": fwd_bar + 2})
+	var young_line := base.map(func(q): return _with(q, {"age": 21.0, "potential": int(Ovr.of(q)) + 11}) if str(q["role"]) == "FWD" else q)
 	_check(TradeValue.cover(forward, TradeValue.selection_bars(base, true)) == 1.0
 			and TradeValue.cover(forward, TradeValue.selection_bars(young_line, true)) < 1.0,
 			"A forward with a future at an ordinary forward line is covered by a strong young one")
 	# Rational trades still happen.
-	var vet := _with(base[0], {"id": "t_vet", "overall": 80, "potential": 80, "age": 30.0})
-	var kid := _with(base[1], {"id": "t_kid", "overall": 70, "potential": 88, "age": 20.0})
+	var vet := _with(base[0], {"id": "t_vet", "overall": 85, "potential": 85, "age": 30.0})
+	var kid := _with(base[1], {"id": "t_kid", "overall": 78, "potential": 91, "age": 20.0})
 	var club_vet: Array = base.duplicate()
 	club_vet.append(vet)
 	var sensible := true
@@ -2514,8 +2516,8 @@ func _test_trade_value() -> void:
 		sensible = sensible and bool(_trade(club_vet, [vet], [kid], "rebuilding", m)["ok"]) \
 				and not bool(_trade(club_vet, [vet], [kid], "contending", m)["ok"])
 	_check(sensible, "On every difficulty a rebuilder moves a 30-year-old star for a young talent; a contender keeps him")
-	var prospect := _with(base[2], {"id": "t_prospect", "overall": 69, "potential": 90, "age": 20.0})
-	var starter := _with(base[3], {"id": "t_starter", "overall": 80, "potential": 80, "age": 27.0})
+	var prospect := _with(base[2], {"id": "t_prospect", "overall": 77, "potential": 92, "age": 20.0})
+	var starter := _with(base[3], {"id": "t_starter", "overall": 85, "potential": 85, "age": 27.0})
 	var club_kid: Array = base.duplicate()
 	club_kid.append(prospect)
 	var paying := true
@@ -2532,16 +2534,16 @@ func _test_trade_value() -> void:
 			"Clubs contend, build or rebuild by their finish, list strength and age")
 	# Older players lose value; a long-serving 34-year-old is no longer half
 	# a starter.
-	var old := _with(base[5], {"overall": 66, "potential": 66, "age": 34.5})
-	var prime := _with(base[5], {"overall": 66, "potential": 66, "age": 27.0})
+	var old := _with(base[5], {"overall": 75, "potential": 75, "age": 34.5})
+	var prime := _with(base[5], {"overall": 75, "potential": 75, "age": 27.0})
 	var ctx := {"phase": "building", "bars": TradeValue.selection_bars(base)}
 	_check(float(TradeValue.value(old, ctx)["total"]) < 0.6 * float(TradeValue.value(prime, ctx)["total"]),
 			"A 34-year-old is worth well under a player in his prime of the same rating")
 	# His contract moves his value a little, by how far it is from his
 	# market price in real money - not all or nothing.
-	var fair := Ratings.salary_value(80)
+	var fair := Ratings.salary_value(85)
 	var deal := func(salary: int) -> float:
-		return TradeValue.contract_factor(Ovr.to({"salary": salary, "contract_years": 3}, 80))
+		return TradeValue.contract_factor(Ovr.to({"salary": salary, "contract_years": 3}, 85))
 	_check(is_equal_approx(deal.call(fair), 1.0) and absf(deal.call(fair - 5000) - 1.0) < 0.005
 			and absf(deal.call(fair + 5000) - 1.0) < 0.005,
 			"A contract a few thousand dollars from his market price barely moves his trade value")
@@ -2559,7 +2561,7 @@ func _test_trade_packages_and_needs() -> void:
 	var base: Array = GameDB.club_list("COL").duplicate().slice(0, 35)
 	var gee: Array = GameDB.club_list("GEE")
 	# (Not a star in his rehab year: his rating is about to jump.)
-	var ordinary := gee.filter(func(q): return int(Ovr.of(q)) >= 58 and int(Ovr.of(q)) <= 68 and float(q["age"]) >= 26.0 \
+	var ordinary := gee.filter(func(q): return int(Ovr.of(q)) >= 69 and int(Ovr.of(q)) <= 77 and float(q["age"]) >= 26.0 \
 			and not bool(q.get("rehab", false)))
 	var young := base.filter(func(q): return float(q["age"]) <= 23.0)
 	young.sort_custom(func(x, y): return TradeValue.future_rating(x) > TradeValue.future_rating(y))
@@ -2574,7 +2576,7 @@ func _test_trade_packages_and_needs() -> void:
 	# Two players for one gap don't both fill it: a second ruck adds less
 	# than the first.
 	var bars := TradeValue.selection_bars(base)
-	var r1 := _with(base.filter(func(q): return str(q["role"]) == "RUCK")[0], {"id": "t_r1", "age": 26.0, "role2": "", "overall": int(bars.get("RUCK", 60)) + 8})
+	var r1 := _with(base.filter(func(q): return str(q["role"]) == "RUCK")[0], {"id": "t_r1", "age": 26.0, "role2": "", "overall": int(bars.get("RUCK", 71)) + 6})
 	var r2 := _with(r1, {"id": "t_r2"})
 	var one := _trade_as_is(base, [base[6]], [r1], "building", 0.0)
 	var two := _trade_as_is(base, [base[6]], [r1, r2], "building", 0.0)
@@ -2582,8 +2584,8 @@ func _test_trade_packages_and_needs() -> void:
 	# Two starters filling separate weak spots are worth close to their sum.
 	var roles := ["RUCK", "MID", "DEF", "FWD"]
 	roles.sort_custom(func(x, y): return int(bars.get(x, 99)) < int(bars.get(y, 99)))
-	var s1 := _with(base[7], {"id": "t_s1", "role": roles[0], "role2": "", "overall": int(bars[roles[0]]) + 6, "potential": int(bars[roles[0]]) + 6, "age": 26.0})
-	var s2 := _with(base[8], {"id": "t_s2", "role": roles[1], "role2": "", "overall": int(bars[roles[1]]) + 6, "potential": int(bars[roles[1]]) + 6, "age": 26.0})
+	var s1 := _with(base[7], {"id": "t_s1", "role": roles[0], "role2": "", "overall": int(bars[roles[0]]) + 4, "potential": int(bars[roles[0]]) + 4, "age": 26.0})
+	var s2 := _with(base[8], {"id": "t_s2", "role": roles[1], "role2": "", "overall": int(bars[roles[1]]) + 4, "potential": int(bars[roles[1]]) + 4, "age": 26.0})
 	var solo := float(_trade_as_is(base, [base[6]], [s1], "building", 0.0)["in"])
 	var pair := float(_trade_as_is(base, [base[6]], [s1, s2], "building", 0.0)["in"])
 	_check(pair > solo * 1.4, "Two starters at separate weak spots both count (%.2f v %.2f alone)" % [pair, solo])
@@ -2591,11 +2593,11 @@ func _test_trade_packages_and_needs() -> void:
 	# an unseen ceiling is only half banked (TradeValue.proven).
 	# Everyone who can be picked forward (a Mid-Forward too), so the forward
 	# line really is the kids'.
-	var kids := base.map(func(q): return _with(q, {"overall": 61, "potential": 86, "age": 20.0,
+	var kids := base.map(func(q): return _with(q, {"overall": 72, "potential": 90, "age": 20.0,
 			"career": {"games": 60}}) if Traits.plays(q, "FWD") else q)
 	# A general forward, so the forward line is his only one (a Mid-Forward
 	# would count in the midfield too).
-	var vet := _with(base.filter(func(q): return str(q["role"]) == "FWD")[0], {"id": "t_vetfwd",  "potential": 72, "age": 27.0, "role2": "", "overall": 72,
+	var vet := _with(base.filter(func(q): return str(q["role"]) == "FWD")[0], {"id": "t_vetfwd",  "potential": 79, "age": 27.0, "role2": "", "overall": 79,
 			"apos": "Gen. Forward"})
 	var now_bars := TradeValue.selection_bars(kids)
 	var proj_bars := TradeValue.selection_bars(kids, true)
@@ -2606,7 +2608,7 @@ func _test_trade_packages_and_needs() -> void:
 	_check(TradeValue.fit(vet, now_bars) >= 1.2, "Weak forwards now: an established forward is a big upgrade this season")
 	_check(TradeValue.cover(vet, proj_bars) < 1.0 and float(vc["total"]) > float(vr["total"]) * 1.2,
 			"A contender values him for now; a rebuilder sees its young forwards coming (%.2f v %.2f)" % [float(vc["total"]), float(vr["total"])])
-	_check(TradeValue.future_rating(kids.filter(func(q): return Traits.plays(q, "FWD"))[0]) < 86.0 - 5.0,
+	_check(TradeValue.future_rating(kids.filter(func(q): return Traits.plays(q, "FWD"))[0]) < 90.0 - 3.6,
 			"A prospect is projected part of the way to his potential, not all of it")
 
 
@@ -3409,7 +3411,7 @@ func _test_mixed_packages() -> void:
 			# Room on every list and cap, so only value can refuse it.
 			var padded := GameState.my_list.duplicate()
 			for k in range(4):
-				padded.append(Ovr.to({"id": "pad%d" % k,  "salary": 0}, 40))
+				padded.append(Ovr.to({"id": "pad%d" % k,  "salary": 0}, 56))
 			var roomy: Array = (GameState.season.lists[rival] as Array).duplicate()
 			_trim_to(roomy, RookieList.SENIOR_SPOTS - 3, [theirs[0]])
 			var v := Contracts.evaluate_trade(roomy, [theirs[0]], give_assets,
@@ -3762,7 +3764,7 @@ func _test_ask_price() -> void:
 						continue
 					var p := GameState.list_player(str(id))
 					spare = spare and not p.is_empty() and _next_overall(p) < line26 \
-							and not (float(p.get("age", 25.0)) <= 22.0 and int(p.get("potential", 0)) - int(Ovr.of(p)) >= 6)
+							and not (float(p.get("age", 25.0)) <= 22.0 and int(p.get("potential", 0)) - int(Ovr.of(p)) >= 4)
 				if spare and bool(GameState.make_trade(str(rival), r["mine"], r["theirs"])["ok"]):
 					dealt += 1
 					break
@@ -3786,8 +3788,8 @@ static func _next_overall(p: Dictionary) -> float:
 	var ov := float(Ovr.of(p))
 	var pot := maxf(ov, float(p.get("potential", ov)))
 	var age := float(p.get("age", 25.0)) + 1.0
-	var d := 4.25 if age <= 20.0 else (2.5 if age <= 23.0 else (1.0 if age <= 27.0 else (0.0 if age <= 30.0 \
-			else (-1.5 if age <= 33.0 else -3.75))))
+	var d := 3.06 if age <= 20.0 else (1.8 if age <= 23.0 else (0.72 if age <= 27.0 else (0.0 if age <= 30.0 \
+			else (-1.08 if age <= 33.0 else -2.7))))
 	if d > 0.0:
 		d = minf(d, maxf(0.0, pot - ov))
 	return ov + d
@@ -4335,20 +4337,20 @@ func _test_money_copy() -> void:
 ## longer buy an established 25-year-old star from a rebuilding club, while
 ## the same two with fifty senior games behind them still carry real value.
 func _test_unproven_potential() -> void:
-	var star := Ovr.to({"id": "S",  "potential": 85, "age": 25.0, "role": "MID",
-			"attr": {"durability": 80}, "career": {"games": 110}}, 83)
+	var star := Ovr.to({"id": "S",  "potential": 89, "age": 25.0, "role": "MID",
+			"attr": {"durability": 80}, "career": {"games": 110}}, 87)
 	var kid := func(ovr: int, games: int) -> Dictionary:
-		return Ovr.to({"id": "K%d%d" % [ovr, games],  "potential": 90, "age": 18.0, "role": "MID",
+		return Ovr.to({"id": "K%d%d" % [ovr, games],  "potential": 92, "age": 18.0, "role": "MID",
 				"attr": {"durability": 70}, "career": {"games": games}}, ovr)
-	_check(is_equal_approx(TradeValue.proven(kid.call(67, 0)), 0.5)
-			and is_equal_approx(TradeValue.proven(kid.call(67, 60)), 1.0), "Proven runs from a half to all of the ceiling")
+	_check(is_equal_approx(TradeValue.proven(kid.call(76, 0)), 0.5)
+			and is_equal_approx(TradeValue.proven(kid.call(76, 60)), 1.0), "Proven runs from a half to all of the ceiling")
 	var ctx := {"phase": "rebuilding"}
 	var star_v := float(TradeValue.value(star, ctx)["total"])
-	var fresh := TradeValue.package([float(TradeValue.value(kid.call(67, 0), ctx)["total"]),
-			float(TradeValue.value(kid.call(68, 0), ctx)["total"])])
-	var played := TradeValue.package([float(TradeValue.value(kid.call(67, 60), ctx)["total"]),
-			float(TradeValue.value(kid.call(68, 60), ctx)["total"])])
-	_check(fresh < star_v, "Two unproven 18-year-olds no longer outweigh an 83-rated star (%.2f vs %.2f)" % [fresh, star_v])
+	var fresh := TradeValue.package([float(TradeValue.value(kid.call(76, 0), ctx)["total"]),
+			float(TradeValue.value(kid.call(77, 0), ctx)["total"])])
+	var played := TradeValue.package([float(TradeValue.value(kid.call(76, 60), ctx)["total"]),
+			float(TradeValue.value(kid.call(77, 60), ctx)["total"])])
+	_check(fresh < star_v, "Two unproven 18-year-olds no longer outweigh an 87-rated star (%.2f vs %.2f)" % [fresh, star_v])
 	_check(played > fresh * 1.3, "The same kids with senior games behind them are worth far more (%.2f vs %.2f)" % [played, fresh])
 
 
@@ -4473,7 +4475,7 @@ func _test_trade_reasons() -> void:
 	var ctx := {"phase": "building", "name": "Collingwood", "names": {"t_weak": "Weak Link"}}
 	var mine: Array = _padded(GameDB.club_list("GEE").duplicate()).slice(0, 37)
 	# A value gap: a starter for a pick that buys nothing.
-	var starter := _with(base[3], {"id": "t_starter", "overall": 80, "potential": 80, "age": 27.0})
+	var starter := _with(base[3], {"id": "t_starter", "overall": 85, "potential": 85, "age": 27.0})
 	var club: Array = base.duplicate()
 	club.append(starter)
 	var dud_pick := {"pick": true, "id": "pick:x", "year": 2099, "round": 4, "positions": [[999, 1.0]]}
@@ -4482,13 +4484,13 @@ func _test_trade_reasons() -> void:
 			and str(v["reason"]) == "Collingwood said no: they would be giving up more than they get back.",
 			"A big value gap is refused on value, in words (%s)" % str(v.get("reason", "")))
 	# A newcomer who wouldn't get a game.
-	var weak := _with(base[5], {"id": "t_weak", "overall": 35, "potential": 36, "age": 30.0, "role2": ""})
+	var weak := _with(base[5], {"id": "t_weak", "overall": 53, "potential": 54, "age": 30.0, "role2": ""})
 	v = Contracts.evaluate_trade(club, [starter], [weak], 99999999, mine + [weak], 99999999, 0.0, ctx)
 	_check(str(v.get("code", "")) == "trade_no_game"
 			and str(v["reason"]) == "Collingwood said no: Weak Link wouldn't get a game in their side.",
 			"A newcomer who wouldn't get a game is the reason given (%s)" % str(v.get("reason", "")))
 	# A rebuilder keeps its young cornerstone.
-	var prospect := _with(base[2], {"id": "t_prospect", "overall": 69, "potential": 90, "age": 20.0})
+	var prospect := _with(base[2], {"id": "t_prospect", "overall": 77, "potential": 92, "age": 20.0})
 	var club_kid: Array = base.duplicate()
 	club_kid.append(prospect)
 	var reb := {"phase": "rebuilding", "name": "Collingwood", "names": {"t_prospect": "Kid Prospect"}}
@@ -4954,7 +4956,7 @@ func _test_selection_bars_remembered() -> void:
 			"Frozen, the same list is worked out once and gives the same bars")
 	second["x"] = 1
 	_check(str(TradeValue.selection_bars(list)) == str(plain), "A caller changing its copy changes nothing remembered")
-	Ovr.to(list[0], int(Ovr.of(list[0], 0)) + 9)
+	Ovr.to(list[0], int(Ovr.of(list[0], 0)) + 6)
 	b0 = TradeValue.bars_built
 	TradeValue.selection_bars(list)
 	_check(TradeValue.bars_built - b0 == 1, "A changed list is worked out again")
