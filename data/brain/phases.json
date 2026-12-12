@@ -275,6 +275,15 @@
 				]
 			},
 			{
+				"id": "hitout_to_first_hands_pct",
+				"value": 45.94,
+				"unit": "% of hit-outs",
+				"text": "Hit-outs after which a teammate of the man who hit it was the first to get the ball, 2026, every stoppage and not only centre ball-ups (44.36% in 2025). A check, not a setting.",
+				"src": [
+					"REPO-HITOUT-FIRST26"
+				]
+			},
+			{
 				"id": "mid_nearest_m",
 				"value": 5,
 				"unit": "m",

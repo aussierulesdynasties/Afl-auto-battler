@@ -7,8 +7,8 @@ extends RefCounted
 ## Built from the legal centre setup (BrainCentreSetup.place, then its own check
 ## problems_of) or not at all: a world that cannot be played whole holds no men
 ## and says why (data that did not read clean, a setup refused or faulted, a man
-## left out, a man with no Speed rating or no known hand, a ball that cannot
-## move, the wrong minds). Never half-built.
+## left out, a man with no Speed or Contested ball rating or no known hand, a
+## ball that cannot move, the wrong minds). Never half-built.
 ##
 ## The men are numbered home 0-17 then away 18-35, each side in the team
 ## screen's slot order (BrainRules.SLOT_KEYS); home is side 1 and kicks to +x.
@@ -46,11 +46,12 @@ extends RefCounted
 ## His hands reach from the grass to ruck_standing_reach_ratio times his
 ## height: the ruck's ratio (TOPEND15) stands in for every man until a line
 ## gives other men's (gap G7-standing-reach). When more than one can in the
-## same step (a fortieth of a second), the nearest takes it, and a dead heat
-## between them is a coin toss from the world's dice, so no side gains by being
-## listed first; each such take is counted in pack_gathers (what else happens in
-## a split-second gather is the director's to say). He holds it ("gather", by
-## him) where it was.
+## same step (a fortieth of a second), each man's chance is his Contested ball
+## rating's share of theirs, from the world's dice (body.json shared_ball,
+## DIR-2026-12-13-PACK): where each stands, his side and who is listed first count
+## for nothing. Each such take is counted in pack_gathers. A man there by himself
+## takes it, no dice. It never spills: spills come with the tackle. He holds it
+## ("gather", by him) where it was.
 ##
 ## Bodies are solid (BrainBodies, DIR-2026-12-13-SOLID): two men stop at shoulder
 ## width, each giving way equally, and a man running past slides around. While
@@ -129,8 +130,8 @@ var ruck_contest: BrainRuckContest = null
 var bodies: BrainBodies
 ## The step at which the ball-up's throw leaves the hand, -1 with none.
 var throw_step := -1
-## Takes where more than one man could have taken the ball and the nearest did
-## (a stand-in until the pack gather, step C3).
+## Takes where more than one man could have taken the ball and their Contested
+## ball ratings shared it out.
 var pack_gathers := 0
 ## The ball-up's tap once made, for tests and films: {t (s after the release),
 ## from, aim, n, planned, arm, body, in, vel, spin}; {} before it.
@@ -149,6 +150,8 @@ var _heard := PackedInt32Array()
 var _hit_told := false
 ## Each man's highest reach, standing, in m.
 var _reach_top := PackedFloat64Array()
+## Each man's Contested ball rating.
+var _contested := PackedFloat64Array()
 ## Each man's job as his mind last gave it ("" for none).
 var _jobs := PackedStringArray()
 ## The ball-up's tap (a ball-up only).
@@ -416,28 +419,26 @@ func _take() -> void:
 		return
 	if ruck_contest != null and ruck_contest.result == "":
 		return
-	var best: Array = []
-	var best_d := INF
-	var can := 0
-	var on := Vector2(ball.pos.x, ball.pos.y)
+	var there := PackedInt32Array()
+	var ratings := 0.0
 	for i in MEN:
 		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
 			continue
 		var mv: BrainMovement = men[i]["move"]
-		if not ball.can_take(mv.pos, mv.vel, _reach_top[i]):
-			continue
-		can += 1
-		var d := on.distance_to(mv.pos)
-		if d < best_d:
-			best_d = d
-			best = [i]
-		elif d == best_d:
-			best.append(i)
-	if best.is_empty():
+		if ball.can_take(mv.pos, mv.vel, _reach_top[i]):
+			there.append(i)
+			ratings += _contested[i]
+	if there.is_empty():
 		return
-	if can > 1:
+	var who := there[there.size() - 1]
+	if there.size() > 1:
 		pack_gathers += 1
-	var who: int = best[0] if best.size() == 1 else best[_dice.randi_range(0, best.size() - 1)]
+		var roll := _dice.randf() * ratings
+		for i in there:
+			roll -= _contested[i]
+			if roll < 0.0:
+				who = i
+				break
 	var by: Vector2 = (men[who]["move"] as BrainMovement).pos
 	ball.hold(who, Vector3(by.x, by.y, ball.pos.z))
 	happen("gather", who)
@@ -558,6 +559,7 @@ func _men_of(placed_men: Array) -> Array:
 		problems.append("world: no sourced ruck_standing_reach_ratio or gather_reach, so nobody's reach is known")
 		return []
 	_reach_top.clear()
+	_contested.clear()
 	var by := {}
 	for m in placed_men:
 		by["%d:%s" % [int(m["side"]), str(m["slot"])]] = m
@@ -574,6 +576,10 @@ func _men_of(placed_men: Array) -> Array:
 			var speed := BrainMovement.speed_of(p)
 			if is_nan(speed):
 				problems.append("world: %s has no Speed rating" % who)
+				continue
+			var contested := _contested_ball_of(p)
+			if is_nan(contested):
+				problems.append("world: %s has no Contested ball rating" % who)
 				continue
 			var hand := data.hand_of(p)
 			if hand == "":
@@ -594,4 +600,15 @@ func _men_of(placed_men: Array) -> Array:
 					"name": str(p.get("name", "")), "number": int(p.get("num", -1)), "club": str(p.get("club", "")),
 					"hand": hand, "move": mv})
 			_reach_top.append(ratio * float(tall) / 100.0)
+			_contested.append(contested)
 	return out
+
+
+## His Contested ball rating (attr.contested_ball), or NAN when he has none
+## above nothing: no data/brain line gives a default.
+static func _contested_ball_of(player: Dictionary) -> float:
+	var attr = player.get("attr", null)
+	var r = (attr as Dictionary).get("contested_ball", null) if attr is Dictionary else null
+	if not (r is int or r is float) or not (float(r) > 0.0):
+		return NAN
+	return float(r)

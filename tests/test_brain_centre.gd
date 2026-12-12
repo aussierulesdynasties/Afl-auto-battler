@@ -231,6 +231,11 @@ const FORWARD_SLOTS := ["FF", "FPL", "FPR", "HFF", "HFFL", "HFFR"]
 const WING_SLOTS := ["WL", "WR"]
 const DEAD_HEATS := 200
 const DEAD_HEAT_BAND := [72, 128]
+## Who wins a ball two or three reach together (DIR-2026-12-13-PACK): how often
+## each is played, and how many binomial spreads a share may be out by. Test
+## settings, not football.
+const PACK_BALLS := 600
+const PACK_SPREADS := 4.0
 ## How close the push he planned must land the ball to his aim: what the
 ## planner's passes leave over. A test-only slack, not football.
 const TAP_AIM_M := 0.05
@@ -301,6 +306,8 @@ func run() -> void:
 	_t("_test_world_hit_to_first_holder")
 	_t("_test_body_runs_with_a_moving_place")
 	_t("_test_dead_heat_favours_nobody")
+	_t("_test_a_shared_ball_goes_by_contested_ball")
+	_t("_test_only_men_who_reach_it_share_it")
 	_t("_test_every_man_his_job_at_the_ball_up")
 	_t("_test_every_man_has_the_right_man")
 	_t("_test_a_new_throw_hands_the_jobs_out_again")
@@ -1547,6 +1554,13 @@ func _test_world_refuses_by_name() -> void:
 	var no_speed := _with_change(sides[0], "C", func(p): (p["attr"] as Dictionary).erase("speed"))
 	cases.append(["a man with no Speed rating", bw.make(d, g, no_speed, sides[1], WORLD_SEED, minds, null),
 			"no Speed rating"])
+	for wrong in [null, "eighty", 0, -5, NAN]:
+		var no_rating := _with_change(sides[1], "IL", func(p):
+			(p["attr"] as Dictionary).erase("contested_ball")
+			if wrong != null:
+				(p["attr"] as Dictionary)["contested_ball"] = wrong)
+		cases.append(["a man whose Contested ball is %s" % str(wrong),
+				bw.make(d, g, sides[0], no_rating, WORLD_SEED, minds, null), "no Contested ball rating"])
 	var no_hand := _with_change(sides[1], "WL", func(p): p["hand"] = "X")
 	cases.append(["a man with no hand", bw.make(d, g, sides[0], no_hand, WORLD_SEED, minds, null), "hand"])
 	var no_height := _with_change(sides[0], "C", func(p): p.erase("height_cm"))
@@ -3551,13 +3565,17 @@ func _test_body_runs_with_a_moving_place() -> void:
 			str(still.pos), str(still.vel)])
 
 
-## Two men the same distance from the same ball in the same step: neither side
-## may gain by being listed first (the lower number used to take every one).
+## Two men of the same rating the same distance from the same ball in the same
+## step: neither side may gain by being listed first (the lower number used to
+## take every one).
 func _test_dead_heat_favours_nobody() -> void:
+	var even := func(p): (p["attr"] as Dictionary)["contested_ball"] = 70
+	var two := _sides()
+	two = [_with_change(two[0], "C", even), _with_change(two[1], "C", even)]
 	var home := 0
 	var away := 0
 	for s in DEAD_HEATS:
-		var w = _whole(_world(PlanMind.new(), WORLD_SEED + s), "the dead heat")
+		var w = _whole(_world(PlanMind.new(), WORLD_SEED + s, null, two), "the dead heat")
 		if w == null:
 			return
 		var at := Vector2(0.0, 0.0)
@@ -3573,6 +3591,109 @@ func _test_dead_heat_favours_nobody() -> void:
 			away += 1
 	_check(home + away == DEAD_HEATS and home >= DEAD_HEAT_BAND[0] and home <= DEAD_HEAT_BAND[1],
 			"a dead heat is a coin toss: home took %d and away %d of %d" % [home, away, DEAD_HEATS])
+
+
+## The same ball at the middle (`up` m off the grass) PACK_BALLS times over, with
+## only the men of `there` ([man, place, Contested ball, height in cm or 0 for
+## his own]) near it: {won: {man: times}, packs, rolled (balls that used the
+## world's dice)}, {} when no world was built.
+func _shared(there: Array, up := 0.0) -> Dictionary:
+	var rules = _cls("BrainRules")
+	var two := _sides()
+	var mind := PlanMind.new()
+	for t in there:
+		var side := 0 if int(t[0]) < 18 else 1
+		two[side] = _with_change(two[side], str(rules.SLOT_KEYS[int(t[0]) % 18]), func(p):
+			(p["attr"] as Dictionary)["contested_ball"] = t[2]
+			if int(t[3]) > 0:
+				p["height_cm"] = int(t[3]))
+		mind.targets[int(t[0])] = t[1]
+	var w = _whole(_world(mind, WORLD_SEED, null, two), "a shared ball")
+	if w == null:
+		return {}
+	var won := {}
+	var rolled := 0
+	for n in PACK_BALLS:
+		for t in there:
+			var mv = w.men[int(t[0])]["move"]
+			mv.pos = t[1]
+			mv.set_velocity(Vector2.ZERO)
+			mv.set_target(t[1])
+		if up > 0.0:
+			w.ball.launch(Vector3(0.0, 0.0, up), Vector3.ZERO, false, Vector3.ZERO)
+		else:
+			w.ball.roll(Vector2.ZERO, Vector2.ZERO)
+		var dice: int = w._dice.state
+		w.step()
+		if not w.ok():
+			_check(false, "a shared ball: %s" % _said(w))
+			return {}
+		rolled += 1 if int(w._dice.state) != dice else 0
+		var who := int(w.ball.holder)
+		won[who] = int(won.get(who, 0)) + 1
+	return {"won": won, "packs": int(w.pack_gathers), "rolled": rolled}
+
+
+## Two or three men at the ball in the same step: each man's chance is his
+## Contested ball rating's share of theirs, wherever each stands round it,
+## whichever side he is on and whoever is listed first (DIR-2026-12-13-PACK,
+## "A. Contested ball (Recommended)"; his example 72, 69 and 90 is here).
+func _test_a_shared_ball_goes_by_contested_ball() -> void:
+	var left := Vector2(-0.5, 0.0)
+	var right := Vector2(0.5, 0.0)
+	var cases := [
+		["the better man at home", [[6, left, 90, 0], [24, right, 60, 0]]],
+		["the better man away", [[6, left, 50, 0], [24, right, 75, 0]]],
+		["the better man much further off", [[6, Vector2(-0.8, 0.0), 90, 0], [24, Vector2(0.02, 0.0), 60, 0]]],
+		["the better man much nearer", [[6, Vector2(-0.02, 0.0), 90, 0], [24, Vector2(0.8, 0.0), 60, 0]]],
+		["two of the same side", [[7, left, 40, 0], [8, right, 80, 0]]],
+		["his example: McCluggage, Ashcroft and Serong",
+				[[7, left, 72, 0], [8, Vector2(0.0, 0.7), 69, 0], [24, right, 90, 0]]],
+		["a ball in the air all three can reach",
+				[[6, left, 30, 185], [8, Vector2(0.0, 0.7), 60, 185], [24, right, 90, 185]], 1.75],
+	]
+	for c in cases:
+		var got := _shared(c[1], c[2] if (c as Array).size() > 2 else 0.0)
+		if got.is_empty():
+			return
+		var all := 0.0
+		for t in c[1]:
+			all += float(t[2])
+		var bad := ""
+		var says: Array = []
+		var counted := 0
+		for t in c[1]:
+			var share := float(t[2]) / all
+			var took := int((got["won"] as Dictionary).get(int(t[0]), 0))
+			counted += took
+			says.append("%d of %d, his share %.0f" % [took, PACK_BALLS, share * PACK_BALLS])
+			if absf(took - share * PACK_BALLS) > PACK_SPREADS * sqrt(PACK_BALLS * share * (1.0 - share)):
+				bad = "man %d" % int(t[0])
+		_check(bad == "" and counted == PACK_BALLS and int(got["packs"]) == PACK_BALLS,
+				"%s: %s; %d counted as shared %s" % [c[0], ", ".join(says), int(got["packs"]), bad])
+
+
+## Only men whose hands can reach it have a share: a better man a few cm short
+## of it, or too short for a high ball, gets nothing, and a man there by himself
+## takes it however low his rating, with no roll of the dice.
+func _test_only_men_who_reach_it_share_it() -> void:
+	var d = _d()
+	if d == null:
+		return
+	var arm := float(d.number("gather_reach"))
+	var ratio := float(d.number("ruck_standing_reach_ratio"))
+	var cases := [
+		["a better man 2 cm short of it", [[6, Vector2(-0.5, 0.0), 1, 0], [24, Vector2(arm + 0.02, 0.0), 99, 0]], 0.0],
+		["a better man too short for a high ball",
+				[[6, Vector2(-0.5, 0.0), 1, 200], [24, Vector2(0.5, 0.0), 99, 170]], ratio * 1.85],
+	]
+	for c in cases:
+		var got := _shared(c[1], c[2])
+		if got.is_empty():
+			return
+		_check(int((got["won"] as Dictionary).get(6, 0)) == PACK_BALLS and int(got["packs"]) == 0 and int(got["rolled"]) == 0,
+				"%s gets none of %d: %s, %d shared, %d used the dice" % [c[0], PACK_BALLS, str(got["won"]), int(got["packs"]),
+				int(got["rolled"])])
 
 
 ## Each man's job from his position's own duty (slots.json P1): a back minds

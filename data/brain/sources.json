@@ -959,6 +959,11 @@
 			"path": "scripts/sim/MatchSim.gd",
 			"what": "_wet_fumble: a wet day's pick-up fumble, 0.06 x (1.20 - 0.60 x Contested ball / 100); the 0.06 is WEATHER_SIM's wet 'fumble'."
 		},
+		"REPO-HITOUT-FIRST26": {
+			"kind": "repo",
+			"path": "docs/research/wheelo/afl_player_stats_2026.json",
+			"what": "HitoutToFirstPossession (the share of a man's hit-outs after which a teammate got the first possession), weighted by each man's hit-outs: 45.94% in 2026, 44.36% in the 2025 file."
+		},
 		"REPO-GBG26": {
 			"kind": "repo",
 			"path": "tools/wheelo/seasons/2026.csv",
@@ -1122,6 +1127,13 @@
 			"words": "A. Solid bodies (Recommended)",
 			"where": "question box, 13 Dec 2026 00:47 AEDT, clip n3_solid_bodies",
 			"what": "Two men cannot stand in the same place: they stop at shoulder width, 44 cm, the width the rucks already use. Each gives way equally, and a man running past slides around. Being heavier does not help yet; that comes with the tackle. He was told the nearest man still always gets the ball, so it changes who wins about 1 in 3 ball-ups."
+		},
+		"DIR-2026-12-13-PACK": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Contested ball (Recommended)",
+			"where": "question box, 13 Dec 2026 about 01:50 AEDT, board n3_pack_board",
+			"what": "When two or three men reach the ball at the same moment, each man's chance is his Contested ball rating's share of theirs. He was told that being 10 cm closer then counts for nothing, that it never spills (spills would come with the tackle), that the side winning the tap gets the ball 48 times in 100 (37 before, 46 in the real 2026 season, a check only), and that this is only who gets hands on it first."
 		}
 	},
 	"gaps": {
