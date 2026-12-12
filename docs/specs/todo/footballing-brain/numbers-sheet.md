@@ -11,8 +11,8 @@ names what is missing. In each table the rows run in build order: the ball, then
 |---|---|---|---|---|
 | 0 | Throw-up height | about 4 m ("twice the height of your rucks and straight") | AFLQ-UMP26 | body `throw_up_height_m`; P1 |
 | 13 | When a ball is gathered | he holds it or otherwise has control of it | LAWS26 | body `gathered_when` |
-| 2 | Ruck's reach at full jump | 3.37-3.62 m; which reach each ruck has stays empty | TOPEND15 | body `ruck_reach_m` |
-| 3 | Ruck's jump | standing 0.70-0.78 m, running 0.85-0.91 m | AFL-RUCK13 | body `ruck_jump_standing_m`, `ruck_jump_running_m` |
+| 2 | Ruck's reach at full jump | 3.37-3.62 m, a check: each ruck reaches 1.333 times his height standing, each Ruck point above the No. 1 rucks' average (74.72) as if 0.115 cm taller (each point below, shorter), plus his jump | TOPEND15, DIR-2026-12-11-HIT, RUCK-RATES | body `ruck_reach_m`, `ruck_standing_reach_ratio`, `ruck_reach_per_rating_cm`, `ruck_rating_mean` |
+| 3 | Ruck's jump | standing 0.70-0.78 m, running 0.85-0.91 m; the game uses the middle of each, 0.74 m and 0.88 m | AFL-RUCK13 | body `ruck_jump_standing_m`, `ruck_jump_running_m` |
 | 24 | Tackle reach | about 1 m | GF26, GF21 | body `tackle_start` |
 | 25 | Tackle timing | 0.5-1 s after a gather in a pack | GF26, GF21 | body `tackle_arrives_s` |
 | 26 | Reaction | 0.7 s, counted from something new that changes his run (a tap, kick, handball, touch, landing, gather, his job changing); re-reckoning never restarts it | M-PC, DIR-2026-12-11-REACT | body `reaction_s` |
@@ -45,7 +45,7 @@ middle value is in the text, the range in the data.
 
 | # | Number | Measured | In data/brain |
 |---|---|---|---|
-| 0 | Throw to the ruck's hit | 1.24 s (1.12-1.45 s, 6 throws) | P1 |
+| 0 | Throw to the ruck's hit | 1.24 s (1.12-1.45 s, 6 throws) | P1; body `throw_top_m`, `throw_top_sd_m` (fitted to it with the 2.0 m release, `throw_release_m`, an estimate) |
 | 8, 7 | Where the hit comes down (the crumbing place); its speed is set by that flight | 1.3 m (0.75-5.03 m, 7) | P1 |
 | 16 | Hit to the first man holding the ball | 0.52 s (0.04-3.24 s, 8) | P1 |
 | 16 | Hit to his kick or handball | 2.2 s (1.0-4.4 s, 6; 5 kicks, 1 handball) | P1 |

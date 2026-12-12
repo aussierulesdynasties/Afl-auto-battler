@@ -16,7 +16,7 @@ const SUITE_SEED := 2045
 const PHONE := Vector2i(390, 844)
 ## The named player's overall at his peak is within this many points of the
 ## prospect's POT for at least NEAR_SHARE of the generated prospects.
-const LEVEL_BAND := 3.0
+const LEVEL_BAND := 2.16
 ## Held at what the Wheelo ratings of 2026-11-16 give (86% in band, 25% lacking
 ## the prospect's best attribute; 90% and 12% under the old ratings) until the
 ## plays-like lines are reassessed (director, 2026-11-16: "the whole plays like
@@ -113,7 +113,7 @@ func _run() -> void:
 
 ## A player with every rated attribute at `base`, then `bumps` added.
 func _man(id: String, role: String, cm: float, pot: int, bumps := {}, base := 45) -> Dictionary:
-	# 45 everywhere reads about OVR 59 as a Midfielder (Rating.stretch), under every ceiling these tests give.
+	# 45 everywhere reads about OVR 73 as a Midfielder (Rating.stretch), under every ceiling these tests give.
 	var a := {}
 	for key in Pr.ATTR_KEYS:
 		a[key] = base + int(bumps.get(key, 0))
@@ -132,11 +132,11 @@ const RUNNER := {"work_rate": 18, "kicking": 10, "handballing": 10, "contested_b
 
 
 func _test_position_decides() -> void:
-	var me := _man("me", "MID", 186.0, 80, BULL)
+	var me := _man("me", "MID", 186.0, 85, BULL)
 	me["real_name"] = ""
 	# The forward is the same man in every number; the midfielder is not.
-	var fwd := _man("fwd", "FWD", 186.0, 80, BULL)
-	var mid := _man("mid", "MID", 189.0, 84, RUNNER)
+	var fwd := _man("fwd", "FWD", 186.0, 85, BULL)
+	var mid := _man("mid", "MID", 189.0, 88, RUNNER)
 	_check(_named(me, [fwd, mid]) == "mid", "A midfielder is likened to a midfielder, not to a forward with his exact ratings and height")
 	me["role"] = "FWD"
 	_check(_named(me, [fwd, mid]) == "fwd", "The same man listed as a forward is likened to the forward")
@@ -146,66 +146,66 @@ func _test_position_decides() -> void:
 
 
 func _test_height_decides() -> void:
-	var me := _man("me", "DEF", 190.0, 80, BULL)
+	var me := _man("me", "DEF", 190.0, 85, BULL)
 	me["real_name"] = ""
 	# Similar height first: the exact ratings 10 cm away lose to near ratings 2 cm away.
-	var twin_tall := _man("twin_tall", "DEF", 200.0, 80, BULL)
-	var close := _man("close", "DEF", 192.0, 82, {"contested_ball": 14, "pressure": 8, "work_rate": -8, "kicking": -8, "handballing": -8})
+	var twin_tall := _man("twin_tall", "DEF", 200.0, 85, BULL)
+	var close := _man("close", "DEF", 192.0, 87, {"contested_ball": 14, "pressure": 8, "work_rate": -8, "kicking": -8, "handballing": -8})
 	_check(_named(me, [twin_tall, close]) == "close", "A real player within 4 cm is preferred to one 10 cm taller with the exact ratings")
 	# Inside the band, height is still part of the distance.
-	var plus1 := _man("plus1", "DEF", 191.0, 80, BULL)
-	var plus3 := _man("plus3", "DEF", 193.0, 80, BULL)
+	var plus1 := _man("plus1", "DEF", 191.0, 85, BULL)
+	var plus3 := _man("plus3", "DEF", 193.0, 85, BULL)
 	_check(_named(me, [plus3, plus1]) == "plus1" and _named(me, [plus1, plus3]) == "plus1",
 			"Of two real players with the same ratings, the one nearer his height is named, whatever the order")
 	# Nobody within 4 cm: the whole position is compared and height still counts.
-	var plus6 := _man("plus6", "DEF", 196.0, 80, BULL)
-	var plus12 := _man("plus12", "DEF", 202.0, 80, BULL)
+	var plus6 := _man("plus6", "DEF", 196.0, 85, BULL)
+	var plus12 := _man("plus12", "DEF", 202.0, 85, BULL)
 	_check(_named(me, [plus12, plus6]) == "plus6", "With nobody within 4 cm, the nearer height of two equal players is named")
 	me["height_cm"] = 199.0
 	_check(_named(me, [twin_tall, close]) == "twin_tall", "Make him 199 cm and the 200 cm player is named instead")
 	# A small forward with a star's ceiling: no real player is both of his level
 	# and his height, and he is still not likened to a key forward of his level.
-	var small := _man("me", "FWD", 176.0, 91, RUNNER)
+	var small := _man("me", "FWD", 176.0, 93, RUNNER)
 	small["real_name"] = ""
-	var key_fwd := _man("key_fwd", "FWD", 196.0, 91, RUNNER)
-	var small_fwd := _man("small_fwd", "FWD", 170.0, 89, {"work_rate": 14, "kicking": 8, "handballing": 8, "contested_ball": -8, "pressure": -4})
+	var key_fwd := _man("key_fwd", "FWD", 196.0, 93, RUNNER)
+	var small_fwd := _man("small_fwd", "FWD", 170.0, 92, {"work_rate": 14, "kicking": 8, "handballing": 8, "contested_ball": -8, "pressure": -4})
 	_check(_named(small, [key_fwd, small_fwd]) == "small_fwd",
-			"A 176 cm forward with 91 POT is likened to the 170 cm forward of 89, not the 196 cm forward with his exact ratings")
+			"A 176 cm forward with 93 POT is likened to the 170 cm forward of 92, not the 196 cm forward with his exact ratings")
 	var tall_small: float = PL.distance(PL.profile(small), PL.profile(key_fwd, true))
 	_check(tall_small >= 20.0 * PL.CM_POINTS + 16.0 * PL.FAR_POINTS - 0.01,
 			"20 cm costs %.1f rating points: 0.5 a centimetre and 2 more for each beyond 4" % tall_small)
 
 
 func _test_spread_decides() -> void:
-	var me := _man("me", "MID", 186.0, 82, BULL)
+	var me := _man("me", "MID", 186.0, 87, BULL)
 	me["real_name"] = ""
-	var bull := _man("bull", "MID", 186.0, 82, BULL)
-	var runner := _man("runner", "MID", 186.0, 82, RUNNER)
+	var bull := _man("bull", "MID", 186.0, 87, BULL)
+	var runner := _man("runner", "MID", 186.0, 87, RUNNER)
 	_check(_named(me, [runner, bull]) == "bull", "Same position, height and level: the contested bull is likened to the bull")
-	var other := _man("me", "MID", 186.0, 82, RUNNER)
+	var other := _man("me", "MID", 186.0, 87, RUNNER)
 	other["real_name"] = ""
 	_check(_named(other, [runner, bull]) == "runner", "And the runner to the runner")
 	# The spread is read at his max potential, not at tonight's rating.
-	var raw := _man("me", "MID", 186.0, 82, BULL, 40)
+	var raw := _man("me", "MID", 186.0, 87, BULL, 40)
 	raw["real_name"] = ""
-	_check(int(Rg.ovr(raw)) < 70 and _named(raw, [runner, bull]) == "bull",
-			"A raw prospect (%d now, 82 POT) is compared as he will be at 82" % int(Rg.ovr(raw)))
+	_check(int(Rg.ovr(raw)) < 78 and _named(raw, [runner, bull]) == "bull",
+			"A raw prospect (%d now, 87 POT) is compared as he will be at 87" % int(Rg.ovr(raw)))
 
 
 func _test_level_decides() -> void:
 	var men := []
-	for pot in [62, 70, 78, 86, 94]:
+	for pot in [72, 78, 84, 90, 95]:
 		men.append(_man("pot%d" % pot, "MID", 186.0, pot, BULL))
 	var named := []
-	for pot in [63, 71, 77, 85, 93]:
+	for pot in [73, 79, 83, 89, 95]:
 		var me := _man("me", "MID", 186.0, pot, BULL)
 		me["real_name"] = ""
 		named.append(_named(me, men))
-	_check(named == ["pot62", "pot70", "pot78", "pot86", "pot94"],
+	_check(named == ["pot72", "pot78", "pot84", "pot90", "pot95"],
 			"The same build at five ceilings names five real players, each of about that level (%s)" % str(named))
-	# Level is his POT itself, not his rating now: a raw ruck 40 points short
+	# Level is his POT itself, not his rating now: a raw ruck 29 points short
 	# of his POT is likened to a real ruck of about his POT (the real lists).
-	for case in [[200.0, 81], [206.0, 92]]:
+	for case in [[200.0, 86], [206.0, 94]]:
 		var raw := _man("me", "RUCK", float(case[0]), int(case[1]), {"ruck": 20, "contested_ball": 10}, 22)
 		raw["real_name"] = ""
 		var prof: Dictionary = PL.profile(raw)
@@ -214,30 +214,30 @@ func _test_level_decides() -> void:
 		for e in _db.plays_like_pool:
 			if str(e["role"]) == "RUCK":
 				best_gap = minf(best_gap, absf(float(e["peak"]) - float(case[1])))
-		_check(int(Rg.ovr(raw)) <= int(case[1]) - 30 and float(prof["peak"]) == float(case[1]),
+		_check(int(Rg.ovr(raw)) <= int(case[1]) - 22 and float(prof["peak"]) == float(case[1]),
 				"A raw ruck (%d now, %d POT) is compared at %d, his POT" % [
 				int(Rg.ovr(raw)), int(case[1]), int(prof["peak"])])
 		_check(not got.is_empty() and absf(float(got["peak"]) - float(case[1])) <= maxf(PL.NEAR_LEVEL, best_gap + 1.0),
 				"He is likened to a real ruck of about %d: %s, peak %d (the nearest real ruck is %d away)" % [
 				int(case[1]), str(got.get("real_name", "")), int(got.get("peak", 0)), int(best_gap)])
-	# Level and height are weighed together: his twin in height 12 points better
+	# Level and height are weighed together: his twin in height 9 points better
 	# loses to a player of his level 8 cm taller.
-	var mine := _man("me", "MID", 186.0, 72, BULL)
+	var mine := _man("me", "MID", 186.0, 79, BULL)
 	mine["real_name"] = ""
-	var star := _man("star", "MID", 186.0, 84, BULL)
-	var peer := _man("peer", "MID", 194.0, 73, BULL)
-	_check(_named(mine, [star, peer]) == "peer", "A 72 POT prospect is likened to the 73 a head taller, not the 84 of his exact height")
+	var star := _man("star", "MID", 186.0, 88, BULL)
+	var peer := _man("peer", "MID", 194.0, 80, BULL)
+	_check(_named(mine, [star, peer]) == "peer", "A 79 POT prospect is likened to the 80 a head taller, not the 88 of his exact height")
 	# Raising a prospect across the board moves the name to a higher-rated real player.
 	var pool: Array = _db.plays_like_pool
 	var higher := 0
 	var lower := 0
 	var tried := 0
 	for p in _prospects.slice(0, 120):
-		if int(p["potential"]) > 78:
+		if int(p["potential"]) > 84:
 			continue
 		tried += 1
 		var up: Dictionary = p.duplicate(true)
-		up["potential"] = int(p["potential"]) + 12
+		up["potential"] = int(p["potential"]) + 9
 		var was: Dictionary = PL.nearest(p, pool)
 		var now: Dictionary = PL.nearest(up, pool)
 		if float(now["peak"]) > float(was["peak"]):
@@ -246,7 +246,7 @@ func _test_level_decides() -> void:
 			lower += 1
 	_check(tried >= 30, "Enough generated prospects with room to raise (%d)" % tried)
 	_check(lower == 0 and higher >= int(ceil(tried * 0.95)),
-			"12 more points of POT names a higher-rated real player (%d of %d higher, %d lower)" % [higher, tried, lower])
+			"9 more points of POT names a higher-rated real player (%d of %d higher, %d lower)" % [higher, tried, lower])
 
 
 func _test_durability_is_not_compared() -> void:
@@ -256,13 +256,13 @@ func _test_durability_is_not_compared() -> void:
 			left_out.append(key)
 	_check(left_out == ["discipline", "durability"] and PL.KEYS.size() == Pr.ATTR_KEYS.size() - 2,
 			"Discipline and Durability are the two attributes left out (%s; %d compared)" % [str(left_out), PL.KEYS.size()])
-	var me := _man("me", "MID", 186.0, 82, BULL)
+	var me := _man("me", "MID", 186.0, 87, BULL)
 	me["real_name"] = ""
 	me["attr"]["durability"] = 95
 	# The runner shares his durability; the bull has none of it.
-	var runner := _man("runner", "MID", 186.0, 82, RUNNER)
+	var runner := _man("runner", "MID", 186.0, 87, RUNNER)
 	runner["attr"]["durability"] = 95
-	var bull := _man("bull", "MID", 186.0, 82, BULL)
+	var bull := _man("bull", "MID", 186.0, 87, BULL)
 	bull["attr"]["durability"] = 30
 	_check(_named(me, [runner, bull]) == "bull", "A durable bull is likened to the bull who is often hurt, not the durable runner")
 
@@ -270,10 +270,10 @@ func _test_durability_is_not_compared() -> void:
 func _test_strengths_count_for_more() -> void:
 	# Each real player misses him by 20 points in one attribute: one in the
 	# thing he is best at, the other in something he is ordinary at.
-	var me := _man("me", "MID", 186.0, 80, {"work_rate": 25})
+	var me := _man("me", "MID", 186.0, 85, {"work_rate": 25})
 	me["real_name"] = ""
-	var no_run := _man("no_run", "MID", 186.0, 80, {"work_rate": 5})
-	var no_mark := _man("no_mark", "MID", 186.0, 80, {"work_rate": 25, "contested_marking": -20})
+	var no_run := _man("no_run", "MID", 186.0, 85, {"work_rate": 5})
+	var no_mark := _man("no_mark", "MID", 186.0, 85, {"work_rate": 25, "contested_marking": -20})
 	for q in [me, no_run, no_mark]:
 		q["potential"] = int(Rg.ovr(q))   # compared as rated: nobody is lifted
 	var a: Dictionary = PL.profile(me)
@@ -382,10 +382,10 @@ func _test_500_generated_prospects() -> void:
 			near_cm += 1
 		worst_cm = maxf(worst_cm, cm)
 		# A real player of his position inside both bands exists: the name is inside both.
-		if pool.any(func(c): return str(c["role"]) == str(p["role"]) and absf(float(c["height"]) - float(p["height_cm"])) <= 4.0 and absf(float(c["peak"]) - float(p["potential"])) <= 5.0):
+		if pool.any(func(c): return str(c["role"]) == str(p["role"]) and absf(float(c["height"]) - float(p["height_cm"])) <= 4.0 and absf(float(c["peak"]) - float(p["potential"])) <= PL.NEAR_LEVEL):
 			if cm > 4.0:
 				far_cm_unforced += 1
-			if gap > 5.0:
+			if gap > PL.NEAR_LEVEL:
 				far_level_unforced += 1
 		# His best attribute at his peak, and how far under it the named player is.
 		var mine: PackedFloat32Array = PL.profile(p)["vec"]
@@ -401,8 +401,8 @@ func _test_500_generated_prospects() -> void:
 	var most := 0
 	for k in times:
 		most = maxi(most, int(times[k]))
-	_check(far_level_unforced == 0, "Nobody is likened to a player more than 5 from his POT when one within 5 and within 4 cm exists (%d)" % far_level_unforced)
-	_check(worst_level <= 8.0, "No named player's peak is more than 8 from the prospect's POT (widest %d)" % int(worst_level))
+	_check(far_level_unforced == 0, "Nobody is likened to a player more than %.1f from his POT when one within it and within 4 cm exists (%d)" % [PL.NEAR_LEVEL, far_level_unforced])
+	_check(worst_level <= 5.76, "No named player's peak is more than 5.76 from the prospect's POT (widest %d)" % int(worst_level))
 	_check(worst_cm <= 10.0, "No named player is more than 10 cm from the prospect (widest %d)" % int(worst_cm))
 	_check(lacks_strength <= int(n * LACKS_SHARE),
 			"The prospect's best attribute is 15 or more points lower in the named player for at most %d%% (%d of %d)" % [int(LACKS_SHARE * 100), lacks_strength, n])
@@ -412,8 +412,8 @@ func _test_500_generated_prospects() -> void:
 	_check(moved == 0, "Asked again, and through the line the screens show, the name is the same (%d moved)" % moved)
 	_check(names.size() >= 40, "500 prospects name at least 40 different real players (%d)" % names.size())
 	_check(in_band >= int(ceil(n * NEAR_SHARE)),
-			"The named player's peak overall is within %d of the prospect's POT for at least %d%% (%d of %d)" % [int(LEVEL_BAND), int(NEAR_SHARE * 100), in_band, n])
-	_check(far_cm_unforced == 0, "Nobody is likened to a player more than 4 cm off when one within 5 of his POT and within 4 cm exists (%d)" % far_cm_unforced)
+			"The named player's peak overall is within %.2f of the prospect's POT for at least %d%% (%d of %d)" % [LEVEL_BAND, int(NEAR_SHARE * 100), in_band, n])
+	_check(far_cm_unforced == 0, "Nobody is likened to a player more than 4 cm off when one within %.1f of his POT and within 4 cm exists (%d)" % [PL.NEAR_LEVEL, far_cm_unforced])
 	var intl := _prospects.filter(func(p): return p.has("intl"))
 	_check(intl.size() >= 5, "The generated classes hold international prospects (%d)" % intl.size())
 	for p in intl:
@@ -480,7 +480,7 @@ func _test_same_after_the_lists_age() -> void:
 	# A career ages and retrains the listed players in place; the comparison
 	# is with the lists as they were at the start.
 	for q in _db.players:
-		q["potential"] = maxi(30, int(Rg.ovr(q, 45)) - 15)
+		q["potential"] = maxi(46, int(Rg.ovr(q, 60)) - 11)
 		q["age"] = float(q["age"]) + 15.0
 		for key in q["attr"]:
 			q["attr"][key] = maxi(1, int(q["attr"][key]) - 15)

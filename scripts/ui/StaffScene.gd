@@ -148,6 +148,21 @@ func _build() -> void:
 			body.add_child(UiKit.rule())
 
 	body.add_child(UiKit.spacer(UiKit.Space.LOOSE))
+	# On a PC the two buttons share a line, so the screen still fits without scrolling.
+	var buttons: BoxContainer = UiKit.hbox() if wide else VBoxContainer.new()
+	if not wide:
+		buttons.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+	# Every coach we could go after, and the ones you are watching (row 191).
+	if mine:
+		var board := UiKit.btn("Coach board", UiKit.BODY)
+		board.name = "CoachBoard"
+		if wide:
+			board.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			board.custom_minimum_size = Vector2(220, 44)
+		else:
+			board.custom_minimum_size.y = 44
+		board.pressed.connect(func(): Router.go("coach_board"))
+		buttons.add_child(board)
 	var others := UiKit.btn("Our club" if not mine else "Another club's staff", UiKit.BODY)
 	others.name = "OtherClubs"
 	# On a PC it reads as a button (an outline), not a stray line of text.
@@ -162,7 +177,8 @@ func _build() -> void:
 		else:
 			_others_open = not _others_open
 		_build())
-	body.add_child(others)
+	buttons.add_child(others)
+	body.add_child(buttons)
 	if _others_open and mine:
 		var opts := []
 		for code in GameDB.active_clubs(GameState.season_year):
@@ -348,6 +364,7 @@ func _coach_row(job: String, c: Dictionary, releasable := false) -> Control:
 		term.name = "ContractEnds_" + job
 		term.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(term)
+		v.add_child(CoachOffer.ask(str(c["cid"]), job))
 	for n in v.find_children("*", "Control", true, false):
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# The row grows with its lines (a wrapped term, a promise): a Button does
@@ -374,6 +391,7 @@ func _coach_row(job: String, c: Dictionary, releasable := false) -> Control:
 		keep.name = "Resign_" + job
 		keep.custom_minimum_size = Vector2(92, 44)
 		keep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		keep.disabled = GameState.coach_short(str(c["cid"]), job) > 0
 		keep.pressed.connect(func():
 			GameState.resign_staff(str(c["cid"]))
 			_build())
@@ -434,6 +452,11 @@ func _vacancy_card(job: String, vac: Dictionary) -> Control:
 		GameState.auto_fill_staff(job)
 		_build())
 	v.add_child(auto)
+	if not GameState.can_auto_fill(job):
+		auto.disabled = true
+		var none := UiKit.lbl("Nobody we can pay. %s" % CoachOffer.short_rule(), UiKit.SMALL, UiKit.EMPH, true)
+		none.name = "AutoFillShort_" + job
+		v.add_child(none)
 	return _padded(v)
 
 
@@ -466,7 +489,9 @@ func _candidate_row(job: String, c: Dictionary, i: int) -> Control:
 			info.add_child(UiKit.stake_row("%s: %s" % ["Gain" if side == "gain" else "Consequence", str(line)],
 					"Stake_%s_%d_%d" % [job, i, k]))
 			k += 1
+	info.add_child(CoachOffer.ask(str(c["cid"]), job))
 	var pick := UiKit.btn("Appoint", 14)
+	pick.disabled = GameState.coach_short(str(c["cid"]), job) > 0
 	pick.name = "Appoint_%s_%d" % [job, i]
 	pick.custom_minimum_size = Vector2(92, 44)
 	pick.size_flags_vertical = Control.SIZE_SHRINK_CENTER

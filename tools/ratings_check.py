@@ -9,8 +9,8 @@ a new career opens them) and checks them against the honours the data holds
 from AFL Tables' season rows):
 
   honoured now   the data season's All-Australians and club champions and its
-                 Brownlow top 10: where they rate (median, lowest, under 80)
-  ceilings       how many 95+ and 90+ potentials, and how many of those men
+                 Brownlow top 10: where they rate (median, lowest, under 85)
+  ceilings       how many 96+ and 92+ potentials, and how many of those men
                  never had an honour in their real careers (a dud's ceiling)
 
     godot --headless --path . --script tools/ratings_dump.gd -- <dir>
@@ -86,23 +86,23 @@ def report(d, hon, ever):
         rows = read(path)
         lists = [r for r in rows if r["kind"] == "list"]
         ovr = sorted(int(r["overall"]) for r in lists)
-        line = ["%s start (rated on %d): %d listed, median %d, 80+ %d, 90+ %d" % (
-            start, season, len(ovr), ovr[len(ovr) // 2], sum(v >= 80 for v in ovr), sum(v >= 90 for v in ovr))]
+        line = ["%s start (rated on %d): %d listed, median %d, 85+ %d, 92+ %d" % (
+            start, season, len(ovr), ovr[len(ovr) // 2], sum(v >= 85 for v in ovr), sum(v >= 92 for v in ovr))]
         for kind, label in (("aa", "All-Australians"), ("br10", "Brownlow top 10"), ("bf", "club champions")):
             want = hon[season][kind]
             got = sorted(int(r["overall"]) for r in lists if (norm(r["first"])[:1], norm(r["last"]), r["club"]) in want)
             if got:
                 low = [("%s %s %s" % (r["first"], r["last"], r["overall"])) for r in lists
-                       if (norm(r["first"])[:1], norm(r["last"]), r["club"]) in want and int(r["overall"]) < 80]
-                line.append("  %d %s %s: median %d, lowest %d, under 80: %d%s" % (
+                       if (norm(r["first"])[:1], norm(r["last"]), r["club"]) in want and int(r["overall"]) < 85]
+                line.append("  %d %s %s: median %d, lowest %d, under 85: %d%s" % (
                     season, label, "(%d found)" % len(got), got[len(got) // 2], got[0], len(low),
                     (" (" + ", ".join(low) + ")") if low else ""))
         pot = [r for r in rows if r["potential"]]
-        for cut in (95, 90):
+        for cut in (96, 92):
             hi = [r for r in pot if int(r["potential"]) >= cut]
-            dud = [r for r in hi if (norm(r["first"]), norm(r["last"])) not in ever and int(r["overall"]) < cut - 10]
-            line.append("  potential %d+: %d, of them %d with no honour in their real career and rated 10+ under it%s" % (
-                cut, len(hi), len(dud), (" (e.g. " + ", ".join("%s %s %s/%s" % (r["first"], r["last"], r["overall"], r["potential"]) for r in dud[:8]) + ")") if dud and cut == 95 else ""))
+            dud = [r for r in hi if (norm(r["first"]), norm(r["last"])) not in ever and int(r["overall"]) < cut - 7.2]
+            line.append("  potential %d+: %d, of them %d with no honour in their real career and rated 7.2+ under it%s" % (
+                cut, len(hi), len(dud), (" (e.g. " + ", ".join("%s %s %s/%s" % (r["first"], r["last"], r["overall"], r["potential"]) for r in dud[:8]) + ")") if dud and cut == 96 else ""))
         out.append("\n".join(line))
     return "\n\n".join(out)
 

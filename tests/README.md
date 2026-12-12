@@ -7,11 +7,10 @@ intake harness), with a pass/fail table at the end:
 ```sh
 GODOT=/path/to/godot tools/run_tests.sh ai save  # just some suites
 tools/run_tests.sh --verbose ai                  # every step and suite line (default: failures and one summary line)
-GO="<the director's exact words>" GODOT=/path/to/godot tools/run_tests.sh  # everything
+GODOT=/path/to/godot tools/run_tests.sh  # everything (long: prefer CI)
 ```
 
-The full run needs the director's go: the `rule_guard.py` hook refuses it, and any suite run in the
-background or with a Bash timeout over 5 minutes, without `GO="<his words>"` (docs/RULE_ENFORCEMENT_HOOKS.md).
+The full run takes a long time on this PC; run only the suites your change touches and let CI run the rest.
 
 GitHub Actions (`.github/workflows/tests.yml`) runs the same script on every
 pull request and every push to `main`, with Godot 4.7.2 downloaded and cached.
@@ -99,7 +98,7 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `legacy_start_2020` | The 2020 Legacy start: the set loads (18 clubs rated on 2019), a Richmond career replaces Damien Hardwick, every club has its real coach and captain, the hub season's clock, and the 2020 season rolls into 2021 |
 | `legacy_2020_long` | Nightly: the seeded 2020 Richmond career skips and rolls every season from 2020 to 2028, no end year |
 | `career` | Games, goals and club stints across a dynasty |
-| `coaches` | The coaching world: six jobs a club, records, grades, the Staff screen |
+| `coaches` | The coaching world: six jobs a club, records, grades, the Staff screen, the coach board, watchlist, signing a coach out of work, approaching a rival's and making room in a filled job, and rival clubs doing the same (sideways moves, making room) |
 | `coach_market` | Coach moves, hiring, sackings, retirements, assistant contracts |
 | `coach_pathway` | Retired players becoming coaches, and the record they carry |
 | `coach_effects` | What coaching does: teaching, tactics, man-management |
@@ -248,6 +247,8 @@ More suites, A to Z (one line each from the suite's header comment):
 | `rowgap` | A number sits next to the name it belongs to |
 | `save_release` | Release engineering for saves: a frozen fixture for every save version written |
 | `score_clock` | The score and the clock never leave the match screen on an upright phone |
+| `economy` | Every club's money by the same rules: rivals' department splits and what they drive, fines, save and load |
+| `club_money` | Club revenue, the soft cap and its tax, coach wages, paying over a coach's ask, the Budget tab and the offers |
 | `scouting_list` | The scouting list: add and remove, the cap, a listed prospect's read narrowing faster |
 | `scroll` | Scrolling never fights the player (no sticky bar or jump back up) |
 | `second_tier` | The real second tier by season (Legacy L7, SecondTier); a 2026 career unchanged |

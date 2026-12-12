@@ -105,7 +105,7 @@ func _run() -> void:
 		# Nobody young near a senior spot: every player 21 or under is well short.
 		for p in _state.my_list:
 			if _state.is_young(p):
-				Ovr.to(p, 40)
+				Ovr.to(p, 56)
 		var ui6: Node = await _open("selection", "Selection")
 		ui6.call("_apply_strategy", "youth")
 		await _raise()
