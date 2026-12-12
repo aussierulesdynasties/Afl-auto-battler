@@ -23,6 +23,7 @@ func run() -> void:
 	_t("_test_drop_one_first")
 	_t("_test_making_room_is_costed")
 	_t("_test_auto_fill_is_costed")
+	_t("_test_every_contract_is_costed")
 	_t("_test_a_new_season")
 	_t("_test_save_and_reload")
 	_t("_test_old_save")
@@ -311,6 +312,25 @@ func _test_auto_fill_is_costed() -> void:
 	_check(GameState.club_staff("GCS").has("SA") and ClubBudget.total_m(GameState.department_budget) < before
 			and int(ClubMoney.book(GameState, "GCS", GameState.money_year())["left"]) >= 0, "The club fills it and a department pays")
 	_check(GameState.news.any(func(n): return str(n.get("text", "")).contains("to pay the coaches the club signed for us")), "The news says which")
+
+
+## A rival re-signs a coach, and we promote one, only when the money covers it.
+func _test_every_contract_is_costed() -> void:
+	_career("GEE")
+	var coaches: Dictionary = GameState.coaches
+	var sa: Dictionary = GameState.club_staff("CAR")["SA"]
+	var bill := ClubMoney.staff_wages(coaches, "CAR", "SA") + ClubMoney.coach_ask(sa, "SA")
+	_check(CoachMarket._can_keep(coaches, sa, {"CAR": {"most": bill, "easy": bill}}), "Carlton keeps him with the exact money")
+	_check(not CoachMarket._can_keep(coaches, sa, {"CAR": {"most": bill - 1, "easy": bill}}), "A dollar short, it can't")
+	_check(CoachMarket._can_keep(coaches, sa, {}), "With no soft cap he is kept")
+	var staff := GameState.club_staff("GEE")
+	CoachMarket.release(coaches, str(staff["SA"]["cid"]), GameState.season_year)
+	GameState.coach_approaches = [{"cid": str(staff["MID"]["cid"]), "from_job": "MID", "club": "CAR", "job": "SA",
+			"over": 0.0, "choice": "", "text": ""}]
+	_check(GameState.approach_promote_block(0) == "", "We can promote him")
+	staff["FWD"]["wage"] = 6000000
+	_check(GameState.approach_promote_block(0) != "", "With $6m already on one coach we can't")
+	_check(GameState.answer_approach(0, "promote") != "" and str(staff["MID"]["job"]) == "MID", "And nothing moves")
 
 
 ## Every rival's coaches and departments fit its money once the market has run.

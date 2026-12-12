@@ -700,7 +700,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 		elif int(c.get("contract_to", year + 1)) <= year:
 			# A coach who met his goal has earned his renewal; otherwise the club
 			# keeps him only if no better candidate would take the job.
-			if bool(r.get("met", false)) or renews(coaches, c, year, seed, my_club):
+			if _can_keep(coaches, c, money) and (bool(r.get("met", false)) or renews(coaches, c, year, seed, my_club)):
 				var won := str(ctx.get("premier", "")) == club
 				c["contract_to"] = year + term_years(c, "SC", bool(r.get("met", false)) or won)
 				_pay(c)
@@ -716,7 +716,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 		if str(c.get("status", "")) != "club" or str(c.get("job", "")) == "SC" \
 				or str(c.get("club", "")) == my_club or int(c.get("contract_to", year + 1)) > year:
 			continue
-		if renews(coaches, c, year, seed, my_club):
+		if _can_keep(coaches, c, money) and renews(coaches, c, year, seed, my_club):
 			c["contract_to"] = year + term_years(c, str(c["job"]))
 			_pay(c)
 		else:
@@ -900,6 +900,15 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 ## (hire_score) before a club makes room for him: well past CHANGE_COST, the
 ## gap that ends a renewal, since this ends a contract with time left on it.
 const ROOM_MARGIN := 0.25
+## Whether a rival can pay what its coach `c` asks to re-sign, beside the rest of its staff
+## (your staff are checked the same way: GameState._settle_staff_contracts).
+static func _can_keep(coaches: Dictionary, c: Dictionary, money: Dictionary) -> bool:
+	var club := str(c["club"])
+	var job := str(c["job"])
+	var purse: Dictionary = money.get(club, NO_LIMIT)
+	return ClubMoney.staff_wages(coaches, club, job) + ClubMoney.counted(ClubMoney.coach_ask(c, job), job) <= int(purse["most"])
+
+
 ## A club whose money the caller did not give (the `money` context): never short.
 const NO_LIMIT := {"most": 1000000000, "easy": 1000000000}
 
@@ -955,6 +964,10 @@ static func _ai_make_room(coaches: Dictionary, clubs: Array, my_club: String, ye
 			var best_score := -INF
 			var purse: Dictionary = money.get(club, NO_LIMIT)
 			var paid := ClubMoney.staff_wages(coaches, club, job)
+			# The man who steps down is still paid, at his new job's wage.
+			var lower := step_down_job(inc, _open_jobs(coaches, club)) if would_step_down(inc, year) else ""
+			if lower != "":
+				paid += ClubMoney.coach_ask(inc, lower)
 			for cid in coaches:
 				var c: Dictionary = coaches[cid]
 				if moved.has(cid) or promised.has(cid) or held.has(cid):

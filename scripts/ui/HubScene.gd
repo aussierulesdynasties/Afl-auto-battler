@@ -2242,6 +2242,11 @@ func _approach_cards() -> Control:
 			card.add_child(_approach_option(i, "promote", "Senior assistant now",
 					"The job is his next season on %s a season. He's on %s now. His %s job opens for you to fill." % [
 						ClubMoney.text(ClubMoney.coach_ask(c, "SA"), year), ClubMoney.text(int(c.get("wage", 0)), year), job_word]))
+		elif not Coaches.staff(GameState.coaches, GameState.my_club).has("SA") and str(a["from_job"]) != "SA":
+			var cannot := UiKit.lbl(GameState.approach_promote_block(i), UiKit.BODY, UiKit.EMPH, true)
+			cannot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cannot.name = "Approach_%d_short" % i
+			card.add_child(cannot)
 		if GameState.approach_promise_block(i) == "":
 			card.add_child(_approach_option(i, "promise", "Promise the job",
 					"Senior assistant by %d. Give the job to anyone else or miss the date, and every later offer to him weighs %d less." % [

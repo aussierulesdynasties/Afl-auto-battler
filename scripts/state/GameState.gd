@@ -18606,7 +18606,15 @@ func approach_promote_block(i: int) -> String:
 	if staff.has("SA"):
 		var sa: Dictionary = coaches.get(str(staff["SA"]), {})
 		return "%s is your senior assistant." % _coach_name(sa)
-	return ""
+	return "We can't pay him, even with every department at Minimal." if approach_promote_short(i) else ""
+
+
+## Whether his senior assistant's wage is past what we could pay next season with every
+## department at Minimal: rivals answer before the off-season, when next year's are still to set.
+func approach_promote_short(i: int) -> bool:
+	var year := season_year + 1
+	var dials := int(round(ClubBudget.AREA_ORDER.size() * ClubBudget.cost_m(0) * 1000000.0))
+	return _bill_with(str(coach_approaches[i]["cid"]), "SA", 0.0) + dials > ClubMoney.spendable(self, my_club, year)
 
 
 ## Answer approach `i`: "promote" (senior assistant), "stay" (ask him to
