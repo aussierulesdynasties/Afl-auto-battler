@@ -77,6 +77,7 @@ uniform float facing_reach = 0.0;
 // whose windows light after dark (oval_night, 0 by day .. 1 at night).
 uniform bool lit_windows = false;
 uniform int faces = 0;   // a sheet drawn twice (GroundModels.SHELL "both"): 1 its front face only, 2 its back only
+// 3 (GroundModels.FRONT_ONLY): its front face only, but both cast its shadow (the MCG clear band's top: seen through from below, its sun shadow as before)
 uniform float windows_from = 0.0;   // no office windows inside this many metres of the centre (the stadium's own glass)
 global uniform float oval_night;
 // A paint warmed against the day's blue sky light (GroundModels.night_tint) is taken back to its grey under the night
@@ -119,7 +120,7 @@ vec4 sheet(vec2 uv, vec2 pick) {
 }
 
 void fragment() {
-	if ((faces == 1 && !FRONT_FACING) || (faces == 2 && FRONT_FACING)) {
+	if ((faces == 1 && !FRONT_FACING) || (faces == 2 && FRONT_FACING) || (faces == 3 && !FRONT_FACING && !IN_SHADOW_PASS)) {
 		discard;
 	}
 	vec4 a = (atlas ? sheet(UV, UV2) : texture(albedo_tex, UV * uv_scale.xy + uv_offset.xy)) * albedo_col;

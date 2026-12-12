@@ -350,24 +350,27 @@ const MATERIAL_FIX := {
 		"roof_north": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(1.111, 1.118, 1.171)},
 		"roof_mint": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(1.228, 1.164, 1.205)},
 		"roof_walk": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.944, 0.95, 0.995)},
-		# The roof's underside from the field (photo R2, 2022, overcast; judged in the wet light): the sheet dark grey,
-		# the north's (59, 59, 58); the Warne side's in four strips front to back fitted to R2's left roof rows (76 to 34, neutral grey; one paint read warm
-		# and flat, 44, 40, 38); its trusses and lamp gantry black steel (49, 48, 52); the north's
-		# clear band pale (210, 205, 199) with the sky through it; the turf's bounce had turned the plain soffit a flat green
-		# (25, 38, 36). Paints are neutral grey (the sheet's true colour): a light's cast is fixed in the light, never
-		# cancelled in paint (a tint tuned in the wet light turned the underside lilac in sun, 12 Dec). Each name keeps "soffit": the stand shader greys a soffit sliver seen from above (t66d) and the
-		# night roof lights are placed on soffit surfaces (Oval3DTowers).
-		"roof_soffit_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.43, 1.43, 1.43)},
-		"roof_soffit_s0": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.921, 1.921, 1.921)},
-		"roof_soffit_s1": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.527, 1.527, 1.527)},
-		"roof_soffit_s2": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.14, 1.14, 1.14)},
-		"roof_soffit_s3": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(0.835, 0.835, 0.835)},
-		"roof_soffit_c": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(4.891, 4.891, 4.891)},
-		# its steel: a shade darker than the sheet, as in R2 (plain dark steel read near black, 3.2 read paler than the sheet)
-		"roof_rafter": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(2.0, 1.78, 1.6)},
-		# the north's steel under its glass: R2's dark steel there reads 57-59 (median below 80, x 1100-1368 y 90-225 of
-		# 1368); 2.0 read 44-45 (12 Dec, round 2)
-		"roof_rafter_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(3.0, 2.67, 2.4)},
+		# The roof's underside: each paint its TRUE colour, never a lift fitted to a frame (13 Dec, Board U). albedo_color
+		# multiplies the texture and is read as sRGB (4.891 was 40.8x in light), so the rule is on the product: at most 1.
+		# The sheet, every strip: the texture's own pale grey (paint.py deck 196, 200, 204; 0.546 in light), an assumption
+		# to be fitted against the stands once the bounce is occluded; photo 12 (2024, floodlit from below) shows a pale
+		# ribbed sheet. What R2 shows darker than that (59, 59, 58 north; 76 to 34 Warne) is light, fixed in the light.
+		# Each name keeps "soffit": the stand shader greys a soffit sliver seen from above (t66d) and the night roof
+		# lights are placed on soffit surfaces (Oval3DTowers).
+		"roof_soffit_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.0, 1.0, 1.0)},
+		"roof_soffit_s0": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.0, 1.0, 1.0)},
+		"roof_soffit_s1": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.0, 1.0, 1.0)},
+		"roof_soffit_s2": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.0, 1.0, 1.0)},
+		"roof_soffit_s3": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.0, 1.0, 1.0)},
+		# the north's clear band seen from below: clear sheeting, so the sky and the steel above show through it, dimmed by
+		# the sheet's colour (a multiply over what is behind: its transmission); its top (roof_mint) is drawn from above
+		# only (FRONT_ONLY) and still casts its shadow
+		"roof_soffit_c": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_MUL,
+				"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "disable_fog": true, "albedo_color": Color(1.0, 1.0, 1.0)},
+		# the steel (trusses, rafters, gantry), both roofs: grey painted steel, flat (photo 12: grey beam faces, no texture
+		# to see; the old texture was near black steel, 0.054), 0.7 x the sheet as R2 shows them under one light (49 vs 59)
+		"roof_rafter": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.65, 0.65, 0.65)},
+		"roof_rafter_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.65, 0.65, 0.65)},
 		# The north stands' masts and ties: pale painted tubes in Google Earth, not dark galvanised.
 		"steel_galv": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
 		# PC GPU check against the 2022-26 photos (2026-11-30): the six light towers are painted white, they rendered
@@ -900,6 +903,8 @@ static func instantiate(slug: String, base := "") -> Node3D:
 				_paint_vertex_colours(model)
 			if MATERIAL_FIX.has(slug):
 				_fix_materials(model, MATERIAL_FIX[slug])
+			if FRONT_ONLY.has(slug):
+				_front_only(model, FRONT_ONLY[slug])
 			_plain_alpha(model)
 			if OPEN_GROUND.has(slug):
 				_open_ground(model, OPEN_GROUND[slug])
@@ -3369,6 +3374,25 @@ static func _sign_depth(model: Node) -> void:
 				done[m] = own
 			mi.set_surface_override_material(i, done[m])
 
+
+## Sheets drawn from their front (normal) side only, by material: the stand shader (Oval3DTurf.light_stands) is
+## double-sided, so these are marked in each mesh's "faces" meta (3: front face only, its shadow from both). The MCG's
+## clear band: its top (roof_mint, every normal up) seen from above as before, nothing from below, where the sky shows
+## through the clear sheet's underside (roof_soffit_c, see MATERIAL_FIX).
+const FRONT_ONLY := {"mcg": ["roof_mint"]}
+
+
+static func _front_only(model: Node, names: Array) -> void:
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var faces: Dictionary = mi.get_meta("faces", {})
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i)
+			if m != null and m.resource_name in names:
+				faces[m.resource_name] = 3
+		if not faces.is_empty():
+			mi.set_meta("faces", faces)
 
 ## MATERIAL_FIX: each named material on `model` gets its own copy with the listed values.
 static func _fix_materials(model: Node, fixes: Dictionary) -> void:
