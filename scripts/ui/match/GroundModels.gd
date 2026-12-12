@@ -401,6 +401,7 @@ const MATERIAL_FIX := {
 		"sw_recess_lo": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_recess_glz": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_ribbon": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
+		"sw_ribbon2a": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_soffit": {"albedo_color": Color(1.9, 1.76, 1.55), "metallic_specular": 0.0},
 		"sw_tread": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},
 		"sw_tread_riser": {"albedo_color": Color(0.45, 1.3, 2.0), "metallic_specular": 0.0},
@@ -651,7 +652,11 @@ const SEAT_COLOURS := {
 	# (L3 x 120-570 y 1200-1320, L2b x 150-620 y 1520-1560), the true colour with no lift
 	"seat_mcg_sw_l3": Color(0.02, 0.11, 0.24), "seat_mcg_sw_l3r": Color8(147, 125, 122),
 	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color8(148, 128, 128),
-	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.03, 0.05, 0.25),
+	# (e5) the right block's L2a: photo R2's teal (2022, overcast), the sRGB median of its front rows (x 195-625 y 1783-1826:
+	# 40, 56, 75), the most open rows, as the Ponsford's middle tier took its open tiers' value; its back rows read 16, 24, 33
+	# (the ledge's and L3's shade, the light's), the whole block 24, 37, 54. Bearings 194-228 are not in R2: 07 (2013)
+	# showed blue there. The stand's main L2a (to 194) keeps 07's navy
+	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color8(40, 56, 75),
 	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51), "seat_mcg_sw_l1r": Color(0.44, 0.46, 0.40),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
