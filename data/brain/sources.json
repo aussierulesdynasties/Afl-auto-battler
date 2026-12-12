@@ -975,6 +975,42 @@
 			"year": "2020",
 			"url": "https://www.mdpi.com/2076-3417/10/1/309"
 		},
+		"TOPEND11": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2011 AFL draft combine results (running vertical jump: Brodie Grundy 85 cm, equal seventh)",
+			"year": "2011",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2011.htm"
+		},
+		"TOPEND18": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2018 AFL draft combine results (running vertical jump: Bailey Williams 94 cm, first)",
+			"year": "2018",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2018.htm"
+		},
+		"TOPEND19": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2019 AFL draft combine results (running vertical jump: Nick Bryan 85 cm, equal seventh)",
+			"year": "2019",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2019.htm"
+		},
+		"TOPEND23": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2023 AFL draft combine results (Mitchell Edwards: running vertical jump 94 cm, fifth; standing 78 cm)",
+			"year": "2023",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2023.htm"
+		},
+		"REBELO26": {
+			"kind": "behaviour",
+			"source": "Rebelo et al., jump intensity zones in professional volleyball matches, Biology of Sport 43:647-657 (13 men, 43 matches: a jump is 61.8 +- 17.3% of his best; the very high zone 81.8 +- 4.6%)",
+			"year": "2026",
+			"url": "https://doi.org/10.5114/biolsport.2026.156230"
+		},
+		"KIM23": {
+			"kind": "behaviour",
+			"source": "Kim, Coincidence anticipation timing requirements across different stimulus speeds in various sports: a pilot study, The Sport Journal (seven university volleyballers pressing a button as a light arrives: 39.4, 49.3 and 53.8 ms out on average at 3, 6 and 9 mph)",
+			"year": "2023",
+			"url": "https://thesportjournal.org/article/coincidence-anticipation-timing-requirements-across-different-stimulus-speeds-in-various-sports-a-pilot-study/"
+		},
 		"DIR-2026-12-11-RUNIN": {
 			"kind": "director",
 			"date": "2026-12-11",
@@ -987,7 +1023,7 @@
 			"date": "2026-12-11",
 			"words": "A+. Ruck adds reach",
 			"where": "question box, 11 Dec 2026 22:57 AEDT, board n3_qc1_short_board",
-			"what": "Who wins the rucks' hit: the first hand to the ball wins it; two hands there within a split second send it loose; there is no chance in it. Each Ruck point above the No. 1 rucks' average adds a sliver of reach and each point below takes some away, sized so the 18 real No. 1 rucks come out near their 2026 hit-out records."
+			"what": "Who wins the rucks' hit: the first hand to the ball wins it; two hands there within a split second send it loose; as ruled then there was no chance in it (since 12 Dec his jump and his timing vary: DIR-2026-12-12-CRAFT, DIR-2026-12-12-CLOSER). Each Ruck point above the No. 1 rucks' average adds a sliver of reach and each point below takes some away, sized so the 18 real No. 1 rucks come out near their 2026 hit-out records."
 		},
 		"DIR-2026-12-12-GF": {
 			"kind": "director",
@@ -1051,6 +1087,27 @@
 			"words": "A. Level with the ball (Recommended)",
 			"where": "question box, 12 Dec 2026 17:28 AEDT, board c1_places_board, part 3",
 			"what": "Each wing stands on the centre square's edge level with the ball, beside his opponent, each an arm's length on his own defensive side, every time."
+		},
+		"DIR-2026-12-12-LEAP": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "ye gawn doesnt have the best leap, just really long arms and natural height / D. His own, and it varies (Recommended)",
+			"where": "chat, 12 Dec 2026 18:33 AEDT / question box, 12 Dec 2026 19:02 AEDT, board on the ruck's leap",
+			"what": "Each ruck has his own leap and arm length, and no two of his jumps are the same. Where a man's leap is not published it is placed from what is printed about him; the sort of the 18 was shown to him (board ruck_leap_sort) and kept. How much a jump varies was set by DIR-2026-12-12-CRAFT."
+		},
+		"DIR-2026-12-12-CRAFT": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A: but make it closer to real results",
+			"where": "question box, 12 Dec 2026 20:51 AEDT, board ruck_craft_board",
+			"what": "Option A, leap and craft: the top-rated ruck gets 82% of his best leap, the lowest 62%, and a ruck's jumps vary about his usual one. The Ruck rating standing for craft, and who gets 62 or 82%, are a guess he was told is a guess. How to bring it closer to real results: DIR-2026-12-12-CLOSER."
+		},
+		"DIR-2026-12-12-CLOSER": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A. Both changes (Recommended)",
+			"where": "question box, 12 Dec 2026 21:54 AEDT, board ruck_closer_board",
+			"what": "Two changes on top of DIR-2026-12-12-CRAFT. Any contest can spill: if both hands get there at almost the same moment the ball goes loose, however the rucks meet. Hands get mistimed: each ruck is out by about 47 thousandths of a second on average; half the time he is early and his hand waits, half the time he is late and the ball has dropped. Replaces DIR-2026-12-11-HIT's 'no chance in it' and its split second for chest to chest only."
 		}
 	},
 	"gaps": {

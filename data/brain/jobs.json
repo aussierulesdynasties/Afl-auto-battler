@@ -109,9 +109,11 @@
 			]
 		},
 		"who_wins_hit": {
-			"text": "The first hand to the ball wins the hit; two hands there within a split second send it loose; there is no chance in it. Beyond height, the man himself counts: each Ruck point above the No. 1 rucks' average adds a sliver of reach (ruck_reach_per_rating_cm), sized so each real ruck's record comes out. Example, 2026: Ned Reeves (208 cm) won 52.7% of his ruck contests and Tristan Xerri (201 cm) 33.9%; height covers about 6 of that 19-point gap, the Ruck rating the rest.",
+			"text": "The first hand to the ball wins the hit; two hands there within a split second send it loose; which hand is first turns on each man's reach, his own leap, how much of it his craft gets him, and how well he times it that day. Each Ruck point above the No. 1 rucks' average adds a sliver of reach (ruck_reach_per_rating_cm). Example, 2026: Ned Reeves (208 cm) won 52.7% of his ruck contests and Tristan Xerri (201 cm) 33.9%; height covers about 6 of that 19-point gap.",
 			"src": [
 				"DIR-2026-12-11-HIT",
+				"DIR-2026-12-12-CRAFT",
+				"DIR-2026-12-12-CLOSER",
 				"RUCK-RATES"
 			]
 		},

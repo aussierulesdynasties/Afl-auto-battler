@@ -72,10 +72,12 @@ extends RefCounted
 ##    reach the free ball takes it; every 0.1 s the log, if there is one, is
 ##    handed a frame of the world as it now stands.
 ##
-## One set of dice per world: the setup draws first, then the throw (a
-## ball-up only), then the minds in man order and the tap's one draw of the
-## winner's arm speed, as they come. The ball's bounces draw nothing. The world hands its log things and never reads it back, so a run with
-## a log, with none, or with one that keeps nothing plays the same to the bit.
+## One set of dice per world: the setup draws first, then the throw and how each
+## ruck jumps and times his hand at it (a ball-up only, BrainRuckContest), then
+## the minds in man order and the tap's one draw of the winner's arm speed, as
+## they come. The ball's bounces draw nothing. The world hands its log things
+## and never reads it back, so a run with a log, with none, or with one that
+## keeps nothing plays the same to the bit.
 ##
 ## A mind is any object with think(i, view, ground, dice) -> {target: Vector2,
 ## react_at: float (optional)}. A mind that gives back no finite target, or a
@@ -301,7 +303,8 @@ func _centre_ball_up() -> void:
 		var attr = p.get("attr", null)
 		who.append({"out_m": absf(mv.pos.x), "top": mv.top, "tau": mv.tau, "height_cm": p.get("height_cm", null),
 				"ruck": (attr as Dictionary).get("ruck", null) if attr is Dictionary else null,
-				"weight_kg": p.get("weight_kg", null), "hand": m["hand"], "side": m["side"]})
+				"weight_kg": p.get("weight_kg", null), "hand": m["hand"], "side": m["side"],
+				"leap_m": data.leap_of(p), "arm_m": data.arms_of(p)})
 	var c := BrainRuckContest.new(data, step_s, who[0], who[1])
 	if not c.ok():
 		problems.append_array(c.problems)

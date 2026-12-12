@@ -141,7 +141,7 @@
 			3.62
 		],
 		"unit": "m",
-		"text": "Running vertical jump reach of the 2015 draft rucks (200-203 cm tall): 337-362 cm. A check, not a setting: each ruck's reach comes from his height, his Ruck rating and his jump (ruck_standing_reach_ratio, ruck_reach_per_rating_cm, ruck_jump_running_m); a 201 cm ruck of average Ruck rating reaches 2.68 + 0.88 = 3.56 m.",
+		"text": "Running vertical jump reach of the 2015 draft rucks (200-203 cm tall): 337-362 cm. A check, not a setting: each ruck's reach comes from his height, his arms, his Ruck rating and his jump; a 201 cm ruck of average Ruck rating at a best leap of 88 cm reaches 2.68 + 0.88 = 3.56 m.",
 		"src": [
 			"TOPEND15",
 			"DIR-2026-12-11-HIT"
@@ -153,10 +153,9 @@
 			0.78
 		],
 		"unit": "m",
-		"text": "A ruck's standing vertical jump: 70-78 cm (two 2013 ruck draft prospects). Every ruck jumps the middle, 74 cm, when he takes off from a standstill; his Ruck rating changes his reach instead (DIR-2026-12-11-HIT).",
+		"text": "A ruck's standing vertical jump: 70-78 cm (two 2013 ruck draft prospects), 14 cm under the same two men's running jumps. From a standstill every ruck gets that 14 cm less than he would have running.",
 		"src": [
-			"AFL-RUCK13",
-			"DIR-2026-12-11-HIT"
+			"AFL-RUCK13"
 		],
 		"value": 0.74
 	},
@@ -166,10 +165,9 @@
 			0.91
 		],
 		"unit": "m",
-		"text": "A ruck's running vertical jump: 85-91 cm (the same two prospects). Every ruck jumps the middle, 88 cm, when he takes off running; his Ruck rating changes his reach instead (DIR-2026-12-11-HIT).",
+		"text": "A ruck's best running vertical jump: 85-91 cm (the same two prospects). The middle, 88 cm, stands in as the best leap of any ruck with no line of his own (ruck_leap_m ...).",
 		"src": [
-			"AFL-RUCK13",
-			"DIR-2026-12-11-HIT"
+			"AFL-RUCK13"
 		],
 		"value": 0.88
 	},
@@ -222,21 +220,211 @@
 			"TAI20"
 		]
 	},
-	"ruck_clash_chest_s": {
-		"value": 0.0046,
-		"unit": "s",
-		"text": "Two hands on the ball within 0.0046 s of each other send it loose (DIR-2026-12-11-HIT: a split second), when the rucks hit with opposite hands and so meet chest to chest. Sized so two identical rucks who meet that way, each running in from the back of the circle on his own timing, send 21 in 100 loose: 21% of ruck contests in 2026 were won by neither ruck.",
+	"ruck_leap_share": {
+		"range": [
+			0.618,
+			0.818
+		],
+		"unit": "of his best leap",
+		"text": "What a ruck usually gets of his best leap in a match, by craft: 61.8% for the lowest Ruck rating of the 18 No. 1 rucks and 81.8% for the highest (ruck_leap_share_ratings), straight in between and never outside. Professional volleyball men average 61.8% of their best over a season of match jumps and 81.8% on their hardest. That craft decides who gets which is a guess he was told of. Max Gawn: 81.8% of 70 cm is 57 cm; Mitchell Edwards: 61.8% of 94 cm is 58 cm.",
 		"src": [
-			"DIR-2026-12-11-HIT",
+			"DIR-2026-12-12-CRAFT",
+			"REBELO26"
+		]
+	},
+	"ruck_leap_share_ratings": {
+		"range": [
+			59,
+			83
+		],
+		"unit": "Ruck rating",
+		"text": "The lowest and highest Ruck ratings of the 18 clubs' No. 1 rucks in 2026 (Mitchell Edwards, Max Gawn): the ends of ruck_leap_share.",
+		"src": [
+			"DIR-2026-12-12-CRAFT",
 			"RUCK-RATES"
 		]
 	},
-	"ruck_clash_same_hands_s": {
-		"value": 1e-06,
-		"unit": "s",
-		"text": "When both rucks hit with the same hand (both right-handed, say), they pass shoulder to shoulder, each hand reaching on its own side of the ball: they never meet, and the ball goes loose from two hands only on a dead heat, within a millionth of a second (DIR-2026-12-11-HIT). Two identical rucks who pass that way send fewer than 1 in 100 loose.",
+	"ruck_leap_sd": {
+		"value": 0.098,
+		"unit": "of his best leap",
+		"text": "How much one jump differs from his usual, as a spread (about two in three land inside it): 9.8% of his best leap, 7 to 9 cm. Professional volleyball men's match jumps from moderate intensity up (three of the five zones) come to 69.5 +- 9.8% of their best, worked out from the paper's table. A ruck finds out what he got once he is in the air.",
 		"src": [
-			"DIR-2026-12-11-HIT"
+			"DIR-2026-12-12-CRAFT",
+			"REBELO26"
+		]
+	},
+	"ruck_hand_sd_s": {
+		"value": 0.059,
+		"unit": "s",
+		"text": "How far out a ruck's hand is in time, as a spread: 0.059 s, which is 0.047 s out on average. Half the time he is early and his hand waits for the ball; half the time he is late, and the ball has dropped about 20 cm by an average miss. Seven university volleyballers pressing a button as a light reached its mark were 39.4, 49.3 and 53.8 ms out at three speeds. People hitting a real falling ball with a bat were only about 7 ms out; he was told that and picked this.",
+		"src": [
+			"DIR-2026-12-12-CLOSER",
+			"KIM23"
+		]
+	},
+	"ruck_clash_s": {
+		"value": 0.0159,
+		"unit": "s",
+		"text": "Two hands on the ball within 0.0159 s of each other send it loose, however the rucks meet. Sized so the 18 clubs' No. 1 rucks, each against the other 17, leave 21 ball-ups in 100 to neither: 21% of ruck contests in 2026 were won by neither ruck.",
+		"src": [
+			"DIR-2026-12-12-CLOSER",
+			"RUCK-RATES"
+		]
+	},
+	"ruck_leap_m Max Gawn 1991-12-30": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Max Gawn's best running leap, 70 cm. Placed, not measured: the director says he hasn't the best leap, and so does Gawn.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Lloyd Meek 1998-04-22": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Lloyd Meek's best running leap, 70 cm. Placed, not measured: his draft notes say not a high leap.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Darcy Cameron 1995-07-18": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Darcy Cameron's best running leap, 70 cm. A guess: no jump found; a knee injury, and he has stayed down at times.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Toby Nankervis 1994-08-12": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Toby Nankervis's best running leap, 70 cm. A guess: no jump found; a knee injury.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Marc Pittonet 1996-06-03": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Marc Pittonet's best running leap, 70 cm. A guess: no jump found; a knee injury.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Kieren Briggs 1999-10-06": {
+		"value": 0.78,
+		"unit": "m",
+		"text": "Kieren Briggs's best running leap, 78 cm. Placed, not measured: his draft notes say strong rather than athletic.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Jordon Sweet 1998-02-02": {
+		"value": 0.78,
+		"unit": "m",
+		"text": "Jordon Sweet's best running leap, 78 cm. A guess: nothing found.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Lachlan McAndrew 2000-05-26": {
+		"value": 0.78,
+		"unit": "m",
+		"text": "Lachlan McAndrew's best running leap, 78 cm. A guess: nothing found.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Luke Jackson 2001-09-29": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Luke Jackson's best running leap, 90 cm. Placed, not measured: rival ruck Reilly O'Brien named him as a pure jumper.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Tom De Koning 1999-07-16": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Tom De Koning's best running leap, 90 cm. Placed, not measured: O'Brien named him too, and AAP calls him a premier leaper.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Sam Draper 1998-09-28": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Sam Draper's best running leap, 90 cm. Placed, not measured: a pogo-like jump at his best, though he has ruptured an Achilles.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Ned Moyle 2002-02-15": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Ned Moyle's best running leap, 90 cm. Placed, not measured: his football boss and Jeff White both say he can jump.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Tristan Xerri 1999-03-15": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Tristan Xerri's best running leap, 90 cm. Placed, not measured: his vertical jump was listed as a strength when he was drafted.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Tim English 1997-08-10": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Tim English's best running leap, 90 cm. Placed, not measured: AFL.com.au credits his leap for his marking.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Bailey Williams 2000-04-17": {
+		"value": 0.94,
+		"unit": "m",
+		"text": "Bailey Williams's best running leap, 94 cm. Measured: the best running jump at the 2018 draft combine (West Coast's Bailey J. Williams).",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND18"
+		]
+	},
+	"ruck_leap_m Mitchell Edwards 2005-06-02": {
+		"value": 0.94,
+		"unit": "m",
+		"text": "Mitchell Edwards's best running leap, 94 cm. Measured: fifth of all players at the 2023 draft combine.",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND23"
+		]
+	},
+	"ruck_leap_m Brodie Grundy 1994-04-15": {
+		"value": 0.85,
+		"unit": "m",
+		"text": "Brodie Grundy's best running leap, 85 cm. Measured: equal seventh of all players at the 2011 draft combine, aged 17.",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND11"
+		]
+	},
+	"ruck_leap_m Nick Bryan 2001-10-22": {
+		"value": 0.85,
+		"unit": "m",
+		"text": "Nick Bryan's best running leap, 85 cm. Measured: equal seventh of all players at the 2019 draft combine.",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND19"
+		]
+	},
+	"ruck_arms_m Max Gawn 1991-12-30": {
+		"value": 0.04,
+		"unit": "m",
+		"text": "Max Gawn's arms: his hand gets 4 cm higher than his height says. The director: \"just really long arms and natural height\". The 4 cm is not measured.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
 		]
 	},
 	"throw_release_m": {

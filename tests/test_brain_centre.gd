@@ -94,43 +94,61 @@ const HELD_Z := 1.0
 const HOLD_RUN := Vector2(0.0, 30.0)
 ## How far the reaction test sends each man. A test setting, not football.
 const RUN_M := 30.0
-## Step C1, the rucks' hit (BrainRuckContest). Seven ball-ups worked out by the
-## reference port it is checked against (Python: game_port.py with port3.py's
-## own-timed run), every result in each way the rucks meet: the throw's top and where it comes down (x, y); each man's
-## [distance out before his run, top speed, sprint tau, height, Ruck rating,
-## weight, hitting hand], home then away; how long before the release each
-## starts his run in the port, s; the port's [take-offs home and away,
-## first touches home and away (-1: none), met in the air, result]; a label
-## (how they meet first).
+## Step C1, the rucks' hit (BrainRuckContest). Nine ball-ups worked out by the
+## reference port it is checked against (Python: port4.py, the version the
+## director picked on 12 Dec), every result in each way the rucks meet: the
+## throw's top and where it comes down (x, y); each man's [distance out before
+## his run, top speed, sprint tau, height, Ruck rating, weight, hitting hand,
+## best leap, arms], home then away; how far off his usual jump each gets and
+## how late his hand is; how long before the release each starts his run in the
+## port, s; the port's [take-offs home and away, first touches home and away
+## (-1: none), met in the air, result]; a label (how they meet first).
 const RUCK_GOLDEN := [
-		[4.174386890446836, 0.10036380843782082, -0.0673139285055952,
-			[4.131376057674648, 7.434642462456966, 0.9229174959252846, 197.19375413817403, 75.72116621286418, 93.43598859816949, "L"],
-			[4.215804056768971, 8.275104160382133, 1.0338669619788843, 196.29766880499204, 43.16080420182638, 109.6209420154785, "L"],
-			[0.45221004338585447, 0.42397529810831214], [0.65, 0.648, 1.065245732858962, 1.0820995900017154, false, "home"], "shoulder home LL"],
-		[4.209672956057207, 0.17999256162076993, 0.1157843263990704,
-			[4.589232607100909, 9.690950671124648, 1.110715828052241, 197.80044217835243, 62.006743837212866, 87.78194602657659, "R"],
-			[3.424797974811727, 8.051314187272874, 1.0097168045081775, 198.6163860531037, 76.23539342023358, 85.43789288062014, "R"],
-			[0.4097858942562943, 0.30536302321928666], [0.678, 0.636, 1.0851264831790615, 1.07681605761358, false, "away"], "shoulder away RR"],
-		[4.1, 0.0, 0.12,
-			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
-			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
-			[0.3698600550305319, 0.3698600550305319], [0.582, 0.582, 1.0072919417869466, 1.0072919417869466, false, "loose"], "shoulder loose RR"],
-		[4.54246284265211, -0.16570433445503008, 0.09267554328313576,
-			[0.9814145958977722, 8.74020723545078, 1.0728422155082051, 202.153302257198, 41.58570785312245, 104.33716796572944, "R"],
-			[1.3810430156427946, 9.643129229191342, 1.1100279991291115, 206.61753669518993, 58.529949940268445, 94.16759959050782, "R"],
-			[-0.28064074279609996, -0.1780226648876766], [0.774, 0.772, 1.2064506176783605, 1.1867343316609886, false, "away"], "shoulder away RR, both start after the throw"],
-		[4.249132522298666, -0.027288647104933755, 0.13433815096160692,
-			[4.632318201980237, 8.449248969240926, 1.050178991095204, 203.69639208792594, 89.70637762102095, 88.69176406422531, "R"],
-			[2.5038101442993184, 9.538107013128066, 1.108089278640346, 199.02771648960567, 78.92344426687046, 109.53717298055871, "L"],
-			[0.4617601651413119, 0.015201472885904677], [0.65, 0.674, 1.072707669602453, 1.0998679179048279, true, "home"], "chest home RL"],
-		[4.141133204109579, -0.14555288532268462, 0.10555248091492316,
-			[4.494616248309347, 7.48051909632644, 0.9304755057020047, 204.3522520607703, 69.20744381105669, 107.58465131522017, "L"],
-			[3.1678597792288823, 9.470261895468628, 1.1065193362409995, 204.70401549436008, 84.04707266559151, 94.43126749709329, "R"],
-			[0.4299175063369831, 0.13620552438478428], [0.604, 0.612, 1.0297230546705034, 1.0333125021578815, true, "loose"], "chest loose LR"],
-		[4.042953632579973, -0.2636189132816977, -0.046432439751933174,
-			[4.745692027774847, 8.804433911672708, 1.0771012958133643, 199.5178771376134, 61.18348889465429, 106.38923062700773, "R"],
-			[3.0767266368061663, 9.106591056090272, 1.093697356949359, 208.43258782382475, 75.21743305278588, 108.33667960780761, "L"],
-			[0.4057779307070797, 0.15323785291320102], [0.606, 0.5640000000000001, 1.0075345885347264, 0.9813414784455211, true, "away"], "chest away RL"],
+		[3.9108807133378245, 0.051240623536576296, 0.01244856078544109,
+			[2.6873922578622627, 7.469076175277772, 0.9286078587253825, 199.20270428527786, 88.93593653990176, 106.18747024798562, "L", 0.878879444143827, 0.0],
+			[4.543803855917232, 8.050275187563976, 1.0095960440169414, 207.0258005483837, 72.74773478994047, 101.41903594964566, "L", 0.7149217255364065, 0.04],
+			[-0.029052598173058494, -0.013124614717253477], [-0.015084428146046436, 0.019256417015058667],
+			[0.06794668826908334, 0.35260320027994485], [0.662, 0.736, 0.9971793274966192, 1.0341920256044437, false, "home"], "shoulder home LL"],
+		[3.744290320600602, 0.25206487152456214, -0.15205607323295064,
+			[3.527352894888792, 8.871735035478064, 1.0812845041852097, 198.30557776500567, 72.74301877212997, 88.67540046760209, "R", 0.7708063874789618, 0.0],
+			[2.8892317960783305, 7.396994320655167, 0.9165741023246297, 209.62903398093567, 81.14164897327595, 87.91590240939085, "R", 0.9357661261020911, 0.04],
+			[-0.07335939149849889, -0.0488001681176074], [-0.011595598236046056, 0.06834524554163372],
+			[0.11336349170773341, 0.1640873322768972], [0.796, 0.56, 1.0199986668173167, 0.9372147103138264, false, "away"], "shoulder away RR, his hand late"],
+		[4.187076279827141, 0.11406728227732475, 0.25418960578431693,
+			[1.3258144618185783, 7.443488843806987, 0.9243895212870066, 196.1328171637323, 80.83809437145865, 87.93925892775594, "R", 0.7637081128083055, 0.0],
+			[1.1209059472171612, 7.507876490636749, 0.9348937483256692, 207.34351490020455, 85.2691737600367, 106.84370522540297, "R", 0.8229643080323403, 0.04],
+			[0.018800373979083095, -0.12794106170403072], [0.06400111610944602, 0.008558903554575153],
+			[-0.28104877432939235, -0.25224416910217506], [0.798, 0.7020000000000001, 1.2039760189700461, 1.1328656287591308, false, "away"], "shoulder away RR, both start after the throw"],
+		[4.378716512642526, -0.09624402173466708, 0.028862035003040798,
+			[4.339857951406039, 7.924646588842693, 0.9943884873120166, 209.7256116924122, 57.59145915561193, 92.19456153100592, "R", 0.8804758166656056, 0.0],
+			[3.885115714601632, 8.641986357588104, 1.0658161458563966, 204.23608383341355, 78.15380107697362, 103.23035959767527, "R", 0.7208766127334753, 0.0],
+			[-0.038470094799829664, -0.05781016132892923], [-0.05108821182686174, -0.02245558308693449],
+			[0.29162595946497694, 0.1816141234153842], [0.848, 0.868, 1.2018224923726843, 1.2102421339616471, false, "loose"], "shoulder loose RR, both hands early"],
+		[4.191814694340977, 0.03570491587995739, -0.09242553142989669,
+			[3.435618307055883, 9.010769388165407, 1.089037141678722, 204.98152173889213, 64.72680944846242, 107.43930943978904, "R", 0.8242116514211691, 0.0],
+			[2.3968486595869214, 9.076697170965321, 1.0923024365002907, 209.04490398204544, 64.69453148818805, 101.25048333434042, "R", 0.9159875577706451, 0.0],
+			[0.04550324806806889, 0.03724946578350423], [-0.04429082373510715, 0.04712260984832964],
+			[0.07979754102167003, -0.07698249647235211], [0.802, 0.75, 1.1239788889060645, 1.1439782168949566, false, "home"], "shoulder home RR, the away hand there first but late"],
+		[4.096642344254764, 0.05222309997749311, 0.258181585722309,
+			[2.2347453005510722, 9.465100136527157, 1.1063895673455617, 211.44548569404682, 58.24049702829781, 86.2800866227056, "R", 0.754351059902067, 0.04],
+			[2.346220939121633, 8.844331196337526, 1.0796154694690023, 196.35942253350595, 65.02944303280438, 101.86074371589956, "L", 0.8956562015993709, 0.0],
+			[0.22436083126023915, -0.0544163564273744], [0.05354772868290747, 0.04582555704814821],
+			[-0.1844772834966566, -0.14530700988173018], [0.794, 0.772, 1.1166781551444176, 1.1827553192372884, true, "home"], "chest home RL"],
+		[3.9622987260660993, -0.04244857365352306, -0.014661188621236143,
+			[2.972103042071936, 9.068936503542876, 1.091931600340264, 204.35552955957078, 69.97054118149386, 108.51235890811859, "L", 0.8196033041056575, 0.04],
+			[4.147468354070464, 9.150394431566776, 1.0956457085822717, 205.79408476716773, 69.90872255383063, 92.82160057158083, "R", 0.9340629252476196, 0.0],
+			[0.02784551673249953, -0.028120743055684915], [-0.04532926417406929, -0.04318637088860123],
+			[-0.008038913225061006, 0.22070190481260288], [0.766, 0.742, 1.034695443173323, 1.030076335756141, true, "loose"], "chest loose LR"],
+		[4.255450203531902, 0.1698409652770977, -0.02619324968516545,
+			[2.701172768753457, 8.062553700074238, 1.0110179527554202, 204.0847837904932, 52.41290881242752, 91.09274397398515, "R", 0.778757046007682, 0.04],
+			[1.601471085606304, 7.431500439066803, 0.9223929782916451, 209.8727764327956, 74.98001579558453, 101.28031069533091, "L", 0.6871719705190226, 0.04],
+			[0.04658962862719111, -0.08484421728490689], [-0.07008113343704798, -0.017513698329811693],
+			[-0.09241833090352469, -0.2941984799110853], [0.872, 0.8140000000000001, 1.1790294531658967, 1.1599541776258584, true, "away"], "chest away RL"],
+		[3.951355020857269, 0.10315859661509068, 0.1730338186829193,
+			[1.838490213636887, 9.721602130193988, 1.1110933268859937, 205.3511833318507, 50.52768694760035, 93.5801822311187, "L", 0.8946984379126528, 0.04],
+			[1.2325138627832264, 8.350607035838918, 1.0411995363834676, 200.9783541692826, 76.84284518792427, 92.35231251476135, "R", 0.8732764190413427, 0.04],
+			[0.05854542069733023, 0.0038120832159571883], [-0.16114259731057196, 0.9],
+			[-0.25810383884641785, -0.3277443209153079], [0.766, 0.6920000000000001, 1.0409986829321785, -1, true, "home"], "chest home LR, the away hand too late: the ball is down"],
 ]
 ## Slack for a take-off or touch time against the port's: both are worked in
 ## doubles from the same formulas. A test-only numerical setting, not football.
@@ -145,21 +163,40 @@ const RUCK_SEED := 41000
 ## The rucks the port's figures use, changed one thing at a time: 205 cm, Ruck
 ## 78, Speed 34, 100 kg, right-handed. Test settings.
 const RUCK_STD := [205.0, 78.0, 34.0, 100.0]
+## The best leap those figures give every ruck, m: the stand-in for a man with
+## no line of his own.
+const RUCK_LEAP := 0.88
+## The 18 clubs' No. 1 rucks and their best leaps, cm, as the director was shown
+## them (board ruck_leap_sort, 12 Dec): club, name, leap.
+const RUCK_LEAPS := [["MEL", "Max Gawn", 70], ["HAW", "Lloyd Meek", 70], ["COL", "Darcy Cameron", 70],
+		["RIC", "Toby Nankervis", 70], ["CAR", "Marc Pittonet", 70], ["GWS", "Kieren Briggs", 78],
+		["PAD", "Jordon Sweet", 78], ["ADE", "Lachlan McAndrew", 78], ["FRE", "Luke Jackson", 90],
+		["STK", "Tom De Koning", 90], ["BRL", "Sam Draper", 90], ["GCS", "Ned Moyle", 90],
+		["NTH", "Tristan Xerri", 90], ["WBD", "Tim English", 90], ["WCE", "Bailey Williams", 94],
+		["GEE", "Mitchell Edwards", 94], ["SYD", "Brodie Grundy", 85], ["ESS", "Nick Bryan", 85]]
+## Throws the jump and the hand are measured over. A test setting.
+const RUCK_DRAWS := 4000
 ## Test (h)'s lower Ruck rating; the higher is 30 more.
 const RUCK_LOW := 60.0
 ## The nearest the paired tests stand a ruck, to try the contest from all over
 ## his half of the circle (the setup stands him at its back). A test setting.
 const RUCK_NEAR_M := 1.5
-## The port's figures over 40,000 ball-ups each (port3.py and regen3.py: each
-## ruck from the back of the circle on his own timing, the handbook throw):
+## The port's figures over 40,000 ball-ups each (port4.py and regen4.py: each
+## ruck from the back of the circle on his own timing, the handbook throw, his
+## jump and his hand varying):
 ## [home wins less away wins, its standard error, the loose share, its standard
 ## error], as shares of all ball-ups.
 const RUCK_REF := {
-	"equal_shoulder": [0.001975, 0.004993924056728837, 0.002425, 0.00024592272033100153],
-	"equal_chest": [0.003375, 0.004448071518576899, 0.208575, 0.0020314494171342293],
-	"height_211_199": [1.0, 0.0, 0.0, 0.0],
-	"speed_60_34": [-0.029875, 0.004993451923206531, 0.001725, 0.00020748640768734707],
-	"weight_111_84": [0.014, 0.004448887501387285, 0.2081, 0.002029743764616608],
+	"equal_shoulder": [0.0024, 0.00429154471024129, 0.2633, 0.0022021189227650717],
+	"equal_chest": [0.0023, 0.004297949249351369, 0.2611, 0.0021961716121469193],
+	"height_211_199": [0.55345, 0.0036713182152327793, 0.15455, 0.0018073758429004191],
+	"speed_60_34": [0.003, 0.004314774038116017, 0.2553, 0.002180148561451719],
+	"weight_111_84": [-0.000625, 0.004288428061000324, 0.264375, 0.002204999202805978],
+	"craft_83_59": [0.67275, 0.003277031574077369, 0.11785, 0.0016121521136356828],
+	"leap_94_70": [0.617375, 0.003478768134609578, 0.134775, 0.0017074154398900698],
+	"arms_4cm": [0.1635, 0.004255342965026439, 0.24895, 0.002162023921583663],
+	"gawn_edwards_shoulder": [0.41345, 0.0039352861951197395, 0.2096, 0.002035115721525437],
+	"gawn_edwards_chest": [0.43655, 0.0038846624612056064, 0.2058, 0.0020214249924248983],
 }
 ## How far (in standard errors, the port's and this run's together) a share may
 ## sit off the port's. A test-only band, not football.
@@ -167,7 +204,7 @@ const RUCK_SES := 3.0
 ## The port's middle throw-to-hit time over the same 40,000 ball-ups of two
 ## standard rucks, shoulder to shoulder and chest to chest (RUCK_STD), and the
 ## slack on this run's middle one (2,000 ball-ups). The slack is a test setting.
-const RUCK_HIT_REF := {"shoulder": 1.001393250076882, "chest": 1.005192728774245}
+const RUCK_HIT_REF := {"shoulder": 1.063127257230057, "chest": 1.0703540803472502}
 const HIT_SLACK_S := 0.01
 ## The frame-rate check: 40 ball-ups (seeds 41000-41039), 3 s each. Test
 ## settings, not football.
@@ -228,6 +265,10 @@ func run() -> void:
 	_t("_test_ruck_times_his_own_run")
 	_t("_test_ruck_holds_his_pace_for_a_high_ball")
 	_t("_test_ruck_hands_set_the_layout")
+	_t("_test_each_ruck_his_own_leap")
+	_t("_test_ruck_craft_sets_his_usual_jump")
+	_t("_test_ruck_jump_and_hand_vary")
+	_t("_test_ruck_craft_leap_and_arms_win_hits")
 	_t("_test_ruck_equal_rucks_even")
 	_t("_test_ruck_hit_time")
 	_t("_test_ruck_mirror")
@@ -2179,16 +2220,18 @@ func _test_world_events_reach_the_probe() -> void:
 # Step C1: the two rucks' hit at the centre ball-up (BrainRuckContest), on its
 # own and in the world.
 
-## A ruck for the contest: his height, Ruck rating, Speed, weight and hitting
-## hand, his sprint curve his own BrainMovement's. Empty when a class is
-## missing.
-func _ruck(height: float, rating: float, speed: float, kg: float, hand := "R") -> Dictionary:
+## A ruck for the contest: his height, Ruck rating, Speed, weight, hitting
+## hand, best leap and arms, his sprint curve his own BrainMovement's. Empty
+## when a class is missing.
+func _ruck(height: float, rating: float, speed: float, kg: float, hand := "R", leap := RUCK_LEAP,
+		arms := 0.0) -> Dictionary:
 	var bm = _cls("BrainMovement")
 	var d = _d()
 	if bm == null or d == null:
 		return {}
 	var mv = bm.new(speed, d, Vector2.ZERO)
-	return {"top": mv.top, "tau": mv.tau, "height_cm": height, "ruck": rating, "weight_kg": kg, "hand": hand}
+	return {"top": mv.top, "tau": mv.tau, "height_cm": height, "ruck": rating, "weight_kg": kg, "hand": hand,
+			"leap_m": leap, "arm_m": arms}
 
 
 ## The contest of `home` (from -x) v `away` (from +x), standing `out_home` and
@@ -2278,10 +2321,11 @@ func _median(values: Array) -> float:
 	return float(v[v.size() / 2]) if v.size() % 2 == 1 else (float(v[v.size() / 2 - 1]) + float(v[v.size() / 2])) / 2.0
 
 
-## The contest is the reference port's, line for line: eight ball-ups worked out
+## The contest is the reference port's, line for line: nine ball-ups worked out
 ## in Python (every outcome, both ways of meeting, two men who start after the
-## throw and one whose hand never gets there) give the same run starts,
-## take-offs and touches, to rounding, the same meeting and the same result.
+## throw, hands early and late, one late enough to lose a ball he had reached
+## first and one so late the ball is down) give the same run starts, take-offs
+## and touches, to rounding, the same meeting and the same result.
 func _test_ruck_contest_matches_the_reference() -> void:
 	var rc_cls = _cls("BrainRuckContest")
 	if rc_cls == null or _d() == null:
@@ -2291,35 +2335,36 @@ func _test_ruck_contest_matches_the_reference() -> void:
 		var men: Array = []
 		for k in 2:
 			var m: Array = c[3 + k]
-			men.append({"top": m[1], "tau": m[2], "height_cm": m[3], "ruck": m[4], "weight_kg": m[5], "hand": m[6]})
+			men.append({"top": m[1], "tau": m[2], "height_cm": m[3], "ruck": m[4], "weight_kg": m[5], "hand": m[6],
+					"leap_m": m[7], "arm_m": m[8]})
 		var rc = _contest(men[0], men[1], float(c[3][0]), float(c[4][0]))
 		if rc == null or not rc.ok():
 			bad.append("not built: %s" % (str(rc.problems) if rc != null else "null"))
 			continue
-		rc.throw_up_to(float(c[0]), Vector2(float(c[1]), float(c[2])))
+		rc.throw_up_to(float(c[0]), Vector2(float(c[1]), float(c[2])), c[5], c[6])
 		if not _play_out(rc):
-			bad.append("%s never ended" % str(c[7]))
+			bad.append("%s never ended" % str(c[9]))
 			continue
-		if absf(rc.run_lead(0) - float(c[5][0])) > RUCK_EPS or absf(rc.run_lead(1) - float(c[5][1])) > RUCK_EPS:
-			bad.append("%s: they start %.9f and %.9f s before the release, port %s" % [str(c[7]), rc.run_lead(0),
-					rc.run_lead(1), str(c[5])])
-		var want: Array = c[6]
+		if absf(rc.run_lead(0) - float(c[7][0])) > RUCK_EPS or absf(rc.run_lead(1) - float(c[7][1])) > RUCK_EPS:
+			bad.append("%s: they start %.9f and %.9f s before the release, port %s" % [str(c[9]), rc.run_lead(0),
+					rc.run_lead(1), str(c[7])])
+		var want: Array = c[8]
 		var got := [rc.take_off(0), rc.take_off(1), rc.touch(0), rc.touch(1)]
 		for j in 4:
 			var w := float(want[j])
 			var off: bool = (absf(float(got[j]) - w) > RUCK_EPS) if w >= 0.0 else (float(got[j]) != INF)
 			if off:
-				bad.append("%s: %s, port %s" % [str(c[7]), str(got), str(want.slice(0, 4))])
+				bad.append("%s: %s, port %s" % [str(c[9]), str(got), str(want.slice(0, 4))])
 				break
-		if rc.layout != str(c[7]).get_slice(" ", 0) or bool(rc.met) != bool(want[4]) or rc.result != str(want[5]):
-			bad.append("%s: %s, met %s, %s; port met %s, %s" % [str(c[7]), rc.layout, str(rc.met), rc.result,
+		if rc.layout != str(c[9]).get_slice(" ", 0) or bool(rc.met) != bool(want[4]) or rc.result != str(want[5]):
+			bad.append("%s: %s, met %s, %s; port met %s, %s" % [str(c[9]), rc.layout, str(rc.met), rc.result,
 					str(want[4]), str(want[5])])
 	_check(bad.is_empty(), "the ruck contest gives the reference port's take-offs, touches and results: %s" % str(bad))
 
 
 ## Each ruck times his own run (ruck_run_in, DIR-2026-12-12-RUNOWN). When the
 ## umpire throws it exactly as he aims, the ruck's hand meets the falling ball
-## at the very top of his leap (the highest he can reach), over the middle, from
+## at the very top of his usual leap, over the middle, from
 ## anywhere in his half of the circle: no line says when he starts or where he
 ## leaves the ground. Shoulder to shoulder that is over the middle; chest to
 ## chest half a body short of it, against the other man. The ball is never met
@@ -2329,7 +2374,6 @@ func _test_ruck_times_his_own_run() -> void:
 	if d == null or _cls("BrainRuckContest") == null:
 		return
 	var g := float(d.need("gravity_mps2"))
-	var jump := float(d.need("ruck_jump_running_m"))
 	var bad: Array = []
 	for out in [RUCK_NEAR_M, 3.0, _circle_back(d)]:
 		for speed in [20.0, 34.0, 60.0]:
@@ -2346,6 +2390,7 @@ func _test_ruck_times_his_own_run() -> void:
 						bad.append("%s: never gets a hand to it" % who)
 						continue
 					var up: float = float(rc.ball_vel_at(t).z)
+					var jump: float = rc.usual_jump(0)
 					var most: float = rc.reach(0) + jump
 					var want: float = 0.0 if other == "R" else float(d.need("ruck_half_width_m"))
 					# Where he is then, to a hand's width. Reaching across half a body
@@ -2378,7 +2423,6 @@ func _test_ruck_holds_his_pace_for_a_high_ball() -> void:
 	if d == null or _cls("BrainRuckContest") == null:
 		return
 	var sd := float(d.need("throw_top_sd_m"))
-	var most := float(d.need("ruck_jump_running_m"))
 	var bad: Array = []
 	for other in ["R", "L"]:
 		for speed in [20.0, 34.0, 60.0]:
@@ -2402,7 +2446,7 @@ func _test_ruck_holds_his_pace_for_a_high_ball() -> void:
 					was = now
 				if not rc.jumped_running(0):
 					bad.append("%s: jumps from a stand" % who)
-				if not _play_out(rc) or rc.touch(0) <= last or absf(rc.ball_at(rc.touch(0)).z - rc.reach(0) - most) > 0.04:
+				if not _play_out(rc) or rc.touch(0) <= last or absf(rc.ball_at(rc.touch(0)).z - rc.reach(0) - rc.usual_jump(0)) > 0.04:
 					bad.append("%s: hit at %.3f s (the throw before %.3f), ball %.3f m up" % [who, rc.touch(0), last,
 							rc.ball_at(rc.touch(0)).z])
 				last = rc.touch(0)
@@ -2491,7 +2535,8 @@ func _test_ruck_hit_time() -> void:
 
 
 ## The same ball-up turned half round (the two men's places swapped,
-## the throw coming down on the other side of the middle) gives the swapped
+## the throw coming down on the other side of the middle, the same jumps and
+## hands) gives the swapped
 ## result, with each man's take-off and touch the same, every time.
 func _test_ruck_mirror() -> void:
 	var d = _d()
@@ -2511,7 +2556,11 @@ func _test_ruck_mirror() -> void:
 			var a = _contest(pair[0], pair[1], o1, o2)
 			a.throw_up(dice)
 			var b = _contest(pair[1], pair[0], o2, o1)
-			b.throw_up_to(a.top_m, -a.drift)
+			if not a.jumped_running(0) or not a.jumped_running(1):
+				bad.append("a man jumped from a stand")
+				break
+			b.throw_up_to(a.top_m, -a.drift, [a.jump_now(1) - a.usual_jump(1), a.jump_now(0) - a.usual_jump(0)],
+					[a.hand_late(1), a.hand_late(0)])
 			if not _play_out(a) or not _play_out(b):
 				bad.append("a ball-up never ended")
 				break
@@ -2562,26 +2611,24 @@ func _test_ruck_speed_and_weight() -> void:
 			str(r["bad"])])
 
 
-## The hands set how the rucks meet. The same hitting hand (right
-## and right, or left and left) passes shoulder to shoulder with the dead-heat
-## window; opposite hands meet chest to chest with ruck_clash_chest_s, and two
-## identical rucks who meet that way send the reference port's share loose,
-## within three standard errors (the window is sized to RUCK-RATES' 21 in 100
-## with both from the back of the circle). Shoulder to shoulder,
-## identical rucks are the port's too.
+## The hands set how the rucks meet. The same hitting hand (right and right, or
+## left and left) passes shoulder to shoulder, opposite hands meet chest to
+## chest, and the ball spills on the same split second either way
+## (ruck_clash_s, DIR-2026-12-12-CLOSER: "any contest can spill"): two identical
+## rucks send the reference port's share loose, within three standard errors,
+## whichever way they meet.
 func _test_ruck_hands_set_the_layout() -> void:
 	var d = _d()
 	var r_hand := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3])
 	var l_hand := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3], "L")
 	if d == null or r_hand.is_empty():
 		return
-	var want := [[r_hand, r_hand, "shoulder", "ruck_clash_same_hands_s"], [l_hand, l_hand, "shoulder",
-			"ruck_clash_same_hands_s"], [l_hand, r_hand, "chest", "ruck_clash_chest_s"], [r_hand, l_hand, "chest",
-			"ruck_clash_chest_s"]]
-	for w in want:
+	var split := float(d.need("ruck_clash_s"))
+	for w in [[r_hand, r_hand, "shoulder"], [l_hand, l_hand, "shoulder"], [l_hand, r_hand, "chest"],
+			[r_hand, l_hand, "chest"]]:
 		var rc = _contest(w[0], w[1], 3.5, 3.5)
-		_check(rc != null and rc.ok() and rc.layout == w[2] and rc.window_s == float(d.need(w[3])),
-				"%s v %s hands meet %s, window %s" % [str(w[0]["hand"]), str(w[1]["hand"]), str(w[2]), str(w[3])])
+		_check(rc != null and rc.ok() and rc.layout == w[2] and rc.window_s == split,
+				"%s v %s hands meet %s, and spill inside %.4f s" % [str(w[0]["hand"]), str(w[1]["hand"]), str(w[2]), split])
 	var r := _ball_ups(l_hand, r_hand, RUCK_N, RUCK_SEED + 6)
 	var off := _off_ref(r, RUCK_N, RUCK_REF["equal_chest"])
 	_check(r["bad"] == "" and off == "", "identical rucks chest to chest: the reference's shares %s %s" % [off,
@@ -2590,6 +2637,209 @@ func _test_ruck_hands_set_the_layout() -> void:
 	off = _off_ref(r, RUCK_N, RUCK_REF["equal_shoulder"])
 	_check(r["bad"] == "" and off == "", "identical rucks shoulder to shoulder: the reference's shares %s %s" % [off,
 			str(r["bad"])])
+
+
+## Each ruck has his own best leap and arms (DIR-2026-12-12-LEAP): the 18 clubs'
+## No. 1 rucks carry the leaps the director was shown, found by name and birth
+## date, so the other Bailey Williams does not get West Coast's; Max Gawn's hand
+## gets 4 cm higher than his height says and nobody else's does. A man with no
+## line of his own has the middle of what is published for a ruck. Nothing is
+## written on the player. The ball-up in the world is played with them.
+func _test_each_ruck_his_own_leap() -> void:
+	var d = _d()
+	if d == null or not d.has_method("leap_of"):
+		_check(false, "the brain's data gives each man his leap")
+		return
+	var bad: Array = []
+	for row in RUCK_LEAPS:
+		var found := GameDB.club_list(row[0]).filter(func(p): return str(p["real_name"]) == row[1])
+		if found.size() != 1:
+			bad.append("%s: %d on the list" % [row[1], found.size()])
+			continue
+		var was := str(found[0])
+		if absf(d.leap_of(found[0]) - float(row[2]) / 100.0) > EPS:
+			bad.append("%s leaps %.3f m, shown as %d cm" % [row[1], d.leap_of(found[0]), row[2]])
+		if absf(d.arms_of(found[0]) - (0.04 if row[1] == "Max Gawn" else 0.0)) > EPS:
+			bad.append("%s's arms: %.3f m" % [row[1], d.arms_of(found[0])])
+		if str(found[0]) != was:
+			bad.append("%s: something was written on him" % row[1])
+	_check(bad.is_empty(), "the 18 No. 1 rucks have the leaps and arms the director was shown: %s" % str(bad))
+	var usual := float(d.need("ruck_jump_running_m"))
+	var own := 0
+	var others := 0
+	for code in ["WBD", "WCE", "GEE", "HAW"]:
+		for p in GameDB.club_list(code):
+			if RUCK_LEAPS.any(func(r): return r[0] == code and r[1] == str(p["real_name"])):
+				own += 1
+			elif d.leap_of(p) != usual or d.arms_of(p) != 0.0:
+				bad.append("%s %s" % [code, str(p["real_name"])])
+			else:
+				others += 1
+	var born := {"real_name": "Bailey Williams", "dob": "1997-10-10"}
+	_check(bad.is_empty() and own == 4 and others > 100 and d.leap_of(born) == usual and d.leap_of({}) == usual,
+			"everyone else (%d men, a namesake with another birth date, a man with no name) has the middle, %.2f m: %s" % [
+			others, usual, str(bad)])
+	var w = _whole(_world(PlanMind.new(), WORLD_SEED, null, [], WORLD_GROUND, true), "each ruck's leap")
+	if w == null:
+		return
+	_check(str(w.men[w.AWAY_RUCK]["player"]["real_name"]) == "Lloyd Meek", "Hawthorn's ruck is Lloyd Meek, who has his own leap")
+	for k in 2:
+		var p: Dictionary = w.men[[w.HOME_RUCK, w.AWAY_RUCK][k]]["player"]
+		var want: float = d.leap_of(p) * _craft(d, float(p["attr"]["ruck"]))
+		_check(absf(w.ruck_contest.usual_jump(k) - want) < EPS,
+				"in the world %s (best leap %.2f m, Ruck %d) usually gets %.3f m" % [str(p["real_name"]), d.leap_of(p),
+				int(p["attr"]["ruck"]), w.ruck_contest.usual_jump(k)])
+
+
+## The share of his best leap a ruck of `rating` usually gets, read off the
+## lines here (DIR-2026-12-12-CRAFT).
+func _craft(d, rating: float) -> float:
+	var share: Array = d.need_range("ruck_leap_share")
+	var at: Array = d.need_range("ruck_leap_share_ratings")
+	return lerpf(float(share[0]), float(share[1]), clampf(inverse_lerp(float(at[0]), float(at[1]), rating), 0.0, 1.0))
+
+
+## Craft sets how much of his best leap a ruck usually gets
+## (DIR-2026-12-12-CRAFT, "the top-rated ruck gets 82% of his best leap, the
+## lowest 62%"): straight in between, and never outside. A standing jump is the
+## two published men's 14 cm less than a running one.
+func _test_ruck_craft_sets_his_usual_jump() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var bad: Array = []
+	for c in [[59.0, 0.94, 0.618], [83.0, 0.70, 0.818], [71.0, 0.88, 0.718], [30.0, 0.88, 0.618], [99.0, 0.88, 0.818]]:
+		var man := _ruck(205.0, c[0], 34.0, 100.0, "R", c[1])
+		var rc = _contest(man, man, 3.5, 3.5)
+		if absf(rc.usual_jump(0) - float(c[1]) * float(c[2])) > EPS or absf(_craft(d, c[0]) - float(c[2])) > EPS:
+			bad.append("Ruck %d, best %.2f m: usually %.4f m" % [int(c[0]), c[1], rc.usual_jump(0)])
+	_check(bad.is_empty(), "the lowest-rated ruck usually gets 61.8% of his best leap, the highest 81.8%: " + str(bad))
+	var arms = _contest(_ruck(209.0, 83.0, 34.0, 109.0, "R", 0.70, 0.04), _ruck(209.0, 83.0, 34.0, 109.0, "R", 0.70),
+			3.5, 3.5)
+	_check(absf(arms.reach(0) - arms.reach(1) - 0.04) < EPS, "arms 4 cm longer put his hand 4 cm higher (%.3f v %.3f m)" % [
+			arms.reach(0), arms.reach(1)])
+	for key in ["leap_m", "arm_m"]:
+		var bare := _ruck(205.0, 78.0, 34.0, 100.0)
+		bare.erase(key)
+		var none = _contest(bare, _ruck(205.0, 78.0, 34.0, 100.0), 3.5, 3.5)
+		_check(not none.ok() and str(none.problems).contains(key), "a ruck with no %s is refused by name: %s" % [key,
+				str(none.problems)])
+
+
+## No two jumps and no two hands are the same (DIR-2026-12-12-CRAFT,
+## DIR-2026-12-12-CLOSER). Over RUCK_DRAWS throws each man's jump is about his
+## usual, with ruck_leap_sd of his best leap as its spread; his hand is as often
+## early as late, with ruck_hand_sd_s as its spread; and neither man's has
+## anything to do with the other's. He rises as high as that jump says. An
+## early hand waits: it touches the ball the moment it comes within his reach. A
+## late one touches it exactly that much later, lower down, the ball still
+## inside his arm's length; and nobody knows of it before it happens.
+func _test_ruck_jump_and_hand_vary() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var men := [_ruck(209.0, 83.0, 34.0, 109.0, "R", 0.70), _ruck(206.0, 59.0, 34.0, 89.0, "R", 0.94)]
+	var back := _circle_back(d)
+	var arm := float(d.need("gather_reach"))
+	var dice := RandomNumberGenerator.new()
+	dice.seed = RUCK_SEED + 20
+	var jumps := [[], []]
+	var hands := [[], []]
+	var bad: Array = []
+	var waited := 0
+	var lated := 0
+	for n in RUCK_DRAWS:
+		var rc = _contest(men[0], men[1], back, back)
+		rc.throw_up(dice)
+		for k in 2:
+			jumps[k].append((rc.jump_now(k) - rc.usual_jump(k)) / float(men[k]["leap_m"]))
+			hands[k].append(rc.hand_late(k))
+		if n >= RUCK_PAIRS:
+			continue
+		var most := [0.0, 0.0]
+		var early_word := false
+		while not rc.done():
+			rc.step()
+			for k in 2:
+				most[k] = maxf(most[k], rc.lift(k))
+				if rc.touch(k) < INF and rc.touch(k) > rc.now_s() + RUCK_EPS:
+					early_word = true
+				var here: bool = rc.touch(k) < INF and rc.touch(k) > rc.now_s() - 0.025 - RUCK_EPS
+				if here:
+					var ball: Vector3 = rc.ball_at(rc.touch(k))
+					var shoulder := Vector3(rc.place(k).x, 0.0, rc.reach(k) - arm + rc.lift(k))
+					# The man is where the step ended, the ball where he touched it:
+					# a step of his own movement is the slack.
+					if ball.distance_to(shoulder) > arm + 0.12:
+						bad.append("throw %d: the ball is %.2f m from his shoulder at his touch" % [n, ball.distance_to(shoulder)])
+		if early_word:
+			bad.append("throw %d: a touch was told before it happened" % n)
+		for k in 2:
+			# Sampled once a step, so up to half a step off the very top.
+			if absf(most[k] - rc.jump_now(k)) > 0.01:
+				bad.append("throw %d: he rose %.3f m, his jump %.3f" % [n, most[k], rc.jump_now(k)])
+			if rc.touch(k) == INF:
+				continue
+			if rc.hand_late(k) <= 0.0:
+				waited += 1
+				if rc.touch(k) != rc.in_reach(k):
+					bad.append("throw %d: an early hand touched it %.4f s after it came" % [n, rc.touch(k) - rc.in_reach(k)])
+			else:
+				lated += 1
+				if absf(rc.touch(k) - rc.in_reach(k) - rc.hand_late(k)) > RUCK_EPS \
+						or rc.ball_at(rc.touch(k)).z >= rc.ball_at(rc.in_reach(k)).z:
+					bad.append("throw %d: a hand %.4f s late touched it %.4f s late" % [n, rc.hand_late(k),
+							rc.touch(k) - rc.in_reach(k)])
+	_check(bad.is_empty() and waited > 100 and lated > 100,
+			"he rises as high as his jump; an early hand waits (%d), a late one gets there that much later (%d): %s" % [waited,
+			lated, str(bad.slice(0, 4))])
+	var off: Array = []
+	for row in [["home jump", jumps[0], "ruck_leap_sd"], ["away jump", jumps[1], "ruck_leap_sd"],
+			["home hand", hands[0], "ruck_hand_sd_s"], ["away hand", hands[1], "ruck_hand_sd_s"]]:
+		var m := _mean(row[1])
+		var sd := sqrt(_mean((row[1] as Array).map(func(v): return (float(v) - m) * (float(v) - m))))
+		var want := float(d.need(row[2]))
+		# Four standard errors of a mean, and of a spread, over RUCK_DRAWS.
+		if absf(m) > 4.0 * want / sqrt(RUCK_DRAWS) or absf(sd - want) > 4.0 * want / sqrt(2.0 * RUCK_DRAWS):
+			off.append("%s: middle %.4f, spread %.4f (line %.4f)" % [row[0], m, sd, want])
+	for pair in [["jumps", jumps[0], jumps[1]], ["hands", hands[0], hands[1]], ["home jump and hand", jumps[0], hands[0]]]:
+		var both: Array = []
+		for n in RUCK_DRAWS:
+			both.append(float(pair[1][n]) * float(pair[2][n]))
+		var link := _mean(both) / sqrt(_mean((pair[1] as Array).map(func(v): return float(v) * float(v))) * _mean(
+				(pair[2] as Array).map(func(v): return float(v) * float(v))))
+		if absf(link) > 4.0 / sqrt(RUCK_DRAWS):
+			off.append("%s go together: %.3f" % [pair[0], link])
+	_check(off.is_empty(), "over %d throws each jump and each hand varies by its line, on its own: %s" % [RUCK_DRAWS,
+			str(off)])
+
+
+func _mean(values: Array) -> float:
+	var sum := 0.0
+	for v in values:
+		sum += float(v)
+	return sum / maxf(float(values.size()), 1.0)
+
+
+## What each thing is worth, 2,000 ball-ups each, the reference port's shares
+## within three standard errors: the top Ruck rating against the lowest, a big
+## leap against a small one, arms 4 cm longer, and Max Gawn against Mitchell
+## Edwards, the pair the director was shown (both ways of meeting).
+func _test_ruck_craft_leap_and_arms_win_hits() -> void:
+	if _cls("BrainRuckContest") == null or _d() == null:
+		return
+	var std := _ruck(205.0, 78.0, 34.0, 100.0)
+	var gawn := _ruck(209.0, 83.0, 34.0, 109.0, "R", 0.70, 0.04)
+	var rows := [["craft_83_59", _ruck(205.0, 83.0, 34.0, 100.0), _ruck(205.0, 59.0, 34.0, 100.0)],
+			["leap_94_70", _ruck(205.0, 78.0, 34.0, 100.0, "R", 0.94), _ruck(205.0, 78.0, 34.0, 100.0, "R", 0.70)],
+			["arms_4cm", _ruck(205.0, 78.0, 34.0, 100.0, "R", RUCK_LEAP, 0.04), std],
+			["gawn_edwards_shoulder", gawn, _ruck(206.0, 59.0, 34.0, 89.0, "R", 0.94)],
+			["gawn_edwards_chest", gawn, _ruck(206.0, 59.0, 34.0, 89.0, "L", 0.94)]]
+	for i in rows.size():
+		var r := _ball_ups(rows[i][1], rows[i][2], RUCK_N, RUCK_SEED + 30 + i)
+		var off := _off_ref(r, RUCK_N, RUCK_REF[rows[i][0]])
+		_check(r["bad"] == "" and off == "", "%s: the reference's shares (%d, %d and %d of %d) %s %s" % [rows[i][0],
+				int(r["home"]), int(r["away"]), int(r["loose"]), RUCK_N, off, str(r["bad"])])
 
 
 ## The ball-up in the world (Geelong v Hawthorn on the MCG): before any step
@@ -2923,7 +3173,8 @@ func _test_tap_palm_law() -> void:
 	_check(under.is_empty() and dice.state == before,
 			"a tap aimed where the ball already is is refused, and draws nothing: %s" % str(under))
 	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "ball_mass_kg",
-			"ball_short_semi_m", "ball_inertia_kgm2", "throw_top_ratio"]:
+			"ball_short_semi_m", "ball_inertia_kgm2", "throw_top_ratio", "ruck_jump_running_m", "ruck_jump_standing_m",
+			"ruck_leap_share", "ruck_leap_share_ratings", "ruck_leap_sd", "ruck_hand_sd_s", "ruck_clash_s"]:
 		var rules: Dictionary = (d.rules as Dictionary).duplicate(true)
 		(rules["body"] as Dictionary).erase(id)
 		var p8: Array = (rules["phases"]["P8"] as Dictionary)["facts"]
@@ -2932,7 +3183,7 @@ func _test_tap_palm_law() -> void:
 				p8.erase(f)
 		var short = bd.from_parts(rules, d.grounds, d.boundaries)
 		var said := ""
-		if id == "throw_top_ratio":
+		if id == "throw_top_ratio" or id.begins_with("ruck_"):
 			var rc = rc_s.new(short, float(d.number("move_step_s")), _ruck(205.0, 78.0, 34.0, 100.0),
 					_ruck(205.0, 78.0, 34.0, 100.0))
 			said = str(rc.problems)

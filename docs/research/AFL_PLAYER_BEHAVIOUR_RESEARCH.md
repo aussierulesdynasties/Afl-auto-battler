@@ -1055,6 +1055,12 @@ Notes on the evidence (second pass):
 | NIST-GN | NIST, CODATA 2022 value: standard acceleration of gravity g_n = 9.806 65 m s-2 (exact); plain physics for a ball in the air | 2022 | https://physics.nist.gov/cgi-bin/cuu/Value?gn |
 | GRYKO18 | Gryko et al., Anthropometric Variables and Somatotype of Young and Professional Male Basketball Players, Sports 6(1):9 (professional centres: 199.8 cm tall, 44.09 cm across the shoulders) | 2018 | https://www.mdpi.com/2075-4663/6/1/9 |
 | TAI20 | Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off; run-in speed lost over upward speed gained 47.9-52.3%) | 2020 | https://www.mdpi.com/2076-3417/10/1/309 |
+| TOPEND11 | Topend Sports, 2011 AFL draft combine results (running vertical jump: Brodie Grundy 85 cm, equal seventh) | 2011 | https://www.topendsports.com/sport/afl/combine/results-2011.htm |
+| TOPEND18 | Topend Sports, 2018 AFL draft combine results (running vertical jump: Bailey Williams 94 cm, first) | 2018 | https://www.topendsports.com/sport/afl/combine/results-2018.htm |
+| TOPEND19 | Topend Sports, 2019 AFL draft combine results (running vertical jump: Nick Bryan 85 cm, equal seventh) | 2019 | https://www.topendsports.com/sport/afl/combine/results-2019.htm |
+| TOPEND23 | Topend Sports, 2023 AFL draft combine results (Mitchell Edwards: running vertical jump 94 cm, fifth; standing 78 cm) | 2023 | https://www.topendsports.com/sport/afl/combine/results-2023.htm |
+| REBELO26 | Rebelo et al., jump intensity zones in professional volleyball matches, Biology of Sport 43:647-657 (13 men, 43 matches: a jump is 61.8 +- 17.3% of his best; the very high zone 81.8 +- 4.6%) | 2026 | https://doi.org/10.5114/biolsport.2026.156230 |
+| KIM23 | Kim, Coincidence anticipation timing requirements across different stimulus speeds in various sports: a pilot study, The Sport Journal (seven university volleyballers pressing a button as a light arrives: 39.4, 49.3 and 53.8 ms out on average at 3, 6 and 9 mph) | 2023 | https://thesportjournal.org/article/coincidence-anticipation-timing-requirements-across-different-stimulus-speeds-in-various-sports-a-pilot-study/ |
 
 Notes on the register:
 - Years for the game reviews and AFLW-DEF are the year of the game or article as best read. Check them before
