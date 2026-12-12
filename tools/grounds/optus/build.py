@@ -144,7 +144,7 @@ MRC=mat('optus_recess',0.9);MPS=mat('optus_slab',0.75);MSCR=mat('screen',0.4);MS
 # (MBG: MGT is the gantry's, line ~571)
 # under each screen a dark void (2a 74/71/72) and two dark grey supports (102/97/100); the glazed band above the upper
 # tier's top seats (143/173/189) and beside each screen (172/191/203), their grey frames (81/91/95), grey V struts.
-MVD=mat('screen_void',0.95);MPR=mat('screen_pier',0.7);MBG=mat('optus_bandglass',0.3);MGW=mat('optus_wing',0.3)
+MVD=mat('screen_void',0.95);MPR=mat('screen_pier',0.7);MBG=mat('optus_bandglass',0.3);MGW=mat('optus_wingglass',0.3,tex='optus_wing')
 MOR=mat('optus_rail',0.5);MSG=mat('optus_strut',0.5)
 # S3 r2: the upper tier's treads and risers, plain dark (photo 2a: dark row gaps between the seat rows, 78-99 grey-brown;
 # the photo stand texture there showed pale between rows)
@@ -1114,6 +1114,11 @@ UROWS=24;_vup=lambda z:1.0-(ZU1-z)/(ZU1-ZU0)*UROWS*91/4096
 # had it 2.1 m behind). Under each: the front two rows, then a walkway (2a: people standing under the screen; 3a is
 # taken from it, a rail in front, seats below) back past the frame to a dark wall, the screen on two slim piers.
 SCR_ZB,SCR_ZT,SCR_HW,SCR_FR,SCR_D=25.78,36.43,16.24,0.6,1.5
+# S3e (Build 1): the face drawn to photo 2a's outline of screen 1 on its plane (rays from 2a's solved spot, c22/tri_scr.py):
+# outer edge 32.4 m across, 25.78-35.83 m high, its top on the arch feet' line where r2's rose into the scallops; a thin
+# dark edge 0.12 m (2a: the face's own blue rim, no grey frame) and 0.4 m deep (photo 2022 sees no side, under 0.55 m).
+# The SCR_ values above stay as the walkway, piers, seat cuts and the open wall's outer edges were laid out from them.
+SF_HW,SF_ZB,SF_ZT,SF_FR,SF_D=16.07,25.90,35.71,0.12,0.4
 def _near(p):
     """the ring station whose bearing from the bowl's middle is nearest p's"""
     a=math.atan2(p.y-oc.y,p.x-oc.x)
@@ -1171,7 +1176,7 @@ for C2_,n_,t_,rb,gi,k_,wi in SCRS:
     for i in gi:
         j=(i+1)%N;fw=-(Vector((LE[i].x,LE[i].y,0))-oc).normalized()
         face([P(_ur(i,WROW),zf(i)),P(_ur(j,WROW),zf(j)),P(_ur(j,rb),zf(j)),P(_ur(i,rb),zf(i))],MVD,None,Vector((0,0,1)))   # walkway
-        zw=lambda k:max(_uz(k,rb),SCR_ZB-SCR_FR)
+        zw=lambda k:max(_uz(k,rb),SF_ZB-SF_FR)   # S3e: up to the thinner frame's foot (the seats behind showed between)
         face([P(_ur(i,rb),zf(i)),P(_ur(j,rb),zf(j)),P(_ur(j,rb),zw(j)),P(_ur(i,rb),zw(i))],MVD,None,fw)   # the dark void's back
         for hz in (0.5,1.0):tube(Vector((_ur(i,WROW).x,_ur(i,WROW).y,zf(i)+hz)),Vector((_ur(j,WROW).x,_ur(j,WROW).y,zf(j)+hz)),0.03,MOR)   # rail
         # the void's dark again 1.2 m in front of its back, 1 m tall (2a: the recess runs straight down to the seat row;
@@ -1217,23 +1222,26 @@ def _box8(q,mi):
 for C2_,n_,t_,rb,gi,k_,wi in SCRS:
     def _q(hw,z0,z1,d0,d1,s0=0.0):   # corners: across s0+-hw, heights z0..z1, depths d0 (front) .. d1 (back) behind the face
         return [C2_+t_*(s0+s)-n_*d+Vector((0,0,z)) for z in (z0,z1) for s,d in ((-hw,d0),(hw,d0),(hw,d1),(-hw,d1))]
-    _box8(_q(SCR_HW+SCR_FR,SCR_ZB-SCR_FR,SCR_ZT+SCR_FR,0.0,SCR_D),MSF)
+    _box8(_q(SF_HW+SF_FR,SF_ZB-SF_FR,SF_ZT+SF_FR,0.0,SF_D),MSF)
     zw_=_uz(_near(C2_),WROW)
-    # r2b (Baggins 3): 2a's supports are dark grey (102/97/100) and wide, 30 px = 3.2 m, at a quarter and three quarters
-    for s0 in (-SCR_HW/2,SCR_HW/2):_box8(_q(1.6,zw_,SCR_ZB-SCR_FR,SCR_D-0.9,SCR_D-0.2,s0),MPR)
+    # r2b (Baggins 3): 2a's supports are dark grey (102/97/100) and wide, 30 px = 3.2 m, at a quarter and three quarters;
+    # S3e: set back 0.6-1.3 m behind the face as before, up to the thinner frame's foot
+    for s0 in (-SCR_HW/2,SCR_HW/2):_box8(_q(1.6,zw_,SF_ZB-SF_FR,0.6,1.3,s0),MPR)
     # r2b (Baggins 6): the open wall each side, glazed, in a plane 0.3 m behind the screen's face; grey rails across it
-    # (2a's mullions every ~13 px = 1.4 m) and a grey post at its outer edge
-    za,zt=SCR_ZB-SCR_FR,SCR_ZT+SCR_FR
+    # (2a's mullions every ~13 px = 1.4 m) and a grey post at its outer edge. S3e: clear glass (Oval3DTurf.CLEAR_GLASS),
+    # sky through it as in 2a, where r2b's slate sheet read opaque; upright mullions every 3.3 m (2a: ~95 px at 28.7 px/m)
+    za,zt=SF_ZB-SF_FR,SF_ZT+SF_FR
     for sg in (-1,1):
-        g0,g1=SCR_HW+_wgap(k_,sg,0.0),SCR_HW+_wgap(k_,sg,1.0);si=SCR_HW+SCR_FR
+        g0,g1=SCR_HW+_wgap(k_,sg,0.0),SCR_HW+_wgap(k_,sg,1.0);si=SF_HW+SF_FR
         W_=lambda s,z,d=0.3:C2_+t_*(sg*s)-n_*d+Vector((0,0,z))
         face([bm.verts.new(tuple(p)) for p in ((W_(si,za),W_(g0,za),W_(g1,zt),W_(si,zt)) if sg>0 else (W_(g0,za),W_(si,za),W_(si,zt),W_(g1,zt)))],MGW,[(0,0),(1,0),(1,1),(0,1)],n_)
         for z_ in _np0.arange(za+1.4,zt-0.3,1.4):
             go=g0+(g1-g0)*(z_-za)/(zt-za);tube(W_(si,z_,0.25),W_(go,z_,0.25),0.04,MOR)
+        for s_ in _np0.arange(si+3.3,g0-0.5,3.3):tube(W_(s_,za,0.25),W_(s_,zt,0.25),0.04,MOR)
         tube(W_(g0,za,0.25),W_(g1,zt,0.25),0.10,MOR)
-    fc=[C2_+t_*s+n_*0.03+Vector((0,0,z)) for s,z in ((-SCR_HW,SCR_ZB),(SCR_HW,SCR_ZB),(SCR_HW,SCR_ZT),(-SCR_HW,SCR_ZT))]
+    fc=[C2_+t_*s+n_*0.03+Vector((0,0,z)) for s,z in ((-SF_HW,SF_ZB),(SF_HW,SF_ZB),(SF_HW,SF_ZT),(-SF_HW,SF_ZT))]
     face([bm.verts.new(tuple(p)) for p in fc],MSCR,[(0,0),(1,0),(1,1),(0,1)],n_)
-    print('screen at (%.2f, %.2f): walkway at %.2f m, the frame from %.2f m'%(C2_.x,C2_.y,zw_,SCR_ZB-SCR_FR))
+    print('screen at (%.2f, %.2f): walkway at %.2f m, the frame from %.2f m'%(C2_.x,C2_.y,zw_,SF_ZB-SF_FR))
 # no turf inside the bowl and no plaza beyond the podium edge: the game draws the turf (director: "Leave field out")
 def prism(pts,h,roofmi,wallmi,glassband=False,louvre_from=None):
     pts=[Vector((p[0],p[1],0)) for p in pts];n=len(pts);cc=sum(pts,Vector())/n

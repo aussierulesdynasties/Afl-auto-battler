@@ -1016,8 +1016,9 @@ const ONE_SIDED := {"optus": {"glass": 1, "strip": 1, "ledge": 1, "fascia": 1}}
 ## balustrade on the upper tier's top edge (photo 2a: the strip, posts and all, reads 0.78-0.80 of the open sky under
 ## the arches beside it; drawn as plain glass it read navy 57/88/113, 0.52x the photo's 142/163/176, and left out it
 ## showed the bare sky, 1.39x). The share is in linear light: at 0.69 the strip read 0.90-0.96 of the game's own sky
-## beside it on screen, so 0.85 less on screen, ~0.70 in linear: 0.47.
-const CLEAR_GLASS := {"optus": {"optus_bandglass": 0.47}}
+## beside it on screen, so 0.85 less on screen, ~0.70 in linear: 0.47. The open wall beside each big screen is the same
+## glass (photo 2a: sky and mullions through it), so it starts at the same share.
+const CLEAR_GLASS := {"optus": {"optus_bandglass": 0.47, "optus_wingglass": 0.47}}
 
 
 ## Gives a ground model's surfaces the stands' light (called once the model is built). Surfaces the
