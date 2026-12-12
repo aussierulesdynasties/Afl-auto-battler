@@ -956,8 +956,10 @@ func _test_scouted_league_board() -> void:
 		var v := draft.user_view(p)
 		price_ok = price_ok and draft.price(p) == Draft.cost_of(p) and draft.price_for("CAR", p) == Draft.cost_of(p)
 		var seen := draft.scouted_copy(p)
-		# The miss in the points of his weighted sum (the stretch's inverse).
-		var shift := Rating.unstretch(float(int(v["overall_mid"]))) - Rating.unstretch(float(int(Ovr.of(p))))
+		# The miss in the points of his weighted sum (the stretch's inverse, his
+		# own position's: a key forward's slope is flatter, as Draft.scouted_copy has it).
+		var apos := Rating.apos_of(p)
+		var shift := Rating.unstretch(float(int(v["overall_mid"])), apos) - Rating.unstretch(float(int(Ovr.of(p))), apos)
 		for k in (p["attr"] as Dictionary).keys():
 			var want := clampf(float(p["attr"][k]) + shift, 1.0, 99.0)
 			copy_ok = copy_ok and absf(float(seen["attr"][k]) - want) <= 0.5
