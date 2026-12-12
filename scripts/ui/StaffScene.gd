@@ -364,6 +364,7 @@ func _coach_row(job: String, c: Dictionary, releasable := false) -> Control:
 		term.name = "ContractEnds_" + job
 		term.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(term)
+		v.add_child(CoachOffer.ask(str(c["cid"]), job))
 	for n in v.find_children("*", "Control", true, false):
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# The row grows with its lines (a wrapped term, a promise): a Button does
@@ -390,6 +391,7 @@ func _coach_row(job: String, c: Dictionary, releasable := false) -> Control:
 		keep.name = "Resign_" + job
 		keep.custom_minimum_size = Vector2(92, 44)
 		keep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		keep.disabled = GameState.coach_short(str(c["cid"]), job) > 0
 		keep.pressed.connect(func():
 			GameState.resign_staff(str(c["cid"]))
 			_build())
@@ -482,7 +484,9 @@ func _candidate_row(job: String, c: Dictionary, i: int) -> Control:
 			info.add_child(UiKit.stake_row("%s: %s" % ["Gain" if side == "gain" else "Consequence", str(line)],
 					"Stake_%s_%d_%d" % [job, i, k]))
 			k += 1
+	info.add_child(CoachOffer.ask(str(c["cid"]), job))
 	var pick := UiKit.btn("Appoint", 14)
+	pick.disabled = GameState.coach_short(str(c["cid"]), job) > 0
 	pick.name = "Appoint_%s_%d" % [job, i]
 	pick.custom_minimum_size = Vector2(92, 44)
 	pick.size_flags_vertical = Control.SIZE_SHRINK_CENTER

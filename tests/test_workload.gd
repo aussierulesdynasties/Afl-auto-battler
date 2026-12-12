@@ -58,35 +58,15 @@ func _t(test: String, args := []) -> Variant:
 
 func _test_budget_model() -> void:
 	var standard := ClubBudget.defaults()
-	_check(is_equal_approx(ClubBudget.total_m(standard), 9.0)
-			and is_equal_approx(ClubBudget.remaining_m(standard), 1.5),
-			"Standard funding in all three departments costs $9.0m and leaves one $1.5m step to spend")
+	_check(is_equal_approx(ClubBudget.total_m(standard), 5.25),
+			"Standard funding in all three departments costs $5.25m")
 	_check(ClubBudget.AREA_ORDER.size() == 3 and not ClubBudget.AREA_ORDER.has("football")
 			and not ClubBudget.AREA_LABEL.values().has("Football department")
-			and is_equal_approx(ClubBudget.ANNUAL_M, 10.5),
-			"One spend: Recruiting, Development and High performance, $10.5m in all (row 99, director 2026-11-06)")
-	var rebuild := {"recruiting": 2, "development": 2, "high_performance": 0}
-	_check(is_equal_approx(ClubBudget.total_m(rebuild), ClubBudget.ANNUAL_M),
-			"A rebuild can fund Recruiting and Development strongly by cutting High performance")
-	# Every three-line allocation: legal exactly when it fits $10.5m, which is
-	# any two lines Strong with the third Minimal, never Elite beside Strong.
-	var fits := 0
-	var sweep_ok := true
-	for r in range(4):
-		for d in range(4):
-			for h in range(4):
-				var a := {"recruiting": r, "development": d, "high_performance": h}
-				var legal := ClubBudget.total_m(a) <= ClubBudget.ANNUAL_M + 0.001
-				if legal:
-					fits += 1
-				var levels := [r, d, h]
-				levels.sort()
-				if levels == [0, 2, 2] and not legal:
-					sweep_ok = false
-				if levels.has(3) and levels.has(2) and legal:
-					sweep_ok = false
-	_check(sweep_ok and fits == 32,
-			"%d of 64 allocations fit $10.5m: any two lines Strong with the third Minimal, never Elite beside Strong" % fits)
+			and is_equal_approx(ClubBudget.cost_m(2) - ClubBudget.cost_m(1), 0.75),
+			"Three lines, Recruiting, Development and High performance, $750k a step (row 193)")
+	_check(ClubBudget.fit_to({"recruiting": 3, "development": 1, "high_performance": 1}, 5.3) == {"recruiting": 1, "development": 1, "high_performance": 1}
+			and ClubBudget.fit_to(standard, 4.6) == {"recruiting": 0, "development": 1, "high_performance": 1},
+			"A split over our money steps the best-funded line down first, the earlier one on a tie")
 	_check(ClubBudget.development_mult(3) > ClubBudget.development_mult(2)
 			and ClubBudget.development_mult(2) > ClubBudget.development_mult(1)
 			and ClubBudget.development_mult(1) > ClubBudget.development_mult(0),
@@ -168,27 +148,33 @@ func _test_budget_allocation_state() -> void:
 	GameState.open_offseason()
 	_check(GameState.department_budget_year == GameState.season_year + 1
 			and GameState.department_budget == ClubBudget.defaults()
-			and is_equal_approx(GameState.department_budget_spent_m(), 9.0)
-			and is_equal_approx(GameState.department_budget_remaining_m(), 1.5),
-			"The off-season opens a fresh Standard allocation for the coming year, $1.5m of the $10.5m left")
+			and is_equal_approx(GameState.department_budget_spent_m(), 5.25)
+			and GameState.department_budget_remaining_m() >= 0.0,
+			"The off-season opens a fresh Standard allocation for the coming year, inside what wages leave")
 	_rival_pot_odds()
+	# Coach wages leave room for exactly one step over Standard.
+	_leave_room(6.0)
 	var blocked := GameState.set_department_budget("recruiting", 3)
-	_check(not bool(blocked.get("ok", true)),
-			"You cannot raise a department above the fixed annual budget")
+	_check(not bool(blocked.get("ok", true)), "You cannot raise a department past what wages leave")
 	var spare := GameState.set_department_budget("recruiting", 2)
 	var full := GameState.set_department_budget("development", 2)
-	_check(bool(spare.get("ok", false)) and not bool(full.get("ok", true))
-			and is_equal_approx(GameState.department_budget_remaining_m(), 0.0),
-			"The spare $1.5m lifts one line to Strong; a second needs money from elsewhere")
+	_check(bool(spare.get("ok", false)) and not bool(full.get("ok", true)),
+			"The spare $750k lifts one line to Strong; a second needs money from elsewhere")
 	var cut := GameState.set_department_budget("high_performance", 0)
 	var raised := GameState.set_department_budget("development", 2)
 	_check(bool(cut.get("ok", false)) and bool(raised.get("ok", false))
-			and is_equal_approx(GameState.department_budget_remaining_m(), 0.0),
+			and absf(GameState.department_budget_remaining_m()) < 0.01,
 			"Cutting one department creates room to fund another: two Strong, one Minimal")
 	var snapshot: Dictionary = GameState.department_budget.duplicate()
 	_check(GameState.save_career() and GameState.load_career()
 			and GameState.department_budget == snapshot,
 			"The annual department allocation survives save/load")
+
+
+## Pays our senior assistant what leaves the three departments `room` $m.
+func _leave_room(room: float) -> void:
+	var sa: Dictionary = GameState.club_staff(GameState.my_club)["SA"]
+	sa["wage"] = int(sa["wage"]) + int(round((GameState.department_room_m() - room) * 1000000.0))
 
 
 ## The fold of an old save's Football department into High performance
@@ -200,28 +186,22 @@ func _test_budget_fold_rule() -> void:
 			for h in range(4):
 				for f in range(4):
 					var old := {"recruiting": r, "development": d, "high_performance": h, "football": f}
-					var old_m := ClubBudget.cost_m(r) + ClubBudget.cost_m(d) + ClubBudget.cost_m(h) + ClubBudget.cost_m(f)
-					if old_m > 12.001:
-						continue
 					legal += 1
 					var got := ClubBudget.fold_football(old)
 					var want_h := clampi(h + f - ClubBudget.STANDARD, 0, 3)
 					var ok: bool = not got.has("football") and got.size() == 3 \
-							and ClubBudget.total_m(got) <= ClubBudget.ANNUAL_M + 0.001 \
 							and int(got["high_performance"]) == want_h
-					# Every legal old save fits $10.5m (at most $9m, or $10.5m when
-					# both were Minimal): the other two lines keep their exact funding.
+					# The other two lines keep their level.
 					ok = ok and int(got["recruiting"]) == r and int(got["development"]) == d
 					if not ok:
 						_check(false, "Fold of %s gave %s" % [old, got])
 						return
-	_check(legal == 66,
-			"Every allocation an old save could hold (%d of 256 fit $12m) folds into a legal three-line one, High performance at its level plus the Football department's steps from Standard" % legal)
+	_check(legal == 256,
+			"Every allocation an old save could hold (%d) folds into a three-line one, High performance at its level plus the Football department's steps from Standard" % legal)
 	var both_min := ClubBudget.fold_football({"recruiting": 3, "development": 1, "high_performance": 0, "football": 0})
 	_check(int(both_min["recruiting"]) == 3 and int(both_min["development"]) == 1
-			and int(both_min["high_performance"]) == 0
-			and is_equal_approx(ClubBudget.total_m(both_min), ClubBudget.ANNUAL_M),
-			"Both at Minimal with Recruiting Elite: High performance Minimal, Recruiting keeps Elite, exactly $10.5m")
+			and int(both_min["high_performance"]) == 0,
+			"Both at Minimal with Recruiting Elite: High performance Minimal, Recruiting keeps Elite")
 	var no_old := {"recruiting": 2, "development": 1, "high_performance": 0}
 	_check(ClubBudget.fold_football(no_old) == no_old, "A new save is left exactly as it is")
 
@@ -255,10 +235,8 @@ func _test_budget_old_save_both_keys() -> void:
 	_check(GameState.department_budget == {"recruiting": 0, "development": 1, "high_performance": 2},
 			"Football department Minimal folds into High performance: Elite becomes Strong, the rest as saved (%s)"
 			% GameState.department_budget)
-	_check(is_equal_approx(GameState.department_budget_spent_m(), 9.0)
-			and is_equal_approx(GameState.department_budget_remaining_m(), 1.5)
-			and GameState.fitness_hp_level(GameState.my_club) == 2,
-			"The folded allocation keeps its $9.0m, leaves $1.5m of the $10.5m and drives the season plan's department level")
+	_check(GameState.department_budget_remaining_m() >= 0.0 and GameState.fitness_hp_level(GameState.my_club) == 2,
+			"The folded allocation fits our money and drives the season plan's department level")
 	_check(GameState.save_career() and GameState.load_career()
 			and GameState.department_budget == {"recruiting": 0, "development": 1, "high_performance": 2},
 			"Saved again, the career holds only the three lines")
@@ -271,15 +249,14 @@ func _test_budget_old_save_only_football() -> void:
 	_check(GameState.department_budget == {"recruiting": 1, "development": 1, "high_performance": 0},
 			"Football department Minimal folds into High performance Minimal; missing lines read Standard (%s)"
 			% GameState.department_budget)
-	_check(is_equal_approx(GameState.department_budget_remaining_m(), 3.0),
-			"The $1.5m it freed and the board's extra $1.5m are there to spend")
+	_check(GameState.department_budget_remaining_m() >= 0.75, "The $750k it freed is there to spend")
 	var raised := GameState.set_department_budget("high_performance", 1)
 	_check(bool(raised.get("ok", false)) and GameState.department_budget_level("high_performance") == 1,
 			"The folded line can be changed like any other in the off-season")
-	# Held by no legal old save, but a hand-edited one still lands inside the budget.
-	var odd := ClubBudget.fold_football({"football": 3})
-	_check(odd == {"recruiting": 0, "development": 1, "high_performance": 3},
-			"An over-budget old allocation is trimmed to fit, Recruiting first (%s)" % odd)
+	# Held by no legal old save: what our money can't cover comes off the best-funded line.
+	var odd := ClubBudget.fit_to(ClubBudget.fold_football({"football": 3}), 6.0)
+	_check(odd == {"recruiting": 1, "development": 1, "high_performance": 2},
+			"An over-budget old allocation is trimmed to fit, the best-funded line first (%s)" % odd)
 
 
 func _test_budget_one_spend_drives_plan() -> void:
@@ -287,11 +264,11 @@ func _test_budget_one_spend_drives_plan() -> void:
 	GameState.start_season("GEE", GameDB.club_list("GEE"))
 	var execs := []
 	for level in range(4):
-		GameState.department_budget["high_performance"] = level
+		GameState.department_budget = {"recruiting": 0, "development": 0, "high_performance": level}
 		GameState._refresh_coach_tactics()
 		var t: Dictionary = CoachEffects.table.get(GameState.my_club, {})
 		execs.append(float(t.get("exec", 0.0)))
-	GameState.department_budget["high_performance"] = ClubBudget.STANDARD
+	GameState.department_budget = ClubBudget.defaults()
 	GameState._refresh_coach_tactics()
 	var base := float((CoachEffects.table.get(GameState.my_club, {}) as Dictionary).get("exec", 0.0))
 	var ok := base > 0.0
@@ -560,14 +537,17 @@ func _test_ui() -> void:
 		await _press(budget_tab, "the Budget tab")
 		for i in range(4):
 			await tree.process_frame
-	var budget_summary := Offseason.budget_summary(tree, offseason, true) as Label
+	var wages := Offseason.budget_part(tree, "wages", offseason, true) as Label
+	var left := Offseason.budget_part(tree, "left", offseason, true) as Label
 	var benefit := Offseason.budget_benefit(tree, "recruiting", offseason, true) as Label
-	var next_benefit := Offseason.budget_next(tree, "recruiting", offseason, true) as Label
+	var next_step := Offseason.budget_next(tree, "recruiting", offseason, true)
+	var next_benefit := next_step.find_child("Text", true, false) as Label if next_step != null else null
 	var lower := Offseason.budget_lower_button(tree, "recruiting", offseason, true) as Button
 	var raise := Offseason.budget_raise_button(tree, "recruiting", offseason, true) as Button
-	_check(budget_summary != null and budget_summary.text.contains("$9.0m spent")
-			and budget_summary.text.contains("$1.5m left"),
-			"The Budget tab states exactly how much is allocated and what is left of the $10.5m")
+	var book := ClubMoney.book(GameState, GameState.my_club, GameState.money_year())
+	_check(wages != null and wages.text == ClubMoney.text(int(book["wages"]), GameState.money_year())
+			and left != null and left.text == ClubMoney.text(int(book["left"]), GameState.money_year()),
+			"The Budget tab states exactly what our coaches cost and what is left")
 	_check(benefit != null and benefit.text.contains("standard")
 			and next_benefit != null and next_benefit.text.contains("20% narrower"),
 			"Current and next Recruiting effects are visible before spending")
@@ -593,22 +573,11 @@ func _test_ui() -> void:
 	_check(GameState.department_budget_level("high_performance") == 2
 			and hp_benefit != null and hp_benefit.text.contains("gives 5% more of what it is built for"),
 			"Tapped to Strong, High performance states the game plan's edge it now carries")
-	# The director's $10.5m: with Recruiting at Minimal, a finger lifts
-	# Development to Strong too, and the budget is full.
+	# What is left funds Development too, or the button is off and says why.
 	var dev_raise := Offseason.budget_raise_button(tree, "development", offseason, true) as Button
-	_check(dev_raise != null and not dev_raise.disabled,
-			"With $1.5m left, Development can be raised as well")
-	if dev_raise != null:
-		await _press(dev_raise, "Raise Development")
-		for i in range(4):
-			await tree.process_frame
-	budget_summary = Offseason.budget_summary(tree, offseason, true) as Label
-	hp_raise = Offseason.budget_raise_button(tree, "high_performance", offseason, true) as Button
-	_check(GameState.department_budget_level("development") == 2
-			and GameState.department_budget_level("recruiting") == 0
-			and budget_summary != null and budget_summary.text.contains("$10.5m spent")
-			and budget_summary.text.contains("$0.0m left")
-			and hp_raise != null and hp_raise.disabled,
-			"Two lines Strong and Recruiting Minimal fill the $10.5m; nothing more can be raised")
+	_check(dev_raise != null and dev_raise.disabled != GameState.can_set_department_budget("development", 2),
+			"Development can be raised only when the money is there")
+	_check(GameState.department_budget_level("recruiting") == 0 and GameState.department_budget_remaining_m() >= -0.001,
+			"Recruiting stays Minimal and we are inside our money")
 	offseason.queue_free()
 	await tree.process_frame

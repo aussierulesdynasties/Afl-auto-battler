@@ -1,18 +1,15 @@
 class_name ClubBudget
 extends RefCounted
 ## Annual discretionary club spending. This is not a bank account: every
-## off-season the board gives the same fixed departmental budget and the
-## coach allocates it for the coming season.
+## off-season the coach allocates what the club's money leaves for the coming
+## season (ClubMoney: its revenue sets the limit, and coach wages come out of it).
 ##
-## Three buckets, four funding levels each. The board gives $10.5m
-## (director, 2026-11-06): Standard in all three costs $9.0m and leaves one
-## step to spend, so any two lines can be Strong if the third is Minimal.
+## Three buckets, four funding levels each: $1.75m at Standard, $750k a step
+## (director, 2026-12-12; a flat $10.5m for every club before that).
 ## High performance carries what the old
 ## Football department line did (TODO row 99, T9.Q14): one spend for the
 ## legs, the season peak and how sharply the game plan is carried out.
 
-## The budget the board gives each off-season, in $m.
-const ANNUAL_M := 10.5
 ## The Standard funding level.
 const STANDARD := 1
 ## The oldest a player counts as young where Conditioning's development plan and GameState read an age cut.
@@ -30,10 +27,10 @@ const AREA_LABEL := {
 const OLD_FOOTBALL := "football"
 ## The four funding levels, Minimal to Elite, with their labels and costs in $m.
 const LEVELS := [
-	{"key": "minimal", "label": "Minimal", "cost_m": 1.5},
-	{"key": "standard", "label": "Standard", "cost_m": 3.0},
-	{"key": "strong", "label": "Strong", "cost_m": 4.5},
-	{"key": "elite", "label": "Elite", "cost_m": 6.0},
+	{"key": "minimal", "label": "Minimal", "cost_m": 1.0},
+	{"key": "standard", "label": "Standard", "cost_m": 1.75},
+	{"key": "strong", "label": "Strong", "cost_m": 2.5},
+	{"key": "elite", "label": "Elite", "cost_m": 3.25},
 ]
 
 ## Multipliers relative to Standard. The final step is deliberately smaller
@@ -76,11 +73,9 @@ static func cost_m(level: int) -> float:
 	return float((LEVELS[clamp_level(level)] as Dictionary)["cost_m"])
 
 
-## A budget figure ($m, 2027 dollars) as the season shows it: "$10.5m" today;
+## A budget figure ($m, 2027 dollars) as the season shows it: "$1.75m" today;
 ## in an era season (Legacy mode) that season's dollars (Contracts.dollars).
 static func money_m(m: float, year := -1) -> String:
-	if Contracts.era_scale(Contracts.money_year if year < 0 else year) == 1.0:
-		return "$%.1fm" % m
 	return Contracts.money(Contracts.dollars(int(round(m * 1000000.0)), year))
 
 
@@ -90,11 +85,6 @@ static func total_m(allocation: Dictionary) -> float:
 	for area in AREA_ORDER:
 		total += cost_m(int(allocation.get(area, STANDARD)))
 	return total
-
-
-## What an allocation leaves of the annual budget, in $m.
-static func remaining_m(allocation: Dictionary) -> float:
-	return ANNUAL_M - total_m(allocation)
 
 
 ## An allocation stepped down until it fits `cap` ($m): the best-funded area
@@ -122,9 +112,10 @@ const PHASE_AREA := {
 }
 
 
-## A rival's allocation for a year with `cap` $m to spend: Standard in every
-## area and one step up in its phase's area, inside the same budget as yours.
-static func ai_allocation(phase: String, cap := ANNUAL_M) -> Dictionary:
+## A rival's allocation for a year with `cap` $m left for its departments
+## (ClubMoney.dial_room_m): Standard in every area and one step up in its phase's
+## area, stepped down until it fits.
+static func ai_allocation(phase: String, cap := INF) -> Dictionary:
 	var out := defaults()
 	var area := str(PHASE_AREA.get(phase, "recruiting"))
 	out[area] = clamp_level(STANDARD + 1)
@@ -152,18 +143,9 @@ static func tactics_mult(level: int) -> float:
 
 
 ## An allocation saved before row 99 holds a fourth area, "football" (the
-## Football department). It folds into High performance money for money:
-## the board no longer funds that line's Standard $3m, and whatever the coach
-## had moved above or below Standard there moves into High performance, one
-## level a step (each step is $1.5m on every line). So the other two lines
-## keep their exact funding, and High performance ends at its old level plus
-## the Football department's steps from Standard, held to Minimal..Elite.
-## An old save spent at most $12m on four lines, so the fold spends at most
-## $9m, or $10.5m when both were Minimal (High performance cannot drop below
-## Minimal): every legal old allocation fits the $10.5m, and what it leaves
-## unspent is there to allocate next off-season. Only a hand-edited save can
-## come out over budget; the best-funded line other than High performance then
-## drops a step, Recruiting first on a tie, until it fits.
+## Football department). It folds into High performance step for step: whatever
+## the coach had moved above or below Standard there moves into High performance,
+## held to Minimal..Elite. The other two lines keep their level.
 static func fold_football(allocation: Dictionary) -> Dictionary:
 	var out := allocation.duplicate()
 	if not out.has(OLD_FOOTBALL):
@@ -174,14 +156,6 @@ static func fold_football(allocation: Dictionary) -> Dictionary:
 	out["high_performance"] = clamp_level(hp + f - STANDARD)
 	for area in AREA_ORDER:
 		out[area] = clamp_level(int(out.get(area, STANDARD)))
-	while total_m(out) > ANNUAL_M + 0.001:
-		var top := ""
-		for area in AREA_ORDER:
-			if area != "high_performance" and int(out[area]) > 0 					and (top == "" or int(out[area]) > int(out[top])):
-				top = area
-		if top == "":
-			break
-		out[top] = int(out[top]) - 1
 	return out
 
 

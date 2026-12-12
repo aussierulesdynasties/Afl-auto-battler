@@ -140,8 +140,8 @@ func _test_seed_structure() -> void:
 				dup = key
 			seen[key] = true
 	_check(dup == "", "No two coaches hold one job, no coach holds two (%s)" % dup)
-	var again := Coaches.seed("CAR")
-	_check(str(again) == str(cs), "Seeding is deterministic")
+	_new_career("CAR")
+	_check(str(GameState.coaches) == str(cs), "Seeding is deterministic")
 	var other := Coaches.seed("GEE")
 	_check(str((other["C_michael_voss"] as Dictionary)["status"]) == "club"
 			and str((other["C_chris_scott"] as Dictionary)["status"]) == "free",
@@ -1052,6 +1052,10 @@ func _test_ui_board_approach() -> void:
 	_check(b != null and b.text == "Approach for senior assistant", "His row offers our senior assistant job")
 	if b != null:
 		await _press(b, "Approach for senior assistant")
+		await tree.process_frame
+		var offer := scene.find_child("OfferGo_%s_0" % cid, true, false) as Button
+		_check(offer != null and not offer.disabled, "Nothing is asked yet: his offers open first")
+		await _press(offer, "Offer")
 		await tree.process_frame
 	var ans := scene.find_child("BoardAnswer", true, false) as Label
 	_check(ans != null and ans.text == str(GameState.news[0].get("text", "")), "The board shows his answer")
