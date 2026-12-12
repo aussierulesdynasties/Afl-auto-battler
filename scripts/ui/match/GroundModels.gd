@@ -665,7 +665,7 @@ const SEAT_COLOURS := {
 	"s_gold": Color(0.863, 0.649, 0.129), "s_teal": Color(0.135, 0.479, 0.456),
 	# Optus, fitted to photo 2a's empty seats from the photo's own spot. Middle tier: each seat grey-blue or tan
 	# (optus build.py), peach-tan overall. Upper tier under the roof: pale sand seats with the odd dark one
-	# (optus/seat_classes.py: one coin per seat, share PROVISIONAL until a held-out close view agrees). The dark seats
+	# (optus/seat_classes.py: the real bays' dark-seat motif, read seat by seat from a held-out photo). The dark seats
 	# warm brown as 2a's: there they render 0.56/0.56/0.57 of the pale seats per channel (sRGB, same box), and drew
 	# 0.59/0.64/0.71 (neutral grey), so the dark paint's channels times 0.949/0.875/0.803 (photo over game).
 	# The lower tier is one grey-blue class (optus/seat_classes.py: 2a in shade and the 2022 near seats show one seat

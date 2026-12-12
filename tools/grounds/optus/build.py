@@ -1511,14 +1511,11 @@ def _vn(u,v):
     i=int(math.floor(u));j=int(math.floor(v));fu=u-i;fv=v-j;fu=fu*fu*(3-2*fu);fv=fv*fv*(3-2*fv)
     g=lambda a,b:_UN[b%64,a%4096]
     return (g(i,j)*(1-fu)+g(i+1,j)*fu)*(1-fv)+(g(i,j+1)*(1-fu)+g(i+1,j+1)*fu)*fv
-# r2b round 2 (Baggins: the field's 1.5 m x 1.8-row scale read as camouflage, blotches metres across; 2a's dark seats
-# are singles, pairs and short runs): a field about two seats long and one row deep, half its weight a coin per seat.
-# Per seat (12 Dec, orchestrator 63cd0d37 on the director's form): 2a counted per seat, not per pixel, has ~7% dark
-# seats, singles and pairs (the old 42% was a share of dark PIXELS, row-gap shadows included; at 42% even a plain coin
-# joins them into blobs). Now one independent coin per seat, PROVISIONAL (seat_classes.py deals the shipped seat files
-# by the same rule; the field above stays for reference). 5%: 2a's near tier with the spectators taken out at 1:1 has
-# 29 dark of ~538 seats (5.4%; 2.8% if its quarter-seat specks are gap shadow), mix 0.79 singles / 0.21 pairs, the
-# coin's own; a held-out close view settles the specks.
+# The director's call (13 Dec 2026): "Copy the photos". The shipped upper-tier seats are the real stadium's motif,
+# dealt seat by seat by seat_classes.py from three real bays (a held-out photo of the empty far upper tier): clustered
+# triangles and zig-zags, pale in the top rows and 40-80% dark near the front, about 47% dark overall. It replaces
+# every earlier random form here (the blotchy field, then singles and pairs by a coin per seat): don't put one back.
+# The coin below only seeds the build's own first deal; seat_classes.py re-deals the shipped files.
 _UR=np.random.default_rng(12)
 def _upnoise(bm_,r):return float(_UR.random())
 UPDARK=0.05
