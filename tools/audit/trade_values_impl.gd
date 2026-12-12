@@ -107,6 +107,8 @@ func _career(seed: int, seasons: int) -> void:
 		if gs.is_sacked() and not ClubMoves.offers(gs).is_empty():
 			ClubMoves.take_first_offer(gs)
 			user = str(gs.my_club)
+		if OS.get_environment("TV_SKIP") == "1":
+			gs.season.round_index = gs.season.fixture.size()   # scratch: no match engine
 		gs.open_offseason()
 		if not gs.offseason_open():
 			print("NO MARKET seed=%d year=%d: the off-season did not open" % [seed, int(gs.season_year)])
