@@ -168,7 +168,7 @@ def l4_step_wall(mb, A, B):
                     lo.append(l); hi.append(t1)
                 if lo is None or min(h - l for h, l in zip(hi, lo)) < 1e-3: continue
                 pts = [(*pol(A['b'], u0), lo[0]), (*pol(A['b'], u1), lo[1]), (*pol(A['b'], u1), hi[1]), (*pol(A['b'], u0), hi[0])]
-                mb.face(pts, 'mcc_white'); mb.face(pts[::-1], 'mcc_white'); nq += 1
+                mb.face(pts, 'mcc_white'); nq += 1  # one face: mcc_white draws both sides (a reversed copy only doubled it)
     mid = 0.5 * (PA[0][0] + PA[-1][1])
     print('L4_STEP_WALL b %.2f quads %d  top at r %.1f: A %.2f B %.2f (turf = model + 4.2)' % (A['b'], nq, mid, top(PA, mid) + 4.2, top(PB, mid) + 4.2))
 
