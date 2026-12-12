@@ -483,6 +483,12 @@ _fill(LN,0.05,MC,False);_fill(LS,0.05,MC,False)
 print('pavilions: north',len(LN),'south',len(LS),'segments')
 # --- roof: the inner edge is its own measured curve (survey/inner_c.json), met by each truss line square to the edge
 _IC=_np0.array(json.load(open(os.path.join(me_dir,'survey','inner_c.json'))));IZ=float(json.load(open(os.path.join(me_dir,'survey','inner_z.json')))['z'])
+# The opening (director, 13 Dec 2026: "the curve is not straight, its wobbly, the roof is not consistent all the way
+# round"): the edge is ONE smooth closed curve, the fewest harmonics of the traced curve that keep the satellite fit
+# p90 under 0.75 m: 4 (p90 0.35 m, max 0.76; 3 gives p90 0.79). Its height is level, the scallop and the per-bay arch
+# at the edge are gone, and every part on the edge (truss tips, fabric, rim, lilac line, gantry, lamps) follows it.
+_EH=int(os.environ.get('OPTUS_EDGE_H','4'))   # A/B: 12 = the traced curve in full
+_IC=_IC[:2*_EH+1]
 def _inner_hit(i):
     o=_np0.array(EP[i]);n=_np0.array(EN[i]);t=40.0
     for _ in range(40):
@@ -502,13 +508,17 @@ _dzk=[(423,0.0),(435,_SWR),(502,_SWR),(513,0.0),
       (580,0.0),(600,1.0),(617,1.75),(632,1.0),(645,0.6),(655,0.55),(664,0.4),(674,0.1),(690,0.0)]
 _dz=_np0.interp(range(N),[k for k,_ in _dzk],[v for _,v in _dzk])
 _dz=_np0.convolve(_np0.r_[_dz[-6:],_dz,_dz[:6]],_np0.ones(13)/13,'valid')
+# 13 Dec 2026 (orchestrator 63cd0d37, on the director's "not consistent all the way round"): both rises above are gone.
+# The 134 hovers 1-6 m outside the edge read 40-42 m all round (median 41), so the edge is level at 41; the 2a rise was a
+# fit to one photo and is checked against 2a on the board instead of built. OPTUS_EDGE_Z=old: the rises, for A/B.
+if os.environ.get('OPTUS_EDGE_Z','level')!='old':_dz=_np0.zeros(N)
 IZL=[IZ+float(_dz[i]) for i in range(N)];GZL=[z+0.2 for z in IZL]
 
 # roof membrane: one barrel vault a bay (LSAA: "a conventional barrel vault supported by three arches"), from the
 # fascia to the inner edge, scalloped back a little between the trusses' tips. The scallop is centred on the measured
 # curve (its mean offset is zero), so the edge Google Earth traces sits on inner_c. Photo 3a (night, under the near rim)
 # reads the edge as a smooth ellipse with only shallow bays: tips 0.16 m in front, mid-bay 0.09 m behind.
-SCAL=0.25
+SCAL=float(os.environ.get('OPTUS_SCAL','0'))   # 13 Dec 2026: no scallop, the edge is the one smooth curve (was 0.25)
 _ro=lambda i:(RF[i]-IN[i]).normalized()
 INS=[IN[i]+_ro(i)*SCAL*(math.sin(math.pi*(i%K)/K)-2/math.pi) for i in range(N)]
 # The floodlight gantry's front edge is not on the fabric's edge (S3d, 12 Dec 2026). Google Earth height hovers, 24
@@ -528,7 +538,10 @@ def _rwin(a):
     if os.environ.get('OPTUS_NO_RWIN'):return 0.0   # A/B test: the gantry as on main
     return 1.0
 def RIMW(i):
-    a=math.atan2(INS[i].y-SH.OC[1],INS[i].x-SH.OC[0]);return _rwin(a)*max(0.0,0.911-1.046*math.cos(a)+0.115*math.sin(a))
+    # a smooth floor at zero (13 Dec 2026): a hard max(0, ...) put a corner in the rim, gantry and lamp lines where the
+    # offset reaches zero in the east (0.13-0.16 m off a smooth curve there); 0.1 m at the floor, the measured fit elsewhere
+    a=math.atan2(INS[i].y-SH.OC[1],INS[i].x-SH.OC[0]);x=0.911-1.046*math.cos(a)+0.115*math.sin(a);k=0.15
+    return _rwin(a)*(x+k*math.log1p(math.exp(-x/k)) if x>0 else k*math.log1p(math.exp(x/k)))
 RIM=[INS[i]-_ro(i)*RIMW(i) for i in range(N)]
 RIMD=[RIM[i]+_ro(i)*max(1.3,RIMW(i)) for i in range(N)]   # the deck's back edge
 T=14;rows=[]
@@ -564,6 +577,9 @@ def ZM(i,t):   # the membrane's height at ring vertex i, t of the way from the f
     # a barrel vault: every cross arch rises over its valley as the lower edge's arch does (photo 2a far end: the ribs
     # arch across each bay like the edge), flattening toward the inner edge, whose rim runs level
     rise=max(ZR(i,t)+DIP(t)-DIPM(t)-VL(i,t),2.6-2.1*max(0.0,(t-TB)/(1-TB)))
+    # 13 Dec 2026: no sag or arch at the edge itself (it stood 0.5 m over the truss tips mid-bay, a wave all round the
+    # opening seen from below): the vault eases to the edge's level over its last panel, from the outer arch in
+    if os.environ.get('OPTUS_EDGE_ARCH')!='1':rise*=1.0-_sm((t-ARCH[2])/(1.0-ARCH[2]))
     zg=VL(i,t)+rise*s**0.6
     for a_,b_ in zip(_PS,_PS[1:]):   # each panel pillows up between its two arches
         if a_<=t<=b_:zg+=0.15*math.sin(math.pi*(t-a_)/(b_-a_))*s**0.6
