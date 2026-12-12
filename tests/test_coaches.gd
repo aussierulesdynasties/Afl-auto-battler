@@ -43,6 +43,9 @@ func run() -> void:
 	_t("_test_board_watch_lines")
 	_t("_test_board_sign")
 	_t("_test_board_approach")
+	_t("_test_board_room_rules")
+	_t("_test_board_room")
+	_t("_test_board_room_approach")
 	# Return visits: the first-visit intros (FirstVisitIntro.gd) have their own suite.
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		GameState.set_setting("seen_%s_intro" % key, true)
@@ -54,6 +57,7 @@ func run() -> void:
 	await _t("_test_ui_board")
 	await _t("_test_ui_board_sign")
 	await _t("_test_ui_board_approach")
+	await _t("_test_ui_board_room")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Coaches", self))
@@ -1049,5 +1053,210 @@ func _test_ui_board_approach() -> void:
 	var ans := scene.find_child("BoardAnswer", true, false) as Label
 	_check(ans != null and ans.text == str(GameState.news[0].get("text", "")), "The board shows his answer")
 	_check(scene.find_child("BoardApproach_%s_SA" % cid, true, false) == null, "He can't be approached again")
+	scene.queue_free()
+	await tree.process_frame
+
+
+## A coach out of work with a filled job at our club worth making room in.
+func _room_coach() -> String:
+	for c in GameState.coach_board("free"):
+		if GameState.coach_room_job(str(c["cid"])) != "":
+			return str(c["cid"])
+	return ""
+
+
+## True when no job at our club has two coaches in it.
+func _one_per_job() -> bool:
+	var seen := {}
+	for cid in GameState.coaches:
+		var c: Dictionary = GameState.coaches[cid]
+		if str(c.get("status", "")) != "club" or str(c.get("club", "")) != "CAR":
+			continue
+		if seen.has(str(c["job"])):
+			return false
+		seen[str(c["job"])] = true
+	return true
+
+
+## Step 4's rules for the man in the job (director 12 Dec, Q5): he moves down
+## if he agrees, by his record, to the highest open job below his; otherwise,
+## or with no lower job open, he leaves.
+func _test_board_room_rules() -> void:
+	var year := 2026
+	var inc := {"cid": "t1", "name": "Sam Test", "job": "SA", "rep": 80, "born": year - 45}
+	_check(not CoachBoard.would_step_down(inc, year), "A senior assistant with a strong record won't step down")
+	var ans := CoachBoard.room_answer(inc, ["DEV"], year)
+	_check(str(ans["move"]) == "" and str(ans["line"]).contains("won't take a lower job"),
+			"So he would leave the club (%s)" % str(ans["line"]))
+	inc["rep"] = CoachMarket.keen_bar("SA") - 1
+	_check(CoachBoard.would_step_down(inc, year), "One whose record is below the bar for his job agrees")
+	inc["rep"] = 80
+	inc["born"] = year + 1 - (CoachMarket.RETIRE_FROM - 4)
+	_check(CoachBoard.would_step_down(inc, year), "So does one near the end of his career")
+	ans = CoachBoard.room_answer(inc, ["DEV", "FWD"], year)
+	_check(str(ans["move"]) == "FWD", "He takes the highest open job below his")
+	_check(str(ans["line"]).contains("would step down to forwards coach"), "His answer says so (%s)" % str(ans["line"]))
+	_check(CoachBoard.step_down_job(inc, ["SA"]) == "", "He never shares his own job")
+	ans = CoachBoard.room_answer(inc, [], year)
+	_check(str(ans["move"]) == "" and str(ans["line"]).contains("no lower job is open"),
+			"With no lower job open he leaves (%s)" % str(ans["line"]))
+	var dev := {"cid": "t2", "job": "DEV", "rep": 0, "born": year - 40}
+	_check(CoachBoard.step_down_job(dev, ["DEV", "FWD"]) == "", "There is nothing below development coach")
+
+
+## Step 4: sign a coach out of work for a filled job. You see what the man in
+## it would do; Go ahead moves him down or out, and the newcomer takes the job.
+func _test_board_room() -> void:
+	_new_career("CAR")
+	GameState.season.round_index = 1
+	var any_free := str(GameState.coach_board("free")[0]["cid"])
+	_check(GameState.coach_room_job(any_free) == "", "Mid-season nobody can be gone after")
+	_offseason_career("CAR")
+	_check(CoachBoard.window_line(true, 0).contains("making room"), "With every job filled the board says how it works")
+	var year := GameState.season_year
+	# Open the development job so the man in a higher job has somewhere to go.
+	var dev := str(Coaches.staff(GameState.coaches, "CAR").get("DEV", ""))
+	GameState.release_staff(dev)
+	var cid := _room_coach()
+	_check(cid != "", "A coach out of work is worth making room for")
+	if cid == "":
+		return
+	var c := GameState.coach(cid)
+	var job := GameState.coach_room_job(cid)
+	_check(job != "SC" and job != "DEV", "The job is a filled one, never yours (%s)" % job)
+	_check(CoachMarket.would_take(c, "CAR", job, year), "He would take it on the market")
+	_check(CoachMarket.level(job) > CoachMarket.level("DEV") or not GameState.coach_sign_jobs(cid).has("DEV"),
+			"It's only offered above any open job he'd take")
+	_check(CoachBoard.room_label(c, job).begins_with("Sign as ") and CoachBoard.room_label(c, job).ends_with("…"),
+			"The button says it's a signing, with more to come (%s)" % CoachBoard.room_label(c, job))
+	var icid := str(Coaches.staff(GameState.coaches, "CAR").get(job, ""))
+	var inc := GameState.coach(icid)
+	# Make sure he agrees, then the answer and the move.
+	inc["rep"] = 0
+	var ans := GameState.coach_room_answer(job)
+	_check(str(ans.get("cid", "")) == icid, "The answer is the man in the job's")
+	_check(str(ans.get("move", "")) == "DEV", "He'd step down to the open development job")
+	var before := GameState.news.size()
+	_check(GameState.coach_room_go(cid, "MID" if job != "MID" else "FWD").is_empty(), "Only the job on his row can be gone after")
+	var out := GameState.coach_room_go(cid, job)
+	_check(bool(out.get("joined", false)), "Go ahead signs him")
+	_check(str(Coaches.staff(GameState.coaches, "CAR").get(job, "")) == cid, "He holds the job")
+	_check(str(inc["club"]) == "CAR" and str(inc["job"]) == "DEV", "The man in it moved down to development coach")
+	_check(not GameState._vacancy_open("DEV") and not GameState._vacancy_open(job), "Neither job is left open")
+	_check(_one_per_job(), "No job at our club has two coaches")
+	_check(GameState.news.size() >= before + 2, "The news has the move and the signing")
+	_check(str(out.get("line", "")).contains("moves down to development coach"), "The answer says what happened (%s)" % str(out.get("line", "")))
+	# Next, one who won't step down: he leaves, as one we let go.
+	var cid2 := _room_coach()
+	_check(cid2 != "", "Another coach out of work is worth making room for")
+	if cid2 == "":
+		return
+	var job2 := GameState.coach_room_job(cid2)
+	var icid2 := str(Coaches.staff(GameState.coaches, "CAR").get(job2, ""))
+	var inc2 := GameState.coach(icid2)
+	inc2["rep"] = 95
+	inc2["born"] = year - 40
+	_check(str(GameState.coach_room_answer(job2).get("move", "x")) == "", "He won't step down")
+	GameState.coach_room_go(cid2, job2)
+	_check(str(Coaches.staff(GameState.coaches, "CAR").get(job2, "")) == cid2, "The newcomer holds the job")
+	_check(str(inc2["status"]) == "free" and str(inc2["club"]) == "", "The man in it left the club")
+	_check(int((inc2["sacked_by"] as Dictionary).get("CAR", -1)) == year, "He won't come straight back")
+	_check(not GameState.relations.has(Council.KEY_PREFIX + icid2), "His loyalty to us goes with him")
+	_check(_one_per_job(), "Still one coach a job")
+
+
+## Step 4 with a rival's coach: if his club keeps him, the man in our job is
+## untouched; if he comes, the man in our job moves down or leaves.
+func _test_board_room_approach() -> void:
+	_offseason_career("CAR")
+	var year := GameState.season_year
+	var results: Dictionary = GameState._coach_market_ctx({}, {})["results"]
+	var stay := []
+	var come := []
+	for c in GameState.coach_board("rivals"):
+		var cid := str(c["cid"])
+		var job := GameState.coach_room_job(cid)
+		if job == "":
+			continue
+		var home := str(c["club"])
+		var r: Dictionary = (results.get(home, {}) as Dictionary).duplicate()
+		r["flag"] = GameState.premier() == home
+		var keeps := CoachMarket.stays(c, CoachBoard.counter_offer(c), job, year, 0, r)
+		if keeps and stay.is_empty():
+			stay = [cid, job]
+		elif not keeps and come.is_empty():
+			come = [cid, job]
+	_check(not stay.is_empty() or not come.is_empty(), "A rival's coach is worth making room for")
+	if not stay.is_empty():
+		var job := str(stay[1])
+		var icid := str(Coaches.staff(GameState.coaches, "CAR").get(job, ""))
+		_check(CoachBoard.room_label(GameState.coach(str(stay[0])), job).begins_with("Approach for "),
+				"For a rival's coach the button is an approach")
+		var out := GameState.coach_room_go(str(stay[0]), job)
+		_check(not bool(out.get("joined", true)), "His club keeps him")
+		_check(str(Coaches.staff(GameState.coaches, "CAR").get(job, "")) == icid, "Our man keeps his job")
+		_check(GameState.coach_room_job(str(stay[0])) == "", "One approach a window")
+	if not come.is_empty():
+		var cid := str(come[0])
+		var job := str(come[1])
+		var home := str(GameState.coach(cid)["club"])
+		var old_job := str(GameState.coach(cid)["job"])
+		var icid := str(Coaches.staff(GameState.coaches, "CAR").get(job, ""))
+		var out := GameState.coach_room_go(cid, job)
+		_check(bool(out.get("joined", false)), "His club can't keep him")
+		_check(str(Coaches.staff(GameState.coaches, "CAR").get(job, "")) == cid, "He takes the job")
+		_check(str(GameState.coach(icid).get("job", "")) != job or str(GameState.coach(icid).get("club", "")) != "CAR",
+				"Our man made room")
+		_check(str(Coaches.staff(GameState.coaches, home).get(old_job, "")) != "", "His old club fills his job")
+		_check(_one_per_job(), "One coach a job")
+
+
+## The board's making-room button: the answer first, Cancel leaves everything,
+## Go ahead does it.
+func _test_ui_board_room() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	_offseason_career("CAR")
+	var cid := _room_coach()
+	_check(cid != "", "A coach out of work is worth making room for")
+	if cid == "":
+		return
+	var job := GameState.coach_room_job(cid)
+	var icid := str(Coaches.staff(GameState.coaches, "CAR").get(job, ""))
+	tree.root.size = Vector2i(390, 844)
+	var scene: Control = load("res://scenes/CoachBoardScene.tscn").instantiate()
+	tree.root.add_child(scene)
+	for i in range(3):
+		await tree.process_frame
+	var label := CoachBoard.room_label(GameState.coach(cid), job)
+	var b := scene.find_child("BoardRoom_%s_%s" % [cid, job], true, false) as Button
+	_check(b != null and b.text == label, "His row offers the filled job (%s)" % label)
+	if b == null:
+		scene.queue_free()
+		return
+	await _press(b, label)
+	await tree.process_frame
+	var ans := scene.find_child("BoardRoomAnswer_" + cid, true, false) as Label
+	_check(ans != null and ans.text == str(GameState.coach_room_answer(job)["line"]),
+			"The row shows what our man in the job would do")
+	_check(str(Coaches.staff(GameState.coaches, "CAR").get(job, "")) == icid, "Nothing has moved yet")
+	var no := scene.find_child("BoardRoomCancel_" + cid, true, false) as Button
+	if no != null:
+		await _press(no, "Cancel")
+		await tree.process_frame
+	_check(scene.find_child("BoardRoomPanel_" + cid, true, false) == null, "Cancel closes the answer")
+	_check(str(Coaches.staff(GameState.coaches, "CAR").get(job, "")) == icid, "Cancel changes nothing")
+	b = scene.find_child("BoardRoom_%s_%s" % [cid, job], true, false) as Button
+	if b != null:
+		await _press(b, label)
+		await tree.process_frame
+	var go := scene.find_child("BoardRoomGo_" + cid, true, false) as Button
+	_check(go != null, "Go ahead is there")
+	if go != null:
+		await _press(go, "Go ahead")
+		await tree.process_frame
+	_check(str(Coaches.staff(GameState.coaches, "CAR").get(job, "")) == cid, "Go ahead signs him into the job")
+	var top := scene.find_child("BoardAnswer", true, false) as Label
+	_check(top != null and top.text.contains("We have signed"), "The board says what happened")
+	_check(_one_per_job(), "One coach a job")
 	scene.queue_free()
 	await tree.process_frame

@@ -4,8 +4,9 @@ extends RefCounted
 ## every coach you could go after on one screen, read only. Coaches out of work
 ## and coaches at rival clubs, each with his grades, his job, his contract and
 ## one plain line on whether he would come to us under the market's rules as
-## they stand (CoachMarket.would_take). Approaches and signings come in later
-## steps; this step changes no coach and no club.
+## they stand (CoachMarket.would_take). In the window you sign a coach out of
+## work (step 2), approach a rival's (step 3) or make room in a filled job for
+## either (step 4); the board itself changes no coach and no club.
 ##
 ## The watchlist is a mark on the coach's own record ("on_watchlist": true), so it
 ## rides in the save with the record and goes when the record goes. When the
@@ -221,7 +222,7 @@ static func window_line(window_open: bool, open_jobs: int) -> String:
 	if not window_open:
 		return "Signings and approaches open at season close, until Round 1."
 	if open_jobs == 0:
-		return "No coaching job is open at our club right now."
+		return "Every coaching job at our club is filled. Going after a coach means making room."
 	return "Sign a coach out of work or approach a rival's for our open jobs."
 
 
@@ -287,3 +288,78 @@ static func stayed_line(c: Dictionary, home: String, offer: String, result: Dict
 static func joined_line(c: Dictionary, home: String, job: String) -> String:
 	return "%s joins us from %s as our %s." % [GameDB.player_display_name(c),
 			GameDB.club_short(home), _job_words(job)]
+
+
+# ---------------------------------------------------------------------------
+# Making room in a filled job (step 4)
+# ---------------------------------------------------------------------------
+## The filled job at our club worth going after him for: the highest job he
+## would take (a coach out of work) or listen to (a rival's), when no open job
+## he'd take is as high. "" when there is none. `held`: our filled jobs, job ->
+## the cid in it; `open_fits`: the open jobs he'd take now (sign or approach).
+static func room_job(c: Dictionary, my_club: String, held: Dictionary, open_fits: Array, year: int) -> String:
+	var status := str(c.get("status", ""))
+	var rival := status == "club" and str(c.get("club", "")) != my_club
+	if not OUT_OF_WORK.has(status) and not rival:
+		return ""
+	if rival and turned_us_down(c, my_club, year):
+		return ""
+	var top := 0
+	for job in open_fits:
+		top = maxi(top, CoachMarket.level(str(job)))
+	for job in CoachMarket.FILL_ORDER:
+		if job == "SC" or not held.has(job) or CoachMarket.level(job) <= top:
+			continue
+		var fits := CoachMarket.would_listen(c, my_club, job, year) if rival \
+				else CoachMarket.would_take(c, my_club, job, year)
+		if fits:
+			return job
+	return ""
+
+
+## The button that starts it, before you see the answer of the man in the job:
+## "Sign as senior assistant…" or "Approach for senior assistant…".
+static func room_label(c: Dictionary, job: String) -> String:
+	var label := sign_label(job) if OUT_OF_WORK.has(str(c.get("status", ""))) else approach_label(job)
+	return label + "…"
+
+
+## Whether the man in the job would take a lower one to make room (director
+## 12 Dec: he moves down if he agrees). By his record, never a roll: a coach
+## near the end of his career, or one whose reputation sits below the bar for
+## the job he holds, agrees.
+static func would_step_down(inc: Dictionary, year: int) -> bool:
+	if CoachMarket.age(inc, year + 1) >= CoachMarket.RETIRE_FROM - 4:
+		return true
+	return int(inc.get("rep", 0)) < CoachMarket.keen_bar(str(inc.get("job", "")))
+
+
+## The lower job he would move to: the highest of our open jobs below his, ""
+## when none is open (a club never has two in one job, so he can't share his).
+static func step_down_job(inc: Dictionary, open: Array) -> String:
+	var mine := CoachMarket.level(str(inc.get("job", "")))
+	for job in CoachMarket.FILL_ORDER:
+		if job != "SC" and open.has(job) and CoachMarket.level(job) < mine:
+			return job
+	return ""
+
+
+## What the man in the job would do, before you go ahead: {"move": the lower
+## job he'd take, or "" when he would leave the club, "line": it in words}.
+static func room_answer(inc: Dictionary, open: Array, year: int) -> Dictionary:
+	var name := GameDB.player_display_name(inc)
+	var job := _job_words(str(inc.get("job", "")))
+	if not would_step_down(inc, year):
+		return {"move": "", "line": "Our %s, %s, won't take a lower job, so he would leave the club." % [job, name]}
+	var lower := step_down_job(inc, open)
+	if lower == "":
+		return {"move": "", "line": "Our %s, %s, would step down, but no lower job is open, so he would leave the club." % [job, name]}
+	return {"move": lower, "line": "Our %s, %s, would step down to %s." % [job, name, _job_words(lower)]}
+
+
+## The news when the man in the job made room: he moved down, or he left.
+static func made_room_line(inc: Dictionary, move: String) -> String:
+	var name := GameDB.player_display_name(inc)
+	if move == "":
+		return "%s has left the club to make room." % name
+	return "%s moves down to %s to make room." % [name, _job_words(move)]
