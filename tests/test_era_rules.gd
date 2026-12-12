@@ -329,16 +329,16 @@ func _test_smart_delisting() -> void:
 			kid = p
 		elif vet.is_empty():
 			vet = p
-	kid.merge({"potential": 75, "age": 20.0, "contract_years": 3}, true)
-	Ovr.to(kid, 69)
-	vet.merge({"potential": 70, "age": 35.0, "contract_years": 3}, true)
-	Ovr.to(vet, 70)
+	kid.merge({"potential": 82, "age": 20.0, "contract_years": 3}, true)
+	Ovr.to(kid, 77)
+	vet.merge({"potential": 78, "age": 35.0, "contract_years": 3}, true)
+	Ovr.to(vet, 78)
 	vet.erase("retiring")
 	# Everyone else outranks both, so one of the two must go to reach 42.
 	var others := 0
 	for p in list:
 		if p != kid and p != vet:
-			Ovr.to(p, maxi(int(Ovr.of(p, 0)), 80))
+			Ovr.to(p, maxi(int(Ovr.of(p, 0)), 85))
 			p["age"] = minf(float(p.get("age", 25.0)), 27.0)
 			others += 1
 	var base: Dictionary = {}

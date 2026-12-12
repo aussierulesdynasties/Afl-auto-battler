@@ -190,7 +190,7 @@ func _row(p: Dictionary, full: bool) -> Control:
 	var left := int(p.get("contract_years", 1))
 	# Two lines, broken at a fixed place, so no line ends or starts with a "·".
 	info.add_child(UiKit.lbl("%d OVR  ·  %d POT  ·  age %d" % [
-			Rating.shown(Rating.ovr(p, 0)), Rating.shown(p.get("potential", Rating.ovr(p, 0))), int(p.get("age", 0))],
+			int(Rating.ovr(p, 0)), int(p.get("potential", Rating.ovr(p, 0))), int(p.get("age", 0))],
 			UiKit.SECONDARY, UiKit.MUTED))
 	info.add_child(UiKit.lbl("%s  ·  %s" % [
 			"%d season%s left" % [left, "" if left == 1 else "s"] if left > 0 else "out of contract",
@@ -506,7 +506,7 @@ func _pc_row(p: Dictionary, h: float, side_w: float) -> Button:
 	side.custom_minimum_size.x = side_w + 18.0
 	side.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(side)
-	var ovr := UiKit.line(str(Rating.shown(Rating.ovr(p, 0))), UiKit.BODY, UiKit.TEXT, true)
+	var ovr := UiKit.line(str(int(Rating.ovr(p, 0))), UiKit.BODY, UiKit.TEXT, true)
 	ovr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ovr.custom_minimum_size.x = 34.0
 	ovr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -547,7 +547,7 @@ func _pc_card(p: Dictionary, big: bool, full: bool) -> VBoxContainer:
 	var facts := UiKit.H2 if big else UiKit.BODY
 	var left := int(p.get("contract_years", 1))
 	v.add_child(UiKit.lbl("%d OVR  ·  %d POT  ·  age %d" % [
-			Rating.shown(Rating.ovr(p, 0)), Rating.shown(p.get("potential", Rating.ovr(p, 0))), int(p.get("age", 0))], facts, UiKit.MUTED))
+			int(Rating.ovr(p, 0)), int(p.get("potential", Rating.ovr(p, 0))), int(p.get("age", 0))], facts, UiKit.MUTED))
 	v.add_child(UiKit.spacer(UiKit.Space.THIN))
 	v.add_child(UiKit.lbl("%s  ·  %s" % [
 			"%d season%s left" % [left, "" if left == 1 else "s"] if left > 0 else "out of contract",

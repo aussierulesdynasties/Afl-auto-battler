@@ -92,8 +92,8 @@ func _test_budget_model() -> void:
 			and ClubBudget.development_mult(1) > ClubBudget.development_mult(0),
 			"More Development funding always has a larger, diminishing XP benefit")
 	_check(ClubBudget.benefit_text("recruiting", 2).contains("20% narrower")
-			and ClubBudget.benefit_text("recruiting", 0).contains("1 read in 7 misses his true rating, by up to %d" % Rating.shown_gap(7))
-			and ClubBudget.benefit_text("recruiting", 3).contains("by up to %d" % Rating.shown_gap(4))
+			and ClubBudget.benefit_text("recruiting", 0).contains("1 read in 7 misses his true rating, by up to 5")
+			and ClubBudget.benefit_text("recruiting", 3).contains("by up to 3")
 			and ClubBudget.benefit_text("high_performance", 3).contains("Legs recover 20% faster")
 			and ClubBudget.benefit_text("high_performance", 3).contains("gives 8% more of what it is built for")
 			and ClubBudget.benefit_text("high_performance", 0).contains("gives 5% less of what it is built for")
@@ -155,7 +155,7 @@ func _rival_pot_odds() -> void:
 		shown.append("1 in %d, worst %d, of %d" % [one_in, worst, reads])
 		if most != stated_worst or worst > stated_worst or reads < 5000 				or one_in > stated or one_in < stated - 3 				or not ClubBudget.benefit_text("recruiting", level).contains(
 						"Other clubs' players: about 1 POT read in %d misses (1\u00a0in\u00a0%d under 50 games), by up to %d."
-						% [stated, int(ClubBudget.RIVAL_POT_YOUNG_MISS_IN[level]), Rating.shown_gap(stated_worst)]):
+						% [stated, int(ClubBudget.RIVAL_POT_YOUNG_MISS_IN[level]), stated_worst]):
 			ok = false
 	_check(ok, "The Recruiting line's odds on other clubs' players are the measured ones, and this career's reads agree (%s)"
 			% " / ".join(shown))
@@ -384,25 +384,25 @@ func _test_selection() -> void:
 	var rucks := list.filter(func(p): return str(p["role"]) == "RUCK")
 	var tired: Dictionary = rucks[0]
 	for p in rucks:
-		Ovr.to(p, 50.0)
+		Ovr.to(p, 64.0)
 		p.erase("expects_game")
-	Ovr.to(tired, 74.0)
+	Ovr.to(tired, 81.0)
 	tired["workload"] = 100.0
 	# The ruck goes on his tap alone (#165), so freshness is shown on the
 	# defenders: seven for six spots, five clear of the pair, and the last
-	# spot between a loaded 74 and a fresh 72.
+	# spot between a loaded 81 and a fresh 80.
 	var backs: Array = GameDB.club_list("GEE").duplicate(true)
 	var defs := backs.filter(func(p): return str(p["role"]) == "DEF")
 	for p in defs.slice(7):
 		backs.erase(p)
 	for p in defs.slice(0, 7):
-		Ovr.to(p, 80.0)
+		Ovr.to(p, 85.0)
 		p.erase("expects_game")
 	var loaded: Dictionary = defs[0]
 	var rested: Dictionary = defs[1]
-	Ovr.to(loaded, 74.0)
+	Ovr.to(loaded, 81.0)
 	loaded["workload"] = 100.0
-	Ovr.to(rested, 72.0)
+	Ovr.to(rested, 80.0)
 	var on_ground := {}
 	for p in Ratings.select_22(backs)["ground"]:
 		on_ground[str(p["id"])] = true

@@ -5307,7 +5307,7 @@ func _ft_summary(v: VBoxContainer) -> void:
 		if str(report.get("home", "")) == home and str(report.get("away", "")) == away:
 			# Who improved, and how, lives in Training (a tap below); here
 			# just that it happened.
-			var rises: Array = GameState.training_rise_rows()
+			var rises: Array = (report.get("auto", {}) as Dictionary).get("rises", [])
 			if not rises.is_empty():
 				var gl := UiKit.lbl("%d %s at training." % [rises.size(),
 						"player improved" if rises.size() == 1 else "players improved"], UiKit.SMALL, UiKit.TEXT)

@@ -368,7 +368,7 @@ static func rotation_lines() -> PackedStringArray:
 	var ridden: Dictionary = MatchSim.ROTATION_POLICIES["stars"]
 	return PackedStringArray([
 		PLAN_ROTATE_GAIN % [legs_pct(float(managed["role"])), legs_pct(float(usual["role"]))],
-		PLAN_ROTATE_COST % [Rating.shown(MatchSim.STAR_OVR), legs_pct(float(managed["star"])), legs_pct(float(usual["star"]))],
+		PLAN_ROTATE_COST % [MatchSim.STAR_OVR, legs_pct(float(managed["star"])), legs_pct(float(usual["star"]))],
 		PLAN_ROTATE_DAYS % [MatchSim.AUTO_RIDE_MARGIN, legs_pct(float(ridden["star"]))],
 	])
 

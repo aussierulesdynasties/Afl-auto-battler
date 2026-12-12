@@ -460,7 +460,7 @@ func _test_midseason_pool_after_offseason() -> void:
 		var fa: Dictionary = model.duplicate(true)
 		fa["id"] = "T_FA_%02d" % i
 		fa["age"] = 20.0 + float(i % 4)
-		Ovr.to(fa, 40 + i)
+		Ovr.to(fa, 56 + i)
 		fa.erase("retiring")
 		made.append(fa)
 	(made[13] as Dictionary)["age"] = 26.0
@@ -486,7 +486,7 @@ func _test_midseason_pool_after_offseason() -> void:
 	var star: Dictionary = made[0]
 	Ovr.to(star, 99)
 	var spare: Dictionary = made[1]
-	Ovr.to(spare, 26)
+	Ovr.to(spare, 46)
 	for p in [star, spare]:
 		p["age"] = 22.0
 		p["fa_kept"] = gs.season_year

@@ -83,7 +83,7 @@ static var merit_lines := true
 ## The lines an auto-picked bench covers before taking the best of the rest.
 const BENCH_COVER := ["FWD", "DEF", "MID"]
 ## How close (OVR) a spare ruck must be for an AI club to run dual ruck.
-const DUAL_RUCK_MARGIN := 5.0
+const DUAL_RUCK_MARGIN := 3.6
 ## A full senior list.
 const LIST_SIZE := 44
 
@@ -156,8 +156,10 @@ static func plays_role(p: Dictionary, role: String) -> bool:
 ## hundreds of thousands, and genuine stars above $1m.
 ## The middle points sit on the stretched OVR scale (Rating.STRETCH): each pays
 ## what the same place in the 2026 league was paid before the rebuild (the
-## median player, 58 then and 62 now, about $375k), so lists still fit the cap.
-## From 79 up the points are the stretch's own stars (2025 Bontempelli 90).
+## median player, 58 then, 62 on the 1 Dec scale and 72 now, about $375k), so
+## lists still fit the cap. From 84 up the points are the stretch's own stars
+## (2025 Bontempelli 92). The 12 Dec rescale moved every point by its map
+## (78 + 0.72 x (the 1 Dec point - 70)), so every player is paid as before.
 static func salary_value(overall: int) -> int:
 	# Annual salary the market pays for a rating: it rises smoothly between
 	# these points (no cliff for one rating point), from the senior minimum.
@@ -166,15 +168,15 @@ static func salary_value(overall: int) -> int:
 	# higher on average: each point keeps its league rank (was 40, 50, 58, 64,
 	# 70, 79; the top three hold), so the league's payroll stays where it was
 	# (2026 lists: $346m against $355m before; $411m unmoved).
-	var points := [[45, 155000], [58, 255000], [65, 335000], [69, 415000],
-			[74, 515000], [80, 740000], [85, 875000], [90, 1030000], [99, 1250000]]
-	if overall <= int(points[0][0]):
+	var points := [[60.0, 155000], [69.36, 255000], [74.4, 335000], [77.28, 415000],
+			[80.88, 515000], [85.2, 740000], [88.8, 875000], [92.4, 1030000], [98.88, 1250000]]
+	if float(overall) <= float(points[0][0]):
 		return int(points[0][1])
 	for i in range(1, points.size()):
-		if overall <= int(points[i][0]):
+		if float(overall) <= float(points[i][0]):
 			var lo: Array = points[i - 1]
 			var hi: Array = points[i]
-			var t := float(overall - int(lo[0])) / float(int(hi[0]) - int(lo[0]))
+			var t := (float(overall) - float(lo[0])) / (float(hi[0]) - float(lo[0]))
 			return int(round(lerpf(float(lo[1]), float(hi[1]), t) / 5000.0)) * 5000
 	return int(points[points.size() - 1][1])
 
@@ -182,7 +184,7 @@ static func salary_value(overall: int) -> int:
 ## His salary value, read from his OVR (never stored: Bible 4.2.30a, OVR is
 ## read-only and derived).
 static func value_of(p: Dictionary) -> int:
-	return salary_value(int(Rating.ovr(p, 50)))
+	return salary_value(int(Rating.ovr(p, 64)))
 
 
 # ---------------------------------------------------------------------------
@@ -209,7 +211,8 @@ static func select_22(list_players: Array, dual := -1) -> Dictionary:
 	if pool.size() > 1:
 		var queue := []
 		for p in pool:
-			queue.append([promised.has(p["id"]), float(Rating.ovr(p)) * Workload.selection_factor(p), p])
+			# The OVR above Rating.SCALE_ZERO, so the 12 Dec rescale kept the order.
+			queue.append([promised.has(p["id"]), (float(Rating.ovr(p)) - Rating.SCALE_ZERO) * Workload.selection_factor(p), p])
 		queue.sort_custom(func(a, b):
 			if a[0] != b[0]:
 				return a[0]
@@ -387,7 +390,7 @@ static func select_side(list_players: Array, selection: Dictionary = {}) -> Dict
 			pool = _with_trial(pool, trial)
 		return select_22(pool, dual)
 	pool.sort_custom(func(a, b):
-		return float(Rating.ovr(a)) * Workload.selection_factor(a) > float(Rating.ovr(b)) * Workload.selection_factor(b))
+		return (float(Rating.ovr(a)) - Rating.SCALE_ZERO) * Workload.selection_factor(a) > (float(Rating.ovr(b)) - Rating.SCALE_ZERO) * Workload.selection_factor(b))
 	var by_id := {}
 	for p in pool:
 		by_id[str(p["id"])] = p
@@ -547,7 +550,7 @@ static func _line_order(pool: Array, line: String, promised: Dictionary) -> Arra
 	var keyed := []
 	for i in range(pool.size()):
 		var p: Dictionary = pool[i]
-		keyed.append([promised.has(p["id"]), line_rating(p, line) * Workload.selection_factor(p), i, p])
+		keyed.append([promised.has(p["id"]), (line_rating(p, line) - Rating.SCALE_ZERO) * Workload.selection_factor(p), i, p])
 	keyed.sort_custom(func(a, b):
 		if a[0] != b[0]:
 			return a[0]
@@ -573,14 +576,14 @@ static func _merit_swaps(pool: Array, ground: Array, used: Dictionary, promised:
 		var cands := {}
 		for p in pool:
 			if not used.has(p["id"]) and second_positions(p).has(line):
-				cands[p["id"]] = line_rating(p, line) * Workload.selection_factor(p)
+				cands[p["id"]] = (line_rating(p, line) - Rating.SCALE_ZERO) * Workload.selection_factor(p)
 		if cands.is_empty():
 			continue
 		var starters := {}
 		for g in ground:
 			if str(g["role"]) == line and not promised.has(g["id"]) and by_id.has(g["id"]):
 				var q: Dictionary = by_id[g["id"]]
-				starters[g["id"]] = line_rating(q, line) * Workload.selection_factor(q)
+				starters[g["id"]] = (line_rating(q, line) - Rating.SCALE_ZERO) * Workload.selection_factor(q)
 		for guard in range(6):
 			var weak := -1
 			var weak_v := INF

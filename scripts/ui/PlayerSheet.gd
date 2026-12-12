@@ -189,7 +189,7 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 	var nums := UiKit.hbox(UiKit.SECTION)
 	v.add_child(nums)
 	# POT as your club knows it: exact for yours, a recruiters' range for anyone else.
-	for pair in [[str(Rating.shown(Rating.ovr(p))), "OVR"], [str(GameState.pot_view(p)["text"]), "POT"]]:
+	for pair in [[str(int(Rating.ovr(p))), "OVR"], [str(GameState.pot_view(p)["text"]), "POT"]]:
 		var nb := UiKit.vbox(0)
 		nb.name = "Profile" + str(pair[1])
 		nb.add_child(UiKit.figure(str(pair[0]), UiKit.RATING, UiKit.TEXT))
@@ -839,7 +839,7 @@ static func synergy_fit_block(v: Control, p: Dictionary, size: int) -> void:
 const LINE_WORDS := {"DEF": "Back", "MID": "Midfield", "FWD": "Forward", "RUCK": "Ruck"}
 
 
-## "Forward 65, Ruck 47.": his OVR in each line he plays, best first; "" when
+## "Forward 74, Ruck 61.": his OVR in each line he plays, best first; "" when
 ## he plays one line or rates the same in all of them.
 static func line_ratings_text(p: Dictionary) -> String:
 	var lines := Rating.line_ovrs(p)
@@ -852,5 +852,5 @@ static func line_ratings_text(p: Dictionary) -> String:
 	keys.sort_custom(func(a, b): return int(lines[a]) > int(lines[b]) or (int(lines[a]) == int(lines[b]) and str(a) < str(b)))
 	var parts := []
 	for l in keys:
-		parts.append("%s %d" % [LINE_WORDS.get(l, str(l)), Rating.shown(lines[l])])
+		parts.append("%s %d" % [LINE_WORDS.get(l, str(l)), int(lines[l])])
 	return ", ".join(parts) + "."

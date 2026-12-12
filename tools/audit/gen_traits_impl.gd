@@ -13,7 +13,7 @@ extends RefCounted
 ##     game (a list player projected from no senior game is left out: his temperament
 ##     came from the old formula)
 ##   GEN <trait> draft <pct> grown <pct> matched <pct> (<n>/<N>)
-##     "matched" weights the grown players' share in each 4-point OVR band by the real
+##     "matched" weights the grown players' share in each 3-point OVR band by the real
 ##     players' OVR mix, so it is the rate a generated player carries at a real player's
 ##     level: the in-career league is re-anchored to the 2026 OVR spread every rollover,
 ##     so this is what a league of grown generated players would show.
@@ -22,7 +22,7 @@ extends RefCounted
 const Ovr := preload("res://tests/ovr.gd")
 const TRAITS := ["bull", "ball_magnet", "ruck_king", "aerial", "crumber", "sharpshooter",
 		"playmaker", "interceptor", "lockdown", "def_forward", "engine", "big_game", "hothead"]
-const BAND := 4
+const BAND := 3
 
 
 func run() -> void:

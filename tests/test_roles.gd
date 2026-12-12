@@ -60,7 +60,7 @@ func _mid(id: String, run: int, disposal: int, contested: int, pressure := 50) -
 	attr["pressure"] = pressure
 	return Ovr.to({"id": id, "role": "MID", "role2": "",  "attr": attr,
 			"name": "Player " + ["Ash", "Birch", "Cedar", "Dune", "Elm"][id.length() % 5] + id.substr(0, 1),
-			"real_name": "Player " + id.substr(0, 1)}, 70)
+			"real_name": "Player " + id.substr(0, 1)}, 78)
 
 
 func _test_identity() -> void:
@@ -187,7 +187,7 @@ func _test_named_players() -> void:
 	_check(str(_find("GWS", "Josh Kelly").get("role", "")) == "MID" and str(_find("MEL", "Steven May").get("role", "")) == "DEF",
 			"Listed veterans take their real position, not a height roll")
 	var green_rated := _find("GWS", "Tom Green")
-	_check(int(Ovr.of(green_rated, 0)) >= 80 and int(green_rated.get("stats_year", 0)) == 2025,
+	_check(int(Ovr.of(green_rated, 0)) >= 85 and int(green_rated.get("stats_year", 0)) == 2025,
 			"Tom Green is rated on his 2025 season, not as a prospect (OVR %d)" % int(Ovr.of(green_rated, 0)))
 	var tall_small := 0
 	for p in GameDB.players:
@@ -636,15 +636,15 @@ func _test_formation_wings() -> void:
 	# A strong ball-winner rated second-best of the five is inside, not on a
 	# wing: before, the oval filled C, W, W, IM, IM in rating order.
 	var boss := _mid("boss", 50, 70, 95)
-	Ovr.to(boss, 90)
+	Ovr.to(boss, 92)
 	var bull := _mid("bull", 50, 69, 90)       # Wardlaw-style: contested first
-	Ovr.to(bull, 85)
+	Ovr.to(bull, 89)
 	var run1 := _mid("run1", 80, 75, 40)
-	Ovr.to(run1, 60)
+	Ovr.to(run1, 71)
 	var run2 := _mid("run2", 78, 74, 42)
-	Ovr.to(run2, 58)
+	Ovr.to(run2, 69)
 	var mid5 := _mid("mid5", 55, 60, 70)
-	Ovr.to(mid5, 70)
+	Ovr.to(mid5, 78)
 	var ruck := _mid("ruck", 30, 40, 60)
 	ruck["role"] = "RUCK"
 	var ground := [boss, bull, run1, run2, mid5, ruck]

@@ -2,10 +2,8 @@ class_name Rating
 extends RefCounted
 ## A player's OVR, read through one door (Director Bible 4.2.30a,
 ## docs/RATING_REBUILD.md §3): "Make OVR Strictly a Read-Only Derived Output".
-## OVR at a position = 70 + K × (Σ weight × attribute ÷ 100 - MU[position]),
-## rounded, his AFL position's weights unless a position is named. This is the
-## engine scale; the player reads it through `shown` (78 + 0.72 x (OVR - 70)).
-## Worked out
+## OVR at a position = 78 + K × (Σ weight × attribute ÷ 100 - MU[position]),
+## rounded, his AFL position's weights unless a position is named. Worked out
 ## whenever it is read, never saved, never fed back into anything that sets an
 ## attribute.
 ## Only player dictionaries come here. A snapshot that keeps an "overall" of
@@ -148,48 +146,35 @@ static func at(p: Dictionary, apos: String) -> int:
 
 
 ## The OVR scale (director, master sign-off on #2344, 2026-11-29; weights and
-## averages re-set 1 Dec 2026): one shared league slope, each position on its
-## own average. OVR = 70 + K x FACTOR x (weighted sum - MU[position]),
-## rounded, within 25-99. MU is the mean weighted sum of that position's 2026
-## regulars on these weights; a position's average regular reads 70. A Key
-## Forward climbs at 0.80 of the slope (director, 30 Nov: key forwards were
-## over-rated). A dual role (BLENDS) reads the blend of his two OVRs.
-## Example: Max Gawn's Ruck sum of 66.3 reads 70 + 1.15 x 17.4 = 90.
-const K := 1.15
-## Each position's average raw sum (it reads OVR 70).
+## averages re-set 1 Dec 2026; rescaled 12 Dec 2026): one shared league slope,
+## each position on its own average. OVR = MID + K x FACTOR x (weighted sum -
+## MU[position]), rounded, within 46-99. MU is the mean weighted sum of that
+## position's 2026 regulars on these weights; a position's average regular
+## reads 78. A Key Forward climbs at 0.80 of the slope (director, 30 Nov: key
+## forwards were over-rated). A dual role (BLENDS) reads the blend of his two
+## OVRs.
+## The 12 Dec rescale (director, his 31-player Ratings benchmark: "Use one
+## real scale"): every OVR is 78 + 0.72 x (the 1 Dec OVR - 70), so the average
+## regular moved from 70 to 78 and a point of the 1 Dec scale is 0.72 of a
+## point now. Every threshold, potential and rule on the scale moved by the
+## same map, so the game plays as it did.
+## Example: Max Gawn's Ruck sum, 20 over the Ruck average, reads 78 + 0.828 x 20 = 95.
+const K := 0.828
+## The OVR a position's average regular reads.
+const MID := 78.0
+## Where a rule multiplies an OVR (a worth times a need, a rating to a power),
+## it multiplies the part above this, the OVR a 1 Dec rating of 0 maps to
+## (78 - 0.72 x 70), so the 12 Dec rescale left every such rule as it was.
+const SCALE_ZERO := 27.6
+## Each position's average raw sum (it reads OVR 78).
 const MU := {"Key Defender": 55.9478, "Gen. Defender": 48.3399, "Midfielder": 51.5208, "Mid-Forward": 49.7534,
 		"Forward-Mid": 47.3968, "Gen. Forward": 45.6293, "Key Forward": 60.8762, "Ruck": 48.907}
 ## Positions whose slope is scaled from K.
 const FACTOR := {"Key Forward": 0.8}
 ## The lowest OVR.
-const OVR_MIN := 25.0
+const OVR_MIN := 46.0
 ## The highest OVR.
 const OVR_MAX := 99.0
-
-## The shown scale (director, 12 Dec 2026: his 31-player Ratings benchmark,
-## "Move everything"). Every OVR and POT the player reads is this map of the
-## engine number above: shown = 78 + 0.72 x (OVR - 70), rounded. The engine
-## scale, every rule, threshold and hand-set potential on it stay as they are,
-## so matches play the same; only the numbers on screen move. Example: Max
-## Gawn's engine 93 shows 95, a 59 shows 70, the lowest engine OVR (46) shows 61.
-## Convert only where a number becomes text, never before logic reads it.
-const SHOWN_MID := 78.0
-## Shown points per engine OVR point.
-const SHOWN_PER_POINT := 0.72
-
-
-## An engine OVR or POT as the player reads it.
-static func shown(ovr: Variant) -> int:
-	return clampi(int(round(SHOWN_MID + SHOWN_PER_POINT * (float(ovr) - 70.0))), 1, 99)
-
-
-## A gap of engine OVR points (a threshold's margin, a lift) as shown points,
-## at least 1 when the gap is.
-static func shown_gap(points: Variant) -> int:
-	var d := float(points)
-	if d == 0.0:
-		return 0
-	return int(signf(d)) * maxi(1, int(round(absf(d) * SHOWN_PER_POINT)))
 
 
 ## The OVR these attributes make at `apos`.
@@ -211,12 +196,12 @@ static func raw_of(a: Dictionary, apos: String) -> float:
 
 ## The OVR (unrounded) a weighted sum reads at `apos`.
 static func stretch(raw: float, apos := "Midfielder") -> float:
-	return clampf(70.0 + slope(raw, apos) * (raw - float(MU.get(apos, MU["Midfielder"]))), OVR_MIN, OVR_MAX)
+	return clampf(MID + slope(raw, apos) * (raw - float(MU.get(apos, MU["Midfielder"]))), OVR_MIN, OVR_MAX)
 
 
 ## The weighted sum at `apos` that reads `ovr` (the scale run backwards).
 static func unstretch(ovr: float, apos := "Midfielder") -> float:
-	return float(MU.get(apos, MU["Midfielder"])) + (ovr - 70.0) / slope(0.0, apos)
+	return float(MU.get(apos, MU["Midfielder"])) + (ovr - MID) / slope(0.0, apos)
 
 
 ## OVR a weighted point is worth at `apos`: K, times its FACTOR.
@@ -230,8 +215,8 @@ static func slope(_raw := 0.0, apos := "Midfielder") -> float:
 ## director's rule fixes the level and the attributes only reshape: the
 ## Forge's choices (never buy power), an international's code, a career's
 ## last falls (Growth.FALL) and "Plays like" at a prospect's POT.
-## Example: a Midfielder of OVR 60 to 63 moves every attribute but Discipline
-## up 3 (97% of his weights), 60 + 2.9 = 62.9, OVR 63.
+## Example: a Midfielder of OVR 71 to 73 moves every attribute but Discipline
+## up 3 (97% of his weights), 71 + 0.828 x 2.9 = 73.4, OVR 73.
 static func shift_to(a: Dictionary, apos: String, target: float) -> Dictionary:
 	var best := {}
 	var best_gap := INF

@@ -691,7 +691,7 @@ func _test_real_1990() -> void:
 		if int(p.get("real_peak", 0)) > 0:
 			peaked += 1
 			var pot := int(p.get("potential", 0))
-			if pot < o or abs(pot - clampi(int(p["real_peak"]), o, Potential.MAX_POT)) > int(Potential.REAL_PEAK_LUCK) + 1:
+			if pot < o or float(abs(pot - clampi(int(p["real_peak"]), o, Potential.MAX_POT))) > Potential.REAL_PEAK_LUCK + 1.0:
 				peak_ok = false
 	_check(per_club.size() == 14 and not per_club.has("ADE") and per_club.has("FIT"),
 			"Fourteen clubs carry a list, Fitzroy's among them and no Adelaide (%s)" % str(per_club.keys()))
@@ -730,7 +730,7 @@ func _test_real_1990() -> void:
 	for p in GameDB.players:
 		if float(p.get("age", 0.0)) < 25.0 or float(p.get("real_peak", 0)) <= 0.0:
 			continue
-		if float(p.get("real_peak", 0)) >= 99.0 and float(p.get("honours", 0.0)) <= 0.0 and int(Rating.ovr(p, 0)) < 70:
+		if float(p.get("real_peak", 0)) >= 99.0 and float(p.get("honours", 0.0)) <= 0.0 and int(Rating.ovr(p, 0)) < 78:
 			freak = false
 	_check(freak, "No unhonoured fringe player carries a 99 real peak")
 	GameDB.reload()
@@ -747,7 +747,7 @@ func _test_real_1990() -> void:
 	now.sort()
 	var now_median := int(now[now.size() / 2])
 	var now_p90 := int(now[int(now.size() * 0.9)])
-	_check(absi(median - now_median) <= 3 and absi(p90 - now_p90) <= 3,
+	_check(absi(median - now_median) <= 2 and absi(p90 - now_p90) <= 2,
 			"The 1990 lists spread as 2026's do (median %d v %d, top tenth from %d v %d)" % [median, now_median, p90, now_p90])
 	_check(Potential.peak_from_year == 2023, "Back on 2026, recent seasons count from 2026's data season again")
 	_golden("load after the 1990 set", _load_print(), GOLDEN_LOAD)

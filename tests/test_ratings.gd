@@ -34,7 +34,6 @@ func run() -> void:
 	_t("_test_draftee_hybrids")
 	_t("_test_selection_and_pay_read_it")
 	_t("_test_save_carries_no_ovr")
-	_t("_test_shown_scale")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Ratings", self))
@@ -98,17 +97,17 @@ func _test_flat_reads_flat() -> void:
 
 ## The scale (director, master sign-off on #2344, 2026-11-29): one shared
 ## slope K, each position on its own average MU. A position's average regular
-## reads 70 everywhere, ten weighted points more read 81.5 (a Key Forward at
-## 0.80 of the slope, 79.2), never down, and the same line run backwards,
-## within 25-99.
+## reads 78 everywhere, ten weighted points more read 86.28 (a Key Forward at
+## 0.80 of the slope, 84.62), never down, and the same line run backwards,
+## within 46-99 (70, 81.5, 79.2 and 25-99 before the 12 Dec rescale).
 func _test_stretch() -> void:
-	_check(is_equal_approx(Rating.K, 1.15), "the shared slope is 1.15 (%.2f)" % Rating.K)
+	_check(is_equal_approx(Rating.K, 0.828), "the shared slope is 0.828, 1.15 x 0.72 (%.3f)" % Rating.K)
 	for apos in Rating.POSITIONS:
 		var mu := float(Rating.MU[apos])
-		_check(is_equal_approx(Rating.stretch(mu, apos), 70.0), "a %s's average regular reads 70" % apos)
+		_check(is_equal_approx(Rating.stretch(mu, apos), 78.0), "a %s's average regular reads 78" % apos)
 		var k := 0.8 if apos == "Key Forward" else 1.0
-		_check(is_equal_approx(Rating.stretch(mu + 10.0, apos), 70.0 + 11.5 * k), "a %s ten weighted points above average reads %.1f" % [apos, 70.0 + 11.5 * k])
-		_check(is_equal_approx(Rating.stretch(mu + 20.0, apos), 70.0 + 23.0 * k), "a %s twenty above reads %.1f" % [apos, 70.0 + 23.0 * k])
+		_check(is_equal_approx(Rating.stretch(mu + 10.0, apos), 78.0 + 8.28 * k), "a %s ten weighted points above average reads %.2f" % [apos, 78.0 + 8.28 * k])
+		_check(is_equal_approx(Rating.stretch(mu + 20.0, apos), 78.0 + 16.56 * k), "a %s twenty above reads %.2f" % [apos, 78.0 + 16.56 * k])
 	var up := true
 	var back := true
 	var last := -1.0
@@ -121,7 +120,7 @@ func _test_stretch() -> void:
 			back = back and absf(Rating.unstretch(o, "Ruck") - raw) < 0.001
 	_check(up, "the scale never reads a bigger sum lower")
 	_check(back, "unstretch runs it backwards")
-	_check(Rating.stretch(1.0, "Midfielder") == 25.0 and Rating.stretch(99.0, "Midfielder") == 99.0, "it stays within 25-99")
+	_check(Rating.stretch(1.0, "Midfielder") == 46.0 and Rating.stretch(99.0, "Midfielder") == 99.0, "it stays within 46-99")
 
 
 ## Raising an attribute lifts a position by its weight, and leaves a position
@@ -176,7 +175,7 @@ func _test_derived_not_stored() -> void:
 	var right := int(Rating.ovr(p))
 	p["overall"] = 99
 	_check(int(Rating.ovr(p)) == right, "a stray stored 99 does not change his OVR (%d)" % int(Rating.ovr(p)))
-	_check(Rating.ovr({}) == null and Rating.ovr({}, 40) == 40, "no attributes reads the fallback")
+	_check(Rating.ovr({}) == null and Rating.ovr({}, 56) == 56, "no attributes reads the fallback")
 
 
 ## No out-of-position cut (ruling on #2344, 30 Nov 2026): in another line he
@@ -226,7 +225,7 @@ func _test_dual_roles() -> void:
 	_check(Rating.at_line(wright, "RUCK") == ruck, "in the ruck he counts as a ruck (%d)" % Rating.at_line(wright, "RUCK"))
 	_check(int(Rating.ovr(wright)) == kf, "his headline OVR is his key forward OVR (%d)" % int(Rating.ovr(wright)))
 	var card := PlayerSheet.line_ratings_text(wright)
-	_check(card == "Forward %d, Ruck %d." % [Rating.shown(kf), Rating.shown(ruck)] or card == "Ruck %d, Forward %d." % [Rating.shown(ruck), Rating.shown(kf)],
+	_check(card == "Forward %d, Ruck %d." % [kf, ruck] or card == "Ruck %d, Forward %d." % [ruck, kf],
 			"his card shows both lines, best first (%s)" % card)
 	_check(str(jackson.get("role2", "")) == "FWD",
 			"Luke Jackson's goals (%s in %s games) make him a ruck-forward" % [jackson.get("gl"), jackson.get("gm")])
@@ -306,14 +305,15 @@ func _test_work_rate_in_match() -> void:
 
 
 ## Worth (plan step 5, RATING_REBUILD.md Economy): 0.50 OVR + 0.20 Form +
-## 0.30 POT, less 1.5 a year past 29, times the durability factor; asking
+## 0.30 POT, less 1.08 a year past 29 (1.5 before the 12 Dec rescale), times
+## the durability factor on the part above Rating.SCALE_ZERO; asking
 ## salary from Worth; the trade value reads the same durability factor.
 func _test_worth_economy() -> void:
 	_check(is_equal_approx(Contracts.durability_factor(20.0), 0.85) and is_equal_approx(Contracts.durability_factor(75.0), 1.0)
 			and is_equal_approx(Contracts.durability_factor(95.0), 1.05), "durability 20, 75, 95 is 0.85, 1.00, 1.05")
 	_check(is_equal_approx(Contracts.durability_factor(0.0), 0.85) and is_equal_approx(Contracts.durability_factor(99.0), 1.05),
 			"and holds past the ends")
-	var p := {"id": "w_1", "apos": "Midfielder", "role": "MID", "age": 31.0, "potential": 80, "attr": _flat(70)}
+	var p := {"id": "w_1", "apos": "Midfielder", "role": "MID", "age": 31.0, "potential": 85, "attr": _flat(70)}
 	p["attr"]["durability"] = 75
 	var ov := float(Rating.ovr(p))
 	_check(is_equal_approx(Contracts.form(p), ov), "under five games his Form is his OVR")
@@ -321,11 +321,12 @@ func _test_worth_economy() -> void:
 		Contracts.note_form(p, 50.0 + i)
 	_check((p["worth_form"] as Array).size() == Contracts.FORM_GAMES and is_equal_approx(Contracts.form(p), 56.5),
 			"Form is his last ten games (%.1f)" % Contracts.form(p))
-	var want := 0.5 * ov + 0.2 * 56.5 + 0.3 * maxf(ov, 80.0) - 1.5 * 2.0
+	var want := 0.5 * ov + 0.2 * 56.5 + 0.3 * maxf(ov, 85.0) - 1.08 * 2.0
 	_check(is_equal_approx(Contracts.worth(p), want), "Worth is the plan's blend (%.2f, %.2f)" % [Contracts.worth(p), want])
 	var frail := p.duplicate(true)
 	frail["attr"]["durability"] = 20
-	_check(is_equal_approx(Contracts.worth(frail), want * 0.85), "an injury-prone man is worth 15% less")
+	_check(is_equal_approx(Contracts.worth(frail), (want - Rating.SCALE_ZERO) * 0.85 + Rating.SCALE_ZERO),
+			"an injury-prone man is worth 15% less, on the part above Rating.SCALE_ZERO")
 	_check(Contracts.asking_salary(p) == Contracts.asking_at(p, roundi(want)), "he asks the price of his Worth")
 	_check(Contracts.asking_salary(frail) < Contracts.asking_salary(p), "and the frail one asks less")
 	var tv_frail := float(TradeValue.value(frail, {"phase": "rebuilding", "games": -1})["total"])
@@ -352,11 +353,11 @@ func _test_ageing_clean_up() -> void:
 			if Growth.season_change(k, age, true) < Growth.season_change(k, age, false) - 0.0001:
 				faster.append("%s %d" % [k, age])
 	_check(faster.is_empty(), "Fine Wine never ages faster than normal (%s)" % ", ".join(faster))
-	var r := {"id": "rb_1", "apos": "Midfielder", "role": "MID", "age": 24.0, "potential": 80, "rehab": true, "attr": _flat(50)}
+	var r := {"id": "rb_1", "apos": "Midfielder", "role": "MID", "age": 24.0, "potential": 85, "rehab": true, "attr": _flat(50)}
 	var before := int(Rating.ovr(r))
 	Growth.rehab_bounce(r)
 	_check(not r.has("rehab") and int(Rating.ovr(r)) > before, "a rehab player comes back higher (%d to %d)" % [before, int(Rating.ovr(r))])
-	_check(int(Rating.ovr(r)) <= 80, "never past his potential (%d)" % int(Rating.ovr(r)))
+	_check(int(Rating.ovr(r)) <= 85, "never past his potential (%d)" % int(Rating.ovr(r)))
 	# A retiring hybrid falls from his own position, not his headline
 	# (independent review, 2026-11-28): Peter Wright, ruck 47 and forward 65.
 	var wright := {}
@@ -432,19 +433,3 @@ func _test_save_carries_no_ovr() -> void:
 	var q := GameState.list_player(id)
 	_check(not q.is_empty() and not q.has("overall"), "the stray OVR is not written, so a loaded player has none")
 	_check(int(Rating.ovr(q)) == right, "his OVR reads the same after a load (%d, was %d)" % [int(Rating.ovr(q)), right])
-
-
-## The shown scale (director, 12 Dec 2026, "Move everything"): every OVR and
-## POT the player reads is 78 + 0.72 x (OVR - 70), rounded, 1-99, and it never
-## reorders players; gaps shrink the same way but a real gap never reads as 0.
-func _test_shown_scale() -> void:
-	_check(Rating.shown(70) == 78 and Rating.shown(46) == 61 and Rating.shown(93) == 95 and Rating.shown(99) == 99,
-			"70 reads 78, 46 reads 61, 93 reads 95, 99 reads 99 (%d, %d, %d, %d)" % [
-				Rating.shown(70), Rating.shown(46), Rating.shown(93), Rating.shown(99)])
-	_check(Rating.shown(-50) == 1 and Rating.shown(200) == 99, "The shown number stays 1-99")
-	var never_down := true
-	for x in range(1, 99):
-		never_down = never_down and Rating.shown(x + 1) >= Rating.shown(x)
-	_check(never_down, "A higher OVR never shows lower")
-	_check(Rating.shown_gap(0) == 0 and Rating.shown_gap(1) == 1 and Rating.shown_gap(-1) == -1
-			and Rating.shown_gap(10) == 7, "Gaps shrink, and a real gap never reads as 0")

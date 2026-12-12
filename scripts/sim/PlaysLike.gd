@@ -21,8 +21,8 @@ class_name PlaysLike
 ##      his own average) counts for more, so the named player has his
 ##      strengths. The distance is that weighted root-mean-square gap, plus
 ##      LEVEL_POINTS for each point between POT and peak, plus CM_POINTS for
-##      each centimetre, plus FAR_POINTS for each point beyond NEAR_LEVEL and
-##      each centimetre beyond NEAR_CM.
+##      each centimetre, plus FAR_LEVEL_POINTS for each point beyond NEAR_LEVEL
+##      and FAR_POINTS for each centimetre beyond NEAR_CM.
 ## Lowest distance wins; a tie goes to the lower id, so the answer never moves.
 ## In a draft class, each real player is named once (PER_CLASS, for_class()).
 ##
@@ -42,15 +42,19 @@ const KEYS := Attributes.PLAY_STYLE_KEYS
 const NEAR_CM := 4.0
 ## "About his level": real players whose peak overall is this close to the
 ## prospect's POT are preferred over all others.
-const NEAR_LEVEL := 5.0
+const NEAR_LEVEL := 3.6
 ## Rating points one centimetre of height difference is worth.
 const CM_POINTS := 0.5
 ## Rating points one point between the prospect's POT and the real player's
 ## peak is worth, on top of the attribute gap (which carries the level too).
-const LEVEL_POINTS := 1.5
-## Extra rating points for each centimetre beyond NEAR_CM and each level point
-## beyond NEAR_LEVEL, when nobody is inside both.
+## 1.5 before the 12 Dec rescale: an OVR point is 0.72 of one now.
+const LEVEL_POINTS := 2.083
+## Extra rating points for each centimetre beyond NEAR_CM, when nobody is
+## inside both.
 const FAR_POINTS := 2.0
+## Extra rating points for each level point beyond NEAR_LEVEL, when nobody is
+## inside both (FAR_POINTS before the 12 Dec rescale).
+const FAR_LEVEL_POINTS := 2.778
 ## Each point an attribute sits above the prospect's own average adds this much
 ## to that attribute's weight in the gap.
 const STRENGTH_WEIGHT := 0.3
@@ -215,7 +219,7 @@ static func distance(a: Dictionary, b: Dictionary) -> float:
 	var level := absf(float(a["peak"]) - float(b["peak"]))
 	var cm := absf(float(a["height"]) - float(b["height"]))
 	return rating_gap(a, b) + LEVEL_POINTS * level + CM_POINTS * cm \
-			+ FAR_POINTS * (maxf(0.0, level - NEAR_LEVEL) + maxf(0.0, cm - NEAR_CM))
+			+ FAR_LEVEL_POINTS * maxf(0.0, level - NEAR_LEVEL) + FAR_POINTS * maxf(0.0, cm - NEAR_CM)
 
 
 ## Whether real player `e` is within NEAR_LEVEL of `me`'s POT and within NEAR_CM of his height.

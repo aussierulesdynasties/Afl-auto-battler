@@ -247,7 +247,7 @@ func _test_changing_plans() -> void:
 	var p: Dictionary = {}
 	for q in GameState.my_list:
 		var room := int(q.get("potential", 0)) - int(Ovr.of(q))
-		if room >= 3 and p.is_empty():
+		if room >= 2 and p.is_empty():
 			p = q
 	p["xp"] = float(p.get("xp", 0)) + 400.0
 	var banked := float(p["xp"])
@@ -259,7 +259,7 @@ func _test_changing_plans() -> void:
 	var other: Dictionary = {}
 	for q in GameState.my_list:
 		var room := int(q.get("potential", 0)) - int(Ovr.of(q))
-		if q != p and room >= 3 and other.is_empty():
+		if q != p and room >= 2 and other.is_empty():
 			other = q
 	other["xp"] = float(other.get("xp", 0)) + 400.0
 	var other_xp := float(other["xp"])
@@ -643,23 +643,13 @@ func _test_training_news() -> void:
 	var ov := int(Ovr.of(p))
 	var out := GameState.apply_train_plans()
 	var rose := false
-	var seen := false
 	for r in out["rises"]:
 		if str(r[0]) == str(p["id"]) and int(r[1]) == ov and int(r[2]) > ov:
 			rose = true
-			seen = Rating.shown(r[2]) > Rating.shown(r[1])
 	_check(rose, "A rating rise is reported with before and after")
 	GameState.last_training_report = {"auto": out}
 	var line := GameState.training_summary_line()
-	if not seen:
-		# His lift is too small to move the shown number: report a clear one.
-		GameState.last_training_report = {"auto": {"rises": [[str(p["id"]), 70, 72]], "traits": [], "at_pot": []}}
-		line = GameState.training_summary_line()
 	_check(line.begins_with("Training:") and line.contains("OVR"), "The summary line reports it (%s)" % line)
-	# A lift too small to move the shown number is not news (director, 12 Dec 2026).
-	GameState.last_training_report = {"auto": {"rises": [[str(p["id"]), 71, 72]], "traits": [], "at_pot": []}}
-	_check(Rating.shown(71) == Rating.shown(72) and GameState.training_rise_lines().is_empty(),
-			"A rise the shown scale cannot see is not listed")
 	# Every riser is named with his from-to, however many (director, 2026-10-19).
 	var many := []
 	for q in GameState.my_list.slice(0, 13):
@@ -668,7 +658,7 @@ func _test_training_news() -> void:
 	var names := GameState.training_rise_lines()
 	var all_named := names.size() == 13
 	for q in GameState.my_list.slice(0, 13):
-		all_named = all_named and names.has("%s %d to %d" % [GameDB.player_display_name(q), Rating.shown(70), Rating.shown(71)])
+		all_named = all_named and names.has("%s 70 to 71" % GameDB.player_display_name(q))
 	_check(all_named, "All 13 risers are named with from and to (%d listed)" % names.size())
 	_check(not GameState.training_summary_line().contains("more"), "The summary never says 'N more'")
 	GameState.last_training_report = {"auto": {"points": 5, "rises": [], "traits": []}}
@@ -780,7 +770,7 @@ func _test_plan_is_not_identity() -> void:
 
 
 ## Learning another position (M5-003 / RC-003, director rules 2026-10-06): a
-## plausible job for his size, POT 70 for a second position and 90 for a
+## plausible job for his size, POT 78 for a second position and 91 for a
 ## third, PROJECT_WEEKS fit weeks, then he earns it within PROJECT_PASS of his
 ## own rating or it has not taken. Two at once a club, one a season a player.
 func _test_learning_a_position() -> void:
@@ -798,15 +788,15 @@ func _test_learning_a_position() -> void:
 	_learning_season()
 	var cand := {}
 	for q in GameState.my_list:
-		if str(q.get("role2", "")) == "" and int(q.get("potential", 0)) >= 70 and not GameState.learnable_jobs(q).is_empty():
+		if str(q.get("role2", "")) == "" and int(q.get("potential", 0)) >= 78 and not GameState.learnable_jobs(q).is_empty():
 			cand = q
 			break
 	_check(not cand.is_empty(), "Someone on the list can learn a position")
 	if cand.is_empty():
 		return
 	var pot := int(cand["potential"])
-	cand["potential"] = 69
-	_check(GameState.learnable_jobs(cand).is_empty(), "Under POT 70 a player cannot learn a second position")
+	cand["potential"] = 77
+	_check(GameState.learnable_jobs(cand).is_empty(), "Under POT 78 a player cannot learn a second position")
 	cand["potential"] = pot
 	var job: String = GameState.learnable_jobs(cand)[0]
 	var role: String = GameState.LEARN_JOBS[job]["role"]
@@ -818,7 +808,7 @@ func _test_learning_a_position() -> void:
 	var line: String = load("res://scripts/ui/TrainingScene.gd")._project_line(cand)
 	var ahead := GameState.rating_as(cand, role) >= int(Ovr.of(cand)) - GameState.PROJECT_PASS
 	_check(line.begins_with("Week 0 of %d" % GameState.PROJECT_WEEKS)
-			and line.contains("up to the standard" if ahead else "within %d by week" % Rating.shown_gap(GameState.PROJECT_PASS)),
+			and line.contains("up to the standard" if ahead else "within %d by week" % GameState.PROJECT_PASS),
 			"Training shows the standard he is chasing, or that he has reached it (%s)" % line)
 	# The price (director 2026-11-17): while he learns, both his banks split
 	# four ways, a quarter to each of the top two stats of his own position
@@ -914,9 +904,9 @@ func _test_learning_a_position() -> void:
 ## the ground fills one missing place in one synergy, in his line for a line
 ## synergy.
 func _test_unicorn() -> void:
-	var u := Ovr.to({"id": "U1", "role": "MID", "role2": "FWD", "potential": 87,  "attr": {"contested_ball": 60}}, 70)
-	_check(GameState.learn_pot_needed(u) == 88 and int(u["potential"]) < 88,
-			"A third position takes POT 88 (director 2026-11-26)")
+	var u := Ovr.to({"id": "U1", "role": "MID", "role2": "FWD", "potential": 90,  "attr": {"contested_ball": 60}}, 78)
+	_check(GameState.learn_pot_needed(u) == 91 and int(u["potential"]) < 91,
+			"A third position takes POT 91 (director 2026-11-26: 88; 91 since the 12 Dec rescale)")
 	u["learned"] = ["DEF"]
 	_check(not Traits.is_unicorn(u) and Ratings.role_tag(u) == "MID/FWD/DEF",
 			"Learning forward, midfield and back is not a Unicorn: that is born")
@@ -1016,12 +1006,13 @@ func _test_rival_projects() -> void:
 
 
 ## The pass margin, tightened (row 93, T8.Q15, director 2026-11-06: "Tighten
-## pass margin"): a project that ends with his rating there 3 below his own
-## passed at the old margin of 3 and no longer takes; one that ends within
-## PROJECT_PASS still does. Reach and the price stay where they were.
+## pass margin"): a project that ends with his rating there 2 below his own
+## (the old margin of 3 on the 12 Dec scale) passed at that margin and no
+## longer takes; one that ends within PROJECT_PASS still does. Reach and the
+## price stay where they were.
 func _test_pass_margin_tightened() -> void:
-	_check(GameState.PROJECT_PASS == 2, "The pass margin is 2 (3, then 1 on 6 Nov, 2 on 28 Nov)")
-	_check(GameState.PROJECT_REACH == 6, "Reach is unchanged: a move within 6 may be tried")
+	_check(GameState.PROJECT_PASS == 1, "The pass margin is 1 (3, then 1 on 6 Nov, 2 on 28 Nov; 1 on 12 Dec with the rescale)")
+	_check(GameState.PROJECT_REACH == 4, "Reach is unchanged: a move within 4 may be tried (6 before the 12 Dec rescale)")
 	_learning_season()
 	var cand := {}
 	var job := ""
@@ -1035,12 +1026,12 @@ func _test_pass_margin_tightened() -> void:
 			var jrole := str(GameState.LEARN_JOBS[j]["role"])
 			if Rating.second_lines(q).has(jrole) or Rating.natural_lines(Rating.apos_of(q)).has(jrole):
 				continue
-			# And one whose rating there can sit 3 below his own: a midfielder's
+			# And one whose rating there can sit 2 below his own: a midfielder's
 			# forward line holds Mid-Forward, which rates as he does.
 			var trial: Dictionary = q.duplicate(true)
-			_gap_to(trial, jrole, 3)
+			_gap_to(trial, jrole, 2)
 			if cand.is_empty() and at != Rating.apos_of(q) \
-					and int(Rating.ovr(trial, 0)) - GameState.rating_as(trial, jrole) == 3:
+					and int(Rating.ovr(trial, 0)) - GameState.rating_as(trial, jrole) == 2:
 				cand = q
 				job = str(j)
 		if not cand.is_empty():
@@ -1050,14 +1041,14 @@ func _test_pass_margin_tightened() -> void:
 		return
 	var role := str(GameState.LEARN_JOBS[job]["role"])
 	var keep: Dictionary = (cand["attr"] as Dictionary).duplicate()
-	# 3 behind at the verdict: learned at the old margin, not now.
+	# 2 behind at the verdict: learned at the old margin, not now.
 	GameState._start_project(cand, job)
-	_gap_to(cand, role, 3)
+	_gap_to(cand, role, 2)
 	var r := GameState._finish_project(cand, false)
-	_check(int(r.get("own", 0)) - int(r.get("there", 0)) == 3,
-			"The case: he ends 3 below his own rating there, a pass at the old margin (%s)" % str(r))
+	_check(int(r.get("own", 0)) - int(r.get("there", 0)) == 2,
+			"The case: he ends 2 below his own rating there, a pass at the old margin (%s)" % str(r))
 	_check(not bool(r.get("learned", true)) and not Ratings.plays_role(cand, role),
-			"3 behind no longer takes: he cannot be picked there (%s)" % str(r))
+			"2 behind no longer takes: he cannot be picked there (%s)" % str(r))
 	# Exactly PROJECT_PASS behind: still learned.
 	GameState._start_project(cand, job)
 	_gap_to(cand, role, GameState.PROJECT_PASS)
@@ -1146,7 +1137,7 @@ func _test_retraining_is_additive() -> void:
 	if cand.is_empty():
 		return
 	var id := str(cand["id"])
-	cand["potential"] = 95
+	cand["potential"] = 96
 	var first := str(cand["role"])
 	var learned_roles := []
 	for n in range(2):
@@ -1202,7 +1193,7 @@ func _focus_subject() -> Array:
 	for q in GameState.my_list:
 		if str(q.get("role2", "")) != "" or int(q.get("age", 30)) > 24:
 			continue
-		if int(q.get("potential", 0)) - int(Ovr.of(q)) < 6:
+		if int(q.get("potential", 0)) - int(Ovr.of(q)) < 4:
 			continue
 		var w: Dictionary = GameState.plan_weights(q)
 		var low := ""
@@ -1365,7 +1356,7 @@ func _test_season_record() -> void:
 	_new_season()
 	var one: Dictionary = (_first_of("MID") as Dictionary).duplicate(true)
 	one.erase("season_gains")
-	one["potential"] = int(Ovr.of(one)) + 20
+	one["potential"] = int(Ovr.of(one)) + 14
 	one["xp"] = 400.0
 	var bought := _spend(one, Rating.shares(one))
 	_check(not bought.is_empty() and (one.get("season_gains", {}) as Dictionary) == bought,

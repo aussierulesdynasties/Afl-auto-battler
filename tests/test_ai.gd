@@ -128,8 +128,8 @@ func _test_league_draft_balance() -> void:
 		# ceiling. Main's own drafts take a kid first in 7 of 20 seeds.
 		var first: Dictionary = GameDB.player_by_id(str(d.pick_history[0]["player_id"]))
 		var first_club := str(d.pick_history[0]["club"])
-		_check(int(Ovr.of(first)) >= 88
-				or (d.club_horizon(first_club) == "build" and int(first.get("potential", 0)) >= 88),
+		_check(int(Ovr.of(first)) >= 91
+				or (d.club_horizon(first_club) == "build" and int(first.get("potential", 0)) >= 91),
 				"Pick one is an elite player, or an elite prospect for a club building (%s %d, POT %d, %s)"
 				% [str(first["real_name"]), int(Ovr.of(first)), int(first.get("potential", 0)), d.club_horizon(first_club)])
 
@@ -302,11 +302,11 @@ func _test_no_cap_deadlock() -> void:
 func _test_intake_values_potential() -> void:
 	# Two prospects, same rating, one with far more potential.
 	var a := Ovr.to({"id": "t_a", "name": "A", "generic_name": "A", "real_name": "A", "club": "X",
-			"num": 1, "role": "MID", "role2": "",  "potential": 62,
-			"value": 3, "gl": 0, "di": 0, "gm": 0.0}, 60)
+			"num": 1, "role": "MID", "role2": "",  "potential": 72,
+			"value": 3, "gl": 0, "di": 0, "gm": 0.0}, 71)
 	var b := a.duplicate(true)
 	b["id"] = "t_b"
-	b["potential"] = 88
+	b["potential"] = 91
 	var d := Draft.build_intake([a, b], ["A", "B"], ["A", "B"], 5,
 			{"A": 30, "B": 30}, {"A": {"RUCK": 2, "MID": 12, "DEF": 8, "FWD": 8},
 			"B": {"RUCK": 2, "MID": 12, "DEF": 8, "FWD": 8}})
@@ -376,8 +376,8 @@ func _test_rivals_train() -> void:
 	# No season limit for anyone (director 2026-11-17): the pace is the XP.
 	var mine: Dictionary = GameState.my_list[0]
 	mine["xp"] = 100000
-	mine["potential"] = int(Ovr.of(mine)) + 12
+	mine["potential"] = int(Ovr.of(mine)) + 9
 	var start := int(Ovr.of(mine))
 	GameState.apply_plan_to(mine)
-	_check(int(Ovr.of(mine)) > start + 3,
-			"With XP to burn your player grows past the old three-point limit too (%d -> %d)" % [start, int(Ovr.of(mine))])
+	_check(int(Ovr.of(mine)) > start + 2,
+			"With XP to burn your player grows past the old three-point limit (two on the 12 Dec scale) too (%d -> %d)" % [start, int(Ovr.of(mine))])

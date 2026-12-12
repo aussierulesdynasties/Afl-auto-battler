@@ -36,7 +36,7 @@ const HUGE := 60
 ## better (GameState's own floor for injury news, NEWS_MIN_OVR).
 const INJURY_WEEKS := 4
 ## The overall rating a hurt player needs for an injury story.
-const INJURY_OVR := 72
+const INJURY_OVR := 79
 ## A close game's lead changes are worth a line from this many.
 const CHANGES := 4
 ## A player is named for a run home with this many goals after the break.

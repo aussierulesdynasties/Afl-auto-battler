@@ -64,7 +64,7 @@ func _test_set_loads() -> void:
 	_check(short.is_empty(), "Every club has its real 2000 list of 40 or more (%s)" % str(short))
 	var buckley := _find("COL", "Nathan", "Buckley")
 	var pavlich := _find("FRE", "Matthew", "Pavlich")
-	_check(not buckley.is_empty() and int(Ovr.of(buckley, 0)) >= 85,
+	_check(not buckley.is_empty() and int(Ovr.of(buckley, 0)) >= 89,
 			"Nathan Buckley is at Collingwood, rated on his 1999 (%d)" % int(Ovr.of(buckley, 0)))
 	_check(not pavlich.is_empty(), "Matthew Pavlich, the 1999 draftee, is on Fremantle's list")
 

@@ -356,7 +356,7 @@ static func asking_salary(p: Dictionary) -> int:
 ## (under FORM_MIN_GAMES games); POT moves once he would pass it.
 static func asking_after(p: Dictionary, lift: int) -> int:
 	var dur := durability_factor(float((p.get("attr", {}) as Dictionary).get("durability", 75)))
-	var ov := float(Rating.ovr(p, 50))
+	var ov := float(Rating.ovr(p, 64))
 	var pot := maxf(ov, float(p.get("potential", ov)))
 	var up := 0.5 * float(lift)
 	if (p.get("worth_form", []) as Array).size() < FORM_MIN_GAMES:
@@ -446,7 +446,7 @@ static func wants(p: Dictionary) -> Dictionary:
 ## (one of the best in the game, or a young gun). Scales smoothly with his
 ## worth - rating, potential and age - so no single rating changes the rules.
 static func leverage(p: Dictionary) -> float:
-	return clampf((worth(p) - 55.0) / 30.0, 0.0, 1.0)
+	return clampf((worth(p) - 67.2) / 21.6, 0.0, 1.0)
 
 
 ## What a coach or manager would say about his position. Read off the same
@@ -647,7 +647,7 @@ static func best_offer(p: Dictionary, offers: Array) -> Dictionary:
 ## his ask, a bench player one, a depth signing only his lowest.
 ##
 ## A rebuilding club (`phase`) pays one step more for a player 23 or under
-## whose projected rating is 5 or more above his rating now: it is buying the
+## whose projected rating is 3.6 or more above his rating now: it is buying the
 ## player he will be (TradeValue.future_rating / now_rating).
 static func club_max(p: Dictionary, role: String, cap_room: int, phase := "") -> int:
 	var ask := asking_salary(p)
@@ -661,7 +661,7 @@ static func club_max(p: Dictionary, role: String, cap_room: int, phase := "") ->
 ## Whether a club in `phase` pays the growth step for him (club_max).
 static func growth_premium(p: Dictionary, phase: String) -> bool:
 	return phase == "rebuilding" and float(p.get("age", 25.0)) <= 23.0 \
-			and TradeValue.future_rating(p) - TradeValue.now_rating(p) >= 5.0
+			and TradeValue.future_rating(p) - TradeValue.now_rating(p) >= 3.6
 
 
 ## A club's opening offer: his lowest price for the term he wants (a depth
@@ -864,7 +864,7 @@ static func ai_term(p: Dictionary, list: Array) -> int:
 ## the same scale (so a rating point moves it smoothly, where salaries step); a
 ## longer deal and a younger player each count for more. Roughly 1 to 14.
 static func compensation_value(p: Dictionary, salary: int, years: int) -> float:
-	var rating := clampf((float(Rating.ovr(p, 50)) - 35.0) / 5.5, 1.0, 10.0)
+	var rating := clampf((float(Rating.ovr(p, 64)) - 52.8) / 3.96, 1.0, 10.0)
 	var base := 0.4 * salary_score(salary) + 0.6 * rating
 	var term := 0.85 + 0.1 * float(clampi(years, 1, MAX_YEARS))
 	var youth := clampf(1.0 + (27.0 - float(p.get("age", 27.0))) * 0.03, 0.85, 1.15)
@@ -921,14 +921,15 @@ static func expiring(list: Array) -> Array:
 
 ## Worth to a club, for re-signing and trades (RATING_REBUILD.md, Economy):
 ## 0.50 x his OVR at his best position (the headline, Rating.ovr) + 0.20 x
-## Form + 0.30 x POT, less 1.5 a year past 29, times the durability factor
-## (director, 2026-11-28, decision 6).
+## Form + 0.30 x POT, less 1.08 a year past 29, times the durability factor
+## (director, 2026-11-28, decision 6) on the part above Rating.SCALE_ZERO, so
+## the 12 Dec rescale left every price as it was.
 static func worth(p: Dictionary) -> float:
-	var ov := float(Rating.ovr(p, 50))
+	var ov := float(Rating.ovr(p, 64))
 	var pot := maxf(ov, float(p.get("potential", ov)))
 	var w := ov * 0.50 + form(p) * 0.20 + pot * 0.30
-	w -= 1.5 * maxf(0.0, float(p.get("age", 25.0)) - 29.0)
-	return w * durability_factor(float((p.get("attr", {}) as Dictionary).get("durability", 75)))
+	w -= 1.08 * maxf(0.0, float(p.get("age", 25.0)) - 29.0)
+	return (w - Rating.SCALE_ZERO) * durability_factor(float((p.get("attr", {}) as Dictionary).get("durability", 75))) + Rating.SCALE_ZERO
 
 
 ## Games of Form kept on a player ("worth_form", newest last).
@@ -952,7 +953,7 @@ static func note_form(p: Dictionary, v: float) -> void:
 static func form(p: Dictionary) -> float:
 	var f: Array = p.get("worth_form", [])
 	if f.size() < FORM_MIN_GAMES:
-		return float(Rating.ovr(p, 50))
+		return float(Rating.ovr(p, 64))
 	var t := 0.0
 	for v in f:
 		t += float(v)
@@ -1082,7 +1083,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 		# spot is worth in this year's draft (draft_spot_floor).
 		out_value += maxf(float(v["total"]) * (TradeRequests.KEEP if asked.has(str(p["id"])) else 1.0),
 				draft_spot_floor(p, int(ctx.get("year", 0)), prospects, phase))
-		if float(v["future"]) > best_future and TradeValue.future_rating(p) > TradeValue.now_rating(p) + 3.0:
+		if float(v["future"]) > best_future and TradeValue.future_rating(p) > TradeValue.now_rating(p) + 2.16:
 			best_future = float(v["future"])
 			cornerstone = str((ctx.get("names", {}) as Dictionary).get(str(p["id"]), p.get("name", "")))
 	for pk in give_picks:

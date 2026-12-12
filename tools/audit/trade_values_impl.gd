@@ -28,7 +28,7 @@ extends RefCounted
 ##          it, the price with each discount taken out, the buyer's value, and
 ##          what was paid with its worth to each club.
 ##   FLAG   a TRADE that sold a player for picks only, none earlier than
-##          round 3; whether he was 25 or older and rated 70 or more; and which
+##          round 3; whether he was 25 or older and rated 78 or more; and which
 ##          discounts were decisive (taken out alone, the seller would have
 ##          refused this bid).
 ##   PICKS  what this year's first pick of each round is worth to a club in
@@ -42,7 +42,7 @@ extends RefCounted
 ## value is left when his Form is below his rating (TradeValue.now_rating).
 const WATCH := ["Chol", "Mitchell Edwards", "Hetherton"]
 const FLAG_AGE := 25.0
-const FLAG_OVR := 70
+const FLAG_OVR := 78
 const FLAG_ROUND := 3
 const FIT_STARTER := 0.8
 const DISCOUNTS := ["fit", "form", "runway", "cover", "availability", "contract", "durability", "asked_out"]
@@ -291,9 +291,9 @@ func _own(club: String, p: Dictionary) -> Dictionary:
 	# Form below his rating lowers the rating his football now is judged on
 	# (TradeValue.now_rating): how much of "now" that leaves, on the game's curve.
 	var form := Contracts.form(p)
-	var short := 0.2 * maxf(0.0, float(Rating.ovr(p, 50)) - form)
+	var short := 0.2 * maxf(0.0, float(Rating.ovr(p, 64)) - form)
 	var form_x := TradeValue.curve(TradeValue.now_rating(p)) / TradeValue.curve(TradeValue.now_rating(p) + short)
-	var guard := 1.25 if phase == "rebuilding" and TradeValue.future_rating(p) >= TradeValue.now_rating(p) + 5.0 else 1.0
+	var guard := 1.25 if phase == "rebuilding" and TradeValue.future_rating(p) >= TradeValue.now_rating(p) + 3.6 else 1.0
 	var out := {"phase": phase, "w_now": float(w[0]), "w_future": float(w[1]),
 			"now": float(v["now"]), "future": float(v["future"]), "total": float(v["total"]),
 			"now_rating": TradeValue.now_rating(p), "future_rating": TradeValue.future_rating(p),
@@ -378,7 +378,7 @@ func _drafted(p: Dictionary, first: bool) -> String:
 
 func _who(p: Dictionary) -> String:
 	return "%s age %.1f rated %d pot %d %s" % [GameDB.player_display_name(p), float(p.get("age", 0.0)),
-			int(Rating.ovr(p, 50)), int(p.get("potential", 0)), str(p.get("role", ""))]
+			int(Rating.ovr(p, 64)), int(p.get("potential", 0)), str(p.get("role", ""))]
 
 
 func _factors(o: Dictionary) -> String:
@@ -443,7 +443,7 @@ func _trade_line(seed: int, year: int, start: String, n: int, d: Dictionary, sta
 	if decisive.is_empty():
 		decisive.append("all together" if took < full * (1.0 + margin) else "none: sold for at least his undiscounted price")
 	var age := float(target.get("age", 0.0))
-	var ovr := int(Rating.ovr(target, 50))
+	var ovr := int(Rating.ovr(target, 64))
 	var senior := age >= FLAG_AGE and ovr >= FLAG_OVR
 	var late: bool = (d["players"] as Array).is_empty() and not pick_rounds.is_empty() \
 			and int(pick_rounds.min()) >= FLAG_ROUND

@@ -42,7 +42,7 @@ static func candidates(gs) -> Dictionary:
 
 ## How far under the 22nd-best rating on the list a young player can be and
 ## still be ready to hold a spot.
-const FRINGE := 3
+const FRINGE := 2
 
 
 ## The best young player who could be backed and is good enough to hold a spot:

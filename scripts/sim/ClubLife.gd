@@ -454,9 +454,9 @@ const DEV_WEEK_XP := 26
 
 ## Rating from which a player is a star who may ask to extend early (the
 ## line MatchSim calls a star).
-const EXTENSION_MIN_OVR := 80
+const EXTENSION_MIN_OVR := 85
 ## The Irish and New Zealand contract cards ask less of him (director 2026-11-09).
-const INTL_EXTENSION_MIN_OVR := 75
+const INTL_EXTENSION_MIN_OVR := 82
 
 
 ## Is this player the kind who asks to extend early: a star, out of contract
@@ -495,8 +495,7 @@ static func wait_words(p: Dictionary, lift: int) -> String:
 	var more := Contracts.asking_after(p, lift) - Contracts.asking_salary(p)
 	if lift <= 0 or more <= 0:
 		return WAIT_FLAT
-	var shown_lift := Rating.shown_gap(lift)
-	return WAIT_LIFT % [shown_lift, "point" if shown_lift == 1 else "points", Contracts.money(more)]
+	return WAIT_LIFT % [lift, "point" if lift == 1 else "points", Contracts.money(more)]
 
 
 ## Seasons an early extension runs, counting this one: younger players sign

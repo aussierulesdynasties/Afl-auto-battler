@@ -290,13 +290,13 @@ func _compact_row(p: Dictionary) -> Control:
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(info)
 	_info_bits(info, p)
-	var ov := UiKit.line(str(Rating.shown(Rating.ovr(p))), UiKit.BODY, UiKit.TEXT, true)
+	var ov := UiKit.line(str(int(Rating.ovr(p))), UiKit.BODY, UiKit.TEXT, true)
 	ov.name = "RowOvr"
 	ov.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ov.custom_minimum_size = Vector2(24, 0)
 	ov.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ov)
-	var pot := UiKit.line("%d" % Rating.shown(p.get("potential", Rating.ovr(p))), UiKit.SMALL, UiKit.MUTED)
+	var pot := UiKit.line("%d" % int(p.get("potential", Rating.ovr(p))), UiKit.SMALL, UiKit.MUTED)
 	pot.name = "RowPot"
 	pot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	pot.custom_minimum_size = Vector2(24, 0)
@@ -646,11 +646,11 @@ func _list_row(p: Dictionary) -> Control:
 	nums.alignment = BoxContainer.ALIGNMENT_CENTER
 	nums.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(nums)
-	var ov := UiKit.line(str(Rating.shown(Rating.ovr(p))), 20, UiKit.TEXT, true)
+	var ov := UiKit.line(str(int(Rating.ovr(p))), 20, UiKit.TEXT, true)
 	ov.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ov.custom_minimum_size = Vector2(40, 0)
 	nums.add_child(ov)
-	var pot := UiKit.line("POT %d" % Rating.shown(p.get("potential", Rating.ovr(p))), UiKit.TINY, UiKit.MUTED)
+	var pot := UiKit.line("POT %d" % int(p.get("potential", Rating.ovr(p))), UiKit.TINY, UiKit.MUTED)
 	pot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	nums.add_child(pot)
 	return row

@@ -548,7 +548,7 @@ func _open_list() -> void:
 	body.add_child(_list_row("Player", "Position", "Age", "Rating", true))
 	for p in men:
 		body.add_child(_list_row(GameDB.player_display_name(p), str(UiKit.ROLE_LABEL.get(str(p.get("role", "")), "")),
-				str(int(p.get("age", 0))), str(Rating.shown(Rating.ovr(p, 0))), false))
+				str(int(p.get("age", 0))), str(int(Rating.ovr(p, 0))), false))
 
 
 ## One row of the list view.

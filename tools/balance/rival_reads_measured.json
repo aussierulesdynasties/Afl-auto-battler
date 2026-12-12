@@ -14,19 +14,19 @@
    "level": "Minimal",
    "reads": 457871,
    "misses": 89117,
-   "worst": 7
+   "worst": 5
   },
   {
    "level": "Standard",
    "reads": 457871,
    "misses": 74309,
-   "worst": 5
+   "worst": 4
   },
   {
    "level": "Strong",
    "reads": 457871,
    "misses": 60060,
-   "worst": 5
+   "worst": 3
   },
   {
    "level": "Elite",

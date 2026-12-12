@@ -782,9 +782,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			"sore_pct": _about_pct(roundi(Injuries.chance(sore) * 100.0)),
 			"injury_pct": _about_pct(roundi(Injuries.chance(p) * 100.0)),
 			# How he rates in the spot a role trial would play him (his usual rating when he has none).
-			# Shown scale (Rating.shown): text only, beside overall_shown.
-			"trial_ovr": Rating.shown(gs.rating_as(p, trial_role(p)) if trial_role(p) != "" and p.has("attr") else ovr),
-			"overall_shown": Rating.shown(ovr),
+			"trial_ovr": gs.rating_as(p, trial_role(p)) if trial_role(p) != "" and p.has("attr") else ovr,
 			"ask": Contracts.money(Contracts.asking_salary(p)), "early_price": Contracts.money(early),
 			"more_seasons": "%s more season%s" % [MatchNotes.count_word(more), "" if more == 1 else "s"],
 			"extension_ok": ClubLife.extension_wanted(p, {}) and early - int(p.get("salary", 0)) <= cap_room,
@@ -835,7 +833,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	if gs.season != null:
 		left = maxi(0, gs.season.regular_rounds() - gs.season.round_index)
 	out["wait_price"] = ClubLife.wait_words(p, int(round(
-			Growth.points_per_game(int(p.get("potential", Rating.ovr(p, 60)))) * float(left))))
+			Growth.points_per_game(int(p.get("potential", Rating.ovr(p, 71)))) * float(left))))
 	# His learning project, for the development talk (T5.r93).
 	out.merge(project_facts(gs, p), true)
 	# The result of his role trial, for the card that reports it.
@@ -1056,7 +1054,7 @@ const LINE_WHERE := {"FWD": "up forward", "DEF": "down back", "MID": "in the mid
 ## job's word, the week, both ratings, the pass rule and the odds it takes.
 static func project_facts(gs, p: Dictionary) -> Dictionary:
 	var out := {"dev_talk_due": false, "proj_word": "", "proj_week": 0, "proj_weeks": GameState.PROJECT_WEEKS,
-			"proj_there": 0, "proj_own": Rating.shown(Rating.ovr(p, 0)), "proj_pass": Rating.shown_gap(GameState.PROJECT_PASS),
+			"proj_there": 0, "proj_own": int(Rating.ovr(p, 0)), "proj_pass": GameState.PROJECT_PASS,
 			"take_odds": "", "proj_line": ""}
 	var job: String = gs.project_job(p)
 	if job == "" or (p.get("attr", {}) as Dictionary).is_empty():
@@ -1065,7 +1063,7 @@ static func project_facts(gs, p: Dictionary) -> Dictionary:
 	out["dev_talk_due"] = gs.dev_talk_due(p) and int(p.get("injury_weeks", 0)) <= 0
 	out["proj_word"] = str(GameState.LEARN_JOBS[job]["word"])
 	out["proj_week"] = int((p["project"] as Dictionary).get("weeks", 0))
-	out["proj_there"] = Rating.shown(gs.rating_as(p, role))
+	out["proj_there"] = gs.rating_as(p, role)
 	out["take_odds"] = gs.take_odds(p)
 	out["proj_line"] = str(LINE_WHERE.get(role, ""))
 	return out

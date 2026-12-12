@@ -377,7 +377,7 @@ func _contracts(body: VBoxContainer) -> void:
 		var left := int(p.get("contract_years", 1)) - 1
 		var term := "out of contract" if left <= 0 else "%d season%s left" % [left, "" if left == 1 else "s"]
 		body.add_child(_para("%s  ·  %d OVR  ·  %s  ·  %s" % [
-				GameDB.player_display_name(p), Rating.shown(Rating.ovr(p)), Contracts.money(int(p.get("salary", 0))),
+				GameDB.player_display_name(p), int(Rating.ovr(p)), Contracts.money(int(p.get("salary", 0))),
 				term], 12, UiKit.TEXT))
 
 
@@ -439,7 +439,7 @@ func _unsigned_rule(size: int) -> Control:
 func _contract_detail(p: Dictionary) -> String:
 	var want := Contracts.wants(p)
 	return "%d OVR  ·  %d POT  ·  age %d  ·  on %s  ·  wants %s for %d seasons" % [
-			Rating.shown(Rating.ovr(p)), Rating.shown(p.get("potential", Rating.ovr(p))), int(p.get("age", 0)),
+			int(Rating.ovr(p)), int(p.get("potential", Rating.ovr(p))), int(p.get("age", 0)),
 			Contracts.money(int(p.get("salary", 0))), Contracts.money(int(want["salary"])), int(want["years"])]
 
 
@@ -447,7 +447,7 @@ func _contract_detail(p: Dictionary) -> String:
 func _retiring_detail(p: Dictionary) -> String:
 	var g := GameState.season_games(str(p["id"]))
 	return "%d OVR  ·  age %d  ·  %s this year" % [
-			Rating.shown(Rating.ovr(p)), int(p.get("age", 0)), "1 game" if g == 1 else "%d games" % g]
+			int(Rating.ovr(p)), int(p.get("age", 0)), "1 game" if g == 1 else "%d games" % g]
 
 
 ## What asking a retiring man to go around again gains and costs.
@@ -613,7 +613,7 @@ func _show_talks() -> void:
 	var talk_name := _para(GameDB.player_display_name(p), 20, UiKit.TEXT)
 	talk_name.name = "TalkPlayerName"
 	v.add_child(NameLink.tappable(talk_name, str(p["id"])))
-	v.add_child(_para("Age %d  ·  %d OVR  ·  %s POT  ·  on %s now" % [int(p.get("age", 0)), Rating.shown(Rating.ovr(p)),
+	v.add_child(_para("Age %d  ·  %d OVR  ·  %s POT  ·  on %s now" % [int(p.get("age", 0)), int(Rating.ovr(p)),
 			str(GameState.pot_view(p)["text"]), Contracts.money(int(p.get("salary", 0)))], 13, UiKit.MUTED))
 	# For a free agent his terms include what his options add.
 	var meet_salary := int(want["salary"]) + int(terms.get("premium", 0))
@@ -933,7 +933,7 @@ func _more_agents(n: int) -> void:
 	for p in fas:
 		var want := Contracts.wants(p)
 		var card := _player_card(p, "%d OVR  ·  %s POT  ·  age %d  ·  wants %s for %d seasons  ·  from %s" % [
-				Rating.shown(Rating.ovr(p)), str(GameState.pot_view(p)["text"]), int(p.get("age", 0)),
+				int(Rating.ovr(p)), str(GameState.pot_view(p)["text"]), int(p.get("age", 0)),
 				Contracts.money(int(want["salary"])), int(want["years"]),
 				GameDB.club_short(str(p.get("released_by", "")))])
 		PlayerSheet.synergy_fit_block(card.get_child(0) as VBoxContainer, p, 12)
@@ -1273,7 +1273,7 @@ func _asset_line(id: String, club: String) -> String:
 		return _pick_label(pk) if not pk.is_empty() else "-"
 	for p in GameState.season.lists.get(club, []):
 		if str(p["id"]) == id:
-			return "%s, %s %d" % [GameDB.player_display_name(p), Ratings.role_tag(p), Rating.shown(Rating.ovr(p))]
+			return "%s, %s %d" % [GameDB.player_display_name(p), Ratings.role_tag(p), int(Rating.ovr(p))]
 	return "-"
 
 
@@ -1332,7 +1332,7 @@ func _pick_grid(body: VBoxContainer, list: Array, chosen: Array, prefix: String)
 		# never cuts them off.
 		var head := "%s%s%s  ·  %s" % [GameDB.player_display_name(p), "  ·  " + tag if tag != "" else "",
 				"  ·  Untouchable" if GameState.is_untouchable(id) else "", Ratings.role_tag(p)]
-		var facts := "Age %d  ·  %d OVR  ·  %s POT" % [int(p.get("age", 0)), Rating.shown(Rating.ovr(p)),
+		var facts := "Age %d  ·  %d OVR  ·  %s POT" % [int(p.get("age", 0)), int(Rating.ovr(p)),
 				str(GameState.pot_view(p)["text"])]
 		var b := _asset_button(head + ("  ·  " if _wide() else "\n") + facts, chosen.has(id))
 		b.name = prefix + id
@@ -1751,7 +1751,7 @@ func _decide_row(e: Dictionary, rich: bool, row_h: int) -> Button:
 		var font := who.get_theme_font("font")
 		who.custom_minimum_size.x = minf(260.0, font.get_string_size(who.text, HORIZONTAL_ALIGNMENT_LEFT, -1, who.get_theme_font_size("font_size")).x + 2.0)
 		h.add_child(who)
-		var facts := UiKit.line("%d OVR  ·  age %d" % [Rating.shown(Rating.ovr(p)), int(p.get("age", 0))], UiKit.SMALL, UiKit.MUTED)
+		var facts := UiKit.line("%d OVR  ·  age %d" % [int(Rating.ovr(p)), int(p.get("age", 0))], UiKit.SMALL, UiKit.MUTED)
 		facts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(facts)
 		var room := Control.new()
@@ -1806,7 +1806,7 @@ func _whole_list(body: VBoxContainer) -> void:
 			# rollover (Re-signed says years - 1 too).
 			var left := int(p.get("contract_years", 1)) - 1
 			var term := "out of contract" if left <= 0 else "%d season%s left" % [left, "" if left == 1 else "s"]
-			col.add_child(_list_row([GameDB.player_display_name(p), str(Rating.shown(Rating.ovr(p))),
+			col.add_child(_list_row([GameDB.player_display_name(p), str(int(Rating.ovr(p))),
 					Contracts.money(int(p.get("salary", 0))), term], fs, row_h, str(p["id"]), short))
 
 

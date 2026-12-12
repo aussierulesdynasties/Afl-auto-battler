@@ -106,7 +106,7 @@
 			"kind": "player",
 			"where": {
 				"fit": true,
-				"overall_min": 75
+				"overall_min": 82
 			},
 			"pick": "random"
 		},

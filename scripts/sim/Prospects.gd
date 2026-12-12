@@ -35,13 +35,13 @@ const ATTR_KEYS := Attributes.KEYS
 ## The shifts move every attribute but Discipline evenly (so OVR by the
 ## same); the top-end shift is full at pick 1 and tapers to the depth shift by
 ## CLASS_TOP_RANKS; the ceiling shift (extra POT room) tapers to nothing by
-## the same rank. The real 2026 class is data, never tiered.
+## the same rank (POT points). The real 2026 class is data, never tiered.
 const CLASS_TIERS := [
-	["weak", 0.10, -3.0, -1.5, -3.0],
-	["below", 0.20, -1.5, -0.5, -1.5],
+	["weak", 0.10, -3.0, -1.5, -2.16],
+	["below", 0.20, -1.5, -0.5, -1.08],
 	["normal", 0.50, 0.0, 0.0, 0.0],
-	["strong", 0.17, 2.0, 1.0, 3.0],
-	["super", 0.03, 4.5, 2.0, 9.0],
+	["strong", 0.17, 2.0, 1.0, 2.16],
+	["super", 0.03, 4.5, 2.0, 6.48],
 ]
 ## The ranks a strong or weak class moves, fading to none at this rank.
 const CLASS_TOP_RANKS := 30
@@ -86,12 +86,13 @@ const JUNIOR_TEAMS := [
 const RANGES_CSV := "res://data/draftee_ranges.csv"
 ## A draftee's level by his pick (director 2026-11-26, question box): "derived
 ## starting OVRs land around ~58-64 for Pick 1, ~52-58 for First Rounders
-## (2-18), and ~44-52 for later picks". [pick, OVR] points, a straight line
+## (2-18), and ~44-52 for later picks" (on the 12 Dec scale ~69-74, ~65-69
+## and ~59-65). [pick, OVR] points, a straight line
 ## between each pair and flat past the last: his archetype's rookie baseline
 ## is moved to this level, then each attribute varies on its own, and his OVR
 ## is read from what that makes (never drawn first).
-## Example: pick 10 sits 57 - 4 x 8 / 16 = 55.
-const PICK_LEVEL := [[1, 61.0], [2, 57.0], [18, 53.0], [19, 51.0], [60, 45.0]]
+## Example: pick 10 sits 68.64 - 2.88 x 8 / 16 = 67.2.
+const PICK_LEVEL := [[1, 71.52], [2, 68.64], [18, 65.76], [19, 64.32], [60, 60.0]]
 ## How far each attribute varies around his baseline: this share of his
 ## type's p10-p90 range, uniform, each attribute drawn on its own.
 ## Example: a Wing's Kicking runs 17.2 to 60.4 (43.2 wide): ±8.6.
@@ -178,7 +179,7 @@ static func baseline(t: Dictionary) -> Dictionary:
 ## A type's attributes for the prospect ranked `rank` at `apos`: the baseline
 ## moved evenly, every attribute but Discipline, to his pick's level, then
 ## each attribute ± SPREAD of its own range, drawn on its own, within 1-99.
-## Example: pick 10's level 55 is a Midfielder weighted sum of 41.9 (Rating.unstretch);
+## Example: pick 10's level 67.2 is a Midfielder weighted sum of 41.9 (Rating.unstretch);
 ## a Wing whose baseline sums to 40.0 there, Discipline carrying 4 of the 100
 ## weight, moves every other attribute up 1.9 / 0.96 = 2.0; his Kicking then
 ## lands anywhere in ±8.6 of that.
@@ -279,7 +280,7 @@ static func age_league(lists: Dictionary, year: int, min_left := 0) -> Dictionar
 				dropped += 1
 				retired.append({"id": str(p["id"]), "name": str(p.get("generic_name", p.get("name", "Player"))),
 						"club": str(code), "age": float(p.get("age", 26.0)),
-						"overall": int(Rating.ovr(p, 40))})
+						"overall": int(Rating.ovr(p, 56))})
 				p["retired"] = true
 			else:
 				# Held back by the cap on retirements or the list size: he
@@ -295,7 +296,7 @@ static func age_league(lists: Dictionary, year: int, min_left := 0) -> Dictionar
 ## Whether he retires this off-season: a real Legacy player about when he really did, else on rating (never under 22) or age, with chances from 33.
 static func should_retire(p: Dictionary, year: int) -> bool:
 	var age := Potential.retire_age(p)   # Fine Wine: three years later
-	var ov := int(Rating.ovr(p, 50))
+	var ov := int(Rating.ovr(p, 64))
 	# Under 22 he is never retired for his rating (director 2026-11-26: "Exempt
 	# players under age 22 from auto-retirement so rookies and 1991 foundation
 	# players like Mark Bickley are never retired before Round 1").
@@ -313,13 +314,13 @@ static func should_retire(p: Dictionary, year: int) -> bool:
 	# the club that signed him (a new club's foundation man, real_first).
 	if last > 0 and float(p.get("age", 26.0)) - float(year - last) >= REAL_RETIRE_AGE:
 		return year > maxi(last + real_slack(p), int(p.get("real_first", 0)))
-	if ov <= 32 and not under_22:
+	if ov <= 51 and not under_22:
 		return true
 	if age >= 37.0:
 		return true
 	if age >= 35.0:
 		return _rng_for("%s|r%d" % [str(p["id"]), year]).randf() < 0.70
-	if age >= 33.0 and ov < 42:
+	if age >= 33.0 and ov < 58:
 		return _rng_for("%s|r%d" % [str(p["id"]), year]).randf() < 0.30
 	return false
 
