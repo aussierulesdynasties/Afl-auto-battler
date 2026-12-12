@@ -46,6 +46,9 @@ func run() -> void:
 	_t("_test_board_room_rules")
 	_t("_test_board_room")
 	_t("_test_board_room_approach")
+	_t("_test_rivals_sideways")
+	_t("_test_rivals_make_room")
+	_t("_test_rivals_and_yours")
 	# Return visits: the first-visit intros (FirstVisitIntro.gd) have their own suite.
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		GameState.set_setting("seen_%s_intro" % key, true)
@@ -1260,3 +1263,245 @@ func _test_ui_board_room() -> void:
 	_check(_one_per_job(), "One coach a job")
 	scene.queue_free()
 	await tree.process_frame
+
+
+# ---------------------------------------------------------------------------
+# Step 5: rival clubs working the market by the same rules
+# ---------------------------------------------------------------------------
+const MKT_YEAR := 2026
+
+
+## A league's coaches for a market test (CAR is ours), plus a star coach "ZZ"
+## shaped like Geelong's man in `job`: much better, and barred from every
+## club but Geelong (a recent sacking), so the test can say where he goes.
+func _market_world(job: String) -> Dictionary:
+	var coaches: Dictionary = Coaches.seed("CAR")
+	for cid in coaches:
+		CoachMarket.ensure_fields(coaches[cid], MKT_YEAR)
+	var model: Dictionary = coaches[str(Coaches.staff(coaches, "GEE")[job])]
+	var zz: Dictionary = model.duplicate(true)
+	zz["cid"] = "ZZ"
+	zz["generic_name"] = "Zed Zee"
+	zz["real_name"] = ""
+	zz["status"] = "free"
+	zz["club"] = ""
+	zz["job"] = ""
+	zz["skills"] = {"teach": 92, "tactics": 92, "manage": 92}
+	zz["rep"] = 85
+	zz["born"] = MKT_YEAR - 45
+	zz["stints"] = [["ADE", job, MKT_YEAR - 4, MKT_YEAR - 1]]
+	zz["moves"] = []
+	zz.erase("promise")
+	zz.erase("contract_to")
+	var barred := {}
+	for club in GameDB.active_clubs(MKT_YEAR + 1):
+		if club != "GEE":
+			barred[club] = MKT_YEAR
+	zz["sacked_by"] = barred
+	zz["not_renewed_by"] = {}
+	coaches["ZZ"] = zz
+	# Nobody else from outside may join Geelong this off-season (a recent
+	# sacking there), so the test reads ZZ's move alone.
+	for cid in coaches:
+		var c: Dictionary = coaches[cid]
+		if cid != "ZZ" and not (str(c.get("status", "")) == "club" and str(c.get("club", "")) == "GEE"):
+			if not (c.get("sacked_by") is Dictionary):
+				c["sacked_by"] = {}
+			(c["sacked_by"] as Dictionary)["GEE"] = MKT_YEAR
+	return coaches
+
+
+## The filled Geelong job ZZ is worth making room in: the first, in fill
+## order, where he beats the man in it by ROOM_MARGIN ("" if none).
+func _room_target(coaches: Dictionary) -> String:
+	var staff := Coaches.staff(coaches, "GEE")
+	var zz: Dictionary = coaches["ZZ"]
+	for job in CoachMarket.FILL_ORDER:
+		if job == "SC" or not staff.has(job) or not CoachMarket.would_listen(zz, "GEE", job, MKT_YEAR):
+			continue
+		var inc: Dictionary = coaches[str(staff[job])]
+		if CoachMarket.hire_score(zz, "GEE", job, MKT_YEAR, 777) >= \
+				CoachMarket.hire_score(inc, "GEE", job, MKT_YEAR, 777) + CoachMarket.ROOM_MARGIN:
+			return job
+	return ""
+
+
+## One off-season on `coaches`, every club's season a pass; ctx adds to it.
+func _run_market(coaches: Dictionary, extra := {}) -> Dictionary:
+	var res := {}
+	for club in GameDB.active_clubs(MKT_YEAR):
+		res[club] = {"met": true, "severe": false, "finals": false}
+	var ctx := {"coaches": coaches, "archive": {}, "year": MKT_YEAR, "my_club": "CAR",
+			"clubs": GameDB.active_clubs(MKT_YEAR + 1), "results": res, "premier": "", "seed": 777}
+	ctx.merge(extra, true)
+	return CoachMarket.offseason(ctx)
+
+
+## Every club has at most one coach in each job.
+func _one_coach_a_job(coaches: Dictionary) -> bool:
+	var seen := {}
+	for cid in coaches:
+		var c: Dictionary = coaches[cid]
+		if str(c.get("status", "")) != "club":
+			continue
+		var k := "%s|%s" % [c["club"], c["job"]]
+		if seen.has(k):
+			return false
+		seen[k] = true
+	return true
+
+
+## Rivals fill an open job with a coach who moves sideways when his contract
+## has a year or less left (director 11 Dec, Q3), the rule you play by; a
+## senior coach never moves sideways to another senior coach's job.
+func _test_rivals_sideways() -> void:
+	var sc := {"cid": "s", "status": "club", "club": "ADE", "job": "SC", "contract_to": MKT_YEAR + 1,
+			"sacked_by": {}, "not_renewed_by": {}, "former_sc": true, "since": MKT_YEAR - 4, "rep": 70}
+	_check(not CoachMarket.would_listen(sc, "GEE", "SC", MKT_YEAR), "A senior coach doesn't move sideways")
+	for left in [1, 3]:
+		var coaches := _market_world("SA")
+		var zz: Dictionary = coaches["ZZ"]
+		# ZZ is Adelaide's senior assistant now, settled, with `left` years to run.
+		var ade_sa := str(Coaches.staff(coaches, "ADE")["SA"])
+		coaches[ade_sa]["status"] = "free"
+		coaches[ade_sa]["club"] = ""
+		coaches[ade_sa]["job"] = ""
+		zz["status"] = "club"
+		zz["club"] = "ADE"
+		zz["job"] = "SA"
+		zz["since"] = MKT_YEAR - 2
+		zz["contract_to"] = MKT_YEAR + left
+		zz["stints"] = [["ADE", "SA", MKT_YEAR - 2, 0]]
+		# Geelong's senior assistant's job is open, and none of their own line
+		# coaches has the record to step up to it.
+		for cid in Coaches.staff(coaches, "GEE").values():
+			coaches[str(cid)]["rep"] = CoachMarket.keen_bar("SA") - 10
+		var gee_sa := str(Coaches.staff(coaches, "GEE")["SA"])
+		coaches[gee_sa]["status"] = "retired"
+		coaches[gee_sa]["club"] = ""
+		coaches[gee_sa]["job"] = ""
+		var out := _run_market(coaches)
+		if left == 1:
+			_check(str(zz["club"]) == "GEE" and str(zz["job"]) == "SA",
+					"With a year left he moves across to Geelong's open senior assistant job (%s %s)" % [zz["club"], zz["job"]])
+			_check(int(out["log"].get("lateral", 0)) >= 1, "The market counts the sideways move")
+		else:
+			_check(str(zz["club"]) == "ADE", "With three years left he stays put")
+		_check(_one_coach_a_job(coaches), "Every club has one coach a job (%d years left)" % left)
+
+
+## Rivals make room by your rule (Q5): a much better coach who would come
+## takes a filled job; the man in it steps down to an open lower job if he
+## agrees, otherwise he leaves as one the club let go. If the newcomer's club
+## keeps him, nothing moves.
+func _test_rivals_make_room() -> void:
+	# He won't step down (a settled record, not near the end): he leaves.
+	var coaches := _market_world("FWD")
+	for cid in Coaches.staff(coaches, "GEE").values():
+		var c: Dictionary = coaches[str(cid)]
+		c["rep"] = CoachMarket.keen_bar(str(c["job"]))
+		c["born"] = MKT_YEAR - 45
+		c["contract_to"] = MKT_YEAR + 2
+	var job := _room_target(coaches)
+	_check(job != "", "ZZ is worth making room for at Geelong")
+	if job == "":
+		return
+	var inc: Dictionary = coaches[str(Coaches.staff(coaches, "GEE")[job])]
+	var out := _run_market(coaches)
+	_check(str(coaches["ZZ"]["club"]) == "GEE" and str(coaches["ZZ"]["job"]) == job,
+			"Geelong make room for the much better coach (%s %s)" % [coaches["ZZ"]["club"], coaches["ZZ"]["job"]])
+	_check(int(out["log"].get("room", 0)) >= 1, "The market counts the room made")
+	_check(str(inc["status"]) != "club" or str(inc["club"]) != "GEE",
+			"The man in the job, with a settled record, leaves")
+	_check(int((inc["sacked_by"] as Dictionary).get("GEE", -1)) == MKT_YEAR, "As one Geelong let go")
+	_check(_one_coach_a_job(coaches), "Every club has one coach a job")
+	# He agrees to step down (a record below the bar), and Geelong's
+	# development job is open: he takes it.
+	coaches = _market_world("FWD")
+	for cid in Coaches.staff(coaches, "GEE").values():
+		coaches[str(cid)]["contract_to"] = MKT_YEAR + 2
+		coaches[str(cid)]["born"] = MKT_YEAR - 45
+	var dev := str(Coaches.staff(coaches, "GEE")["DEV"])
+	coaches[dev]["status"] = "retired"
+	coaches[dev]["club"] = ""
+	coaches[dev]["job"] = ""
+	job = _room_target(coaches)
+	_check(job != "" and job != "DEV", "ZZ is worth making room for above development coach")
+	if job == "" or job == "DEV":
+		return
+	inc = coaches[str(Coaches.staff(coaches, "GEE")[job])]
+	# Well below, so the season's reputation update leaves him below.
+	inc["rep"] = CoachMarket.keen_bar(job) - 20
+	inc["born"] = MKT_YEAR - 45
+	_check(_room_target(coaches) == job, "A lower record leaves him the man to make room over")
+	_run_market(coaches)
+	_check(str(coaches["ZZ"]["job"]) == job and str(coaches["ZZ"]["club"]) == "GEE", "The newcomer takes the job")
+	_check(str(inc["club"]) == "GEE" and str(inc["job"]) == "DEV",
+			"The man in it steps down to the open development job (%s %s)" % [inc["club"], inc["job"]])
+	_check(_one_coach_a_job(coaches), "Still one coach a job")
+	# The newcomer is Adelaide's: their counter decides, and if they keep him
+	# Geelong's man stays.
+	coaches = _market_world("FWD")
+	for cid in Coaches.staff(coaches, "GEE").values():
+		coaches[str(cid)]["contract_to"] = MKT_YEAR + 2
+	var ade_fwd := str(Coaches.staff(coaches, "ADE")["FWD"])
+	coaches[ade_fwd]["status"] = "free"
+	coaches[ade_fwd]["club"] = ""
+	coaches[ade_fwd]["job"] = ""
+	var zz: Dictionary = coaches["ZZ"]
+	zz["status"] = "club"
+	zz["club"] = "ADE"
+	zz["job"] = "FWD"
+	zz["since"] = MKT_YEAR - 2
+	zz["contract_to"] = MKT_YEAR + 1
+	zz["stints"] = [["ADE", "FWD", MKT_YEAR - 2, 0]]
+	job = _room_target(coaches)
+	_check(job != "", "Adelaide's man is worth making room for at Geelong")
+	if job == "":
+		return
+	var inc_id := str(Coaches.staff(coaches, "GEE")[job])
+	var kept := CoachMarket.stays(zz, CoachBoard.counter_offer(zz), job, MKT_YEAR, 0, {"met": true})
+	_run_market(coaches)
+	if kept:
+		_check(str(zz["club"]) == "ADE", "Adelaide keep him, as their counter says")
+		_check(str(coaches[inc_id]["club"]) == "GEE" and str(coaches[inc_id]["job"]) == job,
+				"So Geelong's man keeps his job")
+	else:
+		_check(str(zz["club"]) == "GEE", "Adelaide can't keep him, so he goes")
+	_check(_one_coach_a_job(coaches), "One coach a job")
+
+
+## Your coaches: rivals take them only as before (not one you kept, at most
+## two a season), and a move you agreed in the finals to a job someone holds
+## goes through, the man in it making room.
+func _test_rivals_and_yours() -> void:
+	var coaches := _market_world("FWD")
+	coaches.erase("ZZ")
+	var mine := str(Coaches.staff(coaches, "CAR")["FWD"])
+	var me: Dictionary = coaches[mine]
+	me["skills"] = {"teach": 92, "tactics": 92, "manage": 92}
+	me["rep"] = 85
+	me["contract_to"] = MKT_YEAR + 1
+	var protected := {}
+	for cid in coaches:
+		var c: Dictionary = coaches[cid]
+		if str(c.get("status", "")) == "club" and str(c.get("club", "")) == "CAR":
+			protected[cid] = true
+	_run_market(coaches, {"protected": protected})
+	_check(str(me["club"]) == "CAR" and str(me["job"]) == "FWD", "A coach you kept stays, however good")
+	# A deal you agreed: Geelong's forwards job, which someone holds.
+	coaches = _market_world("FWD")
+	coaches.erase("ZZ")
+	mine = str(Coaches.staff(coaches, "CAR")["FWD"])
+	me = coaches[mine]
+	var inc_id := str(Coaches.staff(coaches, "GEE")["FWD"])
+	var out := _run_market(coaches, {"promised": {mine: ["GEE", "FWD"]}})
+	_check(str(me["club"]) == "GEE" and str(me["job"]) == "FWD", "Your coach joins Geelong as agreed")
+	_check(str(coaches[inc_id]["club"]) != "GEE" or str(coaches[inc_id]["job"]) != "FWD",
+			"Geelong's man made room")
+	var open := false
+	for v in out["vacancies"]:
+		if str(v["job"]) == "FWD":
+			open = true
+	_check(open, "Our forwards job is open for us to fill")
+	_check(_one_coach_a_job(coaches), "One coach a job")

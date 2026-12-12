@@ -166,13 +166,34 @@ static func would_listen(c: Dictionary, club: String, job: String, year: int) ->
 		return true
 	if str(c.get("status", "")) != "club" or str(c.get("club", "")) == club:
 		return false
-	if move_kind(str(c["job"]), job) != "lateral":
+	if move_kind(str(c["job"]), job) != "lateral" or job == "SC":
 		return false
 	if int(c.get("contract_to", year + 2)) > year + 1:
 		return false
 	var probe := c.duplicate()
 	probe["status"] = "free"
 	return would_take(probe, club, job, year)
+
+
+## Whether the coach in a job would take a lower one to make room for a
+## newcomer (row 191, director 12 Dec: he moves down if he agrees). By his
+## record, never a roll: a coach near the end of his career, or one whose
+## reputation sits below the bar for the job he holds, agrees. Every club, yours
+## included.
+static func would_step_down(inc: Dictionary, year: int) -> bool:
+	if age(inc, year + 1) >= RETIRE_FROM - 4:
+		return true
+	return int(inc.get("rep", 0)) < keen_bar(str(inc.get("job", "")))
+
+
+## The lower job he would move to: the highest of the club's open jobs below
+## his, "" when none is open (a club never has two in one job).
+static func step_down_job(inc: Dictionary, open: Array) -> String:
+	var mine := level(str(inc.get("job", "")))
+	for job in FILL_ORDER:
+		if job != "SC" and open.has(job) and level(job) < mine:
+			return job
+	return ""
 
 
 ## A club fills a job a coach has just left mid-window (you took him): the
@@ -670,7 +691,8 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 	# opens his old job, which joins the queue; each coach moves at most once.
 	var moved := {}
 	var held := {}
-	var poached_from_you := 0
+	var poached_from_you := _ai_make_room(coaches, clubs, my_club, year, seed, results, promised,
+			kept_by_you, moved, held, my_vacancies, news, log)
 	var guard := 0
 	while guard < 2000:
 		guard += 1
@@ -705,7 +727,9 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 			if best_score == INF:
 				break
 			var c: Dictionary = coaches[cid]
-			if moved.has(cid) or promised.has(cid) or held.has(cid) or not would_take(c, club, job, year):
+			# A step up, or the same job with a year or less on his contract
+			# (would_listen): the rule you play by.
+			if moved.has(cid) or promised.has(cid) or held.has(cid) or not would_listen(c, club, job, year):
 				continue
 			var home := str(c.get("club", "")) if str(c.get("status", "")) == "club" else ""
 			if home not in ["", club, my_club]:
@@ -719,6 +743,10 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 					and (poached_from_you >= MAX_POACHED_FROM_YOU or kept_by_you.has(cid)):
 				continue
 			var s := hire_score(c, club, job, year, seed)
+			# A club takes a man for the job he already does elsewhere only when
+			# he is clearly the better pick (CHANGE_COST), as it renews.
+			if home not in ["", club] and move_kind(str(c.get("job", "")), job) == "lateral":
+				s -= CHANGE_COST
 			if _beats(s, c, best_score, best):
 				best_score = s
 				best = c
@@ -739,6 +767,8 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 		moved[str(best["cid"])] = true
 		if from_club != "":
 			log["promotions"] += 1
+			if from_club != club and move_kind(from_job, job) == "lateral":
+				log["lateral"] = int(log.get("lateral", 0)) + 1
 			if from_club == my_club:
 				poached_from_you += 1
 				log["poached_from_you"] += 1
@@ -796,6 +826,133 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 	for n in news.slice(0, NEWS_CAP):
 		texts.append(str(n[1]))
 	return {"news": texts, "vacancies": my_vacancies, "log": log}
+
+
+## How far a coach who would come must outscore the man in a filled job
+## (hire_score) before a club makes room for him: well past CHANGE_COST, the
+## gap that ends a renewal, since this ends a contract with time left on it.
+const ROOM_MARGIN := 0.25
+
+
+## The club's jobs nobody holds right now.
+static func _open_jobs(coaches: Dictionary, club: String) -> Array:
+	var staff := Coaches.staff(coaches, club)
+	var out := []
+	for job in FILL_ORDER:
+		if not staff.has(job):
+			out.append(job)
+	return out
+
+
+## Rival clubs make room by your rule (row 191 step 5, director 11-12 Dec):
+## at most once a club an off-season, for an assistant's job, when a coach who
+## would come (would_listen: out of work, or a rival's coach for a step up or
+## for the same job with a year or less left) beats the man in it by
+## ROOM_MARGIN. His club answers first (ai_counter), as yours does; if it
+## keeps him, nothing moves. Otherwise the man in the job steps down to an
+## open lower job if he agrees (would_step_down), or leaves as one the club
+## let go, and the newcomer takes the job. Your coaches go only as the
+## vacancy fill takes them: not one you kept or were never asked about, at
+## most MAX_POACHED_FROM_YOU, and a deal you agreed in the finals for a
+## filled job is honoured here first. Returns how many of yours went.
+static func _ai_make_room(coaches: Dictionary, clubs: Array, my_club: String, year: int, seed: int,
+		results: Dictionary, promised: Dictionary, kept_by_you: Dictionary, moved: Dictionary,
+		held: Dictionary, my_vacancies: Array, news: Array, log: Dictionary) -> int:
+	var poached := 0
+	var done := {}
+	# A deal you agreed in the finals for a job someone holds: room is made.
+	for cid in promised:
+		var deal: Array = promised[cid]
+		var club := str(deal[0])
+		var job := str(deal[1])
+		var inc_id := str(Coaches.staff(coaches, club).get(job, ""))
+		if job == "SC" or inc_id == "" or done.has(club) or moved.has(cid) or not coaches.has(cid):
+			continue
+		_room_move(coaches, coaches[inc_id], coaches[cid], club, job, year, seed, my_club, moved,
+				my_vacancies, news, log)
+		poached += 1
+		done[club] = true
+	for club in clubs:
+		if club == my_club or done.has(club) or GameDB.enter_year(club) == year + 1:
+			continue
+		var staff := Coaches.staff(coaches, club)
+		for job in FILL_ORDER:
+			if job == "SC" or not staff.has(job) or moved.has(str(staff[job])):
+				continue
+			var inc: Dictionary = coaches[str(staff[job])]
+			var bar := hire_score(inc, club, job, year, seed) + ROOM_MARGIN
+			var best := {}
+			var best_score := -INF
+			for cid in coaches:
+				var c: Dictionary = coaches[cid]
+				if moved.has(cid) or promised.has(cid) or held.has(cid):
+					continue
+				var home := str(c.get("club", "")) if str(c.get("status", "")) == "club" else ""
+				if home == club:
+					continue
+				if home == my_club and (kept_by_you.has(cid) or poached >= MAX_POACHED_FROM_YOU):
+					continue
+				if not would_listen(c, club, job, year):
+					continue
+				var sc := hire_score(c, club, job, year, seed)
+				if sc >= bar and _beats(sc, c, best_score, best):
+					best_score = sc
+					best = c
+			if best.is_empty():
+				continue
+			var from := str(best.get("club", "")) if str(best.get("status", "")) == "club" else ""
+			if from not in ["", my_club]:
+				# His club answers once a season, by the same rule as yours.
+				held[str(best["cid"])] = true
+				if ai_counter(best, job, year, results.get(from, {})):
+					log["held"] += 1
+					continue
+				held.erase(str(best["cid"]))
+			if from == my_club:
+				poached += 1
+			_room_move(coaches, inc, best, club, job, year, seed, my_club, moved, my_vacancies, news, log)
+			done[club] = true
+			break
+	log["poached_from_you"] += poached
+	return poached
+
+
+## One room made at `club`: the man in `job` steps down or leaves, and `who`
+## takes the job (his old job, if he had one, joins the vacancies).
+static func _room_move(coaches: Dictionary, inc: Dictionary, who: Dictionary, club: String, job: String,
+		year: int, seed: int, my_club: String, moved: Dictionary, my_vacancies: Array, news: Array,
+		log: Dictionary) -> void:
+	var from := str(who.get("club", "")) if str(who.get("status", "")) == "club" else ""
+	var from_job := str(who.get("job", "")) if from != "" else ""
+	var lower := ""
+	if would_step_down(inc, year):
+		var open := _open_jobs(coaches, club)
+		lower = step_down_job(inc, open)
+	if lower != "":
+		_appoint(inc, club, lower, year, seed)
+	else:
+		(inc["sacked_by"] as Dictionary)[club] = year
+		_leave_job(inc, year)
+	moved[str(inc["cid"])] = true
+	_appoint(who, club, job, year, seed)
+	settle_promises(coaches, club, job, str(who["cid"]))
+	moved[str(who["cid"])] = true
+	log["room"] = int(log.get("room", 0)) + 1
+	if lower != "":
+		log["room_stepped_down"] = int(log.get("room_stepped_down", 0)) + 1
+	if from != "":
+		log["promotions"] += 1
+		if move_kind(from_job, job) == "lateral":
+			log["lateral"] = int(log.get("lateral", 0)) + 1
+	if from == my_club:
+		my_vacancies.append({"job": from_job, "reason": "%s left to become %s at %s." % [
+				_name(who), _job_phrase(job), GameDB.club_name(club)]})
+		news.append([1, "Your %s, %s, has accepted the %s role at %s." % [
+				_job_word(from_job), _name(who), _job_word(job), GameDB.club_name(club)]])
+	elif job == "SA":
+		var went := "moves down to %s" % _job_word(lower) if lower != "" else "has left"
+		news.append([3, "%s have brought in %s as senior assistant; %s %s." % [
+				GameDB.club_name(club), _name(who), _name(inc), went]])
 
 
 ## Clubs with nobody on staff - a created club in a new career's first season,

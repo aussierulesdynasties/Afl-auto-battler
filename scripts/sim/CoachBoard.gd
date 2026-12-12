@@ -324,24 +324,15 @@ static func room_label(c: Dictionary, job: String) -> String:
 	return label + "…"
 
 
-## Whether the man in the job would take a lower one to make room (director
-## 12 Dec: he moves down if he agrees). By his record, never a roll: a coach
-## near the end of his career, or one whose reputation sits below the bar for
-## the job he holds, agrees.
+## Whether the man in the job would take a lower one to make room
+## (CoachMarket.would_step_down, the rule every club uses).
 static func would_step_down(inc: Dictionary, year: int) -> bool:
-	if CoachMarket.age(inc, year + 1) >= CoachMarket.RETIRE_FROM - 4:
-		return true
-	return int(inc.get("rep", 0)) < CoachMarket.keen_bar(str(inc.get("job", "")))
+	return CoachMarket.would_step_down(inc, year)
 
 
-## The lower job he would move to: the highest of our open jobs below his, ""
-## when none is open (a club never has two in one job, so he can't share his).
+## The lower job he would move to (CoachMarket.step_down_job), "" when none.
 static func step_down_job(inc: Dictionary, open: Array) -> String:
-	var mine := CoachMarket.level(str(inc.get("job", "")))
-	for job in CoachMarket.FILL_ORDER:
-		if job != "SC" and open.has(job) and CoachMarket.level(job) < mine:
-			return job
-	return ""
+	return CoachMarket.step_down_job(inc, open)
 
 
 ## What the man in the job would do, before you go ahead: {"move": the lower
