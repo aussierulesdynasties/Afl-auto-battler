@@ -5,7 +5,8 @@ extends Control
 ## on your watchlist. In the window (season close to Round 1) a coach out of
 ## work can be signed into an open job from his row (step 2), and a rival's
 ## coach approached for one (step 3). For a filled job, his row first shows
-## what the coach in it would do, with Go ahead and Cancel (step 4). Reached
+## what the coach in it would do, with Go ahead and Cancel (step 4). Every way
+## in shows what he costs a season and what it leaves us (CoachOffer). Reached
 ## from Staff.
 
 ## The page's column.
@@ -18,6 +19,8 @@ var _filter := "all"
 var _answer := ""
 ## The coach you're making room for and the filled job: [cid, job], or [].
 var _room := []
+## The rival's coach whose offers are open and the open job: [cid, job], or [].
+var _asking := []
 
 
 ## Back to the main menu with no season; otherwise builds the board over your club's backdrop.
@@ -129,14 +132,24 @@ func _coach_row(c: Dictionary) -> Control:
 		sign.pressed.connect(func():
 			GameState.sign_free_coach(cid, str(job))
 			_build())
+		sign.disabled = GameState.coach_short(cid, str(job)) > 0
 		info.add_child(sign)
+		info.add_child(CoachOffer.ask(cid, str(job)))
 	for job in GameState.coach_approach_jobs(cid):
+		if _asking == [cid, str(job)]:
+			info.add_child(CoachOffer.offers(cid, str(job), func(over):
+				_asking = []
+				_answer = str(GameState.approach_coach(cid, str(job), over).get("line", ""))
+				_build()))
+			info.add_child(_cancel("BoardOfferCancel_" + cid))
+			continue
 		var ask := UiKit.btn(CoachBoard.approach_label(str(job)), 14)
 		ask.name = "BoardApproach_%s_%s" % [cid, str(job)]
 		ask.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		ask.custom_minimum_size = Vector2(240, 44)
 		ask.pressed.connect(func():
-			_answer = str(GameState.approach_coach(cid, str(job)).get("line", ""))
+			_asking = [cid, str(job)]
+			_room = []
 			_build())
 		info.add_child(ask)
 	var room := GameState.coach_room_job(cid)
@@ -150,6 +163,7 @@ func _coach_row(c: Dictionary) -> Control:
 			go.custom_minimum_size = Vector2(260, 44)
 			go.pressed.connect(func():
 				_room = [cid, room]
+				_asking = []
 				_build())
 			info.add_child(go)
 	var on := CoachBoard.watched(c)
@@ -164,8 +178,8 @@ func _coach_row(c: Dictionary) -> Control:
 	return h
 
 
-## Making room (step 4): what the coach in the job would do, then Go ahead
-## or Cancel. Nothing moves until Go ahead.
+## Making room (step 4): what the coach in the job would do, then what it costs: the
+## offers for a rival's coach, or Go ahead for one out of work. Nothing moves until then.
 func _room_panel(cid: String, job: String) -> Control:
 	var box := UiKit.vbox(UiKit.Space.HAIR)
 	box.name = "BoardRoomPanel_" + cid
@@ -173,8 +187,17 @@ func _room_panel(cid: String, job: String) -> Control:
 	ans.name = "BoardRoomAnswer_" + cid
 	ans.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(ans)
+	if str(GameState.coaches.get(cid, {}).get("status", "")) == "club":
+		box.add_child(CoachOffer.offers(cid, job, func(over):
+			_room = []
+			_answer = str(GameState.coach_room_go(cid, job, over).get("line", ""))
+			_build()))
+		box.add_child(_cancel("BoardRoomCancel_" + cid))
+		return box
+	box.add_child(CoachOffer.ask(cid, job))
 	var row := UiKit.hbox(UiKit.GAP)
 	var go := UiKit.btn("Go ahead", 14)
+	go.disabled = GameState.coach_short(cid, job) > 0
 	go.name = "BoardRoomGo_" + cid
 	go.custom_minimum_size = Vector2(140, 44)
 	go.pressed.connect(func():
@@ -182,15 +205,22 @@ func _room_panel(cid: String, job: String) -> Control:
 		_answer = str(GameState.coach_room_go(cid, job).get("line", ""))
 		_build())
 	row.add_child(go)
+	row.add_child(_cancel("BoardRoomCancel_" + cid))
+	box.add_child(row)
+	return box
+
+
+## Closes the open offers or the panel that makes room.
+func _cancel(name: String) -> Button:
 	var no := UiKit.btn("Cancel", 14)
-	no.name = "BoardRoomCancel_" + cid
+	no.name = name
+	no.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	no.custom_minimum_size = Vector2(120, 44)
 	no.pressed.connect(func():
 		_room = []
+		_asking = []
 		_build())
-	row.add_child(no)
-	box.add_child(row)
-	return box
+	return no
 
 
 ## Router back hook: close a profile first, then leave.

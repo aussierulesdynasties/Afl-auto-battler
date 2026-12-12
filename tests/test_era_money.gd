@@ -110,7 +110,7 @@ func _test_today_is_untouched() -> void:
 		_check(Contracts.salary_score(525000) == clampf(1.0 + 9.0 * (525000.0 - 155000.0) / (1250000.0 - 155000.0), 1.0, 12.0)
 				and Contracts.points_money(1.0) == int(round(Contracts.POINT_DOLLARS / 10000.0)) * 10000,
 				"%d: offer weights unchanged" % y)
-		_check(ClubBudget.money_m(10.5) == "$10.5m", "%d: the club budget reads $10.5m" % y)
+		_check(ClubBudget.money_m(8.775) == "$8.78m", "%d: the soft cap reads $8.78m" % y)
 	Contracts.money_year = saved
 
 
@@ -177,8 +177,8 @@ func _test_1990_talks_and_budget() -> void:
 	Contracts.money_year = 1990
 	_check(absf(score_1990 - score_2027) < 0.05,
 			"A 1990 offer weighs as its 2027 twin (%.3f vs %.3f)" % [score_1990, score_2027])
-	_check(ClubBudget.money_m(10.5) == Contracts.money(Contracts.dollars(10500000)) and ClubBudget.money_m(10.5) != "$10.5m",
-			"The club budget shows in 1990 dollars: %s" % ClubBudget.money_m(10.5))
+	_check(ClubBudget.money_m(8.775) == Contracts.money(Contracts.dollars(8775000)) and ClubBudget.money_m(8.775) != "$8.78m",
+			"The club budget shows in 1990 dollars: %s" % ClubBudget.money_m(8.775))
 	var lowest := Contracts.lowest(p, 3)
 	_check(lowest >= Contracts.senior_min() and lowest <= ask,
 			"His lowest (%s) sits between the minimum and his ask (%s)" % [Contracts.money(lowest), Contracts.money(ask)])

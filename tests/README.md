@@ -248,6 +248,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `save_release` | Release engineering for saves: a frozen fixture for every save version written |
 | `score_clock` | The score and the clock never leave the match screen on an upright phone |
 | `economy` | Every club's money by the same rules: rivals' department splits and what they drive, fines, save and load |
+| `club_money` | Club revenue, the soft cap and its tax, coach wages, paying over a coach's ask, the Budget tab and the offers |
 | `scouting_list` | The scouting list: add and remove, the cap, a listed prospect's read narrowing faster |
 | `scroll` | Scrolling never fights the player (no sticky bar or jump back up) |
 | `second_tier` | The real second tier by season (Legacy L7, SecondTier); a 2026 career unchanged |

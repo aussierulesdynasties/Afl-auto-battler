@@ -118,14 +118,14 @@ static func come_line(c: Dictionary, my_club: String, year: int) -> String:
 	if OUT_OF_WORK.has(status):
 		if jobs.is_empty():
 			return "Out of work, but not after a job with us"
-		return "Would join us as %s" % _job_words(str(jobs[0]))
+		return "Would join us as %s" % job_words(str(jobs[0]))
 	if jobs.is_empty():
 		if CoachMarket.tenure(c, year) < CoachMarket.MIN_TENURE:
 			return "Just started at %s: not moving yet" % GameDB.club_short(str(c.get("club", "")))
 		return "Settled at %s" % GameDB.club_short(str(c.get("club", "")))
 	if CoachMarket.move_kind(str(c.get("job", "")), str(jobs[0])) == "lateral":
-		return "Would move across as %s with us" % _job_words(str(jobs[0]))
-	return "Would step up to %s with us" % _job_words(str(jobs[0]))
+		return "Would move across as %s with us" % job_words(str(jobs[0]))
+	return "Would step up to %s with us" % job_words(str(jobs[0]))
 
 
 ## His contract in words: "Contract ends after 2028", "" when he has none.
@@ -136,7 +136,7 @@ static func contract_line(c: Dictionary) -> String:
 
 
 ## "senior assistant", "forwards coach": a job in a sentence.
-static func _job_words(job: String) -> String:
+static func job_words(job: String) -> String:
 	var label := str(Coaches.JOB_LABEL.get(job, job)).to_lower()
 	if job != "SC" and job != "SA":
 		label += " coach"
@@ -179,9 +179,9 @@ static func watch_lines(before: Dictionary, coaches: Dictionary, my_club: String
 			continue
 		if status == "club" and (club != str(was["club"]) or job != str(was["job"])):
 			if club == my_club:
-				out.append("On your watchlist: %s joins us as %s." % [name, _job_words(job)])
+				out.append("On your watchlist: %s joins us as %s." % [name, job_words(job)])
 			else:
-				out.append("On your watchlist: %s is the new %s at %s." % [name, _job_words(job), GameDB.club_short(club)])
+				out.append("On your watchlist: %s is the new %s at %s." % [name, job_words(job), GameDB.club_short(club)])
 			continue
 		if str(was["status"]) == "club" and status != "club":
 			var left := GameDB.club_short(str(was["club"]))
@@ -209,12 +209,12 @@ static func sign_jobs(c: Dictionary, my_club: String, open: Array, year: int) ->
 
 ## The button that signs him: "Sign as forwards coach".
 static func sign_label(job: String) -> String:
-	return "Sign as %s" % _job_words(job)
+	return "Sign as %s" % job_words(job)
 
 
 ## The news when you sign a coach out of work.
 static func signed_line(c: Dictionary, job: String) -> String:
-	return "We have signed %s as our %s." % [GameDB.player_display_name(c), _job_words(job)]
+	return "We have signed %s as our %s." % [GameDB.player_display_name(c), job_words(job)]
 
 
 ## The line under the filters: when you can sign a coach, and what stops you.
@@ -260,7 +260,7 @@ static func approach_jobs(c: Dictionary, my_club: String, open: Array, year: int
 
 ## The button that approaches him: "Approach for forwards coach".
 static func approach_label(job: String) -> String:
-	return "Approach for %s" % _job_words(job)
+	return "Approach for %s" % job_words(job)
 
 
 ## What his club offers to keep him, by the same rule every club uses
@@ -287,7 +287,7 @@ static func stayed_line(c: Dictionary, home: String, offer: String, result: Dict
 ## The answer when he comes.
 static func joined_line(c: Dictionary, home: String, job: String) -> String:
 	return "%s joins us from %s as our %s." % [GameDB.player_display_name(c),
-			GameDB.club_short(home), _job_words(job)]
+			GameDB.club_short(home), job_words(job)]
 
 
 # ---------------------------------------------------------------------------
@@ -339,13 +339,13 @@ static func step_down_job(inc: Dictionary, open: Array) -> String:
 ## job he'd take, or "" when he would leave the club, "line": it in words}.
 static func room_answer(inc: Dictionary, open: Array, year: int) -> Dictionary:
 	var name := GameDB.player_display_name(inc)
-	var job := _job_words(str(inc.get("job", "")))
+	var job := job_words(str(inc.get("job", "")))
 	if not would_step_down(inc, year):
 		return {"move": "", "line": "Our %s, %s, won't take a lower job, so he would leave the club." % [job, name]}
 	var lower := step_down_job(inc, open)
 	if lower == "":
 		return {"move": "", "line": "Our %s, %s, would step down, but no lower job is open, so he would leave the club." % [job, name]}
-	return {"move": lower, "line": "Our %s, %s, would step down to %s." % [job, name, _job_words(lower)]}
+	return {"move": lower, "line": "Our %s, %s, would step down to %s." % [job, name, job_words(lower)]}
 
 
 ## The news when the man in the job made room: he moved down, or he left.
@@ -353,4 +353,4 @@ static func made_room_line(inc: Dictionary, move: String) -> String:
 	var name := GameDB.player_display_name(inc)
 	if move == "":
 		return "%s has left the club to make room." % name
-	return "%s moves down to %s to make room." % [name, _job_words(move)]
+	return "%s moves down to %s to make room." % [name, job_words(move)]

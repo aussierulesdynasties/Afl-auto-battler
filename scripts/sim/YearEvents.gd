@@ -25,11 +25,11 @@ const PATH := "res://data/legacy/year_events.json"
 ## A draft pick the league took away: no club holds it, and the draft skips it.
 const FORFEIT := Draft.FORFEIT
 ## A fine's bite on next season's football budget is the fine's share of that
-## year's salary cap, taken from the board's annual budget (ClubBudget.ANNUAL_M),
+## year's salary cap, taken off the club's department limit (a share of ClubMoney.SOFT_CAP),
 ## within these bounds ($m).
 const CUT_MIN_M := 0.1
 ## The largest cut ($m).
-const CUT_MAX_M := 3.0
+const CUT_MAX_M := 2.5
 ## The era rules file, for each year's salary cap.
 const ERA_RULES := "res://data/legacy/era_rules.csv"
 ## An event's news weight.
@@ -170,8 +170,9 @@ static func _penalty(gs, p: Dictionary) -> void:
 				var cuts: Dictionary = state(gs)["budget_cuts"]
 				cuts[into] = snappedf(float(cuts.get(into, 0.0)) + cut, 0.1)
 				# In that season's dollars (bug bash 4, L6), like every other budget line.
-				gs.add_news("board", "The fine comes out of next season's football budget: the board has %s to spend, not %s." % [
-						ClubBudget.money_m(ClubBudget.ANNUAL_M - float(cuts[into]), int(into)), ClubBudget.money_m(ClubBudget.ANNUAL_M, int(into))])
+				var left := ClubMoney.limit_for(gs, club, int(into)) / 1000000.0
+				gs.add_news("board", "The fine comes out of next season's football department: we have %s to spend, not %s." % [
+						ClubBudget.money_m(left, int(into)), ClubBudget.money_m(left + float(cuts[into]), int(into))])
 			else:
 				var theirs: Dictionary = state(gs)["rival_cuts"]
 				var slot := "%d|%s" % [int(gs.season_year) + 1, club]
@@ -201,12 +202,12 @@ static func _penalty(gs, p: Dictionary) -> void:
 
 
 ## A fine as a cut to next season's football budget ($m): its share of that
-## year's salary cap, of the board's annual budget, to one decimal.
+## year's salary cap, of the soft cap, to one decimal.
 static func fine_cut_m(amount: int, year: int) -> float:
 	var cap := cap_for_year(year)
 	if amount <= 0 or cap <= 0:
 		return 0.0
-	return clampf(snappedf(float(amount) / float(cap) * ClubBudget.ANNUAL_M, 0.1), CUT_MIN_M, CUT_MAX_M)
+	return clampf(snappedf(float(amount) / float(cap) * ClubMoney.SOFT_CAP / 1000000.0, 0.1), CUT_MIN_M, CUT_MAX_M)
 
 
 ## The real salary cap of a year (data/legacy/era_rules.csv); the game's own
