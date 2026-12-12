@@ -17827,6 +17827,24 @@ func coach(cid: String) -> Dictionary:
 	return coaches.get(cid, {})
 
 
+## The coach board (CoachBoard, row 191): coaches out of work and at rival
+## clubs, for a filter in CoachBoard.FILTERS. Nobody moves from here.
+func coach_board(filter := "all") -> Array:
+	var out := CoachBoard.entries(coaches, my_club, filter)
+	# Same as the Staff screen: fill in a term or record a new game hasn't set yet.
+	for c in out:
+		CoachMarket.ensure_fields(c, season_year)
+	return out
+
+
+## Puts a coach on your watchlist, or takes him off (CoachBoard). Marks dirty.
+func set_coach_watched(cid: String, on: bool) -> void:
+	if not coaches.has(cid):
+		return
+	CoachBoard.set_watched(coaches[cid], on)
+	_dirty = true
+
+
 ## Your council as the cards' advisors name it, {seat: {"name", "role"}}
 ## (ClubStories.advisors reads it): every filled seat, the list manager and
 ## the head of high performance included.
@@ -17859,11 +17877,15 @@ func _coaching_offseason() -> void:
 				staff_vacancies.append({"job": str(w["job"]), "reason": "%s has walked out." % str(w["name"])})
 			add_news("coaching", "Your %s, %s, has walked out on the club." % [Council.role_word(str(w["job"])), str(w["name"])])
 	var before := Council.posts(self)
+	var watching := CoachBoard.watch_snapshot(coaches)
 	var out := CoachMarket.offseason(ctx)
 	for v in out["vacancies"]:
 		if not _vacancy_open(str(v["job"])):
 			staff_vacancies.append(v)
 	for t in out["news"]:
+		add_news("coaching", str(t))
+	# Your watchlist (CoachBoard): a line for each watched coach the market moved.
+	for t in CoachBoard.watch_lines(watching, coaches, my_club, season_year):
 		add_news("coaching", str(t))
 	coach_approaches = []
 	# The men whose coach left take it; a coach at a new club starts afresh.

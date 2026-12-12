@@ -148,6 +148,21 @@ func _build() -> void:
 			body.add_child(UiKit.rule())
 
 	body.add_child(UiKit.spacer(UiKit.Space.LOOSE))
+	# On a PC the two buttons share a line, so the screen still fits without scrolling.
+	var buttons: BoxContainer = UiKit.hbox() if wide else VBoxContainer.new()
+	if not wide:
+		buttons.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+	# Every coach we could go after, and the ones you are watching (row 191).
+	if mine:
+		var board := UiKit.btn("Coach board", UiKit.BODY)
+		board.name = "CoachBoard"
+		if wide:
+			board.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			board.custom_minimum_size = Vector2(220, 44)
+		else:
+			board.custom_minimum_size.y = 44
+		board.pressed.connect(func(): Router.go("coach_board"))
+		buttons.add_child(board)
 	var others := UiKit.btn("Our club" if not mine else "Another club's staff", UiKit.BODY)
 	others.name = "OtherClubs"
 	# On a PC it reads as a button (an outline), not a stray line of text.
@@ -162,7 +177,8 @@ func _build() -> void:
 		else:
 			_others_open = not _others_open
 		_build())
-	body.add_child(others)
+	buttons.add_child(others)
+	body.add_child(buttons)
 	if _others_open and mine:
 		var opts := []
 		for code in GameDB.active_clubs(GameState.season_year):
