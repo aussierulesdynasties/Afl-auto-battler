@@ -1170,6 +1170,11 @@ func _test_retirement_talk() -> void:
 	sore["injury_kind"] = "hamstring"
 	Ovr.to(fringe, 56)
 	sore["contract_years"] = 1
+	# He is under contract next year, so the rollover's free agency cannot take
+	# him: this test is about his talk, and the club's best player (who he is
+	# moves with the ratings) may otherwise be out of contract and test the market.
+	keen["contract_years"] = 3
+	keen.erase("real_end")
 	# A rival veteran out of contract and retiring: not for free agency. He is his
 	# club's best fit non-ruck (so in its best 23 and over his position's bar:
 	# healthy), 37 with no real last season and no Fine Wine (so the ageing rule

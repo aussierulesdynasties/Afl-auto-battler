@@ -69,17 +69,29 @@ const KEY_POS_CM := 191.0
 
 ## His headline OVR, or `fallback` when he has no attributes: his OVR at his
 ## AFL position (his role), the number the director's list signs off (#2344,
-## 1 Dec 2026). His OVR in a second or learned line is on his card
-## (line_ovrs) and is what selection reads there (at_line).
+## 1 Dec 2026), plus UTILITY_BONUS for a utility. His OVR in a second or
+## learned line is on his card (line_ovrs) and is what selection reads there
+## (at_line).
 static func ovr(p: Dictionary, fallback: Variant = null) -> Variant:
 	var a: Dictionary = p.get("attr", {})
 	if a.is_empty():
 		return fallback
-	return of_attrs(a, apos_of(p))
+	return mini(99, of_attrs(a, apos_of(p)) + utility_bonus(p))
+
+
+## What being a utility adds to his headline OVR (director 2026-12-13: "Each
+## gets +2"). Example: Nick Daicos 92 at Midfielder is 94.
+const UTILITY_BONUS := 2
+
+
+## UTILITY_BONUS for a hand-picked utility (GameDB.UTILITIES, p["utility"]),
+## else 0.
+static func utility_bonus(p: Dictionary) -> int:
+	return UTILITY_BONUS if not (p.get("utility", []) as Array).is_empty() else 0
 
 
 ## His OVR at his own AFL position only (the position of record), or
-## `fallback`.
+## `fallback`: no utility bonus, so growth and decline move his attributes.
 static func ovr_at_own(p: Dictionary, fallback: Variant = null) -> Variant:
 	var a: Dictionary = p.get("attr", {})
 	if a.is_empty():
@@ -97,7 +109,7 @@ static func natural_lines(apos: String) -> Array:
 	return out
 
 
-## His second line and any learned, other than his position's own lines:
+## His second line, any learned and a utility's lines, other than his position's own lines:
 ## where he plays with no out-of-position cut and counts as whichever of the
 ## line's positions he rates best at (director 2026-11-28, decision 2: "0%
 ## cut in a learned position, and 0% cut in a natural role2 line").
@@ -110,6 +122,11 @@ static func second_lines(p: Dictionary) -> Array:
 	for r in p.get("learned", []):
 		var l := str(r)
 		if l != "" and not own.has(l) and not out.has(l):
+			out.append(l)
+	# A utility's lines (GameDB.UTILITIES), as learned ones.
+	for r in p.get("utility", []):
+		var l := str(r)
+		if not own.has(l) and not out.has(l):
 			out.append(l)
 	return out
 
