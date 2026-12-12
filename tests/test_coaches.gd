@@ -39,6 +39,8 @@ func run() -> void:
 	_t("_test_old_save")
 	_t("_test_expansion_structure")
 	_t("_test_movement_is_visible")
+	_t("_test_board")
+	_t("_test_board_watch_lines")
 	# Return visits: the first-visit intros (FirstVisitIntro.gd) have their own suite.
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		GameState.set_setting("seen_%s_intro" % key, true)
@@ -47,6 +49,7 @@ func run() -> void:
 	await _t("_test_ui_promise_fits")
 	await _t("_test_ui_first_staff")
 	await _t("_test_ui_pc")
+	await _t("_test_ui_board")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Coaches", self))
@@ -691,3 +694,154 @@ func _test_ui_first_staff() -> void:
 			"Auto-fill gives a job the club's pick")
 	scene.queue_free()
 	await tree.process_frame
+
+
+# ---------------------------------------------------------------------------
+# The coach board and watchlist (CoachBoard, row 191 step 1)
+# ---------------------------------------------------------------------------
+## The board lists every coach out of work or at a rival club, never your own
+## staff or a retired coach; the filters split it; the watchlist is a mark on
+## the record that survives a save and changes nothing else.
+func _test_board() -> void:
+	_new_career("CAR")
+	var cs: Dictionary = GameState.coaches
+	var all := GameState.coach_board("all")
+	var free := GameState.coach_board("free")
+	var rivals := GameState.coach_board("rivals")
+	_check(all.size() > 100, "The board holds the league's coaches (%d)" % all.size())
+	_check(free.size() + rivals.size() == all.size(), "Out of work and at clubs make up the whole board")
+	var own := false
+	var retired := false
+	for c in all:
+		if str(c.get("club", "")) == "CAR" and str(c.get("status", "")) == "club":
+			own = true
+		if str(c.get("status", "")) == "retired":
+			retired = true
+	_check(not own, "Your own staff are not on the board")
+	_check(not retired, "No retired coach is on the board")
+	var every_rival_sc := true
+	for code in GameDB.active_clubs(GameState.season_year):
+		if code == "CAR":
+			continue
+		var sc := str(Coaches.staff(cs, code).get("SC", ""))
+		var found := false
+		for c in rivals:
+			if str(c.get("cid", "")) == sc:
+				found = true
+		if not found:
+			every_rival_sc = false
+	_check(every_rival_sc, "Every rival club's senior coach is on the board")
+	_check(rivals.size() > 1 and CoachMarket.level(str(rivals[0]["job"])) == 4,
+			"Senior coaches come first among those at clubs")
+	var voss: Dictionary = cs.get("C_michael_voss", {})
+	_check(free.has(voss), "Your club's old senior coach is on the board, out of work")
+	var lines_ok := true
+	var bad := ""
+	for c in all:
+		var l := CoachBoard.come_line(c, "CAR", GameState.season_year)
+		if l == "" or l.length() > 60:
+			lines_ok = false
+			bad = l
+	_check(lines_ok, "Every coach has a short line on whether he would come (%s)" % bad)
+	var term_ok := true
+	for c in rivals:
+		if CoachBoard.contract_line(c) == "":
+			term_ok = false
+	_check(term_ok, "Every coach at a club shows when his contract ends")
+	_check(GameState.coach_board("watch").is_empty(), "The watchlist starts empty")
+	# A rival club's senior assistant on the watchlist.
+	var sa := str(Coaches.staff(cs, "GEE").get("SA", ""))
+	var before := (cs[sa] as Dictionary).duplicate(true)
+	GameState.set_coach_watched(sa, true)
+	var w := GameState.coach_board("watch")
+	_check(w.size() == 1 and str(w[0]["cid"]) == sa, "Watch puts him on the watchlist")
+	var after := (cs[sa] as Dictionary).duplicate(true)
+	after.erase("on_watchlist")
+	_check(str(after) == str(before), "Watching him changes nothing else on his record")
+	_check(GameState.save_career() and GameState.load_career(), "A career with a watchlist saves and loads")
+	var back := GameState.coach_board("watch")
+	_check(back.size() == 1 and str(back[0]["cid"]) == sa, "The watchlist comes back after a load")
+	GameState.set_coach_watched(sa, false)
+	_check(GameState.coach_board("watch").is_empty(), "Watching again takes him off")
+
+
+## At the season's close each watched coach the market moved gets one line:
+## a new club or job, out of work, retired, gone, or a contract ending.
+func _test_board_watch_lines() -> void:
+	_new_career("CAR")
+	var cs: Dictionary = GameState.coaches.duplicate(true)
+	var y := GameState.season_year
+	var mover := str(Coaches.staff(cs, "GEE").get("FWD", ""))
+	var sacked := str(Coaches.staff(cs, "RIC").get("SC", ""))
+	var old := str(Coaches.staff(cs, "SYD").get("DEV", ""))
+	var gone := str(Coaches.staff(cs, "HAW").get("DEF", ""))
+	var ending := str(Coaches.staff(cs, "COL").get("MID", ""))
+	var quiet := str(Coaches.staff(cs, "ADE").get("MID", ""))
+	for cid in [mover, sacked, old, gone, ending, quiet]:
+		CoachBoard.set_watched(cs[cid], true)
+	(cs[ending] as Dictionary)["contract_to"] = y + 1
+	(cs[quiet] as Dictionary)["contract_to"] = y + 3
+	var snap := CoachBoard.watch_snapshot(cs)
+	_check(snap.size() == 6, "The snapshot holds each watched coach")
+	(cs[mover] as Dictionary)["club"] = "STK"
+	(cs[mover] as Dictionary)["job"] = "SA"
+	(cs[mover] as Dictionary)["contract_to"] = y + 3
+	(cs[sacked] as Dictionary)["status"] = "free"
+	(cs[sacked] as Dictionary)["club"] = ""
+	(cs[sacked] as Dictionary)["job"] = ""
+	(cs[old] as Dictionary)["status"] = "retired"
+	cs.erase(gone)
+	var lines := CoachBoard.watch_lines(snap, cs, "CAR", y)
+	var text := " | ".join(lines)
+	_check(lines.size() == 5, "One line for each watched coach who moved, and none for the quiet one (%s)" % text)
+	_check(text.contains("new senior assistant at"), "A move to another club says the job and club")
+	_check(text.contains("out of work after leaving"), "Losing his job says so")
+	_check(text.contains("has retired") and text.contains("has left coaching"), "Retiring and leaving the game say so")
+	_check(text.contains("ends after %d" % (y + 1)), "A contract ending next season is a heads-up")
+
+
+## Staff opens the coach board; a coach's name opens his profile; Watch marks
+## him and the Watching filter shows him alone.
+func _test_ui_board() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	_new_career("CAR")
+	tree.root.size = Vector2i(390, 844)
+	var staff: Control = load("res://scenes/StaffScene.tscn").instantiate()
+	tree.root.add_child(staff)
+	for i in range(3):
+		await tree.process_frame
+	var open := staff.find_child("CoachBoard", true, false) as Button
+	_check(open != null and open.is_visible_in_tree(), "Your staff screen has a Coach board button")
+	staff.queue_free()
+	await tree.process_frame
+	var scene: Control = load("res://scenes/CoachBoardScene.tscn").instantiate()
+	tree.root.add_child(scene)
+	for i in range(3):
+		await tree.process_frame
+	var rows := scene.find_children("BoardRow_*", "Control", true, false)
+	_check(rows.size() == GameState.coach_board("all").size(), "The board shows a row for every coach on it (%d)" % rows.size())
+	var sa := str(Coaches.staff(GameState.coaches, "GEE").get("SA", ""))
+	var name_b := scene.find_child("BoardName_" + sa, true, false) as Button
+	_check(name_b != null, "Geelong's senior assistant has a row")
+	if name_b != null:
+		await _press(name_b, "a coach's name on the board")
+		await tree.process_frame
+		_check(Staff.profile(_tree(), scene, true) != null, "His name opens his profile")
+		_check(bool(scene.call("handle_back")), "Back closes the profile first")
+		await tree.process_frame
+	var watch_b := scene.find_child("BoardWatch_" + sa, true, false) as Button
+	if watch_b != null:
+		await _press(watch_b, "Watch")
+		await tree.process_frame
+	_check(CoachBoard.watched(GameState.coach(sa)), "Watch marks him")
+	var again := scene.find_child("BoardWatch_" + sa, true, false) as Button
+	_check(again != null and again.text == "Watching", "His button now reads Watching")
+	var pick := scene.find_child("BoardFilter_watch", true, false) as Button
+	if pick != null:
+		await _press(pick, "the Watching filter")
+		await tree.process_frame
+	var shown := scene.find_children("BoardRow_*", "Control", true, false)
+	_check(shown.size() == 1 and str(shown[0].name) == "BoardRow_" + sa, "Watching shows him alone")
+	scene.queue_free()
+	await tree.process_frame
+	GameState.set_coach_watched(sa, false)
