@@ -159,9 +159,23 @@
 					8.6
 				],
 				"unit": "m",
-				"text": "Measured at the throw: the mids stand 4.8-8.6 m from the ruck contest, all on or just outside the 10 m circle (6.7 m in the middle of 34 measured).",
+				"text": "Measured at the throw: the mids stand 4.8-8.6 m from the ruck contest, all on or just outside the 10 m circle (6.7 m in the middle of 34 measured). A check across many ball-ups, not a setting.",
 				"src": [
-					"GF26"
+					"GF26",
+					"DIR-2026-12-12-GF"
+				]
+			},
+			{
+				"id": "mid_back_m",
+				"range": [
+					0,
+					3
+				],
+				"unit": "m back from the 10 m circle's edge",
+				"text": "At the throw each mid stands somewhere from toes on the 10 m circle's edge to 3 m back, different every ball-up: 3 m is how far a mid runs from a stand in the second or so between the throw and the hit, so the furthest back still reaches the circle as it is tapped. The mid behind his ruck stands at least an arm's length (gather_reach) further back than the edge.",
+				"src": [
+					"DIR-2026-12-12-MIDPLACE",
+					"LAWS26"
 				]
 			},
 			{
@@ -283,9 +297,18 @@
 					28.2
 				],
 				"unit": "m",
-				"text": "Measured at the throw: the wings stand 24.0-28.2 m from the ruck contest, in pairs on the square's lines (26.2 m in the middle of 15 measured).",
+				"text": "Measured at the throw: the wings stand 24.0-28.2 m from the ruck contest, in pairs on the square's lines (26.2 m in the middle of 15 measured). A check across many ball-ups, not a setting.",
 				"src": [
-					"GF26"
+					"GF26",
+					"DIR-2026-12-12-GF"
+				]
+			},
+			{
+				"id": "wing_starts",
+				"text": "At the throw each wing stands on the edge of the centre square level with the ball, 25 m out, beside his opponent, each an arm's length (gather_reach) on his own defensive side.",
+				"src": [
+					"DIR-2026-12-12-WINGPLACE",
+					"LAWS26"
 				]
 			},
 			{
@@ -354,9 +377,18 @@
 					4.5
 				],
 				"unit": "m",
-				"text": "Measured: at the throw each ruck stands 4.1 m from the contest in the middle of 8, and runs in 3.4 m to take off.",
+				"text": "Measured: at the throw each ruck stands 4.1 m from the contest in the middle of 8, and runs in 3.4 m to take off. A check across many ball-ups, not a setting.",
 				"src": [
-					"GF26"
+					"GF26",
+					"DIR-2026-12-12-GF"
+				]
+			},
+			{
+				"id": "ruck_starts",
+				"text": "As the umpire goes to throw each ruck stands with his heels on the back of the 10 m circle, in his defensive half: his middle half a body's width (ruck_half_width_m) inside the line, 4.78 m from the middle, the longest run-up the Laws allow.",
+				"src": [
+					"DIR-2026-12-12-RUCKPLACE",
+					"LAWS26"
 				]
 			},
 			{

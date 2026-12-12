@@ -17,8 +17,9 @@ extends RefCounted
 ##
 ## A world made with ball_up starts with a centre ball-up (step C1,
 ## BrainRuckContest): the umpire's throw drawn from the world's dice once the
-## setup has drawn, before any mind; the two rucks start their run in
-## ruck_runin_lead_s before the ball leaves the umpire's hand, everyone else
+## setup has drawn, before any mind; the clock starts as the first ruck starts
+## his run, which each times himself (BrainRuckContest) and which from the back
+## of the circle comes before the ball leaves the umpire's hand; everyone else
 ## stands where the setup put him until it does. From then on the contest
 ## moves the two rucks, not their own BrainMovement, until the hit is settled
 ## and both are back on the ground: "throwup" happens as the ball leaves the
@@ -321,10 +322,9 @@ func _centre_ball_up() -> void:
 
 
 ## The rucks where the contest has them; handed back to their own movement
-## once it is done. From the umpire's step on, the contest moves them: each
-## stands back where his run-in started (his setup spot plus the ground his
-## lead covers) and half a shoulder off the line, so the setup's ruck spot is
-## not where he is when the ball goes up. The setup's mids keep their own spots.
+## once it is done. Each stands as far out as the setup put him until he starts
+## his run, but half a shoulder off the line through the goals, so his hitting
+## shoulder is on it.
 func _place_rucks() -> void:
 	for k in 2:
 		var mv: BrainMovement = men[HOME_RUCK if k == 0 else AWAY_RUCK]["move"]

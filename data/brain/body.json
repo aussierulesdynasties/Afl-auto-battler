@@ -207,40 +207,25 @@
 			"GRYKO18"
 		]
 	},
-	"ruck_runin_lead_s": {
-		"value": 0.4,
-		"unit": "s",
-		"text": "Each ruck starts his run in as the umpire goes to throw: 0.40 s before the ball leaves the hand, sized so a ruck 4.1 m out at the release reaches 0.7 m out about 0.80 s after it, as in the grand final.",
+	"ruck_run_in": {
+		"text": "Each ruck times his own run: he starts so that, for the throw the umpire aims, the top of his leap meets the falling ball over the middle (chest to chest, where the two will meet). How far back he stands, his Speed and his reach say when that is: from 4.78 m out Max Gawn (209 cm, Speed 34) goes about half a second before the ball leaves the hand. Once it is thrown he jumps when his hand gets to it soonest, from wherever his run has brought him.",
 		"src": [
 			"DIR-2026-12-11-RUNIN",
-			"GF26"
-		]
-	},
-	"ruck_takeoff_out_m": {
-		"value": 0.7,
-		"unit": "m",
-		"text": "A ruck leaves the ground no further than 0.7 m from the middle of the contest: in the grand final the rucks stood 4.1 m out at the throw and had run in 3.4 m when they jumped.",
-		"src": [
-			"GF26"
+			"DIR-2026-12-12-RUNOWN"
 		]
 	},
 	"ruck_air_carry": {
-		"value": 0.36,
-		"range": [
-			0.36,
-			0.64
-		],
+		"value": 0.64,
 		"unit": "of his run-in speed",
-		"text": "In the air a ruck who jumped running keeps moving in at 0.36 of the speed he ran at. College basketball players running in at about 4.1 m/s changed speed by 1.47 m/s (\"60%\") from touch-down to take-off: read as 1.47 m/s kept, 0.36; as 60% lost, 0.40; as 1.47 m/s lost, 0.64. The game uses 0.36, the reading that keeps the grand final's take-off and hit times.",
+		"text": "In the air a ruck who jumped running keeps moving in at 0.64 of the speed he ran at. College basketball players running in at 3.96-4.31 m/s lost 1.47 m/s of it from touch-down to take-off, 0.36 of it. Read as the loss because it fits the paper's own conversion rate, run-in speed lost over upward speed gained, 47.9-52.3%: 1.47 is 49% of the 3 m/s or so it says they gained.",
 		"src": [
-			"TAI20",
-			"GF26"
+			"TAI20"
 		]
 	},
 	"ruck_clash_chest_s": {
-		"value": 0.0077,
+		"value": 0.0045,
 		"unit": "s",
-		"text": "Two hands on the ball within 0.0077 s of each other send it loose (DIR-2026-12-11-HIT: a split second), when the rucks hit with opposite hands and so meet chest to chest. Sized so two identical rucks who meet that way send 21 in 100 loose: 21% of ruck contests in 2026 were won by neither ruck.",
+		"text": "Two hands on the ball within 0.0045 s of each other send it loose (DIR-2026-12-11-HIT: a split second), when the rucks hit with opposite hands and so meet chest to chest. Sized so two identical rucks who meet that way, each running in from the back of the circle on his own timing, send 21 in 100 loose: 21% of ruck contests in 2026 were won by neither ruck.",
 		"src": [
 			"DIR-2026-12-11-HIT",
 			"RUCK-RATES"

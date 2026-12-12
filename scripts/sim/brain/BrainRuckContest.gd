@@ -14,21 +14,26 @@ extends RefCounted
 ## DIR-2026-12-12-SPREAD). It comes down within throw_drift_m of the middle
 ## (DIR-2026-12-09-THROW), anywhere inside that circle alike.
 ##
-## The run: each ruck starts ruck_runin_lead_s before the ball leaves the hand
-## (DIR-2026-12-11-RUNIN) and runs straight in on the line through the goals,
-## on his own sprint curve (his BrainMovement's top and tau). His hitting
-## shoulder is on that line and his middle half a shoulder's width
-## (ruck_half_width_m, GRYKO18) to the other side. The setup's place for him is
-## where he is at the release (GF26 measured the rucks at the throw), so before
-## the run he stands that much further out.
+## The run: each ruck stands where the setup put him until he starts, then
+## runs straight in on the line through the goals, on his own sprint curve (his
+## BrainMovement's top and tau). His hitting shoulder is on that line and his
+## middle half a shoulder's width (ruck_half_width_m, GRYKO18) to the other
+## side. He times the start himself (ruck_run_in, DIR-2026-12-12-RUNOWN): for
+## the throw the umpire aims (its top the aim, straight up and down; nobody
+## knows yet how this one will come out of the hand), the top of his leap meets
+## the falling ball, over the middle shoulder to shoulder, half a body short of
+## it chest to chest, where the other man will stop him (_start_run). From the
+## back of the circle that is before the ball leaves the hand, as the umpire
+## goes to throw (DIR-2026-12-11-RUNIN); no line says how long before.
 ##
-## The jump: he picks his take-off from the moment he is ruck_takeoff_out_m
-## from the middle (GF26) onward: the take-off that gets a hand to the ball
-## soonest, knowing the ball's whole flight (the planner, below). Running he
-## jumps ruck_jump_running_m, from a stand ruck_jump_standing_m (AFL-RUCK13),
-## and in the air he keeps moving in at ruck_air_carry of his run-in speed
-## (TAI20). His hand reaches arm's length (gather_reach, TOPEND10) from his
-## shoulder, which stands an arm below his reach:
+## The jump: once it is thrown he picks his take-off, from the release to the
+## landing: the one that gets a hand to the ball soonest, knowing the ball's
+## whole flight (the planner, below). How far out he leaves the ground is where
+## his run has brought him by then. Running he jumps ruck_jump_running_m, from
+## a stand ruck_jump_standing_m (AFL-RUCK13), and in the air he keeps moving in
+## at ruck_air_carry of his run-in speed (TAI20). His hand reaches arm's length
+## (gather_reach, TOPEND10) from his shoulder, which stands an arm below his
+## reach:
 ## reach = ruck_standing_reach_ratio x (height + ruck_reach_per_rating_cm x
 ## (Ruck - ruck_rating_mean)) (TOPEND15, DIR-2026-12-11-HIT).
 ##
@@ -53,11 +58,10 @@ extends RefCounted
 ## The rucks stay the contest's until both have landed.
 ##
 ## Settings of the arithmetic, not football: the planner tries take-offs every
-## PLAN_STEP s over PLAN_SPAN s from his earliest, then every FINE_STEP s
-## within FINE_HALF s of the best; a touch after he lands is looked for every
+## PLAN_STEP s from the release to the landing, then every FINE_STEP s within
+## FINE_HALF s of the best; a touch after he lands is looked for every
 ## LAND_SCAN s and then halved down.
 
-const PLAN_SPAN := 1.30
 const PLAN_STEP := 0.02
 const FINE_HALF := 0.02
 const FINE_STEP := 0.002
@@ -74,11 +78,13 @@ const AWAY := 1
 
 
 ## One ruck's run and jump. sgn is -1 for the home ruck (he comes from -x), +1
-## for the away ruck; r is his distance from the middle along x.
+## for the away ruck; r is his distance from the middle along x, out the
+## distance he stands at before his run, lead how long before the release he
+## starts it (negative: after it).
 class Ruck:
 	extends RefCounted
-	## time_to(): halve the time to run a distance this many times inside
-	## WHEN_MAX_S (settings of the arithmetic).
+	## time_to() and run_for(): halve the time to run a distance this many
+	## times inside WHEN_MAX_S (settings of the arithmetic).
 	const WHEN_HALVINGS := 50
 	const WHEN_MAX_S := 5.0
 	var v := NAN
@@ -110,15 +116,32 @@ class Ruck:
 	func d(t: float) -> float:
 		return v * (t - ta * (1.0 - exp(-t / ta)))
 
-	## Distance covered by t seconds after the release (negative before it).
-	func dist(t: float) -> float:
-		return d(t + lead) - d(lead)
+	## His running speed t seconds after he starts from a stand.
+	func v_after(t: float) -> float:
+		return v * (1.0 - exp(-t / ta))
 
-	## Seconds after the release at which he has run `run` metres past the
-	## place he stood at the release.
-	func time_to(run: float) -> float:
+	## Distance he has run by t seconds after the release (none until he
+	## starts).
+	func dist(t: float) -> float:
+		return d(maxf(t + lead, 0.0))
+
+	## How long he must run, from a stand, for his run and then `air` seconds
+	## in the air at `carry` of his running speed to bring him `need` metres.
+	func run_for(need: float, carry: float, air: float) -> float:
 		var lo := 0.0
 		var hi := WHEN_MAX_S
+		for i in WHEN_HALVINGS:
+			var m := (lo + hi) / 2.0
+			if d(m) + carry * v_after(m) * air < need:
+				lo = m
+			else:
+				hi = m
+		return hi
+
+	## Seconds after the release at which he has run `run` metres.
+	func time_to(run: float) -> float:
+		var lo := -lead
+		var hi := -lead + WHEN_MAX_S
 		for i in WHEN_HALVINGS:
 			var m := (lo + hi) / 2.0
 			if dist(m) < run:
@@ -131,10 +154,10 @@ class Ruck:
 	func ground_r(t: float) -> float:
 		return out - dist(minf(t, floor_t))
 
-	## His running speed at t if he stays on the ground (none once he has
-	## reached the floor).
+	## His running speed at t if he stays on the ground (none before he starts,
+	## nor once he has reached the floor).
 	func ground_v(t: float) -> float:
-		return v * (1.0 - exp(-(t + lead) / ta)) if t < floor_t else 0.0
+		return v_after(t + lead) if t < floor_t and t + lead > 0.0 else 0.0
 
 
 ## Why the contest cannot be played, [] when it can.
@@ -142,7 +165,8 @@ var problems: Array = []
 ## "shoulder" (same hitting hand) or "chest" (opposite hands).
 var layout := ""
 var window_s := NAN
-## World steps from the start of the run to the release.
+## World steps from the start of the contest (the first ruck's run, or a step
+## before the release if both start later) to the release.
 var release_step := 0
 var release_at := Vector3.ZERO
 var release_vel := Vector3.ZERO
@@ -167,7 +191,6 @@ var _top_ratio := NAN
 var _top_mean := NAN
 var _top_sd := NAN
 var _drift_max := NAN
-var _off := NAN
 var _vzr := NAN
 var _vzs := NAN
 var _tmax := NAN
@@ -185,7 +208,7 @@ var _thrown := false
 
 
 ## The contest for `home` and `away`, each {out_m, top, tau, height_cm, ruck,
-## weight_kg, hand, side}: out_m his distance from the middle at the release
+## weight_kg, hand, side}: out_m his distance from the middle before his run
 ## (the setup's), top and tau his sprint curve (BrainMovement), side 1 or -1.
 ## `step_s` is the world's step. Throw it with throw_up() or throw_up_to().
 func _init(data: BrainData, step_s: float, home: Dictionary, away: Dictionary) -> void:
@@ -199,14 +222,12 @@ func _init(data: BrainData, step_s: float, home: Dictionary, away: Dictionary) -
 	_top_ratio = data.need("throw_top_ratio")
 	_top_sd = data.need("throw_top_sd_m")
 	_drift_max = data.need("throw_drift_m")
-	_off = data.need("ruck_takeoff_out_m")
 	var jr := data.need("ruck_jump_running_m")
 	var js := data.need("ruck_jump_standing_m")
 	_carry = data.need("ruck_air_carry")
 	var ratio := data.need("ruck_standing_reach_ratio")
 	var per := data.need("ruck_reach_per_rating_cm")
 	var mean := data.need("ruck_rating_mean")
-	var lead := data.need("ruck_runin_lead_s")
 	var half := data.need("ruck_half_width_m")
 	var chest := data.need("ruck_clash_chest_s")
 	var same := data.need("ruck_clash_same_hands_s")
@@ -215,11 +236,6 @@ func _init(data: BrainData, step_s: float, home: Dictionary, away: Dictionary) -
 		return
 	if is_nan(step_s) or step_s <= 0.0:
 		problems.append("ruck contest: no step")
-		return
-	release_step = roundi(lead / step_s)
-	if release_step < 1 or not is_equal_approx(float(release_step) * step_s, lead):
-		problems.append("ruck contest: the run-in lead %s s is not a whole number of %s s steps" % [str(lead),
-				str(step_s)])
 		return
 	_vzr = sqrt(2.0 * _g * jr)
 	_vzs = sqrt(2.0 * _g * js)
@@ -234,7 +250,6 @@ func _init(data: BrainData, step_s: float, home: Dictionary, away: Dictionary) -
 		var m := Ruck.new()
 		m.v = float(p["top"])
 		m.ta = float(p["tau"])
-		m.lead = lead
 		m.kg = float(p["weight_kg"])
 		m.out = float(p["out_m"])
 		m.sgn = -1.0 if k == HOME else 1.0
@@ -259,8 +274,25 @@ func _init(data: BrainData, step_s: float, home: Dictionary, away: Dictionary) -
 		_gap = 2.0 * half
 		_floor = half
 		_air_floor = half
+	var first := 0.0
 	for m in _men:
-		m.r = m.out + m.d(m.lead)
+		_start_run(m, jr)
+		m.r = m.out
+		first = maxf(first, m.lead)
+	release_step = maxi(1, ceili(first / step_s))
+
+
+## When he starts his run (sets lead), for the throw the umpire aims: up to
+## throw_top_ratio times the rucks' mean height and straight down the middle.
+## He leaves the ground so that the top of a running leap comes as the falling
+## ball gets down to the highest his hand can reach (the ball's own top, when
+## that is lower), and starts as late as still carries him in by then.
+func _start_run(m: Ruck, jump_m: float) -> void:
+	var up := sqrt(2.0 * _g * maxf(_top_mean - _z0, 0.0))
+	var high := minf(m.reach + jump_m, _top_mean)
+	var meet := (up + sqrt(maxf(up * up - 2.0 * _g * (high - _z0), 0.0))) / _g
+	var rise := _vzr / _g
+	m.lead = m.run_for(maxf(m.out - _floor, 0.0), _carry, rise) - (meet - rise)
 
 
 ## True when the contest can be played.
@@ -293,7 +325,7 @@ func throw_up_to(top: float, lands_at: Vector2) -> void:
 	release_at = Vector3(0.0, 0.0, _z0)
 	release_vel = Vector3(drift.x / lands_s, drift.y / lands_s, _v0)
 	for m in _men:
-		m.take_off = maxf(_plan(m), 0.0)
+		m.take_off = _plan(m)
 		m.r0 = m.ground_r(m.take_off)
 		m.vh = m.ground_v(m.take_off)
 		m.vz = _vzr if m.vh > 0.0 else _vzs
@@ -364,6 +396,16 @@ func ball_at(t: float) -> Vector3:
 ## The thrown ball's velocity `t` s after the release.
 func ball_vel_at(t: float) -> Vector3:
 	return Vector3(drift.x / lands_s, drift.y / lands_s, _v0 - _g * t)
+
+
+## How long before the release man `i` starts his run, s (negative: after it).
+func run_lead(i: int) -> float:
+	return (_men[i] as Ruck).lead
+
+
+## How far from the middle man `i` left the ground, m; NAN before the throw.
+func take_off_out(i: int) -> float:
+	return (_men[i] as Ruck).r0
 
 
 ## Seconds after the release at the end of the last step (negative before it).
@@ -484,14 +526,14 @@ func _unplayable(p: Dictionary) -> String:
 
 
 ## The take-off (s after the release) that gets his hand to the ball soonest:
-## every PLAN_STEP s from his earliest, then every FINE_STEP s around the best.
+## every PLAN_STEP s from the release to the landing, then every FINE_STEP s
+## around the best.
 func _plan(m: Ruck) -> float:
 	m.floor_t = m.time_to(m.out - _floor)
-	var earliest := m.time_to(maxf(m.out - _off, 0.0))
 	var best := INF
-	var c := earliest
-	for k in roundi(PLAN_SPAN / PLAN_STEP):
-		var to := earliest + float(k) * PLAN_STEP
+	var c := 0.0
+	for k in floori(lands_s / PLAN_STEP) + 1:
+		var to := float(k) * PLAN_STEP
 		var f := _soonest(m, to)
 		if f < best:
 			best = f
@@ -499,7 +541,7 @@ func _plan(m: Ruck) -> float:
 	var best2 := INF
 	var pick := NAN
 	for k in roundi(2.0 * FINE_HALF / FINE_STEP) + 1:
-		var to := maxf(c - FINE_HALF + float(k) * FINE_STEP, earliest)
+		var to := maxf(c - FINE_HALF + float(k) * FINE_STEP, 0.0)
 		var f := _soonest(m, to)
 		if is_nan(pick) or f < best2:
 			best2 = f

@@ -980,7 +980,7 @@
 			"date": "2026-12-11",
 			"words": "then have them start to run in right as the umpire goes to bounce it. you dont need clips, you know the timing goal, just measure it and move on",
 			"where": "chat, 11 Dec 2026 16:20 AEDT, the step C plan",
-			"what": "Each ruck starts his run as the umpire goes to throw, a set time before the ball leaves the hand, sized so a ruck 4.1 m out at the release reaches 0.7 m out about 0.80 s after it, as the grand final's rucks did: 0.40 s before the release."
+			"what": "Each ruck starts his run as the umpire goes to throw, a set time before the ball leaves the hand, sized then to the grand final's rucks (0.40 s). The size was taken out on 12 Dec (DIR-2026-12-12-RUNOWN); his words still hold: the run starts as the umpire goes to throw."
 		},
 		"DIR-2026-12-11-HIT": {
 			"kind": "director",
@@ -1023,6 +1023,34 @@
 			"words": "is this a script or natural football ? / Natural, no link (Recommended)",
 			"where": "question box, 12 Dec 2026 04:22 and 04:47 AEDT, boards q3_rating and q3b_rating",
 			"what": "Every ruck hits by the same physics and allows for all of his own leap and run-in; his taps miss only by his arm speed varying 6% from hit to hit. His Ruck rating does not steer the tap; it wins the hit through reach. Replaces DIR-2026-12-09-TAP's 'a little, by Ruck rating' for the tap."
+		},
+		"DIR-2026-12-12-RUNOWN": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Yes, remove them",
+			"where": "chat, 12 Dec 2026 17:01 AEDT, asked whether the six grand final numbers (the ruck's early start, take-off distance and speed kept in the air, plus where the rucks, mids and wings start) should come out of step C1 as well",
+			"what": "The six come out. For the run-in, as the question put it: each ruck times his run from his own speed and the ball's flight."
+		},
+		"DIR-2026-12-12-RUCKPLACE": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A. Back of the circle (Recommended)",
+			"where": "question box, 12 Dec 2026 17:28 AEDT, board c1_places_board, part 1",
+			"what": "Each ruck stands with his heels on the back of the 10 m circle every time, the longest run-up the Laws allow."
+		},
+		"DIR-2026-12-12-MIDPLACE": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "B. Edge to 3 m back (Recommended)",
+			"where": "question box, 12 Dec 2026 17:28 AEDT, board c1_places_board, part 2",
+			"what": "Each mid stands from the 10 m circle's edge to 3 m back, different every ball-up: one ahead, one behind his ruck, one where his ruck taps it."
+		},
+		"DIR-2026-12-12-WINGPLACE": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A. Level with the ball (Recommended)",
+			"where": "question box, 12 Dec 2026 17:28 AEDT, board c1_places_board, part 3",
+			"what": "Each wing stands on the centre square's edge level with the ball, beside his opponent, each an arm's length on his own defensive side, every time."
 		}
 	},
 	"gaps": {
