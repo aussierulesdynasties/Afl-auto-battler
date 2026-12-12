@@ -30,8 +30,11 @@ extends RefCounted
 ##   a back stands off him at the throw (DIR-2026-12-11-BACKS);
 ## - lead: where and when a forward leads is not sourced (gap F11), so he holds
 ##   his place and has no job yet;
-## - once the ball is won, each man of the side without it minds his opposite
-##   (FR-5a), so the carrier's own man goes to him. A man who is not a back stands
+## - press: once the other side has the ball, one man goes straight at the man
+##   with it (ABC15): the nearest of his side, each man judging it afresh as he
+##   thinks, a stand-in, as no source says which man goes (gap S-press-who);
+## - once the ball is won, each other man of the side without it minds his opposite
+##   (FR-5a), so the carrier's own man goes to him too. A man who is not a back stands
 ##   as a back does: a stand-in, no source says how he should (gap S-mind-stance).
 ## A man with no live job stands where he is: his place in the team's shape is
 ## step D's.
@@ -187,6 +190,9 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 				why = "his %s is over: %s" % [job, str(id).replace("_", " ")]
 				job = ""
 				break
+	if job == "man" and _holding(view) == -_side and _is_nearest_to(view, view.ball_holder):
+		job = "press"
+		why = "their ball: he is nearest now, he goes at the man with it"
 	if job == "":
 		_take_job(view, here)
 	var out := {"target": here, "job": job, "why": why}
@@ -197,6 +203,10 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 			var his := view.pos_of(_opposite)
 			out["target"] = his + (ground.goal_centre(-_side) - his).normalized() * _reach
 			out["going"] = view.vel_of(_opposite)
+		"press":
+			if view.ball_holder >= 0:
+				out["target"] = view.pos_of(view.ball_holder)
+				out["going"] = view.vel_of(view.ball_holder)
 	if at >= 0.0 and (job != was or job == "contest" or job == "wing_join"):
 		out["react_at"] = at
 	elif job != was and was != "":
@@ -209,8 +219,9 @@ func _take_job(view: BrainView, here: Vector2) -> void:
 	var theirs := _holding(view)
 	if theirs != 0:
 		if theirs != _side:
-			job = "man"
-			why = "their ball: he minds his opposite"
+			job = "press" if _is_nearest_to(view, view.ball_holder) else "man"
+			why = "their ball: he is nearest, he goes at the man with it" if job == "press" \
+					else "their ball: he minds his opposite"
 		return
 	if _duties.has("man"):
 		job = "man"
@@ -225,6 +236,19 @@ func _take_job(view: BrainView, here: Vector2) -> void:
 		var near := _comes_down(view).y * here.y > 0.0
 		job = "wing_join" if near else "wing_hold"
 		why = "the ball is coming down on his side" if near else "the ball is coming down on the other side"
+
+
+## True when nobody on his side is nearer man `k` than he is (the first listed of
+## two exactly as near).
+func _is_nearest_to(view: BrainView, k: int) -> bool:
+	var n := BrainRules.SLOT_KEYS.size()
+	var first := 0 if _side == 1 else n
+	var mine := view.pos_of(_me).distance_to(view.pos_of(k))
+	for i in range(first, first + n):
+		var his := view.pos_of(i).distance_to(view.pos_of(k))
+		if his < mine or (his == mine and i < _me):
+			return false
+	return true
 
 
 ## The side holding the ball, 1 or -1, or 0 when nobody is.

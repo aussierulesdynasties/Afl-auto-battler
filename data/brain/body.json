@@ -631,6 +631,33 @@
 			"GF21"
 		]
 	},
+	"tackle_goes": {
+		"text": "Once the other side has had its 0.7 s to react to the gather (reaction_s), every one of them within a metre (tackle_reach) of the man with the ball has one go at him, the nearest first. His chance is his Pressure's share of his Pressure and the man's Strength: Viney (95) catches Nick Daicos (50) 66 times in 100. Caught, he cannot run on or kick; one who breaks it plays on.",
+		"src": [
+			"DIR-2026-12-13-TACKLE",
+			"DIR-2026-12-11-REACT",
+			"REPO-RATINGS"
+		],
+		"note": "His table gives Speed and Endurance a fifth of tackling each. They count here only by who gets there. Being heavier does not count by itself: Strength, which is half weight for height, does."
+	},
+	"tackle_reach": {
+		"value": 1,
+		"unit": "m",
+		"text": "How near a tackler must be to have a go, middle of one man to middle of the other.",
+		"src": [
+			"DIR-2026-12-13-TACKLE"
+		],
+		"note": "He was told 'within a metre' when he picked. An arm's reach (gather_reach, 0.835 m) and half a man's width (0.22 m) come to 1.06 m, the same thing. The films' tackle_start is only a check on it."
+	},
+	"tackle_next_man_share": {
+		"value": 0.5,
+		"unit": "of what the man before him counted",
+		"text": "Each further man on the same holder counts half as much as the one before him: Sparrow (94) first and Viney (95) second catch Nick Daicos (50) 77 times in 100, not 88.",
+		"src": [
+			"DIR-2026-12-13-TACKLE"
+		],
+		"note": "He asked for diminishing returns and for stoppages to match real AFL; the half is the builder's starting figure, not his and not measured. It is to be set against the real figure (centre_cleared_pct) once the man with the ball can run, handball or kick. His other idea, more free kicks against a gang tackle, is held until that shows it is needed."
+	},
 	"tackle_arrives_s": {
 		"range": [
 			0.5,

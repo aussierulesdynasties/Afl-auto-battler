@@ -959,6 +959,11 @@
 			"path": "scripts/sim/MatchSim.gd",
 			"what": "_wet_fumble: a wet day's pick-up fumble, 0.06 x (1.20 - 0.60 x Contested ball / 100); the 0.06 is WEATHER_SIM's wet 'fumble'."
 		},
+		"REPO-CENTRE-CLEARED26": {
+			"kind": "repo",
+			"path": "docs/research/wheelo/afl_player_stats_2026.json",
+			"what": "Centre clearances by both sides over centre ball-ups a match: 87.67% of 29.39 in 2026, 84.72% of 28.0 in the 2025 file."
+		},
 		"REPO-HITOUT-FIRST26": {
 			"kind": "repo",
 			"path": "docs/research/wheelo/afl_player_stats_2026.json",
@@ -1134,6 +1139,13 @@
 			"words": "A. Contested ball (Recommended)",
 			"where": "question box, 13 Dec 2026 about 01:50 AEDT, board n3_pack_board",
 			"what": "When two or three men reach the ball at the same moment, each man's chance is his Contested ball rating's share of theirs. He was told that being 10 cm closer then counts for nothing, that it never spills (spills would come with the tackle), that the side winning the tap gets the ball 48 times in 100 (37 before, 46 in the real 2026 season, a check only), and that this is only who gets hands on it first."
+		},
+		"DIR-2026-12-13-TACKLE": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A: but tune it so its not a constant stoppage fest, make it match real afl as closely as you can. If gang tackling proves too effective maybe make it increase the likelihood of giving away a freekick, and give diminishing returns to the second tackler's tackle contribution",
+			"where": "question box, 13 Dec 2026 about 03:15 AEDT, board n3_tackle_board",
+			"what": "Option A was 'Every tackler has a go': each tackler's Pressure against the man's Strength, shared out like the Contested ball rule. He was told caught means he can't run on or kick it; that whether he still handballs away, it spills or it is a ball-up is the next question; that a tackler needs 0.7 s to react once the ball is won and has to be within a metre; and that a single tackle sticks 53 times in 100 where a club counts 66 to 74 as effective. How much less the second tackler counts is his to tune: he gave no number."
 		}
 	},
 	"gaps": {
@@ -1248,6 +1260,10 @@
 		"S-job-ratings": {
 			"section": "spec",
 			"what": "Which ratings this job reads: docs/RATING_REBUILD.md does not say."
+		},
+		"S-press-who": {
+			"section": "spec",
+			"what": "Which man goes at the man with the ball: the source says one does, not which. The nearest of his side goes until a source or the director says."
 		},
 		"S-mind-stance": {
 			"section": "spec",

@@ -116,6 +116,15 @@ func carry_left() -> float:
 	return _carry_left
 
 
+## Stopped dead where he is, whatever he was doing (he is caught in a tackle):
+## how fast a tackled man slows is not sourced (gap G7-accel-braking).
+func stop() -> void:
+	vel = Vector2.ZERO
+	target = pos
+	going = Vector2.ZERO
+	_carry_left = 0.0
+
+
 ## Set his velocity (a hand-over from elsewhere), cut to his own top speed.
 func set_velocity(v: Vector2) -> void:
 	vel = v.limit_length(top)

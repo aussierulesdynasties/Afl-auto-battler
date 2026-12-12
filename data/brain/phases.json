@@ -284,6 +284,15 @@
 				]
 			},
 			{
+				"id": "centre_cleared_pct",
+				"value": 87.67,
+				"unit": "% of centre ball-ups",
+				"text": "Centre ball-ups one side or the other cleared, 2026: 25.8 of 29.4 a match (84.72% in 2025). The rest went to another ball-up or a free kick. A check, not a setting.",
+				"src": [
+					"REPO-CENTRE-CLEARED26"
+				]
+			},
+			{
 				"id": "mid_nearest_m",
 				"value": 5,
 				"unit": "m",
