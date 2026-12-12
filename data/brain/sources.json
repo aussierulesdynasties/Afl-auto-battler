@@ -879,6 +879,13 @@
 			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
 			"what": "Win Contest at the centre ball-up: 6-6-6 holds until the throw; after it the side sends one extra man, its high half-forward, to the ball. Since DIR-2026-12-11-HHF there are two high half-forwards (the flanks); which one goes is gap S-hhf-extra-man."
 		},
+		"DIR-2026-12-11-MANFIRST": {
+			"kind": "director",
+			"date": "2026-12-11",
+			"words": "'fixed zones' doesnt really mesh with football / yes, players play in defensive zones and guard grass, but their first priority is still to mind their opponent",
+			"where": "chat, 11 Dec 2026 13:56 AEDT",
+			"what": "No player is given a fixed zone. After the throw a back stays with his man first; how far he leaves him to guard grass is still open."
+		},
 		"DIR-2026-12-11-HHF": {
 			"kind": "director",
 			"date": "2026-12-11",
@@ -1222,6 +1229,18 @@
 		"S-job-ratings": {
 			"section": "spec",
 			"what": "Which ratings this job reads: docs/RATING_REBUILD.md does not say."
+		},
+		"S-mind-stance": {
+			"section": "spec",
+			"what": "How close a man who is not a back stands to the man he minds, and on which side of him: no source says. He stands as a back does until one does."
+		},
+		"S-ruck-next": {
+			"section": "spec",
+			"what": "Where a ruck goes once the ball is past both of them: no source says. He goes at the ball as a mid does until one does."
+		},
+		"S-mid-run-in": {
+			"section": "spec",
+			"what": "How far a mid runs in between the throw and the hit: the laws only say he may. He stops at the 10 m circle's edge until a source or the director says."
 		},
 		"S-body-radius": {
 			"section": "spec",

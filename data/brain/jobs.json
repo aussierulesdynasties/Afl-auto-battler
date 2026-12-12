@@ -2,6 +2,10 @@
 	"contest": {
 		"starts": [
 			{
+				"text": "Between the throw and the hit a mid runs in. How far: no source found says.",
+				"gap": "S-mid-run-in"
+			},
+			{
 				"text": "A player counts as in the contest if he is within 2 m at the moment it happens.",
 				"src": [
 					"SPEN19"
@@ -56,6 +60,10 @@
 	},
 	"ruck": {
 		"starts": [
+			{
+				"text": "Once the ball is past both rucks, where each goes next: no source found says.",
+				"gap": "S-ruck-next"
+			},
 			{
 				"text": "A ball-up or throw-in where he is his side's ruck: one nominated ruck a side.",
 				"src": [
@@ -366,18 +374,21 @@
 	"man": {
 		"starts": [
 			{
+				"text": "Once the other side has the ball every man minds the man opposite him. How close a man who is not a back stands, and on which side: no source found says.",
+				"gap": "S-mind-stance"
+			},
+			{
 				"text": "His man leads: stay goal side and run with him.",
 				"src": [
-					"WAFB14",
 					"YC24"
 				]
 			},
 			{
 				"text": "After a centre tap, backs hold their men goal side.",
 				"src": [
-					"WAFB14",
 					"YC24",
-					"DIR-2026-12-11-BACKS"
+					"DIR-2026-12-11-BACKS",
+					"DIR-2026-12-11-MANFIRST"
 				]
 			}
 		],

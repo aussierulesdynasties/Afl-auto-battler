@@ -219,6 +219,9 @@ const HOLD_WAIT_S := 6.0
 ## band the home side's wins must land in (four binomial spreads each way).
 ## Test settings, not football.
 const JOB_SEEDS := 30
+const BACK_SLOTS := ["FB", "BPL", "BPR", "HBFL", "HBFR", "CB"]
+const FORWARD_SLOTS := ["FF", "FPL", "FPR", "HFF", "HFFL", "HFFR"]
+const WING_SLOTS := ["WL", "WR"]
 const DEAD_HEATS := 200
 const DEAD_HEAT_BAND := [72, 128]
 ## How close the push he planned must land the ball to his aim: what the
@@ -292,6 +295,9 @@ func run() -> void:
 	_t("_test_body_runs_with_a_moving_place")
 	_t("_test_dead_heat_favours_nobody")
 	_t("_test_every_man_his_job_at_the_ball_up")
+	_t("_test_every_man_has_the_right_man")
+	_t("_test_a_new_throw_hands_the_jobs_out_again")
+	_t("_test_own_job_changing_is_new_to_him")
 	_t("_test_mid_goes_where_the_ball_will_be")
 	_t("_test_every_job_end_is_known")
 	_t("_test_far_off_handball_changes_nothing")
@@ -3569,16 +3575,20 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 	var known: Dictionary = d.rules["jobs"]
 	var bad: Array = []
 	var joins := 0
+	var furthest := 0.0
 	for s in JOB_SEEDS:
 		var log = _log()
 		var w = _whole(_world(_players(), RUCK_SEED + s, log, [], WORLD_GROUND, true), "the jobs")
 		if w == null:
 			return
 		var land = null
+		var began: Array = w.men.map(func(m): return m["move"].pos)
+		var at_hit: Array = []
 		for n in RUCK_MAX_STEPS + 240:
 			w.step()
 			if land == null and (w.happenings as Array).any(func(h): return str(h["kind"]) in ["hitout", "no_hitout"]):
 				land = w.ball.landing(w.ball.pos, w.ball.vel)["at"]
+				at_hit = w.men.map(func(m): return m["move"].pos)
 			if int(w.ball.mode) == bb.Mode.HELD:
 				break
 		if not w.ok() or land == null:
@@ -3616,11 +3626,131 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 					joins += 1 if near else 0
 					if not mine.is_empty() and float(mine[0][1]) < hit - LOG_MM:
 						bad.append("seed %d: the wing moved before the tap" % s)
+			# Where he is, not only what his job is called: a forward and the wing who
+			# holds never leave their places, a wing not before the hit, and a mid has
+			# run in to the circle's edge by the hit, or is most of the way there.
+			var now_at: Vector2 = w.men[k]["move"].pos
+			var first: Vector2 = began[k]
+			var then: Vector2 = at_hit[k]
+			if FORWARD_SLOTS.has(slot) and now_at.distance_to(first) > STEP_EPS:
+				bad.append("seed %d: %s left his place" % [s, slot])
+			if WING_SLOTS.has(slot):
+				var other: Vector2 = began[_across(k)]
+				var on := Vector2(land.x, land.y)
+				if then.distance_to(first) > STEP_EPS:
+					bad.append("seed %d: %s moved before the hit" % [s, slot])
+				if names == ["wing_hold"] and now_at.distance_to(first) > STEP_EPS:
+					bad.append("seed %d: %s holds but moved" % [s, slot])
+				if names == ["wing_join"] and first.y * other.y < 0.0 and absf(first.y - on.y) > absf(other.y - on.y):
+					bad.append("seed %d: %s joins from the far side" % [s, slot])
+				if names == ["wing_join"] and gathered - hit > 0.75 and now_at.distance_to(on) >= first.distance_to(on):
+					bad.append("seed %d: %s joins but came no closer" % [s, slot])
+			if slot in ["C", "IL", "IR"]:
+				var edge := float(d.need("mid_nearest_m")) + float(d.need("ruck_half_width_m"))
+				furthest = maxf(furthest, then.length() - edge)
+				if then.length() - edge > 0.5 * (first.length() - edge) + STEP_EPS or then.length() < edge - STEP_EPS:
+					bad.append("seed %d: %s is %.2f m from the middle at the hit" % [s, slot, then.length()])
 			# A man who had not thought again by the gather has not had his last job yet.
 			if names != want.slice(0, names.size()) or (names.size() < want.size() and gathered - hit > 0.25 + 0.025):
 				bad.append("seed %d: man %d (%s) had %s, not %s" % [s, k, slot, str(names), str(want)])
-	_check(bad.is_empty() and joins > 0, "every man does his own position's job at %d ball-ups (%d near wings joined): %s" % [
-			JOB_SEEDS, joins, str(bad.slice(0, 4))])
+	_check(bad.is_empty() and joins > 0, "every man does his own position's job at %d ball-ups (%d near wings joined, the last mid %.2f m short of the circle at the hit): %s" % [
+			JOB_SEEDS, joins, furthest, str(bad.slice(0, 4))])
+
+
+## The other wing of man `k`'s own side.
+func _across(k: int) -> int:
+	return k + _slot_index("WR") - _slot_index("WL") if str(BrainRules.SLOT_KEYS[k % 18]) == "WL" \
+			else k + _slot_index("WL") - _slot_index("WR")
+
+
+## Every man has a man (requirements FR-5a): each back the forward he lines up
+## on, the rest the same position straight across the ground. Written out here
+## from the rule's own words, both ways round.
+func _test_every_man_has_the_right_man() -> void:
+	var bp = _cls("BrainPlayer")
+	if bp == null:
+		return
+	var want := {"FB": "FF", "BPL": "FPR", "BPR": "FPL", "HBFL": "HFFR", "HBFR": "HFFL", "CB": "HFF",
+			"C": "C", "RUCK": "RUCK", "WL": "WR", "IL": "IR"}
+	for a in want.keys():
+		want[want[a]] = a
+	var got: Dictionary = bp.opposites()
+	var bad: Array = []
+	for a in want:
+		if str(got.get(a, "")) != str(want[a]):
+			bad.append("%s minds %s, not %s" % [a, str(got.get(a, "")), want[a]])
+	_check(got.size() == 18 and bad.is_empty(), "every man has the man opposite him (%d): %s" % [got.size(), str(bad)])
+
+
+## A throw-up is a new ball-up: each man's job is his position's own again,
+## whatever the last one left him with. Run to a gather, then throw it up
+## again with everyone where he is.
+func _test_a_new_throw_hands_the_jobs_out_again() -> void:
+	var bb = _cls("BrainBall")
+	if bb == null or _cls("BrainPlayer") == null:
+		return
+	var w = _whole(_world(_players(), RUCK_SEED, null, [], WORLD_GROUND, true), "two throws")
+	if w == null:
+		return
+	for n in RUCK_MAX_STEPS + 240:
+		w.step()
+		if int(w.ball.mode) == bb.Mode.HELD:
+			break
+	for n in 40:
+		w.step()
+	var side_without := 18 if int(w.ball.holder) < 18 else 0
+	_check(int(w.ball.mode) == bb.Mode.HELD and w.job_of(side_without + _slot_index("C")) == "man",
+			"the first ball-up ends with the beaten side on their men: %s" % _said(w))
+	w.ball.set_dead(Vector3(0.0, 0.0, 2.0))
+	w.happen("throwup")
+	for n in 12:
+		w.step()
+	var bad: Array = []
+	for k in 36:
+		var slot := str(w.men[k]["slot"])
+		var want := "man" if BACK_SLOTS.has(slot) else ("ruck" if slot == "RUCK" else (
+				"contest" if slot in ["C", "IL", "IR"] else ""))
+		if w.job_of(k) != want:
+			bad.append("man %d (%s) has \"%s\", not \"%s\"" % [k, slot, w.job_of(k), want])
+		if WING_SLOTS.has(slot) and (w.men[k]["move"].target as Vector2).length() < 10.0:
+			bad.append("man %d (%s) runs in before the hit" % [k, slot])
+	_check(w.ok() and bad.is_empty(), "a second throw hands the jobs out afresh: %s %s" % [str(bad.slice(0, 5)), _said(w)])
+
+
+## "His own job changing" is new to him too (DIR-2026-12-11-REACT): a wing
+## going at the ball whose job ends because the man with it has run past him,
+## with nothing else happening, keeps his line 0.7 s from then. The world takes
+## that answer only from a man whose job has changed.
+func _test_own_job_changing_is_new_to_him() -> void:
+	var bb = _cls("BrainBall")
+	if bb == null or _cls("BrainPlayer") == null:
+		return
+	var wing := _slot_index("WL")
+	var minds := _players()
+	var w = _whole(_world(minds, WORLD_SEED), "his own job")
+	if w == null or minds.is_empty():
+		return
+	var side := signf(w.men[wing]["move"].pos.y)
+	w.happen("throwup")
+	w.happen("no_hitout")
+	w.ball.launch(Vector3(5.0, 6.0 * side, 2.0), Vector3(0.0, 2.0 * side, 0.0))
+	var out: Dictionary = minds[wing].think(wing, w.view(wing), w.ground, null)
+	var first := str(out["job"])
+	w.ball.hold(18 + _slot_index("C"), Vector3(20.0, 6.0 * side, 1.0))
+	out = minds[wing].think(wing, w._view_of(w._places(), w._speeds(), []), w.ground, null)
+	var still := str(out["job"])
+	w.ball.hold(18 + _slot_index("C"), Vector3(-30.0, 6.0 * side, 1.0))
+	out = minds[wing].think(wing, w._view_of(w._places(), w._speeds(), []), w.ground, null)
+	_check([first, still, str(out["job"])] == ["wing_join", "wing_join", "man"] and float(out.get("react_at", -1.0)) == w.now(),
+			"a run past him ends his job and he answers that: %s, %s, then %s" % [first, still, str(out)])
+	for changes in [true, false]:
+		var v = _whole(_world(JobMind.new(changes), WORLD_SEED), "a job of his own")
+		if v == null:
+			return
+		for n in 60:
+			v.step()
+		_check(v.ok() == changes, "a man may answer his own job changing, and nothing else that did not happen (%s): %s" % [
+				str(changes), _said(v)])
 
 
 ## The time `kind` first happened in `w`, -1 when it has not.
@@ -3740,9 +3870,9 @@ func _test_far_off_handball_changes_nothing() -> void:
 		var w = _whole(_world(_players(), RUCK_SEED, log, [], WORLD_GROUND, true), "the far-off handball")
 		if w == null:
 			return
-		# Before the hit and again after it, when men are running at the ball.
-		for n in 90:
-			if with_handball and n in [45, 62, 75]:
+		# Before the hit, again when men are running at the ball, and once one has it.
+		for n in 150:
+			if with_handball and n in [45, 62, 75, 130]:
 				w.happen("handball", 18)
 			w.step()
 		_check(w.ok(), "the passage runs on: %s" % _said(w))
@@ -3920,6 +4050,29 @@ class PlanMind extends RefCounted:
 		if answers.has(i):
 			out["react_at"] = answers[i]
 			answers.erase(i)
+		return out
+
+
+## Man 0 says at his third think that he answers something new then, with
+## nothing having happened; his job changes at that think only when `changes`.
+class JobMind extends RefCounted:
+	var _changes := false
+	var _thinks := 0
+
+	func _init(changes: bool) -> void:
+		_changes = changes
+
+	func think(i: int, view, _ground, _dice) -> Dictionary:
+		var out := {"target": view.pos_of(i), "job": "man", "why": "a test"}
+		if i != 0:
+			return out
+		_thinks += 1
+		if _thinks == 3:
+			out["react_at"] = view.t
+			if _changes:
+				out["job"] = "contest"
+		elif _thinks > 3 and _changes:
+			out["job"] = "contest"
 		return out
 
 

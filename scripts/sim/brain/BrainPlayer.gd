@@ -9,31 +9,38 @@ extends RefCounted
 ## and a job ends only when one of the ends on its own list in jobs.json has
 ## come (FR-6): nothing else that happens changes it. An end is either one he
 ## can tell now (SEEN) or waits for a later step (LATER); one that is neither is
-## refused by name.
+## refused by name. A throw-up starts a new ball-up, and hands every man his
+## position's duties afresh.
 ##
 ## Where each job sends him:
 ## - ruck: his contest moves him (BrainRuckContest). Once the ball has been hit,
-##   or is past both rucks, he goes at it like a mid ("follows the ball", GF21);
-## - contest (the mids): at the throw he runs in to the 10 m circle's edge
-##   (DIR-2026-12-12-MIDPLACE), and once the ball has been hit he goes at it: to
-##   where it will come down, which he reads exactly, and when it is rolling to
-##   the first place on its way he can meet it;
+##   or is past both rucks, he goes at it like a mid (a stand-in: no source says
+##   where a ruck goes next, gap S-ruck-next);
+## - contest (the mids): at the throw he runs in to the 10 m circle's edge (a
+##   stand-in: the laws let him in, no source says how far, gap S-mid-run-in), and
+##   once the ball has been hit he goes at it: to where it will come down, and
+##   when it is rolling to the first place on its way he can meet it. He reads it
+##   exactly, as every man does until there is a real figure for how far off a
+##   first guess is (gap N3-READ);
 ## - wing_join, wing_hold: he holds his place until the hit. The wing on the side
 ##   of the ground where the ball will come down goes at it, the other holds
 ##   where he is (WINGART, REPO-FR12);
-## - man: an arm's reach goal side of his man, on the line to the middle of the
-##   goal he defends (DIR-2026-12-11-BACKS), going with him as he runs;
+## - man: goal side of his man, on the line to the middle of the goal he defends,
+##   going with him as he runs (YC24, DIR-2026-12-11-MANFIRST), at the arm's reach
+##   a back stands off him at the throw (DIR-2026-12-11-BACKS);
 ## - lead: where and when a forward leads is not sourced (gap F11), so he holds
 ##   his place and has no job yet;
 ## - once the ball is won, each man of the side without it minds his opposite
-##   (FR-5a), so the carrier's own man goes to him.
+##   (FR-5a), so the carrier's own man goes to him. A man who is not a back stands
+##   as a back does: a stand-in, no source says how he should (gap S-mind-stance).
 ## A man with no live job stands where he is: his place in the team's shape is
 ## step D's.
 ##
 ## He answers a happening (0.7 s of his old line, BrainMovement.react) only when
 ## it changes where he runs (DIR-2026-12-11-REACT): the hit, the ball landing
-## and a gather, for a man going at the ball or given another job by it. A back
-## re-reckoning a man who is running never does.
+## and a gather, for a man going at the ball or given another job by it; and his
+## own job changing with nothing else new. A back re-reckoning a man who is
+## running never does.
 ##
 ## One per man and per match, no statics: matches played side by side share
 ## nothing.
@@ -96,9 +103,11 @@ static func both_sides(data: BrainData, home: Array, away: Array) -> Array:
 	return out
 
 
-## Position -> the position directly opposite it, from the game's own team sheet:
-## a back and the forward he mirrors (BrainCentreSetup), and each of the rest
-## and the one who stands where he would on the other side's sheet.
+## Position -> the position directly opposite it (FR-5a), from the game's own team
+## sheet: a back and the forward he lines up on (BrainCentreSetup), and for the
+## rest the man in the same line straight across: centre on centre, ruck on
+## ruck, and each wing and on-baller on the other side's man on his side of the
+## ground.
 static func opposites() -> Dictionary:
 	var out := {}
 	var backs := BrainCentreSetup._mirror_pairs()
@@ -112,7 +121,7 @@ static func opposites() -> Dictionary:
 	for a in at:
 		var best_d := INF
 		for b in at:
-			var d: float = (-(at[a] as Vector2)).distance_to(at[b] as Vector2)
+			var d: float = ((at[a] as Vector2) * Vector2(1.0, -1.0)).distance_to(at[b] as Vector2)
 			if d < best_d:
 				best_d = d
 				out[a] = b
@@ -156,6 +165,7 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 	var here := view.pos_of(_me)
 	if not problems.is_empty():
 		return {"target": here, "job": "", "why": str(problems[0])}
+	var was := job
 	# The latest thing he has not answered that could change where he runs.
 	var at := -1.0
 	for h in view.news:
@@ -163,18 +173,19 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 			"throwup":
 				_thrown = true
 				_hit = false
+				job = ""
+				why = "a new throw-up"
 				at = float(h["t"])
 			"hitout", "no_hitout":
 				_hit = true
 				at = float(h["t"])
 			"landing", "gather":
 				at = float(h["t"])
-	var was := job
 	if job != "":
 		for id in _ends[job]:
 			if _has_come(str(id), view, ground):
+				why = "his %s is over: %s" % [job, str(id).replace("_", " ")]
 				job = ""
-				why = "his %s is over: %s" % [was, str(id).replace("_", " ")]
 				break
 	if job == "":
 		_take_job(view, here)
@@ -188,6 +199,8 @@ func think(_i: int, view: BrainView, ground: BrainGround, _dice) -> Dictionary:
 			out["going"] = view.vel_of(_opposite)
 	if at >= 0.0 and (job != was or job == "contest" or job == "wing_join"):
 		out["react_at"] = at
+	elif job != was and was != "":
+		out["react_at"] = view.t
 	return out
 
 

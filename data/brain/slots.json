@@ -36,9 +36,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14",
 							"YC24",
-							"DIR-2026-12-11-BACKS"
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -283,9 +283,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14",
 							"YC24",
-							"DIR-2026-12-11-BACKS"
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -510,9 +510,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14",
 							"YC24",
-							"DIR-2026-12-11-BACKS"
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -737,9 +737,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14",
 							"YC24",
-							"DIR-2026-12-11-BACKS"
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -964,9 +964,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14",
 							"YC24",
-							"DIR-2026-12-11-BACKS"
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -1191,9 +1191,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14",
 							"YC24",
-							"DIR-2026-12-11-BACKS"
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"

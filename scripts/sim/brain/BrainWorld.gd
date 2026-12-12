@@ -56,7 +56,8 @@ extends RefCounted
 ## S-avoidance): only the two rucks meet chest to chest.
 ##
 ## His job: a mind may give back {job, why} with his target. The world keeps
-## it, and hands the log each change; it never reads it to decide anything.
+## it, hands the log each change, and lets him answer a change as news; it never
+## decides anything by it.
 ##
 ## Each step, in this order:
 ## 1. thinks: every man due thinks, in man order, each from his own BrainView of
@@ -442,13 +443,15 @@ func _think(k: int, seen: BrainView) -> bool:
 	if not (with is Vector2) or not (with as Vector2).is_finite():
 		problems.append("world: man %d's mind gave back a target going nowhere finite at %.3f s: %s" % [k, now(), str(with)])
 		return false
-	if (intent as Dictionary).has("job") and str(intent["job"]) != _jobs[k]:
+	var changed: bool = (intent as Dictionary).has("job") and str(intent["job"]) != _jobs[k]
+	if changed:
 		_jobs[k] = str(intent["job"])
 		if _log != null:
 			_log.job(now(), k, _jobs[k], str((intent as Dictionary).get("why", "")))
 	if (intent as Dictionary).has("react_at"):
 		var at = intent["react_at"]
-		if not _is_news_at(k, at):
+		# His own job changing is new to him as it happens (DIR-2026-12-11-REACT).
+		if not _is_news_at(k, at) and not (changed and typeof(at) == TYPE_FLOAT and float(at) == now()):
 			problems.append("world: man %d's mind answers a happening at %s s, which is not new to him at %.3f s" % [
 					k, str(at), now()])
 			return false
