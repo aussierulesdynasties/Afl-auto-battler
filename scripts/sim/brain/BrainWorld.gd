@@ -49,7 +49,8 @@ extends RefCounted
 ## same step (a fortieth of a second), each man's chance is his Contested ball
 ## rating's share of theirs, from the world's dice (body.json shared_ball,
 ## DIR-2026-12-13-PACK): where each stands, his side and who is listed first count
-## for nothing. Each such take is counted in pack_gathers. A man there by himself
+## for nothing. His words are about two or three men; four or more share it the same
+## way as a stand-in. Each such take is counted in pack_gathers. A man there by himself
 ## takes it, no dice. It never spills: spills come with the tackle. He holds it
 ## ("gather", by him) where it was.
 ##
@@ -91,8 +92,8 @@ extends RefCounted
 ##
 ## One set of dice per world: the setup draws first, then the throw and how each
 ## ruck jumps and times his hand at it (a ball-up only, BrainRuckContest), then
-## the minds in man order and the tap's one draw of the winner's arm speed, as
-## they come. The ball's bounces draw nothing. The world hands its log things
+## the minds in man order, the tap's one draw of the winner's arm speed, and one
+## draw each time two or more men share a ball, as they come. The ball's bounces draw nothing. The world hands its log things
 ## and never reads it back, so a run with a log, with none, or with one that
 ## keeps nothing plays the same to the bit.
 ##
@@ -579,7 +580,7 @@ func _men_of(placed_men: Array) -> Array:
 				continue
 			var contested := _contested_ball_of(p)
 			if is_nan(contested):
-				problems.append("world: %s has no Contested ball rating" % who)
+				problems.append("world: %s has no Contested ball rating above nothing" % who)
 				continue
 			var hand := data.hand_of(p)
 			if hand == "":
@@ -604,11 +605,11 @@ func _men_of(placed_men: Array) -> Array:
 	return out
 
 
-## His Contested ball rating (attr.contested_ball), or NAN when he has none
-## above nothing: no data/brain line gives a default.
+## His Contested ball rating (attr.contested_ball), or NAN when he has no number
+## above nothing: ratings run 1 to 99, and no data/brain line gives a default.
 static func _contested_ball_of(player: Dictionary) -> float:
 	var attr = player.get("attr", null)
 	var r = (attr as Dictionary).get("contested_ball", null) if attr is Dictionary else null
-	if not (r is int or r is float) or not (float(r) > 0.0):
+	if not (r is int or r is float) or not is_finite(float(r)) or not (float(r) > 0.0):
 		return NAN
 	return float(r)

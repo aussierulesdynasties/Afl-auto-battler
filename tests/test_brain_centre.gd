@@ -234,8 +234,8 @@ const DEAD_HEAT_BAND := [72, 128]
 ## Who wins a ball two or three reach together (DIR-2026-12-13-PACK): how often
 ## each is played, and how many binomial spreads a share may be out by. Test
 ## settings, not football.
-const PACK_BALLS := 600
-const PACK_SPREADS := 4.0
+const PACK_BALLS := 3000
+const PACK_SPREADS := 3.0
 ## How close the push he planned must land the ball to his aim: what the
 ## planner's passes leave over. A test-only slack, not football.
 const TAP_AIM_M := 0.05
@@ -1554,7 +1554,7 @@ func _test_world_refuses_by_name() -> void:
 	var no_speed := _with_change(sides[0], "C", func(p): (p["attr"] as Dictionary).erase("speed"))
 	cases.append(["a man with no Speed rating", bw.make(d, g, no_speed, sides[1], WORLD_SEED, minds, null),
 			"no Speed rating"])
-	for wrong in [null, "eighty", 0, -5, NAN]:
+	for wrong in [null, "eighty", 0, -5, NAN, INF]:
 		var no_rating := _with_change(sides[1], "IL", func(p):
 			(p["attr"] as Dictionary).erase("contested_ball")
 			if wrong != null:
@@ -3637,7 +3637,8 @@ func _shared(there: Array, up := 0.0) -> Dictionary:
 ## Two or three men at the ball in the same step: each man's chance is his
 ## Contested ball rating's share of theirs, wherever each stands round it,
 ## whichever side he is on and whoever is listed first (DIR-2026-12-13-PACK,
-## "A. Contested ball (Recommended)"; his example 72, 69 and 90 is here).
+## "A. Contested ball (Recommended)"; the example he was shown, 72, 69 and 90, is
+## here). Four share it the same way as a stand-in (body.json shared_ball).
 func _test_a_shared_ball_goes_by_contested_ball() -> void:
 	var left := Vector2(-0.5, 0.0)
 	var right := Vector2(0.5, 0.0)
@@ -3647,8 +3648,13 @@ func _test_a_shared_ball_goes_by_contested_ball() -> void:
 		["the better man much further off", [[6, Vector2(-0.8, 0.0), 90, 0], [24, Vector2(0.02, 0.0), 60, 0]]],
 		["the better man much nearer", [[6, Vector2(-0.02, 0.0), 90, 0], [24, Vector2(0.8, 0.0), 60, 0]]],
 		["two of the same side", [[7, left, 40, 0], [8, right, 80, 0]]],
-		["his example: McCluggage, Ashcroft and Serong",
+		["the example he was shown: McCluggage, Ashcroft and Serong",
 				[[7, left, 72, 0], [8, Vector2(0.0, 0.7), 69, 0], [24, right, 90, 0]]],
+		["two away men on one at home",
+				[[6, left, 60, 0], [25, Vector2(0.0, 0.7), 90, 0], [26, right, 45, 0]]],
+		["the lowest rating in the league on the highest", [[6, left, 13, 0], [24, right, 93, 0]]],
+		["four men, the stand-in",
+				[[6, left, 40, 0], [8, Vector2(0.0, 0.7), 60, 0], [24, right, 80, 0], [26, Vector2(0.0, -0.7), 20, 0]]],
 		["a ball in the air all three can reach",
 				[[6, left, 30, 185], [8, Vector2(0.0, 0.7), 60, 185], [24, right, 90, 185]], 1.75],
 	]

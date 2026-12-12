@@ -602,10 +602,11 @@
 		]
 	},
 	"shared_ball": {
-		"text": "When two or more men can reach the ball at the same moment, each man's chance of getting his hands on it first is his Contested ball rating's share of theirs: McCluggage 72, Ashcroft 69 and Serong 90 get it 31, 30 and 39 times in 100. Who is nearer counts for nothing once they can all reach it, and the ball does not spill; spills come with the tackle.",
+		"text": "When two or three men can reach the ball at the same moment (the same step, a fortieth of a second), each man's chance of getting his hands on it first is his Contested ball rating's share of theirs: McCluggage 72, Ashcroft 69 and Serong 90 get it 31, 30 and 39 times in 100. Who is nearer counts for nothing once they can all reach it, and the ball does not spill; spills come with the tackle.",
 		"src": [
 			"DIR-2026-12-13-PACK"
-		]
+		],
+		"note": "He was asked about two or three men. Four or more share it the same way as a stand-in: 4 of 900 ball-ups on 13 Dec 2026."
 	},
 	"lone_fumble_whose_figure": {
 		"value": 5,

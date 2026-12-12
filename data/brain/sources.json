@@ -962,7 +962,7 @@
 		"REPO-HITOUT-FIRST26": {
 			"kind": "repo",
 			"path": "docs/research/wheelo/afl_player_stats_2026.json",
-			"what": "HitoutToFirstPossession (the share of a man's hit-outs after which a teammate got the first possession), weighted by each man's hit-outs: 45.94% in 2026, 44.36% in the 2025 file."
+			"what": "HitoutToFirstPossession (the share of a man's hit-outs after which a teammate got the first possession), weighted by each man's hit-outs for the season (Hitouts a game times Matches): 45.94% in 2026, 44.36% in the 2025 file."
 		},
 		"REPO-GBG26": {
 			"kind": "repo",
