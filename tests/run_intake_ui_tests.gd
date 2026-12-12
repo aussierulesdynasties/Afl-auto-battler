@@ -463,8 +463,11 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 func _test_bid_sheet_by_taps(do_match: bool) -> void:
 	var tag := "Match" if do_match else "Let him go"
 	_offseason_open("FRE")
-	# Three men delisted, so the list has room to match a bid after our own pick.
-	for i in range(3):
+	# Six men delisted, so the list has room to match a bid after our own pick
+	# (three left none on the 12 Dec three-season ratings, where Fremantle
+	# keeps three more men through the off-season, and the draft ended with
+	# every list full at pick 53).
+	for i in range(6):
 		_state.my_list.pop_back()
 	if not _state.begin_intake_draft():
 		_check(false, "The draft opens for the bid sheet (%s)" % tag)
