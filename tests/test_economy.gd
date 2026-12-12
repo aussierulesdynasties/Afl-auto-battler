@@ -20,6 +20,7 @@ func run() -> void:
 	_t("_test_floor_and_carry_over")
 	_t("_test_loaded_deals_later")
 	_t("_test_breach_found_or_not")
+	_t("_test_lost_pick_at_the_draft")
 	_t("_test_over_the_cap_offer")
 	_t("_test_rival_shapes")
 	GameState.delete_saved_career()
@@ -87,6 +88,32 @@ func _test_rival_scouts_at_the_draft() -> void:
 			and is_equal_approx(float(mults.get("ESS", -1.0)), ClubBudget.scouting_mult(3))
 			and is_equal_approx(float(mults.get("GEE", -1.0)), GameState.recruiting_uncertainty_mult()),
 			"Melbourne's scouts read wide, Essendon's sharp and yours by your own budget")
+
+
+## A pick the league took is gone when the National Draft opens, at your club and a rival's,
+## and every pick behind it is numbered one earlier.
+func _test_lost_pick_at_the_draft() -> void:
+	for club in ["GEE", "MEL"]:
+		_career("GEE")
+		GameState.season.round_index = GameState.season.fixture.size()
+		GameState.open_offseason()
+		var year := int(GameState.season_year)
+		GameState.pick_owner = {}
+		var last := str(GameState.intake_order()[-1])
+		if last == club:
+			last = str(GameState.intake_order()[-2])
+		var was: int = GameState.draft_spot(year, 1, last)
+		YearEvents.lose_pick(GameState, club, year, 1, "")
+		_check(GameState.draft_spot(year, 1, last) == was - 1, "%s's lost pick moves the last pick of round one up one" % club)
+		_check(GameState.begin_intake_draft(), "The National Draft opens (%s)" % club)
+		if GameState.draft == null:
+			continue
+		var d = GameState.draft
+		var own := 0
+		for i in d.pick_sequence.size():
+			if int(d.pick_rounds[i]) == 1 and str(d.pick_origin[i]) == club and d.comp_at(i).is_empty():
+				own += 1
+		_check(own == 0 and not d.pick_sequence.has(YearEvents.FORFEIT), "%s has no first-round pick of its own at the draft" % club)
 
 
 ## How many rivals have one area a step over Standard, spending the whole budget.
