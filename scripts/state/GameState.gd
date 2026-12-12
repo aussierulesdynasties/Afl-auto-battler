@@ -330,6 +330,10 @@ var offseason_staff := {}        # your staff (job -> cid) when the off-season o
 var department_budget := {}
 ## The season department_budget is set for (0 until one is). Saved.
 var department_budget_year := 0
+## Every club's own split of the same department budget: {club: allocation}
+## (ClubBudget.ai_allocation). Yours is department_budget; your club's entry
+## here waits unused in case you leave it. Saved.
+var rival_budgets := {}
 ## The off-season briefing shown before Round 1. Saved.
 var season_wrap := {}            # the off-season briefing shown before Round 1 (season_wrap_lines)
 ## Your National Draft picks ([id, pick]) carried into the rollover for the briefing. Not saved.
@@ -1238,6 +1242,7 @@ func _save_state() -> Dictionary:
 		"offseason_staff": offseason_staff,
 		"department_budget": department_budget,
 		"department_budget_year": department_budget_year,
+		"rival_budgets": rival_budgets,
 		"season_wrap": season_wrap,
 		"offseason_log": offseason_log,
 		"trade_offers": trade_offers,
@@ -1565,6 +1570,8 @@ func _restore_career(state: Dictionary) -> bool:
 	offseason_staff = state.get("offseason_staff", {})
 	department_budget = state.get("department_budget", ClubBudget.defaults())
 	department_budget_year = int(state.get("department_budget_year", season_year))
+	# A save from before rivals had budgets: Standard until the next off-season or new season sets them.
+	rival_budgets = state.get("rival_budgets", {})
 	Season.beat()
 	_ensure_department_budget()
 	season_wrap = state.get("season_wrap", {})
@@ -2256,6 +2263,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	offseason_staff = {}
 	department_budget = ClubBudget.defaults()
 	department_budget_year = 0
+	rival_budgets = {}
 	season_wrap = {}
 	_wrap_picks = []
 	news = []
@@ -3296,9 +3304,9 @@ func begin_intake_draft() -> bool:
 	var no_spot_line := _ties_without_a_spot_line(my_club) if league_lists.has(my_club) else ""
 	if no_spot_line != "":
 		add_news("draft", no_spot_line)
-	# Recruiting funding narrows only our club's uncertainty; rivals use the
-	# same scouting model at Standard rather than hidden true ratings.
-	draft.scouting_mults[my_club] = recruiting_uncertainty_mult()
+	# Every club's uncertainty follows its own Recruiting money; none reads
+	# hidden true ratings.
+	_set_scouting_mults()
 	var comps := []
 	for c in compensation:
 		if active.has(str(c["club"])):
@@ -3319,7 +3327,7 @@ func begin_intake_draft() -> bool:
 	# first National Draft, with its picks (ClubMoves, TODO T5.Q25).
 	var leaving := my_club
 	if ClubMoves.apply_move_at_draft(self):
-		draft.scouting_mults.erase(leaving)
+		draft.scouting_mults[leaving] = club_scouting_mult(leaving)
 		draft.scouting_mults[my_club] = recruiting_uncertainty_mult()
 	elif StateJob.join_at_draft(self):
 		draft.scouting_mults[my_club] = recruiting_uncertainty_mult()
@@ -3710,6 +3718,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	ensure_contracts()
 	ExpansionBuild.set_relief(self, next_year)
 	season_year = next_year
+	_set_rival_budgets(next_year, true)  # a club in its first season has no split yet
 	# The clubs as they were this year (the Bears until 1997); today's years change nothing.
 	GameDB.apply_era(season_year)
 	# The state lists turn over (age, the summer, retirements, top-ups), then
@@ -4274,6 +4283,7 @@ func start_season(club_code: String, list: Array, save := true) -> void:
 	_ensure_department_budget()
 	if department_budget_year <= 0:
 		department_budget_year = season_year
+	_set_rival_budgets(season_year, true)
 	_open_board_season()
 	_captaincy_refresh()
 	_bonds_refresh()
@@ -4773,14 +4783,11 @@ func fitness_week() -> int:
 	return season.finals_round() - 1
 
 
-## Only your club has a department budget; AI clubs run Standard (a known
-## parity gap: AI clubs cannot invest).
+## A club's High performance level: yours from your budget, a rival's from its own.
 func fitness_hp_level(club: String) -> int:
 	if fitness_hp_override.has(club):
 		return int(fitness_hp_override[club])
-	if club == my_club:
-		return department_budget_level("high_performance")
-	return ClubBudget.STANDARD
+	return club_budget_level(club, "high_performance")
 
 
 ## This season's record for a club, made the first time it is asked for. At
@@ -6383,8 +6390,8 @@ func _ai_practices(clubs: Dictionary) -> Dictionary:
 		if a == my_club or b == my_club:
 			mine = b if a == my_club else a
 			continue
-		var pa := _guest_picks(a, n, [], 1.0)
-		var pb := _guest_picks(b, n, [], 1.0, pa)
+		var pa := _guest_picks(a, n, [], club_scouting_mult(a))
+		var pb := _guest_picks(b, n, [], club_scouting_mult(b), pa)
 		var built := _practice_build(a, b, pa, pb)
 		builds.append(built)
 		sims.append(built["sim"])
@@ -6423,7 +6430,8 @@ func _practice_mine() -> Dictionary:
 	var opp := str(pr["opponent"])
 	practice_fill_invites()
 	var mine: Array = pr.get("invites", [])
-	return _practice_build(my_club, opp, mine, _guest_picks(opp, PreSeason.practice_guests(), [], 1.0, mine))
+	return _practice_build(my_club, opp, mine, _guest_picks(opp, PreSeason.practice_guests(), [],
+			club_scouting_mult(opp), mine))
 
 
 ## Writes the practice match's result for both clubs (_practice_finish), keeps your report and marks it played.
@@ -7893,7 +7901,7 @@ func _grant_xp(club: String, list: Array, res: Dictionary, staffs = null) -> Dic
 
 
 ## XP as his club turns it into development: its teachers (CoachEffects),
-## your development department for the young, and the season plan. The same
+## its development department for the young, and the season plan. The same
 ## for a match's XP and a pre-season week's.
 ## `plan`: the club's fitness plan when the caller already has it ("" asks).
 func _club_xp(club: String, p: Dictionary, base: int, staff: Dictionary, on_ground: bool, plan := "") -> int:
@@ -7905,8 +7913,8 @@ func _club_mult(club: String, p: Dictionary, staff: Dictionary, on_ground: bool,
 	var gain := 1.0
 	if not coaches.is_empty():
 		gain *= CoachEffects.xp_mult(staff, p, on_ground)
-	if club == my_club and float(p.get("age", 25.0)) <= ClubBudget.YOUNG_AGE:
-		gain *= ClubBudget.development_mult(department_budget_level("development"))
+	if float(p.get("age", 25.0)) <= ClubBudget.YOUNG_AGE:
+		gain *= ClubBudget.development_mult(club_budget_level(club, "development"))
 	# A Father Figure's kids develop a little faster (row 119). From the staff
 	# here, not the round's table: pre-season work runs off match day, where a
 	# loaded career has no table yet and a straight one still has last
@@ -8589,10 +8597,8 @@ func _after_round(results: Array) -> void:
 				season.round_index if regular else (season.finals.get("weeks", []) as Array).size()]
 		var recovery_mults := {}
 		for code in season.lists:
-			recovery_mults[code] = 1.0 + culture_effect(str(code), "recovery")
-		if my_club != "":
-			recovery_mults[my_club] = float(recovery_mults.get(my_club, 1.0)) * ClubBudget.recovery_mult(
-					department_budget_level("high_performance"))
+			recovery_mults[code] = (1.0 + culture_effect(str(code), "recovery")) * ClubBudget.recovery_mult(
+					club_budget_level(str(code), "high_performance"))
 		Workload.advance_week(season.lists, results, week, recovery_mults)
 		# Age curves, a little each regular round (RATING_REBUILD §4).
 		if regular:
@@ -9678,15 +9684,50 @@ func _ensure_department_budget() -> void:
 	# allocation is left as it was (set_department_budget already keeps it
 	# legal).
 	var cap := department_budget_annual_m()
-	while cap < ClubBudget.ANNUAL_M and ClubBudget.total_m(clean) > cap + 0.001:
-		var top := ""
-		for area in ClubBudget.AREA_ORDER:
-			if int(clean[area]) > 0 and (top == "" or int(clean[area]) > int(clean[top])):
-				top = area
-		if top == "":
-			break
-		clean[top] = int(clean[top]) - 1
-	department_budget = clean
+	department_budget = ClubBudget.fit_to(clean, cap) if cap < ClubBudget.ANNUAL_M else clean
+
+
+## The funding level `club` has set for `area`: yours from your budget, a
+## rival's from its own; Standard for a club that has none yet.
+func club_budget_level(club: String, area: String) -> int:
+	if club == my_club:
+		return department_budget_level(area)
+	var own: Dictionary = rival_budgets.get(club, {})
+	return ClubBudget.clamp_level(int(own.get(area, ClubBudget.STANDARD)))
+
+
+## Every club splits its budget for football year `year` from where it stands
+## now, as anyone can see it (_club_phase), inside the same money as yours. A
+## league fine comes off a rival's as it does off yours. `missing`: only the
+## clubs without a split (a career's start, a new club's first season).
+func _set_rival_budgets(year: int, missing := false) -> void:
+	if not missing:
+		rival_budgets = {}
+	for code in season.clubs:
+		var club := str(code)
+		if rival_budgets.has(club) or (season.lists.get(club, []) as Array).is_empty():
+			continue
+		rival_budgets[club] = ClubBudget.ai_allocation(_club_phase(club),
+				ClubBudget.ANNUAL_M - YearEvents.rival_cut_m(self, club, year))
+
+
+## A fine that lands once the off-season has set next year's splits still comes
+## off a rival's, as _ensure_department_budget takes it off yours.
+func refit_rival_budget(club: String) -> void:
+	if department_budget_year == season_year + 1 and rival_budgets.has(club):
+		rival_budgets[club] = ClubBudget.fit_to(rival_budgets[club],
+				ClubBudget.ANNUAL_M - YearEvents.rival_cut_m(self, club, department_budget_year))
+
+
+## Each club's scouts read prospects as sharply as its own Recruiting money buys.
+func _set_scouting_mults() -> void:
+	for code in GameDB.club_order:
+		draft.scouting_mults[str(code)] = club_scouting_mult(str(code))
+
+
+## How wide `club`'s scouts' ranges are, from its Recruiting level.
+func club_scouting_mult(club: String) -> float:
+	return ClubBudget.scouting_mult(club_budget_level(club, "recruiting"))
 
 
 ## The funding level set for area.
@@ -9840,6 +9881,7 @@ func open_offseason(keep_staff := false) -> void:
 	# become permanent upgrades or compound into a tech tree.
 	department_budget = ClubBudget.defaults()
 	department_budget_year = season_year + 1
+	_set_rival_budgets(season_year + 1)
 	offseason_log = []
 	compensation = []
 	if not keep_staff:
@@ -18272,9 +18314,8 @@ func _refresh_coach_tactics() -> void:
 		return
 	CoachEffects.my_arch = coach_arch
 	CoachEffects.set_table(coaches, GameDB.active_clubs(season_year), my_club)
-	# High performance sets how sharply the plan is carried out (row 99): your
-	# club's budget, or an audit's level for an AI club; AI clubs otherwise run
-	# Standard and keep their coaches' own figure untouched.
+	# High performance sets how sharply the plan is carried out (row 99), at
+	# every club from its own budget. Standard leaves a rival's coaches' figure untouched.
 	for code in CoachEffects.table:
 		var level := fitness_hp_level(str(code))
 		if str(code) != my_club and level == ClubBudget.STANDARD:

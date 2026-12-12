@@ -152,6 +152,7 @@ Core keys in full:
 | `salary_cap` | int (dollars a year) | none on load; two old-save fixes in `_restore_career` | money | Set from `scripts/sim/Contracts.gd::salary_cap_for_year` at career start and rollover |
 | `dead_cap` | Dictionary code -> `{year, amount}` | none | money | Released contracts still counting against a club's cap (ListCosts) |
 | `department_budget`, `department_budget_year` | Dictionary; int | defaults from `ClubBudget.defaults()`, then `_ensure_department_budget` | money | A yearly allocation, not cash carried over (comment) |
+| `rival_budgets` | Dictionary code -> `{recruiting, development, high_performance}` levels | `{}`: Standard at every rival until the next off-season or new season | money | Every club's own department split (`ClubBudget.ai_allocation`), set at career start and each off-season |
 | `compensation` | Array of `{club, player, name, to, salary, years, value, after}` | none | money | Free-agency compensation picks for the next National Draft |
 | `pick_owner` | Dictionary `"year:round:origin club"` -> club code | none | money | Traded picks; a pick not listed belongs to its own club |
 | `pick_got` | Dictionary, same keys | none | | What was given for each traded pick |

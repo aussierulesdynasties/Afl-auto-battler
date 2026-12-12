@@ -902,7 +902,7 @@ const STATE_TYPES := {
 	"last_side": TYPE_ARRAY, "last_training_report": TYPE_DICTIONARY, "league_links": TYPE_ARRAY,
 	"league_lists": TYPE_DICTIONARY, "losing_streak": NUMBER, "media_conference": TYPE_DICTIONARY,
 	"media_memory": TYPE_DICTIONARY, "merger_cut_due": NUMBER, "midseason": TYPE_DICTIONARY,
-	"my_first_season": NUMBER, "my_list": TYPE_ARRAY, "names_real": NUMBER, "news": TYPE_ARRAY,
+	"my_first_season": NUMBER, "my_list": TYPE_ARRAY, "names_real": NUMBER, "news": TYPE_ARRAY, "rival_budgets": TYPE_DICTIONARY,
 	"offseason_log": TYPE_ARRAY, "offseason_staff": TYPE_DICTIONARY, "offseason_year": NUMBER,
 	"opening_draft": NUMBER, "pick_got": TYPE_DICTIONARY, "pick_owner": TYPE_DICTIONARY,
 	"postseason_intro_seen": NUMBER, "preseason": TYPE_DICTIONARY, "preseason_run_debt": NUMBER,
