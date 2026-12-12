@@ -504,6 +504,26 @@ IZL=[IZ+float(_dz[i]) for i in range(N)];GZL=[z+0.2 for z in IZL]
 SCAL=0.25
 _ro=lambda i:(RF[i]-IN[i]).normalized()
 INS=[IN[i]+_ro(i)*SCAL*(math.sin(math.pi*(i%K)/K)-2/math.pi) for i in range(N)]
+# The floodlight gantry's front edge is not on the fabric's edge (S3d, 12 Dec 2026). Google Earth height hovers, 24
+# radial lines across inner_c (4 each at 6 places round the ground, 0.5 m apart, straight down at 0.095 m a pixel):
+# the roof reads 45-47 m ASL, the lamp row 47 m, then the seats 7-13 m. The last roof/lamp reading before the seats lies
+# (field-side of inner_c, mean of 4 lines) 1.75 m at bearing 292, 1.9 at 240, 1.75 at 223, 1.1 at 354, 0.0 at 90 and
+# 0.4 at 186: one smooth curve, 0.91 m in all round and 1.05 m more on the west, 0.12 m north (fit rms 0.18 m; inner_c is the
+# fabric's bright edge, which the dark steel beyond it does not show from above). The rim beam, its white band, the
+# lilac line, the chord, the pods and the lamps sit on RIM, RIMW m field-side of the fabric's edge; the walkway deck
+# runs from RIM back over the gap (and over the fabric, 1.3 m deep at least, where RIMW is small).
+# Kept only where the turf agrees (S3d bearing test, photo 2a): the 2a lit area's west-end tips are cast from bearings
+# 286-296 and all three tips come nearer the photo with the move; its middle edge and east-end tips are cast from 219-251,
+# where the tips improve but four edge points overshoot by 0.6-1.85 deg at the same bearings, so that part is held
+# back until something else explains it. Full move at 280-305, tapering to none at 262 and 322; untested elsewhere.
+def _rwin(a):
+    if os.environ.get('OPTUS_NO_RWIN'):return 0.0   # A/B test: the gantry as on main
+    b=(90.0-math.degrees(a))%360.0
+    return 0.0 if b<=262 or b>=322 else (b-262)/18 if b<280 else 1.0 if b<=305 else (322-b)/17
+def RIMW(i):
+    a=math.atan2(INS[i].y-SH.OC[1],INS[i].x-SH.OC[0]);return _rwin(a)*max(0.0,0.911-1.046*math.cos(a)+0.115*math.sin(a))
+RIM=[INS[i]-_ro(i)*RIMW(i) for i in range(N)]
+RIMD=[RIM[i]+_ro(i)*max(1.3,RIMW(i)) for i in range(N)]   # the deck's back edge
 T=14;rows=[]
 _env=lambda t:min(1.0,t/0.1,(1.0-t)/0.25)
 # the membrane's dip below the fascia-to-inner-edge line, along the trusses (DIP) and mid-bay (DIPM), measured by
@@ -565,17 +585,18 @@ oc=Vector((SH.OC[0],SH.OC[1],0))
 # the rim (photo 3a, under the near rim): one level ring beam, light grey, tall enough to close each vault's end, so
 # from below the opening reads as a smooth ellipse; a thin lilac LED line along its foot, and behind it, on the beam's
 # underside, the lamps' warm strip (white by day: photo 2a's thin bright band)
-wall(INS,lambda i:IZL[i]-0.3,lambda i:IZL[i]-0.15,MW,1e6,1e6,outward=False,ctr=oc)
+wall(RIM,lambda i:IZL[i]-0.3,lambda i:IZL[i]-0.15,MW,1e6,1e6,outward=False,ctr=oc)
 # above that thin pale edge, the floodlight gantry's girder (photo 2a near right, full resolution): a dark slate box,
 # ~1 m deep, with a walkway deck on top (2a 60-93 grey against the sky; it was a white band, the biggest rim fault)
 MGT=mat('optus_gantry',0.6)
 # Round rim+pods 2 (jury: the solid 1 m band read as a flat ribbon; 2a shows an open walkway, sky between its posts):
 # a 0.35 m girder, the deck on it, and above the deck only posts and two rails (_gantry_rails below)
-wall(INS,lambda i:IZL[i]-0.15,lambda i:GZL[i],MGT,1e6,1e6,outward=False,ctr=oc)
-flat(INS,lambda i:GZL[i],[INS[i]+_ro(i)*1.3 for i in range(N)],lambda i:GZL[i],MGT)
-_INB=[INS[i]+_ro(i)*0.2 for i in range(N)];MRB=mat('optus_rimlight',0.5,tex='white')
-flat(INS,lambda i:IZL[i]-0.3,_INB,lambda i:IZL[i]-0.3,MRB,up=False)
-_lil=[INS[i]-_ro(i)*0.06 for i in range(N)]
+wall(RIM,lambda i:IZL[i]-0.15,lambda i:GZL[i],MGT,1e6,1e6,outward=False,ctr=oc)
+flat(RIM,lambda i:GZL[i],RIMD,lambda i:GZL[i],MGT)   # the walkway deck, from the rim beam back
+flat(RIM,lambda i:IZL[i]-0.15,INS,lambda i:IZL[i]-0.15,MGT,up=False,sel=lambda i:RIMW(i)>0.05)   # its underside in front of the fabric
+_INB=[RIM[i]+_ro(i)*0.2 for i in range(N)];MRB=mat('optus_rimlight',0.5,tex='white')
+flat(RIM,lambda i:IZL[i]-0.3,_INB,lambda i:IZL[i]-0.3,MRB,up=False)
+_lil=[RIM[i]-_ro(i)*0.06 for i in range(N)]
 _ring=lambda R,z,r,m:[tube(Vector((R[i].x,R[i].y,z(i))),Vector((R[(i+1)%N].x,R[(i+1)%N].y,z((i+1)%N))),r,m) for i in range(N)]
 _ring(_lil,lambda i:IZL[i]-0.24,0.07,MLL)   # the lilac LED line
 # the lilac after dark follows each bay's arch on the fabric's underside (photo 3a: purple arcs from truss to truss at
@@ -646,18 +667,19 @@ for bi in range(NB):
     # at the inner edge the thick tube climbs to the rim's own chord (below), a post and a brace (photo 2a: each truss
     # runs into the rim, no square end)
     RC=-0.51   # the rim chord's centre, 0.75 m under the edge (ub adds -0.24)
-    tube(ub(1,0,TZ),ub(1,0,RC),0.06,MGT);tube(ub(1-1.2/L_,0,TZ),ub(1,0,RC),0.05,MGT)
+    _rc=Vector((RIM[i].x,RIM[i].y,ub(1,0,RC).z))   # on the rim beam, RIMW in front of the fabric's edge
+    tube(ub(1,0,TZ),_rc,0.06,MGT);tube(ub(1-1.2/L_,0,TZ),_rc,0.05,MGT)
 # the rim's chord (photo 2a near right, full resolution): a pale tube ringing the opening 0.3 m under the rim's white
 # edge, hung from it on short brackets every 2 m; every truss's box and thin tube run into it
 # Round rim+pods 2: 2a reads this tube grey (112, 104, 80) under a thin pale line, not a thick cream band: thinner,
 # in a grey paint (the lit steel's response is near one to one), brackets in the gantry's slate
 MRT=mat('membrane_lit_rimtube',0.6)
-_ring(INS,lambda i:IZL[i]-0.75,0.1,MRT)
-for i in range(0,N,2):tube(Vector((INS[i].x,INS[i].y,IZL[i]-0.75)),Vector((INS[i].x,INS[i].y,IZL[i]-0.3)),0.04,MGT)
+_ring(RIM,lambda i:IZL[i]-0.75,0.1,MRT)
+for i in range(0,N,2):tube(Vector((RIM[i].x,RIM[i].y,IZL[i]-0.75)),Vector((RIM[i].x,RIM[i].y,IZL[i]-0.3)),0.04,MGT)
 # between the chord and the edge, the dark rib ladder (2a): slate diagonals zig-zagging from bracket to bracket
 for i in range(0,N,2):
     j=(i+2)%N;a_,b_=(IZL[i]-0.68,IZL[j]-0.34) if (i//2)%2 else (IZL[i]-0.34,IZL[j]-0.68)
-    tube(Vector((INS[i].x,INS[i].y,a_)),Vector((INS[j].x,INS[j].y,b_)),0.035,MGT)
+    tube(Vector((RIM[i].x,RIM[i].y,a_)),Vector((RIM[j].x,RIM[j].y,b_)),0.035,MGT)
 def box(q,d,a,b,z0,z1,mi):   # an upright box at q: a half-depth along d, b half-width across it
     sd=Vector((-d.y,d.x,0));pts=[q+d*a_+sd*b_ for a_,b_ in((-a,-b),(a,-b),(a,b),(-a,b))]
     lo=[P(p_,z0) for p_ in pts];hi=[P(p_,z1) for p_ in pts]
@@ -675,7 +697,7 @@ def box(q,d,a,b,z0,z1,mi):   # an upright box at q: a half-depth along d, b half
 # backwards, so 2a's camera saw the dark inside), its far wing curving away into shade; narrower at the foot (a "D"
 # seen side on); two small dark grilles side by side low in the middle of the face.
 def pod(i):
-    ro=_ro(i);sd=Vector((-ro.y,ro.x,0));R=2.0;cc=IN[i]+ro*(0.3+R);A=0.75;na=10;z0,z1=IZL[i]-2.5,IZL[i]-0.3;LEAN=0.5
+    ro=_ro(i);sd=Vector((-ro.y,ro.x,0));R=2.0;cc=IN[i]+ro*(0.3+R-RIMW(i));A=0.75;na=10;z0,z1=IZL[i]-2.5,IZL[i]-0.3;LEAN=0.5
     def arc(a,r,z):   # the face leans in at the foot (LEAN m nearer the pitch) and narrows to 0.7 of its top width
         aa=a*(0.7+0.3*(z-z0)/(z1-z0))
         return cc-ro*(LEAN*(z1-z)/(z1-z0))+(-ro*math.cos(aa)+sd*math.sin(aa))*r
@@ -719,12 +741,14 @@ def obox(c,f,s,u,hf,hs,hu,mi):   # a box centred at c on the axes f (forward), s
 # near upright (tilted 12 deg, so by day they take the sky's light and read pale, as 2a's), slats in the case's paint
 # between narrow lit lines (the night glow keeps its lines)
 import random as _rd_;_rng=_rd_.Random(202)
+_HE0=json.load(open(os.path.join(me_dir,'survey','halo.json')))['end']
 for i in range(N):
     ro=_ro(i);sd=Vector((-ro.y,ro.x,0))
     for back in((0,1) if _rng.random()<0.8 else (_rng.randrange(2),)):
-        q=INS[i]+ro*(1.0 if back else 0.4)+sd*_rng.uniform(-0.25,0.25)
+        q=RIM[i]+ro*(1.0 if back else 0.4)+sd*_rng.uniform(-0.25,0.25)
         zh=GZL[i]+(2.0 if back else 1.25)+_rng.uniform(-0.25,0.35)
         tl=math.radians(_rng.uniform(5,20));yw=_rng.uniform(-0.25,0.25)
+        if os.environ.get('OPTUS_NO_HALO')!='1' and math.hypot(q.x-_HE0['c'][0],q.y-_HE0['c'][1])<_HE0['r']+0.4 and q.x>_HE0['cut_x']-0.4:continue   # under HALO's lookout floor (42.1 m)
         fo=(-ro*math.cos(yw)+sd*math.sin(yw));so=Vector((-fo.y,fo.x,0))
         f=fo*math.cos(tl)-Vector((0,0,1))*math.sin(tl);u=fo*math.sin(tl)+Vector((0,0,1))*math.cos(tl)
         c_=Vector((q.x,q.y,zh))
@@ -734,8 +758,8 @@ for i in range(N):
             z0_=-0.15+k*0.12;fc=c_+f*0.16
             face([bm.verts.new(fc+so*a+u*b) for a,b in((-0.24,z0_),(0.24,z0_),(0.24,z0_+0.04),(-0.24,z0_+0.04))],MLP,None,f)
 # the walkway's open rail (2a: posts and two rails with sky between, no solid band)
-_ring(INS,lambda i:GZL[i]+1.1,0.04,MGT);_ring(INS,lambda i:GZL[i]+0.55,0.03,MGT)
-for i in range(0,N,3):tube(Vector((INS[i].x,INS[i].y,GZL[i])),Vector((INS[i].x,INS[i].y,GZL[i]+1.1)),0.035,MGT)
+_ring(RIM,lambda i:GZL[i]+1.1,0.04,MGT);_ring(RIM,lambda i:GZL[i]+0.55,0.03,MGT)
+for i in range(0,N,3):tube(Vector((RIM[i].x,RIM[i].y,GZL[i])),Vector((RIM[i].x,RIM[i].y,GZL[i]+1.1)),0.035,MGT)
 # the lower lamp platform under the roof's back at truss 41-42 (photo 2a near right, full resolution: a 14 m pale grey
 # walkway hung under the fabric with a rail and a row of six lamp heads aimed at the pitch; located by marching 2a's
 # camera rays through its ends to where they pass ~2 m under the fabric: 39.5, -96.5 to 37.5, -107.0, fabric 38-40 m)
@@ -777,11 +801,14 @@ for bi in range(NB):
     # brightest thing there; 2a shows none) in the gantry's slate
     tube(at(1,top(1),-HW),at(1,top(1),HW),0.08,MGT)
     for sg in(-1,1):tube(at(0,0.0,sg*HW),at(0,top(0),sg*HW),0.15,MW);tube(at(1,0.0,sg*HW*0.5),at(1,top(1),sg*HW),0.15,MGT)
-_ring([INS[i]+_ro(i)*1.3 for i in range(N)],lambda i:GZL[i],0.08,MGT)   # the gantry deck's back edge, dark
+_ring(RIMD,lambda i:GZL[i],0.08,MGT)   # the gantry deck's back edge, dark
 
 # --- HALO, the rooftop climb's platform on the west roof (survey/halo.json, traced off the straight-down Google Earth
 # shot): a deck whose outline is the hull of the lean-out ring and the half-round lookout, an open centre in the ring,
-# an oval opening in the deck, glass rails round every edge, a lift/stair drum.
+# an oval opening in the deck, glass rails round every edge, a lift/stair drum. Its own mesh ('halo'): HALO opened in
+# 2021, so a check against an older photo (2a, Jan 2018) builds without it (OPTUS_NO_HALO=1, never shipped).
+_NOHALO=os.environ.get('OPTUS_NO_HALO')=='1'
+_bmM,_uvM=bm,uv;bm=bmesh.new();uv=bm.loops.layers.uv.new('UVMap')
 HJ=json.load(open(os.path.join(me_dir,'survey','halo.json')))
 def _circ(c,r,n=48,a0=0.0):return [(c[0]+r*math.cos(a0+2*math.pi*k/n),c[1]+r*math.sin(a0+2*math.pi*k/n)) for k in range(n)]
 def _hull(pts):
@@ -798,8 +825,28 @@ def _caps(a,b,r,n=24):
     return [(b[0]+r*math.cos(ang-math.pi/2+math.pi*k/n),b[1]+r*math.sin(ang-math.pi/2+math.pi*k/n)) for k in range(n+1)]+\
            [(a[0]+r*math.cos(ang+math.pi/2+math.pi*k/n),a[1]+r*math.sin(ang+math.pi/2+math.pi*k/n)) for k in range(n+1)]
 _hr=HJ['ring'];_he=HJ['end'];_ho=HJ['opening'];ZH=HJ['deck_top'];ZH0=ZH-HJ['deck_thick']
-_out=_hull(_circ(_hr['c'],_hr['r_out'],96)+_circ(_he['c'],_he['r'],96))
-_holes=[_circ(_hr['c'],_hr['r_in'],72),_caps(_ho['a'],_ho['b'],_ho['r'])]
+# The deck west of cut_x keeps its traced outline (hull of the ring and deck_end); east of it the lookout is its own D
+# (straight-down Google Earth, 12 Dec 2026): a walk 1.2 m wide on the arms and 2.1 m at the tip round a see-through
+# grating, where a solid half-disc had stood 1.9 m too far south and thrown a full shadow on the turf.
+_XC=_he['cut_x']
+def _clipx(L,xc):   # the part of the closed loop L west of x=xc (Sutherland-Hodgman, one edge)
+    o=[]
+    for k in range(len(L)):
+        a=L[k];b=L[(k+1)%len(L)];ia=a[0]<=xc;ib=b[0]<=xc
+        if ia:o.append(a)
+        if ia!=ib:t=(xc-a[0])/(b[0]-a[0]);o.append((xc,a[1]+t*(b[1]-a[1])))
+    return o
+def _arcx(c,r,xc,n=72):   # the arc of circle (c,r) east of x=xc, south end to north end, ends on x=xc
+    h=math.acos(max(-1.0,min(1.0,(xc-c[0])/r)));return [(c[0]+r*math.cos(-h+2*h*k/n),c[1]+r*math.sin(-h+2*h*k/n)) for k in range(n+1)]
+_w=_clipx(_hull(_circ(_hr['c'],_hr['r_out'],96)+_circ(HJ['deck_end']['c'],HJ['deck_end']['r'],96)),_XC)
+_k=[k for k in range(len(_w)) if abs(_w[k][0]-_XC)<1e-9 and abs(_w[(k+1)%len(_w)][0]-_XC)<1e-9][0]   # the cut edge, south->north
+_w=_w[_k:]+_w[:_k];_D=_arcx(_he['c'],_he['r'],_XC)
+assert _w[0][1]<_D[0][1]-0.5 and _D[-1][1]<_w[1][1]+0.1,'lookout D must sit inside the cut edge'
+# the D's north end and the deck's north edge meet within a few cm: drop the deck's cut point when the D's is north of it
+_out=[_w[0]]+_D+(_w[1:] if _D[-1][1]<_w[1][1]-0.02 else _w[2:])
+print('HALO lookout D: cut %.1f south step %.2f m, north step %.2f m'%(_XC,_D[0][1]-_w[0][1],_w[1][1]-_D[-1][1]))
+_grate=_arcx(_he['grate_c'],_he['grate_r'],_XC,48)
+_holes=[_circ(_hr['c'],_hr['r_in'],72),_caps(_ho['a'],_ho['b'],_ho['r']),_grate]
 def _loopfill(loops,z,up):
     es=[]
     for L in loops:
@@ -818,12 +865,32 @@ def _band(L,z0,z1,mi,inside=False):
         face(vs,mi,[(0,0),(1,0),(1,1),(0,1)],n)
 _band(_out,ZH0,ZH,MST)
 for L in _holes:_band(L,ZH0,ZH,MST,inside=True)
-for L in [_out]+_holes:
+for L in [_out]+_holes[:2]:   # glass rails on every edge but the grating's (it is floor, walked on)
     _band(L,ZH,ZH+HJ["rail_h"],MG)
     for k in range(len(L)):
         a=L[k];b=L[(k+1)%len(L)];tube(Vector((a[0],a[1],ZH+HJ['rail_h'])),Vector((b[0],b[1],ZH+HJ['rail_h'])),0.05,MST)
+# the lookout's grating floor: matt steel bars (no glass sheet), bearing bars north-south at 'pitch', cross bars at
+# 'cross'; Google Earth sees the seats through it, so mostly air (94% open). Its own mesh, named nocast_*: the game
+# draws no shadow from it (GroundModels). The sun's shadow map drew the 3 cm bars as thick lines, and the turf took
+# about half shade from a floor that lets 94% through: a dome on 2a's turf where the real floor throws ~6% (S3d).
+_gc,_gr,_gb=_he['grate_c'],_he['grate_r'],_he['bar'];_gz=ZH-_gb
+_bm0,_uv0=bm,uv;bm=bmesh.new();uv=bm.loops.layers.uv.new('UVMap')
+_x=_XC+_he['pitch']/2
+while _x<_gc[0]+_gr:
+    _h=math.sqrt(max(0.0,_gr*_gr-(_x-_gc[0])**2));tube(Vector((_x,_gc[1]-_h,_gz)),Vector((_x,_gc[1]+_h,_gz)),_gb,MST);_x+=_he['pitch']
+_y=_gc[1]-_gr+_he['cross']/2
+while _y<_gc[1]+_gr:
+    _h=math.sqrt(max(0.0,_gr*_gr-(_y-_gc[1])**2));tube(Vector((max(_XC,_gc[0]-_h),_y,_gz)),Vector((_gc[0]+_h,_y,_gz)),_gb,MST);_y+=_he['cross']
+_gme=bpy.data.meshes.new('nocast_halo_grating')
+for _m in me.materials:_gme.materials.append(_m)
+bm.to_mesh(_gme);bm.free();bm,uv=_bm0,_uv0
 _hd=HJ['drum'];_dc=_circ(_hd['c'],_hd['r'],32);_band(_dc,ZH,ZH+_hd['h'],MW)
 face([P(Vector((x,y,0)),ZH+_hd['h']) for x,y in _dc],MW,[(0,0)]*len(_dc),Vector((0,0,1)))
+_hme=bpy.data.meshes.new('halo')
+for _m in me.materials:_hme.materials.append(_m)
+bm.to_mesh(_hme);bm.free();bm,uv=_bmM,_uvM
+if not _NOHALO:
+    for _n,_me in (('halo',_hme),('nocast_halo_grating',_gme)):bpy.context.scene.collection.objects.link(bpy.data.objects.new(_n,_me))
 
     # Google Earth (east and north close views): no white Y columns outside the glass, only slim white posts in the
     # dark open strip between the glass's head and the roof's fascia (drawn in the glass texture, bronze.py).
