@@ -1,6 +1,6 @@
 extends RefCounted
 ## Two long-career questions from the same seeded careers (T8.88 / P-80 the fun
-## floor, T8.50 what long careers do with 90+ ceilings). Measurement only.
+## floor, T8.50 what long careers do with 92+ ceilings). Measurement only.
 ##
 ## A career is tools/balance/dynasty.gd's: the upside League Draft for a seeded
 ## club, then each season played through the shipped code. MANAGE and COACH pick
@@ -53,7 +53,7 @@ static func source_of(p: Dictionary) -> String:
 	if peak > 0.0 and absf(roundf(peak) - pot) <= 0.5:
 		return "peak"
 	var head := float(p.get("overall", 0)) + Potential._headroom(float(p.get("age", 26.0)))
-	return "headroom" if pot <= head + 3.5 else "pedigree"
+	return "headroom" if pot <= head + 2.52 else "pedigree"
 
 
 func _career(seed: int, seasons: int, manage: String, coach: bool) -> void:
@@ -160,7 +160,7 @@ func _scan(gs, seed: int, season: int, track: Dictionary) -> void:
 			r["last_pot"] = pot
 			r["last_year"] = year
 			r["maxpot"] = maxi(int(r["maxpot"]), pot)
-			if pot >= 90 and float(r["age90"]) < 0.0:
+			if pot >= 92 and float(r["age90"]) < 0.0:
 				r["age90"] = age
 				r["ovr90"] = ovr
 			if ovr > int(r["peak"]):
@@ -171,8 +171,8 @@ func _scan(gs, seed: int, season: int, track: Dictionary) -> void:
 				if not cuts.has(key):
 					cuts[key] = [0, 0, 0]
 				cuts[key][0] += 1
-				cuts[key][1] += 1 if pot >= 90 else 0
-				cuts[key][2] += 1 if ovr >= 90 else 0
+				cuts[key][1] += 1 if pot >= 92 else 0
+				cuts[key][2] += 1 if ovr >= 92 else 0
 	var keys := cuts.keys()
 	keys.sort()
 	for key in keys:

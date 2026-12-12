@@ -4,22 +4,23 @@ extends RefCounted
 ## "Training and potential, his design (2026-11-17)"; TODO row 204).
 ##
 ## Growth is XP earned: a week's XP is two-thirds match, one-third training.
-## A kid drafted at 60 who plays every ordinary game reaches his potential
-## after the games in PACE (85 and up: 150 games). The same potential earns
-## the same rating points a game whatever he was drafted at, so a 70 gets
-## there before a 60. XP is priced in rating points (xp_per_point), so the
+## A kid drafted at 71 who plays every ordinary game reaches his potential
+## after the games in PACE (89 and up: 150 games). The same potential earns
+## the same rating points a game whatever he was drafted at, so a 78 gets
+## there before a 71. XP is priced in rating points (xp_per_point), so the
 ## pace holds for every role and every rating.
 ##
 ## Every attribute but Discipline and Work Rate also moves with his age, a
 ## little each round (age_round; RATING_REBUILD §4). Once his career is over
-## every season's gains are temporary and he falls 2, 3, 2, 3. How long he
+## every season's gains are temporary and he falls 1.44, 2.16, 1.44, 2.16. How long he
 ## lasts is rolled from real careers with a similar peak (career_last).
 
-## [potential, games to reach it from a draft rating of 60]. 85 and up: 150.
-## Between two rows the games fill in a straight line (72 -> 110).
-const PACE := [[65, 65], [70, 100], [75, 125], [80, 140], [85, 150]]
+## [potential, games to reach it from a draft rating of 70.8]. 88.8 and up:
+## 150. Between two rows the games fill in a straight line (79.44 -> 110).
+## The 1 Dec table's 65, 70, 75, 80, 85 and 60 on the 12 Dec scale.
+const PACE := [[74.4, 65], [78.0, 100], [81.6, 125], [85.2, 140], [88.8, 150]]
 ## The draft rating the games are counted from.
-const DRAFT_BASE := 60.0
+const DRAFT_BASE := 70.8
 ## The share of growth from matches.
 const MATCH_SHARE := 2.0 / 3.0
 ## The share of growth from training.
@@ -32,21 +33,22 @@ const VFL_SHARE := 0.5
 ## before; 150 games is the pace of ordinary games.
 const ORDINARY_GAME_XP := 37.0
 
-## The fall a season once his career is over: 2, 3, 2, 3 (2.5 a season).
-const FALL := [2, 3]
+## The fall a season once his career is over: 1.44, 2.16, 1.44, 2.16 (1.8 a
+## season; 2 and 3 before the 12 Dec rescale).
+const FALL := [1.44, 2.16]
 ## A season he missed this many games injured takes a quarter of a season off
 ## his career.
 const INJURY_GAMES := 10
 ## The share of a season taken off.
 const INJURY_CUT := 0.25
 ## Breakouts: about half a player a club a season, a mid-tier player (rated
-## 60 to 75, any age), +4 to +6 that he keeps on each of the three attributes
+## 71 to 82, any age), +4 to +6 that he keeps on each of the three attributes
 ## his position weighs most (RATING_REBUILD §4).
 const BREAKOUTS_PER_CLUB := 0.5
 ## The lowest OVR for a breakout.
-const BREAKOUT_MIN := 60
+const BREAKOUT_MIN := 71
 ## The highest OVR for a breakout.
-const BREAKOUT_MAX := 75
+const BREAKOUT_MAX := 82
 ## The jump's range on each attribute.
 const BREAKOUT_JUMP := [4, 6]
 ## The attributes that jump.
@@ -74,7 +76,7 @@ const CAREER_FROM := 1990
 const CAREER_TO := 2008
 ## Similar peak: within this of his potential, wider while fewer than
 ## CAREER_MIN careers match.
-const CAREER_NEAR := 3
+const CAREER_NEAR := 2
 ## The fewest matching careers before the window stops widening.
 const CAREER_MIN := 10
 ## The last season the real-player data runs to: a real_last at or past it
@@ -84,24 +86,25 @@ const DATA_LAST := 2025
 
 ## Rating points a game for this potential (ordinary senior games, every game).
 static func points_per_game(pot: int) -> float:
-	if pot >= int(PACE[PACE.size() - 1][0]):
-		return (float(pot) - DRAFT_BASE) / float(PACE[PACE.size() - 1][1])
-	if pot <= int(PACE[0][0]):
+	var top := float(pot)
+	if top >= float(PACE[PACE.size() - 1][0]):
+		return (top - DRAFT_BASE) / float(PACE[PACE.size() - 1][1])
+	if top <= float(PACE[0][0]):
 		return (float(PACE[0][0]) - DRAFT_BASE) / float(PACE[0][1])
 	for i in range(PACE.size() - 1):
 		var a: Array = PACE[i]
 		var b: Array = PACE[i + 1]
-		if pot <= int(b[0]):
-			var t := float(pot - int(a[0])) / float(int(b[0]) - int(a[0]))
+		if top <= float(b[0]):
+			var t := (top - float(a[0])) / (float(b[0]) - float(a[0]))
 			var games := float(a[1]) + t * float(int(b[1]) - int(a[1]))
-			return (float(pot) - DRAFT_BASE) / games
+			return (top - DRAFT_BASE) / games
 	return 0.0
 
 
-## Games to his potential from a draft rating of 60 (the pace table read back).
+## Games to his potential from a draft rating of 70.8 (the pace table read back).
 static func games_to_potential(pot: int) -> float:
 	var ppg := points_per_game(pot)
-	return (float(maxi(pot, int(DRAFT_BASE + 1))) - DRAFT_BASE) / ppg if ppg > 0.0 else 0.0
+	return (maxf(float(pot), DRAFT_BASE + 0.72) - DRAFT_BASE) / ppg if ppg > 0.0 else 0.0
 
 
 ## The XP one point of his rating costs now: the cheapest of his position's
@@ -148,7 +151,7 @@ static func match_xp(p: Dictionary, game: float, per_point := -1.0) -> float:
 		return 0.0
 	if per_point < 0.0:
 		per_point = xp_per_point(p)
-	return points_per_game(int(p.get("potential", Rating.ovr(p, 60)))) * MATCH_SHARE \
+	return points_per_game(int(p.get("potential", Rating.ovr(p, 71)))) * MATCH_SHARE \
 			* game * per_point
 
 
@@ -156,7 +159,7 @@ static func match_xp(p: Dictionary, game: float, per_point := -1.0) -> float:
 static func train_xp(p: Dictionary, per_point := -1.0) -> float:
 	if per_point < 0.0:
 		per_point = xp_per_point(p)
-	return points_per_game(int(p.get("potential", Rating.ovr(p, 60)))) * TRAIN_SHARE \
+	return points_per_game(int(p.get("potential", Rating.ovr(p, 71)))) * TRAIN_SHARE \
 			* per_point
 
 
@@ -240,7 +243,7 @@ static func career_last(p: Dictionary, season_year: int) -> float:
 		var start := _first_season(p, season_year)
 		var played := maxi(0, season_year - start)
 		var rng := Prospects._rng_for("%s|career" % str(p.get("id", "")))
-		var pot := int(p.get("potential", Rating.ovr(p, 60)))
+		var pot := int(p.get("potential", Rating.ovr(p, 71)))
 		var n := roll_seasons(pot, Traits.fine_wine(p), played + 1, rng)
 		last = float(start - 1 + n)
 	last = maxf(last, float(season_year))
@@ -287,9 +290,9 @@ static func summer(p: Dictionary, year: int) -> int:
 		# headline can sit above it (independent review, 2026-11-28).
 		var now := int(Rating.ovr_at_own(p, 0))
 		var n := int(p.get("decline_n", 0))
-		var fall := int(FALL[n % FALL.size()])
+		var fall := float(FALL[n % FALL.size()])
 		p["decline_n"] = n + 1
-		p["attr"] = Rating.shift_to(a, Rating.apos_of(p), float(now - fall))
+		p["attr"] = Rating.shift_to(a, Rating.apos_of(p), float(now) - fall)
 	return int(Rating.ovr(p)) - ov
 
 
@@ -298,8 +301,8 @@ static func summer(p: Dictionary, year: int) -> int:
 ## is valued at the rating he comes back at"): the summer after his injury
 ## season a player flagged "rehab" closes Potential.rehab_pull(age) of the gap
 ## to his POT, every attribute but Discipline moved evenly (Rating.shift_to),
-## and the flag goes. At least 2 points, or the whole gap. Returns the rise.
-## Example: 60 with POT 80 at 27 rises 0.9 x 20 = 18, to 78.
+## and the flag goes. At least 1.44 points, or the whole gap. Returns the rise.
+## Example: 71 with POT 85 at 27 rises 0.9 x 14 = 12.6, to 84.
 static func rehab_bounce(p: Dictionary) -> int:
 	if not bool(p.get("rehab", false)):
 		return 0
@@ -311,7 +314,7 @@ static func rehab_bounce(p: Dictionary) -> int:
 	var gap := float(int(p.get("potential", ov)) - ov)
 	if gap <= 0.0:
 		return 0
-	var rise := maxf(gap * Potential.rehab_pull(float(p.get("age", 26.0))), minf(gap, 2.0))
+	var rise := maxf(gap * Potential.rehab_pull(float(p.get("age", 26.0))), minf(gap, 1.44))
 	var own := int(Rating.ovr_at_own(p, 0))
 	p["attr"] = Rating.shift_to(a, Rating.apos_of(p), float(own) + rise)
 	# A hybrid's headline can move more than his own position did: never past POT.
@@ -350,7 +353,7 @@ static func _take_back(a: Dictionary, gains: Dictionary, share: float) -> void:
 ## gains 4 to 6 on each of the three attributes his position weighs most
 ## (top_weighted) and keeps it. Returns [[id, OVR change]].
 ## Example: a Midfielder who rolls +5 gains 5 Contested ball, Kicking and
-## Handballing (weights 22, 12 and 12 of 100): OVR +2.3.
+## Handballing (weights 22, 12 and 12 of 100): OVR +1.7 (+2.3 before the 12 Dec rescale).
 static func breakouts(code: String, arr: Array, year: int) -> Array:
 	var eligible := []
 	for p in arr:

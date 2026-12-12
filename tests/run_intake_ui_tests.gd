@@ -445,7 +445,10 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 		var signed: int = taken + (0 if son.is_empty() else 1)
 		# Taking him is our last pick, as for a rival: we stay in the draft until
 		# a pass takes nobody.
-		_check(draft.count() == signed and draft.passed_clubs.has(draft.user_club) == son.is_empty()
+		# Signing him can fill our list, and a full list is out of the draft
+		# too (on the 12 Dec three-season ratings Fremantle keeps three more men).
+		var out: bool = son.is_empty() or draft._list_full(draft.user_club)
+		_check(draft.count() == signed and draft.passed_clubs.has(draft.user_club) == out
 				and (son.is_empty() or draft.drafted_by(str(son["id"])) == draft.user_club),
 				"A tap on Pass leaves the draft, or signs a son no club bid on (%s: %d signed, want %d)" % [tag, draft.count() - taken, signed - taken])
 		_check(bool(_state.get("_dirty")), "Passing is kept: the career is marked for saving (%s)" % tag)
@@ -463,8 +466,11 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 func _test_bid_sheet_by_taps(do_match: bool) -> void:
 	var tag := "Match" if do_match else "Let him go"
 	_offseason_open("FRE")
-	# Three men delisted, so the list has room to match a bid after our own pick.
-	for i in range(3):
+	# Six men delisted, so the list has room to match a bid after our own pick
+	# (three left none on the 12 Dec three-season ratings, where Fremantle
+	# keeps three more men through the off-season, and the draft ended with
+	# every list full at pick 53).
+	for i in range(6):
 		_state.my_list.pop_back()
 	if not _state.begin_intake_draft():
 		_check(false, "The draft opens for the bid sheet (%s)" % tag)

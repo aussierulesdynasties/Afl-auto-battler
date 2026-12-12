@@ -92,16 +92,20 @@ the recipes alone.
 | Old spread | Marking, Endurance and Work Rate keep the new order of the players on the 30 Nov file's spread, 1-92; a Speed over 70 keeps 22/28 of what is over 70 | 1 Dec, #2415 |
 | His list | 72 players' weighted skills moved together until the overall read the number the director gave or passed | 1 Dec, #2415 |
 | Volume | Kicking and Handballing: 60% the recipe, 40% kicks or handballs a game (5+ games) | 1 Dec, #2415 |
-| Roles | 59 players rated at a position other than Wheelo's: 7 his calls, 48 by the shape of their skills, 4 in the file only | 1 Dec, #2415 |
+| Roles | 67 players rated at a position other than Wheelo's: 7 his calls, 14 Wings (his call, 12 Dec; the four Champion Data lists as defenders keep the back line as their second), 42 by the shape of their skills, 4 in the file only | 1 Dec, #2415; 12 Dec |
 | Landing | 36 players' last point or two onto the signed-off list, on one skill (two take more) | 1 Dec, #2415 |
-| Three seasons | Every skill but Speed reads 2026 (half), 2025 and 2024 (a quarter each), by games, where that lifts the overall; 232 players, only men with a 2026 season | 4 Dec, #2521 |
-| After | McCluggage 84; five rucks' Ruck on their own hit-out numbers, Gawn 93 | 4 Dec, #2521; 11 Dec, #2650 |
+| After | McCluggage's skills up 9; five rucks' Ruck on their own hit-out numbers. The shape stays; the overall is the three seasons' (Gawn 95) | 4 Dec, #2521; 11 Dec, #2650 |
+| Three seasons | Every player with a season in 2024-26 (720 of 724) lands on his three-season overall. His skills are as the recipes rate each season; a season of under 6 games is left out unless it is all he has; 2026 weighs half, 2025 0.3, 2024 0.2, each times its games out of 22; his games (Durability) are a tenth of the overall; each position's regulars (12+ games in 2026) keep the average they read on 12 Dec; a Wing reads his Wing weights alone. Speed never moves: his other weighted skills move together, whole points, until the game's overall reads it, then a last point on one skill. Replaces the 4 Dec lift-only raise (#2521) | 12 Dec |
+| Picks | The director's own overalls, landed the same way, last: Dawson 89, Xerri 84, Elliott 83, Idun 83, McCreery 81, Hill 80 and Acres 76 (both Wings) (`picks.csv`) | 12 Dec |
 
 The one-off decisions are tables in `tools/wheelo/start_2026/`, a reason on each row. `heights.csv` there holds the
 heights these ratings were worked out on, for the 178 players whose height the 11 Dec club lists changed.
-`python3 tools/wheelo/attributes.py 2026 --diff` shows how a rebuild differs from the file (nothing, as of 12 Dec); it
-needs the speed records in `C:/kt/speed`. Change a 2026 rating in these tables or steps, never in the file alone.
-The list's skill moves were worked out on the 1 Dec weights: new weights need them worked out again.
+`python3 tools/wheelo/attributes.py 2026 --diff` shows how a rebuild differs from the file (nothing, as of 12 Dec).
+Speed comes from the speed records in `C:/kt/speed`; where they are not, a rebuild keeps the file's Speed and
+speed_src, so it gives the same file anywhere. Change a 2026 rating in these tables or steps, never in the file alone.
+The list's skill moves were worked out on the 1 Dec weights. For the 720 players the three seasons land, the list,
+landing and after rows now leave only the shape they give his skills (and any Speed they move); their overalls
+(on the 1 Dec scale) no longer decide his.
 
 **In-match modifiers:** fitness (energy ×0.80-1.05), form, wet weather and opponent pressure. **No out-of-position
 cut (director ruling on #2344, 30 Nov 2026):** a player in another line plays with his own attributes; `Rating.cut`
@@ -112,7 +116,10 @@ positional distance. Sizes (director, question box): 5% a step along KD, GD, Mid
 into or out of the ruck 25%; except KD to KF or KF to KD (swingman) 10%, and KD or KF moved to Mid 20%. Each
 Technical and Footy IQ attribute plays at (1 - cut) while he is there. Which position a spot counts as (director, 2026-11-25, question box: "The line decides"): in each line, whichever position of that line is closest to his own (forward line KF, Gen Fwd or Mid-Fwd; midfield Mid or Mid-Fwd; back line KD or GD; ruck Ruck), so no cut inside his own line. A KD or KF anywhere in the midfield takes 20% (same day: "20%, as you ruled").
 
-**Lines.** His line is his AFL position's: KD and GD back, Mid and Mid-Fwd midfield, Gen Fwd and KF forward, Ruck ruck (in 2026 the club listing agrees for every player). Since #2415 there are eight positions: a Mid-Forward counts in the midfield and the forward line, a Forward-Mid in the forward line (`Rating.LINE_OF`, `Rating.LINE_POSITIONS`). His second line (director, 2026-11-25, question box: "Where CD rated him"): a line Champion Data rated him in for a season of 5+ games in the three seasons before the data season, other than his own, the one with more games if two (`line2` in the attributes files). Wheelo keeps no position for 2012 or 2014-18, nor before 2012, so the 1990-2020 starts have none.
+**Lines.** His line is his AFL position's: KD and GD back, Mid and Mid-Fwd midfield, Gen Fwd and KF forward, Ruck ruck (in 2026 the club listing agrees for every player). Since #2415 there are eight positions: a Mid-Forward counts in the midfield and the forward line, a Forward-Mid in the forward line (`Rating.LINE_OF`, `Rating.LINE_POSITIONS`). Since 12 Dec 2026 there are nine: the Wing (director) is a midfield position
+on its own weights, next to Midfielder in `Rating.ORDER`; in the back line a Wing counts as a Gen. Defender, up
+forward as a Mid-Forward. A Wing by position is a natural wing (`Roles.is_wing`) and takes a wing spot before the
+rest of the midfield (`Roles.mark_wings`); a generated player is never one. His second line (director, 2026-11-25, question box: "Where CD rated him"): a line Champion Data rated him in for a season of 5+ games in the three seasons before the data season, other than his own, the one with more games if two (`line2` in the attributes files). Wheelo keeps no position for 2012 or 2014-18, nor before 2012, so the 1990-2020 starts have none.
 
 | From \ to | KD | GD | Mid | Mid-Fwd | Gen Fwd | KF | Ruck |
 |---|---|---|---|---|---|---|---|
@@ -126,14 +133,15 @@ Technical and Footy IQ attribute plays at (1 - cut) while he is there. Which pos
 
 ## 3. Derived positional OVR
 
-OVR(player, position) = 70 + K × FACTOR × (Σ weight × attribute ÷ 100 − MU[position]), rounded, within 25-99
-(`Rating.of_attrs`, `Rating.stretch`); his AFL position's weights, or the spot's. K = 1.15, one league slope
-(director, master sign-off on #2344, 2026-11-29; weights and averages re-set 1 Dec 2026, #2415). MU is the mean
-weighted sum of that position's 2026 regulars on these weights, so a position's average regular reads 70
+OVR(player, position) = 78 + K × FACTOR × (Σ weight × attribute ÷ 100 − MU[position]), rounded, within 46-99
+(`Rating.of_attrs`, `Rating.stretch`); his AFL position's weights, or the spot's. K = 0.828, one league slope
+(director, master sign-off on #2344, 2026-11-29; weights and averages re-set 1 Dec 2026, #2415; rescaled 12 Dec 2026). MU is the mean
+weighted sum of that position's 2026 regulars on these weights, so a position's average regular reads 78
 (`Rating.MU`). A Key Forward climbs at 0.80 of the slope (`Rating.FACTOR`; director, 30 Nov: key forwards were
 over-rated). The two dual roles are blends (`Rating.BLENDS`, `BLEND_MAIN` 0.7): a Mid-Forward is rated 70% as a
 Midfielder and 30% as a Gen. Forward, a Forward-Mid the other way round (director, 1 Dec: "70/30"); their columns
-below are those blends. Example (`Rating.gd`): Max Gawn's Ruck sum of 69.1 reads 70 + 1.15 × 20.2 = 93 (his number, director 11 Dec 2026). Worked out
+below are those blends. The Wing's MU (50.58) is its 14 players' mean weighted sum on their three-season skills
+(12 Dec 2026). Example (`Rating.gd`): Max Gawn's Ruck sum of 69.1 reads 78 + 0.828 × 20.2 = 95 (93 on the 1 Dec scale, his number, director 11 Dec 2026). Worked out
 when shown or used, never saved, never fed back. A point of XP costs its weight times the slope
 (`Growth.xp_per_point`). Durability weighs 0 (priced in Worth instead).
 
@@ -146,31 +154,35 @@ the end segments' slopes past the ends, within 1-99. Past 72 the climb flattens 
 weighted sum of 63.5 reads 72 + 3.5 × 9 ÷ 7 = 76.5, OVR 77. A point of XP costs its weight times the stretch's slope
 where he is (`Growth.xp_per_point`). Durability weighs 0 (priced in Worth instead). Work Rate has no starting weight; Phase 4 measures one.
 
-| Attribute | KD | GD | Mid | Mid-Fwd | Fwd-Mid | Gen Fwd | KF | Ruck |
-|---|---|---|---|---|---|---|---|---|
-| Speed | 8 | 6 | 8 | 8.3 | 8.7 | 9 |  |  |
-| Endurance | 2 | 2 | 7 | 5.5 | 3.5 | 2 | 2 | 5 |
-| Strength | 11 |  | 3 | 2.1 | 0.9 |  | 8 | 4 |
-| Work Rate |  | 8 | 11 | 9.2 | 6.8 | 5 |  | 10 |
-| Kicking | 11 | 11 | 14 | 12.2 | 9.8 | 8 | 5 | 6 |
-| Handballing | 8 | 5 | 11 | 7.7 | 3.3 |  |  | 6 |
-| Marking | 11 | 10 | 4 | 5.5 | 7.5 | 9 | 13 | 5 |
-| Contested marking | 10 | 2 |  | 2.4 | 5.6 | 8 | 22 | 10 |
-| One-on-one defence | 17 | 12 |  |  |  |  |  |  |
-| Contested ball |  |  | 24 | 16.8 | 7.2 |  |  | 15 |
-| Goalkicking |  |  | 2 | 5.3 | 9.7 | 13 | 22 |  |
-| Ruck |  |  |  |  |  |  |  | 29 |
-| Vision |  | 4 | 3 | 4.2 | 5.8 | 7 |  | 6 |
-| Reading the play | 17 | 22 |  |  |  |  |  |  |
-| Pressure | 3 | 14 | 11 | 13.1 | 15.9 | 18 | 1 | 4 |
-| Forward craft |  |  |  | 5.4 | 12.6 | 18 | 25 |  |
-| Discipline | 2 | 4 | 2 | 2.3 | 2.7 | 3 | 2 |  |
+| Attribute | KD | GD | Mid | Wing | Mid-Fwd | Fwd-Mid | Gen Fwd | KF | Ruck |
+|---|---|---|---|---|---|---|---|---|---|
+| Speed | 8 | 6 | 8 | 14 | 8.3 | 8.7 | 9 |  |  |
+| Endurance | 2 | 2 | 7 | 18 | 5.5 | 3.5 | 2 | 2 | 5 |
+| Strength | 11 |  | 3 |  | 2.1 | 0.9 |  | 8 | 4 |
+| Work Rate |  | 8 | 11 | 22 | 9.2 | 6.8 | 5 |  | 10 |
+| Kicking | 11 | 11 | 14 | 14 | 12.2 | 9.8 | 8 | 5 | 6 |
+| Handballing | 8 | 5 | 11 | 4 | 7.7 | 3.3 |  |  | 6 |
+| Marking | 11 | 10 | 4 | 8 | 5.5 | 7.5 | 9 | 13 | 5 |
+| Contested marking | 10 | 2 |  |  | 2.4 | 5.6 | 8 | 22 | 10 |
+| One-on-one defence | 17 | 12 |  |  |  |  |  |  |  |
+| Contested ball |  |  | 24 |  | 16.8 | 7.2 |  |  | 15 |
+| Goalkicking |  |  | 2 |  | 5.3 | 9.7 | 13 | 22 |  |
+| Ruck |  |  |  |  |  |  |  |  | 29 |
+| Vision |  | 4 | 3 | 8 | 4.2 | 5.8 | 7 |  | 6 |
+| Reading the play | 17 | 22 |  | 4 |  |  |  |  |  |
+| Pressure | 3 | 14 | 11 | 6 | 13.1 | 15.9 | 18 | 1 | 4 |
+| Forward craft |  |  |  |  | 5.4 | 12.6 | 18 | 25 |  |
+| Discipline | 2 | 4 | 2 | 2 | 2.3 | 2.7 | 3 | 2 |  |
 
-These are the director's weights of 1 Dec 2026 (his per-weight notes on #2344, recalculated; `Rating.WEIGHTS`, #2415);
-each position sums to 100. They replace the 2026-11-25 starting table and its Phase 4 measuring plan (per position,
+These are the director's weights of 1 Dec 2026 (his per-weight notes on #2344, recalculated; `Rating.WEIGHTS`, #2415),
+and the Wing's of 12 Dec 2026; each position sums to 100. They replace the 2026-11-25 starting table and its Phase 4 measuring plan (per position,
 +10 on one attribute for every player there, 1,000 paired matches, the margin each attribute buys its weight). Phase 8 recalibrates colour cuts and grades to the stretched scale. Thresholds on it
-(director, 2026-11-26): star and extension 80, news 72, replacement player 60, POT to learn a third position 88, POT
-caps 95 for midfielders and 92 for everyone else.
+(director, 2026-11-26): star and extension 85, news 79, replacement player 71, POT to learn a third position 91, POT
+caps 96 for midfielders and 94 for everyone else.
+
+Rescaled 12 Dec 2026 (director: 'Use one real scale', after the 31-player Ratings benchmark): every OVR, POT,
+hand-set potential and threshold moved by new = 78 + 0.72 x (old - 70), so the game plays as before; against the
+benchmark targets OVRs now average about 2.6 points off (6.1 before).
 
 ## 4. Generation, progression, economy
 
@@ -180,13 +192,13 @@ any season of his career; a ruck's counts at any debut age (director, 2026-11-25
 later", "Any debut age"). Built by `tools/wheelo/league.py` into `data/draftee_ranges.csv`. A draftee's attributes are built bottom-up
 (director, 2026-11-26, question box: "Generate draftee attributes bottom-up from archetype rookie baselines with
 independent per-attribute variance plus a pick-tier offset so derived starting OVRs land around ~58–64 for Pick 1,
-~52–58 for First Rounders (2–18), and ~44–52 for later picks"; "do NOT draw a target OVR first"). His type's
+~52–58 for First Rounders (2–18), and ~44–52 for later picks"; "do NOT draw a target OVR first"; on the 12 Dec scale about 69–74, 65–69 and 59–65). His type's
 baseline is the middle of each p10-p90 range; every attribute but Discipline moves up or down the same amount so
-the baseline reads his pick's level (`Prospects.PICK_LEVEL`: pick 1 61, picks 2-18 57 down to 53, picks 19-60 51
-down to 45, an unranked man a late pick); then each attribute moves on its own, uniform within ± 0.2 of its range
+the baseline reads his pick's level (`Prospects.PICK_LEVEL`: pick 1 71.5, picks 2-18 68.6 down to 65.8, picks 19-60 64.3
+down to 60, an unranked man a late pick); then each attribute moves on its own, uniform within ± 0.2 of its range
 (`SPREAD`); then his class's strength shift. His OVR is read from the result. POT by pick (`Potential.DRAFT_POT`,
 his words: "Pick 1 POT to ~84–90, Picks 2–5 to ~80–86, First Round (6–18) to ~74–82, and Rounds 2–3 to ~64–76 (with
-rare late-pick gems)"): uniform in the pick's band; a pick from 19 on is a gem 1 in 30 and draws 80-86; plus his
+rare late-pick gems)"; on the 12 Dec scale 88–92, 85–90, 81–87 and 74–82): uniform in the pick's band; a pick from 19 on is a gem 1 in 30 and draws 85-90; plus his
 class's ceiling. A player under 22 is never retired for a low OVR. The line within each tier, the 0.2, the gem odds
 and band are my calls. The Forge, expansion lists,
 depth pools and state leagues use the same ranges.
@@ -198,7 +210,7 @@ Age curves a little each round: Endurance, Durability, technical and Footy IQ me
 26, holds to 31, −1 a season from 32 (director, 2026-11-25, question box: "Blueprint curves").
 Breakouts: same rate, +4 to +6 on his three most heavily weighted attributes. Types retested each season.
 
-**Economy.** Worth = 0.50 × OVR at his best position + 0.20 × Form + 0.30 × POT − 1.5 a year past 29, with a
+**Economy.** Worth = 0.50 × OVR at his best position + 0.20 × Form + 0.30 × POT − 1.08 a year past 29 (the durability factor on the part above `Rating.SCALE_ZERO`), with a
 **Durability factor (amendment)** so injury-prone players take a contract and trade discount: 0.85 at Durability 20
 or less, 1.00 at 75, 1.05 at 95 or more, straight lines between (director, 2026-11-28, decision 6). Form = last 10 `MatchNotes.match_rating` against his position's league
 average, on the OVR scale; under 5 games, Form = OVR.
@@ -206,7 +218,7 @@ average, on the OVR scale; under 5 games, Form = OVR.
 | Consumer | Uses |
 |---|---|
 | Contracts | Asking salary from Worth |
-| Trades | Now and future kept apart (director, 2026-11-28, ratings decision 3, option B; supersedes "(Worth ÷ 70)^5"): `TradeValue.value` = (phase weight × now + phase weight × future) × contract × durability factor. Now = curve(0.8 × OVR + 0.2 × Form, less 1 a year past 30) × availability (last season's games, current injury) × fit; future = curve(part of the way to POT) × runway × cover; curve = (rating ÷ 70)^5. The durability factor (0.85 at 20, 1.00 at 75, 1.05 at 95) multiplies the total once, outside the curve, so rebuilders and contenders take the same discount. |
+| Trades | Now and future kept apart (director, 2026-11-28, ratings decision 3, option B; supersedes "(Worth ÷ 70)^5"): `TradeValue.value` = (phase weight × now + phase weight × future) × contract × durability factor. Now = curve(0.8 × OVR + 0.2 × Form, less 0.72 a year past 30) × availability (last season's games, current injury) × fit; future = curve(part of the way to POT) × runway × cover; curve = ((rating − 27.6) ÷ 50.4)^5, which is (rating ÷ 70)^5 on the 1 Dec scale. The durability factor (0.85 at 20, 1.00 at 75, 1.05 at 95) multiplies the total once, outside the curve, so rebuilders and contenders take the same discount. |
 | Draft ranking | OVR·(1−w) + POT·w (w 0.25 and 0.65), from fogged attributes |
 | AI selection | Best 0.8 × OVR at the slot + 0.2 × Form; ruck and key posts by position OVR |
 | Scouting blur | ±6 per attribute at full uncertainty, scout tiers ×1.25/1.00/0.80/0.65; shown OVR from fogged attributes |
@@ -250,11 +262,11 @@ derived OVR (`Rating.ovr`, from #2239). A search of `scripts/` for the old model
 
 | Consumer (§4) | In the code | State |
 |---|---|---|
-| Worth with Durability | `Contracts::worth` (0.50 OVR + 0.20 Form + 0.30 POT, −1.5 a year past 29, × `Contracts::durability_factor` 0.85/1.00/1.05); Form from `Contracts::form` / `note_form` (#2372) | Done |
+| Worth with Durability | `Contracts::worth` (0.50 OVR + 0.20 Form + 0.30 POT, −1.08 a year past 29, × `Contracts::durability_factor` 0.85/1.00/1.05); Form from `Contracts::form` / `note_form` (#2372) | Done |
 | Contracts | `Contracts::asking_salary` = `asking_at(worth)`; `asking_after` (#2372); `Ratings::value_of` reads `Rating.ovr` | Done |
-| Trades | `TradeValue::value` = (phase weights × now + future) × `contract_factor` × durability factor; `now_rating` takes 0.2 Form, −1 a year past 30; `curve` (r ÷ 70)^5 (#2372) | Done |
+| Trades | `TradeValue::value` = (phase weights × now + future) × `contract_factor` × durability factor; `now_rating` takes 0.2 Form, −0.72 a year past 30; `curve` ((r − 27.6) ÷ 50.4)^5 (#2372; (r ÷ 70)^5 before the 12 Dec rescale) | Done |
 | Draft ranking | `Draft::_worth`, `DraftScouting::scouted_worth`: OVR·(1−w) + POT·w, `AI_POT_WEIGHT_LEAGUE` 0.25, `AI_POT_WEIGHT_INTAKE` 0.65 (older code, now on `Rating.ovr`) | Done, but on a fogged OVR, not fogged attributes (next row) |
-| Scouting blur | Tiers `ClubBudget.SCOUT_UNCERTAINTY` [1.25, 1.00, 0.80, 0.65] (#208). `DraftScouting::projection` blurs the derived OVR (`OVR_SD` 2.2) and POT (`POT_SD` 3.5); no ±6 per attribute, no OVR from fogged attributes | Left |
+| Scouting blur | Tiers `ClubBudget.SCOUT_UNCERTAINTY` [1.25, 1.00, 0.80, 0.65] (#208). `DraftScouting::projection` blurs the derived OVR (`OVR_SD` 1.58) and POT (`POT_SD` 2.52); no ±6 per attribute, no OVR from fogged attributes | Left |
 | AI selection | `Ratings::select_22` → `_line_order` → `line_rating` → `Rating::at_line`: OVR at the slot (#2372). Form is not in it (order = OVR × `Workload.selection_factor`); the ruck is picked on the Ruck attribute then OVR (`Ratings::by_ruck`), not Ruck OVR | Slot OVR done; Form 0.2 and ruck by Ruck OVR left |
 
 Not checked: whether the draft, contract and trade suites (Phase 5's proof) were re-read against these formulas.

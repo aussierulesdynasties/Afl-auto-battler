@@ -256,7 +256,7 @@ func _trace(year: int, before: Dictionary, after: Dictionary, life: Dictionary) 
 			var r: Dictionary = retired[id]
 			if int(was["retiring"]) == year + 1 or int(was["retiring"]) == year:
 				how = "retired: chose to"
-			elif int(Ovr.of(r, 99)) <= 32:
+			elif int(Ovr.of(r, 99)) <= 51:
 				how = "retired: rating"
 			elif float(r.get("age", 0)) >= 37.0:
 				how = "retired: 37 or older"

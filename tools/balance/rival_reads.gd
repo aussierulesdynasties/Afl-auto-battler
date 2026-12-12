@@ -48,7 +48,7 @@ func _pot(gs) -> Dictionary:
 
 
 func _pot_one(out: Dictionary, p: Dictionary, reader: String, seed: int, levels: Array, where: String) -> void:
-	var ov := int(Ovr.of(p, 50))
+	var ov := int(Ovr.of(p, 64))
 	var pot := maxi(ov, int(p.get("potential", ov)))
 	var games := float((p.get("career", {}) as Dictionary).get("games", p.get("gm", 0.0)))
 	var bucket := 0

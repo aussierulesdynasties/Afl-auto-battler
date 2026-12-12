@@ -2,7 +2,7 @@ class_name Rating
 extends RefCounted
 ## A player's OVR, read through one door (Director Bible 4.2.30a,
 ## docs/RATING_REBUILD.md §3): "Make OVR Strictly a Read-Only Derived Output".
-## OVR at a position = 70 + K × (Σ weight × attribute ÷ 100 - MU[position]),
+## OVR at a position = 78 + K × (Σ weight × attribute ÷ 100 - MU[position]),
 ## rounded, his AFL position's weights unless a position is named. Worked out
 ## whenever it is read, never saved, never fed back into anything that sets an
 ## attribute.
@@ -12,7 +12,7 @@ extends RefCounted
 ## Kept free of every autoload.
 
 ## The rated positions.
-const POSITIONS := ["Key Defender", "Gen. Defender", "Midfielder", "Mid-Forward", "Forward-Mid",
+const POSITIONS := ["Key Defender", "Gen. Defender", "Midfielder", "Wing", "Mid-Forward", "Forward-Mid",
 		"Gen. Forward", "Key Forward", "Ruck"]
 
 ## The role weights (director, #2344, 1 Dec 2026: his per-weight notes,
@@ -22,10 +22,13 @@ const POSITIONS := ["Key Defender", "Gen. Defender", "Midfielder", "Mid-Forward"
 ## a Gen. Forward, a Forward-Mid (Fwd/Mid) the other way round (director, 1
 ## Dec: "70/30"); their rows here are those blends, for the readers that
 ## want one set of weights (Growth, the card's key attributes).
+## A Wing (director, 12 Dec 2026) is a midfielder rated on the running game:
+## work rate, endurance and pace, then the kicking and marking that use it.
 const WEIGHTS := {
 	"Key Defender": {"one_on_one": 17, "reading_play": 17, "kicking": 11, "marking": 11, "strength": 11, "contested_marking": 10, "handballing": 8, "speed": 8, "pressure": 3, "discipline": 2, "endurance": 2},
 	"Gen. Defender": {"reading_play": 22, "pressure": 14, "one_on_one": 12, "kicking": 11, "marking": 10, "work_rate": 8, "speed": 6, "handballing": 5, "discipline": 4, "vision": 4, "contested_marking": 2, "endurance": 2},
 	"Midfielder": {"contested_ball": 24, "kicking": 14, "handballing": 11, "pressure": 11, "work_rate": 11, "speed": 8, "endurance": 7, "marking": 4, "strength": 3, "vision": 3, "discipline": 2, "goalkicking": 2},
+	"Wing": {"work_rate": 22, "endurance": 18, "speed": 14, "kicking": 14, "marking": 8, "vision": 8, "pressure": 6, "handballing": 4, "reading_play": 4, "discipline": 2},
 	"Mid-Forward": {"contested_ball": 16.8, "pressure": 13.1, "kicking": 12.2, "work_rate": 9.2, "speed": 8.3, "handballing": 7.7, "endurance": 5.5, "marking": 5.5, "forward_craft": 5.4, "goalkicking": 5.3, "vision": 4.2, "contested_marking": 2.4, "discipline": 2.3, "strength": 2.1},
 	"Forward-Mid": {"pressure": 15.9, "forward_craft": 12.6, "kicking": 9.8, "goalkicking": 9.7, "speed": 8.7, "marking": 7.5, "contested_ball": 7.2, "work_rate": 6.8, "vision": 5.8, "contested_marking": 5.6, "endurance": 3.5, "handballing": 3.3, "discipline": 2.7, "strength": 0.9},
 	"Gen. Forward": {"forward_craft": 18, "pressure": 18, "goalkicking": 13, "marking": 9, "speed": 9, "contested_marking": 8, "kicking": 8, "vision": 7, "work_rate": 5, "discipline": 3, "endurance": 2},
@@ -43,18 +46,18 @@ const BLEND_MAIN := 0.7
 ## are attribute-driven, no out-of-position tax). A player in another line
 ## plays with his own attributes. The order is only used to find the closest
 ## position of a line (spot_position).
-const ORDER := ["Key Defender", "Gen. Defender", "Midfielder", "Mid-Forward", "Forward-Mid",
+const ORDER := ["Key Defender", "Gen. Defender", "Midfielder", "Wing", "Mid-Forward", "Forward-Mid",
 		"Gen. Forward", "Key Forward"]
 
 ## His line is his AFL position's (§2, Lines).
-const LINE_OF := {"Key Defender": "DEF", "Gen. Defender": "DEF", "Midfielder": "MID", "Mid-Forward": "MID",
+const LINE_OF := {"Key Defender": "DEF", "Gen. Defender": "DEF", "Midfielder": "MID", "Wing": "MID", "Mid-Forward": "MID",
 		"Forward-Mid": "FWD", "Gen. Forward": "FWD", "Key Forward": "FWD", "Ruck": "RUCK"}
 
 ## The positions a spot in each line can count as (director 2026-11-25,
 ## question box: "The line decides"): whichever is closest to his own.
 const LINE_POSITIONS := {
 	"DEF": ["Key Defender", "Gen. Defender"],
-	"MID": ["Midfielder", "Mid-Forward", "Forward-Mid"],
+	"MID": ["Midfielder", "Wing", "Mid-Forward", "Forward-Mid"],
 	"FWD": ["Mid-Forward", "Forward-Mid", "Gen. Forward", "Key Forward"],
 	"RUCK": ["Ruck"],
 }
@@ -146,21 +149,35 @@ static func at(p: Dictionary, apos: String) -> int:
 
 
 ## The OVR scale (director, master sign-off on #2344, 2026-11-29; weights and
-## averages re-set 1 Dec 2026): one shared league slope, each position on its
-## own average. OVR = 70 + K x FACTOR x (weighted sum - MU[position]),
-## rounded, within 25-99. MU is the mean weighted sum of that position's 2026
-## regulars on these weights; a position's average regular reads 70. A Key
-## Forward climbs at 0.80 of the slope (director, 30 Nov: key forwards were
-## over-rated). A dual role (BLENDS) reads the blend of his two OVRs.
-## Example: Max Gawn's Ruck sum of 66.3 reads 70 + 1.15 x 17.4 = 90.
-const K := 1.15
-## Each position's average raw sum (it reads OVR 70).
-const MU := {"Key Defender": 55.9478, "Gen. Defender": 48.3399, "Midfielder": 51.5208, "Mid-Forward": 49.7534,
+## averages re-set 1 Dec 2026; rescaled 12 Dec 2026): one shared league slope,
+## each position on its own average. OVR = MID + K x FACTOR x (weighted sum -
+## MU[position]), rounded, within 46-99. MU is the mean weighted sum of that
+## position's 2026 regulars on these weights; a position's average regular
+## reads 78. A Key Forward climbs at 0.80 of the slope (director, 30 Nov: key
+## forwards were over-rated). A dual role (BLENDS) reads the blend of his two
+## OVRs.
+## The 12 Dec rescale (director, his 31-player Ratings benchmark: "Use one
+## real scale"): every OVR is 78 + 0.72 x (the 1 Dec OVR - 70), so the average
+## regular moved from 70 to 78 and a point of the 1 Dec scale is 0.72 of a
+## point now. Every threshold, potential and rule on the scale moved by the
+## same map, so the game plays as it did.
+## Example: Max Gawn's Ruck sum, 20 over the Ruck average, reads 78 + 0.828 x 20 = 95.
+const K := 0.828
+## The OVR a position's average regular reads.
+const MID := 78.0
+## Where a rule multiplies an OVR (a worth times a need, a rating to a power),
+## it multiplies the part above this, the OVR a 1 Dec rating of 0 maps to
+## (78 - 0.72 x 70), so the 12 Dec rescale left every such rule as it was.
+const SCALE_ZERO := 27.6
+## Each position's average raw sum (it reads OVR 78). The Wing's (12 Dec
+## 2026) is its regulars' sum on their three-season skills
+## (tools/wheelo/finish_2026.py, step 7).
+const MU := {"Key Defender": 55.9478, "Gen. Defender": 48.3399, "Midfielder": 51.5208, "Wing": 50.58, "Mid-Forward": 49.7534,
 		"Forward-Mid": 47.3968, "Gen. Forward": 45.6293, "Key Forward": 60.8762, "Ruck": 48.907}
 ## Positions whose slope is scaled from K.
 const FACTOR := {"Key Forward": 0.8}
 ## The lowest OVR.
-const OVR_MIN := 25.0
+const OVR_MIN := 46.0
 ## The highest OVR.
 const OVR_MAX := 99.0
 
@@ -184,12 +201,12 @@ static func raw_of(a: Dictionary, apos: String) -> float:
 
 ## The OVR (unrounded) a weighted sum reads at `apos`.
 static func stretch(raw: float, apos := "Midfielder") -> float:
-	return clampf(70.0 + slope(raw, apos) * (raw - float(MU.get(apos, MU["Midfielder"]))), OVR_MIN, OVR_MAX)
+	return clampf(MID + slope(raw, apos) * (raw - float(MU.get(apos, MU["Midfielder"]))), OVR_MIN, OVR_MAX)
 
 
 ## The weighted sum at `apos` that reads `ovr` (the scale run backwards).
 static func unstretch(ovr: float, apos := "Midfielder") -> float:
-	return float(MU.get(apos, MU["Midfielder"])) + (ovr - 70.0) / slope(0.0, apos)
+	return float(MU.get(apos, MU["Midfielder"])) + (ovr - MID) / slope(0.0, apos)
 
 
 ## OVR a weighted point is worth at `apos`: K, times its FACTOR.
@@ -203,8 +220,8 @@ static func slope(_raw := 0.0, apos := "Midfielder") -> float:
 ## director's rule fixes the level and the attributes only reshape: the
 ## Forge's choices (never buy power), an international's code, a career's
 ## last falls (Growth.FALL) and "Plays like" at a prospect's POT.
-## Example: a Midfielder of OVR 60 to 63 moves every attribute but Discipline
-## up 3 (97% of his weights), 60 + 2.9 = 62.9, OVR 63.
+## Example: a Midfielder of OVR 71 to 73 moves every attribute but Discipline
+## up 3 (97% of his weights), 71 + 0.828 x 2.9 = 73.4, OVR 73.
 static func shift_to(a: Dictionary, apos: String, target: float) -> Dictionary:
 	var best := {}
 	var best_gap := INF

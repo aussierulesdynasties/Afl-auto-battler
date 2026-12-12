@@ -12,7 +12,7 @@ extends RefCounted
 ## season and a SUMMARY per career.
 const Ovr := preload("res://tests/ovr.gd")
 
-const SYN_MAX_DROP := 6
+const SYN_MAX_DROP := 4
 const LINES := ["RUCK", "MID", "WING", "DEF", "FWD"]
 
 var dyn = load("res://tools/balance/dynasty.gd").new()

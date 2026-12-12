@@ -1,19 +1,19 @@
 club,first,last,role,line2,why
 ADE,Jordan,Dawson,Mid-Forward,,1 Dec model: the shape of his skills
 ADE,Izak,Rankine,Forward-Mid,,director 30 Nov-1 Dec (#2344)
-ADE,Brayden,Cook,Gen. Defender,,1 Dec model: the shape of his skills
+ADE,Brayden,Cook,Wing,,"director 12 Dec 2026: a Wing (was Gen. Defender, 1 Dec model: the shape of his skills)"
 ADE,Isaac,Cumming,Mid-Forward,,1 Dec model: the shape of his skills
 BRL,Zac,Bailey,Gen. Forward,,1 Dec model: the shape of his skills
 BRL,Ryan,Lester,Gen. Defender,,1 Dec model: the shape of his skills
 BRL,Hugh,McCluggage,Mid-Forward,,1 Dec model: the shape of his skills
 BRL,James,Tunstill,Mid-Forward,,1 Dec model: the shape of his skills
-CAR,Blake,Acres,Gen. Defender,,1 Dec model: the shape of his skills
+CAR,Blake,Acres,Wing,,"director 12 Dec 2026: a Wing (was Gen. Defender, 1 Dec model: the shape of his skills)"
 COL,Jordan,de Goey,Gen. Forward,,1 Dec model: the shape of his skills
 COL,Patrick,Lipinski,Midfielder,,1 Dec model: the shape of his skills
 ESS,Kyle,Langford,Key Defender,,1 Dec model: the shape of his skills
 ESS,Xavier,Duursma,Mid-Forward,,1 Dec model: the shape of his skills
 ESS,Peter,Wright,Key Forward,RUCK,director 1 Dec (#2415)
-FRE,Nathan,O'Driscoll,Gen. Defender,,1 Dec model: the shape of his skills
+FRE,Nathan,O'Driscoll,Wing,,"director 12 Dec 2026: a Wing (was Gen. Defender, 1 Dec model: the shape of his skills)"
 FRE,Chris,Scerri,Mid-Forward,,1 Dec model: the shape of his skills
 FRE,Jeremy,Sharp,Gen. Forward,,1 Dec model: the shape of his skills
 GEE,Oliver,Dempsey,Mid-Forward,,1 Dec model: the shape of his skills
@@ -30,13 +30,13 @@ GWS,Harry,Rowston,Mid-Forward,,1 Dec model: the shape of his skills
 GWS,Brent,Daniels,Forward-Mid,,director 30 Nov-1 Dec (#2344)
 GWS,Conor,Stone,Mid-Forward,,1 Dec file (not in the archived model)
 GWS,Josaia,Delana,Mid-Forward,,1 Dec model: the shape of his skills
-HAW,Massimo,D'Ambrosio,Gen. Defender,,1 Dec model: the shape of his skills
+HAW,Massimo,D'Ambrosio,Wing,,"director 12 Dec 2026: a Wing (was Gen. Defender, 1 Dec model: the shape of his skills)"
 HAW,Sam,Butler,Forward-Mid,,1 Dec model: the shape of his skills
 MEL,Kysaiah,Pickett,Forward-Mid,,director 30 Nov-1 Dec (#2344)
-MEL,Ed,Langdon,Gen. Defender,,1 Dec model: the shape of his skills
+MEL,Ed,Langdon,Wing,,"director 12 Dec 2026: a Wing (was Gen. Defender, 1 Dec model: the shape of his skills)"
 MEL,Paddy,Cross,Forward-Mid,,1 Dec model: the shape of his skills
 NTH,Jy,Simpkin,Mid-Forward,,1 Dec model: the shape of his skills
-NTH,Dylan,Stephens,Gen. Defender,,1 Dec model: the shape of his skills
+NTH,Dylan,Stephens,Wing,,"director 12 Dec 2026: a Wing (was Gen. Defender, 1 Dec model: the shape of his skills)"
 PAD,Jason,Horne-Francis,Forward-Mid,,director 30 Nov-1 Dec (#2344)
 PAD,Lachie,Jones,Gen. Defender,,1 Dec model: the shape of his skills
 PAD,Christian,Moraes,Mid-Forward,,1 Dec model: the shape of his skills
@@ -58,3 +58,11 @@ WBD,Rory,Lobb,Key Defender,RUCK,director 1 Dec (#2415)
 WBD,Sam,Davidson,Mid-Forward,,1 Dec model: the shape of his skills
 WBD,Luke,Kennedy,Forward-Mid,,1 Dec model: the shape of his skills
 WBD,Harvey,Gallagher,Mid-Forward,,1 Dec file (not in the archived model)
+HAW,Karl,Amon,Wing,DEF,"director 12 Dec 2026: a Wing; Champion Data lists him a defender, so the back line is his second"
+STK,Bradley,Hill,Wing,DEF,"director 12 Dec 2026: a Wing; Champion Data lists him a defender, so the back line is his second"
+COL,Josh,Daicos,Wing,DEF,"director 12 Dec 2026: a Wing; Champion Data lists him a defender, so the back line is his second"
+STK,Darcy,Wilson,Wing,,director 12 Dec 2026: a Wing
+CAR,Oliver,Hollands,Wing,,director 12 Dec 2026: a Wing
+HAW,Harry,Morrison,Wing,,director 12 Dec 2026: a Wing
+STK,Jack,Carroll,Wing,DEF,"director 12 Dec 2026: a Wing; Champion Data lists him a defender, so the back line is his second"
+BRL,Bruce,Reville,Wing,,director 12 Dec 2026: a Wing

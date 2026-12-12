@@ -1875,8 +1875,8 @@ func _third_ruck_due(code: String) -> bool:
 ## A player with a second position is valued in both (the second at 85%).
 const AI_VORP_WEIGHT := 1.5
 ## A scarce position is a reason to reach, not to take the 4th-best player
-## first: the edge over replacement counts for at most this much.
-const AI_VORP_CAP := 10.0
+## first: the edge over replacement counts for at most this much (OVR points).
+const AI_VORP_CAP := 7.2
 ## Average cap left per open list spot below which a pick is marked down,
 ## expressed on Contracts.salary_score's old 1-10-equivalent scale.
 const AI_CAP_FLOOR := 3.0
@@ -1902,7 +1902,7 @@ const AI_VORP_FULL_ROUNDS := 2
 const AI_VORP_FULL_ROUNDS_RUCK := 1
 ## In the League redraft a ruck's edge over the next one counts at least this
 ## much from the first pick: with many good rucks that edge is small, and the
-## best ruck under 30 (Xerri, 87) went at pick 40 (director, 2026-12-04:
+## best ruck under 30 (Xerri, 90) went at pick 40 (director, 2026-12-04:
 ## "Build both fixes"). Counting it in full put 5 to 7 rucks in round one.
 const AI_VORP_RUCK_FLOOR := 0.5
 
@@ -1922,7 +1922,7 @@ func _vorp_weight(_code := "", role := "") -> float:
 ## much, and a covered position keeps this share of a prospect's worth (need
 ## only tips near-equals). Every club drafts this way, the user's "Pick for
 ## me" and sim-through picks included (director, 2026-11-03).
-const AI_INTAKE_VORP_CAP := 5.0
+const AI_INTAKE_VORP_CAP := 3.6
 ## The share a national draft prospect keeps at a position the club has covered (see the comment above AI_INTAKE_VORP_CAP; read through _intake_covered).
 const AI_INTAKE_COVERED := 0.97
 
@@ -1985,7 +1985,9 @@ func _ai_score(code: String, p: Dictionary, detail = null, salary := -1) -> floa
 		# filling; for depth and surplus picks it leans on the consensus.
 		var worth := base + err * need
 		var over := minf(cap, worth - float(t[1]))
-		var s := (worth + float(t[2]) * over) * need * (1.0 if j == 0 else 0.85)
+		# The score multiplies the worth, so it reads the part above
+		# Rating.SCALE_ZERO (the 12 Dec rescale left every pick as it was).
+		var s := (worth - Rating.SCALE_ZERO + float(t[2]) * over) * need * (1.0 if j == 0 else 0.85)
 		if s > best and detail is Dictionary:
 			detail["role"] = role
 			detail["need"] = need
@@ -2058,9 +2060,9 @@ func _role_terms(code: String, role: String) -> Array:
 ## club's picks are untouched (your club gets no error), and the intake
 ## draft keeps its shared valuation. Calibrated with the drafted-league
 ## harness: docs/DRAFT_EVALUATION.md.
-const AI_EVAL_SD_MIN := 1.0
+const AI_EVAL_SD_MIN := 0.72
 ## The widest a club's scouting error can be, in rating points (see the comment above AI_EVAL_SD_MIN).
-const AI_EVAL_SD_MAX := 5.0
+const AI_EVAL_SD_MAX := 3.6
 ## Errors are capped at this many of the club's SDs, so no club rates a
 ## fringe player as a star.
 const AI_EVAL_CLAMP := 2.5
@@ -2082,7 +2084,7 @@ func _eval_error(code: String, p: Dictionary) -> float:
 	# 2026-11-10: "everything follows the read"), so Pick for me and your price
 	# see what you see.
 	if code == user_club:
-		return float(int(user_view(p)["overall_mid"]) - int(Rating.ovr(p, 50)))
+		return float(int(user_view(p)["overall_mid"]) - int(Rating.ovr(p, 64)))
 	var sd := club_eval_sd(code)
 	if sd <= 0.0:
 		return 0.0
@@ -2133,7 +2135,7 @@ func _eval_sd_range() -> Array:
 # ---------------------------------------------------------------------------
 ## Your recruiters are an average club's: the middle of the rival range,
 ## sharper or blunter with the recruiting budget.
-const USER_EVAL_SD := 3.0
+const USER_EVAL_SD := 2.16
 
 
 ## A player as your club sees him: {"scouted", "overall", "potential" (each
@@ -2142,7 +2144,7 @@ const USER_EVAL_SD := 3.0
 ## drafted is your recruiters' read, as every rival club has its own; your
 ## own picks are known exactly. The player underneath never changes.
 func user_view(p: Dictionary) -> Dictionary:
-	var ov := int(Rating.ovr(p, 50))
+	var ov := int(Rating.ovr(p, 64))
 	var pot := maxi(ov, int(p.get("potential", ov)))
 	if intake_mode and bool(p.get("projected", false)):
 		var proj := DraftScouting.projection(p, user_club, seed, scouting_mult_for(user_club))
@@ -2194,14 +2196,15 @@ func price(p: Dictionary) -> int:
 ## traits and full ratings miss exactly as often as the OVR range does. The
 ## miss is moved in the points of his weighted sum (Rating.unstretch), so the
 ## copy reads the scouts' OVR to within the point a whole-number shift allows:
-## a read of 75 on a 72 (sums 62.3 and 60.0) moves every rating up 2.3, to 2.
+## a read of 82 on an 80 (a Midfielder, slope 0.828) moves every rating up
+## 2.4, to 2.
 ## Only what you see uses it; the player underneath never changes. `p` itself
 ## when your read of him is exact.
 func scouted_copy(p: Dictionary) -> Dictionary:
 	var view := user_view(p)
 	if not bool(view["scouted"]) or not p.has("attr"):
 		return p
-	var shift := Rating.unstretch(float(int(view["overall_mid"])), Rating.apos_of(p)) - Rating.unstretch(float(int(Rating.ovr(p, 50))), Rating.apos_of(p))
+	var shift := Rating.unstretch(float(int(view["overall_mid"])), Rating.apos_of(p)) - Rating.unstretch(float(int(Rating.ovr(p, 64))), Rating.apos_of(p))
 	var c := p.duplicate(true)
 	var attr: Dictionary = c["attr"]
 	for k in attr.keys():
@@ -2282,8 +2285,9 @@ const HORIZON_WEIGHTS := {
 }
 ## Share of rival clubs going for the flag now; the rest build.
 const HORIZON_NOW_SHARE := 0.25
-## Replacement level (director 2026-11-26: "replacement player at 60").
-const HORIZON_REPLACEMENT := 60.0
+## Replacement level (director 2026-11-26: "replacement player at 60", 70.8
+## since the 12 Dec rescale).
+const HORIZON_REPLACEMENT := 70.8
 ## Share of a season after he retires that still dilutes a building club's
 ## view of a veteran (1.0 = full, the old rule).
 static var BUILD_RETIRED_SHARE := 0.35
@@ -2342,14 +2346,15 @@ const INTAKE_RUCK_THIRD := 0.5
 ## The round from which a third ruck counts in full (see the comment above INTAKE_RUCK_THIRD).
 const INTAKE_RUCK_LATE_ROUND := 3
 ## Potential above overall that makes a third ruck a project worth taking early.
-const INTAKE_RUCK_PROJECT_GAP := 12
+const INTAKE_RUCK_PROJECT_GAP := 9
 
 
 ## A first-choice ruck (League Draft): rated this or better and young enough
-## to be one for the seasons ahead. 76 picks the top 13 or so young rucks
-## (2026 rucks under 33, ranked): the 3-season ratings put 18 at 73, one for
-## every club (director, 2026-12-04: "Build both fixes").
-const RUCK_FIRST_CHOICE := 76
+## to be one for the seasons ahead. 82 picks the top 13 or so young rucks
+## (2026 rucks under 33, ranked): the 3-season ratings put 18 at 80, one for
+## every club (director, 2026-12-04: "Build both fixes"; 76 and 73 before the
+## 12 Dec rescale).
+const RUCK_FIRST_CHOICE := 82
 ## The share of need left for a first-choice-standard ruck when the club already has its first-choice ruck.
 const SECOND_STAR_RUCK := 0.6
 
@@ -2460,11 +2465,12 @@ func _cap_penalty(code: String, p: Dictionary, salary := -1) -> float:
 	var value := _salary_score(salary)
 	var spots_after := target_size - count_for(code) - 1
 	if spots_after <= 0:
-		return value * 0.3
+		return value * 0.216
 	var left := float(budget - int(club_spend.get(code, 0)) - salary)
 	var per_spot := int(left / float(spots_after))
 	var per_spot_score := _salary_score(per_spot)
-	return maxf(0.0, AI_CAP_FLOOR - per_spot_score) * 12.0 + value * 0.3
+	# In _ai_score's units (0.72 of the 1 Dec ones since the 12 Dec rescale).
+	return maxf(0.0, AI_CAP_FLOOR - per_spot_score) * 8.64 + value * 0.216
 
 
 ## Available worths by position and each position's share of what the
@@ -2484,7 +2490,7 @@ func _refresh_ai_cache() -> void:
 		(_ai_avail[str(p["role"])] as Array).append(w)
 		var role2 := str(p.get("role2", ""))
 		if role2 != "" and role2 != str(p["role"]) and _ai_avail.has(role2):
-			(_ai_avail[role2] as Array).append(w * 0.95)
+			(_ai_avail[role2] as Array).append((w - Rating.SCALE_ZERO) * 0.95 + Rating.SCALE_ZERO)
 	for role in _ai_avail:
 		(_ai_avail[role] as Array).sort()
 		(_ai_avail[role] as Array).reverse()

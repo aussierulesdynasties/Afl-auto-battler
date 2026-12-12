@@ -205,7 +205,7 @@ func _test_difficulty() -> void:
 		GameState.rival_recruiting = pair[1]
 		var q := rival.duplicate(true)
 		q["xp"] = 100000
-		q["potential"] = int(Ovr.of(q)) + 12
+		q["potential"] = int(Ovr.of(q)) + 9
 		q["season_start_ov"] = int(Ovr.of(q))
 		GameState.ai_spend_xp(q)
 		gains.append(int(Ovr.of(q)) - int(Ovr.of(rival)))

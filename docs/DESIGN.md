@@ -597,9 +597,9 @@ table, shot conversion, every best and quiet player with his numbers and
   players develop.
   - *How much.* A week is two-thirds match XP and one-third training XP
     (`Growth.MATCH_SHARE`, `Growth.TRAIN_SHARE`). It is sized so a player who
-    plays every ordinary senior game climbs from a draft rating of 60 to his
-    potential on a set pace: POT 65 in 65 games, 70 in 100, 75 in 125, 80 in
-    140, 85 and up in 150 (`Growth.PACE`, `Growth.points_per_game`); XP is
+    plays every ordinary senior game climbs from a draft rating of 71 to his
+    potential on a set pace: POT 74 in 65 games, 78 in 100, 82 in 125, 85 in
+    140, 89 and up in 150 (`Growth.PACE`, `Growth.points_per_game`); XP is
     priced in OVR points (`Growth.xp_per_point`), so the pace holds for every
     position. How good his game was scales the match share: squad 4 +
     selected 6 + on the ground 3 + performance up to 24 (`GameState._xp_amount`),
@@ -646,8 +646,8 @@ table, shot conversion, every best and quiet player with his numbers and
   - *Learn to play* a position: `PROJECT_WEEKS` (8) weeks in which both his
     XP banks split a quarter each to the top two attributes of his own job
     and the new one (`GameState._learn_split`); he can be picked there if his
-    rating there ends within `PROJECT_PASS` (2) of his own. A second position
-    takes POT 70, a third POT 88 (`PROJECT_POT`).
+    rating there ends within `PROJECT_PASS` (1) of his own. A second position
+    takes POT 78, a third POT 91 (`PROJECT_POT`).
   - *Manual* (hand-spending XP) was cut 2026-11-03: old saves on Manual load
     on the plan closest to how the player is built (`GameState._closest_plan`;
     an archetype must beat By position by 3 points).
@@ -713,9 +713,9 @@ table, shot conversion, every best and quiet player with his numbers and
 * **Rollover** — `finish_intake_draft()` merges each club's intakes into its
   list (rookie jumper numbers assigned from 41 up), ages every player by a
   year, runs the summer (`Growth.summer`: a rehab year's bounce, and once
-  his rolled career length is up he loses the season's gains and falls 2, 3,
-  2, 3 a season) and the breakouts (`Growth.breakouts`: about half a player a
-  club, rated 60-75, +4 to +6 on his three most weighted attributes), retires
+  his rolled career length is up he loses the season's gains and falls 1.44, 2.16,
+  1.44, 2.16 a season) and the breakouts (`Growth.breakouts`: about half a player a
+  club, rated 71-82, +4 to +6 on his three most weighted attributes), retires
   players (`Prospects.should_retire`, at most `MAX_RETIRE_PER_CLUB` (8) a
   club; never one under 22 for his rating), adds the next year's generated
   intake class (`Prospects.generate_class`), and builds a fresh 24-round

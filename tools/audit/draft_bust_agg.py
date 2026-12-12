@@ -1,8 +1,8 @@
 """Aggregate draft_bust_impl logs: python -I tools/audit/draft_bust_agg.py <dir of logs>
 
 Per pick band (1-10, 11-30, 31+) and class source (generated, real 2026):
-  75+      best OVR within 5 seasons of the draft reached 75+
-  short    5 seasons on, still on a list and 10 or more under his draft-day POT
+  82+      best OVR within 5 seasons of the draft reached 82+
+  short    5 seasons on, still on a list and 7 or more under his draft-day POT
   lost     off every list at the 4th, 5th AND 6th season end after the draft
            (a single season end can catch a rookie between contracts: he is
            off a list when his deal runs out, then signed again; only a player
@@ -53,15 +53,15 @@ def main(folder):
         if on5:
             sums[key]["ovr5"] += ovr5
             r["listed5"] += 1
-            if ovr5 <= p["pot0"] - 10:
+            if ovr5 <= p["pot0"] - 7:
                 r["short"] += 1
-        if best5 >= 75:
+        if best5 >= 82:
             r["star"] += 1
         if t6 is not None:
             r["n6"] += 1
             if all(track.get((seed, pid, k), (1,))[0] == 0 for k in (4, 5, 6)):
                 r["lost"] += 1
-    print("| Class | Pick band | Picks followed | OVR at pick | POT at pick | OVR 5 seasons on (listed) | Reached 75+ | 10+ short of POT (of those listed) | Lost to the league (off every list 3 season ends running) |")
+    print("| Class | Pick band | Picks followed | OVR at pick | POT at pick | OVR 5 seasons on (listed) | Reached 82+ | 7+ short of POT (of those listed) | Lost to the league (off every list 3 season ends running) |")
     print("|---|---|---|---|---|---|---|---|---|")
     for key in sorted(rows):
         r = rows[key]

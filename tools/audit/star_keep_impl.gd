@@ -12,8 +12,8 @@ extends RefCounted
 ## Measurement only: it changes no rule.
 ##
 ## Args after the impl name: starts (comma-separated years, default 2010)
-## seeds (comma-separated, default 1) seasons (default 3) min_ovr (default 80).
-## godot --headless --path . --script tools/audit/run_audit.gd -- star_keep_impl 2010,1995 1,2 3 80
+## seeds (comma-separated, default 1) seasons (default 3) min_ovr (default 85).
+## godot --headless --path . --script tools/audit/run_audit.gd -- star_keep_impl 2010,1995 1,2 3 85
 ## One STAR line per star who left, one YEAR line per off-season, SUMMARY last.
 const Ovr := preload("res://tests/ovr.gd")
 
@@ -26,7 +26,7 @@ func run() -> void:
 	var starts := str(args[1]) if args.size() > 1 else "2010"
 	var seeds := str(args[2]) if args.size() > 2 else "1"
 	var seasons := int(args[3]) if args.size() > 3 else 3
-	var min_ovr := int(args[4]) if args.size() > 4 else 80
+	var min_ovr := int(args[4]) if args.size() > 4 else 85
 	for st in starts.split(",", false):
 		for sd in seeds.split(",", false):
 			_career(str(st), int(sd), seasons, min_ovr)

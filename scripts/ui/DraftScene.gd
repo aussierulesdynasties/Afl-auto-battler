@@ -760,11 +760,15 @@ func _end_first_offseason() -> void:
 
 ## Closes the first off-season and saves, then the season or the board.
 func _close_first_offseason() -> void:
-	GameState.close_first_offseason()
+	# The rival picks the close starts (trades first, then the draft) are
+	# spread over frames like any other run of them.
+	_last_batch_start = _draft.pick_history.size()
+	_held(GameState.close_first_offseason)
 	GameState.autosave()
 	if _season_without_draft():
 		return
 	_show_board()
+	_run_rivals(func() -> void: pass)
 	if not _meet_if_due():
 		FirstVisitIntro.show_if_due.call_deferred(self, _intro_key())
 
