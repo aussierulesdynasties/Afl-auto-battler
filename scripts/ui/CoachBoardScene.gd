@@ -3,7 +3,8 @@ extends Control
 ## one screen. Each row shows his job, his grades, his contract and one line on
 ## whether he would come to us; tap his name for his profile, Watch to keep him
 ## on your watchlist. In the window (season close to Round 1) a coach out of
-## work can be signed into an open job from his row (step 2). Reached from Staff.
+## work can be signed into an open job from his row (step 2), and a rival's
+## coach approached for one (step 3). Reached from Staff.
 
 ## The page's column.
 var _root: VBoxContainer
@@ -11,6 +12,8 @@ var _root: VBoxContainer
 var _sheet: Control
 ## The filter showing (CoachBoard.FILTERS key).
 var _filter := "all"
+## The answer to your last approach, shown under the title until you leave.
+var _answer := ""
 
 
 ## Back to the main menu with no season; otherwise builds the board over your club's backdrop.
@@ -50,6 +53,12 @@ func _build() -> void:
 	window.name = "BoardWindow"
 	window.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(window)
+	if _answer != "":
+		var ans := UiKit.lbl(_answer, UiKit.BODY, UiKit.EMPH, true)
+		ans.name = "BoardAnswer"
+		ans.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+		body.add_child(ans)
 	body.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	body.add_child(UiKit.choice_grid("BoardFilter", CoachBoard.FILTERS, _filter, 4, func(key):
 		_filter = str(key)
@@ -117,6 +126,15 @@ func _coach_row(c: Dictionary) -> Control:
 			GameState.sign_free_coach(cid, str(job))
 			_build())
 		info.add_child(sign)
+	for job in GameState.coach_approach_jobs(cid):
+		var ask := UiKit.btn(CoachBoard.approach_label(str(job)), 14)
+		ask.name = "BoardApproach_%s_%s" % [cid, str(job)]
+		ask.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		ask.custom_minimum_size = Vector2(240, 44)
+		ask.pressed.connect(func():
+			_answer = str(GameState.approach_coach(cid, str(job)).get("line", ""))
+			_build())
+		info.add_child(ask)
 	var on := CoachBoard.watched(c)
 	var w := UiKit.btn("Watching" if on else "Watch", 14)
 	w.name = "BoardWatch_" + cid

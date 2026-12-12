@@ -42,6 +42,7 @@ func run() -> void:
 	_t("_test_board")
 	_t("_test_board_watch_lines")
 	_t("_test_board_sign")
+	_t("_test_board_approach")
 	# Return visits: the first-visit intros (FirstVisitIntro.gd) have their own suite.
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
 		GameState.set_setting("seen_%s_intro" % key, true)
@@ -52,6 +53,7 @@ func run() -> void:
 	await _t("_test_ui_pc")
 	await _t("_test_ui_board")
 	await _t("_test_ui_board_sign")
+	await _t("_test_ui_board_approach")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Coaches", self))
@@ -866,7 +868,7 @@ func _test_board_sign() -> void:
 	_check(not GameState.coach_window_open(), "Mid-season the window is shut")
 	var any_free := str(GameState.coach_board("free")[0]["cid"])
 	_check(GameState.coach_sign_jobs(any_free).is_empty(), "Mid-season nobody can be signed")
-	_check(CoachBoard.window_line(false, 0) == "Signing opens at season close and runs to Round 1.",
+	_check(CoachBoard.window_line(false, 0) == "Signings and approaches open at season close, until Round 1.",
 			"The board says when signing opens")
 	_offseason_career("CAR")
 	_check(GameState.coach_window_open(), "After the season the window is open")
@@ -932,5 +934,120 @@ func _test_ui_board_sign() -> void:
 	_check(scene.find_children("BoardSign_*", "Button", true, false).is_empty(), "With the job filled, no Sign buttons are left")
 	window = scene.find_child("BoardWindow", true, false) as Label
 	_check(window != null and window.text == CoachBoard.window_line(true, 0), "The board says no job is open")
+	scene.queue_free()
+	await tree.process_frame
+
+
+## Rival coaches we could approach for an open job, each with whether his
+## club would keep him (the same rule approach_coach runs).
+func _approach_cases(job: String) -> Array:
+	var out := []
+	var results: Dictionary = GameState._coach_market_ctx({}, {})["results"]
+	for c in GameState.coach_board("rivals"):
+		var cid := str(c["cid"])
+		if not GameState.coach_approach_jobs(cid).has(job):
+			continue
+		var home := str(c["club"])
+		var r: Dictionary = (results.get(home, {}) as Dictionary).duplicate()
+		r["flag"] = GameState.premier() == home
+		var keeps := CoachMarket.stays(c, CoachBoard.counter_offer(c), job, GameState.season_year, 0, r)
+		out.append([cid, keeps])
+	return out
+
+
+## Step 3: approach a rival's coach for an open job. He listens to a step up,
+## or to the same job with a year or less left on his contract; his club
+## answers by the market's rule; a no says why and holds for the window.
+func _test_board_approach() -> void:
+	_new_career("CAR")
+	GameState.season.round_index = 1
+	var any_rival := str(GameState.coach_board("rivals")[0]["cid"])
+	_check(GameState.coach_approach_jobs(any_rival).is_empty(), "Mid-season nobody can be approached")
+	_offseason_career("CAR")
+	var year := GameState.season_year
+	# The sideways rule, on a rival's forwards coach.
+	var gfwd: Dictionary = GameState.coach(str(Coaches.staff(GameState.coaches, "GEE").get("FWD", ""))).duplicate(true)
+	gfwd["contract_to"] = year + 3
+	_check(not CoachMarket.would_listen(gfwd, "CAR", "FWD", year),
+			"With years left on his contract he won't move across")
+	gfwd["contract_to"] = year + 1
+	gfwd["sacked_by"] = {}
+	gfwd["not_renewed_by"] = {}
+	_check(CoachMarket.would_listen(gfwd, "CAR", "FWD", year),
+			"With a year or less left he listens to the same job")
+	_check(not CoachMarket.would_listen(gfwd, "GEE", "FWD", year), "Nobody moves across within his own club")
+	gfwd["sacked_by"] = {"CAR": year}
+	_check(not CoachMarket.would_listen(gfwd, "CAR", "FWD", year), "A club that just sacked him still waits")
+	# Open our senior assistant's and forwards coach's jobs.
+	GameState.release_staff(str(Coaches.staff(GameState.coaches, "CAR").get("SA", "")))
+	GameState.release_staff(str(Coaches.staff(GameState.coaches, "CAR").get("FWD", "")))
+	var cases := _approach_cases("SA") + _approach_cases("FWD")
+	_check(cases.size() > 0, "Some rival coaches would listen (%d)" % cases.size())
+	var stay_case := []
+	var join_case := []
+	for k in cases:
+		if bool(k[1]) and stay_case.is_empty():
+			stay_case = k
+		elif not bool(k[1]) and join_case.is_empty():
+			join_case = k
+	_check(not stay_case.is_empty() and not join_case.is_empty(),
+			"Some clubs keep their coach and some lose him (%d cases)" % cases.size())
+	if not stay_case.is_empty():
+		var cid := str(stay_case[0])
+		var c := GameState.coach(cid)
+		var job := "SA" if GameState.coach_approach_jobs(cid).has("SA") else "FWD"
+		var home := str(c["club"])
+		var ans := GameState.approach_coach(cid, job)
+		_check(not bool(ans.get("joined", true)), "His club keeps him, as the rule says")
+		_check(str(c["club"]) == home, "He stays at his club")
+		var line := str(ans.get("line", ""))
+		_check(line.contains("turned us down") and line.contains(GameDB.club_short(home)),
+				"The answer says who kept him and why (%s)" % line)
+		_check(GameState.coach_approach_jobs(cid).is_empty(), "One approach a window: he can't be asked again")
+		_check(CoachBoard.come_line(c, "CAR", year) == "Turned us down this off-season", "His row says he turned us down")
+		_check(GameState.approach_coach(cid, job).is_empty(), "A second approach does nothing")
+	if not join_case.is_empty():
+		var cid := str(join_case[0])
+		var c := GameState.coach(cid)
+		var job := "SA" if GameState.coach_approach_jobs(cid).has("SA") else "FWD"
+		var home := str(c["club"])
+		var old_job := str(c["job"])
+		var ans := GameState.approach_coach(cid, job)
+		_check(bool(ans.get("joined", false)), "His club can't keep him, as the rule says")
+		_check(str(Coaches.staff(GameState.coaches, "CAR").get(job, "")) == cid, "He takes our open job")
+		var filled := str(Coaches.staff(GameState.coaches, home).get(old_job, ""))
+		_check(filled != "" and filled != cid, "His old club fills the job he left")
+		_check(str(GameState.coach(filled).get("club", "")) == home, "The new man works there")
+		var said := false
+		for n in GameState.news:
+			if str(n.get("text", "")) == str(ans.get("line", "")):
+				said = true
+		_check(said, "The news says he joined us (%s)" % str(ans.get("line", "")))
+	_check(GameState.approach_coach(any_rival, "MID").is_empty(), "A job that isn't open can't be offered")
+
+
+## The board's Approach button and its answer.
+func _test_ui_board_approach() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	_offseason_career("CAR")
+	GameState.release_staff(str(Coaches.staff(GameState.coaches, "CAR").get("SA", "")))
+	var cases := _approach_cases("SA")
+	_check(not cases.is_empty(), "A rival's coach would listen to our senior assistant job")
+	if cases.is_empty():
+		return
+	var cid := str(cases[0][0])
+	tree.root.size = Vector2i(390, 844)
+	var scene: Control = load("res://scenes/CoachBoardScene.tscn").instantiate()
+	tree.root.add_child(scene)
+	for i in range(3):
+		await tree.process_frame
+	var b := scene.find_child("BoardApproach_%s_SA" % cid, true, false) as Button
+	_check(b != null and b.text == "Approach for senior assistant", "His row offers our senior assistant job")
+	if b != null:
+		await _press(b, "Approach for senior assistant")
+		await tree.process_frame
+	var ans := scene.find_child("BoardAnswer", true, false) as Label
+	_check(ans != null and ans.text == str(GameState.news[0].get("text", "")), "The board shows his answer")
+	_check(scene.find_child("BoardApproach_%s_SA" % cid, true, false) == null, "He can't be approached again")
 	scene.queue_free()
 	await tree.process_frame

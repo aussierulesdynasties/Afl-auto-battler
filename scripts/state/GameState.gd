@@ -17873,6 +17873,47 @@ func sign_free_coach(cid: String, job: String) -> bool:
 	return true
 
 
+## The open jobs at your club a coach at a rival club would listen to now
+## (CoachBoard.approach_jobs). Empty outside the window.
+func coach_approach_jobs(cid: String) -> Array:
+	if not coach_window_open() or not coaches.has(cid):
+		return []
+	var open := []
+	for v in staff_vacancies:
+		open.append(str(v["job"]))
+	return CoachBoard.approach_jobs(coaches[cid], my_club, open, season_year)
+
+
+## Approach a rival's coach for one of your open jobs (row 191, step 3). His
+## club answers as every club does (CoachMarket.ai_counter, weighed by its
+## season); if he stays, he turns us down for the rest of the window. If he
+## comes, his club fills the job he left from coaches out of work.
+## {"joined": bool, "line": the answer in football terms}; {} when he can't
+## be approached for it now. Marks dirty.
+func approach_coach(cid: String, job: String) -> Dictionary:
+	if not coach_approach_jobs(cid).has(job):
+		return {}
+	var c: Dictionary = coaches[cid]
+	var home := str(c.get("club", ""))
+	var old_job := str(c.get("job", ""))
+	var result: Dictionary = (_coach_market_ctx({}, {})["results"] as Dictionary).get(home, {}).duplicate()
+	result["flag"] = premier() == home
+	var offer := CoachBoard.counter_offer(c)
+	var line := ""
+	var joined := false
+	if CoachMarket.ai_counter(c, job, season_year, result):
+		CoachBoard.mark_turned_down(c, my_club, season_year)
+		line = CoachBoard.stayed_line(c, home, offer, result)
+	else:
+		appoint_staff(job, cid)
+		CoachMarket.fill_club_job(coaches, home, old_job, season_year, career_seed)
+		line = CoachBoard.joined_line(c, home, job)
+		joined = true
+	add_news("coaching", line)
+	_dirty = true
+	return {"joined": joined, "line": line}
+
+
 ## Your council as the cards' advisors name it, {seat: {"name", "role"}}
 ## (ClubStories.advisors reads it): every filled seat, the list manager and
 ## the head of high performance included.

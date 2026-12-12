@@ -94,7 +94,7 @@ static func jobs_he_would_take(c: Dictionary, my_club: String, year: int) -> Arr
 		# You are the senior coach: that job is never open to him.
 		if job == "SC":
 			continue
-		if CoachMarket.would_take(c, my_club, job, year):
+		if CoachMarket.would_listen(c, my_club, job, year):
 			out.append(job)
 	return out
 
@@ -111,6 +111,8 @@ static func come_line(c: Dictionary, my_club: String, year: int) -> String:
 			return "Won't come back to us until %d" % (int((d as Dictionary)[my_club]) + CoachMarket.SACKED_CLUB_COOLDOWN)
 	if status == "out" and int(c.get("free_from", 0)) > year + 1:
 		return "Not available until %d" % int(c.get("free_from", 0))
+	if turned_us_down(c, my_club, year):
+		return "Turned us down this off-season"
 	var jobs := jobs_he_would_take(c, my_club, year)
 	if OUT_OF_WORK.has(status):
 		if jobs.is_empty():
@@ -120,6 +122,8 @@ static func come_line(c: Dictionary, my_club: String, year: int) -> String:
 		if CoachMarket.tenure(c, year) < CoachMarket.MIN_TENURE:
 			return "Just started at %s: not moving yet" % GameDB.club_short(str(c.get("club", "")))
 		return "Settled at %s" % GameDB.club_short(str(c.get("club", "")))
+	if CoachMarket.move_kind(str(c.get("job", "")), str(jobs[0])) == "lateral":
+		return "Would move across as %s with us" % _job_words(str(jobs[0]))
 	return "Would step up to %s with us" % _job_words(str(jobs[0]))
 
 
@@ -215,7 +219,71 @@ static func signed_line(c: Dictionary, job: String) -> String:
 ## The line under the filters: when you can sign a coach, and what stops you.
 static func window_line(window_open: bool, open_jobs: int) -> String:
 	if not window_open:
-		return "Signing opens at season close and runs to Round 1."
+		return "Signings and approaches open at season close, until Round 1."
 	if open_jobs == 0:
 		return "No coaching job is open at our club right now."
-	return "Coaches out of work can be signed into our open jobs."
+	return "Sign a coach out of work or approach a rival's for our open jobs."
+
+
+# ---------------------------------------------------------------------------
+# Approaching a rival's coach (step 3)
+# ---------------------------------------------------------------------------
+## Whether he turned down our approach in this window. Saved on his record as
+## approach_no: club -> the season it happened.
+static func turned_us_down(c: Dictionary, my_club: String, year: int) -> bool:
+	return int((c.get("approach_no", {}) as Dictionary).get(my_club, -1)) == year
+
+
+## Records that he turned us down in this window: one approach a window.
+static func mark_turned_down(c: Dictionary, my_club: String, year: int) -> void:
+	if not c.has("approach_no"):
+		c["approach_no"] = {}
+	(c["approach_no"] as Dictionary)[my_club] = year
+
+
+## The jobs among a club's open ones a coach at a rival club would listen to,
+## in job order (CoachMarket.would_listen). Empty once he has turned us down.
+static func approach_jobs(c: Dictionary, my_club: String, open: Array, year: int) -> Array:
+	var out := []
+	if str(c.get("status", "")) != "club" or str(c.get("club", "")) == my_club:
+		return out
+	if turned_us_down(c, my_club, year):
+		return out
+	for job in Coaches.JOBS:
+		if job == "SC" or not open.has(job):
+			continue
+		if CoachMarket.would_listen(c, my_club, str(job), year):
+			out.append(str(job))
+	return out
+
+
+## The button that approaches him: "Approach for forwards coach".
+static func approach_label(job: String) -> String:
+	return "Approach for %s" % _job_words(job)
+
+
+## What his club offers to keep him, by the same rule every club uses
+## (CoachMarket.ai_counter): a succession promise to a line coach, or a plea to
+## stay for a senior assistant or a coach already promised the job.
+static func counter_offer(c: Dictionary) -> String:
+	return "stay" if str(c.get("job", "")) == "SA" or c.has("promise") else "promise"
+
+
+## The answer when he stays, in football terms: what his club offered, and
+## the season that helped it.
+static func stayed_line(c: Dictionary, home: String, offer: String, result: Dictionary) -> String:
+	var name := GameDB.player_display_name(c)
+	var club := GameDB.club_short(home)
+	var why := "%s promised him their senior assistant job" % club if offer == "promise" \
+			else "%s asked him to stay" % club
+	if bool(result.get("flag", false)):
+		why += " after their flag"
+	elif bool(result.get("finals", false)):
+		why += " after their finals run"
+	return "%s turned us down: %s." % [name, why]
+
+
+## The answer when he comes.
+static func joined_line(c: Dictionary, home: String, job: String) -> String:
+	return "%s joins us from %s as our %s." % [GameDB.player_display_name(c),
+			GameDB.club_short(home), _job_words(job)]

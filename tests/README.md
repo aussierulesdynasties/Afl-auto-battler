@@ -98,7 +98,7 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `legacy_start_2020` | The 2020 Legacy start: the set loads (18 clubs rated on 2019), a Richmond career replaces Damien Hardwick, every club has its real coach and captain, the hub season's clock, and the 2020 season rolls into 2021 |
 | `legacy_2020_long` | Nightly: the seeded 2020 Richmond career skips and rolls every season from 2020 to 2028, no end year |
 | `career` | Games, goals and club stints across a dynasty |
-| `coaches` | The coaching world: six jobs a club, records, grades, the Staff screen, the coach board, watchlist and signing a coach out of work |
+| `coaches` | The coaching world: six jobs a club, records, grades, the Staff screen, the coach board, watchlist, signing a coach out of work and approaching a rival's |
 | `coach_market` | Coach moves, hiring, sackings, retirements, assistant contracts |
 | `coach_pathway` | Retired players becoming coaches, and the record they carry |
 | `coach_effects` | What coaching does: teaching, tactics, man-management |
