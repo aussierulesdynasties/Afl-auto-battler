@@ -1733,6 +1733,9 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 		var bowl_only := 0xFFFFF & ~GroundModels.OUTSIDE_LAYER & ~GroundModels.ROOF_LAYER
 		if not night_b:
 			_set_light(sun, day_sun, 1.0)
+			# the day sun throws its shadows again: the night look, built last (follow_clock), turns them off with the sun
+			# (_tower_night), so every ground with towers drew its whole day without one (12 Dec 2026)
+			sun.shadow_enabled = bool(a.get("sun_shadow", true))
 			fill.visible = false
 			tower.light_cull_mask = 0xFFFFF
 			if rim_t > 0.0:
