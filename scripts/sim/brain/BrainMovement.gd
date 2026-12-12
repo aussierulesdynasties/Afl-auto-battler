@@ -23,8 +23,9 @@ extends RefCounted
 ##   speed or the speed his sprint curve has him at ("run with him");
 ## - never faster than his own rated top speed: the curve never reaches it,
 ##   and a speed handed in above it is cut to it.
-## Left out (no line yet, gap G7-accel-braking, S-body-radius, S-avoidance):
-## braking, slowing to a jog, turning time and keeping clear of other men.
+## Two men in the same place are parted after they have moved (BrainBodies).
+## Left out (no line yet, gap G7-accel-braking, S-avoidance): braking, slowing to
+## a jog, turning time and steering clear of other men.
 ## Two made-up shortcuts stand in for them, each counted so a report shows how
 ## often it mattered:
 ## - a man who reaches a target that stands still stops dead on it this step,

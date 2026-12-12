@@ -55,6 +55,8 @@ extends RefCounted
 ##   through the goals, 4.5 m out (fwd_goal_square_m; DIR-2026-12-09-SIXTH,
 ##   SEAK23). The back who mirrors him (FB) stands an arm's reach goal side of
 ##   him, nearer the goal line.
+## - Nobody stands inside another man: any two middles are at least a shoulder's
+##   width apart (twice radius_m, DIR-2026-12-13-SOLID).
 ##
 ## NOT RULED (each is an agent's pick inside the sourced limits, listed so the
 ## director can rule; see PICKS). Nothing here decides who wins anything.
@@ -67,7 +69,7 @@ const PICKS := [
 	"C ahead, the other inside mid behind",
 	"HFF is the highest forward",
 	"each forward's angle off the line through the goals drawn evenly from 0 to 90 degrees (straight out from goal to square across), on his slot's side; HFF (a middle slot) gets his side by a 50/50 draw",
-	"a forward's draw that lands off the ground, outside his 50 or in the square is drawn again (up to 64 times)",
+	"a forward's draw that lands off the ground, outside his 50 or in the square, or that would stand him or his back inside another man, is drawn again (up to 64 times)",
 ]
 ## Lines no data/brain file has yet; what each leaves out.
 const GAPS := [
@@ -139,9 +141,7 @@ static func place(ground: BrainGround, data: BrainData, home: Array, away: Array
 		var his_man := str(mirror[str(man["slot"])])
 		var key := "%d:%s" % [-int(man["side"]), his_man]
 		if forward_at.has(key):
-			var his_at: Vector2 = forward_at[key]
-			var goal := ground.goal_centre(-int(man["side"]))
-			man["at"] = his_at + (goal - his_at).normalized() * float(n["reach"])
+			man["at"] = _back_of(forward_at[key], ground.goal_centre(-int(man["side"])), float(n["reach"]))
 			kept.append(man)
 		elif UNPLACED.has(his_man):
 			left_out.append({"side": man["side"], "slot": man["slot"],
@@ -223,6 +223,16 @@ static func problems_of(ground: BrainGround, data: BrainData, men: Array, left_o
 		if wing_left != wing_want or wing_right != wing_want:
 			out.append("side %d: %d and %d in the two wing areas, not %d in each" % [side, wing_left, wing_right,
 					wing_want])
+	var wide := data.need("radius_m") * 2.0
+	if is_nan(wide):
+		out.append("setup check: no sourced radius_m, so whether two men stand in the same place is not known")
+		return out
+	for i in men.size():
+		for j in range(i + 1, men.size()):
+			var gap := (men[i]["at"] as Vector2).distance_to(men[j]["at"])
+			if gap < wide:
+				out.append("side %d %s and side %d %s: in the same place, %.2f m apart" % [men[i]["side"], men[i]["slot"],
+						men[j]["side"], men[j]["slot"], gap])
 	return out
 
 
@@ -241,6 +251,8 @@ static func _numbers(data: BrainData) -> Dictionary:
 		# How far goal side of his man a back stands (DIR-2026-12-11-BACKS), and
 		# an arm's length between men in the middle and on the wings.
 		"reach": data.need("gather_reach"),
+		# How near two men's middles may be (DIR-2026-12-13-SOLID).
+		"wide": data.need("radius_m") * 2.0,
 		# Read here so a missing line refuses every setup, not only one with a
 		# new ruck in it (BrainData.hand_of reads it for each ruck).
 		"left_share": data.need("left_handed_share"),
@@ -310,6 +322,21 @@ static func _mirror_pairs() -> Dictionary:
 	return out
 
 
+## Where the back on a forward at `his_at` stands: `reach` from him toward the
+## middle of `goal`, which he defends.
+static func _back_of(his_at: Vector2, goal: Vector2, reach: float) -> Vector2:
+	return his_at + (goal - his_at).normalized() * reach
+
+
+## True when nobody already at `taken` is nearer than `wide` to any of `places`.
+static func _clear_of(taken: Array, places: Array, wide: float) -> bool:
+	for p in places:
+		for t in taken:
+			if (p as Vector2).distance_to(t) < wide:
+				return false
+	return true
+
+
 ## A man's own side (-1 left, 1 right) on the ground's y for a side attacking
 ## +x (side 1) or -x (side -1).
 static func _world_y(own: float, side: int) -> float:
@@ -341,14 +368,18 @@ static func _place_side(ground: BrainGround, n: Dictionary, by_slot: Dictionary,
 	# of the ground and an arm's length on his own defensive side.
 	for w in ["WL", "WR"]:
 		add.call(w, Vector2(-s * off, _world_y(float(_slot_side(w)), side) * float(n["half_sq"])))
-	# The forwards, measured from the centre of the goal they attack.
+	# The forwards, measured from the centre of the goal they attack, each with
+	# the place his back will take, so no two of them stand inside one another.
 	var goal := ground.goal_centre(side)
+	var taken: Array = []
 	for f in FORWARDS:
 		if UNPLACED.has(f):
 			left_out.append({"side": side, "slot": f, "why": "no line places him"})
 			continue
 		if f == "FF":
-			add.call(f, goal + Vector2(-s * float(n["square"]), 0.0))
+			var at := goal + Vector2(-s * float(n["square"]), 0.0)
+			add.call(f, at)
+			taken.append_array([at, _back_of(at, goal, off)])
 			continue
 		var band: Array = n["high"] if f == "HFF" else n["fwd"]
 		var own := float(_slot_side(f))
@@ -359,8 +390,12 @@ static func _place_side(ground: BrainGround, n: Dictionary, by_slot: Dictionary,
 			var across := own if own != 0.0 else (1.0 if rng.randf() < 0.5 else -1.0)
 			var p := goal + Vector2(-s * d * cos(ang), _world_y(across, side) * d * sin(ang))
 			# Checked as stored: a draw on the 50 m line can round to just past it.
-			if ground.in_fifty(p, side) and not ground.in_centre_square(p):
+			if not ground.in_fifty(p, side) or ground.in_centre_square(p):
+				continue
+			var two := [p, _back_of(p, goal, off)]
+			if _clear_of(taken, two, float(n["wide"])):
 				add.call(f, p)
+				taken.append_array(two)
 				found = true
 				break
 		if not found:

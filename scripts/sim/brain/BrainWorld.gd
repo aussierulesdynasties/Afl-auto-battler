@@ -52,8 +52,12 @@ extends RefCounted
 ## a split-second gather is the director's to say). He holds it ("gather", by
 ## him) where it was.
 ##
-## Nothing keeps two men out of one another's way yet (gaps S-body-radius,
-## S-avoidance): only the two rucks meet chest to chest.
+## Bodies are solid (BrainBodies, DIR-2026-12-13-SOLID): two men stop at shoulder
+## width, each giving way equally, and a man running past slides around. While
+## the contest moves the two rucks (they meet chest to chest by its own rule) a
+## man who runs into one gives all the way, as nothing yet says how a mid knocks a
+## ruck in the air. Nobody steers clear of a man he can see coming (gap
+## S-avoidance).
 ##
 ## His job: a mind may give back {job, why} with his target. The world keeps
 ## it, hands the log each change, and lets him answer a change as news; it never
@@ -74,8 +78,8 @@ extends RefCounted
 ##    stops because something happened elsewhere. A target that itself moves (the
 ##    place beside a man he is minding) comes with its velocity, `going`.
 ## 2. every man moves one step: the rucks in a ball-up by its contest, which
-##    also settles their only contact so far (chest to chest), and nobody else
-##    before the throw;
+##    also settles the two of them meeting chest to chest, and nobody else
+##    before the throw; then any two men inside one another are parted;
 ## 3. the ball: a held ball goes with its holder at the height he took it, any
 ##    other ball moves by itself (BrainBall.step);
 ## 4. the clock moves on a step; the throw leaves the hand, and the hit is told
@@ -121,6 +125,8 @@ var problems: Array = []
 var happenings: Array = []
 ## The ball-up's two rucks while it holds them, else null.
 var ruck_contest: BrainRuckContest = null
+## What keeps two men out of the same place.
+var bodies: BrainBodies
 ## The step at which the ball-up's throw leaves the hand, -1 with none.
 var throw_step := -1
 ## Takes where more than one man could have taken the ball and the nearest did
@@ -132,6 +138,8 @@ var last_tap: Dictionary = {}
 
 var _dice: RandomNumberGenerator
 var _minds: Array = []
+## Each man's BrainMovement, in the men's order.
+var _moves: Array = []
 ## Handed begin, frame, event and job only; never read.
 var _log = null
 var _roster: Array = []
@@ -186,10 +194,14 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 	var built := _men_of(placed.get("men", []))
 	var b := BrainBall.new(data)
 	problems.append_array(b.problems)
+	var solid := BrainBodies.new(data)
+	problems.append_array(solid.problems)
 	if not problems.is_empty():
 		return
 	men = built
 	ball = b
+	bodies = solid
+	_moves = men.map(func(m): return m["move"])
 	if ball_up:
 		_centre_ball_up()
 		if not problems.is_empty():
@@ -280,6 +292,7 @@ func step() -> void:
 			if not _think(k, _view_of(places.duplicate(), speeds.duplicate(), _news(k))):
 				return
 	var standing := throw_step >= 0 and steps < throw_step
+	var began := _places()
 	for i in MEN:
 		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
 			continue
@@ -288,6 +301,7 @@ func step() -> void:
 	if ruck_contest != null:
 		ruck_contest.step()
 		_place_rucks()
+	bodies.part(_moves, began, step_s, [HOME_RUCK, AWAY_RUCK] if ruck_contest != null else [])
 	var landed := ball.landings
 	if ball.mode == BrainBall.Mode.HELD:
 		var at: Vector2 = (men[ball.holder]["move"] as BrainMovement).pos

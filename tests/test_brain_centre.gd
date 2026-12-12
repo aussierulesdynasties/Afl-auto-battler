@@ -24,7 +24,7 @@ var checks := 0
 
 const DIR := "res://scripts/sim/brain/"
 const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup", "BrainWorld",
-		"BrainView", "BrainLog", "BrainRuckContest", "BrainTap", "BrainPlayer"]
+		"BrainView", "BrainLog", "BrainRuckContest", "BrainTap", "BrainPlayer", "BrainBodies"]
 ## The position-log checker piece 2 reads with (tools only; tests may load it,
 ## the brain never does).
 const POSLOG := "res://tools/balance/poslog.gd"
@@ -215,6 +215,13 @@ const FRAME_STEPS := 120
 const TAP_SEEDS := 60
 const HOLD_SEEDS := 200
 const HOLD_WAIT_S := 6.0
+## Solid bodies (DIR-2026-12-13-SOLID): how far inside 0.44 m two men may still
+## read, the millimetre BrainBodies stops at and rounding. Test-only numerical
+## setting, not football.
+const SOLID_EPS := 0.0012
+const SOLID_SEEDS := 60
+const SOLID_SETUPS := 2000
+const PACK_TRIES := 300
 ## Step C3: the ball-ups the jobs are read over, and the dead heats with the
 ## band the home side's wins must land in (four binomial spreads each way).
 ## Test settings, not football.
@@ -304,6 +311,11 @@ func run() -> void:
 	_t("_test_back_runs_with_his_man")
 	_t("_test_jobs_play_the_same_twice")
 	_t("_test_ball_won_by_the_men_at_it")
+	_t("_test_two_men_meet_shoulder_to_shoulder")
+	_t("_test_a_man_running_past_slides_round")
+	_t("_test_a_pack_parts_the_same_in_any_order")
+	_t("_test_nobody_inside_anybody_at_the_ball_up")
+	_t("_test_nobody_starts_inside_anybody")
 	print(Ran.line("Brain centre", self))
 
 
@@ -358,7 +370,7 @@ func _test_sourced_lines_read_by_id() -> void:
 		return
 	var want := {"gravity_mps2": 9.80665, "fifty_arc_m": 50.0, "goal_post_gap_m": 6.4, "centre_square_m": 50.0,
 			"ten_metre_circle_m": 10.0, "centre_circle_m": 3.0, "mid_nearest_m": 5.0, "mid_furthest_m": 25.0,
-			"roll_decel_mps2": 6.3, "reaction_s": 0.7, "gather_reach": 0.835, "gather_speed_limit": 5.0,
+			"roll_decel_mps2": 6.3, "reaction_s": 0.7, "gather_reach": 0.835, "gather_speed_limit": 5.0, "radius_m": 0.22,
 			"left_handed_share": 0.1, "turf_test_drop_m": 2.0, "throw_release_m": 1.8, "throw_top_ratio": 2.0,
 			"throw_top_sd_m": 0.281, "palm_rebound": 1.5, "palm_friction": 0.39, "tap_arm_max_mps": 10.4,
 			"tap_arm_cv": 0.06, "ball_mass_kg": 0.433, "ball_long_semi_m": 0.143, "ball_short_semi_m": 0.09,
@@ -377,7 +389,7 @@ func _test_sourced_lines_read_by_id() -> void:
 	for id in ranges:
 		_check(d.range_of(id) == ranges[id], "range %s reads %s (got %s)" % [id, str(ranges[id]), str(d.range_of(id))])
 	# A gap never reads as a number, and a range-only line has no value.
-	_check(d.number("radius_m") == null, "radius_m stays a gap")
+	_check(d.number("avoidance_m") == null, "avoidance_m stays a gap")
 	_check(d.number("braking_limit") == null, "braking_limit stays a gap")
 	_check(d.number("turf_test_back_m") == null and d.number("turf_test_along_keep") == null
 			and d.number("tap_lands_m") == null, "the turf test and the grand final's taps are ranges only, no single value")
@@ -1368,6 +1380,7 @@ func _test_setup_check_refuses_illegal() -> void:
 		["a fifth man in the centre square", "1:WR", Vector2(0.0, 15.0), "centre square"],
 		["a seventh man in a 50", "1:WL", home_goal + Vector2(-10.0, 0.0), "in the forward 50"],
 		["both wings on one side", "1:WR", Vector2(0.0, -40.0), "wing areas"],
+		["a mid standing inside a ruck", "1:C", Vector2(5.01, 0.0), "in the same place"],
 	]
 	for c in cases:
 		var copy: Array = men.duplicate(true)
@@ -1379,7 +1392,7 @@ func _test_setup_check_refuses_illegal() -> void:
 	var edge: Array = men.duplicate(true)
 	for m in edge:
 		if int(m["side"]) == 1 and str(m["slot"]) == "C":
-			m["at"] = Vector2(5.0, 0.0)
+			m["at"] = Vector2(3.0, 4.0)
 	_check(cs.problems_of(g, d, edge, lo).is_empty(), "a mid on the circle's line, 5 m out, is allowed (mid_nearest_m)")
 	var no_ruck: Array = men.filter(func(m): return not (m["slot"] == "RUCK" and m["side"] == 1))
 	_check(str(cs.problems_of(g, d, no_ruck, lo)).contains("0 rucks, not 1"), "the check refuses a side with no ruck")
@@ -4012,6 +4025,275 @@ func _test_ball_won_by_the_men_at_it() -> void:
 			near.back() if not near.is_empty() else 0])
 	_check(bad.is_empty() and times.size() == HOLD_SEEDS, "every ball is won by a man whose job is at it, within %.0f s (%d ball-ups): %s" % [
 			HOLD_WAIT_S, times.size(), str(bad.slice(0, 4))])
+
+
+# Solid bodies (DIR-2026-12-13-SOLID, "A. Solid bodies (Recommended)"): two men
+# stop at shoulder width, 44 cm, each gives way equally, and a man running past
+# slides around.
+
+## A world with nobody near the two men the test runs: man `a` at `at_a` and man
+## `b` at `at_b`, each with his own target, everyone else standing where the
+## setup put him. Null when it was not built.
+func _two_men(a: int, at_a: Vector2, to_a: Vector2, b: int, at_b: Vector2, to_b: Vector2):
+	var mind := PlanMind.new()
+	mind.targets[a] = to_a
+	mind.targets[b] = to_b
+	var w = _whole(_world(mind), "two men meet")
+	if w == null:
+		return null
+	for k in [[a, at_a, to_a], [b, at_b, to_b]]:
+		var mv = w.men[k[0]]["move"]
+		mv.pos = k[1]
+		mv.set_target(k[2])
+	return w
+
+
+## Two men run straight at each other: they stop with their middles 0.44 m
+## apart, halfway when they are as quick as each other, and never swap sides,
+## even at a closing speed that would carry them through in one step. A man
+## standing still gives as much as the man running into him.
+func _test_two_men_meet_shoulder_to_shoulder() -> void:
+	var d = _d()
+	var bb = _cls("BrainBodies")
+	var bm = _cls("BrainMovement")
+	if d == null or bb == null or bm == null:
+		return
+	var wide := 2.0 * float(d.number("radius_m"))
+	# On the wing, 60 m from any goal and clear of both teams.
+	var w = _two_men(6, Vector2(-3.0, 45.0), Vector2(3.0, 45.0), 24, Vector2(3.0, 45.0), Vector2(-3.0, 45.0))
+	if w == null:
+		return
+	for k in [6, 24]:
+		var mv = w.men[k]["move"]
+		mv.top = 8.0
+		mv.tau = 1.0
+	var least := INF
+	var swapped := false
+	for n in 120:
+		w.step()
+		var gap: float = (w.men[24]["move"]).pos.x - (w.men[6]["move"]).pos.x
+		least = minf(least, gap)
+		swapped = swapped or gap < 0.0
+	var home: Vector2 = (w.men[6]["move"]).pos
+	var away: Vector2 = (w.men[24]["move"]).pos
+	_check(w.ok() and not swapped and least >= wide - SOLID_EPS and absf(home.distance_to(away) - wide) <= SOLID_EPS,
+			"two men running at each other stop %.2f m apart: closest %.4f m, then %.4f m" % [wide, least, home.distance_to(away)])
+	_check(absf(home.x + away.x) < 0.001, "as quick as each other, they stop halfway: %.4f and %.4f" % [home.x, away.x])
+	# One step, by hand: he runs 0.15 m into a man standing still.
+	var bodies = bb.new(d)
+	var dt := float(d.number("move_step_s"))
+	var runner = bm.new(80.0, d, Vector2(0.15, 0.0))
+	var stander = bm.new(80.0, d, Vector2(wide + 0.05, 0.0))
+	runner.set_velocity(Vector2(6.0, 0.0))
+	bodies.part([runner, stander], PackedVector2Array([Vector2.ZERO, Vector2(wide + 0.05, 0.0)]), dt)
+	_check(absf(runner.pos.x - 0.10) < 0.001 and absf(stander.pos.x - (wide + 0.10)) < 0.001,
+			"each gives half of the 10 cm: the runner at %.4f, the man standing at %.4f" % [runner.pos.x, stander.pos.x])
+	_check(absf(runner.vel.x - 3.0) < EPS and absf(stander.vel.x - 3.0) < EPS,
+			"and half of the speed they met at: %.3f and %.3f m/s" % [runner.vel.x, stander.vel.x])
+	# The fastest two men there are, 0.44 m apart, flat out at each other: one
+	# step would put each where the other was.
+	var one = bm.new(99.0, d, Vector2(0.24, 0.001))
+	var two = bm.new(99.0, d, Vector2(wide - 0.24, 0.0))
+	one.set_velocity(Vector2(9.6, 0.0))
+	two.set_velocity(Vector2(-9.6, 0.0))
+	bodies.part([one, two], PackedVector2Array([Vector2.ZERO, Vector2(wide, 0.0)]), dt)
+	_check(two.pos.x - one.pos.x >= wide - SOLID_EPS, "two men flat out at each other do not run through: %.4f and %.4f" % [
+			one.pos.x, two.pos.x])
+	# A man leaving the other behind is not held by him.
+	var ahead = bm.new(80.0, d, Vector2(wide - 0.02, 0.0))
+	var behind = bm.new(80.0, d, Vector2.ZERO)
+	ahead.set_velocity(Vector2(7.0, 0.0))
+	behind.set_velocity(Vector2(5.0, 0.0))
+	bodies.part([behind, ahead], PackedVector2Array([Vector2(-0.12, 0.0), Vector2(wide - 0.19, 0.0)]), dt)
+	_check(ahead.vel == Vector2(7.0, 0.0) and behind.vel == Vector2(5.0, 0.0), "two men drawing apart keep their speeds: %s and %s" % [
+			str(behind.vel), str(ahead.vel)])
+	# Nobody is pushed along faster than he can run: the quicker man behind is
+	# held up instead.
+	var from := PackedVector2Array([Vector2.ZERO, Vector2(wide, 0.0)])
+	var quick = bm.new(99.0, d, from[0])
+	var slow = bm.new(50.0, d, from[1])
+	for mv in [quick, slow]:
+		mv.set_velocity(Vector2(mv.top, 0.0))
+		mv.pos += mv.vel * dt
+	bodies.part([quick, slow], from, dt)
+	_check(slow.pos.x - from[1].x <= slow.top * dt + EPS and slow.vel.length() <= slow.top + EPS
+			and slow.pos.x - quick.pos.x >= wide - SOLID_EPS,
+			"a slower man is not pushed past his top speed: he went %.4f m of %.4f, %.4f m clear" % [slow.pos.x - from[1].x,
+			slow.top * dt, slow.pos.x - quick.pos.x])
+
+
+## A man whose line runs past another's shoulder slides round him and gets where
+## he was going, and the man who was only standing there goes back to his place.
+## The straighter he runs at him the longer they lean on each other first: nobody
+## steps round a man he can see coming yet (gap S-avoidance), so the near-straight
+## lines are only held to getting past.
+func _test_a_man_running_past_slides_round() -> void:
+	var d = _d()
+	if d == null or _cls("BrainBodies") == null:
+		return
+	var wide := 2.0 * float(d.number("radius_m"))
+	var clear := -1.0
+	var late: Array = []
+	for off in [2.0, 0.3, 0.1, 0.02]:
+		var from := Vector2(-6.0, 45.0)
+		var to := Vector2(6.0, 45.0)
+		var stands := Vector2(0.0, 45.0 + off)
+		var w = _two_men(6, from, to, 24, stands, stands)
+		if w == null:
+			return
+		var least := INF
+		var there := -1.0
+		for n in 400:
+			w.step()
+			least = minf(least, (w.men[6]["move"]).pos.distance_to((w.men[24]["move"]).pos))
+			if there < 0.0 and (w.men[6]["move"]).pos == to:
+				there = w.now()
+		if off == 2.0:
+			clear = there
+			_check(there > 0.0, "with the way open he gets there, in %.3f s" % there)
+			continue
+		_check(there > 0.0 and least >= wide - SOLID_EPS and (w.men[24]["move"]).pos.distance_to(stands) < 0.001,
+				"%.2f m off his line: past him in %.3f s (%.3f s with the way open), never nearer than %.4f m, and the other man back in his place" % [
+				off, there, clear, least])
+		late.append(there - clear)
+	_check(late[0] < 0.5, "at the point of the shoulder he is hardly held up: %.3f s" % late[0])
+	_check(late[0] < late[1] and late[1] < late[2], "the straighter he runs at a man the longer he is held: %s s" % str(late))
+
+
+## Whoever is listed first gains nothing: the same pack in another order parts
+## to the same places and speeds, and so does its mirror image.
+func _test_a_pack_parts_the_same_in_any_order() -> void:
+	var d = _d()
+	var bb = _cls("BrainBodies")
+	var bm = _cls("BrainMovement")
+	if d == null or bb == null or bm == null:
+		return
+	var wide := 2.0 * float(d.number("radius_m"))
+	var dt := float(d.number("move_step_s"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = WORLD_SEED
+	var worst := 0.0
+	var mirror := 0.0
+	var least := INF
+	var met := 0
+	var over := 0.0
+	for k in PACK_TRIES:
+		# Seven men round a ball, none inside another, all running in.
+		var from := PackedVector2Array()
+		while from.size() < 7:
+			var at := Vector2(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.9, 0.9))
+			var free := true
+			for o in from:
+				free = free and o.distance_to(at) >= wide
+			if free:
+				from.append(at)
+		var speeds: Array = []
+		for i in 7:
+			speeds.append(Vector2.from_angle(rng.randf_range(-PI, PI)) * 1.5 - from[i].normalized() * rng.randf_range(0.0, 6.0))
+		var runs: Array = []
+		for how in 3:
+			var order := range(7)
+			if how == 1:
+				order.reverse()
+			var moves: Array = []
+			var began := PackedVector2Array()
+			for i in order:
+				var flip := Vector2(-1.0, 1.0) if how == 2 else Vector2.ONE
+				var mv = bm.new(80.0, d, from[i] * flip)
+				mv.set_velocity((speeds[i] as Vector2) * flip)
+				mv.pos += mv.vel * dt
+				moves.append(mv)
+				began.append(from[i] * flip)
+			bb.new(d).part(moves, began, dt)
+			if how == 1:
+				moves.reverse()
+			runs.append(moves)
+		for i in 7:
+			worst = maxf(worst, (runs[0][i].pos as Vector2).distance_to(runs[1][i].pos))
+			worst = maxf(worst, (runs[0][i].vel as Vector2).distance_to(runs[1][i].vel))
+			mirror = maxf(mirror, (runs[0][i].pos as Vector2).distance_to((runs[2][i].pos as Vector2) * Vector2(-1.0, 1.0)))
+			over = maxf(over, (runs[0][i].pos as Vector2).distance_to(from[i]) - runs[0][i].top * dt)
+			met += 1 if (runs[0][i].pos as Vector2) != from[i] + (speeds[i] as Vector2) * dt else 0
+			for j in range(i + 1, 7):
+				least = minf(least, (runs[0][i].pos as Vector2).distance_to(runs[0][j].pos))
+	_check(met > PACK_TRIES, "the packs do meet: %d men moved by another" % met)
+	_check(worst < 0.0001, "a pack parts the same listed backwards: %.6f at most" % worst)
+	_check(mirror < 0.0001, "and the same in a mirror: %.6f at most" % mirror)
+	_check(least >= wide - SOLID_EPS, "nobody in a pack of seven ends inside another: closest %.4f m" % least)
+	_check(over <= EPS * 10.0, "nobody in it goes further in a step than he can run: %.6f m over" % over)
+
+
+## In every ball-up, from the umpire's hand to 3 s after the ball is won, no man
+## is inside another, none runs faster than he can, and the two rucks' own jump is
+## untouched by anyone else.
+func _test_nobody_inside_anybody_at_the_ball_up() -> void:
+	var d = _d()
+	if d == null or _cls("BrainBodies") == null or _cls("BrainPlayer") == null:
+		return
+	var wide := 2.0 * float(d.number("radius_m"))
+	var least := INF
+	var who := ""
+	var fastest := -INF
+	var left := 0
+	var touched := 0
+	var rucks_off := 0.0
+	for s in SOLID_SEEDS:
+		var w = _whole(_world(_players(), RUCK_SEED + s, null, [], WORLD_GROUND, true), "solid bodies")
+		if w == null:
+			return
+		var after := 0
+		while w.ok() and w.steps < RUCK_MAX_STEPS + 240 and after < 120:
+			var at: Array = w.men.map(func(m): return m["move"].pos)
+			var rc = w.ruck_contest
+			w.step()
+			after += 1 if w.ball.holder >= 0 else 0
+			for i in 36:
+				var mv = w.men[i]["move"]
+				var jumping: bool = rc != null and (i == 11 or i == 29)
+				if jumping:
+					rucks_off = maxf(rucks_off, (mv.pos as Vector2).distance_to(rc.place(0 if i == 11 else 1)))
+				else:
+					fastest = maxf(fastest, maxf(mv.vel.length() - mv.top, (mv.pos as Vector2).distance_to(at[i]) / w.step_s - mv.top))
+				for j in range(i + 1, 36):
+					if rc != null and i == 11 and j == 29:
+						continue
+					var gap: float = (mv.pos as Vector2).distance_to((w.men[j]["move"]).pos)
+					if gap < least:
+						least = gap
+						who = "%s v %s, seed %d, %.3f s" % [w.men[i]["slot"], w.men[j]["slot"], RUCK_SEED + s, w.now()]
+		left += int(w.bodies.left_inside)
+		touched += int(w.bodies.meetings)
+	print("  solid bodies (%d ball-ups): closest two men %.4f m (%s); two men touching in %d steps" % [SOLID_SEEDS, least, who, touched])
+	_check(touched > SOLID_SEEDS, "men do meet at the ball-ups: %d steps of two men touching" % touched)
+	_check(least >= wide - SOLID_EPS and left == 0, "nobody is inside anybody: closest %.4f m (%s), %d left so" % [least, who, left])
+	_check(fastest <= 0.001, "nobody is pushed along faster than his own top speed: %.4f m/s over" % fastest)
+	_check(rucks_off < PLACE_EPS, "the rucks' own jump is the contest's alone: %.6f m off" % rucks_off)
+
+
+## No setup stands a man inside another, on either ground.
+func _test_nobody_starts_inside_anybody() -> void:
+	var cs = _cls("BrainCentreSetup")
+	var d = _d()
+	if cs == null or d == null:
+		return
+	var wide := 2.0 * float(d.number("radius_m"))
+	var two := _sides()
+	var bad: Array = []
+	for name in GROUNDS:
+		var g = _ground(name)
+		for s in SOLID_SETUPS / GROUNDS.size():
+			var rng := RandomNumberGenerator.new()
+			rng.seed = SEED_FROM + 20000 + s
+			var r: Dictionary = cs.place(g, d, two[0], two[1], rng)
+			var men: Array = r["men"]
+			if men.size() != 36:
+				bad.append("%s seed %d: %d men" % [name, rng.seed, men.size()])
+			for i in men.size():
+				for j in range(i + 1, men.size()):
+					var gap: float = (men[i]["at"] as Vector2).distance_to(men[j]["at"])
+					if gap < wide:
+						bad.append("%s seed %d: %s and %s %.2f m apart" % [name, s, men[i]["slot"], men[j]["slot"], gap])
+	_check(bad.is_empty(), "nobody starts inside anybody in %d setups: %d do, %s" % [SOLID_SETUPS, bad.size(), str(bad.slice(0, 3))])
 
 
 class DiceMind extends RefCounted:

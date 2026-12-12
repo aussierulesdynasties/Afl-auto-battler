@@ -1115,6 +1115,13 @@
 			"words": "A. Both changes (Recommended)",
 			"where": "question box, 12 Dec 2026 21:54 AEDT, board ruck_closer_board",
 			"what": "Two changes on top of DIR-2026-12-12-CRAFT. Any contest can spill: if both hands get there at almost the same moment the ball goes loose, however the rucks meet. Hands get mistimed: each ruck is out by about 47 thousandths of a second on average; half the time he is early and his hand waits, half the time he is late and the ball has dropped. Replaces DIR-2026-12-11-HIT's 'no chance in it' and its split second for chest to chest only."
+		},
+		"DIR-2026-12-13-SOLID": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Solid bodies (Recommended)",
+			"where": "question box, 13 Dec 2026 00:47 AEDT, clip n3_solid_bodies",
+			"what": "Two men cannot stand in the same place: they stop at shoulder width, 44 cm, the width the rucks already use. Each gives way equally, and a man running past slides around. Being heavier does not help yet; that comes with the tackle. He was told the nearest man still always gets the ball, so it changes who wins about 1 in 3 ball-ups."
 		}
 	},
 	"gaps": {
@@ -1242,13 +1249,9 @@
 			"section": "spec",
 			"what": "How far a mid runs in between the throw and the hit: the laws only say he may. He stops at the 10 m circle's edge until a source or the director says."
 		},
-		"S-body-radius": {
-			"section": "spec",
-			"what": "A player's body radius: the research gives none."
-		},
 		"S-avoidance": {
 			"section": "spec",
-			"what": "How far players keep from each other when running: the research gives none."
+			"what": "How far players keep from each other when running, and how a man steps round one he can see coming: the research gives none. Two men who meet stop at shoulder width (radius_m); until there is a line, one running almost dead straight at a man standing his ground leans on him for seconds before he gets past."
 		},
 		"G3-soccer-clearance": {
 			"section": "G3",

@@ -510,9 +510,13 @@
 		]
 	},
 	"radius_m": {
-		"value": null,
-		"gap": "S-body-radius",
-		"text": "A player's body radius."
+		"value": 0.22,
+		"unit": "m",
+		"text": "Half the width of a player's body. Bodies are solid: two men who meet stop with their middles 0.44 m apart, shoulder width, the width the rucks already use (ruck_half_width_m, measured on professional basketball centres; no source gives a smaller man's). Each gives way equally, and a man running past slides around. Being heavier does not help yet: that comes with the tackle.",
+		"src": [
+			"DIR-2026-12-13-SOLID",
+			"GRYKO18"
+		]
 	},
 	"avoidance_m": {
 		"value": null,
