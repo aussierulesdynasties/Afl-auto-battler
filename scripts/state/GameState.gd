@@ -13678,9 +13678,10 @@ const DRAFT_MIN_TAKE := 3
 ## may start (0 when the rule is met): the picks you hold, up to three, less
 ## the spots open when it opens (draft_list_spots). Delisting a player or
 ## trading a pick away brings it down. Only a list that meets the rule passes
-## its other picks.
-func draft_room_short() -> int:
-	var s := draft_list_spots()
+## its other picks. `spots`: a draft_list_spots already read, so a screen that
+## holds one does not count the list again.
+func draft_room_short(spots := {}) -> int:
+	var s: Dictionary = draft_list_spots() if spots.is_empty() else spots
 	if bool(s["live"]):
 		return 0
 	return maxi(0, mini(DRAFT_MIN_TAKE, (s["picks"] as Array).size()) - int(s["open"]) + int(s["over"]))
@@ -13688,11 +13689,12 @@ func draft_room_short() -> int:
 
 ## The gate's line (director, 2026-11-12): "Clubs must take at least three
 ## players. Delist two to make room, or trade the picks." "" when met.
-func draft_room_line() -> String:
-	var n := draft_room_short()
+func draft_room_line(spots := {}) -> String:
+	var s: Dictionary = draft_list_spots() if spots.is_empty() else spots
+	var n := draft_room_short(s)
 	if n <= 0:
 		return ""
-	var held := (draft_list_spots()["picks"] as Array).size()
+	var held := (s["picks"] as Array).size()
 	if held < DRAFT_MIN_TAKE:
 		# Fewer than three picks: every one is used, so the line names them
 		# (row 221: "at least three players" read wrong to a club holding two).

@@ -444,8 +444,10 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 		await _settle()
 		var signed: int = taken + (0 if son.is_empty() else 1)
 		# Taking him is our last pick, as for a rival: we stay in the draft until
-		# a pass takes nobody.
-		_check(draft.count() == signed and draft.passed_clubs.has(draft.user_club) == son.is_empty()
+		# a pass takes nobody, or he fills the list and our later picks pass by themselves.
+		var out_now: bool = draft.passed_clubs.has(draft.user_club)
+		var filled: bool = draft._list_full(draft.user_club) and str(draft._pass_why.get(draft.user_club, "")) == "list_full"
+		_check(draft.count() == signed and (out_now if son.is_empty() else (not out_now or filled))
 				and (son.is_empty() or draft.drafted_by(str(son["id"])) == draft.user_club),
 				"A tap on Pass leaves the draft, or signs a son no club bid on (%s: %d signed, want %d)" % [tag, draft.count() - taken, signed - taken])
 		_check(bool(_state.get("_dirty")), "Passing is kept: the career is marked for saving (%s)" % tag)
