@@ -437,6 +437,11 @@ WARNE_L2AB = [(199.5, 0.0), (200.5, 0.55), (230.0, 0.72), (236.0, 0.72)]  # L2a'
 # (e3) L2b's ledge face carries a plain dark ribbon board in R2 (2022; 52, 49, 51, no lettering), from R2's frame edge
 # (b227.5, the strip edge) to the box's end; 07's pale cream is 2013's fittings
 WARNE_RIBBON = (227.5, 235.68)
+# (e5) L2a's front carries a plain dark band in R2 (2022, unlit; 47, 45, 51, no lettering; photo 07's 2013 board there is
+# the same fitting lit green): 0.77-0.84 m tall within R2 (its edges at x 150-600, e5/lip.py), so 0.8 m down from L2a's
+# lip along the fascia's lean, a fitting 3 cm proud of it, from R2's frame edge at the lip (b228.2) to the stand's end
+WARNE_L2ARIB = (228.2, 235.68)
+WARNE_L2ARIB_H = 0.8
 
 
 def in_box(b): return WARNE_BOX[0] < b % 360 < WARNE_BOX[1]
@@ -539,6 +544,11 @@ def warne_extras(mb, A, Bs, seatq):
     quad(s0(dw0), hw0, s0(dl), hl, 'sw_fascia')
     if WARNE_RIBBON[0] - 0.01 <= ba and bb <= WARNE_RIBBON[1] + 0.01:
         quad(s0(dw0 - 0.03), hw0, s0(dl - 0.03), hl, 'sw_ribbon')
+    # (e5) L2a's front band: on the fascia's line (section points 5 to 6, recess foot to lip), from the lip down 0.8 m
+    if WARNE_L2ARIB[0] - 0.01 <= ba and bb <= WARNE_L2ARIB[1] + 0.01:
+        (dr, hr), (df, hf) = WARNE['recess'], WARNE['L2a'][:2]; hb2 = hf - WARNE_L2ARIB_H
+        dlean = lambda h: df + (dr - df) * (hf - h) / (hf - hr) - 0.03
+        quad(d0(dlean(hb2)), hb2, d0(dlean(hf)), hf, 'sw_ribbon2a')
     # (d1c) the board row lies on the wall, leaning with it where L3 moved (upright, the leaning wall hid it from b217)
     wt = lambda v: (lambda e: e['wb'] + v)
     quad(s0(db), hb, w0(0.0), hb, 'conc_grey')
@@ -1732,7 +1742,7 @@ def bowl_all(col):
         c = 2 * math.pi * r; return c / max(1, round(c / t))
     # the left end's steps in L4 split their strips as a roof step does: each side's own rows up to the bearing, an end
     # wall there (a strip lofted between 29 and 33 rows skewed every row, t45)
-    for A, Bs, cap in step_pairs(secs, [e for e, _ in MCC['left']] + list(WARNE_BOX)):  # every zone's end (t55: the bank's at 317.1); (e2) the box's ends
+    for A, Bs, cap in step_pairs(secs, [e for e, _ in MCC['left']] + list(WARNE_BOX) + [WARNE_L2ARIB[0]]):  # every zone's end (t55: the bank's at 317.1); (e2) the box's ends
         # a strip in a drum's slot: no recess wall or fascia (k 9, 10), no L4 rail, L4's front rows cut (mcc_slot)
         sw = (Bs['b'] - A['b']) % 360
         slot = mcc_slot_of(A['b'] + 0.5 * sw) if A['mcc'] and Bs['mcc'] and not cap else None
