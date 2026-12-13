@@ -930,8 +930,10 @@ func _test_legacy_hand_potentials() -> void:
 	_check(cls.size() > 50, "2018 has a real class (%d)" % cls.size())
 	for row in [["Sam Walsh", 92], ["Izak Rankine", 93], ["Bailey Smith", 92], ["Nick Blakey", 92], ["Zak Butters", 93]]:
 		var found := cls.filter(func(p): return str(p["real_name"]) == str(row[0]))
-		_check(found.size() == 1 and int(found[0]["potential"]) == int(row[1]),
-				"%s is drafted with the potential set for him, %d (%s)" % [row[0], row[1], str(found.map(func(p): return p["potential"]))])
+		# Never under what he rates today (director 2026-12-13): Smith's 93 is past the 92 set for him.
+		var want := maxi(int(row[1]), int(found[0].get("rating_now", 0))) if found.size() == 1 else 0
+		_check(found.size() == 1 and int(found[0]["potential"]) == want,
+				"%s is drafted with the potential set for him, %d, or what he rates today (%s)" % [row[0], row[1], str(found.map(func(p): return p["potential"]))])
 	var low := 0
 	var rated := 0
 	for year in [2018, 2021]:

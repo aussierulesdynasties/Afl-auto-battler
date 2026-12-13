@@ -43,8 +43,8 @@ Speed, Strength and Work Rate are the director's own rules of 2026-11-25:
              + 20% uncontested possessions, each a game, measured against
              what his position, height and weight usually produce.
 
-The 2026 start then takes its own steps (the 1 Dec 2026 build, the director's
-list, the Wings, his own picks): finish_2026.py. With them the file rebuilds
+The 2026 start then takes its own steps (three seasons, the Wings, the
+director's own picks): finish_2026.py. With them the file rebuilds
 exactly as the game has it: Speed from the speed records in C:/kt/speed, or
 the file's own where they are not.
 
@@ -718,7 +718,6 @@ def build(start: str, ref: dict | None = None):
     players, missed = listed_players(start)
     if start != "2026":
         return rate(players, missed, STARTS[start][0], ref)
-    finish_2026.rated_heights(players)
     rows, info = rate(players, missed, STARTS[start][0], ref)
     finish_2026.finish(_ME, rows)
     return rows, info

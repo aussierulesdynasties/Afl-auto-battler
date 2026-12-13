@@ -492,8 +492,8 @@ func _t(test: String, args := []) -> Variant:
 ## The agreed prices, the league's bill at them, and prices that grow with the cap.
 func _test_new_prices() -> void:
 	# On the 12 Dec rating scale, and scaled again to 97% of the caps on those ratings.
-	var agreed := {95: 1645000, 92: 1355000, 90: 1205000, 88: 1075000, 86: 930000, 84: 790000,
-			82: 695000, 79: 545000, 77: 455000, 75: 360000}
+	var agreed := {95: 1725000, 92: 1425000, 90: 1265000, 88: 1130000, 86: 975000, 84: 830000,
+			82: 730000, 79: 575000, 77: 480000, 75: 380000}
 	for ovr in agreed:
 		_check(Ratings.market_value(ovr) == agreed[ovr], "A %d costs %d (%d)" % [ovr, agreed[ovr], Ratings.market_value(ovr)])
 	_career("GEE")

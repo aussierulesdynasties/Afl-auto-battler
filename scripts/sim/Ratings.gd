@@ -183,10 +183,11 @@ static func salary_value(overall: int) -> int:
 ## cost far more than on the opening contracts above (salary_value), which stay
 ## as signed. The points moved with the 12 Dec rescale, as salary_value's did, and
 ## every price rose 9%, because the new ratings had the lists at 89% of the caps.
+## They rose 5% more with the three-season skills (14 Dec 2026), which had the lists at 93%.
 static func market_value(overall: int) -> int:
-	return _on_curve([[67.92, 155000], [70.8, 200000], [72.96, 265000], [75.12, 365000], [77.28, 470000],
-			[79.44, 565000], [81.6, 675000], [83.76, 775000], [85.92, 925000], [88.08, 1080000],
-			[90.24, 1220000], [92.4, 1385000], [94.56, 1615000], [98.88, 1910000]], overall)
+	return _on_curve([[67.92, 155000], [70.8, 210000], [72.96, 280000], [75.12, 385000], [77.28, 495000],
+			[79.44, 595000], [81.6, 710000], [83.76, 815000], [85.92, 970000], [88.08, 1135000],
+			[90.24, 1280000], [92.4, 1455000], [94.56, 1695000], [98.88, 2005000]], overall)
 
 
 ## The pay at `overall` on a curve of [rating, dollars] points, smooth between
