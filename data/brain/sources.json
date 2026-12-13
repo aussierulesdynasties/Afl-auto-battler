@@ -1226,6 +1226,20 @@
 			"where": "two messages, 13 Dec 2026, about 19:00 AEDT, after his answer on how far a kick strays (DIR-2026-12-13-STRAY)",
 			"what": "What a kick off line costs. It is not lost: the man it is for moves to where it will come down, by how well he reads the play and how good a mark he is. A defender may get there instead, or he marks it somewhere worse than he was meant to. Not ruled: how much each rating counts."
 		},
+		"DIR-2026-12-14-THREERATINGS": {
+			"kind": "director",
+			"date": "2026-12-14",
+			"words": "Reading = knowing to do it, workrate = the ability to get to the spot, marking/contested marking = the ability to mark it",
+			"where": "question box, 14 Dec 2026, about 00:45 AEDT: which rating makes a man good at getting to where a kick that goes off line comes down; his own answer in place of the three offered",
+			"what": "Three ratings, one job each, when a kick goes off line, the same for both sides. Reading the play: he knows to go. Work Rate: he gets there. Marking, or Contested marking with an opponent there: he holds it. Told with the question: the game works Reading the play out from intercepts alone, so a typical key forward has 12 and a typical key back 66. Not ruled: how much each rating counts."
+		},
+		"DIR-2026-12-14-WORKRATE": {
+			"kind": "director",
+			"date": "2026-12-14",
+			"words": "if there isnt a role for workrate that makes sense for our brain, tell me, and we can workshop it / a: but we need to rework the weights i guess",
+			"where": "a message and the question box that followed it, 14 Dec 2026, about 01:00 AEDT. The option: 'A. Running off the ball (Recommended): Reading is knowing to go, Speed gets him to the kick, Marking holds it. Work Rate is how hard he runs when the ball isn't coming to him. I'd bring you a fairer way to work out the number before using it. The catch: you won't see it until play carries on past the first kick.'",
+			"what": "Changes DIR-2026-12-14-THREERATINGS on one point: getting to where a kick comes down is his Speed, not his Work Rate. Work Rate is how hard he runs when the ball is not coming to him: spreading when his side wins it, running back when they lose it, going again after his first effort. Its weights are to be reworked first (it is worked out from inside 50s, rebound 50s and bounces: Langdon 24, Nick Daicos 91). Not ruled: the new weights, and how much it counts."
+		},
 		"DIR-2026-12-13-ONTHERUN": {
 			"kind": "director",
 			"date": "2026-12-13",

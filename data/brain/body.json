@@ -960,11 +960,13 @@
 		"note": "The builder's readings: the nearest man's Pressure is the one that counts; the spread is the same angle however far he kicks, as it is for set shots; it is the same to both sides; and how far off line a very bad one can go has no limit."
 	},
 	"kick_met": {
-		"text": "A kick off line is not a lost one. The man it is for moves to where it will come down, as well as he reads the play; so may a defender. Whoever marks it has it where it came down, not where it was aimed.",
+		"text": "A kick off line is not a lost one. The man it is for moves to where it will come down, and so may a defender: his Reading the play is knowing to go, his Speed is getting there, and his Marking, or Contested marking with an opponent there, is holding it. Whoever marks it has it where it came down, not where it was aimed.",
 		"src": [
-			"DIR-2026-12-13-MARKER"
+			"DIR-2026-12-13-MARKER",
+			"DIR-2026-12-14-THREERATINGS",
+			"DIR-2026-12-14-WORKRATE"
 		],
-		"note": "Not built yet: it waits for the kick's flight (gap S-first-kick) and for how much Reading the play and the marking ratings count (gap N3-READ)."
+		"note": "Not built yet: it waits for how much Reading the play and the marking ratings count (gap N3-READ)."
 	},
 	"kick_stray_deg": {
 		"value": 5.2,
