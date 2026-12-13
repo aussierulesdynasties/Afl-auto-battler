@@ -39,9 +39,10 @@ Speed, Strength and Work Rate are the director's own rules of 2026-11-25:
              pressure acts a game, capped at 68 (est).
   Strength   half weight for his height (his weight against the list's line
              for his height), half contested possessions a game.
-  Work Rate  30% pressure acts + 25% bounces + 25% (inside 50s + rebound 50s)
-             + 20% uncontested possessions, each a game, measured against
-             what his position, height and weight usually produce.
+  Work Rate  50% uncontested possessions (handball receives and uncontested
+             marks) + 30% uncontested marks + 20% pressure acts (14 Dec
+             2026), each a game, measured against what his position,
+             height and weight usually produce.
 
 The 2026 start then takes its own steps (the 1 Dec 2026 build, the director's
 list, the three seasons, the Wings): finish_2026.py. With them the file rebuilds
@@ -156,9 +157,13 @@ SMALL_FORWARD_CRAFT = [("Goals_Avg", 70), ("MarksInside50", 20), ("MarksOnLead",
 # Second lines the director set by hand (2026-11-28): club, first, last -> line.
 SECOND_LINE_SET = {("MEL", "Koltyn", "Tholstrup"): "MID"}
 
-# Pressure acts out (director 2026-11-29, master sign-off #2344): they count
-# once, in Pressure.
-WORK_RATE = [("Bounces", 10), ("io50", 40)]
+# The running he does when the ball isn't coming to him (director, 14 Dec 2026:
+# "a: but needs to be tuned a bit, 89 is too high for langdon"). Uncontested
+# possessions are his handball receives and uncontested marks; the marks count
+# again (his idea: "shows ability to get into space"); pressure acts are back
+# (they were out from 29 Nov). Checked on the AFL's published km a game for
+# each club's top five, 2020 and 2021: docs/RATING_REBUILD.md section 2.
+WORK_RATE = [("uncontested_poss", 50), ("uncontested_marks", 30), ("PressureActs", 20)]
 
 SPEED_LO_KMH, SPEED_LO = 32.5, 70.0
 SPEED_HI_KMH, SPEED_HI = 36.0, 98.0
@@ -314,7 +319,7 @@ TABLES_METRICS = {
     "bo": "count", "io50": "count", "up": "count",
 }
 TABLES_SAMPLE = {"gl_rate": ("_shots", M.SHRINK_SHOTS)}
-TABLES_WORK_RATE = [("bo", 25), ("io50", 25), ("up", 20)]   # pressure acts were never kept
+TABLES_WORK_RATE = [("up", 50), ("unc_mk", 30)]   # pressure acts were never kept
 # What AFL Tables kept, from each season on (tools/wheelo/fit.py TIERS).
 TABLES_ALL = ["gm", "ki", "mk", "hb", "di", "gl", "bh", "ho", "tk", "rb", "if50", "cl", "cg", "ff", "fa", "br",
               "cp", "up", "cm", "mi", "one_pct", "bo", "ga", "pct_played"]

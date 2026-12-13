@@ -1,537 +1,537 @@
 club,first,last,src,apos,line2,speed_src,speed,endurance,strength,work_rate,kicking,handballing,marking,contested_marking,one_on_one,contested_ball,goalkicking,ruck,vision,reading_play,pressure,forward_craft,discipline,durability
-ADE,Brad,Moran,2009,Ruck,,est,32,31,38,35,23,45,43,28,28,36,48,61,23,27,32,11,31,28
-ADE,Brent,Reilly,2009,Gen. Defender,,est,67,45,46,50,60,54,60,13,25,28,1,9,51,59,40,8,52,77
-ADE,Kurt,Tippett,2009,Key Forward,,est,45,46,57,24,40,25,38,88,21,50,67,35,40,13,36,80,18,92
-ADE,Scott,Thompson,2009,Midfielder,,est,58,61,65,35,63,87,63,19,19,70,35,23,54,35,62,18,27,88
-ADE,Jonathon,Griffin,2009,Key Forward,,est,46,40,51,40,40,26,45,78,22,36,42,22,34,13,29,48,38,9
-ADE,Nathan,van Berlo,2009,Midfielder,,est,60,65,45,33,48,80,64,14,31,38,35,10,38,35,46,10,46,81
-ADE,Myke,Cook,2009,Mid-Forward,,est,59,19,22,35,47,41,45,23,19,37,21,11,43,27,40,17,52,12
-ADE,Tyson,Edwards,2009,Midfielder,,est,63,63,62,70,73,71,74,9,17,56,11,19,69,35,58,12,21,84
-ADE,Michael,Doughty,2009,Midfielder,,est,58,66,58,26,61,66,70,9,32,38,87,12,39,35,55,10,55,92
-ADE,Taylor,Walker,2009,Key Forward,,est,45,7,57,25,39,15,54,35,14,24,42,6,22,13,27,64,44,54
-ADE,David,Mackay,2009,Midfielder,,est,66,41,38,83,55,66,52,6,22,42,54,14,50,35,45,12,62,77
-ADE,Brad,Symes,2009,Midfielder,,est,57,39,39,26,54,71,67,12,27,35,13,14,39,35,51,7,34,77
-ADE,Bernie,Vince,2009,Midfielder,,est,60,54,55,63,77,78,76,14,21,60,48,21,55,35,44,17,42,92
-ADE,Graham,Johncock,2009,Gen. Defender,,est,68,76,70,63,64,57,76,14,50,25,30,3,22,59,37,5,47,84
-ADE,Ivan,Maric,2009,Ruck,,est,32,28,46,30,22,40,33,37,30,44,48,64,21,27,36,12,12,77
-ADE,Chris,Knights,2009,Gen. Forward,,est,65,60,46,55,53,48,59,29,15,37,65,9,62,19,47,65,26,77
-ADE,Andy,Otten,2009,Gen. Defender,,est,68,67,38,50,42,69,71,33,52,21,31,3,33,59,30,3,64,92
-ADE,Andrew,McLeod,2009,Mid-Forward,,est,60,84,43,76,70,52,45,7,19,31,27,9,77,27,39,14,44,92
-ADE,Brett,Burton,2009,Key Forward,,est,45,15,36,26,43,19,44,68,13,34,93,8,30,13,26,73,37,28
-ADE,Ben,Rutten,2009,Key Defender,,est,48,79,58,42,40,50,74,25,66,15,53,2,7,72,20,3,66,92
-ADE,Richard,Douglas,2009,Gen. Forward,,est,65,35,43,40,45,45,53,22,18,40,30,10,50,19,51,26,41,69
-ADE,Scott,Stevens,2009,Key Defender,,est,49,44,23,51,48,37,64,49,41,30,43,6,28,72,26,20,47,84
+ADE,Brad,Moran,2009,Ruck,,est,32,31,38,51,23,45,43,28,28,36,48,61,23,27,32,11,31,28
+ADE,Brent,Reilly,2009,Gen. Defender,,est,67,45,46,56,60,54,60,13,25,28,1,9,51,59,40,8,52,77
+ADE,Kurt,Tippett,2009,Key Forward,,est,45,46,57,7,40,25,38,88,21,50,67,35,40,13,36,80,18,92
+ADE,Scott,Thompson,2009,Midfielder,,est,58,61,65,67,63,87,63,19,19,70,35,23,54,35,62,18,27,88
+ADE,Jonathon,Griffin,2009,Key Forward,,est,46,40,51,23,40,26,45,78,22,36,42,22,34,13,29,48,38,9
+ADE,Nathan,van Berlo,2009,Midfielder,,est,60,65,45,60,48,80,64,14,31,38,35,10,38,35,46,10,46,81
+ADE,Myke,Cook,2009,Mid-Forward,,est,59,19,22,29,47,41,45,23,19,37,21,11,43,27,40,17,52,12
+ADE,Tyson,Edwards,2009,Midfielder,,est,63,63,62,81,73,71,74,9,17,56,11,19,69,35,58,12,21,84
+ADE,Michael,Doughty,2009,Midfielder,,est,58,66,58,66,61,66,70,9,32,38,87,12,39,35,55,10,55,92
+ADE,Taylor,Walker,2009,Key Forward,,est,45,7,57,29,39,15,54,35,14,24,42,6,22,13,27,64,44,54
+ADE,David,Mackay,2009,Midfielder,,est,66,41,38,45,55,66,52,6,22,42,54,14,50,35,45,12,62,77
+ADE,Brad,Symes,2009,Midfielder,,est,57,39,39,66,54,71,67,12,27,35,13,14,39,35,51,7,34,77
+ADE,Bernie,Vince,2009,Midfielder,,est,60,54,55,90,77,78,76,14,21,60,48,21,55,35,44,17,42,92
+ADE,Graham,Johncock,2009,Gen. Defender,,est,68,76,70,70,64,57,76,14,50,25,30,3,22,59,37,5,47,84
+ADE,Ivan,Maric,2009,Ruck,,est,32,28,46,31,22,40,33,37,30,44,48,64,21,27,36,12,12,77
+ADE,Chris,Knights,2009,Gen. Forward,,est,65,60,46,59,53,48,59,29,15,37,65,9,62,19,47,65,26,77
+ADE,Andy,Otten,2009,Gen. Defender,,est,68,67,38,60,42,69,71,33,52,21,31,3,33,59,30,3,64,92
+ADE,Andrew,McLeod,2009,Mid-Forward,,est,60,84,43,69,70,52,45,7,19,31,27,9,77,27,39,14,44,92
+ADE,Brett,Burton,2009,Key Forward,,est,45,15,36,24,43,19,44,68,13,34,93,8,30,13,26,73,37,28
+ADE,Ben,Rutten,2009,Key Defender,,est,48,79,58,70,40,50,74,25,66,15,53,2,7,72,20,3,66,92
+ADE,Richard,Douglas,2009,Gen. Forward,,est,65,35,43,45,45,45,53,22,18,40,30,10,50,19,51,26,41,69
+ADE,Scott,Stevens,2009,Key Defender,,est,49,44,23,48,48,37,64,49,41,30,43,6,28,72,26,20,47,84
 ADE,James,Sellar,2009,Gen. Defender,,est,64,1,40,1,30,39,38,20,28,23,30,23,15,59,24,8,51,43
-ADE,Rory,Sloane,2009,Gen. Forward,,est,64,21,43,30,43,40,49,20,18,34,57,8,49,19,55,35,47,5
-ADE,Patrick,Dangerfield,2009,Gen. Forward,,est,65,11,69,24,34,46,37,26,15,54,37,12,44,19,36,39,53,81
-ADE,Jared,Petrenko,2009,Mid-Forward,,est,61,16,50,35,39,37,38,10,30,29,47,7,36,27,41,20,43,35
-ADE,Shaun,McKernan,2009,Gen. Forward,,est,64,27,47,38,47,38,51,20,18,38,41,7,60,19,45,37,46,5
-ADE,Simon,Goodwin,2009,Midfielder,,est,59,87,50,53,60,88,71,18,34,34,54,9,44,35,37,8,65,81
-ADE,Trent,Hentschel,2009,Gen. Forward,,est,64,37,38,32,49,30,42,28,23,37,71,6,56,19,33,46,65,28
-ADE,Jason,Porplyzia,2009,Gen. Forward,,est,64,67,60,20,50,36,43,44,27,48,96,8,53,19,53,71,48,92
-ADE,Brodie,Martin,2009,Midfielder,,est,61,33,54,46,60,60,66,11,29,45,54,15,47,35,49,14,30,9
-ADE,Nathan,Bock,2009,Gen. Defender,,est,68,96,41,96,74,59,82,42,64,20,49,3,25,59,24,7,34,54
-BRL,Mitch,Clark,2009,Ruck,,est,34,83,54,70,43,48,67,45,34,51,37,79,35,27,55,14,5,92
-BRL,Albert,Proud,2009,Mid-Forward,,est,58,17,49,11,38,43,40,14,18,31,21,8,44,27,45,16,46,50
-BRL,Sam,Sheldon,2009,Mid-Forward,,est,58,28,30,15,39,36,42,8,21,25,21,5,24,27,35,8,46,73
-BRL,Travis,Johnstone,2009,Midfielder,,est,57,45,51,22,65,54,53,4,21,58,34,17,60,35,42,14,38,62
-BRL,Brendan,Fevola,2009,Key Forward,,est,45,81,70,30,60,15,62,96,13,35,59,5,53,13,32,96,36,92
-BRL,Luke,Power,2009,Midfielder,,est,60,80,50,59,71,75,54,11,25,59,34,19,66,35,71,10,38,92
-BRL,Jed,Adcock,2009,Gen. Defender,,est,65,37,39,39,58,55,67,10,37,30,56,9,47,59,56,8,59,62
-BRL,Matt,Austin,2009,Mid-Forward,,est,57,4,16,15,43,29,52,7,24,24,31,5,35,27,34,17,67,31
-BRL,Ashley,McGrath,2009,Gen. Defender,,est,68,39,53,77,60,39,76,15,43,26,40,4,41,59,34,9,40,92
-BRL,Daniel,Rich,2009,Midfielder,,est,57,14,64,22,59,47,42,14,20,63,17,20,62,35,64,16,57,92
-BRL,Justin,Sherman,2009,Mid-Forward,,est,66,92,61,96,59,59,45,13,14,31,45,8,52,27,57,33,57,92
-BRL,James,Hawksley,2009,Gen. Defender,,est,64,20,29,13,44,43,52,17,42,19,33,4,25,59,27,5,70,28
-BRL,Brent,Staker,2009,Gen. Forward,,est,64,25,49,30,45,33,43,21,18,40,68,10,49,19,45,35,46,26
-BRL,Jonathan,Brown,2009,Key Forward,,est,45,93,75,44,63,27,83,96,16,42,62,8,61,13,18,96,38,92
-BRL,Jared,Brennan,2009,Midfielder,,est,60,29,56,34,59,53,55,40,26,64,26,30,33,35,63,18,29,77
-BRL,Jamie,Charman,2009,Ruck,,est,32,15,39,35,27,36,33,22,23,46,53,62,20,27,30,10,32,12
-BRL,Simon,Black,2009,Midfielder,,est,58,63,53,34,63,82,42,5,23,79,48,26,65,35,69,15,22,88
-BRL,Daniel,Merrett,2009,Key Defender,,est,47,36,62,30,33,38,52,41,96,28,53,5,9,72,22,4,46,73
-BRL,Tom,Collier,2009,Gen. Defender,,est,64,14,17,11,43,39,46,14,42,22,33,4,15,59,35,5,59,24
-BRL,Matthew,Leuenberger,2009,Ruck,,est,32,21,41,38,27,37,33,22,30,47,39,66,28,27,33,10,26,12
-BRL,Joel,Patfull,2009,Key Defender,,est,48,52,39,48,39,39,52,40,84,25,39,3,14,72,30,2,62,77
+ADE,Rory,Sloane,2009,Gen. Forward,,est,64,21,43,35,43,40,49,20,18,34,57,8,49,19,55,35,47,5
+ADE,Patrick,Dangerfield,2009,Gen. Forward,,est,65,11,69,12,34,46,37,26,15,54,37,12,44,19,36,39,53,81
+ADE,Jared,Petrenko,2009,Mid-Forward,,est,61,16,50,17,39,37,38,10,30,29,47,7,36,27,41,20,43,35
+ADE,Shaun,McKernan,2009,Gen. Forward,,est,64,27,47,34,47,38,51,20,18,38,41,7,60,19,45,37,46,5
+ADE,Simon,Goodwin,2009,Midfielder,,est,59,87,50,89,60,88,71,18,34,34,54,9,44,35,37,8,65,81
+ADE,Trent,Hentschel,2009,Gen. Forward,,est,64,37,38,20,49,30,42,28,23,37,71,6,56,19,33,46,65,28
+ADE,Jason,Porplyzia,2009,Gen. Forward,,est,64,67,60,21,50,36,43,44,27,48,96,8,53,19,53,71,48,92
+ADE,Brodie,Martin,2009,Midfielder,,est,61,33,54,55,60,60,66,11,29,45,54,15,47,35,49,14,30,9
+ADE,Nathan,Bock,2009,Gen. Defender,,est,68,96,41,92,74,59,82,42,64,20,49,3,25,59,24,7,34,54
+BRL,Mitch,Clark,2009,Ruck,,est,34,83,54,86,43,48,67,45,34,51,37,79,35,27,55,14,5,92
+BRL,Albert,Proud,2009,Mid-Forward,,est,58,17,49,21,38,43,40,14,18,31,21,8,44,27,45,16,46,50
+BRL,Sam,Sheldon,2009,Mid-Forward,,est,58,28,30,18,39,36,42,8,21,25,21,5,24,27,35,8,46,73
+BRL,Travis,Johnstone,2009,Midfielder,,est,57,45,51,32,65,54,53,4,21,58,34,17,60,35,42,14,38,62
+BRL,Brendan,Fevola,2009,Key Forward,,est,45,81,70,45,60,15,62,96,13,35,59,5,53,13,32,96,36,92
+BRL,Luke,Power,2009,Midfielder,,est,60,80,50,61,71,75,54,11,25,59,34,19,66,35,71,10,38,92
+BRL,Jed,Adcock,2009,Gen. Defender,,est,65,37,39,57,58,55,67,10,37,30,56,9,47,59,56,8,59,62
+BRL,Matt,Austin,2009,Mid-Forward,,est,57,4,16,26,43,29,52,7,24,24,31,5,35,27,34,17,67,31
+BRL,Ashley,McGrath,2009,Gen. Defender,,est,68,39,53,51,60,39,76,15,43,26,40,4,41,59,34,9,40,92
+BRL,Daniel,Rich,2009,Midfielder,,est,57,14,64,9,59,47,42,14,20,63,17,20,62,35,64,16,57,92
+BRL,Justin,Sherman,2009,Mid-Forward,,est,66,92,61,60,59,59,45,13,14,31,45,8,52,27,57,33,57,92
+BRL,James,Hawksley,2009,Gen. Defender,,est,64,20,29,23,44,43,52,17,42,19,33,4,25,59,27,5,70,28
+BRL,Brent,Staker,2009,Gen. Forward,,est,64,25,49,21,45,33,43,21,18,40,68,10,49,19,45,35,46,26
+BRL,Jonathan,Brown,2009,Key Forward,,est,45,93,75,73,63,27,83,96,16,42,62,8,61,13,18,96,38,92
+BRL,Jared,Brennan,2009,Midfielder,,est,60,29,56,21,59,53,55,40,26,64,26,30,33,35,63,18,29,77
+BRL,Jamie,Charman,2009,Ruck,,est,32,15,39,33,27,36,33,22,23,46,53,62,20,27,30,10,32,12
+BRL,Simon,Black,2009,Midfielder,,est,58,63,53,39,63,82,42,5,23,79,48,26,65,35,69,15,22,88
+BRL,Daniel,Merrett,2009,Key Defender,,est,47,36,62,23,33,38,52,41,96,28,53,5,9,72,22,4,46,73
+BRL,Tom,Collier,2009,Gen. Defender,,est,64,14,17,10,43,39,46,14,42,22,33,4,15,59,35,5,59,24
+BRL,Matthew,Leuenberger,2009,Ruck,,est,32,21,41,34,27,37,33,22,30,47,39,66,28,27,33,10,26,12
+BRL,Joel,Patfull,2009,Key Defender,,est,48,52,39,33,39,39,52,40,84,25,39,3,14,72,30,2,62,77
 BRL,Troy,Selwood,2009,Midfielder,,est,57,5,36,1,41,49,43,20,21,47,70,12,33,35,42,12,54,39
-BRL,Andrew,Raines,2009,Mid-Forward,,est,59,53,38,37,51,48,41,17,15,30,43,8,32,27,38,15,35,13
-BRL,Jack,Redden,2009,Midfielder,,est,57,10,34,13,49,48,52,13,21,40,49,11,44,35,53,16,42,39
-BRL,James,Polkinghorne,2009,Gen. Forward,,est,63,37,50,14,36,34,54,27,12,34,61,6,51,19,38,32,45,77
-BRL,Cheynee,Stiller,2009,Midfielder,,est,58,31,35,6,47,48,51,7,33,36,61,9,22,35,53,9,67,84
-BRL,Amon,Buchanan,2009,Midfielder,,est,60,21,63,22,44,67,50,10,18,52,29,14,43,35,64,14,38,34
-BRL,Michael,Rischitelli,2009,Mid-Forward,,est,57,46,46,18,46,46,49,13,22,45,45,12,51,27,67,21,46,92
-BRL,Tom,Rockliff,2009,Mid-Forward,,est,59,29,42,27,47,42,45,22,17,34,43,9,39,27,40,22,47,5
-BRL,Josh,Drummond,2009,Gen. Defender,,est,68,22,39,66,68,37,64,39,54,25,14,4,39,59,28,7,60,77
-BRL,Pearce,Hanley,2009,Midfielder,,est,60,37,54,34,55,63,49,12,23,53,43,17,42,35,47,12,47,5
-BRL,Aaron,Cornelius,2009,Key Forward,,est,45,47,30,33,42,28,57,65,21,31,72,12,36,13,26,63,46,5
-CAR,Andrew,Walker,2009,Gen. Defender,,est,66,38,34,41,59,49,70,14,33,17,21,4,21,59,26,10,35,25
-CAR,Jordan,Russell,2009,Gen. Defender,,est,63,49,35,15,48,51,66,17,37,25,42,6,19,59,53,11,55,80
-CAR,Marc,Murphy,2009,Midfielder,,est,62,62,60,68,70,76,63,7,21,67,65,21,71,35,57,32,51,92
-CAR,Bryce,Gibbs,2009,Midfielder,,est,60,74,45,66,77,75,78,15,22,61,62,20,68,35,59,20,40,92
-CAR,Chris,Judd,2009,Midfielder,,est,58,55,65,55,76,74,34,19,20,88,2,28,91,35,64,17,34,92
-CAR,Kade,Simpson,2009,Gen. Defender,,est,68,47,27,61,69,52,71,23,30,32,38,7,67,59,50,18,44,92
-CAR,Brock,McLean,2009,Midfielder,,est,59,29,59,31,64,63,55,6,17,64,82,21,44,35,62,12,35,80
-CAR,Matthew,Kreuzer,2009,Ruck,,est,33,44,49,50,31,50,35,43,47,49,42,63,34,27,45,17,58,92
-CAR,Chris,Johnson,2009,Gen. Defender,,est,65,27,35,29,56,36,53,32,40,20,31,4,41,59,38,6,42,41
-CAR,Richard,Hadley,2009,Midfielder,,est,57,5,54,5,48,69,54,15,15,61,47,18,28,35,59,10,27,45
-CAR,Mitch,Robinson,2009,Midfielder,,est,59,8,59,20,48,44,54,16,22,40,35,11,42,35,46,16,44,41
-CAR,Chris,Yarran,2009,Gen. Forward,,est,65,10,47,39,43,30,48,12,13,34,43,7,45,19,44,30,49,25
-CAR,Brad,Fisher,2009,Key Forward,,est,45,49,26,35,44,32,66,77,20,29,84,6,39,13,26,49,59,29
-CAR,Steven,Browne,2009,Midfielder,,est,57,38,43,12,50,59,60,20,25,44,54,12,37,35,47,11,48,29
-CAR,Shaun,Grigg,2009,Midfielder,,est,58,27,37,37,57,63,48,9,22,51,20,16,43,35,47,12,32,41
-CAR,Setanta,Ó hAilpín,2009,Key Forward,,est,45,41,42,37,33,34,41,55,32,29,56,8,45,13,20,41,65,48
-CAR,Paul,Bower,2009,Key Defender,,est,47,72,41,51,48,60,74,22,96,23,39,4,6,72,28,2,42,84
+BRL,Andrew,Raines,2009,Mid-Forward,,est,59,53,38,41,51,48,41,17,15,30,43,8,32,27,38,15,35,13
+BRL,Jack,Redden,2009,Midfielder,,est,57,10,34,17,49,48,52,13,21,40,49,11,44,35,53,16,42,39
+BRL,James,Polkinghorne,2009,Gen. Forward,,est,63,37,50,25,36,34,54,27,12,34,61,6,51,19,38,32,45,77
+BRL,Cheynee,Stiller,2009,Midfielder,,est,58,31,35,18,47,48,51,7,33,36,61,9,22,35,53,9,67,84
+BRL,Amon,Buchanan,2009,Midfielder,,est,60,21,63,25,44,67,50,10,18,52,29,14,43,35,64,14,38,34
+BRL,Michael,Rischitelli,2009,Mid-Forward,,est,57,46,46,32,46,46,49,13,22,45,45,12,51,27,67,21,46,92
+BRL,Tom,Rockliff,2009,Mid-Forward,,est,59,29,42,32,47,42,45,22,17,34,43,9,39,27,40,22,47,5
+BRL,Josh,Drummond,2009,Gen. Defender,,est,68,22,39,35,68,37,64,39,54,25,14,4,39,59,28,7,60,77
+BRL,Pearce,Hanley,2009,Midfielder,,est,60,37,54,30,55,63,49,12,23,53,43,17,42,35,47,12,47,5
+BRL,Aaron,Cornelius,2009,Key Forward,,est,45,47,30,41,42,28,57,65,21,31,72,12,36,13,26,63,46,5
+CAR,Andrew,Walker,2009,Gen. Defender,,est,66,38,34,58,59,49,70,14,33,17,21,4,21,59,26,10,35,25
+CAR,Jordan,Russell,2009,Gen. Defender,,est,63,49,35,44,48,51,66,17,37,25,42,6,19,59,53,11,55,80
+CAR,Marc,Murphy,2009,Midfielder,,est,62,62,60,61,70,76,63,7,21,67,65,21,71,35,57,32,51,92
+CAR,Bryce,Gibbs,2009,Midfielder,,est,60,74,45,84,77,75,78,15,22,61,62,20,68,35,59,20,40,92
+CAR,Chris,Judd,2009,Midfielder,,est,58,55,65,27,76,74,34,19,20,88,2,28,91,35,64,17,34,92
+CAR,Kade,Simpson,2009,Gen. Defender,,est,68,47,27,68,69,52,71,23,30,32,38,7,67,59,50,18,44,92
+CAR,Brock,McLean,2009,Midfielder,,est,59,29,59,40,64,63,55,6,17,64,82,21,44,35,62,12,35,80
+CAR,Matthew,Kreuzer,2009,Ruck,,est,33,44,49,47,31,50,35,43,47,49,42,63,34,27,45,17,58,92
+CAR,Chris,Johnson,2009,Gen. Defender,,est,65,27,35,28,56,36,53,32,40,20,31,4,41,59,38,6,42,41
+CAR,Richard,Hadley,2009,Midfielder,,est,57,5,54,29,48,69,54,15,15,61,47,18,28,35,59,10,27,45
+CAR,Mitch,Robinson,2009,Midfielder,,est,59,8,59,18,48,44,54,16,22,40,35,11,42,35,46,16,44,41
+CAR,Chris,Yarran,2009,Gen. Forward,,est,65,10,47,26,43,30,48,12,13,34,43,7,45,19,44,30,49,25
+CAR,Brad,Fisher,2009,Key Forward,,est,45,49,26,55,44,32,66,77,20,29,84,6,39,13,26,49,59,29
+CAR,Steven,Browne,2009,Midfielder,,est,57,38,43,36,50,59,60,20,25,44,54,12,37,35,47,11,48,29
+CAR,Shaun,Grigg,2009,Midfielder,,est,58,27,37,31,57,63,48,9,22,51,20,16,43,35,47,12,32,41
+CAR,Setanta,Ó hAilpín,2009,Key Forward,,est,45,41,42,25,33,34,41,55,32,29,56,8,45,13,20,41,65,48
+CAR,Paul,Bower,2009,Key Defender,,est,47,72,41,82,48,60,74,22,96,23,39,4,6,72,28,2,42,84
 CAR,Eddie,Betts,2009,Gen. Forward,,est,63,34,50,8,43,32,35,21,15,46,68,8,77,19,51,50,48,88
-CAR,Mark,Austin,2009,Key Defender,,est,46,32,37,24,29,38,42,29,70,28,40,3,6,72,32,5,41,37
-CAR,Shaun,Hampson,2009,Key Forward,,est,45,1,52,26,22,34,35,33,22,35,36,49,19,13,30,24,58,60
-CAR,Lachie,Henderson,2009,Key Defender,,est,47,37,42,36,39,36,66,29,61,19,39,2,13,72,26,3,60,28
-CAR,Joe,Anderson,2009,Gen. Defender,,est,66,44,36,30,45,51,47,19,44,26,33,4,29,59,36,6,51,13
-CAR,Dennis,Armfield,2009,Mid-Forward,,est,59,61,37,20,36,49,36,12,40,28,21,6,21,27,42,8,49,68
-CAR,Heath,Scotland,2009,Midfielder,,est,58,63,49,38,62,76,66,4,21,43,71,13,47,35,47,11,46,68
-CAR,Jarrad,Waite,2009,Key Defender,,est,49,49,47,73,68,35,82,36,62,24,85,4,20,72,21,22,53,37
-CAR,Bret,Thornton,2009,Key Defender,,est,51,75,49,78,62,46,91,49,71,24,61,3,10,72,20,4,47,84
-CAR,Ryan,Houlihan,2009,Midfielder,,est,59,48,48,35,60,60,49,19,27,51,74,15,47,35,42,21,26,80
-CAR,Simon,Wiggins,2009,Gen. Defender,,est,63,23,44,1,42,51,68,42,32,33,1,7,32,59,44,13,42,52
-CAR,Jeff,Garlett,2009,Gen. Forward,,est,64,8,18,24,45,23,51,9,18,28,50,5,48,19,38,38,56,41
-CAR,Sam,Jacobs,2009,Ruck,,est,32,16,39,33,23,40,42,19,27,42,61,61,16,27,28,11,23,17
-CAR,Michael,Jamison,2009,Key Defender,,est,47,32,45,22,33,28,51,25,57,18,39,2,5,72,25,2,42,52
-CAR,Andrew,Carrazzo,2009,Midfielder,,est,57,68,44,35,67,69,54,10,22,47,51,15,52,35,49,22,45,60
-CAR,Aaron,Joseph,2009,Mid-Forward,,est,58,39,37,9,34,39,35,9,37,33,7,5,22,27,57,8,52,92
-COL,Leon,Davis,2009,Gen. Forward,,est,68,61,58,87,81,33,60,24,21,45,54,12,52,19,59,47,37,85
-COL,John,McCarthy,2009,Midfielder,,est,59,24,29,37,54,56,50,18,22,50,54,17,40,35,44,16,43,8
-COL,Alan,Didak,2009,Mid-Forward,,est,64,72,51,96,92,46,63,17,22,46,55,16,61,27,31,28,48,74
-COL,Nick,Maxwell,2009,Key Defender,,est,53,67,45,93,49,52,72,55,89,31,46,6,14,72,37,5,59,85
-COL,Tyson,Goldsack,2009,Key Defender,,est,47,34,40,35,36,36,44,33,80,29,53,4,18,72,38,4,52,45
-COL,Paul,Medhurst,2009,Key Forward,,est,45,21,53,37,49,25,64,45,15,25,40,5,65,13,25,55,47,67
-COL,Heritier,Lumumba,2009,Gen. Defender,,est,68,78,49,45,54,43,58,15,44,26,74,5,13,59,29,7,49,92
-COL,John,Anthony,2009,Key Forward,,est,46,50,40,31,39,26,60,64,30,28,67,5,33,13,31,77,42,88
-COL,Scott,Pendlebury,2009,Midfielder,,est,61,24,57,61,72,75,67,8,24,71,60,24,62,35,50,15,43,77
-COL,Shane,O'Bree,2009,Midfielder,,est,58,21,56,18,60,68,40,5,28,73,1,24,36,35,68,9,32,92
-COL,Luke,Ball,2009,Midfielder,,est,57,1,59,4,55,63,44,10,23,74,6,24,38,35,80,9,42,74
-COL,Dale,Thomas,2009,Gen. Forward,,est,67,31,46,68,55,44,64,21,22,33,59,8,65,19,44,30,58,81
-COL,Anthony,Corrie,2009,Mid-Forward,,est,59,34,47,32,51,41,48,17,27,37,31,7,35,27,42,22,59,12
-COL,Leigh,Brown,2009,Key Forward,,est,45,32,59,35,34,32,42,39,45,32,4,15,35,13,41,30,37,85
-COL,Nathan,Brown,2009,Key Defender,,est,46,29,47,18,27,36,40,32,69,22,38,3,12,72,28,6,48,52
-COL,Dayne,Beams,2009,Mid-Forward,,est,58,22,50,31,47,56,60,13,20,36,39,10,40,27,37,25,65,67
-COL,Darren,Jolly,2009,Ruck,,est,33,56,65,46,34,36,48,37,31,48,48,79,42,27,41,25,24,92
-COL,Cameron,Wood,2009,Ruck,,est,32,55,49,50,35,41,45,49,46,42,50,60,33,27,35,14,41,48
-COL,Ben,Reid,2009,Gen. Defender,,est,65,32,47,27,50,39,56,14,33,25,31,5,26,59,34,10,54,8
-COL,Sharrod,Wellingham,2009,Midfielder,,est,60,23,48,30,50,58,47,12,21,47,49,14,43,35,42,14,42,59
-COL,Steele,Sidebottom,2009,Gen. Defender,,est,66,4,55,21,48,47,56,10,33,30,29,8,32,59,52,13,58,41
-COL,Tarkyn,Lockyer,2009,Mid-Forward,,est,58,67,55,33,63,49,83,21,24,37,68,9,58,27,48,39,39,92
-COL,Josh,Fraser,2009,Ruck,,est,33,73,42,61,49,48,56,33,34,56,30,69,25,27,32,17,27,63
-COL,Ben,Johnson,2009,Gen. Defender,,est,68,31,42,76,64,52,50,6,23,25,44,8,34,59,27,9,48,52
-COL,Ryan,Cook,2009,Midfielder,,est,58,46,55,28,56,65,60,11,20,48,43,16,41,35,51,11,28,8
-COL,Brent,Macaffer,2009,Gen. Forward,,est,65,38,53,33,44,37,48,39,16,41,43,9,58,19,57,37,59,19
-COL,Chris,Dawes,2009,Key Forward,,est,45,39,71,29,38,37,55,61,28,37,59,18,26,13,32,55,48,16
-COL,Travis,Cloke,2009,Key Forward,,est,45,67,69,58,62,23,75,76,25,32,18,10,75,13,36,49,40,81
-COL,Brad,Dick,2009,Gen. Forward,,est,65,18,26,32,44,31,38,12,23,33,47,5,66,19,49,44,51,59
-COL,Alan,Toovey,2009,Gen. Defender,,est,64,48,47,6,43,44,37,19,52,44,30,10,24,59,52,5,62,88
-COL,Simon,Prestigiacomo,2009,Key Defender,,est,48,42,43,23,21,32,38,12,78,23,19,3,8,72,29,2,58,92
-COL,Dane,Swan,2009,Midfielder,,est,61,65,87,82,95,76,77,32,24,73,6,22,76,35,48,24,51,92
-COL,Heath,Shaw,2009,Gen. Defender,,est,68,66,50,96,76,52,67,39,51,29,21,6,17,59,32,7,39,77
-COL,Simon,Buckley,2009,Gen. Defender,,est,66,42,35,48,57,46,63,16,35,23,33,6,28,59,33,7,55,5
-COL,Jaxson,Barham,2009,Midfielder,,est,64,48,34,63,57,58,55,7,20,41,41,11,51,35,60,10,13,23
-ESS,Jay,Neagle,2009,Key Forward,,est,45,52,57,30,35,16,44,70,17,29,96,5,44,13,23,56,57,48
-ESS,Ricky,Dyson,2009,Midfielder,,est,60,50,54,48,65,48,49,7,25,39,32,11,47,35,39,11,48,92
-ESS,Jobe,Watson,2009,Midfielder,,est,58,36,70,32,58,83,48,7,19,79,31,24,54,35,64,15,50,88
-ESS,Brent,Stanton,2009,Midfielder,,est,63,67,39,89,78,64,77,13,23,42,37,14,59,35,56,22,39,92
-ESS,Angus,Monfries,2009,Gen. Forward,,est,63,62,27,23,47,45,70,18,9,32,62,4,57,19,38,46,51,84
-ESS,Leroy,Jetta,2009,Gen. Forward,,est,65,29,26,42,42,39,41,12,15,30,29,8,52,19,41,24,54,25
-ESS,Jason,Winderlich,2009,Gen. Forward,,est,66,64,29,67,56,57,78,24,16,35,73,10,68,19,59,32,62,76
-ESS,Brent,Prismall,2009,Midfielder,,est,58,32,40,36,68,64,72,8,22,46,43,16,57,35,54,16,60,52
-ESS,Mark,McVeigh,2009,Midfielder,,est,57,35,49,13,55,48,42,11,25,43,51,13,30,35,47,16,36,48
-ESS,David,Zaharakis,2009,Mid-Forward,,est,59,45,23,39,51,36,57,20,21,27,22,7,43,27,40,28,57,41
-ESS,Andrew,Welsh,2009,Midfielder,,est,58,38,49,22,55,68,53,12,17,54,20,17,46,35,81,10,41,45
-ESS,Sam,Lonergan,2009,Gen. Forward,,est,63,32,44,23,39,48,44,26,26,42,30,9,50,19,52,27,51,68
-ESS,Courtenay,Dempsey,2009,Gen. Defender,,est,67,19,24,37,46,50,50,13,49,27,33,3,26,59,35,11,59,80
-ESS,Tayte,Pears,2009,Gen. Defender,,est,67,57,39,38,43,50,44,18,60,22,31,3,17,59,32,3,50,92
-ESS,Michael,Hurley,2009,Key Defender,,est,47,41,38,39,45,39,66,59,52,25,61,3,21,72,25,29,59,41
-ESS,David,Hille,2009,Ruck,,est,32,45,57,43,29,42,38,34,28,40,26,57,49,27,26,11,29,21
-ESS,Henry,Slattery,2009,Gen. Defender,,est,63,46,42,1,41,43,51,17,47,24,21,5,14,59,53,6,41,84
-ESS,David,Myers,2009,Mid-Forward,,est,58,19,33,28,44,38,45,12,18,27,12,6,30,27,32,15,57,25
-ESS,Cale,Hooker,2009,Key Defender,,est,46,5,59,31,30,59,57,37,61,36,36,16,15,72,44,8,32,64
-ESS,Darcy,Daniher,2009,Key Defender,,est,46,40,38,42,46,36,66,29,70,25,39,4,9,72,18,4,56,13
-ESS,Alwyn,Davey,2009,Gen. Forward,,est,64,49,41,27,43,40,37,12,12,45,37,11,57,19,61,27,52,80
-ESS,Paddy,Ryder,2009,Ruck,,est,32,68,40,36,33,41,38,42,37,61,48,75,25,27,64,20,37,84
-ESS,Dustin,Fletcher,2009,Key Defender,,est,46,37,26,45,63,36,62,25,91,30,40,6,6,72,26,3,55,72
-ESS,Mark,Williams,2009,Gen. Forward,,est,64,53,61,31,48,28,60,28,20,24,76,4,49,19,33,44,45,55
-ESS,Kyle,Reimers,2009,Gen. Forward,,est,65,35,51,56,55,37,51,21,24,30,42,6,47,19,43,38,59,37
-ESS,Jarrod,Atkinson,2009,Gen. Defender,,est,68,46,29,60,50,50,62,15,40,23,52,4,19,59,46,10,42,21
-ESS,Heath,Hocking,2009,Midfielder,,est,58,44,53,15,48,64,55,19,31,48,73,13,39,35,57,13,27,76
-ESS,Michael,Quinn,2009,Midfielder,,est,59,32,25,14,48,54,57,7,23,40,29,11,35,35,41,17,31,25
-ESS,Nathan,Lovett-Murray,2009,Gen. Defender,,est,66,36,38,32,47,63,61,28,43,38,59,11,48,59,47,19,24,56
-ESS,Bachar,Houli,2009,Gen. Defender,,est,65,47,51,42,56,65,64,13,36,30,20,8,22,59,35,5,39,29
-ESS,Tom,Bellchambers,2009,Key Forward,,est,45,1,53,26,27,26,44,41,23,32,40,26,21,13,24,35,42,25
-FRE,Hayden,Ballantyne,2009,Gen. Forward,,est,66,36,53,34,48,27,45,22,20,38,41,7,47,19,34,42,48,34
-FRE,Byron,Schammer,2009,Midfielder,,est,59,37,60,32,63,63,57,8,18,46,45,15,41,35,60,14,27,80
-FRE,Paul,Hasleby,2009,Midfielder,,est,58,36,75,22,55,85,55,21,16,73,57,23,43,35,40,15,39,92
-FRE,Garrick,Ibbotson,2009,Gen. Defender,,est,64,51,38,27,60,47,67,14,38,34,6,10,43,59,32,7,58,92
-FRE,Greg,Broughton,2009,Gen. Defender,,est,68,64,38,60,58,69,79,21,53,34,30,6,18,59,44,5,53,63
-FRE,Nick,Suban,2009,Midfielder,,est,59,2,58,19,52,31,36,17,29,40,21,10,36,35,46,13,40,92
-FRE,Adam,McPhee,2009,Key Forward,,est,47,77,47,70,55,43,72,63,37,30,70,7,38,13,37,33,29,84
-FRE,Rhys,Palmer,2009,Mid-Forward,,est,58,35,53,24,52,59,48,13,12,43,50,12,35,27,52,20,37,22
-FRE,Des,Headland,2009,Gen. Forward,,est,64,32,58,49,59,31,69,40,22,34,59,6,58,19,44,49,42,38
-FRE,Antoni,Grover,2009,Key Defender,,est,46,52,67,24,43,40,62,57,59,28,60,4,10,72,31,10,51,88
-FRE,Ryan,Crowley,2009,Midfielder,,est,57,29,45,3,53,43,50,26,16,43,44,13,33,35,47,22,29,26
-FRE,David,Mundy,2009,Midfielder,,est,58,48,53,23,58,55,62,25,24,43,33,14,43,35,48,22,48,92
-FRE,Luke,McPharlin,2009,Key Defender,,est,47,41,40,35,46,33,65,48,43,31,34,6,34,72,22,34,33,75
-FRE,Clayton,Hinkley,2009,Gen. Forward,,est,66,1,18,43,38,38,44,14,16,28,39,7,48,19,39,19,50,34
-FRE,Chris,Tarrant,2009,Key Defender,,est,46,58,42,25,38,39,51,29,88,26,46,4,21,72,30,6,54,92
-FRE,Scott,Thornton,2009,Gen. Defender,,est,65,43,32,15,40,42,54,16,35,20,88,3,33,59,21,21,66,63
-FRE,Chris,Mayne,2009,Key Forward,,est,46,39,31,30,39,28,54,50,27,33,75,9,31,13,35,67,65,22
-FRE,Steven,Dodd,2009,Gen. Defender,,est,64,63,21,15,43,57,58,18,54,26,38,4,14,59,34,7,42,92
-FRE,Kepler,Bradley,2009,Key Forward,,est,45,20,52,41,42,41,57,57,13,45,49,22,46,13,23,37,45,63
-FRE,Ryan,Murphy,2009,Gen. Forward,,est,63,26,35,12,35,24,41,24,11,32,88,7,42,19,35,42,61,30
-FRE,Matthew,Pavlich,2009,Gen. Forward,,est,65,62,76,77,67,52,48,46,24,60,65,16,63,19,54,45,41,80
-FRE,Zac,Clarke,2009,Gen. Forward,,est,63,3,23,23,31,42,35,29,21,42,57,20,36,19,38,22,64,22
-FRE,Aaron,Sandilands,2009,Ruck,,est,33,96,78,47,39,58,39,63,29,83,58,92,29,27,28,24,19,84
-FRE,Stephen,Hill,2009,Midfielder,,est,60,27,49,19,45,50,43,15,31,47,43,12,39,35,44,12,47,92
-FRE,Tim,Ruffles,2009,Gen. Forward,,est,63,26,18,20,43,28,47,16,16,27,48,6,47,19,38,37,63,13
-FRE,Michael,Johnson,2009,Gen. Defender,,est,65,53,37,28,66,35,63,32,40,35,33,10,49,59,30,23,61,42
-FRE,Michael,Walters,2009,Gen. Forward,,est,63,36,44,29,47,34,58,22,20,30,59,7,66,19,38,41,50,13
+CAR,Mark,Austin,2009,Key Defender,,est,46,32,37,12,29,38,42,29,70,28,40,3,6,72,32,5,41,37
+CAR,Shaun,Hampson,2009,Key Forward,,est,45,1,52,8,22,34,35,33,22,35,36,49,19,13,30,24,58,60
+CAR,Lachie,Henderson,2009,Key Defender,,est,47,37,42,46,39,36,66,29,61,19,39,2,13,72,26,3,60,28
+CAR,Joe,Anderson,2009,Gen. Defender,,est,66,44,36,21,45,51,47,19,44,26,33,4,29,59,36,6,51,13
+CAR,Dennis,Armfield,2009,Mid-Forward,,est,59,61,37,23,36,49,36,12,40,28,21,6,21,27,42,8,49,68
+CAR,Heath,Scotland,2009,Midfielder,,est,58,63,49,72,62,76,66,4,21,43,71,13,47,35,47,11,46,68
+CAR,Jarrad,Waite,2009,Key Defender,,est,49,49,47,83,68,35,82,36,62,24,85,4,20,72,21,22,53,37
+CAR,Bret,Thornton,2009,Key Defender,,est,51,75,49,92,62,46,91,49,71,24,61,3,10,72,20,4,47,84
+CAR,Ryan,Houlihan,2009,Midfielder,,est,59,48,48,32,60,60,49,19,27,51,74,15,47,35,42,21,26,80
+CAR,Simon,Wiggins,2009,Gen. Defender,,est,63,23,44,34,42,51,68,42,32,33,1,7,32,59,44,13,42,52
+CAR,Jeff,Garlett,2009,Gen. Forward,,est,64,8,18,25,45,23,51,9,18,28,50,5,48,19,38,38,56,41
+CAR,Sam,Jacobs,2009,Ruck,,est,32,16,39,42,23,40,42,19,27,42,61,61,16,27,28,11,23,17
+CAR,Michael,Jamison,2009,Key Defender,,est,47,32,45,20,33,28,51,25,57,18,39,2,5,72,25,2,42,52
+CAR,Andrew,Carrazzo,2009,Midfielder,,est,57,68,44,57,67,69,54,10,22,47,51,15,52,35,49,22,45,60
+CAR,Aaron,Joseph,2009,Mid-Forward,,est,58,39,37,6,34,39,35,9,37,33,7,5,22,27,57,8,52,92
+COL,Leon,Davis,2009,Gen. Forward,,est,68,61,58,69,81,33,60,24,21,45,54,12,52,19,59,47,37,85
+COL,John,McCarthy,2009,Midfielder,,est,59,24,29,29,54,56,50,18,22,50,54,17,40,35,44,16,43,8
+COL,Alan,Didak,2009,Mid-Forward,,est,64,72,51,89,92,46,63,17,22,46,55,16,61,27,31,28,48,74
+COL,Nick,Maxwell,2009,Key Defender,,est,53,67,45,64,49,52,72,55,89,31,46,6,14,72,37,5,59,85
+COL,Tyson,Goldsack,2009,Key Defender,,est,47,34,40,17,36,36,44,33,80,29,53,4,18,72,38,4,52,45
+COL,Paul,Medhurst,2009,Key Forward,,est,45,21,53,58,49,25,64,45,15,25,40,5,65,13,25,55,47,67
+COL,Heritier,Lumumba,2009,Gen. Defender,,est,68,78,49,31,54,43,58,15,44,26,74,5,13,59,29,7,49,92
+COL,John,Anthony,2009,Key Forward,,est,46,50,40,40,39,26,60,64,30,28,67,5,33,13,31,77,42,88
+COL,Scott,Pendlebury,2009,Midfielder,,est,61,24,57,64,72,75,67,8,24,71,60,24,62,35,50,15,43,77
+COL,Shane,O'Bree,2009,Midfielder,,est,58,21,56,22,60,68,40,5,28,73,1,24,36,35,68,9,32,92
+COL,Luke,Ball,2009,Midfielder,,est,57,1,59,18,55,63,44,10,23,74,6,24,38,35,80,9,42,74
+COL,Dale,Thomas,2009,Gen. Forward,,est,67,31,46,62,55,44,64,21,22,33,59,8,65,19,44,30,58,81
+COL,Anthony,Corrie,2009,Mid-Forward,,est,59,34,47,33,51,41,48,17,27,37,31,7,35,27,42,22,59,12
+COL,Leigh,Brown,2009,Key Forward,,est,45,32,59,26,34,32,42,39,45,32,4,15,35,13,41,30,37,85
+COL,Nathan,Brown,2009,Key Defender,,est,46,29,47,10,27,36,40,32,69,22,38,3,12,72,28,6,48,52
+COL,Dayne,Beams,2009,Mid-Forward,,est,58,22,50,58,47,56,60,13,20,36,39,10,40,27,37,25,65,67
+COL,Darren,Jolly,2009,Ruck,,est,33,56,65,52,34,36,48,37,31,48,48,79,42,27,41,25,24,92
+COL,Cameron,Wood,2009,Ruck,,est,32,55,49,56,35,41,45,49,46,42,50,60,33,27,35,14,41,48
+COL,Ben,Reid,2009,Gen. Defender,,est,65,32,47,22,50,39,56,14,33,25,31,5,26,59,34,10,54,8
+COL,Sharrod,Wellingham,2009,Midfielder,,est,60,23,48,23,50,58,47,12,21,47,49,14,43,35,42,14,42,59
+COL,Steele,Sidebottom,2009,Gen. Defender,,est,66,4,55,31,48,47,56,10,33,30,29,8,32,59,52,13,58,41
+COL,Tarkyn,Lockyer,2009,Mid-Forward,,est,58,67,55,82,63,49,83,21,24,37,68,9,58,27,48,39,39,92
+COL,Josh,Fraser,2009,Ruck,,est,33,73,42,80,49,48,56,33,34,56,30,69,25,27,32,17,27,63
+COL,Ben,Johnson,2009,Gen. Defender,,est,68,31,42,50,64,52,50,6,23,25,44,8,34,59,27,9,48,52
+COL,Ryan,Cook,2009,Midfielder,,est,58,46,55,47,56,65,60,11,20,48,43,16,41,35,51,11,28,8
+COL,Brent,Macaffer,2009,Gen. Forward,,est,65,38,53,27,44,37,48,39,16,41,43,9,58,19,57,37,59,19
+COL,Chris,Dawes,2009,Key Forward,,est,45,39,71,42,38,37,55,61,28,37,59,18,26,13,32,55,48,16
+COL,Travis,Cloke,2009,Key Forward,,est,45,67,69,69,62,23,75,76,25,32,18,10,75,13,36,49,40,81
+COL,Brad,Dick,2009,Gen. Forward,,est,65,18,26,19,44,31,38,12,23,33,47,5,66,19,49,44,51,59
+COL,Alan,Toovey,2009,Gen. Defender,,est,64,48,47,1,43,44,37,19,52,44,30,10,24,59,52,5,62,88
+COL,Simon,Prestigiacomo,2009,Key Defender,,est,48,42,43,1,21,32,38,12,78,23,19,3,8,72,29,2,58,92
+COL,Dane,Swan,2009,Midfielder,,est,61,65,87,90,95,76,77,32,24,73,6,22,76,35,48,24,51,92
+COL,Heath,Shaw,2009,Gen. Defender,,est,68,66,50,60,76,52,67,39,51,29,21,6,17,59,32,7,39,77
+COL,Simon,Buckley,2009,Gen. Defender,,est,66,42,35,46,57,46,63,16,35,23,33,6,28,59,33,7,55,5
+COL,Jaxson,Barham,2009,Midfielder,,est,64,48,34,40,57,58,55,7,20,41,41,11,51,35,60,10,13,23
+ESS,Jay,Neagle,2009,Key Forward,,est,45,52,57,15,35,16,44,70,17,29,96,5,44,13,23,56,57,48
+ESS,Ricky,Dyson,2009,Midfielder,,est,60,50,54,31,65,48,49,7,25,39,32,11,47,35,39,11,48,92
+ESS,Jobe,Watson,2009,Midfielder,,est,58,36,70,35,58,83,48,7,19,79,31,24,54,35,64,15,50,88
+ESS,Brent,Stanton,2009,Midfielder,,est,63,67,39,90,78,64,77,13,23,42,37,14,59,35,56,22,39,92
+ESS,Angus,Monfries,2009,Gen. Forward,,est,63,62,27,60,47,45,70,18,9,32,62,4,57,19,38,46,51,84
+ESS,Leroy,Jetta,2009,Gen. Forward,,est,65,29,26,32,42,39,41,12,15,30,29,8,52,19,41,24,54,25
+ESS,Jason,Winderlich,2009,Gen. Forward,,est,66,64,29,87,56,57,78,24,16,35,73,10,68,19,59,32,62,76
+ESS,Brent,Prismall,2009,Midfielder,,est,58,32,40,70,68,64,72,8,22,46,43,16,57,35,54,16,60,52
+ESS,Mark,McVeigh,2009,Midfielder,,est,57,35,49,19,55,48,42,11,25,43,51,13,30,35,47,16,36,48
+ESS,David,Zaharakis,2009,Mid-Forward,,est,59,45,23,46,51,36,57,20,21,27,22,7,43,27,40,28,57,41
+ESS,Andrew,Welsh,2009,Midfielder,,est,58,38,49,39,55,68,53,12,17,54,20,17,46,35,81,10,41,45
+ESS,Sam,Lonergan,2009,Gen. Forward,,est,63,32,44,30,39,48,44,26,26,42,30,9,50,19,52,27,51,68
+ESS,Courtenay,Dempsey,2009,Gen. Defender,,est,67,19,24,21,46,50,50,13,49,27,33,3,26,59,35,11,59,80
+ESS,Tayte,Pears,2009,Gen. Defender,,est,67,57,39,16,43,50,44,18,60,22,31,3,17,59,32,3,50,92
+ESS,Michael,Hurley,2009,Key Defender,,est,47,41,38,49,45,39,66,59,52,25,61,3,21,72,25,29,59,41
+ESS,David,Hille,2009,Ruck,,est,32,45,57,45,29,42,38,34,28,40,26,57,49,27,26,11,29,21
+ESS,Henry,Slattery,2009,Gen. Defender,,est,63,46,42,16,41,43,51,17,47,24,21,5,14,59,53,6,41,84
+ESS,David,Myers,2009,Mid-Forward,,est,58,19,33,26,44,38,45,12,18,27,12,6,30,27,32,15,57,25
+ESS,Cale,Hooker,2009,Key Defender,,est,46,5,59,41,30,59,57,37,61,36,36,16,15,72,44,8,32,64
+ESS,Darcy,Daniher,2009,Key Defender,,est,46,40,38,48,46,36,66,29,70,25,39,4,9,72,18,4,56,13
+ESS,Alwyn,Davey,2009,Gen. Forward,,est,64,49,41,21,43,40,37,12,12,45,37,11,57,19,61,27,52,80
+ESS,Paddy,Ryder,2009,Ruck,,est,32,68,40,39,33,41,38,42,37,61,48,75,25,27,64,20,37,84
+ESS,Dustin,Fletcher,2009,Key Defender,,est,46,37,26,49,63,36,62,25,91,30,40,6,6,72,26,3,55,72
+ESS,Mark,Williams,2009,Gen. Forward,,est,64,53,61,45,48,28,60,28,20,24,76,4,49,19,33,44,45,55
+ESS,Kyle,Reimers,2009,Gen. Forward,,est,65,35,51,47,55,37,51,21,24,30,42,6,47,19,43,38,59,37
+ESS,Jarrod,Atkinson,2009,Gen. Defender,,est,68,46,29,39,50,50,62,15,40,23,52,4,19,59,46,10,42,21
+ESS,Heath,Hocking,2009,Midfielder,,est,58,44,53,32,48,64,55,19,31,48,73,13,39,35,57,13,27,76
+ESS,Michael,Quinn,2009,Midfielder,,est,59,32,25,29,48,54,57,7,23,40,29,11,35,35,41,17,31,25
+ESS,Nathan,Lovett-Murray,2009,Gen. Defender,,est,66,36,38,40,47,63,61,28,43,38,59,11,48,59,47,19,24,56
+ESS,Bachar,Houli,2009,Gen. Defender,,est,65,47,51,62,56,65,64,13,36,30,20,8,22,59,35,5,39,29
+ESS,Tom,Bellchambers,2009,Key Forward,,est,45,1,53,17,27,26,44,41,23,32,40,26,21,13,24,35,42,25
+FRE,Hayden,Ballantyne,2009,Gen. Forward,,est,66,36,53,23,48,27,45,22,20,38,41,7,47,19,34,42,48,34
+FRE,Byron,Schammer,2009,Midfielder,,est,59,37,60,53,63,63,57,8,18,46,45,15,41,35,60,14,27,80
+FRE,Paul,Hasleby,2009,Midfielder,,est,58,36,75,44,55,85,55,21,16,73,57,23,43,35,40,15,39,92
+FRE,Garrick,Ibbotson,2009,Gen. Defender,,est,64,51,38,49,60,47,67,14,38,34,6,10,43,59,32,7,58,92
+FRE,Greg,Broughton,2009,Gen. Defender,,est,68,64,38,71,58,69,79,21,53,34,30,6,18,59,44,5,53,63
+FRE,Nick,Suban,2009,Midfielder,,est,59,2,58,1,52,31,36,17,29,40,21,10,36,35,46,13,40,92
+FRE,Adam,McPhee,2009,Key Forward,,est,47,77,47,81,55,43,72,63,37,30,70,7,38,13,37,33,29,84
+FRE,Rhys,Palmer,2009,Mid-Forward,,est,58,35,53,52,52,59,48,13,12,43,50,12,35,27,52,20,37,22
+FRE,Des,Headland,2009,Gen. Forward,,est,64,32,58,57,59,31,69,40,22,34,59,6,58,19,44,49,42,38
+FRE,Antoni,Grover,2009,Key Defender,,est,46,52,67,43,43,40,62,57,59,28,60,4,10,72,31,10,51,88
+FRE,Ryan,Crowley,2009,Midfielder,,est,57,29,45,17,53,43,50,26,16,43,44,13,33,35,47,22,29,26
+FRE,David,Mundy,2009,Midfielder,,est,58,48,53,39,58,55,62,25,24,43,33,14,43,35,48,22,48,92
+FRE,Luke,McPharlin,2009,Key Defender,,est,47,41,40,40,46,33,65,48,43,31,34,6,34,72,22,34,33,75
+FRE,Clayton,Hinkley,2009,Gen. Forward,,est,66,1,18,30,38,38,44,14,16,28,39,7,48,19,39,19,50,34
+FRE,Chris,Tarrant,2009,Key Defender,,est,46,58,42,30,38,39,51,29,88,26,46,4,21,72,30,6,54,92
+FRE,Scott,Thornton,2009,Gen. Defender,,est,65,43,32,17,40,42,54,16,35,20,88,3,33,59,21,21,66,63
+FRE,Chris,Mayne,2009,Key Forward,,est,46,39,31,36,39,28,54,50,27,33,75,9,31,13,35,67,65,22
+FRE,Steven,Dodd,2009,Gen. Defender,,est,64,63,21,33,43,57,58,18,54,26,38,4,14,59,34,7,42,92
+FRE,Kepler,Bradley,2009,Key Forward,,est,45,20,52,47,42,41,57,57,13,45,49,22,46,13,23,37,45,63
+FRE,Ryan,Murphy,2009,Gen. Forward,,est,63,26,35,6,35,24,41,24,11,32,88,7,42,19,35,42,61,30
+FRE,Matthew,Pavlich,2009,Gen. Forward,,est,65,62,76,49,67,52,48,46,24,60,65,16,63,19,54,45,41,80
+FRE,Zac,Clarke,2009,Gen. Forward,,est,63,3,23,7,31,42,35,29,21,42,57,20,36,19,38,22,64,22
+FRE,Aaron,Sandilands,2009,Ruck,,est,33,96,78,45,39,58,39,63,29,83,58,92,29,27,28,24,19,84
+FRE,Stephen,Hill,2009,Midfielder,,est,60,27,49,7,45,50,43,15,31,47,43,12,39,35,44,12,47,92
+FRE,Tim,Ruffles,2009,Gen. Forward,,est,63,26,18,26,43,28,47,16,16,27,48,6,47,19,38,37,63,13
+FRE,Michael,Johnson,2009,Gen. Defender,,est,65,53,37,34,66,35,63,32,40,35,33,10,49,59,30,23,61,42
+FRE,Michael,Walters,2009,Gen. Forward,,est,63,36,44,42,47,34,58,22,20,30,59,7,66,19,38,41,50,13
 FRE,Matt,de Boer,2009,Midfielder,,est,58,17,51,1,38,49,43,26,30,48,43,12,44,35,56,13,39,71
-FRE,Paul,Duffield,2009,Gen. Defender,,est,68,77,40,87,84,43,61,21,34,37,14,11,37,59,50,10,35,88
+FRE,Paul,Duffield,2009,Gen. Defender,,est,68,77,40,58,84,43,61,21,34,37,14,11,37,59,50,10,35,88
 FRE,Roger,Hayden,2009,Gen. Defender,,est,66,22,42,26,50,40,56,20,32,28,38,5,35,59,38,11,21,34
-FRE,Clancee,Pearce,2009,Mid-Forward,,est,58,18,49,25,49,36,49,23,16,28,43,6,41,27,34,23,57,34
-FRE,Jay,van Berlo,2009,Gen. Defender,,est,64,25,38,4,43,35,45,17,36,26,38,5,25,59,45,17,66,18
-GEE,Jimmy,Bartel,2009,Midfielder,,est,57,80,57,42,79,73,77,27,39,58,17,20,61,35,75,16,16,88
-GEE,Andrew,Mackie,2009,Gen. Defender,,est,64,72,21,46,65,55,81,21,48,26,46,6,39,59,32,11,41,88
-GEE,Travis,Varcoe,2009,Gen. Forward,,est,66,39,54,41,40,46,42,15,22,31,58,5,77,19,50,34,59,81
-GEE,Brad,Ottens,2009,Ruck,,est,32,21,64,28,28,40,38,45,28,57,18,63,31,27,46,16,27,23
-GEE,Harry,Taylor,2009,Key Defender,,est,48,46,47,46,40,60,62,53,88,30,46,5,12,72,21,5,57,81
-GEE,James,Kelly,2009,Gen. Defender,,est,64,59,53,25,61,66,65,17,36,38,30,9,28,59,43,6,62,67
-GEE,Joel,Corey,2009,Midfielder,,est,58,77,59,55,74,88,58,24,28,75,54,27,53,35,71,12,18,85
-GEE,Trent,West,2009,Gen. Forward,,est,64,23,52,34,43,34,46,20,24,30,57,15,49,19,38,35,47,5
-GEE,Tom,Lonergan,2009,Key Defender,,est,46,45,31,27,31,44,52,36,57,19,49,2,11,72,32,9,24,34
-GEE,Joel,Selwood,2009,Midfielder,,est,58,63,70,38,68,88,58,17,28,71,35,22,53,35,67,14,18,92
-GEE,Ryan,Gamble,2009,Gen. Forward,,est,63,25,37,18,40,40,55,30,14,28,30,6,36,19,36,45,50,30
-GEE,Shannon,Byrnes,2009,Gen. Forward,,est,66,54,52,58,51,55,67,11,23,37,92,9,51,19,44,43,56,81
-GEE,Nathan,Djerrkura,2009,Mid-Forward,,est,58,19,49,18,40,44,36,17,23,38,21,9,41,27,56,15,51,12
-GEE,Steve,Johnson,2009,Gen. Forward,,est,63,76,65,56,75,36,76,25,22,38,30,7,84,19,39,72,17,67
-GEE,Cameron,Mooney,2009,Key Forward,,est,46,68,52,48,52,25,79,80,24,28,33,5,71,13,20,80,56,88
-GEE,Marcus,Drum,2009,Gen. Defender,,est,65,40,39,24,50,45,60,21,51,26,33,5,18,59,39,5,57,22
-GEE,Mark,Blake,2009,Ruck,,est,32,16,47,27,17,43,32,14,24,44,53,77,23,27,22,8,33,77
-GEE,Tom,Gillies,2009,Key Defender,,est,48,31,26,39,31,40,41,26,54,16,39,3,8,72,20,3,61,23
-GEE,Tom,Hawkins,2009,Key Forward,,est,45,45,60,28,38,32,59,69,23,35,73,8,51,13,34,59,51,88
-GEE,Mathew,Stokes,2009,Gen. Forward,,est,63,51,43,24,48,44,52,21,19,30,57,5,65,19,44,51,61,70
-GEE,Gary,Ablett,2009,Midfielder,,est,62,92,83,73,75,96,48,45,22,82,29,26,62,35,61,37,30,81
-GEE,Matthew,Scarlett,2009,Key Defender,,est,48,68,42,57,57,47,70,33,69,15,30,2,18,72,23,2,31,81
-GEE,Max,Rooke,2009,Gen. Forward,,est,63,31,52,15,39,32,53,35,20,31,59,5,49,19,50,41,58,81
-GEE,Simon,Hogan,2009,Midfielder,,est,58,19,51,19,45,68,49,9,21,41,63,11,47,35,43,19,46,37
-GEE,Paul,Chapman,2009,Mid-Forward,,est,59,79,75,71,89,56,77,27,11,53,74,17,80,27,41,55,54,74
+FRE,Clancee,Pearce,2009,Mid-Forward,,est,58,18,49,33,49,36,49,23,16,28,43,6,41,27,34,23,57,34
+FRE,Jay,van Berlo,2009,Gen. Defender,,est,64,25,38,7,43,35,45,17,36,26,38,5,25,59,45,17,66,18
+GEE,Jimmy,Bartel,2009,Midfielder,,est,57,80,57,85,79,73,77,27,39,58,17,20,61,35,75,16,16,88
+GEE,Andrew,Mackie,2009,Gen. Defender,,est,64,72,21,75,65,55,81,21,48,26,46,6,39,59,32,11,41,88
+GEE,Travis,Varcoe,2009,Gen. Forward,,est,66,39,54,30,40,46,42,15,22,31,58,5,77,19,50,34,59,81
+GEE,Brad,Ottens,2009,Ruck,,est,32,21,64,32,28,40,38,45,28,57,18,63,31,27,46,16,27,23
+GEE,Harry,Taylor,2009,Key Defender,,est,48,46,47,56,40,60,62,53,88,30,46,5,12,72,21,5,57,81
+GEE,James,Kelly,2009,Gen. Defender,,est,64,59,53,62,61,66,65,17,36,38,30,9,28,59,43,6,62,67
+GEE,Joel,Corey,2009,Midfielder,,est,58,77,59,67,74,88,58,24,28,75,54,27,53,35,71,12,18,85
+GEE,Trent,West,2009,Gen. Forward,,est,64,23,52,24,43,34,46,20,24,30,57,15,49,19,38,35,47,5
+GEE,Tom,Lonergan,2009,Key Defender,,est,46,45,31,35,31,44,52,36,57,19,49,2,11,72,32,9,24,34
+GEE,Joel,Selwood,2009,Midfielder,,est,58,63,70,64,68,88,58,17,28,71,35,22,53,35,67,14,18,92
+GEE,Ryan,Gamble,2009,Gen. Forward,,est,63,25,37,42,40,40,55,30,14,28,30,6,36,19,36,45,50,30
+GEE,Shannon,Byrnes,2009,Gen. Forward,,est,66,54,52,72,51,55,67,11,23,37,92,9,51,19,44,43,56,81
+GEE,Nathan,Djerrkura,2009,Mid-Forward,,est,58,19,49,19,40,44,36,17,23,38,21,9,41,27,56,15,51,12
+GEE,Steve,Johnson,2009,Gen. Forward,,est,63,76,65,79,75,36,76,25,22,38,30,7,84,19,39,72,17,67
+GEE,Cameron,Mooney,2009,Key Forward,,est,46,68,52,68,52,25,79,80,24,28,33,5,71,13,20,80,56,88
+GEE,Marcus,Drum,2009,Gen. Defender,,est,65,40,39,33,50,45,60,21,51,26,33,5,18,59,39,5,57,22
+GEE,Mark,Blake,2009,Ruck,,est,32,16,47,30,17,43,32,14,24,44,53,77,23,27,22,8,33,77
+GEE,Tom,Gillies,2009,Key Defender,,est,48,31,26,24,31,40,41,26,54,16,39,3,8,72,20,3,61,23
+GEE,Tom,Hawkins,2009,Key Forward,,est,45,45,60,38,38,32,59,69,23,35,73,8,51,13,34,59,51,88
+GEE,Mathew,Stokes,2009,Gen. Forward,,est,63,51,43,48,48,44,52,21,19,30,57,5,65,19,44,51,61,70
+GEE,Gary,Ablett,2009,Midfielder,,est,62,92,83,72,75,96,48,45,22,82,29,26,62,35,61,37,30,81
+GEE,Matthew,Scarlett,2009,Key Defender,,est,48,68,42,81,57,47,70,33,69,15,30,2,18,72,23,2,31,81
+GEE,Max,Rooke,2009,Gen. Forward,,est,63,31,52,24,39,32,53,35,20,31,59,5,49,19,50,41,58,81
+GEE,Simon,Hogan,2009,Midfielder,,est,58,19,51,32,45,68,49,9,21,41,63,11,47,35,43,19,46,37
+GEE,Paul,Chapman,2009,Mid-Forward,,est,59,79,75,96,89,56,77,27,11,53,74,17,80,27,41,55,54,74
 GEE,Jeremy,Laidler,2009,Gen. Defender,,est,66,43,46,30,51,46,53,16,35,25,33,5,24,59,35,7,55,5
-GEE,Darren,Milburn,2009,Gen. Defender,,est,67,54,52,49,71,55,79,21,71,25,38,5,26,59,26,6,65,77
-GEE,David,Wojcinski,2009,Midfielder,,est,64,25,47,60,46,59,40,12,27,39,28,9,49,35,47,6,40,77
-GEE,Corey,Enright,2009,Gen. Defender,,est,63,81,53,44,75,65,69,36,41,29,46,7,42,59,41,6,45,92
-GEE,Cameron,Ling,2009,Midfielder,,est,57,68,57,25,61,71,60,11,17,49,33,17,43,35,68,12,17,81
-HAW,Max,Bailey,2009,Ruck,,est,32,13,37,32,24,36,32,25,26,42,53,60,18,27,40,11,22,9
-HAW,Jarryd,Roughead,2009,Key Forward,,est,45,77,60,28,46,29,51,61,18,39,71,11,28,13,31,87,38,80
-HAW,Jordan,Lewis,2009,Midfielder,,est,58,68,58,42,71,77,74,17,21,63,43,21,60,35,40,18,16,80
-HAW,Rick,Ladson,2009,Gen. Defender,,est,65,21,51,21,50,50,51,12,37,29,43,6,22,59,37,9,39,13
-HAW,Sam,Mitchell,2009,Midfielder,,est,57,96,73,53,85,80,66,11,22,72,63,26,60,35,47,11,26,92
-HAW,Josh,Gibson,2009,Key Defender,,est,47,58,55,48,52,46,60,23,82,31,29,7,19,72,44,4,33,92
-HAW,Michael,Osborne,2009,Gen. Forward,,est,64,46,49,40,50,41,58,14,19,28,57,7,59,19,42,34,42,71
-HAW,Xavier,Ellis,2009,Gen. Defender,,est,63,12,23,20,49,54,61,7,27,27,60,9,27,59,44,10,52,46
+GEE,Darren,Milburn,2009,Gen. Defender,,est,67,54,52,76,71,55,79,21,71,25,38,5,26,59,26,6,65,77
+GEE,David,Wojcinski,2009,Midfielder,,est,64,25,47,18,46,59,40,12,27,39,28,9,49,35,47,6,40,77
+GEE,Corey,Enright,2009,Gen. Defender,,est,63,81,53,81,75,65,69,36,41,29,46,7,42,59,41,6,45,92
+GEE,Cameron,Ling,2009,Midfielder,,est,57,68,57,62,61,71,60,11,17,49,33,17,43,35,68,12,17,81
+HAW,Max,Bailey,2009,Ruck,,est,32,13,37,28,24,36,32,25,26,42,53,60,18,27,40,11,22,9
+HAW,Jarryd,Roughead,2009,Key Forward,,est,45,77,60,34,46,29,51,61,18,39,71,11,28,13,31,87,38,80
+HAW,Jordan,Lewis,2009,Midfielder,,est,58,68,58,74,71,77,74,17,21,63,43,21,60,35,40,18,16,80
+HAW,Rick,Ladson,2009,Gen. Defender,,est,65,21,51,27,50,50,51,12,37,29,43,6,22,59,37,9,39,13
+HAW,Sam,Mitchell,2009,Midfielder,,est,57,96,73,88,85,80,66,11,22,72,63,26,60,35,47,11,26,92
+HAW,Josh,Gibson,2009,Key Defender,,est,47,58,55,59,52,46,60,23,82,31,29,7,19,72,44,4,33,92
+HAW,Michael,Osborne,2009,Gen. Forward,,est,64,46,49,54,50,41,58,14,19,28,57,7,59,19,42,34,42,71
+HAW,Xavier,Ellis,2009,Gen. Defender,,est,63,12,23,45,49,54,61,7,27,27,60,9,27,59,44,10,52,46
 HAW,Shaun,Burgoyne,2009,Midfielder,,est,59,42,63,30,63,56,51,13,33,64,1,20,61,35,57,15,53,38
-HAW,Chance,Bateman,2009,Midfielder,,est,59,55,45,42,67,65,69,7,17,36,25,12,79,35,41,18,33,92
-HAW,Clinton,Young,2009,Midfielder,,est,59,26,41,36,54,53,60,8,22,37,1,12,40,35,60,8,33,22
-HAW,Brad,Sewell,2009,Midfielder,,est,57,60,79,33,63,84,59,10,17,82,44,27,64,35,88,10,34,80
-HAW,Simon,Taylor,2009,Ruck,,est,32,17,53,21,17,40,32,22,34,45,37,77,11,27,40,7,2,75
-HAW,Grant,Birchall,2009,Gen. Defender,,est,67,62,27,57,60,62,67,14,34,19,20,4,25,59,30,3,59,80
-HAW,Luke,Hodge,2009,Midfielder,,est,57,61,74,23,69,61,48,26,45,56,62,17,31,35,54,15,13,80
-HAW,Beau,Dowler,2009,Gen. Defender,,est,65,33,34,20,50,41,67,15,33,20,51,4,35,59,37,20,44,55
-HAW,Beau,Muston,2009,Midfielder,,est,58,38,37,29,59,56,63,10,23,37,29,10,34,35,45,10,34,34
-HAW,Brent,Guerra,2009,Gen. Defender,,est,65,33,60,35,61,51,56,23,42,21,53,5,30,59,37,9,35,67
-HAW,Jarryd,Morton,2009,Midfielder,,est,59,43,35,27,57,55,70,10,28,40,27,12,37,35,42,17,40,38
-HAW,Rhan,Hooper,2009,Gen. Forward,,est,63,19,43,14,39,26,40,13,22,32,72,6,41,19,44,40,46,35
-HAW,Shane,Savage,2009,Midfielder,,est,60,33,53,37,50,61,47,16,21,44,20,13,39,35,54,10,55,13
-HAW,Travis,Tuck,2009,Midfielder,,est,57,44,54,18,50,74,59,5,17,48,43,18,42,35,37,6,37,46
-HAW,Lance,Franklin,2009,Key Forward,,est,47,89,72,51,50,35,51,89,19,39,54,8,37,13,33,92,1,88
-HAW,Ryan,Schoenmakers,2009,Gen. Defender,,est,64,28,33,5,37,35,43,9,28,23,43,5,21,59,41,4,33,55
-HAW,Liam,Shiels,2009,Midfielder,,est,58,8,49,5,43,53,40,5,17,47,20,14,37,35,63,7,42,46
-HAW,Stephen,Gilham,2009,Key Defender,,est,47,46,24,24,35,51,56,20,66,24,39,3,5,72,31,2,61,42
-HAW,Garry,Moss,2009,Gen. Forward,,est,64,36,23,43,54,39,66,13,13,32,70,8,67,19,31,38,51,38
-HAW,Tom,Murphy,2009,Gen. Defender,,est,63,60,25,1,43,45,64,14,57,22,33,4,11,59,45,3,50,80
-HAW,Campbell,Brown,2009,Gen. Defender,,est,66,54,51,17,45,40,56,19,44,26,8,5,35,59,40,11,35,88
-HAW,Matt,Suckling,2009,Gen. Defender,,est,66,38,35,33,53,49,58,16,41,24,33,5,25,59,30,7,49,5
-HAW,Riley,Milne,2009,Gen. Defender,,est,65,34,36,31,51,45,60,14,35,25,33,6,23,59,26,7,61,9
-HAW,Cyril,Rioli,2009,Gen. Forward,,est,65,48,59,50,51,41,52,17,14,47,30,9,74,19,64,35,29,80
+HAW,Chance,Bateman,2009,Midfielder,,est,59,55,45,78,67,65,69,7,17,36,25,12,79,35,41,18,33,92
+HAW,Clinton,Young,2009,Midfielder,,est,59,26,41,40,54,53,60,8,22,37,1,12,40,35,60,8,33,22
+HAW,Brad,Sewell,2009,Midfielder,,est,57,60,79,50,63,84,59,10,17,82,44,27,64,35,88,10,34,80
+HAW,Simon,Taylor,2009,Ruck,,est,32,17,53,26,17,40,32,22,34,45,37,77,11,27,40,7,2,75
+HAW,Grant,Birchall,2009,Gen. Defender,,est,67,62,27,70,60,62,67,14,34,19,20,4,25,59,30,3,59,80
+HAW,Luke,Hodge,2009,Midfielder,,est,57,61,74,35,69,61,48,26,45,56,62,17,31,35,54,15,13,80
+HAW,Beau,Dowler,2009,Gen. Defender,,est,65,33,34,38,50,41,67,15,33,20,51,4,35,59,37,20,44,55
+HAW,Beau,Muston,2009,Midfielder,,est,58,38,37,47,59,56,63,10,23,37,29,10,34,35,45,10,34,34
+HAW,Brent,Guerra,2009,Gen. Defender,,est,65,33,60,47,61,51,56,23,42,21,53,5,30,59,37,9,35,67
+HAW,Jarryd,Morton,2009,Midfielder,,est,59,43,35,49,57,55,70,10,28,40,27,12,37,35,42,17,40,38
+HAW,Rhan,Hooper,2009,Gen. Forward,,est,63,19,43,13,39,26,40,13,22,32,72,6,41,19,44,40,46,35
+HAW,Shane,Savage,2009,Midfielder,,est,60,33,53,26,50,61,47,16,21,44,20,13,39,35,54,10,55,13
+HAW,Travis,Tuck,2009,Midfielder,,est,57,44,54,50,50,74,59,5,17,48,43,18,42,35,37,6,37,46
+HAW,Lance,Franklin,2009,Key Forward,,est,47,89,72,44,50,35,51,89,19,39,54,8,37,13,33,92,1,88
+HAW,Ryan,Schoenmakers,2009,Gen. Defender,,est,64,28,33,1,37,35,43,9,28,23,43,5,21,59,41,4,33,55
+HAW,Liam,Shiels,2009,Midfielder,,est,58,8,49,4,43,53,40,5,17,47,20,14,37,35,63,7,42,46
+HAW,Stephen,Gilham,2009,Key Defender,,est,47,46,24,44,35,51,56,20,66,24,39,3,5,72,31,2,61,42
+HAW,Garry,Moss,2009,Gen. Forward,,est,64,36,23,62,54,39,66,13,13,32,70,8,67,19,31,38,51,38
+HAW,Tom,Murphy,2009,Gen. Defender,,est,63,60,25,30,43,45,64,14,57,22,33,4,11,59,45,3,50,80
+HAW,Campbell,Brown,2009,Gen. Defender,,est,66,54,51,20,45,40,56,19,44,26,8,5,35,59,40,11,35,88
+HAW,Matt,Suckling,2009,Gen. Defender,,est,66,38,35,40,53,49,58,16,41,24,33,5,25,59,30,7,49,5
+HAW,Riley,Milne,2009,Gen. Defender,,est,65,34,36,35,51,45,60,14,35,25,33,6,23,59,26,7,61,9
+HAW,Cyril,Rioli,2009,Gen. Forward,,est,65,48,59,37,51,41,52,17,14,47,30,9,74,19,64,35,29,80
 HAW,Brent,Renouf,2009,Ruck,,est,32,18,35,25,16,41,28,23,42,43,17,55,16,27,45,7,6,63
-HAW,Brendan,Whitecross,2009,Gen. Defender,,est,64,40,45,25,53,52,84,9,45,15,43,3,22,59,29,4,58,55
-HAW,Cameron,Stokes,2009,Mid-Forward,,est,57,7,38,1,30,39,37,6,24,25,13,6,43,27,32,13,54,42
-MEL,Matthew,Warnock,2009,Key Defender,,est,46,46,44,25,31,39,53,31,86,24,39,3,10,72,22,2,42,71
-MEL,Nathan,Jones,2009,Midfielder,,est,58,50,70,35,60,69,53,10,20,49,16,16,59,35,36,14,35,84
-MEL,Clint,Bartram,2009,Gen. Defender,,est,65,45,48,15,46,51,56,11,32,28,11,6,24,59,40,6,46,63
-MEL,Jack,Watts,2009,Gen. Forward,,est,63,26,23,28,44,34,49,22,16,35,48,6,47,19,31,38,25,13
-MEL,Matthew,Bate,2009,Gen. Forward,,est,63,67,51,39,52,45,66,40,18,37,74,6,73,19,45,45,47,84
-MEL,Brad,Miller,2009,Key Forward,,est,45,68,45,38,45,30,77,38,16,27,24,8,31,13,17,55,46,71
-MEL,James,Frawley,2009,Key Defender,,est,46,40,46,33,44,38,60,16,68,21,40,3,11,72,29,3,50,84
-MEL,Cale,Morton,2009,Gen. Defender,,est,68,68,24,69,69,59,86,25,36,23,75,6,21,59,30,14,52,88
-MEL,Paul,Johnson,2009,Ruck,,est,33,77,50,54,42,38,51,13,26,36,38,55,28,27,33,12,17,75
-MEL,Colin,Sylvia,2009,Midfielder,,est,61,64,51,60,68,61,77,38,22,44,58,14,76,35,49,28,36,71
-MEL,Jordie,McKenzie,2009,Gen. Forward,,est,64,41,32,37,45,44,49,16,20,33,57,8,55,19,49,28,61,13
-MEL,Lynden,Dunn,2009,Gen. Defender,,est,66,25,71,28,54,44,63,9,49,35,80,11,33,59,45,16,55,55
-MEL,Ricky,Petterd,2009,Gen. Forward,,est,63,40,43,31,51,34,70,27,22,36,79,9,38,19,31,43,51,75
-MEL,Jack,Grimes,2009,Gen. Defender,,est,64,49,30,32,66,50,94,40,44,28,40,5,22,59,34,8,67,46
-MEL,Brad,Green,2009,Gen. Forward,,est,64,70,51,63,66,50,74,17,24,33,90,7,38,19,31,36,52,51
-MEL,Addam,Maric,2009,Gen. Forward,,est,63,39,43,23,46,38,45,26,13,29,58,5,49,19,35,35,44,26
-MEL,Colin,Garland,2009,Gen. Defender,,est,66,54,43,42,60,47,65,16,43,26,33,6,25,59,38,7,49,5
-MEL,Daniel,Bell,2009,Gen. Defender,,est,65,20,37,16,44,51,56,19,37,24,33,5,26,59,37,6,56,13
-MEL,Brent,Moloney,2009,Midfielder,,est,60,42,76,50,62,78,63,6,25,71,63,23,35,35,55,10,37,88
-MEL,James,McDonald,2009,Midfielder,,est,61,34,34,44,58,59,62,6,33,50,39,15,33,35,68,7,15,75
+HAW,Brendan,Whitecross,2009,Gen. Defender,,est,64,40,45,70,53,52,84,9,45,15,43,3,22,59,29,4,58,55
+HAW,Cameron,Stokes,2009,Mid-Forward,,est,57,7,38,13,30,39,37,6,24,25,13,6,43,27,32,13,54,42
+MEL,Matthew,Warnock,2009,Key Defender,,est,46,46,44,27,31,39,53,31,86,24,39,3,10,72,22,2,42,71
+MEL,Nathan,Jones,2009,Midfielder,,est,58,50,70,52,60,69,53,10,20,49,16,16,59,35,36,14,35,84
+MEL,Clint,Bartram,2009,Gen. Defender,,est,65,45,48,31,46,51,56,11,32,28,11,6,24,59,40,6,46,63
+MEL,Jack,Watts,2009,Gen. Forward,,est,63,26,23,27,44,34,49,22,16,35,48,6,47,19,31,38,25,13
+MEL,Matthew,Bate,2009,Gen. Forward,,est,63,67,51,54,52,45,66,40,18,37,74,6,73,19,45,45,47,84
+MEL,Brad,Miller,2009,Key Forward,,est,45,68,45,67,45,30,77,38,16,27,24,8,31,13,17,55,46,71
+MEL,James,Frawley,2009,Key Defender,,est,46,40,46,45,44,38,60,16,68,21,40,3,11,72,29,3,50,84
+MEL,Cale,Morton,2009,Gen. Defender,,est,68,68,24,88,69,59,86,25,36,23,75,6,21,59,30,14,52,88
+MEL,Paul,Johnson,2009,Ruck,,est,33,77,50,71,42,38,51,13,26,36,38,55,28,27,33,12,17,75
+MEL,Colin,Sylvia,2009,Midfielder,,est,61,64,51,69,68,61,77,38,22,44,58,14,76,35,49,28,36,71
+MEL,Jordie,McKenzie,2009,Gen. Forward,,est,64,41,32,42,45,44,49,16,20,33,57,8,55,19,49,28,61,13
+MEL,Lynden,Dunn,2009,Gen. Defender,,est,66,25,71,31,54,44,63,9,49,35,80,11,33,59,45,16,55,55
+MEL,Ricky,Petterd,2009,Gen. Forward,,est,63,40,43,52,51,34,70,27,22,36,79,9,38,19,31,43,51,75
+MEL,Jack,Grimes,2009,Gen. Defender,,est,64,49,30,77,66,50,94,40,44,28,40,5,22,59,34,8,67,46
+MEL,Brad,Green,2009,Gen. Forward,,est,64,70,51,88,66,50,74,17,24,33,90,7,38,19,31,36,52,51
+MEL,Addam,Maric,2009,Gen. Forward,,est,63,39,43,35,46,38,45,26,13,29,58,5,49,19,35,35,44,26
+MEL,Colin,Garland,2009,Gen. Defender,,est,66,54,43,47,60,47,65,16,43,26,33,6,25,59,38,7,49,5
+MEL,Daniel,Bell,2009,Gen. Defender,,est,65,20,37,31,44,51,56,19,37,24,33,5,26,59,37,6,56,13
+MEL,Brent,Moloney,2009,Midfielder,,est,60,42,76,55,62,78,63,6,25,71,63,23,35,35,55,10,37,88
+MEL,James,McDonald,2009,Midfielder,,est,61,34,34,42,58,59,62,6,33,50,39,15,33,35,68,7,15,75
 MEL,Liam,Jurrah,2009,Key Forward,,est,46,32,38,34,44,28,49,66,22,33,66,8,48,13,28,71,59,38
-MEL,Kyle,Cheney,2009,Gen. Defender,,est,64,33,51,8,47,50,69,19,38,25,33,5,17,59,28,4,71,51
-MEL,John,Meesen,2009,Ruck,,est,32,45,42,36,24,46,40,31,39,48,53,60,19,27,32,10,50,18
-MEL,Jared,Rivers,2009,Key Defender,,est,47,23,44,32,34,35,57,23,89,27,39,3,12,72,43,2,48,84
-MEL,Joel,Macdonald,2009,Gen. Defender,,est,68,61,42,56,53,55,65,20,47,26,33,5,19,59,34,3,47,84
-MEL,Michael,Newton,2009,Key Forward,,est,45,58,37,38,49,23,58,55,21,32,15,10,41,13,48,59,48,22
-MEL,Tom,McNamara,2009,Gen. Defender,,est,65,34,38,32,55,42,59,12,37,24,43,5,23,59,37,12,56,13
-MEL,Cameron,Bruce,2009,Midfielder,,est,61,77,45,67,64,80,71,33,29,47,37,12,36,35,48,19,37,80
-MEL,Stefan,Martin,2009,Ruck,,est,32,73,57,28,25,37,35,39,47,36,38,32,20,27,22,17,53,80
-MEL,Aaron,Davey,2009,Midfielder,,est,64,47,41,77,87,45,40,9,21,38,37,11,58,35,60,13,45,92
+MEL,Kyle,Cheney,2009,Gen. Defender,,est,64,33,51,43,47,50,69,19,38,25,33,5,17,59,28,4,71,51
+MEL,John,Meesen,2009,Ruck,,est,32,45,42,45,24,46,40,31,39,48,53,60,19,27,32,10,50,18
+MEL,Jared,Rivers,2009,Key Defender,,est,47,23,44,26,34,35,57,23,89,27,39,3,12,72,43,2,48,84
+MEL,Joel,Macdonald,2009,Gen. Defender,,est,68,61,42,49,53,55,65,20,47,26,33,5,19,59,34,3,47,84
+MEL,Michael,Newton,2009,Key Forward,,est,45,58,37,44,49,23,58,55,21,32,15,10,41,13,48,59,48,22
+MEL,Tom,McNamara,2009,Gen. Defender,,est,65,34,38,34,55,42,59,12,37,24,43,5,23,59,37,12,56,13
+MEL,Cameron,Bruce,2009,Midfielder,,est,61,77,45,74,64,80,71,33,29,47,37,12,36,35,48,19,37,80
+MEL,Stefan,Martin,2009,Ruck,,est,32,73,57,37,25,37,35,39,47,36,38,32,20,27,22,17,53,80
+MEL,Aaron,Davey,2009,Midfielder,,est,64,47,41,46,87,45,40,9,21,38,37,11,58,35,60,13,45,92
 MEL,Neville,Jetta,2009,Gen. Forward,,est,63,34,51,23,46,30,44,9,18,34,32,6,51,19,41,24,56,63
-MEL,Mark,Jamar,2009,Ruck,,est,32,61,53,26,24,45,40,55,25,47,77,71,16,27,34,26,20,30
-MEL,Jake,Spencer,2009,Ruck,,est,32,53,36,29,21,36,42,16,31,32,39,52,17,27,33,9,32,26
-MEL,Jamie,Bennell,2009,Gen. Defender,,est,65,11,36,12,45,37,51,15,32,22,52,4,23,59,29,5,59,67
+MEL,Mark,Jamar,2009,Ruck,,est,32,61,53,41,24,45,40,55,25,47,77,71,16,27,34,26,20,30
+MEL,Jake,Spencer,2009,Ruck,,est,32,53,36,42,21,36,42,16,31,32,39,52,17,27,33,9,32,26
+MEL,Jamie,Bennell,2009,Gen. Defender,,est,65,11,36,17,45,37,51,15,32,22,52,4,23,59,29,5,59,67
 MEL,Rohan,Bail,2009,Gen. Forward,,est,64,1,39,28,44,34,46,20,16,31,57,7,49,19,38,35,55,5
-NTH,Hamish,McIntosh,2009,Ruck,,est,33,74,46,54,43,50,54,52,26,48,92,79,31,27,32,20,46,92
+NTH,Hamish,McIntosh,2009,Ruck,,est,33,74,46,75,43,50,54,52,26,48,92,79,31,27,32,20,46,92
 NTH,Ed,Lower,2009,Gen. Forward,,est,63,39,27,24,38,43,43,9,16,44,12,12,38,19,43,22,47,38
-NTH,Brady,Rawlings,2009,Midfielder,,est,58,71,43,27,56,73,58,4,25,38,50,10,26,35,50,6,52,84
-NTH,Liam,Anthony,2009,Midfielder,,est,57,45,46,40,68,75,67,16,16,55,11,17,46,35,58,8,54,42
-NTH,Ben,Warren,2009,Key Forward,,est,46,24,45,38,44,20,64,36,16,21,58,7,28,13,18,53,48,38
-NTH,Lachlan,Hansen,2009,Key Defender,,est,45,30,40,26,49,29,65,52,51,22,37,4,18,72,24,17,49,67
-NTH,Jack,Ziebell,2009,Midfielder,,est,58,6,49,16,62,41,55,16,26,42,39,12,33,35,46,11,38,42
-NTH,Daniel,Wells,2009,Midfielder,,est,61,53,44,49,71,48,57,11,22,45,65,13,74,35,40,17,49,30
-NTH,Andrew,Swallow,2009,Midfielder,,est,57,20,55,3,51,62,51,17,20,79,69,25,36,35,93,22,42,92
-NTH,Michael,Firrito,2009,Midfielder,,est,58,36,65,21,48,56,47,25,27,62,50,19,35,35,66,13,27,92
-NTH,Lindsay,Thomas,2009,Gen. Forward,,est,64,42,39,33,51,25,46,21,17,32,24,6,61,19,47,38,24,80
-NTH,Leigh,Adams,2009,Mid-Forward,,est,58,37,56,23,52,48,52,8,18,41,70,9,53,27,56,27,56,26
-NTH,Gavin,Urquhart,2009,Gen. Defender,,est,65,35,45,31,58,44,68,10,25,24,1,6,22,59,36,4,52,75
-NTH,Ben,Ross,2009,Mid-Forward,,est,59,55,30,46,52,49,49,6,14,34,1,9,51,27,46,12,46,38
-NTH,Scott,Thompson,2009,Key Defender,,est,47,56,54,48,44,47,58,33,64,34,39,4,6,72,37,2,54,92
-NTH,Nathan,Grima,2009,Key Defender,,est,46,60,47,34,51,40,60,40,84,25,39,3,5,72,38,2,55,55
-NTH,Josh,Smith,2009,Gen. Forward,,est,63,39,70,28,45,35,59,23,22,32,28,5,49,19,42,31,34,22
-NTH,Sam,Wright,2009,Gen. Forward,,est,63,22,34,25,47,30,50,26,19,35,28,7,56,19,31,36,66,18
-NTH,Drew,Petrie,2009,Key Forward,,est,46,73,58,52,55,30,70,76,48,42,46,18,53,13,54,48,41,92
-NTH,Corey,Jones,2009,Gen. Forward,,est,63,45,46,22,46,36,54,34,20,38,42,5,58,19,48,46,39,42
-NTH,Todd,Goldstein,2009,Key Forward,,est,45,1,44,23,28,28,41,37,31,38,71,39,15,13,23,33,51,55
-NTH,Levi,Greenwood,2009,Mid-Forward,,est,58,31,57,16,44,33,34,5,30,33,21,8,23,27,59,10,36,46
-NTH,Aaron,Edwards,2009,Key Forward,,est,45,63,64,29,48,22,62,80,17,30,76,6,38,13,25,58,56,42
-NTH,Brent,Harvey,2009,Mid-Forward,,est,64,73,71,76,68,54,54,13,14,39,47,10,51,27,35,26,44,63
-NTH,Daniel,Pratt,2009,Gen. Defender,,est,65,37,50,33,63,39,75,17,38,27,10,5,24,59,28,4,58,59
+NTH,Brady,Rawlings,2009,Midfielder,,est,58,71,43,55,56,73,58,4,25,38,50,10,26,35,50,6,52,84
+NTH,Liam,Anthony,2009,Midfielder,,est,57,45,46,70,68,75,67,16,16,55,11,17,46,35,58,8,54,42
+NTH,Ben,Warren,2009,Key Forward,,est,46,24,45,52,44,20,64,36,16,21,58,7,28,13,18,53,48,38
+NTH,Lachlan,Hansen,2009,Key Defender,,est,45,30,40,45,49,29,65,52,51,22,37,4,18,72,24,17,49,67
+NTH,Jack,Ziebell,2009,Midfielder,,est,58,6,49,29,62,41,55,16,26,42,39,12,33,35,46,11,38,42
+NTH,Daniel,Wells,2009,Midfielder,,est,61,53,44,42,71,48,57,11,22,45,65,13,74,35,40,17,49,30
+NTH,Andrew,Swallow,2009,Midfielder,,est,57,20,55,17,51,62,51,17,20,79,69,25,36,35,93,22,42,92
+NTH,Michael,Firrito,2009,Midfielder,,est,58,36,65,9,48,56,47,25,27,62,50,19,35,35,66,13,27,92
+NTH,Lindsay,Thomas,2009,Gen. Forward,,est,64,42,39,29,51,25,46,21,17,32,24,6,61,19,47,38,24,80
+NTH,Leigh,Adams,2009,Mid-Forward,,est,58,37,56,41,52,48,52,8,18,41,70,9,53,27,56,27,56,26
+NTH,Gavin,Urquhart,2009,Gen. Defender,,est,65,35,45,50,58,44,68,10,25,24,1,6,22,59,36,4,52,75
+NTH,Ben,Ross,2009,Mid-Forward,,est,59,55,30,49,52,49,49,6,14,34,1,9,51,27,46,12,46,38
+NTH,Scott,Thompson,2009,Key Defender,,est,47,56,54,41,44,47,58,33,64,34,39,4,6,72,37,2,54,92
+NTH,Nathan,Grima,2009,Key Defender,,est,46,60,47,51,51,40,60,40,84,25,39,3,5,72,38,2,55,55
+NTH,Josh,Smith,2009,Gen. Forward,,est,63,39,70,35,45,35,59,23,22,32,28,5,49,19,42,31,34,22
+NTH,Sam,Wright,2009,Gen. Forward,,est,63,22,34,29,47,30,50,26,19,35,28,7,56,19,31,36,66,18
+NTH,Drew,Petrie,2009,Key Forward,,est,46,73,58,59,55,30,70,76,48,42,46,18,53,13,54,48,41,92
+NTH,Corey,Jones,2009,Gen. Forward,,est,63,45,46,33,46,36,54,34,20,38,42,5,58,19,48,46,39,42
+NTH,Todd,Goldstein,2009,Key Forward,,est,45,1,44,12,28,28,41,37,31,38,71,39,15,13,23,33,51,55
+NTH,Levi,Greenwood,2009,Mid-Forward,,est,58,31,57,11,44,33,34,5,30,33,21,8,23,27,59,10,36,46
+NTH,Aaron,Edwards,2009,Key Forward,,est,45,63,64,46,48,22,62,80,17,30,76,6,38,13,25,58,56,42
+NTH,Brent,Harvey,2009,Mid-Forward,,est,64,73,71,73,68,54,54,13,14,39,47,10,51,27,35,26,44,63
+NTH,Daniel,Pratt,2009,Gen. Defender,,est,65,37,50,51,63,39,75,17,38,27,10,5,24,59,28,4,58,59
 NTH,David,Hale,2009,Key Forward,,est,45,43,41,27,37,20,53,70,16,28,63,12,28,13,22,57,49,67
-NTH,Cruize,Garlett,2009,Midfielder,,est,58,35,49,6,49,54,43,13,24,48,30,13,44,35,60,13,31,22
-NTH,Matt,Campbell,2009,Gen. Forward,,est,64,14,46,23,39,30,37,8,16,30,58,6,42,19,46,33,69,51
-NTH,Leigh,Harding,2009,Gen. Forward,,est,66,45,59,56,57,42,70,36,18,44,91,11,45,19,47,33,47,75
-NTH,Alan,Obst,2009,Key Defender,,est,46,33,37,25,39,35,57,33,75,27,39,4,11,72,43,4,54,9
-NTH,Scott,McMahon,2009,Gen. Defender,,est,66,69,50,35,63,37,66,16,66,23,46,5,13,59,45,8,58,92
-PAD,Domenic,Cassisi,2009,Midfielder,,est,58,46,55,9,54,77,46,4,27,75,38,24,33,35,96,13,22,88
-PAD,Josh,Carr,2009,Midfielder,,est,58,1,52,3,42,56,44,17,21,49,65,13,38,35,56,12,49,51
-PAD,Steven,Salopek,2009,Gen. Defender,,est,66,65,36,55,80,48,73,21,30,24,29,5,36,59,27,7,46,67
-PAD,Daniel,Motlop,2009,Gen. Forward,,est,64,48,65,38,55,28,48,42,20,32,30,6,63,19,32,62,37,46
-PAD,Matthew,Broadbent,2009,Midfielder,,est,59,17,53,26,55,55,42,23,23,52,70,15,36,35,44,20,54,13
-PAD,Danyle,Pearce,2009,Midfielder,,est,62,54,49,62,70,51,51,5,17,38,17,11,68,35,40,16,45,92
-PAD,Nathan,Krakouer,2009,Gen. Defender,,est,66,34,30,50,70,42,51,14,43,24,21,5,23,59,21,6,66,80
-PAD,Hamish,Hartlett,2009,Gen. Defender,,est,65,17,34,30,60,39,64,13,40,25,53,7,22,59,25,12,64,46
-PAD,Jacob,Surjan,2009,Gen. Defender,,est,66,42,55,16,43,50,49,19,62,27,31,5,22,59,37,3,52,88
-PAD,Travis,Boak,2009,Midfielder,,est,58,49,59,31,69,67,61,9,20,58,47,19,51,35,59,13,33,75
-PAD,Marlon,Motlop,2009,Gen. Forward,,est,64,32,44,38,48,37,49,22,14,36,64,9,81,19,34,31,56,13
-PAD,Paul,Stewart,2009,Key Defender,,est,46,28,34,28,36,42,53,20,62,21,30,4,7,72,31,3,44,30
-PAD,David,Rodan,2009,Midfielder,,est,66,22,85,66,48,67,35,8,20,79,61,27,51,35,51,18,51,80
-PAD,Warren,Tredrea,2009,Key Forward,,est,45,68,48,41,50,27,74,71,15,30,71,4,62,13,25,87,49,88
-PAD,Robbie,Gray,2009,Gen. Forward,,est,63,37,59,27,47,48,51,21,15,63,59,15,75,19,46,56,48,84
-PAD,Kane,Cornes,2009,Midfielder,,est,58,94,37,41,72,81,65,5,19,46,54,14,50,35,52,12,27,92
-PAD,Nick,Salter,2009,Key Forward,,est,45,48,50,35,46,22,54,60,21,28,71,9,41,13,32,65,55,22
-PAD,Dean,Brogan,2009,Ruck,,est,33,44,45,38,29,43,44,29,39,58,96,79,31,27,38,14,13,84
-PAD,Matt,Thomas,2009,Midfielder,,est,57,20,54,1,39,67,57,17,25,56,20,17,41,35,53,14,31,51
-PAD,Jay,Nash,2009,Key Defender,,est,46,35,32,33,40,43,55,26,64,20,39,3,19,72,29,4,34,9
-PAD,Alipate,Carlile,2009,Key Defender,,est,46,58,52,31,34,45,66,18,81,17,61,2,8,72,24,4,48,88
-PAD,Jay,Schulz,2009,Gen. Forward,,est,64,43,45,32,47,31,58,26,23,34,36,7,69,19,40,36,61,18
-PAD,Troy,Chaplin,2009,Key Defender,,est,47,64,47,49,50,51,77,19,85,27,49,6,14,72,30,4,48,84
-PAD,Brett,Ebert,2009,Key Forward,,est,45,61,55,34,50,20,66,48,15,28,51,4,50,13,28,59,44,84
-PAD,Chad,Cornes,2009,Gen. Defender,,est,64,62,57,34,67,54,77,60,52,34,27,9,36,59,38,16,31,75
-PAD,Michael,Pettigrew,2009,Key Defender,,est,48,36,24,41,40,39,47,27,80,23,30,3,10,72,31,2,40,59
-PAD,Wade,Thompson,2009,Gen. Forward,,est,64,31,45,29,44,40,52,18,16,35,57,7,53,19,35,30,54,9
-PAD,Scott,Harding,2009,Mid-Forward,,est,58,1,45,14,34,42,33,13,13,39,35,10,42,27,42,17,50,58
-PAD,Justin,Westhoff,2009,Key Forward,,est,46,45,29,48,48,25,62,49,21,25,81,9,36,13,25,57,52,55
-PAD,Matthew,Westhoff,2009,Gen. Forward,,est,63,42,40,31,45,34,49,16,18,31,59,6,47,19,38,32,43,13
-PAD,Jason,Davenport,2009,Mid-Forward,,est,58,39,36,38,50,52,63,9,19,35,34,9,52,27,60,21,52,42
-PAD,Danny,Meyer,2009,Midfielder,,est,59,39,35,29,55,58,42,9,27,45,43,13,33,35,50,10,26,13
-PAD,Tom,Logan,2009,Gen. Defender,,est,64,25,41,8,45,43,58,14,32,30,33,7,22,59,30,15,59,63
-PAD,Cameron,Cloke,2009,Key Forward,,est,45,38,53,37,45,27,69,73,24,35,51,21,32,13,29,45,55,41
-RIC,Will,Thursfield,2009,Key Defender,,est,46,15,15,9,23,32,35,31,78,21,39,3,5,72,22,2,60,55
-RIC,Brett,Deledio,2009,Midfielder,,est,62,72,59,69,65,74,62,41,28,63,45,19,56,35,53,29,55,92
-RIC,Troy,Simmonds,2009,Ruck,,est,32,55,47,35,35,41,40,35,22,39,51,56,16,27,35,20,27,46
-RIC,Graham,Polak,2009,Gen. Defender,,est,65,36,38,25,46,41,54,14,42,25,43,4,24,59,34,10,61,9
-RIC,Jack,Riewoldt,2009,Key Forward,,est,46,65,35,45,52,23,68,74,26,33,40,5,39,13,34,68,58,84
-RIC,Trent,Cotchin,2009,Midfielder,,est,58,15,52,20,54,59,52,20,17,49,47,16,45,35,40,12,53,42
-RIC,Shane,Edwards,2009,Midfielder,,est,61,18,42,25,41,47,35,20,26,43,51,9,33,35,37,11,57,63
-RIC,Matthew,Richardson,2009,Key Forward,,est,46,63,51,52,60,29,80,96,26,37,16,10,54,13,17,73,37,26
-RIC,Jordan,McMahon,2009,Gen. Defender,,est,68,47,32,78,66,45,65,6,22,21,21,6,39,59,38,11,64,51
-RIC,Dean,Polo,2009,Key Defender,,est,48,49,37,47,43,55,62,36,58,38,53,6,13,72,32,7,43,88
-RIC,Luke,McGuane,2009,Key Defender,,est,51,54,32,67,38,42,69,41,66,21,28,3,9,72,26,5,32,92
-RIC,Chris,Newman,2009,Gen. Defender,,est,68,60,39,59,71,47,60,9,51,30,13,6,44,59,45,6,49,88
-RIC,Alex,Rance,2009,Gen. Defender,,est,65,16,46,17,35,53,49,8,46,30,20,8,21,59,41,4,39,63
-RIC,Daniel,Connors,2009,Gen. Forward,,est,64,35,35,31,44,34,54,25,16,30,64,7,62,19,35,35,59,9
-RIC,Mitch,Morton,2009,Key Forward,,est,47,70,39,51,50,34,62,67,12,34,59,7,54,13,38,74,57,88
-RIC,Shane,Tuck,2009,Midfielder,,est,57,33,75,23,64,91,61,17,23,81,68,29,38,35,50,13,33,80
-RIC,Daniel,Jackson,2009,Midfielder,,est,57,55,60,31,72,61,65,9,19,55,14,21,42,35,69,9,1,92
-RIC,Andrew,Collins,2009,Midfielder,,est,59,28,23,34,52,66,58,13,19,36,77,11,40,35,47,20,48,42
-RIC,Angus,Graham,2009,Ruck,,est,32,37,51,28,20,40,44,22,24,32,56,52,19,27,42,14,30,67
-RIC,Robin,Nahas,2009,Gen. Forward,,est,67,56,34,48,50,35,55,8,11,37,30,8,60,19,56,39,49,80
-RIC,Tom,Hislop,2009,Midfielder,,est,57,21,45,1,40,45,46,14,28,41,57,10,53,35,46,22,19,51
-RIC,Jake,King,2009,Key Defender,,est,47,29,54,30,44,43,65,14,42,32,42,7,20,72,32,13,3,34
-RIC,Ty,Vickery,2009,Gen. Forward,,est,63,10,39,13,28,39,39,21,17,36,79,25,23,19,35,29,52,38
-RIC,Richard,Tambling,2009,Midfielder,,est,60,64,50,45,68,59,76,29,18,47,16,14,62,35,49,16,50,84
-RIC,Adam,Thomson,2009,Midfielder,,est,58,33,52,22,52,64,44,11,29,58,43,19,39,35,65,11,47,9
-RIC,Ben,Cousins,2009,Midfielder,,est,60,20,52,40,60,77,44,4,19,59,51,19,50,35,47,11,54,63
-RIC,Andrew,Browne,2009,Gen. Defender,,est,66,16,43,35,48,44,53,16,38,23,33,6,24,59,33,7,48,5
-RIC,Matt,White,2009,Midfielder,,est,59,23,52,15,51,45,45,4,30,45,54,13,42,35,58,15,20,67
-RIC,Jayden,Post,2009,Key Forward,,est,47,58,31,50,39,28,56,46,28,22,12,7,27,13,24,39,66,30
-RIC,Kelvin,Moore,2009,Key Defender,,est,48,43,19,33,35,36,56,19,63,19,11,2,14,72,33,6,58,80
-RIC,Nathan,Foley,2009,Midfielder,,est,63,40,66,59,58,87,45,5,18,77,54,25,36,35,58,11,25,59
-STK,Jason,Gram,2009,Midfielder,,est,62,79,53,91,80,57,64,16,28,39,1,12,61,35,41,16,45,88
+NTH,Cruize,Garlett,2009,Midfielder,,est,58,35,49,15,49,54,43,13,24,48,30,13,44,35,60,13,31,22
+NTH,Matt,Campbell,2009,Gen. Forward,,est,64,14,46,17,39,30,37,8,16,30,58,6,42,19,46,33,69,51
+NTH,Leigh,Harding,2009,Gen. Forward,,est,66,45,59,64,57,42,70,36,18,44,91,11,45,19,47,33,47,75
+NTH,Alan,Obst,2009,Key Defender,,est,46,33,37,33,39,35,57,33,75,27,39,4,11,72,43,4,54,9
+NTH,Scott,McMahon,2009,Gen. Defender,,est,66,69,50,39,63,37,66,16,66,23,46,5,13,59,45,8,58,92
+PAD,Domenic,Cassisi,2009,Midfielder,,est,58,46,55,29,54,77,46,4,27,75,38,24,33,35,96,13,22,88
+PAD,Josh,Carr,2009,Midfielder,,est,58,1,52,8,42,56,44,17,21,49,65,13,38,35,56,12,49,51
+PAD,Steven,Salopek,2009,Gen. Defender,,est,66,65,36,78,80,48,73,21,30,24,29,5,36,59,27,7,46,67
+PAD,Daniel,Motlop,2009,Gen. Forward,,est,64,48,65,31,55,28,48,42,20,32,30,6,63,19,32,62,37,46
+PAD,Matthew,Broadbent,2009,Midfielder,,est,59,17,53,16,55,55,42,23,23,52,70,15,36,35,44,20,54,13
+PAD,Danyle,Pearce,2009,Midfielder,,est,62,54,49,47,70,51,51,5,17,38,17,11,68,35,40,16,45,92
+PAD,Nathan,Krakouer,2009,Gen. Defender,,est,66,34,30,44,70,42,51,14,43,24,21,5,23,59,21,6,66,80
+PAD,Hamish,Hartlett,2009,Gen. Defender,,est,65,17,34,43,60,39,64,13,40,25,53,7,22,59,25,12,64,46
+PAD,Jacob,Surjan,2009,Gen. Defender,,est,66,42,55,22,43,50,49,19,62,27,31,5,22,59,37,3,52,88
+PAD,Travis,Boak,2009,Midfielder,,est,58,49,59,57,69,67,61,9,20,58,47,19,51,35,59,13,33,75
+PAD,Marlon,Motlop,2009,Gen. Forward,,est,64,32,44,36,48,37,49,22,14,36,64,9,81,19,34,31,56,13
+PAD,Paul,Stewart,2009,Key Defender,,est,46,28,34,39,36,42,53,20,62,21,30,4,7,72,31,3,44,30
+PAD,David,Rodan,2009,Midfielder,,est,66,22,85,8,48,67,35,8,20,79,61,27,51,35,51,18,51,80
+PAD,Warren,Tredrea,2009,Key Forward,,est,45,68,48,61,50,27,74,71,15,30,71,4,62,13,25,87,49,88
+PAD,Robbie,Gray,2009,Gen. Forward,,est,63,37,59,31,47,48,51,21,15,63,59,15,75,19,46,56,48,84
+PAD,Kane,Cornes,2009,Midfielder,,est,58,94,37,84,72,81,65,5,19,46,54,14,50,35,52,12,27,92
+PAD,Nick,Salter,2009,Key Forward,,est,45,48,50,39,46,22,54,60,21,28,71,9,41,13,32,65,55,22
+PAD,Dean,Brogan,2009,Ruck,,est,33,44,45,45,29,43,44,29,39,58,96,79,31,27,38,14,13,84
+PAD,Matt,Thomas,2009,Midfielder,,est,57,20,54,24,39,67,57,17,25,56,20,17,41,35,53,14,31,51
+PAD,Jay,Nash,2009,Key Defender,,est,46,35,32,43,40,43,55,26,64,20,39,3,19,72,29,4,34,9
+PAD,Alipate,Carlile,2009,Key Defender,,est,46,58,52,52,34,45,66,18,81,17,61,2,8,72,24,4,48,88
+PAD,Jay,Schulz,2009,Gen. Forward,,est,64,43,45,35,47,31,58,26,23,34,36,7,69,19,40,36,61,18
+PAD,Troy,Chaplin,2009,Key Defender,,est,47,64,47,74,50,51,77,19,85,27,49,6,14,72,30,4,48,84
+PAD,Brett,Ebert,2009,Key Forward,,est,45,61,55,52,50,20,66,48,15,28,51,4,50,13,28,59,44,84
+PAD,Chad,Cornes,2009,Gen. Defender,,est,64,62,57,65,67,54,77,60,52,34,27,9,36,59,38,16,31,75
+PAD,Michael,Pettigrew,2009,Key Defender,,est,48,36,24,29,40,39,47,27,80,23,30,3,10,72,31,2,40,59
+PAD,Wade,Thompson,2009,Gen. Forward,,est,64,31,45,39,44,40,52,18,16,35,57,7,53,19,35,30,54,9
+PAD,Scott,Harding,2009,Mid-Forward,,est,58,1,45,9,34,42,33,13,13,39,35,10,42,27,42,17,50,58
+PAD,Justin,Westhoff,2009,Key Forward,,est,46,45,29,53,48,25,62,49,21,25,81,9,36,13,25,57,52,55
+PAD,Matthew,Westhoff,2009,Gen. Forward,,est,63,42,40,30,45,34,49,16,18,31,59,6,47,19,38,32,43,13
+PAD,Jason,Davenport,2009,Mid-Forward,,est,58,39,36,59,50,52,63,9,19,35,34,9,52,27,60,21,52,42
+PAD,Danny,Meyer,2009,Midfielder,,est,59,39,35,27,55,58,42,9,27,45,43,13,33,35,50,10,26,13
+PAD,Tom,Logan,2009,Gen. Defender,,est,64,25,41,25,45,43,58,14,32,30,33,7,22,59,30,15,59,63
+PAD,Cameron,Cloke,2009,Key Forward,,est,45,38,53,51,45,27,69,73,24,35,51,21,32,13,29,45,55,41
+RIC,Will,Thursfield,2009,Key Defender,,est,46,15,15,2,23,32,35,31,78,21,39,3,5,72,22,2,60,55
+RIC,Brett,Deledio,2009,Midfielder,,est,62,72,59,53,65,74,62,41,28,63,45,19,56,35,53,29,55,92
+RIC,Troy,Simmonds,2009,Ruck,,est,32,55,47,52,35,41,40,35,22,39,51,56,16,27,35,20,27,46
+RIC,Graham,Polak,2009,Gen. Defender,,est,65,36,38,18,46,41,54,14,42,25,43,4,24,59,34,10,61,9
+RIC,Jack,Riewoldt,2009,Key Forward,,est,46,65,35,52,52,23,68,74,26,33,40,5,39,13,34,68,58,84
+RIC,Trent,Cotchin,2009,Midfielder,,est,58,15,52,32,54,59,52,20,17,49,47,16,45,35,40,12,53,42
+RIC,Shane,Edwards,2009,Midfielder,,est,61,18,42,1,41,47,35,20,26,43,51,9,33,35,37,11,57,63
+RIC,Matthew,Richardson,2009,Key Forward,,est,46,63,51,75,60,29,80,96,26,37,16,10,54,13,17,73,37,26
+RIC,Jordan,McMahon,2009,Gen. Defender,,est,68,47,32,60,66,45,65,6,22,21,21,6,39,59,38,11,64,51
+RIC,Dean,Polo,2009,Key Defender,,est,48,49,37,54,43,55,62,36,58,38,53,6,13,72,32,7,43,88
+RIC,Luke,McGuane,2009,Key Defender,,est,51,54,32,53,38,42,69,41,66,21,28,3,9,72,26,5,32,92
+RIC,Chris,Newman,2009,Gen. Defender,,est,68,60,39,44,71,47,60,9,51,30,13,6,44,59,45,6,49,88
+RIC,Alex,Rance,2009,Gen. Defender,,est,65,16,46,13,35,53,49,8,46,30,20,8,21,59,41,4,39,63
+RIC,Daniel,Connors,2009,Gen. Forward,,est,64,35,35,35,44,34,54,25,16,30,64,7,62,19,35,35,59,9
+RIC,Mitch,Morton,2009,Key Forward,,est,47,70,39,60,50,34,62,67,12,34,59,7,54,13,38,74,57,88
+RIC,Shane,Tuck,2009,Midfielder,,est,57,33,75,56,64,91,61,17,23,81,68,29,38,35,50,13,33,80
+RIC,Daniel,Jackson,2009,Midfielder,,est,57,55,60,62,72,61,65,9,19,55,14,21,42,35,69,9,1,92
+RIC,Andrew,Collins,2009,Midfielder,,est,59,28,23,50,52,66,58,13,19,36,77,11,40,35,47,20,48,42
+RIC,Angus,Graham,2009,Ruck,,est,32,37,51,44,20,40,44,22,24,32,56,52,19,27,42,14,30,67
+RIC,Robin,Nahas,2009,Gen. Forward,,est,67,56,34,43,50,35,55,8,11,37,30,8,60,19,56,39,49,80
+RIC,Tom,Hislop,2009,Midfielder,,est,57,21,45,2,40,45,46,14,28,41,57,10,53,35,46,22,19,51
+RIC,Jake,King,2009,Key Defender,,est,47,29,54,55,44,43,65,14,42,32,42,7,20,72,32,13,3,34
+RIC,Ty,Vickery,2009,Gen. Forward,,est,63,10,39,9,28,39,39,21,17,36,79,25,23,19,35,29,52,38
+RIC,Richard,Tambling,2009,Midfielder,,est,60,64,50,68,68,59,76,29,18,47,16,14,62,35,49,16,50,84
+RIC,Adam,Thomson,2009,Midfielder,,est,58,33,52,23,52,64,44,11,29,58,43,19,39,35,65,11,47,9
+RIC,Ben,Cousins,2009,Midfielder,,est,60,20,52,45,60,77,44,4,19,59,51,19,50,35,47,11,54,63
+RIC,Andrew,Browne,2009,Gen. Defender,,est,66,16,43,23,48,44,53,16,38,23,33,6,24,59,33,7,48,5
+RIC,Matt,White,2009,Midfielder,,est,59,23,52,11,51,45,45,4,30,45,54,13,42,35,58,15,20,67
+RIC,Jayden,Post,2009,Key Forward,,est,47,58,31,43,39,28,56,46,28,22,12,7,27,13,24,39,66,30
+RIC,Kelvin,Moore,2009,Key Defender,,est,48,43,19,34,35,36,56,19,63,19,11,2,14,72,33,6,58,80
+RIC,Nathan,Foley,2009,Midfielder,,est,63,40,66,43,58,87,45,5,18,77,54,25,36,35,58,11,25,59
+STK,Jason,Gram,2009,Midfielder,,est,62,79,53,71,80,57,64,16,28,39,1,12,61,35,41,16,45,88
 STK,Steven,King,2009,Ruck,,est,32,14,45,29,26,30,31,21,23,36,64,56,18,27,35,8,41,70
-STK,Jack,Steven,2009,Midfielder,,est,59,40,59,29,61,60,58,12,26,49,54,15,44,35,56,16,44,5
-STK,Clinton,Jones,2009,Midfielder,,est,58,38,52,10,48,64,39,3,28,61,73,20,41,35,69,12,51,88
+STK,Jack,Steven,2009,Midfielder,,est,59,40,59,44,61,60,58,12,26,49,54,15,44,35,56,16,44,5
+STK,Clinton,Jones,2009,Midfielder,,est,58,38,52,14,48,64,39,3,28,61,73,20,41,35,69,12,51,88
 STK,Ben,McEvoy,2009,Gen. Defender,,est,63,1,41,1,30,34,44,17,28,29,38,24,16,59,30,10,75,41
-STK,Zac,Dawson,2009,Key Defender,,est,47,59,28,25,34,41,73,32,88,19,49,2,9,72,26,5,46,85
-STK,Lenny,Hayes,2009,Midfielder,,est,61,41,58,68,77,80,59,7,22,81,27,34,65,35,86,9,32,81
-STK,Steven,Baker,2009,Gen. Defender,,est,64,51,55,1,42,42,65,6,40,22,10,5,13,59,50,3,57,88
-STK,Leigh,Montagna,2009,Midfielder,,est,62,66,53,86,89,67,68,7,29,62,1,20,75,35,86,13,22,88
-STK,Nick,Riewoldt,2009,Key Forward,,est,45,85,45,56,71,25,94,96,20,34,63,7,63,13,31,96,49,88
-STK,Adam,Schneider,2009,Gen. Forward,,est,64,28,54,28,51,34,57,23,22,34,67,7,49,19,66,42,45,88
-STK,Jarryn,Geary,2009,Gen. Defender,,est,64,19,38,21,56,46,62,19,39,28,40,7,35,59,46,13,40,56
-STK,Michael,Gardiner,2009,Key Forward,,est,45,1,50,28,33,29,49,46,26,40,68,60,18,13,12,31,54,74
+STK,Zac,Dawson,2009,Key Defender,,est,47,59,28,50,34,41,73,32,88,19,49,2,9,72,26,5,46,85
+STK,Lenny,Hayes,2009,Midfielder,,est,61,41,58,65,77,80,59,7,22,81,27,34,65,35,86,9,32,81
+STK,Steven,Baker,2009,Gen. Defender,,est,64,51,55,31,42,42,65,6,40,22,10,5,13,59,50,3,57,88
+STK,Leigh,Montagna,2009,Midfielder,,est,62,66,53,81,89,67,68,7,29,62,1,20,75,35,86,13,22,88
+STK,Nick,Riewoldt,2009,Key Forward,,est,45,85,45,92,71,25,94,96,20,34,63,7,63,13,31,96,49,88
+STK,Adam,Schneider,2009,Gen. Forward,,est,64,28,54,46,51,34,57,23,22,34,67,7,49,19,66,42,45,88
+STK,Jarryn,Geary,2009,Gen. Defender,,est,64,19,38,41,56,46,62,19,39,28,40,7,35,59,46,13,40,56
+STK,Michael,Gardiner,2009,Key Forward,,est,45,1,50,27,33,29,49,46,26,40,68,60,18,13,12,31,54,74
 STK,Raphael,Clarke,2009,Gen. Defender,,est,65,22,25,19,43,49,49,21,62,27,20,4,25,59,42,4,57,59
-STK,Brendon,Goddard,2009,Midfielder,,est,61,80,68,71,81,72,76,29,31,52,57,17,66,35,49,21,40,88
-STK,Sam,Gilbert,2009,Gen. Defender,,est,67,81,37,52,72,49,84,36,49,32,43,4,23,59,47,3,33,81
-STK,David,Armitage,2009,Midfielder,,est,58,20,68,16,60,54,51,9,20,62,58,19,44,35,83,18,37,12
-STK,Farren,Ray,2009,Midfielder,,est,61,48,43,48,63,67,61,33,24,45,21,13,28,35,61,8,46,92
-STK,Justin,Koschitzke,2009,Key Forward,,est,45,52,34,33,46,19,66,96,17,32,60,7,29,13,21,80,52,85
-STK,Sean,Dempster,2009,Gen. Defender,,est,64,24,28,5,43,36,58,15,32,30,21,7,22,59,47,13,41,34
-STK,Sam,Fisher,2009,Gen. Defender,,est,65,96,50,50,74,55,95,22,74,23,46,4,26,59,25,7,57,88
-STK,Nick,Dal Santo,2009,Midfielder,,est,65,71,62,96,87,70,52,9,25,74,84,27,68,35,59,19,52,88
-STK,Jason,Blake,2009,Key Defender,,est,47,73,42,34,52,50,93,26,77,21,19,5,11,72,27,3,39,92
-STK,Brett,Peake,2009,Midfielder,,est,64,26,42,54,53,45,45,25,16,32,84,9,45,35,45,24,33,75
-STK,Andrew,McQualter,2009,Gen. Forward,,est,62,34,34,12,34,53,37,14,24,43,92,8,61,19,65,30,63,88
-STK,James,Gwilt,2009,Gen. Forward,,est,63,48,64,23,41,40,47,28,26,29,50,4,55,19,41,24,53,56
-STK,Adam,Pattison,2009,Ruck,,est,34,39,41,45,27,44,53,22,36,42,35,48,23,27,33,13,56,34
-STK,Robert,Eddy,2009,Gen. Forward,,est,63,16,44,21,40,36,48,16,27,31,52,6,61,19,50,25,48,37
-STK,Stephen,Milne,2009,Gen. Forward,,est,64,56,64,26,53,28,60,22,11,37,62,7,57,19,43,62,26,85
-STK,Andrew,Lovett,2009,Midfielder,,est,65,56,51,85,73,50,47,11,27,42,41,13,67,35,41,25,44,88
-SYD,Mark,Seaby,2009,Ruck,,est,32,30,46,33,25,42,42,18,39,44,39,58,17,27,34,9,31,22
-SYD,Rhyce,Shaw,2009,Gen. Defender,,est,68,67,40,96,89,44,53,8,27,24,28,7,30,59,39,8,42,92
-SYD,Jarrad,McVeigh,2009,Mid-Forward,,est,58,69,47,40,59,60,51,11,17,61,44,20,53,27,46,23,61,75
-SYD,Dan,Hannebery,2009,Mid-Forward,,est,58,11,39,17,44,41,49,11,14,34,32,8,46,27,29,13,54,30
+STK,Brendon,Goddard,2009,Midfielder,,est,61,80,68,82,81,72,76,29,31,52,57,17,66,35,49,21,40,88
+STK,Sam,Gilbert,2009,Gen. Defender,,est,67,81,37,70,72,49,84,36,49,32,43,4,23,59,47,3,33,81
+STK,David,Armitage,2009,Midfielder,,est,58,20,68,24,60,54,51,9,20,62,58,19,44,35,83,18,37,12
+STK,Farren,Ray,2009,Midfielder,,est,61,48,43,57,63,67,61,33,24,45,21,13,28,35,61,8,46,92
+STK,Justin,Koschitzke,2009,Key Forward,,est,45,52,34,42,46,19,66,96,17,32,60,7,29,13,21,80,52,85
+STK,Sean,Dempster,2009,Gen. Defender,,est,64,24,28,16,43,36,58,15,32,30,21,7,22,59,47,13,41,34
+STK,Sam,Fisher,2009,Gen. Defender,,est,65,96,50,96,74,55,95,22,74,23,46,4,26,59,25,7,57,88
+STK,Nick,Dal Santo,2009,Midfielder,,est,65,71,62,57,87,70,52,9,25,74,84,27,68,35,59,19,52,88
+STK,Jason,Blake,2009,Key Defender,,est,47,73,42,95,52,50,93,26,77,21,19,5,11,72,27,3,39,92
+STK,Brett,Peake,2009,Midfielder,,est,64,26,42,19,53,45,45,25,16,32,84,9,45,35,45,24,33,75
+STK,Andrew,McQualter,2009,Gen. Forward,,est,62,34,34,22,34,53,37,14,24,43,92,8,61,19,65,30,63,88
+STK,James,Gwilt,2009,Gen. Forward,,est,63,48,64,31,41,40,47,28,26,29,50,4,55,19,41,24,53,56
+STK,Adam,Pattison,2009,Ruck,,est,34,39,41,59,27,44,53,22,36,42,35,48,23,27,33,13,56,34
+STK,Robert,Eddy,2009,Gen. Forward,,est,63,16,44,30,40,36,48,16,27,31,52,6,61,19,50,25,48,37
+STK,Stephen,Milne,2009,Gen. Forward,,est,64,56,64,41,53,28,60,22,11,37,62,7,57,19,43,62,26,85
+STK,Andrew,Lovett,2009,Midfielder,,est,65,56,51,42,73,50,47,11,27,42,41,13,67,35,41,25,44,88
+SYD,Mark,Seaby,2009,Ruck,,est,32,30,46,45,25,42,42,18,39,44,39,58,17,27,34,9,31,22
+SYD,Rhyce,Shaw,2009,Gen. Defender,,est,68,67,40,59,89,44,53,8,27,24,28,7,30,59,39,8,42,92
+SYD,Jarrad,McVeigh,2009,Mid-Forward,,est,58,69,47,53,59,60,51,11,17,61,44,20,53,27,46,23,61,75
+SYD,Dan,Hannebery,2009,Mid-Forward,,est,58,11,39,32,44,41,49,11,14,34,32,8,46,27,29,13,54,30
 SYD,Ryan,O'Keefe,2009,Midfielder,,est,58,66,66,35,72,65,52,33,25,75,61,22,51,35,74,20,27,92
-SYD,Craig,Bolton,2009,Key Defender,,est,49,66,34,69,51,42,68,12,75,22,39,3,13,72,25,2,49,84
-SYD,Brett,Meredith,2009,Gen. Forward,,est,64,11,41,23,38,35,42,11,11,33,58,8,60,19,31,31,57,30
-SYD,Nick,Malceski,2009,Gen. Defender,,est,64,30,30,29,55,39,46,19,22,19,28,5,36,59,25,13,44,51
-SYD,Ed,Barlow,2009,Gen. Defender,,est,65,32,47,35,59,37,55,20,27,23,16,6,27,59,31,22,42,59
-SYD,Josh,Kennedy,2009,Midfielder,,est,58,29,82,10,46,74,47,9,16,65,28,19,49,35,60,14,36,42
-SYD,Patrick,Veszpremi,2009,Gen. Forward,,est,64,14,45,28,45,30,48,32,11,34,45,6,52,19,39,35,54,18
-SYD,Craig,Bird,2009,Mid-Forward,,est,58,2,61,13,45,51,39,15,15,49,45,15,27,27,47,15,59,63
-SYD,Kieren,Jack,2009,Mid-Forward,,est,57,45,56,13,47,42,38,6,17,45,40,10,41,27,55,18,41,92
-SYD,Jesse,White,2009,Key Forward,,est,46,1,54,29,32,21,48,52,18,30,57,22,30,13,20,50,48,75
-SYD,Daniel,Bradshaw,2009,Key Forward,,est,45,73,56,28,51,18,66,91,13,31,94,6,37,13,17,94,60,81
-SYD,Ben,McGlynn,2009,Gen. Forward,,est,64,69,60,43,59,46,74,12,18,40,3,11,56,19,54,27,48,67
-SYD,Jude,Bolton,2009,Midfielder,,est,57,41,72,13,60,66,43,15,29,83,51,27,52,35,95,17,39,92
-SYD,Ted,Richards,2009,Key Defender,,est,47,57,48,49,45,49,67,47,73,28,10,5,23,72,32,5,55,67
-SYD,Kristin,Thornton,2009,Gen. Forward,,est,63,1,32,17,37,25,43,30,16,26,62,5,35,19,37,28,52,34
-SYD,Martin,Mattner,2009,Gen. Defender,,est,68,53,34,61,55,43,54,24,46,23,80,4,24,59,59,15,28,92
-SYD,Lewis,Roberts-Thomson,2009,Key Defender,,est,46,53,35,37,47,44,79,47,58,25,61,7,14,72,22,4,37,88
-SYD,Brett,Kirk,2009,Midfielder,,est,57,42,51,3,48,77,33,7,20,80,60,26,34,35,96,12,23,92
-SYD,Jarred,Moore,2009,Gen. Forward,,est,63,16,67,15,39,40,32,24,13,45,42,9,49,19,40,32,62,67
-SYD,Adam,Goodes,2009,Gen. Forward,,est,64,87,84,66,72,46,62,74,26,66,80,19,77,19,48,53,46,92
-SYD,Mike,Pyke,2009,Key Defender,,est,46,1,46,6,20,35,25,22,42,39,30,30,11,72,25,3,38,34
-SYD,Heath,Grundy,2009,Key Defender,,est,48,52,66,43,46,44,64,57,45,21,48,2,19,72,29,11,60,92
-SYD,Nick,Smith,2009,Gen. Defender,,est,64,17,42,2,44,44,46,13,37,31,31,6,29,59,40,6,59,46
-SYD,Shane,Mumford,2009,Ruck,,est,32,10,62,20,16,43,28,22,34,52,64,57,13,27,54,9,35,67
-SYD,Paul,Bevan,2009,Gen. Defender,,est,63,48,35,3,44,44,68,18,43,23,21,6,25,59,40,5,53,80
-SYD,Matthew,O'Dwyer,2009,Gen. Defender,,est,68,21,42,48,51,40,56,17,26,23,31,5,36,59,30,9,55,18
-WCE,Mitch,Brown,2009,Gen. Defender,,est,63,23,31,14,37,54,60,18,43,18,56,4,27,59,28,8,69,80
-WCE,Mark,LeCras,2009,Gen. Forward,,est,65,65,45,34,53,31,50,36,17,41,82,6,53,19,36,78,46,88
-WCE,Daniel,Kerr,2009,Midfielder,,est,60,23,70,19,47,72,21,15,21,81,63,23,36,35,45,15,27,46
-WCE,Brad,Ebert,2009,Midfielder,,est,58,24,50,22,51,54,57,19,29,44,27,12,38,35,59,12,43,71
-WCE,Mark,Nicoski,2009,Gen. Defender,,est,65,36,31,35,52,40,44,9,33,24,1,5,26,59,28,3,33,55
-WCE,Chris,Masten,2009,Midfielder,,est,59,25,44,35,55,66,34,6,12,37,1,9,54,35,45,9,34,80
-WCE,Nic,Naitanui,2009,Ruck,,est,33,39,71,35,16,47,19,30,38,54,43,60,29,27,51,11,18,42
-WCE,Scott,Selwood,2009,Midfielder,,est,57,25,43,3,46,52,47,13,38,41,50,12,30,35,45,7,41,59
-WCE,Matt,Priddis,2009,Midfielder,,est,58,51,81,26,58,87,42,4,19,88,21,28,41,35,86,10,41,84
-WCE,Tom,Swift,2009,Midfielder,,est,59,10,38,25,51,62,55,5,19,46,44,13,23,35,51,12,31,42
-WCE,Eric,Mackenzie,2009,Key Defender,,est,47,36,48,34,34,41,54,22,90,22,39,3,5,72,20,2,53,67
-WCE,Josh,Kennedy,2009,Key Forward,,est,45,63,58,41,52,22,73,75,23,29,68,5,47,13,27,67,43,67
-WCE,Bradd,Dalziell,2009,Midfielder,,est,58,41,41,29,60,67,69,6,15,36,58,10,40,35,48,13,56,31
-WCE,Tim,Houlihan,2009,Midfielder,,est,59,52,55,42,62,70,55,7,24,46,1,15,42,35,51,10,54,30
-WCE,Dean,Cox,2009,Key Forward,,est,46,61,57,72,57,56,64,61,21,61,44,76,60,13,27,34,20,55
-WCE,Quinten,Lynch,2009,Gen. Forward,,est,63,69,80,52,69,42,67,43,19,56,12,32,57,19,30,33,37,92
-WCE,Darren,Glass,2009,Key Defender,,est,46,45,46,13,21,54,42,47,91,31,39,2,7,72,27,2,53,92
-WCE,Matt,Rosa,2009,Midfielder,,est,61,56,29,55,63,66,58,15,28,42,35,13,46,35,41,9,42,92
-WCE,Shannon,Hurn,2009,Gen. Defender,,est,66,59,66,51,70,44,63,20,39,27,37,4,27,59,20,6,48,92
-WCE,Sam,Butler,2009,Gen. Defender,,est,63,24,41,4,50,47,52,18,35,34,31,7,23,59,36,4,53,67
-WCE,Ben,McKinley,2009,Gen. Forward,,est,64,46,41,25,45,27,56,33,18,29,35,4,48,19,23,59,57,71
-WCE,Ashley,Hansen,2009,Key Forward,,est,45,33,29,37,46,22,52,74,24,28,50,6,46,13,24,55,47,38
-WCE,Matthew,Spangher,2009,Key Defender,,est,47,33,43,38,40,43,50,32,74,27,49,5,13,72,32,6,42,46
-WCE,Will,Schofield,2009,Key Defender,,est,46,26,26,26,36,34,54,23,64,26,30,5,26,72,29,5,38,13
-WCE,Andrew,Embley,2009,Midfielder,,est,59,52,56,52,76,54,65,8,26,44,45,12,51,35,41,22,37,88
-WCE,Patrick,McGinnity,2009,Gen. Defender,,est,64,27,44,10,41,54,49,17,30,32,31,6,38,59,50,6,52,30
-WCE,Callum,Wilson,2009,Key Forward,,est,45,49,48,33,41,25,65,55,21,30,50,9,41,13,19,58,55,18
-WCE,Adam,Selwood,2009,Midfielder,,est,58,54,47,35,63,78,52,22,21,67,38,20,47,35,54,13,27,88
-WCE,Brett,Jones,2009,Gen. Defender,,est,65,17,46,11,44,39,52,19,36,23,52,5,18,59,27,7,51,38
-WCE,Beau,Maister,2009,Key Defender,,est,46,46,50,27,39,44,62,49,76,24,39,6,16,72,25,5,44,13
-WCE,Jarrad,Oakley-Nicholls,2009,Gen. Defender,,est,66,19,31,23,49,36,71,23,36,20,43,4,28,59,32,14,47,18
-WCE,Adam,Cockie,2009,Midfielder,,est,60,5,51,18,40,57,44,11,19,50,28,16,34,35,68,13,41,30
-WBD,Jarrad,Grant,2009,Gen. Forward,,est,64,35,25,36,44,41,51,20,18,38,41,7,50,19,41,35,39,5
-WBD,Robert,Murphy,2009,Gen. Defender,,est,66,14,22,37,64,36,91,41,28,20,4,3,70,59,23,23,65,59
-WBD,Andrejs,Everitt,2009,Gen. Defender,,est,66,20,27,28,48,40,58,22,40,21,20,4,37,59,31,7,56,26
-WBD,Daniel,Cross,2009,Midfielder,,est,57,69,60,11,45,96,68,28,31,67,61,24,35,35,63,12,44,85
-WBD,Matthew,Boyd,2009,Midfielder,,est,59,78,78,49,73,89,64,9,26,86,81,31,53,35,54,17,49,92
-WBD,Brad,Johnson,2009,Gen. Forward,,est,66,88,59,68,76,44,81,47,19,28,52,4,82,19,40,51,31,92
-WBD,Shaun,Higgins,2009,Mid-Forward,,est,59,51,61,56,64,55,62,29,17,41,61,11,75,27,40,45,43,74
-WBD,Mitch,Hahn,2009,Mid-Forward,,est,58,46,73,20,47,40,48,34,25,40,86,8,54,27,50,46,53,92
-WBD,Lindsay,Gilbee,2009,Gen. Defender,,est,68,56,48,83,77,43,64,11,37,23,65,6,43,59,30,26,62,88
-WBD,Nathan,Eagleton,2009,Midfielder,,est,58,45,52,36,64,53,70,10,18,28,39,9,65,35,39,22,59,92
-WBD,Sam,Reid,2009,Gen. Defender,,est,64,21,37,12,43,50,54,11,33,34,43,8,26,59,53,8,58,16
-WBD,Tom,Williams,2009,Key Defender,,est,46,21,42,24,36,32,52,18,59,16,39,3,11,72,18,2,57,52
-WBD,Daniel,Giansiracusa,2009,Gen. Forward,,est,64,42,48,52,65,47,67,13,21,40,64,12,85,19,41,40,53,67
-WBD,Callan,Ward,2009,Mid-Forward,,est,59,31,46,35,48,50,41,21,23,46,44,11,37,27,56,23,43,81
-WBD,Ben,Hudson,2009,Ruck,,est,32,29,66,29,18,59,33,25,27,62,45,66,16,27,48,6,16,88
-WBD,Ryan,Griffen,2009,Midfielder,,est,64,38,53,80,69,60,46,9,17,57,63,19,61,35,54,21,37,81
-WBD,Adam,Cooney,2009,Midfielder,,est,59,47,58,49,68,84,50,7,17,77,25,25,46,35,41,19,47,85
-WBD,Brennan,Stack,2009,Gen. Forward,,est,64,18,31,26,42,36,45,22,24,33,62,7,47,19,36,40,46,12
-WBD,Josh,Hill,2009,Key Forward,,est,46,52,45,47,50,35,54,62,24,33,56,5,58,13,47,57,50,85
-WBD,Jason,Akermanis,2009,Gen. Forward,,est,65,58,69,58,65,46,66,20,20,39,42,10,77,19,52,56,32,88
-WBD,Dylan,Addison,2009,Gen. Defender,,est,65,14,35,5,40,40,49,19,34,24,56,5,25,59,34,11,42,45
-WBD,Ryan,Hargrave,2009,Gen. Defender,,est,63,82,37,51,84,50,90,16,52,30,11,7,26,59,31,4,51,85
-WBD,Will,Minson,2009,Ruck,,est,33,52,68,41,33,40,39,46,22,52,94,58,37,27,41,22,7,92
-WBD,Barry,Hall,2009,Key Forward,,est,45,63,69,23,44,20,57,91,21,33,83,7,36,13,25,94,2,46
-WBD,Easton,Wood,2009,Gen. Defender,,est,67,22,41,36,50,42,50,22,42,27,10,4,26,59,30,8,59,8
-WBD,Tim,Callan,2009,Gen. Defender,,est,65,33,43,18,53,45,56,19,42,25,33,6,21,59,36,6,57,12
-WBD,Stephen,Tiller,2009,Key Defender,,est,46,42,36,34,46,36,67,29,75,24,39,4,9,72,26,3,59,19
-WBD,Brian,Lake,2009,Key Defender,,est,49,70,52,70,62,44,86,88,79,25,4,4,10,72,22,5,53,92
-WBD,Dale,Morris,2009,Key Defender,,est,45,57,43,12,29,45,57,49,91,28,29,4,6,72,34,3,66,92
-WBD,Jarrod,Harbrow,2009,Gen. Defender,,est,68,59,30,67,70,48,60,14,56,27,3,5,24,59,33,3,54,85
+SYD,Craig,Bolton,2009,Key Defender,,est,49,66,34,65,51,42,68,12,75,22,39,3,13,72,25,2,49,84
+SYD,Brett,Meredith,2009,Gen. Forward,,est,64,11,41,22,38,35,42,11,11,33,58,8,60,19,31,31,57,30
+SYD,Nick,Malceski,2009,Gen. Defender,,est,64,30,30,26,55,39,46,19,22,19,28,5,36,59,25,13,44,51
+SYD,Ed,Barlow,2009,Gen. Defender,,est,65,32,47,30,59,37,55,20,27,23,16,6,27,59,31,22,42,59
+SYD,Josh,Kennedy,2009,Midfielder,,est,58,29,82,20,46,74,47,9,16,65,28,19,49,35,60,14,36,42
+SYD,Patrick,Veszpremi,2009,Gen. Forward,,est,64,14,45,25,45,30,48,32,11,34,45,6,52,19,39,35,54,18
+SYD,Craig,Bird,2009,Mid-Forward,,est,58,2,61,27,45,51,39,15,15,49,45,15,27,27,47,15,59,63
+SYD,Kieren,Jack,2009,Mid-Forward,,est,57,45,56,18,47,42,38,6,17,45,40,10,41,27,55,18,41,92
+SYD,Jesse,White,2009,Key Forward,,est,46,1,54,21,32,21,48,52,18,30,57,22,30,13,20,50,48,75
+SYD,Daniel,Bradshaw,2009,Key Forward,,est,45,73,56,45,51,18,66,91,13,31,94,6,37,13,17,94,60,81
+SYD,Ben,McGlynn,2009,Gen. Forward,,est,64,69,60,79,59,46,74,12,18,40,3,11,56,19,54,27,48,67
+SYD,Jude,Bolton,2009,Midfielder,,est,57,41,72,19,60,66,43,15,29,83,51,27,52,35,95,17,39,92
+SYD,Ted,Richards,2009,Key Defender,,est,47,57,48,59,45,49,67,47,73,28,10,5,23,72,32,5,55,67
+SYD,Kristin,Thornton,2009,Gen. Forward,,est,63,1,32,16,37,25,43,30,16,26,62,5,35,19,37,28,52,34
+SYD,Martin,Mattner,2009,Gen. Defender,,est,68,53,34,28,55,43,54,24,46,23,80,4,24,59,59,15,28,92
+SYD,Lewis,Roberts-Thomson,2009,Key Defender,,est,46,53,35,68,47,44,79,47,58,25,61,7,14,72,22,4,37,88
+SYD,Brett,Kirk,2009,Midfielder,,est,57,42,51,10,48,77,33,7,20,80,60,26,34,35,96,12,23,92
+SYD,Jarred,Moore,2009,Gen. Forward,,est,63,16,67,10,39,40,32,24,13,45,42,9,49,19,40,32,62,67
+SYD,Adam,Goodes,2009,Gen. Forward,,est,64,87,84,57,72,46,62,74,26,66,80,19,77,19,48,53,46,92
+SYD,Mike,Pyke,2009,Key Defender,,est,46,1,46,1,20,35,25,22,42,39,30,30,11,72,25,3,38,34
+SYD,Heath,Grundy,2009,Key Defender,,est,48,52,66,56,46,44,64,57,45,21,48,2,19,72,29,11,60,92
+SYD,Nick,Smith,2009,Gen. Defender,,est,64,17,42,12,44,44,46,13,37,31,31,6,29,59,40,6,59,46
+SYD,Shane,Mumford,2009,Ruck,,est,32,10,62,21,16,43,28,22,34,52,64,57,13,27,54,9,35,67
+SYD,Paul,Bevan,2009,Gen. Defender,,est,63,48,35,36,44,44,68,18,43,23,21,6,25,59,40,5,53,80
+SYD,Matthew,O'Dwyer,2009,Gen. Defender,,est,68,21,42,29,51,40,56,17,26,23,31,5,36,59,30,9,55,18
+WCE,Mitch,Brown,2009,Gen. Defender,,est,63,23,31,34,37,54,60,18,43,18,56,4,27,59,28,8,69,80
+WCE,Mark,LeCras,2009,Gen. Forward,,est,65,65,45,30,53,31,50,36,17,41,82,6,53,19,36,78,46,88
+WCE,Daniel,Kerr,2009,Midfielder,,est,60,23,70,1,47,72,21,15,21,81,63,23,36,35,45,15,27,46
+WCE,Brad,Ebert,2009,Midfielder,,est,58,24,50,29,51,54,57,19,29,44,27,12,38,35,59,12,43,71
+WCE,Mark,Nicoski,2009,Gen. Defender,,est,65,36,31,17,52,40,44,9,33,24,1,5,26,59,28,3,33,55
+WCE,Chris,Masten,2009,Midfielder,,est,59,25,44,30,55,66,34,6,12,37,1,9,54,35,45,9,34,80
+WCE,Nic,Naitanui,2009,Ruck,,est,33,39,71,12,16,47,19,30,38,54,43,60,29,27,51,11,18,42
+WCE,Scott,Selwood,2009,Midfielder,,est,57,25,43,17,46,52,47,13,38,41,50,12,30,35,45,7,41,59
+WCE,Matt,Priddis,2009,Midfielder,,est,58,51,81,31,58,87,42,4,19,88,21,28,41,35,86,10,41,84
+WCE,Tom,Swift,2009,Midfielder,,est,59,10,38,35,51,62,55,5,19,46,44,13,23,35,51,12,31,42
+WCE,Eric,Mackenzie,2009,Key Defender,,est,47,36,48,31,34,41,54,22,90,22,39,3,5,72,20,2,53,67
+WCE,Josh,Kennedy,2009,Key Forward,,est,45,63,58,59,52,22,73,75,23,29,68,5,47,13,27,67,43,67
+WCE,Bradd,Dalziell,2009,Midfielder,,est,58,41,41,66,60,67,69,6,15,36,58,10,40,35,48,13,56,31
+WCE,Tim,Houlihan,2009,Midfielder,,est,59,52,55,54,62,70,55,7,24,46,1,15,42,35,51,10,54,30
+WCE,Dean,Cox,2009,Key Forward,,est,46,61,57,73,57,56,64,61,21,61,44,76,60,13,27,34,20,55
+WCE,Quinten,Lynch,2009,Gen. Forward,,est,63,69,80,64,69,42,67,43,19,56,12,32,57,19,30,33,37,92
+WCE,Darren,Glass,2009,Key Defender,,est,46,45,46,14,21,54,42,47,91,31,39,2,7,72,27,2,53,92
+WCE,Matt,Rosa,2009,Midfielder,,est,61,56,29,53,63,66,58,15,28,42,35,13,46,35,41,9,42,92
+WCE,Shannon,Hurn,2009,Gen. Defender,,est,66,59,66,46,70,44,63,20,39,27,37,4,27,59,20,6,48,92
+WCE,Sam,Butler,2009,Gen. Defender,,est,63,24,41,23,50,47,52,18,35,34,31,7,23,59,36,4,53,67
+WCE,Ben,McKinley,2009,Gen. Forward,,est,64,46,41,31,45,27,56,33,18,29,35,4,48,19,23,59,57,71
+WCE,Ashley,Hansen,2009,Key Forward,,est,45,33,29,34,46,22,52,74,24,28,50,6,46,13,24,55,47,38
+WCE,Matthew,Spangher,2009,Key Defender,,est,47,33,43,34,40,43,50,32,74,27,49,5,13,72,32,6,42,46
+WCE,Will,Schofield,2009,Key Defender,,est,46,26,26,28,36,34,54,23,64,26,30,5,26,72,29,5,38,13
+WCE,Andrew,Embley,2009,Midfielder,,est,59,52,56,58,76,54,65,8,26,44,45,12,51,35,41,22,37,88
+WCE,Patrick,McGinnity,2009,Gen. Defender,,est,64,27,44,20,41,54,49,17,30,32,31,6,38,59,50,6,52,30
+WCE,Callum,Wilson,2009,Key Forward,,est,45,49,48,48,41,25,65,55,21,30,50,9,41,13,19,58,55,18
+WCE,Adam,Selwood,2009,Midfielder,,est,58,54,47,44,63,78,52,22,21,67,38,20,47,35,54,13,27,88
+WCE,Brett,Jones,2009,Gen. Defender,,est,65,17,46,16,44,39,52,19,36,23,52,5,18,59,27,7,51,38
+WCE,Beau,Maister,2009,Key Defender,,est,46,46,50,46,39,44,62,49,76,24,39,6,16,72,25,5,44,13
+WCE,Jarrad,Oakley-Nicholls,2009,Gen. Defender,,est,66,19,31,38,49,36,71,23,36,20,43,4,28,59,32,14,47,18
+WCE,Adam,Cockie,2009,Midfielder,,est,60,5,51,10,40,57,44,11,19,50,28,16,34,35,68,13,41,30
+WBD,Jarrad,Grant,2009,Gen. Forward,,est,64,35,25,34,44,41,51,20,18,38,41,7,50,19,41,35,39,5
+WBD,Robert,Murphy,2009,Gen. Defender,,est,66,14,22,69,64,36,91,41,28,20,4,3,70,59,23,23,65,59
+WBD,Andrejs,Everitt,2009,Gen. Defender,,est,66,20,27,26,48,40,58,22,40,21,20,4,37,59,31,7,56,26
+WBD,Daniel,Cross,2009,Midfielder,,est,57,69,60,63,45,96,68,28,31,67,61,24,35,35,63,12,44,85
+WBD,Matthew,Boyd,2009,Midfielder,,est,59,78,78,71,73,89,64,9,26,86,81,31,53,35,54,17,49,92
+WBD,Brad,Johnson,2009,Gen. Forward,,est,66,88,59,96,76,44,81,47,19,28,52,4,82,19,40,51,31,92
+WBD,Shaun,Higgins,2009,Mid-Forward,,est,59,51,61,72,64,55,62,29,17,41,61,11,75,27,40,45,43,74
+WBD,Mitch,Hahn,2009,Mid-Forward,,est,58,46,73,24,47,40,48,34,25,40,86,8,54,27,50,46,53,92
+WBD,Lindsay,Gilbee,2009,Gen. Defender,,est,68,56,48,63,77,43,64,11,37,23,65,6,43,59,30,26,62,88
+WBD,Nathan,Eagleton,2009,Midfielder,,est,58,45,52,64,64,53,70,10,18,28,39,9,65,35,39,22,59,92
+WBD,Sam,Reid,2009,Gen. Defender,,est,64,21,37,22,43,50,54,11,33,34,43,8,26,59,53,8,58,16
+WBD,Tom,Williams,2009,Key Defender,,est,46,21,42,29,36,32,52,18,59,16,39,3,11,72,18,2,57,52
+WBD,Daniel,Giansiracusa,2009,Gen. Forward,,est,64,42,48,78,65,47,67,13,21,40,64,12,85,19,41,40,53,67
+WBD,Callan,Ward,2009,Mid-Forward,,est,59,31,46,29,48,50,41,21,23,46,44,11,37,27,56,23,43,81
+WBD,Ben,Hudson,2009,Ruck,,est,32,29,66,37,18,59,33,25,27,62,45,66,16,27,48,6,16,88
+WBD,Ryan,Griffen,2009,Midfielder,,est,64,38,53,36,69,60,46,9,17,57,63,19,61,35,54,21,37,81
+WBD,Adam,Cooney,2009,Midfielder,,est,59,47,58,51,68,84,50,7,17,77,25,25,46,35,41,19,47,85
+WBD,Brennan,Stack,2009,Gen. Forward,,est,64,18,31,28,42,36,45,22,24,33,62,7,47,19,36,40,46,12
+WBD,Josh,Hill,2009,Key Forward,,est,46,52,45,50,50,35,54,62,24,33,56,5,58,13,47,57,50,85
+WBD,Jason,Akermanis,2009,Gen. Forward,,est,65,58,69,75,65,46,66,20,20,39,42,10,77,19,52,56,32,88
+WBD,Dylan,Addison,2009,Gen. Defender,,est,65,14,35,11,40,40,49,19,34,24,56,5,25,59,34,11,42,45
+WBD,Ryan,Hargrave,2009,Gen. Defender,,est,63,82,37,92,84,50,90,16,52,30,11,7,26,59,31,4,51,85
+WBD,Will,Minson,2009,Ruck,,est,33,52,68,43,33,40,39,46,22,52,94,58,37,27,41,22,7,92
+WBD,Barry,Hall,2009,Key Forward,,est,45,63,69,33,44,20,57,91,21,33,83,7,36,13,25,94,2,46
+WBD,Easton,Wood,2009,Gen. Defender,,est,67,22,41,20,50,42,50,22,42,27,10,4,26,59,30,8,59,8
+WBD,Tim,Callan,2009,Gen. Defender,,est,65,33,43,34,53,45,56,19,42,25,33,6,21,59,36,6,57,12
+WBD,Stephen,Tiller,2009,Key Defender,,est,46,42,36,51,46,36,67,29,75,24,39,4,9,72,26,3,59,19
+WBD,Brian,Lake,2009,Key Defender,,est,49,70,52,83,62,44,86,88,79,25,4,4,10,72,22,5,53,92
+WBD,Dale,Morris,2009,Key Defender,,est,45,57,43,31,29,45,57,49,91,28,29,4,6,72,34,3,66,92
+WBD,Jarrod,Harbrow,2009,Gen. Defender,,est,68,59,30,57,70,48,60,14,56,27,3,5,24,59,33,3,54,85
 WBD,Liam,Picken,2009,Midfielder,,est,57,37,47,1,36,53,35,11,25,43,77,10,31,35,62,12,40,85
-ADE,Jarrhan,Jacky,2008,Mid-Forward,,est,59,1,45,27,53,39,45,18,19,35,61,8,53,27,46,19,56,13
-ADE,Chris,Schmidt,2007,Mid-Forward,,est,59,19,41,27,43,42,48,13,22,31,43,7,45,27,45,17,46,9
-BRL,Xavier,Clarke,2008,Midfielder,,est,61,15,47,40,58,45,53,12,25,38,44,11,63,35,50,18,47,30
-BRL,Matt,Maguire,2008,Key Defender,,est,47,35,32,27,38,33,45,19,58,21,39,3,9,72,24,4,54,16
-CAR,Robert,Warnock,2008,Ruck,,est,32,19,49,45,32,43,37,17,20,55,48,54,25,27,26,6,40,38
-CAR,David,Ellard,2008,Mid-Forward,,est,59,23,48,32,58,39,49,15,17,39,61,10,49,27,40,24,56,5
-COL,Sean,Rusling,2008,Gen. Forward,,est,64,20,43,29,47,32,48,18,17,36,57,7,46,19,39,30,57,5
-ESS,Scott,Gumbleton,2007,Gen. Forward,,est,63,31,34,21,36,32,54,25,19,26,70,5,34,19,28,27,52,22
-ESS,John,Williams,2008,Gen. Forward,,est,64,38,42,33,48,32,48,26,17,32,57,7,49,19,39,32,55,5
-ESS,Jason,Laycock,2008,Key Forward,,est,45,7,49,31,36,26,37,42,17,49,60,35,26,13,25,38,53,67
-FRE,Brock,O'Brien,2008,Midfielder,,est,59,6,56,25,60,49,49,8,26,47,46,13,41,35,45,13,48,9
-GEE,Josh,Hunt,2008,Gen. Defender,,est,63,50,42,14,56,54,46,32,41,26,29,4,21,59,30,5,55,85
-HAW,Trent,Croad,2008,Key Defender,,est,46,30,25,22,37,32,51,30,61,15,39,2,7,72,16,2,47,74
-HAW,Wayde,Skipper,2008,Mid-Forward,,est,59,32,53,39,58,45,49,15,17,44,43,16,48,27,42,20,55,5
-MEL,Austin,Wonaeamirri,2008,Gen. Forward,,est,64,40,38,23,44,32,55,8,13,27,96,4,46,19,55,38,57,75
-RIC,Mitch,Farmer,2008,Gen. Defender,,est,65,27,36,22,49,44,54,10,33,25,33,6,21,59,36,6,58,13
-STK,Leigh,Fisher,2008,Gen. Defender,,est,63,28,32,1,38,36,46,16,27,24,29,5,29,59,36,5,57,34
-STK,Jarryd,Allen,2008,Gen. Forward,,est,63,1,33,23,38,29,41,18,20,26,49,5,41,19,33,22,60,16
-SYD,Tadhg,Kennelly,2008,Gen. Defender,,est,67,52,40,61,66,52,48,14,29,26,1,6,19,59,30,3,55,84
-SYD,Henry,Playfair,2008,Key Forward,,est,45,29,43,38,44,29,58,42,19,32,46,6,41,13,19,44,60,43
-WCE,Beau,Waters,2008,Gen. Defender,,est,65,51,36,32,65,42,59,18,41,22,52,4,21,59,45,12,31,34
-WCE,Tony,Notte,2008,Gen. Forward,,est,63,23,45,27,44,32,41,16,17,38,57,7,41,19,31,26,46,9
+ADE,Jarrhan,Jacky,2008,Mid-Forward,,est,59,1,45,29,53,39,45,18,19,35,61,8,53,27,46,19,56,13
+ADE,Chris,Schmidt,2007,Mid-Forward,,est,59,19,41,30,43,42,48,13,22,31,43,7,45,27,45,17,46,9
+BRL,Xavier,Clarke,2008,Midfielder,,est,61,15,47,27,58,45,53,12,25,38,44,11,63,35,50,18,47,30
+BRL,Matt,Maguire,2008,Key Defender,,est,47,35,32,22,38,33,45,19,58,21,39,3,9,72,24,4,54,16
+CAR,Robert,Warnock,2008,Ruck,,est,32,19,49,41,32,43,37,17,20,55,48,54,25,27,26,6,40,38
+CAR,David,Ellard,2008,Mid-Forward,,est,59,23,48,37,58,39,49,15,17,39,61,10,49,27,40,24,56,5
+COL,Sean,Rusling,2008,Gen. Forward,,est,64,20,43,27,47,32,48,18,17,36,57,7,46,19,39,30,57,5
+ESS,Scott,Gumbleton,2007,Gen. Forward,,est,63,31,34,30,36,32,54,25,19,26,70,5,34,19,28,27,52,22
+ESS,John,Williams,2008,Gen. Forward,,est,64,38,42,30,48,32,48,26,17,32,57,7,49,19,39,32,55,5
+ESS,Jason,Laycock,2008,Key Forward,,est,45,7,49,9,36,26,37,42,17,49,60,35,26,13,25,38,53,67
+FRE,Brock,O'Brien,2008,Midfielder,,est,59,6,56,22,60,49,49,8,26,47,46,13,41,35,45,13,48,9
+GEE,Josh,Hunt,2008,Gen. Defender,,est,63,50,42,30,56,54,46,32,41,26,29,4,21,59,30,5,55,85
+HAW,Trent,Croad,2008,Key Defender,,est,46,30,25,29,37,32,51,30,61,15,39,2,7,72,16,2,47,74
+HAW,Wayde,Skipper,2008,Mid-Forward,,est,59,32,53,37,58,45,49,15,17,44,43,16,48,27,42,20,55,5
+MEL,Austin,Wonaeamirri,2008,Gen. Forward,,est,64,40,38,36,44,32,55,8,13,27,96,4,46,19,55,38,57,75
+RIC,Mitch,Farmer,2008,Gen. Defender,,est,65,27,36,26,49,44,54,10,33,25,33,6,21,59,36,6,58,13
+STK,Leigh,Fisher,2008,Gen. Defender,,est,63,28,32,3,38,36,46,16,27,24,29,5,29,59,36,5,57,34
+STK,Jarryd,Allen,2008,Gen. Forward,,est,63,1,33,14,38,29,41,18,20,26,49,5,41,19,33,22,60,16
+SYD,Tadhg,Kennelly,2008,Gen. Defender,,est,67,52,40,37,66,52,48,14,29,26,1,6,19,59,30,3,55,84
+SYD,Henry,Playfair,2008,Key Forward,,est,45,29,43,42,44,29,58,42,19,32,46,6,41,13,19,44,60,43
+WCE,Beau,Waters,2008,Gen. Defender,,est,65,51,36,44,65,42,59,18,41,22,52,4,21,59,45,12,31,34
+WCE,Tony,Notte,2008,Gen. Forward,,est,63,23,45,16,44,32,41,16,17,38,57,7,41,19,31,26,46,9
