@@ -11,14 +11,14 @@ extends RefCounted
 ## what the development loop pulls toward, so those players - and high draft
 ## picks - climb quickly, while a player already at his ceiling stays put.
 ##
-##   draftees    from draft rank: the top pick projects near 90
+##   draftees    from draft rank: the top pick projects near 92
 ##   AFL players the highest of:
 ##                 current rating plus age headroom (younger = more room)
 ##                 recent peak: best 2023-25 rating (8+ games, rated with the
 ##                   same model), eased for players past 29
 ##                 draft pedigree: a high national-draft pick pulls a young
-##                   player's ceiling up (pick 1 ~90), fading by 25
-##   injured     under 12 games in 2026 but 12+ below his recent peak: the
+##                   player's ceiling up (pick 1 ~92), fading by 25
+##   injured     under 12 games in 2026 but 9+ below his recent peak: the
 ##               2026 rating is a small-sample artefact, so he gets a rehab
 ##               year (Rozee, Moore, Sam Darcy in the shipped data)
 ##   overrides   data/potential_overrides.csv, matched on club + real name
@@ -32,30 +32,30 @@ extends RefCounted
 ## The highest potential.
 const MAX_POT := 97
 ## Generated ceilings stop a few points above each position's best 2026
-## rating (MID 92; DEF, FWD and RUCK 87-88 after the key position stretch
+## rating (MID 94; DEF, FWD and RUCK 90-91 after the key position stretch
 ## in Ratings.position_stretch), so nobody outgrows his position. History,
 ## draft pedigree and hand-set overrides are not capped.
-const ROLE_CAP := {"MID": 95, "RUCK": 92, "FWD": 92, "DEF": 92}
+const ROLE_CAP := {"MID": 96, "RUCK": 94, "FWD": 94, "DEF": 94}
 ## An override this far above the current rating marks a rehab case.
-const REHAB_GAP := 15
+const REHAB_GAP := 11
 ## Automatic rehab: a short 2026 and a recent peak this far above it.
 const REHAB_GAMES := 12
 ## How far the recent peak must be above his rating.
-const REHAB_PEAK_GAP := 12
+const REHAB_PEAK_GAP := 9
 ## Seasons that count as "recent" for the peak: the data season's last three
 ## (2023 for today's start). GameDB sets it with the dataset.
 static var peak_from_year := 2023
 ## Informed potential (director 2026-11-11, "Informed", TODO row 142): a real
 ## player's real peak sets his ceiling in a past start, give or take this luck.
-const REAL_PEAK_LUCK := 3.0
+const REAL_PEAK_LUCK := 2.16
 ## A 30-year-old's peak is not all coming back: ease it per year past 29.
-const PEAK_AGE_EASE := 1.5
+const PEAK_AGE_EASE := 1.08
 
 ## Growth room above the current rating, by age.
 ## Oldest age that still gets a draft-rank ceiling (_draftee_potential).
 const MAX_PROSPECT_AGE := 21.0
 ## [up to age, room] bands.
-const AGE_HEADROOM := [[20.0, 16.0], [22.0, 12.0], [24.0, 8.0], [26.0, 4.0], [28.0, 2.0]]
+const AGE_HEADROOM := [[20.0, 11.52], [22.0, 8.64], [24.0, 5.76], [26.0, 2.88], [28.0, 1.44]]
 
 ## The rehab year: a star back from an injury season closes most of the gap
 ## at the next rollover, whatever his age.
@@ -96,7 +96,7 @@ static func rehab_pull(age: float) -> float:
 static func assign(p: Dictionary) -> void:
 	if p.has("potential"):
 		return
-	var ov := int(Rating.ovr(p, 50))
+	var ov := int(Rating.ovr(p, 64))
 	var rng := _rng(p)
 	# A past start knows each real player's real peak (p["real_peak"], his best
 	# real season from the data season on): that sets his ceiling, give or take
@@ -114,7 +114,7 @@ static func assign(p: Dictionary) -> void:
 	if bool(p.get("projected", false)):
 		pot = _draftee_potential(p, rng)
 	else:
-		pot = float(ov) + _headroom(float(p.get("age", 26.0))) + rng.randf_range(-2.0, 3.0)
+		pot = float(ov) + _headroom(float(p.get("age", 26.0))) + rng.randf_range(-1.44, 2.16)
 	var cap := mini(MAX_POT, int(ROLE_CAP.get(str(p.get("role", "MID")), MAX_POT)))
 	pot = clampf(pot, float(ov), float(maxi(ov, cap)))
 	# Real history and pedigree are not capped by position.
@@ -160,7 +160,7 @@ static func recent_peak(p: Dictionary) -> float:
 
 
 ## A young player's national-draft pick pulls his ceiling toward what that
-## pick is expected to become: pick 1 ~90, pick 30 ~81, pick 60 ~72. The
+## pick is expected to become: pick 1 ~92, pick 30 ~86, pick 60 ~79. The
 ## pull is full at 19 and gone by 25; rookie listings and undrafted players
 ## get none.
 static func pedigree_potential(p: Dictionary, pot: float) -> float:
@@ -170,7 +170,7 @@ static func pedigree_potential(p: Dictionary, pot: float) -> float:
 	var pull := clampf((25.0 - age) / 6.0, 0.0, 1.0) * 0.5
 	if pull <= 0.0:
 		return pot
-	var ceiling := 90.0 - 0.3 * float(maxi(1, int(p.get("drafted_pick", 60))) - 1)
+	var ceiling := 92.4 - 0.216 * float(maxi(1, int(p.get("drafted_pick", 60))) - 1)
 	return pot + (ceiling - pot) * pull if ceiling > pot else pot
 
 
@@ -202,10 +202,10 @@ const OUTLOOK_GAMES := 15.0
 ## - and retirement (Prospects.should_retire's ages).
 ## [[rating, chance he is still playing], ...] for `years` seasons, the first
 ## the one about to be played. Breakouts are left out: nobody can plan on one.
-## Example: a 22-year-old 60 with POT 75 gains 15 x 0.12 = 1.8 a season from
-## XP plus his age curves' share, and stops at 75.
+## Example: a 22-year-old 71 with POT 82 gains about 15 x 0.088 = 1.3 a season
+## from XP plus his age curves' share, and stops at 82.
 static func outlook(p: Dictionary, years: int) -> Array:
-	var r := float(Rating.ovr(p, 50))
+	var r := float(Rating.ovr(p, 64))
 	var pot := maxf(r, float(p.get("potential", r)))
 	var age := float(p.get("age", 26.0))
 	var rehab := bool(p.get("rehab", false))
@@ -228,18 +228,18 @@ static func outlook(p: Dictionary, years: int) -> Array:
 			if rehab:
 				g = maxf(g, (pot - r) * rehab_pull(age))
 		rehab = false
-		var next := clampf(r + g + d, 25.0, float(MAX_POT))
+		var next := clampf(r + g + d, 46.0, float(MAX_POT))
 		if g + d > 0.0:
 			next = minf(next, maxf(r, pot))
 		r = next
 		age += 1.0
 		var go := 0.0
 		var ra := age - shift
-		if r <= 32.0 or ra >= 37.0:
+		if r <= 50.64 or ra >= 37.0:
 			go = 1.0
 		elif ra >= 35.0:
 			go = 0.70
-		elif ra >= 33.0 and r < 42.0:
+		elif ra >= 33.0 and r < 57.84:
 			go = 0.30
 		alive *= 1.0 - go
 	return out
@@ -251,9 +251,9 @@ static func outlook(p: Dictionary, years: int) -> Array:
 ## open-ended: BREAKOUT_MIN plus an exponential tail averaging BREAKOUT_MEAN.
 const BREAKOUT_CHANCE := [[22.0, 0.03], [25.0, 0.02], [28.0, 0.01]]
 ## The smallest breakout.
-const BREAKOUT_MIN := 2.0
+const BREAKOUT_MIN := 1.44
 ## The mean of the tail above it.
-const BREAKOUT_MEAN := 2.5
+const BREAKOUT_MEAN := 1.8
 
 
 ## One breakout's size.
@@ -279,10 +279,10 @@ static func _headroom(age: float) -> float:
 
 ## A draftee's POT by his pick (director 2026-11-26, question box): "Set Pick
 ## 1 POT to ~84-90, Picks 2-5 to ~80-86, First Round (6-18) to ~74-82, and
-## Rounds 2-3 to ~64-76 (with rare late-pick gems)". [last pick, lowest,
-## highest], drawn evenly in his pick's range; a prospect with no rank (0) is
-## a late pick.
-const DRAFT_POT := [[1, 84.0, 90.0], [5, 80.0, 86.0], [18, 74.0, 82.0], [9999, 64.0, 76.0]]
+## Rounds 2-3 to ~64-76 (with rare late-pick gems)"; on the 12 Dec scale
+## 88-92, 85-90, 81-87 and 74-82. [last pick, lowest, highest], drawn evenly
+## in his pick's range; a prospect with no rank (0) is a late pick.
+const DRAFT_POT := [[1, 88.08, 92.4], [5, 85.2, 89.52], [18, 80.88, 86.64], [9999, 73.68, 82.32]]
 ## A late pick's gem: 1 in 30 of picks past the first round draws from picks
 ## 2-5's range instead (about one a class).
 const GEM_CHANCE := 1.0 / 30.0
@@ -297,7 +297,7 @@ static func _draftee_potential(p: Dictionary, rng: RandomNumberGenerator) -> flo
 	# his age has. Draft classes are 18-19, so they never reach this.
 	var age := float(p.get("age", 18.0))
 	if age > MAX_PROSPECT_AGE:
-		return float(int(Rating.ovr(p, 50))) + _headroom(age) + rng.randf_range(-2.0, 3.0)
+		return float(int(Rating.ovr(p, 64))) + _headroom(age) + rng.randf_range(-1.44, 2.16)
 	var rank := int(p.get("draft_rank", 0))
 	if rank <= 0:
 		rank = 9999

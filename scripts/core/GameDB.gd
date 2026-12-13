@@ -314,6 +314,8 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	var unrated := _apply_attributes(players)
 	_apply_history(players)
 	_apply_bests(players)
+	# Before POT, which starts from his headline OVR (a utility's is higher).
+	mark_utilities(players)
 	# A listed player his season's file has no row for (a namesake's season
 	# given to him in the list file, or no season found) is rated as the
 	# prospect he would be with no senior record.
@@ -528,8 +530,8 @@ var LADDER_PATH := "res://data/ladder_2026.csv"
 const LEGACY_LADDERS := "res://data/legacy/%ds/ladders.csv"
 
 
-## A real season's final ladder: rows of {"pos", "club", "finals"} in ladder
-## order. The data season reads the dataset's own ladder, any other season
+## A real season's final ladder: rows of {"pos", "club", "finals", "w"} in ladder
+## order ("w" is -1 where the file has no wins). The data season reads the dataset's own ladder, any other season
 ## its decade's file. [] when no file has that season.
 func ladder_of(season: int) -> Array:
 	var out := []
@@ -561,7 +563,8 @@ func _read_ladder(path: String, season: int) -> Array:
 		if at.has("year") and int(row[at["year"]]) != season:
 			continue
 		out.append({"pos": int(row[at["pos"]]), "club": club_code(str(row[at["club"]]).strip_edges()),
-				"finals": str(row[at["finals"]]).strip_edges() if at.has("finals") else ""})
+				"finals": str(row[at["finals"]]).strip_edges() if at.has("finals") else "",
+				"w": int(row[at["w"]]) if at.has("w") else -1})
 	out.sort_custom(func(a, b): return int(a["pos"]) < int(b["pos"]))
 	return out
 
@@ -682,22 +685,80 @@ func all_draftees_sorted() -> Array:
 	return out
 
 
-## The Unicorns at the start of a career, picked by the director
-## (2026-10-08): real players and the 2026 draft class, by their own names.
+## The Unicorns, picked by the director, by their own names: only utilities
+## who can ruck (director 2026-12-13: "Our unicorn badge should only apply to
+## utilities who can ruck"). Each is in UTILITIES with RUCK among his lines.
+## Mac Andrew too, but not the other ruck utilities (director 2026-12-13:
+## "Petty and McDonald no, Mac Andrew yes"). Sam Darcy and Xavier Ladbrook
+## lost it that day, and no draft class makes one.
 ## Traits.is_unicorn reads the flag this sets.
-const UNICORNS := ["Luke Jackson", "Sam Darcy", "Mark Blicavs", "Xavier Ladbrook"]
+const UNICORNS := ["Mark Blicavs", "Rory Lobb", "Luke Jackson", "Mac Andrew"]
 
 
 ## Flag the hand-picked Unicorns among `list` by real name (a player keeps
-## his name wherever the draft sends him), never a generated player. A save
-## from before the flag gets it back on load (GameState).
+## his name wherever the draft sends him), and take it off everyone else,
+## generated players included. A save from before gets the same list on load
+## (GameState): a Unicorn not on it loses the trait.
 func mark_unicorns(list: Array) -> void:
 	pristine = false
 	for p in list:
+		var named := UNICORNS.has("%s %s" % [str(p.get("first", "")), str(p.get("last", ""))])
+		if named and not bool(p.get("generated", false)):
+			p["unicorn"] = true
+		else:
+			p.erase("unicorn")
+
+
+## The utilities (director 2026-12-13): players a club throws wherever it
+## needs to win, moving lines within quarters ("Nick Daicos is a player they
+## throw wherever they need to win"). Picked by hand by the director, because
+## a season's line only shows where a player starts, and each one's lines set
+## by hand too (director 2026-12-13, as "Primary/utility (other roles)", e.g.
+## "Nick Daicos: playmaker/utility (half back/gen. Fwd)": MID, DEF, FWD).
+## Keyed by his club in the data season and his real name (two Bailey
+## Williamses). A utility's headline OVR is Rating.UTILITY_BONUS higher, and
+## selection can pick him in each of his lines (Ratings.second_positions).
+const UTILITIES := {
+	"ADE|Daniel Curtin": ["MID", "FWD"],
+	"ADE|Isaac Cumming": ["DEF", "MID"],
+	"ADE|Jordan Dawson": ["DEF", "MID", "FWD"],
+	"COL|Nick Daicos": ["DEF", "MID", "FWD"],
+	"COL|Steele Sidebottom": ["DEF", "MID", "FWD"],
+	"ESS|Andrew McGrath": ["DEF", "MID"],
+	"FRE|Jaeger O'Meara": ["DEF", "MID"],
+	"FRE|Luke Jackson": ["MID", "FWD", "RUCK"],
+	"GCS|Mac Andrew": ["DEF", "FWD", "RUCK"],
+	"GEE|Mark Blicavs": ["MID", "RUCK"],
+	"MEL|Ed Langdon": ["DEF", "MID", "FWD"],
+	"MEL|Harrison Petty": ["DEF", "FWD", "RUCK"],
+	"MEL|Tom McDonald": ["DEF", "FWD", "RUCK"],
+	"NTH|Harry Sheezel": ["DEF", "MID", "FWD"],
+	"PAD|Connor Rozee": ["DEF", "MID", "FWD"],
+	"PAD|Jack Lukosius": ["DEF", "MID", "FWD"],
+	"STK|Mason Wood": ["DEF", "MID", "FWD"],
+	"STK|Nasiah Wanganeen-Milera": ["DEF", "MID", "FWD"],
+	"WBD|Ed Richards": ["DEF", "MID"],
+	"WBD|Rory Lobb": ["DEF", "FWD", "RUCK"],
+}
+
+
+## Flag the utilities among `list` (UTILITIES): p["utility"] holds his lines.
+## Never a generated player. A save from before the flag gets it on load
+## (GameState), wherever he now plays, by his data-season club; a saved POT
+## below his new OVR comes up to it. A player taken off the list loses it.
+func mark_utilities(list: Array) -> void:
+	for p in list:
 		if bool(p.get("generated", false)):
 			continue
-		if UNICORNS.has("%s %s" % [str(p.get("first", "")), str(p.get("last", ""))]):
-			p["unicorn"] = true
+		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p.get("first", "")), str(p.get("last", ""))]
+		if UTILITIES.has(key):
+			p["utility"] = (UTILITIES[key] as Array).duplicate()
+			# A saved POT under his new headline OVR comes up to it.
+			if p.has("potential"):
+				p["potential"] = maxi(int(p["potential"]), int(Rating.ovr(p, 0)))
+		else:
+			# No longer one (director 2026-12-13: e.g. "Zorko: not a utility").
+			p.erase("utility")
 
 
 ## data/draftees_2026.csv - the real 2026 national-draft class, 77 players
@@ -2492,14 +2553,17 @@ func _report_unmatched_overrides() -> Array:
 
 
 ## Hand-set potentials, matched on club + first + last name: a number, or a
-## relative row (+5% or -5%) that scales the POT he would otherwise have. An
-## unmatched row is reported rather than silently ignored, so a typo is easy to spot.
+## relative row (+5% or -5%) that scales the POT he would otherwise have (its
+## part above Rating.SCALE_ZERO, so +5% lifts him as it did before the 12 Dec
+## rescale). An unmatched row is reported rather than silently ignored, so a
+## typo is easy to spot.
 func _apply_potential_overrides(list: Array) -> void:
 	_each_override_row(POTENTIAL_CSV, "potential", list, func(p, cell):
 		var text: String = str(cell).strip_edges()
 		if (text.begins_with("+") or text.begins_with("-")) and text.ends_with("%"):
 			var mult := 1.0 + text.trim_suffix("%").to_float() / 100.0
-			Potential.set_override(p, int(round(float(p.get("potential", Rating.ovr(p))) * mult)))
+			var pot := float(p.get("potential", Rating.ovr(p)))
+			Potential.set_override(p, int(round((pot - Rating.SCALE_ZERO) * mult + Rating.SCALE_ZERO)))
 		else:
 			Potential.set_override(p, int(text)))
 

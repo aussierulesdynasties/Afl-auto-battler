@@ -14,8 +14,9 @@ const PATH := "res://data/international_prospects.json"
 ## A raw prospect's rating today sits this far under his rank's, and his
 ## ceiling this far over (the Potential room), because he is new to the game.
 const RAW_SHIFT := -5.0
-## How far over his rank's ceiling a raw prospect's ceiling sits (a country may set its own).
-const RAW_CEILING := 5.0
+## How far over his rank's ceiling a raw prospect's ceiling sits, in POT
+## points (a country may set its own).
+const RAW_CEILING := 3.6
 ## How much wider recruiters' ranges on him are.
 const SCOUT_UNCERTAINTY := 1.5
 
@@ -97,7 +98,7 @@ static func apply(cls: Array, year: int) -> void:
 			break
 		used_countries[str(c["id"])] = true
 		var slot := rng.randi_range(min_rank - 1, cls.size() - 1)
-		while used_slots.has(slot) or bool(cls[slot].get("unicorn", false)):   # the class's Unicorn stays
+		while used_slots.has(slot):
 			slot = rng.randi_range(min_rank - 1, cls.size() - 1)
 		used_slots[slot] = true
 		var taken := {}   # surnames already in this class, bar the player he replaces

@@ -105,8 +105,6 @@ chat its not a suggestion, its a demand".
   (memory `RULES_SHORT.md:17`, rule 13).
 - **A gap an existing game system answers** uses that system, never a question: "why arent they simply dual role"
   (27 Nov; memory `RULES_SHORT.md:3`, rule 2).
-- **Check the exact text before sending.** Run rule_guard's `check_message` on it: "youre meant to check it before
-  hitting send, not after" (5 Dec; memory `check-reply-before-sending.md:11-20`).
 - **Never re-ask.** Search `references/rulings.md` and the transcripts first. Answered: throw, bounce, hand, tap,
   fumble, whose ground-ball figure, roll, pick-up, contest (9 Dec); ground, shape, wings, sprint, kick, ball, log
   (5 Dec). Commitment was refused, not answered (5 Dec; transcript 7431eeff, 11:58, 12:02 and 12:05 UTC): 22:58 "i
@@ -180,11 +178,7 @@ GODOT=/c/Users/DANTE/Desktop/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_w
 timeout 290 bash tools/run_tests.sh --quick brain_rules behaviour_probe
 ```
 
-- rule_guard (`.claude/hooks/rule_guard.py:60, :104-118, :300-307`) refuses these unless the command carries
-  `GO="<his exact words>"`: a godot, blender, run_tests, balance.sh or comfy command run in the background or given a
-  tool timeout over 300 s; a `tools/run_tests.sh` call with no suite named (the full suite); a `balance.sh` run over
-  1,000 matches; `gh workflow run run_on_github` (a long CI run). `tools/balance.sh shape 36` took 616 s on the
-  shared PC (handoff wf-ef56e972-b91-5.md:31).
+- `tools/balance.sh shape 36` took 616 s on the shared PC (handoff wf-ef56e972-b91-5.md:31).
 - A fresh worktree's first run copies assets (about 7 min, handoff wf-ef56e972-b91-5.md:29); after main moves, run
   Godot `--headless --path . --import`.
 - `python3 tools/validate_data.py` (CI "Dataset check"); `python3 -I tools/balance/test_behaviour_report.py`;

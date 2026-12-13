@@ -37,7 +37,7 @@ static func needed() -> bool:
 	g.open_offseason()
 	var s: Dictionary = g.draft_list_spots()
 	var picks: Array = s["picks"]
-	if g.draft_room_short() > 0:
+	if g.draft_room_short(s) > 0:
 		return true
 	return not (s["passing"] as Array).is_empty() \
 			or (int(s["maybe"]) > 0 and picks.size() > int(s["open"]) - int(s["maybe"]))
@@ -61,7 +61,7 @@ static func open(host: Control, on_start: Callable) -> Control:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(l)
 	var footer: VBoxContainer = box["footer"]
-	var gate: String = GameState.draft_room_line()
+	var gate: String = GameState.draft_room_line(s)
 	if gate != "":
 		# The gate: no start until the list meets the rule; two routes to meet it.
 		var said := UiKit.lbl(gate, 15, UiKit.BAD, true)

@@ -48,10 +48,10 @@ func _check(condition: bool, message: String) -> void:
 const Ran := preload("res://tests/functions_ran.gd")
 func _t(test: String, args := []) -> Variant:
 	return await Ran.one(self, test, args)
-func _player(id: String, games: int, goals: int, role := "MID", ovr := 70) -> Dictionary:
+func _player(id: String, games: int, goals: int, role := "MID", ovr := 78) -> Dictionary:
 	return Ovr.to({
 		"id": id, "real_name": "", "generic_name": "Lachlan Mercer", "name": "Lachlan Mercer",
-		"role": role, "own_role": role, "role2": "", "age": 34.0,  "potential": ovr + 2,
+		"role": role, "own_role": role, "role2": "", "age": 34.0,  "potential": ovr + 1,
 		"attr": {"kicking": 70, "contested_marking": 60}, "xp": 400, "morale": 0.4, "salary": 900,
 		"contract_years": 1, "plan": "balanced", "injury": {"weeks": 2}, "history": [[2039, ovr]],
 		"drafted_year": 2024, "drafted_type": "national", "drafted_pick": 31,
@@ -178,8 +178,8 @@ func _test_pathway_and_specialty() -> void:
 
 ## Fame is not coaching ability: skills come from the coach id alone.
 func _test_skills_ignore_playing() -> void:
-	var a := _player("K1", 320, 400, "FWD", 92)
-	var b := _player("K1", 15, 0, "FWD", 41)
+	var a := _player("K1", 320, 400, "FWD", 94)
+	var b := _player("K1", 15, 0, "FWD", 57)
 	var ca := CoachPathway.make_coach(a, CoachPathway.snapshot(a, Y, [{"brownlow": [{"id": "K1"}]}]), Y, SEED)
 	var cb := CoachPathway.make_coach(b, CoachPathway.snapshot(b, Y, []), Y, SEED)
 	_check(str(ca["skills"]) == str(cb["skills"]), "A champion and a battler with the same id start with the same skills")
@@ -190,7 +190,7 @@ func _test_skills_ignore_playing() -> void:
 	var hi := 0
 	for i in range(3000):
 		var games := (i * 37) % 360
-		var p := _player("Q%d" % i, games + 40, games / 3, "MID", 40 + (i * 13) % 55)
+		var p := _player("Q%d" % i, games + 40, games / 3, "MID", 56 + (i * 13) % 40)
 		var c := CoachPathway.make_coach(p, CoachPathway.snapshot(p, Y, []), Y, SEED)
 		var mean := 0.0
 		for k in Coaches.SKILLS:

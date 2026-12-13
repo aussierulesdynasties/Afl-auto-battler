@@ -99,14 +99,14 @@ func _test_rules() -> void:
 			and ClubLife.goal_met({"wins": 7}, 15, 7), "Goals are judged on position or wins")
 	_check(int(ClubLife.after_match(60, 45)["confidence"]) == 63 and int(ClubLife.after_match(60, -10)["confidence"]) == 58,
 			"Wins lift the board, losses cost it, a thrashing counts one more")
-	var star := Ovr.to({"id": "s",  "morale": 70}, 85)
-	var kid := Ovr.to({"id": "k",  "morale": 70}, 60)
+	var star := Ovr.to({"id": "s",  "morale": 70}, 89)
+	var kid := Ovr.to({"id": "k",  "morale": 70}, 71)
 	ClubLife.morale_after_match([star, kid], {"k": true}, true)
 	_check(int(star["morale"]) == 64 and int(kid["morale"]) == 74,
 			"Playing and winning lifts morale; a star left out sulks")
 	# Suspended, or healed only as the week ticked over: he could not play,
 	# so he was not left out.
-	var banned := Ovr.to({"id": "b",  "morale": 70}, 85)
+	var banned := Ovr.to({"id": "b",  "morale": 70}, 89)
 	ClubLife.morale_after_match([banned], {"k": true}, true, {}, 0.0, {"b": true})
 	_check(int(banned["morale"]) == 70, "A star who could not play this week does not sulk (%d)" % int(banned["morale"]))
 	star["morale"] = 30
@@ -512,7 +512,7 @@ func _test_event_decisions() -> void:
 	GameState.start_season("GEE", GameDB.club_list("GEE"))
 	# --- Contract: a real premium for certainty, only when affordable ------
 	var star: Dictionary = GameState.my_list[2]
-	Ovr.to(star, 80)
+	Ovr.to(star, 85)
 	star["contract_years"] = 1
 	star["morale"] = 70
 	star["age"] = 24.0
@@ -522,7 +522,7 @@ func _test_event_decisions() -> void:
 			"Extending early costs materially more than today's price (%d v %d)" % [early, ask])
 	_check(ClubLife.extension_wanted(star, {}), "A star out of contract asks to extend")
 	var good: Dictionary = star.duplicate(true)   # deep: OVR is read from his attr dict
-	Ovr.to(good, ClubLife.EXTENSION_MIN_OVR - 4)
+	Ovr.to(good, ClubLife.EXTENSION_MIN_OVR - 3)
 	# His headline is his best line (decision 3): bring down what only his
 	# other positions weigh, so no line of his reads star level.
 	var own_w: Dictionary = Rating.WEIGHTS[Rating.apos_of(good)]
@@ -548,12 +548,12 @@ func _test_event_decisions() -> void:
 	_check(int(star["contract_years"]) == 1 and int(star["salary"]) == sal_before and ClubLife.morale(star) == 65,
 			"Waiting commits nothing and costs a little morale")
 	# Waiting's upside and its risk, sized from the price curve (bible §4).
-	var flat := Ovr.to({"id": "w_flat",  "age": 26.0, "morale": 70}, 84)
+	var flat := Ovr.to({"id": "w_flat",  "age": 26.0, "morale": 70}, 88)
 	var up := flat.duplicate(true)   # deep: OVR is read from his attr dict
-	Ovr.to(up, 84 + 3)
+	Ovr.to(up, 88 + 2)
 	var rise := Contracts.asking_salary(up) - Contracts.asking_salary(flat)
-	var waits := ClubLife.wait_words(flat, 3)
-	_check(waits.contains("about 3 points") and waits.contains(Contracts.money(rise))
+	var waits := ClubLife.wait_words(flat, 2)
+	_check(waits.contains("about 2 points") and waits.contains(Contracts.money(rise))
 			and ClubLife.wait_words(flat, 0) == ClubLife.WAIT_FLAT
 			and RegEx.create_from_string("[0-9]").search(ClubLife.WAIT_LIFT + ClubLife.WAIT_FLAT) == null,
 			"Waiting says how far his development should lift his price this season (%s)" % waits)
@@ -664,7 +664,7 @@ func _test_event_decisions() -> void:
 		last = k
 	_check(repeats == 0, "No card twice in a row (%d repeats)" % repeats)
 	# --- A player who has left before the card resolves ---------------------
-	var gone := Ovr.to({"id": "gone_player",  "attr": {"durability": 50}}, 80)
+	var gone := Ovr.to({"id": "gone_player",  "attr": {"durability": 50}}, 85)
 	GameState.week_event = GameState.story_card("health_pulled_up_sore", gone)
 	var outcome := GameState.resolve_week_event(1)
 	_check(outcome.begins_with("The moment has passed"), "A card about a departed player resolves harmlessly")
@@ -1436,7 +1436,7 @@ func _test_backing_card_guard() -> void:
 		list.append(p)
 	var young: Dictionary = (GameState.my_list[8] as Dictionary).duplicate(true)
 	young["age"] = 19.0
-	young["potential"] = int(Ovr.of(young)) + 12
+	young["potential"] = int(Ovr.of(young)) + 9
 	young.erase("injury_weeks")
 	list.append(young)
 	var kid_card := StoryDeck.by_id(StoryDeck.all(), "training_kid_pushing")
@@ -1725,7 +1725,7 @@ func _test_pushing_for_games_needs_no_games() -> void:
 		var p: Dictionary = src.duplicate(true)
 		p["id"] = id
 		p["age"] = 20.0
-		p["potential"] = int(Ovr.of(p)) + 12
+		p["potential"] = int(Ovr.of(p)) + 9
 		p.erase("injury_weeks")
 		p.erase("backing")
 		if last_round > 0:

@@ -321,11 +321,11 @@ DRAFT_PASS = {
 ## The contracts and trades pass (copy voice pass 8, with the T3.R56 trade and contract tutorials
 ## and the off-season brief): per file, the rewritten lines and the lines they replaced.
 CONTRACTS_PASS = {
+    "scripts/ui/DepartmentMoney.gd": [["It lets us spend %s on football. Nothing carries over.", "That is after a %s league fine."], []],
     "scripts/ui/OffseasonScene.gd": [[
         "%s of the %s salary cap", "%d on our list", "They close when the national draft starts.",
         "\"We delisted %s.\"", "\"%s signed with us.\"", "Undo it any time before the national draft starts.",
-        "We have %s to spend on the football year. It resets next off-season. Nothing carries over.",
-        "\"%s spent  ·  %s left\"", "off our budget this year.", "\"Fully funded.\"", "We get a draft pick %s for losing %s to %s.",
+        "We get a draft pick %s for losing %s to %s.",
         "Leave one of our best 23 unsigned and he tests free agency. Our offer stands at his asking price. Rivals can beat it.",
         "Re-signed for %d more seasons at %s", "Talks broke down. He'll test free agency", "\"Our whole list\"",
         "He went around again once already. This time he's going.",

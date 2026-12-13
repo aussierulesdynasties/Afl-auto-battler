@@ -135,8 +135,8 @@ const SYNERGY_CAP_NOTE := "A player carries five Football DNA at most: a sixth h
 
 ## Born, not trained (director, 2026-10-08): a player whose game defies his
 ## size - a key-position body with a small player's game, or one who plays
-## every job - extremely rare. A hand-picked few (GameDB.UNICORNS) and about
-## one tall prospect in two or three draft classes; flagged p["unicorn"]. He
+## every job - extremely rare. Only the hand-picked few (GameDB.UNICORNS:
+## utilities who can ruck, director 2026-12-13); flagged p["unicorn"]. He
 ## can be picked at forward, midfield and back. On the ground he also
 ## fills one missing slot in one synergy (director, 2026-10-06): the first, in
 ## SYNERGIES order, that it completes, in his line for a line synergy. He never
@@ -320,6 +320,9 @@ static func _positions(p: Dictionary) -> Array:
 		for line in UNICORN_LINES:
 			if not out.has(line):
 				out.append(line)
+	for line in p.get("utility", []):
+		if not out.has(str(line)):
+			out.append(str(line))
 	return out
 
 

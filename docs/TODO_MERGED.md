@@ -421,3 +421,15 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2654: Capture tools: an exposure knob for ground stills, 1 by default (Part of row 202).
 - 202: Merged #2657: 3D 1.0 plan: MCC stand approved and merged, Optus up for look.
 - 233: Merged #2656: Nightly: skip the long suites switched off with the dice.
+- 232: Merged #2662: Brain: the rucks' contest for the umpire's throw (centre ball-up, step C1).
+- 202: Merged #2665: 3D 1.0 plan: centre ball-up step C1, the rucks' contest.
+- 191: Merged #2672: Coach board and watchlist (row 191, step 1).
+- 191: Merged #2675: Sign a free coach and approach a rival's from the coach board (row 191, steps 2 and 3).
+- 200: Merged #2677: Ratings builder: a rebuild gives the game's 2026 ratings file exactly (part of row 200).
+- 191: Merged #2678: Coach market step 4: go after a coach for a filled job.
+- 191: Merged #2681: Coach market step 5: rival clubs work the market by your rules.
+- 191: Merged #2684: Director Bible: coach market revamp rule (4.64a).
+- 200: Merged #2679: Ratings: three-season blend for every player, and a Wing position.
+- 195: Merged #2696: AFL help: an extra pick after three seasons under five wins, and money questions from the press.
+- 200: Merged #2693: Utilities: 27 hand-picked players get +2 and play each of their lines.
+- 202: Merged #2702: 3D 1.0 plan: web night black screen fixed.
