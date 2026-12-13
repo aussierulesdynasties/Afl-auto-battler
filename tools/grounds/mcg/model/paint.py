@@ -12,6 +12,7 @@ def fine(n,amp):return R.normal(0,amp,(n,n))
 def flat(col,f=3,s=5):return np.ones((N,N,3))*np.array(col,float)+fine(N,f)[:,:,None]+noise(N,24,s)[:,:,None]
 # Seat rows (copied from GE f180 / n_w): one tile = 12 m along the tier x 3.2 m up the rake (4 rows of 0.8 m).
 # A 1.0 m concrete aisle stair at u 0-1.0 (step nosing every 0.4 m), then 21 plastic seats at 0.524 m pitch.
+# (i11) seats() is never called: the seats are 3D (build.py seats3d, SEATW 0.48 from photos R2 and 01), not this tile.
 # Each row from the front: narrow concrete tread, seat pan, backrest, dark riser shadow. v = 0 is the row front.
 def seats(name,col,tread=(78,84,92)):
     # one 12 m tile of seat rows, no aisle: the aisles are their own radial strips in the model (mcg.json aisles)

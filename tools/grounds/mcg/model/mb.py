@@ -53,7 +53,7 @@ def mat(name):
             except Exception:
                 pass
         m.use_backface_culling = False
-    if name in ('tier_rail', 'tier_rail_mcc', 'tier_rail_mcc2', 'tier_rail_l4'):  # cut-out (glTF MASK): each pixel solid or gone. Blended, the rail drew as a grey veil
+    if name in ('tier_rail', 'tier_rail_mcc', 'tier_rail_mcc2', 'tier_rail_l4', 'tier_rail_po', 'tier_balus_po'):  # cut-out (glTF MASK): each pixel solid or gone. Blended, the rail drew as a grey veil
         rd = nt.nodes.new('ShaderNodeMath'); rd.operation = 'ROUND'
         nt.links.new(t.outputs['Alpha'], rd.inputs[0]); nt.links.new(rd.outputs[0], b.inputs['Alpha'])
         m.use_backface_culling = False
