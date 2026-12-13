@@ -79,6 +79,7 @@ func run() -> void:
 	_t("_test_key_and_lockdown_defenders_stay_on_their_men")
 	_t("_test_an_interceptor_gets_into_the_line_of_the_kick")
 	_t("_test_dashing_half_backs_and_distributors_join_in")
+	_t("_test_which_forwards_and_backs_go_at_it")
 	_t("_test_he_goes_round_a_man_in_his_way")
 	_t("_test_the_kick_goes_where_the_man_is_running")
 	_t("_test_a_handball_goes_no_further_than_one_carries")
@@ -1031,6 +1032,11 @@ func _test_a_key_forward_leads_and_turns_back() -> void:
 			if c[2]:
 				w.men[_man(side, "v FB")]["move"].pos = Vector2(40.0, -40.0) * float(side)
 				_check(_to(side, _again(w, k)).x > 70.0, "once he has turned he keeps going for goal")
+				# Theirs gets it and loses it: that lead is over, and the next one starts afresh.
+				_hand_ball(w, _man(side, "v C"))
+				_again(w, k)
+				_hand_ball(w, _man(side, "C"))
+				_check(_to(side, _again(w, k)).distance_to(Vector2.ZERO) < PLACE_EPS, "ours wins it back: he leads at it again")
 		var w2 = _whole(_world(_players(two), WORLD_SEED, null, two), "before the hit")
 		if w2 == null:
 			return
@@ -1073,11 +1079,12 @@ func _test_a_high_half_forward_comes_up_to_be_the_short_kick() -> void:
 		var ball := Vector2(0.5, 0.0)
 		var there := {"HFFL": Vector2(45.0, 0.0), "C": Vector2(-9.0, 0.0), "v C": Vector2(1.0, 0.0)}
 		var up := _does(side, "HFFL", ball, there, two)
-		_check(str(up["job"]) == "lead" and absf(_to(side, up).distance_to(ball) - off) < 0.01 and _to(side, up).x > 0.0,
+		_check(str(up["job"]) == "lead" and _to(side, up).distance_to(ball + Vector2(off, 0.0)) < 0.01,
 				"theirs first to it, he is off up the ground all the same, to %.1f m from the ball: %s" % [off, str(up)])
 		var shut := there.merged({"v HBFR": Vector2(0.5 + off, 0.5)})
 		var round := _does(side, "HFFL", ball, shut, two)
-		_check(_to(side, round).distance_to(shut["v HBFR"]) >= 2.0 and absf(_to(side, round).distance_to(ball) - off) < 0.01,
+		_check(_to(side, round).distance_to(shut["v HBFR"]) >= 2.0 and absf(_to(side, round).distance_to(ball) - off) < 0.01
+				and _to(side, round).distance_to(shut["v HBFR"]) < 5.0,
 				"a man standing there, he finds the clear beside him: %s" % str(round))
 		_check(str(_does(side, "HFFL", "v C", there, two)["job"]) == "man", "theirs has it: he gets back to his man")
 
@@ -1136,6 +1143,17 @@ func _test_key_and_lockdown_defenders_stay_on_their_men() -> void:
 				var far: float = d.need("gather_reach") if role == KD else 2.0 * d.need("radius_m")
 				_check(str(out["job"]) == "man" and absf(off.length() - far) < 0.001 and absf(off.angle_to(want)) < 0.001,
 						"%s, the ball with %s: %.2f m off his man, %s" % [role, str(holder), far, str(out)])
+		# Before the hit all five are with their men, whatever comes after.
+		for role in [KD, LD, IC, DH, DI]:
+			var lined := _with_lines(side, {"BPL": [role]})
+			var w0 = _whole(_world(_players(lined), WORLD_SEED, null, lined), "before the hit")
+			if w0 == null:
+				return
+			_stand(w0, _placed(side, {"BPL": Vector2(-57.0, 8.0), his_slot: Vector2(-55.0, 6.0)}))
+			w0.happen("throwup")
+			var b := _man(side, "BPL")
+			var early: Dictionary = w0._minds[b].think(b, w0.view(b), w0.ground, _dice())
+			_check(str(early["job"]) == "man" and _to(side, early).distance_to(Vector2(-55.0, 6.0)) < 1.0, "%s, before the hit: %s" % [role, str(early)])
 		# On his man as he runs, beside him and never in his road.
 		for c in [["straight at him", Vector2(-6.0, 6.0), 90.0], ["away from him", Vector2(6.0, -6.0), 180.0], ["past his shoulder", Vector2(-6.0, 4.0), 90.0]]:
 			var two := _with_lines(side, {"BPL": [LD]})
@@ -1150,6 +1168,7 @@ func _test_key_and_lockdown_defenders_stay_on_their_men() -> void:
 			var round: float = absf(rad_to_deg(off.angle_to(c[1])))
 			_check(absf(off.length() - 2.0 * d.need("radius_m")) < 0.001 and absf(round - float(c[2])) < 0.1,
 					"his man running %s, he is on him %.0f degrees round from the way he runs: %s" % [c[0], round, str(out)])
+			_check(c[0] != "past his shoulder" or off.dot(Vector2(-57.0, 8.0) - Vector2(-55.0, 6.0)) > 0.0, "at the shoulder he is nearer, not across his man: %s" % str(out))
 
 
 ## "Lever (Interceptor): once they have the ball, drops off his man into the line of the
@@ -1206,7 +1225,7 @@ func _test_dashing_half_backs_and_distributors_join_in() -> void:
 			var spots := there.merged({"v IL": Vector2(-9.0, 3.5)}) if shut else there
 			var short := _does(side, "HBFR", "C", spots, two)
 			var at := _to(side, short)
-			_check(str(short["job"]) == "support" and absf(at.length() - hand) < 0.01 and at.x < PLACE_EPS
+			_check(str(short["job"]) == "support" and absf(at.length() - hand) < 0.01 and at.x < -0.5 * hand
 					and (not shut or at.distance_to(spots["v IL"]) >= 2.0), "the Distributor is a handball behind it, in the clear: %s" % str(short))
 		# With it, and nobody near him.
 		var on := {"HBFR": Vector2(-8.0, 0.0), "FF": Vector2(25.0, 0.0), "v FB": Vector2(30.0, 0.0)}
@@ -1214,6 +1233,30 @@ func _test_dashing_half_backs_and_distributors_join_in() -> void:
 			var out := _does(side, "HBFR", "HBFR", on, _with_lines(side, {"HBFR": [role]}))
 			_check(str(out["ball"]) == ("kick" if role == DI else "run") and (role == LD or int(out["to"]) == _man(side, "FF")),
 					"%s, nobody near him and a man to kick to: %s" % [role, str(out)])
+
+
+## Whatever his role, a forward goes at a loose ball when he is the first of his side to it and
+## a back only when he is the first of everybody; and the nearest man of a side goes at an
+## opponent who has it.
+func _test_which_forwards_and_backs_go_at_it() -> void:
+	for side in [1, -1]:
+		for c in [["HBFL", [KD, LD, IC, DH, DI], Vector2(-30.0, 0.0), "v HFF", false], ["FF", [KF, GF, HH, PF, GS], Vector2(30.0, 0.0), "v CB", true]]:
+			var at: Vector2 = c[2]
+			for role in c[1]:
+				var two := _with_lines(side, {c[0]: [role]})
+				var beaten := {c[0]: at + Vector2(0.0, 4.0), c[3]: at + Vector2(0.0, -1.5)}
+				var first := {c[0]: at + Vector2(0.0, 4.0), c[3]: at + Vector2(0.0, -9.0)}
+				_check((str(_does(side, c[0], at, beaten, two)["job"]) == "contest") == c[4],
+						"%s, an opponent first to it and he the first of his side: he %s" % [role, "goes at it" if c[4] else "stays with his man"])
+				_check(str(_does(side, c[0], at, first, two)["job"]) == "contest", "%s, first of everybody: he goes at it" % role)
+				var mate := beaten.merged({"IL": at + Vector2(3.0, 0.0)})
+				_check(str(_does(side, c[0], at, mate, two)["job"]) != "contest", "%s, a team-mate nearer it: he leaves it to him" % role)
+				var held := {c[0]: at + Vector2(0.0, 3.0), c[3]: at}
+				var goes := _does(side, c[0], c[3], held, two)
+				_check(str(goes["job"]) == "press" and _to(side, goes).distance_to(at) < PLACE_EPS, "%s, nearest to an opponent with it: he goes at him: %s" % [role, str(goes)])
+				# A Pressure forward goes all the same: that is his job.
+				_check(str(_does(side, c[0], c[3], held.merged({"IL": at + Vector2(2.0, 0.0)}), two)["job"]) == ("press" if role == PF else "man")
+						or role == IC, "%s, a team-mate nearer him: he is with his own man" % role)
 
 
 ## Gap S-avoidance, for a man with a job to run: somebody standing in his path is gone round,
@@ -1242,15 +1285,22 @@ func _test_the_kick_goes_where_the_man_is_running() -> void:
 		var there := {"HBFR": Vector2(0.0, 0.0), "FF": Vector2(42.0, 5.0)}
 		var run := Vector2(-7.0, 0.0)
 		var at := Vector2.ZERO
-		for c in [["running at him", {}, true], ["his man 3 m behind at the same pace", {"v FB": Vector2(45.0, 5.0)}, true], ["an opponent waiting where it comes down", {}, false]]:
+		var secs := 0.0
+		for c in [["running at him", {}, true], ["his man 3 m behind at the same pace", {"v FB": Vector2(45.0, 5.0)}, true],
+				["an opponent waiting where it comes down", {}, false], ["one who will have run there by then", {}, false],
+				["one standing there now who will have run off", {}, true]]:
 			var all := there.merged(c[1])
-			if not c[2]:
-				all["v CB"] = at + Vector2(-1.0, 0.0)
+			var his := Vector2.ZERO
+			if c[0].begins_with("one"):
+				his = Vector2(0.0, 7.0)
+			if at != Vector2.ZERO and (c[1] as Dictionary).is_empty():
+				all["v CB"] = at + Vector2(-1.0, 0.0) - his * (secs if not c[2] else 0.0)
 			var w = _scene(two, _placed(side, all))
 			if w == null:
 				return
 			for slot in ["FF"] + (c[1] as Dictionary).keys():
 				w.men[_man(side, slot)]["move"].vel = run * float(side)
+			w.men[_man(side, "v CB")]["move"].vel = his * float(side)
 			var k := _man(side, "HBFR")
 			_hand_ball(w, k)
 			var out: Dictionary = w._minds[k].think(k, w.view(k), w.ground, _dice())
@@ -1258,10 +1308,10 @@ func _test_the_kick_goes_where_the_man_is_running() -> void:
 				_check(int(out.get("to", -1)) != _man(side, "FF"), "%s: he is not open, the kick goes to another man: %s" % [c[0], str(out)])
 				continue
 			at = (out["at"] as Vector2) * float(side) if out.get("ball") == "kick" else Vector2.ZERO
+			secs = bb.kick_secs(at.length(), 0.0, bb.kick_adds(at.length(), bb.kick_boot(d)), bb.kick_air(d), d.need("gravity_mps2"))
 			var ran := at.distance_to(there["FF"]) / run.length()
-			var flies: float = bb.kick_secs(at.length(), 0.0, bb.kick_adds(at.length(), bb.kick_boot(d)), bb.kick_air(d), d.need("gravity_mps2"))
-			_check(int(out.get("to", -1)) == _man(side, "FF") and absf(at.y - 5.0) < 0.01 and at.x < 36.0 and absf(ran - flies) < 0.1,
-					"%s: it comes down %.1f m off in %.2f s, and he is there in %.2f s: %s" % [c[0], at.length(), flies, ran, str(out)])
+			_check(int(out.get("to", -1)) == _man(side, "FF") and absf(at.y - 5.0) < 0.01 and at.x < 36.0 and absf(ran - secs) < 0.1,
+					"%s: it comes down %.1f m off in %.2f s, and he is there in %.2f s: %s" % [c[0], at.length(), secs, ran, str(out)])
 
 
 ## A handball carries about 11 m flat out: a man further off than that gets none, however fast

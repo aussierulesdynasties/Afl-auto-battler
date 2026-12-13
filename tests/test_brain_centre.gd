@@ -5001,6 +5001,18 @@ func _test_a_kick_flies_through_the_air() -> void:
 		ball.step(float(told["t"]) - t + 1.0e-4)
 		_check(ball.landings == 1 and ball.has_bounced and ball.pos.distance_to(told["at"]) < 0.02 and ball.vel.z > 0.0,
 				"and bounces there in steps of %.3f: %s" % [step, str(ball.pos)])
+	# What's left of a step once it's down goes into the bounce: one long step over the
+	# landing ends where the same time in two does.
+	var ends := []
+	var falls := float((bb.new(d)).landing(from, out, k)["t"])
+	for steps in [[falls + 0.3], [falls + 1.0e-4, 0.3 - 1.0e-4]]:
+		var ball = bb.new(d)
+		ball.launch_kick(from, out, k)
+		for step in steps:
+			ball.step(step)
+		ends.append(ball.pos)
+	_check((ends[0] as Vector3).distance_to(ends[1]) < 0.02 and ends[0].z > 0.5,
+			"0.3 s after it lands: %s in one step, %s in two" % [str(ends[0]), str(ends[1])])
 	var ball = bb.new(d)
 	for what in ["launch", "hold", "roll", "set_dead"]:
 		ball.launch_kick(from, out, k)
