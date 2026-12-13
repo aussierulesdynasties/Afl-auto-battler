@@ -63,9 +63,10 @@ extends RefCounted
 ## a tackle (the builder's reading: his words were about the tackle). Now and then a
 ## handball goes straight to the nearest opponent within 3 m, who has it (body.json
 ## handball_astray, DIR-2026-12-13-ASTRAY); the luck of it is drawn as it leaves his hands.
-## A kick ends play in this world (`over`): where it goes is his mind's to say and is kept
-## (`kicked`); how it flies, how far it strays and how long it takes off the boot wait (gap
-## S-first-kick). When a tackler is due his go in the same step as he is due to kick or
+## A kick ends play in this world (`over`): where he aims it is his mind's to say, and
+## it strays to one side or the other by his Kicking and the Pressure of the nearest opponent
+## within 3 m (body.json kick_strays, DIR-2026-12-13-STRAY). Both are kept (`kicked`). How it
+## flies and how long it takes off the boot wait (gap S-first-kick). When a tackler is due his go in the same step as he is due to kick or
 ## handball it, he gets it away first by his Contested ball's share of his Contested ball and
 ## the nearest such tackler's Pressure (body.json tackle_or_away, DIR-2026-12-13-FIRST); else
 ## they have their go at him first. A man who means to run always has to beat the tackle.
@@ -200,7 +201,8 @@ var gone_at: Array = []
 ## Why play is over in this world, "" while it goes on: "ball-up" once a caught man
 ## is held with it, "kick" once the man with it kicks it.
 var over := ""
-## The kick once made: {by, from, to (the man it is for, -1 for nobody), at (the place)}.
+## The kick once made: {by, from, to (the man it is for, -1 for nobody), at (the place he
+## aims at), off (how far to the left of it it goes, in radians), goes (where that takes it)}.
 var kicked := {}
 ## The 0.7 s reaction in steps.
 var react_steps := 0
@@ -229,6 +231,7 @@ var _contested := PackedFloat64Array()
 var _pressure := PackedFloat64Array()
 var _strength := PackedFloat64Array()
 var _handballing := PackedFloat64Array()
+var _kicking := PackedFloat64Array()
 ## The man the tacklers are going at (-1 for none), and the step he had the ball by.
 var _holder := -1
 var _held_from := 0
@@ -275,6 +278,12 @@ var _hb_rating := NAN
 var _hb_per_point := NAN
 var _hb_fault := NAN
 var _usual_pressure := NAN
+## How far a kick strays (body.json kick_strays): in degrees for a man of `_stray_rating`,
+## how much narrower for each point above it, and how many times as far with a usual presser.
+var _stray := NAN
+var _stray_rating := NAN
+var _stray_per_point := NAN
+var _stray_pressed := NAN
 ## Each man's job as his mind last gave it ("" for none).
 var _jobs := PackedStringArray()
 ## The ball-up's tap (a ball-up only).
@@ -665,7 +674,11 @@ func _play_it() -> void:
 		return
 	if _plan == "kick":
 		over = "kick"
-		kicked = {"by": _holder, "from": (men[_holder]["move"] as BrainMovement).pos, "to": _plan_to, "at": _plan_at}
+		var from: Vector2 = (men[_holder]["move"] as BrainMovement).pos
+		var on_him := _nearest_of_theirs(_holder)
+		var off := _dice.randfn(0.0, deg_to_rad(kick_stray_deg(_kicking[_holder], _pressure[on_him] if on_him >= 0 else 0.0)))
+		kicked = {"by": _holder, "from": from, "to": _plan_to, "at": _plan_at, "off": off,
+				"goes": from + (_plan_at - from).rotated(off)}
 		happen("kick", _holder)
 	else:
 		var theirs := _nearest_of_theirs(_holder)
@@ -684,6 +697,12 @@ func _is_due_to_play() -> bool:
 	if _plan_by != _holder or steps - _held_from < react_steps:
 		return false
 	return _plan == "kick" or (_plan == "handball" and _can_reach(_plan_to))
+
+
+## How far off line a man of `kicking` kicks with one of `pressure` on him (0 for nobody), in
+## degrees, one standard deviation to either side (body.json kick_strays).
+func kick_stray_deg(kicking: float, pressure: float) -> float:
+	return _stray * exp(_stray_per_point * (_stray_rating - kicking)) * (1.0 + (_stray_pressed - 1.0) * pressure / _usual_pressure)
 
 
 ## How often a man of `handballing` whom nobody has caught handballs it straight to one of
@@ -897,6 +916,13 @@ func _timing() -> void:
 		problems.append("world: no sourced pressure_radius_m, handball_good_share, handball_good_rating, handball_good_per_point, "
 				+ "handball_own_fault_share or usual_pressure")
 		return
+	_stray = data.need("kick_stray_deg")
+	_stray_rating = data.need("kick_stray_rating")
+	_stray_per_point = data.need("kick_stray_per_point")
+	_stray_pressed = data.need("kick_stray_pressed")
+	if is_nan(_stray + _stray_rating + _stray_per_point + _stray_pressed):
+		problems.append("world: no sourced kick_stray_deg, kick_stray_rating, kick_stray_per_point or kick_stray_pressed")
+		return
 	react_steps = _whole(reaction, "a reaction (reaction_s)")
 
 
@@ -929,6 +955,7 @@ func _men_of(placed_men: Array) -> Array:
 	_reach_top.clear()
 	_hip.clear()
 	_handballing.clear()
+	_kicking.clear()
 	_contested.clear()
 	_pressure.clear()
 	_strength.clear()
@@ -954,11 +981,12 @@ func _men_of(placed_men: Array) -> Array:
 			var strength := _rating_of(p, "strength")
 			var handballing := _rating_of(p, "handballing")
 			var vision := _rating_of(p, "vision")
+			var kicking := _rating_of(p, "kicking")
 			var in_the_air := _rating_of(p, "contested_marking")
 			var one_on_one := _rating_of(p, "one_on_one")
 			var lacks := ""
 			for r in [["Contested ball", contested], ["Pressure", pressure], ["Strength", strength], ["Handballing", handballing],
-					["Vision", vision], ["Kicking", _rating_of(p, "kicking")], ["Contested marking", in_the_air],
+					["Vision", vision], ["Kicking", kicking], ["Contested marking", in_the_air],
 					["One-on-one", one_on_one]]:
 				if lacks == "" and is_nan(r[1]):
 					lacks = r[0]
@@ -988,6 +1016,7 @@ func _men_of(placed_men: Array) -> Array:
 			_reach_top.append(ratio * float(tall) / 100.0)
 			_hip.append(ratio * float(tall) / 100.0 - 2.0 * arm)
 			_handballing.append(handballing)
+			_kicking.append(kicking)
 			_contested.append(contested)
 			_pressure.append(pressure)
 			_strength.append(strength)

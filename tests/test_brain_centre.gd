@@ -329,6 +329,7 @@ func run() -> void:
 	_t("_test_a_handball_is_hit_harder_the_further")
 	_t("_test_where_he_kicks_it")
 	_t("_test_vision_decides_whether_he_sees_where_to_kick_it")
+	_t("_test_a_kick_strays_by_his_kicking_and_who_is_on_him")
 	_t("_test_his_handball_goes_to_his_nearest_team_mate")
 	_t("_test_one_of_theirs_may_get_a_hand_in_on_a_handball")
 	_t("_test_a_spill_runs_on_and_nobody_grabs_it_at_once")
@@ -1599,7 +1600,8 @@ func _test_world_refuses_by_name() -> void:
 	for gone in ["tackle_reach", "tackle_next_man_share", "handball_aimed_mps", "handball_most_mps",
 			"handball_aimed_to_m", "handball_firm_mps", "handball_firm_at_m", "handball_most_at_m",
 			"handball_reach_in_share", "spill_pace_mps", "handball_good_share", "handball_good_rating",
-			"handball_good_per_point", "handball_own_fault_share", "usual_pressure"]:
+			"handball_good_per_point", "handball_own_fault_share", "usual_pressure",
+			"kick_stray_deg", "kick_stray_rating", "kick_stray_per_point", "kick_stray_pressed"]:
 		var no_line: Dictionary = (d.rules as Dictionary).duplicate(true)
 		(no_line["body"] as Dictionary).erase(gone)
 		var less = bd.from_parts(no_line, d.grounds, d.boundaries)
@@ -4729,6 +4731,71 @@ func _test_vision_decides_whether_he_sees_where_to_kick_it() -> void:
 		_check(out["ball"] == "kick" and int(out["to"]) == (10 if look == 0 else -1), "his look went %d: he kicks it to %s" % [look, str(out)])
 
 
+## A kick goes off line by his Kicking and the Pressure of the nearest opponent within 3 m
+## (body.json kick_strays, DIR-2026-12-13-STRAY, "A. Yes, Viney makes it worse
+## (Recommended)"), as far as the boxes said: how far either side half of a man's 45 m kicks
+## land. It is as likely to go to one side as the other, and goes as far as he meant it to.
+func _test_a_kick_strays_by_his_kicking_and_who_is_on_him() -> void:
+	var d = _d()
+	if d == null:
+		return
+	var mid := Vector2(3.0, 2.0)
+	var two := Vector2(0.0, 2.0)
+	# [what, his Kicking, [place from him, Pressure] of each of theirs, half within in m]
+	for c in [["Daicos, nobody on him", 64, [[Vector2(0.0, 3.1), 95]], 2.4], ["Daicos, a usual presser", 64, [[two, 67]], 4.9],
+			["Daicos, Viney", 64, [[two, 95]], 5.9], ["Crisp, nobody on him", 50, [], 2.9], ["Crisp, a usual presser", 50, [[-two, 67]], 5.8],
+			["Crisp, Viney, the second on the list nearer", 50, [[two * 1.4, 20], [-two, 95]], 7.0]]:
+		for side in [1, -1]:
+			var h := 6 if side == 1 else 24
+			var o := 24 if side == 1 else 6
+			var there := [[h, mid, 50, 50]]
+			for n in (c[2] as Array).size():
+				there.append([o + n, mid + (c[2][n][0] as Vector2), c[2][n][1], 50])
+			for k in 36:
+				if not there.any(func(t): return int(t[0]) == k):
+					there.append([k, Vector2(-40.0 if k < 18 else 40.0, 20.0 - 2.5 * (k % 18)), 50, 50])
+			var w = _tackle_world(h, there)
+			if w == null:
+				return
+			w._kicking[h] = float(c[1])
+			w._kicking[o] = 99.0   # another man's Kicking counts for nothing
+			var at := mid + Vector2(27.0, -36.0) * float(side)   # 45 m off
+			w._minds[0].plays[h] = {"ball": "kick", "to": -1, "at": at}
+			var lefts := 0
+			var inside := 0
+			var far := 0
+			var odd := 0
+			var looks := TACKLES
+			for n in looks:
+				_stand(w, there)
+				_hand_ball(w, h)
+				w._holder = h
+				w._held_from = w.steps + 1 - w.react_steps
+				w.gone_at = []
+				w.caught_by = -1
+				w._plan = "kick"
+				w._plan_by = h
+				w._plan_to = -1
+				w._plan_at = at
+				w.step()
+				var goes: Vector2 = w.kicked.get("goes", Vector2.INF)
+				var from: Vector2 = w.kicked.get("from", Vector2.INF)
+				var side_m: float = (at - from).normalized().cross(goes - from)   # to the left of the line
+				odd += 0 if w.over == "kick" and absf(goes.distance_to(from) - at.distance_to(from)) < 1.0e-3 else 1
+				lefts += 1 if side_m > 0.0 else 0
+				inside += 1 if absf(side_m) <= float(c[3]) else 0
+				far += 1 if absf(side_m) <= 2.0 * float(c[3]) else 0
+				w.over = ""
+				(w.happenings as Array).clear()
+				w._heard.fill(0)
+			var room := PACK_SPREADS * 0.5 * sqrt(float(looks))
+			# Twice as far out holds 82 in 100 of a normal spread. The told figures are to 0.1 m.
+			_check(w.ok() and odd == 0 and absf(lefts - 0.5 * looks) <= room and absf(inside - 0.5 * looks) <= room + 0.015 * looks
+					and absf(far - 0.82 * looks) <= room + 0.01 * looks,
+					"%s, %s: of %d kicks %d go left, %d land within %.1f m and %d within twice that, %d odd" % [
+							"home" if side == 1 else "away", c[0], looks, lefts, inside, c[3], far, odd])
+
+
 ## A man nobody has caught can handball it straight to the nearest of theirs within 3 m of
 ## him, by his Handballing and that man's Pressure (DIR-2026-12-13-ASTRAY, "A. Handballing +
 ## who's on him (Recommended)"), as often as the box said; that man has it, whoever else is
@@ -4971,7 +5038,9 @@ func _test_the_world_does_what_he_decides() -> void:
 			w.step()
 			_check(w.ok() and did == w.react_steps and said == [["kick", 24]] and w.over == "kick" and int(w.steps) == stood,
 					"he kicks it 0.7 s after he has it, and play there is over: step %d, %s %s" % [did, str(said), w.over])
-			_check(w.kicked == {"by": 24, "from": mid, "to": -1, "at": Vector2(-40.0, 5.0)}, "the kick is kept: %s" % str(w.kicked))
+			var k: Dictionary = w.kicked
+			_check(k.get("by") == 24 and k.get("from") == mid and k.get("to") == -1 and k.get("at") == Vector2(-40.0, 5.0) and k.size() == 6
+					and (k["goes"] as Vector2).distance_to(mid + (Vector2(-40.0, 5.0) - mid).rotated(k["off"])) < 1.0e-3, "the kick is kept: %s" % str(k))
 		else:
 			_check(w.ok() and said.is_empty() and int(w.ball.holder) == 24 and w.over == "", "\"%s\": he keeps it: %s" % [c[0], str(said)])
 	# Caught as his 0.7 s is up: the kick he meant never goes.

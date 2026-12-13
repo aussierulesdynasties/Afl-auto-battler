@@ -970,6 +970,16 @@
 			"path": "docs/research/wheelo/afl_player_stats_2026.json",
 			"what": "HandballEfficiency against the Handballing rating in data/attributes_2026.csv for the 479 men with 40 or more handballs, each counted by how many he gave: 82.5 in 100 at a rating of 47.9, and 1.72 in 100 more for every 10 points (a straight line, correlation 0.44)."
 		},
+		"REPO-SET-SHOTS": {
+			"kind": "repo",
+			"path": "docs/research/SET_SHOT_EVIDENCE.md",
+			"what": "Goals per shot from straight in front, AFL 2021 to 2025 (Champion Data, ABC News). Set shots from 20 to 50 m: 85, 71 and 54 in 100. The goals are 6.4 m wide, so as a normal spread sideways those are 5.1, 4.9 and 5.5 degrees. Shots in general play from the same three: 51, 38 and 39 in 100, or 10.5, 10.4 and 7.9 degrees; from 10 to 20 m, 13.4 degrees against 5.9. Over the four distances a general-play shot strays 1.97 times as far."
+		},
+		"REPO-KICKING26": {
+			"kind": "repo",
+			"path": "docs/research/wheelo/afl_player_stats_2026.json",
+			"what": "KickingEfficiency against the Kicking rating in data/attributes_2026.csv for the 469 men with 60 or more kicks, each counted by how many he kicked: 67 in 100 at a rating of 53, 56 at 33 and 75 at 68 (correlation 0.60). Read as the share of kicks that land inside one fixed width, the spread is 1.13% narrower for each point of Kicking."
+		},
 		"REPO-KICK-RANGE": {
 			"kind": "repo",
 			"path": "scripts/sim/MatchSim.gd",
@@ -1196,6 +1206,20 @@
 			"where": "question box, 13 Dec 2026, answered about 17:40 AEDT",
 			"what": "Where the first kick out of a ball-up goes. Option A: 'If he sees it, he kicks to an open man, or with none, to the forward with the best edge on his man (de Goey). If he misses it, he blazes away as far as he can, straight at goal.' He was told: in 1,753 ball-ups a team-mate in the clear was in range 7 times in 100 and almost never up the ground, as nobody leads yet; Daicos against Melbourne has de Goey on Bowey (Contested marking 44 against One-on-one 40), Elliott on McDonald (24 against 68) and Anderson on Lever (11 against 78) in range; seeing the best one goes by Vision with the odds he picked for the open man, so Daicos (82) misses it 6 times in 100 and Crisp (44) 20 with a usual presser on him, 9 and 28 with Viney; how often each kick is marked is not known until marking contests are built; no real figure was found for how often such a kick goes to the best match-up; and the downside, that a hurried man with good Vision may look too clever. How a kick flies and strays was left for later."
 		},
+		"DIR-2026-12-13-STRAY": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Yes, Viney makes it worse (Recommended) / pressure is 90% of defence in afl, its reasonable to make it strong",
+			"where": "question box, 13 Dec 2026, answered about 18:50 AEDT, and a message just after it",
+			"what": "How far a kick strays from where he aims it. Option A: 'The harder the presser, the worse the kick. With Viney on him, Daicos lands about 6 m to one side.' He was told: a kick under pressure misses by about twice as much as a free one, going by real shots at goal; better kickers miss by less; a shank is just a really bad miss, with no roll of its own; Daicos kicking 45 m lands about 2 m to one side with nobody on him and about 5 m with an average opponent on him; and the catch, that Viney's Pressure already helps him tackle and hurry people, which his second message answers. A first box gave the same in more detail (half of his kicks inside 2.4, 4.9 and 5.9 m, Crisp's 2.9, 5.8 and 7.0); he asked for it in simpler terms. That box also quoted 70 and 37 in 100 field kicks (BRO19); the 37 can be read two ways, so nothing here rests on it."
+		},
+		"DIR-2026-12-13-MARKER": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "and by the way just because a kick is slightly inaccurate doesnt mean it should be a guaranteed failure, the marker can also compensate for the bad kick if he is a good mark, and can read the play properly / like the marker wouldnt just stand there and watch the ball hit the ground 2 metres from him, he would move to where the ball is going to land / but an inaccurate kick, while still markable, may open up opportunities for defenders to intercept, or put the marker in a less dangerous position than intended (an example, daicos means to hit mcstay in the forward fifty right in the corridor for an easy shot, the miskick forces the ball a few metres toward the boundary, mcstay still marks, but his shot on goal is less easy)",
+			"where": "two messages, 13 Dec 2026, about 19:00 AEDT, after his answer on how far a kick strays (DIR-2026-12-13-STRAY)",
+			"what": "What a kick off line costs. It is not lost: the man it is for moves to where it will come down, by how well he reads the play and how good a mark he is. A defender may get there instead, or he marks it somewhere worse than he was meant to. Not ruled: how much each rating counts."
+		},
 		"DIR-2026-12-05-VISION": {
 			"kind": "director",
 			"date": "2026-12-05",
@@ -1381,7 +1405,7 @@
 		},
 		"S-first-kick": {
 			"section": "spec",
-			"what": "The first kick out of a centre ball-up: how long from his mind to the boot, how hard, how high and how far it strays. Not sourced, not ruled. It leaves at once, and the ball-up ends with it. Where he means it to go is ruled (DIR-2026-12-13-KICK)."
+			"what": "The first kick out of a centre ball-up: how long from his mind to the boot, how hard and how high, and how far it falls short or carries past. Not sourced, not ruled. It leaves at once, and the ball-up ends with it. Where he means it to go is ruled (DIR-2026-12-13-KICK), and so is how far to one side it strays (DIR-2026-12-13-STRAY)."
 		},
 		"S-tackle-order": {
 			"section": "spec",

@@ -919,8 +919,58 @@
 		],
 		"note": "That he looks for no kick shorter than one that can be marked is the builder's reading."
 	},
+	"kick_strays": {
+		"text": "A kick goes off to one side of where he aims it, by a normal spread. The better his Kicking the narrower it is; the Pressure of the nearest opponent within 3 m widens it, a usual presser (usual_pressure) to twice as wide and others in proportion. A shank is the far end of it and has no roll of its own. Daicos (64) kicking 45 m: half of them land within 2.4 m either side with nobody on him, 4.9 with a usual presser and 5.9 with Viney (95).",
+		"src": [
+			"DIR-2026-12-13-STRAY",
+			"DIR-2026-12-13-MISTAKES"
+		],
+		"note": "The builder's readings: the nearest man's Pressure is the one that counts; the spread is the same angle however far he kicks, as it is for set shots; and it is the same to both sides."
+	},
+	"kick_met": {
+		"text": "A kick off line is not a lost one. The man it is for moves to where it will come down, as well as he reads the play; so may a defender. Whoever marks it has it where it came down, not where it was aimed.",
+		"src": [
+			"DIR-2026-12-13-MARKER"
+		],
+		"note": "Not built yet: it waits for the kick's flight (gap S-first-kick) and for how much Reading the play and the marking ratings count (gap N3-READ)."
+	},
+	"kick_stray_deg": {
+		"value": 5.2,
+		"unit": "degrees, one standard deviation to either side",
+		"text": "How far off line a man of kick_stray_rating kicks with nobody near him.",
+		"src": [
+			"REPO-SET-SHOTS"
+		],
+		"note": "Worked out from how often set shots go through. The men who take those are mostly forwards and choose their shots; a man of the league's usual Kicking stands in."
+	},
+	"kick_stray_rating": {
+		"value": 53,
+		"unit": "Kicking",
+		"text": "The Kicking rating kick_stray_deg is for: the average over every kick of the 2026 season.",
+		"src": [
+			"REPO-KICKING26"
+		]
+	},
+	"kick_stray_per_point": {
+		"value": 0.0113,
+		"unit": "narrower for each point of Kicking",
+		"text": "How much narrower the spread is for each point of Kicking above that, and wider for each below, always by the same share.",
+		"src": [
+			"REPO-KICKING26"
+		]
+	},
+	"kick_stray_pressed": {
+		"value": 2.0,
+		"unit": "times",
+		"text": "How many times as far a kick strays with a usual presser on him.",
+		"src": [
+			"REPO-SET-SHOTS",
+			"DIR-2026-12-13-STRAY"
+		],
+		"note": "General-play shots against set shots. Some general-play shots have nobody near the kicker and some are snaps, so it is a rough two."
+	},
 	"kick_off_boot": {
-		"text": "How long a kick takes from making up his mind to leaving the boot, how hard and how high it goes and how far it strays: no source found says for a kick out of a ball-up. The ball-up is over as he kicks it.",
+		"text": "How long a kick takes from making up his mind to leaving the boot, how hard and how high it goes, and how far it falls short or carries past: no source found says for a kick out of a ball-up. The ball-up is over as he kicks it.",
 		"gap": "S-first-kick"
 	},
 	"tackle_arrives_s": {
