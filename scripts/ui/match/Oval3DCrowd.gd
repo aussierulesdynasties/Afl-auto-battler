@@ -24,22 +24,38 @@ const AISLE_EVERY := 28      # seats between aisles (an aisle is two seats wide)
 ## The share of seats left empty when no crowd figure is given (fill's start).
 const EMPTY := 0.08          # share of seats left empty when no crowd figure is given
 ## How a ground fills (_taken): each seat's draw, from its height up the stand (FILL_HIGH from
-## the front row to the back), the wing over the ends (FILL_WING), the home end over the away
-## (FILL_HOME), its bay's own draw (FILL_BAY, FILL_BAY_TOP in the upper tier, so whole bays up
-## there close), the members' reserve (FILL_MEMBERS) and each seat's own chance (FILL_SEAT).
-const FILL_HIGH := 1.0
+## the front row to the back), how far back it sits in its own deck (FILL_ROW), the wing over the
+## ends (FILL_WING), the home end over the away (FILL_HOME), its bay's own draw (FILL_BAY,
+## FILL_BAY_TOP in the upper tier), its friends' 2 m patch (FILL_PATCH), the members' reserve
+## (FILL_MEMBERS) and each seat's own chance (FILL_SEAT). Matched to Optus at 44,091 (the 2021
+## second semi-final, photos on Commons; seats counted in 4x crops of the far stand): the lower deck
+## near full, the upper deck's front rows about half full and its back rows about one in ten, each
+## deck filling from its own front rows back, empty seats scattered seat by seat and in small clumps,
+## no bay full or shut as a block.
+const FILL_HIGH := 1.5
+## How much less a seat at the back of its own deck draws than one at its front (_taken).
+const FILL_ROW := 1.0
+## A vertical step between neighbouring seats in a slice round the ground that starts a new deck
+## (m): rows rise a metre at most, a concourse or balcony 1.6 m or more (Optus and the MCG's seats).
+const DECK_GAP := 1.5
+## A band of seats on top of a deck less than this tall (m) is that deck's back rows, not a deck of its own (Optus'
+## top rows above the upper deck's walkway: the photos show them as empty as the rows below them).
+const DECK_MIN := 3.0
+## How far a 2 m patch of seats moves them together, so empty seats come in small clumps (_taken).
+const FILL_PATCH := 0.2
 ## How much more a wing seat draws than an end seat (_taken).
 const FILL_WING := 0.35
 ## How much more the home end draws than the away end (_taken).
 const FILL_HOME := 0.08
 ## How far a bay's own draw moves its seats, in the lower tiers (_taken).
-const FILL_BAY := 0.25
-## How far a bay's own draw moves its seats in the upper tier, so whole bays there close (_taken).
-const FILL_BAY_TOP := 0.8
+const FILL_BAY := 0.08
+## How far a bay's own draw moves its seats in the upper tier (_taken): some bays a little fuller than
+## others, none full or shut as a block (it was 0.8, which packed or shut whole upper bays).
+const FILL_BAY_TOP := 0.08
 ## How much more a seat in the members' reserve draws (_taken).
 const FILL_MEMBERS := 0.6
 ## How far each seat's own chance moves it (_taken).
-const FILL_SEAT := 0.45
+const FILL_SEAT := 1.8
 ## The share of supporters in neither club's colours in the general stands (_side_at).
 const NEUTRAL := 0.08        # share of supporters in neither club's colours (general stands)
 ## Chunks round the ground, each split again into tiers or rows.
@@ -105,6 +121,8 @@ var census := {"home": 0, "away": 0, "neutral": 0, "squad": 0, "members": 0, "se
 ## The share of the seats taken, set before build (MatchAttendance.fill: the match's crowd over
 ## the ground's capacity).
 var fill := 1.0 - EMPTY
+## Each seat's deck in its slice round the ground (_decks): 0 the lowest, 3 for a fourth or higher.
+var deck_of := PackedInt32Array()
 ## The last four reactions, each Vector4(when, side, kind, share).
 var _react: Array = []        # the last four reactions: Vector4(when, side, kind, share)
 ## m from the camera within which a supporter is a 3D person (Oval3DQuality's people_d; MIX_D,
@@ -204,6 +222,7 @@ func _taken(rng: RandomNumberGenerator, pos: Array, lay: Dictionary) -> Array:
 	var y0: float = lay["y0"]
 	var span := maxf(0.01, float(lay["y1"]) - y0)
 	var m: Array = lay["members"]
+	var deck := _decks(pos)
 	var scores := PackedFloat32Array()
 	scores.resize(pos.size())
 	for i in range(pos.size()):
@@ -212,9 +231,9 @@ func _taken(rng: RandomNumberGenerator, pos: Array, lay: Dictionary) -> Array:
 		var h := clampf((p.y - y0) / span, 0.0, 1.0)
 		var tier := clampi(int(h * SEAT_TIERS), 0, SEAT_TIERS - 1)
 		var sector := int(fposmod(th, TAU) / TAU * SECTORS) % SECTORS
-		var sc := -FILL_HIGH * h + FILL_WING * absf(sin(th)) + FILL_HOME * cos(th) \
+		var sc := -FILL_HIGH * h - FILL_ROW * deck[i] + FILL_WING * absf(sin(th)) + FILL_HOME * cos(th) \
 				+ bays[sector * SEAT_TIERS + tier] * (FILL_BAY_TOP if tier == SEAT_TIERS - 1 else FILL_BAY) \
-				+ rng.randf() * FILL_SEAT
+				+ _patch(Vector2(p.x, p.z) / 2.0 + Vector2(p.y, 0.0)) * FILL_PATCH + rng.randf() * FILL_SEAT
 		if p.y <= float(lay["low"]) and (absf(th) < SQUAD_W or absf(wrapf(th - PI, -PI, PI)) < SQUAD_W):
 			sc += 100.0
 		elif m.size() == 2 and th >= float(m[0]) and th <= float(m[1]):
@@ -230,6 +249,49 @@ func _taken(rng: RandomNumberGenerator, pos: Array, lay: Dictionary) -> Array:
 		out[i] = scores[i] >= cut
 	census["seats"] = pos.size()
 	census["taken"] = out.count(true)
+	var by := [[0, 0], [0, 0], [0, 0], [0, 0]]
+	for i in range(pos.size()):
+		by[deck_of[i]][1] += 1
+		if out[i]:
+			by[deck_of[i]][0] += 1
+	census["decks"] = by
+	return out
+
+
+## How far back each seat sits in its own deck, 0 its front row to 1 its back (pos: the seats in
+## the ground's frame). In each slice round the ground the seats are taken by height, and a step
+## of more than DECK_GAP between neighbours (a concourse, a balcony) starts a new deck; a band on top
+## less than DECK_MIN tall is the back rows of the deck below it.
+func _decks(pos: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(pos.size())
+	var slices := []
+	for i in range(SECTORS):
+		slices.append([])
+	for i in range(pos.size()):
+		var p: Vector3 = pos[i]
+		slices[int(fposmod(atan2(p.z, p.x), TAU) / TAU * SECTORS) % SECTORS].append(i)
+	deck_of.resize(pos.size())
+	for sl: Array in slices:
+		sl.sort_custom(func(a: int, b: int) -> bool: return pos[a].y < pos[b].y)
+		var start := 0
+		var n := 0
+		for k in range(1, sl.size() + 1):
+			if k < sl.size() and float(pos[sl[k]].y) - float(pos[sl[k - 1]].y) <= DECK_GAP:
+				continue
+			var lo: float = pos[sl[start]].y
+			var hi: float = pos[sl[k - 1]].y
+			if n > 0 and hi - lo < DECK_MIN:
+				for j in range(start, k):
+					out[sl[j]] = 1.0
+					deck_of[sl[j]] = mini(n - 1, 3)
+				start = k
+				continue
+			for j in range(start, k):
+				out[sl[j]] = (float(pos[sl[j]].y) - lo) / (hi - lo) if hi - lo > 0.01 else 0.0
+				deck_of[sl[j]] = mini(n, 3)
+			n += 1
+			start = k
 	return out
 
 
