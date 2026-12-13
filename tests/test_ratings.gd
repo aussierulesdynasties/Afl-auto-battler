@@ -35,6 +35,7 @@ func run() -> void:
 	_t("_test_selection_and_pay_read_it")
 	_t("_test_save_carries_no_ovr")
 	_t("_test_utilities")
+	_t("_test_player_roles")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Ratings", self))
@@ -483,3 +484,55 @@ func _test_utilities() -> void:
 	_check(not dropped.has("utility"), "Zorko, taken off the list, loses it in an old save")
 	_check(GameDB.UTILITIES.get("GEE|Mark Blicavs", []) == ["MID", "RUCK"],
 			"Blicavs's lines are the director's: inside mid, wing and ruck")
+
+
+## The director's player roles (13 Dec 2026, data/player_roles_2026.csv):
+## every real player has a primary from his 17, a second role is one of the
+## 17 or Utility, and Utility is exactly the 20 in GameDB.UTILITIES.
+func _test_player_roles() -> void:
+	_check(GameDB.PLAYER_ROLES.size() == 17, "The director's 17 roles (%d)" % GameDB.PLAYER_ROLES.size())
+	var rows := GameDB._read_dicts("res://data/player_roles_2026.csv")
+	_check(rows.size() == 724, "Every rated 2026 player has a row (%d)" % rows.size())
+	var utilities := {}
+	var bad := []
+	for row in rows:
+		var key := "%s|%s %s" % [str(row["club"]), str(row["first"]), str(row["last"])]
+		var r1 := str(row.get("role", ""))
+		var r2 := str(row.get("role2", ""))
+		if not GameDB.PLAYER_ROLES.has(r1):
+			bad.append("%s: %s" % [key, r1])
+		if r2 != "" and (r2 == r1 or not (GameDB.PLAYER_ROLES.has(r2) or r2 == "Utility")):
+			bad.append("%s: %s/%s" % [key, r1, r2])
+		if r2 == "Utility":
+			utilities[key] = true
+	_check(bad.is_empty(), "Every row's roles are the director's (%s)" % str(bad.slice(0, 5)))
+	var same := utilities.size() == GameDB.UTILITIES.size()
+	for key in GameDB.UTILITIES:
+		same = same and utilities.has(key)
+	_check(same, "Utility is the second role of exactly the 20 utilities (%d)" % utilities.size())
+	var missing := []
+	var by_key := {}
+	for p in GameDB.players:
+		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p["first"]), str(p["last"])]
+		by_key[key] = p
+		var roles: Array = p.get("roles", [])
+		if roles.is_empty() or not GameDB.PLAYER_ROLES.has(str(roles[0])):
+			missing.append(key)
+	_check(missing.is_empty(), "Every listed player has a primary role from the 17 (%s)" % str(missing.slice(0, 5)))
+	var examples := {
+		"GWS|Clayton Oliver": ["Inside mid"],
+		"MEL|Ed Langdon": ["Wing", "Utility"],
+		"WBD|Marcus Bontempelli": ["Inside mid", "Playmaker"],
+		"COL|Nick Daicos": ["Playmaker", "Utility"],
+		"SYD|Tom Papley": ["Goal sneak", "High half forward"],
+	}
+	for who in examples:
+		var q: Dictionary = by_key.get(who, {})
+		_check(q.get("roles", []) == examples[who],
+				"%s is %s (%s)" % [who, "/".join(PackedStringArray(examples[who])), str(q.get("roles", []))])
+	var traded := {"first": "Max", "last": "Gawn", "data_club": "MEL", "club": "COL"}
+	GameDB.mark_player_roles([traded])
+	_check(traded.get("roles", []) == ["Tap ruck"], "A save from before: Gawn gets Tap ruck wherever he now plays")
+	var fake := {"first": "Max", "last": "Gawn", "data_club": "MEL", "generated": true}
+	GameDB.mark_player_roles([fake])
+	_check(not fake.has("roles"), "A generated player who shares the name gets none")
