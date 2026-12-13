@@ -13,7 +13,7 @@ ALIAS = {'roof_north': 'roof_white', 'roof_mint': 'roof_teal', 'roof_walk': 'roo
 for _k, _v in ALIAS.items():
     TILE.setdefault(_k, TILE[_v])
 MATS = {}
-GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15, 'roof_lamp': 14.0, 'sw_lamp': 2.0}  # round 2: the glass glowed to 5x the photo's brightness, so
+GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15, 'roof_lamp': 14.0}  # (C 21:50: the Warne's portal lamps unlit, sw_lamp out) round 2: the glass glowed to 5x the photo's brightness, so
 # only the concourse glows: its shopfronts, downlights and screens (and the Shane Warne Stand's lamps over its L3 portals)
 # The share of the sky's light that reaches a wall deep under the MCC's slabs (glTF occlusion; the game's stand shader
 # and material multiply the sky light and its reflection by it). Without it the walls took the open sky's blue as if

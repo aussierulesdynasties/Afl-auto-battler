@@ -406,21 +406,21 @@ const MATERIAL_FIX := {
 		# (b2, 13 Dec) paints <= 1, each channel clamped at 1.0 (was sw_soffit 1.9, 1.76, 1.55; sw_tread and its riser
 		# 0.45, 1.3, 2.0). Refit after the light.
 		"sw_soffit": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
-		# (b2r2) the box level's downlights (build.py box_lamps) are lamps, lit in daylight as photo R2 shows them: their own
-		# light, R2's lit pixels' median (253, 217, 183), whatever the sun does; no paint under it
-		"box_lamp": {"albedo_color": Color(0.0, 0.0, 0.0), "metallic_specular": 0.0, "emission_enabled": true,
-			"emission": Color8(253, 217, 183), "emission_energy_multiplier": 1.0},
-		"sw_tread": {"albedo_color": Color(0.45, 1.0, 1.0), "metallic_specular": 0.0},
-		"sw_tread_riser": {"albedo_color": Color(0.45, 1.0, 1.0), "metallic_specular": 0.0},
-		"sw_tread2": {"albedo_color": Color(0.2, 0.25, 0.9), "metallic_specular": 0.0},
-		"sw_tread2_riser": {"albedo_color": Color(0.2, 0.25, 0.9), "metallic_specular": 0.0},
+		# (C, 43fdc94f 13 Dec 21:50) the box level's downlights and the Warne's three round lamps (build.py box_lamps,
+		# lamp_globes) unlit: R2 is a night photo; their tiles are main's paint_white (paint5.py), no fix here.
+		# The Warne's treads untinted: main's tread_dark paints in the tiles (paint5.py RECOLOUR), no lift
+		"sw_tread": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
+		"sw_tread_riser": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
+		"sw_tread2": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
+		"sw_tread2_riser": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		# (e1) L3's beam and the SW end's box storey, (e2) the slab's underside over the box: their true colours in the
 		# paint (photo R2), no lift
 		"sw_fascia3": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_box": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		"sw_conc": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
-		"sw_board": {"albedo_color": Color(0.27, 0.286, 0.35), "metallic_specular": 0.0},
-		"sw_fascia": {"albedo_color": Color(0.64, 0.71, 0.63), "metallic_specular": 0.0},
+		# (C 21:50) untinted: main's conc_grey in the tiles (paint5.py RECOLOUR)
+		"sw_board": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
+		"sw_fascia": {"albedo_color": Color(1.0, 1.0, 1.0), "metallic_specular": 0.0},
 		# (t62i) x photo / t62h at (850, 540): (36, 37, 41) vs (40, 46, 54), blue (Baggins: neutral grey)
 		"mcc_rback": {"albedo_color": Color(1.30, 0.94, 0.74), "metallic_specular": 0.0},
 		"mcc_rback2": {"albedo_color": Color(2.12, 1.74, 1.63), "metallic_specular": 0.0},
@@ -645,8 +645,10 @@ const SEAT_COLOURS := {
 	# overhang (its patches read 114, 105, 98: shade and warm downlights, the light's), so it takes the open tiers'
 	# mean. Olympic R1 (dusk) reads the same hue (lower 210, 206, 210). Was (0.675, 0.655, 0.637), (0.70, 0.657,
 	# 0.601), (0.624, 0.586, 0.533): a fit with the light in it.
-	"seat_mcg_po_l1": Color8(159, 152, 154), "seat_mcg_po_l2": Color8(160, 152, 151),
-	"seat_mcg_po_l3": Color8(160, 151, 147),
+	# (C, 43fdc94f 13 Dec 21:50) R2 is a night photo, so its medians are not seat-colour evidence: each tier main's
+	# colour for that tier (main: seat_mcg_navy lower, seat_mcg_white middle, seat_mcg_teal top)
+	"seat_mcg_po_l1": Color(0.225, 0.24, 0.33), "seat_mcg_po_l2": Color(0.86, 0.90, 0.97),
+	"seat_mcg_po_l3": Color(0.80, 0.82, 0.84),
 	# The Shane Warne Stand (bearings 69-239) band by band, each fitted at exposure 1 to photo 07 (the spot, same
 	# daylight) as a ratio to that photo's own sunlit turf: L3 clear mid blue under the roof, L2b bright mid blue, L2a
 	# navy. L1 pale grey-blue from photo 05 (2024, the stand's own sign in frame): (96, 103, 103) under floodlight, over
@@ -657,13 +659,13 @@ const SEAT_COLOURS := {
 	# navy treads and its front walkway) fits 07's pale blue-white field, one median over rows 884-900.
 	# (e1) the right block's L3 and L2b: photo R2's mauve-pink (2022, overcast), the sRGB medians of its seat patches
 	# (L3 x 120-570 y 1200-1320, L2b x 150-620 y 1520-1560), the true colour with no lift
-	"seat_mcg_sw_l3": Color(0.02, 0.11, 0.24), "seat_mcg_sw_l3r": Color8(147, 125, 122),
-	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color8(148, 128, 128),
+	"seat_mcg_sw_l3": Color(0.02, 0.11, 0.24), "seat_mcg_sw_l3r": Color(0.80, 0.82, 0.84),
+	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color(0.86, 0.90, 0.97),
 	# (e5) the right block's L2a: photo R2's teal (2022, overcast), the sRGB median of its front rows (x 195-625 y 1783-1826:
 	# 40, 56, 75), the most open rows, as the Ponsford's middle tier took its open tiers' value; its back rows read 16, 24, 33
 	# (the ledge's and L3's shade, the light's), the whole block 24, 37, 54. Bearings 194-228 are not in R2: 07 (2013)
 	# showed blue there. The stand's main L2a (to 194) keeps 07's navy
-	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color8(40, 56, 75),
+	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.86, 0.90, 0.97),  # (C 21:50) main's middle tier, as l3r and l2br: R2 is night
 	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51), "seat_mcg_sw_l1r": Color(0.44, 0.46, 0.40),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),

@@ -310,6 +310,9 @@ SW_SHORT = (248.25, 249.75)
 # its right edge at display y 460 / 480 / 540 / 600 / 700 / 780 is x 2023 / 2026 / 2035 / 2035 / 2037 / 2038 v the
 # game's 2038-2039.5 (b3 q12 read: per-row falling edge, contrast > 150). As (z, bearing cut in from 249.53), 0.0116
 # deg per px at r 120.9 (probe): held at the top (no readable row over 460)
+# (C, 43fdc94f 13 Dec 21:50) the paint choices fitted on R2 (a night photo: its colours are not paint evidence) held at
+# main's until a sunlit fit: the Ponsford/Olympic stairs' aisle_light, the stand-top cap's concrete
+PAINT_R2 = False
 SW_GLASS_EDGE = 249.53
 SW_GLASS_CUT = ((31.9, 0.0), (33.3, 0.010), (34.3, 0.026), (36.25, 0.040), (37.7, 0.055), (39.15, 0.154), (39.6, 0.191), (40.4, 0.191))
 SW_FASCIA_FOOT = 24.95  # R2's band under the face 1036-1087 (51 px; the 1.6 m fascia drew 60)
@@ -2876,7 +2879,8 @@ def bowl_all(col):
             m = 'aisle_dark' if matat(tn, ab) in ('seat_navy', 'seat_slate') or warne_w(ab) >= 0.5 else 'aisle_light'
             # (s2) the Ponsford's and the Olympic's stairs pale concrete: their seats are R2's pink-grey now (the seat
             # files, E4), not the slate their material's name says; R2's L3 stair reads 1.24x its seats, aisle_dark 0.49x
-            if warne_w(ab) < 0.5 and not in_mcc(ab) and (235.37 <= ab % 360 < 305 or 16 <= ab % 360 < 69): m = 'aisle_light'
+            # (C, 43fdc94f 21:50 G2) held at main's choice (the stair by its seats' tier) until a sunlit fit: R2 is night
+            if PAINT_R2 and warne_w(ab) < 0.5 and not in_mcc(ab) and (235.37 <= ab % 360 < 305 or 16 <= ab % 360 < 69): m = 'aisle_light'
             # (b1) the Warne's L3 stairs R2 shows (b227.5, 233.1) pale steps, as the Ponsford's (photo 04's grey ones
             # elsewhere untouched)
             if tn == 't3' and warne_w(ab) >= 0.5 and ab % 360 >= 226: m = 'aisle_light'
@@ -3557,8 +3561,9 @@ def cap_paint(b):  # (b5 B, 43fdc94f 17:02) the bowl's stand-top cap behind the 
     # but took the roof's underside paint (und): on the north it was roof_soffit_n, 60% of what that soffit sees below
     # (fec7e660's probe, b 261-263). There it is concrete, as the segment before it. The MCC's (roof_soffit) and the
     # Warne side's (roof_soffit_s3) are left as they were: the MCC must not change; the Warne's is named, not ruled
+    # (C, 43fdc94f 21:50 G2) held at main's (the roof's underside paint) until the paint fit
     u = und(b)
-    return 'conc_grey' if u == 'roof_soffit_n' else u
+    return 'conc_grey' if PAINT_R2 and u == 'roof_soffit_n' else u
 
 
 def south_under(zs, n=4):
