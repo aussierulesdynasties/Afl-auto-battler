@@ -873,6 +873,8 @@ func _test_full_list_before_and_during_draft() -> void:
 	var draft = _state.draft
 	if draft == null:
 		return
+	var live: int = (_state.draft_list_spots()["picks"] as Array).size()
+	_check(live == held, "The sheet counted every pick the draft runs, the fourth round's too (%d, %d)" % [held, live])
 	for i in range(400):
 		if draft.is_finished() or not draft.user_passed.is_empty():
 			break

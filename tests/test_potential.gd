@@ -36,6 +36,17 @@ func run() -> void:
 	_t("_test_save_and_backfill")
 	_t("_test_fine_wine_real_players")
 	_t("_test_fine_wine_draftee_rate")
+	_t("_test_body_ends_careers")
+	_t("_test_talked_round_by_durability")
+	_t("_test_clubs_move_on")
+	_t("_test_trade_prices")
+	_t("_test_club_labels_hold")
+	_t("_test_super_draft_known")
+	_t("_test_pick_values_remembered")
+	_t("_test_legacy_hand_potentials")
+	_t("_test_class_fills_lists")
+	_t("_test_talk_round")
+	_t("_test_best_offer_wins")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Potential", self))
@@ -571,3 +582,365 @@ func _test_fine_wine_draftee_rate() -> void:
 	print("Fine Wine in generated classes: %d of %d prospects over 40 drafts" % [in_classes, prospects])
 	_check(in_classes > 0 and in_classes < prospects / 20,
 			"Generated classes carry it, rarely (%d of %d prospects over 40 drafts)" % [in_classes, prospects])
+
+
+## His body ends careers (director 2026-12-13: "His body decides: he retires"):
+## from 28, the lower his durability the likelier he retires after a season, at
+## rates set on the real 2012-2025 lists (Prospects.BODY_CHANCE), the same for every club.
+func _test_body_ends_careers() -> void:
+	# Aged 32 at the rollover, he was 31 in the season just played.
+	for row in [[32.0, 25, 0.65], [32.0, 30, 0.43], [32.0, 60, 0.43], [32.0, 70, 0.08],
+			[29.0, 25, 0.49], [33.0, 25, 0.87], [28.0, 5, 0.0], [24.0, 5, 0.0]]:
+		var share := _share_retiring(float(row[0]), int(row[1]))
+		_check(absf(share - float(row[2])) < 0.04, "Aged %d with durability %d, %.0f%% retire (wanted %.0f%%)" % [
+				int(row[0]) - 1, int(row[1]), share * 100.0, float(row[2]) * 100.0])
+	# At 35 the age rule's 70% stands where his body's chance is smaller: the two never add.
+	var old := _share_retiring(35.0, 80)
+	_check(absf(old - 0.70) < 0.04, "A durable 35-year-old keeps the age rule's 70%% (%.0f%%)" % (old * 100.0))
+
+
+## The share of 2000 men rated 80, `age` at the rollover, who retire at it.
+func _share_retiring(age: float, durability: int) -> float:
+	var gone := 0
+	for i in 2000:
+		var p := Ovr.to({"id": "body_%d" % i, "age": age}, 80)
+		p["attr"]["durability"] = durability
+		gone += 1 if Prospects.should_retire(p, 2030) else 0
+	return gone / 2000.0
+
+
+## Fit, happy and playing, he mostly says yes to one more year, by his durability
+## (director 2026-12-13: "Mostly yes, by durability"), whichever club asks.
+func _test_talked_round_by_durability() -> void:
+	for row in [[25, 0.30], [50, 0.60], [75, 0.90], [1, 0.05], [99, 0.95]]:
+		var p := Ovr.to({"id": "ask_%d" % int(row[0]), "age": 33.0}, 80)
+		p["attr"]["durability"] = int(row[0])
+		_check(is_equal_approx(ListStings.yes_chance(p), float(row[1])),
+				"Durability %d says yes %.0f times in 100" % [int(row[0]), float(row[1]) * 100.0])
+		_check(bool(Retirement.answer(p, 2030, 20, {}, float(row[1]) - 0.01)["stays"])
+				and not bool(Retirement.answer(p, 2030, 20, {}, float(row[1]) + 0.01)["stays"]),
+				"Durability %d: his answer turns at that chance" % int(row[0]))
+	var yes := 0
+	for i in 400:
+		var p := Ovr.to({"id": "rival_%d" % i, "age": 33.0}, 80)
+		p["attr"]["durability"] = 50
+		GameState.season_tally[str(p["id"])] = {"games": 20}
+		var first: Dictionary = GameState._asked_again(p)
+		yes += 1 if bool(first["stays"]) else 0
+		if i < 20:
+			_check(first == GameState._asked_again(p), "Asked twice in a year, he gives the same answer")
+		GameState.season_tally.erase(str(p["id"]))
+	_check(absf(yes / 400.0 - 0.60) < 0.08, "The one rule every club asks by is a roll, not always yes (%d of 400)" % yes)
+
+
+## Every attribute at 60, for a made-up player whose ruck work is read too.
+func _flat() -> Dictionary:
+	var out := {}
+	for k in Attributes.KEYS:
+		out[k] = 60
+	return out
+
+
+## Clubs move on from fringe men of 23 to 27 and never cut a high-POT kid by
+## choice (director 2026-12-13: "tune to real"; "make sure they arent
+## delisting high pot, low ovr young players").
+func _test_clubs_move_on() -> void:
+	var list: Array = []
+	for role in ["RUCK", "RUCK", "MID", "MID", "MID", "MID", "MID", "MID", "MID", "MID", "MID",
+			"DEF", "DEF", "DEF", "DEF", "DEF", "DEF", "DEF", "DEF", "DEF", "DEF",
+			"FWD", "FWD", "FWD", "FWD", "FWD", "FWD", "FWD", "FWD", "FWD", "FWD"]:
+		list.append(Ovr.to({"id": "side_%d" % list.size(), "role": role, "age": 27.0, "salary": 0, "potential": 80, "attr": _flat()}, 80))
+	var room := 1 << 40
+	# [age, OVR, POT, durability, is he let go]
+	for row in [[21.0, 64, 84, 20, false], [25.0, 64, 84, 20, false], [24.0, 70, 74, 40, true],
+			[24.0, 70, 74, 61, false], [26.0, 70, 84, 60, true], [27.9, 70, 70, 20, true],
+			[22.0, 70, 74, 20, false], [28.0, 70, 70, 20, false]]:
+		var p := Ovr.to({"id": "fringe", "role": "MID", "age": float(row[0]), "salary": 0, "attr": _flat()}, int(row[1]))
+		p["potential"] = int(row[2])
+		p["attr"]["durability"] = int(row[3])
+		var all := list + [p]
+		# A replacement worth less than him: only moving on can cost him his spot.
+		_check((Contracts.ai_release_reason(p, all, room, 0.0) == "delist") == bool(row[4]),
+				"Aged %d, OVR %d, POT %d, durability %d: %s" % [int(row[0]), int(row[1]), int(row[2]), int(row[3]), "let go" if row[4] else "kept"])
+		_check(Contracts.ai_years(p) == (1 if int(row[0]) >= 23 else 2), "Outside the best 22 at %d: his usual term" % int(row[0]))
+		_check(Contracts.ai_release_reason(p, all, room) == "", "With nobody to come in, he is kept")
+	var kid := Ovr.to({"id": "kid", "role": "MID", "age": 20.0, "salary": 0, "attr": _flat()}, 62)
+	kid["potential"] = 86
+	_check(Contracts.ai_release_reason(kid, list + [kid], room, 99.0) == "",
+			"A 62 with POT 86 is never cut for a better player today")
+	# [age, OVR, durability, hardly ever fit and only a bench man]
+	for row in [[26.0, 76, 22, true], [26.0, 76, 30, false], [26.0, 95, 22, false], [28.0, 76, 22, false], [22.0, 76, 22, false]]:
+		var q := Ovr.to({"id": "frail", "role": "MID", "age": float(row[0]), "salary": 0, "attr": _flat()}, int(row[1]))
+		q["potential"] = int(row[1])
+		q["attr"]["durability"] = int(row[2])
+		_check(Contracts.rarely_fit(q, list + [q]) == bool(row[3]), "Aged %d, OVR %d, durability %d: %s" % [
+				int(row[0]), int(row[1]), int(row[2]), "hardly ever fit" if row[3] else "judged as any other"])
+
+
+## A generated class is as big as a real year's new players (2013-2025: 113).
+func _test_class_fills_lists() -> void:
+	var total := 0
+	for y in range(2030, 2040):
+		var n := Prospects.generate_class(y, 900 + y).size()
+		total += n
+		_check(n >= 108 and n <= 125, "The %d class has %d prospects" % [y, n])
+	_check(absf(total / 10.0 - 113.0) <= 5.0, "About 113 a year (%.1f)" % (total / 10.0))
+
+
+## What a club asks for a player (director 2026-12-13, TradePrice): his price
+## list, one piece of his level back, double for a franchise player.
+func _test_trade_prices() -> void:
+	var man := func(id: String, ovr: int, role := "MID", age := 27.0) -> Dictionary:
+		var flat := {}
+		for k in Attributes.KEYS:
+			flat[k] = 60
+		var p := Ovr.to({"id": id, "role": role, "age": age, "salary": 0, "attr": flat}, ovr)
+		p["potential"] = ovr
+		return p
+	var pick := func(at: int) -> Dictionary: return {"id": "pick:%d" % at, "pick": true, "positions": [[at, 1.0]]}
+	# One who asked out goes for less, never for lesser players (found in a
+	# ten-season run, 2026-12-13: a 90 went for an 83 and a 62).
+	var out: Dictionary = man.call("out", 90)
+	for cheap in [[83, 62], [82, 80], [83, 80]]:
+		_check(not TradePrice.refuses([out], cheap.map(func(o): return man.call("b%d" % o, o)), {}, {"out": true}).is_empty(),
+				"A 90 who asked out does not go for %s" % str(cheap))
+	_check(TradePrice.refuses([out], [man.call("c", 87)], {}, {"out": true}).is_empty(), "He goes for an 87 on his own")
+	var star: Dictionary = man.call("star", 91)
+	# [who he is, what comes back, is he let go, why]
+	for row in [
+		[95, [84, 74], [], false, "Andrews for an 84 and a 74"],
+		[91, [83, 82], [], false, "Walsh for an 83 and an 82: no package loopholes"],
+		[91, [88], [17], false, "a 91 for an 88 and pick 17 is short of three firsts"],
+		[91, [90], [], true, "a 91 for a 90 and change"],
+		[91, [], [3, 8, 11], true, "a 91 for three firsts in the top 12"],
+		[91, [], [14, 15, 16], false, "a 91 for three late firsts"],
+		[84, [], [9, 16], true, "an 84 for picks 9 and 16"],
+		[84, [], [14, 15], false, "an 84 for two firsts in the teens"],
+		[84, [79, 79, 79], [], false, "an 84 for three 79s"],
+		[74, [], [21], true, "a 74 for an early second"],
+		[74, [], [45], false, "a 74 for a third"],
+		[64, [], [50], true, "a role player for a third"],
+	]:
+		var him: Dictionary = man.call("him", int(row[0]))
+		var back := []
+		for i in (row[1] as Array).size():
+			back.append(man.call("b%d" % i, int(row[1][i])))
+		for at in row[2]:
+			back.append(pick.call(int(at)))
+		if str(row[4]).ends_with("and change"):
+			back.append(pick.call(20))
+		var no := TradePrice.refuses([him], back, {}, {})
+		_check(no.is_empty() == bool(row[3]), "%s: %s (%s)" % [str(row[4]), "yes" if row[3] else "no", str(no)])
+	var firsts := [pick.call(3), pick.call(8), pick.call(11)]
+	_check(str(TradePrice.refuses([star], firsts, {"star": "best"}, {}).get("code", "")) == "trade_franchise",
+			"A franchise player costs double")
+	_check(TradePrice.refuses([star], firsts, {"star": "best"}, {"star": true}).is_empty(), "Not once he has asked out")
+	var old: Dictionary = man.call("old", 91, "MID", 34.0)
+	_check(is_equal_approx(TradePrice.points(old), TradePrice.points(star)), "Age never cuts the price")
+	var kid: Dictionary = man.call("kid", 72, "MID", 20.0)
+	kid["potential"] = 95
+	var held := TradePrice.franchise_of([star, kid, man.call("ruck", 81, "RUCK"), man.call("cap", 70), man.call("other", 85)], ["cap"])
+	_check(str(held) == str({"star": "best", "kid": "generational", "ruck": "ruck", "cap": "captain"}) or held.size() == 4
+			and held.has_all(["star", "kid", "ruck", "cap"]), "Best player, elite ruck, captain, generational talent (%s)" % str(held))
+
+
+## A club's label is set once its trades and draft are done and no trade moves
+## it (director 2026-12-13); the real premiers open 2027 contending.
+func _test_club_labels_hold() -> void:
+	GameState.replay_seed = 11
+	GameState.start_mode = "real"
+	GameState.start_season("COL", GameDB.club_list("COL"))
+	_check(GameState.club_phase("BRL") == "contending", "Brisbane, 2026 premiers, start 2027 contending (%s)" % GameState.club_phase("BRL"))
+	var list: Array = GameState.season.lists["BRL"]
+	var were := list.duplicate()
+	list.sort_custom(func(a, b): return Ovr.of(a) > Ovr.of(b))
+	for i in 5:
+		list.pop_front()
+	_check(GameState.club_phase("BRL") == "contending", "Losing its five best moves nothing until next season")
+	list.assign(were)
+
+
+## A player who asks out (director 2026-12-13, "Opinion, plus why he asked"):
+## his club gets one try, the same odds at yours and at a rival.
+func _test_talk_round() -> void:
+	_check(TradeRequests.stay_chance("unsettled", 40) == 40 and TradeRequests.stay_chance("home", 40) == 20
+			and TradeRequests.stay_chance("games", 40) == 20, "Opinion 40: 40% after falling out, 20% to go home or get a game")
+	_check(TradeRequests.stay_chance("unsettled", 100) == 100 and TradeRequests.stay_chance("unsettled", 0) == 0
+			and TradeRequests.stay_chance("story", 100) == 0, "The ends of the scale hold, and a Legacy story move is not talked round")
+	GameState.replay_seed = 11
+	GameState.start_mode = "real"
+	GameState.start_season("COL", GameDB.club_list("COL"))
+	GameState.offseason_year = GameState.season_year
+	GameState.season.round_index = GameState.season.regular_rounds()
+	_check(GameState.offseason_open(), "Trades are open")
+	var stayed := {"COL": 0, "BRL": 0}
+	var offer_gone := true
+	for club in stayed:
+		for p in GameState.season.lists[club]:
+			var id := str(p["id"])
+			GameState.trade_requests = {id: {"club": club, "why": "unsettled", "to": ["CAR"]}}
+			GameState.trade_offers = [{"club": "CAR", "give": [], "take": [id], "status": "open"}]
+			_check(GameState.request_stay_chance(id) == 50, "He starts with an opinion of 50 at %s" % club)
+			if club == "COL":
+				var r := GameState.talk_into_staying(id)
+				_check(bool(r["ok"]) and bool(r["stays"]) == (not GameState.trade_requests.has(id)), "The answer matches what he does")
+				_check(not bool(GameState.talk_into_staying(id)["ok"]), "One try an off-season")
+				offer_gone = offer_gone and (str(GameState.trade_offers[0]["status"]) == "open") == (not bool(r["stays"]))
+			else:
+				_check(not bool(GameState.talk_into_staying(id)["ok"]), "You can't talk round a rival's player")
+				GameState._rivals_talk_round()
+			stayed[club] += 0 if GameState.trade_requests.has(id) else 1
+	_check(offer_gone, "Every offer for him goes if he stays, and only then")
+	_check(Contracts.signing_years({"age": 24.0}) == 3 and Contracts.signing_years({"age": 28.0}) == 2
+			and Contracts.signing_years({"age": 31.0}) == 1, "A new club still signs men for longer than a year")
+	for club in stayed:
+		var n: int = (GameState.season.lists[club] as Array).size()
+		_check(absf(float(stayed[club]) / n - 0.5) < 0.25, "About half stay at %s (%d of %d)" % [club, stayed[club], n])
+	GameState.trade_requests = {}
+	GameState.trade_offers = []
+
+
+## Every club he named bids the most he is worth to it and his club takes the
+## best (director 2026-12-13, "All three bid, best wins"): never a worse
+## return than any one of them bidding alone, and the order he named them in
+## changes nothing.
+func _test_best_offer_wins() -> void:
+	GameState.replay_seed = 11
+	GameState.start_mode = "real"
+	GameState.start_season("COL", GameDB.club_list("COL"))
+	GameState.offseason_year = GameState.season_year
+	GameState.season.round_index = GameState.season.regular_rounds()
+	var prospects := GameState.trade_prospects()
+	var contested := 0
+	var dearer := 0
+	for p in (GameState.season.lists["BRL"] as Array).duplicate():
+		if contested >= 4:
+			break
+		var id := str(p["id"])
+		if Ovr.of(p) < 74 or GameState.retiring_now(p):
+			continue
+		GameState.trade_requests = {id: {"club": "BRL", "why": "games", "to": ["CAR", "ESS", "GEE"], "talked": true}}
+		var alone := {}
+		for buyer in ["CAR", "ESS", "GEE"]:
+			var most := GameState._worth_to(buyer, p, prospects) / (1.0 + Contracts.TRADE_MARGIN)
+			var bids := GameState._bids(buyer, most, prospects)
+			var pkg := GameState._negotiate(buyer, "BRL", p, bids, prospects, true)
+			if pkg.is_empty():
+				continue
+			alone[buyer] = _rated(p, buyer, pkg, prospects)
+			var cheap := GameState._negotiate(buyer, "BRL", p, bids, prospects)
+			if not cheap.is_empty() and float(alone[buyer]) > _rated(p, buyer, cheap, prospects) + 0.001:
+				dearer += 1
+		if alone.size() < 2:
+			continue
+		contested += 1
+		var best := str(alone.keys().reduce(func(a, b): return a if float(alone[a]) >= float(alone[b]) else b))
+		for order in [["CAR", "ESS", "GEE"], ["GEE", "ESS", "CAR"]]:
+			var won := _winner(id, order, prospects)
+			_check(won == best, "%s goes to the best offer, %s (%s; %s)" % [str(p.get("real_name", id)), best, won, str(alone)])
+			GameState.start_season("COL", GameDB.club_list("COL"))
+			GameState.offseason_year = GameState.season_year
+			GameState.season.round_index = GameState.season.regular_rounds()
+	_check(contested > 0, "Some players have two clubs bidding (%d)" % contested)
+	_check(dearer > 0, "Bidding against others costs more than the old cheapest price (%d)" % dearer)
+	GameState.trade_requests = {}
+
+
+## What Brisbane rate `pkg` from `buyer` at, for `p`.
+func _rated(p: Dictionary, buyer: String, pkg: Array, prospects: Dictionary) -> float:
+	return float(GameState._club_verdict("BRL", buyer, [p], pkg, Contracts.TRADE_MARGIN, prospects)["in"])
+
+
+## The club that gets `id` from Brisbane when he names `order`; "" for none.
+func _winner(id: String, order: Array, prospects: Dictionary) -> String:
+	GameState.offseason_log = []
+	GameState.trade_requests = {id: {"club": "BRL", "why": "games", "to": order, "talked": true}}
+	GameState._requested_trades(prospects)
+	return "" if GameState.offseason_log.is_empty() else str(GameState.offseason_log[0]["club"])
+
+
+## A super draft is known from the last home-and-away round of the season
+## before, to every club at once, and its picks are worth far more from then
+## (director 2026-12-13).
+func _test_super_draft_known() -> void:
+	GameState.replay_seed = 11
+	GameState.reset()
+	var seed := 1
+	while Prospects.class_tier(seed, GameDB.START_YEAR + 1) != "super" or Prospects.class_tier(seed, GameDB.START_YEAR) != "normal":
+		seed += 1
+	GameState.career_seed = seed
+	GameState.start_season("COL", GameDB.club_list("COL"))
+	if GameState._open_class(GameState.season_year).is_empty():
+		GameState.draftee_pool = GameState._first_class(GameState.season_year)
+	GameState.class_tiers[str(GameState.season_year)] = "normal"
+	var season: Season = GameState.season
+	var year: int = GameState.season_year + 1
+	var told := func() -> int: return GameState.news.filter(func(n): return str(n.get("kind", "")) == "superdraft").size()
+	season.round_index = season.regular_rounds() - 2
+	GameState._draft_class_news()
+	_check(not GameState.super_draft_known(year) and int(told.call()) == 0, "Nobody knows with two rounds left")
+	var now := GameState._forecast_class(TradeValue.rank_prospects(GameState._open_class(GameState.season_year)), year)
+	season.round_index += 1
+	GameState._draft_class_news()
+	GameState._draft_class_news()
+	_check(GameState.super_draft_known(year) and int(told.call()) == 1, "The word is out, once, for the last round")
+	_check(not GameState.super_draft_known(year + 1), "Only next year's draft is ever known")
+	_check(GameState._pick_name(year, 1, "BRL", 0).contains("super draft"), "Its picks say so")
+	var then := GameState._forecast_class(TradeValue.rank_prospects(GameState._open_class(GameState.season_year)), year)
+	_check(now.size() > 40 and int(then[0]["potential"]) >= 95, "Clubs expect a generational talent (POT %d)" % int(then[0]["potential"]))
+	var rows := []
+	for at in [1, 5, 10, 15, 20, 25, 30, 36]:
+		var r := TradeValue.pick_value([[at, 1.0]], then, "building") / TradeValue.pick_value([[at, 1.0]], now, "building")
+		rows.append("%d: %.2f" % [at, r])
+		_check(r > 1.2, "Pick %d is worth far more in a super draft (x%.2f)" % [at, r])
+	print("SUPER PICK RATIOS ", ", ".join(rows))
+	GameState.class_tiers[str(GameState.season_year)] = "super"
+	GameState.career_seed = 0
+	while Prospects.class_tier(GameState.career_seed, year) == "super":
+		GameState.career_seed += 1
+	var after := GameState._forecast_class(now, year)
+	_check(TradeValue.pick_value([[20, 1.0]], after, "building") < TradeValue.pick_value([[20, 1.0]], now, "building"),
+			"A super draft never makes the next one look super")
+
+
+## While the market is frozen a class is valued once (TradeValue._class_best):
+## every pick must come out exactly as it does worked out afresh.
+func _test_pick_values_remembered() -> void:
+	var ranked := TradeValue.rank_prospects(GameState._open_class(GameState.season_year))
+	var asks := []
+	for phase in ["contending", "building", "rebuilding"]:
+		for at in [1, 7, 18, 40, ranked.size(), ranked.size() + 5]:
+			asks.append([[[at, 1.0]], phase])
+		asks.append([[[3, 0.5], [12, 0.3], [30, 0.2]], phase])
+	var fresh := asks.map(func(a): return TradeValue.pick_value(a[0], ranked, a[1]))
+	TradeValue.remember_bars(true)
+	var kept := asks.map(func(a): return TradeValue.pick_value(a[0], ranked, a[1]))
+	var shorter := ranked.slice(5)
+	var other := TradeValue.pick_value([[1, 1.0]], shorter, "building")
+	TradeValue.remember_bars(false)
+	_check(ranked.size() > 40 and kept == fresh, "A remembered class gives every pick the same value")
+	_check(other == TradeValue.pick_value([[1, 1.0]], shorter, "building"), "Another class never reads this one's values")
+
+
+## A real draftee in a Legacy career can reach the director's own potential
+## for him when it is above his best real season (director 2026-12-13).
+func _test_legacy_hand_potentials() -> void:
+	var cls := LegacyRollover.real_class(2018)
+	_check(cls.size() > 50, "2018 has a real class (%d)" % cls.size())
+	for row in [["Sam Walsh", 92], ["Izak Rankine", 93], ["Bailey Smith", 92], ["Nick Blakey", 92], ["Zak Butters", 93]]:
+		var found := cls.filter(func(p): return str(p["real_name"]) == str(row[0]))
+		_check(found.size() == 1 and int(found[0]["potential"]) == int(row[1]),
+				"%s is drafted with the potential set for him, %d (%s)" % [row[0], row[1], str(found.map(func(p): return p["potential"]))])
+	var low := 0
+	var rated := 0
+	for year in [2018, 2021]:
+		for p in LegacyRollover.real_class(year):
+			if p.has("rating_now"):
+				rated += 1
+				low += int(int(p["potential"]) < int(p["rating_now"]))
+	_check(rated > 40 and low == 0, "No real draftee's ceiling is under what he rates today (%d of %d)" % [low, rated])
+	_check(LegacyRollover.rating_now("Arthur Jones", "2003") == 82, "Arthur Jones rates 82 today")
+	var briggs := cls.filter(func(p): return str(p["real_name"]) == "Kieren Briggs")
+	_check(briggs.size() == 1 and int(briggs[0]["potential"]) >= 84, "A better real season still counts")
+	_check(LegacyRollover.hand_pot("Max King", "1995-09-24") == 0 and LegacyRollover.hand_pot("Max King", "2000-07-07") > 0,
+			"The Max King drafted in 2013 is not the one at St Kilda")
