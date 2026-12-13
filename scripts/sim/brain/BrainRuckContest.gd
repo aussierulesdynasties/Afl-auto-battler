@@ -60,8 +60,11 @@ extends RefCounted
 ## hands within ruck_clash_s of each other send it loose, however the rucks
 ## meet (DIR-2026-12-12-CLOSER), and so does a throw no hand gets to before it
 ## lands. How they meet:
-## - the same hitting hand (both right, say): they pass shoulder to shoulder
-##   and never touch;
+## - the same hitting hand (both right, say): they go up shoulder to shoulder and
+##   nothing stops either until the ball is settled. From then on they are body on body
+##   (DIR-2026-12-13-RUCKLAND): they go no further past each other than level, or than
+##   they already are, move on together in the air with momentum kept, and come down
+##   together. It starts once the result is known, so it has no say in who wins;
 ## - opposite hands: they meet chest to chest, their middles never closer than
 ##   two half-widths. A man who would come closer stops there; if both are in
 ##   the air they move on together, momentum kept (each man's own weight_kg).
@@ -239,7 +242,7 @@ var result := ""
 ## Seconds after the release at which the result was known (the end of that
 ## step), NAN until then.
 var settled_s := NAN
-## True once the two have met in the air (chest to chest only).
+## True once the two have met in the air chest to chest.
 var met := false
 ## World steps run since the start of the run.
 var steps := 0
@@ -572,7 +575,7 @@ func step() -> void:
 				a.h = 0.0
 			if b.in_air:
 				b.h = 0.0
-		if a.in_air or b.in_air:
+		if layout == "chest" and (a.in_air or b.in_air):
 			met = true
 	# In full floats here: a Vector3 is single precision.
 	var bx := drift.x * t / lands_s
@@ -610,6 +613,8 @@ func step() -> void:
 		result = _settle(t, live)
 		if result != "":
 			settled_s = t
+			if layout == "shoulder":
+				_gap = minf(0.0, a.r + b.r)
 
 
 func _settle(t: float, live: bool) -> String:

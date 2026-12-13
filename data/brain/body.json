@@ -231,9 +231,10 @@
 	"ruck_half_width_m": {
 		"value": 0.22,
 		"unit": "m",
-		"text": "Half a ruck's shoulder width: professional basketball centres (199.8 cm on average) measure 44.09 cm across the shoulders. Two rucks who meet chest to chest stop with their middles 0.44 m apart.",
+		"text": "Half a ruck's shoulder width: professional basketball centres (199.8 cm on average) measure 44.09 cm across the shoulders. Two rucks who meet chest to chest stop with their middles 0.44 m apart. Two going up shoulder to shoulder stop each other from the hit on, and come down together, no nearer than that.",
 		"src": [
-			"GRYKO18"
+			"GRYKO18",
+			"DIR-2026-12-13-RUCKLAND"
 		]
 	},
 	"ruck_run_in": {

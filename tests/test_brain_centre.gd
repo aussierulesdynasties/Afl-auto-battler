@@ -310,6 +310,7 @@ func run() -> void:
 	_t("_test_ruck_height")
 	_t("_test_ruck_speed_and_weight")
 	_t("_test_world_ball_up")
+	_t("_test_the_rucks_come_down_together")
 	_t("_test_a_ruck_is_off_as_soon_as_he_lands")
 	_t("_test_world_ball_up_refuses_by_name")
 	_t("_test_no_grand_final_number_in_play")
@@ -3180,6 +3181,63 @@ func _test_world_ball_up() -> void:
 		before = now
 	_check(w.ok() and free and before.y > start[rucks[0]].y,
 			"after the contest the home ruck is his own man again, no faster than his top speed: %s" % str(before))
+
+
+## "Come down together" (DIR-2026-12-13-RUCKLAND): two right-handers (or two left-handers) go up
+## shoulder to shoulder, and from the moment the ball is settled neither goes further past the
+## other than level, or than he already was. Until then nothing stops either. Who meets first
+## moves on with both men's momentum, so the heavier one carries the lighter back.
+func _test_the_rucks_come_down_together() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var wide := 2.0 * float(d.need("ruck_half_width_m"))
+	var bad: Array = []
+	var apart: Array = []
+	var met_level := 0
+	var carried := {}
+	var dice := RandomNumberGenerator.new()
+	dice.seed = RUCK_SEED + 7
+	for hand in ["R", "L"]:
+		for kilos in [[104.0, 104.0], [125.0, 85.0], [85.0, 125.0]]:
+			for s in RUCK_PAIRS:
+				var rc = _contest(_ruck(205.0, 75.0, 40.0, kilos[0], hand), _ruck(205.0, 75.0, 40.0, kilos[1], hand),
+						dice.randf_range(RUCK_NEAR_M, _circle_back(d)), dice.randf_range(RUCK_NEAR_M, _circle_back(d)))
+				rc.throw_up(dice)
+				var most := INF
+				var was := INF
+				var n := 0
+				while not rc.done() and n < RUCK_MAX_STEPS:
+					var known: bool = rc.result != ""
+					rc.step()
+					n += 1
+					var between: float = rc.place(1).x - rc.place(0).x
+					if not known:
+						most = minf(0.0, between)
+					elif between < most - PLACE_EPS:
+						bad.append("%s %d: %.3f m past each other, %.3f at the hit" % [hand, s, -between, -most])
+					elif between > was + PLACE_EPS and rc.lift(0) > 0.0 and rc.lift(1) > 0.0:
+						bad.append("%s %d: jerked back %.3f m in a step" % [hand, s, between - was])
+					if known and rc.lift(0) > 0.0 and rc.lift(1) > 0.0 and absf(between - most) < PLACE_EPS \
+							and absf(was - most) < PLACE_EPS:
+						met_level += 1
+						var way: float = rc.velocity(0).x
+						if absf(way - float(rc.velocity(1).x)) > PLACE_EPS:
+							bad.append("%s %d: body on body they go %.2f and %.2f m/s" % [hand, s, way, rc.velocity(1).x])
+						carried[kilos[0] - kilos[1]] = carried.get(kilos[0] - kilos[1], []) + [way]
+					was = between
+				apart.append(rc.place(0).distance_to(rc.place(1)))
+				if rc.met:
+					bad.append("%s %d: shoulder to shoulder is told as chest to chest" % [hand, s])
+	apart.sort()
+	_check(bad.is_empty() and met_level > 0, "from the hit on they go no further past each other (%d steps body on body): %s" % [
+			met_level, str(bad.slice(0, 4))])
+	_check(float(apart[0]) >= wide - PLACE_EPS and _median(apart) < wide + 0.1 and float(apart[-1]) < 1.5,
+			"they come down together: %.2f m apart in the middle, %.2f to %.2f" % [_median(apart), float(apart[0]), float(apart[-1])])
+	var pushed := carried.keys().map(func(k): return [k, _median(carried[k])])
+	pushed.sort()
+	_check(pushed.size() == 3 and float(pushed[0][1]) < -0.3 and float(pushed[2][1]) > 0.3,
+			"the heavier man carries the lighter back ([kilos more, m/s his way]): %s" % str(pushed))
 
 
 ## Neither ruck stands flat-footed where he came down: whatever was thought while he was in the
