@@ -210,10 +210,23 @@ static func throws_shadow(n: Node) -> void:
 
 
 ## How many towers throw the men's shadows (Oval3DQuality "tower_shadows"), at most four (the
-## renderer draws four directional shadows at once).
-func set_shadows(n: int) -> void:
+## renderer draws four directional shadows at once). The renderer is the running one unless a test names it.
+func set_shadows(n: int, method := RenderingServer.get_current_rendering_method()) -> void:
 	_shadows = clampi(n, 0, 4)
+	var cast := beams_cast_shadows(method)
+	for b in beams:
+		b.shadow_enabled = cast
 	set_level(level)
+
+
+## Whether the beams throw shadows on a renderer: not on the web build (Compatibility), which lit the field with every
+## shadowed beam ~4.6x its unshadowed light (night play view 1.60x the phone's, the wide view 1.45x, measured 13 Dec
+## 2026). Its beams still carry their share of the light, unshadowed (0.91x the phone's play view): without them the
+## stands' concrete took the whole light through the spill lamps and went pale, and the crowd, lit by the beams, went black.
+## A workaround for the engine: Compatibility draws a shadowed light in its own pass blended in sRGB, not linear, light
+## (godotengine/godot issue 90259, kept by the engine as a trade-off); remove it if the engine changes that.
+static func beams_cast_shadows(method: String) -> bool:
+	return method != "gl_compatibility"
 
 
 ## How far the lights are up: 0 off, 1 a night game. The heads glow whenever they are on.

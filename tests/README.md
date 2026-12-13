@@ -258,6 +258,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `temperament` | Player temperaments (Temperament.gd): the data file, one or two per player that never clash, stable |
 | `text_size` | Text size (Standard, Larger, Largest) through UiKit.px, kept in the settings file |
 | `tipping` | The papers' tipping panel (Tipping.gd): every tip from the match's facts |
+| `towers` | The floodlight towers' beams (Oval3DTowers.gd): the men's shadows on the phone and PC, none on the web build's renderer (Godot issue 90259) |
 | `traitlink` | A trait's name explains itself: hover tooltip, a real touch on a phone |
 | `weekly_checklist` | The Hub's weekly checklist (WeekChecklist.gd): jobs read from real state, ticked when done |
 | `year_events` | The league's real year events 1990-2026 (Legacy L10): valid story cards fired in their real seasons |
